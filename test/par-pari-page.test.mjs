@@ -241,7 +241,7 @@ test('the preseason says when Season I starts and where the player would start i
   assert.match(h, /<p class="eyebrow">Preseason · every region together/);
   assert.match(h, /class="prp-season prp-pre"/);
   assert.match(h, /Season I starts on Thursday 28 January 2027<\/b> at 00:00 UTC/);
-  assert.match(h, /Paper and Parchment start in <b>Paper<\/b>; Vellum and Bronze start in <b>Parchment<\/b>; Marble, Gold and Porphyry start in <b>Vellum<\/b>/);
+  assert.match(h, /Paper and Parchment start in <b>Paper<\/b>; Vellum and Bronze start in <b>Parchment<\/b>; Marble, Lapis, Gold and Porphyry start in <b>Vellum<\/b>/);
   assert.match(h, /If the preseason ended now, you would start Season I in <b>Parchment<\/b>/);
   assert.doesNotMatch(h, /prp-last/, 'no last season yet');
   assert.ok(h.indexOf('prp-season') < h.indexOf('prp-me'), 'above the standing');
@@ -251,7 +251,7 @@ test('the preseason says when Season I starts and where the player would start i
   assert.match(h, /<p class="eyebrow">Season II · every region together/);
   assert.match(h, /Season II ends on <b>Sunday 28 March 2027<\/b> at 00:00 UTC, and Season III starts then\. A season lasts a month\./);
   assert.match(h, /If the season ended now, you would start Season III in <b>Paper<\/b>/);
-  assert.match(h, /Your last season, Season I: ended in <b>Gold<\/b> with 1520 Seals, 30 won, 12 lost, 2 drawn\./);
+  assert.match(h, /Your last season, Season I: ended in <b>Lapis<\/b> with 1520 Seals, 30 won, 12 lost, 2 drawn\./);
   assert.match(h, /Season I starts on Thursday 28 January 2027\. From then on a season lasts a month/, 'and How it works says so');
 });
 
@@ -380,7 +380,7 @@ test('the Card Studio from Vellum: a design saved with the server, worn by the h
 test('the Card Studio’s refusals in the player’s words', () => {
   const no = (code, x = {}) => Object.assign(new Error('refused'), { code: 'failed-precondition', details: { code, ...x } });
   const P = page({ answers: { ppState: state() } });
-  assert.equal(P.m.errText(no('pp_locked', { need: 5 })), 'That piece is unlocked by reaching Gold.');
+  assert.equal(P.m.errText(no('pp_locked', { need: 6 })), 'That piece is unlocked by reaching Gold.');
   assert.equal(P.m.errText(no('pp_locked', { need: 'x' })), 'That piece is not unlocked yet.');
   assert.equal(P.m.errText(no('pp_design')), 'That is not a piece of the Card Studio.');
 });
@@ -564,7 +564,7 @@ test('in French, the page’s words and the cards’ titles go into the dictiona
   assert.equal(UI_D['Defend with these'], 'Défendre avec celles-ci');
   assert.equal(UI_D['Richest Citizens'], 'Les citoyens les plus riches');
   assert.equal(UI_D['Cleanest Governments'], 'Les gouvernements les plus intègres');
-  assert.equal(UI_D.Porphyry, 'Porphyre');
+  assert.equal(UI_D.Porphyry, 'Porphyre'); assert.equal(UI_D.Gold, 'Or'); assert.equal(UI_D.Lapis, 'Lapis');
   assert.equal(UI_D['Card Studio'], 'Atelier des cartes'); assert.equal(UI_D['Start the tutorial'], 'Commencer le tutoriel');
   assert.equal(UI_D['The Legion'], 'La Légion'); assert.equal(UI_D['Shields up.'], 'Levez les boucliers.'); assert.equal(UI_D['Largest Legions'], 'Les plus grandes légions');
   assert.equal(UI_D['Find a match'], 'Trouver un match');
@@ -865,8 +865,9 @@ test('the Pot in the panel: empty, filling with its picture, the next win, the l
   assert.match(h, /data-prp="cash">Cash in 12 Seals<\/button>/);
   for (const [pt, step] of [[1, 1], [2, 1], [5, 1], [6, 2], [12, 3], [19, 3], [20, 4], [30, 5], [42, 6], [49, 6], [50, 7]]) assert.equal(stepOf(await show({ pt, pn: 1 })), String(step), pt + ' Seals');
   assert.match(await show({ st: 6, pt: 42, pn: 6 }), /Your next win fills it, and all <b>50<\/b> Seals are paid at once\. A loss empties it\./);
-  assert.match(await show({ s: 1550, g: 5, gn: 'Gold III', pt: 20, pn: 4 }), /From Gold up the Pot takes no more\. Cash in, or a loss empties it\./);
-  assert.equal(await show({ s: 1550, g: 5, gn: 'Gold III' }), '', 'empty in Gold: not shown');
+  assert.match(await show({ s: 1850, g: 6, gn: 'Gold III', pt: 20, pn: 4 }), /From Gold up the Pot takes no more\. Cash in, or a loss empties it\./);
+  assert.equal(await show({ s: 1850, g: 6, gn: 'Gold III' }), '', 'empty in Gold: not shown');
+  assert.match(await show({ s: 1550, g: 5, gn: 'Lapis III', st: 3, pt: 12, pn: 3 }), /Your next win puts <b>\+8<\/b> in/, 'Lapis fills it');
   assert.match(await show({ pt: 12, pn: 3 }, { ends: Date.now() + 3600000 }), /The season ends within a day, and the Pot with it: cash in before then\./);
   assert.doesNotMatch(await show({ pt: 12, pn: 3 }, { ends: Date.now() + 3 * PP.DAY }), /ends within a day/);
   const O = page({ answers: { ppState: state() } }); O.m.view(); await tick(); assert.equal(potOf(O.m.view()), '', 'no Pot in the answer: none shown');

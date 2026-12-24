@@ -21,7 +21,7 @@ const PPO_N={UPSET:150,GIANT:250,TICKETS:25,GOLD:50,THEMES:12,TOP:6};
 function ppoClean(o){
   if(!o||typeof o!=='object'||Array.isArray(o))return null;
   const out={};
-  for(const k of PPO_K){const v=Number.isFinite(+o[k])&&+o[k]>0?Math.floor(+o[k]):0,x=k==='f'?v&8191:Math.min(v,k==='g'?PPO_N.TOP:k==='m'?PPO_N.THEMES:1e7);if(x)out[k]=x;}
+  for(const k of PPO_K){const v=Number.isFinite(+o[k])&&+o[k]>0?Math.floor(+o[k]):0,x=k==='f'?v&16383:Math.min(v,k==='g'?PPO_N.TOP:k==='m'?PPO_N.THEMES:1e7);if(x)out[k]=x;}
   return Object.keys(out).length?out:null;
 }
 /* kept as the nation is read: those nine whole numbers, nothing else */
@@ -30,15 +30,17 @@ const ppo=(n,k)=>{const o=n&&n.ppo;return o&&Number.isFinite(+o[k])?Math.max(0,M
 const ppoFeat=(n,b)=>achYes(ppo(n,'f')&b);
 const ppoPlayed=n=>ppo(n,'w')+ppo(n,'l')+ppo(n,'d');
 
-/* the ranks: the groups, Paper (a first match) to Porphyry */
+/* the ranks: the groups, Paper (a first match) to Porphyry, by the figure g, which still counts them without Lapis (PP_HO_TOP
+   in functions/parpari-core.js): the saves hold it so. Lapis has a bit in f instead (PP_HO_LAPIS) */
 [['pp-paper','b','The Cards Turn',0,'Play your first match of Par Pari, and take your place in Paper.'],
  ['pp-parchment','b','Signed on Parchment',1,'Reach the Parchment group of Par Pari.'],
  ['pp-vellum','s','Bound in Vellum',2,'Reach the Vellum group of Par Pari.'],
  ['pp-bronze','s','Struck in Bronze',3,'Reach the Bronze group of Par Pari.'],
  ['pp-marble','g','Carved in Marble',4,'Reach the Marble group of Par Pari.'],
+ ['pp-lapis','g','Set in Lapis',-1,'Reach the Lapis group of Par Pari.'],
  ['pp-gold','p','Gold Leaf',5,'Reach the Gold group of Par Pari.'],
  ['pp-porphyry','x','Clad in Porphyry',6,'Reach Porphyry, the top group of Par Pari.']]
-  .forEach(([id,t,nm,g,d])=>achDef('pp',id,t,nm,d,1,x=>achYes(g?ppo(x.n,'g')>=g:ppoPlayed(x.n)>=1),{fm:'bool'}));
+  .forEach(([id,t,nm,g,d])=>achDef('pp',id,t,nm,d,1,x=>achYes(g<0?ppo(x.n,'f')&8192:g?ppo(x.n,'g')>=g:ppoPlayed(x.n)>=1),{fm:'bool'}));
 /* won, attacking or defending, every season */
 [['pp-win1','b','Tiro',1,'Win a match of Par Pari, attacking or defending.'],
  ['pp-win10','b','The Crowd Takes Notice',10,'Win 10 Par Pari matches.'],

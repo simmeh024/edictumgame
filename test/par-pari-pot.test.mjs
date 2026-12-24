@@ -28,10 +28,10 @@ test('an attack lost empties it; a draw and a defence leave it alone', () => {
 });
 
 test('below Gold only: from Gold up it takes no more, but can be cashed in or lost', () => {
-  assert.equal(ppPotOpen(1499), true); assert.equal(ppPotOpen(1500), false); assert.equal(ppGroup(1500).name, 'Gold III');
-  const w = play({ s: 1550, fw, pt: 20, pn: 4 }, 'w'); assert.equal(w.pot, null); assert.deepEqual([w.L.pt, w.L.pn], [20, 4]); assert.equal(w.d, 24);
-  assert.deepEqual(play({ s: 1550, pt: 20, pn: 4 }, 'l').pot, { x: 20 });
-  assert.equal(ppCashIn({ s: 1550, pt: 20, pn: 4 }, { now }).d, 20);
+  assert.equal(ppPotOpen(1799), true, 'Lapis fills it too'); assert.equal(ppPotOpen(1800), false); assert.equal(ppGroup(1800).name, 'Gold III');
+  const w = play({ s: 1850, fw, pt: 20, pn: 4 }, 'w'); assert.equal(w.pot, null); assert.deepEqual([w.L.pt, w.L.pn], [20, 4]); assert.equal(w.d, 24);
+  assert.deepEqual(play({ s: 1850, pt: 20, pn: 4 }, 'l').pot, { x: 20 });
+  assert.equal(ppCashIn({ s: 1850, pt: 20, pn: 4 }, { now }).d, 20);
 });
 
 test('a challenge below pays its share into it; one that pays nothing leaves the Pot and the comeback as they were', () => {

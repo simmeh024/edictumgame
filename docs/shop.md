@@ -160,7 +160,7 @@ Elsewhere in the catalogue: `sale` and `bundle` are prices, `founderGift` names 
 | C11 | Chancery Cases (`cases`, 20 December 2026): a members' story each month, four chapters of three answers; the answers change only words, and a month decided in full keeps an epithet | the Shop's Club drawer and the main page | none: the answers are words, the keepsake a look | Fine |
 | C12 | The letter desk (`letters`, 20 December 2026): up to eight labels of one's own beside the five everyone has, letters pinned in a conversation (ten each, forty in all), twelve letter templates; kept in the letters' private settings | the Messages page | none: how a player files and writes letters; what anyone can send or receive is the same | Fine |
 | C13 | Your layout (`layout`, 20 December 2026): the Overview's sections in one's own order or hidden, and a compact layout on the device | Settings › Display | none: the same page arranged, nothing more on it | Fine |
-| C14 | A second reward at every rank-up in Par Pari (30 December 2026; docs/par-pari.md › Club rewards at every rank-up): eighteen a season, opened by the ranks a nation reaches as everyone does | Par Pari, Customise, the Card Studio | none: looks only, and a scene on the winner's own screen; Seals, cards and matches are the same for everyone | Fine |
+| C14 | A second reward at every rank-up in Par Pari (30 December 2026; docs/par-pari.md › Club rewards at every rank-up): twenty-one a season, opened by the ranks a nation reaches as everyone does | Par Pari, Customise, the Card Studio | none: looks only, and a scene on the winner's own screen; Seals, cards and matches are the same for everyone | Fine |
 
 **For the owner to decide** (and then sign off this audit, here, with the date):
 

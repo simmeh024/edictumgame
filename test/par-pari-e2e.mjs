@@ -229,10 +229,10 @@ await A.click('[data-prp="rec"]');
 check('the record page: the matches counted, every card played', await until(async () => /<dt>Played<\/dt><dd>[12]<\/dd>/.test(await A.$eval('.prb-rec', e => e.innerHTML)) && (await A.$$('.prb-tbl tbody tr')).length >= 3, 10000), await text(A, '.prb-rec'));
 check('and its themes: the Polymath’s count, the laurels to come', /of 12 themes won/.test(await text(A, '.prb-rec .prt-poly')) && !!(await A.$('.prb-rec .prt-lau-l')), await text(A, '.prb-rec'));
 /* the achievements (docs/par-pari.md › Achievements): the figures the page passed on, The Cards Turn for a first match,
-   the 50 folded away, and the register a click away, at the Par Pari category */
-check('and its achievements: the nation keeps its figures, its first match earned The Cards Turn, all 50 folded away (44, Season II’s secret one and the middle way’s five)', await until(async () => /\d+ of 50 earned/.test(await text(A, '.prb-rec .pra-n'))
+   the 51 folded away, and the register a click away, at the Par Pari category */
+check('and its achievements: the nation keeps its figures, its first match earned The Cards Turn, all 51 folded away (44, Season II’s secret one, the middle way’s five and Lapis’)', await until(async () => /\d+ of 51 earned/.test(await text(A, '.prb-rec .pra-n'))
   && await A.evaluate(() => { const n = G.S.nation, o = n.ppo || {}; return (o.w || 0) + (o.l || 0) + (o.d || 0) >= 1 && !!(n.ach && n.ach['pp-paper']); }), 10000)
-  && (await A.$$('.prb-rec .pra-all .pra-i')).length === 50 && !!(await A.$('.prb-rec .pra-all .pra-i.got [data-id="pp-paper"]')), await text(A, '.prb-rec .pra'));
+  && (await A.$$('.prb-rec .pra-all .pra-i')).length === 51 && !!(await A.$('.prb-rec .pra-all .pra-i.got [data-id="pp-paper"]')), await text(A, '.prb-rec .pra'));
 await shot(A, 'record-achievements');
 await A.click('.prb-rec .pra-head [data-prp="ach"]');
 check('Open in the register: the achievements, at Par Pari', await until(async () => A.evaluate(() => G.S.view === 'achievements' && G.S.achCat === 'pp'), 10000)
@@ -463,28 +463,28 @@ await clockTo(Math.max(PP.S1 + 2 * H, Date.now()));
 await fresh(A);
 await ladderSet(uids[0], { c1: 3, top: 3 });
 await fresh(A);
-check('Season I: the crates of the three groups reached are ready, the rest shut', await until(async () => await crates(A) === 'ready,ready,ready,shut,shut,shut', 15000), await crates(A));
+check('Season I: the crates of the three groups reached are ready, the rest shut', await until(async () => await crates(A) === 'ready,ready,ready,shut,shut,shut,shut', 15000), await crates(A));
 await crateClick(1);
 check('the Tessera opens, with its four pieces', await until(async () => /The Tessera/.test(await text(A, '#prc-h')) && (await A.$$('#prc-dlg .prc-got li')).length === 4, 10000), await text(A, '#prc-dlg'));
 await A.waitForTimeout(2600); /* the lid, the light and the pieces coming out */
 await shot(A, 'crate');
 await A.click('[data-prp="crate-x"]');
-check('opened, it shows open on the page', await until(async () => await crates(A) === 'open,ready,ready,shut,shut,shut', 5000), await crates(A));
+check('opened, it shows open on the page', await until(async () => await crates(A) === 'open,ready,ready,shut,shut,shut,shut', 5000), await crates(A));
 /* Aland wears one of the pieces (the epithet), so its record lists what it holds (cz.u, written once a nation customises) */
 await A.evaluate(() => { const n = G.clone(G.S.nation); n.cz = Object.assign({}, n.cz || {}, { t: 't-spectator' }); G.commit(n); });
 check('and the save keeps it, with its pieces', await until(async () => { const n = await saved(uids[0]); return n.ppc === 1 && n.cz?.t === 't-spectator' && ['t-spectator', 'ps-tessera', 'lp-i-libellus', 'a-sand'].every(id => (n.cz?.u || []).includes(id)); }, 30000),
   JSON.stringify((({ ppc, cz }) => ({ ppc, t: cz?.t, u: (cz?.u || []).filter(id => /^(t-spectator|ps-tessera|lp-i-libellus|a-sand)$/.test(id)) }))(await saved(uids[0]))));
 /* Porphyry in Season I: the Victor's crate, its pieces, the laurel and the Victor's pieces in the Card Studio */
-await ladderSet(uids[0], { c1: 6, top: 6 });
+await ladderSet(uids[0], { gv: 1, c1: 7, top: 7 });
 await fresh(A);
-await until(async () => await crates(A) === 'open,ready,ready,ready,ready,ready', 15000);
-await crateClick(6);
+await until(async () => await crates(A) === 'open,ready,ready,ready,ready,ready,ready', 15000);
+await crateClick(7);
 check('the Victor’s crate: its six pieces, and the Victor’s own', await until(async () => /The Victor/.test(await text(A, '#prc-h')) && /And the Victor’s own/.test(await text(A, '#prc-dlg')) && /Victor of the First Games/.test(await text(A, '#prc-dlg .prc-victor')), 10000), await text(A, '#prc-dlg'));
 await A.waitForTimeout(2600);
 await shot(A, 'victor');
 await A.click('[data-prp="crate-studio"]');
 check('the Card Studio keeps the Colosseum for the Victor', await until(async () => !!(await A.$('.prp-opt[data-k="b"][data-v="arena"]')) && !(await A.$('.prp-opt.lock[data-k="b"][data-v="arena"]')), 10000));
-check('the save keeps the Victor’s crate too, its pieces and the first crate’s', await until(async () => { const n = await saved(uids[0]); return n.ppc === 33 && ['pn-colosseum', 't-victor', 't-spectator'].every(id => (n.cz?.u || []).includes(id)); }, 30000),
+check('the save keeps the Victor’s crate too, its pieces and the first crate’s', await until(async () => { const n = await saved(uids[0]); return n.ppc === 65 && ['pn-colosseum', 't-victor', 't-spectator'].every(id => (n.cz?.u || []).includes(id)); }, 30000),
   JSON.stringify((({ ppc, cz }) => ({ ppc, u: (cz?.u || []).length }))(await saved(uids[0]))));
 /* the staff portal's Par Pari page (docs/par-pari.md › Par Pari in the staff portal): an admin opens Numbers › Par Pari;
    the matches played so far are counted, today's among them */
@@ -492,7 +492,7 @@ await setClaims(uids[0], { admin: true });
 await A.reload(); await ready(A);
 await A.evaluate(() => { location.hash = '#admin-parpari'; });
 check('the staff portal’s Par Pari page: today, the pace, the days, the groups, the themes', await until(async () => !!(await A.$('.adm-nav [data-v="admin-parpari"][aria-current="page"]'))
-  && /The pace of the Seals/.test(await text(A, '.adm')) && (await A.$$('.pphe-days tbody tr')).length >= 1 && (await A.$$('.pphe-groups tbody tr')).length === 7, 30000), await text(A, '.adm'));
+  && /The pace of the Seals/.test(await text(A, '.adm')) && (await A.$$('.pphe-days tbody tr')).length >= 1 && (await A.$$('.pphe-groups tbody tr')).length === 8, 30000), await text(A, '.adm'));
 /* the clock stands in Season I by now, weeks after the matches: the counting has begun with them, and the matches
    read once (bf) include them */
 check('and it counts the matches played', await until(async () => await A.evaluate(() => { const D = window.EDICTUM_PROBE.ppHealth.PPHA.d; return !!D && D.from > 0 && D.bf && D.bf.n >= 1 && D.days.length === 14; }), 10000),

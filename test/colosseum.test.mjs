@@ -15,17 +15,18 @@ const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const { PP, PP_TOP, PP_VICTOR, PP_CRATES, PP_CRATE_IDS, PP_CRATE_ALL, PP_CRATE_SEASON, ppCrateBits, ppCrateIds, ppCrateNew, ppCrateKeep, ppStudioLv, ppSettle, ppRecord, ppRoll, ppGroup, ppSeasonStart } = P;
 const S1 = ppSeasonStart(1), S2 = ppSeasonStart(2);
 
-test('six crates, one for each group from Parchment to Porphyry: thirty pieces, each in one crate', () => {
+test('seven crates, one for each group from Parchment to Porphyry: thirty-six pieces, each in one crate', () => {
   assert.equal(PP_CRATE_SEASON, 1, 'Season I only, for now');
-  assert.deepEqual(PP_CRATES.map(c => c.g), [1, 2, 3, 4, 5, 6]);
-  assert.equal(PP_CRATE_IDS.length, 30);
-  assert.equal(new Set(PP_CRATE_IDS).size, 30, 'no piece twice');
+  assert.deepEqual(PP_CRATES.map(c => c.g), [1, 2, 3, 4, 5, 6, 7]);
+  assert.equal(PP_CRATE_IDS.length, 36);
+  assert.equal(new Set(PP_CRATE_IDS).size, 36, 'no piece twice');
   assert.ok(PP_CRATES.every((c, i) => c.ids.length >= 4 && (i === 0 || c.ids.length >= PP_CRATES[i - 1].ids.length)), 'each crate at least as full as the one below');
-  assert.equal(PP_CRATE_ALL, 63);
-  assert.equal(ppCrateBits(0), 0); assert.equal(ppCrateBits(1), 1); assert.equal(ppCrateBits(3), 7); assert.equal(ppCrateBits(6), 63); assert.equal(ppCrateBits(9), 63);
+  assert.equal(PP_CRATE_ALL, 0b1111111);
+  assert.equal(ppCrateBits(0), 0); assert.equal(ppCrateBits(1), 1); assert.equal(ppCrateBits(3), 7); assert.equal(ppCrateBits(5), 31); assert.equal(ppCrateBits(7) & PP_CRATE_ALL, PP_CRATE_ALL); assert.equal(ppCrateBits(9), ppCrateBits(7));
   assert.deepEqual(ppCrateIds(1), PP_CRATES[0].ids);
-  assert.deepEqual(ppCrateIds(32), PP_CRATES[5].ids, 'the Victor’s alone');
-  assert.equal(ppCrateIds(63).length, 30);
+  assert.deepEqual(ppCrateIds(64), PP_CRATES[6].ids, 'the Victor’s alone');
+  assert.deepEqual(ppCrateIds(16), PP_CRATES[4].ids, 'the Sea Battle, Lapis’ own'); assert.equal(PP_CRATES[4].n, 'The Sea Battle'); assert.equal(ppCrateIds(PP_CRATE_ALL).length, 36);
+  const L = { ppc: 127 }; assert.equal(ppCrateKeep(L, 5), 31, 'Lapis reached: its crate and those below'); assert.equal(L.ppc, 31);
 });
 
 test('c1: the highest group a nation stands in during a match of Season I, the placement included, kept for good', () => {
@@ -46,13 +47,13 @@ test('c1: the highest group a nation stands in during a match of Season I, the p
   assert.equal(e.L.c1, 3, 'a defence won counts as well');
   /* Season II opens nothing more, and takes nothing back */
   const f = ppSettle({ s: 1795, ss: 2, c1: 3 }, { role: 'a', res: 'w', opp: 1800, now: S2 + 3600000 });
-  assert.ok(ppGroup(f.L.s).g >= 6); assert.equal(f.L.c1, 3);
+  assert.equal(ppGroup(f.L.s).g, 6); assert.equal(f.L.c1, 3);
   assert.equal(ppRoll({ s: 1900, c1: 6, ss: 1 }, 2).c1, 6, 'the new season keeps it');
   assert.equal(ppRecord({ c1: 9 }).c1, PP_TOP); assert.equal(ppRecord({ c1: -2 }).c1, 0); assert.equal(ppRecord({}).c1, 0);
 });
 
 test('the save keeps a crate and its pieces to what the ladder record has earned, and reads the record only when it must', () => {
-  const n = { ppc: 63, cz: { u: ['t-spectator', 'sh-parmula', 'pn-colosseum', 'sh-hoplon', 'c-vpalm'] } };
+  const n = { ppc: 111, cz: { u: ['t-spectator', 'sh-parmula', 'pn-colosseum', 'sh-hoplon', 'c-vpalm'] } };
   assert.equal(ppCrateKeep(n, 3), 7);
   assert.equal(n.ppc, 7);
   assert.deepEqual(n.cz.u, ['t-spectator', 'sh-parmula', 'sh-hoplon'], 'the Victor’s pieces go, a Shop piece stays');
@@ -69,22 +70,22 @@ test('the save keeps a crate and its pieces to what the ladder record has earned
   assert.equal(ppCrateNew({ ppc: 1, cz: { u: ['t-spectator'] } }, { ppc: 1, cz: { u: ['t-spectator'] } }), false);
   assert.equal(ppCrateNew({ ppc: 1 }, null), true, 'a new nation that claims one');
   const civic = read('functions/civic.js');
-  assert.match(civic, /import \{ ppCrateNew, ppCrateKeep, ppRecord, ppThemeNew, ppThemeKeep[\w, ]*\} from '\.\/parpari-core\.js';/);
+  assert.match(civic, /import \{ ppCrateNew, ppCrateKeep, ppRecord, ppLapisUp, ppThemeNew, ppThemeKeep[\w, ]*\} from '\.\/parpari-core\.js';/);
   /* the ladder record is read in the save's own transaction, only when a crate or a theme (test/par-pari-themes.test.mjs) is new */
-  assert.match(civic, /const ppC = ppCrateNew\(n, before\), ppT = ppThemeNew\(n, before\)[^;]*;\s+if \(ppC \|\| ppT[^)]*\) \{ const L = await read\('ppLadder\/' \+ who\.uid\), PR = ppRecord\(L && L\.exists \? L\.data\(\) : \{\}\); if \(ppC\) ppCrateKeep\(n, PR\.c1\);/, 'read in the save’s own transaction, only then');
+  assert.match(civic, /const ppC = ppCrateNew\(n, before\), ppT = ppThemeNew\(n, before\)[^;]*;\s+if \(ppC \|\| ppT[^)]*\) \{ const L = await read\('ppLadder\/' \+ who\.uid\), PR = ppRecord\(L && L\.exists \? ppLapisUp\(L\.data\(\)\) : \{\}\); if \(ppC\) ppCrateKeep\(n, PR\.c1\);/, 'read in the save’s own transaction, only then');
 });
 
 test('the Victor: Porphyry in Season I; its four pieces in the Card Studio, and the laurel beside its name', () => {
   assert.equal(PP_VICTOR, PP_TOP + 1);
-  assert.equal(ppStudioLv({ top: 6 }), 6, 'Porphyry reached in the preseason is not enough');
-  assert.equal(ppStudioLv({ top: 6, c1: 5 }), 6);
-  assert.equal(ppStudioLv({ top: 6, c1: 6 }), PP_VICTOR);
+  assert.equal(ppStudioLv({ top: 7 }), 7, 'Porphyry reached in the preseason is not enough');
+  assert.equal(ppStudioLv({ top: 7, c1: 6 }), 7);
+  assert.equal(ppStudioLv({ top: 7, c1: 7 }), PP_VICTOR);
   assert.equal(ppStudioLv({ top: 3 }), 3); assert.equal(ppStudioLv(null), 0);
   const v = P.ppUnlocksAt(PP_VICTOR);
   assert.deepEqual(v.map(p => p.k + ':' + p.id).sort(), ['b:arena', 'e:palm', 'f:victor', 's:victor']);
-  assert.deepEqual(P.ppCdCheck({ b: 'arena' }, 6), { code: 'pp_locked', need: PP_VICTOR });
+  assert.deepEqual(P.ppCdCheck({ b: 'arena' }, 7), { code: 'pp_locked', need: PP_VICTOR });
   assert.deepEqual(P.ppCdCheck({ b: 'arena', f: 'victor', s: 'victor', e: 'palm' }, PP_VICTOR), { code: '' });
-  assert.equal(P.ppCd({ b: 'arena' }, 6).b, 'classic', 'shown as the classic back to anyone else');
+  assert.equal(P.ppCd({ b: 'arena' }, 7).b, 'classic', 'shown as the classic back to anyone else');
   assert.equal(P.ppCd({ b: 'arena' }, PP_VICTOR).b, 'arena');
   const back = P.ppBackSvg({ b: 'arena', e: 'palm', t: 'porphyry' }, 'Aland');
   assert.match(back, /a2\.05 2\.05 0 0 1 4\.1 0/, 'the arches'); assert.match(back, /<ellipse[^>]+rotate/, 'the palm’s leaflets');
@@ -118,7 +119,7 @@ test('the game keeps the same crates as the server, with a name and a word for e
   assert.match(js, /UNLOCK_SOURCES\.push\(\{earned:n=>ppcIds\(ppcBits\(n\)\)/);
   assert.ok(!/LZ_API\.parpari\s*=/.test(js), 'the page is lent the crates through its own lend, not a second one');
   assert.match(read('game/parts/js/2026-12-20-par-pari.js'), /ppc:typeof ppcLend==='function'\?ppcLend\(\):null[,}]/);
-  assert.match(js, /achDef\('odd','odd-ppvictor','o','Victor of the First Games',[^\n]+achYes\(\(ppcBits\(x\.n\)&32\)===32\)/, 'obsidian, earned with the Victor’s crate');
+  assert.match(js, /achDef\('odd','odd-ppvictor','o','Victor of the First Games',[^\n]+achYes\(ppcBits\(x\.n\)&64\)/, 'obsidian, earned with the Victor’s crate');
   assert.match(js, /\{fm:'bool',sec:'[^']+'\}\);/, 'and secret, as every obsidian is');
   /* every kind of piece is drawn by a hook of its own */
   for (const hook of ['czShieldPath=', 'czArmsSVG=', 'czCharge=', 'czEmblemSVG=', 'FG_PAT.velarium=', 'czFrameArt=', 'czPatSVG=', 'SHOP_PIN[\'pn-colosseum\']=', 'MAP_LAYERS.push', 'czStampArt=', 'ctgFinish=', 'ctgBorder=',
@@ -167,19 +168,19 @@ const st = (season, me) => ({ now: S1, w: 7, open: true, start: PP.START, s1: PP
   me: { s: 950, g: 3, gn: 'Bronze III', w: 4, l: 2, d: 0, st: 0, sh: 0, hi: 950, tickets: 6, toNext: 50, pl: 2, top: 3, c1: 0, ...me }, def: { p: [0, 1], auto: true }, matches: [], unseen: 0, reg: true });
 const crateRow = h => { const m = h.match(/<ol class="prc-row">([\s\S]*?)<\/ol>/); return m ? [...m[1].matchAll(/<li class="prc-cr prc-(shut|ready|open)">/g)].map(x => x[1]) : null; };
 
-test('the page: six crates, shut before Season I, ready once reached, open once opened, closed for good after it', () => {
+test('the page: seven crates, shut before Season I, ready once reached, open once opened, closed for good after it', () => {
   let p = page(st(0, { c1: 0 }));
   let h = p.m.view();
-  assert.deepEqual(crateRow(h), ['shut', 'shut', 'shut', 'shut', 'shut', 'shut']);
-  assert.match(h, /every group you reach in Season I opens a crate of Colosseum pieces/);
+  assert.deepEqual(crateRow(h), Array(7).fill('shut'));
+  assert.match(h, /every group you reach in Season I opens a crate of Colosseum pieces/); assert.ok(!/still being made/.test(h));
   p = page(st(1, { c1: 3 }), { ppc: 1 });
   h = p.m.view();
-  assert.deepEqual(crateRow(h), ['open', 'ready', 'ready', 'shut', 'shut', 'shut']);
+  assert.deepEqual(crateRow(h), ['open', 'ready', 'ready', 'shut', 'shut', 'shut', 'shut']); assert.match(h, /aria-label="The Sea Battle, the Lapis crate: Reach Lapis"/);
   assert.match(h, /aria-label="The Gladiators, the Bronze crate: Ready to open"/);
   assert.match(h, /<button type="button" class="prc-box" data-prp="crate" data-g="4" disabled aria-label="The Arena, the Marble crate: Reach Marble"/);
   p = page(st(2, { c1: 2 }), { ppc: 1 });
   h = p.m.view();
-  assert.deepEqual(crateRow(h), ['open', 'ready', 'shut', 'shut', 'shut', 'shut'], 'earned and not opened: still to open after the season');
+  assert.deepEqual(crateRow(h), ['open', 'ready', 'shut', 'shut', 'shut', 'shut', 'shut'], 'earned and not opened: still to open after the season');
   assert.match(h, /Season I is over and its crates are closed/); assert.match(h, /Not reached/);
   /* no crates in a match, in the studio or the tutorial; none without the game's part */
   p = page(st(1, { c1: 3 })); p.PRP.studio = true; assert.equal(crateRow(p.m.view()), null);
@@ -208,15 +209,15 @@ test('opening a crate: its bit kept, the dialog with every piece; a shut one ope
 });
 
 test('the Victor’s crate: the Victor’s cards, the laurel and the obsidian achievement; and the Card Studio’s Victor’s pieces', () => {
-  const p = page(st(1, { c1: 6, top: 6, s: 1810, g: 6, gn: 'Porphyry', lv: PP_VICTOR }), { ppc: 31 });
-  p.click('crate', { g: '6' });
+  const p = page(st(1, { c1: 7, top: 7, s: 2110, g: 7, gn: 'Porphyry', lv: PP_VICTOR }), { ppc: 47 });
+  p.click('crate', { g: '7' });
   const h = doc.getElementById('prc-dlg').innerHTML;
   assert.match(h, /And the Victor’s own/); assert.match(h, /Victor of the First Games<\/b><small>Obsidian achievement · 500 prestige/);
   assert.match(h, /beside your name in every match and in the Par Pari chat/); assert.match(h, /data-prp="crate-studio"/);
   p.click('crate-studio'); assert.equal(p.PRP.studio, true);
   const s = p.m.view();
   assert.ok(!/class="prp-opt[^"]* lock" data-prp="cd" data-k="b" data-v="arena"/.test(s), 'the Colosseum back is the Victor’s to keep');
-  const q = page(st(1, { c1: 5, top: 6, s: 1810 }), { ppc: 31 }); q.PRP.studio = true;
+  const q = page(st(1, { c1: 6, top: 7, s: 2110 }), { ppc: 47 }); q.PRP.studio = true;
   const s2 = q.m.view();
   assert.match(s2, /class="prp-opt lock" data-prp="cd" data-k="b" data-v="arena"[^>]*title="The Colosseum · Season I Victor"/, 'locked for a nation that reached Porphyry another way');
   assert.match(s2, /in Season I: the Victor’s 4 pieces/);

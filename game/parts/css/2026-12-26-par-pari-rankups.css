@@ -147,6 +147,8 @@
 .pru-not .prc-pic{filter:grayscale(.3);opacity:.86}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pru-got .pru-s{color:#b5d487}}
 :root[data-theme="dark"] .pru-got .pru-s{color:#b5d487}
+/* Gold, the seventh panel, has a row to itself */
+.pru-gp:nth-last-child(2):nth-child(odd){grid-column:1/-1}
 /* the last rank: across the whole width, everything it gives in a row */
 .pru-g-porphyry{grid-column:1/-1;background:radial-gradient(60% 130% at 50% 0,#7a2d6e,#33102c 80%);border-color:#c9a227;color:#fbe9c0}.pru-g-porphyry h3{justify-content:center}
 .pru-g-porphyry .pru-list{display:block}.pru-g-porphyry .pru-r>button{flex-flow:row wrap;justify-content:center;align-items:center;gap:8px;padding:0 10px 10px;border-color:#c9a227}

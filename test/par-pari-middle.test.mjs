@@ -102,7 +102,7 @@ test('a bullseye in a match won is a feat; wins and gold laurels in the three th
   assert.equal(ppFeats({ role: 'b', res: 'w', opp: 0, c: [c('a', 50)] }, 0, 0) & PP_FEAT.bull, 0, 'the other side’s number is not one’s own');
   assert.equal(ppFeats({ role: 'a', res: 'l', opp: 0, c: [c('a', 50)] }, 0, 0), 0, 'only in a win');
   /* the bits: apart from each other, all within what n.ppo's f may have */
-  const bits = [...Object.values(PP_FEAT), ...Object.values(PP_MID_WON), ...Object.values(PP_MID_GOLD)];
+  const bits = [...Object.values(PP_FEAT), ...Object.values(PP_MID_WON), ...Object.values(PP_MID_GOLD), P.PP_HO_LAPIS];
   assert.equal(bits.reduce((a, b) => a + b, 0), PP_HO_ALL); assert.equal(bits.reduce((a, b) => a | b, 0), PP_HO_ALL);
   assert.equal(ppMidBits({ mean: [1, 0, 0], subura: [50, 9, 0], legion: [99, 0, 0] }), PP_MID_WON.mean | PP_MID_WON.subura | PP_MID_GOLD.subura);
   assert.equal(ppMidBits(null), 0);

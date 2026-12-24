@@ -22,7 +22,7 @@ function ppChatSideIn(o){
   const u=typeof o.u==='string'?o.u.slice(0,128):'',nm=typeof o.nm==='string'&&o.nm?o.nm.slice(0,80):'';
   if(!u||!nm)return null;
   return {u,nm,rg:typeof o.rg==='string'?o.rg.slice(0,40):'',fk:typeof o.fk==='string'&&RGC_FK_ID.test(o.fk)?o.fk:'',
-    g:Number.isInteger(o.g)&&o.g>=0&&o.g<=6?o.g:0,gn:typeof o.gn==='string'?o.gn.slice(0,40):'',d:Number.isFinite(+o.d)?Math.round(+o.d):0,up:o.up===1,npc:o.npc===1,v:o.v===1,pf:o.pf===1,oc:o.oc===1,cg:Number.isInteger(o.cg)&&o.cg>0&&o.cg<8?o.cg:0,
+    g:Number.isInteger(o.g)&&o.g>=0&&o.g<=7?o.g:0,gn:typeof o.gn==='string'?o.gn.slice(0,40):'',d:Number.isFinite(+o.d)?Math.round(+o.d):0,up:o.up===1,npc:o.npc===1,v:o.v===1,pf:o.pf===1,oc:o.oc===1,cg:Number.isInteger(o.cg)&&o.cg>0&&o.cg<8?o.cg:0,
     /* its Card Studio design: piece names only, each checked against the studio's own list when it is drawn (ppCd) */
     cd:o.cd&&typeof o.cd==='object'&&!Array.isArray(o.cd)?Object.fromEntries(['b','t','e','f','s','x','w'].filter(k=>typeof o.cd[k]==='string').map(k=>[k,o.cd[k].slice(0,20)])):null};
 }

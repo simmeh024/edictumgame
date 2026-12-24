@@ -4,8 +4,9 @@
    The owner asked (22 December 2026) for a customisation at every rank-up, Paper III to Paper II included, in the
    preseason and in every season after it, told in a pop-up the moment it is won, and never lost again when a rank is.
    The preseason is the Training School, the yard beside the Colosseum where the gladiators learned; Season I keeps its
-   six crates (2026-12-21-colosseum.js) and gets a piece at each of the twelve rank-ups between them. The ranks count up
-   from Paper III (0) to Porphyry (18). The lists and the ids are functions/parpari-core.js PP_RUNGS, and
+   seven crates (2026-12-21-colosseum.js) and gets a piece at each of the fourteen rank-ups between them. The ranks count up
+   from Paper III (0) to Porphyry (21); the three of Lapis (15 to 17) are new since 24 December 2026,
+   and what they give is drawn in the lazy page game/lazy/pcart.js (PCL_FREE, 2026-12-30-par-pari-club.js). The lists and the ids are functions/parpari-core.js PP_RUNGS, and
    test/par-pari-rankups.test.mjs keeps this copy the same.
    The server notes the highest rank a nation has stood at in each season (rr on its ladder record); the Par Pari page
    hands it over each time it is read (pruSync) and the nation keeps it in n.pprk, one number a season, public like
@@ -14,36 +15,39 @@
      lessons; pi-ochre; s-practice; c-rudis and e-rudis, the wooden sword; lg-s-training; ls-s-beeswax; pn-palus, the
      post every recruit struck at, beside the capital; m-graffiti, a motto scratched on a painted wall; p-stakes, the
      ropes round the yard; f-timber, the wooden stand; hx-yard, trodden earth; cn-ludus, the school seen from above;
+     the school's baths for Lapis: p-dolphins, px-bathtiles, te-bathfloor;
      cd-scaffold, the Colosseum at dawn, not finished yet; cm-orichalcum, the golden brass of Roman coins; tb-palisade;
      t-firstgate, with the Gate of Life for the Card Studio and the wooden sword beside the name (both the server's).
      Season I: t-earlyriser; px-basalt, the paving outside; m-numbered, a motto over one of the numbered gates;
      po-petals, the flowers thrown from the stands; e-cornu, the curved horn; Purple and brass for the Card Studio (the
      server's); c-sica, the curved blade; s-missus, "Stans missus", an honourable draw; cf-lion, a roaring lion on the
-     coin; pw-hypogeum, the tunnels under the sand as a watermark; te-flood, the arena under water for the sea fights;
-     f-torchlit, an arcade by torchlight.
+     coin; pw-hypogeum, the tunnels under the sand as a watermark; te-flood, the arena under water for the sea fights
+     (Lapis II since that rank came); pi-lapis; s-verdict, the turned thumb; f-torchlit, an arcade by torchlight.
      Season II, Olympia, has a file of its own: 2026-12-27-par-pari-olympia.js. Only its list is here, as n.pprk is as long
      as the list of seasons from the first read. */
 const PRU_SEASONS=[
   ['The Training School','Par Pari’s preseason',[[1,['t-recruit']],[2,['lp-i-tabula']],[3,['sh-wicker']],[4,['pi-ochre']],[5,['s-practice']],[6,['c-rudis','e-rudis']],[7,['lg-s-training']],[8,['ls-s-beeswax']],[9,['pn-palus']],
-    [10,['m-graffiti']],[11,['p-stakes']],[12,['f-timber']],[13,['hx-yard']],[14,['cn-ludus']],[15,['cd-scaffold']],[16,['cm-orichalcum']],[17,['tb-palisade']],[18,['t-firstgate']]]],
-  ['The Colosseum','Season I of Par Pari',[[1,['t-earlyriser']],[2,['px-basalt']],[4,['m-numbered']],[5,['po-petals']],[7,['e-cornu']],[8,[]],[10,['c-sica']],[11,['s-missus']],[13,['cf-lion']],[14,['pw-hypogeum']],[16,['te-flood']],[17,['f-torchlit']]]],
+    [10,['m-graffiti']],[11,['p-stakes']],[12,['f-timber']],[13,['hx-yard']],[14,['cn-ludus']],[15,['p-dolphins']],[16,['px-bathtiles']],[17,['te-bathfloor']],[18,['cd-scaffold']],[19,['cm-orichalcum']],[20,['tb-palisade']],[21,['t-firstgate']]]],
+  ['The Colosseum','Season I of Par Pari',[[1,['t-earlyriser']],[2,['px-basalt']],[4,['m-numbered']],[5,['po-petals']],[7,['e-cornu']],[8,[]],[10,['c-sica']],[11,['s-missus']],[13,['cf-lion']],[14,['pw-hypogeum']],[16,['te-flood']],[17,['pi-lapis']],[19,['s-verdict']],[20,['f-torchlit']]]],
   ['Olympia','Season II of Par Pari',[[1,['t-pilgrim']],[2,['ps-truce']],[3,['lp-i-papyrus','a-olivegrey','lg-s-runner']],[4,['ls-s-olive']],[5,['s-marks']],[6,['tb-startline','c-discus','e-discus','hx-kiln']],[7,['pi-terracotta']],[8,['fp-runwave']],[9,['sh-boeotian','p-runners','t-swift']],
-    [10,['m-stele']],[11,['cf-runner']],[12,['f-doric','cn-temple','in-olympia']],[13,['px-fluted']],[14,['te-groves']],[15,['cd-quadriga','cm-electrum','t-charioteer']],[16,['tb-torch']],[17,[]],[18,['pn-zeus','t-olivecrown']]]]];
+    [10,['m-stele']],[11,['cf-runner']],[12,['f-doric','cn-temple','in-olympia']],[13,['px-fluted']],[14,['te-groves']],[15,['te-moonlit','c-wrestlers','e-wrestlers','t-unbeaten']],[16,['po-moons']],[17,['pw-gamesdial']],[18,['cd-quadriga','cm-electrum','t-charioteer']],[19,['tb-torch']],[20,[]],[21,['pn-zeus','t-olivecrown']]]]];
 /* when each season is played, for the line that says how a piece is won */
 const PRU_WHEN=['until 27 January 2027','28 January to 27 February 2027','28 February to 27 March 2027'];
-const PRU_TOP=18,PRU_IDS=PRU_SEASONS.flatMap(s=>s[2].flatMap(x=>x[1]));
-const pruRanks=v=>PRU_SEASONS.map((_,i)=>{const x=Array.isArray(v)&&Number.isFinite(+v[i])?Math.floor(+v[i]):0;return Math.max(0,Math.min(PRU_TOP,x));});
+const PRU_TOP=21,PRU_IDS=PRU_SEASONS.flatMap(s=>s[2].flatMap(x=>x[1]));
+/* the ranks a nation reached, a number a season, always four of them: a shorter list was kept before Lapis came, when the ranks
+   from Gold III on were three lower (ppRungs, functions/parpari-core.js) */
+const pruRanks=v=>{const a=Array.isArray(v)?v:[];return [0,1,2,3].map(i=>{const x=PRU_SEASONS[i]&&Number.isFinite(+a[i])?Math.max(0,Math.floor(+a[i])):0;return Math.min(PRU_TOP,a.length<4&&x>14?x+3:x);});};
 const pruIds=v=>{const r=pruRanks(v);return PRU_SEASONS.flatMap((s,i)=>s[2].filter(x=>x[0]<=r[i]).flatMap(x=>x[1]));};
-const pruName=r=>r>=PRU_TOP?'Porphyry':['Paper','Parchment','Vellum','Bronze','Marble','Gold'][Math.floor(r/3)]+' '+['III','II','I'][r%3];
+const pruName=r=>r>=PRU_TOP?'Porphyry':['Paper','Parchment','Vellum','Bronze','Marble','Lapis','Gold'][Math.floor(r/3)]+' '+['III','II','I'][r%3];
 NORM_HOOKS.push((n,d)=>{const r=pruRanks(d&&d.pprk);if(r.some(Boolean))n.pprk=r;else delete n.pprk;});
 {const U=(id,k,n)=>{UNLOCKS[id]={k,n,src:'pprank'};};
   U('t-recruit','title','the Recruit');U('lp-i-tabula','paper','Wax Tablet');U('sh-wicker','shield','Wicker shield');U('pi-ochre','ppink','Ochre');U('s-practice','stamp','Practice Makes Law');
   U('c-rudis','charge','Wooden Sword');U('e-rudis','emblem','Wooden Sword');U('lg-s-training','sign','Still in Training sign-off');U('ls-s-beeswax','seal','Beeswax');U('pn-palus','pin','the Training Post');
   U('m-graffiti','motto','Scratched on a Wall');U('p-stakes','pattern','Rope and Stakes');U('f-timber','frame','Timber Stand');U('hx-yard','mapcol','Training Yard');U('cn-ludus','cunote','The Training School');
-  U('cd-scaffold','card','The Yard at Dawn');U('cm-orichalcum','cumetal','Orichalcum');U('tb-palisade','boundary','Wooden Palisade');U('t-firstgate','title','first through the Gate');
+  U('cd-scaffold','card','The Yard at Dawn');U('cm-orichalcum','cumetal','Orichalcum');U('tb-palisade','boundary','Wooden Palisade');U('p-dolphins','pattern','Dolphins');U('px-bathtiles','pptex','Bath-House Tiles');U('te-bathfloor','territory','Bath-House Floor');U('t-firstgate','title','first through the Gate');
   U('t-earlyriser','title','the Early Riser');U('px-basalt','pptex','Basalt Paving');U('m-numbered','motto','Numbered Gate');U('po-petals','pporn','Falling Petals');U('e-cornu','emblem','Cornu');
-  U('c-sica','charge','Curved Blade');U('s-missus','stamp','Stans Missus');U('cf-lion','cuface','Roaring Lion');U('pw-hypogeum','ppwm','Hypogeum');U('te-flood','territory','Flooded Arena');U('f-torchlit','frame','Torchlit Arcade');}
-FINERY_MORE.push('tb-palisade','cd-scaffold','te-flood');
+  U('c-sica','charge','Curved Blade');U('s-missus','stamp','Stans Missus');U('cf-lion','cuface','Roaring Lion');U('pw-hypogeum','ppwm','Hypogeum');U('te-flood','territory','Flooded Arena');U('pi-lapis','ppink','Lapis Blue');U('s-verdict','stamp','The Verdict');U('f-torchlit','frame','Torchlit Arcade');}
+FINERY_MORE.push('tb-palisade','cd-scaffold','te-flood','te-bathfloor');
 UNLOCK_SOURCES.push({earned:n=>pruIds(n&&n.pprk),how:id=>{
   for(let i=0;i<PRU_SEASONS.length;i++){const x=PRU_SEASONS[i][2].find(e=>e[1].includes(id));if(x)return `Reach ${pruName(x[0])} in ${PRU_SEASONS[i][1]} (${PRU_WHEN[i]}).`;}
   return null;}});
@@ -246,7 +250,7 @@ CU_FACE.lion=(dev,field,deep)=>{const pale=cuMix(dev,field,.42);let hair='';
 /* ── the passport: ochre for the entry stamp; Basalt Paving, the irregular black stones of a Roman street, for the
    cover; Falling Petals, the flowers thrown from the stands, round the cover's edge, a few of them drifting down; and
    the Hypogeum, the tunnels and lifts under the arena from above, as the pages' watermark ── */
-PP_INK['pi-ochre']='#b5741a';
+PP_INK['pi-ochre']='#b5741a';PP_INK['pi-lapis']='#24499f';
 let PRU_BASALT=null;
 function pruBasalt(){
   if(PRU_BASALT)return PRU_BASALT;

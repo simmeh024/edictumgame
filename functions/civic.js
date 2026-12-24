@@ -26,7 +26,7 @@ import { frScenario, isFrScenarioOp } from './fr-scenario.js';
 import { border, isBorderOp } from './borders.js';
 import { certamenOp, isCertamenOp } from './certamen.js';
 import { parPariOp, isParPariOp } from './parpari.js';
-import { ppCrateNew, ppCrateKeep, ppRecord, ppThemeNew, ppThemeKeep, ppHonoursNew, ppHonoursKeep, ppRungNew, ppRungKeep } from './parpari-core.js';
+import { ppCrateNew, ppCrateKeep, ppRecord, ppLapisUp, ppThemeNew, ppThemeKeep, ppHonoursNew, ppHonoursKeep, ppRungNew, ppRungKeep } from './parpari-core.js';
 import { flagUpOp, isFlagUpOp } from './flagup.js';
 import { pace, ipRule, ipOf } from './pace.js';
 import { spaceKeep, spaceText } from './space-keep.js';
@@ -280,7 +280,7 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
      says (ppHonoursKeep); and the rewards of its rank-ups (n.pprk, and their pieces in cz.u) to the ranks it has stood at
      (rr), never less than the saved record already had. Read only then */
   const ppC = ppCrateNew(n, before), ppT = ppThemeNew(n, before), ppH = ppHonoursNew(n, before), ppR = ppRungNew(n, before);
-  if (ppC || ppT || ppH || ppR) { const L = await read('ppLadder/' + who.uid), PR = ppRecord(L && L.exists ? L.data() : {}); if (ppC) ppCrateKeep(n, PR.c1); if (ppT) ppThemeKeep(n, PR.tr); if (ppH) ppHonoursKeep(n, PR); if (ppR) ppRungKeep(n, PR.rr, before); }
+  if (ppC || ppT || ppH || ppR) { const L = await read('ppLadder/' + who.uid), PR = ppRecord(L && L.exists ? ppLapisUp(L.data()) : {}); if (ppC) ppCrateKeep(n, PR.c1); if (ppT) ppThemeKeep(n, PR.tr); if (ppH) ppHonoursKeep(n, PR); if (ppR) ppRungKeep(n, PR.rr, before); }
   const now = Date.now();
   /* a Forbidden Reach tester's grants (functions/forbidden-tools.js; part 0, PR 12): what an admin's research era grant
      gives is let in. Read for a test account alone, and only when its research has changed */

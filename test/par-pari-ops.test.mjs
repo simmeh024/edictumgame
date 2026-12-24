@@ -261,15 +261,15 @@ test('the Season I crates: a save keeps a crate opened, and its pieces, only as 
   const ALL = PP_CRATES.flatMap(c => c.ids), held = async p => JSON.parse((await db.doc('nations/' + p.uid).get()).get('j'));
   /* A stood in Bronze in a Season I match: its first three crates, and nothing of the rest */
   await db.doc('ppLadder/' + A.uid).set({ s: 950, g: 3, top: 3, c1: 3, ss: 1 });
-  await saveAs(A, 1, { ppc: 63, cz: { u: ['sh-hoplon', ...ALL] } });
+  await saveAs(A, 1, { ppc: 127, cz: { u: ['sh-hoplon', ...ALL] } });
   let n = await held(A);
   assert.equal(n.ppc, 7, 'Parchment, Vellum and Bronze');
   assert.deepEqual(n.cz.u, ['sh-hoplon', ...PP_CRATES.slice(0, 3).flatMap(c => c.ids)], 'their pieces, and a Shop piece as it was');
-  /* then Gold, in a match: two crates more, to open */
-  await db.doc('ppLadder/' + A.uid).set({ c1: 5, g: 5, s: 1550, top: 5 }, { merge: true });
-  await saveAs(A, 2, { ppc: 31, cz: { u: ['sh-hoplon', ...ALL] } });
+  /* then Gold, in a match: Marble's, Lapis' and Gold's, to open */
+  await db.doc('ppLadder/' + A.uid).set({ gv: 1, c1: 6, g: 6, s: 1850, top: 6 }, { merge: true });
+  await saveAs(A, 2, { ppc: 63, cz: { u: ['sh-hoplon', ...ALL] } });
   n = await held(A);
-  assert.equal(n.ppc, 31); assert.equal(n.cz.u.length, 1 + PP_CRATES.slice(0, 5).reduce((k, c) => k + c.ids.length, 0)); assert.ok(!n.cz.u.includes('pn-colosseum'), 'not the Victor’s');
+  assert.equal(n.ppc, 63); assert.equal(n.cz.u.length, 1 + PP_CRATES.slice(0, 6).reduce((k, c) => k + c.ids.length, 0)); assert.ok(!n.cz.u.includes('pn-colosseum'), 'not the Victor’s');
   /* B has no ladder record at all: none */
   await saveAs(B, 1, { ppc: 1, cz: { u: ['t-spectator'] } });
   n = await held(B);
@@ -281,21 +281,21 @@ test('a reward at every rank-up: the page is told the ranks reached, a match rai
   const A = await player('Ludia', { reg: 'meridian' }), held = async p => JSON.parse((await db.doc('nations/' + p.uid).get()).get('j')), ids = PP_RUNGS[0].at.flatMap(x => x.ids);
   /* a record from before the rewards: Parchment I now, Vellum II at its highest */
   await db.doc('ppLadder/' + A.uid).set({ s: 540, g: 1, top: 2, hi: 760, w: 20, l: 14, ss: 0 });
-  assert.deepEqual((await civic(A, { op: 'ppState' })).me.rr, [7, 0, 0], 'the ranks of its highest Seals');
-  await saveAs(A, 1, { pprk: [18, 18, 18], cz: { u: ['sh-hoplon', ...ids, 'te-flood', 'pn-zeus'] } });
+  assert.deepEqual((await civic(A, { op: 'ppState' })).me.rk, [7, 0, 0, 0], 'the ranks of its highest Seals');
+  await saveAs(A, 1, { pprk: [21, 21, 21, 0], cz: { u: ['sh-hoplon', ...ids, 'te-flood', 'pn-zeus'] } });
   let n = await held(A);
-  assert.deepEqual(n.pprk, [7, 0, 0], 'no more than earned'); assert.deepEqual(n.cz.u, ['sh-hoplon', ...PP_RUNGS[0].at.filter(x => x.r <= 7).flatMap(x => x.ids)], 'their pieces, and a Shop piece as it was');
+  assert.deepEqual(n.pprk, [7, 0, 0, 0], 'no more than earned'); assert.deepEqual(n.cz.u, ['sh-hoplon', ...PP_RUNGS[0].at.filter(x => x.r <= 7).flatMap(x => x.ids)], 'their pieces, and a Shop piece as it was');
   /* an old tab's save, without the field, takes nothing away */
   await saveAs(A, 2, { pprk: undefined, cz: { u: ['sh-hoplon'] } });
-  assert.deepEqual((await held(A)).pprk, [7, 0, 0], 'put back');
+  assert.deepEqual((await held(A)).pprk, [7, 0, 0, 0], 'put back');
   /* a match played: the ladder record keeps the ranks for good, whatever the match did to the Seals */
   await db.doc('ppLadder/' + A.uid).set({ s: 795, hi: 795 }, { merge: true });
-  const st = await civic(A, { op: 'ppState' }); assert.deepEqual(st.me.rr, [7, 0, 0]);
+  const st = await civic(A, { op: 'ppState' }); assert.deepEqual(st.me.rk, [7, 0, 0, 0]);
   const m = await civic(A, { op: 'ppPlay', p: [0, 1] }), L = (await db.doc('ppLadder/' + A.uid).get()).data();
-  assert.deepEqual(L.rr, [m.me.hi >= 800 ? 8 : 7, 0, 0]); assert.deepEqual(m.me.rr, L.rr, 'and the page is told with the match');
+  assert.deepEqual(L.rr, [m.me.hi >= 800 ? 8 : 7, 0, 0, 0]); assert.deepEqual(m.me.rk, L.rr, 'and the page is told with the match');
   /* Porphyry in the preseason: the Gate of Life may be kept, and the sword is beside the name */
   await assert.rejects(civic(A, { op: 'ppDesign', cd: { b: 'gate' } }), /reaching Porphyry in the preseason/);
-  await db.doc('ppLadder/' + A.uid).set({ s: 1810, g: 6, top: 6, hi: 1810 }, { merge: true });
+  await db.doc('ppLadder/' + A.uid).set({ gv: 1, s: 2110, g: 7, top: 7, hi: 2110 }, { merge: true });
   assert.equal((await civic(A, { op: 'ppDesign', cd: { b: 'gate' } })).cd.b, 'gate');
   const m2 = await civic(A, { op: 'ppPlay', p: [0, 1] }); assert.equal(m2.match.A.pf, 1); assert.equal(m2.match.A.v, undefined, 'no laurel: that is Season I’s');
 });
@@ -310,27 +310,33 @@ test('the Club’s reward at a rank-up: a member’s opens with the match, every
   await db.doc('shop/' + T.uid).set({ cr: [], reg: 'meridian', vip: { status: 'active', until: now + 2 * DAY, d7: 1 } });
   await db.doc('finery/' + M.uid).set({ c: ['sh-hoplon'], reg: 'meridian' });
   for (const [p, rc] of [[M, [6, 0, 0]], [F, [0, 0, 0]], [T, [0, 0, 0]]]) await db.doc('ppLadder/' + p.uid).set({ ...up, rc });
-  assert.deepEqual((await civic(M, { op: 'ppState' })).me.rc, [6, 0, 0], 'the page is told what is open');
-  /* a win at 795 Seals is a rank-up to Vellum I (8), one at 1,795 to Porphyry (18); each plays until it wins */
-  const rise = async (p, s = 795, to = 8) => { for (let i = 0; i < 12; i++) { const r = await civic(p, { op: 'ppPlay', p: [0, 1] }); if (r.me.rr[0] >= to) return r; await db.doc('ppLadder/' + p.uid).set({ s }, { merge: true }); } throw new Error('no win in twelve matches'); };
+  assert.deepEqual((await civic(M, { op: 'ppState' })).me.ck, [6, 0, 0, 0], 'the page is told what is open');
+  /* a win at 795 Seals is a rank-up to Vellum I (8), one at 2,095 to Porphyry (21); each plays until it wins */
+  const rise = async (p, s = 795, to = 8) => { for (let i = 0; i < 12; i++) { const r = await civic(p, { op: 'ppPlay', p: [0, 1] }); if (r.me.rk[0] >= to) return r; await db.doc('ppLadder/' + p.uid).set({ s }, { merge: true }); } throw new Error('no win in twelve matches'); };
   const m = await rise(M), f = await rise(F), t = await rise(T);
-  assert.equal(m.me.rc[0], m.me.rr[0], 'the answer to the match says it is open'); assert.deepEqual((await ladder(M)).rc, m.me.rc);
-  assert.deepEqual((await db.doc('shop/' + M.uid).get()).get('prc'), m.me.rc, 'and the Shop’s record keeps it');
+  assert.equal(m.me.ck[0], m.me.rk[0], 'the answer to the match says it is open'); assert.deepEqual((await ladder(M)).rc, m.me.ck);
+  assert.deepEqual((await db.doc('shop/' + M.uid).get()).get('prc'), m.me.ck, 'and the Shop’s record keeps it');
   const c = await fin(M); assert.ok(c.includes('sh-hoplon') && CR.slice(0, 8).flat().every(id => c.includes(id)) && !c.includes('cm-beatengold'), 'its pieces are in the finery, with what was there: ' + c);
-  assert.deepEqual(f.me.rc, [0, 0, 0]); assert.deepEqual(await fin(F), []); assert.deepEqual(t.me.rc, [0, 0, 0], 'the free days open none'); assert.deepEqual(await fin(T), []);
+  assert.deepEqual(f.me.ck, [0, 0, 0, 0]); assert.deepEqual(await fin(F), []); assert.deepEqual(t.me.ck, [0, 0, 0, 0], 'the free days open none'); assert.deepEqual(await fin(T), []);
   /* a card back and a win's scene: refused without the reward, kept with it */
   await rejects(civic(F, { op: 'ppDesign', cd: { w: 'paradehelm' } }), 'pp_club'); await rejects(civic(M, { op: 'ppDesign', cd: { a: 'gold' } }), 'pp_club');
   assert.equal((await civic(M, { op: 'ppDesign', cd: { w: 'paradehelm' } })).cd.w, 'paradehelm');
   /* Porphyry: the sword beside its name is of gold for the member, of wood for the other */
-  for (const p of [M, F]) await db.doc('ppLadder/' + p.uid).set({ s: 1795, g: 5, top: 5, hi: 1795, rr: [17, 0, 0] }, { merge: true });
-  const m2 = await rise(M, 1795, 18); await rise(F, 1795, 18); const f2 = await civic(F, { op: 'ppPlay', p: [0, 1] });
-  assert.deepEqual(m2.me.rc, [18, 0, 0]); assert.equal(f2.match.A.pf, 1); assert.equal(f2.match.A.cg, undefined);
+  for (const p of [M, F]) await db.doc('ppLadder/' + p.uid).set({ gv: 1, s: 2095, g: 6, top: 6, hi: 2095, rr: [20, 0, 0, 0] }, { merge: true });
+  const m2 = await rise(M, 2095, 21); await rise(F, 2095, 21); const f2 = await civic(F, { op: 'ppPlay', p: [0, 1] });
+  assert.deepEqual(m2.me.ck, [21, 0, 0, 0]); assert.equal(f2.match.A.pf, 1); assert.equal(f2.match.A.cg, undefined);
   assert.equal((await civic(M, { op: 'ppDesign', cd: { a: 'gold' } })).cd.a, 'gold');
   const m3 = await civic(M, { op: 'ppPlay', p: [0, 1] }); assert.equal(m3.match.A.pf, 1); assert.equal(m3.match.A.cg, 1, 'the gold sword');
+  /* one that left the Club with Gold I open before Lapis came between: at its next rank-up Lapis' three come, Porphyry's wait */
+  const O = await player('Oldgold', { s: strongIn(now) });
+  await db.doc('shop/' + O.uid).set({ cr: [{ s: now - 2 * DAY, e: now - DAY }], prc: [17, 0, 0], reg: 'meridian' }); await db.doc('finery/' + O.uid).set({ c: [...CR.slice(0, 14).flat(), ...CR.slice(17, 20).flat()], reg: 'meridian' });
+  await db.doc('ppLadder/' + O.uid).set({ gv: 1, s: 2095, g: 6, top: 6, hi: 2095, w: 20, l: 14, ss: 0, rr: [20, 0, 0, 0], rc: [17, 0, 0] });
+  const o = await rise(O, 2095, 21), oc = await fin(O); assert.deepEqual(o.me.ck, [20, 0, 0, 0]); assert.ok(CR.slice(14, 17).flat().every(id => oc.includes(id)), 'the three of Lapis: ' + oc); assert.ok(!oc.includes('rp-goldhelm'));
+  assert.deepEqual((await db.doc('shop/' + O.uid).get()).get('prc'), [20, 0, 0, 0], 'kept in its new form: never twice');
   /* it leaves the Club: what is open stays, and the next season's ranks wait */
   await db.doc('shop/' + M.uid).set({ cr: [{ s: now - DAY, e: now - 1 }] }, { merge: true });
-  await clockTo(PP.S1 + 3 * DAY); await db.doc('ppLadder/' + M.uid).set({ s: 195, hi: 195, g: 0, top: 6, ss: 1, rr: [18, 1, 0] }, { merge: true });
-  for (let i = 0; i < 12; i++) { const r = await civic(M, { op: 'ppPlay', p: [0, 1] }); assert.deepEqual(r.me.rc, [18, 0, 0]); if (r.me.rr[1] >= 2) break; await db.doc('ppLadder/' + M.uid).set({ s: 195 }, { merge: true }); }
+  await clockTo(PP.S1 + 3 * DAY); await db.doc('ppLadder/' + M.uid).set({ s: 195, hi: 195, g: 0, top: 7, ss: 1, rr: [21, 1, 0, 0] }, { merge: true });
+  for (let i = 0; i < 12; i++) { const r = await civic(M, { op: 'ppPlay', p: [0, 1] }); assert.deepEqual(r.me.ck, [21, 0, 0, 0]); if (r.me.rk[1] >= 2) break; await db.doc('ppLadder/' + M.uid).set({ s: 195 }, { merge: true }); }
 });
 
 test('a friendly match opens nothing: a member at the edge of a rank wins friendlies, and neither the rank, its reward nor the Club’s comes; the ranked win after them brings all three', async () => {
@@ -346,10 +352,10 @@ test('a friendly match opens nothing: a member at the edge of a rank wins friend
   /* and with the member as the one played */
   await civic(B, { op: 'ppFriendly', foe: M.uid, th, p: [0, 1] });
   assert.ok(won > 0, 'won at least one'); assert.deepEqual(await all(), before, 'the ladder, the Shop’s record, the finery and the nation as they were');
-  const st = await civic(M, { op: 'ppState' }); assert.deepEqual([st.me.rr, st.me.rc, st.me.s], [[7, 0, 0], [7, 0, 0], 799]);
+  const st = await civic(M, { op: 'ppState' }); assert.deepEqual([st.me.rk, st.me.ck, st.me.s], [[7, 0, 0, 0], [7, 0, 0, 0], 799]);
   await stats(M, strongIn(now));
-  let r = null; for (let i = 0; i < 12 && !(r && r.me.rr[0] >= 8); i++) { r = await civic(M, { op: 'ppPlay', p: [0, 1] }); if (r.me.rr[0] < 8) await db.doc('ppLadder/' + M.uid).set({ s: 799 }, { merge: true }); }
-  assert.ok(r.me.rr[0] >= 8); assert.equal(r.me.rc[0], r.me.rr[0]);
+  let r = null; for (let i = 0; i < 12 && !(r && r.me.rk[0] >= 8); i++) { r = await civic(M, { op: 'ppPlay', p: [0, 1] }); if (r.me.rk[0] < 8) await db.doc('ppLadder/' + M.uid).set({ s: 799 }, { merge: true }); }
+  assert.ok(r.me.rk[0] >= 8); assert.equal(r.me.ck[0], r.me.rk[0]);
 });
 
 test('themes: four offered and one played, a theme not offered refused, the defence chosen in each, the record by theme, the Cup’s theme twice, the laurels a save may keep', async () => {
@@ -778,7 +784,7 @@ test('the staff portal’s counters and the records: every match counted as it i
   let L = await ladder(A);
   assert.deepEqual([L.bd, L.bdd, L.bu, L.bux.n, L.bux.u], [2, ppDay(d0), 210, 'Countee', B.uid], 'the bests from the older matches');
   assert.equal(h.groups[0].n, 2, 'two nations in Paper this season'); assert.equal(h.nations.all, 2);
-  assert.equal(h.names.g[6], 'Porphyry'); assert.equal(h.top, 1800); assert.equal(h.days[0].d, ppDay(now));
+  assert.equal(h.names.g[7], 'Porphyry'); assert.equal(h.top, 2100); assert.equal(h.days[0].d, ppDay(now));
   /* a match now: counted as it is played, with sc on the match */
   await civic(A, { op: 'ppFind' });
   const r = await civic(A, { op: 'ppPlay', p: [0, 1] });
@@ -1025,4 +1031,31 @@ test('the revenge: once a day, on a nation that beat this one, even one met toda
   await db.doc('ppMatch/' + held.id).set({ t: now }, { merge: true }); await setLadder(A, { rvd: 0, rvm: [] });
   await clockTo(now + 8 * DAY);
   await assert.rejects(rv(held.id, dayTh(now + 8 * DAY)), e => e.code === 'pp_revenge' && /over a week old/.test(e.message));
+});
+
+/* Lapis (docs/par-pari.md › Lapis joins the ladder): the ladder of before 24 December 2026, carried over once, here by
+   servers of their own, a copy of the module each: the function's, and this file's, did it at their first op or tick */
+test('Lapis joins the ladder: every nation at 1,500 Seals or more, or once in Gold, carried over once; the others untouched; read right before that too', async () => {
+  await wipe(); const now = PP.START + 8 * DAY; await clockTo(now);
+  const col = db.collection('ppLadder'), put = (id, o) => col.doc(id).set({ nm: id, rg: 'meridian', ss: 0, w: 1, at: now, ...o });
+  await put('lp-gold', { s: 1510, hi: 1620, g: 5, top: 5, c1: 0, rr: [16, 0, 0] });
+  await put('lp-porphyry', { s: 1900, hi: 1900, g: 6, top: 6, rr: [18, 0, 0], ls: { k: -1, g: 5, s: 1500, w: 1, l: 0, d: 0 } });
+  await put('lp-fallen', { s: 1450, hi: 1530, g: 4, top: 5, rr: [15, 0, 0] });
+  await put('lp-marble', { s: 1499, hi: 1499, g: 4, top: 4, rr: [14, 0, 0] });
+  await put('lp-new', { gv: 1, s: 1560, hi: 1560, g: 5, top: 5, rr: [15, 0, 0, 0] });
+  /* a page read before the carry-over sees the nation where it belongs */
+  const A = await player('Aurelia', { s: STATS(50) }); await db.doc('ppLadder/' + A.uid).set({ s: 1550, hi: 1550, g: 5, top: 5, ss: 0, w: 9, rr: [15, 0, 0], nm: 'Aurelia', rg: 'meridian' });
+  const st0 = await civic(A, { op: 'ppState' }); assert.deepEqual([st0.me.s, st0.me.gn, st0.me.top, st0.me.rk[0]], [1850, 'Gold III', 6, 18]); assert.equal(st0.me.rr, undefined, 'nothing under the old names');
+  const [one, two] = await Promise.all(['one', 'two'].map(x => import('../functions/parpari.js?lapis-' + x))); await Promise.all([one.lapisCarry(db), one.lapisCarry(db)]);
+  const get = async id => (await col.doc(id).get()).data(), pick = o => [o.gv, o.s, o.hi, o.g, o.top];
+  assert.deepEqual(pick(await get('lp-gold')), [1, 1810, 1920, 6, 6]); assert.equal((await get('lp-gold')).c1, 0);
+  const P = await get('lp-porphyry'); assert.deepEqual(pick(P), [1, 2200, 2200, 7, 7]); assert.deepEqual([P.ls.g, P.ls.s], [6, 1800]);
+  assert.deepEqual(pick(await get('lp-fallen')), [1, 1450, 1830, 4, 6], 'its Seals are Marble’s, its highest was Gold');
+  assert.deepEqual(pick(await get('lp-marble')), [undefined, 1499, 1499, 4, 4], 'below the line: as it was'); assert.deepEqual(pick(await get('lp-new')), [1, 1560, 1560, 5, 5], 'one that climbed into Lapis stays there');
+  const mark = (await db.doc('ppStat/lapis').get()).data(); assert.equal(mark.n, 4); assert.ok(mark.t > 0);
+  const all = async () => (await col.get()).docs.map(d => [d.id, d.data()]), before = await all(); await one.lapisCarry(db); await two.lapisCarry(db); assert.deepEqual(await all(), before, 'never twice: the mark says it is done');
+  await db.doc('ppStat/lapis').delete(); const three = await import('../functions/parpari.js?lapis-three'); await three.lapisCarry(db); assert.deepEqual(await all(), before, 'nor by a server that finds no mark: each record says it is on the new ladder');
+  /* and the player's own, with its 300 Seals kept by the next match */
+  assert.deepEqual(pick(await ladder(A)), [1, 1850, 1850, 6, 6]); await stats(A, strongIn(now));
+  const m = await civic(A, { op: 'ppPlay', p: [0, 1] }); assert.ok(m.me.s > 1800, String(m.me.s)); assert.equal((await ladder(A)).gv, 1);
 });
