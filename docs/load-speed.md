@@ -186,6 +186,20 @@ Measured on the live build with a small new nation: a returning player's start d
 
 `test/start-faster.test.mjs` holds each of them; `test/load-speed.mjs` reads the register down to its last group.
 
+## Less waiting on Firestore (24 December 2026)
+
+- **The browser remembers the permission check.** The functions are on another address than the site, so before a save, a
+  chat line or a battle the browser asks the function whether it may call (an `OPTIONS` request). Firebase does not say how
+  long the answer holds, and the browser forgot it after 5 seconds: one trip to Europe more for nearly every call, about
+  0.17 s from Mexico (28 November 2026). `functions/callable.js` is `onCall` with that said (`PREFLIGHT_KEEP`, 2 hours, the
+  most Chrome takes; Safari keeps it 10 minutes). In Chromium, three calls 7 s apart now ask once instead of three times. A
+  new callable takes `onCall` from there, not from Firebase.
+- **The packed nation texts are not indexed** (`firestore.indexes.json`: `nations.z`, `nationx.j`, `nationp.j`, beside
+  `nations.j`). Firestore indexed the start of each on every save, for searches nobody makes. The gain on a save is small
+  and was not measured.
+
+`test/firestore-quick.test.mjs` holds both.
+
 ## Lazy pages
 
 The pattern, with its rules, is in [docs/game-source.md › Lazy pages](game-source.md#lazy-pages-code-fetched-when-its-page-is-first-opened).
