@@ -29,7 +29,10 @@ await say(B, 'Hello from Chatterly!');
 await say(M, 'Envoy here.');
 await say(A, 'Admin here.');
 await openChat(B);
-check('everyone’s lines reach the region', await until(async () => !!(await lineOf(B, 'Hello from Chatterly!')) && !!(await lineOf(B, 'Envoy here.')) && !!(await lineOf(B, 'Admin here.')), 15000));
+/* a line that does not come (the admin's, CI 23 Dec 2026, not seen again in 26 tries): what its writer's chat says of it */
+const sayState = p => p.evaluate(() => { const c = G.CHAT().RGC; return { box: document.getElementById('rgc-x')?.value, said: c.msg, err: c.err, tab: G.CHAT().tab, reg: c.reg, mode: G.S.mode, waiting: c.pend.map(m => m.x) }; });
+check('everyone’s lines reach the region', await until(async () => !!(await lineOf(B, 'Hello from Chatterly!')) && !!(await lineOf(B, 'Envoy here.')) && !!(await lineOf(B, 'Admin here.')), 15000),
+  JSON.stringify({ seen: await B.$$eval('#rgc-list .rgc-x', l => l.map(e => e.textContent)), B: await sayState(B), M: await sayState(M), A: await sayState(A) }));
 check('before the appointment, the envoy’s line has no pill', (await pillOn(B, 'Envoy here.')) === null);
 
 /* ── 2. an admin appoints the ambassador on the player's portal page ── */

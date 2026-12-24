@@ -156,8 +156,11 @@ for (const [theme, viewport, tag, motion] of [['light', { width: 1280, height: 9
   if (tag === 'desk') await page.screenshot({ path: path.join(OUT, 'ny27-customise.png') });
 
   /* February, a nation that never opened a box: no pop-up, and none of it held or worn */
+  /* the clock first: the game looks every two seconds, and a nation without the gift in what is still January is rightly
+     shown it; the pop-up then stayed open into the checks below (CI, 23 Dec 2026, twice) */
+  await at(T(2027, 1, 1, 0, 0, 30));
   await page.evaluate(() => { const G = window.__game, n = G.clone(G.S.nation); delete n.ny27; G.commit(n); G.render(); });
-  await at(T(2027, 1, 1, 0, 0, 30)); await sleep(2600);
+  await sleep(2600);
   check(`${tag}: no pop-up after January for a nation that opened nothing`, !(await shown()));
   const gone = await page.evaluate(([A]) => { const P = window.EDICTUM_PROBE.NY27P(), n = window.__game.S.nation, u = P.unlocksOf(n), c = P.cz(n), D = P.ppDesign(n);
     return { u: A.filter(id => u.has(id)), vouched: A.filter(id => ((n.cz && n.cz.u) || []).includes(id)), col: P.nationColor(n), tb: c.tb, p: c.p, ac: c.a && c.a.c, sh: D.s.sh, uv: D.g.uv, ofc: P.ofcHasSet(n, 'newyear') }; }, [ALL]);

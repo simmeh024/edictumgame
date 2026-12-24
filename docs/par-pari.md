@@ -762,7 +762,7 @@ nobody else can keep (`ppDesign` refuses them, and `ppCd` draws anyone else's as
 ### Backs from the Shop
 
 Since 22 December 2026 each Shop pack has a whole card back (`PP_PACK_BACKS`, drawn by `ppPackBackSvg`; the Saga Pack's,
-Two Ravens, came with it a day later, the Retro Pack brought four at once, the Medieval Pack one, The Drummer, and the Floating World Pack one, Two Carp; the packs and names
+Two Ravens, came with it a day later, the Retro Pack brought four at once, the Medieval Pack one, The Drummer, the Floating World Pack one, Two Carp, and the State Banquet Pack one, The Lobster King; the packs and names
 are in docs/shop.md, Pieces for the newer parts). A design keeps it as `cd.w`, beside the six kinds: it covers the pattern,
 the colours and the emblem, which stay as they are under it, and choosing one of those takes it off. It is the one part of a
 design that no group unlocks: an owner may use it at any group, before Vellum too. Anyone can try one in the studio; a back

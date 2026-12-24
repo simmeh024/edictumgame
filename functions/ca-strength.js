@@ -87,7 +87,7 @@ function divsOf(army) {
       const ok = sl && typeof sl === 'object' && idOk(sl.m);
       const u = ok && sl.u && typeof sl.u === 'object' && !Array.isArray(sl.u)
         ? Object.keys(sl.u).filter(k => markOk(k) && countOk(sl.u[k])).sort((a, b) => a - b).slice(0, MAX_MARKS).map(k => [Number(k), sl.u[k]]) : [];
-      return ok ? { m: sl.m, x: sl.x, u } : null;
+      return ok ? { m: sl.m, x: sl.x, u, ...(sl.rf ? { rf: sl.rf } : {}) } : null;
     });
     return { id, b: idOk(d.b) ? d.b : '', s };
   });
@@ -108,7 +108,7 @@ export function heldOf(head, army) {
   };
   const divs = divsOf(army).map(d => ({
     id: d.id, b: d.b,
-    s: d.s.map((sl, i) => sl && { m: sl.m, x: sl.x, u: sl.u.map(([mk, want]) => { const got = take(sl.m, mk, want); if (got < want) over.push({ div: d.id, i, m: sl.m, mk, want, held: got }); return [mk, got]; }) }),
+    s: d.s.map((sl, i) => sl && { m: sl.m, x: sl.x, ...(sl.rf ? { rf: sl.rf } : {}), u: sl.u.map(([mk, want]) => { const got = take(sl.m, mk, want); if (got < want) over.push({ div: d.id, i, m: sl.m, mk, want, held: got }); return [mk, got]; }) }),
   }));
   const reserve = {};
   for (const [m, marks] of Object.entries(head && head.u && typeof head.u === 'object' ? head.u : {})) {
@@ -143,8 +143,10 @@ export function unitStrength(u, cfg) {
       reserve}: units are the battle formula's (functions/ca-battle.js battle), i the slot of its battalion, sd a unit's self-defence level when its
       mark has one (#815: the formula shrinks its weaknesses by it, and functions/ca-section-core.js sdRate its losses),
       s a division's strength, total the
-      divisions' together; over and skip say what was claimed and ignored (beyond the ledger; no design for it) */
-export function armyOf(head, designs, army, cfg) {
+      divisions' together; over and skip say what was claimed and ignored (beyond the ledger; no design for it).
+      weak: in a battle, the factor a battalion in refit fights at then (#821: its refit, rf, → 1 or less), kept on its units
+      as a slowdown (slow); a division's own strength (s) stays its whole one */
+export function armyOf(head, designs, army, cfg, weak = null) {
   need(cfg);
   const H = heldOf(head, army), bm = army && army.bm && typeof army.bm === 'object' ? army.bm : {};
   const divs = {}, skip = [];
@@ -153,12 +155,12 @@ export function armyOf(head, designs, army, cfg) {
     const morale = moraleOf(d.b && has(bm, d.b) ? bm[d.b] : undefined, cfg), units = [];
     d.s.forEach((sl, i) => {
       if (!sl) { skip.push({ div: d.id, i, why: 'not a slot' }); return; }
-      const exp = expOf(sl.x, cfg);
+      const exp = expOf(sl.x, cfg), slow = sl.rf && weak ? weak(sl.rf) : 1;
       for (const [mk, count] of sl.u) {
         if (!count) continue;
         const sp = specOf(designs, sl.m, mk);
         if (sp.why) { skip.push({ div: d.id, i, m: sl.m, mk, why: sp.why }); continue; }
-        units.push({ branch: sp.branch, tier: sp.tier, count, sections: sp.sections, exp, morale, i, m: sl.m, mk, ...(sp.sd ? { sd: sp.sd } : {}) });
+        units.push({ branch: sp.branch, tier: sp.tier, count, sections: sp.sections, exp, morale, i, m: sl.m, mk, ...(sp.sd ? { sd: sp.sd } : {}), ...(slow < 1 ? { slow: [slow] } : {}) });
       }
     });
     const s = units.reduce((t, u) => t + unitStrength(u, cfg), 0);
@@ -187,7 +189,7 @@ export async function forcesLoad(tx, db, uids, { all = false } = {}) {
   return out;
 }
 /* a loaded nation's army (forcesLoad), as armyOf works it out from its ledger as it stands now in this transaction */
-export const armyNow = (F, cfg) => armyOf(F.L.head, F.designs, F.army, cfg);
+export const armyNow = (F, cfg, weak = null) => armyOf(F.L.head, F.designs, F.army, cfg, weak);
 
 /* losses, sealed at once, in the caller's transaction after forcesLoad: lose entries in the nation's ledger (r: the
    battle) and the division's slots cut, whether the nation is online or not. A loss is held to what the division really

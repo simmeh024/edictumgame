@@ -83,6 +83,8 @@ ones. The next order placed there, or the factory's next line, gives it the othe
 
 A finished order stays as a record (`open` false), for the unit's history (#822).
 
+Refits of older units have their own bays at the same factories and take no line (#821, `docs/ca-refits.md`).
+
 ## The ops
 
 **`civic({op: 'caOrder', id, b, m, c, to})`** places an order. The page makes the `id` (`co` and ten letters or digits),
@@ -176,7 +178,6 @@ checks this.
 ## Not yet
 
 - **War surge** (idea 86) comes later: building faster in a war is not in #820.
-- **Refits** of older units to the current mark are #821's.
 - **A unit's history** from the ledger's `build` and `order` entries is #822's.
 - French and Spanish text come with #823.
 

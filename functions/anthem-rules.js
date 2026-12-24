@@ -23,7 +23,8 @@
  * Conservatory's (a story's rewards are the game's to show).
  * Skald's Hall (23 December 2026), after it, is of version 2 too and is sold: the Saga Pack's in the Shop (SHOP_STYLES).
  * Roller Rink (24 December 2026) is the Retro Pack's, held the same way, Danse Macabre (25 December 2026) the Medieval Pack's
- * and Summer Festival (28 December 2026) the Floating World Pack's.
+ * Summer Festival (28 December 2026) the Floating World Pack's and
+ * Table Music (29 December 2026) the State Banquet Pack's.
  * New music in it is adopted only by a nation whose finery (finery/{uid} c, which the Shop's server writes from what was
  * paid for) lists its piece; an anthem already adopted is kept, as the Club's is (anNeedsPiece says which piece to ask for).
  * The lyrics (anthL) and the drafts (anthD) live in the private and own halves, which only their player writes and
@@ -32,8 +33,8 @@
 export const AN = {
   VERSION: 2,
   STYLES: ['orchestral', 'march', 'royal', 'medieval', 'folk', 'revolutionary', 'classical', 'modern', 'chorale', 'fanfare', 'waltz', 'rock', 'kpop', 'cyberpunk',
-    'baroque', 'shanty', 'lullaby', 'opera', 'bigband', 'tango', 'mariachi', 'samba', 'reggae', 'reel', 'gospel', 'chiptune', 'epic', 'space', 'musichall', 'skald', 'rink', 'macabre', 'matsuri'],
-  SHOP_STYLES: { skald: 'an-skald', rink: 'an-rink', macabre: 'an-macabre', matsuri: 'an-matsuri' },
+    'baroque', 'shanty', 'lullaby', 'opera', 'bigband', 'tango', 'mariachi', 'samba', 'reggae', 'reel', 'gospel', 'chiptune', 'epic', 'space', 'musichall', 'skald', 'rink', 'macabre', 'matsuri', 'tablemusic'],
+  SHOP_STYLES: { skald: 'an-skald', rink: 'an-rink', macabre: 'an-macabre', matsuri: 'an-matsuri', tablemusic: 'an-tablemusic' },
   CLUB_STYLES: ['chorale', 'fanfare', 'waltz'],
   MOODS: ['triumphant', 'peaceful', 'solemn', 'patriotic', 'imperial', 'melancholic', 'heroic', 'mysterious', 'energetic', 'dark',
     'playful', 'hopeful', 'nostalgic', 'defiant', 'romantic'],

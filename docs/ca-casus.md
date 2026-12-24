@@ -1,17 +1,19 @@
 # A casus belli with demands
 
-Operation Citadel Ares, part 1e (#840 and #842; ideas 326, 327, 331, 353, 445 and 455 in the private design document). Before a war with a
-player's nation, a nation sends a **casus belli**: a reason, and one to three demands. The other side has 2.5 hours to
-answer: it can give in, or make a counter-offer, and then there is no war. Otherwise the war may begin. Dark until Citadel Ares 1 goes live: it works in the Forbidden Reach alone, and only
-while the lever **Casus belli** (`cb`) is open.
+Operation Citadel Ares, part 1e (#840, #841 and #842; ideas 326, 327, 330, 331, 353, 444, 445, 455 and 693 in the private
+design document). Before a war with a player's nation, a nation sends a **casus belli**: a reason, and one to three
+demands. The other side has 2.5 hours to answer, from when it next opens the game: it can give in, or make a
+counter-offer, and then there is no war. Otherwise the war may begin. Dark until Citadel Ares 1 goes live: it works in the
+Forbidden Reach alone, and only while the lever **Casus belli** (`cb`) is open.
 
 Code:
 
 - `functions/ca-casus-core.js`, the rules: what may be demanded, the times, the phases, the words. The game runs the same
   module as the lazy page `cacasuscore` (`game/lazy/cacasuscore.js`, written by `node tools/ca-casus-lazy.mjs`).
-- `functions/ca-casus.js`, the op `caCasus`, and the save that starts a war (`casusWars`, `casusWarNote`).
+- `functions/ca-casus.js`, the ops `caCasus` and `caCasusSee`, and the save that starts a war (`casusWars`,
+  `casusWarNote`).
 - `functions/ca-casus-due.js`, what ends one: the due event `casus`'s handler (`CASUS_DUE`), and the battle that counts
-  (`casusFought`).
+  (`casusFought`); the time to answer that starts (`casusOpen`).
 - `functions/ca-casus-settle.js`, the op `caCasusAns` (#842): giving in, a counter-offer, taking one, and what a
   settlement's land deal tells the casus belli. What keeps or breaks one is in `functions/ca-casus-due.js` (`casusKept`,
   `casusBroken`).
@@ -22,7 +24,7 @@ Code:
 
 | Phase | From | Until | What |
 |---|---|---|---|
-| wait | sent (`at`) | `w`, 2.5 hours later | the other side has its time to answer. No war may begin |
+| wait | sent (`at`) | `w`, 2.5 hours after the other side opens the game (below) | the other side has its time to answer. No war may begin |
 | ready | `w` | `x`, 3 days later | either of the two may begin the war |
 | over | the war, or `x` | `a`, 14 days after it was sent | its sender can send the same nation no other. The nation it was sent to can |
 | settled | an answer, before the war | `a` | neither side can send the other one |
@@ -31,10 +33,36 @@ All spans are the region's own time, four times shorter in the Forbidden Reach. 
 
 | Number | Default | What |
 |---|---|---|
-| `casus.window` | 2.5 hours | the time to answer |
+| `casus.window` | 2.5 hours | the time to answer, from when the other side opens the game |
+| `casus.wait` | 24 hours | when that time ends at the latest, from when it was sent |
 | `casus.stand` | 3 days | how long the war may begin after that |
 | `casus.again` | 14 days | before a nation can send the same nation another |
 | `casus.blame` | 30 days | how long one that ended without a battle counts against its sender |
+
+**The time to answer follows the nation it is sent to** (#841). `casWindow` picks one of three, by that nation's fade stage
+(`functions/fade-rules.js`) as it is sent:
+
+| The other side | Its time to answer | In the document |
+|---|---|---|
+| active: played in the last 14 days, or on Leave | `casus.window` from when it next opens the game: 2.5 hours after it was sent at the least, 24 hours (`casus.wait`) at the most | `aw: true` and `w` at its latest, until it opens the game; `ws` is the time it then has |
+| Quiet: not played for 14 to 25 days | none: the war may begin at once | `nw: true`, `w` = `at` |
+| Neglected or worse: 25 days and more | it is sent none (`ca_cas_fade`): nobody can begin a war with it in the game | |
+| a computer nation, in the Forbidden Reach | `casus.window` from when it was sent | |
+
+- **Opening the game** is told by the other side's own page: `civic({op: 'caCasusSee', id})`, once for each that waits. It
+  counts while the page is in view and somebody is at it: just loaded, or something pressed in the last ten minutes. A game
+  left open overnight does not start the time. Answering one starts it too, whatever the page said. The server then sets
+  `w` (`casOpened`), and `x` moves with it, so the war may begin for three days all the same; `a` stays.
+- **Never opened:** after 24 hours the war may begin. A page that is changed to say nothing gains that and no more.
+- **On Leave** (`n.away`, today's holiday) a nation does not fade, so it counts as active.
+- **The Forbidden Reach** has no fading, so the tester asks for it: the form for a computer nation has "As if nobody had
+  played it for 14 days" (`nw: true`, which the server takes for a computer nation alone), and the scenario "Go to war with
+  me while I was away" shows the other side.
+
+**The defender's clock.** The sender's box says "It is about 03:10 in Brask", so they know why nothing happens. `caCasusSee`
+tells it to the sender alone (`z`, minutes from UTC), while theirs stands: from `n.crz`, which the defender's game keeps in
+its private half for the hour a crisis may come. It is written nowhere else, and not told for a player who hides when they
+are online (`dmx.on`), nor for a computer nation.
 
 **Who may send the next one** (`casHeld`). While one stands, waiting or ready, neither of the two can send another. Once it
 has run out, or its war is over, the side it was sent to can send its own at once. The sender cannot until `a`. One that was
@@ -127,6 +155,7 @@ The server refuses it, with a code and a sentence (`CAS_WHY`):
 | `ca_cas_war`, `ca_cas_truce` | the two are at war, or a truce holds (72 hours after a peace, 14 days after a surrender) |
 | `ca_cas_ally`, `ca_cas_pact` | they share a defence pact, or a non-aggression pact, joint training or a recruit's pact binds them |
 | `ca_cas_shield` | the other nation has just come back from its fall |
+| `ca_cas_fade` | nobody has played the other nation for 25 days or more |
 | `ca_cas_peaceful` | the sender has a pacifist constitution |
 | `ca_cas_hex`, `ca_cas_city`, `ca_cas_leave` | a demand is not the other side's to give |
 | `ca_cas_gone`, `ca_cas_nation` | one of the two is not in the region |
@@ -137,7 +166,8 @@ A nation too small to attack may send one to the bigger one, and gives its prote
 **Computer nations** are declared on as before, without one. In the Forbidden Reach alone they can be sent one too, to
 test it, and the scenario "Send me a casus belli" has one send it to the tester
 ([forbidden-reach.md](forbidden-reach.md) › 13). It never begins the war itself, and takes any counter-offer at once. The
-scenario "Answer my casus belli" has it answer one of the tester's with an apology.
+scenario "Answer my casus belli" has it answer one of the tester's with an apology, and "Go to war with me while I was away"
+has it send one with no time to answer, with its war begun.
 
 ## The war
 
@@ -171,7 +201,7 @@ It is sealed in the sender's ledger as the record `casus` with `v` 0 (`v` 1 when
 ## The document
 
 `caCasus/{id}`, read by everyone of the region's database and written by the server alone: `{v, t, reg, p, u, un, d, dn,
-r, m, at, w, x, a, st, live, open, cv, due, bt?, wt?, wb?, npc?, o?, g?, hon?, brk?}`. `o` is the counter-offer `{m, at, l?,
+r, m, at, w, x, a, st, live, open, cv, due, aw?, ws?, nw?, bt?, wt?, wb?, npc?, o?, g?, hon?, brk?}`. `o` is the counter-offer `{m, at, l?,
 pay?}` and `g` what was agreed `{m, at, o?, l?, pay?, te?, h?, ok?}`: `l` the land deal, `te` the end of the tribute, `h`
 that it can earn the honour, `ok` when it was kept. `p` is the pair, `u` the sender and `d` the other side,
 with their names as they were. `live` is true while its time runs, and until `a` once it is settled: the whole region follows those. `open` is true until
@@ -180,6 +210,8 @@ that is deleted takes its own with it.
 
 `civic({op: 'caCasus', id, d, r, m})` sends one. The page makes the `id` (`cb` and ten letters or digits), so a request
 sent twice makes one; a repeat is answered with `dup: true`. Six in a row, then one every 20 seconds.
+`civic({op: 'caCasusSee', id})` is either side's look at one (above): `{ok, casus, z?}`. Twelve in a row, then one every 5
+seconds.
 
 ## On the page
 
@@ -187,30 +219,46 @@ sent twice makes one; a repeat is answered with `dup: true`. Six in a row, then 
   waits, the box shows the demands and counts down; then "Begin the war…". Any other button that declares a war on a
   player opens the form.
 - **The form:** the reason, the demands, and what follows. The hexes are picked on a small map of the border, one stretch
-  at a time.
+  at a time. It says how the time to answer runs, with the latest it can end. For a nation nobody has played for 14 days it
+  says "the war starts at once", with who will defend it, and its button is "Send it and begin the war": the same press
+  sends it and declares the war. If only the server knew, nothing begins by itself: the war box then offers the war.
 - **Giving in** is a page of its own that says line by line what will happen, with the reparations worked out, before the
   press that does it. The counter-offer's form shows the same for what is offered; hexes are picked on a map of those
   demanded.
-- **The other side** gets a pop-up once on each device while its time runs, with both answers, a notice, a push message, and a letter if its
-  player takes war letters (`warWord`, `functions/letters.js`).
+- **The other side** gets a pop-up once on each device while its time runs, a notice, a push message, and a letter if its
+  player takes war letters (`warWord`, `functions/letters.js`). When its war had begun before it could answer, or begins
+  later, a second pop-up says so: a nation that was away sees it when it comes back.
+- **What you can do now:** both pop-ups list what the nation can do at once, each with a button: a counter-offer, giving in,
+  its divisions (move battalions, raise readiness, order home), refits when a division at home has a battalion behind the
+  current mark (#821, `docs/ca-refits.md`), and in a war an offer of peace. A part that brings another adds it to
+  `CAS_READY`: bases on Hold (#860) are still to come.
 - **The sender** gets a pop-up for a counter-offer, where it takes it, and one when its demands are met; its other side one
   when its counter-offer is taken. Each comes with a notice, a push message and a letter (`casans`).
-- **Everyone:** a countdown at both capitals on the map, the demanded hexes outlined, a line in the region's news, and
+- **Everyone:** a countdown at both capitals on the map ("Up to 24 hours" until the other side has opened the game), the demanded hexes outlined, a line in the region's news, and
   "Ardent gives Brask until 14:32" in the Dispatch; "Brask gives in to Ardent" when there is no war.
+
+## Before it goes live
+
+To do before Citadel Ares 1 is switched on in the real regions (the run book of #873):
+
+- **The privacy page** (`src/privacy.html` and `src/privacidad.html`) has to say that a player who sends a casus belli sees
+  what time it is where the other player lives, unless that player hides when they are online.
 
 ## Not in it
 
-The time to answer that follows the defender's own hours, and more to do from the pop-up (#841); an attack without one (#843); how wars end (#844).
+An attack without one (#843); how wars end (#844); refits and bases on Hold from the pop-up (#821, #860).
 
 ## Tests
 
-- `test/ca-casus.test.mjs` (in `test:fx`): each limit; the times on the region's clock; the document and its seal; the war
+- `test/ca-casus.test.mjs` (in `test:fx`): each limit; the times on the region's clock, the shortest and the longest time to
+  answer, none from Quiet on, a nation on Leave; the document and its seal; the war
   before, in and after its time; each ending; the reputation; the letter; the page; the gate.
 - `test/ca-casus-settle.test.mjs` (in `test:fx`): what a counter-offer may be; each demand carried out and sealed; a
   settlement kept, broken, and holding both; the honour's limits; the page of both sides.
 - `test/ca-casus-store.test.mjs` (in `test:admin`), on the emulators: sent and saved through the civic callable, refused
-  too early, spent by the war, given in to and countered through the land deal, the rules, the reputation, the scenarios, a
-  real region.
+  too early, the time to answer that starts when the other side looks, spent by the war, given in to and countered through
+  the land deal, the rules, the reputation, the scenarios, a real region.
 - `test/ca-casus-e2e.mjs` (`npm run test:ca-casus`), in a browser in the Reach: one sent to a computer nation with hexes
   picked on the map, the pop-up of one received, a player's nation from the form to the war, a counter-offer taken each way, a
-  city and hexes handed over to a player's nation, at phone width.
+  city and hexes handed over to a player's nation, a war that starts at once and one that began while its nation was away,
+  the pop-up's ready actions, the defender's clock, at phone width.

@@ -14,7 +14,7 @@ const { getAuth } = require('firebase-admin/auth');
 const PROJECT = process.env.GCLOUD_PROJECT || 'demo-edictum', AUTH = process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099', FN = process.env.FUNCTIONS_EMULATOR_HOST || '127.0.0.1:5001';
 initializeApp({ projectId: PROJECT });
 const db = getFirestore(), auth = getAuth(), DAY = 864e5, H = 36e5, SECRET = 'pdl_ntfset_test_secret';
-const PRICES = { founder: 'pri_founder0000001', idpack: 'pri_idpack00000001', vip: 'pri_vip00000000001', vipyear: 'pri_vipyear0000001', vipq: 'pri_vipq0000000001', giftvip: 'pri_giftvip0000001', bfpack: 'pri_bfpack00000001', orpack: 'pri_orpack00000001', sailpack: 'pri_sailpack000001', cbpack: 'pri_cbpack00000001', tulippack: 'pri_tulippack00001', cartopack: 'pri_cartopack0001', embpack: 'pri_embpack000001', mayapack: 'pri_mayapack00001', afripack: 'pri_afripack00001', beastpack: 'pri_beastpack0001', winterpack: 'pri_winterpack0001', sparpack: 'pri_sparpack00001', sagapack: 'pri_sagapack00001', retropack: 'pri_retropack00001', medpack: 'pri_medpack0000001', floatpack: 'pri_floatpack000001' };
+const PRICES = { founder: 'pri_founder0000001', idpack: 'pri_idpack00000001', vip: 'pri_vip00000000001', vipyear: 'pri_vipyear0000001', vipq: 'pri_vipq0000000001', giftvip: 'pri_giftvip0000001', bfpack: 'pri_bfpack00000001', orpack: 'pri_orpack00000001', sailpack: 'pri_sailpack000001', cbpack: 'pri_cbpack00000001', tulippack: 'pri_tulippack00001', cartopack: 'pri_cartopack0001', embpack: 'pri_embpack000001', mayapack: 'pri_mayapack00001', afripack: 'pri_afripack00001', beastpack: 'pri_beastpack0001', winterpack: 'pri_winterpack0001', sparpack: 'pri_sparpack00001', sagapack: 'pri_sagapack00001', retropack: 'pri_retropack00001', medpack: 'pri_medpack0000001', floatpack: 'pri_floatpack000001', banqpack: 'pri_banqpack0000001' };
 const rid = p => p + '_' + crypto.randomBytes(13).toString('hex');
 
 /* ── the stand-in for Paddle ── */
@@ -796,6 +796,17 @@ test('the Floating World Pack: €1.99 and all thirty-two of its pieces held, th
   for (const id of S.grants) assert.ok(f.includes(id), id + ' is held');
   assert.ok(f.includes('of-teahouse') && f.includes('an-matsuri'), 'what the office and functions/civic.js look for');
   await rejects(call(p, { step: 'checkout', product: 'floatpack' }), 'owned');
+});
+
+test('the State Banquet Pack: €1.99 and all thirty-two of its pieces held, the office and the anthem style on the finery list the server asks', async () => {
+  const S = CATALOGUE.products.banqpack; assert.equal(S.amount, 199); assert.equal(S.grants.length, 32); assert.ok(S.optional && S.giftable);
+  const p = await player(), c = await call(p, { step: 'checkout', product: 'banqpack' });
+  assert.ok(!((await finery(p.uid)) || { c: [] }).c.includes('an-tablemusic'), 'nothing before it is paid');
+  await hook('transaction.completed', pay(c.txn));
+  const f = (await finery(p.uid)).c;
+  for (const id of S.grants) assert.ok(f.includes(id), id + ' is held');
+  assert.ok(f.includes('of-kitchen') && f.includes('an-tablemusic'), 'what the office and functions/civic.js look for');
+  await rejects(call(p, { step: 'checkout', product: 'banqpack' }), 'owned');
 });
 
 test('the founders’ thank-you gift: a founder chooses one pack, once, while the offer runs; a pack owned or a non-founder is refused', async t => {

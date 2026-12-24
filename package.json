@@ -163,6 +163,7 @@
     "test:ca-casus": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-casus-e2e.mjs\"",
     "test:ca-sections": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-sections-e2e.mjs\"",
     "test:ca-orders": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-orders-e2e.mjs\"",
+    "test:ca-refits": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-refits-e2e.mjs\"",
     "test:mentors-e2e": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/mentors-e2e.mjs\"",
     "test:chat-categories": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/chat-categories-e2e.mjs\"",
     "test:ambassador": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ambassador-e2e.mjs\"",
@@ -281,6 +282,7 @@
     "test:province-page": "python3 build.py && node test/province-page.mjs",
     "test:retro-pack": "python3 build.py && node test/retro-pack.mjs",
     "test:idcard-pack": "python3 build.py && node test/idcard-pack.mjs",
+    "test:state-banquet": "python3 build.py && node test/state-banquet.mjs",
     "test:floating-world": "python3 build.py && node test/floating-world.mjs",
     "test:medieval-pack": "python3 build.py && node test/medieval-pack.mjs",
     "perf:baseline": "node test/perf/baseline.mjs"

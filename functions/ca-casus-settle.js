@@ -38,8 +38,8 @@ import { partyTo, promised } from './land.js';
 import { ldPay } from './land-rules.js';
 import { num } from './war-rules.js';
 import { regionMs } from './forbidden.js';
-import { CASUS_KIND, casusBroken, casusKept, casusRef, casusSet, dealRef, isNpc, settledDue } from './ca-casus-due.js';
-import { CAS_COL, CAS_HONOUR_DAYS, CAS_WHY, casAnswerInput, casAnswerWhy, casAside, casDeal, casHexes, casLess, casList, casOfKind, casPay } from './ca-casus-core.js';
+import { CASUS_KIND, casusBroken, casusKept, casusOpen, casusRef, casusSet, dealRef, isNpc, settledDue } from './ca-casus-due.js';
+import { CAS_COL, CAS_HONOUR_DAYS, CAS_WHY, casAnswerInput, casAnswerWhy, casAside, casDeal, casHexes, casLess, casList, casOfKind, casOpened, casPay } from './ca-casus-core.js';
 
 export const CASUS_ANSWER = 'caCasusAns';
 const DAY = 86400000;
@@ -67,7 +67,8 @@ function payOf(n, key, all, share) {
 /* one answer, in the caller's transaction: reads, then writes. uid: who answers, a player or a computer nation. cv: the map's
    version its page numbers hexes by, for the land deal. → {ok, casus, dup?, gone: an alliance it was the last to leave} */
 export async function casusAnswer(tx, db, { uid, reg, parts, q, cv = 0, now = Date.now(), dueAdd, dueDrop }) {
-  const s = await tx.get(casusRef(db, q.id)), c = s.exists ? { ...s.data(), id: q.id } : null, ms = x => regionMs(reg, x);
+  /* who answers has opened the game, whether its page has said so (civic op caCasusSee, #841) or not: its time runs from now */
+  const s = await tx.get(casusRef(db, q.id)), was = s.exists ? { ...s.data(), id: q.id } : null, c = was && uid === was.d ? casOpened(was, now) : was, ms = x => regionMs(reg, x);
   if (!c || c.reg !== reg) throw refuse('ca_cas_stale');
   const take = q.a === 'take', offer = q.a === 'offer', mine = uid === (take ? c.u : c.d);
   if (mine && !offer && c.st === 'gave' && (c.g.o === true) === take) return { ok: true, dup: true, casus: c };
@@ -96,7 +97,7 @@ export async function casusAnswer(tx, db, { uid, reg, parts, q, cv = 0, now = Da
     f: Object.fromEntries([...rec].filter(([, r]) => num(r.n.founded) > 0).map(([id, r]) => [id, r.n.founded])), cas: c.id, ...more });
 
   if (offer) {
-    const n = { ...c, o: { m, at: now, ...(some ? { l: own } : {}), ...(Object.keys(pa).length ? { pay: pa } : {}) } };
+    const n = { ...casusOpen(tx, db, was, { reg, parts, now, dueAdd, dueDrop }), o: { m, at: now, ...(some ? { l: own } : {}), ...(Object.keys(pa).length ? { pay: pa } : {}) } };
     if (some) tx.create(dealRef(db, own), deal('offered'));
     casusSet(tx, db, c.id, n, now);
     return { ok: true, casus: { ...n, v: 1, t: now } };
@@ -115,7 +116,7 @@ export async function casusAnswer(tx, db, { uid, reg, parts, q, cv = 0, now = Da
   if (take && l) tx.update(dealRef(db, l), done);
   else if (l) tx.create(dealRef(db, l), deal(done.st, done));
   if (!take && had && had.exists && had.get('st') === 'offered') tx.update(had.ref, { st: 'void', why: 'withdrawn', vt: now });
-  const { o: _o, ...rest } = c;
+  const { o: _o, aw: _a, ...rest } = c;
   let n = { ...rest, st: 'gave', live: true, open: true, g: { m, at: now, ...(take ? { o: true } : {}), ...(l ? { l } : {}), ...(Object.keys(paid).length ? { pay: paid } : {}), ...(trib ? { te: now + ms(trib.n * DAY) } : {}), ...(h ? { h: true } : {}) } };
   if (heads) n = casusKept(tx, db, n, { reg, parts, heads, pub, o: CASUS_ANSWER, now });
   if (c.due) dueDrop(tx, db, c.due);

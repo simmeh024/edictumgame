@@ -48,8 +48,11 @@
  * Danse Macabre (25 December 2026), the Medieval Pack's in the Shop, comes last: a quick dance in three for a fiddle, with
  * chords that hold the tritone, dry bones (the woodblock), a hand drum and a church bell that tolls the keynote.
  *
- * Summer Festival (28 December 2026), the Floating World Pack's in the Shop, comes last: a dance in four for a bamboo flute and
+ * Summer Festival (28 December 2026), the Floating World Pack's in the Shop, comes after it: a dance in four for a bamboo flute and
  * a plucked lute, its tune on the five notes that leave out the fourth and the seventh, with great drums and a hand bell.
+ *
+ * Table Music (29 December 2026), the State Banquet Pack's in the Shop, comes after it: a quick waltz played on what is on the
+ * table. The tune is rung on glasses filled to pitch, over a copper pot, a lobster's castanets and the dinner gong.
  */
 (function(root){
 'use strict';
@@ -57,7 +60,7 @@ const VERSION=2,TPB=12;
 
 /* ── what a player can choose ── */
 const STYLES=['orchestral','march','royal','medieval','folk','revolutionary','classical','modern','chorale','fanfare','waltz','rock','kpop','cyberpunk',
-  'baroque','shanty','lullaby','opera','bigband','tango','mariachi','samba','reggae','reel','gospel','chiptune','epic','space','musichall','skald','rink','macabre','matsuri'];
+  'baroque','shanty','lullaby','opera','bigband','tango','mariachi','samba','reggae','reel','gospel','chiptune','epic','space','musichall','skald','rink','macabre','matsuri','tablemusic'];
 const CLUB_STYLES=['chorale','fanfare','waltz'];
 const MOODS=['triumphant','peaceful','solemn','patriotic','imperial','melancholic','heroic','mysterious','energetic','dark','playful','hopeful','nostalgic','defiant','romantic'];
 const INSTS=['brass','strings','drums','piano','organ','flute','harp','choir','timpani','horns','bells','glock','guitar','bassgtr','kit','synth','synpad','epiano','pipes','accord',
@@ -77,7 +80,7 @@ const NAMES={orchestral:'Orchestral',march:'Military march',royal:'Royal ceremon
   revolutionary:'Revolutionary',classical:'Classical',modern:'Modern ceremonial',chorale:'Cathedral chorale',fanfare:'Grand fanfare',waltz:'Court waltz',
   rock:'Rock anthem',kpop:'K-pop',cyberpunk:'Cyberpunk',
   baroque:'Baroque',shanty:'Sea shanty',lullaby:'Lullaby',opera:'Opera',bigband:'Big band',tango:'Tango',
-  mariachi:'Mariachi',samba:'Samba',reggae:'Reggae',reel:'Celtic reel',gospel:'Gospel',chiptune:'Chiptune',epic:'Film epic',space:'Space ambient',musichall:'Music hall',skald:'Skald’s Hall',rink:'Roller Rink',macabre:'Danse Macabre',matsuri:'Summer Festival',
+  mariachi:'Mariachi',samba:'Samba',reggae:'Reggae',reel:'Celtic reel',gospel:'Gospel',chiptune:'Chiptune',epic:'Film epic',space:'Space ambient',musichall:'Music hall',skald:'Skald’s Hall',rink:'Roller Rink',macabre:'Danse Macabre',matsuri:'Summer Festival',tablemusic:'Table Music',
   triumphant:'Triumphant',peaceful:'Peaceful',solemn:'Solemn',patriotic:'Patriotic',imperial:'Imperial',melancholic:'Melancholic',heroic:'Heroic',mysterious:'Mysterious',
   energetic:'Energetic',dark:'Dark',playful:'Playful',hopeful:'Hopeful',nostalgic:'Nostalgic',defiant:'Defiant',romantic:'Romantic',
   brass:'Brass',strings:'Strings',drums:'Military drums',piano:'Piano',organ:'Organ',flute:'Flute',harp:'Harp',choir:'Wordless choir',timpani:'Timpani',horns:'French horns',bells:'Carillon bells',glock:'Glockenspiel',
@@ -329,7 +332,15 @@ const YPROG={
     B:[['vi vi IV V',2.5,'matsuri'],['IV I ii V',2,'matsuri'],['vi iii IV V',1.5,'matsuri']],
     R:[['I IV I.V I',2.5,'matsuri'],['vi IV ii.V I',2,'matsuri'],['I vi IV.V I',1.5,'matsuri']],
     E2:[['V I',2.5,'matsuri'],['IV I',2,'matsuri']],
-    E3:[['ii V I',2.5,'matsuri'],['IV V I',2,'matsuri']]}
+    E3:[['ii V I',2.5,'matsuri'],['IV V I',2,'matsuri']]},
+  /* Table Music (29 December 2026): the plain chords of a ballroom, with a slide into the fifth when the cake comes in */
+  tablemusic:{
+    A:[['I I V7 V7',2.5,'tablemusic'],['I vi ii V7',2.5,'tablemusic'],['I VV7 ii V7',2,'tablemusic'],['I IV VV7 V7',1.5,'tablemusic']],
+    C:[['I I V7 I',2.5,'tablemusic'],['I vi ii.V7 I',2.5,'tablemusic'],['IV I V7 I',2,'tablemusic'],['I VV7 V7 I',1.5,'tablemusic']],
+    B:[['IV I VV7 V7',2.5,'tablemusic'],['vi iii IV V7',2,'tablemusic'],['iii vi VV7 V7',2,'tablemusic']],
+    R:[['I IV I.V7 I',2.5,'tablemusic'],['IV I ii.V7 I',2,'tablemusic'],['vi VV7 V7 I',1.5,'tablemusic']],
+    E2:[['V7 I',2.5,'tablemusic'],['IV I',1.5,'tablemusic']],
+    E3:[['ii V7 I',2.5,'tablemusic'],['VV7 V7 I',2,'tablemusic']]}
 };
 
 /* ── the styles ── */
@@ -375,6 +386,8 @@ const RH={
   macabre:{u:3,m:['3 1 2 2 4','4 2 2 2 2','2 2 2 2 4','3 1 4 4','6 2 4'],f:['2 2 2 2 2 2','3 1 2 2 2 2','4 2 2 4','2 2 4 4'],h:['4 8','2 2 8','12'],e:['12','4 8'],p:['2 2','1 1 2','4']},
   /* Summer Festival's: step, step, and a skip; the skip is a dotted pair */
   matsuri:{u:3,m:['3 1 4 4 4','4 4 3 1 4','3 1 3 1 4 4','4 3 1 8'],f:['4 4 4 4','3 1 3 1 8','4 3 1 4 4','3 1 3 1 3 1 4'],h:['8 8','4 4 8','12 4'],e:['16','8 8','4 12'],p:['3 1','4','4 4']},
+  /* Table Music's: three taps to a bar, a run of short ones, and a long one while the spoon goes round the rim */
+  tablemusic:{u:3,m:['4 4 4','4 2 2 4','2 2 4 4','8 4','6 2 4'],f:['2 2 2 2 4','2 2 2 2 2 2','4 2 2 2 2'],h:['8 4','12'],e:['12','4 8'],p:['4','2 2']},
   /* the time signatures a player sets over any style (MT): six to the bar in two, five in three and two, seven in 2+2+3 */
   m68:{u:4,m:['2 1 2 1','3 3','2 1 3','3 2 1','1 1 1 3'],f:['2 1 2 1','3 2 1','1 1 1 2 1','2 1 1 1 1'],h:['3 3','6','2 1 3'],e:['6','3 3'],p:['1','2 1']},
   m54:{u:3,m:['6 2 4 4 4','4 4 4 8','8 4 4 4','4 2 2 4 4 4','6 2 8 4'],f:['4 4 4 4 4','2 2 4 4 4 4','6 2 4 8','4 4 2 2 8'],h:['8 4 8','12 8','4 4 12'],e:['20','12 8'],p:['4','2 2']},
@@ -549,6 +562,14 @@ Object.assign(ST,{
       brass:'stab',horns:'stab',trumpet:'stab',pipes:'drone',sitar:'drone',glock:'dbl',bells:'peal'},
     bp:'folk',sk:[0,12,21,24,36,45],dr:'matsuri',kt:'matsuri',intro:'vamp',pick:.5,peak:1,lift:.3,rep:2}
 });
+/* Table Music (29 December 2026), after it for the same reason. glass: whoever has the tune, the kit rings it with them on
+   tuned glasses (keys 96 to 127), so the glasses come with the pot and the castanets */
+Object.assign(ST,{
+  tablemusic:{bpb:3,sub:2,rh:'tablemusic',yp:1,tags:{tablemusic:3},lead:firsts(['harp','marimba','mandolin','flute','strings','accord','harpsi','piano','koto','banjo','panflute','guitar'],ALL_LEAD),
+    bass:firsts(['bassgtr','strings','piano','organ','brass','harp'],ALL_BASS),acc:{strings:'oompah',accord:'oompah',mandolin:'oompah',banjo:'oompah',guitar:'oompah',piano:'oompah',harpsi:'oompah',harp:'oompah',brass:'stab',horns:'stab',trumpet:'stab',organ:'pad',choir:'pad',synpad:'pad',
+      marimba:'arp',koto:'arp',steeldr:'arp',flute:'counter',panflute:'counter',sax:'counter',pipes:'drone',sitar:'drone',glock:'dbl',bells:'peal'},
+    bp:'waltz',dr:'tablemusic',kt:'tablemusic',intro:'vamp',pick:.6,peak:0,lift:.5,glass:1}
+});
 /* a time signature set over a style (ts): its beats and how they divide, the rhythms of its bars, where a bar's second
    chord comes (half), its strong beats (str), the claps' beats (cl) and the drums' and the kit's patterns. The style keeps
    everything else: its chords, instruments, intro and how much the drums play */
@@ -607,7 +628,7 @@ const ART={lead:0,pad:1,drone:1,counter:1,dbl:0,stab:2,block:2,pulse:2,arp:3,alb
 
 /* the drums, in sixteenths (in 12/8 eighths): x accented, o plain, - a ghost, r a roll (two strokes); lanes B bass drum,
    S snare, T tabor, F frame drum. g1 the quiet groove, g2 the full one, f the fill that ends a phrase */
-const DRUM_K={B:35,S:38,T:45,F:41,C:49,R:37,H:42,O:46,K:39,U:50,W:76,G:81,N:80};
+const DRUM_K={B:35,S:38,T:45,F:41,C:49,R:37,H:42,O:46,K:39,U:50,W:76,G:81,N:80,P:47,X:75,Y:52};
 const DR={
   march:{g1:{S:'x.-- o.-. o.-- o.-.',B:'x... .... o... ....'},g2:{S:'x.oo x.o. x.oo xooo',B:'x... o... x... o...'},f:{S:'x.oo x.o. rrrr x...',B:'x... .... x... ....'},cr:1,min:0},
   rev:{g1:{S:'.... x... .... x...',B:'x... .... x... ....'},g2:{S:'o.o. x.o. o.o. x.oo',B:'x... x... x... x...'},f:{S:'x.x. x.x. rrrr rrrr',B:'x... x... x... x...'},cr:1,min:0},
@@ -642,7 +663,9 @@ const DR={
   /* Danse Macabre's: the hand drum, heavy on one and light on the way to the next */
   macabre:{g1:{F:'x... .... o...'},g2:{F:'x... o.o. o.o.'},f:{F:'x... x.x. xxxx'},cr:0,min:0},
   /* Summer Festival's: the bass drum walks, the frame drum answers with the skip */
-  matsuri:{g1:{B:'x... .... x... ....'},g2:{B:'x... .... x... ....',F:'.... x..o .... x..o'},f:{B:'x... x... x... x...',F:'.... x..o x..o xxxx'},cr:0,min:0}
+  matsuri:{g1:{B:'x... .... x... ....'},g2:{B:'x... .... x... ....',F:'.... x..o .... x..o'},f:{B:'x... x... x... x...',F:'.... x..o x..o xxxx'},cr:0,min:0},
+  /* Table Music's: one on the bass drum, two and three on the tabletop */
+  tablemusic:{g1:{F:'x... .... ....'},g2:{F:'x... o... o...'},f:{F:'x... x... x.x.'},cr:0,min:0}
 };
 /* the drum kit, a style's own groove (ST[..].kt): B kick, S snare, K clap, H closed hi-hat, O open hi-hat, T and U toms,
    R a light snare (a brush's tap) and W a woodblock (Music hall's) */
@@ -676,7 +699,10 @@ const KIT={
   macabre:{g1:{B:'o... .... ....',T:'x... .... ....',W:'.... x... x...'},g2:{T:'x... .... o...',W:'..x. x.xx x.x.'},f:{T:'x... x... ....',U:'.... .... x.x.',W:'x.xx xxxx x...'},cr:0,min:0},
   /* Summer Festival's: the hand bell rings open on the step (G) and is stopped with a finger for the skip (N), sticks on the
      drum's wooden edge between (W) */
-  matsuri:{g1:{G:'x... .... x... ....',N:'.... o..o .... o..o'},g2:{B:'x... .... ..x. ....',G:'x... .... x... ....',N:'.... o..o .... o..o',W:'..o. ..o. ..o. ..o.'},f:{B:'x... x... x... ....',G:'x... x... x... ....',N:'...o ...o .... oooo',W:'.... .... .... x.xx'},cr:0,min:0,fin:'G'}
+  matsuri:{g1:{G:'x... .... x... ....',N:'.... o..o .... o..o'},g2:{B:'x... .... ..x. ....',G:'x... .... x... ....',N:'.... o..o .... o..o',W:'..o. ..o. ..o. ..o.'},f:{B:'x... x... x... ....',G:'x... x... x... ....',N:'...o ...o .... oooo',W:'.... .... .... x.xx'},cr:0,min:0,fin:'G'},
+  /* Table Music's: the copper pot on one (P), the lobster on two and three (X), who cannot let a phrase end without a rattle;
+     the good tray (Y) for each chorus and for the last bar */
+  tablemusic:{g1:{P:'x... .... ....',X:'.... x... x...'},g2:{P:'x... .... ..o.',X:'.... x.oo x.o.'},f:{P:'x... x... ....',X:'..oo x.oo xoxo'},cr:1,crk:'Y',min:0,fin:'Y'}
 };
 
 /* ── the composer, version 1 ── */
@@ -1010,21 +1036,24 @@ function compose1(c){
     if(M.loud){add('drums',endT-TPB,TPB,DRUM_K.B,vm,2);add('drums',endT-TPB,TPB,DRUM_K.S,vm,2);}
   }
   /* the drum kit: the style's groove (KIT), hi-hats building through the intro, a fill to end each phrase, a crash on a chorus */
-  if(enabled.includes('kit')){const K0=KIT[S.kt]||KIT.ballad,D=S.mt?{g1:S.mt.kit.g1,g2:S.mt.kit.g2,f:S.mt.kit.f,cr:K0.cr,min:K0.min,fin:K0.fin}:K0,per=S.sub===3?bpb*3:bpb*4,u=barT/per;
+  if(enabled.includes('kit')){const K0=KIT[S.kt]||KIT.ballad,D=S.mt?{g1:S.mt.kit.g1,g2:S.mt.kit.g2,f:S.mt.kit.f,cr:K0.cr,crk:K0.crk,min:K0.min,fin:K0.fin}:K0,per=S.sub===3?bpb*3:bpb*4,u=barT/per;
     const play=(pat,b0,vm)=>{if(!pat)return;for(const [L,str] of Object.entries(pat)){const p=str.replace(/ /g,'');for(let k=0;k<p.length&&k<per;k++){const x=p[k];if(x==='.')continue;
       add('kit',b0+k*u,u,DRUM_K[L],vm*(x==='x'?1:x==='o'?.62:.35),2);}}};
     for(let b=0;b<N-1;b++){const t0=b*barT,s=segAt(t0),vm=M.vel*(.72+.28*s.int)*(M.loud?1:.85);
-      if(s.k==='intro'){if(b===intro-1)play(D.f,t0,vm*.85);else play(D.g1.H?{H:D.g1.H}:D.g1.G?{G:D.g1.G,N:D.g1.N}:{B:D.g1.B},t0,vm*(.4+.4*b/Math.max(1,intro)));continue;}
+      if(s.k==='intro'){if(b===intro-1)play(D.f,t0,vm*.85);else play(D.g1.H?{H:D.g1.H}:D.g1.G?{G:D.g1.G,N:D.g1.N}:D.g1.P?{P:D.g1.P,X:D.g1.X}:{B:D.g1.B},t0,vm*(.4+.4*b/Math.max(1,intro)));continue;}
       const inPh=b-s.b0,lastBar=inPh===3&&s.k!=='coda';
       if(s.int<D.min&&!(lastBar&&s.int>=D.min-.25))continue;
       play(lastBar?D.f:s.int>=.75?D.g2:D.g1,t0,vm);
-      if(D.cr&&inPh===0&&(s.k==='R'||s.k==='C')&&s.int>=.6)add('kit',t0,barT,DRUM_K.C,vm*.9,2);}
+      if(D.cr&&inPh===0&&(s.k==='R'||s.k==='C')&&s.int>=.6)add('kit',t0,barT,DRUM_K[D.crk||'C'],vm*.9,2);}
     const vm=M.vel*(M.loud?1:.75);add('kit',finT,u,DRUM_K.B,vm,2);add('kit',finT,endT-finT,DRUM_K[D.fin||'C'],vm*(M.loud?1:.6),2);
     if(M.loud){add('kit',endT-TPB,TPB,DRUM_K.B,vm,2);add('kit',endT-TPB,TPB,DRUM_K.S,vm,2);}
     /* the bell of a style that has one (toll): the keynote, as the key 84 and the note's place in the octave */
     if(S.toll){const at=(t,lf,v)=>add('kit',t,barT,84+mod(T+lf,12),v,3),lf1=liftAt>=0?lift:0;
       for(const s of segs)if(s.k==='intro')for(let b=s.b0;b<s.b1;b++)at(b*barT,0,.95);else if(s.k!=='coda')at(s.b0*barT,s.lf||0,.7);
-      for(const [k,v] of [[0,1],[1,.8],[2,.62]])if(finT+k*barT/3<endT)at(finT+k*barT/3,lf1,v);}}
+      for(const [k,v] of [[0,1],[1,.8],[2,.62]])if(finT+k*barT/3<endT)at(finT+k*barT/3,lf1,v);}
+    /* the tuned glasses of a style that has them (glass): the tune itself, brought into the glasses' two and a half octaves */
+    if(S.glass&&tracks[lead]){const top=new Map();for(const n of tracks[lead]){const o=top.get(n[0]);if(!o||n[2]>o[2])top.set(n[0],n);}
+      for(const [t,d,m,v] of top.values()){let g=m;while(g<72)g+=12;while(g>103)g-=12;add('kit',t,Math.max(d,TPB),g+24,Math.min(1,v*1.1),3);}}}
   /* the timpani: the tonic and the dominant, rolled at the start and the end, struck on cadences */
   if(enabled.includes('timpani')){const tp=(pc)=>{let m=41;while(mod(m,12)!==mod(pc,12))m++;return m;};
     for(const s of segs){const vm=M.vel*(.7+.3*s.int);
@@ -1234,6 +1263,21 @@ const V={
       [0,.011,.022].forEach((o,j)=>{ng.gain.setValueAtTime(.55*v,t+o);ng.gain.setTargetAtTime(0,t+o,j===2?.08:.006);});return;}
     if(k===42||k===46){const open=k===46,hp=filt(S,'highpass',7500,.6),bp=filt(S,'bandpass',10000,.9);noise(S,t,t+(open?.6:.08)).connect(hp);hp.connect(bp);bp.connect(g);g.gain.setValueAtTime((open?.22:.18)*v,t);g.gain.setTargetAtTime(0,t,open?.16:.022);return;}
     if(k===49){const hp=filt(S,'highpass',5000,.5);noise(S,t,t+2.5).connect(hp);hp.connect(g);g.gain.setValueAtTime(.24*v,t);g.gain.setTargetAtTime(0,t+.01,.55);return;}
+    /* a glass filled to pitch and tapped with a spoon (96 to 127, Table Music's), its key two octaves over the note: a pure tone
+       and the glass's own, which is not quite in tune with it, a clink, and a slow shiver in the wine */
+    if(k>=96){const f=mtof(k-24),L=clamp(2.6-(k-96)*.045,1.1,2.6),g2=c.createGain(),lo=osc(S,'sine',4.6+(k%5)*.3,t,t+L),lg=c.createGain();lg.gain.value=.12;lo.connect(lg);lg.connect(g2.gain);
+      [[1,1,1],[2.32,.3,.5],[4.25,.16,.22],[6.63,.07,.1]].forEach(([r,w,e])=>{const o=osc(S,'sine',Math.min(15000,f*r),t,t+L),h=c.createGain();h.gain.setValueAtTime(.0001,t);h.gain.linearRampToValueAtTime(w,t+.002);h.gain.setTargetAtTime(0,t+.003,L*e/4);o.connect(h);h.connect(g2);});
+      const hp=filt(S,'highpass',5200,.8),ng=c.createGain();noise(S,t,t+.03).connect(hp);hp.connect(ng);ng.gain.setValueAtTime(.3,t);ng.gain.setTargetAtTime(0,t,.005);ng.connect(g2);g2.connect(g);g.gain.value=.2*(.4+.6*v);return;}
+    /* the dinner gong (52): a silver tray, struck in the middle, that swells before it fades */
+    if(k===52){const g2=c.createGain();[[98,1,1.5],[147.5,.7,1.2],[211,.55,.9],[293,.5,.8],[402,.34,.6],[587,.22,.45],[829,.14,.3]].forEach(([f,w,e],j)=>{const o=osc(S,'sine',f*1.012,t,t+4),h=c.createGain();o.frequency.setTargetAtTime(f,t,.12);h.gain.setValueAtTime(.0001,t);h.gain.linearRampToValueAtTime(w,t+.006+j*.012);h.gain.setTargetAtTime(0,t+.02+j*.012,e);o.connect(h);h.connect(g2);});
+      const bp=filt(S,'bandpass',900,.7),ng=c.createGain();noise(S,t,t+1.4).connect(bp);bp.connect(ng);ng.gain.setValueAtTime(.02,t);ng.gain.linearRampToValueAtTime(.24,t+.09);ng.gain.setTargetAtTime(0,t+.09,.28);ng.connect(g2);g2.connect(g);g.gain.value=.17*v;return;}
+    /* castanets (75), or a claw: two dry clicks, one just after the other */
+    if(k===75){[0,.013].forEach((o,j)=>{const bp=filt(S,'bandpass',j?2500:2150,5),ng=c.createGain();noise(S,t+o,t+o+.05).connect(bp);bp.connect(ng);ng.gain.setValueAtTime(j?1.5:1,t+o);ng.gain.setTargetAtTime(0,t+o,.0075);ng.connect(g);});
+      const w=osc(S,'triangle',1480,t,t+.05),wg=c.createGain();wg.gain.setValueAtTime(.5,t);wg.gain.setTargetAtTime(0,t,.009);w.connect(wg);wg.connect(g);g.gain.value=.42*v;return;}
+    /* a copper pot (47): a small kettle drum with a ring to it */
+    if(k===47){const o=osc(S,'sine',132,t,t+.9),bg=c.createGain();o.frequency.setValueAtTime(132,t);o.frequency.exponentialRampToValueAtTime(98,t+.09);bg.gain.setValueAtTime(.95,t);bg.gain.setTargetAtTime(0,t+.01,.13);o.connect(bg);bg.connect(g);
+      [[421,.2,.11],[688,.13,.08],[1130,.07,.05]].forEach(([f,w,e])=>{const q=osc(S,'sine',f,t,t+.7),h=c.createGain();h.gain.setValueAtTime(w,t);h.gain.setTargetAtTime(0,t+.002,e);q.connect(h);h.connect(g);});
+      const ng=c.createGain(),lp=filt(S,'lowpass',1800,.7);noise(S,t,t+.03).connect(lp);lp.connect(ng);ng.gain.setValueAtTime(.35,t);ng.gain.setTargetAtTime(0,t,.006);ng.connect(g);g.gain.value=.9*v;return;}
     /* the church bell (84 to 95, Danse Macabre's), its key the note it tolls */
     if(k>=84&&k<96){V.bells(S,t,d,k-24,1.6*v,a,bus);return;}
     /* a hand bell of the festival kind, struck inside with a horn: ringing (81), or stopped with a finger (80) */

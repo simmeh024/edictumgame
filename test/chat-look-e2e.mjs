@@ -26,10 +26,13 @@ const hellos = await until(async () => { const w = (await restListAdmin(`rchat/$
 for (const d of hellos || []) await fetch(docUrl(`rchat/${reg}/chat/${d.id}`), { method: 'DELETE', headers: owner });
 const now = Date.now(), DAY = 864e5, MIN = 60000;
 const NEW = ['Vellmora', 'Ostrakia', 'Brindlemark', 'Saltmere'];
+/* the four stand on one side of midnight, or the day's own line would part them and they would not fold: just after midnight they
+   go a few minutes back, still within the hour */
+const midnight = new Date(now).setHours(0, 0, 0, 0), first = now - 50 * MIN < midnight && now - 44 * MIN >= midnight ? midnight - 7 * MIN : now - 50 * MIN;
 const written = await Promise.all([
   put(`rchat/${reg}/chat/old1`, line(uidB, 'Chatterly', 'The grain fleet is in. Anyone short of food this week?', now - 3 * DAY)),
   put(`rchat/${reg}/chat/old2`, line(uidC, 'Quillmark', 'We could use some, thank you!', now - 3 * DAY + 4 * MIN)),
-  ...NEW.map((nm, i) => put(`rchat/${reg}/chat/new${i}`, line('far' + i, nm, nm + ' has been founded.', now - 50 * MIN + i * 2 * MIN, { sys: s('found') }))),
+  ...NEW.map((nm, i) => put(`rchat/${reg}/chat/new${i}`, line('far' + i, nm, nm + ' has been founded.', first + i * 2 * MIN, { sys: s('found') }))),
   put(`rchat/${reg}/chat/t1`, line(uidB, 'Chatterly', 'Morning all! Anyone trading timber?', now - 30 * MIN)),
   put(`rchat/${reg}/chat/t2`, line(uidC, 'Quillmark', 'I have timber to spare, Chatterly.', now - 25 * MIN)),
   put(`rchat/${reg}/chat/t3`, line(uidB, 'Chatterly', 'Lovely, I will send you an offer.', now - 2 * MIN - 5000))
