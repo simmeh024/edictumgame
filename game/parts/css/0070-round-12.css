@@ -313,10 +313,10 @@ button.prv-rb{cursor:pointer}button.prv-rb:hover{border-color:var(--ink-3)}
 .cv-min .cv-none{margin:0}
 
 /* skill, loyalty */
-.cv-stat{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:5px 8px}
+.cv-stat{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;align-content:start;gap:5px 8px}
 .cv-sl{font-size:12px;color:var(--ink-3)}
 .cv-sw{font-size:12.5px;font-weight:650;color:var(--ink);text-align:right;white-space:nowrap}
-.cv-stat>.cv-seg,.cv-stat>.cv-gauge{grid-column:1/-1}
+.cv-stat>.cv-seg,.cv-stat>.cv-gauge{flex:0 0 100%}
 .cv-seg{display:block;height:4px;background:linear-gradient(90deg,var(--pc,var(--accent)) calc(var(--k,0)*20%),var(--track) 0);-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc((100% - 12px)/5),transparent 0 calc((100% - 12px)/5 + 3px));mask:repeating-linear-gradient(90deg,#000 0 calc((100% - 12px)/5),transparent 0 calc((100% - 12px)/5 + 3px))}
 .cv-gauge{position:relative;display:block;height:4px;border-radius:2px;background:var(--track);overflow:hidden}
 .cv-stat>.cv-gauge{background:linear-gradient(90deg,transparent calc(20% - 1px),var(--sheet) 0 calc(20% + 1px),transparent 0 calc(45% - 1px),var(--sheet) 0 calc(45% + 1px),transparent 0 calc(70% - 1px),var(--sheet) 0 calc(70% + 1px),transparent 0),var(--track)}
@@ -354,7 +354,7 @@ button.prv-rb{cursor:pointer}button.prv-rb:hover{border-color:var(--ink-3)}
 .cv-ph{display:grid;gap:4px;margin-bottom:14px}
 .cv-ph-h{margin:0;font:600 20px/1.2 var(--f-display)}
 .cv-ph .hint{max-width:80ch}
-.cv-cmp{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));grid-template-rows:repeat(6,auto);column-gap:12px}
+.cv-cmp{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));grid-template-rows:repeat(6,auto);gap:12px}
 .cv-col{grid-row:span 6;display:grid;grid-template-rows:subgrid;row-gap:12px;align-content:start;min-width:0;padding:14px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet)}
 .cand.cv-col{gap:12px 0;background:var(--sheet)}
 .cv-now{background:var(--sheet-2);border-style:dashed}
@@ -366,7 +366,7 @@ button.prv-rb{cursor:pointer}button.prv-rb:hover{border-color:var(--ink-3)}
 .cv-cb{align-self:end}
 .cv-keep{font-size:12px;color:var(--ink-3)}
 .cv-col .cv-none{font-size:12.5px}
-@media (min-width:641px) and (max-width:731px),(min-width:960px) and (max-width:1035px){.cv-cmp{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}}
+@media (min-width:641px) and (max-width:731px),(min-width:960px) and (max-width:1035px){.cv-cmp{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* governors and councils share the look */
 .prv-gov .cv-med{margin-top:2px}

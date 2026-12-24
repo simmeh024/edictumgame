@@ -413,6 +413,45 @@ try {
     check('mayors: no page errors', t.errors.length === 0, t.errors);
     await t.ctx.close();
   }
+  /* ── replacing a minister with two officials on the transfer market: six people to compare. They stood side by side in
+     columns too narrow for the words, and "Distinguished +2" was printed over "Skill" (VIT-S2PA5) ── */
+  {
+    const t = await start('dark', { width: 1536, height: 864 }), { page, edit, go } = t;
+    await edit((n, now, G) => {
+      n.cab = G.clone(G.PT().cabOf(n)); n.cab.fin.sk = 2;
+      n.ska = [{ f: 'gone1', n: 'Wilhelmina Featherstone', t: now, tr: ['ambitious'], sk: 4, ag: 51, r: 'Finance Minister' }, { f: 'gone2', n: 'Bartholomew Okonkwo', t: now - 1, tr: ['beloved'], sk: 5, ag: 47, r: 'Defence Minister' }];
+    });
+    await go('government/cabinet');
+    /* a label and its value that share a spot, or that stick out of their row */
+    const clash = sel => page.evaluate(sel => {
+      const rects = e => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()].filter(x => x.width); }, bad = [];
+      const rows = [...document.querySelectorAll(sel + ' .cv-stat')], words = rows.map(r => r.querySelector('.cv-sw').textContent.trim());
+      for (const row of rows) {
+        const a = row.querySelector('.cv-sl'), v = row.querySelector('.cv-sw'), box = row.getBoundingClientRect(), what = `${a.textContent} | ${v.textContent.trim()} in ${Math.round(box.width)}`;
+        if (rects(a).some(x => rects(v).some(y => x.right > y.left && x.left < y.right && x.bottom > y.top + 2 && x.top < y.bottom - 2))) bad.push(what);
+        if ([...rects(a), ...rects(v)].some(y => y.right > box.right + 1 || y.left < box.left - 1)) bad.push('out: ' + what);
+      }
+      return { cols: document.querySelectorAll(sel + ' .cv-col').length, words, bad };
+    }, sel);
+    for (const [name, sel, open] of [
+      ['replacing a minister', '#cv-cands-fin', () => page.click('#cv-pick-fin')],
+      ['choosing a successor', '.sk-succ', () => edit((n, now, G) => {
+        n.skp = { pf: 'fin', nm: n.cab.fin.nm, t: now };
+        G.S.result = { id: window.EDICTUM_PROBE.sk.ISSUES[0].id, o: 0, fx: 'the minister goes', t: now, before: { ...n.s }, after: { ...n.s }, enacted: [], repealed: [] }; G.S.view = 'issues';
+      })],
+    ]) {
+      await open(); await page.waitForSelector(sel + ' .cv-col', { timeout: 8000 });
+      for (const width of [1536, 1100, 732]) {
+        await page.setViewportSize({ width, height: 864 }); await sleep(300);
+        const c = await clash(sel);
+        check(`${name}, ${width} wide: six people, and no word is printed over another`, c.cols === 6 && c.words.includes('Distinguished +2') && !c.bad.length, c);
+      }
+      await page.setViewportSize({ width: 1536, height: 864 });
+      await page.locator(sel).screenshot({ path: OUT + `/cabinet-${sel.replace(/\W/g, '')}-1536.png` });
+    }
+    check('comparing six: no page errors', t.errors.length === 0, t.errors);
+    await t.ctx.close();
+  }
   /* ── a phone, light and dark: the section fits and works ── */
   for (const theme of ['light', 'dark']) {
     const t = await start(theme, { width: 375, height: 812 }), { page, go } = t;

@@ -1460,7 +1460,9 @@ cvCol=(f=>function(pf,x,j,cur,now){
   if(!x||!x.from)return h;
   return h.replace(/<p class="cv-ck">[^<]*<\/p>/,`<p class="cv-ck sk-from">From ${esc(x.from.nm)}</p>`).replace('<p class="cv-age">',`<p class="sk-was">Formerly ${esc(x.from.r||'a minister')} of ${esc(x.from.nm)}</p><p class="cv-age">`);
 })(cvCol);
-cvPanel=(f=>function(pf,m,n,now){const h=f.apply(this,arguments),k=cabCandidates(n).length+(m?1:0);return k>4?h.replace(/--cols:\d+/,'--cols:'+k):h;})(cvPanel);
+/* five or six people stand in rows of three: side by side, the words in a column ran into each other */
+const skCols=k=>k>4?3:k;
+cvPanel=(f=>function(pf,m,n,now){return f.apply(this,arguments).replace(/--cols:\d+/,'--cols:'+skCols(cabCandidates(n).length+(m?1:0)));})(cvPanel);
 function skPickOpen(n,now){const p=n&&n.skp;if(!p||!PF[p.pf]||(now||Date.now())-p.t>SK_PICK_MS)return null;const m=cabOf(n)[p.pf];return m&&m.nm===p.nm?p:null;}
 function skSucc(j){
   const now=Date.now(),n0=S.nation,p=skPickOpen(n0,now);if(!p)return;
@@ -1477,7 +1479,7 @@ function skSuccBox(n,now){
     .concat(c.map((x,j)=>cvCol(p.pf,x,j,cur,now).replace(/data-act="cab-appoint"/,'data-act="sk-succ"')));
   return `<section class="sk-succ cands cv-panel" aria-labelledby="sk-succ-h" style="--pc:var(--cv-${p.pf})">
     <div class="cv-ph"><h2 class="cv-ph-h" id="sk-succ-h">Choose the new ${esc(PF[p.pf][2])}</h2><p class="hint">${esc(p.nm)} is acting for now. Choosing a successor here costs no loyalty and needs no wait; you have until ${esc(fmtTime(p.t+SK_PICK_MS)+dayTail(p.t+SK_PICK_MS,now))}.</p></div>
-    <div class="cv-cmp" style="--cols:${cols.length}">${cols.join('')}</div></section>`;
+    <div class="cv-cmp" style="--cols:${skCols(cols.length)}">${cols.join('')}</div></section>`;
 }
 
 /* ── the card: who is in trouble, the written fates, the government's own, and the shelf ── */
