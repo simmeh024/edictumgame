@@ -25,12 +25,12 @@
      casusWars (functions/civic.js settleSave): a save that starts a war with a player needs a casus belli of the two whose
        time to answer has passed. Whoever sent it, either side may begin the war; who may attack whom was judged when it was
        sent, and the war is noted as let through, so its marches set out (functions/ca-power.js marchBarred). Without one the
-       save is refused (ca_war_casus), and the game takes the war back out of the record. casusWarNote writes it.
+       save is refused (ca_war_casus), and the game takes the war back out of the record. casusWarNote writes it. A save that
+       says its war begins without one (n.wars[d].nd) declares it so, at a price: functions/ca-undeclared.js (#843).
 
    It is a ca1 op of the lever group cb (functions/ca-gate.js): refused (ca_off, ca_lever) where either is off, and a war is
    then declared as it is without it (functions/ca-power.js warDeclared). */
 import { HttpsError } from 'firebase-functions/v2/https';
-import { randomBytes } from 'node:crypto';
 import { CA_REG, caLevers, caLvOpen, caOn, caParts, caRegionOf } from './ca-gate.js';
 import { caCfgGet, caCfgLoad } from './ca-config.js';
 import { ledgerLoad, ledgerSeal } from './ca-ledger.js';
@@ -47,7 +47,8 @@ import { regionMs } from './forbidden.js';
 import { nationText } from './nationtext.js';
 import { CASUS_KIND, CASUS_LEVER, casusList, casusOf, casusOpen, casusRef, casusSet, dealRef, isNpc } from './ca-casus-due.js';
 import { CASUS_ANSWER, casusAnswerOp } from './ca-casus-settle.js';
-import { CAS_CFG, CAS_COL, CAS_ID, CAS_LIVE_MAX, CAS_LOST, CAS_REASONS, CAS_WHY, casHeld, casInput, casList, casMayWar, casPair, casTimes, casTribute, casWindow } from './ca-casus-core.js';
+import { casusId, undeclBegin, undeclKeep, undeclMark, undeclNote } from './ca-undeclared.js';
+import { CAS_CFG, CAS_COL, CAS_ID, CAS_LIVE_MAX, CAS_LOST, CAS_REASONS, CAS_WHY, casHeld, casInput, casList, casMayWar, casNdTimes, casPair, casTimes, casTribute, casWindow } from './ca-casus-core.js';
 
 export const CASUS_OP = 'caCasus', CASUS_SEE = 'caCasusSee';
 export const isCasusOp = op => op === CASUS_OP || op === CASUS_ANSWER || op === CASUS_SEE;
@@ -137,20 +138,19 @@ export async function casusSend(tx, db, { uid, reg, parts, cfg, q, npc = null, n
 
 /* one a computer nation sends a test nation, in the Forbidden Reach's scenario (functions/fr-scenario.js): as casusSend, with
    demands of its own. x: the computer nation {id, name}; name: the test nation's; war: as if nobody had played the test
-   nation for 14 days, so there is no time to answer and the war has begun. → {id, casus, again?} */
-export async function casusFromNpc(tx, db, { x, uid, name, reg, parts, cfg, war = false, now = Date.now(), dueAdd }) {
+   nation for 14 days, so there is no time to answer and the war has begun; bare: its war has begun without one (#843).
+   → {id, casus, again?} */
+export async function casusFromNpc(tx, db, { x, uid, name, reg, parts, cfg, war = false, bare = false, now = Date.now(), dueAdd }) {
   const open = casHeld(casusList(await tx.get(casusOf(db, uid, x.id))).filter(c => c.reg === reg), x.id, now);
   if (open) return { id: open.c.id, casus: open.c, again: true };
-  const T = casTimes(cfg.vals, now, ms => regionMs(reg, ms), war ? 'gone' : 'away'), id = casusId();
-  if (!T) throw refuse('ca_cas_unset');
-  const c = { reg, p: casPair(uid, x.id), u: x.id, un: text(x.name), d: uid, dn: text(name), r: 'border', m: [{ k: 'tribute', n: 14 }, { k: 'pay', n: 10 }, { k: 'sorry' }], at: now, ...T,
-    ...(war ? { st: 'war', live: false, wt: now, wb: x.id } : { st: 'on', live: true }), open: true, cv: cfg.v ?? null, npc: true };
+  const ms = t => regionMs(reg, t), T = bare ? casNdTimes(cfg.vals, now, ms) : casTimes(cfg.vals, now, ms, war ? 'gone' : 'away'), id = casusId();
+  if (!T) throw refuse(bare ? 'ca_und_unset' : 'ca_cas_unset');
+  const c = { reg, p: casPair(uid, x.id), u: x.id, un: text(x.name), d: uid, dn: text(name), ...(bare ? { nd: true, r: '', m: [] } : { r: 'border', m: [{ k: 'tribute', n: 14 }, { k: 'pay', n: 10 }, { k: 'sorry' }] }), at: now, ...T,
+    ...(war || bare ? { st: 'war', live: bare, wt: now, wb: x.id } : { st: 'on', live: true }), open: true, cv: cfg.v ?? null, npc: true };
   c.due = dueAdd(tx, db, { reg, parts, k: CASUS_KIND, at: c.x, dep: now, u: x.id, x: id, now });
   casusSet(tx, db, id, c, now);
   return { id, casus: { ...c, id } };
 }
-const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
-const casusId = () => 'cb' + Array.from(randomBytes(10), b => ABC[b % ABC.length]).join('');
 
 /* told at once, best effort: the game shows it anyway */
 async function casusTell(db, c) {
@@ -217,18 +217,28 @@ export async function caCasusOp(db, auth, d, able, now = Date.now()) {
 
 /* a save that starts wars with players, in its transaction and before its writes (functions/civic.js settleSave). As
    functions/ca-power.js warDeclared, which it is where the Casus belli lever is off: a war already on starts nothing; one
-   that starts needs the pair's casus belli. → {list: the wars let through, for warNote, cas: those casus belli}. Reads
-   nothing where the part is off. vals, parts, lv: the tests hand them in; read otherwise */
+   that starts needs the pair's casus belli, or the mark of one begun without (#843). → {list: the wars let through, for
+   warNote, cas: those casus belli, nd: the ones begun without, dueAdd: for those}. Reads nothing where the part is off.
+   vals, parts, lv: the tests hand them in; read otherwise */
 export async function casusWars(tx, db, o) {
   const { uid, reg, before, n, ids, now = Date.now(), parts, lv } = o;
   if (!ids.length) return { list: [], cas: [] };
   const on = caOn(reg, POWER_PART, parts || null) || (!parts && caOn(reg, POWER_PART, await caParts(db)));
   if (!on || !caLvOpen(reg, CASUS_LEVER, lv || await caLevers(db))) return { list: await warDeclared(tx, db, o), cas: [] };
-  const list = [], cas = [], them = await tx.getAll(...ids.map(d => db.doc('nations/' + d)), { fieldMask: ['reg', 'j', 'z'] });
+  const list = [], cas = [], nd = [], own = {}, them = await tx.getAll(...ids.map(d => db.doc('nations/' + d)), { fieldMask: ['reg', 'j', 'z'] });
   for (let i = 0; i < ids.length; i++) {
     const d = ids[i], t = n.wars && plain(n.wars[d]) ? n.wars[d].t : 0;
-    if (!them[i].exists || them[i].get('reg') !== reg || warOn(before || {}, uid, savedOf(them[i]), d, now)) continue;
+    const foe = them[i].exists && them[i].get('reg') === reg ? savedOf(them[i]) : null, on = !!foe && warOn(before || {}, uid, foe, d, now), bare = undeclMark(n, d);
+    /* the mark stays as the war began: the server's word, not the page's */
+    if (!foe || on) { undeclKeep(n, before, d); continue; }
     const pair = casusList(await tx.get(casusOf(db, uid, d))).filter(x => x.reg === reg), c = pair.find(x => casMayWar(x, now));
+    if (c) undeclKeep(n, null, d);
+    /* none, and it says so: declared without one, where that may be, and its attacker's first attack waits (ho) */
+    if (!c && bare && num(t) > 0) {
+      const U = await undeclBegin(tx, db, { uid, reg, d, before: before || {}, pair, truce: casusTruce(before || {}, uid, foe, d, now), own, cfg: o.vals ? { vals: o.vals } : await caCfgLoad(), now });
+      nd.push(U); list.push({ d, t, ho: U.c.w });
+      continue;
+    }
     /* none: a nation that may not be attacked at all is refused in the protection's own words, any other for want of one */
     if (!c) await warDeclared(tx, db, { ...o, ids: [d] });
     if (!c) throw new HttpsError('failed-precondition', CAS_WHY.ca_war_casus, { code: 'ca_war_casus', d });
@@ -236,15 +246,17 @@ export async function casusWars(tx, db, o) {
     const deal = c.o && c.o.l ? await tx.get(dealRef(db, c.o.l)) : null;
     list.push({ d, t }); cas.push({ c, t, deal: deal && deal.exists && deal.get('st') === 'offered' ? deal.ref : null, trib: pair.filter(x => casTribute(x, now)) });
   }
-  return { list, cas };
+  return { list, cas, ...(nd.length ? { nd, dueAdd: (await import('./ca-resolver.js')).dueAdd } : {}) };
 }
 /* then, with its writes: the wars noted as let through, and their casus belli as spent. Their due events stand. A
-   counter-offer not taken falls, with the reparations set aside for it, and so does a tribute from an earlier one (#842) */
-export function casusWarNote(tx, db, uid, { reg, parts, list, cas, now = Date.now() }) {
+   counter-offer not taken falls, with the reparations set aside for it, and so does a tribute from an earlier one (#842).
+   And the wars begun without one (#843). sf: undeclNote's. → those, to be told */
+export function casusWarNote(tx, db, uid, { reg, parts, list, cas, nd = [], dueAdd, sf, now = Date.now() }) {
   warNote(tx, db, uid, { reg, parts, list, now });
   for (const { c, t, deal, trib } of cas) {
     casusSet(tx, db, c.id, { ...c, st: 'war', live: false, wt: Math.max(t, c.at), wb: uid }, now);
     if (deal) tx.update(deal, { st: 'void', why: 'war', vt: now });
     for (const x of trib) casusSet(tx, db, x.id, { ...x, g: { ...x.g, te: now } }, now);
   }
+  return nd.map(U => undeclNote(tx, db, uid, U, { reg, parts, sf, now, dueAdd }));
 }

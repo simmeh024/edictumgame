@@ -278,7 +278,7 @@ function csgArm(){
   if(next<Infinity)CSG.timer=setTimeout(()=>{try{if(S.view==='map')updateMapPanel();else quietRender();}catch(e){}csgArm();},Math.min(next-now+500,2147483000));
 }
 function csgWhyText(why,x){
-  return why==='war'?`You are not at war with ${x.n.name}, so its cities cannot be besieged.`:why==='raid'?'This is a raid: your army takes no land, so it needs no siege.'
+  return why==='wait'?cundWaitSay(x.id):why==='war'?`You are not at war with ${x.n.name}, so its cities cannot be besieged.`:why==='raid'?'This is a raid: your army takes no land, so it needs no siege.'
     :why==='grace'?`${x.n.name} may not be attacked just now.`:why==='many'?`Your army already holds ${CSG_MAX_ON} sieges. Storm one of them first.`
     :why==='fade'?`Nobody has given an order in ${x.n.name} for ${FADE.neglect} days or more, so there is nobody to fight.`
     :why==='coming_soon'?COMING_SOON:why==='maintenance'?MAINTENANCE:why==='banned'?'This account is banned, so its army cannot fight.'
