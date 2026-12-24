@@ -173,7 +173,7 @@ test('rivals see it: the attack panel, the visit page, the Dispatch and a notice
   c.FOES = [];assert.equal(c.NOTIF_SOURCES[0](nation([]), Date.now()).length, 0, 'only to its enemies');
   assert.match(src, /notes\.push\(`\$\{x\.n\.name\} has a \$\{gsName\(l\)\}: its army may take up to \$\{gsCapOf\(l\)\} hexes in any \$\{gsWinH\(\)\} hours\.`\)/);
   assert.match(src, /else if\(l\.k==='gsopen'\|\|l\.k==='gs2'\)\{/);
-  assert.match(src, /\$\{gsMeter\(S\.nation\)\}`;/);assert.match(src, /\$\{gsMeter\(S\.nation\)\}<\/section>`;/);
+  assert.match(src, /\$\{gsMeter\(S\.nation\)\}`;/);assert.match(src, /\$\{gsMeter\(S\.nation\)\}<p class="hint">Captured cities: .*<\/section>`;/, 'and on the front in the war office, above the captured cities');
 });
 
 test('honours, two edicts after every other, and the Help page', () => {

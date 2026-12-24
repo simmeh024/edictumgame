@@ -91,6 +91,8 @@ function ppcAttackCard(T,cell){
   rows.push(['People living here',cpFmt(here)]);
   rows.push(['Yours if you take it',p>0?cpFmt(p):'none: '+esc(x.n.name)+' may lose no more today']);
   if(p>0&&ct&&ct.hi===bi){const O=ppOrigin(ct,T);if(O.f===myId())rows.push(['Its people','your own: it would come home, loyalty 100']);else{rows.push(['Born elsewhere','all of them, at first']);rows.push(['Loyalty to start','about 35, rising as they settle in']);}}
+  /* room for it among the captured cities: said before the attack, not after (a city of your own come home needs none) */
+  if(ct&&ct.hi===bi&&ct.fid!==myId()&&!(x.npc&&ct.cap)){const k=cqHeld(S.nation),m=cqCap(S.nation);rows.push(['Your captured cities',`${k} of ${m}${k>=m?': no room to keep another':''}`]);}
   if(p>0){const start=Math.max(now,ppRampEnd(S.nation,now)),end=start+ppRampDur(Math.max(0.1,popNow(S.nation,now)),p);rows.push(['Counted into your census',`by ${fmtTime(end)}${end-now>DAY?` on ${fmtDate(end)}`:''}`]);}
   if(!x.npc){const cap=ppcCapLeft(x,now);if(isFinite(cap))rows.push([`${esc(x.n.name)} may still lose today`,cpFmt(cap)]);}
   if(ct&&ct.cap){const f=ppFleeOf(x.id,now);if(f>0.005)rows.push(['Fled the siege',ppPct(f)+' of the capital']);}

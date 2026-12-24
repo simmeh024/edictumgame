@@ -36,6 +36,7 @@ import { BLUEPRINTS } from '../functions/ca-designs.js';
 import { regionMs } from '../functions/forbidden.js';
 import SCHEMA from '../functions/ca-config.json' with { type: 'json' };
 import { STAND_IN } from '../tools/ca-balance.mjs';
+import * as W from '../functions/ca-war-core.js';
 
 const ROOT = new URL('../', import.meta.url);
 const read = p => readFileSync(new URL(p, ROOT), 'utf8');
@@ -272,6 +273,22 @@ test('a battle won at arrival: both sides’ losses sealed at once, the defender
   assert.equal(battles(db).length, 1);
   /* a division's last battle stays through a change of divisions (functions/ca-div-core.js) */
   assert.equal(layoutRecord(layoutOf({ [RIFLE]: { 1: 400 } }, fb, [{ id: 'b1', at: 0 }])).div.d1.df, m.end);
+});
+
+test('a battle at arrival counts on the score of the war it is fought in, and a war the server has ended is over (#844)', async () => {
+  const p = 'caWars/nA~nB', T = { h: 60 * MIN, i: 7 * 86400000, m: 21 * 86400000, r: 30 * 86400000 }, war = hex => ({ 'caDue/w1': { reg: REG, k: 'war', at: NOW + T.i, dep: NOW, t: NOW, u: 'nA', d: { p: 'nA~nB' } },
+    [p]: { ...W.warNew({ id: 'cbAAAAAAAAAA', reg: REG, p: 'nA~nB', u: 'nA', un: 'Ardent', d: 'nB', dn: 'Brask', m: [], r: 'land', a: 0 }, hex, NOW - MIN, T), due: 'w1', dt: NOW + T.i } });
+  /* won, and the land passed: all it demands, so the war is over in an hour; lost: the defender's battle */
+  let db = world({ more: war([LOW]) }), m = marchIn(db, { to: LOW }); await run(db, m.end, { roll: 0 });
+  let w = get(db, p); assert.deepEqual([w.wa, w.wd, w.hx, w.xw, w.x, w.dt, w.sc], [1, 0, { [LOW]: { u: 'nA', t: m.end } }, 'held', m.end + T.h, m.end + T.h, 70]); assert.deepEqual([get(db, 'caDue/w1'), get(db, 'caDue/' + w.due).k], [undefined, 'war']);
+  db = world({ more: war([LOW]) }); m = marchIn(db, { to: LOW }); await run(db, m.end, { roll: 0.999999 }); w = get(db, p); assert.deepEqual([w.wa, w.wd, w.hn, w.xw], [0, 1, 0, 'idle']);
+  /* a second battle in the same run is counted on the first */
+  db = world({ more: war([LOW, LOW3]), aDivs: { d1: division(1, [slot(TANK, 60)], { mr: 'm1' }), d2: division(2, [slot(TANK, 60)], { mr: 'm2' }) }, aUnits: { [TANK]: 120 } }); m = marchIn(db, { to: LOW }); marchIn(db, { id: 'm2', div: 'd2', to: LOW3 }); await run(db, m.end, { roll: 0 }); w = get(db, p); assert.deepEqual([w.wa, w.hn, w.xw], [2, 2, 'held']);
+  /* over by the server's word, sealed or due this very moment: the march turns back, whatever the two records say */
+  for (const more of [{ st: 'peace', pc: { t: NOW + 1, w: 'idle' }, tu: NOW + T.r }, { x: NOW + 5, xw: 'idle', lb: NOW + 5 - T.i, dt: NOW + 5 }]) {
+    const base = war([LOW]); Object.assign(base[p], more); if (more.dt) base['caDue/w1'].at = more.dt; db = world({ more: base }); m = marchIn(db, { to: LOW });
+    const r = await run(db, m.end, { roll: 0 }); assert.equal(battles(db).length, 0, JSON.stringify(more)); assert.equal(r.ev.find(e => e.k === 'arrive').ok, true); assert.equal(get(db, p).st, 'peace'); assert.notEqual(get(db, 'caForces/nA/mar/m1').w, true);
+  }
 });
 
 test('a battle lost at arrival: the attacker home the whole way, its place released; the defender’s commander banks the victory', async () => {

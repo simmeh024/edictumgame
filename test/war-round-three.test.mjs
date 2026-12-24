@@ -166,7 +166,7 @@ test('a war ends when either side\'s capital falls: no more upkeep or weariness 
   const t = 1e12, F = { d: 'v', a: 'me', ft: t + 5 * H, df: 100 }, GOALS = cut('const WAR_GOALS={', '};') + '};';
   const ctx = vm.createContext({ TRUCE_MS: 72 * H, PEACE_AUTO_MS: 24 * H, SURR_TRUCE: 14 * DAY, NPC_SET: new Set(), DAY, BORDER_CAP: 12, wakeFence: () => 0, npcPeaceWait: () => DAY,
     peaceWaitMs: () => 24 * H, fadeStage: () => 'active', Date: { now: () => t + 6 * H } });
-  vm.runInContext(vars(GOALS.replace('${BORDER_CAP}', '12')) + '\n' + fn('pairWar') + '\n' + fn('wrFellOf'), ctx);
+  vm.runInContext(vars(GOALS.replace('${BORDER_CAP}', '12')) + '\n' + fn('truceMs') + '\n' + fn('pairWar') + '\n' + fn('wrFellOf'), ctx);
   const recs = { me: { wars: { v: { t, g: 'c' } } }, v: { founded: 100 } };ctx.docOf = id => recs[id];ctx.wrFallsAt = () => [F];ctx.wrEndsAt = () => [F];
   const w = ctx.pairWar('me', 'v');
   assert.equal(w.war, false);assert.equal(w.fell, 'v');assert.equal(w.peaceAt, F.ft);

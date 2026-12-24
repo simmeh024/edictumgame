@@ -12,7 +12,9 @@ const CITY_POP_AT=[
 ];
 /* Nineteen land unlocks and the first-building and gold-upgrade bonuses remain available, and one more for each colony
    a nation holds across the sea, up to COL_CITIES (lndCityCols, 6 December 2026; as many as LND_RULES.slots). */
-const CITY_DISTRICT=2,CITY_MIN_DIST=4,MILE_CITIES=1+CITY_POP_AT.length,COL_CITIES=6,MAX_CITIES=MILE_CITIES+21+COL_CITIES,CQ_MAX=10,STOCK_CAP=400,CITY_SLOTS=4,CAP_SLOTS=6;
+/* captured cities: CQ_MAX for every nation, CQ_LV more a level of its Hall of Keys (cqCap; 2026-12-24-hall-of-keys.js),
+   CQ_HARD the most any nation may ever hold, which a saved record is cut at */
+const CITY_DISTRICT=2,CITY_MIN_DIST=4,MILE_CITIES=1+CITY_POP_AT.length,COL_CITIES=6,MAX_CITIES=MILE_CITIES+21+COL_CITIES,CQ_MAX=50,CQ_LV=10,CQ_HARD=CQ_MAX+12*CQ_LV,STOCK_CAP=400,CITY_SLOTS=4,CAP_SLOTS=6;
 const START_STOCK={food:60,timber:45,iron:25,oil:10,goods:60};
 /* Guaranteed daily stockpile income per active city, independent of buildings, consumption and spoilage. */
 const CITY_BASE_INCOME={food:2,timber:1,goods:1};

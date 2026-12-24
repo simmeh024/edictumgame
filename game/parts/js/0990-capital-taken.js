@@ -8,6 +8,19 @@
 const CQ_UNSETTLED=14*DAY,CQ_MOOD=-10;
 /* the cities that count against the cap: those founded, not captured (cityCount counts them all) */
 function cityFounded(n){return cityList(n).filter(c=>!c.cq).length;}
+/* The captured cities a nation holds (free cities, settlements and tribes that joined it count too: all carry cq), how
+   many it may hold, and why it can take no more ('' while there is room). CQ_MAX was 10 until 24 December 2026; the
+   Hall of Keys (2026-12-24-hall-of-keys.js) raises cqCap and adds its advice to cqFull. A nation over its limit keeps
+   every city it has. */
+function cqHeld(n){return (Array.isArray(n&&n.cities)?n.cities:[]).filter(c=>c&&c.cq).length;}
+function cqCap(n){return CQ_MAX;}
+function cqFull(n){const k=cqCap(n);return cqHeld(n)>=k?`${n.name} holds the most captured cities it can (${k}).`:'';}
+/* a building that stands in a city as it is taken over: not a second Hall of Keys, a nation has one */
+function cqKeeps(n,k){return !(k==='keyhall'&&nationHas(n,k));}
+/* how long a captured city stays unsettled */
+function cqUnsettled(ct,now){return CQ_UNSETTLED;}
+/* the fates decided (cqd, ccd) and the cities razed (czr) a record keeps: more than the captured cities it may hold */
+const CQ_KEEP=250;
 /* 23 November 2026, the owner: the edict about the ruins could not be opened, and two capitals' edicts could not stack.
    It arrived at Date.now(), a new time on every draw of the desk, so the card asked to open an edict the next draw no
    longer had; and one waited for the other. Now each capital taken has its own edict, all on the desk together (as
@@ -71,7 +84,7 @@ dismiss=(f=>function(id){const a=cqAct(id);if(!a)return f.apply(this,arguments);
    stand), and a veto; before, such a motion brought another edict about the same capital at once */
 COMMIT_HOOKS.push(n=>{
   const a=CQ_NOW;if(!a||!a.F||!n||n.npc||!Array.isArray(n.inbox)||n.inbox.some(x=>x&&x.id===a.id))return [];
-  const L=Array.isArray(n.cqd)?n.cqd:[];if(!L.includes(a.F.id))n.cqd=L.concat(a.F.id).slice(-20);return [];
+  const L=Array.isArray(n.cqd)?n.cqd:[];if(!L.includes(a.F.id))n.cqd=L.concat(a.F.id).slice(-CQ_KEEP);return [];
 });
 /* the ruins on the map, when their fate waits on this nation's desk: a way to the edict */
 MAP_PANEL.push(ctx=>{
@@ -95,10 +108,10 @@ function cqTake(n,F,how,keepB,now){
   if(T.owner[F.c]!==mi)return `${F.cn||'The fallen capital'} is no longer yours, so it could not become a city of ${n.name}.`;
   n.cities=(Array.isArray(n.cities)?n.cities:cityList(n)).slice();
   if(n.cities.some(c=>c.c===F.c))return '';
-  if(n.cities.filter(c=>c.cq).length>=CQ_MAX)return `${n.name} holds the most captured cities it can (${CQ_MAX}).`;
+  {const full=cqFull(n);if(full)return full;}
   let nm=how==='new'?('New '+(n.capital||'Capital')).slice(0,30):String(F.cn||'Captured city').slice(0,30);
   if(n.cities.some(c=>cityLabel(n,c).toLowerCase()===nm.toLowerCase()))nm=(nm+' II').slice(0,30);
-  n.cities.push({id:'q'+now.toString(36),c:F.c,nm,t:now,b:keepB?cqBuildings(F,now):[],cq:String(F.dn||'').slice(0,40)||'a fallen nation'});
+  n.cities.push({id:'q'+now.toString(36),c:F.c,nm,t:now,b:keepB?cqBuildings(F,now).filter(b=>cqKeeps(n,b.k)):[],cq:String(F.dn||'').slice(0,40)||'a fallen nation'});
   n.log.unshift({t:now,k:'city',a:nm,fx:landName(F.c)});n.log=n.log.slice(0,60);
   return '';
 }
@@ -111,17 +124,17 @@ applyEffects=(f=>function(n,e){
     if(F){
       if(e.cqc){const why=cqTake(n,F,e.cqc,!!e.cqb,now);if(why)setTimeout(()=>toast(why),50);}
       if(e.cqr&&!e.cqc){n.log=Array.isArray(n.log)?n.log:[];n.log.unshift({t:now,k:'czraze',a:F.cn||'the fallen capital',b:F.dn||'the fallen nation',...(Number.isInteger(F.c)?{c:F.c}:{})});n.log=n.log.slice(0,60);}
-      const L=Array.isArray(n.cqd)?n.cqd:[];if(!L.includes(F.id))n.cqd=L.concat(F.id).slice(-20);
+      const L=Array.isArray(n.cqd)?n.cqd:[];if(!L.includes(F.id))n.cqd=L.concat(F.id).slice(-CQ_KEEP);
     }
     delete e.cqc;delete e.cqb;delete e.cqr;delete e.gwall;
   }
   return f.call(this,n,e);
 })(applyEffects);
-NORM_HOOKS.push((n,d)=>{if(Array.isArray(d.cqd)){const L=d.cqd.filter(x=>typeof x==='string'&&x.length<=200).slice(-20);if(L.length)n.cqd=L;}});
+NORM_HOOKS.push((n,d)=>{if(Array.isArray(d.cqd)){const L=d.cqd.filter(x=>typeof x==='string'&&x.length<=200).slice(-CQ_KEEP);if(L.length)n.cqd=L;}});
 /* a captured city is unsettled for a fortnight */
 cxMood=(f=>function(ct,now){
   const m=f.apply(this,arguments);now=now||Date.now();
-  try{const c=ct.rec;if(c&&c.cq&&now-(+c.t||0)<CQ_UNSETTLED){m.parts.push([CQ_MOOD,`Taken from ${c.cq}, not yet settled`]);let v=55;for(const [d] of m.parts)v+=d;m.v=clamp(Math.round(v),0,100);}}catch(e){}
+  try{const c=ct.rec;if(c&&c.cq&&now-(+c.t||0)<cqUnsettled(ct,now)){m.parts.push([CQ_MOOD,`Taken from ${c.cq}, not yet settled`]);let v=55;for(const [d] of m.parts)v+=d;m.v=clamp(Math.round(v),0,100);}}catch(e){}
   return m;
 })(cxMood);
 /* ───────── monuments to fallen nations (23 November 2026) ─────────
@@ -355,8 +368,8 @@ function wrMoveSync(){
 /* a captured city keeps where it came from: the nation (cf) and the city's id there (cfi) */
 function ccFrom(c){const o={};if(c&&typeof c.cf==='string'&&/^[\w-]{1,128}$/.test(c.cf)){o.cf=c.cf;if(typeof c.cfi==='string'&&c.cfi.length<=16)o.cfi=c.cfi;}return o;}
 NORM_HOOKS.push((n,d)=>{
-  if(Array.isArray(d.ccd)){const L=d.ccd.filter(x=>typeof x==='string'&&x.length<=160).slice(-60);if(L.length)n.ccd=L;}
-  if(Array.isArray(d.czr)){const L=d.czr.filter(z=>z&&typeof z.d==='string'&&/^[\w-]{1,128}$/.test(z.d)&&Number.isInteger(z.c)&&z.c>=0).slice(-60).map(z=>({c:z.c,d:z.d,id:typeof z.id==='string'?z.id.slice(0,16):'',t:+z.t||0,nm:typeof z.nm==='string'?z.nm.slice(0,30):''}));if(L.length)n.czr=L;}
+  if(Array.isArray(d.ccd)){const L=d.ccd.filter(x=>typeof x==='string'&&x.length<=160).slice(-CQ_KEEP);if(L.length)n.ccd=L;}
+  if(Array.isArray(d.czr)){const L=d.czr.filter(z=>z&&typeof z.d==='string'&&/^[\w-]{1,128}$/.test(z.d)&&Number.isInteger(z.c)&&z.c>=0).slice(-CQ_KEEP).map(z=>({c:z.c,d:z.d,id:typeof z.id==='string'?z.id.slice(0,16):'',t:+z.t||0,nm:typeof z.nm==='string'?z.nm.slice(0,30):''}));if(L.length)n.czr=L;}
 });
 
 /* ── the attacker's side ── */
@@ -365,7 +378,7 @@ function wrOccIds(T,id){
   const i=T.byId[id],x=i===undefined?null:T.list[i];if(!x||x.npc)return [];
   const out=cityList(x.n).filter(c=>c.c!==x.cap&&T.owner[c.c]!==i).map(c=>c.id);
   for(const e of wrLostIdx(S.world).get(id)||[])if(e.id)out.push(e.id);
-  return [...new Set(out.filter(s=>typeof s==='string'&&s&&s.length<=16))].slice(0,40);
+  return [...new Set(out.filter(s=>typeof s==='string'&&s&&s.length<=16))].slice(0,300);
 }
 /* the city the government of x would move to if its capital fell now, as the referee picks it, or null */
 function wrNextCap(T,x){
@@ -517,20 +530,20 @@ dismiss=(f=>function(id){const a=ccAct(id);if(!a)return f.apply(this,arguments);
 /* answered or vetoed, the city's fate is decided (vetoed: it stays under occupation, as before) */
 COMMIT_HOOKS.push(n=>{
   const a=CC_NOW;if(!a||!a.C||!n||n.npc||!Array.isArray(n.inbox)||n.inbox.some(x=>x&&x.id===a.id))return [];
-  const L=Array.isArray(n.ccd)?n.ccd:[];if(!L.includes(a.C.key))n.ccd=L.concat(a.C.key).slice(-60);return [];
+  const L=Array.isArray(n.ccd)?n.ccd:[];if(!L.includes(a.C.key))n.ccd=L.concat(a.C.key).slice(-CQ_KEEP);return [];
 });
 /* take the city over as a city of this nation: '' when done, or why not */
 function ccTake(n,C,how,keepB,now){
   const T=territory(),mi=T.byId[myId()];if(mi===undefined||T.owner[C.c]!==mi)return `${C.nm||'The city'} is no longer yours, so it could not become a city of ${n.name}.`;
   n.cities=(Array.isArray(n.cities)?n.cities:cityList(n)).slice();
   if(n.cities.some(c=>c.c===C.c))return '';
-  if(n.cities.filter(c=>c.cq).length>=CQ_MAX)return `${n.name} holds the most captured cities it can (${CQ_MAX}).`;
+  {const full=cqFull(n);if(full)return full;}
   let nm=how==='new'?('New '+(n.capital||'Capital')).slice(0,30):String(C.nm||'Captured city').slice(0,30);
   if(n.cities.some(c=>cityLabel(n,c).toLowerCase()===nm.toLowerCase()))nm=(nm+' II').slice(0,30);
   /* what stood in it: a player's city as its nation's record has it (finished ones), a computer nation's as drawn */
   const D=C.npc?null:docOf(C.fid),src=D?cityList(D).find(c=>c.id===C.id||c.c===C.c):null;
   const built=C.npc?((npcCities(C.fid).find(c=>c.id===C.id)||{}).b||[]).map(k=>({k,d:0})):src?(src.b||[]):[];
-  const b=keepB?built.filter(x=>x&&BUILDINGS[x.k]&&!BUILDINGS[x.k].w&&+x.d<=now).slice(0,CITY_SLOTS).map(x=>({k:x.k,s:now,d:now})):[];
+  const b=keepB?built.filter(x=>x&&BUILDINGS[x.k]&&!BUILDINGS[x.k].w&&+x.d<=now&&cqKeeps(n,x.k)).slice(0,CITY_SLOTS).map(x=>({k:x.k,s:now,d:now})):[];
   n.cities.push({id:'q'+now.toString(36),c:C.c,nm,t:now,b,cq:String(C.fn||'').slice(0,40)||'another nation',cf:C.fid,cfi:String(C.id||'').slice(0,16)});
   n.log.unshift({t:now,k:'city',a:nm,fx:landName(C.c)});n.log=n.log.slice(0,60);
   return '';
@@ -541,17 +554,17 @@ applyEffects=(f=>function(n,e){
     if(e.gwall)cqGoodwill(n,e.gwall);
     if(C){
       if(e.ccc){const why=ccTake(n,C,e.ccc,!!e.ccb,now);if(why)setTimeout(()=>toast(why),50);}
-      if(e.ccr){n.czr=(Array.isArray(n.czr)?n.czr:[]).concat({c:C.c,d:C.fid,id:String(C.id||'').slice(0,16),t:now,nm:String(C.nm||'').slice(0,30)}).slice(-60);
+      if(e.ccr){n.czr=(Array.isArray(n.czr)?n.czr:[]).concat({c:C.c,d:C.fid,id:String(C.id||'').slice(0,16),t:now,nm:String(C.nm||'').slice(0,30)}).slice(-CQ_KEEP);
         n.log.unshift({t:now,k:'czraze',a:C.nm,b:C.fn,c:C.c});}
       if(e.ccs){const L=wrLoot(C.c),st=stockNow(n,now);for(const r in L)st[r]=stockLimit(n,r,num0(st[r])+L[r]*CC_LOOT);n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
         /* its nation has fallen: nobody is left to hold it for, so it is left in ruins */
-        if(C.fl){n.czr=(Array.isArray(n.czr)?n.czr:[]).concat({c:C.c,d:C.fid,id:String(C.id||'').slice(0,16),t:now,nm:String(C.nm||'').slice(0,30)}).slice(-60);n.log.unshift({t:now,k:'cloot',a:C.nm,b:C.fn,c:C.c,fx:'ruins'});}
+        if(C.fl){n.czr=(Array.isArray(n.czr)?n.czr:[]).concat({c:C.c,d:C.fid,id:String(C.id||'').slice(0,16),t:now,nm:String(C.nm||'').slice(0,30)}).slice(-CQ_KEEP);n.log.unshift({t:now,k:'cloot',a:C.nm,b:C.fn,c:C.c,fx:'ruins'});}
         else{n.gw={...(n.gw||{}),[C.fid]:clamp(((n.gw||{})[C.fid]||0)-3,-GW_MAX,GW_MAX)};n.log.unshift({t:now,k:'cloot',a:C.nm,b:C.fn,c:C.c});}}
       /* its nation has fallen: there is no one to give it back to, so it goes free */
       if(e.ccf&&C.fl)setTimeout(()=>ccFreeFallen(C),60);
       else if(e.ccf){n.bx=(Array.isArray(n.bx)?n.bx:[]).concat({c:C.c,t:now,to:C.fid,fr:me});
         n.gw={...(n.gw||{}),[C.fid]:clamp(((n.gw||{})[C.fid]||0)+8,-GW_MAX,GW_MAX)};n.log.unshift({t:now,k:'cfree',a:C.nm,b:C.fn,c:C.c});}
-      const L=Array.isArray(n.ccd)?n.ccd:[];if(!L.includes(C.key))n.ccd=L.concat(C.key).slice(-60);
+      const L=Array.isArray(n.ccd)?n.ccd:[];if(!L.includes(C.key))n.ccd=L.concat(C.key).slice(-CQ_KEEP);
       n.log=n.log.slice(0,60);
     }
     delete e.ccc;delete e.ccb;delete e.ccr;delete e.ccs;delete e.ccf;delete e.gwall;

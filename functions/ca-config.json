@@ -1483,6 +1483,46 @@
       "label": "Days a casus belli that ended without a battle counts against its sender's reputation",
       "issue": 840
     },
+    "war.hold": {
+      "part": "ca1",
+      "type": "num",
+      "min": 1,
+      "max": 168,
+      "unit": "hours",
+      "def": 24,
+      "label": "Hours the attacker must hold all the land it demands before the war ends with its demands met",
+      "issue": 844
+    },
+    "war.idle": {
+      "part": "ca1",
+      "type": "num",
+      "min": 1,
+      "max": 30,
+      "unit": "days",
+      "def": 7,
+      "label": "Days without a battle won by the attacker after which a war ends",
+      "issue": 844
+    },
+    "war.max": {
+      "part": "ca1",
+      "type": "num",
+      "min": 2,
+      "max": 90,
+      "unit": "days",
+      "def": 21,
+      "label": "Days a war lasts at the most",
+      "issue": 844
+    },
+    "war.truce": {
+      "part": "ca1",
+      "type": "num",
+      "min": 1,
+      "max": 180,
+      "unit": "days",
+      "def": 30,
+      "label": "Days of truce between two players' nations after any peace",
+      "issue": 844
+    },
     "undecl.wait": {
       "part": "ca1",
       "type": "num",
