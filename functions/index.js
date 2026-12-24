@@ -47,7 +47,8 @@
    "edictum-battle-2|<uid>|<c>|<t>|<w>|<d>" (s2). The first names no defender, so the odds held to one nation's army
    could be spent on another's hex; since SEAL2_AT (game/edictum.html) a conquest counts only with s2, and only
    when the hex was d's. s stays for builds older than that, which check only it. */
-import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { HttpsError } from 'firebase-functions/v2/https';
+import { onCall } from './callable.js';
 import { initializeApp } from 'firebase-admin/app';
 import { FieldValue, FieldPath } from 'firebase-admin/firestore';
 import { getFirestore, inCaller } from './db.js';

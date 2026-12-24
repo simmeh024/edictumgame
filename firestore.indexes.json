@@ -981,6 +981,21 @@
       "indexes": []
     },
     {
+      "collectionGroup": "nations",
+      "fieldPath": "z",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "nationx",
+      "fieldPath": "j",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "nationp",
+      "fieldPath": "j",
+      "indexes": []
+    },
+    {
       "collectionGroup": "devnews",
       "fieldPath": "h",
       "indexes": []
