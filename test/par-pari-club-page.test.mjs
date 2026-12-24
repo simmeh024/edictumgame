@@ -13,9 +13,9 @@ const SETS = new Function(PART.slice(PART.indexOf('const PCL_SETS='), PART.index
 test('the game’s list is the server’s: the same pieces at the same ranks in the same seasons, each with a name', () => {
   assert.deepEqual(SETS.map(x => x[0]), PP_CLUB_RUNGS.map(S => S.n));
   SETS.forEach(([, s], k) => {
-    const ranks = s.split('|').map(x => x.split('+').map(y => y.split('=')));
+    const ranks = s.split('|').map(x => x ? x.split('+').map(y => y.split('=')) : []);
     assert.deepEqual(ranks.map(r => r.map(y => y[0])), PP_CLUB_RUNGS[k].at.map(r => [...r]), PP_CLUB_RUNGS[k].n);
-    for (const r of ranks) assert.ok(r[r.length - 1][1], 'a name: ' + r.join());
+    for (const r of ranks) if (r.length) assert.ok(r[r.length - 1][1], 'a name: ' + r.join());
   });
   for (const [a, n] of Object.entries(PP_WINS)) assert.ok(PART.includes(`pa-${a}=${n}`), a);
   assert.ok(CORE.includes('PP_CLUB_RUNGS') && CORE.includes('sphinx: \'The Sphinx\''), 'node tools/pp-lazy.mjs after a change to the core');

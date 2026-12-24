@@ -60,13 +60,13 @@ test('the biggest upset: a win against a player’s nation the most Seals above,
 test('the day’s counters of a match: results, Seals both ways, promotions, upsets, the theme, the attacker’s group, and the flags the match cannot say', () => {
   const m = { t: now, th: 'legion', win: 'a', ch: 1, A: { u: 'a', s: 290, d: 34, up: 1, fw: 1 }, B: { u: 'b', s: 520, d: -12 } };
   const c = ppDayStat(m, { p1: true, nw: false, cap: false, sw: true, si: false });
-  assert.deepEqual(c, { m: 1, n: 0, ch: 1, rv: 0, aw: 1, bw: 0, dr: 0, ap: 34, am: 0, bp: 0, bm: 12, up: 1, fw: 1, us: 1, g: { 0: 1 }, th: { legion: 1 }, tw: { legion: 1 }, p1: 1, nw: 0, cap: 0, sw: 1, si: 0 });
+  assert.deepEqual(c, { m: 1, n: 0, ch: 1, rv: 0, aw: 1, bw: 0, dr: 0, ap: 34, am: 0, bp: 0, bm: 12, up: 1, fw: 1, us: 1, gk: { paper: 1 }, th: { legion: 1 }, tw: { legion: 1 }, p1: 1, nw: 0, cap: 0, sw: 1, si: 0 });
   const npc = ppDayStat({ t: now, th: 'forum', win: 'b', npc: 1, A: { u: 'a', s: 1300, d: -9 }, B: { u: 'npc-x', s: 1300, d: 0, npc: 1 } });
-  assert.deepEqual([npc.n, npc.bw, npc.am, npc.bp, npc.bm, npc.us, npc.g[4], npc.tw.forum], [1, 1, 9, 0, 0, 0, 1, 0], 'a computer nation: only the attacker’s Seals; never an upset');
+  assert.deepEqual([npc.n, npc.bw, npc.am, npc.bp, npc.bm, npc.us, npc.gk.marble, npc.tw.forum], [1, 1, 9, 0, 0, 0, 1, 0], 'a computer nation: only the attacker’s Seals; never an upset');
   const draw = ppDayStat({ t: now, win: null, A: { s: 0, d: 0 }, B: { s: 0, d: 0 } });
   assert.equal(draw.dr, 1); assert.equal(draw.th, undefined, 'no theme, no theme count');
   const sum = ppStatAdd(ppStatAdd({}, c), npc);
-  assert.equal(sum.m, 2); assert.deepEqual(sum.th, { legion: 1, forum: 1 }); assert.deepEqual(sum.g, { 0: 1, 4: 1 }); assert.equal(sum.am, 9);
+  assert.equal(sum.m, 2); assert.deepEqual(sum.th, { legion: 1, forum: 1 }); assert.deepEqual(sum.gk, { paper: 1, marble: 1 }); assert.equal(sum.am, 9);
   assert.deepEqual(ppStatAdd({ m: 1 }, null), { m: 1 });
 });
 
@@ -84,10 +84,10 @@ function page(D, opt = {}) {
   const click = act => { for (const [k, f] of listeners) if (k === 'click') f({ target: { closest: () => ({ getAttribute: () => act }) }, preventDefault() {} }); };
   return { m, PPHA, S, click, loads: () => loads };
 }
-const names = { g: ['Paper', 'Parchment', 'Vellum', 'Bronze', 'Marble', 'Gold', 'Porphyry'], th: { legion: 'The Legion', forum: 'The Forum' } };
-const answer = (c0, more = {}) => ({ now, day, k: 0, from: now - 5 * 3600000, bf: { n: 412, t: now }, tickets: 25, most: 50, attacks: 5, gs: 300, top: 1800, names,
+const names = { g: ['Paper', 'Parchment', 'Vellum', 'Bronze', 'Marble', 'Lapis', 'Gold', 'Porphyry'], th: { legion: 'The Legion', forum: 'The Forum' } };
+const answer = (c0, more = {}) => ({ now, day, k: 0, from: now - 5 * 3600000, bf: { n: 412, t: now }, tickets: 25, most: 50, attacks: 5, gs: 300, top: 2100, names,
   days: [{ d: day, c: c0 }, { d: day - 1, c: { m: 10, p1: 4, ap: 100, am: 20, bp: 5, bm: 30 } }, { d: day - 2, c: {} }],
-  groups: [{ g: 0, n: 30, s: 120 }, { g: 1, n: 10, s: 410 }, { g: 2, n: null, s: null }, { g: 3, n: 0, s: 0 }, { g: 4, n: 0, s: 0 }, { g: 5, n: 0, s: 0 }, { g: 6, n: 2, s: 1900 }],
+  groups: [{ g: 0, n: 30, s: 120 }, { g: 1, n: 10, s: 410 }, { g: 2, n: null, s: null }, { g: 3, n: 0, s: 0 }, { g: 4, n: 0, s: 0 }, { g: 5, n: 0, s: 0 }, { g: 6, n: 0, s: 0 }, { g: 7, n: 2, s: 2200 }],
   nations: { all: 55, season: 42 }, ...more });
 
 test('the staff page: today, the pace of the Seals with a warning when Porphyry comes sooner than a season, the days, the groups, the themes', () => {
@@ -102,7 +102,7 @@ test('the staff page: today, the pace of the Seals with a warning when Porphyry 
   assert.match(h, /<b class="num">75%<\/b><span>Against computer nations<\/span>/);
   assert.match(h, /<b class="num">70%<\/b><span>Won by the attacker<\/span>/);
   assert.match(h, /<b class="num">1<\/b><span>Played all 25<\/span>/);
-  /* the last seven days: (520 + 100 - 60 - 20) / 50 matches = +10.8 an attack; 50 a day (25, and 25 more at 12:00 UTC) = +540; 1,800 / 540 = 4 days */
+  /* the last seven days: (520 + 100 - 60 - 20) / 50 matches = +10.8 an attack; 50 a day (25, and 25 more at 12:00 UTC) = +540; 2,100 / 540 = 4 days */
   assert.match(h, /<b class="num">\+10\.8<\/b><span>Seals an attack, on average<\/span>/);
   assert.match(h, /<b class="num">\+540<\/b><span>A day of all 50 attacks<\/span>/);
   assert.match(h, /<b class="num">4 days<\/b><span>Paper to Porphyry at that pace<\/span>/);
@@ -111,7 +111,7 @@ test('the staff page: today, the pace of the Seals with a warning when Porphyry 
   assert.match(h, /<td class="num">40<\/td><td class="num">8<\/td><td class="num">3<\/td><td class="num">30 <span class="hint">75%<\/span><\/td>/, 'a day’s row');
   assert.equal((h.match(/<tr class="pphe-today">/g) || []).length, 1);
   assert.match(h, /<td>Vellum<\/td><td class="num">–<\/td>/, 'a group that could not be counted');
-  assert.match(h, /<td>Porphyry<\/td><td class="num">2<\/td><td class="num">5%<\/td><td class="num">1,900<\/td>/);
+  assert.match(h, /<td>Porphyry<\/td><td class="num">2<\/td><td class="num">5%<\/td><td class="num">2,200<\/td>/);
   assert.match(h, /42 nations on the ladder this season, 55 with a Par Pari record at all/);
   assert.match(h, /<tr class="pphe-odd"><td>The Legion<\/td><td class="num">30<\/td><td class="num">75%<\/td><td class="num">80% <span class="chip">look<\/span>/, 'a lopsided theme of 20 or more');
   assert.match(h, /<tr><td>The Forum<\/td><td class="num">10<\/td>/, 'under 20 matches: not marked');

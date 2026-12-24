@@ -383,7 +383,7 @@ function shpClub(n,t){
   const all=`<details class="shop-more shp-all"><summary>Everything the Club includes</summary>${clubCompare()}<ul class="shop-list">
       <li><b>Ten waiting edicts instead of five.</b> The same pace of arrival for everyone: your desk just holds more while you are away.</li>
       <li><b>The Extended Construction Ledger:</b> schedule up to eight building and upgrade tasks instead of five. The same crews, build times and prices as everyone.</li>
-      <li><b>A second reward at every rank-up in Par Pari,</b> eighteen a season: joining unlocks those of the ranks you already reached this season, and what is unlocked stays yours for good. Free days of the Club show them without unlocking them.</li>
+      <li><b>A second reward at every rank-up in Par Pari,</b> twenty-one a season: joining unlocks those of the ranks you already reached this season, and what is unlocked stays yours for good. Free days of the Club show them without unlocking them.</li>
       <li><b>One cosmetic each paid month</b> from the Club’s collection, yours to keep for good. A month’s choice stays open until five weeks after the month ends.</li>
       <li><b>A Chancery seal beside your nation’s name</b> in chat, on the board, in the Assembly and on your treaties, unless you choose to hide it: wax while you are a member, then brass at three months, silver at six, gold at twelve and the Grand seal at two years, kept for good.</li>
       <li><b>Five design presets</b> in Customise: save whole looks and switch between them. Presets only hold cosmetics you own.</li>

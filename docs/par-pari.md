@@ -274,7 +274,7 @@ again** by the group it ended the last one in (`PP_PLACE`, `ppPlace`), at the fi
 | --- | --- |
 | Paper, Parchment | Paper III (0) |
 | Vellum, Bronze | Parchment III (300) |
-| Marble, Gold, Porphyry | Vellum III (600) |
+| Marble, Lapis, Gold, Porphyry | Vellum III (600) |
 
 So a strong nation skips one or two groups. Won, lost, drawn, the run, the shield and the highest Seals start again;
 `ls` keeps how the last season played ended (`{k, g, s, w, l, d}`), shown on the page. A nation that sits a season out
@@ -293,10 +293,43 @@ is asleep. Rewards for a season come in part 2.
 | Vellum | 600-899 | III, II, I |
 | Bronze | 900-1,199 | III, II, I |
 | Marble | 1,200-1,499 | III, II, I |
-| Gold | 1,500-1,799 | III, II, I |
-| Porphyry | 1,800 and up | none (part 2: the top 50 only) |
+| Lapis | 1,500-1,799 | III, II, I |
+| Gold | 1,800-2,099 | III, II, I |
+| Porphyry | 2,100 and up | none (part 2: the top 50 only) |
 
 Every nation starts in Paper III with 0 Seals (`ppGroup`).
+
+### Lapis joins the ladder
+
+The owner, 24 December 2026: "lets add 1 more ladder between gold and marble", then "Lapis now", with "Rank goes live in the
+preseason, 1,500+ gets +300 Seals; rewards follow". Until then there were seven groups: Gold began at 1,500 Seals and
+Porphyry at 1,800. Lapis took 1,500 to 1,799, and the two above it moved up by 300.
+
+- **Nobody loses a rank.** A nation at 1,500 Seals or more is given 300 more, once, so Gold II stays Gold II and Porphyry
+  stays Porphyry, as far from the next rank as before. Below 1,500 nothing changes. Lapis is empty at first: nations climb
+  into it from Marble.
+- **How:** `ppLapisUp(record)` in the rules carries a ladder record over: its Seals, the season's highest and the last
+  season's from 1,500 up get 300 more, and the groups it notes by number (`g`, `top`, `c1`, `ls.g`) move up one from Gold on.
+  `gv: 1` marks a record that is on the ladder of eight; one with it is left as it is. The server reads **every** ladder
+  record through it (`ladderOf` in `functions/parpari.js`; the save and the Shop too), and `ppRecord` writes the mark.
+- **Once, for everyone:** the matching, the ranking and the boards ask the database for a group or for Seals, so the first
+  Par Pari op after the deploy carries every record at 1,500 or more, or that was once in Gold, over (`lapisCarry`): each in
+  a transaction of its own, once for each database, noted in `ppStat/lapis` `{t, n}`. If it fails, the op goes on, and the
+  next one tries again.
+- **The lists of ranks** (`rr`, `rc`, `n.pprk`, the Shop's `prc`) have four numbers since then. A list of three or fewer is
+  from before: its ranks from Gold III (15) on are read three higher (`ppRungs`, `pruRanks` in the game).
+- **The page** gets the ranks as `rk` and `ck` (they were `rr` and `rc`), so a game still open from before Lapis, which would
+  read Gold's new numbers as Porphyry, reads none until it is loaded again.
+- **The achievements** keep their own count of the groups, without Lapis (`g` in `n.ppo`, `PP_HO_TOP`): every nation's save
+  holds it so. The staff's counters are kept by the group's name (`gk`), and the days before by number (`ppStatGroups`).
+- **Its rewards** came with it (the owner: "Rewards first"), on the sea and the colour of the stone: *the Sea Battle* crate in
+  Season I and *the Full Moon* in Season II, a reward for each of its three ranks in every season (Season I's Flooded Arena
+  moved there from Gold II, which has a stamp instead), the Club's beside them, nine Card Studio pieces and the achievement
+  **Set in Lapis**. It has a bit of its own in `f` (`PP_HO_LAPIS`, 8192), as `g` cannot count it.
+- **A nation above Lapis on the day it came** has passed its ranks too: the free rewards come by themselves the next time it
+  opens Par Pari (`rr`), and a Club member's with the next look at the Shop's status, or its next rank-up. `ppClubOld(prc)` knows
+  such an account by its list of three seasons with Gold or more in it; filled once, the list has four.
+- Old matches and lines of the chat keep the name of the group they were played in.
 
 - **A win** pays 24 Seals, one more for every 25 the opponent has above you, one less for every 25 below (16 to 32).
 - **A loss** costs 18 Seals, one more for every 25 you have above the opponent, one less for every 25 below (10 to 26).
@@ -449,7 +482,7 @@ challenging players above you gives a bonus in seals, lower than you gives less 
 
 **The ranking.** The **Your ladder** button, and the Boards' **Ladders** tab, show every nation of a group this season,
 the most Seals first, with its place, flag, region, division, Seals and results. The player's own ladder opens at
-their own row, in the middle of the screen, with the `PP.RANK_UP` (10) nations above it; a row of the seven groups moves
+their own row, in the middle of the screen, with the `PP.RANK_UP` (10) nations above it; a row of the eight groups moves
 to any other ladder, which opens at its top. **Show the nations above** and **Show more** read a page of `PP.RANK` (25)
 more at a time; **Your place** goes back. Equal Seals share a place (`ppRankPlaces`). A ladder read is kept a minute,
 and read again after a match. The ranking comes from the server (`ppRank`), not from a board: the boards stop at their
@@ -651,7 +684,7 @@ and defences alike, unless it says otherwise.
 
 | Family | Achievements (tier, goal) |
 | --- | --- |
-| The groups | **The Cards Turn** (Bronze, a first match: Paper), **Signed on Parchment** (Bronze), **Bound in Vellum** (Silver), **Struck in Bronze** (Silver), **Carved in Marble** (Gold), **Gold Leaf** (Platinum), **Clad in Porphyry** (Prismatic): the highest group ever reached |
+| The groups | **The Cards Turn** (Bronze, a first match: Paper), **Signed on Parchment** (Bronze), **Bound in Vellum** (Silver), **Struck in Bronze** (Silver), **Carved in Marble** (Gold), **Set in Lapis** (Gold), **Gold Leaf** (Platinum), **Clad in Porphyry** (Prismatic): the highest group ever reached |
 | Won | **Tiro** (Bronze, 1), **The Crowd Takes Notice** (Bronze, 10), **Veteranus** (Silver, 50), **Primus Palus** (Gold, 100), **Hero of the Sand** (Gold, 250), **Rudiarius** (Platinum, 500), **Mille Victoriae** (Prismatic, 1,000) |
 | Lost | **Pollice Verso** (Bronze, 1), **Dust Yourself Off** (Bronze, 10), **Sand in the Teeth** (Silver, 50), **Gracious in Defeat** (Silver, 100), **Morituri Te Salutant** (Gold, 250) |
 | Drawn | **Par Pari Refertur** (Gold, 1), **Twice Alike** (Platinum, 2), **Mirror Image** (Prismatic, 3) |
@@ -726,7 +759,7 @@ numbers can be tuned before Season I. **Numbers › Par Pari** (`admin-parpari`,
 - **Today** (the UTC day): matches, nations playing, new to Par Pari (a first attack ever), matches a nation, the share
   against computer nations, the share won by the attacker, the nations that played all 25, challenges.
 - **The pace of the Seals**, over the last seven days: the attacker's Seals an attack on average, a day of all 50
-  attacks (`PP.TICKETS` and `PP.TOPUP`) at that rate, and the days from Paper to Porphyry (1,800 Seals) at that pace, with a warning when that is
+  attacks (`PP.TICKETS` and `PP.TOPUP`) at that rate, and the days from Paper to Porphyry (2,100 Seals) at that pace, with a warning when that is
   28 days or fewer (sooner than a season lasts); and the Seals all matches put into the ladder (gained less lost, both
   sides).
 - The Pots cashed in (`pc`) and their Seals (`ps`) count in the pace and in the ladder's; a Pot paid because it was full is in
@@ -795,7 +828,7 @@ nation wins, and the **finish** (a sheen over back and face). The first piece of
 
 Pieces are unlocked by `top`, the **highest group the nation has ever reached**. A promotion raises it; losses and the
 placement at a new season never lower it, so a Gold nation placed in Vellum keeps what Gold unlocked. The studio's
-level is `ppStudioLv(record)`: `top`, or `PP_VICTOR` (7, one above Porphyry) for a Season I Victor, whose four pieces
+level is `ppStudioLv(record)`: `top`, or `PP_VICTOR` (8, one above Porphyry) for a Season I Victor, whose four pieces
 nobody else can keep (`ppDesign` refuses them, and `ppCd` draws anyone else's as the classic piece).
 
 | Group | Pieces | In all | What |
@@ -803,11 +836,12 @@ nobody else can keep (`ppDesign` refuses them, and `ppCd` draws anyone else's as
 | Vellum | 16 | 16 | opens the studio. Backs Lattice, Stripes, Chequer, Dots; colours Navy, Forest, Crimson, Slate, Teal; emblems Your initials, Star, Moon; frames Double rule, Corners; Blue and Green wax |
 | Bronze | 9 | 25 | backs Meander, Scales; colours Bronze, Copper; emblems Tower, Shield; frame Rope; Black wax, Bronze |
 | Marble | 9 | 34 | backs Marble veins, Laurel; colours Marble, Onyx; emblems Column, Scales; frame Columns; Silver; finish **Gloss** |
-| Gold | 9 | 43 | backs Sunburst, Mosaic; colours Gold, Ivory and gold; emblems Crown, Wreath; frame Filigree; Gold seal; finish **Gold foil** (moving) |
-| Porphyry | 7 | 50 | back Imperial stone; colours Porphyry, Imperial; emblem Sol; frame Imperial; Porphyry seal; finish **Holographic** (moving) |
+| Lapis | 9 | 43 | backs Starry vault, Rolling waves; colours Lapis, Midnight; emblems Dolphin, Trident; frame Waves; Lapis seal; finish **Gold flecks** (glinting) |
+| Gold | 9 | 52 | backs Sunburst, Mosaic; colours Gold, Ivory and gold; emblems Crown, Wreath; frame Filigree; Gold seal; finish **Gold foil** (moving) |
+| Porphyry | 7 | 59 | back Imperial stone; colours Porphyry, Imperial; emblem Sol; frame Imperial; Porphyry seal; finish **Holographic** (moving) |
 | Preseason Porphyry | 1 | | back **Gate of Life**: a rank-up's reward (› A reward at every rank-up) |
 | Season I, Vellum I | 1 | | colours **Purple and brass**: a rank-up's reward |
-| Season I Victor | 4 | 56 | back **The Colosseum**; emblem **Palm of victory**; frame **Victor’s laurel**; seal **Victor’s gold** (a wreath of laurel round the letters). Only for Porphyry reached in Season I (below) |
+| Season I Victor | 4 | 65 | back **The Colosseum**; emblem **Palm of victory**; frame **Victor’s laurel**; seal **Victor’s gold** (a wreath of laurel round the letters). Only for Porphyry reached in Season I (below) |
 | Season II, Gold I | 1 | | back **Red-Figure Vase**: a rank-up's reward |
 | Season II, Porphyry | 4 | | back **The Temple**; emblem **Olive crown**; frame **Olive branches**; seal **Olive and gold**: the Olive Crown's cards, a rank-up's reward |
 
@@ -835,7 +869,7 @@ After a match that raises `top` to Vellum or above, the result says how many pie
 ## The Season I crates
 
 Season I only, for now (`PP_CRATE_SEASON`). Each group from **Parchment** up has a crate of pieces for Customise, on
-the theme of the Colosseum: 30 pieces in six crates (`PP_CRATES` in the rules; the game's copy, with the pieces' names
+the theme of the Colosseum: 36 pieces in seven crates (`PP_CRATES` in the rules; the game's copy, with the pieces' names
 and art, is `game/parts/js/2026-12-21-colosseum.js`, and `test/colosseum.test.mjs` keeps the two the same).
 
 | Crate | Group | Pieces |
@@ -844,25 +878,26 @@ and art, is `game/parts/js/2026-12-21-colosseum.js`, and `test/colosseum.test.mj
 | II The Procession | Vellum | Let the Games Begin edict stamp; Laurel Seal (gold wax); Venatio Post (a lion); Ave sign-off ("Ave! Those about to govern salute you.") |
 | III The Gladiators | Bronze | Parmula shield; Murmillo Helmet (charge and flag emblem); Retiarius Net banner; Podium Wall border |
 | IV The Arena | Marble | Raked Sand territory; Travertine Arcade flag frame; Arcades banner; Travertine map colour; Bread and Games passport inscription |
-| V The Emperor’s Games | Gold | Velarium flag pattern; Flavian Amphitheatre nation card; Colosseum Arcades banknote; Aureus gold coin; Emperor’s Box paper; epithet *the Crowd’s Favourite* |
-| VI The Victor | Porphyry | the Colosseum on the map beside the capital; Palm of Victory (charge and emblem); Victor’s Laurel colour; Imperial Porphyry map colour; epithet *of the First Games* |
+| V The Sea Battle | Lapis | the Ram shield (a warship on it); Trident (charge and flag emblem); Warships banner; Rolling Water border; epithet *Admiral of the Arena* |
+| VI The Emperor’s Games | Gold | Velarium flag pattern; Flavian Amphitheatre nation card; Colosseum Arcades banknote; Aureus gold coin; Emperor’s Box paper; epithet *the Crowd’s Favourite* |
+| VII The Victor | Porphyry | the Colosseum on the map beside the capital; Palm of Victory (charge and emblem); Victor’s Laurel colour; Imperial Porphyry map colour; epithet *of the First Games* |
 
 **Earned:** `c1`, a field of the ladder record: the highest group the nation stood in during a match of Season I,
 before or after it (the placement counts once the nation has played there, attacking or defending). `ppSettle` raises
 it in Season I only; nothing lowers it, and later seasons keep it. A nation whose `c1` is a group may open that
 group's crate and every crate below it. A crate earned and not opened stays openable after Season I.
 
-**Opened:** on the Par Pari page, the **Season I crates** row (six crates: shut, ready with a glow, or open). A ready
+**Opened:** on the Par Pari page, the **Season I crates** row (seven crates: shut, ready with a glow, or open). A ready
 crate opens in a dialog on the season's stage (the arena by torchlight, › How the rewards are drawn): the lid lifts, the
 wax cracks, light and laurel leaves, then each piece in a niche of its own with what it is for,
 and **Try them on in Customise**. After a match, a line says when a crate is waiting. The crate's bit is kept in the
-nation's record (`n.ppc`, six bits); the pieces are the nation's from then on (`UNLOCK_SOURCES`, src `ppcrate`), in
+nation's record (`n.ppc`, a bit for each group); the pieces are the nation's from then on (`UNLOCK_SOURCES`, src `ppcrate`), in
 Customise and Settings like any other, saying which crate gives them while locked.
 
 **Checked:** the save (`settleSave` in `functions/civic.js`) holds a crate bit or crate piece that the saved record did
 not have to the crates `c1` has earned (`ppCrateNew`, `ppCrateKeep`), reading `ppLadder/{uid}` only then.
 
-**The Victor** (Porphyry in Season I, `c1` 6): the sixth crate, the Victor's four pieces in the Card Studio, a laurel
+**The Victor** (Porphyry in Season I, `c1` 7): the seventh crate, the Victor's four pieces in the Card Studio, a laurel
 beside its name in every match and on the Par Pari chat's result lines (`v: 1` on the side, the server's word), and the
 Obsidian achievement **Victor of the First Games** (`odd-ppvictor`, secret, earned with the Victor's crate).
 
@@ -871,12 +906,12 @@ and the first save must know them. The crates' page and dialog are in the lazy P
 
 ## A reward at every rank-up
 
-Every rank-up gives the nation something for Customise, the sub-ranks included (Paper III to Paper II is one): 18 a
-season, since there are 19 ranks from Paper III (0) to Porphyry (18), one for every 100 Seals (`ppRung`). Each reward is
-given once, the first time the nation has the Seals for that rank in that season; a match that skips a rank gives both.
+Every rank-up gives the nation something for Customise, the sub-ranks included (Paper III to Paper II is one). There
+are 22 ranks from Paper III (0) to Porphyry (21), one for every 100 Seals (`ppRung`): 21 rank-ups a season, each with a
+reward, given once, the first time the nation has the Seals for that rank in that season; a match that skips a rank gives both.
 **Once won it is kept for good:** dropping a rank, a new season or a placement never takes one back.
 
-**The preseason, the Training School** (18 pieces; a nation that climbed before this came gets the rewards of its highest
+**The preseason, the Training School** (a piece or more at each of the 21; a nation that climbed before this came gets the rewards of its highest
 Seals, `hi`, the next time it opens Par Pari):
 
 | Rank | Reward | Rank | Reward |
@@ -889,10 +924,12 @@ Seals, `hi`, the next time it opens Par Pari):
 | Vellum III | Wooden Sword, charge and flag emblem | Gold III | the Yard at Dawn nation card |
 | Vellum II | Still in Training sign-off | Gold II | Orichalcum coin metal |
 | Vellum I | Beeswax letter seal | Gold I | Wooden Palisade border |
-| Bronze III | the Training Post by the capital | Porphyry | epithet *first through the Gate*; the Gate of Life back in the Card Studio; a wooden sword beside the name |
+| Bronze III | the Training Post by the capital | **Lapis III** | Dolphins banner |
+| **Lapis II** | Bath-House Tiles passport cover | **Lapis I** | Bath-House Floor territory |
+| | | Porphyry | epithet *first through the Gate*; the Gate of Life back in the Card Studio; a wooden sword beside the name |
 
-**Season I, the Colosseum:** the six crates stay at the third rank of each group (Parchment III, Vellum III … Porphyry; ›
-The Season I crates), and the twelve ranks between them give a piece each:
+**Season I, the Colosseum:** the seven crates stay at the third rank of each group (Parchment III, Vellum III … Porphyry; ›
+The Season I crates), and the fourteen ranks between them give a piece each:
 
 | Rank | Reward | Rank | Reward |
 | --- | --- | --- | --- |
@@ -900,10 +937,12 @@ The Season I crates), and the twelve ranks between them give a piece each:
 | Paper I | Basalt Paving passport cover | Bronze I | Stans Missus edict stamp |
 | Parchment II | Numbered Gate, motto style | Marble II | Roaring Lion on the coin's face |
 | Parchment I | Falling Petals passport ornament | Marble I | Hypogeum passport watermark |
-| Vellum II | Cornu flag emblem | Gold II | Flooded Arena territory |
-| Vellum I | Purple and brass, Card Studio colours | Gold I | Torchlit Arcade flag frame |
+| Vellum II | Cornu flag emblem | Lapis II | Flooded Arena territory |
+| Vellum I | Purple and brass, Card Studio colours | Lapis I | Lapis Blue passport ink |
+| | | Gold II | The Verdict edict stamp |
+| | | Gold I | Torchlit Arcade flag frame |
 
-**Season II, Olympia** (28 February to 27 March 2027; 29 pieces for Customise and five for the Card Studio). The first rank
+**Season II, Olympia** (28 February to 27 March 2027; 35 pieces for Customise and five for the Card Studio). The first rank
 of each group gives a small crate, the others one piece:
 
 | Rank | Reward | Rank | Reward |
@@ -916,6 +955,8 @@ of each group gives a small crate, the others one piece:
 | **Vellum III**, The Stadium | Starting Line border, Discus Thrower charge and flag emblem, Kiln Clay map colour | **Gold III**, The Chariot Race | Four-Horse Chariot nation card, Electrum coin metal, epithet *the Charioteer* |
 | Vellum II | Terracotta passport ink | Gold II | Torch Race border: a flame runs along it |
 | Vellum I | Running Wave flag pattern | Gold I | Red-Figure Vase, Card Studio back |
+| **Lapis III**, The Full Moon | Moonlit Sanctuary territory, Wrestlers charge and flag emblem, epithet *the Unbeaten* | Lapis II | Phases of the Moon passport ornament |
+| | | Lapis I | The Games Dial passport watermark |
 | **Bronze III**, The Athletes | Boeotian shield, Black-Figure Runners banner, epithet *the Swift* | **Porphyry**, The Olive Crown | the Golden Statue by the capital; epithet *of the Olive Crown*; four Card Studio pieces; the olive wreath beside the name; the secret Obsidian achievement **Crowned at Olympia** (`pp-olive`) |
 
 Season II's crates (`cr` on the rank's entry) open in the rank-up's own pop-up: a chest of painted clay stands where the
@@ -930,12 +971,12 @@ The lists are `PP_RUNGS` in the rules; the game's copy (`PRU_SEASONS`), with how
 names, words and drawings are in `game/parts/js/2026-12-27-par-pari-olympia.js`. **A new season** needs: its entry in both
 lists, its dates in `PRU_WHEN`, a file with its pieces, a stage (`stageBg`, `stageFig`), and a bit for each Card Studio reward (`PP_WON_BY`).
 
-**Earned:** `rr` on the ladder record, the highest rank of each season `[preseason, Season I, Season II]`; a
+**Earned:** `rr` on the ladder record, the highest rank of each season `[preseason, Season I, Season II, Season III]`; a
 season that is not in it yet counts as none. `ppRecord` works it out
 from the season's highest Seals (`hi`), so records from before it need no change; Season I counts only once the nation has
 played in it (the placement is no rank-up, but the ranks up to where it was placed are given with the first match).
 
-**Told:** the Par Pari page reads `me.rr` and hands it to the game (`ranksUp` → `pruSync`), which keeps what is higher in
+**Told:** the Par Pari page reads `me.rk` and hands it to the game (`ranksUp` → `pruSync`), which keeps what is higher in
 the nation's record, `n.pprk`. What was new opens a **pop-up**: the rank as a medal in a wreath on the season's stage, each
 reward in a niche with its picture and what it is, **Try it on in Customise**, and the next rank's reward with the Seals still to go. After a match it waits until the
 last card has turned; a rank gained by a defence while away is told when the page is next opened. Several ranks at once
@@ -955,7 +996,7 @@ rank has its picture: yours, next (with the Seals to go) or still to win. Any of
 **How the rewards are drawn:** every figure, horse, temple, tree, lion, eagle and key pattern of the three seasons comes from
 one drawing kit, `game/parts/js/2026-12-20-prize-art.js` (`pz…`; `PZ_KIT` hands it to the lazy page as `G.rungs.pz`). A
 figure is a pose, a head and what is worn and held, one closed outline a limb, so it stays sharp from a coin to a banner.
-`crateArt(g, gk, look)` in `game/lazy/parpari.js` draws all twelve crates (each Season I crate in its group's stone, each
+`crateArt(gk, look)` in `game/lazy/parpari.js` draws all fourteen crates (each Season I crate in its group's stone, each
 Season II one of painted clay with its own scene). `stageBg`, `stageFig` and `rankMedal` there draw the **stage** (classes
 `prs-`) of a season: the training yard at first light, the arena by torchlight, the black glaze of a vase. The stage has
 its own colours by day and by night; the niches stay light in the dark theme, so every piece is seen as it is. Lines of
@@ -964,7 +1005,7 @@ figures in a banner pattern scale with it (`.pz-s`), the engraved patterns' line
 nation can wear is in the script that loads before play.
 
 **The Card Studio pieces** are won by their own bit on top of the studio level: the level's low four bits are the
-group (7 the Victor), `PP_GATE` (16) the preseason's Porphyry, `PP_BRASS` (32) Vellum I in Season I,
+group (8 the Victor), `PP_GATE` (16) the preseason's Porphyry, `PP_BRASS` (32) Vellum I in Season I,
 `PP_VASE` (64) Gold I in Season II, `PP_OLIVE` (128) its Porphyry. `PP_WON_BY` has the words for each. `PP_CD_ALL` has
 everything, for drawing a design the server has already checked.
 
@@ -990,7 +1031,7 @@ extra matches.
 5. A refund treats them as it treats the Club's monthly pieces: what was opened is kept.
 6. A player can leave the Club out of the rank-up's pop-up with a small link, and bring it back from the Club's room.
 
-**The rewards** (`PP_CLUB_RUNGS`, sixty-three with three card marks; the last rank gives four)
+**The rewards** (`PP_CLUB_RUNGS`, seventy-two with three card marks; the last rank gives four)
 
 | Rank | Kind | Preseason, The Parade Armoury | Season I, The Golden House | Season II, The Treasure Houses |
 | --- | --- | --- | --- | --- |
@@ -1008,6 +1049,9 @@ extra matches.
 | Marble III | nation card | `cd-armoury` | `cd-goldenhouse` | `cd-treasurenight` |
 | Marble II | land on the map | `te-chased` | `te-gemfloor` | `te-ivory` |
 | Marble I | banknote | `cn-swordsmith` | `cn-palacefront` | `cn-treasurehouse` |
+| Lapis III | flag pattern | `fp-vexillum` | `fp-coffers` | `fp-pediment` |
+| Lapis II | passport ornament | `po-swords` | `po-goldvine` | `po-palmettes` |
+| Lapis I | postage | `lm-armourer` | `lm-peacock` | `lm-wingedpost` |
 | Gold III | landmark | `pn-goldtrophy` | `pn-colossus` | `pn-eternalflame` |
 | Gold II | border | `tb-goldchain` | `tb-goldgarland` | `tb-goldkey` |
 | Gold I | on the Moon | `mo-silvereagle` | `mo-gardenpavilion` | `mo-moonvictory` |
@@ -1026,7 +1070,7 @@ choice: `cg` on a side, on a board's row and in a chat line has a bit for each (
 `finery/{uid}.c` like a pack's, so everything that asks what a nation may wear works as it did. They are opened in three
 places: after a match, a defence or a Pot that raised a rank (`clubUp` in `functions/parpari.js`, a transaction of its
 own, as a rank-up is rare); whenever the Shop settles an account (a payment, a gift, a refund); and when the game asks for the
-Shop's status and a member is behind (`clubBehind`). `ppDesign` refuses a Club card back or a win's scene the finery does
+Shop's status and a member is behind (`clubBehind`), or an account's list is from before Lapis (`ppClubOld`). `ppDesign` refuses a Club card back or a win's scene the finery does
 not list (`pp_club`), and a card design loses one whose reward is gone.
 
 **In the game**
@@ -1043,7 +1087,7 @@ not list (`pp_club`), and a card design loses one whose reward is gone.
 **Where it lives.** `functions/parpari-core.js` (the lists and the rule). `game/parts/js/2026-12-30-par-pari-club.js` puts
 the pieces into the game and lends the rest what it needs; `game/parts/css/2026-12-30-par-pari-club.css` has the cards,
 papers and seals. Two lazy pages: `game/lazy/pcart.js` draws every piece and scene (from the game's drawing kit,
-`PZ_KIT`), and `game/lazy/ppclub.js` is the room, the pop-up's half, the Shop's page and the visitor's, with their styles.
+`PZ_KIT`), and Lapis' free pieces with them (`PCL_FREE`: a plain stand-in shows until it has come), and `game/lazy/ppclub.js` is the room, the pop-up's half, the Shop's page and the visitor's, with their styles.
 The headwear from above, for the Office, is in `scripts/office-leader-pieces.mjs` (46 to 48).
 Tests: `test/par-pari-club.test.mjs` (the rule and the lists), `test/par-pari-ops.test.mjs` and
 `test/shop-backend.test.mjs` (with the server), `test/par-pari-club-e2e.mjs` (the pages, on a desktop and a phone).
@@ -1133,7 +1177,7 @@ drawn again at every press, save and turn of a card. What keeps that light:
 | `ppBoard/{id}` | signed-in players | the boards: `world`, `groups`, `r-{region}`, `c-{group}`, `themes`, `avg`, `cup`, `records`, `meta` (› Boards) |
 | `ppHall/{id}` | signed-in players | `s{season}` the champions, `cups` the weekly Cup winners |
 | `ppCup/{week}-{n}` | server | the Regional Cup's shards |
-| `ppStat/{day}-{n}` | server | the day's counters for the staff portal, eight shards and `{day}-bf`; `ppStat/meta {from, bf}` (› Par Pari in the staff portal) |
+| `ppStat/{day}-{n}` | server | the day's counters for the staff portal, eight shards and `{day}-bf`; `ppStat/meta {from, bf}` (› Par Pari in the staff portal); `ppStat/lapis {t, n}`: the ladder carried over to eight groups (› Lapis joins the ladder) |
 
 A side is `{u, nm, rg, fk?, s: Seals before, d: Seals change, g: group after, cd?: its design, v?: 1 for a Season I Victor, fw?: 1 when its Seals hold the day's first win, bk?: 1 when they hold the comeback, rn?: the attacks won in a row, from two, pot?: what the match did to its Pot}`. `pot` is `{a: Seals put in, t: Seals in it now, p?: Seals paid because it was full}` or `{x: Seals lost with it}`; none when nothing changed. A card is `{c: card id, by: 'a' | 'b' |
 'ab' | 'lot' | 'sd', va, vb, w: 'a' | 'b' | ''}`. `ppLadder` fields: `s` Seals, `g` group index (for matching), `w l d`

@@ -143,10 +143,10 @@ test('a match: the picks, the opponent’s, a Face-off once, the Lot, then sudde
 
 test('groups and divisions, Paper III to Porphyry', () => {
   const name = s => ppGroup(s).name;
-  assert.deepEqual([0, 99, 100, 299, 300, 599, 600, 899, 900, 1199, 1200, 1500, 1799, 1800, 9999].map(name),
-    ['Paper III', 'Paper III', 'Paper II', 'Paper I', 'Parchment III', 'Parchment I', 'Vellum III', 'Vellum I', 'Bronze III', 'Bronze I', 'Marble III', 'Gold III', 'Gold I', 'Porphyry', 'Porphyry']);
+  assert.deepEqual([0, 99, 100, 299, 300, 599, 600, 899, 900, 1199, 1200, 1499, 1500, 1799, 1800, 2099, 2100, 9999].map(name),
+    ['Paper III', 'Paper III', 'Paper II', 'Paper I', 'Parchment III', 'Parchment I', 'Vellum III', 'Vellum I', 'Bronze III', 'Bronze I', 'Marble III', 'Marble I', 'Lapis III', 'Lapis I', 'Gold III', 'Gold I', 'Porphyry', 'Porphyry']);
   assert.equal(ppGroup(-5).name, 'Paper III');
-  assert.equal(ppToNext(0), 100); assert.equal(ppToNext(250), 50); assert.equal(ppToNext(1800), 0);
+  assert.equal(ppToNext(0), 100); assert.equal(ppToNext(250), 50); assert.equal(ppToNext(1800), 100); assert.equal(ppToNext(2100), 0);
 });
 
 test('Seals: gains and losses by the gap, the floor, the shield, the cushion, computer nations, guests', () => {
@@ -348,15 +348,15 @@ test('the Card Studio: six kinds of piece, a classic one of each for everyone, m
   }
   for (const t of PP_STUDIO.t) assert.ok(PP_TONES[t.id] && PP_TONES[t.id].every(c => /^#[0-9a-f]{6}$/i.test(c)), 'colours of ' + t.id);
   for (const t of PP_STUDIO.s) assert.ok(PP_SEAL_TONES[t.id] && PP_SEAL_TONES[t.id].every(c => /^#[0-9a-f]{6}$/i.test(c)), 'wax of ' + t.id);
-  /* each group from Vellum unlocks pieces; the finishes get better: gloss at Marble, foil at Gold, holographic at Porphyry */
-  const per = [2, 3, 4, 5, 6].map(g => ppUnlocksAt(g).length);
+  /* each group from Vellum unlocks pieces; the finishes get better: gloss at Marble, flecks of gold at Lapis, foil at Gold, holographic at Porphyry */
+  const per = [2, 3, 4, 5, 6, 7].map(g => ppUnlocksAt(g).length);
   assert.ok(per.every(n => n >= 7), 'every group brings at least seven pieces: ' + per);
   assert.equal(ppUnlocksAt(0).length, 0, 'the classic pieces are no unlock'); assert.equal(ppUnlocksAt(1).length, 0, 'Parchment brings none: the studio is not open yet');
-  assert.deepEqual(['gloss', 'foil', 'holo'].map(x => PP_STUDIO.x.find(p => p.id === x).g), [4, 5, 6]);
-  for (let g = 1; g <= 6; g++) assert.ok(ppUnlocked(g) >= ppUnlocked(g - 1), 'more at each group');
+  assert.deepEqual(['gloss', 'flecks', 'foil', 'holo'].map(x => PP_STUDIO.x.find(p => p.id === x).g), [4, 5, 6, 7]);
+  for (let g = 1; g <= P.PP_TOP; g++) assert.ok(ppUnlocked(g) >= ppUnlocked(g - 1), 'more at each group');
   assert.equal(ppUnlocked(P.PP_CD_ALL), Object.values(PP_STUDIO).reduce((n, l) => n + l.length - 1, 0), 'a Season I Victor with every rank-up piece has them all');
   assert.equal(ppUnlocked(P.PP_VICTOR), ppUnlocked(P.PP_CD_ALL) - 7, 'without the Gate of Life, Purple and brass, the vase and the Olive Crown’s four, seven fewer');
-  assert.equal(ppUnlocked(6), ppUnlocked(P.PP_VICTOR) - ppUnlocksAt(P.PP_VICTOR).length, 'Porphyry has all but the Victor’s');
+  assert.equal(ppUnlocked(P.PP_TOP), ppUnlocked(P.PP_VICTOR) - ppUnlocksAt(P.PP_VICTOR).length, 'Porphyry has all but the Victor’s');
 });
 
 test('a design: only pieces of the studio, only those the nation has unlocked, the classic look for anything else', () => {
@@ -367,10 +367,10 @@ test('a design: only pieces of the studio, only those the nation has unlocked, t
   assert.equal(ppCdClean('lattice'), null); assert.equal(ppCdClean([['b', 'lattice']]), null);
   /* a locked piece shows as the classic one, so a design read later never shows more than was won */
   assert.equal(ppCd({ b: 'imperial', t: 'navy' }, 2).b, 'classic'); assert.equal(ppCd({ b: 'imperial', t: 'navy' }, 2).t, 'navy');
-  assert.equal(ppCd({ b: 'imperial' }, 6).b, 'imperial');
+  assert.equal(ppCd({ b: 'imperial' }, 7).b, 'imperial');
   assert.deepEqual(ppCdCheck({ b: 'lattice' }, 2), { code: '' });
   assert.deepEqual(ppCdCheck({ b: 'lattice' }, 1), { code: 'pp_locked', need: 2 });
-  assert.deepEqual(ppCdCheck({ b: 'lattice', x: 'holo' }, 4), { code: 'pp_locked', need: 6 }, 'the highest group it needs');
+  assert.deepEqual(ppCdCheck({ b: 'lattice', x: 'holo' }, 4), { code: 'pp_locked', need: 7 }, 'the highest group it needs');
   assert.equal(ppCdCheck({ b: 'nothing' }, 6).code, 'pp_design');
   assert.equal(ppCdCheck({ q: 'lattice' }, 6).code, 'pp_design');
   assert.equal(ppCdCheck('x', 6).code, 'pp_design');
@@ -380,13 +380,13 @@ test('a design: only pieces of the studio, only those the nation has unlocked, t
 test('the highest group reached is kept: a promotion raises it, a new season never lowers it', () => {
   const { ppRecord, ppRoll, ppSettle } = P;
   assert.equal(ppRecord({}).top, 0); assert.equal(ppRecord({ s: 950 }).top, 3, 'at least the group of its Seals'); assert.equal(ppRecord({ s: 10, top: 5 }).top, 5);
-  assert.equal(ppRecord({ top: 99 }).top, 6); assert.equal(ppRecord({ top: -3 }).top, 0);
+  assert.equal(ppRecord({ top: 99 }).top, 7); assert.equal(ppRecord({ top: -3 }).top, 0);
   const x = ppSettle({ s: 590, top: 1 }, { role: 'a', res: 'w', opp: 600, now: T0 });
   assert.ok(x.up); assert.equal(x.L.top, 2, 'promoted to Vellum: the studio opens');
   const y = ppSettle({ s: 610, top: 2 }, { role: 'a', res: 'l', opp: 600, now: T0 });
   assert.equal(y.L.top, 2, 'a loss never lowers it');
-  const r = ppRoll({ s: 1550, ss: 0, cd: { b: 'sunburst', x: 'foil' } }, 1);
-  assert.equal(r.s, 600, 'Gold starts Season I in Vellum'); assert.equal(r.top, 5, 'but keeps what Gold unlocked');
+  const r = ppRoll({ s: 1850, ss: 0, cd: { b: 'sunburst', x: 'foil' } }, 1);
+  assert.equal(r.s, 600, 'Gold starts Season I in Vellum'); assert.equal(r.top, 6, 'but keeps what Gold unlocked'); assert.equal(ppRoll({ s: 1550, ss: 0 }, 1).s, 600, 'and Lapis with it');
   assert.deepEqual(r.cd, { b: 'sunburst', x: 'foil' }, 'and its design');
   assert.equal(P.ppCd(r.cd, r.top).x, 'foil');
 });

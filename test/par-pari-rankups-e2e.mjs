@@ -50,21 +50,21 @@ async function look([theme, viewport, tag]) {
   /* before any rank: none is the nation's, each says how it is won */
   const shut = await page.evaluate(() => { const X = window.EDICTUM_PROBE.pru, mine = X.unlocksOf(window.__game.S.nation); return { held: X.PRU_IDS.filter(id => mine.has(id)), how: X.unlockHow('sh-wicker'), s1: X.unlockHow('te-flood'), s2: X.unlockHow('pn-zeus') }; });
   check(`${tag}: before any rank-up, none of the pieces is the nation’s`, shut.held.length === 0, shut.held);
-  check(`${tag}: and each says which rank gives it, and until when`, shut.how === 'Reach Parchment III in Par Pari’s preseason (until 27 January 2027).' && shut.s1 === 'Reach Gold II in Season I of Par Pari (28 January to 27 February 2027).' && shut.s2 === 'Reach Porphyry in Season II of Par Pari (28 February to 27 March 2027).', shut);
+  check(`${tag}: and each says which rank gives it, and until when`, shut.how === 'Reach Parchment III in Par Pari’s preseason (until 27 January 2027).' && shut.s1 === 'Reach Lapis II in Season I of Par Pari (28 January to 27 February 2027).' && shut.s2 === 'Reach Porphyry in Season II of Par Pari (28 February to 27 March 2027).', shut);
 
   /* the ranks handed over, as the page does: kept, told once, never taken back */
   const got = await page.evaluate(() => {
-    const X = window.EDICTUM_PROBE.pru, G = window.__game, S = G.S, first = X.pruSync([3, 0, 0]), again = X.pruSync([3, 0, 0]), all = X.pruSync([18, 18, 18]), lower = X.pruSync([1, 0, 0]), mine = X.unlocksOf(S.nation);
+    const X = window.EDICTUM_PROBE.pru, G = window.__game, S = G.S, first = X.pruSync([3, 0, 0]), again = X.pruSync([3, 0, 0]), all = X.pruSync([21, 21, 21, 0]), lower = X.pruSync([1, 0, 0]), mine = X.unlocksOf(S.nation);
     return { first, again, all, lower, pprk: S.nation.pprk, held: X.PRU_IDS.filter(id => mine.has(id)).length, n: X.PRU_IDS.length };
   });
-  check(`${tag}: a rank is told once, and a lower one takes nothing back`, JSON.stringify(got.first) === '[{"k":0,"a":0,"b":3}]' && !got.again.length && got.all.length === 3 && !got.lower.length && got.pprk.join() === '18,18,18', got);
-  check(`${tag}: every piece is the nation’s`, got.held === got.n && got.n === 59, got);
+  check(`${tag}: a rank is told once, and a lower one takes nothing back`, JSON.stringify(got.first) === '[{"k":0,"a":0,"b":3}]' && !got.again.length && got.all.length === 3 && !got.lower.length && got.pprk.join() === '21,21,21,0', got);
+  check(`${tag}: every piece is the nation’s`, got.held === got.n && got.n === 70, got);
 
   if (part('pieces')) {
   /* every piece drawn */
   const art = await page.evaluate(() => { const X = window.EDICTUM_PROBE.pru, n = window.__game.S.nation, o = {}; for (const id of X.PRU_IDS) try { o[id] = X.pruFig(id, n); } catch (e) { o[id] = 'ERR ' + e.message; } return o; });
   const bad = Object.entries(art).filter(([, v]) => typeof v !== 'string' || !v || /^ERR |undefined|NaN/.test(v)).map(([k, v]) => k + ': ' + String(v).slice(0, 120));
-  check(`${tag}: all fifty-nine pieces draw, with nothing undefined`, !bad.length, bad);
+  check(`${tag}: all seventy pieces draw, with nothing undefined`, !bad.length, bad);
 
   /* each kind's link lands on the thing in Customise */
   const lost = await page.evaluate(async () => { const X = window.EDICTUM_PROBE.pru, UX = window.__game.UX, out = [];
@@ -81,6 +81,13 @@ async function look([theme, viewport, tag]) {
     return [k.te, k.tb, k.pn, k.cd, k.t, k.p, k.f, k.st, k.a && k.a.s, k.a && k.a.c, G.S.nation.flag.e, X.PRU_IDS.filter(id => !(G.S.nation.cz.u || []).includes(id)).length].join();
   });
   check(`${tag}: every slot keeps its piece, and the record lists all it holds`, worn === 'te-flood,tb-palisade,pn-palus,cd-scaffold,t-recruit,p-stakes,f-torchlit,s-missus,wicker,c-sica,e-cornu,0', worn);
+  const lapis = await page.evaluate(() => {
+    const G = window.__game, X = window.EDICTUM_PROBE.pru, was = G.S.nation, n = G.clone(was); Object.assign(n.cz, { te: 'te-bathfloor', p: 'p-dolphins', st: 's-verdict', t: 't-unbeaten' }); n.cz.a = { ...n.cz.a, c: 'c-wrestlers' }; n.flag = { ...n.flag, e: 'e-wrestlers' };
+    n.pp = { ...(n.pp || {}), c: { ...(n.pp && n.pp.c || {}), tex: 'px-bathtiles', orn: 'po-moons' }, g: { ...(n.pp && n.pp.g || {}), wm: 'pw-gamesdial' }, s: { ...(n.pp && n.pp.s || {}), ink: 'pi-lapis' } };
+    G.commit(n); G.render(); const k = X.cz(G.S.nation), d = X.design(G.S.nation), cover = X.cover(G.S.nation, d), wm = X.wm('pw-gamesdial', G.S.nation, '#123'), out = [k.te, k.p, k.st, k.t, k.a.c, G.S.nation.flag.e, d.c.tex, d.c.orn, d.g.wm, d.s.ink].join();
+    G.commit(G.clone(was)); G.render(); return { out, bad: /undefined|NaN/.test(cover + wm), wm: wm.length, cover: cover.length };
+  });
+  check(`${tag}: Lapis’ pieces are worn like the others, the passport’s too`, lapis.out === 'te-bathfloor,p-dolphins,s-verdict,t-unbeaten,c-wrestlers,e-wrestlers,px-bathtiles,po-moons,pw-gamesdial,pi-lapis' && !lapis.bad && lapis.wm > 300, lapis);
   await page.evaluate(() => { const G = window.__game; G.S.view = 'nation'; G.render(); scrollTo(0, 0); }); await sleep(700);
   check(`${tag}: the nation’s card at dawn, the unfinished Colosseum along its foot`, /data:image\/svg\+xml/.test(await page.evaluate(() => { const h = document.querySelector('.hero.cd-scaffold'); return h ? getComputedStyle(h).backgroundImage : ''; })));
   await shot('nation');
@@ -118,7 +125,7 @@ async function look([theme, viewport, tag]) {
   await sleep(500);
   const road = await page.evaluate(() => { const l = [...document.querySelectorAll('.pru-road .pru-r')]; return { n: l.length, got: l.filter(e => e.classList.contains('pru-got')).length, next: (l.find(e => e.classList.contains('pru-next')) || {}).innerText || '', wide: document.documentElement.scrollWidth - innerWidth,
     tiny: l.filter(e => { const c = e.querySelector('.prc-pic').firstElementChild, r = c && c.getBoundingClientRect(); return !r || r.width < 12 || r.height < 12; }).map(e => e.innerText) }; });
-  check(`${tag}: the road: eighteen ranks, five won, the next one with its Seals, every picture drawn`, road.n === 18 && road.got === 5 && /Vellum III[^]*12 Seals to go/.test(road.next) && !road.tiny.length, road);
+  check(`${tag}: the road: twenty-one ranks, five won, the next one with its Seals, every picture drawn`, road.n === 21 && road.got === 5 && /Vellum III[^]*12 Seals to go/.test(road.next) && !road.tiny.length, road);
   check(`${tag}: nothing wider than the screen`, road.wide <= 0, road.wide);
   await shot('road', '.pru-road');
   /* the rank reached: the pop-up */
@@ -128,25 +135,35 @@ async function look([theme, viewport, tag]) {
   await shot('popup');
   await page.keyboard.press('Escape'); check(`${tag}: Escape puts it away`, !(await page.$('#prc-dlg')));
   /* Porphyry at once, from far below: every rank between, in one pop-up */
-  await page.evaluate(() => { const G = window.__game, X = window.EDICTUM_PROBE; X.parpari().PRP.rk = X.pru.pruSync([18, 0, 0]); G.render(); }); await page.waitForSelector('#prc-dlg', { timeout: 5000 }); await sleep(2600);
-  check(`${tag}: twelve ranks at once share one`, (await page.$$('#prc-dlg .prc-got li')).length === 14, (await page.$$('#prc-dlg .prc-got li')).length);
+  await page.evaluate(() => { const G = window.__game, X = window.EDICTUM_PROBE; X.parpari().PRP.rk = X.pru.pruSync([21, 0, 0, 0]); G.render(); }); await page.waitForSelector('#prc-dlg', { timeout: 5000 }); await sleep(2600);
+  check(`${tag}: fifteen ranks at once share one`, (await page.$$('#prc-dlg .prc-got li')).length === 17, (await page.$$('#prc-dlg .prc-got li')).length);
   await page.evaluate(() => { const d = document.querySelector('#prc-dlg'); d.scrollTop = 0; }); await shot('popup-many', '#prc-dlg .prc-dlg'); await page.keyboard.press('Escape');
+  /* Lapis (24 December 2026): told and shown like the other groups */
+  await page.evaluate(() => { const G = window.__game, X = window.EDICTUM_PROBE, R = X.parpari().PRP, n = G.clone(G.S.nation); n.pprk = [14, 0, 0, 0]; G.commit(n); Object.assign(R.st.me, { s: 1512, hi: 1512, g: 5, gn: 'Lapis III', top: 5, toNext: 88, rr: [15, 0, 0, 0] }); R.rk = X.pru.pruSync([15, 0, 0, 0]); G.render(); });
+  await page.waitForSelector('#prc-dlg', { timeout: 5000 }); await sleep(1400);
+  const lap = await page.innerText('#prc-dlg');
+  check(`${tag}: Lapis III reached: its medal and the dolphins`, /Rank up: Lapis III/i.test(lap) && /Dolphins/.test(lap) && /yours for good/.test(lap) && /Next: Lapis II, 88 Seals to go, for Bath-House Tiles\./.test(lap) && !!(await page.$('#prc-dlg .crm-half')) && (await page.$$('#prc-dlg .prc-got li')).length === 2, lap); // the Club's half beside it
+  await shot('popup-lapis'); await page.keyboard.press('Escape'); await sleep(200);
+  const lr = await page.evaluate(() => { const p = document.querySelector('.pru-road .pru-g-lapis'); return { n: p.querySelectorAll('.pru-r').length, t: p.innerText, badge: getComputedStyle(document.querySelector('.prp-me .prp-g-lapis')).color, wide: document.documentElement.scrollWidth - innerWidth,
+    tiny: [...p.querySelectorAll('.pru-r .prc-pic')].filter(e => { const c = e.firstElementChild, r = c && c.getBoundingClientRect(); return !r || r.width < 12 || r.height < 12; }).length }; });
+  check(`${tag}: on the road: its three ranks with their pictures, the first won`, lr.n === 3 && /✓ yours/.test(lr.t) && /Bath-House Floor/.test(lr.t) && lr.badge === 'rgb(255, 255, 255)' && lr.wide <= 0 && !lr.tiny, lr);
+  await shot('road-lapis', '.pru-road');
   /* Season I's road, and one of its ranks pressed */
   await page.click('.pru-tabs [data-k="1"]'); await sleep(300); await shot('road-s1', '.pru-road');
-  await page.click('[data-prp="rung"][data-k="1"][data-r="17"]'); await page.waitForSelector('#prc-dlg');
+  await page.click('[data-prp="rung"][data-k="1"][data-r="20"]'); await page.waitForSelector('#prc-dlg');
   check(`${tag}: a rank of Season I pressed says how to win it`, /Reach Gold I in Season I to win this/.test(await page.innerText('#prc-dlg')), await page.innerText('#prc-dlg'));
   await sleep(300); await shot('locked'); await page.click('#prc-dlg [data-prp="crate-x"]');
-  check(`${tag}: closed, and back on the rank pressed`, await page.evaluate(() => !document.getElementById('prc-dlg') && document.activeElement && document.activeElement.dataset.r === '17'));
+  check(`${tag}: closed, and back on the rank pressed`, await page.evaluate(() => !document.getElementById('prc-dlg') && document.activeElement && document.activeElement.dataset.r === '20'));
   /* Season II, two months on: its road, a crate that opens in the rank-up's own pop-up, and the Olive Crown */
-  await page.evaluate(() => { const G = window.__game, X = window.EDICTUM_PROBE, R = X.parpari().PRP; R.st.season = 2; R.rs = null; Object.assign(R.st.me, { s: 305, hi: 305, g: 1, gn: 'Parchment III', top: 6, rr: [18, 0, 3] }); const n = G.clone(G.S.nation); n.pprk = [18, 0, 2]; G.commit(n); R.rk = X.pru.pruSync([18, 0, 3]); G.render(); });
+  await page.evaluate(() => { const G = window.__game, X = window.EDICTUM_PROBE, R = X.parpari().PRP; R.st.season = 2; R.rs = null; Object.assign(R.st.me, { s: 305, hi: 305, g: 1, gn: 'Parchment III', top: 7, rr: [21, 0, 3, 0] }); const n = G.clone(G.S.nation); n.pprk = [21, 0, 2, 0]; G.commit(n); R.rk = X.pru.pruSync([21, 0, 3, 0]); G.render(); });
   await page.waitForSelector('#prc-dlg', { timeout: 5000 }); await sleep(2600);
   const box = await page.evaluate(() => { const d = document.querySelector('#prc-dlg .prc-dlg'); return { t: d.innerText, li: d.querySelectorAll('.prc-got li').length, svg: !!d.querySelector('.pro-box .prc-svg'), wide: d.scrollWidth - d.clientWidth }; });
   check(`${tag}: Season II: the crate opens in the rank-up’s pop-up`, /The Road to Olympia/i.test(box.t) && /the crate opens: 3 rewards/.test(box.t) && box.li === 3 && box.svg && box.wide <= 0, box);
   await shot('crate-olympia'); await page.keyboard.press('Escape'); await sleep(200);
   const r2 = await page.evaluate(() => { const l = [...document.querySelectorAll('.pru-road .pru-r')]; return { n: l.length, got: l.filter(e => e.classList.contains('pru-got')).length, wide: document.documentElement.scrollWidth - innerWidth, tiny: l.filter(e => { const c = e.querySelector('.prc-pic').firstElementChild, r = c && c.getBoundingClientRect(); return !r || r.width < 12 || r.height < 12; }).map(e => e.innerText) }; });
-  check(`${tag}: its road: eighteen ranks, three won, every picture drawn, nothing too wide`, r2.n === 18 && r2.got === 3 && !r2.tiny.length && r2.wide <= 0, r2);
+  check(`${tag}: its road: twenty-one ranks, three won, every picture drawn, nothing too wide`, r2.n === 21 && r2.got === 3 && !r2.tiny.length && r2.wide <= 0, r2);
   await shot('road-s2', '.pru-road');
-  await page.evaluate(() => { const G = window.__game, X = window.EDICTUM_PROBE, R = X.parpari().PRP; Object.assign(R.st.me, { s: 1810, hi: 1810, g: 6, gn: 'Porphyry', rr: [18, 0, 18] }); const n = G.clone(G.S.nation); n.pprk = [18, 0, 17]; G.commit(n); R.rk = X.pru.pruSync([18, 0, 18]); G.render(); });
+  await page.evaluate(() => { const G = window.__game, X = window.EDICTUM_PROBE, R = X.parpari().PRP; Object.assign(R.st.me, { s: 2110, hi: 2110, g: 7, gn: 'Porphyry', rr: [21, 0, 21, 0] }); const n = G.clone(G.S.nation); n.pprk = [21, 0, 20, 0]; G.commit(n); R.rk = X.pru.pruSync([21, 0, 21, 0]); G.render(); });
   await page.waitForSelector('#prc-dlg', { timeout: 5000 }); await sleep(2900);
   const top = await page.innerText('#prc-dlg'); check(`${tag}: Porphyry in Season II: the statue, the epithet, the cards, the wreath and the secret`, ['the Golden Statue', 'of the Olive Crown', 'The Olive Crown’s cards', 'An olive wreath', 'Crowned at Olympia'].every(w => top.includes(w)), top);
   await page.evaluate(() => { document.querySelector('#prc-dlg').scrollTop = 0; }); await shot('crown-olympia', '#prc-dlg .prc-dlg'); await page.keyboard.press('Escape');

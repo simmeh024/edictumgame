@@ -12,15 +12,16 @@
   'use strict';
   const { S, PRP, SHOP, esc, RUNGS } = G;
   const F = G.fit, M = () => G.art(), K = M().kit, { Z, P, C, RC, T, TF, at, star, flame, LN, q } = K, GO = K.G;
-  const TOP = 18, DIV = 100, SN = ['Preseason', 'Season I', 'Season II'], SAY = ['the preseason', 'Season I', 'Season II'], FROM = ['', '28 January', '28 February'];
-  const NUM = 'none one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen'.split(' '), wd = n => NUM[n] || String(n), cap = s => s[0].toUpperCase() + s.slice(1);
+  /* the last rank; the rewards of a season (N) and those of its ranks up to r (upTo) */
+  const TOP = RUNGS[0].length, upTo = (k, r) => RUNGS[k].slice(0, r).filter(a => a.length).length, N = upTo(0, TOP), DIV = 100, SN = ['Preseason', 'Season I', 'Season II'], SAY = ['the preseason', 'Season I', 'Season II'], FROM = ['', '28 January', '28 February'];
+  const NUM = 'none one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twenty-one'.split(' '), wd = n => NUM[n] || String(n), cap = s => s[0].toUpperCase() + s.slice(1);
   const less = () => { try { return document.documentElement.getAttribute('data-motion') === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
   const nm = () => String(S.nation && S.nation.name || 'your nation'), short = s => String(s).length > 16 ? 'Your nation' : String(s);
 
   /* ── what this device remembers: which ranks it has shown open, and whether the pop-up leaves the Club out ── */
   const KEY = 'edictum.pcl', mem0 = () => { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
   const keepIt = o => { try { localStorage.setItem(KEY, JSON.stringify({ ...mem0(), ...o })); } catch (e) { /* a private window: only for this visit */ } };
-  const me = () => String(S.nation && S.nation.seed || S.nation && S.nation.name || ''), seenOf = () => { const s = mem0().seen; return s && s.w === me() && Array.isArray(s.v) ? s.v : null; };
+  const me = () => String(S.nation && S.nation.seed || S.nation && S.nation.name || ''), seenOf = () => { const s = mem0().seen; return s && s.w === me() && Array.isArray(s.v) ? s.g ? s.v : s.v.map(x => x > 14 ? x + 3 : x) : null; }; /* g: kept since Lapis came, which put three ranks under Gold's */
 
   /* ── where the nation stands ── */
   const runs = () => { const d = SHOP.doc; return d && Array.isArray(d.cr) ? d.cr : null; };
@@ -30,16 +31,16 @@
   const sells = () => !SHOP.cfg || SHOP.cfg.on && G.sells('vip');
   const seals = () => { const m = PRP.after || PRP.st && PRP.st.me; return Math.max(0, Math.floor(+(m && m.s) || 0)); };
   function at0(k) {
-    const now = G.season(), rc = PRP.st && PRP.st.me && Array.isArray(PRP.st.me.rc) ? PRP.st.me.rc : [], open = Math.max(G.open()[k] || 0, Math.min(TOP, Math.floor(+rc[k] || 0))), have = Math.max(G.ranks()[k] || 0, open);
-    return { k, open, have, more: have - open, over: k < now, soon: k > now, on: k === now, club: real(), trial: G.member() && !real() };
+    const now = G.season(), rc = PRP.st && PRP.st.me && Array.isArray(PRP.st.me.rc) ? PRP.st.me.rc : [], open = Math.max(G.open()[k] || 0, G.ranksOf(rc)[k] || 0), have = Math.max(G.ranks()[k] || 0, open), n = upTo(k, open);
+    return { k, open, have, n, won: upTo(k, have), more: upTo(k, have) - n, over: k < now, soon: k > now, on: k === now, club: real(), trial: G.member() && !real() };
   }
-  const st = (r, c) => r <= c.open ? 'got' : r <= c.have ? c.over ? 'shut' : c.club ? 'turn' : 'wait' : c.on && r === c.have + 1 ? 'next' : c.over ? 'miss' : 'not';
+  const st = (r, c) => r <= c.open ? 'got' : r <= c.have ? c.over ? 'shut' : c.club ? 'turn' : 'wait' : c.on && upTo(c.k, r) === c.won + 1 ? 'next' : c.over ? 'miss' : 'not';
   const toGo = r => { const n = r * DIV - seals(); return n > 0 ? `${n} Seals to go` : 'With your next match'; };
 
-  /* ── the pieces of a season in one row, Porphyry's four at the end (18 to 21), each with its picture for a nation ── */
+  /* ── the pieces of a season in one row, Porphyry's four at the end (i, 1 to 21; r is the rank), each with its picture for a nation ── */
   const ix = () => M().index(RUNGS.map(a => ({ at: a })));
   const rows = [];
-  const all = k => rows[k] || (rows[k] = RUNGS[k].flatMap((ids, i) => (i < TOP - 1 ? [ids[0]] : [...ids, 'mark' + k]).map((id, j) => { const x = ix().get(id); return { id, i: i + 1 + j, r: i + 1, name: x.name, kind: x.kind, line: x.line || '', draw: x.draw }; })));
+  const all = k => rows[k] || (rows[k] = RUNGS[k].flatMap((ids, i) => (!ids.length ? [] : i < TOP - 1 ? [ids[0]] : [...ids, 'mark' + k]).map((id, j) => { const x = ix().get(id); return { id, i: upTo(k, i + 1) + j, r: i + 1, name: x.name, kind: x.kind, line: x.line || '', draw: x.draw }; })));
   const PIC = new Map();
   const whoKey = n => JSON.stringify([n.name, n.flag, n.rpt && n.rpt.l || 0, n.seed, G.full(n)]);
   /* the drawings are heavy and the page is drawn often: a nation's are kept until its name, flag or leader changes (full: every part of the leader's portrait is here) */
@@ -92,8 +93,8 @@
   }
   const SMALL = { got: () => '✓ yours', turn: () => 'Unlocking', wait: () => 'Locked', next: x => toGo(x.r), shut: () => 'Not unlocked', miss: () => '', not: () => '' };
   const niche = (x, c, sel, from) => { const s = st(x.r, c), sm = SMALL[s](x);
-    return `<li class="crm-n ${s}${sel ? ' sel' : ''}${s === 'got' && from >= 0 && x.r > from ? ' new' : ''}" style="--i:${Math.max(0, x.i - Math.max(0, from))}">${B('crm-nb', 'pick', x.i, `<span class="crm-arch">${picOf(x)}${s === 'wait' ? `<i class="crm-w">${LOCK}</i>` : ''}</span><span class="crm-plate">${esc(G.rank(x.r))}</span><b>${esc(x.name)}</b><small>${esc(cap(x.kind))}</small><em>${esc(sm)}</em>`, ` aria-pressed="${sel}" aria-label="${esc(`${G.rank(x.r)}: ${x.name}, ${x.kind}${sm ? '. ' + sm.replace('✓ y', 'Y') : ''}`)}"`)}</li>`; };
-  const GPS = ['Paper', 'Parchment', 'Vellum', 'Bronze', 'Marble', 'Gold'];
+    return `<li class="crm-n ${s}${sel ? ' sel' : ''}${s === 'got' && from >= 0 && x.r > from ? ' new' : ''}" style="--i:${Math.max(0, x.i - upTo(c.k, Math.max(0, from)))}">${B('crm-nb', 'pick', x.i, `<span class="crm-arch">${picOf(x)}${s === 'wait' ? `<i class="crm-w">${LOCK}</i>` : ''}</span><span class="crm-plate">${esc(G.rank(x.r))}</span><b>${esc(x.name)}</b><small>${esc(cap(x.kind))}</small><em>${esc(sm)}</em>`, ` aria-pressed="${sel}" aria-label="${esc(`${G.rank(x.r)}: ${x.name}, ${x.kind}${sm ? '. ' + sm.replace('✓ y', 'Y') : ''}`)}"`)}</li>`; };
+  const GPS = Array.from({ length: TOP / 3 }, (_, i) => G.rank(i * 3).split(' ')[0]);
   function shelves(c, sel, from) {
     const L = all(c.k), bay = (g, i) => { const on = i * 3 <= c.open && c.open > 0; return `<section class="crm-bay${on ? ' lit' : ''}">${LAMPS[+on]}<h4>${g}</h4>${LAMPS[+on]}<ul>${i ? '' : `<li class="crm-start"><b>${esc(G.rank(0))}</b><span>Where every nation starts</span></li>`}${L.filter(x => x.r < TOP && Math.floor(x.r / 3) === i).map(x => niche(x, c, sel === x.i, from)).join('')}</ul></section>`; };
     return `<div class="crm-bays">${GPS.map(bay).join('')}</div><section class="crm-bay crm-apse${c.open >= TOP ? ' lit' : ''}"><h4>Porphyry</h4><p>The top rank opens the end of the hall: four rewards at once.</p><ul>${L.filter(x => x.r === TOP).map(x => niche(x, c, sel === x.i, from)).join('')}</ul></section>`;
@@ -101,7 +102,7 @@
 
   /* ── the switch ── */
   function sw(k, club, mine, of) {
-    const c = at0(k), y = c.open ? `${c.open} of ${TOP} yours` : '', w = c.more && !c.over && !c.club ? `<strong>${c.more} to unlock</strong>` : c.club && c.more && !c.over ? 'Unlocking now' : y || (c.over ? 'Season over' : `${TOP} more rewards`);
+    const c = at0(k), y = c.n ? `${c.n} of ${N} yours` : '', w = c.more && !c.over && !c.club ? `<strong>${c.more} to unlock</strong>` : c.club && c.more && !c.over ? 'Unlocking now' : y || (c.over ? 'Season over' : `${N} more rewards`);
     return `<div class="crm crm-sw" role="group" aria-label="Which rewards to show">${B(club ? '' : 'on', 'side', 0, `<span><b>For everyone</b><small>${mine} of ${of} yours</small></span>`, ` aria-pressed="${!club}"`)}${B('c' + (club ? ' on' : ''), 'side', 1, `${SEAL}<span><b>Chancery Club</b><small>${w}</small></span>`, ` aria-pressed="${!!club}"`)}</div>`;
   }
 
@@ -111,15 +112,15 @@
     const now = Date.now(); if (PRP.pf && PRP.pf.w === me() && PRP.pf.k === c.k && now < PRP.pf.t && PRP.pf.o === c.open) return PRP.pf;
     const s = seenOf(), was = s ? Math.floor(+s[c.k] || 0) : 0; if (c.open <= was) return null;
     const r = runs(), t = G.now(), joined = !!r && r.some(x => x && x.s <= t && t < x.e && t - x.s < 3 * 864e5);
-    const v = [0, 1, 2].map(i => i === c.k ? c.open : s ? Math.floor(+s[i] || 0) : 0); keepIt({ seen: { w: me(), v } });
+    const v = [0, 1, 2].map(i => i === c.k ? c.open : s ? Math.floor(+s[i] || 0) : 0); keepIt({ seen: { w: me(), v, g: 1 } });
     return PRP.pf = { w: me(), k: c.k, o: c.open, from: s || joined ? was : c.open, joined: joined && c.open > was, t: now + 6e5, a: now };
   }
   function box(c, f) {
-    const W = c.more, p = price(), sale = sells(), y = c.open ? `${c.open === 1 ? 'The one' : `The ${wd(c.open)}`} you unlocked ${c.open === 1 ? 'is' : 'are'} yours for good.` : '';
+    const W = c.more, p = price(), sale = sells(), y = c.n ? `${c.n === 1 ? 'The one' : `The ${wd(c.n)}`} you unlocked ${c.n === 1 ? 'is' : 'are'} yours for good.` : '';
     if (c.club && !c.over) {
-      const dress = c.open ? `Dress ${esc(nm())} in ${c.open === 1 ? 'it' : `all ${wd(c.open)}`}` : '';
-      if (f && f.joined) return `<div class="crm-hello"><h3>Welcome to the Club. ${c.open === 1 ? 'Your first is' : `All ${wd(c.open)} are`} unlocked.</h3><p>${c.open === 1 ? 'It is' : 'They are'} yours for good, and every rank-up from now on brings one more.</p>${B('crm-gold', 'dress', c.k, dress)}</div>`;
-      return `<div class="crm-hello"><p>${W ? `<b>Your ${W === 1 ? 'reward is' : `${wd(W)} rewards are`} unlocking.</b> It takes a moment.` : c.open ? `<b>${c.open} of ${TOP} yours.</b> Your room is open to everyone who visits ${esc(nm())}.` : `<b>Your room is ready.</b> ${c.soon ? `From ${FROM[c.k]}, every` : 'Every'} rank-up brings a second reward here.`}</p>${dress ? `<p>${B('crm-link', 'dress', c.k, dress)}</p>` : ''}</div>`;
+      const dress = c.n ? `Dress ${esc(nm())} in ${c.n === 1 ? 'it' : `all ${wd(c.n)}`}` : '';
+      if (f && f.joined) return `<div class="crm-hello"><h3>Welcome to the Club. ${c.n === 1 ? 'Your first is' : `All ${wd(c.n)} are`} unlocked.</h3><p>${c.n === 1 ? 'It is' : 'They are'} yours for good, and every rank-up from now on brings one more.</p>${B('crm-gold', 'dress', c.k, dress)}</div>`;
+      return `<div class="crm-hello"><p>${W ? `<b>Your ${W === 1 ? 'reward is' : `${wd(W)} rewards are`} unlocking.</b> It takes a moment.` : c.open ? `<b>${c.n} of ${N} yours.</b> Your room is open to everyone who visits ${esc(nm())}.` : `<b>Your room is ready.</b> ${c.soon ? `From ${FROM[c.k]}, every` : 'Every'} rank-up brings a second reward here.`}</p>${dress ? `<p>${B('crm-link', 'dress', c.k, dress)}</p>` : ''}</div>`;
     }
     if (c.over) return `<div class="crm-call"><h3>${cap(SAY[c.k])} is over</h3><p>${y || 'Its Club rewards'}${y ? ' The others' : ''} can no longer be unlocked.</p>${G.season() < RUNGS.length ? B('crm-ghost', 'season', G.season(), `See ${esc(M().SETS[G.season()].name)}`) : ''}</div>`;
     const buy = (label, big) => sale ? `${toClub(label)}<small>${big && p ? `With the Club, ${p}. ` : p ? `${cap(p)}. ` : ''}Cancel any time.</small>` : '<small>The Club is not on sale at the moment.</small>';
@@ -129,7 +130,7 @@
   }
   /* k: the season; n: how many seasons have a tab; mine of of: the free rewards, for the switch */
   function room(k, n, mine, of) {
-    const c = at0(k), L = all(k), f = news(c), sel = L.some(x => x.i === PRP.cr) ? PRP.cr : c.have ? Math.min(c.have, TOP) : 3, x = L[sel - 1], s = st(x.r, c), lit = c.open > 0 || c.club && !c.over;
+    const c = at0(k), L = all(k), f = news(c), sel = L.some(x => x.i === PRP.cr) ? PRP.cr : c.won || 3, x = L[sel - 1], s = st(x.r, c), lit = c.open > 0 || c.club && !c.over;
     const own = PRP.co === x.id && s !== 'got' ? G.own(x.id) : '', play = f && f.from >= 0 && f.from < c.open && !less() && Date.now() - f.a < 9000;
     const tabs = n > 1 ? `<div class="crm-tabs" role="group" aria-label="Season">${Array.from({ length: n }, (_, i) => B('', 'season', i, SN[i], ` aria-pressed="${i === k}"`)).join('')}</div>` : '';
     return `<div class="crm crm-k${k}${lit ? ' lit' : ''}${play ? ' fresh' : ''}"${play ? ` style="--p:${((Date.now() - f.a) / 1000).toFixed(1)}s"` : ''}>${stage(k, own || picOf(x, null, 1), { lit, locked: s === 'wait' && !own, own: !!own, text: `<div class="crm-hd"><p>Chancery Club, ${SN[k]}</p><h2>${esc(M().SETS[k].name)}</h2></div>${tabs}<div class="crm-ab" aria-live="polite">${about(x, s)}</div><div class="crm-arrows">${B('', 'step', -1, '‹', ' aria-label="Previous reward"')}${B('', 'step', 1, '›', ' aria-label="Next reward"')}</div>` })}${sw(k, true, mine, of)}${box(c, f)}${shelves(c, sel, play ? f.from : -1)}
@@ -138,12 +139,14 @@
 
   /* ── the pop-up's half. list: the ranks it tells of; free: how many free rewards stand beside it. '' for a season that is
      over, or for a player who put it away. cz: this reward and the free one are both in Customise ── */
+  const has = (k, r) => !!(RUNGS[k] && RUNGS[k][r - 1] && RUNGS[k][r - 1].length); // does this rank have a Club reward?
   function half(k, r, o) {
-    const c = at0(k); if (k >= RUNGS.length || r < 1) return null;
+    if (!has(k, r)) return null;
+    const c = at0(k);
     const s = st(r, c); if (s === 'shut' || s === 'miss' || !c.club && s !== 'got' && (mem0().hide || !sells())) return null;
-    const L = all(k), x = L[r - 1], got = s === 'got' || s === 'turn', won = r <= c.have, p = price(), many = (o && o.n || 1) > 1, before = Math.max(0, c.more - (many ? o.n : 1));
-    const kind = x.id.split('-')[0], cz = got && !['pb', 'px', 'cm', 'cf', 'cn', 'rp', 'pa'].includes(kind);
-    const four = r >= TOP ? ` With it ${got ? 'come' : 'would come'} ${L.slice(TOP).map(y => esc(y.name)).join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : '';
+    const L = all(k), x = L[upTo(k, r) - 1], got = s === 'got' || s === 'turn', won = r <= c.have, p = price(), many = (o && o.n || 1) > 1, before = Math.max(0, c.more - (many ? o.n : 1));
+    const kind = x.id.split('-')[0], cz = got && !['pb', 'px', 'po', 'cm', 'cf', 'cn', 'rp', 'pa'].includes(kind);
+    const four = r >= TOP ? ` With it ${got ? 'come' : 'would come'} ${L.slice(N).map(y => esc(y.name)).join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : '';
     const chip = got ? `<p class="crm-chip got">${SEAL} ${many ? `${cap(wd(o.n))} Club rewards` : 'Your Club reward'}</p>` : `<p class="crm-chip wait">${won ? LOCK : SEAL} ${won ? many ? `${cap(wd(o.n))} Club rewards, not unlocked` : 'Club reward, not unlocked' : `Club reward at ${esc(G.rank(r))}`}</p>`;
     const act = got ? s === 'got' ? B('crm-gold', 'wear', x.id, `Put it on ${esc(nm())}`) : '' : won ? `${toClub(many ? `Unlock all ${wd(o.n)} with the Club` : 'Unlock it with the Club')}<small>${c.trial ? 'Your free days show the Club and do not unlock it. ' : before && o && o.fresh ? `Your ${before === 1 ? 'earlier Club reward unlocks' : `${wd(before)} earlier Club rewards unlock`} with it. ` : ''}${p ? `${cap(p)}, cancel any time.` : 'Cancel any time.'}</small>`
       : `<button type="button" class="crm-ghost" data-act="pcl-room" data-id="${esc(x.id)}">See the Club’s room</button>`;
@@ -159,10 +162,10 @@
     const say = (x, y, s, t, f, w, o) => `<text x="${x}" y="${y}" ${SANS} font-size="${q(Math.min(s, w / Math.max(1, t.length * .56)))}" fill="${f}"${o || ''}>${esc(t)}</text>`, mid = ' text-anchor="middle"';
     return M().as(who, () => {
       const NAME = who.name, fr = (on, art) => `<svg viewBox="0 0 400 380" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${K.own(RC(0, 0, 400, 380, 0, on ? v1 : '#13211f') + (on ? `<rect width="400" height="380" fill="${v0}" fill-opacity=".55"/><circle cx="200" cy="150" r="290" fill="url(#cRg)" opacity=".55"/>` : '') + art)}</svg>`;
-      /* a rank's picture on another: the land under its border, with the marker on it */
+      /* a rank's picture on another: the land (13) under its border (19), with the marker (18) on it */
       const piece = (r, n0) => cut(of(r), n0), wash = K.LANDS.map(([x, y]) => P(K.hexD(x, y, 15.6), '#33664f', '#ffffff1c', .7)).join('');
       const map0 = put(P(K.OUTD, '#2d5a49', '#8fb3a4', 1.6) + wash + P('M52,52V38L60,32L68,38V52Z', '#e9e2cd', '#22312c', 1.2) + P('M50,39L60,31L70,39', 'none', '#7c4a30', 2.4) + P('M57,52V45H63V52Z', '#22312c'), 20, 46, 360);
-      const map1 = put(inner(of(13)), 20, 46, 360) + put(piece(16, 2), 20, 46, 360) + '<ellipse cx="200" cy="229" rx="52" ry="11" fill="#000" fill-opacity=".5"/>' + put(piece(15, 2), 92, 88, 216) + [[60, 70], [342, 96], [330, 306], [66, 300]].map(([x, y], i) => star(x, y, 13, i)).join('');
+      const map1 = put(inner(of(13)), 20, 46, 360) + put(piece(19, 2), 20, 46, 360) + '<ellipse cx="200" cy="229" rx="52" ry="11" fill="#000" fill-opacity=".5"/>' + put(piece(18, 2), 92, 88, 216) + [[60, 70], [342, 96], [330, 306], [66, 300]].map(([x, y], i) => star(x, y, 13, i)).join('');
       const card0 = RC(12, 14, 376, 352, 12, '#1b2d2a', '#36514b', 2) + K.medal(-1, 'none', '#14211f', 25, 28, 170) + `<svg x="214" y="40" width="156" height="104" viewBox="0 0 90 60">${K.flagIn(0, 0, 90, 60)}</svg>` + TF(200, 232, 34, NAME, '#dfe9e5', 350) + say(200, 264, 17, `${rank} in Par Pari`, '#9db4ad', 350, mid) + RC(40, 290, 320, 54, 8, '#142220', '#2c443f', 1.4) + say(200, 323, 17, ep || 'No epithet yet', '#9db4ad', 300, mid);
       const card1 = RC(12, 14, 376, 352, 12, v2, GO, 5) + RC(20, 22, 360, 336, 8, 'none', gold, 1) + '<circle cx="110" cy="114" r="100" fill="url(#cRg)"/>' + K.medal(k, v0, '#140a08', 25, 28, 170) + put(inner(of(9)), 206, 22, 176) + TF(k === 0 ? 216 : 200, 232, 34, NAME, '#ffe7ae', k === 0 ? 300 : 340) + (k === 0 ? at(34, 200, .4, `<g transform="rotate(38 50 50)">${K.sword(GO, LN)}</g>`) : '') + say(200, 264, 17, `${rank} in Par Pari`, '#e9cfa4', 340, mid) + RC(40, 280, 320, 68, 10, 'url(#cB)', LN, 2) + RC(46, 286, 308, 56, 7, 'none', LN, 1, 'stroke-opacity=".6"') + T(200, 307, 15, EP[k][0], '#2a1206') + T(200, 332, 22, EP[k][1], '#2a1206') + star(372, 30, 12, 1);
       const back0 = (x, y, r) => `<g transform="translate(${x},${y}) rotate(${r})">${RC(-52, -74, 104, 148, 9, '#1d4f45', '#cfe0d8', 3)}${RC(-43, -65, 86, 130, 6, 'none', '#cfe0d8', 1.2, 'stroke-opacity=".6"')}${T(0, 12, 34, esc(name.trim().slice(0, 2).toUpperCase() || 'PP'), '#cfe0d8')}</g>`;
@@ -185,26 +188,26 @@
   const EVERY = { month: ['a month', 'month', ''], quarter: ['every three months', 'three months', ''], year: ['a year', 'year', ', two months free'] };
   function page() {
     const k = G.season(); if (k >= RUNGS.length) return '';
-    const c = at0(k), L = all(k), W = c.more, p0 = G.plan(), PL = G.PLAN[p0], old = SHOP.doc && SHOP.doc.vip, left = TOP - c.have;
+    const c = at0(k), L = all(k), W = c.more, p0 = G.plan(), PL = G.PLAN[p0], old = SHOP.doc && SHOP.doc.vip, left = N - c.won;
     const plans = [['month', 'Monthly'], ['quarter', 'Every three months'], ['year', 'Yearly']].filter(([i]) => i === 'month' || G.sells(G.PLAN[i].p));
     const label = W ? `${old ? 'Join again' : 'Join'} and unlock ${W === 1 ? 'it' : `all ${wd(W)}`}` : old ? 'Join the Club again' : 'Join the Club';
     const won = W ? `<h3>You have won ${nWon(W)} ${c.open ? 'more' : 'already'}</h3><p>Join, and ${itThem(W) === 'it' ? 'it unlocks' : 'they unlock'} the same moment.${left ? ` The other ${left === 1 ? 'one unlocks' : `${wd(left)} unlock`} as you reach ${left === 1 ? 'its rank' : 'their ranks'}.` : ''}</p>${mini(L.filter(x => x.r > c.open && x.r <= c.have))}`
-      : `<h3>One at every rank-up in Par Pari</h3><p>${c.open ? `The ${c.open === 1 ? 'one' : wd(c.open)} you unlocked ${c.open === 1 ? 'is' : 'are'} yours for good. ` : ''}The ranks you reach before you join count too: joining unlocks them all.</p>${mini([3, 6, 8, 9, 10, 12, 13, 17, 18].map(i => L[i - 1]))}`;
+      : `<h3>One at every rank-up in Par Pari</h3><p>${c.n ? `The ${c.n === 1 ? 'one' : wd(c.n)} you unlocked ${c.n === 1 ? 'is' : 'are'} yours for good. ` : ''}The ranks you reach before you join count too: joining unlocks them all.</p>${mini([3, 6, 8, 9, 10, 12, 13, 20, 21].map(i => L[i - 1]))}`;
     const pay = G.price(PL.p), cta = G.cta(PL.p, label).replace('class="btn shop-buy"', 'class="crm-gold shop-buy"').replace('class="btn" disabled', 'class="crm-gold" disabled');
     return `<div class="crm crm-page crm-k${k}"><div class="crm-ph">${SEAL}<h2 id="shop-v-h">See ${esc(nm())} in gold</h2><p>Drag the line. This is your own nation, wearing this season’s full Club set.</p></div>${compare(k)}<div class="crm-pw">${won}</div>
       <div class="crm-buy"><div class="crm-plans n${plans.length}" role="group" aria-label="How to pay">${plans.map(([i, l]) => `<button type="button" data-act="shop-plan" data-v="${i}" aria-pressed="${i === p0}"><b>${l}</b><span${i === p0 ? ' id="shop-vip-price"' : ''}><strong>${esc(G.price(G.PLAN[i].p))}</strong> <small>${EVERY[i][0]}${EVERY[i][2]}</small></span></button>`).join('')}</div>${cta}<small>${pay ? `${esc(pay)} today, then every ${EVERY[p0][1]} until you cancel. ` : ''}Cancel or pause it any time, here in the Shop. Paddle shows the exact amount before you pay.</small>
-      <ul class="crm-sure"><li><b>Yours for good</b>What you win stays, also when you leave.</li><li><b>${TOP} a season</b>A new room of rewards every season.</li><li><b>Looks only</b>No Seals, no better cards, no advantage.</li></ul></div></div>`;
+      <ul class="crm-sure"><li><b>Yours for good</b>What you win stays, also when you leave.</li><li><b>${N} a season</b>A new room of rewards every season.</li><li><b>Looks only</b>No Seals, no better cards, no advantage.</li></ul></div></div>`;
   }
   /* a member's, under the membership */
   function line() {
     const k = Math.min(G.season(), RUNGS.length - 1), c = at0(k); if (c.over) return '';
-    const L = all(k), x = L[Math.max(0, Math.min(TOP, c.open || 3) - 1)];
-    return `<div class="crm crm-line crm-k${k} lit"><span class="crm-arch">${picOf(x)}</span><div><h3>${esc(M().SETS[k].name)}</h3><p>${c.trial ? `Members win a second reward at every rank-up in Par Pari. Your free days show the room; a membership unlocks what stands in it.` : c.open ? `<b>${c.open} of ${TOP}</b> Club rewards for your ranks in Par Pari are yours, for good.` : 'Every rank-up in Par Pari brings you a second reward, yours for good.'}</p><button type="button" class="crm-ghost" data-act="pcl-room">See your room</button></div></div>`;
+    const L = all(k), x = L[(c.n || 3) - 1];
+    return `<div class="crm crm-line crm-k${k} lit"><span class="crm-arch">${picOf(x)}</span><div><h3>${esc(M().SETS[k].name)}</h3><p>${c.trial ? `Members win a second reward at every rank-up in Par Pari. Your free days show the room; a membership unlocks what stands in it.` : c.open ? `<b>${c.n} of ${N}</b> Club rewards for your ranks in Par Pari are yours, for good.` : 'Every rank-up in Par Pari brings you a second reward, yours for good.'}</p><button type="button" class="crm-ghost" data-act="pcl-room">See your room</button></div></div>`;
   }
   /* a visitor's: the rooms with something in them, the newest first */
   function visit(n, o) {
-    const ks = [0, 1, 2].filter(k => o[k]).reverse(), body = k => { const L = all(k).filter(x => x.r <= o[k]); return `<p><b>${o[k]} of ${TOP}</b> Club rewards, won in ${SAY[k]} of Par Pari.</p>${mini(L, n)}`; };
-    return `<section class="crm crm-page crm-visit crm-k${ks[0]} lit" aria-label="Its Club rewards"><div class="crm-pw"><h3>${esc(M().SETS[ks[0]].name)}</h3>${body(ks[0])}</div>${ks.slice(1).map(k => `<details class="crm-k${k}"><summary>${esc(M().SETS[k].name)}, ${o[k]} of ${TOP}</summary>${body(k)}</details>`).join('')}</section>`;
+    const ks = [0, 1, 2].filter(k => o[k]).reverse(), body = k => { const L = all(k).filter(x => x.r <= o[k]); return `<p><b>${upTo(k, o[k])} of ${N}</b> Club rewards, won in ${SAY[k]} of Par Pari.</p>${mini(L, n)}`; };
+    return `<section class="crm crm-page crm-visit crm-k${ks[0]} lit" aria-label="Its Club rewards"><div class="crm-pw"><h3>${esc(M().SETS[ks[0]].name)}</h3>${body(ks[0])}</div>${ks.slice(1).map(k => `<details class="crm-k${k}"><summary>${esc(M().SETS[k].name)}, ${upTo(k, o[k])} of ${N}</summary>${body(k)}</details>`).join('')}</section>`;
   }
 
   /* ── wearing them ── */
@@ -220,11 +223,11 @@
     for (const id of ids) {
       const [t, v] = [id.split('-')[0], id.slice(3)], word = Object.keys(F.lock.pat).find(x => F.lock.pat[x] === id);
       if (t === 'sh') A().s = v; else if (t === 'c') A().c = id;
-      else if (t === 'px') { n.pp = { ...(n.pp || {}), c: { ...(n.pp && n.pp.c || {}), tex: id } }; }
+      else if (t === 'px' || t === 'po') { n.pp = { ...(n.pp || {}), c: { ...(n.pp && n.pp.c || {}), [t === 'px' ? 'tex' : 'orn']: id } }; }
       else if (t === 'cm') { CU().coin.met = v; } else if (t === 'cf') { CU().coin.emb = v; } else if (t === 'cn' && word) { CU().note.pat = word; }
       else if (t === 'rp') { const l = F.look({ ...(n.rpt && n.rpt.l || {}), w: +F.hat(id).slice(1) }); if (l) n.rpt = { ...(n.rpt || {}), l }; }
       else if (t === 'pb') cd.w = v; else if (t === 'pa') cd.a = v;
-      else { const f = F.field({ np: 'plate', lp: 'paper', ls: 'seal', s: 'stamp', f: 'frame', p: 'pattern', cd: 'card', te: 'territory', pn: 'pin', tb: 'boundary', mo: 'dome', t: 'title' }[t]); if (!f) continue; z[f] = id; }
+      else { const f = F.field({ np: 'plate', lp: 'paper', ls: 'seal', s: 'stamp', f: 'frame', p: 'pattern', cd: 'card', te: 'territory', pn: 'pin', tb: 'boundary', mo: 'dome', lm: 'postmark', t: 'title' }[t]); if (!f) continue; z[f] = id; }
       on.push(id);
     }
     if (arms) z.a = arms; n.cz = z;
@@ -256,7 +259,7 @@
     if (a === 'side') { PRP.cv = +v ? 1 : 0; PRP.co = ''; G.render(); focus(); return; }
     if (a === 'season') { PRP.rs = Math.max(0, Math.min(RUNGS.length - 1, +v || 0)); PRP.cr = 0; PRP.co = ''; G.render(); focus(); show(); return; }
     if (a === 'pick' || a === 'step') {
-      const L = all(k()), c = at0(k()), cur = L.some(x => x.i === PRP.cr) ? PRP.cr : c.have ? Math.min(c.have, TOP) : 3;
+      const L = all(k()), c = at0(k()), cur = L.some(x => x.i === PRP.cr) ? PRP.cr : c.won || 3;
       PRP.cr = a === 'pick' ? +v : (cur - 1 + (+v < 0 ? -1 : 1) + L.length) % L.length + 1; PRP.co = ''; G.render(); focus(); if (a === 'pick') show(); return;
     }
     if (a === 'see') {
@@ -280,7 +283,7 @@
   }
 
   if (typeof document !== 'undefined' && document.head) { const s = document.createElement('style'); s.textContent = CSS_(); document.head.appendChild(s); }
-  return { sw, room, half, page, line, visit, on, undo, keep, at: at0 };
+  return { sw, room, has, half, page, line, visit, on, undo, keep, at: at0 };
 
   function CSS_() { return `
 .crm{--v0:#6a2420;--v1:#330f0e;--v2:#170606;--gd:#c8922c;position:relative;box-sizing:border-box;color:#f3e2c4;background:linear-gradient(180deg,var(--v1),var(--v2) 40%);color-scheme:dark}.crm *{box-sizing:border-box}.crm-k1{--v0:#6b2a66;--v1:#33112f;--v2:#170716}.crm-k2{--v0:#274a86;--v1:#10224a;--v2:#070e22}
@@ -308,6 +311,7 @@
 :is(.crm-n.got,.crm-line.lit) .crm-arch{border-color:#ffdf8e;background:radial-gradient(90% 62% at 50% 6%,rgba(255,206,110,.75),transparent),radial-gradient(90% 70% at 50% 70%,var(--v0),var(--v1));box-shadow:0 0 16px rgba(255,190,80,.28)}
 .crm-w{position:absolute;left:50%;bottom:-6px;width:28px;height:30px;margin-left:-14px}.crm-w svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 3px #000)}.crm-lock{width:18px;height:20px;flex:0 0 auto}.crm-case{position:absolute;left:0;right:0;bottom:62px;width:356px;margin:0 auto;overflow:visible}.crm-show.locked .crm-piece{width:290px;bottom:74px;filter:brightness(.82) drop-shadow(0 12px 12px rgba(0,0,0,.55))}.crm-plate{position:relative;margin-top:-1px;padding:2px 9px;border:1px solid #6d4a12;border-radius:3px;background:linear-gradient(180deg,#efcf83,#b8862a);color:#2b1a04;font-size:12px;font-weight:800;line-height:1.35;white-space:nowrap}
 .crm-n b{margin-top:7px;font-size:14px;line-height:1.22;color:#fff3d8}.crm-n small{margin-top:2px;font-size:12.5px;line-height:1.3;color:#d9c39a}.crm-n em{margin-top:auto;padding-top:4px;font-size:12.5px;font-style:normal;font-weight:700;color:#ffd76a}.crm-n.got em{color:#c7e59b}.crm-n:is(.next,.turn) em{color:#8fe0c8}.crm-n.shut em{color:#d9c39a}.crm-n.next .crm-arch{border-color:#5ec2a9}.crm-n.sel .crm-arch{outline:3px solid #fff3d0;outline-offset:3px}
+.crm-bays>.crm-bay:last-child:nth-child(odd){grid-column:1/-1}.crm-bays>.crm-bay:last-child:nth-child(odd)>ul{width:100%;max-width:560px;margin-left:auto;margin-right:auto}
 .crm-start{display:flex;flex-direction:column;justify-content:center;gap:4px;align-self:start;aspect-ratio:1/1.06;padding:6px;border:1px dashed #8a6420;border-radius:8px;text-align:center;font-size:12.5px;line-height:1.35;color:#d9c39a}.crm-start b{color:#ffe7ae}
 .crm .crm-apse{display:block;margin:14px 18px 0;padding:14px 18px 18px;border-color:#e3b550;background:radial-gradient(60% 100% at 50% 0,var(--v0),transparent 90%),var(--v2)}.crm .crm-apse h4{font-size:23px;color:#ffe7ae}.crm-apse>p{text-align:center;font-size:14.5px}.crm .crm-apse>ul{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:14px}.crm-apse .crm-arch>:first-child{filter:none!important}
 .crm .crm-ft{padding:16px 18px 20px;text-align:center;font-size:14px;color:#d9c39a}

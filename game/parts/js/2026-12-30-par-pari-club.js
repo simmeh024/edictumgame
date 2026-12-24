@@ -1,7 +1,8 @@
 /*@eager: the Club's rewards are in cz.u from the first read and save, and the cleaners drop a shield, charge, emblem, pattern, coin face or portrait piece they do not know*/
 /* ───────── A Club reward beside every rank-up in Par Pari (24 December 2026; docs/par-pari.md › Club rewards at every rank-up) ─────────
    The owner asked (24 December 2026) for a second, premium reward at every rank-up for members of The Chancery Club, saw all
-   of them drawn and said "Build it as shown". Three seasons of eighteen: the Parade Armoury (the preseason), the Golden House
+   of them drawn and said "Build it as shown". Three seasons, a reward for every rank (Lapis’
+   three, new with that rank the same day, are a flag pattern, a foil ornament and a postage stamp): the Parade Armoury (the preseason), the Golden House
    (Season I) and the Treasure Houses (Season II). They are looks and nothing else. A rank reached as a member opens its Club
    reward, joining opens every rank reached that season, and what is open stays, also after leaving. The server alone
    decides (functions/parpari-core.js PP_CLUB_RUNGS and ppClubRise; functions/shop.js settle): the ranks opened are prc on the
@@ -9,29 +10,34 @@
    here are the core's; test/par-pari-club-page.test.mjs keeps them the same.
    Here is what must be known the moment a nation is drawn: the names, the places, and a plain stand-in for each piece. The
    drawings are the lazy page game/lazy/pcart.js, asked for the first time one is about to show (pcArt); the room where the
-   rewards stand, the pop-up's half and the Club page's part are game/lazy/ppclub.js. */
+   rewards stand, the pop-up's half and the Club page's part are game/lazy/ppclub.js. The free rewards of Lapis (PCL_FREE)
+   are drawn there too, so the script that loads before play stays small; for the rest they are rewards of a rank or a
+   crate as any other (2026-12-21-colosseum.js, 2026-12-26-par-pari-rankups.js, 2026-12-27-par-pari-olympia.js). */
 const PCL_SETS=[
-  ['The Parade Armoury','np-parade=Polished Bronze|lp-i-giltlaurel=Gilded Laurel|sh-gorgon=Gorgon Shield|ls-s-signet=The Patron’s Signet|s-patron=By Order of the Patron|pb-paradehelm=The Parade Helmet|c-eaglestd+e-eaglestd=Eagle Standard|px-silver=Beaten Silver|f-shields=Frame of Shields|cm-beatengold=Beaten Gold|p-paradehorses=Horses on Parade|cd-armoury=The Armoury by Lamplight|te-chased=Chased Silver|cn-swordsmith=The Swordsmith|pn-goldtrophy=The Golden Trophy|tb-goldchain=Chain of Gold|mo-silvereagle=The Silver Eagle|rp-goldhelm=The Golden Helm+pa-gold=Gold for the Winner+t-armourmaster=Master of the Armoury'],
-  ['The Golden House','np-nacre=Mother-of-Pearl|lp-i-fresco=Palace Fresco|sh-sunshield=Shield of the Sun|ls-s-amethyst=The Amethyst|s-goldenhouse=Signed in the Golden House|pb-turningroom=The Turning Room|c-peacock+e-peacock=The Peacock|px-purplegold=Purple Stone and Gold|f-palace=Palace Columns|cm-cameo+cf-cameo=Cameo|p-palacegarden=The Palace Garden|cd-goldenhouse=The Golden House at Dusk|te-gemfloor=Floor of Gems|cn-palacefront=The Palace Front|pn-colossus=The Colossus|tb-goldgarland=Garland of Gold|mo-gardenpavilion=The Garden Pavilion|rp-suncrown=Crown of the Sun+pa-ceiling=The Opening Ceiling+t-goldenhouse=of the Golden House'],
-  ['The Treasure Houses','np-ivorygold=Ivory and Gold|lp-i-goldblue=Gold on Blue|sh-nike=Shield of Victory|ls-s-lapis=Griffin in Lapis|s-treasury=Entered in the Treasury|pb-sphinx=The Sphinx|c-goldgriffin+e-goldgriffin=The Griffin|px-bronzedoors=Bronze Doors|f-griffins=Frame of the Griffins|cf-wingedhorse=The Winged Horse|p-procession=Procession of Gifts|cd-treasurenight=Treasure Houses by Night|te-ivory=Ivory Inlay|cn-treasurehouse=The Treasure House|pn-eternalflame=The Eternal Flame|tb-goldkey=Key of Gold|mo-moonvictory=Victory on the Moon|rp-goldolive=The Golden Olive+pa-wings=The Wings of Victory+t-treasurekeeper=Keeper of the Treasures']];
-const PCL_KIND={np:'plate',lp:'paper',sh:'shield',ls:'seal',s:'stamp',pb:'ppback',c:'charge',e:'emblem',px:'pptex',f:'frame',cm:'cumetal',cf:'cuface',p:'pattern',cd:'card',te:'territory',cn:'cunote',pn:'pin',tb:'boundary',mo:'dome',rp:'portrait',pa:'ppwin',t:'title'};
-/* {id: [the season, the rank 1 to 18]}, and each season's ids by rank */
-const PCL_AT=Object.create(null),PCL_RUNGS=PCL_SETS.map(([,s],k)=>s.split('|').map((x,r)=>{let nm='';return x.split('+').reverse().map(y=>{const [id,n]=y.split('=');nm=n||nm;PCL_AT[id]=[k,r+1];
+  ['The Parade Armoury','np-parade=Polished Bronze|lp-i-giltlaurel=Gilded Laurel|sh-gorgon=Gorgon Shield|ls-s-signet=The Patron’s Signet|s-patron=By Order of the Patron|pb-paradehelm=The Parade Helmet|c-eaglestd+e-eaglestd=Eagle Standard|px-silver=Beaten Silver|f-shields=Frame of Shields|cm-beatengold=Beaten Gold|p-paradehorses=Horses on Parade|cd-armoury=The Armoury by Lamplight|te-chased=Chased Silver|cn-swordsmith=The Swordsmith|fp-vexillum=The Vexillum|po-swords=Crossed Swords|lm-armourer=Armourer’s Post|pn-goldtrophy=The Golden Trophy|tb-goldchain=Chain of Gold|mo-silvereagle=The Silver Eagle|rp-goldhelm=The Golden Helm+pa-gold=Gold for the Winner+t-armourmaster=Master of the Armoury'],
+  ['The Golden House','np-nacre=Mother-of-Pearl|lp-i-fresco=Palace Fresco|sh-sunshield=Shield of the Sun|ls-s-amethyst=The Amethyst|s-goldenhouse=Signed in the Golden House|pb-turningroom=The Turning Room|c-peacock+e-peacock=The Peacock|px-purplegold=Purple Stone and Gold|f-palace=Palace Columns|cm-cameo+cf-cameo=Cameo|p-palacegarden=The Palace Garden|cd-goldenhouse=The Golden House at Dusk|te-gemfloor=Floor of Gems|cn-palacefront=The Palace Front|fp-coffers=Coffered Ceiling|po-goldvine=Vine of Gold|lm-peacock=Peacock Post|pn-colossus=The Colossus|tb-goldgarland=Garland of Gold|mo-gardenpavilion=The Garden Pavilion|rp-suncrown=Crown of the Sun+pa-ceiling=The Opening Ceiling+t-goldenhouse=of the Golden House'],
+  ['The Treasure Houses','np-ivorygold=Ivory and Gold|lp-i-goldblue=Gold on Blue|sh-nike=Shield of Victory|ls-s-lapis=Griffin in Lapis|s-treasury=Entered in the Treasury|pb-sphinx=The Sphinx|c-goldgriffin+e-goldgriffin=The Griffin|px-bronzedoors=Bronze Doors|f-griffins=Frame of the Griffins|cf-wingedhorse=The Winged Horse|p-procession=Procession of Gifts|cd-treasurenight=Treasure Houses by Night|te-ivory=Ivory Inlay|cn-treasurehouse=The Treasure House|fp-pediment=Temple Gable|po-palmettes=Palmettes|lm-wingedpost=Winged Post|pn-eternalflame=The Eternal Flame|tb-goldkey=Key of Gold|mo-moonvictory=Victory on the Moon|rp-goldolive=The Golden Olive+pa-wings=The Wings of Victory+t-treasurekeeper=Keeper of the Treasures']];
+const PCL_KIND={np:'plate',lp:'paper',sh:'shield',ls:'seal',s:'stamp',pb:'ppback',c:'charge',e:'emblem',px:'pptex',f:'frame',cm:'cumetal',cf:'cuface',p:'pattern',cd:'card',te:'territory',cn:'cunote',pn:'pin',tb:'boundary',mo:'dome',rp:'portrait',pa:'ppwin',t:'title',fp:'fpat',po:'pporn',lm:'postmark'};
+/* {id: [the season, the rank 1 to 21]}, and each season's ids by rank */
+const PCL_AT=Object.create(null),PCL_RUNGS=PCL_SETS.map(([,s],k)=>s.split('|').map((x,r)=>{let nm='';return !x?[]:x.split('+').reverse().map(y=>{const [id,n]=y.split('=');nm=n||nm;PCL_AT[id]=[k,r+1];
   Object.defineProperty(UNLOCKS,id,{value:{k:PCL_KIND[id.split('-')[0]],n:nm,src:'ppclub'},enumerable:false,configurable:true,writable:true});SHOP_IDS.ppclub.push(id);return id;}).reverse();}));
 SHOP_FROM.ppclub='the Club rewards in Par Pari';
+/* the free rewards of Lapis' ranks that the same lazy page draws; PCL_ART: every piece it draws, the Club's and these */
+const PCL_FREE=['p-dolphins','px-bathtiles','te-bathfloor','sh-ram','c-trident','e-trident','p-warships','tb-rollwater','s-verdict','te-moonlit','c-wrestlers','e-wrestlers','po-moons','pw-gamesdial'];
+const PCL_ART=Object.assign(Object.create(PCL_AT),Object.fromEntries(PCL_FREE.map(id=>[id,1])));
 /* the season under way (0 the preseason, until 28 January 2027), whose rewards can still be won */
 const pclSeason=t=>[Date.UTC(2027,0,28),Date.UTC(2027,1,28),Date.UTC(2027,2,28)].filter(x=>(t||shopNow())>=x).length;
 function pclOn(id){const a=PCL_AT[id];return !!a&&a[0]===pclSeason();}
-const pclRanks=v=>PCL_SETS.map((_,i)=>{const x=Array.isArray(v)&&Number.isFinite(+v[i])?Math.floor(+v[i]):0;return Math.max(0,Math.min(18,x));});
+const pclRanks=v=>pruRanks(v);
 /* the pieces of the ranks opened */
 function pclIds(rc){const r=pclRanks(rc);return PCL_RUNGS.flatMap((s,k)=>s.slice(0,r[k]).flat());}
 function pclHow(id){const [k,r]=PCL_AT[id],nm=pruName(r),w=PRU_SEASONS[k][1];return k<pclSeason()?`Was the Club reward at ${nm} in ${w}, which is over.`:`The Club reward at ${nm} in ${w} (${PRU_WHEN[k]}), for members of The Chancery Club.`;}
 /* a locked one leads to the room it stands in */
 uxUnlockInfo=(f=>function(id){return PCL_AT[id]?{label:'See the Club rewards',view:'parpari',target:'.pru-road',setup:()=>pclOpen(PCL_AT[id][0],PCL_AT[id][1])}:f(id);})(uxUnlockInfo);
-function pclOpen(k,r){PRP.match=null;PRP.studio=PRP.boards=PRP.rec=false;PRP.tu=null;PRP.rs=k;PRP.cv=1;PRP.cr=r||0;}
+function pclOpen(k,r){PRP.match=null;PRP.studio=PRP.boards=PRP.rec=false;PRP.tu=null;PRP.rs=k;PRP.cv=1;PRP.cr=r?PCL_RUNGS[k].slice(0,r).filter(x=>x.length).length:0;}
 
 /* ── the drawings ── */
-LZ_API.pcart=()=>({PZ_KIT,esc});
+LZ_API.pcart=()=>({PZ_KIT,esc,FG_PAT});
 const PCL_V={card:['armoury','goldenhouse','treasurenight'],wax:['signet','amethyst','lapis'],paper:['laurels','laurelh','frescoh','frescos','frescob','blueh','bluef','bluew']},PCL_PIN=['pn-goldtrophy','pn-colossus','pn-eternalflame'];
 const PCL={ask:false,miss:false},PK_CLUB=new Set([...['mo-silvereagle','mo-gardenpavilion','mo-moonvictory'].map(k=>'dome:'+k),...PCL_PIN.map(k=>'pin:'+k),...Object.keys(PCL_V).flatMap(k=>PCL_V[k].map(v=>k+':'+v))]);
 /* the page, or null while it is on its way; drawn: a stand-in is about to be drawn, so what shows is drawn again */
@@ -54,8 +60,8 @@ function pclWinArt(a){const m=pcArt(1);return m?m.win(a):'';}
 
 /* ── shields: the gold rim always; the Gorgon, the sun or Victory herself where the shield carries no charge ── */
 const PCL_RND='M50,12A48,48 0 1 1 49.9,12Z',PCL_NIKE='M2,3H98C99.4,48 91,90 50,117C9,90 .6,48 2,3Z',PCL_IN={r:'M50,19.4A40.6,40.6 0 1 1 49.9,19.4Z',n:'M9,10.4H91C91.4,49 83.4,84 50,107.4C16.6,84 8.6,49 9,10.4Z'};
-const PCL_SH={gorgon:PCL_RND,sunshield:PCL_RND,nike:PCL_NIKE},pclSh=a=>a&&czHas(PCL_SH,a.s);
-for(const k in PCL_SH){CZ_SHIELDS[k]=UNLOCKS['sh-'+k].n;CZ_SH_SHOP[k]='sh-'+k;}
+const PCL_SH={gorgon:PCL_RND,sunshield:PCL_RND,nike:PCL_NIKE,ram:PCL_RND},pclSh=a=>a&&czHas(PCL_SH,a.s);
+for(const k in PCL_SH){CZ_SHIELDS[k]=UNLOCKS['sh-'+k].n.replace(' shield','');CZ_SH_SHOP[k]='sh-'+k;}
 czShieldPath=(f=>function(s){return czHas(PCL_SH,s)?PCL_SH[s]:f.apply(this,arguments);})(czShieldPath);
 czArmsSVG=(f=>function(a,o){
   const h=f.apply(this,arguments);if(!pclSh(a))return h;
@@ -70,8 +76,8 @@ czChargeSpots=(f=>function(a){
   const p=czChargePos(a);return czArrFit(a,sp,typeof a.px==='number'?a.px:p.x,typeof a.py==='number'?a.py:p.y,a.ps||1);
 })(czChargeSpots);
 
-/* ── the eagle standard, the peacock and the griffin, for the arms and the flag ── */
-const PCL_CH={eaglestd:['eagle','an eagle standard'],peacock:['dove','a peacock in its pride'],goldgriffin:['lion','a griffin seated']};
+/* ── the eagle standard, the peacock and the griffin, and Lapis' trident and wrestlers, for the arms and the flag ── */
+const PCL_CH={eaglestd:['eagle','an eagle standard'],peacock:['dove','a peacock in its pride'],goldgriffin:['lion','a griffin seated'],trident:['key','a trident'],wrestlers:['tower','two wrestlers']};
 czCharge=(f=>function(k,c,d,flat){if(!czHas(PCL_CH,k))return f.apply(this,arguments);const m=pcArt(1);return m?m.charge(k,c,d,flat):f.call(this,PCL_CH[k][0],c,d,flat);})(czCharge);
 for(const k in PCL_CH){const e='e-'+k;CZ_CHB[k]=PCL_CH[k][1];EMBLEMS[e]=UNLOCKS[e].n;if(!CZ_EMBS.includes(e))CZ_EMBS.push(e);FG_EU.add(e);}
 czEmblemSVG=(f=>function(e,x,y,r,col){const k=String(e).slice(2);if(!czHas(PCL_CH,k))return f.apply(this,arguments);
@@ -81,19 +87,36 @@ czEmblemSVG=(f=>function(e,x,y,r,col){const k=String(e).slice(2);if(!czHas(PCL_C
 Object.assign(CZ_FR,{'f-shields':[41,41,218,41],'f-palace':[42,40,216,32],'f-griffins':[36,36,228,36]});
 czFrameArt=(f=>function(fr,H,id){const a=PCL_AT[fr];if(!a||!CZ_FR[fr])return f.apply(this,arguments);const m=pcArt(1);return m?m.frame(fr,H):[`<rect x="4" y="4" width="292" height="${H-8}" rx="6" fill="#d9a23a" stroke="#5e3b0b" stroke-width="3"/>`,''];})(czFrameArt);
 
-/* ── the passport's covers, the banners, the stamps, the banknotes ── */
-ppTexture=(f=>function(x,id,col){if(!PCL_AT[x])return f.apply(this,arguments);const m=pcArt(1);return ['',m?m.cover(x,col):''];})(ppTexture);
+/* ── the passport's covers, its foil ornaments and the dial in its paper, the banners, the stamps, the banknotes ── */
+ppOrnament=(f=>function(o,paint){if(!PCL_ART[o])return f.apply(this,arguments);const m=pcArt(1);return m?m.orn(o,paint):f.call(this,'po-rule',paint);})(ppOrnament);
+ppWmBld=(f=>function(w,n,ink){if(!PCL_ART[w])return f.apply(this,arguments);const m=pcArt(1);return m?m.water(w,ink):f.call(this,'pw-seal',n,ink);})(ppWmBld);
+ppTexture=(f=>function(x,id,col){if(!PCL_ART[x])return f.apply(this,arguments);const m=pcArt(1);return ['',m?m.cover(x,col):''];})(ppTexture);
 czPatSVG=(f=>function(p,seed,mini){
-  if(!PCL_AT[p])return f.apply(this,arguments);const m=pcArt(1),c='czp'+(mini?' mini':'');
+  if(!PCL_ART[p])return f.apply(this,arguments);const m=pcArt(1),c='czp'+(mini?' mini':'');
   return m?m.banner(p,c):`<svg class="${c}" viewBox="0 0 1000 320" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><path d="M0,30H1000M0,290H1000" stroke="currentColor" stroke-width="12" opacity=".6"/></svg>`;})(czPatSVG);
 czStampArt=(f=>function(s,n){
-  if(!PCL_AT[s])return f.apply(this,arguments);const m=pcArt(1);
+  if(!PCL_ART[s])return f.apply(this,arguments);const m=pcArt(1);
   return `<svg viewBox="0 0 176 96" aria-hidden="true">${m?m.stamp(s):`<ellipse cx="88" cy="48" rx="68" ry="42" fill="none" stroke="#9a6508" stroke-width="3.4"/><text x="88" y="52" text-anchor="middle" class="cz-st-big" font-size="11" fill="#9a6508">${esc(UNLOCKS[s].n.toUpperCase().slice(0,18))}</text>`}</svg>`;})(czStampArt);
 for(const k of ['swordsmith','palacefront','treasurehouse']){CU_PATS[k]=UNLOCKS['cn-'+k].n;CU_LOCK.pat[k]='cn-'+k;}
 cuPattern=(f=>function(pat,id,ink,n){
   if(!PCL_AT['cn-'+pat])return f.apply(this,arguments);
   const m=pcArt(1),[w,h,b]=m?m.note(pat,ink):[12,12,`<path d="M0,6H12M6,0V12" stroke="${ink}" stroke-width=".4"/>`];
   return `<pattern id="${id}" width="${w}" height="${h}" patternUnits="userSpaceOnUse">${b}</pattern>`;})(cuPattern);
+
+/* ── the postage: the flag's stamp until the drawing is here ── */
+dmStampN=(f=>function(n,lm,t){
+  if(!PCL_AT[lm])return f.apply(this,arguments);const m=pcArt(1),h=f.call(this,n,'lm-flag',t).replace('dm-pm lm-flag','dm-pm '+lm+(m?' pcl-post':''));
+  return m?h.replace(/<span class="dm-pm-in">[^]*?<small>POSTAGE<\/small><\/span>/,()=>m.post(lm,esc(String(n.name||'').toUpperCase()))):h;})(dmStampN);
+
+/* ── the flag patterns, in the flag's own colours: a cloth hung from its bar, with a border and a fringe; a ceiling of sunk
+   squares, a flower of metal in each and a wide one in the middle; a temple's front, the emblem in its gable ── */
+{const F=(k,at,pfb,u,f)=>{FG_PAT[k]=(a,b,c,d,R)=>[f(a,b,c||b,R),...at];PATTERNS[k]=[UNLOCKS['fp-'+k].n,3];FG_PU[k]='fp-'+k;FG_PFB[k]=pfb;FG_UNDER[k]=u;},D=(d,f,x)=>`<path d="${d}" fill="${f}"${x||''}/>`;
+  F('vexillum',[150,94,.84],'border',1,(a,b,c,R)=>{let t='';for(let i=0;i<18;i++)t+=`M${76+i*8.7},158V176`;
+    return R(0,0,300,200,a)+R(56,18,188,8,c)+D('M50,12h8v20h-8ZM242,12h8v20h-8Z',c)+R(70,26,160,132,b)+D('M70,160H230'+t,'none',` stroke="${c}" stroke-width="4.6"`)+D('M80,34H220V148H80Z','none',` stroke="${c}" stroke-width="3.6"`);});
+  F('coffers',[150,100,.7],'border',1,(a,b,c,R)=>{let g='',r='';for(let y=0;y<4;y++)for(let x=0;x<6;x++){if((x===2||x===3)&&(y===1||y===2))continue;const X=x*50+25,Y=y*50+25;g+=`M${X-18},${Y-18}h36v36h-36Z`;r+=`M${X},${Y-10}Q${X+2.6},${Y-2.6} ${X+10},${Y}Q${X+2.6},${Y+2.6} ${X},${Y+10}Q${X-2.6},${Y+2.6} ${X-10},${Y}Q${X-2.6},${Y-2.6} ${X},${Y-10}Z`;}
+    return R(0,0,300,200,a)+D(g+'M107,57h86v86h-86Z',b)+D(r,c)+D('M113,63h74v74h-74Z','none',` stroke="${c}" stroke-width="3"`);});
+  F('pediment',[150,57,.4],'bi-h',1,(a,b,c,R)=>{let p='',l='';for(let i=0;i<6;i++){const x=23+i*46;p+=`M${x},104h24v70h-24Z`;l+=`M${x+8},106v66M${x+16},106v66`;}
+    return R(0,0,300,200,a)+D('M0,88L150,6L300,88Z',b)+D('M14,82L150,8.6L286,82','none',` stroke="${c}" stroke-width="5"`)+R(0,86,300,12,c)+D(p,b)+D(l,'none',` stroke="${a}" stroke-width="2.4"`)+R(8,174,284,10,c)+R(0,184,300,16,b);});}
 
 /* ── the coins: beaten gold with the hammer's marks, no two nations' the same way round; a cameo of the leader, white on
    brown stone; and the winged horse ── */
@@ -128,7 +151,7 @@ MFX_LAYERS.push({busy:(f,rm)=>!rm&&!!(f.cv&&f.cv._pclPin&&f.cv._pclPin.length),d
 
 /* ── the land and the border: the lazy page gives their layers as paths in the map's units, kept a drawing's life; far out,
    and until it is here, the land is its own colour and the border three plain lines ── */
-const PCL_TE={'te-chased':['#cdd6df',.82],'te-gemfloor':['#1b1330',.94],'te-ivory':['#f1e5c8',.9]},PCL_TB={'tb-goldchain':['#3b2206','#e2ad43','#fff0b4'],'tb-goldgarland':['#3b2206','#e2ad43','#c3203a'],'tb-goldkey':['#3b2206','#e2ad43','#17357f']};
+const PCL_TE={'te-chased':['#cdd6df',.82],'te-gemfloor':['#1b1330',.94],'te-ivory':['#f1e5c8',.9],'te-bathfloor':['#2274a8',.9],'te-moonlit':['#22335f',.9]},PCL_TB={'tb-rollwater':['#0d2c55','#2f78b8','#eaf7ff'],'tb-goldchain':['#3b2206','#e2ad43','#fff0b4'],'tb-goldgarland':['#3b2206','#e2ad43','#c3203a'],'tb-goldkey':['#3b2206','#e2ad43','#17357f']};
 CTG_TE.push(...Object.keys(PCL_TE));MLK_TE.push(...Object.keys(PCL_TE));CTG_TB.push(...Object.keys(PCL_TB));
 const PCL_KEEP=new WeakMap();
 function pclLayers(T,o,k,make){let m=PCL_KEEP.get(T);if(!m)PCL_KEEP.set(T,m=new Map());const key=o+k;if(!m.has(key))m.set(key,make().filter(x=>x[0]).map(([d,...r])=>[new Path2D(d),...r]));return m.get(key);}
@@ -187,7 +210,7 @@ function pclWho(n){const l=n.rpt&&n.rpt.l||{};return {name:esc(String(n.name||''
 if(typeof UL_NOTE==='object')UL_NOTE.ppback=UL_NOTE.ppwin=['Par Pari','the Card Studio'];
 /* what a nation wears of them, for "spotted on" and the Shop's own count */
 function pclWorn(n,c){let k={};try{k=cuOf(n);}catch(e){}const N=k.note||{},K=k.coin||{},a=c.a||{},P=n.pp&&n.pp.c||{};
-  return [...new Set([CZ_SH_SHOP[a.s],a.c,a.c2,n.flag&&n.flag.e,CU_LOCK.pat[N.pat],CU_LOCK.met[K.met],CU_LOCK.emb[K.emb],P.tex,...Object.values(c),...shopPtWorn(n)].filter(id=>typeof id==='string'&&PCL_AT[id]))];}
+  return [...new Set([CZ_SH_SHOP[a.s],a.c,a.c2,n.flag&&n.flag.e,CU_LOCK.pat[N.pat],CU_LOCK.met[K.met],CU_LOCK.emb[K.emb],P.tex,P.orn,FG_PU[n.flag&&n.flag.p],...Object.values(c),...shopPtWorn(n)].filter(id=>typeof id==='string'&&PCL_AT[id]))];}
 /* the win's scenes for the Card Studio: those held, and this season's */
 const pclWins=()=>SHOP_IDS.ppclub.filter(id=>UNLOCKS[id].k==='ppwin').map(id=>({a:id.slice(3),id,n:UNLOCKS[id].n,own:shopHeld(S.nation).includes(id)})).filter(x=>x.own||pclOn(x.id));
 
@@ -197,14 +220,14 @@ function pclFull(n){try{return pt10On||!pt10Uses(n.rpt&&n.rpt.l||{});}catch(e){r
 /* what putting a piece on, and taking it off again, needs */
 const pclFit=()=>({clone,commit:n=>commit(n),bump:()=>{czVer++;},locked:id=>czLocked(id),arms:n=>czDefaultArms(n,1),field:k=>Object.keys(CZ_KIND).find(f=>CZ_KIND[f]===k),cuOf:n=>cuOf(n),cuClean:c=>cuClean(c),lock:CU_LOCK,hat:id=>PT_SHOP_BY[id],look:l=>ptLookNorm(l)});
 LZ_API.ppclub=()=>({S,PRP,SHOP,esc,RUNGS:PCL_RUNGS,season:pclSeason,art:()=>pcArt(1),who:n=>pclWho(n),full:pclFull,rank:r=>pruName(r),
-  ranks:()=>pruRanks(S.nation&&S.nation.pprk),open:()=>pclRanks(SHOP.doc&&SHOP.doc.prc),now:()=>shopNow(),member:()=>shopMember(),status:f=>shopStatus(f),price:p=>shopPay(p),
+  ranks:()=>pruRanks(S.nation&&S.nation.pprk),open:()=>pclRanks(SHOP.doc&&SHOP.doc.prc),ranksOf:v=>pclRanks(v),now:()=>shopNow(),member:()=>shopMember(),status:f=>shopStatus(f),price:p=>shopPay(p),
   sells:p=>shopSells(p),plan:()=>cr4Plan(),PLAN:CR4_PLAN,cta:(p,l)=>shopCta(p,l),epithet:n=>czTitle(n),seal:()=>clubSealSVG('csl-member'),
   own:pclOwn,tryK:id=>spotTryK(id),tryOn:(id,k)=>spotTry(id,k),show:id=>unlockShow(id),render:()=>render(),toast:x=>toast(x),call:x=>cbCall(x),
   fit:pclFit()});
 /* a piece Customise cannot try on, on the nation itself: its own arms, passport, coin, banknote or leader */
 function pclOwn(id){
   const n=S.nation,k=UNLOCKS[id].k,v=id.slice(3);
-  return k==='shield'?czArmsSVG({...(cz(n).a||czDefaultArms(n,1)),s:v,on:1}):k==='pptex'?ppCoverSVG(n,{...ppDesign(n).c,tex:id}):k==='cumetal'?cuCoinSVG(n,shopCbCur(n,{},{met:v}),{label:''}):k==='cuface'?cuCoinSVG(n,shopCbCur(n,{},{emb:v}),{label:''})
+  return k==='shield'?czArmsSVG({...(cz(n).a||czDefaultArms(n,1)),s:v,on:1}):k==='pptex'||k==='pporn'?ppCoverSVG(n,{...ppDesign(n).c,[k==='pptex'?'tex':'orn']:id}):k==='fpat'?flagSVG({...n.flag,p:v},''):k==='cumetal'?cuCoinSVG(n,shopCbCur(n,{},{met:v}),{label:''}):k==='cuface'?cuCoinSVG(n,shopCbCur(n,{},{emb:v}),{label:''})
     :k==='cunote'?cuNoteSVG(n,shopCbCur(n,{pat:v},{}),{label:''}):k==='portrait'?shpPiece(id,n,'ppclub',1):'';
 }
 const pclMod=()=>{try{return LZ.bad.ppclub||LZ.bad.pcart?null:pcArt(1)&&lzMod('ppclub');}catch(e){return null;}};
@@ -215,7 +238,7 @@ const pclLine=()=>{try{const m=pclMod();return m?m.line():'';}catch(e){return ''
 /* a visitor to a nation's page sees the Club rewards it has opened */
 visitView=(f=>function(){
   const h=f.apply(this,arguments);try{const x=S.visit&&findNation(S.visit),n=x&&!x.me&&!x.npc&&x.n;if(!n||S.mode!=='world')return h;
-    const o=PCL_RUNGS.map(s=>{let r=18;while(r&&!s[r-1].every(id=>czHolds(n,id,n.cz)))r--;return r;});if(!o.some(Boolean))return h;
+    const o=PCL_RUNGS.map(s=>{let r=s.length;while(r&&!s[r-1].every(id=>czHolds(n,id,n.cz)))r--;return r;});if(!o.some(Boolean))return h;
     const m=pclMod(),i=h.indexOf('<div class="nation-grid vs-top">');return !m?h:i<0?h+m.visit(n,o):h.slice(0,i)+m.visit(n,o)+h.slice(i);}catch(e){return h;}
 })(visitView);
 /* every "See it in the Shop" of one of these leads to the room; and the buttons that are not only on the Par Pari page */
@@ -229,5 +252,5 @@ document.addEventListener('click',e=>{
 });
 
 /* the browser check's window (test/par-pari-club-e2e.mjs) */
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.pcl={hats:()=>PT_ROW_BY.w[2].slice(PCL_HAT,PCL_HAT+3),AT:PCL_AT,RUNGS:PCL_RUNGS,SETS:PCL_SETS,season:pclSeason,on:pclOn,ids:pclIds,how:pclHow,art:pcArt,mod:pclMod,name:id=>UNLOCKS[id].n,arms:a=>czArmsSVG(a),fig:(id,n)=>pruFig(id,n),piece:(id,n)=>shpArt(id,n,'ppclub',1),
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.pcl={hats:()=>PT_ROW_BY.w[2].slice(PCL_HAT,PCL_HAT+3),AT:PCL_AT,RUNGS:PCL_RUNGS,SETS:PCL_SETS,season:pclSeason,on:pclOn,ids:pclIds,how:pclHow,art:pcArt,mod:pclMod,name:id=>UNLOCKS[id].n,arms:a=>czArmsSVG(a),post:(n,id)=>dmStampN(n,id,Date.now()),fig:(id,n)=>pruFig(id,n),piece:(id,n)=>shpArt(id,n,'ppclub',1),
   hero:(n,o)=>hero(shopPv(n,o)),shop:()=>SHOP,mine:()=>[...czMine()],enumShop:()=>{shopEnum();czVer++;},locked:id=>czLocked(id),worn:n=>shopWornOf(n,'ppclub'),cz:n=>cz(n)};}catch(e){}

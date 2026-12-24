@@ -1,8 +1,8 @@
 /*@eager: the crates opened (n.ppc) must outlive the first read and save, their pieces must be in cz.u from the first commit, and the cleaners drop a shield, emblem or pattern they do not know*/
-/* ───────── Par Pari's Season I crates: thirty pieces of the Colosseum (21 December 2026; docs/par-pari.md › The Season I crates) ─────────
+/* ───────── Par Pari's Season I crates: thirty-six pieces of the Colosseum (21 December 2026; docs/par-pari.md › The Season I crates) ─────────
    The owner asked (20 December 2026) for a crate full of customisations at every rank-up, for the first season only for
    now, on the theme of the Roman Colosseum, the highest rank unlocking something special and the obsidian achievement.
-   Six crates, one for each group from Parchment to Porphyry, each opened on the Par Pari page (game/lazy/parpari.js)
+   Seven crates, one for each group from Parchment to Porphyry, each opened on the Par Pari page (game/lazy/parpari.js)
    once the nation's ladder record says it stood in that group in a match of Season I (c1, the server's; the crates
    and their ids are functions/parpari-core.js PP_CRATES, and test/colosseum.test.mjs keeps this copy the same). The
    nation keeps the crates it has opened in n.ppc (bit g - 1 for the crate of group g), public like n.m1000, so others
@@ -19,11 +19,15 @@
      IV  Marble, the Arena: te-sand, raked sand over the land, a trapdoor here and there; f-arcade, travertine arches
          round the flag; p-arcades, the storeys of arches as a banner pattern; hx-travertine, a map colour; in-ludi,
          "Bread and games" on the last page of the passport
-     V   Gold, the Emperor's Games: fp-velarium, the awning seen from the sand as a flag pattern; cd-colosseum, the
+     V   Lapis, the Sea Battle (24 December 2026, with the rank): sh-ram, a round shield behind a warship's bronze ram;
+         c-trident and e-trident; p-warships, two galleys at sea as a banner pattern; tb-rollwater, the border as a
+         rolling wave; t-admiral. Their drawings are in the lazy page game/lazy/pcart.js, beside the Club's
+         (2026-12-30-par-pari-club.js, PCL_FREE)
+     VI  Gold, the Emperor's Games: fp-velarium, the awning seen from the sand as a flag pattern; cd-colosseum, the
          Flavian Amphitheatre card; cn-arcade, the arcades as a banknote engraving; cm-aureus, gold for the coin;
          lp-i-marmor, the emperor's box in white marble and porphyry, as letter paper; t-favourite, "the Crowd's
          Favourite"
-     VI  Porphyry, the Victor: pn-colosseum, the Colosseum itself beside the capital on the map; c-vpalm and e-vpalm, the
+     VII Porphyry, the Victor: pn-colosseum, the Colosseum itself beside the capital on the map; c-vpalm and e-vpalm, the
          palm given to the winner on the sand; a-laurel, Victor's Laurel; hx-porphyry, a map colour; t-victor, "of the
          First Games". With it the Victor's pieces in the Card Studio, the laurel beside the nation's name in Par Pari
          (both the server's, from c1) and the obsidian achievement Victor of the First Games (odd-ppvictor). */
@@ -32,9 +36,10 @@ const PPC_CRATES=[
   [2,'vellum','The Procession',['s-ludi','ls-s-laurel','lm-lion','lg-s-ave']],
   [3,'bronze','The Gladiators',['sh-parmula','c-murmillo','e-murmillo','p-retiarius','tb-podium']],
   [4,'marble','The Arena',['te-sand','f-arcade','p-arcades','hx-travertine','in-ludi']],
-  [5,'gold','The Emperor’s Games',['fp-velarium','cd-colosseum','cn-arcade','cm-aureus','lp-i-marmor','t-favourite']],
-  [6,'porphyry','The Victor',['pn-colosseum','c-vpalm','e-vpalm','a-laurel','hx-porphyry','t-victor']]];
-const PPC_ALL=63,PPC_GN={parchment:'Parchment',vellum:'Vellum',bronze:'Bronze',marble:'Marble',gold:'Gold',porphyry:'Porphyry'};
+  [5,'lapis','The Sea Battle',['sh-ram','c-trident','e-trident','p-warships','tb-rollwater','t-admiral']],
+  [6,'gold','The Emperor’s Games',['fp-velarium','cd-colosseum','cn-arcade','cm-aureus','lp-i-marmor','t-favourite']],
+  [7,'porphyry','The Victor',['pn-colosseum','c-vpalm','e-vpalm','a-laurel','hx-porphyry','t-victor']]];
+const PPC_ALL=PPC_CRATES.reduce((b,c)=>b|1<<(c[0]-1),0),PPC_GN={parchment:'Parchment',vellum:'Vellum',bronze:'Bronze',marble:'Marble',lapis:'Lapis',gold:'Gold',porphyry:'Porphyry'};
 const PPC_IDS=PPC_CRATES.flatMap(c=>c[3]);
 NORM_HOOKS.push((n,d)=>{const v=d&&Number.isInteger(d.ppc)?d.ppc&PPC_ALL:0;if(v)n.ppc=v;else delete n.ppc;});
 const ppcBits=n=>n&&Number.isInteger(n.ppc)?n.ppc&PPC_ALL:0;
@@ -45,13 +50,14 @@ Object.assign(UNLOCKS,{
   's-ludi':{k:'stamp',n:'Let the Games Begin',src:'ppcrate'},'ls-s-laurel':{k:'seal',n:'Laurel Seal',src:'ppcrate'},'lm-lion':{k:'postmark',n:'Venatio Post',src:'ppcrate'},'lg-s-ave':{k:'sign',n:'Ave sign-off',src:'ppcrate'},
   'sh-parmula':{k:'shield',n:'Parmula shield',src:'ppcrate'},'c-murmillo':{k:'charge',n:'Murmillo Helmet',src:'ppcrate'},'e-murmillo':{k:'emblem',n:'Murmillo Helmet',src:'ppcrate'},'p-retiarius':{k:'pattern',n:'Retiarius Net',src:'ppcrate'},'tb-podium':{k:'boundary',n:'Podium Wall',src:'ppcrate'},
   'te-sand':{k:'territory',n:'Raked Sand',src:'ppcrate'},'f-arcade':{k:'frame',n:'Travertine Arcade',src:'ppcrate'},'p-arcades':{k:'pattern',n:'Arcades',src:'ppcrate'},'hx-travertine':{k:'mapcol',n:'Travertine',src:'ppcrate'},'in-ludi':{k:'inscription',n:'Bread and Games inscription',src:'ppcrate'},
+  'sh-ram':{k:'shield',n:'Bronze Ram shield',src:'ppcrate'},'c-trident':{k:'charge',n:'Trident',src:'ppcrate'},'e-trident':{k:'emblem',n:'Trident',src:'ppcrate'},'p-warships':{k:'pattern',n:'Warships',src:'ppcrate'},'tb-rollwater':{k:'boundary',n:'Rolling Water',src:'ppcrate'},'t-admiral':{k:'title',n:'Admiral of the Arena',src:'ppcrate'},
   'fp-velarium':{k:'fpat',n:'Velarium',src:'ppcrate'},'cd-colosseum':{k:'card',n:'Flavian Amphitheatre',src:'ppcrate'},'cn-arcade':{k:'cunote',n:'Colosseum Arcades',src:'ppcrate'},'cm-aureus':{k:'cumetal',n:'Aureus gold',src:'ppcrate'},'lp-i-marmor':{k:'paper',n:'Emperor’s Box',src:'ppcrate'},'t-favourite':{k:'title',n:'the Crowd’s Favourite',src:'ppcrate'},
   'pn-colosseum':{k:'pin',n:'the Colosseum',src:'ppcrate'},'c-vpalm':{k:'charge',n:'Palm of Victory',src:'ppcrate'},'e-vpalm':{k:'emblem',n:'Palm of Victory',src:'ppcrate'},'a-laurel':{k:'accent',n:'Victor’s Laurel',src:'ppcrate'},'hx-porphyry':{k:'mapcol',n:'Imperial Porphyry',src:'ppcrate'},'t-victor':{k:'title',n:'of the First Games',src:'ppcrate'}});
 /* the finery Customise has no other row for: worn from Finery's own rows (0670, shopFineryHTML) */
-FINERY_MORE.push('te-sand','tb-podium','cd-colosseum','in-ludi');
+FINERY_MORE.push('te-sand','tb-podium','tb-rollwater','cd-colosseum','in-ludi');
 UNLOCK_SOURCES.push({earned:n=>ppcIds(ppcBits(n)),
   how:id=>{const c=ppcOf(id);return c?`From ${c[2]} crate of Par Pari’s Season I, for reaching ${PPC_GN[c[1]]} in it.`.replace('From The ','From the '):null;}});
-achDef('odd','odd-ppvictor','o','Victor of the First Games','Reach Porphyry in Season I of Par Pari, and open the Victor’s crate.',1,x=>achYes((ppcBits(x.n)&32)===32),
+achDef('odd','odd-ppvictor','o','Victor of the First Games','Reach Porphyry in Season I of Par Pari, and open the Victor’s crate.',1,x=>achYes(ppcBits(x.n)&64),
   {fm:'bool',sec:'The first games are held only once. The honours office keeps a laurel for whoever is left standing on the sand.'});
 const PPC_Q=v=>(Math.round(v*10)/10).toString();
 const PPC_INK='#9c3b1b',PPC_STONE='#e9dfc8',PPC_SHADE='#6b5233';
@@ -308,7 +314,7 @@ function ppcFig(id,n){
     if(k==='postmark')return `<span class="prc-post">${dmStampN(n,id,Date.now())}</span>`;
     if(k==='sign')return `<span class="prc-sign">${dmSignN(n,id)}</span>`;
     const a=Object.assign({s:'heater',d:'plain',t:['gules','argent'],c:'',ct:'argent',m:0,on:1},cz(n).a||{});
-    if(k==='shield')return czArmsSVG({...a,s:'parmula'});
+    if(k==='shield')return czArmsSVG({...a,s:Object.keys(CZ_SH_SHOP).find(s=>CZ_SH_SHOP[s]===id)});
     if(k==='charge')return czArmsSVG({...a,c:id,t:['sable','or'],d:'plain',ct:'or'});
     if(k==='emblem')return `<span class="prc-flag">${flagSVG(Object.assign({},n.flag||{},{e:id}),'')}</span>`;
     if(k==='fpat')return `<span class="prc-flag">${flagSVG(Object.assign({},n.flag||{},{p:'velarium'}),'')}</span>`;
@@ -325,7 +331,7 @@ function ppcFig(id,n){
   return '';
 }
 /* a crate opened: its bit kept in the record (the save holds it to the ladder record's c1) */
-function ppcOpen(g){const n=S.nation;if(!n||!(g>=1&&g<=6))return false;const b=ppcBits(n),k=1<<(g-1);if(b&k)return true;const m=clone(n);m.ppc=b|k;commit(m);return true;}
+function ppcOpen(g){const n=S.nation;if(!n||!PPC_CRATES.some(c=>c[0]===g))return false;const b=ppcBits(n),k=1<<(g-1);if(b&k)return true;const m=clone(n);m.ppc=b|k;commit(m);return true;}
 /* what the Par Pari page is lent for the crates (2026-12-20-par-pari.js puts it in the page's lend as ppc) */
 function ppcLend(){return {crates:PPC_CRATES,gn:PPC_GN,bits:()=>ppcBits(S.nation),open:g=>ppcOpen(g),fig:id=>ppcFig(id,S.nation),
   name:id=>(UNLOCKS[id]||{}).n||id,kind:id=>(UNLOCKS[id]||{}).k||'',ach:()=>Object.assign({},ACH_TIER.o),customise:()=>go('customise')};}

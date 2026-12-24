@@ -13,6 +13,7 @@
 .prp-g-vellum{background:#f1dfcf;color:#5a3b22;border-color:#d3b08e}
 .prp-g-bronze{background:linear-gradient(135deg,#c48345,#8f5524);color:#fff;border-color:#7a461c}
 .prp-g-marble{background:linear-gradient(135deg,#f6f6f4,#d9dcdf 45%,#f6f6f4 55%,#c8ccd0);color:#2f3640;border-color:#aab0b6}
+.prp-g-lapis{background:radial-gradient(circle at 16% 30%,#f6d365 0 1px,transparent 1.6px),radial-gradient(circle at 71% 22%,#e3b455 0 1px,transparent 1.6px),radial-gradient(circle at 88% 72%,#f6d365 0 1.2px,transparent 1.8px),radial-gradient(circle at 42% 84%,#e3b455 0 1px,transparent 1.6px),linear-gradient(135deg,#2f5fc4,#16307a);color:#fff;border-color:#0f2360}
 .prp-g-gold{background:linear-gradient(135deg,#f6d365,#d4a017);color:#3b2a00;border-color:#a77d05}
 .prp-g-porphyry{background:linear-gradient(135deg,#8a3a7d,#4a1d45);color:#fff;border-color:#3a1336}
 /* the player's standing */
@@ -148,8 +149,11 @@
 .prp-fr-rope .prp-orn{border:2px dashed var(--prp-edge);opacity:.65}
 .prp-fr-columns .prp-orn{inset:9px 5px;border-radius:2px;background:repeating-linear-gradient(90deg,var(--prp-edge) 0 1px,transparent 1px 3px) left/7px 100% no-repeat,repeating-linear-gradient(90deg,var(--prp-edge) 0 1px,transparent 1px 3px) right/7px 100% no-repeat;opacity:.5}
 .prp-fr-filigree .prp-orn{--g:#c9a227;border:1px solid var(--g);box-shadow:inset 0 0 0 3px var(--sheet),inset 0 0 0 4px var(--g);background:radial-gradient(circle,var(--g) 0 2.4px,transparent 2.9px) 3px 3px/10px 10px,radial-gradient(circle,var(--g) 0 2.4px,transparent 2.9px) calc(100% - 3px) 3px/10px 10px,radial-gradient(circle,var(--g) 0 2.4px,transparent 2.9px) 3px calc(100% - 3px)/10px 10px,radial-gradient(circle,var(--g) 0 2.4px,transparent 2.9px) calc(100% - 3px) calc(100% - 3px)/10px 10px;background-repeat:no-repeat}
+.prp-fr-waves .prp-orn{inset:4px 5px;--w:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 8'%3E%3Cpath d='M0,7C2.8,7 5.2,5.6 5.6,3C5.8,1 3.9,.1 2.8,1.1C2,1.9 2.5,3 3.5,2.8M5.6,3C6.3,5.7 8.2,7 10,7' fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E");background:var(--prp-edge);-webkit-mask:var(--w) 50% 0/10px 8px repeat-x,var(--w) 50% 100%/10px 8px repeat-x;mask:var(--w) 50% 0/10px 8px repeat-x,var(--w) 50% 100%/10px 8px repeat-x}
 .prp-fr-imperial .prp-orn{border:2px solid #c9a227;box-shadow:inset 0 0 0 3px #6b2a5e,inset 0 0 0 4px #c9a227}
 .prp-fx-gloss .prp-sheen{background:linear-gradient(135deg,transparent 30%,rgba(255,255,255,.34) 45%,transparent 58%)}
+.prp-fx-flecks .prp-sheen{background:radial-gradient(circle,#ffe9a6 0 1px,transparent 1.7px) 4px 7px/31px 37px,radial-gradient(circle,#f3c94f 0 .8px,transparent 1.4px) 17px 21px/23px 29px,radial-gradient(circle,#fff6d2 0 1.2px,transparent 1.9px) 26px 3px/47px 53px,linear-gradient(120deg,transparent 34%,rgba(255,233,166,.32) 47%,transparent 60%);animation:prp-flecks 4.6s ease-in-out infinite}
+@keyframes prp-flecks{0%,100%{opacity:.95}50%{opacity:.4}}
 .prp-fx-foil .prp-sheen{background:linear-gradient(115deg,transparent 22%,rgba(255,226,140,.5) 40%,rgba(255,255,255,.7) 48%,rgba(255,226,140,.45) 56%,transparent 74%) 0 0/260% 100%;mix-blend-mode:screen;animation:prp-foil 3.4s linear infinite}
 .prp-fx-holo .prp-sheen{background:linear-gradient(115deg,rgba(255,40,140,.32),rgba(255,200,40,.32),rgba(40,240,170,.32),rgba(40,160,255,.32),rgba(190,60,255,.32),rgba(255,40,140,.32)) 0 0/300% 100%;mix-blend-mode:overlay;animation:prp-foil 5s linear infinite}
 .prp-face .prp-sheen{opacity:.55}
@@ -158,8 +162,8 @@
 .prp-mini{position:relative;display:inline-block;flex:none;width:30px;aspect-ratio:5/7;border-radius:4px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .prp-mini svg{display:block;width:100%;height:100%}
 .prp-side .prp-mini{position:absolute;top:8px;left:8px}
-@media (prefers-reduced-motion:reduce){.prp-fx-foil .prp-sheen,.prp-fx-holo .prp-sheen{animation:none}}
-:root[data-motion="reduce"] .prp-fx-foil .prp-sheen,:root[data-motion="reduce"] .prp-fx-holo .prp-sheen{animation:none}
+@media (prefers-reduced-motion:reduce){.prp-fx-flecks .prp-sheen,.prp-fx-foil .prp-sheen,.prp-fx-holo .prp-sheen{animation:none}}
+:root[data-motion="reduce"] .prp-fx-flecks .prp-sheen,:root[data-motion="reduce"] .prp-fx-foil .prp-sheen,:root[data-motion="reduce"] .prp-fx-holo .prp-sheen{animation:none}
 /* the Card Studio's page: a preview of the design beside its pieces, the unlocks by group below */
 .prp-stb{display:inline-flex;align-items:center;gap:8px}.prp-stb .prp-mini{width:18px;border-radius:3px}.prp-stb small{font-weight:400;color:var(--ink-3)}
 .prp-studio{margin:0 0 16px;padding:14px 16px 16px;border:1px solid var(--rule);border-radius:14px;background:var(--sheet)}
@@ -176,7 +180,7 @@
 .prp-opt:hover{border-color:var(--ink-3)}.prp-opt.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
 .prp-opt.lock>:not(.prp-opt-g){opacity:.5}.prp-opt .prp-mini{width:30px}
 .prp-opt-g{padding:0 6px;border-radius:999px;font-size:10px;font-weight:600;background:var(--sheet-2)}
-.prp-opt-g.prp-g-vellum{background:#efe3c4;color:#4a3a14}.prp-opt-g.prp-g-bronze{background:#e7c39d;color:#4a2a0c}.prp-opt-g.prp-g-marble{background:#e4e6ea;color:#2c3038}.prp-opt-g.prp-g-gold{background:#f4d77a;color:#3b2a00}.prp-opt-g.prp-g-porphyry{background:#6b2a5e;color:#fff}
+.prp-opt-g.prp-g-vellum{background:#efe3c4;color:#4a3a14}.prp-opt-g.prp-g-bronze{background:#e7c39d;color:#4a2a0c}.prp-opt-g.prp-g-marble{background:#e4e6ea;color:#2c3038}.prp-opt-g.prp-g-lapis{background:#24499f;color:#fff}.prp-opt-g.prp-g-gold{background:#f4d77a;color:#3b2a00}.prp-opt-g.prp-g-porphyry{background:#6b2a5e;color:#fff}
 .prp-sw{display:inline-flex;width:26px;height:26px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.2)}.prp-sw i{flex:1}
 .prp-st-fr{display:inline-block;width:26px;min-height:0;border-radius:5px;cursor:inherit}.prp-st-fr .prp-orn{inset:3px;border-radius:3px}
 .prp-st-acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0 4px}.prp-st-acts .hint{margin:0}
@@ -217,7 +221,8 @@
 .prp-art::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 16px rgba(0,0,0,.2),inset 0 0 0 1px rgba(255,255,255,.4);pointer-events:none}
 .prp-art .prp-dir{position:absolute;left:50%;bottom:5px;z-index:1;transform:translateX(-50%);padding:1px 8px;border-radius:999px;background:rgba(255,255,255,.88);color:#3a3226;font-size:9.5px;font-weight:700;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.18)}
 .prp-face .prp-v{margin-top:0}
-.prp-st-face .prp-art{min-height:84px}
+/* the studio's preview is a small card: the picture and the name, so nothing is cut off or runs into the frame */
+.prp-st-face .prp-art{min-height:0}.prp-st-face .prp-n,.prp-st-face .prp-v{display:none}
 .prp-ct{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:9px;align-items:center}
 .prp-ct .prp-md{grid-row:span 2;width:38px;height:38px}
 .prp-art .prp-tags{position:absolute;top:5px;left:5px;right:28px;z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
