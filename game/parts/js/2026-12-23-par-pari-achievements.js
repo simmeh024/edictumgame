@@ -9,18 +9,19 @@
    twelve themes mastered. The two Par Pari achievements made before (the Polymath of the Arena and the Victor of the
    First Games) join the category; their ids stay.
    The achievements read the nation's own figures, n.ppo {w won, l lost, d drawn, h defences held, r the longest run,
-   g the highest group, b the regions beaten, m the themes mastered, f the feats}: the page copies them from the ladder
+   g the highest group, b the regions beaten, m the themes mastered, f the feats, and beside them
+   the middle way's bits (2026-12-30-par-pari-middle.js)}: the page copies them from the ladder
    record each time it reads it (ppoSync, from the server's me.ho, ppHonours), and a save holds them to that record
    (ppHonoursKeep, functions/civic.js). test/par-pari-achievements.test.mjs keeps PPO_K, PPO_FEAT and PPO_N the same
    as the rules'. The General Staff's n.ppa is another thing: these are n.ppo. */
 ACH_CATS.splice(ACH_CATS.length-1,0,['pp','Par Pari']);ACH_CAT.pp='Par Pari';
-const PPO_K=['w','l','d','h','r','g','b','m','f'],PPO_FEAT={sd:1,sweep:2,upset:4,giant:8,back:16,day:32};
+const PPO_K=['w','l','d','h','r','g','b','m','f'],PPO_FEAT={sd:1,sweep:2,upset:4,giant:8,back:16,day:32,bull:64};
 /* the rules' numbers the words say: the Seals of an upset and of a giant, the matches of a day, the wins of a gold laurel */
 const PPO_N={UPSET:150,GIANT:250,TICKETS:25,GOLD:50,THEMES:12,TOP:6};
 function ppoClean(o){
   if(!o||typeof o!=='object'||Array.isArray(o))return null;
   const out={};
-  for(const k of PPO_K){const v=Number.isFinite(+o[k])&&+o[k]>0?Math.floor(+o[k]):0,x=k==='f'?v&63:Math.min(v,k==='g'?PPO_N.TOP:k==='m'?PPO_N.THEMES:1e7);if(x)out[k]=x;}
+  for(const k of PPO_K){const v=Number.isFinite(+o[k])&&+o[k]>0?Math.floor(+o[k]):0,x=k==='f'?v&8191:Math.min(v,k==='g'?PPO_N.TOP:k==='m'?PPO_N.THEMES:1e7);if(x)out[k]=x;}
   return Object.keys(out).length?out:null;
 }
 /* kept as the nation is read: those nine whole numbers, nothing else */

@@ -155,7 +155,7 @@ test('the server: prestige from fx (a union’s issuer), both sides’ full numb
   assert.match(srv, /return Number\.isFinite\(at\) && \+u\.t >= at \? u\.a : '';/, 'the issuer once its cuo has taken the nation in');
   assert.match(srv, /const sa = await numsOf\(db, el\.n, who\.uid, rg, now\);\n    const r = ppResolve\(\{ hand, pa: p, pb, sa, sb: bs/);
   assert.match(srv, /bs = await numsOf\(db, n, foe, brg, now\);/);
-  assert.match(srv, /bs = await numsOf\(db, \{ s: npc\.s, npc: 1 \}, npc\.id, npc\.rg, now\);/);
+  assert.match(srv, /bs = await numsOf\(db, \{ s: [^}]*npc\.s, npc: 1 \}, npc\.id, npc\.rg, now\);/);
   assert.match(srv, /if \(\(Math\.floor\(\+fz\[k\]\) \|\| 1\) < T\.v\) \{ if \(old\) old\.push\(k\); continue; \}/);
   assert.match(srv, /tx\.set\(ref, \{ f: f0, fz: fzOf\(f0\), t: now \}, \{ mergeFields: \['f', 'fz', 't'\] \}\)/);
   assert.match(srv, /fig: Object\.fromEntries\(PP_FIGS\.map\(x => \[x, ppVal\(nums, x\)\]\)\),/);

@@ -31,7 +31,7 @@ function ppChatLineIn(v){
   if(!v||v.sys!=='pp'||v.tm!==true||v.a!=='parpari')return null;
   const A=ppChatSideIn(v.A),B=ppChatSideIn(v.B);if(!A||!B)return null;
   /* the cards in play: {c: card, w: who took it}, as the server writes them (an older pair [card, w] is read too) */
-  const c=(Array.isArray(v.c)?v.c:[]).map(x=>Array.isArray(x)?[x[0],x[1]]:x&&typeof x==='object'?[x.c,x.w]:[]).filter(x=>typeof x[0]==='string'&&/^[a-z]+[+-]$/.test(x[0])).slice(0,20).map(x=>[x[0],x[1]==='a'||x[1]==='b'?x[1]:'']);
+  const c=(Array.isArray(v.c)?v.c:[]).map(x=>Array.isArray(x)?[x[0],x[1]]:x&&typeof x==='object'?[x.c,x.w]:[]).filter(x=>typeof x[0]==='string'&&/^[a-z]+[+=-]$/.test(x[0])).slice(0,20).map(x=>[x[0],x[1]==='a'||x[1]==='b'?x[1]:'']);
   const sc=Array.isArray(v.sc)?v.sc.slice(0,2).map(n=>Math.max(0,Math.floor(+n||0))):[0,0];
   /* the match's theme (docs/par-pari.md › Themes): a name of letters only, drawn only if the rules know it */
   return {m:typeof v.m==='string'?v.m.slice(0,40):'',w:Number.isInteger(v.w)?v.w:0,th:typeof v.th==='string'&&/^[a-z]{2,16}$/.test(v.th)?v.th:'',A,B,c,sc:[sc[0]||0,sc[1]||0],win:v.win==='a'||v.win==='b'?v.win:'',...(v.ch===1?{ch:1}:{}),...(v.rvg===1?{rv:1}:{})};
@@ -78,7 +78,7 @@ function ppChatSide(S,k,win){
     +`<span class="ppc-who">${nm}${S.v?`<span class="prc-vic" role="img" aria-label="Victor of the First Games" title="Victor of the First Games">${S.cg&2&&pclMark('laurel')||PP_CHAT_LAUREL}</span>`:''}${S.pf?`<span class="pru-sw" role="img" aria-label="First through the Gate" title="First through the Gate: Porphyry in the preseason">${S.cg&1&&pclMark('sword')||PP_CHAT_SWORD}</span>`:''}${S.oc?`<span class="pro-ol" role="img" aria-label="Olive wreath" title="The olive wreath: Porphyry in Season II">${S.cg&4&&pclMark('olive')||PRO_OLIVE}</span>`:''}${R?`<span class="ppc-rg" data-no-tr="">${esc(R.name)}</span>`:S.npc?'<span class="ppc-rg">A computer nation</span>':''}`
     +`<span class="ppc-gd"><span class="ppc-gn">${esc(S.gn)}</span> · <span class="ppc-d${S.d>0?' up':S.d<0?' down':''}">${ppChatSeals(S.d)}</span> <span class="ppc-sl">Seals</span></span></span></div>`;
 }
-/* the cards in play, each coloured by the edge of its kind (gold, red, purple) and marked toward the side that took it */
+/* the cards in play, each coloured by the edge of its kind (gold, red, purple, blue for a Middle card) and marked toward the side that took it */
 function ppChatChips(P,L){
   if(!P||!L.c.length)return '';
   return `<ul class="ppc-chips" aria-label="The cards in play">${L.c.map(([id,w])=>{const c=P.ppCard(id);if(!c)return '';
