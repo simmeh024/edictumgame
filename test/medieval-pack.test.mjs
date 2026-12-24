@@ -37,7 +37,7 @@ test('every piece is registered with its kind and its name, told about on the pa
   const say = cut('const SHP_SAY=', '\n};');
   for (const id of Object.keys(KINDS).filter(id => !['e-drumcat', 't-besieged'].includes(id))) /* an emblem says its charge’s, an epithet its own */ assert.ok(new RegExp(`['{,]${id}':['"]`).test(say), `${id}: its line`);
   for (const w of ["if(shopOwns('medpack'))out.push(...SHOP_IDS.medpack);", "p==='medpack'?shopMdWorn(n,c):", "medpack:'the Medieval Pack'", "medpack:'Medieval Pack'"]) assert.ok(src.includes(w), w);
-  assert.match(src, /const SHOP_ORDER=\[[^\]]*'medpack'/); assert.match(src, /const SHOP_PRODUCTS=\[[^\]]*'retropack','medpack'\]/, 'last of the products, so no index moves');
+  assert.match(src, /const SHOP_ORDER=\[[^\]]*'medpack'/); assert.match(src, /const SHOP_PRODUCTS=\[[^\]]*'retropack','medpack',/, 'after every older product, so no index moves');
 });
 
 test('each piece is drawn: its hooks, its styles, and the painted pictures in a lazy page of their own', () => {
@@ -159,11 +159,11 @@ test('Redecorate names it once the Shop sells it, or once it is the nation’s, 
 const E = createRequire(import.meta.url)('../src/anthem.js'), SK = 'macabre', fp = a => createHash('sha256').update(JSON.stringify(a.tracks)).digest('hex').slice(0, 16);
 const rec = { s: 7, v: 2, st: SK, mo: 'playful', k: 2, sc: 'minor', bpm: 132, du: 45, ins: ['strings', 'kit', 'bassgtr', 'mandolin', 'harp'] }, recMaj = { s: 9, v: 2, st: SK, mo: 'dark', k: 7, sc: 'major', bpm: 120, du: 30, ins: ['flute', 'accord', 'organ', 'drums'] };
 
-test('Danse Macabre is the last style of the composer, the game and the server, of version 2, and never the Club’s', () => {
-  assert.equal(E.STYLES.at(-1), SK); assert.equal(E.STYLES.at(-2), 'rink', 'after every older style, so no index moves'); assert.deepEqual(SV.STYLES, E.STYLES);
+test('Danse Macabre is a style of the composer, the game and the server, of version 2, and never the Club’s', () => {
+  assert.equal(E.STYLES[E.STYLES.indexOf(SK) - 1], 'rink', 'after every older style, so no index moves'); assert.deepEqual(SV.STYLES, E.STYLES);
   const sty = vm.runInNewContext(cut('const AN_STY=', ',AN_STY_C=').replace('const AN_STY=', '')); assert.deepEqual(J(sty), E.STYLES); assert.equal(E.NAMES[SK], 'Danse Macabre');
   assert.ok(E.V2_STY.includes(SK) && !E.CLUB_STYLES.includes(SK)); assert.equal(E.need({ ...rec, v: 1 }), 2); assert.equal(anNeed(anNorm(rec)), 2); assert.equal(anNorm({ ...rec, v: 1 }), null); assert.ok(!anPremium(anNorm(rec)));
-  for (const w of ["['Medieval Pack',['macabre']]]", "macabre:'Danse Macabre',", 'macabre:132}', "macabre:['strings','kit','bassgtr','mandolin','harp']}", "macabre:['an-macabre','medpack','Medieval Pack']", "comes with the ${AN_SHOP[st][2]} in the Shop`"]) assert.ok(src.includes(w), w);
+  for (const w of ["['Medieval Pack',['macabre']]", "macabre:'Danse Macabre',", 'macabre:132', "macabre:['strings','kit','bassgtr','mandolin','harp']", "macabre:['an-macabre','medpack','Medieval Pack']", "comes with the ${AN_SHOP[st][2]} in the Shop`"]) assert.ok(src.includes(w), w);
 });
 
 test('it composes: a fiddle in three over the bones and the hand drum, a bell on the keynote, every bar filled, pinned', () => {

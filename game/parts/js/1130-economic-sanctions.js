@@ -371,7 +371,7 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CUN=()=>({C
    day, dusk and night. The pictures are drawn once (/office/<room>.webp, the light in /office/fx_<room>_*.svg); the
    nation's own flags and arms and its leader, drawn from above out of the portrait editor's pieces (/office/leader-*.json),
    are laid over them in a picture made here (ofcOv). Vetoed, the edict comes back three days later. */
-const OFC_ID='ofc-seat',OFC_MIN=10,OFC_V='7',OFC_DIR='/office/';
+const OFC_ID='ofc-seat',OFC_MIN=10,OFC_V='8',OFC_DIR='/office/';
 /* [name, what the player goes into, what it is] */
 const OFC_ROOMS={
   oval:['Oval Office','office','An oval room with a partners desk, the flags either side of it and the rose garden through the windows: the room every republic is run from.'],
@@ -511,7 +511,7 @@ function ofcInk(n){
 function ofcLook(n){
   let P={};try{P=ptLead(n)||{};}catch(e){}
   const L=P.look||{},B=ptBase(P.seed||'leader'),g=L.g|0,num=(v,d,m)=>Number.isInteger(v)&&v>=0&&v<m?v:d;
-  return {s:num(L.s,0,19),h:num(L.h,B.hair,36),e:num(L.e,0,20),w:num(L.w,0,44),d:num(L.d,B.col,36),x:num(L.x,0,34),hc:g===1?'early':g===2?'grey':g===3?'dark':P.old?'grey':'dark',ink:ofcInk(n)};
+  return {s:num(L.s,0,19),h:num(L.h,B.hair,36),e:num(L.e,0,20),w:num(L.w,0,45),d:num(L.d,B.col,36),x:num(L.x,0,35),hc:g===1?'early':g===2?'grey':g===3?'dark':P.old?'grey':'dark',ink:ofcInk(n)};
 }
 const OFC_RING='<circle r="40" fill="url(#omk)"/><circle r="37" fill="none" stroke="#e2b13c" stroke-width="2.2" stroke-dasharray="14 6"/>';
 /* the leader from above, around the middle of the chair: clothes, skin, eyes, hair, what is worn on the head and extras */
@@ -671,7 +671,7 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.OFC=()=>({O
    room's own, or one from the catalogue cut to the room), the paper along the inside of the wall, what is fixed to the
    floor, the furniture, the walls, the paint over them (a mask that keeps their shading), what hangs above, and over it
    all the nation's flags, arms and leader, which move with the pieces that carry them. */
-const OFC_DV='10',OFC_PMAX=48,OFC_SNAP=10;
+const OFC_DV='11',OFC_PMAX=48,OFC_SNAP=10;
 /* the six achievement sets and the achievements that open them */
 const OFC_SETS={tea:'dip-pax',launch:'sp-two',sea:'ds-seas',forum:'asm-senate',curio:'mus-wonder',bank:'eco-hard'};
 /* twenty-five pieces that come with one answer to an edict (Dec 2026): the edict, the answer (its place in o), the
@@ -749,7 +749,9 @@ const OFC_GIFT_SETS={winter:{has:n=>!!n&&Number.isInteger(n.m500)&&(n.m500&4)===
   /* the third: the Nation Identity Card Pack's (25 December 2026) */
   visahall:{has:n=>!!n&&!n.npc&&typeof czHolds==='function'&&!!czHolds(n,'of-visahall',n.cz),how:'Part of the Nation Identity Card Pack in the Shop',text:'Terrazzo in strips of brass, sage panelling, a runner with a rope line up to your desk, and benches for whoever is waiting. The counter, the ticket machine, the photo booth and three more pieces of the hall are among the Extras.',tier:'Shop',p:'idpack',pc:'of-visahall'},
   /* and the Medieval Pack's (25 December 2026) */
-  scripthall:{has:n=>!!n&&!n.npc&&typeof czHolds==='function'&&!!czHolds(n,'of-scriptorium',n.cz),how:'Part of the Medieval Pack in the Shop',text:'Red tiles, a labyrinth in the middle of the floor, a high chair behind a blue cloth, iron wheels of candles, and a cat asleep on its rug. The writing desk, the chained library, the stone hearth and three more pieces are among the Extras.',tier:'Shop',p:'medpack',pc:'of-scriptorium'}};
+  scripthall:{has:n=>!!n&&!n.npc&&typeof czHolds==='function'&&!!czHolds(n,'of-scriptorium',n.cz),how:'Part of the Medieval Pack in the Shop',text:'Red tiles, a labyrinth in the middle of the floor, a high chair behind a blue cloth, iron wheels of candles, and a cat asleep on its rug. The writing desk, the chained library, the stone hearth and three more pieces are among the Extras.',tier:'Shop',p:'medpack',pc:'of-scriptorium'},
+  /* and the Floating World Pack's (28 December 2026) */
+  teahouse:{has:n=>!!n&&!n.npc&&typeof czHolds==='function'&&!!czHolds(n,'of-teahouse',n.cz),how:'Part of the Floating World Pack in the Shop',text:'Straw mats laid so that no four corners meet, a pond with two carp, a low red table with your papers on it, a paper lamp, and an official asleep on the good cushion. The hearth and its kettle, the painted screen, the alcove, the small pine and two more pieces are among the Extras.',tier:'Shop',p:'floatpack',pc:'of-teahouse'}};
 /* a complete office the Shop does not sell yet, and which is not the nation's: left out of the lists */
 const ofcSeen=(n,o)=>{const k=o&&(o.lock||o.id),G=OFC_GIFT_SETS[k];return !(G&&G.p)||ofcHasSet(n,k)||(typeof shopSells==='function'&&shopSells(G.p));};
 const ofcHasSet=(n,s)=>OFC_GIFT_SETS[s]?OFC_GIFT_SETS[s].has(n):!!(n&&n.ach&&OFC_SETS[s]&&n.ach[OFC_SETS[s]]);
@@ -1022,9 +1024,11 @@ function ofeSet(sid){
   const k=S_.sig[0];
   if(!OFE.d.p.some(q=>q.k===k)){const R=J.rooms[OFE.d.r],b=R.ip.reduce((m,q)=>[Math.min(m[0],q[0]),Math.min(m[1],q[1]),Math.max(m[2],q[0]),Math.max(m[3],q[1])],[1e9,1e9,-1e9,-1e9]);
     /* where the set puts it in the Oval Office, carried over to this room's own floor */
-    const at=([sx,sy,sa])=>{const a=((+sa||0)%360+360)%360,x=b[0]+(sx-210)/860*(b[2]-b[0]),y=b[1]+(sy-110)/600*(b[3]-b[1]),f=ofeClamp(k,x,y,a);return {k,x:f.x,y:f.y,a};};
+    const at=([sx,sy,sa],here)=>{const a=((+sa||0)%360+360)%360,x=here?sx:b[0]+(sx-210)/860*(b[2]-b[0]),y=here?sy:b[1]+(sy-110)/600*(b[3]-b[1]),f=ofeClamp(k,x,y,a);return {k,x:f.x,y:f.y,a};};
+    /* or where it lies best in this very room (in: the room's own measures) */
+    const own=(S_.in||{})[OFE.d.r];
     /* a long piece has other places too (alt): the first where it lies on nothing but a carpet, else where it covers least */
-    let q=at(S_.sig.slice(1));const D_=S_.seats?{p:OFE.d.p.filter(o=>ofeRole(o.k)!=='sofa')}:OFE.d;
+    let q=own?at(own,1):at(S_.sig.slice(1));const D_=S_.seats?{p:OFE.d.p.filter(o=>ofeRole(o.k)!=='sofa')}:OFE.d;
     if(S_.alt){let m=ofeOver(q,D_);for(const s of S_.alt){if(!m)break;const o=at(s),w=ofeOver(o,D_);if(w<m){m=w;q=o;}}}
     /* a signature with seats of its own (seats) takes the place of the sofas it would lie on, and the lamps that stood by
        them step aside, straight away from it, as far as they need to (ofeSeatsBack puts them back) */
