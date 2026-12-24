@@ -144,7 +144,7 @@ async function run(theme, viewport, tag) {
   const worn = await G(() => { const Q = window.__game, W = window.EDICTUM_PROBE.vt, n = Q.clone(Q.S.nation);
     n.cz = Object.assign({}, n.cz || {}, { te: 'te-panes', tb: 'tb-jewellead', pn: 'pn-glassspire', cd: 'cd-nave', t: 't-semitransparent', p: 'p-grisaille', f: 'f-rubycobalt', st: 's-clear', ins: 'in-heldup', np: 'np-leadlight', mo: 'mo-earthlight', m: 'm-donor',
       a: Object.assign({}, (n.cz || {}).a || window.EDICTUM_PROBE.sp.defArms(n), { s: 'quatrelight', c: 'c-saintpending' }) });
-    n.flag = Object.assign({}, n.flag, { p: 'rosewindow', e: 'e-windowmoth' }); n.mapc = '#AEBAF0'; Q.commit(n); Q.render();
+    n.flag = Object.assign({}, n.flag, { p: 'rosewindow', e: 'e-windowmoth' }); n.mapc = '#CAD8F6'; Q.commit(n); Q.render();
     const c = window.EDICTUM_PROBE.sp.cz(Q.S.nation); return { c: [c.te, c.tb, c.pn, c.cd, c.t, c.p, c.f, c.st, c.ins, c.np, c.mo, c.m, c.a && c.a.s, c.a && c.a.c, Q.S.nation.flag.p, Q.S.nation.flag.e], worn: W.worn(Q.S.nation) }; });
   check(`${tag}: owned, every slot keeps its piece`, worn.c.join() === 'te-panes,tb-jewellead,pn-glassspire,cd-nave,t-semitransparent,p-grisaille,f-rubycobalt,s-clear,in-heldup,np-leadlight,mo-earthlight,m-donor,quatrelight,c-saintpending,rosewindow,e-windowmoth' && worn.worn.length >= 16 && worn.worn.includes('hx-opaline'), worn);
   const mine = await open('glasschapel'); await until(() => G(() => [...document.querySelectorAll('#ofe-pic image')].length > 5)); await sleep(900); await shot('office-edit');

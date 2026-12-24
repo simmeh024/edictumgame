@@ -16,6 +16,9 @@
 .hero.cd-nave .hero-in{z-index:1;padding-bottom:calc(var(--vt-sh)*.9 - 14px)}
 .hero.cd-nave .hero-name{color:#241a33;font-family:'Bodoni Moda',Georgia,serif;font-weight:600;letter-spacing:0;font-size:max(22px,min(clamp(30px,5.2vw,54px),calc(100cqi / (var(--lw,8) * .62))))}
 .hero.cd-nave .hero-name .hero-ep,.hero.cd-nave .cz-ep{color:#3b1664}
+/* a card that stays light in the dark theme prints its leader's portrait in the inks of the light theme (0070, 0130 and the portrait ten);
+   the Medieval, Floating World and State Banquet Packs' cards as well */
+.hero.cd-nave,.hero.cd-longtable,.hero.cd-officesea,.hero.cd-margin{--cv-lead:#7c5e20;--pti-claret:#8a2d3b;--pti-navy:#2b4a85;--pti-forest:#2f6b4a;--pti-violet:#5e3f96;--pti-slate:#46505c;--pti-copper:#9a4e22;--pti-jade:#11766a;--pti-tyrian:#74205a;--pti-holo:#55519e;--pth1:#8a3aa8;--pth2:#1b7790;--pth3:#3a8236;--pth4:#a8701a;--pti-vermilion:#b0381f;--pti-rose:#a63862;--pti-saffron:#9f5f08;--pti-olive:#5d681a;--pti-turquoise:#0d708c;--pti-cobalt:#2450b0;--pti-indigo:#3a2f8c;--pti-sepia:#6a4527;--pti-irongall:#2d2834;--pti-silver:#67717c}
 /* the seal on the strip hangs on the wall above the windows */
 .hero.cd-nave .id-seal{top:calc(50% - var(--vt-sh)*.44)}
 /* the letters of the name and the title as heavy in their thin strokes as the lead between two panes; the title's hyphen stays to be seen */
@@ -37,7 +40,7 @@
 .shp-tile .cz-mf.mf-donor{--vt-kw:20px;--vt-kx:8px;--vt-ky:6px;--vt-bx:6px;--vt-bt:8px;--vt-bb:14px;--vt-bs:9px;min-width:0;padding:15px 16px 20px;border-image-width:6.5px;font-size:9.5px;line-height:1.14}
 .rc-ul-mf.mf-donor,.pru-mf.mf-donor{min-width:0;color:#fff3d0}
 /* Held Up to the Light, its colours in the Shop's little picture */
-.shop-ins-mini.vt{display:block;color:#241a33}.shop-ins-mini.vt svg{display:block;width:100%;height:auto}.shp-tile .shop-ins-mini.vt{width:100%;box-sizing:border-box;padding:9px 5px}
+.shop-ins-mini.shop-ins-mini.shop-ins-mini.vt{display:block;color:#241a33}.shop-ins-mini.vt svg{display:block;width:100%;height:auto}.shp-tile .shop-ins-mini.vt{width:100%;box-sizing:border-box;padding:9px 5px}
 /* Afternoon Light, a letter paper: the edge of the window down the left side, and the light it throws across the sheet */
 .bub.lpx.lp-i-afternoon{isolation:isolate;min-width:min(270px,100%);min-height:150px;padding:26px 24px 30px 54px;background:none;border-color:transparent;font-optical-sizing:auto}
 .bub.lpx.lp-i-afternoon.has-pm{padding-top:62px}.bub.lpx.lp-i-afternoon.has-pm .dm-pm{top:18px;right:20px}

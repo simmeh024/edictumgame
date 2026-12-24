@@ -201,8 +201,9 @@ ctgBorder=(f=>function(g,M,o,cells,tb,col,mine){
 function vtLeadSVG(sides){const {q,ln,L}=VTK,w=vtLead(sides.map(([p,b])=>[p[0],p[1],b[0],b[1]])),all=w.map(l=>l.d).join('');
   return ln(all,'#0c0814',5.2,'opacity=".22" transform="translate(.7 1.4)"')+VT_LL.map(([c,z,a])=>ln(all,c,z,`opacity="${a}"`)).join('')+w.map(l=>VT_LJ.map(([k,n,a,z,c])=>L(l.d,c,z,`stroke-linejoin="round"${n>1?'':' stroke-linecap="round"'} pathLength="${l.n}" stroke-dasharray="${a} ${q(n-a)}" stroke-dashoffset="${-k}"`)).join('')).join('');}
 
-/* ── 10. Opaline, for the territory on the world map ── */
-CTG_MC['#AEBAF0']=['hx-opaline','Opaline'];
+/* ── 10. Opaline, for the territory on the world map: paler than on the design sheet (#AEBAF0), which stood too near the Forget-me-not
+   (test/friend-gift.test.mjs) ── */
+CTG_MC['#CAD8F6']=['hx-opaline','Opaline'];
 
 /* ── 11. the East Window, a look of the poster: the map as the great window at the end of the nave. The sea is leaded in blue, the
    neighbours in milk glass, and every hex of the nation is a pane of its own green. The wall round it is stone; the name and the
@@ -239,7 +240,7 @@ function vtArch(x,y,w,h,k){const p=new Path2D(),m=x+w/2;p.moveTo(x,y+h);p.lineTo
 function vtGems(g,x,y,len,a,h){const {tone}=VTK,n=Math.max(2,Math.round(len/15)),s=len/n;g.save();g.translate(x,y);g.rotate(a);for(let i=0;i<n;i++){g.fillStyle=tone('rabg'[i%4],i);g.fillRect(i*s+1.4,0,s-4.6,h);g.fillStyle='#fff';g.globalAlpha=.4;g.fillRect(i*s+2.4,1,s-6.8,1.1);g.globalAlpha=1;g.fillStyle='#fff3d6';g.beginPath();g.arc(i*s+s-.8,h/2,1.35,0,7);g.fill();}g.restore();}
 pstFrame=(f=>function(g,W,H,L){
   if(L.frame!=='eastwin')return f.apply(this,arguments);
-  const Sh=Object.values(PST_SHAPES).find(s=>s.W===W&&s.H===H)||PST_SHAPES.portrait,[mx,my,mw,mh]=Sh.map,wide=W>H*1.2,wall=g.createLinearGradient(0,0,0,H);g.vtWin={x:mx+mw/2,y:my+mh/2,t:wide?0:VT_ROOM[1],b:wide?0:VT_ROOM[2]};
+  const Sh=Object.values(PST_SHAPES).find(s=>s.W===W&&s.H===H)||PST_SHAPES.portrait,[mx,my,mw,mh]=Sh.map,wide=W>H*1.2,wall=g.createLinearGradient(0,0,0,H);g.vtWin={x:mx+mw/2,y:my+mh/2,t:wide?0:VT_ROOM[1],b:wide?0:VT_ROOM[2],l:wide?VT_ROOM[0]+4:0};
   wall.addColorStop(0,'#6b6178');wall.addColorStop(1,'#352b45');g.fillStyle=wall;g.fillRect(0,0,W,H);
   g.beginPath();for(let y=0,j=0;y<H;y+=34,j++){g.moveTo(0,y);g.lineTo(W,y);for(let x=(j%2)*36;x<W;x+=72){g.moveTo(x,y);g.lineTo(x,y+34);}}g.globalAlpha=.5;g.strokeStyle='#1c1628';g.lineWidth=1.4;g.stroke();g.globalAlpha=1;
   const pane=(x,y,w,h)=>{const b=10;g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x+2,y+4,w,h);g.fillStyle='#17131f';g.fillRect(x,y,w,h);
@@ -264,7 +265,7 @@ pstWash=(f=>function(c,k,L){
 /* what stands in the corners of a map stands inside the arch here */
 pstCompass=(f=>function(g,x,y,...r){const c=g&&g.vtWin;return f.call(this,g,c?x+(x<c.x?26:-26):x,c?y+(y<c.y?86+c.t*.7:-20-c.b):y,...r);})(pstCompass);
 pstInset=(f=>function(g,x,y,w,h,...r){const c=g&&g.vtWin;return f.call(this,g,c?x+(x+w/2<c.x?16:-16):x,c?y+(y+h/2<c.y?104+c.t:-18-c.b):y,w,h,...r);})(pstInset);
-pstScaleBar=(f=>function(g,x,y,s,L,at){const c=g&&g.vtWin;return f.call(this,g,c?x+(at==='l'?18:at==='r'?-18:0):x,c?y+(y<c.y?(at==='l'||at==='r'?112:46)+c.t:-16-c.b):y,s,L,at);})(pstScaleBar);
+pstScaleBar=(f=>function(g,x,y,s,L,at){const c=g&&g.vtWin;return f.call(this,g,c?x+(at==='l'?18+c.l:at==='r'?-18:0):x,c?y+(y<c.y?(at==='l'||at==='r'?112:46)+c.t:-16-c.b):y,s,L,at);})(pstScaleBar);
 pstText=(f=>function(g,t,x,y,o){
   if(!g||!g.vtWin||!/^A map of\b/.test(t))return f.apply(this,arguments);
   const m=LZ.mods.vtart,d=m&&m.say('east');if(!d)return f.call(this,g,'The East Window',x,y,{...o,fill:'#ffd45e'});

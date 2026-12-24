@@ -13,7 +13,7 @@
 .hero.cd-margin{--id-red:#a3303a;--sheet:#f8efd8;--sheet-2:#efe1be;--ink:#23150e;--ink-2:#4a3425;--ink-3:#6a4f38;--rule:#d2ba88;--rule-2:#a98a53;--accent:#85190d;--accent-hi:#6d130a;--accent-ink:#fff6e2;--accent-soft:#eddcb4;--sheet-ink:#23150e;color-scheme:light;
   container-type:inline-size;background:radial-gradient(130% 120% at 45% 40%,#fbf3de,#f4e9cf 62%,#e3cf9f);border-color:#8a6a38;outline:1px solid rgba(138,106,56,.55);outline-offset:-8px}
 .hero.cd-margin::after{content:"";position:absolute;z-index:0;left:50%;bottom:20px;width:min(100cqi - 44px,520px);aspect-ratio:734/304;transform:translateX(-50%);pointer-events:none;background:var(--md-margin,linear-gradient(135deg,#fbe79a,#e3ad35 40%,#f7d873 70%,#c98d1f)) center/100% 100% no-repeat}
-.hero.cd-margin .hero-in,.hero.cd-margin.id-sec .hero-in{padding:0 0 calc(min(100cqi - 44px,520px)*.4142 + 6px)}
+.hero.cd-margin .hero-in{padding:0 0 calc(min(100cqi - 44px,520px)*.4142 + 6px)}.hero.cd-margin.id-sec .hero-in{padding:0 96px calc(min(100cqi - 44px,520px)*.4142 + 6px) 0}@media (max-width:640px){.hero.cd-margin.id-sec .hero-in{padding-right:58px}}
 /* a card with a series line at its foot (the Identity Card Pack's) keeps it in sight under the frame */
 .hero.cd-margin.id-sec::after{bottom:36px}.hero.cd-margin.id-sec .hero-in{padding-bottom:calc(min(100cqi - 44px,520px)*.4142 + 22px)}
 @container (min-width:760px){.hero.cd-margin::after,.hero.cd-margin.id-sec::after{left:auto;right:24px;bottom:auto;top:50%;width:min(44cqi,600px);transform:translateY(-50%)}.hero.cd-margin .hero-in,.hero.cd-margin.id-sec .hero-in{padding:0 calc(min(44cqi,600px) + 14px) 0 0}}
