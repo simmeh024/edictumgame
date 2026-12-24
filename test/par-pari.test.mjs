@@ -254,11 +254,12 @@ test('the strengths a record keeps for the weekâ€™s cards, and the Regional Cupâ
   assert.deepEqual(P.ppCupTable({ x: { p: 5, w: 9 } })[0], { rg: 'x', p: 5, w: 5, q: false }, 'never more won than played');
 });
 
-test('the day: 25 matches, five defences, the counts start again at 00:00 UTC', () => {
+test('the day: 25 matches, twelve defences, the counts start again at 00:00 UTC', () => {
   let L = {};
   for (let i = 0; i < PP.TICKETS; i++) L = ppSettle(L, { role: 'a', res: 'w', opp: 0, foe: 'f' + i, now: T0 }).L;
   assert.equal(ppTickets(L, T0), 0);
   assert.equal(ppTickets(L, T0 + DAY), PP.TICKETS);
+  assert.equal(PP.ATTACKS, 12, '23 December 2026 (was 5)');
   assert.deepEqual(ppToday(L, T0 + DAY).mt, []);
 });
 
@@ -294,10 +295,10 @@ test('25 more at 12:00 UTC, never more than 25 left; all 25 back at 00:00 UTC', 
   assert.deepEqual(P.ppMoreAt(18, NOON + H), { at: T0 + DAY, n: 7, noon: false });
   assert.equal(P.ppMoreText(0, T0 + H), '25 more at 12:00 UTC');
   assert.equal(P.ppMoreText(0, NOON + H), '25 more at 00:00 UTC');
-  /* every nation met is remembered to the day's end: 50 attacks and 5 defences against 55 nations, the first still met */
+  /* every nation met is remembered to the day's end: 50 attacks and 12 defences against 62 nations, the first still met */
   const role = (L, r, n, now) => { for (let i = 0; i < n; i++) L = ppSettle(L, { role: r, res: 'w', opp: 0, foe: r + now + i, now }).L; return L; };
   const M = role(role(role({}, 'a', PP.TICKETS, T0 + H), 'b', PP.ATTACKS, T0 + 2 * H), 'a', PP.TOPUP, NOON + H), them = u => ({ u, g: ppGroup(M.s).g, at: NOON });
-  assert.equal(M.dn, 50); assert.equal(M.df, 5); assert.equal(new Set(M.mt).size, 55);
+  assert.equal(M.dn, 50); assert.equal(M.df, 12); assert.equal(new Set(M.mt).size, 62);
   assert.equal(P.ppMeetWhy({ ...M, u: 'me', g: ppGroup(M.s).g }, them('a' + (T0 + H) + 0), NOON + 2 * H), 'met', 'the first nation of the day');
   assert.equal(P.ppMeetWhy({ ...M, u: 'me', g: ppGroup(M.s).g }, them('new'), NOON + 2 * H), '', 'one not met yet');
   assert.equal(P.ppMeetWhy({ ...P.ppRecord(JSON.parse(JSON.stringify(M))), u: 'me', g: ppGroup(M.s).g }, them('a' + (T0 + H) + 0), NOON + 2 * H), 'met', 'and once the record is read back');
@@ -306,9 +307,9 @@ test('25 more at 12:00 UTC, never more than 25 left; all 25 back at 00:00 UTC', 
   assert.equal(D.dp, 0); assert.equal(ppTickets(D, NOON + H), PP.TICKETS);
 });
 
-test('the matching: my group, not my alliance, not met today, not asleep, not defended five times today', () => {
+test('the matching: my group, not my alliance, not met today, not asleep, not defended twelve times today', () => {
   const now = T0, me = { u: 'me', g: 0, al: 'A1', dd: P.ppDay(now), mt: ['met'] };
-  const ok = { u: 'x', g: 0, al: 'B2', at: now - DAY, dd: P.ppDay(now), df: 4 };
+  const ok = { u: 'x', g: 0, al: 'B2', at: now - DAY, dd: P.ppDay(now), df: 11 };
   assert.equal(ppCanMeet(me, ok, now), true);
   assert.equal(ppCanMeet(me, { ...ok, u: 'me' }, now), false, 'myself');
   assert.equal(ppCanMeet(me, { ...ok, g: 1 }, now), false, 'another group');
@@ -318,8 +319,8 @@ test('the matching: my group, not my alliance, not met today, not asleep, not de
   assert.equal(ppCanMeet({ ...me, dd: P.ppDay(now) - 1 }, { ...ok, u: 'met' }, now), true, 'met yesterday');
   assert.equal(ppCanMeet(me, { ...ok, at: now - PP.ASLEEP - 1 }, now), false, 'asleep');
   assert.equal(ppCanMeet(me, { ...ok, at: 0 }, now), false, 'never played');
-  assert.equal(ppCanMeet(me, { ...ok, df: 5 }, now), false, 'five defences today');
-  assert.equal(ppCanMeet(me, { ...ok, df: 5, dd: P.ppDay(now) - 1 }, now), true, 'five defences yesterday');
+  assert.equal(ppCanMeet(me, { ...ok, df: 12 }, now), false, 'twelve defences today');
+  assert.equal(ppCanMeet(me, { ...ok, df: 12, dd: P.ppDay(now) - 1 }, now), true, 'twelve defences yesterday');
 });
 
 test('the chat line id and words', async () => {
