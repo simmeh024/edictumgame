@@ -236,6 +236,13 @@ seconds.
 - **Everyone:** a countdown at both capitals on the map ("Up to 24 hours" until the other side has opened the game), the demanded hexes outlined, a line in the region's news, and
   "Ardent gives Brask until 14:32" in the Dispatch; "Brask gives in to Ardent" when there is no war.
 
+## Before it goes live
+
+To do before Citadel Ares 1 is switched on in the real regions (the run book of #873):
+
+- **The privacy page** (`src/privacy.html` and `src/privacidad.html`) has to say that a player who sends a casus belli sees
+  what time it is where the other player lives, unless that player hides when they are online.
+
 ## Not in it
 
 An attack without one (#843); how wars end (#844); refits and bases on Hold from the pop-up (#821, #860).
