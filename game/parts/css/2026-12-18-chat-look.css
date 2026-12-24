@@ -148,3 +148,6 @@
 .rgc-chip{padding:5px 12px;border:1px solid color-mix(in srgb,var(--rgc-c) 45%,var(--rule-2));border-radius:999px;background:var(--sheet);color:var(--ink);font:500 13px/1.35 var(--f-body);cursor:pointer}
 .rgc-chip:hover{border-color:var(--rgc-c);background:color-mix(in srgb,var(--rgc-c) 9%,var(--sheet))}
 .rgc-chip:focus-visible{outline:2px solid var(--rgc-c);outline-offset:2px}
+/* lines kept from before (rgcKeptShow) grow paler when the live ones take longer than a moment to come */
+.rgc-list.rgc-old{animation:rgcOld .3s 1.5s both}
+@keyframes rgcOld{to{opacity:.6}}

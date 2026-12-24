@@ -7,7 +7,7 @@ import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gameSource } from '../game/source.mjs';
-import { rcFlagKey, rcFlagPut, rcFlagSeen, rcFlagOf } from '../functions/regionchat.js';
+import { RC_KEEP, rcFlagKey, rcFlagPut, rcFlagSeen, rcFlagOf } from '../functions/regionchat.js';
 
 const part = readFileSync(new URL('../game/parts/js/2026-12-13-chat-load-fast.js', import.meta.url), 'utf8');
 const game = gameSource(), shim = readFileSync(new URL('../src/shim.js', import.meta.url), 'utf8');
@@ -20,7 +20,9 @@ function kit(over = {}) {
   const ctx = vm.createContext({
     Map, Set, Promise, JSON, RegExp, Math, Date, Array, String, Number, Object, console,
     performance: { now: () => ctx.__now || 0 }, setTimeout: (f) => { ctx.__timers.push(f); return 1; }, requestIdleCallback: f => idle.push(f),
-    requestAnimationFrame: f => f(), document: { hidden: false },
+    requestAnimationFrame: f => f(), document: { hidden: false, addEventListener: (k, f) => { ctx.__on[k] = f; } }, clearTimeout: () => {}, __on: {},
+    DAY: 864e5, PV: null, REG: { id: 'meridian' }, REG_BY_ID: { meridian: {}, mistral: {}, greywater: {} }, rgcRoam: () => true, rgcHead: () => { ctx.__bits.push('head'); }, rgcTabsPaint: () => { ctx.__bits.push('tabs'); }, rgcFoot: () => { ctx.__bits.push('foot'); }, __bits: [],
+    rgcLineOf: (d, w, at) => ({ id: d.id, ...d.data(), at }),
     window: { __edictum: { chatTrace: (...a) => traces.push(a) } },
     RGC_SHOW: 60, RGC: { reg: '', ready: false, unsub: null, retry: 0, fails: 0, open: false, list: [] }, RGS: [], OBS: false,
     S: { db: null, world: {}, nation: null }, NPC_NATIONS: [{ id: 'npc1' }], allNations: () => { ctx.__built++; return [{ id: 'a', n: {} }, { id: 'npc1', n: {}, npc: true }]; },
@@ -33,7 +35,9 @@ function kit(over = {}) {
     __timers: [], __connects: 0, __built: 0, __drawn: 0, __fid: 0, __now: 0, ...over.ctx,
   });
   vm.runInContext(part, ctx);
-  return { ctx, idle, traces, painted, idb, run: s => vm.runInContext(s, ctx) };
+  /* the read of this browser's kept lines, which the part asks for as it starts */
+  const readKept = ctx.__timers.shift();
+  return { readKept, ctx, idle, traces, painted, idb, run: s => vm.runInContext(s, ctx) };
 }
 /* a listener as the shim gives one: a stop, and the answers sent to it by hand */
 function feedOf() {
@@ -92,7 +96,7 @@ test('10: the first answer of each chat is timed (chat_ready), with its lines an
   assert.equal(k.traces.length, 1, 'its first answer only');
   const [what, chat, start, ms, m] = k.traces[0];
   assert.deepEqual([what, chat, start, ms, m.lines, m.since, m.saver], ['ready', 'world', 1000, 450, 12, 1450, false]);
-  const h = kit({ ctx: { document: { hidden: true } } }), f = feedOf();
+  const h = kit({ ctx: { document: { hidden: true, addEventListener() {} } } }), f = feedOf();
   h.run('rgcFeed')(f.open, 'region', () => {}, () => {});
   f.opened[0].next(qs(3));
   assert.equal(h.traces.length, 0, 'not from a tab in the background, whose timers wait');
@@ -116,7 +120,7 @@ test('3: the region, shared and alliance chats all come in two steps, and the fu
 test('3: the full answer of the region chat announces only lines the first answer left out', () => {
   const hear = fn(game, 'rgcHear'), told = [];
   const ctx = vm.createContext({ RGC: { reg: 'r', list: [], top: 0, seen: 0, ready: false, wide: false, pend: [], open: false }, RGC_FRESH: 300000,
-    myId: () => 'me', dmBlocked: () => false, rgcLineOf: d => ({ id: d.id, t: d.t, a: 'x' }), rgcNamed: f => told.push(f.map(m => m.id)), rgcCastNote: () => {}, rgcBadge: () => {}, rgcPaint: () => {}, rgcFkPre: () => {},
+    myId: () => 'me', dmBlocked: () => false, rgcLineOf: d => ({ id: d.id, t: d.t, a: 'x' }), rgcNamed: f => told.push(f.map(m => m.id)), rgcCastNote: () => {}, rgcBadge: () => {}, rgcPaintFor: () => {}, rgcKept: () => {}, rgcFkPre: () => {},
     rgcTab: () => 'region', document: { hidden: false } });
   vm.runInContext(hear, ctx);
   const now = 10_000_000, line = (i, ago) => ({ id: 'l' + i, t: now - ago });
@@ -271,4 +275,78 @@ test('10: the shim sends the chat’s traces with fixed words only, once a chat 
   const opens = sent.filter(s => s.name === 'chat_open');
   assert.equal(opens.length, 10);
   assert.deepEqual(opens.slice(0, 2).map(s => ({ ...s.a })), [{ chat: 'region', lines: 'ready' }, { chat: 'region', lines: 'waited' }]);
+});
+
+/* ── 24 Dec 2026: a chat opens on the lines it last showed, and is drawn again only when something shown changes ── */
+const L = (ids, t0 = Date.now() - 1e6) => ids.map((i, k) => ({ id: 'l' + i, a: 'u', x: 'line ' + i, t: t0 + i * 1000 }));
+const range = (a, b) => Array.from({ length: b - a }, (_, i) => a + i);
+const chat = (over = {}) => ({ list: [], kept: null, ready: false, top: 0, mark: 0, markTop: 0, ...over });
+
+test('kept: a chat asked for again shows the lines last heard of it, until the live ones come', () => {
+  const k = kit(), lines = L(range(0, 60)), C = chat();
+  k.run('rgcKeep')('mistral', lines);
+  assert.equal(k.run('rgcKeptShow')(C, 'mistral'), true);
+  assert.equal(C.list.length, 60); assert.equal(C.kept, C.list); assert.equal(C.top, lines[59].t);
+  assert.equal(C.ready, false, 'they do not count as an answer');
+  assert.equal(k.run('rgcKeptShow')(chat(), 'greywater'), false, 'nothing kept of another');
+  assert.equal(k.run('rgcKeptShow')(chat({ ready: true }), 'mistral'), false, 'never over live lines');
+  assert.equal(k.run('rgcKeptShow')(chat(), ''), false);
+});
+
+test('kept: the first, short answer joins the kept lines it meets; a gap, a short chat or the full answer replaces them', () => {
+  const k = kit(), kept = L(range(0, 60)), t0 = kept[0].t, ids = C => C.list.map(m => m.id);
+  const say = (from, to, wide, C = chat({ kept, list: kept })) => { C.list = L(range(from, to), t0); k.run('rgcKept')(C, 'mistral', wide, false); return C; };
+  assert.deepEqual(ids(say(45, 65, false)), range(0, 65).map(i => 'l' + i), 'older kept lines stay above the 20 newest');
+  assert.deepEqual(ids(say(80, 100, false)), range(80, 100).map(i => 'l' + i), 'lines missing in between: only what the server sent');
+  assert.deepEqual(ids(say(50, 60, false)), range(50, 60).map(i => 'l' + i), 'fewer than asked for is the whole chat: the rest was deleted');
+  const C = say(5, 65, true);
+  assert.deepEqual(ids(C), range(5, 65).map(i => 'l' + i)); assert.equal(C.kept, null, 'the full answer ends it');
+  const O = chat({ mark: 1, markTop: 0 }); O.list = L([1, 2, 3], t0); k.run('rgcKept')(O, 'mistral', false, true);
+  assert.equal(O.markTop, O.list[2].t, 'opened before its first answer: the New divider covers its unread lines');
+});
+
+test('kept: on the device for this account in this region alone, open chats only, the newest 30 lines of the last 12', async () => {
+  const k = kit(); k.run("S.uid='me'");
+  k.run('rgcKeep')('mistral', L(range(0, 60))); k.run('rgcKeep')('amb', L([1])); k.run('rgcKeep')('wac', L([1])); k.run('rgcKeep')('mentors', L([1])); k.run('rgcKeep')('world', L([1, 2]));
+  assert.equal(k.ctx.__timers.length, 1, 'stored once for all of them');
+  k.ctx.__timers.shift()(); await new Promise(r => setImmediate(r));
+  const v = JSON.parse(JSON.stringify(k.idb.v));
+  assert.deepEqual(v.m.map(e => e[0]), ['mistral', 'world'], 'the closed chats stay off the device');
+  assert.equal(v.m[0][1].length, 30); assert.equal(v.m[0][1][29].id, 'l59'); assert.equal(v.w, 'me|meridian');
+  const read = async (uid, idb) => { const q = kit({ idb }); q.run(`S.uid='${uid}'`); q.readKept(); for (let i = 0; i < 4; i++) await new Promise(r => setImmediate(r)); const C = chat(); q.run('rgcKeptShow')(C, 'mistral'); return [C, q]; };
+  const [C, q] = await read('me', v); assert.equal(C.list.length, 30);
+  assert.equal((await read('someone-else', v))[0].list.length, 0, 'another account on this device sees none of them');
+  q.run('rgcKeep')('greywater', L([7])); q.ctx.__timers.shift()(); await new Promise(r => setImmediate(r));
+  assert.deepEqual([...q.idb.v.m].map(e => String(e[0])), ['mistral', 'world', 'greywater'], 'a chat not opened this visit stays kept');
+  const old = { ...v, m: [['mistral', L([1, 2], Date.now() - RC_KEEP - 1e6)]] };
+  assert.equal((await read('me', old))[0].list.length, 0, 'none older than the server keeps them');
+  assert.ok(game.includes('m.t>Date.now()-30*DAY') && RC_KEEP === 30 * 864e5);
+});
+
+test('kept: neither an observing tab nor the player view writes to the device', () => {
+  for (const o of [{ OBS: 'mistral' }, { PV: { uid: 'x' } }]) { const k = kit({ ctx: o }); k.run('rgcKeep')('mistral', L([1])); assert.equal(k.ctx.__timers.length, 0); }
+});
+
+test('redraw: a line in another chat leaves the shown one alone; an answer in the shown one may be left as it is', () => {
+  const k = kit(); let same = null; k.ctx.rgcPaint = () => { same = k.run('RGC.same'); k.painted.push(1); };
+  k.run('rgcPaintFor')('world'); assert.deepEqual([k.painted.length, k.ctx.__bits.length], [0, 0], 'the drawer is shut');
+  k.run('RGC.open=true');
+  k.run('rgcPaintFor')('world'); assert.equal(k.painted.length, 0); assert.deepEqual(k.ctx.__bits, ['head', 'tabs', 'foot']);
+  k.run('rgcPaintFor')('region'); assert.equal(k.painted.length, 1); assert.equal(same, true); assert.equal(k.run('RGC.same'), false, 'only for that drawing');
+  const paint = fn(game, 'rgcPaint');
+  assert.ok(paint.includes("if(!(RGC.same&&!RGC.goto&&list._h===hk&&list._h1&&list.firstChild===list._h1)){list.innerHTML=h;list._h=hk;list._h1=list.firstChild;}"));
+  assert.match(fn(game, 'rgcLookQuiet'), /const was=list\.querySelector\(':scope>\.rgc-quiet\[role="note"\]'\);if\(was\)was\.remove\(\);/, 'the quiet panel is not added twice');
+  for (const [name, call] of [['rgcHear', "rgcPaintFor('region');"], ['rgwHear', 'rgcPaintFor(C.reg);']]) assert.ok(fn(game, name).includes(call), name);
+});
+
+test('the list of regions: the one the pointer rests on is read ahead once, for that region', async () => {
+  const k = kit(), asked = [];
+  k.ctx.__db = { collection: p => ({ orderBy: () => ({ limit: n => ({ get: () => { asked.push([p, n]); return Promise.resolve({ docs: L([2, 1]).map(m => ({ id: m.id, data: () => m })) }); } }) }) }) };
+  k.run('S.db=__db'); k.run("RGC.reg='meridian'");
+  for (const r of ['mistral', 'mistral', 'meridian', 'nowhere']) k.run('rgcWarm')(r);
+  await new Promise(r => setImmediate(r));
+  assert.deepEqual(asked, [['rchat/mistral/chat', 20]]);
+  const C = chat(); k.run('rgcKeptShow')(C, 'mistral');
+  assert.deepEqual(C.list.map(m => [m.id, m.at]), [['l1', 'mistral'], ['l2', 'mistral']], 'read as that region’s lines, oldest first');
+  k.ctx.rgcRoam = () => false; k.run('rgcWarm')('greywater'); assert.equal(asked.length, 1, 'only for those who may read it');
 });
