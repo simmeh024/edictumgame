@@ -7,9 +7,11 @@
    them is about to show, and has a plain stand-in for each until it is here.
    SETS: [the season: its name, its line, the colours of its velvet, items: [rank, name, kind, line, picture, and for the last
    rank its four]]. pic(id, n) is a piece's picture for a nation. */
-(window.EdictumLazy || (window.EdictumLazy = {})).pcart = function (L0) {
+(window.EdictumLazy || (window.EdictumLazy = {})).pcart = function (G) {
   'use strict';
-  const Z = L0.PZ_KIT, esc = L0.esc;
+  const { PZ_KIT, esc } = G;
+  { /* a block of its own: in the drawings G is the gold */
+  const Z = PZ_KIT;
   let seq = 0; const uid = () => 'pc' + (++seq);
   /* the gradients: [linear or radial, its attributes, its stops]. A drawing names one as url(#cG); own() gives every picture copies of
      the ones it uses under names of its own, so two pictures on one page never share an id */
@@ -466,4 +468,5 @@
     stamp: id => own(get(STAMP, id)), hat: k => own(HATS[k]()), mark: k => MARK[k] || '', win: k => get(WIN, k),
     kit: { Z, TF, starD, flagIn, medal, LANDS, hexD, OUTD, P, C, RC, T, at, gem, star, flame, leaves, wreath, helmet, sword, sheen, own, pic, G, S, B, IV, LN, q }
   });
+  }
 };

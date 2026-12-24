@@ -50,6 +50,7 @@ function pcCome(){
 pkMod=(f=>function(kind,id){return PK_CLUB.has(kind+':'+id)?pcArt():f(kind,id);})(pkMod);
 /* the gold marks beside a name in Par Pari: cg on a side says which (1 the sword, 2 the laurel, 4 the olive wreath) */
 const pclMark=k=>{const m=pcArt();return m?m.mark(k):'';};
+function pclWinArt(a){const m=pcArt(1);return m?m.win(a):'';}
 
 /* ── shields: the gold rim always; the Gorgon, the sun or Victory herself where the shield carries no charge ── */
 const PCL_RND='M50,12A48,48 0 1 1 49.9,12Z',PCL_NIKE='M2,3H98C99.4,48 91,90 50,117C9,90 .6,48 2,3Z',PCL_IN={r:'M50,19.4A40.6,40.6 0 1 1 49.9,19.4Z',n:'M9,10.4H91C91.4,49 83.4,84 50,107.4C16.6,84 8.6,49 9,10.4Z'};
@@ -191,11 +192,15 @@ function pclWorn(n,c){let k={};try{k=cuOf(n);}catch(e){}const N=k.note||{},K=k.c
 const pclWins=()=>SHOP_IDS.ppclub.filter(id=>UNLOCKS[id].k==='ppwin').map(id=>({a:id.slice(3),id,n:UNLOCKS[id].n,own:shopHeld(S.nation).includes(id)})).filter(x=>x.own||pclOn(x.id));
 
 /* ── the room, the pop-up's half and the Club page's part (game/lazy/ppclub.js) ── */
-LZ_API.ppclub=()=>({S,PRP,SHOP,esc,RUNGS:PCL_RUNGS,season:pclSeason,art:()=>pcArt(1),who:n=>pclWho(n),full:n=>{try{return pt10On||!pt10Uses(n.rpt&&n.rpt.l||{});}catch(e){return true;}},rank:r=>pruName(r),
+/* may this leader be drawn whole already: the newer looks' drawings (portrait ten) are here, or it uses none of them */
+function pclFull(n){try{return pt10On||!pt10Uses(n.rpt&&n.rpt.l||{});}catch(e){return true;}}
+/* what putting a piece on, and taking it off again, needs */
+const pclFit=()=>({clone,commit:n=>commit(n),bump:()=>{czVer++;},locked:id=>czLocked(id),arms:n=>czDefaultArms(n,1),field:k=>Object.keys(CZ_KIND).find(f=>CZ_KIND[f]===k),cuOf:n=>cuOf(n),cuClean:c=>cuClean(c),lock:CU_LOCK,hat:id=>PT_SHOP_BY[id],look:l=>ptLookNorm(l)});
+LZ_API.ppclub=()=>({S,PRP,SHOP,esc,RUNGS:PCL_RUNGS,season:pclSeason,art:()=>pcArt(1),who:n=>pclWho(n),full:pclFull,rank:r=>pruName(r),
   ranks:()=>pruRanks(S.nation&&S.nation.pprk),open:()=>pclRanks(SHOP.doc&&SHOP.doc.prc),now:()=>shopNow(),member:()=>shopMember(),status:f=>shopStatus(f),price:p=>shopPay(p),
   sells:p=>shopSells(p),plan:()=>cr4Plan(),PLAN:CR4_PLAN,cta:(p,l)=>shopCta(p,l),epithet:n=>czTitle(n),seal:()=>clubSealSVG('csl-member'),
   own:pclOwn,tryK:id=>spotTryK(id),tryOn:(id,k)=>spotTry(id,k),show:id=>unlockShow(id),render:()=>render(),toast:x=>toast(x),call:x=>cbCall(x),
-  fit:{clone,commit:n=>commit(n),bump:()=>{czVer++;},locked:id=>czLocked(id),arms:n=>czDefaultArms(n,1),field:k=>Object.keys(CZ_KIND).find(f=>CZ_KIND[f]===k),cuOf:n=>cuOf(n),cuClean:c=>cuClean(c),lock:CU_LOCK,hat:id=>PT_SHOP_BY[id],look:l=>ptLookNorm(l)}});
+  fit:pclFit()});
 /* a piece Customise cannot try on, on the nation itself: its own arms, passport, coin, banknote or leader */
 function pclOwn(id){
   const n=S.nation,k=UNLOCKS[id].k,v=id.slice(3);

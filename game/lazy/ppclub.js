@@ -10,7 +10,8 @@
    the price beside it, and a player who does not want the Club in the pop-up can put it away there. */
 (window.EdictumLazy || (window.EdictumLazy = {})).ppclub = function (G) {
   'use strict';
-  const { S, PRP, SHOP, esc, RUNGS } = G, F = G.fit, M = () => G.art(), K = M().kit, { Z, P, C, RC, T, TF, at, star, flame, LN, q } = K, GO = K.G;
+  const { S, PRP, SHOP, esc, RUNGS } = G;
+  const F = G.fit, M = () => G.art(), K = M().kit, { Z, P, C, RC, T, TF, at, star, flame, LN, q } = K, GO = K.G;
   const TOP = 18, DIV = 100, SN = ['Preseason', 'Season I', 'Season II'], SAY = ['the preseason', 'Season I', 'Season II'], FROM = ['', '28 January', '28 February'];
   const NUM = 'none one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen'.split(' '), wd = n => NUM[n] || String(n), cap = s => s[0].toUpperCase() + s.slice(1);
   const less = () => { try { return document.documentElement.getAttribute('data-motion') === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
