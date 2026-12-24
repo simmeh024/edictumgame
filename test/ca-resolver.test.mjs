@@ -140,7 +140,7 @@ test('due events: only the server adds them, never before now, only of a kind wi
      building's (#799, functions/ca-base-bld.js, which reads what the upgrade's load reads); a march arriving and the ground changing have
      theirs (#825, functions/ca-march-due.js, test/ca-march.test.mjs); the others have none yet, so nothing can add them
      until their features come */
-  assert.deepEqual(Object.keys(R.RES_KINDS), ['arrive', 'siege', 'warn', 'baseUp', 'bldUp', 'ground', 'phaseUp', 'orderUp', 'casus', 'war']);
+  assert.deepEqual(Object.keys(R.RES_KINDS), ['arrive', 'siege', 'warn', 'baseUp', 'bldUp', 'ground', 'phaseUp', 'orderUp', 'refitUp', 'casus', 'war']);
   for (const k of ['siege', 'warn']) assert.throws(() => R.dueAdd(w, db, { reg: 'forbidden', parts: OFF, k, at: 500, now: 200 }), e => code(e) === 'ca_due_kind', k);
   assert.equal(typeof R.RES_KINDS.baseUp.load, 'function'); assert.equal(typeof R.RES_KINDS.baseUp.run, 'function');
   assert.equal(typeof R.RES_KINDS.bldUp.load, 'function'); assert.equal(typeof R.RES_KINDS.bldUp.run, 'function');

@@ -113,14 +113,15 @@ The emulator runs no schedules, so the tests call `resTick` and `frTick` directl
 | `siege` | a siege ends | 1d-08 |
 | `warn` | a warning (a march on its way) | 1d-02, 1d-03 |
 | `baseUp` | a military base's upgrade ends: the base gets its new level | #798, `BASE_UP_DUE` in `functions/ca-base-levels.js` (`docs/ca-bases.md` › Levels) |
-| `bldUp` | a base building's build ends: the building stands at its new level | #799, `BLD_UP_DUE` in `functions/ca-base-bld.js` (`docs/ca-base-buildings.md`); it shares `baseUp`'s load, and a factory's reads the open orders too, whose queue gets its new line (#820) |
+| `bldUp` | a base building's build ends: the building stands at its new level | #799, `BLD_UP_DUE` in `functions/ca-base-bld.js` (`docs/ca-base-buildings.md`); it shares `baseUp`'s load, and a factory's reads the open orders too, whose queue gets its new line (#820), and the army record, whose refits get its new bay (#821) |
 | `ground` | the ground changed on some hexes: every march on its way through them is timed again | #825, `MARCH_GROUND_DUE` in `functions/ca-march-due.js` (`docs/ca-marches.md` › When the ground changes) |
 | `phaseUp` | a design phase ends: the server seals it (`x` the model, `d.n` the phase) | #814, `PHASE_UP_DUE` in `functions/ca-phase.js` (`docs/ca-phases.md` › Sealed by the server) |
 | `orderUp` | a batch of an order for units is done: the units come in (`x` the order) | #819, `ORDER_UP_DUE` in `functions/ca-order.js` (`docs/ca-orders.md` › A batch is done) |
+| `refitUp` | a battalion's refit is done: its units get their new mark (`x` the refit) | #821, `REFIT_UP_DUE` in `functions/ca-refit.js` (`docs/ca-refits.md` › A refit is done) |
 | `casus` | a casus belli's last day passes, or its sender is free again: it ends, and one without a battle costs its sender's reputation (`x` the casus belli) | #840, `CASUS_DUE` in `functions/ca-casus-due.js` (`docs/ca-casus.md` › What ends one) |
 | `war` | a war is over as things stand, an offer of peace takes effect, or its truce ends (`d.p` the two nations) | #844, `WAR_DUE` in `functions/ca-war-due.js` (`docs/ca-wars.md`) |
 
-`baseUp` was the first with a handler, then `bldUp`, `arrive`, `ground`, `phaseUp`, `orderUp`, `casus` and `war`. Handlers that seal in a
+`baseUp` was the first with a handler, then `bldUp`, `arrive`, `ground`, `phaseUp`, `orderUp`, `refitUp`, `casus` and `war`. Handlers that seal in a
 nation's ledger share its head through the run (`ledgerOfRun`; one that read the head itself, as a battle does, shares it
 with `ledgerShare`), so two seals of one nation in a run follow each other. `siege` and `warn` have none yet, so
 `dueAdd` refuses each of them (`ca_due_kind`) until its feature comes. A handler is

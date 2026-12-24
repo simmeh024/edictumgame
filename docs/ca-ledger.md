@@ -17,7 +17,7 @@ Players cannot write it.
 | `sell` | `m`, `mk`, `c`, `r` | sold; `r` is the sale |
 | `give` | `m`, `mk`, `c`, `r` | given as aid; `r` is the shipment |
 | `disband` | `m`, `mk`, `c` | disbanded |
-| `refit` | `m`, `mk`, `to`, `c` | `c` units refitted from mark `mk` to mark `to` |
+| `refit` | `m`, `mk`, `to`, `c`, `r` | `c` units refitted from mark `mk` to mark `to`, when it is done; `r` is the refit (#821, [docs/ca-refits.md](ca-refits.md)) |
 | `base` | `x`, `v` | a base's level (`x` the base, `v` its level; 0 when it is gone) |
 | `bld` | `x`, `v` | a base building's level (`x` is `<base id>_<key>`, `v` its level; #799, `docs/ca-base-buildings.md`) |
 | `post` | `x`, `v` | a post's level on a hex |

@@ -117,9 +117,11 @@ function casZone(c){const s=CCB.see.get(c.id);if(s&&s.ok)return s.z;if(!OBS&&!PV
 /* what such a clock says now, as this player's own times read */
 function casClock(z,now){now=now||Date.now();return fmtTime(now+(z+new Date(now).getTimezoneOffset())*60000);}
 /* what a nation can do at once when it is threatened, or finds itself at war, beside its answer: the pop-up has a button for
-   each (ready, game/lazy/cacasus.js). A part that brings another adds it here: refits (#821), bases on Hold (#860).
+   each (ready, game/lazy/cacasus.js). A part that brings another adds it here: bases on Hold (#860) are still to come.
+   Refits (#821): crfOld and crfGo, 2026-12-23-ca-refits.js.
    {k, n: the button, s: what it is for, on: may it now, go: what a press does, once the pop-up has closed} */
-const CAS_READY=[{k:'divs',n:'Go to your divisions',s:'Move battalions, raise their readiness, or order them home.',on:()=>cabMine().length>0,go:()=>tutGo('cities','','cab-sec')}];
+const CAS_READY=[{k:'divs',n:'Go to your divisions',s:'Move battalions, raise their readiness, or order them home.',on:()=>cabMine().length>0,go:()=>tutGo('cities','','cab-sec')},
+  {k:'refit',n:'Refit your divisions',s:'Bring battalions that are behind up to the current mark. They defend less well until it is done.',on:()=>crfOld(),go:()=>crfGo()}];
 
 /* ── the war box, the war office, and a declaration that needs one ── */
 const casUI=()=>{const c=lzMod('cacasuscore'),u=lzMod('cacasus');return c&&u?u:null;};

@@ -231,8 +231,9 @@ seconds.
   player takes war letters (`warWord`, `functions/letters.js`). When its war had begun before it could answer, or begins
   later, a second pop-up says so: a nation that was away sees it when it comes back.
 - **What you can do now:** both pop-ups list what the nation can do at once, each with a button: a counter-offer, giving in,
-  its divisions (move battalions, raise readiness, order home), and in a war an offer of peace or accepting the demands. A part that brings another
-  adds it to `CAS_READY`: refits (#821) and bases on Hold (#860) are still to come.
+  its divisions (move battalions, raise readiness, order home), refits when a division at home has a battalion behind the
+  current mark (#821, `docs/ca-refits.md`), and in a war an offer of peace or accepting the
+  demands. A part that brings another adds it to `CAS_READY`: bases on Hold (#860) are still to come.
 - **The sender** gets a pop-up for a counter-offer, where it takes it, and one when its demands are met; its other side one
   when its counter-offer is taken. Each comes with a notice, a push message and a letter (`casans`).
 - **Everyone:** a countdown at both capitals on the map ("Up to 24 hours" until the other side has opened the game), the demanded hexes outlined, a line in the region's news, and

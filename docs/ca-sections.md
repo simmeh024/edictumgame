@@ -85,8 +85,8 @@ Whatever builds units builds them at that mark:
 - the factories (#819, `docs/ca-orders.md`), when a batch is done;
 - the Forbidden Reach's tester tool, since #815 (`functions/forbidden-tools.js`).
 
-Muster Day's units are Mk 1, as drawn: they are the old army, from before any upgrade. A refit (idea 483) will bring
-older units up to the current mark.
+Muster Day's units are Mk 1, as drawn: they are the old army, from before any upgrade. A refit brings
+older units up to the current mark (#821, `docs/ca-refits.md`).
 
 ## Into a battle
 

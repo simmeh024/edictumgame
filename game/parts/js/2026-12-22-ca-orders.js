@@ -22,31 +22,36 @@ const corCost=P=>cabCost(P).replace(/(^| )(\d{4,})/g,(m,a,d)=>a+Number(d).toLoca
 LZ_API.caorders=()=>({S,COR,CAB,CAB_LV,esc,list,render,toast,fmtWait,caCfg,caHere,regMs,cabMine,cabActs,corCost,cabSaved,stockNow,rareNow,num0,lzMod,corEsc,corPay,corTake,corDue,cmpOrderWarn});
 const COR_ID=/^co[A-Za-z0-9]{10}$/,COR_RES=['iron','oil','goods'],COR_BACK=40;
 function corClean(r){if(!r||typeof r!=='object')return null;const o={};for(const k of COR_RES.concat('gold')){const v=Number(r[k]);if(Number.isFinite(v)&&v>0&&v<=WH_RECORD_MAX)o[k]=Math.round(v);}return Object.keys(o).length?o:null;}
-function corEsc(n){const e=n&&n.coe;return e&&typeof e==='object'&&typeof e.id==='string'&&COR_ID.test(e.id)&&e.r&&typeof e.r==='object'?e:null;}
-const corGot=n=>Array.isArray(n&&n.cor)?n.cor:[];
-/* the steps of a commit (n._co): pk {id, r} sets a price aside, one at a time; rel id gives it back; drop id lets it go,
-   spent; back {o: [{id, r}], open: [ids]} takes in what orders called off give back, each once */
+/* a purse in the saved record: a payment set aside under its id (field esc, {id, r, t}, ids as ID), and the ids whose
+   materials are back in the stock (field got, ids as BK). The orders' here, the refits' in 2026-12-23-ca-refits.js */
+const corHeld=(n,esc,ID)=>{const e=n&&n[esc];return e&&typeof e==='object'&&typeof e.id==='string'&&ID.test(e.id)&&e.r&&typeof e.r==='object'?e:null;};
+const corEsc=n=>corHeld(n,'coe',COR_ID),corGot=n=>Array.isArray(n&&n.cor)?n.cor:[];
+/* the steps of a commit (n[step]): pk {id, r} sets a price aside, one at a time; rel id gives it back; drop id lets it go,
+   spent; back {o: [{id, r}], open: [ids]} takes in what was called off gives back, each once */
+function corPurse(step,esc,got0,ID,BK){
 COMMIT_HOOKS.push((n,old,now)=>{
-  if(!n||n.npc||!n.name)return [];const J=n._co;delete n._co;if(!J||typeof J!=='object')return [];now=now||Date.now();
-  let st=null;const S0=()=>st||(st=stockNow(n,now)),e=corEsc(n),au=()=>n.au&&Number.isFinite(n.au.v)?n.au.v:0;
+  if(!n||n.npc||!n.name)return [];const J=n[step];delete n[step];if(!J||typeof J!=='object')return [];now=now||Date.now();
+  let st=null;const S0=()=>st||(st=stockNow(n,now)),e=corHeld(n,esc,ID),au=()=>n.au&&Number.isFinite(n.au.v)?n.au.v:0;
   /* in full. The most a stock may hold when it is read again (n.whPeak) goes up with it where it passes the limit */
   const back=r=>{const s=S0();for(const k of COR_RES)if(r[k]>0){s[k]=num0(s[k])+r[k];if(s[k]>stockCap(n,now))n.whPeak=Math.min(WH_RECORD_MAX,Math.max(num0(n.whPeak),Math.ceil(s[k])));}
     if(r.gold>0)n.au={v:Math.min(GD_MAX_V,au()+r.gold),t:n.au&&n.au.t||now};};
-  if(J.pk&&!e&&typeof J.pk.id==='string'&&COR_ID.test(J.pk.id)){const r=corClean(J.pk.r),s=S0();
+  if(J.pk&&!e&&typeof J.pk.id==='string'&&ID.test(J.pk.id)){const r=corClean(J.pk.r),s=S0();
     if(r&&COR_RES.every(k=>num0(s[k])+1e-6>=(r[k]||0))&&au()+1e-6>=(r.gold||0)){for(const k of COR_RES)if(r[k])s[k]=num0(s[k])-r[k];
-      if(r.gold)n.au={v:Math.round((au()-r.gold)*1e4)/1e4,t:n.au.t};n.coe={id:J.pk.id,r,t:now};}}
-  if(J.rel&&e&&e.id===J.rel){back(e.r);delete n.coe;}
-  if(J.drop&&e&&e.id===J.drop)delete n.coe;
-  if(J.back&&Array.isArray(J.back.o)){let got=corGot(n);const open=Array.isArray(J.back.open)?J.back.open:[];
-    for(const o of J.back.o){const r=o&&corClean(o.r);if(!r||!COR_ID.test(o.id)||got.includes(o.id))continue;back(r);got=got.concat(o.id);}
+      if(r.gold)n.au={v:Math.round((au()-r.gold)*1e4)/1e4,t:n.au.t};n[esc]={id:J.pk.id,r,t:now};}}
+  if(J.rel&&e&&e.id===J.rel){back(e.r);delete n[esc];}
+  if(J.drop&&e&&e.id===J.drop)delete n[esc];
+  if(J.back&&Array.isArray(J.back.o)){let got=Array.isArray(n[got0])?n[got0]:[];const open=Array.isArray(J.back.open)?J.back.open:[];
+    for(const o of J.back.o){const r=o&&corClean(o.r);if(!r||!BK.test(o.id)||got.includes(o.id))continue;back(r);got=got.concat(o.id);}
     /* one still open stays listed, however many came after it: it would be taken in again */
-    n.cor=got.filter((id,i)=>i>=got.length-COR_BACK||open.includes(id));}
+    n[got0]=got.filter((id,i)=>i>=got.length-COR_BACK||open.includes(id));}
   if(st){n.stock=roundStock(st);n.stockAt=now;}
   return [];
 });
-NORM_HOOKS.push((n,d)=>{const e=d&&d.coe,r=e&&typeof e==='object'?corClean(e.r):null;
-  if(r&&typeof e.id==='string'&&COR_ID.test(e.id)&&typeof e.t==='number'&&isFinite(e.t)&&e.t>0)n.coe={id:e.id,r,t:e.t};else delete n.coe;
-  const b=[...new Set((d&&Array.isArray(d.cor)?d.cor:[]).filter(x=>typeof x==='string'&&COR_ID.test(x)))].slice(-300);if(b.length)n.cor=b;else delete n.cor;});
+NORM_HOOKS.push((n,d)=>{const e=d&&d[esc],r=e&&typeof e==='object'?corClean(e.r):null;
+  if(r&&typeof e.id==='string'&&ID.test(e.id)&&typeof e.t==='number'&&isFinite(e.t)&&e.t>0)n[esc]={id:e.id,r,t:e.t};else delete n[esc];
+  const b=[...new Set((d&&Array.isArray(d[got0])?d[got0]:[]).filter(x=>typeof x==='string'&&BK.test(x)))].slice(-300);if(b.length)n[got0]=b;else delete n[got0];});
+}
+corPurse('_co','coe','cor',COR_ID,COR_ID);
 function corPay(k,v){const n=clone(S.nation);n._co={[k]:v};commit(n);}
 /* what orders called off give back, into the stock: once each. A commit that did not go through is tried again a few
    seconds later. → what came back, or null */
