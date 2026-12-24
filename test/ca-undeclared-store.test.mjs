@@ -57,7 +57,7 @@ test('a save that says so starts the war at once: public, sealed, noted, and its
   const [a, b] = [await tester(), await tester()]; await nation(reach, a); await nation(reach, b); const t = Date.now();
   await assert.rejects(save(a, { motto: 'Early', wars: { [b.uid]: { t, g: 'c' } } }), e => { assert.deepEqual([e.code, e.details.d], ['ca_war_casus', b.uid]); return true; }); assert.deepEqual(await between(reach, a, b), []);
   await save(a, { motto: 'Bare', wars: { [b.uid]: { t, g: 'c', nd: 1 } } }); const [c, ...rest] = await between(reach, a, b); assert.equal(rest.length, 0);
-  assert.deepEqual([c.nd, c.u, c.d, c.un, c.dn, c.r, c.m, c.st, c.wt, c.wb, c.live, c.open], [true, a.uid, b.uid, a.n.name, b.n.name, '', [], 'war', t, a.uid, true, true]);
+  assert.deepEqual([c.nd, c.u, c.d, c.un, c.dn, c.r, c.m, c.st, c.wt, c.wb, c.live, c.open], [true, a.uid, b.uid, a.n.name, b.n.name, '', [], 'war', c.at, a.uid, true, true]);
   assert.ok(c.w - c.at === 3 * HOUR && c.a - c.at === 14 * DAY / 4 && Math.abs(c.at - t) < 60000, '12 hours and 14 days on the Reach’s clock');
   const due = (await reach.doc('caDue/' + c.due).get()).data(); assert.deepEqual([due.k, due.x, due.u, due.at], ['casus', c.id, a.uid, c.w]);
   assert.deepEqual((await reach.doc(`caLedger/${a.uid}/p/0`).get()).get('e').map(e => [e.k, e.x, e.v, e.r]), [['casus', b.uid, 4, c.id]]);
@@ -78,7 +78,7 @@ test('a protected nation: refused in the protection’s own words, and nothing o
 test('the referee holds the attacker’s battles, sieges and landings until its time, and not the other side’s', async () => {
   const [a, b] = [await tester(), await tester()]; await nation(reach, a); await nation(reach, b); const t = Date.now(); await save(a, { wars: { [b.uid]: { t, g: 'c', nd: 1 } } });
   const [c] = await between(reach, a, b), left = c.w - Date.now();
-  const tries = { battle: { op: 'battle', c: 5, d: b.uid, p: 0.5, h: [] }, siege: { op: 'siege', d: b.uid, c: 5, cn: 'Cap' }, csiege: { op: 'csiege', d: b.uid, c: 5, cn: 'Town' }, landing: { op: 'landing', d: b.uid, c: 5, at: Date.now() + 2 * HOUR, cn: 'Cap' } };
+  const tries = { battle: { op: 'battle', c: 5, d: b.uid, p: 0.5, h: [] }, siege: { op: 'siege', d: b.uid, c: 5, cn: 'Cap' }, csiege: { op: 'csiege', d: b.uid, c: 5, p: 1, cn: 'Town' }, landing: { op: 'landing', d: b.uid, c: 5, at: Date.now() + 2 * HOUR, cn: 'Cap' } };
   for (const [k, q] of Object.entries(tries)) { const r = await referee(a, q); assert.deepEqual([r.ok, r.why], [false, 'wait'], k + ' ' + JSON.stringify(r)); assert.ok(Math.abs(r.next - left) < 60000, k + ' ' + r.next); }
   /* the side it was declared on */
   const back = await referee(b, { op: 'battle', c: 5, d: a.uid, p: 0.5, h: [] }).catch(e => ({ why: e.code })); assert.notEqual(back.why, 'wait', JSON.stringify(back));

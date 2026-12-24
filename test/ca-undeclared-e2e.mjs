@@ -143,7 +143,7 @@ check('its box counts down to the first attack', await until(async () => /Your f
 await shot('.rel-card', 'box');
 const why = await U(id => window.EDICTUM_PROBE.caUndecl.wrAttackWhy({ id }), EVEN);
 check('no attack may be tried until then, and it says why', /You began this war without a casus belli, so your first attack has to wait\. It can set out /.test(why), why);
-const strike = () => O.evaluate(id => window.claude.use('referee').then(a => a.request({ op: 'battle', c: 5, d: id, p: 0.5, h: [] })).then(r => r, e => ({ err: String((e && e.message) || e) })), EVEN), held = await strike();
+const strike = () => O.evaluate(id => window.claude.use('referee').then(a => a.battle({ c: 5, d: id, p: 0.5, h: [] })).then(r => r, e => ({ err: String((e && e.message) || e) })), EVEN), held = await strike();
 check('and the referee holds one all the same', held && held.ok === false && held.why === 'wait' && held.next > 2.9 * 3600000, JSON.stringify(held));
 const ww = await U(id => { const P = window.EDICTUM_PROBE.caUndecl; return { t: P.cundTimes(id), w: P.weary && P.weary() }; }, EVEN); check('it wears its people down 1.5 times as fast', ww.t === 1.5, JSON.stringify(ww));
 await goTo(O, 'war');
