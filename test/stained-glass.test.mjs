@@ -45,6 +45,10 @@ test('each piece is drawn: its hooks, its styles, and the painted pictures in a 
   for (const w of ['.hero.cd-nave{', '.shop-cm.cd-nave{', '.bub.lpx.lp-i-afternoon{', '.dm-wax.ls-vt-bullseye{', '.dm-pm.lm-riverdawn', '.np-leadlight', '[data-a="amethyst"]', '.mf-donor']) assert.ok(css.includes(w), w);
   assert.ok(!/undefined|NaN/.test(css));
   assert.ok(/const \{[^}]*VTK[^}]*\} = G;/.test(art)); assert.ok(mine.includes('LZ_API.vtart=()=>({VTK'), 'the game lends it its tools');
+  /* the poster, the entry stamp and the pane in the passport are drawn there too; the game keeps a hook that asks for them */
+  for (const w of ['terrain(M) {', 'land(M, R) {', 'over(M, R) {', 'frame(g, W, H, L) {', 'wash(c, k) {', 'function seat(', 'heldn: () => held(', 'pst, seat,']) assert.ok(art.includes(w), w);
+  for (const w of ['p.frame(g,W,H,L)', 'p.wash(c,k)', 'm.seat(...a)', 'g[data-vts]']) assert.ok(mine.includes(w), w);
+  assert.ok(!mine.includes('createLinearGradient'), 'no poster drawing in the game itself');
   assert.match(src, /const PK_VT=new Set\(\['scene:glasspack','dome:mo-earthlight','pin:pn-glassspire','card:nave','wax:bull','post:river'/);
   /* the lettered words come with the pictures: each path that waits for one names one the page has */
   const asked = [...new Set([...mine.matchAll(/vt(?:Word|Say)\('(\w+)'/g)].map(m => m[1]))]; assert.ok(['made', 'perfectly', 'clear', 'yours', 'good', 'held1', 'held2'].every(k => asked.includes(k)), asked.join());
