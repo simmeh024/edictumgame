@@ -199,3 +199,36 @@ test('it is wired into the economy, the breakdown, the map and the help', () => 
   assert.ok(source.includes("achDef('land','land-cut1'") && source.includes("achDef('land','land-cut2'"), 'two achievements');
   assert.match(source, /Land cut off from your capital\.<\/b> Land you hold but cannot walk to/, 'Help explains it');
 });
+
+/* The shape of the cut-off land (what the capital reaches, the places, their gaps) is kept with the territory, and the gap
+   is measured on one list for the whole map (24 December 2026: the cities and the economy are worked out again at every save
+   in the region, and the gaps took most of that). Checked against the plain way of working it out, as it was before. */
+const WORN = { gap(M, max, cells, reach) {
+  const seen = new Set(cells); let front = cells.slice();
+  for (let step = 1; step <= max + 1 && front.length; step++) { const next = [];
+    for (const c of front) for (let d = 0; d < 6; d++) { const v = M.nbr[c * 6 + d]; if (v < 0 || seen.has(v)) continue; seen.add(v); if (reach.has(v)) return Math.max(1, step - 1); next.push(v); }
+    front = next; }
+  return max;
+} };
+const flood = (M, from, ok) => { const seen = new Set([from]), q = [from]; for (let i = 0; i < q.length; i++) for (let d = 0; d < 6; d++) { const v = M.nbr[q[i] * 6 + d]; if (v >= 0 && !seen.has(v) && ok(v)) { seen.add(v); q.push(v); } } return seen; };
+
+test('on 80 random maps the places and their gaps are the ones the plain way finds, and asking again gives the same', () => {
+  const W = world({ own: MAINLAND }); let seed = 11; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647; let seen = 0;
+  for (let k = 0; k < 80; k++) {
+    const R = 8 + Math.floor(rnd() * 20), C = 10 + Math.floor(rnd() * 34), wet = 0.2 + rnd() * 0.6, land = Array.from({ length: R * C }, () => rnd() > wet), M = makeMap(C, R, (r, c) => land[r * C + c]);
+    const cap = land.indexOf(true), own = land.flatMap((x, c) => x && (c === cap || rnd() > 0.25) ? [c] : []), owner = new Int32Array(M.N).fill(-1); for (const c of own) owner[c] = 0;
+    W.ctx.MAP = M; const T = { ...W.T, owner, list: [{ ...W.T.list[0], cap }] }, cells = W.ctx.mpCutLand(T)[0], ask = () => [...W.ctx.mpCutPlaces(T, 0, W.CS, cells, null)].map(p => [[...p.cells].sort((a, b) => a - b).join(), p.gap]).sort();
+    const mine = v => land[v] && owner[v] === 0, reach = flood(M, cap, mine), want = [], done = new Set();
+    for (const c of own) if (!reach.has(c) && !done.has(c)) { const g = [...flood(M, c, mine)].sort((a, b) => a - b); g.forEach(x => done.add(x)); want.push([g.join(), WORN.gap(M, 36, g, reach)]); }
+    want.sort(); for (const again of ['', ', asked again']) assert.equal(JSON.stringify(ask()), JSON.stringify(want), 'map ' + k + again); seen += want.length;
+  }
+  assert.ok(seen > 500, seen + ' places compared');
+});
+test('the kept shape follows the land and the bridges: a bridge that opens or goes, and a new territory, are seen at once', () => {
+  const W = world(), { ctx, T, CS, n } = W, cells = ctx.mpCutLand(T)[0], ask = (t = T, land = cells) => ctx.mpCutPlaces(t, 0, CS, land, null).length;
+  assert.equal(ask(), 4); n.infra = [route('bridge', wetPath(at(4, 7), ISLET[0]))]; assert.equal(ask(), 3, 'the bridge joins the islet');
+  n.infra = []; assert.equal(ask(), 4, 'and without it the islet is cut off again');
+  const T2 = { ...T, owner: T.owner.slice() }; T2.owner[FAR[0]] = -1; assert.equal(ask(T2, ctx.mpCutLand(T2)[0]), 3, 'the far hex given up'); assert.equal(ask(), 4);
+  const a = ctx.mpCutPlaces(T, 0, CS, cells, null)[0]; CS.all.push({ c: a.cells[0], hi: 0, active: true, done: ['harbour'], nm: 'New' });
+  assert.equal(ctx.mpCutPlaces(T, 0, CS, cells, null).find(p => p.own.has(a.cells[0])).harbour, true, 'its cities and its bill are worked out each time');
+});

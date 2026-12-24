@@ -126,7 +126,7 @@ test('only a nation’s last capital ends it: the map, its wars, its fallen scre
   assert.equal(c.wrFallsAt(null).length, 2);assert.deepEqual(J(c.wrEndsAt(null).map(F => F.id)), ['s2']);assert.equal(c.wrEndsAt(null), c.wrEndsAt(null), 'kept');
   assert.equal(c.wrFellOf('v', { founded: 100 }, [MOVE]), null, 'a capital moved is no fall');
   assert.equal(c.wrFellOf('v', { founded: 100 }).id, 's2');
-  for (const k of ['const FL=wrEndsAt(TERR_AT),MV=new Map();', 'const FL=wrEndsAt(null).slice().reverse().slice(0,8);', "const f=wrEndsAt(null).find(x=>x.d===MON_FIRST.id)", 'const FL=wrEndsAt(null);if(monMemo.FL===FL'])
+  for (const k of ['const FL=wrEndsAt(TERR_AT),FM=wrFallsAt(TERR_AT).filter(F=>F.ni),MV=new Map(', 'const FL=wrEndsAt(null).slice().reverse().slice(0,8);', "const f=wrEndsAt(null).find(x=>x.d===MON_FIRST.id)", 'const FL=wrEndsAt(null);if(monMemo.FL===FL'])
     assert.ok(src.includes(k), k);
   /* a siege stands for the capital its nation has now */
   assert.match(fn('wrSiege'), /const cap=cellOf\(D\.loc\);/);assert.match(fn('wrSiege'), /if\(cap>=0&&x\.c!==cap\)continue;/);

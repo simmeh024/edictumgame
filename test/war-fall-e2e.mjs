@@ -255,6 +255,12 @@ check('D’s page lets Corve go, with a line in its record', await until(async (
 
 /* the first final assault: the government moves to Brill */
 const dCap = await capOf(A, ud), sD = await siege(ud, dCap);
+/* a hex beside the capital, taken first: a fall moves the capital's hex and no other (24 Dec 2026, VIT-71C8R) */
+const dSide = await A.evaluate(([id, c, b]) => { const T = G.WR2().territory(), i = T.byId[id];for (let d = 0; d < 6; d++) { const nb = G.MAP.nbr[c * 6 + d];if (nb >= 0 && nb !== b && T.owner[nb] === i && G.MAP.T[nb] >= 2) return nb; } return -1; }, [ud, dCap, cBrill]);
+const wSide = dSide >= 0 ? await fight(ud, dSide) : null;if (wSide && wSide.win) await takeHex(dSide, wSide);
+const dLand = () => A.evaluate(id => { const T = G.WR2().territory(), i = T.byId[id], out = [];for (let c = 0; c < T.owner.length; c++) if (T.owner[c] === i) out.push(c);return out; }, ud);
+check('A takes a hex beside Dornia’s capital', dSide >= 0 && await until(() => A.evaluate(c => { const T = G.WR2().territory(); return T.owner[c] === T.byId[G.S.uid]; }, dSide), 15000), { dSide, win: !!(wSide && wSide.win) });
+const dBefore = await dLand();
 check('A lays siege to Dornia’s capital', sD.ok && sD.doc.c === dCap, sD);
 check('the siege box tells where the government would go', await until(() => A.evaluate(id => { const T = G.WR2().territory(), x = T.list[T.byId[id]];return /moves to Brill, its biggest city/.test(window.EDICTUM_PROBE.CMV().wrFallWords(T, x)); }, ud), 15000));
 check('(a day passes)', (await admin('sieges/' + sD.id, { t: { integerValue: String(Date.now() - 25 * H) } })).status === 200);
@@ -266,6 +272,9 @@ check('the capital falls, and the government moves to Brill', !!(wm && wm.win &&
 await takeHex(dCap, wm, 'ctake');
 check('Dornia stays on A’s map, its capital on Brill’s hex', await until(() => A.evaluate(([id, c]) => { const T = G.WR2().territory(), i = T.byId[id];return i !== undefined && T.list[i].cap === c; }, [ud, cBrill]), 20000));
 check('the old capital is A’s, taken in war', await until(() => A.evaluate(c => { const T = G.WR2().territory();return T.owner[c] === T.byId[G.S.uid]; }, dCap), 15000));
+const dGone = await until(async () => { const L = new Set(await dLand()), g = dBefore.filter(c => c !== dCap && !L.has(c));return g.length ? null : { ok: 1 }; }, 15000);
+check('the rest of Dornia’s land stays Dornia’s', dBefore.length > 5 && !!dGone, { before: dBefore.length, after: (await dLand()).length });
+check('and the hex A took beside the old capital stays A’s', await A.evaluate(c => { const T = G.WR2().territory();return T.owner[c] === T.byId[G.S.uid] && T.occ[c] === 1; }, dSide));
 check('and the war goes on', await A.evaluate(id => G.WR2().warWith(id).war, ud));
 check('D’s page saves the move: Brill is its capital, the fall in its record', await until(async () => { const r = (await nationDoc(ud))?.rec;return r?.capital === 'Brill' && (r.log || []).some(l => l.k === 'cfled' && l.fx === 'Brill') && !(r.cities || []).some(x => x.c === dCap); }, 25000),
   JSON.stringify({ cap: (await nationDoc(ud))?.rec?.capital, log: ((await nationDoc(ud))?.rec?.log || []).slice(0, 3) }));
