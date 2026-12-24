@@ -1,4 +1,5 @@
-import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { HttpsError } from 'firebase-functions/v2/https';
+import { onCall } from './callable.js';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getFirestore, inCaller, perDb, dbName, FR_DB, inFr } from './db.js';
 import { WARM } from './warm.js';

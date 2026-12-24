@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
-import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { HttpsError } from 'firebase-functions/v2/https';
+import { onCall } from './callable.js';
 import { WARM } from './warm.js';
 import { Timestamp, FieldValue } from 'firebase-admin/firestore';
 import { getFirestore, defaultDb, isTestCaller, inCaller } from './db.js';
