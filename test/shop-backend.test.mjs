@@ -1166,10 +1166,10 @@ test('the Club’s rewards in Par Pari: joining opens every rank reached this se
   const at = PP.S1 + 5 * DAY;
   await config({ skew: at - Date.now() });
   const rungs = { s: 940, hi: 940, g: 3, top: 3, ss: 1, w: 9, l: 3, rr: [12, 9, 0] }, lad = async p => (await db.doc('ppLadder/' + p.uid).get()).data();
-  /* a prize of the Club's three days: a member on the desk, and the rewards stay closed; asked again, nothing is settled anew */
+  /* a free week of the Club, worked out as the nation buys a pack: a member on the desk, and the rewards stay closed */
   const T = await player();
   await db.doc('ppLadder/' + T.uid).set(rungs); await db.doc('shopPrize/' + T.uid).set({ d7: { pcl: at - DAY } }, { merge: true });
-  await call(T, { step: 'refresh' });
+  await hook('transaction.completed', pay((await call(T, { step: 'checkout', product: 'idpack' })).txn, { at }));
   let s = await shop(T.uid);
   assert.ok(s.vip && s.vip.until > at, 'its free week runs'); assert.deepEqual(s.cr, []); assert.equal(s.prc, undefined); assert.deepEqual((await lad(T)).rc || [0, 0, 0], [0, 0, 0]);
   /* one that pays: Season I's nine open at once, the preseason's twelve stay closed: it was no member as that ended */

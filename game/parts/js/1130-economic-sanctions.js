@@ -371,7 +371,7 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CUN=()=>({C
    day, dusk and night. The pictures are drawn once (/office/<room>.webp, the light in /office/fx_<room>_*.svg); the
    nation's own flags and arms and its leader, drawn from above out of the portrait editor's pieces (/office/leader-*.json),
    are laid over them in a picture made here (ofcOv). Vetoed, the edict comes back three days later. */
-const OFC_ID='ofc-seat',OFC_MIN=10,OFC_V='9',OFC_DIR='/office/';
+const OFC_ID='ofc-seat',OFC_MIN=10,OFC_V='10',OFC_DIR='/office/';
 /* [name, what the player goes into, what it is] */
 const OFC_ROOMS={
   oval:['Oval Office','office','An oval room with a partners desk, the flags either side of it and the rose garden through the windows: the room every republic is run from.'],

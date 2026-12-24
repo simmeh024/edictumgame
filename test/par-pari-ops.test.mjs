@@ -303,15 +303,16 @@ test('a reward at every rank-up: the page is told the ranks reached, a match rai
 test('the Club’s reward at a rank-up: a member’s opens with the match, everyone else’s waits; the free days open none; a Club back and a win’s scene only for who holds them; the mark turns to gold', async () => {
   await wipe(); const now = PP.START + 8 * DAY; await clockTo(now);
   const CR = PP_CLUB_RUNGS[0].at, up = { s: 795, g: 2, top: 2, hi: 795, w: 20, l: 14, ss: 0, rr: [7, 0, 0] }, fin = async p => ((await db.doc('finery/' + p.uid).get()).get('c') || []);
-  const M = await player('Clubland', { s: STATS(95) }), F = await player('Freeland', { s: STATS(95) }), T = await player('Trialand', { s: STATS(95) });
+  /* strong on every card of the day's theme, which is the one played: a win comes soon */
+  const M = await player('Clubland', { s: strongIn(now) }), F = await player('Freeland', { s: strongIn(now) }), T = await player('Trialand', { s: strongIn(now) });
   /* one is a member with six ranks open, one never was, one has the days that only show the Club */
   await db.doc('shop/' + M.uid).set({ cr: [{ s: now - DAY, e: now + 20 * DAY }], prc: [6, 0, 0], reg: 'meridian', vip: { status: 'active', until: now + 20 * DAY } });
   await db.doc('shop/' + T.uid).set({ cr: [], reg: 'meridian', vip: { status: 'active', until: now + 2 * DAY, d7: 1 } });
   await db.doc('finery/' + M.uid).set({ c: ['sh-hoplon'], reg: 'meridian' });
   for (const [p, rc] of [[M, [6, 0, 0]], [F, [0, 0, 0]], [T, [0, 0, 0]]]) await db.doc('ppLadder/' + p.uid).set({ ...up, rc });
   assert.deepEqual((await civic(M, { op: 'ppState' })).me.rc, [6, 0, 0], 'the page is told what is open');
-  /* a win at 795 Seals is a rank-up to Vellum I; each plays until it wins */
-  const rise = async p => { for (let i = 0; i < 12; i++) { const r = await civic(p, { op: 'ppPlay', p: [0, 1] }); if (r.me.rr[0] >= 8) return r; await db.doc('ppLadder/' + p.uid).set({ s: 795 }, { merge: true }); } throw new Error('no win in twelve matches'); };
+  /* a win at 795 Seals is a rank-up to Vellum I (8), one at 1,795 to Porphyry (18); each plays until it wins */
+  const rise = async (p, s = 795, to = 8) => { for (let i = 0; i < 12; i++) { const r = await civic(p, { op: 'ppPlay', p: [0, 1] }); if (r.me.rr[0] >= to) return r; await db.doc('ppLadder/' + p.uid).set({ s }, { merge: true }); } throw new Error('no win in twelve matches'); };
   const m = await rise(M), f = await rise(F), t = await rise(T);
   assert.equal(m.me.rc[0], m.me.rr[0], 'the answer to the match says it is open'); assert.deepEqual((await ladder(M)).rc, m.me.rc);
   assert.deepEqual((await db.doc('shop/' + M.uid).get()).get('prc'), m.me.rc, 'and the Shop’s record keeps it');
@@ -321,8 +322,8 @@ test('the Club’s reward at a rank-up: a member’s opens with the match, every
   await rejects(civic(F, { op: 'ppDesign', cd: { w: 'paradehelm' } }), 'pp_club'); await rejects(civic(M, { op: 'ppDesign', cd: { a: 'gold' } }), 'pp_club');
   assert.equal((await civic(M, { op: 'ppDesign', cd: { w: 'paradehelm' } })).cd.w, 'paradehelm');
   /* Porphyry: the sword beside its name is of gold for the member, of wood for the other */
-  for (const p of [M, F]) await db.doc('ppLadder/' + p.uid).set({ s: 1810, g: 6, top: 6, hi: 1810 }, { merge: true });
-  const m2 = await civic(M, { op: 'ppPlay', p: [0, 1] }), f2 = await civic(F, { op: 'ppPlay', p: [0, 1] });
+  for (const p of [M, F]) await db.doc('ppLadder/' + p.uid).set({ s: 1795, g: 5, top: 5, hi: 1795, rr: [17, 0, 0] }, { merge: true });
+  const m2 = await rise(M, 1795, 18); await rise(F, 1795, 18); const f2 = await civic(F, { op: 'ppPlay', p: [0, 1] });
   assert.deepEqual(m2.me.rc, [18, 0, 0]); assert.equal(f2.match.A.pf, 1); assert.equal(f2.match.A.cg, undefined);
   assert.equal((await civic(M, { op: 'ppDesign', cd: { a: 'gold' } })).cd.a, 'gold');
   const m3 = await civic(M, { op: 'ppPlay', p: [0, 1] }); assert.equal(m3.match.A.pf, 1); assert.equal(m3.match.A.cg, 1, 'the gold sword');

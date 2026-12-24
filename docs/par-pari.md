@@ -948,7 +948,7 @@ not list (`pp_club`), and a card design loses one whose reward is gone.
 the pieces into the game and lends the rest what it needs; `game/parts/css/2026-12-30-par-pari-club.css` has the cards,
 papers and seals. Two lazy pages: `game/lazy/pcart.js` draws every piece and scene (from the game's drawing kit,
 `PZ_KIT`), and `game/lazy/ppclub.js` is the room, the pop-up's half, the Shop's page and the visitor's, with their styles.
-The headwear from above, for the Office, is in `scripts/office-leader-pieces.mjs` (45 to 47).
+The headwear from above, for the Office, is in `scripts/office-leader-pieces.mjs` (46 to 48).
 Tests: `test/par-pari-club.test.mjs` (the rule and the lists), `test/par-pari-ops.test.mjs` and
 `test/shop-backend.test.mjs` (with the server), `test/par-pari-club-e2e.mjs` (the pages, on a desktop and a phone).
 
