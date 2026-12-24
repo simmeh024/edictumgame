@@ -213,7 +213,8 @@
       else if (x.k === 'leave') L.push(give ? `You leave ${esc(x.nm || 'the alliance')}${over ? '' : ' at once'}, and may not join it again before ${when(until || c.a)}.` : `${to} leaves ${esc(x.nm || 'the alliance')}, and may not join it again before ${when(until || c.a)}.`);
       else L.push(give ? 'The region’s news carries your apology.' : `The region’s news carries the apology of ${to}.`);
     }
-    L.push(`Neither of you can send the other a casus belli before ${when(until || c.a)}.`);
+    /* in a war the truce says it (giveBody, and the box and the card of the peace) */
+    if (!until && !(c.g && c.g.war)) L.push(`Neither of you can send the other a casus belli before ${when(c.a)}.`);
     return `<ul class="cas-then cas-does">${L.map(t => `<li>${t}</li>`).join('')}</ul>`;
   }
   /* the reparations of a share of the stock now, with what is set aside for either answer to it already (casAside) */
@@ -254,7 +255,7 @@
     const f = CCB.f, c = inOf(f.c), C = K(); if (!c || C.casAnswerWhy(c, S.uid, 'give', Date.now(), warOf(c))) return `<p>${c ? gone(c) : 'It has ended already.'}</p><div class="row cas-foot"><button type="button" class="btn" id="cas-close" data-cas="close">Close</button></div>`;
     const war = atWar(c), W = warOf(c), who = esc(casName(c.u, c.un)), left = leftOf(c, c.m), has = war ? C.casTaken(c.m, W).length : 0;
     const pa = payNow(c, c.m), stop = giveStop(c), may = !C.casAnswerWhy(c, S.uid, 'offer', Date.now()), until = war ? Math.max(c.a, Date.now() + W.T.r) : 0;
-    return `<p>You do all that ${who} demands, and ${war ? 'the war is over at once' : 'there is no war'}:</p>${has ? `<p>${who} keeps the ${has === 1 ? 'hex' : has + ' hexes'} of them it has taken already.</p>` : ''}${effects(c, left, pa, until)}${war ? `<p class="cas-sum">A truce holds between you until ${when(until)}.</p>` : ''}${stop ? `<p class="war-msg" role="alert">${esc(stop)}</p>` : ''}
+    return `<p>You do all that ${who} demands, and ${war ? 'the war is over at once' : 'there is no war'}:</p>${has ? `<p>${who} keeps the ${has === 1 ? 'hex' : has + ' hexes'} of them it has taken already.</p>` : ''}${effects(c, left, pa, until)}${war ? `<p class="cas-sum">A truce holds between you until ${when(until)}. Until then neither of you can send the other a casus belli or begin a war.</p>` : ''}${stop ? `<p class="war-msg" role="alert">${esc(stop)}</p>` : ''}
       ${foot(f, 'cas-give', 'giveNow', war ? 'Accept the demands' : 'Give in', stop)}${may ? `<button type="button" class="btn ghost" data-cas="counter" data-id="${esc(c.id)}">Make a counter-offer…</button>` : ''}<button type="button" class="btn ghost" id="cas-close" data-cas="close">Cancel</button></div>`;
   }
   const offered = (f, c) => Object.keys(K().CAS_DEMANDS).filter(k => f.on[k]).map(k => { const x = K().casOfKind(c.m, k) || { k }; return k === 'hex' ? { k, c: [...f.hex] } : x.n ? { k, n: f[k] } : { ...x }; });

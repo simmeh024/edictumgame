@@ -152,6 +152,7 @@ const again = await O.evaluate(id => window.claude.use('civic').then(a => a.requ
 check('the server refuses the next casus belli while the truce holds', /ca_cas_truce/.test(JSON.stringify(again)) || /truce/.test(again.msg || ''), JSON.stringify(again));
 await O.evaluate(id => { const n = G.clone(G.S.nation); n.wars = { ...(n.wars || {}), [id]: { t: Date.now(), g: 'c' } }; n.motto = 'Kept all the same'; G.commit(n); G.PG.saveSoon(); }, EVEN);
 check('and the next war with its save, taken back out of the record', await until(async () => { const r = await mineRec(); return r.motto === 'Kept all the same' && !((r.wars || {})[EVEN]?.t > won.x - D); }, 30000), JSON.stringify([((await mineRec()) || {}).wars, await O.evaluate(() => G.S.nation.wars)]));
+await visit(EVEN); check('the truce still shows', await until(async () => /A truce holds until/.test(await box()) && !(await O.$('.rel-card [data-cas="open"]')), 15000), await box());
 await O.reload(); await ready(O); await until(() => O.evaluate(() => window.EDICTUM_PROBE.caWars.CWR.a.size === 1), 20000); await sleep(4000);
 check('the card does not come back', !(await O.$('#cas-dlg')), await dlg());
 

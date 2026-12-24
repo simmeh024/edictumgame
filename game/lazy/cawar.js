@@ -55,15 +55,17 @@
   }
   function box(h, W) {
     if (W.st === 'war') return h.replace(/(<div class="war-box[^"]*"><p class="war-k">[\s\S]*?<\/p>)/, m => `${m}<div class="cwr" data-ca="ca1">${bar(W)}${facts(W)}${ends(W)}${accept(W)}</div>`);
+    /* accepted: the box of the settlement above says so already (cacasus.js) */
+    if (W.pc.w === 'give' && /<p class="war-k">Demands accepted</.test(h)) return h;
     return h.replace(/<p>A truce holds until /, m => `<p class="war-k">${CWR_ENDS[W.pc.w]}</p><p data-ca="ca1">${why(W)}</p>${m}`);
   }
 
   /* ── the sealed peace ── */
   const SEAL = '<svg class="cwr-seal" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 38l-6 22 10-5 6 8 5-20zM44 38l6 22-10-5-6 8-5-20z"/><circle cx="32" cy="26" r="22"/><circle class="in" cx="32" cy="26" r="16"/><path class="leaf" d="M32 36V19M32 24c-5 0-8-3-8-7 5 0 8 3 8 7zM32 24c5 0 8-3 8-7-5 0-8 3-8 7zM32 32c-5 0-8-3-8-7 5 0 8 3 8 7zM32 32c5 0 8-3 8-7-5 0-8 3-8 7z"/></svg>';
   function pop(W) {
-    const { att, nm, won, lost } = side(W), U = casUI(), of = W.hex.length, foe = findNation(att ? W.d : W.a), me = S.nation, k = W.pc.w, c = CCB.out.get(W.c) || CCB.in.get(W.c), fl = (n, s) => n && n.flag ? `<span class="mflag">${flagSVG(n.flag, 'Flag of ' + s)}</span>` : '';
+    const { att, nm, won, lost } = side(W), U = casUI(), of = W.hex.length, foe = findNation(att ? W.d : W.a), me = S.nation, k = W.pc.w, c = CCB.out.get(W.c) || CCB.in.get(W.c), one = (n, s) => `<span class="cwr-side">${n && n.flag ? `<span class="mflag">${flagSVG(n.flag, 'Flag of ' + s)}</span>` : ''}<b>${esc(s)}</b></span>`;
     const title = k === 'held' ? (att ? 'Your demands are met' : `The war with ${nm} is over`) : k === 'give' ? `${nm} accepts your demands` : k === 'idle' && !att ? `You held out against ${nm}` : `The war with ${nm} is over`;
-    U.dialog('cas-pop cwr-card', 'Sealed peace', title, `${SEAL}<p class="cwr-pair">${fl(me, me.name)}<b>${esc(me.name)}</b><span>and</span>${fl(foe && foe.n, casName(att ? W.d : W.a, ''))}<b>${nm}</b></p>
+    U.dialog('cas-pop cwr-card', 'Sealed peace', title, `${SEAL}<p class="cwr-pair">${one(me, me.name)}<span>and</span>${one(foe && foe.n, casName(att ? W.d : W.a, att ? W.dn : W.an))}</p>
       <p class="cwr-kind">${CWR_ENDS[k]}</p><p>${why(W)}</p>${k === 'give' && c && c.g ? U.effects(c, U.agreed(c), c.g.pay) : ''}
       <dl class="cwr-dl"><div><dt>Began</dt><dd>${esc(fmtDate(W.at))}</dd></div><div><dt>Ended</dt><dd>${esc(fmtDate(W.pc.t))}</dd></div><div><dt>Battles won</dt><dd>You ${won}, ${nm} ${lost}</dd></div>${of ? `<div><dt>Demanded land held</dt><dd>${W.hn} of ${of} ${of === 1 ? 'hex' : 'hexes'}</dd></div>` : ''}</dl>
       <p class="cas-sum">${W.tu > Date.now() ? `A truce holds until ${when(W.tu)}. Until then neither of you can send the other a casus belli or begin a war.` : 'The truce is over.'}</p>

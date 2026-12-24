@@ -30,7 +30,8 @@ const cwrSpan=ms=>{const h=Math.round(ms/360000)/10;return h===1?'an hour':h<72?
 pairWar=(f=>function(a,b){
   const r=f.apply(this,arguments);if(!r||!cwrHere())return r;const W=cwrOf(a,b),pc=W&&W.st==='peace'?W.pc:null;
   if(r.war)return pc&&pc.t>=r.since?{war:false,peaceAt:pc.t,truceUntil:W.tu,srv:pc.w}:r;
-  return pc&&r.peaceAt&&pc.t>=r.peaceAt&&!r.fell&&!r.fade?{...r,truceUntil:W.tu,srv:pc.w}:r;
+  /* also when the records know of no war any more: one refused under this truce was taken back out of them */
+  return pc&&!(r.peaceAt>pc.t)&&!r.fell&&!r.fade?{...r,peaceAt:r.peaceAt||pc.t,truceUntil:W.tu,srv:pc.w}:r;
 })(pairWar);
 truceMs=(f=>function(a,b){
   const d=casHere()&&!NPC_SET.has(a)&&!NPC_SET.has(b)&&caCfg('war.truce');return typeof d==='number'?regMs(d*DAY):f.apply(this,arguments);
