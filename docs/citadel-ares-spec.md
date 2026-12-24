@@ -220,7 +220,8 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `casus.again` | Days before a nation can send the same nation another casus belli; the receiver may send one once it has run out | 14 days | #840 |
 | `casus.blame` | Days a casus belli that ended without a battle counts against its sender's reputation | 30 days | #840 |
 | `casus.stand` | Days a casus belli stands after that: a war with the other side may begin until then | 3 days | #840 |
-| `casus.window` | Hours the other side has to answer a casus belli before its war may begin | 2.5 hours | #840 |
+| `casus.wait` | Hours after which the time to answer a casus belli ends at the latest, when the other side does not open the game | 24 hours | #841 |
+| `casus.window` | Hours the other side has to answer a casus belli before its war may begin, from when it next opens the game | 2.5 hours | #840 |
 | `cmd.need` | Merit (days of service in the rank) a commander needs to become Brigadier, Major General, Lt. General, General | 5, 10, 20, 40 days | #801 |
 | `cmd.train` | Merit, in days, a division's commander earns when the division is raised a readiness grade (training) | 3 days | #801 |
 | `cmd.win` | Merit, in days, a division's commander earns for each victory in battle | 2 days | #801 |

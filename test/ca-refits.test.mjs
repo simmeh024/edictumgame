@@ -452,7 +452,8 @@ function game(db, { stock = { iron: 1e5, oil: 1e5, goods: 1e5 }, gold = 500, ove
   g.serve = q => { const f = q.op === 'caRefit' ? [Rf.refitPlace, C.rfInput] : q.op === 'caRefitOff' ? [Rf.refitCall, C.rfOffInput] : [Rf.refitKeep, C.rfKeepInput], x = f[1](q); assert.ok(x, 'a good request'); return db.runTransaction(tx => f[0](tx, db, { uid: 'nA', reg: REG, parts: OFF, cfg: conf(cfg), q: x, now: g.T, ...tools })); };
   vm.createContext(box);
   vm.runInContext(`function shell(){} function toast(t){TOAST(t);} function citiesView(){return '';}
-    function commit(n){const old=S.nation;for(const h of COMMIT_HOOKS)h(n,old,Date.now());S.nation=n;}\n` + ORDERS + '\n' + PART + '\n;this.X={COR,CRF,corCost,crfEsc,crfTake,crfDue,crfKeep,crfFollow,shell:()=>shell()};', Object.assign(box, { TOAST: t => g.toasts.push(t) }));
+    function casTick(){TICKS();} const casHere=()=>CAS.here,CCB=CAS,casUI=()=>CAS.ui; function go(v){S.view=v;WENT.push(v);} function tutGo(v,b,to){S.view=v;WENT.push(v+'#'+to);}
+    function commit(n){const old=S.nation;for(const h of COMMIT_HOOKS)h(n,old,Date.now());S.nation=n;}\n` + ORDERS + '\n' + PART + '\n;this.X={COR,CRF,corCost,crfEsc,crfTake,crfDue,crfKeep,crfFollow,crfOld,crfGo,casTick:()=>casTick(),shell:()=>shell()};', Object.assign(box, { CAS: g.cas = { here: true, in: new Map(), ui: null }, WENT: g.went = [], TICKS: () => (g.ticks = (g.ticks || 0) + 1), TOAST: t => g.toasts.push(t) }));
   const lazy = (n, G) => { const b = { window: {}, Date: date, crypto: webcrypto, document: box.document }; b.window.claude = box.window.claude; vm.createContext(b); vm.runInContext(read(`game/lazy/${n}.js`), b); return b.window.EdictumLazy[n](G); };
   for (const n of ['carefitcore', 'caordercore', 'cadivcore']) mods[n] = lazy(n, {});
   const none = {}; for (const k of ['cabPaid', 'cabLack', 'pol', 'maxReady', 'READY_BASE', 'RESERVE_READY', 'rsFxN', 'CMR', 'MAP', 'placePhrase', 'cmrDue']) none[k] = null;
@@ -573,6 +574,33 @@ test('Keep current: the next battalion behind when a bay is free and the stock p
   g.sync(); await g.ui.setKeep('D1', false); g.sync(); g.X.shell(); assert.equal(g.stopped, true); assert.equal(g.CRF.key, '');
   /* another’s nation, a preview, the save not read yet, ca1 off: nothing goes in, nothing is taken */
   for (const o of [{ OBS: true }, { PV: true }, { caHere: () => false }, 'ownIn']) { const x = game(world({ div: { kc: true }, army: { rfo: [{ id: 'cfAAAAAAAAAA_0', r: { iron: 9 }, t: 1 }] } }), typeof o === 'object' ? { over: o } : {}); if (o === 'ownIn') x.S.ownIn = false; x.S.db = { collection: () => assert.fail('followed') }; x.X.shell(); await turn(); assert.deepEqual([x.asks.length, x.stock().iron], [0, 1e5]); }
+});
+
+test('the pop-up of a casus belli: a button for refits when a division at home is behind, the designs followed for it while one stands', async () => {
+  const lists = g => (g.S.db = { collection: c => ({ limit: () => ({ as: n => (g.followed = [c, n], { onSnapshot: f => { g.des = f; return () => { g.followed = null; }; } }) }) }) }, g);
+  const des = db => ({ docs: [...db.store.entries()].filter(([p]) => /\/des\//.test(p)).map(([p, r]) => ({ id: p.split('/').pop(), data: () => J(r) })) }), sent = (st = 'on', more = {}) => new Map([['c1', { id: 'c1', u: 'foe', d: 'nA', open: true, st, ...more }]]);
+  const db = world(), g = lists(game(db)); g.X.COR.des = null;
+  g.X.shell(); assert.deepEqual([g.followed, g.X.crfOld()], [undefined, false], 'nobody threatens it: nothing followed, and nothing known');
+  /* one comes in, without the page being drawn */
+  g.cas.in = sent(); g.X.casTick(); assert.deepEqual([g.ticks, g.followed], [1, ['caForces/nA/des', 'ca.refit-designs']]); assert.equal(g.X.crfOld(), false, 'the designs are not in yet');
+  /* its pop-up is up already when the designs come in: drawn again, once */
+  const popped = []; let has = false, gone = 0; g.cas.ui = { pop: (c, k) => { popped.push([c.id, k]); has = true; } };
+  g.box.document.getElementById = id => (id === 'cas-dlg' ? { dataset: { id: 'c1' }, querySelector: q => (q === '.cas-pop' ? {} : has ? {} : null), remove: () => gone++ } : null);
+  g.des(des(db)); assert.deepEqual([g.X.crfOld(), popped, gone], [true, [['c1', '']], 1]); g.des(des(db)); assert.equal(popped.length, 1);
+  /* over: no longer followed */
+  g.cas.in = new Map(); g.X.casTick(); assert.equal(g.followed, null);
+  for (const [m, on] of [[sent('war'), true], [sent('gave'), false], [sent('on', { open: false }), false]]) { g.cas.in = m; g.X.casTick(); assert.equal(!!g.followed, on); }
+  g.cas.in = sent(); g.cas.here = false; g.X.casTick(); assert.equal(g.followed, null);
+  /* when Refit all would do nothing there is no button: all current, in refit, marching, no factory, the base gone, in the reserve alone, no design read */
+  const old = (o, f) => { const d = world(o), x = game(d); if (f) f(x); return x.X.crfOld(); };
+  assert.equal(old(), true); assert.equal(old({ slots: [bat(LAND, { 6: 40 }), bat(RIF, { 2: 60 })] }), false); assert.equal(old({ slots: [bat(LAND, { 1: 1, 6: 39 })] }), true);
+  assert.equal(old({ div: { mr: 'm1' } }), false); assert.equal(old({ base: { bb: {} } }), false); assert.equal(old({ base: { bb: { armoury: { lv: 1 } } }, slots: [bat(LAND, { 1: 40 })] }), false); assert.equal(old({ div: { b: 'gone' } }), false);
+  assert.equal(old({ slots: [bat(LAND, { 6: 40 })] }), false, 'the reserve’s are not a division’s'); assert.equal(old({}, x => { x.X.COR.des = null; }), false);
+  const busy = world(); await place(busy, { d: 'D1' }); assert.equal(game(busy).X.crfOld(), false, 'all in refit');
+  /* the stub's factories are the rules' own, and a press leads to the divisions */
+  const src = PART.match(/const CRF_FAC=(\{[^}]*\})/)[1]; assert.deepEqual(J(vm.runInNewContext('(' + src + ')')), J(C.RF_FAC));
+  const w = game(world()); let drawn = false; const wait = []; w.box.setTimeout = f => { wait.push(f); return 1; }; w.box.document.getElementById = id => (drawn && id === 'cdv-sec' ? {} : null);
+  w.X.crfGo(); assert.deepEqual(w.went, ['cities']); wait.shift()(); assert.deepEqual(w.went, ['cities']); drawn = true; wait.shift()(); assert.deepEqual(w.went, ['cities', 'cities#cdv-sec']);
 });
 
 test('the stub: a refit that is done is asked for at once, once every thirty seconds; the saved record’s purse', async () => {

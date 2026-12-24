@@ -12,6 +12,7 @@ adds prestige, rank, resources or strength.
 | Black Friday Pack | `bfpack` | €1.99 | one payment, sold until 30 November 2026 23:59:59 UTC, optional (offered once its Paddle price is set) | the Midnight Tag shield (arms), the Night Owl as a charge (arms) and as an emblem (flag), the Midnight Sale card, SOLD stamp, Barcode pattern, Price Tag capital marker, Receipt letter paper, the epithet “the Bargain-Hunter” and the Midnight Gold accent (ten pieces, grantsV 5); giftable |
 | Retro Pack | `retropack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set; added 24 December 2026) | thirty-five pieces of the seventies (§ The Retro Pack): the Plectrum shield, the Winged Skate as charge and emblem, the Ribbon flag pattern, the Television Set frame, Coast Road at Sundown, a television tower, shag pile with a telephone cord for a border, the Test Card poster look, headphones and wide sunglasses, Airbrushed Chrome, the Sunken Lounge (`of-lounge`), the Roller Rink anthem style (`an-rink`) and four backs for the Par Pari cards; giftable |
 | Medieval Pack | `medpack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set; added 25 December 2026) | thirty-two pieces out of the margins of old books (§ The Medieval Pack): the Tracery shield, the crowned cat and the drumming cat, the Mantling flag pattern, the Abbey Gate frame, the Margin Parade card, a keep, ploughed strips with a castle wall for a border, Lapis Lazuli, the Mappa Mundi poster look, a mail coif and an oak-leaf crown, Champlevé Enamel and the siege piece, the Illuminated Initial round the motto, the Indenture paper, the Scriptorium (`of-scriptorium`), the Danse Macabre anthem style (`an-macabre`) and a back for the Par Pari cards; giftable |
+| Floating World Pack | `floatpack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set; added 24 December 2026) | thirty-two pieces out of old Japanese woodblock prints (§ The Floating World Pack): the Paper Fan shield, a tanuki clerk and a paper crane, the Great Wave flag pattern, the Hanging Scroll frame, the Office at Sea card, a five-storey pagoda, drifting mist with a vermilion bridge for a border, Wisteria, the Thirty-Six Views poster look, a sedge hat and a fox mask, Kintsugi and the Koban, the Shop Curtain behind the motto, the Autumn Grasses paper, the Tea House (`of-teahouse`), the Summer Festival anthem style (`an-matsuri`) and a back for the Par Pari cards; giftable |
 | Saga Pack | `sagapack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set; added 23 December 2026) | thirty pieces of the Norse north, one or more for almost every part of the nation (§ The Saga Pack): the Lindenwood shield, the Raven as charge and emblem, the Raven Banner flag pattern, the Stave Carving frame, Longships at Dawn, a stave church, birch land with a border of shields, the Runestone poster look, a wolf-fur cloak, Hacksilver, and the first complete office (`of-meadhall`) and the first anthem style (`an-skald`) the Shop sells; giftable |
 | Old Republic Pack | `orpack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set) | Scutum shield, Aquila (arms charge and flag emblem), Marble Senate card, Senatus Consultum stamp, Tessera banner pattern, Forum columns capital marker, Senate Vellum letter paper, the epithet “the August”, Imperial Purple accent; giftable |
 | Age of Sail Pack | `sailpack` | €2.99 | one payment, permanent, optional (offered once its Paddle price is set) | Rope-edge shield, Kraken (arms charge and flag emblem), Admiralty Chart card, Charted stamp, Wave Crest banner pattern, Lighthouse capital marker, Ship’s Log letter paper, the epithet “the Navigator”, Navy accent; giftable |
@@ -116,6 +117,7 @@ catalogue and from every place the game or the server asks whether a player is a
 | Black Friday Pack | `bfpack` | looks: shield, charge, emblem, card, stamp, banner, marker, letter paper, epithet, accent, two portrait pieces; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
 | Retro Pack | `retropack` | looks: thirty-five pieces, a complete office and an anthem style among them, four card backs where the other packs have one, and the first motto frame sold (`motto`, the Split-Flap Board) | Fine, for the reasons given under the Saga Pack. A motto frame is drawn round words the nation wrote itself, and nothing reads it. A card back is the side of the card nobody plays with: it changes no figure, no match and no reward, however many a nation has |
 | Medieval Pack | `medpack` | looks: thirty-two pieces, a complete office, an anthem style and a motto frame (`motto`, the Illuminated Initial) among them, one of every kind and two for the portrait | Fine, for the reasons given under the Saga Pack and the Retro Pack. The castle wall is a border line and the keep a marker: neither defends anything, and the page says nothing of the kind |
+| Floating World Pack | `floatpack` | looks: thirty-two pieces, a complete office, an anthem style and a motto frame (`motto`, the Shop Curtain) among them, one of every kind and two for the portrait | Fine, for the reasons given under the Saga Pack and the Medieval Pack. The bridge is a border line and carries nobody, and the mist hides nothing: a neighbour sees the same land and the same figures |
 | Saga Pack | `sagapack` | looks: thirty pieces, among them two kinds sold for the first time, read against the rule on 22 December 2026: a complete office for Redecorate (`office`: a floor, a wallpaper, a wall colour and furniture) and a style for the Anthem Studio (`anthem`) | Fine. An office is a picture of a room: no building, desk or edict reads its furniture. An anthem style is how a tune sounds: nothing reads the anthem but the pages that play it. The Studio itself and Redecorate stay free for everyone |
 | Old Republic Pack | `orpack` | looks, as the Black Friday Pack's kinds (a legionary's helmet among the portrait pieces); a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
 | Age of Sail Pack | `sailpack` | looks, the same kinds (a Kraken, a Lighthouse marker, a captain's coat); a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
@@ -454,6 +456,7 @@ Customise › Map. A new kind with a row in `shopFineryHTML` (0670) also needs i
 | Black Friday Pack | Price Label `np-pricetag` | The Night Shop `mo-shop` | Bar Code `pb-barcode` | 15 |
 | Retro Pack | Embossed Tape `np-tape` | The Jukebox `mo-jukebox` | Double Album `pb-album`, Mirror Ball `pb-mirror`, Flower Power `pb-flower`, Lava Lamp `pb-lava` | 35 |
 | Medieval Pack | Speech Scroll `np-scroll` | The Unfinished Cathedral `mo-cathedral` | The Drummer `pb-drummer` | 32 |
+| Floating World Pack | Paper Lantern `np-lantern` | The Moon Rabbits `mo-moonrabbits` | Two Carp `pb-twocarp` | 32 |
 | Saga Pack | Runestone Band `np-runestone` | The World Tree `mo-worldtree` | Two Ravens `pb-ravens` | 30 |
 | Valentine’s Pack | Satin Ribbon `np-ribbon` | The Rose `mo-rose` | Paper Hearts `pb-hearts` | 15 |
 
@@ -494,6 +497,33 @@ lamp's fibres, the steel, the data page, the frontier post, the wax) are the laz
 - **The new price**: make it in Paddle on the same product (2.49 EUR, one payment, tax included, with the local prices of
   § Round five), then right after the pull request is live `set-paddle.mjs --add-price idpack=<new>+<old>`, so a checkout
   opened before still settles.
+
+## The Floating World Pack (28 December 2026)
+
+Thirty-two pieces after old Japanese woodblock prints, €1.99, one for every kind the Shop sells and two for the portrait,
+drawn from one design sheet. The rules are `game/parts/js/2026-12-28-floating-world.js` (its kit of drawing tools is `FWK`),
+kept with the game (`@eager`) as the Medieval Pack's are; the large pictures (the great wave, the office at sea, the crane, the
+seal, the pagoda, the rabbits, the letter's grasses, the poster and the brushed words) are the lazy page `game/lazy/fwart.js`,
+and the card back is in `functions/parpari-core.js`. `test/floating-world.test.mjs` and `test/floating-world.mjs`.
+
+- **Nobody's print**: every wave, bridge and beast is drawn new after the manner of the time; no known print is copied. There
+  is no clan's or imperial crest, no shrine gate and no sun with rays in it, and Japanese stands only where it is right:
+  済 (dealt with) on the clerk's stamp, 祭 (festival) on a lantern and 浮世 (the floating world) on the print's seal.
+- **The clerk**: a tanuki in office runs through the pack: the charge on the arms, the boat of the nation card, the scene in
+  the Shop, the stamp on a letter, and asleep on the good cushion in the Tea House.
+- **The land's edge**: the Vermilion Bridge (`tb-redbridge`) is the Medieval Pack's closed line (`mdLoops`) with a railing on it
+  and a capped post at every second corner; far out it is a plain red line. The mist (`te-mist`) is one tile laid over the
+  whole map, so it stands still while the map moves.
+- **The poster**: where the other looks say "A map of …", this one says "Thirty-Six Views of …"; the sheet behind the map is a
+  picture, and without it (no connection) the poster is a plain sheet with its thin line.
+- **Words**: cut as outlines from Yuji Syuku, Yuji Boku, New Tegomin and Kaisei Tokumin (all open, SIL OFL); no typeface is
+  loaded for them.
+- **An office**: the Tea House (`OFC_GIFT_SETS.teahouse`), its sleeping official the signature. Six more pieces stand among the
+  Extras.
+- **An anthem style**: Summer Festival, held as Skald's Hall is (docs/anthem.md).
+- **The portrait**: headwear 44 (the sedge hat) and detail 34 (the fox mask), from the side in the part and from above in
+  `scripts/office-leader-pieces.mjs`.
+- **On sale**: as the Medieval Pack was: `set-paddle.mjs --add-price floatpack=…` after the pull request is live.
 
 ## The Medieval Pack (25 December 2026)
 

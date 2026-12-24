@@ -151,6 +151,11 @@ The Cities page's **Divisions** show, for a nation with a base:
 - on a division's card: the price and the time of all its battalions that are behind, then **Refit all**; what a refit holds
   back meanwhile; **Keep current**; and **Call off all** when more than one is under way.
 
+The pop-up of a casus belli against the nation, and of the war it led to (`docs/ca-casus.md`), has **Refit your
+divisions** among what can be done now, which leads there. It is there only when Refit all would have something to do
+(`crfOld`): a division at home with a battalion behind, not in refit, and the factory for it at the base. To know that, the
+designs are followed while such a casus belli stands. When they come in after the pop-up opened, it is drawn again.
+
 ## Dark
 
 The ops are Citadel Ares 1's (`CA_OPS`), so the callable refuses them (`ca_off`) outside the Forbidden Reach while the
@@ -171,7 +176,7 @@ switch is off; `forcesGate`, `forcesSet`, `ledgerSeal` and `dueAdd` refuse again
 | Keep current set | 4 + the bases | 1 |
 | A refit done | the ledger's head, the public summary, the army record and the bases | 3 (the army record, the ledger's head and page), and the event itself |
 | A factory raised a level | 1 more than before (the army record) | 1 + 2 for each battalion that moves up, if any does |
-| A game open with Keep current on | the designs | 0 |
+| A game open with Keep current on, or a casus belli against the nation | the designs | 0 |
 
 ## Tests
 

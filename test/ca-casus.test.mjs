@@ -9,7 +9,9 @@
 //     where the lever is off a war is declared as before;
 //   - what ends one: no war, or a war without a battle, costs the sender's reputation; a battle, or a nation gone, nothing;
 //   - the reputation it leaves, the same on the server and in the game;
-//   - the page: the form, the pop-up, the war box, the countdown, the headline, a refused war taken back;
+//   - the time to answer follows the defender (#841): the shortest and the longest, none for a nation nobody has played for
+//     14 days, one on Leave as an active one; its game tells the server it is open; the sender alone sees its clock;
+//   - the page: the form and what it says of a war that starts at once, the pop-up and its ready actions, the war box, the countdown, the headline, a refused war taken back;
 //   - dark: a ca1 op of the lever group cb, refused in a real region while the part is off.
 // On the emulators: test/ca-casus-store.test.mjs; in a browser: test/ca-casus-e2e.mjs (npm run test:ca-casus).
 //   node --test test/ca-casus.test.mjs   (in npm run test:fx)
@@ -26,6 +28,7 @@ import * as Rep from '../functions/reputation-rules.js';
 import { ledgerEmpty, LEDGER_KINDS } from '../functions/ca-ledger.js';
 import { regionLand } from '../functions/ca-bases.js';
 import { CA_GROUPS, CA_OPS, caGroupOf, caLvOf, caPartOf, caPartsOf } from '../functions/ca-gate.js';
+import { fadeClock, fadeStage } from '../functions/fade-rules.js';
 import { regionMs } from '../functions/forbidden.js';
 import { valueError } from '../functions/ca-config-core.js';
 import { warLetter } from '../functions/mail-core.js';
@@ -90,14 +93,19 @@ function world({ a = {}, b = {}, reg = REG, more = {} } = {}) {
 }
 const get = (db, p) => db.store.get(p), put = (db, p, more) => db.store.set(p, { ...db.store.get(p), ...more });
 const rec = (db, u, f) => { const d = get(db, 'nations/' + u), j = JSON.parse(d.j); f(j); put(db, 'nations/' + u, { j: JSON.stringify(j) }); };
-const send = (db, { uid = 'nA', d = 'nB', id = ID, r = 'border', m = SORRY, now = NOW, reg = REG, parts = OFF, cfg = conf(), npc } = {}) =>
-  db.runTransaction(tx => K.casusSend(tx, db, { uid, reg, parts, cfg, q: C.casInput({ id, d, r, m }), npc, now, dueAdd: R.dueAdd }));
+/* sent, and opened by the other side at once, so that its time to answer runs from now (#841); open: false leaves it as it
+   is while that side is away */
+const see = (db, uid, { id = ID, now = NOW, reg = REG, parts = OFF } = {}) => db.runTransaction(tx => K.casusSeen(tx, db, { uid, reg, parts, id, now, dueAdd: R.dueAdd, dueDrop: R.dueDrop }));
+const send = async (db, { uid = 'nA', d = 'nB', id = ID, r = 'border', m = SORRY, now = NOW, reg = REG, parts = OFF, cfg = conf(), npc, nw, open = true } = {}) => {
+  const a = await db.runTransaction(tx => K.casusSend(tx, db, { uid, reg, parts, cfg, q: C.casInput({ id, d, r, m, nw }), npc, now, dueAdd: R.dueAdd }));
+  return open && !npc && !a.dup ? { ...a, casus: await see(db, d, { id, now, reg, parts }) } : a;
+};
 const refused = (p, c, m) => assert.rejects(p, e => code(e) === c && (!m || m(e)), c);
 
 test('sent: one public document with its times, sealed in the sender’s ledger, with the event that ends it', async () => {
   const db = world({ b: { rec: { loc: { r: 0, c: 0 }, cities: [{ c: LAND[3], nm: 'Porto', id: 'x' }] } }, more: { 'alliances/al1': { reg: REG, name: 'The Pact', mem: { nB: {} }, npc: {} } } });
-  const r = await send(db, { m: [{ k: 'leave', a: 'al1' }, { k: 'city', c: LAND[3] }, { k: 'hex', c: [LAND[1], LAND[2]] }] });
-  const c = get(db, 'caCasus/' + ID), T = C.casTimes(VALS, NOW, fr);
+  const r = await send(db, { m: [{ k: 'leave', a: 'al1' }, { k: 'city', c: LAND[3] }, { k: 'hex', c: [LAND[1], LAND[2]] }], open: false });
+  const c = get(db, 'caCasus/' + ID), T = C.casTimes(VALS, NOW, fr, 'away');
   assert.deepEqual(c, { v: 1, t: NOW, reg: REG, p: 'nA~nB', u: 'nA', un: 'Ardent', d: 'nB', dn: 'Brask', r: 'border', m: [{ k: 'hex', c: [LAND[1], LAND[2]] }, { k: 'city', c: LAND[3], nm: 'Porto' }, { k: 'leave', a: 'al1', nm: 'The Pact' }],
     at: NOW, ...T, st: 'on', live: true, open: true, cv: 9, due: c.due }, 'the names are the server’s own');
   assert.deepEqual(r, { ok: true, casus: { ...c, id: ID } });
@@ -273,9 +281,9 @@ test('a nation gone, founded again or moved, or the lever off: void, and nobody 
   const db = world(); await send(db); await run(db, T.x, { lv: LV_OFF }); assert.equal(cas(db).st, 'void');
   /* a computer nation pays nothing */
   const n = world(); await n.runTransaction(tx => K.casusFromNpc(tx, n, { x: { id: 'npc-x', name: 'Abacus' }, uid: 'nB', name: 'Brask', reg: REG, parts: OFF, cfg: conf(), now: NOW, dueAdd: R.dueAdd }));
-  const id = [...n.store.keys()].find(k => k.startsWith('caCasus/')); assert.match(id, /^caCasus\/cb[A-Za-z0-9]{10}$/);
+  const id = [...n.store.keys()].find(k => k.startsWith('caCasus/')), last = n.store.get(id).x; assert.equal(last, C.casTimes(VALS, NOW, fr, 'away').x); assert.match(id, /^caCasus\/cb[A-Za-z0-9]{10}$/);
   assert.deepEqual([n.store.get(id).u, n.store.get(id).d, C.casDemands(n.store.get(id).m).length], ['npc-x', 'nB', 3]);
-  const r = await run(n, T.x); assert.equal(r.ev[0].ok, true, r.ev[0].why); assert.equal(n.store.get(id).st, 'idle'); assert.equal(n.store.get('caPublic/npc-x'), undefined);
+  const r = await run(n, last); assert.equal(r.ev[0].ok, true, r.ev[0].why); assert.equal(n.store.get(id).st, 'idle'); assert.equal(n.store.get('caPublic/npc-x'), undefined);
 });
 
 test('a nation that is gone takes its casus belli with it', () => {
@@ -302,18 +310,87 @@ test('the letter and the push: who, why, what, and until when', () => {
 
 /* ── dark, and what is where ── */
 test('dark: a ca1 op of the lever group cb; its numbers; its records; its document public and the server’s alone', () => {
-  assert.ok(CA_OPS.ca1.includes('caCasus')); assert.equal(caPartOf('caCasus'), 'ca1'); assert.equal(caGroupOf('caCasus'), 'cb'); assert.deepEqual([...CA_GROUPS.cb.ops], ['caCasus', 'caCasusAns']);
-  for (const k of Object.values(C.CAS_CFG)) { const e = SCHEMA.entries[k]; assert.ok(e && e.issue === 840 && e.part === 'ca1' && !valueError(e, e.def), k); }
+  assert.ok(CA_OPS.ca1.includes('caCasus')); assert.equal(caPartOf('caCasus'), 'ca1'); assert.equal(caGroupOf('caCasus'), 'cb'); assert.deepEqual([...CA_GROUPS.cb.ops], ['caCasus', 'caCasusAns', 'caCasusSee']); assert.ok(CA_OPS.ca1.includes('caCasusSee') && caPartOf('caCasusSee') === 'ca1' && caGroupOf('caCasusSee') === 'cb');
+  for (const k of Object.values(C.CAS_CFG)) { const e = SCHEMA.entries[k]; assert.ok(e && e.issue === (k === 'casus.wait' ? 841 : 840) && e.part === 'ca1' && !valueError(e, e.def), k); }
   assert.equal(LEDGER_KINDS.casus.type, 'record');
   for (const f of ['firestore.rules', 'firestore.forbidden.rules']) { const m = read(f).match(/match \/caCasus\/\{id\} \{([\s\S]*?)\n {4}\}/); assert.ok(m, f); assert.match(m[1], /allow write: if (frIn\(\) && \()?false\)?;/); }
   assert.deepEqual([...F.CA_VIEWS.public.fields], ['bases', 'title', 'sf', 'bl', 'wn']);
   assert.equal(read(OUT), current(), 'game/lazy/cacasuscore.js is current: node tools/ca-casus-lazy.mjs');
 });
 
+/* ── the time to answer follows the defender (#841) ── */
+test('the shortest and the longest time to answer: 2.5 hours from when it opens the game, 24 hours after it was sent at the latest', () => {
+  const t = C.casTimes(VALS, NOW, same, 'away'), c = { st: 'on', open: true, at: NOW, ...t }, open = h => C.casOpened(c, NOW + h * HOUR);
+  assert.deepEqual([t.w - NOW, t.x - t.w, t.a - NOW, t.aw, t.ws], [24 * HOUR, 3 * DAY, 14 * DAY, true, 2.5 * HOUR], 'as if it never opens the game');
+  for (const [h, w] of [[0, 2.5], [1, 3.5], [10, 12.5], [21.5, 24], [22, 24], [23.9, 24]]) {
+    const o = open(h); assert.equal((o.w - NOW) / HOUR, w, `opened after ${h} hours`); assert.deepEqual([o.x - o.w, o.a, o.aw, o.ws], [3 * DAY, t.a, undefined, 2.5 * HOUR], 'three days to begin the war all the same');
+    assert.equal(C.casOpened(o, NOW + (h + 0.5) * HOUR), o, 'opened once: no second time to answer');
+  }
+  assert.equal(open(24), c, 'its time is over'); assert.equal(C.casOpened(c, NOW - HOUR).w, NOW + 2.5 * HOUR, 'a clock that runs behind gives no less'); assert.equal(C.casOpened({ ...c, st: 'gave' }, NOW).st, 'gave');
+  const f = C.casTimes(VALS, NOW, fr, 'away'); assert.deepEqual([f.w - NOW, f.ws], [6 * HOUR, 2.5 * HOUR / 4], 'four times as fast in the Reach');
+  assert.equal(C.casTimes({ ...VALS, 'casus.wait': 1 }, NOW, same, 'away').w, NOW + 2.5 * HOUR, 'the longest is never less than the time to answer');
+  assert.equal(C.casTimes({ ...VALS, 'casus.wait': null }, NOW, same, 'away'), null);
+  /* no time at all */
+  const g = C.casTimes(VALS, NOW, same, 'gone'), n = { st: 'on', open: true, at: NOW, ...g }; assert.deepEqual([g.w, g.x, g.nw, g.aw], [NOW, NOW + 3 * DAY, true, undefined]);
+  assert.deepEqual([C.casPhase(n, NOW), C.casPhase(n, NOW - 1), C.casMayWar(n, NOW), C.casOpened(n, NOW)], ['ready', 'ready', true, n]);
+});
+
+test('no time to answer for a nation from Quiet on; one on Leave counts as active', () => {
+  const at = (days, rec = {}) => fadeStage(fadeClock({ founded: NOW - 200 * DAY, ...rec }, NOW - days * DAY, 0, NOW), NOW), w = (...a) => C.casWindow(at(...a), false), leave = { away: { a: NOW - 19 * DAY, b: NOW + 5 * DAY } };
+  assert.deepEqual([0, 1, 13.9].map(d => w(d)), ['away', 'away', 'away']); assert.deepEqual([14, 20, 26, 40].map(d => w(d)), ['gone', 'gone', 'gone', 'gone']);
+  assert.deepEqual([at(20), at(20, leave), w(20, leave)], ['quiet', 'active', 'away'], '20 days without play, 19 of them on Leave');
+  assert.equal(C.casWindow('quiet', true), '', 'a computer nation is always at its desk');
+  assert.deepEqual([at(26), at(36), at(46.5)].map(s => C.CAS_LOST.includes(s)), [true, true, true]); assert.equal(C.CAS_LOST.includes(at(20)), false);
+});
+
+test('the server: a war on a nation nobody has played for 14 days may begin at once, and none on one it has lost', async () => {
+  const w = (days, rec = {}) => { const db = world({ reg: REAL, b: { rec: { founded: NOW - 200 * DAY, ...rec } } }); put(db, 'nations/nB', { ts: { toMillis: () => NOW - days * DAY } }); return db; }, o = { reg: REAL, parts: ON, open: false };
+  let db = w(15), r = await send(db, o); assert.deepEqual([r.casus.w, r.casus.nw, r.casus.aw, r.casus.x], [NOW, true, undefined, NOW + 3 * DAY]);
+  const war = (db, now) => db.runTransaction(async tx => { const before = JSON.parse(get(db, 'nations/nA').j), n = { ...before, wars: { nB: { t: now } } }; const W = await K.casusWars(tx, db, { uid: 'nA', reg: REAL, before, n, ids: ['nB'], now, vals: VALS, parts: ON, lv: LV }); K.casusWarNote(tx, db, 'nA', { reg: REAL, parts: ON, ...W, now }); });
+  await war(db, NOW + 5); assert.equal(get(db, 'caCasus/' + ID).st, 'war', 'at once');
+  /* it comes back before the war: no time to answer, though it may still give in */
+  db = w(15); await send(db, o); const was = get(db, 'caCasus/' + ID); await see(db, 'nB', { reg: REAL, parts: ON, now: NOW + HOUR }); assert.deepEqual(get(db, 'caCasus/' + ID), was); assert.deepEqual(['give', 'offer'].map(a => C.casAnswerWhy(was, 'nB', a, NOW + 5)), ['', 'ca_cas_late']);
+  db = w(20, { away: { a: NOW - 19 * DAY, b: NOW + 5 * DAY } }); r = await send(db, o); assert.deepEqual([r.casus.w, r.casus.aw, r.casus.nw], [NOW + DAY, true, undefined], 'on Leave: active');
+  await assert.rejects(war(db, NOW + DAY - HOUR), e => code(e) === 'ca_war_casus'); await war(db, NOW + DAY); assert.deepEqual([get(db, 'caCasus/' + ID).st, get(db, 'caCasus/' + ID).aw], ['war', true], 'never opened: after 24 hours all the same');
+  for (const days of [26, 36]) await refused(send(w(days), o), 'ca_cas_fade');
+});
+
+test('the defender opens the game: its time runs from there, once, and the event that ends the war comes forward', async () => {
+  const db = world(), c0 = () => get(db, 'caCasus/' + ID); await send(db, { open: false }); const was = c0(), T = C.casTimes(VALS, NOW, fr, 'away'), now = NOW + HOUR;
+  assert.deepEqual(await see(db, 'nA', { now }), { ...was, id: ID }, 'its sender looks: nothing changes'); assert.deepEqual(c0(), was);
+  await assert.rejects(see(db, 'nC', { now }), e => code(e) === 'ca_cas_stale'); await assert.rejects(see(db, 'nB', { now, id: ID2 }), e => code(e) === 'ca_cas_stale'); await assert.rejects(see(db, 'nB', { now, reg: REAL }), e => code(e) === 'ca_cas_stale');
+  const r = await see(db, 'nB', { now }), c = c0(); assert.deepEqual([c.w, c.x, c.a, c.aw, c.ws, r.w], [now + fr(2.5 * HOUR), now + fr(2.5 * HOUR) + fr(3 * DAY), T.a, undefined, fr(2.5 * HOUR), c.w]);
+  assert.equal(get(db, 'caDue/' + was.due) === undefined || get(db, 'caDue/' + c.due).at === c.x, true); assert.deepEqual([...db.store.keys()].filter(k => k.startsWith('caDue/')).map(k => get(db, k).at), [c.x], 'one event, at its new last day');
+  await see(db, 'nB', { now: now + 60000 }); assert.deepEqual(c0(), c, 'once');
+  await refused(saveWar(db, { now: c.w - 6000 }), 'ca_war_casus'); await saveWar(db, { now: c.w }); assert.equal(c0().st, 'war');
+});
+
+test('the defender’s clock: from the hour its game keeps, for the sender alone, and not for one who hides when it is online', async () => {
+  const db = fakeDb({ 'nationx/nB': { j: JSON.stringify({ crz: 330 }) }, 'nationx/nC': { j: JSON.stringify({ crz: -300 }) }, 'nationp/nC': { j: JSON.stringify({ dmx: { on: 0 } }) }, 'nationx/nD': { j: JSON.stringify({ crz: 9999 }) }, 'nationx/nE': { j: '{' } });
+  db.getAll = (...rs) => Promise.all(rs.map(r => r.get()));
+  assert.deepEqual(await Promise.all(['nB', 'nC', 'nD', 'nE', 'nF'].map(u => K.casusClock(db, u))), [330, null, null, null, null]);
+  const src = read('functions/ca-casus.js'); assert.match(src, /const z = casus\.u === uid && casus\.st === 'on' && now <= casus\.x && !isNpc\(casus\.d\) \? await casusClock\(db, casus\.d\) : null;/); assert.doesNotMatch(src.slice(src.indexOf('export async function casusSend')), /crz:/, 'kept nowhere');
+});
+
+test('a computer nation’s: until the tester opens the game, or as if nobody had been there, with its war begun', async () => {
+  const from = war => { const db = world(); return db.runTransaction(tx => K.casusFromNpc(tx, db, { x: { id: 'npc-x', name: 'Abacus' }, uid: 'nB', name: 'Brask', reg: REG, parts: OFF, cfg: conf(), war, now: NOW, dueAdd: R.dueAdd })).then(r => r.casus); };
+  const a = await from(false), b = await from(true); assert.deepEqual([a.st, a.aw, a.w], ['on', true, NOW + 6 * HOUR]); assert.deepEqual([b.st, b.live, b.open, b.nw, b.w, b.wt, b.wb], ['war', false, true, true, NOW, NOW, 'npc-x']);
+  /* one of the tester's to a computer nation: 2.5 hours, or none when they ask for it; to a player nobody can */
+  assert.equal(C.casInput({ id: ID, d: 'npc-x', r: 'border', m: SORRY, nw: true }).nw, true); assert.equal(C.casInput({ id: ID, d: 'nB', r: 'border', m: SORRY, nw: true }).nw, undefined);
+  for (const [nw, w] of [[false, NOW + fr(2.5 * HOUR)], [true, NOW]]) { const r = await send(world(), { d: 'npc-x', npc: { name: 'Abacus' }, nw }); assert.deepEqual([r.casus.w, r.casus.nw === true, r.casus.aw], [w, nw, undefined]); }
+});
+
+test('the letter and the push say how its time to answer runs', () => {
+  const L = o => warLetter({ site: 'https://x.test', from: 'a@x.test' }, { to: 'b@x.test', kind: 'casus', by: 'Ardent', nation: 'Brask', at: NOW, reason: 'A border dispute', demands: 'hand over 2 hexes', tok: 'T', ...o });
+  for (const s of [L({ away: 2.5 * HOUR }).text, L({ away: 2.5 * HOUR }).html.replace(/<\/?b>/g, '')]) assert.match(s, /gives Brask 2\.5 hours from when you open the game, and until [^.]* UTC at the latest\./);
+  const g = L({ gone: true }); for (const s of [g.text, g.html]) { assert.match(s, /Nobody has played your nation for 14 days, so the war may begin at once\./); assert.doesNotMatch(s, /until/); }
+  assert.match(read('functions/ca-casus.js'), /away: c\.aw === true \? c\.ws : 0, gone: c\.nw === true/);
+});
+
 /* ── the page: game/parts/js/2026-12-23-ca-casus.js, game/lazy/cacasuscore.js and game/lazy/cacasus.js, on stand-ins
    (test/ca-casus-page.mjs) ── */
 test('the page: a war with a player begins with the form; a declaration from anywhere opens it', async () => {
-  const P = page(); assert.match(P.box2(), /A war with Brask &amp; Co begins with a casus belli: your reason, and demands it has 38 min to answer\./); assert.match(P.box2(), /data-cas="open" data-id="foe">Send a casus belli…/); assert.doesNotMatch(P.box2(), /war-ask/);
+  const P = page(); assert.match(P.box2(), /A war with Brask &amp; Co begins with a casus belli: your reason, and demands it has 38 min to answer, from when it next opens the game\./); assert.match(P.box2(), /data-cas="open" data-id="foe">Send a casus belli…/); assert.doesNotMatch(P.box2(), /war-ask/);
   P.S.confirmWar = 'foe'; assert.doesNotMatch(P.box2(), /war-declare/, 'the war picker’s confirmation too');
   P.X.declareWar('foe'); await settle(); assert.deepEqual(P.declared, []); assert.equal(P.S.confirmWar, null); assert.match(P.dlg().innerHTML, /role="dialog" aria-modal="true" aria-labelledby="cas-h"/); assert.match(P.dlg().innerHTML, /A casus belli for Brask &amp; Co/);
   P.X.declareWar('npc-1'); assert.deepEqual(P.declared, ['npc-1'], 'a computer nation as before');
@@ -323,11 +400,11 @@ test('the page: a war with a player begins with the form; a declaration from any
 });
 
 test('the page: the form: a reason, up to three demands, hexes on the map of the border, and what follows', async () => {
-  const P = page({ answer: q => ({ ok: true, casus: { ...C.casInput(q), id: q.id, reg: REG, p: 'foe~me', u: 'me', un: 'Ardent', d: 'foe', dn: 'Brask', at: NOW, ...C.casTimes(VALS, NOW, fr), st: 'on', live: true, open: true } }) });
+  const P = page({ answer: q => ({ ok: true, casus: { ...C.casInput(q), id: q.id, reg: REG, p: 'foe~me', u: 'me', un: 'Ardent', d: 'foe', dn: 'Brask', at: NOW, ...C.casTimes(VALS, NOW, fr, 'away'), st: 'on', live: true, open: true } }) });
   await P.X.casOpen('foe'); const first = P.dlg().innerHTML;
   assert.match(first, /id="cas-send" data-cas="send" disabled/); assert.match(first, /Choose your reason\./);
   for (const R of Object.values(C.CAS_REASONS)) assert.ok(first.includes(R.n), R.n); for (const D of Object.values(C.CAS_DEMANDS)) assert.ok(first.includes('<b>' + D.n + '</b>'), D.n);
-  assert.match(first, /has until <b>T\+38<\/b> to answer/); assert.match(first, /counts against your reputation until day 8/); assert.match(first, /You can send Brask &amp; Co no other before T\+5040\. Once this one has run out, Brask &amp; Co may send you one\./);
+  assert.match(first, /has <b>38 min<\/b> to answer from when it next opens the game, and until T\+360 at the latest\. Then either of you may begin the war, for 1080 min\./); assert.doesNotMatch(first, /at once|cas-nw/); assert.match(first, /counts against your reputation until day 8/); assert.match(first, /You can send Brask &amp; Co no other before T\+5040\. Once this one has run out, Brask &amp; Co may send you one\./);
   P.edit({ name: 'cas-r', value: 'land' }); assert.match(P.body, /Choose at least one demand\./);
   P.edit({ dataset: { k: 'hex' }, checked: true }); assert.match(P.body, /Choose the hexes you demand\./);
   const theirs = [...P.body.matchAll(/data-cas="hex" data-c="(\d+)"/g)].map(m => +m[1]); assert.ok(theirs.length > 15); assert.ok(theirs.every(c => P.T.owner[c] === 1 && c !== P.foe.cap && c !== at(5, 8)), 'theirs alone, no city'); assert.ok(theirs.some(c => c % COLS === 7), 'from the border on');
@@ -338,7 +415,7 @@ test('the page: the form: a reason, up to three demands, hexes on the map of the
   P.edit({ dataset: { k: 'city' }, checked: false }); P.edit({ dataset: { k: 'tribute' }, checked: true }); P.edit({ id: 'cas-tribute', value: '30' });
   P.press('send'); P.press('send'); await settle();
   assert.equal(P.asked.length, 1, 'one press'); assert.deepEqual({ ...P.asked[0], id: 0 }, { op: 'caCasus', id: 0, d: 'foe', r: 'land', m: [{ k: 'hex', c: theirs.slice(0, 2).sort((a, b) => a - b) }, { k: 'tribute', n: 30 }, { k: 'leave', a: 'al1' }] }); assert.match(P.asked[0].id, C.CAS_ID);
-  assert.equal(P.dlg(), null); assert.equal(P.toasts.at(-1), 'Sent. Brask & Co has until T+38 to answer.'); assert.match(P.box2(), /Casus belli: <b data-cas-t="\d+">38 min<\/b> to answer<\/p><p>You gave Brask &amp; Co until T\+38\./);
+  assert.equal(P.dlg(), null); assert.equal(P.toasts.at(-1), 'Sent. Brask & Co has 38 min to answer from when it next opens the game, and until T+360 at the latest.'); assert.match(P.box2(), /Casus belli: Brask &amp; Co has not seen it yet<\/p><p>It has <b>38 min<\/b> to answer from when it next opens the game, and until T\+360 at the latest\. You demand that it:/);
   /* refused: the server's words, the form kept, the same id again */
   let n = 0; const E = page({ answer: () => { n++; throw Object.assign(new Error(C.CAS_WHY.ca_cas_again), { code: 'ca_cas_again', details: { until: NOW + 600000 } }); } }); await E.X.casOpen('foe'); E.edit({ name: 'cas-r', value: 'insult' }); E.edit({ dataset: { k: 'sorry' }, checked: true }); E.press('send'); await settle(); E.press('send'); await settle();
   assert.match(E.body, /role="alert">You sent this nation a casus belli lately, or one between the two of you still stands\. You can send one T\+10\.</); assert.equal(n, 2); assert.equal(E.asked[0].id, E.asked[1].id);
@@ -393,4 +470,61 @@ test('the page is dark: nothing followed, drawn or sent while the part or its le
     const g = new Proxy({}, { get() { throw new Error('nothing is drawn'); } }); for (const L of P.box.MAP_LAYERS) L.draw({ g, T: P.T });
   }
   const off = page({ on: false }); off.box.CAB.sum.set('foe', { bl: NOW + DAY }); assert.equal(off.X.casBluff('foe'), 0); const on = page(); on.box.CAB.sum.set('foe', { bl: NOW + DAY }); assert.equal(on.X.casBluff('foe'), NOW + DAY);
+});
+
+/* ── the page: the time to answer follows the defender (#841) ── */
+const sentBack = who => q => ({ ok: true, casus: { ...C.casInput(q), id: q.id, reg: REG, p: 'foe~me', u: 'me', un: 'Ardent', d: q.d, dn: 'Brask', at: NOW, ...C.casTimes(VALS, NOW, fr, who), st: 'on', live: true, open: true } });
+test('the page: the planner says when a war starts at once, and the same press begins it', async () => {
+  const P = page({ fade: 'quiet', days: 16, allies: ['al-1', 'al-2'], answer: sentBack('gone') });
+  assert.match(P.box2(), /<b>Nobody has played Brask &amp; Co for 16 days: the war starts at once\.<\/b> Send your casus belli/); await P.X.casOpen('foe');
+  assert.match(P.dlg().innerHTML, /<p class="cas-now"><b>Nobody has played Brask &amp; Co for 16 days: the war starts at once\.<\/b>/); assert.match(P.dlg().innerHTML, /The war begins the moment you send it\. Its allies A nation, A nation will defend it\./); assert.match(P.dlg().innerHTML, />Send it and begin the war</);
+  P.edit({ name: 'cas-r', value: 'insult' }); P.edit({ dataset: { k: 'sorry' }, checked: true }); assert.deepEqual(P.declared, [], 'not before the press'); P.press('send'); await settle(); assert.deepEqual(P.declared, ['foe']); assert.equal(P.X.casReady('foe'), true);
+  /* only the server knew it: the war box offers the war, and nothing begins by itself */
+  const Q = page({ answer: sentBack('gone') }); await Q.X.casOpen('foe'); assert.doesNotMatch(Q.dlg().innerHTML, /at once/); Q.edit({ name: 'cas-r', value: 'insult' }); Q.edit({ dataset: { k: 'sorry' }, checked: true }); Q.press('send'); await settle();
+  assert.deepEqual(Q.declared, []); assert.equal(Q.toasts.at(-1), 'Sent. Nobody has played Brask & Co for 14 days, so the war may begin at once.'); assert.match(Q.box2(), /the war may begin[\s\S]*Nobody had played Brask &amp; Co for 14 days, so there was no time to answer\.[\s\S]*Begin the war…/);
+  /* one nobody may begin a war with any more: no form to send */
+  const L = page({ fade: 'neglect', days: 26 }); assert.doesNotMatch(L.box2(), /data-cas="open"/); assert.ok(L.box2().includes(C.CAS_WHY.ca_cas_fade.replace(/&/g, '&amp;')), L.box2()); await L.X.casOpen('foe'); assert.match(L.dlg().innerHTML, /id="cas-send" data-cas="send" disabled/); assert.doesNotMatch(L.dlg().innerHTML, /at once/);
+  /* a computer nation in the Reach: the tester may ask for it */
+  const N = page({ npc: true, answer: sentBack('gone') }), n = N.foe.id; await N.X.casOpen(n); assert.match(N.dlg().innerHTML, /id="cas-nw"><span><b>As if nobody had played it for 14 days/); assert.match(N.dlg().innerHTML, /has until <b>T\+38<\/b> to answer/);
+  N.edit({ id: 'cas-nw', checked: true }); assert.match(N.body, /for 14 days: the war starts at once/); N.edit({ name: 'cas-r', value: 'insult' }); N.edit({ dataset: { k: 'sorry' }, checked: true }); N.press('send'); await settle(); assert.equal(N.asked[0].nw, true); assert.deepEqual(N.declared, [n]);
+  N.box.REG.id = REAL; await N.X.casOpen(n); assert.doesNotMatch(N.dlg().innerHTML, /cas-nw/);
+});
+
+test('the page: the defender’s game tells the server it is open, only while somebody is at it, and then shows the pop-up', async () => {
+  const away = C.casTimes(VALS, NOW, fr, 'away'), make = o => { const P = page({ ...o, see: q => ({ ok: true, casus: { ...C.casOpened(P.c, P.clock.t), id: q.id } }) }); P.c = P.put({ ...away }, false); return P; };
+  const P = make(); P.pop(); assert.equal(P.dlg(), null, 'told first'); await settle(); assert.deepEqual(P.seen, [ID]); P.pop(); assert.match(P.dlg().innerHTML, /You have <b data-cas-t="\d+">38 min<\/b>, until T\+38\./); P.pop(); assert.equal(P.seen.length, 1);
+  assert.deepEqual(J(P.X.notes(NOW)).map(x => x.txt), ['Brask & Co has sent you a casus belli. You have until T+38 to answer its demands.']);
+  /* a game left open on a screen nobody looks at: not told, until somebody presses something */
+  const Q = make(); Q.clock.t = NOW + 11 * 60000; Q.pop(); await settle(); assert.deepEqual([Q.seen, Q.dlg()], [[], null]); Q.fire('pointerdown', { closest: () => null }); Q.pop(); await settle(); assert.equal(Q.seen.length, 1); Q.pop(); assert.match(Q.dlg().innerHTML, /until T\+49\./, '38 minutes from there');
+  /* the server cannot be reached: the pop-up all the same, with the latest it could be, and asked again after half a minute */
+  const E = page(); E.put({ ...away }, false); E.pop(); await settle(); E.pop(); assert.match(E.dlg().innerHTML, /You have 38 min to answer from the moment your game reaches the server, and until T\+360 at the latest\./); E.pop(); assert.equal(E.seen.length, 1); E.press('close'); E.clock.t += 31000; E.pop(); await settle(); assert.equal(E.seen.length, 2);
+  /* hidden, or looking on: nothing */
+  for (const f of [B => { B.document.hidden = true; }, B => { B.OBS = {}; }, B => { B.tabPassive = true; }]) { const H = make(); f(H.box); H.pop(); await settle(); assert.equal(H.seen.length, 0); }
+});
+
+test('the page: the pop-up’s ready actions, and the war it led to while its nation was away', async () => {
+  const labels = P => [...P.dlg().innerHTML.slice(P.dlg().innerHTML.indexOf('What you can do now')).split('</ul>')[0].matchAll(/>([^<>]+)<\/button>/g)].map(m => m[1]);
+  const P = page(); P.put({}, false); P.pop(); assert.deepEqual(labels(P), ['Make a counter-offer…', 'Give in…', 'Go to your divisions']); P.press('ready', { k: 'divs' }); assert.deepEqual([P.dlg(), P.went], [null, ['cities#cab-sec']]);
+  /* refits (#821), when a battalion is behind the current mark; in a war it led to as well */
+  const B = page({ old: true }); B.put({}, false); B.pop(); assert.deepEqual(labels(B), ['Make a counter-offer…', 'Give in…', 'Go to your divisions', 'Refit your divisions']); B.press('ready', { k: 'refit' }); assert.deepEqual([B.dlg(), B.went], [null, ['refit']]);
+  const N = page({ bases: 0 }); N.put({}, false); N.pop(); assert.deepEqual(labels(N), ['Make a counter-offer…', 'Give in…'], 'no base, no divisions');
+  /* away: the war had begun */
+  const W = page({ war: true }), c = W.put({ ...C.casTimes(VALS, NOW, fr, 'gone'), st: 'war', live: false, wt: NOW + 5, wb: 'foe' }, false); W.pop(); const h = W.dlg().innerHTML;
+  assert.match(h, /Brask &amp; Co is at war with you<\/h2>/); assert.match(h, /It came while you were away\. Brask &amp; Co began the war on day 0, with no time to answer, as nobody had played your nation for 14 days\./); assert.deepEqual(labels(W), ['Offer peace…', 'Go to your divisions']); assert.match(h, /data-cas="close" data-act="visit" data-id="foe">Offer peace…/);
+  W.press('close'); W.pop(); assert.equal(W.dlg(), null, 'once'); assert.deepEqual(J(W.X.notes(NOW)).map(x => x.txt), ['Brask & Co has sent you a casus belli. Nobody had played your nation for 14 days, so there was no time to answer.']); assert.ok(c);
+  /* after a time to answer too, though not when it is over, or this nation began it */
+  const U = page({ war: true }); U.put({ st: 'war', live: false, wt: NOW + 5, wb: 'foe' }, false); U.pop(); assert.match(U.dlg().innerHTML, /is at war with you/); assert.doesNotMatch(U.dlg().innerHTML, /while you were away/);
+  for (const [o, wb] of [[{ war: false }, 'foe'], [{ war: true }, 'me']]) { const X = page(o); X.put({ st: 'war', live: false, wt: NOW + 5, wb }, false); X.pop(); assert.equal(X.dlg(), null); }
+});
+
+test('the page: its sender waits for the defender, and sees what time it is there', async () => {
+  const away = C.casTimes(VALS, NOW, fr, 'away'), P = page({ see: q => ({ ok: true, casus: { id: q.id }, z: 330 }) }); const c = P.put({ ...away });
+  P.box2(); P.box2(); await settle(); assert.deepEqual(P.seen, [ID], 'asked once'); const off = 330 + new Date(NOW).getTimezoneOffset(), b = P.box2(); assert.ok(b.includes(`It is about <b data-cas-z="330">T+${off}</b> in Brask &amp; Co.`), b); assert.match(b, /has not seen it yet/); assert.equal(P.X.casOf('foe').w, c.w, 'its own document is the server’s to change');
+  P.X.declareWar('foe'); assert.equal(P.toasts.at(-1), 'Brask & Co and you have a casus belli between you. The war may begin once Brask & Co has opened the game and had its time to answer, and by T+360 at the latest.');
+  assert.equal(P.box.HAP_REGION_SOURCES[0](NOW)[0].txt, 'Ardent has sent Brask &amp; Co a casus belli, and waits for its answer until T+360 at the latest.'); assert.equal(P.box.DISPATCH_SOURCES[0]({ reg: REG, from: NOW - 5, to: NOW + DAY })[0].h, 'Ardent gives Brask & Co until T+360 at the latest');
+  /* it has opened the game: told, with the time that is left */
+  const o = C.casOpened(c, NOW + HOUR); P.put(o); P.clock.t = NOW + HOUR; assert.deepEqual(J(P.X.notes(P.clock.t)).map(x => [x.t, x.txt]), [[NOW + HOUR, 'Brask & Co has until T+98 to answer your casus belli.']]); assert.match(P.box2(), /You gave Brask &amp; Co until T\+98\./);
+  /* one that hides it, or a computer nation: no clock */
+  const H = page({ see: q => ({ ok: true, casus: { id: q.id } }) }); H.put({ ...away }); H.box2(); await settle(); assert.doesNotMatch(H.box2(), /It is about/); assert.equal(H.seen.length, 1);
+  const N = page({ npc: true }); N.put(); N.box2(); await settle(); assert.equal(N.seen.length, 0);
 });

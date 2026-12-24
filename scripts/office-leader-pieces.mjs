@@ -4,8 +4,8 @@
    - the five headwear and the two details added since (paper crown, ushanka, Corinthian helmet, pilos cap,
      forget-me-not crown; knitted scarf, pinned cloak) and the ten of each row of 19 December 2026 (portraits: ten more
      of everything, game/parts/js/2026-12-19-portrait-ten.js): skin colours s9-18, hair h26-35 and facial hair e10-19
-     in each of the three hair colours, headwear w26-43 (41: the Retro Pack's headphones, 42 and 43: the Medieval
-     Pack's mail coif and oak-leaf crown), details x19-33 (31: the Saga Pack's wolf-fur cloak, 32: the Retro
+     in each of the three hair colours, headwear w26-44 (41: the Retro Pack's headphones, 42 and 43: the Medieval
+     Pack's mail coif and oak-leaf crown, 44: the Floating World Pack's sedge hat; its fox mask is detail 34), details x19-33 (31: the Saga Pack's wolf-fur cloak, 32: the Retro
      Pack's wide sunglasses, 33: the Nation Identity Card Pack's lanyard and pass) and dress d26-35 in every ink;
    - the clothes of the ten new inks (vermilion ... silver): every clothes colour of the older ink files is a straight
      line of the ink's own colour (OFC_INKS) in each of red, green and blue, so the older dress of a new ink is the gold
@@ -160,6 +160,11 @@ function hat(i) {
   if (i === 40) { const [k, d] = rad([[0, '#9a8a6e'], [0.7, '#7a6a52'], [1, '#54483a']]); const R = rng(40); let tw = ''; for (let q = 0; q < 90; q++) { const x = -12 + R() * 24, y = -12 + R() * 22; if (!inE(x, y, 0, 0, 12, 12)) continue; tw += `M${f1(x)} ${f1(y)}l.6 .3`; }
     return sh(P('M-8 10.2Q0 17.6 8 10.2Q0 12.4 -8 10.2Z', '#5c4f3c') + d + P('M-12.6 2C-12.6 -7.6 -6.6 -12.6 0 -12.6C6.6 -12.6 12.6 -7.6 12.6 2C12.6 7 10 10 6 11.4L-6 11.4C-10 10 -12.6 7 -12.6 2Z', `url(#${k})`)
       + str(tw, '#c8b896', .35, .5) + str('M0 -1.6Q-6 4 -6 11.2M0 -1.6Q6 4 6 11.2M0 -1.6L0 11.4', '#463b2e', .4, .6) + C(0, -1.6, 1.1, '#5c4f3c', ' stroke="#3a3026" stroke-width=".3"')); }
+  /* the Floating World Pack's (28 December 2026): a traveller's hat of sedge, round and wide, sewn in rings, a plaited knot on top */
+  if (i === 44) { const g = gid, [k0, d0] = rad([[0, '#f6e4b0'], [0.55, '#e0bd72'], [1, '#b98a42']], { cx: 0.44, cy: 0.38, r: 0.66 }), k = 'olp944', d = d0.replace(k0, k); gid = g; let ri = '', ra = '';
+    for (const r of [17.6, 15.4, 13.2, 11, 8.8, 6.6, 4.4]) ri += C(0, 1, r, 'none', ' stroke="#7a5626" stroke-width=".32" opacity=".7"');
+    for (let q = 0; q < 48; q++) { const a = q * 7.5 * Math.PI / 180, r0 = q % 2 ? 9 : 3; ra += `M${f1(r0 * Math.cos(a))} ${f1(1 + r0 * Math.sin(a))}L${f1(19.2 * Math.cos(a))} ${f1(1 + 19.2 * Math.sin(a))}`; }
+    return sh(d + C(0, 1, 19.6, `url(#${k})`, ' stroke="#4a3216" stroke-width=".6"') + str(ra, '#8a642e', .24, .6) + ri + C(0, 1, 18.7, 'none', ' stroke="#8f6a30" stroke-width=".9"') + str('M-13 -9.6A17 17 0 0 1 1 -15.6', '#fff6d8', 1.1, .55) + C(0, 1, 2.5, '#c9a052', ' stroke="#4a3216" stroke-width=".45"') + str('M-1.6 0L1.6 2M1.6 0L-1.6 2', '#6e4c1e', .4)); }
   /* the Medieval Pack's (25 December 2026): a hood of mail, its cape round the shoulders and row upon row of rings, open at the face */
   if (i === 42) { const g = gid, [k0, d0] = rad([[0, '#cdd4d9'], [0.55, '#8f989f'], [1, '#4c545b']], { cx: 0.42, cy: 0.34, r: 0.78 }), k = 'olp942', d = d0.replace(k0, k); gid = g; let cape = '', rows = '';
     for (let q = 0; q <= 60; q++) { const a = (112 + q / 60 * 316) * Math.PI / 180, r = 17.4 + (q % 2 ? 1 : 0); cape += (q ? 'L' : 'M') + f1(r * Math.cos(a)) + ' ' + f1(1.6 + r * Math.sin(a)); }
@@ -197,6 +202,9 @@ function detail(i) {
   /* the Saga Pack's wolf-fur cloak (23 December 2026): a pelt over both shoulders and the back, its ring brooch at the right */
   if (i === 32) return sh(str('M-11.6 3L-8 11.4M11.6 3L8 11.4', '#5a2310', 1.3) + str('M-11.6 3L-8 11.4M11.6 3L8 11.4', '#b5561f', .6) + P('M-8.8 10.4Q-4.6 9.4 -.8 11.2Q0 11.7 .8 11.2Q4.6 9.4 8.8 10.4Q9.8 13.6 7 15.2Q3.4 16 1.2 13.4Q0 12.6 -1.2 13.4Q-3.4 16 -7 15.2Q-9.8 13.6 -8.8 10.4Z', '#6e2c12', ' stroke="#2b1108" stroke-width=".5" stroke-linejoin="round"') + E(-4.8, 12.7, 3, 1.7, '#e0872e') + E(4.8, 12.7, 3, 1.7, '#e0872e') + str('M-6.8 12.3L-4.8 11.7M2.8 12.3L4.8 11.7', '#ffe3a8', .6, .9)); /* the Retro Pack's wide sunglasses */
   /* the Nation Identity Card Pack's lanyard (25 December 2026): the woven cord round the neck, the clip and the pass on the chest */
+  /* the Floating World Pack's (28 December 2026): a fox mask pushed up on the side of the head, its cord across the hair */
+  if (i === 34) return sh(str('M-12 3.4Q-4 -5.4 10.4 -4', '#7a1c12', 1.3) + str('M-12 3.4Q-4 -5.4 10.4 -4', '#d9533a', .7) + '<g transform="translate(12.4 -1.6) rotate(76)">' + P('M-7.6 .8L-8.4 -5L-3.6 -2.6Q0 -3.6 3.6 -2.6L8.4 -5L7.6 .8Q5.6 4.4 1.8 5.4Q0 7 -1.8 5.4Q-5.6 4.4 -7.6 .8Z', '#fbf7ea', ' stroke="#1a2030" stroke-width=".5" stroke-linejoin="round"')
+    + P('M-7.6 -1.2L-7.7 -3.9L-5.2 -2.6ZM7.6 -1.2L7.7 -3.9L5.2 -2.6Z', '#c93f28') + str('M-4.8 .8Q-3.2 -.6 -1.6 1.2M4.8 .8Q3.2 -.6 1.6 1.2', '#1a2030', .6) + str('M-6 3L-3.2 3.2M6 3L3.2 3.2', '#c93f28', .5) + C(0, 5.2, .8, '#1a2030') + '</g>');
   if (i === 33) { const cord = 'M-9.6 7.6Q-5.4 13.4 -.4 14.6M9.6 7.6Q5.4 13.4 .4 14.6'; return sh(str(cord, '#2a0a14', 2.4) + str(cord, '#a3303a', 1.7) + str(cord, '#f0c9cd', .4, .9).replace('/>', ' stroke-dasharray=".8 1"/>') + '<g transform="rotate(-5 0 18)">' + P('M-1.3 13.6H1.3V15.6H-1.3Z', '#c9ced0', ' stroke="#3a4046" stroke-width=".4"')
     + P('M-4.6 15.2H4.6Q5.4 15.2 5.4 16V24.6Q5.4 25.4 4.6 25.4H-4.6Q-5.4 25.4 -5.4 24.6V16Q-5.4 15.2 -4.6 15.2Z', '#fdfbf4', ' stroke="#2b333c" stroke-width=".5"') + P('M-5.1 16Q-5.1 15.5 -4.6 15.5H4.6Q5.1 15.5 5.1 16V17.8H-5.1Z', '#6a1a2c') + E(-2.4, 20.8, 1.8, 2.2, '#dfe9e6') + str('M-3.4 20.6Q-2.4 19 -1.4 20.6M-3.5 21.6Q-2.4 20 -1.3 21.6M-3 22.4Q-2.4 21.2 -1.8 22.4', '#6a1a2c', .35) + str('M.6 19.8H4.2M.6 21H4.2M.6 22.2H3', '#566873', .5) + str('M-4 24.2H4.2', '#1a2233', .6).replace('/>', ' stroke-dasharray=".5 .35"/>') + '</g>'); }
   if (i === 31) { const g = gid, [k0, d0] = rad([[0, '#8d8478'], [0.6, '#665d51'], [1, '#3c352c']], { cx: 0.5, cy: 0.3, r: 0.75 }), k = 'olp931', d = d0.replace(k0, k), R = rng(31); gid = g; /* a name of its own, so no later piece's moves */ let e = '', h = '', w = ''; const N = 44;
@@ -255,8 +263,8 @@ for (const k of Object.keys(OLD_INKS)) inks[k].d.length = BASE.d;
 const skin = family(core.s.slice(0, BASE.s), OLD_SKIN);
 NEW_SKIN.forEach((c, q) => core.s.push(skin(c).replace(/\bol\d+\b/g, m => 'olq' + (BASE.s + q) + '_' + m.slice(2))));
 for (const [hc, c] of Object.entries(HC)) { for (let i = 26; i < 36; i++) core.h[hc].push(hair(i, c)); for (let i = 10; i < 20; i++) core.e[hc].push(beard(i, c)); }
-for (let i = 26; i < 44; i++) core.w.push(hat(i));
-for (let i = 19; i < 34; i++) core.x.push(detail(i));
+for (let i = 26; i < 45; i++) core.w.push(hat(i));
+for (let i = 19; i < 35; i++) core.x.push(detail(i));
 /* the older dress in a new ink, dress by dress; the plain suit's colours (d0) for the new dress */
 const owns = Object.values(OLD_INKS), oldD = [];
 for (let i = 0; i < BASE.d; i++) oldD.push(family(Object.keys(OLD_INKS).map(k => inks[k].d[i]), owns));

@@ -2,13 +2,14 @@
 //   - an admin sets short refit times in the portal, the minutes a mark adds among them, which have no default;
 //   - in their own real region the three ops are refused (ca_off) while ca1 is off, and nothing is written there;
 //   - their test nation in the Reach has a base with a Motor Pool and an Armoury, designs above Mk 1, and a division of two
-//     battalions of Landships six marks behind and one of rifles one mark behind (written to the Reach's database: founding,
+//     battalions of Landships 24 marks behind and one of rifles one mark behind (written to the Reach's database: founding,
 //     building and upgrading have suites of their own), and materials from the tester tools;
 //   - the card: the 5-marks warning, the price and the time of all three; Refit all charges and keeps just that;
 //   - meanwhile no Disband and no Move, and the server refuses them too;
 //   - the battalion that waits for a bay called off: all of its price back in the stock, once, through a reload too;
 //   - the others done, brought in when the page asks: the new marks in the division and in the ledger;
 //   - Keep current: the battalion left behind goes in by itself, and the card ends at "Every unit has the current mark";
+//   - a casus belli comes in while the designs are further up: its pop-up has a button for refits, which leads to Refit all;
 //   - the phone's width, with nothing wider than the screen; in the dark.
 // Every rule is test/ca-refits.test.mjs's; that nothing shows in a real region is the suite ca-dark's.
 //   npm run test:ca-refits
@@ -169,8 +170,17 @@ check('the card says every unit has the current mark, and Keep current stays on'
 await O.click('.cdv-div[data-id="D1"] [data-crf="keep"]');
 check('off again: the designs are no longer followed', await until(async () => !(await army()).div.D1.kc && await O.evaluate(() => !window.__edictum.listeners().list.some(l => l.name === 'ca.refit-designs')), 20000), JSON.stringify(await probe()));
 
-/* ── 8. a phone's width, and the dark: the designs further up, so there is something to refit ── */
+/* ── 8. the designs further up, and a casus belli against the nation (#841): the pop-up leads to Refit all ── */
 for (const [m, k] of [['landship', TOP2 - 1], ['boltRifle', 2]]) await put(`caForces/${uid}/des/${m}`, { v: 1, t: t0, ...des(m, k), reg: FR });
+await goTo(O, 'nation');
+const foe = await O.evaluate(() => window.EDICTUM_PROBE.frScen().frsNpcs()[0].id), tc = Date.now(), dlg = () => O.evaluate(() => { const d = document.getElementById('cas-dlg'); return d ? d.innerText : ''; });
+await put('caCasus/cbE2eRefit01', { v: 1, t: tc, reg: FR, p: [uid, foe].sort().join('~'), u: foe, un: 'A computer nation', d: uid, dn: 'Ownerland', r: 'border', m: [{ k: 'tribute', n: 14 }], at: tc, w: tc + 2250000, x: tc + 67000000, a: tc + 302000000, st: 'on', live: true, open: true, npc: true, cv: 1, due: '' });
+check('the pop-up of a casus belli has a button for refits, as the division is behind', await until(async () => /What you can do now[\s\S]*Go to your divisions[\s\S]*Refit your divisions/i.test(await dlg()), 30000), await dlg());
+await sleep(500); await O.screenshot({ path: `${OUT}/ca-refits-casus.png` });
+await O.click('#cas-dlg [data-cas="ready"][data-k="refit"]');
+check('it closes the pop-up and leads to Refit all', await until(async () => !(await O.$('#cas-dlg')) && (await view(O)) === 'cities' && !!(await O.$('.cdv-div[data-id="D1"] [data-crf="go"]')) && await O.evaluate(() => { const b = document.getElementById('cdv-sec').getBoundingClientRect(); return b.top < innerHeight && b.bottom > 0; }), 20000), await view(O));
+
+/* ── 9. a phone's width, and the dark ── */
 await until(async () => /Refit 3 battalions to the current mark/.test(await sec()), 20000);
 await O.click(`.cdv-div[data-id="D1"] [data-crf="one"][data-at='{"d":"D1","i":2}']`);
 check('one battalion’s own refit, with its price and time', await until(async () => new RegExp(`20 units of Bolt-action rifle to Mk 3: ${says(P4)} · done in `).test(await sec()), 10000), (await sec()).slice(0, 1200));
