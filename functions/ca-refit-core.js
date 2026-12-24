@@ -7,8 +7,8 @@
    - A refit brings a battalion's units up to the mark their model has now. It happens at a base alone: for a division at
      home, or a battalion of the base's reserve, where the model's factory stands (RF_FAC).
    - The price of a unit is refit.step (1%) of its tier's price (price.<office>.*, as an order's) for each mark it is
-     behind, and refit.share of that price besides (0 as it ships). Each material is rounded up once for the whole
-     battalion, so no refit is free.
+     behind, and refit.share of that price besides (0 as it ships). The whole battalion's is rounded so that many small
+     refits cost as much as one big one, and none is free (rfPrice).
    - The time is a battalion's, whatever its size: refit.minutes, and refit.perMark for each mark its oldest unit is behind
      (nothing while the config has no value for it), never more than refit.most; on the region's own clock.
    - A factory has as many refit bays as production lines (bb.lines, by its level), and they are not the lines: a refit
@@ -85,13 +85,26 @@ export function rfShare(vals, behind) {
   const share = vals[RF_CFG.share], step = vals[RF_CFG.step];
   return fin(share) && fin(step) && share >= 0 && step >= 0 ? share + step * behind : null;
 }
-/* the price of a battalion's refit to mark `to`: old {[mark]: count} (rfOld), unit {material: a unit's price}
-   (functions/ca-order-core.js ordUnit). Each material rounded up once, for them all; null while the config has none */
-export function rfPrice(vals, old, to, unit) {
+/* the price of a battalion's refit to mark `to`: u {[mark]: count} all its units, unit {material: a unit's price}
+   (functions/ca-order-core.js ordUnit); null while the config has none. For each material: what the marks above Mk 1 of all
+   its units are worth after the refit, rounded up, less what they are worth before it, rounded up. So the same battalion
+   pays as much for many small refits as for one big one, with nothing to remember between them. Of its main material (the
+   one a unit takes most of) a refit always takes at least 1: none is free, unless the portal has both numbers at 0 */
+export function rfPrice(vals, u, to, unit) {
   if (!plain(unit) || rfShare(vals, 0) === null) return null;
-  const out = {};
+  const share = vals[RF_CFG.share], step = vals[RF_CFG.step], up = x => Math.ceil(x - 1e-6), out = {};
+  /* whole numbers: the marks above Mk 1 of all its units together, before and after, and the units raised */
+  let was = 0, then = 0, c = 0;
+  for (const [k, n] of Object.entries(plain(u) ? u : {})) {
+    const mk = Number(k);
+    if (!pos(mk) || !pos(n)) continue;
+    was += n * (mk - 1); then += n * (Math.max(mk, to) - 1);
+    if (mk < to) c += n;
+  }
+  if (!c || share + step <= 0) return out;
+  const main = Object.keys(unit).reduce((a, r) => (a && unit[a] >= unit[r] ? a : r), '');
   for (const [r, x] of Object.entries(unit)) {
-    const sum = Object.entries(old).reduce((t, [mk, c]) => t + c * x * rfShare(vals, to - Number(mk)), 0), p = Math.ceil(sum - 1e-6);
+    const p = Math.max(up(then * x * step + c * x * share) - up(was * x * step), r === main ? 1 : 0);
     if (p > 0) out[r] = p;
   }
   return out;
@@ -179,7 +192,7 @@ export function rfPlan(X, at, now) {
   for (const x of N.list) {
     const why = slWhy(X, x.sl, N.b);
     if (why) { left.push({ at: x.at, m: x.sl.m, why }); continue; }
-    const M = X.of(x.sl.m), f = RF_FAC[M.ws], u = rfOld(x.sl, M.to), behind = rfBehind(x.sl, M.to), p = rfPrice(X.vals, u, M.to, M.u), min = rfMinutes(X.vals, behind), bays = X.lines(X.bases[N.b], f);
+    const M = X.of(x.sl.m), f = RF_FAC[M.ws], u = rfOld(x.sl, M.to), behind = rfBehind(x.sl, M.to), p = rfPrice(X.vals, x.sl.u, M.to, M.u), min = rfMinutes(X.vals, behind), bays = X.lines(X.bases[N.b], f);
     if (!p || min === null || !pos(bays)) return none('ca_rf_unset');
     if (!free[f]) free[f] = rfDeal(rfAt(X.L, N.b, f, m => (X.of(m) || {}).ws).map(y => y.r), bays, now).free;
     const n = rfFirst(free[f]), ms = Math.max(1, Math.round(X.ms(min * 60000))), s = free[f][n];

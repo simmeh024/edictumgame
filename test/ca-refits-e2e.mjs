@@ -120,7 +120,7 @@ const near = (a, b, p, up) => RES.every(r => { const d = (up ? b[r] - a[r] : a[r
 
 /* ── 4. the card, and Refit all ── */
 const VALS = { ...Object.fromEntries(Object.entries(ENTRIES).filter(([, e]) => e.def !== undefined).map(([k, e]) => [k, e.def])), ...TIMES };
-const P1 = rfPrice(VALS, { 1: 20 }, TOP, ordUnit(VALS, 'tanks', 1)), P2 = rfPrice(VALS, { 1: 10 }, TOP, ordUnit(VALS, 'tanks', 1)), P3 = rfPrice(VALS, { 1: 20 }, 2, ordUnit(VALS, 'arms', 1)), ALL = rfSum([P1, P2, P3]);
+const P1 = rfPrice(VALS, { 1: 20 }, TOP, ordUnit(VALS, 'tanks', 1)), P2 = rfPrice(VALS, { 1: 10 }, TOP, ordUnit(VALS, 'tanks', 1)), P3 = rfPrice(VALS, { 1: 20 }, 2, ordUnit(VALS, 'arms', 1)), P4 = rfPrice(VALS, { 2: 20 }, 3, ordUnit(VALS, 'arms', 1)), ALL = rfSum([P1, P2, P3]);
 const says = p => RES.filter(r => p[r]).map(r => `${p[r]} ${r}`).join(', ');
 check('the division’s card has the price and the time of all three battalions, before anything is asked', await until(async () => new RegExp(`Refit 3 battalions to the current mark: ${says(ALL)} · all done in `).test(await sec()), 30000), (await sec()).slice(0, 1200));
 check('and warns of the units 24 marks behind, not of those one behind', /Weak:[\s\S]*30 of 30 Landship are 5 marks or more behind/.test(await sec()) && (await O.$$('.cdv-div[data-id="D1"] .crf-old')).length === 2 && /1 mark behind/.test(await sec()), (await sec()).slice(0, 1200));
@@ -173,7 +173,7 @@ check('off again: the designs are no longer followed', await until(async () => !
 for (const [m, k] of [['landship', TOP2 - 1], ['boltRifle', 2]]) await put(`caForces/${uid}/des/${m}`, { v: 1, t: t0, ...des(m, k), reg: FR });
 await until(async () => /Refit 3 battalions to the current mark/.test(await sec()), 20000);
 await O.click(`.cdv-div[data-id="D1"] [data-crf="one"][data-at='{"d":"D1","i":2}']`);
-check('one battalion’s own refit, with its price and time', await until(async () => new RegExp(`20 units of Bolt-action rifle to Mk 3: ${says(P3)} · done in `).test(await sec()), 10000), (await sec()).slice(0, 1200));
+check('one battalion’s own refit, with its price and time', await until(async () => new RegExp(`20 units of Bolt-action rifle to Mk 3: ${says(P4)} · done in `).test(await sec()), 10000), (await sec()).slice(0, 1200));
 await shot('desktop');
 await O.setViewportSize({ width: 375, height: 812 });
 await sleep(500);

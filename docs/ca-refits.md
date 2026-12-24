@@ -25,9 +25,13 @@ Code:
 - **Where**: at their base alone. A division has to be at home, and the base needs the factory that builds the model: the
   Motor Pool for tanks, the Armoury for small arms (`RF_FAC`). A battalion of the base's reserve can be refitted too.
 - **The price** of a unit is `refit.step` (1%) of its tier's price (`price.<office>.*`, as an order's) for each mark it is
-  behind. `refit.share` can add a share of that price besides; it is 0 as it ships. Each material is rounded up once for
-  the battalion, so no refit is free: it takes at least one of every material the unit is made of, from tier III a gold bar
-  too. An order's discount does not count.
+  behind. `refit.share` can add a share of that price besides; it is 0 as it ships. An order's discount does not count.
+- **The rounding** (`rfPrice`) is a battalion's, material by material: what the marks above Mk 1 of all its units are worth
+  after the refit, rounded up, less what they are worth before it, rounded up. So a battalion refitted a mark at a time
+  pays exactly what one big refit takes: 40 tanks of tier III from Mk 1 to Mk 31 take 9 gold bars either way. Nothing is
+  remembered between them. A refit always takes at least 1 of the unit's main material, iron, so none is free. That least
+  counts only when a refit's own iron comes to less than 1, so never for a full battalion. A small one of a low tier pays
+  more in steps: 10 squads of tier I take 8 iron at once and 30 a mark at a time.
 - **The time** is the battalion's, whatever its size: `refit.minutes` (10), and `refit.perMark` for each mark its oldest
   unit is behind, never more than `refit.most` (2 hours). It runs on the region's own clock. While `refit.perMark` has no
   value, every refit takes the ten minutes.
@@ -182,8 +186,9 @@ switch is off; `forcesGate`, `forcesSet`, `ledgerSeal` and `dueAdd` refuse again
 
 1. A refit costs only the 1% of the unit's price for each mark, not the unit's price with it, as the issue's formula reads.
    The portal's `refit.share` can add a share of that price.
-2. Each material is rounded up once a battalion, so no refit is free. A gold bar is the smallest amount of gold, so from
-   tier III many refits of one mark take more gold than one refit of several. The orders' discounts do not count for refits.
+2. Many small refits of a battalion cost the same in all as one big one: each takes the rounded price at the new mark less
+   the rounded price at the old one. None is free: it takes at least 1 iron, so a small battalion of a low tier can pay a
+   little more in steps. The orders' discounts do not count for refits.
 3. The time goes by the battalion and its oldest unit, not by how many units it has. The minutes a mark adds have no public
    number, so `refit.perMark` waits for the portal; until then every refit takes 10 minutes.
 4. The refit bays are at the factory that builds the model, as many as its production lines, and apart from them.
