@@ -14,6 +14,8 @@ const ADMTZ={z:(()=>{try{const z=localStorage.getItem(ADM_TZ_LS)||'';return admT
 const admTzOn=()=>!!ADMTZ.z&&!!(S.isOwner||S.isMod)&&typeof S.view==='string'&&S.view.slice(0,5)==='admin';
 (()=>{const P=Date.prototype;for(const k of ['toLocaleString','toLocaleDateString','toLocaleTimeString']){const f=P[k];
   P[k]=function(loc,o){return admTzOn()&&!(o&&o.timeZone)?f.call(this,loc,Object.assign({},o,{timeZone:ADMTZ.z})):f.call(this,loc,o);};}})();
+/* fmtDate and fmtTime keep their formatters (fmtWith): the zone they are to use, as above */
+FMT_Z.f=()=>admTzOn()?ADMTZ.z:'';
 const admTzDevice=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch(e){return '';}};
 /* "Mexico City (GMT−6)": a zone's name in the list, or its own, with its offset from UTC today */
 function admTzName(z){

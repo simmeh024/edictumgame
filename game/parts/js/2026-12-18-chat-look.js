@@ -212,6 +212,8 @@ function rgcStarters(tab){
   return [];
 }
 function rgcLookQuiet(list,tab){
+  /* the lines may have been left as they were (rgcPaintFor): the panel drawn after them goes, and comes again if due */
+  const was=list.querySelector(':scope>.rgc-quiet[role="note"]');if(was)was.remove();
   if(tab==='haps'||OBS||PV||!S.nation)return;
   const L=rgcStarters(tab);if(!L.length)return;
   let lines,ready,pend=0;

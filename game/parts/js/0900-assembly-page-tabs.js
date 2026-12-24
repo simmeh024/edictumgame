@@ -168,9 +168,10 @@ function rgcConnect(){if(hmQuiet())return;
   if(RGC.unsub)try{RGC.unsub();}catch(e){}
   RGC.unsub=null;
   if(RGC.reg!==reg){
-    Object.assign(RGC,{reg,list:[],top:0,err:'',retry:0,fails:0,ready:false,wide:false,menu:'',ask:null,pend:[],mark:0,markTop:0,foot:'',re:null,nc:'',who:''});
+    Object.assign(RGC,{reg,list:[],kept:null,top:0,err:'',retry:0,fails:0,ready:false,wide:false,menu:'',ask:null,pend:[],mark:0,markTop:0,foot:'',re:null,nc:'',who:''});
     try{RGC.seen=Number(localStorage.getItem('edictum.rgc.'+reg))||0;}catch(e){RGC.seen=0;}
     if(!reg&&RGC.open)rgcOpen(false);
+    rgcKeptShow(RGC,reg);
   }
   if(!reg){rgcBadge();return;}
   try{rgcFkLoad();}catch(e){}
@@ -184,12 +185,14 @@ function rgcConnect(){if(hmQuiet())return;
 }
 /* a line as the chat draws it; one of a shared chat (w: the shared chat's id, kept as ch) keeps its
    author's region, flag, rank, alliance and Founding Supporter mark as the server stamped them */
-function rgcLineOf(d,w){
+function rgcLineOf(d,w,at){
+  /* at: the region chat the line is read for, when it is not the one shown (rgcWarm) */
+  at=at||RGC.reg;
   const v=d.data()||{},r=v.r&&typeof v.r==='object'&&typeof v.r.id==='string'?v.r:null;
   /* a region's line (w false): in a chat that is not the reader's own region's, or written there by a visitor from
      another region (a mentor, an ambassador, staff: functions/regionchat.js stamps rg and the marks), it shows the
      writer's region, flag and marks as a World chat line does (vis) */
-  const vr=!w&&typeof v.rg==='string'&&v.rg?v.rg.slice(0,40):'',vis=!w&&(!!vr&&vr!==RGC.reg||!!RGC.reg&&RGC.reg!==REG.id&&!OBS);
+  const vr=!w&&typeof v.rg==='string'&&v.rg?v.rg.slice(0,40):'',vis=!w&&(!!vr&&vr!==at||!!at&&at!==REG.id&&!OBS);
   return {id:d.id,a:String(v.a||''),nm:String(v.nm||'A nation').slice(0,80),x:String(v.x||'').slice(0,RGC_TEXT),t:Number(v.t)||0,st:v.st==='admin'||v.st==='mod'?v.st:'',tm:v.tm===true,wn:typeof v.wn==='string'?v.wn.slice(0,80):'',sys:!w&&v.sys==='found'?'found':!w&&v.sys==='all'&&v.tm===true?'all':w==='wac'&&v.sys==='wac'&&v.tm===true?'wac':!w&&v.sys==='ct'&&v.tm===true&&typeof v.c==='string'&&CT_CAT[v.c]?'ct':!w&&v.sys==='mile'&&v.tm===true&&(v.k==='cz83'||v.k==='n1000')?'mile':'',mk:v.k==='n1000'?'n1000':'',ctc:!w&&typeof v.c==='string'&&CT_CAT[v.c]?v.c:'',cte:Math.max(0,Math.floor(Number(v.e)||0)),
     r:r?{id:r.id,a:String(r.a||''),nm:String(r.nm||'A nation').slice(0,80),x:String(r.x||'').slice(0,90),tm:r.tm===true,im:r.im===true}:null,im:rgcImOf(v.im),
     cd:rgcCardOf(v.cd),mn:v.mn&&typeof v.mn==='object'&&!Array.isArray(v.mn)?v.mn:null,rv:v.rv&&typeof v.rv==='object'&&!Array.isArray(v.rv)?v.rv:null,
@@ -204,7 +207,7 @@ function rgcLineOf(d,w){
        the world chat, and (a copy there) the region's line it came from */
     ...(v.q===true?{q:true,qn:Math.max(0,Number(v.qn)|0),qb:v.qb&&typeof v.qb==='object'&&typeof v.qb.nm==='string'?{a:String(v.qb.a||''),nm:v.qb.nm.slice(0,80)}:null,up:Number(v.up)||0,
       qr:v.qr&&typeof v.qr==='object'&&typeof v.qr.reg==='string'?{reg:v.qr.reg.slice(0,40),id:String(v.qr.id||'').slice(0,40)}:null}:{}),
-    ...(w||vis?{...(w?{w:true,ch:typeof w==='string'?w:'world'}:{vis:true}),rg:vis?vr||RGC.reg:typeof v.rg==='string'?v.rg.slice(0,40):'',fl:typeof v.fl==='string'&&v.fl.length<=4000?v.fl:'',rk:Number.isInteger(v.rk)&&v.rk>=0?v.rk:-1,rkn:Number.isInteger(v.rkn)&&v.rkn>=0?v.rkn:0,
+    ...(w||vis?{...(w?{w:true,ch:typeof w==='string'?w:'world'}:{vis:true}),rg:vis?vr||at:typeof v.rg==='string'?v.rg.slice(0,40):'',fl:typeof v.fl==='string'&&v.fl.length<=4000?v.fl:'',rk:Number.isInteger(v.rk)&&v.rk>=0?v.rk:-1,rkn:Number.isInteger(v.rkn)&&v.rkn>=0?v.rkn:0,
       al:v.al&&typeof v.al==='object'&&typeof v.al.n==='string'&&v.al.n?{n:v.al.n.slice(0,40),c:typeof v.al.c==='string'?v.al.c:''}:null,fd:v.fd===true}:{})};
 }
 function rgcHear(reg,qs,wide){
@@ -214,6 +217,7 @@ function rgcHear(reg,qs,wide){
      last few minutes not yet read are new too, as on a first answer, unless the first answer had them already */
   const widened=!!wide&&!RGC.wide,had=widened?new Set(RGC.list.map(m=>m.id)):null;if(wide)RGC.wide=true;
   RGC.list=qs.docs.map(d=>rgcLineOf(d,false)).sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1));rgcFkPre(RGC.list);
+  rgcKept(RGC,reg,wide,first&&RGC.open);
   /* new lines: since the last snapshot; on the first, those of the last few minutes not yet read (the chat may have
      connected a little after the game, while a nation founded a moment ago was still being saved) */
   const last=RGC.list.length?RGC.list[RGC.list.length-1].t:0,since=first||widened?Math.max(RGC.seen,last-RGC_FRESH):top,fresh=RGC.list.filter(m=>m.t>since&&m.a!==me&&!dmBlocked(m.a)&&!(had&&had.has(m.id)));
@@ -223,7 +227,7 @@ function rgcHear(reg,qs,wide){
   if(RGC.pend.length){const ids=new Set(RGC.list.map(m=>m.id));RGC.pend=RGC.pend.filter(p=>p.id?!ids.has(p.id):!RGC.list.some(m=>m.a===me&&!m.sys&&m.x===p.x&&!!m.im===!!p.im&&m.t>p.top));}
   rgcNamed(fresh);rgcCastNote(fresh);
   if(RGC.open&&!document.hidden&&rgcTab()==='region'){rgcSeen();if(fresh.length){const m=fresh[fresh.length-1],l=document.getElementById('rgc-live');if(l)l.textContent=m.sys==='found'||m.sys==='ct'||m.sys==='ws3'?m.x:`${rgcName(m)}: ${m.im?'(a picture) ':''}${m.x}`;}}
-  rgcBadge();rgcPaint();
+  rgcBadge();rgcPaintFor('region');
 }
 /* the world chat's listener, beside the region's: on while the chat is and the player has not turned the World tab off
    (Settings › Chat, dmx.rw 0); a refused or lost listener tries again as the region's does. The French chat's is the
@@ -252,8 +256,8 @@ function rgwConnect(C){
   if(C.unsub)try{C.unsub();}catch(e){}
   C.unsub=null;
   if(C.on!==on){
-    Object.assign(C,{on,list:[],top:0,err:'',retry:0,fails:0,ready:false,wide:false,pend:[],mark:0,markTop:0,looked:false});
-    C.seen=Number(rgcLS('edictum.rgc.'+k))||0;
+    Object.assign(C,{on,list:[],kept:null,top:0,err:'',retry:0,fails:0,ready:false,wide:false,pend:[],mark:0,markTop:0,looked:false});
+    C.seen=Number(rgcLS('edictum.rgc.'+k))||0;rgcKeptShow(C,on);
     if(RGC.open){RGC.menu='';RGC.ask=null;rgcPaint();}
   }
   if(!on){rgcBadge();return;}
@@ -267,12 +271,13 @@ function rgwHear(qs,C,wide){
   const me=myId(),first=!C.ready,top=C.top;
   const widened=!!wide&&!C.wide,had=widened?new Set(C.list.map(m=>m.id)):null;if(wide)C.wide=true;
   C.list=qs.docs.map(d=>rgcLineOf(d,C.reg)).sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1));rgcFkPre(C.list);
+  rgcKept(C,C.reg,wide,first&&C.looked);
   const last=C.list.length?C.list[C.list.length-1].t:0,since=first||widened?Math.max(C.seen,last-RGC_FRESH):top,fresh=C.list.filter(m=>m.t>since&&m.a!==me&&!dmBlocked(m.a)&&!(had&&had.has(m.id)));
   C.top=Math.max(top,last);C.err='';C.ready=true;C.retry=0;C.fails=0;
   if(C.pend.length){const ids=new Set(C.list.map(m=>m.id));C.pend=C.pend.filter(p=>p.id?!ids.has(p.id):!C.list.some(m=>m.a===me&&m.x===p.x&&!!m.im===!!p.im&&m.t>p.top));}
   rgcNamed(fresh,C.reg);
   if(RGC.open&&!document.hidden&&rgcTab()===C.reg){rgwSeen(C);if(fresh.length){const m=fresh[fresh.length-1],l=document.getElementById('rgc-live');if(l)l.textContent=`${rgcName(m)}: ${m.im?'(a picture) ':''}${m.x}`;}}
-  rgcBadge();rgcPaint();
+  rgcBadge();rgcPaintFor(C.reg);
 }
 function rgwUnread(C){C=C||RGW;if(!C.on)return 0;const me=myId();let k=0;for(const m of C.list)if(m.t>C.seen&&m.a!==me&&!dmBlocked(m.a))k++;return k;}
 /* a shared chat's new lines that @mention the player's nation, name it or answer it: these the Chat button counts (a
@@ -586,7 +591,11 @@ function rgcPaint(){
      caret and all, once drawn anew */
   let caret=null;try{const f=document.activeElement;if(f&&typeof f.selectionStart==='number')caret=[f.selectionStart,f.selectionEnd];}catch(e){}
   const y=body.scrollTop,fa=document.activeElement,keep=fa&&list.contains(fa)&&fa.dataset?{rgc:fa.dataset.rgc||'',act:fa.dataset.act||'',id:fa.dataset.id||'',k:fa.dataset.k||''}:null;
-  list.innerHTML=h;
+  /* an answer from the server that changes nothing shown leaves the lines as they are (rgcPaintFor); a flag's own ids
+     (rgcFlagIds) differ at every drawing and are left out of the comparison */
+  const hk=h.replace(/-c\d+(?=["\)])/g,''),W0=tab==='haps'||tab==='ally'?null:rgcCh();
+  if(!(RGC.same&&!RGC.goto&&list._h===hk&&list._h1&&list.firstChild===list._h1)){list.innerHTML=h;list._h=hk;list._h1=list.firstChild;}
+  list.classList.toggle('rgc-old',!!W0&&!W0.ready&&!!W0.kept);
   if(tab==='haps'){if(turned)body.scrollTop=0;else body.scrollTop=y;}
   else if(RGC.goto){const g=list.querySelector(`.rgc-l[data-id="${CSS.escape(RGC.goto)}"]`);if(g){RGC.stick=false;g.scrollIntoView({block:'center'});}}
   else if(RGC.stick)stickPin(body);else body.scrollTop=y;
@@ -1649,7 +1658,8 @@ const ACX_SHARED=[ACX_WORLD,ACX_FR,ACX_ES,ACX_PP,ACX_AMB,ACX_WAC],acxShared=id=>
 const acxRooms=()=>portalRole()==='amb'?ACX_SHARED.filter(R=>R.id!=='wac'):ACX_SHARED;
 const acxRead=()=>portalRole()==='amb';
 const ACX_SHOW=100,ACX_HOURS=[[1,'1 hour'],[24,'24 hours'],[168,'7 days'],[720,'30 days'],[0,'Until lifted']];
-const ACX={reg:'',last:null,lbusy:false,lerr:'',lseq:0,list:[],ready:false,unsub:null,lsReg:'',err:'',x:'',busy:false,msg:'',mute:null,ask:null,mutes:null,mbusy:false,merr:'',pic:null,picErr:'',
+/* kept: each chat's lines as this visit last read them, shown at once when it is chosen again, until the live ones come */
+const ACX={reg:'',kept:{},last:null,lbusy:false,lerr:'',lseq:0,list:[],ready:false,unsub:null,lsReg:'',err:'',x:'',busy:false,msg:'',mute:null,ask:null,mutes:null,mbusy:false,merr:'',pic:null,picErr:'',
   cx:'',cask:false,cbusy:false,cmsg:''};
 ADM_ICONS['admin-chat']=NAV_SVG('<path d="M4.5 5.8A2.3 2.3 0 0 1 6.8 3.5h10.4a2.3 2.3 0 0 1 2.3 2.3v7.4a2.3 2.3 0 0 1-2.3 2.3h-6.6l-4 3.4c-.5.4-1.1 0-1.1-.5v-2.9a2.3 2.3 0 0 1-1-1.9Z"/><path d="M8.3 8.4h7.4M8.3 11.4h4.6"/>');
 const rgcHours=h=>h===1?'an hour':h===24?'24 hours':h===168?'7 days':h===720?'30 days':h+' hours';
@@ -1678,11 +1688,11 @@ function acxListen(){
   const reg=S.view==='admin-chat'&&portalOk('admin-chat')&&S.db?ACX.reg:'';
   if(ACX.lsReg===reg)return;
   if(ACX.unsub)try{ACX.unsub();}catch(e){}
-  Object.assign(ACX,{unsub:null,lsReg:reg,list:[],ready:false,err:''});
+  Object.assign(ACX,{unsub:null,lsReg:reg,list:ACX.kept[reg]||[],ready:false,err:''});
   if(!reg)return;
   try{ACX.unsub=S.db.collection('rchat/'+reg+'/chat').orderBy('t','desc').limit(ACX_SHOW).as('portal.regionchat').onSnapshot(qs=>{
       if(ACX.lsReg!==reg)return;
-      ACX.list=qs.docs.map(acxLine).sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1));ACX.ready=true;ACX.err='';
+      ACX.kept[reg]=ACX.list=qs.docs.map(acxLine).sort((a,b)=>a.t-b.t||(a.id<b.id?-1:1));ACX.ready=true;ACX.err='';
       if(ACX.last)ACX.last[reg]=ACX.list.length?ACX.list[ACX.list.length-1]:null;
       acxPaint();
     },()=>{if(ACX.lsReg!==reg)return;ACX.unsub=null;ACX.err='This chat could not be read just now. Choose the region again to retry.';acxPaint();});}
@@ -1696,7 +1706,7 @@ function acxRegsHTML(){
 function acxLogHTML(){
   if(!ACX.reg)return '<li class="hint acx-none">Choose a region to read its chat.</li>';
   if(ACX.err)return `<li class="err acx-none">${esc(ACX.err)}</li>`;
-  if(!ACX.ready)return '<li class="hint acx-none">Opening the chat…</li>';
+  if(!ACX.ready&&!ACX.list.length)return '<li class="hint acx-none">Opening the chat…</li>';
   if(!ACX.list.length)return '<li class="hint acx-none">No lines in this chat yet.</li>';
   const sil=new Set((ACX.mutes||[]).map(x=>x.uid));let day='';
   return ACX.list.map(m=>{

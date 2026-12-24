@@ -286,8 +286,16 @@ check('a click still opens the chat', await until(async () => !!(await C.$('#rgc
 check('the open chat takes the focus', await until(async () => await C.evaluate(() => !!document.activeElement?.closest('#rgc-dock'))));
 await C.keyboard.press('Escape');
 check('and the focus comes back to it', await until(async () => await C.evaluate(() => document.activeElement?.classList.contains('rgc-fab'))));
+/* the newest lines are kept on this device for the next opening (2026-12-13-chat-load-fast.js) */
+const keptHere = p => p.evaluate(() => new Promise(res => { const o = indexedDB.open('edictum-cache'); o.onerror = () => res(null); o.onsuccess = () => { const db = o.result, q = db.transaction('kv').objectStore('kv').get('rgc:lines'); q.onsuccess = () => { db.close(); res(q.result || null); }; q.onerror = () => { db.close(); res(null); }; }; }));
+const newest = (await lines()).sort((a, b) => a.t - b.t).at(-1);
+const keptC = await until(async () => { const v = await keptHere(C), e = v?.m.find(e => e[0] === reg); return e?.[1].at(-1)?.id === newest?.id ? v : null; }, 15000);
+check('the chat’s newest lines are kept on this device, for this account in this region', !!newest && keptC?.w === `${uidC}|${reg}` && keptC.m.every(e => e[1].length <= 30), JSON.stringify([newest, keptC?.w, keptC?.m.map(e => [e[0], e[1].length])]));
 await C.reload(); await ready(C); await ownSave(C);
 check('after a reload it is where it was left', await until(async () => { const f = await fabAt(C); return f && f.shown && f.l === 16 && Math.abs(f.t - 354) <= 2; }), JSON.stringify(await fabAt(C)));
+await C.click('.rgc-fab');
+check('the chat opens on the same lines, each once', await until(async () => { const l = await C.$$eval('#rgc-list .rgc-l[data-id]', q => q.map(x => x.dataset.id)); return l.includes(newest?.id) && new Set(l).size === l.length; }), newest?.id);
+await C.click('[data-rgc="close"]');
 await nav(C, 'settings'); await C.click('#sg-tab-chat');
 await C.click('#rgcs-home');
 check('Put it back in the corner', await until(async () => { const f = await fabAt(C); return f && f.b === 22 && f.r <= 32 && f.l > 600; }) && await C.evaluate(() => localStorage.getItem('edictum.rgc.fab')) === null, JSON.stringify(await fabAt(C)));
