@@ -49,7 +49,7 @@ test('the config holds every number the formula reads, with no value of the desi
     else assert.ok(!('def' in e), k + ': its value is set in the portal');
     assert.equal(C.valueError(e, TEST[k]), '', k + ': the test’s made-up number fits its range');
   }
-  assert.deepEqual(Object.keys(C.ENTRIES).filter(k => k.startsWith('battle.') && !B.CFG_KEYS.includes(k)), ['battle.spread', 'battle.dig'], 'no other battle number but the spread and digging in, the resolver’s');
+  assert.deepEqual(Object.keys(C.ENTRIES).filter(k => k.startsWith('battle.') && !B.CFG_KEYS.includes(k)), ['battle.spread', 'battle.dig', 'battle.surprise'], 'no other battle number but the spread, digging in and the surprise, the resolver’s');
   assert.equal(C.ENTRIES['battle.odds.min'].def, 0.05); assert.equal(C.ENTRIES['battle.odds.max'].def, 0.95);
   assert.equal(C.ENTRIES['battle.tier.base'].rising, true);
   assert.deepEqual(C.ENTRIES['battle.tier.base'].len, [10, 10]);

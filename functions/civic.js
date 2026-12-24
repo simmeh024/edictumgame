@@ -48,6 +48,7 @@ import { caPhaseAny, isPhaseOp } from './ca-phase.js';
 import { caSectionOp, isSectionOp } from './ca-section.js';
 import { caPowerOp, grownNote, grownRead, isPowerOp } from './ca-power.js';
 import { CASUS_SEE, caCasusOp, casusWarNote, casusWars, isCasusOp } from './ca-casus.js';
+import { undeclTell } from './ca-undeclared.js';
 import { caOrderAny, isOrderOp } from './ca-order.js';
 import { market, isMarketOp } from './market.js';
 import { riddle, isRiddleOp } from './riddles.js';
@@ -180,8 +181,10 @@ async function saveInput(db, who, d) {
    own save (serverSave), or a page the server sent back to it (save_v1) */
 async function permit(db, who, d, ctx = {}) {
   const { p, n } = await saveInput(db, who, d);
-  return db.runTransaction(async tx => {
-    const { e, result, sk, spKept, xmKept, rsKept, bqKept, founded, pvp, room } = await settleSave(tx, db, who, d, p, n);
+  let bare = [];
+  const out = await db.runTransaction(async tx => {
+    const { e, result, sk, spKept, xmKept, rsKept, bqKept, founded, pvp, room, caBare } = await settleSave(tx, db, who, d, p, n);
+    bare = caBare;
     /* a permit for a new nation is a reservation (functions/efo.js): the region's room is held until the nation is
        seen written, so an abandoned permit leaves the region briefly pessimistic and never briefly overfull. The next
        evaluation's recount clears it. */
@@ -195,6 +198,8 @@ async function permit(db, who, d, ctx = {}) {
     if (d.zip === 1) { const { j, ...rest } = result; return { ...rest, z: z.toString('base64'), sk, permit: ref.id, xm: xmKept, rs: rsKept, ...bq }; }
     return { ...result, sk, permit: ref.id, xm: xmKept, rs: rsKept, ...bq };
   });
+  if (bare.length) await undeclTell(db, bare);
+  return out;
 }
 
 /* What every save settles in its transaction, whoever writes it: the account and its bans, the revision, the region,
@@ -322,10 +327,12 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
   const nameRef = !e.saved.exists || before.name !== p.name || before.reg !== p.reg ? await nameFree(tx, db, who, p, d) : null;
   /* the save that takes a nation past 10 million people: how long it is still a new one (#839, functions/ca-power.js) */
   const caGrown = e.saved.exists ? await grownRead(tx, db, { uid: who.uid, reg: p.reg, was: e.saved.get('pop') * 1e6, pop: Math.min(pop, most) * 1e6, now }) : null;
+  let caBare = [];
   if (caGrown || caWar.list.length) {
     const parts = await caParts(db);
     if (caGrown) grownNote(tx, db, who.uid, { reg: p.reg, parts, G: caGrown, now });
-    if (caWar.list.length) casusWarNote(tx, db, who.uid, { reg: p.reg, parts, ...caWar, now });
+    /* the wars it begins without a casus belli (#843, functions/ca-undeclared.js): told once the save has landed */
+    if (caWar.list.length) caBare = casusWarNote(tx, db, who.uid, { reg: p.reg, parts, ...caWar, sf: caGrown ? caGrown.sf : 0, now });
   }
   if (carry) tx.set(carry.carry, { hw: { ...carry.fh, to: who.uid } }, { mergeFields: ['hw'] });
   if (nameRef) tx.set(nameRef, { u: who.uid, reg: p.reg, t: now });
@@ -342,7 +349,7 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
     if (m && !m.i && isId(m.w) && m.w !== who.uid && !npcIds.has(m.w) && !/^(npc|office)-/.test(m.w) && typeof m.x === 'string' && m.x.trim() && Number.isSafeInteger(m.t) && m.t > 0)
       tx.set(db.doc('letters/' + who.uid + '~' + m.w + '~' + m.t), { by: who.uid, to: m.w, x: m.x.slice(0, 500), t: m.t, ts: FieldValue.serverTimestamp(), exp: Timestamp.fromMillis(now + 365 * DAY) });
   const result = { j: JSON.stringify(n), reg: p.reg, name: p.name, pop, army: p.army, cl: p.cl, updatedAt: p.updatedAt, rev: follows + 1 };
-  return { e, extra, before, result, sk: raceKeys(n, before), spKept, xmKept, rsKept, bqKept, founded, pvp, most, now, room };
+  return { e, extra, before, result, sk: raceKeys(n, before), spKept, xmKept, rsKept, bqKept, founded, pvp, most, now, room, caBare };
 }
 
 /* ── the save in one trip (src/shim.js, saveNation) ──
@@ -428,7 +435,8 @@ export async function serverSave(db, whoP, uid, d, ctx = {}) {
   const paths = saveReads(uid, p.reg);
   /* the salt the founding ledger groups by (functions/efo.js): read once an instance, and only for a founding */
   const salt = d.rev === 0 ? await efoSalt(db).catch(() => '') : '';
-  return db.runTransaction(async tx => {
+  let bare = [];
+  const out = await db.runTransaction(async tx => {
     const [got, who] = await Promise.all([tx.getAll(...paths.map(path => db.doc(path))), whoP]);
     const early = new Map(paths.map((path, i) => [path, got[i]]));
     const x = early.get(refs.x.path), o = early.get(refs.o.path), sp = early.get(refs.s.path);
@@ -440,6 +448,7 @@ export async function serverSave(db, whoP, uid, d, ctx = {}) {
       return { rev: sid && saved.exists && have === d.rev + 1 && saved.get('permit') === sid ? have : d.rev };
     }, early);
     const { e, result, now } = s, saved = e.saved;
+    bare = s.caBare;
     /* a private half sent as a fingerprint keeps the text stored, which must be the text the page last saved (another
        device's, or none at all, is not): otherwise the page sends the text */
     const xNow = x.exists ? x.get('j') : null, oNow = o.exists ? o.get('j') : '{}';
@@ -487,6 +496,8 @@ export async function serverSave(db, whoP, uid, d, ctx = {}) {
     /* up: this server takes the lighter upload (deflated text, fingerprints of unchanged halves) */
     return { rev: result.rev, pop: result.pop, xm: s.xmKept, rs: s.rsKept, ...(s.bqKept && s.bqKept.ok === false ? { bq: s.bqKept } : {}), ...(s.spKept.length ? { sp: n.sp } : {}), sv: 1, up: 1 };
   });
+  if (bare.length) await undeclTell(db, bare);
+  return out;
 }
 
 /* A test nation's save keeps its player's own nation awake (functions/forbidden.js frCredit, part 0, PR 8b):

@@ -184,7 +184,7 @@
     const n = m.lu || 0, w = m.lw || 0, k = m.lk || 0, x = fin(m.xg) ? Math.round(m.xg * 100) : 0;
     const men = [w ? `${soldiers(w)} wounded` : '', k ? `${soldiers(k)} killed` : ''].filter(Boolean);
     const p = Math.round((m.p || 0) * 100);
-    return `${m.w ? 'Won' : 'Lost'}, at ${/^(8|11$|18$)/.test(p) ? 'an' : 'a'} ${p}% chance. ${n ? `It lost ${plural(n, 'unit', 'units')}${men.length ? `: ${andList(men)}` : ''}.` : 'It lost no units.'}`
+    return `${m.w ? 'Won' : 'Lost'}, at ${/^(8|11$|18$)/.test(p) ? 'an' : 'a'} ${p}% chance. ${fin(m.su) && m.su > 0 ? `Nobody saw it coming: ${Math.round(m.su * 100)}% more strength. ` : ''}${n ? `It lost ${plural(n, 'unit', 'units')}${men.length ? `: ${andList(men)}` : ''}.` : 'It lost no units.'}`
       + (x > 0 ? ` Its battalions gained ${x}% of a band of experience.` : '');
   }
   function fieldHTML(d) {

@@ -1045,6 +1045,15 @@
       "label": "What digging in adds to a defence (ground bucket): a division that reached the hex first; nothing while unset",
       "issue": 828
     },
+    "battle.surprise": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 1,
+      "unit": "ratio",
+      "label": "What an attack nobody saw coming adds in its division's first battle (situation bucket); nothing while unset",
+      "issue": 843
+    },
     "battle.sections.cap": {
       "part": "ca1",
       "type": "num",
@@ -1414,6 +1423,35 @@
       "def": 30,
       "label": "Days a casus belli that ended without a battle counts against its sender's reputation",
       "issue": 840
+    },
+    "undecl.wait": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 72,
+      "unit": "hours",
+      "def": 12,
+      "label": "Hours before the first attack may set out in a war begun without a casus belli",
+      "issue": 843
+    },
+    "undecl.weary": {
+      "part": "ca1",
+      "type": "num",
+      "min": 1,
+      "max": 5,
+      "unit": "times",
+      "def": 1.5,
+      "label": "How much faster a war begun without a casus belli wears its attacker down",
+      "issue": 843
+    },
+    "undecl.blame": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 90,
+      "unit": "days",
+      "label": "Days a war begun without a casus belli counts against its attacker's reputation; nothing while unset",
+      "issue": 843
     }
   }
 }
