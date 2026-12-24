@@ -2,7 +2,7 @@
 // nobody fits, defence hands, the day's limits, alliances, the Par Pari chat's result lines, the preseason and the
 // turn of a season, the Season I crates a save may keep, the first win of the day, the places, the record and the
 // report of the defences while away, the shout-outs in the Par Pari chat, the boards, the Regional Cup and the Hall of
-// Champions (ppBoardTick, run here as homeLive runs it), the themes (the three offered, the defence chosen in each, the
+// Champions (ppBoardTick, run here as homeLive runs it), the themes (the four offered, the defence chosen in each, the
 // record by theme, the Cup’s theme, the themes’ board, the save’s laurels), the ladders and challenges (ppRank, ppPlay
 // with foe), friendly matches (ppFriendly) and the day's revenge (ppPlay with rv), the Pot cashed in (ppCash) and the comeback, the staff portal's day counters and the records (ppHealth, the records board), and a closed account, with
 // Par Pari's clock moved by ppTest/clock (honoured in the emulators only).
@@ -10,7 +10,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { PP, ppLineId, ppDay, ppGain, ppLoss, ppSettle, PP_CRATES, ppWeek, ppWeekStart, ppSeason, PP_STD, ppDayTheme, ppCupTheme, ppOffer, ppThemeCards, ppThemeIn, ppThemeBits, PP_MEET_WHY, PP_DECK, ppNums, ppVal, PP_FIGS, PP_FEAT, ppHonours, PP_RUNGS, PP_CLUB_RUNGS } from '../functions/parpari-core.js';
+import { PP, ppLineId, ppDay, ppGain, ppLoss, ppSettle, PP_CRATES, ppWeek, ppWeekStart, ppSeason, PP_STD, ppDayTheme, ppCupTheme, ppOffer, ppThemeCards, ppThemeIn, ppThemeBits, PP_MEET_WHY, PP_DECK, ppNums, ppVal, PP_FIGS, PP_FEAT, PP_MID_WON, ppHonours, PP_RUNGS, PP_CLUB_RUNGS } from '../functions/parpari-core.js';
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
@@ -352,15 +352,15 @@ test('a friendly match opens nothing: a member at the edge of a rank wins friend
   assert.ok(r.me.rr[0] >= 8); assert.equal(r.me.rc[0], r.me.rr[0]);
 });
 
-test('themes: three offered and one played, a theme not offered refused, the defence chosen in each, the record by theme, the Cup’s theme twice, the laurels a save may keep', async () => {
+test('themes: four offered and one played, a theme not offered refused, the defence chosen in each, the record by theme, the Cup’s theme twice, the laurels a save may keep', async () => {
   await wipe();
   const w = ppWeek(PP.START + 29 * DAY), sun = ppWeekStart(w) + 6 * DAY + 2 * H; await clockTo(sun);
   const day = ppDay(sun), dt = dayTh(sun);
   assert.equal(dt, ppCupTheme(w), 'Sunday is Cup day: the theme of the day is the Cup’s');
   const A = await player('Themis', { reg: 'meridian' }), B = await player('Thalia', { reg: 'frostmarch' });
   let st = await civic(A, { op: 'ppState' });
-  assert.deepEqual(st.offer, ppOffer({ uid: A.uid, day, n: 0, last: '', rg: 'meridian' }), 'the page and the server offer the same three');
-  assert.equal(st.offer.length, 3); assert.equal(st.offer[0].k, dt); assert.equal(st.day, dt); assert.equal(st.cup, ppCupTheme(w));
+  assert.deepEqual(st.offer, ppOffer({ uid: A.uid, day, n: 0, last: '', rg: 'meridian' }), 'the page and the server offer the same four');
+  assert.equal(st.offer.length, 4); assert.equal(st.offer[3].why, 'mid'); assert.equal(st.offer[0].k, dt); assert.equal(st.day, dt); assert.equal(st.cup, ppCupTheme(w));
   const notOffered = PP_STD.find(k => !st.offer.some(o => o.k === k));
   await rejects(civic(A, { op: 'ppPlay', th: notOffered, p: [0, 1] }), 'pp_theme');
   /* the defence in a theme: two cards, or (null) back to its two strongest */
@@ -370,7 +370,7 @@ test('themes: three offered and one played, a theme not offered refused, the def
   assert.deepEqual((await civic(A, { op: 'ppDefend', th: 'forum', p: [0, 2] })).def, { f: { [dt]: [3, 4], forum: [0, 2] } });
   assert.deepEqual((await civic(A, { op: 'ppDefend', th: 'forum', p: null })).def, { f: { [dt]: [3, 4] } });
   assert.deepEqual((await civic(A, { op: 'ppState' })).def, { f: { [dt]: [3, 4] } });
-  /* A attacks in the second theme offered: its cards are that theme's; the next three leave it out */
+  /* A attacks in the second theme offered: its cards are that theme's; the next four leave it out */
   const t2 = st.offer[1].k, r = await civic(A, { op: 'ppPlay', th: t2, p: [0, 1] });
   assert.equal(r.match.th, t2);
   assert.ok(r.match.c.filter(c => c.by === 'a' || c.by === 'ab').every(c => ppThemeCards(t2).includes(c.c)));
@@ -525,6 +525,35 @@ test('shout-outs: a promotion to Vellum in the Par Pari chat and in no region’
   assert.equal((await ladder(A)).nb[B.uid], undefined, 'and leaves the record of the nations Hightower met');
 });
 
+test('the middle way: on the Ides the Golden Mean, won by the number nearest 50 with a bullseye on the record; the places and the card boards count from both sides; the most average nations', async () => {
+  await wipe(); await clearChats('pp', 'meridian', 'frostmarch');
+  const { ppBoardTick } = await import('../functions/parpari.js');
+  const now = Date.UTC(2027, 0, 13, 2); await clockTo(now);
+  assert.equal(dayTh(now), 'mean');
+  const A = await player('Mediocra', { s: STATS(50) }), B = await player('Lowe', { reg: 'frostmarch', s: STATS(46) }), C = await player('Highe', { reg: 'frostmarch', s: STATS(57) });
+  /* B and C on the ladder first; A meets one of the two */
+  await civic(B, { op: 'ppPlay', p: [0, 1] }); await civic(C, { op: 'ppPlay', p: [0, 1] });
+  const st0 = await civic(A, { op: 'ppState' });
+  assert.deepEqual(st0.offer[0], { k: 'mean', why: 'day' }); assert.equal(st0.offer.length, 4); assert.equal(st0.offer[3].why, 'mid'); assert.notEqual(st0.offer[3].k, 'mean');
+  const r = await civic(A, { op: 'ppPlay', th: 'mean', p: [0, 3] });
+  assert.equal(r.match.th, 'mean'); assert.equal(r.match.win, 'a'); assert.ok(r.match.c.every(c => /=$/.test(c.c) && c.va === 50 && c.w === 'a'), JSON.stringify(r.match.c));
+  const L = await ladder(A);
+  assert.ok(L.fx & PP_FEAT.bull, 'the bullseye kept'); assert.equal(L.tr.mean[0], 1); assert.equal(L.av, 100); assert.equal((await ladder(B)).av, 92); assert.equal((await ladder(C)).av, 86);
+  assert.ok(r.me.ho.f & PP_MID_WON.mean, 'the page is told the win in the Golden Mean');
+  const ln = (await db.doc('rchat/pp/chat/' + ppLineId(r.match.id)).get()).data(); assert.ok(ln.x.endsWith('in Par Pari, in the Golden Mean.'));
+  /* the places on the Middle cards of a theme offered: A on the middle first, B (4 below) second, C (7 above) third */
+  for (const [p, at] of [[A, 1], [B, 2], [C, 3]]) {
+    const st = await civic(p, { op: 'ppState', pos: true }), ids = Object.keys(st.pos.cards).filter(id => id.endsWith('='));
+    assert.ok(ids.length >= 2, 'a theme of the middle way is offered'); for (const id of ids) assert.deepEqual(st.pos.cards[id], [at, 3], p.name + ' ' + id);
+    assert.deepEqual(st.pos.av.p, [at, 3], p.name + ': how average');
+  }
+  await ppBoardTick(db, { now, regions: ['meridian', 'frostmarch'] });
+  const avg = (await db.doc('ppBoard/avg').get()).data();
+  assert.deepEqual(avg.rows.map(x => [x.nm, x.av]), [['Mediocra', 100], ['Lowe', 92], ['Highe', 86]]);
+  const c0 = (await db.doc('ppBoard/c-0').get()).data();
+  assert.equal(c0.th, 'mean'); for (const i of ['0', '1', '2', '3', '4']) assert.deepEqual(c0.cards[i].map(x => [x.nm, x.h]), [['Mediocra', 50], ['Lowe', 46], ['Highe', 57]], 'the nearest first');
+});
+
 test('the boards, the Regional Cup and its winner, the Hall of Champions: built on homeLive’s tick, each once', async () => {
   await wipe(); await clearChats('meridian', 'frostmarch', 'pp');
   const { ppBoardTick } = await import('../functions/parpari.js');
@@ -550,7 +579,7 @@ test('the boards, the Regional Cup and its winner, the Hall of Champions: built 
     assert.equal(rows[0].h, PP_FIGS.includes(st) ? ppVal(ppNums({ s: strongIn(now) }, null, now), st) : id.endsWith('+') ? 95 : 5, id); });
   /* the themes: the most wins in each this week */
   const th = (await db.doc('ppBoard/themes').get()).data();
-  assert.equal(th.w, w); assert.equal(th.cup, ppCupTheme(w)); assert.deepEqual(Object.keys(th.th).sort(), [...PP_STD, 'saturnalia', 'golden', 'dark'].sort());
+  assert.equal(th.w, w); assert.equal(th.cup, ppCupTheme(w)); assert.deepEqual(Object.keys(th.th).sort(), [...PP_STD, 'saturnalia', 'golden', 'dark', 'mean', 'fence', 'subura'].sort());
   const won = th.th[dayTh(now)];
   assert.ok(won.length >= 1 && won.every(r => Array.isArray(r.tw) && r.tw[0] >= 1), 'the winners in the theme of the day');
   assert.ok(!won.some(r => r.nm === 'Aurum'), 'not Aurum, which won nothing');

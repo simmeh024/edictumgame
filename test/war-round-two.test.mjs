@@ -223,7 +223,7 @@ test('what an ally took from the fallen nation in a war of its own stays with it
   assert.equal(T.owner[at(16)], -1, 'a conquest without a war is no spoil: that hex lies open with the rest');
   assert.equal(T.owner[at(11)], -1);
 });
-test('a capital lost while the government moved on stays the attacker’s, even with no land of its nation around it', () => {
+test('a capital lost while the government moved on is the attacker’s, and the land around it stays its nation’s', () => {
   /* the capital moves (24 Nov 2026): Vesad's government moved from hex 10 to its city on hex 25, far off */
   const MAP = strip(), F = { id: 's1', a: 'me', d: 'v', c: at(10), t: 7000, ft: 9000, df: 100, foes: [], st: 'fell', ni: 'c1', nn: 'Brill' };
   const ev = [{ c: at(10), t: 9000, o: 'me', src: 'me', d: 'v' }];
@@ -231,9 +231,10 @@ test('a capital lost while the government moved on stays the attacker’s, even 
   assert.notEqual(T.byId.v, undefined, 'Vesad is still on the map');assert.equal(T.list[T.byId.v].cap, at(25));
   assert.equal(T.owner[at(10)], T.byId.me, 'its old capital is the attacker’s');assert.equal(T.occ[at(10)], 1, 'as land taken in war');
   assert.equal(T.orig[at(10)], T.byId.v, 'from Vesad');
-  assert.equal(T.owner[at(11)], -1, 'the land around it is nobody’s');
-  /* only the conquest the referee's fall names: not another nation's, nor one at another time */
-  const X = run(MAP, [V({ loc: at(25) }), A()], [{ ...ev[0], t: 50000 }], [F]);assert.equal(X.owner[at(10)], -1);
+  /* until 24 Dec 2026 it went back to nobody (VIT-71C8R; test/capital-land.test.mjs) */
+  assert.equal(T.owner[at(11)], T.byId.v, 'the land around it is Vesad’s still');
+  /* the fall alone moves nothing: the hex goes with the attacker's conquest of it, and stays Vesad's without one */
+  const X = run(MAP, [V({ loc: at(25) }), A()], [], [F]);assert.equal(X.owner[at(10)], X.byId.v);
 });
 test('nothing is taken from a nation in its grace', () => {
   const MAP = strip(), ev = [{ c: at(12), t: 2000, o: 'me', src: 'me', d: 'v' }, { c: at(13), t: 5000, o: 'me', src: 'me', d: 'v' }];

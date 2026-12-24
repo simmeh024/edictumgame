@@ -251,10 +251,10 @@ function mpCutJumps(T,hi,CS,opt){
   return out;
 }
 /* every land hex of the nation that its capital reaches over its own land, bridges and sea tunnels included */
-function mpCutReach(T,hi,CS,extra,opt){
+function mpCutReach(T,hi,CS,extra,opt,jumps){
   const seen=new Set(),x=T.list[hi],cap=x&&x.cap;
   if(!mpCutIs(T,hi,cap,extra))return seen;
-  const jump=mpCutJumps(T,hi,CS,opt);
+  const jump=jumps||mpCutJumps(T,hi,CS,opt);
   seen.add(cap);const q=[cap];
   for(let i=0;i<q.length;i++){
     const c=q[i],step=v=>{if(v<0||seen.has(v)||!mpCutIs(T,hi,v,extra))return;seen.add(v);q.push(v);};
@@ -263,12 +263,15 @@ function mpCutReach(T,hi,CS,extra,opt){
   }
   return seen;
 }
-/* how far a place lies from land the capital reaches: the fewest hexes to cross, water or another nation's land */
+/* how far a place lies from land the capital reaches: the fewest hexes to cross, water or another nation's land. A far
+   place looks at some 4,000 hexes: they are ticked off in one list kept for the map, with a new number each time */
+let mpCutTick={v:null,k:0};
 function mpCutGap(cells,reach){
-  const seen=new Set(cells);let front=cells.slice();
+  if(!mpCutTick.v||mpCutTick.v.length!==MAP.N||mpCutTick.k>4e9)mpCutTick={v:new Uint32Array(MAP.N),k:0};
+  const seen=mpCutTick.v,k=++mpCutTick.k;let front=cells.slice();for(const c of cells)seen[c]=k;
   for(let step=1;step<=MP_CUT.gapMax+1&&front.length;step++){
     const next=[];
-    for(const c of front)for(let d=0;d<6;d++){const v=MAP.nbr[c*6+d];if(v<0||seen.has(v))continue;seen.add(v);
+    for(const c of front)for(let d=0;d<6;d++){const v=MAP.nbr[c*6+d];if(v<0||seen[v]===k)continue;seen[v]=k;
       if(reach.has(v))return Math.max(1,step-1);next.push(v);}
     front=next;
   }
@@ -296,20 +299,37 @@ function mpCutBill(p,navy,cut){
   if(tot<MP_CUT.min)return {bill:{food:0,goods:0,oil:0},k,tot:0,free:true};
   return {bill,k,tot,free:false};
 }
+/* the shape of it: what the capital reaches, and each cut-off place with its hexes and its gap ({cells, own, gap}) */
+function mpCutShape(T,hi,cells,extra,jump){
+  const reach=mpCutReach(T,hi,null,extra,null,jump),at=[];if(!reach.size)return {reach,at};
+  const left=new Set();for(const c of cells)if(mpCutIs(T,hi,c,extra)&&!reach.has(c))left.add(c);
+  if(left.size)for(const c0 of cells){
+    if(!left.has(c0))continue;
+    const group=[c0];left.delete(c0);
+    for(let i=0;i<group.length;i++){const c=group[i];for(let d=0;d<6;d++){const v=MAP.nbr[c*6+d];if(v>=0&&left.has(v)){left.delete(v);group.push(v);}}}
+    at.push({cells:group,own:new Set(group),gap:mpCutGap(group,reach)});
+  }
+  return {reach,at};
+}
+/* the shape of the land as it stands is kept with the territory it was read from: it changes only with the land (a new
+   territory) or a bridge or sea tunnel opening or closing (jump). The cities and the economy are worked out again at
+   every save in the region, and the gaps, the dearest part of it, came out the same each time (24 Dec 2026) */
+const mpCutShapes=new WeakMap();
+function mpCutShapeOf(T,hi,CS,cells){
+  const jump=mpCutJumps(T,hi,CS);let k='';for(const [a,l] of jump)k+=a+'>'+l+';';
+  let m=mpCutShapes.get(T);if(!m)mpCutShapes.set(T,m=new Map());
+  let g=m.get(hi);if(!g||g.k!==k||g.cells!==cells)m.set(hi,g={k,cells,v:mpCutShape(T,hi,cells,null,jump)});
+  return g.v;
+}
 /* the nation's cut-off places, each with its gap, its cities and what it takes a day. cells is every land hex it
    would hold, extra the hexes of a plan not claimed yet (null for the land as it stands). */
 function mpCutPlaces(T,hi,CS,cells,extra,opt){
   const x=T.list[hi];if(!x||x.npc)return [];
-  const reach=mpCutReach(T,hi,CS,extra,opt);if(!reach.size)return [];
-  const left=new Set();for(const c of cells)if(mpCutIs(T,hi,c,extra)&&!reach.has(c))left.add(c);
-  if(!left.size)return [];
+  const {reach,at}=extra||opt?mpCutShape(T,hi,cells,extra,mpCutJumps(T,hi,CS,opt)):mpCutShapeOf(T,hi,CS,cells);
+  if(!at.length)return [];
   const navy=!!pol(x.n).navalFleet,out=[];
-  for(const c0 of cells){
-    if(!left.has(c0))continue;
-    const group=[c0];left.delete(c0);
-    for(let i=0;i<group.length;i++){const c=group[i];for(let d=0;d<6;d++){const v=MAP.nbr[c*6+d];if(v>=0&&left.has(v)){left.delete(v);group.push(v);}}}
-    const own=new Set(group),p={cells:group,own};
-    p.gap=mpCutGap(group,reach);
+  for(const g of at){
+    const own=g.own,p={cells:g.cells,own,gap:g.gap};
     p.cities=(CS.all||[]).filter(ct=>ct.active&&ct.hi===hi&&own.has(ct.c));
     p.harbour=p.cities.some(ct=>ct.done.includes('harbour'));
     p.ship=mpCutShipped(T,hi,CS,own,reach);

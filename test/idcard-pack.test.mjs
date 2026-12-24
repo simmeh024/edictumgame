@@ -62,9 +62,9 @@ test('nothing a player wrote goes into a drawing as it is', () => {
   for (const w of ['esc(nm)', 'esc(sg)', 'esc(nice)']) assert.ok(mine.includes(w), w); assert.match(cut('function idcPosterMini(', '\n}', mine), /esc\(/, 'and what the poster is given');
 });
 
-test('the thread is a banknote’s fifth strip: named, locked to the piece, kept by the cleaner, drawn on both sides of both notes', () => {
-  assert.match(src, /const CU_STRIPS=\{[^}]*5:'Hologram Thread'\}/); assert.match(src, /strip:\{2:'cx-holo',3:'cx-gold',4:'cx-window',5:'cx-thread'\}/); assert.ok(src.includes('[0,1,2,3,4,5].includes(r.strip)'));
-  assert.equal((src.match(/strip=N\.strip===5\?/g) || []).length, 4, 'front and back, lying and standing'); assert.match(src, /strip:st\},\{\}\),big\?\{label:st===5\?'A banknote with a hologram thread'/);
+test('the thread is a banknote’s fifth strip (the Stained Glass Pack’s is the sixth): named, locked to the piece, kept by the cleaner, drawn on both sides of both notes', () => {
+  assert.match(src, /const CU_STRIPS=\{[^}]*5:'Hologram Thread'[,}]/); assert.match(src, /strip:\{2:'cx-holo',3:'cx-gold',4:'cx-window',5:'cx-thread'[,}]/); assert.ok(src.includes('[0,1,2,3,4,5,6].includes(r.strip)'));
+  assert.equal((src.match(/strip=N\.strip>4\?/g) || []).length, 4, 'front and back, lying and standing'); assert.match(src, /strip:st\},\{\}\),big\?\{label:st===5\?'A banknote with a hologram thread'/);
 });
 
 /* ── the Visa Hall ── */

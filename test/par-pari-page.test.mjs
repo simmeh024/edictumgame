@@ -1,5 +1,5 @@
 // Par Pari's page (game/lazy/parpari.js) on its own, with a stand-in G and the rules' own lazy page (game/lazy/ppcore.js):
-// the three themes turned over at Find a match, the chosen theme's hand with the nation's own numbers and its place in
+// the four themes turned over at Find a match, the chosen theme's hand with the nation's own numbers and its place in
 // its region, picking two, a match drawn from the
 // server's answer, a past match seen from the defending side, the matches marked seen once, the days before Par Pari
 // opens, refusals in the player's words, and the page's words in French. Also that the game's part puts the page in
@@ -48,8 +48,8 @@ function page(opt = {}) {
   const over = o => { coreOver = o ? Object.assign({}, core, o) : null; };
   return { m, G, S, PRP, core, calls, toasts, reads, UI_D, click, nation, store, over };
 }
-/* the themes offered: the Legion (the theme of the day), the Forum (Meridian's home ground), the Treasury (the Lot's) */
-const TH = 'legion', OFFER = [{ k: 'legion', why: 'day' }, { k: 'forum', why: 'home' }, { k: 'treasury', why: 'lot' }];
+/* the themes offered: the Legion (the theme of the day), the Forum (Meridian's home ground), the Treasury (the Lot's), the Golden Mean (the middle way) */
+const TH = 'legion', OFFER = [{ k: 'legion', why: 'day' }, { k: 'forum', why: 'home' }, { k: 'treasury', why: 'lot' }, { k: 'mean', why: 'mid' }];
 const ppHand = () => ppThemeCards(TH);
 const state = (o = {}) => ({ now: PP.START + 3600000, w: 0, open: true, start: PP.START, s1: PP.S1, season: 0, ends: PP.S1, next: PP.START + PP.WEEK,
   day: TH, cup: 'court', offer: OFFER,
@@ -66,7 +66,7 @@ function aWins(hand, picks = [1, 3]) {
     B: { u: 'u2', nm: 'Bland', rg: 'frostmarch', fk: 'abcdefgh12345678', s: 300, d: -9, g: 0, gn: 'Paper I' } };
 }
 
-test('the next match: three themes face down, turned over at Find a match; the theme chosen deals its five cards', async () => {
+test('the next match: four themes face down, turned over at Find a match; the theme chosen deals its five cards', async () => {
   const P = page({ motion: '', answers: { ppState: state() } });
   assert.match(P.m.view(), /Dealing the cards/);
   assert.equal(P.calls[0].op, 'ppState');
@@ -76,7 +76,7 @@ test('the next match: three themes face down, turned over at Find a match; the t
   assert.match(h, /<h2 class="lbl-h">Your next match<\/h2>/);
   assert.match(h, /Theme of the day: <b>The Legion<\/b> · The Cup’s theme this week: <b>The Emperor’s Court<\/b>/);
   assert.match(h, /class="prt-offer prt-down"/, 'face down');
-  assert.equal((h.match(/class="prt-tc[^"]*" data-prp="th"[^>]*aria-label="A theme, face down" disabled/g) || []).length, 3);
+  assert.equal((h.match(/class="prt-tc[^"]*" data-prp="th"[^>]*aria-label="A theme, face down" disabled/g) || []).length, 4);
   assert.match(h, /id="prp-find" data-prp="find">Find a match</);
   assert.doesNotMatch(h, /class="prp-card /, 'no cards before a theme');
   P.click('pick', { i: '0' }); assert.equal(P.PRP.pick.length, 0, 'nothing to pick yet');
@@ -86,7 +86,7 @@ test('the next match: three themes face down, turned over at Find a match; the t
   assert.match(h, /class="prt-offer prt-turn"/, 'they turn over, one after another');
   assert.doesNotMatch(h, /id="prp-find"/);
   for (const o of OFFER) assert.ok(h.includes(`data-k="${o.k}"`) && h.includes(`<b class="prt-n">${esc(PP_THEME[o.k].n)}</b>`), o.k);
-  assert.match(h, /<span class="prt-why">Theme of the day<\/span>[\s\S]*<span class="prt-why">Your home ground<\/span>[\s\S]*<span class="prt-why">Drawn by the Lot<\/span>/);
+  assert.match(h, /<span class="prt-why">Theme of the day<\/span>[\s\S]*<span class="prt-why">Your home ground<\/span>[\s\S]*<span class="prt-why">Drawn by the Lot<\/span>[\s\S]*<span class="prt-why">The middle way<\/span>/);
   assert.match(h, /<i class="prt-line">Shields up\.<\/i>/, 'each its opening line');
   assert.ok(h.includes('<span>Largest Legions</span>'), 'and its cards’ names');
   P.click('th', { k: 'court' }); assert.equal(P.PRP.th, '', 'a theme not offered is not taken');
@@ -116,7 +116,7 @@ test('the next match: three themes face down, turned over at Find a match; the t
   assert.doesNotMatch(P.m.view(), /prp-deal/);
   P.click('th-back');
   h = P.m.view();
-  assert.match(h, /class="prt-offer"/, 'the three themes, still face up'); assert.doesNotMatch(h, /class="prp-card /);
+  assert.match(h, /class="prt-offer"/, 'the four themes, still face up'); assert.doesNotMatch(h, /class="prp-card /);
   P.click('th', { k: 'forum' });
   h = P.m.view();
   assert.match(h, /class="prp-hand prp-deal"/); assert.match(h, /<p class="prt-why">Your home ground<\/p><h2 class="prt-n">The Forum<\/h2>/);
@@ -136,7 +136,7 @@ test('two cards picked (a third replaces the first), Play sends them, and the ma
   assert.ok(h.includes(`Play in the Legion with <b>${esc(ppThemeCard(TH, hand[3]))}</b> and <b>${esc(ppThemeCard(TH, hand[1]))}</b>`));
   P.click('play'); await tick();
   assert.deepEqual(P.calls.find(c => c.op === 'ppPlay'), { op: 'ppPlay', th: TH, p: [1, 3] }, 'the theme and the picks, in order');
-  assert.deepEqual(P.PRP.st.offer, next, 'the next match’s three themes, from the answer');
+  assert.deepEqual(P.PRP.st.offer, next, 'the next match’s themes, from the answer');
   assert.equal(P.PRP.th, '', 'the next match chooses again');
   assert.equal(P.PRP.mine, 'a');
   assert.equal(P.PRP.show, 5, 'with motion reduced, every card at once');
@@ -158,7 +158,7 @@ test('two cards picked (a third replaces the first), Play sends them, and the ma
   P.click('close');
   assert.equal(P.PRP.match, null);
   h = P.m.view();
-  assert.match(h, /class="prt-offer prt-down"/, 'back to the three new themes, face down: the draw lapsed with the match'); assert.ok(h.includes('data-k="dark"'), 'the new ones');
+  assert.match(h, /class="prt-offer prt-down"/, 'back to the new themes, face down: the draw lapsed with the match'); assert.ok(h.includes('data-k="dark"'), 'the new ones');
   assert.match(h, /id="prp-find" data-prp="find">Find a match</, 'Find a match draws again');
   assert.match(h, /<span class="prt-flag">A rare draw<\/span>/, 'a Dark Age is rare');
   /* Next match: draws at once */
@@ -784,7 +784,7 @@ test('the draw: Find a match fans five nations face down and turns one over, its
   assert.match(h, /Your first win of the day: <b>\+10<\/b> in that/);
   assert.match(h, /Their cards/, 'its own card back');
   assert.match(h, /data-prp="swap"><svg[^>]*>[\s\S]*?<span>Swap <small>1 free<\/small><\/span>/);
-  assert.match(h, /class="prt-offer prt-turn"/, 'the three themes turn with it');
+  assert.match(h, /class="prt-offer prt-turn"/, 'the four themes turn with it');
   /* the swap: another one turned over, the first greyed in the fan */
   P.click('swap'); assert.match(P.m.view(), /<span>Swapping… <small>1 free<\/small>/); await tick();
   assert.equal(P.calls.at(-1).op, 'ppSwap');
@@ -952,4 +952,67 @@ test('a state read before the draw does not take the draw away again', async () 
   late({ ...st, draw: one }); await tick(); assert.equal(P.PRP.dr.cards.length, 2, 'the nation swapped in stays');
   /* a state read after it is believed: the draw gone on the server is gone here */
   ans.ppState = st; P.PRP.at = 0; P.m.view(); await tick(); assert.equal(P.PRP.found, false);
+});
+
+/* ── the middle way (docs/par-pari.md › The middle) ── */
+test('a Middle card: its blue edge, the rule in words, the target line with the nation’s number on it, a bullseye in gold; both numbers in a match', async () => {
+  const P = page({ answers: { ppState: state() } });
+  P.nation.s = { ...STATS, wealth: 50, relig: 43.2, cons: 88, tax: 51, happy: 50.1 };
+  P.m.view(); await tick(); P.click('find'); await tick();
+  let h = P.m.view();
+  assert.match(h, /class="prt-tc prt-ev-mid" data-prp="th" data-k="mean"/); assert.match(h, /<span class="prt-flag">Nearest to 50 takes it<\/span>/);
+  assert.equal((h.match(/class="prm-dia"/g) || []).length, 5, 'its five cards marked'); assert.match(h, /one the Lot draws|Choose the theme of your next match/);
+  P.click('th', { k: 'mean' }); h = P.m.view();
+  assert.equal((h.match(/class="prp-card prp-k-mid/g) || []).length, 5); assert.equal((h.match(/class="prm-line"/g) || []).length, 5);
+  assert.equal((h.match(/<span class="prp-dir">Middle wins<\/span>/g) || []).length, 5);
+  assert.match(h, /class="prm-at me bull" style="left:50%"><svg/, 'exactly 50'); assert.match(h, /<span class="prm-off bull">Bullseye<\/span>/);
+  assert.match(h, /class="prm-at me" style="left:43\.2%"><\/span>/); assert.match(h, /<span class="prm-off">6\.8 from 50<\/span>/);
+  assert.match(h, /aria-label="Temple on Feast Days \(Moderately Devout\): the number nearest to 50 wins\. Aland: 43\.2, 6\.8 from 50/);
+  assert.equal((h.match(/class="prm-off bull"/g) || []).length, 1, '50.1 is not one');
+  assert.match(h, /class="prp-hand prm-hand/, 'the taller hand, for the target lines');
+  /* the place in the region: the nearest the middle first (the others hold STATS five up and five down) */
+  assert.match(h, /1st of 3 in Meridian/);
+  /* a match: both numbers on the line, the winner's lit, the distances under the numbers and in the why-line */
+  const c = [{ c: 'wealth=', by: 'a', va: 50, vb: 61, w: 'a' }, { c: 'tax=', by: 'b', va: 51, vb: 48, w: 'a' }, { c: 'cons=', by: 'lot', va: 88, vb: 40, w: 'b' }];
+  const Q = page({ answers: { ppState: state(), ppPlay: { match: { ...aWins(ppHand()), th: 'mean', c, sa: 2, sb: 1 }, me: state().me, offer: OFFER } } });
+  Q.m.view(); await tick(); await deal(Q, 'mean'); Q.click('pick', { i: '0' }); Q.click('pick', { i: '3' }); Q.click('play'); await tick(); h = Q.m.view();
+  assert.equal((h.match(/class="prp-pc prp-k-mid prm-pc"/g) || []).length, 3); assert.equal((h.match(/◆ nearest to 50</g) || []).length, 3);
+  assert.match(h, /class="prm-at them" style="left:61%"><\/span><span class="prm-at me won bull" style="left:50%"><svg/);
+  assert.match(h, /class="prm-at them won" style="left:40%"><\/span><span class="prm-at me" style="left:88%">/);
+  assert.match(h, /Comfortably Off, 50\.0 \(a bullseye\) against 61\.0 \(11\.0 from 50\)|A Fair Share, 51\.0 \(1\.0 from 50\) against 48\.0 \(2\.0 from 50\)/);
+});
+
+test('the Ides are named with the theme of the day; how it works says the middle’s rule', async () => {
+  const P = page({ answers: { ppState: state({ day: 'mean', offer: [{ k: 'mean', why: 'day' }, { k: 'forum', why: 'home' }, { k: 'treasury', why: 'lot' }, { k: 'fence', why: 'mid' }] }) } });
+  P.m.view(); await tick(); const h = P.m.view();
+  assert.match(h, /Theme of the day: <b>The Golden Mean<\/b>[\s\S]*It is the <b>Ides<\/b>, the middle of the month: the day of the Golden Mean\./);
+  assert.match(h, /A <b>blue<\/b> edge is a Middle card: ◆ the number nearest to 50 wins, whichever side of it\./); assert.match(h, /The Golden Mean, the Fence and the Subura have them/);
+  const Q = page({ answers: { ppState: state() } }); Q.m.view(); await tick(); assert.doesNotMatch(Q.m.view(), /It is the <b>Ides<\/b>/);
+});
+
+test('the board of the most average nations: the first in a frame of its own, the player’s own number and place; the record’s laurels of the middle way', async () => {
+  const row = (u, nm, av) => ({ u, nm, rg: 'frostmarch', s: 100, g: 0, w: 1, l: 1, d: 0, av });
+  const docs = { 'ppBoard/avg': { k: 0, w: 0, t: PP.START, rows: [row('x1', 'Middling', 98.76), row('x2', 'Soso', 97.1)] } };
+  const st = state({ pos: pos({ av: { v: 80, p: [7, 40] } }), me: { ...state().me, xa: [62, 4, 0], tr: { mean: [50, 3, 0], fence: [12, 1, 0] } } });
+  const P = page({ answers: { ppState: st }, doc: p => docs[p] ? { exists: true, data: () => docs[p] } : { exists: false } });
+  P.m.view(); await tick(); P.click('boards'); P.click('bv', { v: 'avg' }); P.m.view(); await tick(); const h = P.m.view();
+  assert.match(h, /data-v="avg" aria-selected="true">Most average</);
+  assert.match(h, /class="prm-top" aria-label="The Most Average Nation in the World">[\s\S]*<b data-no-tr="">Middling<\/b>[\s\S]*<b class="num">98\.8<\/b><span>% average<\/span>/);
+  assert.equal((h.match(/class="prb-r"/g) || []).length, 2);
+  assert.ok(h.includes(`You: <b>${P.core.ppAverage(P.nation.s).toFixed(1)}% average</b>, 7th of 40 in the world`), h.slice(h.indexOf('You: '), h.indexOf('You: ') + 90));
+  P.click('boards'); P.click('rec'); const r = P.m.view();
+  assert.match(r, /<h4 class="lbl-h">The middle way<\/h4>[\s\S]*Master of the Golden Mean[\s\S]*<b>The Fence<\/b><span>12 won · 13 to silver/);
+});
+
+test('the Middle faces are translated, as every card is', async () => {
+  for (const lang of ['fr', 'es']) {
+    const UI_D = {}, P = page({ UI_D, lang, answers: { ppState: state() } }); P.m.view(); await tick(); P.m.view();
+    for (const x of [...Object.values(P.core.PP_MID), 'Middle wins', 'Nearest to 50 takes it', '% average', 'Bullseye', 'The middle way', 'Most average']) assert.ok(UI_D[x] && UI_D[x] !== x, lang + ': ' + x);
+  }
+});
+
+/* the opponent's card is cream in dark mode too, and .btn.ghost has the page's colours: pale there (24 December 2026) */
+test('the Swap button keeps its own dark words on the cream card', () => {
+  const css = read('game/parts/css/2026-12-24-par-pari-draw.css');
+  assert.match(css, /\.btn\.ghost\.prd-swb\{[^}]*color:#4a1d45\}/); assert.match(css, /\.btn\.ghost\.prd-swb:not\(:disabled\):hover\{[^}]*background:#fff\}/);
 });

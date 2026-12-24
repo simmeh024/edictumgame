@@ -372,6 +372,23 @@
       "fields": [
         { "fieldPath": "ss", "order": "ASCENDING" },
         { "fieldPath": "g", "order": "ASCENDING" },
+        { "fieldPath": "v.weird", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "av", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "ppLadder",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ss", "order": "ASCENDING" },
+        { "fieldPath": "g", "order": "ASCENDING" },
         { "fieldPath": "v.appr", "order": "DESCENDING" }
       ]
     },

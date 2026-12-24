@@ -376,7 +376,7 @@ const mdInsMini=()=>`<span class="shop-ins-mini md"><svg viewBox="0 0 520 92" ar
 
 /* ── 18. the Illuminated Initial (CSS: the first letter of the motto, --md-initial behind it, --md-vine under the line). A
    motto in it stands without quotation marks, so that the letter painted is the motto's own ── */
-hero=(f=>function(n){const h=f.apply(this,arguments);return typeof h==='string'&&h.includes('mf-initial')?h.replace(/(<p class="hero-motto mf-initial">)“([\s\S]*?)”(<\/p>)/,'$1$2$3'):h;})(hero);
+hero=(f=>function(n){const h=f.apply(this,arguments);return typeof h==='string'&&h.includes('mf-initial')?h.replace(/(<p class="hero-motto mf-initial">)“([\s\S]*?)”(?=<)/,'$1$2'):h;})(hero);
 /* wherever a motto frame is shown on its own, its pictures are asked for */
 const mdAsk=h=>{if(typeof h==='string'&&(h.includes('mf-initial')||h.includes('lp-i-indenture')))mdArt();return h;};
 czArt=(f=>function(){return mdAsk(f.apply(this,arguments));})(czArt);

@@ -137,7 +137,9 @@ function capWrong(list,ev){
   const out=new Map();out.pend=new Set();if(!ev||!ev.list.length)return out;
   const at=capClaimsAt(ev);let by=null;
   for(const x of list){
-    if(x.npc||x.id==='draft')continue;const es=at.get(x.cap);if(!es)continue;const since=capSince(x.n);
+    /* a capital its government fled to (the capital moves) was its city already: one it had taken in war stands on an
+       older claim of the nation it was taken from, which took the whole nation off the map (24 December 2026) */
+    if(x.npc||x.id==='draft'||x.falls)continue;const es=at.get(x.cap);if(!es)continue;const since=capSince(x.n);
     if(!by)by=new Map(list.map(z=>[z.id,z]));
     const pend=[];
     for(const e of es){
@@ -166,10 +168,22 @@ function raceFailed(k){
   RACE.t.set(k,false);const f=(RACE.f.get(k)||0)+1;RACE.f.set(k,f);if(f>=RACE_TRIES)return;
   setTimeout(()=>{if(RACE.t.get(k)!==false)return;RACE.t.delete(k);RACE.want.add(k);RACE.rev++;raceSoon();},15000*2**(f-1));
 }
+/* What is asked for is read 40 at a time and put in together, once all of it is in (on a slow line every RACE_HOLD).
+   Each batch used to go in on its own, and each moved the times of its 40 claims a little: the region's land, and with it
+   every nation's provinces, cities and economy, was worked out again for every batch. In a region with 2,006 contested
+   hexes that was over a hundred times after each load, some 2 seconds each, and every click in those minutes waited for
+   one (24 Dec 2026). Until they are in, a claim counts as still being read (raceKnown, raceOpen). What the land asks for
+   again meanwhile is not read twice. */
+const RACE_HOLD=20000;
 async function raceFetch(){
-  const ks=[...RACE.want].slice(0,40);for(const k of ks)RACE.want.delete(k);
-  await Promise.all(ks.map(k=>{const [key,src]=k.split(':');
-    return S.db.doc('stamps/'+REG.id+'/'+key+'/'+src).get().then(sn=>{const t=sn.exists?(sn.data()||{}).t:null;RACE.t.set(k,t==null?null:typeof t.toMillis==='function'?t.toMillis():Number(t));},()=>raceFailed(k));}));
+  const got=new Map(),t0=performance.now();
+  while(S.db&&performance.now()-t0<RACE_HOLD){
+    const ks=[];for(const k of RACE.want){RACE.want.delete(k);if(!got.has(k)&&!RACE.t.has(k)&&ks.push(k)>=40)break;}
+    if(!ks.length)break;
+    await Promise.all(ks.map(k=>{const [key,src]=k.split(':');
+      return S.db.doc('stamps/'+REG.id+'/'+key+'/'+src).get().then(sn=>{const t=sn.exists?(sn.data()||{}).t:null;got.set(k,t==null?null:typeof t.toMillis==='function'?t.toMillis():Number(t));},()=>{got.set(k,false);});}));
+  }
+  for(const [k,v] of got)if(v===false)raceFailed(k);else RACE.t.set(k,v);
   RACE.busy=false;RACE.rev++;
   try{redrawMaps();if(['nation','region','visit','explore','map'].includes(S.view))render();}catch(e){}
   raceSoon();
@@ -272,15 +286,15 @@ function readConquests(at){
 /* Grow every nation from its capital up to its population budget. Hexes in `over` are already
    held (conquests): they block other nations, their holder may pass through them, and they
    do not count against the holder's budget. Water stays open to all, a claimed lake too, so a
-   lake claim moves no one's core. */
+   lake claim moves no one's core. An entry marked seat grows from its hex whoever holds it (the capital moves). */
 function grow(list,over){
   const N=MAP.N,L=list.length,owner=new Int16Array(N).fill(-1),grown=new Int32Array(L),held=new Int32Array(L),seen=new Uint8Array(Math.max(1,L*N)),heap=[];
   const pre=new Uint8Array(N);if(over)for(const [c,i] of over){owner[c]=i;held[i]++;pre[c]=1;}
   /* a lost tribe's village and the hexes around it: no core grows onto them (tribeBlk) */
   const tb=typeof tribeBlk==='function'?tribeBlk():null;
   const expand=(i,cell,cost)=>{for(let d=0;d<6;d++){const nb=MAP.nbrFlat[cell*6+d];if(nb<0)continue;const t=MAP.T[nb];if(!t||seen[i*N+nb]||(tb&&tb[nb]))continue;const o=owner[nb];if(o!==-1&&o!==i&&t>=2)continue;hpush(heap,[cost+STEP[t]/list[i].w,i,nb]);}};
-  list.forEach((x,i)=>{if(owner[x.cap]===-1){owner[x.cap]=i;grown[i]=1;held[i]++;seen[i*N+x.cap]=1;}});
-  list.forEach((x,i)=>{if(owner[x.cap]===i&&grown[i])expand(i,x.cap,0);});
+  list.forEach((x,i)=>{if(owner[x.cap]===-1){owner[x.cap]=i;held[i]++;}else if(!x.seat)return;grown[i]=1;seen[i*N+x.cap]=1;});
+  list.forEach((x,i)=>{if((owner[x.cap]===i||x.seat)&&grown[i])expand(i,x.cap,0);});
   while(heap.length){
     const e=hpop(heap),i=e[1],cell=e[2];
     if(grown[i]>=list[i].budget||seen[i*N+cell])continue;
@@ -303,6 +317,36 @@ function landMoved(base,over,L){
   for(let c=0;c<owner.length;c++){const o=owner[c];if(o>=0)held[o]++;}
   return {owner,grown:base.grown,held};
 }
+/* The land when the capital moves (24 December 2026, bug report VIT-71C8R: "when I captured the capital, while other
+   cities still remained, the territory simply ceased to exist"). A core grows from the capital, so a government that
+   fled to its next city (wrRewrite) took its core along: the land round the old capital went back to nobody, and with
+   it every hex the attacker had taken there, as a conquest counts only against the nation that held the hex. A
+   capital's fall moves the capital's hex and no other now: the core stays where it grew, and the new capital grows one
+   of its own on free land, so there is a ring round it to take when it is besieged in its turn.
+   A capital that fell before SEAT_AT had its land laid out the old way since, and others may have settled there: that
+   layout stands, and the old core comes back only on what is still free. */
+const SEAT_AT=Date.UTC(2026,11,25);
+/* the falls that moved nation x's capital, oldest first, since its land last began (founded, moved region, or woke) */
+function capFalls(x,FL){
+  const n=x.n,f=n.founded||0,d=Array.isArray(n.dorm)&&n.dorm.length?n.dorm[n.dorm.length-1].b||0:0,from=Math.max(n.mvAt||0,d);
+  return FL.filter(F=>F.ni&&F.d===x.id&&(F.df?F.df===f:f<=F.ft)&&F.ft>from);
+}
+/* the hexes x's cores grow from, [hex, when], in the order they grow: the first with every other nation's core, the
+   others after them, on free land. The first is the capital it had at SEAT_AT, or its first one since */
+function capSeats(x,L){
+  let k=L.findIndex(F=>F.ft>=SEAT_AT);if(k<0)k=L.length;
+  const at=[...L.map(F=>F.c),x.cap],seen=new Set();
+  return [k,...at.keys()].map(j=>[at[j],j<k?L[j].ft:j?L[j-1].ft:0]).filter(([c])=>!seen.has(c)&&seen.add(c));
+}
+/* one more core for nation i, round hex cap: laid out as if its other cores were not there (they may overlap), held what
+   it holds beside them, and taken up where base is free */
+function growSeat(base,i,x,cap,held){
+  const over=new Map();base.owner.forEach((o,c)=>{if(o>=0&&(o!==i||c===x.cap||held.get(c)===i))over.set(c,o===i?0:1);});
+  const g=grow([{cap,budget:CORE_HEXES,w:x.w,cm:true,seat:1},{cap:-1,budget:0,w:1}],over).owner;
+  g.forEach((o,c)=>{if(o===0&&base.owner[c]===-1){base.owner[c]=i;base.grown[i]++;base.held[i]++;}});
+}
+/* hex c, held since t, lies within reach of a capital x had then and has lost since */
+const capReached=(x,c,t)=>!!x.falls&&x.falls.some(F=>F.ft>=SEAT_AT&&t<=F.ft&&hexDist(c,F.c)<=CAP_REACH);
 /* when a nation's capital took its place: its founding, or its settling since (n.capAt), which since the founding
    edict can come hours later. A claim made before then stays, even within 2 hexes of the capital; the later of the
    two counts, so a record cannot date its capital back before its founding. */
@@ -367,9 +411,11 @@ function territory(extra){
   /* a nation whose capital fell (war, round two) is off the map from that moment: what its enemies took from it stays
      theirs (the spoils, below), the rest of its land is free. A capital lost while the nation had another city only moved
      its government (the capital moves: the records as read have it at its new city), so it does not count here */
-  const FL=wrEndsAt(TERR_AT),MV=new Map();for(const F of wrFallsAt(TERR_AT))if(F.ni)MV.set(F.c,F);
+  const FL=wrEndsAt(TERR_AT),FM=wrFallsAt(TERR_AT).filter(F=>F.ni),MV=new Map(FM.map(F=>[F.c,F]));
   if(FL.length)for(let i=list.length-1;i>=0;i--){const x=list[i];if(!x.npc&&!x.hid&&wrFellOf(x.id,x.n,FL))list.splice(i,1);}
   for(const x of list){x.cm=!x.npc&&(x.id==='draft'||Array.isArray(x.n.claims));x.budget=x.cm?CORE_HEXES:x.npc?npcLandOf(x.n,x.pop):budgetOf(x.pop);x.w=x.npc?npcWeight(x.pop):weightOf(x.pop);x.col=nationColor(x.n);}
+  /* the capitals it lost, and the hexes its cores grow from */
+  if(FM.length)for(const x of list){const L=x.npc||x.id==='draft'?[]:capFalls(x,FM);if(L.length){x.falls=L;x.seats=capSeats(x,L);}}
   const ev=collectConquests(TERR_AT);
   /* dormant decay: the outer land a fading nation has let lapse (fadePlan), hex → {id, t: when it lapsed} */
   let FL0=null;if(TERR_AT==null)try{FL0=fadeLapFor(list,now);}catch(e){FL0=null;}
@@ -379,14 +425,16 @@ function territory(extra){
   const wrong=capWrong(list,ev);
   if(wrong.size)for(let i=list.length-1;i>=0;i--)if(wrong.has(list[i].id))list.splice(i,1);
   const csig=list.map(x=>x.npc||!Array.isArray(x.n.cities)?'':x.n.cities.map(c=>c.c).join('.')).join(',');
-  const key=list.map(x=>x.id+'@'+x.cap+'#'+x.budget+'~'+x.w.toFixed(2)+x.col+(x.me?'*':'')+(x.cm?'c':'')+(x.n.grc&&x.n.grc.t?'g'+x.n.grc.t:'')+(x.n.shd?'s'+x.n.shd:'')).join('|')+'|'+ev.sig+'|'+csig+(FL.length?'|F'+FL.map(f=>f.id).join('.'):'')+(TERR_AT==null?'':'@'+TERR_AT)+(wrong.size?'|w'+[...wrong.keys()].join('.'):'')+(wrong.pend&&wrong.pend.size?'|p'+[...wrong.pend].join('.'):'')+(typeof fcSig==='function'?'|'+fcSig():'')+(FP.size?'|L'+[...FP].map(([id,p])=>id+':'+p.k).join('.'):'');
+  const key=list.map(x=>x.id+'@'+x.cap+'#'+x.budget+'~'+x.w.toFixed(2)+x.col+(x.me?'*':'')+(x.cm?'c':'')+(x.n.grc&&x.n.grc.t?'g'+x.n.grc.t:'')+(x.n.shd?'s'+x.n.shd:'')+(x.seats?'^'+x.seats.join('.'):'')).join('|')+'|'+ev.sig+'|'+csig+(FL.length?'|F'+FL.map(f=>f.id).join('.'):'')+(TERR_AT==null?'':'@'+TERR_AT)+(wrong.size?'|w'+[...wrong.keys()].join('.'):'')+(wrong.pend&&wrong.pend.size?'|p'+[...wrong.pend].join('.'):'')+(typeof fcSig==='function'?'|'+fcSig():'')+(FP.size?'|L'+[...FP].map(([id,p])=>id+':'+p.k).join('.'):'');
   const TC=TERR_AT==null?terrCache:atlasCache,hit=TC.get(key);
   if(hit){hit.list.forEach((x,i)=>{x.n=list[i].n;x.pop=list[i].pop;});return hit;}
   const N=MAP.N,L=list.length,byId=Object.fromEntries(list.map((x,i)=>[x.id,i]));
   const isCap=new Uint8Array(N);list.forEach(x=>{isCap[x.cap]=1;});
   const cityOver=new Map();
-  list.forEach((x,i)=>{if(x.npc||!Array.isArray(x.n.cities))return;for(const c of x.n.cities){const cc=c.c;if(TERR_AT!=null&&(c.t||0)>TERR_AT)continue;if(!(cc>=0&&cc<N)||isCap[cc]||MAP.T[cc]<2||cityOver.has(cc)||hexDist(cc,x.cap)>CAP_REACH)continue;cityOver.set(cc,i);}});
+  list.forEach((x,i)=>{if(x.npc||!Array.isArray(x.n.cities))return;for(const c of x.n.cities){const cc=c.c;if(TERR_AT!=null&&(c.t||0)>TERR_AT)continue;if(!(cc>=0&&cc<N)||isCap[cc]||MAP.T[cc]<2||cityOver.has(cc)||hexDist(cc,x.cap)>CAP_REACH&&!capReached(x,cc,c.t||0))continue;cityOver.set(cc,i);}});
   for(const [c,id] of RECL.owner){const i=byId[id];if(i===undefined||isCap[c]||cityOver.has(c))continue;if(TERR_AT!=null&&(RECL.time.get(c)||0)>TERR_AT)continue;cityOver.set(c,i);}
+  /* a core that stays where it grew: the capitals since were cities then, held beside it */
+  list.forEach((x,i)=>{if(x.seats&&x.seats[0][0]!==x.cap)for(const [c,t] of x.seats)if(t>=SEAT_AT&&!cityOver.has(c))cityOver.set(c,i);});
   /* claims are held from the moment they are made, before any core grows, so a later core or a
      growing computer nation cannot take them; a claim under the claimer's own later city still counts */
   const used=new Int32Array(L),how=new Map(),nat=new Map();
@@ -403,7 +451,7 @@ function territory(extra){
     if(isCap[e.c]&&wrong.pend&&wrong.pend.has(e.src+':'+e.c)&&claimLand(e.c))used[oi]++;
     if(!(e.c>=0&&e.c<N)||isCap[e.c]||!claimLand(e.c))continue;
     if(cityOver.has(e.c)){if(cityOver.get(e.c)===oi&&!how.has(e.c)){used[oi]++;how.set(e.c,1);nat.set(e.c,oi);}continue;}
-    if(!inReach(list[oi],e.c)||list.some((y,j)=>j!==oi&&hexDist(e.c,y.cap)<=2&&e.t>capSince(y.n)))continue;
+    if(!inReach(list[oi],e.c)&&!capReached(list[oi],e.c,e.t)||list.some((y,j)=>j!==oi&&hexDist(e.c,y.cap)<=2&&e.t>Math.max(capSince(y.n),y.falls?y.falls[y.falls.length-1].ft:0)))continue;
     cityOver.set(e.c,oi);how.set(e.c,1);nat.set(e.c,oi);used[oi]++;
   }
   /* the spoils of a fallen nation: each hex taken from it before its capital fell stays with the nation that took it, as
@@ -415,7 +463,9 @@ function territory(extra){
     if(cityOver.has(e.c)&&!spoil.has(e.c))continue;
     cityOver.set(e.c,oi);how.set(e.c,1);nat.set(e.c,oi);spoil.set(e.c,F.d);
   }
-  const base=grow(list,cityOver.size?cityOver:null),over=new Map(cityOver),rate=new Map(),tk=new Float64Array(N);let moved=false;
+  const base=grow(list.map(x=>x.seats&&x.seats[0][0]!==x.cap?{...x,cap:x.seats[0][0],seat:1}:x),cityOver.size?cityOver:null);
+  for(const [i,c] of list.flatMap((x,i)=>x.seats?x.seats.slice(1).map(([c,t])=>[i,c,t]):[]).sort((a,b)=>a[2]-b[2]))growSeat(base,i,list[i],c,cityOver);
+  const over=new Map(cityOver),rate=new Map(),tk=new Float64Array(N);let moved=false;
   for(const e of ev.list){
     if(e.claim||spoilEv.has(e))continue;
     if(!(e.c>=0&&e.c<N)||isCap[e.c]||MAP.T[e.c]<2)continue;
@@ -434,8 +484,8 @@ function territory(extra){
       if(e.ci){if(how.get(e.c)!==2){how.set(e.c,2);nat.set(e.c,fi);}tk[e.c]=e.t;continue;}
       how.set(e.c,1);nat.set(e.c,oi);continue;}
     /* a capital its nation lost while its government moved on (the capital moves): the attacker's, as the referee's fall
-       says (F.a took F.c from F.d at F.ft), also when the land around it is nobody's once the capital has gone */
-    {const F=cur<0&&!e.npc?MV.get(e.c):null;if(F&&F.a===e.src&&F.d===e.d&&Math.abs(e.t-F.ft)<=1000){over.set(e.c,oi);how.set(e.c,2);tk[e.c]=e.t;const di=byId[F.d];if(di!==undefined)nat.set(e.c,di);moved=true;continue;}}
+       says (F.a took F.c from F.d at F.ft) */
+    {const F=!e.npc&&(cur<0||cur===byId[e.d])?MV.get(e.c):null;if(F&&F.a===e.src&&F.d===e.d&&Math.abs(e.t-F.ft)<=1000){over.set(e.c,oi);how.set(e.c,2);tk[e.c]=e.t;const di=byId[F.d];if(di!==undefined)nat.set(e.c,di);moved=true;continue;}}
     if(e.npc){const si=byId[e.src];if(si===undefined||cur!==si)continue;}
     else if(e.t>=FIX_EPOCH&&cur<0&&e.w==='~fade'&&fadeTk.size&&fadeTk.get(e.c)&&fadeTk.get(e.c).t===e.t){/* its old holder let it lapse since: the taker's still */}
     else if(e.t>=FIX_EPOCH){

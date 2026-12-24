@@ -9,8 +9,8 @@ yes"); this file is part 1 plus the Par Pari chat, the themes (› Themes) and p
 
 Every match is played in a **theme**: a hand of five cards that belong together (The Legion, The Market, The Plague
 Year, …; › Themes). **Find a match** draws the nation the player meets (› Who you meet: five face down, the Lot turns
-one over, one free swap) and turns over three themes; the player chooses one, and its five cards are dealt.
-Each card is a nation stat with a face: **Most** (the higher number wins) or **Least** (the lower number wins). A
+one over, one free swap) and turns over four themes; the player chooses one, and its five cards are dealt.
+Each card is a nation stat with a face: **Most** (the higher number wins) or **Least** (the lower number wins); a few are **Middle** cards, won by the number nearest 50 (› The middle). A
 nation's numbers are its saved stats (`n.s`, 0 to 100, one decimal), so size, age and population never count.
 
 1. The player sees the theme's five cards with their own numbers, and where they stand in their own region on each card
@@ -130,8 +130,8 @@ fixed shapes: nothing a player writes goes into them. A stat whose faces mean op
 
 The owner, 20 December 2026: "Give each battle a theme, the cards closely match that theme", then "Build all" (ideas 1
 to 31). A theme is five cards of the deck under names of the theme's own; the card keeps its stat, which is shown in
-small print with ▲ (the higher number wins) or ▼ (the lower), so nobody has to learn a second set of rules
-(`PP_THEMES`, `ppThemeCard`, `ppThemeCards`). Twelve standard themes (`PP_STD`), Saturnalia, and two rare draws:
+small print with ▲ (the higher number wins), ▼ (the lower) or ◆ (the nearest 50), so nobody has to learn a second set of rules
+(`PP_THEMES`, `ppThemeCard`, `ppThemeCards`). Twelve standard themes (`PP_STD`), Saturnalia, two rare draws, and the three of the middle way (`PP_MIDS`, › The middle):
 
 | Theme | Its line | Its cards (the stat) |
 | --- | --- | --- |
@@ -150,19 +150,58 @@ small print with ▲ (the higher number wins) or ▼ (the lower), so nobody has 
 | Saturnalia (17–23 Dec) | Io Saturnalia! The world is upside down. | Everyone Votes (Most Democratic), Honest Courtiers (Cleanest Governments), Swords Laid Down (Most Pacifist), Newest Customs (Most Progressive), Masters Serve at Table (Poorest Citizens) |
 | A Golden Age (rare) | Everything shines. | Fullest Granaries (Richest Citizens), Longest Lives (Healthiest Citizens), Greatest Minds (Smartest Citizens), Finest Arts (Most Cultured), Happiest Days (Most Cheerful Citizens) |
 | A Dark Age (rare) | Win the worst of it. | Lawless Roads (Highest Crime Rates), Rotten Rulers (Most Corrupt Governments), Plague in the Streets (Sickest Citizens), Lost Learning (Least Schooled), Burning Forests (Most Polluting) |
+| The Golden Mean | Nothing in excess. | Comfortably Off (Neither Rich nor Poor), Temple on Feast Days (Moderately Devout), Old Ways, New Sandals (Middle of the Road), A Fair Share (Middling Taxes), Cannot Complain (Neither Glad nor Gloomy) |
+| The Fence | On the one hand… | Half State, Half Market (Most Mixed Economies), A Foot in Both Camps (Middle of the Road), One Spear Between Two (Moderately Armed), A Vote Now and Then (Half Democratic), Neither High nor Low (Middling Taxes) |
+| The Subura | An ordinary street in Rome. | Rent Paid, Just (Neither Rich nor Poor), Taxes Grumbled At (Middling Taxes), Nothing to See Here (Most Ordinary), Merriest Taverns (Most Cheerful Citizens), Lightest Fingers (Highest Crime Rates) |
 
 Every theme has its own emblem, two colours (`tone`) for its band, frame and cards, and an opening line said when its
 hand is dealt. Each mixes Most and Least cards and gold, red and purple edges, so no single kind of nation wins them all
-(› The replay).
+(› The replay). The Golden Mean and the Fence are all blue: they are the middle's own.
 
-### The three themes offered
+### The middle
 
-**Find a match** turns over three themes (`ppOffer`), drawn when the page asks (`ppState`) and again after each match,
+The owner, 24 December 2026: "add a way to do something for totally average nations, like add cards and themes for closest
+to the middle". Most and Least cards reward a nation that stands out; one near 50 in everything had little to lay. Now:
+
+- **Middle cards.** Each of the twenty stats has a third face (`PP_MID`, id `tax=`), won by the number **nearest 50**
+  (`PP.MIDDLE`; the owner: "always 50", not the average of the nations playing), on either side of it (`ppOff`, `ppTake`).
+  As far away as each other (45 and 55): nobody. A stat with no number counts as 50 here as everywhere (`ppVal`). The six figures have no Middle face: Inflation and
+  Unemployment never come near the middle of their range, and a currency not rated yet counts as 50. The faces: Neither Free nor Bound (Civil Rights), Most Mixed Economies (Economic Freedom), Half Democratic (Political Freedom), Neither Rich nor Poor (Prosperity), Middling Incomes (Income Equality), Middling Health (Public Health), Average Marks (Education), Fairly Safe Streets (Safety), Average Crime Rates (Crime), Half Green (Eco-Friendliness), Moderately Devout (Religiousness), Middle of the Road (Social Conservatism), Neither Glad nor Gloomy (Happiness), Moderately Armed (Militarism), Average Corruption (Corruption), Middling Taxes (Income Tax), Middlebrow Culture (Culture), A Fair Few Tourists (Tourism), Neither Ahead nor Behind (Science & Technology), Averagely Odd (Weirdness).
+- **Three themes** (`PP_MIDS`): the Golden Mean and the Fence have five Middle cards, the Subura two, with Most Ordinary, Most
+  Cheerful Citizens and Highest Crime Rates. In a hand of Middle cards only, sudden death goes on with the other
+  stats' Middle cards. They are none of the twelve: not in the cycle of the day, no region's home ground, never the Cup's
+  theme, and not needed for the Polymath of the Arena or the Master of the Twelve.
+- **Always one on offer** (`ppMidWay`): the fourth theme of every match, the three in turn by the day; the next one when it
+  was the last theme played or is the theme of the day.
+- **The Ides** (`ppIdes`): the 13th of the month, the 15th in March, May, July and October (UTC). The Golden Mean is the
+  theme of the day, on a Sunday too; Saturnalia is never on one.
+- **On the card**: a blue edge (`mid`), ◆ and "Middle wins", and a **target line** from 0 to 100 with the middle marked
+  and the nation's number on it; in a match both numbers, the winner's lit, and how far each is from 50.
+- **Bullseye** (`ppBull`): a number of exactly 50 on a Middle card shows a gold target instead of its mark. It pays no Seals; a match
+  won with one is a feat (`bull`, › Achievements).
+- **Laurels and titles** as in the other themes, 10, 25 and 50 wins: "the Master of the Golden Mean", "of the Fence" and "of
+  the Subura" (`t-ppm-mean`, `t-ppm-fence`, `t-ppm-subura`; `game/parts/js/2026-12-30-par-pari-middle.js`). The nation keeps
+  them with its feats, in `n.ppo.f` (`ppMidBits`), not in the twelve's `n.ppw` and `n.ppm`.
+
+What it does (223 computer nations, `node tools/pp-theme-balance.mjs`): choosing the best of the four themes offered wins
+78% of the matches, 74% with three. A new nation, whose stats all start near 50, is strong in these themes until its
+edicts pull it away from the middle.
+
+#### The most average nation
+
+The board **Most average** (`ppBoard/avg`) has the 25 nations (`PP.BOARD_A`) of the season whose twenty stats lie nearest 50,
+the first of them as **the Most Average Nation in the World** ("98.8% average"). How average a nation is (`ppAverage`, `av` on its ladder record,
+written with `v`): 100 less twice the mean distance of its twenty stats from 50, so 100 with 50 in everything and 0 with
+every stat at an end. Two decimals are kept and one is shown. The figures do not count, and computer nations are not on it.
+
+### The four themes offered
+
+**Find a match** turns over four themes (`ppOffer`), drawn when the page asks (`ppState`) and again after each match,
 the same for a nation the whole day until it plays (seeded by the nation, the UTC day and its matches that day):
 
 1. **The theme of the day** (`ppDayTheme`), the same for everyone: twelve days in a cycle, never the Cup's theme on the
    day before or after Sunday. **On Sunday it is the Cup's theme** (› The Regional Cup), and from 17 to 23 December it
-   is **Saturnalia** (`ppSaturnalia`).
+   is **Saturnalia** (`ppSaturnalia`). On the Ides it is the Golden Mean (› The middle).
 2. **The nation's home ground** (`ppHome`): each region has a theme of its own, as it is played there:
 
 | Theme | Home ground of |
@@ -181,9 +220,10 @@ the same for a nation the whole day until it plays (seeded by the nation, the UT
 | The Market | ambershallows, inlandseas, lanterncoast, saffron |
 
 3. **One the Lot draws** from the twelve, or, one time in 25 each (`PP.AGES`, 4%), **A Golden Age** or **A Dark Age**.
+4. **One of the middle way** (› The middle).
 
 The theme of the nation's last match (`lt`) is never offered again, and no theme twice: when the theme of the day or the
-home ground is the last one played, or the home ground is the theme of the day, the Lot draws one more instead. The player chooses one of the three; the nation it meets defends in it. A page that sends
+home ground is the last one played, or the home ground is the theme of the day, the Lot draws one more instead. The player chooses one of the four; the nation it meets defends in it. A page that sends
 no theme (an older game) plays the first, the theme of the day. A theme not offered is refused (`pp_theme`).
 
 ### Defence in every theme
@@ -193,7 +233,7 @@ version of its cards it was chosen for}, t}`. A defence chosen for an older vers
 none kept: 1) is set aside: its two strongest play, `ppState` names it in `def.old`, and the page says "The cards of
 this theme have changed" until it is chosen again (› The figures). A theme
 without a choice defends with its two strongest cards there (`ppAuto`), so a nation is never without a defence. The
-page lists the fifteen themes (**Your defence in every theme**), each with its two cards and **Choose**; **Back to your
+page lists the eighteen themes (**Your defence in every theme**), each with its two cards and **Choose**; **Back to your
 strongest** removes a choice (`p: null`).
 
 ### Laurels, masters and the Polymath of the Arena
@@ -201,7 +241,7 @@ strongest** removes a choice (`p: null`).
 The ladder record counts every match by theme (`tr: {theme: [won, lost, drawn]}`, attacks and defences, kept for good)
 and this week's (`tq: {theme: [week, won, lost, drawn]}`). **Laurels** at 10, 25 and 50 wins in a theme (`PP.MASTER`,
 `ppMastery`): bronze, silver and gold. Gold makes the nation **Master of the theme**, a title for Customise (`t-ppm-{theme}`,
-"the Master of the Legion"; the twelve standard themes). **Polymath of the Arena** (achievement `odd-pppolymath`; the game's other Polymath is a Rules at Work achievement) is a win in each of
+"the Master of the Legion"; the twelve standard themes, and the middle way's three). **Polymath of the Arena** (achievement `odd-pppolymath`; the game's other Polymath is a Rules at Work achievement) is a win in each of
 the twelve. The game keeps them on the nation as bits in `PP_STD`'s order (`n.ppw`: themes won, `n.ppm`: themes
 mastered; `game/parts/js/2026-12-22-par-pari-themes.js`): the page passes the record's `tr` after each read
 (`pptSync`), and a save keeps only the bits the ladder record has earned (`ppThemeKeep` in `functions/civic.js`), as the
@@ -350,8 +390,12 @@ The hard ones, each with the points that bring it to about 57% of its matches wo
 | 8 | Oolanth |
 | 4 | Ilmavari |
 
+On a Middle card, better is nearer 50: there they stand so many points nearer the middle instead (`PP_MIDWAY`, 1 to 14, each
+nation's own), so that each wins about as often against a nation with four themes to choose from as it did against one with
+three. Vagonar, Lumhara and Wendsey have no such points: average in most things, they win about half their matches as it is.
+
 Every one of the 22 is from another region. The shares are counted against every computer nation, each playing the best of
-three themes and its two strongest cards (`test/par-pari-npcs.test.mjs`, `SHOW=1` prints them). Of
+the themes offered and its two strongest cards (`test/par-pari-npcs.test.mjs`, `SHOW=1` prints them). With three themes offered, of
 the first list, the ten win about 4 to 6 more matches in a hundred than before, Lumhara about 8 (40 to 48) and Vagonar
 about 13 (24 to 37). The average computer nation wins 33 with its own stats. Karvesk, the largest of all, is on neither
 list: its stats are so far apart that 8 points win it only about 5 more. The Forbidden Reach's own computer nations are
@@ -412,7 +456,7 @@ and read again after a match. The ranking comes from the server (`ppRank`), not 
 top, a ladder does not.
 
 **Challenges.** On their own ladder every other nation has a **Challenge** button, with what a win and a loss would
-change: "+35 or −17". It sends the player to the three themes with the challenge over them ("Your challenge: Tops,
+change: "+35 or −17". It sends the player to the four themes with the challenge over them ("Your challenge: Tops,
 2nd in Paper, 35 Seals above you…"); they choose a theme and two cards and press **Challenge**, and the match is played
 against that nation (`ppPlay` with `foe`). A challenge is a ranked match like any other: one of the day's 25, never
 against a nation the matching could not put against them (› Who you meet: their alliance, one met today, one asleep,
@@ -437,10 +481,10 @@ chat ("A challenge") say it was one.
 The owner's pick of 23 December 2026 (idea 46). **Once a UTC day** a nation may take revenge on a nation of a player that
 beat it, at its defence or against it, in the last seven days (`PP.REVENGE_FOR`). The player's list has a **Revenge**
 button beside every match that may be avenged (`av`), and so has the result of a match just lost; it puts the nation over
-the three themes of the next match ("Your revenge: Tops. It beat you 3–1 in the Legion."). `ppPlay` with `rv`, the id of
+the four themes of the next match ("Your revenge: Tops. It beat you 3–1 in the Legion."). `ppPlay` with `rv`, the id of
 the match lost, plays it: the server reads the nation from that match.
 
-- **A ranked match like any other**: one of the day's matches, in one of the three themes offered, with the Seals of any
+- **A ranked match like any other**: one of the day's matches, in one of the four themes offered, with the Seals of any
   match (`ppGain`, `ppLoss`; no challenge bonus and no share taken off), the Pot, the Cup and the achievements.
 - **It may meet a nation it already met today**, and one that has moved to another group since (`ppMeetWhy` with `rv`).
   Everything else holds: never an ally, one asleep, one that has defended enough today, or one played in a friendly match
@@ -494,11 +538,12 @@ draw says nobody took the match.
 ## Places
 
 The page asks `ppState` for the places (`pos: true`) when it opens, at most every ten minutes after, after each ranked
-match and when the week has turned. The server counts them on the ladder (Firestore `count()`, 13 queries, no documents
-read) and answers `pos: {wd, gp, rg, cards, al?}`, each `[place, of how many]`:
+match and when the week has turned. The server counts them on the ladder (Firestore `count()`, up to 27 queries, no documents
+read) and answers `pos: {wd, gp, rg, cards, av, al?}`, each `[place, of how many]`:
 
 - `wd`: in the world, this season; `gp`: in the nation's group; `rg`: in its region;
-- `cards`: on each card of the three themes offered, in its group, among the nations of the group this season, by the
+- `av`: `{v, p}`, how average its stats are and its place on that (› The most average nation);
+- `cards`: on each card of the four themes offered, in its group, among the nations of the group this season, by the
   numbers their record holds (`v`: the twenty stats and the six figures, `vd` the UTC day they are of, written by every match and by
   `ppState` once a day);
 - `al`: its alliance's members on the ladder (up to 50), when it is in one.
@@ -509,7 +554,7 @@ yet. A place of one ("1st of 1") is not shown. The standing shows "12th of 340 i
 
 ## Boards
 
-The **Boards** button on the page opens nine boards:
+The **Boards** button on the page opens ten boards:
 
 | Board | What | Record |
 | --- | --- | --- |
@@ -517,14 +562,15 @@ The **Boards** button on the page opens nine boards:
 | Ladders | the whole of any group, the nation's own opened at its own row, with challenges (› Ladders) | none: `ppRank` |
 | The region | the region's best 25 (`PP.BOARD_R`) | `ppBoard/r-{region}` |
 | Your alliance | its members on the ladder (from the places) | none: `pos.al` |
-| Today's theme | the best 10 of a group this season on each card of the theme of the day (`PP.BOARD_C`), by its number | `ppBoard/c-{group}` `{w, d, th, t, g, hand, cards}` |
+| Today's theme | the best 10 of a group this season on each card of the theme of the day (`PP.BOARD_C`), by its number (on a Middle card the nearest 50, from both sides) | `ppBoard/c-{group}` `{w, d, th, t, g, hand, cards}` |
 | Themes | the 10 nations with the most wins in a theme this week (`PP.BOARD_T`), any theme chosen by its chip | `ppBoard/themes` `{w, t, cup, th: {theme: rows with tw}}` |
+| Most average | the 25 nations whose stats lie nearest 50, this season (› The most average nation) | `ppBoard/avg` `{k, w, t, rows with av}` |
 | Regional Cup | this week's table and last week's winner | `ppBoard/cup` |
 | Hall of Champions | the last six seasons' champions and the weekly Cup winners | `ppHall/s{season}`, `ppHall/cups` |
 | Records | the longest runs of wins, the most attacks won in a day and the biggest upsets, for good (› Records) | `ppBoard/records` `{t, run, day, upset}` |
 
 The boards (all but the ladders) are records of their own, rebuilt by `ppBoardTick` on `homeLive`'s five-minute tick (`functions/home-live.js`):
-the world and the groups' tops (`ppBoard/groups`, the top `PP.BOARD_G` of each, kept for the server's own use) every run; the regions, today's theme, the themes and the records every quarter of an hour, or when the
+the world and the groups' tops (`ppBoard/groups`, the top `PP.BOARD_G` of each, kept for the server's own use) every run; the regions, today's theme, the themes, the most average and the records every quarter of an hour, or when the
 day, the week or the season has turned (`ppBoard/meta`); the Cup every run. The themes' board reads `tk.{theme}` (this
 week's wins as `week × 1000 + wins`, `ppThemeTk`), so last week's wins never count. A player opening a board reads one document, not the ladder; the
 page keeps it two minutes. A row is `{u, nm, rg, fk?, s, g, w, l, d, v?}` (`v`: a Season I Victor, who wears the
@@ -614,18 +660,19 @@ and defences alike, unless it says otherwise.
 | Feats | **Sudden Death** (Bronze: a win in sudden death), **Five for Five** (Gold: 5–0), **The Underdog** (Gold: beat a nation `PP.UPSET`, 150, Seals above), **Giant Killer** (Platinum: `PP.GIANT`, 250, above), **From Behind** (Platinum: lose both your own picks and still win), **Dawn to Dusk** (Prismatic: all 25 of a day's matches won) |
 | The world | **Far and Wide** (Silver, 5 regions), **Across the Seas** (Gold, 12), **Orbis Terrarum** (Prismatic, 20): regions a nation has beaten a nation of, a computer nation's too |
 | The themes | **Master of the Twelve** (Obsidian, secret: the gold laurel, 50 wins, in all twelve), **Polymath of the Arena** (Gold, a win in all twelve; › Themes) |
+| The middle way | **Perfectly Adequate** (Bronze: a win in one of its themes), **No Strong Feelings** (Silver: a win in each of the three), **Dead Centre** (Silver: a match won with a bullseye), **Nothing in Excess** (Gold: the Golden Mean's gold laurel), **Extremely Average** (Platinum: all three gold laurels) |
 | Season I | **Victor of the First Games** (Obsidian, secret; › The Season I crates) |
 
 Like every Obsidian in the game, Invictus and Master of the Twelve stay secret until earned: the register and the
 record show a hint, not the name.
 
 **Draws are rare.** A match is drawn only when twenty cards have turned and every one was level, so two nations need
-the same numbers on nearly the whole deck: the replay (`docs/par-pari-balance.md`) shows 0% drawn in every theme, over its 742,590 matches.
+the same numbers on nearly the whole deck: the replay (`docs/par-pari-balance.md`) shows 0% drawn in every theme, over its 891,108 matches.
 That is why the drawn ones sit at Gold and above. Two nations with the same numbers (say, two new ones that have
 passed no edicts) could draw again and again; a challenge meets the same nation only once a day.
 
 **Where they come from.** The server sees the rare ones in the match, on the winner's ladder record for good
-(`ppSettle` → `ppFeats`, `fx`: `PP_FEAT` bits `sd 1, sweep 2, upset 4, giant 8, back 16, day 32`). Five for Five is five
+(`ppSettle` → `ppFeats`, `fx`: `PP_FEAT` bits `sd 1, sweep 2, upset 4, giant 8, back 16, day 32, bull 64`). Five for Five is five
 cards or more, every one taken (a Face-off hand has four). From Behind needs both of the side's own picks played and
 lost (a Face-off is no own pick), so a defence can win from behind too. An upset and a giant are against a nation, never
 a computer nation, by the Seals both sides had before the match. Dawn to Dusk is the
@@ -635,7 +682,7 @@ The feats, the regions and `dw` start counting with this update; matches before 
 
 **What the nation keeps.** The achievements read the nation's own figures, `n.ppo` `{w, l, d, h, r, g, b, m, f}`:
 won, lost, drawn, defences held, the longest run, the highest group, the regions beaten, the themes mastered and the
-feats (`ppHonours`). Won, lost and drawn are the attacks' and defences' counts (`xa`, `xd`), or this season's and the
+feats (`ppHonours`; with the middle way's wins and gold laurels in the bits above them, `PP_MID_WON`, `PP_MID_GOLD`). Won, lost and drawn are the attacks' and defences' counts (`xa`, `xd`), or this season's and the
 last one's (`w`, `ls.w`, …) where that is more: `xa` and `xd` began on 21 December 2026, a few hours after the first
 matches. The server sends them as `me.ho` (`mineOf`); the page passes them to the game after each read (`ppoSync`),
 which saves only what is higher than the nation's own, never lower, and the commit earns and tells the achievements as
@@ -767,7 +814,7 @@ nobody else can keep (`ppDesign` refuses them, and `ppCd` draws anyone else's as
 ### Backs from the Shop
 
 Since 22 December 2026 each Shop pack has a whole card back (`PP_PACK_BACKS`, drawn by `ppPackBackSvg`; the Saga Pack's,
-Two Ravens, came with it a day later, the Retro Pack brought four at once, the Medieval Pack one, The Drummer, the Floating World Pack one, Two Carp, and the State Banquet Pack one, The Lobster King; the packs and names
+Two Ravens, came with it a day later, the Retro Pack brought four at once, the Medieval Pack one, The Drummer, the Floating World Pack one, Two Carp, the State Banquet Pack one, The Lobster King, and the Stained Glass Pack three (Tortoise and Hare, The Moth and the Lamp, The Peacock); the packs and names
 are in docs/shop.md, Pieces for the newer parts). A design keeps it as `cd.w`, beside the six kinds: it covers the pattern,
 the colours and the emblem, which stay as they are under it, and choosing one of those takes it off. It is the one part of a
 design that no group unlocks: an owner may use it at any group, before Vellum too. Anyone can try one in the studio; a back
@@ -777,7 +824,7 @@ match and no reward.
 
 Where it shows: on the nation's own hand (the back as the cards are dealt, the frame and finish on the faces), on the
 page before Par Pari opens, beside each nation's name in a match (a small back) with its seal on the cards it took, and
-on each side of the result line in the Par Pari chat. The edge colours of the cards (gold, red, purple) never change:
+on each side of the result line in the Par Pari chat. The edge colours of the cards (gold, red, purple, blue) never change:
 they say what winning a card means. Moving finishes stand still when the player asks for less motion.
 
 The back is an SVG drawn by `ppBackSvg(cd, name)` from the pieces' own numbers and colours; the only thing of the
@@ -1056,15 +1103,16 @@ drawn again at every press, save and turn of a card. What keeps that light:
   entry, the lend, the chat's result line. `game/parts/js/2026-12-21-par-pari-notices.js`: Settings › Notifications › Par Pari
   (› Notices). `game/parts/js/2026-12-22-par-pari-themes.js`: the masters' titles, the
   Polymath of the Arena and the bits a save keeps (› Themes). `game/parts/js/2026-12-23-par-pari-achievements.js`: the
-  achievements and the figures a nation keeps (› Achievements). `tools/pp-theme-balance.mjs`: the replay.
+  achievements and the figures a nation keeps (› Achievements). `game/parts/js/2026-12-30-par-pari-middle.js`: the middle
+  way's titles and achievements (› The middle). `tools/pp-theme-balance.mjs`: the replay.
 
 ### Ops
 
 | Op | What |
 | --- | --- |
-| `ppState {pos?}` | the week, the theme of the day, the three themes offered, the player's record, their defence in every theme and their last 20 matches; with `pos: true` the places |
+| `ppState {pos?}` | the week, the theme of the day, the four themes offered, the player's record, their defence in every theme and their last 20 matches; with `pos: true` the places |
 | `ppDefend {th, p: [i, j] \| null}` | sets (or, with null, removes) the defence in a theme |
-| `ppPlay {th?, p: [i, j], foe?, rv?}` | plays in theme `th` (one of the three offered; the first if none), against `foe` (a challenge), the nation that won match `rv` (a revenge) or an opponent it finds, plays the match, writes everything, returns the match |
+| `ppPlay {th?, p: [i, j], foe?, rv?}` | plays in theme `th` (one of the four offered; the first if none), against `foe` (a challenge), the nation that won match `rv` (a revenge) or an opponent it finds, plays the match, writes everything, returns the match |
 | `ppFriendly {foe, th, p: [i, j]}` | a friendly match against `foe` in any of the twelve themes (› Friendly matches) |
 | `ppLost {t?}` | the matches lost before time `t` that may still be avenged (› Revenge) |
 | `ppSeen` | marks the matches as seen, and clears the report of the defences while away |
@@ -1082,7 +1130,7 @@ drawn again at every press, save and turn of a card. What keeps that light:
 | `ppHand/{uid}` | server | the defence in each theme `{f: {theme: [i, j]}, fz: {theme: version}, t}`; `dr`, the draw of the next match `{d: UTC day, n: matches played that day, p: [{u, npc?}] × 5, i: [places turned over], t}`; `fm`, the friendly matches of the day `{d: UTC day, u: [the nation of each], y: [those of the day before]}` |
 | `ppMatch/{id}` | signed-in players | `{w, t, th, pl: [a, b], A: side, B: side, c: [card], sa, sb, win, npc?, ch?, cb?, cx?, rv?, fr?, sc?}` (a challenge: its bonus, or the share of a win it paid; `rv` a revenge; `fr` a friendly match; `sc`: counted for the staff portal as it was played) |
 | `rchat/pp/chat/{id}` | every saved nation | chat lines; results are `{a 'parpari', nm 'Par Pari', sys 'pp', m, ...}`, shout-outs `{a 'parpari', sys 'pps', k, ...}` (› Shout-outs) |
-| `ppBoard/{id}` | signed-in players | the boards: `world`, `groups`, `r-{region}`, `c-{group}`, `themes`, `cup`, `records`, `meta` (› Boards) |
+| `ppBoard/{id}` | signed-in players | the boards: `world`, `groups`, `r-{region}`, `c-{group}`, `themes`, `avg`, `cup`, `records`, `meta` (› Boards) |
 | `ppHall/{id}` | signed-in players | `s{season}` the champions, `cups` the weekly Cup winners |
 | `ppCup/{week}-{n}` | server | the Regional Cup's shards |
 | `ppStat/{day}-{n}` | server | the day's counters for the staff portal, eight shards and `{day}-bf`; `ppStat/meta {from, bf}` (› Par Pari in the staff portal) |
@@ -1096,10 +1144,10 @@ Studio design (only the pieces that differ from the classic look; none for the c
 (chatFlags), `dd` the UTC day the counts are for, `dn` ranked matches played that day, `df` defences that day, `sn` when
 the matches were last seen, `fw` the UTC day of the last first-win bonus, `bs xa xd cs nb` the record of every season
 (› Your record), `ay` the defences since the matches were last seen (› While you were away), `v` the nation's numbers
-on the whole deck (the twenty stats and the six figures) and `vd` the UTC day they are of (› Places), `tr tq lt tk` the record by theme (› Themes),
+on the whole deck (the twenty stats and the six figures) and `vd` the UTC day they are of (› Places), `av` how average its stats are (› The most average nation), `tr tq lt tk` the record by theme (› Themes),
 `fx` the feats and `rb` the regions beaten (› Achievements), `dw bsd bd bdd bu bux` the records, `dw` the attacks won that day (› Records), `rvd` the UTC day of the last revenge and `rvm` the matches avenged (› Revenge);
 `rb` is exempt from indexing. `v`, `tr` and `tq`
-are exempt from single-field indexes (`firestore.indexes.json`); today's theme reads `(ss, g, v.{stat})`.
+are exempt from single-field indexes (`firestore.indexes.json`); today's theme reads `(ss, g, v.{stat})`, the most average `(ss, av)`.
 
 ### The result line
 
@@ -1130,7 +1178,7 @@ with …". A challenge (`ch`): "Valoria (Mistral Sea) challenged Svoboda (Frostm
   with `pos: true` the answer holds `pos` (› Places).
 - `ppDefend {th, p}` → `{ok: true, def: {f}}`.
 - `ppPlay {th?, p, foe?}` → `{match, me, offer}`: `match` is the stored match (the player is always `A`) with its id; `me` as in
-  `ppState`; `offer` the next three themes. With `foe` (a nation's id) the match is a challenge of that nation; with
+  `ppState`; `offer` the next four themes. With `foe` (a nation's id) the match is a challenge of that nation; with
   `rv` (the id of a match lost) a revenge.
 - `ppFriendly {foe, th, p}` → `{match, fr}`: `match` as `ppPlay`'s, with `fr: 1` and no Seals; `fr` the friendly matches left
   today.

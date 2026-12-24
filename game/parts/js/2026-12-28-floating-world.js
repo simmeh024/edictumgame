@@ -317,7 +317,7 @@ const fwInsMini=()=>`<span class="shop-ins-mini fw"><svg viewBox="0 0 520 92" ar
 
 /* ── 18. the Shop Curtain, a motto frame (CSS): a split indigo curtain on a bamboo pole. The motto is dyed into the cloth, so
    it stands without quotation marks ── */
-hero=(f=>function(n){const h=f.apply(this,arguments);return typeof h==='string'&&h.includes('mf-curtain')?h.replace(/(<p class="hero-motto mf-curtain">)“([\s\S]*?)”(<\/p>)/,'$1$2$3'):h;})(hero);
+hero=(f=>function(n){const h=f.apply(this,arguments);return typeof h==='string'&&h.includes('mf-curtain')?h.replace(/(<p class="hero-motto mf-curtain">)“([\s\S]*?)”(?=<)/,'$1$2'):h;})(hero);
 /* ── 19. Autumn Grasses, a letter paper: clouds dyed into the sheet at its head and its foot, flecks of gold, the moon behind
    the reeds in the corner (all CSS; the pictures are --fw-cloud, --fw-dusk and --fw-reeds). Wherever it is shown on
    its own its pictures are asked for ── */
