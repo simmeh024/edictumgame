@@ -32,6 +32,7 @@
 .cas-ready{list-style:none;margin:6px 0 10px;padding:0}.cas-ready li{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:4px 14px;align-items:center;padding:5px 0;border-bottom:1px solid var(--rule-2)}
 .cas-ready .btn{width:100%}.cas-ready span{font-size:14px;color:var(--ink-2)}
 @media (max-width:560px){.cas-ready li{grid-template-columns:minmax(0,1fr)}}
+.front-b .cund-box .war-k{display:block}
 .cas-npc{margin-top:8px}.cas-office .cas-box{margin-top:10px}
 .cas-ico circle{fill:var(--stamp)}.cas-ico path{fill:none;stroke:var(--sheet);stroke-width:2;stroke-linecap:round}
 .cas-sum+.lbl-h,.cas-asks+.lbl-h{margin-top:14px!important}.cas-does{margin-top:8px}.cas-does li{margin:4px 0}

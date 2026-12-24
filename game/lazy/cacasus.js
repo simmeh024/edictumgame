@@ -198,7 +198,7 @@
   function popWar(c) {
     const who = esc(casName(c.u, c.un)), R = K().CAS_REASONS[c.r], away = c.nw || c.aw;
     /* or one begun without a casus belli (#843): no reason, no demands, and its first attack still to come */
-    if (c.nd) { dialog('cas-pop', 'War', `${who} is at war with you`, `<p>${who} declared war on ${esc(fmtDate(c.wt))} without a casus belli: it gave no reason, and no time to answer.</p>${Date.now() < c.w ? `<p class="cas-clock">Its first attack can set out in ${count(c.w)}, ${when(c.w)}. You can attack it now.</p>` : ''}
+    if (c.nd) { dialog('cas-pop', 'War', `${who} is at war with you`, `<p>${who} declared war on ${esc(fmtDate(c.wt))} without a casus belli: it gave no reason, and no time to answer.</p>${Date.now() < c.w ? `<p class="cas-clock">Its first attack can set out in ${count(c.w)}, at ${when(c.w)}. You can attack it now.</p>` : ''}
       ${ready(c)}<div class="row cas-foot">${writeTo(c.u)}<button type="button" class="btn ghost" id="cas-close" data-cas="war">Open the war office</button><button type="button" class="btn ghost" data-cas="close">Close</button></div>`); return; }
     dialog('cas-pop', 'War', `${who} is at war with you`, `<p>${away ? 'It came while you were away. ' : ''}${who} began the war on ${esc(fmtDate(c.wt))}${c.nw ? ', with no time to answer, as nobody had played your nation for 14 days' : ''}. ${R ? esc(R.s) + ' So it says, and it' : 'It'} demanded that you:</p>${asks(c, true)}
       ${ready(c)}<div class="row cas-foot">${writeTo(c.u)}<button type="button" class="btn ghost" id="cas-close" data-cas="war">Open the war office</button><button type="button" class="btn ghost" data-cas="close">Close</button></div>`);

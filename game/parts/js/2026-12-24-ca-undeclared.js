@@ -32,7 +32,7 @@ function cundHold(id,now){
   const t=S.nation.wars[id].t+regMs(h*3600000);return t>now?t:0;
 }
 /* why an attack on nation id has to wait */
-function cundWaitSay(id){const now=Date.now(),t=cundHold(id,now);return `You began this war without a casus belli, so your first attack has to wait${t?`. It can set out ${peaceWhen(t,now)}`:''}.`;}
+function cundWaitSay(id){const now=Date.now(),t=cundHold(id,now);return `You began this war without a casus belli, so your first attack has to wait${t?`. It can set out at ${peaceWhen(t,now)}`:''}.`;}
 /* the wars begun so, of the whole region, whose first attack cannot set out yet */
 const cundMap=now=>casHere()?[...CCB.live.values()].filter(c=>c.nd===true&&c.st==='war'&&c.w>now&&pairWar(c.u,c.d).war):[];
 /* the one between this nation and nation id whose first attack cannot set out yet; or null */
@@ -57,7 +57,7 @@ function cundDeclare(id){
 function cundMark(id,before){
   if(CUND.go!==id)return;CUND.go='';const n0=S.nation;if(!n0||n0===before||!n0.wars||!n0.wars[id])return;
   const n=clone(n0),now=Date.now(),who=nameOf(id);n.wars={...n.wars,[id]:{...n.wars[id],nd:1}};commit(n);
-  const t=cundHold(id,now);S.warMsg=`${n.name} is at war with ${who}, without a casus belli.${t?` Your first attack can set out ${peaceWhen(t,now)}.`:''} ${who} may attack you before then.`;
+  const t=cundHold(id,now);S.warMsg=`${n.name} is at war with ${who}, without a casus belli.${t?` Your first attack can set out at ${peaceWhen(t,now)}.`:''} ${who} may attack you before then.`;
   S.relMsg={id,txt:S.warMsg};if(S.view==='map')updateMapPanel();else render();
 }
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-cund]');if(!el||!casHere())return;e.preventDefault();
@@ -72,23 +72,18 @@ wrAttackWhy=(f=>function(en){
   const w=warWith(en.id),id=w.war&&!w.direct&&w.attacker===myId()?w.defending:en.id;
   return cundHold(id,Date.now())?cundWaitSay(id):'';
 })(wrAttackWhy);
-/* the war box, on both sides, and the war office: the countdown */
+/* the war box, on both sides, and so on its front in the war office: the countdown */
 warControls=(f=>function(x){
   const h=f.apply(this,arguments);if(!x||x.me||!S.nation||!casHere())return h;
   const c=cundWait(x.id,Date.now()),u=c&&cundUI();return u?u.status(c)+h:h;
 })(warControls);
-warOfficeView=(f=>function(){
-  const h=f.apply(this,arguments);if(!casHere()||!S.nation)return h;const now=Date.now(),L=[...CCB.out.values(),...CCB.in.values()].filter(c=>c.nd===true&&c===cundWait(c.u===S.uid?c.d:c.u,now));
-  const u=L.length?cundUI():null;if(!u)return h;const s=u.office(L),i=h.indexOf('<div class="wo-grid">');return i<0?h+s:h.slice(0,i)+s+h.slice(i);
-})(warOfficeView);
-
 /* ── notices, news and the Dispatch ── */
 NOTIF_SOURCES.push((n,now)=>{
   if(!n||n!==S.nation||!casHere())return [];const out=[],say=(t,txt)=>out.push({t,k:'war',kl:'War office',txt,go:'war'}),on=c=>c.st==='war'&&pairWar(c.u,c.d).war;
-  for(const c of CCB.in.values())if(c.nd===true&&on(c)){const who=casName(c.u,c.un);say(c.at,`${who} has declared war on you without a casus belli. ${now<c.w?`Its first attack can set out ${peaceWhen(c.w,now)}. You can attack it now.`:''}`.trim());
+  for(const c of CCB.in.values())if(c.nd===true&&on(c)){const who=casName(c.u,c.un);say(c.at,`${who} has declared war on you without a casus belli. ${now<c.w?`Its first attack can set out at ${peaceWhen(c.w,now)}. You can attack it now.`:''}`.trim());
     if(now>=c.w)say(c.w,`The first attack of ${who} can set out now.`);}
   for(const c of CCB.out.values())if(c.nd===true){const who=casName(c.d,c.dn);
-    if(on(c))say(now>=c.w?c.w:c.at,now>=c.w?`Your army can attack ${who} now.`:`You have declared war on ${who} without a casus belli. Your first attack can set out ${peaceWhen(c.w,now)}.`);
+    if(on(c))say(now>=c.w?c.w:c.at,now>=c.w?`Your army can attack ${who} now.`:`You have declared war on ${who} without a casus belli. Your first attack can set out at ${peaceWhen(c.w,now)}.`);
     else if(c.st==='idle')say(c.a,`Your war with ${who}, begun without a casus belli, saw no battle. The region has taken note: it counts against your reputation${casBluff(S.uid)>now?` until ${fmtDate(casBluff(S.uid))}`:''}.`);}
   return out;
 });
@@ -96,7 +91,7 @@ HAP_REGION_SOURCES.push(()=>casHere()?[...CCB.live.values()].filter(c=>c.nd===tr
 DISPATCH_SOURCES.push(ctx=>{
   if(!ctx||(ctx.reg&&ctx.reg!==REG.id)||!casHere())return [];const out=[];
   for(const c of casAll().values()){if(c.nd!==true||c.st==='void'||!(c.at>=ctx.from&&c.at<ctx.to))continue;const a=casName(c.u,c.un),b=casName(c.d,c.dn);
-    out.push({t:c.at,sec:'world',kick:'War without a cause',h:`${a} declares war on ${b} without a casus belli`,b:`${a} gave no reason, made no demand and left no time to answer. Its first attack can set out ${peaceWhen(c.w,ctx.to)}. ${b} is free to strike before then.`,who:[c.u,c.d],w:10,k:'casusn:'+c.id});}
+    out.push({t:c.at,sec:'world',kick:'War without a cause',h:`${a} declares war on ${b} without a casus belli`,b:`${a} gave no reason, made no demand and left no time to answer. Its first attack can set out at ${peaceWhen(c.w,ctx.to)}. ${b} is free to strike before then.`,who:[c.u,c.d],w:10,k:'casusn:'+c.id});}
   return out;
 });
 MAP_LEGEND.push(()=>cundMap(Date.now()).length?`<span class="lg" data-ca="ca1"><svg class="lg-ico cas-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6h4"/></svg>War without a casus belli: time to the first attack</span>`:'');

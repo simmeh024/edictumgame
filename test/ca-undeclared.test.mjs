@@ -328,7 +328,7 @@ test('the page: a second button beside the casus belli, on a player alone, and n
 
 test('the page: the warning says what it costs, line by line, and nothing is declared until its own press', async () => {
   const X = here({ war: false, allies: ['ally1'] }); X.cund('ask'); await tick(); const h = X.dlg().innerHTML;
-  assert.match(h, /role="dialog" aria-modal="true"/); assert.match(h, /This declares war without a cause/); assert.match(h, /Your first attack can set out only in <b>180 min<\/b>, T\+180\. Brask &amp; Co may attack you before then\./); assert.match(h, /wears your people down <b>1\.5 times<\/b> as fast/);
+  assert.match(h, /role="dialog" aria-modal="true"/); assert.match(h, /This declares war without a cause/); assert.match(h, /Your first attack can set out only in <b>180 min<\/b>, at T\+180\. Brask &amp; Co may attack you before then\./); assert.match(h, /wears your people down <b>1\.5 times<\/b> as fast/);
   assert.match(h, /Its ally A nation will defend it\./); assert.match(h, /You can send Brask &amp; Co no casus belli before T\+5040\./); assert.match(h, /wr-goals/); assert.match(h, /data-cund="go" data-id="foe">Declare war without a cause</); assert.match(h, /data-cund="cas"[^>]*>Send a casus belli instead…/); assert.doesNotMatch(h, /Aggressor/, 'no number for the reputation, no line');
   assert.deepEqual(X.declared, []); X.press('close'); assert.equal(X.dlg(), null); assert.deepEqual(X.declared, []);
   /* with a number for the reputation */
@@ -343,7 +343,7 @@ test('the page: going on declares the war past the casus belli’s own stop, onc
   const X = here({ war: false }); X.P2.cundAsk('foe'); await tick(); X.W.on = true;
   X.box.declareWarIn = null; X.cund('go'); await tick(); assert.deepEqual(X.declared, ['foe'], 'no form instead'); assert.equal(X.dlg(), null); assert.equal(X.P2.CUND.go, '', 'done, whatever came of it');
   /* the mark, on the war just declared (declareWar of 2026-12-22-ca-power.js calls it) */
-  const before = X.S.nation; X.P2.CUND.go = 'foe'; X.S.nation = { ...before, wars: { foe: { t: NOW, g: 'b' } } }; X.box.cundMark('foe', before); assert.deepEqual(J(X.S.nation.wars), { foe: { t: NOW, g: 'b', nd: 1 } }); assert.match(X.S.warMsg, /is at war with foe, without a casus belli\. Your first attack can set out T\+180\. foe may attack you before then\./);
+  const before = X.S.nation; X.P2.CUND.go = 'foe'; X.S.nation = { ...before, wars: { foe: { t: NOW, g: 'b' } } }; X.box.cundMark('foe', before); assert.deepEqual(J(X.S.nation.wars), { foe: { t: NOW, g: 'b', nd: 1 } }); assert.match(X.S.warMsg, /is at war with foe, without a casus belli\. Your first attack can set out at T\+180\. foe may attack you before then\./);
   assert.equal(X.commits, 1); X.box.cundMark('foe', before); assert.equal(X.commits, 1, 'once');
   X.P2.CUND.go = 'foe'; const same2 = X.S.nation; X.box.cundMark('foe', same2); assert.equal(X.commits, 1, 'no war declared: no mark');
   const pw = read('game/parts/js/2026-12-22-ca-power.js'); assert.match(pw, /if\(typeof cundMark==='function'\)cundMark\(id,before\);if\(S\.nation!==before/, 'before what it takes back is kept');
@@ -351,27 +351,27 @@ test('the page: going on declares the war past the casus belli’s own stop, onc
 });
 
 test('the page: how long its first attack waits: the server’s word, or its own reckoning until that is here', () => {
-  const X = here(), w = X.T.w; X.S.nation.wars = { foe: { t: NOW, g: 'b', nd: 1 } }; assert.equal(X.P2.cundHold('foe', NOW), w); assert.match(X.P2.wrAttackWhy({ id: 'foe' }), /You began this war without a casus belli, so your first attack has to wait\. It can set out T\+180\./);
+  const X = here(), w = X.T.w; X.S.nation.wars = { foe: { t: NOW, g: 'b', nd: 1 } }; assert.equal(X.P2.cundHold('foe', NOW), w); assert.match(X.P2.wrAttackWhy({ id: 'foe' }), /You began this war without a casus belli, so your first attack has to wait\. It can set out at T\+180\./);
   X.bare({ w: w + 5000 }); assert.equal(X.P2.cundHold('foe', NOW), w + 5000); assert.equal(X.P2.cundHold('foe', w + 5000), 0); X.clock.t = w + 5000; assert.equal(X.P2.wrAttackWhy({ id: 'foe' }), ''); X.first = 'A border war’s limit.'; assert.equal(X.P2.wrAttackWhy({ id: 'foe' }), 'A border war’s limit.', 'its own reasons first');
   const D2 = here({ mine: false }); D2.bare(); assert.equal(D2.P2.cundHold('foe', NOW), 0, 'the other side may attack at once'); assert.equal(D2.P2.wrAttackWhy({ id: 'foe' }), '');
   const off = here({ on: false }); off.S.nation.wars = { foe: { t: NOW, nd: 1 } }; assert.equal(off.P2.cundHold('foe', NOW), 0);
 });
 
-test('the page: the countdown in the war box and the war office, on both sides, until it has passed', () => {
+test('the page: the countdown in the war box, on both sides, until it has passed', () => {
   for (const mine of [true, false]) {
     const X = here({ mine, h: '<div class="war-box">At war</div>' }), c = X.bare(), b = X.box2(); assert.match(b, new RegExp(`${mine ? 'Your' : 'Their'} first attack in <b data-cas-t="${c.w}">180 min</b>`)); assert.match(b, mine ? /may attack you before then/ : /You can attack it now/); assert.match(b, /At war/);
-    assert.match(X.box.warOfficeView(), /War without a casus belli[\s\S]*data-act="visit" data-id="foe"[\s\S]*wo-grid/); assert.equal(X.P2.cundMap(NOW).length, 1); assert.match(X.legend.map(f => f()).join(''), /time to the first attack/);
-    X.clock.t = c.w; assert.doesNotMatch(X.box2(), /first attack in/); assert.doesNotMatch(X.box.warOfficeView(), /War without/); assert.equal(X.P2.cundMap(c.w).length, 0);
+    assert.equal(X.P2.cundMap(NOW).length, 1); assert.match(X.legend.map(f => f()).join(''), /time to the first attack/);
+    X.clock.t = c.w; assert.doesNotMatch(X.box2(), /first attack in/); assert.equal(X.P2.cundMap(c.w).length, 0);
     X.clock.t = NOW; X.W.on = false; assert.doesNotMatch(X.box2(), /first attack in/, 'peace: no countdown'); assert.equal(X.P2.cundMap(NOW).length, 0);
   }
 });
 
 test('the page: the nation attacked gets the pop-up once, with what it can do now; the notices, the news and the headline', () => {
   const X = here({ mine: false }); const c = X.bare(), n = X.X.casNews(); assert.deepEqual([n.c.id, n.k], [c.id, 'w']); X.pop(); const h = X.dlg().innerHTML;
-  assert.match(h, /Brask &amp; Co is at war with you/); assert.match(h, /without a casus belli: it gave no reason, and no time to answer/); assert.match(h, /Its first attack can set out in <b data-cas-t="\d+">180 min<\/b>, T\+180\. You can attack it now\./); assert.match(h, /Offer peace…/); assert.match(h, /data-cas="ready"/); assert.doesNotMatch(h, /undefined|demanded that you/);
+  assert.match(h, /Brask &amp; Co is at war with you/); assert.match(h, /without a casus belli: it gave no reason, and no time to answer/); assert.match(h, /Its first attack can set out in <b data-cas-t="\d+">180 min<\/b>, at T\+180\. You can attack it now\./); assert.match(h, /Offer peace…/); assert.match(h, /data-cas="ready"/); assert.doesNotMatch(h, /undefined|demanded that you/);
   X.press('close'); assert.equal(X.X.casNews(), null, 'once on this device');
-  const notes = (Y, t) => Y.X.notes(t).map(x => x.txt); assert.deepEqual(notes(X, NOW + 5), ['Brask & Co has declared war on you without a casus belli. Its first attack can set out T+180. You can attack it now.']); assert.deepEqual(notes(X, c.w), ['Brask & Co has declared war on you without a casus belli.', 'The first attack of Brask & Co can set out now.']);
-  const A = here(); A.bare(); assert.deepEqual(notes(A, NOW + 5), ['You have declared war on Brask & Co without a casus belli. Your first attack can set out T+180.']); assert.deepEqual(notes(A, c.w), ['Your army can attack Brask & Co now.']); A.bare({ st: 'idle', live: false }); assert.match(notes(A, c.a)[0], /begun without a casus belli, saw no battle/); assert.equal(A.X.casNews(), null, 'its attacker gets no pop-up');
+  const notes = (Y, t) => Y.X.notes(t).map(x => x.txt); assert.deepEqual(notes(X, NOW + 5), ['Brask & Co has declared war on you without a casus belli. Its first attack can set out at T+180. You can attack it now.']); assert.deepEqual(notes(X, c.w), ['Brask & Co has declared war on you without a casus belli.', 'The first attack of Brask & Co can set out now.']);
+  const A = here(); A.bare(); assert.deepEqual(notes(A, NOW + 5), ['You have declared war on Brask & Co without a casus belli. Your first attack can set out at T+180.']); assert.deepEqual(notes(A, c.w), ['Your army can attack Brask & Co now.']); A.bare({ st: 'idle', live: false }); assert.match(notes(A, c.a)[0], /begun without a casus belli, saw no battle/); assert.equal(A.X.casNews(), null, 'its attacker gets no pop-up');
   const news = X.box.HAP_REGION_SOURCES.flatMap(f => f()); assert.deepEqual(news.map(x => x.txt), ['Brask &amp; Co has declared war on Ardent without a casus belli.']);
   const d = X.box.DISPATCH_SOURCES.flatMap(f => f({ from: NOW - DAY, to: NOW + DAY })); assert.equal(d.length, 1); assert.equal(d[0].h, 'Brask & Co declares war on Ardent without a casus belli'); assert.match(d[0].b, /gave no reason, made no demand/);
 });

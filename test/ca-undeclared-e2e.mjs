@@ -147,7 +147,7 @@ const strike = () => O.evaluate(id => window.claude.use('referee').then(a => a.b
 check('and the referee holds one all the same', held && held.ok === false && held.why === 'wait' && held.next > 2.9 * 3600000, JSON.stringify(held));
 const ww = await U(id => { const P = window.EDICTUM_PROBE.caUndecl; return { t: P.cundTimes(id), w: P.weary && P.weary() }; }, EVEN); check('it wears its people down 1.5 times as fast', ww.t === 1.5, JSON.stringify(ww));
 await goTo(O, 'war');
-check('the war office has it, with the weariness it brings', await until(async () => (await view(O)) === 'war' && /War without a casus belli[\s\S]*Your first attack in/i.test(await text(O, 'main')) && /Begun without a casus belli/.test(await text(O, 'main')), 20000), await text(O, 'main'));
+check('the war office has it, with the weariness it brings', await until(async () => (await view(O)) === 'war' && /Fronts[\s\S]*Your first attack in 3 h/.test(await text(O, 'main')) && /Begun without a casus belli/.test(await text(O, 'main')), 20000), await text(O, 'main'));
 await sleep(600); await O.screenshot({ path: `${OUT}/ca-undeclared-office.png`, fullPage: true });
 await goTo(O, 'map');
 check('both capitals carry the countdown on the map', await until(() => U(() => window.EDICTUM_PROBE.caCasus.drawn() > 0), 20000));

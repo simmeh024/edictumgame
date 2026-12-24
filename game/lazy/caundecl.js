@@ -1,7 +1,7 @@
 /* ───────── Citadel Ares: the warning before a war without a casus belli (#843; docs/ca-undeclared.md; a lazy page) ─────────
    ask: the warning, for nation id: what such a war costs, line by line, who defends that nation, what the war is for, and the
    press that declares it (cundDeclare). A casus belli is one press away too. status: the countdown to the first attack in the
-   war box, of either side; office: the same in the war office.
+   war box, of either side, which the war office shows on that front too.
    The window, its keys and its closing are those of a casus belli (game/lazy/cacasus.js dialog, key; #cas-dlg), the rules the
    server's (lazy page cacasuscore: casNdTimes, casNdBlame).
    G is what the game lends this file (LZ_API.caundecl, game/parts/js/2026-12-24-ca-undeclared.js). */
@@ -22,7 +22,7 @@
     const x = findNation(id), nm = name(id), now = Date.now(), { T, bl, k } = costs(now), v = cpwVs(id), L = alliesOf(id).map(a => casName(a, ''));
     const stop = !x ? K().CAS_WHY.ca_cas_gone : !T ? K().CAS_WHY.ca_und_unset : v && v.out && v.out.why ? v.out.say : '';
     return `<p>${nm} gets no reason from you, no demands and no time to answer. That has a price:</p>
-      ${T ? `<ul class="cas-then cund-costs"><li>The war begins at once, and ${nm} is told. Your first attack can set out only in <b>${esc(casLeft(T.w, now))}</b>, ${when(T.w)}. ${nm} may attack you before then.</li>
+      ${T ? `<ul class="cas-then cund-costs"><li>The war begins at once, and ${nm} is told. Your first attack can set out only in <b>${esc(casLeft(T.w, now))}</b>, at ${when(T.w)}. ${nm} may attack you before then.</li>
       ${k > 1 ? `<li>This war wears your people down <b>${k} times</b> as fast.</li>` : ''}
       ${bl > now ? `<li>It costs you your good name: the region sees an <b>Aggressor</b> until ${esc(fmtDate(bl))}.</li>` : ''}
       ${L.length ? `<li>${L.length === 1 ? 'Its ally' : 'Its allies'} ${esc(list(L))} will defend it.</li>` : ''}
@@ -47,10 +47,8 @@
   function status(c) {
     const mine = c.u === S.uid, nm = mine ? name(c.d, c.dn) : name(c.u, c.un);
     return `<div class="war-box cas-box cund-box" data-ca="ca1"><p class="war-k">${mine ? 'Your' : 'Their'} first attack in ${count(c.w)}</p><p>${mine
-      ? `You declared war on ${nm} without a casus belli. Your first attack can set out ${when(c.w)}. ${nm} may attack you before then.`
-      : `${nm} declared war on you without a casus belli. Its first attack can set out ${when(c.w)}. You can attack it now.`}</p></div>`;
+      ? `You declared war on ${nm} without a casus belli. Your first attack can set out at ${when(c.w)}. ${nm} may attack you before then.`
+      : `${nm} declared war on you without a casus belli. Its first attack can set out at ${when(c.w)}. You can attack it now.`}</p></div>`;
   }
-  const office = L => `<section class="section cas-office" data-ca="ca1" aria-labelledby="cund-o-h"><h2 class="h2" id="cund-o-h">War without a casus belli</h2>${L.map(c => { const id = c.u === S.uid ? c.d : c.u, x = findNation(id);
-    return status(c) + (x ? `<p><button type="button" class="linkish small" data-act="visit" data-id="${esc(id)}">Go to ${esc(x.n.name)}</button></p>` : ''); }).join('')}</section>`;
-  return { ask, on, status, office };
+  return { ask, on, status };
 };
