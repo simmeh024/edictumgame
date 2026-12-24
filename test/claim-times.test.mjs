@@ -19,7 +19,7 @@ function kit({ bad = new Set(), lat = 100 } = {}) {
     now: 0, timers: [], reads: [], drawn: 0, inAt: [], AC_EPOCH: 0, REG: { id: 'r' }, console,
     S: { mode: 'world', view: 'shop', db: { doc: p => ({ get: () => { ctx.reads.push(p); const k = p.split('/')[2], uid = p.split('/')[3]; return new Promise((ok, no) => ctx.setTimeout(() => bad.has(k + ':' + uid) ? no(new Error('offline')) : ok(k === 'c7' ? { exists: false } : { exists: true, data: () => ({ t: { toMillis: () => T + Number(k.slice(1)) } }) }), lat)); } }) } },
     redrawMaps() { ctx.drawn++; }, render() { ctx.drawn++; },
-    setTimeout: (f, ms) => { ctx.timers.push({ at: ctx.now + ms, f }); }, Date: { now: () => ctx.now },
+    setTimeout: (f, ms) => { ctx.timers.push({ at: ctx.now + ms, f }); }, performance: { now: () => ctx.now },
   });
   vm.runInContext(CODE.replace(/^const (RACE|RACE_TRIES|RACE_HOLD)=/gm, 'var $1='), ctx);
   /* runs the clock to the end, or to ms: after each timer the promises settle; every change of rev is written down */

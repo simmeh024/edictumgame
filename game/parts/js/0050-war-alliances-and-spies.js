@@ -174,8 +174,8 @@ function raceFailed(k){
    again meanwhile is not read twice. */
 const RACE_HOLD=20000;
 async function raceFetch(){
-  const got=new Map(),end=Date.now()+RACE_HOLD;
-  while(S.db&&Date.now()<end){
+  const got=new Map(),t0=performance.now();
+  while(S.db&&performance.now()-t0<RACE_HOLD){
     const ks=[];for(const k of RACE.want){RACE.want.delete(k);if(!got.has(k)&&!RACE.t.has(k)&&ks.push(k)>=40)break;}
     if(!ks.length)break;
     await Promise.all(ks.map(k=>{const [key,src]=k.split(':');
