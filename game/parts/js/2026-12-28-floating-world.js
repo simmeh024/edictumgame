@@ -404,7 +404,7 @@ cuCoinBase=(f=>function(id,n,c,o){
     top=ln(cra,'#2f6455',.55,'opacity=".42"')+top;deep='#24483f';dev='#1d3b34';inner='#cfe6d6';end=FW_SEAM(ko);
   }
   /* the seams lie over all that is struck, so they are put in when the coin is whole (fwMend) */
-  defs+=`<clipPath id="${id}fw"><path d="${sp}${hole}" clip-rule="evenodd"/></clipPath>`;
+  defs+=`<clipPath id="${id}fw"><path d="${sp}" clip-rule="evenodd"/></clipPath>`;
   if(top)disc+=`<g clip-path="url(#${id}fw)"><g transform="scale(.6)">${top}</g></g>`;
   return {...B,defs,disc:disc+(ko?'<!--koban-->':'')+(end?`<!--mend ${id}-->`:''),deep,dev,inner};
 })(cuCoinBase);

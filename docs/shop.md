@@ -12,6 +12,7 @@ adds prestige, rank, resources or strength.
 | Black Friday Pack | `bfpack` | €1.99 | one payment, sold until 30 November 2026 23:59:59 UTC, optional (offered once its Paddle price is set) | the Midnight Tag shield (arms), the Night Owl as a charge (arms) and as an emblem (flag), the Midnight Sale card, SOLD stamp, Barcode pattern, Price Tag capital marker, Receipt letter paper, the epithet “the Bargain-Hunter” and the Midnight Gold accent (ten pieces, grantsV 5); giftable |
 | Retro Pack | `retropack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set; added 24 December 2026) | thirty-five pieces of the seventies (§ The Retro Pack): the Plectrum shield, the Winged Skate as charge and emblem, the Ribbon flag pattern, the Television Set frame, Coast Road at Sundown, a television tower, shag pile with a telephone cord for a border, the Test Card poster look, headphones and wide sunglasses, Airbrushed Chrome, the Sunken Lounge (`of-lounge`), the Roller Rink anthem style (`an-rink`) and four backs for the Par Pari cards; giftable |
 | Medieval Pack | `medpack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set; added 25 December 2026) | thirty-two pieces out of the margins of old books (§ The Medieval Pack): the Tracery shield, the crowned cat and the drumming cat, the Mantling flag pattern, the Abbey Gate frame, the Margin Parade card, a keep, ploughed strips with a castle wall for a border, Lapis Lazuli, the Mappa Mundi poster look, a mail coif and an oak-leaf crown, Champlevé Enamel and the siege piece, the Illuminated Initial round the motto, the Indenture paper, the Scriptorium (`of-scriptorium`), the Danse Macabre anthem style (`an-macabre`) and a back for the Par Pari cards; giftable |
+| State Banquet Pack | `banqpack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set; added 24 December 2026) | thirty-two pieces for the table and the kitchen (§ The State Banquet Pack): the Dinner Platter shield, a goose of a head cook and a covered dish, the Place Setting flag pattern, the Royal Icing frame, the Long Table card, a State Cake beside the capital, a waffle for the land with a pie crust for a border, Pistachio, the Dish of the Day poster look, a chef's hat and a tucked napkin, Chocolate in Foil and a Bitten coin, the Specials Board behind the motto, the Bill of Fare paper, the Palace Kitchen (`of-kitchen`), the Table Music anthem style (`an-tablemusic`) and a back for the Par Pari cards; giftable |
 | Floating World Pack | `floatpack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set; added 24 December 2026) | thirty-two pieces out of old Japanese woodblock prints (§ The Floating World Pack): the Paper Fan shield, a tanuki clerk and a paper crane, the Great Wave flag pattern, the Hanging Scroll frame, the Office at Sea card, a five-storey pagoda, drifting mist with a vermilion bridge for a border, Wisteria, the Thirty-Six Views poster look, a sedge hat and a fox mask, Kintsugi and the Koban, the Shop Curtain behind the motto, the Autumn Grasses paper, the Tea House (`of-teahouse`), the Summer Festival anthem style (`an-matsuri`) and a back for the Par Pari cards; giftable |
 | Saga Pack | `sagapack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set; added 23 December 2026) | thirty pieces of the Norse north, one or more for almost every part of the nation (§ The Saga Pack): the Lindenwood shield, the Raven as charge and emblem, the Raven Banner flag pattern, the Stave Carving frame, Longships at Dawn, a stave church, birch land with a border of shields, the Runestone poster look, a wolf-fur cloak, Hacksilver, and the first complete office (`of-meadhall`) and the first anthem style (`an-skald`) the Shop sells; giftable |
 | Old Republic Pack | `orpack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set) | Scutum shield, Aquila (arms charge and flag emblem), Marble Senate card, Senatus Consultum stamp, Tessera banner pattern, Forum columns capital marker, Senate Vellum letter paper, the epithet “the August”, Imperial Purple accent; giftable |
@@ -117,6 +118,7 @@ catalogue and from every place the game or the server asks whether a player is a
 | Black Friday Pack | `bfpack` | looks: shield, charge, emblem, card, stamp, banner, marker, letter paper, epithet, accent, two portrait pieces; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
 | Retro Pack | `retropack` | looks: thirty-five pieces, a complete office and an anthem style among them, four card backs where the other packs have one, and the first motto frame sold (`motto`, the Split-Flap Board) | Fine, for the reasons given under the Saga Pack. A motto frame is drawn round words the nation wrote itself, and nothing reads it. A card back is the side of the card nobody plays with: it changes no figure, no match and no reward, however many a nation has |
 | Medieval Pack | `medpack` | looks: thirty-two pieces, a complete office, an anthem style and a motto frame (`motto`, the Illuminated Initial) among them, one of every kind and two for the portrait | Fine, for the reasons given under the Saga Pack and the Retro Pack. The castle wall is a border line and the keep a marker: neither defends anything, and the page says nothing of the kind |
+| State Banquet Pack | `banqpack` | looks: thirty-two pieces, a complete office, an anthem style and a motto frame (`motto`, the Specials Board) among them, one of every kind and two for the portrait | Fine, for the reasons given under the Saga Pack and the Medieval Pack. The poster's *Serves* is the nation's population, the figure that stands there on every other look |
 | Floating World Pack | `floatpack` | looks: thirty-two pieces, a complete office, an anthem style and a motto frame (`motto`, the Shop Curtain) among them, one of every kind and two for the portrait | Fine, for the reasons given under the Saga Pack and the Medieval Pack. The bridge is a border line and carries nobody, and the mist hides nothing: a neighbour sees the same land and the same figures |
 | Saga Pack | `sagapack` | looks: thirty pieces, among them two kinds sold for the first time, read against the rule on 22 December 2026: a complete office for Redecorate (`office`: a floor, a wallpaper, a wall colour and furniture) and a style for the Anthem Studio (`anthem`) | Fine. An office is a picture of a room: no building, desk or edict reads its furniture. An anthem style is how a tune sounds: nothing reads the anthem but the pages that play it. The Studio itself and Redecorate stay free for everyone |
 | Old Republic Pack | `orpack` | looks, as the Black Friday Pack's kinds (a legionary's helmet among the portrait pieces); a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
@@ -456,6 +458,7 @@ Customise › Map. A new kind with a row in `shopFineryHTML` (0670) also needs i
 | Black Friday Pack | Price Label `np-pricetag` | The Night Shop `mo-shop` | Bar Code `pb-barcode` | 15 |
 | Retro Pack | Embossed Tape `np-tape` | The Jukebox `mo-jukebox` | Double Album `pb-album`, Mirror Ball `pb-mirror`, Flower Power `pb-flower`, Lava Lamp `pb-lava` | 35 |
 | Medieval Pack | Speech Scroll `np-scroll` | The Unfinished Cathedral `mo-cathedral` | The Drummer `pb-drummer` | 32 |
+| State Banquet Pack | Éclair `np-eclair` | The Cheese Mine `mo-cheesemine` | The Lobster King `pb-lobsterking` | 32 |
 | Floating World Pack | Paper Lantern `np-lantern` | The Moon Rabbits `mo-moonrabbits` | Two Carp `pb-twocarp` | 32 |
 | Saga Pack | Runestone Band `np-runestone` | The World Tree `mo-worldtree` | Two Ravens `pb-ravens` | 30 |
 | Valentine’s Pack | Satin Ribbon `np-ribbon` | The Rose `mo-rose` | Paper Hearts `pb-hearts` | 15 |
@@ -497,6 +500,33 @@ lamp's fibres, the steel, the data page, the frontier post, the wax) are the laz
 - **The new price**: make it in Paddle on the same product (2.49 EUR, one payment, tax included, with the local prices of
   § Round five), then right after the pull request is live `set-paddle.mjs --add-price idpack=<new>+<old>`, so a checkout
   opened before still settles.
+
+## The State Banquet Pack (29 December 2026)
+
+Thirty-two pieces for the table and the kitchen, €1.99, one for every kind the Shop sells and two for the portrait, drawn from
+one design sheet. The rules are `game/parts/js/2026-12-29-state-banquet.js` (its kit of drawing tools is `SQK`, on top of the
+Floating World Pack's `FWK`), kept with the game (`@eager`) as the Medieval Pack's are; the large pictures (the cover, the long
+table, the trolley, the tart, the cake, the cheese mine, the menu's border, the slate and the words) are the lazy page
+`game/lazy/sqart.js`, and the card back is in `functions/parpari-core.js`. `test/state-banquet.test.mjs` and
+`test/state-banquet.mjs`.
+
+- **The head cook is a goose**, which is why goose is never on the menu: the charge on the arms, the nation card, the scene in
+  the Shop, the postage stamp, the slate, the miners on the Moon, and on duty in the Palace Kitchen.
+- **The land**: the waffle (`te-waffle`) is one tile of ridges laid over the whole map in the nation's own colour; the crust
+  (`tb-piecrust`) is the Medieval Pack's closed line (`mdLoops`) with a pinch every two and a half units, counted once per map
+  and kept. Far out both are plain.
+- **The poster**: "Dish of the Day" stands where the other looks say "A map of …", and the first of the facts says how many
+  the nation *serves*. Its own land is filled with jam and lattice on the poster only (`PST.run`), and gets the crust for a
+  border unless the nation has chosen one.
+- **The chocolate coin** (`cm-chocfoil`): the foil keeps the coin's shape, the chocolate shows where it is torn. **Bitten**
+  (`cs-bitten`) cuts everything that is struck on either face to the coin's edge.
+- **Words**: cut as outlines from Elsie and Elsie Swash Caps (Alejandro Inler, SIL OFL); no typeface is loaded for them.
+- **An office**: the Palace Kitchen (`OFC_GIFT_SETS.statekitchen`), the head cook the signature. Six more pieces stand among
+  the Extras.
+- **An anthem style**: Table Music, held as Skald's Hall is (docs/anthem.md).
+- **The portrait**: headwear 45 (the chef's hat) and detail 35 (the napkin), from the side in the part and from above in
+  `scripts/office-leader-pieces.mjs`.
+- **On sale**: as the Medieval Pack was: `set-paddle.mjs --add-price banqpack=…` after the pull request is live.
 
 ## The Floating World Pack (28 December 2026)
 

@@ -9,7 +9,7 @@
 :root[data-theme="dark"] .cz-asw[data-a="shallows"]{background:#93e9f1}
 /* Office Hours at Sea, a card: one long print as wide as the card along its foot (a nation's own card is a tall one), the words in
    the sky over it */
-.hero.cd-officesea{--sheet:#f3e6c9;--sheet-2:#eadbb8;--ink:#1a2030;--ink-2:#333c50;--ink-3:#4a5265;--rule:#cdb98d;--rule-2:#a08a5c;--accent:#8c2216;--accent-hi:#6d170d;--accent-ink:#fbf7ea;--accent-soft:#ecd9b6;--sheet-ink:#1a2030;color-scheme:light;
+.hero.cd-officesea{--id-red:#a3303a;--sheet:#f3e6c9;--sheet-2:#eadbb8;--ink:#1a2030;--ink-2:#333c50;--ink-3:#4a5265;--rule:#cdb98d;--rule-2:#a08a5c;--accent:#8c2216;--accent-hi:#6d170d;--accent-ink:#fbf7ea;--accent-soft:#ecd9b6;--sheet-ink:#1a2030;color-scheme:light;
   container-type:inline-size;background:linear-gradient(#2f6492 0,#6f9db8 5%,#c5d8d2 15%,#efe5cb 36%,#f3e6c9 60%,#f2d2b2);border-color:#1a2030}
 .hero.cd-officesea::after{content:"";position:absolute;z-index:0;left:0;right:0;bottom:0;height:var(--fw-sh);pointer-events:none;background:var(--fw-sea,linear-gradient(rgba(28,74,122,0) 60%,#1c4a7a 60%)) 100% 100%/auto 100% no-repeat;-webkit-mask:linear-gradient(transparent 4%,#000 40%);mask:linear-gradient(transparent 4%,#000 40%)}
 .hero.cd-officesea::after,.hero.cd-officesea .hero-in{--fw-sh:max(150px,34.7cqi + 21px)}
