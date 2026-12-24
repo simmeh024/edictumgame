@@ -168,10 +168,22 @@ function raceFailed(k){
   RACE.t.set(k,false);const f=(RACE.f.get(k)||0)+1;RACE.f.set(k,f);if(f>=RACE_TRIES)return;
   setTimeout(()=>{if(RACE.t.get(k)!==false)return;RACE.t.delete(k);RACE.want.add(k);RACE.rev++;raceSoon();},15000*2**(f-1));
 }
+/* What is asked for is read 40 at a time and put in together, once all of it is in (on a slow line every RACE_HOLD).
+   Each batch used to go in on its own, and each moved the times of its 40 claims a little: the region's land, and with it
+   every nation's provinces, cities and economy, was worked out again for every batch. In a region with 2,006 contested
+   hexes that was over a hundred times after each load, some 2 seconds each, and every click in those minutes waited for
+   one (24 Dec 2026). Until they are in, a claim counts as still being read (raceKnown, raceOpen). What the land asks for
+   again meanwhile is not read twice. */
+const RACE_HOLD=20000;
 async function raceFetch(){
-  const ks=[...RACE.want].slice(0,40);for(const k of ks)RACE.want.delete(k);
-  await Promise.all(ks.map(k=>{const [key,src]=k.split(':');
-    return S.db.doc('stamps/'+REG.id+'/'+key+'/'+src).get().then(sn=>{const t=sn.exists?(sn.data()||{}).t:null;RACE.t.set(k,t==null?null:typeof t.toMillis==='function'?t.toMillis():Number(t));},()=>raceFailed(k));}));
+  const got=new Map(),t0=performance.now();
+  while(S.db&&performance.now()-t0<RACE_HOLD){
+    const ks=[];for(const k of RACE.want){RACE.want.delete(k);if(!got.has(k)&&!RACE.t.has(k)&&ks.push(k)>=40)break;}
+    if(!ks.length)break;
+    await Promise.all(ks.map(k=>{const [key,src]=k.split(':');
+      return S.db.doc('stamps/'+REG.id+'/'+key+'/'+src).get().then(sn=>{const t=sn.exists?(sn.data()||{}).t:null;got.set(k,t==null?null:typeof t.toMillis==='function'?t.toMillis():Number(t));},()=>{got.set(k,false);});}));
+  }
+  for(const [k,v] of got)if(v===false)raceFailed(k);else RACE.t.set(k,v);
   RACE.busy=false;RACE.rev++;
   try{redrawMaps();if(['nation','region','visit','explore','map'].includes(S.view))render();}catch(e){}
   raceSoon();
