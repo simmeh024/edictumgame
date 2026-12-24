@@ -33,7 +33,10 @@ const shift = (p, ms) => p.evaluate(ms => { const n = G.clone(G.S.nation), sh = 
   const back = w => { if (!w) return; w.t = sh(w.t); w.t0 = sh(w.t0); if (w.fx) for (const i of Object.keys(w.fx)) w.fx[i] = sh(w.fx[i]); };
   if (n.gws) { n.gws.t = sh(n.gws.t); for (const k of Object.keys(n.gws.v || {})) n.gws.v[k] = Object.assign({}, n.gws.v[k], { t: sh(n.gws.v[k].t) }); for (const id of Object.keys(n.gws.w || {})) back(n.gws.w[id]); }
   back(n.hal); G.commit(n); window.EDICTUM_PROBE.gws.reset(); G.render(); }, ms);
-const shiftAll = async ms => { for (const p of ALL) await shift(p, ms); await until(async () => { for (const p of ALL) await refresh(p); return true; }); };
+const shiftAll = async ms => { for (const p of ALL) await shift(p, ms); };
+/* whether a page's plan x counts these votes in its i-th vote. After a shift a page has to wait for them: a nation whose
+   moved record has not come yet voted, as far as that page knows, after the vote closed */
+const counted = (x, i, want) => !!x.votes[i] && Object.entries(want).every(([c, k]) => x.votes[i].by[c].length === k);
 
 check('before the hall is open there is no vote', !(await B.evaluate(() => window.EDICTUM_PROBE.gws.active())));
 
@@ -80,7 +83,7 @@ await B.setViewportSize({ width: 1280, height: 900 }); await sleep(300);
 /* the vote closes: everything moved back eight days, the mint is chosen and its building starts */
 await shiftAll(8 * DAY);
 for (const p of ALL) check('the vote is closed and the mint is built for ' + (await p.evaluate(() => G.S.nation.name)),
-  await until(async () => { await refresh(p); const x = await plan(p); return x.mode === 'build' && x.id === 'mint' && x.stage === 1; }, 30000), J(await plan(p)));
+  await until(async () => { await refresh(p); const x = await plan(p); return x.mode === 'build' && x.id === 'mint' && x.stage === 1 && counted(x, 0, { mint: 3, arena: 1, exch: 0 }); }, 30000), J(await plan(p)));
 await nav(B, 'wonder');
 check('the page builds the Regional Mint in 25 phases', /Regional Mint/.test(await text(B, '.vh h1')) && await B.locator('.wd-ph').count() === 25, await text(B, '.vh h1'));
 check('the vote is over: no vote buttons', await B.locator('[data-act="gv-vote"]').count() === 0);
@@ -88,26 +91,36 @@ check('the page says how the region voted', /The region chose the Regional Mint 
 
 /* phase 1: each nation gives what it may; three are not enough, four finish it */
 const rich = p => p.evaluate(() => { const n = G.clone(G.S.nation); n.stock = { food: 2000, timber: 2000, iron: 2000, oil: 2000, goods: 2000 }; n.stockAt = Date.now(); n._stockSet = true; G.commit(n); G.render(); });
-const giveAll = async p => { await nav(p, 'wonder'); await p.waitForSelector('[data-act="gw-give"]', { timeout: 15000 }).catch(() => {}); let k = 0;
-  for (; k < 6; k++) { const b = await p.$('[data-act="gw-give"][data-v="max"]:not([disabled])'); if (!b) break; await b.click(); await sleep(400); }
-  return k + ' clicks; ' + (await text(p, '#toast')); };
 const gave = p => p.evaluate(() => { const w = G.S.nation.gws && G.S.nation.gws.w && G.S.nation.gws.w.mint; return w && w.p && w.p[0] ? Object.values(w.p[0]).reduce((a, b) => a + b, 0) : 0; });
-const seenBy = (p, ids) => p.evaluate(ids => ids.every(id => { const x = G.allNations().find(x => x.id === id); return !!(x && x.n && x.n.gws && x.n.gws.w && x.n.gws.w.mint && x.n.gws.w.mint.p && x.n.gws.w.mint.p[0]); }), ids);
+/* what a page sees of another nation's gifts to the phase */
+const giftOf = (p, id) => p.evaluate(id => { const x = G.allNations().find(x => x.id === id), w = x && x.n && x.n.gws && x.n.gws.w && x.n.gws.w.mint; return w && w.p && w.p[0] ? Object.values(w.p[0]).reduce((a, b) => a + b, 0) : 0; }, id);
+const seenBy = async (p, givers) => { for (const g of givers) { const k = await gave(g); if (!(k > 0) || (await giftOf(p, uid[Object.keys(P).find(k => P[k] === g)])) !== k) return false; } return true; };
 const cap0 = await A.evaluate(() => window.EDICTUM_PROBE.gws.cap('mint', 1, 0));
-/* each nation's stock is set just before it gives, and seen on its page: a save refused meanwhile brings the server's copy back */
-const stocked = async p => { await rich(p); return until(async () => (await p.evaluate(() => Math.min(...Object.values(G.MD.stockNow(G.S.nation, Date.now()))))) >= 1500, 10000); };
-await stocked(A); const gotA = await giveAll(A);
+/* what a nation may still give to the first phase, by the game's own count: what is left of its 30%, and of what the phase needs */
+const toGive = p => p.evaluate(() => { const X = window.EDICTUM_PROBE.gws, W = X.plan().T.mint; if (!W || W.done) return 0;
+  const w = G.S.nation.gws && G.S.nation.gws.w && G.S.nation.gws.w.mint, sum = o => Object.values(o || {}).reduce((a, b) => a + b, 0);
+  return Math.min(X.cap('mint', 1, 0) - sum(w && w.p && w.p[0]), sum(W.need)); });
+const stock = p => p.evaluate(() => Math.min(...Object.values(G.MD.stockNow(G.S.nation, Date.now()))));
+/* a nation gives until the game says there is nothing left to give, not until no button is there: a page drawn again
+   between two clicks has none for a moment, and a save refused meanwhile brings the server's copy back, whose stock is empty */
+const giveAll = async p => { let k = 0; await nav(p, 'wonder');
+  await until(async () => { if (await toGive(p) < 1) return true;
+    if (await stock(p) < 1000) await rich(p);
+    const b = await p.$('[data-act="gw-give"][data-v="max"]:not([disabled])'); if (!b) { await refresh(p); return false; }
+    await b.click({ timeout: 3000 }); k++; await sleep(400); return false; }, 30000);
+  return k + ' clicks; ' + (await text(p, '#toast')); };
+await rich(A); const gotA = await giveAll(A);
 check('a nation’s gifts to a phase stop at 30% of it', (await gave(A)) === cap0, `${await gave(A)} of ${cap0}; ${gotA}`);
-check('B sees A’s gift', await until(async () => { await refresh(B); return seenBy(B, [uid.A]); }, 20000));
-await stocked(B); const gotB = await giveAll(B);
-check('B gives to the first phase', await until(async () => (await gave(B)) > 0, 10000), gotB + ' ' + (await gave(B) > 0 ? '' : await why(B)));
-check('C sees A’s and B’s gifts', await until(async () => { await refresh(C); return seenBy(C, [uid.A, uid.B]); }, 20000));
-await stocked(C); const gotC = await giveAll(C);
-check('C gives to the first phase', await until(async () => (await gave(C)) > 0, 10000), gotC + ' ' + (await gave(C) > 0 ? '' : await why(C)));
-check('D sees the three gifts', await until(async () => { await refresh(D); return seenBy(D, [uid.A, uid.B, uid.C]); }, 20000));
+check('B sees A’s gift', await until(async () => { await refresh(B); return seenBy(B, [A]); }, 20000));
+await rich(B); const gotB = await giveAll(B);
+check('B gives to the first phase', (await gave(B)) > 0 && await toGive(B) < 1, gotB + ' ' + (await gave(B) > 0 ? '' : await why(B)));
+check('C sees A’s and B’s gifts', await until(async () => { await refresh(C); return seenBy(C, [A, B]); }, 20000));
+await rich(C); const gotC = await giveAll(C);
+check('C gives to the first phase', (await gave(C)) > 0 && await toGive(C) < 1, gotC + ' ' + (await gave(C) > 0 ? '' : await why(C)));
+check('D sees the three gifts', await until(async () => { await refresh(D); return seenBy(D, [A, B, C]); }, 20000));
 check('three nations are not enough: the page asks for a fourth', await until(async () => { await refresh(D); await nav(D, 'wonder'); return /3 nations have given to this phase: it needs at least 4/.test(await text(D, '.gw-hands')); }, 20000), await text(D, '.gw-hands'));
-await stocked(D); const gotD = await giveAll(D);
-check('D gives to the first phase', await until(async () => (await gave(D)) > 0, 10000), gotD + ' ' + (await gave(D) > 0 ? '' : await why(D)));
+await rich(D); const gotD = await giveAll(D);
+check('D gives to the first phase', (await gave(D)) > 0 && await toGive(D) < 1, gotD + ' ' + (await gave(D) > 0 ? '' : await why(D)));
 check('four hands finish the first phase', await until(async () => { await refresh(A); return (await plan(A)).done.mint === 1; }, 30000), J(await plan(A)));
 const credits = p => p.evaluate(() => { G.commit(G.clone(G.S.nation)); return window.EDICTUM_PROBE.gws.land(G.S.nation); });
 for (const [k, p] of [['A', A], ['B', B], ['C', C], ['D', D]]) check(`${k} gave 5% of the phase or more: 2 land credits`, await until(async () => { await refresh(p); return (await credits(p)) === 2; }, 20000), String(await credits(p)));
@@ -119,8 +132,10 @@ const fill = (p, id, from, amt, last) => p.evaluate(([id, from, amt, last]) => {
   const w = g.w[id] = Object.assign({ s, p: {}, ph: 0, t0: now }, g.w[id]); w.p = Object.assign({}, w.p);
   for (let i = from; i < 25; i++) w.p[i] = Object.assign({}, w.p[i], { goods: (w.p[i] && w.p[i].goods || 0) + amt });
   w.t = now; if (last) { w.ph = 25; w.fx = Object.assign({}, w.fx, { 24: now }); } g.t = now; G.commit(n); G.render(); }, [id, from, amt, last]);
+/* every page has seen the gifts of n nations to the last phase: a page places the top givers once, as it sees the wonder open */
+const filled = async (id, n) => { for (const p of ALL) await until(() => p.evaluate(([id, n]) => G.allNations().filter(x => x.n && x.n.gws && x.n.gws.w && x.n.gws.w[id] && x.n.gws.w[id].p && x.n.gws.w[id].p[24]).length === n, [id, n]), 30000); };
 await fill(B, 'mint', 1, 100); await fill(C, 'mint', 1, 80); await fill(A, 'mint', 1, 60);
-await until(() => D.evaluate(n => G.allNations().filter(x => x.n && x.n.gws && x.n.gws.w && x.n.gws.w.mint && x.n.gws.w.mint.p && x.n.gws.w.mint.p[24]).length === n, 3), 30000);
+await filled('mint', 3);
 await fill(D, 'mint', 1, 20, true);
 for (const p of ALL) check('the mint opens and the two left go to a second vote, for ' + (await p.evaluate(() => G.S.nation.name)),
   await until(async () => { await refresh(p); const x = await plan(p); return x.done.mint === 25 && x.mode === 'vote' && x.stage === 2 && J(x.votes[1].cands) === J(['arena', 'exch']); }, 30000), J(await plan(p)));
@@ -140,11 +155,11 @@ check('the second vote counts two for the exchange and one for the arena', await
 await nav(B, 'wonder'); await sleep(300); await B.screenshot({ path: OUT + '/wonder-vote-2.png', fullPage: true });
 await shiftAll(8 * DAY);
 for (const p of ALL) check('the second vote closes and the exchange is built, for ' + (await p.evaluate(() => G.S.nation.name)),
-  await until(async () => { await refresh(p); const x = await plan(p); return x.mode === 'build' && x.id === 'exch' && x.stage === 2; }, 30000), J(await plan(p)));
+  await until(async () => { await refresh(p); const x = await plan(p); return x.mode === 'build' && x.id === 'exch' && x.stage === 2 && counted(x, 1, { exch: 2, arena: 1 }); }, 30000), J(await plan(p)));
 
 /* the exchange opens; the arena follows with no vote */
 await fill(B, 'exch', 0, 100); await fill(C, 'exch', 0, 80); await fill(A, 'exch', 0, 60);
-await until(() => D.evaluate(n => G.allNations().filter(x => x.n && x.n.gws && x.n.gws.w && x.n.gws.w.exch && x.n.gws.w.exch.p && x.n.gws.w.exch.p[24]).length === n, 3), 30000);
+await filled('exch', 3);
 await fill(D, 'exch', 0, 20, true);
 for (const p of ALL) check('the exchange opens and the arena is built last, with no vote, for ' + (await p.evaluate(() => G.S.nation.name)),
   await until(async () => { await refresh(p); const x = await plan(p); return x.mode === 'build' && x.id === 'arena' && x.stage === 3 && x.votes.length === 2 && J(x.order) === J(['mint', 'exch', 'arena']); }, 30000), J(await plan(p)));
