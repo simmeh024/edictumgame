@@ -229,5 +229,5 @@ document.addEventListener('click',e=>{
 });
 
 /* the browser check's window (test/par-pari-club-e2e.mjs) */
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.pcl={hats:()=>PT_ROW_BY.w[2].slice(PCL_HAT),AT:PCL_AT,RUNGS:PCL_RUNGS,SETS:PCL_SETS,season:pclSeason,on:pclOn,ids:pclIds,how:pclHow,art:pcArt,mod:pclMod,name:id=>UNLOCKS[id].n,arms:a=>czArmsSVG(a),fig:(id,n)=>pruFig(id,n),piece:(id,n)=>shpArt(id,n,'ppclub',1),
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.pcl={hats:()=>PT_ROW_BY.w[2].slice(PCL_HAT,PCL_HAT+3),AT:PCL_AT,RUNGS:PCL_RUNGS,SETS:PCL_SETS,season:pclSeason,on:pclOn,ids:pclIds,how:pclHow,art:pcArt,mod:pclMod,name:id=>UNLOCKS[id].n,arms:a=>czArmsSVG(a),fig:(id,n)=>pruFig(id,n),piece:(id,n)=>shpArt(id,n,'ppclub',1),
   hero:(n,o)=>hero(shopPv(n,o)),shop:()=>SHOP,mine:()=>[...czMine()],enumShop:()=>{shopEnum();czVer++;},locked:id=>czLocked(id),worn:n=>shopWornOf(n,'ppclub'),cz:n=>cz(n)};}catch(e){}
