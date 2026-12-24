@@ -2,7 +2,8 @@
    design document). The rules are functions/ca-casus-core.js, which the game runs too.
 
      civic({op: 'caCasusAns', id, a, m?, cv?}) → {ok, casus, dup?}
-       a 'give'   the side it was sent to gives in: everything demanded, as long as no war has begun.
+       a 'give'   the side it was sent to gives in: everything demanded, before the war or while it is on (#844), which
+                  ends it at once. Hexes its enemy has taken by then are its enemy's already.
        a 'offer'  the same side makes its one counter-offer m, while its time to answer runs: less than what is demanded
                   (casLess), or an apology.
        a 'take'   its sender takes that counter-offer.
@@ -38,8 +39,9 @@ import { partyTo, promised } from './land.js';
 import { ldPay } from './land-rules.js';
 import { num } from './war-rules.js';
 import { regionMs } from './forbidden.js';
-import { CASUS_KIND, casusBroken, casusKept, casusOpen, casusRef, casusSet, dealRef, isNpc, settledDue } from './ca-casus-due.js';
-import { CAS_COL, CAS_HONOUR_DAYS, CAS_WHY, casAnswerInput, casAnswerWhy, casAside, casDeal, casHexes, casLess, casList, casOfKind, casOpened, casPay } from './ca-casus-core.js';
+import { CASUS_KIND, casusBroken, casusBrokeWar, casusKept, casusOpen, casusRef, casusSet, dealRef, isNpc, settledDue } from './ca-casus-due.js';
+import { CAS_COL, CAS_HONOUR_DAYS, CAS_WHY, casAnswerInput, casAnswerWhy, casAside, casAtWar, casDeal, casHexes, casLess, casList, casOfKind, casOpened, casPay, casTaken } from './ca-casus-core.js';
+import { warEnded, warRead, warSet } from './ca-war-due.js';
 
 export const CASUS_ANSWER = 'caCasusAns';
 const DAY = 86400000;
@@ -73,7 +75,9 @@ export async function casusAnswer(tx, db, { uid, reg, parts, q, cv = 0, now = Da
   const take = q.a === 'take', offer = q.a === 'offer', mine = uid === (take ? c.u : c.d);
   if (mine && !offer && c.st === 'gave' && (c.g.o === true) === take) return { ok: true, dup: true, casus: c };
   if (mine && offer && c.st === 'on' && c.o && bare(c.o.m) === bare(q.m)) return { ok: true, dup: true, casus: c };
-  const why = casAnswerWhy(c, uid, q.a, now);
+  /* the war it led to, while that is on (#844) */
+  const W = c.st !== 'on' && q.a === 'give' ? await warRead(tx, db, reg, c.u, c.d, parts) : null, atWar = casAtWar(c, W, now);
+  const why = casAnswerWhy(c, uid, q.a, now, W);
   if (why) throw refuse(why);
   const cut = offer ? casLess(c.m, q.m) : take ? c.o.m : c.m;
   if (!cut) throw refuse('ca_cas_less');
@@ -81,7 +85,7 @@ export async function casusAnswer(tx, db, { uid, reg, parts, q, cv = 0, now = Da
   /* the two nations as they are saved: both still the ones it was sent between */
   const ids = [c.u, c.d].filter(id => !isNpc(id)), rec = new Map((await tx.getAll(...ids.map(id => db.doc('nations/' + id)))).map((x, i) => [ids[i], x.exists && x.get('reg') === reg ? { n: savedOf(x), nm: text(x.get('name')) } : null]));
   for (const id of ids) { const r = rec.get(id); if (!r || num(r.n.founded) > c.at) throw refuse('ca_cas_gone'); }
-  const giver = rec.get(c.d), cells = casHexes(m), city = casOfKind(m, 'city'), pay = casOfKind(m, 'pay'), trib = casOfKind(m, 'tribute'), out = casOfKind(m, 'leave');
+  const taken = atWar ? casTaken(m, W) : [], giver = rec.get(c.d), cells = casHexes(m).filter(x => !taken.includes(x)), city = ((x) => (x && !taken.includes(x.c) ? x : null))(casOfKind(m, 'city')), pay = casOfKind(m, 'pay'), trib = casOfKind(m, 'tribute'), out = casOfKind(m, 'leave');
   /* what the giver hands over is still its own. Its hexes are its game's to say: the server knows no holder */
   if (city) {
     const g = regionGrid(reg), cap = g && giver ? capOf(giver.n, g.cols, g.rows) : -1;
@@ -107,22 +111,25 @@ export async function casusAnswer(tx, db, { uid, reg, parts, q, cv = 0, now = Da
      and not again for the same pair in its days */
   const [seatU, seatD] = await tx.getAll(db.doc('allyOf/' + c.u), db.doc('allyOf/' + c.d)), theirs = new Set(seatsOf(seatD));
   const won = (await tx.get(db.collection(CAS_COL).where('p', '==', c.p).where('hon', '==', true).limit(20))).docs.some(x => x.get('reg') === reg && num(x.get('g').ok) > now - ms(CAS_HONOUR_DAYS * DAY));
-  const h = !isNpc(c.u) && !won && !seatsOf(seatU).some(a => theirs.has(a));
+  const h = !atWar && !isNpc(c.u) && !won && !seatsOf(seatU).some(a => theirs.has(a));
   const A = out && giver ? await tx.get(db.doc('alliances/' + out.a)) : null;
   const leave = A && A.exists && A.get('reg') === reg && Object.prototype.hasOwnProperty.call(A.get('mem') || {}, c.d) ? await leaveRead(tx, db, c.d, { aid: out.a }, now) : null;
-  const heads = cells.length ? null : await ledgerLoad(tx, db, ids), pub = !cells.length && h ? await tx.get(publicRef(db, c.u)) : null;
+  const heads = cells.length && !atWar ? null : await ledgerLoad(tx, db, ids), pub = !cells.length && h ? await tx.get(publicRef(db, c.u)) : null;
 
   const l = take ? c.o.l || '' : some ? own : '', paid = take ? c.o.pay || {} : pa, done = cells.length ? { st: 'agreed', at: now } : { st: 'done', at: now, dt: now };
   if (take && l) tx.update(dealRef(db, l), done);
   else if (l) tx.create(dealRef(db, l), deal(done.st, done));
   if (!take && had && had.exists && had.get('st') === 'offered') tx.update(had.ref, { st: 'void', why: 'withdrawn', vt: now });
   const { o: _o, aw: _a, ...rest } = c;
-  let n = { ...rest, st: 'gave', live: true, open: true, g: { m, at: now, ...(take ? { o: true } : {}), ...(l ? { l } : {}), ...(Object.keys(paid).length ? { pay: paid } : {}), ...(trib ? { te: now + ms(trib.n * DAY) } : {}), ...(h ? { h: true } : {}) } };
-  if (heads) n = casusKept(tx, db, n, { reg, parts, heads, pub, o: CASUS_ANSWER, now });
+  /* one that ends their war holds both for as long as its truce does (a0: until when it held before) */
+  let n = { ...rest, st: 'gave', live: true, open: true, ...(atWar ? { a: Math.max(c.a, now + W.T.r) } : {}), g: { m, at: now, ...(take ? { o: true } : {}), ...(l ? { l } : {}), ...(Object.keys(paid).length ? { pay: paid } : {}), ...(trib ? { te: now + ms(trib.n * DAY) } : {}), ...(h ? { h: true } : {}), ...(atWar ? { war: true, a0: c.a } : {}), ...(taken.length ? { hd: taken } : {}) } };
+  if (!cells.length) n = casusKept(tx, db, n, { reg, parts, heads, pub, o: CASUS_ANSWER, now });
   if (c.due) dueDrop(tx, db, c.due);
   n.due = dueAdd(tx, db, { reg, parts, k: CASUS_KIND, at: settledDue(n, now) || now, dep: now, u: c.u, x: c.id, now });
   casusSet(tx, db, c.id, n, now);
-  const gone = leave ? leaveWrite(tx, db, c.d, leave, { nm: giver.nm || c.dn, now, bar: c.a }).gone : '';
+  /* and their war is over, by the defender's own word */
+  if (atWar) warSet(tx, db, warEnded(tx, W, { t: now, w: 'give', reg, parts, heads, o: CASUS_ANSWER, now, add: e => dueAdd(tx, db, { reg, parts, now, ...e }), drop: x => dueDrop(tx, db, x) }), now);
+  const gone = leave ? leaveWrite(tx, db, c.d, leave, { nm: giver.nm || c.dn, now, bar: n.a }).gone : '';
   return { ok: true, casus: { ...n, v: 1, t: now }, ...(gone ? { gone } : {}) };
 }
 
@@ -131,7 +138,7 @@ async function answerTell(db, c, a) {
   const to = a === 'take' ? c.d : c.u;
   if (isNpc(to)) return;
   const L = casList((a === 'offer' ? c.o : c.g).m), by = a === 'take' ? c.un : c.dn;
-  const say = a === 'give' ? { title: `${by} gives in to your casus belli`, body: `It will ${L}. There is no war.` }
+  const say = a === 'give' ? { title: c.g.war ? `${by} accepts your demands` : `${by} gives in to your casus belli`, body: `It will ${L}. ${c.g.war ? 'The war is over.' : 'There is no war.'}` }
     : a === 'offer' ? { title: `${by} makes you a counter-offer`, body: `It offers to ${L} instead of what you demand. Take it in the war office, or begin the war once its time to answer has passed.` }
       : { title: `${by} takes your counter-offer`, body: `You ${casList(c.g.m, true)}. There is no war.${c.g.ok ? '' : ' Your game hands the land over by itself: open it within three days.'}` };
   try { const { warWord } = await import('./letters.js'); await warWord(db, to, 'casans', { by, ...say }); } catch (e) { console.warn('ca-casus answer word', c.id, String(e && e.message).slice(0, 200)); }
@@ -190,5 +197,6 @@ export async function dealBroken(tx, db, id, D, now, vals = null) {
     if (c.due) dueDrop(tx, db, c.due);
     n.due = dueAdd(tx, db, { reg, parts, k: CASUS_KIND, at: n.x, dep: now, u: c.u, x: c.id, now });
     casusSet(tx, db, c.id, n, now);
+    casusBrokeWar(tx, db, c, now);
   };
 }
