@@ -6,10 +6,10 @@
 //   - the audit table in docs/shop.md has a row for every product and every Club perk, so a new one is audited first;
 //   - the Shop's looks for the armed forces are paint schemes, never camouflage, and the page says so only where
 //     Citadel Ares 1 is on (real regions unchanged while its switch is off).
-// One perk breaks the rule today and waits for the owner's decision: the Club's construction queue (eight works instead
-// of five, BQ_CLUB). It reaches a player through every product that gives the Club (club: true, kind giftmonth, the
-// Founder's clubDays), not through the catalogue's vip.queue, which only mirrors BQ_CLUB. Those routes are pinned
-// (CLUB_ROUTES), so the perk cannot grow or reach a new product while it waits.
+// One perk broke the rule: the Club's construction queue held eight works instead of five. The owner made it five for
+// everyone on 24 December 2026 (finding C1), and the test below keeps it so. Finding C2, the Club's desk of ten edicts,
+// still waits for the owner, so the products that give the Club are pinned (CLUB_ROUTES): club: true, kind giftmonth and
+// the Founder's clubDays.
 // This reads the catalogue only. Club perks gated in the code (shopMember(), the Certamen's CLUB_DAYS, an admin's
 // grant in functions/admin.js) are audited in docs/shop.md, not tested here.
 //   node --test test/shop-fair-play.test.mjs   (in npm run test:fx)
@@ -18,7 +18,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { CATALOGUE, CLUB_IDS, CLUB, GIFT_MONTH, FOUNDER_DAYS } from '../functions/shop-core.js';
-import { BQ_BASE, BQ_CLUB } from '../functions/build-rules.js';
+import * as BUILD from '../functions/build-rules.js';
 import { gameSource } from '../game/source.mjs';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -45,12 +45,12 @@ const LOOKS = {
   cunote: 'a banknote engraving', custrip: 'a banknote’s strip', cumetal: 'a coin’s metal', cushape: 'a coin’s shape',
 };
 /* every field a product may have, and what it is: terms (how it is sold and delivered), looks (what it grants),
-   convenience (the Club's comforts, none of them one of the six), club (gives the Club, and with it finding C1) */
+   convenience (the Club's comforts, none of them one of the six), club (gives the Club, and with it finding C2) */
 const FIELDS = {
   name: 'terms', kind: 'terms', added: 'terms', amount: 'terms', from: 'terms', until: 'terms', graceMinutes: 'terms', optional: 'terms',
   giftable: 'terms', giftOnly: 'terms', includes: 'terms', grantsV: 'terms', pickGraceDays: 'terms',
   grants: 'looks', collection: 'looks', drops: 'looks', seals: 'looks', certificate: 'looks', cases: 'looks',
-  edicts: 'convenience', presets: 'convenience', chronicleMonths: 'convenience', queue: 'convenience',
+  edicts: 'convenience', presets: 'convenience', chronicleMonths: 'convenience',
   club: 'club', clubDays: 'club',
 };
 /* a product's kinds: a one-off, the Club paid monthly, every three months or yearly, or a month of it given */
@@ -59,13 +59,11 @@ const KINDS = ['once', 'monthly', 'quarterly', 'yearly', 'giftmonth'];
 const SIX = /food|timber|iron|oil|goods|material|resource|stock|gold|bars?\b|rare|timer|hour|minute|speed|fast|rush|skip|boost|instant|slot|queue|room|unit|troop|army|brigade|division|battalion|soldier|ship|plane|tank|force|militar/i;
 const SOUNDS_LIKE = {
   graceMinutes: 'the Founder’s Package’s checkout grace after its deadline, a time of the sale, not of the game',
-  queue: 'the catalogue’s copy of BQ_CLUB, read by no code: the room itself comes with the Club (CLUB_ROUTES, finding C1)',
 };
-/* finding C1, waiting for the owner (docs/shop.md › Fair play): the products that give the Club, and how. Each of them
-   gives the construction queue's eight places (BQ_CLUB). The server finds them by club: true (CLUB), kind giftmonth
-   (GIFT_MONTH) and the Founder's clubDays (FOUNDER_DAYS, which falls back to 30 days if the field is taken out). The plan
-   every three months (vipq) was added on the owner's own pick (Club idea 13, 20 December 2026), C1 still open: it gives
-   the same Club, so the same finding */
+/* finding C2, waiting for the owner (docs/shop.md › Fair play): the products that give the Club, and how. Each of them
+   gives the desk of ten edicts. The server finds them by club: true (CLUB), kind giftmonth (GIFT_MONTH) and the Founder's
+   clubDays (FOUNDER_DAYS, which falls back to 30 days if the field is taken out). The plan every three months (vipq) was
+   added on the owner's own pick (Club idea 13, 20 December 2026) */
 const CLUB_ROUTES = { founder: 'clubDays', vip: 'club', vipyear: 'club', vipq: 'club', giftvip: 'giftmonth' };
 const routeOf = (p, X) => [X.club ? 'club' : '', X.kind === 'giftmonth' ? 'giftmonth' : '', 'clubDays' in X || p === 'founder' ? 'clubDays' : ''].filter(Boolean).join('+');
 
@@ -133,29 +131,34 @@ test('the Club’s comforts stay what the audit read', () => {
   assert.equal(v.presets, 5, 'five design presets');
   assert.equal(v.chronicleMonths, 12, 'the Expanded Chronicle, twelve months');
   assert.equal(P.founder.clubDays, 30, 'the Founder’s Package’s thirty days of the Club');
-  for (const p of IDS.filter(p => p !== 'vip')) for (const k of ['edicts', 'presets', 'chronicleMonths', 'queue']) assert.ok(!(k in P[p]), `${p}.${k}: only the Club carries its comforts`);
+  for (const p of IDS.filter(p => p !== 'vip')) for (const k of ['edicts', 'presets', 'chronicleMonths']) assert.ok(!(k in P[p]), `${p}.${k}: only the Club carries its comforts`);
 });
 
-test('waiting for the owner: the Club’s construction queue breaks the rule, pinned where it is until decided', () => {
-  /* when the owner decides, either take the room out (BQ_CLUB = BQ_BASE in functions/build-rules.js and the game's
-     0720-construction-queue.js, vip.queue with it) and CLUB_ROUTES with it, or change the rule in docs/shop.md and say
-     why. Until then the room may not grow, and no new product may give the Club */
-  assert.equal(BQ_CLUB, 8, 'the Club’s room, pinned while the owner decides'); assert.equal(BQ_BASE, 5);
-  assert.equal(P.vip.queue, BQ_CLUB, 'the catalogue’s copy says the same');
-  assert.ok(IDS.filter(p => 'queue' in P[p]).join() === 'vip', 'and only the Club’s entry carries it');
+test('decided: the construction queue is five works for everyone, and nothing the Shop sells changes that', () => {
+  /* finding C1, the owner's decision of 24 December 2026. A bigger room for anyone who pays breaks the rule: change the
+     rule in docs/shop.md first, and say why */
+  assert.equal(BUILD.BQ_BASE, 5);
+  for (const k of ['BQ_CLUB', 'bqCapAt']) assert.ok(!(k in BUILD), k + ': the server has one room');
+  assert.match(read('functions/civic.js'), /bqSettle\(n, before, now, [^\n]*, BQ_BASE, callerMs\)/, 'and holds every save to it, whoever saves');
+  assert.ok(src.includes('function bqCap(){return BQ_BASE;}'), 'the game’s room asks nothing about the Club');
+  assert.ok(!/BQ_CLUB|bqClub\b/.test(src), 'nowhere in the game');
+  for (const p of IDS) assert.ok(!('queue' in P[p]), p + ': no product carries queue room');
+  for (const [f, re] of [['src/pricing.html', /construction ledger|eight (?:building|works|tasks)/i], ['src/precios.html', /libro de obras|ocho (?:construcciones|obras)/i]]) assert.doesNotMatch(read(f), re, f + ' promises none');
+  assert.doesNotMatch(src, /Extended Construction Ledger|(?:up to|<b>)eight (?:works|tasks|building)/i, 'nor does the Shop');
+  const row = rowOf(/^\|\s*C1\s*\|/);
+  assert.match(row, /construction queue/i, 'the audit’s first finding is the queue');
+  assert.match(row, /settled/i); assert.match(row, /five for everyone/, 'and says how it was decided');
+});
+
+test('waiting for the owner: the products that give the Club, and with it the desk of ten, are pinned', () => {
   const routes = Object.fromEntries(IDS.map(p => [p, routeOf(p, P[p])]).filter(([, r]) => r));
-  assert.deepEqual(routes, CLUB_ROUTES, 'the products that give the Club, and with it eight places in the construction queue: a new one waits for the owner’s decision on C1');
+  assert.deepEqual(routes, CLUB_ROUTES, 'the products that give the Club, and with it ten places on the edict desk: a new one waits for the owner’s decision on C2');
   for (const p of IDS) if (['monthly', 'quarterly', 'yearly'].includes(P[p].kind)) assert.ok(P[p].club, `${p}: a subscription is the Club`);
   assert.deepEqual([...CLUB].sort(), ['vip', 'vipq', 'vipyear'], 'the server’s Club products'); assert.deepEqual(GIFT_MONTH, ['giftvip'], 'and its gifted month');
   assert.equal(FOUNDER_DAYS, 30, 'the Founder’s Package’s days of the Club');
   /* each of them says so in the audit */
-  for (const p of Object.keys(CLUB_ROUTES)) {
-    assert.match(rowOf(new RegExp('^\\| [^|]+ \\| `' + p + '` \\|')), /\bC1\b/, `the audit’s row for ${p} names finding C1`);
-  }
-  const row = rowOf(/^\|\s*C1\s*\|/);
-  assert.match(row, /construction queue/i, 'the audit’s first finding is the queue');
-  assert.match(row, /Breaks the rule/, 'and says it breaks the rule');
-  assert.match(row, /owner/i, 'and waits for the owner');
+  for (const p of Object.keys(CLUB_ROUTES)) assert.match(rowOf(new RegExp('^\\| [^|]+ \\| `' + p + '` \\|')), /\bC2\b/, `the audit’s row for ${p} names finding C2`);
+  assert.match(rowOf(/^\|\s*C2\s*\|/), /Nearly breaks/, 'and the finding still waits');
 });
 
 test('the rule and the audit are in docs/shop.md, with a row for every product and every Club perk', () => {
@@ -163,7 +166,7 @@ test('the rule and the audit are in docs/shop.md, with a row for every product a
   const sec = SEC;
   assert.match(sec, /never touch materials, gold, rare materials, timers, queue slots or units/, 'the rule, in its words');
   for (const p of IDS) assert.ok(sec.includes('`' + p + '`'), 'the audit has a row for ' + p);
-  for (const k of ['edicts', 'queue', 'presets', 'chronicleMonths', 'collection', 'drops', 'seals', 'cases', 'clubDays']) assert.ok(sec.includes('`' + k + '`'), 'the audit reads the Club’s `' + k + '`');
+  for (const k of ['edicts', 'presets', 'chronicleMonths', 'collection', 'drops', 'seals', 'cases', 'clubDays']) assert.ok(sec.includes('`' + k + '`'), 'the audit reads the Club’s `' + k + '`');
   assert.match(sec, /owner’s sign-off/i, 'it waits for the owner’s sign-off');
 });
 
@@ -209,8 +212,8 @@ test('dark: the Shop says “paint schemes” only where Citadel Ares 1 is on; r
   assert.equal(page('meridian', { parts: { ca1: true } }).shopFairLine(), en, 'at go-live, every real region gets it');
   assert.deepEqual({ ...page('meridian').SHOP_PAINT }, { en: 'paint schemes', fr: 'schémas de peinture' });
   assert.equal(page('meridian', { lang: 'fr' }).shopPaintWord(), 'schémas de peinture');
-  /* the line is true on the day it shows: it promises nothing about queues while the Club's queue waits for the owner */
-  if ('queue' in P.vip) for (const s of [en, fr]) assert.doesNotMatch(s, /queue|file d’attente/i);
+  /* it names queue slots, true since the construction queue is five for everyone (finding C1) */
+  assert.match(en, /queue slots/); assert.match(fr, /places dans une file d’attente/);
   /* and it sits under the Shop's heading */
   assert.match(src, /Looks only: no prestige, rank, resources or power\.<\/p>\$\{typeof shopFairLine==='function'\?shopFairLine\(\):''\}<\/div>/);
 });

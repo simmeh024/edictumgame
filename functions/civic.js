@@ -57,7 +57,7 @@ import { riddle, isRiddleOp } from './riddles.js';
 import { colloquium, isColloquiumOp } from './colloquium.js';
 import { xmSettle, xmNowMs } from './xmas-rules.js';
 import { rsSettle } from './research-rules.js';
-import { bqSettle, bqCapAt, bqClubAt, bqWaitingCount, BQ_BASE } from './build-rules.js';
+import { bqSettle, bqClubAt, BQ_BASE } from './build-rules.js';
 import { anSettle, anNeedsClub, anNeedsPiece, anRecSettle } from './anthem-rules.js';
 import { efoCfg, efoRoom, efoFound, efoRefuseFull, efoSalt } from './efo.js';
 import { caGateOp, caHoldSave, caParts } from './ca-gate.js';
@@ -286,16 +286,14 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
   if (own(n, 'frv') && !(n.frv === 1 && who.frv === true && !inFr())) delete n.frv;
   /* the National Research Programme (functions/research-rules.js): research held to the rules and this clock */
   const rsKept = rsSettle(n, before, now, e.saved.exists && e.saved.get('ts')?.toMillis ? e.saved.get('ts').toMillis() : 0, callerMs, callerNow, given);
-  /* the construction queue (functions/build-rules.js): its room and its works' times, by this clock. The Club's runs are
-     read only when more than the base room's works wait */
+  /* the construction queue (functions/build-rules.js): its room, five works for every nation, and its works' times,
+     by this clock */
   let bqKept = { ok: true }, shopDoc = null;
   const shopRead = async () => shopDoc || (shopDoc = await read('shop/' + who.uid));
   if (e.saved.exists) {
-    let cap = BQ_BASE;
-    if (bqWaitingCount(n, now) > BQ_BASE) { const shop = await shopRead(); cap = bqCapAt(shop.exists ? shop.get('vip') : null, now); }
     /* a record these rules cannot read is saved as it came: the queue's checks never stand between a player and a save */
     const was = JSON.stringify({ c: n.cities, s: n.stock });
-    try { bqKept = bqSettle(n, before, now, e.saved.get('ts')?.toMillis ? e.saved.get('ts').toMillis() : 0, cap, callerMs); }
+    try { bqKept = bqSettle(n, before, now, e.saved.get('ts')?.toMillis ? e.saved.get('ts').toMillis() : 0, BQ_BASE, callerMs); }
     catch (x) { console.error('build-rules', who.uid, x && x.message); const w = JSON.parse(was); n.cities = w.c; if (w.s === undefined) delete n.stock; else n.stock = w.s; bqKept = { ok: true }; }
   }
   /* the adopted anthem (functions/anthem-rules.js): adopted at this clock, and new Chancery Club music only in the Club,

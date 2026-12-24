@@ -36,11 +36,10 @@ preApply=(f=>function(){try{if(shopMember())cr4Perk('preset');}catch(e){}return 
 pstSave=(f=>function(){try{const L=PST_LOOKS[PST.look];if(L&&L.club&&pstMember())cr4Perk('poster');}catch(e){}return f.apply(this,arguments);})(pstSave);
 cbBdOpen=(f=>function(reg){const r=f.apply(this,arguments);try{if(r!==false&&reg===CB_CH.id&&shopMember())cr4Perk('board');}catch(e){}return r;})(cbBdOpen);
 shopSeal=(f=>function(){try{cr4Perk('seal');}catch(e){}return f.apply(this,arguments);})(shopSeal);
-/* the desk past five, the queue past five, Club stationery chosen, anthem drafts past the free one: seen as the nation is saved */
+/* the desk past five, Club stationery chosen, anthem drafts past the free one: seen as the nation is saved */
 COMMIT_HOOKS.push(n=>{try{
   if(!n||!S.uid||S.mode!=='world'||!shopMine(n)||!shopMember())return;
   if(!cr4Today('desk')&&Array.isArray(n.inbox)&&deskN(n.inbox)>CAP_BASE)cr4Perk('desk');
-  if(!cr4Today('queue')&&bqWaiting(n,Date.now()).length>BQ_BASE)cr4Perk('queue');
   if(!cr4Today('paper')){const c=cz(n);if(c&&(c.lp==='lp-crest'||c.ls==='ls-gold'))cr4Perk('paper');}
   if(!cr4Today('anthem')&&Array.isArray(n.anthD)&&n.anthD.length>1)cr4Perk('anthem');
 }catch(e){}});
@@ -63,7 +62,7 @@ function cr4PreviewHTML(n,t){
   return `<div class="cr4-pv" role="region" aria-label="Preview: your nation as a member of the Chancery Club"><p class="eyebrow">A preview · nothing changes until you join</p>
     <p class="cr4-pv-name"><span class="cr4-pv-flag" aria-hidden="true">${flag}</span><b>${esc(fullName(n))}</b><span class="cr4-pv-seal" title="Chancery seal">${clubSealSVG('csl-member')}</span></p>
     <div class="cr4-pv-letter bub ${lpClass('lp-crest')}"${lpGlyph('lp-crest')}>${dmWaxN(n,'ls-gold')}<div class="dm-letter-from"><span>From the office of ${esc(n.name)}</span></div><p>Your letters on the Chancery’s crest paper, closed with its gold seal.</p></div>
-    <ul class="cr4-pv-l"><li><b>${CAP_VIP}</b> edicts may wait on your desk (${CAP_BASE} now), arriving at the same pace</li><li><b>${BQ_CLUB}</b> works may wait in the construction queue (${BQ_BASE} now)</li>${pcs.length?`<li>To choose from this month: ${esc(list(pcs))}</li>`:''}</ul>
+    <ul class="cr4-pv-l"><li><b>${CAP_VIP}</b> edicts may wait on your desk (${CAP_BASE} now), arriving at the same pace</li><li><b>5</b> design presets: save whole looks and switch between them</li>${pcs.length?`<li>To choose from this month: ${esc(list(pcs))}</li>`:''}</ul>
     <div class="row shop-row">${btn}</div></div>`;
 }
 
@@ -98,7 +97,7 @@ function cr4FdEndHTML(n,t){
   <h2 class="h2" id="cr4l-h">Your days at the Chancery end on ${esc(shopDate(v.until))}</h2>
   <div id="cr4l-d" class="fd-letter-b"><p>The days of Chancery Club membership that came with your Founder’s Package end in ${days===1?'a day':days+' days'}.</p>
   <p><b>Yours to keep:</b> ${picks.length?esc(list(picks))+' from the collection, ':''}your saved presets (they still load), your National Chronicle to read, and every edict waiting on your desk.</p>
-  <p><b>What rests when they end:</b> room for ${CAP_VIP} waiting edicts and ${BQ_CLUB} works in the queue (${CAP_BASE} each again, and nothing already waiting is lost), the Bureau’s dashboard of your own, a new piece each month, Club stationery, Chancery Cases and the seal beside your name.</p>
+  <p><b>What rests when they end:</b> room for ${CAP_VIP} waiting edicts (${CAP_BASE} again, and nothing already waiting is lost), the Bureau’s dashboard of your own, a new piece each month, Club stationery, Chancery Cases and the seal beside your name.</p>
   <p>To stay a member, join before then: the days you have left are added to your first paid month, so no day is paid for twice.</p>
   <p class="fd-sign">With gratitude,<br><b>The Chancery</b></p></div>
   <div class="row fgf-row"><button type="button" class="btn" id="cr4l-go">Stay a member</button><button type="button" class="btn ghost" id="cr4l-close">Not now</button></div></div>`;

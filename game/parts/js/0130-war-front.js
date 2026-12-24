@@ -577,7 +577,7 @@ function c3Chain(c,now){
 function c3Queue(ct,key){
   const B=BUILDINGS[key];
   if(ct.done.length+ct.prog.length>=slotsOf(ct)){S.cityMsg=blkFullText(ct,true);render();return;}
-  {const why=typeof bqRoomWhy==='function'?bqRoomWhy(S.nation,Date.now(),1,true):'';if(why){S.cityMsg=why;render();return;}}
+  {const why=typeof bqRoomWhy==='function'?bqRoomWhy(S.nation,Date.now(),1):'';if(why){S.cityMsg=why;render();return;}}
   const now=Date.now(),st=stockNow(S.nation,now),p=buildProblem(S.nation,ct,key,st);
   if(p){S.cityMsg=p.t;render();return;}
   const n=ensureCities(clone(S.nation)),c=n.cities.find(x=>x.id===ct.id);if(!c)return;
@@ -598,8 +598,8 @@ function c3QRow(ct,b,mine,now){
 }
 function c3BusyHint(ct,qfull){
   const cur=ct.prog.find(b=>b.s<=Date.now())||ct.prog[0],end=ct.prog.reduce((m,b)=>Math.max(m,b.d),0),B=cur&&BUILDINGS[cur.k];
-  const now=Date.now(),w=typeof bqWaiting==='function'?bqWaiting(S.nation,now).length:0,cap=typeof bqCap==='function'?bqCap(now):5,club=typeof bqClub==='function'&&bqClub(now);
-  if(qfull)return `<p class="hint">The builders are busy until ${c3Until(end)}, and the Chancery’s construction ledger is full: ${w} of ${cap} works are waiting across your cities.${club?'':' Chancery Club members may schedule up to eight tasks ahead.'} A waiting work starts on its own when its crew is free.</p>`;
+  const now=Date.now(),w=typeof bqWaiting==='function'?bqWaiting(S.nation,now).length:0,cap=typeof bqCap==='function'?bqCap(now):5;
+  if(qfull)return `<p class="hint">The builders are busy until ${c3Until(end)}, and the Chancery’s construction ledger is full: ${w} of ${cap} works are waiting across your cities. A waiting work starts on its own when its crew is free.</p>`;
   const k=ct.prog.length-1;
   return `<p class="hint">The builders are working on ${B?'the '+esc(B.n):'a project'}${k?`, and ${k===1?'one more building waits':k+' more wait'} for them`:''}. Anything you order now joins the construction queue (${w} of ${cap} works waiting across your cities) and starts on its own when they are free, ${c3When(end)}, even while you are away. You pay when you order, and get it all back if you take it out before work starts.</p>`;
 }

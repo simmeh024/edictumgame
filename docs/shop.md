@@ -83,22 +83,23 @@ changes the rule first, here, and says why.
 *schémas de peinture*). In the Armed Forces camouflage is something an army has, which hides it, and the Shop must
 never seem to sell that. Today's Shop sells no look for the armed forces yet (the packs come with part 6's polish), so
 nothing is renamed in a real region: from go-live the Shop's heading says, under its usual line, that nothing in the
-Shop or the Club gives units, materials, gold or rare materials, or shortens a timer, and that its looks for the armed
-forces are paint schemes (`shopFairLine` in `game/parts/js/2026-12-18-shop-fair-play.js`, in English and French). It
+Shop or the Club gives units, materials, gold, rare materials or queue slots, or shortens a timer, and that its looks for
+the armed forces are paint schemes (`shopFairLine` in `game/parts/js/2026-12-18-shop-fair-play.js`, in English and French). It
 ships dark: it shows only where Citadel Ares 1 is on (`caHere('ca1')`, marked `data-ca="ca1"`), so the Forbidden Reach
-has it now and the real regions get it at the go-live switch. The line leaves out queue slots until the owner has
-decided finding C1 below, so that it is true on the day it shows. The one flag pattern called Camouflage (`fp-camo`)
-comes with the edict Patriotic Pattern, not from the Shop, and keeps its name.
+has it now and the real regions get it at the go-live switch. The line names queue slots since the owner decided
+finding C1 below (24 December 2026), so that it is true on the day it shows. The one flag pattern called Camouflage
+(`fp-camo`) comes with the edict Patriotic Pattern, not from the Shop, and keeps its name.
 
 **The test.** `test/shop-fair-play.test.mjs` (in `test:fx`) holds the catalogue to the rule: every piece a product grants
 is a look the game draws, of a kind read here (`LOOKS`); every field of a product is one read here (`FIELDS`), and a field
 whose name sounds like one of the six has its reason; this table has a row for every product and every Club perk; no
 product or piece is called camouflage; and the line above shows only where Citadel Ares 1 is on. A new product, a new
-kind of piece or a new field fails it until it has been read against the rule and added to this table. Finding C1 waits
-for the owner, pinned where it is: the room (`BQ_CLUB`, 8) may not grow, and the products that give the Club, and with it
-the room, are pinned (`CLUB_ROUTES`: `club: true`, kind `giftmonth`, the Founder's `clubDays`), so no new product gives
-it while it waits. The catalogue's `vip.queue` only mirrors `BQ_CLUB`; no code reads it. Taking `founder.clubDays` out of
-the catalogue would not end the Founder's days either: `functions/shop-core.js` falls back to 30.
+kind of piece or a new field fails it until it has been read against the rule and added to this table. The construction
+queue has one room, `BQ_BASE`, and the test fails if the Club, the catalogue or the game's words get another (finding C1,
+decided on 24 December 2026). The products that give the Club are pinned (`CLUB_ROUTES`: `club: true`, kind `giftmonth`, the
+Founder's `clubDays`), because finding C2 still waits for the owner: no new product gives the Club's desk while it waits.
+Taking `founder.clubDays` out of the catalogue would not end the Founder's days either: `functions/shop-core.js` falls back
+to 30.
 
 The test reads the catalogue only. Club perks gated in the code, by `shopMember()` in the game, by the server's own
 checks of membership, the Certamen's week (`CLUB_DAYS` in `functions/certamen-core.js`) and an admin's grant
@@ -113,7 +114,7 @@ catalogue and from every place the game or the server asks whether a player is a
 
 | Product | ID | What it grants | Verdict |
 |---|---|---|---|
-| Founder's Package | `founder` | looks: badge, banner pattern, flag frame, edict stamp, capital marker, passport inscription, land finish, two flag patterns, two emblems, the seven card designs and two letter papers of the Card Pack (`includes`), four portrait pieces; the museum certificate; and 30 days of the Club (`clubDays`); a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Looks: fine. The 30 days carry the Club's perks, so findings C1 and C2 apply to them |
+| Founder's Package | `founder` | looks: badge, banner pattern, flag frame, edict stamp, capital marker, passport inscription, land finish, two flag patterns, two emblems, the seven card designs and two letter papers of the Card Pack (`includes`), four portrait pieces; the museum certificate; and 30 days of the Club (`clubDays`); a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Looks: fine. The 30 days carry the Club's perks, so finding C2 applies to them; C1 is settled |
 | Nation Identity Card Pack | `idpack` | looks: seven card designs, two letter papers, two portrait pieces; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026); four more card designs, a charge and emblem, a flag frame, a banner pattern, a capital marker, a land finish, a border, a poster look, an epithet, a stamp, a passport stamp, a seal, a signature, a portrait piece, a banknote strip and a complete office (25 December 2026) | Fine |
 | Black Friday Pack | `bfpack` | looks: shield, charge, emblem, card, stamp, banner, marker, letter paper, epithet, accent, two portrait pieces; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
 | Retro Pack | `retropack` | looks: thirty-five pieces, a complete office and an anthem style among them, four card backs where the other packs have one, and the first motto frame sold (`motto`, the Split-Flap Board) | Fine, for the reasons given under the Saga Pack. A motto frame is drawn round words the nation wrote itself, and nothing reads it. A card back is the side of the card nobody plays with: it changes no figure, no match and no reward, however many a nation has |
@@ -133,21 +134,21 @@ catalogue and from every place the game or the server asks whether a player is a
 | Winter Pack | `winterpack` | looks: twenty pieces, one or more for every part of Customise; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
 | Spartan Pack | `sparpack` | looks: thirty pieces after Sparta's hoplites (the Hoplon shield, the Phalanx flag pattern, the Spear Line border, the Corinthian helmet portrait piece); a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine: named after soldiers' kit, but every piece is drawn and changes nothing an army does. The nearest to the line in name only |
 | Valentine's Pack | `valpack` | looks: twelve pieces; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
-| The Chancery Club | `vip` | the Club perks C1 to C10 below | C1 breaks the rule; C2 nearly does |
-| The Chancery Club, yearly | `vipyear` | the same Club, paid for a year | As `vip`: C1 breaks the rule; C2 nearly does |
-| The Chancery Club, every three months | `vipq` | the same Club, paid for three months at a time (added on the owner's pick, 20 December 2026, with C1 still open) | As `vip`: C1 breaks the rule; C2 nearly does |
-| A month of the Club, as a gift | `giftvip` | the same Club, for a month, for another nation | As `vip`: C1 breaks the rule; C2 nearly does |
+| The Chancery Club | `vip` | the Club perks C2 to C10 below | C2 nearly breaks the rule; C1 is settled |
+| The Chancery Club, yearly | `vipyear` | the same Club, paid for a year | As `vip`: C2 nearly breaks the rule; C1 is settled |
+| The Chancery Club, every three months | `vipq` | the same Club, paid for three months at a time (added on the owner's pick, 20 December 2026, with C1 then still open) | As `vip`: C2 nearly breaks the rule; C1 is settled |
+| A month of the Club, as a gift | `giftvip` | the same Club, for a month, for another nation | As `vip`: C2 nearly breaks the rule; C1 is settled |
 
 Elsewhere in the catalogue: `sale` and `bundle` are prices, `founderGift` names three of the packs above, and `xmasGift` is when the Christmas present may be chosen (any one of the packs above on sale then, free).
 
-**The Club's perks.** The catalogue's `vip` carries `edicts`, `queue`, `presets`, `chronicleMonths`, `collection`,
+**The Club's perks.** The catalogue's `vip` carries `edicts`, `presets`, `chronicleMonths`, `collection`,
 `drops`, `seals`, `cases` and `pickGraceDays`; the rest come from the game's checks of membership.
 
 | | Perk | Where | Touches | Verdict |
 |---|---|---|---|---|
-| C1 | The construction queue: eight works may wait instead of five (`BQ_CLUB` in `functions/build-rules.js`, which the server holds on every save; `bqCap` in the game; the catalogue's `queue` only mirrors it). It comes with every product that gives the Club: `vip`, `vipyear`, `giftvip` and the Founder's `clubDays` (and the routes of C3) | the Upgrades page's room, the queue panel, the Club's banner ("Eight works in the construction queue instead of five") | queue slots; and with them more building done while the player is away, so more of what buildings make | **Breaks the rule.** Waits for the owner: take it out (five for everyone, or eight for everyone), or change the rule and say why |
+| C1 | The construction queue: until 24 December 2026 eight works could wait for a member instead of five, with every product that gives the Club | the Cities page, the Shop's words, the price pages | queue slots; and with them more building done while the player is away, so more of what buildings make | **Broke the rule; settled.** The owner decided on 24 December 2026: five for everyone, members too (`BQ_BASE` in `functions/build-rules.js`, held by the server on every save). Works a member had waiting past five all go ahead (docs/construction-queue.md) |
 | C2 | The edict desk: ten waiting edicts instead of five (`edicts`; `edictCapAt`, `CAP_VIP`) | the desk, and the Shop's note "edicts could not arrive because your desk was full. A desk in the Chancery Club holds ten" | no edict's answer pays gold, rare materials or units. But a full desk stops edicts arriving: the region's own edicts that come while it is full are lost (`syncInbox`), and the edicts neighbours send wait at the player's own cap, five, or ten for a member (`sharedInto`). Only the event edicts (wars, veterans, the Great Dam, colonies, sanctions) land for everyone while fewer than ten wait (`EDICT_KEEP`). So a member away for long keeps up to five more, at the same pace, and their answers move the nation's figures: output (policies, productivity, economy, science), and military (`s.mil`), which multiplies an army's strength (`armyRaw`). The desk is also a queue, of edicts. In short: materials and units indirectly (more output, more army strength), and room in a queue | **Nearly breaks.** The owner decides whether a desk of ten is a comfort or queue room, and whether its reach into army strength is acceptable |
-| C3 | The Club by other routes: 30 days in the Founder's Package (`clubDays`), a gifted month (`giftvip`), the yearly plan, a month won in the flag competition of November 2026 (`shopPrize/<uid>.m`), a week for a first place at the Certamen (`shopPrize d7`, `CLUB_DAYS` in `functions/certamen-core.js`), three days of promotional access, a membership an admin gives (7, 30, 90, 365 or 3650 days, `CLUB_DAYS` in `functions/admin.js`) | `functions/shop-core.js` (`entitlement`) | whatever the Club gives | Follows C1 and C2 |
+| C3 | The Club by other routes: 30 days in the Founder's Package (`clubDays`), a gifted month (`giftvip`), the yearly plan, a month won in the flag competition of November 2026 (`shopPrize/<uid>.m`), a week for a first place at the Certamen (`shopPrize d7`, `CLUB_DAYS` in `functions/certamen-core.js`), three days of promotional access, a membership an admin gives (7, 30, 90, 365 or 3650 days, `CLUB_DAYS` in `functions/admin.js`) | `functions/shop-core.js` (`entitlement`) | whatever the Club gives | Follows C2; C1 is settled |
 | C4 | One look a paid month from the collection, two new pieces each month (`collection`, `drops`, `pickGraceDays`) | the Shop's Club drawer | none | Fine |
 | C5 | The Chancery seals beside the nation's name (`seals`) | the name, wherever the Shop's marks are | none | Fine |
 | C6 | Five design presets (`presets`) | Customise | none | Fine |
@@ -162,12 +163,11 @@ Elsewhere in the catalogue: `sale` and `bundle` are prices, `founderGift` names 
 
 **For the owner to decide** (and then sign off this audit, here, with the date):
 
-1. **C1, the Club's construction queue (breaks the rule).** Either five for everyone, eight for everyone, or keep it and
-   change the rule. Members who have more than five works waiting when it changes keep them (the queue already works
-   that way when a membership ends). Whatever is chosen, the Shop's and the Club's words change with it, and finding C3
-   follows: it covers `vipyear`, `giftvip`, the Founder's 30 days and every month or week won or given.
-2. **C2, the Club's desk of ten edicts (nearly breaks it).** Keep it as a comfort, or count it as queue room.
-3. **The line under the Shop's heading,** which adds "queue slots" to what it rules out once C1 is settled.
+1. **C2, the Club's desk of ten edicts (nearly breaks it).** Keep it as a comfort, or count it as queue room.
+
+**Decided:** C1, the Club's construction queue, on 24 December 2026: five works for everyone. The Shop's, the Club's and the
+price pages' words changed with it, the line under the Shop's heading names "queue slots", and it covers every route of
+finding C3: `vipyear`, `vipq`, `giftvip`, the Founder's 30 days and every month or week won or given.
 
 Signed off by the owner: *not yet*.
 
@@ -765,7 +765,7 @@ the tests `test/club-round-four.test.mjs`, the Club round four tests in `test/sh
   letter on each device (letters of the last week), never with reduced motion.
 - **The Club card (13, 15, 16, 18):** the plan every three months (`vipq`, €12.99) beside Monthly and Yearly once its price
   is set; three perks first and the full table behind a fold; a preview of the Club on the player's own nation (name with
-  the seal, a letter on crest paper, the desk and queue room, this month's pieces); and a line by Join: cancel or pause any
+  the seal, a letter on crest paper, the desk, the design presets, this month's pieces); and a line by Join: cancel or pause any
   time from the Shop, and what you choose from the collection stays yours.
 - **Which perks members use (17):** step `perk` (`k`) counts a perk once a day per player, for members only but for the
   preview: `shopPerkUse/{uid}` (when each was last used) and `shopPerks/{day}` (how many that day), both server-only.
@@ -813,7 +813,7 @@ and the list). What the Shop keeps of it, both written by `settle`:
   as with the Club's monthly pieces. The pieces join `finery/{uid}.c`.
 
 The Club's tab for a nation that is no member opens with that nation in gold (`pclPage`, drawn by `game/lazy/ppclub.js`), then
-the plans, then the desk, the queue and the monthly piece. While the page loads, or if it cannot, the older one stands there.
+the plans, then the desk, the design presets and the monthly piece. While the page loads, or if it cannot, the older one stands there.
 
 ## Founders
 

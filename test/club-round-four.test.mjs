@@ -101,9 +101,11 @@ test('Chancery Cases: the calendar, answers in order, and the epithet a decided 
 test('17: perks counted once a day per player, members only but for the preview, and on the admin Shop page', () => {
   assert.ok(server.includes("export async function shopStep") && /if \(d\.step === 'perk'\) return perk\(cfg, uid, d\);/.test(server), 'a step of its own');
   assert.match(server, /\['pick', 'seal', 'adbox', 'case'\]\.includes\(d\.k\)/, 'what the server counts itself is not taken from the page');
-  for (const k of ['preset', 'bureau', 'chronicle', 'poster', 'paper', 'anthem', 'board', 'desk', 'queue', 'preview']) { /* letters and layout: test/club-comfort.test.mjs */
+  for (const k of ['preset', 'bureau', 'chronicle', 'poster', 'paper', 'anthem', 'board', 'desk', 'preview']) { /* letters and layout: test/club-comfort.test.mjs */
     assert.ok(PERKS.includes(k), k + ' is a perk the server knows'); assert.ok(part.includes(`cr4Perk('${k}')`), k + ' is told by the page');
   }
+  /* the queue past five is no perk since 24 December 2026; the server still takes the word from a page opened before then */
+  assert.ok(PERKS.includes('queue') && !part.includes("cr4Perk('queue')"), 'the queue is counted no more');
   assert.ok(read('firestore.rules').includes('match /shopPerkUse/{uid} { allow read, write: if false; }') && read('firestore.rules').includes('match /shopPerks/{day} { allow read, write: if false; }'));
   assert.ok(server.includes("await db.doc('shopPerkUse/' + uid).delete();"), 'gone with the account');
   const now = Date.UTC(2026, 11, 28), day = new Date(now).toISOString().slice(0, 10);
@@ -147,7 +149,7 @@ test('1 and 3: the Chancery’s letters, each once per membership end, and the b
 test('4, 15, 16, 18: the first week, the preview, three perks first and the line by Join', () => {
   assert.ok(part.includes("NATION_SECTIONS.push(nvTag('overview',"), 'on the main page');
   assert.ok(part.includes('now-v.from>=7*DAY'), 'for a week from the membership’s start');
-  assert.ok(src.includes("perk(CAP_VIP,") && src.includes("perk(BQ_CLUB,") && src.includes('<summary>Everything the Club includes</summary>${clubCompare()}'), 'three perks, and the table behind a fold');
+  assert.ok(src.includes("perk(CAP_VIP,") && src.includes("perk(5,'design presets: save whole looks") && src.includes('<summary>Everything the Club includes</summary>${clubCompare()}'), 'three perks, and the table behind a fold');
   assert.ok(src.includes("${member?'':cr4PreviewHTML(n,t)}") && part.includes("if(!n||OBS||PV||shopMember(t))return '';"), 'the preview, for those not yet members');
   assert.match(part, /Cancel or pause it any time, here in the Shop · what you choose from the collection stays yours/);
 });

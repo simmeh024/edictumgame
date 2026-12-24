@@ -3,8 +3,8 @@
    Every city has three crews, each on one work at a time: the builders (new buildings, c.b {k, s, d, p}), the upgrade
    crew (a building's coloured upgrades: uu {u, s, d, p} under way, uq [{u, s, d, p, q}] waiting after it; or a retool,
    tu) and the masons (walls: wu {l, s, d, p}, wq [...]). A work ordered while its crew is busy waits in the nation's one
-   queue: at most BQ_BASE works for everyone, BQ_CLUB while the Chancery Club covers the moment (the membership's runs in
-   shop/<uid>.vip). Works under way do not count. Waiting works are paid for when ordered: p is what they cost.
+   queue: at most BQ_BASE works for everyone. The Chancery Club held eight until 24 December 2026 (finding C1 in docs/shop.md):
+   its members now have the same five, as no one can buy queue room. Works under way do not count. Waiting works are paid for when ordered: p is what they cost.
 
    functions/civic.js (settleSave) calls bqSettle on every save, by the server's clock, for the cities the saved record
    already had (a city founded or taken in this save has nothing of its own to check yet). It holds the queue: the works
@@ -17,13 +17,13 @@
        start and end together);
      - a new or moved waiting work does not overlap the one ahead of it in its crew: it starts when that one ends (and an
        upgrade no sooner than its building is up);
-     - no more works wait than the room allows; past it (the Club ended, or a forged save), the newest new works come out,
+     - no more works wait than the room allows; past it (an older page, or a forged save), the newest new works come out,
        with what they cost back in the stockpile. Works the saved record already had waiting stay.
    What the save asked that the rules do not allow is taken back or retimed, and bqSettle says what it changed (x: the
    works taken out, f: the works given another start and end): the game does the same (edictum:saved, detail.bq).
    The stockpile itself is the game's to count, as before: the server checks the queue's room and times, not a nation's
    materials. Pure: test/build-queue.test.mjs runs it, and checks BQ_B against the game's buildings. */
-export const BQ_BASE = 5, BQ_CLUB = 8, BQ_SKEW = 3600000, BQ_SLACK = 1000, BQ_MIN_K = 0.1, BQ_QUICK_MS = 110000;
+export const BQ_BASE = 5, BQ_SKEW = 3600000, BQ_SLACK = 1000, BQ_MIN_K = 0.1, BQ_QUICK_MS = 110000;
 /* each building's hours (BUILDINGS[k].h), generated from the game (node test/lib-buildings.mjs); null: timed otherwise */
 export const BQ_B = {"farm":2,"sawmill":2,"mine":2,"oilwell":6,"orepit":4,"factory":4,"harbour":4,"market":3,"university":6,"hospital":4,"housing":3,"theatre":3,"barracks":4,"fortress":6,"cathedral":24,"library":24,"colossus":24,"wall":24,"spaceport":24,"tslodge":4,"tsoasis":4,"tsbeacon":4,"tsobserv":4,"tsmason":4,"tsgrain":4,"rail":5,"stadium":6,"power":6,"airport":8,"vfarm":8,"fusion":24,"arcology":36,"hyperloop":24,"orbital":72,"elevator":72,"lunar":96,"palace":8,"mint":6,"monastery":4,"oracle":6,"parliament":6,"press":5,"collfarm":3,"culture":6,"secpol":6,"parade":4,"exchange":8,"freeport":4,"outfit":3,"caravan":4,"maproom":5,"xclub":12,"diplo":6,"cbank":12,"court":4,"baths":4,"recycle":4,"reserve":2,"observ":6,"gardens":24,"aqueduct":5,"temple":3,"philo":3,"conserv":6,"digs":8,"granary":3,"mctrl":4,"dsts":8,"robo":12,"crewc":24,"brewery":3,"cannery":4,"techcol":8,"teachhosp":10,"datacen":10,"signals":8,"windfarm":6,"scipark":16,"polarst":12,"filmst":10,"natarch":8,"drillyard":4,"armoury":6,"dockyard":5,"milhosp":5,"shorebat":6,"residence":10,"staffhq":12,"treasury":6,"goldmine":12,"highways":5,"bridgewk":6,"hydro":6,"lockwk":6,"tunnelwk":12,"customs":6,"counting":6,"assay":8,"savings":6,"warehouse":null};
 export const BQ_W = ["cathedral","library","colossus","wall","spaceport","elevator","lunar","gardens"];
@@ -34,9 +34,8 @@ const num = v => typeof v === 'number' && Number.isFinite(v) ? v : NaN;
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const arr = v => Array.isArray(v) ? v : [];
 
-/* the room at a moment, from the shop record's runs ([{s, e}]) */
+/* does the Chancery Club cover a moment, from the shop record's runs ([{s, e}]): for the anthem's Club music (civic.js) */
 export function bqClubAt(vip, t) { return arr(vip && vip.runs).some(r => r && num(r.s) <= t && t < num(r.e)); }
-export const bqCapAt = (vip, t) => bqClubAt(vip, t) ? BQ_CLUB : BQ_BASE;
 
 /* every work of a record's cities: {id, w (b, u, w or t, a retool), cid, k, u|l, s, d, p, ref (to change it)} */
 export function bqWorks(n) {
@@ -92,7 +91,7 @@ function takeOut(n, x, all, gone) {
 }
 
 /* n: the record this save asks for (changed in place); before: the saved record; now: the server's time; savedAt: when the
-   saved record was written (its ts); cap: the room now (bqCapAt, read by the caller only when more than BQ_BASE wait);
+   saved record was written (its ts); cap: the room, the same for every nation;
    span: how long a span of the caller's own region's time takes in real time (bqMinMs) */
 export function bqSettle(n, before, now, savedAt, cap = BQ_BASE, span = ms => ms) {
   const kept = { ok: true };
@@ -154,5 +153,3 @@ export function bqSettle(n, before, now, savedAt, cap = BQ_BASE, span = ms => ms
   }
   return kept;
 }
-/* how many works wait in a record at a moment (whether the caller needs to read the Club's runs) */
-export function bqWaitingCount(n, now) { return bqWorks(n).filter(x => x.w !== 't' && x.s > now + BQ_SLACK).length; }
