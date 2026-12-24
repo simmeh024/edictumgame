@@ -65,6 +65,7 @@ import { dueAdd, dueDrop } from './ca-resolver.js';
 import { regionGrid, regionLand, landRuns, madeLand } from './ca-bases.js';
 import { regionMs } from './forbidden.js';
 import { MODELS } from './ca-models.js';
+import { rfKept } from './ca-div-core.js';
 import { jvLive } from './venture-rules.js';
 import { caParts, caRegionOf } from './ca-gate.js';
 import { caCfgLoad, caCfgGet } from './ca-config.js';
@@ -87,6 +88,7 @@ export const MARCH_START_WHY = Object.freeze({
   ca_mar_nation: 'Found your nation first.',
   ca_mar_stale: 'Your divisions changed meanwhile: look again.',
   ca_mar_away: 'That division is on its way already.',
+  ca_mar_refit: 'That division has a battalion in refit: call the refit off, or wait until it is done.',
   ca_mar_ready: 'That division has no readiness point to spend: the next one comes soon.',
   ca_mar_cap: 'Your army has as many hexes taken and attacks on their way as the conquest cap allows in 21 hours.',
   ca_mar_war: 'You are not at war with the nation that land belongs to.',
@@ -245,6 +247,8 @@ export async function marchDepart(tx, db, { uid, reg, parts, cfg, q, now = Date.
   if (q.rv !== rv) throw refuse('ca_mar_stale', { rv });
   const D = plain(army.div) && has(army.div, q.d) && plain(army.div[q.d]) ? army.div[q.d] : null;
   if (!D) throw refuse('ca_mar_div');
+  /* a battalion in refit, or waiting for a bay, holds its division at the base (#821) */
+  if ((Array.isArray(D.s) ? D.s : []).some(sl => sl && rfKept(sl.rf))) throw refuse('ca_mar_refit');
   /* where it stands: at its base, or on a hex in the field (#831), from which it marches on */
   let old = null, stand = null;
   if (D.mr) {

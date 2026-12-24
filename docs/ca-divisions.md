@@ -26,6 +26,7 @@ Each battalion, in a division or a reserve, is a map (Firestore keeps no array i
 | `u` | its units by mark, `{mark: count}`: a battalion may hold several marks of its model |
 | `wc` | wounded crew, who came with the battles (#830, [docs/ca-losses.md](ca-losses.md)) |
 | `wh` | until when the wounded lie, in ms; none without wounded. After it they are healed and count no more |
+| `rf` | its refit to the current mark, while it has one (#821, [docs/ca-refits.md](ca-refits.md)) |
 
 - **Experience joins by count.** 30 Veterans (2) joined by 10 Green (0) make 40 at 1.5.
 - **Leaving keeps the band.** Units that leave a battalion take its experience with them. In a reserve they join the
@@ -91,6 +92,9 @@ The server, in one transaction:
 
 A division away on a march (`mr`, #827) is left as it is until it is home: no units move into or out of it, it is not
 disbanded (`ca_div_away`), and the slot rule does not send its battalions to the reserve while they are in the field.
+
+A battalion in refit, or waiting for a refit bay (`rf`, #821, [docs/ca-refits.md](ca-refits.md)), takes and gives no units,
+and its division cannot be disbanded (`ca_div_refit`). A division that keeps current has `kc`.
    No unit is made or lost, so the counts never change.
 
 It answers `{ok, rv, id, army: {div, rs}}`. The page uses the answer until the record is read again. Paced per

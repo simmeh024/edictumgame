@@ -55,7 +55,8 @@ Distance from the base no longer divides strength (idea 468).
 
 A division's units (`armyOf(…).divs[id].units`) are already in the battle formula's shape,
 `{branch, tier, count, sections, exp, morale}`, with its mark's self-defence level `sd` when it has one (#815,
-`docs/ca-sections.md`), which adds nothing to the strength. The resolver hands them to `battle()` when a march arrives (1d-04).
+`docs/ca-sections.md`), which adds nothing to the strength. In a battle, a battalion in a refit bay carries its slowdown too (`slow`, #821,
+`docs/ca-refits.md`); its division's strength stays the whole one. The resolver hands them to `battle()` when a march arrives (1d-04).
 
 **Numbers.** These are entries of `functions/ca-config.json`, set in Numbers › Citadel Ares numbers:
 

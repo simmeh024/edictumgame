@@ -151,6 +151,8 @@ nation's land until computer nations get armies (#810).
   (`ca_mar_away`); one standing on a hex may march on from there (#831, "Holding the hex"). Its
   battalions cannot be moved, and it cannot be disbanded or its slots refitted, until it is home (`ca_div_away`,
   `functions/ca-div-core.js`).
+- **A division with a battalion in refit**, or waiting for a refit bay, cannot set out (`ca_mar_refit`, #821,
+  `docs/ca-refits.md`). Its owner can call the refit off.
 - A request drawn from an older revision of the army is refused (`ca_mar_stale`).
 
 **Recall** (`caMarchBack`):

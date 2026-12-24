@@ -28,6 +28,8 @@ import { BASE_UP_DUE, basePays } from './ca-base-levels.js';
 import { regionMs } from './forbidden.js';
 import { nationText } from './nationtext.js';
 import { ordersLoad, ordersLines } from './ca-order.js';
+import { armyLoad } from './ca-march-due.js';
+import { refitsLines } from './ca-refit.js';
 import { BLD, BLD_CFG, BLD_FX, BLD_RES, BLD_ROMAN, BLD_WHY, bldDone, bldInput, bldNext, bldSubject, bldWhy } from './ca-bld-core.js';
 
 export const BLD_OP = 'caBld';
@@ -94,7 +96,7 @@ export const BLD_UP_DUE = Object.freeze({
   n: 'a base building is done',
   async load(tx, ev, ctx) {
     const S = await BASE_UP_DUE.load(tx, ev, ctx), k = ev.d && ev.d.k;
-    if (isFactory(k)) await ordersLoad(tx, ctx, ev.u);
+    if (isFactory(k)) { await ordersLoad(tx, ctx, ev.u); await armyLoad(tx, ctx, ev.u); }
     return S;
   },
   run(tx, ev, S, ctx) {
@@ -108,6 +110,8 @@ export const BLD_UP_DUE = Object.freeze({
     S.bases.set(ev.x, next);
     ledgerSeal(tx, S.L, { reg: ctx.reg, parts: ctx.parts, o: 'bldUp', entries: [{ k: 'bld', x: bldSubject(ev.x, k), v: lv }], now: ctx.now });
     const moved = isFactory(k) ? ordersLines(tx, ctx, ev.u, { id: ev.x, b: next, f: k }) : 0;
-    return { k, lv, ...(moved ? { moved } : {}) };
+    /* and its refit bays the battalions waiting for one (#821) */
+    const refits = isFactory(k) ? refitsLines(tx, ctx, ev.u, S, { id: ev.x, b: next, f: k }) : 0;
+    return { k, lv, ...(moved ? { moved } : {}), ...(refits ? { refits } : {}) };
   },
 });

@@ -19,7 +19,7 @@ const PART = read('game/parts/js/2026-12-23-ca-casus.js'), HELP = read('game/par
 const helper = n => { const i = HELP.indexOf('\nfunction ' + n + '('); assert.ok(i >= 0, n); return HELP.slice(i + 1, HELP.indexOf('\n', i + 1)); };
 /* a map of 16 by 10 hexes: ours to the left, theirs to the right, their capital and another city in it */
 export const COLS = 16, ROWS = 10, at = (r, c) => r * COLS + c;
-export function page({ on = true, lever = true, npc = false, vsOut = { why: '' }, answer, nation = {}, h, war = false, stock = {}, aside = true, see = () => { throw new Error('offline'); }, fade = 'active', days = 0, bases = 1, allies = [] } = {}) {
+export function page({ on = true, lever = true, npc = false, vsOut = { why: '' }, answer, nation = {}, h, war = false, stock = {}, aside = true, see = () => { throw new Error('offline'); }, fade = 'active', days = 0, bases = 1, old = false, allies = [] } = {}) {
   const P = { asked: [], seen: [], toasts: [], drawn: 0, declared: [], went: [], timers: [], subs: {}, cpw: 0, set: [], back: [], steps: 0 }, N = COLS * ROWS, clock = { t: NOW };
   const MAP = { N, COLS, cx: [], cy: [], T: new Array(N).fill(2), nbr: new Int32Array(N * 6).fill(-1) };
   for (let i = 0; i < N; i++) { const r = Math.floor(i / COLS), c = i % COLS; MAP.cx[i] = c * 17.32 + (r & 1 ? 8.66 : 0); MAP.cy[i] = r * 15;
@@ -35,7 +35,7 @@ export function page({ on = true, lever = true, npc = false, vsOut = { why: '' }
     fmtWait: ms => Math.round(ms / 60000) + ' min', fmtDate: t => 'day ' + Math.round((t - NOW) / DAY), fmtTime: t => 'T+' + Math.round((t - NOW) / 60000), peaceWhen: t => 'T+' + Math.round((t - NOW) / 60000), placePhrase: c => 'at ' + c, nameOf: i => i, myId: () => 'me',
     /* how long nobody has played the other nation (0190-regions-after-load.js), this one's bases and allies, and the way to a
        section of a page */
-    fadeStage: () => fade, fadeClock: () => ({ real: days + 0.4 }), cabMine: () => Array.from({ length: bases }, () => ({})), alliesOf: i => (i === id ? allies : []), tutGo: (v, b, to) => { P.went.push(v + '#' + to); S.view = v; },
+    fadeStage: () => fade, fadeClock: () => ({ real: days + 0.4 }), cabMine: () => Array.from({ length: bases }, () => ({})), crfOld: () => old, crfGo: () => P.went.push('refit'), alliesOf: i => (i === id ? allies : []), tutGo: (v, b, to) => { P.went.push(v + '#' + to); S.view = v; },
     findNation: i => (i === id ? foe : i === 'me' ? me : i === 'npc-1' ? { id: i, npc: true, n: { name: 'Computer' } } : null), warWith: () => ({ war }), territory: () => T, cityState: () => ({ all: [{ fid: id, c: foe.cap }, { fid: id, c: at(5, 8) }] }),
     cityList: () => [{ c: foe.cap, nm: 'Seat' }, { c: at(5, 8), nm: 'Porto' }], cityLabel: (n, c) => c.nm, alliancesOf: () => [{ id: 'al1', name: 'The Pact', srv: true }, { id: 'b', name: 'Computers', npc: true }], cpwVs: () => { P.cpw++; return { out: vsOut, in: { why: '' } }; },
     toast: t => P.toasts.push(t), render: () => { P.drawn++; }, quietRender: () => { P.drawn++; }, updateMapPanel() {}, redrawMaps() {}, centerMain: c => { P.at = c; }, go: v => { P.went.push(v); S.view = v; }, NEAR_Z: 6, shell: () => '', lzWait: () => 'Loading', factbook: () => '<div class="cpw-fb" data-ca="ca1"><dt>Military power</dt><dd>Militia</dd></div>', DAY, fmt0: String,

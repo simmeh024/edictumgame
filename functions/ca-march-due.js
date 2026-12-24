@@ -40,6 +40,7 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { forceRef, forcesRef, forcesSet } from './ca-forces.js';
 import { GROUND_MAX, groundChange, groundOwners, marchAgain, marchAt, marchHolds, marchHome, marchOwned, marchStopAt, marchSupply, MARCH_WHY } from './ca-march-core.js';
 import { armyNow, forcesLoad, lossesSeal } from './ca-strength.js';
+import { rfSlow } from './ca-refit-core.js';
 import { ledgerShare } from './ca-ledger.js';
 import { caCfgLoad } from './ca-config.js';
 import { BASE_COL, BATTLE_COL, DEF_REST, DUG_READ_MAX, FIGHT_LATER, defendersOf, dice, fightCfg, fightOut, gridOf, groundAt, guardUnits, holdRef, landStays, surprised, victory } from './ca-fight.js';
@@ -137,7 +138,7 @@ function fightAt(tx, ev, m, L, ctx, foe, H) {
   const to = m.h[m.h.length - 1], F = L.fight, C = fightCfg(F.conf.vals);
   /* its numbers are not all set yet: put off an hour, beyond the ground's reach (no route on the event) */
   if (C.missing.length) return putOff(tx, ev, m, ctx, ctx.now + FIGHT_LATER, C.missing);
-  const FA = forcesNow(ctx, ev.u), FD = forcesNow(ctx, foe), A = armyNow(FA, C.str), D = armyNow(FD, C.str);
+  const FA = forcesNow(ctx, ev.u), FD = forcesNow(ctx, foe), weak = r => rfSlow(F.conf.vals, r, ev.at), A = armyNow(FA, C.str, weak), D = armyNow(FD, C.str, weak);
   const moves = F.moves.map(x => ({ ...(ctx.state.get(keyOf(foe, x.id)) || x), id: x.id })).filter(x => x.reg === ctx.reg), where = groundAt(ctx.reg, to);
   /* who may defend (#829): its divisions in range or dug in, rested; and its Home Guard */
   const grid = gridOf(ctx.reg), cols = grid ? grid.cols : 0, cands = defendersOf({ D, army: FD.army, bases: F.bases, to, cols, atk: { h: m.h, end: ev.at }, moves,

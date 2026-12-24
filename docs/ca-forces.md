@@ -31,7 +31,8 @@ database.
 - **No arrays inside arrays.** Firestore can't store them, so a battalion slot (idea 473's model, experience, peak, units
   by mark and wounded crew) is a map `{m, x, pk, u: {mark: count}, wc}`, not `[model, count, experience]`.
 - **The army record's other fields** (each base's morale, when its part comes) are kept by every division change: the
-  ops write `div`, `rs` and `rv` and leave the rest as they found it.
+  ops write `div`, `rs` and `rv` and leave the rest as they found it. The refits' payments used (`rfp`) and the prices they
+  give back (`rfo`) are two of them (`docs/ca-refits.md`, #821).
 
 ## One writer for what others see
 
@@ -121,6 +122,9 @@ The summary changes only when a base or a title does: a few writes per nation pe
 - an order for units (`functions/ca-order.js`, #819, `docs/ca-orders.md`): the order in `ord`, when it is placed
   (`caOrder`), called off (`caOrderOff`) or moves up; the resolver brings each batch into the army record. The summary does
   not show it.
+- a refit (`functions/ca-refit.js`, #821, `docs/ca-refits.md`): it stands on its battalion in the army record (`rf`), when it
+  is placed (`caRefit`), called off (`caRefitOff`) or moves up; the resolver takes it off when it is done. A division's Keep
+  current (`kc`, `caRefitKeep`) is there too. The summary does not show them.
 
 ## Tests
 

@@ -505,6 +505,8 @@ test('the page: the defender’s game tells the server it is open, only while so
 test('the page: the pop-up’s ready actions, and the war it led to while its nation was away', async () => {
   const labels = P => [...P.dlg().innerHTML.slice(P.dlg().innerHTML.indexOf('What you can do now')).split('</ul>')[0].matchAll(/>([^<>]+)<\/button>/g)].map(m => m[1]);
   const P = page(); P.put({}, false); P.pop(); assert.deepEqual(labels(P), ['Make a counter-offer…', 'Give in…', 'Go to your divisions']); P.press('ready', { k: 'divs' }); assert.deepEqual([P.dlg(), P.went], [null, ['cities#cab-sec']]);
+  /* refits (#821), when a battalion is behind the current mark; in a war it led to as well */
+  const B = page({ old: true }); B.put({}, false); B.pop(); assert.deepEqual(labels(B), ['Make a counter-offer…', 'Give in…', 'Go to your divisions', 'Refit your divisions']); B.press('ready', { k: 'refit' }); assert.deepEqual([B.dlg(), B.went], [null, ['refit']]);
   const N = page({ bases: 0 }); N.put({}, false); N.pop(); assert.deepEqual(labels(N), ['Make a counter-offer…', 'Give in…'], 'no base, no divisions');
   /* away: the war had begun */
   const W = page({ war: true }), c = W.put({ ...C.casTimes(VALS, NOW, fr, 'gone'), st: 'war', live: false, wt: NOW + 5, wb: 'foe' }, false); W.pop(); const h = W.dlg().innerHTML;
