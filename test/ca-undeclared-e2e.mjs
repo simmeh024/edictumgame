@@ -140,6 +140,7 @@ const [seen] = await undecl(), C = seen && await casus(seen.id), T0 = C && C.at;
 check('a public document, for everyone in the region: who, on whom, and when the first attack may set out', !!C && C.nd === true && C.u === me && C.d === EVEN && C.st === 'war' && C.wb === me && C.live === true && C.w - T0 === 3 * 3600000 && Math.abs(T0 - before) < 60000, JSON.stringify(C));
 check('sealed in its ledger, noted for its marches, and against its reputation', /casus/.test(JSON.stringify(await frGet(`caLedger/${me}/p/0`))) && doc(await frGet(`caForces/${me}/dec/${EVEN}`)).ho === C.w && (doc(await frGet('caPublic/' + me)) || {}).ag > Date.now(), JSON.stringify([doc(await frGet(`caForces/${me}/dec/${EVEN}`)), doc(await frGet('caPublic/' + me))]));
 check('its box counts down to the first attack', await until(async () => /Your first attack in (2 h|3 h)/i.test(await box()) && /Corvin may attack you before then/.test(await box()), 20000), await box());
+check('and has the score of a war with nothing demanded, and when it ends (#844)', await until(async () => /Even[\s\S]*You began this war without a casus belli, so you demand nothing\.[\s\S]*No battle has been decided yet\.[\s\S]*or the war ends with nothing gained\./.test(await box()), 15000), await box());
 await shot('.rel-card', 'box');
 const why = await U(id => window.EDICTUM_PROBE.caUndecl.wrAttackWhy({ id }), EVEN);
 check('no attack may be tried until then, and it says why', /You began this war without a casus belli, so your first attack has to wait\. It can set out /.test(why), why);
@@ -157,6 +158,13 @@ check('the region’s news and the bell have it', (await U(() => window.EDICTUM_
 await put(`caForces/${me}/dec/${EVEN}`, { ho: Date.now() - 1000 }, true); await put('caCasus/' + seen.id, { w: Date.now() - 1000 }, true); await visit(EVEN);
 check('its time passed: the countdown is gone, and it may attack', await until(async () => !/first attack in/i.test(await box()) && !(await U(id => window.EDICTUM_PROBE.caUndecl.wrAttackWhy({ id }), EVEN)), 25000), await box());
 const free = await strike(); check('nor does the referee hold it', !!free && free.why !== 'wait', JSON.stringify(free));
+/* and a week without a victory passes at once: the server ends it as any war (#844), and a truce holds */
+const pair = 'caWars/' + [me, EVEN].sort().join('~'), w0 = doc(await frGet(pair)), over = Date.now() - 1000;
+await put(pair, { lb: over - w0.T.i, x: over, xw: 'idle' }, true); await put('caDue/' + w0.due, { at: over }, true);
+check('a week without a victory: the server makes the peace', w0.nd === true && w0.c === seen.id && await until(async () => { const w = doc(await frGet(pair)); return w.st === 'peace' && w.pc.w === 'idle' && w.pc.t === over; }, 60000), JSON.stringify(doc(await frGet(pair))));
+check('its card says so, with no word of demands', await until(async () => /Sealed peace[\s\S]*The war with Corvin is over[\s\S]*Peace with no gains[\s\S]*Each side keeps the land it holds\.[\s\S]*A truce holds until/i.test(await dlg()), 25000) && !/demand/i.test(await dlg()), await dlg());
+await shot('#cas-dlg .cas', 'peace'); await O.click('#cas-close'); await visit(EVEN);
+check('and under the truce there is no attack without one either', await until(async () => /A truce holds until/.test(await box()), 20000) && !(await O.$('.rel-card [data-cund="ask"]')), await box());
 
 /* -- 5. a protected nation -- */
 await visit(WEAK);

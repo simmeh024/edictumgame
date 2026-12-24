@@ -47,6 +47,9 @@ import { regionMs } from './forbidden.js';
 import { nationText } from './nationtext.js';
 import { CASUS_KIND, CASUS_LEVER, casusList, casusOf, casusOpen, casusRef, casusSet, dealRef, isNpc } from './ca-casus-due.js';
 import { CASUS_ANSWER, casusAnswerOp } from './ca-casus-settle.js';
+import { warBegin, truceUntil } from './ca-war.js';
+import { warRead } from './ca-war-due.js';
+import { peaceLay } from './ca-war-core.js';
 import { casusId, undeclBegin, undeclKeep, undeclMark, undeclNote } from './ca-undeclared.js';
 import { CAS_CFG, CAS_COL, CAS_ID, CAS_LIVE_MAX, CAS_LOST, CAS_REASONS, CAS_WHY, casHeld, casInput, casList, casMayWar, casNdTimes, casPair, casTimes, casTribute, casWindow } from './ca-casus-core.js';
 
@@ -54,8 +57,6 @@ export const CASUS_OP = 'caCasus', CASUS_SEE = 'caCasusSee';
 export const isCasusOp = op => op === CASUS_OP || op === CASUS_ANSWER || op === CASUS_SEE;
 /* of a nation's own that the region follows, read when it sends another: those that stand, and those settled lately */
 const CASUS_LIVE_READ = 40;
-/* the truces that keep the two apart, as the game counts them (TRUCE_MS, SURR_TRUCE): after a peace, after a surrender */
-export const CASUS_TRUCE = 72 * 3600000, CASUS_SURR_TRUCE = 14 * 86400000;
 
 const uidOk = uid => typeof uid === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(uid);
 const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
@@ -65,13 +66,11 @@ const refuse = (code, extra = {}) => new HttpsError(code === 'ca_cas_bad' ? 'inv
 /* a war between two records that is still on: one side's surrender ended it */
 const warOn = (mine, uid, them, d, now) => { const w = warOf(mine, uid, them, d, now); return !!w && !w.surr; };
 
-/* until when a truce holds between two records, or 0 */
-export function casusTruce(mine, uid, them, d, now) {
-  const decl = Math.max(num(mine.wars?.[d]?.t), num(them.wars?.[uid]?.t));
-  if (!decl) return 0;
-  const a = num(mine.peace?.[d]), b = num(them.peace?.[uid]), s = Math.max(num(mine.surr?.[d]), num(them.surr?.[uid]));
-  const until = Math.max(s > decl ? s + CASUS_SURR_TRUCE : 0, a > decl && b > decl ? Math.max(a, b) + CASUS_TRUCE : 0);
-  return until > now ? until : 0;
+/* until when a truce holds between two nations, or 0 (#844, functions/ca-war.js truceUntil): war.truce days after any peace.
+   Asked before one of them threatens or attacks the other. In the caller's transaction, before its writes; mine, them: their
+   saved records */
+export async function casusTruce(tx, db, { mine, uid, them, d, reg, parts, vals, now }) {
+  return truceUntil({ W: await warRead(tx, db, reg, uid, d, parts), mine, uid, them, d, reg, vals, now });
 }
 /* a demand held to what the server knows of the other nation: hexes that are land of the region, a city of its own that is
    not its capital, an alliance it is a member of. With the city's and the alliance's own names. A refusal's code, or it */
@@ -103,7 +102,8 @@ export async function casusSend(tx, db, { uid, reg, parts, cfg, q, npc = null, n
   if (!a) throw refuse('ca_cas_nation');
   if (was.exists) { if (was.get('u') !== uid) throw refuse('ca_cas_bad'); return { ok: true, dup: true, casus: { ...was.data(), id: q.id } }; }
   if (!b) throw refuse('ca_cas_gone');
-  const mine = a.rec, them = b.rec;
+  /* the two as they stand with the server's own peace, should there be one (#844) */
+  const W = await warRead(tx, db, reg, uid, q.d, parts), { mine, them } = peaceLay(W, uid, a.rec, q.d, b.rec, now);
   if (npc ? warWithNpc(mine, q.d) : warOn(mine, uid, them, q.d, now)) throw refuse('ca_cas_war');
   if (plain(mine.policies) && mine.policies.pacifistConstitution === true) throw refuse('ca_cas_peaceful');
   const def = s => (s && s.exists && plain(s.get('s')) ? s.get('s').def : '') || '';
@@ -111,7 +111,7 @@ export async function casusSend(tx, db, { uid, reg, parts, cfg, q, npc = null, n
   const recs = { [uid]: mine, ...(npc ? {} : { [q.d]: them }) };
   if (trs.some(s => s.exists && trLive(s.data(), now) && !trVoid(s.data(), recs))) throw refuse('ca_cas_pact');
   if (Math.max(rcPactUntil(rcA, q.d, now), rcPactUntil(rcB, uid, now))) throw refuse('ca_cas_pact');
-  const truce = casusTruce(mine, uid, them, q.d, now);
+  const truce = truceUntil({ W, mine, uid, them, d: q.d, reg, vals: cfg.vals, now });
   if (truce) throw refuse('ca_cas_truce', { until: truce });
   if (!npc && shielded(them, now)) throw refuse('ca_cas_shield');
   if (!npc && CAS_LOST.includes(b.stage)) throw refuse('ca_cas_fade');
@@ -140,15 +140,18 @@ export async function casusSend(tx, db, { uid, reg, parts, cfg, q, npc = null, n
    demands of its own. x: the computer nation {id, name}; name: the test nation's; war: as if nobody had played the test
    nation for 14 days, so there is no time to answer and the war has begun; bare: its war has begun without one (#843).
    → {id, casus, again?} */
-export async function casusFromNpc(tx, db, { x, uid, name, reg, parts, cfg, war = false, bare = false, now = Date.now(), dueAdd }) {
+export async function casusFromNpc(tx, db, { x, uid, name, reg, parts, cfg, war = false, bare = false, now = Date.now(), dueAdd, dueDrop }) {
   const open = casHeld(casusList(await tx.get(casusOf(db, uid, x.id))).filter(c => c.reg === reg), x.id, now);
   if (open) return { id: open.c.id, casus: open.c, again: true };
+  const was = await warRead(tx, db, reg, uid, x.id, parts);
+  if (was && was.st === 'peace' && was.tu > now) throw refuse('ca_cas_truce', { until: was.tu });
   const ms = t => regionMs(reg, t), T = bare ? casNdTimes(cfg.vals, now, ms) : casTimes(cfg.vals, now, ms, war ? 'gone' : 'away'), id = casusId();
   if (!T) throw refuse(bare ? 'ca_und_unset' : 'ca_cas_unset');
   const c = { reg, p: casPair(uid, x.id), u: x.id, un: text(x.name), d: uid, dn: text(name), ...(bare ? { nd: true, r: '', m: [] } : { r: 'border', m: [{ k: 'tribute', n: 14 }, { k: 'pay', n: 10 }, { k: 'sorry' }] }), at: now, ...T,
     ...(war || bare ? { st: 'war', live: bare, wt: now, wb: x.id } : { st: 'on', live: true }), open: true, cv: cfg.v ?? null, npc: true };
   c.due = dueAdd(tx, db, { reg, parts, k: CASUS_KIND, at: c.x, dep: now, u: x.id, x: id, now });
   casusSet(tx, db, id, c, now);
+  if (war || bare) warBegin(tx, db, { c: { ...c, id }, t: now, was, reg, vals: cfg.vals, now, add: e => dueAdd(tx, db, { reg, parts, now, ...e }), drop: x => dueDrop(tx, db, x) });
   return { id, casus: { ...c, id } };
 }
 
@@ -218,35 +221,42 @@ export async function caCasusOp(db, auth, d, able, now = Date.now()) {
 /* a save that starts wars with players, in its transaction and before its writes (functions/civic.js settleSave). As
    functions/ca-power.js warDeclared, which it is where the Casus belli lever is off: a war already on starts nothing; one
    that starts needs the pair's casus belli, or the mark of one begun without (#843). → {list: the wars let through, for
-   warNote, cas: those casus belli, nd: the ones begun without, dueAdd: for those}. Reads nothing where the part is off.
+   warNote, cas: those casus belli, nd: the ones begun without, dueAdd: for those, begun: all of
+   those wars, each with its document, for functions/ca-war.js warSaves}. Reads nothing where the part is off.
    vals, parts, lv: the tests hand them in; read otherwise */
 export async function casusWars(tx, db, o) {
   const { uid, reg, before, n, ids, now = Date.now(), parts, lv } = o;
   if (!ids.length) return { list: [], cas: [] };
   const on = caOn(reg, POWER_PART, parts || null) || (!parts && caOn(reg, POWER_PART, await caParts(db)));
   if (!on || !caLvOpen(reg, CASUS_LEVER, lv || await caLevers(db))) return { list: await warDeclared(tx, db, o), cas: [] };
-  const list = [], cas = [], nd = [], own = {}, them = await tx.getAll(...ids.map(d => db.doc('nations/' + d)), { fieldMask: ['reg', 'j', 'z'] });
+  const list = [], cas = [], nd = [], begun = [], own = {}, conf = async () => (o.vals ? { vals: o.vals } : caCfgLoad()), them = await tx.getAll(...ids.map(d => db.doc('nations/' + d)), { fieldMask: ['reg', 'j', 'z'] });
   for (let i = 0; i < ids.length; i++) {
     const d = ids[i], t = n.wars && plain(n.wars[d]) ? n.wars[d].t : 0;
-    const foe = them[i].exists && them[i].get('reg') === reg ? savedOf(them[i]) : null, on = !!foe && warOn(before || {}, uid, foe, d, now), bare = undeclMark(n, d);
+    const foe = them[i].exists && them[i].get('reg') === reg ? savedOf(them[i]) : null, bare = undeclMark(n, d);
+    /* a war the server has ended is over, though neither record may say so yet (#844) */
+    const W = foe ? await warRead(tx, db, reg, uid, d, parts) : null, L = peaceLay(W, uid, before || {}, d, foe || {}, now);
     /* the mark stays as the war began: the server's word, not the page's */
-    if (!foe || on) { undeclKeep(n, before, d); continue; }
+    if (!foe || warOn(L.mine, uid, L.them, d, now)) { undeclKeep(n, before, d); continue; }
     const pair = casusList(await tx.get(casusOf(db, uid, d))).filter(x => x.reg === reg), c = pair.find(x => casMayWar(x, now));
     if (c) undeclKeep(n, null, d);
     /* none, and it says so: declared without one, where that may be, and its attacker's first attack waits (ho) */
     if (!c && bare && num(t) > 0) {
-      const U = await undeclBegin(tx, db, { uid, reg, d, before: before || {}, pair, truce: casusTruce(before || {}, uid, foe, d, now), own, cfg: o.vals ? { vals: o.vals } : await caCfgLoad(), now });
-      nd.push(U); list.push({ d, t, ho: U.c.w });
+      const cfg = await conf(), truce = truceUntil({ W, mine: L.mine, uid, them: L.them, d, reg, vals: cfg.vals, now });
+      const U = await undeclBegin(tx, db, { uid, reg, d, before: before || {}, pair, truce, own, cfg, now });
+      nd.push(U); list.push({ d, t, ho: U.c.w }); begun.push({ c: U.c, t, W });
       continue;
     }
     /* none: a nation that may not be attacked at all is refused in the protection's own words, any other for want of one */
     if (!c) await warDeclared(tx, db, { ...o, ids: [d] });
     if (!c) throw new HttpsError('failed-precondition', CAS_WHY.ca_war_casus, { code: 'ca_war_casus', d });
+    /* and never while a truce of theirs holds, on a casus belli from before their last war's peace (#844) */
+    const until = truceUntil({ W, mine: L.mine, uid, them: L.them, d, reg, vals: (await conf()).vals, now });
+    if (until) throw refuse('ca_cas_truce', { until, d });
     if (!(num(t) > 0)) continue;
     const deal = c.o && c.o.l ? await tx.get(dealRef(db, c.o.l)) : null;
-    list.push({ d, t }); cas.push({ c, t, deal: deal && deal.exists && deal.get('st') === 'offered' ? deal.ref : null, trib: pair.filter(x => casTribute(x, now)) });
+    list.push({ d, t }); begun.push({ c, t, W }); cas.push({ c, t, deal: deal && deal.exists && deal.get('st') === 'offered' ? deal.ref : null, trib: pair.filter(x => casTribute(x, now)) });
   }
-  return { list, cas, ...(nd.length ? { nd, dueAdd: (await import('./ca-resolver.js')).dueAdd } : {}) };
+  return { list, cas, begun, ...(nd.length ? { nd, dueAdd: (await import('./ca-resolver.js')).dueAdd } : {}) };
 }
 /* then, with its writes: the wars noted as let through, and their casus belli as spent. Their due events stand. A
    counter-offer not taken falls, with the reparations set aside for it, and so does a tribute from an earlier one (#842).

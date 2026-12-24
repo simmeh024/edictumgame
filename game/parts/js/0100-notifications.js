@@ -17,7 +17,7 @@ function notifItems(now){
   const TGO={aljoin:'diplomacy',alleave:'diplomacy',alremove:'diplomacy',tradeno:'trade',reply:'diplomacy',war:'map',peace:'map',conq:'map',trade:'trade',tradeend:'trade',aladmit:'diplomacy',caught:'diplomacy',cede:'map',hand:'map',shared:'issues',incident:'explore'};
   for(const x of allNations()){if(x.npc||x.me)continue;for(const l of x.n.log||[])if(l.a===me&&THEY[l.k]&&l.t>=(n.founded||0))ev.push({t:l.t,k:l.k,txt:THEY[l.k](x,l),go:TGO[l.k],dl:dlHexOf(l,x)});
     /* a peace that came by itself: an offer left unanswered for PEACE_AUTO_MS (pairWar); nobody logs it, so it is told here */
-    if((n.wars&&n.wars[x.id])||(x.n.wars&&x.n.wars[me])){const d=pairWar(me,x.id),hrsW=ms=>ms/3600000===1?'an hour':ms/3600000+' hours',cool=` Neither of you may declare war again for ${hrsW(TRUCE_MS)}.`;
+    if((n.wars&&n.wars[x.id])||(x.n.wars&&x.n.wars[me])){const d=pairWar(me,x.id),hrsW=ms=>ms/3600000===1?'an hour':ms/3600000+' hours',cool=` Neither of you may declare war again for ${truceWord(x.id)}.`;
       /* the wait was the stage the answering side had faded to, so it is told as it stood (pairWar: wait) */
       const inW=d.wait?` within ${hrsW(d.wait)}`:'';
       if(!d.war&&d.auto&&d.peaceAt<=now&&now-d.peaceAt<14*DAY&&d.peaceAt>=(n.founded||0))ev.push({t:d.peaceAt,k:'peace',go:'map',txt:d.auto===me

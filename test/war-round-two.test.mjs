@@ -63,7 +63,7 @@ function wars(recs, now) {
   const ctx = vm.createContext({ TRUCE_MS: 72 * H, PEACE_AUTO_MS, SURR_TRUCE: 14 * DAY, NPC_SET: new Set(['npc-1']), DAY, peaceWaitMs,
     docOf: id => recs[id], hidDoc: () => null, wrFellOf: () => null, wakeFence: () => 0, npcPeaceWait: () => 24 * H,
     fadeStage: rec => (rec && rec.stage) || 'active', Date: { now: () => now } });
-  vm.runInContext(vars(GOALS.replace('${BORDER_CAP}', '12')) + '\n' + fn('pairWar') + '\n' + fn('warCovers'), ctx);
+  vm.runInContext(vars(GOALS.replace('${BORDER_CAP}', '12')) + '\n' + fn('truceMs') + '\n' + fn('pairWar') + '\n' + fn('warCovers'), ctx);
   return ctx;
 }
 test('a war carries its aim; one from before the aims, or declared by a computer nation, counts as conquest', () => {

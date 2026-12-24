@@ -162,6 +162,7 @@
     "test:ca-power": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-power-e2e.mjs\"",
     "test:ca-undeclared": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-undeclared-e2e.mjs\"",
     "test:ca-casus": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-casus-e2e.mjs\"",
+    "test:ca-wars": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-wars-e2e.mjs\"",
     "test:ca-sections": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-sections-e2e.mjs\"",
     "test:ca-orders": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-orders-e2e.mjs\"",
     "test:ca-refits": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-refits-e2e.mjs\"",

@@ -20,6 +20,10 @@
        nation's land (functions/ca-march.js), as one arrives there (functions/ca-march-due.js), and by the referee for the
        attacks of today's game (functions/index.js: a battle, a siege, a landing). It binds the attacker alone: the nation
        attacked may strike back at once. undecl.wait hours of the region's own time.
+       A war the other side begins later is that one's, and holds nothing.
+
+   The war has a score and an end as any other (#844; functions/ca-war.js, docs/ca-wars.md): with nothing demanded, its battles
+   are its score, and it ends by the clock, by agreement or by a surrender. The truce after a war keeps this one out too.
 
    The war wears its attacker down undecl.weary times as fast, which its own game counts, as it does all weariness
    (game/parts/js/2026-12-24-ca-undeclared.js). An attack nobody saw coming has the surprise, whatever its war began with:
@@ -48,7 +52,7 @@ export const casusId = () => 'cb' + Array.from(randomBytes(10), b => ABC[b % ABC
 
 /* a war nation uid begins with d without a casus belli (above): judged, and what it needs read. before: its saved record; pair:
    the two nations' casus belli that are not closed; truce: until when one holds between them; own: the attacker's ledger and
-   public summary, read once for every war of one save. → {c, own, bl}, for undeclNote, or refused with {d} */
+   public summary, read once for every war of one save. → {c: with its id, own, bl}, for undeclNote, or refused with {d} */
 export async function undeclBegin(tx, db, { uid, reg, d, before, pair, truce, own, cfg, now }) {
   const no = (code, extra) => { throw refuse(code, { d, ...extra }); }, vals = cfg.vals;
   if (plain(before.policies) && before.policies.pacifistConstitution === true) no('ca_cas_peaceful');
@@ -69,18 +73,18 @@ export async function undeclBegin(tx, db, { uid, reg, d, before, pair, truce, ow
   if (J.why) throw new HttpsError('failed-precondition', J.say, { code: DECLARE_CODE[J.why], d, by: J.why, ...(J.until ? { until: J.until } : {}) });
   const ms = x => regionMs(reg, x), T = casNdTimes(vals, now, ms);
   if (!T) no('ca_und_unset');
-  const c = { reg, p: casPair(uid, d), u: uid, un: text(a.nm), d, dn: text(b.nm), nd: true, r: '', m: [], at: now, ...T, st: 'war', wt: now, wb: uid, live: true, open: true, cv: cfg.v ?? null };
+  const c = { id: casusId(), reg, p: casPair(uid, d), u: uid, un: text(a.nm), d, dn: text(b.nm), nd: true, r: '', m: [], at: now, ...T, st: 'war', wt: now, wb: uid, live: true, open: true, cv: cfg.v ?? null };
   if (!own.head) { own.head = (await ledgerLoad(tx, db, [uid])).get(uid); own.pub = await tx.get(publicRef(db, uid)); }
   return { c, own, bl: casNdBlame(vals, now, ms) };
 }
 /* and written, with the save's other writes. U: undeclBegin's; sf: when a new nation's protection ends, where the same save
    notes that too. → the document, with its id */
 export function undeclNote(tx, db, uid, U, { reg, parts, sf, now, dueAdd }) {
-  const id = casusId(), c = { ...U.c, due: dueAdd(tx, db, { reg, parts, k: CASUS_KIND, at: U.c.x, dep: now, u: uid, x: id, now }) };
+  const id = U.c.id, c = { ...U.c, due: dueAdd(tx, db, { reg, parts, k: CASUS_KIND, at: U.c.x, dep: now, u: uid, x: id, now }) };
   casusSet(tx, db, id, c, now);
   ledgerSeal(tx, U.own.head, { reg, parts, o: 'save', entries: [{ k: 'casus', x: c.d.slice(0, 40), v: UNDECL_LEDGER, r: id }], now });
   if (U.bl > now) publicAggress(tx, db, uid, { reg, parts, snap: U.own.pub, ag: U.bl, now, sf });
-  return { ...c, id };
+  return c;
 }
 
 /* told at once, best effort: the game shows it anyway */
