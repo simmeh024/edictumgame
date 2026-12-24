@@ -326,12 +326,13 @@ async function lndSend(cell){
   const x=P.j!=null?T.list[P.j]:null;
   if(P.kind==='h'){
     if(readiness(S.nation,now).r<1)return say('Your army has no readiness left to man the boats. It returns as usual.');
+    {const why=cundHold(x.id,now)?cundWaitSay(x.id):'';if(why)return say(why);}
     {const cq=conqCap(S.nation,now);if(cq)return say(cq);}
     if(S.db&&!x.npc){
       S.lndBusy=true;say('');let res;
       try{const api=await window.claude.use('referee');res=api&&api.landing?await api.landing({d:x.id,c:cell,at:now+P.ms,cn:landName(cell)}):{ok:true};}catch(e){res={ok:false,why:(e&&e.code)||'unavailable'};}
       S.lndBusy=false;if(!S.nation)return;
-      if(!res||!res.ok){const w=res&&res.why;return say(w==='war'?`You are not in a war of conquest with ${x.n.name}.`:w==='grace'?`${x.n.name} is in its days of grace: nothing can be taken from it now.`:w==='hidden'?HID_WAR:w==='time'?'The referee would not take that landing time. Try again.':'The referee could not be reached. Try again in a moment.');}
+      if(!res||!res.ok){const w=res&&res.why;return say(w==='wait'?cundWaitSay(x.id):w==='war'?`You are not in a war of conquest with ${x.n.name}.`:w==='grace'?`${x.n.name} is in its days of grace: nothing can be taken from it now.`:w==='hidden'?HID_WAR:w==='time'?'The referee would not take that landing time. Try again.':'The referee could not be reached. Try again in a moment.');}
       now=Date.now();
     }
   }

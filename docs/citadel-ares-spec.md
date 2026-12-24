@@ -200,6 +200,7 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `battle.slow.floor` | A battalion's slowdowns together never go below | *set in the portal* | #788 |
 | `battle.spread` | How far a battle may stray from the expected result | *held back from players* | #788 |
 | `battle.supply` | What being out of supply costs, counted once whatever the cause | *set in the portal* | #788 |
+| `battle.surprise` | What an attack nobody saw coming adds in its division's first battle (situation bucket); nothing while unset | *set in the portal* | #843 |
 | `battle.terrain.artillery` | Artillery's strength on lowland, hills and mountains, and in forest, in that order | *set in the portal* | #788 |
 | `battle.terrain.infantry` | Infantry's strength on lowland, hills and mountains, and in forest, in that order | *set in the portal* | #788 |
 | `battle.terrain.planes` | Planes' strength on lowland, hills and mountains, and in forest, in that order | *set in the portal* | #788 |
@@ -304,6 +305,9 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `starter.units` | The free starter division of a newly founded base: tier I small-arms units and tanks, in that order | 20, 10 units | #820 |
 | `strength.exp` | The experience factor of each band: Green, Trained, Veteran, Elite, Legendary | 1, 1.05, 1.1, 1.2, 1.3 times | #791 |
 | `strength.morale` | Morale's factor at a base with morale 0 and at one with morale 100 | 0.85, 1.1 times | #791 |
+| `undecl.blame` | Days a war begun without a casus belli counts against its attacker's reputation; nothing while unset | *set in the portal* | #843 |
+| `undecl.wait` | Hours before the first attack may set out in a war begun without a casus belli | 12 hours | #843 |
+| `undecl.weary` | How much faster a war begun without a casus belli wears its attacker down | 1.5 times | #843 |
 | `war.hold` | Hours the attacker must hold all the land it demands before the war ends with its demands met | 24 hours | #844 |
 | `war.idle` | Days without a battle won by the attacker after which a war ends | 7 days | #844 |
 | `war.max` | Days a war lasts at the most | 21 days | #844 |

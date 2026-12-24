@@ -115,9 +115,9 @@ export async function warWord(db, to, kind, { by, nation, capital, at, nn, reaso
     const long = ms => { const mins = Math.max(1, Math.round(ms / 60000)); return mins < 90 ? `${mins} minutes` : `${Math.round(mins / 30) / 2} hours`; }, left = long(until);
     const say = gone ? `It demands that you ${demands}. The war may begin at once.` : away ? `You have ${long(away)} from when you open the game, and ${left} at the most: ${demands}. After that the war may begin.` : `You have ${left}: ${demands}. After that the war may begin.`;
     try { pushed = await pushTo(db, to, { title: `${by} has sent you a casus belli`, body: say.slice(0, 300), tag: 'casus-' + to, url: '/#war' }); } catch (e) { pushed = 0; }
-  } else if (kind === 'casans') {
-    /* one answered (functions/ca-casus-settle.js): given in to, countered, or the counter-offer taken; or a war the server ended
-       (functions/ca-war-due.js warTell), in their own words */
+  } else if (kind === 'casans' || kind === 'undecl') {
+    /* one answered (functions/ca-casus-settle.js): given in to, countered, or the counter-offer taken; a war the server ended
+       (functions/ca-war-due.js warTell); or one begun without a casus belli (functions/ca-undeclared.js, #843), in their own words */
     try { pushed = await pushTo(db, to, { title: String(title).slice(0, 120), body: String(body).slice(0, 300), tag: 'casus-' + to, url: '/#war' }); } catch (e) { pushed = 0; }
   } else if (kind === 'landing') {
     const hrs = Math.max(1, Math.round(until / 3600000));

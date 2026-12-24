@@ -4,7 +4,7 @@ Operation Citadel Ares, part 1e (#844; idea 443 in the private design document).
 [casus belli](ca-casus.md) has a goal, what its sender demands, and a score. The server ends it by itself: when the demands
 are met, when the attacker stops winning, or when it has lasted long enough. Then a truce keeps the two apart. Dark until
 Citadel Ares 1 goes live: it works in the Forbidden Reach alone, and wars are kept only while the lever **Casus belli**
-(`cb`) is open.
+(`cb`) is open. So has a war begun [without a casus belli](ca-undeclared.md) (#843), with nothing demanded (below).
 
 Code:
 
@@ -49,6 +49,8 @@ a change in the portal moves no war under way.
 
 - **The land:** a peace moves no hex. Each side keeps what it holds at that moment. Giving land back is #845.
 - **`held` ends the whole war.** Demands beside the land fall with it.
+- **What the two agreed on goes first:** peace offered by both, or a surrender, before an end by the clock that no run has
+  sealed yet (`warAgreed`).
 - **It is over from its last moment,** not from when the server got round to it: `x` is that moment, and from then on no
   battle, siege or landing between the two is let through, sealed yet or not (`warPc`).
 - **An offer of peace** left unanswered counts after the wait of the side that owes the answer, by how far it has faded
@@ -69,6 +71,18 @@ The score ends nothing. It says who is winning. What ends a war is the table abo
 **A battle** is one of the referee's (today's attack: `functions/index.js` `battle`), or one a march fights at its arrival
 (`functions/ca-march-due.js`). It is noted on the war in the transaction that fights it, so the score never waits. A demanded
 hex counts for who last took it. A third nation that takes one (`caHex`) ends the attacker's hold.
+
+## A war begun without a casus belli
+
+A nation can begin a war at a price, without a word first ([ca-undeclared.md](ca-undeclared.md), #843). It is kept as any
+other from the save that begins it (`nd: true`), with these differences:
+
+- Nothing is demanded: its battles alone are its score, up to 100 either way, and `held` and `give` cannot end it.
+- `war.idle` runs from the declaration, the 12 hours in which its attacker may not attack included.
+- Those 12 hours go with that war. A war the other side begins later is another one, and holds nobody to them.
+
+The truce after any war keeps one out like this as well (`ca_cas_truce`), also while neither record says peace yet. It is
+longer than the 14 days its attacker has to wait after one, so after a peace it is the date the game names.
 
 ## Accepting the demands
 
@@ -126,4 +140,6 @@ message or a letter when the server ended it, and the attacker when its demands 
 - `test/ca-wars.test.mjs` (in `test:fx`): the rules; each way a war ends; battles, the truce, a void war; the saves; dark.
 - `test/ca-wars-page.test.mjs` (in `test:fx`): the page on stand-ins, both sides.
 - `test/ca-casus-store.test.mjs` (in `test:admin`), on the emulators: a war's course, and its demands accepted.
-- `test/ca-wars-e2e.mjs` (`npm run test:ca-wars`), in a browser in the Reach.
+  `test/ca-undeclared-store.test.mjs`: a war begun without a casus belli, from its save to its peace.
+- `test/ca-wars-e2e.mjs` (`npm run test:ca-wars`), in a browser in the Reach. `test/ca-undeclared-e2e.mjs`: the score and
+  the sealed peace of a war begun without a casus belli.

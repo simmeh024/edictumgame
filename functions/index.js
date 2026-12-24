@@ -77,6 +77,7 @@ import { alRelLive } from './alliance-rules.js';
 import { rcPactUntil } from './recruit-rules.js';
 import { warWord, fadeWord } from './letters.js';
 import { warOf, shielded, num, SIEGE_MS, SIEGE_MAX, milReady, milMs, memorial, successor, builtKeys, spyGifts, conqCapOf, raidOf, CONQ_SLACK, CONQ_WIN, siegeDefence, siegeReady, csgMs, csgReady, csgLive, csgCityAt, CSG_MULTS, CSG_MAX_ON } from './war-rules.js';
+import { undeclHold, undeclMark } from './ca-undeclared-hold.js';
 import { wacForget } from './council.js';
 import { ppHeld, ppText } from './people-rules.js';
 import { freeCity } from './free-cities.js';
@@ -129,6 +130,11 @@ function readiness(state, pol, now, drills, mil) {
   const g = Math.max(0, Math.floor((now - state.at) / ms));
   return { r: Math.min(max, state.r + g), max, ms, g, at: state.at };
 }
+
+/* a war the nation began without a casus belli (Citadel Ares, #843; functions/ca-undeclared.js): until when its first attack
+   has to wait, or 0. Asked only where its own record carries the mark, which only that part writes. them: d's record, where it
+   is at hand */
+const bareWait = (tx, db, uid, mine, d, now, them) => (undeclMark(mine, d) ? undeclHold(tx, db, uid, d, now, num(them && them.wars?.[uid]?.t)) : 0);
 
 async function battle(uid, data) {
   const db = getFirestore();
@@ -210,6 +216,9 @@ async function battle(uid, data) {
     const cw = w ? null : await warRead(tx, db, myReg, uid, d);
     if (cw && warDone(cw, mine, uid, npc ? {} : record(foe), d, now)) return { ok: false, why: 'war' };
     const cwParts = cw && cw.st === 'war' ? await caParts(db) : null;
+    /* the nation itself, or the one it defends (w): its ally is no way round the wait */
+    const wait = Math.max(npc ? 0 : await bareWait(tx, db, uid, mine, d, now, record(foe)), w && w !== d ? await bareWait(tx, db, uid, mine, w, now) : 0);
+    if (wait) return { ok: false, why: 'wait', next: wait - now };
     let sg = null;
     if (data.cap === 1) {
       if (npc) return { ok: false, why: 'npc' };
@@ -337,6 +346,8 @@ async function siege(uid, data) {
     if (!who.registered && !them.wars?.[uid]) refuse('registration_required', 'A Registered Nation is required for offensive wars against players.');
     if (!w || w.surr || w.g !== 'c' || w.offA || await warOver(tx, db, myReg, mine, uid, them, d)) return { ok: false, why: 'war' };
     if (shielded(them, now)) return { ok: false, why: 'grace' };
+    const wait = await bareWait(tx, db, uid, mine, d, now, them);
+    if (wait) return { ok: false, why: 'wait', next: wait - now };
     const df = num(them.founded);
     let moved = null;
     for (const s of q.docs) {
@@ -394,6 +405,8 @@ async function csiege(uid, data) {
     if (!w || w.surr || await warOver(tx, db, myReg, mine, uid, them, d)) return { ok: false, why: 'war' };
     if (!npc && raidOf(mine, uid, them, d, now, stages)) return { ok: false, why: 'raid' };
     if (!npc && shielded(them, now)) return { ok: false, why: 'grace' };
+    const wait = npc ? 0 : await bareWait(tx, db, uid, mine, d, now, them);
+    if (wait) return { ok: false, why: 'wait', next: wait - now };
     let on = 0;
     for (const s of q.docs) {
       const x = s.data();
@@ -467,6 +480,8 @@ async function landing(uid, data) {
   if (!who.registered && !them.wars?.[uid]) refuse('registration_required', 'A Registered Nation is required for offensive wars against players.');
   if (!w || w.surr || w.g !== 'c' || w.offA || await warOver({ get: r => r.get() }, db, P.me.get('reg') || 'meridian', mine, uid, them, d)) return { ok: false, why: 'war' };
   if (shielded(them, now)) return { ok: false, why: 'grace' };
+  const wait = await bareWait(db, db, uid, mine, d, now, them);
+  if (wait) return { ok: false, why: 'wait', next: wait - now };
   if (at - now < LND_NOTICE_MIN || at - now > LND_NOTICE_MAX) return { ok: false, why: 'time' };
   try { await warWord(db, d, 'landing', { by: str(mine.name), nation: str(them.name), capital: str(data.cn, 60), at }); } catch (e) { /* the game shows it anyway */ }
   return { ok: true, t: now };

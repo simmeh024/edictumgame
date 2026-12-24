@@ -69,7 +69,7 @@ import { rfKept } from './ca-div-core.js';
 import { jvLive } from './venture-rules.js';
 import { caParts, caRegionOf } from './ca-gate.js';
 import { caCfgLoad, caCfgGet } from './ca-config.js';
-import { warOf, shielded, conqCapOf, CONQ_WIN } from './war-rules.js';
+import { num, warOf, shielded, conqCapOf, CONQ_WIN } from './war-rules.js';
 import { rdModsOf } from './ca-ready.js';
 import { RD_KEYS, rdFast, rdMax, rdNow, rdOf, rdStep } from './ca-ready-core.js';
 import { GROUND_MAX, MARCH_WHY, groundChange, groundOwners, MARCH_HOLD, marchAt, marchCfg, marchCheck, marchHolds, marchHome, marchPace, marchRefund, marchRules, marchShare, marchTimes, marchSea } from './ca-march-core.js';
@@ -78,6 +78,7 @@ import { DUG_READ_MAX, holdRef } from './ca-fight.js';
 import { warRead } from './ca-war-due.js';
 import { peaceLay } from './ca-war-core.js';
 import { marchBarred } from './ca-power.js';
+import { undeclHold } from './ca-undeclared-hold.js';
 
 export const MARCH_PART = 'ca1';
 /* the models as the march rules read them: {id: {branch, tier}} */
@@ -94,6 +95,7 @@ export const MARCH_START_WHY = Object.freeze({
   ca_mar_cap: 'Your army has as many hexes taken and attacks on their way as the conquest cap allows in 21 hours.',
   ca_mar_war: 'You are not at war with the nation that land belongs to.',
   ca_mar_grace: 'That nation cannot be attacked yet: it is in its days of grace.',
+  ca_mar_bare: 'You declared this war without a casus belli, so your first attack cannot set out yet.',
   ca_mar_small: 'That nation is too small to attack.',
   ca_mar_new: 'New nations stay out of wars with players: that war cannot be fought yet.',
   ca_mar_npc: 'Marches against computer nations come with their armies.',
@@ -204,6 +206,10 @@ export function conqIn(rec, now) {
   return (plain(rec) && Array.isArray(rec.conq) ? rec.conq : []).filter(e => plain(e) && !e.n && fin(e.t) && e.t >= now - CONQ_WIN && e.t <= now).length;
 }
 
+/* has a division fought since it left its base, by the march that brought it where it stands: its next battle is not its first,
+   and holds no surprise (functions/ca-fight.js surprised, #843) */
+const fought = m => m.fb === true || typeof m.bt === 'string';
+
 /* a march sets out (caMarch, above), in the caller's transaction: every read, then the checks, then the writes. cfg: the
    config as caCfgLoad gives it; q: marchInput's. → the op's answer */
 export async function marchDepart(tx, db, { uid, reg, parts, cfg, q, now = Date.now() }) {
@@ -267,6 +273,12 @@ export async function marchDepart(tx, db, { uid, reg, parts, cfg, q, now = Date.
     if (!w || w.surr) throw refuse('ca_mar_war', { d: f });
     if (f === R.fo && shielded(them, now)) throw refuse('ca_mar_grace', { d: f });
   });
+  /* in a war it began without a casus belli its first march sets out hours later (#843, functions/ca-undeclared-hold.js). An enemy
+     on its own land is always fought */
+  for (const [i, f] of R.foes.entries()) {
+    const ho = ow && f === R.fo ? 0 : await undeclHold(tx, db, uid, f, now, num(seen[i].them.wars?.[uid]?.t));
+    if (ho) throw refuse('ca_mar_bare', { d: f, until: ho });
+  }
   /* nor on a nation too small to attack, or new (#839, functions/ca-power.js), unless the war started legally: the server
      let its declaration through, or the other side declared it. An enemy on its own land is always fought */
   const B = await marchBarred(tx, db, { uid, reg, vals: cfg.vals, mine: rec, now, foes: R.foes.map((f, i) => [f, seen[i].them]).filter(([f]) => !(ow && f === R.fo)) });
@@ -288,7 +300,7 @@ export async function marchDepart(tx, db, { uid, reg, parts, cfg, q, now = Date.
   const pol = plain(rec.policies) ? rec.policies : {};
   const M = marchStart(tx, db, {
     uid, reg, parts, div: q.d, army, base, h: q.h, g: q.g, rapid: !!pol.rapidMobilisation, cfg: marchCfg(k => cfg.vals[k]), map: regionMap(reg),
-    made: madeLand(rec), tunnels, now, cv: cfg.v, field: stand, extra: { k: R.k, to: R.to, fo: R.fo, pt: attack ? 1 : 0, cs: attack && !ow, ...(ow ? { ow: true } : {}) },
+    made: madeLand(rec), tunnels, now, cv: cfg.v, field: stand, extra: { k: R.k, to: R.to, fo: R.fo, pt: attack ? 1 : 0, cs: attack && !ow, ...(ow ? { ow: true } : {}), ...(stand && fought(old) ? { fb: true } : {}) },
   });
   /* it marched on: the march that brought it there is over */
   if (stand) {

@@ -105,12 +105,18 @@ export const warBroken = now => ({ tu: now, brk: now });
 /* the peace of war W as it counts now: the one it was sealed with, or the one its last moment brought and the resolver is about
    to seal; null while the war is on, or void */
 export const warPc = (W, now) => (!plain(W) ? null : W.st === 'peace' ? W.pc : W.st === 'war' && now >= W.x ? { t: W.x, w: W.xw } : null);
+/* since when the two records themselves say their latest war is over: one gave up, or both offered peace; 0 while they do not */
+export function warAgreed(mine, uid, them, d) {
+  const at = (n, k, id) => { const x = plain(n) && plain(n[k]) ? n[k][id] : 0, t = plain(x) ? x.t : x; return fin(t) ? t : 0; };
+  const decl = Math.max(at(mine, 'wars', d), at(them, 'wars', uid)), a = at(mine, 'peace', d), b = at(them, 'peace', uid), s = Math.max(at(mine, 'surr', d), at(them, 'surr', uid));
+  return !decl ? 0 : s > decl ? s : a > decl && b > decl ? Math.max(a, b) : 0;
+}
 /* two records as they count once the server's peace between them is laid over them: the war between uid (mine) and d (them) is
-   over on both sides from then on, whether their own games have written it down or not. A war declared since is a war. The
-   records themselves are left as they are. → {mine, them} */
+   over on both sides from then on, whether their own games have written it down or not. A war declared since is a war. What
+   the two agreed on goes before an end by the clock that no run has sealed yet. The records themselves are left as they are. → {mine, them} */
 export function peaceLay(W, uid, mine, d, them, now) {
   const pc = warPc(W, now), t = pc ? pc.t : 0;
-  if (!t) return { mine, them };
+  if (!t || (W.st === 'war' && warAgreed(mine, uid, them, d))) return { mine, them };
   const lay = (n, id) => { const p = plain(n && n.peace) ? n.peace : {}; return { ...(n || {}), peace: { ...p, [id]: Math.max(fin(p[id]) ? p[id] : 0, t) } }; };
   return { mine: lay(mine, d), them: them && lay(them, uid) };
 }

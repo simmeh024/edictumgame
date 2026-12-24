@@ -22,14 +22,14 @@ const CONSTS = cut('const WW_OR_TOP=', '\n') + '\n' + cut('const WW_POW=', '\n')
 const WW_PEACE = Number((src.match(/\bWW_PEACE=(\d+(?:\.\d+)?)/) || [])[1]);
 const GOALS = cut('const WAR_GOALS={', '\nconst NPC_BLOCS');
 
-/* the game's own wwCeil, wrWeary and wwState, over stubs for the few things they ask the rest of the game for */
+/* the game's own wwCeil, wrWeary, wwBare and wwState, over stubs for the few things they ask the rest of the game for */
 const ctx = vm.createContext({
   DAY, WW_DAY: 4, WW_PEACE, WW_WARN: 75, BORDER_CAP: 12,
   clamp: (v, a, b) => Math.min(b, Math.max(a, v)),
   myId: () => 'me', wars: [],
   wrWarsOf: () => ctx.wars, S: { nation: null },
 });
-vm.runInContext([CONSTS.replace(/^const /gm, 'var '), GOALS.replace(/^const /gm, 'var '), fn('wwCeil'), fn('wrWeary'), fn('wwState')].join('\n'), ctx);
+vm.runInContext([CONSTS.replace(/^const /gm, 'var '), GOALS.replace(/^const /gm, 'var '), fn('wwCeil'), fn('wrWeary'), fn('wwBare'), fn('wwState')].join('\n'), ctx);
 const ceil = (n, now) => vm.runInContext('wwCeil', ctx)(n, now);
 const state = (n, now) => vm.runInContext('wwState', ctx)(n, now);
 const at = (...g) => { ctx.wars = g.map(x => ({ id: 'npc-' + x, g: x })); };

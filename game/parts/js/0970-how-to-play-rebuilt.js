@@ -804,8 +804,9 @@ function wrWarMap(){
   wrWarMemo={k,m};return m;
 }
 function wrWarsOf(id){try{return wrWarMap().get(id)||[];}catch(e){return [];}}
-/* how fast war wears a nation down: its wars, each weighed by its aim, more than adding up */
-function wrWarWeight(id){let s=0;for(const w of wrWarsOf(id))s+=(WAR_GOALS[w.g]||WAR_GOALS.c).w;return s>0?Math.pow(s,1.3):0;}
+/* how fast war wears a nation down: its wars, each weighed by its aim, more than adding up. One it began without a casus belli
+   counts more, for its share of them (cundTimes, 2026-12-24-ca-undeclared.js) */
+function wrWarWeight(id){let s=0,x=0;const mine=id===myId()&&typeof cundTimes==='function';for(const w of wrWarsOf(id)){const v=(WAR_GOALS[w.g]||WAR_GOALS.c).w;s+=v;x+=v*(mine?cundTimes(w.id):1);}return s>0?Math.pow(s,1.3)*(x/s):0;}
 /* a war's upkeep, a day, as a share of what the nation uses in peacetime; k wars cost k^1.5 times one. A garrison holds
    each occupied city, and its cost is per city rather than per war, so it is left as it was.
    2026-11-26: doubled. War was cheap enough to run on the side, and the material bill is what makes a long war a
