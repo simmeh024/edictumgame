@@ -283,7 +283,7 @@ check('a match lost an hour ago has its Revenge', await until(async () => !!(awa
 await looks(A, 'revenge-list');
 await A.click('.prp-ms [data-prp="rv"][data-id="lostanhourago"]');
 check('over the four themes: the nation, and the match it won', await until(async () => /Your revenge: Bland/.test(await text(A, '.prl-chb')) && /It beat you 3–1/.test(await text(A, '.prl-chb'))
-  && (await A.$$('.prt-offer:not(.prt-down) .prt-tc:not([disabled])')).length === 3, 10000), await text(A, '.prp-week'));
+  && (await A.$$('.prt-offer:not(.prt-down) .prt-tc:not([disabled])')).length === 4, 10000), await text(A, '.prp-week'));
 await A.waitForTimeout(1500); await looks(A, 'revenge-themes');
 await A.click(`.prt-tc[data-k="${(await prp(A)).st.offer[0].k}"]`); await dealt(A);
 await A.click('.prp-card[data-i="0"]'); await A.click('.prp-card[data-i="1"]');
