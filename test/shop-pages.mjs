@@ -155,8 +155,8 @@ for (const [tag, vp, theme] of [['desktop', { width: 1280, height: 860 }, 'dark'
     const line = await p.evaluate(() => { const G = window.__game, n = G.clone(G.S.nation); window.H.doc = { owns: { beastpack: 1 } }; window.EDICTUM_PROBE.wp.enumShop(); n.cz = Object.assign({}, n.cz, { np: 'np-scales', mo: 'mo-dragon' }); G.commit(n); G.render();
       return { kept: G.S.nation.cz.np + ' ' + G.S.nation.cz.mo, line: window.EDICTUM_PROBE.pk.line({ i: 'x', a: 'me', n: 'Eternia', b: 'Good morning', t: Date.now() }, new Map([['me', { n: G.S.nation, me: true }]])) }; });
     check('desktop: the nameplate behind the name in the chat', line.kept === 'np-scales mo-dragon' && /class="(linkish )?rgc-nm npl np-scales/.test(line.line), { kept: line.kept, line: line.line.slice(0, 400) });
-    /* the Saga, the Retro, the Medieval, the Floating World and the State Banquet Pack's are lazy pages of their own (game/lazy/sagaart.js, retroart.js, medart.js, fwart.js, sqart.js; test/saga-pack.mjs, retro-pack.mjs, medieval-pack.mjs, floating-world.mjs, state-banquet.mjs) */
-    const { sagapack, retropack, medpack, floatpack, banqpack, ...PACKS } = CAT;
+    /* the Saga, the Retro, the Medieval, the Floating World, the State Banquet and the Stained Glass Pack's are lazy pages of their own (game/lazy/sagaart.js, retroart.js, medart.js, fwart.js, sqart.js, vtart.js; test/saga-pack.mjs, retro-pack.mjs, medieval-pack.mjs, floating-world.mjs, state-banquet.mjs, stained-glass.mjs) */
+    const { sagapack, retropack, medpack, floatpack, banqpack, glasspack, ...PACKS } = CAT;
     const pk = await p.evaluate(cat => { const K = window.EDICTUM_PROBE.pk, m = K.art(), bad = s => !s || /undefined|NaN/.test(s), out = {};
       const of = k => [...new Set(Object.values(cat).flatMap(P => (P.grants || []).filter(id => id.startsWith(k))))];
       out.domes = of('mo-').filter(id => bad(m.dome(id))); out.n = of('mo-').length; out.scenes = Object.keys(cat).filter(p => (cat[p].grants || []).some(id => id.startsWith('mo-')) && bad(m.scene(p))); return out; }, PACKS);
