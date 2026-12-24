@@ -20,8 +20,8 @@
 .prm-off.bull{padding:0 7px;border-radius:999px;background:linear-gradient(135deg,#f6d365,#d4a017);color:#3b2a00;font-weight:700}
 .prm-bi{display:inline-block;width:16px;height:16px;vertical-align:-3px}
 /* a hand with Middle cards is taller, all five cards alike: the line and the distance come below the number */
-.prp-hand:has(.prp-k-mid) .prp-card{min-height:304px}
-@media (min-width:421px) and (max-width:540px){.prp-hand:has(.prp-k-mid) .prp-card{min-height:328px}}
+.prm-hand .prp-card{min-height:304px}
+@media (min-width:421px) and (max-width:540px){.prm-hand .prp-card{min-height:328px}}
 /* the theme's mark on a card lies over the edge of its picture, not half behind it */
 .prp-face>.prt-cb.prt-cb.prt-cb.prt-cb{z-index:2}
 /* a card in a match: the line under the card's name, the distances under the numbers */

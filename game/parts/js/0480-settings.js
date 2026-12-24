@@ -336,11 +336,12 @@ function rpCls(el,name,v){return el.localName==='canvas'&&name==='class'?String(
    (always the same for the same tile). A canvas drawn once and marked so (data-done) is drawn again, as before.
    The hover mark is no difference either where the new markup has its own (mapBox writes data-hover="-1"): the
    hex under the pointer is the canvas's, not the drawing's. Counted as one, the click that edits a map (a border on
-   the Provinces page) had the canvas replaced, and with it the map's state and its place before the overlay */
+   the Provinces page) had the canvas replaced, and with it the map's state and its place before the overlay. Nor is the
+   number of a part of Par Pari kept out of the drawing (data-prpn): prpKeepFill brings the part itself up to date */
 const RP_CV_EXTRA=new Set(['width','height','data-hover']),RP_MAIN_EXTRA=new Set(['style']),RP_EXTRA=new Set(['data-czid']);
 function rpAttrsSame(a,b){
   const ex=a.localName==='canvas'?RP_CV_EXTRA:a.id==='main'?RP_MAIN_EXTRA:null,A=a.attributes,B=b.attributes;let na=0,nb=0;
-  for(let i=0;i<B.length;i++){const x=B[i];nb++;const v=a.getAttribute(x.name);if(v===null)return false;if(ex===RP_CV_EXTRA&&x.name==='data-hover')continue;if(rpCls(a,x.name,v)!==rpCls(a,x.name,x.value))return false;}
+  for(let i=0;i<B.length;i++){const x=B[i];nb++;const v=a.getAttribute(x.name);if(v===null)return false;if(ex===RP_CV_EXTRA&&x.name==='data-hover'||x.name==='data-prpn')continue;if(rpCls(a,x.name,v)!==rpCls(a,x.name,x.value))return false;}
   for(let i=0;i<A.length;i++){const m=A[i].name;if(!b.hasAttribute(m)&&(RP_EXTRA.has(m)||ex&&ex.has(m)))continue;na++;}
   return na===nb;
 }
@@ -387,8 +388,9 @@ function rpNode(a,b){
    mapPlateShow). Left where they are and not compared: the plate, left in the map's frame after a drag, counted as a
    child the new markup lacked, so a redraw after a press on the map (the hint gone) replaced the map's canvas. And the
    development news editor (#nwe-body, in its #nwe-host): taken out and put back at every redraw, the box lost its own
-   scroll, and a long post jumped back to its top every few seconds while the admin wrote (12 December 2026) */
-const rpOwn=x=>x.nodeType===1&&(x.classList.contains('id-sh')||x.classList.contains('map-fx')||x.classList.contains('map-pl')||x.classList.contains('nwe-body'));
+   scroll, and a long post jumped back to its top every few seconds while the admin wrote (12 December 2026). And what Par
+   Pari keeps of its page (.prp-kept, prpKeep) */
+const rpOwn=x=>x.nodeType===1&&(x.classList.contains('id-sh')||x.classList.contains('map-fx')||x.classList.contains('map-pl')||x.classList.contains('nwe-body')||x.classList.contains('prp-kept'));
 function rpKids(p,q){
   const o=[...p.childNodes].filter(x=>!rpOwn(x)),n=[...q.childNodes];
   if(o.length===n.length){for(let i=0;i<o.length;i++)rpNode(o[i],n[i]);return;}

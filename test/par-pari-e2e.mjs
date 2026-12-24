@@ -456,12 +456,15 @@ if (ppSeason(Math.max(T, Date.now())) === 0) {
   await fresh(A);
   check('back in Parchment, nothing is lost and nothing pops up', await until(async () => (await A.$$('.pru-road .pru-got')).length === 10, 15000) && !(await A.$('#prc-dlg')) && (await saved(uids[0])).pprk[0] === 10, await text(A, '.pru-road'));
 }
+/* a ready crate bobs, so it never stands still: pressed by force, once it is on screen and drawn, as a player would. Crates
+   off screen are not drawn (content-visibility), and a press in the same instant as the jump to them met the empty part */
+const crateClick = async g => { await A.$eval(`.prc-box[data-g="${g}"]`, e => e.scrollIntoView({ block: 'center' })); await A.evaluate(() => new Promise(r => requestAnimationFrame(() => setTimeout(r, 50)))); await A.click(`.prc-box[data-g="${g}"]`, { force: true }); };
 await clockTo(Math.max(PP.S1 + 2 * H, Date.now()));
 await fresh(A);
 await ladderSet(uids[0], { c1: 3, top: 3 });
 await fresh(A);
 check('Season I: the crates of the three groups reached are ready, the rest shut', await until(async () => await crates(A) === 'ready,ready,ready,shut,shut,shut', 15000), await crates(A));
-await A.click('.prc-box[data-g="1"]', { force: true }); /* a ready crate bobs, so it never stands still */
+await crateClick(1);
 check('the Tessera opens, with its four pieces', await until(async () => /The Tessera/.test(await text(A, '#prc-h')) && (await A.$$('#prc-dlg .prc-got li')).length === 4, 10000), await text(A, '#prc-dlg'));
 await A.waitForTimeout(2600); /* the lid, the light and the pieces coming out */
 await shot(A, 'crate');
@@ -475,7 +478,7 @@ check('and the save keeps it, with its pieces', await until(async () => { const 
 await ladderSet(uids[0], { c1: 6, top: 6 });
 await fresh(A);
 await until(async () => await crates(A) === 'open,ready,ready,ready,ready,ready', 15000);
-await A.click('.prc-box[data-g="6"]', { force: true }); /* a ready crate bobs, so it never stands still */
+await crateClick(6);
 check('the Victor’s crate: its six pieces, and the Victor’s own', await until(async () => /The Victor/.test(await text(A, '#prc-h')) && /And the Victor’s own/.test(await text(A, '#prc-dlg')) && /Victor of the First Games/.test(await text(A, '#prc-dlg .prc-victor')), 10000), await text(A, '#prc-dlg'));
 await A.waitForTimeout(2600);
 await shot(A, 'victor');

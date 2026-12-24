@@ -969,6 +969,7 @@ test('a Middle card: its blue edge, the rule in words, the target line with the 
   assert.match(h, /class="prm-at me" style="left:43\.2%"><\/span>/); assert.match(h, /<span class="prm-off">6\.8 from 50<\/span>/);
   assert.match(h, /aria-label="Temple on Feast Days \(Moderately Devout\): the number nearest to 50 wins\. Aland: 43\.2, 6\.8 from 50/);
   assert.equal((h.match(/class="prm-off bull"/g) || []).length, 1, '50.1 is not one');
+  assert.match(h, /class="prp-hand prm-hand/, 'the taller hand, for the target lines');
   /* the place in the region: the nearest the middle first (the others hold STATS five up and five down) */
   assert.match(h, /1st of 3 in Meridian/);
   /* a match: both numbers on the line, the winner's lit, the distances under the numbers and in the why-line */

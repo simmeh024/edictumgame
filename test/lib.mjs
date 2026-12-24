@@ -177,7 +177,16 @@ export async function dpTab(p, k) {
 }
 /* the Region page opens on its Overview: a test that clicks a nation in the table, or posts on the board, opens that tab
    first (from anywhere: it opens the Region page when it is not open) */
-export const regionTab = async (p, t = 'nations') => { if (!(await p.$('#rgn-tab-' + t))) await nav(p, 'region'); await p.click('#rgn-tab-' + t); await sleep(120); };
+/* A window that opens by itself while the mouse button is down (the Delegate's letter of appointment) takes the press: the
+   browser gives the click to no button, and nothing happens. A player presses again, and so does this, saying so */
+export const regionTab = async (p, t = 'nations') => {
+  if (!(await p.$('#rgn-tab-' + t))) await nav(p, 'region');
+  for (let i = 0; ; i++) {
+    await p.click('#rgn-tab-' + t); await sleep(120);
+    if (i >= 2 || await p.evaluate(t => document.getElementById('rgn')?.dataset.tab === t, t)) return;
+    console.log(`the press on the region's tab ${t} did nothing: pressed again`);
+  }
+};
 /* Customise shows one section at a time: open one by its key (t e a y v b s z c), through its address */
 const CZ_SLUGS = { t: 'epithet', e: 'flag', a: 'arms', y: 'symbols', v: 'provinces', b: 'banner', s: 'decrees', z: 'finery', c: 'currency', l: 'stationery', n: 'nationpage', w: 'board', g: 'map', p: 'passport', r: 'portraits' };
 export async function czSection(p, k) {

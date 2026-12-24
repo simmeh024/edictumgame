@@ -284,7 +284,7 @@ async function battle(uid, data) {
       const them = record(foe), df = num(them.founded);
       /* the capitals it lost before (moves of this nation as founded now), oldest first */
       const prior = besieged.docs.map(s => s.data()).filter(x => x.st === 'fell' && typeof x.ni === 'string' && num(x.df) === df).sort((a, b) => num(a.ft) - num(b.ft));
-      const occ = Array.isArray(data.occ) ? data.occ.filter(x => typeof x === 'string' && x.length <= 16).slice(0, 40) : [];
+      const occ = Array.isArray(data.occ) ? data.occ.filter(x => typeof x === 'string' && x.length <= 16).slice(0, 300) : [];
       const next = successor(them, { prior, occ, now });
       let doc;
       if (next) {

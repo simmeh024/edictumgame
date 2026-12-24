@@ -583,8 +583,8 @@ none.
 
 When a season ends (the preseason too, at Season I), the next run keeps its champions in `ppHall/s{season}`:
 `{k, t, top: the 10 with the most Seals (PP.HALL), rg: {region: its best}, us: [uids]}`, from the records still in that
-season and those carried on (`ls`). It tells the champion in the Par Pari chat and each region's best in its region's
-chat. Once only (`ppBoard/meta.hd`).
+season and those carried on (`ls`). It tells the champion in the Par Pari chat, and
+under it each region's best, five to a line (`ppBestLines`, `PP_BESTS`). Once only (`ppBoard/meta.hd`).
 
 ## The Regional Cup
 
@@ -597,25 +597,31 @@ Cup day, it is everyone's theme of the day. The table (`ppCupTable`) ranks the r
 by the share won, then the matches won, then the matches played; the others follow, out of the Cup.
 
 When the week has turned, the next run names last week's winner once (`ppBoard/meta.cd`): it is kept in
-`ppHall/cups` `{list: [{w, rg, p, ww}]}` (the last 52) and told in the Par Pari chat and the winning region's chat.
+`ppHall/cups` `{list: [{w, rg, p, ww}]}` (the last 52) and told in the Par Pari chat.
 
 ## Shout-outs
 
-The server tells a region's own chat what is worth its while, as lines from Par Pari (`sys: 'pps'`), written in the
-match's transaction:
+The server tells the Par Pari chat, beside every ranked match, what is worth a line of its own, as lines from Par Pari
+(`sys: 'pps'`):
 
-- **a promotion** to Vellum or above (`PP.SHOUT_G`), in the nation's region: "Valoria moved up to Vellum in Par Pari.";
-- **the champions** of a season and **the Regional Cup**'s winner, from `ppBoardTick`, also in the Par Pari chat.
+- **a promotion** to Vellum or above (`PP.SHOUT_G`), just after the match's line or when the Pot is cashed in: "Valoria
+  (Mistral Sea) moved up to Vellum.";
+- **the champion** of a season with **each region's best**, and **the Regional Cup**'s winner, from `ppBoardTick`.
+
+No line of Par Pari's goes to a region's chat. Until 24 December 2026 promotions, a region's best and its Cup were told
+there; the owner had them all moved: "move every par pari chat notification to the par pari chat itself, so region chats
+wont have this anymore". The lines written there before then live out their 30 days with the server, and the game leaves
+them out of a region's chat as it hears them (`rgcHear`), not drawn and not counted.
 
 A line is `{a: 'parpari', nm: 'Par Pari', x, t, exp, st: 'admin', tm: true, sys: 'pps', k: 'up' | 'champ' | 'cup',
-u?: the nation, m?: the match}`, with the id `pps` + the kind + the match (or season, or week) and region, 20
+u?: the nation, m?: the match}`, with the id `pps` + the kind + the match (or season, or week), 20
 characters (`shoutId`), so a line is written once. The game draws it as a line of its own with a laurel (a promotion,
 the champions) or a star, and a way to Par Pari; it takes reactions and answers, and staff may remove it
-(`game/parts/js/2026-12-20-par-pari-chat.js`, `ppShoutLine`). A closed account's shout-outs are removed with it.
+(`game/parts/js/2026-12-20-par-pari-chat.js`, `ppShoutLine`). A closed account's shout-outs are removed with it, and
+its name leaves the lines of each region's best (`ppForget`).
 
 Upsets (a win over a nation 150 Seals or more above, `PP.UPSET`) were told in both nations' regions until 23 December
-2026, when the owner had them taken out of the chats. The lines written before then live out their 30 days with the
-server, and the game leaves them out of a region's chat (`rgcHear`, ids `ppsupset…`). An upset still counts for The
+2026, when the owner had them taken out of the chats. An upset still counts for The
 Underdog, the Records and the staff portal's page.
 
 ## Your record
@@ -765,13 +771,12 @@ Settings › Notifications › **Par Pari** (21 December 2026) chooses what Par 
 server's phone notification. The Par Pari page's header has a gear to the card, and Settings › Chat's Par Pari card
 links to it. What Par Pari tells: the defence hand's report in the bell (› While you were away), a mention or an
 answer in the Par Pari chat (in the bell, as a pop-up with its sound, and on the phone), which its place in the World
-list and the Chat button count, and its shout-outs in the region chat (› Shout-outs).
+list and the Chat button count.
 
 - **Muted**: all of it still comes, quietly. The bell lists it as read, so nothing counts it or marks it new; the Par
-  Pari tab and the Chat button count none of its lines, nor the Region tab its shout-outs; a mention there neither
-  pops up nor sounds, and `pushChatMention` (functions/letters.js) sends nothing.
+  Pari tab and the Chat button count none of its lines; a mention there neither pops up nor sounds, and `pushChatMention` (functions/letters.js) sends nothing.
 - **Off**: none of it. Nothing in the bell (the report is not even read), no count, pop-up, sound or phone
-  notification, and the region chat leaves its shout-outs out. The page and the Par Pari chat are as they were; the
+  notification. The page and the Par Pari chat are as they were; the
   chat's tab keeps its own switch (`dmx.pp`).
 
 The game's side is `game/parts/js/2026-12-21-par-pari-notices.js`; `dmxClean` keeps `ppn` beside the chat's other
@@ -1067,6 +1072,27 @@ After the third, **You know the ropes** sums up the real thing (two cards each a
 the Card Studio). Each practice can be played again (a new seed). How far the player got, and a Not now, are kept in
 the browser (`localStorage` `edictum.prp.tu.<uid>`: `{n, off?}`), so another device offers it again.
 
+## Drawn quickly (24 December 2026)
+
+The page is some 3,100 elements and 290 KB of markup, five sixths of it the rank-up rewards and the crates, and it is
+drawn again at every press, save and turn of a card. What keeps that light:
+
+- **Kept parts.** `roadHtml` and `cratesHtml` are handed over with `far(k, html)` (`prpKeep` in
+  `game/parts/js/2026-12-20-par-pari.js`): the page as drawn holds an empty place (`.prp-keep`) with the number of the
+  part's last change, `prpKeepFill` fills it right after the drawing, and the redraw does not compare what is in it
+  (`rpOwn`). A part that did change is patched where it stands.
+- **Out of sight, not laid out.** `.pru-road` and `.prc-crates` have `content-visibility: auto`, and are laid out ahead
+  as the reader nears them (`CVA_IN` in `game/parts/js/1200-scroll-speed.js`). Until then each keeps about its own height
+  (`contain-intrinsic-size`: change it when a part grows a lot). A browser test brings them on screen before it reads their
+  `innerText`, which is empty while they are not drawn, or presses something in them by force.
+- **The same page twice is the same markup.** A card's picture keeps its ids from one drawing to the next (`artId`), so
+  the game's "nothing changed" check holds with a hand on the page. A new drawing with ids of its own needs the same, or a
+  prefix `renderKey` knows.
+- **The torches' flames** are small drawings over the stage (`.prs-fire`), not parts of the big one, so that a flame
+  moving does not have the whole stage painted again. In the rewards' small pictures flames and petals rest until pointed at.
+- **No rule with `:has()` may style just anything** (`.a:has(.b) > *`): with one such rule in the game, every change on any
+  page had every element of it restyled. `test/has-subject.test.mjs` holds every stylesheet to it.
+
 ## Where things live
 
 - `functions/parpari-core.js`: the rules, no Firebase: the deck, the themes, a match, Seals and groups.
@@ -1103,8 +1129,7 @@ the browser (`localStorage` `edictum.prp.tu.<uid>`: `{n, off?}`), so another dev
 | `ppLadder/{uid}` | signed-in players | `{u, nm, rg, s, g, w, l, d, st, sh, pt, pn, lr, hi, ss, ls, top, c1?, rr?, cd?, at, k, al, gu?, fk?, dd, dn, df, dw, sn, fx, rb, rvd, rvm, rc?}` |
 | `ppHand/{uid}` | server | the defence in each theme `{f: {theme: [i, j]}, fz: {theme: version}, t}`; `dr`, the draw of the next match `{d: UTC day, n: matches played that day, p: [{u, npc?}] × 5, i: [places turned over], t}`; `fm`, the friendly matches of the day `{d: UTC day, u: [the nation of each], y: [those of the day before]}` |
 | `ppMatch/{id}` | signed-in players | `{w, t, th, pl: [a, b], A: side, B: side, c: [card], sa, sb, win, npc?, ch?, cb?, cx?, rv?, fr?, sc?}` (a challenge: its bonus, or the share of a win it paid; `rv` a revenge; `fr` a friendly match; `sc`: counted for the staff portal as it was played) |
-| `rchat/pp/chat/{id}` | every saved nation | chat lines; results are `{a 'parpari', nm 'Par Pari', sys 'pp', m, ...}` |
-| `rchat/{region}/chat/{id}` | its region | shout-outs `{a 'parpari', sys 'pps', k, ...}` (› Shout-outs) |
+| `rchat/pp/chat/{id}` | every saved nation | chat lines; results are `{a 'parpari', nm 'Par Pari', sys 'pp', m, ...}`, shout-outs `{a 'parpari', sys 'pps', k, ...}` (› Shout-outs) |
 | `ppBoard/{id}` | signed-in players | the boards: `world`, `groups`, `r-{region}`, `c-{group}`, `themes`, `avg`, `cup`, `records`, `meta` (› Boards) |
 | `ppHall/{id}` | signed-in players | `s{season}` the champions, `cups` the weekly Cup winners |
 | `ppCup/{week}-{n}` | server | the Regional Cup's shards |

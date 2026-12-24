@@ -24,9 +24,9 @@ import DATA from './civic-data.json' with { type: 'json' };
                       challenge, the defender picked from the ladder's ranking (ppRank), with cb its bonus above or cx
                       the share of a win it paid below (ppChallenge); rv?: a revenge (ppRevengeWhy); fr?: a friendly
                       match (ppFriendly), which has no Seals and no line in the chat}
-     rchat/pp/chat/…  the Par Pari chat: every ranked match is a line there (sys 'pp'), in the match's own transaction
-     rchat/{reg}/chat/…  a promotion to Vellum or above, a season's champion and the Regional Cup's winner are told in
-                      the region's own chat too (sys 'pps', k: up, champ, cup)
+     rchat/pp/chat/…  the Par Pari chat: every ranked match is a line there (sys 'pp'), in the match's own transaction,
+                      and so are its shout-outs (sys 'pps', k: up, champ, cup): a promotion to Vellum or above, a
+                      season's champions and the Regional Cup's winner. Nothing of Par Pari's is told in a region's chat
      ppBoard/{id}     signed-in players read: the boards, rebuilt by homeLive (ppBoardTick): world, groups (the seven
                       groups' top), r-{region}, c-{group} (the best of the group on each card of the theme of the
                       day), themes (each theme's most wins this week), avg (the most average nations: av), cup (the Regional Cup's week), meta (when each
@@ -316,7 +316,7 @@ async function ppCash(db, who) {
     if (x.up) {
       tx.set(db.doc('ppHand/' + who.uid), { dr: FieldValue.delete() }, { merge: true });
       const A = { u: who.uid, nm: line(el.saved.get('name') || el.n.name, 80), rg: regOf(el), g, up: 1 }, id = db.collection('ppMatch').doc().id;
-      for (const o of ppShouts({ A, B: null })) tx.set(db.doc(`rchat/${o.rg}/chat/` + shoutId(o.k + o.side, id)), shoutLine(o, now, ''));
+      for (const o of ppShouts({ A, B: null })) tx.set(db.doc('rchat/pp/chat/' + shoutId(o.k + o.side, id)), shoutLine(o, now, ''));
     }
     return { ok: true, d: x.d, ...(x.up ? { up: 1 } : {}), me: mineOf(x.L, now) };
   });
@@ -683,8 +683,8 @@ async function match(db, who, { now, w, p, th = '', foe = '', npc = null, fm = [
       B: { u: Bside.u, nm: Bside.nm, rg: Bside.rg, ...(Bside.fk ? { fk: Bside.fk } : {}), g: Bside.g, gn: Bside.gn, d: Bside.d, ...(Bside.up ? { up: 1 } : {}), ...(Bside.npc ? { npc: 1 } : {}), ...(Bside.cd ? { cd: Bside.cd } : {}), ...(Bside.v ? { v: 1 } : {}), ...(Bside.pf ? { pf: 1 } : {}), ...(Bside.oc ? { oc: 1 } : {}), ...(Bside.cg ? { cg: Bside.cg } : {}) } };
     tx.set(db.doc('rchat/pp/chat/' + ppLineId(ref.id)), { a: 'parpari', nm: 'Par Pari', x: ppLineText(A, Bside, r.sa, r.sb, r.win, T.k, howOf(m)), t: now,
       exp: Timestamp.fromMillis(now + RC_KEEP), st: 'admin', tm: true, sys: 'pp', m: ref.id, w, th: T.k, ...ln, ...(m.ch ? { ch: 1 } : {}), ...(m.rv ? { rvg: 1 } : {}), c: r.c.map(x => ({ c: x.c, w: x.w })), sc: [r.sa, r.sb], win: r.win });
-    for (const o of ppShouts({ A, B: Bside })) tx.set(db.doc(`rchat/${o.rg}/chat/` + shoutId(o.k + o.side, ref.id)), shoutLine(o, now, ref.id));
-    /* and the themes of the next attack, which the page shows once the match is played */
+    for (const o of ppShouts({ A, B: Bside })) tx.set(db.doc('rchat/pp/chat/' + shoutId(o.k + o.side, ref.id)), shoutLine(o, now + 1, ref.id)); // just after the match's own line
+    /* and the four themes of the next attack, which the page shows once the match is played */
     const x0 = ppToday(L0, now), att = R => R.xa[0] + R.xa[1] + R.xa[2];
     return { match: { id: ref.id, ...m }, me: mineOf(xa.L, now), offer: ppOffer({ uid: who.uid, day, n: ppToday(xa.L, now).dn, last: T.k, rg }),
       sx: { p1: x0.dn === 0, nw: att(x0) === 0, cap: ppToday(xa.L, now).dn === PP.TICKETS } };
@@ -719,16 +719,27 @@ async function clubUps(db, uids, now, mine, me) {
   }));
 }
 
-/* ── shout-outs in the regions' own chats (docs/par-pari.md › Shout-outs): only what is worth telling a region, so its
-   chat never fills with results: a promotion to PP.SHOUT_G (Vellum) or above, told in the promoted nation's region.
-   Computer nations are never told. An upset was told in both nations' regions until 23 December 2026, when the
-   owner had it taken out. ── */
+/* ── shout-outs (docs/par-pari.md › Shout-outs): a promotion to PP.SHOUT_G (Vellum) or above, told in the Par Pari chat.
+   Computer nations are never told. Until 24 December 2026 they were told in the nation's region's chat; the owner had
+   every line of Par Pari's moved to its own chat. (An upset was told too, until 23 December 2026.) ── */
 export function ppShouts({ A, B }) {
   const out = [];
   for (const [S, side] of [[A, 'a'], [B, 'b']]) {
-    if (!S || S.npc || !S.up || !S.rg || S.g < PP.SHOUT_G) continue;
-    out.push({ k: 'up', side, rg: S.rg, u: S.u, x: `${S.nm} moved up to ${PP_GROUP_NAME[PP_GROUPS[S.g]]} in Par Pari.` });
+    if (!S || S.npc || !S.up || S.g < PP.SHOUT_G) continue;
+    out.push({ k: 'up', side, u: S.u, x: `${S.nm} (${ppRegName(S.rg)}) moved up to ${PP_GROUP_NAME[PP_GROUPS[S.g]]}.` });
   }
+  return out;
+}
+/* each region's best of a season (rg: {region: its row in the Hall}), the most Seals first, PP_BESTS to a line: a line of
+   the chat shows 300 characters, and a line for every region would fill it. How many go to a line is fixed, so a name
+   that leaves (ppForget) changes only the line it is in. */
+export const PP_BESTS = 5;
+const seasonName = kk => kk ? `Season ${roman(kk)}` : 'the preseason';
+export function ppBestLines(kk, rg) {
+  const rs = Object.entries(rg || {}).filter(([, r]) => r).sort(([a, x], [b, y]) => y.s - x.s || (a < b ? -1 : 1)), out = [];
+  const nm = r => { const c = [...String(r.nm || 'A nation')]; return c.length > 24 ? c.slice(0, 23).join('').trimEnd() + '…' : c.join(''); };
+  for (let i = 0; i < rs.length; i += PP_BESTS) out.push({ id: shoutId('best', kk + String.fromCharCode(97 + i / PP_BESTS)),
+    x: `Each region’s best in ${seasonName(kk)}: ${rs.slice(i, i + PP_BESTS).map(([reg, r]) => `${nm(r)} (${ppRegName(reg)}, ${r.s})`).join(' · ')}` });
   return out;
 }
 const shoutId = (k, id) => ('pps' + k + String(id)).replace(/[^A-Za-z0-9]/g, '').slice(0, 20).padEnd(20, '0');
@@ -787,14 +798,14 @@ export async function ppBoardTick(db, { now: now0 = 0, regions = null } = {}) {
   const cupOf = async wk => { const r = {}; for (const s of (await db.collection('ppCup').where('w', '==', wk).get()).docs) for (const [rg, v] of Object.entries(s.get('r') || {})) { const o = r[rg] || (r[rg] = { p: 0, w: 0 }); o.p += +v.p || 0; o.w += +v.w || 0; } return ppCupTable(r); };
   const cup = await cupOf(w), last = Math.floor(+M.cd);
   const cupDoc = { w, t: now, th: ppCupTheme(w), rows: cup };
-  /* the week before, once: its winner, kept in the Hall and told in the Par Pari chat and the winning region's */
+  /* the week before, once: its winner, kept in the Hall and told in the Par Pari chat */
   if (w > 0 && !(Number.isFinite(last) && last >= w - 1)) {
     const prev = await cupOf(w - 1), win = prev.find(x => x.q) || null;
     if (win) {
       const hall = db.doc('ppHall/cups'), list = ((await hall.get()).get('list') || []).filter(x => x && x.w !== w - 1);
       b.set(hall, { list: [{ w: w - 1, rg: win.rg, p: win.p, ww: win.w }, ...list].slice(0, 52) });
       const x = `${ppRegName(win.rg)} won Par Pari’s Regional Cup for the week of ${new Date(ppWeekStart(w - 1)).toUTCString().slice(5, 16)}: ${win.w} of its ${win.p} matches against other regions won.`;
-      for (const rg of ['pp', win.rg]) b.set(db.doc(`rchat/${rg}/chat/` + shoutId('cup', `${w - 1}${rg}`)), shoutLine({ k: 'cup', x }, now));
+      b.set(db.doc('rchat/pp/chat/' + shoutId('cup', `${w - 1}pp`)), shoutLine({ k: 'cup', x }, now));
       out.cup = win.rg;
     }
     cupDoc.last = { w: w - 1, rows: prev.slice(0, 12) };
@@ -802,7 +813,7 @@ export async function ppBoardTick(db, { now: now0 = 0, regions = null } = {}) {
   } else if (M.cl) cupDoc.last = M.cl;
   if (cupDoc.last) meta.cl = cupDoc.last;
   b.set(db.doc('ppBoard/cup'), cupDoc);
-  /* a season ended (the preseason too, at Season I): its champions in the Hall, told in the chats */
+  /* a season ended (the preseason too, at Season I): its champions in the Hall, told in the Par Pari chat */
   if (k > 0 && !(Number.isFinite(+M.hd) && M.hd != null && +M.hd >= k - 1)) {
     const kk = k - 1;
     const best = async q2 => {
@@ -816,10 +827,9 @@ export async function ppBoardTick(db, { now: now0 = 0, regions = null } = {}) {
     for (const rg of regs) { const r = (await best({ ss: col.where('ss', '==', kk).where('rg', '==', rg), ls: col.where('ls.k', '==', kk).where('rg', '==', rg) }))[0]; if (r) champ[rg] = r; }
     const us = [...new Set([...top.map(r => r.u), ...Object.values(champ).map(r => r.u)])];
     b.set(db.doc('ppHall/s' + kk), { k: kk, t: now, top, rg: champ, us });
-    const sn = kk ? `Season ${roman(kk)}` : 'the preseason';
+    const sn = seasonName(kk);
     if (top[0]) b.set(db.doc('rchat/pp/chat/' + shoutId('champ', `${kk}pp`)), shoutLine({ k: 'champ', u: top[0].u, x: `${sn[0].toUpperCase() + sn.slice(1)} of Par Pari has ended. Its champion is ${top[0].nm} (${ppRegName(top[0].rg)}), with ${top[0].s} Seals.` }, now));
-    for (const [rg, r] of Object.entries(champ)) b.set(db.doc(`rchat/${rg}/chat/` + shoutId('champ', `${kk}${rg}`)), shoutLine({ k: 'champ', u: r.u,
-      x: `${r.nm} was ${ppRegName(rg)}’s best in ${sn} of Par Pari, with ${r.s} Seals (${PP_GROUP_NAME[PP_GROUPS[r.g]]}).${top[0] && top[0].u === r.u ? ' It is the champion of every region.' : ''}` }, now));
+    ppBestLines(kk, champ).forEach((o, i) => b.set(db.doc('rchat/pp/chat/' + o.id), shoutLine({ k: 'champ', x: o.x }, now + 1 + i)));
     meta.hd = kk;
     out.hall = kk;
   }
@@ -851,22 +861,25 @@ function roman(k) { let n = Math.max(0, Math.floor(k) || 0), o = ''; for (const 
 
 /* a closed account, or a nation an admin removes: its place on the ladder and its defence hand go, and its name leaves
    the matches it played and their lines in the Par Pari chat, the Hall of Champions and the other nations' records of
-   the nations they met, and the upsets other nations keep of it (bux); the shout-outs that name it (its promotions, its champion's lines, the upsets told until 23 December 2026) are
-   removed from the chats (the boards forget it at their next run) */
+   the nations they met, and the upsets other nations keep of it (bux); the shout-outs about it (its promotions, a champion's) are
+   removed from the Par Pari chat, those told in the regions' chats until 24 December 2026 too, and its name leaves the
+   lines of each region's best (the boards forget it at their next run) */
 export async function ppForget(db, uid) {
   await db.doc('ppLadder/' + uid).delete().catch(() => {});
   await db.doc('ppHand/' + uid).delete().catch(() => {});
   const halls = await db.collection('ppHall').where('us', 'array-contains', uid).limit(50).get().catch(() => ({ docs: [] }));
   for (const h of halls.docs) {
     const blank = r => r && r.u === uid ? { ...r, u: '', nm: 'A former nation', fk: '' } : r, rg = h.get('rg') || {};
-    await h.ref.set({ top: (h.get('top') || []).map(blank), rg: Object.fromEntries(Object.entries(rg).map(([k, r]) => [k, blank(r)])), us: (h.get('us') || []).filter(x => x !== uid) }, { merge: true }).catch(() => {});
-    const kk = h.get('k'), top0 = (h.get('top') || [])[0];
+    const rg2 = Object.fromEntries(Object.entries(rg).map(([k, r]) => [k, blank(r)]));
+    await h.ref.set({ top: (h.get('top') || []).map(blank), rg: rg2, us: (h.get('us') || []).filter(x => x !== uid) }, { merge: true }).catch(() => {});
+    const kk = h.get('k');
     if (Number.isFinite(kk)) {
-      const gone = Object.entries(rg).filter(([, r]) => r && r.u === uid).map(([k]) => `rchat/${k}/chat/` + shoutId('champ', `${kk}${k}`));
-      if (top0 && top0.u === uid) gone.push('rchat/pp/chat/' + shoutId('champ', `${kk}pp`));
-      await Promise.all(gone.map(x => db.doc(x).delete().catch(() => {})));
+      const was = ppBestLines(kk, rg);
+      await Promise.all(ppBestLines(kk, rg2).filter((o, i) => o.x !== was[i].x).map(o => db.doc('rchat/pp/chat/' + o.id).update({ x: o.x }).catch(() => {})));
     }
   }
+  const told = await db.collection('rchat/pp/chat').where('u', '==', uid).limit(500).get().catch(() => ({ docs: [] }));
+  await Promise.all(told.docs.filter(x => x.get('sys') === 'pps').map(x => x.ref.delete().catch(() => {})));
   const beat = await db.collection('ppLadder').where('bux.u', '==', uid).limit(500).get().catch(() => ({ docs: [] }));
   for (const x of beat.docs) await x.ref.update({ 'bux.u': '', 'bux.n': 'A former nation' }).catch(() => {});
   const met = await db.collection('ppLadder').where(new FieldPath('nb', uid, 't'), '>', 0).limit(500).get().catch(() => ({ docs: [] }));
@@ -877,6 +890,7 @@ export async function ppForget(db, uid) {
     await s.ref.set({ ...blank, pl: (m.pl || []).filter(x => x !== uid) }, { merge: true }).catch(() => {});
     const A = side === 'A' ? blank.A : m.A, B = side === 'B' ? blank.B : m.B;
     await db.doc('rchat/pp/chat/' + ppLineId(s.id)).update({ [side + '.nm']: 'A former nation', [side + '.u']: '', [side + '.fk']: '', x: ppLineText(A, B, m.sa, m.sb, m.win, m.th, howOf(m)) }).catch(() => {});
+    /* what the regions' chats were told until 24 December 2026 (their lines last 30 days) */
     const own = m[side] && m[side].rg, rgs = [...new Set([m.A && m.A.rg, m.B && m.B.rg].filter(Boolean))];
     const gone = [...(own ? ['rchat/' + own + '/chat/' + shoutId('up' + side.toLowerCase(), s.id)] : []), ...rgs.flatMap(rg => ['w', 'l'].map(x => `rchat/${rg}/chat/` + shoutId('upset' + x, s.id)))];
     await Promise.all(gone.map(x => db.doc(x).delete().catch(() => {})));

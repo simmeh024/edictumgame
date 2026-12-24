@@ -69,6 +69,8 @@
   /* the theme of the hand on show: the defence being chosen, the theme chosen, or before Par Pari opens the first day's */
   const handTh = st => PRP.defTh || PRP.th || (st && !st.open ? st.day || '' : '');
   const handOf = (P, k) => (P && P.ppThemeCards(k)) || [];
+  /* a hand with a Middle card is taller: the target line needs the room */
+  const midCls = (P, k) => handOf(P, k).some(id => P.ppCard(id).mid) ? ' prm-hand' : '';
   /* a theme's defence: the two cards chosen for it, or the two strongest (auto) */
   function defOf(P, st, k) {
     const f = st && st.def && st.def.f && typeof st.def.f === 'object' ? st.def.f[k] : null;
@@ -484,14 +486,16 @@
     if (!PRP.tick) { try { render(); } catch (e) {} }
   }
   function top() { try { const el = document.getElementById('prp-match'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' }); } catch (e) {} }
-  /* the newest card's two numbers race up from nothing */
+  /* the newest card's two numbers race up from nothing: the text changed in place, as a new text node at every frame is a
+     change to the page's structure, for which the browser goes over every :has() rule and the page's watchers are called */
+  const setNum = (el, v) => { const t = el.firstChild; if (t && t.nodeType === 3 && !t.nextSibling) t.nodeValue = v; else el.textContent = v; };
   function race() {
     let els = [];
     try { els = [...document.querySelectorAll('#prp-match .prp-pc.new .prp-num')]; } catch (e) { return; }
     if (!els.length || typeof requestAnimationFrame !== 'function') return;
     const t0 = performance.now();
     const f = t => { const k = Math.min(1, (t - t0) / RACE_MS), e = 1 - Math.pow(1 - k, 3);
-      for (const el of els) el.textContent = num((+el.dataset.to || 0) * e);
+      for (const el of els) setNum(el, num((+el.dataset.to || 0) * e));
       if (k < 1) requestAnimationFrame(f); };
     requestAnimationFrame(f);
   }
@@ -759,7 +763,7 @@
         <button type="button" class="btn ghost small" data-prp="tu-end">Leave the tutorial</button></div>
       <ol class="prp-tu-steps" aria-label="The tutorial’s three games">${steps}</ol>
       ${magister(P, tuIntro(P, st, L))}${bandHtml(P, th, '')}
-      <div class="prp-hand"${thStyle(thOf(P, th))} role="group" aria-label="${esc(thOf(P, th).n)}: the practice hand">${cards}</div>
+      <div class="prp-hand${midCls(P, th)}"${thStyle(thOf(P, th))} role="group" aria-label="${esc(thOf(P, th).n)}: the practice hand">${cards}</div>
       <div class="prp-acts"><p class="prp-say" aria-live="polite">${say}</p><div class="prp-btns"><button type="button" class="btn" id="prp-tu-play" data-prp="tu-play"${n === P.PP.PICKS ? '' : ' disabled'}>Play the practice match</button></div></div></section>`;
   }
   /* for a nation that has never played: the way in */
@@ -866,11 +870,14 @@
       + `<path d="M9.6 16.5a16.8 16.8 0 0 1 8.8-8.4" fill="none" stroke="${L}" stroke-width="1.2" opacity=".85"/>`
   };
   const STARS = [[12, 30, 1], [24, 10, .8], [33, 24, .7], [46, 6, 1.1], [78, 8, .8], [88, 22, 1], [99, 12, .7], [108, 28, .9], [70, 4, .6], [52, 18, .6], [114, 8, .8], [6, 14, .7]];
-  let artN = 0;
+  /* a face's drawing keeps its number for the visit, the first of that face on the page one and the second another (artUse,
+     begun anew by view): numbered afresh at each drawing, a hand on the page was never the same page twice, so the clock's
+     and the saves' redraws, which leave an unchanged page alone, drew it all again */
+  let artN = 0, artUse = {}; const artNo = {}, artId = (w, c) => { const k = w + c.s + c.up, i = k + (artUse[k] = (artUse[k] || 0) + 1); return 'prpA' + (artNo[i] || (artNo[i] = ++artN)); };
   /* the window of a card (c: ppCard's; dir: the words on its foot; tags: pills for its top corner) */
   function artSvg(c, dir, tags) {
     if (!c) return '';
-    const T = ART_TONE[c.kind] || ART_TONE.stance, id = 'prpA' + (++artN), M = `url(#${id}m)`, draw = ART[artName(c)] || ART.scroll, motif = draw(T.k, T.l, M);
+    const T = ART_TONE[c.kind] || ART_TONE.stance, id = artId('w', c), M = `url(#${id}m)`, draw = ART[artName(c)] || ART.scroll, motif = draw(T.k, T.l, M);
     let air = '';
     if (c.kind === 'good') {
       const rays = Array.from({ length: 18 }, (_, i) => { const a = i / 18 * 2 * Math.PI, b = a + Math.PI / 36; return `M60 34L${r1(60 + 90 * Math.cos(a))} ${r1(34 + 90 * Math.sin(a))}L${r1(60 + 90 * Math.cos(b))} ${r1(34 + 90 * Math.sin(b))}Z`; }).join('');
@@ -898,7 +905,7 @@
   /* the medallion of a match row: the motif alone, on a disc of its kind's sky */
   function artMedal(c) {
     if (!c) return '';
-    const T = ART_TONE[c.kind] || ART_TONE.stance, id = 'prpA' + (++artN), M = `url(#${id}m)`, motif = (ART[artName(c)] || ART.scroll)(T.k, T.l, M);
+    const T = ART_TONE[c.kind] || ART_TONE.stance, id = artId('m', c), M = `url(#${id}m)`, motif = (ART[artName(c)] || ART.scroll)(T.k, T.l, M);
     return `<svg class="prp-md" viewBox="-10 -9 68 68" aria-hidden="true" focusable="false"><defs><radialGradient id="${id}r" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="${T.glow}"/><stop offset="1" stop-color="${T.sky[1]}"/></radialGradient>`
       + `<linearGradient id="${id}m" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="${T.m[0]}"/><stop offset=".5" stop-color="${T.m[1]}"/><stop offset="1" stop-color="${T.m[2]}"/></linearGradient></defs>`
       + `<circle cx="24" cy="25" r="33" fill="url(#${id}r)" stroke="${T.m[1]}" stroke-width="2.4"/><g stroke="${T.k}" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round">`
@@ -924,7 +931,7 @@
     if (open && PRP.dealt !== th) { PRP.dealt = th; PRP.dealtAt = now; }
     const dealing = open && now - PRP.dealtAt < 2200 && !PRP.pick.length && !reduced(); /* dealt once: a pick does not deal again */
     const cards = hand.map((id, i) => cardHtml(P, id, i, { th, def, down, dis: !open || !!PRP.busy })).join('');
-    const cls = `prp-hand${down ? ' prp-down' : ''}${dealing || (!open && PRP.peek && now - PRP.peekAt < 2200) ? ' prp-deal' : ''}`;
+    const cls = `prp-hand${midCls(P, th)}${down ? ' prp-down' : ''}${dealing || (!open && PRP.peek && now - PRP.peekAt < 2200) ? ' prp-deal' : ''}`;
     const T = thOf(P, th);
     return `<div class="${cls}"${thStyle(T)} role="group" aria-label="${esc(T ? T.n + ': its five cards' : 'The cards')}">${cards}</div>`;
   }
@@ -1520,7 +1527,10 @@
         <tbody>${rates.map(x => `<tr><th scope="row">${cardName(x.c)}</th><td class="num">${x.n}</td><td class="num">${x.t}</td><td class="num">${x.l}</td><td class="num">${x.e}</td><td class="num">${x.p}</td><td class="num">${x.r < 0 ? '—' : Math.round(x.r * 100) + '%'}</td></tr>`).join('')}</tbody></table></div></section>`;
   }
 
+  /* the two parts full of drawings, kept out of the page's redraws while they stay the same (prpKeep, 2026-12-20-par-pari.js) */
+  const far = (k, h) => h && typeof G.keep === 'function' ? G.keep(k, h) : h;
   function view() {
+    artUse = {};
     const P = core();
     if (!P) return '';
     words(P);
@@ -1553,7 +1563,7 @@
       : PRP.tu ? tuHtml(P, st)
       : awayHtml(P, st) + tuInvite(P, st) + playHtml(P, st);
     const side = PRP.match || PRP.studio || PRP.tu || PRP.boards || PRP.rec;
-    return head + seasonHtml(P, st) + mePanel(P, st) + msg + body + (side ? '' : roadHtml(P, st) + cratesHtml(P, st)) + listHtml(P, st) + howHtml(P);
+    return head + seasonHtml(P, st) + mePanel(P, st) + msg + body + (side ? '' : far('road', roadHtml(P, st)) + far('crates', cratesHtml(P, st))) + listHtml(P, st) + howHtml(P);
   }
 
   /* ── the Season I crates (docs/par-pari.md › The Season I crates): six crates of Colosseum pieces, one for each group
@@ -1674,14 +1684,16 @@
     }
     if (k === 1) {
       const Y = (y, c) => x => y + c * ((x - 380) / 380) ** 2, wall = (a, b) => { let d = ''; for (let i = 0; i <= 19; i++) d += `${i ? 'L' : 'M'}${i * 40},${q1(a(i * 40))}`; for (let i = 19; i >= 0; i--) d += `L${i * 40},${q1(b(i * 40))}`; return d + 'Z'; };
-      let cr = ['', '', ''], ar = '', star = '', mast = '', fl = ''; for (let r = 0; r < 5; r++) for (let i = 0; i < 60; i++) { const x = 6 + i * 13 + (r % 2) * 6; cr[(i * 5 + r * 7) % 3] += `M${x},${q1(Y(66 + r * 11, -34 + r * 5)(x))}h.01`; }
+      let cr = ['', '', ''], ar = '', star = '', mast = '', fl = '', fire = ''; for (let r = 0; r < 5; r++) for (let i = 0; i < 60; i++) { const x = 6 + i * 13 + (r % 2) * 6; cr[(i * 5 + r * 7) % 3] += `M${x},${q1(Y(66 + r * 11, -34 + r * 5)(x))}h.01`; }
       for (let i = 0; i < 19; i++) { const x = 20 + i * 40, y1 = Y(168, -6)(x), h = 38; ar += `M${x - 12},${q1(y1)}V${q1(y1 - h + 12)}a12,12 0 0 1 24,0V${q1(y1)}Z`; } for (let i = 0; i < 44; i++) star += `M${(i * 97.3) % 760},${q1((i * 13.7) % 40)}h.01`;
       for (let i = 0; i < 11; i++) { const x = 5 + i * 75; mast += `M${x},${q1(Y(60, -34)(x))}v-26`; if (i < 10) mast += `M${x},${q1(Y(60, -34)(x) - 26)}Q${x + 37},${q1(Y(60, -34)(x + 37) - 12)} ${x + 75},${q1(Y(60, -34)(x + 75) - 26)}`; }
-      for (const [i, x] of [40, 160, 280, 480, 600, 720].entries()) { const y = Y(150, -6)(x); fl += `<g transform="translate(${x},${q1(y)}) scale(1.5)"><circle r="17" cy="-6" fill="#ff9d2e" fill-opacity=".2"/><circle r="9" cy="-6" fill="#ffc861" fill-opacity=".3"/><path d="M-1.6,0H1.6L.9,12H-.9Z" fill="#8a5a2e"/><path d="M-2.8,-1H2.8L2.2,1.6H-2.2Z" fill="#e0ae36"/><g class="pru-fl" style="--d:-${(i * .37).toFixed(2)}s"><path d="M0,-13C3.8,-8.8 4.2,-5 2.8,-.8H-2.8C-4.4,-4.4 -3,-7.2 -1.4,-8.8C-1.2,-7.6 -.7,-7 -.2,-6.8C.6,-8.8 .6,-10.6 0,-13Z" fill="#ff8a1f"/><path d="M.2,-8C2.2,-5.2 2,-2.8 1.2,-.8H-1.4C-2.2,-3 -1,-4.8 .2,-8Z" fill="#ffe89a"/></g></g>`; }
+      for (const [i, x] of [40, 160, 280, 480, 600, 720].entries()) { const y = Y(150, -6)(x); fl += `<g transform="translate(${x},${q1(y)}) scale(1.5)"><circle r="17" cy="-6" fill="#ff9d2e" fill-opacity=".2"/><circle r="9" cy="-6" fill="#ffc861" fill-opacity=".3"/><path d="M-1.6,0H1.6L.9,12H-.9Z" fill="#8a5a2e"/><path d="M-2.8,-1H2.8L2.2,1.6H-2.2Z" fill="#e0ae36"/></g>`;
+        /* each flame a drawing of its own over the stage (prs-fire), so the browser's compositor moves it: inside the big drawing, all of that was painted again at every frame */
+        fire += `<svg class="pru-fl" viewBox="-3.6 -13 7.2 12.2" style="left:${q1(x - 5.4)}px;top:${q1(y - 19.5)}px;--d:-${(i * .37).toFixed(2)}s"><path d="M0,-13C3.8,-8.8 4.2,-5 2.8,-.8H-2.8C-4.4,-4.4 -3,-7.2 -1.4,-8.8C-1.2,-7.6 -.7,-7 -.2,-6.8C.6,-8.8 .6,-10.6 0,-13Z" fill="#ff8a1f"/><path d="M.2,-8C2.2,-5.2 2,-2.8 1.2,-.8H-1.4C-2.2,-3 -1,-4.8 .2,-8Z" fill="#ffe89a"/></svg>`; }
       return H(`<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${st(0, '#0d0918') + st(1, '#35203f')}</linearGradient><radialGradient id="${id}s" cx=".5" cy=".5" r=".5">${st(0, '#ffe9b0', .6) + st(.5, '#ffb75a', .22) + st(1, '#ffb347', 0)}</radialGradient><linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1">${st(0, '#c4541f') + st(1, '#ffc25a')}</linearGradient><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1">${st(0, '#c99a58') + st(.3, '#7a5227') + st(.55, '#3d2713') + st(1, '#24160b')}</linearGradient></defs>
         <rect width="760" height="120" fill="url(#${id})"/><path d="${star}" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-opacity=".7"/><path d="${mast}" fill="none" stroke="#7a3a42" stroke-width="1.8"/><path d="${wall(Y(58, -34), Y(126, -10))}" fill="#2a1a2e"/>${['#c98a5a', '#8a5a78', '#e0b98a'].map((c, i) => `<path d="${cr[i]}" stroke="${c}" stroke-width="8.4" stroke-linecap="round" stroke-opacity=".72"/>`).join('')}
         <path d="${wall(Y(122, -10), Y(172, -4))}" fill="#6b5670" stroke="#1d1526" stroke-width="1.4"/><path d="${ar}" fill="url(#${id}h)" stroke="#1d1526" stroke-width="1.6"/><path d="${wall(Y(119, -10), Y(125, -10))}${wall(Y(169, -4), Y(175, -4))}" fill="#9a8298"/><path d="${wall(Y(175, -4), Y(206, 14))}" fill="#7a2f2a" stroke="#1d1526" stroke-width="1.4"/><path d="${wall(Y(180, -3), Y(182.4, -2))}${wall(Y(198, 10), Y(200.4, 11))}" fill="#e3b264"/>
-        <path d="M0,220Q380,192 760,220V340H0Z" fill="url(#${id}g)"/>${fl}<circle cx="380" cy="150" r="200" fill="url(#${id}s)"/><path d="M262,231h236v15H262Z" fill="#efe2c2" stroke="#3a2718" stroke-width="1.6"/><path d="M252,246h256v9H252Z" fill="#b99a66" stroke="#3a2718" stroke-width="1.6"/>${Z ? `<path d="${Z.key(270, 234.4, 25, 7.4)}" fill="none" stroke="#9c3b1b" stroke-width="1.2"/>` : ''}`);
+        <path d="M0,220Q380,192 760,220V340H0Z" fill="url(#${id}g)"/>${fl}<circle cx="380" cy="150" r="200" fill="url(#${id}s)"/><path d="M262,231h236v15H262Z" fill="#efe2c2" stroke="#3a2718" stroke-width="1.6"/><path d="M252,246h256v9H252Z" fill="#b99a66" stroke="#3a2718" stroke-width="1.6"/>${Z ? `<path d="${Z.key(270, 234.4, 25, 7.4)}" fill="none" stroke="#9c3b1b" stroke-width="1.2"/>` : ''}`) + `<div class="prs-bg prs-fire" aria-hidden="true">${fire}</div>`;
     }
     const col = x => `<path d="M${x - 15},236V74h30V236Z" fill="${TERRA}"/><path d="M${x - 24},60h48v8h-48ZM${x - 20},68h40l-5,8h-30ZM${x - 22},228h44v8h-44Z" fill="${TERRA}" stroke="${INKB}" stroke-width="1.6"/><path d="M${x - 9},80V226M${x - 3},80V226M${x + 3},80V226M${x + 9},80V226" stroke="${INKB}" stroke-width="1.8"/>`;
     return H(`<defs><radialGradient id="${id}" cx=".5" cy=".42" r=".6">${st(0, '#5a2c18') + st(.5, '#2c1a13') + st(1, '#17100d')}</radialGradient></defs><rect width="760" height="340" fill="url(#${id})"/><path d="M0,8H760M0,34H760" stroke="${TERRA}" stroke-width="2.4"/>${Z ? `<path d="${Z.key(3, 13, 39, 15.6)}" fill="none" stroke="${TERRA}" stroke-width="2.6"/>` : ''}

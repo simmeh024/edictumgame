@@ -32,7 +32,7 @@ function sandbox(ppn, { obs = false, lang = 'en' } = {}) {
     rgcBadge: () => { calls.badge++; }, rgcPaint: () => {}, refreshBell: () => { calls.bell++; },
     SG_SCOPE: {}, SG_WORDS: {}, SG_GEAR: {}, UX_SETTINGS: [], UI_D: {}, uiLang: () => lang,
     document: { addEventListener: (ev, f) => listeners.push([ev, f]), getElementById: () => null },
-    window: {},
+    window: { EDICTUM_PROBE: () => {} },
   };
   vm.createContext(ctx);
   vm.runInContext(`
@@ -81,28 +81,24 @@ test('the defence hand’s report: not read at all when off', () => {
   }
 });
 
-test('the chat: the Par Pari tab and the Chat button count none of its lines, and the Region tab none of its shout-outs', () => {
+test('the chat: the Par Pari tab and the Chat button count none of its lines; the region chat, which has none since 24 December 2026, is left alone', () => {
   const on = sandbox(undefined), mute = sandbox(1), off = sandbox(0);
   assert.equal(on.run('rgwUnread(RGPP)'), 7);
   assert.equal(on.run('rgwNamedUnread(RGPP)'), 1);
-  assert.equal(on.run('rgcUnread()'), 3, 'on: the shout-out counts');
   for (const b of [mute, off]) {
     assert.equal(b.run('rgwUnread(RGPP)'), 0);
     assert.equal(b.run('rgwNamedUnread(RGPP)'), 0);
     assert.equal(b.run('rgwUnread(RGF)'), 2, 'another chat is untouched');
     assert.equal(b.run('rgwUnread()'), 3, 'the world chat (no chat given) is untouched');
-    assert.equal(b.run('rgcUnread()'), 2, 'the unread shout-out is not counted; the old one never was');
   }
   /* a mention in the Par Pari chat: no pop-up, so no sound */
   for (const [b, want] of [[on, ['pp', 'world', 'region']], [mute, ['world', 'region']], [off, ['world', 'region']]]) {
     b.run("rgcNamed([],'pp');rgcNamed([],'world');rgcNamed([])");
     assert.deepEqual(b.calls.named, want);
   }
-  /* off, the region chat leaves the shout-outs out; muted, they are still there */
-  const ids = b => b.run('gmChatMix(RGC.list).map(m=>m.id).join()');
-  assert.equal(ids(on), 'a,b,c,d');
-  assert.equal(ids(mute), 'a,b,c,d');
-  assert.equal(ids(off), 'a,c');
+  assert.deepEqual(on.run('Object.keys(window.EDICTUM_PROBE.ppNtf||{}).join()'), 'ppNtf,ppNtfBell,ppNtfCard,PPN_SAY', 'what the browser suites read is all there');
+  assert.doesNotMatch(PART, /\b(rgcUnread|gmChatMix|rgcHear) ?=/, 'nothing of the region chat is wrapped here');
+  assert.doesNotMatch(PART.replace(/\/\*[\s\S]*?\*\//g, ''), /region chat|shout-out|discussion régionale|chat de tu región/, 'and the card no longer speaks of it');
 });
 
 test('Settings › Notifications: the Par Pari card, its three choices, the link to Chat, the gear, the search, Reset', () => {
