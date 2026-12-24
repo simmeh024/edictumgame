@@ -11,6 +11,7 @@
       "orpack"
     ]
   },
+  "xmasGift": { "from": "2026-12-24T10:00:00Z", "until": "2027-01-08T12:00:00Z" },
   "products": {
     "founder": {
       "name": "Founder’s Package",
@@ -718,6 +719,48 @@
         "pb-drummer",
         "of-scriptorium",
         "an-macabre"
+      ],
+      "giftable": true,
+      "optional": true
+    },
+    "floatpack": {
+      "name": "Floating World Pack",
+      "kind": "once",
+      "added": "2026-12-24",
+      "amount": 199,
+      "grants": [
+        "sh-paperfan",
+        "c-tanuki",
+        "e-papercrane",
+        "fp-greatwave",
+        "f-hangscroll",
+        "p-hempleaf",
+        "pn-pagoda",
+        "te-mist",
+        "tb-redbridge",
+        "hx-wisteria",
+        "pl-thirtysix",
+        "t-floatworld",
+        "cd-officesea",
+        "s-bowed",
+        "a-shallows",
+        "in-umbrella",
+        "ps-umbrella",
+        "m-curtain",
+        "lp-i-grasses",
+        "ls-fw-knot",
+        "lg-fw-bow",
+        "lm-cranepost",
+        "rp-sedgehat",
+        "rp-foxmask",
+        "cn-cranes",
+        "cm-kintsugi",
+        "cs-koban",
+        "np-lantern",
+        "mo-moonrabbits",
+        "pb-twocarp",
+        "of-teahouse",
+        "an-matsuri"
       ],
       "giftable": true,
       "optional": true

@@ -126,6 +126,18 @@ export const FOUNDER_GIFT = (() => {
   const g = CAT.founderGift || {}, until = Date.parse(g.until);
   return { until: Number.isFinite(until) ? until : 0, packs: (Array.isArray(g.packs) ? g.packs : []).filter(p => CAT.products[p] && CAT.products[p].kind === 'once' && p !== 'founder') };
 })();
+/* The Christmas present (25 December 2026): every nation, guests too, chooses one pack, free, once. The game offers it from
+   the player's own 25 December until the end of their 7 January, so the server takes a choice from the moment the 25th
+   begins anywhere (UTC+14) until the 7th has ended everywhere (UTC-12). Any one-off pack on sale at that moment, so never
+   the Founder's Package or the Chancery Club. The choice is kept in shopXGift/{uid}. */
+export const XMAS_GIFT = (() => {
+  const g = CAT.xmasGift || {}, t = v => { const x = Date.parse(v); return Number.isFinite(x) ? x : 0; };
+  return { from: t(g.from), until: t(g.until) };
+})();
+export const xmasPacks = now => GRANTABLE.filter(p => {
+  const P = CAT.products[p], from = Date.parse(P.from), until = Date.parse(P.until);
+  return !P.giftOnly && !(now < from) && !(now >= until);
+});
 /* Paddle's own libraries allow 5 seconds between signing and checking; a cold start can take longer than that, and a
    replayed notification changes nothing here (see above), so this allows five minutes */
 export const SIG_TOLERANCE = 300;
@@ -282,13 +294,15 @@ export function months(p) {
      fgift {p, at}: the pack a founder chose as the thank-you gift (shopFGift/{uid}), owned from then while the Founder's
            Package is; a payment for the same pack made after the choice is a second payment, and refunded (in a basket,
            that line only)
+     xgift {p, at}: the pack chosen as the Christmas present (shopXGift/{uid}), owned from then for good, on the same terms
+           as a pack an admin gave
      grants {p: at}: packs an admin gave for free (shopGrant/{uid}; GRANTABLE), each owned from when it was given, on the
            same terms as the founders' gift
-   → {owns: {founder?, idpack?: when paid}, fgift?: the pack the gift gave, granted: {p: when given, for the packs a grant gave}, vip: null | {until, from, runs: [{s, e}], per: [{s, e}], status, plan, cancelAt, renews, n, m, f},
+   → {owns: {founder?, idpack?: when paid}, fgift?: the pack the gift gave, xgift?: the pack the Christmas present gave, granted: {p: when given, for the packs a grant gave}, vip: null | {until, from, runs: [{s, e}], per: [{s, e}], status, plan, cancelAt, renews, n, m, f},
       gifts: [{p, from, t, txn}], refunds: [{txn, why, item?, p?}], cancels: [{sub, why}], notes: [{k, txn, t, st, p?}], cosmetics: [ids shown to other players]}
    A month of the Club given as a gift begins when it is paid, or where the membership already paid for ends; a month
    won begins the same way, after whatever is paid, given or granted, so it is never spent on days already covered. */
-export function entitlement({ txs = [], adjs = [], subs = {}, picks = {}, cases = {}, now, comp = null, prizes = [], shortPrizes = [], weekPrizes = [], fgift = null, grants = {}, founderDays = null }) {
+export function entitlement({ txs = [], adjs = [], subs = {}, picks = {}, cases = {}, now, comp = null, prizes = [], shortPrizes = [], weekPrizes = [], fgift = null, xgift = null, grants = {}, founderDays = null }) {
   const out = { owns: {}, granted: {}, vip: null, gifts: [], refunds: [], cancels: [], notes: [], cosmetics: [] };
   /* a checkout this server opened, or a renewal of a subscription one of those started */
   const valid = txs.filter(t => t.status === 'completed' && t.ok && (t.ck || t.sub && subs[t.sub]));
@@ -322,11 +336,17 @@ export function entitlement({ txs = [], adjs = [], subs = {}, picks = {}, cases 
     if (later) refund(o.t, 'duplicate', o.u);
     if (!o || later) { out.owns[fgift.p] = fgift.at; out.fgift = fgift.p; }
   }
+  /* the Christmas present: a payment for the pack made before it was chosen stands, and one made after is the second */
+  if (xgift && GRANTABLE.includes(xgift.p) && Number.isFinite(xgift.at) && xgift.at > 0 && out.fgift !== xgift.p) {
+    const o = owners[xgift.p], later = o && o.t.paid > xgift.at && refundState(o.t.id, adjs, o.u) !== 'rejected';
+    if (later) refund(o.t, 'duplicate', o.u);
+    if (!o || later) { out.owns[xgift.p] = xgift.at; out.xgift = xgift.p; }
+  }
   /* packs an admin gave for free: like the founders' gift, a payment for the pack made before it was given stands (the gift
      adds nothing), and one made after (a checkout left open) is the second payment, and refunded. A pack the founders' gift
      already gave is owned through that. */
   for (const [p, at] of Object.entries(grants && typeof grants === 'object' ? grants : {})) {
-    if (!GRANTABLE.includes(p) || !Number.isFinite(at) || at <= 0 || out.fgift === p) continue;
+    if (!GRANTABLE.includes(p) || !Number.isFinite(at) || at <= 0 || out.fgift === p || out.xgift === p) continue;
     const o = owners[p], later = o && o.t.paid > at && refundState(o.t.id, adjs, o.u) !== 'rejected';
     if (later) refund(o.t, 'duplicate', o.u);
     if (!o || later) { out.owns[p] = at; out.granted[p] = at; }

@@ -138,6 +138,7 @@
  {"suite":"milestone-1000","name":"The 1,000-nation gift, its six boxes: supplies, ten gold bars, a Club week, the Senate Chamber and the pieces","script":"test:milestone-1000","secs":73},
  {"suite":"gift-boxes","name":"The gift boxes seen from above: every box’s parts coloured","script":"test:gift-boxes","secs":6},
  {"suite":"new-year-gift","name":"The New Year 2027 gift: the pop-up at 00:01 on 1 January over fireworks, its five boxes, the New Year's Eve Gala office and everything else worn","script":"test:new-year-gift","secs":58},
+ {"suite":"christmas-day","name":"Christmas Day 2026: the gift-wrapped edict that opens by itself on the 25th, its four answers, the present to click open, one free pack from the Shop, and a guest buying with an email address","script":"test:christmas-day","secs":75},
  {"suite":"milestone-cz83","name":"The 8.3 billion citizens gift: its chat line and button, the box, 8.3 Billion, I Was Here and the Multitudo pattern","script":"test:milestone-cz83","secs":31},
  {"suite":"income-forecast","name":"The income forecast of works under way","script":"test:income-forecast","secs":28},
  {"suite":"ach-commit","name":"Achievements shown as done are recorded at the next decision","script":"test:ach-commit","secs":6},
@@ -251,5 +252,6 @@
  {"suite":"province-page","name":"The Provinces page: what needs you, one list, tabs, costs first, Undo, filling seats, and the sheet on a phone","script":"test:province-page","secs":33},
  {"suite":"retro-pack","name":"Retro Pack: thirty-five pieces of the seventies, the Sunken Lounge in Redecorate and Roller Rink in the Anthem Studio","script":"test:retro-pack","secs":37},
  {"suite":"idcard-pack","name":"Nation Identity Card Pack: the twenty pieces it grew by, four nation cards, the paper and its edge on the world map, the passport poster and the Visa Hall in Redecorate","script":"test:idcard-pack","secs":45},
- {"suite":"medieval-pack","name":"Medieval Pack: thirty-two pieces out of old books, the Scriptorium in Redecorate, Danse Macabre in the Anthem Studio, the strips and the wall on the map","script":"test:medieval-pack","secs":46}
+ {"suite":"medieval-pack","name":"Medieval Pack: thirty-two pieces out of old books, the Scriptorium in Redecorate, Danse Macabre in the Anthem Studio, the strips and the wall on the map","script":"test:medieval-pack","secs":46},
+ {"suite":"floating-world","name":"Floating World Pack: thirty-two pieces out of old woodblock prints, the Tea House in Redecorate, Summer Festival in the Anthem Studio, the mist and the red bridge on the map","script":"test:floating-world","secs":48}
 ]
