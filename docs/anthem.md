@@ -51,8 +51,8 @@ anthem is played (`anLoad`, 25 s time-out, retried on failure).
 - **Playing.** The AudioContext is created only after a tap. One anthem plays at a time (`ANP`). Leaving its page,
   closing the Studio or closing the tab stops it. Nothing ever plays by itself.
 
-Thirty-three styles (three of them the Club's, six opened by the Conservatory, one by the story Letters from Willow Street,
-four sold in the Shop's Saga, Retro, Medieval and Floating World Packs), fifteen atmospheres, twelve keys in major
+Thirty-four styles (three of them the Club's, six opened by the Conservatory, one by the story Letters from Willow Street,
+five sold in the Shop's Saga, Retro, Medieval, Floating World and State Banquet Packs), fifteen atmospheres, twelve keys in major
 or minor, four time signatures (the style's own, 6/8, 5/4, 7/8), thirty-three instruments (eight of them the Club's) and
 six lengths (60, 75 and 90 s the Club's).
 
@@ -86,9 +86,18 @@ six lengths (60, 75 and 90 s the Club's).
 - The six are marked **New** until 6 January 2027. No older recipe can hold them, so no adopted anthem changes. Their
   fingerprints are pinned in `test/anthem.test.mjs`.
 
+### Table Music (29 December 2026), from the Shop
+
+Piece `an-tablemusic` of the State Banquet Pack, under *State Banquet Pack* in the style list, last in `STYLES`, held in the
+Studio and by the server exactly as Skald's Hall is. A waltz at 156 a minute on whatever is on the table. The glasses, the pot,
+the castanets and the gong belong to the kit: `glass` in `ST` rings the tune of whichever instrument leads on tuned glasses
+(keys 96 to 127, two octaves over the note), the copper pot is key 47, the lobster's castanets 75 and the gong 52, which is
+struck at each chorus (`crk`) and on the last bar (`fin`). Without the kit it is a plain waltz. Nothing in the suggested band
+is the Club's. Version 2; no older anthem moves.
+
 ### Summer Festival (28 December 2026), from the Shop
 
-Piece `an-matsuri` of the Floating World Pack, under *Floating World Pack* in the style list, last in `STYLES`, held in the
+Piece `an-matsuri` of the Floating World Pack, under *Floating World Pack* in the style list, held in the
 Studio and by the server exactly as Skald's Hall is. A ring dance in four at 104 a minute: a bamboo flute (`flute`) over a
 strummed lute (`banjo`), a long zither (`koto`), great drums (`taiko`) and a hand bell that belongs to the kit (keys 81,
 ringing, and 80, stopped with a finger). Its tune keeps to five notes (`pent` in `ST`): the fourth and the seventh of the
