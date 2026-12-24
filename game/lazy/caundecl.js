@@ -13,7 +13,7 @@
   const name = (id, was) => esc(casName(id, was || ''));
 
   /* what it brings, from now on: {T: its times, bl: until when it counts against this nation (now for not at all), k: how
-     much faster the war wears it down, idle: until when a war with no battle counts against it} */
+     much faster the war wears it down} */
   function costs(now) {
     const C = K(), v = {}; for (const k of [...Object.values(C.CAS_CFG), ...Object.values(C.CAS_ND_CFG)]) v[k] = caCfg(k);
     return { T: C.casNdTimes(v, now, regMs), bl: C.casNdBlame(v, now, regMs), k: Number(v[C.CAS_ND_CFG.weary]) || 1 };
@@ -26,7 +26,7 @@
       ${k > 1 ? `<li>This war wears your people down <b>${k} times</b> as fast.</li>` : ''}
       ${bl > now ? `<li>It costs you your good name: the region sees an <b>Aggressor</b> until ${esc(fmtDate(bl))}.</li>` : ''}
       ${L.length ? `<li>${L.length === 1 ? 'Its ally' : 'Its allies'} ${esc(list(L))} will defend it.</li>` : ''}
-      <li>You can send ${nm} no casus belli before ${when(T.a)}.</li></ul>` : ''}
+      <li>You can send ${nm} no casus belli before ${when(T.a)}. With no battle by then, the war counts against your reputation too.</li></ul>` : ''}
       ${x ? wrGoalPicker(x) : ''}
       ${stop ? `<p class="war-msg" role="alert">${esc(stop)}</p>` : ''}
       <div class="row cas-foot"><button type="button" class="btn danger solid" id="cund-go" data-cund="go" data-id="${esc(id)}"${stop ? ' disabled' : ''}>Declare war without a cause</button><button type="button" class="btn" id="cund-cas" data-cund="cas" data-id="${esc(id)}">Send a casus belli instead…</button><button type="button" class="btn ghost" id="cas-close" data-cas="close">Cancel</button></div>`;

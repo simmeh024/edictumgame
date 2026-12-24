@@ -84,9 +84,9 @@ export function undeclNote(tx, db, uid, U, { reg, parts, sf, now, dueAdd }) {
 }
 
 /* told at once, best effort: the game shows it anyway */
-export async function undeclTell(db, list) {
+export async function undeclTell(db, list, now = Date.now()) {
   for (const c of list) try {
-    const { warWord } = await import('./letters.js'), left = Math.max(1, Math.round((c.w - Date.now()) / 60000)), span = left < 90 ? `${left} minutes` : `${Math.round(left / 30) / 2} hours`;
+    const { warWord } = await import('./letters.js'), left = Math.max(1, Math.round((c.w - now) / 60000)), span = left < 90 ? `${left} minutes` : `${Math.round(left / 30) / 2} hours`;
     await warWord(db, c.d, 'undecl', { by: c.un, nation: c.dn, at: c.w, title: `${c.un} is at war with you`,
       body: `${c.un} has declared war on you without a casus belli. Its first attack can set out in ${span}. You can attack it now.` });
   } catch (e) { console.warn('ca-undeclared word', c.id, String(e && e.message).slice(0, 200)); }
