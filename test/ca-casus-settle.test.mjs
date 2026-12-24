@@ -346,7 +346,7 @@ test('the page: the notices, the news, the factbook, the clock, and land not han
 
 test('the page: what the game’s other parts do for it', () => {
   const src = f => read('game/parts/js/' + f), land = src('0850-land-deals.js'), bases = src('2026-12-18-ca-bases.js');
-  assert.match(bases, /\{title:String\(x\.title\|\|''\),bl:n\(x\.bl\),wn:n\(x\.wn\)\}/, 'the reputation a bluff costs reaches the page');
+  assert.match(bases, /\{title:String\(x\.title\|\|''\),bl:n\(x\.bl\),wn:n\(x\.wn\),ag:n\(x\.ag\)\}/, 'the reputation a bluff costs reaches the page');
   assert.match(land, /f,cas:s\(d\.cas,40\)\};/); assert.match(land, /if\(!D\.cas\|\|D\.at\)|filter\(D=>!D\.cas\|\|D\.at\)/); assert.match(land, /towns&&towns\.has\(c\)\?\{ci:1\}/);
   assert.match(src('0100-notifications.js'), /e\.ci===1\?\{c:e\.c,t:e\.t,to:e\.to,fr:e\.fr,ci:1\}/); assert.match(src('0970-how-to-play-rebuilt.js'), /casTribs\(id,now\)/);
   assert.match(src('2026-12-23-ca-casus-honour.js'), /need:\(\)=>caHere\('ca1'\)&&caLvHere\('cb'\)/); assert.equal(C.CAS_TRIB, Number(src('0970-how-to-play-rebuilt.js').match(/TRIB_SHARE=([\d.]+)/)?.[1] ?? 0.15), 'as a surrender’s');

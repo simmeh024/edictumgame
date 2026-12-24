@@ -1378,6 +1378,10 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
     nation's casus belli leaves no time to answer and its war has begun, with the same grant as the first scenario. The
     tester sees the pop-up a player finds who comes back to a war. Refused as "Start a war with me" is, and when there has
     been a casus belli between the two lately (`fr_scen_casus`).
+  - **Declare war on me without a cause** (#843, [ca-undeclared.md](ca-undeclared.md)): the computer nation declares war
+    without a casus belli, with the same grant as the first scenario. The tester sees the pop-up, the countdown to its first
+    attack and the headline. The countdown is a player's: the computer nation's own strikes do not wait for it. Refused as
+    the one above is.
   - **Answer my casus belli** (#842): the computer nation answers the one the tester sent it, with an apology as its
     counter-offer. Refused while none of the tester's to it stands, or once it has been answered (`fr_scen_casus`).
   - **Offer me a pact:** the computer nation offers a treaty (non-aggression by default; trade, research or joint

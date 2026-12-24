@@ -115,7 +115,7 @@ function cabFollow(){
     CAB.mine=qs.docs.map(d=>Object.assign({},d.data(),{id:d.id})).filter(b=>Number.isInteger(b.c)).sort((a,b)=>(a.at||0)-(b.at||0));drawn();cabSettleSoon();cabDue();},
     ()=>{CAB.err='Your bases could not be read just now.';}));
   CAB.off.push(S.db.collection('caPublic').where('reg','==',reg).as('ca.base-map').onSnapshot(qs=>{CAB.reads++;if(CAB.key!==key)return;
-    CAB.pub=new Map(qs.docs.map(d=>{const x=d.data()||{};return [d.id,Array.isArray(x.bases)?x.bases:[]];}));CAB.sum=new Map(qs.docs.map(d=>{const x=d.data()||{},n=v=>typeof v==='number'&&Number.isFinite(v)?v:0;return [d.id,{title:String(x.title||''),bl:n(x.bl),wn:n(x.wn)}];}));drawn();},
+    CAB.pub=new Map(qs.docs.map(d=>{const x=d.data()||{};return [d.id,Array.isArray(x.bases)?x.bases:[]];}));CAB.sum=new Map(qs.docs.map(d=>{const x=d.data()||{},n=v=>typeof v==='number'&&Number.isFinite(v)?v:0;return [d.id,{title:String(x.title||''),bl:n(x.bl),wn:n(x.wn),ag:n(x.ag)}];}));drawn();},
     ()=>{CAB.err='The region’s bases could not be read just now.';}));
 }
 shell=(f=>function(){try{cabFollow();}catch(e){}return f.apply(this,arguments);})(shell);

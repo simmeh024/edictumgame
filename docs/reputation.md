@@ -7,6 +7,7 @@ judged from its last 30 days using only what every player and the server can see
 | Label | When (first that fits wins) | Treaty with a computer nation |
 |---|---|---|
 | Oathbreaker | broke a treaty in the last 30 days | refused for 30 days (as before) |
+| Aggressor | began a war without a casus belli, for the days set in the portal (`caPublic/{uid}.ag`, [ca-undeclared.md](ca-undeclared.md); only where Citadel Ares 1 is on) | needs 10 more affinity |
 | Warmonger | declared war 3 times, or twice without making peace | needs 10 more affinity |
 | Sabre-Rattler | sent a casus belli that ended without a battle, for 30 days (`caPublic/{uid}.bl`, [ca-casus.md](ca-casus.md); only where Citadel Ares 1 is on) | needs 10 more affinity |
 | Peacemaker | made peace twice, declared no war | needs 5 less |

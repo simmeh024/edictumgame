@@ -504,11 +504,11 @@ HELP_EXT.push({k:'nationpage',t:'Your nation page, as others see it',body:n=>`<p
    reputation.test.mjs checks that the two agree), and the Treaties tab's forecast uses the same numbers. */
 /* ── rep: the rules ── */
 const REP_WIN=30*DAY,REP_GIFT_WIN=14*DAY,REP_KEEP_AGE=14*DAY,REP_NEW=7*DAY;
-const REP_KEYS=['oath','sanc','war','bluff','peace','ally','keeper','generous','connected','new','iso','steady'];
-const REP_NAME={oath:'Oathbreaker',sanc:'Sanctions Breaker',war:'Warmonger',bluff:'Sabre-Rattler',peace:'Peacemaker',ally:'Steadfast Ally',keeper:'Treaty Keeper',
+const REP_KEYS=['oath','sanc','aggr','war','bluff','peace','ally','keeper','generous','connected','new','iso','steady'];
+const REP_NAME={oath:'Oathbreaker',sanc:'Sanctions Breaker',aggr:'Aggressor',war:'Warmonger',bluff:'Sabre-Rattler',peace:'Peacemaker',ally:'Steadfast Ally',keeper:'Treaty Keeper',
   generous:'Generous',connected:'Well Connected',new:'Untested',iso:'Isolationist',steady:'Steady'};
-const REP_NEED={oath:0,sanc:10,war:10,bluff:10,peace:-5,ally:-5,keeper:-5,generous:-5,connected:-5,new:0,iso:0,steady:0};
-function repFacts(rec,treaties,id,now,bl){
+const REP_NEED={oath:0,sanc:10,aggr:10,war:10,bluff:10,peace:-5,ally:-5,keeper:-5,generous:-5,connected:-5,new:0,iso:0,steady:0};
+function repFacts(rec,treaties,id,now,bl,ag){
   rec=rec&&typeof rec==='object'?rec:{};const num=v=>Number(v)||0,arr=v=>Array.isArray(v)?v:[];
   const fd=num(rec.founded),inWin=(t,w)=>{t=num(t);return t>0&&t<=now&&now-t<w;};
   const T=arr(treaties).filter(t=>t&&Array.isArray(t.p)&&t.p.includes(id)&&!(t.f&&t.f[id]&&fd&&num(t.f[id])!==fd));
@@ -525,11 +525,12 @@ function repFacts(rec,treaties,id,now,bl){
   const ems=rec.ems&&typeof rec.ems==='object'&&!Array.isArray(rec.ems)?rec.ems:{};
   const missions=Object.values(ems).filter(m=>m&&typeof m==='object'&&num(m.l)>=1).length;
   const sbreak=arr(rec.sxb).filter(b=>b&&typeof b==='object'&&inWin(b.t,REP_WIN)).length;
-  return {broke,kept,live:live.length,wars,peace,gifts,given,pledges,calls,missions,sbreak,bluff:num(bl)>now?1:0,age:fd?Math.max(0,now-fd):0};
+  return {broke,kept,live:live.length,wars,peace,gifts,given,pledges,calls,missions,sbreak,bluff:num(bl)>now?1:0,aggr:num(ag)>now?1:0,age:fd?Math.max(0,now-fd):0};
 }
 function repKey(f){
   if(f.broke)return 'oath';
   if(f.sbreak)return 'sanc';
+  if(f.aggr)return 'aggr';
   if(f.wars>=3||(f.wars>=2&&!f.peace))return 'war';
   if(f.bluff)return 'bluff';
   if(f.peace>=2&&!f.wars)return 'peace';
@@ -542,18 +543,19 @@ function repKey(f){
   return 'steady';
 }
 /* ── rep: the page ── */
-const REP_TONE={oath:'down',sanc:'down',war:'down',bluff:'down',peace:'up',ally:'up',keeper:'up',generous:'up',connected:'up',new:'',iso:'cool',steady:''};
+const REP_TONE={oath:'down',sanc:'down',aggr:'down',war:'down',bluff:'down',peace:'up',ally:'up',keeper:'up',generous:'up',connected:'up',new:'',iso:'cool',steady:''};
 /* a player's nation's reputation now ({k, f}); computer nations have none */
 function repNation(id,now){
   const x=findNation(id);if(!x||x.npc||!x.n)return null;now=now||Date.now();
   const trs=[];try{for(const T of TY.docs.values())if(Array.isArray(T.p)&&T.p.includes(id))trs.push(T);}catch(e){}
-  const f=repFacts(x.n,trs,id,now,typeof casBluff==='function'?casBluff(id):0);return {k:repKey(f),f};
+  const f=repFacts(x.n,trs,id,now,typeof casBluff==='function'?casBluff(id):0,typeof cundBlame==='function'?cundBlame(id):0);return {k:repKey(f),f};
 }
 const repPl=(v,one,many)=>`${v} ${v===1?one:many}`;
 function repWhy(k,f){
   return ({oath:`Broke ${f.broke===1?'a treaty':f.broke+' treaties'} in the last 30 days.`,
     sanc:`Went on trading with a nation the Assembly had put under sanctions, in the last 30 days.`,
     war:`Declared war ${repPl(f.wars,'time','times')} in the last 30 days${f.peace?`, and made peace ${repPl(f.peace,'time','times')}`:''}.`,
+    aggr:'Began a war without a casus belli.',
     bluff:'Sent a casus belli that ended without a battle.',
     peace:`Made peace ${repPl(f.peace,'time','times')} in the last 30 days, and declared no war.`,
     ally:`Answered ${repPl(f.calls,'call','calls')} to arms in the last 30 days.`,
@@ -600,7 +602,7 @@ vsAdd('rep',(x,now)=>{
 HELP_EXT.push({k:'reputation',t:'Reputation',body:()=>`<p>Every player’s nation has a reputation that the whole region can see, on its page and in Relations, judged from its last 30 days. The first that fits is the one it has:</p>
   <ul><li><b>Oathbreaker</b>: broke a treaty. Computer nations sign nothing with it for 30 days.</li>
   <li><b>Warmonger</b>: declared war three times, or twice without making peace. Computer nations ask 10 more affinity before signing a treaty.</li>
-${typeof caHere==='function'&&caHere('ca1')?`<li><b>Sabre-Rattler</b>: sent a casus belli that ended without a battle. Computer nations ask 10 more affinity before signing a treaty.</li>`:''}
+${typeof caHere==='function'&&caHere('ca1')?`<li><b>Aggressor</b>: began a war without a casus belli. <b>Sabre-Rattler</b>: sent a casus belli that ended without a battle. Computer nations ask 10 more affinity of each before signing a treaty.</li>`:''}
   <li><b>Peacemaker</b>: made peace twice and declared no war. <b>Steadfast Ally</b>: answered two calls to arms. <b>Treaty Keeper</b>: has two treaties in force for two weeks or more. <b>Generous</b>: six gifts in two weeks (thanks and alliance treasury gifts count). <b>Well Connected</b>: two missions abroad. Computer nations ask 5 less affinity of each.</li>
   <li><b>Untested</b>: founded less than a week ago. <b>Isolationist</b>: no treaty, gift, mission or war in the last month. <b>Steady</b>: none of these.</li></ul>`});
 function repProbe(){return {REP_KEYS,REP_NAME,REP_NEED,repFacts,repKey,repNation,repWhy,repEffect,repNeedOf};}

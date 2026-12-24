@@ -174,7 +174,7 @@ has it send one with no time to answer, with its war begun.
 The save that starts a war with a player's nation (`functions/civic.js` settleSave, `casusWars`) needs a casus belli of
 the two in its phase *ready*, whoever sent it. The server's clock decides, with 5 seconds to spare before and a minute
 after. Without one the save is refused: in the protection's words where the nation may not be attacked at all, with
-`ca_war_casus` otherwise. The game takes the war back out of the record and sends the rest again (`cpwRefused`).
+`ca_war_casus` otherwise. A save that says so begins a war without one, at a price ([ca-undeclared.md](ca-undeclared.md)). The game takes the war back out of the record and sends the rest again (`cpwRefused`).
 
 - Who may attack whom was judged when it was sent, and is not judged again. The war is noted as one that started legally
   (`caForces/{uid}/dec/{foe}`), so its marches set out.
@@ -201,7 +201,8 @@ It is sealed in the sender's ledger as the record `casus` with `v` 0 (`v` 1 when
 ## The document
 
 `caCasus/{id}`, read by everyone of the region's database and written by the server alone: `{v, t, reg, p, u, un, d, dn,
-r, m, at, w, x, a, st, live, open, cv, due, aw?, ws?, nw?, bt?, wt?, wb?, npc?, o?, g?, hon?, brk?}`. `o` is the counter-offer `{m, at, l?,
+r, m, at, w, x, a, st, live, open, cv, due, aw?, ws?, nw?, bt?, wt?, wb?, npc?, o?, g?, hon?, brk?, nd?}`. `nd` is true for a war begun without one (#843): no reason, no demands, and `w`
+is when its attacker's first attack may set out.  `o` is the counter-offer `{m, at, l?,
 pay?}` and `g` what was agreed `{m, at, o?, l?, pay?, te?, h?, ok?}`: `l` the land deal, `te` the end of the tribute, `h`
 that it can earn the honour, `ok` when it was kept. `p` is the pair, `u` the sender and `d` the other side,
 with their names as they were. `live` is true while its time runs, and until `a` once it is settled: the whole region follows those. `open` is true until
@@ -246,7 +247,7 @@ To do before Citadel Ares 1 is switched on in the real regions (the run book of 
 
 ## Not in it
 
-An attack without one (#843); how wars end (#844); refits and bases on Hold from the pop-up (#821, #860).
+How wars end (#844); refits and bases on Hold from the pop-up (#821, #860).
 
 ## Tests
 
