@@ -1,0 +1,47 @@
+/* Par Pari's middle way (24 December 2026; game/lazy/parpari.js, docs/par-pari.md › The middle): the blue edge of a Middle
+   card, its target line with both nations' numbers on it, the bullseye, the fourth theme card, and the board of the
+   most average nations. */
+.prp-k-mid{--prp-edge:#2f7f9e}
+.ppc-chip.ppc-k-mid{border-top-color:#2f7f9e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .prp-k-mid{--prp-edge:#5fb3d1}:root:not([data-theme="light"]) .ppc-chip.ppc-k-mid{border-top-color:#5fb3d1}}
+:root[data-theme="dark"] .prp-k-mid{--prp-edge:#5fb3d1}
+:root[data-theme="dark"] .ppc-chip.ppc-k-mid{border-top-color:#5fb3d1}
+/* the target line: 0 to 100, the middle marked */
+.prm-line{position:relative;display:block;flex:none;width:calc(100% - 14px);height:6px;margin:5px 7px 4px;border-radius:999px;
+  background:linear-gradient(90deg,var(--rule-2),color-mix(in srgb,var(--prp-edge) 78%,var(--sheet)) 50%,var(--rule-2))}
+.prm-mid{position:absolute;top:-4px;bottom:-4px;left:50%;width:2px;margin-left:-1px;border-radius:1px;background:var(--ink)}
+.prm-at{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border:2px solid var(--sheet);border-radius:50%;background:var(--ink-3);box-shadow:0 0 0 1px var(--ink-2)}
+.prm-at.me{background:var(--prp-edge)}
+.prm-at.won{box-shadow:0 0 0 2px var(--accent),0 0 9px 1px var(--accent)}
+.prm-at.bull{width:18px;height:18px;margin:-9px 0 0 -9px;border:0;background:none;box-shadow:none}
+.prm-at.bull svg,.prm-bi svg{display:block;width:100%;height:100%}
+.prm-at.bull.won{border-radius:50%;box-shadow:0 0 9px 2px #d4a017}
+.prm-off{font-family:var(--f-body,inherit);font-size:11px;font-weight:500;line-height:1.25;white-space:nowrap;color:var(--ink-2)}
+.prm-off.bull{padding:0 7px;border-radius:999px;background:linear-gradient(135deg,#f6d365,#d4a017);color:#3b2a00;font-weight:700}
+.prm-bi{display:inline-block;width:16px;height:16px;vertical-align:-3px}
+/* a hand with Middle cards is taller, all five cards alike: the line and the distance come below the number */
+.prm-hand .prp-card{min-height:304px}
+@media (min-width:421px) and (max-width:540px){.prm-hand .prp-card{min-height:328px}}
+/* the theme's mark on a card lies over the edge of its picture, not half behind it */
+.prp-face>.prt-cb.prt-cb.prt-cb.prt-cb{z-index:2}
+/* a card in a match: the line under the card's name, the distances under the numbers */
+.prm-pc .prm-line{grid-column:2;width:min(100% - 14px,260px);margin-top:8px}
+.prm-pc .prm-off{display:block;margin-top:1px}
+.prm-pc .prm-off.bull{display:inline-block}
+/* the themes offered: four in a row, two by two where the page is narrower, one under another on a phone (as before) */
+.prt-offer{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:1080px){.prt-offer{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:620px){.prt-offer{grid-template-columns:1fr}}
+.prt-ev-mid .prt-hd{border-bottom:3px solid var(--prt-b)}
+.prm-dia{margin-right:5px;font-size:.72em;font-style:normal;vertical-align:.12em;color:var(--prt-t)}
+/* a Middle card's board: the card's own name on the line below when both do not fit */
+.prb-card.prp-k-mid h3{flex-wrap:wrap}
+/* the most average nation in the world */
+.prm-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:10px 0 12px;padding:12px 16px;border:2px solid #c9a227;border-radius:14px;background:var(--sheet)}
+.prm-top>div{flex:1 1 200px;min-width:0}
+.prm-top p{margin:0}
+.prm-top-h{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.prm-top-n{font-family:var(--f-display);font-size:21px;line-height:1.25}
+.prm-top-n .prb-rg{font-family:var(--f-body,inherit);font-size:13px}
+.prm-top-v{font-size:13px;color:var(--ink-2)}
+.prm-top-v b{font-size:24px;color:var(--ink)}

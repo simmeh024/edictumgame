@@ -190,7 +190,7 @@ test('another ladder: opened at its top, to look at only', async () => {
   assert.match(h, /data-prp="bg" data-g="2" aria-pressed="true"/);
 });
 
-test('a challenge: from the row to the three themes and the cards, sent with the nation; the match says so, and leads back to the ladder', async () => {
+test('a challenge: from the row to the four themes and the cards, sent with the nation; the match says so, and leads back to the ladder', async () => {
   const hand = ppThemeCards(TH), picks = [1, 3];
   const by = i => picks.includes(i) ? 'a' : i === 4 ? 'lot' : 'b', take = (id, a) => { const c = ppCard(id); return a === c.up ? [70, 40] : [40, 70]; };
   const c = [...picks, 0, 2, 4].map(i => { const [va, vb] = take(hand[i], by(i) !== 'b'); return { c: hand[i], by: by(i), va, vb, w: ppTake(hand[i], va, vb) }; });

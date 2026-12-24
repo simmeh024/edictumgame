@@ -9,7 +9,7 @@ const {} = G;
    copy is not current). Only plain `export const` and `export function` here.
    The deck is the nation's twenty stats and six figures the game works out from them (PP_FIGS: Government Approval,
    Public Debt, Inflation, Unemployment, Rule of Law, Currency Prestige), each with two faces: Most (the higher number
-   wins) and Least (the lower).
+   wins) and Least (the lower). The twenty stats have a third, Middle: the number nearest PP.MIDDLE (50) wins.
    Every week has one hand of five, the same everywhere (ppHand). Each nation lays two cards, the Lot draws one of the
    rest, and each card in play is a point to the nation with the better number (ppResolve). Seals move with the result
    (ppSettle) and say the group, Paper to Porphyry (ppGroup). The preseason runs from PP.START to Season I (PP.S1);
@@ -56,6 +56,8 @@ const PP = Object.freeze({
   UPSET: 150,                      // a win against a nation this many Seals above is an upset (The Underdog, the staff's count)
   CUP_MIN: 10,                     // matches against other regions a region needs in a week to stand in the Regional Cup
   BOARD: 100, BOARD_G: 25, BOARD_R: 25, BOARD_C: 10, HALL: 10, // the boards' lengths: world, group, region, card; the Hall
+  MIDDLE: 50,                      // what a Middle card is measured from (the owner, 24 December 2026: "always 50")
+  BOARD_A: 25,                     // the board of the most average nations in the world (ppAverage)
   BOARD_T: 10,                     // a theme's board: the nations with the most wins in it this week
   AGES: 0.04,                      // the chance the Lot's theme is a Golden Age, and again a Dark Age (ppOffer)
   MASTER: Object.freeze([10, 25, 50]), // wins in a theme for its bronze, silver and gold laurel; the gold one gives its title
@@ -83,9 +85,15 @@ const PP_TOP = PP_GROUPS.length - 1;
 const PP_VICTOR = PP_TOP + 1;
 const PP_GROUP_SEALS = PP.DIV * PP.DIVS;
 /* the feats a match can show on a winner's record (fx; › Achievements): a win in sudden death, 5–0, against a nation
-   PP.UPSET or PP.GIANT Seals above, after losing both of its own picks, and the day's PP.TICKETS attacks all won */
-const PP_FEAT = Object.freeze({ sd: 1, sweep: 2, upset: 4, giant: 8, back: 16, day: 32 });
-const PP_FEAT_ALL = 63;
+   PP.UPSET or PP.GIANT Seals above, after losing both of its own picks, the day's PP.TICKETS attacks all won, and with a
+   bullseye (a Middle card played with a number of exactly PP.MIDDLE) */
+const PP_FEAT = Object.freeze({ sd: 1, sweep: 2, upset: 4, giant: 8, back: 16, day: 32, bull: 64 });
+const PP_FEAT_ALL = 127;
+/* the middle way's themes on the nation's own figures (ppHonours f), beside the feats: a win in each, and its gold laurel.
+   They are read from the record's themes (tr), never kept in fx; PP_HO_ALL is every bit n.ppo's f may have */
+const PP_MID_WON = Object.freeze({ mean: 128, fence: 256, subura: 512 });
+const PP_MID_GOLD = Object.freeze({ mean: 1024, fence: 2048, subura: 4096 });
+const PP_HO_ALL = 8191;
 /* the stats, in the game's STAT_KEYS order, and which way each is good (STATS g: 1 good, -1 bad, 0 a stance) */
 const PP_STATS = Object.freeze(['civil', 'econ', 'pol', 'wealth', 'equal', 'health', 'edu', 'safety', 'crime', 'env', 'relig', 'cons', 'happy', 'mil', 'corrupt', 'tax', 'culture', 'tour', 'sci', 'weird']);
 const PP_G = Object.freeze({ civil: 1, econ: 0, pol: 1, wealth: 1, equal: 1, health: 1, edu: 1, safety: 1, crime: -1, env: 1, relig: 0, cons: 0, happy: 1, mil: 0, corrupt: -1, tax: 0, culture: 1, tour: 1, sci: 1, weird: 0,
@@ -95,6 +103,10 @@ const PP_MOST = Object.freeze({ civil: 'Most Liberal', econ: 'Most Free-Market',
   appr: 'Most Popular Governments', debt: 'Deepest in Debt', infl: 'Highest Inflation', unemp: 'Most Jobless', law: 'Strongest Rule of Law', prest: 'Strongest Currencies' });
 const PP_LEAST = Object.freeze({ civil: 'Fewest Civil Rights', econ: 'Most State-Run', pol: 'Least Democratic', wealth: 'Poorest Citizens', equal: 'Most Unequal Incomes', health: 'Sickest Citizens', edu: 'Least Schooled', safety: 'Most Dangerous Streets', crime: 'Lowest Crime Rates', env: 'Most Polluting', relig: 'Most Secular', cons: 'Most Progressive', happy: 'Gloomiest Citizens', mil: 'Most Pacifist', corrupt: 'Cleanest Governments', tax: 'Lowest Taxes', culture: 'Least Cultured', tour: 'Fewest Tourists', sci: 'Least Advanced', weird: 'Most Ordinary',
   appr: 'Least Popular Governments', debt: 'Least Indebted', infl: 'Most Stable Prices', unemp: 'Fullest Employment', law: 'Most Lawless', prest: 'Weakest Currencies' });
+/* the Middle face of a stat (docs/par-pari.md › The middle): the owner, 24 December 2026, for nations that are average in
+   everything. The figures have none: Inflation and Unemployment never come near the middle of their range, and a
+   currency not rated yet counts as 50, which would be a bullseye for nothing */
+const PP_MID = Object.freeze({ civil: 'Neither Free nor Bound', econ: 'Most Mixed Economies', pol: 'Half Democratic', wealth: 'Neither Rich nor Poor', equal: 'Middling Incomes', health: 'Middling Health', edu: 'Average Marks', safety: 'Fairly Safe Streets', crime: 'Average Crime Rates', env: 'Half Green', relig: 'Moderately Devout', cons: 'Middle of the Road', happy: 'Neither Glad nor Gloomy', mil: 'Moderately Armed', corrupt: 'Average Corruption', tax: 'Middling Taxes', culture: 'Middlebrow Culture', tour: 'A Fair Few Tourists', sci: 'Neither Ahead nor Behind', weird: 'Averagely Odd' });
 /* the stat's own name, for the card's small print */
 const PP_STAT_NAME = Object.freeze({ civil: 'Civil Rights', econ: 'Economic Freedom', pol: 'Political Freedom', wealth: 'Prosperity', equal: 'Income Equality', health: 'Public Health', edu: 'Education', safety: 'Safety', crime: 'Crime', env: 'Eco-Friendliness', relig: 'Religiousness', cons: 'Social Conservatism', happy: 'Happiness', mil: 'Militarism', corrupt: 'Corruption', tax: 'Income Tax', culture: 'Culture', tour: 'Tourism', sci: 'Science & Technology', weird: 'Weirdness',
   appr: 'Government Approval', debt: 'Public Debt', infl: 'Inflation', unemp: 'Unemployment', law: 'Rule of Law', prest: 'Currency Prestige' });
@@ -158,14 +170,20 @@ function ppSeason(now) {
 const ppDay = now => Math.floor(now / PP.DAY);
 const ppOpen = now => ppWeek(now) >= 0;
 
-/* a card's id is its stat and its face: 'wealth+' (Most) or 'corrupt-' (Least) */
+/* a card's id is its stat and its face: 'wealth+' (Most), 'corrupt-' (Least) or 'tax=' (Middle: mid, a stat's only).
+   Of a card that is mid, up is false and says nothing: ask mid first */
 function ppCard(id) {
-  const m = typeof id === 'string' ? /^([a-z]+)([+-])$/.exec(id) : null;
+  const m = typeof id === 'string' ? /^([a-z]+)([+=-])$/.exec(id) : null;
   if (!m || !Object.prototype.hasOwnProperty.call(PP_G, m[1])) return null;
-  const s = m[1], up = m[2] === '+';
+  const s = m[1], up = m[2] === '+', mid = m[2] === '=';
+  if (mid) return Object.prototype.hasOwnProperty.call(PP_MID, s) ? { id, s, up, mid: true, t: PP_MID[s], n: PP_STAT_NAME[s], kind: 'mid' } : null;
   return { id, s, up, t: up ? PP_MOST[s] : PP_LEAST[s], n: PP_STAT_NAME[s], kind: ppKind(s, up) };
 }
-/* what winning the card means: good (gold edge), bad (red) or a stance (purple) */
+/* how far a number stands from the middle, one decimal; a bullseye: a Middle card's number exactly on it */
+const ppOff = v => Math.round(Math.abs((+v || 0) - PP.MIDDLE) * 10) / 10;
+const ppBull = (id, v) => { const c = ppCard(id); return !!(c && c.mid) && ppOff(v) === 0; };
+/* what winning the card means: good (gold edge), bad (red) or a stance (purple); a Middle card is of a kind of its own
+   (mid, blue) */
 function ppKind(s, up) {
   const g = PP_G[s];
   return g === 0 ? 'stance' : (g > 0) === up ? 'good' : 'bad';
@@ -212,15 +230,19 @@ function ppVal(s, stat) {
   if (!Number.isFinite(v)) v = PP_FIGS.includes(stat) ? ppFigs(s)[stat] : 50;
   return Math.round(Math.max(0, Math.min(ppMax(stat), v)) * 10) / 10;
 }
-/* who takes a card: 'a', 'b' or '' when the numbers are equal */
+/* who takes a card: 'a', 'b' or '' when the numbers are equal; on a Middle card, when they are as far from the middle (45
+   and 55, or two bullseyes) */
 function ppTake(id, va, vb) {
   const c = ppCard(id);
+  if (c && c.mid) { const a = ppOff(va), b = ppOff(vb); return a === b ? '' : a < b ? 'a' : 'b'; }
   if (!c || va === vb) return '';
   return (va > vb) === c.up ? 'a' : 'b';
 }
+/* by how much a card was taken: how far the two numbers lie apart, or on a Middle card their distances from the middle */
+const ppGap = (id, va, vb) => { const c = ppCard(id); return Math.round((c && c.mid ? Math.abs(ppOff(va) - ppOff(vb)) : Math.abs((+va || 0) - (+vb || 0))) * 10) / 10; };
 /* how strong a nation is on a card, for its automatic defence hand: its number, or 100 less it on a Least card (a
-   figure's number as a share of its range, ppMax) */
-const ppStrength = (id, s) => { const c = ppCard(id); if (!c) return 0; const v = ppVal(s, c.s) * 100 / ppMax(c.s); return c.up ? v : 100 - v; };
+   figure's number as a share of its range, ppMax); on a Middle card 100 on the middle, 0 at either end */
+const ppStrength = (id, s) => { const c = ppCard(id); if (!c) return 0; const v = ppVal(s, c.s) * 100 / ppMax(c.s); return c.mid ? 100 - 2 * ppOff(v) : c.up ? v : 100 - v; };
 /* the defence hand of a nation that set none: its two strongest cards (the first of equals) */
 function ppAuto(hand, s) {
   return hand.map((id, i) => [i, ppStrength(id, s)]).sort((x, y) => y[1] - x[1] || x[0] - y[0]).slice(0, PP.PICKS).map(x => x[0]).sort((x, y) => x - y);
@@ -236,7 +258,8 @@ function ppPicks(p) {
 /* A match. hand: the week's cards; pa, pb: each side's two picks; sa, sb: each side's stats; rnd: the Lot's random.
    The cards turn in this order: a's picks, b's picks, a card both picked (a Face-off, once), then the Lot, one of the
    cards nobody picked. Still level: sudden death, the hand's other unplayed cards and then the rest of the deck, one
-   at a time, until one side leads, at most PP.MAX_CARDS cards in all. Returns {c: [{c, by, va, vb, w}], sa, sb, win}. */
+   at a time, until one side leads, at most PP.MAX_CARDS cards in all. In a hand of Middle cards only (the Golden Mean, the
+   Fence) the rest of the deck is the other stats' Middle cards. Returns {c: [{c, by, va, vb, w}], sa, sb, win}. */
 function ppResolve({ hand, pa, pb, sa, sb, rnd }) {
   const c = [];
   let A = 0, B = 0;
@@ -255,7 +278,8 @@ function ppResolve({ hand, pa, pb, sa, sb, rnd }) {
   if (A === B) {
     const left = ppShuffle(rest.filter(i => i !== lot), rnd).map(i => hand[i]);
     const used = new Set(hand.map(id => ppCard(id).s));
-    const deck = ppShuffle(PP_DECK.filter(s => !used.has(s)), rnd).map(s => s + (rnd() < PP.MOST ? '+' : '-'));
+    const mids = hand.every(id => ppCard(id).mid);
+    const deck = ppShuffle((mids ? PP_STATS : PP_DECK).filter(s => !used.has(s)), rnd).map(s => s + (mids ? '=' : rnd() < PP.MOST ? '+' : '-'));
     for (const id of [...left, ...deck]) {
       if (A !== B || c.length >= PP.MAX_CARDS) break;
       play(id, 'sd');
@@ -317,7 +341,7 @@ function ppChallenge(me, opp) {
    rank-up, [the preseason, Season I, Season II] (PP_RUNGS). It is read from the season's highest Seals (hi) too, so a nation that
    climbed before the rewards came has them, and never goes down. rc, in the same shape: the highest rank whose Club
    reward the nation has unlocked (PP_CLUB_RUNGS, ppClubRise), written by the server alone */
-const PP_CARD_ID = /^[a-z]+[+-]$/;
+const PP_CARD_ID = /^[a-z]+[+=-]$/;
 function ppRecord(L) {
   const o = L && typeof L === 'object' ? L : {}, n = v => Number.isFinite(+v) && +v >= 0 ? Math.floor(+v) : 0;
   const ls = o.ls && typeof o.ls === 'object' ? { k: n(o.ls.k), g: Math.min(PP_TOP, n(o.ls.g)), s: n(o.ls.s), w: n(o.ls.w), l: n(o.ls.l), d: n(o.ls.d) } : null;
@@ -559,7 +583,7 @@ function ppWhy(c, win) {
 function ppNearest(c, side) {
   if (!Array.isArray(c) || (side !== 'a' && side !== 'b')) return -1;
   let best = -1, gap = Infinity;
-  c.forEach((x, i) => { if (x && x.w && x.w !== side) { const g = Math.abs((+x.va || 0) - (+x.vb || 0)); if (g < gap) { gap = g; best = i; } } });
+  c.forEach((x, i) => { if (x && x.w && x.w !== side) { const g = ppGap(x.c, x.va, x.vb); if (g < gap) { gap = g; best = i; } } });
   return best;
 }
 /* a record's cards, the most played first: {c: card, t: taken, l: lost, e: level, p: its own pick, n: played, r: the
@@ -596,8 +620,10 @@ function ppCupTable(r) {
    events: Saturnalia (17 to 23 December, the world upside down: the Emperor's Court with every card on its other face),
    and a Golden Age (five good cards) or a Dark Age (five bad ones), which the Lot draws now and then. Each of the twelve
    and Saturnalia keeps the week's hand's rule (a good card, one or two bad ones and a stance; test/par-pari.test.mjs).
-   Before each attack three themes are offered (ppOffer): the theme of the day (the same for every nation), the home
-   theme of the player's region, and one the Lot draws, never the theme the nation attacked in last. The attacker
+   Three more are the middle way (PP_MIDS; docs/par-pari.md › The middle; the owner, 24 December 2026), for nations that are
+   average in everything: the Golden Mean and the Fence have nothing but Middle cards, the Subura two of them.
+   Before each attack four themes are offered (ppOffer): the theme of the day (the same for every nation), the home
+   theme of the player's region, one the Lot draws, and one of the middle way, never the theme the nation attacked in last. The attacker
    chooses one and lays two of its cards; the defender plays the two it chose for that theme, or its two strongest
    (ppAuto). tone: the theme's two colours [deep, light]; line: its opening line. */
 const theme = (k, n, line, ev, tone, cards, v = 1) => Object.freeze({ k, n, line, ev, tone: Object.freeze(tone), c: Object.freeze(cards.map(x => x[0])), cn: Object.freeze(cards.map(x => x[1])), v });
@@ -636,12 +662,20 @@ const PP_THEMES = Object.freeze([
   theme('golden', 'A Golden Age', 'Everything shines.', 'age', ['#a77d05', '#fff4cc'],
     [['wealth+', 'Fullest Granaries'], ['health+', 'Longest Lives'], ['edu+', 'Greatest Minds'], ['culture+', 'Finest Arts'], ['happy+', 'Happiest Days']]),
   theme('dark', 'A Dark Age', 'Win the worst of it.', 'age', ['#18181b', '#b8bcc6'],
-    [['crime+', 'Lawless Roads'], ['corrupt+', 'Rotten Rulers'], ['health-', 'Plague in the Streets'], ['edu-', 'Lost Learning'], ['env-', 'Burning Forests']])
+    [['crime+', 'Lawless Roads'], ['corrupt+', 'Rotten Rulers'], ['health-', 'Plague in the Streets'], ['edu-', 'Lost Learning'], ['env-', 'Burning Forests']]),
+  theme('mean', 'The Golden Mean', 'Nothing in excess.', 'mid', ['#5c5636', '#ece6c8'],
+    [['wealth=', 'Comfortably Off'], ['relig=', 'Temple on Feast Days'], ['cons=', 'Old Ways, New Sandals'], ['tax=', 'A Fair Share'], ['happy=', 'Cannot Complain']]),
+  theme('fence', 'The Fence', 'On the one hand…', 'mid', ['#46566a', '#d9e2ec'],
+    [['econ=', 'Half State, Half Market'], ['cons=', 'A Foot in Both Camps'], ['mil=', 'One Spear Between Two'], ['pol=', 'A Vote Now and Then'], ['tax=', 'Neither High nor Low']]),
+  theme('subura', 'The Subura', 'An ordinary street in Rome.', 'mid', ['#7c4433', '#f2d8cb'],
+    [['wealth=', 'Rent Paid, Just'], ['tax=', 'Taxes Grumbled At'], ['weird-', 'Nothing to See Here'], ['happy+', 'Merriest Taverns'], ['crime+', 'Lightest Fingers']])
 ]);
 const PP_THEME = Object.freeze(Object.fromEntries(PP_THEMES.map(t => [t.k, t])));
 /* the twelve played all year, in this order on the records' bits (ppThemeBits) */
 const PP_STD = Object.freeze(PP_THEMES.filter(t => !t.ev).map(t => t.k));
 const PP_STD_ALL = (1 << PP_STD.length) - 1;
+/* the middle way: offered beside the other three before every attack (ppMidWay), never one of the twelve */
+const PP_MIDS = Object.freeze(PP_THEMES.filter(t => t.ev === 'mid').map(t => t.k));
 /* a card's name in a theme (its own title, out of one) */
 function ppThemeCard(k, id) {
   const t = PP_THEME[k], i = t ? t.c.indexOf(id) : -1, c = ppCard(id);
@@ -666,23 +700,33 @@ function ppHome(rg) {
 /* the days: d0 the first day of Par Pari (a Monday); a week's last day (Sunday) is Cup day */
 const D0 = Math.floor(PP.START / PP.DAY);
 const ppSaturnalia = day => { const d = new Date(day * PP.DAY); return d.getUTCMonth() === 11 && d.getUTCDate() >= 17 && d.getUTCDate() <= 23; };
+/* the Ides, the middle of the month: the 15th of March, May, July and October, the 13th of every other month (UTC). The
+   Golden Mean is the theme of the day */
+const ppIdes = day => { const d = new Date(day * PP.DAY); return d.getUTCDate() === ([2, 4, 6, 9].includes(d.getUTCMonth()) ? 15 : 13); };
 /* the Regional Cup's theme for week w: a match against a nation of another region in it counts PP.CUP_X times */
 const ppCupTheme = w => PP_STD[(((Math.floor(+w || 0) * 7 + 5) % PP_STD.length) + PP_STD.length) % PP_STD.length];
 const cyc = day => (((day * 5 + 3) % PP_STD.length) + PP_STD.length) % PP_STD.length;
-/* the theme of the day (a UTC day number, ppDay): Saturnalia in its week of December; the Cup's theme on Sundays; the
-   twelve in turn otherwise, never the same two days running */
+/* the theme of the day (a UTC day number, ppDay): Saturnalia in its week of December; the Golden Mean on the Ides (a Sunday
+   too); the Cup's theme on Sundays; the twelve in turn otherwise, never the same two days running */
 function ppDayTheme(day) {
   const d = Math.floor(+day || 0);
   if (ppSaturnalia(d)) return 'saturnalia';
+  if (ppIdes(d)) return 'mean';
   const i = d - D0, dow = ((i % 7) + 7) % 7, w = Math.floor(i / 7);
   if (dow === 6) return ppCupTheme(w);
   const x = cyc(d), t = PP_STD[x];
   if ((dow === 5 && t === ppCupTheme(w)) || (dow === 0 && t === ppCupTheme(w - 1))) return PP_STD[(x + 1) % PP_STD.length];
   return t;
 }
-/* the three themes offered before a nation's next attack: [{k, why: 'day' | 'home' | 'lot'}]. uid: the nation, day,
-   n: the attacks it has made that day, last: the theme of its last attack, rg: its region. The Lot's draw is seeded by
-   these alone, so the page and the server offer the same three and pressing again draws nothing new. The theme of
+/* the theme of the middle way a nation is offered: the three in turn by the day, the next of them when it is the theme of
+   its last attack or the theme of the day (which is offered already) */
+function ppMidWay(day, last) {
+  const d = Math.floor(+day || 0), i = (((d - D0) % PP_MIDS.length) + PP_MIDS.length) % PP_MIDS.length, today = ppDayTheme(d);
+  return [0, 1, 2].map(x => PP_MIDS[(i + x) % PP_MIDS.length]).find(k => k !== last && k !== today);
+}
+/* the four themes offered before a nation's next attack: [{k, why: 'day' | 'home' | 'lot' | 'mid'}], the middle way (mid)
+   always the last. uid: the nation, day, n: the attacks it has made that day, last: the theme of its last attack, rg: its region. The Lot's draw is seeded by
+   these alone, so the page and the server offer the same four and pressing again draws nothing new. The theme of
    the last attack is never offered; a theme already offered is not offered twice; what they leave out the Lot draws. */
 function ppOffer({ uid, day, n, last, rg }) {
   const out = [], add = (k, why) => { if (k && PP_THEME[k] && k !== last && !out.some(o => o.k === k) && out.length < 3) out.push({ k, why }); };
@@ -691,6 +735,7 @@ function ppOffer({ uid, day, n, last, rg }) {
   const rnd = ppRng(`pp-offer:${uid || ''}:${Math.floor(+day || 0)}:${Math.max(0, Math.floor(+n || 0))}`), r = rnd();
   if (r < PP.AGES) add('golden', 'lot'); else if (r < 2 * PP.AGES) add('dark', 'lot');
   for (const k of ppShuffle(PP_STD, rnd)) add(k, 'lot');
+  out.push({ k: ppMidWay(day, last), why: 'mid' });
   return out;
 }
 /* a theme's cards, or null */
@@ -736,7 +781,7 @@ function ppRegions(a) {
   return Array.isArray(a) ? [...new Set(a.filter(ppRegionOk))].slice(0, PP.REGIONS) : [];
 }
 /* the feats of one side's result (PP_FEAT bits; ev as ppSettle reads it, s the side's Seals before, dw its attacks won
-   today with this one): only a win has any. sd a card of sudden death was turned; sweep every card turned, five or more,
+   today with this one): only a win has any. bull it played a Middle card on exactly the middle; sd a card of sudden death was turned; sweep every card turned, five or more,
    went to it (5–0); upset and giant the other side, a nation and not a computer one, stood PP.UPSET or PP.GIANT Seals
    above it; back it lost both of its own picks (not a Face-off) and still won; day PP.TICKETS attacks won on one
    day */
@@ -751,19 +796,26 @@ function ppFeats(ev, s, dw) {
   const own = c.filter(x => x.by === me);
   if (own.length === PP.PICKS && own.every(x => x.w && x.w !== me)) f |= PP_FEAT.back;
   if (me === 'a' && dw >= PP.TICKETS) f |= PP_FEAT.day;
+  if (c.some(x => ppBull(x.c, me === 'a' ? x.va : x.vb))) f |= PP_FEAT.bull;
   return f;
+}
+/* the middle way's themes won and mastered, as bits beside the feats (PP_MID_WON, PP_MID_GOLD), from a record's tr */
+function ppMidBits(tr) {
+  let b = 0;
+  for (const k of PP_MIDS) { const won = tr && Array.isArray(tr[k]) ? Math.floor(+tr[k][0] || 0) : 0; if (won >= 1) b |= PP_MID_WON[k]; if (won >= PP.MASTER[PP.MASTER.length - 1]) b |= PP_MID_GOLD[k]; }
+  return b;
 }
 /* The figures the achievements read, from a ladder record (or the page's me, which carries the same fields), all
    seasons: w won, l lost, d drawn (the attacks' and defences' counts, or this season's and the last one's, whichever is
    more: xa and xd began on 21 December 2026, after the first matches), h defences held, r the longest run of wins, g
    the highest group reached, b the regions beaten a nation of, m the twelve themes mastered (the gold laurel), f the
-   feats (PP_FEAT bits) */
+   feats (PP_FEAT bits) and the middle way's themes won and mastered (ppMidBits) */
 const PP_HONOURS = Object.freeze(['w', 'l', 'd', 'h', 'r', 'g', 'b', 'm', 'f']);
 function ppHonours(L) {
   const R = ppRecord(L), ls = R.ls || { w: 0, l: 0, d: 0 }, all = (i, k) => Math.max(R.xa[i] + R.xd[i], R[k] + ls[k]);
   let m = 0;
   for (let b = ppThemeBits(R.tr, PP.MASTER[PP.MASTER.length - 1]); b; b >>= 1) m += b & 1;
-  return { w: all(0, 'w'), l: all(1, 'l'), d: all(2, 'd'), h: R.xd[0], r: R.bs, g: R.top, b: R.rb.length, m, f: R.fx };
+  return { w: all(0, 'w'), l: all(1, 'l'), d: all(2, 'd'), h: R.xd[0], r: R.bs, g: R.top, b: R.rb.length, m, f: R.fx | ppMidBits(R.tr) };
 }
 /* n.ppo as the game and the server read it: whole numbers above 0 of PP_HONOURS' keys (none: null) */
 function ppHonoursClean(o) {
@@ -771,7 +823,7 @@ function ppHonoursClean(o) {
   const out = {};
   for (const k of PP_HONOURS) {
     const v = Number.isFinite(+o[k]) && +o[k] > 0 ? Math.floor(+o[k]) : 0;
-    const x = k === 'f' ? v & PP_FEAT_ALL : Math.min(v, k === 'g' ? PP_TOP : k === 'm' ? PP_STD.length : 1e7);
+    const x = k === 'f' ? v & PP_HO_ALL : Math.min(v, k === 'g' ? PP_TOP : k === 'm' ? PP_STD.length : 1e7);
     if (x) out[k] = x;
   }
   return Object.keys(out).length ? out : null;
@@ -799,6 +851,9 @@ function ppThemeTk(tq, wk) {
 /* a nation's numbers on the whole deck (the twenty stats and the figures), as its ladder record keeps them for the
    places and the boards (v) */
 const ppStats = s => Object.fromEntries(PP_DECK.map(st => [st, ppVal(s, st)]));
+/* how average a nation is: 100 with every one of its twenty stats on the middle, 0 with every one at an end; two decimals,
+   so the board of the most average nations has few that are level (av on the ladder record; the page shows one) */
+const ppAverage = s => Math.round((100 - 2 * PP_STATS.reduce((a, st) => a + Math.abs(ppVal(s, st) - PP.MIDDLE), 0) / PP_STATS.length) * 100) / 100;
 
 /* May the matching, or a challenge, put them (a ladder record of another nation, with u its id, g its group, al its
    alliance, at its last Par Pari) against me? Never myself, another group, my own alliance, one I met today, one I
@@ -1680,5 +1735,5 @@ function ppTutor(k, hand, sa, seed) {
   for (const st of PP_DECK) sb[st] = ppClamp(ppVal(sa, st) + ppStep(Math.round((rnd() * 24 - 12) * 10) / 10, st), st);
   return { sb, pb: ppAuto(hand, sb), hint: [], show: false };
 }
-return Object.freeze({PP, PP_GROUPS, PP_GROUP_NAME, PP_TOP, PP_VICTOR, PP_GROUP_SEALS, PP_FEAT, PP_FEAT_ALL, PP_STATS, PP_G, PP_MOST, PP_LEAST, PP_STAT_NAME, PP_FIGS, PP_DECK, PP_MAX, ppMax, PP_UNIT, ppFigs, ppNums, ppWeek, ppWeekStart, ppSeasonStart, ppSeasonEnd, ppSeason, ppDay, ppOpen, ppCard, ppKind, ppRng, ppShuffle, ppHand, ppVal, ppTake, ppStrength, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, PP_RUNG_TOP, ppRung, ppRungName, PP_PLACE, ppPlace, ppGain, ppLoss, ppChallenge, ppRecord, ppRoll, ppToday, ppAfterNoon, ppTickets, ppMoreAt, ppMoreText, ppDrawTurn, ppPotOpen, ppPotAdd, ppCashIn, ppSwapsLeft, ppSettle, ppDayStat, ppStatAdd, ppCardTally, ppFoeTally, ppWhy, ppNearest, ppCardRates, ppBestWorst, ppNemesis, ppStrengths, ppCupTable, PP_THEMES, PP_THEME, PP_STD, PP_STD_ALL, ppThemeCard, ppThemeIn, PP_HOME, ppHome, ppSaturnalia, ppCupTheme, ppDayTheme, ppOffer, ppThemeCards, ppMastery, ppThemeBits, ppThemeNew, ppThemeKeep, ppThemeRates, ppBestWorstTheme, ppRegionOk, ppRegions, ppFeats, PP_HONOURS, ppHonours, ppHonoursClean, ppHonoursNew, ppHonoursKeep, ppThemeTk, ppStats, ppMeetWhy, ppCanMeet, PP_MEET_WHY, ppRevengeWhy, PP_REVENGE_WHY, ppFriends, ppFriendsOut, ppFriendsPut, ppRankPlaces, ppLineId, PP_GATE, PP_BRASS, PP_LV_G, PP_VASE, PP_OLIVE, PP_CD_ALL, PP_WON_BY, ppWonBy, ppHas, PP_STUDIO_AT, PP_STUDIO_KINDS, PP_STUDIO, PP_TONES, PP_SEAL_TONES, PP_CD0, PP_PACK_BACKS, ppPackBack, PP_WINS, ppWinScene, ppCdClean, ppCd, ppCdCheck, ppUnlocksAt, ppUnlocked, ppStudioLv, PP_CRATE_SEASON, PP_CRATES, PP_CRATE_ALL, PP_CRATE_IDS, ppCrateBits, ppCrateIds, ppCrateNew, ppCrateKeep, PP_RUNGS, PP_RUNG_IDS, ppRungs, ppRungIds, ppFirstGate, ppOliveCrown, ppRungNew, ppRungKeep, PP_CLUB_RUNGS, PP_CLUB_IDS, ppClubIds, ppClubRise, ppClubGold, ppInitials, ppBackSvg, ppPackBackSvg, ppSealSvg, PP_TUTOR, ppTutor});
+return Object.freeze({PP, PP_GROUPS, PP_GROUP_NAME, PP_TOP, PP_VICTOR, PP_GROUP_SEALS, PP_FEAT, PP_FEAT_ALL, PP_MID_WON, PP_MID_GOLD, PP_HO_ALL, PP_STATS, PP_G, PP_MOST, PP_LEAST, PP_MID, PP_STAT_NAME, PP_FIGS, PP_DECK, PP_MAX, ppMax, PP_UNIT, ppFigs, ppNums, ppWeek, ppWeekStart, ppSeasonStart, ppSeasonEnd, ppSeason, ppDay, ppOpen, ppCard, ppOff, ppBull, ppKind, ppRng, ppShuffle, ppHand, ppVal, ppTake, ppGap, ppStrength, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, PP_RUNG_TOP, ppRung, ppRungName, PP_PLACE, ppPlace, ppGain, ppLoss, ppChallenge, ppRecord, ppRoll, ppToday, ppAfterNoon, ppTickets, ppMoreAt, ppMoreText, ppDrawTurn, ppPotOpen, ppPotAdd, ppCashIn, ppSwapsLeft, ppSettle, ppDayStat, ppStatAdd, ppCardTally, ppFoeTally, ppWhy, ppNearest, ppCardRates, ppBestWorst, ppNemesis, ppStrengths, ppCupTable, PP_THEMES, PP_THEME, PP_STD, PP_STD_ALL, PP_MIDS, ppThemeCard, ppThemeIn, PP_HOME, ppHome, ppSaturnalia, ppIdes, ppCupTheme, ppDayTheme, ppMidWay, ppOffer, ppThemeCards, ppMastery, ppThemeBits, ppThemeNew, ppThemeKeep, ppThemeRates, ppBestWorstTheme, ppRegionOk, ppRegions, ppFeats, ppMidBits, PP_HONOURS, ppHonours, ppHonoursClean, ppHonoursNew, ppHonoursKeep, ppThemeTk, ppStats, ppAverage, ppMeetWhy, ppCanMeet, PP_MEET_WHY, ppRevengeWhy, PP_REVENGE_WHY, ppFriends, ppFriendsOut, ppFriendsPut, ppRankPlaces, ppLineId, PP_GATE, PP_BRASS, PP_LV_G, PP_VASE, PP_OLIVE, PP_CD_ALL, PP_WON_BY, ppWonBy, ppHas, PP_STUDIO_AT, PP_STUDIO_KINDS, PP_STUDIO, PP_TONES, PP_SEAL_TONES, PP_CD0, PP_PACK_BACKS, ppPackBack, PP_WINS, ppWinScene, ppCdClean, ppCd, ppCdCheck, ppUnlocksAt, ppUnlocked, ppStudioLv, PP_CRATE_SEASON, PP_CRATES, PP_CRATE_ALL, PP_CRATE_IDS, ppCrateBits, ppCrateIds, ppCrateNew, ppCrateKeep, PP_RUNGS, PP_RUNG_IDS, ppRungs, ppRungIds, ppFirstGate, ppOliveCrown, ppRungNew, ppRungKeep, PP_CLUB_RUNGS, PP_CLUB_IDS, ppClubIds, ppClubRise, ppClubGold, ppInitials, ppBackSvg, ppPackBackSvg, ppSealSvg, PP_TUTOR, ppTutor});
 };

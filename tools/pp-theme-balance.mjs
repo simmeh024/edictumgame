@@ -60,7 +60,7 @@ const tops = new Set(PP_STD.flatMap(k => winsBy[k].map((r, i) => [r, i]).sort((x
 const swing = nations.map((n, i) => { const r = PP_STD.map(k => winsBy[k][i]); return Math.max(...r) - Math.min(...r); });
 const meanSwing = swing.reduce((a, b) => a + b, 0) / N;
 
-/* the attacker chooses: of the three themes offered, the one it does best in (its own win rate there), against the
+/* the attacker chooses: of the four themes offered, the one it does best in (its own win rate there), against the
    theme of the day alone; over a fortnight of days */
 const d0 = ppDay(PP.START) + 40;
 let chose = 0, dayOnly = 0, cnt = 0;
@@ -91,7 +91,7 @@ ${rows.map(r => `| ${r.T.n} | ${pc(r.aw)} | ${pc(r.dr)} | ${r.hi} | ${r.lo} | ${
 
 ## Choosing the theme
 
-An attacker that chooses, of the three themes offered, the one it does best in wins ${pc(chose / cnt)} of its matches;
+An attacker that chooses, of the four themes offered, the one it does best in wins ${pc(chose / cnt)} of its matches;
 playing the theme of the day alone, ${pc(dayOnly / cnt)}. The choice is worth ${pp((chose - dayOnly) / cnt)} to an attacker who knows its
 nation, which is the skill the themes ask for. A defence lost costs half the Seals, as before.
 

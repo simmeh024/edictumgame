@@ -12,7 +12,7 @@
    'b'), how many of its cards are turned (show), the hand dealt this visit (dealt), ppSeen asked for (seen), the Card Studio open (studio), the design being tried
    (cdd) a group reached that unlocked new pieces (newTop), and the tutorial's game (tu: {k, n, fin}); the boards open
    (boards) and which (bv; bg: the group shown), the boards' records read (bd: {path: {t, v}}), the places the server
-   counted (pos, when: posAt) and the record page open (rec); the theme chosen for the next match (th), the three themes
+   counted (pos, when: posAt) and the record page open (rec); the theme chosen for the next match (th), the four themes
    turned over (found, when: flip), the theme whose defence is being chosen (defTh), the defences' list open (defs) and
    the theme on the themes' board (bt); the ladders read (lad: {group: {rows, up, down, n, own, at, t, busy, err}}), the
    ladder to open at the player's row (ladTo: its group + 1) and the nation the player picked itself (ch: the row challenged; k 'fr' a friendly match, k 'rv' a revenge);
