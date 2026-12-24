@@ -23,7 +23,7 @@ import { ledgerOfRun, ledgerSeal } from './ca-ledger.js';
 import { publicBlame, publicRef, publicWon } from './ca-forces.js';
 import { nationText } from './nationtext.js';
 import { regionMs } from './forbidden.js';
-import { CAS_CFG, CAS_COL, CAS_ID, CAS_SETTLE, CAS_WHY, casBlame, casFor, casOver, casPair } from './ca-casus-core.js';
+import { CAS_CFG, CAS_COL, CAS_ID, CAS_SETTLE, CAS_WHY, casBlame, casFor, casOpened, casOver, casPair } from './ca-casus-core.js';
 
 export const CASUS_LEVER = 'cb', CASUS_KIND = 'casus';
 export const casusRef = (db, id) => db.doc(CAS_COL + '/' + id);
@@ -32,6 +32,16 @@ export const casusRef = (db, id) => db.doc(CAS_COL + '/' + id);
 export const casusOf = (db, a, b) => db.collection(CAS_COL).where('p', '==', casPair(a, b)).where('open', '==', true).limit(10);
 export const casusList = qs => qs.docs.map(s => ({ ...s.data(), id: s.id }));
 export const isNpc = id => typeof id === 'string' && id.startsWith('npc-');
+
+/* the nation it was sent to opens the game (#841): its time to answer follows it (casOpened), and the event that ends it
+   comes forward with its last day. In the caller's transaction, after its reads. → the document as it is from now on, not
+   written; the same one when nothing changes */
+export function casusOpen(tx, db, c, { reg, parts, now, dueAdd, dueDrop }) {
+  const n = casOpened(c, now);
+  if (n === c || n.x === c.x) return n;
+  if (c.due) dueDrop(tx, db, c.due);
+  return { ...n, due: dueAdd(tx, db, { reg, parts, k: CASUS_KIND, at: n.x, dep: now, u: c.u, x: c.id, now }) };
+}
 
 /* battles read from a referee's log at most, when a war's casus belli runs out */
 export const CASUS_LOG_MAX = 500;

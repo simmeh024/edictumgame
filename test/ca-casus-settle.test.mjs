@@ -51,7 +51,10 @@ function world({ a = {}, b = {}, reg = REG, more = {} } = {}) {
 }
 const get = (db, p) => db.store.get(p), put = (db, p, more) => db.store.set(p, { ...db.store.get(p), ...more }), cas = (db, id = ID) => get(db, 'caCasus/' + id);
 const rec = (db, u, f) => { const j = JSON.parse(get(db, 'nations/' + u).j); f(j); put(db, 'nations/' + u, { j: JSON.stringify(j) }); };
-const send = (db, { uid = 'nA', d = 'nB', id = ID, m = SORRY, now = NOW } = {}) => db.runTransaction(tx => K.casusSend(tx, db, { uid, reg: REG, parts: OFF, cfg: conf(), q: C.casInput({ id, d, r: 'border', m }), now, dueAdd: R.dueAdd }));
+/* sent, and opened by the other side at once, so that its time to answer runs from now (#841); open: false leaves it as it
+   is while that side is away */
+const see = (db, uid, { id = ID, now = NOW, reg = REG, parts = OFF } = {}) => db.runTransaction(tx => K.casusSeen(tx, db, { uid, reg, parts, id, now, dueAdd: R.dueAdd, dueDrop: R.dueDrop }));
+const send = async (db, { uid = 'nA', d = 'nB', id = ID, m = SORRY, now = NOW, open = true } = {}) => { const r = await db.runTransaction(tx => K.casusSend(tx, db, { uid, reg: REG, parts: OFF, cfg: conf(), q: C.casInput({ id, d, r: 'border', m }), now, dueAdd: R.dueAdd })); if (open) await see(db, d, { id, now }); return r; };
 const ans = (db, a, { uid, id = ID, m, now = NOW + 60000, reg = REG } = {}) => db.runTransaction(tx => S.casusAnswer(tx, db, { uid: uid || (a === 'take' ? 'nA' : 'nB'), reg, parts: OFF, q: C.casAnswerInput({ id, a, m }), cv: 7, now, dueAdd: R.dueAdd, dueDrop: R.dueDrop }));
 const refused = (p, c) => assert.rejects(p, e => (assert.equal(code(e), c), true));
 const run = (db, now) => R.resolveRegion(db, REG, { now, parts: OFF, conf: conf(), lv: LV, by: 'test' });
@@ -264,7 +267,7 @@ const server = P => q => { const c = P.box.CCB[q.a === 'take' ? 'out' : 'in'].ge
 const world2 = (o = {}) => { let P; P = page({ stock: STOCK, answer: q => (o.answer || server(P))(q), ...o }); return P; };
 
 test('the page: giving in, told line by line before the press; then settled, and both held', async () => {
-  const P = world2(), c = P.put({ m: ASK }, false); P.pop(); const h = P.dlg().innerHTML; assert.match(h, /Make a counter-offer…[\s\S]*Give in…[\s\S]*Write to them[\s\S]*Open the war office/); assert.match(h, /Give in and there is no war, or offer less\./);
+  const P = world2(), c = P.put({ m: ASK }, false); P.pop(); const h = P.dlg().innerHTML; assert.match(h, /Make a counter-offer…[\s\S]*Give in…[\s\S]*Write to them[\s\S]*Open the war office/); assert.match(h, /What you can do now<\/h3>[\s\S]*Offer less than it demands, or an apology\.[\s\S]*Do all that it demands, and there is no war\./);
   P.press('give', { id: ID }); const g = P.dlg().innerHTML; assert.match(g, /Give in to Brask &amp; Co<\/h2>/); assert.deepEqual(P.asked, [], 'nothing done yet');
   for (const r of [/3 hexes at 37 go to Brask &amp; Co\. Your game hands them over by itself, within three days\./, /You pay Brask &amp; Co 15% of your spare materials every day, for 14 days\./, /You pay 250 food, 100 timber in reparations, 25% of your stockpile\./, /Neither of you can send the other a casus belli before T\+5040\./, /id="cas-give" data-cas="giveNow">Give in</, /data-cas="counter" data-id="cbAAAAAAAAAA">Make a counter-offer…/]) assert.match(g, r);
   P.press('giveNow'); P.press('giveNow'); await settle(); assert.deepEqual(P.asked, [{ op: 'caCasusAns', id: ID, a: 'give', cv: 7 }], 'one press');

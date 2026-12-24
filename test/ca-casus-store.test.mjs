@@ -4,6 +4,8 @@
 //     other nation cannot send one back; anyone in the Reach may read it, nobody may write it;
 //   - a save that starts the war is refused before the time to answer has passed, and saves nothing; after it the save
 //     lands, and the casus belli is spent;
+//   - the time to answer starts when the other side looks (#841), once, and the event that ends the war moves with it; the
+//     sender alone is told its clock;
 //   - a protected nation is sent none, and a war on it is refused in the protection's own words;
 //   - one that ends without a war costs its sender's reputation, in the public summary and with a computer nation's treaty;
 //   - given in to (#842): the reparations set aside in the save and the land handed over through its land deal, then sealed
@@ -66,8 +68,14 @@ const tester = async () => user({ frt: (holder = holder || (await user({ frr: 1,
 
 test('sent, sealed and public; the war waits for its time, then the save that starts it spends it', async () => {
   const [a, b] = [await tester(), await tester()]; await nation(reach, a); await nation(reach, b);
-  const t0 = Date.now(), r = await send(a, b.uid), id = r.casus.id;
-  assert.equal(r.ok, true); const c = await cas(id);
+  await reach.doc('nationx/' + b.uid).set({ j: JSON.stringify({ crz: 330 }) });
+  const t0 = Date.now(), r = await send(a, b.uid), id = r.casus.id, look = u => call(u, { op: 'caCasusSee', id });
+  assert.equal(r.ok, true); const c0 = await cas(id); assert.ok(c0.aw === true && c0.ws === 2.5 * HOUR / 4 && Math.abs(c0.w - t0 - 24 * HOUR / 4) < 60000, 'until the other side opens the game');
+  /* its sender looks: told the other side's clock, which is kept nowhere, and nothing changes; a third nation is told nothing */
+  const s0 = await look(a); assert.deepEqual([s0.z, s0.casus.w], [330, c0.w]); assert.deepEqual(await cas(id), c0); assert.equal('z' in c0, false);
+  const third = await tester(); await nation(reach, third); await assert.rejects(look(third), e => e.code === 'ca_cas_stale');
+  const o = await look(b), c = await cas(id); assert.deepEqual([o.casus.w, o.z, c.aw], [c.w, undefined, undefined]); assert.equal(c.x - c.w, c0.x - c0.w);
+  assert.equal((await look(b)).casus.w, c.w, 'once'); assert.deepEqual((await reach.collection('caDue').where('x', '==', id).get()).docs.map(s => s.get('at')), [c.x], 'one event');
   assert.deepEqual([c.u, c.d, c.un, c.st, c.live, c.open], [a.uid, b.uid, a.n.name, 'on', true, true]); assert.deepEqual(c.m, [{ k: 'pay', n: 25 }, { k: 'sorry' }]);
   assert.ok(Math.abs(c.w - t0 - 2.5 * HOUR / 4) < 60000 && Math.abs(c.a - t0 - 14 * DAY / 4) < 60000, 'on the Reach’s clock');
   assert.equal((await db.doc('caCasus/' + id).get()).exists, false, 'in the Reach’s database alone');
@@ -132,10 +140,15 @@ test('to a computer nation of the Reach, and one from it: the scenarios', async 
   const [a] = [await tester()], [x, y] = REG_NPCS; await nation(reach, a);
   const r = await send(a, x.id, { m: [{ k: 'tribute', n: 7 }] }); assert.deepEqual([r.casus.npc, r.casus.dn], [true, x.name]);
   const s = await call(a, { op: 'frScenario', s: 'casus', npc: y.id }); assert.deepEqual([s.ok, s.name], [true, y.name]);
-  const c = await cas(s.id); assert.deepEqual([c.u, c.d, c.st, c.w], [y.id, a.uid, 'on', s.w]); assert.equal((await call(a, { op: 'frScenario', s: 'casus', npc: y.id })).again, true);
+  const c = await cas(s.id); assert.deepEqual([c.u, c.d, c.st, c.w, c.aw], [y.id, a.uid, 'on', s.w, true]); assert.equal((await call(a, { op: 'frScenario', s: 'casus', npc: y.id })).again, true);
   /* it answers one with an apology; and it takes whatever it is offered itself */
   const n = await call(a, { op: 'frScenario', s: 'casusans', npc: x.id }); assert.deepEqual([n.ok, n.gave], [true, false]); assert.deepEqual((await cas(r.casus.id)).o.m, [{ k: 'sorry' }]); assert.equal((await answer(a, r.casus.id, 'take')).casus.st, 'gave');
-  await assert.rejects(call(a, { op: 'frScenario', s: 'casusans', npc: x.id }), e => e.code === 'fr_scen_casus'); const o = await answer(a, s.id, 'offer', { m: [{ k: 'tribute', n: 7 }] }); assert.deepEqual([o.casus.st, o.casus.g.o, o.casus.hon], ['gave', true, undefined]);
+  await assert.rejects(call(a, { op: 'frScenario', s: 'casusans', npc: x.id }), e => e.code === 'fr_scen_casus'); const o = await answer(a, s.id, 'offer', { m: [{ k: 'tribute', n: 7 }] }); assert.deepEqual([o.casus.st, o.casus.g.o, o.casus.hon, o.casus.aw], ['gave', true, undefined, undefined]);
+  /* while the tester was away: no time to answer, and the war has begun, as a grant their game takes (#841) */
+  const z = REG_NPCS[2], q = await call(a, { op: 'frScenario', s: 'casuswar', npc: z.id }), w = await cas(q.id); assert.deepEqual([w.u, w.d, w.st, w.nw, w.w, w.wb, w.live], [z.id, a.uid, 'war', true, w.at, z.id, false]);
+  const G = (await reach.doc('frGrant/' + a.uid).get()).data(); assert.ok(JSON.stringify(G).includes(z.id), JSON.stringify(G)); await assert.rejects(call(a, { op: 'frScenario', s: 'casuswar', npc: z.id }), e => e.code === 'fr_scen_war');
+  /* and one the tester sends as if nobody had played the computer nation */
+  const v = await send(a, REG_NPCS[3].id, { m: [{ k: 'sorry' }], nw: true }); assert.deepEqual([v.casus.nw, v.casus.w], [true, v.casus.at]);
 });
 
 test('a real region while ca1 is off: refused, and a war as it is today', async () => {
