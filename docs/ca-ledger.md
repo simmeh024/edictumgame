@@ -31,7 +31,7 @@ Players cannot write it.
 | `ready` | `x`, `v` | a division raised a readiness grade (`x` the division, `v` the new grade, 2 to 5), [docs/ca-readiness.md](ca-readiness.md) |
 | `cmd` | `x`, `v` | a division's commander promoted (`x` the division, `v` the new rank's officer code, 6 to 9), [docs/ca-commanders.md](ca-commanders.md) |
 | `order` | `x`, `v`, `m` | an order for units placed (`x` the order, `v` its units, `m` the model), or called off (`v` the units not built, below 0); #819, [docs/ca-orders.md](ca-orders.md) |
-| `casus` | `x`, `v`, `r` | a casus belli sent (`x` the other nation, `v` 1, `r` its id), ended without a battle (`v` 0), settled with its demands met (`v` 2) or by meeting the other's (`v` 3); #840, #842, [docs/ca-casus.md](ca-casus.md) |
+| `casus` | `x`, `v`, `r` | a casus belli sent (`x` the other nation, `v` 1, `r` its id), ended without a battle (`v` 0), settled with its demands met (`v` 2) or by meeting the other's (`v` 3); a war begun without one (`v` 4, `r` its document's id); #840, #842, [docs/ca-casus.md](ca-casus.md), #843, [docs/ca-undeclared.md](ca-undeclared.md) |
 
 - **Units** are counted per model and mark, never one entry per soldier. `c` is 1 to 1,000,000, and a mark is 1 to 999.
 - **Levels** (base, bld, post, mine, charge): the head keeps the latest value of each.

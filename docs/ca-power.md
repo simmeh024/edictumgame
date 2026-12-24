@@ -53,7 +53,8 @@ A nation may not declare war on a player's nation, nor march on it, when:
 **When it is checked**, each time by the server:
 
 1. **When a casus belli is sent** (#840, [ca-casus.md](ca-casus.md)): a nation that may not be attacked is sent none, and
-   a war that begins on one is not judged again.
+   a war that begins on one is not judged again. A war begun without one is judged as it is declared
+   ([ca-undeclared.md](ca-undeclared.md)); its note has `ho` too, until when its attacker's marches wait.
 2. **At the declaration**, where the lever Casus belli is closed or there is none. The save that starts a war with a player's nation (`functions/civic.js` settleSave,
    `warDeclared`) is refused: `ca_war_small` for a ratio, `ca_war_new` for the other two, with `{d, by, until?}`. One
    that is let through is noted for the attacker with the declaration's own time, `caForces/{uid}/dec/{foe}` `{w}`.

@@ -80,7 +80,7 @@ export const LEDGER_KINDS = Object.freeze({
      called off, v is the units not built, below zero. Its units come in as build entries, r the order */
   order: Object.freeze({ type: 'record', n: 'unit order' }),
   /* a casus belli (functions/ca-casus.js, #840): {x: the nation it was sent to, v: 1 sent, 0 ended without a battle}, r
-     its id; settled (#842): 2 its demands were met, 3 it met the other's */
+     its id; settled (#842): 2 its demands were met, 3 it met the other's; 4 a war begun without one (functions/ca-undeclared.js, #843) */
   casus: Object.freeze({ type: 'record', n: 'casus belli' }),
 });
 

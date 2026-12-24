@@ -26,6 +26,8 @@
    - A settlement is kept once every hex of it has been handed over, at once where there is none to hand over. Then its sender
      has won without a shot (hon), once in CAS_HONOUR_DAYS a pair, and never inside one alliance. Land that is not handed over
      in CAS_SETTLE breaks it (brk): the casus belli stands again, its war may begin, and there is no second answer.
+   - A war can begin without one (#843; functions/ca-undeclared.js, docs/ca-undeclared.md; ideas 328 and 487): nd below. Its
+     attacker's first attack sets out undecl.wait hours later (casNdTimes), and it is the pair's one of its days all the same.
 
    A casus belli (caCasus/{id}, public: an ultimatum everyone can see), its id made by the page so a request sent twice
    makes one:
@@ -45,7 +47,9 @@
                          set aside in it; l and pay only where there are any
       g                  what was agreed {m, at, o, l, pay, te, h, ok}: o true when it was the counter-offer, te when the
                          tribute ends, h true when it can earn the honour, ok when it was kept
-      hon, brk           true when its sender has the honour; when a settlement was broken} */
+      hon, brk           true when its sender has the honour; when a settlement was broken
+      nd                 true for a war begun without one (#843): no reason (r '') and no demand (m []), st war from the start
+                         (wt its at, wb its u). w: when its attacker's first attack may set out; x the same} */
 
 export const CAS_COL = 'caCasus';
 export const CAS_ID = /^cb[A-Za-z0-9]{10}$/;
@@ -112,6 +116,8 @@ export const CAS_WHY = Object.freeze({
   ca_cas_moved: 'They no longer hold the city they offered you, so this counter-offer cannot be taken any more.',
   ca_cas_twice: 'One of those hexes is in another land deal of yours. Withdraw that deal first.',
   ca_war_casus: 'A war with a player begins with a casus belli: send one first, and give them time to answer.',
+  ca_und_unset: 'A war cannot begin without a casus belli yet.',
+  ca_und_wait: 'You began this war without a casus belli, so your first attack has to wait.',
 });
 
 const HOUR = 3600000, DAY = 24 * HOUR;
@@ -265,3 +271,20 @@ export function casList(m, you) {
   const l = m.map(x => casSay(x, you));
   return l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1];
 }
+
+/* ── a war begun without one (#843) ── */
+/* its numbers: the hours its attacker waits, how much faster that war wears the attacker down, and the days it counts against
+   its reputation (nothing while that one is unset) */
+export const CAS_ND_CFG = Object.freeze({ wait: 'undecl.wait', weary: 'undecl.weary', blame: 'undecl.blame' });
+/* its times, as casTimes: w, from when its attacker's first attack may set out, and a, when it may send the other side its next
+   casus belli. null while a number is missing */
+export function casNdTimes(vals, t, ms) {
+  const h = vals ? vals[CAS_ND_CFG.wait] : null, g = vals ? vals[CAS_CFG.again] : null;
+  if (!fin(h) || !fin(g)) return null;
+  const w = t + ms(h * HOUR);
+  return { w, x: w, a: Math.max(t + ms(g * DAY), w) };
+}
+/* until when it counts against its attacker; its own time when it does not */
+export const casNdBlame = (vals, t, ms) => (vals && fin(vals[CAS_ND_CFG.blame]) ? t + ms(vals[CAS_ND_CFG.blame] * DAY) : t);
+/* until when nation uid may attack nothing of the other one, in a war of its own begun so; 0 when nothing holds it */
+export const casNdHold = (c, uid, now) => (c && c.nd === true && c.u === uid && now < c.w ? c.w : 0);
