@@ -161,7 +161,7 @@ export const WAR_DUE = Object.freeze({
     }
     put(warEnded(tx, n, { ...over, reg, parts, heads, o: 'resolver', now, add, drop }));
     ctx.state.set(overKey(W.p), true);
-    if (own && ctx.tell) ctx.tell.push({ k: WAR_KIND, W: { a: W.a, an: W.an, d: W.d, dn: W.dn, w: over.w, T: W.T } });
+    if (own && ctx.tell) ctx.tell.push({ k: WAR_KIND, W: { a: W.a, an: W.an, d: W.d, dn: W.dn, w: over.w, T: W.T, ...(W.nd ? { nd: true } : {}) } });
     return { st: 'peace', w: over.w };
   },
 });
@@ -175,13 +175,14 @@ function carried(W, mine, them, now, st) {
 /* ── both players told, once the run that made the peace is done ── */
 /* a span as it passes for the player: 24 hours, 7 days; four times shorter in the Forbidden Reach, whose time runs faster */
 export const spanWord = ms => { const h = Math.round(ms / 360000) / 10; return h === 1 ? 'an hour' : h < 72 ? `${h} hours` : `${Math.round(h / 2.4) / 10} days`; };
-/* the push message and the letter for one of the two; att: it is the attacker */
-export function peaceWords({ an, dn, w, T }, att) {
+/* the push message and the letter for one of the two; att: it is the attacker; nd: a war begun without a casus belli (#843),
+   which had no demands */
+export function peaceWords({ an, dn, w, T, nd }, att) {
   const foe = (att ? dn : an) || 'the other side', truce = ` A truce holds for ${spanWord(T.r)}.`;
   if (w === 'held') return att ? { title: `Your demands on ${foe} are met`, body: `You held all the land you demanded for ${spanWord(T.h)}, so the war is over and the land is yours.${truce}` }
     : { title: `The war with ${foe} is over`, body: `It held all the land it demanded for ${spanWord(T.h)}, so its demands are met and it keeps that land.${truce}` };
-  if (w === 'idle') return att ? { title: `The war with ${foe} is over`, body: `Your army won no battle against it for ${spanWord(T.i)}, so the war ends with your demands unmet.${truce}` }
-    : { title: `You held out against ${foe}`, body: `It won no battle against you for ${spanWord(T.i)}, so the war is over and its demands fall.${truce}` };
+  if (w === 'idle') return att ? { title: `The war with ${foe} is over`, body: `Your army won no battle against it for ${spanWord(T.i)}, so the war ends with ${nd ? 'nothing gained' : 'your demands unmet'}.${truce}` }
+    : { title: `You held out against ${foe}`, body: `It won no battle against you for ${spanWord(T.i)}, so the war is over${nd ? ', and each side keeps the land it holds' : ' and its demands fall'}.${truce}` };
   return { title: `The war with ${foe} is over`, body: `It lasted ${spanWord(T.m)}, the longest a war can. Each side keeps the land it holds.${truce}` };
 }
 /* best effort: the game shows it anyway */

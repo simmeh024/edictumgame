@@ -40,7 +40,8 @@ test('the war box: the score, who holds the land, and when the war ends, for bot
   P.war({ lb: NOW + 18 * DAY / 4 }); assert.match(box(P), /The war ends in 7560 min, on T\+7560: no war lasts longer than 5\.3 days\. Each side then keeps the land it holds\./);
   P.clock.t = NOW + fr(21 * DAY); assert.match(box(P), /The war is over\. The peace is being sealed\./);
   /* no land in it, or no demands at all */
-  P = world(); P.war({ m: [{ k: 'sorry' }], hex: [] }); assert.match(box(P), /You demand that Brask &amp; Co apologise in public\. No battle/); P.war({ m: [], hex: [], nd: true }); assert.match(box(P), /This war began without demands\./);
+  P = world(); P.war({ m: [{ k: 'sorry' }], hex: [] }); assert.match(box(P), /You demand that Brask &amp; Co apologise in public\. No battle/); P.war({ m: [], hex: [], nd: true }); assert.match(box(P), /You began this war without a casus belli, so you demand nothing\. No battle .* Win a battle within 2520 min, before T\+2520, or the war ends with nothing gained\. At the latest it ends/);
+  P = world(); P.war({ m: [], hex: [], nd: true }, false); assert.match(box(P), /Brask &amp; Co began this war without a casus belli, and demands nothing\. .* If Brask &amp; Co wins no battle against you within 2520 min, before T\+2520, the war ends with nothing gained\./); assert.doesNotMatch(P.XW.warControls(P.foe), /data-cas="give"/, 'there is nothing to accept'); P = world();
   P.war({ m: [{ k: 'hex', c: [H1] }], hex: [H1] }); assert.match(box(P), /You do not hold the hex you demand yet\. Show it on the map/);
 });
 

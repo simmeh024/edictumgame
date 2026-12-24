@@ -22,7 +22,7 @@
   /* the demanded land and the battles, in one line each */
   function facts(W) {
     const { att, nm, won, lost } = side(W), of = W.hex.length, n = W.hn, L = [];
-    if (!of) L.push(W.m.length ? (att ? `You demand that ${nm} ${esc(K().casList(W.m))}.` : `${nm} demands that you ${esc(K().casList(W.m, true))}.`) : 'This war began without demands.');
+    if (!of) L.push(W.m.length ? (att ? `You demand that ${nm} ${esc(K().casList(W.m))}.` : `${nm} demands that you ${esc(K().casList(W.m, true))}.`) : att ? 'You began this war without a casus belli, so you demand nothing.' : `${nm} began this war without a casus belli, and demands nothing.`);
     else if (of === 1) L.push(att ? `You ${n ? 'hold' : 'do not hold'} the hex you demand${n ? '' : ' yet'}.` : `${nm} ${n ? 'holds' : 'does not hold'} the hex it demands of you${n ? '' : ' yet'}.`);
     else L.push(att ? `You hold ${n || 'none'} of the ${of} hexes you demand.` : `${nm} holds ${n || 'none'} of the ${of} hexes it demands of you.`);
     L.push(!won && !lost ? 'No battle has been decided yet.' : `You have won ${won ? battles(won) : 'no battle'}, ${nm} ${lost ? battles(lost) : 'none'}.`);
@@ -34,7 +34,7 @@
     const { att, nm } = side(W), t = when(W.x), left = `<b>${esc(casLeft(W.x))}</b>`, last = W.at + W.T.m;
     if (Date.now() >= W.x) return '<p class="cwr-end">The war is over. The peace is being sealed.</p>';
     const say = W.xw === 'held' ? (att ? `You hold all the land you demand. Hold it for another ${left}, until ${t}, and the war ends with your demands met.` : `${nm} holds all the land it demands. Take a hex of it back within ${left}, before ${t}, or the war ends and it keeps that land.`)
-      : W.xw === 'idle' ? (att ? `Win a battle within ${left}, before ${t}, or the war ends with your demands unmet.` : `If ${nm} wins no battle against you within ${left}, before ${t}, the war ends and its demands fall.`)
+      : W.xw === 'idle' ? (att ? `Win a battle within ${left}, before ${t}, or the war ends with ${W.m.length ? 'your demands unmet' : 'nothing gained'}.` : `If ${nm} wins no battle against you within ${left}, before ${t}, the war ends${W.m.length ? ' and its demands fall' : ' with nothing gained'}.`)
         : `The war ends in ${left}, on ${t}: no war lasts longer than ${span(W.T.m)}. Each side then keeps the land it holds.`;
     const more = [W.xw !== 'held' && W.hex.length ? (att ? `Hold all the land you demand for ${span(W.T.h)}, and your demands are met.` : `Its demands are met once it has held all that land for ${span(W.T.h)}.`) : '', W.xw === 'max' ? '' : `At the latest it ends ${when(last)}.`].filter(Boolean).join(' ');
     return `<p class="cwr-end">${say}</p>${more ? `<p class="hint">${more}</p>` : ''}`;
@@ -50,7 +50,7 @@
     const { att, nm } = side(W), k = W.pc.w;
     return k === 'held' ? (att ? `You held all the land you demanded for ${span(W.T.h)}. Your demands are met, and the land is yours.` : `${nm} held all the land it demanded for ${span(W.T.h)}. Its demands are met, and it keeps that land.`)
       : k === 'give' ? (att ? `${nm} accepts your demands.` : `You accepted the demands of ${nm}.`)
-        : k === 'idle' ? (att ? `Your army won no battle against ${nm} for ${span(W.T.i)}. Your demands fall, and each side keeps the land it holds.` : `${nm} won no battle against you for ${span(W.T.i)}. Its demands fall, and each side keeps the land it holds.`)
+        : k === 'idle' ? (att ? `Your army won no battle against ${nm} for ${span(W.T.i)}. ${W.m.length ? 'Your demands fall, and each' : 'Each'} side keeps the land it holds.` : `${nm} won no battle against you for ${span(W.T.i)}. ${W.m.length ? 'Its demands fall, and each' : 'Each'} side keeps the land it holds.`)
           : k === 'max' ? `The war lasted ${span(W.T.m)}, the longest a war can. Each side keeps the land it holds.` : k === 'surr' ? 'The war ended with a surrender.' : 'The two of you made peace.';
   }
   function box(h, W) {

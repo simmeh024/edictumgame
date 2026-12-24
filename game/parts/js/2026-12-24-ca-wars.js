@@ -103,7 +103,7 @@ NOTIF_SOURCES.push((n,now)=>{
     if(W.st!=='peace')continue;const k=W.pc.w;
     if(k==='give'&&att)say(W.pc.t,`${who} accepts your demands. The war is over.${truce}`);
     else if(k==='held')say(W.pc.t,`The war with ${who} is over: ${att?'your demands are met':'its demands are met'}.${truce}`);
-    else if(k==='idle')say(W.pc.t,`The war with ${who} is over: ${att?'your army won no battle':'it won no battle'} for ${cwrSpan(W.T.i)}, and ${att?'your':'its'} demands fall.${truce}`);
+    else if(k==='idle')say(W.pc.t,`The war with ${who} is over: ${att?'your army won no battle':'it won no battle'} for ${cwrSpan(W.T.i)}, and ${W.m.length?`${att?'your':'its'} demands fall`:'each side keeps the land it holds'}.${truce}`);
     else if(k==='max')say(W.pc.t,`The war with ${who} is over after ${cwrSpan(W.T.m)}, the longest a war can last.${truce}`);}
   return out;
 });
