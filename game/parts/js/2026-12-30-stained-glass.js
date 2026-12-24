@@ -61,7 +61,7 @@ const VTK=(()=>{
 })();
 
 /* ── the large pictures: a lazy page of the pack's own, as the State Banquet Pack's (sqArt) ── */
-LZ_API.vtart=()=>({VTK});
+LZ_API.vtart=()=>({VTK,hexFill,edgeList,ctgLook,HEX_R,SHAPES:PST_SHAPES});
 const VT_ART={ask:false};
 function vtArt(){
   try{const m=LZ.mods.vtart;if(m)return m;
@@ -72,7 +72,8 @@ function vtArt(){
 function vtCome(){
   const m=LZ.mods.vtart;if(!m)return;SHOP_PIN['pn-glassspire']=m.pin('pn-glassspire')||SHOP_PIN['pn-glassspire'];
   try{const el=document.createElement('style');el.id='vt-art';el.textContent=':root{'+[['nave','card','nave'],['bull','wax','bull'],['post','post','river'],...['strip','cast','gems','panel','banner','boss','donor','donorr'].map(k=>[k,'paper',k])].map(([v,k,id])=>`--vt-${v}:url("${pkUrl(k,id)}")`).join(';')+'}';document.head.appendChild(el);}catch(e){}
-  try{for(const e of document.querySelectorAll('path[data-vt]'))e.setAttribute('d',m.say(e.dataset.vt));for(const e of document.querySelectorAll('g[data-vtg]'))e.innerHTML=VTK.cast(m.part(e.dataset.vtg));}catch(e){}
+  try{for(const e of document.querySelectorAll('path[data-vt]'))e.setAttribute('d',m.say(e.dataset.vt));for(const e of document.querySelectorAll('g[data-vtg]'))e.innerHTML=VTK.cast(m.part(e.dataset.vtg));
+    for(const e of document.querySelectorAll('g[data-vts]')){const s=m.seat(...JSON.parse(e.dataset.vts));e.innerHTML=`<defs>${s.defs}</defs>`+s.g(e.innerHTML);}}catch(e){}
   try{redrawMaps();}catch(e){}try{spRedraw();}catch(e){}
 }
 /* words and small drawings that come with the pictures: a path that waits for its words says which (data-vt), a group that waits
@@ -211,57 +212,15 @@ CTG_MC['#CAD8F6']=['hx-opaline','Opaline'];
 PST_LOOKS.eastwin={n:'The East Window',lock:'pl-eastwindow',pack:'glasspack',paper:'#5a0b1e',ink:'#fff1c8',ink2:'#f6ccb8',accent:'#ffd45e',veil:0.34,ol:'#17131f',frame:'eastwin',wash:true,
   pal:{'--sea':'#2b5bd0','--sea-2':'#6fa3ea','--land':'#ecd6a4','--hill':'#e2c78e','--mount':'#d0b487','--forest':'#d8cf97','--marsh':'#cfd3b0','--arid':'#f0dca8','--polder':'#dcd7a0','--coast':'#122a78','--terr-a':'.5','--ink':'#17131f','--sheet':'#fff3d6','--stamp':'#c3142d','--down':'#c3142d','--accent':'#c3142d'}};
 const vtEast=()=>{const R=PST.run;return R&&R.L.frame==='eastwin'?R:null;};
-MAP_LAYERS.push({stage:'terrain',kinds:['visit'],draw:M=>{
-  if(!vtEast())return;const g=M.g,{scatter,cells,rnd,tone}=VTK,z=1/M.s,X=x=>(x-M.ox)*z,Y=y=>(y-M.oy)*z,W=M.w,H=M.h,pts=scatter(0,0,W,H,Math.round(W*H/1800),5),v=cells(0,0,W,H,pts),r=rnd(21),
-    path=p=>{p.forEach(([x,y],i)=>i?g.lineTo(X(x),Y(y)):g.moveTo(X(x),Y(y)));g.closePath();},sea=M.byT[0].concat(M.byT[1]);
-  g.save();g.beginPath();for(const i of sea)hexFill(g,i,HEX_R+.4);g.clip();v.forEach((p,i)=>{g.beginPath();path(p);g.fillStyle=tone(pts[i][1]<H*.34?'s':'b',i+Math.floor(r()*5));g.globalAlpha=.86;g.fill();});g.restore();
-  v.forEach((p,i)=>{if(i%3===1)return;g.beginPath();path(p);g.fillStyle=i%3?'#fff':'#0a0618';g.globalAlpha=i%3?.12:.07;g.fill();});
-  g.beginPath();v.forEach(path);g.globalAlpha=.85;g.strokeStyle='#17131f';g.lineWidth=1.7*z;g.lineJoin='round';g.stroke();
-}});
-MAP_LAYERS.push({stage:'land',kinds:['visit'],draw:M=>{
-  const R=vtEast(),own=R&&M.byO.get(R.mi);if(!own||!own.length)return;const g=M.g,{tone}=VTK,hex=(t,r)=>{g.beginPath();own.forEach((c,i)=>{if(t(i))hexFill(g,c,r);});};
-  for(let k=0;k<5;k++){hex(i=>(i*3+i%4)%5===k,HEX_R+.4);g.fillStyle=tone('g',k);g.fill();}
-  if(HEX_R*M.s>5){hex(i=>i%5===2,HEX_R-3.4);g.fillStyle='#ffd45e';g.globalAlpha=.72;g.fill();hex(i=>i%5===4,HEX_R-4.4);g.fillStyle='#8fe0ae';g.fill();g.globalAlpha=1;}
-  hex(()=>true,HEX_R);g.strokeStyle='#17131f';g.lineWidth=Math.max(1.1,1/M.s);g.lineJoin='round';g.stroke();
-}});
-MAP_LAYERS.push({stage:'over',kinds:['visit'],draw:M=>{
-  const R=vtEast(),own=R&&M.byO.get(R.mi);if(!own||ctgLook(M.T.list[R.mi]).tb)return;const g=M.g,T=M.T;
-  g.beginPath();edgeList(g,own,(i,j)=>j<0||T.owner[j]!==R.mi);g.lineJoin='round';g.lineCap='round';for(const [c,w] of [['#17131f',4.6],['#ffd45e',1.9]]){g.strokeStyle=c;g.lineWidth=Math.max(w,w*.8/M.s);g.stroke();}
-}});
+/* the drawing is on the pack's own page (its pst), which pstRender waits for: the three layers of the map, the panels and the arch */
+const vtPst=()=>{const m=LZ.mods.vtart;return m&&m.pst;};
+for(const s of ['terrain','land','over'])MAP_LAYERS.push({stage:s,kinds:['visit'],draw:M=>{const R=vtEast(),p=R&&vtPst();if(p)p[s](M,R);}});
 pstRender=(f=>async function(look,shape,big){
   if(look==='eastwin'){try{vtArt();for(let i=0;i<40&&!LZ.mods.vtart&&!LZ.bad.vtart;i++)await new Promise(r=>setTimeout(r,100));}catch(e){}}
   return f.apply(this,arguments);
 })(pstRender);
-/* a pointed arch: x, y, width, height, and how far the point rises; VT_ROOM: what the window leaves of the map's place to the ruby panels
-   beside it, so their jewels stand clear of the words (on the left of a wide poster, above and below on the others) */
-const VT_RISE=124,VT_ROOM=[8,12,14];
-function vtArch(x,y,w,h,k){const p=new Path2D(),m=x+w/2;p.moveTo(x,y+h);p.lineTo(x,y+k);p.bezierCurveTo(x,y+k*.46,x+w*.24,y+k*.2,m,y);p.bezierCurveTo(x+w*.76,y+k*.2,x+w,y+k*.46,x+w,y+k);p.lineTo(x+w,y+h);p.closePath();return p;}
-/* gems in a row, a pearl between each two, from x, y for len, turned a */
-function vtGems(g,x,y,len,a,h){const {tone}=VTK,n=Math.max(2,Math.round(len/15)),s=len/n;g.save();g.translate(x,y);g.rotate(a);for(let i=0;i<n;i++){g.fillStyle=tone('rabg'[i%4],i);g.fillRect(i*s+1.4,0,s-4.6,h);g.fillStyle='#fff';g.globalAlpha=.4;g.fillRect(i*s+2.4,1,s-6.8,1.1);g.globalAlpha=1;g.fillStyle='#fff3d6';g.beginPath();g.arc(i*s+s-.8,h/2,1.35,0,7);g.fill();}g.restore();}
-pstFrame=(f=>function(g,W,H,L){
-  if(L.frame!=='eastwin')return f.apply(this,arguments);
-  const Sh=Object.values(PST_SHAPES).find(s=>s.W===W&&s.H===H)||PST_SHAPES.portrait,[mx,my,mw,mh]=Sh.map,wide=W>H*1.2,wall=g.createLinearGradient(0,0,0,H);g.vtWin={x:mx+mw/2,y:my+mh/2,t:wide?0:VT_ROOM[1],b:wide?0:VT_ROOM[2],l:wide?VT_ROOM[0]+4:0};
-  wall.addColorStop(0,'#6b6178');wall.addColorStop(1,'#352b45');g.fillStyle=wall;g.fillRect(0,0,W,H);
-  g.beginPath();for(let y=0,j=0;y<H;y+=34,j++){g.moveTo(0,y);g.lineTo(W,y);for(let x=(j%2)*36;x<W;x+=72){g.moveTo(x,y);g.lineTo(x,y+34);}}g.globalAlpha=.5;g.strokeStyle='#1c1628';g.lineWidth=1.4;g.stroke();g.globalAlpha=1;
-  const pane=(x,y,w,h)=>{const b=10;g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x+2,y+4,w,h);g.fillStyle='#17131f';g.fillRect(x,y,w,h);
-    vtGems(g,x+b,y+1.8,w-2*b,0,6.6);vtGems(g,x+b,y+h-8.4,w-2*b,0,6.6);vtGems(g,x+8.4,y+b,h-2*b,Math.PI/2,6.6);vtGems(g,x+w-1.8,y+b,h-2*b,Math.PI/2,6.6);
-    g.fillStyle='#ffd45e';for(const [a,c] of [[x+b/2,y+b/2],[x+w-b/2,y+b/2],[x+b/2,y+h-b/2],[x+w-b/2,y+h-b/2]]){g.beginPath();g.arc(a,c,3.1,0,7);g.fill();}
-    const X=x+b,Y=y+b,w2=w-2*b,h2=h-2*b;g.save();g.beginPath();g.rect(X,Y,w2,h2);g.clip();g.fillStyle=L.paper;g.fill();g.beginPath();for(let i=-h2;i<w2+h2;i+=46){g.moveTo(X+i,Y);g.lineTo(X+i+h2,Y+h2);g.moveTo(X+i,Y);g.lineTo(X+i-h2,Y+h2);}g.strokeStyle='#17131f';g.globalAlpha=.3;g.lineWidth=1.3;g.stroke();g.restore();
-    g.strokeStyle=L.accent;g.lineWidth=.9;g.globalAlpha=.8;g.strokeRect(X+2.5,Y+2.5,w2-5,h2-5);g.globalAlpha=1;};
-  if(wide)pane(8,8,mx-9,H-16);else{pane(12,10,W-24,my-4.5);pane(12,my+mh-5,W-24,H-my-mh-5);}
-})(pstFrame);
-/* the map as what is seen through the window: a pointed arch in dressed stone, a small rose where its two halves meet, a light in
-   each corner of the wall beside it */
-pstWash=(f=>function(c,k,L){
-  if(L.frame!=='eastwin')return f.apply(this,arguments);
-  const t=document.createElement('canvas');t.width=c.width;t.height=c.height;const g=t.getContext('2d');if(!g)return c;const w=c.width/k,h=c.height/k,{tone,foil,circ,petal}=VTK;g.scale(k,k);
-  const wd=Math.abs(w-PST_SHAPES.wide.map[2])<1,l0=wd?VT_ROOM[0]:0,t0=wd?0:VT_ROOM[1],b0=wd?0:VT_ROOM[2],step=(i,col,ln)=>{const p=vtArch(l0+i,t0+i*1.25,w-l0-2*i,h-t0-b0-i*1.25-i*.6,VT_RISE);if(col){g.fillStyle=col;g.fill(p);}if(ln){g.strokeStyle='#17131f';g.lineWidth=ln;g.stroke(p);}return p;},at=(d,x,y,col,lw)=>{const p=new Path2D(d);g.save();g.translate(x,y);if(col){g.fillStyle=col;g.fill(p);}if(lw){g.strokeStyle='#17131f';g.lineWidth=lw;g.lineJoin='round';g.stroke(p);}g.restore();};
-  step(1,'#17131f');step(3,'#8d8172',1);step(7,'#ddd3c3',1);step(11.5,'#a99d8c',1);
-  const open=step(14.5);g.save();g.clip(open);g.drawImage(c,0,0,w,h);const sh=g.createRadialGradient(w/2,h*.42,h*.2,w/2,h*.5,Math.hypot(w,h)*.56);sh.addColorStop(0,'rgba(255,255,255,.1)');sh.addColorStop(.6,'rgba(255,255,255,0)');sh.addColorStop(1,'rgba(10,6,24,.42)');g.fillStyle=sh;g.fillRect(0,0,w,h);g.restore();step(14.5,'',3);
-  const rose=(x,y,r,n,col)=>{at(circ(0,0,r+4),x,y,'#ddd3c3',1.2);at(circ(0,0,r),x,y,'#2a2140',2.2);for(let i=0;i<n;i++)at(petal(0,0,r*.34,r*.94,i*360/n-90,160/n),x,y,tone(col[i%col.length],i),1.1);at(circ(0,0,r*.3),x,y,'#ffd45e',1.2);};
-  rose((w+l0)/2,t0+32,24,10,'rb');for(const x of [l0+28,w-28]){at(foil(0,0,21,4),x,t0+30,'#ddd3c3',1.2);at(foil(0,0,16.5,4),x,t0+30,tone('b',1),1.6);at(foil(0,0,8,4),x,t0+30,'#ffd45e',1.1);at(circ(0,0,2.4),x,t0+30,tone('r',0),.9);}
-  return t;
-})(pstWash);
+pstFrame=(f=>function(g,W,H,L){const p=L.frame==='eastwin'&&vtPst();return p?p.frame(g,W,H,L):f.apply(this,arguments);})(pstFrame);
+pstWash=(f=>function(c,k,L){const p=L.frame==='eastwin'&&vtPst();return p?p.wash(c,k):f.apply(this,arguments);})(pstWash);
 /* what stands in the corners of a map stands inside the arch here */
 pstCompass=(f=>function(g,x,y,...r){const c=g&&g.vtWin;return f.call(this,g,c?x+(x<c.x?26:-26):x,c?y+(y<c.y?86+c.t*.7:-20-c.b):y,...r);})(pstCompass);
 pstInset=(f=>function(g,x,y,w,h,...r){const c=g&&g.vtWin;return f.call(this,g,c?x+(x+w/2<c.x?16:-16):x,c?y+(y+h/2<c.y?104+c.t:-18-c.b):y,w,h,...r);})(pstInset);
@@ -295,9 +254,7 @@ czStampArt=(f=>function(s,n){
 try{if(JSON.parse(localStorage.getItem(CZ_DKEY)||'{}').acc==='a-amethyst')CZ.disp.acc='a-amethyst';}catch(e){}
 
 /* ── 16. the passport's inscription: the holder may be held up to the light, and a pane that was ── */
-const vtHeld=ink=>VTK.cast(VTK.mould('vtheld',()=>{const {P,C,G,ln,rg,st,tone,B}=VTK;
-  return `<defs>${rg('\u0001g',[[0,'#ffe08a',.95],[.5,'#ffd45e',.35],[1,'#ffd45e',0]])}</defs>`+C(462,46,50,'url(#\u0001g)')+G('translate(462 46) rotate(8)',P('M-22,-32H22V32H-22Z','#d9ecfb',st(3))+[['M-22,-32H0V0H-22Z','r',1],['M0,0H22V32H0Z','b',3],['M0,-32H22V0H0Z','a',1],['M-22,0H0V32H-22Z','g',1]].map(([d,k,i])=>P(d,tone(k,i),'opacity=".85"')).join('')+P('M0,-14L11,0L0,14L-11,0Z','#fff7e2',st(2))+ln('M-22,-32H22V32H-22ZM0,-32V-14M0,14V32M-22,0H-11M11,0H22',B.lead,2.6)+ln('M-17,-20L-11,-28M-17,-12L-8,-24M5,24L11,16','#fff',1.8,'opacity=".7"'))
-    +ln('M462,-1V4M506,18L501,21M418,18L423,21M512,50H507M412,50H417','\u0002',2);}),ink==='#fff6e4'?'#ffd45e':'#b5640c')+vtWord('held1',ink,8,38,.4333)+vtWord('held2',ink,8,74,.4333);
+const vtHeld=ink=>vtPart(ink==='#fff6e4'?'heldn':'held','')+vtWord('held1',ink,8,38,.4333)+vtWord('held2',ink,8,74,.4333);
 ppObsSVG=(f=>function(n,d){
   const h=f.apply(this,arguments);let ins='';try{ins=n?cz(n).ins:'';}catch(e){}if(ins!=='in-heldup')return h;
   const dark=d&&d.g&&d.g.tint==='pt-night',[bg]=PP_TINT[d&&d.g&&d.g.tint]||PP_TINT['pt-cream'],[rul,ink]=dark?['#ffd45e','#fff6e4']:['#6b2fa3','#241a33'];
@@ -306,13 +263,11 @@ ppObsSVG=(f=>function(n,d){
 const vtInsMini=()=>`<span class="shop-ins-mini vt"><svg viewBox="0 0 520 92" aria-hidden="true">${vtHeld('currentColor')}</svg></span>`;
 
 /* ── 17. Window Seat, a passport stamp (0530 asks for it): three lights over a sill. The day is left open in the middle one, the
-   saint (or the owner's device) in the right one, and the nation's name stands under them. ADMITTED goes without saying ── */
+   saint (or the owner's device) in the right one, and the nation's name stands under them. ADMITTED goes without saying. The drawing is on the pack's
+   own page: until it is there the group keeps what it was asked for (data-vts), and vtCome fills it ── */
 const vtSeatEdge=()=>VTK.keep('vtseat',()=>VTK.lancet(24,76,28,48)+VTK.lancet(98,76,28,48));
 function vtSeat(id,ink,nm,word,date,dev,font){
-  const {q,P,C,G,ln,pol,pt,circ,sector,foil,lancet,cast,mould,saintAt}=VTK,D=date.split(' '),mid=lancet(61,76,38,70),low=word.toUpperCase()==='ADMITTED'?nm:nm+' · '+word,on=(t,y,f)=>`<text x="61" y="${y}" text-anchor="middle" font-family="${font}" font-size="${f}" font-weight="700" stroke="none" fill="#000">${t}</text>`,
-    half=mould('vtseat1',()=>{const l=lancet(24,76,28,48);let r='';for(let i=0;i<7;i++)r+=`M${pt(pol(24,58,9.4,-180+i*30))}L${pt(pol(24,58,40,-180+i*30))}`;return VTK.clip('\u0001w',l,ln(r+'M10,64C14,62 18,66 22,64S30,62 38,65M10,70C14,68 18,72 22,70S30,68 38,71','\u0002',1.3)+P('M10,58H38V59.5H10Z'+sector(24,58,0,6.5,180,360),'\u0002','stroke="none"'));});
-  return {defs:`<clipPath id="${id}r"><path d="${lancet(98,76,28,48)}"/></clipPath><mask id="${id}y" maskUnits="userSpaceOnUse" x="0" y="0" width="122" height="92">${P(mid,'#fff')+ln(mid,'#000',1,'transform="translate(61 41) scale(.88 .92) translate(-61 -41)"')+P(foil(61,25,6.5,4),'#000')+C(61,25,1.9,'#fff')+(D.length===3?on(D[0],47,17)+on(D[1].toUpperCase(),57,8.5)+on(D[2],66,7.4):on(date,50,7.5))}<g clip-path="url(#${id}r)">${dev?G('translate(86 48) scale(.24)',dev('#fff')):saintAt(99,58.5,.182,'#000','#fff',7.5)}</g></mask>`,
-    g:b=>`<g transform="translate(17.4 .2) scale(.714) rotate(-4 61 46)">${b}${cast(half,ink)}<rect width="122" height="92" fill="${ink}" stroke="none" mask="url(#${id}y)"/><path d="M5,78.5H117V82H5Z" stroke="none"/><text x="61" y="91" text-anchor="middle" font-size="${q(Math.min(10.4,112/(low.length*.72+.6)))}" font-weight="700" letter-spacing=".8" stroke="none">${low}</text></g>`};
+  const a=[id,ink,nm,word,date,dev?dev('#fff'):'',font],m=vtArt();return m?m.seat(...a):{defs:'',g:b=>`<g data-vts="${esc(JSON.stringify(a))}">${b}</g>`};
 }
 
 /* ── 18. the Donor Panel, a motto frame (CSS): the tortoise on its knees on both sides, as whoever paid for a window is; the motto
@@ -430,4 +385,4 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.vt={kit:VTK
   pass:(s,t)=>ppStampBody(s,t,'vtpv'+(++czSeq),false),page:(n,d)=>ppObsSVG(shopPv(n,{ins:'in-heldup'}),d||ppDesign(n)),note:(n,k,o)=>cuNoteSVG(n,shopCbCur(n,k||{pat:'rosace'},{}),{cls:'vt-note-n',label:'A note of the Stained Glass Pack',...(o||{})}),noteb:(n,k)=>cuNoteBackSVG(n,shopCbCur(n,k,{}),{cls:'vt-note-n',label:'The back of a note of the Stained Glass Pack'}),
   coin:(n,k,back)=>(back?cuCoinBackSVG:cuCoinSVG)(n,shopCbCur(n,{},k),{label:'A coin of the Stained Glass Pack'}),med:(n,look)=>cvMed({seed:ptLeadSeed(n),look,cls:'cv-med-l'}),letter:(n,x,lm)=>shopEmbLetter(n,'lp-i-afternoon','ls-vt-bullseye','lg-vt-goodlight',lm===''?'':'lm-riverdawn',x),
   piece:(id,n,big)=>shpPiece(id,n,'glasspack',big),drawer:(n,t)=>shpPackView('glasspack',n,t),worn:n=>shopVtWorn(n,cz(n)),shop:()=>SHOP,enumShop:()=>{shopEnum();czVer++;},ids:()=>SHOP_IDS.glasspack.slice(),art:vtArt,url:pkUrl,lead:vtLead,
-  names:()=>({sh:CZ_SHIELDS.quatrelight,ch:CZ_CHB.saintpending,pat:PATTERNS.rosewindow&&PATTERNS.rosewindow[0],cu:CU_PATS.rosace,strip:CU_STRIPS[6],por:CU_POR.patron,met:CU_METALS.goldruby&&CU_METALS.goldruby[0],shape:CU_SHAPES.lancet,emb:EMBLEMS['e-windowmoth'],w46:PT_ROW_BY.w[2][46],x36:PT_ROW_BY.x[2][36],look:PST_LOOKS.eastwin&&PST_LOOKS.eastwin.n})};}catch(e){}
+  names:()=>({sh:CZ_SHIELDS.quatrelight,ch:CZ_CHB.saintpending,pat:PATTERNS.rosewindow&&PATTERNS.rosewindow[0],cu:CU_PATS.rosace,strip:CU_STRIPS[6],por:CU_POR.patron,met:CU_METALS.goldruby&&CU_METALS.goldruby[0],shape:CU_SHAPES.lancet,emb:EMBLEMS['e-windowmoth'],w49:PT_ROW_BY.w[2][49],x36:PT_ROW_BY.x[2][36],look:PST_LOOKS.eastwin&&PST_LOOKS.eastwin.n})};}catch(e){}

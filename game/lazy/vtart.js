@@ -139,7 +139,70 @@
       + lt(1051, 330, 800, ['r', 'o', 'r', 'v', 'r', 'a'], 21, P(lancet(1051, 836, 262, 640), tone('b', 2), st(5)) + clip(uid('cb'), lancet(1051, 836, 262, 640), Array.from({ length: 24 }, (_, i) => P(sector(1036, 400, 0, 600, i * 15, i * 15 + 15), tone('b', i % 5))).join('') + ln(Array.from({ length: 24 }, (_, i) => `M1036,400L${pt(pol(1036, 400, 600, i * 15))}`).join(''), B.lead, 3)) + [-1, 1].map(k => R(1051 + k * 119 - 8, 262, 16, 500, '#ffd45e', st(3)) + ln(`M${1051 + k * 119},274V750`, '#b5640c', 3)).join('') + canopy(1051, 262, 238) + saintAt(1062, 538, 1.44, { full: true, sw: 3.3 }) + R(880, 756, 342, 48, tone('k', 0), st(4)) + say_('saint', '#ffe9a8', 926, 791, '.7232 .4833'))
       + P(`M560,${F - 14}H1542V${F + 6}H560Z`, '#a99d8c', st(3)) + beams + patch(560, 120, '#4f86ec', .5) + patch(690, 80, '#a56fd8', .45) + patch(820, 110, '#ef4a55', .5) + patch(940, 120, '#ffd45e', .55) + patch(1070, 100, '#f3a51c', .5) + patch(1190, 100, '#46bb7e', .42) + patch(1300, 130, '#4f86ec', .4)
       + grp('translate(500 960) scale(1.95)', el(8, -1, 72, 6, '#000', 'opacity=".4"') + walker({ sw: 2 }))); }
+  /* ── 11. the East Window itself: three layers of the map, the panels beside it and the arch round it. The page hands over the map's own
+     helpers (hexFill, edgeList, ctgLook, HEX_R) and the poster's shapes ── */
+  const { hexFill, edgeList, ctgLook, HEX_R, SHAPES } = G;
+  /* a pointed arch: x, y, width, height, and how far the point rises; VT_ROOM: what the window leaves of the map's place to the ruby panels
+     beside it, so their jewels stand clear of the words (on the left of a wide poster, above and below on the others) */
+  const VT_RISE=124,VT_ROOM=[8,12,14];
+  function vtArch(x,y,w,h,k){const p=new Path2D(),m=x+w/2;p.moveTo(x,y+h);p.lineTo(x,y+k);p.bezierCurveTo(x,y+k*.46,x+w*.24,y+k*.2,m,y);p.bezierCurveTo(x+w*.76,y+k*.2,x+w,y+k*.46,x+w,y+k);p.lineTo(x+w,y+h);p.closePath();return p;}
+  /* gems in a row, a pearl between each two, from x, y for len, turned a */
+  function vtGems(g,x,y,len,a,h){const n=Math.max(2,Math.round(len/15)),s=len/n;g.save();g.translate(x,y);g.rotate(a);for(let i=0;i<n;i++){g.fillStyle=tone('rabg'[i%4],i);g.fillRect(i*s+1.4,0,s-4.6,h);g.fillStyle='#fff';g.globalAlpha=.4;g.fillRect(i*s+2.4,1,s-6.8,1.1);g.globalAlpha=1;g.fillStyle='#fff3d6';g.beginPath();g.arc(i*s+s-.8,h/2,1.35,0,7);g.fill();}g.restore();}
+  const pst = {
+    /* the sea in panes, a lighter light in some of them, and the lead */
+    terrain(M) {
+      const g=M.g,z=1/M.s,X=x=>(x-M.ox)*z,Y=y=>(y-M.oy)*z,W=M.w,H=M.h,pts=scatter(0,0,W,H,Math.round(W*H/1800),5),v=cells(0,0,W,H,pts),r=rnd(21),
+        path=p=>{p.forEach(([x,y],i)=>i?g.lineTo(X(x),Y(y)):g.moveTo(X(x),Y(y)));g.closePath();},sea=M.byT[0].concat(M.byT[1]);
+      g.save();g.beginPath();for(const i of sea)hexFill(g,i,HEX_R+.4);g.clip();v.forEach((p,i)=>{g.beginPath();path(p);g.fillStyle=tone(pts[i][1]<H*.34?'s':'b',i+Math.floor(r()*5));g.globalAlpha=.86;g.fill();});g.restore();
+      v.forEach((p,i)=>{if(i%3===1)return;g.beginPath();path(p);g.fillStyle=i%3?'#fff':'#0a0618';g.globalAlpha=i%3?.12:.07;g.fill();});
+      g.beginPath();v.forEach(path);g.globalAlpha=.85;g.strokeStyle='#17131f';g.lineWidth=1.7*z;g.lineJoin='round';g.stroke();
+    },
+    /* every hex of the nation a pane of its own green, a few with a second colour in them */
+    land(M, R) {
+      const own=M.byO.get(R.mi);if(!own||!own.length)return;const g=M.g,hex=(t,r)=>{g.beginPath();own.forEach((c,i)=>{if(t(i))hexFill(g,c,r);});};
+      for(let k=0;k<5;k++){hex(i=>(i*3+i%4)%5===k,HEX_R+.4);g.fillStyle=tone('g',k);g.fill();}
+      if(HEX_R*M.s>5){hex(i=>i%5===2,HEX_R-3.4);g.fillStyle='#ffd45e';g.globalAlpha=.72;g.fill();hex(i=>i%5===4,HEX_R-4.4);g.fillStyle='#8fe0ae';g.fill();g.globalAlpha=1;}
+      hex(()=>true,HEX_R);g.strokeStyle='#17131f';g.lineWidth=Math.max(1.1,1/M.s);g.lineJoin='round';g.stroke();
+    },
+    over(M, R) {
+      const own=M.byO.get(R.mi);if(!own||ctgLook(M.T.list[R.mi]).tb)return;const g=M.g,T=M.T;
+      g.beginPath();edgeList(g,own,(i,j)=>j<0||T.owner[j]!==R.mi);g.lineJoin='round';g.lineCap='round';for(const [c,w] of [['#17131f',4.6],['#ffd45e',1.9]]){g.strokeStyle=c;g.lineWidth=Math.max(w,w*.8/M.s);g.stroke();}
+    },
+    frame(g, W, H, L) {
+      const Sh=Object.values(SHAPES).find(s=>s.W===W&&s.H===H)||SHAPES.portrait,[mx,my,mw,mh]=Sh.map,wide=W>H*1.2,wall=g.createLinearGradient(0,0,0,H);g.vtWin={x:mx+mw/2,y:my+mh/2,t:wide?0:VT_ROOM[1],b:wide?0:VT_ROOM[2],l:wide?VT_ROOM[0]+4:0};
+      wall.addColorStop(0,'#6b6178');wall.addColorStop(1,'#352b45');g.fillStyle=wall;g.fillRect(0,0,W,H);
+      g.beginPath();for(let y=0,j=0;y<H;y+=34,j++){g.moveTo(0,y);g.lineTo(W,y);for(let x=(j%2)*36;x<W;x+=72){g.moveTo(x,y);g.lineTo(x,y+34);}}g.globalAlpha=.5;g.strokeStyle='#1c1628';g.lineWidth=1.4;g.stroke();g.globalAlpha=1;
+      const pane=(x,y,w,h)=>{const b=10;g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x+2,y+4,w,h);g.fillStyle='#17131f';g.fillRect(x,y,w,h);
+        vtGems(g,x+b,y+1.8,w-2*b,0,6.6);vtGems(g,x+b,y+h-8.4,w-2*b,0,6.6);vtGems(g,x+8.4,y+b,h-2*b,Math.PI/2,6.6);vtGems(g,x+w-1.8,y+b,h-2*b,Math.PI/2,6.6);
+        g.fillStyle='#ffd45e';for(const [a,c] of [[x+b/2,y+b/2],[x+w-b/2,y+b/2],[x+b/2,y+h-b/2],[x+w-b/2,y+h-b/2]]){g.beginPath();g.arc(a,c,3.1,0,7);g.fill();}
+        const X=x+b,Y=y+b,w2=w-2*b,h2=h-2*b;g.save();g.beginPath();g.rect(X,Y,w2,h2);g.clip();g.fillStyle=L.paper;g.fill();g.beginPath();for(let i=-h2;i<w2+h2;i+=46){g.moveTo(X+i,Y);g.lineTo(X+i+h2,Y+h2);g.moveTo(X+i,Y);g.lineTo(X+i-h2,Y+h2);}g.strokeStyle='#17131f';g.globalAlpha=.3;g.lineWidth=1.3;g.stroke();g.restore();
+        g.strokeStyle=L.accent;g.lineWidth=.9;g.globalAlpha=.8;g.strokeRect(X+2.5,Y+2.5,w2-5,h2-5);g.globalAlpha=1;};
+      if(wide)pane(8,8,mx-9,H-16);else{pane(12,10,W-24,my-4.5);pane(12,my+mh-5,W-24,H-my-mh-5);}
+    },
+    /* the map as what is seen through the window: a pointed arch in dressed stone, a small rose where its two halves meet, a light in
+       each corner of the wall beside it */
+    wash(c, k) {
+      const t=document.createElement('canvas');t.width=c.width;t.height=c.height;const g=t.getContext('2d');if(!g)return c;const w=c.width/k,h=c.height/k;g.scale(k,k);
+      const wd=Math.abs(w-SHAPES.wide.map[2])<1,l0=wd?VT_ROOM[0]:0,t0=wd?0:VT_ROOM[1],b0=wd?0:VT_ROOM[2],step=(i,col,ln)=>{const p=vtArch(l0+i,t0+i*1.25,w-l0-2*i,h-t0-b0-i*1.25-i*.6,VT_RISE);if(col){g.fillStyle=col;g.fill(p);}if(ln){g.strokeStyle='#17131f';g.lineWidth=ln;g.stroke(p);}return p;},at=(d,x,y,col,lw)=>{const p=new Path2D(d);g.save();g.translate(x,y);if(col){g.fillStyle=col;g.fill(p);}if(lw){g.strokeStyle='#17131f';g.lineWidth=lw;g.lineJoin='round';g.stroke(p);}g.restore();};
+      step(1,'#17131f');step(3,'#8d8172',1);step(7,'#ddd3c3',1);step(11.5,'#a99d8c',1);
+      const open=step(14.5);g.save();g.clip(open);g.drawImage(c,0,0,w,h);const sh=g.createRadialGradient(w/2,h*.42,h*.2,w/2,h*.5,Math.hypot(w,h)*.56);sh.addColorStop(0,'rgba(255,255,255,.1)');sh.addColorStop(.6,'rgba(255,255,255,0)');sh.addColorStop(1,'rgba(10,6,24,.42)');g.fillStyle=sh;g.fillRect(0,0,w,h);g.restore();step(14.5,'',3);
+      const rose=(x,y,r,n,col)=>{at(circ(0,0,r+4),x,y,'#ddd3c3',1.2);at(circ(0,0,r),x,y,'#2a2140',2.2);for(let i=0;i<n;i++)at(petal(0,0,r*.34,r*.94,i*360/n-90,160/n),x,y,tone(col[i%col.length],i),1.1);at(circ(0,0,r*.3),x,y,'#ffd45e',1.2);};
+      rose((w+l0)/2,t0+32,24,10,'rb');for(const x of [l0+28,w-28]){at(foil(0,0,21,4),x,t0+30,'#ddd3c3',1.2);at(foil(0,0,16.5,4),x,t0+30,tone('b',1),1.6);at(foil(0,0,8,4),x,t0+30,'#ffd45e',1.1);at(circ(0,0,2.4),x,t0+30,tone('r',0),.9);}
+      return t;
+    },
+  };
+  /* ── 16. the pane that was held up to the light, k the colour of the marks round it ── */
+  const held = k => { return `<defs>${rg('\u0001g',[[0,'#ffe08a',.95],[.5,'#ffd45e',.35],[1,'#ffd45e',0]])}</defs>`+C(462,46,50,'url(#\u0001g)')+grp('translate(462 46) rotate(8)',P('M-22,-32H22V32H-22Z','#d9ecfb',st(3))+[['M-22,-32H0V0H-22Z','r',1],['M0,0H22V32H0Z','b',3],['M0,-32H22V0H0Z','a',1],['M-22,0H0V32H-22Z','g',1]].map(([d,k,i])=>P(d,tone(k,i),'opacity=".85"')).join('')+P('M0,-14L11,0L0,14L-11,0Z','#fff7e2',st(2))+ln('M-22,-32H22V32H-22ZM0,-32V-14M0,14V32M-22,0H-11M11,0H22',B.lead,2.6)+ln('M-17,-20L-11,-28M-17,-12L-8,-24M5,24L11,16','#fff',1.8,'opacity=".7"'))
+      +ln('M462,-1V4M506,18L501,21M418,18L423,21M512,50H507M412,50H417',k,2); };
+  /* ── 17. Window Seat, the entry stamp: ink its colour, dev the owner's device in white ('' for the saint) ── */
+  function seat(id,ink,nm,word,date,dev,font){
+    const { cast, mould, saintAt } = VTK, D=date.split(' '),mid=lancet(61,76,38,70),low=word.toUpperCase()==='ADMITTED'?nm:nm+' · '+word,on=(t,y,f)=>`<text x="61" y="${y}" text-anchor="middle" font-family="${font}" font-size="${f}" font-weight="700" stroke="none" fill="#000">${t}</text>`,
+      half=mould('vtseat1',()=>{const l=lancet(24,76,28,48);let r='';for(let i=0;i<7;i++)r+=`M${pt(pol(24,58,9.4,-180+i*30))}L${pt(pol(24,58,40,-180+i*30))}`;return VTK.clip('\u0001w',l,ln(r+'M10,64C14,62 18,66 22,64S30,62 38,65M10,70C14,68 18,72 22,70S30,68 38,71','\u0002',1.3)+P('M10,58H38V59.5H10Z'+sector(24,58,0,6.5,180,360),'\u0002','stroke="none"'));});
+    return {defs:`<clipPath id="${id}r"><path d="${lancet(98,76,28,48)}"/></clipPath><mask id="${id}y" maskUnits="userSpaceOnUse" x="0" y="0" width="122" height="92">${P(mid,'#fff')+ln(mid,'#000',1,'transform="translate(61 41) scale(.88 .92) translate(-61 -41)"')+P(foil(61,25,6.5,4),'#000')+C(61,25,1.9,'#fff')+(D.length===3?on(D[0],47,17)+on(D[1].toUpperCase(),57,8.5)+on(D[2],66,7.4):on(date,50,7.5))}<g clip-path="url(#${id}r)">${dev?grp('translate(86 48) scale(.24)',dev):saintAt(99,58.5,.182,'#000','#fff',7.5)}</g></mask>`,
+      g:b=>`<g transform="translate(17.4 .2) scale(.714) rotate(-4 61 46)">${b}${cast(half,ink)}<rect width="122" height="92" fill="${ink}" stroke="none" mask="url(#${id}y)"/><path d="M5,78.5H117V82H5Z" stroke="none"/><text x="61" y="91" text-anchor="middle" font-size="${q(Math.min(10.4,112/(low.length*.72+.6)))}" font-weight="700" letter-spacing=".8" stroke="none">${low}</text></g>`};
+  }
   const SCENE = { glasspack: cover }, CARD = { nave: card }, POST = { river: postage }, WAX = { bull }, PIN = { 'pn-glassspire': () => grp('translate(62 46.8) scale(.72) translate(-62 -46.8)', spireBody('currentColor')) }, DOME = { 'mo-earthlight': earth }, PART = { lamp: () => lamp('currentColor') };
+  Object.assign(PART, { held: () => held('#b5640c'), heldn: () => held('#ffd45e') });
   const get = (T, id) => Object.prototype.hasOwnProperty.call(T, id) ? T[id]() : '';
-  return Object.freeze({ scene: id => get(SCENE, id), card: id => get(CARD, id), post: id => get(POST, id), wax: id => get(WAX, id), pin: id => get(PIN, id), dome: id => get(DOME, id), paper: id => get(PAPER, id), part: id => get(PART, id), small, font: () => '', say: k => SAY[k] || '' });
+  return Object.freeze({ scene: id => get(SCENE, id), card: id => get(CARD, id), post: id => get(POST, id), wax: id => get(WAX, id), pin: id => get(PIN, id), dome: id => get(DOME, id), paper: id => get(PAPER, id), part: id => get(PART, id), small, pst, seat, font: () => '', say: k => SAY[k] || '' });
 };
