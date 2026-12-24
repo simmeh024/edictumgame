@@ -228,8 +228,9 @@ export const MARCH_ARRIVE_DUE = Object.freeze({
     if (m.k === 'at' && L.foe && L.foe !== ev.u) {
       const foe = L.foe, [a, b] = await tx.getAll(ctx.db.doc('nations/' + ev.u), ctx.db.doc('nations/' + foe), { fieldMask: [...NATION_FIELDS, 'army'] });
       const mine = savedOf(a), them = b.exists && b.get('reg') === ctx.reg ? savedOf(b) : null, w = them ? warOf(mine, ev.u, them, foe, ctx.now) : null;
-      /* nor in a war it began without a casus belli, before its first attack may set out (#843) */
-      L.war = !!w && !w.surr && !await undeclHold(tx, ctx.db, ev.u, foe, ctx.now);
+      /* nor in a war it began without a casus belli, before its first attack may set out (#843); an enemy on its own land is
+         always fought, as at the march's start */
+      L.war = !!w && !w.surr && (m.ow === true || !await undeclHold(tx, ctx.db, ev.u, foe, ctx.now));
       if (L.war) {
         const conf = ctx.conf || await caCfgLoad(ctx.now);
         await forcesFor(tx, ctx, [ev.u, foe]);

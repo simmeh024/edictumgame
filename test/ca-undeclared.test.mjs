@@ -214,6 +214,9 @@ test('a march that would arrive before then stops on the last hex it holds, with
   const db = atWar(), at = inbound(db); put(db, 'caForces/nA/dec/nB', { w: at - HOUR, ho: at + HOUR }); const r = await run(db, at); assert.equal(r.ev[0].ok, true, r.ev[0].why);
   assert.equal(battle(db), undefined); assert.equal(get(db, 'caForces/nA/mar/m1').st, 'stop');
   const past = atWar(); inbound(past); put(past, 'caForces/nA/dec/nB', { w: at - HOUR, ho: at }); await run(past, at); assert.ok(battle(past), 'from that moment on it fights');
+  /* an enemy division on its own land is fought all the same, as it may set out against one */
+  const own = atWar(); inbound(own, { more: { ow: true, cs: false } }); put(own, 'caForces/nA/dec/nB', { w: at - HOUR, ho: at + HOUR }); put(own, 'caHex/' + REG + '_' + LINE[6], { reg: REG, c: LINE[6], u: 'nB', m: 'm9', ps: false, t: NOW, at: NOW });
+  put(own, 'caForces/nB/mar/m9', { reg: REG, div: 'd1', b: 'b1', h: [LINE[5], LINE[6]], g: 'oe', at: [NOW - 5, NOW], end: NOW, ar: NOW, st: 'in', hd: true, k: 'at', to: LINE[6], fo: 'nA', cv: 9, v: 1, t: NOW }); const o = await run(own, at); assert.equal(o.ev[0].ok, true, o.ev[0].why); assert.equal(battle(own) && battle(own).d, 'nB', JSON.stringify(get(own, 'caForces/nA/mar/m1')));
 });
 
 test('the referee holds today’s attacks: a battle, a siege of a capital and of a city, a landing', () => {
