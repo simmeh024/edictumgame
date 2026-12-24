@@ -335,17 +335,19 @@ test('the Club’s reward at a rank-up: a member’s opens with the match, every
 
 test('a friendly match opens nothing: a member at the edge of a rank wins friendlies, and neither the rank, its reward nor the Club’s comes; the ranked win after them brings all three', async () => {
   await wipe(); const now = PP.START + 8 * DAY; await clockTo(now);
-  const M = await player('Clubland', { s: strongIn(now) }), B = await player('Weakland', { s: weakIn(now) });
+  /* a friendly is played in one of the twelve themes, which the theme of the day need not be */
+  const th = PP_STD[0], M = await player('Clubland', { s: handStats(ppThemeCards(th), true) }), B = await player('Weakland', { s: handStats(ppThemeCards(th), false) });
   await db.doc('shop/' + M.uid).set({ cr: [{ s: now - DAY, e: now + 20 * DAY }], prc: [7, 0, 0], reg: 'meridian', vip: { status: 'active', until: now + 20 * DAY } });
   await db.doc('finery/' + M.uid).set({ c: ['sh-hoplon'], reg: 'meridian' });
   await db.doc('ppLadder/' + M.uid).set({ s: 799, g: 2, top: 2, hi: 799, w: 20, l: 14, ss: 0, rr: [7, 0, 0], rc: [7, 0, 0] });
   await civic(M, { op: 'ppState' }); /* the page opened: its record is written current here, not by a friendly */
   const all = async () => Promise.all(['ppLadder/', 'shop/', 'finery/', 'nations/'].map(async c => (await db.doc(c + M.uid).get()).data())), before = await all();
-  let won = 0; for (const th of [dayTh(now), PP_STD[0], PP_STD[1]]) { const r = await civic(M, { op: 'ppFriendly', foe: B.uid, th, p: [0, 1] }); won += r.match.win === 'a'; assert.equal(r.me, undefined); assert.equal(r.match.A.up, undefined); }
+  let won = 0; for (let i = 0; i < 3; i++) { const r = await civic(M, { op: 'ppFriendly', foe: B.uid, th, p: [0, 1] }); won += r.match.win === 'a'; assert.equal(r.me, undefined); assert.equal(r.match.A.up, undefined); }
   /* and with the member as the one played */
-  await civic(B, { op: 'ppFriendly', foe: M.uid, th: dayTh(now), p: [0, 1] });
+  await civic(B, { op: 'ppFriendly', foe: M.uid, th, p: [0, 1] });
   assert.ok(won > 0, 'won at least one'); assert.deepEqual(await all(), before, 'the ladder, the Shop’s record, the finery and the nation as they were');
   const st = await civic(M, { op: 'ppState' }); assert.deepEqual([st.me.rr, st.me.rc, st.me.s], [[7, 0, 0], [7, 0, 0], 799]);
+  await stats(M, strongIn(now));
   let r = null; for (let i = 0; i < 12 && !(r && r.me.rr[0] >= 8); i++) { r = await civic(M, { op: 'ppPlay', p: [0, 1] }); if (r.me.rr[0] < 8) await db.doc('ppLadder/' + M.uid).set({ s: 799 }, { merge: true }); }
   assert.ok(r.me.rr[0] >= 8); assert.equal(r.me.rc[0], r.me.rr[0]);
 });
@@ -932,9 +934,11 @@ test('the older losses: a match lost before the twenty of the list is found agai
   await put([['lost0', now - 1000 - 50 * 60000 - 1, {}]]);
   const p1 = await civic(A, { op: 'ppLost', t: st.older }), p2 = await civic(A, { op: 'ppLost', t: p1.next });
   assert.deepEqual(p1.rows.map(m => m.id), ['lost0']); assert.ok(p1.next > now - DAY && p1.next < st.older); assert.deepEqual(p2.rows.map(m => m.id), ['lost3', 'lost7']); assert.equal(p2.next, 0);
-  /* with no time, or one that is none, from now; and the winner has none */
+  /* with no time, or one that is none, from now */
   for (const t of [undefined, 'x', -5, null]) assert.deepEqual((await civic(A, { op: 'ppLost', ...(t === undefined ? {} : { t }) })).rows.map(m => m.id), ['lost0']);
-  assert.deepEqual(await civic(B, { op: 'ppLost' }), { rows: [], next: 0 });
+  /* B lost the 150 A won: twenty an answer, each once, to the last, with none of those it won itself */
+  const all = []; let t = now, n = 0; while (t && n++ < 12) { const x = await civic(B, { op: 'ppLost', t }); assert.ok(x.rows.length <= 20 && x.rows.every(m => m.res === 'l' && m.them.u === A.uid)); all.push(...x.rows.map(m => m.id)); t = x.next; }
+  assert.equal(n, 8); assert.deepEqual(all, Array.from({ length: 150 }, (_, i) => 'won' + i));
   /* and it can be taken */
   assert.equal((await civic(A, { op: 'ppPlay', th: st.offer[0].k, p: [0, 1], rv: 'lost7' })).match.B.u, B.uid);
   assert.deepEqual((await civic(A, { op: 'ppLost', t: p1.next })).rows.map(m => m.id), ['lost3'], 'once');

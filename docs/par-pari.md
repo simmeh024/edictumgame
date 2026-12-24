@@ -447,7 +447,7 @@ the match lost, plays it: the server reads the nation from that match.
   today or yesterday.
 - **The whole seven days can be reached.** The list holds the last twenty matches, and a busy nation plays that many in an
   hour. When it does not go back seven days (`ppState` `older`) and today's revenge is still to be taken, **Show older
-  losses** stands under it: `ppLost` reads on from there, a hundred matches at a time, and answers with those that may still
+  losses** stands under it: `ppLost` reads on from there, a hundred matches at a time, and answers with up to twenty that may still
   be avenged. They stay on the page while the list is read again, and are let go when a revenge has been taken.
 - **Each match is avenged once** (`rvm`, the matches avenged; `rvd`, the UTC day of the last revenge; `ppRevengeWhy`). A
   revenge lost is a match lost: it can be avenged the next day.

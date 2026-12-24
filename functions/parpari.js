@@ -216,15 +216,17 @@ async function ppState(db, who, d = {}) {
 /* The matches lost before those of the list that may still be avenged (docs/par-pari.md › Revenge): a busy nation plays
    the twenty of the list in an hour, and a revenge may be taken for PP.REVENGE_FOR. t: go on from this time back (ppState
    older, or the next of the answer before); next: where to go on from, 0 once the week has been read. Read LOST_READ
-   matches at a time until some are found, by the index of the list */
+   matches at a time until some are found, at most LISTED of them an answer, by the index of the list */
 async function ppLost(db, who, d) {
   const now = await ppClockNow(db), from = now - PP.REVENGE_FOR, Ls = await db.doc('ppLadder/' + who.uid).get();
   const L = ppRoll(Ls.exists ? Ls.data() : {}, ppSeason(now)), rows = [];
   let next = Number.isFinite(+d.t) && +d.t > 0 ? Math.min(+d.t, now + 1) : now + 1;
   for (let i = 0; i < 6 && next && !rows.length; i++) {
     const q = await db.collection('ppMatch').where('pl', 'array-contains', who.uid).where('t', '<', next).where('t', '>=', from).orderBy('t', 'desc').limit(LOST_READ).get();
-    rows.push(...q.docs.map(x => seenAs(x.id, x.data(), who.uid, now, L, now)).filter(m => m.av));
-    next = q.size === LOST_READ ? +q.docs[LOST_READ - 1].get('t') : 0;
+    let j = 0;
+    for (; j < q.size && rows.length < LISTED; j++) { const m = seenAs(q.docs[j].id, q.docs[j].data(), who.uid, now, L, now); if (m.av) rows.push(m); }
+    /* read to the end of the week: nothing to go on from */
+    next = j < q.size || q.size === LOST_READ ? +q.docs[j - 1].get('t') : 0;
   }
   return { rows, next };
 }

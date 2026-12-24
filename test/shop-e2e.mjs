@@ -315,7 +315,7 @@ await db.doc('authConfig/paddle').update({ skew: 0 });
 await go(A, 'shop');await openClub(A);
 check('a desk of five before joining', (await A.evaluate(() => G.SHOP.cap(Date.now()))) === 5);
 /* Club ideas 15 and 18 (20 December 2026): a preview on the player's own nation, and a line by Join */
-check('the line by Join: cancel or pause, and what you choose stays yours', /Cancel or pause it any time/.test(await txt(A, '.cr4-trust')));
+check('the line by Join: cancel or pause', /Cancel or pause it any time/.test(await txt(A, '.crm-buy')));
 await click(A, '[data-act="cr4-pv"]');
 check('a preview of the Club on the player’s own nation', /nothing changes until you join/.test(await txt(A, '.cr4-pv')) && !!(await A.$('.cr4-pv .cr4-pv-seal svg')) && !!(await A.$('.cr4-pv .dm-wax.ls-gold')));
 await shot(A, '.cr4-pv', 'shop-vip-preview.png');
