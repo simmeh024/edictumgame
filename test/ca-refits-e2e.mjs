@@ -100,7 +100,10 @@ async function grant() {
 }
 await grant();
 const stock = () => O.evaluate(() => window.EDICTUM_PROBE.caOrders.stock());
-check('the tester tools grant the materials', await until(async () => { const s = await stock(); return s.iron >= 300 && s.oil >= 100 && s.goods >= 100; }, 25000), JSON.stringify(await stock()));
+const granted = () => until(async () => { const s = await stock(); return s.iron >= 300 && s.oil >= 100 && s.goods >= 100; }, 25000);
+/* a grant reaches the game the next time it is open: one that has not come in by then comes with a reload */
+let has = await granted(); if (!has) { console.log('the grant comes with a reload: ' + await text(O, 'main').catch(() => '')); await O.reload(); await ready(O); has = await granted(); }
+check('the tester tools grant the materials', has, JSON.stringify(await stock()));
 await until(async () => { const d = await getDoc('nations/' + uid); return !!d && JSON.parse(fieldsText(d.fields) || '{}').loc; }, 20000);
 const t0 = Date.now(), cap = await O.evaluate(() => G.S.nation.loc.r * G.MAP.COLS + G.S.nation.loc.c);
 const des = (m, k) => { let r = blueprintOf(m); for (let i = 0; i < k; i++) r = designNext(r, i % 6, { sb: 0.01 }); return r; };
