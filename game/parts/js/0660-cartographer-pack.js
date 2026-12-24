@@ -109,7 +109,7 @@ czShow=(f=>function(id){const u=czU(id);
    the map leads with "How it looks on <nation>": the player's own land round the capital as it is now, then in each hex
    background of the pack (the one chosen first), each to be tried on the map itself (CTG.try). Closing it returns to
    the map where it was, the focus on the piece it was opened from. */
-const MLK={id:''},MLK_TE=['te-hatch','te-stipple','te-wash','te-grid','te-scales','te-fret','te-gilt','te-snow','te-olive','te-birch','te-shag','te-security','te-strips'];
+const MLK={id:''},MLK_TE=['te-hatch','te-stipple','te-wash','te-grid','te-scales','te-fret','te-gilt','te-snow','te-olive','te-birch','te-shag','te-security','te-strips','te-mist'];
 const mlkPack=p=>(SHOP_FROM[p]||'the Shop').replace(/^the /,'');
 /* the colour the player chose for the map, by name, while they may wear it ('' while it comes from the flag) */
 function mlkMcName(n){const c=safeColor(n&&n.mapc,'');if(!c||nationColor(n)!==c)return '';return MAP_COLORS[c]||(tutMapcOf(c)||{}).mapcN||(CTG_MC[c]||[])[1]||mcGiftName(c)||'';}
@@ -273,7 +273,7 @@ function ctgLandSVG(n,o){
   let cells=mini?null:ctgCells(n,o.big?4:3);const real=!!cells;
   if(!cells)cells=CTG_PATCH.map(([c,r])=>({x:(c+(r%2?.5:0))*HEX_W,y:r*R*1.5,own:true,col:'',sea:false}));
   let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;for(const c of cells){x0=Math.min(x0,c.x);x1=Math.max(x1,c.x);y0=Math.min(y0,c.y);y1=Math.max(y1,c.y);}
-  x0-=HEX_W*0.75;x1+=HEX_W*0.75;y0-=R*(mini&&tb==='tb-castle'?1.9:1.25);y1+=R*1.25;const W=x1-x0,H=y1-y0,px=mini?88:o.big?480:240,u=W/px;
+  x0-=HEX_W*0.75;x1+=HEX_W*0.75;y0-=R*(mini&&(tb==='tb-castle'||tb==='tb-redbridge')?1.9:1.25);y1+=R*1.25;const W=x1-x0,H=y1-y0,px=mini?88:o.big?480:240,u=W/px;
   const hx=c=>'M'+[0,1,2,3,4,5].map(k=>q(c.x+HCX[k]*R)+','+q(c.y+HCY[k]*R)).join('L')+'Z',own=cells.filter(c=>c.own),ownD=own.map(hx).join('');
   /* the border: every side of an own hex that no other own hex shares */
   const sides=new Map(),pt=(c,k)=>[c.x+HCX[k]*R,c.y+HCY[k]*R],kk=p=>Math.round(p[0]*4)+','+Math.round(p[1]*4);
@@ -324,6 +324,8 @@ function ctgLandSVG(n,o){
   if(te==='te-security')b+=idcPaperSVG(own,ownD,u,id,col);
   /* the Medieval Pack's Ploughed Strips (2026-12-25-medieval-pack.js) */
   if(te==='te-strips')b+=mdStripsSVG(own,ownD,u,id);
+  /* the Floating World Pack's Drifting Mist (2026-12-28-floating-world.js) */
+  if(te==='te-mist')b+=fwMistSVG(own,ownD,u,id);
   /* the line round it */
   const rnd=' stroke-linecap="round" stroke-linejoin="round"';
   if(te==='te-gilt'&&!tb)b+=S2(edge,'#6b4e12',3.6*u,rnd)+S2(edge,'#d6b25c',1.7*u,rnd)+`<defs><linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff0be" stop-opacity="0"/><stop offset=".5" stop-color="#fff0be" stop-opacity=".9"/><stop offset="1" stop-color="#fff0be" stop-opacity="0"/></linearGradient></defs>`+S2(edge,`url(#${id}s)`,1.7*u,' class="shop-shim"');
@@ -339,6 +341,8 @@ function ctgLandSVG(n,o){
   else if(tb==='tb-cord')b+=rtCordSVG([...sides.values()].filter(Boolean),u);
   /* the Medieval Pack's Castle Wall (2026-12-25-medieval-pack.js): battlements all along, a tower at every third corner */
   else if(tb==='tb-castle')b+=mdWallSVG([...sides.values()].filter(Boolean));
+  /* the Floating World Pack's Vermilion Bridge (2026-12-28-floating-world.js): a red railing, a post with a cap at every corner */
+  else if(tb==='tb-redbridge')b+=fwRailSVG([...sides.values()].filter(Boolean));
   /* the Identity Card Pack's Perforation (2026-12-25-idcard-pack.js): the border as a line to tear along */
   else if(tb==='tb-perf')b+=idcPerfSVG([...sides.values()].filter(Boolean),u);
   /* the New Year gift's Sparkler: a gold fuse, beads of light along it, pink and teal sparks between them */
@@ -464,7 +468,7 @@ function shopArt(id,n){
     case 'territory':return ctgLandSVG(n,{mini:1,te:id});
     case 'boundary':return ctgLandSVG(n,{mini:1,tb:id});
     case 'mapcol':return ctgLandSVG(n,{mini:1,col:Object.keys(CTG_MC).find(c=>CTG_MC[c][0]===id)});
-    case 'poster':return id==='pl-runestone'?sgPosterMini(n):id==='pl-testcard'?rtPosterMini(n):id==='pl-mappa'?mdPosterMini(n):id==='pl-datapage'?idcPosterMini(n):ctgPosterMini(n);
+    case 'poster':return id==='pl-runestone'?sgPosterMini(n):id==='pl-testcard'?rtPosterMini(n):id==='pl-mappa'?mdPosterMini(n):id==='pl-thirtysix'?fwPosterMini(n):id==='pl-datapage'?idcPosterMini(n):ctgPosterMini(n);
     case 'plate':return pkPlate(id,n.name);
     case 'dome':{const s=pkUrl('dome',id);return s?`<img class="pk-dome" src="${s}" alt="" decoding="async">`:'';}
     case 'ppback':{const s=pkBackSvg(id.slice(3));return s?`<span class="pk-back">${s}</span>`:'';}
@@ -478,8 +482,8 @@ function shopNotice(n){
   if(S.mode!=='world')out.push('<p class="notice shop-note">You are offline. What you own is shown as this device last saw it, and buying waits until you reconnect.</p>');
   else if(cfg&&!cfg.on)out.push('<p class="notice shop-note">The Bureau of National Finery is not open yet. Nothing can be bought for the moment.</p>');
   if(cfg&&cfg.on&&cfg.env!=='live')out.push(`<p class="notice shop-note shop-test"><b>Test mode.</b> Payments go to Paddle’s sandbox: use Paddle’s test cards, and no real money changes hands.</p>`);
-  if(S.mode==='world'&&!shopLinked()&&!SHOP.dr)out.push(`<div class="notice shop-note shop-link"><p><b>Purchases belong to your account.</b> Link a sign-in before you buy, and they follow you to every device and every nation.</p><div class="row"><button type="button" class="btn" data-act="acct-open">Link a sign-in</button>${typeof accountCompareButton==='function'?accountCompareButton():''}</div></div>`);
-  if(SHOP.err)out.push(`<div class="notice shop-note shop-err" role="alert"><p>${SHOP.err==='link'?'Purchases belong to your account, so link a sign-in first (Google, Discord, Microsoft or email). Nothing was charged.'+(SHOP.after?' Your checkout opens by itself as soon as it is linked.':''):esc(SHOP.err)}</p><div class="row">${SHOP.err==='link'?'<button type="button" class="btn" data-act="acct-open">Link a sign-in</button>':''}<button type="button" class="linkish small" data-act="shop-dismiss">Dismiss</button></div></div>`);
+  if(S.mode==='world'&&!shopLinked()&&!SHOP.dr)out.push(`<div class="notice shop-note shop-link"><p><b>You are playing as a guest.</b> You can buy with just an email address, and what you buy stays with this guest nation. Link a sign-in, now or later, and it follows you to every device and every nation.</p><div class="row"><button type="button" class="btn" data-act="acct-open">Link a sign-in</button>${typeof accountCompareButton==='function'?accountCompareButton():''}</div></div>`);
+  if(SHOP.err)out.push(`<div class="notice shop-note shop-err" role="alert"><p>${SHOP.err==='link'?'The Chancery Club renews by itself, so it needs a sign-in to manage it with. Link one first (Google, Discord, Microsoft or email). Nothing was charged.'+(SHOP.after?' Your checkout opens by itself as soon as it is linked.':''):esc(SHOP.err)}</p><div class="row">${SHOP.err==='link'?'<button type="button" class="btn" data-act="acct-open">Link a sign-in</button>':''}<button type="button" class="linkish small" data-act="shop-dismiss">Dismiss</button></div></div>`);
   if(SHOP.sent)out.push(`<div class="notice shop-note shop-sent" role="status"><p><b>Gift paid.</b> ${esc(cap1(SHOP_WHAT[SHOP.sent.p]||'your gift'))} goes to ${esc(SHOP.sent.name)} once Paddle confirms the payment, usually within seconds. They see your nation’s name with it.</p><div class="row"><button type="button" class="linkish small" data-act="shop-sent-ok">Done</button></div></div>`);
   if(SHOP.wait){const p=SHOP.wait.p,nm=p==='bag'?'your basket: '+shopAnd((SHOP.wait.ps||[]).map(shopThe)):shopClub(p)?'your Chancery Club membership':shopThe(p);
     out.push(`<div class="notice shop-note shop-wait" role="status"><p><b>Payment received by Paddle.</b> Waiting for confirmation of ${nm}; it usually takes a few seconds. You can leave this page: it arrives on every device once confirmed.</p><div class="row"><button type="button" class="btn ghost" data-act="shop-check"${SHOP.checking?' disabled':''}>${SHOP.checking?'Checking…':'Check again'}</button></div></div>`);}
@@ -622,7 +626,7 @@ function shopBagCta(ps,label){
   return `<button type="button" class="btn shop-buy" data-act="shop-buy" data-p="bag"${SHOP.busy?' disabled':''}>${busy?'Opening the checkout…':opened?'Checkout open: reopen it':esc(label)}</button>`;
 }
 /* the pieces of pack p that nation n wears now (another player's: only those the server lists for it, czHolds) */
-function shopWornOf(n,p){if(!n||!SHOP_IDS[p])return [];const c=cz(n),on=p==='valpack'?shopVpWorn(n,c):p==='idpack'?shopIdWorn(n,c):p==='sparpack'?shopSpWorn(n,c):p==='sagapack'?shopSgWorn(n,c):p==='retropack'?shopRtWorn(n,c):p==='medpack'?shopMdWorn(n,c):p==='winterpack'?shopWpWorn(n,c):p==='beastpack'?shopBeastWorn(n,c):p==='afripack'?shopAfWorn(n,c):p==='mayapack'?shopMayaWorn(n,c):p==='embpack'?shopEmbWorn(n,c):p==='cartopack'?shopCtgWorn(n,c):p==='tulippack'?shopTlWorn(n,c):p==='cbpack'?shopCbWorn(n,c):p==='sailpack'?[c.a&&c.a.s==='rope'?'sh-rope':'',c.a&&c.a.c==='c-kraken'?'c-kraken':'',n.flag&&n.flag.e==='e-kraken'?'e-kraken':'',...SHOP_IDS.sailpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':'',...SHOP_IDS.bfpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='orpack'?[c.a&&c.a.s==='scutum'?'sh-scutum':'',c.a&&c.a.c==='c-aquila'?'c-aquila':'',n.flag&&n.flag.e==='e-aquila'?'e-aquila':'',...SHOP_IDS.orpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':''].filter(Boolean):SHOP_IDS[p].filter(id=>Object.values(c).includes(id));
+function shopWornOf(n,p){if(!n||!SHOP_IDS[p])return [];const c=cz(n),on=p==='valpack'?shopVpWorn(n,c):p==='idpack'?shopIdWorn(n,c):p==='sparpack'?shopSpWorn(n,c):p==='sagapack'?shopSgWorn(n,c):p==='retropack'?shopRtWorn(n,c):p==='medpack'?shopMdWorn(n,c):p==='floatpack'?shopFwWorn(n,c):p==='winterpack'?shopWpWorn(n,c):p==='beastpack'?shopBeastWorn(n,c):p==='afripack'?shopAfWorn(n,c):p==='mayapack'?shopMayaWorn(n,c):p==='embpack'?shopEmbWorn(n,c):p==='cartopack'?shopCtgWorn(n,c):p==='tulippack'?shopTlWorn(n,c):p==='cbpack'?shopCbWorn(n,c):p==='sailpack'?[c.a&&c.a.s==='rope'?'sh-rope':'',c.a&&c.a.c==='c-kraken'?'c-kraken':'',n.flag&&n.flag.e==='e-kraken'?'e-kraken':'',...SHOP_IDS.sailpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':'',...SHOP_IDS.bfpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='orpack'?[c.a&&c.a.s==='scutum'?'sh-scutum':'',c.a&&c.a.c==='c-aquila'?'c-aquila':'',n.flag&&n.flag.e==='e-aquila'?'e-aquila':'',...SHOP_IDS.orpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':''].filter(Boolean):SHOP_IDS[p].filter(id=>Object.values(c).includes(id));
   for(const id of SHOP_IDS[p])if((UNLOCKS[id].k==='plate'||UNLOCKS[id].k==='dome')&&Object.values(c).includes(id)&&!on.includes(id))on.push(id);
   if(p!=='mayapack'&&SHOP_IDS[p]){const pw=shopPtWorn(n).filter(id=>SHOP_IDS[p].includes(id)&&!on.includes(id));on.push(...pw);}
   return n===S.nation?on:on.filter(id=>czHolds(n,id,n.cz));}

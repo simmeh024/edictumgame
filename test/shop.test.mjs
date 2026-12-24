@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { verifySignature, signature, txFacts, subFacts, adjFacts, entitlement, pickPeriod, refundState, voided, addMonth, addMonths, months,
-  CATALOGUE, FOUNDER_CUTOFF, FOUNDER_GRACE, FOUNDER_GIFT, GRANTABLE, VIP_COLLECTION, SIG_TOLERANCE, CLUB_IDS, CLUB_DROPS, clubReleased, PICK_GRACE, SEALS, tenure, sealHeld, sealBest, SEAL_V } from '../functions/shop-core.js';
+  CATALOGUE, FOUNDER_CUTOFF, FOUNDER_GRACE, FOUNDER_GIFT, XMAS_GIFT, xmasPacks, GRANTABLE, VIP_COLLECTION, SIG_TOLERANCE, CLUB_IDS, CLUB_DROPS, clubReleased, PICK_GRACE, SEALS, tenure, sealHeld, sealBest, SEAL_V } from '../functions/shop-core.js';
 import { gameSource } from '../game/source.mjs';
 
 const DAY = 864e5, H = 36e5, src = gameSource();
@@ -558,6 +558,28 @@ test('months won in the game: a month from where the membership so far ends, nev
   e = entitlement({ prizes: [addMonth(t0) - DAY, t0, NaN, 0, 'x'], now: t0 + DAY });
   assert.equal(e.vip.until, addMonth(m1)); assert.equal(e.vip.n, 2);
   assert.equal(entitlement({ prizes: [] }).vip, null); assert.equal(entitlement({}).vip, null);
+});
+
+test('the Christmas present: any one-off pack on sale, free and for good; a later payment for it is refunded', () => {
+  assert.equal(XMAS_GIFT.from, Date.UTC(2026, 11, 25) - 14 * H, 'when the 25th begins anywhere (UTC+14)');
+  assert.equal(XMAS_GIFT.until, Date.UTC(2027, 0, 8) + 12 * H, 'when the 7th has ended everywhere (UTC-12)');
+  const on = Date.UTC(2026, 11, 25, 12), list = xmasPacks(on);
+  assert.equal(list.length, 16); for (const p of ['founder', 'giftvip', 'vip', 'vipyear', 'bfpack', 'valpack']) assert.ok(!list.includes(p), p);
+  assert.ok(list.includes('winterpack') && !xmasPacks(Date.UTC(2027, 0, 2)).includes('winterpack'), 'the Winter Pack while it is on sale');
+  const at = on, x = { p: 'sagapack', at };
+  let e = entitlement({ xgift: x });
+  assert.equal(e.owns.sagapack, at); assert.equal(e.xgift, 'sagapack'); assert.deepEqual(e.refunds, []);
+  for (const id of CATALOGUE.products.sagapack.grants) assert.ok(e.cosmetics.includes(id), id + ' is shown to other players');
+  assert.deepEqual(Object.keys(e.owns), ['sagapack'], 'one pack only');
+  /* paid for after it was chosen: refunded; before: the purchase stands */
+  e = entitlement({ txs: [tx('txn_a', 'sagapack', { paid: at + H })], xgift: x });
+  assert.equal(e.owns.sagapack, at); assert.deepEqual(e.refunds, [{ txn: 'txn_a', why: 'duplicate' }]);
+  e = entitlement({ txs: [tx('txn_b', 'sagapack', { paid: at - H })], xgift: x });
+  assert.equal(e.owns.sagapack, at - H); assert.ok(!e.xgift); assert.deepEqual(e.refunds, []);
+  /* never something that is not a pack; and a pack given by an admin as well is not counted twice */
+  for (const p of ['founder', 'giftvip', 'vip', 'toString', '', null]) assert.deepEqual(entitlement({ xgift: { p, at } }).owns, {}, String(p));
+  assert.deepEqual(entitlement({ xgift: { p: 'sagapack', at: NaN } }).owns, {});
+  e = entitlement({ xgift: x, grants: { sagapack: at + H } }); assert.equal(e.owns.sagapack, at); assert.deepEqual(e.granted, {});
 });
 
 test('the founders’ thank-you gift: one pack, free, owned while the Founder’s Package is; a later payment for it is refunded', () => {

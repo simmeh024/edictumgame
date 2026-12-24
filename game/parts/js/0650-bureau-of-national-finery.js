@@ -109,6 +109,14 @@ const SHOP_NONE=new Set();
     ['lp-i-indenture','paper','Indenture'],['ls-md-rider','seal','Equestrian Seal'],['lg-md-mark','sign','By my mark'],['lm-snailpost','postmark','Snail Post'],['rp-coif','portrait','Mail coif'],['rp-oakcrown','portrait','Oak-leaf crown'],
     ['cn-exchequer','cunote','The Exchequer'],['cm-champleve','cumetal','Champlevé Enamel'],['cs-siege','cushape','Siege Piece'],['np-scroll','plate','Speech Scroll'],['mo-cathedral','dome','The Unfinished Cathedral'],['pb-drummer','ppback','The Drummer'],
     ['of-scriptorium','office','The Scriptorium'],['an-macabre','anthem','Danse Macabre']])add(id,k,n,'medpack');
+  /* the Floating World Pack (28 December 2026; drawn in 2026-12-28-floating-world.js and game/lazy/fwart.js): thirty-two pieces
+     after the woodblock prints of old Edo */
+  for(const [id,k,n] of [['sh-paperfan','shield','Paper Fan'],['c-tanuki','charge','Tanuki'],['e-papercrane','emblem','Paper Crane'],['fp-greatwave','fpat','Great Wave'],['f-hangscroll','frame','Hanging Scroll'],['p-hempleaf','pattern','Hemp Leaf'],
+    ['pn-pagoda','pin','Five-Storey Pagoda'],['te-mist','territory','Drifting Mist'],['tb-redbridge','boundary','Vermilion Bridge'],['hx-wisteria','mapcol','Wisteria'],['pl-thirtysix','poster','Thirty-Six Views'],['t-floatworld','title','of the Floating World'],
+    ['cd-officesea','card','Office Hours at Sea'],['s-bowed','stamp','Stamped, Bowed, Done'],['a-shallows','accent','Shallows'],['in-umbrella','inscription','One Small Umbrella'],['ps-umbrella','ppshape','Paper Umbrella'],['m-curtain','motto','Shop Curtain'],
+    ['lp-i-grasses','paper','Autumn Grasses'],['ls-fw-knot','seal','Plum Knot'],['lg-fw-bow','sign','With a Deep Bow'],['lm-cranepost','postmark','Crane Post'],['rp-sedgehat','portrait','Sedge hat'],['rp-foxmask','portrait','Fox mask'],
+    ['cn-cranes','cunote','Thousand Cranes'],['cm-kintsugi','cumetal','Kintsugi'],['cs-koban','cushape','Koban'],['np-lantern','plate','Paper Lantern'],['mo-moonrabbits','dome','The Moon Rabbits'],['pb-twocarp','ppback','Two Carp'],
+    ['of-teahouse','office','The Tea House'],['an-matsuri','anthem','Summer Festival']])add(id,k,n,'floatpack');
   /* the Nation Identity Card Pack grows (25 December 2026; drawn in 2026-12-25-idcard-pack.js and game/lazy/idcardart.js):
      twenty more pieces of the passport office, the Founder's Package's too, as the rest of the pack is */
   for(const [id,k,n] of [['cd-passport','card','Passport Page'],['cd-lamp','card','Under the Lamp'],['cd-boarding','card','Boarding Pass'],['cd-steel','card','Steel Pass'],['c-finger','charge','Fingerprint'],['e-finger','emblem','Fingerprint'],
@@ -157,7 +165,7 @@ const SHOP_NONE=new Set();
    plate behind the name in the region chat, the landmark beside the colony on the Moon */
 Object.assign(CZ_KIND,{bg:'badge',cd:'card',ins:'inscription',te:'territory',tb:'boundary',np:'plate',mo:'dome'});
 Object.assign(CZ_DEF,{bg:'',cd:'',ins:'',te:'',tb:'',np:'',mo:''});
-const SHOP_IDS={founder:[],idpack:[],vip:[],bfpack:[],orpack:[],sailpack:[],cbpack:[],tulippack:[],cartopack:[],embpack:[],mayapack:[],afripack:[],beastpack:[],winterpack:[],sparpack:[],valpack:[],sagapack:[],retropack:[],medpack:[]};
+const SHOP_IDS={founder:[],idpack:[],vip:[],bfpack:[],orpack:[],sailpack:[],cbpack:[],tulippack:[],cartopack:[],embpack:[],mayapack:[],afripack:[],beastpack:[],winterpack:[],sparpack:[],valpack:[],sagapack:[],retropack:[],medpack:[],floatpack:[]};
 EMBLEMS['e-nowl']='Night Owl';if(!CZ_EMBS.includes('e-nowl'))CZ_EMBS.push('e-nowl');EMBLEMS['e-aquila']='Aquila';if(!CZ_EMBS.includes('e-aquila'))CZ_EMBS.push('e-aquila');EMBLEMS['e-kraken']='Kraken';if(!CZ_EMBS.includes('e-kraken'))CZ_EMBS.push('e-kraken');EMBLEMS['e-tulip']='Flamed Tulip';if(!CZ_EMBS.includes('e-tulip'))CZ_EMBS.push('e-tulip');EMBLEMS['e-sankofa']='Sankofa';if(!CZ_EMBS.includes('e-sankofa'))CZ_EMBS.push('e-sankofa');CZ_CHB.baobab='a baobab tree';CZ_CHB.goldweight='an Akan gold weight';
 for(const id of Object.getOwnPropertyNames(UNLOCKS)){const u=UNLOCKS[id];if(u&&SHOP_IDS[u.src])SHOP_IDS[u.src].push(id);}
 const shopIs=id=>!!(UNLOCKS[id]&&SHOP_IDS[UNLOCKS[id].src]);
@@ -227,7 +235,7 @@ function shopMember(t){const v=shopVip();return !!v&&(t==null?shopNow():t)<v.unt
 function shopHeld(n){
   const d=SHOP.doc;
   if(!d){const u=n&&n.cz&&Array.isArray(n.cz.u)?n.cz.u:[];return u.filter(shopIs);}
-  const out=[];if(shopOwns('founder'))out.push(...SHOP_IDS.founder,...SHOP_IDS.idpack);if(shopOwns('idpack'))out.push(...SHOP_IDS.idpack);if(shopOwns('bfpack'))out.push(...SHOP_IDS.bfpack);if(shopOwns('orpack'))out.push(...SHOP_IDS.orpack);if(shopOwns('sailpack'))out.push(...SHOP_IDS.sailpack);if(shopOwns('cbpack'))out.push(...SHOP_IDS.cbpack);if(shopOwns('tulippack'))out.push(...SHOP_IDS.tulippack);if(shopOwns('cartopack'))out.push(...SHOP_IDS.cartopack);if(shopOwns('embpack'))out.push(...SHOP_IDS.embpack);if(shopOwns('mayapack'))out.push(...SHOP_IDS.mayapack);if(shopOwns('afripack'))out.push(...SHOP_IDS.afripack);if(shopOwns('beastpack'))out.push(...SHOP_IDS.beastpack);if(shopOwns('winterpack'))out.push(...SHOP_IDS.winterpack);if(shopOwns('sparpack'))out.push(...SHOP_IDS.sparpack);if(shopOwns('valpack'))out.push(...SHOP_IDS.valpack);if(shopOwns('sagapack'))out.push(...SHOP_IDS.sagapack);if(shopOwns('retropack'))out.push(...SHOP_IDS.retropack);if(shopOwns('medpack'))out.push(...SHOP_IDS.medpack);
+  const out=[];if(shopOwns('founder'))out.push(...SHOP_IDS.founder,...SHOP_IDS.idpack);if(shopOwns('idpack'))out.push(...SHOP_IDS.idpack);if(shopOwns('bfpack'))out.push(...SHOP_IDS.bfpack);if(shopOwns('orpack'))out.push(...SHOP_IDS.orpack);if(shopOwns('sailpack'))out.push(...SHOP_IDS.sailpack);if(shopOwns('cbpack'))out.push(...SHOP_IDS.cbpack);if(shopOwns('tulippack'))out.push(...SHOP_IDS.tulippack);if(shopOwns('cartopack'))out.push(...SHOP_IDS.cartopack);if(shopOwns('embpack'))out.push(...SHOP_IDS.embpack);if(shopOwns('mayapack'))out.push(...SHOP_IDS.mayapack);if(shopOwns('afripack'))out.push(...SHOP_IDS.afripack);if(shopOwns('beastpack'))out.push(...SHOP_IDS.beastpack);if(shopOwns('winterpack'))out.push(...SHOP_IDS.winterpack);if(shopOwns('sparpack'))out.push(...SHOP_IDS.sparpack);if(shopOwns('valpack'))out.push(...SHOP_IDS.valpack);if(shopOwns('sagapack'))out.push(...SHOP_IDS.sagapack);if(shopOwns('retropack'))out.push(...SHOP_IDS.retropack);if(shopOwns('medpack'))out.push(...SHOP_IDS.medpack);if(shopOwns('floatpack'))out.push(...SHOP_IDS.floatpack);
   for(const k of Object.values(d.picks||{}))if(SHOP_IDS.vip.includes(k))out.push(k);
   /* the epithets of Chancery Cases decided in full (2026-12-20-club-round-four.js) */
   out.push(...cr4Keeps(d));
@@ -238,7 +246,7 @@ const shopMine=n=>!!n&&!n.npc&&(n===S.nation||!!(S.nation&&n.seed!=null&&n.seed=
 UNLOCK_SOURCES.push({earned:n=>shopMine(n)?shopHeld(n):[],
   how:id=>{const u=UNLOCKS[id];if(!u||!SHOP_IDS[u.src])return '';
     return u.src==='founder'?(shopNow()<shopUntil()?'Part of the Founder’s Package in the Shop.':'Came with the Founder’s Package, which is no longer on sale.')
-      :u.src==='idpack'?'Part of the Nation Identity Card Pack in the Shop.':u.src==='orpack'?'Part of the Old Republic Pack in the Shop.':u.src==='sailpack'?'Part of the Age of Sail Pack in the Shop.':u.src==='tulippack'?'Part of the Tulip Mania Pack in the Shop.':u.src==='cartopack'?'Part of the Cartographer’s Pack in the Shop.':u.src==='embpack'?'Part of Embassy Stationery in the Shop.':u.src==='mayapack'?'Part of the Mayan Pack in the Shop.':u.src==='afripack'?'Part of the African Kingdoms Pack in the Shop.':u.src==='winterpack'?(shopNow()<shopWpFrom()?'Part of the Winter Pack in the Shop, on sale from 1 December.':shopNow()<shopWpUntil()?'Part of the Winter Pack in the Shop, until 30 December.':'Came with the Winter Pack, which is no longer on sale.'):u.src==='valpack'?(shopNow()<shopVpFrom()?'Part of the Valentine’s Pack in the Shop, on sale from 1 February.':shopNow()<shopVpUntil()?'Part of the Valentine’s Pack in the Shop, until 14 February.':'Came with the Valentine’s Pack, which is no longer on sale.'):u.src==='sparpack'?'Part of the Spartan Pack in the Shop.':u.src==='sagapack'?'Part of the Saga Pack in the Shop.':u.src==='retropack'?'Part of the Retro Pack in the Shop.':u.src==='medpack'?'Part of the Medieval Pack in the Shop.':u.src==='beastpack'?'Part of the Bestiary Pack in the Shop.':u.src==='cbpack'?'Part of the Central Bank Pack in the Shop.':u.src==='bfpack'?(shopNow()<shopBfUntil()?'Part of the Black Friday Pack in the Shop, until 30 November.':'Came with the Black Friday Pack, which is no longer on sale.'):'A monthly pick for members of the Chancery Club, in the Shop.';}});
+      :u.src==='idpack'?'Part of the Nation Identity Card Pack in the Shop.':u.src==='orpack'?'Part of the Old Republic Pack in the Shop.':u.src==='sailpack'?'Part of the Age of Sail Pack in the Shop.':u.src==='tulippack'?'Part of the Tulip Mania Pack in the Shop.':u.src==='cartopack'?'Part of the Cartographer’s Pack in the Shop.':u.src==='embpack'?'Part of Embassy Stationery in the Shop.':u.src==='mayapack'?'Part of the Mayan Pack in the Shop.':u.src==='afripack'?'Part of the African Kingdoms Pack in the Shop.':u.src==='winterpack'?(shopNow()<shopWpFrom()?'Part of the Winter Pack in the Shop, on sale from 1 December.':shopNow()<shopWpUntil()?'Part of the Winter Pack in the Shop, until 30 December.':'Came with the Winter Pack, which is no longer on sale.'):u.src==='valpack'?(shopNow()<shopVpFrom()?'Part of the Valentine’s Pack in the Shop, on sale from 1 February.':shopNow()<shopVpUntil()?'Part of the Valentine’s Pack in the Shop, until 14 February.':'Came with the Valentine’s Pack, which is no longer on sale.'):u.src==='sparpack'?'Part of the Spartan Pack in the Shop.':u.src==='sagapack'?'Part of the Saga Pack in the Shop.':u.src==='retropack'?'Part of the Retro Pack in the Shop.':u.src==='medpack'?'Part of the Medieval Pack in the Shop.':u.src==='floatpack'?'Part of the Floating World Pack in the Shop.':u.src==='beastpack'?'Part of the Bestiary Pack in the Shop.':u.src==='cbpack'?'Part of the Central Bank Pack in the Shop.':u.src==='bfpack'?(shopNow()<shopBfUntil()?'Part of the Black Friday Pack in the Shop, until 30 November.':'Came with the Black Friday Pack, which is no longer on sale.'):'A monthly pick for members of the Chancery Club, in the Shop.';}});
 function shopFin(uid){return SHOP.fin.get(uid)||SHOP_NONE;}
 /* another player's nation shows a shop cosmetic only on the server's list; a preview on the Shop page shows them all */
 czHolds=(f=>function(n,id,raw){
@@ -381,7 +389,10 @@ function shopConnect(){if(hmQuiet())return;
 }
 connect=(f=>async function(){const r=await f.apply(this,arguments);try{shopConnect();}catch(e){}return r;})(connect);
 async function shopApiP(){try{return await Promise.resolve(window.claude&&typeof window.claude.use==='function'?window.claude.use('shop'):null);}catch(e){return null;}}
-async function shopReq(d){const api=await shopApiP();if(!api)throw Object.assign(new Error('offline'),{code:'unavailable'});return api.request(d);}
+/* the server wants the nation saved first. A guest can buy seconds after founding one, with that first save still on its way:
+   it is sent now, and the question asked once more (a refusal like this comes before anything is done or charged) */
+async function shopReq(d){const api=await shopApiP();if(!api)throw Object.assign(new Error('offline'),{code:'unavailable'});
+  try{return await api.request(d);}catch(e){if(!e||e.code!=='nation_required'||!S.nation||!S.nation.name)throw e;await flushNow();return api.request(d);}}
 function shopStatus(force){
   if(SHOP.statusP||SHOP.cfg&&!force||S.mode!=='world')return SHOP.statusP;
   /* asked once, and after a failure not again for half a minute (the page renders every ten seconds) */
@@ -398,7 +409,7 @@ function shopLinked(){let a=null;try{a=accountInfo();}catch(e){}return !!S.googl
 function shopDark(){const t=document.documentElement.getAttribute('data-theme');return t?t==='dark':!!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);}
 function shopErr(e){
   const c=e&&e.code,m=e&&e.message||'';
-  const T={registration_required:'Purchases belong to your account, so link a sign-in first (Google, Discord, Microsoft or email). Nothing was charged.'+(SHOP.after?' Your checkout opens by itself as soon as it is linked.':''),
+  const T={registration_required:'The Chancery Club renews by itself, so it needs a sign-in to manage it with. Link one first (Google, Discord, Microsoft or email). Nothing was charged.'+(SHOP.after?' Your checkout opens by itself as soon as it is linked.':''),
     sale_ended:'The Founder’s Package is no longer on sale. Nothing was charged.',owned:'You already own this.',vip_active:'You are already a member of the Chancery Club.',
     shop_off:'The Bureau of National Finery is not open yet.',shop_unavailable:'The payment service did not answer. Nothing was charged. Try again in a minute.',
     unavailable:'The server could not be reached. Nothing was charged. Check your connection and try again.',nation_required:'Found and save your nation first.',
@@ -453,30 +464,32 @@ function buysInvoice(txn){if(!/^txn_[a-z0-9]{8,64}$/.test(txn||'')||BUYS.inv)ret
   try{window.edictumStat&&window.edictumStat('shop_invoice',{});}catch(e){}}
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act^="buys-"]');if(!el)return;const a=el.dataset.act;
   if(a==='buys-show')buysLoad();else if(a==='buys-inv')buysInvoice(el.dataset.txn);});
-async function shopBuy(p,to){
+async function shopBuy(p,to,mail){
   /* 'bag': what the basket holds that can be paid for now, in one checkout */
   const ps=p==='bag'?shopBag():null;
   if(SHOP.busy||(ps?!ps.length:!SHOP_PRODUCTS.includes(p)))return;
   SHOP.err='';
   if(S.mode!=='world'){SHOP.err='Reconnect to buy. Nothing was charged.';render();return;}
-  /* a guest: link a sign-in, and the checkout opens by itself once it is linked (within ten minutes) */
-  if(!shopLinked()){SHOP.err='link';SHOP.after={p,to:to||'',t:Date.now()};render();try{window.edictumStat&&window.edictumStat('shop_link_prompt',{product:SHOP_PRODUCTS.indexOf(p)});}catch(e){}
+  /* a guest gives an email address first (gmlOpen), and the checkout opens; the Chancery Club renews by itself, so it needs
+     a linked sign-in: its checkout opens by itself once one is linked (within ten minutes) */
+  if(!shopLinked()&&!shopClub(p)){if(!mail){gmlOpen({p,to:to||''});return;}}
+  else if(!shopLinked()){SHOP.err='link';SHOP.after={p,to:to||'',t:Date.now()};render();try{window.edictumStat&&window.edictumStat('shop_link_prompt',{product:SHOP_PRODUCTS.indexOf(p)});}catch(e){}
     const b=document.querySelector('.ed-acct-b');if(b)b.click();return;}
   SHOP.busy=p;render();
   try{
-    const r=await shopReq(ps?{step:'checkout',products:ps}:{step:'checkout',product:p,...(to?{to}:{})});
+    const r=await shopReq({...(ps?{step:'checkout',products:ps}:{step:'checkout',product:p,...(to?{to}:{})}),...(mail?{email:mail}:{})});
     if(r&&r.done){if(ps)shopBagDrop(ps);toast(to?'That gift was already paid for. It is on its way.':ps?'That basket had already been paid for. Everything in it is yours.':'That purchase had already gone through. It is yours.');return;}
     const api=await shopApiP();if(!api)throw Object.assign(new Error(''),{code:'unavailable'});
     SHOP.open={p,txn:r.txn,to:to||'',ps:ps||[p]};
     if(ps)try{window.edictumStat&&window.edictumStat('shop_basket_checkout',{items:ps.length});}catch(e){}
     SHOP.gaPaid='';try{window.edictumStat&&window.edictumStat('shop_checkout_open',{product:SHOP_PRODUCTS.indexOf(p),items:ps?ps.length:1,gift:to?1:0});}catch(e){}
-    await api.checkout({txn:r.txn,env:r.env,token:r.token,auth:typeof r.auth==='string'?r.auth:'',theme:shopDark()?'dark':'light',onEvent:e=>shopEvent(p,e,to,ps)});
+    await api.checkout({txn:r.txn,env:r.env,token:r.token,auth:typeof r.auth==='string'?r.auth:'',email:typeof r.email==='string'?r.email:'',theme:shopDark()?'dark':'light',onEvent:e=>shopEvent(p,e,to,ps)});
     if(p==='founder'||ps&&ps.includes('founder'))shopCutoffTimer();
-  }catch(e){SHOP.open=null;SHOP.err=shopErr(e);}
+  }catch(e){SHOP.open=null;if(e&&/^email_/.test(e.code||'')){SHOP.busy='';gmlOpen({p,to:to||'',err:mail?e.message:''});return;}SHOP.err=shopErr(e);}
   finally{SHOP.busy='';render();}
 }
 /* in the order they joined: Google Analytics counts a product by its place here (shopSeen, shopEvent), so a new one goes at the end */
-const SHOP_PRODUCTS=['founder','idpack','vip','vipyear','giftvip','bfpack','orpack','sailpack','cbpack','tulippack','cartopack','embpack','mayapack','afripack','beastpack','winterpack','sparpack','valpack','vipq','sagapack','retropack','medpack'];
+const SHOP_PRODUCTS=['founder','idpack','vip','vipyear','giftvip','bfpack','orpack','sailpack','cbpack','tulippack','cartopack','embpack','mayapack','afripack','beastpack','winterpack','sparpack','valpack','vipq','sagapack','retropack','medpack','floatpack'];
 /* an optional product (the Club yearly, a month of it as a gift) is offered once the server has its price */
 function shopSells(p){const c=SHOP.cfg;return !!(c&&c.on&&c.prices&&c.prices[p])&&shopWin(p);}
 /* a product's sale window, the catalogue's from and until (UTC, by the server's clock): the Winter Pack from 1 December

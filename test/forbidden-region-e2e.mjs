@@ -230,8 +230,9 @@ await O.waitForSelector('#frr-go');
 await O.click('#frr-go');
 check('the Veteran’s record, written once by the server', await until(async () => !!(await fsGet('(default)', 'frVet/' + uidV)), 20000)
   && (await fsGet('(default)', 'frVet/' + uidV)).name?.stringValue === 'Veteranland');
-const claimsV = JSON.parse((await (await fetch(`http://${AUTH_HOST}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:lookup`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ localId: [uidV] }) })).json()).users[0].customAttributes || '{}');
-check('and the claim on the tester’s own account', claimsV.frv === 1, JSON.stringify(claimsV));
+/* the server writes the record first and the claim after it (CI, 23 Dec 2026: read in between, the claim was not there yet) */
+const claimsV = async () => JSON.parse((await (await fetch(`http://${AUTH_HOST}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:lookup`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ localId: [uidV] }) })).json()).users[0].customAttributes || '{}');
+check('and the claim on the tester’s own account', await until(async () => (await claimsV()).frv === 1, 15000), JSON.stringify(await claimsV()));
 await V.reload(); await ready(V);
 check('the Veteran’s game knows it from the sign-in token', await until(() => V.evaluate(() => G.S.frVet === true), 20000));
 check('and puts the badge on their real nation', await until(() => V.evaluate(() => G.S.nation && G.S.nation.frv === 1), 20000));

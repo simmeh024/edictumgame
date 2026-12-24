@@ -217,6 +217,17 @@
         ${g.recent.map(r=>`<tr><td>${r.at?esc(rel(r.at)):'–'}</td><td>${nm(r.uid)}${r.founder?'':' <span class="hint">no longer a founder (refunded)</span>'}</td><td class="num">${r.fno?stN(r.fno):'–'}</td><td>${esc(pk(r.p))}</td><td><button type="button" class="btn ghost small" data-act="admin-inspect" data-id="${esc(r.uid)}">Inspect player</button></td></tr>`).join('')}</tbody></table></div>
       ${g.chosen>g.recent.length?`<p class="hint">The latest ${stN(g.recent.length)} choices.</p>`:''}`:shlEmpty('No founder has chosen yet.','Each founder’s choice is listed here, newest first, with the pack and the founder’s number.','wait')}</section>`;
   }
+  /* the Christmas present of 2026: which pack each nation chose (functions/shop-stats.js, xmasGiftSummary) */
+  function shXgift(g,nm){
+    const pk=k=>(g.packs.find(p=>p.k===k)||{}).name||k||'–';
+    return `<section class="adst-sec" id="adsh-xgift"><h2 class="h2">Christmas present</h2><p class="hint">Every nation may choose one pack, free, from its own 25 December until the end of 7 January. ${stN(g.chosen)} ${g.chosen===1?'has':'have'} chosen, ${stN(g.guests)} of them ${g.guests===1?'a guest':'guests'}; none of these packs is in the sales above. New to the Shop: nations that owned none of its packs before.</p>
+      ${g.chosen?`<div class="adst-rows">${g.packs.map(p=>stBar(esc(p.name),p.n,g.chosen)).join('')}</div>
+      <h3 class="help-h3">Who chose what</h3><div class="tbl-wrap"><table class="tbl" id="adsh-xgift-who"><thead><tr><th>Pack</th><th class="num">Chosen</th><th class="num">New to the Shop</th><th class="num">Owned something</th><th class="num">Club members</th><th class="num">Guests</th></tr></thead><tbody>
+        ${g.packs.map(p=>`<tr><td>${esc(p.name)}</td><td class="num">${stN(p.n)}</td><td class="num">${stN(p.fresh)}</td><td class="num">${stN(p.n-p.fresh)}</td><td class="num">${stN(p.club)}</td><td class="num">${stN(p.guests)}</td></tr>`).join('')}</tbody></table></div>
+      <h3 class="help-h3">The latest choices</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>When</th><th>Nation</th><th>Pack</th><th>Player</th></tr></thead><tbody>
+        ${g.recent.map(r=>`<tr><td>${r.at?esc(rel(r.at)):'–'}</td><td>${nm(r.uid)}</td><td>${esc(pk(r.p))}</td><td><button type="button" class="btn ghost small" data-act="admin-inspect" data-id="${esc(r.uid)}">Inspect player</button></td></tr>`).join('')}</tbody></table></div>`
+      :shlEmpty('No present chosen yet.','Each nation’s choice is counted here, by pack.','wait')}</section>`;
+  }
   /* the packs admins gave for free (functions/shop-stats.js, grantSummary): never counted as sales */
   function shGiven(g,nm){
     const pk=k=>(g.packs.find(p=>p.k===k)||{}).name||k||'–';
@@ -262,6 +273,7 @@
       ${d.funnel?shFunnel(d.funnel):''}
       ${d.fgift?shFgift(d.fgift,nm):''}
       ${typeof fdAdminHTML==='function'?fdAdminHTML(nm):''}
+      ${d.xgift?shXgift(d.xgift,nm):''}
       ${d.given?shGiven(d.given,nm):''}
       ${sec('latest','Latest purchases','The 30 most recent payments.',d.recent.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>When</th><th>Product</th><th>Nation</th><th>Paid</th><th>State</th><th>Player</th></tr></thead><tbody>
         ${d.recent.map(r=>`<tr><td>${r.paid?esc(rel(r.paid)):'–'}</td><td>${esc(Array.isArray(r.products)?'Basket: '+r.products.map(k=>(d.products.find(p=>p.k===k)||{}).name||k).join(' + '):(d.products.find(p=>p.k===r.product)||{}).name||r.product||'Unknown price')}${r.renewal?' <span class="hint">renewal</span>':''}</td><td>${nm(r.uid)}${r.gift?` <span class="hint">gift from ${nm(r.payer)}</span>`:''}</td><td>${r.cur?shMoney(r.total,r.cur)+shOther(r.total,r.cur,fx):'–'}</td><td>${r.refund==='refunded'?'Refunded':r.refund==='pending'?'Refund waiting':r.refund==='rejected'?'Refund refused':'Kept'}</td><td>${r.uid?`<button class="btn ghost small" data-act="admin-inspect" data-id="${esc(r.uid)}">Inspect player</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:shlEmpty('No purchases yet','Each payment Paddle reports is listed here as it comes in, with its nation and what became of it.'))}`;

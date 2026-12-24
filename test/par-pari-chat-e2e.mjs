@@ -8,7 +8,7 @@
 // Settings › Notifications › Par Pari mutes Par Pari's notices or turns them off (dmx.ppn): the counts, the bell's
 // report and the shout-out in the region chat, and the Par Pari page's gear opens the card.
 //   npm run test:par-pari-chat
-import { player, open, ready, found, register, until, check, finish, setClaims, text, restListAdmin, clearEmulators, sleep, nav, chatTab, OUT, FS_HOST, PROJECT } from './lib.mjs';
+import { player, open, ready, found, register, until, check, finish, setClaims, text, restListAdmin, clearEmulators, sleep, nav, chatTab, OUT, FS_HOST, PROJECT, ownSave } from './lib.mjs';
 await clearEmulators();
 const A = await player('admin'), B = await player('valoria'), F = await player('north');
 const uidA = await open(A); await found(A, 'Adminland');
@@ -27,7 +27,7 @@ const closeChat = async p => { await p.evaluate(() => { const b = document.query
 const tabs = p => p.evaluate(() => G.CHAT().flat);
 const tabsNow = async p => { await openChat(p); const t = await tabs(p); await closeChat(p); return t; };
 const shown = p => p.$$eval('#rgc-list .rgc-l:not(.pend) .rgc-x', l => l.map(x => x.textContent));
-const chat = p => p.evaluate(() => { const c = G.CHAT(); return { ppOn: c.ppOn, pp: c.pp, ppNamed: c.ppNamed, count: c.count, tab: c.tab, news: c.news }; });
+const chat = p => p.evaluate(() => { const c = G.CHAT(); return { ppOn: c.ppOn, pp: c.pp, ppNamed: c.ppNamed, count: c.count, tab: c.tab, news: c.news, ppn: window.EDICTUM_PROBE.ppNtf.ppNtf() }; });
 /* a document written past the rules, as the server writes it (the Firestore emulator takes "Bearer owner" as an admin) */
 const val = v => v === null ? { nullValue: null } : typeof v === 'boolean' ? { booleanValue: v } : Number.isInteger(v) ? { integerValue: String(v) } : typeof v === 'number' ? { doubleValue: v }
   : v instanceof Date ? { timestampValue: v.toISOString() } : Array.isArray(v) ? { arrayValue: { values: v.map(val) } } : typeof v === 'object' ? { mapValue: { fields: fieldsOf(v) } } : { stringValue: String(v) };
@@ -126,7 +126,9 @@ await F.click('#ntf-pp-off');
 check('off, it is kept as dmx.ppn 0', await until(async () => await F.evaluate(() => G.S.nation.dmx?.ppn === 0) && /tells you nothing/.test(await text(F, '#ntf-pp-h'))));
 const off5 = await counts(F);
 check('off, nothing counts, the region chat leaves the shout-out out, and the bell has no report', off5.pp === 0 && off5.ppNamed === 0 && !off5.shout && off5.region === mute5.region && JSON.stringify(await ppBell(F)) === '[]', JSON.stringify(off5));
-await F.reload(); await ready(F);
+/* the page's own save first: the choice was made a moment before this load, and a page that finds its newer save on the server
+   sets a change made before then aside (CI, 23 Dec 2026: notices off again, so no line counted; 4 of 20 here) */
+await F.reload(); await ready(F); await ownSave(F);
 check('the choice outlives a reload', await until(() => F.evaluate(() => G.S.nation.dmx?.ppn === 0 && window.EDICTUM_PROBE.ppNtf.ppNtf() === 'off')));
 await nav(F, 'parpari');
 check('the Par Pari page has a gear to the card', await until(async () => !!(await F.$('.prp-head .sg-gear[data-to="#set-notif-pp"]')), 15000));
