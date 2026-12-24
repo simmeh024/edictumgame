@@ -76,6 +76,8 @@ async function look([theme, viewport, tag, name]) {
   const names = await page.evaluate(() => window.EDICTUM_PROBE.pcl.RUNGS[0]);
   const same = await page.evaluate(() => { const X = window.EDICTUM_PROBE.pcl, m = X.art(1), ix = m.index(X.RUNGS.map(at => ({ at }))), out = []; for (const id of X.RUNGS.flat(2)) { const x = ix.get(id); if (!x && !/^(e|cf)-/.test(id)) out.push(id + ': no drawing'); else if (x && x.name !== X.name(id)) out.push(id + ': ' + x.name + ' / ' + X.name(id)); } return out; });
   check(`${tag}: the drawings and the game use the same names`, !same.length, same);
+  const hats = await page.evaluate(() => window.EDICTUM_PROBE.pcl.hats());
+  check(`${tag}: the leader’s three new pieces of headwear are in the portraits`, hats.join() === 'The Golden Helm,Crown of the Sun,The Golden Olive', hats);
   await press('[data-prp="club"][data-k="pick"][data-v="3"]');
   check(`${tag}: a reward pressed stands on the pedestal, and keeps the focus`, /The Gorgon Shield|Gorgon/.test(await text('.crm-ab')) && /Won, not unlocked yet/.test(await text('.crm-ab')) && await page.evaluate(() => document.activeElement && document.activeElement.dataset.v === '3'), await text('.crm-ab'));
   await press(`[data-prp="club"][data-k="see"][data-v="${names[2][0]}"]`);
@@ -149,8 +151,8 @@ async function look([theme, viewport, tag, name]) {
   await page.waitForSelector('#prc-dlg', { timeout: 5000 }); await sleep(2200); p1 = await pop();
   check(`${tag}: seven ranks at once: the last one’s reward, and that six more stand in the room`, /Seven Club rewards/.test(p1.t) && /The other six stand in the Club’s room/.test(p1.t) && p1.fits, p1); await shot('popup-porphyry'); await page.keyboard.press('Escape');
 
-  /* a season that is over: what was not unlocked in time stays closed, and nothing is sold there */
-  await page.clock.setSystemTime(Date.parse('2027-02-10T12:00:00Z'));
+  /* a season that is over (not a month on, or the nation would be dormant): what was not unlocked in time stays closed, and nothing is sold there */
+  await page.clock.setSystemTime(Date.parse('2027-01-29T12:00:00Z'));
   await set(`H.doc = {}; PRP.st.season = 1; PRP.st.now = Date.now(); PRP.st.me.rc = [4, 0, 0]; PRP.st.me.s = 0; H.doc = { prc: [4, 0, 0] }; PRP.rs = 0; PRP.cv = 1; PRP.cr = 0;`); await sleep(400);
   const past = await text('.crm-road');
   check(`${tag}: the preseason over: four stay the nation’s, the others closed, no gold button`, /The preseason is over/i.test(past) && (await page.$$('.crm-n.got')).length === 4 && (await page.$$('.crm-n.shut')).length === 17 && !(await page.$('.crm-road .crm-gold')), { past: past.slice(0, 400), got: (await page.$$('.crm-n.got')).length, shut: (await page.$$('.crm-n.shut')).length });

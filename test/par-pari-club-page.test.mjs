@@ -31,3 +31,10 @@ test('nothing moves for a player who asked for less motion, and nothing outside 
   assert.match(ROOM, /prefers-reduced-motion:reduce/); assert.match(ROOM, /data-motion="reduce"/);
   for (const s of [ROOM, read('game/lazy/pcart.js'), PART]) assert.ok(!/https?:\/\/(?!www\.w3\.org)/.test(s));
 });
+
+test('the three pieces of headwear have a number of their own: the last three, in the portraits and in the office', () => {
+  const src = readFileSync(new URL('../game/parts/js/2026-12-30-par-pari-club.js', import.meta.url), 'utf8'), at = +(src.match(/const PCL_HAT=(\d+)/) || [])[1];
+  const core = JSON.parse(readFileSync(new URL('../src/office/leader-core.json', import.meta.url), 'utf8'));
+  /* a pack with a hat merged before this one takes the number: move PCL_HAT and the three in scripts/office-leader-pieces.mjs up */
+  assert.equal(at + 3, core.w.length);
+});
