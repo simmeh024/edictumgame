@@ -166,11 +166,11 @@
 .shp-dr.small .shp-seal svg{width:64px;height:64px;margin:0 0 8px}
 /* beside the map: one column in a panel at the right, so the land stays in sight */
 .shop-dr.mlk-dr{top:0;right:0;bottom:0;left:auto;width:min(480px,100%);height:auto;max-height:none;transform:none;border-width:0 0 0 1px;border-radius:0}
-.shp-dr.mlk-dr .shp-pk{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+@media (min-width:861px){.shp-dr.mlk-dr:not(.small) .shop-dr-top{position:static;box-sizing:border-box;height:52px;align-items:center;justify-content:flex-end;padding:0 12px;border-bottom:1px solid var(--rule)}}
+.shp-dr.mlk-dr .shp-pk{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;height:calc(100% - 52px)}
 .shp-dr.mlk-dr .shp-sc{display:block;min-height:0;overflow:auto;overscroll-behavior:contain}
 .shp-dr.mlk-dr .shp-pv{flex:none;height:250px;--s:172}.shp-dr.mlk-dr .shop-pv-hero{zoom:.54}
 .shp-dr.mlk-dr .shp-bd,.shp-dr.mlk-dr .shp-bar{grid-column:1}.shp-dr.mlk-dr .shp-bd{overflow:visible}
-.shp-dr.mlk-dr .shop-dr-top :is(.shop-dr-x,.shop-heart){background:rgba(0,0,0,.45);color:#fff}
 .shp-dr.mlk-dr .shp-bd>h2{margin-right:0}
 /* ── the basket ── */
 .shp-bagdr{top:0;right:0;bottom:0;width:min(440px,100%);padding:18px 22px calc(22px + env(safe-area-inset-bottom,0px));border-width:0 0 0 1px;overflow:auto}
@@ -242,7 +242,6 @@ body:has(.shop-bagbar) .toast{top:calc(64px + env(safe-area-inset-top,0px));bott
   .shop-dr.shp-dr:not(.small){inset:0;width:auto;height:auto;max-height:none;transform:none;border:0;border-radius:0}
   .shp-dr:not(.small) .shop-dr-top{position:static;box-sizing:border-box;height:calc(52px + env(safe-area-inset-top,0px));align-items:center;padding:env(safe-area-inset-top,0px) 6px 0 4px;border-bottom:1px solid var(--rule)}
   .shp-dr:not(.small) .shop-dr-x{display:none}
-  .shp-dr.mlk-dr .shop-dr-top .shop-heart{background:none;color:var(--ink)}.shop-dr-top .shop-heart[aria-pressed="true"]{color:var(--down)}
   .shp-back{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin-right:auto;padding:0 12px 0 4px;border:0;background:none;color:var(--ink);font-size:16px;font-weight:600;cursor:pointer}
   .shp-pk,.shp-dr.mlk-dr .shp-pk{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;height:calc(100% - 52px - env(safe-area-inset-top,0px))}
   .shp-sc{display:block;min-height:0;overflow:auto;overscroll-behavior:contain}
@@ -273,8 +272,14 @@ body:has(.shop-bagbar) .toast{top:calc(64px + env(safe-area-inset-top,0px));bott
   .shp-ra{width:100%}.shp-ra .btn{flex:1}
   .shp-buy .btn{padding-inline:14px}.shp-bar .shop-price b{font-size:24px}
 }
-/* a notice at the top of a pack's page starts under the heart and the close button */
-@media (min-width:861px){.shp-dr:not(.mlk-dr,.small) .shp-bd>.shop-note:first-child{margin-top:36px}}
+/* the pack's name stays at the top as a bar with the heart and the close button in it: what scrolls passes under the bar,
+   never under two loose buttons */
+@media (min-width:861px){
+  .shp-dr:not(.mlk-dr,.small) .shop-dr-top{right:20px}
+  .shp-dr:not(.mlk-dr,.small) .shp-bd{padding-top:0;scroll-padding-top:104px}
+  .shp-dr:not(.mlk-dr,.small) .shp-bd>h2{position:sticky;top:0;z-index:2;margin:0 -24px 14px;padding:15px 124px 15px 24px;background:var(--sheet);box-shadow:0 1px 0 var(--rule)}
+  .shp-dr:not(.mlk-dr,.small) .shp-tiles{isolation:isolate}
+}
 @media (max-height:560px) and (min-width:861px){.shp-pv{--s:180}.shp-pv .shop-pv-hero{zoom:.5}}
 @media (prefers-reduced-motion:reduce){.shop-cd{transition:none}.shop-dr,.shop-dr.in,.thump .shop-granted{animation:none}}
 :root[data-motion="reduce"] :is(.shop-dr,.shop-dr.in,.thump .shop-granted){animation:none}
