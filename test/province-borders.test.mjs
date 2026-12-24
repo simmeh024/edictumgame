@@ -70,7 +70,7 @@ function world() {
     prvPops: (T, Nn) => { for (const p of Nn.prov) { p.cities = []; for (const c of p.cells) { const x = W.cities.get(c); if (x) p.cities.push({ ct: { c, nm: x.nm }, pop: x.pop }); } p.pop = p.cells.length; p.share = p.cells.length / Math.max(1, Nn.cells.length); } Nn.pop = 200; return Nn; },
     COMMIT_HOOKS: [], NORM_HOOKS: [], NOTIF_SOURCES: [], dlPlan: () => null, document: { addEventListener() {} }, window: {}
   });
-  vm.runInContext(SRC + '\nglobalThis.G={prvSgMake,prvSgCost,prvSgGraph,prvSgWeights,prvSgStep,prvSgRoom,prvSgNth,prvNatWith,prvCheck,prvOfCell,prvPieces,seaIsles,prvMax,prvNew,prvPeak,prvCredits,PRV_MAXX,COMMIT_HOOKS,NORM_HOOKS,NOTIF_SOURCES};', ctx);
+  vm.runInContext(SRC + '\nglobalThis.G={prvSgMake,prvSgCost,prvSgGraph,prvSgWeights,prvSgStep,prvSgRoom,prvSgNth,prvNatWith,prvCheck,prvOfCell,prvPieces,seaIsles,prvMax,prvNew,prvPeak,prvCredits,PRV_SG_X,COMMIT_HOOKS,NORM_HOOKS,NOTIF_SOURCES};', ctx);
   W.G = ctx.G; W.ctx = ctx; W.MAP = MAP;
   return W;
 }
@@ -103,7 +103,7 @@ test('Redraw everything: every count from one to the most passes the same checks
     assert.ok(!v.err, `${by} ${k}: ${v.err}`);
     assert.equal(G.prvCheck(W.T, 0, v.P, W.nation.prov), '', `${by} ${k}`);
     assert.ok(v.got <= k && v.got >= Math.min(k, 2), `${by} ${k}: got ${v.got}`);
-    assert.ok(Object.keys(v.P.x).length <= G.PRV_MAXX);
+    assert.ok(Object.keys(v.P.x).length <= G.PRV_SG_X);
     const { m } = split(W, v.P);
     for (const [, cs] of groups(m)) assert.ok(cs.length >= 2 && G.prvPieces(cs, W.T, 0) === 1, `${by} ${k}: a division of ${cs.length} in ${G.prvPieces(cs, W.T, 0)} pieces`);
   }
