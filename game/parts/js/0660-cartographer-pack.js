@@ -328,9 +328,11 @@ function ctgLandSVG(n,o){
   if(te==='te-mist')b+=fwMistSVG(own,ownD,u,id);
   /* the State Banquet Pack's Waffle Plain (2026-12-29-state-banquet.js) */
   if(te==='te-waffle')b+=sqWaffleSVG(own,ownD,u,id);
+  if(PCL_TE[te])b+=pclLandSVG(te,own,ownD);
   /* the line round it */
   const rnd=' stroke-linecap="round" stroke-linejoin="round"';
-  if(te==='te-gilt'&&!tb)b+=S2(edge,'#6b4e12',3.6*u,rnd)+S2(edge,'#d6b25c',1.7*u,rnd)+`<defs><linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff0be" stop-opacity="0"/><stop offset=".5" stop-color="#fff0be" stop-opacity=".9"/><stop offset="1" stop-color="#fff0be" stop-opacity="0"/></linearGradient></defs>`+S2(edge,`url(#${id}s)`,1.7*u,' class="shop-shim"');
+  if(PCL_TB[tb])b+=pclBorderSVG(tb,[...sides.values()].filter(Boolean));
+  else if(te==='te-gilt'&&!tb)b+=S2(edge,'#6b4e12',3.6*u,rnd)+S2(edge,'#d6b25c',1.7*u,rnd)+`<defs><linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff0be" stop-opacity="0"/><stop offset=".5" stop-color="#fff0be" stop-opacity=".9"/><stop offset="1" stop-color="#fff0be" stop-opacity="0"/></linearGradient></defs>`+S2(edge,`url(#${id}s)`,1.7*u,' class="shop-shim"');
   else if(tb==='tb-survey')b+=S2(edge,'var(--sheet)',3.4*u,rnd+' stroke-opacity=".8"')+S2(edge,line,1.9*u,` stroke-linecap="round" stroke-dasharray="${q(R*.68)} ${q(R*.16)} 0.01 ${q(R*.16)}" stroke-dashoffset="${q(R*.34)}"`);
   else if(tb==='tb-pearl')b+=S2(edge,'var(--sheet)',3.4*u,rnd+' stroke-opacity=".8"')+S2(edge,ctgMix(col,-0.4),u,rnd)+S2(edge,ctgMix(col,-0.62),Math.max(R*.32,3.4*u),` stroke-linecap="round" stroke-dasharray="0.01 ${q(R/3)}"`)+S2(edge,ctgMix(col,0.85),Math.max(R*.2,2.1*u),` stroke-linecap="round" stroke-dasharray="0.01 ${q(R/3)}"`);
   else if(tb==='tb-fairy')b+=S2(edge,'var(--sheet)',3.4*u,rnd+' stroke-opacity=".8"')+S2(edge,'#2b2f3a',Math.max(R*.1,1.1*u),rnd)+['#f6c945','#e0564b','#6cc47a'].map((cl,j)=>S2(edge,cl,Math.max(R*.34,3*u),` stroke-linecap="round" stroke-dasharray="0.01 ${q(R)}" stroke-dashoffset="${q(-j*R/3)}"`)).join('');
@@ -630,7 +632,7 @@ function shopBagCta(ps,label){
   return `<button type="button" class="btn shop-buy" data-act="shop-buy" data-p="bag"${SHOP.busy?' disabled':''}>${busy?'Opening the checkout…':opened?'Checkout open: reopen it':esc(label)}</button>`;
 }
 /* the pieces of pack p that nation n wears now (another player's: only those the server lists for it, czHolds) */
-function shopWornOf(n,p){if(!n||!SHOP_IDS[p])return [];const c=cz(n),on=p==='valpack'?shopVpWorn(n,c):p==='idpack'?shopIdWorn(n,c):p==='sparpack'?shopSpWorn(n,c):p==='sagapack'?shopSgWorn(n,c):p==='retropack'?shopRtWorn(n,c):p==='medpack'?shopMdWorn(n,c):p==='floatpack'?shopFwWorn(n,c):p==='banqpack'?shopSqWorn(n,c):p==='winterpack'?shopWpWorn(n,c):p==='beastpack'?shopBeastWorn(n,c):p==='afripack'?shopAfWorn(n,c):p==='mayapack'?shopMayaWorn(n,c):p==='embpack'?shopEmbWorn(n,c):p==='cartopack'?shopCtgWorn(n,c):p==='tulippack'?shopTlWorn(n,c):p==='cbpack'?shopCbWorn(n,c):p==='sailpack'?[c.a&&c.a.s==='rope'?'sh-rope':'',c.a&&c.a.c==='c-kraken'?'c-kraken':'',n.flag&&n.flag.e==='e-kraken'?'e-kraken':'',...SHOP_IDS.sailpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':'',...SHOP_IDS.bfpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='orpack'?[c.a&&c.a.s==='scutum'?'sh-scutum':'',c.a&&c.a.c==='c-aquila'?'c-aquila':'',n.flag&&n.flag.e==='e-aquila'?'e-aquila':'',...SHOP_IDS.orpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':''].filter(Boolean):SHOP_IDS[p].filter(id=>Object.values(c).includes(id));
+function shopWornOf(n,p){if(!n||!SHOP_IDS[p])return [];const c=cz(n),on=p==='valpack'?shopVpWorn(n,c):p==='ppclub'?pclWorn(n,c):p==='idpack'?shopIdWorn(n,c):p==='sparpack'?shopSpWorn(n,c):p==='sagapack'?shopSgWorn(n,c):p==='retropack'?shopRtWorn(n,c):p==='medpack'?shopMdWorn(n,c):p==='floatpack'?shopFwWorn(n,c):p==='banqpack'?shopSqWorn(n,c):p==='winterpack'?shopWpWorn(n,c):p==='beastpack'?shopBeastWorn(n,c):p==='afripack'?shopAfWorn(n,c):p==='mayapack'?shopMayaWorn(n,c):p==='embpack'?shopEmbWorn(n,c):p==='cartopack'?shopCtgWorn(n,c):p==='tulippack'?shopTlWorn(n,c):p==='cbpack'?shopCbWorn(n,c):p==='sailpack'?[c.a&&c.a.s==='rope'?'sh-rope':'',c.a&&c.a.c==='c-kraken'?'c-kraken':'',n.flag&&n.flag.e==='e-kraken'?'e-kraken':'',...SHOP_IDS.sailpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':'',...SHOP_IDS.bfpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='orpack'?[c.a&&c.a.s==='scutum'?'sh-scutum':'',c.a&&c.a.c==='c-aquila'?'c-aquila':'',n.flag&&n.flag.e==='e-aquila'?'e-aquila':'',...SHOP_IDS.orpack.filter(id=>Object.values(c).includes(id))].filter(Boolean):p==='bfpack'?[c.a&&c.a.s==='midnight'?'sh-midnight':'',c.a&&c.a.c==='c-nowl'?'c-nowl':'',n.flag&&n.flag.e==='e-nowl'?'e-nowl':''].filter(Boolean):SHOP_IDS[p].filter(id=>Object.values(c).includes(id));
   for(const id of SHOP_IDS[p])if((UNLOCKS[id].k==='plate'||UNLOCKS[id].k==='dome')&&Object.values(c).includes(id)&&!on.includes(id))on.push(id);
   if(p!=='mayapack'&&SHOP_IDS[p]){const pw=shopPtWorn(n).filter(id=>SHOP_IDS[p].includes(id)&&!on.includes(id));on.push(...pw);}
   return n===S.nation?on:on.filter(id=>czHolds(n,id,n.cz));}
@@ -642,17 +644,17 @@ function shopWorn(p){const n=S.nation;if(!n)return '';const on=shopWornOf(n,p);
 const SPOT_MAX=8;
 /* [{id, p}] that nation n wears, by pack in the Shop's order, the Club's collection last */
 function spotWorn(n){if(!n||n.npc||n===S.nation)return [];const out=[];
-  for(const p of [...SHOP_PRODUCTS.filter(q=>SHOP_IDS[q]&&q!=='vip'),'vip'])for(const id of shopWornOf(n,p))if(UNLOCKS[id]&&!out.some(x=>x.id===id))out.push({id,p});
+  for(const p of [...SHOP_PRODUCTS.filter(q=>SHOP_IDS[q]&&q!=='vip'),'vip','ppclub'])for(const id of shopWornOf(n,p))if(UNLOCKS[id]&&!out.some(x=>x.id===id))out.push({id,p});
   return out;}
 /* the Customise field a piece can be tried on in ('c' for a charge), or '' */
 function spotTryK(id){const u=czU(id);if(!u)return '';if(u.k==='charge')return 'c';return Object.keys(CZ_KIND).find(f=>CZ_KIND[f]===u.k)||'';}
 function spotHTML(x){
   const n=x&&x.n;if(!n||x.npc||x.me||x.prev||S.mode!=='world')return '';
   let w=[];try{w=spotWorn(n);}catch(e){w=[];}if(!w.length)return '';
-  const row=({id,p})=>{const u=UNLOCKS[id],mine=!czLocked(id),k=mine?'':spotTryK(id),sold=p==='vip'?shopSells('vip')||shopSells('vipyear')||shopSells('vipq'):shopSells(p)&&(p!=='founder'||shopNow()<shopUntil());
+  const row=({id,p})=>{const u=UNLOCKS[id],mine=!czLocked(id),k=mine?'':spotTryK(id),sold=p==='ppclub'?pclOn(id):p==='vip'?shopSells('vip')||shopSells('vipyear')||shopSells('vipq'):shopSells(p)&&(p!=='founder'||shopNow()<shopUntil());
     let art='';try{art=shopArt(id,n);}catch(e){art='';}
-    return `<li class="spot-r"><span class="spot-v" aria-hidden="true">${art}</span><span class="spot-n"><b>${esc(cap1(u.n))}</b><span class="hint">from ${esc(SHOP_FROM[p]||'the Shop')}${sold?'':' · no longer sold'}${mine?' · in your wardrobe too':''}</span></span>
-      <span class="spot-a">${k?`<button type="button" class="linkish small" data-act="shop-spot-try" data-id="${esc(id)}" data-k="${k}">Try it on</button>`:''}${sold&&!mine?`<button type="button" class="linkish small" data-act="shop-spot-pack" data-p="${p}">${p==='vip'?'See the Club':'See the pack'}</button>`:''}</span></li>`;};
+    return `<li class="spot-r"><span class="spot-v" aria-hidden="true">${art}</span><span class="spot-n"><b>${esc(cap1(u.n))}</b><span class="hint">from ${esc(SHOP_FROM[p]||'the Shop')}${sold?'':p==='ppclub'?', of a season that is over':' · no longer sold'}${mine?' · in your wardrobe too':''}</span></span>
+      <span class="spot-a">${k?`<button type="button" class="linkish small" data-act="shop-spot-try" data-id="${esc(id)}" data-k="${k}">Try it on</button>`:''}${sold&&!mine?`<button type="button" class="linkish small" data-act="shop-spot-pack" data-p="${p}">${p==='vip'?'See the Club':p==='ppclub'?'See the Club rewards':'See the pack'}</button>`:''}</span></li>`;};
   const more=w.length-SPOT_MAX;
   return `<section class="spot" aria-labelledby="spot-h"><h2 class="lbl-h" id="spot-h">Finery spotted on ${esc(theName(n))}</h2>
     <ul class="spot-l">${w.slice(0,SPOT_MAX).map(row).join('')}</ul>${more>0?`<p class="hint">and ${more} more piece${more===1?'':'s'} from the Shop.</p>`:''}</section>`;}
@@ -713,7 +715,7 @@ function clubSealHTML(n,t){
 function clubCompare(){
   const no='<span aria-hidden="true">—</span><span class="sr">Not included</span>';
   const rows=[['Waiting edicts on your desk','5','10'],['Works waiting in the construction queue','5','8'],['How often edicts arrive','The pace you choose','The same pace'],
-    ['The Club’s collection','Try it on in Customise','One piece a month, kept for good'],['A Chancery seal beside your name',no,'Wax, then brass, silver, gold and Grand'],
+    ['Rank-ups in Par Pari','A reward at each','A second reward at each, kept for good'],['The Club’s collection','Try it on in Customise','One piece a month, kept for good'],['A Chancery seal beside your name',no,'Wax, then brass, silver, gold and Grand'],
     ['Design presets',no,'5'],['Bureau of Statistics','Region trends, budget and flows','Also your own dashboard, records and weekly report'],
     ['National Chronicle',no,'12 months, to read, export or print'],['Chancery Cases',no,'A story each month, decided by you, and an epithet to keep'],['Club stationery for letters',no,'Crest paper and a gold seal'],['Your letter desk','Pins and five labels on conversations','Also your own labels, pinned letters and 12 templates'],['Your layout','Your own menu','Also your own order of the Overview, and a compact layout'],
     ['Posters of your nation','Atlas, Antique and Night, screen size','Also Chancery, Engraved and Watercolour, and a print size'],

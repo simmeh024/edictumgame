@@ -26,7 +26,7 @@ LZ_API.parpari=()=>({S,PRP,REG,UI_D,lang:()=>uiLang(),esc,ordinal,regName,rel,fm
   flagOf:(f,nm)=>flagSVG(f,'Flag of '+nm),flagOfKey:(...a)=>prpFlagKey(...a),ppc:typeof ppcLend==='function'?ppcLend():null,rungs:typeof pruLend==='function'?pruLend():null,
   awayClear:()=>ppAwayClear(),myAlly:()=>prpMyAlly(),themes:tr=>pptSync(tr),npcFlag:id=>prpNpcFlag(id),prest:id=>prpPrest(id),
   honours:h=>ppoSync(h),achs:()=>ppoRows(),achGo:id=>ppoGo(id),
-  packBacks:()=>pkBacks()});
+  packBacks:()=>pkBacks(),packWins:()=>pclWins(),club:()=>pclMod(),gold:k=>pclMark(k),winArt:pclWinArt});
 /* a nation's Currency Prestige as the region's Bureau of Exchange rates it (its union's, cuE), for the places on the Currency Prestige card; null until rated */
 function prpPrest(id){try{if(typeof cuLoad==='function')cuLoad();const e=typeof cuE==='function'&&id?cuE(id):null;return e&&Number.isFinite(+e.p)?+e.p:null;}catch(e){return null;}}
 /* a computer nation's flag, from any region's (Par Pari meets them from every open region, the draw and the match) */

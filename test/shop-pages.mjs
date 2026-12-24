@@ -142,10 +142,12 @@ for (const [tag, vp, theme] of [['desktop', { width: 1280, height: 860 }, 'dark'
 
   /* ── the Club, and what the player has ── */
   await t.set({ dr: '', bag: [], tab: 'club' });
+  /* its first part is a lazy page of its own (game/lazy/ppclub.js; test/par-pari-club-e2e.mjs looks at it closely) */
+  await until(() => p.evaluate(() => !!document.querySelector('.crm-page')));
   const club = await p.evaluate(() => ({ t: document.querySelector('.shp-club').textContent, buy: document.querySelector('[data-act="shop-buy"]')?.textContent.trim(), plans: document.querySelectorAll('[data-act="shop-plan"]').length }));
-  check(`${tag}: the Club: ten edicts, eight works, a piece a month, and the plans sold`, /10edicts can wait/.test(club.t) && /8works in the construction queue/.test(club.t) && club.buy === 'Join for €4.99 a month' && club.plans === 2, club);
+  check(`${tag}: the Club: ten edicts, eight works, a piece a month, and the plans sold`, /10edicts can wait/.test(club.t) && /8works in the construction queue/.test(club.t) && club.buy === 'Join the Club' && /€4\.99 today, then every month until you cancel/.test(club.t) && club.plans === 2, club);
   await act(p, '[data-act="shop-plan"][data-v="year"]'); await sleep(150);
-  check(`${tag}: and its button follows the plan`, /€49\.99 a year/.test(await p.evaluate(() => document.querySelector('[data-act="shop-buy"][data-p="vipyear"]')?.textContent)));
+  check(`${tag}: and its button follows the plan`, /€49\.99 today, then every year/.test(await p.evaluate(() => document.querySelector('[data-act="shop-buy"][data-p="vipyear"]')?.parentNode.textContent)));
   await t.set({ tab: 'mine', doc: { owns: { orpack: NOW - 9e8 } } }); await p.evaluate(() => { window.H.wish = new Set(['winterpack']); window.EDICTUM_PROBE.wp.enumShop(); window.__game.render(); });
   const mine = await p.evaluate(() => [...document.querySelectorAll('.shp-row')].map(r => r.textContent.replace(/\s+/g, ' ')));
   check(`${tag}: Mine: the pack owned, with Wear it all, and the one saved for later with its price`, mine.length === 2 && /Old Republic Pack.*Wear it all/.test(mine[0]) && /Winter Pack.*€1\.99/.test(mine[1]), mine);

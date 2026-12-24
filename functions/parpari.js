@@ -1,7 +1,7 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { Timestamp, FieldValue, FieldPath, AggregateField } from 'firebase-admin/firestore';
 import { eligibility, refuse, nationJSON, regionClosed } from './eligibility.js';
-import { PP, PP_PLACE, PP_GROUPS, ppWeek, ppWeekStart, ppSeason, ppSeasonStart, ppSeasonEnd, ppRoll, ppCd, ppCdClean, ppCdCheck, PP_GROUP_NAME, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, ppRecord, ppToday, ppTickets, ppMoreText, ppSettle, ppCashIn, ppHonours, ppCanMeet, ppMeetWhy, PP_MEET_WHY, ppRevengeWhy, PP_REVENGE_WHY, ppFriends, ppFriendsOut, ppFriendsPut, PP_STD, ppRankPlaces, ppChallenge, ppLineId, ppStudioLv, PP_VICTOR, PP_LV_G, ppWonBy, ppFirstGate, ppOliveCrown, PP_TOP, ppDay, ppCupTable, ppShuffle, ppDrawTurn, ppSwapsLeft,
+import { PP, PP_PLACE, PP_GROUPS, ppWeek, ppWeekStart, ppSeason, ppSeasonStart, ppSeasonEnd, ppRoll, ppCd, ppCdClean, ppCdCheck, PP_GROUP_NAME, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, ppRecord, ppToday, ppTickets, ppMoreText, ppSettle, ppCashIn, ppHonours, ppCanMeet, ppMeetWhy, PP_MEET_WHY, ppRevengeWhy, PP_REVENGE_WHY, ppFriends, ppFriendsOut, ppFriendsPut, PP_STD, ppRankPlaces, ppChallenge, ppLineId, ppStudioLv, PP_VICTOR, PP_LV_G, ppWonBy, ppFirstGate, ppOliveCrown, ppRungs, ppClubRise, ppClubIds, ppClubGold, PP_TOP, ppDay, ppCupTable, ppShuffle, ppDrawTurn, ppSwapsLeft,
   PP_THEME, PP_THEMES, ppCard, ppVal, ppStats, ppNums, PP_FIGS, ppOffer, ppDayTheme, ppCupTheme, ppThemeCards, ppThemeTk, ppThemeIn, ppDayStat, ppStatAdd, PP_GROUP_SEALS } from './parpari-core.js';
 import { RC_KEEP, rcFlagOf, rcFlagKey, rcFlagPut, rcFlagSeen } from './regionchat.js';
 import { ppNpcStats } from './parpari-npcs.js';
@@ -73,12 +73,12 @@ const oldEnough = (el, now) => {
 const notOpen = now => refuse('pp_closed', `Par Pari opens on ${new Date(PP.START).toUTCString().slice(0, 16)} at 00:00 UTC.`);
 /* the player's own record as the page shows it (already carried into this season), with pl: the group it would start
    the next season in, ls: how the last season it played ended, c1: the highest group it stood in in Season I (its
-   crates), rr: the highest rank it stood at in each season that rewards every rank-up (PP_RUNGS) and lv: its Card
-   Studio level (ppStudioLv) */
+   crates), rr: the highest rank it stood at in each season that rewards every rank-up (PP_RUNGS), rc: the highest whose Club reward is open
+   (PP_CLUB_RUNGS) and lv: its Card Studio level (ppStudioLv) */
 function mineOf(L, now) {
   const R = ppToday(L, now), G = ppGroup(R.s);
   return { s: R.s, g: G.g, gn: G.name, w: R.w, l: R.l, d: R.d, st: R.st, sh: R.sh, hi: R.hi, tickets: ppTickets(R, now), toNext: ppToNext(R.s),
-    pl: PP_GROUPS.indexOf(PP_PLACE[G.k]), ...(R.ls ? { ls: R.ls } : {}), top: R.top, c1: R.c1, lv: ppStudioLv(R), cd: ppCd(R.cd, ppStudioLv(R)), rr: R.rr,
+    pl: PP_GROUPS.indexOf(PP_PLACE[G.k]), ...(R.ls ? { ls: R.ls } : {}), top: R.top, c1: R.c1, lv: ppStudioLv(R), cd: ppCd(R.cd, ppStudioLv(R)), rr: R.rr, rc: R.rc,
     /* the first win of the day taken (fw: 1) or still to win; the record page's figures; the defences since last seen */
     fw: R.fw === ppDay(now) ? 1 : 0,
     /* today's revenge still to be taken (1) or taken (0) */
@@ -146,16 +146,16 @@ const numsOf = async (db, n, id, rg, now) => {
   return ppNums(n, has(k) ? P[k] : null, now);
 };
 const regOf = el => el.n.reg || el.saved.get('reg') || '';
-/* a board's row: what a board shows of a ladder record (v: the Victor's laurel; pf: the wooden sword; oc: the olive wreath) */
+/* a board's row: what a board shows of a ladder record (v: the Victor's laurel; pf: the wooden sword; oc: the olive wreath; cg: which of them are of gold, the Club's) */
 const rowOf = (t, u) => ({ u, nm: line(t.nm, 80) || 'A nation', rg: typeof t.rg === 'string' ? t.rg : '', ...(typeof t.fk === 'string' && t.fk ? { fk: t.fk } : {}),
   s: Math.max(0, Math.floor(+t.s || 0)), g: ppGroup(t.s).g, w: Math.max(0, Math.floor(+t.w || 0)), l: Math.max(0, Math.floor(+t.l || 0)), d: Math.max(0, Math.floor(+t.d || 0)),
   ...marksOf(ppRecord(t)) });
 /* a side's design as a match and its chat line keep it: the pieces its nation has unlocked, the classic ones left out;
    the Victor's laurel (v), for a nation that reached Porphyry in Season I, the wooden sword (pf), for one that did in the
-   preseason, and the olive wreath (oc), for one that did in Season II */
+   preseason, and the olive wreath (oc), for one that did in Season II; cg says which of the three are of gold (ppClubGold) */
 const cdOf = R => ppCdClean(ppCd(R.cd, ppStudioLv(R)));
 function vOf(R) { return (ppStudioLv(R) & PP_LV_G) === PP_VICTOR; }
-function marksOf(R) { return { ...(vOf(R) ? { v: 1 } : {}), ...(ppFirstGate(R) ? { pf: 1 } : {}), ...(ppOliveCrown(R) ? { oc: 1 } : {}) }; }
+function marksOf(R) { return { ...(vOf(R) ? { v: 1 } : {}), ...(ppFirstGate(R) ? { pf: 1 } : {}), ...(ppOliveCrown(R) ? { oc: 1 } : {}), ...(ppClubGold(R) ? { cg: ppClubGold(R) } : {}) }; }
 /* another nation's ladder record as the matching reads it in season k: carried into it, with its group then */
 const asOf = (t, k) => { const R = ppRoll(t, k); return { ...t, ...R, g: ppGroup(R.s).g }; };
 /* a match from one side's view, for the list; rv: it was a revenge, fr: a friendly match, av: one lost that may still be
@@ -276,13 +276,14 @@ async function ppDesign(db, who, d) {
   const now = await ppClockNow(db), ref = db.doc('ppLadder/' + who.uid);
   return db.runTransaction(async tx => {
     await eligibility(tx, who, { linked: false });
-    /* a Shop pack's back (cd.w): only one the nation's finery lists, which settle (functions/shop.js) writes from what was
+    /* a Shop pack's back (cd.w), or a Club reward (one of its backs, a win's scene cd.a): only one the nation's finery lists, which settle (functions/shop.js) writes from what was
        paid for; read in the same transaction, so one refunded meanwhile is not kept */
-    const w = d.cd && typeof d.cd === 'object' ? d.cd.w : '', fin = w ? await tx.get(db.doc('finery/' + who.uid)) : null;
+    const w = d.cd && typeof d.cd === 'object' ? d.cd.w || d.cd.a : '', fin = w ? await tx.get(db.doc('finery/' + who.uid)) : null;
     const s = await tx.get(ref), R = ppRoll(s.exists ? s.data() : {}, ppSeason(now)), lv = ppStudioLv(R), why = ppCdCheck(d.cd, lv, fin && fin.exists ? fin.get('c') : []);
     if (why.code === 'pp_design') refuse('pp_design', 'That is not a piece of the Card Studio.');
     if (why.code === 'pp_locked') throw new HttpsError('failed-precondition', why.need === PP_VICTOR ? 'That piece is the Victor’s: it is won by reaching Porphyry in Season I.'
       : ppWonBy(why.need) || `That piece is unlocked by reaching ${PP_GROUP_NAME[PP_GROUPS[why.need]]}.`, { code: 'pp_locked', need: why.need });
+    if (why.code === 'pp_club') throw new HttpsError('failed-precondition', 'That is a Club reward: it opens with The Chancery Club, for the rank that won it.', { code: 'pp_club' });
     if (why.code === 'pp_pack') throw new HttpsError('failed-precondition', 'That back comes with a pack from the Shop.', { code: 'pp_pack' });
     const cd = ppCdClean(d.cd);
     /* a nation not on the ladder can only keep the classic look, which needs no record */
@@ -296,15 +297,17 @@ async function ppDesign(db, who, d) {
    the draw of the group left behind goes: Find a match draws from the new one. Counted for the staff page: pc the Pots
    cashed in, ps their Seals (one paid because it was full is in its match's own) */
 async function ppCash(db, who) {
-  const now = await ppClockNow(db), ref = db.doc('ppLadder/' + who.uid);
+  const now = await ppClockNow(db), ref = db.doc('ppLadder/' + who.uid), rise = [];
   if (ppWeek(now) < 0) notOpen(now);
   const out = await db.runTransaction(async tx => {
+    rise.length = 0;
     const el = await eligibility(tx, who, { linked: false }), s = await tx.get(ref), k = ppSeason(now);
     const L0 = s.exists ? ppRoll(s.data(), k) : null;
     if (!L0 || L0.pt <= 0) refuse('pp_pot', 'Your Pot is empty. Win a match and Seals go in.');
     const x = ppCashIn(L0, { now, guest: !who.registered }), g = ppGroup(x.L.s).g;
     if (x.d <= 0) refuse('pp_pot_guest', 'A guest nation stops at the top of Vellum. Link a sign-in to cash in: your Pot waits.');
     tx.set(ref, { ...x.L, g, ss: k }, { merge: true });
+    if (rankUp(L0, x.L)) rise.push(who.uid);
     if (x.up) {
       tx.set(db.doc('ppHand/' + who.uid), { dr: FieldValue.delete() }, { merge: true });
       const A = { u: who.uid, nm: line(el.saved.get('name') || el.n.name, 80), rg: regOf(el), g, up: 1 }, id = db.collection('ppMatch').doc().id;
@@ -312,6 +315,7 @@ async function ppCash(db, who) {
     }
     return { ok: true, d: x.d, ...(x.up ? { up: 1 } : {}), me: mineOf(x.L, now) };
   });
+  await clubUps(db, rise, now, who.uid, out.me);
   await statPut(db, now, { pc: 1, ps: out.d, up: out.up || 0 });
   return out;
 }
@@ -619,11 +623,11 @@ async function ppFriendly(db, who, d) {
    stats), the theme (th, one of the three offered; none: the first of them) and its cards, the result, both records,
    the match and its line in the Par Pari chat. Null when the opponent may no longer be met (another match took its
    last defence of the day, it was moderated, its region closed …): the caller tries the next one. fm: the nations met
-   in a friendly match today; ch: a challenge; rv: a revenge, {id, m: the match lost}. */
+   in a friendly match today or yesterday; ch: a challenge; rv: a revenge, {id, m: the match lost}. */
 async function match(db, who, { now, w, p, th = '', foe = '', npc = null, fm = [], ch = false, rv = null }) {
-  const k = ppSeason(now), day = ppDay(now), flagsPut = [];
+  const k = ppSeason(now), day = ppDay(now), flagsPut = [], rise = [];
   const out = await db.runTransaction(async tx => {
-    flagsPut.length = 0;
+    flagsPut.length = rise.length = 0;
     const el = await eligibility(tx, who, { linked: false });
     oldEnough(el, now);
     const meRef = db.doc('ppLadder/' + who.uid), [Ls, As] = await tx.getAll(meRef, db.doc('allyOf/' + who.uid));
@@ -666,9 +670,11 @@ async function match(db, who, { now, w, p, th = '', foe = '', npc = null, fm = [
       ...snapOf(sa, day), tk: ppThemeTk(xa.L.tq, ppWeek(now)) });
     if (xb) tx.set(fRef, { ...xb.L, g: ppGroup(xb.L.s).g, ...snapOf(bs, day), tk: ppThemeTk(xb.L.tq, ppWeek(now)) }, { merge: true });
     tx.set(ref, m);
+    if (rankUp(ppRecord(Lraw), xa.L)) rise.push(who.uid);
+    if (xb && rankUp(ppRecord(Fraw), xb.L)) rise.push(foe);
     rcFlagPut(tx, db, fl, flagsPut);
-    const ln = { A: { u: A.u, nm: A.nm, rg: A.rg, ...(A.fk ? { fk: A.fk } : {}), g: A.g, gn: A.gn, d: A.d, ...(A.up ? { up: 1 } : {}), ...(A.cd ? { cd: A.cd } : {}), ...(A.v ? { v: 1 } : {}), ...(A.pf ? { pf: 1 } : {}), ...(A.oc ? { oc: 1 } : {}) },
-      B: { u: Bside.u, nm: Bside.nm, rg: Bside.rg, ...(Bside.fk ? { fk: Bside.fk } : {}), g: Bside.g, gn: Bside.gn, d: Bside.d, ...(Bside.up ? { up: 1 } : {}), ...(Bside.npc ? { npc: 1 } : {}), ...(Bside.cd ? { cd: Bside.cd } : {}), ...(Bside.v ? { v: 1 } : {}), ...(Bside.pf ? { pf: 1 } : {}), ...(Bside.oc ? { oc: 1 } : {}) } };
+    const ln = { A: { u: A.u, nm: A.nm, rg: A.rg, ...(A.fk ? { fk: A.fk } : {}), g: A.g, gn: A.gn, d: A.d, ...(A.up ? { up: 1 } : {}), ...(A.cd ? { cd: A.cd } : {}), ...(A.v ? { v: 1 } : {}), ...(A.pf ? { pf: 1 } : {}), ...(A.oc ? { oc: 1 } : {}), ...(A.cg ? { cg: A.cg } : {}) },
+      B: { u: Bside.u, nm: Bside.nm, rg: Bside.rg, ...(Bside.fk ? { fk: Bside.fk } : {}), g: Bside.g, gn: Bside.gn, d: Bside.d, ...(Bside.up ? { up: 1 } : {}), ...(Bside.npc ? { npc: 1 } : {}), ...(Bside.cd ? { cd: Bside.cd } : {}), ...(Bside.v ? { v: 1 } : {}), ...(Bside.pf ? { pf: 1 } : {}), ...(Bside.oc ? { oc: 1 } : {}), ...(Bside.cg ? { cg: Bside.cg } : {}) } };
     tx.set(db.doc('rchat/pp/chat/' + ppLineId(ref.id)), { a: 'parpari', nm: 'Par Pari', x: ppLineText(A, Bside, r.sa, r.sb, r.win, T.k, howOf(m)), t: now,
       exp: Timestamp.fromMillis(now + RC_KEEP), st: 'admin', tm: true, sys: 'pp', m: ref.id, w, th: T.k, ...ln, ...(m.ch ? { ch: 1 } : {}), ...(m.rv ? { rvg: 1 } : {}), c: r.c.map(x => ({ c: x.c, w: x.w })), sc: [r.sa, r.sb], win: r.win });
     for (const o of ppShouts({ A, B: Bside })) tx.set(db.doc(`rchat/${o.rg}/chat/` + shoutId(o.k + o.side, ref.id)), shoutLine(o, now, ref.id));
@@ -677,8 +683,34 @@ async function match(db, who, { now, w, p, th = '', foe = '', npc = null, fm = [
     return { match: { id: ref.id, ...m }, me: mineOf(xa.L, now), offer: ppOffer({ uid: who.uid, day, n: ppToday(xa.L, now).dn, last: T.k, rg }),
       sx: { p1: x0.dn === 0, nw: att(x0) === 0, cap: ppToday(xa.L, now).dn === PP.TICKETS } };
   });
-  if (out) rcFlagSeen(flagsPut);
+  if (out) { rcFlagSeen(flagsPut); await clubUps(db, rise, now, who.uid, out.me); }
   return out;
+}
+
+/* ── the Club's reward at a rank-up (docs/par-pari.md › Club rewards at every rank-up): a rank reached by a member of
+   The Chancery Club opens its Club reward at once. Done after the match, in a transaction of its own, for a rank-up is rare
+   and the match need not read the Shop: the account's own Shop record says when it was a member (cr, settle in
+   functions/shop.js), and the ranks opened go on it (prc), on the ladder record (rc) and into the finery. What fails here is
+   put right the next time the game asks for the Shop's status (clubBehind), or its ladder is settled ── */
+const rankUp = (a, b) => b.rr.some((v, i) => v > a.rr[i]);
+async function clubUp(db, uid, now) {
+  const shopRef = db.doc('shop/' + uid), member = await shopRef.get();
+  if (!member.exists || !Array.isArray(member.get('cr'))) return null;
+  return db.runTransaction(async tx => {
+    const [shop, s] = await tx.getAll(shopRef, db.doc('ppLadder/' + uid));
+    if (!shop.exists || !s.exists) return null;
+    const R = ppRecord(s.data()), had = ppRungs(shop.get('prc')).map((v, i) => Math.max(v, R.rc[i])), rc = ppClubRise(R.rr, had, shop.get('cr'), now);
+    if (rc.every((v, i) => v === R.rc[i]) && rc.every((v, i) => v === ppRungs(shop.get('prc'))[i])) return rc;
+    tx.update(shopRef, { prc: rc });
+    tx.update(s.ref, { rc });
+    tx.set(db.doc('finery/' + uid), { c: FieldValue.arrayUnion(...ppClubIds(rc)), reg: shop.get('reg') || '' }, { merge: true });
+    return rc;
+  });
+}
+async function clubUps(db, uids, now, mine, me) {
+  await Promise.all(uids.map(async uid => {
+    try { const rc = await clubUp(db, uid, now); if (rc && uid === mine && me) me.rc = rc; } catch (e) { console.error('par pari club', e.message); }
+  }));
 }
 
 /* ── shout-outs in the regions' own chats (docs/par-pari.md › Shout-outs): only what is worth telling a region, so its

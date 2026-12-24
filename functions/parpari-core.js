@@ -309,7 +309,8 @@ export function ppChallenge(me, opp) {
    never count) and bux {u, n, t} who that was and when; dw the attacks it won today (the day's counts, with dn and df).
    And rr, kept for good: the highest rank (ppRung) the nation has stood at in each season that gives a reward at every
    rank-up, [the preseason, Season I, Season II] (PP_RUNGS). It is read from the season's highest Seals (hi) too, so a nation that
-   climbed before the rewards came has them, and never goes down */
+   climbed before the rewards came has them, and never goes down. rc, in the same shape: the highest rank whose Club
+   reward the nation has unlocked (PP_CLUB_RUNGS, ppClubRise), written by the server alone */
 const PP_CARD_ID = /^[a-z]+[+-]$/;
 export function ppRecord(L) {
   const o = L && typeof L === 'object' ? L : {}, n = v => Number.isFinite(+v) && +v >= 0 ? Math.floor(+v) : 0;
@@ -330,7 +331,7 @@ export function ppRecord(L) {
     ? { n: n(o.ay.n), w: n(o.ay.w), l: n(o.ay.l), d: n(o.ay.d), s: Number.isFinite(+o.ay.s) ? Math.round(+o.ay.s) : 0, f: n(o.ay.f), t: n(o.ay.t) } : null;
   /* a season counts once a match of it was played; the preseason places nobody, so its highest Seals are its own */
   const rr = ppRungs(o.rr).map((v, i) => n(o.ss) === i && (i === 0 || n(o.w) + n(o.l) + n(o.d) > 0) ? Math.max(v, ppRung(Math.max(n(o.hi), s))) : v);
-  return { s, w: n(o.w), l: n(o.l), d: n(o.d), st: n(o.st), sh: n(o.sh), pt: Math.min(PP.POT_MAX, n(o.pt)), pn: n(o.pn), lr: n(o.lr), hi: n(o.hi), ss: n(o.ss), at: n(o.at), rr,
+  return { s, w: n(o.w), l: n(o.l), d: n(o.d), st: n(o.st), sh: n(o.sh), pt: Math.min(PP.POT_MAX, n(o.pt)), pn: n(o.pn), lr: n(o.lr), hi: n(o.hi), ss: n(o.ss), at: n(o.at), rr, rc: ppRungs(o.rc),
     dd: n(o.dd), dn: n(o.dn), dp: n(o.dp), df: n(o.df), mt: Array.isArray(o.mt) ? o.mt.filter(x => typeof x === 'string').slice(0, PP_MET) : [], ls, top, cd: ppCdClean(o.cd),
     c1: Math.min(PP_TOP, n(o.c1)), fw: n(o.fw), bs: Math.max(n(o.bs), n(o.st)), xa: three(o.xa), xd: three(o.xd), cs, nb, ay,
     tr, tq, lt: typeof o.lt === 'string' && PP_THEME[o.lt] ? o.lt : '',
@@ -937,14 +938,21 @@ export const PP_CD0 = Object.freeze(Object.fromEntries(Object.keys(PP_STUDIO).ma
 export const PP_PACK_BACKS = Object.freeze({ charter: 'First Charter', holo: 'Microprint', frost: 'First Frost', shieldwall: 'Shield Wall', serpent: 'The World Serpent', compass: 'Compass Rose',
   kente: 'Kente Cloth', longcount: 'The Long Count', aquila: 'The Eagle Standard', delft: 'Blue Flowers', terra: 'Terra Incognita', rosette: 'Engraver’s Rosette', letter: 'Sealed Letter',
   barcode: 'Bar Code', hearts: 'Paper Hearts', ravens: 'Two Ravens',
-  album: 'Double Album', mirror: 'Mirror Ball', flower: 'Flower Power', lava: 'Lava Lamp', drummer: 'The Drummer', twocarp: 'Two Carp', lobsterking: 'The Lobster King' });
+  album: 'Double Album', mirror: 'Mirror Ball', flower: 'Flower Power', lava: 'Lava Lamp', drummer: 'The Drummer', twocarp: 'Two Carp', lobsterking: 'The Lobster King',
+  paradehelm: 'The Parade Helmet', turningroom: 'The Turning Room', sphinx: 'The Sphinx' });
 export const ppPackBack = w => typeof w === 'string' && Object.prototype.hasOwnProperty.call(PP_PACK_BACKS, w);
+/* how a match won ends on the page (docs/par-pari.md › Club rewards at every rank-up): a short scene over the result, one
+   of three, each a Club reward of a season's last rank. A design names one in a; its piece is 'pa-' and that id, and like
+   a pack's back it must be in the nation's finery. Without one a win ends as it always did */
+export const PP_WINS = Object.freeze({ gold: 'Gold for the Winner', ceiling: 'The Opening Ceiling', wings: 'The Wings of Victory' });
+export const ppWinScene = a => typeof a === 'string' && Object.prototype.hasOwnProperty.call(PP_WINS, a);
 /* a design as it is kept: known pieces other than the classic ones, or null */
 export function ppCdClean(o) {
   if (!o || typeof o !== 'object') return null;
   const out = {};
   for (const k of Object.keys(PP_CD0)) if (typeof o[k] === 'string' && PIECES[k][o[k]] && o[k] !== PP_CD0[k]) out[k] = o[k];
   if (ppPackBack(o.w)) out.w = o.w;
+  if (ppWinScene(o.a)) out.a = o.a;
   return Object.keys(out).length ? out : null;
 }
 /* the design a nation's cards show: every piece of it the nation has unlocked (top), the classic one otherwise */
@@ -952,11 +960,12 @@ export function ppCd(o, top) {
   const t = Math.floor(+top || 0), out = { ...PP_CD0 };
   if (o && typeof o === 'object') for (const k of Object.keys(PP_CD0)) { const p = typeof o[k] === 'string' ? PIECES[k][o[k]] : null; if (p && ppHas(p, t)) out[k] = p.id; }
   if (o && typeof o === 'object' && ppPackBack(o.w)) out.w = o.w;
+  if (o && typeof o === 'object' && ppWinScene(o.a)) out.a = o.a;
   return out;
 }
 /* why a design may not be kept: '' when it may, 'pp_design' for a piece that does not exist, 'pp_locked' for one the
    nation has not unlocked (need: the group that unlocks it, PP_VICTOR or one of PP_WON_BY), 'pp_pack' for a Shop pack's back it does not hold (own: the
-   pieces its finery lists) */
+   pieces its finery lists), 'pp_club' for a Club reward it does not hold: a back, or a win's scene */
 export function ppCdCheck(o, top, own) {
   const t = Math.floor(+top || 0);
   if (!o || typeof o !== 'object' || Array.isArray(o)) return { code: 'pp_design' };
@@ -964,12 +973,15 @@ export function ppCdCheck(o, top, own) {
   let need = 0;
   for (const k of Object.keys(o)) {
     if (k === 'w') { if (!ppPackBack(o.w)) return { code: 'pp_design' }; continue; }
+    if (k === 'a') { if (!ppWinScene(o.a)) return { code: 'pp_design' }; continue; }
     const p = Object.prototype.hasOwnProperty.call(PIECES, k) && typeof o[k] === 'string' ? PIECES[k][o[k]] : null;
     if (!p) return { code: 'pp_design' };
     if (!ppHas(p, t)) need = Math.max(need, p.g);
   }
   if (need) return { code: 'pp_locked', need };
-  return o.w && !(Array.isArray(own) && own.includes('pb-' + o.w)) ? { code: 'pp_pack', w: o.w } : { code: '' };
+  const has = id => Array.isArray(own) && own.includes(id);
+  if (o.w && !has('pb-' + o.w)) return { code: PP_CLUB_IDS.includes('pb-' + o.w) ? 'pp_club' : 'pp_pack', w: o.w };
+  return o.a && !has('pa-' + o.a) ? { code: 'pp_club', a: o.a } : { code: '' };
 }
 /* the pieces a group unlocks, and how many a nation has unlocked */
 export const ppUnlocksAt = g => Object.keys(PP_STUDIO).flatMap(k => PP_STUDIO[k].filter(p => p.g === g && g > 0).map(p => ({ k, ...p })));
@@ -1082,6 +1094,37 @@ export function ppRungKeep(n, rr, before) {
   }
   return out;
 }
+/* ───────── The Club's reward at every rank-up (docs/par-pari.md › Club rewards at every rank-up) ─────────
+   The owner asked (24 December 2026) for a second reward at every rank-up, for members of the Chancery Club: eighteen a
+   season, looks only. A season's list has the pieces of rank 1 to PP_RUNG_TOP in order; the last rank gives a piece of
+   headwear, a win's scene and an epithet, and turns the mark beside the nation's name to gold (ppClubGold).
+   A nation that reaches a rank has won its Club reward too, and it opens while the nation is a member: rc on the ladder
+   record is, for each season, the highest rank opened, kept for good. Joining opens every rank already reached that season,
+   and a season's set closes with the season (ppClubRise). The game draws the pieces
+   (game/parts/js/2026-12-30-par-pari-club.js, which keeps the same ids), and the server lists the ones opened in the
+   nation's finery, like a pack's. */
+const club = (k, n, at) => Object.freeze({ k, n, at: Object.freeze(at.map(x => Object.freeze(x))) });
+export const PP_CLUB_RUNGS = Object.freeze([
+  club(0, 'The Parade Armoury', [['np-parade'], ['lp-i-giltlaurel'], ['sh-gorgon'], ['ls-s-signet'], ['s-patron'], ['pb-paradehelm'], ['c-eaglestd', 'e-eaglestd'], ['px-silver'], ['f-shields'],
+    ['cm-beatengold'], ['p-paradehorses'], ['cd-armoury'], ['te-chased'], ['cn-swordsmith'], ['pn-goldtrophy'], ['tb-goldchain'], ['mo-silvereagle'], ['rp-goldhelm', 'pa-gold', 't-armourmaster']]),
+  club(1, 'The Golden House', [['np-nacre'], ['lp-i-fresco'], ['sh-sunshield'], ['ls-s-amethyst'], ['s-goldenhouse'], ['pb-turningroom'], ['c-peacock', 'e-peacock'], ['px-purplegold'], ['f-palace'],
+    ['cm-cameo', 'cf-cameo'], ['p-palacegarden'], ['cd-goldenhouse'], ['te-gemfloor'], ['cn-palacefront'], ['pn-colossus'], ['tb-goldgarland'], ['mo-gardenpavilion'], ['rp-suncrown', 'pa-ceiling', 't-goldenhouse']]),
+  club(2, 'The Treasure Houses', [['np-ivorygold'], ['lp-i-goldblue'], ['sh-nike'], ['ls-s-lapis'], ['s-treasury'], ['pb-sphinx'], ['c-goldgriffin', 'e-goldgriffin'], ['px-bronzedoors'], ['f-griffins'],
+    ['cf-wingedhorse'], ['p-procession'], ['cd-treasurenight'], ['te-ivory'], ['cn-treasurehouse'], ['pn-eternalflame'], ['tb-goldkey'], ['mo-moonvictory'], ['rp-goldolive', 'pa-wings', 't-treasurekeeper']])]);
+export const PP_CLUB_IDS = Object.freeze(PP_CLUB_RUNGS.flatMap(S => S.at.flat()));
+/* the pieces the ranks opened (rc) have given */
+export function ppClubIds(rc) { const C = ppRungs(rc); return PP_CLUB_RUNGS.flatMap((S, i) => S.at.slice(0, C[i]).flat()); }
+/* What a nation has opened, once its ranks reached (rr), what it had opened (rc) and its time in the Club are counted.
+   runs: when it was a member [{s, e}], without the trials that show the rewards but open none (entitlement's cr,
+   functions/shop-core.js). A season under way asks whether it is a member now, one that is over whether it was one as
+   the season ended; then every rank reached in it is open. Nothing is ever taken back */
+export function ppClubRise(rr, rc, runs, now) {
+  const R = ppRungs(rr), k0 = ppSeason(now), L = Array.isArray(runs) ? runs : [];
+  return ppRungs(rc).map((v, k) => { const t = Math.min(now, ppSeasonEnd(k) - 1); return k <= k0 && L.some(p => p && p.s <= t && t < p.e) ? Math.max(v, R[k]) : v; });
+}
+/* the seasons whose mark beside the name is of gold, as bits: 1 the sword of the preseason, 2 the Victor's laurel, 4 the
+   olive wreath */
+export function ppClubGold(R) { return ppRungs(R && R.rc).reduce((b, v, k) => b | (v >= PP_RUNG_TOP ? 1 << k : 0), 0); }
 /* a nation's initials for its emblem: the first letter or number of its first and last words */
 export function ppInitials(name) {
   const w = String(name || '').normalize('NFC').split(/\s+/).map(x => (x.match(/[\p{L}\p{N}]/u) || [''])[0]).filter(Boolean);
@@ -1546,6 +1589,27 @@ PB_ART.lobsterking = () => {
   return pbRect('#e2f0d6') + `<path d="${wall}" fill="#bfd9ab" opacity=".65"/><g stroke="${ink}" stroke-linecap="round" stroke-linejoin="round">` + PB_TURN(half) + `<path d="M5 39.8L55 32.3V44.3L5 51.8Z" fill="#2d56a5" stroke-width="1.1"/><path d="M6 41.6L54 34.5M6 49.5L54 42.5" fill="none" stroke="#f8d568" stroke-width=".8"/>${slices}</g>`
     + [[6, 2.5, '#b31f4f'], [3, 3, '#fffdf6']].map(([m, r, c]) => `<path d="M0 0h60v84H0z${pbRR(m, r)}" fill="${c}" fill-rule="evenodd"/>`).join('') + `<path d="${dm}" fill="#ef7f9b" opacity=".85"/>` + box(6, 2.5, 1, ink) + box(7.3, 1.7, .7, '#d9a441');
 };
+/* ── the Club’s three backs, one a season (rank 6; 24 December 2026): the parade helmet, its plume stirring; the dining room
+   whose ceiling of stars turned; the sphinx, the stars twinkling behind her. Flat colours with light laid over them, as nothing
+   in a back may have an id; what moves has a class of the game’s (cl-plume, cl-turn, cl-tw), which stands still for whoever asked
+   for less motion. The helmet and the sphinx are the game’s own drawings (game/parts/js/2026-12-20-prize-art.js), as numbers */
+const PB_CLUB = ['<g transform="translate(4.9 20.2) scale(0.468)"><g class="cl-plume"><path d="M34,27.8Q30.2,18.1 19.3,4.8A2.6,2.6 0 0 0 14.7,7.2Q19.9,23.7 26,32.2A4.6,4.6 0 0 0 34,27.8ZM41.4,23.4Q38,13.1 27.7,-1.6A2.6,2.6 0 0 0 23,.6Q27.4,18 33.1,27.3A4.6,4.6 0 0 0 41.4,23.4ZM48.8,19.6Q45.9,8.7 36.2,-7.1A2.6,2.6 0 0 0 31.3,-5.2Q35,13 40.2,22.9A4.6,4.6 0 0 0 48.8,19.6ZM56.1,16.7Q53.6,5.4 44.6,-11.2A2.6,2.6 0 0 0 39.7,-9.6Q42.6,9.2 47.4,19.6A4.6,4.6 0 0 0 56.1,16.7ZM63.4,15Q61.4,3.7 53,-13.4A2.6,2.6 0 0 0 48,-11.9Q50.2,7 54.6,17.6A4.6,4.6 0 0 0 63.4,15ZM70.7,15Q69.1,3.7 61.4,-13.3A2.6,2.6 0 0 0 56.4,-12Q57.8,6.6 61.8,17.2A4.6,4.6 0 0 0 70.7,15ZM78,16.4Q76.8,5.5 69.8,-11A2.6,2.6 0 0 0 64.7,-9.9Q65.4,8.1 69,18.4A4.6,4.6 0 0 0 78,16.4ZM85.3,19.3Q84.5,9 78.2,-6.8A2.6,2.6 0 0 0 73.1,-5.8Q73.1,11.2 76.2,21A4.6,4.6 0 0 0 85.3,19.3ZM92.5,23.3Q92.2,13.7 86.6,-1.1A2.6,2.6 0 0 0 81.4,-0.3Q80.7,15.6 83.5,24.8A4.6,4.6 0 0 0 92.5,23.3Z" fill="#c3203a" stroke="#3a0a10" stroke-width="0.9"/></g><path d="M27,34C32,12 62,2 92,16L96,25C74,17 52,22 40,38Z" fill="#e2ad43" stroke="#3b2206" stroke-width="1.2"/><path d="M35,29Q58,12 92,20M37,33Q58,17 93,23.4" fill="none" stroke="#3b2206" stroke-width="0.7"/><path d="M29,60C26,38 40,24 60,23C80,22 91,34 92,54L60,60Z" fill="#e2ad43" stroke="#3b2206" stroke-width="1.3"/><path d="M44,55C43,40 52,32 62,32C74,32 80,40 80,50" fill="none" stroke="#3b2206" stroke-width="0.9"/><path d="M56.4,43a5.6,5.6 0 1 0 11.2,0a5.6,5.6 0 1 0 -11.2,0Z" fill="#c3203a" stroke="#3b2206" stroke-width="0.9"/><path d="M46,63L93,56L92,82C82,95 62,97 51,88Z" fill="#e2ad43" stroke="#3b2206" stroke-width="1.3"/><path d="M54.1,68a1.9,1.9 0 1 0 3.8,0a1.9,1.9 0 1 0 -3.8,0ZM61.7,67.2a1.9,1.9 0 1 0 3.8,0a1.9,1.9 0 1 0 -3.8,0ZM69.3,66.4a1.9,1.9 0 1 0 3.8,0a1.9,1.9 0 1 0 -3.8,0ZM76.9,65.6a1.9,1.9 0 1 0 3.8,0a1.9,1.9 0 1 0 -3.8,0ZM84.5,64.8a1.9,1.9 0 1 0 3.8,0a1.9,1.9 0 1 0 -3.8,0Z" fill="#3b2206"/><path d="M54.1,73.8a1.9,1.9 0 1 0 3.8,0a1.9,1.9 0 1 0 -3.8,0ZM61.7,73a1.9,1.9 0 1 0 3.8,0a1.9,1.9 0 1 0 -3.8,0ZM69.3,72.2a1.9,1.9 0 1 0 3.8,0a1.9,1.9 0 1 0 -3.8,0ZM76.9,71.4a1.9,1.9 0 1 0 3.8,0a1.9,1.9 0 1 0 -3.8,0ZM84.5,70.6a1.9,1.9 0 1 0 3.8,0a1.9,1.9 0 1 0 -3.8,0Z" fill="#3b2206"/><path d="M54.1,79.6a1.9,1.9 0 1 0 3.8,0a1.9,1.9 0 1 0 -3.8,0ZM61.7,78.8a1.9,1.9 0 1 0 3.8,0a1.9,1.9 0 1 0 -3.8,0ZM69.3,78a1.9,1.9 0 1 0 3.8,0a1.9,1.9 0 1 0 -3.8,0ZM76.9,77.2a1.9,1.9 0 1 0 3.8,0a1.9,1.9 0 1 0 -3.8,0ZM84.5,76.4a1.9,1.9 0 1 0 3.8,0a1.9,1.9 0 1 0 -3.8,0Z" fill="#3b2206"/><path d="M54.1,85.4a1.9,1.9 0 1 0 3.8,0a1.9,1.9 0 1 0 -3.8,0ZM61.7,84.6a1.9,1.9 0 1 0 3.8,0a1.9,1.9 0 1 0 -3.8,0ZM69.3,83.8a1.9,1.9 0 1 0 3.8,0a1.9,1.9 0 1 0 -3.8,0ZM76.9,83a1.9,1.9 0 1 0 3.8,0a1.9,1.9 0 1 0 -3.8,0ZM84.5,82.2a1.9,1.9 0 1 0 3.8,0a1.9,1.9 0 1 0 -3.8,0Z" fill="#3b2206"/><path d="M16,62Q58,46 101,50L106,58Q62,57 20,70Z" fill="#e2ad43" stroke="#3b2206" stroke-width="1.3"/><path d="M22,64.6Q60,52 102,54.6" fill="none" stroke="#3b2206" stroke-width="0.7"/><path d="M34,54C32,40 42,29 58,27" fill="none" stroke="#fff0b4" stroke-width="2.6" stroke-opacity=".9"/><path d="M34,30C42,14 64,8 88,17" fill="none" stroke="#fff0b4" stroke-width="1.6"/><path d="M26,64Q60,50 98,53" fill="none" stroke="#fff0b4" stroke-width="1.6"/><path d="M84,31C89,38 90,46 90,52L82,52C82,42 80,36 76,31Z" fill="#a8721c" fill-opacity=".55"/><path d="M50,87C60,95 80,94 90,81L89,76C80,88 62,90 50,82Z" fill="#a8721c" fill-opacity=".6"/></g><path d="M30,78L30,78L28,77.6L26.2,76.5L25,74.9L24.4,72.9L24.6,70.8L25.6,69L27.1,67.6M30,78L30,78L32,77.6L33.8,76.5L35,74.9L35.6,72.9L35.4,70.8L34.4,69L32.9,67.6" fill="none" stroke="#8a5a12" stroke-width="0.3"/><path d="M28,77.6Q26.9,77.1 26.6,75.7Q27.8,76.4 28,77.6ZM28,77.6Q27.1,78.2 26,77.9Q27,77.2 28,77.6ZM26.2,76.5Q25.4,75.6 25.7,74.2Q26.5,75.4 26.2,76.5ZM26.2,76.5Q25.2,76.8 24.3,76Q25.5,75.8 26.2,76.5ZM25,74.9Q24.6,73.7 25.3,72.5Q25.7,73.9 25,74.9ZM25,74.9Q23.9,74.8 23.3,73.7Q24.5,73.9 25,74.9ZM24.4,72.9Q24.5,71.7 25.6,70.8Q25.4,72.2 24.4,72.9ZM24.4,72.9Q23.5,72.4 23.3,71.2Q24.3,71.8 24.4,72.9ZM24.6,70.8Q25.1,69.7 26.5,69.3Q25.8,70.6 24.6,70.8ZM24.6,70.8Q23.9,70 24.2,68.8Q24.9,69.8 24.6,70.8ZM25.6,69Q26.4,68.1 27.8,68.3Q26.7,69.2 25.6,69ZM25.6,69Q25.2,68 25.9,67Q26.2,68.2 25.6,69ZM27.1,67.6Q28.2,67.1 29.5,67.7Q28.1,68.2 27.1,67.6ZM27.1,67.6Q27.1,66.6 28.1,65.9Q28,67.1 27.1,67.6ZM32,77.6Q32.2,76.4 33.4,75.7Q33.1,77.1 32,77.6ZM32,77.6Q33,77.2 34,77.9Q32.9,78.2 32,77.6ZM33.8,76.5Q33.5,75.4 34.3,74.2Q34.6,75.6 33.8,76.5ZM33.8,76.5Q34.5,75.8 35.7,76Q34.8,76.8 33.8,76.5ZM35,74.9Q34.3,73.9 34.7,72.5Q35.4,73.7 35,74.9ZM35,74.9Q35.5,73.9 36.7,73.7Q36.1,74.8 35,74.9ZM35.6,72.9Q34.6,72.2 34.4,70.8Q35.5,71.7 35.6,72.9ZM35.6,72.9Q35.7,71.8 36.7,71.2Q36.5,72.4 35.6,72.9ZM35.4,70.8Q34.2,70.6 33.5,69.3Q34.9,69.7 35.4,70.8ZM35.4,70.8Q35.1,69.8 35.8,68.8Q36.1,70 35.4,70.8ZM34.4,69Q33.3,69.2 32.2,68.3Q33.6,68.1 34.4,69ZM34.4,69Q33.8,68.2 34.1,67Q34.8,68 34.4,69ZM32.9,67.6Q31.9,68.2 30.5,67.7Q31.8,67.1 32.9,67.6ZM32.9,67.6Q32,67.1 31.9,65.9Q32.9,66.6 32.9,67.6Z" fill="#e2ad43" stroke="#3b2206" stroke-width="0.2"/><path d="M10,12Q13.7,11.1 17.4,13.5Q13,14.2 10,12ZM50,12Q47,14.2 42.6,13.5Q46.3,11.1 50,12ZM10,12Q13.5,13.3 15.3,17.5Q11.2,15.6 10,12ZM50,12Q48.8,15.6 44.7,17.5Q46.5,13.3 50,12Z" fill="#e2ad43" stroke="#3b2206" stroke-width="0.4"/>',
+  '<g transform="translate(8.9 18.1) scale(.44)"><path d="M20,82C6,84 0,72 7,64C11,59 17,62 15,67" fill="none" stroke="#3b2206" stroke-width="4.4"/><path d="M20,82C6,84 0,72 7,64C11,59 17,62 15,67" fill="none" stroke="#e2ad43" stroke-width="2.8"/><g transform="translate(58,48) scale(0.98)"><path d="M-3.1,-5.3Q-19.2,-9.8 -45.7,-16.1A2,2 0 0 0 -46.8,-12.2Q-21,-3.4 -4.9,1.3A3.4,3.4 0 0 0 -3.1,-5.3ZM-3.3,-4.9Q-17.4,-11.4 -40.8,-21A2,2 0 0 0 -42.5,-17.4Q-20.2,-5.4 -6.3,1.3A3.4,3.4 0 0 0 -3.3,-4.9ZM-3.6,-4.4Q-15.4,-12.6 -35.3,-24.9A2,2 0 0 0 -37.6,-21.6Q-19.2,-7.1 -7.6,1.2A3.4,3.4 0 0 0 -3.6,-4.4ZM-4,-3.8Q-13.4,-13.2 -29.6,-27.5A2,2 0 0 0 -32.4,-24.7Q-18.1,-8.4 -8.8,1A3.4,3.4 0 0 0 -4,-3.8ZM-4.4,-3.1Q-11.4,-13.2 -23.8,-29A2,2 0 0 0 -27.1,-26.8Q-16.9,-9.5 -10,.7A3.4,3.4 0 0 0 -4.4,-3.1ZM-4.9,-2.4Q-9.5,-12.8 -18.1,-29.4A2,2 0 0 0 -21.8,-27.8Q-15.6,-10.1 -11.1,.4A3.4,3.4 0 0 0 -4.9,-2.4ZM-5.5,-1.5Q-7.8,-11.9 -12.9,-28.7A2,2 0 0 0 -16.8,-27.8Q-14.4,-10.5 -12.1,-0.1A3.4,3.4 0 0 0 -5.5,-1.5ZM-6.2,-0.7Q-6.5,-10.7 -8.2,-27.1A2,2 0 0 0 -12.2,-27Q-13.1,-10.6 -13,-0.5A3.4,3.4 0 0 0 -6.2,-0.7ZM-7.1,.2Q-5.5,-9.2 -4.1,-24.8A2,2 0 0 0 -8.1,-25.4Q-12.1,-10.4 -13.7,-1A3.4,3.4 0 0 0 -7.1,.2ZM4,4C2,-10 -8,-22 -20,-28C-22,-18 -18,-4 -4,6Z" fill="#3b2206" stroke="#3b2206" stroke-width="2.4" stroke-linejoin="round"/><path d="M-3.1,-5.3Q-19.2,-9.8 -45.7,-16.1A2,2 0 0 0 -46.8,-12.2Q-21,-3.4 -4.9,1.3A3.4,3.4 0 0 0 -3.1,-5.3ZM-3.3,-4.9Q-17.4,-11.4 -40.8,-21A2,2 0 0 0 -42.5,-17.4Q-20.2,-5.4 -6.3,1.3A3.4,3.4 0 0 0 -3.3,-4.9ZM-3.6,-4.4Q-15.4,-12.6 -35.3,-24.9A2,2 0 0 0 -37.6,-21.6Q-19.2,-7.1 -7.6,1.2A3.4,3.4 0 0 0 -3.6,-4.4ZM-4,-3.8Q-13.4,-13.2 -29.6,-27.5A2,2 0 0 0 -32.4,-24.7Q-18.1,-8.4 -8.8,1A3.4,3.4 0 0 0 -4,-3.8ZM-4.4,-3.1Q-11.4,-13.2 -23.8,-29A2,2 0 0 0 -27.1,-26.8Q-16.9,-9.5 -10,.7A3.4,3.4 0 0 0 -4.4,-3.1ZM-4.9,-2.4Q-9.5,-12.8 -18.1,-29.4A2,2 0 0 0 -21.8,-27.8Q-15.6,-10.1 -11.1,.4A3.4,3.4 0 0 0 -4.9,-2.4ZM-5.5,-1.5Q-7.8,-11.9 -12.9,-28.7A2,2 0 0 0 -16.8,-27.8Q-14.4,-10.5 -12.1,-0.1A3.4,3.4 0 0 0 -5.5,-1.5ZM-6.2,-0.7Q-6.5,-10.7 -8.2,-27.1A2,2 0 0 0 -12.2,-27Q-13.1,-10.6 -13,-0.5A3.4,3.4 0 0 0 -6.2,-0.7ZM-7.1,.2Q-5.5,-9.2 -4.1,-24.8A2,2 0 0 0 -8.1,-25.4Q-12.1,-10.4 -13.7,-1A3.4,3.4 0 0 0 -7.1,.2ZM4,4C2,-10 -8,-22 -20,-28C-22,-18 -18,-4 -4,6Z" fill="#e2ad43"/><path d="M-18.4,-6.1L-42.1,-12.9M-16.8,-7.9L-37.9,-17.5M-15,-9.2L-33.2,-21.1M-13.2,-10.2L-28.3,-23.7M-11.3,-10.8L-23.3,-25.3M-9.4,-11L-18.4,-25.9M-7.7,-10.9L-13.7,-25.6M-6.1,-10.5L-9.5,-24.5M-4.7,-9.9L-5.9,-22.8M-2,-4Q-8,-14 -17,-20M-6,0Q-12,-8 -19,-12" fill="none" stroke="#3b2206" stroke-width="0.8" stroke-linecap="round"/></g><path d="M27,93C17,93 14,85 18,76C21,62 31,55 41,49C50,43 56,38 59,29L75,33C80,45 79,58 77,70V85L85,88C88,90 87,93 84,93H66V73C62,79 56,83 49,84L59,88C61,90 60,93 57,93Z" fill="#e2ad43" stroke="#3b2206" stroke-width="1.3"/><path d="M41,84C34,80 33,70 40,64M70,40C73,50 72,60 71,70M64,44C66,52 66,58 65,64M66,73L66,60" fill="none" stroke="#3b2206" stroke-width="1"/><g transform="translate(68,16) scale(2.05)"><path d="M-3.4,10L-3.2,5.4C-6,6.2 -10.6,5 -10.8,1C-10.8,-1.6 -9,-3 -7.2,-3C-6.6,-7.6 -2.4,-9.6 1.4,-9C4.4,-8.6 5.8,-6.6 5.9,-4.4L6,-2.4L7.8,1L6.3,1.8L6.6,3L5.8,3.8L6,5.2C5.4,6.6 3.6,6.8 2,6.2L2,10Z" fill="#e2ad43" stroke="#3b2206" stroke-width="0.7"/><path d="M5.9,-4.4C2.6,-4.2 .4,-2.4 0,0C-.6,2 -2,3 -4,3.4M-7.4,-2.8Q-6.6,1.6 -3.4,3.6M5.4,3.4H4" fill="none" stroke="#3b2206" stroke-width="0.6"/><path d="M2.4,-1.8Q4.4,-3.4 5.8,-1.9Q4.4,-.9 2.4,-1.8Z" fill="#3b2206"/></g></g><g transform="translate(8.9 18.1) scale(.44)"><path d="M20,76C24,64 34,57 43,51C52,45 58,40 61,32" fill="none" stroke="#fff0b4" stroke-width="2" stroke-opacity=".85"/><path d="M73,60V84M70,86H84" fill="none" stroke="#fff0b4" stroke-width="1.4" stroke-opacity=".8"/></g>'];
+const pbTw = (x, y, r, i, f) => `<path class="cl-tw"${i ? ` style="--d:-${r1(i * .6)}s"` : ''} d="M${x} ${r1(y - r)}L${r1(x + r * .22)} ${r1(y - r * .22)}L${r1(x + r)} ${y}L${r1(x + r * .22)} ${r1(y + r * .22)}L${x} ${r1(y + r)}L${r1(x - r * .22)} ${r1(y + r * .22)}L${r1(x - r)} ${y}L${r1(x - r * .22)} ${r1(y - r * .22)}z" fill="${f || '#fff4c8'}"/>`;
+const pbGem = (x, y, r, c, l) => `<circle cx="${x}" cy="${y}" r="${r1(r * 1.35)}" fill="#e2ad43" stroke="#3b2206" stroke-width=".5"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#000" stroke-opacity=".4" stroke-width=".4"/><circle cx="${r1(x - r * .3)}" cy="${r1(y - r * .35)}" r="${r1(r * .32)}" fill="${l || '#fff'}"/>`;
+/* the sheet: its colour with a lighter middle, and the double gold line round it */
+const pbClub = (bg, lit, art) => pbRect(bg) + [[44, .1], [34, .1], [24, .12], [14, .12]].map(([r, o]) => `<ellipse cx="30" cy="38" rx="${r1(r * .8)}" ry="${r}" fill="${lit}" fill-opacity="${o}"/>`).join('')
+  + `<path d="M0 0h60v84H0z${pbRR(1.6, 4)}" fill="#8a5a12" fill-rule="evenodd"/><path d="${pbRR(1.6, 4)}" fill="none" stroke="#f6d67a" stroke-width="1.5"/><path d="${pbRR(3.9, 2.6)}" fill="none" stroke="#e2ad43" stroke-width=".7"/>` + art;
+PB_ART.paradehelm = () => pbClub('#3f0c15', '#b83445', PB_CLUB[0] + pbTw(30, 12, 3.6, 0, '#ffe08a'));
+PB_ART.turningroom = () => {
+  const cof = (r, w) => { let d = ''; for (let i = 0; i < 14; i++) { const a = i * Math.PI / 7; d += `M${pbP(30, 41, r, a - w)}L${pbP(30, 41, r, a + w)}L${pbP(30, 41, r - 5.2, a + w * .9)}L${pbP(30, 41, r - 5.2, a - w * .9)}z`; } return d; };
+  let st = ''; for (let i = 0; i < 14; i++) { const a = i * Math.PI / 7; st += pbStar(r1(30 + 19.6 * Math.cos(a)), r1(41 + 19.6 * Math.sin(a)), 1.8); }
+  const leaf = 'M0 0q3-2.2 7.4-.2q-4 2.6-7.4 .2z', lv = [[15, 74, -18], [45, 74, 198], [15, 74, 14], [45, 74, 166]].map(([x, y, a]) => `<path transform="translate(${x} ${y}) rotate(${a})" d="${leaf}" fill="#e2ad43" stroke="#3b2206" stroke-width=".35"/>`).join('');
+  return pbClub('#35102f', '#a04a94', `<circle cx="30" cy="41" r="24.6" fill="#e2ad43" stroke="#3b2206" stroke-width=".8"/><circle cx="30" cy="41" r="24" fill="none" stroke="#fff0b4" stroke-width=".5"/><g class="cl-turn" style="--o:30px 41px"><circle cx="30" cy="41" r="23.2" fill="#b97f22"/><path d="${cof(22.4, .165)}${cof(15.3, .15)}" fill="#1b2563" stroke="#3b2206" stroke-width=".5"/><path d="${cof(21.7, .13)}" fill="none" stroke="#5d70d8" stroke-width=".4"/><path d="${st}" fill="#ffeaa0"/></g>`
+    + '<circle cx="30" cy="41" r="8.4" fill="#8fd0ff" stroke="#3b2206" stroke-width=".9"/><circle cx="30" cy="41" r="8.4" fill="none" stroke="#f6d67a" stroke-width=".5"/><path d="M23.6 43.4q3.2-3.4 6.4-1.2t6.4-1.2M25.4 38.6q2.4-2 4.6-.8" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/>' + lv + pbGem(30, 74, 2.7, '#c3203a') + pbGem(10, 11, 1.7, '#17a266') + pbGem(50, 11, 1.7, '#17a266'));
+};
+PB_ART.sphinx = () => pbClub('#0c1738', '#3b5fae', [[10, 11], [49, 13], [45, 23], [13, 26], [51, 33], [29, 9], [9, 41]].map(([x, y], i) => pbTw(x, y, i % 2 ? 2.2 : 3.2, i)).join('') + PB_CLUB[1]
+  + '<path d="M12 59H49v3.6H12zM16.5 62.6h28v11h-28zM13 73.6h35v3.4H13z" fill="#f1e5c8" stroke="#4a3a1c" stroke-width=".7"/><path d="M13 60h35M17.6 64v8.6" stroke="#fffdf4" stroke-width=".7"/><path d="M19.4 71v-5h4.6v3.4h-2.4M26.4 71v-5H31v3.4h-2.4M33.4 71v-5H38v3.4h-2.4M40.2 71v-5h2.6" fill="none" stroke="#b8862a" stroke-width=".9"/>');
 export function ppPackBackSvg(w) {
   return `<svg viewBox="0 0 60 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ppPackBack(w) ? PB_ART[w]() : pbRect('#4a1d45')}</svg>`;
 }
