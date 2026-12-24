@@ -162,8 +162,8 @@ czArt=(f=>function(){return pclAsk(f.apply(this,arguments));})(czArt);rcUlArt=(f
 dmWaxN=(f=>function(n,ls){if(!n||!PCL_AT[ls])return f.apply(this,arguments);pcArt();return `<span class="dm-wax pcl-wax ${ls}" aria-hidden="true"></span>`;})(dmWaxN);
 if(typeof LS_HEX==='object'&&LS_HEX)Object.assign(LS_HEX,{'ls-s-signet':'#7A1420','ls-s-amethyst':'#7A3FB0','ls-s-lapis':'#1F3F9A'});
 
-/* ── the leader's headwear (45 to 47): the golden helm, the crown of the sun, the golden olive ── */
-const PCL_HAT=45,PCL_HS=[.82,.84,.96];
+/* ── the leader's headwear (46 to 48): the golden helm, the crown of the sun, the golden olive ── */
+const PCL_HAT=46,PCL_HS=[.82,.84,.96];
 if(PT_ROW_BY.w&&Array.isArray(PT_ROW_BY.w[2])&&PT_ROW_BY.w[2].length===PCL_HAT)PT_ROW_BY.w[2].push('The Golden Helm','Crown of the Sun','The Golden Olive');
 ['rp-goldhelm','rp-suncrown','rp-goldolive'].forEach((id,i)=>{const w='w'+(PCL_HAT+i);PT_SHOP[w]=id;PT_SHOP_BY[id]=w;PT_HAT_S[PCL_HAT+i]=PCL_HS[i];});
 PT_PACK_N.ppclub='Club reward in Par Pari';
