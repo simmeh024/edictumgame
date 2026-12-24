@@ -1,0 +1,9 @@
+/* Citadel Ares: refits on a division's card (#821; game/lazy/carefits.js), in the theme's own colours */
+.crf-sec{border-top:1px dashed var(--rule);border-bottom:1px dashed var(--rule);margin:8px 0;padding:8px 0}
+.crf-sec p{margin:4px 0}
+.crf-sec .btn+.hint{margin-left:6px}
+.crf-form{order:1}
+.crf-form p{flex-basis:100%;margin:0}
+.crf-old{border-color:var(--accent);color:var(--ink)}
+.crf-keep label{font-weight:600;cursor:pointer}
+.crf-keep input{margin-right:4px}
