@@ -30,11 +30,14 @@ theme's cards, and before a season.
 | Saturnalia | 50% | 0% | 50 | 50 | 0.28 | low militarism (80%) | high militarism (7%) |
 | A Golden Age | 50% | 0% | 51 | 49 | 0.27 | low corruption (81%) | low tourism (13%) |
 | A Dark Age | 50% | 0% | 52 | 55 | 0.28 | high militarism (85%) | high science & technology (16%) |
+| The Golden Mean | 50% | 0% | 46 | 42 | 0.25 | high militarism (70%) | low income tax (29%) |
+| The Fence | 50% | 0% | 41 | 42 | 0.25 | high science & technology (76%) | low income tax (33%) |
+| The Subura | 50% | 0% | 35 | 39 | 0.23 | high political freedom (76%) | low income tax (28%) |
 
 ## Choosing the theme
 
-An attacker that chooses, of the three themes offered, the one it does best in wins 74% of its matches;
-playing the theme of the day alone, 50%. The choice is worth +24 points to an attacker who knows its
+An attacker that chooses, of the four themes offered, the one it does best in wins 78% of its matches;
+playing the theme of the day alone, 50%. The choice is worth +28 points to an attacker who knows its
 nation, which is the skill the themes ask for. A defence lost costs half the Seals, as before.
 
 ## Home grounds

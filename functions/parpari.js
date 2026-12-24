@@ -2,7 +2,7 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { Timestamp, FieldValue, FieldPath, AggregateField } from 'firebase-admin/firestore';
 import { eligibility, refuse, nationJSON, regionClosed } from './eligibility.js';
 import { PP, PP_PLACE, PP_GROUPS, ppWeek, ppWeekStart, ppSeason, ppSeasonStart, ppSeasonEnd, ppRoll, ppCd, ppCdClean, ppCdCheck, PP_GROUP_NAME, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, ppRecord, ppToday, ppTickets, ppMoreText, ppSettle, ppCashIn, ppHonours, ppCanMeet, ppMeetWhy, PP_MEET_WHY, ppRankPlaces, ppChallenge, ppLineId, ppStudioLv, PP_VICTOR, PP_LV_G, ppWonBy, ppFirstGate, ppOliveCrown, PP_TOP, ppDay, ppCupTable, ppShuffle, ppDrawTurn, ppSwapsLeft,
-  PP_THEME, PP_THEMES, ppCard, ppVal, ppStats, ppNums, PP_FIGS, ppOffer, ppDayTheme, ppCupTheme, ppThemeCards, ppThemeTk, ppThemeIn, ppDayStat, ppStatAdd, PP_GROUP_SEALS } from './parpari-core.js';
+  PP_THEME, PP_THEMES, ppCard, ppVal, ppStats, ppNums, PP_FIGS, ppOffer, ppDayTheme, ppCupTheme, ppThemeCards, ppThemeTk, ppThemeIn, ppDayStat, ppStatAdd, PP_GROUP_SEALS, ppOff, ppAverage } from './parpari-core.js';
 import { RC_KEEP, rcFlagOf, rcFlagKey, rcFlagPut, rcFlagSeen } from './regionchat.js';
 import { ppNpcStats } from './parpari-npcs.js';
 import { inFr } from './db.js';
@@ -27,7 +27,7 @@ import DATA from './civic-data.json' with { type: 'json' };
                       the region's own chat too (sys 'pps', k: up, champ, cup)
      ppBoard/{id}     signed-in players read: the boards, rebuilt by homeLive (ppBoardTick): world, groups (the seven
                       groups' top), r-{region}, c-{group} (the best of the group on each card of the theme of the
-                      day), themes (each theme's most wins this week), cup (the Regional Cup's week), meta (when each
+                      day), themes (each theme's most wins this week), avg (the most average nations: av), cup (the Regional Cup's week), meta (when each
                       was built, the Cup and the Hall written)
      ppHall/{id}      signed-in players read: s{k}, the champions of season k (0 the preseason), and cups, the Cup's
                       weekly winners
@@ -37,20 +37,20 @@ import DATA from './civic-data.json' with { type: 'json' };
      ppStat/{day}-{n} server only: the day's counters for the staff portal's Par Pari page (ppDayStat), in eight shards
                       written after each match and each Pot cashed in (n 0-7), and {day}-bf, the matches played before the counters began,
                       counted once (ppHealth); ppStat/meta {from: when the counting began, bf: that count done}
-   Every match is played in a theme (docs/par-pari.md › Themes): the attacker chooses one of the three ppOffer gives
-   (the same three the page shows) and lays two of its cards. A nation is in the matching once it has played; a defence
+   Every match is played in a theme (docs/par-pari.md › Themes): the attacker chooses one of the four ppOffer gives
+   (the same four the page shows) and lays two of its cards. A nation is in the matching once it has played; a defence
    plays the two cards it chose for the theme, or its two strongest (ppAuto). Nobody in the group, or nobody who may be
    met: a computer nation of an open region stands in, at half the Seals. A ladder record also keeps v and vd: the
    nation's numbers on the deck (its twenty stats and six figures, ppNums) and the day they were written, as it plays, is met or opens the page, which the places in a
-   group and the cards' boards compare; and tk, its wins in each theme this week (ppThemeTk), for the themes' boards. */
+   group and the cards' boards compare; av, how average its stats are (ppAverage), for the board of the most average; and tk, its wins in each theme this week (ppThemeTk), for the themes' boards. */
 const line = (v, k) => String(v || '').slice(0, k);
 const FR_REG = (DATA.hidden && DATA.hidden.id) || '';
 const ALL_REGIONS = [...DATA.regions, ...(DATA.hidden ? [DATA.hidden] : [])];
 const REG_NAME = new Map(ALL_REGIONS.map(r => [r.id, String(r.name || r.id)]));
 export const ppRegName = reg => (REG_NAME.get(reg) || reg || 'a region').replace(/^The /, '');
 /* the computer nations of the caller's world: those of the open regions (some of them tougher here than on the map,
-   ppNpcStats), or the Forbidden Reach's own for its testers */
-const NPC_REAL = DATA.regions.filter(r => !r.soon).flatMap(r => r.npcs.map(n => ({ id: n.id, nm: n.name, rg: r.id, s: ppNpcStats(n.id, n.s) })));
+   ppNpcStats; s0 the map's own, for a match with Middle cards), or the Forbidden Reach's own for its testers */
+const NPC_REAL = DATA.regions.filter(r => !r.soon).flatMap(r => r.npcs.map(n => ({ id: n.id, nm: n.name, rg: r.id, s: ppNpcStats(n.id, n.s), s0: n.s })));
 const NPC_FR = FR_REG ? (DATA.hidden.npcs || []).map(n => ({ id: n.id, nm: n.name, rg: FR_REG, s: n.s })) : [];
 export const ppNpcs = () => inFr() ? NPC_FR : NPC_REAL;
 const realRegion = reg => inFr() ? reg === FR_REG : DATA.regions.some(r => r.id === reg);
@@ -89,8 +89,8 @@ function mineOf(L, now) {
     fx: R.fx, rb: R.rb, ho: ppHonours(R) };
 }
 /* the numbers a ladder record keeps for the places and the cards' boards (v, on the day vd): ppNums' (the stats and the
-   figures) */
-const snapOf = (s, day) => ({ v: ppStats(s), vd: day });
+   figures); and how average its stats are (av, docs/par-pari.md › The most average nation) */
+const snapOf = (s, day) => ({ v: ppStats(s), vd: day, av: ppAverage(s) });
 /* the defence a nation chose for each theme, from its ppHand record: {theme: [two cards]}. fz: the version of each
    theme's cards it was chosen for (none: 1); one chosen for an older version than the theme's (PP_THEME v) is set aside
    (old), and its two strongest play until it is chosen again */
@@ -181,9 +181,9 @@ async function ppState(db, who, d = {}) {
   const matches = Ms.docs.map(d => seenAs(d.id, d.data(), who.uid, sn)), L = ppRoll(L0, k);
   /* a new season places the nation again (written once), and opening the page keeps it in the matching (its last Par
      Pari) and its numbers current (v, vd), written at most once an hour or when the day has turned */
-  const turned = Ls.exists && ppRecord(L0).ss < k, stale = Ls.exists && now - (+L0.at || 0) > 3600000, snap = Ls.exists && w0 >= 0 && (stale || +L0.vd !== day);
+  const turned = Ls.exists && ppRecord(L0).ss < k, stale = Ls.exists && now - (+L0.at || 0) > 3600000, snap = Ls.exists && w0 >= 0 && (stale || +L0.vd !== day || !Number.isFinite(L0.av));
   if (turned || stale || snap) await Ls.ref.set({ ...(turned ? { ...L, g: ppGroup(L.s).g } : {}), ...(stale ? { at: now } : {}), ...(snap ? snapOf(nums, day) : {}) }, { merge: true });
-  /* the three themes of the next attack (the page shows the same; ppPlay checks the one chosen against them) */
+  /* the themes of the next attack (the page shows the same; ppPlay checks the one chosen against them) */
   const offer = ppOffer({ uid: who.uid, day, n: ppToday(L, now).dn, last: L.lt, rg });
   /* asked for (pos): where the nation stands, in the world, its group and its region, on each card of the themes
      offered, in its group, and its alliance's board */
@@ -208,9 +208,12 @@ async function positions(db, who, { L, on, k, ids, s, rg }) {
   /* the counts above the nation are ordered as the boards are (most first), so they use the boards' indexes */
   const above = (q, f, v) => cnt(q.where(f, '>', v).orderBy(f, 'desc'));
   /* on a card: the nations of the group with a better number (a higher one on a Most card, a lower on a Least), each
-     face counted by the index of its own order (firestore.indexes.json, test/par-pari-themes.test.mjs) */
-  const better = id => { const c = ppCard(id), f = 'v.' + c.s, v = ppVal(s, c.s); return c.up ? cnt(group.where(f, '>', v).orderBy(f, 'desc')) : cnt(group.where(f, '<', v).orderBy(f, 'asc')); };
-  const [wb, wn, gb, gn, rb, rn, ...cb] = await Promise.all([above(season, 's', L.s), cnt(season), above(group, 's', L.s), cnt(group),
+     face counted by the index of its own order (firestore.indexes.json, test/par-pari-themes.test.mjs); on a Middle card
+     those nearer the middle than its number, on either side of it: the numbers have one decimal, so the bounds lie
+     half a tenth inside its distance (a number on the middle: nobody) */
+  const nearer = (f, d) => d > 0 ? cnt(group.where(f, '>', PP.MIDDLE - d + 0.05).where(f, '<', PP.MIDDLE + d - 0.05).orderBy(f, 'desc')) : 0;
+  const better = id => { const c = ppCard(id), f = 'v.' + c.s, v = ppVal(s, c.s); if (c.mid) return nearer(f, ppOff(v)); return c.up ? cnt(group.where(f, '>', v).orderBy(f, 'desc')) : cnt(group.where(f, '<', v).orderBy(f, 'asc')); };
+  const av = ppAverage(s), [ab, wb, wn, gb, gn, rb, rn, ...cb] = await Promise.all([above(season, 'av', av), above(season, 's', L.s), cnt(season), above(group, 's', L.s), cnt(group),
     rg ? above(season.where('rg', '==', rg), 's', L.s) : null, rg ? cnt(season.where('rg', '==', rg)) : null, ...ids.map(better)]);
   /* a card's place: among the group's nations this season; itself once, whether or not it is there */
   const cards = Object.fromEntries(ids.map((id, i) => [id, place(cb[i], gn)]));
@@ -221,7 +224,7 @@ async function positions(db, who, { L, on, k, ids, s, rg }) {
     const qs = await col.where('al', '==', aid).limit(60).get().catch(() => ({ docs: [] }));
     al = qs.docs.map(x => ({ ...rowOf(asOf(x.data(), k), x.id), ...(x.id === who.uid ? { me: 1 } : {}) })).sort((a, b) => b.s - a.s || a.nm.localeCompare(b.nm)).slice(0, 50);
   }
-  return { wd: place(wb, wn), gp: place(gb, gn), rg: place(rb, rn), cards, ...(al ? { al } : {}) };
+  return { wd: place(wb, wn), gp: place(gb, gn), rg: place(rb, rn), cards, av: { v: av, p: place(ab, wn) }, ...(al ? { al } : {}) };
 }
 
 /* the defence for a theme: two of its cards (p), or none (p null: its two strongest play) */
@@ -517,7 +520,7 @@ async function cupAdd(db, m) {
 }
 
 /* One match, in one transaction: the player's own record and nation, the opponent's (a nation's, or a computer nation's
-   stats), the theme (th, one of the three offered; none: the first of them) and its cards, the result, both records,
+   stats), the theme (th, one of the four offered; none: the first of them) and its cards, the result, both records,
    the match and its line in the Par Pari chat. Null when the opponent may no longer be met (another match took its
    last defence of the day, it was moderated, its region closed …): the caller tries the next one. */
 async function match(db, who, { now, w, p, th = '', foe = '', npc = null, ch = false }) {
@@ -530,9 +533,9 @@ async function match(db, who, { now, w, p, th = '', foe = '', npc = null, ch = f
     const Lraw = Ls.exists ? Ls.data() : {}, L0 = ppRoll(Lraw, k), al = aidOf(As), me = { ...L0, u: who.uid, al };
     me.g = ppGroup(me.s).g;
     if (ppTickets(me, now) <= 0) refuse('pp_tickets', `You have no Par Pari matches left just now. ${ppMoreText(0, now)}.`);
-    /* the theme: one of the three offered for this attack */
+    /* the theme: one of the four offered for this attack */
     const rg = regOf(el), offer = ppOffer({ uid: who.uid, day, n: ppToday(me, now).dn, last: me.lt, rg }), T = th ? offer.find(o => o.k === th) : offer[0];
-    if (!T) refuse('pp_theme', 'That theme is no longer offered: choose one of the three themes for your next match.');
+    if (!T) refuse('pp_theme', 'That theme is no longer offered: choose one of the themes offered for your next match.');
     const hand = ppThemeCards(T.k);
     /* the opponent */
     let B, bs, bn, brg, bfk = '', pb, fRef = null, F0 = null, Fraw = null;
@@ -550,7 +553,8 @@ async function match(db, who, { now, w, p, th = '', foe = '', npc = null, ch = f
       bs = await numsOf(db, n, foe, brg, now); bn = line(Ns.get('name') || n.name, 80); bfk = rcFlagKey(rcFlagOf(n)) || (typeof Fraw.fk === 'string' ? Fraw.fk : '');
       pb = favOf(Hs)[T.k] || ppAuto(hand, bs);
     } else {
-      bs = await numsOf(db, { s: npc.s, npc: 1 }, npc.id, npc.rg, now); bn = npc.nm; brg = npc.rg; pb = ppAuto(hand, bs);
+      /* a tougher one is better on a Middle card by standing nearer the middle (ppNpcStats) */
+      bs = await numsOf(db, { s: npc.s0 && hand.some(id => ppCard(id).mid) ? ppNpcStats(npc.id, npc.s0, hand) : npc.s, npc: 1 }, npc.id, npc.rg, now); bn = npc.nm; brg = npc.rg; pb = ppAuto(hand, bs);
     }
     /* the match */
     const sa = await numsOf(db, el.n, who.uid, rg, now);
@@ -574,7 +578,7 @@ async function match(db, who, { now, w, p, th = '', foe = '', npc = null, ch = f
     tx.set(db.doc('rchat/pp/chat/' + ppLineId(ref.id)), { a: 'parpari', nm: 'Par Pari', x: ppLineText(A, Bside, r.sa, r.sb, r.win, T.k, !!m.ch), t: now,
       exp: Timestamp.fromMillis(now + RC_KEEP), st: 'admin', tm: true, sys: 'pp', m: ref.id, w, th: T.k, ...ln, ...(m.ch ? { ch: 1 } : {}), c: r.c.map(x => ({ c: x.c, w: x.w })), sc: [r.sa, r.sb], win: r.win });
     for (const o of ppShouts({ A, B: Bside })) tx.set(db.doc(`rchat/${o.rg}/chat/` + shoutId(o.k + o.side, ref.id)), shoutLine(o, now, ref.id));
-    /* and the three themes of the next attack, which the page shows once the match is played */
+    /* and the themes of the next attack, which the page shows once the match is played */
     const x0 = ppToday(L0, now), att = R => R.xa[0] + R.xa[1] + R.xa[2];
     return { match: { id: ref.id, ...m }, me: mineOf(xa.L, now), offer: ppOffer({ uid: who.uid, day, n: ppToday(xa.L, now).dn, last: T.k, rg }),
       sx: { p1: x0.dn === 0, nw: att(x0) === 0, cap: ppToday(xa.L, now).dn === PP.TICKETS } };
@@ -627,10 +631,11 @@ export async function ppBoardTick(db, { now: now0 = 0, regions = null } = {}) {
     const per = await Promise.all(regs.map(rg => rows(season.where('rg', '==', rg).orderBy('s', 'desc'), PP.BOARD_R)));
     regs.forEach((rg, i) => b.set(db.doc('ppBoard/r-' + rg), { k, w, t: now, rg, rows: per[i] }));
     /* each card of the theme of the day: the group's best numbers this season (the highest on a Most card, the lowest
-       on a Least); h is the number */
+       on a Least, the nearest the middle on either side of it on a Middle one); h is the number */
     const th = ppDayTheme(day), hand = ppThemeCards(th);
     for (let g = 0; g < PP_GROUPS.length; g++) {
       const cards = await Promise.all(hand.map(id => { const c = ppCard(id), f = 'v.' + c.s;
+        if (c.mid) return ppNearest50(season.where('g', '==', g), f, c.s);
         return season.where('g', '==', g).orderBy(f, c.up ? 'desc' : 'asc').limit(PP.BOARD_C).get()
           .then(qs => qs.docs.map(x => ({ ...rowOf(x.data(), x.id), h: Math.round((+(x.get('v') || {})[c.s] || 0) * 10) / 10 })), () => []); }));
       b.set(db.doc('ppBoard/c-' + g), { w, d: day, th, t: now, g, hand, cards: Object.fromEntries(cards.map((r, i) => [String(i), r])) });
@@ -640,6 +645,8 @@ export async function ppBoardTick(db, { now: now0 = 0, regions = null } = {}) {
       return col.where(f, '>', w * 1000).orderBy(f, 'desc').limit(PP.BOARD_T).get()
         .then(qs => qs.docs.map(x => { const q = (x.get('tq') || {})[t.k] || []; return { ...rowOf(x.data(), x.id), tw: [1, 2, 3].map(i => Math.max(0, Math.floor(+q[i] || 0))) }; }), () => []); }));
     b.set(db.doc('ppBoard/themes'), { w, t: now, cup: ppCupTheme(w), th: Object.fromEntries(PP_THEMES.map((t, i) => [t.k, per2[i]])) });
+    /* the most average nations in the world, this season's (docs/par-pari.md › The most average nation) */
+    b.set(db.doc('ppBoard/avg'), { k, w, t: now, rows: await rows(season.orderBy('av', 'desc'), PP.BOARD_A, x => ({ ...rowOf(x.data(), x.id), av: +x.get('av') || 0 })).catch(() => []) });
     b.set(db.doc('ppBoard/records'), { t: now, ...await ppRecords(col) });
     Object.assign(meta, { rt: now, rk: k, rw: w, rd: day });
     out.regions = regs.length;
@@ -687,6 +694,13 @@ export async function ppBoardTick(db, { now: now0 = 0, regions = null } = {}) {
   b.set(metaRef, { ...meta, t: now }, { merge: true });
   await b.commit();
   return out;
+}
+/* a Middle card's board: the group's nations nearest the middle, from both sides of it, each side read by its own index;
+   nearest first, a level pair as the ladder has them */
+async function ppNearest50(group, f, st) {
+  const read = q => q.limit(PP.BOARD_C).get().then(qs => qs.docs.map(x => ({ ...rowOf(x.data(), x.id), h: Math.round((+(x.get('v') || {})[st] || 0) * 10) / 10 })), () => []);
+  const [up, down] = await Promise.all([read(group.where(f, '>=', PP.MIDDLE).orderBy(f, 'asc')), read(group.where(f, '<', PP.MIDDLE).orderBy(f, 'desc'))]);
+  return [...up, ...down].sort((a, b) => ppOff(a.h) - ppOff(b.h) || b.s - a.s).slice(0, PP.BOARD_C);
 }
 /* the records (docs/par-pari.md › Records): of every nation on the ladder, for good, the longest runs of wins (bs), the
    most attacks won in a UTC day (bd) and the biggest upsets (bu), PP.REC of each from PP.REC_MIN; r is the record, dy

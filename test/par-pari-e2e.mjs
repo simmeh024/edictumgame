@@ -1,5 +1,5 @@
 // Par Pari in the browser, against the emulators: the page under Abroad and at #parpari, the days before it opens (the
-// first day's theme, its cards face down), then the three themes offered, face down until Find a match turns them over,
+// first day's theme, its cards face down), then the four themes offered, face down until Find a match turns them over,
 // a theme chosen and its five cards dealt with their themed names, each nation's own number and its place in its
 // region, a defence kept in a theme, two cards picked and played, the match drawn to its end in its theme, and the
 // match in both nations' lists, the tutorial's first practice game, the Card Studio: looked at from Paper, a design
@@ -10,7 +10,7 @@
 // (emulators only; functions/parpari.js, ppClockNow).
 //   npm run test:parpari-e2e        PP_SHOTS=<folder> keeps a picture of the themes, the hand and the match
 import { player, open, ready, ownSave, found, register, until, check, finish, text, nav, clearEmulators, sleep, setClaims, FS_HOST, PROJECT } from './lib.mjs';
-import { PP, PP_UNIT, ppCard, ppSeason, PP_THEME, ppThemeCards, ppThemeCard, ppThemeIn } from '../functions/parpari-core.js';
+import { PP, PP_UNIT, ppCard, ppSeason, PP_THEME, PP_MIDS, ppThemeCards, ppThemeCard, ppThemeIn } from '../functions/parpari-core.js';
 import { inflateRawSync } from 'node:zlib';
 import { createRequire } from 'node:module';
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
@@ -67,26 +67,26 @@ const st = (await prp(A)).st;
 check(K ? 'the server says it is open, in season ' + K : 'the server says it is open, in the preseason', st.open === true && st.season === K && st.s1 === PP.S1, JSON.stringify({ open: st.open, season: st.season, s1: st.s1 }));
 check(K ? 'the page says when the season ends' : 'the page says when Season I starts', (K ? /Season [IVXLC]+ ends on/ : /Season I starts on Thursday 28 January 2027/).test(await text(A, '.prp-season')), await text(A, '.prp-season'));
 check('everyone starts in Paper III with 25 matches today', st.me && st.me.s === 0 && /Paper III/.test(await text(A, '.prp-me .prp-badge')) && /25 of 25 left/.test(await text(A, '.prp-kpis')), await text(A, '.prp-me'));
-check('three themes are drawn, face down, with Find a match', await until(async () => (await A.$$('.prt-offer.prt-down .prt-tc[disabled]')).length === 3 && !!(await A.$('#prp-find')), 10000) && !(await A.$('.prp-hand')), await text(A, '.prp-week'));
+check('four themes are drawn, face down, with Find a match', await until(async () => (await A.$$('.prt-offer.prt-down .prt-tc[disabled]')).length === 4 && !!(await A.$('#prp-find')), 10000) && !(await A.$('.prp-hand')), await text(A, '.prp-week'));
 check('the theme of the day and the Cup’s are named', (await text(A, '.prt-day')).includes('Theme of the day: ' + PP_THEME[st.day].n) && (await text(A, '.prt-day')).includes(PP_THEME[st.cup].n), await text(A, '.prt-day'));
-check('the server offers three: the day’s first, then the home ground and the Lot’s', Array.isArray(st.offer) && st.offer.length === 3 && st.offer[0].k === st.day && st.offer[0].why === 'day'
-  && new Set(st.offer.map(o => o.k)).size === 3 && st.offer.slice(1).every(o => o.why === 'home' || o.why === 'lot') && st.offer[2].why === 'lot', JSON.stringify(st.offer));
+check('the server offers four: the day’s first, then the home ground, the Lot’s and the middle way’s', Array.isArray(st.offer) && st.offer.length === 4 && st.offer[0].k === st.day && st.offer[0].why === 'day'
+  && new Set(st.offer.map(o => o.k)).size === 4 && st.offer.slice(1, 3).every(o => o.why === 'home' || o.why === 'lot') && st.offer[2].why === 'lot' && st.offer[3].why === 'mid', JSON.stringify(st.offer));
 check('five nations face down, before Find a match', (await A.$$('.prd-wait .prd-f.prp-down')).length === PP.DRAW && /Who you meet/.test(await text(A, '.prd-wait')), await text(A, '.prp-week'));
 await A.click('#prp-find');
 check('Find a match turns one of the five over: the nation met, its card before the theme', await until(async () => !!(await A.$('.prd-card .prd-nm')) && (await A.$$('.prd-fan .prd-f.prp-down')).length === PP.DRAW - 1, 15000)
   && /Win [+−]\d+/.test(await text(A, '.prd-card .prd-stk')) && !!(await A.$('.prd-card [data-prp="swap"]')), await text(A, '.prp-week'));
-check('Find a match turns them over, in the server’s order', await until(async () => (await A.$$('.prt-offer:not(.prt-down) .prt-tc:not([disabled])')).length === 3, 10000)
+check('Find a match turns them over, in the server’s order', await until(async () => (await A.$$('.prt-offer:not(.prt-down) .prt-tc:not([disabled])')).length === 4, 10000)
   && (await A.$$eval('.prt-tc', l => l.map(e => e.dataset.k))).join() === st.offer.map(o => o.k).join(), await text(A, '.prt-offer'));
 const faces = await A.$$eval('.prt-tc', l => l.map(e => ({ why: e.querySelector('.prt-why')?.textContent.trim(), n: e.querySelector('.prt-n')?.textContent.trim(), cn: e.querySelectorAll('.prt-cn span').length })));
 check('each with why it was drawn, its name and its five cards', faces.every((f, i) => f.why && f.n === PP_THEME[st.offer[i].k].n && f.cn === PP.HAND) && faces[0].why === 'Theme of the day', JSON.stringify(faces));
-await A.waitForTimeout(2000); /* the three turned over before the picture */
+await A.waitForTimeout(2000); /* the four turned over before the picture */
 await shot(A, 'themes');
 const TH = st.offer[0].k;
 await A.click(`.prt-tc[data-k="${TH}"]`);
 check('choosing a theme deals its five cards, under its band', await dealt(A) && (await text(A, '.prt-band .prt-n')) === PP_THEME[TH].n, await text(A, '.prt-band'));
 /* offsetWidth, not the bounding box: a card still turning over in the deal is narrower on screen */
 const art = await A.$$eval('.prp-hand .prp-card .prp-art', l => l.map(el => ({ h: el.offsetHeight, w: el.offsetWidth, m: !!el.querySelector('svg.prp-art-m g'), dir: (el.querySelector('.prp-dir') || {}).textContent })));
-check('each face wears its painted window, the motif drawn and the direction on its foot', art.length === PP.HAND && art.every(a => a.m && a.h >= 50 && a.w >= 80 && /^(Higher|Lower) wins$/.test(a.dir || '')), JSON.stringify(art));
+check('each face wears its painted window, the motif drawn and the direction on its foot', art.length === PP.HAND && art.every(a => a.m && a.h >= 50 && a.w >= 80 && /^(Higher|Lower|Middle) wins$/.test(a.dir || '')), JSON.stringify(art));
 const hand = await cards(A);
 /* the theme of the day changes at 00:00 UTC, and some themes hold a figure with a unit of its own (Deepest in Debt: 45.7%) */
 const unit = i => PP_UNIT[ppCard(ppThemeCards(TH)[i]).s] || '';
@@ -157,7 +157,8 @@ check('a ticket is used', await until(async () => /24 of 25 left/.test(await tex
 await A.click('[data-prp="close"]');
 check('the match is in Aland’s list, with its theme', await until(async () => /You beat|beat you|You drew with/.test(await text(A, '.prp-ms li:first-child')), 15000)
   && (await text(A, '.prp-ms li:first-child .prt-mth')) === PP_THEME[TH].n, await text(A, '.prp-list'));
-check('and the themes offered again, face down for the next draw, without the last one', await until(async () => (await A.$$('.prt-offer.prt-down .prt-tc')).length === 3 && !!(await A.$('#prp-find')), 10000) && !(await A.$(`.prt-tc[data-k="${TH}"]`)), await text(A, '.prt-offer'));
+check('and the themes offered again, face down for the next draw, without the last one', await until(async () => (await A.$$('.prt-offer.prt-down .prt-tc')).length === 4 && !!(await A.$('#prp-find')), 10000) && !(await A.$(`.prt-tc[data-k="${TH}"]`)), await text(A, '.prt-offer'));
+check('the last of them is one of the middle way (docs/par-pari.md › The middle)', PP_MIDS.includes((await prp(A)).st.offer[3].k) && /The middle way/.test(await text(A, '.prt-offer .prt-tc:last-child')), await text(A, '.prt-offer .prt-tc:last-child'));
 
 /* if Bland was the nation met, its list says it defended, marked new until seen */
 if (m.B && m.B.u === uids[1]) {
@@ -206,6 +207,8 @@ check('the themes: a chip for each, the theme of the day first chosen, its winne
 await A.click('.prt-chip[data-k="dark"]');
 check('another theme chosen: nobody has won in it yet', await until(async () => /Nobody has won in a Dark Age this week yet|Nobody has won .* this week yet/.test(await text(A, '.prb-panel')), 5000), await text(A, '.prb-panel'));
 await shot(A, 'boards-themes');
+await A.click('.prb-tab[data-v="avg"]');
+check('the most average nations: both, the first in a frame of its own, Aland’s own number below', await until(async () => (await A.$$('.prb-panel .prb-r')).length === 2 && /the most average nation in the world/i.test(await text(A, '.prb-panel .prm-top')) && /You: \d+\.\d% average/.test(await text(A, '.prb-panel')), 10000), await text(A, '.prb-panel'));
 await A.click('.prb-tab[data-v="world"]');
 await until(async () => (await A.$$('.prb-panel .prb-r')).length === 2, 5000);
 await A.click('.prb-tab[data-v="cup"]');
@@ -222,10 +225,10 @@ await A.click('[data-prp="rec"]');
 check('the record page: the matches counted, every card played', await until(async () => /<dt>Played<\/dt><dd>[12]<\/dd>/.test(await A.$eval('.prb-rec', e => e.innerHTML)) && (await A.$$('.prb-tbl tbody tr')).length >= 3, 10000), await text(A, '.prb-rec'));
 check('and its themes: the Polymath’s count, the laurels to come', /of 12 themes won/.test(await text(A, '.prb-rec .prt-poly')) && !!(await A.$('.prb-rec .prt-lau-l')), await text(A, '.prb-rec'));
 /* the achievements (docs/par-pari.md › Achievements): the figures the page passed on, The Cards Turn for a first match,
-   the 45 folded away, and the register a click away, at the Par Pari category */
-check('and its achievements: the nation keeps its figures, its first match earned The Cards Turn, all 45 folded away (44, and Season II’s secret one)', await until(async () => /\d+ of 45 earned/.test(await text(A, '.prb-rec .pra-n'))
+   the 50 folded away, and the register a click away, at the Par Pari category */
+check('and its achievements: the nation keeps its figures, its first match earned The Cards Turn, all 50 folded away (44, Season II’s secret one and the middle way’s five)', await until(async () => /\d+ of 50 earned/.test(await text(A, '.prb-rec .pra-n'))
   && await A.evaluate(() => { const n = G.S.nation, o = n.ppo || {}; return (o.w || 0) + (o.l || 0) + (o.d || 0) >= 1 && !!(n.ach && n.ach['pp-paper']); }), 10000)
-  && (await A.$$('.prb-rec .pra-all .pra-i')).length === 45 && !!(await A.$('.prb-rec .pra-all .pra-i.got [data-id="pp-paper"]')), await text(A, '.prb-rec .pra'));
+  && (await A.$$('.prb-rec .pra-all .pra-i')).length === 50 && !!(await A.$('.prb-rec .pra-all .pra-i.got [data-id="pp-paper"]')), await text(A, '.prb-rec .pra'));
 await shot(A, 'record-achievements');
 await A.click('.prb-rec .pra-head [data-prp="ach"]');
 check('Open in the register: the achievements, at Par Pari', await until(async () => A.evaluate(() => G.S.view === 'achievements' && G.S.achCat === 'pp'), 10000)
@@ -252,7 +255,7 @@ check('another ladder, to look at: nobody in Vellum yet', await until(async () =
 await A.click('.prb-gb[data-g="0"]');
 await until(async () => !!(await A.$('.prl-r:not(.me) [data-prp="ch"]')), 10000);
 await A.click('.prl-r:not(.me) [data-prp="ch"]');
-check('the challenge over the three themes, face up', await until(async () => /Your challenge: Bland/.test(await text(A, '.prl-chb')) && (await A.$$('.prt-offer:not(.prt-down) .prt-tc:not([disabled])')).length === 3, 10000), await text(A, '.prp-week'));
+check('the challenge over the four themes, face up', await until(async () => /Your challenge: Bland/.test(await text(A, '.prl-chb')) && (await A.$$('.prt-offer:not(.prt-down) .prt-tc:not([disabled])')).length === 4, 10000), await text(A, '.prp-week'));
 const k2 = (await prp(A)).st.offer[0].k;
 await A.click(`.prt-tc[data-k="${k2}"]`); await dealt(A);
 check('and over its cards', /Your challenge: Bland/.test(await text(A, '.prl-chb')));
