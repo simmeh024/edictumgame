@@ -73,7 +73,7 @@ function vtCome(){
   const m=LZ.mods.vtart;if(!m)return;SHOP_PIN['pn-glassspire']=m.pin('pn-glassspire')||SHOP_PIN['pn-glassspire'];
   try{const el=document.createElement('style');el.id='vt-art';el.textContent=':root{'+[['nave','card','nave'],['bull','wax','bull'],['post','post','river'],...['strip','cast','gems','panel','banner','boss','donor','donorr'].map(k=>[k,'paper',k])].map(([v,k,id])=>`--vt-${v}:url("${pkUrl(k,id)}")`).join(';')+'}';document.head.appendChild(el);}catch(e){}
   try{for(const e of document.querySelectorAll('path[data-vt]'))e.setAttribute('d',m.say(e.dataset.vt));for(const e of document.querySelectorAll('g[data-vtg]'))e.innerHTML=VTK.cast(m.part(e.dataset.vtg));
-    for(const e of document.querySelectorAll('g[data-vts]')){const s=m.seat(...JSON.parse(e.dataset.vts));e.innerHTML=`<defs>${s.defs}</defs>`+s.g(e.innerHTML);}}catch(e){}
+    for(const e of document.querySelectorAll('g[data-vts]'))e.innerHTML=m.seatIn(JSON.parse(e.dataset.vts),e.innerHTML);}catch(e){}
   try{redrawMaps();}catch(e){}try{spRedraw();}catch(e){}
 }
 /* words and small drawings that come with the pictures: a path that waits for its words says which (data-vt), a group that waits
@@ -266,8 +266,8 @@ const vtInsMini=()=>`<span class="shop-ins-mini vt"><svg viewBox="0 0 520 92" ar
    saint (or the owner's device) in the right one, and the nation's name stands under them. ADMITTED goes without saying. The drawing is on the pack's
    own page: until it is there the group keeps what it was asked for (data-vts), and vtCome fills it ── */
 const vtSeatEdge=()=>VTK.keep('vtseat',()=>VTK.lancet(24,76,28,48)+VTK.lancet(98,76,28,48));
-function vtSeat(id,ink,nm,word,date,dev,font){
-  const a=[id,ink,nm,word,date,dev?dev('#fff'):'',font],m=vtArt();return m?m.seat(...a):{defs:'',g:b=>`<g data-vts="${esc(JSON.stringify(a))}">${b}</g>`};
+function vtSeat(id,ink,nm,word,date,dev,fo){
+  const a=[id,ink,nm,word,date,dev?dev('#fff'):'',fo.f,fo.sz,fo.ls],m=vtArt();return m?m.seat(...a):{defs:'',g:b=>`<g data-vts="${esc(JSON.stringify(a))}">${b}</g>`};
 }
 
 /* ── 18. the Donor Panel, a motto frame (CSS): the tortoise on its knees on both sides, as whoever paid for a window is; the motto

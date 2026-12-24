@@ -757,7 +757,7 @@ function ppStampBody(s,t,id,dark){
   else if(s.sh==='ps-tollgate'){const w=(t,x)=>PP_Q(Math.max(2.8,Math.min(x[0],x[1]/(t.length*.62+.4)))),one=(t,y,f,ls)=>`<text x="${cx}" y="${y}" text-anchor="middle" font-size="${f}" font-weight="700" letter-spacing="${ls}" stroke="none">${t}</text>`;
     /* the bars that hang in the gate, or the device in place of them */
     g=`<g>${g+(icon?`<g transform="translate(55.4 35.4) scale(.112)">${ppDevice(s.ic,ink)}</g>`:'<path d="M51.5,47V36.2M61,47V35M70.5,47V36.2M52,43.4H70" fill="none" stroke-width="1.2" stroke-linecap="round"/>')+one(t2,10.9,w(t2,[6.4,46]),.5)+one(t1,29.4,w(t1,[8,52]),.4)+one(date,55.7,w(date,[7.2,46]),.1)}</g>`;}
-  else if(s.sh==='ps-windowseat'){const w=vtSeat(id,ink,t1,t2,date,icon?c=>ppDevice(s.ic,c):null,fo.f);defs=w.defs;g=w.g(g);}
+  else if(s.sh==='ps-windowseat'){const w=vtSeat(id,ink,t1,t2,date,icon?c=>ppDevice(s.ic,c):null,fo);defs=w.defs;g=w.g(g);}
   else if(s.sh==='ps-friedegg'){/* the day, or the owner's device, is left open in the yolk; what does not go there goes under it. ADMITTED goes without saying */
     const w=t2.toUpperCase()==='ADMITTED'?'':t2,low=icon?(w?w+' · ':'')+date:w,r=low?12.4:15.4,y=low?32.6:35.6,D=date.split(' '),
       on=(p,t,f)=>`<text font-size="${PP_Q(f)}" font-weight="700" letter-spacing="${PP_Q(f*.08)}" stroke="none" text-anchor="middle"><textPath href="#${id}${p}" startOffset="50%">${t}</textPath></text>`,no=(t,v,f)=>`<text x="61.7" y="${PP_Q(y+v*r)}" text-anchor="middle" font-size="${PP_Q(f*r)}" font-weight="700" fill="#000" stroke="none">${t}</text>`;

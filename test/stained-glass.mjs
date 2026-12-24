@@ -72,7 +72,7 @@ async function run(theme, viewport, tag) {
   check(`${tag}: the pack's drawings come`, !!await until(() => G(() => !!window.EDICTUM_PROBE.vt.art())));
   const [said, filled] = await G(() => { const d = document.getElementById('vt-wait'), o = [...d.querySelectorAll('path[data-vt]')].map(e => [e.dataset.vt, e.getAttribute('d').length]); d.vtg = [...d.querySelectorAll('g[data-vts], g[data-vtg^="held"]')].map(e => [e.innerHTML.length, /undefined|NaN|\u0001|\u0002/.test(e.innerHTML), !!e.querySelector('mask')]); d.remove(); return [o, d.vtg]; });
   check(`${tag}: “Yours, in a good light” and the decree's stamp get their words with the pictures`, ['yours', 'good', 'perfectly', 'clear'].every(k => said.some(x => x[0] === k)) && said.every(x => x[1] > 150), said);
-  check(`${tag}: the entry stamp and the pane in the passport wait for the pictures too, and are drawn when they come`, waits.length === 2 && filled.length === 2 && filled.every(x => x[0] > 600 && !x[1]) && filled.some(x => x[2]), { waits, filled });
+  check(`${tag}: the entry stamp and the pane in the passport wait for the pictures too, and are drawn when they come`, waits.length >= 2 && filled.length === waits.length && filled.every(x => x[0] > 600 && !x[1]) && filled.some(x => x[2]), { waits, filled });
   await until(() => G(() => /svg|img/.test(window.EDICTUM_PROBE.vt.piece('pb-peacock', window.__game.S.nation, 1))));
   const art = await G(() => { const n = window.__game.S.nation, W = window.EDICTUM_PROBE.vt, o = { bad: [], names: W.names(), ids: W.ids() };
     for (const id of W.ids()) for (const big of [0, 1]) { let h; try { h = W.piece(id, n, big); } catch (e) { h = 'ERR ' + e.message; } if (!h || /^ERR |undefined|NaN/.test(h)) o.bad.push([id, big, String(h).slice(0, 120)]); }

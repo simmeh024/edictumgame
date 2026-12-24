@@ -201,8 +201,15 @@
     return {defs:`<clipPath id="${id}r"><path d="${lancet(98,76,28,48)}"/></clipPath><mask id="${id}y" maskUnits="userSpaceOnUse" x="0" y="0" width="122" height="92">${P(mid,'#fff')+ln(mid,'#000',1,'transform="translate(61 41) scale(.88 .92) translate(-61 -41)"')+P(foil(61,25,6.5,4),'#000')+C(61,25,1.9,'#fff')+(D.length===3?on(D[0],47,17)+on(D[1].toUpperCase(),57,8.5)+on(D[2],66,7.4):on(date,50,7.5))}<g clip-path="url(#${id}r)">${dev?grp('translate(86 48) scale(.24)',dev):saintAt(99,58.5,.182,'#000','#fff',7.5)}</g></mask>`,
       g:b=>`<g transform="translate(17.4 .2) scale(.714) rotate(-4 61 46)">${b}${cast(half,ink)}<rect width="122" height="92" fill="${ink}" stroke="none" mask="url(#${id}y)"/><path d="M5,78.5H117V82H5Z" stroke="none"/><text x="61" y="91" text-anchor="middle" font-size="${q(Math.min(10.4,112/(low.length*.72+.6)))}" font-weight="700" letter-spacing=".8" stroke="none">${low}</text></g>`};
   }
+  /* a stamp that waited: a what it was asked with (its lettering's size and spacing last), b the frame that stood there already; the
+     game sets the size and the spacing itself on one that did not wait (ppStampBody, 0530) */
+  function seatIn(a, b) {
+    const s = seat(...a), z = a[7], ls = a[8]; let t = s.g('\u0003');
+    if (z !== 1 || !ls) t = t.replace(/font-size="([\d.]+)"/g, (m, v) => `font-size="${q(v * z)}"`).replace(/letter-spacing="([\d.]+)"/g, (m, v) => `letter-spacing="${ls ? v : 0}"`);
+    return `<defs>${s.defs}</defs>` + t.replace('\u0003', () => b);
+  }
   const SCENE = { glasspack: cover }, CARD = { nave: card }, POST = { river: postage }, WAX = { bull }, PIN = { 'pn-glassspire': () => grp('translate(62 46.8) scale(.72) translate(-62 -46.8)', spireBody('currentColor')) }, DOME = { 'mo-earthlight': earth }, PART = { lamp: () => lamp('currentColor') };
   Object.assign(PART, { held: () => held('#b5640c'), heldn: () => held('#ffd45e') });
   const get = (T, id) => Object.prototype.hasOwnProperty.call(T, id) ? T[id]() : '';
-  return Object.freeze({ scene: id => get(SCENE, id), card: id => get(CARD, id), post: id => get(POST, id), wax: id => get(WAX, id), pin: id => get(PIN, id), dome: id => get(DOME, id), paper: id => get(PAPER, id), part: id => get(PART, id), small, pst, seat, font: () => '', say: k => SAY[k] || '' });
+  return Object.freeze({ scene: id => get(SCENE, id), card: id => get(CARD, id), post: id => get(POST, id), wax: id => get(WAX, id), pin: id => get(PIN, id), dome: id => get(DOME, id), paper: id => get(PAPER, id), part: id => get(PART, id), small, pst, seat, seatIn, font: () => '', say: k => SAY[k] || '' });
 };
