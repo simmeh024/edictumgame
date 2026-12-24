@@ -75,7 +75,7 @@ test('from its save to its peace (#844): kept with nothing demanded, ended by th
   const [a, b] = [await tester(), await tester()]; await nation(reach, a); await nation(reach, b); const t = Date.now(); await save(a, { wars: { [b.uid]: { t, g: 'c', nd: 1 } } });
   const [c] = await between(reach, a, b), ref = reach.doc('caWars/' + c.p), W = (await ref.get()).data(); assert.deepEqual([W.a, W.d, W.c, W.nd, W.m, W.hex, W.st, W.at, W.x, W.xw, W.sc], [a.uid, b.uid, c.id, true, [], [], 'war', c.at, c.at + 7 * DAY / 4, 'idle', 0]);
   /* a week passes at once: its attacker has won nothing for that long */
-  const x = Date.now() - 500; assert.ok(x > t); await ref.update({ lb: x - W.T.i, x }); await reach.doc('caDue/' + W.due).update({ at: x });
+  await new Promise(ok => setTimeout(ok, 1500)); const x = Date.now() - 500; assert.ok(x > c.at); await ref.update({ lb: x - W.T.i, x }); await reach.doc('caDue/' + W.due).update({ at: x });
   const r = await resolveRegion(reach, 'forbidden', { parts: caPartsOf(null), by: 'test' }); assert.ok(r.ev.some(e => e.ok && e.r && e.r.w === 'idle'), JSON.stringify(r.ev));
   const P = (await ref.get()).data(); assert.deepEqual([P.st, P.pc, P.tu], ['peace', { t: x, w: 'idle' }, x + 30 * DAY / 4]);
   for (const [u, o] of [[a, b], [b, a]]) { const e = (await reach.doc(`caLedger/${u.uid}/p/0`).get()).get('e').at(-1); assert.deepEqual([e.k, e.x, e.v, e.r], ['war', o.uid.slice(0, 40), 3, c.id]); }
