@@ -15,6 +15,9 @@
      - casus  "Send me a casus belli": the computer nation sends the test nation one (functions/ca-casus.js, #840), with a
               reason and three demands. The test nation sees what a player would: the pop-up, the countdown, the
               headline. Once its time to answer has passed the tester may begin the war; the computer nation does not;
+     - casuswar  "Go to war with me while I was away": as if nobody had played the test nation for 14 days, the computer
+              nation's casus belli leaves no time to answer and its war has begun (#841): the war as above, and the casus
+              belli it came from. The test nation sees what a player sees who comes back to it;
      - casusans  "Answer my casus belli": the computer nation answers the one the test nation sent it (#842): its
               counter-offer is an apology, and it gives in where an apology is all that is demanded;
      - pact   "Offer me a pact": the computer nation offers a treaty (a non-aggression pact unless another kind is
@@ -108,6 +111,18 @@ export const FR_SCENARIOS = Object.freeze({
       const r = await casusFromNpc(tx, db, { x, uid, name: n.name, reg: FR_SCEN_REGION, parts, cfg, now, dueAdd });
       if (r.again && (r.casus.st !== 'on' || r.casus.u !== x.id)) no('fr_scen_casus', `There has been a casus belli between ${x.name} and you lately. Choose another computer nation.`);
       return { npc: x.id, name: x.name, id: r.id, w: r.casus.w, ...(r.again ? { again: true } : {}) };
+    },
+  },
+  casuswar: {
+    async run(tx, db, uid, n, d, now) {
+      const x = npcOf(d), g = await grantsOf(tx, db, uid);
+      if (warWithNpc(n, x.id) || warWaiting(g, x.id, num(n.founded))) no('fr_scen_war', `${x.name} is at war with you already.`);
+      const pk = await peaceWith(tx, db, uid, x.id, now);
+      if (pk) no('fr_scen_pact', `${TR_WORD[pk][0].toUpperCase() + TR_WORD[pk].slice(1)} binds ${x.name} and you, so it cannot attack. End it on the Diplomacy page first, or choose another computer nation.`);
+      const [{ dueAdd }, { casusFromNpc }, cfg, parts] = await Promise.all([import('./ca-resolver.js'), import('./ca-casus.js'), caCfgLoad(), caParts(db)]);
+      const r = await casusFromNpc(tx, db, { x, uid, name: n.name, reg: FR_SCEN_REGION, parts, cfg, war: true, now, dueAdd });
+      if (r.again) no('fr_scen_casus', `There has been a casus belli between ${x.name} and you lately. Choose another computer nation.`);
+      return { npc: x.id, name: x.name, id: r.id, war: warGrant(tx, db, uid, g, x, now) };
     },
   },
   casusans: {
