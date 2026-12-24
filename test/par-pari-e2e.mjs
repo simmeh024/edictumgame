@@ -327,6 +327,22 @@ check('let go: Find a match again', await until(async () => !!(await A.$('#prp-f
 await fresh(B);
 check('Bland’s list: the friendly and the revenge, as it saw them', await until(async () => /Aland played you a friendly/.test(await text(B, '.prp-ms')) && /Aland sought revenge on you/.test(await text(B, '.prp-ms')), 15000), await text(B, '.prp-list'));
 
+/* the older losses (docs/par-pari.md › Revenge): a match lost three days ago, with twenty played since, is found again */
+{ const { st } = await prp(A), side = (u, nm, o) => ({ u, nm, rg: 'meridian', s: 60, d: 0, g: 0, ...o }), b = db.batch(), M = { w: 0, th: st.day, c: [], sa: 1, sb: 3, win: 'b' };
+  for (let i = 0; i < 20; i++) b.set(db.collection('ppMatch').doc('filler' + i), { ...M, t: st.now + 5000 + i, pl: [uids[0]], A: side(uids[0], 'Aland'), B: side('npc-filler', 'Filler', { npc: 1 }), npc: 1 });
+  b.set(db.collection('ppMatch').doc('lostthreedaysago'), { ...M, t: st.now - 72 * H, pl: [uids[0], uids[1]], A: side(uids[0], 'Aland', { d: -12 }), B: side(uids[1], 'Bland', { d: 8 }), sc: 1 });
+  await b.commit(); await ladderSet(uids[0], { rvd: 0 }); }
+await fresh(A);
+check('a full list offers the older losses', await until(async () => (await text(A, '#prp-lost')) === 'Show older losses' && !(await A.$('.prf-old .prp-m')), 15000), await text(A, '.prf-old'));
+await A.click('#prp-lost');
+check('and the match lost three days ago has its Revenge', await until(async () => !!(await A.$('.prf-old [data-prp="rv"][data-id="lostthreedaysago"]')) && !(await A.$('#prp-lost')), 15000), await text(A, '.prf-old'));
+await looks(A, 'revenge-older');
+await A.click('.prf-old [data-prp="rv"][data-id="lostthreedaysago"]');
+check('which goes over the three themes', await until(async () => /Your revenge: Bland/.test(await text(A, '.prl-chb')), 10000), await text(A, '.prp-week'));
+await A.click('[data-prp="ch-x"]');
+{ const b = db.batch(); for (const id of ['lostthreedaysago', ...Array.from({ length: 20 }, (_, i) => 'filler' + i)]) b.delete(db.collection('ppMatch').doc(id)); await b.commit(); await ladderSet(uids[0], { rvd: Math.floor((await prp(A)).st.now / (24 * H)) }); }
+await fresh(A);
+
 /* the draw: five nations of Paper, face down; the Lot turns one over (Bland, met today, is not among them: computer
    nations fill the five); one free swap turns another one over in its place, and a reload keeps them */
 await fresh(A);

@@ -39,6 +39,9 @@
 .prf-lk:disabled{opacity:.55;cursor:default}
 .prf-no{font-size:12px;color:var(--ink-3)}
 .prf-note{margin:0 0 6px}
+.prf-old{margin-top:14px}
+.prf-old .hint{margin:0 0 8px}
+.prf-old .prp-ms+.btn{margin-top:8px}
 @media (max-width:560px){
   .prl-rows .prb-r{flex-wrap:wrap;row-gap:4px}
   .prl-act{flex-basis:100%;flex-direction:row;justify-content:flex-end;align-items:center;gap:8px;min-width:0}

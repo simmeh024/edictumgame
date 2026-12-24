@@ -147,14 +147,14 @@
       : { 'Boards': 'Clasificaciones', 'Your record': 'Tu historial', 'Your ladder': 'Tu escalafón', 'Ladders': 'Escalafones', 'Challenge': 'Desafiar', 'Challenging…': 'Desafiando…', 'Show the nations above': 'Ver las naciones de arriba', 'Show more': 'Ver más', 'Your place': 'Tu puesto', 'Cancel the challenge': 'Cancelar el desafío', 'Back to the ladder': 'Volver al escalafón', 'Reading the ladder…': 'Leyendo el escalafón…', 'Your challenge': 'Tu desafío', 'Your ally': 'Tu aliado', 'Met today': 'Ya enfrentada hoy', 'Away': 'Ausente', 'Defended enough today': 'Ya defendió bastante hoy', 'Not on the ladder': 'Fuera del escalafón', 'Another ladder': 'Otro escalafón', 'The world': 'El mundo', 'Your alliance': 'Tu alianza', 'The week’s cards': 'Las cartas de la semana', 'Regional Cup': 'Copa regional', 'Hall of Champions': 'Salón de los campeones', 'While you were away': 'Mientras no estabas', 'First win': 'Primera victoria', 'Nemesis': 'Némesis', 'Best card': 'Mejor carta', 'Worst card': 'Peor carta', 'Longest run': 'Racha más larga', 'Attacks': 'Ataques', 'Defences': 'Defensas', 'Played': 'Jugadas', 'Win rate': 'Porcentaje de victorias', 'Every card you have played': 'Todas las cartas jugadas', 'The nations you met most': 'Las naciones más enfrentadas', 'All seasons': 'Todas las temporadas', 'This season': 'Esta temporada', 'Card': 'Carta', 'Taken': 'Ganadas', 'Level': 'Empate', 'Your picks': 'Tus elecciones', 'Region': 'Región', 'Won': 'Ganadas', 'Share': 'Porcentaje', 'Last week': 'La semana pasada', 'Champions of each region': 'Campeones de cada región', 'Weekly Cup winners': 'Ganadores de la Copa', 'Reading the board…': 'Leyendo la clasificación…', 'Achievements': 'Logros', 'Closest to earning': 'Los más cercanos' });
     /* friendly matches and the revenge (docs/par-pari.md › Friendly matches, › Revenge) */
     Object.assign(D, fr
-      ? { 'Friendly': 'Amical', 'Friendly match': 'Match amical', 'A friendly match': 'Un match amical', 'Friendly today': 'Match amical aujourd’hui', 'Another friendly': 'Encore un match amical', 'Play the friendly': 'Jouer le match amical', 'Cancel the friendly': 'Annuler le match amical', 'no Seals': 'sans Sceaux',
+      ? { 'Friendly': 'Amical', 'Friendly match': 'Match amical', 'A friendly match': 'Un match amical', 'Recent friendly': 'Match amical récent', 'Another friendly': 'Encore un match amical', 'Play the friendly': 'Jouer le match amical', 'Cancel the friendly': 'Annuler le match amical', 'no Seals': 'sans Sceaux',
         'Choose a theme': 'Choisissez un thème', 'A friendly match may be played in any of the twelve themes: you lay two of its five cards.': 'Un match amical se joue dans l’un des douze thèmes : vous posez deux de ses cinq cartes.',
         'A friendly match: no Seals, and neither nation’s record changes': 'Match amical : aucun Sceau, et le bilan des deux nations ne change pas',
-        'Revenge': 'Revanche', 'Take revenge': 'Prendre sa revanche', 'Your revenge': 'Votre revanche', 'Cancel the revenge': 'Annuler la revanche', 'Choose the theme of your revenge: you lay two of its five cards.': 'Choisissez le thème de votre revanche : vous posez deux de ses cinq cartes.' }
-      : { 'Friendly': 'Amistoso', 'Friendly match': 'Partido amistoso', 'A friendly match': 'Un partido amistoso', 'Friendly today': 'Amistoso hoy', 'Another friendly': 'Otro amistoso', 'Play the friendly': 'Jugar el amistoso', 'Cancel the friendly': 'Cancelar el amistoso', 'no Seals': 'sin Sellos',
+        'Revenge': 'Revanche', 'Take revenge': 'Prendre sa revanche', 'Your revenge': 'Votre revanche', 'Older losses': 'Défaites plus anciennes', 'Show older losses': 'Voir les défaites plus anciennes', 'Looking…': 'Recherche…', 'Cancel the revenge': 'Annuler la revanche', 'Choose the theme of your revenge: you lay two of its five cards.': 'Choisissez le thème de votre revanche : vous posez deux de ses cinq cartes.' }
+      : { 'Friendly': 'Amistoso', 'Friendly match': 'Partido amistoso', 'A friendly match': 'Un partido amistoso', 'Recent friendly': 'Amistoso reciente', 'Another friendly': 'Otro amistoso', 'Play the friendly': 'Jugar el amistoso', 'Cancel the friendly': 'Cancelar el amistoso', 'no Seals': 'sin Sellos',
         'Choose a theme': 'Elige un tema', 'A friendly match may be played in any of the twelve themes: you lay two of its five cards.': 'Un amistoso se juega en cualquiera de los doce temas: pones dos de sus cinco cartas.',
         'A friendly match: no Seals, and neither nation’s record changes': 'Partido amistoso: sin Sellos, y el historial de ninguna de las dos naciones cambia',
-        'Revenge': 'Revancha', 'Take revenge': 'Tomarse la revancha', 'Your revenge': 'Tu revancha', 'Cancel the revenge': 'Cancelar la revancha', 'Choose the theme of your revenge: you lay two of its five cards.': 'Elige el tema de tu revancha: pones dos de sus cinco cartas.' });
+        'Revenge': 'Revancha', 'Take revenge': 'Tomarse la revancha', 'Your revenge': 'Tu revancha', 'Older losses': 'Derrotas anteriores', 'Show older losses': 'Ver derrotas anteriores', 'Looking…': 'Buscando…', 'Cancel the revenge': 'Cancelar la revancha', 'Choose the theme of your revenge: you lay two of its five cards.': 'Elige el tema de tu revancha: pones dos de sus cinco cartas.' });
     /* the draw (docs/par-pari.md › Who you meet) */
     Object.assign(D, fr
       ? { 'Who you meet': 'Qui vous affrontez', 'Swap': 'Échanger', 'Swapped': 'Échangée', 'Swapping…': 'Échange…', 'Their cards': 'Leurs cartes', 'Against': 'Contre',
@@ -223,7 +223,7 @@
         if (!PRP.st || PRP.st.w !== r.w) { PRP.pick = []; PRP.dealt = -1; }
         /* a theme chosen that is no longer offered (a match played elsewhere, the day turned) is put back */
         if (PRP.th && !isFr() && !(Array.isArray(r.offer) && r.offer.some(o => o && o.k === PRP.th))) { PRP.th = ''; if (!PRP.defTh) PRP.pick = []; }
-        PRP.st = r; PRP.err = ''; PRP.seen = false;
+        lostKeep(r); PRP.st = r; PRP.err = ''; PRP.seen = false;
         /* the draw of the next match, kept by the server once Find a match has drawn it. A draw, a swap or a match since this
            was asked (drn) is newer than the answer, and stands */
         if (dn === (PRP.drn | 0)) {
@@ -285,6 +285,27 @@
   /* a match lost that may still be avenged today */
   const canRv = m => !!m && !!m.av && !!m.them && !!m.them.u && !!PRP.st && !!PRP.st.me && +PRP.st.me.rv === 1;
   const rvBtn = (m, cls) => canRv(m) ? `<button type="button" class="btn small prf-rv${cls || ''}" data-prp="rv" data-id="${esc(m.id)}" aria-label="${esc(`Take revenge on ${m.them.nm || 'this nation'}`)}"${+PRP.st.me.tickets > 0 && !PRP.busy ? '' : ' disabled'}>Revenge</button>` : '';
+  /* the matches lost before those of the list that may still be avenged (ppLost): PRP.lost {rows, next: where the next
+     ones are read from, 0 at the end of the week}, null until asked for */
+  const lossOf = id => [PRP.st && PRP.st.matches, PRP.lost && PRP.lost.rows].flatMap(a => Array.isArray(a) ? a : []).find(x => x && x.id === id) || null;
+  async function lostMore() {
+    const st = PRP.st, L = PRP.lost;
+    if (PRP.busy || !st || !(L ? L.next : +st.older > 0)) return;
+    PRP.busy = 'lost'; PRP.msg = ''; render();
+    try {
+      const r = await cbCall({ op: 'ppLost', t: L ? L.next : +st.older }), has = new Set((L ? L.rows : []).map(m => m.id));
+      PRP.lost = { rows: [...(L ? L.rows : []), ...(r && Array.isArray(r.rows) ? r.rows : []).filter(m => m && m.id && !has.has(m.id))], next: +(r && r.next) || 0 };
+    } catch (e) { PRP.msg = errText(e); }
+    PRP.busy = ''; render();
+  }
+  /* the list read again (r): a loss that has moved out of its twenty joins the older ones. When all twenty are new there
+     may be matches in between, so the older ones are asked for again */
+  function lostKeep(r) {
+    const L = PRP.lost, was = PRP.st && Array.isArray(PRP.st.matches) ? PRP.st.matches : [], ms = r && Array.isArray(r.matches) ? r.matches : [];
+    if (!L) return;
+    const now = new Set(ms.map(m => m.id)), has = new Set(L.rows.map(m => m.id));
+    PRP.lost = was.some(m => now.has(m.id)) ? { ...L, rows: [...was.filter(m => m.av && !has.has(m.id)), ...L.rows].filter(m => !now.has(m.id)) } : null;
+  }
   async function play() {
     const P = core();
     if (PRP.busy || !P || !PRP.st || !thOf(P, PRP.th) || PRP.pick.length !== P.PP.PICKS) return;
@@ -304,6 +325,7 @@
       }
       /* the next match is offered three new themes: the one played is put back */
       PRP.after = r.me || null; PRP.posAt = 0; PRP.th = ''; PRP.pick = []; PRP.flip = 0;
+      if (ch && ch.k === 'rv') PRP.lost = null;
       /* the draw lapses with the match: the next one is drawn at Find a match (Next match) */
       PRP.dr = null; PRP.found = false; PRP.drawn = false; PRP.drn = (PRP.drn | 0) + 1;
       if (Array.isArray(r.offer) && PRP.st) PRP.st.offer = r.offer;
@@ -320,7 +342,7 @@
       if (c === 'pp_foe' || c === 'pp_revenge' || c === 'pp_friendly') {
         chOff(); PRP.lad = {};
         if (c === 'pp_friendly' && PRP.st) PRP.st.fr = 0;
-        if (c === 'pp_revenge') load(true);
+        if (c === 'pp_revenge') { PRP.lost = null; load(true); }
       }
     }
     PRP.busy = ''; render();
@@ -1055,7 +1077,7 @@
        list has come with it */
     const frAgain = fin && !m.tu && !Th.npc && Th.u && Th.u !== S.uid && (m.fr || PRP.past) && frLeft() != null
       ? `<button type="button" class="btn${m.fr ? '' : ' ghost'}" data-prp="fr" data-u="${esc(Th.u)}" data-nm="${esc(Th.nm || '')}" data-rg="${esc(Th.rg || '')}" data-fk="${esc(Th.fk || '')}"${frLeft() && !PRP.busy ? '' : ' disabled'}>${m.fr ? 'Another friendly' : 'Friendly match'}</button>` : '';
-    const lost = fin && !m.tu && res === 'l' && PRP.st && Array.isArray(PRP.st.matches) ? PRP.st.matches.find(x => x && x.id === m.id) : null;
+    const lost = fin && !m.tu && res === 'l' ? lossOf(m.id) : null;
     const btns = fin && m.tu
       ? `<button type="button" class="btn ghost" data-prp="tu-again">Play it again</button><button type="button" class="btn" data-prp="tu-next">${m.tu < P.PP_TUTOR.N ? 'Next practice game' : 'Finish the tutorial'}</button>`
       : fin
@@ -1075,7 +1097,7 @@
   function listHtml(P, st) {
     const ms = Array.isArray(st.matches) ? st.matches : [];
     if (!ms.length) return `<section class="prp-list" aria-label="Your matches"><h2 class="lbl-h">Your matches</h2><p class="hint">No matches yet. Every match you play, and every one played against your defence, is listed here.</p></section>`;
-    const rows = ms.map(m => {
+    const row = m => {
       const th = m.them || {}, nm = `<b>${esc(th.nm || 'A nation')}</b>`, sc = Array.isArray(m.sc) ? m.sc : [0, 0], d = +m.d || 0;
       const what = m.fr
         ? `${m.role === 'b' ? `${nm} played you a friendly` : `Friendly against ${nm}`}: ${m.res === 'w' ? 'won' : m.res === 'l' ? 'lost' : 'a draw'}`
@@ -1090,10 +1112,14 @@
         ${m.fr ? '<span class="prp-md prf-no">no Seals</span>' : `<span class="prp-md num${d > 0 ? ' up' : d < 0 ? ' down' : ''}">${signed(d)}${m.up ? ' ▲' : ''}</span>`}
         <span class="prp-mt">${esc(rel(+m.t || Date.now()))}</span>
         ${rvBtn(m)}<button type="button" class="btn ghost small" data-prp="see" data-id="${esc(m.id || '')}" data-r="${m.role === 'b' ? 'b' : 'a'}">See the cards</button></li>`;
-    }).join('');
+    };
+    /* today's revenge, for a match lost earlier in its seven days than the list goes back */
+    const L = PRP.lost, days = P.PP.REVENGE_FOR / P.PP.DAY, old = +(st.me || {}).rv === 1 && (L || +st.older > 0)
+      ? `<div class="prf-old"><h3 class="lbl-h">Older losses</h3>${L && L.rows.length ? `<ol class="prp-ms">${L.rows.map(row).join('')}</ol>` : `<p class="hint">${L && !L.next ? `No older loss left to avenge in the last ${days} days.` : `Your revenge is good for any match you lost in the last ${days} days, also one from before this list.`}</p>`}
+        ${!L || L.next ? `<button type="button" class="btn ghost small" id="prp-lost" data-prp="lost"${PRP.busy ? ' disabled' : ''}>${PRP.busy === 'lost' ? 'Looking…' : L ? 'Show more' : 'Show older losses'}</button>` : ''}</div>` : '';
     /* shown: the server is told once a visit, and the marks stay until the page is next loaded */
     if (st.unseen > 0 && !PRP.seen) { PRP.seen = true; cbCall({ op: 'ppSeen' }).then(() => { if (PRP.st) PRP.st.unseen = 0; try { if (typeof G.awayClear === 'function') G.awayClear(); } catch (e) {} }, () => { PRP.seen = false; }); }
-    return `<section class="prp-list" aria-label="Your matches"><h2 class="lbl-h">Your matches</h2>${ms.some(canRv) ? `<p class="hint prf-note">You have a revenge today: one ranked match against a nation that beat you in the last ${P.PP.REVENGE_FOR / P.PP.DAY} days, even one you met today.</p>` : ''}<ol class="prp-ms">${rows}</ol></section>`;
+    return `<section class="prp-list" aria-label="Your matches"><h2 class="lbl-h">Your matches</h2>${ms.some(canRv) ? `<p class="hint prf-note">You have a revenge today: one ranked match against a nation that beat you in the last ${P.PP.REVENGE_FOR / P.PP.DAY} days, even one you met today.</p>` : ''}<ol class="prp-ms">${ms.map(row).join('')}</ol>${old}</section>`;
   }
   function howHtml(P) {
     return `<details class="prp-how"${PRP.how ? ' open' : ''}><summary data-prp="how">How it works</summary>
@@ -1106,8 +1132,8 @@
         <li>Matches you win in a row fill your <b>Pot</b>: ${P.PP.POT_STEP} Seals for the first, ${P.PP.POT_STEP * 2} for the second, ${P.PP.POT_STEP * 3} for the third and so on, below Gold. Press <b>Cash in</b> and they are yours, or play on for more: a loss empties it. At ${P.PP.POT_MAX} it is full and pays itself out. A draw or a lost defence leaves it alone; a new season starts with an empty one.</li>
         <li>Par Pari opened with a preseason, and Season I starts on ${esc(utcDay(P.PP.S1))}. From then on a season lasts a month, and when one starts every nation is placed again by the group it ended the last one in: ${placeRule(P)}.</li>
         <li>While you are away your defence plays for you: in each theme your two strongest cards, or the two you chose. A defence lost costs only half, and your nation defends at most ${P.PP.ATTACKS} ranked matches a day. You can play ${P.PP.TICKETS} ranked matches a day (UTC), and ${P.PP.TOPUP} more come at 12:00 UTC, never more than ${P.PP.TICKETS} waiting at once. Every result is shown in the Par Pari chat. The bell tells you what your defence did.</li>
-        <li>A nation beat you? Once a day you may take <b>revenge</b>: a ranked match against a nation that beat you in the last ${P.PP.REVENGE_FOR / P.PP.DAY} days, even one you met today. Press Revenge beside the match you lost.</li>
-        <li>A <b>friendly match</b> is open to every nation, your allies too: press Friendly on a ladder or on your alliance’s board, or Par Pari friendly on a nation’s page. Any of the twelve themes, no Seals, nothing on either record, ${P.PP.FRIENDLY} a day. You cannot meet that nation in a ranked match for the rest of the day.</li>
+        <li>A nation beat you? Once a day you may take <b>revenge</b>: a ranked match against a nation that beat you in the last ${P.PP.REVENGE_FOR / P.PP.DAY} days, even one you met today. Press Revenge beside the match you lost; <b>Show older losses</b> under your matches goes back the whole week.</li>
+        <li>A <b>friendly match</b> is open to every nation, your allies too: press Friendly on a ladder or on your alliance’s board, or Par Pari friendly on a nation’s page. Any of the twelve themes, no Seals, nothing on either record, ${P.PP.FRIENDLY} a day. You cannot meet that nation in a ranked match for the rest of the day or the day after.</li>
         <li><b>Boards</b> show the best of the world, every group, your region and your alliance, of each card of the theme of the day, and the most wins in each theme this week; the <b>Records</b> keep the longest runs, the best days and the biggest upsets for good. Every week the regions play for the <b>Regional Cup</b>: each match against a nation of another region counts for yours, twice in the Cup’s theme of the week. Each season’s champions go into the <b>Hall of Champions</b>. <b>Your record</b> keeps every season: your best and worst cards and themes, your longest run and your nemesis.</li>
         <li>Win 10, 25 and 50 matches in a theme, attacking or defending, for its bronze, silver and gold <b>laurel</b>. The gold one gives you a title for Customise: the Master of that theme. Win in all twelve themes for the <b>Polymath of the Arena</b>.</li>
         <li>Every rank-up gives your nation a <b>reward</b> for Customise, Paper II to Porphyry, each season its own. Reach the Seals for a rank and it is yours for good: dropping back never takes it away, and a rank you skip gives its reward too.</li>
@@ -1266,7 +1292,7 @@
     const c = PRP.ch; if (!c) return '';
     if (c.k) {
       const fr = c.k === 'fr', L = c.lost || null, T = L && thOf(P, L.th), n = frLeft() || 0;
-      const tx = fr ? `No Seals, and neither nation’s record changes. You cannot meet it in a ranked match for the rest of today. You have <b>${n}</b> friendly ${n === 1 ? 'match' : 'matches'} left today.`
+      const tx = fr ? `No Seals, and neither nation’s record changes. You cannot meet it in a ranked match today or tomorrow. You have <b>${n}</b> friendly ${n === 1 ? 'match' : 'matches'} left today.`
         : `${L ? `It beat you <b>${+L.sc[1] || 0}–${+L.sc[0] || 0}</b>${T ? ' ' + esc(P.ppThemeIn(L.th)) : ''}. ` : ''}Your one revenge of today is a ranked match: a win and a loss move Seals as they always do, and it takes one of your matches.`;
       return `<div class="prl-chb prf-b" role="note"><span class="prb-fl">${sideFlag(c) || '<span class="prp-fl0" aria-hidden="true"></span>'}</span>
       <div class="prl-cht"><p class="prl-chh">${fr ? 'Friendly match' : 'Your revenge'}: <b data-no-tr="">${esc(c.nm || 'A nation')}</b> <span class="prb-rg">${esc(regName(c.rg))}</span></p><p>${tx}</p></div>
@@ -1942,12 +1968,13 @@
       return;
     }
     if (k === 'rv') {
-      const st = PRP.st, m = st && Array.isArray(st.matches) ? st.matches.find(x => x && x.id === el.dataset.id) : null;
+      const st = PRP.st, m = lossOf(el.dataset.id);
       if (PRP.busy || !canRv(m) || !(+st.me.tickets > 0)) return;
       chSet({ k: 'rv', id: m.id, u: m.them.u, nm: m.them.nm || 'A nation', rg: m.them.rg || '', ...(m.them.fk ? { fk: m.them.fk } : {}), lost: { sc: Array.isArray(m.sc) ? m.sc : [0, 0], th: m.th || '' } });
       chShow();
       return;
     }
+    if (k === 'lost') { lostMore(); return; }
     if (k === 'ch-x') { chOff(); PRP.msg = ''; render(); return; }
     if (k === 'bg') { const g = Math.floor(+el.dataset.g); if (g >= 0 && g <= P.PP_TOP) { PRP.bg = g; render(); } return; }
     if (k === 'cd-reset') { PRP.cdd = { ...P.PP_CD0, w: '' }; PRP.msg = ''; render(); return; }

@@ -17,7 +17,7 @@
    the theme on the themes' board (bt); the ladders read (lad: {group: {rows, up, down, n, own, at, t, busy, err}}), the
    ladder to open at the player's row (ladTo: its group + 1) and the nation the player picked itself (ch: the row challenged; k 'fr' a friendly match, k 'rv' a revenge);
    want: a friendly match asked for on a nation's page (prpFriend), taken up once the page has the server's state. */
-const PRP={st:null,at:0,err:'',loading:false,busy:'',msg:'',pick:[],match:null,mine:'a',show:0,tick:0,after:null,dealt:-1,dealtAt:0,peek:false,peekAt:0,seen:false,past:'',how:false,studio:false,cdd:null,newTop:0,tu:null,
+const PRP={st:null,lost:null,at:0,err:'',loading:false,busy:'',msg:'',pick:[],match:null,mine:'a',show:0,tick:0,after:null,dealt:-1,dealtAt:0,peek:false,peekAt:0,seen:false,past:'',how:false,studio:false,cdd:null,newTop:0,tu:null,
   boards:false,bv:'world',bg:-1,bd:{},pos:null,posAt:0,posW:-1,rec:false,th:'',found:false,defTh:'',flip:0,defs:false,bt:'',lad:{},ladTo:0,ch:null,want:null};
 LZ_API.ppcore=()=>({});
 LZ_API.parpari=()=>({S,PRP,REG,UI_D,lang:()=>uiLang(),esc,ordinal,regName,rel,fmtDate,

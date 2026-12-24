@@ -795,7 +795,7 @@ export const ppStats = s => Object.fromEntries(PP_DECK.map(st => [st, ppVal(s, s
 
 /* May the matching, or a challenge, put them (a ladder record of another nation, with u its id, g its group, al its
    alliance, at its last Par Pari) against me? Never myself, another group, my own alliance, one I met today, one I
-   played a friendly match against today (me.fm, from its ppHand record), one asleep, or one that has already defended
+   played a friendly match against today or yesterday (me.fm, ppFriendsOut), one asleep, or one that has already defended
    PP.ATTACKS times today. A revenge (rv) may meet a nation it met today, and one that has changed group since.
    ppMeetWhy says why not ('' when they may meet). */
 export function ppMeetWhy(me, them, now, rv = false) {
@@ -815,7 +815,7 @@ export const PP_MEET_WHY = Object.freeze({
   group: ['Another ladder', 'You can only challenge a nation of your own ladder.'],
   ally: ['Your ally', 'Allies never meet in a ranked match.'],
   met: ['Met today', 'You have already met that nation today. Challenge it again tomorrow.'],
-  friend: ['Friendly today', 'You have played a friendly match against that nation today, so you cannot meet it in a ranked one until tomorrow.'],
+  friend: ['Recent friendly', 'You have played a friendly match against that nation, so you cannot meet it in a ranked one for the rest of that day or the day after.'],
   asleep: ['Away', 'That nation has not played Par Pari for two weeks: it is out of the matching until it plays again.'],
   busy: ['Defended enough today', `That nation has already defended ${PP.ATTACKS} times today. Try it again tomorrow.`],
   gone: ['Not on the ladder', 'That nation is no longer on the ladder.'],
@@ -843,11 +843,18 @@ export const PP_REVENGE_WHY = Object.freeze({
   used: 'You have taken your revenge of today. The next one comes at 00:00 UTC.'
 });
 
-/* ── friendly matches (docs/par-pari.md › Friendly matches): the nations this one played a friendly match against today,
-   kept on its ppHand record (fm: {d: the UTC day, u: [one a match]}) ── */
-export function ppFriends(fm, now) {
-  return fm && typeof fm === 'object' && +fm.d === ppDay(now) && Array.isArray(fm.u) ? fm.u.filter(x => typeof x === 'string').slice(0, PP.FRIENDLY) : [];
-}
+/* ── friendly matches (docs/par-pari.md › Friendly matches): the nations this one played a friendly match against, kept
+   on its ppHand record (fm: {d: the UTC day, u: [one a match], y: those of the day before d}) ── */
+const ppIds = a => Array.isArray(a) ? a.filter(x => typeof x === 'string').slice(0, PP.FRIENDLY) : [];
+/* today's, one a match: their number is what the day's PP.FRIENDLY are counted by */
+export function ppFriends(fm, now) { return fm && typeof fm === 'object' && +fm.d === ppDay(now) ? ppIds(fm.u) : []; }
+/* yesterday's */
+const ppFriendsYest = (fm, now) => !fm || typeof fm !== 'object' ? [] : +fm.d === ppDay(now) ? ppIds(fm.y) : +fm.d === ppDay(now) - 1 ? ppIds(fm.u) : [];
+/* those it cannot meet in a ranked match: today's and yesterday's, so that a friendly just before midnight shows no
+   defence to attack just after it */
+export const ppFriendsOut = (fm, now) => [...new Set([...ppFriends(fm, now), ...ppFriendsYest(fm, now)])];
+/* the record with one more, against u */
+export const ppFriendsPut = (fm, u, now) => ({ d: ppDay(now), u: [...ppFriends(fm, now), u], y: ppFriendsYest(fm, now) });
 
 /* The places of a page of a ladder's ranking (its rows' Seals, the most first): equal Seals share a place (1, 1, 3),
    counted on the whole ladder. gt: the nations with more Seals than the page's first row; eq: the nations with as many.

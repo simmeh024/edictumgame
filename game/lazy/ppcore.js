@@ -801,7 +801,7 @@ const ppStats = s => Object.fromEntries(PP_DECK.map(st => [st, ppVal(s, st)]));
 
 /* May the matching, or a challenge, put them (a ladder record of another nation, with u its id, g its group, al its
    alliance, at its last Par Pari) against me? Never myself, another group, my own alliance, one I met today, one I
-   played a friendly match against today (me.fm, from its ppHand record), one asleep, or one that has already defended
+   played a friendly match against today or yesterday (me.fm, ppFriendsOut), one asleep, or one that has already defended
    PP.ATTACKS times today. A revenge (rv) may meet a nation it met today, and one that has changed group since.
    ppMeetWhy says why not ('' when they may meet). */
 function ppMeetWhy(me, them, now, rv = false) {
@@ -821,7 +821,7 @@ const PP_MEET_WHY = Object.freeze({
   group: ['Another ladder', 'You can only challenge a nation of your own ladder.'],
   ally: ['Your ally', 'Allies never meet in a ranked match.'],
   met: ['Met today', 'You have already met that nation today. Challenge it again tomorrow.'],
-  friend: ['Friendly today', 'You have played a friendly match against that nation today, so you cannot meet it in a ranked one until tomorrow.'],
+  friend: ['Recent friendly', 'You have played a friendly match against that nation, so you cannot meet it in a ranked one for the rest of that day or the day after.'],
   asleep: ['Away', 'That nation has not played Par Pari for two weeks: it is out of the matching until it plays again.'],
   busy: ['Defended enough today', `That nation has already defended ${PP.ATTACKS} times today. Try it again tomorrow.`],
   gone: ['Not on the ladder', 'That nation is no longer on the ladder.'],
@@ -849,11 +849,18 @@ const PP_REVENGE_WHY = Object.freeze({
   used: 'You have taken your revenge of today. The next one comes at 00:00 UTC.'
 });
 
-/* ── friendly matches (docs/par-pari.md › Friendly matches): the nations this one played a friendly match against today,
-   kept on its ppHand record (fm: {d: the UTC day, u: [one a match]}) ── */
-function ppFriends(fm, now) {
-  return fm && typeof fm === 'object' && +fm.d === ppDay(now) && Array.isArray(fm.u) ? fm.u.filter(x => typeof x === 'string').slice(0, PP.FRIENDLY) : [];
-}
+/* ── friendly matches (docs/par-pari.md › Friendly matches): the nations this one played a friendly match against, kept
+   on its ppHand record (fm: {d: the UTC day, u: [one a match], y: those of the day before d}) ── */
+const ppIds = a => Array.isArray(a) ? a.filter(x => typeof x === 'string').slice(0, PP.FRIENDLY) : [];
+/* today's, one a match: their number is what the day's PP.FRIENDLY are counted by */
+function ppFriends(fm, now) { return fm && typeof fm === 'object' && +fm.d === ppDay(now) ? ppIds(fm.u) : []; }
+/* yesterday's */
+const ppFriendsYest = (fm, now) => !fm || typeof fm !== 'object' ? [] : +fm.d === ppDay(now) ? ppIds(fm.y) : +fm.d === ppDay(now) - 1 ? ppIds(fm.u) : [];
+/* those it cannot meet in a ranked match: today's and yesterday's, so that a friendly just before midnight shows no
+   defence to attack just after it */
+const ppFriendsOut = (fm, now) => [...new Set([...ppFriends(fm, now), ...ppFriendsYest(fm, now)])];
+/* the record with one more, against u */
+const ppFriendsPut = (fm, u, now) => ({ d: ppDay(now), u: [...ppFriends(fm, now), u], y: ppFriendsYest(fm, now) });
 
 /* The places of a page of a ladder's ranking (its rows' Seals, the most first): equal Seals share a place (1, 1, 3),
    counted on the whole ladder. gt: the nations with more Seals than the page's first row; eq: the nations with as many.
@@ -1597,5 +1604,5 @@ function ppTutor(k, hand, sa, seed) {
   for (const st of PP_DECK) sb[st] = ppClamp(ppVal(sa, st) + ppStep(Math.round((rnd() * 24 - 12) * 10) / 10, st), st);
   return { sb, pb: ppAuto(hand, sb), hint: [], show: false };
 }
-return Object.freeze({PP, PP_GROUPS, PP_GROUP_NAME, PP_TOP, PP_VICTOR, PP_GROUP_SEALS, PP_FEAT, PP_FEAT_ALL, PP_STATS, PP_G, PP_MOST, PP_LEAST, PP_STAT_NAME, PP_FIGS, PP_DECK, PP_MAX, ppMax, PP_UNIT, ppFigs, ppNums, ppWeek, ppWeekStart, ppSeasonStart, ppSeasonEnd, ppSeason, ppDay, ppOpen, ppCard, ppKind, ppRng, ppShuffle, ppHand, ppVal, ppTake, ppStrength, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, PP_RUNG_TOP, ppRung, ppRungName, PP_PLACE, ppPlace, ppGain, ppLoss, ppChallenge, ppRecord, ppRoll, ppToday, ppAfterNoon, ppTickets, ppMoreAt, ppMoreText, ppDrawTurn, ppPotOpen, ppPotAdd, ppCashIn, ppSwapsLeft, ppSettle, ppDayStat, ppStatAdd, ppCardTally, ppFoeTally, ppWhy, ppNearest, ppCardRates, ppBestWorst, ppNemesis, ppStrengths, ppCupTable, PP_THEMES, PP_THEME, PP_STD, PP_STD_ALL, ppThemeCard, ppThemeIn, PP_HOME, ppHome, ppSaturnalia, ppCupTheme, ppDayTheme, ppOffer, ppThemeCards, ppMastery, ppThemeBits, ppThemeNew, ppThemeKeep, ppThemeRates, ppBestWorstTheme, ppRegionOk, ppRegions, ppFeats, PP_HONOURS, ppHonours, ppHonoursClean, ppHonoursNew, ppHonoursKeep, ppThemeTk, ppStats, ppMeetWhy, ppCanMeet, PP_MEET_WHY, ppRevengeWhy, PP_REVENGE_WHY, ppFriends, ppRankPlaces, ppLineId, PP_GATE, PP_BRASS, PP_LV_G, PP_VASE, PP_OLIVE, PP_CD_ALL, PP_WON_BY, ppWonBy, ppHas, PP_STUDIO_AT, PP_STUDIO_KINDS, PP_STUDIO, PP_TONES, PP_SEAL_TONES, PP_CD0, PP_PACK_BACKS, ppPackBack, ppCdClean, ppCd, ppCdCheck, ppUnlocksAt, ppUnlocked, ppStudioLv, PP_CRATE_SEASON, PP_CRATES, PP_CRATE_ALL, PP_CRATE_IDS, ppCrateBits, ppCrateIds, ppCrateNew, ppCrateKeep, PP_RUNGS, PP_RUNG_IDS, ppRungs, ppRungIds, ppFirstGate, ppOliveCrown, ppRungNew, ppRungKeep, ppInitials, ppBackSvg, ppPackBackSvg, ppSealSvg, PP_TUTOR, ppTutor});
+return Object.freeze({PP, PP_GROUPS, PP_GROUP_NAME, PP_TOP, PP_VICTOR, PP_GROUP_SEALS, PP_FEAT, PP_FEAT_ALL, PP_STATS, PP_G, PP_MOST, PP_LEAST, PP_STAT_NAME, PP_FIGS, PP_DECK, PP_MAX, ppMax, PP_UNIT, ppFigs, ppNums, ppWeek, ppWeekStart, ppSeasonStart, ppSeasonEnd, ppSeason, ppDay, ppOpen, ppCard, ppKind, ppRng, ppShuffle, ppHand, ppVal, ppTake, ppStrength, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, PP_RUNG_TOP, ppRung, ppRungName, PP_PLACE, ppPlace, ppGain, ppLoss, ppChallenge, ppRecord, ppRoll, ppToday, ppAfterNoon, ppTickets, ppMoreAt, ppMoreText, ppDrawTurn, ppPotOpen, ppPotAdd, ppCashIn, ppSwapsLeft, ppSettle, ppDayStat, ppStatAdd, ppCardTally, ppFoeTally, ppWhy, ppNearest, ppCardRates, ppBestWorst, ppNemesis, ppStrengths, ppCupTable, PP_THEMES, PP_THEME, PP_STD, PP_STD_ALL, ppThemeCard, ppThemeIn, PP_HOME, ppHome, ppSaturnalia, ppCupTheme, ppDayTheme, ppOffer, ppThemeCards, ppMastery, ppThemeBits, ppThemeNew, ppThemeKeep, ppThemeRates, ppBestWorstTheme, ppRegionOk, ppRegions, ppFeats, PP_HONOURS, ppHonours, ppHonoursClean, ppHonoursNew, ppHonoursKeep, ppThemeTk, ppStats, ppMeetWhy, ppCanMeet, PP_MEET_WHY, ppRevengeWhy, PP_REVENGE_WHY, ppFriends, ppFriendsOut, ppFriendsPut, ppRankPlaces, ppLineId, PP_GATE, PP_BRASS, PP_LV_G, PP_VASE, PP_OLIVE, PP_CD_ALL, PP_WON_BY, ppWonBy, ppHas, PP_STUDIO_AT, PP_STUDIO_KINDS, PP_STUDIO, PP_TONES, PP_SEAL_TONES, PP_CD0, PP_PACK_BACKS, ppPackBack, ppCdClean, ppCd, ppCdCheck, ppUnlocksAt, ppUnlocked, ppStudioLv, PP_CRATE_SEASON, PP_CRATES, PP_CRATE_ALL, PP_CRATE_IDS, ppCrateBits, ppCrateIds, ppCrateNew, ppCrateKeep, PP_RUNGS, PP_RUNG_IDS, ppRungs, ppRungIds, ppFirstGate, ppOliveCrown, ppRungNew, ppRungKeep, ppInitials, ppBackSvg, ppPackBackSvg, ppSealSvg, PP_TUTOR, ppTutor});
 };

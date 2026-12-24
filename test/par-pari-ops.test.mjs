@@ -808,7 +808,7 @@ test('the Pot: filled by the wins in a row, cashed in once, with a promotion tol
   assert.equal((await civic(A, { op: 'ppState' })).me.pt, 0); await rejects(civic(A, { op: 'ppCash' }), 'pp_pot');
 });
 
-test('friendly matches: any player’s nation in any of the twelve themes, an ally or one not on the ladder; nothing counted on either side; ten a day; not met in a ranked match the same day', async () => {
+test('friendly matches: any player’s nation in any of the twelve themes, an ally or one not on the ladder; nothing counted on either side; ten a day; not met in a ranked match that day or the next', async () => {
   await wipe(); const now = PP.START + 9 * DAY + H; await clockTo(now);
   const day = ppDay(now), themes = PP_STD.filter(t => t !== dayTh(now)), th = themes[0], s = handStats(ppThemeCards(th), true);
   const A = await player('Amicus', { s }), B = await player('Bonamy', { reg: 'frostmarch' }), C = await player('Comrade');
@@ -853,6 +853,42 @@ test('friendly matches: any player’s nation in any of the twelve themes, an al
   await clockTo(now + DAY);
   assert.equal((await civic(A, { op: 'ppState' })).fr, PP.FRIENDLY, 'ten more the next day');
   assert.equal((await fr()).fr, PP.FRIENDLY - 1);
+  /* a friendly five minutes before midnight, and a challenge ten minutes later: still refused, until the midnight after */
+  const night = PP.START + 12 * DAY - 300000; await clockTo(night); await fr({ foe: C.uid });
+  await clockTo(night + 600000); await setLadder(C, { at: night });
+  const go = () => civic(A, { op: 'ppPlay', th: dayTh(night + 600000), p: [0, 1], foe: C.uid });
+  await assert.rejects(go(), e => e.code === 'pp_foe' && e.message === PP_MEET_WHY.friend[1]);
+  assert.equal((await civic(A, { op: 'ppRank' })).rows.find(x => x.u === C.uid).no, 'friend');
+  await fr(); await assert.rejects(go(), e => e.code === 'pp_foe', 'another friendly in between forgets nobody');
+  await clockTo(night + 600000 + DAY);
+  assert.equal((await civic(A, { op: 'ppPlay', th: dayTh(night + 600000 + DAY), p: [0, 1], foe: C.uid })).match.B.u, C.uid);
+});
+
+test('the older losses: a match lost before the twenty of the list is found again for its seven days, whatever was played since', async () => {
+  await wipe(); const now = PP.START + 9 * DAY + H; await clockTo(now);
+  const base = { ss: 0, at: now - H, rg: 'meridian', w: 1, l: 0, d: 0, k: 0.5, s: 150, g: 0 };
+  const A = await player('Avenger', { s: weakIn(now) }), B = await player('Bully', { s: strongIn(now) });
+  await setLadder(A, { ...base, nm: 'Avenger', rvm: ['taken'] }); await setLadder(B, { ...base, nm: 'Bully' });
+  const side = (u, nm) => ({ u, nm, rg: 'meridian', s: 150, d: 0, g: 0 }), put = l => { const b = db.batch(); for (const [id, t, o] of l) b.set(db.doc('ppMatch/' + id), { w: 0, t, th: PP_STD[0], pl: [A.uid, B.uid], A: side(A.uid, 'Avenger'), B: side(B.uid, 'Bully'), c: [], sa: 1, sb: 3, win: 'b', ...o }); return b.commit(); };
+  const st0 = await civic(A, { op: 'ppState' }); assert.equal(st0.older, undefined, 'a list that is not full holds them all');
+  /* 20 wins on the list, 130 more behind it, and the losses behind those */
+  await put(Array.from({ length: 150 }, (_, i) => ['won' + i, now - 1000 - i * 60000, { win: 'a', sa: 3, sb: 1 }]));
+  await put([['lost3', now - 3 * DAY, {}], ['lost7', now - 7 * DAY + H, {}], ['late', now - 7 * DAY - 1, {}], ['friendly', now - 2 * DAY, { fr: 1 }], ['taken', now - 2 * DAY - 1, {}], ['npc', now - 2 * DAY - 2, { npc: 1, B: { ...side('npc-x', 'Computer'), npc: 1 }, pl: [A.uid] }], ['other', now - DAY, { pl: [B.uid] }]]);
+  const st = await civic(A, { op: 'ppState' });
+  assert.equal(st.matches.length, 20); assert.ok(st.matches.every(m => !m.av)); assert.equal(st.older, now - 1000 - 19 * 60000);
+  const r = await civic(A, { op: 'ppLost', t: st.older });
+  assert.deepEqual(r.rows.map(m => m.id), ['lost3', 'lost7']); assert.equal(r.next, 0); assert.deepEqual([r.rows[0].av, r.rows[0].res, r.rows[0].them.u, r.rows[0].seen], [1, 'l', B.uid, true]);
+  /* a loss among the first hundred: answered at once, with where to go on from */
+  await put([['lost0', now - 1000 - 50 * 60000 - 1, {}]]);
+  const p1 = await civic(A, { op: 'ppLost', t: st.older }), p2 = await civic(A, { op: 'ppLost', t: p1.next });
+  assert.deepEqual(p1.rows.map(m => m.id), ['lost0']); assert.ok(p1.next > now - DAY && p1.next < st.older); assert.deepEqual(p2.rows.map(m => m.id), ['lost3', 'lost7']); assert.equal(p2.next, 0);
+  /* with no time, or one that is none, from now; and the winner has none */
+  for (const t of [undefined, 'x', -5, null]) assert.deepEqual((await civic(A, { op: 'ppLost', ...(t === undefined ? {} : { t }) })).rows.map(m => m.id), ['lost0']);
+  assert.deepEqual(await civic(B, { op: 'ppLost' }), { rows: [], next: 0 });
+  /* and it can be taken */
+  assert.equal((await civic(A, { op: 'ppPlay', th: st.offer[0].k, p: [0, 1], rv: 'lost7' })).match.B.u, B.uid);
+  assert.deepEqual((await civic(A, { op: 'ppLost', t: p1.next })).rows.map(m => m.id), ['lost3'], 'once');
+  await clockTo(now + 4 * DAY + 1); assert.deepEqual((await civic(A, { op: 'ppLost', t: now - 2 * DAY })).rows, [], 'a week later it is gone');
 });
 
 test('the revenge: once a day, on a nation that beat this one, even one met today or one of another group since; a ranked match with no bonus; told in the list and the chat', async () => {
@@ -890,11 +926,12 @@ test('the revenge: once a day, on a nation that beat this one, even one met toda
   const s2 = await civic(A, { op: 'ppState' });
   assert.equal(s2.me.rv, 1); assert.deepEqual(s2.matches.filter(x => x.av).map(x => x.id), [held.id], 'the one avenged is done');
   await assert.rejects(rv(lost.id, s2.offer[0].k), e => e.code === 'pp_revenge' && /already taken/.test(e.message));
-  /* a friendly match first: not met in a ranked one that day, a revenge neither */
+  /* a friendly match first: not met in a ranked one that day or the next, a revenge neither */
   await civic(A, { op: 'ppFriendly', foe: C.uid, th: PP_STD[0], p: [0, 1] });
   await assert.rejects(rv(held.id, s2.offer[0].k), e => e.code === 'pp_foe' && e.message === PP_MEET_WHY.friend[1]);
+  await clockTo(now + 2 * DAY); await assert.rejects(rv(held.id, dayTh(now + 2 * DAY)), e => e.code === 'pp_foe' && e.message === PP_MEET_WHY.friend[1]);
   /* two pressed at once: one is taken */
-  await clockTo(now + 2 * DAY); const s3 = await civic(A, { op: 'ppState' });
+  await clockTo(now + 3 * DAY); const s3 = await civic(A, { op: 'ppState' });
   const two = await Promise.allSettled([rv(held.id, s3.offer[0].k), rv(held.id, s3.offer[0].k)]);
   assert.equal(two.filter(x => x.status === 'fulfilled').length, 1); assert.equal((await ladder(A)).dn, 1);
   /* over a week old: too late */

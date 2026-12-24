@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { PP, PP_STD, PP_MEET_WHY, PP_REVENGE_WHY, ppMeetWhy, ppRevengeWhy, ppFriends, ppSettle, ppRecord, ppRoll, ppDay, ppGain, ppThemeCards, ppCard, ppTake, ppDayStat } from '../functions/parpari-core.js';
+import { PP, PP_STD, PP_MEET_WHY, PP_REVENGE_WHY, ppMeetWhy, ppRevengeWhy, ppFriends, ppFriendsOut, ppFriendsPut, ppSettle, ppRecord, ppRoll, ppDay, ppGain, ppThemeCards, ppCard, ppTake, ppDayStat } from '../functions/parpari-core.js';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const NOW = PP.START + 3 * PP.DAY + 3600000, DAY = ppDay(NOW);
@@ -41,7 +41,7 @@ test('a revenge played: the Seals of any match, the day and the match avenged on
   assert.equal(ppDayStat({ ...lostMatch(), rv: 1 }).rv, 1);
 });
 
-test('who is met: a revenge lifts met today and another group, nothing else; a friendly match today keeps a nation out of the ranked ones', () => {
+test('who is met: a revenge lifts met today and another group, nothing else; a friendly match keeps a nation out of the ranked ones that UTC day and the next', () => {
   const me = { u: 'me', g: 1, al: 'A1', dd: DAY, mt: ['met'], fm: ['pal'] }, ok = { u: 'x', g: 1, al: 'B2', at: NOW - 1000, dd: DAY, df: 0 };
   const why = (o, rv) => ppMeetWhy(me, { ...ok, ...o }, NOW, rv);
   assert.equal(why({ u: 'met' }), 'met'); assert.equal(why({ u: 'met' }, true), ''); assert.equal(why({ g: 2 }), 'group'); assert.equal(why({ g: 2 }, true), '');
@@ -51,6 +51,14 @@ test('who is met: a revenge lifts met today and another group, nothing else; a f
   }
   assert.deepEqual(ppFriends({ d: DAY, u: ['a', 'b', 'a'] }, NOW), ['a', 'b', 'a'], 'one a match, so its length is the count');
   assert.deepEqual(ppFriends({ d: DAY - 1, u: ['a'] }, NOW), [], 'yesterday’s'); assert.deepEqual(ppFriends(null, NOW), []); assert.deepEqual(ppFriends({ d: DAY, u: 'a' }, NOW), []);
+  /* kept through midnight: one against pal at 23:55 and it is out at 00:05, and until the midnight after */
+  const D = PP.DAY, late = (DAY + 1) * D - 300000, a = ppFriendsPut({ d: DAY, u: ['a'] }, 'pal', late);
+  assert.deepEqual(a, { d: DAY, u: ['a', 'pal'], y: [] }); assert.deepEqual(ppFriendsOut(a, late), ['a', 'pal']);
+  assert.deepEqual(ppFriendsOut(a, late + 600000), ['a', 'pal']); assert.deepEqual(ppFriends(a, late + 600000), [], 'ten new ones to play all the same');
+  const b = ppFriendsPut(a, 'b', late + 600000); assert.deepEqual(b, { d: DAY + 1, u: ['b'], y: ['a', 'pal'] });
+  assert.deepEqual(ppFriendsPut(b, 'a', late + 900000), { d: DAY + 1, u: ['b', 'a'], y: ['a', 'pal'] }, 'a second one leaves yesterday’s'); assert.deepEqual(ppFriendsOut(ppFriendsPut(b, 'a', late + 900000), late + 900000), ['b', 'a', 'pal']);
+  assert.deepEqual(ppFriendsOut(b, late + D + 600000), ['b'], 'two days on, only the later ones'); assert.deepEqual(ppFriendsOut(a, late + D + 600000), []); assert.deepEqual(ppFriendsPut(a, 'c', late + D + 600000), { d: DAY + 2, u: ['c'], y: [] });
+  assert.deepEqual(ppFriendsOut(null, NOW), []); assert.deepEqual(ppFriendsOut({ d: DAY, u: 'a', y: { a: 1 } }, NOW), []);
   for (const k of ['friend', 'next', 'off']) assert.ok(PP_MEET_WHY[k][0] && /\.$/.test(PP_MEET_WHY[k][1]), k);
 });
 
@@ -104,7 +112,7 @@ test('a friendly match: a button on every nation of every ladder, any of the twe
   P.click('fr', { u: 'al', nm: 'Ally', rg: 'meridian', fk: '' });
   assert.deepEqual(plain(P.PRP.ch), { k: 'fr', u: 'al', nm: 'Ally', rg: 'meridian' });
   h = P.m.view();
-  assert.match(h, /aria-label="A friendly match"/); assert.match(h, /Friendly match: <b data-no-tr="">Ally<\/b>/); assert.match(h, /You have <b>10<\/b> friendly matches left today/);
+  assert.match(h, /aria-label="A friendly match"/); assert.match(h, /Friendly match: <b data-no-tr="">Ally<\/b>/); assert.match(h, /You have <b>10<\/b> friendly matches left today/); assert.match(h, /You cannot meet it in a ranked match today or tomorrow/);
   assert.equal((h.match(/class="prf-th"/g) || []).length, 12); for (const k of PP_STD) assert.ok(h.includes(`data-prp="th" data-k="${k}"`), k);
   assert.doesNotMatch(h, /data-prp="find"/);
   P.click('th', { k: 'golden' }); assert.equal(P.PRP.th, ''); P.click('th', { k: 'market' }); assert.equal(P.PRP.th, 'market', 'one that is not offered for the next ranked match');
@@ -159,6 +167,35 @@ test('the revenge: beside a match lost, over the three themes, sent with the mat
   h = Q.m.view(); assert.match(h, /prf-rvb" data-prp="rv" data-id="l1"[^>]*>Revenge</); Q.click('rv', { id: 'l1' }); assert.equal(Q.PRP.match, null); assert.equal(Q.PRP.ch.id, 'l1');
 });
 
+test('the revenge for a match the list no longer holds: the older losses, page by page, kept while the list is read again, let go once one is taken', async () => {
+  const list = Array.from({ length: 20 }, (_, i) => row({ id: 'n' + i, t: NOW - i * 60000, res: 'w', av: undefined })), T0 = list[19].t, day = PP.DAY;
+  const won = matchOf(TH, { id: 'r1', rv: 1, sc: 1 }); let st = state({ matches: list, older: T0 });
+  const P = page({ ppState: () => st, ppLost: d => d.t === T0 ? { rows: [row({ id: 'o1', t: NOW - 2 * day, them: { nm: 'Oldfoe', rg: 'frostmarch', u: 'old' } })], next: NOW - 3 * day } : { rows: [row({ id: 'o1' }), row({ id: 'o2', t: NOW - 6 * day })], next: 0 },
+    ppPlay: { match: won, me: { ...state().me, rv: 0 }, offer: OFFER } });
+  P.m.view(); await tick(); let h = P.m.view();
+  assert.match(h, /good for any match you lost in the last 7 days, also one from before this list/); assert.match(h, /data-prp="lost">Show older losses</); assert.ok(!P.calls.some(x => x.op === 'ppLost'), 'read only when asked for');
+  P.click('lost'); assert.match(P.m.view(), /disabled>Looking…</); P.click('lost'); await tick(); h = P.m.view();
+  assert.deepEqual(P.calls.filter(x => x.op === 'ppLost'), [{ op: 'ppLost', t: T0 }], 'pressed twice, asked once');
+  assert.match(h, /<b>Oldfoe<\/b> beat you/); assert.match(h, /data-prp="rv" data-id="o1"/); assert.match(h, /data-prp="lost">Show more</);
+  P.click('lost'); await tick(); h = P.m.view();
+  assert.deepEqual([...h.matchAll(/data-prp="rv" data-id="(\w+)"/g)].map(x => x[1]), ['o1', 'o2'], 'each once'); assert.doesNotMatch(h, /data-prp="lost"/, 'the whole week is there');
+  /* the list read again: a loss that dropped out of it joins the older ones, one that is in it is not there twice */
+  st = state({ matches: [row({ id: 'l9' }), ...list.slice(0, 19)], older: list[18].t }); await P.m.load(true); await tick();
+  st = state({ matches: [...list.slice(5), row({ id: 'z' })], older: 1 }); await P.m.load(true); await tick(); h = P.m.view();
+  assert.deepEqual([...h.matchAll(/data-prp="rv" data-id="(\w+)"/g)].map(x => x[1]), ['z', 'l9', 'o1', 'o2']);
+  P.click('rv', { id: 'o2' }); assert.deepEqual([P.PRP.ch.k, P.PRP.ch.id], ['rv', 'o2']);
+  P.click('th', { k: TH }); P.click('pick', { i: '0' }); P.click('pick', { i: '1' }); P.click('play'); await tick();
+  assert.equal(P.calls.find(x => x.op === 'ppPlay').rv, 'o2'); assert.equal(P.PRP.lost, null);
+  /* twenty new matches: there may be others in between, so it is asked for again */
+  const Q = page({ ppState: () => st, ppLost: { rows: [], next: 0 } }); st = state({ matches: list, older: T0 }); Q.m.view(); await tick(); Q.click('lost'); await tick();
+  assert.match(Q.m.view(), /No older loss left to avenge in the last 7 days/);
+  st = state({ matches: list.map(m => ({ ...m, id: 'x' + m.id })), older: T0 + 5 }); await Q.m.load(true); await tick(); assert.equal(Q.PRP.lost, null); assert.match(Q.m.view(), /Show older losses/);
+  /* none to show: today's revenge taken, the list goes back the week by itself, or a server that says nothing of it */
+  for (const o of [{ older: T0, me: { ...state().me, rv: 0 } }, {}]) { const R = page({ ppState: state({ matches: list, ...o }) }); R.m.view(); await tick(); assert.doesNotMatch(R.m.view(), /Older losses/); }
+  /* the server could not be reached: said, and it may be pressed again */
+  const E = page({ ppState: state({ matches: list, older: T0 }), ppLost: new Error('No connection.') }); E.m.view(); await tick(); E.click('lost'); await tick(); h = E.m.view(); assert.match(h, /No connection\./); assert.match(h, /data-prp="lost">Show older losses</);
+});
+
 test('a revenge refused: in the player’s words, and back to the themes', async () => {
   const no = (code, why) => Object.assign(new Error('x'), { details: { code, why } });
   for (const [e, say] of [[no('pp_revenge', 'used'), PP_REVENGE_WHY.used], [no('pp_foe', 'busy'), PP_MEET_WHY.busy[1]]]) {
@@ -174,10 +211,10 @@ test('a past match offers a friendly against its nation; a nation’s page asks 
   P.click('see', { id: 'p1', r: 'a' }); await tick(); assert.match(P.m.view(), /data-prp="fr" data-u="x"[^>]*>Friendly match</);
   P.click('close'); P.PRP.want = { u: 'n1', nm: 'Neighbour', rg: 'meridian' }; const h = P.m.view();
   assert.equal(P.PRP.want, null); assert.match(h, /Friendly match: <b data-no-tr="">Neighbour<\/b>/);
-  for (const lang of ['fr', 'es']) { const Q = page({ ppState: state() }, { lang }); Q.m.view(); for (const k of ['Friendly', 'Friendly match', 'Revenge', 'Take revenge', 'Choose a theme']) assert.ok(Q.UI_D[k] && Q.UI_D[k] !== k, lang + ' ' + k); }
+  for (const lang of ['fr', 'es']) { const Q = page({ ppState: state() }, { lang }); Q.m.view(); for (const k of ['Friendly', 'Friendly match', 'Revenge', 'Take revenge', 'Choose a theme', 'Older losses', 'Show older losses', 'Recent friendly']) assert.ok(Q.UI_D[k] && Q.UI_D[k] !== k, lang + ' ' + k); }
   const part = read('game/parts/js/2026-12-20-par-pari.js'), chat = read('game/parts/js/2026-12-20-par-pari-chat.js');
   assert.ok(read('game/parts/js/0460-world-ranking.js').includes('${prpFriendBtn(x)}')); assert.match(part, /function prpFriendBtn\(x\)\{return x&&x\.n&&!x\.npc&&!x\.me&&!x\.prev/);
   assert.ok(chat.includes("...(v.rvg===1?{rv:1}:{})")); assert.ok(chat.includes("L.rv?(L.win?'A revenge':'A revenge, drawn')"));
   const doc = read('docs/par-pari.md');
-  assert.match(doc, /^### Friendly matches$/m); assert.match(doc, /^### Revenge$/m); for (const k of ['PP.FRIENDLY', 'PP.REVENGE_FOR', '`ppFriendly', 'pp_revenge', 'pp_friendly', 'rvd', 'rvm']) assert.ok(doc.includes(k), k);
+  assert.match(doc, /^### Friendly matches$/m); assert.match(doc, /^### Revenge$/m); for (const k of ['PP.FRIENDLY', 'PP.REVENGE_FOR', '`ppFriendly', '`ppLost', 'pp_revenge', 'pp_friendly', 'rvd', 'rvm']) assert.ok(doc.includes(k), k);
 });

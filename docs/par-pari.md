@@ -416,8 +416,8 @@ change: "+35 or −17". It sends the player to the three themes with the challen
 2nd in Paper, 35 Seals above you…"); they choose a theme and two cards and press **Challenge**, and the match is played
 against that nation (`ppPlay` with `foe`). A challenge is a ranked match like any other: one of the day's 25, never
 against a nation the matching could not put against them (› Who you meet: their alliance, one met today, one asleep,
-one that has defended twelve times today, one played in a friendly match today), and the row says why instead of a button
-("Your ally", "Met today", "Away", "Defended enough today", "Friendly today"). What a challenge **won** pays (`ppChallenge`, in `ppSettle` with `ch`):
+one that has defended twelve times today, one played in a friendly match today or yesterday), and the row says why instead
+of a button ("Your ally", "Met today", "Away", "Defended enough today", "Recent friendly"). What a challenge **won** pays (`ppChallenge`, in `ppSettle` with `ch`):
 
 | The nation challenged | A win pays |
 | --- | --- |
@@ -444,7 +444,11 @@ the match lost, plays it: the server reads the nation from that match.
   match (`ppGain`, `ppLoss`; no challenge bonus and no share taken off), the Pot, the Cup and the achievements.
 - **It may meet a nation it already met today**, and one that has moved to another group since (`ppMeetWhy` with `rv`).
   Everything else holds: never an ally, one asleep, one that has defended enough today, or one played in a friendly match
-  today.
+  today or yesterday.
+- **The whole seven days can be reached.** The list holds the last twenty matches, and a busy nation plays that many in an
+  hour. When it does not go back seven days (`ppState` `older`) and today's revenge is still to be taken, **Show older
+  losses** stands under it: `ppLost` reads on from there, a hundred matches at a time, and answers with those that may still
+  be avenged. They stay on the page while the list is read again, and are let go when a revenge has been taken.
 - **Each match is avenged once** (`rvm`, the matches avenged; `rvd`, the UTC day of the last revenge; `ppRevengeWhy`). A
   revenge lost is a match lost: it can be avenged the next day.
 - The match says it was one (`rv: 1`): "Your revenge on Tops: won", "Boss sought revenge on you: held", and "A revenge" in
@@ -463,8 +467,9 @@ another nation's page.
   achievement, no line in the Par Pari chat, no report while away. The draw of the next ranked match stays as it was.
   Both nations have it in their list ("Friendly against Tops: won", "Boss played you a friendly: lost"), with *no Seals*.
 - **`PP.FRIENDLY` (10) a UTC day**, counted on the server (`ppHand.fm`); the nation played needs to do nothing.
-- **It shows the other nation's numbers**, so that nation cannot be met in a ranked match for the rest of the day
-  (`ppMeetWhy` "friend"), a revenge neither; and the nation turned over for the next ranked match cannot be played in a
+- **It shows the other nation's numbers**, so that nation cannot be met in a ranked match for the rest of the day (UTC) or
+  the day after (`ppMeetWhy` "friend", `ppFriendsOut`), a revenge neither: with the day alone, a friendly just before
+  midnight would show a defence to attack just after it; and the nation turned over for the next ranked match cannot be played in a
   friendly one first ("next").
 
 ## While you were away
@@ -956,6 +961,7 @@ the browser (`localStorage` `edictum.prp.tu.<uid>`: `{n, off?}`), so another dev
 | `ppDefend {th, p: [i, j] \| null}` | sets (or, with null, removes) the defence in a theme |
 | `ppPlay {th?, p: [i, j], foe?, rv?}` | plays in theme `th` (one of the three offered; the first if none), against `foe` (a challenge), the nation that won match `rv` (a revenge) or an opponent it finds, plays the match, writes everything, returns the match |
 | `ppFriendly {foe, th, p: [i, j]}` | a friendly match against `foe` in any of the twelve themes (› Friendly matches) |
+| `ppLost {t?}` | the matches lost before time `t` that may still be avenged (› Revenge) |
 | `ppSeen` | marks the matches as seen, and clears the report of the defences while away |
 | `ppRank {g?, at?: 'me', after?: [s, id], before?: [s, id]}` | a page of a ladder's ranking (› Ladders) |
 | `ppDesign {cd}` | keeps the nation's Card Studio design |
@@ -968,7 +974,7 @@ the browser (`localStorage` `edictum.prp.tu.<uid>`: `{n, off?}`), so another dev
 | Path | Who reads | What |
 | --- | --- | --- |
 | `ppLadder/{uid}` | signed-in players | `{u, nm, rg, s, g, w, l, d, st, sh, pt, pn, lr, hi, ss, ls, top, c1?, rr?, cd?, at, k, al, gu?, fk?, dd, dn, df, dw, sn, fx, rb, rvd, rvm}` |
-| `ppHand/{uid}` | server | the defence in each theme `{f: {theme: [i, j]}, fz: {theme: version}, t}`; `dr`, the draw of the next match `{d: UTC day, n: matches played that day, p: [{u, npc?}] × 5, i: [places turned over], t}`; `fm`, the friendly matches of the day `{d: UTC day, u: [the nation of each]}` |
+| `ppHand/{uid}` | server | the defence in each theme `{f: {theme: [i, j]}, fz: {theme: version}, t}`; `dr`, the draw of the next match `{d: UTC day, n: matches played that day, p: [{u, npc?}] × 5, i: [places turned over], t}`; `fm`, the friendly matches of the day `{d: UTC day, u: [the nation of each], y: [those of the day before]}` |
 | `ppMatch/{id}` | signed-in players | `{w, t, th, pl: [a, b], A: side, B: side, c: [card], sa, sb, win, npc?, ch?, cb?, cx?, rv?, fr?, sc?}` (a challenge: its bonus, or the share of a win it paid; `rv` a revenge; `fr` a friendly match; `sc`: counted for the staff portal as it was played) |
 | `rchat/pp/chat/{id}` | every saved nation | chat lines; results are `{a 'parpari', nm 'Par Pari', sys 'pp', m, ...}` |
 | `rchat/{region}/chat/{id}` | its region | shout-outs `{a 'parpari', sys 'pps', k, ...}` (› Shout-outs) |
@@ -1010,7 +1016,7 @@ with …". A challenge (`ch`): "Valoria (Mistral Sea) challenged Svoboda (Frostm
 ### What the ops answer
 
 - `ppState` → `{now, w, open, start, s1, season, ends, next, day, cup, offer: [{k, why: 'day' | 'home' | 'lot'}] × 3, me,
-  def: {f: {theme: [i, j]}}, matches, unseen, reg, readyAt, fr}`. `fr` is how many friendly matches are left today. `day` is the theme of the day, `cup` the Cup's theme this
+  def: {f: {theme: [i, j]}}, matches, older?, unseen, reg, readyAt, fr}`. `fr` is how many friendly matches are left today; `older`, the time of the last match listed, when a match lost before it may still be avenged. `day` is the theme of the day, `cup` the Cup's theme this
   week. `season` is 0 in the preseason; `ends` is when this season (or the preseason) ends; `next` when the week turns. `me` is `{s, g, gn, w, l, d, st, sh, hi, tickets, toNext, pl, ls?, top, cd}`, already carried into
   this season (`cd` the whole design, every kind, as `ppCd` gives it): `pl` the group index it would start the next season in, `ls` how the last season it played ended. `matches` are the last 20, newest first, each
   `{id, t, role: 'a' | 'b', them: {nm, rg, u?, fk?, npc?}, res: 'w' | 'l' | 'd', sc: [mine, theirs], d: my Seals change,
@@ -1024,6 +1030,8 @@ with …". A challenge (`ch`): "Valoria (Mistral Sea) challenged Svoboda (Frostm
   `rv` (the id of a match lost) a revenge.
 - `ppFriendly {foe, th, p}` → `{match, fr}`: `match` as `ppPlay`'s, with `fr: 1` and no Seals; `fr` the friendly matches left
   today.
+- `ppLost {t?}` → `{rows, next}`: `rows` as `matches`, only those with `av`; `next` the `t` to go on from, 0 when the seven days
+  have been read.
 - `ppRank {g?, at?, after?, before?}` → `{g, k, at: 'me' | 'top' | 'after' | 'before', own, rows, up, down, n?, me: {s, g, tickets}}`:
   `g` the group (the player's own if none), opened at the player's own place (`at: 'me'`, their own ladder only) or at
   the top; `after` / `before` the row (`[Seals, id]`) a page goes on from. `rows` most Seals first (equal Seals by id),
