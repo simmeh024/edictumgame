@@ -331,7 +331,7 @@ check('Bland’s list: the friendly and the revenge, as it saw them', await unti
 { const { st } = await prp(A), side = (u, nm, o) => ({ u, nm, rg: 'meridian', s: 60, d: 0, g: 0, ...o }), b = db.batch(), M = { w: 0, th: st.day, c: [], sa: 1, sb: 3, win: 'b' };
   for (let i = 0; i < 20; i++) b.set(db.collection('ppMatch').doc('filler' + i), { ...M, t: st.now + 5000 + i, pl: [uids[0]], A: side(uids[0], 'Aland'), B: side('npc-filler', 'Filler', { npc: 1 }), npc: 1 });
   b.set(db.collection('ppMatch').doc('lostthreedaysago'), { ...M, t: st.now - 72 * H, pl: [uids[0], uids[1]], A: side(uids[0], 'Aland', { d: -12 }), B: side(uids[1], 'Bland', { d: 8 }), sc: 1 });
-  await b.commit(); await ladderSet(uids[0], { rvd: 0 }); }
+  await b.commit(); await db.doc('ppLadder/' + uids[0]).set({ rvd: 0 }, { merge: true }); }
 await fresh(A);
 check('a full list offers the older losses', await until(async () => (await text(A, '#prp-lost')) === 'Show older losses' && !(await A.$('.prf-old .prp-m')), 15000), await text(A, '.prf-old'));
 await A.click('#prp-lost');
@@ -340,7 +340,7 @@ await looks(A, 'revenge-older');
 await A.click('.prf-old [data-prp="rv"][data-id="lostthreedaysago"]');
 check('which goes over the three themes', await until(async () => /Your revenge: Bland/.test(await text(A, '.prl-chb')), 10000), await text(A, '.prp-week'));
 await A.click('[data-prp="ch-x"]');
-{ const b = db.batch(); for (const id of ['lostthreedaysago', ...Array.from({ length: 20 }, (_, i) => 'filler' + i)]) b.delete(db.collection('ppMatch').doc(id)); await b.commit(); await ladderSet(uids[0], { rvd: Math.floor((await prp(A)).st.now / (24 * H)) }); }
+{ const b = db.batch(); for (const id of ['lostthreedaysago', ...Array.from({ length: 20 }, (_, i) => 'filler' + i)]) b.delete(db.collection('ppMatch').doc(id)); await b.commit(); await db.doc('ppLadder/' + uids[0]).set({ rvd: Math.floor((await prp(A)).st.now / (24 * H)) }, { merge: true }); }
 await fresh(A);
 
 /* the draw: five nations of Paper, face down; the Lot turns one over (Bland, met today, is not among them: computer
