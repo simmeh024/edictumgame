@@ -60,7 +60,7 @@ test('the biggest upset: a win against a player’s nation the most Seals above,
 test('the day’s counters of a match: results, Seals both ways, promotions, upsets, the theme, the attacker’s group, and the flags the match cannot say', () => {
   const m = { t: now, th: 'legion', win: 'a', ch: 1, A: { u: 'a', s: 290, d: 34, up: 1, fw: 1 }, B: { u: 'b', s: 520, d: -12 } };
   const c = ppDayStat(m, { p1: true, nw: false, cap: false, sw: true, si: false });
-  assert.deepEqual(c, { m: 1, n: 0, ch: 1, aw: 1, bw: 0, dr: 0, ap: 34, am: 0, bp: 0, bm: 12, up: 1, fw: 1, us: 1, g: { 0: 1 }, th: { legion: 1 }, tw: { legion: 1 }, p1: 1, nw: 0, cap: 0, sw: 1, si: 0 });
+  assert.deepEqual(c, { m: 1, n: 0, ch: 1, rv: 0, aw: 1, bw: 0, dr: 0, ap: 34, am: 0, bp: 0, bm: 12, up: 1, fw: 1, us: 1, g: { 0: 1 }, th: { legion: 1 }, tw: { legion: 1 }, p1: 1, nw: 0, cap: 0, sw: 1, si: 0 });
   const npc = ppDayStat({ t: now, th: 'forum', win: 'b', npc: 1, A: { u: 'a', s: 1300, d: -9 }, B: { u: 'npc-x', s: 1300, d: 0, npc: 1 } });
   assert.deepEqual([npc.n, npc.bw, npc.am, npc.bp, npc.bm, npc.us, npc.g[4], npc.tw.forum], [1, 1, 9, 0, 0, 0, 1, 0], 'a computer nation: only the attacker’s Seals; never an upset');
   const draw = ppDayStat({ t: now, win: null, A: { s: 0, d: 0 }, B: { s: 0, d: 0 } });

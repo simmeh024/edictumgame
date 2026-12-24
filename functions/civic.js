@@ -1406,8 +1406,8 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
     // chosen, entering is a press or two; reports are rarer still
     ...(isCertamenOp(op) ? [['ct:' + uid, 20, 1 / 2]] : []), ...(op === 'ctReport' ? [['ctp:' + uid, 5, 1 / 10]] : []),
     // Par Pari (parpari.js): the page asks for its state when opened, a defence hand is a press or two; a match reads a
-    // group of the ladder, so ten at once and then one every three seconds (the day holds ten anyway)
-    ...(isParPariOp(op) ? [['pp:' + uid, 20, 1 / 2]] : []), ...(op === 'ppPlay' ? [['ppp:' + uid, 10, 1 / 3]] : []),
+    // group of the ladder, so ten at once and then one every three seconds (the day holds 50, and ten friendly ones)
+    ...(isParPariOp(op) ? [['pp:' + uid, 20, 1 / 2]] : []), ...(op === 'ppPlay' || op === 'ppFriendly' ? [['ppp:' + uid, 10, 1 / 3]] : []),
     // a page of the Book of Resolutions: ten at once, then one every five seconds
     ...(op === 'book' ? [['cbk:' + uid, 10, 1 / 5]] : []),
     // a line in the region chat: the transaction paces it exactly (regionchat.js); this only stops a flood before it reads

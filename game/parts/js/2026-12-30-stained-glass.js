@@ -11,7 +11,7 @@
      passport    in-heldup, ps-windowseat (vtSeat, from 0530)
      letters     lp-i-afternoon, ls-vt-bullseye, lg-vt-goodlight, lm-riverdawn
      money       cn-rosace, cx-glassthread (strip 6), cv-patron (a portrait, the first one sold), cm-goldruby, cs-lancet
-     portraits   rp-halo (headwear 46) and rp-rosespecs (detail 36)
+     portraits   rp-halo (headwear 49) and rp-rosespecs (detail 36)
      newer parts np-leadlight (CSS), mo-earthlight, pb-tortoisehare, pb-mothlamp, pb-peacock (functions/parpari-core.js)
      an office   of-chapel (src/office/decor.json, 1130)
    What must be there the moment a nation is drawn is here, made from numbers with the Floating World Pack's kit (FWK) and the
@@ -343,9 +343,9 @@ dmStampN=(f=>function(n,lm,t){
   vtArt();const nm=String(n&&n.name||'').toUpperCase().slice(0,18),w=Math.min(17,196/(Math.max(1,nm.length)*.86));
   return f.call(this,n,'lm-flag',t).replace('dm-pm lm-flag','dm-pm lm-riverdawn').replace(/<span class="dm-pm-st"><span class="dm-pm-in">[\s\S]*?<small>POSTAGE<\/small><\/span><\/span>/,()=>`<span class="dm-pm-st"><svg viewBox="0 0 300 238" aria-hidden="true"><text x="27" y="${VTK.q(209.5+w*.36)}" font-family="'Bodoni Moda',Georgia,serif" font-weight="700" font-size="${VTK.q(w)}" letter-spacing="1.2" fill="#fff1c8">${esc(nm)}</text></svg></span>`);})(dmStampN);
 
-/* ── 23. Rose-Tinted Spectacles (detail 36), every pane of them rose; 24. the Borrowed Halo (headwear 46): a hoop on a wire, a peg at
+/* ── 23. Rose-Tinted Spectacles (detail 36), every pane of them rose; 24. the Borrowed Halo (headwear 49): a hoop on a wire, a peg at
    the collar, and the ticket still on it ── */
-const VT_W=46,VT_X=36;
+const VT_W=49,VT_X=36;
 if(PT_ROW_BY.w&&Array.isArray(PT_ROW_BY.w[2])&&PT_ROW_BY.w[2].length===VT_W)PT_ROW_BY.w[2].push('Borrowed halo');
 if(PT_ROW_BY.x&&Array.isArray(PT_ROW_BY.x[2])&&PT_ROW_BY.x[2].length===VT_X)PT_ROW_BY.x[2].push('Rose-tinted spectacles');
 PT_SHOP['w'+VT_W]='rp-halo';PT_SHOP_BY['rp-halo']='w'+VT_W;PT_SHOP['x'+VT_X]='rp-rosespecs';PT_SHOP_BY['rp-rosespecs']='x'+VT_X;

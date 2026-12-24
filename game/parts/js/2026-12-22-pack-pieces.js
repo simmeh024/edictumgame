@@ -21,7 +21,7 @@ const PK_MED=new Set(['scene:medpack','dome:mo-cathedral','pin:pn-keep','card:ma
 const PK_FW=new Set(['scene:floatpack','dome:mo-moonrabbits','pin:pn-pagoda','card:sea','wax:knot','post:crane',...['cloud','dusk','reeds','tuft'].map(k=>'paper:'+k)]);
 const PK_SQ=new Set(['scene:banqpack','dome:mo-cheesemine','pin:pn-statecake','card:table','wax:tart','post:trolley',...['board','title','bell','cook','ledge','head','frame','drop','cord'].map(k=>'paper:'+k)]);
 const PK_VT=new Set(['scene:glasspack','dome:mo-earthlight','pin:pn-glassspire','card:nave','wax:bull','post:river',...['gems','panel','banner','boss','donor','donorr','strip','cast'].map(k=>'paper:'+k)]);
-const pkMod=(kind,id)=>PK_VT.has(kind+':'+id)?vtArt():PK_SQ.has(kind+':'+id)?sqArt():PK_FW.has(kind+':'+id)?fwArt():PK_MED.has(kind+':'+id)?mdArt():PK_SAGA.has(kind+':'+id)?sgArt():PK_RETRO.has(kind+':'+id)?rtArt():PK_IDC.has(kind+':'+id)?idcArt():pkArt();
+let pkMod=(kind,id)=>PK_VT.has(kind+':'+id)?vtArt():PK_SQ.has(kind+':'+id)?sqArt():PK_FW.has(kind+':'+id)?fwArt():PK_MED.has(kind+':'+id)?mdArt():PK_SAGA.has(kind+':'+id)?sgArt():PK_RETRO.has(kind+':'+id)?rtArt():PK_IDC.has(kind+':'+id)?idcArt():pkArt();
 const PK_CARDS=new Set(['chart','delft','treasury','marble','stela','bestiary','midnight','ledger','atlas','civic'].map(k=>'cd-'+k));
 /* the pictures, or null while they are on their way (asked for once) */
 function pkArt(){
@@ -95,6 +95,8 @@ function pkBackSvg(w){try{const c=lzMod('ppcore');return c?c.ppPackBackSvg(w):''
 function pkBacks(){
   const t=shopNow();
   return SHOP_PRODUCTS.filter(p=>SHOP_IDS[p]&&p!=='vip').flatMap(p=>SHOP_IDS[p].filter(id=>UNLOCKS[id].k==='ppback').map(id=>({w:id.slice(3),p,own:shopOwns(p)||shopIncl(p),pack:(shopCatP(p)||{}).name||''})))
-    .filter(b=>b.own||shopSells(b.p)&&(b.p!=='founder'||t<shopUntil()));
+    .filter(b=>b.own||shopSells(b.p)&&(b.p!=='founder'||t<shopUntil()))
+    /* and the Club's rewards for a rank (2026-12-30-par-pari-club.js): the ones held, and this season's */
+    .concat(SHOP_IDS.ppclub.filter(id=>UNLOCKS[id].k==='ppback').map(id=>({w:id.slice(3),p:'ppclub',id,own:shopHeld(S.nation).includes(id),pack:'the Club'})).filter(b=>b.own||pclOn(b.id)));
 }
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.pk={art:pkArt,url:pkUrl,pin:pkPin,plate:pkPlate,backs:pkBacks,back:pkBackSvg,st:PKA,line:(m,by)=>rgcLine(m,false,by,'x',false,new Map())};}catch(e){}

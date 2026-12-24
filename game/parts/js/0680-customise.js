@@ -54,7 +54,7 @@ function czDock(n){
 }
 function czTryLine(){
   const t=SHOP.tryOn,u=t&&czU(t.id);if(!u)return '';const sh=shopIs(t.id);
-  return `<p class="cz-lv-try" role="status"><b>Trying on: ${esc(cap1(u.n))}.</b> <span>Only you see it, and nothing is saved.</span> ${sh?'<button type="button" class="linkish small" data-act="go" data-v="shop">See it in the Shop</button>':`<button type="button" class="linkish small" data-act="ux-unlock" data-id="${esc(t.id)}">${esc(uxUnlockInfo(t.id).label)}</button>`} <button type="button" class="linkish small" data-act="cz-try-off">Take it off</button></p>`;
+  return `<p class="cz-lv-try" role="status"><b>Trying on: ${esc(cap1(u.n))}.</b> <span>Only you see it, and nothing is saved.</span> ${sh&&u.src!=='ppclub'?'<button type="button" class="linkish small" data-act="go" data-v="shop">See it in the Shop</button>':`<button type="button" class="linkish small" data-act="ux-unlock" data-id="${esc(t.id)}">${esc(uxUnlockInfo(t.id).label)}</button>`} <button type="button" class="linkish small" data-act="cz-try-off">Take it off</button></p>`;
 }
 function czLiveBody(n){
   const t=CZ.hov||SHOP.tryOn,u=t&&czU(t.id),auto=u&&CZ_CTX_K[u.k],ctx=auto||CZ.ctx,c=cz(n),ep=czTitle(n);

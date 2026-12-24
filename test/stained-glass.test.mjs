@@ -131,8 +131,8 @@ test('the Chapel of Records in the catalogue: eight parts and six loose pieces, 
 
 test('the halo and the spectacles are pieces of the portrait, and the leader at the desk wears them too', () => {
   const core = JSON.parse(fs.readFileSync(new URL('leader-core.json', dir), 'utf8'));
-  assert.ok(core.w.length >= 47 && core.x.length >= 37); for (const p of [core.w[46], core.x[36]]) assert.ok(p.length > 400 && !/NaN|undefined/.test(p), 'its picture from above');
-  assert.ok(+(src.match(/w:num\(L\.w,0,(\d+)\)/) || [])[1] >= 47 && +(src.match(/x:num\(L\.x,0,(\d+)\)/) || [])[1] >= 37, 'the office takes them'); assert.ok(+(src.match(/OFC_V='(\d+)'/) || [])[1] >= 10, 'and an open game fetches the picture'); assert.ok(+(src.match(/OFC_DV='(\d+)'/) || [])[1] >= 13);
+  assert.ok(core.w.length >= 50 && core.x.length >= 37); for (const p of [core.w[49], core.x[36]]) assert.ok(p.length > 400 && !/NaN|undefined/.test(p), 'its picture from above');
+  assert.ok(+(src.match(/w:num\(L\.w,0,(\d+)\)/) || [])[1] >= 50 && +(src.match(/x:num\(L\.x,0,(\d+)\)/) || [])[1] >= 37, 'the office takes them'); assert.ok(+(src.match(/OFC_V='(\d+)'/) || [])[1] >= 11, 'and an open game fetches the picture'); assert.ok(+(src.match(/OFC_DV='(\d+)'/) || [])[1] >= 13);
 });
 
 /* Redecorate's own code, cut from the game as test/office-willow.test.mjs does; own: the nation holds the piece */

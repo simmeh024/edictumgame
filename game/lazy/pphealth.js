@@ -46,13 +46,13 @@
     const m = n(c.m), p = n(c.p1);
     return `<div class="adm-kpis">${[
       [big(m), 'Matches'], [big(p), 'Nations playing'], [big(c.nw), 'New to Par Pari'], [p ? (m / p).toFixed(1) : '–', 'Matches a nation'],
-      [pct(c.n, m), 'Against computer nations'], [pct(c.aw, m), 'Won by the attacker'], [big(c.cap), `Played all ${n(D.tickets)}`], [big(c.ch), 'Challenges']]
+      [pct(c.n, m), 'Against computer nations'], [pct(c.aw, m), 'Won by the attacker'], [big(c.cap), `Played all ${n(D.tickets)}`], [big(c.ch), 'Challenges'], [big(c.rv), 'Revenges'], [big(c.fr), 'Friendly matches, not in the matches']]
       .map(([v, l]) => `<div class="adm-kpi"><b class="num">${esc(String(v))}</b><span>${esc(l)}</span></div>`).join('')}</div>`;
   }
 
   function days(D) {
     const cols = [['m', 'Matches'], ['p1', 'Nations'], ['nw', 'New'], ['n', 'Against computer nations', c => `${big(c.n)} <span class="hint">${pct(c.n, c.m)}</span>`],
-      ['ch', 'Challenges'], ['sw', 'Swaps'], ['si', 'Stood in'], ['aw', 'Attacker won', c => pct(c.aw, c.m)], ['dr', 'Drawn'],
+      ['ch', 'Challenges'], ['rv', 'Revenges'], ['fr', 'Friendlies'], ['sw', 'Swaps'], ['si', 'Stood in'], ['aw', 'Attacker won', c => pct(c.aw, c.m)], ['dr', 'Drawn'],
       ['ap', 'Seals gained', c => big(n(c.ap) + n(c.bp) + n(c.ps))], ['am', 'Seals lost', c => big(n(c.am) + n(c.bm))], ['nt', 'Net', c => signed(net(c))], ['pc', 'Pots cashed in'],
       ['up', 'Promotions'], ['us', 'Upsets'], ['cap', `All ${n(D.tickets)}`]];
     return `<div class="tbl-wrap"><table class="tbl pphe-days"><thead><tr><th>Day (UTC)</th>${cols.map(([, l]) => `<th class="num">${esc(l)}</th>`).join('')}</tr></thead>

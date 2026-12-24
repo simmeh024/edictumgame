@@ -1,7 +1,7 @@
 /* ───────── Par Pari: the ranked head-to-head of every region (20 December 2026; docs/par-pari.md) ─────────
    Two nations from anywhere in the world each lay the two stats of the week's hand they think they win with, the Lot
    draws one more, and each card goes to the better number. Seals move Paper to Porphyry. The server decides every
-   match (functions/parpari.js, civic ops ppState, ppDefend, ppPlay, ppSeen and ppDesign) from both nations' saved records, so a
+   match (functions/parpari.js, civic ops ppState, ppDefend, ppPlay, ppFriendly, ppSeen and ppDesign) from both nations' saved records, so a
    nation defends with its defence hand while its player is away.
    The page (view parpari, under Abroad) is two lazy pages (docs/game-source.md › Lazy pages): ppcore, the rules
    (written from functions/parpari-core.js, which the server runs, by node tools/pp-lazy.mjs) and parpari, the drawing
@@ -15,9 +15,10 @@
    counted (pos, when: posAt) and the record page open (rec); the theme chosen for the next match (th), the three themes
    turned over (found, when: flip), the theme whose defence is being chosen (defTh), the defences' list open (defs) and
    the theme on the themes' board (bt); the ladders read (lad: {group: {rows, up, down, n, own, at, t, busy, err}}), the
-   ladder to open at the player's row (ladTo: its group + 1) and the challenge on its way (ch: the row challenged). */
-const PRP={st:null,at:0,err:'',loading:false,busy:'',msg:'',pick:[],match:null,mine:'a',show:0,tick:0,after:null,dealt:-1,dealtAt:0,peek:false,peekAt:0,seen:false,past:'',how:false,studio:false,cdd:null,newTop:0,tu:null,
-  boards:false,bv:'world',bg:-1,bd:{},pos:null,posAt:0,posW:-1,rec:false,th:'',found:false,defTh:'',flip:0,defs:false,bt:'',lad:{},ladTo:0,ch:null};
+   ladder to open at the player's row (ladTo: its group + 1) and the nation the player picked itself (ch: the row challenged; k 'fr' a friendly match, k 'rv' a revenge);
+   want: a friendly match asked for on a nation's page (prpFriend), taken up once the page has the server's state. */
+const PRP={st:null,lost:null,at:0,err:'',loading:false,busy:'',msg:'',pick:[],match:null,mine:'a',show:0,tick:0,after:null,dealt:-1,dealtAt:0,peek:false,peekAt:0,seen:false,past:'',how:false,studio:false,cdd:null,newTop:0,tu:null,
+  boards:false,bv:'world',bg:-1,bd:{},pos:null,posAt:0,posW:-1,rec:false,th:'',found:false,defTh:'',flip:0,defs:false,bt:'',lad:{},ladTo:0,ch:null,want:null};
 LZ_API.ppcore=()=>({});
 LZ_API.parpari=()=>({S,PRP,REG,UI_D,lang:()=>uiLang(),esc,ordinal,regName,rel,fmtDate,
   render:(...a)=>render(...a),toast:(...a)=>toast(...a),cbCall:(...a)=>cbCall(...a),alErrText,lzMod,
@@ -25,7 +26,7 @@ LZ_API.parpari=()=>({S,PRP,REG,UI_D,lang:()=>uiLang(),esc,ordinal,regName,rel,fm
   flagOf:(f,nm)=>flagSVG(f,'Flag of '+nm),flagOfKey:(...a)=>prpFlagKey(...a),ppc:typeof ppcLend==='function'?ppcLend():null,rungs:typeof pruLend==='function'?pruLend():null,
   awayClear:()=>ppAwayClear(),myAlly:()=>prpMyAlly(),themes:tr=>pptSync(tr),npcFlag:id=>prpNpcFlag(id),prest:id=>prpPrest(id),
   honours:h=>ppoSync(h),achs:()=>ppoRows(),achGo:id=>ppoGo(id),
-  packBacks:()=>pkBacks()});
+  packBacks:()=>pkBacks(),packWins:()=>pclWins(),club:()=>pclMod(),gold:k=>pclMark(k),winArt:pclWinArt});
 /* a nation's Currency Prestige as the region's Bureau of Exchange rates it (its union's, cuE), for the places on the Currency Prestige card; null until rated */
 function prpPrest(id){try{if(typeof cuLoad==='function')cuLoad();const e=typeof cuE==='function'&&id?cuE(id):null;return e&&Number.isFinite(+e.p)?+e.p:null;}catch(e){return null;}}
 /* a computer nation's flag, from any region's (Par Pari meets them from every open region, the draw and the match) */
@@ -36,6 +37,11 @@ function prpNpcFlag(id){
 }
 /* a nation's flag by its chatFlags key, the way the chat draws them (fetched once, then drawn again: rgcFkHeard below) */
 function prpFlagKey(fk,nm){const fl=fk?rgcFl({fk}):'';return fl?rgwFlag(fl,nm):'';}
+/* another nation's page: a friendly match against it (docs/par-pari.md › Friendly matches), an ally or not */
+function prpFriendBtn(x){return x&&x.n&&!x.npc&&!x.me&&!x.prev&&x.id!==S.uid&&S.mode==='world'&&S.nation&&!S.nation.npc&&!OBS?`<button class="btn ghost" data-act="prp-friend" data-id="${esc(x.id)}">Par Pari friendly</button>`:'';}
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="prp-friend"]');if(!el)return;
+  const x=findNation(el.dataset.id);if(!x||x.npc||OBS)return;
+  PRP.want={u:x.id,nm:x.n.name,rg:x.n.reg||REG.id};go('parpari');});
 EXT_PAGES.push('parpari');NAV_LABELS.parpari='Par Pari';
 (()=>{const g=NAV_GROUPS.find(x=>x.k==='abroad');if(g&&!g.v.includes('parpari')){const i=g.v.indexOf('certamen');g.v.splice(i<0?g.v.length:i+1,0,'parpari');}})();
 NAV_WORDS.parpari='par pari ranked head to head versus match duel cards hand seals paper parchment vellum bronze marble gold porphyry ladder league compete every region';
@@ -84,6 +90,7 @@ HELP_SUM.parpari='The ranked head-to-head of every region: the week’s hand, pi
 HELP_FOR.parpari='parpari';
 HELP_EXT.push({k:'parpari',t:'Par Pari',body:()=>`<p><b>Par Pari</b> (<i>par pari refertur</i>: like for like) puts your nation head to head with another, from any region. Every week has one hand of five cards, the same for every nation. Each card is one of your stats, with a face: <b>Most</b> (the higher number wins) or <b>Least</b> (the lower number wins). A gold edge means winning it is a good thing, a red edge a bad thing, a purple edge a stance that is neither.</p>
   <p>Pick the two cards you think your nation wins with and press Play. The server finds a nation of your own group, never one of your own alliance or one you met today. Its two cards are its defence hand, which plays for it while its player is away. The Lot draws one more card from the rest. Each card is a point for the better number; a level match goes to sudden death.</p>
-  <p>A win earns Seals, more against a nation above you; a loss costs Seals. Everyone starts in Paper and climbs through Parchment, Vellum, Bronze, Marble and Gold to Porphyry, three divisions to each group but the last. You can play ten ranked matches a day (UTC). Every result is shown in the Par Pari chat.</p>
+  <p>A win earns Seals, more against a nation above you; a loss costs Seals. Everyone starts in Paper and climbs through Parchment, Vellum, Bronze, Marble and Gold to Porphyry, three divisions to each group but the last. You can play 25 ranked matches a day (UTC), and 25 more come at 12:00 UTC. Every ranked result is shown in the Par Pari chat.</p>
+  <p>Once a day you may take <b>revenge</b> on a nation that beat you in the last seven days, even one you met today. A <b>friendly match</b> moves no Seals and is open to every nation, your allies too: press Friendly on a ladder, or Par Pari friendly on a nation’s page.</p>
   <p>The week turns on Monday at 00:00 UTC. Par Pari plays a preseason until Season I starts on Thursday 28 January 2027; from then on a season lasts a month, and each one starts every nation again in Paper, Parchment or Vellum by the group it ended the last one in.</p>`});
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.parpari=()=>({PRP,PP_AWAY,ppAwayText,mods:()=>({core:lzMod('ppcore'),ui:lzMod('parpari')})});}catch(e){}

@@ -394,7 +394,7 @@ function shopFineryHTML(n){
   const anyHeld=Object.values(SHOP_IDS).flat().some(id=>mine.has(id));
   /* the Shop's pieces, and those earned elsewhere that have no other place to be worn (FINERY_MORE: Par Pari's crates) */
   const more=typeof FINERY_MORE!=='undefined'?FINERY_MORE.filter(id=>UNLOCKS[id]):[];
-  for(const [k,kind,title,hint] of rows){const ids=[...new Set([...Object.values(SHOP_IDS).flat(),...more])].filter(id=>UNLOCKS[id].k===kind);if(!ids.length)continue;
+  for(const [k,kind,title,hint] of rows){const ids=[...new Set([...Object.values(SHOP_IDS).flat(),...more])].filter(id=>UNLOCKS[id].k===kind&&(UNLOCKS[id].src!=='ppclub'||mine.has(id)||pclOn(id)));if(!ids.length)continue;
     /* the founder's badge is always worn (cz): nothing to choose, so it says so */
     if(k==='bg'&&mine.has('bg-founder')){body+=`<h3 class="sub-h">${title}</h3><p class="cz-fixed">${FOUNDER_PILL}<span class="hint">Always shown beside your nation’s name, as a thank-you for founding Edictum: on its card, in the map’s hover card, in Messages, on the region board and in the Assembly.</span></p>`;continue;}
     const none=k==='cd'?shopCardMini(n,''):k==='te'||k==='tb'?ctgLandSVG(n,{mini:1}):k==='np'?`<b>${esc(n.name)}</b>`:'<span class="cz-none">None</span>';
