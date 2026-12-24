@@ -61,6 +61,8 @@ async function look([theme, viewport, tag, name]) {
   const set = f => page.evaluate(({ f, NOW, DAY }) => { const G = window.__game, H = window.EDICTUM_PROBE.pcl.shop(), PRP = window.EDICTUM_PROBE.parpari().PRP; new Function('G', 'H', 'PRP', 'NOW', 'DAY', f)(G, H, PRP, NOW, DAY); window.EDICTUM_PROBE.pcl.enumShop(); G.render(); }, { f, NOW, DAY });
 
   /* the switch */
+  /* on screen first: off screen it is not drawn (content-visibility), and innerText reads what is drawn */
+  await page.evaluate(() => document.querySelector('.pru-road').scrollIntoView()); await page.waitForTimeout(300);
   check(`${tag}: the switch above the road: nine free ones won, nine to unlock`, /For everyone 9 of 18 yours/.test(await text('.crm-sw')) && /Chancery Club 9 to unlock/.test(await text('.crm-sw')) && (await page.$$('.pru-road .pru-r')).length === 18, await text('.crm-sw'));
   await shot('switch', '.pru-road');
   await press('[data-prp="club"][data-k="side"][data-v="1"]');

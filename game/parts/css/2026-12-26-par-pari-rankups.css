@@ -34,6 +34,10 @@
 @keyframes pru-pet{0%{transform:translate(0,-14px) rotate(0)}25%{transform:translate(14px,95px) rotate(80deg)}50%{transform:translate(-6px,210px) rotate(170deg)}75%{transform:translate(12px,322px) rotate(255deg)}100%{transform:translate(-2px,436px) rotate(350deg)}}
 @media (prefers-reduced-motion:reduce){.pru-fl{animation:none}.pru-pets{display:none}}
 :root[data-motion="reduce"] .pru-fl{animation:none}:root[data-motion="reduce"] .pru-pets{display:none}
+/* in the list of rewards they move in the picture pointed at: Season I's has 19 flames and five petals in pictures an inch
+   wide, and each had its picture painted again at every frame, over half a second of work in every two on a desktop */
+.pru-road .prc-pic :is(.pru-fl,.pru-pet){animation-play-state:paused}
+.pru-road button:is(:hover,:focus-visible) .prc-pic :is(.pru-fl,.pru-pet){animation-play-state:running}
 
 /* Par Pari: the wooden sword beside the name of a nation that reached Porphyry in the preseason */
 .pru-sw{display:inline-flex;vertical-align:-3px;margin-left:4px;color:#8a5a2b}.pru-sw svg{width:15px;height:15px}
@@ -59,6 +63,7 @@
 .prs{position:relative;overflow:hidden;isolation:isolate;color:#fbeed6;background:#2a190d;text-align:center}.prs-1{background:#24160b}.prs-2{background:#17100d}
 .prs>*{position:relative;z-index:1}
 .prs>.prs-bg{position:absolute;z-index:-1;left:50%;top:0;width:760px;height:340px;max-width:none;margin-left:-380px}
+.prs-fire>.pru-fl{position:absolute;width:10.8px;height:18.3px;overflow:visible}
 .prs>.prs-f{--w:clamp(84px,25%,158px);position:absolute;z-index:0;top:240px;width:var(--w);height:auto;aspect-ratio:124/108;transform:translateY(-97%)}
 .prs>.prs-l{left:max(2px,calc(50% - 268px))}.prs>.prs-r{right:max(2px,calc(50% - 268px))}
 .prs::after{content:'';position:absolute;z-index:1;left:0;right:0;bottom:0;height:7px;background:repeating-linear-gradient(115deg,#e2c48a 0 5px,#a47a3e 5px 7px,#5a3a18 7px 9px)}
@@ -107,6 +112,13 @@
 .pru-bg .pru-got{max-height:none}
 
 /* the road: the season's stage over it, a bar from the first rank to the last, a panel for each group */
+/* drawn when they come near the window (0010-layout.css says how it works), some 2,400 of the page's 3,100 elements; until
+   then each keeps about its own height, so the page does not move as they are */
+@supports (content-visibility:auto) and (overflow-clip-margin:1px){
+  .pru-road{content-visibility:auto;contain-intrinsic-size:auto 1085px}.prc-crates{content-visibility:auto;contain-intrinsic-size:auto 362px}
+  @media (max-width:640px){.pru-road{contain-intrinsic-size:auto 1724px}.prc-crates{contain-intrinsic-size:auto 573px}}
+  html.cv-full :is(.pru-road,.prc-crates){content-visibility:visible}
+}
 .pru-road{margin:18px 0;border:1px solid var(--rule);border-radius:16px;overflow:hidden;background:var(--sheet-2,var(--sheet))}
 .prs-head{padding:20px 22px 22px;text-align:left;min-height:104px}
 .prs.prs-head>.prs-bg{top:auto;bottom:-98px}.prs.prs-head>.prs-f{--w:104px;top:auto;bottom:4px;transform:none}.prs.prs-head>.prs-l{left:auto;right:118px}.prs.prs-head>.prs-r{right:14px}

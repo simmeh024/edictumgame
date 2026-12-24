@@ -26,7 +26,26 @@ LZ_API.parpari=()=>({S,PRP,REG,UI_D,lang:()=>uiLang(),esc,ordinal,regName,rel,fm
   flagOf:(f,nm)=>flagSVG(f,'Flag of '+nm),flagOfKey:(...a)=>prpFlagKey(...a),ppc:typeof ppcLend==='function'?ppcLend():null,rungs:typeof pruLend==='function'?pruLend():null,
   awayClear:()=>ppAwayClear(),myAlly:()=>prpMyAlly(),themes:tr=>pptSync(tr),npcFlag:id=>prpNpcFlag(id),prest:id=>prpPrest(id),
   honours:h=>ppoSync(h),achs:()=>ppoRows(),achGo:id=>ppoGo(id),
-  packBacks:()=>pkBacks(),packWins:()=>pclWins(),club:()=>pclMod(),gold:k=>pclMark(k),winArt:pclWinArt});
+  packBacks:()=>pkBacks(),packWins:()=>pclWins(),club:()=>pclMod(),gold:k=>pclMark(k),winArt:pclWinArt,
+  keep:(k,h)=>prpKeep(k,h)});
+/* The rank-up rewards and the crates are some 240 KB of drawings, five sixths of the page's markup, and seldom change, while
+   the page is drawn again at every press. So the page as drawn holds an empty place for each (prpKeep) with the number of
+   its last change, filled once the page is drawn (prpKeepFill, before anything is measured or scrolled) and not compared
+   with the next drawing (rpOwn). A new number has the part patched as the page is (rpKids), so what did not change in it,
+   and the focus on it, stays. */
+const PRP_KEEP={};
+function prpKeep(k,h){
+  const o=PRP_KEEP[k]||(PRP_KEEP[k]={h:'',key:'',n:0});
+  if(o.h!==h){const key=renderKey(h);if(o.key!==key){o.key=key;o.n++;}o.h=h;}
+  return `<div class="prp-keep" data-prpk="${k}" data-prpn="${o.n}"></div>`;
+}
+function prpKeepFill(){
+  for(const el of document.querySelectorAll('.prp-keep')){const o=PRP_KEEP[el.dataset.prpk];let b=el.firstElementChild;if(!o||b&&el._pn===o.n)continue;
+    const h=gamesLocal(o.h);el._pn=o.n;el.dataset.prpn=o.n;
+    if(b)try{const t=document.createElement('template');t.innerHTML=h;rpKids(b,t.content);continue;}catch(e){b.remove();}
+    b=document.createElement('div');b.className='prp-kept';b.innerHTML=h;el.appendChild(b);}
+}
+initMaps=(f=>function(){if(S.view==='parpari')try{prpKeepFill();}catch(e){}return f.apply(this,arguments);})(initMaps);
 /* a nation's Currency Prestige as the region's Bureau of Exchange rates it (its union's, cuE), for the places on the Currency Prestige card; null until rated */
 function prpPrest(id){try{if(typeof cuLoad==='function')cuLoad();const e=typeof cuE==='function'&&id?cuE(id):null;return e&&Number.isFinite(+e.p)?+e.p:null;}catch(e){return null;}}
 /* a computer nation's flag, from any region's (Par Pari meets them from every open region, the draw and the match) */

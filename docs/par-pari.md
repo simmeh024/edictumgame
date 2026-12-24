@@ -1020,6 +1020,27 @@ After the third, **You know the ropes** sums up the real thing (two cards each a
 the Card Studio). Each practice can be played again (a new seed). How far the player got, and a Not now, are kept in
 the browser (`localStorage` `edictum.prp.tu.<uid>`: `{n, off?}`), so another device offers it again.
 
+## Drawn quickly (24 December 2026)
+
+The page is some 3,100 elements and 290 KB of markup, five sixths of it the rank-up rewards and the crates, and it is
+drawn again at every press, save and turn of a card. What keeps that light:
+
+- **Kept parts.** `roadHtml` and `cratesHtml` are handed over with `far(k, html)` (`prpKeep` in
+  `game/parts/js/2026-12-20-par-pari.js`): the page as drawn holds an empty place (`.prp-keep`) with the number of the
+  part's last change, `prpKeepFill` fills it right after the drawing, and the redraw does not compare what is in it
+  (`rpOwn`). A part that did change is patched where it stands.
+- **Out of sight, not laid out.** `.pru-road` and `.prc-crates` have `content-visibility: auto`, and are laid out ahead
+  as the reader nears them (`CVA_IN` in `game/parts/js/1200-scroll-speed.js`). Until then each keeps about its own height
+  (`contain-intrinsic-size`: change it when a part grows a lot). A browser test brings them on screen before it reads their
+  `innerText`, which is empty while they are not drawn, or presses something in them by force.
+- **The same page twice is the same markup.** A card's picture keeps its ids from one drawing to the next (`artId`), so
+  the game's "nothing changed" check holds with a hand on the page. A new drawing with ids of its own needs the same, or a
+  prefix `renderKey` knows.
+- **The torches' flames** are small drawings over the stage (`.prs-fire`), not parts of the big one, so that a flame
+  moving does not have the whole stage painted again. In the rewards' small pictures flames and petals rest until pointed at.
+- **No rule with `:has()` may style just anything** (`.a:has(.b) > *`): with one such rule in the game, every change on any
+  page had every element of it restyled. `test/has-subject.test.mjs` holds every stylesheet to it.
+
 ## Where things live
 
 - `functions/parpari-core.js`: the rules, no Firebase: the deck, the themes, a match, Seals and groups.
