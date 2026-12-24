@@ -90,7 +90,7 @@ test('the server\'s own timers take their spans from the caller\'s world', async
   assert.equal(await asCaller(test1, () => bqMinMs(work, false, callerMs)), bqMinMs(work, false) / FR_SPEED, 'asked as a test account');
   assert.equal(await asCaller(real, () => bqMinMs(work, false, callerMs)), bqMinMs(work, false), 'and whole for a real one');
   assert.equal(bqMinMs(work, true, span), Math.round(BQ_QUICK_MS / FR_SPEED), 'one of the first three buildings with it');
-  assert.match(read('functions/civic.js'), /cap, callerMs\)/, 'the save asks the queue with the caller\'s own span');
+  assert.match(read('functions/civic.js'), /BQ_BASE, callerMs\)/, 'the save asks the queue with the caller\'s own span');
 });
 
 test('the game keeps the server\'s clock, to the number', () => {
