@@ -810,14 +810,14 @@ test('the State Banquet Pack: €1.99 and all thirty-two of its pieces held, the
   await rejects(call(p, { step: 'checkout', product: 'banqpack' }), 'owned');
 });
 
-test('the Stained Glass Pack: €1.99 and all thirty-two of its pieces held, the office and the anthem style on the finery list the server asks', async () => {
-  const S = CATALOGUE.products.glasspack; assert.equal(S.amount, 199); assert.equal(S.grants.length, 32); assert.ok(S.optional && S.giftable);
+test('the Stained Glass Pack: €1.99 and all thirty-five of its pieces held, the office and the three card backs on the finery list the server asks', async () => {
+  const S = CATALOGUE.products.glasspack; assert.equal(S.amount, 199); assert.equal(S.grants.length, 35); assert.ok(S.optional && S.giftable);
   const p = await player(), c = await call(p, { step: 'checkout', product: 'glasspack' });
   assert.ok(!((await finery(p.uid)) || { c: [] }).c.includes('cv-patron'), 'nothing before it is paid');
   await hook('transaction.completed', pay(c.txn));
   const f = (await finery(p.uid)).c;
   for (const id of S.grants) assert.ok(f.includes(id), id + ' is held');
-  assert.ok(f.includes('of-chapel') && f.includes('cv-patron'), 'what the office and functions/civic.js look for');
+  assert.ok(f.includes('of-chapel') && ['pb-tortoisehare', 'pb-mothlamp', 'pb-peacock'].every(id => f.includes(id)), 'what the office and functions/parpari-core.js look for');
   await rejects(call(p, { step: 'checkout', product: 'glasspack' }), 'owned');
 });
 
