@@ -184,6 +184,15 @@ try {
     check('an edict about a mental health crisis is not marked as the game’s Crisis', !!st && /crisis training/.test(st.story) && st.inStory === 0 && !st.all.includes('crisis'), JSON.stringify(st && st.all));
     check('the veto under the same edict still explains itself', !!st && st.all.includes('veto'), JSON.stringify(st && st.all));
     await page.screenshot({ path: path.join(OUT, 'help-story-edict.png') });
+    // what a captured city's answers do to its people is a line of text, in one piece (VIT-GYTHR: it was drawn as the
+    // passport's round button, and the marked "loyalty", a minister's in the glossary, cut it into three columns)
+    await desk('cc-mayor');
+    const note = await until(() => page.evaluate(() => {
+      const p = [...document.querySelectorAll('.paper.edict .people-note')].find(e => /loyalty starts near 35/.test(e.textContent));if (!p) return null;
+      const c = getComputedStyle(p);return { text: p.textContent, display: c.display, border: c.borderTopWidth, radius: c.borderTopLeftRadius, kids: p.childElementCount, gap: Math.round(p.getBoundingClientRect().top - p.previousElementSibling.getBoundingClientRect().bottom), notes: document.querySelectorAll('.paper.edict .people-note').length };
+    }), 15000);
+    check('a captured city’s note is a plain line of text, in one piece, clear of the motion above it', !!note && note.display === 'block' && note.border === '0px' && note.radius === '0px' && note.kids === 0 && note.notes >= 4 && note.gap >= 6, JSON.stringify(note));
+    await page.screenshot({ path: path.join(OUT, 'help-people-note.png') });
     await desk('crs-glacier-lake', { cr: 1 });
     const cr = await until(async () => { const m = await marks(); return m.all.includes('crisis') && m; });
     check('a real crisis still has the word explained, in the game’s own line', !!cr && cr.inStory === 0, JSON.stringify(await marks()));

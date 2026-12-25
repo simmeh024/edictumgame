@@ -2,6 +2,7 @@
 // the war reports, the edicts' notes on people, loyalty badges, the attack panel, lost lands, the Nation page's card,
 // How to play, the People lens key and tip, and the Dispatch. Checked with the game's own code, cut from its source.
 // Run with: npm run test:fx
+import fs from 'node:fs';
 import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -54,7 +55,8 @@ test('every captured-city answer and every edict about places says what it does 
   for (const is of PPL) for (const o of is.o) if (Object.keys(o.e).some(k => /^pp[A-Z]/.test(k))) assert.ok(g.ppcOptNote(o, {}, { id: is.id }).length > 15, `${is.id}: ${Object.keys(o.e)}`);
   const ex = PPL.find(i => i.id === 'pp-expel').o.find(o => o.e.ppExpel);assert.match(g.ppcOptNote(ex, {}, { id: 'pp-expel' }), /About 1M people born elsewhere leave Kaltheim; 80% of them reach Avaria/);
   assert.equal(g.ppcOptNote({ e: { happy: 1 } }, {}, { id: 'other' }), '');
-  assert.match(SEC, /gmbOdds=\(f=>function\(o,n,x\)\{const h=f\.apply\(this,arguments\);try\{const t=ppcOptNote\(o,n\|\|S\.nation,x\);if\(t\)return h\+`<p class="hint pp-opt">/);
+  g.ppHex = () => 0;for (const o of CCL[0].o) assert.doesNotMatch(g.ppcOptNote(o, {}, { id: CCL[0].id }), /\bits its\b/i, 'a city not counted yet');
+  assert.match(SEC, /gmbOdds=\(f=>function\(o,n,x\)\{const h=f\.apply\(this,arguments\);try\{const t=ppcOptNote\(o,n\|\|S\.nation,x\);if\(t\)return h\+`<p class="hint people-note no-gl">/);
 });
 
 test('the war reports count the people taken in and lost with land, and keep them through a reload', () => {
@@ -102,4 +104,21 @@ test('How to play, the lens key and tip, the attack card, lost lands and the Nat
   assert.match(SEC, /NATION_SECTIONS\.push\(nvTag\('people',\(x\)=>\{try\{return ppcWhereSection\(x\)\+ppcLostSection\(x\);\}catch\(e\)\{return '';\}\}\)\);/);
   assert.match(SEC, /return h\.replace\(\/\(<div><dt>Population<\\\/dt><dd>\[\\s\\S\]\*\?<\\\/dd><\\\/div>\)\/,'\$1'\+r\);/, 'a factbook row after Population');
   for (const k of ['People living here', 'Yours if you take it', 'Loyalty to start', 'Counted into your census', 'may still lose today']) assert.ok(SEC.includes(k), k);
+});
+
+/* VIT-GYTHR: this section's note, bar and swatch were called pp-opt, pp-bar and pp-sw, as the passport designer's button,
+   bar and colour already were. The note stood in a round button, cut into columns; the passport's bar was 14 px high */
+test('the passport and the people of the place share no class', () => {
+  const dir = new URL('../game/parts/css/', import.meta.url), where = new Map();
+  for (const f of fs.readdirSync(dir)) {
+    const css = fs.readFileSync(new URL(f, dir), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const [, sel, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (/^\s*animation:none!important;?\s*$/.test(body)) continue;   // the reduced-motion lists name any class
+      for (const s of sel.split(',')) { const m = s.trim().match(/^\.(pp-[\w-]+)$/);if (m) where.set(m[1], (where.get(m[1]) || new Set()).add(f)); }
+    }
+  }
+  assert.ok(where.has('pp-opt') && where.has('pp-bar') && where.has('pp-sw') && where.has('pp-home-banner'), 'the rules are read');
+  for (const [c, files] of where) assert.equal(files.size, 1, `.${c} is styled in ${[...files].join(' and ')}: one of them needs a name of its own`);
+  for (const c of ['pp-opt', 'pp-bar', 'pp-sw']) assert.doesNotMatch(SEC, new RegExp(`class="[^"]*\\b${c}\\b`), c + ' is the passport’s');
+  assert.match(src, /<p class="hint people-note ck-opt">/, 'the Hall of Keys’ note beside it');
 });

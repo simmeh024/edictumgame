@@ -54,7 +54,7 @@ function ckOptNote(o,n,x){
   if(!x||!n||!ckKeeps(x.id,o))return '';const k=cqHeld(n),m=cqCap(n);
   return k>=m?`No room: you hold ${k} of ${m} captured cities. ${ckAdvice(n)} Until then this edict waits.`:`Your captured cities: ${k} of ${m}, ${k+1} with this one.`;
 }
-gmbOdds=(f=>function(o,n,x){const h=f.apply(this,arguments);try{const t=ckOptNote(o,n||S.nation,x);if(t)return h+`<p class="hint pp-opt ck-opt">${esc(t)}</p>`;}catch(e){}return h;})(gmbOdds);
+gmbOdds=(f=>function(o,n,x){const h=f.apply(this,arguments);try{const t=ckOptNote(o,n||S.nation,x);if(t)return h+`<p class="hint people-note ck-opt">${esc(t)}</p>`;}catch(e){}return h;})(gmbOdds);
 answer=(f=>function(id,o,how){
   const is=S.nation&&!(how&&how.cab)?ISSUE_BY_ID[id]:null;
   if(is&&ckKeeps(id,is.o&&is.o[o])){const full=cqFull(S.nation);if(full){toast(full+' The edict stays on your desk.');return;}}
