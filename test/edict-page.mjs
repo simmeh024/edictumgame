@@ -96,6 +96,7 @@ async function desktop() {
   const A = await page.evaluate(() => ({ hash: location.hash, h1: document.querySelector('main h1').textContent, on: [...document.querySelectorAll('.est-row .issue-title')].map(x => x.textContent), fin: [...document.querySelectorAll('.est-fin .issue-title')].map(x => x.textContent), nx: document.querySelector('.est-rows').innerText }));
   check(`${tag}: More stories opens all of them, ongoing and finished`, A.hash === '#stories' && A.h1 === 'Stories' && ['The River Next Door', 'Gerald', 'Lending Goats'].every(t => A.on.includes(t)) && A.fin.includes('The King in the Orchard') && /Chapter 4 arrives in about 5 h/.test(A.nx), A);
   await X.shot('stories');
+  check(`${tag}: Stories opens from the Edicts page, not from the menu`, await page.evaluate(() => !document.querySelector('.nav-btn[data-v="stories"]')));
   await page.click('.est-row:has-text("The River Next Door") .est-op'); await until(() => page.$('.est-page'));
   const P = await page.evaluate(() => ({ hash: location.hash, li: document.querySelectorAll('.est-tl>li').length, t: document.querySelector('.est-page').innerText }));
   check(`${tag}: a story’s own page tells its chapters, what was decided and what is next`, P.hash === '#stories/ch-river-1' && P.li >= 3 && /2 of 5 chapters decided/.test(P.t) && /Chapter 3 is waiting for you/.test(P.t), P);

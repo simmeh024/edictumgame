@@ -246,6 +246,10 @@ resultView=(f=>function(){
 
 /* ── the page of all the stories, and a story's own ── */
 EXT_PAGES.push('stories');NAV_LABELS.stories='Stories';NAV_PARENT.stories='issues';
+/* its icon where pages are listed: a book lying open */
+NAV_ICONS.stories=NAV_SVG('<path d="M12 6.8C10 5.3 7 4.8 3.5 5.2v13c3.5-.4 6.5.1 8.5 1.6 2-1.5 5-2 8.5-1.6v-13C17 4.8 14 5.3 12 6.8Z"/><path d="M12 6.8v13M6.3 9.3c1.2 0 2.2.2 3.1.6M6.3 12.7c1.2 0 2.2.2 3.1.6M17.7 9.3c-1.2 0-2.2.2-3.1.6M17.7 12.7c-1.2 0-2.2.2-3.1.6"/>');
+/* never in the menu itself: the Edicts page leads to it */
+navGroups=(f=>function(){return f.apply(this,arguments).map(g=>({...g,items:g.items.filter(([v])=>v!=='stories')})).filter(g=>g.items.length);})(navGroups);
 VIEWS_EXT.stories=now=>storiesView(now||Date.now());
 VIEW_HASH_FN.stories=()=>'stories'+(S.story?'/'+S.story:'');
 uxHashView=(f=>function(h){const m=/^stories(?:\/([\w-]{1,40}))?$/.exec(h||'');if(m){S.story=m[1]||null;return 'stories';}return f.apply(this,arguments);})(uxHashView);
