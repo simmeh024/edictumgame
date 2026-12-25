@@ -19,7 +19,7 @@ async function quiet(uid) {
 }
 
 /* the older build: this one's script without the Gold Mine and without a word about bv */
-const dir = new URL('../public/assets/', import.meta.url), file = fs.readdirSync(dir).find(f => /^game\.[0-9a-f]+\.js$/.test(f)), now = fs.readFileSync(new URL(file, dir), 'utf8');
+const dir = new URL('../public/assets/', import.meta.url), file = fs.readdirSync(dir).find(f => /^game-test\.[0-9a-f]+\.js$/.test(f)), now = fs.readFileSync(new URL(file, dir), 'utf8');
 const id = (now.match(/,bv:([\w$]+),ready:/) || [])[1];
 let cut = 0;
 const older = now.replaceAll(`,bv:${id},`, () => (cut++, ',')).replace(/[\w$]+(?:\.[\w$]+)*\.bv=(?:[\w$]+\([\w$]+\)|[\w$]+)/g, () => (cut++, '0')).replace(/\bgoldmine:\{n:"Gold Mine"/, () => (cut++, 'zzmine:{n:"Gold Mine"'));

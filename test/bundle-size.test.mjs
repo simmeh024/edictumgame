@@ -94,6 +94,7 @@ test('a build folder is measured by its names without fingerprints, the SDK as o
     put('index.html', '<!doctype html><title>Edictum</title>');
     put('assets/game.0123456789.js', code);
     put('assets/game.0123456789.js.map', '{}');
+    put('assets/game-test.0123456789.js', code); // the tests' copy, which no player downloads
     put('assets/fonts/cinzel.abcdefabcd.woff2', Buffer.alloc(3000, 7));
     put('vendor/firebase/12.19.0/firebase-app-compat.js', code);
     put('vendor/firebase/12.19.0/firebase-auth-compat.js', code);

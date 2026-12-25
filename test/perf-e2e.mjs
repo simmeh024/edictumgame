@@ -76,7 +76,7 @@ await until(()=>{const u=requests(B);return u.some(x=>x.includes('cdn.discordapp
 const urls=requests(B);
 check('download addresses keep Firebase’s path with the player ID masked',urls.includes('https://firestore.googleapis.com/v1/projects/demo-edictum/databases/(default)/documents/nations/*'),JSON.stringify(urls.filter(u=>/googleapis/.test(u))));
 check('another site’s address is its host alone',urls.includes('https://cdn.discordapp.com/')&&!urls.some(u=>u.includes('avatars')));
-check('the site’s own downloads are reported by path',urls.some(u=>u.startsWith(BASE+'/assets/game.')));
+check('the site’s own downloads are reported by path',urls.some(u=>u.startsWith(BASE+'/assets/game-test.')));
 await hide(B);
 await until(()=>traces(B).some(x=>x.name.startsWith('_wt_')),20000,500);
 const page=traces(B).find(x=>x.name.startsWith('_wt_'));
