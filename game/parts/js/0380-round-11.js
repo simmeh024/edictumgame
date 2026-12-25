@@ -597,8 +597,8 @@ function seaMemo(T,i){let m=SEA_MEMO.get(T);if(!m)SEA_MEMO.set(T,m=new Map());le
 function seaLinks(T,i){
   const ships=seaShips(T,i,Date.now()),k=RECL.sig+'|'+ships.join(';'),e=seaMemo(T,i);if(e.lk===k&&e.links)return e.links;
   const pid=landPatches(T,i),m=new Map(),add=(a,b)=>{if(a===b)return;let s=m.get(a);if(!s)m.set(a,s=new Set());s.add(b);};
-  for(let c=0;c<MAP.N;c++){
-    if(T.owner[c]!==i||MAP.T[c]<2)continue;let wet=false;for(let d=0;d<6&&!wet;d++){const v=MAP.nbr[c*6+d];if(v>=0&&MAP.T[v]<2)wet=true;}if(!wet)continue;
+  for(const c of ownCells(T,i)){
+    if(MAP.T[c]<2)continue;let wet=false;for(let d=0;d<6&&!wet;d++){const v=MAP.nbr[c*6+d];if(v>=0&&MAP.T[v]<2)wet=true;}if(!wet)continue;
     const seen=new Set([c]);let fr=[c];
     for(let step=0;step<SEA_LINK&&fr.length;step++){
       const nx=[];for(const a of fr)for(let d=0;d<6;d++){const v=MAP.nbr[a*6+d];if(v<0||seen.has(v)||MAP.T[v]>=2)continue;seen.add(v);nx.push(v);}fr=nx;
@@ -691,7 +691,7 @@ function prvBind(N,P){if(!N||!P||N.P===P)return N;const by=new Map(P.l.map(q=>[q
 function prvNatWith(T,i,P){
   const st=prvState(T),N=st.nats.get(i),sg=prvSigOf(P);if(N&&prvSigOf(N.P)===sg)return prvBind(N,P);
   const key=T.list[i].id+'#'+sg,hit=PRV.side.get(key);if(hit&&hit.T===T)return prvBind(hit.N,P);
-  const cells=[];for(let c=0;c<MAP.N;c++)if(T.owner[c]===i)cells.push(c);
+  const cells=ownCells(T,i).slice();
   const M=prvBuild(T,i,P,cells,new Int16Array(MAP.N).fill(-1),0);
   if(PRV.side.size>12)PRV.side.clear();PRV.side.set(key,{T,N:M});return M;
 }

@@ -107,7 +107,7 @@ function cuPrevHTML(n,d){
     <p>${cuAmtH(1234567.89,c)} · ${cuAmtH(0.5,c)}</p><p class="hint">1 ${esc(c.nm)} = ${c.sn===1?'no smaller unit':c.sn+' '+esc(plural(c.su))}. Plural: ${esc(c.pl)}.</p></figcaption></div></figure>`;
 }
 function cuCzBody(n){
-  if(!CU.d)CU.d=cuDraft(n);const d=CU.d,[,c]=cuDraftCur(n,d),N=d.note,K=d.coin;
+  if(!CU.d)CU.d=cuDraft(n);if(CZ.sec!=='c')return '';const d=CU.d,[,c]=cuDraftCur(n,d),N=d.note,K=d.coin;
   const f=(k,l,max,ph,hint)=>`<div class="field"><label for="cu-f-${k}">${l}</label><input class="input" id="cu-f-${k}" data-cu="${k}" value="${esc(d[k]==null?'':String(d[k]))}" maxlength="${max}" placeholder="${esc(ph)}" autocomplete="off"${hint?` aria-describedby="cu-f-${k}-h"`:''}>${hint?`<span class="hint" id="cu-f-${k}-h">${hint}</span>`:''}</div>`;
   const seg=(lab,id,opts,cur,grp,key)=>czSeg(lab,id,opts.map(([v,l])=>[String(v),l]),String(cur),'cu-set',grp+'.'+key);
   /* the same, with the designs still to be earned shown locked, and how to earn them */

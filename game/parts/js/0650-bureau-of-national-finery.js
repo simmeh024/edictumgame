@@ -223,7 +223,8 @@ function shopSaleOff(p,t){const c=shopCat(),s=c&&c.sale,P=c&&c.products[p];if(!s
 function shopSaleOn(t){const c=shopCat();return !!(c&&c.products&&Object.keys(c.products).some(p=>shopSaleOff(p,t)));}
 const shopCut=(p,minor)=>{const o=shopSaleOff(p);return o?Math.round(minor*(100-o)/100):minor;};
 function shopAmt(p){const c=shopCat(),a=c&&c.products[p]&&c.products[p].amount;return a?shopCut(p,a):0;}
-function shopPrice(p,full){const c=shopCat(),a0=c&&c.products[p]&&c.products[p].amount;if(!a0)return '';const a=full?a0:shopCut(p,a0);try{return new Intl.NumberFormat('en-IE',{style:'currency',currency:c.currency||'EUR'}).format(a/100);}catch(e){return '€'+(a/100).toFixed(2);}}
+/* one formatter a currency, kept: making one takes the browser longer than all the rest of a price tag */
+function shopPrice(p,full){const c=shopCat(),a0=c&&c.products[p]&&c.products[p].amount;if(!a0)return '';const a=full?a0:shopCut(p,a0),k=c.currency||'EUR',F=shopPrice.f||(shopPrice.f={});try{return (F[k]||(F[k]=new Intl.NumberFormat('en-IE',{style:'currency',currency:k}))).format(a/100);}catch(e){return '€'+(a/100).toFixed(2);}}
 /* the full price, struck through, before a price on sale */
 function shopWas(p,local){const L=SHOP.local,v=local&&L&&L.p[p]?L.p[p]:shopPrice(p,true);return shopSaleOff(p)&&v?`<s class="shop-was">${esc(v)}</s> `:'';}
 /* Paddle charges in the player's own currency where it can: once Paddle has said what that comes to (tax included,

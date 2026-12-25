@@ -329,7 +329,7 @@ const XP_TEAM_F=['','exp','exp2','exp3'];
 /* the team free to set out: 1, 2, 3 or 0 when every team is out */
 function expFree(n){if(!n)return 0;if(!n.exp)return 1;if(xpTeamOpen(n)&&!n.exp2)return 2;if(xpTeam3Open(n)&&!n.exp3)return 3;return 0;}
 /* distance from a nation's land to a cell, in hexes */
-function expDist(T,i,cell){let best=Infinity;for(let c=0;c<MAP.N;c++)if(T.owner[c]===i){const d=hexDist(c,cell);if(d<best)best=d;if(!d)break;}return best;}
+function expDist(T,i,cell){let best=Infinity;for(const c of ownCells(T,i)){const d=hexDist(c,cell);if(d<best)best=d;if(!d)break;}return best;}
 function expRange(n){return EXP_RANGE+(pol(n).navalFleet?15:0)+xuReach(n);}
 function expCost(d){return {food:6+Math.round(d*0.5),oil:3+Math.round(d*0.25)};}
 function expMinutes(d){return 30+d*4;}

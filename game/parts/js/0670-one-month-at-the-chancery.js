@@ -397,8 +397,8 @@ function shopFineryHTML(n){
   for(const [k,kind,title,hint] of rows){const ids=[...new Set([...Object.values(SHOP_IDS).flat(),...more])].filter(id=>UNLOCKS[id].k===kind&&(UNLOCKS[id].src!=='ppclub'||mine.has(id)||pclOn(id)));if(!ids.length)continue;
     /* the founder's badge is always worn (cz): nothing to choose, so it says so */
     if(k==='bg'&&mine.has('bg-founder')){body+=`<h3 class="sub-h">${title}</h3><p class="cz-fixed">${FOUNDER_PILL}<span class="hint">Always shown beside your nation’s name, as a thank-you for founding Edictum: on its card, in the map’s hover card, in Messages, on the region board and in the Assembly.</span></p>`;continue;}
-    const none=k==='cd'?shopCardMini(n,''):k==='te'||k==='tb'?ctgLandSVG(n,{mini:1}):k==='np'?`<b>${esc(n.name)}</b>`:'<span class="cz-none">None</span>';
-    body+=`<h3 class="sub-h">${title}</h3><p class="hint">${hint}</p><div class="cz-grid cz-g-${k}">${czTile(k,'',c[k],true,false,none,k==='cd'?'Classic':'None')}${ids.map(id=>czTile(k,id,c[k],mine.has(id),false,shopArt(id,n),UNLOCKS[id].n)).join('')}</div>`;}
+    const none=()=>k==='cd'?shopCardMini(n,''):k==='te'||k==='tb'?ctgLandSVG(n,{mini:1}):k==='np'?`<b>${esc(n.name)}</b>`:'<span class="cz-none">None</span>';
+    body+=czPart(CZ_SEC_OF[kind],()=>`<h3 class="sub-h">${title}</h3><p class="hint">${hint}</p><div class="cz-grid cz-g-${k}">${czTile(k,'',c[k],true,false,none,k==='cd'?'Classic':'None')}${ids.map(id=>czTile(k,id,c[k],mine.has(id),false,()=>shopArt(id,n),UNLOCKS[id].n)).join('')}</div>`);}
   const pre=preHTML(n),seals=shopVip()&&S.mode==='world'?clubSealHTML(n,shopNow()):'';
   return `<section class="cz-sec" id="cz-sec-z"><h2 class="fs-l"><span class="fs-n">III</span>Finery</h2><p class="hint fs-hint">${anyHeld?'Finery from the Bureau of National Finery, yours to wear or not. Try on the rest: only you see it, and nothing is saved.':'Badges, card designs, a gilt edge for your land and more are in the Shop. Try any of them on here: only you see it, and nothing is saved. None of it adds prestige or power.'} <button type="button" class="linkish small" data-act="go" data-v="shop">Visit the Shop</button></p>${body}${seals}${pre}</section>`;
 }
@@ -409,7 +409,7 @@ function shopFineryHTML(n){
    player's own nation, on this page only and saved nowhere, until it is taken off or the page is left ── */
 const SHOP_FROM={glasspack:'the Stained Glass Pack',banqpack:'the State Banquet Pack',floatpack:'the Floating World Pack',medpack:'the Medieval Pack',retropack:'the Retro Pack',sagapack:'the Saga Pack',winterpack:'the Winter Pack',founder:'the Founder’s Package',idpack:'the Nation Identity Card Pack',vip:'The Chancery Club’s collection',bfpack:'the Black Friday Pack',orpack:'the Old Republic Pack',sailpack:'the Age of Sail Pack',tulippack:'the Tulip Mania Pack',cbpack:'the Central Bank Pack',cartopack:'the Cartographer’s Pack',embpack:'Embassy Stationery',mayapack:'the Mayan Pack',afripack:'the African Kingdoms Pack',beastpack:'the Bestiary Pack',sparpack:'the Spartan Pack',valpack:'the Valentine’s Pack'};
 czTile=(f=>function(k,id,cur,ok,isNew,inner,label,cls){
-  if(ok||!shopIs(id)||!CZ_KIND[k])return f.apply(this,arguments);
+  if(CZ.bare||ok||!shopIs(id)||!CZ_KIND[k])return f.apply(this,arguments);if(typeof inner==='function')inner=inner();
   const on=!!(SHOP.tryOn&&SHOP.tryOn.id===id);
   return `<button type="button" data-ux-unlock="${esc(id)}" class="cz-tile locked cz-try${on?' on':''}${cls?' '+cls:''}" data-act="cz-try" data-k="${k}" data-id="${esc(id)}" aria-pressed="${on}"><span class="cz-tv" aria-hidden="true">${inner}</span><span class="cz-tn">${CZ_LOCK}${label?`<span>${esc(label)}</span>`:''}</span><span class="cz-how">${on?'Trying it on':'Try it on'} · from ${esc(SHOP_FROM[UNLOCKS[id].src]||'the Shop')}</span></button>`;
 })(czTile);
