@@ -286,6 +286,7 @@
     "test:par-pari-rankups": "python3 build.py && node test/par-pari-rankups-e2e.mjs",
     "test:par-pari-club": "python3 build.py && node test/par-pari-club-e2e.mjs",
     "test:province-page": "python3 build.py && node test/province-page.mjs",
+    "test:edict-page": "python3 build.py && node test/edict-page.mjs",
     "test:retro-pack": "python3 build.py && node test/retro-pack.mjs",
     "test:idcard-pack": "python3 build.py && node test/idcard-pack.mjs",
     "test:stained-glass": "python3 build.py && node test/stained-glass.mjs",

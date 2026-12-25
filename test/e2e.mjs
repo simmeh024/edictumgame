@@ -90,7 +90,7 @@ check('the post ticks “Say hi” in the ledger of ambitions, kept in the saved
 
 // the decisions page is called Edicts, at #edicts; an old #issues link still opens it
 await nav(A, 'issues');
-check('the Edicts page is at #edicts', /#edicts$/.test(A.url()) && (await text(A, 'main h1, .vh h1')) === 'Edicts' && /Edictum [MDCLXVI]+ · arrived/.test(await text(A, '.issue-list')));
+check('the Edicts page is at #edicts', /#edicts$/.test(A.url()) && (await text(A, 'main h1, .vh h1')) === 'Edicts' && (await A.$$eval('.issue-list .issue-card', l => l.map(c => [c.querySelector('.issue-title').textContent, c.querySelector('.form-code').textContent]))).every(([t, at]) => t && /just now|\d+ (min|h) ago/.test(at)) && await A.$$eval('.issue-list .issue-card', l => l.length) >= 2);
 await A.goto(BASE + '/#issues'); await ready(A);
 check('an old #issues link opens it too', await until(async () => (await text(A, '.vh h1')) === 'Edicts'));
 

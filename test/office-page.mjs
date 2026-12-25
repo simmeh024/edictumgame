@@ -5,6 +5,7 @@
 //   python3 build.py
 //   node test/office-page.mjs
 // It serves public/ itself, so the game runs in its local mode (no emulators).
+import { vote } from './vote.mjs';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -58,18 +59,18 @@ async function run(theme, viewport, tag) {
   check(`${tag}: after the tenth decision the card says it is on the desk`, !!await until(() => page.evaluate(() => /On your desk/.test((document.querySelector('#ofc-card .ofc-lock') || {}).textContent || ''))));
   await page.click('#ofc-card [data-ofc="edict"]');
   check(`${tag}: the edict opens, in royal crimson`, !!await until(() => page.$('.paper.edict .edict-ofc')));
-  const ed = await page.evaluate(() => { const p = document.querySelector('.paper.edict'); return { h: p.querySelector('.h1').textContent, q: p.querySelector('.issue-q').textContent, o: [...p.querySelectorAll('.opt p')].map(x => x.textContent), top: getComputedStyle(p).borderTopColor, w: getComputedStyle(p).borderTopWidth }; });
+  const ed = await page.evaluate(() => { const p = document.querySelector('.paper.edict'); return { h: p.querySelector('.h1').textContent, q: p.querySelector('.issue-q').textContent, o: [...p.querySelectorAll('.opt p')].map(x => x.textContent), k: getComputedStyle(p).getPropertyValue('--k').trim() }; });
   check(`${tag}: “The … Needs an Office”, its question filled in`, /Needs an Office$/.test(ed.h) && !/\{/.test(ed.h + ed.q + ed.o.join('')) && /Palace Steward/.test(ed.q), ed);
   check(`${tag}: five answers, one for each room`, ed.o.length === 5 && ed.o.every(t => t.length > 40), ed.o);
-  check(`${tag}: a crimson rule across the top of the paper`, ed.w === '6px' && (ed.top === 'rgb(155, 27, 48)' || ed.top === 'rgb(224, 96, 122)'), ed);
+  check(`${tag}: printed in crimson`, ed.k === '#9b1b30' || ed.k === '#e0607a', ed);
   check(`${tag}: no sideways scrolling on the edict`, !await wide());
   await page.screenshot({ path: path.join(OUT, `office-edict-${tag}.png`), fullPage: true });
 
   /* the answer builds the second room of the five */
   const R = await page.evaluate(() => window.EDICTUM_PROBE.OFC().ofcRange(window.__game.S.nation));
   for (let k = 0; k < 3; k++) {
-    const b = await page.$('.opts [data-act="answer"][data-o="1"]'); if (!b) break;
-    await b.click(); if (await until(() => page.evaluate(() => !!window.__game.S.nation.ofc), 2000)) break;
+    if (!await page.$('.opts [data-act="answer"][data-o="1"]')) break;
+    await vote(page, 'ofc-seat', 1); if (await until(() => page.evaluate(() => !!window.__game.S.nation.ofc), 2000)) break;
   }
   const ofc = await page.evaluate(() => window.__game.S.nation.ofc);
   check(`${tag}: the answer keeps the room: the second of the five`, !!ofc && ofc.r === R[1] && ofc.t > 0, { ofc, R });

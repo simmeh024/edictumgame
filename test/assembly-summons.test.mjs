@@ -75,7 +75,6 @@ test('the summons: three answers that all take the seat, never drawn at random o
   assert.equal(pushes.at(-2), code.indexOf('for(const is of ECN_ISSUES){ISSUES.push(is)') + 'for(const is of ECN_ISSUES){'.length, 'then the economy edicts of 22 December (economy-edicts.test.mjs)');
   assert.equal(pushes.at(-1), code.indexOf('for(const is of XD_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of XD_ISSUES){is.fo=1;'.length, 'then the Christmas parcel of 23 December (christmas-day.test.mjs)');
   assert.ok(src.indexOf('/* ───────── The Assembly\'s summons') < src.indexOf('/* ───────── the desk, caught up once'), 'the desk’s memo still wraps its syncInbox wrapper');
-  assert.match(src, /\.paper\.edict:has\(\.edict-asj\)\{border-top:6px solid var\(--asj-green\)\}/, 'printed in laurel green');
 });
 
 test('due after the sixth decision, on top of the desk and pinned: every guest, and Registered Nations founded once it began', () => {

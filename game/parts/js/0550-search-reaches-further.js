@@ -972,7 +972,24 @@ document.addEventListener('keydown',e=>{const t=e.target&&e.target.closest&&e.ta
   const k=e.key==='ArrowRight'||e.key==='ArrowLeft'||e.key==='Home'||e.key==='End'?e.key:'';if(!k)return;e.preventDefault();
   const to=k==='Home'?'day':k==='End'?'week':t.dataset.t==='day'?'week':'day';if(to===t.dataset.t)return;
   S.ddTab=to;const nb=document.getElementById('dd-tab-'+to);if(nb)nb.focus({preventScroll:true});render();requestAnimationFrame(()=>{const b=document.getElementById('dd-tab-'+to);if(b)b.focus({preventScroll:true});});});
-issuesView=(f=>function(v,now){const h=f.apply(this,arguments),c=ddCard(now||Date.now());return c?h.replace('</header>','</header>'+c):h;})(issuesView);
+/* On the Edicts page (since the redesign of 31 December 2026) the desk is one bar under the heading: today's tasks with
+   their ticks, always in sight, each open one a button to where it is done, what the week still asks, and the rewards
+   waiting to be collected. "Details" opens the whole card under it, and stays open for the player who likes it so. */
+const DD_FULL='edictum.edDesk';
+function ddFull(){if(S.ddFull==null){let v='';try{v=localStorage.getItem(DD_FULL)||'';}catch(e){}S.ddFull=v==='1';}return S.ddFull;}
+function ddSlim(now){
+  const n=S.nation;if(!n||n.npc||!ddOn())return '';
+  const day=ddDay(now),D=n.dd&&!ddLater(day,n.dd.d)?n.dd:ddFresh(n,day),R=D.r||ddRare(n,D.d,D.q),L=ddLegOn(n,now),N=n.ddn&&n.ddn.w===wkKey(now)&&DD_TASKS[n.ddn.k]?n.ddn:null,W=wkWeek(n,now),open=ddFull(),wk=ddWeek(n,now);
+  const tick='<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.500 4.500L19 7.500"/></svg>';
+  const row=(k,goal,done,c,x)=>{const T=DD_TASKS[k],w=esc(T.t(goal))+(goal>1&&!done?` <span class="dd-sc">${c}/${goal}</span>`:'');
+    return `<li class="dd-s${done?' done':''}${x||''}"><i aria-hidden="true">${done?tick:''}</i>${done?`<span>${w}</span><span class="u-sr">, done</span>`:T.go?`<button type="button" data-act="dd-go" data-k="${k}" title="${esc(T.go[1])}">${w}</button>`:`<span>${w}</span>`}</li>`;};
+  const more=(L&&!L.p?1:0)+(N&&!N.p?1:0)+W.left,due=/data-act="wk-collect"/.test(W.html),reset=D.w&&S.mode!=='readonly'&&ddxReady(n,now);
+  return `<section class="dd-slim" aria-labelledby="dd-sh"><h2 id="dd-sh">Today’s desk</h2>
+    <ol>${D.q.map(([k,g],i)=>row(k,g,!!D.p[i],Math.min(g,D.c[i]||0))).join('')}${R?row(R.k,R.g,!!R.p,Math.min(R.g,R.c||0),' dd-s-rare'):''}</ol>
+    <span class="dd-s-end">${due?'<button type="button" class="btn small-btn" data-act="wk-collect">Collect</button>':reset?'<button type="button" class="btn ghost small-btn" data-act="dd-reset">Three new tasks</button>':`<span class="dd-s-gift">${D.w?'All done':wk?'+2 land credits':'+1 land credit'}</span>`}<button type="button" class="dd-s-more" data-act="dd-full" aria-expanded="${open}" aria-controls="dd-full">${open?'Close':more?`${more} more this week`:'Details'}</button></span></section>${open?`<div id="dd-full">${ddCard(now)}</div>`:''}`;
+}
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="dd-full"]');if(!el||!S.nation)return;S.ddFull=!ddFull();try{if(S.ddFull)localStorage.setItem(DD_FULL,'1');else localStorage.removeItem(DD_FULL);}catch(x){}render();document.querySelector('[data-act="dd-full"]')?.focus({preventScroll:true});});
+issuesView=(f=>function(v,now){const h=f.apply(this,arguments),c=ddSlim(now||Date.now());return c?h.replace('</header>',()=>'</header>'+c):h;})(issuesView);
 asmVote=(f=>function(){const r=f.apply(this,arguments);Promise.resolve(r).then(ok=>{if(ok)ddMark('vote');},()=>{});return r;})(asmVote);
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||!S.nation)return;const a=el.dataset.act;
   if(a==='dd-go'){const T=DD_TASKS[el.dataset.k];if(!T||!T.go)return;if(el.dataset.k==='xu'){S.xuOpen=true;S.xpTab='next';}if(el.dataset.k==='lost'){S.xpF='lost';S.xpTab='next';}if(el.dataset.k==='fleet'){S.xpF='fl';S.xpTab='next';}if(el.dataset.k==='dig'){S.museumFor=null;S.muHall='digs';S.colDetail=null;S.muRen=false;}

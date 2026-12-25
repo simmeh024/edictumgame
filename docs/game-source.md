@@ -123,6 +123,8 @@ The pictures of the Research Lab and of the embassies are `game/lazy/labart.js` 
 `game/lazy/embart.js` (docs/embassies.md), which draws with the first one's pieces and so asks for it too.
 A region's symbols (docs/region-symbols.md) are `game/lazy/regsym.js`: 64 drawings, the ballot, the suggestions and the
 chat's cards.
+Which picture goes with which edict is `game/lazy/edpics.js` (docs/edict-pictures.md), written from
+`tools/edict-pics/edicts.txt` by `node tools/edict-pics.mjs` (never edit it by hand); the Edicts page asks for it.
 A casus belli (#840, docs/ca-casus.md) is two: `game/lazy/cacasuscore.js`, the rules, written from
 `functions/ca-casus-core.js` by `node tools/ca-casus-lazy.mjs`, and `game/lazy/cacasus.js`, the form, the pop-up and the
 war box. A war begun without one (#843, docs/ca-undeclared.md) adds `game/lazy/caundecl.js`, the warning and its countdown.

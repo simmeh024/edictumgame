@@ -315,8 +315,6 @@
 .xm-map{margin:0;display:grid;gap:6px}.xm-map svg{width:100%;max-width:560px;height:auto;border-radius:4px;border:1px solid var(--rule);display:block}
 .xm-globe{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;padding:14px;border:1px solid var(--xm-glow);background:var(--xm-glow-soft);border-radius:4px}
 .xm-globe p{margin:0}.xm-globe-svg{width:96px;height:96px}
-.xm-desk{margin:0 0 18px;padding:12px 16px;background:var(--sheet);border:1px solid var(--rule);border-left:3px solid var(--xm-holly);border-radius:4px;display:grid;gap:4px}
-.xm-desk .eyebrow{color:var(--xm-holly);margin:0}.xm-desk p{margin:0}
 .xm-shelf{list-style:none;margin:0 0 18px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 .xm-shelf li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:10px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet)}
 .xm-shelf li>span{display:grid;gap:2px}.xm-shelf .g-d{font-size:13px;color:var(--ink-2)}
@@ -466,8 +464,6 @@ p.rs-done{display:flex;gap:6px;align-items:center;color:var(--accent);font-weigh
 .rs-mdl .rs-lb .num{font-size:12.5px}
 /* its special edicts on the desk and the edict itself: a gold border, as Mission Control's */
 .edict-story.rsx-tag{background:var(--mc-gold-soft);color:var(--mc-gold-ink);border:1px solid var(--mc-gold)}
-.issue-item:has(.rsx-tag) .issue-card,.issue-item:has(.rsx-tag) .issue-card:hover{border:2px solid var(--mc-gold)}
-.paper.edict:has(.rsx-tag){border:2px solid var(--mc-gold)}
 .edict-story.rsd-tag{background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent)}
 @media (max-width:1100px){.rs-ov{grid-template-columns:minmax(0,1fr)}}
 .rs-ov-b .h2{font-size:24px}
