@@ -60,8 +60,11 @@ await A.click('[data-prp="peek"]');
 check('the first hand can be looked at', await until(async () => !(await A.$('.prp-hand.prp-down')) && (await cards(A)).every(c => !!c.t), 5000), JSON.stringify(await cards(A)));
 
 /* Par Pari is open: now (register's "old" nations are two days old by the real clock, so the clock may not go back),
-   two hours into the first week at the earliest; the preseason until 28 January 2027, a season after it */
-const T = Math.max(PP.START + 2 * H, Date.now()), K = ppSeason(T);
+   two hours into the first week at the earliest; the preseason until 28 January 2027, a season after it. With less than
+   an hour of the UTC day left it is the next day already: the boards below are built half an hour on, and built for
+   tomorrow they are not today's to the page (CI, 24 Dec 2026, 23:47 and 23:57 UTC) */
+const REAL = Date.now(), LEFT = PP.DAY - REAL % PP.DAY;
+const T = Math.max(PP.START + 2 * H, LEFT < H ? REAL + LEFT + 60000 : REAL), K = ppSeason(T);
 await clockTo(T);
 await nav(A, 'nation');
 await A.evaluate(() => { location.hash = '#parpari'; });
