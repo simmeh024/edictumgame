@@ -66,10 +66,13 @@ export function conqSettle(n, before, uid, pub, isNpc = () => false) {
   return out;
 }
 
-const PUB = new WeakMap();
+const PUB = new WeakMap(), SENT = new WeakMap();
 /* the same for a save (functions/civic.js, settleSave). A key that cannot be read stands in no save's way: the signatures
-   stay, and the next save checks them. */
+   stay, and the next save checks them. A transaction that met another write runs again with the same n: every run starts
+   from the lists as the page sent them, or the second would find marks the saved record does not have and no signatures. */
 export async function conqSave(db, n, before, uid, now, bv, isNpc) {
+  if (SENT.has(n)) Object.assign(n, SENT.get(n));
+  else SENT.set(n, Object.fromEntries(LISTS.filter(k => Array.isArray(n[k])).map(k => [k, n[k]])));
   let pub = null;
   if (conqWaits(n, now, bv)) {
     try { const key = await refereeKey(db); pub = PUB.get(key) || crypto.createPublicKey(key); PUB.set(key, pub); }

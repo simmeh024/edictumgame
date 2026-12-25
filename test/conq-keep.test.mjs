@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { conqSettle, conqWaits, CQ_FROM, CQ_AT, CQ_BV, CQ_STEP } from '../functions/conq-keep.js';
+import { conqSave, conqSettle, conqWaits, CQ_FROM, CQ_AT, CQ_BV, CQ_STEP } from '../functions/conq-keep.js';
 import { sealText, sealText2, sealSign, sealConquest } from '../functions/referee-key.js';
 import { ppText } from '../functions/people-rules.js';
 import { SAVE_NOW } from '../functions/civic.js';
@@ -77,6 +77,18 @@ test('signatures go from 1 January on, and only from a page that knows the mark'
   assert.equal(conqWaits(n, CQ_AT - 1, CQ_BV), false); assert.equal(conqWaits(n, CQ_AT, CQ_BV), true); assert.equal(conqWaits(n, CQ_AT, CQ_BV - 1), false);
   assert.equal(conqWaits({ conq: [{ c: 5, t: T, d: FOE, ok: 1 }] }, CQ_AT, CQ_BV), false, 'nothing left to check: the key is not read');
   assert.ok(SAVE_NOW >= CQ_BV, 'this build\'s pages know it');
+});
+
+test('a save whose transaction runs again checks what the page sent again, not what the first run left', async () => {
+  const pem = key.export({ type: 'pkcs8', format: 'pem' }), db = { doc: () => ({ get: async () => ({ exists: true, get: () => pem }) }) };
+  const n = { conq: [won(5), { c: 6, t: T, d: FOE, ok: 1 }], raid: [won(7)] }, want = { conq: [{ c: 5, t: T, d: FOE, ok: 1 }, { c: 6, t: T, d: FOE }], raid: [{ c: 7, t: T, d: FOE, ok: 1 }] };
+  for (let run = 0; run < 3; run++) { const r = await conqSave(db, n, {}, ME, CQ_AT, CQ_BV, isNpc); assert.deepEqual(n, want, 'run ' + run); assert.equal(r.checked, 2); }
+  /* and if another save landed meanwhile, with the hex checked */
+  await conqSave(db, n, { conq: [{ c: 5, t: T, d: FOE, ok: 1 }] }, ME, CQ_AT, CQ_BV, isNpc); assert.deepEqual(n, want);
+  const early = { conq: [won(5)] }; await conqSave(db, early, {}, ME, CQ_AT - 1, CQ_BV, isNpc); assert.equal(typeof early.conq[0].s2, 'string', 'before the day nothing is taken off');
+  const down = { conq: [won(5)] }, err = console.error; console.error = () => {};
+  try { await conqSave({ databaseId: 'down', doc: () => ({ get: async () => { throw new Error('down'); } }) }, down, {}, ME, CQ_AT, CQ_BV, isNpc); } finally { console.error = err; }
+  assert.ok(down.conq[0].ok === 1 || typeof down.conq[0].s2 === 'string', 'a key that cannot be read loses nothing');
 });
 
 test('a page counts what the server checked, without a signature, and nothing else without one', () => {

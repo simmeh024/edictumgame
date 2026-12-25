@@ -790,7 +790,10 @@ const army = await ownerFields('armies/' + uidA);
 check('the referee keeps the battles and the army’s readiness', army.n && Number(army.n.integerValue) === fights && Number(army.r.integerValue) === 15 - fights, JSON.stringify(army));
 const own = await A.evaluate(c => { const e = (G.S.nation.conq || []).find(x => x.c === c); return e ? { e, ok: G.REF.ok.get(G.refK(G.myId(), e)), ready: G.readiness(G.S.nation, Date.now()).r } : null; }, won);
 check('the conquest carries the server’s time and the referee’s seal', own && own.e.s === undefined && typeof own.e.s2 === 'string' && own.e.s2.length > 80 && own.e.d === war.npc && own.ok === true && own.ready === 14 - fights, JSON.stringify(own));
-check('and another player’s game counts it, having checked the seal', won != null && await until(() => B.evaluate(([c, a]) => { const T = G.territory(); return T.owner[c] === T.byId[a]; }, [won, uidA]), 20000));
+/* the server checked the seal as the nation was saved, and keeps the hex without it (functions/conq-keep.js) */
+let kept = null;
+check('the saved record keeps the hex as checked, without its signatures', won != null && await until(async () => { kept = (JSON.parse(fieldsText(await ownerFields('nations/' + uidA))).conq || []).find(e => e.c === won) || null; return !!kept && kept.ok === 1 && kept.s === undefined && kept.s2 === undefined && kept.d === war.npc; }, 20000), JSON.stringify(kept));
+check('and another player’s game counts it on the server’s word', won != null && await until(() => B.evaluate(([c, a]) => { const T = G.territory(), e = ((G.S.world[a] || {}).conq || []).find(x => x.c === c); return !!e && e.ok === 1 && !e.s2 && T.owner[c] === T.byId[a]; }, [won, uidA]), 20000));
 // the conquest's seal, copied onto hexes it was not made for below; with no victory there is none, and those checks fail
 const sealed = own ? own.e : {};
 await A.screenshot({ path: path.join(OUT, 'referee-victory.png') });
