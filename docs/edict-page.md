@@ -6,9 +6,9 @@ the decision (`resultView`); `js/2026-12-31-edict-page.js` holds what they lean 
 
 ## The list
 
-From the top: the heading with a slot for every place on the desk and the next edict's clock, today's desk in one bar
-(`ddSlim`, 0550: the tasks and their ticks are always in sight, *Details* opens the whole card and stays open for whoever
-likes it so), the edict to decide first, the filters, the others one to a row, what was decided in the last day, the
+From the top: the heading with a slot for every place on the desk and the next edict's clock, the desk in one box
+(`ddCard`, 0550: a row for today and one for the week, each with its tasks and their ticks; a row's heading opens its
+details under it and shuts the other's, and stays open for whoever likes it so), the edict to decide first, the filters, the others one to a row, what was decided in the last day, the
 stories, and a last line with the pace.
 
 The edict to decide first is the first of the desk's own order (`edictVisible`): a crisis, then a pinned one, then the
