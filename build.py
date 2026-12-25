@@ -833,13 +833,17 @@ def main():
     # script, as every tool reads it; a debug build keeps the regions whole.
     if script.count('/*REGX_URLS*/{}') != 1:
         fail("the game no longer marks once where the lazy regions' addresses go (/*REGX_URLS*/{})")
-    code_script, regx_urls = script, {}
+    if script.count("/*REGN_URL*/''") != 1:
+        fail("the game no longer marks once where the address of the nations in brief goes (/*REGN_URL*/'')")
+    code_script, regx_urls, regn_url = script, {}, ''
     if minify:
         sp = split_regions(script)
+        regn_url = hashed(out, 'regn', 'js', sp['brief'])
         for rid, js in sorted(sp['files'].items()):
             regx_urls[rid] = hashed(out, 'regx-' + rid, 'js', js)
         code_script = sp['code']
     code_script = code_script.replace('/*REGX_URLS*/{}', json.dumps(regx_urls, separators=(',', ':')), 1)
+    code_script = code_script.replace("/*REGN_URL*/''", json.dumps(regn_url), 1)
     content_url = None
     late_urls = {}
     if minify:
@@ -978,7 +982,7 @@ def main():
     big = max(map_urls.values(), key=lambda u: os.path.getsize(os.path.join(out, u.lstrip('/'))))
     print('build.py: baked maps of %d regions, one file each, the largest %s (%s)' % (len(map_urls), big, kb(big)))
     if regx_urls:
-        print('build.py: the details of %d lazy regions, one file each, loaded only in their own region' % len(regx_urls))
+        print('build.py: the details of %d lazy regions, one file each, loaded only in their own region; their nations in brief: %s (%s)' % (len(regx_urls), regn_url, kb(regn_url)))
 
 
 NOT_FOUND = '''<!doctype html>

@@ -209,11 +209,12 @@ function spTerminator(g,B,P,now,x0,x1,y0,y1,s){
 }
 
 /* landmarks: every computer nation of every region left something on the Moon, and a few on Mars. The twelve regions
-   of 19 Dec 2026 (REGX_AT on) came after the space race: their nations load only in their own region, and the Moon
-   looks the same from every region. */
+   of 19 Dec 2026 (REGX_AT on) came after the space race. The Moon looks the same from every region, so the nations come
+   from regnOf: until its file is in there are no landmarks, and nothing is kept. */
 function spLandmarks(B){
-  if(B.lm)return B.lm;const out=[],seen=new Set();
-  const all=[].concat(...REGIONS.slice(0,REGX_AT).map(R=>(R.id==='meridian'?NPCS_MER:R.npcs||[]).map(x=>({x,R}))));
+  if(B.lm)return B.lm;const out=[],seen=new Set(),L=REGIONS.slice(0,REGX_AT).map(regnOf);
+  if(L.some(l=>!l)){B.lmAt=B.lmAt||new Map();return out;}
+  const all=[].concat(...L.map((l,i)=>l.map(x=>({x,R:REGIONS[i]}))));
   for(const {x,R} of all){if(!x||!x.id||seen.has(x.id))continue;seen.add(x.id);const u=spH(hash(x.id),7,B.seed);if(B.id==='mars'&&u>0.2)continue;
     let c=-1;for(let k=0;k<12&&c<0;k++){const q=Math.floor(spH(hash(x.id),k,B.seed+1)*B.COLS),r=6+Math.floor(spH(hash(x.id),k,B.seed+2)*(B.ROWS-12)),i=r*B.COLS+q;if(!out.some(o=>Math.abs(o.c-i)<B.COLS*3&&spDist(B,o.c,i)<6))c=i;}
     if(c<0)continue;const yr=B.id==='moon'?1959+Math.floor(spH(hash(x.id),9,B.seed)*38):1976+Math.floor(spH(hash(x.id),9,B.seed)*40),kd=Math.floor(spH(hash(x.id),10,B.seed)*4);
@@ -221,6 +222,8 @@ function spLandmarks(B){
     out.push({c,nm,txt,kd,fl:(x.flag&&x.flag.c)||['#888888'],reg:R.name});}
   B.lmAt=new Map(out.map(o=>[o.c,o]));return B.lm=out;
 }
+/* the browser tests' window (test/lazy-regions-page.mjs) */
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.regn=()=>({regnOf,spLandmarks,SPB});}catch(e){}
 /* glyphs of the colony buildings, drawn in ink on the tile (map units, about one tile across) */
 function spIcon(g,ic,x,y,u){
   g.beginPath();
