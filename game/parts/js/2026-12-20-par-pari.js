@@ -106,7 +106,7 @@ NOTIF_SOURCES.push((n,now)=>{
 /* How to play › Your region › Par Pari */
 {const c=HELP_CH.find(x=>x[0]==='reg');if(c&&!c[2].includes('parpari')){const i=c[2].indexOf('certamen');c[2].splice(i<0?c[2].length:i+1,0,'parpari');}}
 HELP_SUM.parpari='The ranked head-to-head of every region: the week’s hand, picking two cards, Seals and the groups from Paper to Porphyry.';
-HELP_FOR.parpari='parpari';
+HELP_FOR.parpari='parpari';HELP_T.parpari='Par Pari';
 HELP_EXT.push({k:'parpari',t:'Par Pari',body:()=>`<p><b>Par Pari</b> (<i>par pari refertur</i>: like for like) puts your nation head to head with another, from any region. Every week has one hand of five cards, the same for every nation. Each card is one of your stats, with a face: <b>Most</b> (the higher number wins) or <b>Least</b> (the lower number wins). A gold edge means winning it is a good thing, a red edge a bad thing, a purple edge a stance that is neither.</p>
   <p>Pick the two cards you think your nation wins with and press Play. The server finds a nation of your own group, never one of your own alliance or one you met today. Its two cards are its defence hand, which plays for it while its player is away. The Lot draws one more card from the rest. Each card is a point for the better number; a level match goes to sudden death.</p>
   <p>A win earns Seals, more against a nation above you; a loss costs Seals. Everyone starts in Paper and climbs through Parchment, Vellum, Bronze, Marble, Lapis and Gold to Porphyry, three divisions to each group but the last. You can play 25 ranked matches a day (UTC), and 25 more come at 12:00 UTC. Every ranked result is shown in the Par Pari chat.</p>

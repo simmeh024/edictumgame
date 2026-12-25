@@ -153,7 +153,7 @@ function adminHelpView(){
   `);
 }
 /* a ticket sent from a section of How to play (its Still stuck? button) names the section, and the page counts them */
-function admhHs(t){if(!t.hs)return '';const ti=helpTxt(helpTitle(t.hs))||t.hs;return ` <span class="chip admh-hs" title="Sent from this section of How to play">How to play: ${esc(ti)}</span>`;}
+function admhHs(t){if(!t.hs)return '';helpReady();const ti=helpTxt(helpTitle(t.hs))||t.hs;return ` <span class="chip admh-hs" title="Sent from this section of How to play">How to play: ${esc(ti)}</span>`;}
 function admhHsCount(d){
   const c=new Map();for(const t of d.open.concat(d.closed))if(t.hs)c.set(t.hs,(c.get(t.hs)||0)+1);if(!c.size)return '';
   return `<p class="hint admh-hsn">Asked from How to play (open and recently closed): ${[...c].sort((a,b)=>b[1]-a[1]).map(([k,n])=>`${esc(helpTxt(helpTitle(k))||k)} ${n}`).join(' · ')}</p>`;

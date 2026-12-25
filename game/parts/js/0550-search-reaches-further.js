@@ -13,10 +13,11 @@ const QJ_DO=[
   {v:'do:acct',l:'Keep your nation on every device',words:'sign in account google discord email login save device',view:'settings',target:'#set-acct'},
   {v:'do:keys',l:'Keyboard keys',words:'keys keyboard shortcuts hotkeys',fn:()=>keysOpen()}
 ];
-function qjHelpSecs(){return HELP_EXT.filter(h=>h.top).map(h=>[h.k,h.t]).concat(HELP_SECS,HELP_EXT.filter(h=>!h.top).map(h=>[h.k,h.t]));}
+/* the guide's titles, once its file is in (search opening fetches it, then lists again) */
+function qjHelpSecs(){return helpReady(navQjList)?helpSecList():[];}
 const qjMoreBase=navQjItems;
 navQjItems=function(query){
-  const out=qjMoreBase(query),q=query.trim(),n=S.nation;if(!q||!n)return out;
+  const out=qjMoreBase(query),q=query.trim(),n=S.nation;if(n)helpReady(navQjList);if(!q||!n)return out;
   let i=out.reduce((m,x)=>Math.max(m,x.i||0),0)+1000;
   const take=(list,max)=>{list.sort((a,b)=>a.s-b.s);for(const x of list.slice(0,max))out.push({...x,i:i++});};
   const of=(v,l,g,words)=>{const s=uxScore(q,l,words);return s>=0?{v,l,g,s}:null;};
@@ -225,7 +226,7 @@ function accountTypesHelp(){
   const rows=[['Found and grow a nation','Yes','Yes'],['Edicts, economy and construction','Yes','Yes'],['Hex claims and discoveries','Yes','Yes'],['Customisation and achievements','Yes','Yes'],['Read Assembly debates','Yes','Yes'],['Assembly voting','After the summons†','After 24 hours'],['Submit Assembly proposals','After the summons†','After 24 hours'],['Endorse Assembly members','After the summons†','After 24 hours'],['Hold Assembly leadership (Delegate, cabinet)','Unavailable','After 24 hours'],['Create community topics','Unavailable','Yes'],['Write in the region chat','10 lines an hour','Yes'],['Found an alliance','Unavailable','Yes*'],['Declare offensive wars on players','Unavailable','Yes*'],['Reports and support','Yes','Yes'],['Recover on another device','Recovery code only','Linked sign-in']];
   return `<p>You can start and grow a Guest Nation without linking an account. Link Google, Discord, Microsoft or an email address whenever you are ready to become a Registered Nation.</p><div class="tbl-wrap"><table class="tbl account-types-table"><caption>What each account type can do</caption><thead><tr><th scope="col">Feature</th><th scope="col">Guest Nation</th><th scope="col">Registered Nation</th></tr></thead><tbody>${rows.map(([feature,guest,registered])=>`<tr><th scope="row">${feature}</th><td>${guest}</td><td>${registered}</td></tr>`).join('')}</tbody></table></div><p class="hint">* Population milestones, cooldowns, treaties and moderation restrictions still apply. Guest Nations can fight computer nations and defend themselves under the normal rules. † After its sixth edict, every nation is summoned to the Assembly; a Guest Nation takes its seat by answering the summons, and votes from its first day like any member.</p><h3 class="help-h3">The Assembly’s 24-hour wait</h3><p>The 24 hours are counted from founding your nation. Linking a sign-in does not restart that wait. Voting, proposals and endorsements need a seat (a Registered Nation, or a Guest Nation that has answered the Assembly’s summons) and a nation at least 24 hours old. The Delegate’s chair and the posts of its cabinet need a Registered Nation.</p><h3 class="help-h3">Keeping access to your nation</h3><p>A Guest Nation uses its latest recovery code to recover on another device. Save it outside this browser: a lost code cannot be retrieved. While a Guest session is active, choose Regenerate recovery key in the account panel to replace it. The previous key stops working, and signed-in devices keep their sessions. Without an active session or a working code, access cannot be recovered. After signing out of a Guest Nation, enter its most recently saved recovery code to sign back in. After linking, use your linked sign-in to recover your Registered Nation; the former guest code stops working.</p><h3 class="help-h3">First-link bonus</h3><p>Your first sign-in link awards ${GL_CREDITS} land credits, ${GL_GIFT.iron} iron, ${GL_GIFT.timber} timber and ${GL_GIFT.goods} goods, once per nation.</p>`;
 }
-HELP_EXT.push({k:'account-types',t:'Account types',top:true,body:accountTypesHelp});
+HELP_EXT.push({k:'account-types',t:'Account types',top:true,body:n=>accountTypesHelp(n)});
 const accountStepsBase=firstStepsCard;
 firstStepsCard=n=>welcomeBackCard(n)+accountStepsBase(n)+accountLinkCard(n)+linkNudge(n);
 /* After signing in to an account that already holds a nation (src/shim.js leaves edictum.wb in sessionStorage
@@ -266,7 +267,7 @@ document.addEventListener('click',e=>{
   if(button.dataset.act==='account-hint-hide'&&S.nation){const key=accountHintKey(S.nation);accountHintHidden.add(key);try{localStorage.setItem(key,'1');}catch(err){}render();}
   if(button.dataset.act==='account-compare'){
     e.preventDefault();if(S.nation)uxOpen('help',null,'#hh-account-types');
-    else{S.foundHelp=true;supReset();render();requestAnimationFrame(()=>{const section=document.getElementById('help-account-types');if(section){section.scrollIntoView({block:'start'});section.querySelector('h2').focus({preventScroll:true});}});}
+    else{S.foundHelp=true;HLP.jump='account-types';supReset();render();}
   }
 });
 

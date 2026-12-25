@@ -164,7 +164,7 @@ try {
     await shot('colony-union-joined.png');
   }
   /* How to play */
-  check('How to play explains it', await page.evaluate(() => { const H = window.__game.HELP_EXT; return !H || H.some(h => h.k === 'landing' && /Dominions and the homeland/.test(h.body(window.__game.S.nation))); }));
+  check('How to play explains it', await page.evaluate(async () => { await window.EDICTUM_PROBE.lazy().lzLoad('help'); const H = window.__game.HELPX().HELP_EXT; return H.some(h => h.k === 'landing' && /Dominions and the homeland/.test(h.body(window.__game.S.nation))); }));
 } catch (e) {
   check('the run finished', false, e.stack || String(e));
 } finally {

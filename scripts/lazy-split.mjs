@@ -25,6 +25,10 @@ const LISTENER = /^(?:(?:document|window)\.)?addEventListener$|^setInterval$/;
 // sections the game fetches as soon as it runs, for every player, as it does the story text: "after" holds the parts
 // that are lazy by default (scripts/lazy-default.mjs); any other section is fetched when one of its pages is drawn
 export const AT_START = new Set(['after']);
+// sections whose lists parts all over the game add to (HELP_EXT.push({…}), HELP_SUM.x=…, helpPage=(f=>…)(helpPage)): a
+// statement in no other section than "after" that, as the game starts, touches only such a section's names moves with
+// it, unmarked. One that touches anything else then stays, and the list with it: the build's report says which.
+export const GATHERS = new Set(['help']);
 // the browser tests' window into the game (window.EDICTUM_PROBE…): a test reads it as soon as the page is up, so it stays
 const PROBE = /\bEDICTUM_PROBE\b/;
 
@@ -145,7 +149,8 @@ export function lazySplit(script) {
   const body = gameBody(tree), stmts = body.body;
   const fail = m => { throw new Error('lazy sections: ' + m); };
   if (/\b__lz\b/.test(script)) fail('the name __lz is the lazy files\' own (what the game lends them): the game must not use it');
-  const lineOf = pos => script.slice(0, pos).split('\n').length;
+  const breaks = []; for (let i = script.indexOf('\n'); i >= 0; i = script.indexOf('\n', i + 1)) breaks.push(i);
+  const lineOf = pos => { let lo = 0, hi = breaks.length; while (lo < hi) { const m = (lo + hi) >> 1; if (breaks[m] < pos) lo = m + 1; else hi = m; } return lo + 1; };
   // sections: each marker sits between two of the game function's statements
   const at = pos => { let lo = 0, hi = stmts.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (stmts[m].end <= pos) lo = m + 1; else if (stmts[m].start >= pos) hi = m - 1; else return m; } return -1; };
   const section = new Array(stmts.length).fill(null), views = new Set();
@@ -185,11 +190,16 @@ export function lazySplit(script) {
   const listener = s => s.type === 'ExpressionStatement' && s.expression.type === 'CallExpression' && LISTENER.test(script.slice(s.expression.callee.start, s.expression.callee.end));
   // what moves: the sections' declarations and listeners, less what the rest of the game needs (a fixed point)
   const moved = new Map(); // index → section name
-  const stays = [], why = new Map();
+  const stays = [], why = new Map(), stuck = [];
   // any other statement (x=(f=>…)(x), LIST.push(…), Object.assign(MAP,…)) moves only while all it touches as the game
   // starts is the section's own: what it does inside functions is the file's business
   const initRefs = x => x.refs.filter(r => !r.inFn && declAt.has(r.name));
   const other = x => !x.decl && !listener(x.s) && initRefs(x).length > 0 && !PROBE.test(script.slice(x.s.start, x.s.end));
+  info.forEach((x, i) => {
+    if (section[i] && !AT_START.has(section[i]) || !other(x)) return;
+    const to = new Set(initRefs(x).map(r => section[declAt.get(r.name)]));
+    for (const g of GATHERS) if (to.has(g)) { if (to.size === 1) section[i] = g; else stuck.push(i); }
+  });
   info.forEach((x, i) => { if (section[i] && (x.decl || listener(x.s) || other(x))) moved.set(i, section[i]); else if (section[i]) stays.push(i); });
   for (let changed = true; changed;) {
     changed = false;
@@ -204,11 +214,24 @@ export function lazySplit(script) {
       }
     });
   }
+  // a function only a gathering section uses goes with it too, wherever it is written (a section's body in a part of its own)
+  const users = new Map();
+  info.forEach((x, i) => { for (const r of x.refs) { const d = declAt.get(r.name); if (d !== undefined && d !== i) { if (!users.has(d)) users.set(d, new Set()); users.get(d).add(i); } } });
+  const alone = new Map();
+  for (let changed = moved.size > 0; changed;) {
+    changed = false;
+    for (const [d, by] of users) {
+      if (moved.has(d) || stmts[d].type !== 'FunctionDeclaration' || section[d] && !AT_START.has(section[d])) continue;
+      const to = new Set([...by].map(i => moved.get(i))), g = [...to][0];
+      if (to.size !== 1 || !GATHERS.has(g) || info[d].refs.some(r => r.assign && declAt.has(r.name) && moved.get(declAt.get(r.name)) !== g)) continue;
+      moved.set(d, g); alone.set(d, g); changed = true;
+    }
+  }
   // per section: the file, the lend, the game's stand-ins
   const names = [...new Set(moved.values())].sort(), modules = {}, report = {};
   const edits = [];
   for (const name of names) {
-    const idx = [...moved].filter(([, r]) => r === name).map(([i]) => i);
+    const idx = [...moved].filter(([, r]) => r === name).map(([i]) => i).sort((a, b) => a - b);
     const own = new Set(idx.flatMap(i => info[i].names));
     const lend = new Set(), late = new Set(), entries = new Set();
     for (const i of idx) for (const r of info[i].refs) {
@@ -235,17 +258,22 @@ export function lazySplit(script) {
     modules[name] = '(window.EdictumLazy||(window.EdictumLazy={}))' + key + '=function(' + P + '){\n\'use strict\';\n' +
       (lendList.length ? 'const {' + lendList.join(',') + '}=' + P + ';\n' : '') + parts.join('\n') +
       '\nreturn {' + entryList.join(',') + '};\n};\n';
-    // the game: the moved statements go; each view leaves a stand-in; the lend goes at the end
+    // the game: the moved statements go; each view leaves a stand-in; the lend goes beside LZ_API
     for (const i of idx) {
       const s = stmts[i];
       edits.push({ start: s.start, end: s.end, text: views.has(s) && entries.has(s.id.name)
         ? 'function ' + s.id.name + '(...a){const m=lzMod(' + JSON.stringify(name) + ');return m?m.' + s.id.name + '.apply(this,a):lzWait(' + JSON.stringify(name) + ',\'this page\');}'
         : '' });
     }
-    edits.push({ start: body.end - 1, end: body.end - 1, text: '\nLZ_API' + key + '=()=>({' + lendList.concat(lateList.map(n => 'get ' + n + '(){return ' + n + '}')).join(',') + '});\n' +
-      (AT_START.has(name) ? 'lzLoad(' + JSON.stringify(name) + ').catch(()=>{});\n' : '') });
+    // (just after LZ_API itself: the page is first drawn before the script ends, and may be one of the file's, as #help
+    // is; the lend is only read once the file has arrived)
+    const api = declAt.has('LZ_API') ? stmts[declAt.get('LZ_API')].end : body.end - 1;
+    edits.push({ start: api, end: api, text: '\nLZ_API' + key + '=()=>({' + lendList.concat(lateList.map(n => 'get ' + n + '(){return ' + n + '}')).join(',') + '});\n' });
+    if (AT_START.has(name)) edits.push({ start: body.end - 1, end: body.end - 1, text: '\nlzLoad(' + JSON.stringify(name) + ').catch(()=>{});\n' });
     report[name] = { moved: idx.length, chars: idx.reduce((a, i) => a + stmts[i].end - stmts[i].start, 0), lend: lendList.length, late: lateList, views: entryList,
       stayed: stays.filter(i => section[i] === name).map(i => script.slice(stmts[i].start, Math.min(stmts[i].end, stmts[i].start + 70)).replace(/\s+/g, ' ')),
+      alone: [...alone].filter(([, g]) => g === name).map(([d]) => info[d].names[0]),
+      stuck: GATHERS.has(name) ? stuck.map(i => 'line ' + lineOf(stmts[i].start) + ': ' + script.slice(stmts[i].start, stmts[i].start + 70).replace(/\s+/g, ' ') + ' touches ' + [...new Set(initRefs(info[i]).filter(r => section[declAt.get(r.name)] !== name).map(r => r.name))].join(', ')) : [],
       kept: info.map((x, i) => i).filter(i => section[i] === name && !moved.has(i) && !stays.includes(i)).map(i => (info[i].names.join(',') || script.slice(stmts[i].start, stmts[i].start + 60).replace(/\s+/g, ' ')) + ' (' + why.get(i) + ')') };
   }
   for (const v of views) if (!moved.has(stmts.indexOf(v))) fail('/*@lazy-view*/ ' + v.id.name + ' stays in the game, since ' + why.get(stmts.indexOf(v)) + ': take the marker off or move less');
