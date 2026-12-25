@@ -435,7 +435,7 @@ document.addEventListener('click',async e=>{
     form.innerHTML='<p role="status">Thank you, your report has been sent.</p>';BG.list=null;
   }catch(err){status.textContent=err&&err.code==='not_granted'?'You can send one report a minute. Try again in a moment.':'The report could not be sent. Check your connection and try again.';b.disabled=false;}
 });
-function bgVersion(){const s=[...document.scripts].map(x=>x.src||'').find(x=>/\/assets\/game\.[0-9a-f]+\.js/.test(x));return s?s.match(/game\.([0-9a-f]+)\.js/)[1]:'a development copy';}
+function bgVersion(){const s=[...document.scripts].map(x=>x.src||'').find(x=>/\/assets\/game(?:-test)?\.[0-9a-f]+\.js/.test(x));return s?s.match(/game(?:-test)?\.([0-9a-f]+)\.js/)[1]:'a development copy';}
 /* the technical details sent with a report, as [label, value] rows; the form shows them before sending */
 function bgEnv(){
   const n=S.nation,sc=window.screen||{},k=n&&(n.cities||[]).length;
