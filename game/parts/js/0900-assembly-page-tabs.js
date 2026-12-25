@@ -330,7 +330,7 @@ function rgcNamed(fresh,w){
   const me=myId(),hit=fresh.filter(m=>!m.sys&&(rgcNames(m.x)||m.mn&&m.mn[me]||m.r&&m.r.a===me));if(!hit.length||RGC.open&&!document.hidden&&rgcTab()===(w?(w===true?'world':w):'region'))return;
   const now=Date.now();if(now-RGC.toastAt<30000)return;RGC.toastAt=now;
   const m=hit[hit.length-1],where=w?(rgsOf(w)||RGW).tx().the:'the region chat';
-  toast(m.r&&m.r.a===me&&!(m.mn&&m.mn[me])?`${rgcName(m)} answered you in ${where}.`:`${rgcName(m)} mentioned ${S.nation.name} in ${where}.`);
+  toastNews(m.r&&m.r.a===me&&!(m.mn&&m.mn[me])?`${rgcName(m)} answered you in ${where}.`:`${rgcName(m)} mentioned ${S.nation.name} in ${where}.`);
 }
 /* the Chat button beside the bell; between drawings rgcBadge keeps its number */
 function rgcLabel(c){return 'Region chat'+(c?`, ${c} new`:'');}
