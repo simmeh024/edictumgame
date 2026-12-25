@@ -165,6 +165,17 @@ export function mapBehind(p, now = MAP_NOW) {
   const mv = Number.isInteger(p && p.mv) && p.mv >= 1 && p.mv <= 999 ? p.mv : 0;
   return now > 0 && mv > 0 && mv < now;
 }
+/* what this server's page must know to save a nation whole: its SAVE_BV (game/parts/js/0190-regions-after-load.js) */
+export const SAVE_NOW = Number.isInteger(DATA.saveBv) && DATA.saveBv > 0 ? DATA.saveBv : 0;
+/* a save from a page of an older build than the one that saved the record before (25 Dec 2026, VIT-AK0JE and VIT-VFSAG;
+   docs/old-pages.md). A tab keeps the build it loaded, for weeks on a phone, and leaves out of a nation what that build
+   did not know: the page of 5 Dec that saved Nilfgaard on 24 Dec, on the right revision, took 49 buildings and 33 claims
+   off it. The record says which page wrote it (n.bv). An older page has no number, or keeps the one it read among the
+   fields it does not know, which go to the private half (src/shim.js, splitNation), so the shared half it sends has none.
+   newer_map stops it and loads the new build, as every build since 19 Nov 2026 does. A page as new as this server is
+   never refused: a change taken back would otherwise shut out everyone who had played on it. */
+const buildOf = n => Number.isInteger(n && n.bv) && n.bv > 0 && n.bv < 1e4 ? n.bv : 0;
+export const buildBehind = (n, before, now = SAVE_NOW) => buildOf(n) < buildOf(before) && buildOf(n) < now;
 /* a save's record as the game sends it (authorizeSave and save), checked before any transaction. who: the account, or
    (serverSave) the promise of it, looked up meanwhile; only a new record waits for it here */
 async function saveInput(db, who, d) {
@@ -218,6 +229,7 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
   const read = path => early && early.has(path) ? early.get(path) : tx.get(db.doc(path));
   const e = await eligibility(tx, who, { linked: false, hidden: true, nation: false, allowClosedRegion: true }, early);
   const extra = pre ? await pre(e) : null, follows = extra && Number.isSafeInteger(extra.rev) ? extra.rev : d.rev;
+  if (e.saved.exists && buildBehind(n, e.n)) { console.warn('old-page', who.uid, p.reg, buildOf(n), buildOf(e.n)); refuse('newer_map', 'Edictum was updated: this page saves nothing more and loads the new version.'); }
   if ((e.saved.get('rev') || 0) !== follows) refuse('save_conflict', 'Another device saved this nation.');
   const control = await read('regionStatus/' + p.reg);
   if (regionClosed(control, p.reg) && !who.admin) refuse('region_disabled', regionMessage(control));

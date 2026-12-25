@@ -11,11 +11,12 @@ import { gameSource } from '../game/source.mjs';
 
 const src = gameSource();
 const i = src.indexOf('async function connect(){'), body = src.slice(i, src.indexOf('\n}\n', i));
-const own = body.match(/\n    const ownRead=([^\n]+);\n/), old = body.match(/\n    const oldDirty=([^\n]+);\n/), take = body.match(/\n    if\((remote&&!ownRead&&[^\n]+)\)\{\n      if\(S\.nation&&S\.nation\._dirty\)\{keepUnsaved/);
+const own = body.match(/\n    const ownRead=([^\n]+);\n/), old = body.match(/\n    const oldDirty=([^\n]+);\n/), oldB = body.match(/\n    const oldBuild=([^\n]+);\n/), take = body.match(/\n    if\((remote&&!ownRead&&[^\n]+)\)\{\n      if\(S\.nation&&S\.nation\._dirty\)\{keepUnsaved/);
 const saveRev = n => n && Number.isSafeInteger(n._rev) ? n._rev : 0;
 const savedAfter = eval(src.match(/\nconst savedAfter=([^\n]+);\n/)[1]);
-const decide = (remote, S, remoteBusy, sentLog, savedAfter, saveRev, localOld = false) => new Function('remote', 'S', 'remoteBusy', 'sentLog', 'savedAfter', 'saveRev', 'localOld',
-  `const ownRead=${own && own[1]};const oldDirty=${old && old[1]};return !!(${take && take[1]});`)(remote, S, remoteBusy, sentLog, savedAfter, saveRev, localOld);
+const buildOf = eval(src.match(/\nconst buildOf=([^\n]+);\n/)[1]);
+const decide = (remote, S, remoteBusy, sentLog, savedAfter, saveRev, localOld = false, rawMe = remote) => new Function('remote', 'S', 'remoteBusy', 'sentLog', 'savedAfter', 'saveRev', 'localOld', 'buildOf', 'rawMe',
+  `const ownRead=${own && own[1]};const oldBuild=${oldB && oldB[1]};const oldDirty=${old && old[1]};return !!(${take && take[1]});`)(remote, S, remoteBusy, sentLog, savedAfter, saveRev, localOld, buildOf, rawMe);
 
 test('the first read works out whether the record is this page’s own save before taking it', () => {
   assert.ok(i > 0 && own && take, 'connect: ownRead, then the record taken only when it is not');
@@ -50,4 +51,20 @@ test('an older map\'s unsaved copy is set aside for the record, not sent', () =>
   assert.equal(decide(remote, { nation: { ...page(), _dirty: false } }, false, [], savedAfter, saveRev, true), false, 'nothing unsaved and the record no newer: kept, as ever');
   assert.equal(decide(remote, { nation: page() }, false, [{ t: t1, c: 1 }], savedAfter, saveRev, true), false, 'this page\'s own save: left to the save path');
   assert.equal(decide(null, { nation: page() }, false, [], savedAfter, saveRev, true), false, 'no record on the server: the copy is all there is');
+});
+
+/* 24 Dec 2026, Nilfgaard: the same for a page of an older build on the same map (docs/old-pages.md). Its copy carries a
+   lower SAVE_BV than the record, or none: it lacks what that page did not know, unsaved changes or not. */
+test('an older build\'s copy is never sent over a newer build\'s save', () => {
+  assert.ok(oldB && take[1].includes('oldBuild'), 'connect: oldBuild, and the record taken for it');
+  const t1 = Date.UTC(2026, 11, 24, 22, 26), remote = { _rev: 9476, updatedAt: t1, bv: 2 };
+  const page = more => ({ _rev: 9476, updatedAt: t1 + 6000, _dirty: true, ...more });
+  const at = (nation, raw = remote, sent = []) => decide(raw, { nation }, false, sent, savedAfter, saveRev);
+  assert.equal(at(page({ bv: 2 })), false, 'this build\'s unsaved copy still goes out');
+  assert.equal(at(page({ bv: 1 })), true, 'an older build\'s does not');
+  assert.equal(at(page()), true, 'nor one from before the number');
+  assert.equal(at(page({ bv: 2, _fk: ['bv'] })), true, 'nor one that only carries the number it read, as a field it does not know');
+  assert.equal(at(page({ bv: 1, _dirty: false })), true, 'with nothing unsaved the record is taken as well');
+  assert.equal(at(page(), { _rev: 9476, updatedAt: t1 }), false, 'a record no newer build saved: the copy goes out, as ever');
+  assert.equal(at(page({ bv: 1 }), remote, [{ t: t1, c: 1 }]), false, 'this page\'s own save: left to the save path');
 });

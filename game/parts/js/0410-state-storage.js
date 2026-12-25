@@ -77,17 +77,18 @@ function normalizeBase(d){
   return {v:1,_rev:Number.isSafeInteger(d._rev)&&d._rev>=0?d._rev:0,_dirty:!!d._dirty,name,pretitle:str(d.pretitle,40)||'Republic',ptb:!PRETITLES.includes(d.pretitle)&&STATE_BASES.includes(d.ptb)?d.ptb:undefined,motto:str(d.motto,80),capital:str(d.capital,40)||'the capital',leader:str(d.leader,40)||'Leader',
     currency:str(d.currency,30)||'crown',animal:str(d.animal,30)||'otter',demonym:str(d.demonym,40)||demonymOf(name),flag,founded:num(d.founded,now),capAt:num(d.capAt,0)||undefined,
     s,budget,policies,pop:clamp(num(d.pop,5),0.1,1e9),popAt:num(d.popAt,now),answered,inbox,issueClock:num(d.issueClock,now),issueSeq:num(d.issueSeq,0),
-    freq:FREQS.some(x=>x[0]===d.freq)?d.freq:FREQ_DEF,log,seed:str(d.seed,40)||'1',updatedAt:num(d.updatedAt,0),loc:validLoc(d.loc),wars,peace,conq,cv:MAP_VER,ready:Number.isInteger(d.ready)?clamp(d.ready,0,MAX_READY):READY_BASE,readyAt:num(d.readyAt,now),alli,allyOf:str(d.allyOf,60),spy,intel,deals,dealNo,trFav,trX,gm:clamp(num(d.gm,1),0.5,1.6),cities:normCities(d),cab:normCab(d,str(d.seed,40)||'1',num(d.founded,now)),cabSeq:Math.max(7,Math.floor(num(d.cabSeq,7))),cabAt:num(d.cabAt,0),la:clamp(num(d.la,45+hash((str(d.seed,40)||'1')+':la')%14),20,110),lt:num(d.lt,num(d.founded,now)),games:normGames(d),lore:d.lore&&typeof d.lore==='object'?Object.fromEntries(LORE.map(([k])=>[k,typeof d.lore[k]==='string'?d.lore[k].slice(0,2000):'']).filter(([,v])=>v.trim())):{},hist:Array.isArray(d.hist)?d.hist.filter(h=>h&&typeof h.t==='number'&&typeof h.p==='number'&&Array.isArray(h.s)&&h.s.length===STAT_KEYS.length).slice(-90).map(h=>({t:h.t,p:h.p,s:h.s.map(v=>clamp(num(v,50),0,100))})):[],claims:Array.isArray(d.claims)?(d.cv===undefined||d.cv===MAP_VER?d.claims.filter(e=>e&&Number.isInteger(e.c)&&e.c>=0&&e.c<MAP.N&&typeof e.t==='number'&&isFinite(e.t)).slice(-CLAIM_MAX).map(e=>typeof e.lp==='string'&&e.lp&&e.lp.length<=128?{c:e.c,t:e.t,lp:e.lp}:{c:e.c,t:e.t}):[]):undefined,autoLand:!!d.autoLand,mileAck:Number.isInteger(d.mileAck)?clamp(d.mileAck,0,MILESTONES.length):undefined,seen:num(d.seen,0),dm:Array.isArray(d.dm)?d.dm.filter(m=>m&&typeof m.w==='string'&&typeof m.x==='string'&&(m.x.trim()||dmImageOK(m.img))).slice(-400).map(dmNorm):[],seenDm:d.seenDm&&typeof d.seenDm==='object'?Object.fromEntries(Object.entries(d.seenDm).filter(([k,v])=>k.length<=90&&typeof v==='number'&&isFinite(v)).slice(-300)):{},stock:Object.fromEntries(RES.map(r=>[r,clamp(num(d.stock&&d.stock[r],START_STOCK[r]),0,whLoadCap(d)+xsOf(d))])),stockAt:num(d.stockAt,now),
+    freq:FREQS.some(x=>x[0]===d.freq)?d.freq:FREQ_DEF,log,seed:str(d.seed,40)||'1',updatedAt:num(d.updatedAt,0),loc:validLoc(d.loc),wars,peace,conq,cv:MAP_VER,bv:SAVE_BV,ready:Number.isInteger(d.ready)?clamp(d.ready,0,MAX_READY):READY_BASE,readyAt:num(d.readyAt,now),alli,allyOf:str(d.allyOf,60),spy,intel,deals,dealNo,trFav,trX,gm:clamp(num(d.gm,1),0.5,1.6),cities:normCities(d),cab:normCab(d,str(d.seed,40)||'1',num(d.founded,now)),cabSeq:Math.max(7,Math.floor(num(d.cabSeq,7))),cabAt:num(d.cabAt,0),la:clamp(num(d.la,45+hash((str(d.seed,40)||'1')+':la')%14),20,110),lt:num(d.lt,num(d.founded,now)),games:normGames(d),lore:d.lore&&typeof d.lore==='object'?Object.fromEntries(LORE.map(([k])=>[k,typeof d.lore[k]==='string'?d.lore[k].slice(0,2000):'']).filter(([,v])=>v.trim())):{},hist:Array.isArray(d.hist)?d.hist.filter(h=>h&&typeof h.t==='number'&&typeof h.p==='number'&&Array.isArray(h.s)&&h.s.length===STAT_KEYS.length).slice(-90).map(h=>({t:h.t,p:h.p,s:h.s.map(v=>clamp(num(v,50),0,100))})):[],claims:Array.isArray(d.claims)?(d.cv===undefined||d.cv===MAP_VER?d.claims.filter(e=>e&&Number.isInteger(e.c)&&e.c>=0&&e.c<MAP.N&&typeof e.t==='number'&&isFinite(e.t)).slice(-CLAIM_MAX).map(e=>typeof e.lp==='string'&&e.lp&&e.lp.length<=128?{c:e.c,t:e.t,lp:e.lp}:{c:e.c,t:e.t}):[]):undefined,autoLand:!!d.autoLand,mileAck:Number.isInteger(d.mileAck)?clamp(d.mileAck,0,MILESTONES.length):undefined,seen:num(d.seen,0),dm:Array.isArray(d.dm)?d.dm.filter(m=>m&&typeof m.w==='string'&&typeof m.x==='string'&&(m.x.trim()||dmImageOK(m.img))).slice(-400).map(dmNorm):[],seenDm:d.seenDm&&typeof d.seenDm==='object'?Object.fromEntries(Object.entries(d.seenDm).filter(([k,v])=>k.length<=90&&typeof v==='number'&&isFinite(v)).slice(-300)):{},stock:Object.fromEntries(RES.map(r=>[r,clamp(num(d.stock&&d.stock[r],START_STOCK[r]),0,whLoadCap(d)+xsOf(d))])),stockAt:num(d.stockAt,now),
     ruler:str(d.ruler,40).trim(),lang:str(d.lang,30).trim(),faith:str(d.faith,50).trim(),beliefOutlook:beliefValue(BELIEF_OUTLOOK,d.beliefOutlook),beliefGov:beliefValue(BELIEF_GOV,d.beliefGov),beliefWords:str(d.beliefWords,160).trim(),beliefOccasion:str(d.beliefOccasion,60).trim(),sport:str(d.sport,30).trim(),dish:str(d.dish,40).trim(),anthem:str(d.anthem,60).trim(),about:str(d.about,280).trim(),mapc:safeColor(d.mapc,''),topics};
 }
 /* observing another region (OBS), this browser's copy is neither read (its cells belong to another map) nor written */
 /* a copy a newer map's page left in this browser (a tab of the new build played here since) is not read: mapStaleStop */
 /* this browser's copy was saved by a page of an older map than this one (its cv or loc.m): what it holds unsaved was played
    on a map that left out the nations the new build had saved (mapAhead), and is not sent from here (connect, the first
-   read: localOld) */
+   read: localOld). A copy an older build's page saved keeps that page's number (buildOf) until the region's record has
+   been read: it may lack what that page did not know, and the server takes it only over a record no newer build saved */
 let localOld=false;
 const mapOlder=d=>!!d&&typeof d==='object'&&(typeof d.cv==='number'&&d.cv<MAP_VER||!!d.loc&&typeof d.loc==='object'&&typeof d.loc.m==='number'&&d.loc.m<MAP_VER);
-function loadLocal(){if(OBS||PV)return null;try{const raw=localStorage.getItem(LS_KEY),d=raw?JSON.parse(raw):null;if(mapAhead(d)){mapStaleStop();return null;}localOld=mapOlder(d);return raw?normalize(d):null;}catch(e){return null;}}
+function loadLocal(){if(OBS||PV)return null;try{const raw=localStorage.getItem(LS_KEY),d=raw?JSON.parse(raw):null;if(mapAhead(d)){mapStaleStop();return null;}localOld=mapOlder(d);const n=raw?normalize(d):null;if(n)n.bv=buildOf(d);return n;}catch(e){return null;}}
 function saveLocal(n){if(OBS||PV||tabPassive)return;try{if(n)localStorage.setItem(LS_KEY,JSON.stringify(n));else localStorage.removeItem(LS_KEY);}catch(e){}}
 
 /* Saves reach the region at most once every SAVE_GAP (this browser's copy is saved at once): the first
@@ -160,7 +161,7 @@ const saveWithin=(p,ms)=>new Promise((res,rej)=>{const t=setTimeout(()=>rej(Obje
    the start of commit() before the background work: paths set or removed, arrays of objects matched by id, other
    arrays as sets, and resources as what the action spent or gained beyond what accrued. Background work (growth,
    buildings finishing, milestones) is not replayed: the other device's save already holds it. */
-const ACT_SKIP=new Set(['pop','popAt','stock','stockAt','updatedAt','gm','apw','_rev','_dirty','_stockSet','_fk']);
+const ACT_SKIP=new Set(['pop','popAt','stock','stockAt','updatedAt','gm','apw','_rev','_dirty','_stockSet','_fk','bv']);
 const ACT_MAX=1000,actMax=()=>Math.max(1,Number(globalThis.EDICTUM_ACT_MAX)||ACT_MAX);
 let ownActs=[],ownActsBroken=0,sentLog=[];
 const actClone=v=>v===undefined?undefined:clone(v);
@@ -413,6 +414,8 @@ if(window.__edictum)window.__edictum.useUnsaved=async()=>{
   const c=unsavedCopies()[0];if(!c||!c.nation)return false;
   const snap=await S.db.doc('nations/'+S.uid).get(),raw=snap.exists?snap.data():null;
   if(mapAhead(raw)||mapAhead(c.nation)){mapStaleStop();return false;}
+  /* a copy an older build's page left lacks what that page did not know: never put over a newer build's save */
+  if(buildOf(c.nation)<buildOf(raw))return false;
   const cur=raw?normalize(raw):null,n=normalize(clone(c.nation));if(!n||cur&&cur.founded&&n.founded&&cur.founded!==n.founded)return false;
   n._rev=cur?saveRev(cur):0;n._dirty=true;n.updatedAt=Date.now();
   ownActs=[];ownActsBroken=0;conflictPending=false;carried=false;ownLatest=cur;
@@ -483,7 +486,7 @@ async function writeRemote(){
   /* a save past SAVE_LIMIT is given up on here, yet may still land: its revision is then taken up as below, and a
      later save it races is refused and replayed onto it (rebaseActs, sentLog) */
   const landed=result=>{ownActs=ownActs.filter(a=>a.c>sentC);if(ownActsBroken&&ownActsBroken<=sentC)ownActsBroken=0;carried=false;
-    if(result&&Number.isSafeInteger(result.rev)&&S.nation&&saveRev(S.nation)===saveRev(sent)){S.nation._rev=result.rev;S.nation._dirty=remoteDirty;saveLocal(S.nation);}
+    if(result&&Number.isSafeInteger(result.rev)&&S.nation&&saveRev(S.nation)===saveRev(sent)){S.nation._rev=result.rev;S.nation.bv=SAVE_BV;S.nation._dirty=remoteDirty;saveLocal(S.nation);}
     /* a new nation's chat, refused until its first save was in, asks again at once (rgcLanded, chat load speed) */
     try{rgcLanded();}catch(e){}};
   const send=async()=>{const p=ref.set(sent);p.then(landed,()=>{});
