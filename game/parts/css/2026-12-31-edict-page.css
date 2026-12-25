@@ -52,7 +52,7 @@
 .ed-head{display:flex;align-items:flex-end;gap:14px 24px;flex-wrap:wrap}
 .ed-head-l{flex:1;min-width:200px}
 .vh.ed-head h1{font-size:clamp(36px,5vw,48px);line-height:1.03;letter-spacing:-.01em;margin:2px 0 0}
-.ed-head-r{text-align:right}
+.ed-head-r{max-width:min(500px,55%);text-align:right}
 .ed-head>:is(.sg-gear,.hlp-q){top:auto;bottom:0}.ed-head:has(>.sg-gear){padding-right:52px}.ed-head:has(>.sg-gear):has(>.hlp-q){padding-right:96px}.vh.ed-head:has(>.sg-gear)>h1{padding-right:0}
 .vh.ed-head .ed-room{font-size:14.5px;line-height:1.45;color:var(--ink-2);margin:7px 0 3px;max-width:60ch;text-wrap:balance}
 .ed-room b{color:var(--ink);font-weight:650;white-space:nowrap}.ed-count{color:var(--ink)}.ed-count::after{content:"."}
@@ -219,6 +219,7 @@
 /* ── a phone ── */
 .ed-bar{display:none}
 @media (max-width:820px){
+  .is-top>.ed-pic{width:64%}.is-top .issue-lede{max-width:46ch}
   .ed-rows .issue-card{padding-right:210px}.ed-pic-row{width:300px}.est-op{padding-right:220px}.est-row>.ed-pic{width:330px}.ed-next{padding-right:200px}
   .paper.edict .opt-b{grid-template-columns:minmax(0,1fr)}.paper.edict .opt-b>.btn[data-act="answer"]{grid-column:1;grid-row:auto;justify-self:start;margin-top:14px;padding:0 20px}
   .result .deltas{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px}
@@ -226,7 +227,7 @@
 }
 @media (max-width:640px){
   .ed-head,.ed-head:has(>.sg-gear),.ed-head:has(>.sg-gear):has(>.hlp-q){padding-right:0}.ed-head>:is(.sg-gear,.hlp-q){top:0;bottom:auto}.ed-head-l{min-width:0}.ed-head:has(>.sg-gear) .ed-head-l{padding-right:90px}.vh.ed-head .ed-room{margin-top:4px;font-size:13.5px}.ed-slots i{width:14px;height:19px}
-  .ed-head-r{flex-basis:100%;text-align:left}.ed-slots{justify-content:flex-start}
+  .ed-head-r{flex-basis:100%;max-width:none;text-align:left}.ed-slots{justify-content:flex-start}
   .dd-slim{flex-wrap:wrap;padding:4px 14px;gap:0 14px;margin-bottom:16px}.dd-slim ol{order:3;flex:0 0 100%;gap:0 18px}.dd-s-end{gap:14px}.dd-s,.dd-s button,.dd-s-more{min-height:42px}
   .is-top .issue-card,.issue-item.is-top .issue-card{min-height:0;gap:8px 14px;padding:166px 16px 18px;max-width:none}
   .is-top .issue-lede{font-size:15.5px}.is-top .issue-card>.issue-go{grid-column:1/-1;justify-self:stretch;justify-content:center}.is-top .issue-card>.edict-tags{grid-column:1/-1;order:0;margin:0}.is-top .ed-kick{order:0}
