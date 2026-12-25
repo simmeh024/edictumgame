@@ -1,5 +1,5 @@
 // The Edicts page and the stories in a browser (docs/edict-page.md): the edict to decide first stands large, a crisis alone
-// is red, every edict on the desk has a drawing no other has, today's desk is in sight, the open edict has the switch for
+// is red, every edict on the desk has a drawing no other has, today's desk and the week's are one box, the open edict has the switch for
 // the effects and leads to a decision and the next edict; the stories, ongoing and finished, each with a page of its own;
 // on a phone the bar at the foot votes and nothing is wider than the screen.
 //   python3 build.py && node test/edict-page.mjs
@@ -60,6 +60,29 @@ async function start(tag, { vp, theme }) {
     shot: async name => page.screenshot({ path: path.join(OUT, `edict-page-${tag}-${name}.png`), fullPage: true }) };
 }
 
+/* the desk: today's and the week's, a row each in one box; a row opens under its own heading and shuts the other */
+async function desk({ page, tag, fits, shot }) {
+  await page.evaluate(() => { const G = window.__game, n = G.clone(G.S.nation), now = Date.now(); n.ddl = { w: '2026-11-23', k: 'exp', g: 6, c: 2, p: 0, a: now - 36e5, e: now - 36e5 + 7 * 864e5 }; G.commit(n); G.render(); });
+  const look = () => page.evaluate(() => { const q = s => document.querySelector(s), r = [...document.querySelectorAll('.dd .dd-r')]; return { boxes: document.querySelectorAll('.dd').length, names: r.map(x => x.querySelector('h2').textContent), y: r.map(x => Math.round(x.getBoundingClientRect().top)),
+    ticks: r.map(x => x.querySelectorAll('.dd-s').length), on: r.map(x => x.querySelector('.dd-r-h').getAttribute('aria-expanded')).join(), pane: (q('.dd-pane') || {}).id || '', panes: document.querySelectorAll('.dd-pane').length, rows: document.querySelectorAll('.dd-t').length, store: !!q('.dd-gain'), end: (() => { const h = q('#dd-h').getBoundingClientRect(), g = q('.dd-s-gift').getBoundingClientRect(); return Math.abs((h.top + h.bottom) / 2 - (g.top + g.bottom) / 2); })(), bottom: q('.dd').getBoundingClientRect().bottom + scrollY, t: q('.dd').innerText, focus: (document.activeElement.dataset || {}).t || '' }; });
+  const press = async t => { await page.click(`.dd-r-h[data-t="${t}"]`); await sleep(150); return look(); };
+  let d = await look();
+  check(`${tag}: today’s desk and this week’s are one box, today’s above, the tasks of both in sight`, d.boxes === 1 && d.names.join('|') === 'Today’s desk|This week’s desk' && d.y[0] < d.y[1] && d.ticks[0] >= 3 && d.ticks[1] >= 1 && !d.panes && /Send 6 expeditions/.test(d.t) && /2\/6/.test(d.t), d);
+  if (tag === 'desktop') check(`${tag}: and stand above the edicts without taking the page`, d.bottom < 480, d.bottom);
+  await fits('the desk'); await shot('desk-shut');
+  d = await press('day'); check(`${tag}: today’s heading opens today’s tasks, each named once`, d.on === 'true,false' && d.pane === 'dd-p-day' && d.panes === 1 && d.rows >= 3 && d.ticks[0] === 0 && d.ticks[1] >= 1 && d.focus === 'day' && /Presence/.test(d.t), d);
+  check(`${tag}: what the desk pays stands beside its heading`, d.end < 6, d.end);
+  await fits('today’s desk open'); await shot('desk-day');
+  const y = await page.evaluate(() => { const b = document.querySelector('.dd-r-h[data-t="week"]'); b.scrollIntoView({ block: 'center' }); return [b.getBoundingClientRect().top, scrollY]; });
+  d = await press('week'); const y2 = await page.evaluate(() => [document.querySelector('.dd-r-h[data-t="week"]').getBoundingClientRect().top, scrollY]);
+  check(`${tag}: the week’s heading switches to the week’s, and today’s is ticks again`, d.on === 'false,true' && d.pane === 'dd-p-week' && d.panes === 1 && d.ticks[0] >= 3 && d.ticks[1] === 0 && d.focus === 'week' && /Legendary/i.test(d.t) && /2 of 6/.test(d.t), d);
+  check(`${tag}: what today’s tasks paid is not under the week’s`, !d.store, d);
+  check(`${tag}: the heading pressed stays in sight, where it was unless the page is at its top`, y2[0] > 0 && (Math.abs(y2[0] - y[0]) < 3 || y2[1] < 2), [y, y2]);
+  await fits('the week’s desk open'); await shot('desk-week');
+  d = await press('week'); check(`${tag}: pressed again it shuts`, d.on === 'false,false' && !d.panes, d);
+  await page.evaluate(() => scrollTo(0, 0));
+}
+
 async function desktop() {
   const X = await start('desktop', { vp: { width: 1280, height: 900 }, theme: 'dark' }), { page, tag, crisis, txt } = X; await X.quiet();
   const L = await page.evaluate(() => ({ top: (document.querySelector('.ed-first .issue-card') || {}).dataset?.id, tops: document.querySelectorAll('.is-top').length, rows: [...document.querySelectorAll('.ed-rows .issue-card')].map(b => b.dataset.id),
@@ -70,9 +93,7 @@ async function desktop() {
   check(`${tag}: how long there is to decide is on it`, /Crisis: .+ left to decide/.test(await txt('.is-top')));
   const pics = await page.evaluate(async () => { const P = [...document.querySelectorAll('.issue-item .ed-pic-d')]; for (const i of P) i.loading = 'eager'; const t = Date.now(); while (Date.now() - t < 8000 && P.some(i => !i.complete)) await new Promise(r => setTimeout(r, 60)); return P.map(i => [new URL(i.src).pathname, i.naturalWidth]); });
   check(`${tag}: every edict has a drawing, and no two the same`, pics.length === L.rows.length + 1 && new Set(pics.map(p => p[0])).size === pics.length && pics.every(p => p[1] > 100), pics);
-  const D = await page.evaluate(() => ({ t: document.querySelector('.dd-slim').innerText, n: document.querySelectorAll('.dd-s').length, full: !!document.querySelector('#dd-full .dd'), h: document.querySelector('.dd-slim').getBoundingClientRect().bottom }));
-  check(`${tag}: today’s tasks are in sight above the edicts`, /Today’s desk/.test(D.t) && D.n >= 3 && !D.full && D.h < 420, D);
-  await page.click('[data-act="dd-full"]'); check(`${tag}: Details opens the whole card`, await until(() => page.$('#dd-full .dd'))); await page.click('[data-act="dd-full"]');
+  await desk(X);
   check(`${tag}: a row says when it came, not its number`, !/Edictum [MDCLXVI]+/.test(await txt('.ed-rows')));
   await X.shot('list');
   /* the open edict: drawn first, saved as read just after */
@@ -121,7 +142,7 @@ async function desktop() {
 
 async function phone() {
   const X = await start('phone', { vp: { width: 390, height: 844 }, theme: 'light' }), { page, tag } = X; await X.quiet();
-  await X.fits('the list'); await X.shot('list');
+  await desk(X); await X.fits('the list'); await X.shot('list');
   await page.click('.issue-card[data-id="robots"]'); await until(() => page.$('.ed-bar')); await sleep(500);/* the page has come in */
   const B = () => page.evaluate(() => { const b = document.querySelector('.ed-bar'), r = b.getBoundingClientRect(), nav = [...document.querySelectorAll('nav')].map(n => n.getBoundingClientRect()).filter(r => r.top > innerHeight - 90 && r.height > 30)[0]; return { ms: b.querySelectorAll('.ed-bar-m').length, low: r.bottom <= (nav ? nav.top : innerHeight) + 1 && r.bottom > innerHeight - 140, at: [r.bottom, nav && nav.top, innerHeight], small: [...b.querySelectorAll('button')].filter(x => x.getBoundingClientRect().height < 44).length, go: b.lastElementChild.textContent.trim(), off: b.lastElementChild.disabled, own: [...document.querySelectorAll('.opt [data-act="answer"]')].filter(x => x.offsetParent).length }; });
   let b = await B(); check(`${tag}: the bar is at the foot of the screen, with the three motions and the veto`, b.ms === 4 && b.low && !b.small && b.off && !b.own, b);
