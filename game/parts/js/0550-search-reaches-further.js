@@ -794,7 +794,7 @@ NORM_HOOKS.push((n,d)=>{
 NOTIF_SOURCES.push((n,now)=>{if(!n||n.npc||!ddOn())return [];const D=n.dd;if(!D||ddLater(ddDay(now),D.d)||!Number.isFinite(D.t)||D.w)return [];
   const ts=D.q.map(q=>DD_TASKS[q[0]]?DD_TASKS[q[0]].t(q[1]):'').filter(Boolean);if(!ts.length)return [];
   return [{t:D.t,k:'desk',kl:'Today’s desk',txt:`A new desk: ${ts.join('; ')}. Clear all three for a land credit.`,go:'issues',dl:'sel:issues:#dd-h'}];});
-NOTIF_SOURCES.push((n,now)=>{const L=ddLegOn(n,now);if(!L||L.p||n.npc)return [];return [{t:L.a,k:'desk',kl:'Today’s desk',txt:`A legendary task is on your desk: ${DD_TASKS[L.k].t(L.g)}. ${fmtWait(L.e-now)} left, for +${DD_LEG_CR} land credits and ${DD_LEG_GIFT} of every resource.`,go:'issues'}];});
+NOTIF_SOURCES.push((n,now)=>{const L=ddLegOn(n,now);if(!L||L.p||n.npc)return [];return [{t:L.a,k:'desk',kl:'Today’s desk',txt:`A legendary task is on your desk: ${DD_TASKS[L.k].t(L.g)}. ${fmtWait(L.e-now)} left, for +${DD_LEG_CR} land credits and ${DD_LEG_GIFT} of every resource.`,go:'issues',dl:'sel:issues:#dd-wh'}];});
 /* ── weekly goals: the alliance's and the region's (desk round two) ──
    Each nation counts what it did this week in its own record, n.wkc {w, iss, exp, claim, build, deal}, from the same
    differences the desk reads (ddDelta); w is the week's key, the day of its start by weekStart (Monday 08:00 UTC), the
@@ -875,58 +875,70 @@ function ddPing(k,key){
     const want=D&&(D.q.some((q,i)=>q[0]===k&&!D.p[i])||D.r&&D.r.k===k&&!D.r.p)||L&&L.k===k&&!L.p||N&&N.k===k&&!N.p&&N.w===wkKey(now);
     if(want){commit(clone(n));saveSoon();}}catch(e){}
 }
-/* the desk card. Desk round two: progress bars; one swap a day; rewards as the nation's income makes them; a cleared desk
-   folds to one line (S.ddOpen opens it), with any rare, legendary or judging task still open kept in view; and what
-   a save just paid is shown once, the rows that finished lit up and the stock counting up (DDJ, ddCount).
-   Two sections, one at a time (2026-11-23, the owner's picks 1 and 4 of the readability ideas): Today (the three,
-   the rare task, the judging task) and This week (the legendary task, the new-to-you task, the region's goal and the
-   alliances' goals), each tab with the number still to do. S.ddTab keeps the choice for the session; until the player
-   picks, Today shows, or This week when Today has nothing left and the week has. */
+/* The desk on the Edicts page: one box with two rows, Today’s desk and This week’s desk under it (25 December 2026, the
+   owner: daily and weekly in one single bar; it was a bar with the whole card under it, which named every task twice).
+   A row that is shut has its tasks with their ticks, each open one a button to where it is done; its heading opens it,
+   and shuts the other: then the tasks stand under it with their progress, rewards and buttons. Today: the three, the
+   rare task, what the desk pays and the presence line. The week: the legendary task, the new-to-you task, the region's
+   goal and the alliances' goals. Desk round two: progress bars; one swap a day; rewards as the nation's income makes
+   them; and what a save just paid is shown once, the rows that finished lit up and the stock counting up (DDJ, ddCount).
+   S.ddTab is the row the player opened this session ('' = both shut). Whoever leaves a row open finds one open the next
+   time (DD_FULL): today's while it has something left, else the week's, else neither. */
+const DD_FULL='edictum.edDesk';
+function ddFull(){if(S.ddFull==null){let v='';try{v=localStorage.getItem(DD_FULL)||'';}catch(e){}S.ddFull=v==='1';}return S.ddFull;}
 function ddCard(now){
   const n=S.nation;if(!n||n.npc||!ddOn())return '';
   const day=ddDay(now),D=n.dd&&!ddLater(day,n.dd.d)?n.dd:ddFresh(n,day),sk=stkDays(n),today=!!(n.stk&&!ddLater(day,n.stk.d)),wk=ddWeek(n,now),rt=()=>rt.v||(rt.v=ddRates(n)),ro=S.mode==='readonly';
   const J=DDJ.a&&DDJ.a.d===D.d&&now-DDJ.a.at<15*60000?DDJ.a:null,jk=k=>J&&!J.t&&J.k.includes(k)?' just':'';
-  const fold=!!D.w&&!S.ddOpen&&!(J&&J.k.includes('w'));
   const bar=(c,g,done)=>done?'':`<span class="bar dd-bar" aria-hidden="true"><i style="width:${Math.round(clamp(c/g,0,1)*100)}%"></i></span>`;
   const go=(k,T,done)=>!done&&T.go?`<button type="button" class="btn ghost small-btn" data-act="dd-go" data-k="${k}">${esc(T.go[1])}</button>`:'';
-  const L=ddLegOn(n,now),leg=L&&!(fold&&L.p)?(()=>{const T=DD_TASKS[L.k],done=!!L.p,c=Math.min(L.g,L.c||0);
-    return `<li class="dd-t dd-leg${done?' done':''}${jk('l')}"><span class="dd-i" aria-hidden="true"></span><span class="dd-x"><b><span class="dd-leg-tag">Legendary</span> ${esc(T.t(L.g))}</b><span class="hint">${done?'<span>Done</span>':`<span>${c} of ${L.g}</span> · <span>Time left:</span> <b data-live="ddnext" data-t="${L.e}">${esc(fmtWait(L.e-now))}</b>`} · <b>+${DD_LEG_GIFT} of every resource, +${DD_LEG_CR} land credits</b></span>${bar(c,L.g,done)}</span>${go(L.k,T,done)}</li>`;})():'';
-  const rows=fold?'':D.q.map((q,i)=>{const [k,goal]=q,T=DD_TASKS[k],done=!!D.p[i],c=Math.min(goal,D.c[i]||0),g=ddRowGift(n,q,rt);
+  const L=ddLegOn(n,now),leg=()=>{if(!L)return '';const T=DD_TASKS[L.k],done=!!L.p,c=Math.min(L.g,L.c||0);
+    return `<li class="dd-t dd-leg${done?' done':''}${jk('l')}"><span class="dd-i" aria-hidden="true"></span><span class="dd-x"><b><span class="dd-leg-tag">Legendary</span> ${esc(T.t(L.g))}</b><span class="hint">${done?'<span>Done</span>':`<span>${c} of ${L.g}</span> · <span>Time left:</span> <b data-live="ddnext" data-t="${L.e}">${esc(fmtWait(L.e-now))}</b>`} · <b>+${DD_LEG_GIFT} of every resource, +${DD_LEG_CR} land credits</b></span>${bar(c,L.g,done)}</span>${go(L.k,T,done)}</li>`;};
+  const rows=()=>D.q.map((q,i)=>{const [k,goal]=q,T=DD_TASKS[k],done=!!D.p[i],c=Math.min(goal,D.c[i]||0),g=ddRowGift(n,q,rt);
     const sw=!ro&&n.dd===D&&ddSwapOk(D,i)?` · <button type="button" class="linkish small dd-sw" data-act="dd-swap" data-i="${i}" title="Trade this task for another, once a day">Swap</button>`:D.s===i&&!done?' · <span>swapped in today</span>':'';
     return `<li class="dd-t${done?' done':''}${jk('q'+i)}"><span class="dd-i" aria-hidden="true"></span><span class="dd-x"><b>${esc(T.t(goal))}</b><span class="hint">${done?'<span>Done</span>':`<span>${c} of ${goal}</span>`} · <span>${esc(ddGiftTxt(g))}</span>${sw}</span>${bar(c,goal,done)}</span>${go(k,T,done)}</li>`;}).join('');
-  const rare=(()=>{const R=D.r||ddRare(n,D.d,D.q);if(!R||fold&&R.p)return '';const T=DD_TASKS[R.k],done=!!R.p,c=Math.min(R.g,R.c||0);
-    return `<li class="dd-t dd-rare${done?' done':''}${jk('r')}"><span class="dd-i" aria-hidden="true"></span><span class="dd-x"><b><span class="dd-rare-tag">Rare</span> ${esc(T.t(R.g))}</b><span class="hint">${done?'<span>Done</span>':`<span>${c} of ${R.g}</span>`} · <span>${esc(ddGiftTxt(ddRareOf(n,R,rt)))}</span> · <b>+${DD_RARE_CR} land credits</b></span>${bar(c,R.g,done)}</span>${go(R.k,T,done)}</li>`;})();
+  const R=D.r||ddRare(n,D.d,D.q),rare=()=>{if(!R)return '';const T=DD_TASKS[R.k],done=!!R.p,c=Math.min(R.g,R.c||0);
+    return `<li class="dd-t dd-rare${done?' done':''}${jk('r')}"><span class="dd-i" aria-hidden="true"></span><span class="dd-x"><b><span class="dd-rare-tag">Rare</span> ${esc(T.t(R.g))}</b><span class="hint">${done?'<span>Done</span>':`<span>${c} of ${R.g}</span>`} · <span>${esc(ddGiftTxt(ddRareOf(n,R,rt)))}</span> · <b>+${DD_RARE_CR} land credits</b></span>${bar(c,R.g,done)}</span>${go(R.k,T,done)}</li>`;};
   const N=n.ddn&&n.ddn.w===wkKey(now)&&n.ddn.k&&DD_TASKS[n.ddn.k]?n.ddn:null;
-  const newRow=N&&!(fold&&N.p)?(()=>{const T=DD_TASKS[N.k];return `<li class="dd-t dd-new${N.p?' done':''}${jk('n')}"><span class="dd-i" aria-hidden="true"></span><span class="dd-x"><b><span class="dd-new-tag">New to you</span> ${esc(T.t(1))}</b><span class="hint"><span>${N.p?'Done this week':'Something you have never done, this week'}</span> · <span>+${DD_NEW_GIFT} of every resource, +${DD_NEW_CR} land credits</span></span></span>${go(N.k,T,N.p)}</li>`;})():'';
+  const newRow=()=>{if(!N)return '';const T=DD_TASKS[N.k];return `<li class="dd-t dd-new${N.p?' done':''}${jk('n')}"><span class="dd-i" aria-hidden="true"></span><span class="dd-x"><b><span class="dd-new-tag">New to you</span> ${esc(T.t(1))}</b><span class="hint"><span>${N.p?'Done this week':'Something you have never done, this week'}</span> · <span>+${DD_NEW_GIFT} of every resource, +${DD_NEW_CR} land credits</span></span></span>${go(N.k,T,N.p)}</li>`;};
   const gain=J?RES.map(r=>[r,Math.floor(num0(J.from[r])),Math.floor(num0(J.to[r]))]).filter(([r,f,t])=>t>f):[];
   const gainP=gain.length?`<p class="dd-gain"><span class="lbl">In store</span>${gain.map(([r,f,t])=>`<span class="dd-g">${esc(cap1(resName(r)))} <b data-dd-from="${f}" data-dd-to="${t}">${J.t?t:f}</b> <i>+${t-f}</i></span>`).join('')}</p>`:'';
-  const nextAt=ddNextAt(now,D),reset=D.w&&!ro?(ddxReady(n,now)?'<div class="row dd-x-row"><button type="button" class="btn small-btn" data-act="dd-reset">Weekly reset: three new tasks now</button><span class="hint">Once every seven days: a fresh desk today, with its own land credit.</span></div>':fold?'':`<p class="hint">Weekly reset ready again in <b>${esc(fmtWait(ddxAt(n)+DDX_GAP-now))}</b>.</p>`):'';
-  const R0=D.r||ddRare(n,D.d,D.q),W=wkWeek(n,now,fold);
-  const dayLeft=D.q.filter((q,i)=>!D.p[i]).length+(R0&&!R0.p?1:0),weekLeft=(L&&!L.p?1:0)+(N&&!N.p?1:0)+W.left;
-  const tab=S.ddTab==='day'||S.ddTab==='week'?S.ddTab:J&&!J.t&&(J.k.includes('l')||J.k.includes('n'))?'week':!dayLeft&&weekLeft?'week':'day';
-  const tabBtn=(k,l,c)=>`<button type="button" role="tab" class="stab${k===tab?' on':''}" id="dd-tab-${k}" data-act="dd-tab" data-t="${k}" aria-selected="${k===tab}" aria-controls="dd-pane" tabindex="${k===tab?0:-1}">${l}${c?` <span class="badge" aria-label="${c} to do">${c}</span>`:''}</button>`;
-  const pane=tab==='day'?`<ol class="dd-l dd-l-day">${rows}${rare}</ol><p class="hint dd-none">Nothing left for today.</p>
-    ${fold?'':`<p class="dd-f">${D.w?(wk?'Your desk is clear: today’s two land credits are yours.':'Your desk is clear: today’s land credit is yours.'):wk?'Clear all three for <b>+2 land credits</b>, double in your first week.':'Clear all three for <b>+1 land credit</b>.'}</p>`}
-    ${reset}`:`<ol class="dd-l dd-l-wk">${leg}${newRow}${W.html}</ol>${leg||newRow||W.html?'':'<p class="hint dd-none">Nothing running this week.</p>'}`;
-  return `<section class="dd${fold?' dd-fold':''}" aria-labelledby="dd-h"><div class="dd-h"><div><p class="eyebrow">Today’s desk</p><h2 class="stp-t" id="dd-h">${D.w?'All three done':'Three tasks for today'}${J&&J.k.includes('w')&&!J.t?'<span class="dd-stamp" aria-hidden="true">Cleared</span>':''}</h2></div><span class="hint">New tasks in <b data-live="ddnext" data-t="${nextAt}">${esc(fmtWait(nextAt-now))}</b>${D.w?` · <button type="button" class="linkish small" data-act="dd-fold" aria-expanded="${fold?'false':'true'}">${fold?'Show the desk':'Fold it away'}</button>`:''}</span></div>
-    <div class="stabs dd-tabs" role="tablist" aria-label="Today’s desk">${tabBtn('day','Today',dayLeft)}${tabBtn('week','This week',weekLeft)}</div>
-    <div class="dd-pane" role="tabpanel" id="dd-pane" aria-labelledby="dd-tab-${tab}">${pane}</div>${gainP}
-    <p class="hint dd-stk">${stkLine(n,sk,today)}</p></section>`;
+  const nextAt=ddNextAt(now,D),again=D.w&&!ro&&ddxReady(n,now),reset=again?'<div class="row dd-x-row"><button type="button" class="btn small-btn" data-act="dd-reset">Weekly reset: three new tasks now</button><span class="hint">Once every seven days: a fresh desk today, with its own land credit.</span></div>':D.w&&!ro?`<p class="hint">Weekly reset ready again in <b>${esc(fmtWait(ddxAt(n)+DDX_GAP-now))}</b>.</p>`:'';
+  const W=wkWeek(n,now),dayLeft=D.q.some((q,i)=>!D.p[i])||!!(R&&!R.p),weekLeft=!!(L&&!L.p||N&&!N.p||W.left),fresh=k=>!!J&&!J.t&&J.k.includes(k);
+  const tab=S.ddTab!=null?S.ddTab:!ddFull()?'':fresh('w')?'day':fresh('l')||fresh('n')?'week':dayLeft?'day':weekLeft?'week':'';
+  /* a shut row: its tasks with their ticks (an open row's details are only worked out when it is open: rewards follow the income) */
+  const tick='<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.500 4.500L19 7.500"/></svg>';
+  const mini=(w,done,k,x,sr)=>{const T=k&&DD_TASKS[k];return `<li class="dd-s${x?' dd-s-'+x:''}${done?' done':''}"><i aria-hidden="true">${done?tick:''}</i>${sr?`<span class="u-sr"><span>${sr}</span>: </span>`:''}${done?`<span>${w}</span><span class="u-sr">, done</span>`:T&&T.go?`<button type="button" data-act="dd-go" data-k="${k}" title="${esc(T.go[1])}">${w}</button>`:`<span>${w}</span>`}</li>`;};
+  const task=(k,g,c,done,x,sr)=>mini(`<span>${esc(DD_TASKS[k].t(g))}</span>${g>1&&!done?` <span class="dd-sc">${Math.min(g,c||0)}/${g}</span>`:''}`,done,k,x,sr);
+  const dayS=D.q.map(([k,g],i)=>task(k,g,D.c[i],!!D.p[i])).join('')+(R?task(R.k,R.g,R.c,!!R.p,'rare','Rare'):'');
+  const weekS=(L?task(L.k,L.g,L.c,!!L.p,'leg','Legendary'):'')+(N?task(N.k,1,0,!!N.p,'new','New to you'):'')
+    +W.sum.map(g=>mini(`${g.n?esc(g.n)+': ':''}<span>${esc(g.t)}</span>${g.of?` <span class="dd-sc">${g.c.toLocaleString('en-US')}/${g.of.toLocaleString('en-US')}</span>`:''}`,g.done,'','wk')).join('');
+  const dayP=()=>`<ol class="dd-l dd-l-day">${rows()}${rare()}</ol>
+    <p class="dd-f">${D.w?(wk?'Your desk is clear: today’s two land credits are yours.':'Your desk is clear: today’s land credit is yours.'):wk?'Clear all three for <b>+2 land credits</b>, double in your first week.':'Clear all three for <b>+1 land credit</b>.'}</p>
+    ${reset}<p class="hint dd-stk">${stkLine(n,sk,today)}</p>`;
+  const none='<p class="hint dd-none">Nothing running this week.</p>',weekP=()=>weekS?`<ol class="dd-l dd-l-wk">${leg()}${newRow()}${W.html}</ol>`:none;
+  const until=(l,t)=>`<span class="hint dd-until"><span>${l}</span> <b data-live="ddnext" data-t="${t}">${esc(fmtWait(t-now))}</b></span>`,chev='<svg class="dd-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+  const row=(k,id,name,sum,mid,end,pane)=>{const on=tab===k;return `<div class="dd-r${on?' on':''}"><h2 id="${id}"><button type="button" class="dd-r-h" data-act="dd-tab" data-t="${k}" aria-expanded="${on}"${on?` aria-controls="dd-p-${k}"`:''}>${chev}${name}</button></h2>${on?mid:sum}<span class="dd-s-end">${end}</span></div>${on?`<div class="dd-pane" id="dd-p-${k}">${pane()}${gainP&&J.k.some(x=>(x==='l'||x==='n')===(k==='week'))?gainP:''}</div>`:''}`;};
+  return `<section class="dd" aria-label="Your desk">${row('day','dd-h','Today’s desk',`<ol class="dd-s-l">${dayS}</ol>`,until('New tasks in',nextAt)+(fresh('w')?'<span class="dd-stamp" aria-hidden="true">Cleared</span>':''),
+      again&&tab!=='day'?'<button type="button" class="btn ghost small-btn" data-act="dd-reset">Three new tasks</button>':`<span class="dd-s-gift">${D.w?'All done':wk?'+2 land credits':'+1 land credit'}</span>`,dayP)}
+    ${row('week','dd-wh','This week’s desk',weekS?`<ol class="dd-s-l">${weekS}</ol>`:none,'',W.due&&!(tab==='week'&&/data-act="wk-collect"/.test(W.html))?'<button type="button" class="btn small-btn" data-act="wk-collect">Collect</button>':until('Time left:',weekStart(now)+7*864e5),weekP)}</section>`;
 }
 /* the week's goals on the desk, under This week: the region's, then one for each of the nation's alliances. Two
    alliances or more fold into one line (2026-11-23, the owner's pick 7 of the readability ideas), with how many goals
-   there are and how many are reached; S.ddAl opens it for the session. {html, left: goals whose share is not yet paid} */
-function wkWeek(n,now,fold){
-  const out={html:'',left:0};if(!n||n.npc)return out;const W=wkKey(now),P=n.wgd&&n.wgd.w===W?n.wgd:null,end=weekStart(now)+7*864e5,h=[];
-  const R=wkRegion(n);if(R&&R.recs.length>=2){const g=wkGoal('rg',R,W,n),paid=!!(P&&P.r);if(!paid)out.left++;if(!(fold&&paid))h.push(wkRow('Region',R.name,g,paid,`${WK_T[g.k](g.g)} together`,end,now));}
+   there are and how many are reached; S.ddAl opens it for the session. {html, left: goals whose share is not yet paid,
+   due: shares waiting to be collected, sum: the goals as the shut row has them, {n whose, t what, c of, done}} */
+function wkWeek(n,now){
+  const out={html:'',left:0,due:0,sum:[]};if(!n||n.npc)return out;const W=wkKey(now),P=n.wgd&&n.wgd.w===W?n.wgd:null,end=weekStart(now)+7*864e5,h=[];
+  const R=wkRegion(n);const due=(g,paid)=>g.done&&g.mine>0&&!paid,say=(name,g,paid,t)=>out.sum.push({n:name,t,c:Math.min(g.c,g.g),of:g.done?0:g.g,done:paid});
+  if(R&&R.recs.length>=2){const g=wkGoal('rg',R,W,n),paid=!!(P&&P.r),t=`${WK_T[g.k](g.g)} together`;if(!paid)out.left++;if(due(g,paid))out.due++;say(R.name,g,paid,t);h.push(wkRow('Region',R.name,g,paid,t,end,now));}
   const A=wkAllies(n).map(G=>{const g=wkGoal('al',G,W,n),paid=!!(P&&P.a.includes(G.id));return {G,g,paid};});
-  out.left+=A.filter(x=>!x.paid).length;
-  const rows=A.filter(x=>!(fold&&x.paid)).map(x=>wkRow('Alliance',x.G.name,x.g,x.paid,`${WK_T[x.g.k](x.g.g)} between you`,end,now));
-  if(A.length>=2){const open=!!S.ddAl,reached=A.filter(x=>x.g.done).length,wait=A.filter(x=>x.g.done&&x.g.mine>0&&!x.paid).length,all=A.every(x=>x.paid);
+  const wait=A.filter(x=>due(x.g,x.paid)).length;out.left+=A.filter(x=>!x.paid).length;out.due+=wait;if(S.mode==='readonly')out.due=0;
+  const rows=A.map(x=>wkRow('Alliance',x.G.name,x.g,x.paid,`${WK_T[x.g.k](x.g.g)} between you`,end,now));
+  if(A.length>=2){const open=!!S.ddAl,reached=A.filter(x=>x.g.done).length,all=A.every(x=>x.paid);
     const f=A.reduce((s,x)=>s+clamp(x.g.c/x.g.g,0,1),0)/A.length;
     h.push(`<li class="dd-t dd-wk dd-wk-sum${all?' done':''}"><span class="dd-i" aria-hidden="true"></span><span class="dd-x"><b><span class="dd-wk-tag">Alliances · this week</span> <span>${A.length} alliance goals · ${reached} reached</span></b><span class="hint">${wait?`<span>${wait===1?'1 share waiting for you':wait+' shares waiting for you'}</span> · `:''}<span>+${WK_GIFT} of every resource, +${WK_CR} land credits for each goal reached</span></span>${all?'':`<span class="bar dd-bar" aria-hidden="true"><i style="width:${Math.round(f*100)}%"></i></span>`}</span><button type="button" class="btn ghost small-btn" id="dd-al" data-act="dd-al" aria-expanded="${open}" aria-controls="dd-pane">${open?'Hide':'Show'}</button></li>`);
-    if(open)h.push(...rows);}
-  else h.push(...rows);
+    out.sum.push({n:'',t:`${A.length} alliance goals · ${reached} reached`,c:0,of:0,done:all});if(open)h.push(...rows);}
+  else{for(const x of A)say(x.G.name,x.g,x.paid,`${WK_T[x.g.k](x.g.g)} between you`);h.push(...rows);}
   out.html=h.join('');return out;
 }
 function wkRow(tag,name,g,paid,what,end,now){
@@ -968,28 +980,7 @@ go=(f=>function(v){if(DDJ.a&&DDJ.a.t)DDJ.a=null;return f.apply(this,arguments);}
 function ddLeft(n,now){try{if(!n||n.npc||!ddOn()||regBlocked())return 0;const day=ddDay(now),D=n.dd&&!ddLater(day,n.dd.d)?n.dd:null;if(!D)return 3;return D.w?0:D.q.filter((q,i)=>!D.p[i]).length;}catch(e){return 0;}}
 navBadges=(f=>function(){const b=f.apply(this,arguments),k=ddLeft(S.nation,Date.now());if(k)(b.issues=b.issues||[]).push({h:`<span class="badge badge-dd" aria-hidden="true">${k}</span>`,t:k===1?'1 desk task left today':k+' desk tasks left today'});return b;})(navBadges);
 navSigOf=(f=>function(){return f.apply(this,arguments)+'|dd'+ddLeft(S.nation,Date.now());})(navSigOf);
-document.addEventListener('keydown',e=>{const t=e.target&&e.target.closest&&e.target.closest('.dd-tabs [role="tab"]');if(!t)return;
-  const k=e.key==='ArrowRight'||e.key==='ArrowLeft'||e.key==='Home'||e.key==='End'?e.key:'';if(!k)return;e.preventDefault();
-  const to=k==='Home'?'day':k==='End'?'week':t.dataset.t==='day'?'week':'day';if(to===t.dataset.t)return;
-  S.ddTab=to;const nb=document.getElementById('dd-tab-'+to);if(nb)nb.focus({preventScroll:true});render();requestAnimationFrame(()=>{const b=document.getElementById('dd-tab-'+to);if(b)b.focus({preventScroll:true});});});
-/* On the Edicts page (since the redesign of 31 December 2026) the desk is one bar under the heading: today's tasks with
-   their ticks, always in sight, each open one a button to where it is done, what the week still asks, and the rewards
-   waiting to be collected. "Details" opens the whole card under it, and stays open for the player who likes it so. */
-const DD_FULL='edictum.edDesk';
-function ddFull(){if(S.ddFull==null){let v='';try{v=localStorage.getItem(DD_FULL)||'';}catch(e){}S.ddFull=v==='1';}return S.ddFull;}
-function ddSlim(now){
-  const n=S.nation;if(!n||n.npc||!ddOn())return '';
-  const day=ddDay(now),D=n.dd&&!ddLater(day,n.dd.d)?n.dd:ddFresh(n,day),R=D.r||ddRare(n,D.d,D.q),L=ddLegOn(n,now),N=n.ddn&&n.ddn.w===wkKey(now)&&DD_TASKS[n.ddn.k]?n.ddn:null,W=wkWeek(n,now),open=ddFull(),wk=ddWeek(n,now);
-  const tick='<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.500 4.500L19 7.500"/></svg>';
-  const row=(k,goal,done,c,x)=>{const T=DD_TASKS[k],w=esc(T.t(goal))+(goal>1&&!done?` <span class="dd-sc">${c}/${goal}</span>`:'');
-    return `<li class="dd-s${done?' done':''}${x||''}"><i aria-hidden="true">${done?tick:''}</i>${done?`<span>${w}</span><span class="u-sr">, done</span>`:T.go?`<button type="button" data-act="dd-go" data-k="${k}" title="${esc(T.go[1])}">${w}</button>`:`<span>${w}</span>`}</li>`;};
-  const more=(L&&!L.p?1:0)+(N&&!N.p?1:0)+W.left,due=/data-act="wk-collect"/.test(W.html),reset=D.w&&S.mode!=='readonly'&&ddxReady(n,now);
-  return `<section class="dd-slim" aria-labelledby="dd-sh"><h2 id="dd-sh">Today’s desk</h2>
-    <ol>${D.q.map(([k,g],i)=>row(k,g,!!D.p[i],Math.min(g,D.c[i]||0))).join('')}${R?row(R.k,R.g,!!R.p,Math.min(R.g,R.c||0),' dd-s-rare'):''}</ol>
-    <span class="dd-s-end">${due?'<button type="button" class="btn small-btn" data-act="wk-collect">Collect</button>':reset?'<button type="button" class="btn ghost small-btn" data-act="dd-reset">Three new tasks</button>':`<span class="dd-s-gift">${D.w?'All done':wk?'+2 land credits':'+1 land credit'}</span>`}<button type="button" class="dd-s-more" data-act="dd-full" aria-expanded="${open}" aria-controls="dd-full">${open?'Close':more?`${more} more this week`:'Details'}</button></span></section>${open?`<div id="dd-full">${ddCard(now)}</div>`:''}`;
-}
-document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="dd-full"]');if(!el||!S.nation)return;S.ddFull=!ddFull();try{if(S.ddFull)localStorage.setItem(DD_FULL,'1');else localStorage.removeItem(DD_FULL);}catch(x){}render();document.querySelector('[data-act="dd-full"]')?.focus({preventScroll:true});});
-issuesView=(f=>function(v,now){const h=f.apply(this,arguments),c=ddSlim(now||Date.now());return c?h.replace('</header>',()=>'</header>'+c):h;})(issuesView);
+issuesView=(f=>function(v,now){const h=f.apply(this,arguments),c=ddCard(now||Date.now());return c?h.replace('</header>',()=>'</header>'+c):h;})(issuesView);
 asmVote=(f=>function(){const r=f.apply(this,arguments);Promise.resolve(r).then(ok=>{if(ok)ddMark('vote');},()=>{});return r;})(asmVote);
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||!S.nation)return;const a=el.dataset.act;
   if(a==='dd-go'){const T=DD_TASKS[el.dataset.k];if(!T||!T.go)return;if(el.dataset.k==='xu'){S.xuOpen=true;S.xpTab='next';}if(el.dataset.k==='lost'){S.xpF='lost';S.xpTab='next';}if(el.dataset.k==='fleet'){S.xpF='fl';S.xpTab='next';}if(el.dataset.k==='dig'){S.museumFor=null;S.muHall='digs';S.colDetail=null;S.muRen=false;}
@@ -999,9 +990,11 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
       if(k==='mcl'){const x=(S.nation.inbox||[]).find(e=>mcK(e.id)>=0);if(x){edictOpen(x.id,x.at);return;}}
       if(k==='std')requestAnimationFrame(()=>requestAnimationFrame(()=>{const x=document.getElementById('cz-studios');if(x)x.scrollIntoView({block:'start'});}));}catch(e){}if(T.go[0]==='intel'){S.ibTab='ops';if(el.dataset.k==='gint')S.cvK='g';if(el.dataset.k==='spy')S.cvK='w';if(el.dataset.k==='bu')S.ibBuOpen=true;}go(T.go[0]);
     if(el.dataset.k==='xu')requestAnimationFrame(()=>{const x=document.getElementById('xu');if(x){x.open=true;x.scrollIntoView({block:'start'});}});if(el.dataset.k==='road'&&pgAvailable(S.nation,'map')){S.mpMode='transport';render();}return;}
-  if(a==='dd-tab'){S.ddTab=el.dataset.t==='week'?'week':'day';render();const t=S.ddTab;requestAnimationFrame(()=>{const b=document.getElementById('dd-tab-'+t);if(b)b.focus({preventScroll:true});});return;}
+  /* a row of the desk opens, or shuts again; the heading stays where it was on the screen, whatever closed above it */
+  if(a==='dd-tab'){const t=el.dataset.t==='week'?'week':'day',shut=el.getAttribute('aria-expanded')==='true',at=el.getBoundingClientRect().top,own=!!el.closest('.dd'),head=()=>document.querySelector(`.dd-r-h[data-t="${t}"]`);
+    S.ddTab=shut?'':t;S.ddFull=!shut;try{if(shut)localStorage.removeItem(DD_FULL);else localStorage.setItem(DD_FULL,'1');}catch(x){}render();
+    const b=head();if(b&&own)window.scrollBy({top:b.getBoundingClientRect().top-at,behavior:'instant'});requestAnimationFrame(()=>{const b=head();if(b)b.focus({preventScroll:true});});return;}
   if(a==='dd-al'){S.ddAl=el.getAttribute('aria-expanded')!=='true';render();requestAnimationFrame(()=>{const b=document.querySelector('[data-act="dd-al"]');if(b)b.focus({preventScroll:true});});return;}
-  if(a==='dd-fold'){S.ddOpen=el.getAttribute('aria-expanded')!=='true';render();requestAnimationFrame(()=>{const b=document.querySelector('[data-act="dd-fold"]');if(b)b.focus({preventScroll:true});});return;}
   if(a==='dd-swap'){const n=S.nation,now=Date.now(),i=+el.dataset.i;if(n.npc||!ddOn()||regBlocked()||S.mode==='readonly')return;
     const day=ddDay(now);if(!n.dd||ddLater(day,n.dd.d)||!ddSwapOk(n.dd,i))return;const nk=ddSwapPick(n,n.dd);if(!nk){toast('There is no other task to swap in today.');return;}
     const m=clone(n),q=m.dd.q[i];m.dd.q[i]=[nk[0],nk[1],...q.slice(2)];m.dd.c[i]=0;m.dd.s=i;m.ddsw=Math.min(STK_MAX,(Number.isInteger(m.ddsw)?m.ddsw:0)+1);commit(m);saveSoon();render();toast(`Swapped in: ${DD_TASKS[nk[0]].t(nk[1])}.`);
