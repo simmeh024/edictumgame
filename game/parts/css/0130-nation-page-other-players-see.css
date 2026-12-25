@@ -1110,7 +1110,7 @@ svg:hover .cu-sheen,.cu-tilting .cu-sheen{opacity:.62}
    and pp-sw: those are the passport designer's button, bar and colour, and each took the other's looks (VIT-GYTHR) */
 .pp-loy{margin-left:6px;font-size:11px}
 .pp-loy-row{margin:4px 0 0}
-.opt-b .people-note{margin:-6px 0 14px}
+.opt-b .people-note{margin:-6px 0 14px}.paper.edict .opt-b>.people-note{margin:8px 0 0}
 .pp-home-banner{margin:0 0 12px;padding:8px 12px;border-radius:8px;background:color-mix(in srgb,var(--up) 14%,transparent);border:1px solid color-mix(in srgb,var(--up) 40%,transparent);color:var(--ink)}
 .pp-atk{margin-top:12px}
 .people-bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line,rgba(127,127,127,.2));margin:6px 0 10px}

@@ -189,9 +189,9 @@ try {
     await desk('cc-mayor');
     const note = await until(() => page.evaluate(() => {
       const p = [...document.querySelectorAll('.paper.edict .people-note')].find(e => /loyalty starts near 35/.test(e.textContent));if (!p) return null;
-      const c = getComputedStyle(p);return { text: p.textContent, display: c.display, border: c.borderTopWidth, radius: c.borderTopLeftRadius, kids: p.childElementCount, notes: document.querySelectorAll('.paper.edict .people-note').length };
+      const c = getComputedStyle(p);return { text: p.textContent, display: c.display, border: c.borderTopWidth, radius: c.borderTopLeftRadius, kids: p.childElementCount, gap: Math.round(p.getBoundingClientRect().top - p.previousElementSibling.getBoundingClientRect().bottom), notes: document.querySelectorAll('.paper.edict .people-note').length };
     }), 15000);
-    check('a captured city’s note is a plain line of text, in one piece', !!note && note.display === 'block' && note.border === '0px' && note.radius === '0px' && note.kids === 0 && note.notes >= 4, JSON.stringify(note));
+    check('a captured city’s note is a plain line of text, in one piece, clear of the motion above it', !!note && note.display === 'block' && note.border === '0px' && note.radius === '0px' && note.kids === 0 && note.notes >= 4 && note.gap >= 6, JSON.stringify(note));
     await page.screenshot({ path: path.join(OUT, 'help-people-note.png') });
     await desk('crs-glacier-lake', { cr: 1 });
     const cr = await until(async () => { const m = await marks(); return m.all.includes('crisis') && m; });
