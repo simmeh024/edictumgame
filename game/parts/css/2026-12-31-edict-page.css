@@ -96,7 +96,7 @@
 .ed-kick.edict-pinned{color:var(--stamp)}.ed-kick .crs-clock b{color:inherit}
 .ed-bang{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1.5px solid currentColor;font:700 14px/1 var(--f-roman)}
 .ed-left{position:absolute;left:0;bottom:0;height:3px;background:var(--k)}
-.edict-pin{position:absolute;right:10px;top:10px;width:40px;height:40px;border:0;background:color-mix(in srgb,var(--paper) 62%,transparent)}
+.edict-pin{position:absolute;right:8px;top:8px;width:44px;height:44px;border:0;background:color-mix(in srgb,var(--paper) 62%,transparent)}
 
 /* ── the filters ── */
 .ed-tabs.edict-tools{display:flex;align-items:center;gap:4px 14px;margin:0;padding:0;background:none;border:0;border-bottom:1px solid var(--rule);border-radius:0}

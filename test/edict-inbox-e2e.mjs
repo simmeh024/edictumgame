@@ -11,7 +11,7 @@ check('waiting cards have topic icons and unread labels',await A.locator('.edict
 check('pin controls are accessible siblings, not nested buttons',await A.locator('.issue-card button').count()===0&&await A.locator('.edict-pin[aria-label^="Pin "]').count()===4);
 await A.selectOption('#edict-topic','tech');
 check('topic filtering keeps the correct waiting edict',await A.locator('.issue-card').count()===1&&await A.locator('.issue-card').getAttribute('data-id')==='bank-outage');
-await A.click('[data-act="edict-filter"][data-v="opened"]');
+await A.click('[data-act="edict-filter"][data-v="pinned"]');
 check('empty filter explains that waiting edicts remain',/No edicts match/.test(await text(A,'.empty'))&&(await localNation(A)).inbox.length===4);
 await A.click('.empty [data-act="edict-clear"]');
 await A.click('[data-act="edict-pin"][data-id="trains"]');await saved(A);
@@ -28,15 +28,16 @@ const B=await player('edict phone',{vp:{width:390,height:844},dark:true,storageS
 check('phone restores same authenticated nation',await open(B)===uid);await B.waitForSelector('.layout');await nav(B,'issues');
 check('read and pin flags survive normalization on another device',await B.locator('.is-opened.is-pinned').count()===1);
 check('inbox states and recap data remain in private save',!((await nationDoc(uid)).shared.inbox)&&!((await nationDoc(uid)).shared.chain));
-await B.click('[data-act="edict-pin"][data-id="robots"]');await saved(B);
+/* on a phone an edict is pinned from the edict itself: its row has no room for the pin */
+await B.click('.issue-card[data-id="robots"]');await B.click('[data-act="edict-pin"][data-id="robots"]');await saved(B);await B.click('[data-act="close-issue"]');
 check('idle desktop receives the phone pin without reload',await until(async()=>await A.locator('.is-pinned').count()===2,15000));
 check('phone has no horizontal overflow',await B.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-check('phone pin buttons meet 44px touch targets',await B.locator('.edict-pin').evaluateAll(bs=>bs.every(b=>b.getBoundingClientRect().width>=44&&b.getBoundingClientRect().height>=44)));
+check('phone pin buttons meet 44px touch targets',await B.locator('.edict-pin:visible').evaluateAll(bs=>bs.length>0&&bs.every(b=>b.getBoundingClientRect().width>=44&&b.getBoundingClientRect().height>=44)));
 for(const p of [A,B])await p.evaluate(()=>{document.activeElement?.blur();window.scrollTo(0,0);});
 await B.screenshot({path:OUT+'/edict-inbox-390.png'});
 await A.screenshot({path:OUT+'/edict-inbox-1280.png',fullPage:true});
 await B.evaluate(()=>document.documentElement.dataset.density='compact');
-check('compact cards keep text clear of their pin controls',await B.locator('.issue-item').evaluateAll(items=>items.every(li=>li.querySelector('.edict-topic').getBoundingClientRect().right<=li.querySelector('.edict-pin').getBoundingClientRect().left)));
+check('compact cards keep text clear of their pin controls',await B.locator('.issue-item').evaluateAll(items=>items.every(li=>{const t=li.querySelector('.edict-topic').getBoundingClientRect(),p=li.querySelector('.edict-pin').getBoundingClientRect();return !p.width||t.right<=p.left||t.top>=p.bottom||t.bottom<=p.top;})));
 await B.ctx.close(); // Remaining answer tests use one writer.
 await A.click('.issue-card[data-id="g3-drain-1"]');await A.click('[data-act="answer"][data-o="1"]');await saved(A);
 const parent=(await localNation(A)).answered.find(x=>x.id==='g3-drain-1'),chain=(await localNation(A)).chain.find(x=>x.id==='g3-drain-2');
