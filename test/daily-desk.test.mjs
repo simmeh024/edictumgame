@@ -522,7 +522,7 @@ test('something new each week: a kind the nation has never done, drawn by seed a
 });
 
 // ── the desk's This week section: the region's goal, and two alliances or more folded into one line ──
-test('This week: two alliances or more fold into one line, which opens to show each goal',()=>{
+test('This week: two alliances or more fold into one line, which opens to show each goal, and the shut row says as much',()=>{
   const goals={rg:{k:'iss',g:100,c:20,mine:3,done:false},a1:{k:'iss',g:10,c:10,mine:1,done:true},a2:{k:'exp',g:9,c:3,mine:0,done:false},a3:{k:'claim',g:39,c:0,mine:0,done:false},a4:{k:'claim',g:12,c:2,mine:0,done:false}};
   const mk=(allies,ddAl)=>{const ctx=vm.createContext({S:{ddAl,mode:'world'},esc:x=>String(x),fmtWait:()=>'6 days',clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),WK_GIFT:20,WK_CR:2,
       WK_T:{iss:g=>`answer ${g} edicts`,exp:g=>`send ${g} expeditions`,claim:g=>`claim ${g} hexes`},wkKey:()=>'2026-11-23',weekStart:()=>0,
@@ -533,9 +533,12 @@ test('This week: two alliances or more fold into one line, which opens to show e
   assert.match(shut.html,/1 share waiting for you/);assert.match(shut.html,/aria-expanded="false"[^>]*>Show</);
   assert.equal((shut.html.match(/Alliance · this week/g)||[]).length,0,'each alliance’s goal waits behind the line');
   assert.equal(shut.left,5,'the region’s goal and four alliances’ still to be paid');
+  assert.equal(shut.due,1,'a share waiting behind the line can be collected from the row');
+  eq(shut.sum,[{n:'Meridian Reach',t:'answer 100 edicts together',c:20,of:100,done:false},{n:'',t:'4 alliance goals · 1 reached',c:0,of:0,done:false}],'the shut row: the region’s goal and one line for the alliances');
   const open=mk(['a1','a2','a3','a4'],true);
   assert.equal((open.html.match(/Alliance · this week/g)||[]).length,4);assert.match(open.html,/aria-expanded="true"[^>]*>Hide</);
   const one=mk(['a2'],false);
+  eq(one.sum[1],{n:'Alliance a2',t:'send 9 expeditions between you',c:3,of:9,done:false},'a single alliance’s goal by name');assert.equal(one.due,0);
   assert.doesNotMatch(one.html,/dd-wk-sum/,'a single alliance has no line of its own');assert.equal((one.html.match(/Alliance · this week/g)||[]).length,1);
 });
 
@@ -613,4 +616,42 @@ test('a building ordered into a queue says when it will count, if the desk is wa
   n.dd.r={k:'xpb',g:1,c:0,p:0};assert.equal(D.ddQueueNote(n,'theatre',NOW),'','a theatre does not help explorers');
   assert.match(D.ddQueueNote(n,'outfit',NOW),/once work on it begins/,'an Outfitters’ Guild does');
   assert.equal(D.ddQueueNote(n,'farm',NOW+864e5),'','yesterday’s desk');
+});
+
+// ── the desk on the page: today's row and the week's in one box (the owner, 25 Dec 2026) ──
+function card(over={},nation={}){
+  const goals={rg:{k:'iss',g:100,c:20,mine:3,done:false},a1:{k:'iss',g:10,c:10,mine:1,done:true},a2:{k:'exp',g:9,c:3,mine:0,done:false}},gifts=[];
+  const T=(t,go)=>({t:g=>`${t} ${g}`,go});
+  const ctx=vm.createContext({S:{mode:'world',ddFull:false},DDJ:{a:null},RES:['iron'],esc:x=>String(x),cap1:x=>x,resName:r=>r,num0:v=>Number.isFinite(v)?v:0,fmtWait:()=>'6 days',clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),
+    ddOn:()=>true,ddDay:()=>'2026-12-25',ddLater:(a,b)=>!b||a>b,stkDays:()=>3,stkLine:()=>'Presence: day 3',ddWeek:()=>false,ddRates:()=>({}),ddRowGift:n=>{gifts.push(1);return {iron:5};},ddRareOf:()=>({iron:9}),ddGiftTxt:g=>`+${g.iron} iron`,ddSwapOk:()=>true,
+    ddLegOn:n=>n.ddl||null,ddNextAt:now=>now+36e5,ddxReady:n=>!!n.again,ddxAt:()=>0,DDX_GAP:7*864e5,DD_LEG_GIFT:300,DD_LEG_CR:15,DD_RARE_CR:3,DD_NEW_GIFT:25,DD_NEW_CR:2,WK_GIFT:20,WK_CR:2,wkKey:()=>'2026-12-21',weekStart:()=>0,
+    DD_TASKS:{iss:T('Answer edicts',['issues','Open edicts']),road:T('Build roads',['map','Open Transport']),spy:T('Send spies',['intel','Open Intelligence']),exp:T('Send expeditions',['explore','Open expeditions']),dm:T('Write letters',['letters','Open Messages'])},
+    WK_T:{iss:g=>`answer ${g} edicts`,exp:g=>`send ${g} expeditions`},wkRegion:()=>({id:'reg',name:'Meridian Reach',recs:[{},{}]}),wkAllies:()=>['a1','a2'].map(id=>({id,name:'Alliance '+id,recs:[]})),wkGoal:(sc,G)=>goals[sc==='rg'?'rg':G.id],...over});
+  ctx.S.nation={name:'Deskland',dd:{d:'2026-12-25',q:[['iss',3],['road',2],['spy',1]],c:[3,1,0],p:[1,0,0],r:{k:'exp',g:3,c:1,p:0}},ddl:{k:'exp',g:6,c:2,p:0,e:9e9},ddn:{w:'2026-12-21',k:'dm',p:0},wgd:{w:'2026-12-21',a:[],r:0},...nation};
+  vm.runInContext(['ddFull','wkRow','wkWeek','ddCard'].map(fn).join('\n')+'\nthis.f=ddCard;',ctx);
+  const look=h=>({h,rows:h.split('<div class="dd-r').slice(1),day:/id="dd-p-day"/.test(h),week:/id="dd-p-week"/.test(h),n:(h,w)=>(h.match(new RegExp(w,'g'))||[]).length});
+  return {S:ctx.S,DDJ:ctx.DDJ,gifts,draw:()=>look(ctx.f(1000))};
+}
+test('the desk is one box: today’s row above the week’s, each with its tasks and ticks, and one opens at a time',()=>{
+  const C=card(),a=C.draw(),[d,w]=a.rows;
+  assert.equal(a.rows.length,2);assert.ok(!a.day&&!a.week,'both shut to begin with');assert.equal(C.gifts.length,0,'a shut row does not work out its rewards');
+  assert.match(d,/id="dd-h"><button[^>]*aria-expanded="false">.*Today’s desk/);assert.match(w,/id="dd-wh"><button[^>]*aria-expanded="false">.*This week’s desk/);
+  assert.equal(a.n(d,'<li class="dd-s'),4,'the three and the rare one');assert.equal(a.n(d,'dd-s done'),1);assert.match(d,/Build roads 2<\/span> <span class="dd-sc">1\/2/);assert.match(d,/\+1 land credit</);
+  assert.equal(a.n(w,'<li class="dd-s'),4,'the legendary task, the new one, the region’s goal and the alliances’');assert.match(w,/Send expeditions 6<\/span> <span class="dd-sc">2\/6/);
+  assert.match(w,/Meridian Reach: <span>answer 100 edicts together<\/span> <span class="dd-sc">20\/100/);assert.match(w,/2 alliance goals · 1 reached/);
+  assert.match(w,/data-act="wk-collect">Collect/,'a share that waits is collected from the row, though the alliances’ line is folded');
+  C.S.ddTab='day';const b=C.draw();assert.ok(b.day&&!b.week);assert.equal(b.n(b.rows[0],'<li class="dd-s'),0,'an open row names each task once');assert.equal(b.n(b.h,'<li class="dd-t'),4);assert.equal(b.n(b.rows[1],'<li class="dd-s'),4,'the week’s stays in sight');assert.match(b.h,/Presence: day 3/);
+  C.S.ddTab='week';const c=C.draw();assert.ok(!c.day&&c.week);assert.equal(c.n(c.rows[0],'<li class="dd-s'),4);assert.match(c.h,/dd-leg-tag/);assert.match(c.h,/dd-wk-sum/);
+  C.S.ddTab='';const e=C.draw();assert.ok(!e.day&&!e.week,'and shut again');
+});
+test('a desk left open opens again: today’s while it has something left, else the week’s, else neither',()=>{
+  const all={p:[1,1,1],c:[3,2,1],w:1},rare=p=>({r:{k:'exp',g:3,c:3,p}}),dd={d:'2026-12-25',q:[['iss',3],['road',2],['spy',1]]},paid={wgd:{w:'2026-12-21',a:['a1','a2'],r:1},ddl:null,ddn:null};
+  const on=n=>{const C=card({},n);C.S.ddFull=true;const a=C.draw();return a.day?'day':a.week?'week':'';};
+  assert.equal(on({}),'day');assert.equal(on({dd:{...dd,...all,...rare(0)}}),'day','the rare one is left');assert.equal(on({dd:{...dd,...all,...rare(1)}}),'week');assert.equal(on({dd:{...dd,...all,...rare(1)},...paid}),'','nothing left at all');
+  const C=card({},{dd:{...dd,...all,...rare(1)},again:true}),a=C.draw();assert.match(a.rows[0],/All done|data-act="dd-reset">Three new tasks/);assert.match(a.rows[0],/data-act="dd-reset"/,'the weekly reset is offered on the shut row');
+  C.S.ddTab='day';assert.equal(C.draw().n(C.draw().h,'data-act="dd-reset"'),1,'and once on an open one');
+});
+test('what a save just paid is shown under the desk that paid it',()=>{
+  const C=card(),J=k=>({k,d:'2026-12-25',from:{iron:10},to:{iron:15},at:900,t:0}),gain=t=>{C.S.ddTab=t;return /class="dd-gain"/.test(C.draw().h);};
+  C.DDJ.a=J(['q0']);assert.ok(gain('day'));assert.ok(!gain('week'));C.DDJ.a=J(['l']);assert.ok(!gain('day'));assert.ok(gain('week'));C.DDJ.a=J(['q0','n']);assert.ok(gain('day')&&gain('week'));
 });

@@ -61,19 +61,26 @@
 .ed-slots i.on{background:var(--accent)}
 .ed-slots i.nx::after{content:"";position:absolute;inset:auto 0 0;height:var(--p,0);background:var(--accent);opacity:.42}
 
-/* ── today's desk in one bar ── */
-.dd-slim{display:flex;align-items:center;gap:4px 24px;min-height:52px;margin:0 0 20px;padding:7px 18px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet);font-size:14.5px}
-.dd-slim h2{flex:none;margin:0;font:650 14.5px/1.4 var(--f-body)}
-.dd-slim ol{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:0 20px;margin:0;padding:0;list-style:none}
+/* ── the desk: today's and the week's, a row each in one box; an open row has its tasks under it ── */
+.dd{margin:0 0 20px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet);font-size:14.5px}
+.dd-r{display:flex;align-items:center;gap:4px 24px;min-height:52px;padding:7px 18px 7px 12px}
+.dd-r~.dd-r{border-top:1px solid var(--rule)}
+.dd-r h2{flex:none;width:158px;margin:0;font:650 14.5px/1.4 var(--f-body)}
+.dd-r-h{display:flex;align-items:center;gap:6px;width:100%;min-height:36px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.dd-r-h:hover{color:var(--accent)}
+.dd-chev{flex:none;color:var(--accent);transition:rotate .15s}.dd-r.on .dd-chev{rotate:90deg}
+.dd-r.on{box-shadow:inset 3px 0 0 var(--accent)}
+.dd-r>.dd-none{margin:0}
+.dd-s-l{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:0 20px;margin:0;padding:0;list-style:none}
+.dd-pane{display:flow-root;padding:0 18px 14px 34px;box-shadow:inset 3px 0 0 var(--accent)}
+.dd-pane>.dd-l-day{border-top:1px solid var(--rule)}
+.dd-until{white-space:nowrap}
 .dd-s{display:inline-flex;align-items:center;gap:8px;min-height:36px}
 .dd-s i{flex:none;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--rule-2)}
 .dd-s.done{color:var(--ink-3)}.dd-s.done i{background:var(--up);border-color:var(--up);color:var(--sheet)}
-.dd-s-rare i{border-color:#8a5cd0}
+.dd-s-rare i{border-color:#8a5cd0}.dd-s-leg i{border-color:#c99a1e}.dd-s-new i{border-color:#3d7fc4}.dd-s-wk i{border-color:#2f8f83}
 .dd-s button{min-height:36px;padding:0;border:0;background:none;text-align:left;cursor:pointer}.dd-s button:hover{text-decoration:underline;text-underline-offset:3px}
 .dd-sc{color:var(--ink-3);font-variant-numeric:tabular-nums}
 .dd-s-end{display:flex;align-items:center;gap:4px 16px;margin-left:auto}.dd-s-gift{color:var(--ink-2);white-space:nowrap}
-.dd-s-more{min-height:36px;padding:0;border:0;background:none;color:var(--accent);font-weight:600;white-space:nowrap;cursor:pointer}.dd-s-more:hover{text-decoration:underline;text-underline-offset:3px}
-#dd-full .dd{margin-top:-10px}
 
 /* ── the edict to decide first, and the next one under a decision ── */
 .issue-item{position:relative;isolation:isolate;overflow:hidden;list-style:none;background:var(--paper)}
@@ -228,7 +235,7 @@
 @media (max-width:640px){
   .ed-head,.ed-head:has(>.sg-gear),.ed-head:has(>.sg-gear):has(>.hlp-q){padding-right:0}.ed-head>:is(.sg-gear,.hlp-q){top:0;bottom:auto}.ed-head-l{min-width:0}.ed-head:has(>.sg-gear) .ed-head-l{padding-right:90px}.vh.ed-head .ed-room{margin-top:4px;font-size:13.5px}.ed-slots i{width:14px;height:19px}
   .ed-head-r{flex-basis:100%;max-width:none;text-align:left}.ed-slots{justify-content:flex-start}
-  .dd-slim{flex-wrap:wrap;padding:4px 14px;gap:0 14px;margin-bottom:16px}.dd-slim ol{order:3;flex:0 0 100%;gap:0 18px}.dd-s-end{gap:14px}.dd-s,.dd-s button,.dd-s-more{min-height:42px}
+  .dd{margin-bottom:16px}.dd-r{flex-wrap:wrap;padding:4px 14px 4px 10px;gap:0 14px}.dd-r h2{width:auto}.dd-r>.dd-s-l,.dd-r>.dd-none{order:3;flex:0 0 100%;gap:0 18px;padding-left:22px}.dd-r>.dd-until{order:3;flex:0 0 100%;padding:0 0 8px 22px}.dd-pane{padding:0 14px 12px}.dd-s,.dd-s button,.dd-r-h{min-height:42px}
   .is-top .issue-card,.issue-item.is-top .issue-card{min-height:0;gap:8px 14px;padding:166px 16px 18px;max-width:none}
   .is-top .issue-lede{font-size:15.5px}.is-top .issue-card>.issue-go{grid-column:1/-1;justify-self:stretch;justify-content:center}.is-top .issue-card>.edict-tags{grid-column:1/-1;order:0;margin:0}.is-top .ed-kick{order:0}
   .is-top>.ed-pic{width:100%;height:210px;--fade:linear-gradient(180deg,#000 50%,transparent 94%)}
@@ -259,6 +266,6 @@
 :root[data-density="compact"] .ed-rows .issue-card{min-height:88px;padding-top:8px;padding-bottom:8px}
 :root[data-density="compact"] .is-top .issue-card{min-height:232px}
 :root[data-density="compact"] .paper.edict .opt{padding-top:12px;padding-bottom:12px}
-:root[data-size="large"] .paper.edict .issue-q{font-size:21px}:root[data-size="large"] .paper.edict .opt-b>p:first-child{font-size:18.5px}:root[data-size="large"] .ed-rows .issue-lede{font-size:17px}:root[data-size="large"] :is(.ed-room,.dd-slim,.ed-tab,.est-nx,.est-gift,.ed-rows .issue-card>.form-code,.issue-item .edict-topic){font-size:16px}
+:root[data-size="large"] .paper.edict .issue-q{font-size:21px}:root[data-size="large"] .paper.edict .opt-b>p:first-child{font-size:18.5px}:root[data-size="large"] .ed-rows .issue-lede{font-size:17px}:root[data-size="large"] :is(.ed-room,.dd-s,.dd-r h2,.dd-s-gift,.ed-tab,.est-nx,.est-gift,.ed-rows .issue-card>.form-code,.issue-item .edict-topic){font-size:16px}
 @media (prefers-reduced-motion: reduce){.ed-pic img,.ed-pic-row,.issue-item,.est-row{transition:none}}
 :root[data-motion="reduce"] :is(.ed-pic img,.ed-pic-row){transition:none}
