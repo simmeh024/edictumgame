@@ -146,6 +146,16 @@ try {
     check('and lists it by itself once it is in', !!await until(async () => (await list()).some(v => /^helpq:/.test(v))) && guide.n === n1 + 1);
     await page.keyboard.press('Escape');
     check('no page errors', !errors.length, errors.join(' | '));
+    /* the game's other links to a section, pressed before the guide is in: the Government page's and the tutorial cards' */
+    for (const [what, data, id] of [['How leadership buildings work', { act: 'ldr-help' }, 'help-leadbld'], ['the tutorial card\'s link', { act: 'tut-go', v: 'help', to: 'help-tut' }, 'help-tut']]) for (const ms of [0, 1500]) {
+      guide.hold = 0; await to('trade'); await page.reload();
+      await page.waitForFunction(() => window.__game && window.__game.S.nation && window.__game.S.view === 'trade');
+      guide.hold = ms; const n2 = guide.n;
+      await page.evaluate(d => { const b = document.createElement('button'); Object.assign(b.dataset, d); document.body.appendChild(b); b.click(); b.remove(); }, data);
+      const at = () => page.evaluate(id => { const t = document.getElementById(id); return t ? { top: Math.round(t.getBoundingClientRect().top), y: Math.round(scrollY), h: innerHeight } : null; }, id);
+      check(`${what} takes the reader to its section, ${ms ? 'the guide on its way' : 'the guide quick'}`, await until(async () => { const a = await at(); return !!a && a.y > 0 && a.top > -60 && a.top < a.h * 0.7; }) && guide.n === n2 + 1, JSON.stringify([await at(), guide.n - n2]));
+    }
+    await to('trade');
     // a failed download
     guide.hold = 0; guide.refuse = true; await page.reload();
     await page.waitForFunction(() => window.__game && window.__game.S.nation && window.__game.S.view === 'trade');

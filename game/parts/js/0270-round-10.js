@@ -250,7 +250,7 @@ function bldRowNote(ct,k){
 }
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="ldr-all"],[data-act="ldr-help"]');if(!el)return;
   if(el.dataset.act==='ldr-all'){S.ldrAll=!S.ldrAll;render();return;}
-  go('help');setTimeout(()=>{const t=document.getElementById('help-leadbld');if(t)t.scrollIntoView({block:'start'});},40);});
+  tutGo('help','','help-leadbld');});
 
 /* ── the Government page ── */
 function ldrGovSection(n){
