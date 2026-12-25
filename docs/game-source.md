@@ -223,17 +223,19 @@ every page in the game.
 
 A region's details (its description and alliances, the names of its lands, frontier and Southern Reaches, and its
 computer nations with their flags, laws, quirks, letters and cities) are about 3 KB brotli each, and only a page in
-that region uses them, or the World page when it opens that region. The twelve regions
-of 19 December 2026 (the Cedar Shore to the Austral Ice), added when the start-up total stood at its ceiling, are
-**lazy regions**: every page downloads only what every page shows of a region it is not in (about 0.1 KB brotli
+that region uses them, or the World page when it opens that region. Every region but Meridian Reach is a
+**lazy region** (the twelve of 19 December 2026 from the start, the 26 before them since 25 December 2026, 30 KB brotli
+out of `game.js`): every page downloads only what every page shows of a region it is not in (about 0.1 KB brotli
 each), and a page in one of them downloads the rest before play, from a file of its own.
 
 ```
-game/parts/js/0010-known-world.js   REGIONS_EXTRA ends with /*REGX*/[ …the lazy regions, whole… ]/*REGX_END*/
+game/parts/js/0010-known-world.js   REGIONS_EXTRA is /*REGX*/[ …the lazy regions, whole… ]/*REGX_END*/
   → build.py → scripts/split-regions.mjs
       game.js                       each lazy region with its id, name, the, short, geo, soon and cap, and its
-                                    computer nations' names (nn), marked lz:1
+                                    computer nations' names (nn), marked lz:1 (lz:2, Terra: no
+                                    frontier and no Southern Reaches)
       /assets/regx-<id>.<hash>.js   the rest: desc, blocs, lands, frontier, south and the computer nations in full
+      /assets/regn.<hash>.js        every region's computer nations in brief: id, name, motto and flag
 game/parts/js/0020-forbidden-reach.js   regxFill(REG): merges the region's file in as the page decides its region
                                         regxLoad(R): loads another lazy region's file, for the World page
 ```
@@ -250,9 +252,13 @@ game/parts/js/0020-forbidden-reach.js   regxFill(REG): merges the region's file 
   how many computer nations: `regNpcNames`), a name check against its computer nations (`npcNamesOf`), the Council
   chamber, the front page's region browser (its map comes from the region's baked map file). The World page's detail
   of a lazy region shows its summary and "Loading its computer-run nations…" until `regxLoad` has its file, then
-  draws it again with the description, alliances and nations. `regGrid` reads `lz` as "has a frontier and Southern
-  Reaches", which `split-regions.mjs` requires of every lazy region. A field it does not know stops the build, so add
+  draws it again with the description, alliances and nations. `regGrid` reads `lz` 1 as "has a frontier and Southern
+  Reaches" and 2 as "has neither"; `split-regions.mjs` refuses a region with one of the two. A field it does not know stops the build, so add
   a new region field to its `LEAN` or `LAZY` list.
+- **What two pages show of every region's nations** (the Moon's and Mars's landmarks, and the flags of the computer
+  nations Par Pari meets) comes from `regnOf(R)`: the region's own list when it is whole, else the nations in brief,
+  `regn.<hash>.js` (8 KB brotli), fetched the first time either page asks. It is null until the file is in; the page is
+  then drawn again. Read another region's nations through it, never through `R.npcs`.
 - **The Moon's landmarks** are those of the first `REGX_AT` (27) regions' computer nations only, so the Moon looks the
   same from every region.
 - **A new region** goes inside the marks too (they stay last in `REGIONS_EXTRA`: the Council's back row and the Moon's

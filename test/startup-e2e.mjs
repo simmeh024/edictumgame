@@ -20,9 +20,9 @@ check('the game scripts load after the first paint, in order',list.filter(n=>!/^
 check('the edicts’ text and each story’s load after the game runs, not before',late.main===content&&['ws','mc','xm'].every(k=>/^\/assets\/story-[a-z]+\.[a-f0-9]+\.js$/.test(late[k]))&&!list.includes('content')&&!list.some(n=>n.startsWith('story-')),JSON.stringify(late));
 check('every region has a map file of its own, and only a region’s map is one',maps.length>=27&&maps.every(n=>/^maps-[a-z0-9-]+$/.test(n)&&n!=='maps-reach')&&new Set(maps).size===maps.length,maps.join());
 check('the Firebase SDK is bundled without re2js',(()=>{const fb=readFileSync(path.join(root,L[0][0]),'utf8');return /firestore/i.test(fb)&&!/RE2JSSyntaxException|RE2JSCompile/.test(fb);})());
-/* the twelve regions of 19 Dec 2026 keep their details in a file each, after the maps and before the game (docs/game-source.md, "Lazy regions") */
+/* every region but Meridian keeps its details in a file of its own, after the maps and before the game (docs/game-source.md, "Lazy regions") */
 check('a lazy region’s details load only in a tab in that region, after the maps and before the game',(()=>{const rx=L.filter(x=>x[2]==='@regx').map(x=>x[0].split('/').pop().split('.')[0]);
-  return rx.length===12&&rx.every(n=>/^regx-[a-z0-9]+$/.test(n))&&list.indexOf(rx[0])>list.indexOf('maps-reach')&&list.indexOf(rx[11])<list.indexOf('texts')&&html.includes('x[2]==="@regx"');})(),list.join());
+  return rx.length===maps.length-1&&rx.every(n=>/^regx-[a-z0-9]+$/.test(n))&&list.indexOf(rx[0])>list.indexOf('maps-reach')&&list.indexOf(rx.at(-1))<list.indexOf('texts')&&html.includes('x[2]==="@regx"');})(),list.join());
 check('the Forbidden Reach’s map loads only in a tab that is in the Reach',L.filter(x=>x[2]==='@reach').map(x=>x[0].split('/').pop().split('.')[0]).join()==='maps-reach'&&html.includes('x[2]==="@reach"'));
 check('the French and the Spanish for the everyday screens load only for a page set to that language',L.filter(x=>x[2]==='fr').map(x=>x[0].split('/').pop().split('.')[0]).join()==='fr'&&L.filter(x=>x[2]==='es').map(x=>x[0].split('/').pop().split('.')[0]).join()==='es'&&html.includes('localStorage.getItem("statehood.lang.v1")===x[2]'));
 /* until the first paint only the page and its stylesheet download: the fonts are preloaded unless the line is slow

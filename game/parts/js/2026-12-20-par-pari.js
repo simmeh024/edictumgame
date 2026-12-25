@@ -51,7 +51,8 @@ function prpPrest(id){try{if(typeof cuLoad==='function')cuLoad();const e=typeof 
 /* a computer nation's flag, from any region's (Par Pari meets them from every open region, the draw and the match) */
 let prpNpcs=null;
 function prpNpcFlag(id){
-  if(!prpNpcs){prpNpcs=new Map();for(const x of [].concat(typeof NPCS!=='undefined'?NPCS:[],...REGIONS.map(r=>r.npcs||[])))if(x&&x.id&&x.flag&&!prpNpcs.has(x.id))prpNpcs.set(x.id,x);}
+  if(!prpNpcs){const L=REGIONS.map(regnOf),M=new Map();for(const x of [].concat(typeof NPCS!=='undefined'?NPCS:[],...L.map(l=>l||[])))if(x&&x.id&&x.flag&&!M.has(x.id))M.set(x.id,x);
+    if(L.some(l=>!l)){const x=M.get(id);return x?flagSVG(x.flag,'Flag of '+x.name):'';}prpNpcs=M;}
   const x=prpNpcs.get(id);return x?flagSVG(x.flag,'Flag of '+x.name):'';
 }
 /* a nation's flag by its chatFlags key, the way the chat draws them (fetched once, then drawn again: rgcFkHeard below) */
