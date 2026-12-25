@@ -177,6 +177,15 @@ export const surprised = (m, seen, C) => (C.surprise > 0 && m.fb !== true && !ma
    other's mix, so the attack's strength changes with who defends). The higher, the lower the attacker's chance */
 const held = r => (r.att > 0 ? r.def / r.att : Infinity);
 
+/* an attack on a hex, as the battle formula reads it: units the division's battalions, sea, mountainTroops, out, surprise and
+   where as fightOut has them. → fight(units, dug, short): its battle against a defence of these units, dug in or not, out of
+   supply (short) or not. The odds shown before a march sets out (functions/ca-odds.js, #826) are this very battle's */
+export function attackOn({ units, where, sea = false, mountainTroops = false, out = false, surprise = 0, C }) {
+  const att = { units, situation: surprise > 0 ? [surprise] : [], support: [], slow: sea ? [SEA_SLOW] : [], mountainTroops: mountainTroops === true, outOfSupply: out === true };
+  return (du, dug, short) => battle(att, { units: du, situation: [], support: [], ground: dug && C.dig > 0 ? [C.dig] : [], outOfSupply: short === true },
+    { sea: false, terrain: where.terrain, forest: where.forest }, C.cfg);
+}
+
 /* one battle worked out, writing nothing.
      A, D: the attacker's and the defender's army (armyNow); div the attacking division; cands who may defend
      (defendersOf); guard the Home Guard's units (guardUnits); where {terrain, forest}; sea: the march crossed water;
@@ -192,9 +201,7 @@ const held = r => (r.att > 0 ? r.def / r.att : Infinity);
       units: {att, def}, rate: {att, def}, lost: {att, def}, lc: {att, def}, xp: {att, def}} */
 export function fightOut({ A, D, div, cands, guard, where, sea, mountainTroops, out = false, surprise = 0, C, roll, carry = {} }) {
   const au = A && plain(A.divs) && plain(A.divs[div]) ? A.divs[div].units : [];
-  const att = { units: au, situation: surprise > 0 ? [surprise] : [], support: [], slow: sea ? [SEA_SLOW] : [], mountainTroops: mountainTroops === true, outOfSupply: out === true };
-  const fight = (units, dug, short) => battle(att, { units, situation: [], support: [], ground: dug && C.dig > 0 ? [C.dig] : [], outOfSupply: short === true },
-    { sea: false, terrain: where.terrain, forest: where.forest }, C.cfg);
+  const fight = attackOn({ units: au, where, sea, mountainTroops, out, surprise, C });
   let best = null;
   for (const c of Array.isArray(cands) ? cands : []) {
     const units = D && plain(D.divs) && plain(D.divs[c.div]) ? D.divs[c.div].units : null;

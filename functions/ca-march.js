@@ -56,8 +56,8 @@
    (functions/ca-fight.js, #828); a march home frees its division.
 
    Both ops are ca1's (functions/ca-gate.js CA_OPS): the callable refuses them (ca_off) outside the Forbidden Reach while
-   Citadel Ares 1 is off, and every write is gated again (forcesSet, dueAdd). Picking a division for a hex is #826, and the
-   march on the map #836. */
+   Citadel Ares 1 is off, and every write is gated again (forcesSet, dueAdd). Picking a division for a hex, with its odds, is
+   functions/ca-odds.js (#826), and the march on the map #836. */
 import { readFileSync } from 'node:fs';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { forcesGate, forcesSet, forceRef, forcesRef, CA_FORCES } from './ca-forces.js';
@@ -208,7 +208,13 @@ export function conqIn(rec, now) {
 
 /* has a division fought since it left its base, by the march that brought it where it stands: its next battle is not its first,
    and holds no surprise (functions/ca-fight.js surprised, #843) */
-const fought = m => m.fb === true || typeof m.bt === 'string';
+export const fought = m => m.fb === true || typeof m.bt === 'string';
+/* a division's readiness points now: its grade's most, brought back at its base's speed on the region's clock. vals the config's
+   numbers, D its record, base its base, rec the nation's saved record → {gr, max, p, t, next} */
+export function marchReady(vals, D, base, rec, reg, now) {
+  const cur = rdOf(D), mods = rdModsOf(rec, now), max = rdMax(vals, cur.gr, mods), step = regionMs(reg, rdStep(vals, cur.gr, mods, rdFast(vals, base)));
+  return { gr: cur.gr, max, ...rdNow(cur, max, step, now) };
+}
 
 /* a march sets out (caMarch, above), in the caller's transaction: every read, then the checks, then the writes. cfg: the
    config as caCfgLoad gives it; q: marchInput's. → the op's answer */
@@ -287,10 +293,9 @@ export async function marchDepart(tx, db, { uid, reg, parts, cfg, q, now = Date.
   let rd = null;
   if (attack) {
     for (const k of RD_KEYS) caCfgGet(cfg, k);
-    const cur = rdOf(D), mods = rdModsOf(rec, now), max = rdMax(cfg.vals, cur.gr, mods), step = regionMs(reg, rdStep(cfg.vals, cur.gr, mods, rdFast(cfg.vals, base)));
-    const r = rdNow(cur, max, step, now);
+    const r = marchReady(cfg.vals, D, base, rec, reg, now);
     if (!(r.p >= 1)) throw refuse('ca_mar_ready', { next: r.next });
-    rd = { gr: cur.gr, p: r.p - 1, t: r.t };
+    rd = { gr: r.gr, p: r.p - 1, t: r.t };
     const cap = conqCapOf(rec, now), mine2 = s => s.get('reg') === reg;
     /* a battle won whose conquest its game has saved already is in the record's count (#831) */
     const saved = new Set((Array.isArray(rec.conq) ? rec.conq : []).filter(e => plain(e) && !e.n).map(e => e.c + ':' + e.t));
