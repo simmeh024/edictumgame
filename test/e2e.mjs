@@ -825,7 +825,9 @@ await A.screenshot({ path: path.join(OUT, 'referee-victory.png') });
   await A.ctx.route('**/europe-west1/referee', refuse); A.on('request', see);
   const m3 = tg2 ? await fight(tg2.cell) : '';
   await A.ctx.unroute('**/europe-west1/referee', refuse); A.off('request', see);
-  check('told that no army is on record, the game saves the nation with its army and asks for the same battle again', /^Victory|held the line/.test(m3 || '') && asked.length === 2 && asked[0] === asked[1] && order.join().startsWith('battle,save,battle'), JSON.stringify({ m3, asked, order }));
+  /* flushNow lets a save already under way finish before it sends its own, so there can be two in a row (CI, 25 Dec
+     2026); each of them must carry the army */
+  check('told that no army is on record, the game saves the nation with its army and asks for the same battle again', /^Victory|held the line/.test(m3 || '') && asked.length === 2 && asked[0] === asked[1] && /^battle(,save)+,battle/.test(order.join()), JSON.stringify({ m3, asked, order }));
   /* the referee's readiness as it was, for the battles below */
   await ownerDoc('armies/' + uidA + '?updateMask.fieldPaths=r&updateMask.fieldPaths=at', { method: 'PATCH', body: JSON.stringify({ fields: { r: army.r || v(6), at: v(Date.now()) } }) });
 }
