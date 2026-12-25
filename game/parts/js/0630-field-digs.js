@@ -734,7 +734,7 @@ function scArrived(){
   try{seen=JSON.parse(localStorage.getItem(k)||'[]');}catch(e){}if(!Array.isArray(seen))seen=[];
   const fresh=scWaiting(Date.now()).filter(c=>!seen.includes(c.id));if(!fresh.length)return;
   try{localStorage.setItem(k,JSON.stringify(seen.concat(fresh.map(c=>c.id)).slice(-100)));}catch(e){}
-  toast({m:fresh.length===1?`${scFrom(fresh[0])} sent you a Supply Cache of ${fmt0(fresh[0].q)} materials.`:`${fresh.length} Supply Caches have arrived for you.`,go:{v:'diplomacy',l:'Open the cache'}});
+  toastNews({m:fresh.length===1?`${scFrom(fresh[0])} sent you a Supply Cache of ${fmt0(fresh[0].q)} materials.`:`${fresh.length} Supply Caches have arrived for you.`,go:{v:'diplomacy',l:'Open the cache'}});
 }
 
 /* ── sending: a dialog over the page (the page's redraws leave it alone) ── */

@@ -67,7 +67,7 @@ function trOpenLock(n){
   const me=myId(),now=Date.now(),docs=tradeDocs().map(([id,d])=>id===me?[id,n]:[id,d]);
   n.deals=n.deals.filter(x=>{if(!x||x.w!==TR_OPEN)return true;const tk=trOpenTaker(me,x,docs);if(tk==='closed')return false;
     if(tk){x.w=tk.id;if(Array.isArray(n.log)){n.log.unshift({t:now,k:'trade',a:tk.id,b:nameOf(tk.id),d:[x.g,x.r]});n.log=n.log.slice(0,60);}
-      setTimeout(()=>toast(`${nameOf(tk.id)} signed your open offer from the Community Board. The deal is running.`),0);}
+      setTimeout(()=>toastNews(`${nameOf(tk.id)} signed your open offer from the Community Board. The deal is running.`),0);}
     return true;});
 }
 commit=(f=>function(n){try{trOpenLock(n);}catch(e){}return f.apply(this,arguments);})(commit);

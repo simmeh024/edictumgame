@@ -165,7 +165,7 @@ function toastNext(){
   if(!TOASTQ.q.length){el.hidden=true;el.classList.remove('more');return;}
   const item=TOASTQ.q.shift(),m=item.m,w=m.split(/\s+/).length,go=item.go&&item.go.v?item.go:null;
   /* a toast with a button of its own (go: {v: page, l: label}) stays at least ten seconds, so there is time to use it */
-  TOASTQ.cur={m,links:item.links,act:item.act,at:now,min:clamp(1200+w*300,2500,8000),full:Math.max(go||item.act?10000:0,clamp(2000+w*330,4000,12000))};
+  TOASTQ.cur={m,links:item.links,act:item.act,c:item.c,at:now,min:clamp(1200+w*300,2500,8000),full:Math.max(go||item.act?10000:0,clamp(2000+w*330,4000,12000))};
   el.innerHTML='<span>'+esc(m)+'</span>'+rewardLinksHTML(item.links)+(go?`<button type="button" class="toast-go" data-act="go" data-v="${esc(go.v)}">${esc(go.l||'Open')} →</button>`:'')+(item.act?`<button type="button" class="toast-go" data-act="${esc(item.act.a)}">${esc(item.act.l||'OK')}</button>`:'')+(item.cf?toastConfetti():'')
     +'<button type="button" class="toast-x" data-act="toast-x" aria-label="Close this notice"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>';
   el.classList.toggle('more',TOASTQ.q.length>0);el.hidden=false;
