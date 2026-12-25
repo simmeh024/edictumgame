@@ -21,7 +21,8 @@
    This module works the battle out and writes nothing; the handler writes. What later parts replace:
      - the daily cap on a victim's losses (#849), and a division destroyed (#833);
      - the Defence Plan's standing orders (Hold, Fall back; #860) and the post bonus (part 1f);
-     - fuel, ammunition and cut supply lines (part 2), base sieges (#832), the popup (#834). */
+     - fuel, ammunition and cut supply lines (part 2), the popup (#834).
+   A hex with a base on it is won, and the base besieged, before it falls: functions/ca-siege-due.js (#832). */
 import { readFileSync } from 'node:fs';
 import crypto from 'node:crypto';
 import { battle, cfgFrom } from './ca-battle.js';
@@ -181,7 +182,8 @@ const held = r => (r.att > 0 ? r.def / r.att : Infinity);
      A, D: the attacker's and the defender's army (armyNow); div the attacking division; cands who may defend
      (defendersOf); guard the Home Guard's units (guardUnits); where {terrain, forest}; sea: the march crossed water;
      mountainTroops: the attacker's policy; out: the attacker is out of supply on the hex (#831), as a defender may be
-     (cands' out): battle.supply less, once; surprise: surprised's; C: fightCfg; roll: the dice's number
+     (cands' out): battle.supply less, once; surprise: surprised's; fort: what the defender's base on the hex adds to whoever
+     defends it, the Home Guard too (ground bucket, #832); C: fightCfg; roll: the dice's number
    Who defends (idea 440): each division that may, weighed against this attack on this hex, dug in if it is; the strongest
    defends (ties: one dug in, then by id). The Home Guard defends instead only where it is stronger still; never both, and
    never on a hex a division holds in the field (hold). With neither, nobody: the attack has its highest chance.
@@ -190,10 +192,10 @@ const held = r => (r.att > 0 ? r.def / r.att : Infinity);
    its record); lc: what it owes after this one. xp: the experience each side's battalions gain.
    → {p, roll, win, att, def, who: {div, dug, hg, out} or null, gp: the Home Guard's odds against the attack (null without one),
       units: {att, def}, rate: {att, def}, lost: {att, def}, lc: {att, def}, xp: {att, def}} */
-export function fightOut({ A, D, div, cands, guard, where, sea, mountainTroops, out = false, surprise = 0, C, roll, carry = {} }) {
+export function fightOut({ A, D, div, cands, guard, where, sea, mountainTroops, out = false, surprise = 0, fort = 0, C, roll, carry = {} }) {
   const au = A && plain(A.divs) && plain(A.divs[div]) ? A.divs[div].units : [];
   const att = { units: au, situation: surprise > 0 ? [surprise] : [], support: [], slow: sea ? [SEA_SLOW] : [], mountainTroops: mountainTroops === true, outOfSupply: out === true };
-  const fight = (units, dug, short) => battle(att, { units, situation: [], support: [], ground: dug && C.dig > 0 ? [C.dig] : [], outOfSupply: short === true },
+  const fight = (units, dug, short) => battle(att, { units, situation: [], support: [], ground: [...(dug && C.dig > 0 ? [C.dig] : []), ...(fort > 0 ? [fort] : [])], outOfSupply: short === true },
     { sea: false, terrain: where.terrain, forest: where.forest }, C.cfg);
   let best = null;
   for (const c of Array.isArray(cands) ? cands : []) {
@@ -219,7 +221,7 @@ export function fightOut({ A, D, div, cands, guard, where, sea, mountainTroops, 
 /* why a hex won in battle stays its owner's land though the division holds it (#831), or '' when the land passes to the
    winner, as a conquest does today: 'raid' (a war to raid takes no land), 'border' (a border war it declared has taken the
    hexes it may), 'cap' (the owner's capital: it falls only after a siege) or 'city' (a city: it falls only after its
-   siege; base sieges are #832). mine, them: the two saved records; uid, foe their nations; to the hex, cols the grid's
+   siege). A hex with a base passes only once the base has fallen ('base', functions/ca-march-due.js, #832). mine, them: the two saved records; uid, foe their nations; to the hex, cols the grid's
    width */
 export function landStays({ mine, them, uid, foe, to, cols, now }) {
   const w = warOf(mine, uid, them, foe, now), l = plain(them) && plain(them.loc) ? them.loc : null;

@@ -23,8 +23,9 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { caParts, caRegionOf } from './ca-gate.js';
 import { caCfgLoad, caCfgGet } from './ca-config.js';
 import { ledgerSeal } from './ca-ledger.js';
-import { forcesGate, forcesSet } from './ca-forces.js';
+import { forcesGate, forcesRef, forcesSet } from './ca-forces.js';
 import { BASE_UP_DUE, basePays } from './ca-base-levels.js';
+import { ruinPays } from './ca-siege-core.js';
 import { regionMs } from './forbidden.js';
 import { nationText } from './nationtext.js';
 import { ordersLoad, ordersLines } from './ca-order.js';
@@ -66,7 +67,7 @@ export async function caBldOp(db, auth, d, now = Date.now()) {
   /* the resolver imports this module for its handler (RES_KINDS.bldUp), so its dueAdd is fetched when first needed */
   const { dueAdd } = await import('./ca-resolver.js');
   return db.runTransaction(async tx => {
-    const [[nat], mine] = await Promise.all([tx.getAll(db.doc('nations/' + uid), { fieldMask: NATION_FIELDS }), tx.get(db.collection(`caForces/${uid}/bas`))]);
+    const [[nat], mine, army] = await Promise.all([tx.getAll(db.doc('nations/' + uid), { fieldMask: NATION_FIELDS }), tx.get(db.collection(`caForces/${uid}/bas`)), tx.get(forcesRef(db, uid))]);
     if (!nat.exists || nat.get('reg') !== reg) throw new HttpsError('failed-precondition', 'Found your nation first.', { code: 'ca_base_nation' });
     const all = mine.docs.map(s => ({ id: s.id, ...s.data() }));
     const b = all.find(x => x.id === q.id && x.reg === reg);
@@ -78,7 +79,7 @@ export async function caBldOp(db, auth, d, now = Date.now()) {
     /* the price, set aside in the saved record by the page, once; a base's first factory asks none */
     if (!next.free) {
       if (!q.pay) throw refuse('ca_bld_unpaid', { price: next.p });
-      if (all.some(x => basePays(x).includes(q.pay))) throw refuse('ca_bld_spent');
+      if (all.some(x => basePays(x).includes(q.pay)) || ruinPays(army.exists ? army.get('ru') : null).includes(q.pay)) throw refuse('ca_bld_spent');
       if (!bldPaid(savedOf(nat)[ESC], q.pay, next.p)) throw refuse('ca_bld_unpaid', { price: next.p });
     }
     /* hours of the region's own time: four times as fast in the Forbidden Reach. The stamps stay real time */

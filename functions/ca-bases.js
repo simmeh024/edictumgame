@@ -63,12 +63,13 @@ import { readFileSync } from 'node:fs';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { caParts, caRegionOf } from './ca-gate.js';
 import { caCfgLoad, caCfgGet } from './ca-config.js';
-import { ledgerLoad, ledgerSeal } from './ca-ledger.js';
+import { ledgerCounts, ledgerLoad, ledgerSeal } from './ca-ledger.js';
 import { CA_FORCES, CA_PUBLIC, MAX_BASES, forcesGate, forcesRef, forcesSet, publicKeep, publicSet, TITLE_CFG } from './ca-forces.js';
 import { foundedSf, powerOf } from './ca-power.js';
 import { designsLoad } from './ca-designs.js';
 import { STARTER_CFG, STARTER_MODELS, starterOf } from './ca-starter.js';
-import { BASE_TOP, BASE_UP_KIND, BASE_LEVELS, LEVEL_CFG, UP_RES, basesAllowed, basesCounted, basePays, baseUpPrice, baseUpHours, publicBase } from './ca-base-levels.js';
+import { BASE_TOP, BASE_UP_KIND, BASE_LEVELS, LEVEL_CFG, UP_RES, basesAllowed, basesCounted, basePays, baseUpPrice, baseUpHours, homesOf, publicBase } from './ca-base-levels.js';
+import { ruinDrop, ruinPays, ruinPrice } from './ca-siege-core.js';
 import { dueAdd } from './ca-resolver.js';
 import { regionMs } from './forbidden.js';
 import { nationText } from './nationtext.js';
@@ -227,8 +228,9 @@ export function baseInput(d) {
 }
 
 /* the founding, in the caller's transaction: reads, then writes. cfg {v, vals}; gap: bases.gap; grid and land: the
-   region's (regionGrid, regionLand). → the answer */
-export async function baseFound(tx, db, { uid, reg, parts, cfg, gap, grid, land, c, k, w, pay, now }) {
+   region's (regionGrid, regionLand). ruin: a ruin of its own raised again there (functions/ca-siege.js, #832), {id, mu}: a share
+   of the price, no starter division, and Muster Day's stays uncounted. → the answer */
+export async function baseFound(tx, db, { uid, reg, parts, cfg, gap, grid, land, c, k, w, pay, now, ruin = null }) {
   const nm = baseName(k, w), L = (await ledgerLoad(tx, db, [uid])).get(uid);
   const lockRef = db.doc(BASE_REG + '/' + reg), freeRef = db.doc(`freeCities/${reg}_${c}`);
   /* the designs: the starter's, and those of every model it has units of, for its Military Power */
@@ -239,24 +241,31 @@ export async function baseFound(tx, db, { uid, reg, parts, cfg, gap, grid, land,
   const own = mine.docs.map(s => ({ id: s.id, ...s.data() }));
   /* how many it may hold: its people and its General Staff, from the saved record (Muster Day's base not counted) */
   const N = savedOf(nat), counted = basesCounted(own), lim = basesAllowed(cfg.vals, N, now);
-  if (own.length >= MAX_BASES || counted >= lim.may) throw refuse('ca_base_max', { may: lim.may, next: lim.next });
-  if (own.some(b => b.nm === nm)) throw refuse('ca_base_name');
+  if (own.length >= MAX_BASES || (counted >= lim.may && !(ruin && ruin.mu))) throw refuse('ca_base_max', { may: lim.may, next: lim.next });
+  /* a ruin keeps its name for the day it is raised again (#832) */
+  const A0 = army.exists ? army.data() : {}, ruins = A0.ru && typeof A0.ru === 'object' ? A0.ru : {};
+  if (own.some(b => b.nm === nm) || Object.entries(ruins).some(([x, r]) => r && r.nm === nm && !(ruin && ruin.id === x))) throw refuse('ca_base_name');
   /* every base of the region: the others' from their summaries, this nation's from its own documents */
   const all = own.map(b => ({ hex: b.c }));
   for (const s of pub.docs) if (s.id !== uid) for (const b of Array.isArray(s.get('bases')) ? s.get('bases') : []) all.push(b);
   const made = madeLand(N);
   const why = baseSpotProblem({ c, cols: grid.cols, rows: grid.rows, land, made, free: fc.exists ? fc.get('st') : '', bases: all, gap });
   if (why) throw refuse(why);
-  const nth = counted + 1, p = basePrice(cfg.vals, nth), id = db.collection(BASE_REG).doc().id;
+  const nth = counted + 1, whole = basePrice(cfg.vals, nth), p = ruin ? ruinPrice(whole, cfg.vals) : whole, id = db.collection(BASE_REG).doc().id;
   /* the price, set aside in the saved record by the page, once */
-  if (own.some(b => basePays(b).includes(pay))) throw refuse('ca_base_spent');
+  if (own.some(b => basePays(b).includes(pay)) || ruinPays(ruins).includes(pay)) throw refuse('ca_base_spent');
   if (!basePaid(N[BASE_ESC], pay, p)) throw refuse('ca_base_unpaid', { price: p });
-  const base = { c, k, w, nm, lv: 1, at: now, p, n: nth, pay, cv: cfg.v };
-  /* its starter division (#820), free: the army record with it, and its units in the ledger with the founding */
-  const A = army.exists ? army.data() : {}, F = starterOf({ b: id, bases: own.filter(b => b.reg === reg).concat({ id, ...base }), head: L.head, army: A, designs, id: db.collection(CA_FORCES).doc().id, vals: cfg.vals, now });
+  const base = { c, k, w, nm, lv: 1, at: now, p, n: nth, pay, cv: cfg.v, ...(ruin && ruin.mu ? { mu: true } : {}) };
+  /* first the divisions that have no base any more move in, up to its room (#832). Then its starter division (#820), free:
+     the army record with it, and its units in the ledger with the founding. A ruin brings none */
+  const bases = own.filter(b => b.reg === reg).concat({ id, ...base }), A1 = ruin ? { ...A0, ru: ruinDrop(ruins, ruin.id) } : A0;
+  const H = homesOf({ army: A1, counts: ledgerCounts(L.head), bases, vals: cfg.vals, now }), A = H || A1;
+  const F = ruin ? null : starterOf({ b: id, bases, head: L.head, army: A, designs, id: db.collection(CA_FORCES).doc().id, vals: cfg.vals, now });
   forcesSet(tx, db, uid, { reg, parts, kind: BASE_KIND_COL, id, data: base, now });
   if (F) forcesSet(tx, db, uid, { reg, parts, data: F.data, now });
-  ledgerSeal(tx, L, { reg, parts, o: 'caBase', entries: [{ k: 'base', x: id, v: 1 }, ...(F ? F.entries : [])], now });
+  else if (H) forcesSet(tx, db, uid, { reg, parts, data: H, now });
+  else if (ruin) { const { v: _v, t: _t, reg: _r, rv, ...rest } = A1; forcesSet(tx, db, uid, { reg, parts, data: { ...rest, rv: (Number.isInteger(rv) ? rv : 0) + 1 }, now }); }
+  ledgerSeal(tx, L, { reg, parts, o: ruin ? 'caRebuild' : 'caBase', entries: [{ k: 'base', x: id, v: 1 }, ...(F ? F.entries : [])], now });
   /* the summary is written whole: the bases with the new one, and the title of its army as it is now (L.head is the
      ledger just sealed), or the one it had while a number of strength is not set. With its first base, a new nation's
      protection ends sooner (#839, functions/ca-power.js) */
@@ -305,7 +314,7 @@ export async function caBaseUpOp(db, auth, d, now = Date.now()) {
   for (const k of [LEVEL_CFG.hours, ...UP_RES.map(r => LEVEL_CFG.up[r])]) caCfgGet(cfg, k);
   return db.runTransaction(async tx => {
     const ref = db.doc(`caForces/${uid}/${BASE_KIND_COL}/${id}`);
-    const [[nat], bs, mine] = await Promise.all([tx.getAll(db.doc('nations/' + uid), { fieldMask: NATION_FIELDS }), tx.get(ref), tx.get(db.collection(`caForces/${uid}/${BASE_KIND_COL}`))]);
+    const [[nat], bs, mine, army] = await Promise.all([tx.getAll(db.doc('nations/' + uid), { fieldMask: NATION_FIELDS }), tx.get(ref), tx.get(db.collection(`caForces/${uid}/${BASE_KIND_COL}`)), tx.get(forcesRef(db, uid))]);
     if (!nat.exists || nat.get('reg') !== reg) throw refuse('ca_base_nation');
     if (!bs.exists || bs.get('reg') !== reg) throw refuse('ca_base_none');
     const b = bs.data(), lv = Number.isInteger(b.lv) ? b.lv : 1;
@@ -313,7 +322,7 @@ export async function caBaseUpOp(db, auth, d, now = Date.now()) {
     if (lv >= BASE_TOP) throw refuse('ca_base_top');
     const to = lv + 1, p = baseUpPrice(cfg.vals, to), hours = baseUpHours(cfg.vals, to);
     if (!p || !(hours > 0)) throw refuse('ca_base_bad');
-    if (mine.docs.some(s => basePays(s.data()).includes(pay))) throw refuse('ca_base_spent');
+    if (mine.docs.some(s => basePays(s.data()).includes(pay)) || ruinPays(army.exists ? army.get('ru') : null).includes(pay)) throw refuse('ca_base_spent');
     if (!basePaid(savedOf(nat)[BASE_ESC], pay, p)) throw refuse('ca_base_unpaid', { price: p });
     /* hours of the region's own time: four times as fast in the Forbidden Reach. The stamps stay real time */
     const up = { lv: to, at: now, end: now + regionMs(reg, Math.round(hours * 3600000)), p, pay, cv: cfg.v };

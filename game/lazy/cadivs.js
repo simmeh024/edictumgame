@@ -170,6 +170,8 @@
     const at = F().marchAt(m), to = m.h[m.h.length - 1], left = t => (t > now ? 'in ' + fmtWait(t - now) : 'any moment now');
     if (m.st === 'go') return `${m.k === 'at' ? 'On its way to attack a hex' : 'On its way to a hex'} ${placePhrase(to)}: there ${left(m.end)}.`;
     if (m.st === 'back') return `On its way home: there ${left(m.hm)}.`;
+    /* a siege of the base on the hex (#832; game/parts/js/2026-12-26-ca-sieges.js) */
+    if (m.hd && m.sg) return `Besieges ${m.sg.nm}, ${placePhrase(at)}: the final storm comes ${left(m.sg.end)}. It defends the hex until then.`;
     if (m.hd) return `Holds a hex ${placePhrase(at)}${m.ls && m.ls !== 'own' ? ', which stays its owner’s land' : ''}. It defends it, and can march on from there.`;
     return `${m.st === 'stop' ? 'Stopped on a hex' : 'Stands on a hex'} ${placePhrase(at)}. It can march on from there.`;
   }
@@ -198,7 +200,7 @@
       h = `<p class="cdv-where"><b>In the field</b> <span>${esc(whereText(d, m, now))}</span></p>`
         + (m && m.bt && Number.isInteger(m.lu) ? `<p class="cdv-cost"><b>Last battle</b> <span>${esc(battleText(m))}</span></p>` : '') + h;
       if (m && m.st !== 'back' && !(m.st === 'go' && m.end <= now) && cabActs()) h += CDV.ui.home === d.id
-        ? `<p class="cdv-ask">${m.hd ? 'It gives up the hex it holds and goes' : 'It goes'} the whole way back to its base. <button type="button" class="btn small" data-cdv="home-go" data-id="${esc(d.id)}"${CDV.busy ? ' disabled' : ''}>Order the ${esc(K().divName(d))} home</button> <button type="button" class="btn ghost small" data-cdv="cancel">Leave it there</button></p>`
+        ? `<p class="cdv-ask">${m.hd ? `It gives up ${m.sg ? 'its part in the siege' : 'the hex it holds'} and goes` : 'It goes'} the whole way back to ${baseOf(d) ? 'its base' : 'the capital'}. <button type="button" class="btn small" data-cdv="home-go" data-id="${esc(d.id)}"${CDV.busy ? ' disabled' : ''}>Order the ${esc(K().divName(d))} home</button> <button type="button" class="btn ghost small" data-cdv="cancel">Leave it there</button></p>`
         : `<p class="cdv-home"><button type="button" class="btn small" data-cdv="home" data-id="${esc(d.id)}"${CDV.busy ? ' disabled' : ''}>Order home</button></p>`;
     }
     return h;
@@ -267,14 +269,14 @@
     const C = K(), X = RX(), type = C.divType(d.s, C.CAT, { tierBase: caCfg('battle.tier.base') }), tr = C.divTraits(d.s, C.CAT, tables(), { marks: X ? X.marks() : {} });
     const slots = C.divSlots(lim, d), ask = CDV.ui.dis === d.id;
     const words = l => l.map(x => esc(x.t)).join(', ');
-    /* away, or with a battalion in refit, the server keeps it as it is until it is home and done */
-    const dis = !cabActs() || d.mr || d.s.some(sl => sl.rf) ? '' : ask
+    /* away, or with a battalion in refit, the server keeps it as it is until it is home and done; so it does with no base (#832) */
+    const based = !!baseOf(d), dis = !cabActs() || d.mr || !based || d.s.some(sl => sl.rf) ? '' : ask
       ? `<span class="cdv-ask">Its battalions go back to the reserve. <button type="button" class="btn small danger" data-cdv="dis-go" data-id="${esc(d.id)}"${CDV.busy ? ' disabled' : ''}>Disband the ${esc(C.divName(d))}</button> <button type="button" class="btn ghost small" data-cdv="cancel">Keep it</button></span>`
       : `<button type="button" class="linkish small" data-cdv="dis" data-id="${esc(d.id)}">Disband…</button>`;
     return `<article class="cdv-div" data-id="${esc(d.id)}"><header class="cdv-hd"><b>${esc(C.divName(d))}</b> <span class="chip">${esc(C.DIV_TYPES[type])}</span> <span class="hint">${d.s.length} of ${slots} battalion slots</span> ${dis}</header>`
-      + (d.s.length ? `<ul class="cdv-bats">${d.s.map((sl, i) => batHTML(L, sl, { d: d.id, i }, C.capOf(lim, sl.m), !!d.mr)).join('')}</ul>` : '<p class="hint">No battalions yet: move some in from the reserve.</p>')
+      + (d.s.length ? `<ul class="cdv-bats">${d.s.map((sl, i) => batHTML(L, sl, { d: d.id, i }, C.capOf(lim, sl.m), !!d.mr || !based)).join('')}</ul>` : '<p class="hint">No battalions yet: move some in from the reserve.</p>')
       + (tr.strong.length ? `<p class="cdv-tr"><b>Strong:</b> ${words(tr.strong)}</p>` : '') + (tr.weak.length ? `<p class="cdv-tr"><b>Weak:</b> ${words(tr.weak)}</p>` : '')
-      + (X ? X.division(L, d) : '') + fieldHTML(d) + cmdHTML(L, lim, d) + rdHTML(d) + `</article>`;
+      + (X && based ? X.division(L, d) : '') + fieldHTML(d) + cmdHTML(L, lim, d) + (based || d.mr ? rdHTML(d) : '') + `</article>`;
   }
   /* the form for a new division: each reserve battalion with how many of it to take (at most a battalion's limit) */
   function formHTML(L, lim, b) {
@@ -299,6 +301,15 @@
     return h + `</div>`;
   }
 
+  /* the divisions whose base fell while no other had room (#832): at the capital, or still in the field, with no base */
+  function capHTML(L, lim) {
+    const lost = Object.values(L.divs).filter(d => !baseOf(d)).sort((a, b) => a.n - b.n);
+    if (!lost.length) return '';
+    return `<div class="cdv-base cdv-cap"><h3 class="h3">At the capital <span class="hint">${plural(lost.length, 'division', 'divisions')} with no base</span></h3>`
+      + `<p class="hint">Their base fell, and no other had room. They keep their battalions, but cannot march, defend or win readiness back. They move into the next base with room: found one, raise one a level or rebuild a ruin.</p>`
+      + lost.map(d => divHTML(L, lim, d)).join('') + `</div>`;
+  }
+
   /* ── the section, under the military bases ── */
   function section() {
     let h = `<section class="section cdv-sec" id="cdv-sec" data-ca="ca1" aria-labelledby="cdv-h"><h2 class="h2" id="cdv-h">Divisions</h2>`;
@@ -309,9 +320,9 @@
     if (CDV.err) h += `<p class="err">${esc(CDV.err)}</p>`;
     if (!list.length) {
       const n = Object.values(L.loose).reduce((t, a) => t + Object.values(a).reduce((x, c) => x + c, 0), 0);
-      return h + `<p class="muted">Divisions live at military bases: found one first.${n ? ` ${esc(plural(n, 'unit waits', 'units wait'))} for it.` : ''}</p></section>`;
+      return h + `<p class="muted">Divisions live at military bases: found one first.${n ? ` ${esc(plural(n, 'unit waits', 'units wait'))} for it.` : ''}</p>${capHTML(L, lim)}</section>`;
     }
-    h += list.map(b => baseHTML(L, lim, b)).join('');
+    h += list.map(b => baseHTML(L, lim, b)).join('') + capHTML(L, lim);
     if (CDV.msg) h += `<p class="war-msg" role="alert">${esc(CDV.msg)}</p>`;
     return h + `</section>`;
   }

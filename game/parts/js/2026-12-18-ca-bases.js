@@ -239,7 +239,7 @@ MAP_PANEL.push(ctx=>{
   const c=ctx&&ctx.cell;if(!(c>=0)||!caHere('ca1')||!S.nation)return '';
   try{const T=territory(),now=Date.now(),b=cabAt(c),mi=T.byId[myId()];
     if(b)return `<section class="cab-panel" data-ca="ca1" aria-label="Military base">${cabCardHTML(b,T,'mp')}</section>`;
-    if(mi===undefined||T.owner[c]!==mi||cityState(T).byCell.get(c)||!cabActs())return '';
+    if(mi===undefined||T.owner[c]!==mi||cityState(T).byCell.get(c)||!cabActs()||(typeof cbgRuinAt==='function'&&cbgRuinAt(c)))return '';
     return `<section class="cab-panel" data-ca="ca1" aria-label="Found a military base"><h3 class="lbl-h">Found a military base here</h3>${cabFormHTML(c,T,now)}</section>`;}catch(e){return '';}
 });
 

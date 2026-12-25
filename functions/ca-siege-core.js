@@ -1,0 +1,111 @@
+/* Base sieges: the rules (#832; docs/ca-sieges.md; ideas 48, 474, 471 and 457 in the private design document). Pure: it reads
+   and writes nothing, and imports nothing but the march rules' distance.
+
+   A siege is kept in three places, all written by the server:
+     - on the hold of the base's hex (functions/ca-fight.js HOLD_COL), sg: {o, b, nm, lv, t, end, due}: the base's nation, the
+       base, its name and level as the siege began, when it began and ends, and its due event (kind siege). This one counts;
+     - on every march of the besieger that stands there, sg: {nm, lv, t, end}, for its own page; when the siege is over, se:
+       {nm, t, how};
+     - on the base's document, sg: {by, m, t, end, due}, for its nation's page: who besieges it, with which march; when the
+       siege is over and the base stands, sl: {by, t, how}.
+   how: one of SIEGE_ENDS.
+
+   A base that falls leaves a ruin in its nation's army record, ru: {[base id]: {c, k, w, nm, lv, t, by, mu?, py}}: where it
+   stood, its kind, word, name and level, when it fell and to whom, Muster Day's mark, and the payments it took (each pays
+   once, a ruin's too). */
+import { marchDist } from './ca-march-core.js';
+
+/* the numbers (functions/ca-config.json): how long a siege is by the base's level; what the base adds to the defence of its
+   hex; how long the last stand's survivors have no readiness; the share of a new base's price a ruin costs */
+export const SIEGE_CFG = Object.freeze({ hours: 'siege.hours', fort: 'siege.fort', rest: 'siege.rest', again: 'siege.rebuild' });
+/* the rules' own hours, by the base's level (1 to 5), while the config has none */
+export const SIEGE_HOURS = Object.freeze([2, 4, 6, 9, 12]);
+/* whatever shortens a siege (heavy artillery on the hex: #874) never takes it below this share of its hours */
+export const SIEGE_LEAST = 0.6;
+/* how a siege ends: the final storm took the base, or the last stand held; the besieger was driven off its hex, or left it; or
+   the war was over */
+export const SIEGE_ENDS = Object.freeze(['fell', 'held', 'relief', 'left', 'peace']);
+/* the ruins a nation keeps: as many as it could hold bases (functions/ca-forces.js MAX_BASES), the latest ones */
+export const RUINS_MAX = 12;
+
+const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
+const fin = x => typeof x === 'number' && Number.isFinite(x);
+const val = (vals, k) => (plain(vals) ? vals[k] : undefined);
+const byLevel = (v, lv) => (Array.isArray(v) && v.length ? v[Math.min(Math.max(1, Number.isInteger(lv) ? lv : 1), v.length) - 1] : undefined);
+
+/* how many hours the siege of a base at level lv is, on the region's clock. mult: what shortens it (1: nothing does), never
+   below SIEGE_LEAST */
+export function siegeHours(vals, lv, mult = 1) {
+  const set = byLevel(val(vals, SIEGE_CFG.hours), lv), h = fin(set) && set > 0 ? set : byLevel(SIEGE_HOURS, lv);
+  return h * Math.min(1, Math.max(SIEGE_LEAST, fin(mult) ? mult : 1));
+}
+/* what a base at level lv adds to the defence of its own hex (the battle formula's ground bucket); nothing while unset */
+export const siegeFort = (vals, lv) => { const x = byLevel(val(vals, SIEGE_CFG.fort), lv); return fin(x) && x > 0 ? x : 0; };
+/* the hours the last stand's survivors have no readiness; none while unset */
+export const siegeRest = vals => { const x = val(vals, SIEGE_CFG.rest); return fin(x) && x > 0 ? x : 0; };
+/* what raising a ruin costs: a share (siege.rebuild) of the price of a new base (functions/ca-bases.js basePrice), each material
+   rounded up. The page's cbgPrice answers the same (test/ca-siege.test.mjs) */
+export function ruinPrice(price, vals) {
+  const x = val(vals, SIEGE_CFG.again), share = fin(x) && x >= 0 ? Math.min(1, x) : 0.5, out = {};
+  for (const [r, v] of Object.entries(plain(price) ? price : {})) { const p = Math.ceil(v * share - 1e-9); if (p > 0) out[r] = p; }
+  return out;
+}
+
+/* the other bases of a nation, nearest to hex c first (then the one founded first): where the divisions of a fallen base go.
+   bases: [{id, c, at}]; cols: the grid's width */
+export const nearFirst = (bases, c, cols) => (Array.isArray(bases) ? bases : []).filter(b => b && Number.isInteger(b.c))
+  .map(b => ({ id: b.id, d: marchDist(c, b.c, cols), at: fin(b.at) ? b.at : 0 })).sort((x, y) => x.d - y.d || x.at - y.at || (x.id < y.id ? -1 : 1)).map(b => b.id);
+const inOrder = divs => Object.keys(divs).sort((x, y) => divs[x].n - divs[y].n || (x < y ? -1 : 1));
+/* the divisions each base has room for still (lim.divs: what its level holds) */
+function rooms(divs, ids, lim) {
+  const room = {};
+  for (const id of ids) room[id] = (lim && plain(lim.divs) && Number.isInteger(lim.divs[id]) ? lim.divs[id] : 0) - Object.values(divs).filter(d => d.b === id).length;
+  return room;
+}
+
+/* a layout (functions/ca-div-core.js layoutOf) once base b is gone:
+     - its divisions, by number, go to the nearest base with room (near: the other bases, nearest first), wherever they are;
+       with no room anywhere they have no base (b ''): they are at the capital until one takes them (homesIn). A division that
+       was inside the base has no readiness, and counts it again from `at` + rest (real milliseconds);
+     - the battalions in its reserve fall with it.
+   → {L: the new layout, moved: [{d, b}], fell: [{m, mk, c}]} */
+export function baseGone(L0, { b, near, lim, at, rest = 0 }) {
+  const divs = {}, moved = [], bases = L0.bases.filter(x => x !== b), room = rooms(L0.divs, bases, lim), sum = new Map();
+  for (const id of inOrder(L0.divs)) {
+    const d = L0.divs[id];
+    if (d.b !== b) { divs[id] = d; continue; }
+    const to = near.find(x => room[x] > 0) || '';
+    if (to) room[to]--;
+    divs[id] = { ...d, b: to, ...(d.mr ? {} : { rd: { gr: d.rd ? d.rd.gr : 1, p: 0, t: at + rest } }) };
+    moved.push({ d: id, b: to });
+  }
+  const rs = Object.fromEntries(Object.entries(L0.rs).filter(([x]) => x !== b));
+  for (const sl of L0.rs[b] || []) for (const [mk, c] of Object.entries(sl.u)) { const k = sl.m + '\n' + mk; sum.set(k, (sum.get(k) || 0) + c); }
+  const fell = [...sum].filter(([, c]) => c > 0).map(([k, c]) => { const [m, mk] = k.split('\n'); return { m, mk: Number(mk), c }; });
+  return { L: { ...L0, divs, rs, bases, home: bases[0] || '' }, moved, fell };
+}
+/* the divisions with no base, once one of the nation's bases has room for them (a base founded or raised a level, a ruin raised
+   again, a division disbanded): by number, to the first base with room. One that stands at the capital counts its readiness
+   from now. → {L: the new layout, took: [{d, b}]}; the same layout when nothing changed */
+export function homesIn(L0, { lim, now }) {
+  const divs = { ...L0.divs }, room = rooms(divs, L0.bases, lim), took = [];
+  for (const id of inOrder(divs)) {
+    const d = divs[id];
+    if (L0.bases.includes(d.b)) continue;
+    const to = L0.bases.find(x => room[x] > 0);
+    if (!to) break;
+    room[to]--;
+    divs[id] = { ...d, b: to, ...(d.mr ? {} : { rd: { gr: d.rd ? d.rd.gr : 1, p: 0, t: Math.max(now, d.rd ? d.rd.t : 0) } }) };
+    took.push({ d: id, b: to });
+  }
+  return took.length ? { L: { ...L0, divs }, took } : { L: L0, took };
+}
+
+/* the ruins of a record with one more, or one less (raised again) */
+export function ruinAdd(ru, id, b, { at, by, pays }) {
+  const all = { ...(plain(ru) ? ru : {}), [id]: { c: b.c, k: b.k, w: b.w, nm: b.nm, lv: b.lv, t: at, by, ...(b.mu === true ? { mu: true } : {}), py: (Array.isArray(pays) ? pays : []).slice(-60) } };
+  return Object.fromEntries(Object.entries(all).sort((x, y) => x[1].t - y[1].t || (x[0] < y[0] ? -1 : 1)).slice(-RUINS_MAX));
+}
+/* every payment the bases took that lie in ruins: each has paid */
+export const ruinPays = ru => Object.values(plain(ru) ? ru : {}).flatMap(r => (plain(r) && Array.isArray(r.py) ? r.py : []));
+export const ruinDrop = (ru, id) => Object.fromEntries(Object.entries(plain(ru) ? ru : {}).filter(([x]) => x !== id));
