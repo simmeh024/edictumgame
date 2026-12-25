@@ -44,7 +44,7 @@ A division that wins the hex an enemy's base stands on, at war with its nation, 
 |---|---|---|
 | **Relief:** a battle for the hex that the besieger loses | `relief` | The siege is over and every besieger goes home. When a third nation at war with the base's nation won it, its own siege begins, with all its hours |
 | **Left:** its last division there is ordered home or marches on | `left` | The siege is over. While another division stays, it goes on |
-| **Peace:** the war is over when the hours are up | `peace` | No battle. The besiegers go home |
+| **Peace:** the war is over when the hours are up, or the base went with its nation | `peace` | No battle. The besiegers go home |
 | **The storm is beaten** | `held` | The siege is over and every besieger goes home. Nobody holds the hex |
 | **The storm wins** | `fell` | The base falls (below) |
 
@@ -64,7 +64,7 @@ All in one transaction (`baseFall`), whether its owner is online or not:
 
 - **Its divisions** go to the nearest other base with room, by number. With no room anywhere they have no base (`b: ''`):
   they are **at the capital**. One that is away stays where it is, and the time of its way home does not change.
-- **Survivors of the last stand** have no readiness, and win none back for `siege.rest` hours.
+- **Survivors of the last stand** have no readiness, and win none back for `siege.rest` hours. After that they do as any division does, at the capital too.
 - **The battalions in its reserve** are lost, sealed in the ledger as `lose`. Nobody's crew is counted as killed for them.
 - **Its open orders and refits** are called off. An order gives back what is not built, a refit what was paid for the units
   still there.
@@ -72,9 +72,9 @@ All in one transaction (`baseFall`), whether its owner is online or not:
 - **The land** passes to the winner where any hex won would (`landStays`): not in a raid, nor beyond a border war's hexes.
 - **A ruin** is left in the owner's army record.
 
-**A division at the capital** keeps its battalions and its commander. It cannot march, be disbanded, move units, defend or win
-readiness back. It moves in by itself as soon as a base has room (`homesIn`): one founded, rebuilt or raised a level, or a
-division disbanded. Its readiness counts from then.
+**A division at the capital** keeps its battalions and its commander. It cannot march, be disbanded, move units or
+defend. It moves in by itself as soon as a base has room (`homesIn`): one founded, rebuilt or raised a level, or a
+division disbanded.
 
 ## Ruins
 
@@ -90,7 +90,7 @@ ruin keeps its name: no other base of the nation may take it.
 - refused while another nation's division holds the hex (`ca_ru_held`), or for a ruin that is not there (`ca_ru_none`).
 
 The price is set aside in the saved record first (`n.cbe`), as a founding's is. The payments the fallen base took are kept with
-the ruin (`py`), so none of them pays twice. The server seals it as a `base` entry, `o: 'caRebuild'`.
+the ruin (`py`), and then with the base raised on it, so none of them pays twice. The server seals it as a `base` entry, `o: 'caRebuild'`.
 
 ## In the records
 

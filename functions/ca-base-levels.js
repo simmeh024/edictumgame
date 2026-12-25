@@ -82,13 +82,13 @@ export function basesAllowed(vals, n, now) {
   return { may: by + gs, pop, gs, next: need.find(p => seen < p) || 0 };
 }
 /* every payment a base took: its founding's, each upgrade's, its buildings' (#799) and the readiness raises of its
-   divisions (rdp, #802; a payment pays once) */
+   divisions (rdp, #802; a payment pays once), and those of the base that stood there before it fell (py, #832) */
 export function basePays(b) {
   const out = [];
   if (b && typeof b.pay === 'string') out.push(b.pay);
   if (b && b.up && typeof b.up.pay === 'string') out.push(b.up.pay);
   for (const u of b && Array.isArray(b.ups) ? b.ups : []) if (u && typeof u.pay === 'string') out.push(u.pay);
-  return out.concat(bldPays(b), rdPays(b));
+  return out.concat(bldPays(b), rdPays(b), b && Array.isArray(b.py) ? b.py.filter(x => typeof x === 'string') : []);
 }
 /* a base's public face from its private document: where it is, its level and its name (functions/ca-forces.js baseOf
    keeps to these) */
@@ -98,10 +98,10 @@ const refuse = (code, why) => new HttpsError('failed-precondition', why, { code 
 /* the divisions with no base (theirs fell: #832, docs/ca-sieges.md) go to the nation's bases with room, once it has more of it:
    a base founded or raised a level, a ruin raised again. army: its record; counts: its ledger's; bases: [{id, lv, at}].
    → the record to write, or null when none went anywhere */
-export function homesOf({ army, counts, bases, vals, now }) {
+export function homesOf({ army, counts, bases, vals }) {
   const A = army && typeof army === 'object' ? army : {}, D = A.div && typeof A.div === 'object' ? A.div : {};
   if (!Object.values(D).some(d => d && !bases.some(b => b.id === d.b))) return null;
-  const lim = divLimits(vals, bases), H = homesIn(divFit(layoutOf(counts, A, bases), lim), { lim, now });
+  const lim = divLimits(vals, bases), H = homesIn(divFit(layoutOf(counts, A, bases), lim), { lim });
   if (!H.took.length) return null;
   const { v: _v, t: _t, reg: _r, div: _d, rs: _s, rv, ...keep } = A;
   return { ...keep, ...layoutRecord(H.L), rv: (Number.isInteger(rv) ? rv : 0) + 1 };
@@ -137,7 +137,7 @@ export const BASE_UP_DUE = Object.freeze({
     ledgerSeal(tx, S.L, { reg: ctx.reg, parts: ctx.parts, o: 'baseUp', entries: [{ k: 'base', x: ev.x, v: lv }], now: ctx.now });
     const cfg = ctx.state.get('cfg');
     publicSet(tx, ctx.db, ev.u, { reg: ctx.reg, parts: ctx.parts, src: { ...S.kept, bases: [...S.bases].map(([id, x]) => publicBase(id, x)) }, titles: cfg.vals[TITLE_CFG], now: ctx.now });
-    const homes = homesOf({ army: ctx.state.get('army:' + ev.u), counts: ledgerCounts(S.L.head), bases: [...S.bases].map(([id, x]) => ({ ...x, id })).filter(x => x.reg === ctx.reg), vals: cfg.vals, now: ctx.now });
+    const homes = homesOf({ army: ctx.state.get('army:' + ev.u), counts: ledgerCounts(S.L.head), bases: [...S.bases].map(([id, x]) => ({ ...x, id })).filter(x => x.reg === ctx.reg), vals: cfg.vals });
     if (homes) {
       forcesSet(tx, ctx.db, ev.u, { reg: ctx.reg, parts: ctx.parts, data: homes, now: ctx.now });
       ctx.state.set('army:' + ev.u, { ...homes, v: 1, t: ctx.now, reg: ctx.reg });

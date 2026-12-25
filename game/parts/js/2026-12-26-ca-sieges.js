@@ -46,7 +46,8 @@ cabCardHTML=(f=>function(b){
     if(g&&g.end>0)x=`<div class="cbg-on"><p><b>Under siege</b> by ${esc(nameOf(g.by))}. The final storm comes ${esc(cbgLeft(g.end,now))}.</p><p class="hint">Win its hex back before then, and the siege is over. If not, the divisions inside make a last stand, or the Home Guard where it is stronger. If the storm wins, the base falls.</p></div>`;
     else if(mine)x=`<div class="cbg-on"><p><b>You besiege it.</b> Your final storm comes ${esc(cbgLeft(mine.end,now))}.</p><p class="hint">Your divisions there defend the hex until then. If they lose it, or all go home, the siege is over.</p></div>`;
     else if(p&&p.sl&&CBG_END[p.sl.how]&&now-p.sl.t<regMs(2*864e5))x=`<p class="hint cbg-was">The siege by ${esc(nameOf(p.sl.by))} is over: ${esc(CBG_END[p.sl.how](nameOf(p.sl.by)))}.</p>`;
-    return x?h.replace(/<\/div><\/div>$/,()=>x+'</div></div>'):h;}catch(e){return h;}
+    /* under its name, above everything else there is to do with it */
+    return x?h.replace(/<p class="cab-nm">[\s\S]*?<\/p>/,m=>m+x):h;}catch(e){return h;}
 })(cabCardHTML);
 /* the free move of Muster Day's base waits until the siege is over (the server's moveWhy) */
 camMoveWhy=(f=>function(b){return b&&b.sg?`${b.nm||'Your base'} is under siege. It cannot be moved now.`:f.apply(this,arguments);})(camMoveWhy);

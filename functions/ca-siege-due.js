@@ -97,7 +97,11 @@ export const SIEGE_DUE = Object.freeze({
     const hs = await tx.get(holdRef(db, reg, c)), hold = hs.exists ? hs.data() : null;
     await siegeBases(tx, ctx, o, ev.x);
     const S = basesNow(ctx, o), b = S.bases.get(ev.x) || null, L = { hold, mine: [], away: [], own: [], war: false };
-    if (!b || !hold || hold.u !== u) return L;
+    if (!hold || hold.u !== u) return L;
+    /* the besiegers first: a base that went with its nation still sends them home (run) */
+    const list = async x => (await tx.get(forcesRef(db, x).collection(MARCH_COL).where('to', '==', c).limit(DUG_READ_MAX))).docs.map(s => ({ ...s.data(), id: s.id }));
+    L.mine = await list(u);
+    if (!b) return L;
     const npc = isNpc(o), [[a, d], W] = [await tx.getAll(db.doc('nations/' + u), db.doc('nations/' + o), { fieldMask: [...NATION_FIELDS, 'army'] }), await warLoad(tx, ctx, u, o)];
     const rec = a.exists && a.get('reg') === reg ? savedOf(a) : null;
     if (rec && npc) {
@@ -107,13 +111,11 @@ export const SIEGE_DUE = Object.freeze({
       const { mine, them } = peaceLay(W, u, rec, o, d.exists && d.get('reg') === reg ? savedOf(d) : null, ctx.now), w = them ? warOf(mine, u, them, o, ctx.now) : null;
       Object.assign(L, { war: !!w && !w.surr, saved: mine, them });
     }
-    const list = async x => (await tx.get(forcesRef(db, x).collection(MARCH_COL).where('to', '==', c).limit(DUG_READ_MAX))).docs.map(s => ({ ...s.data(), id: s.id }));
-    L.mine = await list(u);
     await forcesFor(tx, ctx, [u, o]);
     await casusLoad(tx, ctx, u, o);
     await ordersLoad(tx, ctx, o);
-    /* the marches the base's divisions are away on */
-    const D = plain((ctx.state.get(armyKey(o)) || {}).div) ? ctx.state.get(armyKey(o)).div : {}, mr = [...new Set(Object.values(D).filter(x => plain(x) && x.b === ev.x && idOk(x.mr)).map(x => x.mr))];
+    /* the marches the nation's divisions are away on: one that another base's fall in this run sends to this one is among them */
+    const D = plain((ctx.state.get(armyKey(o)) || {}).div) ? ctx.state.get(armyKey(o)).div : {}, mr = [...new Set(Object.values(D).filter(x => plain(x) && idOk(x.mr)).map(x => x.mr))];
     if (mr.length) L.away = (await tx.getAll(...mr.map(x => forceRef(db, o, MARCH_COL, x)))).filter(s => s.exists).map(s => ({ ...s.data(), id: s.id }));
     const [own, key] = await Promise.all([tx.get(forcesRef(db, u).collection(BASE_COL)), ctx.key || refereeKey(db)]);
     return Object.assign(L, { own: own.docs.map(s => ({ ...s.data(), id: s.id })).filter(x => x.reg === reg), key, npc, na: d.exists ? d.get('army') : undefined,

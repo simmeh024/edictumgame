@@ -32,7 +32,8 @@ database.
   by mark and wounded crew) is a map `{m, x, pk, u: {mark: count}, wc}`, not `[model, count, experience]`.
 - **The army record's other fields** (each base's morale, when its part comes) are kept by every division change: the
   ops write `div`, `rs` and `rv` and leave the rest as they found it. The refits' payments used (`rfp`) and the prices they
-  give back (`rfo`) are two of them (`docs/ca-refits.md`, #821).
+  give back (`rfo`) are two of them (`docs/ca-refits.md`, #821), and the ruins of its fallen bases (`ru`) one more
+  (`docs/ca-sieges.md`, #832). A division whose base fell and found no other has no base: its `b` is `''`.
 
 ## One writer for what others see
 
@@ -116,6 +117,8 @@ The summary changes only when a base or a title does: a few writes per nation pe
   changes on the way, and fights an attack's battle at arrival: both sides' losses in their ledgers and divisions, the
   winner's commander's merit, and the battle's outcome on the march (`bt`, `w`). Its division is away meanwhile
   (`div.{id}.mr`). The summary does not show it.
+- a siege of a base, and its fall (`functions/ca-siege-due.js`, #832, `docs/ca-sieges.md`): `sg` on the base and on the
+  besieger's march while it is on; at the fall the base goes, and the army record gets its ruin. `caRebuild` raises it again.
 - a declaration of war the server let through (`functions/ca-power.js`, #839, `docs/ca-power.md`): `{w}`, the declaration's
   own time, in `dec`, one document a nation declared on, with the save that declares it. The summary does not show it;
   the same file writes the summary's title and `sf`.

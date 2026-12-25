@@ -94,7 +94,7 @@ export async function caDivOp(db, auth, op, d, now = Date.now()) {
         id = req.to.d !== undefined ? req.to.d : req.from.d !== undefined ? req.from.d : req.to.b;
       } else {
         /* the room it leaves is for a division that has no base any more (#832) */
-        next = homesIn(divDisband(was, req), { lim, now }).L;
+        next = homesIn(divDisband(was, req), { lim }).L;
         id = req.d;
       }
     } catch (e) { throw asHttps(e); }

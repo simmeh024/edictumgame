@@ -255,11 +255,13 @@ export async function baseFound(tx, db, { uid, reg, parts, cfg, gap, grid, land,
   /* the price, set aside in the saved record by the page, once */
   if (own.some(b => basePays(b).includes(pay)) || ruinPays(ruins).includes(pay)) throw refuse('ca_base_spent');
   if (!basePaid(N[BASE_ESC], pay, p)) throw refuse('ca_base_unpaid', { price: p });
-  const base = { c, k, w, nm, lv: 1, at: now, p, n: nth, pay, cv: cfg.v, ...(ruin && ruin.mu ? { mu: true } : {}) };
+  /* a base raised again keeps the payments of the one that fell: none of them pays twice */
+  const old = ruin && ruins[ruin.id] && Array.isArray(ruins[ruin.id].py) ? ruins[ruin.id].py : [];
+  const base = { c, k, w, nm, lv: 1, at: now, p, n: nth, pay, cv: cfg.v, ...(ruin && ruin.mu ? { mu: true } : {}), ...(ruin && old.length ? { py: old } : {}) };
   /* first the divisions that have no base any more move in, up to its room (#832). Then its starter division (#820), free:
      the army record with it, and its units in the ledger with the founding. A ruin brings none */
   const bases = own.filter(b => b.reg === reg).concat({ id, ...base }), A1 = ruin ? { ...A0, ru: ruinDrop(ruins, ruin.id) } : A0;
-  const H = homesOf({ army: A1, counts: ledgerCounts(L.head), bases, vals: cfg.vals, now }), A = H || A1;
+  const H = homesOf({ army: A1, counts: ledgerCounts(L.head), bases, vals: cfg.vals }), A = H || A1;
   const F = ruin ? null : starterOf({ b: id, bases, head: L.head, army: A, designs, id: db.collection(CA_FORCES).doc().id, vals: cfg.vals, now });
   forcesSet(tx, db, uid, { reg, parts, kind: BASE_KIND_COL, id, data: base, now });
   if (F) forcesSet(tx, db, uid, { reg, parts, data: F.data, now });

@@ -147,7 +147,7 @@ let L = await lay(1);
 const card = '.cab-card[data-id="b1"]';
 check('the base’s card: who besieges it, and until when', await until(async () => /Under siege by Brask\. The final storm comes in (39|40) min/.test(await text(O, card)), 25000), await text(O, card));
 await shot(card, 'besieged');
-await goTo(O, 'home');
+await goTo(O, 'nation');
 check('the first page has a notice, with the way to the map', await until(async () => /Siege\s*Brask besieges Fort Vigil\. The final storm comes in \d+ min/.test(await text(O, '.cbg-n')), 20000), await text(O, 'main'));
 await shot('.cbg-n', 'notice');
 await O.click('.cbg-n');
@@ -169,7 +169,7 @@ check('its division was inside: it has no base, and no readiness; the one away h
 await goTo(O, 'cities');
 const low = s => s.replace(/Timber|Iron|Goods/g, x => x.toLowerCase()), sec = () => text(O, '#cab-sec').then(low);
 check('the Cities page: the base in ruins, who took it, and half the price to rebuild it', await until(async () => /Bases in ruins\s*Fort Vigil In ruins[\s\S]*once a Camp, it fell to Brask on [\s\S]*Rebuilding it costs 113 timber, 73 iron, 13 goods, 50% of a new base’s price/.test(await sec()), 25000), (await sec()).slice(0, 1500));
-check('the divisions with no base wait at the capital', await until(async () => /At the capital 2 divisions with no base/.test(await text(O, '.cdv-cap')), 15000) && !(await O.$('.cdv-cap [data-cdv="dis"], .cdv-cap [data-cdv="mv"], .cdv-cap [data-cdv="rd-up"]')), await text(O, '#cdv-sec'));
+check('the divisions with no base wait at the capital', await until(async () => /At the capital 2 divisions with no base/.test(await text(O, '.cdv-cap')), 15000) && !(await O.$('.cdv-cap [data-cdv="dis"], .cdv-cap [data-cdv="mv"], .cdv-cap [data-cdv="rd-up"]:not([disabled])')) && /cannot march on while it has no base/.test(await text(O, '.cdv-cap')) && !(await O.$('.cdv-cap .cdv-ask')) && !!(await O.$('.cdv-cap [data-cdv="home"][data-id="D1"]')), await text(O, '#cdv-sec'));
 await shot('.cbg-ruin', 'ruin'); await shot('.cdv-cap', 'capital');
 
 /* ── 7. a phone's width ── */

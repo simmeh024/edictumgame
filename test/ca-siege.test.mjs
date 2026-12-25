@@ -126,15 +126,17 @@ test('when a base goes: the nearest base with room, by number, else the capital;
   assert.deepEqual(G.fell, [{ m: RIFLE, mk: 1, c: 9 }, { m: TANK, mk: 1, c: 3 }]); assert.deepEqual(Object.keys(G.L.rs), ['b2']); assert.deepEqual([G.L.bases, G.L.home], [['b2', 'b3'], 'b2']);
   assert.equal(L0.divs.z.b, 'b1', 'the layout handed in is left alone');
   /* and home again once a base has room */
-  const T = C.homesIn(G.L, { lim: { divs: { b2: 2, b3: 2 } }, now: 120 });
+  const T = C.homesIn(G.L, { lim: { divs: { b2: 2, b3: 2 } } });
   assert.deepEqual(T.took, [{ d: 'x', b: 'b3' }]); assert.deepEqual(T.L.divs.x.rd, { gr: 2, p: 0, t: 150 }, 'its rest is not cut short');
-  assert.deepEqual(C.homesIn(G.L, { lim: { divs: { b2: 2, b3: 2 } }, now: 999 }).L.divs.x.rd, { gr: 2, p: 0, t: 999 });
-  const none = C.homesIn(G.L, { lim: { divs: { b2: 2, b3: 1 } }, now: 120 }); assert.equal(none.L, G.L); assert.deepEqual(none.took, []);
+  /* one that was away when its base fell, and came home to the capital, keeps the readiness it has */
+  const Y = { ...G.L, divs: { ...G.L.divs, v: d('', 9) } };
+  assert.deepEqual(C.homesIn(Y, { lim: { divs: { b2: 3, b3: 3 } } }).L.divs.v, d('b3', 9));
+  const none = C.homesIn(G.L, { lim: { divs: { b2: 2, b3: 1 } } }); assert.equal(none.L, G.L); assert.deepEqual(none.took, []);
   /* ruins: at most twelve, the latest */
   let ru = null;
   for (let i = 0; i < 14; i++) ru = C.ruinAdd(ru, 'r' + i, base(i, 2, i === 13 ? { mu: true } : {}), { at: i, by: 'nA', pays: ['cb' + i] });
   assert.deepEqual(Object.keys(ru), Array.from({ length: 12 }, (_, i) => 'r' + (i + 2))); assert.deepEqual(ru.r13, { c: 13, k: 'fort', w: 'Ardent', nm: 'Fort Ardent', lv: 2, t: 13, by: 'nA', mu: true, py: ['cb13'] });
-  assert.ok(C.ruinPays(ru).includes('cb5') && !C.ruinPays(ru).includes('cb1')); assert.ok(!('r5' in C.ruinDrop(ru, 'r5'))); assert.deepEqual(C.ruinPays(undefined), []);
+  assert.deepEqual(C.ruinPays(ru).sort(), Array.from({ length: 14 }, (_, i) => 'cb' + i).sort(), 'a ruin too old to keep leaves its payments behind'); assert.ok(!('r5' in C.ruinDrop(ru, 'r5'))); assert.deepEqual(C.ruinPays(undefined), []);
 });
 
 test('an attack that wins a base’s hex besieges it: the land waits, whatever the war is for, and its place in the cap stays taken', async () => {
@@ -233,6 +235,14 @@ test('the storm waits while a battle’s number is not set, and a siege in a war
   assert.equal(battles(w.db).length, 1); assert.deepEqual([mar(w.db, w.id).st, mar(w.db, w.id).se.how, bas(w.db).sl.how, hold(w.db)], ['back', 'peace', 'peace', undefined]); assert.equal(id.length > 0, true);
 });
 
+test('a base that goes with its nation: the siege is over, its besiegers go home and their place in the cap is free', async () => {
+  const { db, id, g } = await besieged();
+  for (const p of [...db.store.keys()]) if (p.startsWith('caForces/nB') || p === 'caPublic/nB' || p === 'nations/nB' || p.startsWith('caLedger/nB')) db.store.delete(p);
+  assert.equal(mar(db, id).cs, true);
+  assert.deepEqual(over(await run(db, g.end)), { c: HEX, over: 'peace', gone: 1 });
+  const m = mar(db, id); assert.deepEqual([m.st, m.sg, m.cs, m.se.how, hold(db), battles(db).length], ['back', null, false, 'peace', undefined, 1]);
+});
+
 /* B: b1 besieged with two divisions inside, one away, a reserve, an order and a refit; b2 near with one place, b3 further with none */
 const FULL = {
   lv: 2, b1: { bb: { office: { lv: 1 }, heavy: { lv: 2 } }, bu: { k: 'office', lv: 2, at: 0, end: NOW * 2, pay: 'cbCCCCCCCCCC' } }, units: { [RIFLE]: 200, [TANK]: 40 },
@@ -312,6 +322,10 @@ test('a ruin is raised again on its hex, once, at half price, with no starter; t
   assert.deepEqual(A.ru, {}); assert.deepEqual([A.div.d1.b, A.div.d2.b], [r.base.id, ''], 'an Outpost has room for one'); assert.deepEqual([A.div.d1.rd.p, A.div.d1.rd.t], [0, g.end + 8 * H / REACH], 'its rest is not cut short');
   assert.deepEqual(get(db, 'caPublic/nB').bases, [{ id: r.base.id, hex: HEX, lv: 1, nm: 'Fort Ardent' }]);
   await assert.rejects(again(db, { now: T + 1 }), e => code(e) === 'ca_ru_none', 'once');
+  /* what the base that fell took is still paid: an old save cannot pay with it once the ruin is gone */
+  assert.deepEqual(n.py, ['cbAAAAAAAAAA']); assert.deepEqual(BL.basePays(n).sort(), ['cbAAAAAAAAAA', PAY].sort());
+  db.store.set('nations/nB', nationDoc({ name: 'Brask', pop: 60, cbe: { id: 'cbAAAAAAAAAA', r: price, t: 1 } }));
+  await assert.rejects(db.runTransaction(tx => B.baseFound(tx, db, { uid: 'nB', reg: REG, parts: OFF, cfg, gap: 3, grid: B.regionGrid(REG), land: B.regionLand(REG), c: L[10], k: 'fort', w: 'Onyx', pay: 'cbAAAAAAAAAA', now: T + 2 })), e => ['ca_base_spent', 'ca_base_max'].includes(code(e)));
   /* a new base founded elsewhere brings its starter still, and may not take a ruin's name */
   const w = await lost(); await recall(w.db, w.id, T); w.db.store.set('nations/nB', rich(price));
   const found = word => w.db.runTransaction(tx => B.baseFound(tx, w.db, { uid: 'nB', reg: REG, parts: OFF, cfg, gap: 3, grid: B.regionGrid(REG), land: B.regionLand(REG), c: L[10], k: 'fort', w: word, pay: PAY, now: T }));
@@ -321,11 +335,11 @@ test('a ruin is raised again on its hex, once, at half price, with no starter; t
 
 test('a level raised or a division disbanded makes room for one at the capital; a besieged base cannot be moved free', () => {
   const divs = { d1: division(1, [slot(RIFLE, 10)]), d2: division(2, [slot(RIFLE, 10)], { b: '' }) }, counts = { [RIFLE]: { 1: 20 } }, bases = lv => [{ id: 'b1', lv, at: 0 }];
-  assert.equal(BL.homesOf({ army: { div: divs, rv: 4 }, counts, bases: bases(1), vals: VALS, now: 9 }), null);
-  const H2 = BL.homesOf({ army: { div: divs, rv: 4, bm: { b1: 3 }, reg: REG, v: 1, t: 1 }, counts, bases: bases(3), vals: VALS, now: 9 });
-  assert.deepEqual([H2.div.d2.b, H2.div.d2.rd.p, H2.rv, H2.bm, H2.reg], ['b1', 0, 5, { b1: 3 }, undefined]);
-  assert.equal(BL.homesOf({ army: null, counts, bases: bases(3), vals: VALS, now: 9 }), null);
-  assert.match(read('functions/ca-divisions.js'), /next = homesIn\(divDisband\(was, req\), \{ lim, now \}\)\.L;/);
+  assert.equal(BL.homesOf({ army: { div: divs, rv: 4 }, counts, bases: bases(1), vals: VALS }), null);
+  const H2 = BL.homesOf({ army: { div: divs, rv: 4, bm: { b1: 3 }, reg: REG, v: 1, t: 1 }, counts, bases: bases(3), vals: VALS });
+  assert.deepEqual([H2.div.d2.b, H2.div.d2.rd.p, H2.rv, H2.bm, H2.reg], ['b1', 3, 5, { b1: 3 }, undefined]);
+  assert.equal(BL.homesOf({ army: null, counts, bases: bases(3), vals: VALS }), null);
+  assert.match(read('functions/ca-divisions.js'), /next = homesIn\(divDisband\(was, req\), \{ lim \}\)\.L;/);
   const mu = { mu: true, mvu: 100 }; assert.equal(moveWhy(mu, 50), ''); assert.equal(moveWhy({ ...mu, sg: { by: 'nA' } }, 50), 'ca_mv_siege'); assert.equal(moveWhy({ ...mu, sg: null }, 50), '');
 });
 
@@ -442,5 +456,7 @@ test('the page is dark in a real region: no notice, ruin, panel, bell entry or c
 
 test('the divisions section and the map say where a besieger stands, and who has no base', () => {
   const D = read('game/lazy/cadivs.js'), X = read('game/lazy/camarchmap.js');
+  /* each with its id, which its buttons send; and nobody is without a base while the bases are not here */
+  assert.match(D, /if \(CAB && CAB\.mine === null\) return '';\s*const lost = Object\.entries\(L\.divs\)\.filter\(\(\[, d\]\) => !baseOf\(d\)\)\.map\(\(\[id, d\]\) => \(\{ \.\.\.d, id \}\)\)/);
   assert.match(D, /if \(m\.hd && m\.sg\) return `Besieges \$\{m\.sg\.nm\}/); assert.match(D, /with no base<\/span>/); assert.equal((D.match(/capHTML\(L, lim\)/g) || []).length, 3); assert.match(X, /'besieges the base on'/);
 });

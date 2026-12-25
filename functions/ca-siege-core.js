@@ -85,9 +85,9 @@ export function baseGone(L0, { b, near, lim, at, rest = 0 }) {
   return { L: { ...L0, divs, rs, bases, home: bases[0] || '' }, moved, fell };
 }
 /* the divisions with no base, once one of the nation's bases has room for them (a base founded or raised a level, a ruin raised
-   again, a division disbanded): by number, to the first base with room. One that stands at the capital counts its readiness
-   from now. → {L: the new layout, took: [{d, b}]}; the same layout when nothing changed */
-export function homesIn(L0, { lim, now }) {
+   again, a division disbanded): by number, to the first base with room. Its readiness stays as it is.
+   → {L: the new layout, took: [{d, b}]}; the same layout when nothing changed */
+export function homesIn(L0, { lim }) {
   const divs = { ...L0.divs }, room = rooms(divs, L0.bases, lim), took = [];
   for (const id of inOrder(divs)) {
     const d = divs[id];
@@ -95,16 +95,19 @@ export function homesIn(L0, { lim, now }) {
     const to = L0.bases.find(x => room[x] > 0);
     if (!to) break;
     room[to]--;
-    divs[id] = { ...d, b: to, ...(d.mr ? {} : { rd: { gr: d.rd ? d.rd.gr : 1, p: 0, t: Math.max(now, d.rd ? d.rd.t : 0) } }) };
+    divs[id] = { ...d, b: to };
     took.push({ d: id, b: to });
   }
   return took.length ? { L: { ...L0, divs }, took } : { L: L0, took };
 }
 
-/* the ruins of a record with one more, or one less (raised again) */
+/* the ruins of a record with one more, or one less (raised again: the new base keeps its payments, functions/ca-bases.js). The
+   payments of one too old to keep go to the oldest that is kept */
 export function ruinAdd(ru, id, b, { at, by, pays }) {
   const all = { ...(plain(ru) ? ru : {}), [id]: { c: b.c, k: b.k, w: b.w, nm: b.nm, lv: b.lv, t: at, by, ...(b.mu === true ? { mu: true } : {}), py: (Array.isArray(pays) ? pays : []).slice(-60) } };
-  return Object.fromEntries(Object.entries(all).sort((x, y) => x[1].t - y[1].t || (x[0] < y[0] ? -1 : 1)).slice(-RUINS_MAX));
+  const list = Object.entries(all).sort((x, y) => x[1].t - y[1].t || (x[0] < y[0] ? -1 : 1)), cut = list.slice(0, -RUINS_MAX), kept = Object.fromEntries(list.slice(-RUINS_MAX));
+  if (cut.length) { const x = list[cut.length][0]; kept[x] = { ...kept[x], py: [...ruinPays(Object.fromEntries(cut)), ...(kept[x].py || [])].slice(-60) }; }
+  return kept;
 }
 /* every payment the bases took that lie in ruins: each has paid */
 export const ruinPays = ru => Object.values(plain(ru) ? ru : {}).flatMap(r => (plain(r) && Array.isArray(r.py) ? r.py : []));

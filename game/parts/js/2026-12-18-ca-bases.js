@@ -49,11 +49,12 @@ function cabName(k,w){return Object.prototype.hasOwnProperty.call(CAB_KINDS,k)&&
 function cabMine(){return Array.isArray(CAB.mine)?CAB.mine:[];}
 /* the bases that count against the limit and the price's number: all but the one Muster Day gave (#807 marks it mu) */
 function cabCounted(){return cabMine().filter(b=>b&&b.mu!==true).length;}
-/* every payment a base took: its founding's, each upgrade's, its buildings' and its divisions' readiness raises (rdp)
-   (the server's basePays; #799, #802) */
+/* every payment a base took: its founding's, each upgrade's, its buildings' and its divisions' readiness raises (rdp), and
+   those the base took that stood there before it fell (py, #832; the server's basePays, #799, #802) */
 function cabPays(b){const out=[];if(b&&typeof b.pay==='string')out.push(b.pay);if(b&&b.up&&typeof b.up.pay==='string')out.push(b.up.pay);for(const u of b&&Array.isArray(b.ups)?b.ups:[])if(u&&typeof u.pay==='string')out.push(u.pay);
   for(const x of Object.values(b&&b.bb||{}))if(x&&x.lv>=1&&x.lv<=5)for(const y of Array.isArray(x.pays)?x.pays:[])if(typeof y==='string')out.push(y);if(b&&b.bu&&typeof b.bu.pay==='string')out.push(b.bu.pay);
-  for(const y of (Array.isArray(b&&b.rdp)?b.rdp:[]).filter(y=>typeof y==='string'&&/^cb[A-Za-z0-9]{10}$/.test(y)).slice(-20))out.push(y);return out;}
+  for(const y of (Array.isArray(b&&b.rdp)?b.rdp:[]).filter(y=>typeof y==='string'&&/^cb[A-Za-z0-9]{10}$/.test(y)).slice(-20))out.push(y);
+  for(const y of Array.isArray(b&&b.py)?b.py:[])if(typeof y==='string')out.push(y);return out;}
 /* every base of the region, once: {id, hex, lv, nm, uid, mine} (this nation's from its own documents) */
 function cabAll(){
   const me=myId(),out=cabMine().map(b=>({id:b.id,hex:b.c,lv:b.lv||1,nm:b.nm||'',uid:me,mine:true}));

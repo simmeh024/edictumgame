@@ -170,10 +170,12 @@
     const at = F().marchAt(m), to = m.h[m.h.length - 1], left = t => (t > now ? 'in ' + fmtWait(t - now) : 'any moment now');
     if (m.st === 'go') return `${m.k === 'at' ? 'On its way to attack a hex' : 'On its way to a hex'} ${placePhrase(to)}: there ${left(m.end)}.`;
     if (m.st === 'back') return `On its way home: there ${left(m.hm)}.`;
+    /* one whose base fell stays where it is until it has one again (#832) */
+    const on = baseOf(d) ? 'can march on from there' : 'cannot march on while it has no base';
     /* a siege of the base on the hex (#832; game/parts/js/2026-12-26-ca-sieges.js) */
     if (m.hd && m.sg) return `Besieges ${m.sg.nm}, ${placePhrase(at)}: the final storm comes ${left(m.sg.end)}. It defends the hex until then.`;
-    if (m.hd) return `Holds a hex ${placePhrase(at)}${m.ls && m.ls !== 'own' ? ', which stays its owner’s land' : ''}. It defends it, and can march on from there.`;
-    return `${m.st === 'stop' ? 'Stopped on a hex' : 'Stands on a hex'} ${placePhrase(at)}. It can march on from there.`;
+    if (m.hd) return `Holds a hex ${placePhrase(at)}${m.ls && m.ls !== 'own' ? ', which stays its owner’s land' : ''}. It defends it, and ${on}.`;
+    return `${m.st === 'stop' ? 'Stopped on a hex' : 'Stands on a hex'} ${placePhrase(at)}. It ${on}.`;
   }
   /* a division's supply (idea 468): where it stands, or where it is going; none on its way home, or with no unit */
   function supplyHTML(d, m) {
@@ -276,7 +278,7 @@
     return `<article class="cdv-div" data-id="${esc(d.id)}"><header class="cdv-hd"><b>${esc(C.divName(d))}</b> <span class="chip">${esc(C.DIV_TYPES[type])}</span> <span class="hint">${d.s.length} of ${slots} battalion slots</span> ${dis}</header>`
       + (d.s.length ? `<ul class="cdv-bats">${d.s.map((sl, i) => batHTML(L, sl, { d: d.id, i }, C.capOf(lim, sl.m), !!d.mr || !based)).join('')}</ul>` : '<p class="hint">No battalions yet: move some in from the reserve.</p>')
       + (tr.strong.length ? `<p class="cdv-tr"><b>Strong:</b> ${words(tr.strong)}</p>` : '') + (tr.weak.length ? `<p class="cdv-tr"><b>Weak:</b> ${words(tr.weak)}</p>` : '')
-      + (X && based ? X.division(L, d) : '') + fieldHTML(d) + cmdHTML(L, lim, d) + (based || d.mr ? rdHTML(d) : '') + `</article>`;
+      + (X && based ? X.division(L, d) : '') + fieldHTML(d) + cmdHTML(L, lim, d) + rdHTML(d) + `</article>`;
   }
   /* the form for a new division: each reserve battalion with how many of it to take (at most a battalion's limit) */
   function formHTML(L, lim, b) {
@@ -303,10 +305,12 @@
 
   /* the divisions whose base fell while no other had room (#832): at the capital, or still in the field, with no base */
   function capHTML(L, lim) {
-    const lost = Object.values(L.divs).filter(d => !baseOf(d)).sort((a, b) => a.n - b.n);
+    /* while the bases are not here, nobody can say which division has none */
+    if (CAB && CAB.mine === null) return '';
+    const lost = Object.entries(L.divs).filter(([, d]) => !baseOf(d)).map(([id, d]) => ({ ...d, id })).sort((a, b) => a.n - b.n);
     if (!lost.length) return '';
     return `<div class="cdv-base cdv-cap"><h3 class="h3">At the capital <span class="hint">${plural(lost.length, 'division', 'divisions')} with no base</span></h3>`
-      + `<p class="hint">Their base fell, and no other had room. They keep their battalions, but cannot march, defend or win readiness back. They move into the next base with room: found one, raise one a level or rebuild a ruin.</p>`
+      + `<p class="hint">Their base fell, and no other had room. They keep their battalions, but cannot march or defend. They move into the next base with room: found one, raise one a level or rebuild a ruin.</p>`
       + lost.map(d => divHTML(L, lim, d)).join('') + `</div>`;
   }
 
