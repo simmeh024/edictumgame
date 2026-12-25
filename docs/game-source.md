@@ -166,7 +166,9 @@ VIEWS_EXT.atlas=()=>{const m=lzMod('atlas');if(m)return m.view();return lzWait('
   `game/parts/js/2026-12-11-reach-tester-tools.js`.
 - A lazy file is checked by the build (it must register under its own name) and by `test/lazy-pages.test.mjs`: every
   file parses on its own, every name the game lends to has a file and the other way round, and every name a file
-  takes from `G` is one the game lends. A page's own behaviour is tested from the file alone, with a stand-in `G`.
+  takes from `G` is one the game lends. It also reads each file for names that are neither its own, nor taken from `G`,
+  nor the browser's: such a name is "not defined" on the player's page, and only once the line that reads it runs. A
+  page's own behaviour is tested from the file alone, with a stand-in `G`.
 - A drawing (a picture, a big table of data) that only the page needs goes in the same file, or in `src/` as its own
   asset, as the Office's pictures do.
 
