@@ -205,6 +205,10 @@ and, in a part's styles, `/*@lazy staff*/ … /*@lazy-end*/` around rules only t
   that the rest of the game draws (the menu's folds and pins, a Take it in the chat) work from the start. The section
   `after` loads for every player as soon as the game runs (`AT_START` in `scripts/lazy-split.mjs`: the build adds
   `lzLoad("after")` at the end of the game), and the page is drawn again when it arrives.
+- **A dialog can wait for its file too.** The player survey (section `survey`, `1010-player-survey.js`) is asked for only
+  when one is due: `svOpen` is a `/*@lazy-view*/`, so the first call fetches the file and opens nothing, and `svTick`,
+  which asks every five seconds, opens the dialog at the next calm moment. Do this only where something asks again by
+  itself; for a button, wait for `lzLoad(name)` and then open (the staff's preview does).
 - **The default section, `after`**: the build marks it itself (`scripts/lazy-default.mjs`, which `build.py` reads the
   game through): every script part not on `game/eager-parts.txt` and without `/*@eager: <why>*/` is put between
   `/*@lazy after*/` and `/*@lazy-end*/`, all of it but the sections it marks itself. The parts as written have no such
