@@ -19,7 +19,7 @@ async function quiet(uid) {
 }
 
 /* the older build: this one's script without the Gold Mine and without a word about bv */
-const dir = new URL('../public/assets/', import.meta.url), file = fs.readdirSync(dir).find(f => /^game\.[0-9a-f]+\.js$/.test(f)), now = fs.readFileSync(new URL(file, dir), 'utf8');
+const dir = new URL('../public/assets/', import.meta.url), file = fs.readdirSync(dir).find(f => /^game-test\.[0-9a-f]+\.js$/.test(f)), now = fs.readFileSync(new URL(file, dir), 'utf8');
 /* the number this build's pages save with (game/parts/js/0190-regions-after-load.js), as the server knows it */
 const SAVE_BV = JSON.parse(fs.readFileSync(new URL('../functions/civic-data.json', import.meta.url), 'utf8')).saveBv;
 const id = (now.match(/,bv:([\w$]+),ready:/) || [])[1];

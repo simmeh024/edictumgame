@@ -193,7 +193,7 @@ and, in a part's styles, `/*@lazy staff*/ … /*@lazy-end*/` around rules only t
 - **What stays**: anything the rest of the game uses, with everything it needs, so a section marked too widely costs only
   bytes; and any statement that does its work on the game's own lists as the game starts (`VIEWS_EXT.x=…`,
   `ADM_VIEWS.push(…)`, `shell=(f=>…)(shell)`, a probe: a statement that names `EDICTUM_PROBE` never moves, since
-  a browser test reads it as soon as the page is up). A function marked `/*@lazy-view*/` is the one exception: the game
+  a browser test reads it as soon as the page is up; players do not download it either, see below). A function marked `/*@lazy-view*/` is the one exception: the game
   keeps a stand-in of the same name that draws the page from the file once it is in, and "Loading…" (`lzWait`) until
   then. A page marked so that something else in the game needs (or writes) fails the build, saying what.
 - **The file**, `assets/lazy-<name>.<hash>.js`: the moved statements as written, given the game's names they use as one
@@ -260,6 +260,33 @@ game/parts/js/0020-forbidden-reach.js   regxFill(REG): merges the region's file 
 - **Tests**: `test/lazy-regions.test.mjs` (the split, the fill and the load, the loader's choice, map sizes, the
   rules, the chamber) and `test/lazy-regions-page.mjs` (a browser on the built site: which files each page downloads,
   every list of regions, the World page's load).
+
+## The players' file and the tests' file
+
+The browser tests look into the game through windows such as this one, which do nothing in a player's browser:
+
+    if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.late=()=>({L:lteX(),lteOn});}catch(e){}
+
+There are more than 160 of them, so the build makes two files of the finished script (25 December 2026):
+
+- **`assets/game.<hash>.js`** is what every player downloads. `scripts/test-windows.mjs` (run by `build.py`,
+  `players_game`) has taken the windows out, and the functions that only they used.
+- **`assets/game-test.<hash>.js`** is the same script with the windows in it. The page's loader takes it instead of the
+  players' file where `window.EDICTUM_PROBE` is a function before the page loads (`addInitScript` in a browser test,
+  `jobs/stats/*.mjs`), and nowhere else. It is served with the rest of the build, but no player's page asks for it: the
+  service worker does not keep it and `scripts/bundle-size.mjs` does not count it.
+
+The cut is the last thing done to the script before it is minified, so all other files (the lazy ones, the texts, the
+maps) are one and the same for both, and the two scripts differ in nothing but the windows.
+
+- **Write a window in exactly that form**: an `if` whose test starts with `typeof window.EDICTUM_PROBE==='function'`,
+  without an `else` and without a `var` inside. More conditions may follow after `&&`. Any other mention of the name
+  outside a comment stops the build with the line it is on.
+- **Nothing in a window may be needed by a player.** What a window does, a player never gets.
+- **`test/players-game.mjs`** plays the players' file: it sets nothing, founds a nation and opens every page. A new page
+  that is in the menu is opened by itself; add one that is not to its list.
+- A test that blocks, holds or replaces the game's file means `game-test.` (`/\/assets\/game(-test)?\./` for either).
+- A debug build (`--no-minify`) has one file, with the windows.
 
 ## Story text after the first page
 

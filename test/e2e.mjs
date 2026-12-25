@@ -1129,7 +1129,7 @@ check('the founding card says where it founds', /Founding in Meridian Reach/.tes
 await HP.click('#found-btn');
 check('Quick Found founds the nation', await until(async () => !!(await HP.$('.layout')) && ((await localNation(HP)) || {}).name === 'Quillon'));
 check('the title follows the game’s pages again', await until(async () => / · Edictum$/.test(await HP.title()) && (await HP.title()) !== drawn.title));
-await HP.route(/\/assets\/game\./, r => r.abort());
+await HP.route(/\/assets\/game(-test)?\./, r => r.abort());
 await HP.reload();
 check('a returning player gets a loading screen for a failed download, not the front page', await HP.evaluate(() => document.documentElement.classList.contains('ed-back')) && await until(() => HP.isVisible('.boot')) && !(await HP.isVisible('.home-static')));
 await HP.ctx.close();
