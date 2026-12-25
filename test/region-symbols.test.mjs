@@ -167,3 +167,30 @@ test('the flag shows as soon as the region’s identity has it, however long tha
   p.I.v = {}; p._.Y.at = 0; p.m.round(); await new Promise(r => setImmediate(r)); let n = 0; while (p.later.length && n < 200) { tick(); n++; }
   assert.ok(n < 60, n + ' steps');
 });
+
+/* CI, 25 Dec 2026: a page loaded a moment before the close read the region's identity from after it, with the ballot from
+   before it, and the flag stayed away from the chat's head for twenty seconds */
+test('a result reaches the page whichever of the identity and the ballot is behind', async () => {
+  const t = Date.now(), o = O.map(({ th, co }) => ({ th, co })), sy = { th: 'lemon', co: ['blue', 'gold', 'white'], u: 'van', nm: 'Vantessa', t, un: t + 60 * DAY };
+  const res = { id: 'sym-v1-r', a: 'assembly', x: 'plain', t, sys: 'sym', sy: { kd: 'res', id: 'v1', o, w: 0, n: [7, 5, 2], nn: 0, k: 14, m: 17 } }, open = state({ v: vote() }), shut = state({ sy });
+  const make = () => { const c = { asked: 0, painted: 0 }, p = page({ call: async d => { p.sent.push(d); return shut; }, identLoad: now => { if (now) c.asked++; }, paint: () => { c.painted++; } }); set(p, open); p.RGC.open = true; p.later.length = 0; return { p, c, tick: () => p.later.splice(0).forEach(f => f()), rest: () => new Promise(r => setImmediate(r)) }; };
+  for (const [what, iv] of [['the identity not read yet', {}], ['the identity already past the close', { sy }], ['both from before the close', { sv: { id: 'v1', t1: t } }]]) {
+    const { p, c, tick, rest } = make(); p.I.v = iv; p.m.chat(res, 'plain', false); p.m.chat(res, 'plain', false); tick(); await rest();
+    assert.deepEqual(p.sent, [{ op: 'symState' }], what + ': the ballot is asked for, once'); assert.equal(c.asked, 1, what); assert.ok(c.painted >= 1, what + ': and the chat is drawn'); assert.equal(p._.Y.st.v, null, what);
+  }
+  /* nothing to ask where the page knows the result already */
+  { const { p, c, tick } = make(); set(p, shut); p.I.v = { sy }; p.m.chat(res, 'plain', false); tick(); assert.equal(p.sent.length + c.asked, 0); }
+  /* and without the chat's line, on the Assembly page: two seconds of difference, and the ballot is read again */
+  { const { rest } = make(), answers = [open, shut], q = page({ call: async d => { q.sent.push(d); return answers.shift() || shut; }, identLoad: () => {} }); q.I.v = { sy }; q.later.length = 0; q.m.round(); await rest(); assert.equal(q._.Y.st.v.id, 'v1');
+    let n = 0; while (q.later.length && n < 30) { q.later.splice(0).forEach(f => f()); await rest(); n++; } assert.equal(q._.Y.st.v, null); assert.equal(q.sent.length, 2, 'once'); assert.ok(n < 10, n + ' steps'); }
+});
+
+test('the region’s identity draws the open chat as well, whose head shows the flag, the banner and the motto', async () => {
+  const src = gameSource(), a = src.indexOf('const ASM_IDENT='), b = src.indexOf('/* the identity now: the stored one', a); assert.ok(a > 0 && b > a);
+  let doc = { sy: { th: 'lemon' } }; const n = { page: 0, chat: 0 }, S = { mode: 'world', view: 'nation', db: { doc: () => ({ get: async () => ({ exists: true, data: () => doc }) }) } }, RGC = { open: true };
+  const load = new Function('S', 'REG', 'RGC', 'quietRender', 'rgcPaint', src.slice(a, b) + 'return asmIdentLoad;')(S, { id: 'mistral' }, RGC, () => { n.page++; }, () => { n.chat++; }), rest = () => new Promise(r => setImmediate(r));
+  load(true); await rest(); assert.deepEqual(n, { page: 0, chat: 1 });
+  load(true); await rest(); assert.deepEqual(n, { page: 0, chat: 1 }, 'the same again draws nothing');
+  doc = { mo: { x: 'Onward' } }; S.view = 'region'; load(true); await rest(); assert.deepEqual(n, { page: 1, chat: 2 });
+  doc = {}; RGC.open = false; load(true); await rest(); assert.deepEqual(n, { page: 2, chat: 2 }, 'a closed chat is drawn when it opens');
+});

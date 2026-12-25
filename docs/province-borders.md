@@ -79,9 +79,14 @@ while there is still room. Nothing for computer nations or with provinces off. I
   of the record, not the history log, so it neither shows to others nor falls out when the log is trimmed. The first
   step a record meets (switching provinces on, or this build's first save) is kept without a word, so nobody gets a
   notice for land they already had.
-- **The hand-moved budget**: a record keeps at most 400 hand-moved hexes. A plan that would need more is drawn plainer:
-  first without the evening out, then by nearest seat alone. In Add to my map the old hand-moved hexes are kept as
-  they were.
+- **The hand-moved budget**: a plan may bring a record to at most 400 hand-moved hexes (`PRV_SG_X`). One that would need
+  more is drawn plainer: first without the evening out, then by nearest seat alone. In Add to my map the old hand-moved
+  hexes are kept as they were. The record itself keeps up to 1,000 (`PRV_MAXX`, since 25 December 2026; 400 before), so
+  after any plan there is room for 600 more by hand.
+- **At the limit** (VIT-QYVKI, 25 December 2026): `prvEdit` refuses an edit that would leave more than `PRV_MAXX`
+  hand-moved hexes, whatever tool makes it, and says what frees some. Before, only Move islands looked at the limit: a
+  single hex was accepted and saved, and the next load cut the record to its first 400 by hex number, so a nation at the
+  limit saw its southernmost moves go back each time (`test/province-moved-hexes.test.mjs`).
 - **A count that does not fit** (too many for the land in one piece) is tried with one and two fewer; the panel says
   how many fit. If none fit it says to try fewer.
 - **Every plan passes the same checks as an edit by hand** (`prvCheck`: at least 2 hexes in one piece, no more
