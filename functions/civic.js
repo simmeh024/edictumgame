@@ -394,6 +394,10 @@ export function spaceLayout(j) {
 /* the bounds firestore.rules (headline) puts on the numbers beside the record */
 export const headlineOk = (pop, army, cl) => pop >= 0 && pop <= 1e9 && army >= 0 && army <= 60 * Math.sqrt(pop + 0.1) + 1
   && Number.isInteger(cl) && cl >= 0 && cl <= 7000 + 6 * Math.sqrt(pop) + pop / 100;
+/* The army a save declares. No nation's is 0 (the game's armyPower): a 0 is a page that sent the nation without working it
+   out, as a page before 25 Dec 2026 did for changes an earlier visit had left unsent (the game's apwSet; VIT-T9J6H), and
+   the referee gave such a nation's attacks no chance. The army on record stands then, within what the population allows. */
+export const armyKept = (army, had, pop) => army > 0 || !(had > 0) ? army : Math.min(had, 60 * Math.sqrt(pop + 0.1) + 1);
 /* what the space record should do at this save (src/shim.js, as the game's transaction decided it): 'set', 'delete' or '' */
 export function spaceStep(sj, space, reg, name, now) {
   if (typeof sj !== 'string' || !sj) return space ? 'delete' : '';
@@ -476,9 +480,10 @@ export async function serverSave(db, whoP, uid, d, ctx = {}) {
     if (saved.exists && now - millisOf(saved.get('ts')) < 1000) throw new HttpsError('permission-denied', 'This nation was saved less than a second ago.', { code: 'permission-denied' });
     /* the numbers beside the record, held as the rules hold them: bounded by the population, which grows no faster
        than the game can make it since the last save */
-    if (!headlineOk(result.pop, p.army, p.cl) || result.pop > s.most) throw new HttpsError('permission-denied', 'The nation’s population, army or land is out of bounds.', { code: 'permission-denied' });
+    const army = armyKept(p.army, saved.get('army'), result.pop);
+    if (!headlineOk(result.pop, army, p.cl) || result.pop > s.most) throw new HttpsError('permission-denied', 'The nation’s population, army or land is out of bounds.', { code: 'permission-denied' });
     const ts = FieldValue.serverTimestamp(), zip = d.zip === 1, z = zip ? deflateNation(result.j) : null;
-    const doc = { v: zip ? 2 : 1, ...(zip ? { z } : { j: result.j }), reg: p.reg, name: p.name, updatedAt: p.updatedAt, ts, pop: result.pop, army: p.army, cl: p.cl, rev: result.rev,
+    const doc = { v: zip ? 2 : 1, ...(zip ? { z } : { j: result.j }), reg: p.reg, name: p.name, updatedAt: p.updatedAt, ts, pop: result.pop, army, cl: p.cl, rev: result.rev,
       permit: sid || 'sv-' + db.collection('nations').doc().id };
     if (mv) doc.mv = mv;
     /* which save of each private half this record goes with (the half's t, 0 for none): a page reads its own three

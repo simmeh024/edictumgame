@@ -340,6 +340,26 @@ try {
   check('the next save’s headline is its record’s too: nothing for the fair-play check to list', Math.abs(h2 - rec2.pop) < 0.0002, JSON.stringify({ head: h2, rec: rec2.pop }));
 }
 
+// Changes a visit left unsent go out as soon as the page is opened again, before anything on it is done. The nation as
+// loaded holds no army number, so that save declared an army of 0, and the referee held every attack to 0% (VIT-T9J6H).
+{
+  const army = async () => { const f = (await restGet('nations/' + uid)).body.fields.army; return Number(f.doubleValue ?? f.integerValue); };
+  await until(async () => { const n = await localNation(B); return n && !n._dirty && n._rev === await rev(); }, 15000);
+  /* the change is held back until the page goes, and what the page opened after it sends is let through and noted */
+  const before = await army(), sent = [];
+  let held = true;
+  const hold = route => { const d = route.request().postDataJSON()?.data, save = /^(save|authorizeSave)$/.test(d?.op); if (held && save) return route.abort(); if (save) sent.push(d.record.army); return route.continue(); };
+  await B.ctx.route('**/europe-west1/civic', hold);
+  await edit(B, 'Left unsent');
+  await until(async () => { const n = await localNation(B); return n && n._dirty && n.motto === 'Left unsent'; });
+  B.once('framenavigated', () => { held = false; });
+  await B.reload(); await B.waitForSelector('.layout');
+  check('changes left unsent are saved when the page is opened again', await until(async () => await motto() === 'Left unsent', 20000));
+  await B.ctx.unroute('**/europe-west1/civic', hold);
+  check('and that first save declares the nation’s army', sent.length > 0 && sent[0] > 0, JSON.stringify({ before, sent }));
+  check('so the referee finds it on record', before > 0 && await army() > 0, JSON.stringify({ before, now: await army() }));
+}
+
 // A device whose clock runs ahead counts more growth than the server's clock allows between saves seconds apart (rules:
 // grows). Its saves must still be accepted: the server holds the headline population within the allowance by its own clock (functions/civic.js, permit cap).
 const F = await player('fast clock', { storageState: await A.ctx.storageState({ indexedDB: true }) });
