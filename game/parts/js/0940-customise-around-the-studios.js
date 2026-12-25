@@ -1117,16 +1117,6 @@ nvxCompute=(f=>function(n,now){const out=f.apply(this,arguments);try{const t=xmN
   const w=xmPhase(t)==='live'?xmArrived(t)-xmCount(n):0,p=xmAns(n,0)?0:1;
   if(w+p>0){const x=out.christmas||(out.christmas={k:0,w:[],at:[],e:0,d:0});x.k+=w+p;if(p)x.w.push('a note from Willow Street');if(w)x.w.push(w===1?'a Christmas letter waiting':w+' Christmas letters waiting');}}}catch(e){}return out;})(nvxCompute);
 
-/* ── on the Edicts page: the season's card, above the desk; it never counts as an edict ── */
-issuesView=(f=>function(v,now){
-  const h=f.apply(this,arguments),n=S.nation;if(!n||n.npc)return h;
-  let card='';try{const t=xmNow(),ph=xmPhase(t);if(ph==='before'||(ph==='closed'&&!xmRec(n).length))return h;
-    const done=xmCount(n),w=ph==='live'?xmArrived(t)-done:0,p=!xmAns(n,0)&&ph!=='closed';
-    const say=ph==='closed'?`The calendar has closed: ${done} of 25 lights lit. Your letters stay to read.`:ph==='pre'?(p?'A note has been pushed under the door.':'The first letter arrives tomorrow.'):w>0?`${cap1(XM_WORDS[w])} letter${w>1?'s are':' is'} waiting. ${done} of 25 lights lit.`:`${done} of 25 lights lit. ${done<25?'The next letter arrives at 00:00 UTC.':'Merry Christmas.'}`;
-    card=`<section class="xm-desk" aria-labelledby="xm-desk-h"><p class="eyebrow" id="xm-desk-h">Seasonal story · Christmas on Willow Street</p><p><b>${esc(say)}</b>${p&&ph!=='pre'?' A note is waiting too.':''} These letters never take an edict slot.</p><p><button type="button" class="btn small${w>0||p?'':' ghost'}" data-act="go" data-v="christmas">Open the calendar</button></p></section>`;}catch(e){card='';}
-  return card?h.replace('<div class="issue-meta">',()=>card+'<div class="issue-meta">'):h;
-})(issuesView);
-
 /* ── the Museum's Christmas case: the keepsakes of the answers, and the snow globe ── */
 MU_HALLS.splice(MU_HALLS.length-1,0,['xmas','Christmas case']);MU_NO.xmas='XV';MU_HALL_NM.xmas='The Christmas Case';
 MU_WALL.xmas='Christmas on Willow Street, 2026: one keepsake for every letter answered, and a snow globe for the last.';

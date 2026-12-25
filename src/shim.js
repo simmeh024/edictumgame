@@ -266,6 +266,8 @@
   NX_KEYS.ald = 1;
   /* the mark that the seen edicts' numbers were put right after the Great Dam moved them (game/edictum.html, issRenumber) */
   NX_KEYS.isv = 1;
+  /* how far the nation is in the stories among its edicts (n.sto, 2026-12-31-edict-page.js): only its own player sees them */
+  NX_KEYS.sto = 1;
   /* the parties ever given a name of the player's own, for the achievement (game/edictum.html, "party names"); the
      names themselves (pty) and their history (ptyH) stay shared, since visitors see the parliament and the Museum */
   NX_KEYS.ptyE = 1;

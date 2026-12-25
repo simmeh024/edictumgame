@@ -90,7 +90,7 @@ check('the post ticks “Say hi” in the ledger of ambitions, kept in the saved
 
 // the decisions page is called Edicts, at #edicts; an old #issues link still opens it
 await nav(A, 'issues');
-check('the Edicts page is at #edicts', /#edicts$/.test(A.url()) && (await text(A, 'main h1, .vh h1')) === 'Edicts' && /Edictum [MDCLXVI]+ · arrived/.test(await text(A, '.issue-list')));
+check('the Edicts page is at #edicts', /#edicts$/.test(A.url()) && (await text(A, 'main h1, .vh h1')) === 'Edicts' && (await A.$$eval('.issue-list .issue-card', l => l.map(c => [c.querySelector('.issue-title').textContent, c.querySelector('.form-code').textContent]))).every(([t, at]) => t && /just now|\d+ (min|h) ago/.test(at)) && await A.$$eval('.issue-list .issue-card', l => l.length) >= 2);
 await A.goto(BASE + '/#issues'); await ready(A);
 check('an old #issues link opens it too', await until(async () => (await text(A, '.vh h1')) === 'Edicts'));
 
@@ -810,6 +810,22 @@ await A.screenshot({ path: path.join(OUT, 'referee-victory.png') });
   check('and the referee counts it, though the attack went in before the report was saved', /^Victory|held the line/.test(m2 || ''), m2);
   const a2 = await ownerFields('armies/' + uidA);
   check('the referee keeps the time of the gift it credited', !!a2.gt && Number(a2.gt.integerValue) === gift.t, JSON.stringify(a2));
+  /* a record that declares no army (a save from before 25 Dec 2026: VIT-T9J6H) is not fought: the referee says so, and the
+     game saves the nation, with its army, and asks once more. Told here for the referee, which asks it of a player's hex */
+  const tg2 = await pick(), asked = [], order = [], see = r => { const d = r.method() === 'POST' && /\/civic$/.test(r.url()) && r.postDataJSON()?.data; if (d && d.op === 'save') order.push(d.record.army > 0 ? 'save' : 'save without an army'); };
+  await ownerDoc('armies/' + uidA + '?updateMask.fieldPaths=r&updateMask.fieldPaths=at', { method: 'PATCH', body: JSON.stringify({ fields: { r: v(3), at: v(Date.now()) } }) });
+  await A.evaluate(() => { const n = G.clone(G.S.nation); n.ready = 1; n.readyAt = Date.now(); G.commit(n); });
+  await until(async () => { const n = await localNation(A); return n && !n._dirty; }, 15000);
+  const refuse = async route => {
+    const d = route.request().postDataJSON()?.data; if (d?.op !== 'battle') return route.continue();
+    asked.push(d.k); order.push('battle'); if (asked.length > 1) return route.continue();
+    await A.evaluate(() => { delete G.S.nation.apw; });   // as a nation just loaded
+    return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ result: { ok: false, why: 'army' } }) });
+  };
+  await A.ctx.route('**/europe-west1/referee', refuse); A.on('request', see);
+  const m3 = tg2 ? await fight(tg2.cell) : '';
+  await A.ctx.unroute('**/europe-west1/referee', refuse); A.off('request', see);
+  check('told that no army is on record, the game saves the nation with its army and asks for the same battle again', /^Victory|held the line/.test(m3 || '') && asked.length === 2 && asked[0] === asked[1] && order.join().startsWith('battle,save,battle'), JSON.stringify({ m3, asked, order }));
   /* the referee's readiness as it was, for the battles below */
   await ownerDoc('armies/' + uidA + '?updateMask.fieldPaths=r&updateMask.fieldPaths=at', { method: 'PATCH', body: JSON.stringify({ fields: { r: army.r || v(6), at: v(Date.now()) } }) });
 }

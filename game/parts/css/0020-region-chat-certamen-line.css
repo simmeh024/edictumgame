@@ -1003,7 +1003,6 @@ button.stk-i:hover,button.cx-stk:hover{background:var(--sheet-2)}button.stk-i:fo
 .cx-ss-rare{display:inline-flex;align-items:center;gap:6px}.cx-ss-sq{border-color:var(--rule);background:color-mix(in srgb,var(--rc) 9%,transparent)}.cx-ss-sq:hover{border-color:var(--rc)}.cx-mn-sq{border-radius:6px;background:color-mix(in srgb,var(--rc) 9%,var(--sheet))}
 .stk-gold{--rc:#b8860b}:root[data-theme="dark"] .stk-gold{--rc:#f0c43a}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .stk-gold{--rc:#f0c43a}}.gd-sep{display:inline-block;width:1px;height:22px;margin:0 4px;background:var(--rule-2);vertical-align:middle}.gd-idle{color:var(--stamp)}
 .edict-gru{font:600 10.5px/1.4 var(--f-mono);padding:3px 6px;border-radius:9px;background:#9a7208;color:var(--sheet);letter-spacing:.06em;text-transform:uppercase;margin-left:6px}
-.issue-item:has(.edict-gru) .issue-card{border-color:#b8860b;box-shadow:inset 4px 0 0 #b8860b}.paper.edict:has(.edict-gru){border-top:5px solid #b8860b}
 .gt-panel{margin:10px 0;padding:10px 12px;border:1px solid var(--rule);border-radius:10px;background:color-mix(in srgb,#d9a514 6%,var(--sheet))}
 .gt-card{margin:8px 0;padding:8px 10px;border:1px solid var(--rule);border-radius:8px;background:var(--sheet)}.gt-panel .gt-card{margin:0 0 8px}
 .gt-h{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 4px}.gt-h .lg-t{flex:none}.gt-of{font-size:12px;color:var(--ink-2)}

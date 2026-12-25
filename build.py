@@ -747,6 +747,13 @@ def main():
         if f.endswith('.webp'):
             write(os.path.join(out, 'rsart', f), read(os.path.join(SRC, 'rsart', f), 'rb'))
 
+    # the drawings made for the edicts themselves (edArt; docs/edict-pictures.md), /edart/<name>-dark.webp and -light.webp,
+    # fetched only for an edict in view and only for the theme shown; the folder comes with the first of them
+    if os.path.isdir(os.path.join(SRC, 'edart')):
+        for f in sorted(os.listdir(os.path.join(SRC, 'edart'))):
+            if f.endswith('.webp'):
+                write(os.path.join(out, 'edart', f), read(os.path.join(SRC, 'edart', f), 'rb'))
+
     # the nations' offices (The Office, ofcPic): /office/<room>.webp, the light of the hour /office/fx_<room>_<k>.svg
     # and the leader from above /office/leader-core.json, /office/leader-<ink>.json, fetched only when a room is shown;
     # Redecorate's rooms in layers and pieces, /office/decor.json with /office/<room>_<layer>.webp, p_<piece>.webp,

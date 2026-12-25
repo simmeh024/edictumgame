@@ -40,7 +40,8 @@ NORM_HOOKS.push((n,d)=>{
    splitNation), so a newer build's private field never turns public by way of an older tab. A field this build reads and
    leaves out (a value it refuses) stays left out. Bounded: FWD_MAX fields, FWD_SIZE characters in all. */
 /* FWD_NEVER: names that are never data, the shim's own fold of the Assembly (asmLocal), and apw, which every save of
-   this build writes again (commit) and loading never needs: the only field the live records showed as unread (13 Nov) */
+   this build writes again (commit, or apwSet as it is sent) and loading never needs: the only field the live records
+   showed as unread (13 Nov) */
 const FWD_MAX=60,FWD_SIZE=120000,FWD_NEVER=new Set(['__proto__','constructor','prototype','asmLocal','apw']);
 /* A record saved on a newer map than this page's (map version MAP_VER): every hex in it is numbered for a grid this page
    does not have. Read here, the capital, cities, claims and conquests were another map's and went, the player was asked

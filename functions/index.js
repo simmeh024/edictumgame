@@ -13,7 +13,8 @@
      → {ok: true, win, t, s?, s2?, d, p, r, roll}: t the server's time (the conquest's), s and s2 the seals of a victory,
        d the defender they name, p the odds used, r the readiness left; or {ok: false, why, next?}: why 'ready'
        (next: ms until the next point; gt the time of the last master spy's gift credited, so the game can tell whether
-       one it gave is still waiting for its save), 'nation' (no saved nation yet), 'gone' (no such defender in the
+       one it gave is still waiting for its save), 'nation' (no saved nation yet), 'army' (the attacker's record declares no
+       army: nothing is fought or spent, and the game saves it again and asks once more), 'gone' (no such defender in the
        attacker's region), 'banned', or 'hidden' (a moderator has hidden the attacker or the defender)
    referee({op: 'forget'}): a player deleting their account clears their army's record, once the nation is
      gone (before that, clearing it would refill the army)
@@ -274,7 +275,11 @@ async function battle(uid, data) {
     if (DB && DB.st === 'broken' && now - (Number(DB.bt) || 0) < TR_RECORD && !trVoid(DB, recs)) {
       if (DB.by === d) att *= 1 + TR_FX.drill.edge; else if (DB.by === uid) def *= 1 + TR_FX.drill.edge;
     }
-    /* held to the armies whenever the defender has one: an attacker with none gets no odds at all, not the best */
+    /* an attacker whose record declares no army is not fought at all. No nation's army is 0: its last save left the number
+       out, and the battle was then lost at 0% with a readiness point spent (VIT-T9J6H, 25 Dec 2026). The game saves the
+       nation again with its army, and asks once more (attack) */
+    if (def > 0 && !(army(me) > 0)) return { ok: false, why: 'army' };
+    /* held to the armies whenever the defender has one */
     const cap = def > 0 ? Math.min(P_MAX, TILT * att / (TILT * att + def)) : P_MAX;
     const p = Math.min(P_MAX, Math.max(P_MIN, data.p)), pe = Math.min(p, cap);
     const roll = crypto.randomInt(0, 1e6) / 1e6, win = roll < pe;
