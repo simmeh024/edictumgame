@@ -121,12 +121,14 @@ async function connect(){
     /* changes a page of an older map left unsaved (localOld) are not sent: the server refuses that page's saves (newer_map,
        functions/civic.js) and it reloads for this build, which would otherwise send them, land claimed on a map without
        the nations the new build had saved among them (Tela tyhate, 4 Dec 2026: mapPeerStale). They are set aside like a
-       copy another device's save overtook. */
-    const oldDirty=!!(remote&&!ownRead&&localOld&&S.nation&&S.nation._dirty);
-    if(remote&&!ownRead&&(oldDirty||!S.nation||savedAfter(remote,S.nation)||saveRev(remote)===saveRev(S.nation)&&!S.nation._dirty&&remote.updatedAt>=S.nation.updatedAt)){
+       copy another device's save overtook. So is what a page of an older build left over a newer build's save (buildOf):
+       it lacks what that page did not know (Nilfgaard, 24 Dec 2026: 49 buildings, 33 claims). */
+    const oldBuild=!!(remote&&S.nation&&buildOf(S.nation)<buildOf(rawMe));
+    const oldDirty=!!(remote&&!ownRead&&(localOld||oldBuild)&&S.nation&&S.nation._dirty);
+    if(remote&&!ownRead&&(oldBuild||oldDirty||!S.nation||savedAfter(remote,S.nation)||saveRev(remote)===saveRev(S.nation)&&!S.nation._dirty&&remote.updatedAt>=S.nation.updatedAt)){
       if(S.nation&&S.nation._dirty){keepUnsaved(S.nation);toast(oldDirty?'Edictum was updated before your last changes were saved, so your nation is as it was last saved. Your unsaved copy is in your account menu.':'Another device saved your nation while you were away. The latest save has been loaded. Your unsaved copy is in your account menu.');}
       S.nation=remote;saveLocal(remote);carried=false;}
-    else if(S.nation&&S.mode==='world'){carried=!!S.nation._dirty;queueRemote();}
+    else if(S.nation&&S.mode==='world'){S.nation.bv=SAVE_BV;carried=!!S.nation._dirty;queueRemote();}
   }catch(e){saveFailed=true;
     /* the first read failed: an earlier visit's unsent changes still go, and a newer save read later does not
        silently replace them (syncOwnNation) */

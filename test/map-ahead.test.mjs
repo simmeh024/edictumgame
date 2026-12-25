@@ -103,7 +103,7 @@ test('the real remaps leave a newer map\'s record alone too', () => {
 test('this browser\'s copy from a newer map is never read: the page stops instead', () => {
   const run = stored => {
     const seen = { stop: 0, norm: 0 };
-    const ctx = vm.createContext({ MAP_VER, OBS: false, PV: false, LS_KEY: 'k', JSON, localStorage: { getItem: () => stored },
+    const ctx = vm.createContext({ MAP_VER, OBS: false, PV: false, LS_KEY: 'k', JSON, localStorage: { getItem: () => stored }, buildOf: () => 1,
       normalize: d => { seen.norm++; return { ...d, ok: 1 }; }, mapStaleStop: () => { seen.stop++; } });
     vm.runInContext(fn('mapAhead') + '\n' + src.match(/\nconst mapOlder=[^\n]+/)[0].replace('const ', 'var ') + '\nvar localOld=null;\n' + fn('loadLocal'), ctx);
     return { n: ctx.loadLocal(), seen, old: ctx.localOld };
