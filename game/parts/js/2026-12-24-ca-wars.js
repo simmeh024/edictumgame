@@ -87,7 +87,7 @@ warControls=(f=>function(x){
 /* the card of a peace the server made, once on each device, for a fortnight: not for one this nation brought about itself */
 function cwrNews(){const now=Date.now();return cwrMine().filter(W=>W.st==='peace'&&now-W.pc.t<14*DAY&&(W.pc.w==='held'||W.pc.w==='idle'||W.pc.w==='max'||W.pc.w==='give'&&W.a===S.uid)&&!casSeen('w:'+W.p+'@'+W.pc.t)).sort((a,b)=>a.pc.t-b.pc.t)[0]||null;}
 setInterval(()=>{try{
-  if(!(CWR.a.size+CWR.d.size)||!cwrHere()||document.hidden||OBS||PV||tabPassive||regBlocked()||S.mode!=='world'||S.moving||!S.nation)return;
+  if(!(CWR.a.size+CWR.d.size)||!cwrHere()||document.hidden||admHere()||OBS||PV||tabPassive||regBlocked()||S.mode!=='world'||S.moving||!S.nation)return;
   cwrTake();const W=cwrNews();if(!W||document.querySelector('[aria-modal="true"],.m50-bg'))return;const u=cwrUI();if(u)u.pop(W);}catch(e){}},1500);
 
 /* ── notices, news and the Dispatch ── */

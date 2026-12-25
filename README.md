@@ -1406,6 +1406,15 @@ events; and the lifetime tally's totals. The game caps the lists those times com
 rulings), so days further back count the busiest nations a little low; the nightly record keeps each day's
 counts (`act`) as they were just after it ended, and the chart uses them where it has them.
 
+Since 25 December 2026 the nightly record also keeps how the Overview's other figures stood (`std`: active players,
+nations in space, open reports, help queries, new bug reports; `functions/trend.js`). The lines on the Overview's cards are
+those nights, read with `adminConsole({op: 'trend'})`; a figure has a line from its second night on.
+
+A new portal page takes the shared look (`game/parts/js/2026-12-25-admin-look.js` and its styles): its refresh button is a
+row of `ADM_LOADS`, never a button of its own; a status label is `admLab(tone, words)`; a page with nothing to show marks
+its sentence, `<p class="hint" data-none="tray">`, and is given a drawing. A window that opens by itself in the game asks
+`admHere()` first, so it does not open over the portal.
+
 **Nations** lists every nation (500 at most, the most recently active first; one region's when a region is
 chosen) with its style, actions this week, latest action, population, cities, hexes, buildings, edicts decided
 and engagement, found by name, filtered by style and sorted. A name opens the nation in full

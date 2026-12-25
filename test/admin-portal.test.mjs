@@ -30,7 +30,7 @@ vm.runInContext([
   'const rel=t=>"a while ago";const regName=r=>({mer:"Meridian",saf:"Saffron Coast"}[r]||r);const fmtPop=p=>String(p)+"m";',
   'const REPORT_WHY={name:"Offensive name",content:"Offensive content",spam:"Spam or advertising"};',
   /* the parts of the page the queue leans on, stubbed: they are the subject of their own tests */
-  'const admImpactBox=()=>"";const admWhyBox=()=>"";const admKeysHint=()=>"";',
+  'const admRepFlags=()=>{};const admRepDraw=r=>r.x?`<blockquote class="adm-quote">${esc(r.x)}</blockquote>`:"";const admImpactBox=()=>"";const admWhyBox=()=>"";const admKeysHint=()=>"";',
   'const S={isOwner:true,mod:{}};const ADM={d:null,ask:null,act:""};const ADMR={pick:0};const modPreview=()=>false;const portalRole=()=>S.isOwner?"admin":"mod";',
   'const ADMH={d:null},BGA={list:null},AW={a:null};',
   /* the ambassadors' notes, which a moderator sees in the queue as well (functions/ambassador.js, ambPass) */

@@ -236,6 +236,7 @@
  {"suite":"canals","name":"Canals: digging from the water at 30 million people, the map, and the edict when a neighbour's canal stops at the border","script":"test:canals","secs":17},
  {"suite":"war-echo-page","name":"The echo of war: the age pyramid year by year, births each year, a computer nation's old wars and the Demographer honours","script":"test:war-echo-page","secs":12},
  {"suite":"foreign-affairs","name":"Diplomatic relations: the directory, a request accepted, the shared channel on the page and in the chat drawer, the forum, a joint communique published, the admin page, a phone, severing","script":"test:foreign-affairs","secs":68},
+ {"suite":"admin-look","name":"The admin portal's look: trend lines on the Overview, one Refresh on every page, its own tab icon, game notices held back, reports drawn as what was reported, drawn empty pages","script":"test:admin-look","secs":70},
  {"suite":"overview-cards","name":"The admin Overview's cards: each opens what it counts, the release-train dialog with the held pull requests and the next departure, the nations in space, a phone","script":"test:overview-cards","secs":44},
  {"suite":"admin-online","name":"The admin portal's Online players: zebra rows, a row opens Inspect, the header in view, compact, the seen dot, sorting, search, the pills, the hour's chart","script":"test:admin-online","secs":73},
  {"suite":"sw-cache","name":"The service worker's cache: next load, offline start, a deploy while open, the kill switch","script":"test:sw-cache-e2e","secs":131,"alone":true},

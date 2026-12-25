@@ -139,13 +139,13 @@ function adminHelpView(){
   return admShell('admin-help',`
     <p class="eyebrow">Admin portal</p><h1 class="display">Help queries</h1>
     ${portalRole()==='amb'?'<p class="info">As an ambassador you answer with <b>Send reply</b>: the player reads it in the game, signed by an Edictum ambassador, and the ticket stays open for them. A moderator closes it. You never see the address a player gave for answers by email.</p>':portalRole()==='mod'?'<p class="info">Your replies are signed by an Edictum moderator. Emailed tickets are the admins’, in the Inbox.</p>':''}
-    <p class="lede">Support tickets from players. <b>Send reply</b> keeps the ticket open so the player can write back; <b>Send and close</b> ends it. The player reads the conversation on their Help page, and the game tells them when you have written. <button type="button" class="linkish" data-act="admh-refresh"${ADMH.busy?' disabled':''}>${ADMH.busy?'Loading…':'Load again'}</button></p>
+    <p class="lede">Support tickets from players. <b>Send reply</b> keeps the ticket open so the player can write back; <b>Send and close</b> ends it. The player reads the conversation on their Help page, and the game tells them when you have written.</p>
     ${ADMH.err?`<p class="err">${esc(ADMH.err)}</p>`:''}
     ${ADMH.act?`<p class="hint" role="status">${esc(ADMH.act)}</p>`:''}
     ${d?admhHsCount(d):''}
     ${!d?`<p class="hint">${ADMH.busy?'Loading the help queries…':''}</p>`:`
     <h2 class="h2">To answer${need.length?` <span class="chip">${need.length}</span>`:''}</h2>
-    ${!need.length?'<p class="hint">No help queries waiting for the team. When a player creates a support ticket on the Help page, or writes back in one, it appears here.</p>':`<ul class="adm-reps">${need.map(admhOpen).join('')}</ul>`}
+    ${!need.length?'<p class="hint" data-none="tray">No help queries waiting for the team. When a player creates a support ticket on the Help page, or writes back in one, it appears here.</p>':`<ul class="adm-reps">${need.map(admhOpen).join('')}</ul>`}
     <h2 class="h2">Waiting for the player${wait.length?` <span class="chip">${wait.length}</span>`:''}</h2>
     ${!wait.length?'<p class="hint">None. Tickets you have replied to without closing wait here until the player writes back.</p>':`<ul class="adm-reps">${wait.map(admhOpen).join('')}</ul>`}
     <h2 class="h2">Recently closed</h2>
@@ -297,7 +297,7 @@ function adminInboxView(){
   const tb=(k,l)=>`<button type="button" class="btn ghost small" data-act="admi-tab" data-v="${k}" aria-pressed="${tab===k}">${l}${cnt(k)?` <span class="chip">${cnt(k)}</span>`:''}</button>`;
   return admShell('admin-inbox',`
     <p class="eyebrow">Admin portal</p><h1 class="display">Inbox</h1>
-    <p class="lede">Email to <b>${SUP_BOX.support}</b>, <b>${SUP_BOX.privacy}</b> and <b>${SUP_BOX.management}</b>. Each new email opens a ticket here. <b>Send reply</b> emails your answer to the sender, from the address they wrote to, and keeps the ticket open; their answer by email joins the same ticket. <b>Send and close</b> ends it. Tickets players create in the game are under <a href="#admin-help" data-act="adm-tab" data-v="admin-help">Help queries</a>. <button type="button" class="linkish" data-act="admi-refresh"${ADMH.busy?' disabled':''}>${ADMH.busy?'Loading…':'Load again'}</button></p>
+    <p class="lede">Email to <b>${SUP_BOX.support}</b>, <b>${SUP_BOX.privacy}</b> and <b>${SUP_BOX.management}</b>. Each new email opens a ticket here. <b>Send reply</b> emails your answer to the sender, from the address they wrote to, and keeps the ticket open; their answer by email joins the same ticket. <b>Send and close</b> ends it. Tickets players create in the game are under <a href="#admin-help" data-act="adm-tab" data-v="admin-help">Help queries</a>.</p>
     ${admiStatus()}
     ${ADMH.err?`<p class="err">${esc(ADMH.err)}</p>`:''}
     ${ADMI.act?`<p class="hint" role="status">${esc(ADMI.act)}</p>`:''}
@@ -305,7 +305,7 @@ function adminInboxView(){
     ${!d?`<p class="hint">${ADMH.busy?'Loading the inbox…':''}</p>`:`
     ${actSection(acts,true)}
     <h2 class="h2">To answer${need.length?` <span class="chip">${need.length}</span>`:''}</h2>
-    ${!need.length?'<p class="hint">Nothing waiting. A new email, or an answer to one of your replies, appears here. Privacy requests come first, the soonest due on top.</p>':`<ul class="adm-reps">${need.map(admiOpen).join('')}</ul>`}
+    ${!need.length?'<p class="hint" data-none="post">Nothing waiting. A new email, or an answer to one of your replies, appears here. Privacy requests come first, the soonest due on top.</p>':`<ul class="adm-reps">${need.map(admiOpen).join('')}</ul>`}
     <h2 class="h2">Waiting for the sender${wait.length?` <span class="chip">${wait.length}</span>`:''}</h2>
     ${!wait.length?'<p class="hint">None. Emails you have replied to without closing wait here until the sender answers.</p>':`<ul class="adm-reps">${wait.map(admiOpen).join('')}</ul>`}
     <h2 class="h2">Recently closed</h2>

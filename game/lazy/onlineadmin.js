@@ -167,12 +167,11 @@ function admOnlineBody(){
   return `<p class="lede">Everyone with the game open in the last three minutes: the page their latest tab is on and what they are doing there, their region and flag. Write to any of them directly; the letter arrives in their Messages from you. The list refreshes every 30 seconds while you are here; click a row to inspect the player.</p>
     ${d?aonChart(aonDay(d),end,d.hist&&d.hist.from):''}
     <div class="aon-tools"><label class="aon-q"><span class="u-sr">Find a nation by name</span><input class="input" id="aon-q" type="search" placeholder="Find a nation…" autocomplete="off" spellcheck="false" value="${esc(AON.q)}"></label>
-      <button type="button" class="btn ghost small" data-act="aon-compact" aria-pressed="${AON.compact}">Compact view</button>
-      <button class="btn ghost small" data-act="admin-extra-refresh"${ADMX.busy?' disabled':''}>Refresh now</button></div>
+      <button type="button" class="btn ghost small" data-act="aon-compact" aria-pressed="${AON.compact}">Compact view</button></div>
     ${d?`<p class="hint aon-sum"><span class="adm-on" aria-hidden="true"></span> ${all} online${q?` · <b>${rows.length}</b> ${rows.length===1?'match':'matches'} for “${esc(q)}”`:''} · checked ${esc(adminTime(d.at))}${d.limited?' · showing the latest 1,000 sessions':''}. <span class="aon-key"><span class="aon-dot now" aria-hidden="true"></span>seen under a minute ago <span class="aon-dot fading" aria-hidden="true"></span>1–3 minutes</span> Older game versions do not report their page; what they are doing comes from game versions from 12 December 2026.</p>
     ${all?(rows.length?`<div class="tbl-wrap aon-wrap"><table class="tbl adm-otbl${AON.compact?' aon-compact':''}"><thead><tr><th class="aon-th-flag">Flag</th>${AON_COLS.map(th).join('')}<th>Actions</th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table></div>`
       :`<p class="hint">No nation online matches “${esc(q)}”. <button type="button" class="btn ghost small" data-act="aon-clear">Clear the search</button></p>`)
-      :'<p class="hint">Nobody is online right now.</p>'}`:''}`;
+      :'<p class="hint" data-none="night">Nobody is online right now.</p>'}`:''}`;
 }
 document.addEventListener('click',e=>{
   const t=e.target;if(!t||!t.closest||S.view!=='admin-online')return;

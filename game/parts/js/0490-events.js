@@ -353,13 +353,12 @@ function adminView(v='admin'){
   /* Count afresh on entering the portal; category changes share the one-minute cache. */
   admLoad(!ADM.seen);ADM.seen=Date.now();
   const d=ADM.d,n=v=>v==null?'–':Number(v).toLocaleString('en-GB');
-  const when=ADM.at?new Date(ADM.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'';
   const regs=d?d.regs.slice().sort((a,b)=>(b.active||0)-(a.active||0)||(a.R.name<b.R.name?-1:1)):[];
   const fill=r=>{const f=Math.min(1,(r.active||0)/regCap(r.R.id));return `<div class="adm-bar${f>=0.9?' hi':''}" role="img" aria-label="${Math.round(f*100)}% full"><i style="width:${(f*100).toFixed(1)}%"></i></div>`;};
   const title={'admin':'The state of the world','admin-regions':'Regions','admin-reports':'Reports','admin-hidden':'Hidden nations','admin-bans':'Banned players'}[v];
   return admShell(v,`
     <p class="eyebrow">Admin portal</p><h1 class="display">${title}</h1>
-    <p class="lede">Counted live from the database when this page opens.${when?` Last counted at ${when}.`:''} <button type="button" class="linkish" data-act="admin-refresh"${ADM.busy?' disabled':''}>${ADM.busy?'Counting…':'Count again'}</button></p>
+    <p class="lede">Counted live from the database when this page opens.</p>
     ${ADM.err?`<p class="err">${esc(ADM.err)}</p>`:''}
     ${!d?`<p class="hint">${ADM.busy||!ADM.err?'Counting the players…':''}</p>`:`
     ${v==='admin'?aoCards(d):''}
@@ -370,7 +369,7 @@ function adminView(v='admin'){
     ${v==='admin'||v==='admin-regions'?`<h2 class="h2">${v==='admin-regions'?'Regional capacity':'Regions'}</h2>
     <p class="hint">${REGIONS.length} regions, each with room for ${REGION_CAP} active nations (Terra: ${regCap('terra')}). Newcomers go to the fullest region with room.</p>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Region</th><th class="num">Players</th><th class="num">Active today</th><th>Room</th><th class="num">Board posts</th><th>Availability</th><th>Region control</th></tr></thead><tbody>
-      ${regs.map(r=>`<tr><td>${esc(r.R.name)}</td><td class="num">${n(r.active)}</td><td class="num">${n(r.today)}</td><td>${fill(r)}</td><td class="num">${n(r.posts)}</td><td><span class="chip">${regLabel(r.R.id)}</span></td><td>${adminRegionControl(r.R.id)}${obsRegionBtn(r.R.id)}</td></tr>`).join('')}
+      ${regs.map(r=>`<tr><td>${esc(r.R.name)}</td><td class="num">${n(r.active)}</td><td class="num">${n(r.today)}</td><td>${fill(r)}</td><td class="num">${n(r.posts)}</td><td>${admLab({enabled:'ok',coming_soon:'on'}[regMode(r.R.id)]||'warn',regLabel(r.R.id))}</td><td>${adminRegionControl(r.R.id)}${obsRegionBtn(r.R.id)}</td></tr>`).join('')}
     </tbody></table></div>`:''}
     ${v==='admin'?`<h2 class="h2">Largest nations</h2>
     ${d.top&&d.top.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th class="num">#</th><th>Nation</th><th>Region</th><th class="num">Population</th><th>Last active</th></tr></thead><tbody>
@@ -388,7 +387,7 @@ const admRepThing=r=>{const p=r.post||'';return /^news:/.test(p)?'news comment':
    keys below work the open case (admKeys), and every action still asks first — one stray click used to remove a post
    or hide a nation at once. */
 function admReports(list){
-  const n=list?list.length:0,now=Date.now();
+  const n=list?list.length:0,now=Date.now();admRepFlags(list);
   const groups=[],by=new Map();
   for(const r of list||[]){const k=r.target||r.id;let g=by.get(k);if(!g){g={target:k,name:r.name,reg:r.reg,rows:[],old:0};by.set(k,g);groups.push(g);}
     g.rows.push(r);g.old=Math.max(g.old,now-(r.t||now));if(!g.name&&r.name)g.name=r.name;}
@@ -405,7 +404,7 @@ function admReports(list){
     return `<div class="adm-ask"><p>${t[0]}</p>${admImpactBox(g.target,q.a)}${admWhyBox(q.a,admReportWhy(r))}
       <div class="row"><button class="btn danger small" data-act="${q.a}-yes" data-id="${esc(r.id)}">${t[1]}</button><button class="btn ghost small" data-act="adm-ask-no">Cancel</button></div></div>`;};
   const ticket=(g,r)=>`<div class="adm-rep-t"><p class="adm-rep-h"><span class="chip">${admRepKind(r)}</span> ${esc(REPORT_WHY[r.reason]||r.reason)} · ${esc(rel(r.t))}</p>
-    ${r.x?`<blockquote class="adm-quote">${esc(String(r.x).slice(0,2500))}</blockquote>`:''}${r.note?`<p class="hint">The reporter adds: “${esc(r.note)}”</p>`:''}
+    ${admRepDraw(r,g.name)}${r.note?`<p class="hint">The reporter adds: “${esc(r.note)}”</p>`:''}
     <div class="row">${portalRole()==='amb'?`<button class="btn small" data-act="amb-pass-for" data-k="report" data-id="${esc(r.target||'')}" data-rep="${esc(r.id)}" data-x="${esc('About a report ('+(REPORT_WHY[r.reason]||r.reason)+'): ')}">Pass to a moderator…</button>`:r.kind==='post'&&r.post?`<button class="btn small" data-act="adm-delpost" data-id="${esc(r.id)}">${/^flk:/.test(r.post||'')?'Remove the peep':/^rc:/.test(r.post||'')?'Remove the line':'Remove the post'}</button>`:''}${portalRole()==='amb'?'':`<button class="btn ghost small" data-act="adm-close" data-id="${esc(r.id)}">Close ticket</button>`}</div>${ask(g,r)}</div>`;
   const caseOf=(g,i)=>{const hid=!!(S.mod&&S.mod[g.target]&&S.mod[g.target].hidden),first=g.rows[0],only=g.rows.length===1;
     return `<li class="adm-rep${i===ADMR.pick?' cur':''}${g.old>DAY?' old':''}" data-adm-case="${esc(g.target)}">
@@ -415,17 +414,17 @@ function admReports(list){
         ${only||portalRole()!=='admin'?'':`<button class="btn ghost small" data-act="adm-close-all" data-id="${esc(g.target)}">Close all ${g.rows.length}</button>`}<button class="btn ghost small" data-act="admin-inspect" data-id="${esc(g.target)}">Inspect player</button></div></li>`;};
   return `<h2 class="h2">Report queue${n?` <span class="chip">${n}</span>`:''}</h2>
     ${ADM.act?`<p class="hint">${esc(ADM.act)}</p>`:''}
-    ${list==null?'<p class="err">The reports could not be loaded.</p>':!n?'<p class="hint">No open reports. When a player reports a post or a nation, a ticket appears here. Support tickets are under Help queries.</p>':
+    ${list==null?'<p class="err">The reports could not be loaded.</p>':!n?'<p class="hint" data-none="tray">No open reports. When a player reports a post or a nation, a ticket appears here. Support tickets are under Help queries.</p>':
     `${groups.length<n?`<p class="hint">${n} tickets about ${groups.length} ${groups.length===1?'nation':'nations'}.</p>`:''}${admKeysHint()}
      <ul class="adm-reps">${groups.map(caseOf).join('')}</ul>`}`;
 }
 function admHidden(){
   const ids=Object.keys(S.mod||{}).filter(id=>S.mod[id].hidden);
-  return `<h2 class="h2">Hidden nations</h2>${!ids.length?'<p class="hint">None. A hidden nation disappears from other players’ maps, regions and boards; its owner can still play it and is told why.</p>':
+  return `<h2 class="h2">Hidden nations</h2>${!ids.length?(S.view==='admin'?'<p class="hint">None. ':'<p class="hint" data-none="glass">No nation is hidden. ')+'A hidden nation disappears from other players’ maps, regions and boards; its owner can still play it and is told why.</p>':
     `<ul class="adm-reps">${ids.map(id=>{const m=S.mod[id];return `<li class="adm-rep"><p class="adm-rep-h"><b>${esc(m.name||id)}</b>${m.t?` · hidden ${esc(rel(m.t))}`:''}${m.rename?' · until its player chooses a new name':''}</p>${m.note?`<p class="hint">${esc(m.note)}</p>`:''}<div class="row"><button class="btn ghost small" data-act="adm-unhide" data-id="${esc(id)}">Unhide</button><button class="btn ghost small" data-act="admin-inspect" data-id="${esc(id)}">Inspect player</button></div></li>`;}).join('')}</ul>`}`;
 }
 function admBanned(list){
-  return `<h2 class="h2">Banned players</h2>${list==null?'<p class="err">The bans could not be loaded.</p>':!list.length?'<p class="hint">None. A banned account cannot save a nation, post or report; it is told why.</p>':
+  return `<h2 class="h2">Banned players</h2>${list==null?'<p class="err">The bans could not be loaded.</p>':!list.length?(S.view==='admin'?'<p class="hint">None. ':'<p class="hint" data-none="shield">Nobody is banned. ')+'A banned account cannot save a nation, post or report; it is told why.</p>':
     `<ul class="adm-reps">${list.map(b=>`<li class="adm-rep"><p class="adm-rep-h"><b>${esc(b.name||'A player')}</b> · player ID <code>${esc(b.id)}</code>${b.t?` · banned ${esc(rel(Number(b.t)))}`:''}</p>${b.note?`<p class="hint">${esc(b.note)}</p>`:''}<div class="row"><button class="btn ghost small" data-act="adm-unban" data-id="${esc(b.id)}">Unban</button><button class="btn ghost small" data-act="admin-inspect" data-id="${esc(b.id)}">Inspect player</button></div></li>`).join('')}</ul>`}`;
 }
 /* removing a nation: its posts everywhere, its records, and word to its owner's browser (mod/<uid>.removed) */
@@ -488,7 +487,7 @@ async function susScan(){
 }
 function susRow(x){
   const hid=S.mod&&S.mod[x.id]&&S.mod[x.id].hidden,ask=ADMS.ask&&ADMS.ask.id===x.id?ADMS.ask.a:'';
-  return `<li class="adm-rep"><p class="adm-rep-h"><b>${esc(x.name)}</b> · ${esc((REG_BY_ID[x.reg]||{}).name||x.reg)} · player ID <code>${esc(x.id)}</code>${hid?' <span class="chip">Hidden</span>':''}</p>
+  return `<li class="adm-rep"><p class="adm-rep-h"><b>${esc(x.name)}</b> · ${esc((REG_BY_ID[x.reg]||{}).name||x.reg)} · player ID <code>${esc(x.id)}</code>${hid?' '+admLab('warn','Hidden'):''}</p>
     <ul class="sus-why">${x.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>
     ${ask==='hide'?`<div class="row"><span class="hint">Hide ${esc(x.name)} from the other players? Its player still plays it and is told why. You can show it again under Hidden nations.</span><button class="btn danger small" data-act="sus-hide-yes" data-id="${esc(x.id)}">Hide</button><button class="btn ghost small" data-act="sus-no">Cancel</button></div>`
     :ask?`<div class="row"><span class="hint">Ban the player of ${esc(x.name)}? The nation and its posts are removed.</span><button class="btn danger small" data-act="sus-ban-yes" data-id="${esc(x.id)}">Ban</button><button class="btn ghost small" data-act="sus-no">Cancel</button></div>`
@@ -503,7 +502,7 @@ function adminSusView(){
     <p class="lede">Every player’s game checks the other nations’ records and sets aside what the game could not have produced, so a cheat shows only on the cheat’s own screen. These are the nations it caught, and why. ${esc(REGION)} is checked as it is; the other regions when you ask, at one read per nation.</p>
     <div class="row"><button class="btn ghost" data-act="sus-scan"${ADMS.busy?' disabled':''}>${ADMS.busy?'Checking the other regions…':ADMS.scan?'Check the other regions again':'Check the other regions'}</button>${ADMS.scan?`<span class="hint">Checked ${esc(rel(ADMS.at))}: ${ADMS.n.toLocaleString('en-US')} nations in ${REGIONS.length-1} regions.</span>`:''}</div>
     ${ADMS.err?`<p class="err">${esc(ADMS.err)}</p>`:''}${ADMS.act?`<p class="hint" role="status">${esc(ADMS.act)}</p>`:''}
-    ${rows.length?`<ul class="adm-reps sus-list">${rows.map(susRow).join('')}</ul>`:`<p class="hint">Nothing suspicious${ADMS.scan?'':' in '+esc(REGION)}.</p>`}
+    ${rows.length?`<ul class="adm-reps sus-list">${rows.map(susRow).join('')}</ul>`:`<p class="hint" data-none="lens">Nothing suspicious${ADMS.scan?'':' in '+esc(REGION)}.</p>`}
   `);
 }
 async function susAct(a,id){
