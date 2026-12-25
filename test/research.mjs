@@ -50,7 +50,7 @@ async function start(theme, viewport) {
   await page.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'map-suggest'; document.body.appendChild(b); b.click(); b.dataset.act = 'settle'; b.click(); b.remove(); });
   await until(() => page.evaluate(() => (window.__game.S.nation.cities || []).length > 0 || !!window.__game.S.nation.loc));
   const go = async v => { await page.evaluate(v => { const S = window.__game.S; S.result = null; S.openIssue = null; location.hash = '#' + v; window.__game.render(); }, v); await until(() => page.evaluate(v => window.__game.S.view === v.split('/')[0], v)); await sleep(400); };
-  const desk = () => page.evaluate(() => [...document.querySelectorAll('.issue-card')].map(b => ({ id: b.dataset.id, gold: getComputedStyle(b).borderTopWidth, tag: (b.querySelector('.rsx-tag') || {}).textContent || '' })));
+  const desk = () => page.evaluate(() => [...document.querySelectorAll('.issue-card')].map(b => ({ id: b.dataset.id, gold: getComputedStyle(b.closest('.issue-item')).borderTopWidth, tag: (b.querySelector('.rsx-tag') || {}).textContent || '' })));
   const answer = async (id, o = 0) => {
     for (let k = 0; k < 4; k++) {
       await page.click(`.issue-card[data-id="${id}"]`).catch(() => {});

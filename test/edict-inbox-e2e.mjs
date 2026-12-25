@@ -19,7 +19,8 @@ check('pinning moves a card first without opening or answering it',await A.locat
 await A.click('[data-act="edict-filter"][data-v="pinned"]');
 check('pinned filter includes only pinned cards',await A.locator('.issue-card').count()===1&&await A.locator('.issue-card').getAttribute('data-id')==='trains');
 await A.click('[data-act="edict-clear"]');
-await A.click('.edict-filter-top [data-act="open"]');await saved(A);
+check('the edict to decide first stands large on its own, above the others',await A.locator('.ed-first .issue-item.is-top').count()===1&&await A.locator('.ed-first .issue-card').getAttribute('data-id')==='trains'&&await A.locator('.ed-rows .issue-item').count()===3);
+await A.click('.ed-first [data-act="open"]');await saved(A);
 check('opening the next unread marks it opened without a ruling',/All Aboard/.test(await text(A,'.edict h1'))&&(await localNation(A)).inbox.find(x=>x.id==='trains').read===1);
 await A.click('[data-act="close-issue"]');
 check('opened edict offers Continue reading',/Continue reading/.test(await text(A,'.issue-card[data-id="trains"]')));

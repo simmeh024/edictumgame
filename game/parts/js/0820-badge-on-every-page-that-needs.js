@@ -81,8 +81,20 @@ function nvxGet(n,now){
   const m=NVX.memo,mu=NTF.mute.join();
   if(m&&m.n===n&&m.ver===NVX.ver&&m.mu===mu&&now>=m.at&&now-m.at<4000)return m.v;
   if(!NVX.ready){nvxWarm();return {};}
+  /* a decision was just made (NVX.hold, 2026-12-31-edict-page.js): its result is drawn with the counts from before it, and
+     the other pages are counted once it is on screen */
+  if(m&&NVX.hold>now){nvxLater();return m.v;}
   let v={};try{v=nvxCompute(n,now);}catch(e){v={};}
   NVX.memo={n,ver:NVX.ver,mu,at:now,v};return v;
+}
+function nvxLater(){
+  if(NVX.later)return;NVX.later=setTimeout(()=>{NVX.later=0;NVX.hold=0;nvxCount();},60);
+}
+/* counts, and draws the menu again when a figure changed: only the menu where the page allows it (navSoft) */
+function nvxCount(){
+  const n=S.nation;if(!n||n.npc||OBS)return;const now=Date.now();
+  let sig;try{sig=navSigOf(n,now);}catch(e){return;}if(sig===S.navSig)return;S.navSig=sig;
+  let v=null;try{v=syncInbox(n,now);}catch(e){}if(v&&navSoft(v,now)){try{nvxMark();}catch(e){}}else render();
 }
 /* The first count after the page loads (a returning player's first page, or founding) waits until that page is on
    screen: on a slow phone it took over half a second (the page's first economy, the bell's first Dispatch), all
@@ -91,9 +103,7 @@ function nvxGet(n,now){
    after 2 s. Every later count is made at once, as before. */
 function nvxWarm(){
   if(NVX.warm)return;NVX.warm=1;
-  const run=()=>{if(NVX.ready)return;NVX.ready=1;const n=S.nation;if(!n||n.npc||OBS)return;const now=Date.now();
-    let sig;try{sig=navSigOf(n,now);}catch(e){return;}if(sig===S.navSig)return;S.navSig=sig;
-    let v=null;try{v=syncInbox(n,now);}catch(e){}if(v&&navSoft(v,now)){try{nvxMark();}catch(e){}}else render();};
+  const run=()=>{if(NVX.ready)return;NVX.ready=1;nvxCount();};
   const later=()=>setTimeout(()=>{if(window.requestIdleCallback)requestIdleCallback(run,{timeout:600});else run();},0);
   if(window.requestAnimationFrame&&!document.hidden)requestAnimationFrame(later);else later();
   setTimeout(run,2000);

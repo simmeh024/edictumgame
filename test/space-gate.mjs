@@ -98,7 +98,7 @@ try {
     await t.due(25); await t.go('issues');
     check('25 edicts: an arrival brings “Class 4B Would Like to Know”, after the Willow Street letter that was due', await until(() => page.evaluate(() => { const ids = [...document.querySelectorAll('.issue-card')].map(b => b.dataset.id); return ids.includes('mc-pre') && ids.includes('ws-1'); })));
     const card = '.issue-card[data-id="mc-pre"]';
-    check('on the desk in Mission Control’s gold, with its label', await until(() => page.$(card + '.mc-card')) && allGold(await goldOf(page, card)) && /Mission Control · Prelude/.test(await page.$eval(card, e => e.textContent)), await goldOf(page, card));
+    check('on the desk in Mission Control’s gold, with its label', await until(() => page.$(card + '.mc-card')) && allGold(await goldOf(page, '.issue-item.mc-item')) && /Mission Control · Prelude/.test(await page.$eval(card, e => e.textContent)), await goldOf(page, '.issue-item.mc-item'));
     await t.go('space');
     check('the closed page points at it', await page.evaluate(() => /on your Edicts desk now/.test(document.querySelector('.spx-lock').textContent) && !!document.querySelector('.spx-lock [data-act="open"][data-id="mc-pre"]')));
     await page.click('.spx-lock [data-act="open"][data-id="mc-pre"]');
@@ -176,7 +176,7 @@ try {
     const t = await start('dark', { width: 1280, height: 900 }), { page } = t;
     await t.due(25); await t.go('issues');
     await until(() => page.$('.issue-card[data-id="mc-pre"]'));
-    check('dark: the gold border holds', allGold(await goldOf(page, '.issue-card[data-id="mc-pre"]')));
+    check('dark: the gold border holds', allGold(await goldOf(page, '.issue-item:has([data-id="mc-pre"])')));
     await page.click('.issue-card[data-id="mc-pre"]');
     await until(() => page.$('[data-act="dismiss"][data-id="mc-pre"]'));
     check('dark: the paper is gold too', allGold(await goldOf(page, '.paper.edict.mc-paper')));
@@ -199,7 +199,7 @@ try {
     const t = await start(theme, { width: 375, height: 812 }), { page } = t, P = 'phone-' + theme + ': ';
     await t.due(25); await t.go('issues');
     await until(() => page.$('.issue-card[data-id="mc-pre"]'));
-    check(P + 'the gold card', allGold(await goldOf(page, '.issue-card[data-id="mc-pre"]')));
+    check(P + 'the gold card', allGold(await goldOf(page, '.issue-item:has([data-id="mc-pre"])')));
     await page.click('.issue-card[data-id="mc-pre"]');
     await page.waitForSelector('[data-act="answer"][data-id="mc-pre"][data-o="2"]');
     await page.evaluate(() => document.querySelector('[data-act="answer"][data-id="mc-pre"][data-o="2"]').click());

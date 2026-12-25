@@ -272,7 +272,7 @@ try {
   await k.edit(n => { const d = new Date(), day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     n.dd = { d: day, q: [['xu', 1, 'timber', 'iron'], ['xpb', 1, 'oil', 'goods'], ['iss', 1, 'timber', 'goods']], c: [0, 0, 0], p: [0, 0, 0], r: { k: 'lost', g: 1, c: 0, p: 0 } };
     n.stock = Object.assign({}, n.stock, { food: 400, timber: 400, iron: 400, goods: 400 }); n.stockAt = Date.now(); n._stockSet = true; });
-  await k.go('issues');
+  await kp.evaluate(() => { window.__game.S.ddFull = true; }); await k.go('issues');/* the whole card, which Details opens */
   check('desk: the outfitters’ tasks are on today’s desk', await S(kp, () => { const t = document.querySelector('.dd') && document.querySelector('.dd').textContent; return !!t && /Start an upgrade at the outfitters/.test(t) && /Start a building or upgrade that helps your explorers/.test(t) && /Rare Send an expedition to a lost place/.test(t); }));
   await k.act('dd-go', { k: 'xu' }); await sleep(600);
   check('desk: its button opens the Expeditions page with the outfitters open', await S(kp, () => window.__game.S.view === 'explore' && !!document.getElementById('xu') && document.getElementById('xu').open));

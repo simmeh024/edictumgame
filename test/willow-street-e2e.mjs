@@ -13,7 +13,7 @@ const slot=p=>p.evaluate(()=>{const n=G.clone(G.S.nation);n.issueClock=Date.now(
    off for good (it did at night, when the first answer also earns Night Shift): let the pointer through it */
 const tap=async(p,sel)=>{const vis=v=>p.evaluate(v=>document.getElementById('toast')?.style.setProperty('visibility',v),v);await vis('hidden');await p.click(sel);await vis('');};
 await saved(A);await nav(A,'issues');
-check('the desk says when the first letter comes',/Next letter at 5 enacted edicts\. You have enacted 0\./.test(await text(A,'.ws-strip')),await text(A,'.ws-strip'));
+check('the story’s card says when the first letter comes',/Letter 1 comes at 5 enacted edicts, you have 0/.test(await text(A,'.est-card[data-id="willow"]')),await text(A,'.est-card[data-id="willow"]'));
 check('a new nation starts the story at zero',(await ws(A)).e===0&&(await ws(A)).c.length===0);
 
 /* five ordinary edicts answered through the page, and one vetoed */
@@ -27,12 +27,12 @@ await saved(A);
 check('five enacted edicts count, the veto does not',(await ws(A)).e===5,JSON.stringify(await ws(A)));
 await nav(A,'issues');
 check('no letter before an arrival slot, however many edicts were enacted',await A.locator('.issue-card[data-id^="ws-"]').count()===0);
-check('the desk says the letter is earned and when it comes',/Letter I of XXIV is earned/.test(await text(A,'.ws-strip')));
+check('the story’s card says the letter is earned and when it comes',/Letter 1 arrives with your next edict/.test(await text(A,'.est-card[data-id="willow"]')),await text(A,'.est-card[data-id="willow"]'));
 /* the five edicts above are drawn at random, and a first option can crown the nation (p:{monarchy:true}, pre:'Kingdom'),
    which addresses letter I to the Crown: the story below starts in a Republic, so make it one again */
 await A.evaluate(()=>{const n=G.clone(G.S.nation);n.inbox=n.inbox.slice(0,2);n.pretitle='Republic';n.leader='President';delete n.policies.monarchy;G.commit(n);});await slot(A);await nav(A,'issues');
 check('the next slot brings letter I, marked as the citizen story',/Citizen story · Letter I of XXIV/.test(await text(A,'.issue-card[data-id="ws-1"]')));
-check('the desk shows it as waiting',/Letter I of XXIV is on your desk/.test(await text(A,'.ws-strip')));
+check('the story’s card shows it as waiting',/Letter 1 is waiting for you/.test(await text(A,'.est-card[data-id="willow"]')));
 await tap(A,'.issue-card[data-id="ws-1"]');await saved(A);
 check('the Republic’s letter: the lamp, addressed to the Senate',/A Light on Willow Street/.test(await text(A,'.edict h1'))&&/Dear Senators,/.test(await text(A,'.ws-letter')));
 check('opening the letter resolves nothing',(await ws(A)).c.length===0&&(await localNation(A)).inbox.some(x=>x.id==='ws-1'&&x.ws&&x.ws.f==='rep'));
@@ -89,7 +89,7 @@ await B.ctx.close();
 /* Act II: a story with Act I behind it and 600 edicts reaches letter IX, which pays ten land credits */
 await A.evaluate(()=>{const n=G.clone(G.S.nation),t=Date.now();n.ws={...n.ws,e:600,n2:1,c:Array.from({length:8},(x,i)=>({o:0,f:'rep',b:'111',t:t-9e5+i,x:'ruling',n:'Letter '+(i+1)}))};n.inbox=[];G.commit(n);});
 await saved(A);await slot(A);await nav(A,'issues');
-check('the desk says Act II',/Act II/.test(await text(A,'.ws-strip')),await text(A,'.ws-strip'));
+check('the story’s card has its eight letters and the ninth waiting',/Letter 9 is waiting for you/.test(await text(A,'.est-card[data-id="willow"]'))&&await A.locator('.est-card[data-id="willow"] .est-sg i.on').count()===8,await text(A,'.est-card[data-id="willow"]'));
 check('letter IX arrives, marked of XXIV',/Citizen story · Letter IX of XXIV/.test(await text(A,'.issue-card[data-id="ws-9"]')));
 await tap(A,'.issue-card[data-id="ws-9"]');await saved(A);
 check('the form code names Act II',/Letter IX of XXIV · Act II/.test(await text(A,'.form-code')));

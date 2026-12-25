@@ -658,14 +658,6 @@ html:has(#an-st:not([hidden])) .toast{bottom:calc(84px + env(safe-area-inset-bot
 :root[data-theme="dark"]{--an-blue:#7f9ef2}
 /* The Sound of a Nation, printed in royal blue with a gold edge (as the Office's edict is in crimson) */
 .edict-an{font:600 10.5px/1.4 var(--f-mono);padding:3px 6px;border-radius:3px;background:var(--an-blue);color:#fff7e0;letter-spacing:.06em;text-transform:uppercase;margin-left:6px;box-shadow:inset 0 0 0 1px var(--an-gold)}
-.issue-item:has(.edict-an) .issue-card{border-color:var(--an-blue);box-shadow:inset 4px 0 0 var(--an-blue),inset 6px 0 0 var(--an-gold);background:color-mix(in srgb,var(--an-blue) 8%,var(--sheet))}
-.paper.edict:has(.edict-an){border-top:6px solid var(--an-blue)}
-.paper.edict:has(.edict-an) .h1,.paper.edict:has(.edict-an) .opt-n{color:var(--an-blue)}
-.paper.edict:has(.edict-an) .form-code{color:color-mix(in srgb,var(--an-blue) 70%,var(--ink-2))}
-.paper.edict:has(.edict-an) .opt .btn{background:var(--an-blue);border-color:var(--an-gold);color:#fff7e0}
-.paper.edict:has(.edict-an) .opt .btn:hover{background:color-mix(in srgb,var(--an-blue) 85%,#000)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .paper.edict:has(.edict-an) .opt .btn,:root:not([data-theme="light"]) .edict-an{color:#0d1630}}
-:root[data-theme="dark"] .paper.edict:has(.edict-an) .opt .btn,:root[data-theme="dark"] .edict-an{color:#0d1630}
 @media (max-width:960px){.an-cols{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:600px){
   .an-of{padding:12px;gap:10px 12px}

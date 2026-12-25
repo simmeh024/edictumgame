@@ -100,8 +100,8 @@ for (const [theme, viewport, tag] of [['light', { width: 1280, height: 900 }, 'd
   await page.evaluate(() => { location.hash = '#christmas'; }); await page.click('.xm-tile[data-d="1"]'); await sleep(200);
   check(`${tag}: an answered letter offers no answer again`, !(await page.$('[data-xm="pick"]')));
   /* the Edicts page, the Museum */
-  await go('edicts'); await until(() => page.$('.xm-desk'));
-  check(`${tag}: the season’s card on the Edicts page`, /Seven letters are waiting/.test(await page.textContent('.xm-desk')), await page.textContent('.xm-desk'));
+  await go('edicts'); await until(() => page.$('.est-card[data-v="christmas"]'));
+  check(`${tag}: the season’s story on the Edicts page`, /Seven letters are waiting/.test(await page.textContent('.est-card[data-v="christmas"]')), await page.textContent('.est-card[data-v="christmas"]'));
   await page.evaluate(() => { window.__game.S.muHall = 'xmas'; location.hash = '#museum'; }); await until(() => page.$('.xm-shelf'));
   check(`${tag}: the Christmas case holds five keepsakes`, (await page.$$('.xm-shelf li')).length === 5);
   if (tag === 'phone') check('phone: the Museum’s case fits the screen', (await wide()) <= 0, await wide());
