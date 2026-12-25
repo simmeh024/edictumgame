@@ -38,14 +38,14 @@ function world(over={}){
     let wsState=null;function wsOf(n){return n===S.nation?wsState:null;}
     function wsK(id){return /^ws-(\\d+)$/.test(id)?+id.slice(3)-1:-1;}function wsAct3Done(n){return !!n&&!n.npc&&Number.isInteger(n.wsf)&&n.wsf>=WS_ACT3_FROM;}
     function wsDoneAt(){return 0;}function wsVoiceOf(){return null;}function wsAddr(){return [];}function wsPush(a,b){H.pushed=[a,b];}
-    function logLine(l,n){return 'old';}function wsStrip(n){return '<section class="ws-strip"><p>strip</p></section>';}function issuesView(){return '<div class="issue-meta"></div>';}
+    function logLine(l,n){return 'old';}function issuesView(){return '<div class="issue-meta"></div>';}
     function resultView(){return '<div class="ws-out"><p>out</p></div>';}function visitView(){return '<div class="nation-grid vs-top"></div>';}
     function gmChatMix(L){return L;}function rgcLine(m){return 'line';}function rgcLineOf(d,w){return {id:d.id,sys:''};}const RGC_RX=[['up','👍','Agree']];
     function rgcFl(){return '';}function rgwFlag(){return '';}function rgcFlagSVG(){return '<svg class="fl"></svg>';}function rgcRxs(){return '<rx/>';}function rgcAsk(){return '<ask/>';}
     function rgcLS(k,v){if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);return null;}function rgcCivic(d){H.civic.push(d);return Promise.resolve({ok:true});}
     function czStampArt(){return '';}function czEmblemSVG(){return '';}function czPatSVG(){return '';}function czFrameArt(){return ['',''];}function pnSVG(){return '<svg></svg>';}function czSil(){return '<path/>';}function cz(n){return {pn:n.pin||''};}
     ${PART}
-    this.G={S,T,MAP,toasts,commits,localStorage,setWs:w=>{wsState=w;},logLine,wsStrip,issuesView,resultView,visitView,gmChatMix,rgcLine,rgcLineOf,RGC,czStampArt,czEmblemSVG,czPatSVG,czFrameArt,pnSVG,CZ_FR,
+    this.G={S,T,MAP,toasts,commits,localStorage,setWs:w=>{wsState=w;},logLine,issuesView,resultView,visitView,gmChatMix,rgcLine,rgcLineOf,RGC,czStampArt,czEmblemSVG,czPatSVG,czFrameArt,pnSVG,CZ_FR,
       WSX,wsEdge,wsCrossings,wsCrossSet,wsCrossDue,wsTwinDue,wsTwinOf,wsTwinOffers,wsTwinSend,wsTwinSettle,wsChatAsk,wsChatLine,wsActsHTML,WS_TWIN_FX};`,ctx);
   return Object.assign(ctx.G,{H:hooks,me,nb,npc,nations});
 }

@@ -40,7 +40,8 @@ NORM_HOOKS.push((n,d)=>{
    splitNation), so a newer build's private field never turns public by way of an older tab. A field this build reads and
    leaves out (a value it refuses) stays left out. Bounded: FWD_MAX fields, FWD_SIZE characters in all. */
 /* FWD_NEVER: names that are never data, the shim's own fold of the Assembly (asmLocal), and apw, which every save of
-   this build writes again (commit) and loading never needs: the only field the live records showed as unread (13 Nov) */
+   this build writes again (commit, or apwSet as it is sent) and loading never needs: the only field the live records
+   showed as unread (13 Nov) */
 const FWD_MAX=60,FWD_SIZE=120000,FWD_NEVER=new Set(['__proto__','constructor','prototype','asmLocal','apw']);
 /* A record saved on a newer map than this page's (map version MAP_VER): every hex in it is numbered for a grid this page
    does not have. Read here, the capital, cities, claims and conquests were another map's and went, the player was asked
@@ -49,6 +50,18 @@ const FWD_MAX=60,FWD_SIZE=120000,FWD_NEVER=new Set(['__proto__','constructor','p
    from another device). Such a record is never adopted or saved from here: its own nation's stops this page and
    reloads it for the new build (mapStaleStop), another nation's is left out until then (the region's listener). */
 function mapAhead(d){return !!d&&typeof d==='object'&&(typeof d.cv==='number'&&d.cv>MAP_VER||!!d.loc&&typeof d.loc==='object'&&typeof d.loc.m==='number'&&d.loc.m>MAP_VER);}
+/* What a page must know to save a nation whole (25 December 2026, VIT-AK0JE and VIT-VFSAG; docs/old-pages.md). A field
+   an older page does not know survives it (n._fk, above), but not what is new inside a field it does know: it leaves out
+   a building of a kind it has never heard of, and keeps as many claims as its own CLAIM_MAX. On 24 December a page of
+   5 December, before the Gold Mine and with room for 3,000 claims, read Nilfgaard's record and saved it back without 49
+   buildings and 33 claims. So every record says which SAVE_BV it was saved with (n.bv), and the server refuses a page of
+   a lower one (functions/civic.js, buildBehind: newer_map), which stops it and loads the new build.
+   RAISE IT BY ONE with every new kind of building, a higher CLAIM_MAX, or anything else an older page would leave out of
+   a field it knows: test/old-pages.test.mjs says when. Never lower it, not even to take a change back. */
+const SAVE_BV=1;
+/* the SAVE_BV of the page that wrote record d, 0 for one from before it: a page that does not know the field keeps the
+   number it read, but lists it among the fields it does not know */
+const buildOf=d=>d&&Number.isInteger(d.bv)&&d.bv>0&&!(Array.isArray(d._fk)&&d._fk.includes('bv'))?d.bv:0;
 /* src/shim.js writes it beside every save (mv), and refuses to save over a record a newer map's page saved */
 if(window.__edictum)window.__edictum.mapVer=MAP_VER;
 function normalize(d){

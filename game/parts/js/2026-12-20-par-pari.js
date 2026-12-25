@@ -12,7 +12,7 @@
    'b'), how many of its cards are turned (show), the hand dealt this visit (dealt), ppSeen asked for (seen), the Card Studio open (studio), the design being tried
    (cdd) a group reached that unlocked new pieces (newTop), and the tutorial's game (tu: {k, n, fin}); the boards open
    (boards) and which (bv; bg: the group shown), the boards' records read (bd: {path: {t, v}}), the places the server
-   counted (pos, when: posAt) and the record page open (rec); the theme chosen for the next match (th), the three themes
+   counted (pos, when: posAt) and the record page open (rec); the theme chosen for the next match (th), the four themes
    turned over (found, when: flip), the theme whose defence is being chosen (defTh), the defences' list open (defs) and
    the theme on the themes' board (bt); the ladders read (lad: {group: {rows, up, down, n, own, at, t, busy, err}}), the
    ladder to open at the player's row (ladTo: its group + 1) and the nation the player picked itself (ch: the row challenged; k 'fr' a friendly match, k 'rv' a revenge);
@@ -26,7 +26,26 @@ LZ_API.parpari=()=>({S,PRP,REG,UI_D,lang:()=>uiLang(),esc,ordinal,regName,rel,fm
   flagOf:(f,nm)=>flagSVG(f,'Flag of '+nm),flagOfKey:(...a)=>prpFlagKey(...a),ppc:typeof ppcLend==='function'?ppcLend():null,rungs:typeof pruLend==='function'?pruLend():null,
   awayClear:()=>ppAwayClear(),myAlly:()=>prpMyAlly(),themes:tr=>pptSync(tr),npcFlag:id=>prpNpcFlag(id),prest:id=>prpPrest(id),
   honours:h=>ppoSync(h),achs:()=>ppoRows(),achGo:id=>ppoGo(id),
-  packBacks:()=>pkBacks(),packWins:()=>pclWins(),club:()=>pclMod(),gold:k=>pclMark(k),winArt:pclWinArt});
+  packBacks:()=>pkBacks(),packWins:()=>pclWins(),club:()=>pclMod(),gold:k=>pclMark(k),winArt:pclWinArt,
+  keep:(k,h)=>prpKeep(k,h)});
+/* The rank-up rewards and the crates are some 240 KB of drawings, five sixths of the page's markup, and seldom change, while
+   the page is drawn again at every press. So the page as drawn holds an empty place for each (prpKeep) with the number of
+   its last change, filled once the page is drawn (prpKeepFill, before anything is measured or scrolled) and not compared
+   with the next drawing (rpOwn). A new number has the part patched as the page is (rpKids), so what did not change in it,
+   and the focus on it, stays. */
+const PRP_KEEP={};
+function prpKeep(k,h){
+  const o=PRP_KEEP[k]||(PRP_KEEP[k]={h:'',key:'',n:0});
+  if(o.h!==h){const key=renderKey(h);if(o.key!==key){o.key=key;o.n++;}o.h=h;}
+  return `<div class="prp-keep" data-prpk="${k}" data-prpn="${o.n}"></div>`;
+}
+function prpKeepFill(){
+  for(const el of document.querySelectorAll('.prp-keep')){const o=PRP_KEEP[el.dataset.prpk];let b=el.firstElementChild;if(!o||b&&el._pn===o.n)continue;
+    const h=gamesLocal(o.h);el._pn=o.n;el.dataset.prpn=o.n;
+    if(b)try{const t=document.createElement('template');t.innerHTML=h;rpKids(b,t.content);continue;}catch(e){b.remove();}
+    b=document.createElement('div');b.className='prp-kept';b.innerHTML=h;el.appendChild(b);}
+}
+initMaps=(f=>function(){if(S.view==='parpari')try{prpKeepFill();}catch(e){}return f.apply(this,arguments);})(initMaps);
 /* a nation's Currency Prestige as the region's Bureau of Exchange rates it (its union's, cuE), for the places on the Currency Prestige card; null until rated */
 function prpPrest(id){try{if(typeof cuLoad==='function')cuLoad();const e=typeof cuE==='function'&&id?cuE(id):null;return e&&Number.isFinite(+e.p)?+e.p:null;}catch(e){return null;}}
 /* a computer nation's flag, from any region's (Par Pari meets them from every open region, the draw and the match) */
@@ -44,7 +63,7 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
   PRP.want={u:x.id,nm:x.n.name,rg:x.n.reg||REG.id};go('parpari');});
 EXT_PAGES.push('parpari');NAV_LABELS.parpari='Par Pari';
 (()=>{const g=NAV_GROUPS.find(x=>x.k==='abroad');if(g&&!g.v.includes('parpari')){const i=g.v.indexOf('certamen');g.v.splice(i<0?g.v.length:i+1,0,'parpari');}})();
-NAV_WORDS.parpari='par pari ranked head to head versus match duel cards hand seals paper parchment vellum bronze marble gold porphyry ladder league compete every region';
+NAV_WORDS.parpari='par pari ranked head to head versus match duel cards hand seals paper parchment vellum bronze marble lapis gold porphyry ladder league compete every region';
 NAV_ICONS.parpari=NAV_SVG('<rect x="3.2" y="5.2" width="9.6" height="13.6" rx="1.6" transform="rotate(-9 8 12)"/><rect x="11.2" y="5.2" width="9.6" height="13.6" rx="1.6" transform="rotate(9 16 12)"/><circle cx="16" cy="12" r="2.2"/>');
 VIEWS_EXT.parpari=()=>{const c=lzMod('ppcore'),m=lzMod('parpari');
   return c&&m?m.view():`<header class="vh"><p class="eyebrow">Every region together</p><h1>Par Pari</h1></header>${lzWait(c?'parpari':'ppcore','Par Pari')}`;};
@@ -90,7 +109,7 @@ HELP_SUM.parpari='The ranked head-to-head of every region: the week’s hand, pi
 HELP_FOR.parpari='parpari';
 HELP_EXT.push({k:'parpari',t:'Par Pari',body:()=>`<p><b>Par Pari</b> (<i>par pari refertur</i>: like for like) puts your nation head to head with another, from any region. Every week has one hand of five cards, the same for every nation. Each card is one of your stats, with a face: <b>Most</b> (the higher number wins) or <b>Least</b> (the lower number wins). A gold edge means winning it is a good thing, a red edge a bad thing, a purple edge a stance that is neither.</p>
   <p>Pick the two cards you think your nation wins with and press Play. The server finds a nation of your own group, never one of your own alliance or one you met today. Its two cards are its defence hand, which plays for it while its player is away. The Lot draws one more card from the rest. Each card is a point for the better number; a level match goes to sudden death.</p>
-  <p>A win earns Seals, more against a nation above you; a loss costs Seals. Everyone starts in Paper and climbs through Parchment, Vellum, Bronze, Marble and Gold to Porphyry, three divisions to each group but the last. You can play 25 ranked matches a day (UTC), and 25 more come at 12:00 UTC. Every ranked result is shown in the Par Pari chat.</p>
+  <p>A win earns Seals, more against a nation above you; a loss costs Seals. Everyone starts in Paper and climbs through Parchment, Vellum, Bronze, Marble, Lapis and Gold to Porphyry, three divisions to each group but the last. You can play 25 ranked matches a day (UTC), and 25 more come at 12:00 UTC. Every ranked result is shown in the Par Pari chat.</p>
   <p>Once a day you may take <b>revenge</b> on a nation that beat you in the last seven days, even one you met today. A <b>friendly match</b> moves no Seals and is open to every nation, your allies too: press Friendly on a ladder, or Par Pari friendly on a nation’s page.</p>
   <p>The week turns on Monday at 00:00 UTC. Par Pari plays a preseason until Season I starts on Thursday 28 January 2027; from then on a season lasts a month, and each one starts every nation again in Paper, Parchment or Vellum by the group it ended the last one in.</p>`});
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.parpari=()=>({PRP,PP_AWAY,ppAwayText,mods:()=>({core:lzMod('ppcore'),ui:lzMod('parpari')})});}catch(e){}

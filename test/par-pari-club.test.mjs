@@ -8,9 +8,9 @@ import { entitlement, CATALOGUE } from '../functions/shop-core.js';
 
 const DAY = 86400000, now = PP.START + 10 * DAY, run = (s, e) => [{ s, e }];
 
-test('the list: eighteen ranks in each of the three seasons, four rewards at the last, no piece twice or already given elsewhere', () => {
+test('the list: twenty-one ranks in each of the three seasons, four rewards at the last, no piece twice or already given elsewhere', () => {
   assert.equal(PP_CLUB_RUNGS.length, PP_RUNGS.length);
-  for (const S of PP_CLUB_RUNGS) { assert.equal(S.at.length, PP_RUNG_TOP); for (const x of S.at) assert.ok(x.length >= 1 && x.length <= 3); assert.equal(S.at[PP_RUNG_TOP - 1].length, 3, 'headwear, a win’s scene, an epithet; the mark is the fourth'); }
+  for (const S of PP_CLUB_RUNGS) { assert.equal(S.at.length, PP_RUNG_TOP); S.at.forEach((x, i) => assert.ok(x.length >= 1 && x.length <= 3, 'rank ' + (i + 1))); assert.equal(S.at[PP_RUNG_TOP - 1].length, 3, 'headwear, a win’s scene, an epithet; the mark is the fourth'); }
   assert.equal(new Set(PP_CLUB_IDS).size, PP_CLUB_IDS.length);
   const sold = new Set(Object.values(CATALOGUE.products).flatMap(p => p.grants || []));
   for (const id of PP_CLUB_IDS) assert.ok(!PP_RUNG_IDS.includes(id) && !PP_CRATE_IDS.includes(id) && !sold.has(id), id);
@@ -19,20 +19,21 @@ test('the list: eighteen ranks in each of the three seasons, four rewards at the
 });
 
 test('joining opens every rank reached in the season under way, and leaving takes nothing back', () => {
-  assert.deepEqual(ppClubRise([9, 0, 0], [0, 0, 0], [], now), [0, 0, 0], 'not a member');
-  const rc = ppClubRise([9, 0, 0], [0, 0, 0], run(now - DAY, now + 30 * DAY), now);
-  assert.deepEqual(rc, [9, 0, 0]);
+  assert.deepEqual(ppClubRise([9, 0, 0, 0], [0, 0, 0, 0], [], now), [0, 0, 0, 0], 'not a member');
+  const rc = ppClubRise([9, 0, 0, 0], [0, 0, 0, 0], run(now - DAY, now + 30 * DAY), now);
+  assert.deepEqual(rc, [9, 0, 0, 0]);
   assert.equal(ppClubIds(rc).length, PP_CLUB_RUNGS[0].at.slice(0, 9).flat().length);
-  assert.deepEqual(ppClubRise([12, 0, 0], rc, run(now - DAY, now), now + DAY), [9, 0, 0], 'left: what was open stays, what came after is closed');
-  assert.deepEqual(ppClubRise([12, 0, 0], rc, run(now + 5 * DAY, now + 35 * DAY), now + 6 * DAY), [12, 0, 0], 'back in the same season: all of it');
+  assert.deepEqual(ppClubRise([12, 0, 0, 0], rc, run(now - DAY, now), now + DAY), [9, 0, 0, 0], 'left: what was open stays, what came after is closed');
+  assert.deepEqual(ppClubRise([12, 0, 0, 0], rc, run(now + 5 * DAY, now + 35 * DAY), now + 6 * DAY), [12, 0, 0, 0], 'back in the same season: all of it');
+  assert.deepEqual(ppClubRise([16, 0, 0], [15, 0, 0], run(now - DAY, now + DAY), now), [19, 0, 0, 0], 'a list from before Lapis came is read on the ladder of eight groups');
 });
 
 test('a season’s set closes with the season, unless the nation was a member as it ended', () => {
   const S1 = ppSeasonStart(1) + 2 * DAY;
-  assert.deepEqual(ppClubRise([18, 3, 0], [0, 0, 0], run(S1 - DAY, S1 + 30 * DAY), S1), [0, 3, 0], 'joined in Season I: the preseason’s ranks stay closed');
-  assert.deepEqual(ppClubRise([18, 3, 0], [4, 0, 0], run(S1 - DAY, S1 + 30 * DAY), S1), [4, 3, 0], 'and what was open there stays');
-  assert.deepEqual(ppClubRise([18, 3, 0], [0, 0, 0], run(ppSeasonEnd(0) - DAY, ppSeasonEnd(0) + DAY), S1 + 5 * DAY), [18, 0, 0], 'a member as the preseason ended, not now');
-  assert.deepEqual(ppClubRise([18, 18, 18], [0, 0, 0], run(0, now * 2), now), [18, 0, 0], 'a season not begun opens nothing');
+  assert.deepEqual(ppClubRise([21, 3, 0, 0], [0, 0, 0, 0], run(S1 - DAY, S1 + 30 * DAY), S1), [0, 3, 0, 0], 'joined in Season I: the preseason’s ranks stay closed');
+  assert.deepEqual(ppClubRise([21, 3, 0, 0], [4, 0, 0, 0], run(S1 - DAY, S1 + 30 * DAY), S1), [4, 3, 0, 0], 'and what was open there stays');
+  assert.deepEqual(ppClubRise([21, 3, 0, 0], [0, 0, 0, 0], run(ppSeasonEnd(0) - DAY, ppSeasonEnd(0) + DAY), S1 + 5 * DAY), [21, 0, 0, 0], 'a member as the preseason ended, not now');
+  assert.deepEqual(ppClubRise([21, 21, 21, 0], [0, 0, 0, 0], run(0, now * 2), now), [21, 0, 0, 0], 'a season not begun opens nothing');
 });
 
 test('who is a member for it: paid, given, granted and founders’ time, not the three-day trial or a week won', () => {
@@ -50,12 +51,12 @@ test('who is a member for it: paid, given, granted and founders’ time, not the
 });
 
 test('the ladder record keeps rc through a match and a new season, and gold marks follow it', () => {
-  const L = { s: 1790, hi: 1790, ss: 0, w: 9, rr: [17, 0, 0], rc: [17, 0, 0], top: 5 };
-  assert.deepEqual(ppRecord(L).rc, [17, 0, 0]); assert.deepEqual(ppRecord({}).rc, [0, 0, 0]);
-  const x = ppSettle(L, { role: 'a', res: 'w', opp: 1790, foe: 'u', fnm: 'X', c: [], now });
-  assert.deepEqual([x.L.rr[0], x.L.rc[0]], [18, 17], 'a match raises the rank, not what is open');
-  assert.deepEqual(ppRoll({ ...L, rc: [18, 0, 0] }, 1).rc, [18, 0, 0]);
-  assert.equal(ppClubGold({ rc: [18, 17, 18] }), 5); assert.equal(ppClubGold(null), 0);
+  const L = { gv: 1, s: 2090, hi: 2090, ss: 0, w: 9, rr: [20, 0, 0, 0], rc: [20, 0, 0, 0], top: 6 };
+  assert.deepEqual(ppRecord(L).rc, [20, 0, 0, 0]); assert.deepEqual(ppRecord({}).rc, [0, 0, 0, 0]);
+  const x = ppSettle(L, { role: 'a', res: 'w', opp: 2090, foe: 'u', fnm: 'X', c: [], now });
+  assert.deepEqual([x.L.rr[0], x.L.rc[0]], [21, 20], 'a match raises the rank, not what is open');
+  assert.deepEqual(ppRoll({ ...L, rc: [21, 0, 0, 0] }, 1).rc, [21, 0, 0, 0]);
+  assert.equal(ppClubGold({ rc: [21, 20, 21, 0] }), 5); assert.equal(ppClubGold(null), 0);
 });
 
 test('the Card Studio: a Club back or a win’s scene only for the nation that holds it', () => {

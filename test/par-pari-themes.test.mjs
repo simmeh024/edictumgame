@@ -1,5 +1,5 @@
 // Par Pari's themes (docs/par-pari.md › Themes): every match is played in one, with five cards close to it. The rules
-// (functions/parpari-core.js): the fifteen themes and their hands, the theme of the day, the three offered before an
+// (functions/parpari-core.js): the eighteen themes and their hands, the theme of the day, the four offered before an
 // attack, the record's results by theme, the laurels and the Polymath, what the save holds to the ladder; the game's
 // part (game/parts/js/2026-12-22-par-pari-themes.js) that keeps the titles and the achievement; the server's indexes for
 // the places and boards it counts by theme; and the balance report (tools/pp-theme-balance.mjs).
@@ -15,21 +15,21 @@ const { PP, PP_THEMES, PP_THEME, PP_STD, PP_STD_ALL, PP_HOME, PP_TUTOR, ppCard, 
   ppOffer, ppMastery, ppThemeBits, ppThemeNew, ppThemeKeep, ppThemeRates, ppBestWorstTheme, ppThemeTk, ppStats, ppSettle, ppRecord, ppDay, ppWeek, ppAuto, ppResolve, ppRng } = P;
 const DAY = PP.DAY, day0 = ppDay(PP.START);
 
-test('fifteen themes: twelve all year, Saturnalia, a Golden and a Dark Age; five different stats each, the hand rule kept', () => {
-  assert.equal(PP_THEMES.length, 15);
+test('eighteen themes: twelve all year, Saturnalia, a Golden and a Dark Age, the middle way’s three; five different stats each, the hand rule kept', () => {
+  assert.equal(PP_THEMES.length, 18);
   assert.deepEqual([...PP_STD], ['treasury', 'forum', 'legion', 'academy', 'tour', 'temple', 'games', 'green', 'law', 'plague', 'court', 'market']);
   assert.equal(PP_STD_ALL, 4095);
-  assert.deepEqual(PP_THEMES.filter(t => t.ev).map(t => t.k + ':' + t.ev), ['saturnalia:sat', 'golden:age', 'dark:age']);
+  assert.deepEqual(PP_THEMES.filter(t => t.ev).map(t => t.k + ':' + t.ev), ['saturnalia:sat', 'golden:age', 'dark:age', 'mean:mid', 'fence:mid', 'subura:mid']);
   const names = new Set();
   for (const T of PP_THEMES) {
     assert.equal(T.c.length, PP.HAND, T.k + ': five cards');
     assert.equal(T.cn.length, PP.HAND, T.k + ': five names');
     assert.ok(T.c.every(id => ppCard(id)), T.k + ': real cards');
     assert.equal(new Set(T.c.map(id => ppCard(id).s)).size, PP.HAND, T.k + ': five different stats');
-    assert.match(T.n, /^[A-Z]/); assert.match(T.line, /[.!]$/, T.k + ': an opening line');
+    assert.match(T.n, /^[A-Z]/); assert.match(T.line, /[.!…]$/, T.k + ': an opening line');
     assert.match(T.tone[0], /^#[0-9a-f]{6}$/); assert.match(T.tone[1], /^#[0-9a-f]{6}$/);
     for (const x of T.cn) { assert.ok(!names.has(x), 'one name, one card: ' + x); names.add(x); }
-    if (T.ev === 'age') continue;
+    if (T.ev === 'age' || T.c.every(id => ppCard(id).mid)) continue;   /* the ages are one thing each; a hand of Middle cards is one kind */
     /* the hand rule (ppHand's): a good card or more, one or two bad, a stance at least */
     const kinds = T.c.map(id => ppCard(id).kind), n = k => kinds.filter(x => x === k).length;
     assert.ok(n('good') >= 1, T.k + ': a good card'); assert.ok(n('bad') >= 1 && n('bad') <= 2, T.k + ': one or two bad'); assert.ok(n('stance') >= 1, T.k + ': a stance');
@@ -68,8 +68,9 @@ test('the theme of the day: Saturnalia from 17 to 23 December, the Cup’s on Su
     const t = ppDayTheme(d), dow = (d - day0) % 7, w = Math.floor((d - day0) / 7);
     assert.ok(PP_THEME[t], 'a theme every day');
     if (!ppSaturnalia(d)) {
-      assert.ok(PP_STD.includes(t), 'one of the twelve');
-      if (dow === 6) assert.equal(t, ppCupTheme(w), 'Sunday is Cup day: the Cup’s theme');
+      if (P.ppIdes(d)) { assert.equal(t, 'mean', 'the Ides: the Golden Mean, on a Sunday too'); }
+      else assert.ok(PP_STD.includes(t), 'one of the twelve');
+      if (dow === 6 && !P.ppIdes(d)) assert.equal(t, ppCupTheme(w), 'Sunday is Cup day: the Cup’s theme');
     }
     if (d > day0 && t === ppDayTheme(d - 1) && !ppSaturnalia(d)) repeats++;
   }
@@ -81,16 +82,16 @@ test('the theme of the day: Saturnalia from 17 to 23 December, the Cup’s on Su
   assert.equal(new Date(PP.START).getUTCDay(), 1);
 });
 
-test('the three themes offered: the day’s, the home ground, the Lot’s; never the last; the same for page and server', () => {
+test('the four themes offered: the day’s, the home ground, the Lot’s, the middle way’s; never the last; the same for page and server', () => {
   const day = day0 + 30, base = { uid: 'u1', day, n: 0, last: '', rg: 'frostmarch' };
   const o = ppOffer(base);
-  assert.equal(o.length, 3);
+  assert.equal(o.length, 4); assert.equal(o[3].why, 'mid'); assert.ok(P.PP_MIDS.includes(o[3].k), 'the middle way, always the last');
   assert.deepEqual(o.slice(0, 2), [{ k: ppDayTheme(day), why: 'day' }, { k: 'legion', why: 'home' }].filter((x, i, a) => a.findIndex(y => y.k === x.k) === i).slice(0, 2));
-  assert.deepEqual(ppOffer(base), o, 'drawn again: the same three');
-  assert.equal(new Set(o.map(x => x.k)).size, 3, 'three different');
+  assert.deepEqual(ppOffer(base), o, 'drawn again: the same four');
+  assert.equal(new Set(o.map(x => x.k)).size, 4, 'four different');
   /* the last match's theme is never offered */
   const noDay = ppOffer({ ...base, last: ppDayTheme(day) });
-  assert.ok(!noDay.some(x => x.k === ppDayTheme(day))); assert.equal(noDay.length, 3);
+  assert.ok(!noDay.some(x => x.k === ppDayTheme(day))); assert.equal(noDay.length, 4);
   /* another attack draws another */
   const draws = new Set(Array.from({ length: 30 }, (_, n) => ppOffer({ ...base, n }).find(x => x.why === 'lot').k));
   assert.ok(draws.size >= 6, 'the Lot draws widely');
@@ -103,7 +104,7 @@ test('the three themes offered: the day’s, the home ground, the Lot’s; never
   assert.deepEqual(ppOffer({ ...base, day: sat })[0], { k: 'saturnalia', why: 'day' });
   /* a region whose home is the day's: the Lot fills in */
   const same = ppOffer({ ...base, rg: Object.keys(PP_HOME).find(r => PP_HOME[r] === ppDayTheme(day)) });
-  assert.equal(same.length, 3); assert.equal(same[0].why, 'day'); assert.equal(same.filter(x => x.why === 'lot').length, 2);
+  assert.equal(same.length, 4); assert.equal(same[0].why, 'day'); assert.equal(same.filter(x => x.why === 'lot').length, 2);
 });
 
 test('a match’s theme on the record: results by theme for good, this week’s, the last attack’s', () => {
@@ -163,7 +164,7 @@ test('the save holds the themes won and mastered to the ladder record, and reads
   assert.equal(ppThemeNew({ ppm: 1 }, {}), true);
   assert.equal(ppThemeNew({ ppw: 1 << 12 }, {}), false, 'past the twelve: nothing');
   const civic = read('functions/civic.js');
-  assert.match(civic, /if \(ppC \|\| ppT[^)]*\) \{ const L = await read\('ppLadder\/' \+ who\.uid\), PR = ppRecord\(L && L\.exists \? L\.data\(\) : \{\}\); if \(ppC\) ppCrateKeep\(n, PR\.c1\); if \(ppT\) ppThemeKeep\(n, PR\.tr\);/);
+  assert.match(civic, /if \(ppC \|\| ppT[^)]*\) \{ const L = await read\('ppLadder\/' \+ who\.uid\), PR = ppRecord\(L && L\.exists \? ppLapisUp\(L\.data\(\)\) : \{\}\); if \(ppC\) ppCrateKeep\(n, PR\.c1\); if \(ppT\) ppThemeKeep\(n, PR\.tr\);/);
 });
 
 test('the game keeps the masters’ titles and the Polymath, from the start, with the rules’ twelve', () => {
@@ -215,7 +216,7 @@ test('the server counts places and boards by theme: an index for every card’s 
   for (const f of ['v', 'tr', 'tq', 'cs']) assert.ok(ix.fieldOverrides.some(o => o.collectionGroup === 'ppLadder' && o.fieldPath === f && o.indexes.length === 0), f + ': not indexed alone');
   assert.ok(!ix.fieldOverrides.some(o => o.collectionGroup === 'ppLadder' && o.fieldPath === 'tk'), 'tk: indexed alone, for the themes’ boards');
   const srv = read('functions/parpari.js');
-  assert.match(srv, /const better = id => \{ const c = ppCard\(id\), f = 'v\.' \+ c\.s, v = ppVal\(s, c\.s\); return c\.up \? cnt\(group\.where\(f, '>', v\)\.orderBy\(f, 'desc'\)\) : cnt\(group\.where\(f, '<', v\)\.orderBy\(f, 'asc'\)\); \};/);
+  assert.match(srv, /const better = id => \{ const c = ppCard\(id\), f = 'v\.' \+ c\.s, v = ppVal\(s, c\.s\); if \(c\.mid\) return nearer\(f, ppOff\(v\)\); return c\.up \? cnt\(group\.where\(f, '>', v\)\.orderBy\(f, 'desc'\)\) : cnt\(group\.where\(f, '<', v\)\.orderBy\(f, 'asc'\)\); \};/);
   assert.match(srv, /return season\.where\('g', '==', g\)\.orderBy\(f, c\.up \? 'desc' : 'asc'\)\.limit\(PP\.BOARD_C\)/);
   assert.match(srv, /return col\.where\(f, '>', w \* 1000\)\.orderBy\(f, 'desc'\)\.limit\(PP\.BOARD_T\)/);
 });

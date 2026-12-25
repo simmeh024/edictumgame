@@ -19,7 +19,7 @@ function fn(name) {
 
 test('a UTC day is labelled with its own date west of UTC, where the local date was a day early', () => {
   const ctx = vm.createContext({});
-  vm.runInContext(`${fn('fmtDate')} ${fn('fmtDayUTC')} this.fmtDate=fmtDate;this.fmtDayUTC=fmtDayUTC;`, ctx);
+  vm.runInContext(`${/\nconst FMT_Z=.*/.exec(html)[0]}\n${fn('fmtWith')} ${fn('fmtDate')} ${fn('fmtDayUTC')} this.fmtDate=fmtDate;this.fmtDayUTC=fmtDayUTC;`, ctx);
   const t = Date.UTC(2026, 10, 6);
   assert.equal(ctx.fmtDayUTC(t), '6 Nov 2026');
   assert.equal(ctx.fmtDate(t), '5 Nov 2026', 'the old label');

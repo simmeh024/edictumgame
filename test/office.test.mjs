@@ -94,7 +94,8 @@ test('the edict: crimson, never drawn at random, never for a computer nation, fi
   assert.equal(is.o.length, 5);
   is.o.forEach((o, i) => assert.deepEqual({ ...o.e }, { ofc: i + 1 }));
   assert.match(K('edictTopicBadge')(is), /edict-ofc/);
-  assert.match(src, /\.paper\.edict:has\(\.edict-ofc\)\{border-top:6px solid var\(--ofc-red\)\}/, 'the edict is printed in crimson');
+  assert.match(src, /<span class="edict-ofc">Seat of power<\/span>/, 'its place is named on the edict');
+  assert.match(src, /is\.ofc\?'office'/); assert.match(src, /\.tc-office\{--kl:#9b1b30;--kd:#e0607a\}/, 'the edict is printed in crimson');
   assert.match(src, /--ofc-red:#9b1b30/);
   const pushes = [...src.matchAll(/ISSUES\.push\(/g)].map(m => m.index), at = src.indexOf('for(const is of OFC_ISSUES){is.fo=1;ISSUES.push(is)');
   assert.equal(pushes.at(-20), at + 'for(const is of OFC_ISSUES){is.fo=1;'.length, 'numbered after every older edict');
@@ -210,7 +211,7 @@ test('every room has its picture, its light and its places for the flags, the ar
   }
   const core = JSON.parse(readFileSync(new URL('../src/office/leader-core.json', import.meta.url), 'utf8'));
   /* every portrait piece up to the ten more of 19 December 2026 (scripts/office-leader-pieces.mjs, test/portrait-ten.test.mjs) */
-  assert.deepEqual([core.s.length, core.w.length, core.x.length], [19, 49, 36], 'the leader\'s skin, headwear (the last three the Club\'s for Porphyry in Par Pari) and details (the last the State Banquet Pack\'s napkin)');
+  assert.deepEqual([core.s.length, core.w.length, core.x.length], [19, 50, 37], 'the leader\'s skin, headwear and details (the last of both the Stained Glass Pack\'s: a halo, after the Club\'s three for Porphyry in Par Pari, and rose-tinted spectacles)');
   for (const hc of ['dark', 'early', 'grey']) { assert.equal(core.h[hc].length, 36, `hair in ${hc}`); assert.equal(core.e[hc].length, 20, `facial hair in ${hc}`); }
   assert.equal(Object.keys(K('OFC_INKS')).length, 20, 'twenty inks');
   for (const ink of Object.keys(K('OFC_INKS'))) {

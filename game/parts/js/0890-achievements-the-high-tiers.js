@@ -181,7 +181,9 @@ function ctDue(c){
    swallowed); an entry or withdrawal made while it ran makes its answer stale, so it asks again (CT.ver) */
 async function ctLoad(force){
   if(!S.db||!S.nation||S.nation.npc||CT.loading)return;
-  if(!force&&CT.st&&Date.now()-CT.at<60000)return;
+  /* a failed load counts too: the page asks at every drawing, and the failure itself draws the page, so without this an
+     answer that kept failing was asked for again and again without a pause (Try again asks at once) */
+  if(!force&&(CT.st||CT.err)&&Date.now()-CT.at<60000)return;
   CT.loading=true;const v0=CT.ver;
   try{const r=await cbCall({op:'ctState'});if(CT.ver!==v0){CT.loading=false;setTimeout(()=>ctLoad(true),0);return;}const changed=!CT.st||CT.st.e!==r.e||CT.st.phase!==r.phase;CT.st=r;CT.at=Date.now();CT.skew=r.now-Date.now();CT.err='';
     if(r.plan&&!CT.plan)CT.plan={s:r.plan};

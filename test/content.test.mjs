@@ -13,6 +13,9 @@ const run=(source,content)=>{
   const ctx=vm.createContext({});ctx.window=ctx;ctx.__edictum={bootError:()=>{ctx.failed=true;}};
   if(content)vm.runInContext(content,ctx);vm.runInContext(source,ctx);return ctx;
 };
+/* the real game's script and its split, made once for the tests below */
+let REAL=null;
+const real=()=>REAL||(REAL=(()=>{const source=gameSource().match(/<script>([\s\S]*)<\/script>\s*$/)[1];return {source,split:splitContent(source)};})());
 test('catalog text preserves escapes, Unicode, templates and private predicate closures',()=>{
   const src=`(()=>{const helper=n=>n+1;const ISSUES=[{q:${JSON.stringify(LONG+'\n"quoted" \\')},t:\`${LONG}\`,req:n=>helper(n),key:${JSON.stringify(LONG)}}];const later=n=>n*2;window.result={q:ISSUES[0].q,t:ISSUES[0].t,key:ISSUES[0].key,answer:ISSUES[0].req(later(3))};})();`;
   const split=splitContent(src),a=run(src),b=run(split.code,split.full);
@@ -47,12 +50,12 @@ test('missing content stops safely before the game runs',()=>{
   assert.equal(ctx.failed,true);assert.equal(ctx.result,undefined);
 });
 test('all production predicates remain byte-for-byte unchanged by content extraction',()=>{
-  const html=gameSource(),source=html.match(/<script>([\s\S]*)<\/script>\s*$/)[1],split=splitContent(source);
+  const {source,split}=real();
   const functions=src=>{const out=[],walk=n=>{if(['FunctionExpression','ArrowFunctionExpression','FunctionDeclaration'].includes(n.type))out.push(src.slice(n.start,n.end));for(const v of Object.values(n))if(Array.isArray(v)){for(const x of v)if(x&&typeof x.type==='string')walk(x);}else if(v&&typeof v.type==='string')walk(v);};walk(parse(src,{ecmaVersion:'latest'}));return out;};
   // The outer game function contains the edited catalogs; compare its leaf functions instead.
-  /* the wrapper split-content adds (its placeholders and the files already in) and the list of where placeholders can be
-     copied to (__edictumRoots) are its own */
-  const own=s=>s.startsWith('()=>{const __edictumCore=')||s.startsWith('i=>{let s="";')||s.startsWith('y=>y&&y[0]===k')||/^function __edictumRoot/.test(s);
+  /* the wrapper split-content adds (its placeholders, the files already in and the two that hand the texts out in order)
+     and the list of where placeholders can be copied to (__edictumRoots) are its own */
+  const own=s=>s.startsWith('()=>{const __edictumCore=')||s.startsWith('i=>{let s="";')||s.startsWith('y=>y&&y[0]===k')||s.startsWith('i=>(__edictumPos=')||s==='()=>__edictumTexts[__edictumPos++]'||/^function __edictumRoot/.test(s);
   const leaves=xs=>xs.filter(s=>!s.includes('const ISSUES = [')&&!own(s));
   assert.deepEqual(leaves(functions(source)),leaves(functions(split.code)));
   assert.ok(split.count>2000,'a substantial story catalog is cached separately');
@@ -90,7 +93,7 @@ test('a file from another build is not taken: its texts would not match the numb
   assert.equal(other.ranges.main[0],1);
 });
 test('the real game: about 2,000 core texts, the edicts’ and every story’s late, and the places placeholders are copied to listed',()=>{
-  const html=gameSource(),source=html.match(/<script>([\s\S]*)<\/script>\s*$/)[1],split=splitContent(source);
+  const {source,split}=real();
   const {core,main,ws,mc,xm}=split.ranges;
   /* since 20 December 2026 prose of 30 characters or more goes too (movable), which took the core from about 400 to 2,000 */
   assert.ok(core[1]>1000&&core[1]<3000,'core texts: '+core[1]);
@@ -115,4 +118,54 @@ test('prose of 30 characters or more leaves the game, a one-word value of any le
   assert.match(r.code,/'fin'/);
   assert.doesNotMatch(r.code,/A single rate/);
   assert.match(r.code,/policy-flat-tax-for-every-citizen-rich/);
+});
+
+/* Texts handed out in order (24 December 2026): only a table's first text says its number */
+const T=n=>`Text number ${n} of this small story, long enough to go.`;
+test('a table’s texts are handed out in order, and one that may be skipped or read again keeps its number',()=>{
+  const j=n=>JSON.stringify(T(n)),src=on=>`(()=>{const on=${on};
+    const ISSUES=[{q:${j(1)},o:[${j(2)},on?${j(3)}:${j(4)},${j(5)}]},on&&${j(6)},{q:${j(7)},k:class{a=${j(8)}},z:[${j(1)},${j(9)}]}];
+    const make=()=>{const NB_ISSUES=[${j(10)},${j(11)}];return NB_ISSUES;};const first=make();
+    let TB_ISSUES=[];if(on)TB_ISSUES=[${j(12)}];
+    const WS_STORY={a:${j(13)},b:${j(2)},c:${j(14)}};const NPC_VOICE=[${j(15)}],GR_ISSUES=[...make(),${j(16)},${j(17)}];
+    window.result=JSON.stringify([ISSUES,new ISSUES[2].k().a,new ISSUES[2].k().a,first,make(),TB_ISSUES,WS_STORY,NPC_VOICE,GR_ISSUES]);})();`;
+  for(const on of [true,false]){
+    const a=splitContent(src(on));
+    assert.equal(run(a.code,a.full).result,run(src(on)).result,'the same tables as the source, '+on);
+    /* and as placeholders, each in its own place */
+    const late=run(a.code,a.content).result,all=[...a.late.main.matchAll(/Text number \d+ of this small story, long enough to go\./g)].map(m=>m[0]);
+    let back=late;all.forEach((t,i)=>{back=back.replaceAll(mark(a.ranges.main[0]+i),t);});
+    assert.equal(back.replaceAll(mark(a.ranges.ws[0]),T(13)).replaceAll(mark(a.ranges.ws[0]+1),T(14)),run(src(on)).result);
+  }
+  const {code}=splitContent(src(true));
+  assert.equal((code.match(/on\?__edictumTexts\[\d+\]:__edictumTexts\[\d+\]/g)||[]).length,1,'both sides of a condition');
+  assert.match(code,/on&&__edictumTexts\[/);assert.match(code,/a=__edictumTexts\[/,'a class reads it for every object it makes');
+  assert.match(code,/const NB_ISSUES=\[__edictumTexts\[\d+\],__edictumTexts\[\d+\]\]/,'a table in a function can be made again, or never');
+  assert.match(code,/GR_ISSUES=\[\.\.\.make\(\),__edictumAt\(\d+\),__edictumNext\(\)\]/);
+});
+test('the names that hand the texts out are the build’s own',()=>{
+  for(const n of ['__edictumPos','__edictumAt','__edictumNext'])assert.throws(()=>splitContent(`const ${n}=1;`),/Reserved content-table identifier/);
+});
+test('the real game: every table reads the same from the built code as from the source, and nearly all texts say no number',()=>{
+  const {source,split}=real(),texts=[];
+  const load=vm.createContext({});load.window=load;load.__edictum={};vm.runInContext(split.full,load);
+  texts.push(...load.__edictum.texts);for(const [,a,t] of load.__edictum.lt)t.forEach((x,i)=>{texts[a+i]=x;});
+  assert.equal(texts.length,split.count);
+  /* each table's statement, as the source has it and as the built code has it */
+  const tables=src=>{const out=new Map(),body=parse(src,{ecmaVersion:'latest'}).body;
+    const walk=b=>{for(const st of b){
+      if(st.type==='ExpressionStatement'&&st.expression.type==='CallExpression'&&st.expression.callee.body?.type==='BlockStatement')walk(st.expression.callee.body.body);
+      if(st.type==='VariableDeclaration')for(const d of st.declarations)if(d.id.type==='Identifier'&&d.init)out.set(d.id.name,src.slice(d.init.start,d.init.end));}};
+    walk(body);return out;};
+  const was=tables(source),now=tables(split.code);
+  /* run on its own: whatever else of the game it mentions is a stand-in that answers anything */
+  const any=()=>{const p=new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>'x':k===Symbol.iterator?function*(){}:k==='length'?0:p,apply:()=>p,construct:()=>p,has:()=>true});return p;};
+  const make=(code,own)=>{const p=any(),ctx=new Proxy({},{has:()=>true,get:(_,k)=>k===Symbol.unscopables?undefined:k in own?own[k]:k in globalThis?globalThis[k]:p});
+    return JSON.stringify(new Function('ctx','with(ctx){return ('+code+'\n);}')(ctx),(k,v)=>k==='reqSrc'?undefined:typeof v==='function'?'ƒ':v);};
+  let pos=0,seen=0;const own={__edictumTexts:texts,__edictumAt:i=>{pos=i+1;return texts[i];},__edictumNext:()=>texts[pos++]};
+  for(const [name,code] of now){if(name.startsWith('__edictum')||!/__edictum(Texts\[|At\(|Next\()/.test(code))continue;seen++;
+    pos=-1e9;assert.ok(make(code,own)===make(was.get(name),{}),name+' reads the same');}
+  assert.ok(seen>60,'tables compared: '+seen);
+  const n=re=>(split.code.match(re)||[]).length,next=n(/__edictumNext\(\)/g),at=n(/__edictumAt\(\d+\)/g),own1=n(/__edictumTexts\[\d+\]/g);
+  assert.ok(next>35000&&at+own1<next/100,JSON.stringify({next,at,own1}));
 });

@@ -22,7 +22,7 @@ function ppChatSideIn(o){
   const u=typeof o.u==='string'?o.u.slice(0,128):'',nm=typeof o.nm==='string'&&o.nm?o.nm.slice(0,80):'';
   if(!u||!nm)return null;
   return {u,nm,rg:typeof o.rg==='string'?o.rg.slice(0,40):'',fk:typeof o.fk==='string'&&RGC_FK_ID.test(o.fk)?o.fk:'',
-    g:Number.isInteger(o.g)&&o.g>=0&&o.g<=6?o.g:0,gn:typeof o.gn==='string'?o.gn.slice(0,40):'',d:Number.isFinite(+o.d)?Math.round(+o.d):0,up:o.up===1,npc:o.npc===1,v:o.v===1,pf:o.pf===1,oc:o.oc===1,cg:Number.isInteger(o.cg)&&o.cg>0&&o.cg<8?o.cg:0,
+    g:Number.isInteger(o.g)&&o.g>=0&&o.g<=7?o.g:0,gn:typeof o.gn==='string'?o.gn.slice(0,40):'',d:Number.isFinite(+o.d)?Math.round(+o.d):0,up:o.up===1,npc:o.npc===1,v:o.v===1,pf:o.pf===1,oc:o.oc===1,cg:Number.isInteger(o.cg)&&o.cg>0&&o.cg<8?o.cg:0,
     /* its Card Studio design: piece names only, each checked against the studio's own list when it is drawn (ppCd) */
     cd:o.cd&&typeof o.cd==='object'&&!Array.isArray(o.cd)?Object.fromEntries(['b','t','e','f','s','x','w'].filter(k=>typeof o.cd[k]==='string').map(k=>[k,o.cd[k].slice(0,20)])):null};
 }
@@ -31,7 +31,7 @@ function ppChatLineIn(v){
   if(!v||v.sys!=='pp'||v.tm!==true||v.a!=='parpari')return null;
   const A=ppChatSideIn(v.A),B=ppChatSideIn(v.B);if(!A||!B)return null;
   /* the cards in play: {c: card, w: who took it}, as the server writes them (an older pair [card, w] is read too) */
-  const c=(Array.isArray(v.c)?v.c:[]).map(x=>Array.isArray(x)?[x[0],x[1]]:x&&typeof x==='object'?[x.c,x.w]:[]).filter(x=>typeof x[0]==='string'&&/^[a-z]+[+-]$/.test(x[0])).slice(0,20).map(x=>[x[0],x[1]==='a'||x[1]==='b'?x[1]:'']);
+  const c=(Array.isArray(v.c)?v.c:[]).map(x=>Array.isArray(x)?[x[0],x[1]]:x&&typeof x==='object'?[x.c,x.w]:[]).filter(x=>typeof x[0]==='string'&&/^[a-z]+[+=-]$/.test(x[0])).slice(0,20).map(x=>[x[0],x[1]==='a'||x[1]==='b'?x[1]:'']);
   const sc=Array.isArray(v.sc)?v.sc.slice(0,2).map(n=>Math.max(0,Math.floor(+n||0))):[0,0];
   /* the match's theme (docs/par-pari.md › Themes): a name of letters only, drawn only if the rules know it */
   return {m:typeof v.m==='string'?v.m.slice(0,40):'',w:Number.isInteger(v.w)?v.w:0,th:typeof v.th==='string'&&/^[a-z]{2,16}$/.test(v.th)?v.th:'',A,B,c,sc:[sc[0]||0,sc[1]||0],win:v.win==='a'||v.win==='b'?v.win:'',...(v.ch===1?{ch:1}:{}),...(v.rvg===1?{rv:1}:{})};
@@ -40,16 +40,17 @@ function ppChatLineIn(v){
 rgcLineOf=(f=>function(d,w){const o=f.apply(this,arguments);
   try{if(w==='pp'&&o){const P=ppChatLineIn(d.data()||{});if(P){o.sys='pp';o.pp=P;for(const S of [P.A,P.B])if(S.fk)rgcFl({fk:S.fk});}}}catch(e){}
   return o;})(rgcLineOf);
-/* Par Pari's shout-outs (docs/par-pari.md › Shout-outs; functions/parpari.js ppShouts and ppBoardTick): a promotion to
-   Vellum or above, told in the nation's region's chat, and a season's champions and the Regional Cup's winner, told
-   there and in the Par Pari chat: {a 'parpari', nm 'Par Pari', x: the words, sys 'pps', tm, k: up, champ or cup}.
-   Drawn as a system line of Par Pari's, with a link to the page. */
+/* Par Pari's shout-outs (docs/par-pari.md › Shout-outs; functions/parpari.js ppShouts and ppBoardTick), told in the Par
+   Pari chat: a promotion to Vellum or above, a season's champions and the Regional Cup's winner: {a 'parpari', nm 'Par
+   Pari', x: the words, sys 'pps', tm, k: up, champ or cup}. Drawn as a system line of Par Pari's, with a link to the
+   page. */
 const PP_SHOUT_K={up:'Promotion',champ:'Champions',cup:'Regional Cup'};
-/* upsets are told no more (the owner, 23 December 2026). The lines written before then stay with the server for up to
-   30 days, so a region's chat leaves them out as it hears them: not drawn, not counted (ids: functions/parpari.js, shoutId) */
-rgcHear=(f=>function(reg,qs,wide){return f.call(this,reg,{docs:qs.docs.filter(d=>!/^ppsupset/.test(d.id))},wide);})(rgcHear);
+/* nothing of Par Pari's is told in a region's chat any more (the owner, 24 December 2026; upsets nowhere since the 23rd).
+   The lines written there before then stay with the server for up to 30 days, so a region's chat leaves them out as it
+   hears them: not drawn, not counted */
+rgcHear=(f=>function(reg,qs,wide){return f.call(this,reg,{docs:qs.docs.filter(d=>{const v=d.data()||{};return !(v.sys==='pps'&&v.a==='parpari');})},wide);})(rgcHear);
 rgcLineOf=(f=>function(d,w){const o=f.apply(this,arguments);
-  try{const v=o&&!o.sys?d.data()||{}:null;if(v&&v.sys==='pps'&&v.tm===true&&v.a==='parpari'&&PP_SHOUT_K[v.k]&&(!w||w==='pp')){o.sys='pps';o.ppk=v.k;}}catch(e){}
+  try{const v=w==='pp'&&o&&!o.sys?d.data()||{}:null;if(v&&v.sys==='pps'&&v.tm===true&&v.a==='parpari'&&PP_SHOUT_K[v.k]){o.sys='pps';o.ppk=v.k;}}catch(e){}
   return o;})(rgcLineOf);
 /* an answer to a result or a shout-out names Par Pari, never the Edictum team */
 rgcName=(f=>function(m){return m&&(m.sys==='pp'||m.sys==='pps')?'Par Pari':f.apply(this,arguments);})(rgcName);
@@ -77,7 +78,7 @@ function ppChatSide(S,k,win){
     +`<span class="ppc-who">${nm}${S.v?`<span class="prc-vic" role="img" aria-label="Victor of the First Games" title="Victor of the First Games">${S.cg&2&&pclMark('laurel')||PP_CHAT_LAUREL}</span>`:''}${S.pf?`<span class="pru-sw" role="img" aria-label="First through the Gate" title="First through the Gate: Porphyry in the preseason">${S.cg&1&&pclMark('sword')||PP_CHAT_SWORD}</span>`:''}${S.oc?`<span class="pro-ol" role="img" aria-label="Olive wreath" title="The olive wreath: Porphyry in Season II">${S.cg&4&&pclMark('olive')||PRO_OLIVE}</span>`:''}${R?`<span class="ppc-rg" data-no-tr="">${esc(R.name)}</span>`:S.npc?'<span class="ppc-rg">A computer nation</span>':''}`
     +`<span class="ppc-gd"><span class="ppc-gn">${esc(S.gn)}</span> · <span class="ppc-d${S.d>0?' up':S.d<0?' down':''}">${ppChatSeals(S.d)}</span> <span class="ppc-sl">Seals</span></span></span></div>`;
 }
-/* the cards in play, each coloured by the edge of its kind (gold, red, purple) and marked toward the side that took it */
+/* the cards in play, each coloured by the edge of its kind (gold, red, purple, blue for a Middle card) and marked toward the side that took it */
 function ppChatChips(P,L){
   if(!P||!L.c.length)return '';
   return `<ul class="ppc-chips" aria-label="The cards in play">${L.c.map(([id,w])=>{const c=P.ppCard(id);if(!c)return '';

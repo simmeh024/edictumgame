@@ -603,8 +603,8 @@ dmStampN=(f=>function(n,lm,t){
 shopFineryHTML=(f=>function(n){
   let h=f.apply(this,arguments);
   try{const at=h.indexOf('<div class="cz-grid cz-g-cd">');if(at<0)return h;const end=czElEnd(h,at);if(end<0)return h;
-    let art='';try{art=shopArt('cd-em-row',n);}catch(e){art='';}
-    h=h.slice(0,end-6)+czTile('cd','cd-em-row',cz(n).cd,czMine().has('cd-em-row'),false,art,UNLOCKS['cd-em-row'].n)+h.slice(end-6);}catch(e){}
+    const art=()=>{try{return shopArt('cd-em-row',n);}catch(e){return '';}};
+    h=h.slice(0,end-6)+czPart(CZ_SEC_OF.card,()=>czTile('cd','cd-em-row',cz(n).cd,czMine().has('cd-em-row'),false,art,UNLOCKS['cd-em-row'].n))+h.slice(end-6);}catch(e){}
   return h;})(shopFineryHTML);
 czStampArt=(f=>function(s){return s==='s-em-noted'?'<span class="cz-enx cz-enx-emn">Noted · F.O.</span>':f.apply(this,arguments);})(czStampArt);
 /* honours */

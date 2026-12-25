@@ -876,7 +876,7 @@ function mfxHoverDraw(f,g,dt,rm){
   f.hovA=rm?1:Math.min(1,f.hovA+dt/0.12);f.prevA=rm?0:Math.max(0,f.prevA-dt/0.18);
   if(!(f.hov>=0)&&!(f.prev>=0&&f.prevA>0))return;
   g.setTransform(f.dpr*f.s,0,0,f.dpr*f.s,f.dpr*f.ox,f.dpr*f.oy);g.lineJoin='round';
-  const one=(c,a)=>{if(a<=0)return;g.beginPath();hexPath(g,c,HEX_R);g.globalAlpha=0.2*a;g.fillStyle=f.col.sheet;g.fill();g.globalAlpha=a;g.lineWidth=1.7/f.s;g.strokeStyle=f.col.ink;g.stroke();};
+  const one=(c,a)=>{if(a<=0)return;g.beginPath();for(const x of pkmHover(f.cv,c))hexPath(g,x,HEX_R);g.globalAlpha=0.2*a;g.fillStyle=f.col.sheet;g.fill();g.globalAlpha=a;g.lineWidth=1.7/f.s;g.strokeStyle=f.col.ink;g.stroke();};
   if(f.prev>=0&&f.prev!==f.hov)one(f.prev,f.prevA);if(f.hov>=0)one(f.hov,1-(1-f.hovA)*(1-f.hovA));
   g.globalAlpha=1;g.setTransform(f.dpr,0,0,f.dpr,0,0);
 }

@@ -37,7 +37,7 @@ test('every piece is registered with its kind and its name, told about on the pa
   const say = cut('const SHP_SAY=', '\n};');
   for (const id of Object.keys(KINDS).filter(id => !['e-cloche', 't-secondhelping'].includes(id))) /* an emblem says its charge’s, an epithet its own */ assert.ok(new RegExp(`['{,]${id}':['"]`).test(say), `${id}: its line`);
   for (const w of ["if(shopOwns('banqpack'))out.push(...SHOP_IDS.banqpack);", "p==='banqpack'?shopSqWorn(n,c):", "banqpack:'the State Banquet Pack'", "banqpack:'State Banquet Pack'"]) assert.ok(src.includes(w), w);
-  assert.match(src, /const SHOP_ORDER=\[[^\]]*'banqpack'/); assert.match(src, /const SHOP_PRODUCTS=\[[^\]]*'floatpack','banqpack'\]/, 'last of the products, so no index moves');
+  assert.match(src, /const SHOP_ORDER=\[[^\]]*'banqpack'/); assert.match(src, /const SHOP_PRODUCTS=\[[^\]]*'floatpack','banqpack',/, 'after every older product, so no index moves');
 });
 
 test('each piece is drawn: its hooks, its styles, and the painted pictures in a lazy page of their own', () => {

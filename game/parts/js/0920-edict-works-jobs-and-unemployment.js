@@ -373,7 +373,7 @@ const PT_SHOP={h20:'rp-crest',h21:'rp-jadetail',w11:'rp-quetzal',w12:'rp-jaguar'
 const PT_SHOP_BY=Object.fromEntries(Object.entries(PT_SHOP).map(([k,v])=>[v,k]));
 /* the pack a Shop piece comes in, its name, and whether it is on sale now (the Identity Card Pack's pieces also come with
    the Founder's Package; the Black Friday Pack and the Founder's Package sell until their dates) */
-const PT_PACK_N={banqpack:'State Banquet Pack',floatpack:'Floating World Pack',medpack:'Medieval Pack',retropack:'Retro Pack',sagapack:'Saga Pack',winterpack:'Winter Pack',founder:'Founder’s Package',idpack:'Identity Card Pack',bfpack:'Black Friday Pack',orpack:'Old Republic Pack',sailpack:'Age of Sail Pack',cbpack:'Central Bank Pack',tulippack:'Tulip Mania Pack',cartopack:'Cartographer’s Pack',embpack:'Embassy Stationery',mayapack:'Mayan Pack',afripack:'African Kingdoms Pack',sparpack:'Spartan Pack',valpack:'Valentine’s Pack'};
+const PT_PACK_N={glasspack:'Stained Glass Pack',banqpack:'State Banquet Pack',floatpack:'Floating World Pack',medpack:'Medieval Pack',retropack:'Retro Pack',sagapack:'Saga Pack',winterpack:'Winter Pack',founder:'Founder’s Package',idpack:'Identity Card Pack',bfpack:'Black Friday Pack',orpack:'Old Republic Pack',sailpack:'Age of Sail Pack',cbpack:'Central Bank Pack',tulippack:'Tulip Mania Pack',cartopack:'Cartographer’s Pack',embpack:'Embassy Stationery',mayapack:'Mayan Pack',afripack:'African Kingdoms Pack',sparpack:'Spartan Pack',valpack:'Valentine’s Pack'};
 const ptPackOf=id=>{const u=PT_SHOP[id]&&UNLOCKS[PT_SHOP[id]];return (u&&u.src)||'';};
 const ptPackFrom=p=>(typeof SHOP_FROM==='object'&&SHOP_FROM[p])||('the '+(PT_PACK_N[p]||'Shop'));
 function ptPackSells(p){if(typeof shopSells!=='function'||!p)return false;if(p==='bfpack')return shopSells(p)&&shopNow()<shopBfUntil();if(p==='founder')return shopSells(p)&&shopNow()<shopUntil();
@@ -1265,6 +1265,7 @@ function ptShopWarn(ids){const by=new Map();for(const id of ids){const p=ptPackO
 function ptStepTo(n,k,v,d){const m=k==='r'?PT_RING_N.length:PT_ROW_BY[k][2].length;let x=v;for(let i=0;i<m;i++){x=(x+d+m)%m;if(ptOffered(n,k+x))return x;}return v;}
 const ptLc=s=>s.charAt(0).toLowerCase()+s.slice(1);
 function ptCzSec(n){
+  if(CZ.sec!=='r')return czShell('r','pt-czsec','VI','Portraits');
   const cab=cabOf(n),who=PT.who=PT.who==='lead'||(!ptIsMy(PT.who)&&cab[PT.who])||ptMyOf(n,PT.who)?PT.who:'lead',cur=ptCur(n,who),s=ptSitter(n,who),L=ptShown(n,who,cur),base=ptBase(s.seed),code=ptCodeOf(n),dirty=!!PT.dr[who];
   const people=[['lead',n.leader||'Leader']].concat(PF_KEYS.map(pf=>[pf,cvDept(pf)]));
   const whoRow=`<div class="pt-who" role="group" aria-label="Whose portrait">${people.map(([k,l])=>{const m=k==='lead'?null:cab[k];if(k!=='lead'&&!m)return `<button type="button" class="pt-p" disabled style="--pc:var(--cv-${k})">${cvMed({cls:'cv-med-s',vac:1})}<span>${esc(l)}</span><small>Vacant</small></button>`;

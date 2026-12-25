@@ -98,13 +98,16 @@ for (let k = 0; k < 2; k++) {
   let w = 1180; // a new width each time it is counted
   const r2 = await drawn(() => page.setViewportSize({ width: w--, height: 820 }), 1000);
   check('a new size draws it again', r2.n >= 1, r2);
-  const sz = await page.evaluate(() => { const c = document.querySelector('canvas.map-cv[data-map="main"]'); return [c._sz, c.clientWidth + 'x' + c.clientHeight]; });
-  check('drawn at the size it has', sz[0] === sz[1], sz);
-  /* A new size can be followed by a second layout, the page settling around the new width, which resizes the canvas
-     again a moment later and so draws it again (the ResizeObserver's own picture, with no change to the page). On a
-     slow CI machine that picture landed after the second above and was counted here as {n:1, ch:0} (23 November 2026).
-     So the map is first let come to rest: no picture for 600 ms. */
+  /* A new size is followed by a second layout: the map has its new width at once and its new height a moment later (the
+     window's resize waits 120 ms), and each is drawn on the next frame (the ResizeObserver's own picture, with no change to
+     the page). On a slow machine that takes seconds. Read a second after the new size, the picture had the old height still
+     (CI, 24 December 2026: 768x668 drawn, 768x588 on the page), and it was counted below as {n:1, ch:0} (23 November 2026).
+     So the picture is given the time to have the map's size, and the map is then let come to rest: no picture for 600 ms. */
+  const size = () => page.evaluate(() => { const c = document.querySelector('canvas.map-cv[data-map="main"]'); return [c._sz, c.clientWidth + 'x' + c.clientHeight]; });
+  await until(async () => { const z = await size(); return z[0] === z[1]; }, 15000);
   await until(async () => { const a = await draws(); await sleep(600); return a === await draws(); }, 8000);
+  const sz = await size();
+  check('drawn at the size it has', sz[0] === sz[1], sz);
   const r3 = await drawn(async () => {}, 1000);
   check('and then left alone', r3.n <= r3.ch, r3);
 }

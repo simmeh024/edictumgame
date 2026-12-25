@@ -295,14 +295,14 @@ document.addEventListener('submit',e=>{const f=e.target;if(!f)return;if(f.datase
      cleared. A count that does not fit is tried with one and two fewer (the panel says how many fit).
    - Borders follow the land: a step into hills or mountains, over a river or across a strait costs more
      (prvSgGraph), so lines bend along ranges, rivers and coasts. The record keeps only seats, so a plan's borders are
-     saved as hand-moved hexes (P.x) wherever they differ from the nearest seat. A plan needing more than PRV_MAXX of
+     saved as hand-moved hexes (P.x) wherever they differ from the nearest seat. A plan needing more than PRV_SG_X of
      them is drawn plainer: first without the evening out, then by the nearest seat alone (plan.plain says which).
    - Try another draws again with a new seed: other cities, hosts and seats among the near-best.
    Every plan passes prvCheck before it is offered.
    Growing (idea 21): n.prm {s,t} (the private half: src/shim.js NX_KEYS) keeps the most divisions the land has ever had
    room for (s) and when that last grew (t). The bell tells of a new step once, for PRV_SG_AGE, while there is still room;
    the first step a record meets (provinces just switched on, or this build's first save) is kept without a word. */
-const PRV_SG_ISLE=6,PRV_SG_AGE=14*DAY,PRV_SG_IT=24,PRV_SG_BAL=0.04;
+const PRV_SG_X=400,PRV_SG_ISLE=6,PRV_SG_AGE=14*DAY,PRV_SG_IT=24,PRV_SG_BAL=0.04;
 const PRV_SG_BY=[['land','Land'],['people','People'],['cities','Cities']],PRV_SG_MODE=[['add','Add to my map'],['redraw','Redraw everything']];
 /* the cost of a step between two adjacent hexes of the nation: hills and mountains, and a river between them, cost more */
 function prvSgCost(a,b,R){
@@ -389,12 +389,13 @@ function prvSgBalance(C,seeds,mv,bal){
   return best;
 }
 /* the plan's record: give every cell the id it should have, as a hand-moved hex wherever the nearest seat would put it
-   elsewhere (keep: the hand-moved hexes kept from before). False when more than PRV_MAXX would be needed */
+   elsewhere (keep: the hand-moved hexes kept from before). False when the record would hold more than PRV_SG_X, which
+   leaves room to move borders by hand afterwards (PRV_MAXX) */
 function prvSgFix(C,P2,want,keep){
   P2.x=Object.assign({},keep||{});const D=prvNatWith(C.T,C.i,P2);
   C.G.cells.forEach((c,k)=>{const w=want[k];if(!(w>0))return;const p=prvOfCell(D,c);if(!p||p.id===w||p.src.includes(c))return;const q=D.byId.get(w);if(!q||q.dorm)return;P2.x[c]=w;});
   for(const key of Object.keys(P2.x)){const c=+key,k=C.G.ix.get(c);if(k===undefined||want[k]===P2.x[key])continue;if(keep&&keep[key]===P2.x[key])continue;delete P2.x[key];}
-  return Object.keys(P2.x).length<=PRV_MAXX;
+  return Object.keys(P2.x).length<=PRV_SG_X;
 }
 /* a name for a new division: from the city at its seat, if any */
 function prvSgName(C,P2,c){const ct=C.cities.find(x=>x.c===c);return prvNameIdea(C.n,c,P2,ct?ct.nm:'');}
@@ -570,7 +571,7 @@ function prvSgHTML(n,N){
     else for(const x of I.merged||[])lines.push(`${nm(x)} merges into ${esc(x.into)}${x.g?`; its ${esc(prvLow(prvLtOf(n,(n.prov.l||[]).find(v=>v.id===x.id))))}, ${esc(x.g)}, steps down`:''}.`);
     if(I.ended.length)lines.push(`${prvSgFew(I.ended.map(nm))} ${I.ended.length===1?'ends':'end'}${I.ended.some(x=>x.g)?`; ${prvSgFew(I.ended.filter(x=>x.g).map(x=>esc(x.g)))} ${I.ended.filter(x=>x.g).length===1?'steps':'step'} down`:''}.`);
     if(v.mode==='redraw'&&(I.hand||I.old))lines.push(`This clears ${[I.hand?(I.hand===1?'one hex':I.hand+' hexes')+' placed by hand or by an earlier plan':'',I.old?(I.old===1?'one old seat':I.old+' old seats'):''].filter(Boolean).join(' and ')}.`);
-    if(v.plain)lines.push(v.plain>=2?`Here the borders follow the nearest seat: following hills and rivers would need more than ${PRV_MAXX} hexes moved by hand.`:`The sizes are left uneven here: evening them out would need more than ${PRV_MAXX} hexes moved by hand.`);
+    if(v.plain)lines.push(v.plain>=2?`Here the borders follow the nearest seat: following hills and rivers would need more than ${PRV_SG_X} hexes moved by hand.`:`The sizes are left uneven here: evening them out would need more than ${PRV_SG_X} hexes moved by hand.`);
     const rl=I.added.length&&typeof prvpRuleWords==='function'?prvpRuleWords(n):[];if(rl.length)lines.push(`By your rules for new ${esc(t2)}: ${esc(rl.join(', '))}.`);
     try{const pk=Math.max(n.prpk||0,n.prov.l.length),gain=prvCredits({prpk:Math.max(pk,v.P.l.length),prov:{on:1,l:[]}})-prvCredits({prpk:pk,prov:{on:1,l:[]}});if(gain>0)lines.push(`${gain} land credits come with ${I.added.length===1?'it':'them'}.`);}catch(e){}
   }

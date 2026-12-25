@@ -344,9 +344,17 @@ function releaseHex(c,T){
 /* the patches of a nation's land in T: cell → patch number, for the hexes nation j owns, joined edge to edge */
 function landPatches(T,j){
   const own=new Set(),id=new Map();if(j===undefined)return id;
-  for(let c=0;c<MAP.N;c++)if(T.owner[c]===j)own.add(c);
+  for(const c of ownCells(T,j))own.add(c);
   let k=0;for(const c of own){if(id.has(c))continue;const st=[c];id.set(c,k);while(st.length){const x=st.pop();for(let d=0;d<6;d++){const y=MAP.nbr[x*6+d];if(y>=0&&own.has(y)&&!id.has(y)){id.set(y,k);st.push(y);}}}k++;}
   return id;
+}
+/* the hexes nation i holds in T, in the map's own order: every nation's are listed in one pass over the map and kept with
+   T (a change of land makes a new T), so a page that asks for many nations, or often, does not walk the map each time.
+   The list is shared: a caller that changes it takes a copy */
+const OWN_CELLS=new WeakMap();
+function ownCells(T,i){
+  let m=OWN_CELLS.get(T);if(!m){m=[];for(let c=0;c<MAP.N;c++){const o=T.owner[c];if(o>=0)(m[o]||(m[o]=[])).push(c);}OWN_CELLS.set(T,m);}
+  return i>=0&&m[i]||[];
 }
 /* the hexes held for a trip (n.xph), for the claims still on record as they were when it set out */
 function xpHeld(n){const on=new Set(((n&&n.claims)||[]).map(e=>e&&e.c+'|'+e.t));return new Set(((n&&n.xph)||[]).filter(h=>h&&on.has(h.c+'|'+h.t)).map(h=>h.c));}

@@ -143,7 +143,7 @@ test('a friendly match with no ranked match left; none left today; the nation of
   const h = O.m.view(); assert.doesNotMatch(h, /data-prp="fr"/); assert.doesNotMatch(h, /data-prp="rv"/); assert.match(h, /<span class="prl-act prl-no">Your ally<\/span>/);
 });
 
-test('the revenge: beside a match lost, over the three themes, sent with the match; gone once taken; on the result of a match just lost', async () => {
+test('the revenge: beside a match lost, over the four themes, sent with the match; gone once taken; on the result of a match just lost', async () => {
   const won = matchOf(TH, { id: 'r1', rv: 1, sc: 1 }); won.A.d = 24;
   const P = page({ ppState: state({ matches: [row(), row({ id: 'm2', role: 'b', d: -9 }), row({ id: 'm3', res: 'w', av: undefined }), row({ id: 'm4', fr: 1, av: undefined, d: 0 }), row({ id: 'm5', rv: 1, role: 'b', res: 'w', av: undefined })] }),
     ppPlay: { match: won, me: { ...state().me, s: 164, tickets: 6, rv: 0 }, offer: OFFER } });
@@ -154,7 +154,7 @@ test('the revenge: beside a match lost, over the three themes, sent with the mat
   P.click('rv', { id: 'm3' }); assert.equal(P.PRP.ch, null, 'a match won');
   P.click('rv', { id: 'm1' }); assert.equal(P.PRP.ch.k, 'rv'); h = P.m.view();
   assert.match(h, /aria-label="Your revenge"/); assert.match(h, /Your revenge: <b data-no-tr="">Bland<\/b>/); assert.match(h, /It beat you <b>3–1<\/b> in the Legion\./); assert.match(h, /Choose the theme of your revenge/);
-  P.click('th', { k: 'market' }); assert.equal(P.PRP.th, '', 'one of the three offered, as in any ranked match'); P.click('th', { k: TH }); P.click('pick', { i: '1' }); P.click('pick', { i: '3' }); h = P.m.view();
+  P.click('th', { k: 'market' }); assert.equal(P.PRP.th, '', 'one of the four offered, as in any ranked match'); P.click('th', { k: TH }); P.click('pick', { i: '1' }); P.click('pick', { i: '3' }); h = P.m.view();
   assert.match(h, /Take revenge on <b data-no-tr="">Bland<\/b> in the Legion with <b>/); assert.match(h, /data-prp="play">Take revenge</);
   P.click('play'); await tick();
   assert.deepEqual(P.calls.find(x => x.op === 'ppPlay'), { op: 'ppPlay', th: TH, p: [1, 3], foe: 'x', rv: 'm1' });

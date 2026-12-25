@@ -124,11 +124,11 @@ const AS_KD={cr:'Creatures',pl:'Plants',sk:'Sky',se:'Sea',bu:'Places',to:'Tools 
 const AS_KIND={};
 for(const [kd,ks] of Object.entries({
   cr:'lion eagle owl fish stag bee dove elephant horse wolf bear bull swan tortoise cockerel hare phoenix snail nest hive',
-  pl:'sheaf tree rose fleur acorn grapes pine lotus palm thistle olive cactus cornucopia',
+  pl:'sheaf tree rose fleur acorn grapes pine lotus palm thistle olive cactus cornucopia vpalm',
   sk:'star sun moon moonchart willowstar comet rainbow planet cloud dipper gerald',
-  se:'ship anchor helm lighthouse escallop pearl compass spyglass',
+  se:'ship anchor helm lighthouse escallop pearl compass spyglass trident',
   bu:'tower mount portcullis windmill skyline milestone signpost portico amphi keyarch volcano',
-  to:'hammer key sword axe mace maul spade pickaxe anvil plough cartwheel bow scales hourglass goldpan horseshoe'}))for(const k of ks.split(' '))AS_KIND['c-'+k]=kd;
+  to:'hammer key sword axe mace maul spade pickaxe anvil plough cartwheel bow scales hourglass goldpan horseshoe rudis sica'}))for(const k of ks.split(' '))AS_KIND['c-'+k]=kd;
 const asKd=k=>AS_KIND[k]||'th';
 const asNorm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’']/g,'').toLowerCase();
 function asTileAttr(f,k){

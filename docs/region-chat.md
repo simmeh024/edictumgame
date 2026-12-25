@@ -181,6 +181,10 @@ A live chat for each region: the nations of a region talk to each other in short
   reads "Par Pari chat" (`rc:pp:<line>`). No Colloquium proclamation goes there (`ccChats`), so it stays on its topic.
 - Colour: porphyry (`#6a2c8e`, white ink; dark theme `#c9a3f0` on `#1e0b2a`).
 
+The Assembly writes three lines of its own in a region's chat for the vote on its symbols (`a` 'assembly', `sys` 'sym', `tm`;
+docs/region-symbols.md): the Delegate asks for suggestions, a vote opened, its result. The page draws them as cards
+(game/lazy/regsym.js), and adds a last call of its own for a member who has not voted; nothing is stored for that one.
+
 ## Spanish chat (19 Dec 2026)
 
 - **The Español tab**, after Français: `rchat/es/chat`, the French chat's twin for the nations that play in Spanish.
@@ -408,6 +412,16 @@ opens its category's list first. The probe's `G.CHAT()` gives `cats`, `flat` and
   so a refused listener tries again after 3, 6, 12 and then every 30 seconds. The last line read is kept per region
   in `localStorage` (`edictum.rgc.<region>`). The settings are `dmx.rc` (0: chat off) and `dmx.rcn` (0: no mention
   notice) in the private half of the record.
+- Opening quickly (24 Dec 2026, `game/parts/js/2026-12-13-chat-load-fast.js`): a chat opens on the lines last heard of it,
+  and the server's answer takes their place. The page keeps up to 60 chats (`RGC_KEPT`). The browser keeps the newest 30
+  lines of the last 12 open chats (regions, World, French, Spanish, Par Pari) in IndexedDB `edictum-cache`, kv `rgc:lines`,
+  for this account in this region alone, written at most every 4 seconds; the Ambassadors', Council and Mentors' chats are
+  never kept on the device. Kept lines older than 30 days are not shown. The first, short answer (20 lines) keeps the kept
+  lines above it only when the two meet; otherwise only the server's stand. A chat still on kept lines after 1.5 seconds is
+  drawn paler until the server answers: until then a line removed meanwhile can still show. In the list of regions, the
+  region the pointer rests on is read ahead once (20 reads; not with the data saver on). An answer for another tab redraws
+  the head, the tabs and the foot only, and an answer that changes nothing leaves the list as it is. Dates and times come
+  from formatters that are kept (`fmtWith`), not made again for each line.
 
 ## Costs
 
@@ -455,6 +469,8 @@ repo's `firestore.indexes.json` leaves TTL out, so deploys leave the policy alon
   its count and the Chat button's; the writer's flag, name and region; drafts per chat; @, the notice and the bell; answers,
   reactions, a report and its removal; the admin portal's world chat and the team's line; the setting; `#chat/world` and a
   guest on a phone.
+- `test/chat-load-fast.test.mjs` (in `test:fx`): the answer in two steps, the kept lines (joined, with a gap, per account,
+  never for the closed chats), the redraws left out and the reading ahead.
 - `test/region-chat-e2e.mjs` (`npm run test:region-chat`, CI suite "Region chat"): the button and drawer, two
   players writing, the count, the mention notice, runs and dividers, guests, the menu, reporting and removal from the
   Reports queue, blocking and unblocking, deleting, staff removal, a phone, and the setting; words in the nation's own

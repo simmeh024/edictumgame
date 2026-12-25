@@ -50,6 +50,8 @@
 .dm-wax.ls-s-amethyst{background:var(--pc-amethyst,radial-gradient(circle,#a35fdc 52%,#d9a23a 54%)) center/100% 100% no-repeat}
 .dm-wax.ls-s-lapis{background:var(--pc-lapis,radial-gradient(circle,#1f3f9a 58%,#d9a23a 60%)) center/100% 100% no-repeat}
 :is(.cz-g-ls,.prc-seal,.cz-nw) .dm-wax.pcl-wax{width:36px;height:36px}
+/* the postage: a stamp of its own, its holes drawn with it */
+.dm-pm.pcl-post .dm-pm-st{width:47px;height:37.3px;padding:0;background:none}.dm-pm.pcl-post .dm-pm-st svg{display:block;width:100%;height:100%}
 /* the epithets on the cards above keep their gold */
 .hero:is(.cd-armoury,.cd-goldenhouse,.cd-treasurenight) .hero-name :is(.hero-ep,.cz-ep){color:#ffd98a}
 /* two of the stamps take a lighter ink on a dark page */

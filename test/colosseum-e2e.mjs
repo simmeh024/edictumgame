@@ -4,9 +4,9 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // Par Pari's Season I crates in the browser, on the page as built, with no Firestore (a local game): every one of the
-// thirty Colosseum pieces drawn by the game's own code as its crate shows it, with nothing undefined; the two colours
+// thirty-six Colosseum pieces drawn by the game's own code as its crate shows it, with nothing undefined; the two colours
 // locked in Settings, with the crate that gives them, until their crate is opened, then offered there; the nation
-// wearing the rest; and the Obsidian achievement, secret, earned with the Victor's crate. A picture of all thirty
+// wearing the rest; and the Obsidian achievement, secret, earned with the Victor's crate. A picture of all of them
 // (test/out/colosseum-<tag>-gallery.png) and of the nation wearing them. Light on a desktop, dark on a phone. Opening a
 // crate on the Par Pari page, with the server, is in test/par-pari-e2e.mjs.
 //   python3 build.py && node test/colosseum-e2e.mjs
@@ -44,15 +44,17 @@ for (const [theme, viewport, tag] of [['light', { width: 1280, height: 900 }, 'd
   for (let k = 0; k < 40 && !(await page.evaluate(() => (window.__game.S.nation.cities || []).length > 0)); k++) await sleep(150);
   await page.evaluate(() => { const G = window.__game, n = G.clone(G.S.nation); delete n.onb; G.commit(n); G.render(); location.hash = '#nation'; }); await sleep(300);
 
-  /* before any crate: none of the thirty is the nation's, and each says which crate gives it */
+  /* before any crate: none of the thirty-six is the nation's, and each says which crate gives it */
   const shut = await page.evaluate(() => { const X = window.EDICTUM_PROBE.ppc, mine = new Set(X.czMine()); return { held: X.PPC_IDS.filter(id => mine.has(id)), how: X.unlockHow('t-spectator'), vic: X.unlockHow('pn-colosseum'), bits: X.ppcBits(window.__game.S.nation) }; });
-  check(`${tag}: before any crate, none of the thirty is the nation’s`, shut.held.length === 0 && shut.bits === 0, shut.held);
+  check(`${tag}: before any crate, none of the thirty-six is the nation’s`, shut.held.length === 0 && shut.bits === 0, shut.held);
   check(`${tag}: and each says which crate gives it`, shut.how === 'From the Tessera crate of Par Pari’s Season I, for reaching Parchment in it.' && /the Victor crate of Par Pari’s Season I, for reaching Porphyry in it/.test(shut.vic), shut);
   await page.evaluate(() => { const G = window.__game; G.S.view = 'settings'; G.render(); }); await sleep(500);
   const lockedAcc = await page.evaluate(() => { const e = document.getElementById('cz-acc-sand'); return e ? { locked: e.classList.contains('locked'), how: (e.querySelector('.cz-how') || {}).textContent || '' } : null; });
   check(`${tag}: Settings shows Arena Sand locked, with its crate`, !!lockedAcc && lockedAcc.locked && /Tessera crate/.test(lockedAcc.how), lockedAcc);
 
-  /* every piece, as the crate shows it, and the parts of each drawn by the game's own hooks */
+  /* every piece, as the crate shows it, and the parts of each drawn by the game's own hooks; the Sea Battle's drawings come
+     with the lazy pcart.js, and until then a plain stand-in shows */
+  await page.waitForFunction(() => window.EDICTUM_PROBE.pcl.art(1), null, { timeout: 15000 });
   const art = await page.evaluate(() => {
     const X = window.EDICTUM_PROBE.ppc, n = window.__game.S.nation, safe = f => { try { return f(); } catch (e) { return 'ERR ' + e.message; } }, o = {};
     for (const id of X.PPC_IDS) o[id] = safe(() => X.ppcFig(id, n));
@@ -62,14 +64,17 @@ for (const [theme, viewport, tag] of [['light', { width: 1280, height: 900 }, 'd
     o.$arcade = safe(() => X.framed('f-arcade', X.flag(n.flag || {}))); o.$arcades = safe(() => X.pat('p-arcades', 7)); o.$net = safe(() => X.pat('p-retiarius', 7));
     o.$ludi = safe(() => X.stamp('s-ludi', n)); o.$sand = safe(() => X.land(n, { big: 1, te: 'te-sand', tb: 'tb-podium' }));
     o.$plain = safe(() => X.land(n, { big: 1 })); o.$te = safe(() => X.land(n, { big: 1, te: 'te-sand' })); o.$tb = safe(() => X.land(n, { big: 1, tb: 'tb-podium' }));
+    /* the Sea Battle's: the plain arms with the ram on them, the trident, the ships in two sizes, the rolling water */
+    o.$ram = safe(() => X.arms({ ...a, s: 'ram' })); o.$ram2 = safe(() => X.arms({ ...a, s: 'ram', c: 'c-trident', ct: 'or' })); o.$roll = safe(() => X.land(n, { big: 1, tb: 'tb-rollwater' })); o.$ships = safe(() => X.pat('p-warships', 7)); o.$etri = safe(() => X.flag({ ...(n.flag || {}), e: 'e-trident' }));
     o.$wax = safe(() => X.wax(n, 'ls-s-laurel')); o.$lion = safe(() => X.post(n, 'lm-lion', Date.now())); o.$ave = safe(() => X.sign(n, 'lg-s-ave'));
     return o;
   });
   const bad = Object.entries(art).filter(([, v]) => typeof v !== 'string' || !v || /^ERR |undefined|NaN/.test(v)).map(([k, v]) => k + ': ' + String(v).slice(0, 120));
-  check(`${tag}: all thirty pieces draw, with nothing undefined`, !bad.length, bad);
+  check(`${tag}: all thirty-six pieces draw, with nothing undefined`, !bad.length, bad);
   check(`${tag}: the parmula’s bronze rim, the murmillo’s grille and the palm on the arms`, art.$parmula.includes('M7,16Q50,2 93,16V104Q50,118 7,104Z') && /evenodd/.test(art.$murmillo) && (art.$palm.match(/M[\d.]+,[\d.]+L/g) || []).length > 12, art.$parmula.slice(0, 120));
   check(`${tag}: the awning, the arcade frame, the storeys and the net`, art.$velarium !== art.$eflag && art.$arcade.length > art.$eflag.length && /<pattern/.test(art.$arcades) && /scale\(-2\.44,2\.44\)/.test(art.$net) && (art.$net.match(/Q[\d.-]+,[\d.-]+ /g) || []).length > 40, art.$arcade.slice(0, 120));
   check(`${tag}: the land in raked sand, and its border the podium wall, as Customise and the crate draw them`, art.$te !== art.$plain && art.$te.includes('#e6c684') && /A[\d.]+,[\d.]+ 0 0 1/.test(art.$te) && art.$tb !== art.$plain && art.$tb.includes('#fbf4e2') && art.$tb.includes('#4a3826'), { te: art.$te.length, tb: art.$tb.length, plain: art.$plain.length });
+  check(`${tag}: the Sea Battle: the ram on a plain shield and not under a charge, the trident, the ships and the rolling water`, art.$ram.length > art.$ram2.length + 400 && art.$ram2 !== art.$murmillo && art.$roll !== art.$plain && /<pattern/.test(art.$ships) && art.$ships.length > 900 && art.$etri !== art.$eflag, { ram: art.$ram.length, ram2: art.$ram2.length, roll: art.$roll.length, ships: art.$ships.length });
   check(`${tag}: the stamp, the seal, the lion and the salute`, /LET THE</.test(art.$ludi) && />GAMES</.test(art.$ludi) && />BEGIN</.test(art.$ludi) && art.$sand.length > 400 && /ls-s-laurel/.test(art.$wax) && /VENATIO/.test(art.$lion) && /Those about to govern salute you/.test(art.$ave), { ludi: art.$ludi.slice(0, 80), lion: art.$lion.slice(0, 80) });
 
   /* the gallery: every piece in its crate, on the page, and a picture of it */
@@ -81,20 +86,20 @@ for (const [theme, viewport, tag] of [['light', { width: 1280, height: 900 }, 'd
     const sized = [...box.querySelectorAll('.prc-pic')].map(e => { const r = e.getBoundingClientRect(), c = e.firstElementChild, q = c ? c.getBoundingClientRect() : { width: 0, height: 0 }; return [Math.round(r.width), Math.round(q.width), Math.round(q.height)]; });
     return { n: sized.length, empty: sized.filter(s => s[1] < 8 || s[2] < 8).length, wide: document.documentElement.scrollWidth - innerWidth };
   }, art);
-  check(`${tag}: in the gallery, thirty pieces, each drawn at a size`, look.n === 30 && look.empty === 0, look);
+  check(`${tag}: in the gallery, thirty-six pieces, each drawn at a size`, look.n === 36 && look.empty === 0, look);
   await page.locator('#prc-test').screenshot({ path: path.join(OUT, `colosseum-${tag}-gallery.png`) });
   await page.evaluate(() => document.getElementById('prc-test').remove());
 
   /* the crates opened (a local game: the server's check is in test/par-pari-ops.test.mjs) */
   const open = await page.evaluate(() => {
     const X = window.EDICTUM_PROBE.ppc, G = window.__game, A = X.ACH_BY_ID['odd-ppvictor'], before = A.f({ n: G.S.nation });
-    for (let g = 1; g <= 5; g++) X.ppcOpen(g);
+    for (const g of [1, 2, 3, 4, 5, 6]) X.ppcOpen(g);
     const five = A.f({ n: G.S.nation }), mine5 = new Set(X.czMine());
-    X.ppcOpen(6);
+    X.ppcOpen(7);
     const mine = new Set(X.czMine());
     return { bits: X.ppcBits(G.S.nation), held5: X.PPC_IDS.filter(id => mine5.has(id)).length, held: X.PPC_IDS.filter(id => mine.has(id)).length, t: A.t, sec: !!A.sec, fm: A.fm, before, five, after: A.f({ n: G.S.nation }), name: A.n };
   });
-  check(`${tag}: five crates opened give twenty-four pieces, the Victor’s the last six`, open.held5 === 24 && open.held === 30 && open.bits === 63, open);
+  check(`${tag}: six crates opened give thirty pieces, the Victor’s the last six`, open.held5 === 30 && open.held === 36 && open.bits === 127, open);
   check(`${tag}: Victor of the First Games, obsidian and secret, earned with the Victor’s crate alone`, open.t === 'o' && open.sec && open.fm === 'bool' && open.before === 0 && open.five === 0 && open.after === 1 && open.name === 'Victor of the First Games', open);
 
   /* Settings offers the two colours, and the nation wears the rest */
@@ -113,6 +118,11 @@ for (const [theme, viewport, tag] of [['light', { width: 1280, height: 900 }, 'd
   });
   check(`${tag}: every slot keeps its Colosseum piece`, worn.te === 'te-sand' && worn.tb === 'tb-podium' && worn.pn === 'pn-colosseum' && worn.cd === 'cd-colosseum' && worn.t === 't-victor' && worn.p === 'p-arcades'
     && worn.f === 'f-arcade' && worn.st === 's-ludi' && worn.ins === 'in-ludi' && worn.s === 'parmula' && worn.ch === 'c-vpalm' && worn.fp === 'velarium' && worn.e === 'e-murmillo', worn);
+  const sea = await page.evaluate(() => {
+    const G = window.__game, X = window.EDICTUM_PROBE.ppc, was = G.S.nation, n = G.clone(was); Object.assign(n.cz, { tb: 'tb-rollwater', t: 't-admiral', p: 'p-warships' }); n.cz.a = { ...n.cz.a, s: 'ram', c: 'c-trident' }; n.flag = { ...n.flag, e: 'e-trident' };
+    G.commit(n); G.render(); const c = X.cz(G.S.nation), out = [c.tb, c.t, c.p, c.a.s, c.a.c, G.S.nation.flag.e].join(); G.commit(G.clone(was)); G.render(); return out;
+  });
+  check(`${tag}: and those of the Sea Battle`, sea === 'tb-rollwater,t-admiral,p-warships,ram,c-trident,e-trident', sea);
   await page.evaluate(() => { const G = window.__game; G.S.view = 'nation'; G.render(); scrollTo(0, 0); }); await sleep(800);
   const card = await page.evaluate(() => { const h = document.querySelector('.hero.cd-colosseum'); return h ? getComputedStyle(h).backgroundImage : ''; });
   check(`${tag}: the nation’s card in travertine, the Colosseum along its foot`, /data:image\/svg\+xml/.test(card), card.slice(0, 80));

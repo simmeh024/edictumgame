@@ -12,6 +12,7 @@ adds prestige, rank, resources or strength.
 | Black Friday Pack | `bfpack` | €1.99 | one payment, sold until 30 November 2026 23:59:59 UTC, optional (offered once its Paddle price is set) | the Midnight Tag shield (arms), the Night Owl as a charge (arms) and as an emblem (flag), the Midnight Sale card, SOLD stamp, Barcode pattern, Price Tag capital marker, Receipt letter paper, the epithet “the Bargain-Hunter” and the Midnight Gold accent (ten pieces, grantsV 5); giftable |
 | Retro Pack | `retropack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set; added 24 December 2026) | thirty-five pieces of the seventies (§ The Retro Pack): the Plectrum shield, the Winged Skate as charge and emblem, the Ribbon flag pattern, the Television Set frame, Coast Road at Sundown, a television tower, shag pile with a telephone cord for a border, the Test Card poster look, headphones and wide sunglasses, Airbrushed Chrome, the Sunken Lounge (`of-lounge`), the Roller Rink anthem style (`an-rink`) and four backs for the Par Pari cards; giftable |
 | Medieval Pack | `medpack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set; added 25 December 2026) | thirty-two pieces out of the margins of old books (§ The Medieval Pack): the Tracery shield, the crowned cat and the drumming cat, the Mantling flag pattern, the Abbey Gate frame, the Margin Parade card, a keep, ploughed strips with a castle wall for a border, Lapis Lazuli, the Mappa Mundi poster look, a mail coif and an oak-leaf crown, Champlevé Enamel and the siege piece, the Illuminated Initial round the motto, the Indenture paper, the Scriptorium (`of-scriptorium`), the Danse Macabre anthem style (`an-macabre`) and a back for the Par Pari cards; giftable |
+| Stained Glass Pack | `glasspack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set; added 24 December 2026) | thirty-five pieces in glass and lead (§ The Stained Glass Pack): the Quatrefoil Light shield, Saint Pending the patron tortoise, a moth, the Rose Window flag pattern, the Ruby and Cobalt frame, Morning in the Nave, a Glass Spire beside the capital, Leaded Panes for the land with Jewelled Lead for a border, Opaline, the East Window poster look, rose-tinted spectacles and a borrowed halo, five pieces for the money (Rosace, the Glass Thread, the Patron of Paperwork, Gold Ruby, Lancet), the Donor Panel behind the motto, the Afternoon Light paper, the Chapel of Records (`of-chapel`) and three backs for the Par Pari cards; no anthem style; giftable |
 | State Banquet Pack | `banqpack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set; added 24 December 2026) | thirty-two pieces for the table and the kitchen (§ The State Banquet Pack): the Dinner Platter shield, a goose of a head cook and a covered dish, the Place Setting flag pattern, the Royal Icing frame, the Long Table card, a State Cake beside the capital, a waffle for the land with a pie crust for a border, Pistachio, the Dish of the Day poster look, a chef's hat and a tucked napkin, Chocolate in Foil and a Bitten coin, the Specials Board behind the motto, the Bill of Fare paper, the Palace Kitchen (`of-kitchen`), the Table Music anthem style (`an-tablemusic`) and a back for the Par Pari cards; giftable |
 | Floating World Pack | `floatpack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set; added 24 December 2026) | thirty-two pieces out of old Japanese woodblock prints (§ The Floating World Pack): the Paper Fan shield, a tanuki clerk and a paper crane, the Great Wave flag pattern, the Hanging Scroll frame, the Office at Sea card, a five-storey pagoda, drifting mist with a vermilion bridge for a border, Wisteria, the Thirty-Six Views poster look, a sedge hat and a fox mask, Kintsugi and the Koban, the Shop Curtain behind the motto, the Autumn Grasses paper, the Tea House (`of-teahouse`), the Summer Festival anthem style (`an-matsuri`) and a back for the Par Pari cards; giftable |
 | Saga Pack | `sagapack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set; added 23 December 2026) | thirty pieces of the Norse north, one or more for almost every part of the nation (§ The Saga Pack): the Lindenwood shield, the Raven as charge and emblem, the Raven Banner flag pattern, the Stave Carving frame, Longships at Dawn, a stave church, birch land with a border of shields, the Runestone poster look, a wolf-fur cloak, Hacksilver, and the first complete office (`of-meadhall`) and the first anthem style (`an-skald`) the Shop sells; giftable |
@@ -119,6 +120,7 @@ catalogue and from every place the game or the server asks whether a player is a
 | Black Friday Pack | `bfpack` | looks: shield, charge, emblem, card, stamp, banner, marker, letter paper, epithet, accent, two portrait pieces; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
 | Retro Pack | `retropack` | looks: thirty-five pieces, a complete office and an anthem style among them, four card backs where the other packs have one, and the first motto frame sold (`motto`, the Split-Flap Board) | Fine, for the reasons given under the Saga Pack. A motto frame is drawn round words the nation wrote itself, and nothing reads it. A card back is the side of the card nobody plays with: it changes no figure, no match and no reward, however many a nation has |
 | Medieval Pack | `medpack` | looks: thirty-two pieces, a complete office, an anthem style and a motto frame (`motto`, the Illuminated Initial) among them, one of every kind and two for the portrait | Fine, for the reasons given under the Saga Pack and the Retro Pack. The castle wall is a border line and the keep a marker: neither defends anything, and the page says nothing of the kind |
+| Stained Glass Pack | `glasspack` | looks: thirty-five pieces, a complete office, a motto frame (`motto`, the Donor Panel), and for the first time in a pack a portrait for the banknotes (`cupor`, Saint Pending) and a second strip for them (`custrip` 6) among them | Fine, for the reasons given under the Saga Pack and the Medieval Pack. The figures on the East Window poster are the ones every other look has |
 | State Banquet Pack | `banqpack` | looks: thirty-two pieces, a complete office, an anthem style and a motto frame (`motto`, the Specials Board) among them, one of every kind and two for the portrait | Fine, for the reasons given under the Saga Pack and the Medieval Pack. The poster's *Serves* is the nation's population, the figure that stands there on every other look |
 | Floating World Pack | `floatpack` | looks: thirty-two pieces, a complete office, an anthem style and a motto frame (`motto`, the Shop Curtain) among them, one of every kind and two for the portrait | Fine, for the reasons given under the Saga Pack and the Medieval Pack. The bridge is a border line and carries nobody, and the mist hides nothing: a neighbour sees the same land and the same figures |
 | Saga Pack | `sagapack` | looks: thirty pieces, among them two kinds sold for the first time, read against the rule on 22 December 2026: a complete office for Redecorate (`office`: a floor, a wallpaper, a wall colour and furniture) and a style for the Anthem Studio (`anthem`) | Fine. An office is a picture of a room: no building, desk or edict reads its furniture. An anthem style is how a tune sounds: nothing reads the anthem but the pages that play it. The Studio itself and Redecorate stay free for everyone |
@@ -159,7 +161,7 @@ Elsewhere in the catalogue: `sale` and `bundle` are prices, `founderGift` names 
 | C11 | Chancery Cases (`cases`, 20 December 2026): a members' story each month, four chapters of three answers; the answers change only words, and a month decided in full keeps an epithet | the Shop's Club drawer and the main page | none: the answers are words, the keepsake a look | Fine |
 | C12 | The letter desk (`letters`, 20 December 2026): up to eight labels of one's own beside the five everyone has, letters pinned in a conversation (ten each, forty in all), twelve letter templates; kept in the letters' private settings | the Messages page | none: how a player files and writes letters; what anyone can send or receive is the same | Fine |
 | C13 | Your layout (`layout`, 20 December 2026): the Overview's sections in one's own order or hidden, and a compact layout on the device | Settings › Display | none: the same page arranged, nothing more on it | Fine |
-| C14 | A second reward at every rank-up in Par Pari (30 December 2026; docs/par-pari.md › Club rewards at every rank-up): eighteen a season, opened by the ranks a nation reaches as everyone does | Par Pari, Customise, the Card Studio | none: looks only, and a scene on the winner's own screen; Seals, cards and matches are the same for everyone | Fine |
+| C14 | A second reward at every rank-up in Par Pari (30 December 2026; docs/par-pari.md › Club rewards at every rank-up): twenty-one a season, opened by the ranks a nation reaches as everyone does | Par Pari, Customise, the Card Studio | none: looks only, and a scene on the winner's own screen; Seals, cards and matches are the same for everyone | Fine |
 
 **For the owner to decide** (and then sign off this audit, here, with the date):
 
@@ -400,7 +402,9 @@ tabs.
 **A pack's page** (`shpPack`) is the same for every pack: a large preview on the pack's scene, a picture of each piece to
 choose, one line about it with Try it on where the game can (`shpTry`), and the price with Add and Buy always in view. It
 is a dialog in two columns on a desktop and fills the screen on a phone, where the preview stays in sight on a tall
-screen. "These pieces in words" lists each piece with its line. Gifting, dates and what a sale does are under it. The
+screen. The heart and the close button stand in a bar that stays at the top (the pack's name on a desktop, a bar of its own
+on a phone and beside the map), so nothing scrolls under loose buttons; a notice comes below it. "These pieces in words"
+lists each piece with its line. Gifting, dates and what a sale does are under it. The
 basket is a sheet of its own (`shpBasket`): its lines, the three steps of the discount with the one reached marked, what
 it saves and one Pay button. Over the map (from How your nation looks) the same page opens as a sheet, led by the land.
 
@@ -459,6 +463,7 @@ Customise › Map. A new kind with a row in `shopFineryHTML` (0670) also needs i
 | Black Friday Pack | Price Label `np-pricetag` | The Night Shop `mo-shop` | Bar Code `pb-barcode` | 15 |
 | Retro Pack | Embossed Tape `np-tape` | The Jukebox `mo-jukebox` | Double Album `pb-album`, Mirror Ball `pb-mirror`, Flower Power `pb-flower`, Lava Lamp `pb-lava` | 35 |
 | Medieval Pack | Speech Scroll `np-scroll` | The Unfinished Cathedral `mo-cathedral` | The Drummer `pb-drummer` | 32 |
+| Stained Glass Pack | Leadlight `np-leadlight` | The Earthlight Window `mo-earthlight` | Tortoise and Hare `pb-tortoisehare`, The Moth and the Lamp `pb-mothlamp`, The Peacock `pb-peacock` | 35 |
 | State Banquet Pack | Éclair `np-eclair` | The Cheese Mine `mo-cheesemine` | The Lobster King `pb-lobsterking` | 32 |
 | Floating World Pack | Paper Lantern `np-lantern` | The Moon Rabbits `mo-moonrabbits` | Two Carp `pb-twocarp` | 32 |
 | Saga Pack | Runestone Band `np-runestone` | The World Tree `mo-worldtree` | Two Ravens `pb-ravens` | 30 |
@@ -501,6 +506,33 @@ lamp's fibres, the steel, the data page, the frontier post, the wax) are the laz
 - **The new price**: make it in Paddle on the same product (2.49 EUR, one payment, tax included, with the local prices of
   § Round five), then right after the pull request is live `set-paddle.mjs --add-price idpack=<new>+<old>`, so a checkout
   opened before still settles.
+
+## The Stained Glass Pack (30 December 2026)
+
+Thirty-five pieces in glass and lead, €1.99: one for every kind the Shop sells except an anthem style, two for the portrait, five
+for the money and three backs for the Par Pari cards, drawn from one design sheet. The rules are
+`game/parts/js/2026-12-30-stained-glass.js` (its kit of drawing tools is `VTK`), kept with the game (`@eager`) as the State Banquet
+Pack's are; the large pictures (the cover, the nave, the stamp, the bull's-eye, the spire, the Moon's window, the donor panel, the
+letter's light and the words) are the lazy page `game/lazy/vtart.js`, and the card backs are in `functions/parpari-core.js`.
+`test/stained-glass.test.mjs` and `test/stained-glass.mjs`.
+
+- **Saint Pending**, the patron of paperwork, is a tortoise with a quill and an in-tray: the charge on the arms, the nation card, the
+  scene in the Shop, the foot of the poster, the passport stamp, the banknotes, and, on his rounds, the Chapel of Records.
+- **Glass on a player's colours**: the panes of the land (`te-panes`, one tile of irregular cells that meets itself on every side),
+  the quarries of the shield and the petals of the flag pattern are lighter and darker glass laid over the nation's own colours.
+- **The border** (`tb-jewellead`) is the Medieval Pack's closed line (`mdLoops`) with a gem at every turn, kept once per map. Far out it
+  is plain lead.
+- **The poster**: the map stands in a church window, so its corners belong to the wall, and the compass, the inset and the scale bar
+  move inside the arch.
+- **The money**: strip 6 (`cuThread` picks the thread), the portrait `patron` (`cuSubject` answers *saint*, `vtPatron` engraves him and
+  his ghost in the watermark), the metal `goldruby` and the shape `lancet`.
+- **Words**: cut as outlines from Federant (Cyreal) and Glass Antiqua (Denis Masharov), both SIL OFL; no typeface is loaded for
+  them, so names a player chooses are in the game's own Bodoni Moda.
+- **An office**: the Chapel of Records (`OFC_GIFT_SETS.glasschapel`), the tortoise with the post the signature. Six more pieces stand
+  among the Extras.
+- **The portrait**: headwear 49 (the halo) and detail 36 (the spectacles), from the side in the part and from above in
+  `scripts/office-leader-pieces.mjs`.
+- **On sale**: as the Medieval Pack was: `set-paddle.mjs --add-price glasspack=…` after the pull request is live.
 
 ## The State Banquet Pack (29 December 2026)
 

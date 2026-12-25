@@ -98,6 +98,26 @@ test('a page of an older map than the server’s is refused: newer_map, even ove
   assert.equal((await civic(q, saveOf(q, {}))).rev, 1, 'a save that names no map is not judged by the server’s map (only by a newer record’s)');
 });
 
+/* 24 Dec 2026, Nilfgaard (docs/old-pages.md): a tab of a build from before the Gold Mine saved the nation without its
+   buildings of the kinds it did not know, on the right revision. Such a page has no number (bv), or keeps the one it
+   read in the private half */
+test('a page of an older build than the one that saved the record is refused: newer_map, and nothing is lost', async () => {
+  const { SAVE_NOW } = await import('../functions/civic.js');
+  assert.ok(SAVE_NOW >= 1);
+  const mine = [{ id: 'cap', c: 5, nm: 'Selwell', t: 1, b: [{ k: 'goldmine', s: 1, d: 2 }] }], p = await guest();
+  await civic(p, saveOf(p, { bv: SAVE_NOW, cities: mine }));
+  await sleep(1100);
+  await rejects(civic(p, saveOf(p, { cities: [{ ...mine[0], b: [] }] }, { rev: 1 })), 'newer_map');
+  await rejects(civic(p, saveOf(p, { cities: [{ ...mine[0], b: [] }] }, { rev: 1, x: { inbox: [], bv: SAVE_NOW } })), 'newer_map');
+  const doc = await get('nations/' + p.uid), kept = JSON.parse(nationText(doc));
+  assert.equal(doc.get('rev'), 1); assert.equal(kept.bv, SAVE_NOW); assert.equal(kept.cities[0].b[0].k, 'goldmine');
+  assert.equal((await civic(p, saveOf(p, { bv: SAVE_NOW, cities: mine, motto: 'On' }, { rev: 1 }))).rev, 2, 'this build\'s page saves on');
+  const q = await guest();
+  await civic(q, saveOf(q, { cities: mine }));
+  await sleep(1100);
+  assert.equal((await civic(q, saveOf(q, { cities: mine, motto: 'Not yet' }, { rev: 1 }))).rev, 2, 'a record no numbered page has saved is judged as before');
+});
+
 test('one save a second, as the rules held it', async () => {
   const p = await guest();
   await civic(p, saveOf(p, {}));

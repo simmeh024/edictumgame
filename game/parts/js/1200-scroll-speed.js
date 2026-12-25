@@ -47,7 +47,7 @@ setInterval(()=>{if(!document.hidden)aosSoon();},4000);
    (cv-full, cv-still). Inside a section laid out, the parts the browser skips on their own are looked at too: the
    Achievements page's groups (CVA_IN), each some 4,000 to 9,000 px of cards on a phone where their placeholder holds
    900, took 0.5-0.7 s in one frame as they came in, 0.1-0.15 s laid out ahead. */
-const CVA={t:0},CVA_IN='.ach-group';
+const CVA={t:0},CVA_IN='.ach-group,.pru-road,.prc-crates';
 function cvaSkipped(el){const c=el.firstElementChild;return !!(c&&c.checkVisibility&&!c.checkVisibility({contentVisibilityAuto:true}));}
 function cvAheadSoon(d){clearTimeout(CVA.t);CVA.t=setTimeout(()=>{CVA.t=0;scrollQuiet(cvAheadStep);},d);}
 function cvAheadStep(){
@@ -61,7 +61,7 @@ function cvAheadStep(){
     const look=el=>{if(el.style.contentVisibility||!cvaSkipped(el))return false;
       const r=el.getBoundingClientRect();if(r.top>=vh&&r.top<=3*vh&&r.top<bt){bt=r.top;best=el;}return true;};
     for(const sec of w.children){
-      if(!sec.matches('section.section,.nation-grid'))continue;
+      if(!sec.matches('section.section,.nation-grid,.prp-keep'))continue;
       if(!look(sec))for(const g of sec.querySelectorAll(CVA_IN))look(g);
     }
     if(!best)return;

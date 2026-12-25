@@ -904,6 +904,9 @@ service cloud.firestore {
       allow read: if frIn() && (true);
       allow write: if frIn() && (false);
     }
+    // regionSymbols/{region}: the suggestions, the ballot and the votes on a region's symbols (functions/region-symbols.js).
+    // The server's alone: a member sees the counts, never who voted for what. What was chosen is in regionIdentity.
+    match /regionSymbols/{reg} { allow read, write: if frIn() && (false); }
     match /papers/{pid} {
       allow read: if frIn() && (signedIn());
       allow create: if frIn() && (signedIn() && validPaper(request.resource.data, pid) && !banned(request.auth.uid)

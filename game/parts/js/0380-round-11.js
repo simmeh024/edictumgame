@@ -438,7 +438,7 @@ function b2Above(ctx,lv){
              c the council [Treasurer, Constable, Planner] (0 for an empty seat); f its own flag {k:'f',p,c,e,ec}
              or arms {k:'a',s,d,t,c,ct} (absent: derived from the nation's own); gq candidates seen so far;
              am its aim, a key of PRV_AIMS (absent: none), by which its candidates are sorted
-     x     hexes moved by hand {cell: id}, at most 400
+     x     hexes moved by hand {cell: id}, at most PRV_MAXX (prvEdit refuses more: prvFull)
      q     the last id given; r the region the seats belong to (seats are dropped after a move)
      nr    the rules for new divisions {a, c, am, nm}: autonomy, 1 to fill the council, an aim, and how they are
              named (a key of PRV_NAMING); absent, or without a key: as before (docs/province-page.md)
@@ -448,7 +448,7 @@ function b2Above(ctx,lv){
    by id, unless x says otherwise. A lost seat moves to the nearest hex still held, within six hexes; with
    none, the division lies dormant. Computer nations have none. */
 const PRV_TERMS={p:['Province','Provinces'],s:['State','States'],c:['County','Counties'],k:['Canton','Cantons'],f:['Prefecture','Prefectures'],d:['Department','Departments'],o:['Oblast','Oblasts'],h:['Shire','Shires'],u:['Duchy','Duchies'],l:['Land','Lands'],e:['Earldom','Earldoms'],m:['March','Marches'],b:['Barony','Baronies'],a:['Palatinate','Palatinates'],v:['Voivodeship','Voivodeships'],i:['Emirate','Emirates'],t:['Satrapy','Satrapies'],n:['Banate','Banates'],r:['Territory','Territories']};
-const PRV_MAXL=88,PRV_MAXX=400,PRV_MAXM=11,PRV_LOSTR=6,PRV_MIN=2,PRV_PER=6;
+const PRV_MAXL=88,PRV_MAXX=1000,PRV_MAXM=11,PRV_LOSTR=6,PRV_MIN=2,PRV_PER=6;
 const PRV_AUT=[['Centralised','The capital runs everything.'],['Devolved','Local councils run schools, roads and parks.'],['Autonomous','Its own parliament and police.'],['Home Rule','Everything but defence and the currency.']];
 /* what a division is for (q.am): its candidates are then sorted by how well they fit. n the aim, h what it looks for,
    w what counts for it (stat and PRV_FA keys, and loy: a loyal governor; negative: less is better) */
@@ -597,8 +597,8 @@ function seaMemo(T,i){let m=SEA_MEMO.get(T);if(!m)SEA_MEMO.set(T,m=new Map());le
 function seaLinks(T,i){
   const ships=seaShips(T,i,Date.now()),k=RECL.sig+'|'+ships.join(';'),e=seaMemo(T,i);if(e.lk===k&&e.links)return e.links;
   const pid=landPatches(T,i),m=new Map(),add=(a,b)=>{if(a===b)return;let s=m.get(a);if(!s)m.set(a,s=new Set());s.add(b);};
-  for(let c=0;c<MAP.N;c++){
-    if(T.owner[c]!==i||MAP.T[c]<2)continue;let wet=false;for(let d=0;d<6&&!wet;d++){const v=MAP.nbr[c*6+d];if(v>=0&&MAP.T[v]<2)wet=true;}if(!wet)continue;
+  for(const c of ownCells(T,i)){
+    if(MAP.T[c]<2)continue;let wet=false;for(let d=0;d<6&&!wet;d++){const v=MAP.nbr[c*6+d];if(v>=0&&MAP.T[v]<2)wet=true;}if(!wet)continue;
     const seen=new Set([c]);let fr=[c];
     for(let step=0;step<SEA_LINK&&fr.length;step++){
       const nx=[];for(const a of fr)for(let d=0;d<6;d++){const v=MAP.nbr[a*6+d];if(v<0||seen.has(v)||MAP.T[v]>=2)continue;seen.add(v);nx.push(v);}fr=nx;
@@ -691,7 +691,7 @@ function prvBind(N,P){if(!N||!P||N.P===P)return N;const by=new Map(P.l.map(q=>[q
 function prvNatWith(T,i,P){
   const st=prvState(T),N=st.nats.get(i),sg=prvSigOf(P);if(N&&prvSigOf(N.P)===sg)return prvBind(N,P);
   const key=T.list[i].id+'#'+sg,hit=PRV.side.get(key);if(hit&&hit.T===T)return prvBind(hit.N,P);
-  const cells=[];for(let c=0;c<MAP.N;c++)if(T.owner[c]===i)cells.push(c);
+  const cells=ownCells(T,i).slice();
   const M=prvBuild(T,i,P,cells,new Int16Array(MAP.N).fill(-1),0);
   if(PRV.side.size>12)PRV.side.clear();PRV.side.set(key,{T,N:M});return M;
 }
@@ -908,14 +908,21 @@ function prvMsg(t){PRV.ui.msg=t||'';PRV.ui.hush=0;PRV.ui.sayOff=0;render();}
 /* {pre?(n,P,T,i,n0), post?(n0,n)}: pre on the copy, once the change is made and before it is saved; post once it is */
 const PRV_EDIT_HOOKS=[];
 function prvEditRun(at,...a){for(const h of PRV_EDIT_HOOKS)if(h[at])try{h[at](...a);}catch(e){}}
+/* would an edit leave more hexes moved by hand than a record keeps? Then it is refused with this line, whatever made it: the
+   next load keeps PRV_MAXX of them, lowest numbers first (prvNorm), so one too many was saved and then undone without a
+   word, the southernmost first (VIT-QYVKI, 25 December 2026). An edit that adds none always passes */
+function prvFull(P,P0){
+  const k=Object.keys(P.x||{}).length;if(k<=PRV_MAXX||k<=Object.keys(P0.x||{}).length)return '';
+  return `Your borders can hold at most ${PRV_MAXX.toLocaleString('en-US')} hexes moved by hand, and this would make ${k.toLocaleString('en-US')}, so nothing was changed. Move a seat closer to this border, merge two ${prvLow(prvT2({prov:P}))}, or choose Redraw everything under Suggest borders: each can free some.`;
+}
 /* change a copy of the record, check it, and save it; ok is the line to say, or a function that gives it */
 function prvEdit(fn,ok){
   const n0=S.nation;if(!n0||!n0.prov)return false;
   const T=territory(),i=T.byId[myId()];if(i===undefined){prvMsg('Settle your nation on the map first.');return false;}
   const n=clone(n0),why=fn(n,n.prov,T,i);
   if(why){prvMsg(why);return false;}
-  prvEditRun('pre',n,n.prov,T,i,n0);
-  prvPrune(T,i,n.prov);commit(n);PRV.ui.msg=(typeof ok==='function'?ok():ok)||'';PRV.ui.hush=0;PRV.ui.sayOff=0;PRV.ui.ask=null;prvEditRun('post',n0,S.nation);render();return true;
+  prvPrune(T,i,n.prov);const full=prvFull(n.prov,n0.prov);if(full){prvMsg(full);return false;}
+  prvEditRun('pre',n,n.prov,T,i,n0);commit(n);PRV.ui.msg=(typeof ok==='function'?ok():ok)||'';PRV.ui.hush=0;PRV.ui.sayOff=0;PRV.ui.ask=null;prvEditRun('post',n0,S.nation);render();return true;
 }
 /* choose a division on the page: whatever was open for the one before closes */
 function prvPick(id){Object.assign(PRV.ui,{sel:id,pick:'',ren:'',ask:null,msg:''});}
@@ -955,7 +962,6 @@ function prvMoveIsle(c,toId){
     if(isle.every(x=>prvOfCell(N,x)===to))return `That island is already all in ${to.nm}.`;
     const seat=N.prov.find(p=>p!==to&&!p.dorm&&p.src.some(s=>isle.includes(s)));
     if(seat)return isle.includes(seat.seat)?`The seat of ${seat.nm} stands on that island. Merge ${seat.nm} into ${to.nm} instead, or move its seat first.`:prvFix(seat.id,`An old seat of ${seat.nm} stands on that island, kept when another ${t1} merged into it. Merge ${seat.nm} into ${to.nm} instead, or remove the old seat.`);
-    if(Object.keys(P.x||{}).length+isle.length>PRV_MAXX)return `Too many hexes have been moved by hand already. Move a seat or merge two ${prvLow(prvT2(n))} instead.`;
     if(!P.x)P.x={};for(const x of isle)P.x[x]=toId;k0=isle.length;nm=to.nm;
     return prvCheck(T,i,P,S.nation.prov);
   },'');

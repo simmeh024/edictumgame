@@ -92,23 +92,37 @@ armyPower=(f=>function(n){const v=f.apply(this,arguments);return n&&n._armyK?Mat
    time of the save that first carried each (stamps/<reg>/<key>/<uid>, written in that save's batch by
    src/shim.js; the rules accept only the server's time). Stamps are read only for contested entries. An
    entry made since stamps began that has none counts from its record's last save. */
-const RACE={t:new Map(),want:new Set(),busy:false,rev:0,f:new Map()};
+const RACE={t:new Map(),want:new Map(),busy:false,rev:0,f:new Map(),c:new Map()};
+/* The times read are kept on this device, per region (edictum-cache, race:<region>: RACE.c, entry → [the entry's own
+   time, the server's, kept until]), so a page load asks only for what it has not seen: in Meridian it asked some 4,000
+   times at every load, 40 a second (24 Dec 2026). A stamp is written again only when the hex is claimed anew, and that
+   claim has a time of its own: what is kept counts only for the claim it was read for. Kept once a day old, so never a
+   save still on its way, for 7 to 14 days: a stamp changed in a way nobody thought of is seen by then. */
+function raceV(k,t){let v=RACE.t.get(k);if(v===undefined){const c=RACE.c.get(k);if(c&&c[0]===t)RACE.t.set(k,v=c[1]);}return v;}
+function raceKept(){
+  return RACE.k||(RACE.k=Promise.race([new Promise(r=>setTimeout(r,2000)),(async()=>{
+    const db=await rlfDB(),m=await new Promise((ok,no)=>{const q=db.transaction('kv').objectStore('kv').get('race:'+REG.id);q.onsuccess=()=>ok(q.result);q.onerror=no;}),now=Date.now();
+    if(m instanceof Map)for(const [k,c] of m)if(Array.isArray(c)&&c[2]>now&&c[2]<now+15*DAY&&(c[1]===null||c[1]<now))RACE.c.set(k,c);
+    if(RACE.c.size)RACE.rev++;
+  })().catch(()=>{})]));
+}
+async function raceKeep(){try{(await rlfDB()).transaction('kv','readwrite').objectStore('kv').put(RACE.c,'race:'+REG.id);}catch(e){}}
 function raceT(src,key,t,n){
   if(!(t>=AC_EPOCH)||S.mode!=='world')return t;
-  const k=key+':'+src,v=RACE.t.get(k);
+  const k=key+':'+src,v=raceV(k,t);
   if(typeof v==='number')return v;
   if(v===null)return Math.max(t,(n&&n._ts)||t);
-  if(v===undefined){RACE.want.add(k);raceSoon();}
+  if(v===undefined){RACE.want.set(k,t);raceSoon();}
   return t;
 }
 /* raceT's server time for an entry, or null while it is still being read (or could not be read): for a rule that
    should act only on a time it is sure of */
 function raceKnown(src,key,t,n){
   if(!(t>=AC_EPOCH)||S.mode!=='world')return t;
-  const k=key+':'+src,v=RACE.t.get(k);
+  const k=key+':'+src,v=raceV(k,t);
   if(typeof v==='number')return v;
   if(v===null)return Math.max(t,(n&&n._ts)||t);
-  if(v===undefined){RACE.want.add(k);raceSoon();}
+  if(v===undefined){RACE.want.set(k,t);raceSoon();}
   return null;
 }
 /* an entry whose server time is still being read, or whose read failed and is tried again (raceFailed). A claim under
@@ -120,7 +134,7 @@ function raceKnown(src,key,t,n){
 const RACE_TRIES=4;
 function raceOpen(src,key,t){
   if(!(t>=AC_EPOCH)||S.mode!=='world')return false;
-  const k=key+':'+src,v=RACE.t.get(k);
+  const k=key+':'+src,v=raceV(k,t);
   return v===undefined||v===false&&(RACE.f.get(k)||0)<RACE_TRIES;
 }
 /* ── a capital on land already claimed ──
@@ -137,13 +151,15 @@ function capWrong(list,ev){
   const out=new Map();out.pend=new Set();if(!ev||!ev.list.length)return out;
   const at=capClaimsAt(ev);let by=null;
   for(const x of list){
-    if(x.npc||x.id==='draft')continue;const es=at.get(x.cap);if(!es)continue;const since=capSince(x.n);
+    /* a capital its government fled to (the capital moves) was its city already: one it had taken in war stands on an
+       older claim of the nation it was taken from, which took the whole nation off the map (24 December 2026) */
+    if(x.npc||x.id==='draft'||x.falls)continue;const es=at.get(x.cap);if(!es)continue;const since=capSince(x.n);
     if(!by)by=new Map(list.map(z=>[z.id,z]));
     const pend=[];
     for(const e of es){
       const y=by.get(e.src);if(!y||y===x||y.npc||!Array.isArray(y.n.claims)||!(e.t<since)||!inReach(y,e.c))continue;
       /* a claim that lapsed before this capital stood (dormant decay) holds nothing */
-      {const L=typeof TERR_LAP!=='undefined'&&TERR_LAP?TERR_LAP.get(e.c):null;if(L&&L.id===e.src&&L.t<=since)continue;}
+      {const L=typeof TERR_LAP!=='undefined'&&TERR_LAP?lapOf(TERR_LAP.get(e.c),e.src):null;if(L&&L.t<=since)continue;}
       const t=raceKnown(e.src,raceCK(e),e.t,y.n);
       if(t!=null&&t<since){out.set(x.id,y);pend.length=0;break;}
       if(t==null&&raceOpen(e.src,raceCK(e),e.t))pend.push(e.src+':'+e.c);
@@ -162,14 +178,33 @@ function raceSoon(){if(!RACE.busy&&RACE.want.size&&S.db){RACE.busy=true;setTimeo
 /* a stamp that could not be read (the connection dropped, a phone woke offline) used to stay unread for the rest of the
    visit, and with it a capital on land claimed first, and a credit for that claim. It is read again after 15, 30 and
    60 seconds; after RACE_TRIES failures the entry keeps its record's time until the page is loaded again. */
-function raceFailed(k){
+function raceFailed(k,t){
   RACE.t.set(k,false);const f=(RACE.f.get(k)||0)+1;RACE.f.set(k,f);if(f>=RACE_TRIES)return;
-  setTimeout(()=>{if(RACE.t.get(k)!==false)return;RACE.t.delete(k);RACE.want.add(k);RACE.rev++;raceSoon();},15000*2**(f-1));
+  setTimeout(()=>{if(RACE.t.get(k)!==false)return;RACE.t.delete(k);RACE.want.set(k,t);RACE.rev++;raceSoon();},15000*2**(f-1));
 }
+/* What is asked for is read 40 at a time and put in together, once all of it is in (on a slow line every RACE_HOLD).
+   Each batch used to go in on its own, and each moved the times of its 40 claims a little: the region's land, and with it
+   every nation's provinces, cities and economy, was worked out again for every batch. In a region with 2,006 contested
+   hexes that was over a hundred times after each load, some 2 seconds each, and every click in those minutes waited for
+   one (24 Dec 2026). Until they are in, a claim counts as still being read (raceKnown, raceOpen). What the land asks for
+   again meanwhile is not read twice. */
+const RACE_HOLD=20000;
 async function raceFetch(){
-  const ks=[...RACE.want].slice(0,40);for(const k of ks)RACE.want.delete(k);
-  await Promise.all(ks.map(k=>{const [key,src]=k.split(':');
-    return S.db.doc('stamps/'+REG.id+'/'+key+'/'+src).get().then(sn=>{const t=sn.exists?(sn.data()||{}).t:null;RACE.t.set(k,t==null?null:typeof t.toMillis==='function'?t.toMillis():Number(t));},()=>raceFailed(k));}));
+  await raceKept();
+  const got=new Map(),t0=performance.now();let keep=0;
+  while(S.db&&performance.now()-t0<RACE_HOLD){
+    const ks=[];for(const [k,t] of RACE.want){RACE.want.delete(k);if(!got.has(k)&&raceV(k,t)===undefined&&ks.push([k,t])>=40)break;}
+    if(!ks.length)break;
+    await Promise.all(ks.map(([k,own])=>{const [key,src]=k.split(':');
+      return S.db.doc('stamps/'+REG.id+'/'+key+'/'+src).get().then(sn=>{const t=sn.exists?(sn.data()||{}).t:null;got.set(k,[t==null?null:typeof t.toMillis==='function'?t.toMillis():Number(t),own]);},()=>{got.set(k,[false,own]);});}));
+  }
+  const now=Date.now(),me=':'+myId();
+  for(const [k,[v,own]] of got)if(v===false)raceFailed(k,own);else{
+    RACE.t.set(k,v);
+    /* no stamp: kept too, but for the player's own claims, which can wait here for days before they are saved */
+    if(v===null?own<now-DAY&&!k.endsWith(me):v<now-DAY){RACE.c.set(k,[own,v,now+(7+7*Math.random())*DAY]);keep=1;}
+  }
+  if(keep)raceKeep();
   RACE.busy=false;RACE.rev++;
   try{redrawMaps();if(['nation','region','visit','explore','map'].includes(S.view))render();}catch(e){}
   raceSoon();
@@ -253,7 +288,8 @@ const sameStamp=(a,b)=>!!a&&a.length===b.length&&a.every((v,i)=>v===b[i]);
 const ccMemo=[null,null];
 function collectConquests(at){
   const slot=at==null?0:1,st=recStamp(at),m=ccMemo[slot];if(m&&sameStamp(m.st,st))return m.v;
-  const v=readConquests(at);ccMemo[slot]={st,v};return v;
+  /* the reading takes up race times kept on this device (raceV), so its stamp is taken after it */
+  const v=readConquests(at);ccMemo[slot]={st:recStamp(at),v};return v;
 }
 function readConquests(at){
   const out=[];
@@ -272,15 +308,15 @@ function readConquests(at){
 /* Grow every nation from its capital up to its population budget. Hexes in `over` are already
    held (conquests): they block other nations, their holder may pass through them, and they
    do not count against the holder's budget. Water stays open to all, a claimed lake too, so a
-   lake claim moves no one's core. */
+   lake claim moves no one's core. An entry marked seat grows from its hex whoever holds it (the capital moves). */
 function grow(list,over){
   const N=MAP.N,L=list.length,owner=new Int16Array(N).fill(-1),grown=new Int32Array(L),held=new Int32Array(L),seen=new Uint8Array(Math.max(1,L*N)),heap=[];
   const pre=new Uint8Array(N);if(over)for(const [c,i] of over){owner[c]=i;held[i]++;pre[c]=1;}
   /* a lost tribe's village and the hexes around it: no core grows onto them (tribeBlk) */
   const tb=typeof tribeBlk==='function'?tribeBlk():null;
   const expand=(i,cell,cost)=>{for(let d=0;d<6;d++){const nb=MAP.nbrFlat[cell*6+d];if(nb<0)continue;const t=MAP.T[nb];if(!t||seen[i*N+nb]||(tb&&tb[nb]))continue;const o=owner[nb];if(o!==-1&&o!==i&&t>=2)continue;hpush(heap,[cost+STEP[t]/list[i].w,i,nb]);}};
-  list.forEach((x,i)=>{if(owner[x.cap]===-1){owner[x.cap]=i;grown[i]=1;held[i]++;seen[i*N+x.cap]=1;}});
-  list.forEach((x,i)=>{if(owner[x.cap]===i&&grown[i])expand(i,x.cap,0);});
+  list.forEach((x,i)=>{if(owner[x.cap]===-1){owner[x.cap]=i;held[i]++;}else if(!x.seat)return;grown[i]=1;seen[i*N+x.cap]=1;});
+  list.forEach((x,i)=>{if((owner[x.cap]===i||x.seat)&&grown[i])expand(i,x.cap,0);});
   while(heap.length){
     const e=hpop(heap),i=e[1],cell=e[2];
     if(grown[i]>=list[i].budget||seen[i*N+cell])continue;
@@ -303,6 +339,36 @@ function landMoved(base,over,L){
   for(let c=0;c<owner.length;c++){const o=owner[c];if(o>=0)held[o]++;}
   return {owner,grown:base.grown,held};
 }
+/* The land when the capital moves (24 December 2026, bug report VIT-71C8R: "when I captured the capital, while other
+   cities still remained, the territory simply ceased to exist"). A core grows from the capital, so a government that
+   fled to its next city (wrRewrite) took its core along: the land round the old capital went back to nobody, and with
+   it every hex the attacker had taken there, as a conquest counts only against the nation that held the hex. A
+   capital's fall moves the capital's hex and no other now: the core stays where it grew, and the new capital grows one
+   of its own on free land, so there is a ring round it to take when it is besieged in its turn.
+   A capital that fell before SEAT_AT had its land laid out the old way since, and others may have settled there: that
+   layout stands, and the old core comes back only on what is still free. */
+const SEAT_AT=Date.UTC(2026,11,25);
+/* the falls that moved nation x's capital, oldest first, since its land last began (founded, moved region, or woke) */
+function capFalls(x,FL){
+  const n=x.n,f=n.founded||0,d=Array.isArray(n.dorm)&&n.dorm.length?n.dorm[n.dorm.length-1].b||0:0,from=Math.max(n.mvAt||0,d);
+  return FL.filter(F=>F.ni&&F.d===x.id&&(F.df?F.df===f:f<=F.ft)&&F.ft>from);
+}
+/* the hexes x's cores grow from, [hex, when], in the order they grow: the first with every other nation's core, the
+   others after them, on free land. The first is the capital it had at SEAT_AT, or its first one since */
+function capSeats(x,L){
+  let k=L.findIndex(F=>F.ft>=SEAT_AT);if(k<0)k=L.length;
+  const at=[...L.map(F=>F.c),x.cap],seen=new Set();
+  return [k,...at.keys()].map(j=>[at[j],j<k?L[j].ft:j?L[j-1].ft:0]).filter(([c])=>!seen.has(c)&&seen.add(c));
+}
+/* one more core for nation i, round hex cap: laid out as if its other cores were not there (they may overlap), held what
+   it holds beside them, and taken up where base is free */
+function growSeat(base,i,x,cap,held){
+  const over=new Map();base.owner.forEach((o,c)=>{if(o>=0&&(o!==i||c===x.cap||held.get(c)===i))over.set(c,o===i?0:1);});
+  const g=grow([{cap,budget:CORE_HEXES,w:x.w,cm:true,seat:1},{cap:-1,budget:0,w:1}],over).owner;
+  g.forEach((o,c)=>{if(o===0&&base.owner[c]===-1){base.owner[c]=i;base.grown[i]++;base.held[i]++;}});
+}
+/* hex c, held since t, lies within reach of a capital x had then and has lost since */
+const capReached=(x,c,t)=>!!x.falls&&x.falls.some(F=>F.ft>=SEAT_AT&&t<=F.ft&&hexDist(c,F.c)<=CAP_REACH);
 /* when a nation's capital took its place: its founding, or its settling since (n.capAt), which since the founding
    edict can come hours later. A claim made before then stays, even within 2 hexes of the capital; the later of the
    two counts, so a record cannot date its capital back before its founding. */
@@ -349,14 +415,18 @@ function passGet(q,k,make){
 function passForget(){if(PASS.m)PASS.m.clear();}
 const terrCache=new Map();
 var TERR_LAP=null,FADE_LAPM={sig:null,v:null};
-/* the land fading nations have let lapse (dormant decay: fadePlan), worked out again only when a lapse moves on */
+/* the hexes whose turn to lapse has come on a fading nation's record (dormant decay: fadePlan), hex → [{id, t: when}, …],
+   one for each nation that has it on record; worked out again only when a lapse moves on. A record keeps a hex its
+   nation has lost (to an earlier claim, in war, in a land deal), so territory() lets go only of those it still held. */
 function fadeLapFor(list,now){
   let sig='';const hits=[];
   for(const x of list){if(x.npc||x.hid||x.id==='draft')continue;const p=fadePlan(x.n,x.cap,now);if(p&&p.k>0){hits.push([x,p]);sig+=x.id+':'+p.k+':'+p.z+':'+p.M+'.';}}
   if(!hits.length)return null;if(sig===FADE_LAPM.sig&&FADE_LAPM.v)return FADE_LAPM.v;
-  const FP=new Map(),lap=new Map();for(const [x,p] of hits){FP.set(x.id,p);for(let j=0;j<p.k;j++)lap.set(p.cells[j],{id:x.id,t:p.at(j)});}
+  const FP=new Map(),lap=new Map();for(const [x,p] of hits){FP.set(x.id,p);for(let j=0;j<p.k;j++){const c=p.cells[j],L=lap.get(c),l={id:x.id,t:p.at(j)};if(L)L.push(l);else lap.set(c,[l]);}}
   FADE_LAPM={sig,v:{FP,lap}};return FADE_LAPM.v;
 }
+/* the entry of nation id among those of one hex (fadeLapFor), or null */
+function lapOf(L,id){if(L)for(const l of L)if(l.id===id)return l;return null;}
 function territory(extra){
   syncReclaims();
   const now=Date.now(),list=[];
@@ -367,11 +437,13 @@ function territory(extra){
   /* a nation whose capital fell (war, round two) is off the map from that moment: what its enemies took from it stays
      theirs (the spoils, below), the rest of its land is free. A capital lost while the nation had another city only moved
      its government (the capital moves: the records as read have it at its new city), so it does not count here */
-  const FL=wrEndsAt(TERR_AT),MV=new Map();for(const F of wrFallsAt(TERR_AT))if(F.ni)MV.set(F.c,F);
+  const FL=wrEndsAt(TERR_AT),FM=wrFallsAt(TERR_AT).filter(F=>F.ni),MV=new Map(FM.map(F=>[F.c,F]));
   if(FL.length)for(let i=list.length-1;i>=0;i--){const x=list[i];if(!x.npc&&!x.hid&&wrFellOf(x.id,x.n,FL))list.splice(i,1);}
   for(const x of list){x.cm=!x.npc&&(x.id==='draft'||Array.isArray(x.n.claims));x.budget=x.cm?CORE_HEXES:x.npc?npcLandOf(x.n,x.pop):budgetOf(x.pop);x.w=x.npc?npcWeight(x.pop):weightOf(x.pop);x.col=nationColor(x.n);}
+  /* the capitals it lost, and the hexes its cores grow from */
+  if(FM.length)for(const x of list){const L=x.npc||x.id==='draft'?[]:capFalls(x,FM);if(L.length){x.falls=L;x.seats=capSeats(x,L);}}
   const ev=collectConquests(TERR_AT);
-  /* dormant decay: the outer land a fading nation has let lapse (fadePlan), hex → {id, t: when it lapsed} */
+  /* dormant decay: the hexes whose turn to lapse has come (fadeLapFor) */
   let FL0=null;if(TERR_AT==null)try{FL0=fadeLapFor(list,now);}catch(e){FL0=null;}
   const FP=FL0?FL0.FP:new Map(),lap=FL0?FL0.lap:new Map();
   TERR_LAP=lap;
@@ -379,33 +451,46 @@ function territory(extra){
   const wrong=capWrong(list,ev);
   if(wrong.size)for(let i=list.length-1;i>=0;i--)if(wrong.has(list[i].id))list.splice(i,1);
   const csig=list.map(x=>x.npc||!Array.isArray(x.n.cities)?'':x.n.cities.map(c=>c.c).join('.')).join(',');
-  const key=list.map(x=>x.id+'@'+x.cap+'#'+x.budget+'~'+x.w.toFixed(2)+x.col+(x.me?'*':'')+(x.cm?'c':'')+(x.n.grc&&x.n.grc.t?'g'+x.n.grc.t:'')+(x.n.shd?'s'+x.n.shd:'')).join('|')+'|'+ev.sig+'|'+csig+(FL.length?'|F'+FL.map(f=>f.id).join('.'):'')+(TERR_AT==null?'':'@'+TERR_AT)+(wrong.size?'|w'+[...wrong.keys()].join('.'):'')+(wrong.pend&&wrong.pend.size?'|p'+[...wrong.pend].join('.'):'')+(typeof fcSig==='function'?'|'+fcSig():'')+(FP.size?'|L'+[...FP].map(([id,p])=>id+':'+p.k).join('.'):'');
+  const key=list.map(x=>x.id+'@'+x.cap+'#'+x.budget+'~'+x.w.toFixed(2)+x.col+(x.me?'*':'')+(x.cm?'c':'')+(x.n.grc&&x.n.grc.t?'g'+x.n.grc.t:'')+(x.n.shd?'s'+x.n.shd:'')+(x.seats?'^'+x.seats.join('.'):'')).join('|')+'|'+ev.sig+'|'+csig+(FL.length?'|F'+FL.map(f=>f.id).join('.'):'')+(TERR_AT==null?'':'@'+TERR_AT)+(wrong.size?'|w'+[...wrong.keys()].join('.'):'')+(wrong.pend&&wrong.pend.size?'|p'+[...wrong.pend].join('.'):'')+(typeof fcSig==='function'?'|'+fcSig():'')+(FP.size?'|L'+[...FP].map(([id,p])=>id+':'+p.k).join('.'):'');
   const TC=TERR_AT==null?terrCache:atlasCache,hit=TC.get(key);
   if(hit){hit.list.forEach((x,i)=>{x.n=list[i].n;x.pop=list[i].pop;});return hit;}
   const N=MAP.N,L=list.length,byId=Object.fromEntries(list.map((x,i)=>[x.id,i]));
   const isCap=new Uint8Array(N);list.forEach(x=>{isCap[x.cap]=1;});
   const cityOver=new Map();
-  list.forEach((x,i)=>{if(x.npc||!Array.isArray(x.n.cities))return;for(const c of x.n.cities){const cc=c.c;if(TERR_AT!=null&&(c.t||0)>TERR_AT)continue;if(!(cc>=0&&cc<N)||isCap[cc]||MAP.T[cc]<2||cityOver.has(cc)||hexDist(cc,x.cap)>CAP_REACH)continue;cityOver.set(cc,i);}});
+  list.forEach((x,i)=>{if(x.npc||!Array.isArray(x.n.cities))return;for(const c of x.n.cities){const cc=c.c;if(TERR_AT!=null&&(c.t||0)>TERR_AT)continue;if(!(cc>=0&&cc<N)||isCap[cc]||MAP.T[cc]<2||cityOver.has(cc)||hexDist(cc,x.cap)>CAP_REACH&&!capReached(x,cc,c.t||0))continue;cityOver.set(cc,i);}});
   for(const [c,id] of RECL.owner){const i=byId[id];if(i===undefined||isCap[c]||cityOver.has(c))continue;if(TERR_AT!=null&&(RECL.time.get(c)||0)>TERR_AT)continue;cityOver.set(c,i);}
+  /* a core that stays where it grew: the capitals since were cities then, held beside it */
+  list.forEach((x,i)=>{if(x.seats&&x.seats[0][0]!==x.cap)for(const [c,t] of x.seats)if(t>=SEAT_AT&&!cityOver.has(c))cityOver.set(c,i);});
   /* claims are held from the moment they are made, before any core grows, so a later core or a
      growing computer nation cannot take them; a claim under the claimer's own later city still counts */
   const used=new Int32Array(L),how=new Map(),nat=new Map();
   /* hexes taken over from a neglected nation (dormant decay, w '~fade'): the earliest take-over of each, so that a claim
      made on it afterwards does not count, and the taker keeps it when its old holder's claim lapses */
   const fadeTk=new Map();for(const e of ev.list)if(e.w==='~fade'&&!e.claim&&!e.npc&&!e.bx){const v=fadeTk.get(e.c);if(!v||e.t<v.t)fadeTk.set(e.c,{t:e.t,o:e.o});}
+  /* a lapse is an event like the others, in its turn: the hex goes from the fading nation that holds it at that moment, and
+     from no other (25 December 2026, the first day any land lapsed). Until then every claim, conquest and hand-over from before the
+     lapse was set aside, so land another nation had claimed first, taken in war or bought went blank under it.
+     fell: what did lapse, hex → {id, t}. A hex that anything but claims touches is settled with the conquests, further down
+     (lapWar), and so are the claims made on it since (lapLate). set0: hexes held as cities, which never lapse */
+  const fell=new Map(),lapWar=new Set(),lapLate=new Set(),set0=lap.size?new Set(cityOver.keys()):null;
+  if(lap.size)for(const e of ev.list)if(!e.claim&&lap.has(e.c))lapWar.add(e.c);
+  /* the lapse of hex c due by t, from the nation whose claim holds it; a claim's own time may be up to a minute out */
+  const lapDue=(c,t)=>{const i=cityOver.get(c);if(i===undefined||set0.has(c))return null;const l=lapOf(lap.get(c),list[i].id);return l&&t>=l.t-6e4?l:null;};
+  const letGo=(c,l)=>{used[cityOver.get(c)]--;cityOver.delete(c);how.delete(c);nat.delete(c);fell.set(c,l);};
+  const claimFits=(oi,e)=>(inReach(list[oi],e.c)||capReached(list[oi],e.c,e.t))&&!list.some((y,j)=>j!==oi&&hexDist(e.c,y.cap)<=2&&e.t>Math.max(capSince(y.n),y.falls?y.falls[y.falls.length-1].ft:0));
   for(const e of ev.list){
     if(!e.claim)continue;const oi=byId[e.o];if(oi===undefined||!list[oi].cm)continue;
     if(fadeTk.size){const F=fadeTk.get(e.c);if(F&&F.o!==e.o&&e.t>F.t)continue;}
-    /* a lapsed hex: its fading nation's claim holds it no more, and a claim made on it before it lapsed never counts */
-    {const L=lap.size?lap.get(e.c):null;if(L&&(L.id===e.o||e.t<L.t-6e4))continue;}
+    if(lap.size&&lap.has(e.c)){const l=lapDue(e.c,e.t);if(l){if(l.id===e.o)continue;if(lapWar.has(e.c)){lapLate.add(e);continue;}letGo(e.c,l);}}
     /* a claim under a capital that stands only until the claim's server time is read (capWrong's pend) holds no land
        yet, but keeps its credit until that time says the capital came first */
     if(isCap[e.c]&&wrong.pend&&wrong.pend.has(e.src+':'+e.c)&&claimLand(e.c))used[oi]++;
     if(!(e.c>=0&&e.c<N)||isCap[e.c]||!claimLand(e.c))continue;
     if(cityOver.has(e.c)){if(cityOver.get(e.c)===oi&&!how.has(e.c)){used[oi]++;how.set(e.c,1);nat.set(e.c,oi);}continue;}
-    if(!inReach(list[oi],e.c)||list.some((y,j)=>j!==oi&&hexDist(e.c,y.cap)<=2&&e.t>capSince(y.n)))continue;
+    if(!claimFits(oi,e))continue;
     cityOver.set(e.c,oi);how.set(e.c,1);nat.set(e.c,oi);used[oi]++;
   }
+  for(const c of lap.keys())if(!lapWar.has(c)){const l=lapDue(c,Infinity);if(l)letGo(c,l);}
   /* the spoils of a fallen nation: each hex taken from it before its capital fell stays with the nation that took it, as
      its own land, whatever becomes of the fallen nation's record (founded again elsewhere, or gone) */
   const spoil=new Map(),spoilEv=new Set();
@@ -415,14 +500,26 @@ function territory(extra){
     if(cityOver.has(e.c)&&!spoil.has(e.c))continue;
     cityOver.set(e.c,oi);how.set(e.c,1);nat.set(e.c,oi);spoil.set(e.c,F.d);
   }
-  const base=grow(list,cityOver.size?cityOver:null),over=new Map(cityOver),rate=new Map(),tk=new Float64Array(N);let moved=false;
+  const base=grow(list.map(x=>x.seats&&x.seats[0][0]!==x.cap?{...x,cap:x.seats[0][0],seat:1}:x),cityOver.size?cityOver:null);
+  for(const [i,c] of list.flatMap((x,i)=>x.seats?x.seats.slice(1).map(([c,t])=>[i,c,t]):[]).sort((a,b)=>a[2]-b[2]))growSeat(base,i,list[i],c,cityOver);
+  const over=new Map(cityOver),rate=new Map(),tk=new Float64Array(N);let moved=false;
+  /* the lapses of hex c due by t, among the conquests: a hex the fading nation claimed becomes nobody's, one it had taken
+     goes back to the nation it was taken from, and what is its core or its city stays */
+  const lapse=(c,t)=>{
+    for(let k=lap.get(c).length;k>0;k--){
+      const i=over.has(c)?over.get(c):base.owner[c],l=i>=0?lapOf(lap.get(c),list[i].id):null;if(!l||t<l.t)return;
+      const b=nat.has(c)?nat.get(c):base.owner[c];if(b===i&&(set0.has(c)||!cityOver.has(c)))return;
+      if(b===i){over.set(c,-1);how.delete(c);nat.delete(c);if(!spoil.has(c))used[i]--;}else{over.set(c,b);how.set(c,1);nat.set(c,b);}
+      tk[c]=0;fell.set(c,l);moved=true;
+    }
+  };
   for(const e of ev.list){
-    if(e.claim||spoilEv.has(e))continue;
-    if(!(e.c>=0&&e.c<N)||isCap[e.c]||MAP.T[e.c]<2)continue;
+    if(e.claim&&!lapLate.has(e)||spoilEv.has(e))continue;
+    if(!(e.c>=0&&e.c<N)||isCap[e.c]||MAP.T[e.c]<2&&!e.claim)continue;
     const oi=byId[e.o];if(oi===undefined)continue;
-    /* a fading nation's own conquest of a hex that has lapsed: the hex goes back to whoever held it before */
-    if(lap.size&&!e.bx&&!e.npc){const L=lap.get(e.c);if(L&&L.id===e.o)continue;}
+    if(lapWar.has(e.c))lapse(e.c,e.claim?e.t+6e4:e.t);
     const cur=over.has(e.c)?over.get(e.c):base.owner[e.c];
+    if(e.claim){if(cur<0&&claimLand(e.c)&&claimFits(oi,e)){over.set(e.c,oi);how.set(e.c,1);nat.set(e.c,oi);used[oi]++;moved=true;}continue;}
     if(e.saaveriReturn){if(cur!==byId[e.fr])continue;over.set(e.c,oi);how.set(e.c,1);nat.set(e.c,oi);moved=true;continue;}
     if(e.haaleshGrant){if(cur!==-1)continue;over.set(e.c,oi);how.set(e.c,1);nat.set(e.c,oi);moved=true;continue;}
     if(e.bx){const fi=byId[e.fr];if(fi===undefined||cur!==fi||!(e.fr===e.src||(e.o===e.src&&NPC_SET.has(e.fr))))continue;over.set(e.c,oi);moved=true;
@@ -434,8 +531,8 @@ function territory(extra){
       if(e.ci){if(how.get(e.c)!==2){how.set(e.c,2);nat.set(e.c,fi);}tk[e.c]=e.t;continue;}
       how.set(e.c,1);nat.set(e.c,oi);continue;}
     /* a capital its nation lost while its government moved on (the capital moves): the attacker's, as the referee's fall
-       says (F.a took F.c from F.d at F.ft), also when the land around it is nobody's once the capital has gone */
-    {const F=cur<0&&!e.npc?MV.get(e.c):null;if(F&&F.a===e.src&&F.d===e.d&&Math.abs(e.t-F.ft)<=1000){over.set(e.c,oi);how.set(e.c,2);tk[e.c]=e.t;const di=byId[F.d];if(di!==undefined)nat.set(e.c,di);moved=true;continue;}}
+       says (F.a took F.c from F.d at F.ft) */
+    {const F=!e.npc&&(cur<0||cur===byId[e.d])?MV.get(e.c):null;if(F&&F.a===e.src&&F.d===e.d&&Math.abs(e.t-F.ft)<=1000){over.set(e.c,oi);how.set(e.c,2);tk[e.c]=e.t;const di=byId[F.d];if(di!==undefined)nat.set(e.c,di);moved=true;continue;}}
     if(e.npc){const si=byId[e.src];if(si===undefined||cur!==si)continue;}
     else if(e.t>=FIX_EPOCH&&cur<0&&e.w==='~fade'&&fadeTk.size&&fadeTk.get(e.c)&&fadeTk.get(e.c).t===e.t){/* its old holder let it lapse since: the taker's still */}
     else if(e.t>=FIX_EPOCH){
@@ -452,6 +549,7 @@ function territory(extra){
     if(cur===oi&&!over.has(e.c))continue;
     over.set(e.c,oi);how.set(e.c,2);tk[e.c]=e.t;moved=true;
   }
+  for(const c of lapWar)if(!isCap[c])lapse(c,Infinity);
   const fin=moved?landMoved(base,over,L):base,owner=fin.owner,count=fin.held;
   const occ=new Uint8Array(N),lost=new Int32Array(L),orig=new Int16Array(N).fill(-1);
   for(const [c,i] of over){if(how.get(c)!==2)continue;const b=nat.has(c)?nat.get(c):base.owner[c];if(owner[c]===i&&b!==i){occ[c]=1;orig[c]=b;if(b>=0)lost[b]++;}}
@@ -459,7 +557,7 @@ function territory(extra){
   for(let c=0;c<N;c++){const o=owner[c];if(o>=0){sx[o]+=MAP.cx[c];sy[o]+=MAP.cy[c];}}
   const label=list.map(x=>x.cap),bd=list.map(()=>Infinity);
   for(let c=0;c<N;c++){const o=owner[c];if(o<0)continue;const d=(MAP.cx[c]-sx[o]/count[o])**2+(MAP.cy[c]-sy[o]/count[o])**2;if(d<bd[o]){bd[o]=d;label[o]=c;}}
-  const res={list,owner,count,grown:fin.grown,occ,lost,isCap,label,byId,claimUsed:used,orig,wrong,tk,spoil,falls:FL,fade:{plans:FP,lap}};
+  const res={list,owner,count,grown:fin.grown,occ,lost,isCap,label,byId,claimUsed:used,orig,wrong,tk,spoil,falls:FL,fade:{plans:FP,lap:fell}};
   /* free cities belong to no nation; an annexed one to its new holder (people of the place, near the end) */
   if(typeof fcApplyT==='function')try{fcApplyT(res);}catch(e){}
   if(TC.size>(TERR_AT==null?8:400))TC.delete(TC.keys().next().value);
@@ -750,13 +848,16 @@ async function attack(){
     /* a master spy's gift the referee has not credited: its report was still waiting to be saved (or landed just after the
        referee read the record). Send the save, and ask once more */
     if(res&&!res.ok&&res.why==='ready'&&S.nation&&spyGiftUnseen(S.nation,res.gt,Date.now())){await flushNow();if(S.nation)res=await ask();}
+    /* the nation's record declares no army (a save from before apwSet, 25 Dec 2026): nothing was fought and no readiness
+       spent. Save it again, with its army, and ask once more */
+    if(res&&!res.ok&&res.why==='army'&&S.nation){saveSoon();await flushNow();if(S.nation)res=await ask();}
     S.attacking=false;
     S.wrPend=res&&!res.ok&&res.why==='unavailable'?P||{k,c:cell,d:en.id,t:Date.now()}:null;
     if(!S.nation)return;
     if(!res||!res.ok){
       const why=res&&res.why;
       if(why==='ready'){const n=clone(S.nation),ms=readyMs(n);n.ready=0;n.readyAt=Date.now()+clamp(Number(res.next)||ms,0,ms)-ms;commit(n);}
-      S.warMsg=why==='cap'?`The referee counts ${Number(res.cap)||gsCapOf(0)} hexes taken in the last ${gsWinH()} hours. Your army must hold its gains before it advances again.`:why==='wait'?cundWaitSay(en.id):why==='csiege'?'The referee counts no siege of this city ready for the assault. Lay siege to it first, and storm it once the siege has stood; the referee’s clock may run a moment behind yours.':why==='fade'?`Nobody has given an order in ${en.n.name} for ${FADE.neglect} days or more, so there is nobody to fight: its war is over. Hexes beside your land can be taken over without one.`:why==='coming_soon'?COMING_SOON:why==='maintenance'?MAINTENANCE:why==='ready'?'Your army is not ready: the referee counts no readiness left. It returns as usual.':why==='banned'?'This account is banned, so its army cannot fight.':why==='hidden'?(iAmHidden()?HID_WAR:`The moderators have hidden ${en.n.name} while they look into a report, so the battle was not fought.`):why==='rcpact'?'The referee refused the battle: the recruits’ pact binds the two of you for a month after one recruited the other.':why==='pact'?'The referee refused the battle: a pact binds the two sides. It must be ended or broken first.':why==='nation'?'Your nation has not reached the region yet. Try again in a moment.':why==='gone'?`${en.n.name} is no longer a nation of this region, so the battle was not fought.`:why==='again'?'That attack was already settled by the referee. Press Attack again for a new one.':why==='unavailable'?'The referee could not be reached. Press Attack again in a moment: this attack is fought once and costs one readiness point, however many tries it takes.':'The battle was not fought: the referee could not be reached. Try again in a moment.';
+      S.warMsg=why==='cap'?`The referee counts ${Number(res.cap)||gsCapOf(0)} hexes taken in the last ${gsWinH()} hours. Your army must hold its gains before it advances again.`:why==='wait'?cundWaitSay(en.id):why==='csiege'?'The referee counts no siege of this city ready for the assault. Lay siege to it first, and storm it once the siege has stood; the referee’s clock may run a moment behind yours.':why==='fade'?`Nobody has given an order in ${en.n.name} for ${FADE.neglect} days or more, so there is nobody to fight: its war is over. Hexes beside your land can be taken over without one.`:why==='coming_soon'?COMING_SOON:why==='maintenance'?MAINTENANCE:why==='ready'?'Your army is not ready: the referee counts no readiness left. It returns as usual.':why==='banned'?'This account is banned, so its army cannot fight.':why==='hidden'?(iAmHidden()?HID_WAR:`The moderators have hidden ${en.n.name} while they look into a report, so the battle was not fought.`):why==='rcpact'?'The referee refused the battle: the recruits’ pact binds the two of you for a month after one recruited the other.':why==='pact'?'The referee refused the battle: a pact binds the two sides. It must be ended or broken first.':why==='nation'?'Your nation has not reached the region yet. Try again in a moment.':why==='army'?'The region has no army on record for your nation yet, so the battle was not fought and no readiness was spent. Try again once your nation is saved.':why==='gone'?`${en.n.name} is no longer a nation of this region, so the battle was not fought.`:why==='again'?'That attack was already settled by the referee. Press Attack again for a new one.':why==='unavailable'?'The referee could not be reached. Press Attack again in a moment: this attack is fought once and costs one readiness point, however many tries it takes.':'The battle was not fought: the referee could not be reached. Try again in a moment.';
       /* the line dropped: the hex stays selected, so the readiness line stays in view and pressing Attack again sends the same
          attack (k), which the referee settles once (bug report, 4 Dec 2026) */
       if(why!=='unavailable')S.mapTarget=null;updateMapPanel();redrawMaps();return;

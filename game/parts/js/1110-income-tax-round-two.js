@@ -720,11 +720,21 @@ function fadeHoldConnect(){
 }
 
 /* ── coming back before the long sleep ── */
+/* the hexes this nation, as its record prev was, lost while it was away: of those whose turn had come (p), the ones that
+   lapsed from it on the map (T.fade.lap) and the ones a neighbour took over. A hex it had lost before, which only its
+   record still named, stays on the record: the nation that took or bought it holds it by that */
+function fadeLost(prev,p){
+  const due=p.cells.slice(0,p.k),me=myId(),was=S.nation;let T=null;
+  try{S.nation=prev;T=territory();}catch(e){T=null;}finally{S.nation=was;}
+  if(!T||!T.fade)return due;
+  const took=(x,c)=>!!x&&!!x.n&&Array.isArray(x.n.conq)&&x.n.conq.some(e=>e&&e.c===c&&e.w==='~fade'&&e.d===me);
+  return due.filter(c=>{const L=T.fade.lap.get(c);return L?L.id===me:T.owner[c]>=0&&took(T.list[T.owner[c]],c);});
+}
 /* the founder's first save after 25 days or more: what lapsed leaves the record (and the cities that broke away), the
    people who went with them are counted out, and the time is kept (n.fade) for the reclamation week and the page */
 function fadeBack(n,prev,now){
   now=now||Date.now();const k=fadeClock(prev,now);if(!k||k.held||k.d<FADE.neglect||now>=k.dz)return;
-  const cap=cellOf(prev.loc),p=cap>=0?fadePlan(prev,cap,now):null,lost=p?p.cells.slice(0,p.k):[],L=new Set(lost);
+  const cap=cellOf(prev.loc),p=cap>=0?fadePlan(prev,cap,now):null,lost=p?fadeLost(prev,p):[],L=new Set(lost);
   if(L.size){n.claims=(n.claims||[]).filter(e=>!(e&&L.has(e.c)));n.conq=(n.conq||[]).filter(e=>!e||e.n||!L.has(e.c));}
   const gone=fadeRevolted(myId(),k),g=new Set(gone.map(x=>x.c));
   if(g.size){n.cities=(Array.isArray(n.cities)?n.cities:[]).filter(x=>!(x&&g.has(x.c)));for(const key of ['prt','ppa','pbr'])if(n[key]&&typeof n[key]==='object'){const o={...n[key]};for(const c of g)delete o[c];n[key]=o;}}

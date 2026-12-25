@@ -1,6 +1,7 @@
 // Staff-only operations. Audit events use authenticated identities and server time; clients cannot edit them.
 import { GIF_RATINGS, GIF_BASE, gifCfgReset } from './gifs.js';
-import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { HttpsError } from 'firebase-functions/v2/https';
+import { onCall } from './callable.js';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getFirestore, inCaller, perDb } from './db.js';
 import { getAuth } from 'firebase-admin/auth';

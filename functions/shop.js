@@ -105,7 +105,7 @@ import { fuPath, fuServe } from './flagup.js';
 import { almCalPath, almCalServe } from './almanac.js';
 import { MAIL_IN_PATH, mailInHook } from './mail-in.js';
 import { validEmail } from './mail-core.js';
-import { ppRecord, ppRungs, ppClubIds, ppClubRise } from './parpari-core.js';
+import { ppRecord, ppLapisUp, ppRungs, ppClubIds, ppClubOld, ppClubRise } from './parpari-core.js';
 import { CATALOGUE, PRODUCTS, CLUB, GIFTABLE, GRANTABLE, REQUIRED, FOUNDER_CUTOFF, FOUNDER_DAYS, RENEWING, FOUNDER_GIFT, XMAS_GIFT, xmasPacks, CLUB_IDS, SEALS, BASKET, BASKET_MAX, BASKETABLE, clubReleased, sealHeld, sealBest, SEAL_V, saleKey, saleDiscount, checkoutDiscount, verifySignature, txFacts, txUnits, subFacts, adjFacts, refundState, entitlement, pickPeriod, addMonths, CASES, caseOpens, caseCloses, caseAnswers, caseDone, PERKS } from './shop-core.js';
 /* the version of what each product grants (the catalogue's grantsV): an account settled under an older one is settled again */
 const P0until = p => { const u = CATALOGUE.products[p] && CATALOGUE.products[p].until; const t = u ? Date.parse(u) : NaN; return isFinite(t) ? t : 0; };
@@ -315,7 +315,7 @@ async function settle(cfg, uid) {
     /* the Club's rewards at Par Pari's rank-ups (docs/par-pari.md › Club rewards at every rank-up): prc the ranks opened, which
        only grow, a season at a time (joining opens every rank already reached), and cr when the account was a member who
        opens them. Their pieces are in the finery like a pack's */
-    const rank = ladder.exists ? ppRecord(ladder.data()) : null, had = ppRungs(shop.get('prc'));
+    const rank = ladder.exists ? ppRecord(ppLapisUp(ladder.data())) : null, had = ppRungs(shop.get('prc'));
     const prc = ppClubRise(rank ? rank.rr : [], had.map((v, i) => Math.max(v, rank ? rank.rc[i] : 0)), e.cr, now), worn = [...new Set([...e.cosmetics, ...ppClubIds(prc)])];
     if (prc.some(Boolean)) doc.prc = prc;
     if (e.vip) doc.cr = e.cr.slice(-6);
@@ -389,7 +389,7 @@ async function settle(cfg, uid) {
 async function clubBehind(db, uid, shop, now) {
   if (!Array.isArray(shop.get('cr'))) return true;
   const s = await db.doc('ppLadder/' + uid).get(), had = ppRungs(shop.get('prc'));
-  return s.exists && ppClubRise(ppRecord(s.data()).rr, had, shop.get('cr'), now).some((v, i) => v !== had[i]);
+  return s.exists && ppClubRise(ppRecord(ppLapisUp(s.data())).rr, had, shop.get('cr'), now).some((v, i) => v !== had[i]);
 }
 
 /* ───────── the player's requests ───────── */
@@ -1098,10 +1098,13 @@ export async function shopStep(uid, d) {
     const grown = shop.exists && Object.keys(shop.get('owns') || {}).length > 0 && (shop.get('gv') || 1) < GRANTS_V;
     /* a membership worked out before members showed their best seal by default (SEAL_V): published now, once */
     const sealOld = shop.exists && !!shop.get('vip') && (Number(shop.get('sv')) || 1) < SEAL_V;
+    /* Club rewards of Gold or above kept before Lapis came between: the ones of Lapis' ranks come with them, once (ppClubOld),
+       a member still or not */
+    const lapis = shop.exists && ppClubOld(shop.get('prc'));
     /* a member with a rank reached whose Club reward is not open yet (ppClubRise): one who was a member before the rewards
        came, or whose last rank-up could not be written */
-    const behind = !!cfg.on && shop.exists && !!shop.get('vip') && !(moved || uncounted || grown || sealOld) && await clubBehind(db, uid, shop, clock(cfg));
-    if (cfg.on && (moved || uncounted || grown || sealOld || behind)) await settle(cfg, uid).catch(e => console.error('shop settle', e.message));
+    const behind = !!cfg.on && shop.exists && !!shop.get('vip') && !(moved || uncounted || grown || sealOld || lapis) && await clubBehind(db, uid, shop, clock(cfg));
+    if (cfg.on && (moved || uncounted || grown || sealOld || lapis || behind)) await settle(cfg, uid).catch(e => console.error('shop settle', e.message));
     /* the prices on sale now (public: the page asks Paddle what they come to in the player's own currency) */
     const prices = cfg.on ? Object.fromEntries(PRODUCTS.filter(p => cfg.prices[p]).map(p => [p, [].concat(cfg.prices[p])[0]])) : {};
     return { on: cfg.on, env: cfg.on ? cfg.env : '', token: cfg.on ? cfg.token : '', prices, now: clock(cfg), until: FOUNDER_CUTOFF, catalogue: CATALOGUE };

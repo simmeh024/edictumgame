@@ -266,6 +266,8 @@
   NX_KEYS.ald = 1;
   /* the mark that the seen edicts' numbers were put right after the Great Dam moved them (game/edictum.html, issRenumber) */
   NX_KEYS.isv = 1;
+  /* how far the nation is in the stories among its edicts (n.sto, 2026-12-31-edict-page.js): only its own player sees them */
+  NX_KEYS.sto = 1;
   /* the parties ever given a name of the player's own, for the achievement (game/edictum.html, "party names"); the
      names themselves (pty) and their history (ptyH) stay shared, since visitors see the parliament and the Museum */
   NX_KEYS.ptyE = 1;
@@ -1023,8 +1025,8 @@
     var op = isObj(data) ? data.op : '';
     /* presence and delegate badges only read, so they are asked observing as well; so does the World Assembly Council's page
        (wacState), which an admin may read while observing a region */
-    if (pviewing() && !(name === 'civic' && (op === 'state' && data.obs || op === 'online' || op === 'chatDelegates'))) throw readOnly();
-    if (observing() && (name === 'referee' || name === 'civic' && !/^(news|cb)/.test(op) && !(op === 'topic' && data.as === 'team') && !(op === 'state' && data.obs) && op !== 'online' && op !== 'chatDelegates' && op !== 'wacState' || name === 'accounts' && op === 'shop')) throw readOnly();
+    if (pviewing() && !(name === 'civic' && ((op === 'state' || op === 'symState') && data.obs || op === 'online' || op === 'chatDelegates'))) throw readOnly();
+    if (observing() && (name === 'referee' || name === 'civic' && !/^(news|cb)/.test(op) && !(op === 'topic' && data.as === 'team') && !((op === 'state' || op === 'symState') && data.obs) && op !== 'online' && op !== 'chatDelegates' && op !== 'wacState' || name === 'accounts' && op === 'shop')) throw readOnly();
     var r, b;
     try {
       r = await within(fetch(A.fn + '/' + name, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + await u.getIdToken() }, body: JSON.stringify({ data: data }) }), name === 'adminConsole' ? 120000 : 20000);

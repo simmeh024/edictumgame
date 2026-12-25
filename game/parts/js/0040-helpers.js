@@ -96,10 +96,20 @@ function fill(t,n,x){
 }
 function fmtPop(p){if(p>=999500)return numFmt(p/1e6,'en-US',2,2)+' trillion';if(p>=999.5){const b=p/1000;return (b<9.995?b.toFixed(2):b<99.95?b.toFixed(1):Math.round(b))+' billion';}return (p<9.995?p.toFixed(2):p<99.95?p.toFixed(1):Math.round(p))+' million';}
 function fmtBig(x){if(x>=999.95e12)return numFmt(x/1e15,'en-US',2,2)+' quadrillion';if(x>=999.95e9)return numFmt(x/1e12,'en-US',2,2)+' trillion';if(x>=999.95e6)return (x/1e9).toFixed(1)+' billion';if(x>=1e6)return (x/1e6).toFixed(1)+' million';return Math.round(x).toLocaleString('en-US');}
-function fmtDate(t){try{return new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}catch(e){return '';}}
+/* A date or time in words, by a formatter made once and kept. toLocaleDateString and toLocaleTimeString make a new one at
+   every call: 60 chat lines spent half of each redraw on that (24 Dec 2026). Kept by k (which words), the portal's own time
+   zone while it shows (FMT_Z.f, the portal's clock) and the device's offset now, so a device that changes zone is followed */
+const FMT_Z={f:null,m:new Map()};
+function fmtWith(k,loc,o,t){
+  const d=new Date(t);if(isNaN(d))return String(d);
+  const z=FMT_Z.f?FMT_Z.f():'',q=k+z+new Date().getTimezoneOffset();let F=FMT_Z.m.get(q);
+  if(!F)FMT_Z.m.set(q,F=new Intl.DateTimeFormat(loc,z?{...o,timeZone:z}:o));
+  return F.format(d);
+}
+function fmtDate(t){try{return fmtWith('d','en-GB',{day:'numeric',month:'short',year:'numeric'},t);}catch(e){return '';}}
 /* a UTC day (a Chronicle row, kept by its UTC date) by its own date: fmtDate showed the day before west of UTC */
 function fmtDayUTC(t){try{return new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});}catch(e){return '';}}
-function fmtTime(t){try{if(typeof NUMP!=='undefined'&&NUMP.c==='12')return new Date(t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',hour12:true});return new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false});}catch(e){return '';}}
+function fmtTime(t){try{if(typeof NUMP!=='undefined'&&NUMP.c==='12')return fmtWith('h','en-US',{hour:'numeric',minute:'2-digit',hour12:true},t);return fmtWith('t','en-GB',{hour:'2-digit',minute:'2-digit',hour12:false},t);}catch(e){return '';}}
 /* the day to say after a clock time: nothing for today, ' tomorrow', then ' on Saturday' within the week, then ' on 9 Nov 2026' */
 function dayTail(t,now){try{const a=new Date(now),b=new Date(t);a.setHours(0,0,0,0);b.setHours(0,0,0,0);const d=Math.round((b-a)/864e5);return d<=0?'':d===1?' tomorrow':d<7?' on '+new Date(t).toLocaleDateString('en-GB',{weekday:'long'}):' on '+fmtDate(t);}catch(e){return '';}}
 /* " (3 days ago)", for a date shown in full */

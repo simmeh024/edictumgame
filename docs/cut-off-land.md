@@ -10,6 +10,10 @@ Two things leave a nation holding land it cannot walk to: **harbour annexation**
 `MP_CLAIM_REACH` hexes across water, and **war**, since the 20 November change leaves the hexes a conquest cuts off
 with their holder (`test/war-cut-off.test.mjs`) instead of dropping them. Both now cost materials a day.
 
+Since 24 December 2026 (VIT-71C8R) a **capital that falls** can do so too: its government moves to another city, and the
+land round the old capital stays with whoever held it (`capSeats`, `test/capital-land.test.mjs`) instead of going back to
+nobody. What the nation still holds there is cut off from its new capital until it is joined again.
+
 - **Game**: the block "land cut off from your capital (1 December 2026)" at the end of `game/edictum.html`. No server
   part and nothing on a record: it is worked out fresh from the map on every pass, so a later change to a region's
   grid cannot bill a nation for hexes that have moved.

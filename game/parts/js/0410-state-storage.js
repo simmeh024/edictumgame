@@ -77,17 +77,18 @@ function normalizeBase(d){
   return {v:1,_rev:Number.isSafeInteger(d._rev)&&d._rev>=0?d._rev:0,_dirty:!!d._dirty,name,pretitle:str(d.pretitle,40)||'Republic',ptb:!PRETITLES.includes(d.pretitle)&&STATE_BASES.includes(d.ptb)?d.ptb:undefined,motto:str(d.motto,80),capital:str(d.capital,40)||'the capital',leader:str(d.leader,40)||'Leader',
     currency:str(d.currency,30)||'crown',animal:str(d.animal,30)||'otter',demonym:str(d.demonym,40)||demonymOf(name),flag,founded:num(d.founded,now),capAt:num(d.capAt,0)||undefined,
     s,budget,policies,pop:clamp(num(d.pop,5),0.1,1e9),popAt:num(d.popAt,now),answered,inbox,issueClock:num(d.issueClock,now),issueSeq:num(d.issueSeq,0),
-    freq:FREQS.some(x=>x[0]===d.freq)?d.freq:FREQ_DEF,log,seed:str(d.seed,40)||'1',updatedAt:num(d.updatedAt,0),loc:validLoc(d.loc),wars,peace,conq,cv:MAP_VER,ready:Number.isInteger(d.ready)?clamp(d.ready,0,MAX_READY):READY_BASE,readyAt:num(d.readyAt,now),alli,allyOf:str(d.allyOf,60),spy,intel,deals,dealNo,trFav,trX,gm:clamp(num(d.gm,1),0.5,1.6),cities:normCities(d),cab:normCab(d,str(d.seed,40)||'1',num(d.founded,now)),cabSeq:Math.max(7,Math.floor(num(d.cabSeq,7))),cabAt:num(d.cabAt,0),la:clamp(num(d.la,45+hash((str(d.seed,40)||'1')+':la')%14),20,110),lt:num(d.lt,num(d.founded,now)),games:normGames(d),lore:d.lore&&typeof d.lore==='object'?Object.fromEntries(LORE.map(([k])=>[k,typeof d.lore[k]==='string'?d.lore[k].slice(0,2000):'']).filter(([,v])=>v.trim())):{},hist:Array.isArray(d.hist)?d.hist.filter(h=>h&&typeof h.t==='number'&&typeof h.p==='number'&&Array.isArray(h.s)&&h.s.length===STAT_KEYS.length).slice(-90).map(h=>({t:h.t,p:h.p,s:h.s.map(v=>clamp(num(v,50),0,100))})):[],claims:Array.isArray(d.claims)?(d.cv===undefined||d.cv===MAP_VER?d.claims.filter(e=>e&&Number.isInteger(e.c)&&e.c>=0&&e.c<MAP.N&&typeof e.t==='number'&&isFinite(e.t)).slice(-CLAIM_MAX).map(e=>typeof e.lp==='string'&&e.lp&&e.lp.length<=128?{c:e.c,t:e.t,lp:e.lp}:{c:e.c,t:e.t}):[]):undefined,autoLand:!!d.autoLand,mileAck:Number.isInteger(d.mileAck)?clamp(d.mileAck,0,MILESTONES.length):undefined,seen:num(d.seen,0),dm:Array.isArray(d.dm)?d.dm.filter(m=>m&&typeof m.w==='string'&&typeof m.x==='string'&&(m.x.trim()||dmImageOK(m.img))).slice(-400).map(dmNorm):[],seenDm:d.seenDm&&typeof d.seenDm==='object'?Object.fromEntries(Object.entries(d.seenDm).filter(([k,v])=>k.length<=90&&typeof v==='number'&&isFinite(v)).slice(-300)):{},stock:Object.fromEntries(RES.map(r=>[r,clamp(num(d.stock&&d.stock[r],START_STOCK[r]),0,whLoadCap(d)+xsOf(d))])),stockAt:num(d.stockAt,now),
+    freq:FREQS.some(x=>x[0]===d.freq)?d.freq:FREQ_DEF,log,seed:str(d.seed,40)||'1',updatedAt:num(d.updatedAt,0),loc:validLoc(d.loc),wars,peace,conq,cv:MAP_VER,bv:SAVE_BV,ready:Number.isInteger(d.ready)?clamp(d.ready,0,MAX_READY):READY_BASE,readyAt:num(d.readyAt,now),alli,allyOf:str(d.allyOf,60),spy,intel,deals,dealNo,trFav,trX,gm:clamp(num(d.gm,1),0.5,1.6),cities:normCities(d),cab:normCab(d,str(d.seed,40)||'1',num(d.founded,now)),cabSeq:Math.max(7,Math.floor(num(d.cabSeq,7))),cabAt:num(d.cabAt,0),la:clamp(num(d.la,45+hash((str(d.seed,40)||'1')+':la')%14),20,110),lt:num(d.lt,num(d.founded,now)),games:normGames(d),lore:d.lore&&typeof d.lore==='object'?Object.fromEntries(LORE.map(([k])=>[k,typeof d.lore[k]==='string'?d.lore[k].slice(0,2000):'']).filter(([,v])=>v.trim())):{},hist:Array.isArray(d.hist)?d.hist.filter(h=>h&&typeof h.t==='number'&&typeof h.p==='number'&&Array.isArray(h.s)&&h.s.length===STAT_KEYS.length).slice(-90).map(h=>({t:h.t,p:h.p,s:h.s.map(v=>clamp(num(v,50),0,100))})):[],claims:Array.isArray(d.claims)?(d.cv===undefined||d.cv===MAP_VER?d.claims.filter(e=>e&&Number.isInteger(e.c)&&e.c>=0&&e.c<MAP.N&&typeof e.t==='number'&&isFinite(e.t)).slice(-CLAIM_MAX).map(e=>typeof e.lp==='string'&&e.lp&&e.lp.length<=128?{c:e.c,t:e.t,lp:e.lp}:{c:e.c,t:e.t}):[]):undefined,autoLand:!!d.autoLand,mileAck:Number.isInteger(d.mileAck)?clamp(d.mileAck,0,MILESTONES.length):undefined,seen:num(d.seen,0),dm:Array.isArray(d.dm)?d.dm.filter(m=>m&&typeof m.w==='string'&&typeof m.x==='string'&&(m.x.trim()||dmImageOK(m.img))).slice(-400).map(dmNorm):[],seenDm:d.seenDm&&typeof d.seenDm==='object'?Object.fromEntries(Object.entries(d.seenDm).filter(([k,v])=>k.length<=90&&typeof v==='number'&&isFinite(v)).slice(-300)):{},stock:Object.fromEntries(RES.map(r=>[r,clamp(num(d.stock&&d.stock[r],START_STOCK[r]),0,whLoadCap(d)+xsOf(d))])),stockAt:num(d.stockAt,now),
     ruler:str(d.ruler,40).trim(),lang:str(d.lang,30).trim(),faith:str(d.faith,50).trim(),beliefOutlook:beliefValue(BELIEF_OUTLOOK,d.beliefOutlook),beliefGov:beliefValue(BELIEF_GOV,d.beliefGov),beliefWords:str(d.beliefWords,160).trim(),beliefOccasion:str(d.beliefOccasion,60).trim(),sport:str(d.sport,30).trim(),dish:str(d.dish,40).trim(),anthem:str(d.anthem,60).trim(),about:str(d.about,280).trim(),mapc:safeColor(d.mapc,''),topics};
 }
 /* observing another region (OBS), this browser's copy is neither read (its cells belong to another map) nor written */
 /* a copy a newer map's page left in this browser (a tab of the new build played here since) is not read: mapStaleStop */
 /* this browser's copy was saved by a page of an older map than this one (its cv or loc.m): what it holds unsaved was played
    on a map that left out the nations the new build had saved (mapAhead), and is not sent from here (connect, the first
-   read: localOld) */
+   read: localOld). A copy an older build's page saved keeps that page's number (buildOf) until the region's record has
+   been read: it may lack what that page did not know, and the server takes it only over a record no newer build saved */
 let localOld=false;
 const mapOlder=d=>!!d&&typeof d==='object'&&(typeof d.cv==='number'&&d.cv<MAP_VER||!!d.loc&&typeof d.loc==='object'&&typeof d.loc.m==='number'&&d.loc.m<MAP_VER);
-function loadLocal(){if(OBS||PV)return null;try{const raw=localStorage.getItem(LS_KEY),d=raw?JSON.parse(raw):null;if(mapAhead(d)){mapStaleStop();return null;}localOld=mapOlder(d);return raw?normalize(d):null;}catch(e){return null;}}
+function loadLocal(){if(OBS||PV)return null;try{const raw=localStorage.getItem(LS_KEY),d=raw?JSON.parse(raw):null;if(mapAhead(d)){mapStaleStop();return null;}localOld=mapOlder(d);const n=raw?normalize(d):null;if(n)n.bv=buildOf(d);return n;}catch(e){return null;}}
 function saveLocal(n){if(OBS||PV||tabPassive)return;try{if(n)localStorage.setItem(LS_KEY,JSON.stringify(n));else localStorage.removeItem(LS_KEY);}catch(e){}}
 
 /* Saves reach the region at most once every SAVE_GAP (this browser's copy is saved at once): the first
@@ -160,7 +161,7 @@ const saveWithin=(p,ms)=>new Promise((res,rej)=>{const t=setTimeout(()=>rej(Obje
    the start of commit() before the background work: paths set or removed, arrays of objects matched by id, other
    arrays as sets, and resources as what the action spent or gained beyond what accrued. Background work (growth,
    buildings finishing, milestones) is not replayed: the other device's save already holds it. */
-const ACT_SKIP=new Set(['pop','popAt','stock','stockAt','updatedAt','gm','apw','_rev','_dirty','_stockSet','_fk']);
+const ACT_SKIP=new Set(['pop','popAt','stock','stockAt','updatedAt','gm','apw','_rev','_dirty','_stockSet','_fk','bv']);
 const ACT_MAX=1000,actMax=()=>Math.max(1,Number(globalThis.EDICTUM_ACT_MAX)||ACT_MAX);
 let ownActs=[],ownActsBroken=0,sentLog=[];
 const actClone=v=>v===undefined?undefined:clone(v);
@@ -413,6 +414,8 @@ if(window.__edictum)window.__edictum.useUnsaved=async()=>{
   const c=unsavedCopies()[0];if(!c||!c.nation)return false;
   const snap=await S.db.doc('nations/'+S.uid).get(),raw=snap.exists?snap.data():null;
   if(mapAhead(raw)||mapAhead(c.nation)){mapStaleStop();return false;}
+  /* a copy an older build's page left lacks what that page did not know: never put over a newer build's save */
+  if(buildOf(c.nation)<buildOf(raw))return false;
   const cur=raw?normalize(raw):null,n=normalize(clone(c.nation));if(!n||cur&&cur.founded&&n.founded&&cur.founded!==n.founded)return false;
   n._rev=cur?saveRev(cur):0;n._dirty=true;n.updatedAt=Date.now();
   ownActs=[];ownActsBroken=0;conflictPending=false;carried=false;ownLatest=cur;
@@ -460,8 +463,18 @@ function popFresh(n,now){
   if(n&&!n.npc&&typeof n.pop==='number'&&n.popAt>0&&now-n.popAt>POP_FRESH){n.pop=popNow(n,now);n.popAt=now;}
   return n;
 }
+/* The army a save declares (apw), which the referee holds every attack to (functions/index.js, battle). commit works it
+   out, but a nation as loaded has none (FWD_NEVER), so a save that went out before the first commit declared an army of 0:
+   changes an earlier visit left unsent (connect), a tab put away (lpvKeep), a copy put back (useUnsaved). The referee then
+   gave its attacks no chance at all, whatever this page showed, until a later save (VIT-T9J6H, 25 Dec 2026). Worked out
+   for S.nation itself, whose economy is known, rather than for the copy that is sent. */
+function apwSet(n){
+  if(!n||n.npc||n.apw>0)return;
+  try{const v=Math.round(armyPower(n)*1000)/1000;if(v>0)n.apw=v;}catch(e){}
+}
 async function writeRemote(){
   if(OBS||PV||tabPassive||!S.nation)return;
+  apwSet(S.nation);
   const ref=S.db.doc('nations/'+S.uid),sent=popFresh(clone(S.nation),Date.now()),sentC=commitNo,sentRev=ownRevSet;
   /* the revision this save was made from was set anew while it was on its way (reviseOwn: a switch that failed after
      the guest's region copy went). Its answer says nothing about the nation, and it is never sent again: the record it
@@ -473,7 +486,7 @@ async function writeRemote(){
   /* a save past SAVE_LIMIT is given up on here, yet may still land: its revision is then taken up as below, and a
      later save it races is refused and replayed onto it (rebaseActs, sentLog) */
   const landed=result=>{ownActs=ownActs.filter(a=>a.c>sentC);if(ownActsBroken&&ownActsBroken<=sentC)ownActsBroken=0;carried=false;
-    if(result&&Number.isSafeInteger(result.rev)&&S.nation&&saveRev(S.nation)===saveRev(sent)){S.nation._rev=result.rev;S.nation._dirty=remoteDirty;saveLocal(S.nation);}
+    if(result&&Number.isSafeInteger(result.rev)&&S.nation&&saveRev(S.nation)===saveRev(sent)){S.nation._rev=result.rev;S.nation.bv=SAVE_BV;S.nation._dirty=remoteDirty;saveLocal(S.nation);}
     /* a new nation's chat, refused until its first save was in, asks again at once (rgcLanded, chat load speed) */
     try{rgcLanded();}catch(e){}};
   const send=async()=>{const p=ref.set(sent);p.then(landed,()=>{});
@@ -582,11 +595,13 @@ const CU_METALS={gold:['Gold','#E3B341','#8A6410'],silver:['Silver','#D3DADC','#
   rose:['Rose gold','#E2A98E','#7E4330'],platinum:['Platinum','#E7E8EA','#5D646B'],black:['Black nickel','#3E444A','#D8DDE2'],
   patina:['Patina','#7FAF97','#1F4236']};
 const CU_SHAPES={poly:'Many-sided',flower:'Spanish flower',round:'Round',hept:'Seven-sided',dodec:'Twelve-sided',scallop:'Scalloped',square:'Rounded square',octo:'Eight-sided',holed:'Holed',sqhole:'Square-holed'};
-const CU_STRIPS={1:'Shown',0:'None',2:'Holographic',3:'Gold foil',4:'Clear window',5:'Hologram Thread'};
+/* a thread that is a picture of its own: 5 the Nation Identity Card Pack's (idcThread), 6 the Stained Glass Pack's (vtThread) */
+function cuThread(k,n,id,x,w,h,mini,up){return k===6?vtThread(x,w,h,mini):idcThread(n,id,x,w,h,mini,up);}
+const CU_STRIPS={1:'Shown',0:'None',2:'Holographic',3:'Gold foil',4:'Clear window',5:'Hologram Thread',6:'Glass Thread'};
 /* designs earned with the currency achievements and the National Mint set, or sold in the Central Bank Pack (UNLOCKS),
    by field and choice */
 const CU_LOCK={emb:{},pat:{moire:'cn-moire',basket:'cn-basket',mosaic:'cn-mosaic',stars:'cn-stars',filigree:'cn-filigree',deco:'cn-deco',acanthus:'cn-acanthus',tulip:'cn-tulip',numerals:'cn-numerals',manuscript:'cn-manuscript',cowrie:'cn-cowrie'},met:{rose:'cm-rose',platinum:'cm-platinum',black:'cm-black',patina:'cm-patina'},
-  shape:{octo:'cs-octo',holed:'cs-holed',sqhole:'cs-sqhole'},strip:{2:'cx-holo',3:'cx-gold',4:'cx-window',5:'cx-thread'},
+  shape:{octo:'cs-octo',holed:'cs-holed',sqhole:'cs-sqhole'},strip:{2:'cx-holo',3:'cx-gold',4:'cx-window',5:'cx-thread',6:'cx-glassthread'},
   /* the cat that the forgers put in place of the leader (the edict “Funny Money”) */
   por:{cat:'cv-cat'}};
 /* whether nation n holds unlock id (set outside this block; everything is allowed without it) */
@@ -623,7 +638,7 @@ function cuNoteClean(r){
   if(!r||typeof r!=='object'||Array.isArray(r))return null;const o={};
   for(const k of ['c1','c2']){const c=cuHex(r[k]);if(c)o[k]=c;}
   if(cuHas(CU_PATS,r.pat))o.pat=r.pat;if(cuHas(CU_EMBS,r.emb))o.emb=r.emb;if(cuHas(CU_FLS,r.fl))o.fl=r.fl;if(cuHas(CU_POR,r.por))o.por=r.por;
-  if(CU_DENOMS.includes(r.den))o.den=r.den;if([0,1,2,3,4,5].includes(r.strip))o.strip=r.strip;
+  if(CU_DENOMS.includes(r.den))o.den=r.den;if([0,1,2,3,4,5,6].includes(r.strip))o.strip=r.strip;
   if(cuHas(CU_LAYS,r.lay))o.lay=r.lay;if(cuHas(CU_ERAS,r.era))o.era=r.era;
   /* Note Studio: where each part sits ([dx, dy, scale] for the vignette v, emblem e, flag f and value t), each
      layer's opacity, the nation's own guilloché ([petals, depth, lines, weight]), the corner ornament and border
@@ -1221,7 +1236,8 @@ function cuNoteSVG0(n,c,o){
   const sub=cuSubject(n,c,den,o),px=M(251),py=72,rx=33,ry=41,m=flR?1:-1,wx=M(46),wy=113,sq=lay==='modern';
   const V=(dx,a)=>sq?`<rect x="${px-rx+dx}" y="${py-ry+dx}" width="${2*(rx-dx)}" height="${2*(ry-dx)}" rx="${Math.max(1,6-dx)}" ${a}/>`:`<ellipse cx="${px}" cy="${py}" rx="${rx-dx}" ry="${ry-dx}" ${a}/>`;
   let art='',ghost='';
-  if(mini){const sil=sub.k==='bust'?`<g transform="translate(${px} ${py-32}) scale(${.9*m} .9) translate(-48 -21)">${ptSilhouette(sub,pin,'.85')}</g>`
+  if(sub.k==='saint')[art,ghost]=vtPatron(id,[px,py,rx,ry],[wx,wy],vc,pin,m,mini);
+  else if(mini){const sil=sub.k==='bust'?`<g transform="translate(${px} ${py-32}) scale(${.9*m} .9) translate(-48 -21)">${ptSilhouette(sub,pin,'.85')}</g>`
       :sub.k==='beast'?cuBeastArt(id+'v',n.animal,pin,vc,px,py-4,62,m,1):sub.k==='city'?`<g transform="translate(${px-33} ${py-30}) scale(.66)"><path d="${cuSkyline(n.capital||name).d}" fill="${pin}" opacity=".85"/></g>`:'';
     art=sil||(sub.sk?`<g transform="translate(${px-33} ${py-30}) scale(.66)"><path d="${sub.sk.d}" fill="${pin}" opacity=".85"/></g>`:cuNest(czArmsSVG(cuArmsOf(n)),px-21,py-27,42,50));}
   else if(sub.k==='bust'){art=cuBustArt(id+'v',sub.seed,pin,px,py-32,.9,m,sub.old,sub.look);ghost=`<g transform="translate(${wx} ${wy-17}) scale(${.48*m} .48) translate(-48 -21)">${ptSilhouette(sub,pin)}</g>`;}
@@ -1248,15 +1264,15 @@ ${V(0,`fill="none" stroke="${rule}" stroke-width="1.4"`)}${V(2.4,`fill="none" st
   else if(N.emb==='seal')emb=`<circle cx="${X}" cy="${ey}" r="9" fill="none" stroke="${ink}" stroke-width=".7"/><circle cx="${X}" cy="${ey}" r="7" fill="none" stroke="${ink}" stroke-width=".35" stroke-dasharray=".8 .9"/><text x="${X}" y="${ey+1.8}" text-anchor="middle" font-family="${F.t}" font-size="5" fill="${ink}">${esc(code)}</text>`;
   else emb=`<text x="${X}" y="${ey+5.5}" text-anchor="middle" font-family="${F.d}" font-weight="700" font-size="${den>=1000?10:den>=100?13:16}" fill="none" stroke="${ink}" stroke-width=".5">${denS}</text>`;
   const sNo=o.who?o.series:((Array.isArray(n.cuS)?n.cuS.length:0)+1),sAt=o.who?o.who.a:Math.max(typeof n.lt==='number'?n.lt:n.founded||0,+n.cuI||0),series=`SERIES ${roman(sNo||1)}${sAt>0?' · '+new Date(sAt).getUTCFullYear():''}`;
-  const sx=MW(98,N.strip>1?9:7),sf=N.strip===2?`url(#${id}h)`:N.strip===3?`url(#${id}au)`:c2,strip=N.strip===5?idcThread(n,id,MW(95.5,13),13,160,mini):N.strip&&N.strip!==4?`<g><rect x="${sx}" y="0" width="${N.strip>1?9:7}" height="160" fill="${sf}" opacity="${N.strip>1?.92:.6}"/><rect x="${sx}" y="0" width="${N.strip>1?9:7}" height="160" fill="url(#${id}s)"/></g>`:'';
-  const foil=N.strip===3?'#C9961A':N.strip===2||N.strip===5?'#A6D8F4':N.strip===4?'#B9C6CF':rule;
+  const sx=MW(98,N.strip>1?9:7),sf=N.strip===2?`url(#${id}h)`:N.strip===3?`url(#${id}au)`:c2,strip=N.strip>4?cuThread(N.strip,n,id,MW(95.5,13),13,160,mini):N.strip&&N.strip!==4?`<g><rect x="${sx}" y="0" width="${N.strip>1?9:7}" height="160" fill="${sf}" opacity="${N.strip>1?.92:.6}"/><rect x="${sx}" y="0" width="${N.strip>1?9:7}" height="160" fill="url(#${id}s)"/></g>`:'';
+  const foil=N.strip===3?'#C9961A':N.strip===2||N.strip===5?'#A6D8F4':N.strip===6?'#E3B34A':N.strip===4?'#B9C6CF':rule;
   const flag=!(N.fl==='l'||flR)||lay==='minimal'?'':mini?`<rect x="${MW(20,52)}" y="46" width="52" height="34" rx="2.4" fill="${vc}" opacity=".75" stroke="${foil}" stroke-width=".9"/>`:cuFlagPatch(id+'f',n,MW(20,52),46,52,34,cuMix(c1,'#0B1312',.55),cuMix(c1,'#FFFFFF',.86),foil);
   const wm=mini||N.win?'':`<defs><radialGradient id="${id}w"><stop offset=".55" stop-color="${vc}" stop-opacity=".38"/><stop offset="1" stop-color="${vc}" stop-opacity="0"/></radialGradient></defs><ellipse cx="${wx}" cy="${wy}" rx="23" ry="26" fill="url(#${id}w)"/><g opacity=".16">${ghost}</g>`;
   const label=o.label||`A ${denS} ${c.nm} banknote of ${name}${sub.cap?', showing '+sub.cap:''}`;
   const win=N.strip===4,wX=MW(90,22);
   /* security: fibres in the paper, the marks a fingertip reads, the see-through register, and on Polymer and
      Futurist notes (or a holographic or gold strip) a value that shifts colour */
-  const shift=era==='polymer'||era==='future'||N.strip===2||N.strip===3||N.strip===5;
+  const shift=era==='polymer'||era==='future'||N.strip===2||N.strip===3||N.strip>4;
   const sec=strip+(N.irs&&!mini?cuStripe(id,0,M):'')+(lite?'':cuFibres(name,[c2,'#C0392B','#2E86C1',rule])+cuRegister(id+'r',M(80),146,c.sy||'¤',ink,!flR,cuRegArt(n,N,M(80),146,ink)))+(mini?'':cuTactile(den,M(299),66,ink));
   /* the frame: Ornate doubles it with corner rosettes, Minimal keeps one thin rule */
   const corners=(lay==='ornate'||N.ros)&&lay!=='minimal'&&!mini?[[22,22],[298,22],[22,138],[298,138]].map(([x,y])=>cuCorner(N.ros||'rosette',x,y,8,rule,lite)).join(''):'';
@@ -1306,7 +1322,8 @@ function cuNoteVSVG0(n,c,o){
   const sub=cuSubject(n,c,den,o),px=80,py=96,rx=40,ry=52,sq=lay==='modern',wx=flR?130:30,wy=236;
   const V=(dx,a)=>sq?`<rect x="${px-rx+dx}" y="${py-ry+dx}" width="${2*(rx-dx)}" height="${2*(ry-dx)}" rx="${Math.max(1,6-dx)}" ${a}/>`:`<ellipse cx="${px}" cy="${py}" rx="${rx-dx}" ry="${ry-dx}" ${a}/>`;
   let art='',ghost='';
-  if(mini){art=sub.k==='bust'?`<g transform="translate(${px} ${py-41}) scale(1.15) translate(-48 -21)">${ptSilhouette(sub,pin,'.85')}</g>`:sub.sk?`<g transform="translate(${px-40} ${py-34}) scale(.8)"><path d="${sub.sk.d}" fill="${pin}" opacity=".85"/></g>`:cuNest(czArmsSVG(cuArmsOf(n)),px-26,py-33,52,62);}
+  if(sub.k==='saint')[art,ghost]=vtPatron(id,[px,py,rx,ry],[wx,wy],vc,pin,1,mini);
+  else if(mini){art=sub.k==='bust'?`<g transform="translate(${px} ${py-41}) scale(1.15) translate(-48 -21)">${ptSilhouette(sub,pin,'.85')}</g>`:sub.sk?`<g transform="translate(${px-40} ${py-34}) scale(.8)"><path d="${sub.sk.d}" fill="${pin}" opacity=".85"/></g>`:cuNest(czArmsSVG(cuArmsOf(n)),px-26,py-33,52,62);}
   else if(sub.k==='bust'){art=cuBustArt(id+'v',sub.seed,pin,px,py-41,1.15,1,sub.old,sub.look);ghost=`<g transform="translate(${wx} ${wy-17}) scale(.4) translate(-48 -21)">${ptSilhouette(sub,pin)}</g>`;}
   else if(sub.k==='beast'){art=cuBeastArt(id+'v',n.animal,pin,vc,px,py-4,78,1);ghost=`<g opacity=".9">${cuBeastArt(id+'w',n.animal,pin,vc,wx,wy,30,1)}</g>`;}
   else if(sub.k==='city'){const sk=sub.sk||cuSkyline(n.capital||name);
@@ -1327,11 +1344,11 @@ ${V(0,`fill="none" stroke="${rule}" stroke-width="1.4"`)}${V(2.4,`fill="none" st
   else if(N.emb==='seal')emb=`<circle cx="${X}" cy="${ey}" r="9" fill="none" stroke="${ink}" stroke-width=".7"/><text x="${X}" y="${ey+1.8}" text-anchor="middle" font-family="${F.t}" font-size="5" fill="${ink}">${esc(code)}</text>`;
   else emb=`<text x="${X}" y="${ey+5}" text-anchor="middle" font-family="${F.d}" font-weight="700" font-size="${den>=1000?9:den>=100?12:15}" fill="none" stroke="${ink}" stroke-width=".5">${denS}</text>`;
   const sNo=o.who?o.series:((Array.isArray(n.cuS)?n.cuS.length:0)+1),sAt=o.who?o.who.a:Math.max(typeof n.lt==='number'?n.lt:n.founded||0,+n.cuI||0),series=`SERIES ${roman(sNo||1)}${sAt>0?' · '+new Date(sAt).getUTCFullYear():''}`;
-  const sh=N.strip>1?9:7,sf=N.strip===2?`url(#${id}h)`:N.strip===3?`url(#${id}au)`:N.strip===4?vc:c2,strip=N.strip===5?`<g transform="translate(0 203) rotate(-90)">${idcThread(n,id,0,13,160,mini,1)}</g>`:N.strip?`<rect x="0" y="192" width="160" height="${sh}" fill="${sf}" opacity="${N.strip===4?.45:N.strip>1?.92:.6}"${N.strip===4?` stroke="#B9C6CF" stroke-width=".8"`:''}/>`:'';
-  const foil=N.strip===3?'#C9961A':N.strip===2||N.strip===5?'#A6D8F4':N.strip===4?'#B9C6CF':rule,fx=flR?12:112;
+  const sh=N.strip>1?9:7,sf=N.strip===2?`url(#${id}h)`:N.strip===3?`url(#${id}au)`:N.strip===4?vc:c2,strip=N.strip>4?`<g transform="translate(0 203) rotate(-90)">${cuThread(N.strip,n,id,0,13,160,mini,1)}</g>`:N.strip?`<rect x="0" y="192" width="160" height="${sh}" fill="${sf}" opacity="${N.strip===4?.45:N.strip>1?.92:.6}"${N.strip===4?` stroke="#B9C6CF" stroke-width=".8"`:''}/>`:'';
+  const foil=N.strip===3?'#C9961A':N.strip===2||N.strip===5?'#A6D8F4':N.strip===6?'#E3B34A':N.strip===4?'#B9C6CF':rule,fx=flR?12:112;
   const flag=N.fl==='n'||lay==='minimal'?'':mini?`<rect x="${fx}" y="212" width="36" height="24" rx="2" fill="${vc}" opacity=".75" stroke="${foil}" stroke-width=".9"/>`:cuFlagPatch(id+'f',n,fx,212,36,24,cuMix(c1,'#0B1312',.55),cuMix(c1,'#FFFFFF',.86),foil);
   const wm=mini||N.win?'':`<defs><radialGradient id="${id}w"><stop offset=".55" stop-color="${vc}" stop-opacity=".38"/><stop offset="1" stop-color="${vc}" stop-opacity="0"/></radialGradient></defs><ellipse cx="${wx}" cy="${wy}" rx="18" ry="22" fill="url(#${id}w)"/><g opacity=".16">${ghost}</g>`;
-  const shift=era==='polymer'||era==='future'||N.strip===2||N.strip===3||N.strip===5;
+  const shift=era==='polymer'||era==='future'||N.strip===2||N.strip===3||N.strip>4;
   const sec=strip+(N.irs&&!mini?cuStripe(id,1):'')+(lite?'':`<g transform="${CU_ROT}">${cuFibres(name,[c2,'#C0392B','#2E86C1',rule])}</g>`+cuRegister(id+'r',80,288,c.sy||'¤',ink,true,cuRegArt(n,N,80,288,ink)))+(mini?'':cuTactile(den,148,56,ink));
   const corners=(lay==='ornate'||N.ros)&&lay!=='minimal'&&!mini?[[22,22],[138,22],[22,298],[138,298]].map(([x,y])=>cuCorner(N.ros||'rosette',x,y,8,rule,lite)).join(''):'';
   const band=N.bd&&lay!=='minimal'&&!mini?cuBand(N.bd,N.bdn||20,N.bdw||1,rule,1):'';
@@ -1378,7 +1395,7 @@ function cuNoteBackVSVG0(n,c,o){
   const BA=cuBackArt(id,n,cuBkAt(N,den),fx,fy,fw,fh,pin,vc);if(BA)map=BA.art;
   const ttl=(N.bkt||(BA?BA.ttl:L?'The territory of '+name:n.capital||name)).toUpperCase().slice(0,36),area=L&&!BA?fmtArea(L.cells):'';
   const facts=[['Capital',n.capital]].concat(n.founded>0?[['Founded',String(new Date(n.founded).getUTCFullYear())]]:[]);try{const y=cz(n).sy||{};for(const [k,l] of [['bird','National bird'],['flower','National flower'],['tree','National tree']])if(y[k]&&symOpen(n,k))facts.push([l,y[k]]);}catch(e){}
-  const sh=N.strip>1?9:7,sf=N.strip===2?`url(#${id}h)`:N.strip===3?`url(#${id}au)`:N.strip===4?vc:c2,strip=N.strip===5?`<g transform="translate(0 203) rotate(-90)">${idcThread(n,id,0,13,160,0,1)}</g>`:N.strip?`<rect x="0" y="192" width="160" height="${sh}" fill="${sf}" opacity="${N.strip===4?.45:N.strip>1?.92:.6}"/>`:'';
+  const sh=N.strip>1?9:7,sf=N.strip===2?`url(#${id}h)`:N.strip===3?`url(#${id}au)`:N.strip===4?vc:c2,strip=N.strip>4?`<g transform="translate(0 203) rotate(-90)">${cuThread(N.strip,n,id,0,13,160,0,1)}</g>`:N.strip?`<rect x="0" y="192" width="160" height="${sh}" fill="${sf}" opacity="${N.strip===4?.45:N.strip>1?.92:.6}"/>`:'';
   const wx=flR?30:130,wy=236;
   return `<svg class="cu-note cu-note-b cu-note-v${o.cls?' '+o.cls:''}" viewBox="0 0 160 320" role="img" aria-label="${esc(o.label||`The back of a vertical ${denS} ${c.nm} banknote of ${name}`)}" data-or="v"><defs><linearGradient id="${id}g0" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cuMix(c1,'#FFFFFF',dark?0.12:0.35)}"/><stop offset=".55" stop-color="${c1}"/><stop offset="1" stop-color="${cuMix(c1,'#000000',0.18)}"/></linearGradient>
 <linearGradient id="${id}h" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a6f0f4"/><stop offset=".5" stop-color="#f4eda6"/><stop offset="1" stop-color="#f4a6c9"/></linearGradient><linearGradient id="${id}au" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2d27a"/><stop offset=".5" stop-color="#c9961a"/><stop offset="1" stop-color="#f7e3a1"/></linearGradient>
@@ -1464,7 +1481,7 @@ function cuNoteBackSVG0(n,c,o){
   const facts=[['Capital',n.capital]].concat(n.founded>0?[['Founded',String(new Date(n.founded).getUTCFullYear())]]:[]);try{const y=cz(n).sy||{};for(const [k,l] of [['bird','National bird'],['flower','National flower'],['tree','National tree']])if(y[k]&&symOpen(n,k))facts.push([l,y[k]]);}catch(e){}
   const rx=ML(304),wx=M(274),wy=118,motto=N.bkm===1?String(c.mo||n.motto||''):'',VS=N.bkvs==='s'?.75:N.bkvs==='l'?1.25:1;
   const TX=WIDE?24:rx,TA=WIDE?'start':SL('end'),BY=WIDE?113:30,WY=WIDE?(motto?127:121):76,FY=WIDE?WY+7:86,VX=WIDE?(N.win?252:300):rx,VA=WIDE?'end':SL('end'),VY=WIDE?134:66;
-  const sx=MW(215,N.strip>1?9:7),sf=N.strip===2?`url(#${id}h)`:N.strip===3?`url(#${id}au)`:c2,strip=N.strip===5?idcThread(n,id,MW(212.5,13),13,160,0):N.strip&&N.strip!==4?`<rect x="${sx}" y="0" width="${N.strip>1?9:7}" height="160" fill="${sf}" opacity="${N.strip>1?.92:.6}"/>`:'';
+  const sx=MW(215,N.strip>1?9:7),sf=N.strip===2?`url(#${id}h)`:N.strip===3?`url(#${id}au)`:c2,strip=N.strip>4?cuThread(N.strip,n,id,MW(212.5,13),13,160,0):N.strip&&N.strip!==4?`<rect x="${sx}" y="0" width="${N.strip>1?9:7}" height="160" fill="${sf}" opacity="${N.strip>1?.92:.6}"/>`:'';
   /* the clear window shows through from the front, so on the back it stands where the front's would be in a mirror */
   const win=N.strip===4,wX=MW(206,22);
   return `<svg class="cu-note cu-note-b${o.cls?' '+o.cls:''}" viewBox="0 0 320 160" role="img" aria-label="${esc(o.label||`The back of a ${denS} ${c.nm} banknote of ${name}: ${L?'a map of its territory':'its capital'}`)}"><defs><linearGradient id="${id}g0" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${cuMix(c1,'#FFFFFF',dark?0.12:0.35)}"/><stop offset=".55" stop-color="${c1}"/><stop offset="1" stop-color="${cuMix(c1,'#000000',0.18)}"/></linearGradient>

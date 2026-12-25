@@ -16,6 +16,7 @@
  {"suite":"save-lost","name":"A first save whose answer was lost","script":"test:save-lost","secs":50},
  {"suite":"keep-on-load","name":"Nothing a newer build saved is lost on load","script":"test:keep-on-load","secs":30},
  {"suite":"map-ahead","name":"A newer map's record is never read or saved over","script":"test:map-ahead","secs":83},
+ {"suite":"old-pages","name":"A tab on an old build never saves over a newer build's save","script":"test:old-pages","secs":45},
  {"suite":"board-redesign","name":"Community Board redesign: the index in categories, board pages of 30, quick links, the closed boards","script":"test:board-redesign","secs":66},
  {"suite":"board-features","name":"Community Board part three: polls, views, support and status, accepted answers, deals done, YouTube in posts","script":"test:board-features","secs":50},
  {"suite":"board-topics","name":"Community Board topic pages: pages and post numbers, the author column and card, ignore, bookmarks, quotes, edits, notes, New here","script":"test:board-topics","secs":76},
@@ -147,6 +148,7 @@
  {"suite":"fun-achievements","name":"Twelve fun achievements","script":"test:fun-achievements","secs":5},
  {"suite":"ux-polish-2","name":"Desk keys, wider search, Statistics groups, letter picker, folding introductions","script":"test:ux-polish-2","secs":58},
  {"suite":"war-hand-over","name":"Land taken in war handed to another nation","script":"test:war-hand-over","secs":8},
+ {"suite":"region-symbols","name":"Regional symbols: suggestions, the ballot, the chat’s cards, and the seal and the flag that won","script":"test:region-symbols-e2e","secs":75},
  {"suite":"certamen","name":"Certamen, a season of seven editions from entry to podium","script":"test:certamen-e2e","secs":118},
  {"suite":"par-pari","name":"Par Pari: before it opens, the week's hand, a defence hand, two cards played and the match","script":"test:parpari-e2e","secs":100},
  {"suite":"par-pari-chat","name":"Par Pari chat: the tab for everyone, a result card, react and answer, Settings, the admin portal","script":"test:par-pari-chat","secs":67},
@@ -188,6 +190,7 @@
  {"suite":"islands","name":"Artificial islands from edicts","script":"test:islands","secs":48},
  {"suite":"island-dev","name":"Island towns, land bridges and more land","script":"test:island-dev","secs":45},
  {"suite":"cut-off-land","name":"Land cut off from the capital: its yields, the map and the explanation","script":"test:cut-off-land","secs":12},
+ {"suite":"pick-many","name":"Picking many hexes at once: the brush in Claim, Plan and a land deal, holes, undo, on a phone","script":"test:pick-many","secs":30},
  {"suite":"help-page","name":"How to play: chapters, folding, search, links, game words","script":"test:help-page","secs":16},
  {"suite":"war-fall","name":"Sieges, surrender, the fall and rising again","script":"test:war-fall","secs":78},
  {"suite":"war-aims","name":"War aims: raids and border wars","script":"test:war-aims","secs":6},
@@ -253,10 +256,12 @@
  {"suite":"census-ranking","name":"The Census's regional ranking: no nation's name broken inside a word beside a long figure, on a desktop, a phone and with large text","script":"test:census-ranking","secs":6},
  {"suite":"par-pari-rankups","name":"Par Pari's rank-up rewards: the pieces drawn, a rank-up shown after a match, worn in Customise, on a phone","script":"test:par-pari-rankups","secs":118},
  {"suite":"par-pari-club","name":"Par Pari's Club rewards: the switch, the room, the pop-up locked and open, the Club's page in gold, all put on and undone, a season over, a visitor, on a phone","script":"test:par-pari-club","secs":70},
+ {"suite":"edict-page","name":"The Edicts page: the edict to decide first, a drawing for each, the open edict, the decision, the stories, and the bar that votes on a phone","script":"test:edict-page","secs":35},
  {"suite":"province-page","name":"The Provinces page: what needs you, one list, tabs, costs first, Undo, filling seats, and the sheet on a phone","script":"test:province-page","secs":33},
  {"suite":"retro-pack","name":"Retro Pack: thirty-five pieces of the seventies, the Sunken Lounge in Redecorate and Roller Rink in the Anthem Studio","script":"test:retro-pack","secs":37},
  {"suite":"idcard-pack","name":"Nation Identity Card Pack: the twenty pieces it grew by, four nation cards, the paper and its edge on the world map, the passport poster and the Visa Hall in Redecorate","script":"test:idcard-pack","secs":45},
  {"suite":"medieval-pack","name":"Medieval Pack: thirty-two pieces out of old books, the Scriptorium in Redecorate, Danse Macabre in the Anthem Studio, the strips and the wall on the map","script":"test:medieval-pack","secs":46},
  {"suite":"floating-world","name":"Floating World Pack: thirty-two pieces out of old woodblock prints, the Tea House in Redecorate, Summer Festival in the Anthem Studio, the mist and the red bridge on the map","script":"test:floating-world","secs":48},
- {"suite":"state-banquet","name":"State Banquet Pack: thirty-two pieces for the table, the Palace Kitchen in Redecorate, Table Music in the Anthem Studio, the waffle and the pie crust on the map","script":"test:state-banquet","secs":48}
+ {"suite":"state-banquet","name":"State Banquet Pack: thirty-two pieces for the table, the Palace Kitchen in Redecorate, Table Music in the Anthem Studio, the waffle and the pie crust on the map","script":"test:state-banquet","secs":48},
+ {"suite":"stained-glass","name":"Stained Glass Pack: thirty-five pieces in glass and lead, the Chapel of Records in Redecorate, Saint Pending and the glass thread on the money, the panes and the jewelled lead on the map","script":"test:stained-glass","secs":48}
 ]

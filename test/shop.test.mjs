@@ -564,7 +564,7 @@ test('the Christmas present: any one-off pack on sale, free and for good; a late
   assert.equal(XMAS_GIFT.from, Date.UTC(2026, 11, 25) - 14 * H, 'when the 25th begins anywhere (UTC+14)');
   assert.equal(XMAS_GIFT.until, Date.UTC(2027, 0, 8) + 12 * H, 'when the 7th has ended everywhere (UTC-12)');
   const on = Date.UTC(2026, 11, 25, 12), list = xmasPacks(on);
-  assert.equal(list.length, 17); for (const p of ['founder', 'giftvip', 'vip', 'vipyear', 'bfpack', 'valpack']) assert.ok(!list.includes(p), p);
+  assert.equal(list.length, 18); for (const p of ['founder', 'giftvip', 'vip', 'vipyear', 'bfpack', 'valpack']) assert.ok(!list.includes(p), p);
   assert.ok(list.includes('winterpack') && !xmasPacks(Date.UTC(2027, 0, 2)).includes('winterpack'), 'the Winter Pack while it is on sale');
   const at = on, x = { p: 'sagapack', at };
   let e = entitlement({ xgift: x });

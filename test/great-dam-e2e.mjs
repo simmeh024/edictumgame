@@ -69,7 +69,7 @@ const desk = p => p.evaluate(() => { const n = G.syncInbox(G.S.nation, Date.now(
 const ids = await until(async () => { const d = await desk(C); return d.length === 4 && d; }, 20000);
 check('the four dam edicts are on the desk', !!ids, JSON.stringify(await desk(C)));
 await nav(C, 'issues');
-check('they are marked Great Dam, in blue', await C.evaluate(() => { const t = document.querySelector('.issue-item .edict-dam'); return !!t && getComputedStyle(t.closest('.issue-item').querySelector('.issue-card')).borderLeftColor !== ''; }));
+check('they are marked Great Dam, in blue', await C.evaluate(() => { const t = document.querySelector('.issue-item .edict-dam'); return !!t && t.closest('.issue-item').classList.contains('tc-dam'); }));
 await C.locator('#main').screenshot({ path: OUT + '/dam-desk.png' });
 const before = await C.evaluate(() => Math.floor(G.MD.stockNow(G.S.nation).goods));
 await C.click('[data-act="open"][data-id="dam-valley"]'); await C.waitForSelector('.edict [data-act="answer"]');

@@ -147,15 +147,11 @@ function wsActsHTML(n){
       ${C.length?`<div class="row ws-tw"><label class="vh" for="ws-tw-to">Nation to twin with</label><select id="ws-tw-to">${C.map(y=>`<option value="${esc(y.id)}"${y.id===to?' selected':''}>${esc(y.n.name)}</option>`).join('')}</select><button type="button" class="btn sm" data-act="ws-tw-send"${busy}>${x?'Send the offer again':'Send the offer'}</button></div>`:'<p class="hint">There is no other nation in the region to twin with yet.</p>'}</div>`);}
   return out.length?`<div class="ws-acts">${out.join('')}</div>`:'';
 }
-wsStrip=(f=>function(n){
-  const h=f.apply(this,arguments);if(!h)return h;let a='';try{a=wsActsHTML(n);}catch(e){}
-  if(!a)return h;const i=h.lastIndexOf('</section>');return i<0?h+a:h.slice(0,i)+a+h.slice(i);
-})(wsStrip);
-/* an offer reaches a nation whose own story strip is not shown (a guided start, a story not begun) */
+/* what still asks something of the player (an offer, a place to choose) stands on the Edicts page itself; all of it is on
+   the story's own page (2026-12-31-edict-page.js) */
 issuesView=(f=>function(v,now){
-  const h=f.apply(this,arguments),n=S.nation;if(!n||n.npc||/class="ws-strip"/.test(h))return h;
-  let a='';try{a=wsTwinOffers(n).length?wsActsHTML(n):'';}catch(e){}
-  return a?h.replace('<div class="issue-meta">',()=>`<section class="ws-strip">${a}</section><div class="issue-meta">`):h;
+  const h=f.apply(this,arguments),n=S.nation;if(!n||n.npc)return h;let a='';try{a=wsActsHTML(n);}catch(e){}
+  return /ws-offer|ws-todo/.test(a)?h.replace('<div class="issue-meta">',()=>`<section class="ws-strip" aria-label="Letters from Willow Street">${a}</section><div class="issue-meta">`):h;
 })(issuesView);
 /* straight after the answer: the step to take now */
 resultView=(f=>function(){

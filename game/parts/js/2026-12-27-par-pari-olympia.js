@@ -1,7 +1,7 @@
 /*@eager: the pieces of Season II must be in UNLOCKS and with their cleaners from the first commit, as those of 2026-12-26-par-pari-rankups.js*/
 /* ───────── Olympia: the rewards of Season II of Par Pari (23 December 2026; docs/par-pari.md › A reward at every rank-up) ─────────
    The second games go back to where games began: the sacred truce, the road to Olympia, the foot races, the chariots, the
-   temple with the golden statue, and an olive branch for whoever wins. Eighteen ranks, eighteen rewards. The six ranks
+   temple with the golden statue, and an olive branch for whoever wins. Twenty-one ranks, twenty-one rewards. The seven ranks
    that start a group each give a small crate, a chest of painted clay that opens in the rank-up's own pop-up; what is in
    it is the nation's at once, so the only thing kept is the rank (n.pprk[2], PRU_SEASONS in the part before this one).
    The word for the modern games and their five rings are protected marks: neither is used anywhere here.
@@ -9,7 +9,9 @@
      ls-s-olive; s-marks; The Stadium: tb-startline, the stone sill the runners started from, c-discus and e-discus, the
      thrower, hx-kiln; pi-terracotta; fp-runwave, the Greek running wave; The Athletes: sh-boeotian, the shield with a bite
      out of either side, p-runners, t-swift; m-stele, a motto carved on a stone slab; cf-runner; The Temple: f-doric,
-     cn-temple, in-olympia, the bearer travels under the truce; px-fluted; te-groves; The Chariot Race: cd-quadriga,
+     cn-temple, in-olympia, the bearer travels under the truce; px-fluted; te-groves; The Full Moon, for the
+     games were held at one: te-moonlit, c-wrestlers and e-wrestlers, t-unbeaten; po-moons, the moon's phases; pw-gamesdial,
+     a dial that counts the games' years (these five drawn in game/lazy/pcart.js, PCL_FREE); The Chariot Race: cd-quadriga,
      cm-electrum, t-charioteer; tb-torch, a border a flame runs along; the Red-Figure Vase for the Card Studio (the
      server's); The Olive Crown: pn-zeus, the golden statue beside the capital, t-olivecrown, four pieces for the Card
      Studio and the olive wreath beside the name (the server's), and a secret Obsidian achievement (pp-olive). */
@@ -17,9 +19,9 @@
   U('t-pilgrim','title','the Pilgrim');U('ps-truce','ppshape','Truce Disc');U('lp-i-papyrus','paper','Papyrus Roll');U('a-olivegrey','accent','Olive Grey');U('lg-s-runner','sign','By Our Fastest Runner sign-off');U('ls-s-olive','seal','Olive Wax');
   U('s-marks','stamp','On Your Marks');U('tb-startline','boundary','Starting Line');U('c-discus','charge','Discus Thrower');U('e-discus','emblem','Discus Thrower');U('hx-kiln','mapcol','Kiln Clay');U('pi-terracotta','ppink','Terracotta');
   U('fp-runwave','fpat','Running Wave');U('sh-boeotian','shield','Boeotian shield');U('p-runners','pattern','Black-Figure Runners');U('t-swift','title','the Swift');U('m-stele','motto','Carved Stone');U('cf-runner','cuface','Runner');
-  U('f-doric','frame','Doric Temple');U('cn-temple','cunote','Temple Front');U('in-olympia','inscription','Sacred Truce inscription');U('px-fluted','pptex','Fluted Marble');U('te-groves','territory','Olive Groves');U('cd-quadriga','card','Four-Horse Chariot');
+  U('f-doric','frame','Doric Temple');U('cn-temple','cunote','Temple Front');U('in-olympia','inscription','Sacred Truce inscription');U('px-fluted','pptex','Fluted Marble');U('te-groves','territory','Olive Groves');U('te-moonlit','territory','Moonlit Sanctuary');U('c-wrestlers','charge','Wrestlers');U('e-wrestlers','emblem','Wrestlers');U('t-unbeaten','title','the Unbeaten');U('po-moons','pporn','Phases of the Moon');U('pw-gamesdial','ppwm','The Games Dial');U('cd-quadriga','card','Four-Horse Chariot');
   U('cm-electrum','cumetal','Electrum');U('t-charioteer','title','the Charioteer');U('tb-torch','boundary','Torch Race');U('pn-zeus','pin','the Golden Statue');U('t-olivecrown','title','of the Olive Crown');}
-FINERY_MORE.push('tb-startline','tb-torch','te-groves','cd-quadriga','in-olympia');
+FINERY_MORE.push('tb-startline','tb-torch','te-groves','te-moonlit','cd-quadriga','in-olympia');
 achDef('pp','pp-olive','o','Crowned at Olympia','Reach Porphyry in Season II of Par Pari.',1,x=>achYes(pruRanks(x.n.pprk)[2]>=PRU_TOP),
   {fm:'bool',sec:'At the second games nobody wins gold. Climb past it anyway: a boy with a sickle has already been sent to the oldest tree.'});
 const PRO_CLAY='#c8643a',PRO_GLAZE='#1c1310',PRO_LEAF='#66752c';

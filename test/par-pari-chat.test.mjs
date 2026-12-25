@@ -13,6 +13,7 @@ import { RC_SHARED, RC_PP, RC_ES, RC_AMB, rcShared, rcMayUse } from '../function
 import { MT_CHAT_SHARED } from '../functions/mentors.js';
 import { ccChats } from '../functions/colloquium.js';
 import * as CORE from '../functions/parpari-core.js';
+import DATA from '../functions/civic-data.json' with { type: 'json' };
 const { ppCard, ppLineId } = CORE;
 import { gameSource } from '../game/source.mjs';
 
@@ -295,15 +296,15 @@ test('the part is in the game, after the chat it wraps', () => {
   assert.ok(!/\/\*@eager/.test(read(PART)), 'lazy by default: its wrappers stay in the game by themselves');
 });
 
-test('Par Pari’s shout-outs: a promotion, the champions and the Cup, read only from the server, in a region’s chat or the Par Pari chat, drawn as its own', () => {
+test('Par Pari’s shout-outs: a promotion, the champions and the Cup, read only from the server, in the Par Pari chat, drawn as its own', () => {
   const P = part();
-  const shout = (o = {}) => ({ a: 'parpari', nm: 'Par Pari', x: 'Valoria moved up to Bronze in Par Pari.', t: 1_800_000_000_000, st: 'admin', tm: true, sys: 'pps', k: 'up', u: 'uidValoria', ...o });
-  const m = P.rgcLineOf(doc(shout(), 'ppsupa000000000000000'), false);
+  const shout = (o = {}) => ({ a: 'parpari', nm: 'Par Pari', x: 'Valoria (Meridian Reach) moved up to Bronze.', t: 1_800_000_000_000, st: 'admin', tm: true, sys: 'pps', k: 'up', u: 'uidValoria', ...o });
+  const m = P.rgcLineOf(doc(shout(), 'ppsupa000000000000000'), 'pp');
   assert.equal(m.sys, 'pps'); assert.equal(m.ppk, 'up');
   let h = P.rgcLine(m, false, null, 'uidX', false);
   assert.match(h, /^<li class="rgc-l rgc-sys rgc-cast ppc-shout ppc-shout-up"/);
   assert.match(h, /<span>Par Pari · <span>Promotion<\/span><\/span>/);
-  assert.match(h, /Valoria moved up to Bronze in Par Pari\. <a href="#parpari" data-act="go" data-v="parpari">Open Par Pari<\/a>/);
+  assert.match(h, /Valoria \(Meridian Reach\) moved up to Bronze\. <a href="#parpari" data-act="go" data-v="parpari">Open Par Pari<\/a>/);
   assert.match(h, /class="ppc-laurel"/, 'a laurel for a promotion');
   assert.match(h, /data-rgc="menu" data-id="[^"]+" aria-expanded="false"/);
   P.ctx.RGC.menu = m.id; h = P.rgcLine(m, false, null, 'uidX', false);
@@ -311,18 +312,44 @@ test('Par Pari’s shout-outs: a promotion, the champions and the Cup, read only
   assert.doesNotMatch(h, /Remove the line/, 'only staff remove it');
   assert.match(P.rgcLine(m, false, null, 'uidX', true), /Remove the line/);
   assert.equal(P.rgcName(m), 'Par Pari', 'an answer quotes Par Pari');
-  assert.equal(P.rgcLineOf(doc(shout({ k: 'champ' })), 'pp').ppk, 'champ', 'the champions and the Cup are told in the Par Pari chat too');
+  assert.equal(P.rgcLineOf(doc(shout({ k: 'champ' })), 'pp').ppk, 'champ', 'and the champions and the Cup');
   assert.equal(P.rgcLineOf(doc(shout({ k: 'cup' })), 'pp').ppk, 'cup');
-  for (const bad of [{ a: 'bob' }, { tm: false }, { k: 'what' }, { k: 'upset' }]) assert.equal(P.rgcLineOf(doc(shout(bad)), false).sys, '', JSON.stringify(bad));
+  for (const bad of [{ a: 'bob' }, { tm: false }, { k: 'what' }, { k: 'upset' }]) assert.equal(P.rgcLineOf(doc(shout(bad)), 'pp').sys, '', JSON.stringify(bad));
   assert.equal(P.rgcLineOf(doc(shout()), 'world').sys, '', 'never in the World chat');
+  assert.equal(P.rgcLineOf(doc(shout()), false).sys, '', 'nor in a region’s');
 });
 
-test('no upsets in the chats (23 December 2026): the server tells none, and the lines told before are left out of a region’s chat as it is heard', async () => {
+test('nothing of Par Pari’s in a region’s chat (24 December 2026): the server tells its own chat only, and the lines told before are left out as a region’s chat is heard', async () => {
+  const src = read('functions/parpari.js');
+  /* every line the server writes: rchat/pp; a region's chat is named only where a closed account's old lines go */
+  assert.ok((src.match(/(tx|b)\.set\(db\.doc\('rchat\/pp\/chat\/' \+/g) || []).length >= 6, 'the matches, two promotions, the Cup, the champion, the regions’ best');
+  assert.doesNotMatch(src, /\.set\(db\.doc\([`']rchat\/(?!pp\/)/);
   const { ppShouts } = await import('../functions/parpari.js');
   const A = { u: 'a', nm: 'Low', rg: 'meridian', g: 1, s: 300 }, B = { u: 'b', nm: 'High', rg: 'frostmarch', g: 1, s: 900 };
   assert.deepEqual(ppShouts({ A, B, sa: 3, sb: 0, win: 'a', foe: true }), [], '600 Seals above, and nobody is told');
-  assert.deepEqual(ppShouts({ A: { ...A, up: 1, g: 2 }, B }).map(o => [o.k, o.rg]), [['up', 'meridian']], 'a promotion still is');
-  const P = part(), d = id => ({ id, data: () => ({}) });
-  P.ctx.rgcHear('meridian', { docs: ['ppsupsetwAbC123456789', 'x1', 'ppsupsetlAbC123456789', 'ppsupaAbC12345678900', 'ppscup3meridian00000'].map(d) }, true);
-  assert.deepEqual(JSON.parse(JSON.stringify(P.ctx.heard)), [['meridian', ['x1', 'ppsupaAbC12345678900', 'ppscup3meridian00000'], true]], 'every other line stays');
+  assert.deepEqual(ppShouts({ A: { ...A, up: 1, g: 2 }, B }), [{ k: 'up', side: 'a', u: 'a', x: 'Low (Meridian Reach) moved up to Vellum.' }], 'a promotion is, with its region');
+  assert.deepEqual(ppShouts({ A: { ...A, up: 1, g: 1 }, B: { ...B, up: 1, g: 3, npc: 1 } }), [], 'not to Parchment, nor a computer nation’s');
+  const P = part(), d = ([id, v]) => ({ id, data: () => v }), pps = { a: 'parpari', sys: 'pps', tm: true };
+  P.ctx.rgcHear('meridian', { docs: [['ppsupsetwAbC123456789', { ...pps, k: 'upset' }], ['x1', { a: 'u1', x: 'Par Pari, anyone?' }], ['ppsupaAbC12345678900', { ...pps, k: 'up' }], ['ppscup3meridian00000', { ...pps, k: 'cup' }],
+    ['x2', { a: 'u2', sys: 'found' }], ['x3', undefined]].map(d) }, true);
+  assert.deepEqual(JSON.parse(JSON.stringify(P.ctx.heard)), [['meridian', ['x1', 'x2', 'x3'], true]], 'every other line stays');
+});
+
+test('each region’s best of a season: five to a line, the most Seals first, no line longer than the chat shows, and a name that leaves changes only its own', async () => {
+  const { ppBestLines, PP_BESTS } = await import('../functions/parpari.js');
+  assert.deepEqual(ppBestLines(0, {}), []);
+  assert.deepEqual(ppBestLines(0, { meridian: { u: 'a', nm: 'Valoria', s: 1830 }, frostmarch: { u: 'b', nm: 'Brine', s: 2100 }, x: null }).map(o => o.x),
+    ['Each region’s best in the preseason: Brine (Frostmarch, 2100) · Valoria (Meridian Reach, 1830)']);
+  /* every region of the game, the longest names a nation may have, in a season of four numerals */
+  const REGS = [...DATA.regions, DATA.hidden].filter(Boolean).map(r => r.id), rg = Object.fromEntries(REGS.map((id, i) => [id, { u: 'u' + i, nm: 'W'.repeat(80), s: 20000 - i }]));
+  const L = ppBestLines(8, rg);
+  assert.equal(L.length, Math.ceil(REGS.length / PP_BESTS)); assert.match(L[0].x, /^Each region’s best in Season VIII: /);
+  for (const o of L) assert.ok(o.x.length <= 300, o.x.length + ' characters: ' + o.x);
+  assert.match(html, /RGC_TEXT=300\b/, 'what a line of the chat shows');
+  /* one id a line, whatever the season */
+  const ids = [0, 1, 10, 11].flatMap(k => ppBestLines(k, rg).map(o => o.id));
+  assert.equal(new Set(ids).size, ids.length); assert.ok(ids.every(id => /^ppsbest[a-z0-9]{13}$/.test(id)));
+  /* a closed account: its line only, in the same place */
+  const M = ppBestLines(8, { ...rg, [REGS[7]]: { ...rg[REGS[7]], u: '', nm: 'A former nation' } });
+  assert.deepEqual(M.map((o, i) => o.x !== L[i].x), L.map((o, i) => i === Math.floor(7 / PP_BESTS))); assert.match(M[1].x, /A former nation/);
 });

@@ -17,8 +17,8 @@ const DAY = PP.DAY, T0 = PP.START + 3 * DAY + 3600000;
 const card = (by, w) => ({ c: 'happy+', by, va: 1, vb: 0, w });
 
 test('the feats of a win: sudden death, 5–0, an upset, a giant, from behind, a whole day; nothing for a loss or a draw', () => {
-  assert.deepEqual({ ...PP_FEAT }, { sd: 1, sweep: 2, upset: 4, giant: 8, back: 16, day: 32 });
-  assert.equal(PP_FEAT_ALL, 63);
+  assert.deepEqual({ ...PP_FEAT }, { sd: 1, sweep: 2, upset: 4, giant: 8, back: 16, day: 32, bull: 64 });
+  assert.equal(PP_FEAT_ALL, 127);
   assert.equal(PP.GIANT, 250); assert.ok(PP.GIANT > PP.UPSET);
   const five = w => [card('a', w[0]), card('a', w[1]), card('b', w[2]), card('b', w[3]), card('lot', w[4])];
   const f = (ev, s = 0, dw = 1) => ppFeats({ role: 'a', res: 'w', opp: s, ...ev }, s, dw);
@@ -78,7 +78,7 @@ test('the figures the achievements read: every season, attacks and defences, the
   assert.deepEqual(ppHonours({}), { w: 0, l: 0, d: 0, h: 0, r: 0, g: 0, b: 0, m: 0, f: 0 });
   assert.equal(ppHonours(ppRecord({ xa: [1, 0, 0] })).w, 1, 'a record already read reads the same');
   /* n.ppo as the game and the server keep it */
-  assert.deepEqual(ppHonoursClean({ w: 3.7, l: -1, g: 99, m: 40, f: 1000, x: 5, b: 'a' }), { w: 3, g: PP_TOP, m: PP_STD.length, f: 1000 & PP_FEAT_ALL });
+  assert.deepEqual(ppHonoursClean({ w: 3.7, l: -1, g: 99, m: 40, f: 1000 + P.PP_HO_ALL + 1, x: 5, b: 'a' }), { w: 3, g: PP_TOP - 1, m: PP_STD.length, f: 1000 });
   assert.equal(ppHonoursClean({ w: 0 }), null); assert.equal(ppHonoursClean([1]), null); assert.equal(ppHonoursClean(null), null);
 });
 
@@ -135,16 +135,22 @@ test('the game: a Par Pari category before Odd and secret, every group, wins, lo
   const G = game(), pp = G.ACH.filter(a => a.c === 'pp');
   assert.deepEqual(G.ACH_CATS.map(c => c[0]), ['found', 'cert', 'pp', 'odd']);
   assert.equal(G.ctx.ACH_CAT.pp, 'Par Pari');
-  assert.equal(pp.length, 44, '42 new and the two made before');
+  assert.equal(pp.length, 45, '43 new and the two made before');
   assert.equal(G.ACH_BY_ID['odd-pppolymath'].c, 'pp'); assert.equal(G.ACH_BY_ID['odd-ppvictor'].c, 'pp');
   /* the same numbers as the rules */
   assert.deepEqual(plain(G.X.PPO_K), [...PP_HONOURS]);
   assert.deepEqual(plain(G.X.PPO_FEAT), { ...PP_FEAT });
-  assert.deepEqual(plain(G.X.PPO_N), { UPSET: PP.UPSET, GIANT: PP.GIANT, TICKETS: PP.TICKETS, GOLD: PP.MASTER[PP.MASTER.length - 1], THEMES: PP_STD.length, TOP: PP_TOP });
+  assert.deepEqual(plain(G.X.PPO_N), { UPSET: PP.UPSET, GIANT: PP.GIANT, TICKETS: PP.TICKETS, GOLD: PP.MASTER[PP.MASTER.length - 1], THEMES: PP_STD.length, TOP: P.PP_TOP - 1 });
   /* one for every group, Paper to Porphyry, the tiers rising */
   const ranks = ['paper', 'parchment', 'vellum', 'bronze', 'marble', 'gold', 'porphyry'].map(k => G.ACH_BY_ID['pp-' + k]);
-  assert.ok(ranks.every(Boolean)); assert.equal(ranks.length, P.PP_GROUPS.length);
+  assert.ok(ranks.every(Boolean)); assert.ok(P.PP_GROUPS.every(k => G.ACH_BY_ID['pp-' + k]), 'and Lapis, which came later');
+  /* the figure g counts the groups without Lapis, as the saves have held it since before it came */
+  assert.deepEqual([0, 4, 5, 6, 7].map(top => P.ppHonours({ top }).g), [0, 4, 4, 5, 6]); assert.equal(P.ppHonoursClean({ g: 9 }).g, 6);
+  for (const [top, id] of [[4, 'marble'], [5, 'marble'], [6, 'gold'], [7, 'porphyry']]) assert.equal(ranks.filter(a => a.f({ n: { ppo: { w: 1, g: P.ppHonours({ top }).g } } }) >= a.g).at(-1).id, 'pp-' + id);
   assert.deepEqual(ranks.map(a => a.t), ['b', 'b', 's', 's', 'g', 'p', 'x']);
+  /* so Lapis has a bit of its own beside the feats: set from the highest group reached, Gold and Porphyry with it */
+  const lap = G.ACH_BY_ID['pp-lapis']; assert.equal(lap.n, 'Set in Lapis'); assert.equal(lap.t, 'g');
+  for (const [top, on] of [[0, 0], [4, 0], [5, 1], [6, 1], [7, 1]]) { const o = P.ppHonours({ top }); assert.equal((o.f & P.PP_HO_LAPIS) / P.PP_HO_LAPIS, on, 'group ' + top); assert.equal(lap.f({ n: { ppo: { w: 1, ...o } } }), on, 'group ' + top); }
   for (const k of ['win', 'loss', 'draw', 'hold', 'run', 'reg']) assert.ok(pp.some(a => a.id.startsWith('pp-' + k)), k);
   /* the very hard ones */
   assert.deepEqual(pp.filter(a => a.t === 'o').map(a => a.id).sort(), ['odd-ppvictor', 'pp-master12', 'pp-run50']);
@@ -174,12 +180,13 @@ test('the game: each reads the nation’s own figures', () => {
   assert.ok(met('pp-run5', { r: 5 })); assert.ok(!met('pp-run50', { r: 49 }));
   assert.ok(met('pp-reg12', { b: 12 })); assert.ok(met('pp-master12', { m: 12 })); assert.ok(!met('pp-master12', { m: 11 }));
   for (const [k, b] of Object.entries(PP_FEAT)) {
+    if (k === 'bull') continue;   /* the middle way's: test/par-pari-middle.test.mjs */
     const id = { sd: 'pp-sudden', sweep: 'pp-sweep', upset: 'pp-upset', giant: 'pp-giant', back: 'pp-back', day: 'pp-day' }[k];
     assert.ok(met(id, { f: b }), id); assert.ok(!met(id, { f: PP_FEAT_ALL & ~b }), id + ' alone');
   }
   assert.equal(A['pp-sweep'].fm, 'bool'); assert.equal(A['pp-win10'].fm, undefined, 'a count shows how far along');
   /* the nation as it is read: the nine numbers kept, nothing else */
-  const n = {}; G.NORM_HOOKS[0](n, { ppo: { w: 5, x: 1, f: 99, g: 12 } }); assert.deepEqual(plain(n), { ppo: { w: 5, g: 6, f: 99 & 63 } });
+  const n = {}; G.NORM_HOOKS[0](n, { ppo: { w: 5, x: 1, f: 99 + P.PP_HO_ALL + 1, g: 12 } }); assert.deepEqual(plain(n), { ppo: { w: 5, g: 6, f: 99 } });
   const e = { ppo: { w: 1 } }; G.NORM_HOOKS[0](e, {}); assert.deepEqual(e, {});
 });
 
@@ -194,7 +201,7 @@ test('the page tells the game the figures: only something higher is saved, never
   G.ctx.OBS = false; G.ctx.S.nation = { name: 'N', npc: true }; G.X.ppoSync({ w: 99 }); assert.equal(G.commits.length, 1);
   /* the rows: earned, how far along, a secret one hidden until earned */
   const R = game({ name: 'A', ppo: { w: 12 }, ach: { 'pp-win1': 1 } }), rows = R.X.ppoRows();
-  assert.equal(rows.length, 44);
+  assert.equal(rows.length, 45);
   const by = id => rows.find(r => r.id === id);
   assert.equal(by('pp-win1').on, true); assert.equal(by('pp-win10').due, true, 'met, recorded at the next commit');
   assert.deepEqual([by('pp-win50').v, by('pp-win50').g, by('pp-win50').bool], [12, 50, false]);

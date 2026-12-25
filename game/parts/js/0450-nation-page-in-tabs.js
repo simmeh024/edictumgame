@@ -68,10 +68,6 @@ function annoOf(n,t){const f=(n&&n.founded)||t||Date.now();return 'Anno '+roman(
    the branch, splayed to alternate sides, and shrinks towards the tip */
 function laurelLeaves(pts,len,w,alt){let o='';pts.forEach(([x,y,a],i)=>{const k=1-.45*i/Math.max(1,pts.length-1),L=len*k,W=w*k;
   for(const sd of alt?[i%2?1:-1]:[-1,1])o+=`<path d="M0,0C${(L*.3).toFixed(1)},${(-W).toFixed(1)} ${(L*.75).toFixed(1)},${(-W).toFixed(1)} ${L.toFixed(1)},0C${(L*.75).toFixed(1)},${W.toFixed(1)} ${(L*.3).toFixed(1)},${W.toFixed(1)} 0,0Z" transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${(a+sd*32).toFixed(1)})"/>`;});return o;}
-const LAUREL=(()=>{const P=[[97,13],[62,17],[12,7]],pts=[];
-  for(let i=0;i<13;i++){const t=.04+i*.072,u=1-t,x=u*u*P[0][0]+2*u*t*P[1][0]+t*t*P[2][0],y=u*u*P[0][1]+2*u*t*P[1][1]+t*t*P[2][1],dx=2*u*(P[1][0]-P[0][0])+2*t*(P[2][0]-P[1][0]),dy=2*u*(P[1][1]-P[0][1])+2*t*(P[2][1]-P[1][1]);pts.push([x,y,Math.atan2(dy,dx)*180/Math.PI]);}
-  const half=`<path d="M97,13Q62,17 10,6.5" fill="none" stroke="currentColor" stroke-width="1"/><g fill="currentColor">${laurelLeaves(pts,12.5,3.1,1)}</g>`;
-  return `<div class="laurel" aria-hidden="true"><svg viewBox="0 0 200 24">${half}<g transform="matrix(-1 0 0 1 200 0)">${half}</g><circle cx="100" cy="13" r="2.4" fill="currentColor"/></svg></div>`;})();
 /* Who decides an edict follows the type of state: a republic's Senate, a monarch's council, an emperor,
    a sultan's divan, a synod, a people's congress, a governor or a borough council. Decrees also name the
    nation's own leader, as chosen on the Customise page (cz.ds): by title and name ('l', the default; the
@@ -141,7 +137,7 @@ function edictRecap(n,x,full=false){
 }
 function edictPinButton(x,n,detail=false){
   const label=(x.pin?'Unpin ':'Pin ')+fill(ISSUE_BY_ID[x.id].t,n,x);
-  return `<button type="button" class="${detail?'btn ghost small-btn edict-pin-detail':'edict-pin'}" data-act="edict-pin" data-id="${esc(x.id)}" data-at="${x.at}" aria-label="${esc(label)}" aria-pressed="${!!x.pin}" title="${x.pin?'Unpin':'Pin for later'}"><svg viewBox="0 0 24 24" width="20" height="20" fill="${x.pin?'currentColor':'none'}" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="m8 3 8 0-1 6 4 4v2h-6v6l-1 2-1-2v-6H5v-2l4-4z"/></svg>${detail?(x.pin?'Pinned · unpin':'Pin for later'):'<span class="sr-only">'+(x.pin?'Pinned':'Pin for later')+'</span>'}</button>`;
+  return `<button type="button" class="${detail?'ed-ic edict-pin-detail':'ed-ic edict-pin'}" data-act="edict-pin" data-id="${esc(x.id)}" data-at="${x.at}" aria-label="${esc(label)}" aria-pressed="${!!x.pin}" title="${x.pin?'Unpin':'Pin for later'}"><svg viewBox="0 0 24 24" width="20" height="20" fill="${x.pin?'currentColor':'none'}" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="m8 3 8 0-1 6 4 4v2h-6v6l-1 2-1-2v-6H5v-2l4-4z"/></svg></button>`;
 }
 function edictChange(id,at,kind){
   if(!S.nation)return false;
@@ -154,29 +150,49 @@ function edictChange(id,at,kind){
   if(kind==='read'){if(x.read)return true;x.read=1;}else if(kind==='pin'){if(x.pin)delete x.pin;else x.pin=1;}else return false;
   commit(n);saveSoon();return true;
 }
+/* An edict opens at once: the page shows it first, and the mark that it has been read is saved a moment later (edReadNow),
+   since a save works the whole nation out again. Leaving the page or answering meanwhile loses nothing: an answer takes
+   the edict off the desk, and a page being hidden saves the mark on its way out. */
+const ED_LATER={t:0,q:null};
+function edReadNow(){const q=ED_LATER.q;clearTimeout(ED_LATER.t);ED_LATER.q=null;if(q&&S.nation&&S.nation.name===q.n)try{edictChange(q.id,q.at,'read');}catch(e){console.warn('edict read',e);}}
 function edictOpen(id,at){
-  if(!edictChange(id,at,'read')){render();return;}
+  if(!S.nation)return;edReadNow();
+  const held=(S.nation.inbox||[]).some(y=>y&&y.id===id),list=syncInbox(S.nation,Date.now()).inbox,x=list.find(x=>x.id===id&&(at==null||at===''||String(x.at)===String(at)))||(held?null:list.find(x=>x.id===id));
+  if(!x){render();return;}
   if(S.view==='issues'&&!S.openIssue&&!S.result)S.issueY=window.scrollY;else S.issueY=0;
-  S.view='issues';S.openIssue=id;S.result=null;render();window.scrollTo(0,0);
+  S.view='issues';S.openIssue=id;S.result=null;S.edPick=null;render();window.scrollTo(0,0);
   const h=document.querySelector('.edict .h1');if(h){h.setAttribute('tabindex','-1');h.focus({preventScroll:true});}
+  if(!x.read){ED_LATER.q={id,at,n:S.nation.name};ED_LATER.t=setTimeout(edReadNow,40);}
 }
 function edictPin(id,at){
   if(!edictChange(id,at,'pin')){render();return;}render();
   const b=[...document.querySelectorAll('[data-act="edict-pin"]')].find(b=>b.dataset.id===id&&b.dataset.at===String(at));
   (b||document.querySelector('[data-act="edict-filter"][aria-pressed="true"]'))?.focus({preventScroll:true});
 }
+/* The Edicts page (docs/edict-page.md): the desk's places and the next edict's clock in the heading, today's desk under it
+   (0550 adds it), the edict to decide first drawn large (a crisis, else a pinned one, else the oldest), the filters, the
+   other edicts one to a row, and the stories (2026-12-31-edict-page.js puts them before .issue-meta, which closes the
+   page). edTc is an edict's colour, edPic its drawing. */
+function edChev(l){return `<svg class="ed-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${l?'m14.5 5.500-6.500 6.500 6.500 6.500':'m9.500 5.500 6.500 6.500-6.500 6.500'}"/></svg>`;}
+/* the edict to decide first and the rows of the others are the same card, the first one large (big) */
+function edCard(n,x,now,big){
+  const is=ISSUE_BY_ID[x.id],t=x.cr?crsDeadline(n,x):0,tag=(c,w)=>`<span class="${c}">${w}</span>`;
+  return `<li class="issue-item${x.read?' is-opened':' is-unread'}${x.pin?' is-pinned':''}${x.cr?' is-crisis':''}${big?' is-top':''} ${edTc(is,x)}"><button class="issue-card" data-act="open" data-id="${esc(x.id)}" data-at="${x.at}"><span class="edict-tags">${edictTopicBadge(is)}${x.ch?tag('edict-followup','Follow-up'):''}${gmbTag(is)}</span><span class="form-code">Edictum ${roman(is.no)} · ${rel(x.at)}${x.sh?' · Raised by '+esc(nbFill('NB',x)):''}${cvIssueTag(x)}</span>${x.cr?`<span class="ed-kick edict-crisis"><span class="ed-bang" aria-hidden="true">!</span><span>Crisis: <span class="crs-clock">${crsClock(t,now)} left to decide</span></span></span>`:x.pin&&big?tag('ed-kick edict-pinned','Pinned by you'):''}<span class="issue-title">${esc(fill(is.t,n,x))}</span><span class="edict-state u-sr">${x.read?'Opened':'Unread'}${x.pin&&!big?', pinned':''}</span><span class="issue-lede">${esc(firstSentence(fill(is.q,n,x)))}</span>${edictRecap(n,x)}${big?`<span class="issue-go">${x.read?'Continue reading':'Read the edict'}</span>`:''}</button>${edPic(x.id,big?'':'ed-pic-row')}${x.cr&&big?`<span class="ed-left" aria-hidden="true" style="width:${Math.round(clamp((t-now)/Math.max(1,t-x.at),0,1)*100)}%"></span>`:''}${edictPinButton(x,n)}</li>`;
+}
 function issuesView(v,now){
-  const n=S.nation,f=regMs(n.freq*60000),cap=edictCapAt(now),dn=deskN(v.inbox),full=dn>=cap;
-  const freqL=freqLabel(n.freq).toLowerCase(),made=decisions(n),topic=S.edictTopic||'all',state=S.edictState||'all';
-  const next=full?'':awayOn(n,now)?`Holiday mode: no new edicts until ${esc(awayWhen(n.away.b))}.`:`The next edict arrives in <b data-live="next">${fmtDur(awayAdd(v,v.issueClock,f)-now)}</b>.`;
-  const shown=edictVisible(v.inbox,topic,state),unread=shown.find(x=>!x.read),count=k=>v.inbox.filter(x=>k==='all'||k==='unread'&&!x.read||k==='opened'&&x.read||k==='pinned'&&x.pin).length;
-  const tools=v.inbox.length?`<section class="edict-tools" aria-label="Filter waiting edicts"><div class="edict-filter-top"><label for="edict-topic">Topic<select class="input" id="edict-topic"><option value="all">All topics (${v.inbox.length})</option>${ISSUE_TOPICS.map(([k,label])=>`<option value="${k}"${topic===k?' selected':''}>${esc(label)} (${v.inbox.filter(x=>ISSUE_BY_ID[x.id].c===k).length})</option>`).join('')}</select></label>${unread?`<button class="btn" data-act="open" data-id="${esc(unread.id)}" data-at="${unread.at}">Open next unread</button>`:''}</div><div class="edict-filters" role="group" aria-label="Edict status">${[['all','All'],['unread','Unread'],['opened','Opened'],['pinned','Pinned']].map(([k,label])=>`<button type="button" class="chip-btn" data-act="edict-filter" data-v="${k}" aria-pressed="${state===k}">${label} <span>${count(k)}</span></button>`).join('')}</div><div class="edict-filter-count"><span role="status" aria-live="polite">Showing ${shown.length} of ${v.inbox.length} waiting edicts</span>${topic!=='all'||state!=='all'?'<button class="linkish small" data-act="edict-clear">Clear filters</button>':''}</div></section>`:'';
-  const cards=shown.map(x=>{const is=ISSUE_BY_ID[x.id];return `<li class="issue-item${x.read?' is-opened':' is-unread'}${x.pin?' is-pinned':''}${x.cr?' is-crisis':''}"><button class="issue-card" data-act="open" data-id="${esc(x.id)}" data-at="${x.at}"><span class="edict-tags">${edictTopicBadge(is)}<span class="edict-state">${x.read?'Opened':'Unread'}</span>${x.pin?'<span class="edict-pinned">Pinned</span>':''}${x.ch?'<span class="edict-followup">Follow-up</span>':''}${x.cr?'<span class="edict-crisis">Crisis</span>':''}${gmbTag(is)}</span><span class="form-code">Edictum ${roman(is.no)} · arrived ${rel(x.at)}${x.cr?crsCardClock(n,x,now):''}${x.sh?' · Raised by '+esc(nbFill('NB',x)):''}${cvIssueTag(x)}</span><span class="issue-title">${esc(fill(is.t,n,x))}</span><span class="issue-lede">${esc(firstSentence(fill(is.q,n,x)))}</span>${edictRecap(n,x)}<span class="issue-go">${x.read?'Continue reading':'Read the edict'} →</span></button>${edictPinButton(x,n)}</li>`;}).join('');
+  const n=S.nation,f=regMs(n.freq*60000),cap=edictCapAt(now),dn=deskN(v.inbox),full=dn>=cap;edDesk(v);
+  const freqL=freqLabel(n.freq).toLowerCase(),made=decisions(n),topic=S.edictTopic||'all',state=S.edictState||'all',any=topic==='all'&&state==='all';
+  const away=awayOn(n,now),wait=awayAdd(v,v.issueClock,f)-now;
+  const shown=edictVisible(v.inbox,topic,state),count=k=>v.inbox.filter(x=>k==='all'||k==='unread'&&!x.read||k==='pinned'&&x.pin).length;
+  const top=any?shown[0]:null,rows=(top?shown.slice(1):shown).map(x=>edCard(n,x,now)).join('');
   const room=dn>cap?`Your Chancery Club membership has ended. All ${dn} waiting edicts stay on your desk, and new ones arrive once fewer than ${cap} are left.`
-    :full?'Your desk is full. Vote on or veto an edict to receive new ones.':next;
-  return `<header class="vh"><p class="eyebrow">${esc(chamberOf(n).house)} of ${esc(n.name)}</p><h1>Edicts</h1><p>${room} New edicts arrive ${freqL}, and up to ${cap} can wait on your desk${cap>CAP_BASE?', as a member of the Chancery Club':''}. You can change the pace in Settings.</p></header>${deskHint(n,v,now,cap,full)}${crsRecent(n,now)}
-  <div class="issue-meta"><span>${made} decision${made===1?'':'s'} made</span><span>${dn>cap?dn+' on your desk, which has room for '+cap:dn+' of '+cap+' on your desk'}${v.inbox.length>dn?(v.inbox.length-dn===1?', and a crisis':', and '+(v.inbox.length-dn)+' crises'):''}</span><span>${count('unread')} unread</span></div>${tools}
-  ${v.inbox.length?(shown.length?`<ul class="issue-list">${cards}</ul>`:'<div class="empty"><p class="empty-h">No edicts match these filters</p><p>Your other waiting edicts are still on your desk.</p><button class="btn ghost" data-act="edict-clear">Show all edicts</button></div>'):`<div class="empty"><p class="empty-h">Your desk is clear</p><p>Meanwhile, see how your nation compares with its neighbours.</p><div class="empty-act"><button class="btn ghost" data-act="go" data-v="census">Open the Census</button></div></div>`}`;
+    :full?'Your desk is full. Vote on or veto an edict to receive new ones.':away?`Holiday mode: no new edicts until ${esc(awayWhen(n.away.b))}.`:`Next edict in <b data-live="next">${fmtDur(wait)}</b>`;
+  const slots=Array.from({length:cap},(_,i)=>`<i${i<dn?' class="on"':i===dn&&!away?` class="nx" style="--p:${Math.round(clamp(1-wait/f,0,1)*10)*10}%"`:''}></i>`).join('');
+  const tools=v.inbox.length>1||!any?`<div class="ed-tabs edict-tools"><div class="edict-filters" role="group" aria-label="Filter waiting edicts">${[['all','All'],['unread','Unread'],['pinned','Pinned']].map(([k,label])=>`<button type="button" class="ed-tab" data-act="edict-filter" data-v="${k}" aria-pressed="${state===k}">${label} <span>${count(k)}</span></button>`).join('')}</div>${any?'':'<button class="linkish small" data-act="edict-clear">Clear filters</button>'}<label for="edict-topic" class="u-sr">Topic</label><select id="edict-topic"><option value="all">All topics</option>${ISSUE_TOPICS.map(([k,label])=>`<option value="${k}"${topic===k?' selected':''}>${esc(label)} (${v.inbox.filter(x=>ISSUE_BY_ID[x.id].c===k).length})</option>`).join('')}</select><span class="u-sr" role="status" aria-live="polite">Showing ${shown.length} of ${v.inbox.length} waiting edicts</span></div>`:'';
+  return `<header class="vh ed-head"><div class="ed-head-l"><p class="eyebrow">${esc(chamberOf(n).house)} of ${esc(n.name)}</p><h1>Edicts</h1></div><div class="ed-head-r"><span class="ed-slots" aria-hidden="true">${slots}</span><p class="ed-room"><span class="ed-count">${dn>cap?dn+' on your desk, which has room for '+cap:dn+' of '+cap+' on your desk'}${edBeside(v.inbox,dn)}</span> ${room}</p></div></header>${deskHint(n,v,now,cap,full)}${crsRecent(n,now)}
+  ${top?`<ul class="issue-list ed-first" aria-label="Decide this first">${edCard(n,top,now,true)}</ul>`:''}${tools}
+  ${v.inbox.length?(shown.length?rows?`<ul class="issue-list ed-rows" aria-label="${top?'The other edicts on your desk':'Edicts on your desk'}">${rows}</ul>`:'':'<div class="empty"><p class="empty-h">No edicts match these filters</p><p>Your other waiting edicts are still on your desk.</p><button class="btn ghost" data-act="edict-clear">Show all edicts</button></div>'):`<div class="ed-clear tc tc-calm">${edArt('b/housing-t2-garden')}<div class="ed-clear-b"><p class="empty-h">Your desk is clear</p><p>${away?room:`The next edict arrives in <b data-live="next">${fmtDur(wait)}</b>.`} Meanwhile, see how your nation compares with its neighbours.</p><button class="btn ghost" data-act="go" data-v="census">Open the Census</button></div></div>`}
+  <div class="issue-meta"><span>${made} decision${made===1?'':'s'} made</span><span>${count('unread')} unread</span><span>New edicts arrive ${freqL}, and up to ${cap} can wait on your desk${cap>CAP_BASE?', as a member of the Chancery Club':''}. You can change the pace in Settings.</span></div>`;
 }
 document.addEventListener('change',e=>{if(e.target.id==='edict-topic'){S.edictTopic=e.target.value;render();document.getElementById('edict-topic')?.focus({preventScroll:true});}});
 /* A desk of five that is full, for a player outside the Chancery Club: once an edict could not arrive (the slots since the
@@ -194,26 +210,28 @@ function deskHint(n,v,now,cap,full){
 }
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="desk-hint-off"]');if(!el||!S.uid)return;try{localStorage.setItem(DESK_HINT_KEY+S.uid,String(Date.now()+DAY));}catch(e2){}render();});
 
+/* what of an edict's speech stands out is the page's last touch (edSay in 2026-12-31-edict-page.js), as are its colour and
+   the voting bar on a phone; .edict-end takes the line of keys (edKeysPaint) and the report */
 function issueView(v){
   const id=S.openIssue,n=S.nation;
   if(!v.inbox.some(x=>x.id===id)){S.openIssue=null;return issuesView(v,Date.now());}
-  const is=ISSUE_BY_ID[id],x=v.inbox.find(e=>e.id===id);
-  return `<div class="edict-top"><button class="back" data-act="close-issue">← All edicts</button>${edictNavHTML(v,id)}</div>
-  <article class="paper edict">
-    <p class="form-code">Edictum ${roman(is.no)} · ${esc(chamberOf(n).house)} of ${esc(n.name)} · ${annoOf(n)}${x.cr?' · Crisis':''}${x.ch?' · Follow-up':''}${x.sh?' · Raised by '+esc(nbFill('NB',x)):''}${cvIssueTag(x)}</p>
-    <div class="edict-reading-tools">${edictTopicBadge(is)}<div class="edict-report-tools">${edictPinButton(x,n,true)}<details class="edict-report"><summary>⚑ Report a problem</summary><div class="edict-report-form"><p>Report a problem with this edict</p><label for="er-kind">What’s wrong?</label><select id="er-kind" class="input"><option>Spelling or grammar</option><option>Awkward or unclear wording</option><option>Something else</option></select><label for="er-text">Tell us more</label><textarea id="er-text" class="input" rows="3" maxlength="800" placeholder="Where is the problem? What would you suggest?"></textarea><p class="hint">The edict’s text and language will be included.</p><p class="err" id="er-status" role="status"></p><button type="button" class="btn small" data-act="edict-report-send" data-id="${esc(x.id)}">Send report</button></div></details></div></div>
+  const is=ISSUE_BY_ID[id],x=v.inbox.find(e=>e.id===id);edDesk(v);
+  return `<div class="edict-top ${edTc(is,x)}"><button class="back" data-act="close-issue">${edChev(1)}All edicts</button>${edictNavHTML(v,id)}${edictPinButton(x,n,true)}</div>
+  <article class="paper edict">${edPic(id)}
+    <div class="ed-ttl"><p class="form-code">Edictum ${roman(is.no)} · ${esc(chamberOf(n).house)} of ${esc(n.name)} · ${annoOf(n)}${x.cr?' · Crisis':''}${x.ch?' · Follow-up':''}${x.sh?' · Raised by '+esc(nbFill('NB',x)):''}${cvIssueTag(x)}</p>
     <h1 class="h1">${esc(fill(is.t,n,x))}</h1>
+    <div class="edict-reading-tools">${edictTopicBadge(is)}</div></div>
     ${x.cr?crsBar(n,x,Date.now()):''}${edictRecap(n,x,true)}
     <h2 class="lbl-h">${esc(chamberOf(n).matter)}</h2>
     <p class="issue-q">${esc(fill(is.q,n,x))}</p>
-    ${LAUREL}
-    <h2 class="lbl-h">${esc(chamberOf(n).speeches)}</h2>
+    <div class="ed-sp"><h2 class="lbl-h">${esc(chamberOf(n).speeches)}</h2>${edFxSwitch(is)}</div>
     <ol class="opts">${is.o.map((o,i)=>`<li class="opt"><span class="opt-n" aria-hidden="true">${roman(i+1)}</span><div class="opt-b"><p>${esc(fill(o.t,n,x))}</p>${txOptMarks(n,o,id,i,x)}${gmbOdds(o,n,x)}${x.cr&&i===crsCabOpt(is)?crsCabMark(n,is):''}<button class="btn" data-act="answer" data-id="${id}" data-o="${i}">${esc(chamberOf(n).vote)} ${roman(i+1)}</button></div></li>`).join('')}</ol>
     ${x.cr?crsFoot(n,is,id):`<div class="issue-foot"><button class="btn ghost" data-act="dismiss" data-id="${id}" aria-label="Veto: dismiss this edict without a vote">Veto</button><span class="hint">${cvDismissHint(id)}</span></div>`}
+    <div class="edict-end"><details class="edict-report"><summary>⚑ Report a problem</summary><div class="edict-report-form"><p>Report a problem with this edict</p><label for="er-kind">What’s wrong?</label><select id="er-kind" class="input"><option>Spelling or grammar</option><option>Awkward or unclear wording</option><option>Something else</option></select><label for="er-text">Tell us more</label><textarea id="er-text" class="input" rows="3" maxlength="800" placeholder="Where is the problem? What would you suggest?"></textarea><p class="hint">The edict’s text and language will be included.</p><p class="err" id="er-status" role="status"></p><button type="button" class="btn small" data-act="edict-report-send" data-id="${esc(x.id)}">Send report</button></div></details></div>
   </article>`;
 }
 /* ───────── along the desk, by key and by swipe (UX polish, 2026-11-12) ─────────
-   An open edict says where it stands on the desk ("Edict 2 of 4 on your desk"), with the edicts before and after it a
+   An open edict shows where it stands on the desk (a row of dots; "Edict 2 of 4 on your desk" when read aloud), with the edicts before and after it a
    click, an arrow key or (on a touch screen) a swipe away. The desk's order is the list's own without its filters:
    pinned first, then by arrival.
    Keys on an open edict: 1–3 pick a motion and V the veto. A first press only picks it (the button takes the focus
@@ -229,9 +247,9 @@ function edictDesk(v){return edictVisible(v.inbox,'all','all');}
 function edictNavHTML(v,id){
   const d=edictDesk(v),i=d.findIndex(x=>x.id===id);if(i<0)return '';
   const n=S.nation,b=(x,dir)=>{const lbl=dir<0?'Previous':'Next';
-    return x?`<button type="button" class="btn ghost sm ed-step" data-act="open" data-id="${esc(x.id)}" data-at="${x.at}" data-step="${dir}" aria-label="${lbl} edict: ${esc(fill(ISSUE_BY_ID[x.id].t,n,x))}" title="${lbl} edict (${dir<0?'←':'→'})">${dir<0?'‹ '+lbl:lbl+' ›'}</button>`
-      :`<button type="button" class="btn ghost sm ed-step" disabled aria-label="${dir<0?'This is the first edict on your desk':'This is the last edict on your desk'}">${dir<0?'‹ '+lbl:lbl+' ›'}</button>`;};
-  return `<nav class="edict-nav" aria-label="Edicts on your desk"><span class="edict-pos">Edict ${i+1} of ${d.length} on your desk</span>${d.length>1?`<span class="edict-steps">${b(d[i-1],-1)}${b(d[i+1],1)}</span>`:''}</nav>`;
+    return x?`<button type="button" class="ed-ic ed-step" data-act="open" data-id="${esc(x.id)}" data-at="${x.at}" data-step="${dir}" aria-label="${lbl} edict: ${esc(fill(ISSUE_BY_ID[x.id].t,n,x))}" title="${lbl} edict (${dir<0?'←':'→'})">${edChev(dir<0)}</button>`
+      :`<button type="button" class="ed-ic ed-step" disabled aria-label="${dir<0?'This is the first edict on your desk':'This is the last edict on your desk'}">${edChev(dir<0)}</button>`;};
+  return `<nav class="edict-nav" aria-label="Edicts on your desk"><span class="edict-pos u-sr">Edict ${i+1} of ${d.length} on your desk</span>${d.length>1?`<span class="ed-pips" aria-hidden="true">${d.map((x,k)=>`<i${k===i?' class="on"':''}></i>`).join('')}</span><span class="edict-steps">${b(d[i-1],-1)}${b(d[i+1],1)}</span>`:''}</nav>`;
 }
 function edictStep(dir){
   if(!S.nation||S.view!=='issues'||!S.openIssue||S.result)return false;
@@ -260,8 +278,8 @@ function edKeysPaint(){
   if(art.querySelector('.edict-keyline'))return;
   const n=art.querySelectorAll('[data-act="answer"][data-o]').length,veto=!!art.querySelector('.issue-foot [data-act="dismiss"]'),pin=!!art.querySelector('[data-act="edict-pin"]');
   const kl=document.createElement('p');kl.className='edict-keyline';
-  kl.innerHTML='Keys: '+[n?(n>1?`<kbd>1</kbd>–<kbd>${n}</kbd>`:'<kbd>1</kbd>')+' vote':'',veto?'<kbd>V</kbd> veto':'','<kbd>←</kbd> <kbd>→</kbd> along your desk',pin?'<kbd>P</kbd> pin':'','<kbd>?</kbd> every key'].filter(Boolean).join(' · ');
-  art.append(kl);
+  const end=art.querySelector('.edict-end');kl.innerHTML='Keys: '+[n?(n>1?`<kbd>1</kbd>–<kbd>${n}</kbd>`:'<kbd>1</kbd>')+' vote':'',veto?'<kbd>V</kbd> veto':'','<kbd>←</kbd> <kbd>→</kbd> along your desk',pin?'<kbd>P</kbd> pin':'','<kbd>?</kbd> every key'].filter(Boolean).join(' · ');
+  if(end)end.prepend(kl);else art.append(kl);
 }
 /* keys only when nothing else wants them: no dialog, sheet or menu open, nobody typing, and not inside a widget that
    uses the same keys itself (a map, tabs, a slider, a group of choices) */
@@ -275,12 +293,12 @@ document.addEventListener('keydown',e=>{
   if(e.key==='?'){e.preventDefault();keysOpen();return;}
   if(S.view!=='issues')return;
   const k=e.key.length===1?e.key.toLowerCase():e.key;
-  if(S.result){if(k==='n'){const b=document.querySelector('.result [data-act="open"]');if(b){e.preventDefault();b.click();}}return;}
-  if(!S.openIssue){if(k==='n'){const b=document.querySelector('.edict-filter-top [data-act="open"]');if(b){e.preventDefault();b.click();}}return;}
+  if(S.result){if(k==='n'){const b=document.querySelector('.ed-next');if(b){e.preventDefault();b.click();}}return;}
+  if(!S.openIssue){if(k==='n'){const b=document.querySelector('.issue-item.is-unread [data-act="open"]');if(b){e.preventDefault();b.click();}}return;}
   if(/^[1-9]$/.test(k)){if(edArm(+k-1))e.preventDefault();return;}
   if(k==='v'){if(edArm(-1))e.preventDefault();return;}
   if(k==='ArrowRight'||k==='ArrowLeft'){if(edictStep(k==='ArrowRight'?1:-1))e.preventDefault();return;}
-  if(k==='p'){const b=document.querySelector('.paper.edict [data-act="edict-pin"]');if(b){e.preventDefault();b.click();}return;}
+  if(k==='p'){const b=document.querySelector('.edict-top [data-act="edict-pin"]');if(b){e.preventDefault();b.click();}return;}
   if(k==='Escape'){if(S.edArm){S.edArm=null;render();}else{const b=document.querySelector('[data-act="close-issue"]');if(b)b.click();}e.preventDefault();}
 });
 /* a swipe across an open edict on a touch screen: to the left for the next edict, to the right for the one before */
@@ -366,21 +384,27 @@ function gcResultRows(r){
   if(Math.abs(g.wb-g.wa)>=0.05){const d=g.wb-g.wa;o+=`<li class="d-gc ${d>0?'d-up':'d-down'}"><span class="d-name">Prosperity beyond 100</span><span class="d-vals">+${g.wa.toFixed(1)} → +${g.wb.toFixed(1)}</span><span class="d-chg ${d>0?'up':'down'}">${d>0?'▲':'▼'} <span data-count-to="${Math.abs(d)}" data-count-fmt="1">${Math.abs(d).toFixed(1)}</span></span></li>`;}
   return o;
 }
+/* the edict to decide next, under a decision: the first of the desk in the list's own order (a crisis, then the pinned) */
+function edNext(n,x,now){
+  const is=ISSUE_BY_ID[x.id];
+  return `<button type="button" class="ed-next ${edTc(is,x)}" data-act="open" data-id="${esc(x.id)}" data-at="${x.at}">${edPic(x.id,'ed-pic-next')}<span class="ed-next-k">Next: ${x.cr?`a crisis, ${crsClock(crsDeadline(n,x),now)} left`:esc(edictTopic(is)[1].toLowerCase())}</span><span class="issue-title">${esc(fill(is.t,n,x))}</span><span class="ed-next-go">Read the next edict${edChev()}</span></button>`;
+}
 function resultView(){
   const r=S.result,n=S.nation,is=ISSUE_BY_ID[r.id];
   const deltas=STAT_KEYS.map(k=>({k,a:r.before[k],b:r.after[k],d:r.after[k]-r.before[k]})).filter(x=>Math.abs(x.d)>=0.05).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d));
-  const v=syncInbox(n,Date.now());
+  const now=Date.now(),v=syncInbox(n,now),nx=edictDesk(v)[0];edDesk(v);
   const fmt=(k,x)=>k==='tax'?x.toFixed(1)+'%':x.toFixed(1);
   /* economic output a year, before and after the edict's change to Prosperity, whose square it follows (answer keeps both) */
   const gcRows=gcResultRows(r);
   const op=r.out?(r.out.b/r.out.a-1)*100:0,outRow=gcRows+(Math.abs(op)>=0.05?`<li class="d-out ${op>0?'d-up':'d-down'}"><span class="d-name">Output a year</span><span class="d-vals">${fmtBig(r.out.a)} → ${fmtBig(r.out.b)} ${esc(plural(n.currency))}</span><span class="d-chg ${op>0?'up':'down'}">${op>0?'▲':'▼'} <span data-count-to="${Math.abs(op)}" data-count-fmt="1%">${Math.abs(op).toFixed(1)}%</span></span></li>`:'');
-  return `<article class="paper result edict">
+  const law=esc(r.fx),long=law.length>130?3:law.length>90?2:1;
+  return `<div class="edict-top"><button class="back" data-act="go" data-v="issues">${edChev(1)}All edicts</button>${nx?`<button type="button" class="btn ghost sm ed-next-t" data-act="open" data-id="${esc(nx.id)}" data-at="${nx.at}">Next edict${edChev()}</button>`:''}</div>
+  <article class="paper result edict">${edPic(r.id,'ed-pic-done')}
     ${czStamp(n)}
     <p class="form-code">Edictum ${roman(is.no)} · ${esc(chamberOf(n).form)} · ${annoOf(n,r.t)}, ${fmtTime(r.t)}</p>
     <h1 class="h1">${esc(fill(is.t,n,r.ctx))}</h1>
-    ${LAUREL}
     ${r.gm?gmbBox(r.gm):''}${r.crs?crsResultNote(r.crs):''}
-    <p class="result-fx">${esc(chamberOf(n).decree(n.name))}, ${esc(r.fx)}.</p>
+    <p class="result-fx"><span class="ed-by">${esc(chamberOf(n).decree(n.name))},</span> <span class="ed-law ed-law-${long}">${law}.</span></p>
     ${r.catBefore!==r.catAfter?`<p class="reclass">${esc(n.name)} has been reclassified from <b>${esc(r.catBefore)}</b> to <b>${esc(r.catAfter)}</b>.</p>`:''}
     ${r.pre?`<p class="reclass">Your nation is now known as <b>${esc(theName(n))}</b>.</p>`:''}
     ${r.cab&&r.cab.length?`<div class="polchg">${r.cab.map(t=>`<span><b>Cabinet</b> · ${esc(t)}</span>`).join('')}</div>`:''}
@@ -390,8 +414,8 @@ function resultView(){
     ${deltas.length||outRow?`<ul class="deltas">${deltas.map(x=>{const g=STATS[x.k].g*Math.sign(x.d);return `<li class="${g>0?'d-up':g<0?'d-down':''}"><span class="d-name">${STATS[x.k].n}</span><span class="d-vals">${fmt(x.k,x.a)} → <span data-count-from="${x.a}" data-count-to="${x.b}" data-count-fmt="${x.k==='tax'?'1%':'1'}">${fmt(x.k,x.b)}</span></span><span class="d-chg ${g>0?'up':g<0?'down':''}">${x.d>0?'▲':'▼'} <span data-count-to="${Math.abs(x.d)}" data-count-fmt="1">${Math.abs(x.d).toFixed(1)}</span></span>${fxBar(x.a,x.b)}</li>`;}).join('')}${outRow}</ul>`:'<p class="muted" style="margin-bottom:24px">No census figures moved.</p>'}
     ${r.bud&&r.bud.length?`<h2 class="lbl-h">Budget changes</h2><ul class="deltas">${r.bud.map(x=>`<li><span class="d-name">${x.name}</span><span class="d-vals">${x.a.toFixed(1)}% → <span data-count-from="${x.a}" data-count-to="${x.b}" data-count-fmt="1%">${x.b.toFixed(1)}%</span></span><span class="d-chg">${x.b>x.a?'▲':'▼'} <span data-count-to="${Math.abs(x.b-x.a)}" data-count-fmt="1">${Math.abs(x.b-x.a).toFixed(1)}</span></span>${fxBar(x.a,x.b)}</li>`).join('')}</ul>`:''}
     ${(n.cuJournal||[]).some(x=>x.t===r.t)?`<p class="cu-policy-result"><b>Currency outlook</b> · ${esc(n.cuJournal.find(x=>x.t===r.t).text)} <button class="linkish small" data-act="go" data-v="exchange">View the policy signal</button></p>`:''}
-    <div class="row">${v.inbox.length?`<button class="btn" data-act="open" data-id="${v.inbox[0].id}">Next edict</button>`:''}<button class="btn ghost" data-act="go" data-v="issues">All edicts</button><button class="btn ghost" data-act="go" data-v="nation">View nation</button></div>
-  </article>`;
+    <div class="row"><button class="btn ghost" data-act="go" data-v="issues">All edicts</button><button class="btn ghost" data-act="go" data-v="nation">View nation</button></div>
+  </article>${nx?edNext(n,nx,now):''}`;
 }
 /* ───────── the Government page, in five tabs (GV) ─────────
    Overview: the figures, the leader's record, approval explained, the mandate and parliament at a glance. Cabinet: the

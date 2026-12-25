@@ -295,7 +295,7 @@ ppObsSVG=(f=>function(n,d){
 const sqInsMini=()=>`<span class="shop-ins-mini sq"><svg viewBox="0 0 520 92" aria-hidden="true">${sqEaten('currentColor')}</svg></span>`;
 
 /* ── 18. the Specials Board, a motto frame (CSS): chalk on slate, so the motto stands without quotation marks ── */
-hero=(f=>function(n){const h=f.apply(this,arguments);return typeof h==='string'&&h.includes('mf-specials')?h.replace(/(<p class="hero-motto mf-specials">)“([\s\S]*?)”(<\/p>)/,'$1$2$3'):h;})(hero);
+hero=(f=>function(n){const h=f.apply(this,arguments);return typeof h==='string'&&h.includes('mf-specials')?h.replace(/(<p class="hero-motto mf-specials">)“([\s\S]*?)”(?=<)/,'$1$2'):h;})(hero);
 /* ── 19. the Bill of Fare, a letter paper: a folded menu with a checked spine, a gold cord, a border, and one drop of gravy (all
    CSS; the pictures are --sq-ledge, --sq-head, --sq-frame, --sq-drop and --sq-cord). Wherever it or the Specials Board is shown on its own
    the pictures are asked for ── */

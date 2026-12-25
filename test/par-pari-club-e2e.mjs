@@ -61,16 +61,19 @@ async function look([theme, viewport, tag, name]) {
   const set = f => page.evaluate(({ f, NOW, DAY }) => { const G = window.__game, H = window.EDICTUM_PROBE.pcl.shop(), PRP = window.EDICTUM_PROBE.parpari().PRP; new Function('G', 'H', 'PRP', 'NOW', 'DAY', f)(G, H, PRP, NOW, DAY); window.EDICTUM_PROBE.pcl.enumShop(); G.render(); }, { f, NOW, DAY });
 
   /* the switch */
-  check(`${tag}: the switch above the road: nine free ones won, nine to unlock`, /For everyone 9 of 18 yours/.test(await text('.crm-sw')) && /Chancery Club 9 to unlock/.test(await text('.crm-sw')) && (await page.$$('.pru-road .pru-r')).length === 18, await text('.crm-sw'));
+  /* on screen first: off screen it is not drawn (content-visibility), and innerText reads what is drawn */
+  await page.evaluate(() => document.querySelector('.pru-road').scrollIntoView()); await page.waitForTimeout(300);
+  check(`${tag}: the switch above the road: nine free ones won, nine to unlock`, /For everyone 9 of 21 yours/.test(await text('.crm-sw')) && /Chancery Club 9 to unlock/.test(await text('.crm-sw')) && (await page.$$('.pru-road .pru-r')).length === 21, await text('.crm-sw'));
   await shot('switch', '.pru-road');
   await press('[data-prp="club"][data-k="side"][data-v="1"]');
   check(`${tag}: the focus stays on the switch`, await page.evaluate(() => document.activeElement && document.activeElement.dataset.k === 'side' && document.activeElement.getAttribute('aria-pressed') === 'true'));
 
   /* the room */
   const room = await page.evaluate(() => { const q = s => document.querySelectorAll('.crm-road ' + s).length; const pics = [...document.querySelectorAll('.crm-road .crm-arch')]; return { n: q('.crm-n'), wait: q('.crm-n.wait'), next: q('.crm-n.next'), not: q('.crm-n.not'), glass: q('.crm-case'), empty: pics.filter(p => { const r = p.firstElementChild && p.firstElementChild.getBoundingClientRect(); return !r || r.width < 30 || r.height < 20; }).length, bad: /undefined|NaN|\[object/.test(document.querySelector('.crm-road').outerHTML), ids: (() => { const l = [...document.querySelectorAll('.crm-road [id]')].map(e => e.id); return l.length - new Set(l).size; })() }; });
-  check(`${tag}: the room: twenty-one rewards, nine won behind their locks, the next with its Seals`, room.n === 21 && room.wait === 9 && room.next === 1 && room.not === 11 && room.glass === 1 && !room.empty && !room.bad && !room.ids, room);
+  check(`${tag}: the room: twenty-four rewards, nine won behind their locks, the next with its Seals`, room.n === 24 && room.wait === 9 && room.next === 1 && room.not === 14 && room.glass === 1 && !room.empty && !room.bad && !room.ids, room);
   const T1 = await text('.crm-road');
   check(`${tag}: what it says, with the price beside the button`, /THE PARADE ARMOURY/i.test(T1) && /You have won nine\. The Club unlocks them\./i.test(T1) && /Unlock all nine/.test(T1) && /With the Club, €4\.99 a month\. Cancel any time\./.test(T1) && /59 Seals to go/.test(T1) && /Looks only/.test(T1), T1);
+  check(`${tag}: the shelf of Lapis has its three`, /The Vexillum.*Crossed Swords.*Armourer’s Post/i.test(T1), T1);
   check(`${tag}: nothing wider than the screen`, (await wide()) <= 0, await wide());
   await shot('room', '.crm-road');
   const names = await page.evaluate(() => window.EDICTUM_PROBE.pcl.RUNGS[0]);
@@ -112,7 +115,7 @@ async function look([theme, viewport, tag, name]) {
   /* the Shop's page of the Club */
   await press('[data-prp="club"][data-k="side"][data-v="1"]'); await press('.crm-call [data-act="pcl-club"]', 900);
   await page.waitForSelector('.crm-cmp', { timeout: 8000 }); const club = await text('.shp-club');
-  check(`${tag}: the Club’s page: the nation in gold, ten won already, the plans, what it costs and when`, new RegExp(`See ${name} in gold`, 'i').test(club) && /You have won ten already/i.test(club) && /The other eight unlock as you reach their ranks/.test(club) && /€4\.99 today, then every month until you cancel\. Cancel or pause it any time, here in the Shop\./.test(club) && /Also in the Club/i.test(club), club.slice(0, 900));
+  check(`${tag}: the Club’s page: the nation in gold, ten won already, the plans, what it costs and when`, new RegExp(`See ${name} in gold`, 'i').test(club) && /You have won ten already/i.test(club) && /The other eleven unlock as you reach their ranks/.test(club) && /€4\.99 today, then every month until you cancel\. Cancel or pause it any time, here in the Shop\./.test(club) && /Also in the Club/i.test(club), club.slice(0, 900));
   const pg = await page.evaluate(() => ({ minis: document.querySelectorAll('.crm-page .crm-mini li').length, svgs: document.querySelectorAll('.crm-cmp .crm-lay svg').length > 11, bad: /undefined|NaN|\[object/.test(document.querySelector('.crm-page').outerHTML), plans: [...document.querySelectorAll('[data-act="shop-plan"]')].map(b => b.innerText.replace(/\s+/g, ' ')), buy: document.querySelector('.crm-buy .shop-buy').dataset.p, bt: document.querySelector('.crm-buy .shop-buy').textContent, h: document.querySelectorAll('#shop-v-h').length }));
   check(`${tag}: ten small pictures, two plans, one button that buys`, pg.minis === 10 && pg.svgs && !pg.bad && pg.plans.length === 2 && /Yearly €49\.99 a year, two months free/.test(pg.plans[1]) && pg.buy === 'vip' && pg.bt === 'Join and unlock all ten' && pg.h === 1, pg);
   check(`${tag}: and nothing wider than the screen`, (await wide()) <= 0, await wide());
@@ -131,7 +134,7 @@ async function look([theme, viewport, tag, name]) {
   /* joined: every rank reached is open */
   await set(`PRP.co = ''; PRP.cr = 0; H.doc = { vip: { status: 'active', until: NOW + 30 * DAY }, cr: [{ s: NOW - 60000, e: NOW + 30 * DAY }], prc: [10, 0, 0] }; PRP.st.me.rc = [10, 0, 0];`); await sleep(400);
   const inn = await text('.crm-road');
-  check(`${tag}: joined: the welcome, all ten open and the lamps lit`, /Welcome to the Club\. All ten are unlocked\./i.test(inn) && (await page.$$('.crm-n.got')).length === 10 && !!(await page.$('.crm.lit .crm-hall')) && !(await page.$('.crm-case')) && !(await page.$('.crm-call')) && /Chancery Club 10 of 18 yours/.test(inn), inn.slice(0, 600));
+  check(`${tag}: joined: the welcome, all ten open and the lamps lit`, /Welcome to the Club\. All ten are unlocked\./i.test(inn) && (await page.$$('.crm-n.got')).length === 10 && !!(await page.$('.crm.lit .crm-hall')) && !(await page.$('.crm-case')) && !(await page.$('.crm-call')) && /Chancery Club 10 of 21 yours/.test(inn), inn.slice(0, 600));
   await sleep(3200); await shot('member', '.crm-road');
   const before = await page.evaluate(() => { const n = window.__game.S.nation; return JSON.stringify([n.cz, n.pp, n.cur, n.rpt]); });
   await press('[data-prp="club"][data-k="dress"]', 600);
@@ -147,24 +150,30 @@ async function look([theme, viewport, tag, name]) {
   await page.waitForSelector('#prc-dlg', { timeout: 5000 }); await sleep(1500); p1 = await pop();
   check(`${tag}: a member’s rank-up opens both`, /Your Club reward/.test(p1.t) && new RegExp(`Put it on ${name}`).test(p1.t) && !p1.glass && !/€/.test(p1.t) && p1.fits, p1);
   await shot('popup-member'); await page.keyboard.press('Escape');
-  await page.evaluate(() => { const G = window.__game, X = window.EDICTUM_PROBE, R = X.parpari().PRP; Object.assign(R.st.me, { s: 1800, hi: 1800, gn: 'Porphyry', rr: [18, 0, 0], rc: [18, 0, 0], cg: 1 }); R.rk = X.pru.pruSync([18, 0, 0]); G.render(); });
+  await page.evaluate(() => { const G = window.__game, X = window.EDICTUM_PROBE, R = X.parpari().PRP; Object.assign(R.st.me, { s: 2100, hi: 2100, gn: 'Porphyry', rr: [21, 0, 0, 0], rc: [21, 0, 0, 0], cg: 1 }); R.rk = X.pru.pruSync([21, 0, 0, 0]); G.render(); });
   await page.waitForSelector('#prc-dlg', { timeout: 5000 }); await sleep(2200); p1 = await pop();
-  check(`${tag}: seven ranks at once: the last one’s reward, and that six more stand in the room`, /Seven Club rewards/.test(p1.t) && /The other six stand in the Club’s room/.test(p1.t) && p1.fits, p1); await shot('popup-porphyry'); await page.keyboard.press('Escape');
+  check(`${tag}: ten ranks at once: the last one’s reward, and that nine more stand in the room`, /Ten Club rewards/.test(p1.t) && /The other nine stand in the Club’s room/.test(p1.t) && p1.fits, p1); await shot('popup-porphyry'); await page.keyboard.press('Escape');
+  /* everything on at once: Lapis' ornament and postage with it, and the flag keeps its own pattern */
+  await set(`H.doc = { ...H.doc, prc: [21, 0, 0, 0] };`); const flag0 = await page.evaluate(() => JSON.stringify(window.__game.S.nation.flag)); await press('[data-prp="club"][data-k="dress"]', 900);
+  const full = await page.evaluate(() => { const n = window.__game.S.nation, c = window.EDICTUM_PROBE.pcl.cz(n); return { lm: c.lm, tb: c.tb, orn: n.pp && n.pp.c && n.pp.c.orn, tex: n.pp && n.pp.c && n.pp.c.tex, flag: JSON.stringify(n.flag) }; });
+  check(`${tag}: everything put on: the postage and the passport’s ornament too, the flag as it was`, full.lm === 'lm-armourer' && full.orn === 'po-swords' && full.tex === 'px-silver' && full.tb === 'tb-goldchain' && full.flag === flag0, full);
+  const marks = await page.evaluate(() => { const d = document.createElement('div'); d.id = 'pmk'; d.innerHTML = ['lm-armourer', 'lm-peacock', 'lm-wingedpost'].map(id => '<div style="position:relative;flex:1;height:84px;max-width:220px">' + window.EDICTUM_PROBE.pcl.post(window.__game.S.nation, id) + '</div>').join(''); d.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;display:flex;gap:18px;padding:14px;background:#f6efdf;color:#333'; document.body.append(d); const r = [...d.querySelectorAll('.pcl-post .dm-pm-st svg')].map(e => { const b = e.getBoundingClientRect(); return [Math.round(b.width), Math.round(b.height)]; }); return { r, bad: /undefined|NaN/.test(d.innerHTML) }; });
+  check(`${tag}: the three stamps on a letter, each a picture of its own size`, marks.r.length === 3 && marks.r.every(x => x[0] > 40 && x[1] > 30) && !marks.bad, marks); await shot('stamps', '#pmk'); await page.evaluate(() => document.getElementById('pmk').remove());
 
   /* a season that is over (not a month on, or the nation would be dormant): what was not unlocked in time stays closed, and nothing is sold there */
   await page.clock.setSystemTime(Date.parse('2027-01-29T12:00:00Z'));
   await set(`H.doc = {}; PRP.st.season = 1; PRP.st.now = Date.now(); PRP.st.me.rc = [4, 0, 0]; PRP.st.me.s = 0; H.doc = { prc: [4, 0, 0] }; PRP.rs = 0; PRP.cv = 1; PRP.cr = 0;`); await sleep(400);
   const past = await text('.crm-road');
-  check(`${tag}: the preseason over: four stay the nation’s, the others closed, no gold button`, /The preseason is over/i.test(past) && (await page.$$('.crm-n.got')).length === 4 && (await page.$$('.crm-n.shut')).length === 17 && !(await page.$('.crm-road .crm-gold')), { past: past.slice(0, 400), got: (await page.$$('.crm-n.got')).length, shut: (await page.$$('.crm-n.shut')).length });
+  check(`${tag}: the preseason over: four stay the nation’s, the others closed, no gold button`, /The preseason is over/i.test(past) && (await page.$$('.crm-n.got')).length === 4 && (await page.$$('.crm-n.shut')).length === 20 && !(await page.$('.crm-road .crm-gold')), { past: past.slice(0, 400), got: (await page.$$('.crm-n.got')).length, shut: (await page.$$('.crm-n.shut')).length });
   await press('.crm-call [data-prp="club"][data-k="season"]'); const s1 = await text('.crm-road');
   check(`${tag}: and the way to the new season: the Golden House`, /The Golden House/i.test(s1) && /A second reward at every rank-up/i.test(s1), s1.slice(0, 300)); await shot('goldenhouse', '.crm-road');
   await press('.crm-tabs [data-v="2"]'); check(`${tag}: and the one after it, from its day`, /The Treasure Houses/i.test(await text('.crm-road')) && /from 28 February/.test(await text('.crm-road'))); await shot('treasure', '.crm-road');
 
   /* a member's page of the Club, and what a visitor sees */
-  await set(`H.doc = { vip: { status: 'active', until: Date.now() + 30 * DAY }, cr: [{ s: NOW, e: Date.now() + 30 * DAY }], prc: [18, 3, 0] }; PRP.st.me.rc = [18, 3, 0]; PRP.st.me.rr = [18, 3, 0]; H.tab = 'club'; location.hash = '#shop';`); await sleep(700);
-  check(`${tag}: a member’s page leads to its room, without the plans`, /3 of 18 Club rewards for your ranks in Par Pari are yours/.test(await text('.crm-line')) && !(await page.$('.crm-page')), await text('.crm-line')); await shot('line', '.crm-line');
-  const visit = await page.evaluate(() => { const m = window.EDICTUM_PROBE.pcl.mod(), h = m.visit(window.__game.S.nation, [18, 3, 0]), d = document.createElement('div'); d.id = 'vv'; d.innerHTML = h; document.querySelector('#main, main, .layout').prepend(d); return { n: d.querySelectorAll('.crm-mini li').length, t: d.innerText.replace(/\s+/g, ' ').slice(0, 200), bad: /undefined|NaN/.test(h) }; });
-  check(`${tag}: a visitor sees the rewards it has opened, the newest season first`, visit.n === 3 + 21 && /3 of 18 Club rewards, won in Season I of Par Pari/.test(visit.t) && !visit.bad, visit); await shot('visit', '#vv');
+  await set(`H.doc = { vip: { status: 'active', until: Date.now() + 30 * DAY }, cr: [{ s: NOW, e: Date.now() + 30 * DAY }], prc: [21, 3, 0, 0] }; PRP.st.me.rc = [21, 3, 0, 0]; PRP.st.me.rr = [21, 3, 0, 0]; H.tab = 'club'; location.hash = '#shop';`); await sleep(700);
+  check(`${tag}: a member’s page leads to its room, without the plans`, /3 of 21 Club rewards for your ranks in Par Pari are yours/.test(await text('.crm-line')) && !(await page.$('.crm-page')), await text('.crm-line')); await shot('line', '.crm-line');
+  const visit = await page.evaluate(() => { const m = window.EDICTUM_PROBE.pcl.mod(), h = m.visit(window.__game.S.nation, [21, 3, 0, 0]), d = document.createElement('div'); d.id = 'vv'; d.innerHTML = h; document.querySelector('#main, main, .layout').prepend(d); return { n: d.querySelectorAll('.crm-mini li').length, t: d.innerText.replace(/\s+/g, ' ').slice(0, 200), bad: /undefined|NaN/.test(h) }; });
+  check(`${tag}: a visitor sees the rewards it has opened, the newest season first`, visit.n === 3 + 24 && /3 of 21 Club rewards, won in Season I of Par Pari/.test(visit.t) && !visit.bad, visit); await shot('visit', '#vv');
 
   /* what plays over a match won */
   const win = await page.evaluate(async () => { const m = window.EDICTUM_PROBE.pcl.art(1), out = []; const d = document.getElementById('vv'); for (const a of ['gold', 'ceiling', 'wings']) { d.innerHTML = `<div class="pcw pcw-${a}">${m.win(a)}</div>`; await new Promise(r => setTimeout(r, 700)); out.push([a, d.querySelectorAll('.pcw *').length > 5, /undefined|NaN/.test(d.innerHTML), document.documentElement.scrollWidth - innerWidth]); } return out; });

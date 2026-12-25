@@ -15,7 +15,7 @@ const { getAuth } = require('firebase-admin/auth');
 const PROJECT = process.env.GCLOUD_PROJECT || 'demo-edictum', AUTH = process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099', FN = process.env.FUNCTIONS_EMULATOR_HOST || '127.0.0.1:5001';
 initializeApp({ projectId: PROJECT });
 const db = getFirestore(), auth = getAuth(), DAY = 864e5, H = 36e5, SECRET = 'pdl_ntfset_test_secret';
-const PRICES = { founder: 'pri_founder0000001', idpack: 'pri_idpack00000001', vip: 'pri_vip00000000001', vipyear: 'pri_vipyear0000001', vipq: 'pri_vipq0000000001', giftvip: 'pri_giftvip0000001', bfpack: 'pri_bfpack00000001', orpack: 'pri_orpack00000001', sailpack: 'pri_sailpack000001', cbpack: 'pri_cbpack00000001', tulippack: 'pri_tulippack00001', cartopack: 'pri_cartopack0001', embpack: 'pri_embpack000001', mayapack: 'pri_mayapack00001', afripack: 'pri_afripack00001', beastpack: 'pri_beastpack0001', winterpack: 'pri_winterpack0001', sparpack: 'pri_sparpack00001', sagapack: 'pri_sagapack00001', retropack: 'pri_retropack00001', medpack: 'pri_medpack0000001', floatpack: 'pri_floatpack000001', banqpack: 'pri_banqpack0000001' };
+const PRICES = { founder: 'pri_founder0000001', idpack: 'pri_idpack00000001', vip: 'pri_vip00000000001', vipyear: 'pri_vipyear0000001', vipq: 'pri_vipq0000000001', giftvip: 'pri_giftvip0000001', bfpack: 'pri_bfpack00000001', orpack: 'pri_orpack00000001', sailpack: 'pri_sailpack000001', cbpack: 'pri_cbpack00000001', tulippack: 'pri_tulippack00001', cartopack: 'pri_cartopack0001', embpack: 'pri_embpack000001', mayapack: 'pri_mayapack00001', afripack: 'pri_afripack00001', beastpack: 'pri_beastpack0001', winterpack: 'pri_winterpack0001', sparpack: 'pri_sparpack00001', sagapack: 'pri_sagapack00001', retropack: 'pri_retropack00001', medpack: 'pri_medpack0000001', floatpack: 'pri_floatpack000001', banqpack: 'pri_banqpack0000001', glasspack: 'pri_glasspack000001' };
 const rid = p => p + '_' + crypto.randomBytes(13).toString('hex');
 
 /* ── the stand-in for Paddle ── */
@@ -810,6 +810,17 @@ test('the State Banquet Pack: €1.99 and all thirty-two of its pieces held, the
   await rejects(call(p, { step: 'checkout', product: 'banqpack' }), 'owned');
 });
 
+test('the Stained Glass Pack: €1.99 and all thirty-five of its pieces held, the office and the three card backs on the finery list the server asks', async () => {
+  const S = CATALOGUE.products.glasspack; assert.equal(S.amount, 199); assert.equal(S.grants.length, 35); assert.ok(S.optional && S.giftable);
+  const p = await player(), c = await call(p, { step: 'checkout', product: 'glasspack' });
+  assert.ok(!((await finery(p.uid)) || { c: [] }).c.includes('cv-patron'), 'nothing before it is paid');
+  await hook('transaction.completed', pay(c.txn));
+  const f = (await finery(p.uid)).c;
+  for (const id of S.grants) assert.ok(f.includes(id), id + ' is held');
+  assert.ok(f.includes('of-chapel') && ['pb-tortoisehare', 'pb-mothlamp', 'pb-peacock'].every(id => f.includes(id)), 'what the office and functions/parpari-core.js look for');
+  await rejects(call(p, { step: 'checkout', product: 'glasspack' }), 'owned');
+});
+
 test('the founders’ thank-you gift: a founder chooses one pack, once, while the offer runs; a pack owned or a non-founder is refused', async t => {
   await config({ skew: FOUNDER_GIFT.until - H - Date.now() });
   t.after(() => config());
@@ -1171,28 +1182,34 @@ test('the Club’s rewards in Par Pari: joining opens every rank reached this se
   await db.doc('ppLadder/' + T.uid).set(rungs); await db.doc('shopPrize/' + T.uid).set({ d7: { pcl: at - DAY } }, { merge: true });
   await hook('transaction.completed', pay((await call(T, { step: 'checkout', product: 'idpack' })).txn, { at }));
   let s = await shop(T.uid);
-  assert.ok(s.vip && s.vip.until > at, 'its free week runs'); assert.deepEqual(s.cr, []); assert.equal(s.prc, undefined); assert.deepEqual((await lad(T)).rc || [0, 0, 0], [0, 0, 0]);
+  assert.ok(s.vip && s.vip.until > at, 'its free week runs'); assert.deepEqual(s.cr, []); assert.equal(s.prc, undefined); assert.deepEqual((await lad(T)).rc || [0, 0, 0, 0], [0, 0, 0, 0]);
   /* one that pays: Season I's nine open at once, the preseason's twelve stay closed: it was no member as that ended */
   const p = await player(), sub = rid('sub'), c = await call(p, { step: 'checkout', product: 'vip' });
   await db.doc('ppLadder/' + p.uid).set({ ...rungs, cd: { w: 'turningroom' } });
   await hook('transaction.completed', pay(c.txn, { at, sub, period: { s: at, e: at + 30 * DAY } }));
   s = await shop(p.uid);
-  assert.deepEqual(s.prc, [0, 9, 0]); assert.equal(s.cr.length, 1); assert.ok(s.cr[0].s <= at && s.cr[0].e >= at + 30 * DAY);
-  assert.deepEqual((await lad(p)).rc, [0, 9, 0], 'on the ladder record too');
+  assert.deepEqual(s.prc, [0, 9, 0, 0]); assert.equal(s.cr.length, 1); assert.ok(s.cr[0].s <= at && s.cr[0].e >= at + 30 * DAY);
+  assert.deepEqual((await lad(p)).rc, [0, 9, 0, 0], 'on the ladder record too');
   let f = (await finery(p.uid)).c;
   assert.ok(ppClubIds([0, 9, 0]).every(id => f.includes(id)), 'and in the finery others see'); assert.ok(!f.includes('np-parade') && !f.includes('cm-cameo'));
   assert.equal((await lad(p)).cd.w, 'turningroom', 'a card back it now holds stays on its cards');
   /* two ranks more, their write lost: the next look at the Shop opens them */
   await db.doc('ppLadder/' + p.uid).set({ rr: [12, 11, 0], s: 1140, hi: 1140 }, { merge: true });
   await new Promise(res => setTimeout(res, 1600)); await call(p, { step: 'status' });
-  assert.deepEqual((await shop(p.uid)).prc, [0, 11, 0]); assert.deepEqual((await lad(p)).rc, [0, 11, 0]);
+  assert.deepEqual((await shop(p.uid)).prc, [0, 11, 0, 0]); assert.deepEqual((await lad(p)).rc, [0, 11, 0, 0]);
   /* the money goes back: no member any more, and the rewards are kept, like the Club's monthly pieces */
   await hook('adjustment.created', { id: rid('adj'), action: 'refund', type: 'full', status: 'approved', transaction_id: c.txn, subscription_id: sub });
-  s = await shop(p.uid); assert.ok(!s.vip || s.vip.until <= at, 'the membership is over'); assert.deepEqual(s.prc, [0, 11, 0]);
+  s = await shop(p.uid); assert.ok(!s.vip || s.vip.until <= at, 'the membership is over'); assert.deepEqual(s.prc, [0, 11, 0, 0]);
   f = (await finery(p.uid)).c; assert.ok(ppClubIds([0, 11, 0]).every(id => f.includes(id)));
   /* and what it reaches from here on waits */
   await db.doc('ppLadder/' + p.uid).set({ rr: [12, 14, 0], s: 1440, hi: 1440 }, { merge: true });
   await new Promise(res => setTimeout(res, 1600)); await call(p, { step: 'refresh' });
-  assert.deepEqual((await shop(p.uid)).prc, [0, 11, 0]); assert.equal(PP_CLUB_RUNGS.length, 3);
+  assert.deepEqual((await shop(p.uid)).prc, [0, 11, 0, 0]); assert.equal(PP_CLUB_RUNGS.length, 3);
+  /* ranks opened before Lapis came, up to Gold II (the sixteenth then): its Lapis rewards come at the next look, a member still or not */
+  const L = PP_CLUB_RUNGS[0].at; await db.doc('shop/' + p.uid).update({ prc: [16, 11, 0] }); await db.doc('ppLadder/' + p.uid).set({ rc: [16, 11, 0] }, { merge: true });
+  await db.doc('finery/' + p.uid).set({ c: [...f, ...L.slice(0, 14).flat(), ...L.slice(17, 19).flat()] }, { merge: true });
+  await new Promise(res => setTimeout(res, 1600)); await call(p, { step: 'status' });
+  assert.deepEqual((await shop(p.uid)).prc, [19, 11, 0, 0]); f = (await finery(p.uid)).c;
+  assert.ok(ppClubIds([19, 11, 0, 0]).every(id => f.includes(id)) && f.includes('lm-armourer'), 'the three of Lapis with them: ' + f); assert.ok(!f.includes('mo-silvereagle'), 'and nothing it had not reached');
   await config();
 });

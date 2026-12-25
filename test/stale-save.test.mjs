@@ -20,11 +20,11 @@ function page() {
   const c = vm.createContext({
     OBS: false, PV: false, tabPassive: false, Date, Math, String, Number,
     S: { nation: { _rev: 4, name: 'Pellmont', updatedAt: 1 }, uid: 'p', db: { doc: () => ({ set: d => new Promise((ok, no) => { sent.push(d._rev); answers.push({ ok, no }); }) }) } },
-    popFresh: n => n, clone: o => JSON.parse(JSON.stringify(o)), commitNo: 0, sentLog: [], ownActs: [], ownActsBroken: 0, carried: false,
+    apwSet() {}, popFresh: n => n, clone: o => JSON.parse(JSON.stringify(o)), commitNo: 0, sentLog: [], ownActs: [], ownActsBroken: 0, carried: false,
     remoteDirty: false, saveRev: n => n && Number.isSafeInteger(n._rev) ? n._rev : 0, saveWithin: p => p, SAVE_LIMIT: 4000,
     saveChecked: false, saveFailed: false, saveError: '', saveStreak: 0, saveBusy: false, publishSync() {}, regionControls() {}, nameClash() {},
     sleep: () => Promise.resolve(), keepUnsaved: () => 1, conflictCopy: 0, conflictPending: false, saveConflicts: 0, handleWriteError() {}, saveLocal() {},
-    ownRevSet: 0
+    ownRevSet: 0, SAVE_BV: 1
   });
   vm.runInContext(WRITE, c);
   const err = code => Object.assign(new Error(code), { code });

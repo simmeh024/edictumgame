@@ -56,7 +56,19 @@ await A.fill('#rmb-text', 'Greetings from Aldoria').catch(async e => {
 });
 /* founding earns achievements, whose toast sits over the board's Post button until it is dismissed (CI group 1,
    8 December 2026: "2 achievements earned" intercepted the click for the whole 30 s) */
-await clickPast(A, '#rmb-form button[type="submit"]');
+/* Post, pressed; and pressed again, saying so, when the press did nothing: a window that opens while the button is down (the
+   Delegate's letter) takes it, and the text stays in the box, as it does for a player (CI, 24 December 2026: A's first post
+   was never sent, and five checks failed for it) */
+const pressPost = async p => {
+  await p.evaluate(() => { if (window.__sent === undefined) { window.__sent = 0; addEventListener('submit', e => { if (e.target.id === 'rmb-form') window.__sent++; }, true); } });
+  for (let i = 0, n = await p.evaluate(() => window.__sent); ; i++) {
+    await clickPast(p, '#rmb-form button[type="submit"]');
+    if (await p.evaluate(() => window.__sent) > n) return;
+    console.log('the press on Post did nothing: ' + JSON.stringify(await p.evaluate(() => ({ box: document.getElementById('rmb-text')?.value, windows: [...document.querySelectorAll('dialog[open]')].map(d => d.id || d.className) }))));
+    if (i >= 2) throw new Error('three presses on Post did nothing');
+  }
+};
+await pressPost(A);
 check('B sees A’s post on the board', await until(async () => /Greetings from Aldoria/.test(await text(B, '.posts'))));
 const postsM = await restList('boards/meridian/posts');
 check('the post is its own document in boards/meridian/posts', postsM.some(p => p.fields.a.stringValue === uidA && p.fields.x.stringValue === 'Greetings from Aldoria' && p.fields.t.timestampValue));
@@ -65,7 +77,7 @@ check('the post is its own document in boards/meridian/posts', postsM.some(p => 
    finished, and no toast came in 40 s). The 20 seconds start with that answer, and "Say hi" is ticked just after it. */
 await until(() => A.evaluate(() => (G.S.nation.tut?.lc || []).includes('rmb')), 15000);
 await A.fill('#rmb-text', 'Too soon');
-await clickPast(A, '#rmb-form button[type="submit"]');
+await pressPost(A);
 /* what the player is being told: the toast on screen and those queued behind it (G.PT().toasts(): the one showing and the
    queue). Toasts show one at a time, several seconds each, so a message can wait behind founding's and a battle's for
    longer than a check's patience; it counts once it is on its way (CI, 22 Nov 2026: the board's "every 20 seconds" toast
@@ -78,7 +90,7 @@ check('the post ticks “Say hi” in the ledger of ambitions, kept in the saved
 
 // the decisions page is called Edicts, at #edicts; an old #issues link still opens it
 await nav(A, 'issues');
-check('the Edicts page is at #edicts', /#edicts$/.test(A.url()) && (await text(A, 'main h1, .vh h1')) === 'Edicts' && /Edictum [MDCLXVI]+ · arrived/.test(await text(A, '.issue-list')));
+check('the Edicts page is at #edicts', /#edicts$/.test(A.url()) && (await text(A, 'main h1, .vh h1')) === 'Edicts' && (await A.$$eval('.issue-list .issue-card', l => l.map(c => [c.querySelector('.issue-title').textContent, c.querySelector('.form-code').textContent]))).every(([t, at]) => t && /just now|\d+ (min|h) ago/.test(at)) && await A.$$eval('.issue-list .issue-card', l => l.length) >= 2);
 await A.goto(BASE + '/#issues'); await ready(A);
 check('an old #issues link opens it too', await until(async () => (await text(A, '.vh h1')) === 'Edicts'));
 
@@ -798,6 +810,22 @@ await A.screenshot({ path: path.join(OUT, 'referee-victory.png') });
   check('and the referee counts it, though the attack went in before the report was saved', /^Victory|held the line/.test(m2 || ''), m2);
   const a2 = await ownerFields('armies/' + uidA);
   check('the referee keeps the time of the gift it credited', !!a2.gt && Number(a2.gt.integerValue) === gift.t, JSON.stringify(a2));
+  /* a record that declares no army (a save from before 25 Dec 2026: VIT-T9J6H) is not fought: the referee says so, and the
+     game saves the nation, with its army, and asks once more. Told here for the referee, which asks it of a player's hex */
+  const tg2 = await pick(), asked = [], order = [], see = r => { const d = r.method() === 'POST' && /\/civic$/.test(r.url()) && r.postDataJSON()?.data; if (d && d.op === 'save') order.push(d.record.army > 0 ? 'save' : 'save without an army'); };
+  await ownerDoc('armies/' + uidA + '?updateMask.fieldPaths=r&updateMask.fieldPaths=at', { method: 'PATCH', body: JSON.stringify({ fields: { r: v(3), at: v(Date.now()) } }) });
+  await A.evaluate(() => { const n = G.clone(G.S.nation); n.ready = 1; n.readyAt = Date.now(); G.commit(n); });
+  await until(async () => { const n = await localNation(A); return n && !n._dirty; }, 15000);
+  const refuse = async route => {
+    const d = route.request().postDataJSON()?.data; if (d?.op !== 'battle') return route.continue();
+    asked.push(d.k); order.push('battle'); if (asked.length > 1) return route.continue();
+    await A.evaluate(() => { delete G.S.nation.apw; });   // as a nation just loaded
+    return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ result: { ok: false, why: 'army' } }) });
+  };
+  await A.ctx.route('**/europe-west1/referee', refuse); A.on('request', see);
+  const m3 = tg2 ? await fight(tg2.cell) : '';
+  await A.ctx.unroute('**/europe-west1/referee', refuse); A.off('request', see);
+  check('told that no army is on record, the game saves the nation with its army and asks for the same battle again', /^Victory|held the line/.test(m3 || '') && asked.length === 2 && asked[0] === asked[1] && order.join().startsWith('battle,save,battle'), JSON.stringify({ m3, asked, order }));
   /* the referee's readiness as it was, for the battles below */
   await ownerDoc('armies/' + uidA + '?updateMask.fieldPaths=r&updateMask.fieldPaths=at', { method: 'PATCH', body: JSON.stringify({ fields: { r: army.r || v(6), at: v(Date.now()) } }) });
 }

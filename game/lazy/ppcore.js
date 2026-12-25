@@ -9,7 +9,7 @@ const {} = G;
    copy is not current). Only plain `export const` and `export function` here.
    The deck is the nation's twenty stats and six figures the game works out from them (PP_FIGS: Government Approval,
    Public Debt, Inflation, Unemployment, Rule of Law, Currency Prestige), each with two faces: Most (the higher number
-   wins) and Least (the lower).
+   wins) and Least (the lower). The twenty stats have a third, Middle: the number nearest PP.MIDDLE (50) wins.
    Every week has one hand of five, the same everywhere (ppHand). Each nation lays two cards, the Lot draws one of the
    rest, and each card in play is a point to the nation with the better number (ppResolve). Seals move with the result
    (ppSettle) and say the group, Paper to Porphyry (ppGroup). The preseason runs from PP.START to Season I (PP.S1);
@@ -52,10 +52,12 @@ const PP = Object.freeze({
   MOST: 0.65,                      // the chance a card of the week's hand comes up Most
   FIRST_WIN: 10,                   // Seals more for the first match a nation wins in a day (UTC), as the attacker
   FOES: 30,                        // the nations a record remembers having met (its nemesis among them)
-  SHOUT_G: 2,                      // a promotion to this group (Vellum) or above is told in the region's chat
+  SHOUT_G: 2,                      // a promotion to this group (Vellum) or above is told in the Par Pari chat
   UPSET: 150,                      // a win against a nation this many Seals above is an upset (The Underdog, the staff's count)
   CUP_MIN: 10,                     // matches against other regions a region needs in a week to stand in the Regional Cup
   BOARD: 100, BOARD_G: 25, BOARD_R: 25, BOARD_C: 10, HALL: 10, // the boards' lengths: world, group, region, card; the Hall
+  MIDDLE: 50,                      // what a Middle card is measured from (the owner, 24 December 2026: "always 50")
+  BOARD_A: 25,                     // the board of the most average nations in the world (ppAverage)
   BOARD_T: 10,                     // a theme's board: the nations with the most wins in it this week
   AGES: 0.04,                      // the chance the Lot's theme is a Golden Age, and again a Dark Age (ppOffer)
   MASTER: Object.freeze([10, 25, 50]), // wins in a theme for its bronze, silver and gold laurel; the gold one gives its title
@@ -75,17 +77,26 @@ const PP_MET = PP.TICKETS + PP.TOPUP + PP.ATTACKS;
 /* the matches avenged a record remembers (rvm): one a day, and none older than PP.REVENGE_FOR can be avenged again */
 const PP_RV_KEEP = Math.ceil(PP.REVENGE_FOR / PP.DAY) + 1;
 
-/* the groups, lowest first; each but the last has three divisions of PP.DIV Seals (III, II, I) */
-const PP_GROUPS = Object.freeze(['paper', 'parchment', 'vellum', 'bronze', 'marble', 'gold', 'porphyry']);
-const PP_GROUP_NAME = Object.freeze({ paper: 'Paper', parchment: 'Parchment', vellum: 'Vellum', bronze: 'Bronze', marble: 'Marble', gold: 'Gold', porphyry: 'Porphyry' });
+/* the groups, lowest first; each but the last has three divisions of PP.DIV Seals (III, II, I). Lapis came between Marble
+   and Gold on 24 December 2026 (ppLapisUp) */
+const PP_GROUPS = Object.freeze(['paper', 'parchment', 'vellum', 'bronze', 'marble', 'lapis', 'gold', 'porphyry']);
+const PP_GROUP_NAME = Object.freeze({ paper: 'Paper', parchment: 'Parchment', vellum: 'Vellum', bronze: 'Bronze', marble: 'Marble', lapis: 'Lapis', gold: 'Gold', porphyry: 'Porphyry' });
 const PP_TOP = PP_GROUPS.length - 1;
 /* the Card Studio's level above the top group: a nation that reached Porphyry in Season I (ppStudioLv) */
 const PP_VICTOR = PP_TOP + 1;
 const PP_GROUP_SEALS = PP.DIV * PP.DIVS;
 /* the feats a match can show on a winner's record (fx; › Achievements): a win in sudden death, 5–0, against a nation
-   PP.UPSET or PP.GIANT Seals above, after losing both of its own picks, and the day's PP.TICKETS attacks all won */
-const PP_FEAT = Object.freeze({ sd: 1, sweep: 2, upset: 4, giant: 8, back: 16, day: 32 });
-const PP_FEAT_ALL = 63;
+   PP.UPSET or PP.GIANT Seals above, after losing both of its own picks, the day's PP.TICKETS attacks all won, and with a
+   bullseye (a Middle card played with a number of exactly PP.MIDDLE) */
+const PP_FEAT = Object.freeze({ sd: 1, sweep: 2, upset: 4, giant: 8, back: 16, day: 32, bull: 64 });
+const PP_FEAT_ALL = 127;
+/* the middle way's themes on the nation's own figures (ppHonours f), beside the feats: a win in each, and its gold laurel.
+   They are read from the record's themes (tr), never kept in fx. Lapis has a bit of its own too, for its achievement: the figure g
+   still counts the groups without it (PP_HO_TOP). PP_HO_ALL is every bit n.ppo's f may have */
+const PP_MID_WON = Object.freeze({ mean: 128, fence: 256, subura: 512 });
+const PP_MID_GOLD = Object.freeze({ mean: 1024, fence: 2048, subura: 4096 });
+const PP_HO_LAPIS = 8192;
+const PP_HO_ALL = 16383;
 /* the stats, in the game's STAT_KEYS order, and which way each is good (STATS g: 1 good, -1 bad, 0 a stance) */
 const PP_STATS = Object.freeze(['civil', 'econ', 'pol', 'wealth', 'equal', 'health', 'edu', 'safety', 'crime', 'env', 'relig', 'cons', 'happy', 'mil', 'corrupt', 'tax', 'culture', 'tour', 'sci', 'weird']);
 const PP_G = Object.freeze({ civil: 1, econ: 0, pol: 1, wealth: 1, equal: 1, health: 1, edu: 1, safety: 1, crime: -1, env: 1, relig: 0, cons: 0, happy: 1, mil: 0, corrupt: -1, tax: 0, culture: 1, tour: 1, sci: 1, weird: 0,
@@ -95,6 +106,10 @@ const PP_MOST = Object.freeze({ civil: 'Most Liberal', econ: 'Most Free-Market',
   appr: 'Most Popular Governments', debt: 'Deepest in Debt', infl: 'Highest Inflation', unemp: 'Most Jobless', law: 'Strongest Rule of Law', prest: 'Strongest Currencies' });
 const PP_LEAST = Object.freeze({ civil: 'Fewest Civil Rights', econ: 'Most State-Run', pol: 'Least Democratic', wealth: 'Poorest Citizens', equal: 'Most Unequal Incomes', health: 'Sickest Citizens', edu: 'Least Schooled', safety: 'Most Dangerous Streets', crime: 'Lowest Crime Rates', env: 'Most Polluting', relig: 'Most Secular', cons: 'Most Progressive', happy: 'Gloomiest Citizens', mil: 'Most Pacifist', corrupt: 'Cleanest Governments', tax: 'Lowest Taxes', culture: 'Least Cultured', tour: 'Fewest Tourists', sci: 'Least Advanced', weird: 'Most Ordinary',
   appr: 'Least Popular Governments', debt: 'Least Indebted', infl: 'Most Stable Prices', unemp: 'Fullest Employment', law: 'Most Lawless', prest: 'Weakest Currencies' });
+/* the Middle face of a stat (docs/par-pari.md › The middle): the owner, 24 December 2026, for nations that are average in
+   everything. The figures have none: Inflation and Unemployment never come near the middle of their range, and a
+   currency not rated yet counts as 50, which would be a bullseye for nothing */
+const PP_MID = Object.freeze({ civil: 'Neither Free nor Bound', econ: 'Most Mixed Economies', pol: 'Half Democratic', wealth: 'Neither Rich nor Poor', equal: 'Middling Incomes', health: 'Middling Health', edu: 'Average Marks', safety: 'Fairly Safe Streets', crime: 'Average Crime Rates', env: 'Half Green', relig: 'Moderately Devout', cons: 'Middle of the Road', happy: 'Neither Glad nor Gloomy', mil: 'Moderately Armed', corrupt: 'Average Corruption', tax: 'Middling Taxes', culture: 'Middlebrow Culture', tour: 'A Fair Few Tourists', sci: 'Neither Ahead nor Behind', weird: 'Averagely Odd' });
 /* the stat's own name, for the card's small print */
 const PP_STAT_NAME = Object.freeze({ civil: 'Civil Rights', econ: 'Economic Freedom', pol: 'Political Freedom', wealth: 'Prosperity', equal: 'Income Equality', health: 'Public Health', edu: 'Education', safety: 'Safety', crime: 'Crime', env: 'Eco-Friendliness', relig: 'Religiousness', cons: 'Social Conservatism', happy: 'Happiness', mil: 'Militarism', corrupt: 'Corruption', tax: 'Income Tax', culture: 'Culture', tour: 'Tourism', sci: 'Science & Technology', weird: 'Weirdness',
   appr: 'Government Approval', debt: 'Public Debt', infl: 'Inflation', unemp: 'Unemployment', law: 'Rule of Law', prest: 'Currency Prestige' });
@@ -158,14 +173,20 @@ function ppSeason(now) {
 const ppDay = now => Math.floor(now / PP.DAY);
 const ppOpen = now => ppWeek(now) >= 0;
 
-/* a card's id is its stat and its face: 'wealth+' (Most) or 'corrupt-' (Least) */
+/* a card's id is its stat and its face: 'wealth+' (Most), 'corrupt-' (Least) or 'tax=' (Middle: mid, a stat's only).
+   Of a card that is mid, up is false and says nothing: ask mid first */
 function ppCard(id) {
-  const m = typeof id === 'string' ? /^([a-z]+)([+-])$/.exec(id) : null;
+  const m = typeof id === 'string' ? /^([a-z]+)([+=-])$/.exec(id) : null;
   if (!m || !Object.prototype.hasOwnProperty.call(PP_G, m[1])) return null;
-  const s = m[1], up = m[2] === '+';
+  const s = m[1], up = m[2] === '+', mid = m[2] === '=';
+  if (mid) return Object.prototype.hasOwnProperty.call(PP_MID, s) ? { id, s, up, mid: true, t: PP_MID[s], n: PP_STAT_NAME[s], kind: 'mid' } : null;
   return { id, s, up, t: up ? PP_MOST[s] : PP_LEAST[s], n: PP_STAT_NAME[s], kind: ppKind(s, up) };
 }
-/* what winning the card means: good (gold edge), bad (red) or a stance (purple) */
+/* how far a number stands from the middle, one decimal; a bullseye: a Middle card's number exactly on it */
+const ppOff = v => Math.round(Math.abs((+v || 0) - PP.MIDDLE) * 10) / 10;
+const ppBull = (id, v) => { const c = ppCard(id); return !!(c && c.mid) && ppOff(v) === 0; };
+/* what winning the card means: good (gold edge), bad (red) or a stance (purple); a Middle card is of a kind of its own
+   (mid, blue) */
 function ppKind(s, up) {
   const g = PP_G[s];
   return g === 0 ? 'stance' : (g > 0) === up ? 'good' : 'bad';
@@ -212,15 +233,19 @@ function ppVal(s, stat) {
   if (!Number.isFinite(v)) v = PP_FIGS.includes(stat) ? ppFigs(s)[stat] : 50;
   return Math.round(Math.max(0, Math.min(ppMax(stat), v)) * 10) / 10;
 }
-/* who takes a card: 'a', 'b' or '' when the numbers are equal */
+/* who takes a card: 'a', 'b' or '' when the numbers are equal; on a Middle card, when they are as far from the middle (45
+   and 55, or two bullseyes) */
 function ppTake(id, va, vb) {
   const c = ppCard(id);
+  if (c && c.mid) { const a = ppOff(va), b = ppOff(vb); return a === b ? '' : a < b ? 'a' : 'b'; }
   if (!c || va === vb) return '';
   return (va > vb) === c.up ? 'a' : 'b';
 }
+/* by how much a card was taken: how far the two numbers lie apart, or on a Middle card their distances from the middle */
+const ppGap = (id, va, vb) => { const c = ppCard(id); return Math.round((c && c.mid ? Math.abs(ppOff(va) - ppOff(vb)) : Math.abs((+va || 0) - (+vb || 0))) * 10) / 10; };
 /* how strong a nation is on a card, for its automatic defence hand: its number, or 100 less it on a Least card (a
-   figure's number as a share of its range, ppMax) */
-const ppStrength = (id, s) => { const c = ppCard(id); if (!c) return 0; const v = ppVal(s, c.s) * 100 / ppMax(c.s); return c.up ? v : 100 - v; };
+   figure's number as a share of its range, ppMax); on a Middle card 100 on the middle, 0 at either end */
+const ppStrength = (id, s) => { const c = ppCard(id); if (!c) return 0; const v = ppVal(s, c.s) * 100 / ppMax(c.s); return c.mid ? 100 - 2 * ppOff(v) : c.up ? v : 100 - v; };
 /* the defence hand of a nation that set none: its two strongest cards (the first of equals) */
 function ppAuto(hand, s) {
   return hand.map((id, i) => [i, ppStrength(id, s)]).sort((x, y) => y[1] - x[1] || x[0] - y[0]).slice(0, PP.PICKS).map(x => x[0]).sort((x, y) => x - y);
@@ -236,7 +261,8 @@ function ppPicks(p) {
 /* A match. hand: the week's cards; pa, pb: each side's two picks; sa, sb: each side's stats; rnd: the Lot's random.
    The cards turn in this order: a's picks, b's picks, a card both picked (a Face-off, once), then the Lot, one of the
    cards nobody picked. Still level: sudden death, the hand's other unplayed cards and then the rest of the deck, one
-   at a time, until one side leads, at most PP.MAX_CARDS cards in all. Returns {c: [{c, by, va, vb, w}], sa, sb, win}. */
+   at a time, until one side leads, at most PP.MAX_CARDS cards in all. In a hand of Middle cards only (the Golden Mean, the
+   Fence) the rest of the deck is the other stats' Middle cards. Returns {c: [{c, by, va, vb, w}], sa, sb, win}. */
 function ppResolve({ hand, pa, pb, sa, sb, rnd }) {
   const c = [];
   let A = 0, B = 0;
@@ -255,7 +281,8 @@ function ppResolve({ hand, pa, pb, sa, sb, rnd }) {
   if (A === B) {
     const left = ppShuffle(rest.filter(i => i !== lot), rnd).map(i => hand[i]);
     const used = new Set(hand.map(id => ppCard(id).s));
-    const deck = ppShuffle(PP_DECK.filter(s => !used.has(s)), rnd).map(s => s + (rnd() < PP.MOST ? '+' : '-'));
+    const mids = hand.every(id => ppCard(id).mid);
+    const deck = ppShuffle((mids ? PP_STATS : PP_DECK).filter(s => !used.has(s)), rnd).map(s => s + (mids ? '=' : rnd() < PP.MOST ? '+' : '-'));
     for (const id of [...left, ...deck]) {
       if (A !== B || c.length >= PP.MAX_CARDS) break;
       play(id, 'sd');
@@ -276,14 +303,14 @@ function ppToNext(seals) {
   const s = Math.max(0, Math.floor(+seals || 0)), G = ppGroup(s);
   return G.g === PP_TOP ? 0 : (Math.floor(s / PP.DIV) + 1) * PP.DIV - s;
 }
-/* the rank Seals put a nation at, counted up from the first (Paper III 0, Paper II 1 … Gold I 17, Porphyry 18): every step
+/* the rank Seals put a nation at, counted up from the first (Paper III 0, Paper II 1 … Gold I 20, Porphyry 21): every step
    up is a rank-up, and in a season of PP_RUNGS every rank-up gives a reward. ppRungName: 'Paper II' */
 const PP_RUNG_TOP = PP_TOP * PP.DIVS;
 const ppRung = seals => Math.min(PP_RUNG_TOP, Math.floor(Math.max(0, Math.floor(+seals || 0)) / PP.DIV));
 const ppRungName = r => ppGroup(Math.max(0, Math.min(PP_RUNG_TOP, Math.floor(+r || 0))) * PP.DIV).name;
 /* where a nation starts a season, by the group it ended the last one in: the first division (III) of Paper, Parchment or
    Vellum, so a strong nation skips the groups below */
-const PP_PLACE = Object.freeze({ paper: 'paper', parchment: 'paper', vellum: 'parchment', bronze: 'parchment', marble: 'vellum', gold: 'vellum', porphyry: 'vellum' });
+const PP_PLACE = Object.freeze({ paper: 'paper', parchment: 'paper', vellum: 'parchment', bronze: 'parchment', marble: 'vellum', lapis: 'vellum', gold: 'vellum', porphyry: 'vellum' });
 const ppPlace = seals => PP_GROUPS.indexOf(PP_PLACE[ppGroup(seals).k]) * PP_GROUP_SEALS;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 /* a win pays more against a nation above, a loss costs more against one below */
@@ -298,6 +325,22 @@ function ppChallenge(me, opp) {
   return gap >= 0 ? { b: Math.min(PP.CH_MAX, k), x: 1 } : { b: 0, x: Math.max(0, 10 - k) / 10 };
 }
 
+/* Lapis (docs/par-pari.md › Lapis joins the ladder). Until 24 December 2026 there were seven groups: Gold began at 1,500
+   Seals and Porphyry at 1,800. Lapis took 1,500 to 1,799, so a nation that stood at 1,500 or more was given PP_GROUP_SEALS
+   (300) more and kept its rank. A record kept before that has no gv: this gives it as it stands on the ladder of eight, its
+   Seals, the season's highest and the last season's carried up from Gold's old start, and the groups it notes by number
+   (its own, the highest, Season I's) one further from Gold on. Everything the server reads from the ladder goes through it
+   first (ladderOf, functions/parpari.js); one that has gv is given back as it is. The ranks (rr, rc) carry their own sign
+   (ppRungs) */
+const PP_LAPIS = PP_GROUPS.indexOf('lapis');
+function ppLapisUp(L) {
+  if (!L || typeof L !== 'object' || Array.isArray(L) || L.gv) return L;
+  const s = v => +v >= PP_LAPIS * PP_GROUP_SEALS ? +v + PP_GROUP_SEALS : v, g = v => +v >= PP_LAPIS ? +v + 1 : v, o = { ...L, gv: 1 };
+  for (const k of ['s', 'hi']) if (k in L) o[k] = s(L[k]);
+  for (const k of ['g', 'top', 'c1']) if (k in L) o[k] = g(L[k]);
+  if (L.ls && typeof L.ls === 'object') o.ls = { ...L.ls, s: s(L.ls.s), g: g(L.ls.g) };
+  return o;
+}
 /* a ladder record as the rules read it, every field there (a missing record is a new nation in Paper). st is the attacks
    won in a row, pt the Seals in its Pot and pn the wins that filled it, lr the attacks lost in a row (ppSettle). top is the
    highest group it has ever reached (the Card Studio's unlocks; no season takes it back), cd its studio design, c1 the
@@ -316,8 +359,9 @@ function ppChallenge(me, opp) {
    And rr, kept for good: the highest rank (ppRung) the nation has stood at in each season that gives a reward at every
    rank-up, [the preseason, Season I, Season II] (PP_RUNGS). It is read from the season's highest Seals (hi) too, so a nation that
    climbed before the rewards came has them, and never goes down. rc, in the same shape: the highest rank whose Club
-   reward the nation has unlocked (PP_CLUB_RUNGS, ppClubRise), written by the server alone */
-const PP_CARD_ID = /^[a-z]+[+-]$/;
+   reward the nation has unlocked (PP_CLUB_RUNGS, ppClubRise), written by the server alone. gv 1: its Seals and groups are
+   those of the ladder with Lapis in it (ppLapisUp, which a record without it needs first) */
+const PP_CARD_ID = /^[a-z]+[+=-]$/;
 function ppRecord(L) {
   const o = L && typeof L === 'object' ? L : {}, n = v => Number.isFinite(+v) && +v >= 0 ? Math.floor(+v) : 0;
   const ls = o.ls && typeof o.ls === 'object' ? { k: n(o.ls.k), g: Math.min(PP_TOP, n(o.ls.g)), s: n(o.ls.s), w: n(o.ls.w), l: n(o.ls.l), d: n(o.ls.d) } : null;
@@ -337,7 +381,7 @@ function ppRecord(L) {
     ? { n: n(o.ay.n), w: n(o.ay.w), l: n(o.ay.l), d: n(o.ay.d), s: Number.isFinite(+o.ay.s) ? Math.round(+o.ay.s) : 0, f: n(o.ay.f), t: n(o.ay.t) } : null;
   /* a season counts once a match of it was played; the preseason places nobody, so its highest Seals are its own */
   const rr = ppRungs(o.rr).map((v, i) => n(o.ss) === i && (i === 0 || n(o.w) + n(o.l) + n(o.d) > 0) ? Math.max(v, ppRung(Math.max(n(o.hi), s))) : v);
-  return { s, w: n(o.w), l: n(o.l), d: n(o.d), st: n(o.st), sh: n(o.sh), pt: Math.min(PP.POT_MAX, n(o.pt)), pn: n(o.pn), lr: n(o.lr), hi: n(o.hi), ss: n(o.ss), at: n(o.at), rr, rc: ppRungs(o.rc),
+  return { gv: 1, s, w: n(o.w), l: n(o.l), d: n(o.d), st: n(o.st), sh: n(o.sh), pt: Math.min(PP.POT_MAX, n(o.pt)), pn: n(o.pn), lr: n(o.lr), hi: n(o.hi), ss: n(o.ss), at: n(o.at), rr, rc: ppRungs(o.rc),
     dd: n(o.dd), dn: n(o.dn), dp: n(o.dp), df: n(o.df), mt: Array.isArray(o.mt) ? o.mt.filter(x => typeof x === 'string').slice(0, PP_MET) : [], ls, top, cd: ppCdClean(o.cd),
     c1: Math.min(PP_TOP, n(o.c1)), fw: n(o.fw), bs: Math.max(n(o.bs), n(o.st)), xa: three(o.xa), xd: three(o.xd), cs, nb, ay,
     tr, tq, lt: typeof o.lt === 'string' && PP_THEME[o.lt] ? o.lt : '',
@@ -493,7 +537,8 @@ function ppSettle(L0, ev) {
    UTC day. m: a match as ppMatch keeps it; x: what the match itself does not say, each a flag: p1 the attacker's first
    attack of the day, nw its first attack ever, cap its PP.TICKETS-th ranked match of the day, sw played after the
    free swap, si another nation of the draw (or the matching) stood in for the one turned over. Every value is a count
-   to add; th and tw (the theme's matches and attacks won) and g (the attacker's group before) are maps of counts. */
+   to add; th and tw (the theme's matches and attacks won) and gk (the attacker's group before, by its key) are maps of counts. Until Lapis
+   came the group was counted by its number (g): ppStatGroups reads both. */
 function ppDayStat(m, x = {}) {
   const M = m && typeof m === 'object' ? m : {}, A = M.A || {}, B = M.B || {}, n = v => Number.isFinite(+v) ? Math.round(+v) : 0;
   const win = M.win === 'a' || M.win === 'b' ? M.win : '', npc = !!(M.npc || B.npc), th = typeof M.th === 'string' && PP_THEME[M.th] ? M.th : '';
@@ -501,10 +546,18 @@ function ppDayStat(m, x = {}) {
   const o = { m: 1, n: npc ? 1 : 0, ch: M.ch ? 1 : 0, rv: M.rv ? 1 : 0, aw: win === 'a' ? 1 : 0, bw: win === 'b' ? 1 : 0, dr: win ? 0 : 1,
     ap: Math.max(0, n(A.d)), am: Math.max(0, -n(A.d)), bp: npc ? 0 : Math.max(0, n(B.d)), bm: npc ? 0 : Math.max(0, -n(B.d)),
     up: (A.up ? 1 : 0) + (B.up && !npc ? 1 : 0), fw: A.fw ? 1 : 0, us: !npc && win && gap >= PP.UPSET ? 1 : 0,
-    g: { [String(ppGroup(n(A.s)).g)]: 1 } };
+    gk: { [ppGroup(n(A.s)).k]: 1 } };
   if (th) { o.th = { [th]: 1 }; o.tw = { [th]: win === 'a' ? 1 : 0 }; }
   for (const k of ['p1', 'nw', 'cap', 'sw', 'si']) o[k] = x && x[k] ? 1 : 0;
   return o;
+}
+/* the matches of a day's counters by the attacker's group, {its number now: how many}: gk, and g of the days before Lapis,
+   when Gold was the sixth group and Porphyry the seventh */
+function ppStatGroups(c) {
+  const out = {}, add = (g, v) => { if (g >= 0 && +v) out[g] = (out[g] || 0) + +v; };
+  for (const [k, v] of Object.entries((c && c.gk) || {})) add(PP_GROUPS.indexOf(k), v);
+  for (const [i, v] of Object.entries((c && c.g) || {})) add(+i >= PP_LAPIS ? +i + 1 : +i, v);
+  return out;
 }
 /* two days' counters (or a shard's and a sum) added up, maps of counts within them too */
 function ppStatAdd(a, b) {
@@ -559,7 +612,7 @@ function ppWhy(c, win) {
 function ppNearest(c, side) {
   if (!Array.isArray(c) || (side !== 'a' && side !== 'b')) return -1;
   let best = -1, gap = Infinity;
-  c.forEach((x, i) => { if (x && x.w && x.w !== side) { const g = Math.abs((+x.va || 0) - (+x.vb || 0)); if (g < gap) { gap = g; best = i; } } });
+  c.forEach((x, i) => { if (x && x.w && x.w !== side) { const g = ppGap(x.c, x.va, x.vb); if (g < gap) { gap = g; best = i; } } });
   return best;
 }
 /* a record's cards, the most played first: {c: card, t: taken, l: lost, e: level, p: its own pick, n: played, r: the
@@ -596,8 +649,10 @@ function ppCupTable(r) {
    events: Saturnalia (17 to 23 December, the world upside down: the Emperor's Court with every card on its other face),
    and a Golden Age (five good cards) or a Dark Age (five bad ones), which the Lot draws now and then. Each of the twelve
    and Saturnalia keeps the week's hand's rule (a good card, one or two bad ones and a stance; test/par-pari.test.mjs).
-   Before each attack three themes are offered (ppOffer): the theme of the day (the same for every nation), the home
-   theme of the player's region, and one the Lot draws, never the theme the nation attacked in last. The attacker
+   Three more are the middle way (PP_MIDS; docs/par-pari.md › The middle; the owner, 24 December 2026), for nations that are
+   average in everything: the Golden Mean and the Fence have nothing but Middle cards, the Subura two of them.
+   Before each attack four themes are offered (ppOffer): the theme of the day (the same for every nation), the home
+   theme of the player's region, one the Lot draws, and one of the middle way, never the theme the nation attacked in last. The attacker
    chooses one and lays two of its cards; the defender plays the two it chose for that theme, or its two strongest
    (ppAuto). tone: the theme's two colours [deep, light]; line: its opening line. */
 const theme = (k, n, line, ev, tone, cards, v = 1) => Object.freeze({ k, n, line, ev, tone: Object.freeze(tone), c: Object.freeze(cards.map(x => x[0])), cn: Object.freeze(cards.map(x => x[1])), v });
@@ -636,12 +691,20 @@ const PP_THEMES = Object.freeze([
   theme('golden', 'A Golden Age', 'Everything shines.', 'age', ['#a77d05', '#fff4cc'],
     [['wealth+', 'Fullest Granaries'], ['health+', 'Longest Lives'], ['edu+', 'Greatest Minds'], ['culture+', 'Finest Arts'], ['happy+', 'Happiest Days']]),
   theme('dark', 'A Dark Age', 'Win the worst of it.', 'age', ['#18181b', '#b8bcc6'],
-    [['crime+', 'Lawless Roads'], ['corrupt+', 'Rotten Rulers'], ['health-', 'Plague in the Streets'], ['edu-', 'Lost Learning'], ['env-', 'Burning Forests']])
+    [['crime+', 'Lawless Roads'], ['corrupt+', 'Rotten Rulers'], ['health-', 'Plague in the Streets'], ['edu-', 'Lost Learning'], ['env-', 'Burning Forests']]),
+  theme('mean', 'The Golden Mean', 'Nothing in excess.', 'mid', ['#5c5636', '#ece6c8'],
+    [['wealth=', 'Comfortably Off'], ['relig=', 'Temple on Feast Days'], ['cons=', 'Old Ways, New Sandals'], ['tax=', 'A Fair Share'], ['happy=', 'Cannot Complain']]),
+  theme('fence', 'The Fence', 'On the one hand…', 'mid', ['#46566a', '#d9e2ec'],
+    [['econ=', 'Half State, Half Market'], ['cons=', 'A Foot in Both Camps'], ['mil=', 'One Spear Between Two'], ['pol=', 'A Vote Now and Then'], ['tax=', 'Neither High nor Low']]),
+  theme('subura', 'The Subura', 'An ordinary street in Rome.', 'mid', ['#7c4433', '#f2d8cb'],
+    [['wealth=', 'Rent Paid, Just'], ['tax=', 'Taxes Grumbled At'], ['weird-', 'Nothing to See Here'], ['happy+', 'Merriest Taverns'], ['crime+', 'Lightest Fingers']])
 ]);
 const PP_THEME = Object.freeze(Object.fromEntries(PP_THEMES.map(t => [t.k, t])));
 /* the twelve played all year, in this order on the records' bits (ppThemeBits) */
 const PP_STD = Object.freeze(PP_THEMES.filter(t => !t.ev).map(t => t.k));
 const PP_STD_ALL = (1 << PP_STD.length) - 1;
+/* the middle way: offered beside the other three before every attack (ppMidWay), never one of the twelve */
+const PP_MIDS = Object.freeze(PP_THEMES.filter(t => t.ev === 'mid').map(t => t.k));
 /* a card's name in a theme (its own title, out of one) */
 function ppThemeCard(k, id) {
   const t = PP_THEME[k], i = t ? t.c.indexOf(id) : -1, c = ppCard(id);
@@ -666,23 +729,33 @@ function ppHome(rg) {
 /* the days: d0 the first day of Par Pari (a Monday); a week's last day (Sunday) is Cup day */
 const D0 = Math.floor(PP.START / PP.DAY);
 const ppSaturnalia = day => { const d = new Date(day * PP.DAY); return d.getUTCMonth() === 11 && d.getUTCDate() >= 17 && d.getUTCDate() <= 23; };
+/* the Ides, the middle of the month: the 15th of March, May, July and October, the 13th of every other month (UTC). The
+   Golden Mean is the theme of the day */
+const ppIdes = day => { const d = new Date(day * PP.DAY); return d.getUTCDate() === ([2, 4, 6, 9].includes(d.getUTCMonth()) ? 15 : 13); };
 /* the Regional Cup's theme for week w: a match against a nation of another region in it counts PP.CUP_X times */
 const ppCupTheme = w => PP_STD[(((Math.floor(+w || 0) * 7 + 5) % PP_STD.length) + PP_STD.length) % PP_STD.length];
 const cyc = day => (((day * 5 + 3) % PP_STD.length) + PP_STD.length) % PP_STD.length;
-/* the theme of the day (a UTC day number, ppDay): Saturnalia in its week of December; the Cup's theme on Sundays; the
-   twelve in turn otherwise, never the same two days running */
+/* the theme of the day (a UTC day number, ppDay): Saturnalia in its week of December; the Golden Mean on the Ides (a Sunday
+   too); the Cup's theme on Sundays; the twelve in turn otherwise, never the same two days running */
 function ppDayTheme(day) {
   const d = Math.floor(+day || 0);
   if (ppSaturnalia(d)) return 'saturnalia';
+  if (ppIdes(d)) return 'mean';
   const i = d - D0, dow = ((i % 7) + 7) % 7, w = Math.floor(i / 7);
   if (dow === 6) return ppCupTheme(w);
   const x = cyc(d), t = PP_STD[x];
   if ((dow === 5 && t === ppCupTheme(w)) || (dow === 0 && t === ppCupTheme(w - 1))) return PP_STD[(x + 1) % PP_STD.length];
   return t;
 }
-/* the three themes offered before a nation's next attack: [{k, why: 'day' | 'home' | 'lot'}]. uid: the nation, day,
-   n: the attacks it has made that day, last: the theme of its last attack, rg: its region. The Lot's draw is seeded by
-   these alone, so the page and the server offer the same three and pressing again draws nothing new. The theme of
+/* the theme of the middle way a nation is offered: the three in turn by the day, the next of them when it is the theme of
+   its last attack or the theme of the day (which is offered already) */
+function ppMidWay(day, last) {
+  const d = Math.floor(+day || 0), i = (((d - D0) % PP_MIDS.length) + PP_MIDS.length) % PP_MIDS.length, today = ppDayTheme(d);
+  return [0, 1, 2].map(x => PP_MIDS[(i + x) % PP_MIDS.length]).find(k => k !== last && k !== today);
+}
+/* the four themes offered before a nation's next attack: [{k, why: 'day' | 'home' | 'lot' | 'mid'}], the middle way (mid)
+   always the last. uid: the nation, day, n: the attacks it has made that day, last: the theme of its last attack, rg: its region. The Lot's draw is seeded by
+   these alone, so the page and the server offer the same four and pressing again draws nothing new. The theme of
    the last attack is never offered; a theme already offered is not offered twice; what they leave out the Lot draws. */
 function ppOffer({ uid, day, n, last, rg }) {
   const out = [], add = (k, why) => { if (k && PP_THEME[k] && k !== last && !out.some(o => o.k === k) && out.length < 3) out.push({ k, why }); };
@@ -691,6 +764,7 @@ function ppOffer({ uid, day, n, last, rg }) {
   const rnd = ppRng(`pp-offer:${uid || ''}:${Math.floor(+day || 0)}:${Math.max(0, Math.floor(+n || 0))}`), r = rnd();
   if (r < PP.AGES) add('golden', 'lot'); else if (r < 2 * PP.AGES) add('dark', 'lot');
   for (const k of ppShuffle(PP_STD, rnd)) add(k, 'lot');
+  out.push({ k: ppMidWay(day, last), why: 'mid' });
   return out;
 }
 /* a theme's cards, or null */
@@ -736,7 +810,7 @@ function ppRegions(a) {
   return Array.isArray(a) ? [...new Set(a.filter(ppRegionOk))].slice(0, PP.REGIONS) : [];
 }
 /* the feats of one side's result (PP_FEAT bits; ev as ppSettle reads it, s the side's Seals before, dw its attacks won
-   today with this one): only a win has any. sd a card of sudden death was turned; sweep every card turned, five or more,
+   today with this one): only a win has any. bull it played a Middle card on exactly the middle; sd a card of sudden death was turned; sweep every card turned, five or more,
    went to it (5–0); upset and giant the other side, a nation and not a computer one, stood PP.UPSET or PP.GIANT Seals
    above it; back it lost both of its own picks (not a Face-off) and still won; day PP.TICKETS attacks won on one
    day */
@@ -751,19 +825,28 @@ function ppFeats(ev, s, dw) {
   const own = c.filter(x => x.by === me);
   if (own.length === PP.PICKS && own.every(x => x.w && x.w !== me)) f |= PP_FEAT.back;
   if (me === 'a' && dw >= PP.TICKETS) f |= PP_FEAT.day;
+  if (c.some(x => ppBull(x.c, me === 'a' ? x.va : x.vb))) f |= PP_FEAT.bull;
   return f;
+}
+/* the middle way's themes won and mastered, as bits beside the feats (PP_MID_WON, PP_MID_GOLD), from a record's tr */
+function ppMidBits(tr) {
+  let b = 0;
+  for (const k of PP_MIDS) { const won = tr && Array.isArray(tr[k]) ? Math.floor(+tr[k][0] || 0) : 0; if (won >= 1) b |= PP_MID_WON[k]; if (won >= PP.MASTER[PP.MASTER.length - 1]) b |= PP_MID_GOLD[k]; }
+  return b;
 }
 /* The figures the achievements read, from a ladder record (or the page's me, which carries the same fields), all
    seasons: w won, l lost, d drawn (the attacks' and defences' counts, or this season's and the last one's, whichever is
    more: xa and xd began on 21 December 2026, after the first matches), h defences held, r the longest run of wins, g
-   the highest group reached, b the regions beaten a nation of, m the twelve themes mastered (the gold laurel), f the
-   feats (PP_FEAT bits) */
+   the highest group reached, still counted without Lapis (Marble 4, Gold 5, Porphyry 6: PP_HO_TOP), so the figures the
+   nations' saves hold, and the achievements read from them, mean what they meant before it came, b the regions beaten a nation of, m the twelve themes mastered (the gold laurel), f the
+   feats (PP_FEAT bits) and the middle way's themes won and mastered (ppMidBits) */
+const PP_HO_TOP = PP_TOP - 1;
 const PP_HONOURS = Object.freeze(['w', 'l', 'd', 'h', 'r', 'g', 'b', 'm', 'f']);
 function ppHonours(L) {
   const R = ppRecord(L), ls = R.ls || { w: 0, l: 0, d: 0 }, all = (i, k) => Math.max(R.xa[i] + R.xd[i], R[k] + ls[k]);
   let m = 0;
   for (let b = ppThemeBits(R.tr, PP.MASTER[PP.MASTER.length - 1]); b; b >>= 1) m += b & 1;
-  return { w: all(0, 'w'), l: all(1, 'l'), d: all(2, 'd'), h: R.xd[0], r: R.bs, g: R.top, b: R.rb.length, m, f: R.fx };
+  return { w: all(0, 'w'), l: all(1, 'l'), d: all(2, 'd'), h: R.xd[0], r: R.bs, g: R.top - (R.top > 4 ? 1 : 0), b: R.rb.length, m, f: R.fx | ppMidBits(R.tr) | (R.top >= PP_LAPIS ? PP_HO_LAPIS : 0) };
 }
 /* n.ppo as the game and the server read it: whole numbers above 0 of PP_HONOURS' keys (none: null) */
 function ppHonoursClean(o) {
@@ -771,7 +854,7 @@ function ppHonoursClean(o) {
   const out = {};
   for (const k of PP_HONOURS) {
     const v = Number.isFinite(+o[k]) && +o[k] > 0 ? Math.floor(+o[k]) : 0;
-    const x = k === 'f' ? v & PP_FEAT_ALL : Math.min(v, k === 'g' ? PP_TOP : k === 'm' ? PP_STD.length : 1e7);
+    const x = k === 'f' ? v & PP_HO_ALL : Math.min(v, k === 'g' ? PP_HO_TOP : k === 'm' ? PP_STD.length : 1e7);
     if (x) out[k] = x;
   }
   return Object.keys(out).length ? out : null;
@@ -799,6 +882,9 @@ function ppThemeTk(tq, wk) {
 /* a nation's numbers on the whole deck (the twenty stats and the figures), as its ladder record keeps them for the
    places and the boards (v) */
 const ppStats = s => Object.fromEntries(PP_DECK.map(st => [st, ppVal(s, st)]));
+/* how average a nation is: 100 with every one of its twenty stats on the middle, 0 with every one at an end; two decimals,
+   so the board of the most average nations has few that are level (av on the ladder record; the page shows one) */
+const ppAverage = s => Math.round((100 - 2 * PP_STATS.reduce((a, st) => a + Math.abs(ppVal(s, st) - PP.MIDDLE), 0) / PP_STATS.length) * 100) / 100;
 
 /* May the matching, or a challenge, put them (a ladder record of another nation, with u its id, g its group, al its
    alliance, at its last Par Pari) against me? Never myself, another group, my own alliance, one I met today, one I
@@ -881,9 +967,9 @@ const ppLineId = id => ('pp' + String(id).replace(/[^A-Za-z0-9]/g, '')).slice(0,
    How a nation's cards look: the back (pattern, colours, emblem), the face's frame, the wax seal it stamps on a card
    it wins, and a finish. Each piece is unlocked for good by a group (g): the highest group the nation has ever reached
    (top, the preseason included) keeps it through every season's reset. The studio opens at Vellum; every group above
-   it adds more pieces, and better ones (gloss at Marble, a moving foil at Gold, holographic at Porphyry). The first
-   piece of each kind is the classic one every nation has. Four more (g PP_VICTOR) are the Victor's: they need Porphyry
-   reached in Season I (c1), not just top, so every check reads the nation's studio level (ppStudioLv), not top. Two are
+   it adds more, and better ones (gloss at Marble, glinting flecks of gold at Lapis, a moving foil at Gold, holographic
+   at Porphyry). The first piece of each kind is the classic one every nation has. Four more (g PP_VICTOR)
+   are the Victor's: they need Porphyry reached in Season I (c1), not just top, so every check reads the nation's studio level (ppStudioLv), not top. Two are
    rewards of one rank-up (PP_RUNGS): the Gate of Life (g PP_GATE, Porphyry in the preseason) and Purple and brass (g
    PP_BRASS, Vellum I in Season I). Season II gives five more: the Red-Figure Vase (g PP_VASE, Gold I in it) and the four
    of the Olive Crown (g PP_OLIVE, Porphyry in it). A level carries each of them as a bit above the group's number
@@ -898,10 +984,10 @@ const PP_CD_ALL = PP_VICTOR | PP_GATE | PP_BRASS | PP_VASE | PP_OLIVE;
 /* what those bits are won by, for a player who tries one: n the piece (pl: more than one), at the rank and its season, lb
    the same in short, g the rank's group */
 const PP_WON_BY = Object.freeze({
-  [PP_GATE]: Object.freeze({ n: 'The Gate of Life', at: 'Porphyry in the preseason', lb: 'Preseason Porphyry', g: 6 }),
+  [PP_GATE]: Object.freeze({ n: 'The Gate of Life', at: 'Porphyry in the preseason', lb: 'Preseason Porphyry', g: 7 }),
   [PP_BRASS]: Object.freeze({ n: 'Purple and brass', at: 'Vellum I in Season I', lb: 'Season I Vellum I', g: 2 }),
-  [PP_VASE]: Object.freeze({ n: 'The Red-Figure Vase', at: 'Gold I in Season II', lb: 'Season II Gold I', g: 5 }),
-  [PP_OLIVE]: Object.freeze({ n: 'The Olive Crown’s pieces', pl: 1, at: 'Porphyry in Season II', lb: 'Season II Porphyry', g: 6 })
+  [PP_VASE]: Object.freeze({ n: 'The Red-Figure Vase', at: 'Gold I in Season II', lb: 'Season II Gold I', g: 6 }),
+  [PP_OLIVE]: Object.freeze({ n: 'The Olive Crown’s pieces', pl: 1, at: 'Porphyry in Season II', lb: 'Season II Porphyry', g: 7 })
 });
 const ppWonBy = g => { const w = PP_WON_BY[g]; return w ? `${w.n} ${w.pl ? 'are' : 'is'} won by reaching ${w.at}.` : ''; };
 /* has a nation of level t the piece p? */
@@ -912,29 +998,29 @@ const piece = (id, g, n) => Object.freeze({ id, g, n });
 const PP_STUDIO = Object.freeze({
   b: Object.freeze([piece('classic', 0, 'Classic'), piece('lattice', 2, 'Lattice'), piece('stripes', 2, 'Stripes'), piece('checker', 2, 'Chequer'), piece('dots', 2, 'Dots'),
     piece('meander', 3, 'Meander'), piece('scales', 3, 'Scales'), piece('marble', 4, 'Marble veins'), piece('laurel', 4, 'Laurel'),
-    piece('sunburst', 5, 'Sunburst'), piece('mosaic', 5, 'Mosaic'), piece('imperial', 6, 'Imperial stone'), piece('arena', PP_VICTOR, 'The Colosseum'), piece('gate', PP_GATE, 'Gate of Life'),
+    piece('stars', 5, 'Starry vault'), piece('waves', 5, 'Rolling waves'), piece('sunburst', 6, 'Sunburst'), piece('mosaic', 6, 'Mosaic'), piece('imperial', 7, 'Imperial stone'), piece('arena', PP_VICTOR, 'The Colosseum'), piece('gate', PP_GATE, 'Gate of Life'),
     piece('vase', PP_VASE, 'Red-Figure Vase'), piece('temple', PP_OLIVE, 'The Temple')]),
   t: Object.freeze([piece('aubergine', 0, 'Aubergine'), piece('navy', 2, 'Navy'), piece('forest', 2, 'Forest'), piece('crimson', 2, 'Crimson'), piece('slate', 2, 'Slate'), piece('teal', 2, 'Teal'),
     piece('bronze', 3, 'Bronze'), piece('copper', 3, 'Copper'), piece('marble', 4, 'Marble'), piece('onyx', 4, 'Onyx'),
-    piece('gold', 5, 'Gold'), piece('ivory', 5, 'Ivory and gold'), piece('porphyry', 6, 'Porphyry'), piece('imperial', 6, 'Imperial'), piece('brass', PP_BRASS, 'Purple and brass')]),
+    piece('lapis', 5, 'Lapis'), piece('midnight', 5, 'Midnight'), piece('gold', 6, 'Gold'), piece('ivory', 6, 'Ivory and gold'), piece('porphyry', 7, 'Porphyry'), piece('imperial', 7, 'Imperial'), piece('brass', PP_BRASS, 'Purple and brass')]),
   e: Object.freeze([piece('pp', 0, 'PP'), piece('initials', 2, 'Your initials'), piece('star', 2, 'Star'), piece('moon', 2, 'Moon'),
     piece('tower', 3, 'Tower'), piece('shield', 3, 'Shield'), piece('column', 4, 'Column'), piece('scales', 4, 'Scales'),
-    piece('crown', 5, 'Crown'), piece('wreath', 5, 'Wreath'), piece('sol', 6, 'Sol'), piece('palm', PP_VICTOR, 'Palm of victory'), piece('olive', PP_OLIVE, 'Olive crown')]),
+    piece('dolphin', 5, 'Dolphin'), piece('trident', 5, 'Trident'), piece('crown', 6, 'Crown'), piece('wreath', 6, 'Wreath'), piece('sol', 7, 'Sol'), piece('palm', PP_VICTOR, 'Palm of victory'), piece('olive', PP_OLIVE, 'Olive crown')]),
   f: Object.freeze([piece('plain', 0, 'Plain'), piece('double', 2, 'Double rule'), piece('corners', 2, 'Corners'), piece('rope', 3, 'Rope'),
-    piece('columns', 4, 'Columns'), piece('filigree', 5, 'Filigree'), piece('imperial', 6, 'Imperial'), piece('victor', PP_VICTOR, 'Victor’s laurel'), piece('olive', PP_OLIVE, 'Olive branches')]),
+    piece('columns', 4, 'Columns'), piece('waves', 5, 'Waves'), piece('filigree', 6, 'Filigree'), piece('imperial', 7, 'Imperial'), piece('victor', PP_VICTOR, 'Victor’s laurel'), piece('olive', PP_OLIVE, 'Olive branches')]),
   s: Object.freeze([piece('red', 0, 'Red wax'), piece('blue', 2, 'Blue wax'), piece('green', 2, 'Green wax'), piece('black', 3, 'Black wax'), piece('bronze', 3, 'Bronze'),
-    piece('silver', 4, 'Silver'), piece('gold', 5, 'Gold'), piece('porphyry', 6, 'Porphyry'), piece('victor', PP_VICTOR, 'Victor’s gold'), piece('olive', PP_OLIVE, 'Olive and gold')]),
-  x: Object.freeze([piece('matte', 0, 'Matte'), piece('gloss', 4, 'Gloss'), piece('foil', 5, 'Gold foil'), piece('holo', 6, 'Holographic')])
+    piece('silver', 4, 'Silver'), piece('lapis', 5, 'Lapis'), piece('gold', 6, 'Gold'), piece('porphyry', 7, 'Porphyry'), piece('victor', PP_VICTOR, 'Victor’s gold'), piece('olive', PP_OLIVE, 'Olive and gold')]),
+  x: Object.freeze([piece('matte', 0, 'Matte'), piece('gloss', 4, 'Gloss'), piece('flecks', 5, 'Gold flecks'), piece('foil', 6, 'Gold foil'), piece('holo', 7, 'Holographic')])
 });
 /* a back's colours: [ground, pattern, gilt] */
 const PP_TONES = Object.freeze({ aubergine: ['#4a1d45', '#6b2a5e', '#d9b75f'], navy: ['#1f2f5c', '#2e437d', '#c9d6f0'], forest: ['#1f4d3a', '#2c6a50', '#d8c98f'],
   crimson: ['#6e1a20', '#8c2a31', '#f0d2a8'], slate: ['#3a4250', '#4b5565', '#e5e7eb'], teal: ['#0f5257', '#17706f', '#f2e2b5'],
   bronze: ['#5e3a1c', '#7a4d26', '#e8b37a'], copper: ['#6f3418', '#8f4722', '#f3c09a'], marble: ['#ecebe7', '#c9ccd1', '#5b6472'],
-  onyx: ['#18181b', '#2c2c31', '#d1d5db'], gold: ['#3b2a00', '#5a4100', '#f6d365'], ivory: ['#f5ecd7', '#e3d3ac', '#a77d05'],
+  onyx: ['#18181b', '#2c2c31', '#d1d5db'], lapis: ['#1d3f8f', '#3560bd', '#f3cf6e'], midnight: ['#0c1838', '#1c3470', '#b9d2ff'], gold: ['#3b2a00', '#5a4100', '#f6d365'], ivory: ['#f5ecd7', '#e3d3ac', '#a77d05'],
   porphyry: ['#5b1f52', '#7a2d6e', '#f0c6e6'], imperial: ['#2a0a28', '#4a1d45', '#f6d365'], brass: ['#432066', '#80602f', '#e3b455'] });
 /* a seal's colours: [wax, letters] */
 const PP_SEAL_TONES = Object.freeze({ red: ['#9b1c1c', '#f8e7da'], blue: ['#1e3a8a', '#dbe5ff'], green: ['#166534', '#dcfce7'], black: ['#1f2937', '#e5e7eb'],
-  bronze: ['#8f5524', '#fde6c8'], silver: ['#9ca3af', '#1f2937'], gold: ['#b8860b', '#fff4cc'], porphyry: ['#6b2a5e', '#f6d365'], victor: ['#c9a227', '#4a1442'], olive: ['#5a6a2a', '#f4dc8e'] });
+  bronze: ['#8f5524', '#fde6c8'], silver: ['#9ca3af', '#1f2937'], lapis: ['#2149a8', '#f8dc8c'], gold: ['#b8860b', '#fff4cc'], porphyry: ['#6b2a5e', '#f6d365'], victor: ['#c9a227', '#4a1442'], olive: ['#5a6a2a', '#f4dc8e'] });
 const PIECES = Object.fromEntries(Object.keys(PP_STUDIO).map(k => [k, Object.fromEntries(PP_STUDIO[k].map(p => [p.id, p]))]));
 const PP_CD0 = Object.freeze(Object.fromEntries(Object.keys(PP_STUDIO).map(k => [k, PP_STUDIO[k][0].id])));
 /* the Shop packs' backs (docs/par-pari.md › Backs from the Shop): a whole back, drawn as one picture, in the place of the
@@ -945,6 +1031,7 @@ const PP_PACK_BACKS = Object.freeze({ charter: 'First Charter', holo: 'Microprin
   kente: 'Kente Cloth', longcount: 'The Long Count', aquila: 'The Eagle Standard', delft: 'Blue Flowers', terra: 'Terra Incognita', rosette: 'Engraver’s Rosette', letter: 'Sealed Letter',
   barcode: 'Bar Code', hearts: 'Paper Hearts', ravens: 'Two Ravens',
   album: 'Double Album', mirror: 'Mirror Ball', flower: 'Flower Power', lava: 'Lava Lamp', drummer: 'The Drummer', twocarp: 'Two Carp', lobsterking: 'The Lobster King',
+  tortoisehare: 'Tortoise and Hare', mothlamp: 'The Moth and the Lamp', peacock: 'The Peacock',
   paradehelm: 'The Parade Helmet', turningroom: 'The Turning Room', sphinx: 'The Sphinx' });
 const ppPackBack = w => typeof w === 'string' && Object.prototype.hasOwnProperty.call(PP_PACK_BACKS, w);
 /* how a match won ends on the page (docs/par-pari.md › Club rewards at every rank-up): a short scene over the result, one
@@ -995,7 +1082,7 @@ const ppUnlocked = top => Object.keys(PP_STUDIO).reduce((n, k) => n + PP_STUDIO[
 /* a nation's studio level, what its pieces are checked against: the highest group it has reached (top), or PP_VICTOR
    once it reached Porphyry in Season I (c1); with it the bits of the pieces its rank-ups gave it (rr) */
 const ppStudioLv = R => (R && Math.floor(+R.c1 || 0) >= PP_TOP ? PP_VICTOR : Math.max(0, Math.min(PP_TOP, Math.floor(+(R && R.top) || 0))))
-  | (ppFirstGate(R) ? PP_GATE : 0) | (R && ppRungs(R.rr)[1] >= 8 ? PP_BRASS : 0) | (R && ppRungs(R.rr)[2] >= 17 ? PP_VASE : 0) | (ppOliveCrown(R) ? PP_OLIVE : 0);
+  | (ppFirstGate(R) ? PP_GATE : 0) | (R && ppRungs(R.rr)[1] >= 8 ? PP_BRASS : 0) | (R && ppRungs(R.rr)[2] >= 20 ? PP_VASE : 0) | (ppOliveCrown(R) ? PP_OLIVE : 0);
 
 /* ───────── The Season I crates (docs/par-pari.md › The Season I crates) ─────────
    For Season I only, for now: every group a nation stands in during a match of Season I, from Parchment up, opens its
@@ -1004,7 +1091,8 @@ const ppStudioLv = R => (R && Math.floor(+R.c1 || 0) >= PP_TOP ? PP_VICTOR : Mat
    Porphyry's crate is the Victor's: its pieces, and with c1 at Porphyry the Victor's pieces in the Card Studio and the
    laurel beside the nation's name. The game draws the pieces (game/parts/js/2026-12-21-colosseum.js, which keeps the
    same ids) and keeps the crates opened in the nation's record (n.ppc: bit g - 1 for the crate of group g). The ids are
-   here too, so the save keeps a crate and its pieces to the nations whose ladder record has earned it (ppCrateKeep). */
+   here too, so the save keeps a crate and its pieces to the nations whose ladder record has earned it (ppCrateKeep).
+   Lapis' crate came on 24 December 2026 with the rank, before the season began. */
 const PP_CRATE_SEASON = 1;
 const crate = (g, n, x, ids) => Object.freeze({ g, n, x, ids: Object.freeze(ids) });
 const PP_CRATES = Object.freeze([
@@ -1012,9 +1100,10 @@ const PP_CRATES = Object.freeze([
   crate(2, 'The Procession', 'the parade before the games', ['s-ludi', 'ls-s-laurel', 'lm-lion', 'lg-s-ave']),
   crate(3, 'The Gladiators', 'the fighters and their arms', ['sh-parmula', 'c-murmillo', 'e-murmillo', 'p-retiarius', 'tb-podium']),
   crate(4, 'The Arena', 'the sand, the walls and the arcades', ['te-sand', 'f-arcade', 'p-arcades', 'hx-travertine', 'in-ludi']),
-  crate(5, 'The Emperor’s Games', 'the awning, the box and the gold', ['fp-velarium', 'cd-colosseum', 'cn-arcade', 'cm-aureus', 'lp-i-marmor', 't-favourite']),
-  crate(6, 'The Victor', 'the palm, the laurel and the Colosseum itself', ['pn-colosseum', 'c-vpalm', 'e-vpalm', 'a-laurel', 'hx-porphyry', 't-victor'])]);
-const PP_CRATE_ALL = (1 << PP_CRATES.length) - 1;
+  crate(5, 'The Sea Battle', 'the arena under water, the warships on it', ['sh-ram', 'c-trident', 'e-trident', 'p-warships', 'tb-rollwater', 't-admiral']),
+  crate(6, 'The Emperor’s Games', 'the awning, the box and the gold', ['fp-velarium', 'cd-colosseum', 'cn-arcade', 'cm-aureus', 'lp-i-marmor', 't-favourite']),
+  crate(7, 'The Victor', 'the palm, the laurel and the Colosseum itself', ['pn-colosseum', 'c-vpalm', 'e-vpalm', 'a-laurel', 'hx-porphyry', 't-victor'])]);
+const PP_CRATE_ALL = PP_CRATES.reduce((b, c) => b | 1 << (c.g - 1), 0);
 const PP_CRATE_IDS = Object.freeze(PP_CRATES.flatMap(c => c.ids));
 /* the crates a ladder record has earned, as bits (c1 3: the crates of Parchment, Vellum and Bronze) */
 const ppCrateBits = c1 => (1 << Math.max(0, Math.min(PP_TOP, Math.floor(+c1 || 0)))) - 1;
@@ -1031,7 +1120,7 @@ function ppCrateNew(n, before) {
    record's) has earned them, and only pieces of crates it has opened. Returns the crates kept, as bits */
 function ppCrateKeep(n, c1) {
   if (!n || typeof n !== 'object') return 0;
-  const bits = Math.floor(+n.ppc || 0) & ppCrateBits(c1);
+  const bits = Math.floor(+n.ppc || 0) & ppCrateBits(c1) & PP_CRATE_ALL;
   if (bits) n.ppc = bits; else delete n.ppc;
   if (n.cz && typeof n.cz === 'object' && Array.isArray(n.cz.u)) {
     const ok = new Set(ppCrateIds(bits));
@@ -1045,9 +1134,10 @@ function ppCrateKeep(n, c1) {
    preseason and in Seasons I and II. A season's list has one entry for each rank that gives something (r, ppRung): ids
    are the pieces for Customise, cd a piece of the Card Studio [kind, id] and cds several (set: what they are called
    together), mark what stands beside the nation's name in Par Pari (1 the wooden sword, 2 the olive wreath). In Season I
-   the ranks that open a crate (every group's first, r 3, 6 … 18) give their crate and are not listed. Season II's crates
+   the ranks that open a crate (every group's first, r 3, 6 … 21) give their crate and are not listed. Season II's crates
    (cr: the crate's name, at the same ranks) are small ones that open in the pop-up of the rank-up itself: their pieces
    are the nation's at once, like any other rank's, so there is nothing to keep but the rank.
+   The rewards of Lapis (r 15 to 17) came with the rank on 24 December 2026.
    A nation has the reward of every rank up to the highest it has stood at in that season (rr on its ladder record), the
    ones it skipped too, and keeps them for good: a rank lost takes nothing back. The game draws the pieces
    (game/parts/js/2026-12-26-par-pari-rankups.js, which keeps the same ids) and the nation's record holds what it has
@@ -1057,22 +1147,28 @@ const PP_RUNGS = Object.freeze([
   Object.freeze({ k: 0, n: 'The Training School', at: Object.freeze([
     rungOf(1, ['t-recruit']), rungOf(2, ['lp-i-tabula']), rungOf(3, ['sh-wicker']), rungOf(4, ['pi-ochre']), rungOf(5, ['s-practice']), rungOf(6, ['c-rudis', 'e-rudis']),
     rungOf(7, ['lg-s-training']), rungOf(8, ['ls-s-beeswax']), rungOf(9, ['pn-palus']), rungOf(10, ['m-graffiti']), rungOf(11, ['p-stakes']), rungOf(12, ['f-timber']),
-    rungOf(13, ['hx-yard']), rungOf(14, ['cn-ludus']), rungOf(15, ['cd-scaffold']), rungOf(16, ['cm-orichalcum']), rungOf(17, ['tb-palisade']),
-    rungOf(18, ['t-firstgate'], { cd: Object.freeze(['b', 'gate']), mark: 1 })]) }),
+    rungOf(13, ['hx-yard']), rungOf(14, ['cn-ludus']), rungOf(15, ['p-dolphins']), rungOf(16, ['px-bathtiles']), rungOf(17, ['te-bathfloor']), rungOf(18, ['cd-scaffold']), rungOf(19, ['cm-orichalcum']), rungOf(20, ['tb-palisade']),
+    rungOf(21, ['t-firstgate'], { cd: Object.freeze(['b', 'gate']), mark: 1 })]) }),
   Object.freeze({ k: 1, n: 'The Colosseum', at: Object.freeze([
     rungOf(1, ['t-earlyriser']), rungOf(2, ['px-basalt']), rungOf(4, ['m-numbered']), rungOf(5, ['po-petals']), rungOf(7, ['e-cornu']), rungOf(8, [], { cd: Object.freeze(['t', 'brass']) }),
-    rungOf(10, ['c-sica']), rungOf(11, ['s-missus']), rungOf(13, ['cf-lion']), rungOf(14, ['pw-hypogeum']), rungOf(16, ['te-flood']), rungOf(17, ['f-torchlit'])]) }),
+    rungOf(10, ['c-sica']), rungOf(11, ['s-missus']), rungOf(13, ['cf-lion']), rungOf(14, ['pw-hypogeum']), rungOf(16, ['te-flood']), rungOf(17, ['pi-lapis']), rungOf(19, ['s-verdict']), rungOf(20, ['f-torchlit'])]) }),
   Object.freeze({ k: 2, n: 'Olympia', at: Object.freeze([
     rungOf(1, ['t-pilgrim']), rungOf(2, ['ps-truce']), rungOf(3, ['lp-i-papyrus', 'a-olivegrey', 'lg-s-runner'], { cr: 'The Road to Olympia' }), rungOf(4, ['ls-s-olive']), rungOf(5, ['s-marks']),
     rungOf(6, ['tb-startline', 'c-discus', 'e-discus', 'hx-kiln'], { cr: 'The Stadium' }), rungOf(7, ['pi-terracotta']), rungOf(8, ['fp-runwave']),
     rungOf(9, ['sh-boeotian', 'p-runners', 't-swift'], { cr: 'The Athletes' }), rungOf(10, ['m-stele']), rungOf(11, ['cf-runner']),
     rungOf(12, ['f-doric', 'cn-temple', 'in-olympia'], { cr: 'The Temple' }), rungOf(13, ['px-fluted']), rungOf(14, ['te-groves']),
-    rungOf(15, ['cd-quadriga', 'cm-electrum', 't-charioteer'], { cr: 'The Chariot Race' }), rungOf(16, ['tb-torch']), rungOf(17, [], { cd: Object.freeze(['b', 'vase']) }),
-    rungOf(18, ['pn-zeus', 't-olivecrown'], { cr: 'The Olive Crown', set: 'The Olive Crown’s cards', mark: 2,
+    rungOf(15, ['te-moonlit', 'c-wrestlers', 'e-wrestlers', 't-unbeaten'], { cr: 'The Full Moon' }), rungOf(16, ['po-moons']), rungOf(17, ['pw-gamesdial']),
+    rungOf(18, ['cd-quadriga', 'cm-electrum', 't-charioteer'], { cr: 'The Chariot Race' }), rungOf(19, ['tb-torch']), rungOf(20, [], { cd: Object.freeze(['b', 'vase']) }),
+    rungOf(21, ['pn-zeus', 't-olivecrown'], { cr: 'The Olive Crown', set: 'The Olive Crown’s cards', mark: 2,
       cds: Object.freeze([Object.freeze(['b', 'temple']), Object.freeze(['e', 'olive']), Object.freeze(['f', 'olive']), Object.freeze(['s', 'olive'])]) })]) })]);
 const PP_RUNG_IDS = Object.freeze(PP_RUNGS.flatMap(S => S.at.flatMap(x => x.ids)));
-/* the ranks of each season as numbers 0 to PP_RUNG_TOP, whatever is given */
-function ppRungs(v) { return PP_RUNGS.map((_, i) => Math.max(0, Math.min(PP_RUNG_TOP, Math.floor(+(Array.isArray(v) ? v[i] : 0) || 0)))); }
+/* the ranks of each season as numbers 0 to PP_RUNG_TOP, whatever is given. A list of four seasons or more counts them on
+   the ladder of eight groups; one of three or fewer was kept before Lapis came, when Gold III was the fifteenth rank and
+   Porphyry the eighteenth, so from there on its ranks are three higher now. Every list made here has four or more */
+function ppRungs(v) {
+  const a = Array.isArray(v) ? v : [], old = a.length < 4, from = PP_LAPIS * PP.DIVS;
+  return Array.from({ length: Math.max(4, PP_RUNGS.length) }, (_, i) => { const r = Math.max(0, Math.floor(+a[i] || 0)); return Math.min(PP_RUNG_TOP, old && r >= from ? r + PP.DIVS : r); });
+}
 /* the pieces for Customise those ranks have given */
 function ppRungIds(rr) { const R = ppRungs(rr); return PP_RUNGS.flatMap((S, i) => S.at.filter(x => x.r <= R[i]).flatMap(x => x.ids)); }
 /* did the nation reach Porphyry in the preseason (the wooden sword beside its name)? */
@@ -1101,8 +1197,8 @@ function ppRungKeep(n, rr, before) {
   return out;
 }
 /* ───────── The Club's reward at every rank-up (docs/par-pari.md › Club rewards at every rank-up) ─────────
-   The owner asked (24 December 2026) for a second reward at every rank-up, for members of the Chancery Club: eighteen a
-   season, looks only. A season's list has the pieces of rank 1 to PP_RUNG_TOP in order; the last rank gives a piece of
+   The owner asked (24 December 2026) for a second reward at every rank-up, for members of the Chancery Club: one for
+   every rank of a season, looks only. A season's list has the pieces of rank 1 to PP_RUNG_TOP in order; the last rank gives a piece of
    headwear, a win's scene and an epithet, and turns the mark beside the nation's name to gold (ppClubGold).
    A nation that reaches a rank has won its Club reward too, and it opens while the nation is a member: rc on the ladder
    record is, for each season, the highest rank opened, kept for good. Joining opens every rank already reached that season,
@@ -1112,14 +1208,18 @@ function ppRungKeep(n, rr, before) {
 const club = (k, n, at) => Object.freeze({ k, n, at: Object.freeze(at.map(x => Object.freeze(x))) });
 const PP_CLUB_RUNGS = Object.freeze([
   club(0, 'The Parade Armoury', [['np-parade'], ['lp-i-giltlaurel'], ['sh-gorgon'], ['ls-s-signet'], ['s-patron'], ['pb-paradehelm'], ['c-eaglestd', 'e-eaglestd'], ['px-silver'], ['f-shields'],
-    ['cm-beatengold'], ['p-paradehorses'], ['cd-armoury'], ['te-chased'], ['cn-swordsmith'], ['pn-goldtrophy'], ['tb-goldchain'], ['mo-silvereagle'], ['rp-goldhelm', 'pa-gold', 't-armourmaster']]),
+    ['cm-beatengold'], ['p-paradehorses'], ['cd-armoury'], ['te-chased'], ['cn-swordsmith'], ['fp-vexillum'], ['po-swords'], ['lm-armourer'], ['pn-goldtrophy'], ['tb-goldchain'], ['mo-silvereagle'], ['rp-goldhelm', 'pa-gold', 't-armourmaster']]),
   club(1, 'The Golden House', [['np-nacre'], ['lp-i-fresco'], ['sh-sunshield'], ['ls-s-amethyst'], ['s-goldenhouse'], ['pb-turningroom'], ['c-peacock', 'e-peacock'], ['px-purplegold'], ['f-palace'],
-    ['cm-cameo', 'cf-cameo'], ['p-palacegarden'], ['cd-goldenhouse'], ['te-gemfloor'], ['cn-palacefront'], ['pn-colossus'], ['tb-goldgarland'], ['mo-gardenpavilion'], ['rp-suncrown', 'pa-ceiling', 't-goldenhouse']]),
+    ['cm-cameo', 'cf-cameo'], ['p-palacegarden'], ['cd-goldenhouse'], ['te-gemfloor'], ['cn-palacefront'], ['fp-coffers'], ['po-goldvine'], ['lm-peacock'], ['pn-colossus'], ['tb-goldgarland'], ['mo-gardenpavilion'], ['rp-suncrown', 'pa-ceiling', 't-goldenhouse']]),
   club(2, 'The Treasure Houses', [['np-ivorygold'], ['lp-i-goldblue'], ['sh-nike'], ['ls-s-lapis'], ['s-treasury'], ['pb-sphinx'], ['c-goldgriffin', 'e-goldgriffin'], ['px-bronzedoors'], ['f-griffins'],
-    ['cf-wingedhorse'], ['p-procession'], ['cd-treasurenight'], ['te-ivory'], ['cn-treasurehouse'], ['pn-eternalflame'], ['tb-goldkey'], ['mo-moonvictory'], ['rp-goldolive', 'pa-wings', 't-treasurekeeper']])]);
+    ['cf-wingedhorse'], ['p-procession'], ['cd-treasurenight'], ['te-ivory'], ['cn-treasurehouse'], ['fp-pediment'], ['po-palmettes'], ['lm-wingedpost'], ['pn-eternalflame'], ['tb-goldkey'], ['mo-moonvictory'], ['rp-goldolive', 'pa-wings', 't-treasurekeeper']])]);
 const PP_CLUB_IDS = Object.freeze(PP_CLUB_RUNGS.flatMap(S => S.at.flat()));
 /* the pieces the ranks opened (rc) have given */
 function ppClubIds(rc) { const C = ppRungs(rc); return PP_CLUB_RUNGS.flatMap((S, i) => S.at.slice(0, C[i]).flat()); }
+/* Was this list of opened ranks (prc of the account's Shop record) kept before Lapis came, with Gold or more in it? Its ranks
+   count three further now (ppRungs), but the finery it filled has nothing of Lapis' ranks yet: they are given once, and the
+   list is kept in its new form with them (clubUp in functions/parpari.js, the step status in functions/shop.js) */
+const ppClubOld = v => Array.isArray(v) && v.length < 4 && v.some(x => +x >= PP_LAPIS * PP.DIVS);
 /* What a nation has opened, once its ranks reached (rr), what it had opened (rc) and its time in the Club are counted.
    runs: when it was a member [{s, e}], without the trials that show the rewards but open none (entitlement's cr,
    functions/shop-core.js). A season under way asks whether it is a member now, one that is over whether it was one as
@@ -1154,6 +1254,17 @@ function ppPattern(b, L, G) {
   }
   if (b === 'scales') { for (let y = 2, r = 0; y < 90; y += 6, r++) for (let x = r % 2 ? -4 : 0; x < 64; x += 8) d += `M${x} ${y}a4 4 0 0 0 8 0`; return `<path d="${d}" stroke="${L}" stroke-width="1.3" fill="none"/>`; }
   if (b === 'marble') return `<path d="M-4 18C12 8 22 34 64 24M-4 52C16 40 30 66 64 50M8 -4C14 22 40 30 34 88M-4 76C20 70 30 80 64 72" stroke="${L}" stroke-width="1.8" fill="none"/><path d="M-4 36C18 30 26 44 64 38M20 -4C26 30 50 40 46 88" stroke="${G}" stroke-width=".7" fill="none" opacity=".45"/>`;
+  if (b === 'stars') {
+    /* eight-pointed stars in rows on a painted vault, a small one between every four */
+    for (let y = 4, r = 0; y < 86; y += 9.6, r++) for (let x = r % 2 ? 0 : 6; x < 64; x += 12) { const q = (R, w) => { let p = ''; for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, z = i % 2 ? w : i % 4 ? R * .62 : R; p += (i ? 'L' : 'M') + r1(x + z * Math.sin(a)) + ' ' + r1(y - z * Math.cos(a)); } return p + 'z'; }; d += q(3.5, 1.1); }
+    let e = ''; for (let y = 8.8, r = 0; y < 86; y += 9.6, r++) for (let x = r % 2 ? 6 : 0; x < 64; x += 12) e += `M${r1(x - .7)} ${r1(y - 4.8)}h1.4v1.4h-1.4z`;
+    return `<path d="${d}" fill="${G}" opacity=".85"/><path d="${e}" fill="${L}"/>`;
+  }
+  if (b === 'waves') {
+    /* the running wave of the mosaic floors, row under row, every other row the other way */
+    for (let y = 9, r = 0; y < 92; y += 9, r++) for (let x = r % 2 ? 2 : -4; x < 72; x += 10) { const m = r % 2 ? -1 : 1, p = (...a) => a.map((v, n) => r1(n % 2 ? y + v : x + m * v)).join(' '); d += `M${p(0, 0)}C${p(2.8, 0, 5.2, -1.4, 5.6, -4)}C${p(5.8, -6, 3.9, -6.9, 2.8, -5.9)}C${p(2, -5.1, 2.5, -4, 3.5, -4.2)}M${p(5.6, -4)}C${p(6.3, -1.3, 8.2, 0, 10, 0)}`; }
+    return `<path d="${d}" stroke="${L}" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }
   if (b === 'laurel') {
     for (let y = 14; y <= 70; y += 7) for (const [x, a] of [[11, -35], [49, 35]]) d += `<ellipse cx="${x}" cy="${y}" rx="3.4" ry="1.4" transform="rotate(${a} ${x} ${y})"/><ellipse cx="${x + (a < 0 ? 3 : -3)}" cy="${y + 3}" rx="3.4" ry="1.4" transform="rotate(${-a} ${x + (a < 0 ? 3 : -3)} ${y + 3})"/>`;
     return `<g fill="${G}" opacity=".75">${d}</g><path d="M12.5 10v66M47.5 10v66" stroke="${G}" stroke-width=".7" opacity=".6"/>`;
@@ -1232,6 +1343,8 @@ function ppEmblem(e, G, B, ini) {
   if (e === 'shield') return `<path d="M22.5 34h15v7.5c0 5.8-3.6 8.8-7.5 10.8-3.9-2-7.5-5-7.5-10.8z" fill="${G}"/><path d="M24.6 44.5l5.4-4.6 5.4 4.6" stroke="${B}" stroke-width="1.6" fill="none"/>`;
   if (e === 'column') return `<path d="M22.5 33h15v2.6h-15zM24.8 35.6h10.4v12.6H24.8zM22.5 48.2h15V51h-15z" fill="${G}"/><path d="M27.4 36.5v11M30 36.5v11M32.6 36.5v11" stroke="${B}" stroke-width=".8"/>`;
   if (e === 'scales') return `<path d="M29.3 35h1.4v15h-1.4zM25 50h10v1.6H25zM21.5 36.6h17v1.2h-17z" fill="${G}"/><path d="M22.5 37.8l-2.8 6.2M22.5 37.8l2.8 6.2M37.5 37.8l-2.8 6.2M37.5 37.8l2.8 6.2" stroke="${G}" stroke-width=".7"/><path d="M19 44a3.5 2 0 0 0 7 0zM34 44a3.5 2 0 0 0 7 0z" fill="${G}"/>`;
+  if (e === 'dolphin') return `<path d="M20.4 45.6C20.6 38.6 25 33.8 31 33.8c4 0 7 2.2 8.2 5.6l3 1.6c.6.4.4 1.2-.4 1.2l-3 0c-2 1-4.4 1-6.4.2-3 1-5.2 3.2-6 6.2l2.6 2.6c.4.6 0 1.2-.8 1.2-2 0-3.6-.8-4.6-2.2-1.6.6-3.4.4-5-.8-.6-.6-.4-1.2.4-1.4zM29.4 34.2C29 32 30 30.4 32.4 29.6c.2 2 .8 3.4 2 4.8z" fill="${G}"/><circle cx="36.6" cy="38.8" r=".8" fill="${B}"/><path d="M26 47.4C27 43.8 29.6 41.4 33 40.8" stroke="${B}" stroke-width=".7" fill="none"/>`;
+  if (e === 'trident') return `<path d="M29.2 53V42.6H25C22.4 42.6 21.2 41 21.4 38.4L21.6 36 20 36.4 22.6 31.4 24.8 36.4 23.6 36.2 23.6 38.4C23.6 39.8 24.2 40.4 25.4 40.4H29V34.6L27.6 35.2 30 29.6 32.4 35.2 31 34.6V40.4H34.6C35.8 40.4 36.4 39.8 36.4 38.4L36.4 36.2 35.2 36.4 37.4 31.4 40 36.4 38.4 36 38.6 38.4C38.8 41 37.6 42.6 35 42.6H30.8V53z" fill="${G}"/><path d="M27.4 45.4h5.2v1.4h-5.2z" fill="${G}"/>`;
   if (e === 'crown') return `<path d="M22 48l-1.2-12 5 4.8 4.2-7.4 4.2 7.4 5-4.8L38 48z" fill="${G}"/><path d="M22 49h16v2.4H22z" fill="${G}"/><circle cx="30" cy="44.5" r="1.4" fill="${B}"/>`;
   if (e === 'wreath') {
     /* two branches from the bottom up the sides, each leaf along its branch */
@@ -1595,6 +1708,35 @@ PB_ART.lobsterking = () => {
   return pbRect('#e2f0d6') + `<path d="${wall}" fill="#bfd9ab" opacity=".65"/><g stroke="${ink}" stroke-linecap="round" stroke-linejoin="round">` + PB_TURN(half) + `<path d="M5 39.8L55 32.3V44.3L5 51.8Z" fill="#2d56a5" stroke-width="1.1"/><path d="M6 41.6L54 34.5M6 49.5L54 42.5" fill="none" stroke="#f8d568" stroke-width=".8"/>${slices}</g>`
     + [[6, 2.5, '#b31f4f'], [3, 3, '#fffdf6']].map(([m, r, c]) => `<path d="M0 0h60v84H0z${pbRR(m, r)}" fill="${c}" fill-rule="evenodd"/>`).join('') + `<path d="${dm}" fill="#ef7f9b" opacity=".85"/>` + box(6, 2.5, 1, ink) + box(7.3, 1.7, .7, '#d9a441');
 };
+/* the Stained Glass Pack's three backs (30 December 2026), drawn on 300 by 420, the same from either end: the tortoise and the hare
+   (who had plenty of time), two moths at a lamp, and a peacock. PB_VT holds the pieces, worked out beforehand; vtBack leads them,
+   puts the light on the glass and lays the frame of gems over the edge (ks its colours), so nothing has to be cut to it */
+const PB_VT = {
+  tort: '<g transform="translate(-10 -14) rotate(14)"><path d="M-8-6C-9 4-11 10-11 14H8C9 8 8 0 8-6Z" fill="#5f8a36" stroke-width="2.6"/><path d="M-7 13V10M-1 13V10" fill="none" stroke-width="1.8"/></g><g transform="translate(44 -14) rotate(-12)"><path d="M-8-6C-9 4-11 10-11 14H8C9 8 8 0 8-6Z" fill="#5f8a36" stroke-width="2.6"/><path d="M-7 13V10M-1 13V10" fill="none" stroke-width="1.8"/></g><path d="M58-20C66-19 72-16 76-11C69-11 62-11 56-13Z" fill="#86b04a" stroke-width="2.6"/><circle cx="-54" cy="-54" r="20" fill="#f3a51c" stroke-width="2.6"/><circle cx="-54" cy="-54" r="14.5" fill="#ffe08a" stroke-width="1.8"/><path d="M-28-18C-38-16-44-26-45-34C-54-32-68-34-74-42C-78-48-74-52-71-54C-68-66-52-70-42-62C-34-56-32-44-24-38Z" fill="#86b04a" stroke-width="2.6"/><path d="M-73-46C-66-43-58-44-53-49" fill="none" stroke-width="2.1"/><circle cx="-59" cy="-56" r="2.5" fill="#17131f" stroke="none"/><circle cx="-59" cy="-55.5" r="6.5" fill="none" stroke="#5a2a06" stroke-width="2.1"/><path d="M-52.5-56L-41-55" fill="none" stroke="#5a2a06" stroke-width="2.1"/><path d="M-40-30C-37-31-34-34-33-37M-35-24C-32-26-29-29-28-32" fill="none" stroke-width="1.6"/><g stroke-width="2.3"><path d="M-10-14L-16-34L0-50L20-46L26-26L14-14Z" fill="#d5253a"/><path d="M26-26L20-46L34.2-58.4L35-58.2L42.8-53.7L49.3-47.7L54.3-40.6L57.9-32.5L59.3-26Z" fill="#2b5bd0"/><path d="M26-26L59.3-26L59.8-23.5L60-14L14-14Z" fill="#1c9a68"/><path d="M-16-34L-31.5-31.4L-30.7-34.2L-25.9-42.4L-19.5-49.2L-11.8-54.7L-3.1-58.7L3.1-60.3L0-50Z" fill="#3a72e0"/><path d="M0-50L3.1-60.3L6.3-61.2L16-62L26-61L31.1-59.4L20-46Z" fill="#ffc03f"/><path d="M-10-14L-16-34L-31.5-31.4L-33.5-24.7L-34-14Z" fill="#36b077"/></g><path d="M-34-14C-36-44-10-62 16-62C44-62 62-40 60-14Z" fill="none" stroke-width="2.6"/><path d="M-38-14C-38-20-34-21-30-21H56C62-21 66-18 66-13C60-9-32-9-38-14Z" fill="#ffd061" stroke-width="2.6"/><path d="M-18-20V-11M2-21V-10.5M22-21V-10.5M42-21V-11" fill="none" stroke-width="1.8"/><g transform="translate(-24 -14) rotate(-10)"><path d="M-8-6C-9 4-11 10-11 14H8C9 8 8 0 8-6Z" fill="#86b04a" stroke-width="2.6"/><path d="M-7 13V10M-1 13V10" fill="none" stroke-width="1.8"/></g><g transform="translate(32 -14) rotate(10)"><path d="M-8-6C-9 4-11 10-11 14H8C9 8 8 0 8-6Z" fill="#86b04a" stroke-width="2.6"/><path d="M-7 13V10M-1 13V10" fill="none" stroke-width="1.8"/></g><g transform="translate(16 -61) rotate(3)"><path d="M-20-1H18V-6H-20Z" fill="#fbeccb" stroke-width="1.8"/><path d="M-17-6H20V-11H-17Z" fill="#fff7e2" stroke-width="1.8"/><path d="M-20-11H22V-16H-20Z" fill="#f3e0b6" stroke-width="1.8"/><path d="M-17-16H18V-21H-17Z" fill="#fdf0d2" stroke-width="1.8"/><path d="M-20-21H20V-26H-20Z" fill="#f7e7c4" stroke-width="1.8"/><path d="M-3 0V-27H3V0Z" fill="#d5253a" stroke-width="1.6"/><path d="M0-27C-6-35-12-31-1-27C10-31 6-36 0-27" fill="none" stroke="#c3142d" stroke-width="2.3"/></g>',
+  hare: '<path d="M-52 0C-62-24-40-46-10-44C20-46 48-34 56-14C60-4 58 0 52 0Z" fill="#e9cf9c" stroke-width="2.6"/><path d="M20-38C30-32 40-18 34 0H56C62-12 50-30 34-38Z" fill="#d9b878" stroke-width="2.6"/><circle cx="60" cy="-8" r="9" fill="#fff7e2" stroke-width="2.6"/><path d="M8 0C2-14 18-24 30-18C40-12 40 0 36 0Z" fill="#fff7e2" stroke-width="2.6"/><path d="M4-1C-4-9 30-12 46-5C50-2 48 2 42 2H8C5 2 4 1 4-1Z" fill="#fff7e2" stroke-width="2.6"/><path d="M-54-6C-60-14-72-14-80-6C-86 2-80 10-70 10H-34C-26 8-26-6-36-10C-42-13-50-11-54-6Z" fill="#fff7e2" stroke-width="2.6"/><path d="M-40-9C-30-26-6-34 14-30C18-29 18-25 14-24C-4-20-20-12-30-3Z" fill="#fff7e2" stroke-width="2.6"/><path d="M-34-9C-24-20-8-27 8-27C-8-22-20-14-28-6Z" fill="#f7a5ba" stroke-width="1.4"/><path d="M-44-10C-40-28-22-44-2-46C2-46 3-42 0-40C-16-32-28-20-32-6Z" fill="#e9cf9c" stroke-width="2.6"/><path d="M-66-1C-63 2-59 2-56-1" fill="none" stroke-width="2.1"/><circle cx="-81" cy="0" r="2.3" fill="#e07593" stroke-width="1.3"/><path d="M-78 5C-75 7-72 7-70 5M-72 0L-90-4M-72 2L-90 5" fill="none" stroke-width="1.2"/><path d="M-36 9C-30 4-14 4-12 8C-14 12-30 13-36 11Z" fill="#fff7e2" stroke-width="2.6"/>',
+  race: '<g stroke-width="2"><path d="M109.8 20L80.4 51.6L65.8 51.9L59.1 45.8L58.2 20ZM51.7 100.5L55.3 97.8L91.1 105.2L94.9 140.6L93.1 143L53.7 135.1L48.4 127ZM65.8 51.9L80.4 51.6L106.7 72.2L109.9 91.8L91.1 105.2L55.3 97.8ZM30.2 245L48.3 249.7L48.6 250.4L27.7 259.6ZM167.5 104L174.8 116.8L159.8 142.1L130.3 138.6L127 134.8L130.1 119.7ZM164.4 161.2L186.2 159.2L191.6 184.6L180.2 193.7L179.2 194.2L175 193.5L163.9 182.8L161.5 166.2ZM130.3 138.6L159.8 142.1L164.4 161.2L161.5 166.2L131.3 166.4ZM88.5 233.3L76.1 220.8L80.5 209.5L112.9 223.4Z" fill="#c3142d"/><path d="M125 226.5L136.1 237.2L138.5 253.8L135.6 258.8L113.8 260.8L108.4 235.4L119.8 226.3L120.9 225.8ZM211.5 186.7L223.9 199.3L219.5 210.5L187.1 196.6ZM87.1 400L103.6 361.1L145 369.7L136.3 400ZM138.5 253.8L136.1 237.2L160.7 224.7L181.2 239.1L181.2 239.3L168.7 253.6ZM86.9 267.5L92.1 237L108.4 235.4L113.8 260.8L98.2 272.3ZM20 263L27.7 259.6L23.5 283.7L20 284.1Z" fill="#2b5bd0"/><path d="M280 83.7L271.6 83.8L249.5 69.3L245.4 36.5L280 36.4ZM153.1 84.1L149.5 54.5L155 50.3L196.4 58.9L198.9 71.8L167.3 99.2Z" fill="#cc5410"/><path d="M280 283.3L251.6 293L246.3 284.9L250.4 249.4L280 259.5ZM251.4 169.6L251.7 170.3L237.4 193L233.1 194.3L228.3 179.7ZM207 277L207.1 263.5L216.4 255.2L247.3 243.7L250.4 249.4L246.3 284.9ZM113.8 260.8L135.6 258.8L140.2 277.9L125.2 303.2L109.6 296.7L98.2 272.3ZM280 372.4L240.9 374.2L234.2 368.1L244.7 322.2L248.3 319.5L280 328.6ZM125 226.5L120.9 225.8L119 221.1L132.9 216ZM49.3 302L63 300.4L79.1 314.9L80 334.9L50.5 350.7L28.4 336.2ZM20 284.1L23.5 283.7L31 284.6L49.3 302L28.4 336.2L20 336.3ZM167.1 204.1L158.9 215.2L149.9 209.9Z" fill="#3a72e0"/><path d="M174.8 116.8L190.4 123.3L201.8 147.7L186.2 159.2L164.4 161.2L159.8 142.1ZM280 135.9L276.5 136.3L269 135.4L250.7 118L271.6 83.8L280 83.7Z" fill="#f0b02c"/><path d="M38.3 210.7L62.7 227L48.3 249.7L30.2 245L20 239.1L20 223.8ZM83.6 164.8L89.1 200.7L81 206.8L52.5 178.8L52.7 176.3ZM190.4 123.3L174.8 116.8L167.5 104L167.3 99.2L198.9 71.8L220 85.1L220.9 105.1ZM280 36.4L245.4 36.5L232.4 20L280 20ZM201.8 147.7L190.4 123.3L220.9 105.1L237 119.6L226.6 149L219.1 151.6L213.1 152.5ZM180.2 193.7L191.6 184.6L207.9 183L211.5 186.7L187.1 196.6ZM20 239.1L30.2 245L27.7 259.6L20 263ZM93.1 143L94.9 140.6L127 134.8L130.3 138.6L131.3 166.4L118.8 180.7L92.9 156.6Z" fill="#d5253a"/><path d="M212.9 20L196.4 58.9L155 50.3L163.8 20ZM111.3 92.5L109.9 91.8L106.7 72.2L133.6 51L149.5 54.5L153.1 84.1ZM161.5 166.2L163.9 182.8L139.3 195.3L118.9 181L118.8 180.7L131.3 166.4ZM280 157.1L272.4 160.4L276.5 136.3L280 135.9ZM112.9 223.4L80.5 209.5L81 206.8L89.1 200.7L108.6 194.3L119 220.9ZM20 136.7L48.4 127L53.7 135.1L49.6 170.6L20 160.5ZM48.3 249.7L62.7 227L66.9 225.7L71.7 240.3L48.6 250.4ZM53.7 135.1L93.1 143L92.9 156.6L83.6 164.8L52.7 176.3L49.6 170.6Z" fill="#a80f28"/><path d="M237 119.6L250.7 118L269 135.4L247.7 160.9L226.6 149ZM133.6 51L106.7 72.2L80.4 51.6L109.8 20L115 20ZM207.9 183L213.1 152.5L219.1 151.6L228.3 179.7L211.6 186.8Z" fill="#fa9a48"/><path d="M59.1 45.8L65.8 51.9L55.3 97.8L51.7 100.5L20 91.4L20 47.6ZM175 193.5L179.2 194.2L181 198.9L167.2 204ZM66.9 225.7L76.1 220.8L88.4 233.2L71.7 240.3ZM250.7 118L237 119.6L220.9 105.1L220 85.1L249.5 69.3L271.6 83.8ZM132.9 215.9L141.2 204.8L150.1 210.1ZM89.1 200.7L83.6 164.8L92.9 156.6L118.8 180.7L118.9 181L108.6 194.3ZM52.5 178.8L81 206.8L80.5 209.5L76.1 220.8L66.9 225.7L62.7 227L38.3 210.7L40.2 192.7Z" fill="#b8122b"/><path d="M216.4 255.2L207.1 263.5L181.2 239.3L181.2 239.1L191.4 225.7L210.9 219.3Z" fill="#7fb6ef"/><path d="M20 160.5L49.6 170.6L52.7 176.3L52.5 178.8L40.2 192.7L20 189.4ZM94.9 140.6L91.1 105.2L109.9 91.8L111.3 92.5L130.1 119.7L127 134.8ZM20 91.4L51.7 100.5L48.4 127L20 136.7ZM226.6 149L247.7 160.9L251.4 169.6L228.3 179.7L219.1 151.6ZM119 221.1L108.6 194.3L118.9 181L139.3 195.3L141.2 204.8L132.9 216ZM139.3 195.3L163.9 182.8L175 193.5L167.1 204.1L149.9 209.9L141.2 204.8Z" fill="#e0384a"/><path d="M245.4 36.5L249.5 69.3L220 85.1L198.9 71.8L196.4 58.9L212.9 20L232.4 20ZM251.4 169.6L247.7 160.9L269 135.4L276.5 136.3L272.4 160.4Z" fill="#e0701f"/><path d="M247.5 241.2L219 213.2L219.5 210.5L223.9 199.3L233.1 194.3L237.4 193L261.7 209.4L259.9 227.3ZM48.6 250.4L52.3 259.1L31 284.6L23.5 283.7L27.7 259.6ZM216.4 255.2L210.9 219.3L219 213.2L247.5 241.2L247.3 243.7ZM109.6 296.7L125.2 303.2L132.5 316L132.7 320.8L101.1 348.2L80 334.9L79.1 314.9ZM20 383.6L54.6 383.5L67.6 400L20 400ZM119.8 226.3L108.4 235.4L92.1 237L88.5 233.3L112.9 223.4Z" fill="#1f47b8"/><path d="M135.6 258.8L138.5 253.8L168.7 253.6L169.7 281.4L140.2 277.9ZM20 336.3L28.4 336.2L50.5 350.7L54.6 383.5L20 383.6ZM146.9 335.9L150.6 365.5L145 369.7L103.6 361.1L101.1 348.2L132.7 320.8Z" fill="#9ccbf7"/><path d="M181 198.9L191.4 225.7L181.2 239.1L160.7 224.7L158.9 215.2L167.2 204ZM88.4 233.2L92.1 237L86.9 267.5L80.9 268.4L71.7 240.3ZM136.1 237.2L125 226.5L132.9 215.9L150.1 210.1L158.9 215.2L160.7 224.7ZM205.1 279.4L207 277L246.3 284.9L251.6 293L248.3 319.5L244.7 322.2L208.9 314.8ZM234.2 368.1L219.6 368.4L193.3 347.8L190.1 328.2L208.9 314.8L244.7 322.2ZM140.2 277.9L169.7 281.4L173 285.2L169.9 300.3L132.5 316L125.2 303.2ZM169.9 300.3L188.7 327.5L146.9 335.9L132.7 320.8L132.5 316Z" fill="#2350c2"/><path d="M58.2 20L59.1 45.8L20 47.6L20 20Z" fill="#e8691c"/><path d="M186.2 159.2L201.8 147.7L213.1 152.5L207.9 183L191.6 184.6Z" fill="#e58f12"/><path d="M280 230.6L259.9 227.3L261.7 209.4L280 196.2ZM188.7 327.5L190.1 328.2L193.3 347.8L166.4 369L150.6 365.5L146.9 335.9ZM219.5 210.5L219 213.2L210.9 219.3L191.4 225.7L181.1 199.1L187.1 196.6Z" fill="#7f3dbb"/><path d="M280 181L269.8 175L272.4 160.4L280 157.1ZM169.7 281.4L168.7 253.6L181.2 239.3L207.1 263.5L207 277L205.1 279.4L173 285.2ZM120.9 225.8L119.8 226.3L112.9 223.4L119 220.9ZM280 259.5L250.4 249.4L247.3 243.7L247.5 241.2L259.9 227.3L280 230.6ZM280 328.6L248.3 319.5L251.6 293L280 283.3ZM136.3 400L145 369.7L150.6 365.5L166.4 369L185 400ZM71.7 240.3L80.9 268.4L73.4 271.1L52.3 259.1L48.6 250.4Z" fill="#1a3a9c"/><path d="M163.8 20L155 50.3L149.5 54.5L133.6 51L115 20Z" fill="#ffd061"/><path d="M130.1 119.7L111.3 92.5L153.1 84.1L167.3 99.2L167.5 104ZM20 189.4L40.2 192.7L38.3 210.7L20 223.8Z" fill="#f3a51c"/><path d="M190.2 400L219.6 368.4L234.2 368.1L240.9 374.2L241.8 400ZM251.7 170.3L251.4 169.6L272.4 160.4L269.8 175Z" fill="#6f33aa"/><path d="M280 196.2L261.7 209.4L237.4 193L251.7 170.3L269.8 175L280 181ZM80.9 268.4L86.9 267.5L98.2 272.3L109.6 296.7L79.1 314.9L63 300.4L73.4 271.1Z" fill="#6b2fa3"/><path d="M31 284.6L52.3 259.1L73.4 271.1L63 300.4L49.3 302ZM166.4 369L193.3 347.8L219.6 368.4L190.2 400L185 400Z" fill="#65a2e2"/><path d="M54.6 383.5L50.5 350.7L80 334.9L101.1 348.2L103.6 361.1L87.1 400L67.6 400Z" fill="#b0d7fa"/><path d="M173 285.2L205.1 279.4L208.9 314.8L190.1 328.2L188.7 327.5L169.9 300.3Z" fill="#56238a"/><path d="M241.8 400L240.9 374.2L280 372.4L280 400Z" fill="#86bdf2"/><path d="M228.3 179.7L233.1 194.3L223.9 199.3L211.6 186.8Z" fill="#9250cc"/><path d="M181.1 199.1L179.2 194.2L180.2 193.7L187.1 196.6Z" fill="#f5832f"/></g>',
+  roadS: '<path d="M10 267C66 243 102 225 150 210S234 177 290 153" fill="none" stroke-width="25"/><path d="M10 267C66 243 102 225 150 210S234 177 290 153" fill="none" stroke="#fff3d6" stroke-width="19"/><path d="M10 267C66 243 102 225 150 210S234 177 290 153" fill="none" stroke="#46bb7e" stroke-width="19" stroke-dasharray="13 13" stroke-linecap="butt"/><path d="M10 267C66 243 102 225 150 210S234 177 290 153" fill="none" stroke-width="2" transform="translate(3 9.5)"/><path d="M10 267C66 243 102 225 150 210S234 177 290 153" fill="none" stroke-width="2" transform="translate(-3 -9.5)"/>',
+  zz: '<path d="m4 0q-1 0-2-1q-1-1-1-1q0-2 1-2l24-40l-17 0q-1 0-2 1q-1 1-1 2q2 0 4 1q2 2 2 3q0 2-1 3q-1 1-2 1q-3 0-5-3q-2-2-2-5q0-3 2-5q2-2 5-2l21 0q3 0 3 2q0 1-1 2l-22 37q3-2 6-2q4 0 8 4q2 2 4 2q1 0 1-1q-1-1-2-3q0-1 0-3q0-1 1-3q0-1 2-1q2 0 4 2q1 2 1 6q0 3-2 5q-3 2-6 2q-3 0-7-3q-4-2-7-2q-3 0-6 2l-2 2z" transform="translate(58 136) scale(0.3)" fill="#fff3d6" stroke-width="16.7" paint-order="stroke"/><path d="m4 0q-1 0-2-1q-1-1-1-1q0-2 1-2l24-40l-17 0q-1 0-2 1q-1 1-1 2q2 0 4 1q2 2 2 3q0 2-1 3q-1 1-2 1q-3 0-5-3q-2-2-2-5q0-3 2-5q2-2 5-2l21 0q3 0 3 2q0 1-1 2l-22 37q3-2 6-2q4 0 8 4q2 2 4 2q1 0 1-1q-1-1-2-3q0-1 0-3q0-1 1-3q0-1 2-1q2 0 4 2q1 2 1 6q0 3-2 5q-3 2-6 2q-3 0-7-3q-4-2-7-2q-3 0-6 2l-2 2z" transform="translate(40 112) scale(0.38)" fill="#fff3d6" stroke-width="13.2" paint-order="stroke"/><path d="m4 0q-1 0-2-1q-1-1-1-1q0-2 1-2l24-40l-17 0q-1 0-2 1q-1 1-1 2q2 0 4 1q2 2 2 3q0 2-1 3q-1 1-2 1q-3 0-5-3q-2-2-2-5q0-3 2-5q2-2 5-2l21 0q3 0 3 2q0 1-1 2l-22 37q3-2 6-2q4 0 8 4q2 2 4 2q1 0 1-1q-1-1-2-3q0-1 0-3q0-1 1-3q0-1 2-1q2 0 4 2q1 2 1 6q0 3-2 5q-3 2-6 2q-3 0-7-3q-4-2-7-2q-3 0-6 2l-2 2z" transform="translate(58 82) scale(0.48)" fill="#fff3d6" stroke-width="10.4" paint-order="stroke"/>',
+  rings: '<g stroke-width="2.2"><path d="M150 176L150 132A78 78 0 0 1 195.9 146.9L170 182.5A34 34 0 0 0 150 176Z" fill="#f3a51c"/><path d="M170 182.5L195.9 146.9A78 78 0 0 1 224.2 185.9L182.3 199.5A34 34 0 0 0 170 182.5ZM198.6 149L228.6 111.5A126 126 0 0 1 263.5 155.3L220.3 176.2A78 78 0 0 0 198.6 149Z" fill="#f5832f"/><path d="M182.3 199.5L224.2 185.9A78 78 0 0 1 224.2 234.1L182.3 220.5A34 34 0 0 0 182.3 199.5Z" fill="#e58f12"/><path d="M182.3 220.5L224.2 234.1A78 78 0 0 1 195.9 273.1L170 237.5A34 34 0 0 0 182.3 220.5ZM132.6 134L122 87.2A126 126 0 0 1 178 87.2L167.4 134A78 78 0 0 0 132.6 134Z" fill="#fa9a48"/><path d="M170 237.5L195.9 273.1A78 78 0 0 1 150 288L150 244A34 34 0 0 0 170 237.5Z" fill="#f0b02c"/><path d="M150 244L150 288A78 78 0 0 1 104.2 273.1L130 237.5A34 34 0 0 0 150 244ZM72 210L24 210A126 126 0 0 1 36.5 155.3L79.7 176.2A78 78 0 0 0 72 210Z" fill="#e8691c"/><path d="M130 237.5L104.2 273.1A78 78 0 0 1 75.8 234.1L117.7 220.5A34 34 0 0 0 130 237.5Z" fill="#ffc03f"/><path d="M117.7 220.5L75.8 234.1A78 78 0 0 1 75.8 185.9L117.7 199.5A34 34 0 0 0 117.7 220.5ZM132.6 286L122 332.8A126 126 0 0 1 71.4 308.5L101.4 271A78 78 0 0 0 132.6 286Z" fill="#cc5410"/><path d="M117.7 199.5L75.8 185.9A78 78 0 0 1 104.2 146.9L130 182.5A34 34 0 0 0 117.7 199.5Z" fill="#ffd061"/><path d="M130 182.5L104.2 146.9A78 78 0 0 1 150 132L150 176A34 34 0 0 0 130 182.5ZM220.3 243.8L263.5 264.7A126 126 0 0 1 228.6 308.5L198.6 271A78 78 0 0 0 220.3 243.8Z" fill="#e0701f"/><path d="M167.4 134L178 87.2A126 126 0 0 1 228.6 111.5L198.6 149A78 78 0 0 0 167.4 134ZM198.6 271L228.6 308.5A126 126 0 0 1 178 332.8L167.4 286A78 78 0 0 0 198.6 271Z" fill="#c3142d"/><path d="M220.3 176.2L263.5 155.3A126 126 0 0 1 276 210L228 210A78 78 0 0 0 220.3 176.2ZM101.4 149L71.4 111.5A126 126 0 0 1 122 87.2L132.6 134A78 78 0 0 0 101.4 149Z" fill="#a80f28"/><path d="M228 210L276 210A126 126 0 0 1 263.5 264.7L220.3 243.8A78 78 0 0 0 228 210ZM101.4 271L71.4 308.5A126 126 0 0 1 36.5 264.7L79.7 243.8A78 78 0 0 0 101.4 271Z" fill="#e0384a"/><path d="M167.4 286L178 332.8A126 126 0 0 1 122 332.8L132.6 286A78 78 0 0 0 167.4 286ZM79.7 176.2L36.5 155.3A126 126 0 0 1 71.4 111.5L101.4 149A78 78 0 0 0 79.7 176.2Z" fill="#d5253a"/><path d="M79.7 243.8L36.5 264.7A126 126 0 0 1 24 210L72 210A78 78 0 0 0 79.7 243.8Z" fill="#b8122b"/><path d="M150 84L150 20A190 190 0 0 1 215 31.5L193.1 91.6A126 126 0 0 0 150 84ZM274.1 231.9L337.1 243A190 190 0 0 1 314.5 305L259.1 273A126 126 0 0 0 274.1 231.9ZM106.9 328.4L85 388.5A190 190 0 0 1 27.9 355.6L69 306.5A126 126 0 0 0 106.9 328.4ZM40.9 147L-14.5 115A190 190 0 0 1 27.9 64.5L69 113.5A126 126 0 0 0 40.9 147ZM177 398.1L188.4 477.3A270 270 0 0 1 111.6 477.3L123 398.1A190 190 0 0 0 177 398.1Z" fill="#6b2fa3"/><path d="M193.1 91.6L215 31.5A190 190 0 0 1 272.1 64.5L231 113.5A126 126 0 0 0 193.1 91.6ZM259.1 273L314.5 305A190 190 0 0 1 272.1 355.6L231 306.5A126 126 0 0 0 259.1 273ZM69 306.5L27.9 355.6A190 190 0 0 1-14.5 305L40.9 273A126 126 0 0 0 69 306.5ZM69 113.5L27.9 64.5A190 190 0 0 1 85 31.5L106.9 91.6A126 126 0 0 0 69 113.5ZM228.9 37.2L262.2-35.6A270 270 0 0 1 326.8 6L274.4 66.4A190 190 0 0 0 228.9 37.2ZM-40 210L-120 210A270 270 0 0 1-109.1 133.9L-32.3 156.5A190 190 0 0 0-40 210Z" fill="#7f3dbb"/><path d="M231 113.5L272.1 64.5A190 190 0 0 1 314.5 115L259.1 147A126 126 0 0 0 231 113.5ZM231 306.5L272.1 355.6A190 190 0 0 1 215 388.5L193.1 328.4A126 126 0 0 0 231 306.5ZM40.9 273L-14.5 305A190 190 0 0 1-37.1 243L25.9 231.9A126 126 0 0 0 40.9 273ZM106.9 91.6L85 31.5A190 190 0 0 1 150 20L150 84A126 126 0 0 0 106.9 91.6ZM309.8 312.7L377.1 356A270 270 0 0 1 326.8 414.1L274.4 353.6A190 190 0 0 0 309.8 312.7Z" fill="#56238a"/><path d="M259.1 147L314.5 115A190 190 0 0 1 337.1 177L274.1 188.1A126 126 0 0 0 259.1 147ZM193.1 328.4L215 388.5A190 190 0 0 1 150 400L150 336A126 126 0 0 0 193.1 328.4ZM25.9 231.9L-37.1 243A190 190 0 0 1-37.1 177L25.9 188.1A126 126 0 0 0 25.9 231.9ZM25.6 353.6L-26.8 414.1A270 270 0 0 1-77.1 356L-9.8 312.7A190 190 0 0 0 25.6 353.6Z" fill="#9250cc"/><path d="M274.1 188.1L337.1 177A190 190 0 0 1 337.1 243L274.1 231.9A126 126 0 0 0 274.1 188.1ZM150 336L150 400A190 190 0 0 1 85 388.5L106.9 328.4A126 126 0 0 0 150 336ZM25.9 188.1L-37.1 177A190 190 0 0 1-14.5 115L40.9 147A126 126 0 0 0 25.9 188.1ZM332.3 156.5L409.1 133.9A270 270 0 0 1 420 210L340 210A190 190 0 0 0 332.3 156.5ZM25.6 66.4L-26.8 6A270 270 0 0 1 37.8-35.6L71.1 37.2A190 190 0 0 0 25.6 66.4Z" fill="#6f33aa"/><path d="M177 21.9L188.4-57.2A270 270 0 0 1 262.2-35.6L228.9 37.2A190 190 0 0 0 177 21.9ZM340 210L420 210A270 270 0 0 1 409.1 286.1L332.3 263.5A190 190 0 0 0 340 210ZM-32.3 263.5L-109.1 286.1A270 270 0 0 1-120 210L-40 210A190 190 0 0 0-32.3 263.5ZM71.1 37.2L37.8-35.6A270 270 0 0 1 111.6-57.2L123 21.9A190 190 0 0 0 71.1 37.2Z" fill="#1f47b8"/><path d="M274.4 66.4L326.8 6A270 270 0 0 1 377.1 64L309.8 107.3A190 190 0 0 0 274.4 66.4ZM71.1 382.8L37.8 455.6A270 270 0 0 1-26.8 414.1L25.6 353.6A190 190 0 0 0 71.1 382.8ZM-32.3 156.5L-109.1 133.9A270 270 0 0 1-77.1 64L-9.8 107.3A190 190 0 0 0-32.3 156.5Z" fill="#1a3a9c"/><path d="M309.8 107.3L377.1 64A270 270 0 0 1 409.1 133.9L332.3 156.5A190 190 0 0 0 309.8 107.3ZM274.4 353.6L326.8 414.1A270 270 0 0 1 262.2 455.6L228.9 382.8A190 190 0 0 0 274.4 353.6ZM-9.8 107.3L-77.1 64A270 270 0 0 1-26.8 6L25.6 66.4A190 190 0 0 0-9.8 107.3Z" fill="#3a72e0"/><path d="M332.3 263.5L409.1 286.1A270 270 0 0 1 377.1 356L309.8 312.7A190 190 0 0 0 332.3 263.5ZM123 398.1L111.6 477.3A270 270 0 0 1 37.8 455.6L71.1 382.8A190 190 0 0 0 123 398.1ZM123 21.9L111.6-57.2A270 270 0 0 1 188.4-57.2L177 21.9A190 190 0 0 0 123 21.9Z" fill="#2b5bd0"/><path d="M228.9 382.8L262.2 455.6A270 270 0 0 1 188.4 477.3L177 398.1A190 190 0 0 0 228.9 382.8ZM-9.8 312.7L-77.1 356A270 270 0 0 1-109.1 286.1L-32.3 263.5A190 190 0 0 0-9.8 312.7Z" fill="#2350c2"/></g>',
+  moth: '<g transform="translate(150 111) rotate(180) scale(1.5) translate(-50 -48)"><path d="M47 20C42 12 35 7 27 4.5M53 20C58 12 65 7 73 4.5" fill="none" stroke-width="3.8"/><path d="M47 20C42 12 35 7 27 4.5M53 20C58 12 65 7 73 4.5" fill="none" stroke="#fff3d6" stroke-width="1.5"/><path d="M47 33L36 25L33 39L46 50ZM53 33L64 25L67 39L54 50Z" fill="#7fb6ef" stroke-width="1.5"/><path d="M36 25L20 15L20 32L33 39ZM64 25L80 15L80 32L67 39Z" fill="#fff7e2" stroke-width="1.5"/><path d="M20 15L2 11L6 25L20 32ZM80 15L98 11L94 25L80 32Z" fill="#65a2e2" stroke-width="1.5"/><path d="M20 32L6 25L11 39L19 50ZM80 32L94 25L89 39L81 50Z" fill="#fdf0d2" stroke-width="1.5"/><path d="M33 39L20 32L19 50L33 52ZM67 39L80 32L81 50L67 52Z" fill="#86bdf2" stroke-width="1.5"/><path d="M46 53L33 54.5L33 67L47.5 68ZM54 53L67 54.5L67 67L52.5 68Z" fill="#fbeccb" stroke-width="1.5"/><path d="M33 54.5L19 53.5L13 63L33 67ZM67 54.5L81 53.5L87 63L67 67Z" fill="#9ccbf7" stroke-width="1.5"/><path d="M13 63L16 75L27 83L33 67ZM87 63L84 75L73 83L67 67Z" fill="#f3e0b6" stroke-width="1.5"/><path d="M33 67L27 83L36 93L42 80L47.5 68ZM67 67L73 83L64 93L58 80L52.5 68Z" fill="#b0d7fa" stroke-width="1.5"/><path d="M18.8 38a4.2 4.2 0 1 1 8.4 0a4.2 4.2 0 1 1-8.4 0ZM72.8 38a4.2 4.2 0 1 1 8.4 0a4.2 4.2 0 1 1-8.4 0ZM20 70a4 4 0 1 1 8 0a4 4 0 1 1-8 0ZM72 70a4 4 0 1 1 8 0a4 4 0 1 1-8 0Z" fill="#fff3d6" stroke-width="1.5"/><path d="M21.4 38a1.6 1.6 0 1 1 3.2 0a1.6 1.6 0 1 1-3.2 0ZM75.4 38a1.6 1.6 0 1 1 3.2 0a1.6 1.6 0 1 1-3.2 0ZM22.5 70a1.5 1.5 0 1 1 3 0a1.5 1.5 0 1 1-3 0ZM74.5 70a1.5 1.5 0 1 1 3 0a1.5 1.5 0 1 1-3 0Z" fill="#17131f" stroke="none"/><path d="M50 27C55 33 55.5 42 55 53C54.5 67 53 78 50 86C47 78 45.5 67 45 53C44.5 42 45 33 50 27Z" fill="#fff3d6" stroke-width="1.7"/><path d="M46 40H54M45.5 48H54.5M45.7 56H54.3M46.3 64H53.7M47.3 72H52.7" fill="none" stroke-width="1.2"/><circle cx="50" cy="24" r="5.5" fill="#fff3d6" stroke-width="1.7"/><path d="M46.8 23a1.2 1.2 0 1 1 2.4 0a1.2 1.2 0 1 1-2.4 0ZM50.8 23a1.2 1.2 0 1 1 2.4 0a1.2 1.2 0 1 1-2.4 0Z" fill="#17131f" stroke="none"/></g><g transform="translate(60 176) rotate(118) scale(0.46) translate(-50 -48)"><path d="M47 20C42 12 35 7 27 4.5M53 20C58 12 65 7 73 4.5" fill="none" stroke-width="3.8"/><path d="M47 20C42 12 35 7 27 4.5M53 20C58 12 65 7 73 4.5" fill="none" stroke="#fff3d6" stroke-width="1.5"/><path d="M47 33L36 25L33 39L46 50ZM53 33L64 25L67 39L54 50Z" fill="#ee8ba6" stroke-width="2.5"/><path d="M36 25L20 15L20 32L33 39ZM64 25L80 15L80 32L67 39Z" fill="#ffc03f" stroke-width="2.5"/><path d="M20 15L2 11L6 25L20 32ZM80 15L98 11L94 25L80 32Z" fill="#e07593" stroke-width="2.5"/><path d="M20 32L6 25L11 39L19 50ZM80 32L94 25L89 39L81 50Z" fill="#ffd061" stroke-width="2.5"/><path d="M33 39L20 32L19 50L33 52ZM67 39L80 32L81 50L67 52Z" fill="#ec92aa" stroke-width="2.5"/><path d="M46 53L33 54.5L33 67L47.5 68ZM54 53L67 54.5L67 67L52.5 68Z" fill="#f3a51c" stroke-width="2.5"/><path d="M33 54.5L19 53.5L13 63L33 67ZM67 54.5L81 53.5L87 63L67 67Z" fill="#f7a5ba" stroke-width="2.5"/><path d="M13 63L16 75L27 83L33 67ZM87 63L84 75L73 83L67 67Z" fill="#e58f12" stroke-width="2.5"/><path d="M33 67L27 83L36 93L42 80L47.5 68ZM67 67L73 83L64 93L58 80L52.5 68Z" fill="#fbbccb" stroke-width="2.5"/><path d="M18.8 38a4.2 4.2 0 1 1 8.4 0a4.2 4.2 0 1 1-8.4 0ZM72.8 38a4.2 4.2 0 1 1 8.4 0a4.2 4.2 0 1 1-8.4 0ZM20 70a4 4 0 1 1 8 0a4 4 0 1 1-8 0ZM72 70a4 4 0 1 1 8 0a4 4 0 1 1-8 0Z" fill="#fff3d6" stroke-width="1.5"/><path d="M21.4 38a1.6 1.6 0 1 1 3.2 0a1.6 1.6 0 1 1-3.2 0ZM75.4 38a1.6 1.6 0 1 1 3.2 0a1.6 1.6 0 1 1-3.2 0ZM22.5 70a1.5 1.5 0 1 1 3 0a1.5 1.5 0 1 1-3 0ZM74.5 70a1.5 1.5 0 1 1 3 0a1.5 1.5 0 1 1-3 0Z" fill="#17131f" stroke="none"/><path d="M50 27C55 33 55.5 42 55 53C54.5 67 53 78 50 86C47 78 45.5 67 45 53C44.5 42 45 33 50 27Z" fill="#fff3d6" stroke-width="1.7"/><path d="M46 40H54M45.5 48H54.5M45.7 56H54.3M46.3 64H53.7M47.3 72H52.7" fill="none" stroke-width="1.2"/><circle cx="50" cy="24" r="5.5" fill="#fff3d6" stroke-width="1.7"/><path d="M46.8 23a1.2 1.2 0 1 1 2.4 0a1.2 1.2 0 1 1-2.4 0ZM50.8 23a1.2 1.2 0 1 1 2.4 0a1.2 1.2 0 1 1-2.4 0Z" fill="#17131f" stroke="none"/></g><g transform="translate(58 246) rotate(78) scale(0.36) translate(-50 -48)"><path d="M47 20C42 12 35 7 27 4.5M53 20C58 12 65 7 73 4.5" fill="none" stroke-width="3.8"/><path d="M47 20C42 12 35 7 27 4.5M53 20C58 12 65 7 73 4.5" fill="none" stroke="#fff3d6" stroke-width="1.5"/><path d="M47 33L36 25L33 39L46 50ZM53 33L64 25L67 39L54 50Z" fill="#ee8ba6" stroke-width="3.2"/><path d="M36 25L20 15L20 32L33 39ZM64 25L80 15L80 32L67 39Z" fill="#ffc03f" stroke-width="3.2"/><path d="M20 15L2 11L6 25L20 32ZM80 15L98 11L94 25L80 32Z" fill="#e07593" stroke-width="3.2"/><path d="M20 32L6 25L11 39L19 50ZM80 32L94 25L89 39L81 50Z" fill="#ffd061" stroke-width="3.2"/><path d="M33 39L20 32L19 50L33 52ZM67 39L80 32L81 50L67 52Z" fill="#ec92aa" stroke-width="3.2"/><path d="M46 53L33 54.5L33 67L47.5 68ZM54 53L67 54.5L67 67L52.5 68Z" fill="#f3a51c" stroke-width="3.2"/><path d="M33 54.5L19 53.5L13 63L33 67ZM67 54.5L81 53.5L87 63L67 67Z" fill="#f7a5ba" stroke-width="3.2"/><path d="M13 63L16 75L27 83L33 67ZM87 63L84 75L73 83L67 67Z" fill="#e58f12" stroke-width="3.2"/><path d="M33 67L27 83L36 93L42 80L47.5 68ZM67 67L73 83L64 93L58 80L52.5 68Z" fill="#fbbccb" stroke-width="3.2"/><path d="M18.8 38a4.2 4.2 0 1 1 8.4 0a4.2 4.2 0 1 1-8.4 0ZM72.8 38a4.2 4.2 0 1 1 8.4 0a4.2 4.2 0 1 1-8.4 0ZM20 70a4 4 0 1 1 8 0a4 4 0 1 1-8 0ZM72 70a4 4 0 1 1 8 0a4 4 0 1 1-8 0Z" fill="#fff3d6" stroke-width="1.5"/><path d="M21.4 38a1.6 1.6 0 1 1 3.2 0a1.6 1.6 0 1 1-3.2 0ZM75.4 38a1.6 1.6 0 1 1 3.2 0a1.6 1.6 0 1 1-3.2 0ZM22.5 70a1.5 1.5 0 1 1 3 0a1.5 1.5 0 1 1-3 0ZM74.5 70a1.5 1.5 0 1 1 3 0a1.5 1.5 0 1 1-3 0Z" fill="#17131f" stroke="none"/><path d="M50 27C55 33 55.5 42 55 53C54.5 67 53 78 50 86C47 78 45.5 67 45 53C44.5 42 45 33 50 27Z" fill="#fff3d6" stroke-width="1.7"/><path d="M46 40H54M45.5 48H54.5M45.7 56H54.3M46.3 64H53.7M47.3 72H52.7" fill="none" stroke-width="1.2"/><circle cx="50" cy="24" r="5.5" fill="#fff3d6" stroke-width="1.7"/><path d="M46.8 23a1.2 1.2 0 1 1 2.4 0a1.2 1.2 0 1 1-2.4 0ZM50.8 23a1.2 1.2 0 1 1 2.4 0a1.2 1.2 0 1 1-2.4 0Z" fill="#17131f" stroke="none"/></g>',
+  lamp: '<circle cx="150" cy="210" r="34" fill="#fff7d8" stroke-width="3"/><path d="M139.2 183.9A16.8 16.8 0 0 1 160.8 183.9A16.8 16.8 0 0 1 176.1 199.2A16.8 16.8 0 0 1 176.1 220.8A16.8 16.8 0 0 1 160.8 236.1A16.8 16.8 0 0 1 139.2 236.1A16.8 16.8 0 0 1 123.9 220.8A16.8 16.8 0 0 1 123.9 199.2A16.8 16.8 0 0 1 139.2 183.9Z" fill="#ffd45e" stroke-width="2"/><g transform="translate(150 210)"><path d="M0 2C-12-6-10-20 0-30C10-20 12-6 0 2Z" fill="#c3142d" stroke-width="1.9"/><g transform="rotate(180)"><path d="M0 2C-12-6-10-20 0-30C10-20 12-6 0 2Z" fill="#c3142d" stroke-width="1.9"/></g><path d="M0-3C-5-8-4-15 0-20C4-15 5-8 0-3Z" fill="#fff3b0" stroke="none"/><g transform="rotate(180)"><path d="M0-3C-5-8-4-15 0-20C4-15 5-8 0-3Z" fill="#fff3b0" stroke="none"/></g></g>',
+  wed: '<g stroke-width="1.8"><path d="M150 210L-88 210A238 238 0 0 1-83.4 163.6ZM150 210L241.1-9.9A238 238 0 0 1 282.2 12.1Z" fill="#1f47b8"/><path d="M150 210L-83.4 163.6A238 238 0 0 1-69.9 118.9Z" fill="#1c9a68"/><path d="M150 210L-69.9 118.9A238 238 0 0 1-47.9 77.8ZM150 210L318.3 41.7A238 238 0 0 1 347.9 77.8Z" fill="#1a3a9c"/><path d="M150 210L-47.9 77.8A238 238 0 0 1-18.3 41.7Z" fill="#9250cc"/><path d="M150 210L-18.3 41.7A238 238 0 0 1 17.8 12.1ZM150 210L369.9 118.9A238 238 0 0 1 383.4 163.6Z" fill="#2350c2"/><path d="M150 210L17.8 12.1A238 238 0 0 1 58.9-9.9Z" fill="#12805a"/><path d="M150 210L58.9-9.9A238 238 0 0 1 103.6-23.4Z" fill="#2b5bd0"/><path d="M150 210L103.6-23.4A238 238 0 0 1 150-28Z" fill="#56238a"/><path d="M150 210L150-28A238 238 0 0 1 196.4-23.4Z" fill="#3a72e0"/><path d="M150 210L196.4-23.4A238 238 0 0 1 241.1-9.9Z" fill="#138a60"/><path d="M150 210L282.2 12.1A238 238 0 0 1 318.3 41.7Z" fill="#7f3dbb"/><path d="M150 210L347.9 77.8A238 238 0 0 1 369.9 118.9Z" fill="#36b077"/><path d="M150 210L383.4 163.6A238 238 0 0 1 388 210Z" fill="#6b2fa3"/></g><path d="M116.5 204.1L14.2 186.1M120.6 193L30.6 141M128.2 184L61.4 104.4M138.4 178.1L102.8 80.4M150 176L150 72.1M161.6 178.1L197.2 80.4M171.9 184L238.7 104.4M179.4 193L269.4 141M183.5 204.1L285.8 186.1" fill="none" stroke-width="3.2"/><path d="M116.5 204.1L14.2 186.1M120.6 193L30.6 141M128.2 184L61.4 104.4M138.4 178.1L102.8 80.4M150 176L150 72.1M161.6 178.1L197.2 80.4M171.9 184L238.7 104.4M179.4 193L269.4 141M183.5 204.1L285.8 186.1" fill="none" stroke="#46bb7e" stroke-width="1.3"/><path d="M64.1 107.7C40.6 104.8 26.2 94.4 21.2 81.7C16.8 69.8 35 54.5 46 60.8C57.6 68 65.4 84 64.1 107.7ZM104.3 84.5C83.2 73.8 73.2 59 72.8 45.3C72.8 32.7 95.2 24.6 103.3 34.3C111.8 45 113.6 62.7 104.3 84.5ZM150 76.4C133.8 59.1 129.5 41.8 133.8 28.9C138.1 17 161.9 17 166.2 28.9C170.5 41.8 166.2 59.1 150 76.4ZM195.7 84.5C186.4 62.7 188.2 45 196.7 34.3C204.9 24.6 227.2 32.7 227.2 45.3C226.8 59 216.8 73.8 195.7 84.5ZM235.9 107.7C234.6 84 242.4 68 254 60.8C265 54.5 283.2 69.8 278.8 81.7C273.8 94.4 259.4 104.8 235.9 107.7Z" fill="#36b077" stroke-width="2.2"/><path d="M55.1 96.9C40.6 96.4 30.5 89.4 27.4 80.7C25 72.8 36.6 63.1 43.9 66.8C52 71.3 57.1 82.5 55.1 96.9ZM99.5 71.3C86 65.8 78.9 55.8 79 46.5C79.5 38.3 93.7 33.2 99.3 39.2C105.3 46.2 106.3 58.4 99.5 71.3ZM150 62.4C139.2 52.6 136 40.8 139.2 32.1C142.4 24.6 157.6 24.6 160.8 32.1C164 40.8 160.8 52.6 150 62.4ZM200.5 71.3C193.7 58.4 194.7 46.2 200.7 39.2C206.3 33.2 220.5 38.3 221 46.5C221.1 55.8 214 65.8 200.5 71.3ZM244.9 96.9C242.9 82.5 248 71.3 256.1 66.8C263.4 63.1 275 72.8 272.6 80.7C269.5 89.4 259.4 96.4 244.9 96.9Z" fill="#f3a51c" stroke-width="1.7"/><path d="M49.6 90.3C40.3 91 33.9 85.1 32.1 79.6C31 74.9 37.6 69.3 42 71.2C47.1 74 51.9 81.3 49.6 90.3ZM96.6 63.1C87.6 60.7 83.6 52.9 83.8 47.1C84.4 42.3 92.5 39.3 96 42.7C99.9 47 101.8 55.5 96.6 63.1ZM150 53.7C142.4 48.3 141.4 39.7 143.5 34.3C145.7 30 154.3 30 156.5 34.3C158.6 39.7 157.6 48.3 150 53.7ZM203.5 63.1C198.2 55.5 200.1 47 204 42.7C207.5 39.3 215.6 42.3 216.2 47.1C216.4 52.9 212.4 60.7 203.5 63.1ZM250.5 90.3C248.1 81.3 252.9 74 258 71.2C262.4 69.3 269 74.9 267.9 79.6C266.1 85.1 259.7 91 250.5 90.3Z" fill="#1f47b8" stroke-width="1.5"/><path d="M45.4 85.3C40 85.6 36.5 81.5 38.4 77.1C43.1 75.9 46.6 80.1 45.4 85.3ZM94.3 57.1C89.2 55.5 87.3 50.4 90.6 46.9C95.4 47.5 97.3 52.5 94.3 57.1ZM150 47.2C145.7 44 145.7 38.6 150 36.4C154.3 38.6 154.3 44 150 47.2ZM205.7 57.1C202.7 52.5 204.6 47.5 209.4 46.9C212.7 50.4 210.8 55.5 205.7 57.1ZM254.6 85.3C253.4 80.1 256.9 75.9 261.6 77.1C263.5 81.5 260 85.6 254.6 85.3Z" fill="#3b1664" stroke="none"/><path d="M36.4 78.8h0M88.1 47.8h0M147.3 36.4h0M206.8 46h0M259.5 75.3h0" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M116.7 203.4L53.4 190.8M121.7 191.1L68.1 155.3M131.1 181.7L95.3 128.1M143.4 176.7L130.8 113.4M156.6 176.7L169.2 113.4M168.9 181.7L204.7 128.1M178.3 191.1L231.9 155.3M183.4 203.4L246.6 190.8" fill="none" stroke-width="3.2"/><path d="M116.7 203.4L53.4 190.8M121.7 191.1L68.1 155.3M131.1 181.7L95.3 128.1M143.4 176.7L130.8 113.4M156.6 176.7L169.2 113.4M168.9 181.7L204.7 128.1M178.3 191.1L231.9 155.3M183.4 203.4L246.6 190.8" fill="none" stroke="#46bb7e" stroke-width="1.3"/><path d="M57.2 191.5C39 202.9 22.8 203.7 12.1 197.6C2.3 191.6 6.5 170.5 17.8 168.7C30.1 167.2 44.7 174.1 57.2 191.5ZM71.3 157.4C50.1 161 34.9 155.5 27.3 145.7C20.5 136.5 32.5 118.5 43.7 121.3C55.6 124.5 66.5 136.5 71.3 157.4ZM97.4 131.3C76.5 126.5 64.5 115.6 61.3 103.7C58.5 92.5 76.5 80.5 85.7 87.3C95.5 94.9 101 110.1 97.4 131.3ZM131.5 117.2C114.1 104.7 107.2 90.1 108.7 77.8C110.5 66.5 131.6 62.3 137.6 72.1C143.7 82.8 142.9 99 131.5 117.2ZM168.5 117.2C157.1 99 156.3 82.8 162.5 72.1C168.4 62.3 189.5 66.5 191.3 77.8C192.8 90.1 185.9 104.7 168.5 117.2ZM202.6 131.3C199.1 110.1 204.5 94.9 214.3 87.3C223.5 80.5 241.5 92.5 238.7 103.7C235.5 115.6 223.5 126.5 202.6 131.3ZM228.7 157.4C233.5 136.5 244.4 124.5 256.3 121.3C267.5 118.5 279.5 136.5 272.7 145.7C265.1 155.5 249.9 161 228.7 157.4ZM242.8 191.5C255.3 174.1 269.9 167.2 282.2 168.7C293.5 170.5 297.8 191.6 287.9 197.6C277.2 203.7 261 202.9 242.8 191.5Z" fill="#36b077" stroke-width="2.2"/><path d="M44.7 189.1C34.2 197 23 197.7 15.9 193.3C9.7 189.1 12.4 175.6 19.7 174.1C28 172.7 38 177.7 44.7 189.1ZM60.8 150.4C48 153.6 37.4 150.1 32.5 143.3C28.4 137 36 125.6 43.4 127C51.5 128.9 58.9 137.3 60.8 150.4ZM90.4 120.8C77.3 118.9 68.9 111.5 67 103.4C65.6 96 77 88.4 83.3 92.5C90.1 97.4 93.6 108 90.4 120.8ZM129.1 104.7C117.7 98 112.7 88 114.1 79.7C115.6 72.4 129.1 69.7 133.3 75.9C137.7 83 137 94.2 129.1 104.7ZM170.9 104.7C163.1 94.2 162.3 83 166.7 75.9C170.9 69.7 184.4 72.4 185.9 79.7C187.3 88 182.3 98 170.9 104.7ZM209.6 120.8C206.4 108 209.9 97.4 216.7 92.5C223 88.4 234.4 96 233 103.4C231.1 111.5 222.7 118.9 209.6 120.8ZM239.3 150.4C241.1 137.3 248.5 128.9 256.6 127C264 125.6 271.6 137 267.5 143.3C262.6 150.1 252 153.6 239.3 150.4ZM255.3 189.1C262 177.7 272 172.7 280.3 174.1C287.6 175.6 290.3 189.1 284.1 193.3C277 197.7 265.8 197 255.3 189.1Z" fill="#f3a51c" stroke-width="1.7"/><path d="M37 187.5C30.9 193.3 23 192.7 18.6 189.9C15.1 187.2 16.7 179.5 20.9 178.3C26.1 177.4 33.6 179.9 37 187.5ZM54.2 146C46.4 149 39.3 145.5 36.3 141.1C34.1 137.3 38.5 130.8 42.8 131.3C48 132.4 54 137.6 54.2 146ZM86 114.2C77.6 114 72.4 108 71.3 102.8C70.8 98.5 77.3 94.1 81.1 96.3C85.5 99.3 89 106.4 86 114.2ZM127.5 97C119.9 93.6 117.4 86.1 118.3 80.9C119.5 76.7 127.2 75.1 129.9 78.6C132.7 83 133.3 90.9 127.5 97ZM172.5 97C166.7 90.9 167.3 83 170.1 78.6C172.8 75.1 180.5 76.7 181.7 80.9C182.7 86.1 180.2 93.6 172.5 97ZM214 114.2C211 106.4 214.6 99.3 218.9 96.3C222.7 94.1 229.2 98.5 228.7 102.8C227.6 108 222.4 114 214 114.2ZM245.8 146C246 137.6 252 132.4 257.2 131.3C261.5 130.8 265.9 137.3 263.7 141.1C260.7 145.5 253.7 149 245.8 146ZM263 187.5C266.4 179.9 273.9 177.4 279.1 178.3C283.4 179.5 284.9 187.2 281.4 189.9C277 192.7 269.1 193.3 263 187.5Z" fill="#1f47b8" stroke-width="1.5"/><path d="M31.3 186.4C27.6 189.7 22.8 188.7 21.7 184.5C24.3 181 29.2 182 31.3 186.4ZM49.3 142.7C44.7 144.4 40.7 141.7 41.2 137.3C45 135.1 49.1 137.9 49.3 142.7ZM82.7 109.3C77.9 109.1 75.1 105 77.3 101.2C81.7 100.7 84.4 104.7 82.7 109.3ZM126.4 91.3C122 89.2 121 84.3 124.5 81.7C128.7 82.8 129.7 87.6 126.4 91.3ZM173.6 91.3C170.4 87.6 171.3 82.8 175.5 81.7C179 84.3 178 89.2 173.6 91.3ZM217.3 109.3C215.6 104.7 218.4 100.7 222.7 101.2C224.9 105 222.2 109.1 217.3 109.3ZM250.7 142.7C250.9 137.9 255 135.1 258.8 137.3C259.4 141.7 255.3 144.4 250.7 142.7ZM268.7 186.4C270.9 182 275.7 181 278.4 184.5C277.2 188.7 272.4 189.7 268.7 186.4Z" fill="#3b1664" stroke="none"/><path d="M21.2 186.9h0M39.8 139.3h0M75.3 102.6h0M122.1 82.1h0M173.1 81.2h0M220.7 99.8h0M257.4 135.3h0M277.9 182.1h0" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M117.2 201.2L89.5 193.8M126 186L105.7 165.7M141.2 177.2L133.8 149.5M158.8 177.2L166.2 149.5M174 186L194.3 165.7M182.8 201.2L210.5 193.8" fill="none" stroke-width="3.2"/><path d="M117.2 201.2L89.5 193.8M126 186L105.7 165.7M141.2 177.2L133.8 149.5M158.8 177.2L166.2 149.5M174 186L194.3 165.7M182.8 201.2L210.5 193.8" fill="none" stroke="#46bb7e" stroke-width="1.3"/><path d="M92.6 194.6C76.8 203.1 63.3 202.9 54.6 197.2C46.7 191.7 51.4 174.2 61 173.4C71.3 172.8 83.1 179.4 92.6 194.6ZM108 168C90 167.4 78.4 160.5 73.8 151.2C69.7 142.5 82.5 129.7 91.2 133.8C100.5 138.4 107.4 150 108 168ZM134.6 152.6C119.4 143.1 112.8 131.3 113.4 121C114.2 111.4 131.7 106.7 137.2 114.6C142.9 123.3 143.1 136.8 134.6 152.6ZM165.4 152.6C156.9 136.8 157.1 123.3 162.8 114.6C168.3 106.7 185.8 111.4 186.6 121C187.2 131.3 180.7 143.1 165.4 152.6ZM192 168C192.6 150 199.5 138.4 208.8 133.8C217.5 129.7 230.3 142.5 226.2 151.2C221.6 160.5 210 167.4 192 168ZM207.4 194.6C216.9 179.4 228.7 172.8 239 173.4C248.6 174.2 253.3 191.7 245.4 197.2C236.8 202.9 223.2 203.1 207.4 194.6Z" fill="#36b077" stroke-width="2.2"/><path d="M82.3 191.9C73.1 197.9 63.7 197.9 58 193.9C53.1 190 56.1 178.9 62.3 178C69.3 177.3 77.3 182 82.3 191.9ZM100.5 160.5C89.4 161 81.3 156.4 78.4 150C76.1 144.2 84.2 136.1 90 138.4C96.4 141.3 101 149.4 100.5 160.5ZM131.9 142.3C122 137.3 117.3 129.3 118 122.3C118.9 116.1 130 113.1 133.9 118C137.9 123.7 137.9 133.1 131.9 142.3ZM168.1 142.3C162.1 133.1 162.1 123.7 166.2 118C170 113.1 181.1 116.1 182 122.3C182.7 129.3 178 137.3 168.1 142.3ZM199.5 160.5C199 149.4 203.6 141.3 210 138.4C215.8 136.1 223.9 144.2 221.6 150C218.7 156.4 210.6 161 199.5 160.5ZM217.7 191.9C222.7 182 230.8 177.3 237.7 178C243.9 178.9 246.9 190 242 193.9C236.3 197.9 226.9 197.9 217.7 191.9Z" fill="#f3a51c" stroke-width="1.7"/><path d="M76 190.2C70.5 194.7 64 193.8 60.5 191.1C57.7 188.7 59.4 182.3 63 181.6C67.4 181.1 73.5 183.6 76 190.2ZM95.8 155.8C88.9 157 83.7 152.9 81.9 148.9C80.8 145.4 85.4 140.8 88.9 141.9C92.9 143.7 97 148.9 95.8 155.8ZM130.2 136C123.6 133.5 121.1 127.4 121.6 123C122.3 119.4 128.7 117.7 131.1 120.5C133.8 124 134.7 130.5 130.2 136ZM169.8 136C165.4 130.5 166.3 124 168.9 120.5C171.3 117.7 177.7 119.4 178.4 123C178.9 127.4 176.4 133.5 169.8 136ZM204.2 155.8C203 148.9 207.1 143.7 211.1 141.9C214.6 140.8 219.3 145.4 218.1 148.9C216.4 152.9 211.1 157 204.2 155.8ZM224 190.2C226.5 183.6 232.6 181.1 237 181.6C240.6 182.3 242.3 188.7 239.5 191.1C236 193.8 229.5 194.7 224 190.2Z" fill="#1f47b8" stroke-width="1.5"/><path d="M71.2 188.9C68 191.4 64.1 190.4 63.3 186.8C65.8 184 69.7 185.1 71.2 188.9ZM92.3 152.3C88.3 152.9 85.4 150 86.5 146.5C90 145.4 92.9 148.3 92.3 152.3ZM128.9 131.2C125.1 129.7 124 125.8 126.8 123.3C130.4 124.1 131.4 128 128.9 131.2ZM171.1 131.2C168.6 128 169.6 124.1 173.2 123.3C176 125.8 174.9 129.7 171.1 131.2ZM207.7 152.3C207.1 148.3 210 145.4 213.5 146.5C214.6 150 211.7 152.9 207.7 152.3ZM228.8 188.9C230.3 185.1 234.3 184 236.7 186.8C236 190.4 232 191.4 228.8 188.9Z" fill="#3b1664" stroke="none"/><path d="M62.8 188.8h0M85.1 148h0M124.8 123.9h0M171.3 122.8h0M212 145.1h0M236.2 184.8h0" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M128 214C124 190 132 176 138 164C142 155 140 146 136 140C134 130 142 122 151 123C161 124 166 133 163 142C160 152 166 162 170 174C176 190 176 204 172 214Z" fill="#2b5bd0" stroke-width="2.8"/><path d="M132 200C142 206 158 206 170 198M134 186C143 192 157 192 168 185M139 172C145 177 155 177 163 171" fill="none" stroke-width="1.5"/><path d="M137 133L120 138L137 143C139 140 139 136 137 133Z" fill="#ffd45e" stroke-width="2.2"/><circle cx="147" cy="134" r="5.6" fill="#fff7e2" stroke-width="1.9"/><circle cx="145.5" cy="134.5" r="2.3" fill="#17131f" stroke="none"/><path d="M150 123L143 106M153 123L153 103M156 124L163 107" fill="none" stroke-width="2.2"/><circle cx="142" cy="103" r="4.2" fill="#ffd45e" stroke-width="1.9"/><circle cx="153" cy="100" r="4.2" fill="#ffd45e" stroke-width="1.9"/><circle cx="164" cy="104" r="4.2" fill="#ffd45e" stroke-width="1.9"/>',
+  foot: '<path d="M20 210H280" fill="none" stroke-width="13"/><path d="M27.5 206h15.5v8h-15.5zM65.5 206h15.5v8h-15.5zM103.5 206h15.5v8h-15.5zM141.5 206h15.5v8h-15.5zM179.5 206h15.5v8h-15.5zM217.5 206h15.5v8h-15.5zM255.5 206h15.5v8h-15.5z" fill="#c3142d" stroke-width="1.2"/><path d="M46.5 206h15.5v8h-15.5zM84.5 206h15.5v8h-15.5zM122.5 206h15.5v8h-15.5zM160.5 206h15.5v8h-15.5zM198.5 206h15.5v8h-15.5zM236.5 206h15.5v8h-15.5z" fill="#ffc03f" stroke-width="1.2"/><path d="M143.3 198.4A8.4 8.4 0 0 1 156.7 198.4A8.4 8.4 0 0 1 163.4 210A8.4 8.4 0 0 1 156.7 221.6A8.4 8.4 0 0 1 143.3 221.6A8.4 8.4 0 0 1 136.6 210A8.4 8.4 0 0 1 143.3 198.4Z" fill="#c3142d" stroke-width="2.4"/><path d="M146.2 203.4A4.8 4.8 0 0 1 153.8 203.4A4.8 4.8 0 0 1 157.6 210A4.8 4.8 0 0 1 153.8 216.6A4.8 4.8 0 0 1 146.2 216.6A4.8 4.8 0 0 1 142.4 210A4.8 4.8 0 0 1 146.2 203.4Z" fill="#ffd45e" stroke-width="1.5"/>'
+};
+const vtBack = (body, ks) => {
+  const T = { r: ['#c3142d', '#d5253a', '#a80f28', '#e0384a'], b: ['#1f47b8', '#2b5bd0', '#1a3a9c', '#3a72e0'], a: ['#f3a51c', '#ffc03f', '#e58f12', '#ffd061'], g: ['#12805a', '#1c9a68', '#0c6a4b', '#36b077'], v: ['#6b2fa3', '#7f3dbb', '#56238a', '#9250cc'] }, gem = {}, L = '#17131f'; let dots = '';
+  const bar = (x, y, len, a) => { const n = Math.round(len / 26), s = len / n, c = [1, 0, -1, 0][a], d = [0, 1, 0, -1][a], at = (u, v) => `${r1(x + u * c - v * d)} ${r1(y + u * d + v * c)}`;
+    for (let i = 0; i < n; i++) { const k = T[ks[i % ks.length]][i % 4], u = i * s + 1, w = u + s - 7; gem[k] = (gem[k] || '') + `M${at(u, 0)}L${at(w, 0)}L${at(w, 11)}L${at(u, 11)}z`; dots += `M${at(i * s + s - 2.5, 5.5)}h.01`; } };
+  bar(24, 9, 252, 0); bar(276, 411, 252, 2); bar(291, 24, 372, 1); bar(9, 396, 372, 3);
+  let g = '', h = ''; for (let i = 0; i < 20; i++) { const x = 34 + (i * 97) % 226, y = 44 + (i * 151) % 320, l = 14 + (i * 7) % 22; (i % 3 ? (g += `M${x} ${y}l${r1(l * .5)} ${-l}`) : (h += `M${x} ${y}l${r1(l * .5)} ${-l}`)); }
+  const four = [[16, 16], [284, 16], [16, 404], [284, 404]].map(([x, y]) => `<path d="M${x} ${y - 7}a3.5 3.5 0 0 1 3.5 3.5a3.5 3.5 0 1 1 0 7a3.5 3.5 0 1 1-7 0a3.5 3.5 0 1 1 0-7a3.5 3.5 0 0 1 3.5-3.5z" fill="#ffd45e" stroke-width="1.4"/>`).join('');
+  return pbRect(L) + `<g transform="scale(.2)" stroke="${L}" stroke-linecap="round" stroke-linejoin="round">${body}<path d="${g}" fill="none" stroke="#fff" stroke-width="4" opacity=".12"/><path d="${h}" fill="none" stroke-width="4" opacity=".1"/>`
+    + `<path d="M0 0H300V420H0zM30 25a5 5 0 0 0-5 5V390a5 5 0 0 0 5 5H270a5 5 0 0 0 5-5V30a5 5 0 0 0-5-5z" fill="${L}" fill-rule="evenodd" stroke-width="4"/>` + Object.keys(gem).map(k => `<path d="${gem[k]}" fill="${k}" stroke-width="1.3"/>`).join('') + `<path d="${dots}" fill="none" stroke="#fff3d6" stroke-width="4"/>${four}</g>`;
+};
+const vtTurn = b => `${b}<g transform="rotate(180 150 210)">${b}</g>`;
+PB_ART.tortoisehare = () => vtBack(PB_VT.race + PB_VT.roadS + `<g transform="translate(128 176) rotate(-24) scale(1.12)">${PB_VT.tort}</g><g transform="rotate(180 150 210)"><g transform="translate(150 156) rotate(-24) scale(1.08)">${PB_VT.hare}</g>${PB_VT.zz}</g>`, 'rbab');
+PB_ART.mothlamp = () => vtBack(PB_VT.rings + vtTurn(PB_VT.moth) + PB_VT.lamp, 'vbvr');
+PB_ART.peacock = () => vtBack(vtTurn(PB_VT.wed) + PB_VT.foot, 'gbga');
 /* ── the Club’s three backs, one a season (rank 6; 24 December 2026): the parade helmet, its plume stirring; the dining room
    whose ceiling of stars turned; the sphinx, the stars twinkling behind her. Flat colours with light laid over them, as nothing
    in a back may have an id; what moves has a class of the game’s (cl-plume, cl-turn, cl-tw), which stands still for whoever asked
@@ -1680,5 +1822,5 @@ function ppTutor(k, hand, sa, seed) {
   for (const st of PP_DECK) sb[st] = ppClamp(ppVal(sa, st) + ppStep(Math.round((rnd() * 24 - 12) * 10) / 10, st), st);
   return { sb, pb: ppAuto(hand, sb), hint: [], show: false };
 }
-return Object.freeze({PP, PP_GROUPS, PP_GROUP_NAME, PP_TOP, PP_VICTOR, PP_GROUP_SEALS, PP_FEAT, PP_FEAT_ALL, PP_STATS, PP_G, PP_MOST, PP_LEAST, PP_STAT_NAME, PP_FIGS, PP_DECK, PP_MAX, ppMax, PP_UNIT, ppFigs, ppNums, ppWeek, ppWeekStart, ppSeasonStart, ppSeasonEnd, ppSeason, ppDay, ppOpen, ppCard, ppKind, ppRng, ppShuffle, ppHand, ppVal, ppTake, ppStrength, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, PP_RUNG_TOP, ppRung, ppRungName, PP_PLACE, ppPlace, ppGain, ppLoss, ppChallenge, ppRecord, ppRoll, ppToday, ppAfterNoon, ppTickets, ppMoreAt, ppMoreText, ppDrawTurn, ppPotOpen, ppPotAdd, ppCashIn, ppSwapsLeft, ppSettle, ppDayStat, ppStatAdd, ppCardTally, ppFoeTally, ppWhy, ppNearest, ppCardRates, ppBestWorst, ppNemesis, ppStrengths, ppCupTable, PP_THEMES, PP_THEME, PP_STD, PP_STD_ALL, ppThemeCard, ppThemeIn, PP_HOME, ppHome, ppSaturnalia, ppCupTheme, ppDayTheme, ppOffer, ppThemeCards, ppMastery, ppThemeBits, ppThemeNew, ppThemeKeep, ppThemeRates, ppBestWorstTheme, ppRegionOk, ppRegions, ppFeats, PP_HONOURS, ppHonours, ppHonoursClean, ppHonoursNew, ppHonoursKeep, ppThemeTk, ppStats, ppMeetWhy, ppCanMeet, PP_MEET_WHY, ppRevengeWhy, PP_REVENGE_WHY, ppFriends, ppFriendsOut, ppFriendsPut, ppRankPlaces, ppLineId, PP_GATE, PP_BRASS, PP_LV_G, PP_VASE, PP_OLIVE, PP_CD_ALL, PP_WON_BY, ppWonBy, ppHas, PP_STUDIO_AT, PP_STUDIO_KINDS, PP_STUDIO, PP_TONES, PP_SEAL_TONES, PP_CD0, PP_PACK_BACKS, ppPackBack, PP_WINS, ppWinScene, ppCdClean, ppCd, ppCdCheck, ppUnlocksAt, ppUnlocked, ppStudioLv, PP_CRATE_SEASON, PP_CRATES, PP_CRATE_ALL, PP_CRATE_IDS, ppCrateBits, ppCrateIds, ppCrateNew, ppCrateKeep, PP_RUNGS, PP_RUNG_IDS, ppRungs, ppRungIds, ppFirstGate, ppOliveCrown, ppRungNew, ppRungKeep, PP_CLUB_RUNGS, PP_CLUB_IDS, ppClubIds, ppClubRise, ppClubGold, ppInitials, ppBackSvg, ppPackBackSvg, ppSealSvg, PP_TUTOR, ppTutor});
+return Object.freeze({PP, PP_GROUPS, PP_GROUP_NAME, PP_TOP, PP_VICTOR, PP_GROUP_SEALS, PP_FEAT, PP_FEAT_ALL, PP_MID_WON, PP_MID_GOLD, PP_HO_LAPIS, PP_HO_ALL, PP_STATS, PP_G, PP_MOST, PP_LEAST, PP_MID, PP_STAT_NAME, PP_FIGS, PP_DECK, PP_MAX, ppMax, PP_UNIT, ppFigs, ppNums, ppWeek, ppWeekStart, ppSeasonStart, ppSeasonEnd, ppSeason, ppDay, ppOpen, ppCard, ppOff, ppBull, ppKind, ppRng, ppShuffle, ppHand, ppVal, ppTake, ppGap, ppStrength, ppAuto, ppPicks, ppResolve, ppGroup, ppToNext, PP_RUNG_TOP, ppRung, ppRungName, PP_PLACE, ppPlace, ppGain, ppLoss, ppChallenge, ppLapisUp, ppRecord, ppRoll, ppToday, ppAfterNoon, ppTickets, ppMoreAt, ppMoreText, ppDrawTurn, ppPotOpen, ppPotAdd, ppCashIn, ppSwapsLeft, ppSettle, ppDayStat, ppStatGroups, ppStatAdd, ppCardTally, ppFoeTally, ppWhy, ppNearest, ppCardRates, ppBestWorst, ppNemesis, ppStrengths, ppCupTable, PP_THEMES, PP_THEME, PP_STD, PP_STD_ALL, PP_MIDS, ppThemeCard, ppThemeIn, PP_HOME, ppHome, ppSaturnalia, ppIdes, ppCupTheme, ppDayTheme, ppMidWay, ppOffer, ppThemeCards, ppMastery, ppThemeBits, ppThemeNew, ppThemeKeep, ppThemeRates, ppBestWorstTheme, ppRegionOk, ppRegions, ppFeats, ppMidBits, PP_HO_TOP, PP_HONOURS, ppHonours, ppHonoursClean, ppHonoursNew, ppHonoursKeep, ppThemeTk, ppStats, ppAverage, ppMeetWhy, ppCanMeet, PP_MEET_WHY, ppRevengeWhy, PP_REVENGE_WHY, ppFriends, ppFriendsOut, ppFriendsPut, ppRankPlaces, ppLineId, PP_GATE, PP_BRASS, PP_LV_G, PP_VASE, PP_OLIVE, PP_CD_ALL, PP_WON_BY, ppWonBy, ppHas, PP_STUDIO_AT, PP_STUDIO_KINDS, PP_STUDIO, PP_TONES, PP_SEAL_TONES, PP_CD0, PP_PACK_BACKS, ppPackBack, PP_WINS, ppWinScene, ppCdClean, ppCd, ppCdCheck, ppUnlocksAt, ppUnlocked, ppStudioLv, PP_CRATE_SEASON, PP_CRATES, PP_CRATE_ALL, PP_CRATE_IDS, ppCrateBits, ppCrateIds, ppCrateNew, ppCrateKeep, PP_RUNGS, PP_RUNG_IDS, ppRungs, ppRungIds, ppFirstGate, ppOliveCrown, ppRungNew, ppRungKeep, PP_CLUB_RUNGS, PP_CLUB_IDS, ppClubIds, ppClubOld, ppClubRise, ppClubGold, ppInitials, ppBackSvg, ppPackBackSvg, ppSealSvg, PP_TUTOR, ppTutor});
 };

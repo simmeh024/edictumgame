@@ -33,7 +33,7 @@ const check = (name, ok, info) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function until(f, ms = 9000) { const t = Date.now(); for (;;) { let v; try { v = await f(); } catch (e) { v = false; } if (v || Date.now() - t > ms) return v; await sleep(120); } }
 const T = (y, m, d, h = 0, mi = 0) => new Date(y, m, d, h, mi).getTime();
-const ON = ['founder', 'winterpack', 'sparpack', 'beastpack', 'sailpack', 'afripack', 'mayapack', 'idpack', 'orpack', 'tulippack', 'cartopack', 'cbpack', 'embpack', 'sagapack', 'retropack', 'medpack', 'floatpack', 'banqpack'];
+const ON = ['founder', 'winterpack', 'sparpack', 'beastpack', 'sailpack', 'afripack', 'mayapack', 'idpack', 'orpack', 'tulippack', 'cartopack', 'cbpack', 'embpack', 'sagapack', 'retropack', 'medpack', 'floatpack', 'banqpack', 'glasspack'];
 const PACKS = ON.length - 1;
 
 async function start({ vp, theme, motion = 'no-preference', linked, at }) {
