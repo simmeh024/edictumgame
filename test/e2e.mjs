@@ -789,7 +789,7 @@ check('an attack from the war map is rolled by the referee, and a victory takes 
 const army = await ownerFields('armies/' + uidA);
 check('the referee keeps the battles and the army’s readiness', army.n && Number(army.n.integerValue) === fights && Number(army.r.integerValue) === 15 - fights, JSON.stringify(army));
 const own = await A.evaluate(c => { const e = (G.S.nation.conq || []).find(x => x.c === c); return e ? { e, ok: G.REF.ok.get(G.refK(G.myId(), e)), ready: G.readiness(G.S.nation, Date.now()).r } : null; }, won);
-check('the conquest carries the server’s time and the referee’s seal', own && typeof own.e.s === 'string' && own.e.s.length > 80 && typeof own.e.s2 === 'string' && own.e.s2.length > 80 && own.e.d === war.npc && own.ok === true && own.ready === 14 - fights, JSON.stringify(own));
+check('the conquest carries the server’s time and the referee’s seal', own && own.e.s === undefined && typeof own.e.s2 === 'string' && own.e.s2.length > 80 && own.e.d === war.npc && own.ok === true && own.ready === 14 - fights, JSON.stringify(own));
 check('and another player’s game counts it, having checked the seal', won != null && await until(() => B.evaluate(([c, a]) => { const T = G.territory(); return T.owner[c] === T.byId[a]; }, [won, uidA]), 20000));
 // the conquest's seal, copied onto hexes it was not made for below; with no victory there is none, and those checks fail
 const sealed = own ? own.e : {};

@@ -920,7 +920,7 @@ NORM_HOOKS.push((n,d)=>{
   /* the overrule: when it was made, never later than now, so a forged record cannot hold the ceiling up for ever */
   if(ok(d.wwo)&&d.wwo<=now+60000)n.wwo=d.wwo;
   if(ok(d.pwl))n.pwl=Math.min(0.2,d.pwl);
-  if(Array.isArray(d.raid)&&d.cv===MAP_VER){const r=d.raid.filter(e=>e&&Number.isInteger(e.c)&&e.c>=0&&e.c<MAP.N&&ok(e.t)&&typeof e.d==='string'&&e.d.length<=128&&now-e.t<30*DAY).slice(-60).map(e=>{const o={c:e.c,t:e.t,d:e.d};if(typeof e.s==='string'&&e.s.length<=100)o.s=e.s;if(typeof e.s2==='string'&&e.s2.length<=100)o.s2=e.s2;if(typeof e.w==='string'&&e.w.length<=60)o.w=e.w;return o;});if(r.length)n.raid=r;}
+  if(Array.isArray(d.raid)&&d.cv===MAP_VER){const r=d.raid.filter(e=>e&&Number.isInteger(e.c)&&e.c>=0&&e.c<MAP.N&&ok(e.t)&&typeof e.d==='string'&&e.d.length<=128&&now-e.t<30*DAY).slice(-60).map(e=>{const o={c:e.c,t:e.t,d:e.d};if(typeof e.s==='string'&&e.s.length<=100)o.s=e.s;if(typeof e.s2==='string'&&e.s2.length<=100)o.s2=e.s2;if(typeof e.w==='string'&&e.w.length<=60)o.w=e.w;if(e.ok===1)o.ok=1;return o;});if(r.length)n.raid=r;}
   if(d.fel&&typeof d.fel==='object'&&ok(d.fel.ft)){const s=(v,k)=>String(v||'').slice(0,k);n.fel={ft:d.fel.ft,by:s(d.fel.by,128),bn:s(d.fel.bn,40),nm:s(d.fel.nm,40),cap:s(d.fel.cap,40),reg:s(d.fel.reg,40),df:+d.fel.df||0};}
   if(d.wmb&&ok(d.wmb.u)&&d.wmb.u>now)n.wmb={v:clamp(Math.round(+d.wmb.v||0),-20,20),u:d.wmb.u};
   if(ok(d.wed))n.wed=d.wed;
