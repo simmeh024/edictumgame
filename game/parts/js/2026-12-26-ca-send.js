@@ -15,7 +15,7 @@
 const CSN={q:new Map(),c:-1,div:'',part:'',mv:false,busy:'',msg:'',asked:0};
 /* the water hexes under this nation's sea tunnels, as the server counts them (functions/ca-march.js marchTunnels) */
 function csnTunnels(now){const s=new Set();try{for(const V of jvList(myId()))if(V.k==='tunnel'&&jvLive(V,now)&&Array.isArray(V.path))for(const c of V.path)if(MAP.T[c]<2)s.add(c);}catch(e){}return s;}
-LZ_API.casend=()=>({S,CSN,CDV,CMR,CAB,CPW_TITLES,MAP,MAP_T0,esc,list,toast,caCfg,cabMine,lzMod,pol,regMs,fmtWait,peaceWhen,placePhrase,territory,cityState,myId,warWith,sameAlliance,conqCap,wrAttackWhy,wrSafeUntil,casHere,cundHold,cundAsk,cpwTitle,cmrDue,updateMapPanel,redrawMaps,tunnels:csnTunnels});
+LZ_API.casend=()=>({S,CSN,CDV,CMR,CAB,CPW_TITLES,MAP,MAP_T0,esc,list,toast,caCfg,lzMod,pol,regMs,fmtWait,peaceWhen,territory,cityState,myId,warWith,sameAlliance,conqCap,wrAttackWhy,wrSafeUntil,casHere,cundHold,cundAsk,cmrDue,updateMapPanel,redrawMaps,tunnels:csnTunnels});
 const csnHere=()=>caHere('ca1')&&cabActs()&&!!S.nation&&!!S.uid&&S.mode==='world'&&cellOf(S.nation.loc)>=0&&!!(CDV.army&&CDV.army.div&&Object.keys(CDV.army.div).length);
 /* the page once it is here, with the rules it goes by; asked for together, and the panel is drawn again as each arrives */
 const csnMod=()=>{const l=['casend','camarchcore','cadivcore','careadycore','cadivs'].map(k=>lzMod(k));return l.every(Boolean)?l[0]:null;};

@@ -12,7 +12,7 @@
    The part that hooks it in is game/parts/js/2026-12-26-ca-send.js, and G is what it lends this file. */
 (window.EdictumLazy || (window.EdictumLazy = {})).casend = function (G) {
   'use strict';
-  const { S, CSN, CDV, CMR, CAB, CPW_TITLES, MAP, MAP_T0, esc, list, toast, caCfg, lzMod, pol, regMs, fmtWait, peaceWhen, placePhrase, territory, cityState, myId, warWith, sameAlliance, conqCap, wrAttackWhy, wrSafeUntil, casHere, cundHold, cundAsk, cpwTitle, cmrDue, updateMapPanel, redrawMaps, tunnels } = G;
+  const { S, CSN, CDV, CMR, CAB, CPW_TITLES, MAP, MAP_T0, esc, list, toast, caCfg, lzMod, pol, regMs, fmtWait, peaceWhen, territory, cityState, myId, warWith, sameAlliance, conqCap, wrAttackWhy, wrSafeUntil, casHere, cundHold, cundAsk, cmrDue, updateMapPanel, redrawMaps, tunnels } = G;
   const X = () => lzMod('camarchcore'), K = () => lzMod('cadivcore'), R = () => lzMod('careadycore'), U = () => lzMod('cadivs');
   const fin = x => typeof x === 'number' && Number.isFinite(x);
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
