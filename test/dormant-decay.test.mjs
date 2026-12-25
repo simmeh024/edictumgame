@@ -234,7 +234,8 @@ test('the referee and the servers use the same rules: take-over, battles, revolt
   assert.match(read('home.js'),/const since = dormSince\(now\);/);
   assert.match(readFileSync(new URL('../firestore.rules',import.meta.url),'utf8'),/match \/fadeHold\/\{uid\} \{ allow read: if true; \}/);
   assert.match(code,/if\(e\.w==='~abandoned'\|\|e\.w==='~fade'\)\{if\(e\.d!==vid\)continue;\}/,'the map takes a ~fade conquest without a war');
-  assert.match(code,/const L=lap\.size\?lap\.get\(e\.c\):null;if\(L&&\(L\.id===e\.o\|\|e\.t<L\.t-6e4\)\)continue;/,'territory: a lapsed claim holds nothing, and a claim from before the lapse never counts');
+  /* what a lapse takes, and from whom, is played out in test/fading-land.test.mjs */
+  assert.match(code,/const l=lapDue\(e\.c,e\.t\);if\(l\)\{if\(l\.id===e\.o\)continue;/,'territory: a lapsed claim holds nothing');
   assert.match(code,/if\(fadeTk\.size\)\{const F=fadeTk\.get\(e\.c\);if\(F&&F\.o!==e\.o&&e\.t>F\.t\)continue;\}/,'territory: a claim made after a take-over does not count');
   assert.match(code,/else if\(e\.t>=FIX_EPOCH&&cur<0&&e\.w==='~fade'&&fadeTk\.size/,'territory: a take-over stands after its old holder lets the hex lapse');
 });
