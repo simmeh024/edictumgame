@@ -12,9 +12,10 @@ const doc = async uid => {
   return r.status === 200 ? { f: r.body.fields, rev: Number(r.body.fields.rev.integerValue), rec: JSON.parse(fieldsText(r.body.fields)) } : null;
 };
 const mines = rec => (rec.cities || []).flatMap(c => c.b || []).filter(b => b.k === 'goldmine').length;
+/* the nation is on the server and its saves have stopped: the same revision for 3 s (on a busy machine the first takes a while) */
 async function quiet(uid) {
   let last = -1, same = 0;
-  await until(async () => { const s = await doc(uid), r = s ? s.rev : -1; same = r === last ? same + 1 : 0; last = r; return same >= 6; }, 40000, 500);
+  await until(async () => { const s = await doc(uid), r = s ? s.rev : -1; same = r >= 0 && r === last ? same + 1 : 0; last = r; return same >= 6; }, 60000, 500);
 }
 
 /* the older build: this one's script without the Gold Mine and without a word about bv */
