@@ -13,6 +13,7 @@
 //   python3 build.py
 //   node test/anthem-page.mjs
 // It serves public/ itself, so the game runs in its local mode (no emulators).
+import { vote } from './vote.mjs';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -79,17 +80,16 @@ async function run(theme, viewport, tag) {
   await page.click('#cz-studios .cz-stc-anthem');
   check(`${tag}: the locked card opens the edict`, !!await until(() => page.$('.paper.edict .edict-an')));
   const ed = await G(() => { const p = document.querySelector('.paper.edict'); return { h: p.querySelector('.h1').textContent, q: p.querySelector('.issue-q').textContent, o: [...document.querySelectorAll('.opts [data-act="answer"]')].map(x => x.closest('.opt').textContent),
-    top: getComputedStyle(p).borderTopColor, btn: getComputedStyle(document.querySelector('.opts [data-act="answer"]')).backgroundColor }; });
+    k: getComputedStyle(p).getPropertyValue('--k').trim() }; });
   check(`${tag}: “The Sound of a Nation”, filled in, three answers`, ed.h === 'The Sound of a Nation' && !/\{/.test(ed.q + ed.o.join('')) && /National Academy of Music/.test(ed.q) && /needs an anthem/.test(ed.q) && ed.o.length === 3, ed);
-  const blue = theme === 'dark' ? 'rgb(127, 158, 242)' : 'rgb(29, 58, 138)';
-  check(`${tag}: printed in royal blue, its answers too`, ed.top === blue && ed.btn === blue, ed);
+  check(`${tag}: printed in royal blue`, ed.k === (theme === 'dark' ? '#7f9ef2' : '#1d3a8a'), ed);
   check(`${tag}: no sideways scrolling on the edict`, !await wide());
   await sleep(1500); await page.screenshot({ path: path.join(OUT, `anthem-edict-${tag}.png`), fullPage: true });
   /* the desktop answers for the people's folk tune, the phone for the army's march: either opens the Studio in its style */
   const pick = theme === 'dark' ? 2 : 1, want = ['orchestral', 'folk', 'march'][pick];
   for (let k = 0; k < 3; k++) {
-    const b = await page.$(`.opts [data-act="answer"][data-o="${pick}"]`); if (!b) break;
-    await b.click(); if (await until(() => G(() => !!window.__game.S.nation.anthU), 2000)) break;
+    if (!await page.$(`.opts [data-act="answer"][data-o="${pick}"]`)) break;
+    await vote(page, 'an-academy', pick); if (await until(() => G(() => !!window.__game.S.nation.anthU), 2000)) break;
   }
   check(`${tag}: the answer opens the Studio for good (anthU), keeping its style (anthP)`, await page.evaluate(p => window.__game.S.nation.anthU > 0 && window.__game.S.nation.anthP === p && window.EDICTUM_PROBE.AN().anOpen(window.__game.S.nation), pick));
   check(`${tag}: the edict does not come again`, await G(() => { const P = window.EDICTUM_PROBE.AN(), n = window.__game.S.nation; return P.anDue(n, Date.now() + 40 * 864e5) === null; }));

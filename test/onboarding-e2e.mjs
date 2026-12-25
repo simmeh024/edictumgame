@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { vote } from './vote.mjs';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {OUT,PROJECT,FS_HOST,BASE,check,finish,sleep,until,player,open,found,nav,czSection,localNation,nationDoc,clearEmulators,errors,flagStudio,closeFlagStudio} from './lib.mjs';
@@ -123,7 +124,7 @@ const B=await player('new player phone',{vp:{width:390,height:844},recovery:true
 await B.waitForSelector('#ed-recovery-code',{timeout:25000});await B.click('[data-ed="recovery-saved"]');
 check('a kingdom’s first edict reads as a kingdom’s, and fits a phone',(await B.locator('.edict .h1').textContent())==='Where Shall the Throne Be Set Down?'&&/Privy Council/.test(await B.locator('.edict .form-code').textContent())&&await B.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
 await hideToast(B);await B.screenshot({path:OUT+'/founding-edict-390.png'});await showToast(B);
-await B.click('[data-act="answer"][data-id="fd-settle"][data-o="2"]');await B.waitForSelector('.result');await until(()=>placed(B));await B.click('.result [data-act="go"][data-v="map"]');
+await vote(B,'fd-settle',2);await B.waitForSelector('.result');await until(()=>placed(B));await B.click('.result [data-act="go"][data-v="map"]');
 check('on a phone the land card fits the screen',await B.locator('#lc-coach').isVisible()&&/(Tap|Click) any hex/.test(await B.locator('#lc-coach').textContent())&&await B.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
 await B.evaluate(()=>document.querySelector('#toast')?.style.setProperty('visibility','hidden'));await B.screenshot({path:OUT+'/first-land-390.png'});await B.evaluate(()=>document.querySelector('#toast')?.style.removeProperty('visibility'));
 await B.click('#lc-coach [data-act="lc-coach-x"]');

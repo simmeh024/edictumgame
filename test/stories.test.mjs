@@ -75,7 +75,7 @@ test('a story told by delivery: not there before its first letter, then the next
 test('Christmas on Willow Street follows the season', () => {
   const at = o => game({ xmPhase: () => 'open', ...o }).estChristmas({});
   assert.equal(game().estChristmas({}), null, 'not before it');
-  assert.equal(at({ xmArrived: () => 4 }).nx, 'Four letters are waiting for you'); assert.equal(at({ xmArrived: () => 5, xmCount: () => 4 }).nx, 'A letter is waiting for you');
+  assert.equal(at({ xmArrived: () => 4 }).nx, '4 letters are waiting for you'); assert.equal(at({ xmArrived: () => 5, xmCount: () => 4 }).nx, 'A letter is waiting for you');
   assert.equal(at({ xmArrived: () => 5, xmCount: () => 5 }).nx, 'Letter 6 arrives tomorrow'); assert.equal(at({ xmCount: () => 25, xmArrived: () => 25 }).st, 'fin');
   assert.equal(game({ xmPhase: () => 'closed' }).estChristmas({}), null, 'nor after it, for who read none');
 });

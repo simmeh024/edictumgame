@@ -76,7 +76,7 @@ await A.screenshot({path:OUT+'/willow-letter-1280.png',fullPage:true});
 /* the phone goes offline and answers too; the desktop's answer is saved first, so the phone's is refused */
 await B.ctx.setOffline(true);
 await tap(A,'[data-act="answer"][data-id="ws-2"][data-o="0"]');await A.waitForSelector('.ws-out');await saved(A);
-await tap(B,'[data-act="answer"][data-id="ws-2"][data-o="2"]');await sleep(300);
+await tap(B,'.ed-bar [data-act="ed-pick"][data-o="2"]');await tap(B,'.ed-bar [data-act="answer"][data-id="ws-2"]');await sleep(300);
 check('offline, the phone resolves its own copy',(await ws(B)).c.length===2&&(await ws(B)).c[1].o===2);
 await B.ctx.setOffline(false);await B.evaluate(()=>window.dispatchEvent(new Event('online')));
 check('back online, the stale answer is refused and the saved one loaded',await until(async()=>{const x=await ws(B);return x.c.length===2&&x.c[1].o===0;},25000),JSON.stringify((await ws(B)).c));

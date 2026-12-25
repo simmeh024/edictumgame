@@ -8,6 +8,7 @@
 //   python3 build.py
 //   node test/research.mjs
 // It serves public/ itself, so the game runs in its local mode (no emulators).
+import { vote } from './vote.mjs';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -58,7 +59,7 @@ async function start(theme, viewport) {
       await page.evaluate(id => { const S = window.__game.S; S.openIssue = id; window.__game.render(); }, id);
       if (await until(() => page.$(`[data-act="answer"][data-id="${id}"]`), 2000)) break;
     }
-    await page.click(`[data-act="answer"][data-id="${id}"][data-o="${o}"]`);
+    await vote(page, id, o);
     await until(() => page.evaluate(id => (window.__game.S.nation.answered || []).some(a => a.id === id), id));
   };
   const R = () => page.evaluate(() => { const n = window.__game.S.nation, p = n.nrp; return p ? JSON.parse(JSON.stringify(p)) : null; });
@@ -336,6 +337,7 @@ try {
     const k3 = await page.evaluate(() => { const c = window.__game.rs.rsLabSites(window.__game.S.nation); return [1, 2, 0].find(k => c[k] >= 0); });
     await t.answer('rs-discovery', k3);
     await t.edit((n, now, G) => { const o = n.nrp.o; n.nrp.c = G.rs.rsLabSites(n)[o]; n.nrp.o = o; n.nrp.rg = n.reg; n.nrp.nm = 'Lab'; n.nrp.dn = 'Dr. Day'; n.nrp.st = 5; n.nrp.i = now - 1000; n.nrp.ra = now - 1000; n.nrp.re = 40; n.nrp.gr = 'f'; });
+    await sleep(400); t.art.length = 0;/* some of these pictures are edicts' too (docs/edict-pictures.md): count from here */
     for (const tab of ['research', 'research/tree', 'research/lab', 'research/coop', 'research/record']) {
       await t.go(tab);
       const w = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));

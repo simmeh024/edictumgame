@@ -6,6 +6,7 @@
 //   node test/space-gate.mjs
 // It serves public/ itself, so the game runs in its local mode (no emulators), and drives the nation through the test
 // probe. Screenshots go to test/out/.
+import { vote } from './vote.mjs';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -201,8 +202,8 @@ try {
     await until(() => page.$('.issue-card[data-id="mc-pre"]'));
     check(P + 'the gold card', allGold(await goldOf(page, '.issue-item:has([data-id="mc-pre"])')));
     await page.click('.issue-card[data-id="mc-pre"]');
-    await page.waitForSelector('[data-act="answer"][data-id="mc-pre"][data-o="2"]');
-    await page.evaluate(() => document.querySelector('[data-act="answer"][data-id="mc-pre"][data-o="2"]').click());
+    await page.waitForSelector('.paper.edict');
+    await vote(page, 'mc-pre', 2);
     await until(() => page.$('.spx-out'));
     check(P + 'the result names Flight Operations', /Flight Operations/.test(await page.$eval('.spx-out', e => e.textContent)));
     await page.evaluate(() => { window.__slowUntil = performance.now() + 250; document.querySelector('.spx-out [data-act="go"][data-v="space"]').click(); });

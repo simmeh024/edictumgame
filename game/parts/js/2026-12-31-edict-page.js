@@ -191,7 +191,7 @@ function estChristmas(n){
   const arr=xmArrived(t),k=arr-d,last=xmRec(n).reduce((m,x)=>Math.max(m,x.t||0),0);
   return estRow({id:'christmas',t:'Christmas on Willow Street',tc:'xmas',w:'Letter',kind:'An Advent calendar of twenty-five letters',N:XM_EV.days,n:d,pic:'r/x-winter-quarters',page:'christmas',t0:last,
     st:ph==='closed'||d>=XM_EV.days?'fin':k>0||ph==='pre'&&!xmAns(n,0)?'wait':'soon',at:ph==='pre'?XM_EV.start:XM_EV.start+arr*DAY,
-    nx:ph==='pre'?(xmAns(n,0)?'Letter 1 arrives on 1 December':'A letter is waiting for you'):k>0?(k===1?'A letter is waiting for you':`${cap1(estN(k))} letters are waiting for you`):`Letter ${d+1} arrives tomorrow`});
+    nx:ph==='pre'?(xmAns(n,0)?'Letter 1 arrives on 1 December':'A letter is waiting for you'):k>0?(k===1?'A letter is waiting for you':`${k} letters are waiting for you`):`Letter ${d+1} arrives tomorrow`});
 }
 function estCases(n){
   if(OBS||PV)return [];let t=0;try{t=shopNow();if(!shopMember(t))return [];}catch(e){return [];}
@@ -279,7 +279,7 @@ function estPage(n,q,pic,now){
   <ol class="est-tl">${q.pre?`<li><span class="est-nb">${q.pre>1?'1–'+q.pre:1}</span><div><p class="muted">${q.pre>1?`${cap1(w)}s 1 to ${q.pre} were`:`${cap1(w)} 1 was`} decided before this record began.</p></div></li>`:''}
   ${q.done.map(c=>`<li><span class="est-nb">${c.k}</span><div><h2>${esc(c.t)}</h2>${c.fx?`<p class="est-last">${esc(c.fx)}</p>`:''}</div>${gift(c.gift)}</li>`).join('')}
   ${q.st==='wait'?`<li><span class="est-nb now">${d+1}</span><div>${q.nt?`<h2>${esc(q.nt)}</h2>`:''}<p class="est-nx wait">${esc(q.nx)}</p>${estRead(q)}</div>${gift(q.ng,'Next gift: ')}</li>`:q.st==='soon'?`<li class="to"><span class="est-nb no">${d+1}</span><div><p class="est-nx">${esc(q.nx)}</p></div>${gift(q.ng,'Next gift: ')}</li>`:''}
-  ${q.st!=='fin'&&rest>0?`<li class="to"><span class="est-nb no">+${rest}</span><div><p class="muted">${rest===1?`One more ${w}`:`${cap1(estN(rest))} more ${w}s`} to come</p></div></li>`:''}</ol>${acts}
+  ${q.st!=='fin'&&rest>0?`<li class="to"><span class="est-nb no">+${rest}</span><div><p class="muted">${rest===1?`One more ${w}`:`${rest} more ${w}s`} to come</p></div></li>`:''}</ol>${acts}
   ${q.st==='fin'?`<p class="est-end">Finished${q.t0?` on ${esc(fmtDate(q.t0))}`:''}.${q.keep?` Yours to keep: ${esc(q.keep)}.`:''}</p>`:''}</article>`;
 }
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.EST=()=>({ISSUES,ISSUE_BY_ID,EDP,edDesk,edTc,edSay,edBar,estChains,estAll,estChain,estTold,wsNext});}catch(e){}

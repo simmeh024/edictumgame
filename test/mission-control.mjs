@@ -5,6 +5,7 @@
 //   node test/mission-control.mjs
 // It serves public/ itself, so the game runs in its local mode (no emulators), and drives the nation through the test
 // probe. Screenshots go to test/out/.
+import { vote } from './vote.mjs';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -189,7 +190,7 @@ try {
     check(`${tag}: the opened letter has the same gold border`, allGold(g2), g2);
     check(`${tag}: Dr. Okafor’s letter, with the test flight that already flew`, await p.evaluate(() => { const t = document.querySelector('.mc-letter').innerText; return /Okafor/.test(t) && /Fisheries/.test(t) && /camera test/.test(t); }));
     await p.screenshot({ path: path.join(OUT, `mission-control-letter-${tag}.png`) });
-    await p.click('[data-act="answer"][data-id="mc-1"][data-o="0"]');
+    await vote(p, 'mc-1', 0);
     await until(() => p.$('.paper.result.mc-paper'));
     check(`${tag}: the answer: gold border, and what came of it from Mission Control`, allGold(await goldOf(p, '.paper.result.mc-paper')) && await p.evaluate(() => !!document.querySelector('.mc-out p')));
     check(`${tag}: the sponsor is recorded`, await p.evaluate(() => { const r = window.__game.S.nation.mc.c[0]; return r && r.o === 0 && !!r.sn; }));

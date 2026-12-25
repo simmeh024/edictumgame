@@ -110,6 +110,9 @@ async function desktop() {
   await page.evaluate(() => { const G = window.__game, n = G.clone(G.S.nation); n.inbox = []; n.issueClock = Date.now(); n.gr = { s: 10, t: Date.now(), o: '0101010101' }; G.commit(n); location.hash = '#edicts'; });
   await until(() => page.evaluate(() => window.__game.S.view === 'issues')); await sleep(200);
   const E = await page.evaluate(() => ({ left: window.__game.S.nation.inbox.length, clear: !!document.querySelector('.ed-clear'), first: !!document.querySelector('.is-top') })); check(`${tag}: a desk without edicts says so`, E.clear !== E.first, E);
+  await sleep(800); await page.reload(); await page.waitForFunction(() => window.__game && window.__game.S.nation && window.EDICTUM_PROBE.EST);
+  const K = await page.evaluate(() => { const c = (window.__game.S.nation.sto || {}).c || {}; return [(c['ch-king-1'] || {}).o, (c['ch-river-1'] || {}).o]; });
+  check(`${tag}: and the stories are still there after the page is loaded again`, K[0] === '01010' && K[1] === '010', K);
   /* nothing to look at for a player who wants none: the high-contrast colours have no drawings */
   await page.evaluate(() => { document.documentElement.dataset.contrast = 'high'; }); check(`${tag}: in high contrast there are no drawings`, await page.evaluate(() => [...document.querySelectorAll('.ed-pic')].every(p => !p.offsetParent)));
   check(`${tag}: no page errors`, !X.errors.length, X.errors); await X.ctx.close();
