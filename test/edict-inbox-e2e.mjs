@@ -34,7 +34,9 @@ check('inbox states and recap data remain in private save',!((await nationDoc(ui
 await B.click('.issue-card[data-id="robots"]');await B.click('[data-act="edict-pin"][data-id="robots"]');await saved(B);await B.click('[data-act="close-issue"]');
 check('idle desktop receives the phone pin without reload',await until(async()=>await A.locator('.is-pinned').count()===2,15000));
 check('phone has no horizontal overflow',await B.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-check('phone pin buttons meet 44px touch targets',await B.locator('.edict-pin:visible').evaluateAll(bs=>bs.length>0&&bs.every(b=>b.getBoundingClientRect().width>=44&&b.getBoundingClientRect().height>=44)));
+/* the list is drawn again as the edict closes: looked at until it stands still, and the sizes said when it does not do */
+const pins=()=>B.locator('.edict-pin:visible').evaluateAll(bs=>bs.map(b=>{const r=b.getBoundingClientRect();return [b.dataset.id,r.width,r.height];}));
+check('phone pin buttons meet 44px touch targets',await until(async()=>{const l=await pins();return l.length>0&&l.every(([,w,h])=>w>=44&&h>=44);},8000),JSON.stringify(await pins()));
 for(const p of [A,B])await p.evaluate(()=>{document.activeElement?.blur();window.scrollTo(0,0);});
 await B.screenshot({path:OUT+'/edict-inbox-390.png'});
 await A.screenshot({path:OUT+'/edict-inbox-1280.png',fullPage:true});
