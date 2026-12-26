@@ -718,7 +718,7 @@ function clubSealHTML(n,t){
 /* free play beside the Club, at a glance */
 function clubCompare(){
   const no='<span aria-hidden="true">—</span><span class="sr">Not included</span>';
-  const rows=[['Waiting edicts on your desk','5','10'],['Works waiting in the construction queue','5','8'],['How often edicts arrive','The pace you choose','The same pace'],
+  const rows=[['Waiting edicts on your desk','5','10'],['Works waiting in the construction queue','5','The same: 5'],['How often edicts arrive','The pace you choose','The same pace'],
     ['Rank-ups in Par Pari','A reward at each','A second reward at each, kept for good'],['The Club’s collection','Try it on in Customise','One piece a month, kept for good'],['A Chancery seal beside your name',no,'Wax, then brass, silver, gold and Grand'],
     ['Design presets',no,'5'],['Bureau of Statistics','Region trends, budget and flows','Also your own dashboard, records and weekly report'],
     ['National Chronicle',no,'12 months, to read, export or print'],['Chancery Cases',no,'A story each month, decided by you, and an epithet to keep'],['Club stationery for letters',no,'Crest paper and a gold seal'],['Your letter desk','Pins and five labels on conversations','Also your own labels, pinned letters and 12 templates'],['Your layout','Your own menu','Also your own order of the Overview, and a compact layout'],

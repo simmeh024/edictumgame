@@ -267,7 +267,7 @@ test('the bonus goes in the situation bucket, once, under its cap, and never to 
   const go = (surprise, o = {}) => FT.fightOut({ A: side('tanks', TANK, 60), D: side('infantry', RIFLE, 150), div: 'd1', cands: [{ div: 'd1', dug: false }], guard: [], where: { terrain: 'lowland', forest: false }, sea: false, C: Cx, roll: 0.5, surprise, ...o }), base = go(0), near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≈ ${b}`);
   near(go(0.2).att, base.att * 1.2); assert.equal(go(0.2).def, base.def); assert.ok(go(0.2).p > base.p); near(go(9).att, base.att * (1 + STAND_IN['battle.cap.situation']));
   near(go(0.2, { cands: [], guard: side('infantry', RIFLE, 20).divs.d1.units }).att, 1.2 * go(0, { cands: [], guard: side('infantry', RIFLE, 20).divs.d1.units }).att);
-  assert.match(read('functions/ca-fight.js'), /const att = \{ units: au, situation: surprise > 0 \? \[surprise\] : \[\], support/);
+  assert.match(read('functions/ca-fight.js'), /const att = \{ units, situation: surprise > 0 \? \[surprise\] : \[\], support/);
 });
 
 test('fought at arrival: the surprise raises the attack, is kept with the battle and told on the march; none once it is unset, seen, or not its first', async () => {

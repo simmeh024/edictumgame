@@ -65,7 +65,10 @@ test('the build reads the parts as written, with the default marked; the game fe
   assert.equal(strip(page), strip(gameSource()), 'only markers are added');
   assert.ok(AT_START.has(SECTION));
   const r = lazySplit(page.match(/<script>([\s\S]*)<\/script>\s*$/)[1]);
-  if (r.modules[SECTION]) assert.match(r.code, /\nLZ_API\.after=\(\)=>\(\{[^\n]*\}\);\nlzLoad\("after"\)\.catch\(\(\)=>\{\}\);\n/);
+  if (r.modules[SECTION]) {
+    assert.match(r.code, /\nconst LZ_API=[^\n]*\nLZ_API\.after=\(\)=>\(\{[^\n]*\}\);\n/);
+    assert.match(r.code, /\nlzLoad\("after"\)\.catch\(\(\)=>\{\}\);\n/);
+  }
   else assert.doesNotMatch(r.code, /lzLoad\("after"\)/);
   assert.doesNotMatch(r.code, /lzLoad\("staff"\)/, 'the staff pages still load when a staff tab asks');
 });

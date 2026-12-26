@@ -99,9 +99,12 @@ test('the stamp list lives in ppn, so the census ramp in ppr survives a save; an
 
 test('loading keeps each conquest\'s people and seal, within bounds', () => {
   const at = src.indexOf('  const conq=d.cv===MAP_VER'), line = src.slice(at, src.indexOf('\n', at));
-  const c = { MAP_VER: 6, MAP: { N: 1e6 }, NPC_SET: new Set(['npc1']) }; vm.createContext(c);
+  const c = { MAP_VER: 6, MAP: { N: 1e6 }, NPC_SET: new Set(['npc1']), refV2: e => e.t >= 100 }; vm.createContext(c);
   const out = vm.runInContext('(d=>{' + line.replace('const conq=', 'var conq=') + ';return conq;})', c)({ cv: 6, conq: [
-    { c: 5, t: 1, d: 'x', s: 's', s2: 't', pp: 6.36512345, s3: 'sig' }, { c: 6, t: 2, n: 'npc1', pp: 2 }, { c: 7, t: 3, pp: -1, s3: 'x'.repeat(300) }] });
+    { c: 5, t: 1, d: 'x', s: 's', s2: 't', pp: 6.36512345, s3: 'sig' }, { c: 6, t: 2, n: 'npc1', pp: 2 }, { c: 7, t: 3, pp: -1, s3: 'x'.repeat(300) },
+    { c: 8, t: 100, d: 'x', s: 's', s2: 't' }, { c: 9, t: 101, d: 'x', s: 's', s2: 'x'.repeat(300) }] });
   assert.equal(out[0].pp, 6.3651); assert.equal(out[0].s3, 'sig'); assert.equal(out[1].pp, 2);
   assert.equal(out[2].pp, undefined); assert.equal(out[2].s3, undefined);
+  /* the first seal goes once the second is the one that counts (docs/nation-size.md), and stays where it still does */
+  assert.equal(out[0].s, 's'); assert.equal(out[3].s, undefined); assert.equal(out[3].s2, 't'); assert.equal(out[4].s, 's', 'nor without a sound second one');
 });

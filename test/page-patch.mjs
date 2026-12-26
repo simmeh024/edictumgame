@@ -168,7 +168,7 @@ async function run(width) {
     /* another page is drawn whole */
     const other = await page.evaluate(async () => {
       const G = window.__game, S = G.S, side = document.querySelector('aside.side'), n0 = G.RPATCH.n;
-      S.view = 'help'; G.render(); await new Promise(r => setTimeout(r, 200));
+      await window.EDICTUM_PROBE.lazy().lzLoad('help'); S.view = 'help'; G.render(); await new Promise(r => setTimeout(r, 200));
       return { patched: G.RPATCH.n - n0, fresh: side !== document.querySelector('aside.side') };
     });
     check(`${width}px: going to another page draws it whole`, other.patched === 0 && other.fresh, JSON.stringify(other));

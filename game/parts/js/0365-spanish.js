@@ -3404,7 +3404,7 @@
 "two months free":"dos meses gratis",
 "Room for a busy desk, and a new piece every month":"Espacio para un escritorio lleno, y una pieza nueva cada mes",
 "edicts can wait on your desk, instead of 5":"edictos pueden esperar en su escritorio, en lugar de 5",
-"works in the construction queue, instead of 5":"obras en la cola de construcción, en lugar de 5",
+"design presets: save whole looks and switch between them":"plantillas de diseño: guarde looks completos y cambie de uno a otro",
 "piece of the collection each month, yours for good":"pieza de la colección cada mes, suya para siempre",
 "Preview the Club on your own nation":"Ver el Club en su propia nación",
 "Try the collection on in Customise":"Probar la colección en Personalizar",

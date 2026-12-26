@@ -114,6 +114,10 @@ protection.
 Marches (#825, docs/ca-marches.md) have their rules as `game/lazy/camarchcore.js`, written from the server's
 `functions/ca-march-core.js` by `node tools/ca-march-lazy.mjs`; the division cards and the map ask for it. On the World map
 (#836) they are drawn by `game/lazy/camarchmap.js`, asked for once the nation has a division or a march.
+The list of divisions that can go to a hex, with their odds (#826, docs/ca-odds.md), is `game/lazy/casend.js`, asked for once
+a nation with a division looks at a hex another player holds, or one of its own.
+Spies in the fog of war (#853, docs/ca-spies.md) are a part alone, `game/parts/js/2026-12-26-ca-spies.js`: the limit on hostile
+missions and the server's file on the Intelligence page.
 Orders for units (#819, docs/ca-orders.md) are two: `game/lazy/caordercore.js`, the rules, written from
 `functions/ca-order-core.js` by `node tools/ca-order-lazy.mjs`, and `game/lazy/caorders.js`, the section on the Cities page.
 Refits (#821, docs/ca-refits.md) are two as well: `game/lazy/carefitcore.js`, the rules, written from
@@ -166,7 +170,9 @@ VIEWS_EXT.atlas=()=>{const m=lzMod('atlas');if(m)return m.view();return lzWait('
   `game/parts/js/2026-12-11-reach-tester-tools.js`.
 - A lazy file is checked by the build (it must register under its own name) and by `test/lazy-pages.test.mjs`: every
   file parses on its own, every name the game lends to has a file and the other way round, and every name a file
-  takes from `G` is one the game lends. A page's own behaviour is tested from the file alone, with a stand-in `G`.
+  takes from `G` is one the game lends. It also reads each file for names that are neither its own, nor taken from `G`,
+  nor the browser's: such a name is "not defined" on the player's page, and only once the line that reads it runs. A
+  page's own behaviour is tested from the file alone, with a stand-in `G`.
 - A drawing (a picture, a big table of data) that only the page needs goes in the same file, or in `src/` as its own
   asset, as the Office's pictures do.
 
@@ -197,7 +203,8 @@ and, in a part's styles, `/*@lazy staff*/ … /*@lazy-end*/` around rules only t
   keeps a stand-in of the same name that draws the page from the file once it is in, and "Loading…" (`lzWait`) until
   then. A page marked so that something else in the game needs (or writes) fails the build, saying what.
 - **The file**, `assets/lazy-<name>.<hash>.js`: the moved statements as written, given the game's names they use as one
-  object read when it arrives (the lend, `LZ_API.<name>`, which the build writes at the end of the game); a name the
+  object read when it arrives (the lend, `LZ_API.<name>`, which the build writes just after `LZ_API` itself, since a page
+  that opens on `#help` is drawn before the script ends); a name the
   game assigns again as it runs is read through that object every time. Its styles go in with it, added to the page as
   it arrives. The build prints what moved: `build.py: lazy section staff: … statements …`.
 - **When it loads**: when a page draws one of its stand-ins, like any lazy page. The staff section also loads as soon as a
@@ -215,6 +222,21 @@ and, in a part's styles, `/*@lazy staff*/ … /*@lazy-end*/` around rules only t
   markers; the build checks that the markers are all it adds. Where a change goes (above) says when to opt out.
 
 Put `/*@lazy-view*/` on a line of its own: tests find a function by `\nfunction name(`.
+
+**How to play is such a section, `help`** (25 December 2026), and gathers itself. Its topics are added from some
+eighty places all over the parts (`HELP_EXT.push(…)`, `HELP_SUM.x=…`), so none of them is marked: the splitter knows the
+section by name (`GATHERS`), and a statement anywhere in the game that, as it starts, touches only the guide's own
+names goes into the guide's file with it, as do the functions only the guide uses. Write a topic as you always did,
+beside the feature it explains. Three things to know:
+
+- **A topic's text is a function that calls yours**: `body:n=>myHelp(n)`, not `body:myHelp`. Naming the function there
+  reads it as the game starts, and then it, the topic and the whole list stay in the game. The build's report lists such
+  statements (`stuck`), and `test/help-on-demand.test.mjs` fails on one, with its line.
+- **Code outside the guide that reads it waits for it**: `helpReady(then)` gives whether the guide is in, fetches it if
+  not, and calls `then` when it arrives. The "?" beside a page's title (`HELP_FOR`) and the game
+  words (`GLOSS`) stay in the game and need only the topic's title: `HELP_T.<key>='…'`, where it is not in `HELP_SECS`.
+- **The file is fetched** when How to play is opened, a link to a topic is followed, the game's search is opened, or a
+  chat shows a topic's card or `/help` is typed in it; an admin's Help queries that name a topic fetch it too.
 
 **A listener moves with no check**: nothing refers to it, so nothing keeps it. Keep a player's button out of a section:
 a handler that serves players and staff alike (Support's tickets, a link in a development post, the board's Reply as,

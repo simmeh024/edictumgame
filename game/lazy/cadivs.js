@@ -373,5 +373,5 @@
     }
   }
 
-  return { section, on, counts, layout, limits, targets, rdHTML, rdModsNow, raise, cmdHTML, promote, fieldHTML, orderHome };
+  return { section, on, counts, layout, limits, tables, targets, baseOf, rdVals, rdHTML, rdModsNow, raise, cmdHTML, promote, fieldHTML, orderHome };
 };

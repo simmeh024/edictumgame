@@ -248,7 +248,7 @@ try {
   check('curios on voyages go on display in Treasures of the Deep, and half the set brings 2 land credits', mus.want.every(id => mus.held.includes(id)) && mus.held.length === new Set([...mus.before, ...mus.want]).size && mus.before.length < 4 && mus.credits === 2, mus);
 
   /* the Help page */
-  check('How to play explains deep-sea finds', await S(page, () => { const H = window.__game.DS().help(); return !!H && /salvage ship/.test(H.body(window.__game.S.nation)) && /×2 gold/.test(H.body(window.__game.S.nation)); }));
+  check('How to play explains deep-sea finds', await S(page, async () => { await window.EDICTUM_PROBE.lazy().lzLoad('help'); const H = window.__game.DS().help(); return !!H && /salvage ship/.test(H.body(window.__game.S.nation)) && /×2 gold/.test(H.body(window.__game.S.nation)); }));
   check('no script errors', d.errors.length === 0, d.errors);
   await d.ctx.close();
 

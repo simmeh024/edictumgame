@@ -11,7 +11,7 @@
        the referee today's attacks; this page says so before they are tried (wrAttackWhy). The other side may attack at once;
      - the war wears this nation down undecl.weary times as fast (cundTimes: wrWarWeight, wwState);
      - it counts against its reputation (cundBlame: the label Aggressor, 0910-founding-draws-one-page.js).
-   cundAsk(id) is the one way in: the button uses it, and the map will when a march is sent from there (#826).
+   cundAsk(id) is the one way in: the button uses it, and the list of divisions for a hex on the map (#826).
    Dark: only where Citadel Ares 1 is on and its lever Casus belli is open (casHere). */
 /* go: the nation this one is declaring war on without a casus belli, until that has been done or stopped */
 const CUND={go:''};

@@ -76,7 +76,7 @@ function auditNation(n,raw,id,now,keep){
   /* people taken in by conquest or deals (ppg, people of the place) come on top of what a nation can have grown */
   if(n.pop>5*Math.pow(1.35,age)+3*age+1+(typeof ppAllow==='function'?ppAllow(n):0))why.push(`${fmtPop(n.pop)} people is more than a nation ${Math.floor(age)} days old can have grown.`);
   if(Array.isArray(n.conq)&&S.db){
-    const un=n.conq.filter(e=>e&&!e.n&&e.t>=REF_EPOCH&&typeof refSig(e)!=='string'),fk=n.conq.filter(e=>e&&!e.n&&typeof refSig(e)==='string'&&REF.ok.get(refK(id,e))===false);
+    const un=n.conq.filter(e=>e&&!e.n&&e.ok!==1&&e.t>=REF_EPOCH&&typeof refSig(e)!=='string'),fk=n.conq.filter(e=>e&&!e.n&&typeof refSig(e)==='string'&&REF.ok.get(refK(id,e))===false);
     if(un.length){why.push(refWhy(un.length,false));n.conq=n.conq.filter(e=>!un.includes(e));}
     if(fk.length)why.push(refWhy(fk.length,true));
   }
@@ -216,7 +216,8 @@ async function raceFetch(){
    referee's public key (referee/pub), so a battle cannot be rolled again by reloading the page, nor a
    conquest typed into a record. Seals are checked once each, in the background; a conquest with a seal
    counts until its check fails, one without never does. A computer nation's counterattack (e.n) is
-   recorded by the nation it hit and needs none. */
+   recorded by the nation it hit and needs none. The server checks a seal as its nation is saved and keeps
+   ok: 1 in its place, which nobody else can write (functions/conq-keep.js, docs/nation-size.md). */
 const REF_EPOCH=Number(window.EDICTUM_REF_EPOCH)||Date.UTC(2026,9,29),REF={key:undefined,keyAt:0,ok:new Map(),want:new Map(),busy:false};
 /* The first seal (s) names no defender, so odds the referee held to one nation's army could be spent on another's hex.
    Since SEAL2_AT a conquest counts only with the second seal (s2), over the defender too (d), and only where the hex
@@ -241,7 +242,7 @@ function refCell(e,reg,cv){
   const r=Math.floor(c/g.cols),k=c%g.cols;return k<g.oc&&r<g.or?r*g.oc+k:-1;
 }
 function sealed(src,e,n){
-  if(!S.db||!(e.t>=REF_EPOCH))return true;
+  if(!S.db||!(e.t>=REF_EPOCH)||e.ok===1)return true;
   if(typeof refSig(e)!=='string')return false;
   const k=refK(src,e),v=REF.ok.get(k);
   if(v===undefined&&!REF.want.has(k)){REF.want.set(k,{src,e,reg:n&&n.reg,cv:n&&n.cv});refSoon();}
@@ -816,7 +817,10 @@ function npcCounter(T,ni){
 }
 /* Conquests are ownership records, not a bounded activity log. Dropping the oldest one makes its land revert. The
    save's document-size check still refuses an oversized record instead of silently deleting territory. */
-function dedupeConq(arr){const m=new Map();for(const e of arr){m.delete(e.c);m.set(e.c,e);}return [...m.values()].sort((a,b)=>a.t-b.t);}
+/* a conquest since SEAL2_AT is checked by its second seal alone (refSig), so its first is not kept: 86 characters that do not
+   pack, a third of what a captured hex took in its nation's record (docs/nation-size.md). normalizeBase leaves it out as well */
+const conqLean=e=>{if(!e||!refV2(e)||typeof e.s!=='string'||typeof e.s2!=='string')return e;const {s,...r}=e;return r;};
+function dedupeConq(arr){const m=new Map();for(const e of arr){m.delete(e.c);m.set(e.c,conqLean(e));}return [...m.values()].sort((a,b)=>a.t-b.t);}
 /* In the shared world the referee rolls the dice (see the referee above): the attack waits for its answer,
    and a victory's conquest carries the server's time and the seal. In this browser alone it rolls here. */
 async function attack(){
@@ -1233,7 +1237,7 @@ function thrHTML(p,roll,label){
 }
 function dossierHTML(d){
   if(!d)return '';
-  return `<dl class="mp-dl"><div><dt>Army</dt><dd>${d.b.toLocaleString('en-US')} ${d.b===1?'brigade':'brigades'}</dd></div>${d.rd!=null?`<div><dt>Readiness</dt><dd>${d.rd} of ${d.mx}</dd></div>`:''}<div><dt>Defence spending</dt><dd>${d.dp}% of the budget</dd></div><div><dt>Alliance</dt><dd>${esc(d.al)}</dd></div><div><dt>Wars</dt><dd>${d.w}</dd></div><div><dt>Military policies</dt><dd>${d.wp.length?esc(d.wp.join(', ')):'None'}</dd></div></dl>`;
+  return `<dl class="mp-dl">${d.b!=null?`<div><dt>Army</dt><dd>${d.b.toLocaleString('en-US')} ${d.b===1?'brigade':'brigades'}</dd></div>`:''}${d.rd!=null?`<div><dt>Readiness</dt><dd>${d.rd} of ${d.mx}</dd></div>`:''}<div><dt>Defence spending</dt><dd>${d.dp}% of the budget</dd></div><div><dt>Alliance</dt><dd>${esc(d.al)}</dd></div><div><dt>Wars</dt><dd>${d.w}</dd></div><div><dt>Military policies</dt><dd>${d.wp.length?esc(d.wp.join(', ')):'None'}</dd></div></dl>`;
 }
 function reportHTML(r){
   const nm=esc(r.tn),eff=r.r+r.m,tg=findNation(r.tg);

@@ -168,7 +168,7 @@ export async function settle(p,good){
 // Existing suites exercise established nations; the onboarding suite keeps the new-player record.
 // Founding opens the map to claim the first land; these suites start from the Nation page, as before.
 export async function establish(p){await p.evaluate(()=>{if(!G.S.nation?.onb)return;const n=G.clone(G.S.nation);delete n.onb;G.commit(n);G.PG.saveSoon();G.render();});if(await p.evaluate(()=>G.S.view==='map'))await nav(p,'nation');}
-export const nav = async (p, v) => { await p.evaluate(v => document.querySelector(`.nav [data-v="${v}"]`).click(), v); await sleep(250); };
+export const nav = async (p, v) => { await p.evaluate(v => document.querySelector(`.nav [data-v="${v}"]`).click(), v); if (v === 'help') await p.waitForSelector('.help .help-sec'); /* the guide is a file of its own */ await sleep(250); };
 /* a page of the Diplomacy page: its group in the top row, then its own tab in the row under it (a group of one page has
    none). The tab ids (#dp-tab-<k>) stay, but only the open group's row shows */
 export async function dpTab(p, k) {
