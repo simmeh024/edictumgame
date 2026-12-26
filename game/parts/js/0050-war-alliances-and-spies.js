@@ -300,11 +300,21 @@ function readConquests(at){
   if(S.mode!=='local')for(const id of Object.keys(HIDN.w))if(id!==S.uid&&!S.world[id])add(id,HIDN.w[id]);
   if(at!=null){const keep=out.filter(e=>e.t<=at);out.length=0;out.push(...keep);}
   /* a hex claimed by two nations: the server's times decide (raceT) */
-  const by=new Map();for(const e of out)if(e.claim){const z=by.get(e.c);if(z)z.add(e.src);else by.set(e.c,new Set([e.src]));}
-  for(const e of out)if(e.claim&&by.get(e.c).size>1)e.t=raceT(e.src,raceCK(e),e.t,e.src===myId()?S.nation:S.world[e.src]||hidDoc(e.src));
+  const by=new Map(),two=new Set();for(const e of out)if(e.claim){const z=by.get(e.c);if(z===undefined)by.set(e.c,e.src);else if(z!==e.src)two.add(e.c);}
+  if(two.size)for(const e of out)if(e.claim&&two.has(e.c))e.t=raceT(e.src,raceCK(e),e.t,e.src===myId()?S.nation:S.world[e.src]||hidDoc(e.src));
   out.sort((a,b)=>a.t-b.t||(a.src<b.src?-1:a.src>b.src?1:0)||a.c-b.c);
-  let h=out.length;for(const e of out)h=Math.imul(h^hash((e.claim?'k':'')+e.o+':'+e.c+':'+e.t),16777619);
-  return {list:out,sig:out.length+'/'+(h>>>0)};
+  return {list:out,sig:out.length+'/'+landSig(out)};
+}
+/* a number for the land entries in their order: whose, which hex, when, a claim or not. Every step can be undone, so one
+   time, hex or holder changed always gives another number. A text was built and hashed for each entry before, at every
+   save in the region (42,000 entries in Meridian, 25 December 2026) */
+function landSig(out){
+  const P=16777619,ids=new Map();let h=out.length;
+  for(const e of out){
+    let o=ids.get(e.o);if(o===undefined)ids.set(e.o,o=hash(String(e.o)));
+    h=Math.imul(h^o,P);h^=h>>>15;h=Math.imul(h^e.c*2+(e.claim?1:0),P);h^=h>>>15;h=Math.imul(h^e.t,P);h^=h>>>15;h=Math.imul(h^e.t/4294967296,P);h^=h>>>15;
+  }
+  return h>>>0;
 }
 /* Grow every nation from its capital up to its population budget. Hexes in `over` are already
    held (conquests): they block other nations, their holder may pass through them, and they
@@ -428,6 +438,14 @@ function fadeLapFor(list,now){
 }
 /* the entry of nation id among those of one hex (fadeLapFor), or null */
 function lapOf(L,id){if(L)for(const l of L)if(l.id===id)return l;return null;}
+/* the capitals within 2 hexes of each hex that has one, as places in list: every claim in the region was measured
+   against every capital for it, 4 million distances and most of the time a new land map took (25 December 2026) */
+function capsNear(list){
+  const C=MAP.COLS,N=MAP.N,m=new Map();
+  list.forEach((x,j)=>{const r=Math.floor(x.cap/C),q=x.cap%C;
+    for(let a=-2;a<=2;a++)for(let b=-3;b<=3;b++){const c=(r+a)*C+((q+b)%C+C)%C;if(c<0||c>=N||hexDist(c,x.cap)>2)continue;const l=m.get(c);if(!l)m.set(c,[j]);else if(!l.includes(j))l.push(j);}});
+  return m;
+}
 function territory(extra){
   syncReclaims();
   const now=Date.now(),list=[];
@@ -464,7 +482,7 @@ function territory(extra){
   list.forEach((x,i)=>{if(x.seats&&x.seats[0][0]!==x.cap)for(const [c,t] of x.seats)if(t>=SEAT_AT&&!cityOver.has(c))cityOver.set(c,i);});
   /* claims are held from the moment they are made, before any core grows, so a later core or a
      growing computer nation cannot take them; a claim under the claimer's own later city still counts */
-  const used=new Int32Array(L),how=new Map(),nat=new Map();
+  const used=new Int32Array(L),how=new Map(),nat=new Map(),near=capsNear(list);
   /* hexes taken over from a neglected nation (dormant decay, w '~fade'): the earliest take-over of each, so that a claim
      made on it afterwards does not count, and the taker keeps it when its old holder's claim lapses */
   const fadeTk=new Map();for(const e of ev.list)if(e.w==='~fade'&&!e.claim&&!e.npc&&!e.bx){const v=fadeTk.get(e.c);if(!v||e.t<v.t)fadeTk.set(e.c,{t:e.t,o:e.o});}
@@ -478,7 +496,7 @@ function territory(extra){
   /* the lapse of hex c due by t, from the nation whose claim holds it; a claim's own time may be up to a minute out */
   const lapDue=(c,t)=>{const i=cityOver.get(c);if(i===undefined||set0.has(c))return null;const l=lapOf(lap.get(c),list[i].id);return l&&t>=l.t-6e4?l:null;};
   const letGo=(c,l)=>{used[cityOver.get(c)]--;cityOver.delete(c);how.delete(c);nat.delete(c);fell.set(c,l);};
-  const claimFits=(oi,e)=>(inReach(list[oi],e.c)||capReached(list[oi],e.c,e.t))&&!list.some((y,j)=>j!==oi&&hexDist(e.c,y.cap)<=2&&e.t>Math.max(capSince(y.n),y.falls?y.falls[y.falls.length-1].ft:0));
+  const claimFits=(oi,e)=>(inReach(list[oi],e.c)||capReached(list[oi],e.c,e.t))&&!(near.get(e.c)||[]).some(j=>{const y=list[j];return j!==oi&&e.t>Math.max(capSince(y.n),y.falls?y.falls[y.falls.length-1].ft:0);});
   for(const e of ev.list){
     if(!e.claim)continue;const oi=byId[e.o];if(oi===undefined||!list[oi].cm)continue;
     if(fadeTk.size){const F=fadeTk.get(e.c);if(F&&F.o!==e.o&&e.t>F.t)continue;}
