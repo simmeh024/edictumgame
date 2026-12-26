@@ -287,7 +287,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   else{if(t.id==='m50-later')m50Later=true;m50Close();quietRender();}});
 document.addEventListener('keydown',e=>{const o=document.getElementById('m50');if(e.key==='Escape'&&o){if(!o.classList.contains('open'))m50Later=true;m50Close();quietRender();}});
 setInterval(()=>{try{const n=S.nation;
-  if(m50Later||!m50Due(n)||navigator.webdriver&&!window.EDICTUM_M50||document.hidden||OBS||PV||tabPassive||regBlocked()||S.mode==='readonly'||S.moving||S.db&&!RCTRL.ready||!(n.cities&&n.cities.length))return;
+  if(m50Later||!m50Due(n)||navigator.webdriver&&!window.EDICTUM_M50||document.hidden||admHere()||OBS||PV||tabPassive||regBlocked()||S.mode==='readonly'||S.moving||S.db&&!RCTRL.ready||!(n.cities&&n.cities.length))return;
   m50Show();}catch(e){}},2000);
 
 /* ───────── 100-nation gift ─────────
@@ -402,7 +402,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!document.getElemen
 /* another pop-up first (the 50-player gift, the founders' gift, the recovery code…), and this one after it */
 const m100Busy=()=>[...document.querySelectorAll('[aria-modal="true"]')].some(e=>e.getClientRects().length>0);
 setInterval(()=>{try{const n=S.nation;
-  if(M100.later||!n||n.npc||navigator.webdriver&&!window.EDICTUM_M100||document.hidden||OBS||PV||tabPassive||regBlocked()||S.mode==='readonly'||S.moving||S.db&&!RCTRL.ready||!(n.cities&&n.cities.length))return;
+  if(M100.later||!n||n.npc||navigator.webdriver&&!window.EDICTUM_M100||document.hidden||admHere()||OBS||PV||tabPassive||regBlocked()||S.mode==='readonly'||S.moving||S.db&&!RCTRL.ready||!(n.cities&&n.cities.length))return;
   m100Count();
   if(!m100Due(n)||document.getElementById('m100')||m50Due(n)&&!m50Later||m100Busy())return;
   m100Show();}catch(e){}},2000);
@@ -551,7 +551,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!document.getElementById('m200'))return;if(m200Bits(S.nation)!==3)M200.later=true;m200Close();quietRender();});
 /* after the 50-player and 100-nation gifts and any other open dialog */
 setInterval(()=>{try{const n=S.nation;
-  if(M200.later||!n||n.npc||navigator.webdriver&&!window.EDICTUM_M200||document.hidden||OBS||PV||tabPassive||regBlocked()||S.mode==='readonly'||S.moving||S.db&&!RCTRL.ready||!(n.cities&&n.cities.length))return;
+  if(M200.later||!n||n.npc||navigator.webdriver&&!window.EDICTUM_M200||document.hidden||admHere()||OBS||PV||tabPassive||regBlocked()||S.mode==='readonly'||S.moving||S.db&&!RCTRL.ready||!(n.cities&&n.cities.length))return;
   m200Count();
   if(!m200Due(n)||document.getElementById('m200')||document.getElementById('m100')||m50Due(n)&&!m50Later||m100Due(n)&&!M100.later||m100Busy())return;
   m200Show();}catch(e){}},2000);
@@ -664,7 +664,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!document.getElementById('m300'))return;if(m300Bits(S.nation)!==3)M300.later=true;m300Close();quietRender();});
 /* after the 50-player, 100-nation and 200-nation gifts and any other open dialog */
 setInterval(()=>{try{const n=S.nation;
-  if(M300.later||!n||n.npc||navigator.webdriver&&!window.EDICTUM_M300||document.hidden||OBS||PV||tabPassive||regBlocked()||S.mode==='readonly'||S.moving||S.db&&!RCTRL.ready||!(n.cities&&n.cities.length))return;
+  if(M300.later||!n||n.npc||navigator.webdriver&&!window.EDICTUM_M300||document.hidden||admHere()||OBS||PV||tabPassive||regBlocked()||S.mode==='readonly'||S.moving||S.db&&!RCTRL.ready||!(n.cities&&n.cities.length))return;
   m300Count();
   if(!m300Due(n)||document.getElementById('m300')||document.getElementById('m200')||document.getElementById('m100')||m50Due(n)&&!m50Later||m100Due(n)&&!M100.later||m200Due(n)&&!M200.later||m100Busy())return;
   m300Show();}catch(e){}},2000);

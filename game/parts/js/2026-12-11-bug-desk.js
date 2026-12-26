@@ -155,7 +155,7 @@ const dkHelp=()=>`<aside class="dk-keys" aria-label="Keyboard shortcuts"><p><b>K
 function bgaView(){
   if(!BGA.list&&!BGA.busy&&!BGA.err)bgaLoad();if(!KB.list&&!KB.busy&&!KB.err)kbLoad();dkPrefsLoad();
   const L=BGA.list,c=dkCtx(),V=DK_VIEWS.find(v=>v.k===DESK.view)||DK_VIEWS[7];
-  /* while the list loads again (Load again, a link, a status), the open ticket's window stays as it was */
+  /* while the list loads again (Refresh, a link, a status), the open ticket's window stays as it was */
   const rows=L?dkRows(L,c):DESK.rows||[];DESK.rows=rows;
   let tk=DESK.open&&L?L.find(b=>b.id===DESK.open):null;
   if(tk)DESK.tkWas=tk;else if(DESK.open&&!L&&DESK.tkWas&&DESK.tkWas.id===DESK.open)tk=DESK.tkWas;
@@ -163,7 +163,7 @@ function bgaView(){
   /* an open ticket is a large window over the list, which waits behind it (inert) for Back */
   return admShell('admin-bugs',`<div class="dk-page"${tk?' inert':''}>
     <div class="dk-head"><div><p class="eyebrow">Admin portal · Support</p><h1 class="display">Bug reports</h1></div>
-      <div class="dk-head-b"><button type="button" class="btn ghost small" data-act="bga-refresh"${BGA.busy?' disabled':''}>${BGA.busy?'Loading…':'Load again'}</button><button type="button" class="btn ghost small" data-act="dk-help" aria-expanded="${DESK.help}">Keyboard</button></div></div>
+      <div class="dk-head-b"><button type="button" class="btn ghost small" data-act="dk-help" aria-expanded="${DESK.help}">Keyboard</button></div></div>
     <p class="lede dk-lede">Every bug and edict report is a ticket here. Each status change sends the player a letter; confirming one adds it to the known bugs.</p>
     ${BGA.err?`<p class="err">${esc(BGA.err)}</p>`:''}${BGA.frErr?`<p class="err">${esc(BGA.frErr)}</p>`:''}
     ${BGA.act&&!tk?`<p class="hint dk-act" role="status">${esc(BGA.act)}</p>`:''}

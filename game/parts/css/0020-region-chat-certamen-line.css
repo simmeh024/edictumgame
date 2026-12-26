@@ -23,7 +23,8 @@
 .dwb-in{padding:24px 24px 20px}
 .dwb-in h2{font-family:var(--f-display);font-size:26px;line-height:1.15;margin:2px 0 12px;outline:none}
 .dwb-in>p{margin:0 0 10px}
-/* the player survey (28 Nov 2026): one question a screen, answers as big tappable rows */
+/* the player survey (28 Nov 2026): one question a screen, answers as big tappable rows; they arrive with its dialog */
+/*@lazy survey*/
 .svd{width:min(600px,calc(100vw - 24px))}
 .sv-in .eyebrow{margin:0}
 .sv-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
@@ -49,13 +50,16 @@
 .sv-sub{border-top:1px solid var(--rule);margin-top:12px}
 .sv-nav{align-items:center;gap:8px;margin-top:16px}.sv-sp{flex:1}
 @media(max-width:520px){.sv-scale.wide{grid-template-columns:repeat(6,1fr)}.sv-nav .btn{flex:1}.sv-sp{display:none}.sv-in h2.sv-q{font-size:20px}}
+/*@lazy-end*/
 /* Admin › Player survey */
+/*@lazy staff*/
 .asv-st{display:inline-block;font-size:13px;font-family:var(--f-body);padding:2px 10px;border-radius:99px;background:var(--rule);vertical-align:middle;margin-left:6px}.asv-st.on{background:var(--up);color:#fff}
 .asv-row,.asv-filt{flex-wrap:wrap;gap:10px;align-items:flex-end}.asv-lbl{display:flex;flex-direction:column;gap:3px;font-size:13px}
 .asv-q{border-top:1px solid var(--rule);padding:14px 0 6px}.asv-q .h3{margin:0 0 2px;font-size:17px}
 .asv-big{font-size:15px;margin:8px 0}.asv-big b{font-size:22px;margin-right:2px}
 .asv-words{margin:8px 0;padding-left:18px;display:flex;flex-direction:column;gap:6px}.asv-words q{font-style:italic}
 .asv-more{margin:6px 0}.asv-more summary{cursor:pointer;font-size:14px}
+/*@lazy-end*/
 .dwb-opts{display:grid;gap:12px;margin-top:16px}
 .dwb-opt{border:1px solid var(--rule);border-radius:8px;padding:14px 16px}
 .dwb-opt h3{font-size:15px;margin:0 0 4px}

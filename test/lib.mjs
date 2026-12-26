@@ -95,8 +95,8 @@ export async function player(tag, opts = {}) {
     if (!guide) window.EDICTUM_GUIDE_OFF = 1;
     window.EDICTUM_SAVE_GAP = gap; window.EDICTUM_REF_EPOCH = Date.UTC(2026, 0, 1); window.EDICTUM_SEAL2_AT = Date.UTC(2026, 0, 2); /* conquests checked by the seal that names the defender */ if (cap) window.EDICTUM_REGION_CAP = cap; if (!desk) window.EDICTUM_NO_DESK = true; if (!crisis) window.EDICTUM_NO_CRISIS = true; if (!snail) window.EDICTUM_NO_SNAIL = true;
     window.EDICTUM_PROBE = g => { window.G = g; };
-    // reward pop-ups as they always were; the quiet first hour has tests of its own
-    try { if (!localStorage.getItem('statehood.notif')) localStorage.setItem('statehood.notif', JSON.stringify({ rw: 'on' })); } catch (e) {}
+    // every pop-up, whatever the nation's size, and rewards as they always were; the volume and the quiet first hour have tests of their own
+    try { if (!localStorage.getItem('statehood.notif')) localStorage.setItem('statehood.notif', JSON.stringify({ rw: 'on', vol: 'all' })); } catch (e) {}
   }, [opts.cap || 0, opts.saveGap ?? 1500, !!opts.desk, !!opts.crisis, !!opts.guide, !!opts.snail]);
   if (opts.inject !== false) await ctx.addInitScript(([c, e]) => { window.EDICTUM_FIREBASE_CONFIG = c; window.EDICTUM_EMULATORS = e; }, [CONFIG, EMULATORS]);
   const p = await ctx.newPage();

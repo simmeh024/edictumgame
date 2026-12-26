@@ -243,10 +243,10 @@ function fbrAdmView(){
   const rows=D&&Array.isArray(D.rows)?D.rows:[],n=D?Number(D.count)||rows.length:0,busy=!!FBR.act;
   const head=`<p class="eyebrow">Admin portal</p><h1 class="display">Forbidden Reach</h1>
     <p class="lede">The private test region where Operation Citadel Ares is built and tried first. The role is the access: give it on a player’s page (Player search, then the player’s Staff tools › Roles), and take it away there or here. A holder finds the Forbidden Reach in their menu and the Ministry of Secret Development’s letter at their next load, and the way in stays locked until they press “I understand”. Taking the role away closes the Reach to them at once. Only registered nations can hold it, and every change is in the audit log.</p>
-    <div class="row"><button type="button" class="btn ghost small" data-act="fbra-reload"${FBR.busy?' disabled':''}>${FBR.busy?'Fetching…':'Fetch again'}</button>${D?`<span class="hint" id="fbra-count">${n} ${n===1?'tester':'testers'} · checked ${esc(adminTime(D.at))}</span>`:''}</div>`+fbrObsSection();
+    ${D?`<p class="hint" id="fbra-count">${n} ${n===1?'tester':'testers'}</p>`:''}`+fbrObsSection();
   const act=r=>FBR.ask===r.uid?`<span class="adm-ask"><button type="button" class="btn small" data-act="fbra-yes" data-id="${esc(r.uid)}"${busy?' disabled':''}>Take it from ${esc(r.name||'them')}</button> <button type="button" class="btn ghost small" data-act="fbra-no">Cancel</button></span>`
     :`<button type="button" class="btn ghost small" data-act="fbra-ask" data-id="${esc(r.uid)}"${busy?' disabled':''}>Take the role away…</button>`;
-  const list=`<section class="section" aria-labelledby="fbra-list-h"><h2 class="h2" id="fbra-list-h">Testers</h2>${fbrSyncNote(D)}${FBR.err?`<p class="err" role="alert">${esc(FBR.err)}</p>`:!D?'<p class="hint">Fetching the list…</p>':!rows.length?'<p class="hint">Nobody holds the role yet.</p>'
+  const list=`<section class="section" aria-labelledby="fbra-list-h"><h2 class="h2" id="fbra-list-h">Testers</h2>${fbrSyncNote(D)}${FBR.err?`<p class="err" role="alert">${esc(FBR.err)}</p>`:!D?'<p class="hint">Fetching the list…</p>':!rows.length?'<p class="hint" data-none="shield">Nobody holds the role yet.</p>'
     :`<div class="tbl-wrap"><table class="tbl fbra-t"><thead><tr><th>Nation</th><th>Region</th><th>Since</th><th>Pressed “I understand”</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${rows.map(r=>`<tr data-fbr="${esc(r.uid)}">
       <td><b>${esc(r.name||'Unnamed')}</b>${r.gone?'<br><span class="hint">No nation just now</span>':''}</td><td>${esc(r.reg?regName(r.reg):'—')}</td><td>${esc(adminTime(r.t))}</td><td>${r.ok?esc(adminTime(r.ok)):'<span class="hint">Not yet</span>'}</td>
       <td>${act(r)} <button type="button" class="linkish small" data-act="admin-inspect" data-id="${esc(r.uid)}">Open the player</button>${r.test&&!r.test.none?` <button type="button" class="btn ghost small" data-act="frt-open" data-id="${esc(r.test.uid)}" aria-expanded="${typeof FRT!=='undefined'&&FRT.open===r.test.uid}">Tester tools</button>`:r.test?'<br><span class="hint">No test nation yet</span>':''}</td></tr>`).join('')}</tbody></table></div>`}</section>`;
@@ -254,7 +254,8 @@ function fbrAdmView(){
 }
 document.addEventListener('click',async e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!S.isOwner)return;const a=el.dataset.act,id=el.dataset.id||'';if(!/^fbra-/.test(a))return;
-  if(a==='fbra-reload'){fbrAdmLoad();return;}
+  /* the page's one refresh: the testers, the presses and the feature switches */
+  if(a==='fbra-reload'){fbrAdmLoad();if(typeof cagLoad==='function')cagLoad();if(typeof clvLoad==='function')clvLoad();return;}
   if(a==='fbra-observe'){obsEnter(FBR_REG);return;}
   if(a==='fbra-ask'){FBR.ask=id;render();return;}
   if(a==='fbra-no'){FBR.ask='';render();return;}

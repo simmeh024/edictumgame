@@ -442,12 +442,14 @@ const NTF_GROUPS=[['ach','Achievements and rank',['ach']],['museum','Museum find
   ['wnd','The Great Statue, the Great Lighthouse and the Great Dam',['wnd','lth','dam']],['sym','National symbols',['sym']],['alli','Alliance news',['aljoin','alleave','aladmit']],['rmbre','Replies to your messages on the region board',['rmbre']],['cbre','Replies on Community Board topics you follow',['cbre']],['devnews','Results of development news polls you voted in',['nwpoll']],['prv','Room for another province, state or county',['provroom']],['research','Research: discoveries and finished works',['rsd','rsw','rsi','rsx','rsc']]];
 const BELL_ACT=new Set(['msg','war','npcwar','conq','cede','hand','alremove','caught','cov','blockade','dig','gift','exp','land','trade','alli']);
 const NTF=(()=>{let d={};try{d=JSON.parse(localStorage.getItem(NTF_KEY)||'{}')||{};}catch(e){d={};}
-  return {rw:['auto','on','off'].includes(d.rw)?d.rw:'auto',tut:d.tut===0?0:1,badge:d.badge==='all'?'all':'act',nws:d.nws==='off'?'off':'on',nwc:d.nwc===0?0:1,nvd:d.nvd===0?0:1,mute:Array.isArray(d.mute)?d.mute.filter(k=>NTF_GROUPS.some(g=>g[0]===k)):[]};})();
+  return {vol:['all','few','min','off'].includes(d.vol)?d.vol:'auto',rw:['auto','on','off'].includes(d.rw)?d.rw:'auto',tut:d.tut===0?0:1,badge:d.badge==='all'?'all':'act',nws:d.nws==='off'?'off':'on',nwc:d.nwc===0?0:1,nvd:d.nvd===0?0:1,mute:Array.isArray(d.mute)?d.mute.filter(k=>NTF_GROUPS.some(g=>g[0]===k)):[]};})();
 function ntfSave(){try{localStorage.setItem(NTF_KEY,JSON.stringify(NTF));}catch(e){}}
 const ntfMuted=k=>NTF.mute.some(g=>(NTF_GROUPS.find(x=>x[0]===g)||[,,[]])[2].includes(k));
 const ntfFirstHour=()=>!!(S.nation&&Date.now()-(S.nation.founded||0)<3600e3);
 const TOAST_RW=/^(Achievements? earned|Achievements recorded|\d+ achievements|New in the Museum|\d+ new artefacts|Sets? complete|Half of |.* collection is complete|The Museum of Progress has opened)/;
 function toastKind(item){if(item.k)return item.k;if(item.links&&item.links.length||TOAST_RW.test(item.m))return 'rw';if(/^(Step done|List complete)/.test(item.m))return 'tut';return '';}
+/* the game telling something by itself, rather than answering the player: marked, so the pop-up volume can tell (nw; 2026-12-25-toast-volume.js) */
+function toastNews(t){toast(t&&typeof t==='object'?{...t,nw:1}:{m:t,nw:1});}
 toast=(f=>function(msg){
   const m=String(msg&&typeof msg==='object'?msg.m:msg??'').trim(),links=msg&&typeof msg==='object'&&Array.isArray(msg.links)?msg.links:[],k=toastKind({m,links,k:msg&&typeof msg==='object'&&typeof msg.k==='string'?msg.k:''});
   if(k==='rw'&&(NTF.rw==='off'||NTF.rw==='auto'&&ntfFirstHour()))return;
@@ -489,7 +491,7 @@ function ntfSection(){
     </div><p class="hint">Messages, wars, trade offers, land credits, alliance invitations and matters in your cities always show, and always count.</p></section>`;
 }
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="ntf"]');if(!el)return;const f=el.dataset.f,v=el.dataset.v;
-  if(f==='rw'&&['auto','on','off'].includes(v))NTF.rw=v;else if(f==='tut')NTF.tut=v==='1'?1:0;else if(f==='badge')NTF.badge=v==='all'?'all':'act';else if(f==='nws')NTF.nws=v==='off'?'off':'on';else if(f==='nwc')NTF.nwc=v==='0'?0:1;else if(f==='nvd')NTF.nvd=v==='0'?0:1;else return;ntfSave();render();});
+  if(f==='vol'&&['auto','all','few','min','off'].includes(v))NTF.vol=v;else if(f==='rw'&&['auto','on','off'].includes(v))NTF.rw=v;else if(f==='tut')NTF.tut=v==='1'?1:0;else if(f==='badge')NTF.badge=v==='all'?'all':'act';else if(f==='nws')NTF.nws=v==='off'?'off':'on';else if(f==='nwc')NTF.nwc=v==='0'?0:1;else if(f==='nvd')NTF.nvd=v==='0'?0:1;else return;ntfSave();render();});
 document.addEventListener('change',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.ntfMute;if(!k)return;NTF.mute=NTF.mute.filter(x=>x!==k);if(!e.target.checked)NTF.mute.push(k);ntfSave();refreshBell(Date.now());});
 
 /* ── the Nation page: one card for what waits, instead of a banner for each ── */

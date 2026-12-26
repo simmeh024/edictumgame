@@ -73,7 +73,7 @@
     const all = list.reduce((t, x) => t + x.m, 0);
     return `<div class="tbl-wrap"><table class="tbl pphe-themes"><thead><tr><th>Theme</th><th class="num">Matches</th><th class="num">Share</th><th class="num">Won by the attacker</th></tr></thead>
       <tbody>${list.map(x => { const r = x.w / x.m, odd = x.m >= 20 && (r >= 0.65 || r <= 0.35);
-        return `<tr${odd ? ' class="pphe-odd"' : ''}><td>${esc(D.names.th[x.k])}</td><td class="num">${big(x.m)}</td><td class="num">${pct(x.m, all)}</td><td class="num">${pct(x.w, x.m)}${odd ? ' <span class="chip">look</span>' : ''}</td></tr>`; }).join('')}</tbody></table></div>
+        return `<tr${odd ? ' class="pphe-odd"' : ''}><td>${esc(D.names.th[x.k])}</td><td class="num">${big(x.m)}</td><td class="num">${pct(x.m, all)}</td><td class="num">${pct(x.w, x.m)}${odd ? ' <span class="chip warn">look</span>' : ''}</td></tr>`; }).join('')}</tbody></table></div>
       <p class="hint">An attacker chooses the theme, so it wins more often than half where it knows its nation. A theme of 20 matches or more whose attackers win two in three, or one in three, is marked.</p>`;
   }
 
@@ -86,14 +86,13 @@
   function view() {
     const D = PPHA.d;
     const head = '<p class="eyebrow">Admin portal</p><h1 class="display">Par Pari</h1>';
-    const bar = `<div class="row"><button type="button" class="btn ghost small" data-act="pphe-reload"${PPHA.busy ? ' disabled' : ''}>${PPHA.busy ? 'Counting…' : 'Count again'}</button>${D ? `<span class="hint">Counted ${esc(adminTime(D.now))}</span>` : ''}</div>`;
     if (!S.db) return head + '<div class="info">Par Pari’s numbers need a connection. This page works once the game is connected.</div>';
-    if (PPHA.err) return head + bar + `<div class="info" role="alert">${esc(PPHA.err)}</div>`;
-    if (!D || !Array.isArray(D.days)) return head + bar + '<p class="hint" role="status">Counting Par Pari’s matches…</p>';
+    if (PPHA.err) return head + `<div class="info" role="alert">${esc(PPHA.err)}</div>`;
+    if (!D || !Array.isArray(D.days)) return head + '<p class="hint" role="status">Counting Par Pari’s matches…</p>';
     const c0 = (D.days.find(x => x.d === D.day) || { c: {} }).c, c7 = sum(D.days.slice(0, WEEK));
     const bf = D.bf || {};
     const since = `<p class="hint">Every match is counted as it is played since ${esc(adminTime(D.from))}; the ${big(bf.n)} matches before were counted once from the match records${bf.more ? ', the first ones only (the count stopped at its limit)' : ''}. Swaps and stand-ins are counted only from ${esc(adminTime(D.from))}: a match record does not keep them. Days are UTC days.</p>`;
-    return head + bar + since
+    return head + since
       + `<h2 class="h2">Today</h2>${today(D, c0)}`
       + `<h2 class="h2">The pace of the Seals</h2>${pace(D, c7)}`
       + `<h2 class="h2">The last ${D.days.length} days</h2>${days(D)}`

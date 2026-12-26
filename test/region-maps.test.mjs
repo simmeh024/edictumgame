@@ -21,9 +21,9 @@ const url = id => `/assets/maps-${id}.${(id + '0000000000').slice(0, 10).replace
 const entries = [['/assets/firebase.0123456789.js', false], ...ids.map(id => [url(id), false, '@map']),
   ['/assets/maps-reach.0123456789.js', false, '@reach'], ['/assets/content.0123456789.js', true], ['/assets/fr.0123456789.js', false, 'fr'],
   ['/assets/game.0123456789.js', true], ['/assets/shim.0123456789.js', false]];
-function loader(waitFrom) {
-  const py = spawnSync('python', ['-c', 'import build,json,sys;a=json.loads(sys.stdin.read());sys.stdout.write(build.game_loader(a[0],wait_from=a[1]))'],
-    { cwd: ROOT, input: JSON.stringify([entries, waitFrom]), encoding: 'utf8' });
+function loader(waitFrom, tests = null) {
+  const py = spawnSync('python', ['-c', 'import build,json,sys;a=json.loads(sys.stdin.read());sys.stdout.write(build.game_loader(a[0],wait_from=a[1],tests=a[2]))'],
+    { cwd: ROOT, input: JSON.stringify([entries, waitFrom, tests]), encoding: 'utf8' });
   if (py.error || py.status) throw new Error('build.py game_loader: ' + (py.error || py.stderr));
   return py.stdout;
 }
@@ -31,7 +31,7 @@ const GAME = '/assets/game.0123456789.js', LOADER = loader(null), LOADER_W = loa
 const EARLY_MS = +spawnSync('python', ['-c', 'import build;print(build.EARLY_MS)'], { cwd: ROOT, encoding: 'utf8' }).stdout.trim();
 
 /* the loader in a page: storages as given (null: one that throws), a tab in the background, so it adds its scripts at once */
-function load({ local = {}, session = {}, href = 'https://edictumgame.com/', js = LOADER, early, timers } = {}) {
+function load({ local = {}, session = {}, href = 'https://edictumgame.com/', js = LOADER, early, timers, win } = {}) {
   const own = Object.prototype.hasOwnProperty, added = [];
   const st = o => o === null ? { getItem() { throw new Error('denied'); } } : { getItem: k => own.call(o, k) ? o[k] : null };
   const E = { bootError() {} }, u = new URL(href);
@@ -39,7 +39,7 @@ function load({ local = {}, session = {}, href = 'https://edictumgame.com/', js 
   const ctx = { document: { hidden: true, createElement: () => ({}), head: { appendChild() {} }, body: { appendChild: s => added.push(s.src) } },
     sessionStorage: st(session), localStorage: st(local), location: { href, hostname: u.hostname }, URL, Promise,
     setTimeout: timers ? (f, ms) => timers.push([f, ms]) : setTimeout };
-  ctx.window = { __edictum: E, addEventListener() {} };
+  ctx.window = { __edictum: E, addEventListener() {}, ...win };
   vm.runInNewContext(js, ctx);
   return { added, E };
 }
@@ -121,7 +121,7 @@ test('the game’s own script waits for the stub’s early reads, at most EARLY_
   assert.deepEqual(names(load({ local, js: LOADER_W, timers: [], early: f => f() })), ['firebase', 'maps-frostmarch', 'content', 'game', 'shim']);
   assert.deepEqual(names(load({ local, js: LOADER_W, timers: [] })), ['firebase', 'maps-frostmarch', 'content', 'game', 'shim']);
   /* the build waits from the game's script */
-  assert.match(fs.readFileSync(path.join(ROOT, 'build.py'), 'utf8'), /\[\(js_url, True\), \(shim_url, False\)\], wait_from=js_url, late=late_urls\)/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'build.py'), 'utf8'), /\[\(js_url, True\), \(shim_url, False\)\], wait_from=js_url, late=late_urls, tests=tests_url\)/);
 });
 
 test('each region’s file adds its map to whatever is there, in any order', () => {
@@ -135,4 +135,14 @@ test('each region’s file adds its map to whatever is there, in any order', () 
   vm.runInNewContext(regionScript('cloudspine', entry('c')), { window: w });
   assert.deepEqual(Object.keys(w.__edictum.maps.r), ['meridian', 'cloudspine'], 'a map already there stays');
   assert.doesNotThrow(() => vm.runInNewContext(regionScript('cloudspine', entry('c')), { window: {} }), 'a page without the game’s object is left alone');
+});
+
+test('only a page that a test opened takes the tests’ copy of the game, in the players’ file’s place', () => {
+  const TESTS = '/assets/game-test.0123456789.js', js = loader(GAME, TESTS), g = r => r.added.filter(u => /\/game/.test(u));
+  const player = load({ js }), probe = load({ js, win: { EDICTUM_PROBE() {} } });
+  assert.deepEqual(g(player), [GAME]);
+  assert.deepEqual(g(probe), [TESTS]);
+  assert.deepEqual(probe.added.map(u => u === TESTS ? GAME : u), player.added, 'and everything else is the same, in the same order');
+  assert.deepEqual(g(load({ js, win: { EDICTUM_PROBE: { left: 'over' } } })), [GAME], 'a page has to say so with a function');
+  assert.deepEqual(g(load({ js: LOADER_W, win: { EDICTUM_PROBE() {} } })), [GAME], 'a debug build has one file');
 });

@@ -219,7 +219,7 @@ function cagSection(){
     :'<p class="hint">Every part is on in the real regions.</p>';
   const log=`<h3 class="h3" id="cag-log-h">Presses</h3>${CAG.listErr?`<p class="err" role="alert">${esc(CAG.listErr)}</p>`:!list?'<p class="hint">Fetching the presses…</p>':!presses.length?'<p class="hint">No part has been pressed yet.</p>'
     :`<div class="tbl-wrap"><table class="tbl cag-t" aria-labelledby="cag-log-h"><thead><tr><th>Pressed</th><th>Parts</th><th>Goes live</th><th>State</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${presses.map(cagPressRow).join('')}</tbody></table></div>`}
-    <div class="row"><button type="button" class="btn ghost small" data-act="cag-reload"${busy?' disabled':''}>Fetch again</button>${list?`<span class="hint">checked ${esc(adminTime(list.at))}</span>`:''}</div>`;
+    ${list?`<p class="hint">Checked ${esc(adminTime(list.at))}.</p>`:''}`;
   return `<section class="section cag" id="cag" aria-labelledby="cag-h"><h2 class="h2" id="cag-h">Put a part live</h2>
     <p class="hint">A part goes live in the real regions here and nowhere else. First a dry run, which changes nothing; then one press, now or at a time, which an admin can cancel until it goes live. A part can go live only once its own go-live pull request has marked it ready. Every press is in the audit log.</p>
     ${picks}${CAG.err?`<p class="err" role="alert">${esc(CAG.err)}</p>`:''}${CAG.dry?cagDryView(CAG.dry):''}${cagLiveView(list)}${cagExportsView(list)}${log}</section>`;
@@ -250,7 +250,6 @@ document.addEventListener('input',e=>{const el=e.target;if(!el||!S.isOwner)retur
   if(el.id==='cag-rs-word'&&CAG.rs){CAG.rs.word=String(el.value||'').trim().slice(0,20);const b=document.getElementById('cag-rs-go');if(b&&!CAG.busy)b.disabled=CAG.rs.word!==CAG_WORD;}});
 document.addEventListener('click',async e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');if(!el||!S.isOwner)return;const a=el.dataset.act,id=el.dataset.id||'';if(!/^cag-/.test(a))return;
-  if(a==='cag-reload'){cagLoad();return;}
   if(a==='cag-ask'){CAG.ask=id;render();return;}
   if(a==='cag-no'){CAG.ask='';render();return;}
   if(a==='cag-bk-ask'&&CAG.bk&&CAG.bk.dry&&!CAG.busy){CAG.bk.ask=true;render();const b=document.getElementById('cag-bk-go');if(b)b.focus();return;}

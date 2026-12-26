@@ -79,7 +79,7 @@ test('the file draws the page: grey shapes while it is first counted, the reason
   let h = M.view();
   assert.match(h, /^<main data-v="admin-shop"><p class="eyebrow">Admin portal<\/p><h1 class="display">Shop statistics<\/h1>/);
   assert.match(h, /Counting the shop’s records…/); assert.match(h, /<div class="shl-skel" aria-hidden="true">/);
-  assert.match(h, /data-act="sh-refresh" disabled>Counting…</, 'Count again waits while it counts');
+  assert.doesNotMatch(h, /data-act="sh-refresh"/, 'the page has no refresh of its own: the portal’s one line has it (admFresh)');
   Object.assign(A, { busy: false, err: 'GitHub is down' });
   h = M.view();
   assert.match(h, /<p class="err" role="alert">GitHub is down <button type="button" class="linkish" data-act="sh-refresh">Try again<\/button><\/p>/);

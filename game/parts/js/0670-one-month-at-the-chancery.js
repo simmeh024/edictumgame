@@ -60,7 +60,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('fdl'))fdLetterClose();});
 setInterval(()=>{try{
   if(FDL.later||!fdLetterDue()||document.getElementById('fdl')||document.getElementById('fgf')||document.getElementById('m50')||document.getElementById('m100')||document.getElementById('m200')
-    ||SHOP.open||SHOP.wait||navigator.webdriver&&!window.EDICTUM_FD||document.hidden||tabPassive||regBlocked()||S.moving||S.db&&!RCTRL.ready)return;
+    ||SHOP.open||SHOP.wait||navigator.webdriver&&!window.EDICTUM_FD||document.hidden||admHere()||tabPassive||regBlocked()||S.moving||S.db&&!RCTRL.ready)return;
   fdLetterShow();}catch(e){}},2500);
 NORM_HOOKS.push((n,d)=>{if(d&&d.fdl===1)n.fdl=1;});
 NOTIF_SOURCES.push((n,now)=>{const f=fdOf();if(!f||!f.r||now-f.at>14*DAY)return [];return [{t:f.at,k:'fd',kl:'The Chancery',go:'shop',txt:'A Gift from the Chancery: the Founder’s Package now includes thirty days of Chancery Club membership, and as one of its first founders you have them too.'}];});
@@ -301,7 +301,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!document.getElementById('fgf')||FGF.busy)return;if(!FGF.done){FGF.later=true;fgfSeen();}fgfClose();});
 setInterval(()=>{try{const n=S.nation;
   if(FGF.later||!n||n.fgs===1||document.getElementById('fgf')||document.getElementById('m1000')||document.getElementById('m50')||document.getElementById('m100')||document.getElementById('m200')||document.getElementById('m300')||document.getElementById('m400')||document.getElementById('m500')||document.getElementById('m750')||document.getElementById('ny27')||!fgfOpen()||SHOP.open||SHOP.wait||SHOP.gr&&Date.now()-(SHOP.gr.founder||0)<3000
-    ||navigator.webdriver&&!window.EDICTUM_FG||document.hidden||OBS||PV||tabPassive||regBlocked()||S.mode!=='world'||S.moving||S.db&&!RCTRL.ready||!(n.cities&&n.cities.length))return;
+    ||navigator.webdriver&&!window.EDICTUM_FG||document.hidden||admHere()||OBS||PV||tabPassive||regBlocked()||S.mode!=='world'||S.moving||S.db&&!RCTRL.ready||!(n.cities&&n.cities.length))return;
   fgfShow();}catch(e){}},2000);
 
 /* ── Customise: the new rows (badge, card, inscription, land) and the Chancery Club's design presets ──
