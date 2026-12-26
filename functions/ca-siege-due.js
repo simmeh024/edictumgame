@@ -18,7 +18,7 @@
 
    Not here yet, and where it belongs: the support of allies on the hex (#930) in `cands` and `tries`; heavy artillery that shortens
    a siege (#874) in siegeBegin's mult; a cap on what a nation can lose (#849) in baseFall's `fell`; a ceasefire that freezes a
-   siege (#845) beside siegeWait; the pop-up (#834). */
+   siege (#845) beside siegeWait. */
 import { HttpsError } from 'firebase-functions/v2/https';
 import { regionMs } from './forbidden.js';
 import { refereeKey, sealConquest } from './referee-key.js';
@@ -156,7 +156,7 @@ export const SIEGE_DUE = Object.freeze({
     /* nobody left there who can fight */
     if (!tries.length) { const gone = turnHome(tx, ctx, u, there, c, at, siegeLift(tx, ctx, H, { how: 'held', at })); put(null); return { c, over: 'held', gone }; }
     const { x, hb, out, r } = tries[0], ls = !r.win ? '' : L.npc ? 'field' : landStays({ mine: L.saved, them: L.them, uid: u, foe: o, to: c, cols, now: ctx.now });
-    const { id, cost } = fightKeep(tx, ctx, { u, foe: o, div: x.div, x: x.id, to: c, at, r, C, conf, FA, FD, hb, bases: basesOf(ctx, o), mt: L.mt, sea: false, out, nd: cands.length, where, ls, more: { fs: ev.x } });
+    const { id, cost } = fightKeep(tx, ctx, { u, foe: o, div: x.div, x: x.id, to: c, at, r, C, conf, FA, FD, hb, bases: basesOf(ctx, o), mt: L.mt, sea: false, out, nd: cands.length, where, ls, mine: L.saved, them: L.them, bs: b.nm || '', more: { fs: ev.x } });
     const say = { bt: id, p: r.p, w: r.win, ...cost };
     if (!r.win) {
       const gone = turnHome(tx, ctx, u, there, c, at, siegeLift(tx, ctx, H, { how: 'held', at }));

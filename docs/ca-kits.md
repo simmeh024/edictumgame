@@ -82,7 +82,7 @@ in it. It gives:
 - `floor(id)`, the line it stands on; `muzzle(id, sec)`, where a shot leaves.
 
 The look is the class on the SVG, `cak-pt` painted or `cak-bp` a blueprint: one geometry for both. Every model faces right
-with its tracks on `GROUND`, so the battle pop-up (#834) can use the same drawings, turned round for the other side.
+with its tracks on `GROUND`, so the battle pop-up (#834, [ca-battle-report.md](ca-battle-report.md)) uses the same drawings, turned round for the other side.
 
 **A new model** (#874's artillery, #816's next tiers) is an entry in its workshop's table; a new workshop is a table and the
 functions of its parts. The tests below then ask that every phase draws something and that every level of every section shows.
