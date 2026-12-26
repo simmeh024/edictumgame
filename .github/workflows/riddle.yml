@@ -71,6 +71,7 @@ jobs:
         if: steps.settings.outputs.ready == 'true'
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ inputs.target == 'staging' && secrets.FIREBASE_SERVICE_ACCOUNT_STAGING || secrets.FIREBASE_SERVICE_ACCOUNT }}
+        shell: bash   # with pipefail: without it the tee below hides a job that stopped or reported a failure
         run: |
           key="$RUNNER_TEMP/service-account.json"
           trap 'rm -f "$key"' EXIT
