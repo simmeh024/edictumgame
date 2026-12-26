@@ -310,8 +310,6 @@ game.js −89.9 KB, app.css −6.6 KB.
 - `test/admin-speed.test.mjs`: the four admin pages above: every nation read once whatever its id, the kept count and who
   reads it, the page on an old, fresh, missing or damaged copy, the Overview's figures one by one and what stays on the
   device, and the bug desk's list. The server's side is in `test/admin.test.mjs`, the rule in `test/rules.test.mjs`.
-- `test/first-paint.test.mjs`: the margin, the verdict on one and two rounds, `speed-ok`, too few runs, and the
-  workflow (labels, cache key, both builds).
 - `test/first-paint.test.mjs`: the margin, the verdict on one to three rounds, what chance explains (a figure in two
   groups, as CI measured it) and what it does not, `speed-ok`, too few runs, and the workflow (labels, cache key, both
   builds).
