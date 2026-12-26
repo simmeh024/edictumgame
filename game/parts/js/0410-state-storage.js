@@ -89,7 +89,11 @@ function normalizeBase(d){
 let localOld=false;
 const mapOlder=d=>!!d&&typeof d==='object'&&(typeof d.cv==='number'&&d.cv<MAP_VER||!!d.loc&&typeof d.loc==='object'&&typeof d.loc.m==='number'&&d.loc.m<MAP_VER);
 function loadLocal(){if(OBS||PV)return null;try{const raw=localStorage.getItem(LS_KEY),d=raw?JSON.parse(raw):null;if(mapAhead(d)){mapStaleStop();return null;}localOld=mapOlder(d);const n=raw?normalize(d):null;if(n)n.bv=buildOf(d);return n;}catch(e){return null;}}
-function saveLocal(n){if(OBS||PV||tabPassive)return;try{if(n)localStorage.setItem(LS_KEY,JSON.stringify(n));else localStorage.removeItem(LS_KEY);}catch(e){}}
+/* the list of the changes no save has carried goes with the copy (actsKeep); with the browser's storage full, the nation
+   comes before its list */
+function saveLocal(n){if(OBS||PV||tabPassive)return;
+  try{if(!n)localStorage.removeItem(LS_KEY);else{const j=JSON.stringify(n);try{localStorage.setItem(LS_KEY,j);}catch(e){localStorage.removeItem(ACTS_KEY);localStorage.setItem(LS_KEY,j);}}}catch(e){return;}
+  actsKeep(n);}
 
 /* Saves reach the region at most once every SAVE_GAP (this browser's copy is saved at once): the first
    after loading straight away, a pending one as soon as the tab is hidden or closed, and one within
@@ -102,7 +106,7 @@ const SAVE_GAP=Math.max(1500,Number(window.EDICTUM_SAVE_GAP)||60000),SAVE_MIN=15
 let remoteBusy=false,remoteDirty=false,remoteTimer=0,remoteLast=-SAVE_GAP,remoteSoon=false,commitNo=0;
 let ownSyncBusy=false,ownLatest=null,conflictPending=false,ownRevSet=0;
 /* carried: this page's copy holds changes from an earlier visit that no save has carried yet, which rebaseActs cannot
-   replay (they are not in ownActs); conflictCopy: the time of the copy keepUnsaved set aside for the conflict being
+   replay (their list was not kept with it, or did not fit it: actsTake); conflictCopy: the time of the copy keepUnsaved set aside for the conflict being
    settled; goneFounded: the founding time of a nation dissolved here, whose record a read may still return; copyUsed: the
    time of the copy put back whose save has not landed yet (useUnsaved) */
 let carried=false,conflictCopy=0,goneFounded=0,copyUsed=0;
@@ -165,6 +169,37 @@ const saveWithin=(p,ms)=>new Promise((res,rej)=>{const t=setTimeout(()=>rej(Obje
 const ACT_SKIP=new Set(['pop','popAt','stock','stockAt','updatedAt','gm','apw','_rev','_dirty','_stockSet','_fk','bv']);
 const ACT_MAX=1000,actMax=()=>Math.max(1,Number(globalThis.EDICTUM_ACT_MAX)||ACT_MAX);
 let ownActs=[],ownActsBroken=0,sentLog=[];
+/* The same list, kept in this browser beside its copy of the nation (saveLocal, and as a save goes: writeRemote), so that
+   a visit that ended before its changes were saved, or before it heard that they were, is replayed by the next one like
+   the changes of an open page. Until 26 Dec 2026 it went with the page: a change made offline before another device
+   played, or just after a reload while the save before it was still on its way, was set aside as a copy for the player
+   to repeat, though nothing touched it. The list names the copy it belongs to (region, map, founding, time, revision);
+   one that does not fit it (an older build's page saved the copy since) is not used, and carried says so, as before.
+   Longer than ACTS_ROOM it is left out and counts as not read (ownActsBroken); the saves sent stay in it. */
+const ACTS_KEY='edictum.acts'+LS_SUF,ACTS_ROOM=600000,actText=new WeakMap();
+function actsKeep(n){
+  if(OBS||PV||tabPassive)return;
+  try{
+    if(!n||!n._dirty){localStorage.removeItem(ACTS_KEY);return;}
+    let a='',b=ownActsBroken;
+    for(const x of ownActs){let s=actText.get(x);if(s===undefined)actText.set(x,s=JSON.stringify(x));a+=(a?',':'')+s;if(a.length>ACTS_ROOM)break;}
+    const put=()=>localStorage.setItem(ACTS_KEY,`{"v":1,"g":${JSON.stringify(REG.id)},"m":${MAP_VER},"f":${+n.founded||0},"t":${+n.updatedAt||0},"r":${saveRev(n)},"k":${carried?1:0},"b":${b},"s":${JSON.stringify(sentLog)},"a":[${a}]}`);
+    const none=()=>{a='';b=Math.max(b||-1e9,ownActs[ownActs.length-1].c);};
+    if(a.length>ACTS_ROOM)none();
+    try{put();}catch(e){localStorage.removeItem(ACTS_KEY);if(a){none();put();}}
+  }catch(e){}
+}
+/* the list for the copy as loaded (start): true when every unsaved change of it is in the list. Its numbers go below
+   those of this page (commitNo starts at 0), in the same order. */
+function actsTake(n){
+  let o=null;try{o=JSON.parse(localStorage.getItem(ACTS_KEY)||'null');}catch(e){}
+  if(!n||!o||o.v!==1||o.g!==REG.id||o.m!==MAP_VER||o.f!==(+n.founded||0)||o.t!==(+n.updatedAt||0)||o.r!==saveRev(n)||!Array.isArray(o.a)||!Array.isArray(o.s))return false;
+  const a=o.a.filter(x=>x&&Number.isInteger(x.c)&&Array.isArray(x.ops)),s=o.s.filter(x=>x&&Number.isInteger(x.c)&&x.t>0),b=Number.isInteger(o.b)?o.b:0;
+  if(a.length!==o.a.length)return false;
+  const top=1+[...a,...s].reduce((m,x)=>Math.max(m,x.c),Math.max(0,b));
+  ownActs=a.map(x=>({c:x.c-top,ops:x.ops,ds:x.ds||null}));sentLog=s.map(x=>({t:x.t,c:x.c-top}));ownActsBroken=b?b-top:0;
+  return !o.k;
+}
 const actClone=v=>v===undefined?undefined:clone(v);
 const actKey=v=>JSON.stringify(v);
 const actPlain=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
@@ -190,9 +225,25 @@ function actDiff(a,b,path,out,depth){
   out.push({p:path,v:actClone(b),o:actClone(a)});
 }
 function actAt(root,path){let o=root;for(const seg of path){if(o==null||typeof o!=='object')return undefined;o=actPlain(seg)?(Array.isArray(o)?o.find(x=>x&&x.id===seg.id):undefined):o[seg];}return o;}
+/* the same entry, as made and as read back from a save: loading fills in what was left empty (a log entry's fx, b) */
+const actNil=v=>v===undefined||v===null||v===''||v===0||v===false;
+const actSame=(x,y)=>actKey(x)===actKey(y)||actPlain(x)&&actPlain(y)&&[...new Set([...Object.keys(x),...Object.keys(y)])].every(k=>actNil(x[k])&&actNil(y[k])||actKey(x[k])===actKey(y[k]));
+/* the records that keep their last so many entries, the log newest first: an entry goes in at its own time, and one that
+   had to make room for it may have gone already */
+const ACT_LAST={log:60,answered:80};
+function actList(n,op){
+  const k=op.p[0],arr=Array.isArray(n[k])?n[k]:(n[k]=[]);
+  if(op.del){const i=op.del.id!==undefined?arr.findIndex(x=>x&&x.id===op.del.id):arr.findIndex(x=>actKey(x)===op.del.k);if(i>=0)arr.splice(i,1);return true;}
+  if(arr.some(x=>actSame(x,op.add)))return true;
+  const x=actClone(op.add),t=num0(x.t);
+  if(k==='log'){const i=arr.findIndex(y=>num0(y&&y.t)<=t);arr.splice(i<0?arr.length:i,0,x);if(arr.length>ACT_LAST[k])arr.length=ACT_LAST[k];}
+  else{let i=arr.length;while(i>0&&num0(arr[i-1]&&arr[i-1].t)>t)i--;arr.splice(i,0,x);if(arr.length>ACT_LAST[k])arr.splice(0,arr.length-ACT_LAST[k]);}
+  return true;
+}
 /* one change of an action applied to n; false when it no longer fits there (a clash): the other save changed the same
    value, already holds what this adds, no longer holds what this removes or edits, or lacks where it goes */
 function actApply(n,op){
+  if(op.p.length===1&&ACT_LAST[op.p[0]]&&(op.add!==undefined||op.del))return actList(n,op);
   if(op.add!==undefined||op.del){
     let arr=actAt(n,op.p);
     if(!Array.isArray(arr)){
@@ -200,20 +251,64 @@ function actApply(n,op){
       if(op.add===undefined||!actPlain(par)||actPlain(last)||arr!==undefined)return false;
       arr=par[last]=[];}
     if(op.del){const i=op.del.id!==undefined?arr.findIndex(x=>x&&x.id===op.del.id):arr.findIndex(x=>actKey(x)===op.del.k);if(i<0)return false;arr.splice(i,1);return true;}
-    if(op.id?arr.some(x=>x&&x.id===op.add.id):arr.some(x=>actKey(x)===actKey(op.add)))return false;
+    if(op.id?arr.some(x=>x&&x.id===op.add.id):arr.some(x=>actSame(x,op.add)))return false;
     arr.push(actClone(op.add));return true;}
   const last=op.p[op.p.length-1],par=actAt(n,op.p.slice(0,-1));
   if(par==null||typeof par!=='object')return false;
+  /* a list this started and the other save has as well: its entries join the others */
+  if(op.o===undefined&&Array.isArray(op.v)&&!actPlain(last)&&Array.isArray(par[last])){for(const x of op.v)if(!par[last].some(y=>actSame(x,y)))par[last].push(actClone(x));return true;}
   if(actKey(actAt(n,op.p))!==actKey(op.o))return false;
   if(actPlain(last)){if(!Array.isArray(par))return false;const i=par.findIndex(x=>x&&x.id===last.id);if(i<0)return false;if(op.d)par.splice(i,1);else par[i]=actClone(op.v);return true;}
   if(op.d)delete par[last];else par[last]=actClone(op.v);
   return true;
 }
+/* whether n already holds what an action did: everything it added is there (its log entry, its building), or, for one that
+   added nothing, every value it set. A save of this page's that landed unheard, with another device's save on top, holds
+   the actions it carried; two devices can also have made the same change. Neither is done again, paid again or a clash. */
+function actHas(n,op){
+  const v=actAt(n,op.p);
+  if(op.add!==undefined)return Array.isArray(v)&&(op.id&&!ACT_LAST[op.p[0]]?v.some(x=>x&&x.id===op.add.id):v.some(x=>actSame(x,op.add)));
+  if(op.del)return Array.isArray(v)&&!(op.del.id!==undefined?v.some(x=>x&&x.id===op.del.id):v.some(x=>actKey(x)===op.del.k));
+  return op.d?v===undefined:actKey(v)===actKey(op.v);
+}
+function actIn(n,a){const e=actEdict(a);if(e)return (n.answered||[]).some(x=>x&&x.id===e.id&&x.t===e.t);
+  const adds=a.ops.filter(op=>op.add!==undefined),l=adds.length?adds:a.ops;return l.length>0&&l.every(op=>actHas(n,op));}
+/* An answered edict (or a vetoed one) touches what every other one does: the count of decisions, the nation's figures, the
+   lists of edicts seen. Held to the values it left, one answered here was a clash with any answered on the other device,
+   and lost. It is replayed as it was answered: the desk is brought up to that moment (syncInbox draws what would have come),
+   and an edict no longer on it was answered on the other device, whose answer stands. What it did to a figure is added
+   to the figure as it is now; a clock keeps its later time; anything else must fit, as in any action. */
+const ACT_ADD={s:[0,100],budget:[0,60],gw:[-40,40],lcb:[-6,1e6],dec:[0,1e9],crd:[0,1e9],gmb:[0,1e9]},ACT_LATER=new Set(['drAt','gcAt','pd','dn']),ACT_DESK=new Set(['issueClock','issueSeq','iqv','iseen','isd']);
+function actEdict(a){const e=a.ops.find(op=>op.add&&op.p.length===1&&op.p[0]==='answered');return e&&a.ops.some(op=>op.p.length===1&&op.p[0]==='inbox'&&op.del&&op.del.id===e.add.id)?e.add:null;}
+function actAdd(o,k,was,v,b){
+  if(typeof v==='number'){if(!actNil(was)&&typeof was!=='number'||!actNil(o[k])&&typeof o[k]!=='number')return false;o[k]=Math.min(b[1],Math.max(b[0],num0(o[k])+v-num0(was)));return true;}
+  if(!actPlain(v)||was!==undefined)return false;
+  if(o[k]===undefined)o[k]={};
+  return actPlain(o[k])&&Object.keys(v).every(q=>actAdd(o[k],q,undefined,v[q],b));
+}
+function edictReplay(cur,a,e){
+  let n=cur;try{if(typeof syncInbox==='function')n=syncInbox(cur,e.t);}catch(x){}
+  n=clone(n);
+  const i=(n.inbox||[]).findIndex(x=>x&&x.id===e.id);if(i<0)return null;
+  /* a full desk's clock starts again when an edict leaves it (answer) */
+  try{if(deskN(n.inbox)>=edictCapAt(e.t))n.issueClock=Math.max(num0(n.issueClock),e.t);}catch(x){}
+  n.inbox.splice(i,1);
+  for(const op of a.ops){
+    const k=op.p[0];
+    if(ACT_DESK.has(k)||k==='inbox'&&(op.add||op.del&&op.del.id===e.id))continue;
+    if(ACT_LATER.has(k)&&op.p.length===1&&typeof op.v==='number'){n[k]=Math.max(num0(n[k]),op.v);continue;}
+    const b=ACT_ADD[k]||(k==='cab'&&op.p.length===3&&op.p[2]==='lo'?[0,100]:null),par=b&&!op.d&&op.v!==undefined?actAt(n,op.p.slice(0,-1)):null;
+    if(par&&actPlain(par)?!actAdd(par,op.p[op.p.length-1],op.o,op.v,b):!(actHas(n,op)||actApply(n,op)))return null;}
+  try{if(a.ops.some(op=>op.p[0]==='budget'))normBudget(n.budget);const is=ISSUE_BY_ID[e.id];if(is)issSeenAt(n,is.no,e.t);}catch(x){}
+  return n;
+}
 /* read at the start of commit(n): what this action changed. An action that edits S.nation in place cannot be
    read, and until a save carries it no refused save is replayed. True when the action changed anything. */
 function actRecord(n){try{return actRead(n);}catch(e){console.warn('actRecord',e);ownActsBroken=commitNo+1;return true;}}
 function actRead(n){
-  if(OBS||PV||!S.nation)return false;
+  if(OBS||PV)return false;
+  /* a founding: no save of another device's can take what follows without it */
+  if(!S.nation){ownActsBroken=commitNo+1;return false;}
   if(n===S.nation){ownActsBroken=commitNo+1;return true;}
   const ops=[];actDiff(S.nation,n,[],ops,0);
   let ds=null;
@@ -238,22 +333,28 @@ function rebaseActs(remote){
   if(mine){ownActs=ownActs.filter(a=>a.c>mine.c);if(ownActsBroken&&ownActsBroken<=mine.c)ownActsBroken=0;carried=false;}
   if(ownActsBroken||carried)return null;
   if(!ownActs.length)return {n:remote,acts:0,mine:!!mine};
-  const m=clone(remote),now=Date.now();let st=null,clash=0;
+  const m=clone(remote),now=Date.now(),done=[];let st=null,clash=0;
   /* each action applies whole or not at all, its cost included: tried on a copy, it is left out when any of its
      changes clashes or its resources would run short; a later action built on one left out then clashes too */
   let cur=m;
   try{
     for(const a of ownActs){
-      const t=clone(cur);let ok=a.ops.every(op=>actApply(t,op));
+      if(actIn(cur,a))continue;
+      /* resources alone, sent in a save that may have landed: nothing tells whether they are in */
+      if(!a.ops.length&&sentLog.some(x=>x.c>=a.c)){clash++;continue;}
+      const e=actEdict(a),t=e?edictReplay(cur,a,e):clone(cur);let ok=e?!!t:a.ops.every(op=>actApply(t,op));
       let st2=st;
       if(ok&&a.ds){st2={...(st||stockNow(remote,now))};for(const r in a.ds)st2[r]=num0(st2[r])+a.ds[r];if(RES.some(r=>num0(st2[r])<-0.01))ok=false;}
       if(!ok){clash++;continue;}
-      cur=t;st=st2;}
+      cur=t;st=st2;done.push(a);}
+    /* cleaned as a copy of the nation is when it loads: an earlier visit's changes were read back from this browser, and
+       lists have grown on two devices */
+    if(done.length){cur=normalize(cur);if(!cur)return null;}
   }catch(e){return null;}
   const m2=cur;
   if(st){m2.stock=roundStock(st);m2.stockAt=now;m2._stockSet=true;}
-  else if(actKey(m2)===actKey(remote))return clash?null:{n:remote,acts:0,mine:!!mine};
-  return {n:m2,acts:ownActs.length-clash,mine:!!mine,clash};
+  else if(!done.length||actKey(m2)===actKey(remote))return clash?null:{n:remote,acts:0,mine:!!mine};
+  return {n:m2,acts:done.length,done,mine:!!mine,clash};
 }
 /* The account control lives in the Firebase adapter. Publish actual save state, including the queue,
    so a connected browser never says Synced while its latest changes are still waiting to be sent. */
@@ -286,11 +387,23 @@ function useSavedNation(n){
   if(n.reg&&n.reg!==REG.id&&REG_BY_ID[n.reg]){regionReload(n);return;}
   ownActs=[];ownActsBroken=0;S.nation=n;S.openIssue=null;S.result=null;S.settings=null;saveLocal(n);render();publishSync();
 }
+/* The first read (connect) found a newer save than the one this browser's unsaved changes were made on, and their list came
+   along (actsTake): they are replayed onto it as after a refused save, once the region's nations and the edicts' text are
+   in (edictReplay draws the desk from them), or after REPLAY_WAIT without them. Until then the page shows its own copy. */
+const REPLAY_WAIT=6000;let replayBy=0;
+const replayReady=()=>performance.now()>=replayBy||!!worldHeardAt&&lteReady('main');
+function replaySoon(){
+  conflictPending=true;replayBy=performance.now()+REPLAY_WAIT;publishSync();
+  const t=setInterval(()=>{if(conflictPending&&!replayReady())return;clearInterval(t);if(conflictPending)syncOwnNation(true);},300);
+}
 /* Retry a snapshot missed while saving, and fetch a coherent full record rather than replacing the
    nation's private half with defaults from the region's shared record. Revisions ignore device clocks. */
 async function syncOwnNation(force=false){
   if(OBS||PV||tabPassive||ownSyncBusy||remoteBusy||remoteDirty||!S.db||!S.uid||S.mode!=='world')return;
   if(!force&&!conflictPending&&!savedAfter(ownLatest,S.nation))return;
+  if(!force&&conflictPending&&!replayReady())return;
+  /* a region closed for maintenance takes no replay (commit): it waits until the region is open (regionControls) */
+  if(regBlocked()&&(conflictPending||S.nation&&S.nation._dirty))return;
   ownSyncBusy=true;const before=commitNo;
   try{const snap=await S.db.doc('nations/'+S.uid).get(),raw=snap.exists?snap.data():null;
     if(mapAhead(raw)){mapStaleStop();return;}
@@ -307,9 +420,12 @@ async function syncOwnNation(force=false){
          failed) are replayed onto the newer save, or kept as a copy and the player told: never dropped unseen */
       if(conflictPending||S.nation&&S.nation._dirty){conflictPending=false;
         const r=n.reg&&n.reg!==REG.id?null:rebaseActs(n);
-        if(r){if(!r.clash)unsavedDrop(conflictCopy);conflictCopy=0;if(r.mine)copyLanded();copyUsed=0;
+        if(r){if(!r.clash)unsavedDrop(conflictCopy);else if(!conflictCopy)keepUnsaved(S.nation);conflictCopy=0;if(r.mine)copyLanded();copyUsed=0;
           ownActs=[];ownActsBroken=0;S.nation=n;saveLocal(n);
-          if(r.acts){commit(r.n);remoteLast=Math.max(remoteLast,performance.now());saveSoon();if(!r.mine)toast('Your nation was also saved on another device. Your changes here were added to that save.'+(r.clash?' Where both devices changed the same thing, the other device’s choice was kept; a copy of this device’s version is in your account menu.':''));}
+          if(r.acts){commit(r.n);
+            /* still one by one, should this save be refused as well: read back as one action (commit) they would stand or fall together */
+            if(S.nation!==n&&!ownActsBroken){ownActs=r.done.map(a=>({c:commitNo,ops:a.ops,ds:a.ds}));actsKeep(S.nation);}
+            remoteLast=Math.max(remoteLast,performance.now());saveSoon();if(!r.mine)toast('Your nation was also saved on another device. Your changes here were added to that save.'+(r.clash?' Where both devices changed the same thing, the other device’s choice was kept; a copy of this device’s version is in your account menu.':''));}
           else render();
           return;}
         const kept=conflictCopy||keepUnsaved(S.nation);conflictCopy=0;carried=false;
@@ -514,6 +630,8 @@ async function writeRemote(){
      until the sign-in had failed, CI 11 Dec 2026) */
   const stale=()=>{if(ownRevSet===sentRev)return false;saveFailed=false;saveError='';saveStreak=0;saveBusy=false;remoteDirty=true;publishSync();return true;};
   sentLog.push({t:sent.updatedAt,c:sentC});if(sentLog.length>20)sentLog.shift();
+  /* known to the next visit too, should this one end before the answer */
+  actsKeep(S.nation);
   /* a save past SAVE_LIMIT is given up on here, yet may still land: its revision is then taken up as below, and a
      later save it races is refused and replayed onto it (rebaseActs, sentLog) */
   const landed=result=>{ownActs=ownActs.filter(a=>a.c>sentC);if(ownActsBroken&&ownActsBroken<=sentC)ownActsBroken=0;carried=false;copyLanded();

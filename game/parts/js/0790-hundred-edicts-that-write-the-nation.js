@@ -485,8 +485,9 @@ function start(data){
      start, not only once the first read has failed: a read that comes before the first read's answer (syncOwnNation,
      from the region's listener or the page coming into focus) found no actions of this page to replay and loaded the
      other device's save over the change, with no copy and no word (sync-e2e 20, CI 11 Dec 2026, once the first read
-     took three server reads: Operation Initium Maxima, idea 9). It is kept as a copy and the player told instead. */
-  carried=!!(S.nation&&S.nation._dirty);
+     took three server reads: Operation Initium Maxima, idea 9). It is kept as a copy and the player told instead; with
+     the list of those changes beside the copy (actsTake), they are replayed. */
+  carried=!!(S.nation&&S.nation._dirty)&&!actsTake(S.nation);
   const draft0=data.draft||(!S.nation&&draftRestore());
   if(draft0)S.draft=draft0;else if(S.nation)draftLater();else S.draft=newDraft();
   if(data.view){
