@@ -49,7 +49,7 @@ const R = await reg(P);
    (functions/ca-bases.js, #797) and raise it a level (#798), and its three for divisions (functions/ca-divisions.js,
    #800), which this page never sends in a real region; the bases' one field (the price set aside) and Doctrina's five
    fields (#960), which its record never gains here */
-check('the page has the registry: 14 parts, the resolver’s, the bases’, their buildings’, the divisions’, readiness’s, Muster Day’s, commanders’, marches’, design phases’, section upgrades’, Military Power’s, unit orders’, refits’ and the casus belli’s ops, the bases’, design phases’, orders’ and refits’ fields and Doctrina’s five', R.parts.length === 14 && R.ops.join() === 'caResolve,caBase,caBaseUp,caBld,caDivNew,caDivMove,caDivDisband,caReadyUp,caBaseMove,caCmdUp,caMarch,caMarchBack,caPhase,caPhaseFin,caSection,caPower,caOrder,caOrderOff,caRefit,caRefitOff,caRefitKeep,caCasus,caCasusAns,caCasusSee' && R.fields.join() === 'cbe,cde,coe,cor,cfe,cfb,gv,ih,inm,dc,dct', JSON.stringify(R));
+check('the page has the registry: 14 parts, the resolver’s, the bases’, their buildings’, the divisions’, readiness’s, Muster Day’s, commanders’, marches’, the odds’, the spies’, design phases’, section upgrades’, Military Power’s, unit orders’, refits’, the casus belli’s and the sieges’ ops, the bases’, design phases’, orders’ and refits’ fields and Doctrina’s five', R.parts.length === 14 && R.ops.join() === 'caResolve,caBase,caBaseUp,caBld,caDivNew,caDivMove,caDivDisband,caReadyUp,caBaseMove,caCmdUp,caMarch,caMarchBack,caOdds,caSpy,caPhase,caPhaseFin,caSection,caPower,caOrder,caOrderOff,caRefit,caRefitOff,caRefitKeep,caCasus,caCasusAns,caCasusSee,caRebuild' && R.fields.join() === 'cbe,cde,coe,cor,cfe,cfb,gv,ih,inm,dc,dct', JSON.stringify(R));
 
 /* ── 1. every part, every region, with no switch document ── */
 const grid = await P.evaluate(regs => { const C = window.EDICTUM_PROBE.ca, K = Object.keys(C.CA_PARTS);
@@ -114,7 +114,7 @@ check('nor followed or drew a division', div0.reads === 0 && div0.on === 0 && di
 /* the Design Bureau (#812; game/parts/js/2026-12-20-ca-bureau.js): no menu entry, its address opens the nation's page,
    and its records are never read nor its lazy pages fetched */
 const bureauRead = p => p.evaluate(() => { const B = window.EDICTUM_PROBE.caBureau.CDB, Z = window.EdictumLazy || {}; return { view: G.S.view, reads: B.reads, on: B.off.length, des: B.des,
-  menu: !!document.querySelector('[data-act="go"][data-v="designbureau"]'), files: [...document.scripts].filter(s => /\/lazy-cabureau/.test(s.src)).length, mods: !!(Z.cabureau || Z.cabureaucore) }; });
+  menu: !!document.querySelector('[data-act="go"][data-v="designbureau"]'), files: [...document.scripts].filter(s => /\/lazy-(cabureau|cakit)/.test(s.src)).length, mods: !!(Z.cabureau || Z.cabureaucore || Z.cakit) }; });
 await P.evaluate(() => { location.hash = '#designbureau/arms'; });
 await sleep(500);
 const bur0 = await bureauRead(P);

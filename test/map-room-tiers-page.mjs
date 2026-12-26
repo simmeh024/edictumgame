@@ -184,7 +184,7 @@ try {
   await act('xp-close'); await sleep(200);
 
   /* the Help page */
-  const help = await S(() => { const P = window.__game.HB3 ? window.__game.HB3() : null; const H = P && P.HELP_EXT ? P.HELP_EXT.find(x => x.k === 'maproom') : null; return { body: H ? H.body(window.__game.S.nation) : '', tier: P ? P.tierHelp() : '' }; });
+  const help = await S(async () => { await window.EDICTUM_PROBE.lazy().lzLoad('help'); const P = window.__game.HB3 ? window.__game.HB3() : null; const H = P && P.HELP_EXT ? P.HELP_EXT.find(x => x.k === 'maproom') : null; return { body: H ? H.body(window.__game.S.nation) : '', tier: P ? P.tierHelp() : '' }; });
   check('Help: the Map Room’s tiers', /Royal Chart House/.test(help.body) && /Imperial Atlas Office/.test(help.body) && /Terra Incognita/.test(help.body) && /Imperial Atlas Office, for .*2 gold bars/.test(help.tier), help.tier.slice(-600));
   check('no page errors', errors.length === 0, errors);
 } catch (e) {

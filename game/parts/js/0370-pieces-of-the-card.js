@@ -938,9 +938,10 @@ HELP_EXT.push({k:'tut',t:'Tutorial',top:true,body:n=>tutHelp(n)});
 uxUnlockInfo=(f=>function(id){return UNLOCKS[id]&&UNLOCKS[id].src==='tut'?{label:'View the tutorial',view:'help',target:'#help-tut'}:f.apply(this,arguments);})(uxUnlockInfo);
 
 /* ── actions ── */
+/* to a part of a page (to: its id); a section of How to play waits for the guide's file (helpLater) */
 function tutGo(v,b,to){
   if(b){S.spBody=b;if(b==='belt')S.btTab='map';}go(v);if(!to)return;let k=0;
-  const f=()=>{const t=document.getElementById(to);if(!t){if(++k<12)setTimeout(f,50);return;}t.scrollIntoView({block:'start',behavior:mfxRM()?'auto':'smooth'});
+  const f=()=>{const t=document.getElementById(to);if(!t){if(v==='help'&&!LZ.mods.help)helpLater('#'+to);else if(++k<12)setTimeout(f,50);return;}t.scrollIntoView({block:'start',behavior:mfxRM()?'auto':'smooth'});
     const h=t.matches('h1,h2,h3,input,select,textarea')?t:t.querySelector('h2[tabindex]')||t;try{if(!h.hasAttribute('tabindex')&&!h.matches('input,select,textarea'))h.setAttribute('tabindex','-1');h.focus({preventScroll:true});}catch(e){}};
   setTimeout(f,30);
 }

@@ -1,6 +1,5 @@
 /* Christmas Day 2026 (js/2026-12-29-christmas-day.js): the wrapped edict, its scene, the present and the Shop's buttons */
 .edict-xd{display:inline-block;margin-left:6px;padding:2px 9px;border-radius:99px;background:#b71f2b;color:#fff;font:650 11.5px/1.5 var(--f-body,inherit)}
-.issue-item:has(.edict-xd) .issue-card{border-color:#b71f2b;box-shadow:inset 5px 0 0 #b71f2b,inset 8px 0 0 #e2b13c}
 /* the string of lights */
 .xd-garland{position:absolute;left:0;right:0;top:-10px;height:52px;overflow:hidden;pointer-events:none;z-index:3}
 .xd-garland svg{display:block;max-width:none}

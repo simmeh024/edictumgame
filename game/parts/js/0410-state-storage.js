@@ -63,10 +63,10 @@ function normalizeBase(d){
   const name=str(d.name,40).trim();
   const wars={};if(d.wars&&typeof d.wars==='object')for(const k of Object.keys(d.wars).slice(0,40)){const t=num(d.wars[k]&&d.wars[k].t,0);if(t&&k.length<=60){wars[k]=d.wars[k].by===1&&NPC_SET.has(k)?{t,by:1}:WAR_GOALS[d.wars[k].g]?{t,g:d.wars[k].g}:{t};if(d.wars[k].nd===1)wars[k].nd=1;}}
   const peace={};if(d.peace&&typeof d.peace==='object')for(const k of Object.keys(d.peace).slice(0,40)){const t=num(d.peace[k],0);if(t&&k.length<=60)peace[k]=t;}
-  const conq=d.cv===MAP_VER&&Array.isArray(d.conq)?d.conq.filter(e=>e&&Number.isInteger(e.c)&&e.c>=0&&e.c<MAP.N&&typeof e.t==='number'&&isFinite(e.t)).map(e=>{if(typeof e.n==='string'&&NPC_SET.has(e.n))return e.pp>0&&e.pp<=1e9?{c:e.c,t:e.t,n:e.n,pp:Math.round(e.pp*1e4)/1e4}:{c:e.c,t:e.t,n:e.n};const o=typeof e.w==='string'&&e.w.length<=60?{c:e.c,t:e.t,w:e.w}:{c:e.c,t:e.t};if(typeof e.s==='string'&&e.s.length<=100)o.s=e.s;if(typeof e.s2==='string'&&e.s2.length<=100)o.s2=e.s2;if(typeof e.d==='string'&&e.d.length<=128)o.d=e.d;if(e.pp>0&&e.pp<=1e9)o.pp=Math.round(e.pp*1e4)/1e4;if(typeof e.s3==='string'&&e.s3.length<=200)o.s3=e.s3;return o;}):[];
+  const conq=d.cv===MAP_VER&&Array.isArray(d.conq)?d.conq.filter(e=>e&&Number.isInteger(e.c)&&e.c>=0&&e.c<MAP.N&&typeof e.t==='number'&&isFinite(e.t)).map(e=>{if(typeof e.n==='string'&&NPC_SET.has(e.n))return e.pp>0&&e.pp<=1e9?{c:e.c,t:e.t,n:e.n,pp:Math.round(e.pp*1e4)/1e4}:{c:e.c,t:e.t,n:e.n};const o=typeof e.w==='string'&&e.w.length<=60?{c:e.c,t:e.t,w:e.w}:{c:e.c,t:e.t};if(typeof e.s==='string'&&e.s.length<=100&&!(refV2(e)&&typeof e.s2==='string'&&e.s2.length<=100))o.s=e.s;if(typeof e.s2==='string'&&e.s2.length<=100)o.s2=e.s2;if(typeof e.d==='string'&&e.d.length<=128)o.d=e.d;if(e.pp>0&&e.pp<=1e9)o.pp=Math.round(e.pp*1e4)/1e4;if(typeof e.s3==='string'&&e.s3.length<=200)o.s3=e.s3;if(e.ok===1)o.ok=1;return o;}):[];
   const alli=d.alli&&typeof d.alli==='object'&&typeof d.alli.name==='string'&&d.alli.name.trim()?{name:d.alli.name.trim().slice(0,40),t:num(d.alli.t,0),inv:Array.isArray(d.alli.inv)?d.alli.inv.filter(e=>e&&typeof e.id==='string'&&e.id.length<=60).slice(-30).map(e=>({id:e.id,t:num(e.t,0)})):[]}:null;
   const spy=d.spy&&Number.isInteger(d.spy.n)?{n:clamp(d.spy.n,0,4),at:num(d.spy.at,now)}:null;
-  const intel=Array.isArray(d.intel)?d.intel.filter(r=>r&&typeof r.tg==='string'&&INTEL[r.k]).slice(0,12).map(r=>{const o={t:num(r.t,0),tg:r.tg.slice(0,60),tn:str(r.tn,40),r:clamp(Math.round(num(r.r,1)),1,20),m:clamp(Math.round(num(r.m,0)),-9,9),k:r.k};if(typeof r.u==='number'&&isFinite(r.u))o.u=r.u;if(Number.isInteger(r.c)&&r.c>=-1&&r.c<MAP.N)o.c=r.c;if(r.dim===1)o.dim=1;if(r.rp===1||r.rp===0||r.rp===-1)o.rp=r.rp;if(Number.isInteger(r.ai)&&r.ai>=0&&r.ai<12)o.ai=r.ai;if(Number.isInteger(r.ag)&&r.ag>0)o.ag=Math.min(r.ag,9999);if(typeof r.gw==='number'&&isFinite(r.gw))o.gw=clamp(Math.round(r.gw),-20,0);if(r.d&&typeof r.d==='object')o.d={b:num(r.d.b,0),rd:typeof r.d.rd==='number'?r.d.rd:null,mx:num(r.d.mx,6),dp:num(r.d.dp,0),al:str(r.d.al,40),wp:Array.isArray(r.d.wp)?r.d.wp.filter(x=>typeof x==='string').slice(0,20).map(x=>x.slice(0,40)):[],w:num(r.d.w,0)};return o;}):[];
+  const intel=Array.isArray(d.intel)?d.intel.filter(r=>r&&typeof r.tg==='string'&&INTEL[r.k]).slice(0,12).map(r=>{const o={t:num(r.t,0),tg:r.tg.slice(0,60),tn:str(r.tn,40),r:clamp(Math.round(num(r.r,1)),1,20),m:clamp(Math.round(num(r.m,0)),-9,9),k:r.k};if(typeof r.u==='number'&&isFinite(r.u))o.u=r.u;if(Number.isInteger(r.c)&&r.c>=-1&&r.c<MAP.N)o.c=r.c;if(r.dim===1)o.dim=1;if(r.rp===1||r.rp===0||r.rp===-1)o.rp=r.rp;if(Number.isInteger(r.ai)&&r.ai>=0&&r.ai<12)o.ai=r.ai;if(Number.isInteger(r.ag)&&r.ag>0)o.ag=Math.min(r.ag,9999);if(typeof r.gw==='number'&&isFinite(r.gw))o.gw=clamp(Math.round(r.gw),-20,0);if(r.d&&typeof r.d==='object')o.d={b:typeof r.d.b==='number'&&isFinite(r.d.b)?r.d.b:null,rd:typeof r.d.rd==='number'?r.d.rd:null,mx:num(r.d.mx,6),dp:num(r.d.dp,0),al:str(r.d.al,40),wp:Array.isArray(r.d.wp)?r.d.wp.filter(x=>typeof x==='string').slice(0,20).map(x=>x.slice(0,40)):[],w:num(r.d.w,0)};return o;}):[];
   const deals=Array.isArray(d.deals)?d.deals.filter(x=>x&&typeof x.id==='string'&&typeof x.w==='string'&&Array.isArray(x.g)&&Array.isArray(x.r)&&RES.includes(x.g[0])&&RES.includes(x.r[0])).slice(0,TR_STORE).map(x=>{const o={id:x.id.slice(0,16),w:x.w.slice(0,60),g:[x.g[0],clamp(Math.round(num(x.g[1],1)*2)/2,0.5,100)],r:[x.r[0],clamp(Math.round(num(x.r[1],1)*2)/2,0.5,100)],t:num(x.t,0)};if(x.a)o.a=1;if(Number.isFinite(x.e)&&x.e>0)o.e=x.e;
     /* when the offer was made (an acceptance's s) and when a reminder went (an offer's nu): without them the other side
        never saw "usually answers within" nor "sent a reminder" (gap audit 28 Nov 2026) */
@@ -77,17 +77,18 @@ function normalizeBase(d){
   return {v:1,_rev:Number.isSafeInteger(d._rev)&&d._rev>=0?d._rev:0,_dirty:!!d._dirty,name,pretitle:str(d.pretitle,40)||'Republic',ptb:!PRETITLES.includes(d.pretitle)&&STATE_BASES.includes(d.ptb)?d.ptb:undefined,motto:str(d.motto,80),capital:str(d.capital,40)||'the capital',leader:str(d.leader,40)||'Leader',
     currency:str(d.currency,30)||'crown',animal:str(d.animal,30)||'otter',demonym:str(d.demonym,40)||demonymOf(name),flag,founded:num(d.founded,now),capAt:num(d.capAt,0)||undefined,
     s,budget,policies,pop:clamp(num(d.pop,5),0.1,1e9),popAt:num(d.popAt,now),answered,inbox,issueClock:num(d.issueClock,now),issueSeq:num(d.issueSeq,0),
-    freq:FREQS.some(x=>x[0]===d.freq)?d.freq:FREQ_DEF,log,seed:str(d.seed,40)||'1',updatedAt:num(d.updatedAt,0),loc:validLoc(d.loc),wars,peace,conq,cv:MAP_VER,ready:Number.isInteger(d.ready)?clamp(d.ready,0,MAX_READY):READY_BASE,readyAt:num(d.readyAt,now),alli,allyOf:str(d.allyOf,60),spy,intel,deals,dealNo,trFav,trX,gm:clamp(num(d.gm,1),0.5,1.6),cities:normCities(d),cab:normCab(d,str(d.seed,40)||'1',num(d.founded,now)),cabSeq:Math.max(7,Math.floor(num(d.cabSeq,7))),cabAt:num(d.cabAt,0),la:clamp(num(d.la,45+hash((str(d.seed,40)||'1')+':la')%14),20,110),lt:num(d.lt,num(d.founded,now)),games:normGames(d),lore:d.lore&&typeof d.lore==='object'?Object.fromEntries(LORE.map(([k])=>[k,typeof d.lore[k]==='string'?d.lore[k].slice(0,2000):'']).filter(([,v])=>v.trim())):{},hist:Array.isArray(d.hist)?d.hist.filter(h=>h&&typeof h.t==='number'&&typeof h.p==='number'&&Array.isArray(h.s)&&h.s.length===STAT_KEYS.length).slice(-90).map(h=>({t:h.t,p:h.p,s:h.s.map(v=>clamp(num(v,50),0,100))})):[],claims:Array.isArray(d.claims)?(d.cv===undefined||d.cv===MAP_VER?d.claims.filter(e=>e&&Number.isInteger(e.c)&&e.c>=0&&e.c<MAP.N&&typeof e.t==='number'&&isFinite(e.t)).slice(-CLAIM_MAX).map(e=>typeof e.lp==='string'&&e.lp&&e.lp.length<=128?{c:e.c,t:e.t,lp:e.lp}:{c:e.c,t:e.t}):[]):undefined,autoLand:!!d.autoLand,mileAck:Number.isInteger(d.mileAck)?clamp(d.mileAck,0,MILESTONES.length):undefined,seen:num(d.seen,0),dm:Array.isArray(d.dm)?d.dm.filter(m=>m&&typeof m.w==='string'&&typeof m.x==='string'&&(m.x.trim()||dmImageOK(m.img))).slice(-400).map(dmNorm):[],seenDm:d.seenDm&&typeof d.seenDm==='object'?Object.fromEntries(Object.entries(d.seenDm).filter(([k,v])=>k.length<=90&&typeof v==='number'&&isFinite(v)).slice(-300)):{},stock:Object.fromEntries(RES.map(r=>[r,clamp(num(d.stock&&d.stock[r],START_STOCK[r]),0,whLoadCap(d)+xsOf(d))])),stockAt:num(d.stockAt,now),
+    freq:FREQS.some(x=>x[0]===d.freq)?d.freq:FREQ_DEF,log,seed:str(d.seed,40)||'1',updatedAt:num(d.updatedAt,0),loc:validLoc(d.loc),wars,peace,conq,cv:MAP_VER,bv:SAVE_BV,ready:Number.isInteger(d.ready)?clamp(d.ready,0,MAX_READY):READY_BASE,readyAt:num(d.readyAt,now),alli,allyOf:str(d.allyOf,60),spy,intel,deals,dealNo,trFav,trX,gm:clamp(num(d.gm,1),0.5,1.6),cities:normCities(d),cab:normCab(d,str(d.seed,40)||'1',num(d.founded,now)),cabSeq:Math.max(7,Math.floor(num(d.cabSeq,7))),cabAt:num(d.cabAt,0),la:clamp(num(d.la,45+hash((str(d.seed,40)||'1')+':la')%14),20,110),lt:num(d.lt,num(d.founded,now)),games:normGames(d),lore:d.lore&&typeof d.lore==='object'?Object.fromEntries(LORE.map(([k])=>[k,typeof d.lore[k]==='string'?d.lore[k].slice(0,2000):'']).filter(([,v])=>v.trim())):{},hist:Array.isArray(d.hist)?d.hist.filter(h=>h&&typeof h.t==='number'&&typeof h.p==='number'&&Array.isArray(h.s)&&h.s.length===STAT_KEYS.length).slice(-90).map(h=>({t:h.t,p:h.p,s:h.s.map(v=>clamp(num(v,50),0,100))})):[],claims:Array.isArray(d.claims)?(d.cv===undefined||d.cv===MAP_VER?d.claims.filter(e=>e&&Number.isInteger(e.c)&&e.c>=0&&e.c<MAP.N&&typeof e.t==='number'&&isFinite(e.t)).slice(-CLAIM_MAX).map(e=>typeof e.lp==='string'&&e.lp&&e.lp.length<=128?{c:e.c,t:e.t,lp:e.lp}:{c:e.c,t:e.t}):[]):undefined,autoLand:!!d.autoLand,mileAck:Number.isInteger(d.mileAck)?clamp(d.mileAck,0,MILESTONES.length):undefined,seen:num(d.seen,0),dm:Array.isArray(d.dm)?d.dm.filter(m=>m&&typeof m.w==='string'&&typeof m.x==='string'&&(m.x.trim()||dmImageOK(m.img))).slice(-400).map(dmNorm):[],seenDm:d.seenDm&&typeof d.seenDm==='object'?Object.fromEntries(Object.entries(d.seenDm).filter(([k,v])=>k.length<=90&&typeof v==='number'&&isFinite(v)).slice(-300)):{},stock:Object.fromEntries(RES.map(r=>[r,clamp(num(d.stock&&d.stock[r],START_STOCK[r]),0,whLoadCap(d)+xsOf(d))])),stockAt:num(d.stockAt,now),
     ruler:str(d.ruler,40).trim(),lang:str(d.lang,30).trim(),faith:str(d.faith,50).trim(),beliefOutlook:beliefValue(BELIEF_OUTLOOK,d.beliefOutlook),beliefGov:beliefValue(BELIEF_GOV,d.beliefGov),beliefWords:str(d.beliefWords,160).trim(),beliefOccasion:str(d.beliefOccasion,60).trim(),sport:str(d.sport,30).trim(),dish:str(d.dish,40).trim(),anthem:str(d.anthem,60).trim(),about:str(d.about,280).trim(),mapc:safeColor(d.mapc,''),topics};
 }
 /* observing another region (OBS), this browser's copy is neither read (its cells belong to another map) nor written */
 /* a copy a newer map's page left in this browser (a tab of the new build played here since) is not read: mapStaleStop */
 /* this browser's copy was saved by a page of an older map than this one (its cv or loc.m): what it holds unsaved was played
    on a map that left out the nations the new build had saved (mapAhead), and is not sent from here (connect, the first
-   read: localOld) */
+   read: localOld). A copy an older build's page saved keeps that page's number (buildOf) until the region's record has
+   been read: it may lack what that page did not know, and the server takes it only over a record no newer build saved */
 let localOld=false;
 const mapOlder=d=>!!d&&typeof d==='object'&&(typeof d.cv==='number'&&d.cv<MAP_VER||!!d.loc&&typeof d.loc==='object'&&typeof d.loc.m==='number'&&d.loc.m<MAP_VER);
-function loadLocal(){if(OBS||PV)return null;try{const raw=localStorage.getItem(LS_KEY),d=raw?JSON.parse(raw):null;if(mapAhead(d)){mapStaleStop();return null;}localOld=mapOlder(d);return raw?normalize(d):null;}catch(e){return null;}}
+function loadLocal(){if(OBS||PV)return null;try{const raw=localStorage.getItem(LS_KEY),d=raw?JSON.parse(raw):null;if(mapAhead(d)){mapStaleStop();return null;}localOld=mapOlder(d);const n=raw?normalize(d):null;if(n)n.bv=buildOf(d);return n;}catch(e){return null;}}
 function saveLocal(n){if(OBS||PV||tabPassive)return;try{if(n)localStorage.setItem(LS_KEY,JSON.stringify(n));else localStorage.removeItem(LS_KEY);}catch(e){}}
 
 /* Saves reach the region at most once every SAVE_GAP (this browser's copy is saved at once): the first
@@ -102,8 +103,9 @@ let remoteBusy=false,remoteDirty=false,remoteTimer=0,remoteLast=-SAVE_GAP,remote
 let ownSyncBusy=false,ownLatest=null,conflictPending=false,ownRevSet=0;
 /* carried: this page's copy holds changes from an earlier visit that no save has carried yet, which rebaseActs cannot
    replay (they are not in ownActs); conflictCopy: the time of the copy keepUnsaved set aside for the conflict being
-   settled; goneFounded: the founding time of a nation dissolved here, whose record a read may still return */
-let carried=false,conflictCopy=0,goneFounded=0;
+   settled; goneFounded: the founding time of a nation dissolved here, whose record a read may still return; copyUsed: the
+   time of the copy put back whose save has not landed yet (useUnsaved) */
+let carried=false,conflictCopy=0,goneFounded=0,copyUsed=0;
 let saveChecked=false,saveFailed=false,saveError='',saveConflicts=0;
 /* A save that has not finished within SAVE_LIMIT counts as failed (a stalled connection otherwise leaves every later
    save waiting behind it). Failed saves are tried again after SAVE_RETRY steps rather than the next SAVE_GAP, and
@@ -160,7 +162,7 @@ const saveWithin=(p,ms)=>new Promise((res,rej)=>{const t=setTimeout(()=>rej(Obje
    the start of commit() before the background work: paths set or removed, arrays of objects matched by id, other
    arrays as sets, and resources as what the action spent or gained beyond what accrued. Background work (growth,
    buildings finishing, milestones) is not replayed: the other device's save already holds it. */
-const ACT_SKIP=new Set(['pop','popAt','stock','stockAt','updatedAt','gm','apw','_rev','_dirty','_stockSet','_fk']);
+const ACT_SKIP=new Set(['pop','popAt','stock','stockAt','updatedAt','gm','apw','_rev','_dirty','_stockSet','_fk','bv']);
 const ACT_MAX=1000,actMax=()=>Math.max(1,Number(globalThis.EDICTUM_ACT_MAX)||ACT_MAX);
 let ownActs=[],ownActsBroken=0,sentLog=[];
 const actClone=v=>v===undefined?undefined:clone(v);
@@ -280,6 +282,7 @@ function keepUnsaved(n){
 function unsavedDrop(at){if(at)unsavedWrite(unsavedCopies().filter(c=>c.at!==at));}
 function useSavedNation(n){
   if(OBS||PV)return;
+  copyUsed=0;
   if(n.reg&&n.reg!==REG.id&&REG_BY_ID[n.reg]){regionReload(n);return;}
   ownActs=[];ownActsBroken=0;S.nation=n;S.openIssue=null;S.result=null;S.settings=null;saveLocal(n);render();publishSync();
 }
@@ -304,7 +307,7 @@ async function syncOwnNation(force=false){
          failed) are replayed onto the newer save, or kept as a copy and the player told: never dropped unseen */
       if(conflictPending||S.nation&&S.nation._dirty){conflictPending=false;
         const r=n.reg&&n.reg!==REG.id?null:rebaseActs(n);
-        if(r){if(!r.clash)unsavedDrop(conflictCopy);conflictCopy=0;
+        if(r){if(!r.clash)unsavedDrop(conflictCopy);conflictCopy=0;if(r.mine)copyLanded();copyUsed=0;
           ownActs=[];ownActsBroken=0;S.nation=n;saveLocal(n);
           if(r.acts){commit(r.n);remoteLast=Math.max(remoteLast,performance.now());saveSoon();if(!r.mine)toast('Your nation was also saved on another device. Your changes here were added to that save.'+(r.clash?' Where both devices changed the same thing, the other device’s choice was kept; a copy of this device’s version is in your account menu.':''));}
           else render();
@@ -335,15 +338,15 @@ async function ownGone(){
   toastFirst(`${n.name} is no longer saved: it was dissolved on another device. You can found a new nation.${kept?' A copy of the old one is in your account menu.':''}`);
 }
 function commit(n){passForget();if(OBS||PV||tabPassive||regBlocked())return;const act=actRecord(n),now=Date.now();migAccrue(n,now);n.pop=popNow(n,now);n.popAt=now;
-  if(n.name&&!n.npc&&Array.isArray(n.log)){driftTick(n,now);const tk=[...retireTick(n,now),...npcWarTick(n,now)];allyTick(n,now);if(tk.length)setTimeout(()=>toast(tk.join(' ')),0);}
+  if(n.name&&!n.npc&&Array.isArray(n.log)){driftTick(n,now);const tk=[...retireTick(n,now),...npcWarTick(n,now)];allyTick(n,now);if(tk.length)setTimeout(()=>toastNews(tk.join(' ')),0);}
   if(n._stockSet)delete n._stockSet;else if(S.nation&&cellOf(S.nation.loc)>=0){n.stock=roundStock(stockNow(S.nation,now));n.stockAt=now;}else n.stockAt=now;
-  ensureCities(n);syncBuildings(n,now);const warehouseNotes=whSync(n,now);if(warehouseNotes.length)setTimeout(()=>warehouseNotes.forEach(t=>toast(t)),0);
-  const gn=claimGames(n,now);gamesEnter(n,now);if(gn.length)setTimeout(()=>toast(gn.join(' ')),0);
+  ensureCities(n);syncBuildings(n,now);const warehouseNotes=whSync(n,now);if(warehouseNotes.length)setTimeout(()=>warehouseNotes.forEach(t=>toastNews(t)),0);
+  const gn=claimGames(n,now);gamesEnter(n,now);if(gn.length)setTimeout(()=>toastNews(gn.join(' ')),0);
   if(cellOf(n.loc)>=0&&!Array.isArray(n.claims)){n.claims=legacyClaims(n,now);setTimeout(()=>toast('Your borders no longer grow on their own. As your population grows you earn land credits: spend them on the map to choose where you expand. Your land so far is kept.'),0);}
   if(!n.lcfx&&cellOf(n.loc)>=0){const k=coreRepair(n);n.lcfx=1;if(k)setTimeout(()=>{const c=landCredits(S.nation);toast(`The land you held when land credits arrived is now paid for: all ${k} ${k===1?'hex stays':'hexes stay'} yours and no longer count against your credits. You have ${c} land ${c===1?'credit':'credits'} to spend.`);},0);}
   recordHistory(n,now);
-  const fresh=ackMilestones(n,now);if(fresh.length)setTimeout(()=>toast(fresh.length===1?`Milestone: ${fmtPopShort(fresh[0].p)} people${fresh[0].t?', '+fresh[0].t:''}. Unlocked: ${list(mileUnlocks(fresh[0],n))}.`:`${fresh.length} milestones reached, up to ${fmtPopShort(fresh[fresh.length-1].p)} people. Open the bell to see what they unlocked.`),gn.length?5400:0);
-  if(n.name&&!n.npc){tallyScan(n,S.nation,now);const hk=runHooks(COMMIT_HOOKS,n,S.nation,now).map(t=>lcPauseMsg(n,t));unlockQueue(unlockFresh(n,S.nation));if(hk.length)setTimeout(()=>hk.forEach(t=>toast(t)),0);}
+  const fresh=ackMilestones(n,now);if(fresh.length)setTimeout(()=>toastNews(fresh.length===1?`Milestone: ${fmtPopShort(fresh[0].p)} people${fresh[0].t?', '+fresh[0].t:''}. Unlocked: ${list(mileUnlocks(fresh[0],n))}.`:`${fresh.length} milestones reached, up to ${fmtPopShort(fresh[fresh.length-1].p)} people. Open the bell to see what they unlocked.`),gn.length?5400:0);
+  if(n.name&&!n.npc){tallyScan(n,S.nation,now);const hk=runHooks(COMMIT_HOOKS,n,S.nation,now).map(t=>lcPauseMsg(n,t));unlockQueue(unlockFresh(n,S.nation));if(hk.length)setTimeout(()=>hk.forEach(t=>toastNews(t)),0);}
   n.updatedAt=now;n._dirty=true;S.nation=n;const e=econOf(n);n.gm=e?Math.round(e.growth*1000)/1000:1;try{n.apw=Math.round(armyPower(n)*1000)/1000;}catch(err){}geoSnap(n);migSnap(n);growthSnap(n);saveLocal(n);commitNo++;recRev++;queueRemote(act&&performance.now()-lastInput<5000);}
 function queueRemote(player){
   if(OBS||PV||tabPassive)return;
@@ -407,17 +410,48 @@ if(window.__edictum)window.__edictum.beforeSignOut=async()=>{await flushNow();if
 /* Account menu › "Keep this copy instead": the newest copy a save conflict set aside becomes this device's nation
    again, saved over the region's record as its next revision (the other device's changes since are replaced). For
    a long session played while saves could not get through (a VPN dropping them for hours), replaying it action by
-   action is past rebaseActs, and repeating it by hand is not a fair ask. */
+   action is past rebaseActs, and repeating it by hand is not a fair ask.
+   Until 26 Dec 2026 it could not work for a player whose saves the server had refused for hours, who needs it most:
+   the page was view-only from the third refusal on, where it said no at once, and otherwise the server refused the copy,
+   whose population had grown further than the older save allows (popRoom). Now it also puts a page that only refused
+   saves had made view-only back in play, and the copy starts with as many people as the server takes.
+   The copy stays in the menu until its save has landed (copyUsed, copyLanded), and the version it replaces is kept
+   behind it, as the dialog says. Answers false when it cannot be, else {pop}: the population it was held to, or 0. */
+function copyLanded(){if(copyUsed)unsavedDrop(copyUsed);copyUsed=0;}
+/* view-only because the server refused this page's saves (handleWriteError), not because the player may not save */
+const refusedOnly=()=>S.mode==='readonly'&&!S.banned&&(saveError==='not_granted'||saveError==='invalid_argument');
+/* The most people the server takes in the next save over the record raw, as read (src/shim.js, decode: _pop, _ts, _pf):
+   functions/civic.js, grown and countsFrom, on the region's own clock. No bound for a record without those figures. */
+function popRoom(raw,now){
+  const p=raw?raw._pop:null,ts=raw?+raw._ts:0,pf=raw?+raw._pf:0;
+  if(typeof p!=='number'||!(ts>0))return Infinity;
+  const at=pf>0&&pf<ts?Math.max(pf,ts-3*DAY):ts,d=Math.max(0,(regNow(now)-regNow(at))/DAY);
+  return p*Math.pow(1.35,d)+3*d;
+}
 if(window.__edictum)window.__edictum.useUnsaved=async()=>{
-  if(OBS||PV||tabPassive||!S.db||!S.uid||S.mode!=='world')return false;
-  const c=unsavedCopies()[0];if(!c||!c.nation)return false;
-  const snap=await S.db.doc('nations/'+S.uid).get(),raw=snap.exists?snap.data():null;
+  const may=()=>!(OBS||PV||tabPassive||!S.db||!S.uid||S.mode!=='world'&&!refusedOnly());
+  if(!may())return false;
+  /* a save on its way, or sent while the record is read, carries the version now replaced: it is waited for and the
+     record read again, or the copy's own save would meet it */
+  let raw=null,last;
+  do{while(remoteBusy)await sleep(100);last=remoteLast;const snap=await S.db.doc('nations/'+S.uid).get();raw=snap.exists?snap.data():null;}while(remoteBusy||remoteLast!==last);
+  const c=unsavedCopies()[0];if(!c||!c.nation||!may())return false;
   if(mapAhead(raw)||mapAhead(c.nation)){mapStaleStop();return false;}
+  /* a copy an older build's page left lacks what that page did not know: never put over a newer build's save */
+  if(buildOf(c.nation)<buildOf(raw))return false;
   const cur=raw?normalize(raw):null,n=normalize(clone(c.nation));if(!n||cur&&cur.founded&&n.founded&&cur.founded!==n.founded)return false;
-  n._rev=cur?saveRev(cur):0;n._dirty=true;n.updatedAt=Date.now();
-  ownActs=[];ownActsBroken=0;conflictPending=false;carried=false;ownLatest=cur;
-  unsavedDrop(c.at);S.nation=n;S.openIssue=null;S.result=null;saveLocal(n);render();queueRemote(true);publishSync();
-  return true;
+  const now=Date.now(),room=popRoom(raw,now),was=S.nation;
+  n.pop=popNow(n,now);n.popAt=now;
+  const held=n.pop>room;if(held)n.pop=Math.floor(room*1e4)/1e4;
+  n._rev=cur?saveRev(cur):0;n._dirty=true;n.updatedAt=now;
+  /* carried: what the copy holds is no list of actions, so should another device save first, it is set aside once more
+     and the player told, rather than dropped for having nothing to replay (rebaseActs) */
+  ownActs=[];ownActsBroken=0;conflictPending=false;carried=true;ownLatest=cur;
+  if(was&&JSON.stringify(was)!==JSON.stringify(c.nation))unsavedWrite([c,{at:now,nation:was},...unsavedCopies().slice(1)].slice(0,UNSAVED_KEEP));
+  copyUsed=c.at;
+  if(S.mode!=='world'){S.mode='world';saveStreak=0;saveFailed=false;saveError='';}
+  S.nation=n;S.openIssue=null;S.result=null;saveLocal(n);render();queueRemote(true);publishSync();
+  return {pop:held?n.pop:0};
 };
 if(window.__edictum)window.__edictum.reviseOwn=rev=>{if(OBS||PV||tabPassive||!S.nation||!Number.isSafeInteger(rev)||rev<0)return;ownRevSet++;S.nation._rev=rev;S.nation._dirty=true;ownActs=[];ownActsBroken=0;conflictPending=false;carried=false;saveLocal(S.nation);queueRemote(true);};
 /* a reload for a newer build (src/shim.js, versionCheck) first sends the latest changes, and leaves alone a page that
@@ -460,9 +494,19 @@ function popFresh(n,now){
   if(n&&!n.npc&&typeof n.pop==='number'&&n.popAt>0&&now-n.popAt>POP_FRESH){n.pop=popNow(n,now);n.popAt=now;}
   return n;
 }
+/* The army a save declares (apw), which the referee holds every attack to (functions/index.js, battle). commit works it
+   out, but a nation as loaded has none (FWD_NEVER), so a save that went out before the first commit declared an army of 0:
+   changes an earlier visit left unsent (connect), a tab put away (lpvKeep), a copy put back (useUnsaved). The referee then
+   gave its attacks no chance at all, whatever this page showed, until a later save (VIT-T9J6H, 25 Dec 2026). Worked out
+   for S.nation itself, whose economy is known, rather than for the copy that is sent. */
+function apwSet(n){
+  if(!n||n.npc||n.apw>0)return;
+  try{const v=Math.round(armyPower(n)*1000)/1000;if(v>0)n.apw=v;}catch(e){}
+}
 async function writeRemote(){
   if(OBS||PV||tabPassive||!S.nation)return;
-  const ref=S.db.doc('nations/'+S.uid),sent=popFresh(clone(S.nation),Date.now()),sentC=commitNo,sentRev=ownRevSet;
+  apwSet(S.nation);
+  const ref=S.db.doc('nations/'+S.uid),sent=clone(S.nation),sentC=commitNo,sentRev=ownRevSet;
   /* the revision this save was made from was set anew while it was on its way (reviseOwn: a switch that failed after
      the guest's region copy went). Its answer says nothing about the nation, and it is never sent again: the record it
      was made from is gone, so the server takes it for another device's save (save_conflict), and the game for a nation
@@ -472,11 +516,12 @@ async function writeRemote(){
   sentLog.push({t:sent.updatedAt,c:sentC});if(sentLog.length>20)sentLog.shift();
   /* a save past SAVE_LIMIT is given up on here, yet may still land: its revision is then taken up as below, and a
      later save it races is refused and replayed onto it (rebaseActs, sentLog) */
-  const landed=result=>{ownActs=ownActs.filter(a=>a.c>sentC);if(ownActsBroken&&ownActsBroken<=sentC)ownActsBroken=0;carried=false;
-    if(result&&Number.isSafeInteger(result.rev)&&S.nation&&saveRev(S.nation)===saveRev(sent)){S.nation._rev=result.rev;S.nation._dirty=remoteDirty;saveLocal(S.nation);}
+  const landed=result=>{ownActs=ownActs.filter(a=>a.c>sentC);if(ownActsBroken&&ownActsBroken<=sentC)ownActsBroken=0;carried=false;copyLanded();
+    if(result&&Number.isSafeInteger(result.rev)&&S.nation&&saveRev(S.nation)===saveRev(sent)){S.nation._rev=result.rev;S.nation.bv=SAVE_BV;S.nation._dirty=remoteDirty;saveLocal(S.nation);}
     /* a new nation's chat, refused until its first save was in, asks again at once (rgcLanded, chat load speed) */
     try{rgcLanded();}catch(e){}};
-  const send=async()=>{const p=ref.set(sent);p.then(landed,()=>{});
+  /* each time it goes, the population of that moment: the first try may have ended with the computer asleep, hours ago */
+  const send=async()=>{const p=ref.set(popFresh(sent,Date.now()));p.then(landed,()=>{});
     const result=await saveWithin(p,SAVE_LIMIT);saveChecked=true;saveFailed=false;saveError='';saveStreak=0;saveBusy=false;
     /* Actions made while this write was in flight are based on it too. Advance their revision without
        replacing those actions with the older object just sent. */

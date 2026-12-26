@@ -287,6 +287,7 @@ const VL_UP='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4"
 const VL_LOCK='<svg class="vl-lock" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="7" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>';
 const VL_TICK='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>';
 function vlCzSec(n){
+  if(CZ.sec!=='n')return czShell('n','vl-sec','V','Nation page');
   const ord=vlOrder(n),on=new Set(clsOf(n)),raw=clsRaw(n),max=clsMax(n),L=ord.length,moved=ord.join()!==VL_DEF.join();
   const row=(k,i)=>{const s=VL_BY[k],c=!!s.cls&&on.has(s.cls);
     return `<li class="vl-row${c?' cls-on':''}" data-k="${k}" id="vl-row-${k}"><button type="button" class="vl-grip" id="vl-grip-${k}" data-k="${k}" aria-label="${esc(s.t)}, place ${i+1} of ${L}. Drag it, or press the up and down arrow keys, to move it">${VL_GRIP}</button>
@@ -409,6 +410,7 @@ UX_SETTINGS.push({v:'focus:cz-sec-w',l:'Community Board: your signature',g:'Desi
    Design tab (ppDesignHTML, whose tiles save through ppSet wherever they are drawn, and whose tab is PP.dtab). The
    Passport page keeps it too, beside turning the pages and arranging the stamps. */
 function ppCzSec(n){
+  if(CZ.sec!=='p')return czShell('p','pp-czsec','VII','Passport');
   return `<section class="cz-sec pp-czsec" id="cz-sec-p"><h2 class="fs-l"><span class="fs-n">VII</span>Passport</h2>
     <p class="hint fs-hint">The cover and pages of ${esc(theName(n))}’s passport, and the entry stamp other nations collect when they open your page. Richer colours, materials, shapes and inks come with the Passport &amp; travel achievements.</p>
     <div class="row pp-cz-top"><button type="button" class="btn ghost small" data-act="go" data-v="passport">Open your passport</button></div>

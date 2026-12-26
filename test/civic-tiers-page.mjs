@@ -135,7 +135,7 @@ try {
   await page.screenshot({ path: path.join(OUT, 'civic-tiers-city.png'), fullPage: false });
 
   /* Help */
-  await go('help');
+  await go('help'); await page.waitForSelector('.help .help-sec');
   const help = await page.evaluate(() => document.body.textContent.replace(/\s+/g, ' '));
   check('How to play lists the new tiers', /Farm Estates’ tier II is Model Farms/.test(help) && /A Hospital’s tier II is General Hospital/.test(help) && /Housing Estates’ tier II is New Town/.test(help) && /A Theatre’s tier II is Theatre District/.test(help),
     (help.match(/[^.]*tier II is Model Farms[^.]*/) || [''])[0]);

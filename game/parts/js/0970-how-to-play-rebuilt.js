@@ -16,6 +16,7 @@
      in from the wiki, so a page that moves leaves a dead link and nothing more.
    What helpAfter adds to a drawn page (marks, glossary words, the "?") is taken off again by rpStrip before a redraw
    compares the page with the new markup. */
+/*@lazy help*/
 const HELP_CH=[
   ['first','Starting out',['start','early-game','tut','time','track','navigation-polish','glossary']],
   ['rule','Edicts and government',['issues','cab','portraits','leadbld','works','assembly']],
@@ -107,6 +108,7 @@ const HELP_SUM={
   invites:'Inviting friends, and what you both get when they play.',
   dormant:'When a nation falls dormant, and how it wakes.'
 };
+/*@lazy-end*/
 /* the section about each page, for the "?" beside its title */
 const HELP_FOR={nation:'start',issues:'issues',map:'land',cities:'cities',diplomacy:'nb',alliance:'alli',intel:'spies',trade:'trade',government:'cab',
   games:'games',museum:'museum',achievements:'achievements',passport:'passport',explore:'exp',world:'world',region:'track',stats:'stats',census:'stats',
@@ -146,6 +148,15 @@ const GLOSS=[
   ['migration','Migration',()=>`People moving towards richer, happier, freer and safer nations within ${MIG_RANGE} hexes. It bends growth but never rules it.`,'mig'],
   ['expeditions?','Expedition','Explorers sent to a rumoured site. A twenty-sided die decides what they find.','exp']
 ];
+/* the titles of the sections HELP_FOR and GLOSS name that HELP_SECS has not */
+const HELP_T={
+  'account-types':'Account types',achievements:'Achievements and rank',assembly:'The Regional Assembly',
+  board:'Message boards',captured:'Captured cities',certamen:'Certamen',
+  currency:'Currencies and the Foreign Exchange Bureau',dispatch:'The Daily Dispatch',dormant:'Dormant nations',
+  events:'Seasonal events',flock:'Flock',museum:'The Museum',passport:'The passport',settings:'Settings',
+  shop:'The Shop and the Chancery Club','space-page':'The Space page, step by step',stats:'Statistics and the Census',
+  studios:'The Studios'
+};
 const GLOSS_VIEWS=new Set(['help','nation','issues','government','diplomacy','alliance','trade','cities','stats','census','intel','explore','games','assembly','settings','world','region']);
 /* words that tell a story, where a game word has its everyday meaning: an edict's matter, its motions and its ruling, the
    letters, and the rulings listed on a page. "A mental health crisis" there is no edict with a clock, and a fire brigade
@@ -156,9 +167,27 @@ const HLP_KEY='edictum.help.open',GLOSS_KEY='edictum.gloss';
 const HLP={open:null,q:'',t:0,stuck:'',jump:'',cap:false,capRes:null,idx:null,plain:new Map()};
 function helpOpenSet(){if(!HLP.open){HLP.open=new Set();try{const a=JSON.parse(localStorage.getItem(HLP_KEY)||'[]');if(Array.isArray(a))for(const k of a.slice(0,120))if(typeof k==='string'&&/^[a-z0-9-]{1,40}$/.test(k))HLP.open.add(k);}catch(e){}}return HLP.open;}
 function helpOpenSave(){try{localStorage.setItem(HLP_KEY,JSON.stringify([...helpOpenSet()].slice(0,120)));}catch(e){}}
+/* The guide is a file of its own (lazy section help: helpBody and all it draws with), fetched when the Help page opens,
+   when the game's search opens, or when a chat shows or asks for a section. What works before that stays here: the "?"
+   beside a page's title, the game words and links to a section. helpReady() says whether the file is in; if not it
+   fetches it, and calls then once it is (the page is drawn again anyway: lzLoad). After a failed download it waits for
+   the reader to try again on the Help page. */
+const HLR=new Set();
+function helpReady(then){
+  if(LZ.mods.help)return true;if(LZ.bad.help)return false;
+  if(then)HLR.add(then);
+  if(!LZ.ld.help)lzLoad('help').then(()=>{const l=[...HLR];HLR.clear();for(const f of l)try{f();}catch(e){}},()=>HLR.clear());
+  return false;
+}
+/*@lazy help*/
+/*@lazy-view*/
 function helpSecList(){return HELP_EXT.filter(h=>h.top).map(h=>[h.k,h.t]).concat(HELP_SECS,HELP_EXT.filter(h=>!h.top).map(h=>[h.k,h.t]));}
-function helpTitle(k){const x=helpSecList().find(s=>s[0]===k);return x?x[1]:'';}
+/*@lazy-end*/
+/* a section's title; before the file is in, those the "?" buttons and the game words name (HELP_T: a test holds them to
+   the guide's own) */
+function helpTitle(k){const x=(LZ.mods.help?helpSecList():HELP_SECS).find(s=>s[0]===k);return x?x[1]:HELP_T[k]||'';}
 const helpTxt=h=>String(h||'').replace(/<[^>]*>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#0?39;/g,'’').replace(/&nbsp;/g,' ');
+/*@lazy help*/
 /* chapters with the sections there are; sections no chapter names, at the end */
 function helpChapters(keys){
   const have=new Set(keys),used=new Set(),out=[];
@@ -172,8 +201,10 @@ function helpPlain(html){
   v=helpTxt(h.replace(/<(svg|style|script|template)\b[\s\S]*?<\/\1>/gi,' ').replace(/<(?:br|\/p|\/li|\/dd|\/dt|\/h\d|\/div)\b[^>]*>/gi,' ')).replace(/\s+/g,' ').trim();
   if(HLP.plain.size>400)HLP.plain.clear();HLP.plain.set(h,v);return v;
 }
+/*@lazy-end*/
 const helpFold=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 function helpWords(q){return helpFold(q).replace(/[^\p{L}\p{N}\s'’-]/gu,' ').split(/\s+/).filter(w=>w.length>=2).slice(0,6);}
+/*@lazy help*/
 /* the sections whose title or words hold every word asked for, the best first, with a snippet each */
 function helpHits(q,body,T){
   const W=helpWords(q);if(!W.length)return null;const phrase=helpFold(q.trim()),secs=[];let total=0;
@@ -235,6 +266,7 @@ function helpPage(n,body,secs){
   ${chs.map(c=>`<div class="help-ch" id="help-ch-${c.k}"><h2 class="h2 help-ch-h">${esc(c.t)}</h2>${c.s.map(k=>helpSecHTML(n,k,T[k],body[k]||'',hitK&&hitK.get(k))).join('')}</div>`).join('')}`;
 }
 /* every section's plain words, for the game's search; worked out again at most once a minute */
+/*@lazy-view*/
 function helpIndex(){
   const n=S.nation,now=Date.now();if(HLP.idx&&HLP.idx.n===n&&now-HLP.idx.at<60e3)return HLP.idx.list;
   let r=null;HLP.cap=true;try{helpBody(n);r=HLP.capRes;}catch(e){r=null;}finally{HLP.cap=false;HLP.capRes=null;}
@@ -290,6 +322,7 @@ function helpForYou(n,k){
   return `<div class="help-you"><p class="help-you-h">For ${esc(n.name)} now</p><dl class="help-you-g">${R.map(([l,v])=>`<div><dt>${esc(l)}</dt><dd>${v}</dd></div>`).join('')}</dl></div>`;
 }
 /* opening a section where it is drawn, without drawing the page again */
+/*@lazy-view*/
 function helpOpenSec(k,save=true,open=true){
   const s=helpOpenSet();if(open)s.add(k);else s.delete(k);if(save)helpOpenSave();
   const sec=document.getElementById('help-'+k);if(!sec)return;
@@ -297,23 +330,27 @@ function helpOpenSec(k,save=true,open=true){
   if(tg)tg.setAttribute('aria-expanded',String(open));
   if(b&&b.hidden===open){b.hidden=!open;if(open){if(S.nation&&!b.querySelector('.help-you')){const fy=helpForYou(S.nation,k);if(fy)b.insertAdjacentHTML('afterbegin',fy);}helpDecorate(sec);}}
 }
+/*@lazy-end*/
 function helpGo(id){
   const t=document.getElementById(id);if(!t)return;
   if(t.classList.contains('help-sec'))helpOpenSec(t.dataset.k);
   const h=t.classList.contains('help-sec')?t.querySelector('.help-sh'):t;
   if(S.nation)uxJump(h);else{h.scrollIntoView({block:'start',behavior:'auto'});try{h.focus({preventScroll:true});}catch(e){}}
 }
+/*@lazy help*/
 function helpHitGo(k){
   helpOpenSec(k);const m=document.querySelector(`#hb-${CSS.escape(k)} mark.hq`);
   document.querySelectorAll('mark.hq-cur').forEach(x=>x.classList.remove('hq-cur'));
   if(m){m.classList.add('hq-cur');if(S.nation)uxJump(m);else{m.scrollIntoView({block:'center'});m.setAttribute('tabindex','-1');try{m.focus({preventScroll:true});}catch(e){}}}else helpGo('help-'+k);
 }
 /* search marks, in the open sections and the one-line summaries */
+/*@lazy-view*/
 function helpMarks(root){
   const q=HLP.q.trim(),W=q.length>=2?helpWords(q):[];if(!W.length)return;
   const re=new RegExp(W.map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'gi');
   for(const box of root.querySelectorAll('.help-b:not([hidden]),.help-sum'))helpWrap(box,re,()=>{const m=document.createElement('mark');m.className='hq';return m;},null);
 }
+/*@lazy-end*/
 /* wraps what re finds in text nodes under box (not in buttons, links, form fields, pictures, stories or marks already made);
    pick(match) may say no to a match (null) or choose the element to wrap it in */
 function helpWrap(box,re,make,pick){
@@ -357,12 +394,14 @@ function glossIn(sc){
     if(used.size>=GLOSS.length)break;
   }
 }
+/*@lazy help*/
 function helpDecorate(sec){
   const b=sec.querySelector(':scope>.help-b');if(!b||b.hidden)return;
   const q=HLP.q.trim(),W=q.length>=2?helpWords(q):[];
   if(W.length&&!b.querySelector('mark.hq')){const re=new RegExp(W.map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'gi');helpWrap(b,re,()=>{const m=document.createElement('mark');m.className='hq';return m;},null);}
   if(glossOn()&&!b.querySelector('.gl')){glossDefs();glossIn(b);}
 }
+/*@lazy-end*/
 const GLP={el:null,i:-1,t:0,anchor:null};
 function glossPop(){if(!GLP.el){GLP.el=document.createElement('div');GLP.el.className='gl-pop';GLP.el.id='gl-pop';GLP.el.setAttribute('role','tooltip');GLP.el.hidden=true;document.body.appendChild(GLP.el);}return GLP.el;}
 function glossShow(span){
@@ -401,9 +440,17 @@ function helpAfter(){
   try{helpQBtn();}catch(e){}
   const main=document.getElementById('app');const help=main&&main.querySelector('.help');
   if(help){try{helpMarks(help);}catch(e){}
-    if(HLP.jump){const k=HLP.jump;if(S.nation)HLP.jump='';else if(document.getElementById('hh-'+k)){HLP.jump='';requestAnimationFrame(()=>helpGo('help-'+k));}}}
+    if(HLP.jump){const k=HLP.jump;if(document.getElementById('hh-'+k)){HLP.jump='';if(!S.nation||HLP.late){HLP.late=false;requestAnimationFrame(()=>helpGo('help-'+k));}}else if(S.nation&&LZ.mods.help)HLP.jump='';}}
+  else if(S.nation){HLP.jump='';HLP.late=false;}
   try{glossApply();}catch(e){}
 }
+/* a jump to a section (uxAfter) while the guide is still on its way: it is made once the page is drawn with it */
+function helpLater(target){
+  const m=/^#(?:h[hb]|help)-([a-z0-9-]{1,40})/.exec(typeof target==='string'?target:'');if(!m||S.view!=='help'||LZ.mods.help)return;
+  HLP.jump=m[1];HLP.late=true;
+}
+/*@lazy help*/
+/*@lazy-view*/
 function helpFind(arg){
   const W=helpWords(arg);if(!W.length)return '';const q=helpFold(arg.trim()),L=helpSecList().map(([k,t])=>[k,helpFold(helpTxt(t))]);
   let x=L.find(([k,t])=>k===q||t===q)||L.find(([,t])=>t.startsWith(q))||L.find(([,t])=>W.every(w=>t.includes(w)));if(x)return x[0];
@@ -428,11 +475,19 @@ function helpBoardAsk(k){
   cbCloseTopic();go('community');window.scrollTo(0,0);
   requestAnimationFrame(()=>{const i=document.getElementById('cb-f-x')||document.getElementById('cb-f-ti');if(i)try{i.focus();if(i.setSelectionRange)i.setSelectionRange(i.value.length,i.value.length);}catch(e){}});
 }
+/*@lazy-end*/
 function helpOpenAt(k){uxOpen('help',()=>{helpOpenSet().add(k);helpOpenSave();},'#hh-'+k);}
 document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');
   if(!el){const g=e.target.closest&&e.target.closest('.gl');if(g){GLP.anchor===g?glossHide(true):glossShow(g);return;}if(GLP.anchor&&!(e.target.closest&&e.target.closest('.gl-pop')))glossHide(true);return;}
   const a=el.dataset.act,k=el.dataset.k||'';
+  if(a==='help-for'||a==='help-open'){glossHide(true);if(!S.nation){helpOpenSec(k);helpGo('help-'+k);return;}if(S.view==='help'){helpGo('help-'+k);return;}helpOpenAt(k);return;}
+  if(a==='gl-more'){glossHide(true);if(document.getElementById('help-'+k)){helpGo('help-'+k);return;}if(S.nation)helpOpenAt(k);return;}
+});
+/*@lazy help*/
+/* the guide's own buttons and its search box */
+document.addEventListener('click',e=>{
+  const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,k=el.dataset.k||'';
   if(a==='help-tg'){const open=!helpOpenSet().has(k);helpOpenSec(k,true,open);if(!open&&HLP.stuck===k)HLP.stuck='';return;}
   if(a==='help-all'){const on=el.dataset.v==='1',s=helpOpenSet();if(on)for(const sec of document.querySelectorAll('.help-sec'))s.add(sec.dataset.k);else s.clear();helpOpenSave();render();return;}
   if(a==='help-hit'){helpHitGo(k);return;}
@@ -441,8 +496,6 @@ document.addEventListener('click',e=>{
     document.querySelectorAll('.help-stuck').forEach(b=>{if(b.id!=='hst-'+k)b.hidden=true;});document.querySelectorAll('[data-act="help-stuck"]').forEach(b=>{if(b!==el)b.setAttribute('aria-expanded','false');});return;}
   if(a==='help-ticket'){helpTicket(k);return;}
   if(a==='help-board'){helpBoardAsk(k);return;}
-  if(a==='help-for'||a==='help-open'){glossHide(true);if(!S.nation){helpOpenSec(k);helpGo('help-'+k);return;}if(S.view==='help'){helpGo('help-'+k);return;}helpOpenAt(k);return;}
-  if(a==='gl-more'){glossHide(true);if(document.getElementById('help-'+k)){helpGo('help-'+k);return;}if(S.nation)helpOpenAt(k);return;}
 });
 document.addEventListener('input',e=>{const t=e.target;if(!t||t.id!=='help-q')return;HLP.q=String(t.value||'').slice(0,80);clearTimeout(HLP.t);HLP.t=setTimeout(render,180);});
 document.addEventListener('keydown',e=>{
@@ -450,6 +503,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&t.value){e.preventDefault();e.stopPropagation();t.value='';HLP.q='';clearTimeout(HLP.t);render();}
   else if(e.key==='Enter'){e.preventDefault();clearTimeout(HLP.t);HLP.q=String(t.value||'').slice(0,80);render();const b=document.querySelector('.help-hit');if(b)helpHitGo(b.dataset.k);}
 },true);
+/*@lazy-end*/
 /* a link to a section: #help/<key> */
 uxHashView=(f=>function(h){
   const m=/^help\/([a-z0-9-]{1,40})$/.exec(h||'');
@@ -457,7 +511,7 @@ uxHashView=(f=>function(h){
   return f.apply(this,arguments);})(uxHashView);
 /* the game's search (Ctrl/Cmd + K) finds the guide's words too, after its titles */
 navQjItems=(f=>function(query){
-  const out=f.apply(this,arguments),q=String(query||'').trim();if(q.length<3||!S.nation)return out;
+  const out=f.apply(this,arguments),q=String(query||'').trim();if(q.length<3||!S.nation||!helpReady(navQjList))return out;
   const W=helpWords(q);if(!W.length)return out;const have=new Set(out.map(x=>x.v));let i=out.reduce((m,x)=>Math.max(m,x.i||0),0)+2000,n=0;
   for(const s of helpIndex()){
     if(have.has('help:'+s.k))continue;const f2=helpFold(s.x);if(!W.every(w=>f2.includes(w)))continue;
@@ -471,8 +525,9 @@ navQjGo=(f=>function(v){
   uxOpen('help',()=>{helpOpenSet().add(k);},`#hb-${k} mark.hq`);
   setTimeout(()=>{if(S.view==='help'&&!document.querySelector(`#hb-${CSS.escape(k)} mark.hq`))helpGo('help-'+k);},400);})(navQjGo);
 /* sections the guide lacked (2026-11-20), and a glossary of the game's words */
+/*@lazy help*/
 {
-const H=(k,t,body)=>HELP_EXT.push({k,t,body}),num=(v,d)=>typeof v==='number'&&isFinite(v)?v:d,day=ms=>Math.round(ms/DAY);
+const E=HELP_EXT,H=(k,t,body)=>E.push({k,t,body}),num=(v,d)=>typeof v==='number'&&isFinite(v)?v:d,day=ms=>Math.round(ms/DAY);
 const MON=['January','February','March','April','May','June','July','August','September','October','November','December'],dm=t=>{const d=new Date(t);return d.getUTCDate()+' '+MON[d.getUTCMonth()];};
 const to=(k,l)=>`<button type="button" class="linkish" data-act="help-to" data-id="help-${k}">${l}</button>`;
 const and=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1],word=k=>k>=0&&k<=12?['no','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'][k]:String(k);
@@ -519,16 +574,28 @@ H('shop','The Shop and the Chancery Club',()=>`<p>The Shop (the Bureau of Nation
 H('invites','Inviting friends',()=>{const S2=typeof RC_STEPS!=='undefined'?RC_STEPS:[],R=typeof RC_RES!=='undefined'?RC_RES:['goods','oil','timber','iron'];return `<p>The Region page’s <b>Invite</b> tab has a link of your own, with buttons to copy or share it and a card with a QR code. When someone founds a nation through it and links a sign-in, you both get ${RC_GIFT} each of ${and(R.map(resName))}, and ${RC_LAND} land credits.${S2.length?` More follows as they play: ${S2.map(x=>`${x[3]} of each and ${x[4]} land credits when they have ${x[2]}`).join(', then ')}.`:''} Rewards stop after ${RC_MAX} friends.</p>
   <p>For ${day(RC_SPONSOR_MS)} days you may send a new friend one extra Supply Cache a day. Designs and achievements mark how many friends you have brought, and more designs how many friends they bring in turn.</p>`;});
 }
-/* /help <topic> in a chat posts a card that opens that section */
+/*@lazy-end*/
+/* /help <topic> in a chat posts a card that opens that section. The guide's file is fetched as the command is typed;
+   a line sent before it is in goes by itself once it is */
 RGC_CMDS.push(['/help <topic>','a link to that part of How to play']);
 rgcCmd=(f=>function(x){
   const m=/^\/help\s+(.+)$/i.exec(String(x||'').trim());if(!m)return f.apply(this,arguments);
+  if(!helpReady(()=>{const t=document.getElementById('rgc-x');if(RGC.open&&t&&t.value.replace(/\s+/g,' ').trim()===x)rgcSend();}))return {err:LZ.bad.help?'How to play could not be loaded. Check your connection and try again.':'Looking in How to play…'};
   const k=helpFind(m[1]);if(!k)return {err:`No part of How to play matches “${m[1].trim().slice(0,40)}”. Try another word.`};
   return {cd:{k:'help',s:k}};})(rgcCmd);
+document.addEventListener('input',e=>{const t=e.target;if(t&&typeof t.value==='string'&&/^\s*\/help\b/i.test(t.value))helpReady();});
+/*@lazy help*/
+/* a section's one line, for its card in a chat */
+/*@lazy-view*/
+function helpCardSum(k){try{const x=HELP_SUM[k];return typeof x==='function'?x():x||'';}catch(e){return '';}}
+/* the guide's lists, for the browser tests (after lzLoad('help')) */
+/*@lazy-view*/
+function helpProbe(){return {HELP_EXT,HELP_CH,HELP_SUM,helpSecList,helpForYou,helpChapters,helpIndex,helpFind};}
+/*@lazy-end*/
 rgcCardOf=(f=>function(c){if(c&&c.k==='help')return typeof c.s==='string'&&/^[a-z0-9-]{1,40}$/.test(c.s)?{k:'help',s:c.s}:null;return f.apply(this,arguments);})(rgcCardOf);
 rgcCardHTML=(f=>function(c,m,nm){
   if(!c||c.k!=='help')return f.apply(this,arguments);
-  const t=helpTitle(c.s);let sum='';try{const x=HELP_SUM[c.s];sum=typeof x==='function'?x():x||'';}catch(e){}
+  const on=helpReady(rgcPaint),t=helpTitle(c.s),sum=on?helpCardSum(c.s):'';
   return `<div class="rgc-cd"><p class="rgc-cd-t">How to play</p><p class="rgc-cd-big">${t?`<button type="button" class="linkish" data-act="help-open" data-k="${esc(c.s)}">${esc(helpTxt(t))}</button>`:'A section of the guide'}</p>${sum?`<p class="hint">${esc(sum)}</p>`:''}</div>`;})(rgcCardHTML);
 
 /* ───────── war, round two (21 November 2026) ─────────
@@ -920,7 +987,7 @@ NORM_HOOKS.push((n,d)=>{
   /* the overrule: when it was made, never later than now, so a forged record cannot hold the ceiling up for ever */
   if(ok(d.wwo)&&d.wwo<=now+60000)n.wwo=d.wwo;
   if(ok(d.pwl))n.pwl=Math.min(0.2,d.pwl);
-  if(Array.isArray(d.raid)&&d.cv===MAP_VER){const r=d.raid.filter(e=>e&&Number.isInteger(e.c)&&e.c>=0&&e.c<MAP.N&&ok(e.t)&&typeof e.d==='string'&&e.d.length<=128&&now-e.t<30*DAY).slice(-60).map(e=>{const o={c:e.c,t:e.t,d:e.d};if(typeof e.s==='string'&&e.s.length<=100)o.s=e.s;if(typeof e.s2==='string'&&e.s2.length<=100)o.s2=e.s2;if(typeof e.w==='string'&&e.w.length<=60)o.w=e.w;return o;});if(r.length)n.raid=r;}
+  if(Array.isArray(d.raid)&&d.cv===MAP_VER){const r=d.raid.filter(e=>e&&Number.isInteger(e.c)&&e.c>=0&&e.c<MAP.N&&ok(e.t)&&typeof e.d==='string'&&e.d.length<=128&&now-e.t<30*DAY).slice(-60).map(e=>{const o={c:e.c,t:e.t,d:e.d};if(typeof e.s==='string'&&e.s.length<=100)o.s=e.s;if(typeof e.s2==='string'&&e.s2.length<=100)o.s2=e.s2;if(typeof e.w==='string'&&e.w.length<=60)o.w=e.w;if(e.ok===1)o.ok=1;return o;});if(r.length)n.raid=r;}
   if(d.fel&&typeof d.fel==='object'&&ok(d.fel.ft)){const s=(v,k)=>String(v||'').slice(0,k);n.fel={ft:d.fel.ft,by:s(d.fel.by,128),bn:s(d.fel.bn,40),nm:s(d.fel.nm,40),cap:s(d.fel.cap,40),reg:s(d.fel.reg,40),df:+d.fel.df||0};}
   if(d.wmb&&ok(d.wmb.u)&&d.wmb.u>now)n.wmb={v:clamp(Math.round(+d.wmb.v||0),-20,20),u:d.wmb.u};
   if(ok(d.wed))n.wed=d.wed;

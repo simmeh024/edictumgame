@@ -22,6 +22,10 @@ test('the saved theme is applied before game download and loading feedback is de
   b.advance(349);assert.ok(b.classes.has('ed-boot-pending'));
   b.advance(1);assert.ok(!b.classes.has('ed-boot-pending'));
 });
+test('a returning player\'s loading screen never waits for that timer, which the game holds up by running',()=>{
+  const css=readFileSync(new URL('../build.py',import.meta.url),'utf8').match(/'(\.ed-boot-pending[^']*)<\/style>'/)[1];
+  assert.equal(css,'.ed-boot-pending .home-static .boot-load{visibility:hidden}');
+});
 test('a fast game render cancels the loading-screen reveal',()=>{
   const b=boot();b.advance(100);b.ctx.__edictum.painted();
   assert.ok(!b.classes.has('ed-boot-pending'));b.advance(1000);assert.ok(!b.classes.has('ed-boot-pending'));

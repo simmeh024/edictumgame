@@ -1,9 +1,10 @@
 // The construction queue for the admin portal's Statistics page (functions/admin.js, op 'stats'): how many nations use it,
-// how long their queues are, members of the Chancery Club against everyone else, what has been done, taken out or stopped
+// how long their queues are (five works for every nation; the Club's eight ended on 24 December 2026), what has been done, taken out or stopped
 // by events, the materials held, and queues that look stuck. One nation's queue (rowQueue) rides on functions/stats.js
 // nationRow as `queue`; queueSummary counts a world or a region. Pure: it reads the record as the game keeps it
 // (game/edictum.html, "the construction queue": c.b entries with a start still to come, a building's uq, a city's wq, and
-// n.bqs {a added, d done, c taken out, i stopped by events, m most waiting at once, k the room the last time}).
+// n.bqs {a added, d done, c taken out, i stopped by events, m most waiting at once}).
+import { BQ_BASE } from './build-rules.js';
 export const DAY = 86400000;
 const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : null;
 const arr = v => Array.isArray(v) ? v : [];
@@ -27,19 +28,17 @@ export function rowQueue(r, now = Date.now()) {
   }
   const s = obj(r.bqs) || {}, n = k => Math.min(1e6, Math.max(0, Math.floor(num(s[k]))));
   if (!wait && !stuck && !n('a')) return {};
-  return { queue: { w: wait, r: run, a: n('a'), d: n('d'), c: n('c'), i: n('i'), m: n('m'), k: n('k') === 8 ? 8 : 5, h: held, st: stuck } };
+  return { queue: { w: wait, r: run, a: n('a'), d: n('d'), c: n('c'), i: n('i'), m: n('m'), h: held, st: stuck } };
 }
 
 export function queueSummary(R) {
-  const out = { nations: 0, using: 0, waiting: 0, lengths: [0, 0, 0, 0, 0, 0, 0, 0, 0], club: { nations: 0, waiting: 0 }, base: { nations: 0, waiting: 0 },
+  const out = { nations: 0, using: 0, waiting: 0, lengths: [0, 0, 0, 0, 0, 0, 0, 0, 0],
     added: 0, done: 0, cancelled: 0, invalid: 0, full: 0, held: {}, stuck: [], peak: 0 };
   for (const x of R) {
     const q = x.queue; if (!q) continue;
     out.nations++;
     if (q.w > 0) { out.using++; out.waiting += q.w; out.lengths[Math.min(8, q.w)]++; }
-    const g = q.k === 8 ? out.club : out.base;
-    g.nations++; g.waiting += q.w;
-    if (q.w >= q.k) out.full++;
+    if (q.w >= BQ_BASE) out.full++;
     out.added += q.a; out.done += q.d; out.cancelled += q.c; out.invalid += q.i; out.peak = Math.max(out.peak, q.m);
     for (const [k, v] of Object.entries(q.h || {})) out.held[k] = (out.held[k] || 0) + v;
     if (q.st) out.stuck.push([x.id, x.name || '', q.st]);

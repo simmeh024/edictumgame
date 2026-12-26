@@ -55,6 +55,8 @@ await page.locator('#cz-sec-p').screenshot({ path: path.join(OUT, 'customise-pas
 
 /* a pick saves, and the page stays where it is */
 const pick = await page.evaluate(() => { const b = [...document.querySelectorAll('#cz-sec-p [data-act="pp-set"][data-f="c.col"]')].find(x => !x.classList.contains('on') && !x.classList.contains('locked')); return b && b.dataset.v; });
+const disc = await page.evaluate(() => { const r = document.querySelector('#cz-sec-p .pp-tiles-sw .pp-sw')?.getBoundingClientRect(); return r && [Math.round(r.width), Math.round(r.height)]; });
+check('a cover colour is a disc of 40 px', !!disc && disc.join() === '40,40', disc);
 await page.click(`#cz-sec-p [data-act="pp-set"][data-f="c.col"][data-v="${pick}"]`); await sleep(400);
 const saved = await page.evaluate(() => ({ col: window.__game.S.nation.pp && window.__game.S.nation.pp.c.col, view: window.__game.S.view, sec: document.getElementById('cz-dock')?.dataset.sec, on: document.querySelector('#cz-sec-p [data-f="c.col"].on')?.dataset.v }));
 check('choosing a cover colour there saves it, and Customise stays on Passport', saved.col === pick && saved.on === pick && saved.view === 'customise' && saved.sec === 'p', { pick, saved });
@@ -77,6 +79,11 @@ check('Community Board open shows only itself, not the other sections’ heading
 await go(page, '#customise/passport');
 await page.click('#cz-sec-p [data-act="go"][data-v="passport"]'); await sleep(500);
 check('Open your passport goes to the Passport page', await page.evaluate(() => window.__game.S.view) === 'passport');
+/* the bar over the stamps shows all it says, and the colours above are discs (VIT-GYTHR: the Nation page's people bar and
+   swatch had the same class names, so the bar was 14 px high and the discs 10 px wide) */
+await page.click('[data-act="pp-tab"][data-v="arrange"]'); await sleep(300);
+const bar = await page.evaluate(() => { const b = document.querySelector('.pp-bar'), p = b && b.querySelector('p'); if (!p) return null; const r = b.getBoundingClientRect(), q = p.getBoundingClientRect(); return { h: Math.round(r.height), all: q.top >= r.top && q.bottom <= r.bottom, pos: getComputedStyle(b).position }; });
+check('Arrange: the bar shows the whole of its sentence', !!bar && bar.h > 30 && bar.all && bar.pos === 'sticky', bar);
 await page.keyboard.press('Control+k'); await sleep(200); await page.keyboard.type('passport designer'); await sleep(300);
 const hit = await page.evaluate(() => [...document.querySelectorAll('[data-v="focus:passport"]')].length);
 if (hit) { await page.click('[data-v="focus:passport"]'); await sleep(900); }

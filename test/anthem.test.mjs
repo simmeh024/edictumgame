@@ -441,10 +441,10 @@ test('the edict: after the fifteenth decision, back after a veto, never once ans
   for (const o of [0, 1, 2]) assert.equal(G.anDue(ans(15, [{ id: 'an-academy', o, t: now - 30 * DAY }]), now), null, `answered (${o}): never again`);
   assert.equal(G.anDue({ ...ans(20), anthU: 5 }, now), null, 'the Studio open: never again');
   assert.equal(G.anDue({ ...ans(20), npc: true }, now), null, 'never a computer nation');
-  assert.match(src, /\.paper\.edict:has\(\.edict-an\)\{border-top:6px solid var\(--an-blue\)\}/, 'the edict is printed in royal blue');
+  assert.match(src, /<span class="edict-an">The Anthem Studio<\/span>/, 'its place is named on the edict');
+  assert.match(src, /is\.an\?'anthem'/); assert.match(src, /\.tc-anthem\{--kl:#1d3a8a;--kd:#7f9ef2\}/, 'the edict is printed in royal blue');
   assert.match(src, /:root\{--an-blue:#1d3a8a;--an-gold:#c9a227\}/);
   assert.match(src, /:root\[data-theme="dark"\]\{--an-blue:#7f9ef2\}/, 'a lighter blue in the dark');
-  assert.match(src, /\.issue-item:has\(\.edict-an\) \.issue-card\{border-color:var\(--an-blue\)/, 'and blue on the desk');
 });
 
 test('every answer opens the Studio, in a style of its own that can still be changed', () => {

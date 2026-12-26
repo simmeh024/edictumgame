@@ -1384,6 +1384,11 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
     the one above is.
   - **Answer my casus belli** (#842): the computer nation answers the one the tester sent it, with an apology as its
     counter-offer. Refused while none of the tester's to it stands, or once it has been answered (`fr_scen_casus`).
+  - **Besiege and take a base** (#832, [ca-sieges.md](ca-sieges.md)): the computer nation gets a base on its land near the
+    tester's, with the same grant as the first scenario when there is no war yet, and the tester's first division at home
+    besieges it. The final storm comes after two minutes and always wins; the land stays the computer nation's. Refused
+    with no division at a base (`fr_scen_div`), while such a siege of that nation is on (`fr_scen_many`), with no way
+    there over land (`fr_scen_far`) and while the battle's numbers are not set (`fr_scen_cfg`).
   - **Offer me a pact:** the computer nation offers a treaty (non-aggression by default; trade, research or joint
     training to choose), which waits on the Diplomacy page under Treaties as a player's offer does. Signing it
     (`trAnswer`) puts it in force at once: the computer nation has no record to read, so its side is not checked.

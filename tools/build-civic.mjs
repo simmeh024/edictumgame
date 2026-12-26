@@ -80,7 +80,10 @@ const exile=vm.runInNewContext('('+src.match(/const DH_EXILE_SPEC=(\{[^\n]+\});/
    (functions/civic.js, mapBehind) */
 const mapVer=Number((src.match(/[,\s]MAP_VER=(\d+)[,;]/)||[])[1]);
 if(!(Number.isInteger(mapVer)&&mapVer>0))throw new Error('build-civic: MAP_VER is missing from game/edictum.html');
-save('functions/civic-data.json',JSON.stringify({...world,conflicts,dhaluun,exile,mapVer}));
+/* what a page must know to save a nation whole (SAVE_BV): the server refuses an older page (functions/civic.js, buildBehind) */
+const saveBv=Number((src.match(/\nconst SAVE_BV=(\d+);/)||[])[1]);
+if(!(Number.isInteger(saveBv)&&saveBv>0))throw new Error('build-civic: SAVE_BV is missing from the game');
+save('functions/civic-data.json',JSON.stringify({...world,conflicts,dhaluun,exile,mapVer,saveBv}));
 save('functions/ca-base-land.json',JSON.stringify({v:mapVer,regions:baseLand}));
 save('functions/ca-march-sea.json',JSON.stringify({v:mapVer,regions:marchSea}));
 save('functions/ca-battle-ground.json',JSON.stringify({v:mapVer,regions:battleGround}));

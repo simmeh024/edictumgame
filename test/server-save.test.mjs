@@ -7,6 +7,8 @@ import { createRequire } from 'node:module';
 import { nationText } from '../functions/nationtext.js';
 import { spaceStep, spaceLayout, headlineOk, serverSave, textHash } from '../functions/civic.js';
 import { deflateRawSync } from 'node:zlib';
+import { refereeKey, sealConquest, sealSign } from '../functions/referee-key.js';
+import { ppText } from '../functions/people-rules.js';
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
@@ -57,6 +59,43 @@ test('a nation past 700,000 characters in all lands, each of its three documents
   assert.equal(x.get('j'), d.x); assert.equal(o.get('j'), d.o);
 });
 
+/* 25 Dec 2026 (docs/nation-size.md): the packed text is what the database holds, so that is what counts. A text past the old
+   700,000 characters lands, sent plain or packed; one that packs past NATION_PACKED is refused as too large, and nothing
+   of it is written. */
+test('a shared half past 700,000 characters lands, plain and packed, and one past its packed room is refused as too large', async () => {
+  const p = await guest(), land = Array.from({ length: 40000 }, (_, i) => ({ c: i, t: 1766000000000 + i * 977 })), d = saveOf(p, { bulk: land });
+  assert.ok(d.record.j.length > 1000000, String(d.record.j.length));
+  assert.equal((await civic(p, d)).rev, 1);
+  await sleep(1100);
+  const e = saveOf(p, { bulk: land, motto: 'Packed' }, { rev: 1 }); e.record.jz = deflateRawSync(Buffer.from(e.record.j)).toString('base64'); delete e.record.j;
+  assert.equal((await civic(p, e)).rev, 2);
+  const n = await get('nations/' + p.uid), rec = JSON.parse(nationText(n));
+  assert.equal(rec.bulk.length, 40000); assert.equal(rec.motto, 'Packed'); assert.ok(n.get('z').length < 750000);
+  await sleep(1100);
+  const noise = Buffer.from(crypto.getRandomValues(new Uint8Array(65536))).toString('base64'), big = Array.from({ length: 13 }, () => Buffer.from(crypto.getRandomValues(new Uint8Array(65536))).toString('base64')).join(noise.slice(0, 4));
+  await rejects(civic(p, saveOf(p, { bulk: big, motto: 'Too large' }, { rev: 2 })), 'too_large');
+  await rejects(civic(p, saveOf(p, { bulk: 'x'.repeat(3000000), motto: 'Too long' }, { rev: 2 })), 'too_large');
+  const after = await get('nations/' + p.uid); assert.equal(after.get('rev'), 2); assert.equal(JSON.parse(nationText(after)).motto, 'Packed');
+});
+
+/* 25 Dec 2026 (functions/conq-keep.js): the signatures of captured hexes filled the record of a nation at war */
+test('a captured hex is checked once and kept without its signatures; a forged one never gets the mark, by either way of saving', async () => {
+  const p = await guest(), key = await refereeKey(db), t = Date.now() - 60000, took = c => sealConquest(key, { uid: p.uid, c, t, d: 'foe' });
+  const people = { ...took(7), pp: 1.25, s3: sealSign(key, ppText(p.uid, 7, t, 'foe', 1.25)) }, forged = { ...took(8), c: 9 }, typed = { c: 10, t, d: 'foe', ok: 1 };
+  const conq = async () => JSON.parse(nationText(await get('nations/' + p.uid))).conq, ok = c => ({ c, t, d: 'foe', ok: 1 });
+  await civic(p, saveOf(p, { bv: 2, conq: [took(5), took(6), people, forged, typed], raid: [took(4)] }));
+  const { ok: _, ...plain } = typed, first = await conq();
+  assert.deepEqual(first, [ok(5), ok(6), { ...ok(7), pp: undefined, ok: 1 }, forged, plain].map((e, i) => i === 2 ? { c: 7, t, d: 'foe', pp: 1.25, ok: 1 } : e));
+  assert.deepEqual(JSON.parse(nationText(await get('nations/' + p.uid))).raid, [ok(4)]);
+  await sleep(1100);
+  /* the next saves: from a page that read the record (no signatures), and one that still holds them; a hex moved or typed */
+  await civic(p, saveOf(p, { bv: 2, conq: [ok(5), took(6), { c: 7, t, d: 'foe', pp: 50, ok: 1 }, ok(11), took(12)] }, { rev: 1 }));
+  assert.deepEqual(await conq(), [ok(5), ok(6), first[2], { c: 11, t, d: 'foe' }, ok(12)]);
+  /* and the older way, by a permit: what the page is given to write is already so */
+  const d = saveOf(p, { bv: 2, conq: [ok(5), ok(13), took(14)] }, { rev: 2 }), r = await civic(p, { op: 'authorizeSave', rev: 2, cap: 1, record: d.record });
+  assert.deepEqual(JSON.parse(r.j).conq, [ok(5), { c: 13, t, d: 'foe' }, ok(14)]);
+});
+
 test('a save from an older revision is another device\'s: save_conflict', async () => {
   const p = await guest();
   await civic(p, saveOf(p, {}));
@@ -98,6 +137,26 @@ test('a page of an older map than the server’s is refused: newer_map, even ove
   assert.equal((await civic(q, saveOf(q, {}))).rev, 1, 'a save that names no map is not judged by the server’s map (only by a newer record’s)');
 });
 
+/* 24 Dec 2026, Nilfgaard (docs/old-pages.md): a tab of a build from before the Gold Mine saved the nation without its
+   buildings of the kinds it did not know, on the right revision. Such a page has no number (bv), or keeps the one it
+   read in the private half */
+test('a page of an older build than the one that saved the record is refused: newer_map, and nothing is lost', async () => {
+  const { SAVE_NOW } = await import('../functions/civic.js');
+  assert.ok(SAVE_NOW >= 1);
+  const mine = [{ id: 'cap', c: 5, nm: 'Selwell', t: 1, b: [{ k: 'goldmine', s: 1, d: 2 }] }], p = await guest();
+  await civic(p, saveOf(p, { bv: SAVE_NOW, cities: mine }));
+  await sleep(1100);
+  await rejects(civic(p, saveOf(p, { cities: [{ ...mine[0], b: [] }] }, { rev: 1 })), 'newer_map');
+  await rejects(civic(p, saveOf(p, { cities: [{ ...mine[0], b: [] }] }, { rev: 1, x: { inbox: [], bv: SAVE_NOW } })), 'newer_map');
+  const doc = await get('nations/' + p.uid), kept = JSON.parse(nationText(doc));
+  assert.equal(doc.get('rev'), 1); assert.equal(kept.bv, SAVE_NOW); assert.equal(kept.cities[0].b[0].k, 'goldmine');
+  assert.equal((await civic(p, saveOf(p, { bv: SAVE_NOW, cities: mine, motto: 'On' }, { rev: 1 }))).rev, 2, 'this build\'s page saves on');
+  const q = await guest();
+  await civic(q, saveOf(q, { cities: mine }));
+  await sleep(1100);
+  assert.equal((await civic(q, saveOf(q, { cities: mine, motto: 'Not yet' }, { rev: 1 }))).rev, 2, 'a record no numbered page has saved is judged as before');
+});
+
 test('one save a second, as the rules held it', async () => {
   const p = await guest();
   await civic(p, saveOf(p, {}));
@@ -113,6 +172,26 @@ test('the population grows no faster than the rules allow; army and land stay wi
   await rejects(civic(p, saveOf(p, { pop: 900 }, { rev: 1 })), 'permission-denied');
   await rejects(civic(p, saveOf(p, {}, { rev: 1, record: { army: 1e6 } })), 'permission-denied');
   assert.ok(headlineOk(5, 1, 0) && !headlineOk(5, 1e6, 0) && !headlineOk(-1, 0, 0) && !headlineOk(5, 1, 1.5));
+});
+
+/* 25 Dec 2026: a save that landed 11 hours after its population was worked out, then every save refused */
+test('a save landing hours late lets the growth of those hours in at the next one, and nothing more', async () => {
+  const p = await guest(), H = 3600000, back = h => db.doc('nations/' + p.uid).update({ ts: new Date(Date.now() - h * H) });
+  assert.equal((await civic(p, saveOf(p, { pop: 16.6, popAt: Date.now() }))).rev, 1);
+  assert.equal((await get('nations/' + p.uid)).get('pf'), undefined, 'an ordinary save keeps no moment of its own');
+  await back(12);
+  const popAt = Date.now() - 11 * H;
+  assert.equal((await civic(p, saveOf(p, { pop: 16.78, popAt }, { rev: 1 }))).rev, 2);
+  const late = await get('nations/' + p.uid);
+  assert.equal(late.get('pf'), popAt); assert.equal(late.get('pop'), 16.78); assert.ok(Date.now() - late.get('ts').toMillis() < 60000);
+  await sleep(1100);
+  await rejects(civic(p, saveOf(p, { pop: 24, popAt: Date.now() }, { rev: 2 })), 'permission-denied');
+  await rejects(civic(p, saveOf(p, { pop: 24, popAt: Date.now() - 48 * H }, { rev: 2 })), 'permission-denied');
+  assert.equal((await civic(p, saveOf(p, { pop: 18.69, popAt: Date.now() }, { rev: 2 }))).rev, 3);
+  const n = await get('nations/' + p.uid);
+  assert.equal(n.get('pop'), 18.69); assert.equal(n.get('pf'), undefined, 'counted from itself again'); assert.equal((await get('summaries/' + p.uid)).get('pop'), 18.69);
+  await sleep(1100);
+  await rejects(civic(p, saveOf(p, { pop: 20.5, popAt: Date.now() - 11 * H }, { rev: 3 })), 'permission-denied');
 });
 
 test('race stamps: only the claims and finds this save carries first', async () => {

@@ -20,11 +20,11 @@ function page() {
   const c = vm.createContext({
     OBS: false, PV: false, tabPassive: false, Date, Math, String, Number,
     S: { nation: { _rev: 4, name: 'Pellmont', updatedAt: 1 }, uid: 'p', db: { doc: () => ({ set: d => new Promise((ok, no) => { sent.push(d._rev); answers.push({ ok, no }); }) }) } },
-    popFresh: n => n, clone: o => JSON.parse(JSON.stringify(o)), commitNo: 0, sentLog: [], ownActs: [], ownActsBroken: 0, carried: false,
+    apwSet() {}, popFresh: n => n, clone: o => JSON.parse(JSON.stringify(o)), commitNo: 0, sentLog: [], ownActs: [], ownActsBroken: 0, carried: false,
     remoteDirty: false, saveRev: n => n && Number.isSafeInteger(n._rev) ? n._rev : 0, saveWithin: p => p, SAVE_LIMIT: 4000,
     saveChecked: false, saveFailed: false, saveError: '', saveStreak: 0, saveBusy: false, publishSync() {}, regionControls() {}, nameClash() {},
-    sleep: () => Promise.resolve(), keepUnsaved: () => 1, conflictCopy: 0, conflictPending: false, saveConflicts: 0, handleWriteError() {}, saveLocal() {},
-    ownRevSet: 0
+    sleep: () => Promise.resolve(), keepUnsaved: () => 1, conflictCopy: 0, conflictPending: false, saveConflicts: 0, handleWriteError() {}, saveLocal() {}, copyLanded() {},
+    ownRevSet: 0, SAVE_BV: 1
   });
   vm.runInContext(WRITE, c);
   const err = code => Object.assign(new Error(code), { code });
@@ -80,6 +80,22 @@ test('and a save that lands takes up its revision, as before', async () => {
   await going;
   assert.equal(P.c.S.nation._rev, 5);
   assert.equal(P.c.saveFailed, false);
+});
+
+test('the second try after a failure carries the population of its own moment, not of the first (a computer asleep in between)', async () => {
+  const P = page(), at = [], took = [];
+  let clock = 5000;
+  P.c.Date = { now: () => clock };
+  P.c.popFresh = (n, now) => { n.popAt = now; at.push(now); return n; };
+  const set = P.c.S.db.doc().set; P.c.S.db.doc = () => ({ set: d => { took.push(d.popAt); return set(d); } });
+  const going = P.c.writeRemote();
+  clock += 11 * 3600000;
+  await P.answer(0, 'unavailable');
+  await P.answer(1, null, { rev: 5 });
+  await going;
+  assert.deepEqual(took, [5000, 5000 + 11 * 3600000]);
+  assert.equal(P.c.S.nation._rev, 5);
+  assert.equal(P.c.S.nation.popAt, undefined, 'the nation in the page is left as it is');
 });
 
 test('reviseOwn counts each revision it sets', () => {

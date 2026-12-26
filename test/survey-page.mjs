@@ -41,7 +41,9 @@ const DAY = 864e5;
 const QS = svForPlayer(svAsked(['src', 'shop']));
 
 async function open(viewport, opt = {}) {
-  const ctx = await browser.newContext({ viewport, acceptDownloads: true, ...(opt.phone ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}) }), page = await ctx.newPage(), errors = [];
+  const ctx = await browser.newContext({ viewport, acceptDownloads: true, ...(opt.phone ? { isMobile: true, hasTouch: true, deviceScaleFactor: 2 } : {}) }), page = await ctx.newPage(), errors = [], files = [];
+  /* the dialog is a file of its own (lazy section survey), fetched when it is due */
+  page.on('request', q => { if (/\/assets\/lazy-survey\./.test(q.url())) files.push(q.url()); });
   page.on('pageerror', e => errors.push(e.message));
   await page.addInitScript(() => { window.EDICTUM_PROBE = g => { if (g && g.S) window.__game = g; }; });
   await page.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '.toast{display:none!important}'; document.head.appendChild(st); }); });
@@ -71,7 +73,7 @@ async function open(viewport, opt = {}) {
     if (await T()) { await until(() => page.evaluate(() => !window.EDICTUM_PROBE.sv.SV.checking), 3000);await T(); }
   };
   const state = () => page.evaluate(() => { const S = window.EDICTUM_PROBE.sv.SV;return { open: S.open, step: S.step, i: S.i, a: S.a, o: S.o, inv: !!S.inv, dlg: !!document.querySelector('#sv-dlg[open]') }; });
-  return { ctx, page, errors, go, tick, state };
+  return { ctx, page, errors, files, go, tick, state };
 }
 const S = (page, f, a) => page.evaluate(f, a);
 const txt = (page, sel) => page.evaluate(s => { const e = document.querySelector(s);return e ? e.textContent.replace(/\s+/g, ' ').trim() : null; }, sel);
@@ -80,7 +82,7 @@ const nextQ = page => page.click('#sv-dlg [data-act="sv-next"]');
 
 /* ── a desktop: the calm moment, every kind of question, a draft, the answers sent, the gift ── */
 {
-  const { ctx, page, errors, go, tick, state } = await open({ width: 1280, height: 900 });
+  const { ctx, page, errors, files, go, tick, state } = await open({ width: 1280, height: 900 });
   await go('nation');
   await S(page, () => { const P = window.EDICTUM_PROBE.sv;P.SV.born = Date.now();P.SV.quiet = 0;P.svTick(); });await sleep(300);
   check('not in the first minute after the page loads', !(await state()).dlg);
@@ -97,7 +99,16 @@ const nextQ = page => page.click('#sv-dlg [data-act="sv-next"]');
   await S(page, () => { const G = window.__game;G.S.isOwner = true; });
   check('never for staff', await S(page, () => !window.EDICTUM_PROBE.sv.svMayAsk()));
   await S(page, () => { window.__game.S.isOwner = false; });
-  await go('nation');await tick();await until(async () => (await state()).dlg, 3000);
+  await go('nation');
+  check('the survey\'s own file is not downloaded until it opens', files.length === 0, files);
+  /* a line that drops it: nothing on the screen, no error, and the survey waits for a later page */
+  await page.route(/\/assets\/lazy-survey\./, r => r.abort());
+  await tick();await sleep(600);
+  check('a survey whose file does not come shows nothing', files.length === 1 && !(await state()).dlg && !(await state()).open && !errors.length, [files.length, errors]);
+  await page.unroute(/\/assets\/lazy-survey\./);
+  await S(page, () => { delete window.EDICTUM_PROBE.lazy().LZ.bad.survey; });
+  await tick();await until(async () => { await tick(); return (await state()).dlg; }, 6000);
+  check('and opens once it is in', files.length === 2, files);
   check('a calm moment on the Nation page: the survey opens', (await state()).dlg);
   const intro = await txt(page, '#sv-dlg');
   check('it says how many questions, how long, the gift and who reads the answers', /Help shape Edictum/.test(intro) && /10 short questions, about 3 minutes/.test(intro) && /Ballot box/.test(intro) && /Only the Edictum team reads them/.test(intro), intro);
@@ -220,7 +231,7 @@ const nextQ = page => page.click('#sv-dlg [data-act="sv-next"]');
   const D = { ok: true, at: NOW, id: SV_ID, title: 'Edictum player survey', min: 35, ageDays: 7, laterMax: 2, core: svCore(), pool: svPool(), qs: SV_QS, cfg: { on: true, share: 0.25, draw: 2, said: null, t: NOW - 5 * DAY, by: 'a' }, rows };
   await S(page, () => { window.__game.S.isOwner = true; });
   await go('admin-survey');await sleep(500);
-  await S(page, d => { const P = window.EDICTUM_PROBE.sv;Object.assign(P.ASV, { d, err: '', busy: false });window.__game.render(); }, D);
+  await S(page, d => { const P = window.EDICTUM_PROBE.sv;Object.assign(P.staff().ASV, { d, err: '', busy: false });window.__game.render(); }, D);
   await until(() => S(page, () => /Player survey/.test(document.querySelector('.adm-main h1') ? document.querySelector('.adm-main h1').textContent : '')), 4000);
   const k = await S(page, () => [...document.querySelectorAll('.adm-kpi')].map(e => e.querySelector('b').textContent + ' ' + e.querySelector('span').textContent));
   check('the counts: invited, answered, the response rate, waiting, put off, said no', ['5 players invited', '3 answered', '60% response rate', '1 invited, not answered yet', '1 put it off (Ask me tomorrow)', '1 said no thanks'].every(s => k.includes(s)), k);

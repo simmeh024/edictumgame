@@ -181,7 +181,7 @@ landEarned=(f=>function(n){return f.apply(this,arguments)+(n&&Number.isInteger(n
 earnedAt=(f=>function(n){return f.apply(this,arguments)+(n&&Number.isInteger(n.wsl)?n.wsl:0);})(earnedAt);
 UNLOCK_SOURCES.push({earned:n=>{const w=wsOf(n);return w?w.c.map((r,k)=>r.o>=0?WS_KEEP[k]:'').filter(Boolean):[];},
   how:id=>{const k=WS_KEEP.indexOf(id);return k<0?null:`Answer letter ${roman(k+1)} from Willow Street, which arrives after ${fmt0(WS_AT[k])} enacted edicts.`;}});
-uxUnlockInfo=(f=>function(id){return UNLOCKS[id]&&UNLOCKS[id].src==='ws'?{label:'See the letters',view:'issues',target:'.ws-strip'}:f.apply(this,arguments);})(uxUnlockInfo);
+uxUnlockInfo=(f=>function(id){return UNLOCKS[id]&&UNLOCKS[id].src==='ws'?{label:'See the letters',view:'stories',target:'#est-willow'}:f.apply(this,arguments);})(uxUnlockInfo);
 achUnlockWords=(f=>u=>{const U=UNLOCKS[u];if(!U)return '';return U.k==='motto'?`the ${U.n.toLowerCase()} frame for your motto`:U.k==='pin'?`the ${U.n.toLowerCase()} over your capital on the map`:f(u);})(achUnlockWords);
 
 /* ── the Edicts desk: where the story stands, the letter itself, and what came of the answer ── */
@@ -190,32 +190,19 @@ function wsFileHTML(n,upto){
   const w=wsOf(n);if(!w||!w.c.length)return '';
   return `<ol class="ws-file">${w.c.slice(0,upto).map((r,i)=>`<li><span class="ws-fn" aria-hidden="true">${roman(i+1)}</span><span class="ws-fb"><b>${esc(r.n||'Letter '+roman(i+1))}</b> <span class="ws-fo">${r.o===-1?'Filed unanswered':'Answered'}${r.f?' · '+esc(cap1(WS_STORY.house[r.f])):''}</span>${r.x?`<span class="ws-fx">${esc(cap1(r.x))}${/[.!?…]$/.test(r.x)?'':'.'}</span>`:''}</span></li>`).join('')}</ol>`;
 }
-function wsStrip(n,v,now){
-  const w=wsOf(n);if(!w||n.npc||(!w.c.length&&typeof pgGuided==='function'&&pgGuided(n)))return '';
-  const k=w.c.length,desk=v.inbox.find(x=>wsK(x.id)>=0),word=r=>r?(r.o===-1?'filed':'answered'):'';
-  const dot=i=>{const r=w.c[i];return `<i class="${r?(r.o===-1?'no':'on'):i===k&&desk?'cur':''}"></i>`;},
-    dots=[[0,WS_ACT1],[WS_ACT1,WS_ACT2],[WS_ACT2,WS_N]].map(([a,b])=>`<span class="ws-act">${WS_AT.slice(a,b).map((x,i)=>dot(i+a)).join('')}</span>`).join(''),
-    label=WS_AT.map((a,i)=>`letter ${i+1} ${word(w.c[i])||(i===k&&desk?'on your desk':'to come')}`).join(', ');
-  let msg;
-  const of=`of ${roman(WS_N)}`,yes=w.c.filter(r=>r.o!==-1).length,
-    act1=desk?'':k===WS_ACT1?`Act I is complete, with ${yes} of eight letters answered. Act II: `:k===WS_ACT2?`Act II is complete, with ${yes} of sixteen letters answered. Act III: `:'';
-  if(w.d){msg=`All twenty-four letters from Willow Street have arrived: ${yes} answered, ${WS_N-yes} filed unanswered. The correspondence is in the record, and the Willow Street office and the Music hall style are yours.`;}
-  else if(desk){const more=[];for(let j=k+1;j<WS_N&&w.e>=WS_AT[j];j++)more.push(roman(j+1));
-    msg=`Letter ${roman(k+1)} ${of} is on your desk.`+(more.length?` ${more.length===1?'Letter '+more[0]+' is':'Letters '+list(more)+' are'} already earned and will follow one at a time, at your usual pace.`:k+1<WS_N?` Next letter at ${fmt0(WS_AT[k+1])} enacted edicts.`:' It is the last.');}
-  else if(w.e>=WS_AT[k])msg=`${act1}Letter ${roman(k+1)} ${of} is earned. It arrives ${deskN(v.inbox)>=edictCapAt(now)?'once your desk has room':awayOn(n,now)?'after your holiday':'with your next edict'}.`;
-  else msg=`${act1}${act1?'the next':'Next'} letter at ${fmt0(WS_AT[k])} enacted edicts. You have enacted ${fmt0(w.e)}.`;
-  return `<section class="ws-strip" aria-labelledby="ws-h"><p class="eyebrow" id="ws-h">Citizen story · Letters from Willow Street${w.d?'':wsActOf(k)}</p>
-    <p class="ws-strip-t"><span class="ws-dots" role="img" aria-label="${esc(cap1(label))}">${dots}</span><span>${msg}</span></p>
-    ${w.m==='l'&&!w.c.length?'<p class="hint">Counted from the decisions on your record when the letters began.</p>':''}
-    ${w.c.length?`<details class="ws-more"${w.d?' open':''}><summary>The correspondence so far</summary>${wsFileHTML(n,WS_N)}</details>`:''}</section>`;
+/* where the story stands, in a line: the letter on the desk, the one earned, or what the next one waits for */
+function wsNext(n,v,now){
+  const w=wsOf(n),k=w.c.length;if(w.d||k>=WS_N)return '';
+  if(v.inbox.some(x=>wsK(x.id)>=0))return `Letter ${k+1} is waiting for you`;
+  if(w.e>=WS_AT[k])return `Letter ${k+1} arrives ${deskN(v.inbox)>=edictCapAt(now)?'once your desk has room':awayOn(n,now)?'after your holiday':'with your next edict'}`;
+  return `Letter ${k+1} comes at ${fmt0(WS_AT[k])} enacted edicts, you have ${fmt0(w.e)}`;
 }
 issuesView=(f=>function(v,now){
   let h=f.apply(this,arguments);const n=S.nation;if(!wsOf(n))return h;
   const x=v.inbox.find(e=>wsK(e.id)>=0);
   if(x){const k=wsK(x.id),re=new RegExp(`(data-id="${x.id}" data-at="${x.at}"><span class="edict-tags">)([\\s\\S]*?<span class="form-code">)Edictum [^·<]*`);
     h=h.replace(re,(m,a,b)=>`${a}<span class="edict-story">Citizen story · Letter ${roman(k+1)} of ${roman(WS_N)}</span>${b}From ${wsBy(k)}, ${wsAddr(k,'',x.ws).filter(Boolean).join(', ')} `);}
-  const s=wsStrip(n,v,now||Date.now());
-  return s?h.replace('<div class="issue-meta">',()=>s+'<div class="issue-meta">'):h;
+  return h;/* the story itself stands among the page's stories (2026-12-31-edict-page.js) */
 })(issuesView);
 function wsLetterHTML(n,x){
   const c=x.ws,L=wsLetter(c),F=t=>esc(fill(t,n,x));

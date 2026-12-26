@@ -1324,8 +1324,17 @@ document.addEventListener('input',czSymInput);document.addEventListener('change'
 document.addEventListener('submit',e=>{if(e.target&&e.target.id==='cz-sym-form'){e.preventDefault();const k=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.czs;czSymSave(k==='hdm'||k==='hdd'?'hd':k||'');}});
 function czSymDraft(){const y=cz(S.nation).sy||{},o={};for(const [k] of CZ_SYM)o[k]=y[k]||'';o.hdd=y.hd?String(+y.hd.slice(3)):'';o.hdm=y.hd?String(+y.hd.slice(0,2)):'';return o;}
 
-/* ── the Customise page ── */
+/* ── the Customise page ──
+   Only the open section is put on the page (czCut), so only that one is drawn in full. In a closed one a tile is a bare
+   mark with its piece's id: enough for the count beside the section's name (czDom), without its picture or how it is
+   earned. A tile's picture is therefore given as a function, so it is not drawn for nothing.
+   czPart(k,draw): what belongs to section k; czMark: the bare mark; czShell: a closed section that counts nothing */
+CZ.bare=false;
+function czPart(k,draw){const was=CZ.bare;CZ.bare=was||k!==CZ.sec;try{return draw();}finally{CZ.bare=was;}}
+function czMark(id){return id&&UNLOCKS[id]?`<i data-ux-unlock="${esc(id)}"></i>`:'';}
+function czShell(k,cls,num,title){return `<section class="cz-sec ${cls}" id="cz-sec-${k}"><h2 class="fs-l"><span class="fs-n">${num}</span>${title}</h2></section>`;}
 function czTile(k,id,cur,ok,isNew,inner,label,cls){
+  if(CZ.bare)return czMark(id);if(typeof inner==='function')inner=inner();
   const on=cur===id,lab=label?`<span>${esc(label)}</span>`:'';
   /* a locked one can be tried on: it shows on the preview, saved nowhere */
   if(!ok){const tr=!!(SHOP.tryOn&&SHOP.tryOn.id===id);return `<button type="button" data-ux-unlock="${esc(id)}" class="cz-tile locked${tr?' on':''}${cls?' '+cls:''}" data-act="cz-try" data-k="${k}" data-id="${esc(id)}" aria-pressed="${tr}"><span class="cz-tv" aria-hidden="true">${inner}</span>${lab?`<span class="cz-tn">${CZ_LOCK}${lab}</span><span class="cz-how">`:`<span class="cz-how">${CZ_LOCK}<span class="cz-sr">Locked. </span>`}${tr?'<b>Trying it on.</b> ':''}${esc(unlockHow(id))}</span></button>`;}
@@ -1357,11 +1366,11 @@ VIEWS_EXT.customise=now=>{
   const mine=czMine(),has=id=>UNLOCKS[id].src==='free'||mine.has(id);
   if(!CZ.open){CZ.open=true;let seen=CZ.seenMem;if(!seen){let a=null;try{a=JSON.parse(localStorage.getItem(CZ_SKEY)||'null');}catch(e){}seen=new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'):[]);}
     const held=[...mine].filter(id=>czU(id)&&UNLOCKS[id].src!=='free');CZ.fresh=new Set(held.filter(id=>!seen.has(id)));CZ.seenMem=new Set([...seen,...held]);try{localStorage.setItem(CZ_SKEY,JSON.stringify([...CZ.seenMem]));}catch(e){}CZ.sd=null;CZ.undo=[];CZ.symOk='';}
-  const c=cz(n),fr=CZ.fresh,U=k=>{const ids=Object.keys(UNLOCKS).filter(id=>UNLOCKS[id].k===k);return ids.filter(has).concat(ids.filter(id=>!has(id)));};
-  const all=Object.keys(UNLOCKS),got=all.filter(has).length,seed=hash(n.name)%9973;
-  const bdIn=idBdCardInner(n);
+  const c=cz(n),fr=CZ.fresh,all=Object.keys(UNLOCKS),kinds={},U=k=>{const ids=kinds[k]||[];return ids.filter(has).concat(ids.filter(id=>!has(id)));};
+  for(const id of all)(kinds[UNLOCKS[id].k]||(kinds[UNLOCKS[id].k]=[])).push(id);
+  const got=all.filter(has).length,seed=hash(n.name)%9973;
   const tile=(k,id,inner,label,cls)=>czTile(k,id,c[k],!id||has(id),fr.has(id),inner,label,cls);
-  const sec=(k,num,title,hint,body)=>`<section class="cz-sec" id="cz-sec-${k}"><h2 class="fs-l"><span class="fs-n">${num}</span>${title}</h2>${hint?`<p class="hint fs-hint">${hint}</p>`:''}${body}</section>`;
+  const sec=(k,num,title,hint,body)=>`<section class="cz-sec" id="cz-sec-${k}"><h2 class="fs-l"><span class="fs-n">${num}</span>${title}</h2>${hint?`<p class="hint fs-hint">${hint}</p>`:''}${body()}</section>`;
   /* the arms designer: the shield stays in view beside its controls, tinctures are swatches, the charge's in a popover */
   const a=c.a||czDefaultArms(n),armB=(f,v,inner,label,on,isNew)=>`<button type="button" id="cz-a-${f}-${v||'none'}" class="cz-mt${on?' on':''}" data-act="cz-arm" data-f="${f}" data-v="${v}" aria-pressed="${on}"><span class="cz-mtv" aria-hidden="true">${inner}</span><span class="cz-mtn">${esc(label)}</span>${isNew?'<span class="cz-new">New</span>':''}</button>`;
   /* the five earned tinctures sit at the end, locked (with how to earn them) until their achievement or gift is in; the field's
@@ -1370,16 +1379,16 @@ VIEWS_EXT.customise=now=>{
     return `<button type="button" id="cz-a-${f}-${t}" class="cz-tinc${cur===t?' on':''}${lk?' locked':''}" data-act="cz-arm" data-f="${f}" data-v="${t}"${u&&f==='t0'?` data-czid="${u}"`:''} aria-pressed="${cur===t}" aria-label="${nm}${lk?', locked. '+how:''}" title="${nm}${lk?': '+how:CZ_METAL[t]?' (a metal)':' (a colour)'}">${czTnSw(t)}${lk?CZ_LOCK:''}${u&&fr.has(u)?'<span class="cz-tnew" aria-hidden="true"></span>':''}</button>`;}).join('')}</div>`;
   const tl=(l,t)=>`<p class="sw-l">${l} <b class="cz-tnm">${CZ_TINCT[t][0]}</b></p>`,tnLk=Object.values(CZ_TN_U).filter(u=>!has(u));
   const tr=SHOP.tryOn&&SHOP.tryOn.k==='c'?SHOP.tryOn.id:'';
-  const charges=U('charge').map(id=>has(id)?armB('c',id,czArmsSVG({...a,d:'plain',c:id,s:'heater'}),UNLOCKS[id].n,a.c===id,fr.has(id)):`<button type="button" data-ux-unlock="${esc(id)}" class="cz-mt locked${tr===id?' on':''}" data-act="cz-try" data-k="c" data-id="${esc(id)}" aria-pressed="${tr===id}" title="${esc(UNLOCKS[id].n)}: ${esc(unlockHow(id))}"><span class="cz-mtv" aria-hidden="true">${czArmsSVG({...a,d:'plain',c:id,s:'heater'})}</span><span class="cz-mtn">${CZ_LOCK}${esc(UNLOCKS[id].n)}</span><span class="cz-how">${tr===id?'<b>Trying it on.</b> ':''}${esc(unlockHow(id))}</span></button>`).join('');
+  const charges=()=>U('charge').map(id=>has(id)?armB('c',id,czArmsSVG({...a,d:'plain',c:id,s:'heater'}),UNLOCKS[id].n,a.c===id,fr.has(id)):`<button type="button" data-ux-unlock="${esc(id)}" class="cz-mt locked${tr===id?' on':''}" data-act="cz-try" data-k="c" data-id="${esc(id)}" aria-pressed="${tr===id}" title="${esc(UNLOCKS[id].n)}: ${esc(unlockHow(id))}"><span class="cz-mtv" aria-hidden="true">${czArmsSVG({...a,d:'plain',c:id,s:'heater'})}</span><span class="cz-mtn">${CZ_LOCK}${esc(UNLOCKS[id].n)}</span><span class="cz-how">${tr===id?'<b>Trying it on.</b> ':''}${esc(unlockHow(id))}</span></button>`).join('');
   const rot=a.c&&(CZ_METAL[a.ct]?1:0)===(CZ_METAL[a.t[0]]?1:0)&&(a.d==='plain'||CZ_ORD[a.d]);
-  const armsBody=`<div class="cu-st-open cz-st-top"><button type="button" class="btn" data-ars="open">Design in the Arms Studio</button><span class="hint">More than the designer below: an ordinary over the division, two or three charges and where they stand, a charge in chief, and the full achievement with crest, supporters, mantling, compartment and your own motto.</span></div><div class="cz-arms-wrap"><figure class="cz-arms-fig">${czArmsSVG(a,{motto:a.m?n.motto:'',label:'Coat of arms of '+n.name,cls:'cz-arms-big',scr:scrFor(n,'arms')})}<figcaption><span class="lbl">Blazon</span><span class="cz-blazon">${esc(czBlazon(a))}</span></figcaption>
+  const armsBody=()=>CZ.bare?U('charge').map(czMark).join(''):`<div class="cu-st-open cz-st-top"><button type="button" class="btn" data-ars="open">Design in the Arms Studio</button><span class="hint">More than the designer below: an ordinary over the division, two or three charges and where they stand, a charge in chief, and the full achievement with crest, supporters, mantling, compartment and your own motto.</span></div><div class="cz-arms-wrap"><figure class="cz-arms-fig">${czArmsSVG(a,{motto:a.m?n.motto:'',label:'Coat of arms of '+n.name,cls:'cz-arms-big',scr:scrFor(n,'arms')})}<figcaption><span class="lbl">Blazon</span><span class="cz-blazon">${esc(czBlazon(a))}</span></figcaption>
     ${czSeg('On your nation page','cz-l-on',[['1','Shown'],['0','Hidden']],c.a&&c.a.on?'1':'0','cz-arm','on')}</figure>
     <div class="cz-arms-ctl">
       <p class="sw-l">Shield</p><div class="cz-mgrid">${Object.keys(CZ_SHIELDS).map(s=>czShOk(n,s)?armB('s',s,czArmsSVG({...a,s,c:''}),CZ_SHIELDS[s],a.s===s)
         :`<span id="cz-a-s-${s}" class="cz-mt locked" role="img" aria-label="${esc(CZ_SHIELDS[s])}, locked. ${esc(czShHow(s))}" title="${esc(CZ_SHIELDS[s])}: ${esc(czShHow(s))}"><span class="cz-mtv" aria-hidden="true">${czArmsSVG({...a,s,c:''})}</span><span class="cz-mtn">${CZ_LOCK}${esc(CZ_SHIELDS[s])}</span></span>`).join('')}</div>
             <div class="cz-tinrow"><div>${tl('Field',a.t[0])}${tinc('t0',a.t[0],'Field')}</div></div>
       ${tnLk.length?`<p class="hint cz-tn-h">${CZ_LOCK}${esc(list(tnLk.map(u=>UNLOCKS[u].n)))} ${tnLk.length===1?'is earned with an achievement: tap it':'are earned with achievements: tap one'} to see how.</p>`:''}
-      <p class="sw-l">Charge</p><div class="cz-mgrid cz-charges">${armB('c','','<span class="cz-none">None</span>','No charge',!a.c)}${charges}</div>
+      <p class="sw-l">Charge</p><div class="cz-mgrid cz-charges">${armB('c','','<span class="cz-none">None</span>','No charge',!a.c)}${charges()}</div>
       <p class="hint cz-arms-more">Divisions, a second tincture, the charge’s own tincture, ordinaries and the full achievement are designed in the <button type="button" class="linkish" data-ars="open">Arms Studio</button>.</p>
       ${czSeg('Motto scroll','cz-l-m',[['0','None'],['1','Show the motto']],String(a.m),'cz-arm','m')}${n.motto?'':'<p class="hint">Your nation has no motto yet. Add one in Settings and it appears on the scroll.</p>'}
       ${rot?'<p class="hint cz-rule">Heraldry’s rule of tincture puts metal (or, argent) on colour and colour on metal, so the charge stands out.</p>':''}
@@ -1388,7 +1397,7 @@ VIEWS_EXT.customise=now=>{
   const sd=CZ.sd||czSymDraft(),ok=k=>`<span class="cz-sym-ok" data-k="${k}"${CZ.symOk===k?'':' hidden'}>${CZ_TICK}Saved</span>`,fld=(k,l,max,ph)=>symOpen(n,k)?`<div class="field"><label for="cz-s-${k}">${l}${ok(k)}</label><input class="input" id="cz-s-${k}" data-czs="${k}" value="${esc(sd[k]||'')}" maxlength="${max}" placeholder="${esc('e.g. '+ph)}" autocomplete="off"></div>`
     :`<div class="field cz-sym-lock"><label for="cz-s-${k}">${CZ_LOCK}${l}</label><input class="input" id="cz-s-${k}" value="" disabled placeholder="Unlocks at ${esc(fmtPopShort(SYM_AT[k]))} people" aria-describedby="cz-s-${k}-h"><span class="hint" id="cz-s-${k}-h">${esc(fmtPop(popNow(n)))} now · brings ${SYM_GIFT.timber} timber and ${SYM_GIFT.iron} iron</span></div>`;
   const dayN=+sd.hdm?CZ_MDAYS[+sd.hdm-1]:31;
-  const syBody=`<form id="cz-sym-form" novalidate><div class="fields">
+  const syBody=()=>`<form id="cz-sym-form" novalidate><div class="fields">
     ${fld('hol','National holiday',40,'Founding Day')}
     <div class="field"><span class="cz-flab" id="cz-hd-l">Date of the holiday${ok('hd')}</span><div class="cz-date" role="group" aria-labelledby="cz-hd-l"><select class="input" id="cz-s-hdd" data-czs="hdd" aria-label="Day"><option value="">Day</option>${Array.from({length:dayN},(_,i)=>`<option value="${i+1}"${String(i+1)===String(sd.hdd)?' selected':''}>${i+1}</option>`).join('')}</select><select class="input" id="cz-s-hdm" data-czs="hdm" aria-label="Month"><option value="">Month</option>${CZ_MON.map((m,i)=>`<option value="${i+1}"${String(i+1)===String(sd.hdm)?' selected':''}>${m}</option>`).join('')}</select></div></div>
     ${CZ_SYM.slice(1).map(([k,l,max,ph])=>fld(k,l,max,ph)).join('')}
@@ -1398,17 +1407,18 @@ VIEWS_EXT.customise=now=>{
   ${czTools(n,got,all.length)}
   ${czNewStrip(n)}${czNear(n)}
   ${sec('t','I','Epithet','An epithet follows your nation’s name on your nation page, in the sidebar and in the Region table. Each one is earned.',
-    `<div class="cz-grid cz-g-t">${tile('t','',`<span class="cz-tt">${esc(n.name)}</span>`,'No epithet')}${U('title').map(id=>tile('t',id,`<span class="cz-tt">${esc(n.name)} <i>${esc(UNLOCKS[id].n)}</i></span>`,'')).join('')}</div>`)}
-  ${sec('e','II','Flag','Its pattern, colours, emblem and layers. Emblems and patterns you earn join the designer; locked ones say how to earn them. Other players see the flag once you save it.',czFlagBody(n))}
-  ${sec('a','III','Coat of arms','Design arms in the old heraldic tinctures. They stand beside your flag and in your factbook. Shields, divisions and ten charges are free; more charges are earned.',armsBody)}
-  ${sec('y','IV','National symbols','A holiday, flower, tree, bird, instrument, colours and a nickname for '+esc(n.capital)+'. All optional. The holiday is yours from the start; the others unlock as your population grows, each with a gift of '+SYM_GIFT.timber+' timber and '+SYM_GIFT.iron+' iron.',scrCzBox(n)+syBody)}
+    ()=>czPart('t',()=>`<div class="cz-grid cz-g-t">${tile('t','',`<span class="cz-tt">${esc(n.name)}</span>`,'No epithet')}${U('title').map(id=>tile('t',id,`<span class="cz-tt">${esc(n.name)} <i>${esc(UNLOCKS[id].n)}</i></span>`,'')).join('')}</div>`))}
+  ${sec('e','II','Flag','Its pattern, colours, emblem and layers. Emblems and patterns you earn join the designer; locked ones say how to earn them. Other players see the flag once you save it.',()=>czFlagBody(n))}
+  ${sec('a','III','Coat of arms','Design arms in the old heraldic tinctures. They stand beside your flag and in your factbook. Shields, divisions and ten charges are free; more charges are earned.',()=>czPart('a',armsBody))}
+  ${sec('y','IV','National symbols','A holiday, flower, tree, bird, instrument, colours and a nickname for '+esc(n.capital)+'. All optional. The holiday is yours from the start; the others unlock as your population grows, each with a gift of '+SYM_GIFT.timber+' timber and '+SYM_GIFT.iron+' iron.',()=>CZ.sec==='y'?scrCzBox(n)+syBody():'')}
   ${sec('b','I','Banner','The frame round your flag and the pattern behind it, at the top of your nation page, the border round that card, a frame for your motto, and how your capital is marked on the world map.',
-    `<h3 class="sub-h">Card border</h3><p class="hint cz-bd-h">Every rank of prestige brings a grander border, and the card takes your rank’s border by itself. You can also choose one you have already earned.</p><div class="cz-grid cz-g-bd">${tile('bd','',idBdSwatch(Math.min(ID_BD.length-1,achRankOf(n).i),bdIn,'cz-bdsw'),'Follows your rank')}${U('border').map(id=>tile('bd',id,idBdSwatch(ID_BD.findIndex(b=>b[0]===id),bdIn,'cz-bdsw'),UNLOCKS[id].n)).join('')}</div>
-    <h3 class="sub-h">Frame</h3><div class="cz-grid cz-g-f">${U('frame').map(id=>tile('f',id,czFramed(id,flagSVG(n.flag,'')),UNLOCKS[id].n)).join('')}</div>
-    <h3 class="sub-h">Pattern</h3><div class="cz-grid cz-g-p">${U('pattern').map(id=>tile('p',id,`<span class="cz-pt">${id==='p-plain'?'':czPatSVG(id,seed,1)}</span>`,UNLOCKS[id].n)).join('')}</div>
-    <h3 class="sub-h">Motto frame</h3><div class="cz-grid cz-g-m">${tile('m','',`<span class="cz-mf">${esc(n.motto||'Your motto')}</span>`,'No frame')}${U('motto').map(id=>tile('m',id,`<span class="cz-mf mf-${id.slice(2)}">${esc(n.motto||'Your motto')}</span>`,UNLOCKS[id].n)).join('')}</div>
-    <h3 class="sub-h">Capital on the map</h3><div class="cz-grid cz-g-pn">${tile('pn','',pnSVG('',n),'Standard')}${U('pin').map(id=>tile('pn',id,pnSVG(id,n),UNLOCKS[id].n)).join('')}</div>`)}
-  ${sec('s','II','Decrees','How each decision you enact is signed and stamped.',czDsBody(n)+`<h3 class="sub-h">Stamp</h3><div class="cz-grid cz-g-s">${U('stamp').map(id=>tile('st',id,`<span class="cz-stv">${czStampArt(id,n)}</span>`,UNLOCKS[id].n)).join('')}</div>`)}
-  ${sec('c','I','Currency','The national currency: its names, code and symbol, how amounts are written, and its banknote and coin. Other players see them on your nation page and in the Foreign Exchange Bureau.',cuCzBody(n))}`;
+    ()=>czPart('b',()=>{const bdIn=CZ.bare?'':idBdCardInner(n);return `<h3 class="sub-h">Card border</h3><p class="hint cz-bd-h">Every rank of prestige brings a grander border, and the card takes your rank’s border by itself. You can also choose one you have already earned.</p><div class="cz-grid cz-g-bd">${tile('bd','',()=>idBdSwatch(Math.min(ID_BD.length-1,achRankOf(n).i),bdIn,'cz-bdsw'),'Follows your rank')}${U('border').map(id=>tile('bd',id,()=>idBdSwatch(ID_BD.findIndex(b=>b[0]===id),bdIn,'cz-bdsw'),UNLOCKS[id].n)).join('')}</div>
+    <h3 class="sub-h">Frame</h3><div class="cz-grid cz-g-f">${U('frame').map(id=>tile('f',id,()=>czFramed(id,flagSVG(n.flag,'')),UNLOCKS[id].n)).join('')}</div>
+    <h3 class="sub-h">Pattern</h3><div class="cz-grid cz-g-p">${U('pattern').map(id=>tile('p',id,()=>`<span class="cz-pt">${id==='p-plain'?'':czPatSVG(id,seed,1)}</span>`,UNLOCKS[id].n)).join('')}</div>
+    <h3 class="sub-h">Motto frame</h3><div class="cz-grid cz-g-m">${tile('m','',`<span class="cz-mf">${esc(n.motto||'Your motto')}</span>`,'No frame')}${U('motto').map(id=>tile('m',id,`<span class="cz-mf mf-${id.slice(2)}">${esc(n.motto||'Your motto')}</span>`,UNLOCKS[id].n)).join('')}</div>`;})
+    /* moved to Map by czRearrange */
+    +czPart('g',()=>`<h3 class="sub-h">Capital on the map</h3><div class="cz-grid cz-g-pn">${tile('pn','',()=>pnSVG('',n),'Standard')}${U('pin').map(id=>tile('pn',id,()=>pnSVG(id,n),UNLOCKS[id].n)).join('')}</div>`))}
+  ${sec('s','II','Decrees','How each decision you enact is signed and stamped.',()=>czPart('s',()=>(CZ.bare?'':czDsBody(n))+`<h3 class="sub-h">Stamp</h3><div class="cz-grid cz-g-s">${U('stamp').map(id=>tile('st',id,()=>`<span class="cz-stv">${czStampArt(id,n)}</span>`,UNLOCKS[id].n)).join('')}</div>`))}
+  ${sec('c','I','Currency','The national currency: its names, code and symbol, how amounts are written, and its banknote and coin. Other players see them on your nation page and in the Foreign Exchange Bureau.',()=>cuCzBody(n))}`;
 };
 

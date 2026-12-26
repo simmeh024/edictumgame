@@ -6,13 +6,35 @@
    As with the buildings' pictures (bldArt), the browser fetches one only as its card nears the screen, and only the
    shown theme's (the other is display:none); none with Save-Data on, and the styles hide them at high contrast. */
 const RS_ART=new Set((
-  'g-advanced-astronomy g-advanced-education g-advanced-infrastructure g-advanced-medicine '+
-  'g-advanced-public-services g-age-of-learning g-agricultural-science g-anaesthesia g-antibiotics g-audit-office '+
-  'g-bioprocessing g-biotechnology g-blood-banks g-bridges-viaducts g-building-regulations g-child-benefits '+
-  'g-circular-economy g-civic-education g-civic-harmony g-civic-trust g-civil-infrastructure '+
-  'g-civil-service-reform g-clean-air g-clean-water-wells g-crop-genetics g-crop-rotation g-cultural-endowment '+
-  'g-digital-public-services g-district-heating g-early-childhood g-emergency-medical g-environmental-restoration '+
-  'g-fertilisers g-flood-defences g-food-inspection g-food-reserves g-garden-cities g-generational-prosperity '+
+  'c-academies-of-art c-artist-residencies c-arts-in-every-school c-athletes-village c-athletics-meetings '+
+  'c-carnival-floats c-cheap-editions c-childrens-programmes c-cinema c-classical-music '+
+  'c-climate-controlled-cases c-concert-tours c-conservation-science c-creative-nation c-cultural-exchange '+
+  'c-curators-training c-darkrooms c-decorative-crafts c-design-councils c-digital-culture '+
+  'c-digitised-collections c-drama-festivals c-endangered-languages c-evening-openings c-festivals-and-parades '+
+  'c-film-cameras c-fine-arts c-fireworks-displays c-folk-songs c-football-leagues c-forgotten-recipes '+
+  'c-glazed-pottery c-global-audience c-golden-age-of-arts c-grand-hotels c-grand-opera c-grand-pavilions '+
+  'c-heritage-listings c-heritage-railways c-historic-districts c-host-city-bids c-illuminated-letters '+
+  'c-institutes-abroad c-international-events c-international-festivals c-lending-shelves c-life-drawing '+
+  'c-living-traditions c-marching-bands c-masks-and-costumes c-master-apprentices c-modern-tourism '+
+  'c-monumental-architecture c-mosaics c-movable-type c-museums-free-to-all c-music-charts c-musical-notation '+
+  'c-national-masterpiece c-national-museums c-newsreels c-oil-painting c-online-exhibitions c-open-studios '+
+  'c-oral-archives c-orchestras c-organised-sport c-outside-broadcasts c-paper-restoration c-patron-state '+
+  'c-photography c-photojournalism c-picture-palaces c-pigment-analysis c-popular-music c-portrait-studios '+
+  'c-postcards c-printing c-proportion-and-order c-public-fountains c-public-statues c-puppet-shows '+
+  'c-radio-and-television c-radio-drama c-recognisable-style c-record-shops c-recording-studios '+
+  'c-restoration-trades c-rule-books c-seasonal-feasts c-sister-cities c-song-everyone-knows c-sound-stages '+
+  'c-sports-grounds c-stage c-stage-machinery c-stone-cleaning c-storytelling c-streaming-services '+
+  'c-street-theatre c-subtitles c-touring-companies c-tourist-offices c-town-bands c-traditional-games '+
+  'c-translation-prizes c-travel-guides c-travelling-exhibitions c-travelling-players c-triumphal-arches '+
+  'c-video-games c-village-dances c-volunteer-stewards c-weaving-patterns c-wood-carving c-woodcuts '+
+  'c-world-heritage c-world-premieres c-writers-grants c-x-ray-examination g-advanced-astronomy '+
+  'g-advanced-education g-advanced-infrastructure g-advanced-medicine g-advanced-public-services '+
+  'g-age-of-learning g-agricultural-science g-anaesthesia g-antibiotics g-audit-office g-bioprocessing '+
+  'g-biotechnology g-blood-banks g-bridges-viaducts g-building-regulations g-child-benefits g-circular-economy '+
+  'g-civic-education g-civic-harmony g-civic-trust g-civil-infrastructure g-civil-service-reform g-clean-air '+
+  'g-clean-water-wells g-crop-genetics g-crop-rotation g-cultural-endowment g-digital-public-services '+
+  'g-district-heating g-early-childhood g-emergency-medical g-environmental-restoration g-fertilisers '+
+  'g-flood-defences g-food-inspection g-food-reserves g-garden-cities g-generational-prosperity '+
   'g-genetic-sequencing g-geothermal g-golden-civilisation g-green-belts g-healthy-ageing g-high-speed-rail '+
   'g-hydroelectric g-innovation-grants g-institutional-excellence g-integrated-infrastructure g-intermodal-hubs '+
   'g-irrigation-works g-land-drainage g-lifelong-learning g-literacy-campaigns g-living-heritage '+
@@ -27,16 +49,16 @@ const RS_ART=new Set((
   'g-teacher-training g-technology-transfer g-traffic-management g-transit-oriented g-tunnelling '+
   'g-unemployment-insurance g-universal-healthcare g-urban-planning g-urban-regeneration g-utility-corridors '+
   'g-vaccination g-vaccine-platforms g-vocational-colleges g-waste-collection g-water-recycling g-water-security '+
-  'g-water-treatment g-wetland-restoration g-wind-power g-zoning-codes t-additive-manufacturing '+
-  't-advanced-manufacturing t-advanced-materials t-aerospace-industry t-anti-counterfeiting '+
-  't-artificial-intelligence t-assembly-lines t-banking t-bills-of-exchange t-business-continuity '+
-  't-canal-building t-central-banking t-clearing-house t-cold-chain t-commercial-attaches '+
-  't-commercial-infrastructure t-commercial-law t-commercial-renaissance t-consular-service t-containerisation '+
-  't-correspondent-banking t-counter-cyclical-policy t-credit-instruments t-critical-minerals '+
-  't-customs-administration t-customs-unions t-data-centres t-demand-forecasting t-deposit-insurance '+
-  't-development-bank t-digital-economy t-domestic-commerce t-domestic-markets t-domestic-supply-base '+
-  't-e-procurement t-econometrics t-economic-diplomacy t-economic-modelling t-economic-resilience '+
-  't-economic-sovereignty t-electronic-payments t-energy-self-sufficiency t-export-credit '+
+  'g-water-treatment g-wetland-restoration g-wind-power g-zoning-codes s-oaths-of-office s-public-proclamations '+
+  's-rules-of-evidence s-village-elders s-written-law t-additive-manufacturing t-advanced-manufacturing '+
+  't-advanced-materials t-aerospace-industry t-anti-counterfeiting t-artificial-intelligence t-assembly-lines '+
+  't-banking t-bills-of-exchange t-business-continuity t-canal-building t-central-banking t-clearing-house '+
+  't-cold-chain t-commercial-attaches t-commercial-infrastructure t-commercial-law t-commercial-renaissance '+
+  't-consular-service t-containerisation t-correspondent-banking t-counter-cyclical-policy t-credit-instruments '+
+  't-critical-minerals t-customs-administration t-customs-unions t-data-centres t-demand-forecasting '+
+  't-deposit-insurance t-development-bank t-digital-economy t-domestic-commerce t-domestic-markets '+
+  't-domestic-supply-base t-e-procurement t-econometrics t-economic-diplomacy t-economic-modelling '+
+  't-economic-resilience t-economic-sovereignty t-electronic-payments t-energy-self-sufficiency t-export-credit '+
   't-export-diversification t-financial-centre-accord t-financial-engineering t-financial-leadership '+
   't-financial-stability t-fiscal-rules t-forex-markets t-fraud-detection t-free-trade-agreements '+
   't-freight-forwarding t-global-logistics t-global-supply-chains t-golden-economy t-golden-ledger '+
@@ -77,21 +99,28 @@ const RS_ART=new Set((
   'w-strategic-communications w-strategic-deterrence w-strategic-intelligence w-strategic-reserves '+
   'w-stretcher-bearers w-supply-chain-security w-supply-depots w-surveillance-drones w-threat-assessment '+
   'w-training-simulators w-unmanned-logistics w-volunteer-force w-wagon-trains w-war-colleges w-watchtowers '+
-  'w-weather-satellites w-whole-of-society x-aerial-photography x-aerial-survey x-airdropped-supplies '+
-  'x-archaeology x-botanical-gardens x-boundary-stones x-breakwaters x-campcraft x-caravan-routes '+
-  'x-cold-weather-clothing x-compass-bearings x-current-charts x-deep-sea-exploration x-depth-sounding '+
-  'x-desert-crossing x-diving-suits x-dog-sledges x-dried-provisions x-drone-surveys x-elevation-models '+
-  'x-expedition-supply x-field-notebooks x-field-sketches x-finds-catalogues x-first-harvests '+
-  'x-fresh-water-from-the-sea x-ground-penetrating-radar x-guides-and-interpreters x-harbour-pilots x-high-camps '+
-  'x-ice-ships x-island-building x-island-harbours x-island-radio x-land-reclamation x-land-surveying '+
-  'x-landing-sites x-marine-stations x-mountaineering x-natural-history x-night-marches x-ocean-navigation '+
-  'x-oceanography x-overseas-administration x-overseas-settlement x-pack-animals x-pathfinding x-place-names '+
-  'x-polar-exploration x-prefabricated-homes x-reading-the-layers x-remote-sensing x-rescue-huts '+
-  'x-research-vessels x-resident-commissioners x-river-fords x-rope-teams x-sand-tyres x-satellite-mapping '+
-  'x-scientific-illustration x-scouts x-seaplanes x-settlement-charters x-settler-training x-ships-chronometer '+
-  'x-site-conservation x-snow-goggles x-specimen-collecting x-star-charts x-submersibles x-supply-convoys '+
-  'x-tide-tables x-trail-marking x-travelling-doctors x-trial-trenches x-underwater-cameras x-water-caches '+
-  'x-weather-balloons x-winter-quarters x-wreck-salvage'
+  'w-weather-satellites w-whole-of-society x-abyssal-science x-aerial-photography x-aerial-survey '+
+  'x-airdropped-supplies x-archaeology x-botanical-gardens x-boundary-stones x-breakwaters x-campcraft '+
+  'x-canopy-research x-caravan-routes x-cave-exploration x-citizen-explorers x-cold-weather-clothing '+
+  'x-compass-bearings x-crew-welfare x-current-charts x-deep-sea-exploration x-depth-sounding x-desert-crossing '+
+  'x-distant-stewardship x-diving-suits x-dog-sledges x-dominion-charters x-dried-provisions x-drone-surveys '+
+  'x-elevation-models x-expedition-fleets x-expedition-supply x-explorers-oath x-extreme-environments '+
+  'x-field-notebooks x-field-sketches x-finds-catalogues x-first-harvests x-fresh-water-from-the-sea '+
+  'x-global-discovery x-global-expeditions x-great-voyages x-ground-penetrating-radar x-guides-and-interpreters '+
+  'x-hall-of-maps x-harbour-pilots x-high-camps x-home-rule x-homeland-links x-horizon-fund x-hydrothermal-vents '+
+  'x-ice-ships x-international-crews x-island-building x-island-conservation x-island-harbours x-island-radio '+
+  'x-land-reclamation x-land-surveying x-landing-sites x-landmark-surveys x-leave-no-trace x-living-maps '+
+  'x-marine-stations x-mountaineering x-natural-history x-night-marches x-no-blank-spaces x-ocean-navigation '+
+  'x-ocean-relay-stations x-oceanography x-open-expedition-archives x-overseas-administration '+
+  'x-overseas-dominions x-overseas-settlement x-pack-animals x-pathfinding x-permanent-base-camps x-place-names '+
+  'x-polar-exploration x-prefabricated-homes x-pressure-engineering x-pressure-habitats x-reading-the-layers '+
+  'x-remote-sensing x-rescue-huts x-research-vessels x-resident-commissioners x-river-fords x-rope-teams '+
+  'x-sand-tyres x-satellite-mapping x-scientific-illustration x-scouts x-seabed-observatories x-seaplanes '+
+  'x-search-and-rescue x-self-sufficient-ships x-settlement-charters x-settler-training x-settlers-councils '+
+  'x-shared-harbours x-shared-postage x-ships-chronometer x-site-conservation x-snow-goggles '+
+  'x-specimen-collecting x-star-charts x-submersibles x-supply-convoys x-tide-tables x-trail-marking '+
+  'x-travelling-doctors x-trench-landers x-trial-trenches x-underwater-cameras x-volcano-science '+
+  'x-voyage-planning x-water-caches x-weather-balloons x-whole-map x-winter-quarters x-wreck-salvage'
 ).split(' ').filter(Boolean));
 /* the picture's markup, put last inside the card (which then takes the class has-rsart), or '' */
 function rsArt(id){

@@ -126,7 +126,7 @@ test('the letter of appointment waits while the player is in a dialog, a drawn o
   const vm=await import('node:vm');
   const a=GAME.indexOf('function asmLetterWait(){'),b=GAME.indexOf('\n}\n',a)+2;
   assert.ok(a>0,'asmLetterWait is in the game');
-  assert.match(GAME,/clearTimeout\(asmLetterT\);[\s\S]{0,400}?if\(asmLetterWait\(\)\)\{asmLetterT=setTimeout\(\(\)=>asmLetter\(force\),1500\);return false;\}/,'it asks again later');
+  assert.match(GAME,/clearTimeout\(asmLetterT\);[\s\S]{0,400}?if\(asmLetterWait\(\)\|\|admHere\(\)\)\{asmLetterT=setTimeout\(\(\)=>asmLetter\(force\),1500\);return false;\}/,'it asks again later');
   /* elements: a <dialog>, a drawn dialog shown or hidden (getClientRects empty, as a closed studio's [hidden]), the letter itself */
   const el=(localName,id,shown=true,inLetter=false)=>({localName,id,getClientRects:()=>shown?[{}]:[],closest:s=>s==='#dl-appt'&&inLetter?{}:null});
   const wait=list=>{const ctx={document:{querySelectorAll:q=>{assert.equal(q,'dialog[open],[aria-modal="true"]');return list;}}};

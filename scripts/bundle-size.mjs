@@ -61,7 +61,8 @@ const walk = (dir, rel = '') => readdirSync(join(dir, rel), { withFileTypes: tru
 const add = (a, b) => ({ raw: a.raw + b.raw, gz: a.gz + b.gz, br: a.br + b.br });
 const ZERO = { raw: 0, gz: 0, br: 0 };
 
-/* a build folder → {files: {name: {raw, gz, br, path}}}; source maps are left out (players never download them) */
+/* a build folder → {files: {name: {raw, gz, br, path}}}; source maps and the tests' copy of the game (game-test.js, build.py's
+   players_game) are left out: players never download them */
 export async function measure(dir) {
   dir = resolve(dir);
   const has = p => { try { return statSync(join(dir, p)); } catch { return null; } };
@@ -70,6 +71,7 @@ export async function measure(dir) {
   const jobs = [['index.html', ['index.html']]], seen = new Map(), regions = [];
   for (const rel of walk(join(dir, 'assets')).filter(f => !f.endsWith('.map'))) {
     const name = logical(rel);
+    if (name === 'game-test.js') continue;
     if (seen.has(name)) throw new Error(`two files in ${dir} are both ${name}: assets/${seen.get(name)} and assets/${rel} (an older build left in the folder?)`);
     seen.set(name, rel);
     if (regionMap(name)) regions.push('assets/' + rel);

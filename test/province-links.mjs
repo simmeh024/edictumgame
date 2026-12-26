@@ -47,6 +47,8 @@ const txt = sel => page.evaluate(sel => { const e = document.querySelector(sel);
 const D = 864e5;
 /* the division a city stands in, and its seat, as the game sees them */
 const where = cid => page.evaluate(cid => { const G = window.__game, P = G.PRVC(), ct = G.CP2().cxOrder().find(c => c.id === cid), p = ct && P.cxPrvOf(ct); return p ? { id: p.id, nm: p.nm, seat: p.seat, c: ct.c } : null; }, cid);
+/* which division each hex is in, as one line, to see that no border moved */
+const borders = () => page.evaluate(() => { const G = window.__game, T = G.XP().territory(); return JSON.stringify(G.SL.prvNatWith(T, T.byId[G.myId()], G.S.nation.prov).prov.map(p => [p.id, p.cells.slice().sort((a, b) => a - b)]).sort((a, b) => a[0] - b[0])); });
 const achV = id => page.evaluate(id => { const G = window.__game, R = G.RK, a = R.ACH.find(x => x.id === id); return a ? R.achVal(a, R.achCtx(G.S.nation, G.myId(), Date.now(), true)).v : null; }, id);
 /* move a division's seat off its city, onto a neighbouring hex of the same division */
 const seatOff = cid => edit((n, now, G) => {
@@ -120,14 +122,15 @@ try {
   check('Fenwick offers to become the seat of its province', /^Make it the seat of /.test(await txt('#cx-seat-b') || ''), await txt('#cx-seat-b'));
   await page.click('#cx-seat-b'); await sleep(300);
   const ask = await txt('#cx-seat') || '';
-  check('asking first: what moves, and where the seat is now', new RegExp(`Move the seat of ${f0.nm} to Fenwick\\?`).test(ask) && /Its seat is now on open country, in no city\./.test(ask) && /(hex(?:es)? changes?|No border moves)/.test(ask), ask);
+  check('asking first: what moves, and where the seat is now', new RegExp(`Move the seat of ${f0.nm} to Fenwick\\?`).test(ask) && /Its seat is now on open country, in no city\./.test(ask) && /No border moves/.test(ask), ask);
   check('the button says the panel is open, and focus is on Move the seat', (await page.getAttribute('#cx-seat-b', 'aria-expanded')) === 'true' && await page.evaluate(() => document.activeElement && document.activeElement.id === 'cx-seat-go'));
   await page.screenshot({ path: path.join(OUT, 'province-links-seat-ask.png'), fullPage: false });
   await page.click('[data-act="cx-seat-no"]'); await sleep(300);
   check('Keep it where it is closes the panel and moves nothing', await page.locator('#cx-seat').count() === 0 && (await where('c1')).seat === f0.seat && await page.evaluate(() => document.activeElement && document.activeElement.id === 'cx-seat-b'));
-  await page.click('#cx-seat-b'); await sleep(200); await page.click('#cx-seat-go'); await sleep(400);
+  const b0 = await borders(); await page.click('#cx-seat-b'); await sleep(200); await page.click('#cx-seat-go'); await sleep(400);
   const f1 = await where('c1');
   check('Move the seat puts the seat on Fenwick', f1 && f1.seat === f1.c && f1.id === f0.id, JSON.stringify(f1));
+  check('and no border moves (VIT-2PIWS)', b0.length > 100 && await borders() === b0);
   check('a line says so, and the card now names Fenwick the seat', /^Fenwick is now the seat of /.test(await txt('#cx-seat-msg') || '') && (await txt('.cx-bar-s .cx-prv')) === 'Seat of ' + f0.nm && await page.locator('#cx-seat-b').count() === 0, await txt('#cx-seat-msg'));
   await page.click(`.cx-list [data-act="cx-sel"][data-id="${capId}"]`); await sleep(300);
   check('the line goes when another city is opened', await page.locator('#cx-seat-msg').count() === 0);
@@ -150,9 +153,13 @@ try {
   const was = (await inProv(a0.id)).find(x => x.seat);
   check('a city that is not the seat offers "Make it the seat"', JSON.stringify(await li('c2')) === '{"seat":false,"make":true}' && /not in a city/.test(await txt('#prv-side') || '') === !was, JSON.stringify(await li('c2')));
   await page.screenshot({ path: path.join(OUT, 'province-links-side.png'), fullPage: false });
-  await page.click(`#prv-side [data-act="prv-seat-c"][data-c="${a0.c}"]`); await sleep(400);
+  const b1 = await borders(); await page.click(`#prv-side [data-act="prv-seat-c"][data-c="${a0.c}"]`); await sleep(400);
   const a1 = await where('c2');
   check('and it does: Ashmere is the seat, the panel marks it', a1.seat === a1.c && JSON.stringify(await li('c2')) === '{"seat":true,"make":false}', JSON.stringify(a1));
+  const land = await txt('#prv-side') || '';
+  check('no border moves here either, and the page says so', await borders() === b1 && /has moved\. Its borders stay as they were\./.test(await txt('#prv-msg') || ''), await txt('#prv-msg'));
+  check('the Land tab explains the old seat the borders are drawn from, and offers to remove it', /Old seats/i.test(land) && new RegExp(`When the seat of ${a0.nm} moved, ${a0.nm} kept the place it left, so no border moved`).test(land) && await page.locator('#prv-old').count() === 1, land.slice(0, 400));
+  await page.screenshot({ path: path.join(OUT, 'province-links-old-seat.png'), fullPage: false });
   const was1 = was && await where(was.c);
   check('the city that was the seat now offers to be it again (if still in the division)', !was || !was1 || was1.id !== a0.id || JSON.stringify(await li(was.c)) === '{"seat":false,"make":true}', was ? JSON.stringify(await li(was.c)) : 'no city seat before');
 

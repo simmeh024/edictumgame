@@ -8,7 +8,7 @@
    The release train (scripts/release-train.mjs) puts main live at 00:00, 06:00, 12:00 and 18:00 UTC. Held is every pull
    request merged into main after the commit that is live, which /version.json names (build.py, live_commit: c, the
    commit, and ct, its time in ms). The pull requests come from GitHub's public API, as the news editor's changelog's do
-   (the repository is public, so no key), asked at most every AO_ASK, and on Count again.
+   (the repository is public, so no key), asked at most every AO_ASK, and on Refresh.
    Owner, 15 Dec 2026: "Move the total nations below the world to the players card and move the players card that are
    active in the last 50 days to the middle, also add a card with stats, a block last online 24 hours and if you click
    this it shows more line graphs", then "I want the total nation count in the top left" and "Add the online now card
@@ -54,9 +54,19 @@ function aoHeld(prs,live){
   return prs.filter(p=>p&&p.merged_at&&(!p.base||p.base.ref==='main')&&p.merge_commit_sha!==live.c&&Date.parse(p.merged_at)>live.ct)
     .map(aoPr).sort((a,b)=>a.at-b.at||a.n-b.n);
 }
+/* how many each of the last trains took, oldest first, and last how many are waiting for the next one. GitHub lists the
+   hundred pull requests touched last: a slot that reaches back past the oldest of them is left out, its count unknown */
+function aoPerTrain(prs,now,n=8){
+  if(!Array.isArray(prs))return [];
+  const at=prs.filter(p=>p&&p.merged_at&&(!p.base||p.base.ref==='main')).map(p=>Date.parse(p.merged_at)),full=prs.length<100;
+  const floor=full?0:Math.min(...prs.map(p=>Date.parse(p&&p.updated_at)||now)),out=[];
+  let end=Infinity,start=aoSlotStart(now);
+  for(let i=0;i<n;i++){if(start<floor)break;out.unshift(at.filter(t=>t>start&&t<=end).length);end=start;start=aoSlotStart(end-1);}
+  return out;
+}
 
 /* ── the train, as GitHub and /version.json say ── */
-const AOT={at:0,busy:false,err:'',live:null,livePr:null,held:null,run:null};
+const AOT={at:0,busy:false,err:'',live:null,livePr:null,held:null,run:null,per:[]};
 async function aoGh(path){
   const r=await fetch(AO_API+path,{headers:{accept:'application/vnd.github+json'}});
   if(r.ok)return r.json();
@@ -76,7 +86,7 @@ function aoTrainLoad(force){
       aoGh(`/repos/${AO_REPO}/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=100`),
       aoGh(`/repos/${AO_REPO}/actions/workflows/deploy.yml/runs?branch=main&per_page=5`).catch(()=>null)]);
     if(!Array.isArray(prs))throw new Error('GitHub listed no pull requests');
-    AOT.held=aoHeld(prs,AOT.live);
+    AOT.held=aoHeld(prs,AOT.live);AOT.per=aoPerTrain(prs,Date.now());
     const lp=AOT.live&&prs.find(p=>p&&p.merge_commit_sha===AOT.live.c);AOT.livePr=lp?aoPr(lp):null;
     /* a Deploy run under way: the slot's own, or a merge's (which ends at once, held) */
     const run=runs&&Array.isArray(runs.workflow_runs)?runs.workflow_runs.find(x=>x&&(x.status==='in_progress'||x.status==='queued')):null;
@@ -129,7 +139,7 @@ LZ_API.onlinehist=()=>({S,AOH,esc,adminRequest,aoDlg,zone:cagZone,zoneOffset:cag
 
 /* ── the cards ── */
 function aoCards(d){
-  aoTrainLoad();aohLoad();
+  aoTrainLoad();aohLoad();aoqLoad();
   const now=Date.now(),num=v=>v==null?'–':Number(v).toLocaleString('en-GB'),pc=(a,b)=>a!=null&&b?Math.min(100,Math.round(a/b*100)):null;
   const ok='<span class="akc-ok">✓ All clear</span>',next=aoNextSlot(now),H=AOT.held;
   const card=o=>{
@@ -137,8 +147,8 @@ function aoCards(d){
     const open=o.dlg?`<button type="button" aria-haspopup="dialog"`:`<a href="#${o.to2}"`,close=o.dlg?'</button>':'</a>';
     return `${open} class="akc akc-${o.k}${o.wide?' wide':''}${hot?' hot':''}${calm?' calm':''}" data-act="adm-kpi" data-k="${o.k}">
       <span class="akc-top"><span class="akc-ic">${AO_ICON(o.k)}</span><span class="akc-k">${o.kick}</span>${o.live?'<span class="akc-dot" aria-hidden="true"></span>':''}<span class="akc-go" aria-hidden="true">${AO_GO}</span></span>
-      <b class="akc-v">${num(o.v)}</b><span class="akc-l">${o.l}</span>
-      <span class="akc-b">${o.spark||''}${o.bar!=null?`<span class="akc-bar" aria-hidden="true"><i style="width:${o.bar}%"></i></span>`:''}${o.sub?`<span class="akc-f"${o.subId?` data-ao-sub="${o.subId}"`:''}>${o.sub}</span>`:''}</span>
+      <span class="akc-n"><b class="akc-v">${num(o.v)}</b>${o.d||''}</span><span class="akc-l">${o.l}</span>
+      <span class="akc-b">${o.spark||''}${o.bar!=null&&!o.spark?`<span class="akc-bar" aria-hidden="true"><i style="width:${o.bar}%"></i></span>`:''}${o.sub?`<span class="akc-f"${o.subId?` data-ao-sub="${o.subId}"`:''}>${o.sub}</span>`:''}</span>
       <span class="u-sr">. ${to}</span>${close}`;
   };
   const rep=d.reports,oldRep=rep&&rep.length?Math.min(...rep.map(r=>r.t||now)):0,dorm=d.all!=null&&d.active!=null?Math.max(0,d.all-d.active):null;
@@ -157,6 +167,9 @@ function aoCards(d){
     {k:'help',kick:'Help',row:'desk',v:d.help,l:'help queries to answer',to:'Help queries',to2:'admin-help',sub:d.help?'waiting for an answer':d.help===0?ok:''},
     {k:'bugs',kick:'Bugs',row:'desk',v:BGA.n,l:'new bug reports',to:'Bug reports',to2:'admin-bugs',sub:BGA.n?'not looked at yet':BGA.n===0?ok:''},
     {k:'train',kick:'Release train',row:'desk',dlg:1,v:H?H.length:null,l:'PRs on the train',subId:'train',sub:aoTrainSub(now,next)}];
+  /* the line and the week's change, where there are nights enough */
+  const T={nations:'nations',today:'a1',week:'a7',players:'act',space:'space',reports:'rep',help:'help',bugs:'bugs'};
+  for(const o of [...players,...world,...desk]){const t=o.k==='live'?aoqLive(AOQ.wk,now):T[o.k]?aoqOf(AOQ.d,T[o.k],o.row==='desk'):o.k==='train'?{spark:aoqLine(AOT.per,`Pull requests on each train, the next one last: ${AOT.per.join(', ')}`)}:null;if(t)Object.assign(o,t);}
   const row=(id,h,cards,cls='')=>`<section class="akc-g${cls}" aria-labelledby="akc-${id}"><h2 class="akc-gh" id="akc-${id}">${h}</h2>${cards.map(card).join('')}</section>`;
   return `<div class="adm-kpis akc-groups">${row('players','Players',players)}${row('world','The world',world,' akc-g3')}${row('desk','Waiting on the team',desk)}</div>`;
 }

@@ -69,7 +69,9 @@ function asmIdentLoad(force){
   if(ASM_IDENT.busy||(!force&&ASM_IDENT.reg===reg&&Date.now()-ASM_IDENT.at<600e3))return;
   ASM_IDENT.busy=true;
   const done=v=>{ASM_IDENT.busy=false;const was=JSON.stringify(ASM_IDENT.reg===reg?ASM_IDENT.v:null);ASM_IDENT.reg=reg;ASM_IDENT.at=Date.now();if(v!==undefined)ASM_IDENT.v=v;
-    if(v!==undefined&&was!==JSON.stringify(v)&&['region','assembly'].includes(S.view))quietRender();};
+    if(v!==undefined&&was!==JSON.stringify(v)){if(['region','assembly'].includes(S.view))quietRender();
+      /* the open chat's head shows the banner, the motto and the flag (rgcLookHead) */
+      if(RGC.open)rgcPaint();}};
   try{S.db.doc('regionIdentity/'+reg).get().then(s=>done(s&&s.exists?s.data()||{}:{}),()=>done(undefined));}catch(e){ASM_IDENT.busy=false;}
 }
 /* the identity now: the stored one, with any decision passed since on top (the locks the game already has) */

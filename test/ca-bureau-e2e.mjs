@@ -34,7 +34,7 @@ const goTo = (p, v) => p.evaluate(v => { location.hash = '#' + v; }, v);
 const bureau = p => p.evaluate(() => { const B = window.EDICTUM_PROBE.caBureau, el = document.getElementById('cdb'), pane = el && el.querySelector('.cdb-pane');
   return { on: B.cdbOn(), tab: B.CDB.tab, reads: B.CDB.reads, off: B.CDB.off.length, des: B.CDB.des && Object.keys(B.CDB.des), err: B.CDB.err, drawn: !!el,
     office: pane && pane.dataset.office, model: pane && pane.dataset.model, hash: location.hash }; });
-const lazyFiles = p => p.evaluate(() => [...document.scripts].map(s => (/\/assets\/lazy-(cabureau|cabureaucore)\.[0-9a-f]{10}\.js$/.exec(s.src) || [])[1]).filter(Boolean).sort());
+const lazyFiles = p => p.evaluate(() => [...document.scripts].map(s => (/\/assets\/lazy-(cabureau|cabureaucore|cakit)\.[0-9a-f]{10}\.js$/.exec(s.src) || [])[1]).filter(Boolean).sort());
 async function press(p, sel) {
   for (let i = 0; i < 2; i++) {
     const load = p.waitForEvent('load', { timeout: 25000 }).then(() => true, () => false);
@@ -68,8 +68,8 @@ check('the menu has the Design Bureau, in Your nation', await until(async () => 
   && await O.evaluate(() => { const b = document.querySelector('.nav [data-act="go"][data-v="designbureau"]'); return /Design Bureau/.test(b.textContent) && !!b.querySelector('svg'); }));
 check('nothing of the page is fetched before it is opened', (await lazyFiles(O)).length === 0 && (await bureau(O)).reads === 0, JSON.stringify(await lazyFiles(O)));
 await O.evaluate(() => document.querySelector('.nav [data-act="go"][data-v="designbureau"]').click());
-check('it opens the page: its two lazy pages arrive and the Tank Design Office is drawn', await until(async () => { const b = await bureau(O); return b.drawn && b.office === 'tanks'; }, 20000)
-  && (await lazyFiles(O)).join() === 'cabureau,cabureaucore', JSON.stringify([await bureau(O), await lazyFiles(O)]));
+check('it opens the page: its lazy pages arrive and the Tank Design Office is drawn', await until(async () => { const b = await bureau(O); return b.drawn && b.office === 'tanks'; }, 20000)
+  && await until(async () => (await lazyFiles(O)).join() === 'cabureau,cabureaucore,cakit', 15000), JSON.stringify([await bureau(O), await lazyFiles(O)]));
 check('at its address, #designbureau', (await bureau(O)).hash === '#designbureau', (await bureau(O)).hash);
 check('the nation’s design records are followed while it is open, by name', await until(async () => { const b = await bureau(O); return b.reads >= 2 && b.off === 2 && Array.isArray(b.des) && b.des.length === 0 && !b.err; }, 15000)
   && await O.evaluate(() => ['ca.designs', 'ca.design-builds'].every(n => window.__edictum.listeners().list.some(l => l.name === n))), JSON.stringify(await bureau(O)));
@@ -80,6 +80,24 @@ check('the Landship: its drawing, its blueprint at Mk 1, the progress under it',
 check('the progress bars are drawn, under the drawing and under the phases', await O.evaluate(() => [...document.querySelectorAll('#cdb .bar')].map(b => b.getBoundingClientRect().height).join()) === '10,10',
   await O.evaluate(() => [...document.querySelectorAll('#cdb .bar')].map(b => b.getBoundingClientRect().height).join()));
 check('its five phases drawn and the Rollout, as the Research Lab’s stages', (await O.$$('.rs-steps li.done')).length === 6 && /Turret, cannon and crew[\s\S]*Rollout/.test(await text(O, '.rs-steps')) && /All 5 phases drawn/.test(await page()));
+check('the Landship painted, from its kit of parts, and a small drawing on every model’s card', await until(() => O.evaluate(() => document.querySelectorAll('.cdb-fig .cak-pt .cak-p.done').length > 8 && document.querySelectorAll('.cdb-model .cdb-th').length === 6 && document.querySelectorAll('.cdb-model .cdb-th.cak-pt').length === 1), 15000));
+/* a card's picture is kept once, beside the shades, and pointed at: it must really be there */
+const small = await O.evaluate(() => [...document.querySelectorAll('.cdb-model .cdb-th use')].map(u => { const g = document.querySelector('#cak-defs ' + u.getAttribute('href')), b = u.getBBox(); return [g ? g.getAttribute('class') : '', g ? g.querySelectorAll('path').length > 50 : false, b.width > 100 && b.height > 60].join(); }));
+check('the six small drawings: one painted, five blueprints, each really drawn', small.length === 6 && small[0] === 'cak cak-pt,true,true' && small.slice(1).every(x => x === 'cak cak-bp,true,true'), JSON.stringify(small));
+/* every model of both kits as the browser draws it, as drawn and at gold: inside the sheet, no part empty */
+const drawn = await O.evaluate(() => { const K = window.EdictumLazy.cakit({}), bad = [], box = document.createElement('div'); box.style.cssText = 'position:absolute;left:0;top:0;width:320px'; document.body.append(box); let n = 0;
+  for (const id of [...Object.keys(K.TANKS), ...Object.keys(K.ARMS)]) for (const lv of [0, 1, 2, 3, 4, 5]) { box.innerHTML = `<svg class="cak cak-pt" viewBox="0 0 320 200" width="320" height="200">${K.model(id, { sec: Array(6).fill(lv) })}</svg>`; n++;
+    for (const g of box.querySelectorAll('.cak-p')) { const b = g.getBBox(); if (!(b.width > 1 && b.height > 1) || b.x < 6 || b.y < 26 || b.x + b.width > 314 || b.y + b.height > 178) bad.push([id, lv, g.dataset.k, Math.round(b.x), Math.round(b.y), Math.round(b.x + b.width), Math.round(b.y + b.height)].join(' ')); } }
+  box.remove(); return { n, bad }; });
+check('all twelve models at all six levels stay inside their sheet, and no part is empty', drawn.n === 72 && drawn.bad.length === 0, JSON.stringify(drawn));
+/* the movement, and none of it for a player who asked for less */
+const anim = () => O.evaluate(() => { const K = window.EdictumLazy.cakit({}), box = document.createElement('div'); document.body.append(box);
+  const z = [0, 0, 0, 0, 0, 0], run = o => { box.innerHTML = `<svg class="cak cak-${o.held ? 'pt' : 'bp'}">${K.model('mediumTank', o)}</svg>`; return [...box.querySelectorAll('.in, .in *, .out')].filter(e => getComputedStyle(e).animationName !== 'none').length; };
+  const r = [run({ sec: [0, 1, 0, 0, 0, 0], held: true, was: { sec: z, done: 5, held: true } }), run({ sec: z, done: 2, held: false, was: { sec: z, done: 1, held: false } })]; box.remove(); return r; });
+const mv = await anim();
+await O.evaluate(() => document.documentElement.setAttribute('data-motion', 'reduce')); const calm = await anim(); await O.evaluate(() => document.documentElement.removeAttribute('data-motion'));
+await O.emulateMedia({ reducedMotion: 'reduce' }); const calm2 = await anim(); await O.emulateMedia({ reducedMotion: 'no-preference' });
+check('an upgrade and a phase move, and neither with reduced motion', mv.every(x => x > 0) && calm.join() === '0,0' && calm2.join() === '0,0', JSON.stringify([mv, calm, calm2]));
 check('its six sections, as drawn', (await O.$$('.cdb-sec')).length === 6 && (await O.$$('.cdb-pip.l1')).length === 0 && /Cockpit[\s\S]*Self-defence/.test(await text(O, '.cdb-secs')));
 check('the models by tier: the Landship held, the tiers II and III not designed yet', (await O.$$('.cdb-model')).length === 6 && (await O.$$('.cdb-model.later')).length === 5);
 check('no element of the page outside ca1 (the gate’s marker)', await O.evaluate(() => { const el = document.getElementById('cdb'); return el.getAttribute('data-ca') === 'ca1'; }));
@@ -103,7 +121,8 @@ check('End goes to the last office', await until(async () => (await bureau(O)).o
 await O.click('[data-cdb="model"][data-m="subMachineGun"]');
 check('the Submachine gun: not designed yet, its phases still to come', await until(async () => (await bureau(O)).model === 'subMachineGun', 5000)
   && /Not designed yet/.test(await head()) && /It is built in 5 design phases, each paid in materials, and the test firing names it/.test(await head())
-  && (await O.$$('.rs-steps li.done')).length === 0 && (await O.$$('.cdb-fig .cdb-pt.todo')).length === 5, await head());
+  && (await O.$$('.rs-steps li.done')).length === 0 && (await O.$$('.cdb-fig .cak-bp .cak-p.done')).length === 0
+  && await O.evaluate(() => [...new Set([...document.querySelectorAll('.cdb-fig .cak-p.todo')].map(g => g.dataset.p))].sort().join('')) === '01234', await head());
 
 /* ── 5. a design record arrives (the server writes them; here the test, in the Reach's own database) ── */
 const ints = a => ({ arrayValue: { values: a.map(x => ({ integerValue: String(x) })) } });
@@ -116,6 +135,9 @@ const put = await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/${FR
 check('a design record of the Landship, Mk 4, in the Reach’s database', put.status === 200, String(put.status));
 check('the open page shows it at once: Landship Mk 4, its design, 3 of 30 levels', await until(async () => /Landship Mk 4/.test(await head()), 15000)
   && /Your design/.test(await head()) && /3 of 30 levels · Mk 4 of 31/.test(await head()), await head());
+/* the drawing shows it too (#817): the tracks and the smoke launchers came with the record, and nothing else moved */
+check('the drawing changes with it: the tracks and the self-defence move, and only those', await O.evaluate(() => [...document.querySelectorAll('.cdb-fig .cak-pt .cak-p.in')].map(g => g.dataset.k).join()) === 'far,track,wheels,shield',
+  await O.evaluate(() => [...document.querySelectorAll('.cdb-fig .cak-p.in')].map(g => g.dataset.k).join()));
 check('its levels in the pips: Tracks and wheels at II, green; self-defence at I, grey', await O.$eval('.cdb-sec[data-sec="0"] .cdb-pips', e => e.getAttribute('aria-label')) === 'Tracks and wheels: level 2 of 5, green'
   && (await O.$$('.cdb-sec[data-sec="0"] .cdb-pip.l1, .cdb-sec[data-sec="0"] .cdb-pip.l2')).length === 2 && /Level I · Grey/.test(await text(O, '.cdb-sec[data-sec="5"]')));
 await O.screenshot({ path: OUT + '/ca-bureau-record.png', fullPage: true });

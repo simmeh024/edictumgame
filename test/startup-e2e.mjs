@@ -7,7 +7,8 @@ import {BASE,OUT,browser,player,open,ready,found,nav,until,check,finish,localNat
 await clearEmulators();
 const root=path.join(path.dirname(fileURLToPath(import.meta.url)),'..','public');
 const html=readFileSync(path.join(root,'index.html'),'utf8');
-const core=html.match(/"(\/assets\/game\.[0-9a-f]+\.js)"/)[1],content=html.match(/\/assets\/content\.[a-f0-9]+\.js/)[0];
+/* a test's page takes the tests' copy of the game (docs/game-source.md, "The players' file and the tests' file") */
+const core=html.match(/"(\/assets\/game-test\.[0-9a-f]+\.js)"/)[1],content=html.match(/\/assets\/content\.[a-f0-9]+\.js/)[0];
 /* since 19 December 2026 only the regions' and computer nations' texts (texts.js) load before the game; the edicts' text
    (content.js) and each story's file load once it runs (scripts/split-content.mjs, game/parts/js/0005-late-texts.js) */
 const late=JSON.parse(html.match(/E\.lateUrls=(\{.*?\});/)[1]);
@@ -20,14 +21,14 @@ check('the game scripts load after the first paint, in order',list.filter(n=>!/^
 check('the edicts’ text and each story’s load after the game runs, not before',late.main===content&&['ws','mc','xm'].every(k=>/^\/assets\/story-[a-z]+\.[a-f0-9]+\.js$/.test(late[k]))&&!list.includes('content')&&!list.some(n=>n.startsWith('story-')),JSON.stringify(late));
 check('every region has a map file of its own, and only a region’s map is one',maps.length>=27&&maps.every(n=>/^maps-[a-z0-9-]+$/.test(n)&&n!=='maps-reach')&&new Set(maps).size===maps.length,maps.join());
 check('the Firebase SDK is bundled without re2js',(()=>{const fb=readFileSync(path.join(root,L[0][0]),'utf8');return /firestore/i.test(fb)&&!/RE2JSSyntaxException|RE2JSCompile/.test(fb);})());
-/* the twelve regions of 19 Dec 2026 keep their details in a file each, after the maps and before the game (docs/game-source.md, "Lazy regions") */
+/* every region but Meridian keeps its details in a file of its own, after the maps and before the game (docs/game-source.md, "Lazy regions") */
 check('a lazy region’s details load only in a tab in that region, after the maps and before the game',(()=>{const rx=L.filter(x=>x[2]==='@regx').map(x=>x[0].split('/').pop().split('.')[0]);
-  return rx.length===12&&rx.every(n=>/^regx-[a-z0-9]+$/.test(n))&&list.indexOf(rx[0])>list.indexOf('maps-reach')&&list.indexOf(rx[11])<list.indexOf('texts')&&html.includes('x[2]==="@regx"');})(),list.join());
+  return rx.length===maps.length-1&&rx.every(n=>/^regx-[a-z0-9]+$/.test(n))&&list.indexOf(rx[0])>list.indexOf('maps-reach')&&list.indexOf(rx.at(-1))<list.indexOf('texts')&&html.includes('x[2]==="@regx"');})(),list.join());
 check('the Forbidden Reach’s map loads only in a tab that is in the Reach',L.filter(x=>x[2]==='@reach').map(x=>x[0].split('/').pop().split('.')[0]).join()==='maps-reach'&&html.includes('x[2]==="@reach"'));
 check('the French and the Spanish for the everyday screens load only for a page set to that language',L.filter(x=>x[2]==='fr').map(x=>x[0].split('/').pop().split('.')[0]).join()==='fr'&&L.filter(x=>x[2]==='es').map(x=>x[0].split('/').pop().split('.')[0]).join()==='es'&&html.includes('localStorage.getItem("statehood.lang.v1")===x[2]'));
 /* until the first paint only the page and its stylesheet download: the fonts are preloaded unless the line is slow
    (the game's scripts are kept out, so these pages only look) */
-{const fonts=async connection=>{const P=await player('startup-fonts',{block:/\/assets\/(maps[.-]|content\.|game\.|shim\.|firebase\.)|\/vendor\/firebase\//});
+{const fonts=async connection=>{const P=await player('startup-fonts',{block:/\/assets\/(maps[.-]|content\.|game(-test)?\.|shim\.|firebase\.)|\/vendor\/firebase\//});
    await P.addInitScript(c=>Object.defineProperty(navigator,'connection',{value:c||undefined,configurable:true}),connection);  // null: no estimate, as in Safari
    await P.goto(BASE,{waitUntil:'domcontentloaded'});
    const r=await P.evaluate(()=>[...document.querySelectorAll('link[rel="preload"][as="font"]')].filter(l=>l.crossOrigin==='anonymous'&&/\/assets\/fonts\/.+\.woff2$/.test(l.href)).length);
@@ -47,21 +48,34 @@ await A.evaluate(()=>localStorage.setItem('statehood.theme','dark'));
 
 // Hold the real game download to inspect the page before the game can apply any preferences.
 let release;const gate=new Promise(r=>release=r);
-const hold=async route=>{await gate;await route.continue();};await A.route(/\/assets\/game\./,hold);
+const hold=async route=>{await gate;await route.continue();};await A.route(/\/assets\/game-test\./,hold);
 const loading=A.reload({waitUntil:'domcontentloaded'});
 await A.waitForSelector('html.ed-back[data-theme="dark"]');
 check('a returning dark-theme player has the right background before game execution',await A.evaluate(()=>getComputedStyle(document.body).backgroundColor==='rgb(12, 22, 21)'));
-check('a genuinely slow download still reveals useful loading feedback',await until(()=>A.isVisible('.boot'))&&!(await A.isVisible('.home-static')));
+/* both at once: the loading screen is there from the start, and the stylesheet that hides the front page (without which nothing
+   is painted) may still be on its way when it is looked at */
+check('a genuinely slow download still reveals useful loading feedback',await until(async()=>await A.isVisible('.boot')&&!(await A.isVisible('.home-static'))));
 await A.screenshot({path:path.join(OUT,'startup-dark-loading.png')});
-release();await loading;await A.waitForSelector('.layout');await ready(A);await A.unroute(/\/assets\/game\./,hold);
+release();await loading;await A.waitForSelector('.layout');await ready(A);await A.unroute(/\/assets\/game-test\./,hold);
 check('the actual game replaces the loader and clears its startup state',!(await A.$('.boot'))&&await A.evaluate(()=>!document.documentElement.classList.contains('ed-boot-pending')));
 await nav(A,'settings');await A.click('#sg-tab-display');await A.click('[data-act="theme"][data-v="auto"]');
 check('Automatic theme still follows a light system after early dark preference',await A.evaluate(()=>!document.documentElement.hasAttribute('data-theme')&&getComputedStyle(document.body).backgroundColor==='rgb(232, 238, 235)'));
 
 // Use real browser caching: Playwright request interception disables the HTTP cache.
 await A.ctx.unrouteAll();await A.reload();await A.waitForSelector('.layout');await ready(A);
+/* the loading screen is on screen before the game runs, on every returning visit: until 26 December 2026 it waited for a
+   350 ms timer that game.js held up, so it was painted early or not at all by chance (docs/load-speed.md). The timer is
+   put far off here, so that a screen waiting for it would be late every time */
+{const P=await player('startup-first-paint',{storageState:await A.ctx.storageState({indexedDB:true})});await P.ctx.unrouteAll();
+ await P.addInitScript(()=>{const st=window.setTimeout;window.setTimeout=function(f,ms,...a){return st.call(window,f,ms===350?60000:ms,...a);};
+   let E;Object.defineProperty(window,'__edictum',{configurable:true,get(){return E;},set(v){E=v;const p=v.painted;v.painted=function(){if(window.__drawn==null)window.__drawn=performance.now();return p.apply(this,arguments);};}});});
+ const seen=[];
+ for(let i=0;i<4;i++){await P.goto(BASE,{waitUntil:'domcontentloaded'});await P.waitForSelector('.layout');
+   seen.push(await until(()=>P.evaluate(()=>{const f=performance.getEntriesByName('first-contentful-paint')[0];return f&&window.__drawn!=null&&[Math.round(f.startTime),Math.round(window.__drawn)];})));}
+ check('a returning player sees the loading screen before the game draws, on every visit',seen.every(x=>x&&x[0]<x[1]),JSON.stringify(seen));
+ await P.ctx.close();}
 const update=readFileSync(path.join(root,core.slice(1)),'utf8')+'\nwindow.__edictum.updateProbe=true;';
-const updateURL='/assets/game.'+createHash('sha256').update(update).digest('hex').slice(0,10)+'.js';
+const updateURL='/assets/game-test.'+createHash('sha256').update(update).digest('hex').slice(0,10)+'.js';
 const updateFile=path.join(root,updateURL.slice(1)),updatePage=path.join(root,'startup-update.html');
 try{
   /* the loader names the game's file, so its hash in the page's Content-Security-Policy changes with it (build.py) */
@@ -71,7 +85,7 @@ try{
   writeFileSync(updateFile,update);writeFileSync(updatePage,swapped);
   await A.goto(BASE+'/startup-update');await A.waitForSelector('.layout');await ready(A);
   const timing=await A.evaluate(()=>{
-    const list=performance.getEntriesByType('resource'),story=list.find(x=>/\/assets\/content\./.test(x.name)),code=list.find(x=>/\/assets\/game\./.test(x.name));
+    const list=performance.getEntriesByType('resource'),story=list.find(x=>/\/assets\/content\./.test(x.name)),code=list.find(x=>/\/assets\/game-test\./.test(x.name));
     return {storyBytes:story?.transferSize,codeBytes:code?.transferSize,updated:window.__edictum.updateProbe===true};
   });
   check('a simulated code-only update loads the new code',timing.updated&&timing.codeBytes>0,JSON.stringify(timing));

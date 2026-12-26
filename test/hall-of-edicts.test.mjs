@@ -144,7 +144,8 @@ test('the hall edicts: one every five phases, purple, never drawn at random, aft
   const ids = [...html.matchAll(/\{id:'(hall-[a-z]+)',c:'[a-z]+',hal:1,at:(\d+)/g)].map(m => [m[1], +m[2]]);
   assert.deepEqual(ids.map(x => x[1]), [5, 10, 15, 20, 25]);
   assert.match(html, /for\(const is of HAL_ISSUES\)\{is\.fo=1;ISSUES\.push\(is\)/, 'kept out of the random draw (fo)');
-  assert.match(html, /\.issue-item:has\(\.edict-hall\) \.issue-card\{border-color:var\(--hall-purple\)/);
+  assert.match(html, /<span class="edict-hall">Hall of Edicts<\/span>/, 'its place is named on the edict');
+  assert.match(html, /is\.hal\?'hall'/); assert.match(html, /\.tc-hall\{--kl:#6e3f8f;--kd:#c09ae0\}/, 'and it is purple');
   /* after every older edict; only the sacking edicts (27 November, sacking-edicts.test.mjs) come after the hall's */
   const sk = html.indexOf('/* ───────── sacking edicts:'), pushes = [...html.matchAll(/ISSUES\.push\(/g)].map(m => m.index).filter(i => sk < 0 || i < sk);
   assert.equal(pushes[pushes.length - 1], html.indexOf('for(const is of HAL_ISSUES){is.fo=1;ISSUES.push(is)') + 'for(const is of HAL_ISSUES){is.fo=1;'.length, 'the last edicts added before the sacking edicts');

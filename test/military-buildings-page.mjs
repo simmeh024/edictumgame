@@ -111,7 +111,7 @@ try {
   await page.screenshot({ path: path.join(OUT, 'military-buildings-rows.png'), fullPage: true });
 
   /* How to play */
-  await go('help'); await sleep(300);
+  await go('help'); await page.waitForSelector('.help .help-sec'); await sleep(300);
   check('How to play explains them under War', /Military buildings/.test(await page.evaluate(() => document.body.textContent)) && /A Drill Ground brings readiness back 20% sooner/.test(await page.evaluate(() => document.body.textContent)));
   check('no page errors', errors.length === 0, errors.join(' | '));
 } catch (e) {

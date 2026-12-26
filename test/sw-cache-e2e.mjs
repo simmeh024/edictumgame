@@ -32,6 +32,24 @@ function restore() {
 }
 process.on('exit', restore);
 
+/* the page with its loader script changed: that script's hash in the Content-Security-Policy, made again as the browser
+   reckons it */
+function rehash(html, out) {
+  const inline = s => [...s.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1].replace(/\r\n?/g, '\n'));
+  const before = inline(html), after = inline(out);
+  before.forEach((src, i) => { if (src !== after[i]) out = out.split(`'sha256-${sha(src, 'base64')}'`).join(`'sha256-${sha(after[i], 'base64')}'`); });
+  return out;
+}
+/* a test's page takes the tests' copy of the game (docs/game-source.md, "The players' file and the tests' file"), which
+   the worker leaves alone, as no player's page asks for it. Here it stands in for the players' file, under that file's
+   address, so the suite sees what the worker does with a player's */
+{
+  const html = read('index.html'), players = html.match(/\/assets\/game\.[0-9a-f]{10}\.js/)[0], tests = html.match(/\/assets\/game-test\.[0-9a-f]{10}\.js/)[0];
+  KEEP.push([players.slice(1), read(players)]);
+  fs.writeFileSync(path.join(PUB, players), read(tests));
+  fs.writeFileSync(path.join(PUB, 'index.html'), rehash(html, html.split(tests).join(players)));
+}
+
 /* a new build as a deploy puts it live: game.js under a new name, and every file that names it or the build */
 function deploy(tag, { cache = true } = {}) {
   const html = read('index.html'), sw = read('push-sw.js'), cfg = cfgOf(sw);
@@ -42,10 +60,7 @@ function deploy(tag, { cache = true } = {}) {
   fs.writeFileSync(path.join(PUB, game), body); made.push(game.slice(1));
   let out = html.split(oldGame).join(game).split(`content="${oldBuild}"`).join(`content="${build}"`);
   if (!cache) out = out.replace('<meta name="edictum-sw" content="1">', '<meta name="edictum-sw" content="0">');
-  /* the loader script names game.js: its hash in the Content-Security-Policy, made again as the browser reckons it */
-  const inline = s => [...s.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1].replace(/\r\n?/g, '\n'));
-  const before = inline(html), after = inline(out);
-  before.forEach((src, i) => { if (src !== after[i]) out = out.split(`'sha256-${sha(src, 'base64')}'`).join(`'sha256-${sha(after[i], 'base64')}'`); });
+  out = rehash(html, out); // the loader script names game.js
   const next = cache ? { b: build, cache: true, core: cfg.core.map(u => u === oldGame ? game : u), all: cfg.all.map(u => u === oldGame ? game : u).sort() }
     : { b: build, cache: false, core: [], all: [] };
   /* as Hosting releases: the files first, the page and version.json last */

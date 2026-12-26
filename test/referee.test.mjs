@@ -215,7 +215,7 @@ test('the odds stay within the game’s bounds, and no better than the two armie
   assert.ok(log.some(f => f.d.stringValue === foe.uid && Math.abs((f.cap.doubleValue ?? Number(f.cap.integerValue)) - 20 / 1020) < 1e-3), 'the log keeps the bound');
 });
 
-test('the defender must be a nation of the attacker’s region, and an attacker without an army gets no odds', async () => {
+test('the defender must be a nation of the attacker’s region, and an attacker with no army on record is not fought', async () => {
   const g = await guest(), away = await guest(), foe = await guest(), none = await guest();
   await nation(g.uid);
   await nation(away.uid, { wars: { [g.uid]: { t: Date.now() } } }, 10, 'frostmarch');
@@ -224,7 +224,16 @@ test('the defender must be a nation of the attacker’s region, and an attacker 
   assert.deepEqual(await battle(g, { d: away.uid }), { ok: false, why: 'gone' }, 'a player in another region');
   await nation(none.uid, {}, 0);
   await nation(foe.uid, { wars: { [none.uid]: { t: Date.now() } } }, 10);
-  assert.equal((await battle(none, { d: foe.uid, p: 0.95 })).p, 0, 'no army against an army');
+  /* no nation's army is 0: its last save left the number out. It used to be fought at 0%, a readiness point each time
+     (VIT-T9J6H, 25 Dec 2026) */
+  const k = 'no-army-on-record-1';
+  assert.deepEqual(await battle(none, { d: foe.uid, p: 0.61, k }), { ok: false, why: 'army' }, 'no army against an army');
+  assert.equal(await read('armies/' + none.uid), null, 'no readiness spent');
+  assert.equal((await list(`armies/${none.uid}/log`)).length, 0, 'and nothing fought');
+  await nation(none.uid, {}, 8);
+  const again = await battle(none, { d: foe.uid, p: 0.61, k });
+  assert.equal(again.p, 0.61, 'the same attack once its army is saved: the odds the game showed');
+  assert.equal(again.r, 14, 'for one readiness point');
   assert.equal((await list(`armies/${g.uid}/log`)).length, 0, 'refused battles are not fought');
 });
 

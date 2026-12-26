@@ -21,7 +21,7 @@ database.
   `docs/ca-designs.md`), `mar` (marches), `bas` (military bases, `docs/ca-bases.md`, #797), `dph` (the builds of
   new models in their five design phases, `docs/ca-phases.md`, #814), `dec` (the declarations of war the server let
   through, `docs/ca-power.md`, #839) and `ord` (the orders for
-  units, `docs/ca-orders.md`, #819) today.
+  units, `docs/ca-orders.md`, #819) and `spy` (what its agents know of other nations, `docs/ca-spies.md`, #853) today.
   - The Defence Plan, charges, decoys and side rooms (idea 433) get their own kinds as their parts come.
   - The rule covers every collection under `caForces/{uid}`, so a new kind needs no new rule.
   - A kind is added, never renamed.
@@ -32,7 +32,8 @@ database.
   by mark and wounded crew) is a map `{m, x, pk, u: {mark: count}, wc}`, not `[model, count, experience]`.
 - **The army record's other fields** (each base's morale, when its part comes) are kept by every division change: the
   ops write `div`, `rs` and `rv` and leave the rest as they found it. The refits' payments used (`rfp`) and the prices they
-  give back (`rfo`) are two of them (`docs/ca-refits.md`, #821).
+  give back (`rfo`) are two of them (`docs/ca-refits.md`, #821), and the ruins of its fallen bases (`ru`) one more
+  (`docs/ca-sieges.md`, #832). A division whose base fell and found no other has no base: its `b` is `''`.
 
 ## One writer for what others see
 
@@ -46,7 +47,7 @@ database.
 |---|---|---|
 | `public` | `bases`, `title`, `sf`, `bl` (until when a casus belli that ended without a battle counts against it) and `wn` (how often the demands of one were met without a shot, [ca-casus.md](ca-casus.md)), and `ag` (until when a war it began without a casus belli counts against it, [ca-undeclared.md](ca-undeclared.md)) | everyone: `caPublic/{uid}` |
 | a defence-pact member's copy | (part 3) | the pact's members |
-| a spy's file | (part 3) | the spy's nation |
+| a spy's file | `dv` (how many divisions) and `st` (how strong together), each as a range, and `md` (the models seen), [ca-spies.md](ca-spies.md) (#853) | the spy's nation: `caForces/{uid}/spy/{nation}` |
 
 - **A base, as everyone sees it:** `{id, hex, lv, nm?, air?, sea?}`. That is where it is, its level, its name (#797:
   two or three capitalised words, such as Fort Ardent), and any airstrip or naval base. At most 12 bases are shown,
@@ -116,6 +117,8 @@ The summary changes only when a base or a title does: a few writes per nation pe
   changes on the way, and fights an attack's battle at arrival: both sides' losses in their ledgers and divisions, the
   winner's commander's merit, and the battle's outcome on the march (`bt`, `w`). Its division is away meanwhile
   (`div.{id}.mr`). The summary does not show it.
+- a siege of a base, and its fall (`functions/ca-siege-due.js`, #832, `docs/ca-sieges.md`): `sg` on the base and on the
+  besieger's march while it is on; at the fall the base goes, and the army record gets its ruin. `caRebuild` raises it again.
 - a declaration of war the server let through (`functions/ca-power.js`, #839, `docs/ca-power.md`): `{w}`, the declaration's
   own time, in `dec`, one document a nation declared on, with the save that declares it. The summary does not show it;
   the same file writes the summary's title and `sf`.

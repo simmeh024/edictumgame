@@ -384,13 +384,13 @@ test('the portal loads both pages of reports, counts both, and a Reach that cann
   const {ctx,run,BGA}=portal(null);
   const asked=[];
   ctx.bgApi=async()=>({list:async(more,where)=>{asked.push(where||'real');return where==='fr'?{items:[{...REACH}],more:false}:{items:[{...REAL}],more:false};},
-    staffGet:async id=>({priority:id.startsWith('FR-')?'High':'Low'})});
+    staffAll:async ids=>Object.fromEntries(ids.map(id=>[id,{priority:id.startsWith('FR-')?'High':'Low'}]))});
   run('bgaLoad()');await settle();
   assert.deepEqual(asked.sort(),['fr','real']);
   assert.deepEqual(BGA.list.map(b=>b.id),['VIT-AB12C','FR-VIT-7Q2M']);
   assert.equal(BGA.list[1].staff.priority,'High','the Reach’s report has its staff notes from the Reach');
   assert.equal(BGA.n,2,'and both new ones are counted');
-  ctx.bgApi=async()=>({list:async(more,where)=>{if(where==='fr')throw new Error('permission-denied');return {items:[{...REAL}],more:false};},staffGet:async()=>({})});
+  ctx.bgApi=async()=>({list:async(more,where)=>{if(where==='fr')throw new Error('permission-denied');return {items:[{...REAL}],more:false};},staffAll:async()=>({})});
   run('bgaLoad()');await settle();
   assert.deepEqual(BGA.list.map(b=>b.id),['VIT-AB12C'],'the real ones stay listed');
   assert.match(BGA.frErr,/Forbidden Reach’s reports could not be loaded/);
@@ -412,7 +412,7 @@ test('every answer to a report of the Reach is written in the Reach’s own data
   /* each call about one report, on its own: none of them names the tab's own database */
   const a=shim.indexOf('  var bugsApi = Object.freeze({'),b=shim.indexOf('  function apiFor(online) {',a),api=shim.slice(a,b);
   const method=name=>{const i=api.indexOf('\n    '+name+': ');assert.ok(i>0,name);const j=api.slice(i+1).search(/\n    [a-zA-Z]+: /);return api.slice(i,j<0?undefined:i+1+j);};
-  for(const m of ['image','set','link','thread','reply','staffGet','staffSave','remove']){
+  for(const m of ['image','set','link','thread','reply','staffGet','staffAll','staffSave','remove']){
     const body=method(m);
     assert.ok(/bugFs\(id\)/.test(body),m+' asks the report’s own database');
     assert.ok(!/A\.fs\./.test(body),m+' never the tab’s own');

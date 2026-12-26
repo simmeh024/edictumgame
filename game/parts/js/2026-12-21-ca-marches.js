@@ -4,7 +4,7 @@
    the way (functions/ca-march-due.js). The rules, routes, speeds, the time of each hex and supply, are a lazy page,
    camarchcore: the very module the server runs (functions/ca-march-core.js, written by node tools/ca-march-lazy.mjs), so
    a page never times a march differently. The march on the map (#836: 2026-12-23-ca-march-map.js) draws by it, and picking a
-   division for a hex (#826) will ask for it too, with the region's clock (regMs).
+   division for a hex (#826: game/lazy/casend.js) asks for it too, with the region's clock (regMs).
    In the field (#831): this part follows the nation's own marches that are not over (caForces/{uid}/mar, listener
    ca.marches), for the division cards on the Cities page (game/lazy/cadivs.js: where a division is, its supply, Order
    home); it asks the server for what falls due when one does (op caResolve); and it puts the land a division took in the

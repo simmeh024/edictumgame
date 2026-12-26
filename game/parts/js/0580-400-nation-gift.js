@@ -134,7 +134,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!document.getElementById('m400'))return;if(m400Bits(S.nation)!==M400_ALL)M400.later=true;m400Close();quietRender();});
 /* after the 50-player and the 100-, 200- and 300-nation gifts and any other open dialog */
 setInterval(()=>{try{const n=S.nation;
-  if(M400.later||!n||n.npc||navigator.webdriver&&!window.EDICTUM_M400||document.hidden||OBS||PV||tabPassive||regBlocked()||S.mode==='readonly'||S.moving||S.db&&!RCTRL.ready||!(n.cities&&n.cities.length))return;
+  if(M400.later||!n||n.npc||navigator.webdriver&&!window.EDICTUM_M400||document.hidden||admHere()||OBS||PV||tabPassive||regBlocked()||S.mode==='readonly'||S.moving||S.db&&!RCTRL.ready||!(n.cities&&n.cities.length))return;
   m400Count();
   if(!m400Due(n)||document.getElementById('m400')||document.getElementById('m300')||document.getElementById('m200')||document.getElementById('m100')||m50Due(n)&&!m50Later||m100Due(n)&&!M100.later||m200Due(n)&&!M200.later||m300Due(n)&&!M300.later||m100Busy())return;
   m400Show();}catch(e){}},2000);
@@ -263,7 +263,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!document.getElementById('cz83'))return;cz83Close();quietRender();});
 /* the milestone read, and the gift offered once it is known */
 setInterval(()=>{try{const n=S.nation;
-  if(!n||n.npc||navigator.webdriver&&!window.EDICTUM_CZ83||document.hidden||OBS||PV||tabPassive||regBlocked()||S.mode==='readonly'||S.moving||S.db&&!RCTRL.ready||!(n.cities&&n.cities.length)||cz83Got(n))return;
+  if(!n||n.npc||navigator.webdriver&&!window.EDICTUM_CZ83||document.hidden||admHere()||OBS||PV||tabPassive||regBlocked()||S.mode==='readonly'||S.moving||S.db&&!RCTRL.ready||!(n.cities&&n.cities.length)||cz83Got(n))return;
   cz83Read();
   if(cz83Due(n)&&!document.querySelector('[aria-modal="true"]'))cz83Tell();}catch(e){}},2000);
 

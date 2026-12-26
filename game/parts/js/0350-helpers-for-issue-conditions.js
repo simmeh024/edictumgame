@@ -161,10 +161,11 @@ function fkHist(n){const H=Array.isArray(n.hist)?n.hist:[];const out=[];for(cons
 function fkOpt(a){const is=ISSUE_BY_ID[a.id];return is&&a.o>=0?optOf(is,a.o,a.g):null;}
 function fkTitle(is,n){let t='';try{t=fill(is.t,n,null);}catch(e){t=String(is&&is.t||'').replace(/\{[^}]*\}/g,'');}return String(t).replace(/\s+/g,' ').trim();}
 /* everything the generators need for one nation, worked out once per build */
-const fkFactMemo=new Map();
+const fkFactMemo=new Map(),FK_NATS=600;let fkFactT=null;
 function fkFacts(x,T,now){
-  const k=[x.n.updatedAt||0,Math.floor(now/FK_BUCKET),fkRiversReady()?1:0,x.me?1:0,REG.id].join('|'),m=fkFactMemo.get(x.id);if(m&&m.k===k&&m.T===T&&m.n===x.n)return m.F;
-  const F=fkFacts0(x,T,now);if(fkFactMemo.size>80)fkFactMemo.clear();fkFactMemo.set(x.id,{k,T,n:x.n,F});return F;
+  const k=[x.n.updatedAt||0,Math.floor(now/FK_BUCKET),fkRiversReady()?1:0,x.me?1:0,REG.id].join('|'),m=fkFactMemo.get(x.id);if(m&&m.k===k&&fkFactT===T&&m.n===x.n)return m.F;
+  /* facts hold for one land map only, so a new one clears them all (and no old map is kept alive by them) */
+  const F=fkFacts0(x,T,now);if(fkFactT!==T||fkFactMemo.size>FK_NATS){fkFactMemo.clear();fkFactT=T;}fkFactMemo.set(x.id,{k,n:x.n,F});return F;
 }
 function fkFacts0(x,T,now){
   const n=x.n,id=x.id,i=T.byId[id],F={x,n,id,i,me:!!x.me,npc:!!x.npc,now,ut:n.updatedAt||now,founded:n.npc?0:(n.founded||0)};
@@ -182,7 +183,7 @@ function fkFacts0(x,T,now){
   F.cap=F.cities.find(c=>c.cap)||F.cities[0]||null;
   F.rv=fkRiversReady();
   if(F.rv)try{rvSync(T);}catch(e){}
-  if(F.rv)for(const c of F.cities){let best=null,bn='';for(const [q,d] of ringCells(c.c,1)){const r=riverOf(q),nm=r?rvNameAt(r,q):'';if(nm&&(!best||r.cls>best.cls)){best=r;bn=nm;}}c.river=bn;}
+  if(F.rv)for(const c of F.cities)c.river=fkRiverBy(c.c);
   F.rail=!x.npc&&(()=>{try{return trRail(n);}catch(e){return false;}})();
   if(F.cities.some(c=>c.b.some(b=>b.k==='rail'&&b.d<=now)))F.rail=true;
   F.pop=(()=>{try{return popNow(n,now);}catch(e){return 5;}})();
@@ -191,6 +192,8 @@ function fkFacts0(x,T,now){
   F.blocked=!x.npc&&(n.answered||[]).some(a=>a&&/Flock is blocked/i.test(a.fx||''))&&!!F.pol.censorship;
   return F;
 }
+/* the name of the widest river past a hex */
+function fkRiverBy(cell){let best=null,bn='';for(const [q] of ringCells(cell,1)){const r=riverOf(q),nm=r?rvNameAt(r,q):'';if(nm&&(!best||r.cls>best.cls)){best=r;bn=nm;}}return bn;}
 let fkRvLast=false;
 function fkRiversReady(){try{if(typeof RIVERS!=='function'||typeof riverOf!=='function')return false;const r=RIVERS();fkRvLast=!!r;return !!r;}catch(e){return false;}}
 /* the census at time t: the nearest snapshot before it, moved on by the decisions since (or the record now, moved back) */
@@ -221,7 +224,7 @@ function fkHome(F,cit,t){
 function fkDone(c,t){return c.b.filter(b=>b.d<=t);}
 function fkBuilding(c,t){return c.b.filter(b=>b.s<=t&&b.d>t);}
 /* the weather anywhere over the nation's land in the hour of t: a sample of its hexes, cities first */
-function fkLandCells(F){if(F.lc)return F.lc;const out=F.cities.map(c=>c.c);try{const T=territory();if(F.i!==undefined){const own=[];for(let c=0;c<MAP.N;c++)if(T.owner[c]===F.i&&MAP.T[c]>=2)own.push(c);const st=Math.max(1,Math.floor(own.length/36));for(let k=0;k<own.length;k+=st)out.push(own[k]);}}catch(e){}return F.lc=[...new Set(out)];}
+function fkLandCells(F){if(F.lc)return F.lc;const out=F.cities.map(c=>c.c);try{const T=territory();if(F.i!==undefined){const own=ownCells(T,F.i).filter(c=>MAP.T[c]>=2),st=Math.max(1,Math.floor(own.length/36));for(let k=0;k<own.length;k+=st)out.push(own[k]);}}catch(e){}return F.lc=[...new Set(out)];}
 function fkNationWx(F,t){
   const h=Math.floor(t/FK_HR);F.wh=F.wh||new Map();if(F.wh.has(h))return F.wh.get(h);let best=null;
   try{if(typeof wxSys==='function'){const L=wxSys(h*FK_HR+FK_HR/2);if(L.length)for(const c of fkLandCells(F)){const o=wxOver(c,h*FK_HR+FK_HR/2,L);if(o&&o.e>0.35&&(!best||WX_TYPES[o.s.type].rank>WX_TYPES[best.o.s.type].rank))best={o,c};}}}catch(e){}
@@ -826,15 +829,41 @@ function fkNpcPosts(x,from,to,now){
 const fkNat=new Map(),fkFeeds=new Map();let fkLastMs=0,fkBuilds=0,fkFirst=null;
 function fkSig(){let s='';for(const x of allNations())if(!x.npc)s+=x.id+':'+(x.n.updatedAt||0)+'|';return s+(typeof npcRev!=='undefined'?npcRev:0)+'|'+(S.mode||'')+'|'+fkStrikeSig();}
 function fkWin(days,now){const to=(Math.floor(now/FK_BUCKET)+1)*FK_BUCKET;return {from:to-days*DAY,to};}
+/* What another nation's posts take from outside its own record, as one line of text a nation: its wars, its deals and their
+   blockades, its finds and strikes, its land and the rivers past its cities, its terms as Delegate, and the names of the
+   nations its log and its leader speak of. Its posts are kept until this line or its own record changes; before, they were
+   kept until anybody in the region saved, and in a region of a hundred nations somebody always just had. A new kind of
+   post that reads another nation's record adds what it reads here (test/page-speed.test.mjs) */
+function fkLinks(now){
+  const T=territory(),all=allNations(),L=new Map(),at=new Map(all.map((x,k)=>[x.id,k])),W=new Map(),add=(id,s)=>{const a=L.get(id);if(a)a.push(s);},nm=id=>{const k=at.get(id);return k===undefined?'':all[k].n.name;};
+  for(const x of all)if(!x.npc)L.set(x.id,[(S.mode||'')+fkStrikeSig()]);
+  const war=(a,b,w)=>{if(!L.has(a)||!at.has(b))return;let m=W.get(a);if(!m)W.set(a,m=new Map());m.set(b,w.since||0);};
+  for(const x of all)if(!x.npc)for(const b of Object.keys(x.n.wars||{})){const w=pairWar(x.id,b);if(w&&w.war){war(x.id,b,w);war(b,x.id,w);}}
+  for(const [id,m] of W)for(const b of [...m.keys()].sort((p,q)=>at.get(p)-at.get(q)))add(id,'w'+b+':'+m.get(b)+nm(b));
+  try{for(const d of economy().active){const s='d'+d.id+':'+(d.t||0)+(d.sus?'s':'')+(d.blk?'b'+d.blk.since+(d.blk.esc?'e':'')+nameOf(d.blk.by):'');add(d.a,s+nameOf(d.b));add(d.b,s+nameOf(d.a));}}catch(e){}
+  try{if(typeof flClaims==='function')for(const [id,E] of flClaims().mine)for(const e of E)if(e.place>0)add(id,'f'+e.site.key+':'+e.place+':'+e.a);}catch(e){}
+  try{if(typeof btWorld==='function'&&all.some(x=>!x.npc&&x.n.belt)){const B=btWorld(now);for(const a of B.nats)for(const s of a.strikes)add(a.id,'p'+s.x+':'+s.t+(s.ship||'')+btName(s.x,B));}}catch(e){}
+  const rv=fkRiversReady();if(rv)try{rvSync(T);}catch(e){}
+  const dh=S.civic&&S.civic.reg===REG.id&&Array.isArray(S.civic.dh)?S.civic.dh:[];
+  for(const x of all){if(x.npc)continue;const n=x.n,a=L.get(x.id),i=T.byId[x.id];
+    if(i!==undefined){const own=ownCells(T,i);let h=own.length;for(const c of own)h=Math.imul(h^c,16777619);a.push('l'+(h>>>0));if(rv)for(const c of cityList(n))if(T.owner[c.c]===i)try{a.push('r'+fkRiverBy(c.c));}catch(e){}}
+    for(const l of n.log||[])if(l&&l.a&&at.has(l.a))a.push('n'+nm(l.a));
+    for(const q of Array.isArray(n.flk)?n.flk:[]){const g=q&&(q.r||q.q);if(g&&at.has(g.n))a.push('n'+nm(g.n));}
+    if(dh.length)a.push('a'+dh.length+':'+(dh[dh.length-1]||{}).t);}
+  for(const [id,a] of L)L.set(id,a.join('|'));return L;
+}
 /* quick: without the tips and the finds turning up nearby (they need the whole map's fleeting grid), for the bell and the teaser */
 function fkNationBuild(x,from,to,lite,now,sig,quick){
   const mk=x.id+(lite?'~':'')+(quick?'?':''),key=[x.id,x.n.updatedAt||0,from,to,lite?1:0,fkRiversReady()?1:0,REG.id,sig].join('|'),m=fkNat.get(mk);if(m&&m.k===key)return m.v;
   const T=territory(),F=fkFacts(x,T,now),C={F,from,to,now,out:[],ev:[],lite,quick,seen:new Set()};
+  /* the facts are kept by the nation's own record: what hangs on others' records too (who it is at war with and what they
+     are called, what a river is called) is looked up again */
+  F.wars=null;if(F.rv)try{rvSync(T);for(const c of F.cities)c.river=fkRiverBy(c.c);}catch(e){}
   for(const f of [fkIssuePosts,fkCityPosts,fkLogPosts,fkMiscPosts,fkLeaderPosts]){try{f(C);}catch(e){}}
   C.ev.sort((a,b)=>a.t-b.t);
   try{fkAmbient(C);}catch(e){}
   if(F.me&&!lite&&!quick)try{fkGuide(C);}catch(e){}
-  const D=fkDedupe(C.out),v={posts:D.list,ev:C.ev,F,rate:C.rate||[],swaps:D.swaps,gone:D.gone};if(fkNat.size>80)fkNat.clear();fkNat.set(mk,{k:key,v});return v;
+  const D=fkDedupe(C.out),v={posts:D.list,ev:C.ev,F,rate:C.rate||[],swaps:D.swaps,gone:D.gone};if(fkNat.size>2*FK_NATS)fkNat.clear();fkNat.set(mk,{k:key,v});return v;
 }
 function fkFeed(scope,days){
   scope=['nation','region','all'].includes(scope)?scope:'all';days=clamp(days|0||2,1,7);
@@ -845,7 +874,8 @@ function fkFeed(scope,days){
   const meId=me?me.id:myId();
   if(scope!=='region'&&me){for(const p of fkNationBuild(me,Math.max(W.from,me.n.founded||0),W.to,false,now,sig).posts)put(p);for(const p of dsp)if(p.who.includes(meId))put(p);}
   if(scope!=='nation'){
-    for(const x of all){if(x.me)continue;try{if(x.npc){for(const p of fkNpcPosts(x,W.from,W.to,now))put(p);}else for(const p of fkNationBuild(x,Math.max(W.from,x.n.founded||0),W.to,true,now,sig).posts)put(p);}catch(e){}}
+    const L=fkLinks(now);
+    for(const x of all){if(x.me)continue;try{if(x.npc){for(const p of fkNpcPosts(x,W.from,W.to,now))put(p);}else for(const p of fkNationBuild(x,Math.max(W.from,x.n.founded||0),W.to,true,now,L.get(x.id)).posts)put(p);}catch(e){}}
     for(const p of dsp)if(p.w>=5||p.who.some(id=>id!==meId&&!NPC_SET.has(id)))put(p);
     try{for(const p of fkAsmPosts(W.from,W.to,now))put(p);}catch(e){}
   }

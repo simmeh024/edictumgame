@@ -19,12 +19,15 @@
    that sees the time has passed asks (op caResolve). Until then the base keeps its level. */
 import { HttpsError } from 'firebase-functions/v2/https';
 import { caCfgLoad } from './ca-config.js';
-import { ledgerOfRun, ledgerSeal } from './ca-ledger.js';
-import { forcesSet, publicKeep, publicSet, publicRef, TITLE_CFG } from './ca-forces.js';
+import { ledgerCounts, ledgerOfRun, ledgerSeal } from './ca-ledger.js';
+import { forcesRef, forcesSet, publicKeep, publicSet, publicRef, TITLE_CFG } from './ca-forces.js';
 import { popOf } from './people-rules.js';
 import { gsTier } from './war-rules.js';
 import { bldPays } from './ca-bld-core.js';
 import { rdPays } from './ca-ready-core.js';
+import { divLimits } from './ca-divisions.js';
+import { divFit, layoutOf, layoutRecord } from './ca-div-core.js';
+import { homesIn } from './ca-siege-core.js';
 
 /* the levels' names, by lv (1 to 5); the game's CAB_LV is the same (test/ca-base-levels.test.mjs) */
 export const BASE_LEVELS = Object.freeze(['', 'Outpost', 'Camp', 'Fort', 'Garrison', 'Command Base']);
@@ -79,19 +82,30 @@ export function basesAllowed(vals, n, now) {
   return { may: by + gs, pop, gs, next: need.find(p => seen < p) || 0 };
 }
 /* every payment a base took: its founding's, each upgrade's, its buildings' (#799) and the readiness raises of its
-   divisions (rdp, #802; a payment pays once) */
+   divisions (rdp, #802; a payment pays once), and those of the base that stood there before it fell (py, #832) */
 export function basePays(b) {
   const out = [];
   if (b && typeof b.pay === 'string') out.push(b.pay);
   if (b && b.up && typeof b.up.pay === 'string') out.push(b.up.pay);
   for (const u of b && Array.isArray(b.ups) ? b.ups : []) if (u && typeof u.pay === 'string') out.push(u.pay);
-  return out.concat(bldPays(b), rdPays(b));
+  return out.concat(bldPays(b), rdPays(b), b && Array.isArray(b.py) ? b.py.filter(x => typeof x === 'string') : []);
 }
 /* a base's public face from its private document: where it is, its level and its name (functions/ca-forces.js baseOf
    keeps to these) */
 export const publicBase = (id, b) => ({ id, hex: b.c, lv: b.lv, nm: b.nm });
 
 const refuse = (code, why) => new HttpsError('failed-precondition', why, { code });
+/* the divisions with no base (theirs fell: #832, docs/ca-sieges.md) go to the nation's bases with room, once it has more of it:
+   a base founded or raised a level, a ruin raised again. army: its record; counts: its ledger's; bases: [{id, lv, at}].
+   → the record to write, or null when none went anywhere */
+export function homesOf({ army, counts, bases, vals }) {
+  const A = army && typeof army === 'object' ? army : {}, D = A.div && typeof A.div === 'object' ? A.div : {};
+  if (!Object.values(D).some(d => d && !bases.some(b => b.id === d.b))) return null;
+  const lim = divLimits(vals, bases), H = homesIn(divFit(layoutOf(counts, A, bases), lim), { lim });
+  if (!H.took.length) return null;
+  const { v: _v, t: _t, reg: _r, div: _d, rs: _s, rv, ...keep } = A;
+  return { ...keep, ...layoutRecord(H.L), rv: (Number.isInteger(rv) ? rv : 0) + 1 };
+}
 /* the due event's handler (functions/ca-resolver.js RES_KINDS.baseUp): {u: the nation, x: the base, d: {lv}}. Its load
    reads, once a run for each nation, the nation's ledger head, its bases and its public summary, and the config once:
    a second upgrade of the nation in the same run sees what the first changed (ctx.state) */
@@ -106,6 +120,9 @@ export const BASE_UP_DUE = Object.freeze({
       const [L, mine, pub] = await Promise.all([ledgerOfRun(tx, ctx, ev.u), tx.get(db.collection(`caForces/${ev.u}/bas`)), tx.get(publicRef(db, ev.u))]);
       ctx.state.set(key, { L, bases: new Map(mine.docs.map(s => [s.id, s.data()])), kept: publicKeep(pub) });
     }
+    /* the army record too, under the key the marches' handlers keep it by (functions/ca-march-due.js armyKey): a level more
+       has room for a division with no base */
+    if (ev.k === BASE_UP_KIND && !ctx.state.has('army:' + ev.u)) { const s = await tx.get(forcesRef(ctx.db, ev.u)); ctx.state.set('army:' + ev.u, s.exists ? s.data() : null); }
     return ctx.state.get(key);
   },
   run(tx, ev, S, ctx) {
@@ -120,6 +137,11 @@ export const BASE_UP_DUE = Object.freeze({
     ledgerSeal(tx, S.L, { reg: ctx.reg, parts: ctx.parts, o: 'baseUp', entries: [{ k: 'base', x: ev.x, v: lv }], now: ctx.now });
     const cfg = ctx.state.get('cfg');
     publicSet(tx, ctx.db, ev.u, { reg: ctx.reg, parts: ctx.parts, src: { ...S.kept, bases: [...S.bases].map(([id, x]) => publicBase(id, x)) }, titles: cfg.vals[TITLE_CFG], now: ctx.now });
+    const homes = homesOf({ army: ctx.state.get('army:' + ev.u), counts: ledgerCounts(S.L.head), bases: [...S.bases].map(([id, x]) => ({ ...x, id })).filter(x => x.reg === ctx.reg), vals: cfg.vals });
+    if (homes) {
+      forcesSet(tx, ctx.db, ev.u, { reg: ctx.reg, parts: ctx.parts, data: homes, now: ctx.now });
+      ctx.state.set('army:' + ev.u, { ...homes, v: 1, t: ctx.now, reg: ctx.reg });
+    }
     return { lv };
   },
 });

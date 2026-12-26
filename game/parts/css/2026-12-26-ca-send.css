@@ -1,0 +1,25 @@
+/* Citadel Ares: a division for a hex, in the map's panel (#826; game/lazy/casend.js) */
+.csn{margin-top:16px;padding-top:12px;border-top:1px solid var(--rule)}
+.csn p{margin:6px 0}
+.csn-list{list-style:none;margin:10px 0;padding:0;display:grid;gap:10px}
+.csn-div{border:1px solid var(--rule);border-left:3px solid var(--rule-2);border-radius:4px;padding:8px 10px;background:var(--sheet)}
+.csn-best{border-left-color:var(--up)}
+.csn-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%;min-height:32px;padding:0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.csn-nm{min-width:0;overflow-wrap:anywhere}
+p.csn-nm{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0}
+.csn-row .csn-nm b{text-decoration:underline;text-decoration-color:var(--rule-2);text-underline-offset:3px}
+.csn-row:hover .csn-nm b{text-decoration-color:var(--ink)}
+.csn-p{flex:none;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.csn .csn-w{margin:3px 0 0;font-size:13px;line-height:1.45;color:var(--ink-2)}
+.csn-war{padding:8px 10px;border-radius:3px;background:var(--stamp-soft);font-size:14px;line-height:1.45}
+.csn-open{margin-top:10px;padding-top:8px;border-top:1px solid var(--rule)}
+.csn-t{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+.csn-t th{padding:3px 6px 3px 0;text-align:left;font-weight:500;color:var(--ink-2);vertical-align:middle;overflow-wrap:anywhere}
+.csn-t td{padding:2px 0 2px 6px;border-top:1px solid var(--rule)}
+.csn-t tbody th{border-top:1px solid var(--rule)}
+.csn-sum th,.csn-sum .csn-n{font-weight:600;color:var(--ink)}
+.csn-n{width:100%;min-height:30px;padding:3px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;text-decoration:underline dotted;text-decoration-color:var(--ink-3);text-underline-offset:3px}
+.csn-n[aria-expanded="true"]{text-decoration-style:solid;text-decoration-color:var(--accent)}
+.csn-part{margin:8px 0;padding:8px 10px;border-left:3px solid var(--accent);background:var(--sheet-2);font-size:13.5px;line-height:1.45}
+.csn-part ul{margin:4px 0;padding-left:18px}
+@media (pointer:coarse){.csn-row,.csn-n{min-height:44px}}

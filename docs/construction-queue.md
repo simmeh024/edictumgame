@@ -22,8 +22,7 @@ Every city has **three crews**, each on one work at a time, as before:
 | Masons | walls | `c.wu {l, s, d, p}` under way, `c.wq [...]` waiting |
 
 A work ordered while its crew is busy **waits in the nation's one queue** (the Chancery's construction ledger). Up to
-**5** works may wait for everyone, **8** while the Chancery Club covers the moment (`BQ_BASE`, `BQ_CLUB`; the catalogue's
-`vip.queue`). New buildings, upgrades and wall levels share that room. Works under way do not count. The old limit of three
+**5** works may wait, for every nation (`BQ_BASE`). New buildings, upgrades and wall levels share that room. Works under way do not count. The old limit of three
 waiting buildings per city is gone (`C3_QMAX` stays defined but is no longer used).
 
 **Times are set when a work is ordered.** A waiting work gets its start and end then (`s`, `d`): it starts when its crew is
@@ -64,15 +63,17 @@ again at the start would need something to run at that moment, which is what an 
   Nothing blocks the rest of the queue.
 - Retools cannot be queued.
 
-## Membership
+## One room for everyone
 
-- The room comes from the same Club time the edict desk reads (`VIP_RUNS`, from `shop/<uid>.vip.runs`): paid, yearly,
-  gifted, granted by an admin, won, or the Founder's thirty days. There is no separate flag.
-- When a membership ends with more than five works waiting, all of them go ahead. Nothing new joins until fewer than
-  five wait; works can still be taken out and reordered. The panel explains it.
-- A standard player at five reads one quiet line in the panel ("The Chancery's construction ledger is full. Chancery Club
-  members may schedule up to eight tasks ahead.") with a link to the Club, and the Club sentence once a session in the
-  refusal. Nothing pops up.
+- The Chancery Club held **eight** works until **24 December 2026**. The owner then made it five for every nation, member
+  or not: queue room is one of the six things the Shop and the Club never touch (`docs/shop.md` › Fair play, finding C1).
+  `BQ_CLUB`, `bqCapAt`, `bqClub` and the catalogue's `vip.queue` went with it.
+- Members who had six to eight works waiting keep them all: `bqSettle` never takes out a work that the saved record had
+  waiting. Nothing new joins until fewer than five wait; works can still be taken out and reordered. The panel says so.
+- A page opened before the change may still offer a member eight places. The server holds the save to five: the newest new
+  works come out, with all they cost back in the stockpile, and the page is told.
+- A nation at five reads one quiet line in the panel ("The ledger is full: 5 works wait. The next to start makes
+  room."). Nothing here mentions the Club.
 
 ## The server's checks (`functions/build-rules.js`)
 
@@ -84,7 +85,7 @@ as they were before the queue (browser tests finish running builds early to skip
   `BQ_QUICK_MS` for one of a nation's first three buildings), and an upgrade or wall level follows the one below it;
 - a work the saved record had waiting keeps its length (reordering moves start and end together);
 - a new or moved waiting work does not overlap the one ahead of it in its crew: it starts when that one ends;
-- no more works wait than the room allows (`shop/<uid>` is read only when more than five wait). Past it, the newest new
+- no more works wait than the room allows. Past it, the newest new
   works come out with their cost added back to the stockpile; works already waiting stay.
 
 The game applies a correction to the work with that id whether it thinks it finished or not, and saves again only when
@@ -105,14 +106,14 @@ Concurrent sessions are covered by the existing save revision (`save_conflict`: 
 ## Firestore cost
 
 - No new collection for the queue, no scheduled function, no extra write: the works live in the city records that are
-  saved anyway. A save reads `shop/<uid>` only when more than five works wait.
+  saved anyway. A save reads nothing more for it (until 24 December 2026 it read `shop/<uid>` when more than five waited).
 - The panel, the timeline and the checks work on the record the page already holds.
 - Statistics ride on the nightly and on-demand statistics count, which reads every nation already.
 
 ## Statistics and administration
 
 - **Statistics › Content › Construction queue** (`functions/stats-queue.js`): nations using it, the average and spread of
-  queue lengths, standard against Club room, works added, done, taken out by players and stopped by events, materials held
+  queue lengths, works added, done, taken out by players and stopped by events, materials held
   on average, and queues timed oddly (a start more than 30 days on, a work longer than 8 days, or backwards).
 - **A player's page** lists the nation's works under way and waiting, with what each holds, its times and the counts.
 

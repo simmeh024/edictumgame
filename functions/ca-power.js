@@ -38,6 +38,7 @@
    It is a ca1 op (functions/ca-gate.js CA_OPS): refused (ca_off) outside the Forbidden Reach while Citadel Ares 1 is off,
    as every write here is. */
 import { HttpsError } from 'firebase-functions/v2/https';
+import { SPY_SMALL } from './ca-spy-core.js';
 import { caOn, caParts, caRegionOf } from './ca-gate.js';
 import { caCfgLoad } from './ca-config.js';
 import { armyNow, expOf, forcesLoad, moraleOf, specOf, strCfg, unitStrength } from './ca-strength.js';
@@ -142,6 +143,11 @@ export function protectWhy(a, b, C, now) {
   if (a.sf > now) return 'newMe';
   if (!opened(b.pop, C)) return 'open';
   if (b.sf > now) return 'new';
+  return gapWhy(a, b, C);
+}
+/* the power gap alone: is nation b too small for a. One that has quit is not. A spy's hostile missions follow it too
+   (functions/ca-spy.js, #853). → '', 'people' or 'power' */
+export function gapWhy(a, b, C) {
   if (b.stage && b.stage !== 'active') return '';
   if (times(a.pop, b.pop, C.people)) return 'people';
   return times(a.power, b.power, C.power) ? 'power' : '';
@@ -293,9 +299,9 @@ export async function powerAnswer(tx, db, { uid, foe, reg, parts, vals, now = Da
   if (!a) throw new HttpsError('failed-precondition', 'Found your nation first.', { code: 'ca_pow_nation' });
   if (foe && !b) throw new HttpsError('failed-precondition', 'That nation is not in your region.', { code: 'ca_pow_gone' });
   await sidesPower(tx, db, S, vals);
-  const title = titleKeep(tx, db, a, { reg, parts, vals, now }), C = protectCfg(vals);
+  const title = titleKeep(tx, db, a, { reg, parts, vals, now }), C = protectCfg(vals), small = b ? gapWhy(a, b, C) : '';
   return { ok: true, power: a.power, title, sf: a.sf > now ? a.sf : 0,
-    ...(b ? { vs: { out: verdict(protectWhy(a, b, C, now), a, b, PROTECT_WHY, b.nm, vals), in: verdict(protectWhy(b, a, C, now), b, a, PROTECT_THEM, b.nm, vals) } } : {}) };
+    ...(b ? { vs: { out: verdict(protectWhy(a, b, C, now), a, b, PROTECT_WHY, b.nm, vals), in: verdict(protectWhy(b, a, C, now), b, a, PROTECT_THEM, b.nm, vals), spy: verdict(small, a, b, SPY_SMALL, b.nm, vals) } } : {}) };
 }
 /* civic({op: 'caPower', d?}) (above). auth is the caller's (a test account's region is the Reach) */
 export async function caPowerOp(db, auth, d, now = Date.now()) {

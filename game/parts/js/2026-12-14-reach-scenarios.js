@@ -19,6 +19,7 @@ const FRS=[
   {k:'casuswar',n:'Go to war with me while I was away',d:'As if nobody had played your nation for 14 days, the computer nation you choose sends you a casus belli with no time to answer, and its war has begun. You see what a player sees who comes back: who is at war with them, what was demanded, and what they can do at once.'},
   {k:'undecl',n:'Declare war on me without a cause',d:'The computer nation you choose declares war on you without a casus belli. You see what a player attacked so sees: the pop-up, the countdown to its first attack on its page and on the map, the notice and the headline. The countdown is for a war between players: a computer nation strikes as in any war with one.'},
   {k:'casusans',n:'Answer my casus belli',d:'Send the computer nation you choose a casus belli first, on its page. It answers at once with a counter-offer: an apology, instead of all you demand. Take it and there is no war, or begin the war when its time to answer has passed. Where an apology is all you demand, it gives in.'},
+  {k:'basesiege',n:'Besiege and take a base',d:'The computer nation you choose gets a military base on its land, the hex nearest to a base of yours, and declares war first if it has not. One of your divisions stands on that hex and besieges it. The final storm comes after two minutes and always wins here. Watch it on the Cities page, under Divisions, and on the map. The land stays the computer nation’s.'},
   {k:'pact',n:'Offer me a pact',d:'The computer nation you choose offers you a treaty: a non-aggression pact, unless you choose another kind. Answer it on the Diplomacy page, under Treaties.',kinds:true}];
 const FRSC={npc:{},k:'nap',busy:'',msg:{},err:{}};
 const frsMay=()=>!!(FR_IN&&S.frIn&&S.nation&&!OBS&&!PV&&S.mode==='world');
@@ -40,6 +41,7 @@ function frsDone(k,r,x){
   if(k==='casuswar')return `${nm} is at war with ${n?n.name:'your nation'}: it came while you were away. Its war is in your record as soon as your game has taken it.`;
   if(k==='undecl')return `${nm} has declared war on ${n?n.name:'your nation'} without a casus belli. The war is in your record as soon as your game has taken it.`;
   if(k==='casusans')return r&&r.gave?`${nm} gives in to your casus belli, and apologises. There is no war.`:`${nm} offers you an apology instead of what you demand. Answer it in the war office, or on its page.`;
+  if(k==='basesiege')return `Your division besieges ${r&&r.nm||'a base'} of ${nm}${r&&r.war?', which declared war first':''}. The final storm comes in two minutes.`;
   if(k==='pact')return r&&r.again?`${nm}’s offer waits for your answer on the Diplomacy page, under Treaties.`:`${nm} offers you ${tyA(r&&r.k||'nap')}. Answer it on the Diplomacy page, under Treaties.`;
   return 'Done.';
 }
@@ -48,6 +50,7 @@ async function frsRun(k){
   const x=frsPick(k);if(!x){FRSC.msg[k]='There is no computer nation to choose.';FRSC.err[k]=true;render();return null;}
   const d={op:'frScenario',s:k,npc:x.id};
   if(k==='siege'){const c=cellOf(S.nation.loc);if(c<0){FRSC.msg[k]='Your capital is not on the map yet.';FRSC.err[k]=true;render();return null;}d.c=c;}
+  if(k==='basesiege'){const c=cbgSceneHex(x.id);if(c<0){FRSC.msg[k]=cabMine().length?`${x.name} has no land for a base.`:'Found a military base first, on the Cities page. It comes with a division.';FRSC.err[k]=true;render();return null;}d.c=c;}
   if(sc.kinds)d.k=TY_K[FRSC.k]?FRSC.k:'nap';
   FRSC.busy=k;FRSC.msg[k]='';FRSC.err[k]=false;render();
   try{const r=(await alReq(d))||{};FRSC.msg[k]=frsDone(k,r,x);FRSC.err[k]=false;toast(FRSC.msg[k]);return r;}

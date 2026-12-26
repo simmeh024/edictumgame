@@ -77,5 +77,6 @@ test('the dam edicts: one every five phases, blue, never drawn at random', () =>
   const ids = [...html.matchAll(/\{id:'(dam-[a-z]+)',c:'[a-z]+',dam:1,at:(\d+)/g)].map(m => [m[1], +m[2]]);
   assert.deepEqual(ids.map(x => x[1]), [5, 10, 15, 20]);
   assert.match(html, /for\(const is of DAM_ISSUES\)\{is\.fo=1;ISSUES\.push\(is\)/, 'kept out of the random draw (fo)');
-  assert.match(html, /\.issue-item:has\(\.edict-dam\) \.issue-card\{border-color:var\(--dam-blue\)/);
+  assert.match(html, /<span class="edict-dam">Great Dam<\/span>/, 'its place is named on the edict');
+  assert.match(html, /is\.dam\?'dam'/); assert.match(html, /\.tc-dam\{--kl:#2a65a8;--kd:#6aa3e0\}/, 'and it is blue');
 });

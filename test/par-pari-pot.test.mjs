@@ -1,6 +1,6 @@
 // Par Pari's Pot and the comeback, the rules (functions/parpari-core.js; docs/par-pari.md › The Pot): what each win in a
 // row puts in, the full Pot paid with the match, a loss, a draw and a defence, Gold, challenges below, computer nations,
-// guests, cashing in with a promotion, the turn of a season, and the ten Seals more after three losses in a row.
+// cashing in with a promotion, the turn of a season, and the ten Seals more after three losses in a row.
 //   npm run test:fx
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -70,14 +70,10 @@ test('cashing in: its Seals to the nation, the steps again from the first, the r
   assert.ok(u.L.rr[0] > ppRecord({ s: 590 }).rr[0], 'and the highest rank, for its reward');
 });
 
-test('a guest nation stops at the top of Vellum: what has no room stays in the Pot', () => {
-  const a = ppCashIn({ s: 890, pt: 20, pn: 4 }, { now, guest: true });
-  assert.deepEqual([a.d, a.L.s, a.L.pt, a.L.pn], [9, 899, 11, 0]);
-  const b = ppCashIn(a.L, { now, guest: true }); assert.deepEqual([b.d, b.L.pt], [0, 11]);
-  assert.equal(ppCashIn(a.L, { now }).d, 11, 'once a sign-in is linked, all of it');
-  const f = play({ s: 899, fw, pt: 42, pn: 6 }, 'w', { guest: true });
-  assert.deepEqual([f.d, f.L.pt, f.pot], [0, 50, { a: 8, t: 50 }], 'full with no room: it waits');
-  assert.equal(play(f.L, 'w', { guest: true }).L.pt, 50, 'and never holds more than 50');
+test('a Pot left full by the limit guest nations had at 899 Seals: cashed in at once, or paid with the next win', () => {
+  const full = { s: 899, fw, st: 9, pt: 50, pn: 7 }, c = ppCashIn(full, { now });
+  assert.deepEqual([c.d, c.up, c.L.s, c.L.pt, c.L.pn], [50, true, 949, 0, 0]);
+  const w = play(full, 'w'); assert.deepEqual([w.d, w.pot, w.L.pn], [P.ppGain(899, 899) + 50, { a: 0, t: 0, p: 50 }, 0]);
 });
 
 test('the record: never more than a full Pot; a new season empties it and starts the run and the losses again', () => {

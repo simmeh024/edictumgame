@@ -344,9 +344,17 @@ function releaseHex(c,T){
 /* the patches of a nation's land in T: cell → patch number, for the hexes nation j owns, joined edge to edge */
 function landPatches(T,j){
   const own=new Set(),id=new Map();if(j===undefined)return id;
-  for(let c=0;c<MAP.N;c++)if(T.owner[c]===j)own.add(c);
+  for(const c of ownCells(T,j))own.add(c);
   let k=0;for(const c of own){if(id.has(c))continue;const st=[c];id.set(c,k);while(st.length){const x=st.pop();for(let d=0;d<6;d++){const y=MAP.nbr[x*6+d];if(y>=0&&own.has(y)&&!id.has(y)){id.set(y,k);st.push(y);}}}k++;}
   return id;
+}
+/* the hexes nation i holds in T, in the map's own order: every nation's are listed in one pass over the map and kept with
+   T (a change of land makes a new T), so a page that asks for many nations, or often, does not walk the map each time.
+   The list is shared: a caller that changes it takes a copy */
+const OWN_CELLS=new WeakMap();
+function ownCells(T,i){
+  let m=OWN_CELLS.get(T);if(!m){m=[];for(let c=0;c<MAP.N;c++){const o=T.owner[c];if(o>=0)(m[o]||(m[o]=[])).push(c);}OWN_CELLS.set(T,m);}
+  return i>=0&&m[i]||[];
 }
 /* the hexes held for a trip (n.xph), for the claims still on record as they were when it set out */
 function xpHeld(n){const on=new Set(((n&&n.claims)||[]).map(e=>e&&e.c+'|'+e.t));return new Set(((n&&n.xph)||[]).filter(h=>h&&on.has(h.c+'|'+h.t)).map(h=>h.c));}
@@ -577,7 +585,7 @@ function c3Chain(c,now){
 function c3Queue(ct,key){
   const B=BUILDINGS[key];
   if(ct.done.length+ct.prog.length>=slotsOf(ct)){S.cityMsg=blkFullText(ct,true);render();return;}
-  {const why=typeof bqRoomWhy==='function'?bqRoomWhy(S.nation,Date.now(),1,true):'';if(why){S.cityMsg=why;render();return;}}
+  {const why=typeof bqRoomWhy==='function'?bqRoomWhy(S.nation,Date.now(),1):'';if(why){S.cityMsg=why;render();return;}}
   const now=Date.now(),st=stockNow(S.nation,now),p=buildProblem(S.nation,ct,key,st);
   if(p){S.cityMsg=p.t;render();return;}
   const n=ensureCities(clone(S.nation)),c=n.cities.find(x=>x.id===ct.id);if(!c)return;
@@ -598,8 +606,8 @@ function c3QRow(ct,b,mine,now){
 }
 function c3BusyHint(ct,qfull){
   const cur=ct.prog.find(b=>b.s<=Date.now())||ct.prog[0],end=ct.prog.reduce((m,b)=>Math.max(m,b.d),0),B=cur&&BUILDINGS[cur.k];
-  const now=Date.now(),w=typeof bqWaiting==='function'?bqWaiting(S.nation,now).length:0,cap=typeof bqCap==='function'?bqCap(now):5,club=typeof bqClub==='function'&&bqClub(now);
-  if(qfull)return `<p class="hint">The builders are busy until ${c3Until(end)}, and the Chancery’s construction ledger is full: ${w} of ${cap} works are waiting across your cities.${club?'':' Chancery Club members may schedule up to eight tasks ahead.'} A waiting work starts on its own when its crew is free.</p>`;
+  const now=Date.now(),w=typeof bqWaiting==='function'?bqWaiting(S.nation,now).length:0,cap=typeof bqCap==='function'?bqCap(now):5;
+  if(qfull)return `<p class="hint">The builders are busy until ${c3Until(end)}, and the Chancery’s construction ledger is full: ${w} of ${cap} works are waiting across your cities. A waiting work starts on its own when its crew is free.</p>`;
   const k=ct.prog.length-1;
   return `<p class="hint">The builders are working on ${B?'the '+esc(B.n):'a project'}${k?`, and ${k===1?'one more building waits':k+' more wait'} for them`:''}. Anything you order now joins the construction queue (${w} of ${cap} works waiting across your cities) and starts on its own when they are free, ${c3When(end)}, even while you are away. You pay when you order, and get it all back if you take it out before work starts.</p>`;
 }

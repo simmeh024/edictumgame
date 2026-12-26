@@ -10,11 +10,53 @@ const admAt=v=>v==='admin-triage'?TRI.at:v==='admin-balance'?BAL.at:ADM_PAGES.in
 const admBusyOn=v=>v==='admin-triage'?TRI.busy:v==='admin-balance'?BAL.busy:ADM_PAGES.includes(v)?ADM.busy:ADMX.busy;
 /* the pages whose figures are counted when they open: the rest (the edict catalogue, the banknote guide) have none */
 const ADM_TIMED=ADM_PAGES.concat(ADM_EXTRA,'admin-triage','admin-balance');
+/* One refresh on every page (owner, 25 Dec 2026: the Overview and the Regions had two, and the words differed from page to
+   page: Count again, Load again, Fetch again, Read again). The pages that load their own figures, each with the action its
+   own handler takes (a), whether it is at it (b), and when it last loaded (t), or what it loaded (d) where nothing keeps
+   the time: admSeenAt keeps when a load first showed. A page's own "Try again" beside an error stays where the error is.
+   Not here: a page that loads nothing (the edict catalogue), one that listens (the Colloquium), and Deployment
+   Operations, whose line says when GitHub was last read. */
+const ADM_LOADS={
+  'admin-stats':()=>({a:stAdmin()?'st-refresh':'',b:ADMST.busy,t:(ADMST.d[ADMST.reg]||{}).at}),
+  'admin-shop':()=>({a:'sh-refresh',b:ADSH.busy,t:(ADSH.d||{}).at}),
+  'admin-feed':()=>({a:'af-refresh',b:AF.busy,t:(AF.d||{}).at}),
+  'admin-watch':()=>({a:'aw-refresh',b:AW.busy,d:AW.d}),
+  'admin-efo':()=>({a:'efo-refresh',b:EFO.busy,d:EFO.d}),
+  'admin-help':()=>({a:'admh-refresh',b:ADMH.busy,d:ADMH.d}),
+  'admin-inbox':()=>portalRole()==='admin'?{a:'admi-refresh',b:ADMH.busy,d:ADMH.d}:null,
+  'admin-board':()=>({a:'cba-reload',b:CBA.lbusy,d:CBA.list}),
+  'admin-bugs':()=>({a:'bga-refresh',b:BGA.busy,t:BGA.at,off:!!DESK.open}),
+  'admin-certamen':()=>({a:'cta-refresh',b:CTA.busy,d:CTA.d}),
+  'admin-chat':()=>({a:'acx-reload',b:ACX.lbusy,d:ACX.last}),
+  'admin-gone':()=>({a:'agn-reload',b:AGN.busy,t:(AGN.d||{}).at}),
+  'admin-letters':()=>({a:'als-reload',b:ALS.busy,t:(ALS.d[ALS.days]||{}).at}),
+  'admin-survey':()=>({a:'asv-reload',b:ASV.busy,d:ASV.d}),
+  'admin-council':()=>({a:'adm-refresh-now',b:WCA.busy,t:WCA.at}),
+  'admin-ambnotes':()=>({a:'adm-refresh-now',b:ABN.busy,t:ABN.at}),
+  'admin-flagup':()=>({a:'fua-refresh',b:FUA.busy,t:FUA.at}),
+  'admin-fading':()=>({a:'fadm-reload',b:FADE_UI.admBusy,t:(FADE_UI.adm||{}).at}),
+  'admin-forbidden':()=>({a:'fbra-reload',b:FBR.busy,t:(FBR.adm||{}).at}),
+  'admin-diplomacy':()=>({a:'faa-refresh',b:FAA.busy,d:FAA.d}),
+  'admin-mentors':()=>({a:'adm-refresh-now',b:MTR.adm.busy,t:MTR.adm.at}),
+  'admin-parpari':()=>({a:'pphe-reload',b:PPHA.busy,t:(PPHA.d||{}).now}),
+  'admin-cacfg':()=>({a:'cfga-reload',b:CFGA.busy,d:CFGA.d})
+};
+const ADM_SEEN=new WeakMap();
+function admSeenAt(d){if(!d||typeof d!=='object')return 0;if(!ADM_SEEN.has(d))ADM_SEEN.set(d,Date.now());return ADM_SEEN.get(d);}
+/* a status label: ok (fine), warn (waiting, or worth a look), bad (trouble), on (news, or under way), or none */
+function admLab(tone,words){return `<span class="chip${tone?' '+tone:''}">${esc(words)}</span>`;}
+const ADM_RF_SVG='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 1 0-2.3 6.2"/><path d="M20 5v6h-6"/></svg>';
+/* the line itself: when, and the button. off: a window is open over the page (the bug desk's ticket) */
+function admFreshHTML(o){
+  const t=+o.t||0,busy=!!o.b,stale=!t||Date.now()-t>12e4;
+  return `<p class="adm-fresh adm-rfl${stale?' stale':''}"${o.off?' inert':''}><span class="adm-dot" aria-hidden="true"></span><span class="adm-rfl-t">${busy?t?'Refreshing…':'Loading…':t?`Updated ${esc(rel(t))}`:'Not loaded yet'}${o.x?` · ${esc(o.x)}`:''}</span>
+    ${o.a?`<button type="button" class="adm-rf${busy?' busy':''}" data-act="${o.a}"${busy?' disabled':''}>${ADM_RF_SVG}Refresh</button>`:''}</p>`;
+}
 function admFresh(v){
-  if(!ADM_TIMED.includes(v)||(v==='admin-players'&&!S.isOwner))return '';
-  const t=admAt(v),busy=admBusyOn(v),stale=!t||Date.now()-t>12e4;
-  return `<p class="adm-fresh${stale?' stale':''}"><span class="adm-dot" aria-hidden="true"></span>${busy?'Counting…':t?`Counted ${esc(rel(t))}`:'Not counted yet'}
-    <button type="button" class="linkish" data-act="adm-refresh-now"${busy?' disabled':''}>Refresh</button></p>`;
+  if(AMB_VIEWS.includes(v)){const w=AMB.busy||(!AMB.d&&!AMB.err&&ambOk());/* the first drawing comes before the load has begun */return AMB.at||w?admFreshHTML({a:'amb-refresh',b:w,t:AMB.at,x:AMB.d?ambRegName(AMB.d.reg):''}):'';}
+  const L=ADM_LOADS[v];if(L){const o=L();return o?admFreshHTML({...o,t:o.t||admSeenAt(o.d)}):'';}
+  if(!ADM_TIMED.includes(v)||(v==='admin-players'&&(!S.isOwner||ADMX.player)))return '';
+  return admFreshHTML({a:ADM_PAGES.includes(v)?'admin-refresh':ADM_EXTRA.includes(v)?'admin-extra-refresh':'adm-refresh-now',b:admBusyOn(v),t:admAt(v)});
 }
 /* rows that stand in for a table while it loads, so the page does not jump when the figures land */
 const admSkel=(n=6)=>`<div class="adm-skel" aria-hidden="true">${'<i></i>'.repeat(n)}</div>`;
@@ -23,6 +65,8 @@ function admRefreshNow(v){
   if(v==='admin-balance')return balLoad(true);
   if(ADM_PAGES.includes(v)){admLoad(true);render();return;}
   if(ADM_EXTRA.includes(v))return adminExtraLoad(v,false,true);
+  if(v==='admin-council')wcaLoad(true);else if(v==='admin-ambnotes')abnLoad(true);else if(v==='admin-mentors')mtaLoad(true);else return;
+  render();
 }
 /* every page keeps when it last loaded, for the line above */
 adminExtraLoad=(f=>async function(v){const r=await f.apply(this,arguments);ADMF.at[v]=Date.now();if(ADM_EXTRA.includes(S.view))render();return r;})(adminExtraLoad);
@@ -170,7 +214,7 @@ function adminTriageView(){
     <p class="lede">Everything waiting on the staff in one list, the longest-waiting first: reports${portalRole()==='admin'?', help queries, emails to the Inbox, bug reports and alerts':''}. Google Cloud’s Act Now security notices come above everything, in red. A row older than a day is marked.</p>
     ${rows.length?admKeysHint('triage'):''}
     ${!rows.length&&waiting?admSkel(5):''}
-    ${rows.length?`<ul class="adm-tri">${rows.map(row).join('')}</ul>`:waiting?'':'<p class="hint">Nothing is waiting. The queues are empty.</p>'}
+    ${rows.length?`<ul class="adm-tri">${rows.map(row).join('')}</ul>`:waiting?'':'<p class="hint" data-none="tray">Nothing is waiting. The queues are empty.</p>'}
     ${waiting&&rows.length?'<p class="hint">Still counting the other queues…</p>':''}`);
 }
 
@@ -396,9 +440,9 @@ function adminAmbNotesView(){
     ${ABN.err?`<p class="err" role="alert">${esc(ABN.err)}</p>`:''}
     ${!d?(ABN.busy?admSkel(6):''):`
       <h2 class="h2">Waiting</h2>
-      ${d.waiting.length?`<ul class="adm-tri">${d.waiting.map(n=>note(n,true)).join('')}</ul>`:'<p class="hint">Nothing is waiting.</p>'}
+      ${d.waiting.length?`<ul class="adm-tri">${d.waiting.map(n=>note(n,true)).join('')}</ul>`:'<p class="hint" data-none="tray">Nothing is waiting.</p>'}
       <h2 class="h2">Lately</h2>
-      ${d.recent.length?`<ul class="adm-tri">${d.recent.map(n=>note(n,false)).join('')}</ul>`:'<p class="hint">Nothing has been handled yet.</p>'}`}`);
+      ${d.recent.length?`<ul class="adm-tri">${d.recent.map(n=>note(n,false)).join('')}</ul>`:'<p class="hint" data-none="book">Nothing has been handled yet.</p>'}`}`);
 }
 shell=(f=>function(){
   if(S.view==='admin-ambnotes'&&portalOk('admin-ambnotes'))return adminAmbNotesView();
@@ -488,13 +532,7 @@ ADM_ICONS['amb-passed']=AMB_ICONS['amb-passed'];ADM_ICONS['amb-praise']=AMB_ICON
 function ambShell(v,body){
   /* an admin's ambassador preview picks the region it walks round; every desk page says when the round was counted */
   const pick=S.isOwner&&ROLE_PREVIEW.role==='ambassador'?`<div class="field"><label class="lbl" for="role-preview-region">Preview region</label><select class="input" id="role-preview-region">${REGIONS.map(r=>`<option value="${esc(r.id)}"${r.id===(ROLE_PREVIEW.reg||REG.id)?' selected':''}>${esc(r.name)}</option>`).join('')}</select></div>`:'';
-  return admShell(v,pick+ambFresh()+body);
-}
-function ambFresh(){
-  if(!AMB.at)return '';
-  const old=Date.now()-AMB.at>300000;
-  return `<p class="adm-fresh${old?' stale':''}"><span class="adm-dot"></span> ${AMB.busy?'Counting the round&hellip;':'Counted '+esc(rel(AMB.at))}${AMB.d?' · '+esc(ambRegName(AMB.d.reg)):''}
-    <button type="button" class="linkish small" data-act="amb-refresh">Count again</button></p>`;
+  return admShell(v,pick+body);
 }
 const ambLimits=`<div class="amb-note"><h3>What an ambassador may do</h3><ul>
   <li><b>Welcome, answer and praise.</b> The whole point of the role, and the desk makes each of them one press.</li>
@@ -529,7 +567,7 @@ function ambRoundView(){
     <p class="eyebrow">Ambassador&rsquo;s desk</p><h1 class="display">Your round</h1>
     <p class="lede">Everything in ${esc(d?ambRegName(d.reg):'your region')} that could use an ambassador: the newly founded, the rooms gone quiet, the topics nobody has answered, longest waiting first. You are not staff, and nothing on this desk punishes anybody.</p>
     ${AMB.err?`<p class="err" role="alert">${esc(AMB.err)}</p>`:''}
-    ${!d?(AMB.busy?admSkel(6):''):`
+    ${!d?(!AMB.err?admSkel(6):''):`
     <div class="adm-kpis">
       <div class="adm-kpi"><b>${ambNew().length}</b><span>nations founded in three days, not yet greeted</span></div>
       <div class="adm-kpi"><b>${(d.rooms||[]).filter(ambQuiet).length}</b><span>chats with readers and no line in six hours</span></div>
@@ -537,7 +575,7 @@ function ambRoundView(){
       <div class="adm-kpi"><b>${(d.silences||[]).filter(s=>s.mine).length}</b><span>silence${(d.silences||[]).filter(s=>s.mine).length===1?'':'s'} of yours still running</span></div>
     </div>
     <h2 class="h2">What is waiting</h2>
-    ${rows.length?`<ul class="adm-tri">${rows.map(row).join('')}</ul>`:'<p class="hint">Nothing is waiting. Every new nation has been greeted, every room has somebody talking in it, and every topic has an answer.</p>'}`}
+    ${rows.length?`<ul class="adm-tri">${rows.map(row).join('')}</ul>`:'<p class="hint" data-none="seal">Nothing is waiting. Every new nation has been greeted, every room has somebody talking in it, and every topic has an answer.</p>'}`}
     ${ambLimits}`);
 }
 
@@ -557,7 +595,7 @@ function ambWelcomeView(){
     <p class="eyebrow">Ambassador&rsquo;s desk</p><h1 class="display">Newly founded</h1>
     <p class="lede">Every nation founded in ${esc(d?ambRegName(d.reg):'your region')} in the last three days. The chat already announces a founding; this is the part only a person can do. The first ambassador to greet a nation has it, so nobody gets three welcomes in an hour.</p>
     ${AMB.err?`<p class="err" role="alert">${esc(AMB.err)}</p>`:''}
-    ${!d?(AMB.busy?admSkel(6):''):list.length?`<ul class="amb-new">${list.map(row).join('')}</ul>`:'<p class="hint">No nation has been founded here in the last three days.</p>'}
+    ${!d?(!AMB.err?admSkel(6):''):list.length?`<ul class="amb-new">${list.map(row).join('')}</ul>`:'<p class="hint" data-none="flag">No nation has been founded here in the last three days.</p>'}
     ${pick?`<div class="adm-detail" id="amb-letter">
       <p class="lbl">A welcome to ${esc(pick.name)}</p><h2 class="h2" style="margin:6px 0 14px">Write the letter</h2>
       <div class="field"><label for="amb-x">It goes as an ordinary letter from your own nation, with your ambassador&rsquo;s mark beside your name. Edit it as you like; the words below are only a start.</label>
@@ -588,7 +626,7 @@ function ambRoomsView(){
     <p class="eyebrow">Ambassador&rsquo;s desk</p><h1 class="display">Quiet rooms</h1>
     <p class="lede">Every region&rsquo;s chat and board, the deadest first, because that is where an ambassador is worth the most. A room with nations in it and nothing being said is the one to walk into.</p>
     ${AMB.err?`<p class="err" role="alert">${esc(AMB.err)}</p>`:''}
-    ${!d?(AMB.busy?admSkel(8):''):`
+    ${!d?(!AMB.err?admSkel(8):''):`
     <h2 class="h2">The chats</h2>${rooms.map(room).join('')||'<p class="hint">No chat could be counted just now.</p>'}
     <h2 class="h2">Topics nobody has answered</h2>
     ${topics.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Topic</th><th>Board</th><th>Asked by</th><th class="num">Waiting</th><th></th></tr></thead><tbody>
@@ -596,7 +634,7 @@ function ambRoomsView(){
         <td><button class="btn ghost small" data-act="amb-topic" data-reg="${esc(t.reg)}" data-id="${esc(t.id)}">Reply</button></td></tr>`).join('')}
     </tbody></table></div>
     <p class="hint" style="margin-top:10px">An ambassador&rsquo;s reply is an ordinary reply with the blue mark beside the name. It pins nothing, locks nothing and closes nothing.</p>`
-    :'<p class="hint">Every topic on every board has an answer.</p>'}`}`);
+    :'<p class="hint" data-none="seal">Every topic on every board has an answer.</p>'}`}`);
 }
 
 /* ── Silences ── */
@@ -623,7 +661,7 @@ function ambSilencesView(){
     ${AMB.ledErr?`<p class="err" role="alert">${esc(AMB.ledErr)}</p>`:''}
     ${!led?(AMB.ledBusy?admSkel(5):''):`
     <h2 class="h2">Running now</h2>
-    ${running.length||others.length?`<ul class="amb-ledger">${running.map(mine).join('')}${others.map(theirs).join('')}</ul>`:'<p class="hint">Nothing is silenced in your region just now.</p>'}
+    ${running.length||others.length?`<ul class="amb-ledger">${running.map(mine).join('')}${others.map(theirs).join('')}</ul>`:'<p class="hint" data-none="seal">Nothing is silenced in your region just now.</p>'}
     <h2 class="h2">Your record</h2>
     ${past.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nation</th><th>Why</th><th>Where</th><th class="num">When</th></tr></thead><tbody>
       ${past.map(s=>`<tr><td>${esc(s.nm||'A nation')}</td><td>${esc(s.why||'No reason given')}</td><td>${esc(ambRegName(s.reg))}</td><td class="num">${esc(rel(s.t))}</td></tr>`).join('')}
@@ -664,7 +702,7 @@ function ambPassedView(){
     </div>
     <h2 class="h2">What you have passed up</h2>
     ${AMB.ledErr?`<p class="err" role="alert">${esc(AMB.ledErr)}</p>`:''}
-    ${!AMB.led?(AMB.ledBusy?admSkel(4):''):notes.length?`<ul class="adm-tri">${notes.map(note).join('')}</ul>`:'<p class="hint">You have passed nothing up yet.</p>'}`);
+    ${!AMB.led?(AMB.ledBusy?admSkel(4):''):notes.length?`<ul class="adm-tri">${notes.map(note).join('')}</ul>`:'<p class="hint" data-none="tray">You have passed nothing up yet.</p>'}`);
 }
 
 /* ── Commendations ── */
@@ -673,7 +711,7 @@ function ambPraiseView(){
   return ambShell('amb-praise',`
     <p class="eyebrow">Ambassador&rsquo;s desk</p><h1 class="display">Commendations</h1>
     <p class="lede">The one thing an ambassador can hand out. ${cred.of} a week, no more, so it keeps meaning something: the nation you name gets a line in its region&rsquo;s chat and a mark on its page for a month. It costs them nothing and cannot be taken back.</p>
-    ${!d?(AMB.busy?admSkel(5):''):`
+    ${!d?(!AMB.err?admSkel(5):''):`
     <p class="adm-fresh"><span class="adm-dot"></span> <b>${cred.left} left this week</b> of ${cred.of} · they come back on Monday</p>
     <div class="adm-detail">
       <p class="amb-give"><em>Left this week</em> <span class="amb-stars">${Array.from({length:cred.of},(_,i)=>`<i class="${i<cred.left?'on':''}"></i>`).join('')}</span></p>
@@ -695,11 +733,11 @@ function ambAsksView(){
   return ambShell('amb-asks',`
     <p class="eyebrow">Ambassador&rsquo;s desk</p><h1 class="display">What players ask</h1>
     <p class="lede">You are the one who hears the same question for the ninth time. Press the tally and the developers get a count instead of an anecdote: the questions worth answering inside the game, rather than in the chat, over and over, by you.</p>
-    ${!d?(AMB.busy?admSkel(5):''):`
+    ${!d?(!AMB.err?admSkel(5):''):`
     ${asks.length?`<ul class="amb-tally">${asks.map(a=>`<li><b>${a.n}</b>
       <div><p style="font-weight:600">${esc(a.x)}</p><p class="hint">last heard ${esc(rel(a.la))}</p></div>
       <button class="btn small" data-act="amb-ask-again" data-x="${esc(a.x)}"${AMB.abusy?' disabled':''}>Heard it again</button></li>`).join('')}</ul>`
-      :'<p class="hint">Nothing has been tallied yet. Add the first question below.</p>'}
+      :'<p class="hint" data-none="book">Nothing has been tallied yet. Add the first question below.</p>'}
     <div class="adm-detail">
       <div class="field"><label for="amb-ax">A question you keep hearing that is not on the list</label>
         <input class="input" id="amb-ax" value="${esc(AMB.ax)}" placeholder="In the player&rsquo;s own words, if you can remember them"></div>

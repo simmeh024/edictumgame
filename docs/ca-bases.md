@@ -246,7 +246,7 @@ run, so two upgrades of a nation due together are both raised; it writes the bas
 
 | Document | Holds | Read by | Written by |
 |---|---|---|---|
-| `caForces/{uid}/bas/{id}` | the base: `{c, k, w, nm, lv, at, p, n, pay, cv, v, t, reg}`, an upgrade under way `up: {lv, at, end, p, pay, cv}`, the past ones `ups: [{…, done}]`, Muster Day's `mu` (#807); its buildings `bb` and the build under way `bu` (#799, `docs/ca-base-buildings.md`) | that nation alone | the server |
+| `caForces/{uid}/bas/{id}` | the base: `{c, k, w, nm, lv, at, p, n, pay, cv, v, t, reg}`, an upgrade under way `up: {lv, at, end, p, pay, cv}`, the past ones `ups: [{…, done}]`, Muster Day's `mu` (#807); its buildings `bb` and the build under way `bu` (#799, `docs/ca-base-buildings.md`); a siege of it `sg`, how the last one ended `sl`, and on a base raised from its ruin the payments of the one that fell `py` (#832, `docs/ca-sieges.md`) | that nation alone | the server |
 | `nations/{uid}`, field `cbe` | the price set aside for a founding, an upgrade or a building, `{id, r, t}` (`r` may hold `gold`), while it is under way | as the record | the page |
 | `caPublic/{uid}` | `bases: [{id, hex, lv, nm}]`, with the rest of the summary | anyone | the server |
 | `caLedger/{uid}` | each level, sealed: the founding at 1, each upgrade at its end | that nation alone | the server |

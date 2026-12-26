@@ -772,7 +772,7 @@ function stRsChoices(T){
     return `<tr><td>${stRsWords(is.t,60)} <span class="hint">${stN(n)}</span></td><td>${Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${+k<0?'Set aside':is.o[+k]?stRsWords(is.o[+k].t,110):'Answer '+(+k+1)} <span class="hint">${stPc(v,n)}</span>`).join('<br>')}</td></tr>`;}));
 }
 function stResearch(d){
-  const X=d.rs;if(!X)return '<p class="hint">Count again to see the research figures.</p>';
+  const X=d.rs;if(!X)return '<p class="hint">Refresh to see the research figures.</p>';
   const all=!ADMST.reg,kpi=(v,l)=>`<div class="adm-kpi"><b>${typeof v==='string'?v:stN(v)}</b><span>${l}</span></div>`,R=stRelDays(d);
   const P=X.programmes,opened=X.levels.reduce((s,v)=>s+v,0),building=X.stages.reduce((s,v)=>s+v,0),sum=a=>a.reduce((s,v)=>s+v,0);
   /* where nations stand now: this month's players, with every nation beside them */

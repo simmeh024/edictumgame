@@ -112,7 +112,7 @@
     const D = CFGA.d;
     const head = `<p class="eyebrow">Admin portal</p><h1 class="display">Citadel Ares numbers</h1>
       <p class="lede">Every balance number of Operation Citadel Ares, Pax Aeterna and Doctrina Imperii, held by the server. A change here reaches the server within 30 seconds and open pages at once, with no deploy. Each change is a new version, logged below with who made it, and every battle or order will record the version it used. Numbers marked Server only never reach a player’s page. Which numbers there are, their ranges and their defaults are the code’s (functions/ca-config.json).</p>
-      <div class="row"><button type="button" class="btn ghost small" data-act="cfga-reload"${CFGA.busy ? ' disabled' : ''}>${CFGA.busy ? 'Fetching…' : 'Fetch again'}</button>${D ? `<span class="hint" id="cfga-ver">Version ${D.v}${D.t ? ' · since ' + esc(adminTime(D.t)) : ''}${D.by ? ' · by ' + who(D, D.by) : ''}</span>` : ''}</div>`;
+      <div class="row">${D ? `<span class="hint" id="cfga-ver">Version ${D.v}${D.t ? ' · since ' + esc(adminTime(D.t)) : ''}${D.by ? ' · by ' + who(D, D.by) : ''}</span>` : ''}</div>`;
     if (CFGA.err && !D) return head + `<p class="err" role="alert">${esc(CFGA.err)}</p>`;
     if (!D) return head + '<p class="hint">Fetching the numbers…</p>';
     const E = D.entries || {}, parts = {};

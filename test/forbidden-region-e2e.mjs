@@ -104,7 +104,7 @@ const caDoc = async () => (await (await fetch(`http://${FS_HOST}/v1/projects/${P
 check('with no part live, none can be turned back', /Live in the real regions/.test(await says(O, '#cag')) && /No part is live in the real regions/.test(await says(O, '#cag')) && !(await O.$('[data-act="cag-bk-dry"]')), await says(O, '#cag'));
 const went = Date.now() - 3600e3;
 check('ca1 marked live an hour ago', (await caPatch({ parts: caMap({ ca1: true }), since: caMap({ ca1: went }), t: { integerValue: String(went) } }, ['parts.ca1', 'since.ca1', 't'])).ok);
-await O.click('[data-act="cag-reload"]');
+await O.click('[data-act="fbra-reload"]');
 check('it is listed live, with Turn back… for the hours left', await until(async () => !!(await O.$('[data-cag-live="ca1"] [data-act="cag-bk-dry"]:not([disabled])')), 20000) && /4[67] h \d+ min left/.test(await says(O, '[data-cag-live="ca1"]')), await says(O, '#cag'));
 await O.click('[data-cag-live="ca1"] [data-act="cag-bk-dry"]');
 check('the turn-back’s dry run changes nothing and offers one confirmation', await until(async () => /Nothing was changed/.test(await says(O, '.cag-bk')), 20000)
@@ -121,7 +121,7 @@ check('and the switches above say so', await until(async () => /All of them are 
 /* past its 48 hours: the button is there, disabled */
 const old = Date.now() - 49 * 3600e3;
 check('ca2 marked live 49 hours ago', (await caPatch({ parts: caMap({ ca2: true }), since: caMap({ ca2: old }) }, ['parts.ca2', 'since.ca2'])).ok);
-await O.click('[data-act="cag-reload"]');
+await O.click('[data-act="fbra-reload"]');
 check('after 48 hours Turn back… is disabled', await until(async () => !!(await O.$('[data-cag-live="ca2"] [data-act="cag-bk-dry"][disabled]')), 20000) && /Its 48 hours are over/.test(await says(O, '[data-cag-live="ca2"]')), await says(O, '#cag'));
 await O.locator('#cag-live-h').scrollIntoViewIfNeeded();
 await O.screenshot({ path: OUT + '/forbidden-golive-back.png' });
@@ -138,7 +138,7 @@ check('no rollback export is kept yet', /Rollback exports/.test(await says(O, '#
 const xA = 'g' + 'a1'.repeat(9) + 'a', xB = 'g' + 'b2'.repeat(9) + 'b', xAt = Date.now() - 2 * 3600e3;
 check('two exports set, and pa1 marked live', (await xDoc(xA, xOf(['ca1'], xAt))).ok && (await xDoc(xB, xOf(['pa1'], xAt - 60e3))).ok
   && (await caPatch({ parts: caMap({ pa1: true }), since: caMap({ pa1: xAt }) }, ['parts.pa1', 'since.pa1'])).ok);
-await O.click('[data-act="cag-reload"]');
+await O.click('[data-act="fbra-reload"]');
 check('ca1’s export can be restored, its hours left said', await until(async () => !!(await O.$(`[data-cag-x="${xA}"] [data-act="cag-rs-dry"]:not([disabled])`)), 20000) && /4[56] h \d+ min left/.test(await says(O, `[data-cag-x="${xA}"]`)), await says(O, '#cag'));
 check('pa1’s cannot until pa1 is turned back', !!(await O.$(`[data-cag-x="${xB}"] [data-act="cag-rs-dry"][disabled]`)) && /Turn pa1 back first/.test(await says(O, `[data-cag-x="${xB}"]`)), await says(O, `[data-cag-x="${xB}"]`));
 await O.click(`[data-cag-x="${xA}"] [data-act="cag-rs-dry"]`);

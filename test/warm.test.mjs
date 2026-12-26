@@ -1,4 +1,4 @@
-// Warm instances (functions/warm.js): one kept instance each for civic, accounts and the referee, on the live project only.
+// Warm instances (functions/warm.js): one kept instance each for civic, accounts, the referee and the admin console, on the live project only.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -17,8 +17,8 @@ test('only EDICTUM_WARM=1 keeps an instance warm', () => {
   for (const v of ['', '0', 'true', 'on', ' 1']) assert.equal(warmOf(v), '0', JSON.stringify(v));
 });
 
-test('civic, accounts and the referee ask for WARM minimum instances', () => {
-  for (const [file, name] of [['civic.js', 'civic'], ['accounts.js', 'accounts'], ['index.js', 'referee']]) {
+test('civic, accounts, the referee and the admin console ask for WARM minimum instances', () => {
+  for (const [file, name] of [['civic.js', 'civic'], ['accounts.js', 'accounts'], ['index.js', 'referee'], ['admin.js', 'adminConsole']]) {
     const s = src(file);
     assert.match(s, /import \{ WARM \} from '\.\/warm\.js';/, file);
     assert.match(s, new RegExp(`export const ${name} = onCall\\(\\{[^}]*minInstances: WARM,`), name);

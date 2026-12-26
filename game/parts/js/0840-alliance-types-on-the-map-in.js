@@ -40,7 +40,7 @@ BATTLE_MODS.push((T,cell,ai,bi)=>{const B=T.list[bi];if(!B||B.npc)return null;co
 /* the Bureau: a member of a research accord shares a spy's report with it, as a line in the accord's channel */
 function alFileText(r){
   const d=r.d||null,tg=findNation(r.tg),bits=[`File from ${S.nation.name}’s Bureau on ${r.tn||nameOf(r.tg)}, ${fmtDate(r.t)}: ${INTEL[r.k]||'a report'}.`];
-  if(d)bits.push(`${d.b} brigades${d.rd!=null?`, readiness ${d.rd} of ${d.mx}`:''}, ${d.dp}% of the budget on defence, ${d.w} ${d.w===1?'war':'wars'}${d.al&&d.al!=='None'?`, alliances: ${d.al}`:''}.`);
+  if(d)bits.push(`${d.b!=null?`${d.b} brigades${d.rd!=null?`, readiness ${d.rd} of ${d.mx}`:''}, `:''}${d.dp}% of the budget on defence, ${d.w} ${d.w===1?'war':'wars'}${d.al&&d.al!=='None'?`, alliances: ${d.al}`:''}.`);
   if(r.c>=0&&tg)bits.push(`Weakest point: ${terrName(r.c).toLowerCase()} on ${landName(r.c)}.`);
   return bits.join(' ').slice(0,1000);
 }

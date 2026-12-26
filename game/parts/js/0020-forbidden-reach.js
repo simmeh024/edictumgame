@@ -494,13 +494,14 @@ function obsWord(lower){const w=(S.obsOn?!!S.isOwner:OBS_ADM)?'Observing':'Visit
 const PV_KEY='edictum.pview';
 const PV=OBS?null:(()=>{try{const r=sessionStorage.getItem(PV_KEY),m=r&&/^([\w-]{1,128})\|([a-z0-9-]{1,40})$/.exec(r);if(m&&REG_BY_ID[m[2]])return {uid:m[1],reg:m[2]};if(r)sessionStorage.removeItem(PV_KEY);}catch(e){}return null;})();
 const REG=OBS?REG_BY_ID[OBS]:PV?REG_BY_ID[PV.reg]:HOME_REG;
-/* A lazy region's details (scripts/split-regions.mjs; docs/game-source.md, "Lazy regions"). In the built game the twelve
-   regions of 19 Dec 2026 (REGIONS from REGX_AT on) carry only what every page shows of them (lz: the name, summary,
-   climate and computer nations' names, nn); the page loader adds this region's own file before the game (build.py,
+/* A lazy region's details (scripts/split-regions.mjs; docs/game-source.md, "Lazy regions"). In the built game every
+   region but Meridian Reach carries only what every page shows of it (lz: the name, summary, climate and computer
+   nations' names, nn); the page loader adds this region's own file before the game (build.py,
    '@regx'), which leaves the rest in window.__edictum.regx, and it is merged in here, before anything reads the
    region's lands or computer nations. Should the loader have foreseen another region (it reads the same keys, so only
    if they changed in between), the file is fetched here, at once. Without it the page cannot be played, and says so.
-   The World page loads another lazy region's file when it opens that region (regxLoad), and draws it again. */
+   The World page loads another lazy region's file when it opens that region (regxLoad), and draws it again.
+   REGX_AT: the first 27 regions, those of before 19 Dec 2026, left the Moon its landmarks (spLandmarks). */
 const REGX_URLS=/*REGX_URLS*/{},REGX_AT=27;
 function regxMerge(R,d){
   if(!d||!Array.isArray(d.npcs)||!Array.isArray(d.lands))return false;
@@ -527,6 +528,23 @@ function regxLoad(R){
     if(regxHeld(R.id)||!REGX_URLS[R.id])return end();
     try{const s=document.createElement('script');s.src=REGX_URLS[R.id];s.async=true;s.onload=s.onerror=end;document.head.appendChild(s);}catch(e){end();}
   });
+}
+/* every region's computer nations in brief: id, name, motto and flag. What the Moon's landmarks and Par Pari's flags
+   show of nations whose region this page is not in, from one file of its own (REGN_URL, scripts/split-regions.mjs),
+   fetched the first time either asks. regnOf(R) is a region's list, or null until the file is in; the page is then
+   drawn again. A failed load is tried again only 20 seconds on. */
+const REGN_URL=/*REGN_URL*/'',REGN={d:null,p:null,err:0};
+function regnLoad(){
+  if(REGN.d||REGN.p||!REGN_URL||Date.now()-REGN.err<2e4)return;
+  REGN.p=new Promise(ok=>{
+    const end=()=>{let d=null;try{d=window.__edictum.regn;}catch(e){}REGN.p=null;if(d)REGN.d=d;else REGN.err=Date.now();ok();if(d)try{render();}catch(e){}};
+    try{const s=document.createElement('script');s.src=REGN_URL;s.async=true;s.onload=s.onerror=end;document.head.appendChild(s);}catch(e){end();}
+  });
+}
+function regnOf(R){
+  if(R.id==='meridian')return NPCS_MER;if(!R.lz)return R.npcs||[];
+  if(!REGN.d){regnLoad();return null;}
+  return (REGN.d[R.id]||[]).map(([id,name,motto,flag])=>({id,name,motto,flag}));
 }
 /* the names of a region's computer nations, whole or not yet loaded */
 const regNpcNames=R=>R.id==='meridian'?NPCS_MER.map(x=>x.name):Array.isArray(R.npcs)?R.npcs.map(x=>x.name):R.nn||[];
@@ -559,13 +577,13 @@ function southLand(R){return Math.round(SOUTH_LAND*(0.95+0.1*((hash(R.id+':south
    (cols × fr), the one its players lived on until the Southern Reaches; and the grid it has now (cols × rows), the
    same width with rows added below. Any region's, not only this page's: a record of another region is read on this
    page too (the admins' scan of every region checks its seals, refCell). A lazy region seen from elsewhere has no lists
-   of names here, but has both a frontier and Southern Reaches (lz: scripts/split-regions.mjs requires them). */
+   of names here, but says whether it has a frontier and Southern Reaches (lz: 1 both, 2 neither; scripts/split-regions.mjs). */
 function regGrid(R){
   const land=Math.max(0.2,Number(R.geo&&R.geo.land)||0.4),want=REGION_LAND*(Number(R.cap)>0?R.cap/250:1),c=Math.round(Math.sqrt(Math.max(226*142,want/land)*MAP_ASPECT));
   const oc=Math.max(226,c),or=Math.max(142,Math.round(c/MAP_ASPECT));
   let cols=oc,fr=or;
-  if(R.lz||Array.isArray(R.frontier)&&R.frontier.length){const kc=Math.sqrt(FRONT_GROW)*(0.86+0.28*((hash(R.id+':front:g')%1000)/1000));cols=Math.round(oc*kc);fr=Math.round(or*FRONT_GROW/kc);}
-  const rows=R.lz||Array.isArray(R.south)&&R.south.length?fr+SOUTH_GAP+SOUTH_EDGE+Math.round(southLand(R)/(cols*SOUTH_FILL)):fr;
+  if(R.lz===1||Array.isArray(R.frontier)&&R.frontier.length){const kc=Math.sqrt(FRONT_GROW)*(0.86+0.28*((hash(R.id+':front:g')%1000)/1000));cols=Math.round(oc*kc);fr=Math.round(or*FRONT_GROW/kc);}
+  const rows=R.lz===1||Array.isArray(R.south)&&R.south.length?fr+SOUTH_GAP+SOUTH_EDGE+Math.round(southLand(R)/(cols*SOUTH_FILL)):fr;
   return {oc,or,cols,fr,rows};
 }
 const {oc:CHART_COLS,or:CHART_ROWS,cols:MAP_COLS,fr:FRONT_ROWS,rows:MAP_ROWS}=regGrid(REG);

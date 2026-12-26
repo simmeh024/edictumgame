@@ -40,7 +40,7 @@ function adminCouncilView(){
     const mo=M.filter(m=>!m.cl).slice(0,30).map(m=>`<li><p class="adm-tri-h"><span class="chip">${m.k==='edict'?'Edict idea':'Resolution'}</span> <b>${esc(m.ti)}</b> <span class="adm-tri-age">${esc(m.st)} · ${esc(rel(m.t))}</span></p><p class="hint">${esc(m.bn)} of ${rn(m.reg)}</p><p class="adm-quote">${esc(String(m.x||'').slice(0,400))}</p>${wcaRead()?'':`<button class="btn ghost small" data-act="wca-mod" data-v="motion" data-id="${esc(m.id)}"${dis}>Clear its words</button>`}</li>`).join('');
     const ag=(d.agenda||[]).slice(0,30).map(it=>`<li><p class="adm-tri-h"><b>${esc(it.ti)}</b> <span class="adm-tri-age">${esc(rel(it.la))}</span></p><p class="hint">${esc(it.an||'')} of ${rn(it.ar)}${it.cl?' · closed':''}</p>${it.mo?'<p class="hint">Removed.</p>':`<p class="adm-quote">${esc(String(it.x||'').slice(0,400))}</p>${wcaRead()?'':`<button class="btn ghost small" data-act="wca-mod" data-v="post" data-id="${esc(it.id)}"${dis}>Remove the matter</button>`}`}
       ${(it.r||[]).filter(r=>!r.cl).length?`<ul class="wac-rs">${it.r.filter(r=>!r.cl).map(r=>`<li class="wac-r"><b>${esc(r.an||'')}</b>: ${esc(String(r.x||'').slice(0,240))} ${wcaRead()?'':`<button class="btn ghost small" data-act="wca-mod" data-v="reply" data-id="${esc(it.id)}" data-k="${esc(r.k)}"${dis}>Remove</button>`}</li>`).join('')}</ul>`:''}</li>`).join('');
-    body=`<h2 class="h2">Edict ideas waiting${wait.length?` <span class="chip">${wait.length}</span>`:''}</h2>${wait.length?`<ul class="adm-tri">${wait.map(m=>idea(m,true)).join('')}</ul>`:'<p class="hint">No edict idea is waiting.</p>'}
+    body=`<h2 class="h2">Edict ideas waiting${wait.length?` <span class="chip">${wait.length}</span>`:''}</h2>${wait.length?`<ul class="adm-tri">${wait.map(m=>idea(m,true)).join('')}</ul>`:'<p class="hint" data-none="tray">No edict idea is waiting.</p>'}
       ${done.length?`<details class="wac-more"><summary>Decided ideas (${done.length})</summary><ul class="adm-tri">${done.map(m=>idea(m,false)).join('')}</ul></details>`:''}
       <h2 class="h2">The vote for the chair, ${esc(wacMonthName(W.m||WAC_FIRST))}</h2><p class="hint">${W.on?`Open until ${esc(wacUTC(W.close))}. Seats see only how many have voted; you see every ballot.`:`Opens ${esc(wacUTC(W.open))}.`}</p>${ballots}
       ${stms?`<h3 class="help-h3">Statements on the ballot</h3><ul class="adm-tri">${stms}</ul>`:''}
@@ -142,7 +142,7 @@ function mprFitBar(){
   if(MPR.fitW!==window.innerWidth){MPR.fitW=window.innerWidth;if(MPR.fold){MPR.fold=0;redo();}}
   for(let i=0;i<MPR_FOLD.length&&bar&&bar.scrollWidth>bar.clientWidth+1;i++){MPR.fold=(MPR.fold||0)+1;redo();}
 }
-try{document.fonts&&document.fonts.ready.then(()=>{MPR.fitW=0;mprFitBar();});}catch(e){}
+try{fontsIn(()=>{MPR.fitW=0;mprFitBar();});}catch(e){}
 function mprModeBar(){
   const n=S.nation,tools=pgAvailable(n,'map'),cur=mprMode(),cr=landCredits(n),W=mprWar();
   let land=false;try{land=lndHarbours(n).length>0||lndCols(n).length>0||lndList(n).length>0;}catch(e){}
@@ -260,10 +260,11 @@ document.addEventListener('click',e=>{
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.mpr-modes [data-act="mp-mode"]');if(!b)return;S.mprView='';mprSet('view','');setTimeout(()=>mprSet('mode',S.mpMode||''),0);},true);
 
 /* ── the Layers popover: the sheet that was under the map, over it now, closed until asked for; its switches in groups,
-   presets above them, and the key below ── */
+   presets above them, and the key below. Remembered apart from that sheet (data-uxk), which is open under the map until the
+   capital is placed: opened there, it is not to cover the map here ── */
 MAP_CONTROLS.push(()=>mprOn()?`<label class="mig-tog mfx-tog" title="Rings round your capital, cities and colonies for how far they claim, and the sea your boats reach"><input type="checkbox" data-mpr-opt="rings"${mapOpt('mpr-rings',false)?' checked':''}> Reach</label>`:'');
 document.addEventListener('change',e=>{const el=e.target;if(el&&el.dataset&&el.dataset.mprOpt==='rings')setMapOpt('mpr-rings',!!el.checked);});
-document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.id==='ml-sheet'&&mprOn())MPR.layOpen=d.open;},true);
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.id==='ml-sheet'&&d.classList.contains('mpr-layers')&&mprOn())MPR.layOpen=d.open;},true);
 /* a page's "Show on the map" (the Diplomacy lens) opens the Layers with the lens's key */
 document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;if(t.closest('[data-act="dp-lens"]'))MPR.layOpen=true;
   /* the Layers button's own click, at once: the toggle event comes a moment later, and a render in between closed it */
@@ -300,7 +301,7 @@ function mprPreset(v){
 }
 mapLegend=(f=>function(pre){
   let h=f.apply(this,arguments);if(!mprOn())return h;
-  h=h.replace(/<details class="ml-sheet" id="ml-sheet"( open)?>/,`<details class="ml-sheet mpr-layers" id="ml-sheet"${MPR.layOpen?' open':''}>`);
+  h=h.replace(/<details class="ml-sheet" id="ml-sheet"( open)?>/,`<details class="ml-sheet mpr-layers" id="ml-sheet" data-uxk="mpr-layers"${MPR.layOpen?' open':''}>`);
   h=h.replace(/<summary><span class="ml-sh-t">Map layers<\/span><span class="hint">What the map shows, and its key<\/span><\/summary>/,'<summary><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg><span class="ml-sh-t">Layers</span></summary>');
   const a=h.indexOf('<div class="map-legend ml-togs">'),b=a<0?-1:h.indexOf('<details class="ml-key"',a);
   if(a>=0&&b>a){const inner=h.slice(a+'<div class="map-legend ml-togs">'.length,h.lastIndexOf('</div></div>',b));
@@ -656,7 +657,7 @@ function asmLetter(force){
   /* never over a dialog the player is busy in: a <dialog>, or one drawn as a page of its own (aria-modal: a Supply Cache,
      an alliance's charter, a milestone, the More sheet…). Opened over a Supply Cache being filled in, the letter left the
      amounts inert under it, so what was typed went nowhere and Send stayed off (the recruit test on CI, 4 Dec 2026) */
-  if(asmLetterWait()){asmLetterT=setTimeout(()=>asmLetter(force),1500);return false;}
+  if(asmLetterWait()||admHere()){asmLetterT=setTimeout(()=>asmLetter(force),1500);return false;}
   try{localStorage.setItem(key,String(Date.now()));}catch(e){}
   let d=document.getElementById('dl-appt');if(d)d.remove();
   d=document.createElement('dialog');if(typeof d.showModal!=='function')return false;

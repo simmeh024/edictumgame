@@ -144,7 +144,7 @@ try {
   check('“gran” finds the Granary among the buildings', gran.includes('bld:granary'), gran);
   check('and stays short: at most six achievements', gran.filter(v => v.startsWith('ach:')).length <= 6);
   check('an achievement by name', (await items('grand tour')).includes('ach:pass-25'));
-  check('a section of How to play', (await items('migration')).includes('help:mig'));
+  check('a section of How to play, once the guide’s file is in', !!await until(async () => (await items('migration')).includes('help:mig')));
   check('things to do: found a city, holiday, keys', (await items('found a')).includes('do:city') && (await items('holiday')).includes('do:away') && (await items('keyboard')).includes('do:keys'));
   const wait1 = await t.ev(() => { const G = window.__game, X = G.UXP2(), n = G.S.nation, x = G.syncInbox(n, Date.now()).inbox.find(x => !x.pin); return x ? [x.id, X.fill(X.ISSUE_BY_ID[x.id].t, n, x)] : null; });
   check('an edict waiting on the desk, by its title', (await items(wait1[1].slice(0, 12))).includes('edict:' + wait1[0] + '|' + (await t.ev(id => window.__game.syncInbox(window.__game.S.nation, Date.now()).inbox.find(x => x.id === id).at, wait1[0]))), wait1);

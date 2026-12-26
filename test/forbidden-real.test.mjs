@@ -34,7 +34,7 @@ test('the accounts counted for the world’s figures leave the Reach’s out', a
   /* a stand-in for the nations and the rest, which this is not about: gather is handed its database and its way of
      listing accounts (functions/stats.js), so the counting can be read here on its own */
   const empty = { size: 0, docs: [], data: () => ({ count: 0 }) };
-  const q = {}; for (const k of ['collection', 'where', 'select', 'limit', 'orderBy', 'startAfter', 'count', 'aggregate']) q[k] = () => q;
+  const q = {}; for (const k of ['collection', 'where', 'select', 'limit', 'orderBy', 'startAt', 'startAfter', 'endBefore', 'count', 'aggregate']) q[k] = () => q;
   q.get = async () => empty;
   const db = { collection: () => q, doc: () => q, getAll: async () => [] };
   const made = new Date(Date.now() - 3600000).toUTCString();
@@ -71,7 +71,7 @@ test('every job reads (default), and the Discord trigger watches (default) alone
 
 test('the server counts accounts and names regions through the Reach’s own rules', () => {
   const stats = read('functions/stats.js');
-  assert.ok(/import \{ isTestAccount \} from '\.\/db\.js';/.test(stats), 'gather knows a test account');
+  assert.ok(/import \{ isTestAccount \} from '\.\/test-account\.js';/.test(stats), 'gather knows a test account');
   assert.ok(/for \(const u of res\.users\) if \(!isTestAccount\(u\)\) accts\.push/.test(stats), 'and leaves it out of the count');
   const civic = read('functions/civic.js');
   assert.ok(/const ownRegion = reg => inFr\(\)/.test(civic), 'a call’s region is of the caller’s own world');

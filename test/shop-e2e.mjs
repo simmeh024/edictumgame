@@ -340,7 +340,7 @@ check('ten edicts wait on a member’s desk', (await A.evaluate(() => G.S.nation
 await until(async () => { const r = await restGet('nations/' + aUid); return r.status === 200 && r.body.fields.iq && r.body.fields.iq.integerValue === '1'; }, 10000);
 check('the saved nation carries the marker that keeps older builds from cutting the queue', (await restGet('nations/' + aUid)).body.fields.iq?.integerValue === '1');
 await go(A, 'issues');
-check('the Edicts page counts to ten', /10 of 10 on your desk/.test(await txt(A, '.issue-meta')));
+check('the Edicts page counts to ten', /10 of 10 on your desk/.test(await txt(A, '.ed-count')));
 /* the monthly pick */
 await go(A, 'shop');await openClub(A);await click(A, '[data-act="shop-pick"][data-id="p-moire"]');
 check('the monthly pick is kept on the public list', !!(await until(async () => { const r = await restGet('finery/' + aUid); return r.status === 200 && JSON.stringify(r.body).includes('p-moire'); }, 8000)));

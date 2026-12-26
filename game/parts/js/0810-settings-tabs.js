@@ -95,8 +95,8 @@ UX_SETTINGS.push(
 /* ───────── Customise, one section at a time ─────────
    The page's nine sections (CZ_SECS) show one at a time, like Settings' tabs. On a wide screen a list down the side
    names them under the three groups (Identity, Presentation, Money) and says how much of each is held; below 1180px
-   the dock keeps the group tabs and gains a row of section chips. Every section is still drawn and CSS shows the open
-   one (.cz-dock[data-sec]), so a jump from anywhere only has to pick the section (czTabFor, czSecSet). The open
+   the dock keeps the group tabs and gains a row of section chips. Only the open section is on the page (czCut) and drawn
+   in full (czPart); a jump from anywhere only has to pick the section (czTabFor, czSecSet, czSecPaint). The open
    section is remembered (statehood.cz.sec, and the last one of each group) and is in the address as
    #customise/<slug>. Kept at the end so these wrappers sit outside every other wrapper of the view, go and uxOpen. */
 const CZ_SLUG={t:'epithet',e:'flag',a:'arms',y:'symbols',v:'provinces',b:'banner',s:'decrees',z:'finery',c:'currency'};
@@ -134,9 +134,11 @@ function czSubs(present){
 }
 /* around the whole page as drawn (extView: Provinces is added there, after the view itself) */
 extView=(f=>function(v){
-  let h=f.apply(this,arguments);if(v!=='customise'||typeof h!=='string')return h;const i=h.indexOf('<div class="cz-dock');if(i<0)return h;
+  let h=f.apply(this,arguments);if(v!=='customise'||typeof h!=='string'||!h.includes('<div class="cz-dock'))return h;
   const present=new Set(CZ_SECS.map(x=>x[0]).filter(k=>h.includes(`id="cz-sec-${k}"`)));
-  if(!present.has(CZ.sec)){czSecSet(czSecIn(CZ.tab,present));h=h.replace(/data-sec="\w"/,`data-sec="${CZ.sec}"`);}
+  /* the section asked for is not on this page: another one opens, and is drawn in full (only the open one is, czPart) */
+  if(!present.has(CZ.sec)){czSecSet(czSecIn(CZ.tab,present));h=f.apply(this,arguments);}
+  const i=h.indexOf('<div class="cz-dock');
   return h.slice(0,i)+`<div class="cz-lay" id="cz-lay">${czRail(present)}<div class="cz-main">`+h.slice(i).replace('<!--cz-subs-->',czSubs(present))+`</div></div>`;
 })(extView);
 /* only the open section is put on the page. The others (all hidden by CSS) were thousands of elements, mostly SVG,
@@ -660,15 +662,15 @@ czArt=(f=>function(id,n){const u=czU(id);if(!u||!['paper','seal','sign','postmar
 function czStationery(n){
   const c=cz(n),mine=czMine(),has=id=>UNLOCKS[id].src==='free'||mine.has(id),fr=CZ.fresh;
   const U=k=>{const ids=Object.keys(UNLOCKS).filter(id=>UNLOCKS[id].k===k);return ids.filter(has).concat(ids.filter(id=>!has(id)));};
-  const t=(k,id,label)=>czTile(k,id,c[k],!id||has(id),fr.has(id),id?czArt(id,n):'<span class="dm-wax none"></span>',label);
-  return `<section class="cz-sec" id="cz-sec-l"><h2 class="fs-l"><span class="fs-n">IV</span>Stationery</h2><p class="hint fs-hint">How your letters look to the nations you write to: the paper, a wax seal and your signature. Choose “Letter” at the top to see it.</p>
+  const t=(k,id,label)=>czTile(k,id,c[k],!id||has(id),fr.has(id),()=>id?czArt(id,n):'<span class="dm-wax none"></span>',label);
+  return czPart('l',()=>`<section class="cz-sec" id="cz-sec-l"><h2 class="fs-l"><span class="fs-n">IV</span>Stationery</h2><p class="hint fs-hint">How your letters look to the nations you write to: the paper, a wax seal and your signature. Choose “Letter” at the top to see it.</p>
     <h3 class="sub-h">Paper</h3><div class="cz-grid cz-g-lp">${U('paper').filter(id=>UNLOCKS[id].src!=='gov').map(id=>t('lp',id,UNLOCKS[id].n)).join('')}</div>
     <h3 class="sub-h">Papers of your government</h3><p class="hint fs-hint">One for each classification of the Bureau. Your nation earns a paper the first time it is classed that way, and keeps it whatever it becomes later. ${(()=>{const k=govCatsHeld(n).size;return `${esc(n.name)} has been ${k===1?'one classification':k+' of the 27'} so far.`;})()}</p>
     <div class="cz-grid cz-g-lp cz-g-lpg">${U('paper').filter(id=>UNLOCKS[id].src==='gov').map(id=>t('lp',id,UNLOCKS[id].n)).join('')}</div>
     <h3 class="sub-h">Wax seal</h3><div class="cz-grid cz-g-ls">${t('ls','','No seal')}${U('seal').map(id=>t('ls',id,UNLOCKS[id].n)).join('')}</div>
     <h3 class="sub-h">Signature</h3><div class="cz-grid cz-g-lg">${t('lg','','Unsigned')}${U('sign').map(id=>t('lg',id,UNLOCKS[id].n)).join('')}</div>
     ${U('postmark').length?`<h3 class="sub-h">Postage stamp</h3><div class="cz-grid cz-g-lm">${t('lm','','No stamp')}${U('postmark').map(id=>t('lm',id,UNLOCKS[id].n)).join('')}</div>`:''}
-    <p class="hint">Write a letter in <button type="button" class="linkish small" data-act="go" data-v="messages">Messages</button>. Other players see your stationery on the letters you send them.</p></section>`;
+    <p class="hint">Write a letter in <button type="button" class="linkish small" data-act="go" data-v="messages">Messages</button>. Other players see your stationery on the letters you send them.</p></section>`);
 }
 {const base=VIEWS_EXT.customise;VIEWS_EXT.customise=now=>{const h=base(now);if(!S.nation||typeof h!=='string'||h.includes('id="cz-sec-l"'))return h;
   /* the Shop's papers, seals, signatures and stamps among the rest, to try on until held (as Finery shows its pieces) */

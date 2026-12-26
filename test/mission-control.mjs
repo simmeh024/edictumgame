@@ -5,6 +5,7 @@
 //   node test/mission-control.mjs
 // It serves public/ itself, so the game runs in its local mode (no emulators), and drives the nation through the test
 // probe. Screenshots go to test/out/.
+import { vote } from './vote.mjs';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -175,11 +176,11 @@ try {
     const card = await letterOnDesk(u);
     check(`${tag}: the letter from Mission Control is on the desk`, !!card);
     if (!card) continue;
-    const g = await goldOf(p, '.issue-card.mc-card');
+    const g = await goldOf(p, '.issue-item.mc-item');
     check(`${tag}: a 2 px gold border all round the card`, allGold(g), g);
     check(`${tag}: labelled Mission Control without needing colour`, await p.evaluate(() => /Mission Control · Letter I of XIV/.test(document.querySelector('.issue-card.mc-card .mc-tag').textContent)));
     /* ordinary: neither Mission Control's nor research's gold-bordered edicts (the scientists' petition also comes at 60 enacted edicts) */
-    check(`${tag}: ordinary cards keep their own border`, await p.evaluate(() => { const c = [...document.querySelectorAll('.issue-card:not(.mc-card)')].find(b => !b.querySelector('.rsx-tag')); return !c || getComputedStyle(c).borderTopWidth === '1px'; }));
+    check(`${tag}: ordinary cards have no gold round them`, await p.evaluate(() => [...document.querySelectorAll('.issue-item')].filter(li => !li.querySelector('.mc-tag,.rsx-tag')).every(li => getComputedStyle(li).borderTopWidth !== '2px')));
     check(`${tag}: no sideways scrolling`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     await card.focus(); await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Tab');
     check(`${tag}: the focus ring is still there`, await p.evaluate(() => { const e = document.activeElement; return e && e.classList.contains('mc-card') && getComputedStyle(e).outlineStyle !== 'none' && getComputedStyle(e).outlineWidth !== '0px'; }));
@@ -189,7 +190,7 @@ try {
     check(`${tag}: the opened letter has the same gold border`, allGold(g2), g2);
     check(`${tag}: Dr. Okafor’s letter, with the test flight that already flew`, await p.evaluate(() => { const t = document.querySelector('.mc-letter').innerText; return /Okafor/.test(t) && /Fisheries/.test(t) && /camera test/.test(t); }));
     await p.screenshot({ path: path.join(OUT, `mission-control-letter-${tag}.png`) });
-    await p.click('[data-act="answer"][data-id="mc-1"][data-o="0"]');
+    await vote(p, 'mc-1', 0);
     await until(() => p.$('.paper.result.mc-paper'));
     check(`${tag}: the answer: gold border, and what came of it from Mission Control`, allGold(await goldOf(p, '.paper.result.mc-paper')) && await p.evaluate(() => !!document.querySelector('.mc-out p')));
     check(`${tag}: the sponsor is recorded`, await p.evaluate(() => { const r = window.__game.S.nation.mc.c[0]; return r && r.o === 0 && !!r.sn; }));

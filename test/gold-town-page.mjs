@@ -50,9 +50,16 @@ try {
   await page.click('text=Settle by the sea'); await until(() => page.evaluate(() => (window.__game.S.nation.cities || []).length > 0), 8000);
   const recov = await page.$('[data-ed="recovery-saved"]'); if (recov) await recov.click().catch(() => {});
 
-  /* a deposit nobody holds, at least 5 hexes from any city; the capital moved 6 hexes from it, and its hex claimed */
-  const pick = await page.evaluate(() => { const P = window.EDICTUM_PROBE.GOLDTOWN, T = P.territory(), now = Date.now();
-    const L = P.goldDeposits(now).filter(d => T.owner[d.c] < 0 && d.e - now > 3 * 864e5); return L[0] || null; });
+  /* a deposit nobody holds, at least 5 hexes from any city; the capital moved 6 hexes from it, and its hex claimed. The
+     deposits come and go by the clock, so of those the one that suits all that follows, whatever the date: struck more than
+     a day and a half ago (a day's digging), another within 60 hexes (the second, which must be in reach of the capital), and
+     the most time to spare for the move: the town only sets off for gold it reaches before it runs out, an hour a hex, and
+     the first of the list was 135 hexes from the worked-out one with 134 hours left (CI, 25 Dec 2026) */
+  const pick = await page.evaluate(() => { const P = window.EDICTUM_PROBE.GOLDTOWN, T = P.territory(), now = Date.now(), H = 36e5, free = P.goldDeposits(now).filter(d => T.owner[d.c] < 0), old = [];
+    for (let k = 0; k < 12; k++) { const d = P.gdLaneAt(k, now), p = d && d.g > 0 && P.gdLaneAt(k, d.a - 1); if (p && p.e < now - H && now - p.a < 40 * 24 * H && T.owner[p.c] < 0) old.push(p); }
+    const spare = d => (d.e - now) / H - Math.min(...old.map(p => P.hexDist(p.c, d.c)).filter(k => k > 12));/* further than the land round the capital */
+    const near = d => free.some(q => q.c !== d.c && q.e - now > 24 * H && P.hexDist(q.c, d.c) <= 60);
+    return free.filter(d => d.e - now > 72 * H && now - d.a > 36 * H && near(d)).sort((a, b) => spare(b) - spare(a))[0] || null; });
   check('a deposit on land nobody holds', !!pick);
   const COLS = await page.evaluate(() => window.EDICTUM_PROBE.GOLD.MAP.COLS);
   const home = await page.evaluate(([c]) => { const M = window.EDICTUM_PROBE.GOLD.MAP, P = window.EDICTUM_PROBE.GOLDTOWN, Q = window.EDICTUM_PROBE.GOLD; for (let j = 0; j < M.N; j++) if (M.T[j] >= 2 && P.hexDist(j, c) === 6 && !Q.gdNear(j, Date.now()).some(([d]) => d.c === c)) return j; return -1; }, [pick.c]);

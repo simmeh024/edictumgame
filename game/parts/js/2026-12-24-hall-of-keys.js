@@ -54,7 +54,7 @@ function ckOptNote(o,n,x){
   if(!x||!n||!ckKeeps(x.id,o))return '';const k=cqHeld(n),m=cqCap(n);
   return k>=m?`No room: you hold ${k} of ${m} captured cities. ${ckAdvice(n)} Until then this edict waits.`:`Your captured cities: ${k} of ${m}, ${k+1} with this one.`;
 }
-gmbOdds=(f=>function(o,n,x){const h=f.apply(this,arguments);try{const t=ckOptNote(o,n||S.nation,x);if(t)return h+`<p class="hint pp-opt ck-opt">${esc(t)}</p>`;}catch(e){}return h;})(gmbOdds);
+gmbOdds=(f=>function(o,n,x){const h=f.apply(this,arguments);try{const t=ckOptNote(o,n||S.nation,x);if(t)return h+`<p class="hint people-note ck-opt">${esc(t)}</p>`;}catch(e){}return h;})(gmbOdds);
 answer=(f=>function(id,o,how){
   const is=S.nation&&!(how&&how.cab)?ISSUE_BY_ID[id]:null;
   if(is&&ckKeeps(id,is.o&&is.o[o])){const full=cqFull(S.nation);if(full){toast(full+' The edict stays on your desk.');return;}}
@@ -163,7 +163,7 @@ function ckHelp(){
       <h3 class="help-h3">Where to see it</h3>
       <p>The Cities page, the war office, the attack panel and the edict about each captured city say how many you hold and how many you may.</p>`;
 }
-HELP_EXT.push({k:'captured',t:'Captured cities',body:ckHelp});
+HELP_EXT.push({k:'captured',t:'Captured cities',body:n=>ckHelp(n)});
 {const c=HELP_CH.find(x=>x[0]==='econ');if(c&&!c[2].includes('captured')){const i=c[2].indexOf('cities');c[2].splice(i<0?c[2].length:i+1,0,'captured');}}
 HELP_SUM.captured=()=>`Every nation may hold ${CQ_MAX} captured cities, and up to ${CQ_HARD} with a ${BUILDINGS[CK_K].n}.`;
 
