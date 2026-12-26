@@ -331,26 +331,72 @@ async function renFinish(clash){
 document.addEventListener('submit',e=>{if(e.target.id!=='ren-form')return;e.preventDefault();const i=document.getElementById('ren-name');renSubmit(i?i.value:REN.val);});
 document.addEventListener('input',e=>{if(e.target.id==='ren-name')REN.val=e.target.value;});
 /*@lazy staff*/
+/* the Overview's last figures, kept on this device so the page opens on them: counts alone, never a report, a ban or a
+   nation's name */
+const ADM_KEPT='edictum.adm.figures',ADM_FIGS=['all','active','week','today','live','space','help'];
+function admKept(){
+  try{const k=JSON.parse(localStorage.getItem(ADM_KEPT)||'null'),n=v=>Number.isFinite(v)?v:null;if(!k||!(k.at>0)||k.at>Date.now())return null;
+    const d={at:k.at,regs:REGIONS.map(R=>{const r=(k.regs||{})[R.id]||[];return {R,active:n(r[0]),today:n(r[1]),posts:n(r[2])};})};
+    for(const f of ADM_FIGS)d[f]=n(k[f]);return d;}catch(e){return null;}
+}
+function admKeep(d){
+  try{const k={at:Date.now(),regs:Object.fromEntries(d.regs.map(r=>[r.R.id,[r.active,r.today,r.posts]]))};for(const f of ADM_FIGS)k[f]=d[f];
+    localStorage.setItem(ADM_KEPT,JSON.stringify(k));}catch(e){}
+}
+/* the two figures the portal's menu shows: the reports, and the help queries to answer (the open tickets, less those waiting
+   for the player: functions/support.js keeps w only on open ones) */
+const admGetHelp=()=>{const c=w=>S.db.count('support',w).catch(()=>null);
+  return Promise.all([c([['st','==','open']]),c([['w','==','p']])]).then(([open,waiting])=>open==null?null:Math.max(0,open-(waiting||0)));};
+/* an ambassador reads their own region's reports through the console (functions/admin.js, ambReports, 18 Dec 2026) */
+const admGetReports=()=>portalRole()==='amb'?adminRequest({op:'ambReports'}).then(d=>d.reports,()=>null)
+  :S.db.collection('reports').orderBy('t','desc').limit(100).get().then(qs=>qs.docs.map(d=>{const x=d.data()||{};return Object.assign({},x,{id:d.id,t:x.t&&typeof x.t.toMillis==='function'?x.t.toMillis():Number(x.t)||0});}),()=>null);
+const admPut=o=>{ADM.d=Object.assign({regs:REGIONS.map(R=>({R,active:null,today:null,posts:null}))},ADM.d,o);};
+const admGetBans=()=>S.db.collection('bans').orderBy('t','desc').limit(200).get().then(qs=>qs.docs.map(d=>Object.assign({id:d.id},d.data())),()=>null);
+/* The reports, say, may be asked for again while an earlier question is still out. Each question takes a number, and an
+   answer is let go when a later question's is on the page already. True: it was put there. */
+const admTake=k=>{const n=ADM.n=(ADM.n||0)+1,got=ADM.got=ADM.got||{};return v=>{if(n<(got[k]||0))return false;got[k]=n;admPut({[k]:v});return true;};};
+/* The pages that show a report or a ban are drawn again; any other keeps what is being written there, and only its menu's
+   figures change (admNavCounts). */
+const ADM_SHOWS=ADM_PAGES.concat('admin-triage','admin-bugs'),admShowNew=()=>{if(ADM_SHOWS.includes(S.view))render();else admNavCounts();};
+const ADM_GET={help:admGetHelp,reports:admGetReports,bans:admGetBans};
+const admAsk=(...ks)=>{admOpenKept();for(const k of ks){const take=admTake(k);ADM_GET[k]().then(v=>{if(take(v))admShowNew();});}};
+const admOpenKept=()=>{if(!ADM.d){const k=admKept();if(k){ADM.d=k;ADM.at=k.at;}}};
+/* entering the portal on another page than the Overview asks for those two alone (26 December 2026: it sent all the
+   Overview's counts, which the page that opened had to share the connection with). They are drawn when they come: by then
+   the page may be Reports, which was drawn with the last visit's list if a full load was under a minute old */
+function admMenuLoad(){
+  if(!S.db||typeof S.db.count!=='function')return;
+  admAsk('help','reports');
+}
+/* bans come with a full load alone: without them the figures are the kept ones or the menu's two, whatever their time */
 function admLoad(force){
-  if(!S.db||typeof S.db.count!=='function'||ADM.busy||(!force&&ADM.d&&Date.now()-ADM.at<6e4))return;
+  if(!S.db||typeof S.db.count!=='function')return;
+  /* a ticket closed or a player banned while the figures are still coming in: what was asked before that does not know it */
+  if(ADM.busy){if(force)admAsk('help','reports','bans');return;}
+  if(!force&&ADM.d&&'bans' in ADM.d&&Date.now()-ADM.at<6e4)return;
   ADM.busy=true;ADM.err='';
+  /* Every figure goes on the page as it comes in (26 December 2026: the page sends some 120 requests, and showed nothing
+     until the slowest of them had answered). Until then it shows the last ones this device saw (admKept), or – for one it
+     never had. reports and bans are undefined until they have been asked for, null when they could not be read. */
+  admOpenKept();
   const now=Date.now(),c=(p,w)=>S.db.count(p,w||[]).catch(()=>null),since=t=>[['t','>',now-t]];
+  /* the first ones at once, then at most three times a second: drawing the page takes time from the answers still to come */
+  let drawing=0,wait=50;
+  const draw=()=>{if(!drawing)drawing=setTimeout(()=>{drawing=0;wait=350;if(ADM.busy&&ADM_PAGES.includes(S.view))render();},wait);};
+  const put=o=>{admPut(o);draw();};
+  /* one that never answers counts as failed after 25 seconds: it would leave the page refreshing, and Refresh dead, for good */
+  const inTime=(p,v)=>Promise.race([p,new Promise(ok=>setTimeout(()=>ok(v),25e3))]),fig=(k,p)=>{const take=admTake(k);return inTime(p,null).then(v=>{if(take(v))draw();});};
   Promise.all([
-    c('summaries'),c('summaries',since(DORM_MS)),c('summaries',since(7*DAY)),c('summaries',since(DAY)),c('summaries',since(15*60000)),c('space'),
-    Promise.all(REGIONS.map(R=>Promise.all([sumActive(R.id,now-DORM_MS),c('summaries',[['reg','==',R.id],['t','>',now-DAY]]),c('boards/'+R.id+'/posts')]))),
-    S.db.collection('summaries').orderBy('pop','desc').limit(10).get().then(qs=>qs.docs.map(d=>Object.assign({id:d.id},d.data())),()=>null),
-    /* an ambassador reads their own region's reports through the console (functions/admin.js, ambReports, 18 Dec 2026) */
-    portalRole()==='amb'?adminRequest({op:'ambReports'}).then(d=>d.reports,()=>null)
-    :S.db.collection('reports').orderBy('t','desc').limit(100).get().then(qs=>qs.docs.map(d=>{const x=d.data()||{};return Object.assign({},x,{id:d.id,t:x.t&&typeof x.t.toMillis==='function'?x.t.toMillis():Number(x.t)||0});}),()=>null),
-    S.db.collection('bans').orderBy('t','desc').limit(200).get().then(qs=>qs.docs.map(d=>Object.assign({id:d.id},d.data())),()=>null),
-    c('support',[['st','==','open']]),c('support',[['w','==','p']])
-  ]).then(([all,active,week,today,live,space,regs,top,reports,bans,open,waiting])=>{
-    /* help queries to answer: the open tickets, less those waiting for the player (functions/support.js keeps w only on open ones) */
-    const help=open==null?null:Math.max(0,open-(waiting||0));
-    /* active in 250 days: the regions' counts, which count a holiday as activity */
-    if(regs.every(r=>r[0]!=null))active=regs.reduce((t,r)=>t+r[0],0);
-    ADM.d={all,active,week,today,live,space,top,reports,bans,help,regs:REGIONS.map((R,i)=>({R,active:regs[i][0],today:regs[i][1],posts:regs[i][2]}))};
-    if(all==null&&active==null)ADM.err='The figures could not be loaded. Try again in a moment.';
+    fig('all',c('summaries')),fig('week',c('summaries',since(7*DAY))),fig('today',c('summaries',since(DAY))),fig('live',c('summaries',since(15*60000))),fig('space',c('space')),
+    fig('help',admGetHelp()),fig('reports',admGetReports()),
+    fig('bans',admGetBans()),
+    fig('top',S.db.collection('summaries').orderBy('pop','desc').limit(10).get().then(qs=>qs.docs.map(d=>Object.assign({id:d.id},d.data())),()=>null)),
+    /* active: the regions' counts, which count a holiday as activity; the plain count when one of them failed */
+    Promise.all([inTime(c('summaries',since(DORM_MS)),null),Promise.all(REGIONS.map(R=>Promise.all([sumActive(R.id,now-DORM_MS),c('summaries',[['reg','==',R.id],['t','>',now-DAY]]),c('boards/'+R.id+'/posts')].map(p=>inTime(p,null)))))])
+      .then(([active,regs])=>put({active:regs.every(r=>r[0]!=null)?regs.reduce((t,r)=>t+r[0],0):active,regs:REGIONS.map((R,i)=>({R,active:regs[i][0],today:regs[i][1],posts:regs[i][2]}))}))
+  ]).then(()=>{
+    if(ADM.d.all==null&&ADM.d.active==null)ADM.err='The figures could not be loaded. Try again in a moment.';
+    else admKeep(ADM.d);
     ADM.at=Date.now();ADM.busy=false;if(ADM_PAGES.includes(S.view))render();
   },()=>{ADM.busy=false;ADM.err='The figures could not be loaded. Try again in a moment.';if(ADM_PAGES.includes(S.view))render();});
 }
@@ -393,6 +439,7 @@ const admRepThing=r=>{const p=r.post||'';return /^news:/.test(p)?'news comment':
    keys below work the open case (admKeys), and every action still asks first — one stray click used to remove a post
    or hide a nation at once. */
 function admReports(list){
+  if(list===undefined)return `<h2 class="h2">Report queue</h2>${admSkel(3)}`;/* still being read */
   const n=list?list.length:0,now=Date.now();admRepFlags(list);
   const groups=[],by=new Map();
   for(const r of list||[]){const k=r.target||r.id;let g=by.get(k);if(!g){g={target:k,name:r.name,reg:r.reg,rows:[],old:0};by.set(k,g);groups.push(g);}
@@ -430,7 +477,7 @@ function admHidden(){
     `<ul class="adm-reps">${ids.map(id=>{const m=S.mod[id];return `<li class="adm-rep"><p class="adm-rep-h"><b>${esc(m.name||id)}</b>${m.t?` · hidden ${esc(rel(m.t))}`:''}${m.rename?' · until its player chooses a new name':''}</p>${m.note?`<p class="hint">${esc(m.note)}</p>`:''}<div class="row"><button class="btn ghost small" data-act="adm-unhide" data-id="${esc(id)}">Unhide</button><button class="btn ghost small" data-act="admin-inspect" data-id="${esc(id)}">Inspect player</button></div></li>`;}).join('')}</ul>`}`;
 }
 function admBanned(list){
-  return `<h2 class="h2">Banned players</h2>${list==null?'<p class="err">The bans could not be loaded.</p>':!list.length?(S.view==='admin'?'<p class="hint">None. ':'<p class="hint" data-none="shield">Nobody is banned. ')+'A banned account cannot save a nation, post or report; it is told why.</p>':
+  return `<h2 class="h2">Banned players</h2>${list===undefined?admSkel(3):list==null?'<p class="err">The bans could not be loaded.</p>':!list.length?(S.view==='admin'?'<p class="hint">None. ':'<p class="hint" data-none="shield">Nobody is banned. ')+'A banned account cannot save a nation, post or report; it is told why.</p>':
     `<ul class="adm-reps">${list.map(b=>`<li class="adm-rep"><p class="adm-rep-h"><b>${esc(b.name||'A player')}</b> · player ID <code>${esc(b.id)}</code>${b.t?` · banned ${esc(rel(Number(b.t)))}`:''}</p>${b.note?`<p class="hint">${esc(b.note)}</p>`:''}<div class="row"><button class="btn ghost small" data-act="adm-unban" data-id="${esc(b.id)}">Unban</button><button class="btn ghost small" data-act="admin-inspect" data-id="${esc(b.id)}">Inspect player</button></div></li>`).join('')}</ul>`}`;
 }
 /* removing a nation: its posts everywhere, its records, and word to its owner's browser (mod/<uid>.removed) */

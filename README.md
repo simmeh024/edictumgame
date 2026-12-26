@@ -1630,9 +1630,9 @@ for current figures; at the time of writing:
   battles than readiness allows. Building it on each deploy stores a container image in Artifact
   Registry; the clean-up policy (Owner setup, step 5) keeps that to a few cents a month.
 - **Warm instances** (`functions/warm.js`, since 11 December 2026). Deploy keeps one instance each of `civic`,
-  `accounts` and the referee running on the live project, so the first call after a quiet spell or a deploy does not
-  wait for a new instance to start. At Cloud Run's idle rate that is about $10 a month each for `civic` and the referee
-  and about $3 for `accounts`: about $23 a month in all, within the project's budget cap of 1,000 MXN (set 11 December
+  `accounts`, the referee and (since 26 December 2026) `adminConsole` running on the live project, so the first call after a quiet spell or a deploy does not
+  wait for a new instance to start. At Cloud Run's idle rate that is about $10 a month each for `civic`, the
+  referee and `adminConsole`, and about $3 for `accounts`: about $33 a month in all, within the project's budget cap of 1,000 MXN (set 11 December
   2026). Set the repository variable `WARM_INSTANCES` to `off` (Settings ›
   Secrets and variables › Actions › Variables) and the next deploy turns them off. Previews and the emulators never
   keep one.

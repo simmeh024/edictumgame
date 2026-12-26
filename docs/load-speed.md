@@ -297,6 +297,36 @@ Measured on the live build with a small new nation: a returning player's start d
 
 `test/firestore-quick.test.mjs` holds both.
 
+## Four admin pages open sooner (26 December 2026)
+
+The Overview, Statistics, Shop statistics and Bug reports were slow for the admins. Each waited for all of its answers
+before it showed any, and Statistics and Shop for a count of every nation and account.
+
+- **Statistics** opens on the last count. Each finished count is kept as the page shows it, deflated, in
+  `statsKept/world` and `statsKept/<region>` (`functions/stats-kept.js`; about 73 KB for the world with 590 nations). The
+  page reads its copy straight from Firestore (admins and moderators, one document at a time), shows it with its time,
+  and counts again behind it when the copy is older than ten minutes. The nightly job (`jobs/stats`) keeps a copy for the
+  world and every region, so a deleted account is gone from the copies within a day. A copy an older or newer build
+  cannot draw gives way to a count. The count itself reads nations (four runs by id), accounts and the rest at the same
+  time.
+- **The nightly job had stopped.** From 10 to 26 December 2026 it recorded no day: `functions/stats.js` read one small
+  check from `db.js`, which needs the Admin SDK, and the job has only the packages of `jobs/stats`. GitHub showed the
+  runs green, because the job's output goes through `tee`. The check is now in `functions/test-account.js`, the workflow
+  step fails when the job does, and a test walks every job's imports. The missing days cannot be counted afterwards.
+- **Shop statistics** counts no world any more. It needed only when the buyers' nations were founded and how many edicts
+  they had decided: that is kept in `statsEngage/founded` with each count, and a buyer it does not know is read alone.
+  All its reads go out together, and the ECB gets 1.5 s instead of 6 s when there are older rates to show.
+- **Overview** sends the same questions but shows each figure as it comes in. The counts of the last visit are kept on
+  the device (`edictum.adm.figures`: numbers only, no names, reports or bans) and show first, with their time.
+- **Entering the portal on another page** sent all of the Overview's counts too, for the two figures the menu shows
+  (reports and help queries). It asks for those two alone now (`admMenuLoad`): 3 reads instead of about 120.
+  Their answers are drawn when they come (`admShowNew`), because by then the page may be Reports, drawn with the last
+  visit's list. Each question has a number (`admTake`), so an older answer never replaces a newer one.
+- **The admin console stays awake** (`functions/warm.js`): one instance of `adminConsole` is kept running, as for `civic`,
+  `accounts` and the referee, so the first question after a quiet spell does not wait two to three seconds for a start.
+- **Bug reports** keeps its list while you are elsewhere in the portal and reads it again behind it. Staff notes are read
+  thirty reports at a time, not one by one, and the real reports no longer wait for the Forbidden Reach's database.
+
 ## Lazy pages
 
 The pattern, with its rules, is in [docs/game-source.md › Lazy pages](game-source.md#lazy-pages-code-fetched-when-its-page-is-first-opened).
@@ -333,6 +363,9 @@ game.js −89.9 KB, app.css −6.6 KB.
 - `test/load-speed.mjs`: a returning page takes the kept rivers, and the noted fonts are in before the game draws.
 - `test/startup-e2e.mjs`: the files in loading order, one map file per region, the SDK without re2js, and a page
   loading its own region's map alone.
+- `test/admin-speed.test.mjs`: the four admin pages above: every nation read once whatever its id, the kept count and who
+  reads it, the page on an old, fresh, missing or damaged copy, the Overview's figures one by one and what stays on the
+  device, and the bug desk's list. The server's side is in `test/admin.test.mjs`, the rule in `test/rules.test.mjs`.
 - `test/first-paint.test.mjs`: the margin, the verdict on one to three rounds, what chance explains (a figure in two
   groups, as CI measured it) and what it does not, `speed-ok`, too few runs, and the workflow (labels, cache key, both
   builds).

@@ -4,13 +4,30 @@
    every nation's save and every sign-in account (and keeps the count ten minutes), and jobs/stats records the headline
    figures every night for the daily history. Charts are plain HTML in the theme's colours: one series each, every value
    in the game's own tooltip on hover (data-tip), the latest under the chart, and all of them as a table too. */
-const ADMST={reg:'',d:{},busy:false,err:'',exp:'',expMsg:''};
+/* on: the regions being loaded or counted now ('' the world); busy says it of the one on the page */
+const ADMST={reg:'',d:{},on:{},get busy(){return !!this.on[this.reg];},err:'',exp:'',expMsg:''};
 const ST_FEAT={settled:'Settled a capital',land:'Claimed land',build:'Has a building',cities:'Has two cities or more',trade:'In a trade deal',explore:'Explored a site',alliance:'In an alliance',war:'At war',letters:'Wrote to another nation',assembly:'Took part in the Assembly',games:'Entered an event at the Games',covert:'Ran a covert operation',desk:'Cleared a daily desk',space:'On the Moon, Mars or the belt',moved:'Moved to another region',holiday:'On holiday now',access:'Uses an accessibility setting'};
+/* The last count, as the server keeps it (functions/stats-kept.js: statsKept/<region>, deflated): the page opens on it at
+   once instead of waiting for every nation to be read (26 December 2026). last marks such a copy. Null when there is none,
+   or when this build could not draw it (ADMST.skip): then the page waits for a count, as it always did. */
+async function stKept(reg){
+  if((ADMST.skip||{})[reg])return null;
+  try{const s=await S.db.doc('statsKept/'+(reg||'world')).get(),z=s.exists&&(s.data()||{}).z;
+    const d=z?JSON.parse(new TextDecoder().decode(self.edictumInflate(z.toUint8Array()))):null;
+    return d&&Array.isArray(d.days)&&d.at<=Date.now()+6e4?Object.assign(d,{last:true}):null;}
+  catch(e){return null;}
+}
+/* a kept copy is counted again behind the page once it is over ten minutes old; a moderator, who never starts a count, has
+   it for a day */
+const stOld=d=>!!(d&&d.last)&&Date.now()-d.at>(stAdmin()?6e5:DAY);
 async function stLoad(refresh){
-  if(ADMST.busy)return;const reg=ADMST.reg;ADMST.busy=true;ADMST.err='';render();
-  try{const d=await adminRequest({op:'stats',reg,refresh:!!refresh});if(refresh){ADMST.d={};ADMST.natD={};}ADMST.d[reg]=d;}
-  catch(e){ADMST.err=e.message||'The statistics could not be counted.';}
-  finally{ADMST.busy=false;if(S.view==='admin-stats')render();}
+  const reg=ADMST.reg;if(ADMST.on[reg])return;ADMST.on[reg]=true;ADMST.err='';render();
+  try{
+    let d=refresh?null:ADMST.d[reg]||await stKept(reg);
+    if(d){ADMST.d[reg]=d;if(stOld(d)&&S.view==='admin-stats')render();}
+    if(!d||stOld(d)){d=await adminRequest({op:'stats',reg,refresh:!!refresh});if(refresh){ADMST.d={};ADMST.natD={};}ADMST.d[reg]=d;}
+  }catch(e){if(ADMST.reg===reg)ADMST.err=e.message||'The statistics could not be counted.';}
+  finally{ADMST.on[reg]=false;if(S.view==='admin-stats')render();}
 }
 const stN=v=>v==null?'–':numFmt(Number(v),'en-GB',0,1);
 const stPc=(k,of)=>of?Math.round(k/of*100)+'%':'–';
@@ -294,7 +311,7 @@ async function stExport(){
 /*@lazy-view*/
 function adminStatsView(){
   const reg=ADMST.reg,d=ADMST.d[reg],all=!reg,where=all?'every region':regName(reg);
-  if(!d&&!ADMST.busy&&!ADMST.err)setTimeout(()=>stLoad(false),0);
+  if((!d||stOld(d))&&!ADMST.busy&&!ADMST.err)setTimeout(()=>stLoad(false),0);
   const kpi=(v,l)=>`<div class="adm-kpi"><b>${typeof v==='string'?v:stN(v)}</b><span>${l}</span></div>`;
   const sec=(t,hint,body)=>`<section class="adst-sec"><h2 class="h2">${t}</h2>${hint?`<p class="hint">${hint}</p>`:''}${body}</section>`;
   let body='';
@@ -347,13 +364,16 @@ function adminStatsView(){
       regions:()=>`${d.more?sec(all?'Regions and social':'Region and social','',stSocial(d)):''}${all?sec('Regions','Choose a region to see its figures and its nations.',stRegions(d)):''}`,
       ops:()=>d.more?sec('Operations','Save health, pages, bug reports and support.',stOps(d)):'<p class="hint">Refresh to see the operations figures.</p>',
     };
-    body=`${stTabBar(tab)}<div class="adst-panel" role="tabpanel" id="adst-p-${tab}" aria-labelledby="adst-t-${tab}">${T[tab]()}</div>`;
+    let panel='';
+    /* a copy kept before a deploy may lack a figure this build draws: then it goes, and the page waits for the count */
+    try{panel=T[tab]();}catch(e){if(!d.last)throw e;delete ADMST.d[reg];(ADMST.skip=ADMST.skip||{})[reg]=true;if(!ADMST.busy)setTimeout(()=>stLoad(false),0);}
+    if(panel)body=`${stTabBar(tab)}<div class="adst-panel" role="tabpanel" id="adst-p-${tab}" aria-labelledby="adst-t-${tab}">${panel}</div>`;
   }
   return admShell('admin-stats',`<p class="eyebrow">Admin portal</p><h1 class="display">Statistics</h1>
     <p class="lede">How players use Edictum in ${esc(where)}: counted on the server from every nation’s save and every sign-in account, and kept for ten minutes.</p>
     <div class="adst-pick"><div class="field"><label for="st-reg">Region</label><select class="input" id="st-reg"><option value="">All regions</option>${REGIONS.slice().sort((a,b)=>a.name<b.name?-1:1).map(r=>`<option value="${r.id}"${reg===r.id?' selected':''}>${esc(r.name)}</option>`).join('')}</select></div>${reg?`<button type="button" class="btn ghost" data-act="st-reg" data-v="">Back to all regions</button>${obsRegionBtn(reg,'btn')}`:''}${stAdmin()?`<button type="button" class="btn" data-act="st-export"${ADMST.exp?' disabled':''}>${ADMST.exp?'Exporting…':'Export everything'}</button>`:''}</div>
     ${ADMST.exp||ADMST.expMsg?`<p class="hint" role="status">${esc(ADMST.exp||ADMST.expMsg)}${ADMST.exp?'':' One JSON file with every figure, every region, every nation and the shop, with a glossary: ready for a spreadsheet or an AI to analyse.'}</p>`:''}
-    ${ADMST.busy?`<p class="hint" role="status">Counting every nation${all?'':' in '+esc(regName(reg))}…</p>`:''}${ADMST.err?`<p class="err" role="alert">${esc(ADMST.err)} <button type="button" class="linkish" data-act="st-retry">Try again</button></p>`:''}${body}`);
+    ${ADMST.busy?`<p class="hint" role="status">${body?`These figures are from ${esc(rel(d.at))}. Every nation is being counted again…`:`Counting every nation${all?'':' in '+esc(regName(reg))}…`}</p>`:''}${ADMST.err?`<p class="err" role="alert">${esc(ADMST.err)} <button type="button" class="linkish" data-act="st-retry">Try again</button></p>`:''}${body}`);
 }
 function stPick(reg){ADMST.reg=REG_BY_ID[reg]?reg:'';ADMST.err='';ADIN.fun=null;ADMST.nat='';if(!ADMST.d[ADMST.reg])stLoad(false);else render();const m=document.getElementById('adm-main');if(m)m.focus({preventScroll:true});window.scrollTo(0,0);}
 document.addEventListener('change',e=>{if(e.target.id==='st-reg'&&portalOk('admin-stats'))stPick(e.target.value);});

@@ -604,17 +604,20 @@ async function bgDelete(id){
    Reach's colour. They are read and answered in the Reach's own
    database (src/shim.js, bugFs): their status, the note, the letter that tells the tester, the conversation and
    the picture all stay in there, and confirming one lists it on the Reach's own known bugs, never the public one. */
-const BGA={busy:false,err:'',frErr:'',list:null,more:false,moreReal:false,moreFr:false,act:'',ask:'',dr:{},img:{},seen:0,n:null};
+/* old: the list is from an earlier visit, shown while it is read again */
+const BGA={busy:false,err:'',frErr:'',list:null,old:false,more:false,moreReal:false,moreFr:false,act:'',ask:'',dr:{},img:{},seen:0,n:null};
 const bgaFr=b=>!!(b&&(b.fr||/^FR-VIT-/.test(String(b.id||''))));
 function bgaLoad(more){
-  if(BGA.busy)return;BGA.busy=true;BGA.err='';
-  const none={items:[],more:false};
+  if(BGA.busy)return;BGA.busy=true;BGA.err='';BGA.old=false;
+  const none={items:[],more:false},notes=(a,items)=>a.staffAll(items.map(b=>b.id)).then(m=>{for(const b of items)b.staff=m[b.id]||{};});
   bgApi().then(async a=>{if(!a)throw new Error('offline');
     /* the Reach's own page of reports beside the real one: a Reach that cannot be read leaves the real ones listed */
-    const [real,fr]=await Promise.all([more&&!BGA.moreReal?none:a.list(!!more),
-      more&&!BGA.moreFr?none:Promise.resolve(a.list(!!more,'fr')).catch(()=>({items:[],more:BGA.moreFr,err:true}))]);
-    const items=real.items.concat(fr.items);
-    await Promise.all(items.map(async b=>{try{b.staff=await a.staffGet(b.id);}catch(e){if(!bgaFr(b))throw e;b.staff={};}}));
+    const reach=more&&!BGA.moreFr?none:Promise.resolve(a.list(!!more,'fr')).then(async p=>{await notes(a,p.items).catch(()=>{for(const b of p.items)b.staff={};});return p;}).catch(()=>({items:[],more:BGA.moreFr,err:true}));
+    const real=more&&!BGA.moreReal?none:await a.list(!!more);
+    await notes(a,real.items);
+    /* a first list shows as soon as the real ones are in: the Reach is a second database, which opens its own connection */
+    if(!more&&!BGA.list){BGA.list=real.items;if(ADM_VIEWS.includes(S.view))render();}
+    const fr=await reach,items=real.items.concat(fr.items);
     return {items,moreReal:real.more,moreFr:fr.more,frErr:!!fr.err};
   }).then(page=>{if(!more)BGA.at=Date.now();BGA.list=more?(BGA.list||[]).concat(page.items):page.items;BGA.moreReal=page.moreReal;BGA.moreFr=page.moreFr;BGA.more=page.moreReal||page.moreFr;
     BGA.frErr=page.frErr?'The Forbidden Reach’s reports could not be loaded just now.':'';BGA.busy=false;if(!BGA.more&&!page.frErr)BGA.n=BGA.list.filter(b=>b.st==='new').length;if(ADM_VIEWS.includes(S.view))render();},
@@ -671,7 +674,7 @@ go=(f=>function(v){
   /* the form starts at the page the player came from */
   if((v==='bugs'||v==='admin-bugs')&&S.view!==v&&!KB.busy&&Date.now()-KB.at>6e4){KB.list=null;KB.err='';}
   if(v==='bugs'&&S.view!=='bugs'){if(!/^admin/.test(S.view))BG.from=NAV_PARENT[S.view]||S.view;const fm=bgForm();if(!fm.wset&&!fm.ti&&!fm.x)fm.where=BG.from;BG.sent='';BG.ask='';BG.lerr='';BG.list=null;}
-  if(v==='admin-bugs'&&S.view!=='admin-bugs'){BGA.act='';BGA.ask='';BGA.list=null;}
+  if(v==='admin-bugs'&&S.view!=='admin-bugs'){BGA.act='';BGA.ask='';BGA.old=!!BGA.list;}
   return f.apply(this,arguments);})(go);
 document.addEventListener('input',e=>{
   const t=e.target,id=t&&t.id||'';

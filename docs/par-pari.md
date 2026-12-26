@@ -286,24 +286,42 @@ is asleep. Rewards for a season come in part 2.
 
 ## Groups and Seals
 
-| Group | Seals | Divisions |
-| --- | --- | --- |
-| Paper | 0-299 | III, II, I (100 Seals each) |
-| Parchment | 300-599 | III, II, I |
-| Vellum | 600-899 | III, II, I |
-| Bronze | 900-1,199 | III, II, I |
-| Marble | 1,200-1,499 | III, II, I |
-| Lapis | 1,500-1,799 | III, II, I |
-| Gold | 1,800-2,099 | III, II, I |
-| Porphyry | 2,100 and up | none (part 2: the top 50 only) |
+| Group | Seals in the preseason | Seals from Season I | Divisions |
+| --- | --- | --- | --- |
+| Paper | 0-299 | 0-449 | III, II, I (100 Seals each; 150 from Season I) |
+| Parchment | 300-599 | 450-899 | III, II, I |
+| Vellum | 600-899 | 900-1,349 | III, II, I |
+| Bronze | 900-1,199 | 1,350-1,799 | III, II, I |
+| Marble | 1,200-1,499 | 1,800-2,249 | III, II, I |
+| Lapis | 1,500-1,799 | 2,250-2,699 | III, II, I |
+| Gold | 1,800-2,099 | 2,700-3,149 | III, II, I |
+| Porphyry | 2,100 and up | 3,150 and up | none (part 2: the top 50 only) |
 
 Every nation starts in Paper III with 0 Seals (`ppGroup`).
+
+### Longer ladders from Season I
+
+The owner, 26 December 2026: "add more seals needed per ladder, 50% each ladder", every ladder 450, "but only from S1". So a
+group takes 300 Seals in the preseason and 450 from Season I (28 January 2027) on, 150 a division (`ppDiv(season)`,
+`ppGroupSeals(season)`).
+
+- **Nothing is carried over.** The preseason keeps its ladder to its last minute, and the turn of a season places every nation
+  again anyway (`ppPlace`): Vellum III is 900 Seals in Season I. Nobody's Seals change before that.
+- **A record's Seals count on the ladder of its own season** (`ss`). Whatever makes a rank of Seals is told the season:
+  `ppGroup(seals, season)`, `ppToNext`, `ppRung`, `ppPotOpen`; `ppGroupOf(record)` reads it from the record. One left out
+  would count as the preseason, so `test/par-pari-season-ladder.test.mjs` fails on a call without it.
+- **The page** gets the season with the nation's standing (`me.ss`) and with each row of a board (`ss`), and takes a match's
+  from its time. The preseason panel and How it works tell the players.
+- **What a match pays stays as it was**: a win about 24 Seals, a loss about 18, the Pot 50 at most, and the gaps of a challenge,
+  an upset and the Giant Killer. From Vellum III, where the strongest start, Porphyry is 2,250 Seals away instead of 1,500.
 
 ### Lapis joins the ladder
 
 The owner, 24 December 2026: "lets add 1 more ladder between gold and marble", then "Lapis now", with "Rank goes live in the
 preseason, 1,500+ gets +300 Seals; rewards follow". Until then there were seven groups: Gold began at 1,500 Seals and
 Porphyry at 1,800. Lapis took 1,500 to 1,799, and the two above it moved up by 300.
+
+The Seals in this part are the preseason's.
 
 - **Nobody loses a rank.** A nation at 1,500 Seals or more is given 300 more, once, so Gold II stays Gold II and Porphyry
   stays Porphyry, as far from the next rank as before. Below 1,500 nothing changes. Lapis is empty at first: nations climb
@@ -760,7 +778,7 @@ numbers can be tuned before Season I. **Numbers › Par Pari** (`admin-parpari`,
 - **Today** (the UTC day): matches, nations playing, new to Par Pari (a first attack ever), matches a nation, the share
   against computer nations, the share won by the attacker, the nations that played all 25, challenges.
 - **The pace of the Seals**, over the last seven days: the attacker's Seals an attack on average, a day of all 50
-  attacks (`PP.TICKETS` and `PP.TOPUP`) at that rate, and the days from Paper to Porphyry (2,100 Seals) at that pace, with a warning when that is
+  attacks (`PP.TICKETS` and `PP.TOPUP`) at that rate, and the days from Paper to Porphyry (2,100 Seals, 3,150 from Season I) at that pace, with a warning when that is
   28 days or fewer (sooner than a season lasts); and the Seals all matches put into the ladder (gained less lost, both
   sides).
 - The Pots cashed in (`pc`) and their Seals (`ps`) count in the pace and in the ladder's; a Pot paid because it was full is in
@@ -908,7 +926,7 @@ and the first save must know them. The crates' page and dialog are in the lazy P
 ## A reward at every rank-up
 
 Every rank-up gives the nation something for Customise, the sub-ranks included (Paper III to Paper II is one). There
-are 22 ranks from Paper III (0) to Porphyry (21), one for every 100 Seals (`ppRung`): 21 rank-ups a season, each with a
+are 22 ranks from Paper III (0) to Porphyry (21), one for every 100 Seals, 150 from Season I (`ppRung`): 21 rank-ups a season, each with a
 reward, given once, the first time the nation has the Seals for that rank in that season; a match that skips a rank gives both.
 **Once won it is kept for good:** dropping a rank, a new season or a placement never takes one back.
 

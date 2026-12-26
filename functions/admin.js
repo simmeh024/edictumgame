@@ -8,7 +8,8 @@ import { getAuth } from 'firebase-admin/auth';
 import { registered, banMarks, regionClosed } from './eligibility.js';
 import { nationText } from './nationtext.js';
 import { queueDetail } from './stats-queue.js';
-import { gather, summarize, nationRow, saveEngage, loadEngage, privHalf } from './stats.js';
+import { gather, nationRow, saveEngage, loadEngage, privHalf } from './stats.js';
+import { statsPage, keepPage, loadPage, keepFounded, loadFounded, foundedOf } from './stats-kept.js';
 import { trend } from './trend.js';
 import { nationDetail } from './stats-acts.js';
 import { feed, SPANS, GROUP } from './feed.js';
@@ -28,7 +29,7 @@ import { ctForget } from './certamen.js';
 import { ppForget, ppHealth } from './parpari.js';
 import { flagUpAdmin, FU_ADMIN_OPS, fuStrike } from './flagup.js';
 import { shopSummary, founderGiftSummary, xmasGiftSummary, grantSummary, funnelSummary, perkSummary, parseEcb, ECB_URL } from './shop-stats.js';
-import { gatherMore, moreSummary, buyerTiming } from './stats-more.js';
+import { gatherMore, buyerTiming } from './stats-more.js';
 import { supportAdmin, supportStaffList } from './support.js';
 import { supportMail, supportBlock, mailInAdmin, mailAttachments } from './mail-in.js';
 import { goneList, goneRestore } from './gone.js';
@@ -54,6 +55,7 @@ import { musterAdmin, MUSTER_ADMIN_OPS } from './ca-muster-day.js';
 import { caLvAdmin, CA_LV_OPS } from './ca-levers.js';
 import DATA from './civic-data.json' with { type: 'json' };
 import { almWorldSave } from './almanac.js';
+import { WARM } from './warm.js';
 
 /* every region, from the same list the save permit checks (civic-data.json): a list of its own here missed Terra */
 const REGIONS = new Set(DATA.regions.map(r => r.id));
@@ -410,19 +412,28 @@ async function audit(db, data) {
   return { events: qs.docs.map(d => ({ id: d.id, ...d.data(), at: ms(d.get('at')) })), next: qs.size === 50 ? qs.docs.at(-1).id : null };
 }
 /* The Statistics page (functions/stats.js): every nation and account is read once and kept for ten minutes per
-   instance, so moving between regions costs nothing; 'refresh' counts again. Two requests at once share one count. */
+   instance, so moving between regions costs nothing; 'refresh' counts again. Two requests at once share one count. What
+   it answers is kept in the database too (functions/stats-kept.js), so the page opens on the last count. */
+async function count(db, K) {
+  const now = Date.now();
+  const [g, more] = await Promise.all([gather(db, (max, token) => getAuth().listUsers(max, token), { regions: [...REGIONS], now }), gatherMore(db, now)]);
+  g.more = more; g.keptFor = new Set(); K.counted = g;
+  await Promise.all([saveEngage(db, g).then(() => { K.engaged = null; }, () => {}), keepFounded(db, g).catch(e => console.warn('founded: ' + (e?.message || e)))]);
+}
 async function stats(db, data) {
   const reg = text(data.reg, 40), K = kept(db);
   if (reg && !REGIONS.has(reg)) throw new HttpsError('invalid-argument', 'Choose a region.');
-  /* stale: a moderator's read (staffConsole) takes the count this instance has, however old; only none starts one */
+  /* stale: a moderator's read (staffConsole) takes the count this instance has, however old, or the one kept in the last
+     day; only none starts one */
+  if (data.stale === true && !K.counted) { const last = await loadPage(db, reg); if (last && Date.now() - last.at < DAY) return last; }
   if (!K.counted || data.refresh === true || data.stale !== true && Date.now() - K.counted.at > 600000) {
-    K.counting = K.counting || gather(db, (max, token) => getAuth().listUsers(max, token), { regions: [...REGIONS] })
-      .then(async g => { K.counted = g; await saveEngage(db, g).then(() => { K.engaged = null; }, () => {}); return g; }).finally(() => { K.counting = null; });
+    K.counting = K.counting || count(db, K).finally(() => { K.counting = null; });
     await K.counting;
   }
-  const counted = K.counted;
-  if (!counted.more) counted.more = await gatherMore(db, counted.at);
-  return { ...summarize(counted, reg), more: moreSummary(counted, counted.more, reg) };
+  const counted = K.counted, page = statsPage(counted, reg);
+  /* once per count and region; the export asks for every region and keeps none */
+  if (data.keep !== false && !counted.keptFor.has(reg)) { counted.keptFor.add(reg); await keepPage(db, reg, page).catch(e => console.warn('statsKept: ' + (e?.message || e))); }
+  return page;
 }
 /* One nation in full for the Statistics page's Nations tab (functions/stats-acts.js, nationDetail): read fresh, both
    halves joined as functions/stats.js nationRow joins them. Never the own half (nationp): a player's letters stay theirs. */
@@ -443,7 +454,7 @@ async function statsNation(db, data) {
 async function statsExport(db) {
   const world = await stats(db, {});
   const regions = {};
-  for (const r of REGIONS) regions[r] = await stats(db, { reg: r });
+  for (const r of REGIONS) regions[r] = await stats(db, { reg: r, keep: false });
   const shop = await shopStats(db), counted = kept(db).counted;
   const nations = counted.rows.map(x => ({ id: x.id, reg: x.reg, name: x.name, pop: x.pop, founded: x.founded, lastActive: x.t, decided: x.dec,
     decided14d: x.r14, daysPlayed14d: x.d14, cities: x.cities, claims: x.claims, edictPace: x.freq, inbox: x.inbox, engagement: x.eng?.[0] ?? null,
@@ -474,15 +485,29 @@ async function balance(db, data) {
   const counted = kept(db).counted;
   return { ...balanceOf(counted.rows.filter(r => !reg || r.reg === reg), counted.at), reg };
 }
+/* The buyers' nations for the Shop page's "when they first paid" (buyerTiming): when each was founded and how many edicts it
+   has decided. From this instance's count or the last one kept (statsEngage/founded); a buyer in neither (a nation founded
+   since, or none left) is read on its own. Until 26 December 2026 the page counted the whole world for it. */
+async function buyerRows(db, txs) {
+  const ids = [...new Set(txs.map(t => t.payer || t.uid).filter(Boolean))], K = kept(db);
+  if (!ids.length) return [];
+  const have = K.counted ? foundedOf(K.counted.rows) : await loadFounded(db), need = ids.filter(u => !Object.hasOwn(have, u));
+  const rows = ids.filter(u => Object.hasOwn(have, u)).map(u => ({ id: u, founded: have[u][0], dec: have[u][1] }));
+  if (need.length) {
+    const [ns, xs] = await Promise.all([db.getAll(...need.map(u => db.doc('nations/' + u))), db.getAll(...need.map(u => db.doc('nationx/' + u)))]);
+    ns.forEach((n, i) => { const r = n.exists ? nationRow(n.id, n.data(), xs[i].exists ? xs[i].data() : null, Date.now()) : null; if (r) rows.push({ id: r.id, founded: r.founded, dec: r.dec }); });
+  }
+  return rows;
+}
 /* The Shop statistics page (functions/shop-stats.js): the shop's billing records are few, so they are read whole
-   each time; the latest sales name their nations. */
+   each time, all at once; the latest sales name their nations. */
 async function shopStats(db) {
   const since31 = new Date(Date.now() - 31 * 86400000).toISOString().slice(0, 10);
-  const [cfg, tx, sub, adj, ck, fg, fw, fx, gr, fn] = await Promise.all([db.doc('authConfig/paddle').get(), db.collection('shopTx').get(), db.collection('shopSubs').get(),
+  const [cfg, tx, sub, adj, ck, fg, fw, fx, gr, fn, xg, pu, pd, pm] = await Promise.all([db.doc('authConfig/paddle').get(), db.collection('shopTx').get(), db.collection('shopSubs').get(),
     db.collection('shopAdj').get(), db.collection('shopCheckouts').get(), db.collection('shopFGift').get(), db.collection('founders').select().get(), euroRates(db),
-    db.collection('shopGrant').get(), db.collection('shopFunnel').where('d', '>=', since31).get()]);
-  /* which Club perks members use (Club idea 17): small collections, one document per member and per day */
-  const [xg, pu, pd, pm] = await Promise.all([db.collection('shopXGift').get(), db.collection('shopPerkUse').get(), db.collection('shopPerks').where('d', '>=', since31).get(),
+    db.collection('shopGrant').get(), db.collection('shopFunnel').where('d', '>=', since31).get(),
+    /* which Club perks members use (Club idea 17): small collections, one document per member and per day */
+    db.collection('shopXGift').get(), db.collection('shopPerkUse').get(), db.collection('shopPerks').where('d', '>=', since31).get(),
     db.collection('shop').where('vip.until', '>', Date.now()).select().get()]);
   const all = q => q.docs.map(d => ({ id: d.id, ...d.data() }));
   const env = cfg.exists ? (cfg.get('env') === 'live' ? 'live' : cfg.get('env') || 'sandbox') : '';
@@ -497,20 +522,19 @@ async function shopStats(db) {
   out.given = grantSummary(gr.docs.map(d => ({ uid: d.id, p: d.get('p') })));
   out.perks = perkSummary({ uses: pu.docs.map(d => ({ uid: d.id, ...d.data() })), days: pd.docs.map(d => d.data()), members: pm.docs.map(d => d.id) }, Date.now());
   const uids = [...new Set([...out.recent.flatMap(r => [r.uid, r.payer]), ...out.fgift.recent.map(r => r.uid), ...out.xgift.recent.map(r => r.uid), ...out.given.recent.map(r => r.uid)].filter(Boolean))];
-  const names = {};
-  if (uids.length) for (const n of await db.getAll(...uids.map(u => db.doc('nations/' + u)), { fieldMask: ['name'] })) if (n.exists) names[n.id] = text(n.get('name'), 80);
-  if (!kept(db).counted) await stats(db, {});
-  return { ...out, on: cfg.exists, names, timing: buyerTiming(all(tx), kept(db).counted.rows), fx };
+  const names = {}, [named, buyers] = await Promise.all([uids.length ? db.getAll(...uids.map(u => db.doc('nations/' + u)), { fieldMask: ['name'] }) : [], buyerRows(db, all(tx))]);
+  for (const n of named) if (n.exists) names[n.id] = text(n.get('name'), 80);
+  return { ...out, on: cfg.exists, names, timing: buyerTiming(all(tx), buyers), fx };
 }
 /* The page shows money in euro and Mexican peso: the ECB's rates (functions/shop-stats.js, parseEcb), fetched at most every
-   six hours and kept in shopMeta/ecb, so when the ECB cannot be reached the last rates still serve (marked stale). Null when
-   there have never been any. */
+   six hours and kept in shopMeta/ecb, so when the ECB cannot be reached the last rates still serve (marked stale). With rates
+   to fall back on it gets a second and a half, not six: the page waits for it. Null when there have never been any. */
 async function euroRates(db) {
   const ref = db.doc('shopMeta/ecb'), s = await ref.get(), have = s.exists ? s.data() : null, now = Date.now();
   const out = (v, stale) => ({ date: v.date, rates: v.rates, at: v.at, ...(stale ? { stale: true } : {}) });
   if (have && have.rates && now - (Number(have.at) || 0) < 6 * 3600000) return out(have);
   try {
-    const r = await fetch(ECB_URL, { signal: AbortSignal.timeout(6000) }), got = r.ok ? parseEcb(await r.text()) : null;
+    const r = await fetch(ECB_URL, { signal: AbortSignal.timeout(have && have.rates ? 1500 : 6000) }), got = r.ok ? parseEcb(await r.text()) : null;
     if (got) { const v = { ...got, at: now }; await ref.set(v); return out(v); }
     console.warn('ecb rates: the answer held no rates', r.status);
   } catch (e) { console.warn('ecb rates:', e.message); }
@@ -1027,7 +1051,7 @@ async function ambReports(db, actor, d, role) {
 /* run in its caller's context (functions/db.js): a Forbidden Reach test account's call reads and writes the Reach's
    own database, anyone else's (default) */
 /* secrets: the release train's GitHub token, for Deployment Operations' controls, only where the bell is on (train-bell.js) */
-export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, memory: '512MiB', timeoutSeconds: 300, secrets: TRAIN_TOKEN ? [TRAIN_TOKEN] : [] }, inCaller(async req => {
+export const adminConsole = onCall({ region: 'europe-west1', minInstances: WARM, maxInstances: 5, cpu: 1, memory: '512MiB', timeoutSeconds: 300, secrets: TRAIN_TOKEN ? [TRAIN_TOKEN] : [] }, inCaller(async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data || {}, db = getFirestore(), actor = req.auth.uid;
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
