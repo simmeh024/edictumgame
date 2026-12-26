@@ -19,7 +19,7 @@ private documents: not its army, divisions, designs, ledger or marches, nor who 
 
 | Document | What it takes from it | Who can see that today |
 |---|---|---|
-| `caPublic/{nation}` | its Military Power title, and where its bases are | everyone |
+| `caPublic/{nation}` | its Military Power title, and where its bases are and their levels | everyone |
 | `nations/{nation}` | its army number, whether it classifies that, and the land it took in war | everyone |
 | `caForces/{asker}/spy/{nation}` | the file the asker's own agents brought home: the higher number of its divisions' strength together ([ca-spies.md](ca-spies.md), #853) | the asker alone |
 
@@ -71,8 +71,8 @@ the order the page lists them. → `{ok, rv, c, f, g, mt, dig, foe, d, best}`:
 
 - `g`: the ground, `{terrain, forest}`; `mt`: the asker has Mountain Troops; `dig`: what being dug in is worth.
 - `foe`: `t` its title, `top` the limit that sets (null: none), `gs` its Home Guard's strength (null: not known), `gu` its
-  units, `hid` classified, `taken` land it took in war, `near` a base of its is in range, `seen` the file that counts (`{t, hi}`),
-  when there is one.
+  units, `hid` classified, `taken` land it took in war, `near` a base of its is in range, `fort` what a base of its on the hex
+  adds to whoever defends it (`siege.fort`, [ca-sieges.md](ca-sieges.md)), `seen` the file that counts (`{t, hi}`), when there is one.
 - `d[id]`: `p` the two ends of the chance, rounded outwards; `why` it cannot set out now (`ca_mar_ready` with `next`,
   `ca_mar_refit`) or `''`; `su`, `sea`, `out`, `sup` what the surprise, the crossing and the supply do; `lo` and `hi`, each end
   with the four buckets of both sides (`a`, `d`); `u` its battalions one by one.
@@ -108,7 +108,9 @@ battalions below half strength, marks behind, the sea crossing, supply, the surp
   belli is offered (`cundAsk`, [ca-undeclared.md](ca-undeclared.md)). It waits too, with the reason, in a truce, while a peace
   offer stands, in days of grace, in the hours after an undeclared war began, with a full conquest cap, and in a war that is
   only an ally's.
-- **A capital or a city** says that winning only lets the division hold the hex: the land falls after a siege (#832).
+- **A capital or a city** says that winning only lets the division hold the hex.
+- **A hex with a military base** says that winning besieges the base ([ca-sieges.md](ca-sieges.md)). The base's own defence is
+  in both ends of the odds, and among the parts of the ground.
 
 **The nation's own land, or a hex it holds in the field: "Send a division here…".** Opened, it lists the divisions that can
 move there, with their time and whether they would be in supply. A move costs no readiness and has no odds.

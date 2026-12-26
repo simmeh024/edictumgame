@@ -62,7 +62,7 @@
     const ways = [], stand = new Map(), home = new Map(), put = (M, c, x) => { if (M.has(c)) M.get(c).push(x); else M.set(c, [x]); };
     for (const m of all) {
       const c = C.marchAt(m);
-      if (cellOk(c)) put(stand, c, { id: m.div, hold: m.hd === true });
+      if (cellOk(c)) put(stand, c, { id: m.div, hold: m.hd === true, sg: m.hd === true && !!m.sg });
       else { const w = wayOf(m, bases); if (w) ways.push(w); }
     }
     ways.sort((a, b) => (a.m.dep || 0) - (b.m.dep || 0) || (a.m.id < b.m.id ? -1 : 1)); lanes(ways);
@@ -202,7 +202,7 @@
     const st = state(); if (!st) return '';
     const now = Date.now(), out = [], verb = (n, a, b) => (n === 1 ? a : b), home = st.home.get(c), on = st.stand.get(c);
     if (home) out.push(home.length > 3 ? `${home.length} of your divisions are here` : `Your ${names(home.map(d => d.id))} ${verb(home.length, 'is', 'are')} here`);
-    if (on) out.push(`Your ${names(on.map(d => d.id))} ${on.some(d => d.hold) ? verb(on.length, 'holds this hex', 'hold this hex') : verb(on.length, 'stands here', 'stand here')}`);
+    if (on) out.push(`Your ${names(on.map(d => d.id))} ${on.some(d => d.sg) ? verb(on.length, 'besieges the base here', 'besiege the base here') : on.some(d => d.hold) ? verb(on.length, 'holds this hex', 'hold this hex') : verb(on.length, 'stands here', 'stand here')}`);
     for (const w of st.ways.filter(w => w.to === c).slice(0, 3)) out.push(`Your ${name(w.m.div)} ${w.k === 'at' ? 'attacks here' : w.k === 'mv' ? 'arrives here' : 'is home'} ${w.end > now ? 'at ' + when(w.end, now) : 'any moment now'}`);
     return out.join(' · ');
   }
@@ -220,7 +220,7 @@
     const now = Date.now(), rows = [], row = (ids, t, to) => rows.push(`<li><span><b>${esc(names(ids))}</b> ${esc(t)}</span>${to === c ? '' : ` <button type="button" class="linkish small" data-act="cmm-show" data-c="${to}" aria-label="${esc(`Show the ${names(ids)} on the map`)}">Show</button>`}</li>`);
     if (c !== null && st.home.has(c)) { const l = st.home.get(c).map(d => d.id); row(l, `${l.length === 1 ? 'is' : 'are'} at ${baseAt(c)}.`, c); }
     for (const w of st.ways) if (c === null || w.to === c || w.from === c) row([w.m.div], wayText(w, now), w.to);
-    for (const [k, l] of st.stand) if (c === null || k === c) for (const d of l) row([d.id], `${d.hold ? 'holds' : 'stands on'} ${c === null ? 'a hex ' + placePhrase(k) : 'this hex'}.`, k);
+    for (const [k, l] of st.stand) if (c === null || k === c) for (const d of l) row([d.id], `${d.sg ? 'besieges the base on' : d.hold ? 'holds' : 'stands on'} ${c === null ? 'a hex ' + placePhrase(k) : 'this hex'}.`, k);
     if (!rows.length) return '';
     const more = rows.length - MOST;
     return `<section class="cmm-panel" data-ca="ca1" aria-label="Your divisions"><h3 class="lbl-h">${c === null ? 'Your divisions in the field' : 'Your divisions here'}</h3><ul class="cmm-list">${rows.slice(0, MOST).join('')}</ul>`
