@@ -287,22 +287,24 @@ function cbaCheck(){
 }
 /* the topics signed by the team, newest first: one small query a board, asked when the page opens and again after a
    post. A fetch overtaken by a newer one (a post made while the first was still on its way) is dropped, or its older
-   list would stand in for the newer one. */
-async function cbaLoad(){
+   list would stand in for the newer one. made: the team's topics just posted, as [board, topic]. An answer without them is
+   asked for again, a second later and three times at most: one empty answer stood until Refresh (seen on GitHub's machines, 26 December 2026). */
+async function cbaLoad(made,again=0){
   if(!S.db)return;const n=++CBA.lseq;CBA.lbusy=true;CBA.lerr='';
-  let list=null,err='';
-  try{const per=await Promise.all([CB_GEN].concat(REGIONS).map(R=>S.db.collection('cb/'+R.id+'/posts').where('of','==',true).limit(40).get()
+  let list=null,err='';const asked=[CB_GEN].concat(REGIONS);
+  try{const per=await Promise.all(asked.map(R=>S.db.collection('cb/'+R.id+'/posts').where('of','==',true).limit(40).get()
       .then(qs=>qs.docs.map(d=>{const p=cbPost(d.id,d.data());if(p)p.reg=R.id;return p;}).filter(Boolean))));
     list=per.flat().sort((a,b)=>b.t-a.t).slice(0,80);}
   catch(e){err='The team’s topics could not be fetched. Try again in a moment.';}
   if(n!==CBA.lseq)return;
+  if(list&&made&&again<3&&made.some(([g,id])=>asked.some(R=>R.id===g)&&!list.some(p=>p.id===id))){await new Promise(r=>setTimeout(r,1000));return n===CBA.lseq?cbaLoad(made,again+1):undefined;}
   CBA.list=list;CBA.lerr=err;CBA.lbusy=false;if(S.view==='admin-board')render();
 }
 async function cbaSend(){
   if(CBA.busy)return;const regs=[...cbaRegs()].filter(r=>REG_BY_ID[r]||cbaXtra(r)),team=cbaTeam();
   CBA.busy=true;CBA.err='';render();
   try{const r=await cbCall({op:'cbPost',regs,ti:CBA.ti.trim(),x:CBA.x.trim(),tg:CBA.tg,pn:CBA.pn,lk:CBA.lk,...(team?{as:'team',...cbaSign()}:{})}),ids=r&&r.ids||{};
-    CBA.done=cbaBoards().filter(R=>ids[R.id]).map(R=>[R.id,ids[R.id]]);CBA.ti='';CBA.x='';CBA.ask=false;CBA.list=null;cbaLoad();
+    CBA.done=cbaBoards().filter(R=>ids[R.id]).map(R=>[R.id,ids[R.id]]);CBA.ti='';CBA.x='';CBA.ask=false;CBA.list=null;cbaLoad(team?CBA.done:null);
     toast(CBA.done.length===1?'The topic is posted.':`The topic is posted on ${CBA.done.length} boards.`);}
   catch(e){CBA.ask=false;CBA.err=e&&CB_SAY.includes(e.code)&&e.message?e.message:'The topic could not be posted'+(e&&e.message?': '+e.message:'.');}
   CBA.busy=false;render();
