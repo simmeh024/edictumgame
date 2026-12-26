@@ -149,7 +149,7 @@ test('groups and divisions, Paper III to Porphyry', () => {
   assert.equal(ppToNext(0), 100); assert.equal(ppToNext(250), 50); assert.equal(ppToNext(1800), 100); assert.equal(ppToNext(2100), 0);
 });
 
-test('Seals: gains and losses by the gap, the floor, the shield, the cushion, computer nations, guests', () => {
+test('Seals: gains and losses by the gap, the floor, the shield, the cushion, computer nations', () => {
   assert.equal(ppGain(0, 0), 24); assert.equal(ppGain(0, 1000), 32); assert.equal(ppGain(1000, 0), 16); assert.equal(ppGain(100, 150), 26);
   assert.equal(ppLoss(0, 0), 18); assert.equal(ppLoss(1000, 0), 26); assert.equal(ppLoss(0, 1000), 10);
   const now = T0;
@@ -177,8 +177,7 @@ test('Seals: gains and losses by the gap, the floor, the shield, the cushion, co
   /* computer nations: half */
   assert.equal(ppSettle({ fw }, { role: 'a', res: 'w', opp: 0, npc: true, now }).d, 12);
   assert.equal(ppSettle({ s: 50 }, { role: 'a', res: 'l', opp: 50, npc: true, now }).d, -9);
-  /* guests stop at the top of Vellum */
-  assert.equal(ppSettle({ s: 890, fw }, { role: 'a', res: 'w', opp: 890, guest: true, now }).L.s, 899);
+  /* from Vellum into Bronze */
   assert.equal(ppSettle({ s: 890, fw }, { role: 'a', res: 'w', opp: 890, now }).L.s, 914);
   /* a draw changes nothing but the count */
   const dr = ppSettle({ s: 120, st: 2 }, { role: 'a', res: 'd', opp: 120, now });

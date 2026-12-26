@@ -407,6 +407,19 @@ check('won: overflowing, and paid; lost: emptied; drawn: left as it was', mp.win
 await A.waitForTimeout(1300);
 await shot(A, 'pot-match-' + (mp.win || 'draw'));
 
+/* a guest nation at 899 Seals, in a window as low as the player's of VIT-JJ6NG: its Pot is paid and takes it into Bronze. Until
+   26 December 2026 a guest stopped there, and Cash in was refused */
+{ const G = await player('g', { vp: { width: 1280, height: 559 } }), id = await open(G); await found(G, 'Gland');
+  await until(async () => (await db.doc('nations/' + id).get()).exists, 20000);
+  await db.doc('ppLadder/' + id).set({ gv: 1, s: 899, g: 2, top: 2, hi: 899, w: 40, l: 9, d: 0, st: 3, pt: 12, pn: 3, ss: 0, gu: 1, nm: 'Gland', at: PP.START + H, mt: [] });
+  await G.addLocatorHandler(G.locator('#prc-dlg.pru-bg'), async () => { await G.keyboard.press('Escape'); });
+  await page(G);
+  check('a guest nation at 899 Seals, still a guest', await until(async () => /Cash in 12 Seals/.test(await text(G, '.prp-pot [data-prp="cash"]')), 15000) && (await prp(G)).st.reg === false, await text(G, '.prp-me'));
+  await G.click('.prp-pot [data-prp="cash"]');
+  check('cashes in, and moves up into Bronze', await until(async () => { const me = ((await prp(G)).st || {}).me || {}; return me.s === 911 && me.pt === 0 && me.gn === 'Bronze III'; }, 15000), JSON.stringify(((await prp(G)).st || {}).me).slice(0, 200) + (await prp(G)).msg);
+  await shot(G, 'guest-bronze');
+  await G.context().close(); }
+
 /* the Card Studio: open to look at from Paper, kept from Vellum */
 await fresh(A);
 const back0 = await A.$eval('.prt-tc .prp-back', e => e.innerHTML).catch(() => '');
