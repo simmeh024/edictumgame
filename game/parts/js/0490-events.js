@@ -151,7 +151,13 @@ let rz=null;
 window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(drawAllGuill,150);});
 try{window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{drawAllGuill();redrawMaps();});}catch(e){}
 new MutationObserver(()=>{drawAllGuill();redrawMaps();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{drawAllGuill();redrawMaps();});
+/* f once the page's typefaces are in. Always through this function, never document.fonts.ready at the script's own level
+   (test/top-level-promises.test.mjs): when the browser has to make a new promise for it, Chrome notes which line of code
+   asked, and compiled code comes without line numbers, so V8 reads the function around that line again to find them.
+   Around a line at the script's own level that is the whole game, 10 MB: over a second on a phone, on about half of all
+   returning visits (docs/load-speed.md, 26 December 2026). Around the line in here it is that one line. */
+function fontsIn(f){const F=document.fonts;if(F&&F.ready)F.ready.then(f);}
+fontsIn(()=>{drawAllGuill();redrawMaps();});
 /* The typefaces the first page used, for the next load (2026-11-23). Beyond the two build.py preloads, a page's faces
    (the figures' IBM Plex Mono, the edicts' Cinzel, a passport's script) were asked for only when the page was first laid
    out, and the whole page was laid out again when they came: about a third of a second on a phone, every load. Noted

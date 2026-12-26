@@ -36,7 +36,6 @@ const PP = Object.freeze({
   /* a revenge (ppRevengeWhy): one a UTC day, on a nation that beat this one no longer than this ago */
   REVENGE_FOR: 7 * 86400000,
   AGE: 86400000,                   // a nation plays once it is a day old
-  GUEST_CAP: 899,                  // a guest nation stops at the top of Vellum
   SHIELD: 3,                       // matches after a promotion that cannot take it back
   /* the Pot (ppPotAdd, ppCashIn; the owner, 23 December 2026): below Gold each attack won puts POT_STEP Seals more in it
      than the one before (2, 4, 6, 8 …), until the nation cashes in or loses; full at POT_MAX (the seventh win in a
@@ -448,25 +447,23 @@ function ppDrawTurn(pool, shown, rnd) {
    what is in it can still be cashed in or lost */
 const ppPotOpen = seals => ppGroup(seals).g < PP_GROUPS.indexOf('gold');
 const ppPotAdd = (R, x = 1) => ppPotOpen(R.s) ? Math.max(0, Math.min(PP.POT_MAX - R.pt, Math.round(PP.POT_STEP * (R.pn + 1) * x))) : 0;
-/* the most Seals a nation can stand at after a gain: a guest nation stops at PP.GUEST_CAP */
-const capped = (s, to, guest) => guest ? Math.max(s, Math.min(PP.GUEST_CAP, to)) : to;
 /* the season's highest Seals, the highest group ever, the Season I crates' group and the season's highest rank, once a
    nation of group g stands at s2 Seals */
 const highs = (R, g, s2, now) => { const g2 = ppGroup(s2).g, k = ppSeason(now);
   return { hi: Math.max(R.hi, s2), top: Math.max(R.top, g2), c1: k === PP_CRATE_SEASON ? Math.max(R.c1, g, g2) : R.c1,
     rr: R.rr.map((v, i) => i === k ? Math.max(v, ppRung(Math.max(R.hi, s2))) : v) }; };
 /* The Pot cashed in: its Seals go to the nation's own, and it starts again from the first step; the run of wins goes on.
-   What a guest nation has no room for stays in it. L0: a record already carried into this season (ppRoll). Returns {L: the
+   L0: a record already carried into this season (ppRoll). Returns {L: the
    record after, d: the Seals paid, up: moved up a group}, with the promotion shield of a match */
-function ppCashIn(L0, { now = 0, guest = false } = {}) {
-  const R = ppToday(L0, now), g = ppGroup(R.s).g, s2 = capped(R.s, R.s + R.pt, guest), d = s2 - R.s, up = ppGroup(s2).g > g;
-  return { L: { ...R, s: s2, pt: R.pt - d, pn: d > 0 ? 0 : R.pn, sh: up ? PP.SHIELD : R.sh, ...highs(R, g, s2, now) }, d, up };
+function ppCashIn(L0, { now = 0 } = {}) {
+  const R = ppToday(L0, now), g = ppGroup(R.s).g, d = R.pt, s2 = R.s + d, up = ppGroup(s2).g > g;
+  return { L: { ...R, s: s2, pt: 0, pn: 0, sh: up ? PP.SHIELD : R.sh, ...highs(R, g, s2, now) }, d, up };
 }
 /* the free swaps a draw has left: one turned over is the match's own, every other one a swap */
 const ppSwapsLeft = shown => Math.max(0, PP.SWAPS - Math.max(0, (Array.isArray(shown) ? shown.length : 0) - 1));
 
 /* A result on one side's record. ev {role: 'a' attacker | 'b' defender, res: 'w' | 'l' | 'd', opp: the other side's
-   Seals, npc: the other side is a computer nation, guest: this side is a guest nation, ch: the attack is a challenge
+   Seals, npc: the other side is a computer nation, ch: the attack is a challenge
    (ppChallenge), foe: the other side's id, fnm:
    its name, c: the match's cards ({c, by, w}, as ppResolve gives them), th: the match's theme, org: the other side's
    region, now}.
@@ -505,9 +502,8 @@ function ppSettle(L0, ev) {
   let pt = lost ? 0 : R.pt + add, pn = lost ? 0 : R.pn + (add > 0 ? 1 : 0), paid = 0;
   let s2 = Math.max(0, s + d);
   if (d < 0 && R.sh > 0) s2 = Math.max(s2, G.lo);
-  if (ev.guest) s2 = Math.min(s2, Math.max(PP.GUEST_CAP, s));
   /* full: paid at once */
-  if (won && pt >= PP.POT_MAX) { paid = capped(s2, s2 + pt, ev.guest) - s2; s2 += paid; pt -= paid; if (paid > 0) pn = 0; }
+  if (won && pt >= PP.POT_MAX) { paid = pt; s2 += paid; pt = pn = 0; }
   const G2 = ppGroup(s2), up = G2.g > G.g, down = G2.g < G.g;
   const sh = up ? PP.SHIELD : ev.role === 'a' && R.sh > 0 ? R.sh - 1 : R.sh;
   const ri = ev.res === 'w' ? 0 : ev.res === 'l' ? 1 : 2, bump = (a, on) => on ? a.map((v, i) => i === ri ? v + 1 : v) : a;

@@ -397,6 +397,8 @@
     } catch (e) {
       PRP.msg = errText(e);
       if (e && e.details && e.details.code === 'pp_pot') me.pt = me.pn = 0;
+      /* the message stands above the match: beside its result the button is far below it, out of sight */
+      if (PRP.match) toast(PRP.msg);
     }
     PRP.busy = ''; render();
   }

@@ -101,7 +101,8 @@ test('removing old seats where there are none is refused', () => {
   assert.deepEqual(plain(g.nat().prov), plain(game(two()).nat().prov));
 });
 
-test('moving the seat onto the old seat still makes it the only seat', () => {
+test('the seat can move onto the old seat: the place it left is the old seat then, and removing it leaves one', () => {
   const g = game(merged()); g.G.prvSeat(1, SB);
-  assert.equal(g.nat().prov.l[0].s, SB); assert.equal(g.nat().prov.l[0].m, undefined);
+  assert.equal(g.nat().prov.l[0].s, SB); assert.equal(g.G.prvOld(g.div(1)), 1, 'one old seat, where the seat stood');
+  assert.ok(g.G.prvDropOld(1)); assert.equal(g.nat().prov.l[0].s, SB); assert.equal(g.nat().prov.l[0].m, undefined); assert.equal(g.nat().prov.l[0].sm, undefined);
 });
