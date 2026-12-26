@@ -50,29 +50,33 @@ const RS_ART=new Set((
   'g-unemployment-insurance g-universal-healthcare g-urban-planning g-urban-regeneration g-utility-corridors '+
   'g-vaccination g-vaccine-platforms g-vocational-colleges g-waste-collection g-water-recycling g-water-security '+
   'g-water-treatment g-wetland-restoration g-wind-power g-zoning-codes s-amendment-procedures s-anti-corruption '+
-  's-asset-declarations s-beat-constables s-bill-of-rights s-campaign-rules s-census-rolls s-citizens-assemblies '+
-  's-civil-service s-constitutional-law s-cooling-off-periods s-court-archives s-court-protocol '+
-  's-courts-of-justice s-defence-counsel s-detective-bureaux s-devolution s-digital-government s-digital-identity '+
-  's-diplomatic-gifts s-diplomatic-pouch s-electoral-systems s-electronic-records s-entrance-examinations '+
-  's-envoys-and-heralds s-fingerprint-records s-freedom-of-information s-good-offices s-governors-conferences '+
-  's-independent-count s-justice-reform s-land-registers s-language-schools s-legal-aid s-letters-of-credence '+
-  's-local-government s-local-rates s-local-referendums s-mayors-courts s-mediation s-ministries s-neutral-venues '+
-  's-oaths-of-office s-official-gazette s-official-seals s-one-stop-offices s-online-petitions s-open-government '+
+  's-arbitration-panels s-asset-declarations s-back-channels s-beat-constables s-bill-of-rights s-campaign-rules '+
+  's-census-rolls s-citizens-assemblies s-civil-service s-constitutional-law s-cooling-off-periods '+
+  's-court-archives s-court-protocol s-courts-of-justice s-crisis-diplomacy s-defence-counsel s-detective-bureaux '+
+  's-devolution s-digital-government s-digital-identity s-diplomatic-gifts s-diplomatic-pouch '+
+  's-early-warning-desks s-economic-statecraft s-electoral-systems s-electronic-records s-entrance-examinations '+
+  's-envoys-and-heralds s-extradition-treaties s-fingerprint-records s-freedom-of-information s-global-governance '+
+  's-good-offices s-governors-conferences s-hosting-a-summit s-hotlines s-humanitarian-exemptions '+
+  's-independent-count s-international-law s-international-secretariat s-justice-reform s-land-registers '+
+  's-language-schools s-law-of-the-sea s-legal-aid s-letters-of-credence s-local-government s-local-rates '+
+  's-local-referendums s-mayors-courts s-mediation s-ministries s-neutral-venues s-oaths-of-office '+
+  's-official-gazette s-official-seals s-one-stop-offices s-online-petitions s-open-government '+
   's-peace-conferences s-plain-language-laws s-police-oversight s-policing s-professional-diplomacy '+
   's-provincial-governors s-public-consultations s-public-proclamations s-public-tenders s-record-keeping '+
-  's-regional-parliaments s-rehabilitation s-resident-ambassadors s-restorative-justice s-rules-of-evidence '+
-  's-safe-conduct s-salaried-officials s-secret-ballot s-separation-of-powers s-shared-revenues '+
-  's-small-claims-courts s-supreme-court s-town-councils s-travelling-auditors s-travelling-judges '+
-  's-treaty-archives s-trial-by-jury s-village-elders s-voter-registers s-whistleblower-protection s-written-law '+
-  's-written-verdicts t-additive-manufacturing t-advanced-manufacturing t-advanced-materials t-aerospace-industry '+
-  't-anti-counterfeiting t-artificial-intelligence t-assembly-lines t-banking t-bills-of-exchange '+
-  't-business-continuity t-canal-building t-central-banking t-clearing-house t-cold-chain t-commercial-attaches '+
-  't-commercial-infrastructure t-commercial-law t-commercial-renaissance t-consular-service t-containerisation '+
-  't-correspondent-banking t-counter-cyclical-policy t-credit-instruments t-critical-minerals '+
-  't-customs-administration t-customs-unions t-data-centres t-demand-forecasting t-deposit-insurance '+
-  't-development-bank t-digital-economy t-domestic-commerce t-domestic-markets t-domestic-supply-base '+
-  't-e-procurement t-econometrics t-economic-diplomacy t-economic-modelling t-economic-resilience '+
-  't-economic-sovereignty t-electronic-payments t-energy-self-sufficiency t-export-credit '+
+  's-regional-parliaments s-rehabilitation s-resident-ambassadors s-restorative-justice s-rotating-chairs '+
+  's-rules-of-evidence s-safe-conduct s-salaried-officials s-sanctions-relief s-secret-ballot '+
+  's-separation-of-powers s-shared-revenues s-shuttle-diplomacy s-small-claims-courts s-supreme-court '+
+  's-targeted-sanctions s-town-councils s-trade-arbitration s-travelling-auditors s-travelling-judges '+
+  's-treaty-archives s-treaty-registration s-trial-by-jury s-village-elders s-voter-registers s-weighted-voting '+
+  's-whistleblower-protection s-written-law s-written-verdicts t-additive-manufacturing t-advanced-manufacturing '+
+  't-advanced-materials t-aerospace-industry t-anti-counterfeiting t-artificial-intelligence t-assembly-lines '+
+  't-banking t-bills-of-exchange t-business-continuity t-canal-building t-central-banking t-clearing-house '+
+  't-cold-chain t-commercial-attaches t-commercial-infrastructure t-commercial-law t-commercial-renaissance '+
+  't-consular-service t-containerisation t-correspondent-banking t-counter-cyclical-policy t-credit-instruments '+
+  't-critical-minerals t-customs-administration t-customs-unions t-data-centres t-demand-forecasting '+
+  't-deposit-insurance t-development-bank t-digital-economy t-domestic-commerce t-domestic-markets '+
+  't-domestic-supply-base t-e-procurement t-econometrics t-economic-diplomacy t-economic-modelling '+
+  't-economic-resilience t-economic-sovereignty t-electronic-payments t-energy-self-sufficiency t-export-credit '+
   't-export-diversification t-financial-centre-accord t-financial-engineering t-financial-leadership '+
   't-financial-stability t-fiscal-rules t-forex-markets t-fraud-detection t-free-trade-agreements '+
   't-freight-forwarding t-global-logistics t-global-supply-chains t-golden-economy t-golden-ledger '+
