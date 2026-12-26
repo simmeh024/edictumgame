@@ -259,9 +259,13 @@ def game_loader(scripts, wait_from=None, late=None):
     (window.__edictum.early: the kept rivers and computer nations' laws from IndexedDB, the last visit's typefaces), or
     after EARLY_MS, while the ones before it (Firebase, the map, the story text) are added at once. A returning player's
     scripts all come from the browser's cache, so without the wait the game ran before those reads were in, made its
-    rivers again and laid its first page out again as the faces came."""
+    rivers again and laid its first page out again as the faces came.
+
+    It also waits for one painted frame (F), whatever calls it: the load event can come before the first frame when
+    everything is in the browser's cache, and once game.js runs nothing is painted until the game has drawn itself. A tab
+    in the background, which has no frames, does not wait, and EARLY_MS caps this wait too."""
     # the list stays a plain "var L=[[…]]," (test/startup-e2e.mjs reads it there); the filters come after it
-    return ('(function(){var L=%s,W=%s,d=document,E=window.__edictum,U={},X={},P,R;E.lateUrls=%s;L.forEach(function(x){if(x[2]==="@map")'
+    return ('(function(){var L=%s,W=%s,d=document,E=window.__edictum,U={},X={},F,P,R;E.lateUrls=%s;L.forEach(function(x){if(x[2]==="@map")'
             'U[x[0].split("/maps-")[1].split(".")[0]]=x[0];if(x[2]==="@regx")X[x[0].split("/regx-")[1].split(".")[0]]=x[0]});E.mapUrls=U;function ok(r){return !!U[r]||r==="forbidden"}'
             'function ss(k){try{return sessionStorage.getItem(k)}catch(e){return null}}'
             'function reg(){var o=ss("edictum.observe"),p=ss("edictum.pview"),h="meridian",l,n,r,m;'
@@ -283,9 +287,10 @@ def game_loader(scripts, wait_from=None, late=None):
             'd.body.appendChild(s)}'
             'function go(){if(go.d)return;go.d=1;pre();E.loading=1;var A=pick(),i=0,w=0;for(;i<A.length&&A[i][0]!==W;i++)add(A[i]);'
             'function rest(){if(w)return;w=1;for(;i<A.length;i++)add(A[i])}'
-            'if(i<A.length){if(E.early)try{E.early(rest)}catch(e){rest()}else rest();setTimeout(rest,%d)}}'
+            'function seen(){if(F||d.hidden||!window.requestAnimationFrame)rest();else frame(rest)}'
+            'if(i<A.length){if(E.early)try{E.early(seen)}catch(e){seen()}else seen();setTimeout(rest,%d)}}'
             'function frame(f){requestAnimationFrame(function(){setTimeout(f,0)})}'
-            'if(d.hidden||!window.requestAnimationFrame)go();else{frame(pre);'
+            'if(d.hidden||!window.requestAnimationFrame)go();else{frame(function(){F=1;pre()});'
             'var f=d.fonts&&d.fonts.ready?Promise.race([d.fonts.ready,new Promise(function(r){setTimeout(r,1500)})]):Promise.resolve();'
             'f.then(function(){frame(go)});setTimeout(go,3000);window.addEventListener("load",go)}})();'
             % (json.dumps([[x[0], bool(x[1])] + list(x[2:]) for x in scripts]), json.dumps(wait_from),
@@ -924,7 +929,10 @@ def main():
         'html[data-theme="dark"]{background:#0c1615;color-scheme:dark}'
         '@media(prefers-color-scheme:dark){html:not([data-theme="light"]){background:#0c1615;color-scheme:dark}}'
         '[hidden]{display:none!important}'
-        '.ed-boot-pending .boot,.ed-boot-pending .home-static .boot-load{visibility:hidden}</style>',
+        # only the front page's "Loading the game…" line waits for the stub's 350 ms. The loading screen (.boot) never does:
+        # hidden until that timer, it was painted only if the timer beat game.js to the page's one thread, else not at all
+        # until the game had drawn, two seconds later on a phone (docs/load-speed.md, "The loading screen is painted first")
+        '.ed-boot-pending .home-static .boot-load{visibility:hidden}</style>',
         '<script>\n%s\n</script>' % inline_js(os.path.join(SRC, 'stub.js'), minify),
     ] + ['<link rel="preconnect" href="%s" crossorigin>' % u for u in PRECONNECT] + meta + [
         game_head,

@@ -60,6 +60,17 @@ check('Automatic theme still follows a light system after early dark preference'
 
 // Use real browser caching: Playwright request interception disables the HTTP cache.
 await A.ctx.unrouteAll();await A.reload();await A.waitForSelector('.layout');await ready(A);
+/* the loading screen is on screen before the game runs, on every returning visit: until 26 December 2026 it waited for a
+   350 ms timer that game.js held up, so it was painted early or not at all by chance (docs/load-speed.md). The timer is
+   put far off here, so that a screen waiting for it would be late every time */
+{const P=await player('startup-first-paint',{storageState:await A.ctx.storageState({indexedDB:true})});await P.ctx.unrouteAll();
+ await P.addInitScript(()=>{const st=window.setTimeout;window.setTimeout=function(f,ms,...a){return st.call(window,f,ms===350?60000:ms,...a);};
+   let E;Object.defineProperty(window,'__edictum',{configurable:true,get(){return E;},set(v){E=v;const p=v.painted;v.painted=function(){if(window.__drawn==null)window.__drawn=performance.now();return p.apply(this,arguments);};}});});
+ const seen=[];
+ for(let i=0;i<4;i++){await P.goto(BASE,{waitUntil:'domcontentloaded'});await P.waitForSelector('.layout');
+   seen.push(await until(()=>P.evaluate(()=>{const f=performance.getEntriesByName('first-contentful-paint')[0];return f&&window.__drawn!=null&&[Math.round(f.startTime),Math.round(window.__drawn)];})));}
+ check('a returning player sees the loading screen before the game draws, on every visit',seen.every(x=>x&&x[0]<x[1]),JSON.stringify(seen));
+ await P.ctx.close();}
 const update=readFileSync(path.join(root,core.slice(1)),'utf8')+'\nwindow.__edictum.updateProbe=true;';
 const updateURL='/assets/game.'+createHash('sha256').update(update).digest('hex').slice(0,10)+'.js';
 const updateFile=path.join(root,updateURL.slice(1)),updatePage=path.join(root,'startup-update.html');

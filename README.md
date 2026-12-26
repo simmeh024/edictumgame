@@ -695,7 +695,7 @@ the preview on wide screens, and in a bar at the foot of the screen on phones, w
 gives way to the form. `build.py` writes the page's heading, lede and features (read from the game's
 `HOME_LEDE`, `HOME_FEATS` and `HOME_FREE`) into the page itself, so a newcomer sees them while the
 game's script downloads; a returning player (a nation saved in the browser, which `src/stub.js`
-checks) gets a loading screen only if startup lasts more than 350 milliseconds. The saved theme is
+checks) gets a loading screen, painted before the game's script runs. The saved theme is
 applied in the page head, preventing a light/dark flash. Slow or failed downloads retain visible
 feedback. Until the first paint only the page and its stylesheet download: the Firebase SDK waits for
 the first frame like the game's scripts (and runs first of them, so it compiles while the game is still
