@@ -182,6 +182,7 @@
     "test:hidden-land": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/hidden-land-e2e.mjs\"",
     "test:keep-on-load": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/keep-on-load-e2e.mjs\"",
     "test:map-ahead": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/map-ahead-e2e.mjs\"",
+    "test:keep-copy": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/keep-copy-e2e.mjs\"",
     "test:old-pages": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/old-pages-e2e.mjs\"",
     "test:offline-land": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/offline-land-e2e.mjs\"",
     "test:new-player": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/new-player-tour-e2e.mjs\"",

@@ -364,7 +364,9 @@
       var txt = nationText(path, d), nd = txt != null ? parse(txt) : d;
       if (isObj(nd) && txt != null) Object.assign(nd, { _ts: millis(d.ts), _pop: typeof d.pop === 'number' ? d.pop : undefined,
         _army: typeof d.army === 'number' ? d.army : undefined, _cl: typeof d.cl === 'number' ? d.cl : undefined,
-        _rev: Number.isSafeInteger(d.rev) && d.rev >= 0 ? d.rev : 0, _dirty: false });
+        _rev: Number.isSafeInteger(d.rev) && d.rev >= 0 ? d.rev : 0, _dirty: false },
+        /* the moment that population counts from, where it is not the save's own (functions/civic.js, popFrom) */
+        typeof d.pf === 'number' && d.pf > 0 ? { _pf: d.pf } : {});
       if (isObj(nd) && d.storageV === 1) nd.whv = 1;
       return nd;
     }
@@ -3085,7 +3087,7 @@
     if (a === 'unsaved-use-yes') {
       ui.useAsk = false;
       Promise.resolve(typeof E.useUnsaved === 'function' ? E.useUnsaved() : false).catch(function () { return false; }).then(function (ok) {
-        draw(); setMsg(ok ? 'Your copy is back and being saved.' : 'That copy could not be put back. Download it and write to support.', !ok);
+        draw(); setMsg(ok ? 'Your copy is back and being saved.' + (ok.pop > 0 ? ' It starts at ' + ok.pop.toFixed(2) + ' million people, the most that can follow your last save.' : '') : 'That copy could not be put back. Download it and write to support.', !ok);
       });
       return;
     }

@@ -16,6 +16,7 @@
  {"suite":"save-lost","name":"A first save whose answer was lost","script":"test:save-lost","secs":50},
  {"suite":"keep-on-load","name":"Nothing a newer build saved is lost on load","script":"test:keep-on-load","secs":30},
  {"suite":"map-ahead","name":"A newer map's record is never read or saved over","script":"test:map-ahead","secs":83},
+ {"suite":"keep-copy","name":"A copy kept while saves were refused goes back","script":"test:keep-copy","secs":60},
  {"suite":"old-pages","name":"A tab on an old build never saves over a newer build's save","script":"test:old-pages","secs":45},
  {"suite":"board-redesign","name":"Community Board redesign: the index in categories, board pages of 30, quick links, the closed boards","script":"test:board-redesign","secs":66},
  {"suite":"board-features","name":"Community Board part three: polls, views, support and status, accepted answers, deals done, YouTube in posts","script":"test:board-features","secs":50},
