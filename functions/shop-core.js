@@ -63,7 +63,7 @@ export const caseDone = (c, a) => caseAnswers(c, a).length === c.ch;
 /* the Club perks counted when members use them (Club idea 17, functions/shop.js perk; the admin portal's Shop statistics):
    the monthly pick, the seal, presets, the Bureau's own dashboard, the Chronicle, a Club poster look, Club letter paper,
    an anthem draft past the free ones, the Chancery board, boxed advertisements, a desk holding more than five edicts, a
-   construction queue holding more than five works, a Chancery Case, and (anyone) the Club's preview on the Shop page */
+   construction queue holding more than five works (until 24 December 2026, when it became five for everyone), a Chancery Case, and (anyone) the Club's preview on the Shop page */
 export const PERKS = ['pick', 'seal', 'preset', 'bureau', 'chronicle', 'poster', 'paper', 'anthem', 'board', 'adbox', 'desk', 'queue', 'case', 'preview', 'letters', 'layout'];
 /* the epithets a member's decided cases keep */
 export const caseKeeps = cases => CASES.filter(c => cases && caseDone(c, cases[c.m])).map(c => c.keep);

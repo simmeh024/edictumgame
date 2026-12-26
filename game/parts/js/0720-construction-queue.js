@@ -2,9 +2,10 @@
    Loose Rock asked in the player survey to plan a nation's works ahead instead of coming back for each one. Every city
    keeps its three crews, each on one work at a time as before: the builders (new buildings, c.b), the upgrade crew (a
    building's coloured upgrades, uu, or its retool, tu) and the masons (walls, wu). A work ordered while its crew is busy
-   waits in the nation's one queue, the Chancery's construction ledger: up to BQ_BASE (5) works for everyone and BQ_CLUB
-   (8) while the Chancery Club covers the moment, new buildings, upgrades and wall levels alike. Works under way do not
-   count. Nothing about the works themselves changes with the Club: the same times, prices, crews and limits.
+   waits in the nation's one queue, the Chancery's construction ledger: up to BQ_BASE (5) works for everyone, new
+   buildings, upgrades and wall levels alike. Works under way do not count. The Chancery Club held eight until 24 December
+   2026: the owner made it five for everyone, as queue room is never sold (docs/shop.md, Fair play, C1). What members had
+   waiting past five then all goes ahead.
    A waiting work is paid for when it is ordered (its materials are reserved: they leave the stockpile and the price is
    kept with the work, p) and is timed then (s, d): it starts when its crew is next free, after the works ahead of it in
    the same crew and, for an upgrade, once its building is up and its block below is fitted. Nothing has to run when it
@@ -17,13 +18,12 @@
    (COMMIT_HOOKS). A waiting work that can no longer go ahead (its city lost, occupied or abandoned, its building gone) is
    taken out with all its materials returned, and one notice tells of all of them (the sweep below). The server holds a
    save to the ledger's room and the works' times (functions/build-rules.js). n.bqs counts works added (a), done (d),
-   taken out (c) and stopped by events (i), the most waiting at once (m) and the room the last time (k), for the admin
+   taken out (c) and stopped by events (i) and the most waiting at once (m), for the admin
    portal's statistics; n.bqn keeps the queue's notices for the bell. docs/construction-queue.md has the whole design. */
-const BQ_BASE=5,BQ_CLUB=8,BQ_NOTE_MAX=6,BQ_NOTE_AGE=14*DAY;
-const BQS={told:false,drag:null};
-/* the ledger's room at a moment: eight while the Chancery Club covers it (its months, as the edict desk reads them), else five */
-function bqClub(t){try{return VIP_RUNS.some(r=>r[0]<=t&&t<r[1]);}catch(e){return false;}}
-function bqCap(t){return bqClub(t)?BQ_CLUB:BQ_BASE;}
+const BQ_BASE=5,BQ_NOTE_MAX=6,BQ_NOTE_AGE=14*DAY;
+const BQS={drag:null};
+/* the ledger's room: the same for every nation */
+function bqCap(){return BQ_BASE;}
 /* a building's upgrades and a city's wall levels in the record, under way or waiting, as cleaned copies */
 function bqUpRaw(b){const e=cxBldExtras(b,true);return (e.uu?[e.uu]:[]).concat(e.uq||[]);}
 function bqWallRaw(c){const e=cxCityExtras(c,true);return (e.wu?[e.wu]:[]).concat(e.wq||[]);}
@@ -96,17 +96,16 @@ function bqBackText(back,lost){
   return lost&&Object.keys(lost).length?`Your stockpile is full, so it took back only ${g||'nothing'}.`:g?`All the materials came back: ${g}.`:'';
 }
 function bqStat(n,k,v){if(!v)return;const s=Object.assign({},n.bqs||{});s[k]=Math.min(1e6,(s[k]||0)+v);n.bqs=s;}
-function bqPeak(n,now){const w=bqWaiting(n,now).length,s=Object.assign({},n.bqs||{});s.k=bqCap(now);if(w>(s.m||0))s.m=w;n.bqs=s;}
+function bqPeak(n,now){const w=bqWaiting(n,now).length,s=Object.assign({},n.bqs||{});if(w>(s.m||0))s.m=w;n.bqs=s;}
 function bqNote(n,o){n.bqn=[o].concat(Array.isArray(n.bqn)?n.bqn:[]).filter(x=>x&&o.t-x.t<BQ_NOTE_AGE).slice(0,BQ_NOTE_MAX);}
-/* the room left, or why a work cannot join; told to a player who tried (tell), the Club's eight once a session, never as a pop-up */
-function bqRoomWhy(n,now,add,tell){
+/* the room left, or why a work cannot join */
+function bqRoomWhy(n,now,add){
   if(!(add>0))return '';const w=bqWaiting(n,now).length,cap=bqCap(now);
   if(w+add<=cap)return '';
   const left=Math.max(0,cap-w);
   let t=w>=cap?`The Chancery’s construction ledger is full: ${w} of ${cap} works are waiting.`:`The construction ledger has room for ${left} more ${left===1?'work':'works'}, not ${add}.`;
   t+=' Works under way do not count, and a waiting work starts on its own when its crew is free.';
-  if(w>cap)t+=` The ${w} you queued as a member of the Chancery Club all go ahead; you can add again once fewer than ${cap} wait.`;
-  else if(tell&&!bqClub(now)&&!BQS.told){BQS.told=true;t+=' Chancery Club members may schedule up to eight works ahead.';}
+  if(w>cap)t+=` The ${w} already waiting all go ahead; you can add again once fewer than ${cap} wait.`;
   return t;
 }
 /* the city's crews timed again from now: each waiting work starts when its crew is free (an upgrade no sooner than its
@@ -171,7 +170,7 @@ function bqStranded(W,now){
 /* the end of everything the upgrade crew of a city has been given */
 function bqUpEnd(rec,now){let t=now;for(const b of (rec&&rec.b)||[]){if(!b||!BUILDINGS[b.k])continue;const e=cxBldExtras(b,true);if(e.tu&&e.tu.d>t)t=e.tu.d;for(const q of (e.uu?[e.uu]:[]).concat(e.uq||[]))if(q.d>t)t=q.d;}return t;}
 /* what ordering the next count upgrades of a building means: their blocks, starts, ends and prices, and why not */
-function bqUpPlan(n,ct,rec,k,now,count,tell){
+function bqUpPlan(n,ct,rec,k,now,count){
   const out={why:'',blocks:[],cost:{},wait:0,top:0};
   if(!cxUpgradable(k)){out.why='This building cannot be upgraded.';return out;}
   const b=rec&&(rec.b||[]).find(x=>x.k===k);if(!b){out.why='Order the building first.';return out;}
@@ -185,7 +184,7 @@ function bqUpPlan(n,ct,rec,k,now,count,tell){
   const gold=typeof cxUpGoldList==='function'&&cxUpGoldList(k,top+1,tier)>0;if(gold)count=1;out.gold=0;
   for(let i=0;i<count;i++){const u=top+1+i,q=cxUpQuote(n,ct,k,u,tier),ms=regMs(q.hours*3600e3);out.blocks.push({u,s:t,d:t+ms,p:q.cost,h:q.hours,g:q.gold||0});if(t>now)out.wait++;t+=ms;bqCostAdd(out.cost,q.cost);out.gold+=q.gold||0;}
   if(gold&&out.wait){out.why=`Tier ${TIER_ROMAN[tier]} upgrades take gold bars, so they do not wait in the construction queue: order this one when the upgrade crew is free, in ${fmtDur(out.blocks[0].s-now)}.`;out.later=1;return out;}
-  const room=bqRoomWhy(n,now,out.wait,tell);if(room){out.why=room;out.full=1;return out;}
+  const room=bqRoomWhy(n,now,out.wait);if(room){out.why=room;out.full=1;return out;}
   const miss=lacking(out.cost,stockNow(n,now)),gs=out.gold>0?tierGoldShort(n,out.gold,now):0;if(gs)miss.push(gs+' gold');if(miss.length){out.why='You need '+list(miss)+' more.';out.short=1;}
   return out;
 }
@@ -193,7 +192,7 @@ function bqUpQueue(cid,k,count){
   const ct=cxHeld(cid);if(!ct){S.cityMsg='The city is not yours to build in just now.';render();return;}
   const now=Date.now(),n0=S.nation,st=stockNow(n0,now),n=ensureCities(clone(n0)),c=n.cities.find(x=>x.id===cid),b=c&&c.b.find(x=>x.k===k);if(!b)return;
   tierSettle(b,now);
-  const P=bqUpPlan(n0,ct,c,k,now,count,true);if(P.why){S.cityMsg=P.why;render();return;}
+  const P=bqUpPlan(n0,ct,c,k,now,count);if(P.why){S.cityMsg=P.why;render();return;}
   cxPay(n,st,P.cost,now);if(P.gold>0)rareAdd(n,'gold',-P.gold);
   const e=cxBldExtras(b,true),uq=(e.uq||[]).slice();let uu=e.uu||null;
   for(const x of P.blocks){const q={u:x.u,s:x.s,d:x.d,p:x.p};if(x.g>0)q.g=x.g;if(x.s>now)q.q=1;if(x.s<=now&&!uu)uu=q;else uq.push(q);}
@@ -203,20 +202,20 @@ function bqUpQueue(cid,k,count){
   const f=P.blocks[0],l=P.blocks[P.blocks.length-1],B=BUILDINGS[k],cols=P.blocks.map(x=>CX_UG[x.u-1].c);
   toast(`${P.blocks.length===1?`The ${cols[0]} upgrade`:`The ${list(cols)} upgrades`} of the ${B.n} in ${ct.nm} ${P.wait?(P.wait===P.blocks.length?(P.blocks.length===1?'joins':'join')+' the construction queue':'begin now, the rest wait in the construction queue'):'begin now'}: ${f.s>now?`work starts ${c3When(f.s)}, `:''}ready ${c3When(l.d)}. ${costText(P.cost)}${P.gold>0?` and ${P.gold} gold`:''} reserved.`);
 }
-function bqWallPlan(n,ct,rec,now,count,tell){
+function bqWallPlan(n,ct,rec,now,count){
   const out={why:'',levels:[],cost:{},wait:0,top:0},e=cxCityExtras(rec,true),L=(e.wu?[e.wu]:[]).concat(e.wq||[]),top=L.length?L[L.length-1].l:(e.wl||0);out.top=top;
   if(top>=3){out.why='The walls are as high as they go, or will be once the masons finish.';return out;}
   count=clamp(Math.floor(count||1),1,3-top);
   let t=Math.max(now,L.length?L[L.length-1].d:now);
   for(let i=0;i<count;i++){const l=top+1+i,q=cxWallQuote(n,ct,l),ms=regMs(q.hours*3600e3);out.levels.push({l,s:t,d:t+ms,p:q.cost,h:q.hours});if(t>now)out.wait++;t+=ms;bqCostAdd(out.cost,q.cost);}
-  const room=bqRoomWhy(n,now,out.wait,tell);if(room){out.why=room;out.full=1;return out;}
+  const room=bqRoomWhy(n,now,out.wait);if(room){out.why=room;out.full=1;return out;}
   const miss=lacking(out.cost,stockNow(n,now));if(miss.length){out.why='You need '+list(miss)+' more.';out.short=1;}
   return out;
 }
 function bqWallQueue(cid,count){
   const ct=cxHeld(cid);if(!ct){S.cityMsg='The city is not yours to build in just now.';render();return;}
   const now=Date.now(),n0=S.nation,st=stockNow(n0,now),n=ensureCities(clone(n0)),c=n.cities.find(x=>x.id===cid);if(!c)return;
-  const P=bqWallPlan(n0,ct,c,now,count,true);if(P.why){S.cityMsg=P.why;render();return;}
+  const P=bqWallPlan(n0,ct,c,now,count);if(P.why){S.cityMsg=P.why;render();return;}
   cxPay(n,st,P.cost,now);
   const e=cxCityExtras(c,true),wq=(e.wq||[]).slice();let wu=e.wu||null;
   for(const x of P.levels){const q={l:x.l,s:x.s,d:x.d,p:x.p};if(x.s>now)q.q=1;if(x.s<=now&&!wu)wu=q;else wq.push(q);}
@@ -309,7 +308,7 @@ NOTIF_SOURCES.push((n,now)=>(Array.isArray(n.bqn)?n.bqn:[]).filter(x=>now-x.t<BQ
   txt:x.k==='e'?`Every work in the construction queue is done${x.n>1?`: the last of ${x.n} finished`:''}. The crews are free for new orders.`
     :`${x.n===1?'A work in the construction queue':x.n+' works in the construction queue'} could not go ahead (${list((x.x||[]).slice(0,3))}${x.n>3?` and ${x.n-3} more`:''}). ${bqBackText(x.p||{},x.l||{})}`})));
 NORM_HOOKS.push((n,d)=>{
-  const s=d&&d.bqs;if(s&&typeof s==='object'){const o={};for(const k of ['a','d','c','i','m','k'])if(Number.isFinite(s[k])&&s[k]>0)o[k]=Math.min(1e6,Math.floor(s[k]));if(Object.keys(o).length)n.bqs=o;}
+  const s=d&&d.bqs;if(s&&typeof s==='object'){const o={};for(const k of ['a','d','c','i','m'])if(Number.isFinite(s[k])&&s[k]>0)o[k]=Math.min(1e6,Math.floor(s[k]));if(Object.keys(o).length)n.bqs=o;}
   const a=d&&Array.isArray(d.bqn)?d.bqn:null;if(a){const o=[];for(const x of a.slice(0,BQ_NOTE_MAX)){if(!x||!Number.isFinite(x.t)||(x.k!=='x'&&x.k!=='e'))continue;const e={t:x.t,k:x.k,n:clamp(Math.floor(num0(x.n))||1,1,999)};
     if(x.k==='x'){e.x=(Array.isArray(x.x)?x.x:[]).filter(s=>typeof s==='string').slice(0,6).map(s=>s.slice(0,120));const p=bqCleanCost(x.p),l=bqCleanCost(x.l);if(p)e.p=p;if(l)e.l=l;}o.push(e);}if(o.length)n.bqn=o;}
 });
@@ -374,13 +373,12 @@ function bqTimeline(cities,now){
 function bqTlShown(){try{return localStorage.getItem('edictum.bqTl')!=='0';}catch(e){return true;}}
 function bqPanel(n,now){
   if(!n||cellOf(n.loc)<0)return '';
-  const W=bqWorks(n,now),act=bqActiveOf(n,now),wait=W.filter(w=>w.wait).sort((a,b)=>a.s-b.s),cap=bqCap(now),club=bqClub(now),ask=S.bqAsk;
+  const W=bqWorks(n,now),act=bqActiveOf(n,now),wait=W.filter(w=>w.wait).sort((a,b)=>a.s-b.s),cap=bqCap(now),ask=S.bqAsk;
   const pos=new Map(wait.map((w,i)=>[w.id,i+1])),res=wait.reduce((a,w)=>bqCostAdd(a,w.p),{});
   const head=`<div class="bq-top"><h3 class="bq-h" id="bq-h">Construction Queue · <span class="bq-n${wait.length>=cap?' full':''}">${wait.length} / ${cap}</span></h3>${wait.length?`<span class="bq-res">Reserved: ${esc(costText(res))}</span>`:''}${wait.length?`<span class="bq-tools">${act.length+wait.length?`<button type="button" class="linkish small" data-act="bq-tl" aria-pressed="${bqTlShown()}">${bqTlShown()?'Hide the timeline':'Show the timeline'}</button>`:''}<button type="button" class="linkish small" data-act="bq-clear" aria-expanded="${ask==='*'}">Clear the queue…</button></span>`:''}</div>`;
-  if(!W.length&&!act.length)return `<section class="bq bq-empty" id="bq" aria-labelledby="bq-h">${head}<p class="hint">Order a building, an upgrade or a level of walls while that city’s crew is busy and it waits here, paid for, and starts on its own when the crew is free, even while you are away. Up to ${cap} works can wait${club?', a Chancery Club privilege':''}; works under way do not count.</p></section>`;
+  if(!W.length&&!act.length)return `<section class="bq bq-empty" id="bq" aria-labelledby="bq-h">${head}<p class="hint">Order a building, an upgrade or a level of walls while that city’s crew is busy and it waits here, paid for, and starts on its own when the crew is free, even while you are away. Up to ${cap} works can wait; works under way do not count.</p></section>`;
   let note='';
-  if(wait.length>cap)note=`<p class="hint bq-note">You queued ${wait.length} works as a member of the Chancery Club. They all go ahead as planned; you can add again once fewer than ${cap} wait, or take any of them out.</p>`;
-  else if(wait.length>=cap&&!club)note=`<p class="hint bq-note">The Chancery’s construction ledger is full. Chancery Club members may schedule up to eight tasks ahead. <button type="button" class="linkish small" data-act="go" data-v="shop">About the Chancery Club</button></p>`;
+  if(wait.length>cap)note=`<p class="hint bq-note">The queue now holds ${cap} works for every nation, members of the Chancery Club too. The ${wait.length} you have waiting all go ahead as planned; you can add again once fewer than ${cap} wait, or take any of them out.</p>`;
   else if(wait.length>=cap)note=`<p class="hint bq-note">The ledger is full: ${cap} works wait. The next to start makes room.</p>`;
   const clear=ask==='*'?`<div class="bq-ask" role="group" aria-label="Clear the queue?"><p>Take all ${wait.length} waiting ${wait.length===1?'work':'works'} out of the queue? ${(()=>{const sp=bqSpill(n,res,now);return Object.keys(sp).length?`Your stockpile is nearly full: ${esc(costText(sp))} of the ${esc(costText(res))} would not fit.`:`All ${esc(costText(res))} comes back.`;})()} Works under way carry on.</p><div class="row"><button type="button" class="btn danger small-btn" data-act="bq-clear-yes">Clear the queue</button><button type="button" class="linkish small" data-act="bq-ask-no">Keep it</button></div></div>`:'';
   /* by city: what each crew works on now, then what waits for it */
@@ -442,7 +440,7 @@ document.addEventListener('dragover',e=>{if(!BQS.drag)return;const li=e.target.c
 document.addEventListener('drop',e=>{if(!BQS.drag)return;const li=e.target.closest&&e.target.closest('.bq-row[data-bq-id]'),id=BQS.drag;BQS.drag=null;if(!li)return;const from=document.querySelector(`.bq-row[data-bq-id="${CSS.escape(id)}"]`);if(!from||li.parentNode!==from.parentNode)return;e.preventDefault();
   const rows=[...li.parentNode.querySelectorAll('.bq-row[data-bq-id]')];bqMoveTo(id,rows.indexOf(li));});
 for(const [k,v] of Object.entries({'Construction Queue':'File des travaux','Construction Queue ·':'File des travaux ·','Upgrades':'Améliorations','Take it out':'La retirer','Take them out':'Les retirer','Builders':'Bâtisseurs','Upgrade crew':'Équipe des améliorations','Masons':'Maçons','Free':'Libre','Remove':'Retirer','Clear the queue…':'Vider la file…','Clear the queue':'Vider la file','Keep it':'La garder','Keep':'Garder','Hide the timeline':'Masquer la frise','Show the timeline':'Afficher la frise','Add to queue':'Ajouter à la file','Build now':'Construire','New building':'Nouveau bâtiment','Wonder':'Merveille','About the Chancery Club':'À propos du Club de la Chancellerie','Waiting for a building to go up':'En attente d’un bâtiment','Now':'Maintenant'}))if(typeof FR_UI==='object'&&!(k in FR_UI))FR_UI[k]=v;
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.BQ=()=>({BQ_BASE,BQ_CLUB,BQS,bqCap,bqClub,bqWorks,bqWaiting,bqChain,bqDeps,bqNeeds,bqRoomWhy,bqUpPlan,bqUpQueue,bqWallPlan,bqWallQueue,bqDrop,bqClear,bqMoveTo,bqLane,bqInOrder,bqTake,bqPanel,bqDue,bqHeldIds,bqMapReady,bqStranded,BQ_OUT,BQ_OUT_MS,bqStopNote,bqDepsOf,bqUpBits,bqWallBits,bqTimeline,cxBldExtras,cxCityExtras,cxUps,cxWallLv,cxUgPut,bqWallPut});}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.BQ=()=>({BQ_BASE,BQS,bqCap,bqWorks,bqWaiting,bqChain,bqDeps,bqNeeds,bqRoomWhy,bqUpPlan,bqUpQueue,bqWallPlan,bqWallQueue,bqDrop,bqClear,bqMoveTo,bqLane,bqInOrder,bqTake,bqPanel,bqDue,bqHeldIds,bqMapReady,bqStranded,BQ_OUT,BQ_OUT_MS,bqStopNote,bqDepsOf,bqUpBits,bqWallBits,bqTimeline,cxBldExtras,cxCityExtras,cxUps,cxWallLv,cxUgPut,bqWallPut});}catch(e){}
 
 /* the page */
 const cxOk=(ct,T)=>ct.active&&!(ct.hi>=0&&T.list[ct.hi]&&T.list[ct.hi].id!==myId());

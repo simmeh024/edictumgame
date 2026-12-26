@@ -2624,7 +2624,7 @@ const FR_UI={};
 "two months free":"deux mois offerts",
 "Room for a busy desk, and a new piece every month":"De la place pour un bureau chargé, et une nouvelle pièce chaque mois",
 "edicts can wait on your desk, instead of 5":"édits peuvent attendre sur votre bureau, au lieu de 5",
-"works in the construction queue, instead of 5":"chantiers dans la file de construction, au lieu de 5",
+"design presets: save whole looks and switch between them":"préréglages de style : enregistrez des apparences entières et passez de l’une à l’autre",
 "piece of the collection each month, yours for good":"pièce de la collection chaque mois, à vous pour toujours",
 "Preview the Club on your own nation":"Voir le Club sur votre nation",
 "Try the collection on in Customise":"Essayer la collection dans Personnaliser",
