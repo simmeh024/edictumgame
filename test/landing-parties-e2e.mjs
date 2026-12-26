@@ -139,6 +139,8 @@ let won = null;
 for (let i = 0; i < 6 && !(won && won.win); i++) won = await A.evaluate(async ([d, c]) => (await (await window.claude.use('referee')).battle({ d, c, p: 0.95 })), [ub, hAt]);
 check('A takes the beach in battle (the referee rolls)', won && won.win && typeof won.s2 === 'string', won);
 await A.evaluate(([d, c, s, s2, t]) => { const n = G.clone(G.S.nation); n.conq = (n.conq || []).concat({ c, t, d, s, s2 }); n.log.unshift({ t: Date.now(), k: 'conq', a: d, b: 'Bevmark', fx: '', c }); G.commit(n); }, [ub, hAt, won.s, won.s2, won.t]);
+/* with the hex itself, before the landing is over and whatever becomes of the hex (VIT-7FFLR) */
+check('the first hex taken earns Beachhead at once', await A.evaluate(id => (G.S.nation.ach || {})['lnd-beach'] > 0 && G.S.nation.lnd.find(v => v.id === id).st === 'sea', v2.id), await A.evaluate(() => [G.S.nation.ach && G.S.nation.ach['lnd-beach'], G.S.nation.lnd]));
 await until(() => A.evaluate(c => { const T = G.territory(); return T.owner[c] === T.byId[G.myId()]; }, hAt), 15000);
 await A.evaluate(P0 => eval(P0).tick(Date.now()), P);
 const beach = await until(() => A.evaluate(id => (G.S.nation.cln || []).find(c => c.id === id && c.hs === 1), v2.id), 15000) && await A.evaluate(id => (G.S.nation.cln || []).find(c => c.id === id), v2.id);
