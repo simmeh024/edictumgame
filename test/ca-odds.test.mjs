@@ -103,6 +103,27 @@ test('two nations that look alike from outside get the same answer, whatever the
   assert.notEqual(JSON.stringify(title), out[0], 'its title, which everyone sees, does count');
 });
 
+test('a base on the attacked hex counts by its public level alone; one that is not public gives nothing away; an agents’ file counts beside it', async () => {
+  const cfg = conf({ 'siege.fort': [0.1, 0.2, 0.3, 0.4, 0.5], 'spy.fresh': 10 }), pub = (hex, lv) => ({ 'caPublic/nB': { v: 1, t: 0, reg: REG, title: 'standing', bases: [{ id: 'b1', hex, lv, nm: 'Fort Secret' }] } });
+  const on = (o, more) => ask(world({ aBase: BASE, bBase: LOW, ...o, more }), { cfg }), bas = x => ({ 'caForces/nB/bas/b1': { reg: REG, c: LOW, at: 0, ...x } });
+  const one = await on({}, pub(LOW, 1)), five = await on({}, pub(LOW, 5)), away = await on({}, pub(BASE, 5));
+  assert.deepEqual([one.foe.fort, five.foe.fort, away.foe.fort], [0.1, 0.5, 0], 'the level everyone sees on the map, on this hex only');
+  for (const i of [0, 1]) assert.ok(five.d.d1.p[i] < one.d.d1.p[i] && one.d.d1.p[i] < away.d.d1.p[i], `end ${i}: ${[away, one, five].map(r => r.d.d1.p[i])}`);
+  /* what only its own nation knows of it: another level, a building under way, a siege, who is inside */
+  const alike = [bas({ lv: 1 }), bas({ lv: 5 }), bas({ lv: 1, up: { lv: 2, due: 'x' }, bld: { wall: 3 } }), bas({ lv: 1, sg: { by: 'nC', m: 'm1', t: NOW, end: NOW + 9e5, due: 'x' } })];
+  const said = await Promise.all(alike.flatMap(x => [{}, { bDivs: { e1: division(1, [slot(TANK, 300)]) } }].map(o => on(o, { ...pub(LOW, 1), ...x }).then(JSON.stringify))));
+  assert.equal(new Set(said).size, 1, 'one answer for all'); assert.equal(said[0], JSON.stringify(one)); assert.doesNotMatch(said[0], /Secret|nC/);
+  /* a base that stands there while its nation's summary does not name it: as if there were none */
+  const hid = await on({}, { ...pub(BASE, 5), ...bas({ lv: 5 }) }), none = await on({ title: null }, bas({ lv: 5 }));
+  assert.equal(JSON.stringify(hid), JSON.stringify(away)); assert.equal(none.foe.fort, 0);
+  /* with a file on the nation (#853) the base still counts, at both ends, and the file still narrows the worst one */
+  const file = { 'caForces/nA/spy/nB': { v: 1, t: NOW - 5000, reg: REG, w: [], f: { i: 'gx', t: NOW - 5000, dv: [1, 3], st: [30, 90], md: [RIFLE] } } };
+  const both = await on({}, { ...pub(LOW, 5), ...file }), spied = await on({}, { ...pub(BASE, 5), ...file });
+  assert.equal(both.foe.fort, 0.5); assert.deepEqual(both.foe.seen, { t: NOW - 5000, hi: 90 });
+  assert.ok(both.d.d1.p[0] > five.d.d1.p[0] && both.d.d1.p[0] < spied.d.d1.p[0], `worst: ${[five, both, spied].map(r => r.d.d1.p[0])}`);
+  assert.ok(both.d.d1.p[1] === five.d.d1.p[1] && both.d.d1.p[1] < spied.d.d1.p[1], `best: ${[five, both, spied].map(r => r.d.d1.p[1])}`);
+});
+
 /* a small seeded generator, so a failure can be made again */
 const rnd = seed => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 test('the range is honest: 600 battles against armies made at random, each inside it', () => {
