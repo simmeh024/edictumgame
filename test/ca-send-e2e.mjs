@@ -141,7 +141,10 @@ const to = await target(); check('a hex of the enemy’s that all three division
 await O.evaluate(c => window.EDICTUM_PROBE.caMarchMap.view(c), to); await sleep(900);
 const tapHex = async () => { const cv = O.locator('canvas.map-cv[data-map="main"]'); await cv.scrollIntoViewIfNeeded(); const b = await cv.boundingBox(); await O.mouse.click(b.x + b.width / 2, b.y + b.height / 2); };
 await tapHex();
-check('a tap on it chooses it', await until(async () => (await O.evaluate(() => window.EDICTUM_PROBE.caSend.cell())) === to, 8000), JSON.stringify(await O.evaluate(() => [G.S.mapCell, G.S.mapTarget, G.S.mapInspect, G.S.mapSel])));
+check('a tap on it chooses it', await until(async () => (await O.evaluate(() => window.EDICTUM_PROBE.caSend.cell())) === to, 8000), await O.evaluate(() => {   /* not chosen: what took the tap instead */
+  const S = G.S, b = document.querySelector('canvas.map-cv[data-map="main"]').getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2, e = document.elementFromPoint(x, y);
+  return JSON.stringify({ cell: S.mapCell, target: S.mapTarget, look: S.mapInspect, sel: S.mapSel, story: S.nwsOpen, find: S.flSel, trade: S.trSel, site: S.mapSite, claim: S.mapClaim, at: [Math.round(x), Math.round(y), innerWidth, innerHeight], pins: ((document.querySelector('canvas.map-cv[data-map="main"]')._nws || {}).items || []).map(i => [Math.round(i.x - b.width / 2), Math.round(i.y - b.height / 2), i.c, i.pins.map(q => q.k).join(' ')]), under: e ? e.tagName + '.' + String(e.className.baseVal ?? e.className) + ' ' + (e.textContent || '').trim().slice(0, 80) : 'nothing' });
+}));
 check('the panel lists the divisions that can attack it, each with its odds', await until(async () => ((await sec()).match(/\d+ to \d+%/g) || []).length === 3, 25000), (await sec()).slice(0, 900));
 const list = await sec();
 check('one is the Best choice: the forty landships', (list.match(/Best choice/gi) || []).length === 1 && /Best choice/i.test(await seen('#map-panel .csn-div[data-id="D2"]')), list.slice(0, 900));
@@ -149,7 +152,7 @@ check('with readiness, the way and what counts there', /Readiness 3 of \d, grade
 check('at war: nothing holds the order back', !/not at war|truce/.test(list), list.slice(0, 300));
 check('and what is known of the enemy, in words', /Brask is a Militia\. Its Home Guard here is worth \d+; its divisions are not known to you, so the odds are a range\./.test(list), list.slice(0, 500));
 const answer = await O.evaluate(() => { const q = [...window.EDICTUM_PROBE.caSend.CSN.q.values()].pop(); return q && q.r; });
-check('the server’s answer names nothing of its army', !!answer && answer.ok === true && !/SECRET1|Fort Brask|"div"/.test(JSON.stringify(answer)) && !/SECRET1|Fort Brask/.test(list), JSON.stringify(answer).slice(0, 600));
+check('the server’s answer names nothing of its army', !!answer && answer.ok === true && !/SECRET1|Fort Brask|"div"/.test(JSON.stringify(answer)) && !/SECRET1|Fort Brask/.test(list), String(JSON.stringify(answer)).slice(0, 600));
 const asked = await civicSent(); await O.evaluate(() => { for (let i = 0; i < 5; i++) G.updateMapPanel(); }); await sleep(500);
 check('drawn again, it asks nothing again', (await civicSent()) === asked, String(await civicSent()));
 
