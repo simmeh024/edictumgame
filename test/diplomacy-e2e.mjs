@@ -289,6 +289,14 @@ await A.evaluate(ub => { const n = G.clone(G.S.nation); n.gw = { ...(n.gw || {})
 await A.evaluate(() => { G.commit(G.clone(G.S.nation)); });
 /* an outpost warms by 1 a day, by 2 for a player in the Delegate's chair (as if the host kept a mission too: emDrift) */
 check('two days at an outpost: +2 goodwill, with its reason', await until(() => A.evaluate(ub => { const d = window.EDICTUM_PROBE.DLG().asmIamDel() ? 4 : 2; return (G.S.nation.gw || {})[ub] === d && (G.S.nation.gwl || []).some(e => e.i === ub && e.d === d && /Your outpost in Bramblemoor/.test(e.w)); }, ub)));
+/* the page loaded again, and saved before it has read the region's nations: the days counted so far stay (0870-embassies.js, emAllIn) */
+const emGw = () => A.evaluate(ub => (G.S.nation.gw || {})[ub] || 0, ub), emGw0 = await emGw(), emDt0 = await A.evaluate(ub => { const n = G.clone(G.S.nation), dt = Date.now() - 864e5 + 45e3; n.ems[ub] = { ...n.ems[ub], dt }; G.commit(n); return dt; }, ub);
+check('a mission a day less 45 seconds along, saved', await until(async () => { const d = await nationDoc(ua); return d && d.rec && d.rec.ems[ub].dt === emDt0; }, 15000));
+await A.addInitScript(ub => { const t = setInterval(() => { const g = window.G; if (window.__early || !g || !g.S || !g.S.nation || !g.S.nation.ems) return; clearInterval(t); const w = !!(g.S.world || {})[ub]; g.commit(g.clone(g.S.nation)); window.__early = { host: w, dt: g.S.nation.ems[ub].dt || 0 }; }, 1); }, ub);
+await A.reload(); await ready(A); await A.waitForSelector('#dp');
+const early = await A.evaluate(() => window.__early);
+check('a save before the region is read leaves the mission’s day running', !!early && !early.host && early.dt === emDt0, JSON.stringify([early, emDt0]));
+check('and once the region is in, the day is paid when it is full', await until(async () => { await A.evaluate(ub => { if (G.S.world[ub]) G.commit(G.clone(G.S.nation)); }, ub); return await emGw() > emGw0; }, 60000), JSON.stringify([emGw0, await emGw()]));
 check('the Relations tab marks the mission', await until(async () => { await dpTab(A, 'relations'); return /Outpost/.test(await text(A, '.dp-rels')); }));
 await nav(B, 'diplomacy'); await dpTab(B, 'embassies');
 check('the host sees the foreign mission', await until(async () => { await dpTab(B, 'embassies'); return /Foreign missions in Bramblemoor/.test(await text(B, '#dp-p-embassies')) && /Concordia/.test(await text(B, '.em-host')); }, 20000));
