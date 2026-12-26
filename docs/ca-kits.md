@@ -77,8 +77,9 @@ in it. It gives:
 
 - `parts(id, sec)`: the drawing as a list, back to front, each part with its name, its phase, its section and its shapes;
 - `model(id, {sec, done, now, held, was, n, alone})`: the same as groups for an SVG of 320 by 200;
-- `small(id, o)`, a card's picture; `back(id)`, the painted look's scene, and `paper(id)`, the blueprint's sheet; `view(id)`, the part of the sheet a small drawing shows; `floor(id)`;
-  `muzzle(id, sec)`, where a shot leaves.
+- `small(id, o)`: a card's picture; `view(id)`, the part of the sheet it shows;
+- `back(id)`, the painted look's scene, and `paper(id)`, the blueprint's sheet;
+- `floor(id)`, the line it stands on; `muzzle(id, sec)`, where a shot leaves.
 
 The look is the class on the SVG, `cak-pt` painted or `cak-bp` a blueprint: one geometry for both. Every model faces right
 with its tracks on `GROUND`, so the battle pop-up (#834) can use the same drawings, turned round for the other side.
@@ -94,8 +95,8 @@ that a nation of a real region never fetches them.
 ## Tests
 
 - `test/ca-kits.test.mjs` (in `npm run test:fx`): every model drawn, no two alike; each phase draws a part; each of the 30
-  levels changes its own section's parts and nothing else; the colours and shades of both themes and both looks; what moves and what does
-  not; reduced motion; the page; the file's size.
+  levels changes its own section's parts and nothing else; the colours and shades of both themes and both looks; what moves
+  and what does not; reduced motion; the page; the cards' small drawings; the file's size.
 - `test/ca-bureau-e2e.mjs`: in a browser, all twelve models at all levels stay inside their sheet, an upgrade and a phase
   move, neither does with reduced motion, and a design record that arrives changes the drawing.
 - `test/ca-dark-e2e.mjs`: nothing of it in a real region.

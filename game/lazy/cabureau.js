@@ -341,7 +341,7 @@
     let fig = kit ? kit.model(M.id, { sec, done: P.done, held: !!D, now: P.now, was, n: FIG.n }) : '';
     if (paint && was && !was.held) {
       const [x, y] = kit.muzzle(M.id, sec);
-fig = w === 'arms' ? `<g class="cak-kick">${fig}</g><g class="cak-flash"><path fill="#ff9d2e" d="M${x} ${y}l7-9-1 6 9-3-5 5 13 1-13 1 5 5-9-3 1 6Z"/><path fill="#fff6cf" d="M${x} ${y}l5-4 0 3 7 1-7 1 0 3Z"/></g>` : `<g class="cak-roll">${fig}</g>`;
+      fig = w === 'arms' ? `<g class="cak-kick">${fig}</g><g class="cak-flash"><path fill="#ff9d2e" d="M${x} ${y}l7-9-1 6 9-3-5 5 13 1-13 1 5 5-9-3 1 6Z"/><path fill="#fff6cf" d="M${x} ${y}l5-4 0 3 7 1-7 1 0 3Z"/></g>` : `<g class="cak-roll">${fig}</g>`;
     }
     if (paint && w === 'arms') fig = `<g class="cak-hang">${fig}</g>`;
     const sheet = paint ? kit.back(M.id) : '<defs><pattern id="cdb-grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0v16" fill="none" stroke="#ffffff" stroke-opacity=".09"/></pattern></defs><rect width="320" height="200" fill="#173a63"/><rect width="320" height="200" fill="url(#cdb-grid)"/><rect x="6" y="6" width="308" height="188" fill="none" stroke="#dce9f7" stroke-opacity=".45"/>' + (kit ? kit.paper(M.id) : '');

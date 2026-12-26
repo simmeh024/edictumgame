@@ -65,12 +65,12 @@ ${[['gv'], ['gc'], ['gx'], ['gr'], ['gt'], ['ga'], ['mu'], ['gs'], ['gw'], ['gz'
 .cak .in{animation:cak-in-a .6s cubic-bezier(.2,.8,.3,1) both}.cak .in.n1{animation-name:cak-in-b}.cak .out{animation:cak-out .3s both}
 .cak-bp .in{animation-name:cak-fade-a}.cak-bp .in.n1{animation-name:cak-fade-b}
 .cak-bp .in [pathLength]{stroke-dasharray:1;animation:cak-draw-a 1.1s ease-out both}.cak-bp .in.n1 [pathLength]{animation-name:cak-draw-b}
-.cak-roll{animation:cak-roll 1s cubic-bezier(.2,.8,.3,1) both}.cak-kick{animation:cak-kick .5s ease-out .15s both}
-.cak-flash{opacity:0;animation:cak-flash .32s linear .15s both}
+.cak-roll{animation:cak-roll 1s cubic-bezier(.2,.8,.3,1) both}.cak-kick>.cak-p:not([data-k=soldier]){animation:cak-kick .5s ease-out .15s}
+.cak-flash{opacity:0;animation:cak-flash .32s linear .15s}
 @keyframes cak-in-a{from{opacity:0;transform:translate(var(--dx,0),var(--dy,0))}}@keyframes cak-in-b{from{opacity:0;transform:translate(var(--dx,0),var(--dy,0))}}
 @keyframes cak-fade-a{from{opacity:0}}@keyframes cak-fade-b{from{opacity:0}}@keyframes cak-out{from{opacity:1}}
 @keyframes cak-draw-a{from{stroke-dashoffset:1;fill-opacity:0}}@keyframes cak-draw-b{from{stroke-dashoffset:1;fill-opacity:0}}
-@keyframes cak-roll{from{opacity:0;transform:translateX(-56px)}}
+@keyframes cak-roll{from{opacity:0;transform:translateX(-56px)}30%{opacity:1}}
 @keyframes cak-kick{0%,100%{transform:none}25%{transform:translateX(-7px)}}@keyframes cak-flash{0%,70%{opacity:1}100%{opacity:0}}
 :root[data-motion="reduce"] :is(.cak,.cak *){animation:none!important}
 @media (prefers-reduced-motion:reduce){.cak,.cak *{animation:none!important}}`;
