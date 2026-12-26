@@ -49,6 +49,8 @@ It opens for each battle whose report arrives while the page is open (listener `
 before is in the list on the Cities page; what happened while the player was away is #835's. It waits while the page is hidden,
 another dialog is open or the player is typing; several wait behind each other, oldest first, and closing one leaves the rest
 in the list. One tab shows a battle, not two (`statehood.crp.seen`).
+A hex won while the page is open is told by the pop-up alone: the notice "Your division took a hex" would give the end away
+(`CMR.told`).
 
 First the scene, with both sides' flags and names above it and no word of who won. Then:
 
