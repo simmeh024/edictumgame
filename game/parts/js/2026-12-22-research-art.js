@@ -6,33 +6,37 @@
    As with the buildings' pictures (bldArt), the browser fetches one only as its card nears the screen, and only the
    shown theme's (the other is display:none); none with Save-Data on, and the styles hide them at high contrast. */
 const RS_ART=new Set((
-  'c-academies-of-art c-cheap-editions c-classical-music c-decorative-crafts c-drama-festivals c-fine-arts '+
-  'c-folk-songs c-glazed-pottery c-grand-opera c-illuminated-letters c-lending-shelves c-life-drawing '+
-  'c-masks-and-costumes c-monumental-architecture c-mosaics c-movable-type c-musical-notation c-oil-painting '+
-  'c-orchestras c-printing c-proportion-and-order c-public-fountains c-public-statues c-puppet-shows '+
-  'c-seasonal-feasts c-stage c-stage-machinery c-storytelling c-town-bands c-travelling-players '+
-  'c-triumphal-arches c-village-dances c-weaving-patterns c-wood-carving c-woodcuts g-advanced-astronomy '+
-  'g-advanced-education g-advanced-infrastructure g-advanced-medicine g-advanced-public-services '+
-  'g-age-of-learning g-agricultural-science g-anaesthesia g-antibiotics g-audit-office g-bioprocessing '+
-  'g-biotechnology g-blood-banks g-bridges-viaducts g-building-regulations g-child-benefits g-circular-economy '+
-  'g-civic-education g-civic-harmony g-civic-trust g-civil-infrastructure g-civil-service-reform g-clean-air '+
-  'g-clean-water-wells g-crop-genetics g-crop-rotation g-cultural-endowment g-digital-public-services '+
-  'g-district-heating g-early-childhood g-emergency-medical g-environmental-restoration g-fertilisers '+
-  'g-flood-defences g-food-inspection g-food-reserves g-garden-cities g-generational-prosperity '+
-  'g-genetic-sequencing g-geothermal g-golden-civilisation g-green-belts g-healthy-ageing g-high-speed-rail '+
-  'g-hydroelectric g-innovation-grants g-institutional-excellence g-integrated-infrastructure g-intermodal-hubs '+
-  'g-irrigation-works g-land-drainage g-lifelong-learning g-literacy-campaigns g-living-heritage '+
-  'g-marine-protected-areas g-medical-imaging g-medical-records g-mental-health g-metropolitan-authorities '+
-  'g-metropolitan-planning g-midwifery g-national-grid g-national-innovation g-old-age-pensions g-ombudsman '+
-  'g-patent-reform g-paved-roads g-pharmacy-licensing g-preventive-screening g-primary-care g-primary-schools '+
-  'g-public-broadcasting g-public-education g-public-health g-public-housing g-public-libraries g-public-parks '+
-  'g-public-transit g-quarantine-stations g-reforestation g-renewable-energy g-research-universities '+
-  'g-resource-security g-rewilding g-river-restoration g-sanitation g-scholarships g-science-parks g-seed-vaults '+
-  'g-selective-breeding g-sewer-networks g-smart-cities g-smart-grids g-social-welfare g-soil-conservation '+
-  'g-solar-power g-statistics-authority g-street-lighting g-sustainable-development g-sustainable-fisheries '+
-  'g-teacher-training g-technology-transfer g-traffic-management g-transit-oriented g-tunnelling '+
-  'g-unemployment-insurance g-universal-healthcare g-urban-planning g-urban-regeneration g-utility-corridors '+
-  'g-vaccination g-vaccine-platforms g-vocational-colleges g-waste-collection g-water-recycling g-water-security '+
+  'c-academies-of-art c-athletics-meetings c-cheap-editions c-childrens-programmes c-cinema c-classical-music '+
+  'c-concert-tours c-darkrooms c-decorative-crafts c-drama-festivals c-film-cameras c-fine-arts c-folk-songs '+
+  'c-football-leagues c-glazed-pottery c-grand-opera c-illuminated-letters c-lending-shelves c-life-drawing '+
+  'c-masks-and-costumes c-monumental-architecture c-mosaics c-movable-type c-music-charts c-musical-notation '+
+  'c-newsreels c-oil-painting c-orchestras c-organised-sport c-outside-broadcasts c-photography c-photojournalism '+
+  'c-picture-palaces c-popular-music c-portrait-studios c-postcards c-printing c-proportion-and-order '+
+  'c-public-fountains c-public-statues c-puppet-shows c-radio-and-television c-radio-drama c-record-shops '+
+  'c-recording-studios c-rule-books c-seasonal-feasts c-sound-stages c-sports-grounds c-stage c-stage-machinery '+
+  'c-storytelling c-subtitles c-town-bands c-travelling-players c-triumphal-arches c-village-dances '+
+  'c-weaving-patterns c-wood-carving c-woodcuts g-advanced-astronomy g-advanced-education '+
+  'g-advanced-infrastructure g-advanced-medicine g-advanced-public-services g-age-of-learning '+
+  'g-agricultural-science g-anaesthesia g-antibiotics g-audit-office g-bioprocessing g-biotechnology '+
+  'g-blood-banks g-bridges-viaducts g-building-regulations g-child-benefits g-circular-economy g-civic-education '+
+  'g-civic-harmony g-civic-trust g-civil-infrastructure g-civil-service-reform g-clean-air g-clean-water-wells '+
+  'g-crop-genetics g-crop-rotation g-cultural-endowment g-digital-public-services g-district-heating '+
+  'g-early-childhood g-emergency-medical g-environmental-restoration g-fertilisers g-flood-defences '+
+  'g-food-inspection g-food-reserves g-garden-cities g-generational-prosperity g-genetic-sequencing g-geothermal '+
+  'g-golden-civilisation g-green-belts g-healthy-ageing g-high-speed-rail g-hydroelectric g-innovation-grants '+
+  'g-institutional-excellence g-integrated-infrastructure g-intermodal-hubs g-irrigation-works g-land-drainage '+
+  'g-lifelong-learning g-literacy-campaigns g-living-heritage g-marine-protected-areas g-medical-imaging '+
+  'g-medical-records g-mental-health g-metropolitan-authorities g-metropolitan-planning g-midwifery '+
+  'g-national-grid g-national-innovation g-old-age-pensions g-ombudsman g-patent-reform g-paved-roads '+
+  'g-pharmacy-licensing g-preventive-screening g-primary-care g-primary-schools g-public-broadcasting '+
+  'g-public-education g-public-health g-public-housing g-public-libraries g-public-parks g-public-transit '+
+  'g-quarantine-stations g-reforestation g-renewable-energy g-research-universities g-resource-security '+
+  'g-rewilding g-river-restoration g-sanitation g-scholarships g-science-parks g-seed-vaults g-selective-breeding '+
+  'g-sewer-networks g-smart-cities g-smart-grids g-social-welfare g-soil-conservation g-solar-power '+
+  'g-statistics-authority g-street-lighting g-sustainable-development g-sustainable-fisheries g-teacher-training '+
+  'g-technology-transfer g-traffic-management g-transit-oriented g-tunnelling g-unemployment-insurance '+
+  'g-universal-healthcare g-urban-planning g-urban-regeneration g-utility-corridors g-vaccination '+
+  'g-vaccine-platforms g-vocational-colleges g-waste-collection g-water-recycling g-water-security '+
   'g-water-treatment g-wetland-restoration g-wind-power g-zoning-codes t-additive-manufacturing '+
   't-advanced-manufacturing t-advanced-materials t-aerospace-industry t-anti-counterfeiting '+
   't-artificial-intelligence t-assembly-lines t-banking t-bills-of-exchange t-business-continuity '+
