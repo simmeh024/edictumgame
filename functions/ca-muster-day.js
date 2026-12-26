@@ -93,6 +93,7 @@ export const MUSTER_WHY = Object.freeze({
   ca_mv_done: 'That base has been moved already.',
   ca_mv_late: 'The week for moving that base free is over.',
   ca_mv_same: 'That base stands there already.',
+  ca_mv_siege: 'That base is under siege. It cannot be moved now.',
 });
 
 const has = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
@@ -381,11 +382,12 @@ export function moveInput(d) {
   if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(id) || !Number.isInteger(c) || c < 0 || c > 1e7) throw refuse('ca_mv_bad');
   return { id, c };
 }
-/* whether a base may still be moved free: Muster Day's, not moved, inside its week. → '' or a code of MUSTER_WHY */
+/* whether a base may still be moved free: Muster Day's, not moved, inside its week, and not besieged (#832). → '' or a code of MUSTER_WHY */
 export function moveWhy(b, now) {
   if (!plain(b) || b.mu !== true) return 'ca_mv_not';
   if (fin(b.mvd)) return 'ca_mv_done';
   if (!fin(b.mvu) || now > b.mvu) return 'ca_mv_late';
+  if (plain(b.sg)) return 'ca_mv_siege';
   return '';
 }
 /* civic({op: 'caBaseMove', id, c}): Muster Day's base moved to hex c, free, once, within its week. The place is checked as

@@ -15,14 +15,15 @@ Code:
 ## What the asker knows, and nothing else
 
 The odds are worked out by the server, from what the asking nation knows (idea 433). `caOdds` never opens the other nation's
-private documents: not its army, divisions, designs, ledger or marches, nor who holds a hex in the field. It reads two:
+private documents: not its army, divisions, designs, ledger or marches, nor who holds a hex in the field. It reads three:
 
 | Document | What it takes from it | Who can see that today |
 |---|---|---|
-| `caPublic/{nation}` | its Military Power title, and where its bases are | everyone |
+| `caPublic/{nation}` | its Military Power title, and where its bases are and their levels | everyone |
 | `nations/{nation}` | its army number, whether it classifies that, and the land it took in war | everyone |
+| `caForces/{asker}/spy/{nation}` | the file the asker's own agents brought home: the higher number of its divisions' strength together ([ca-spies.md](ca-spies.md), #853) | the asker alone |
 
-So two nations that look alike from outside get the same answer, whatever they hold. A test holds it to that, and to the list
+So two nations that look alike from outside, and to the asker's agents, get the same answer, whatever they hold. A test holds it to that, and to the list
 of documents it reads.
 
 An army number a government keeps classified counts only if the asker's agents read it in the last 7 days, as on that
@@ -42,7 +43,8 @@ A title is a limit: a Standing Army has under 250 in all (`power.titles`), so no
 Guard is part of that. The highest title has none, and there the worst end is the lowest chance a battle can have.
 
 What narrows the range is public: a low title, and having no base within the longest range there is (`march.range.*`), as a
-division that far from home is out of supply.
+division that far from home is out of supply. So does a file of the asker's agents, while it counts (`spy.fresh`): no single
+division is stronger than all of them together may be.
 
 What widens it:
 
@@ -58,6 +60,7 @@ Where the range can be wrong:
 - the title is worked out again when something changes a nation's forces, not every minute, so a nation can be just past a
   limit its title does not show yet;
 - the defender's Home Guard, and the attacker's own strength, are those of the moment it is asked, not of the arrival;
+- a file is of the moment it was written: an army that has grown since can be stronger than it says;
 - a third nation's division that holds the hex in the field is not known to the asker, so the page does not name it. The
   server fights whoever stands there.
 
@@ -68,7 +71,8 @@ the order the page lists them. → `{ok, rv, c, f, g, mt, dig, foe, d, best}`:
 
 - `g`: the ground, `{terrain, forest}`; `mt`: the asker has Mountain Troops; `dig`: what being dug in is worth.
 - `foe`: `t` its title, `top` the limit that sets (null: none), `gs` its Home Guard's strength (null: not known), `gu` its
-  units, `hid` classified, `taken` land it took in war, `near` a base of its is in range.
+  units, `hid` classified, `taken` land it took in war, `near` a base of its is in range, `fort` what a base of its on the hex
+  adds to whoever defends it (`siege.fort`, [ca-sieges.md](ca-sieges.md)), `seen` the file that counts (`{t, hi}`), when there is one.
 - `d[id]`: `p` the two ends of the chance, rounded outwards; `why` it cannot set out now (`ca_mar_ready` with `next`,
   `ca_mar_refit`) or `''`; `su`, `sea`, `out`, `sup` what the surprise, the crossing and the supply do; `lo` and `hi`, each end
   with the four buckets of both sides (`a`, `d`); `u` its battalions one by one.
@@ -83,6 +87,7 @@ It writes nothing, in a read-only transaction. Thirty questions at once, then on
 | Reads | Documents |
 |---|---|
 | each question | both nations' records, the other's summary, the asker's army, ledger head and designs, its bases (1 query), and 1 for each of its divisions asked about that stands in the field |
+| the asker's file on the other nation | 1 |
 | the other's army is classified | 1 more: the asker's own private half |
 
 ## On the page
@@ -103,7 +108,9 @@ battalions below half strength, marks behind, the sea crossing, supply, the surp
   belli is offered (`cundAsk`, [ca-undeclared.md](ca-undeclared.md)). It waits too, with the reason, in a truce, while a peace
   offer stands, in days of grace, in the hours after an undeclared war began, with a full conquest cap, and in a war that is
   only an ally's.
-- **A capital or a city** says that winning only lets the division hold the hex: the land falls after a siege (#832).
+- **A capital or a city** says that winning only lets the division hold the hex.
+- **A hex with a military base** says that winning besieges the base ([ca-sieges.md](ca-sieges.md)). The base's own defence is
+  in both ends of the odds, and among the parts of the ground.
 
 **The nation's own land, or a hex it holds in the field: "Send a division here…".** Opened, it lists the divisions that can
 move there, with their time and whether they would be in supply. A move costs no readiness and has no odds.
@@ -124,5 +131,4 @@ army number change. It listens to nothing new.
 
 ## Left for later
 
-Air wings, fleets and allies in the support bucket; what spies find out in the fog of war (#853), which narrows the range;
-the report of a battle (#834, #835); the planned way drawn on the map before it is sent.
+Air wings, fleets and allies in the support bucket; the report of a battle (#834, #835); the planned way drawn on the map before it is sent.

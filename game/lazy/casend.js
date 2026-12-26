@@ -12,7 +12,7 @@
    The part that hooks it in is game/parts/js/2026-12-26-ca-send.js, and G is what it lends this file. */
 (window.EdictumLazy || (window.EdictumLazy = {})).casend = function (G) {
   'use strict';
-  const { S, CSN, CDV, CMR, CAB, CPW_TITLES, MAP, MAP_T0, esc, list, toast, caCfg, lzMod, pol, regMs, fmtWait, peaceWhen, territory, cityState, myId, warWith, sameAlliance, conqCap, wrAttackWhy, wrSafeUntil, casHere, cundHold, cundAsk, cmrDue, updateMapPanel, redrawMaps, tunnels } = G;
+  const { S, CSN, CDV, CMR, CAB, CPW_TITLES, MAP, MAP_T0, esc, list, toast, caCfg, lzMod, pol, regMs, fmtWait, rel, peaceWhen, territory, cityState, myId, warWith, sameAlliance, conqCap, wrAttackWhy, wrSafeUntil, casHere, cundHold, cundAsk, cmrDue, updateMapPanel, redrawMaps, tunnels } = G;
   const X = () => lzMod('camarchcore'), K = () => lzMod('cadivcore'), R = () => lzMod('careadycore'), U = () => lzMod('cadivs');
   const fin = x => typeof x === 'number' && Number.isFinite(x);
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -64,6 +64,7 @@
       const p = C.marchPace(d.s, C.CAT, cfg, rapid);
       if (!(p.sp > 0)) continue;
       const m = d.mr ? (CMR.all && CMR.all.get(d.mr)) || null : null, base = U().baseOf(d), from = d.mr ? (m ? C.marchAt(m) : -1) : base ? base.c : -1;
+      if (!base) continue; /* its base fell (#832): it goes nowhere until it has one again */
       if (d.mr && from < 0) { away++; continue; }
       if (from < 0 || from === c) continue;
       const k = from + '|' + p.sp;
@@ -151,12 +152,13 @@
         one.push(F.taken ? `At best nobody: ${him} took this hex in war, so what is left of a division may still hold it, and its Home Guard does not fight there.`
           : F.hid ? 'At best nobody that you know of: its army is classified, so its Home Guard is not known. Agents who read its armed forces can tell you.'
             : `At best its Home Guard alone: ${F.gu.length ? list(F.gu.map(u => `${n0(u.n)} ${esc(model(u.m).name)}`)) : 'nobody'}, worth ${n0(hi.d.f)} in all.`);
-        one.push(`At worst one division with everything ${him} may have${lo.d ? `, worth ${n0(lo.d.f)} against this attack` : ''}: it is a ${esc(CPW_TITLES[F.t] || F.t)}, so ${top}.${F.near ? '' : ' No base of its is near enough to supply a division here.'}`);
+        one.push(`At worst one division with everything ${him} may have${lo.d ? `, worth ${n0(lo.d.f)} against this attack` : ''}: ${F.seen && !(F.top !== null && F.seen.hi >= F.top) ? `by your agents’ file, brought home ${rel(F.seen.t)}, its divisions together are worth ${n0(F.seen.hi)} at most` : `it is a ${esc(CPW_TITLES[F.t] || F.t)}, so ${top}`}.${F.near ? '' : ' No base of its is near enough to supply a division here.'}`);
         one.push('Which divisions it has, and where, nobody can tell you yet.');
       }
       if (k === 's') one.push('Nothing that you know of.');
       if (k === 'g') {
         one.push(`${TER[A.g.terrain]}${A.g.forest ? ', in forest' : ''}: ${hi.d.t === 1 ? 'no help to the defender' : `× ${mult(hi.d.t)}${A.mt ? ', half of it taken away by your Mountain Troops' : ''}`}.`);
+        if (F.fort > 0) one.push(`It has a military base on this hex: +${pct(F.fort)} for whoever defends it.`);
         if (A.dig > 0) one.push(`At worst a division got there first and dug in: +${pct(A.dig)}.`);
       }
       if (k === 'u') one.push('Nothing that you know of.');
@@ -167,7 +169,7 @@
   function battleHTML(r, A, o, x) {
     const L = o.lo.d, H = o.hi.d, val = {
       a: { f: ends(o.lo.a.f, o.hi.a.f, n0), s: ends(o.lo.a.s, o.hi.a.s, bonus), g: 'none', u: 'none', v: ends(o.lo.a.v, o.hi.a.v, n0) },
-      d: { f: L ? ends(H.f, L.f, n0) : `${n0(H.f)} or more`, s: 'none', g: (() => { const t = H.t !== 1 ? '× ' + mult(H.t) : ''; return A.dig > 0 ? `${t ? t + ', ' : ''}${ends(0, A.dig, bonus)}` : t || 'none'; })(), u: 'none', v: L ? ends(H.v, L.v, n0) : `${n0(H.v)} or more` },
+      d: { f: L ? ends(H.f, L.f, n0) : `${n0(H.f)} or more`, s: 'none', g: (() => { const t = H.t !== 1 ? '× ' + mult(H.t) : ''; const fo = A.foe.fort || 0, cap = caCfg('battle.cap.ground'), most = Math.min(fo + A.dig, cap > 0 ? cap : Infinity); return most > 0 ? `${t ? t + ', ' : ''}${ends(Math.min(fo, most), most, bonus)}` : t || 'none'; })(), u: 'none', v: L ? ends(H.v, L.v, n0) : `${n0(H.v)} or more` },
     };
     const cell = (who, k) => { const id = who + k, on = CSN.part === id; return `<td><button type="button" class="csn-n" data-csn="part" data-k="p-${id}" data-p="${id}" aria-expanded="${on}"${on ? ' aria-controls="csn-part"' : ''} aria-label="${esc(`${who === 'a' ? 'You' : x.n.name}, ${NAMES[k].toLowerCase()}: ${val[who][k]}. Its parts`)}">${esc(val[who][k])}</button></td>`; };
     const open = /^[ad][fsguv]$/.test(CSN.part) ? CSN.part : '';
@@ -205,7 +207,7 @@
     if (!Z.rows.length) return wrap(h + `<p class="hint">None of your divisions can attack this hex${Z.far ? ': an attack starts from a hex you hold beside it, and the way there leads only over your own land, land of a nation you are at war with, and a little shallow sea' : ''}.${rest ? ' ' + rest : ''}</p>`);
     const at = odds(c, x, Z.rows), A = at.r, F = A && A.foe;
     if (W.why) h += `<p class="csn-war">${W.why}${W.ask ? ` <button type="button" class="linkish" data-csn="war" data-k="war" data-id="${esc(x.id)}">Attack without a casus belli…</button>` : ''}</p>`;
-    if (F) h += `<p class="hint">${him} is a ${esc(CPW_TITLES[F.t] || F.t)}. ${F.hid ? 'Its army is classified' : F.taken ? 'It took this hex in war' : `Its Home Guard here is worth ${n0(F.gs)}`}; its divisions are not known to you, so the odds are a range.${city ? ` This is its ${city === 'city' ? 'city' : 'capital'}: winning here lets your division hold the hex, but the land stays with ${him}.` : ''}</p>`;
+    if (F) h += `<p class="hint">${him} is a ${esc(CPW_TITLES[F.t] || F.t)}. ${F.hid ? 'Its army is classified' : F.taken ? 'It took this hex in war' : `Its Home Guard here is worth ${n0(F.gs)}`}; its divisions are not known to you, so the odds are a range.${city ? ` This is its ${city === 'city' ? 'city' : 'capital'}: winning here lets your division hold the hex, but the land stays with ${him}.` : (((CAB.sum && CAB.sum.get(x.id)) || {}).bases || []).some(b => b.hex === c) ? ` Its military base stands here: winning besieges it, and the land waits until the siege is over.` : ''}</p>`;
     if (at.err) h += `<p class="err" role="alert">${esc(at.err)} <button type="button" class="linkish" data-csn="again" data-k="again">Try again</button></p>`;
     h += `<ul class="csn-list">${Z.rows.map(r => rowHTML(r, c, x, at, W, now)).join('')}</ul>${rest ? `<p class="hint">${rest}</p>` : ''}`;
     return wrap(h + msgHTML());

@@ -66,7 +66,7 @@ function normalizeBase(d){
   const conq=d.cv===MAP_VER&&Array.isArray(d.conq)?d.conq.filter(e=>e&&Number.isInteger(e.c)&&e.c>=0&&e.c<MAP.N&&typeof e.t==='number'&&isFinite(e.t)).map(e=>{if(typeof e.n==='string'&&NPC_SET.has(e.n))return e.pp>0&&e.pp<=1e9?{c:e.c,t:e.t,n:e.n,pp:Math.round(e.pp*1e4)/1e4}:{c:e.c,t:e.t,n:e.n};const o=typeof e.w==='string'&&e.w.length<=60?{c:e.c,t:e.t,w:e.w}:{c:e.c,t:e.t};if(typeof e.s==='string'&&e.s.length<=100&&!(refV2(e)&&typeof e.s2==='string'&&e.s2.length<=100))o.s=e.s;if(typeof e.s2==='string'&&e.s2.length<=100)o.s2=e.s2;if(typeof e.d==='string'&&e.d.length<=128)o.d=e.d;if(e.pp>0&&e.pp<=1e9)o.pp=Math.round(e.pp*1e4)/1e4;if(typeof e.s3==='string'&&e.s3.length<=200)o.s3=e.s3;if(e.ok===1)o.ok=1;return o;}):[];
   const alli=d.alli&&typeof d.alli==='object'&&typeof d.alli.name==='string'&&d.alli.name.trim()?{name:d.alli.name.trim().slice(0,40),t:num(d.alli.t,0),inv:Array.isArray(d.alli.inv)?d.alli.inv.filter(e=>e&&typeof e.id==='string'&&e.id.length<=60).slice(-30).map(e=>({id:e.id,t:num(e.t,0)})):[]}:null;
   const spy=d.spy&&Number.isInteger(d.spy.n)?{n:clamp(d.spy.n,0,4),at:num(d.spy.at,now)}:null;
-  const intel=Array.isArray(d.intel)?d.intel.filter(r=>r&&typeof r.tg==='string'&&INTEL[r.k]).slice(0,12).map(r=>{const o={t:num(r.t,0),tg:r.tg.slice(0,60),tn:str(r.tn,40),r:clamp(Math.round(num(r.r,1)),1,20),m:clamp(Math.round(num(r.m,0)),-9,9),k:r.k};if(typeof r.u==='number'&&isFinite(r.u))o.u=r.u;if(Number.isInteger(r.c)&&r.c>=-1&&r.c<MAP.N)o.c=r.c;if(r.dim===1)o.dim=1;if(r.rp===1||r.rp===0||r.rp===-1)o.rp=r.rp;if(Number.isInteger(r.ai)&&r.ai>=0&&r.ai<12)o.ai=r.ai;if(Number.isInteger(r.ag)&&r.ag>0)o.ag=Math.min(r.ag,9999);if(typeof r.gw==='number'&&isFinite(r.gw))o.gw=clamp(Math.round(r.gw),-20,0);if(r.d&&typeof r.d==='object')o.d={b:num(r.d.b,0),rd:typeof r.d.rd==='number'?r.d.rd:null,mx:num(r.d.mx,6),dp:num(r.d.dp,0),al:str(r.d.al,40),wp:Array.isArray(r.d.wp)?r.d.wp.filter(x=>typeof x==='string').slice(0,20).map(x=>x.slice(0,40)):[],w:num(r.d.w,0)};return o;}):[];
+  const intel=Array.isArray(d.intel)?d.intel.filter(r=>r&&typeof r.tg==='string'&&INTEL[r.k]).slice(0,12).map(r=>{const o={t:num(r.t,0),tg:r.tg.slice(0,60),tn:str(r.tn,40),r:clamp(Math.round(num(r.r,1)),1,20),m:clamp(Math.round(num(r.m,0)),-9,9),k:r.k};if(typeof r.u==='number'&&isFinite(r.u))o.u=r.u;if(Number.isInteger(r.c)&&r.c>=-1&&r.c<MAP.N)o.c=r.c;if(r.dim===1)o.dim=1;if(r.rp===1||r.rp===0||r.rp===-1)o.rp=r.rp;if(Number.isInteger(r.ai)&&r.ai>=0&&r.ai<12)o.ai=r.ai;if(Number.isInteger(r.ag)&&r.ag>0)o.ag=Math.min(r.ag,9999);if(typeof r.gw==='number'&&isFinite(r.gw))o.gw=clamp(Math.round(r.gw),-20,0);if(r.d&&typeof r.d==='object')o.d={b:typeof r.d.b==='number'&&isFinite(r.d.b)?r.d.b:null,rd:typeof r.d.rd==='number'?r.d.rd:null,mx:num(r.d.mx,6),dp:num(r.d.dp,0),al:str(r.d.al,40),wp:Array.isArray(r.d.wp)?r.d.wp.filter(x=>typeof x==='string').slice(0,20).map(x=>x.slice(0,40)):[],w:num(r.d.w,0)};return o;}):[];
   const deals=Array.isArray(d.deals)?d.deals.filter(x=>x&&typeof x.id==='string'&&typeof x.w==='string'&&Array.isArray(x.g)&&Array.isArray(x.r)&&RES.includes(x.g[0])&&RES.includes(x.r[0])).slice(0,TR_STORE).map(x=>{const o={id:x.id.slice(0,16),w:x.w.slice(0,60),g:[x.g[0],clamp(Math.round(num(x.g[1],1)*2)/2,0.5,100)],r:[x.r[0],clamp(Math.round(num(x.r[1],1)*2)/2,0.5,100)],t:num(x.t,0)};if(x.a)o.a=1;if(Number.isFinite(x.e)&&x.e>0)o.e=x.e;
     /* when the offer was made (an acceptance's s) and when a reminder went (an offer's nu): without them the other side
        never saw "usually answers within" nor "sent a reminder" (gap audit 28 Nov 2026) */
@@ -475,7 +475,7 @@ function apwSet(n){
 async function writeRemote(){
   if(OBS||PV||tabPassive||!S.nation)return;
   apwSet(S.nation);
-  const ref=S.db.doc('nations/'+S.uid),sent=popFresh(clone(S.nation),Date.now()),sentC=commitNo,sentRev=ownRevSet;
+  const ref=S.db.doc('nations/'+S.uid),sent=clone(S.nation),sentC=commitNo,sentRev=ownRevSet;
   /* the revision this save was made from was set anew while it was on its way (reviseOwn: a switch that failed after
      the guest's region copy went). Its answer says nothing about the nation, and it is never sent again: the record it
      was made from is gone, so the server takes it for another device's save (save_conflict), and the game for a nation
@@ -489,7 +489,8 @@ async function writeRemote(){
     if(result&&Number.isSafeInteger(result.rev)&&S.nation&&saveRev(S.nation)===saveRev(sent)){S.nation._rev=result.rev;S.nation.bv=SAVE_BV;S.nation._dirty=remoteDirty;saveLocal(S.nation);}
     /* a new nation's chat, refused until its first save was in, asks again at once (rgcLanded, chat load speed) */
     try{rgcLanded();}catch(e){}};
-  const send=async()=>{const p=ref.set(sent);p.then(landed,()=>{});
+  /* each time it goes, the population of that moment: the first try may have ended with the computer asleep, hours ago */
+  const send=async()=>{const p=ref.set(popFresh(sent,Date.now()));p.then(landed,()=>{});
     const result=await saveWithin(p,SAVE_LIMIT);saveChecked=true;saveFailed=false;saveError='';saveStreak=0;saveBusy=false;
     /* Actions made while this write was in flight are based on it too. Advance their revision without
        replacing those actions with the older object just sent. */

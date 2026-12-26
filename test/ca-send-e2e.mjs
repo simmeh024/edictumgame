@@ -137,11 +137,31 @@ const target = () => cas(foe => { const M = window.EDICTUM_PROBE.caSend.mod(); i
   for (let c = 0; c < G.MAP.N; c++) if (T.owner[c] === en && !T.isCap[c]) { const Z = M.choices(T, c, foe); if (Z.rows.length === 3 && Z.rows[0].w.ms < ms) { ms = Z.rows[0].w.ms; best = c; } } return best; });
 await until(async () => (await target()) >= 0, 20000);
 const to = await target(); check('a hex of the enemy’s that all three divisions can reach', to >= 0, String(to));
-/* a real tap, in the middle of the map with that hex there */
+/* a real tap on that hex, where it is drawn: near the map's edge the view cannot put it in the middle */
 await O.evaluate(c => window.EDICTUM_PROBE.caMarchMap.view(c), to); await sleep(900);
-const tapHex = async () => { const cv = O.locator('canvas.map-cv[data-map="main"]'); await cv.scrollIntoViewIfNeeded(); const b = await cv.boundingBox(); await O.mouse.click(b.x + b.width / 2, b.y + b.height / 2); };
-await tapHex();
-check('a tap on it chooses it', await until(async () => (await O.evaluate(() => window.EDICTUM_PROBE.caSend.cell())) === to, 8000), JSON.stringify(await O.evaluate(() => [G.S.mapCell, G.S.mapTarget, G.S.mapInspect, G.S.mapSel])));
+const tapHex = async c => {
+  const cv = O.locator('canvas.map-cv[data-map="main"]'); await cv.scrollIntoViewIfNeeded();
+  const [x, y] = await O.evaluate(c => {
+    const { MAP } = G, cv = document.querySelector('canvas.map-cv[data-map="main"]'), P = G.MTP(), v = P.viewOf('main', cv), s = P.mapScale(cv, v), r = cv.getBoundingClientRect();
+    window.e2eTap = null; document.addEventListener('pointerdown', e => { const q = cv.getBoundingClientRect(); window.e2eTap = { on: e.target.tagName + '.' + String(e.target.className.baseVal ?? e.target.className), off: [Math.round(e.clientX - q.left - q.width / 2), Math.round(e.clientY - q.top - q.height / 2)], there: cv.isConnected }; }, { capture: true, once: true });
+    return [r.left + cv.clientWidth / 2 + (MAP.cx[c] - v.cx) * s, r.top + cv.clientHeight / 2 + (MAP.cy[c] - v.cy) * s];
+  }, c);
+  await O.mouse.click(x, y);
+};
+/* what a tap did that did not choose the hex: where it landed, and what on the map took it (a story's pin, a find, a route) */
+const tapSays = () => O.evaluate(() => {
+  const S = G.S, cv = document.querySelector('canvas.map-cv[data-map="main"]');
+  return JSON.stringify({ tap: window.e2eTap, look: S.mapInspect, own: S.mapCell, target: S.mapTarget, story: S.nwsOpen, find: S.flSel, trade: S.trSel, site: S.mapSite, window: [innerWidth, innerHeight, scrollY],
+    pins: ((cv._nws || {}).items || []).map(i => [Math.round(i.x - cv.clientWidth / 2), Math.round(i.y - cv.clientHeight / 2), i.c]) });
+});
+/* On GitHub (26 Dec 2026, twice, then not again on the same code) the one tap chose nothing at all, and the log did not say
+   why; here 78 of 78 taps reached the map. So at most three taps, and every miss is in the log, with what took it */
+const missed = [];
+for (let k = 0; k < 3; k++) {
+  await tapHex(to); if (await until(async () => (await O.evaluate(() => window.EDICTUM_PROBE.caSend.cell())) === to, 3000)) break;
+  missed.push(await tapSays());
+}
+check('a tap on it chooses it', missed.length < 3, missed.length ? `MISSED ${missed.length}: ${missed.join(' ')}` : 'the first one');
 check('the panel lists the divisions that can attack it, each with its odds', await until(async () => ((await sec()).match(/\d+ to \d+%/g) || []).length === 3, 25000), (await sec()).slice(0, 900));
 const list = await sec();
 check('one is the Best choice: the forty landships', (list.match(/Best choice/gi) || []).length === 1 && /Best choice/i.test(await seen('#map-panel .csn-div[data-id="D2"]')), list.slice(0, 900));
@@ -149,7 +169,7 @@ check('with readiness, the way and what counts there', /Readiness 3 of \d, grade
 check('at war: nothing holds the order back', !/not at war|truce/.test(list), list.slice(0, 300));
 check('and what is known of the enemy, in words', /Brask is a Militia\. Its Home Guard here is worth \d+; its divisions are not known to you, so the odds are a range\./.test(list), list.slice(0, 500));
 const answer = await O.evaluate(() => { const q = [...window.EDICTUM_PROBE.caSend.CSN.q.values()].pop(); return q && q.r; });
-check('the server’s answer names nothing of its army', !!answer && answer.ok === true && !/SECRET1|Fort Brask|"div"/.test(JSON.stringify(answer)) && !/SECRET1|Fort Brask/.test(list), JSON.stringify(answer).slice(0, 600));
+check('the server’s answer names nothing of its army', !!answer && answer.ok === true && !/SECRET1|Fort Brask|"div"/.test(JSON.stringify(answer)) && !/SECRET1|Fort Brask/.test(list), String(JSON.stringify(answer)).slice(0, 600));
 const asked = await civicSent(); await O.evaluate(() => { for (let i = 0; i < 5; i++) G.updateMapPanel(); }); await sleep(500);
 check('drawn again, it asks nothing again', (await civicSent()) === asked, String(await civicSent()));
 

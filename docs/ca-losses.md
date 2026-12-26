@@ -125,5 +125,5 @@ Forbidden Reach until the switch.
 ## Not here
 
 - The daily cap, battered units and long wars: #849. Destroyed divisions: #833. Sieges and mass battles in the
-  simulation: #837.
+  simulation: #837. What a base that falls takes with it: [ca-sieges.md](ca-sieges.md).
 - The battle popup and "while you were away": #834, #835.

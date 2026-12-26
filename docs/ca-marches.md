@@ -262,7 +262,9 @@ waits on its target and cannot be called back. `battle.spread`, `battle.dig` and
 **Fought once.** The arrival's event is deleted in the battle's own transaction, so two runs of the resolver at once
 fight it exactly once.
 
-**Left for later:** a base's siege (#832); the popup and the report of battles while away
+**On a base's hex** the base adds its own defence (`siege.fort`), and an attack that wins begins a siege: [ca-sieges.md](ca-sieges.md).
+
+**Left for later:** the popup and the report of battles while away
 (#834, #835); the Defence Plan's standing orders, Hold and Fall back (#860), and the post bonus (part 1f); the Home Guard
 layer on the map (#856).
 
@@ -282,6 +284,7 @@ The division only holds the hex, and the land stays its owner's, when (`landStay
 | `border` | the border war it declared has taken its 12 hexes (`BORDER_CAP`, as the game counts them in the saved record) |
 | `cap`, `city` | the hex is the owner's capital or a city of its: those fall only after a siege |
 | `war` | the war was over, or its owner surrendered |
+| `base` | an enemy base stands on it: the division besieges it, and the land waits for the final storm (#832, [ca-sieges.md](ca-sieges.md)) |
 | `field` | the division beaten there held a third nation's land |
 | `own` | it was the winner's own land all along: an enemy division stood on it |
 

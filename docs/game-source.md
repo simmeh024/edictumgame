@@ -116,6 +116,8 @@ Marches (#825, docs/ca-marches.md) have their rules as `game/lazy/camarchcore.js
 (#836) they are drawn by `game/lazy/camarchmap.js`, asked for once the nation has a division or a march.
 The list of divisions that can go to a hex, with their odds (#826, docs/ca-odds.md), is `game/lazy/casend.js`, asked for once
 a nation with a division looks at a hex another player holds, or one of its own.
+Spies in the fog of war (#853, docs/ca-spies.md) are a part alone, `game/parts/js/2026-12-26-ca-spies.js`: the limit on hostile
+missions and the server's file on the Intelligence page.
 Orders for units (#819, docs/ca-orders.md) are two: `game/lazy/caordercore.js`, the rules, written from
 `functions/ca-order-core.js` by `node tools/ca-order-lazy.mjs`, and `game/lazy/caorders.js`, the section on the Cities page.
 Refits (#821, docs/ca-refits.md) are two as well: `game/lazy/carefitcore.js`, the rules, written from
