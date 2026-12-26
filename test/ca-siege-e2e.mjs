@@ -129,7 +129,21 @@ check('the division holds the hex, which stays its owner’s land', await until(
 check('and the siege is over on the map', await until(async () => (await P('mine')).length === 0, 10000));
 
 /* ── 5. the other side: an enemy division besieges the nation's own base ── */
-const mine = await frGet('nations/' + me), rec = JSON.parse(fieldsText(mine.fields)), t1 = Date.now(), foe = { ...rec, name: 'Brask', capital: 'Braskholm', founded: t1 - 5 * 86400000, claims: [], conq: [], log: [], wars: { [me]: { t: t1 - 3600000, g: 'c' } } };
+/* a capital of its own, on free land 14 hexes away or more: made as a copy of the test nation, it had that nation's place too, and
+   of two capitals on one hex the first by id gets all the land. A player's id is drawn at random, so in about a third of the runs
+   the test nation had no land left to rebuild on (26 Dec 2026) */
+const away = await O.evaluate(home => {
+  const { MAP } = G, n = G.S.nation, T = G.territory(), cap = n.loc.r * MAP.COLS + n.loc.c, nbrs = c => [0, 1, 2, 3, 4, 5].map(d => MAP.nbr[c * 6 + d]).filter(x => x >= 0), free = c => MAP.T[c] >= 2 && T.owner[c] < 0;
+  let ring = [cap]; const seen = new Set(ring), near = new Set([home]);
+  for (let k = 1, L = [home]; k <= 10; k++) { const N = []; for (const c of L) for (const x of nbrs(c)) if (!near.has(x)) { near.add(x); N.push(x); } L = N; }
+  for (let k = 1; k < 120 && ring.length; k++) {
+    const next = []; for (const c of ring) for (const x of nbrs(c)) if (!seen.has(x)) { seen.add(x); next.push(x); } ring = next;
+    if (k >= 14) for (const c of ring) if (!near.has(c) && free(c) && nbrs(c).length === 6 && nbrs(c).every(x => free(x) && nbrs(x).every(y => T.owner[y] < 0))) return { c, r: Math.floor(c / MAP.COLS), q: c % MAP.COLS, far: k };
+  }
+  return null;
+}, home);
+check('there is free land for an enemy nation, away from the test nation', !!away, JSON.stringify(away));
+const mine = await frGet('nations/' + me), rec = JSON.parse(fieldsText(mine.fields)), t1 = Date.now(), foe = { ...rec, name: 'Brask', capital: 'Braskholm', founded: t1 - 5 * 86400000, loc: { ...rec.loc, r: away.r, c: away.q }, cities: (rec.cities || []).slice(0, 1).map(c => ({ ...c, c: away.c, nm: 'Braskholm' })), claims: [], conq: [], log: [], wars: { [me]: { t: t1 - 3600000, g: 'c' } } };
 for (const k of ['grc', 'shd', 'capAt', 'bx', 'frgd', 'frrs', 'peace', 'surr']) delete foe[k];
 const { z: _z, ...fields } = mine.fields;
 await fetch(root + 'nations/' + FOE, { method: 'PATCH', headers: OWNER, body: JSON.stringify({ fields: { ...fields, name: { stringValue: 'Brask' }, j: { stringValue: JSON.stringify(foe) }, army: { doubleValue: 0.1 } } }) });
@@ -143,6 +157,7 @@ const lay = async n => { const at = Date.now(), end = at + 40 * 60000, m = 'f' +
   await put(`caForces/${FOE}/mar/${m}`, { v: 1, t: at, reg: FR, div: 'E1', b: 'e1', h: M1.h.slice().reverse(), g: 'o'.repeat(M1.h.length - 1) + 'e', at: M1.h.map((_, i) => at - (M1.h.length - 1 - i) * 10000), dep: at - 60000, end: at, sp: 1, k: 'at', to: home, fo: me, pt: 0, cs: true, st: 'in', w: true, hd: true, ls: 'base', sg: { nm: 'Fort Vigil', lv: 2, t: at, end }, cv: 1 });
   await put(`caHex/${FR}_${home}`, { reg: FR, c: home, u: FOE, d: me, m, t: at, ps: false, sg: { o: me, b: 'b1', nm: 'Fort Vigil', lv: 2, t: at, end, due } });
   await put(`caForces/${me}/bas/b1`, { sg, sl: null }, true); return { m, due }; };
+check('the base stands on the test nation’s own land, with the enemy on the map', await until(() => O.evaluate(([foe, me, home]) => { const T = G.territory(), i = T.byId[foe], o = T.owner[home]; return i !== undefined && o >= 0 && T.list[o].id === me; }, [FOE, me, home]), 25000), me);
 let L = await lay(1);
 const card = '.cab-card[data-id="b1"]';
 check('the base’s card: who besieges it, and until when', await until(async () => /Under siege by Brask\. The final storm comes in (39|40) min/.test(await text(O, card)), 25000), await text(O, card));
