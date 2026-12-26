@@ -199,3 +199,42 @@ test('Statecraft (22 December 2026): shorter and cheaper building, one more miss
   deq(G.emStageCut({goods:10,food:1},10),{m:{goods:10,food:1},h:10});deq(R.emStageCut({goods:10,food:1},10),{m:{goods:8,food:1},h:7.2},'never below one of anything');
   deq(R.emStageCut({goods:100},10,2),{m:{goods:94},h:7.2},'on top of what the third mission costs');
 });
+
+/* ── the days of goodwill, save by save (26 December 2026) ── */
+/* the game's own hook that counts them (COMMIT_HOOKS, "the day's goodwill"), on a page that has read this much of the region */
+function saver(over={}){
+  const world={host:{name:'Host'}},ctx=load({S:{mode:'world',nation:null},OBS:null,console,COMMIT_HOOKS:[],worldHeardAt:0,regionHeardAt:0,mapPeerAhead:0,
+    findNation:id=>id.startsWith('npc-')?{id,n:{name:id},npc:true}:world[id]?{id,n:world[id]}:undefined,...over});
+  vm.runInContext(cut('/* every save, after the goodwill reasons are noted','alGwWhy=(f=>'),ctx);
+  const hook=ctx.COMMIT_HOOKS[0],whole={worldHeardAt:1,regionHeardAt:1};
+  return {ctx,world,save:(n,now,read)=>{Object.assign(ctx,read==='in'?whole:{worldHeardAt:0,regionHeardAt:0},read&&read!=='in'?read:{});
+    const w={...world};if(!ctx.worldHeardAt)for(const k in world)delete world[k];
+    const o=JSON.parse(JSON.stringify(n));try{hook(o,n,now);}finally{Object.assign(world,w);}return o;}};
+}
+const keeps=(id,m)=>({name:'Selenia',seed:'s',gw:{},ems:{[id]:{l:1,s:0,o:NOW-9*DAY,...m}}});
+
+test('a save made before the region is read leaves a mission’s days running: a visit a day earns its goodwill',()=>{
+  const G2=saver();let n=keeps('host',{dt:NOW});
+  /* a visit every 23 hours: the first save comes before the region, the next with it */
+  for(let i=1;i<=6;i++){const t=NOW+i*23*HOUR;n=G2.save(n,t);assert.equal(typeof n.ems.host.dt,'number','the count goes on');n=G2.save(n,t+5e3,'in');}
+  assert.equal(n.gw.host,5,'5 whole days in 138 hours at an Outpost');assert.equal(n.ems.host.dt,NOW+5*DAY,'and the part day carries over');
+  assert.equal(n.gwl.length,5);assert.match(n.gwl[0].w,/^Your outpost in Host$/);
+});
+
+test('without a connection the count waits too, and nothing is paid twice',()=>{
+  const G2=saver({S:{mode:'local',nation:null}});let n=keeps('host',{dt:NOW});
+  for(let i=1;i<=4;i++)n=G2.save(n,NOW+i*12*HOUR);
+  assert.equal(n.ems.host.dt,NOW);assert.equal(n.gw.host,undefined,'nothing is paid for a host the page cannot see');
+  G2.ctx.S.mode='world';n=G2.save(n,NOW+2*DAY+HOUR,'in');assert.equal(n.gw.host,2);n=G2.save(n,NOW+2*DAY+2*HOUR,'in');assert.equal(n.gw.host,2);
+});
+
+test('the count stops for a host that has really left, a war and an expulsion, and starts anew after them',()=>{
+  const G2=saver();
+  const gone=G2.save(keeps('away',{dt:NOW}),NOW+HOUR,'in');assert.equal(gone.ems.away.dt,undefined,'not among the region’s nations, read from the server');
+  for(const [read,why] of [[{worldHeardAt:1},'only this browser’s own copy of the region, which can lack some'],[{worldHeardAt:1,regionHeardAt:1,mapPeerAhead:1},'a nation left out until this page has the newer map']])
+    assert.equal(G2.save(keeps('away',{dt:NOW}),NOW+HOUR,read).ems.away.dt,NOW,why);
+  G2.world.host.emx={me:NOW};assert.equal(G2.save(keeps('host',{dt:NOW}),NOW+HOUR,'in').ems.host.dt,undefined,'expelled');delete G2.world.host.emx;
+  G2.ctx.warWith=()=>({war:{t:1}});assert.equal(G2.save(keeps('host',{dt:NOW}),NOW+HOUR,'in').ems.host.dt,undefined,'at war');G2.ctx.warWith=()=>({});
+  const back=G2.save(keeps('host',{}),NOW+5*DAY,'in');assert.equal(back.ems.host.dt,NOW+5*DAY);assert.equal(back.gw.host,undefined,'the days without it are not paid');
+  const npc=G2.save(keeps('npc-vellmark',{dt:NOW}),NOW+DAY);assert.equal(npc.gw['npc-vellmark'],1,'a computer nation is always there');
+});

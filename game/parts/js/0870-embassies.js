@@ -143,6 +143,11 @@ function emWarCtx(n){
   for(let c=0;c<MAP.N;c++)if(T.occ[c]&&T.owner[c]===mi&&T.orig[c]>=0)holds.add(T.list[T.orig[c]].id);
   return {T,mi,borders,holds};
 }
+/* whether a host that is not among the nations has really left: the region's own list is in and came from the server, and
+   none of it is left out for a newer map (mapPeerAhead). Until then every player's host is missing, as a page saves
+   before it has read the region, or plays without a connection. Those saves took each host for gone and started its days
+   again, so a player who looks in once a day could get no goodwill at all from missions with players (26 December 2026) */
+function emAllIn(){return S.mode==='world'&&worldHeardAt>0&&regionHeardAt>0&&!mapPeerAhead;}
 /* how a mission stands: none, gone (the host left the region), war, expelled, building (no level yet) or open */
 function emStatusOf(n,id){
   const m=emMission(n,id);if(!m)return 'none';const x=findNation(id);if(!x||x.me)return 'gone';
@@ -517,7 +522,7 @@ COMMIT_HOOKS.push((n,old,now)=>{
         const cur=gwOf(n,id),add=emDrift(m,cur,L,emRecip(id),now);
         if(add>0){n.gw={...(n.gw||{}),[id]:cur+add};n.gwl=(Array.isArray(n.gwl)?n.gwl:[]).concat({i:id,d:add,t:now,w:`Your ${EM_LV[L].n.toLowerCase()} in ${nm}`}).slice(-80);}
         if(L>=2&&(!m.apt||now-m.apt>=2*DAY)){try{m.ap=Math.round(armyPower(x.n)*1000)/1000;m.apt=now;}catch(e){}}
-      }else if(m.dt)delete m.dt;
+      }else if(m.dt&&(x||emAllIn()))delete m.dt;
     }
     const c3=emIds(n).filter(id=>emLv(emMission(n,id))>=3).length;if(c3>(n.em3|0))n.em3=c3;
   }catch(e){console.warn('embassies',e);}
