@@ -73,12 +73,12 @@ test('the check comes before anything else the save reads: a save that landed is
 
 /* The server's save in one trip (serverSave): a save's name stays until it is known to have landed, a lost answer is
    asked again at once under it, and a server from before this sends the page back to its own transaction. */
-function serverPage(answers) {
+function serverPage(answers, clock = null) {
   const A = { raceAt: {} }, sent = [];
-  const c = vm.createContext({ A, crypto, BOOT_AT: 1, isObj: v => !!v && typeof v === 'object' && !Array.isArray(v), activeUntil: (d, t) => t, raceKeys: () => [],
+  const c = vm.createContext({ ...(clock ? { Date: { now: () => clock.t } } : {}), A, crypto, BOOT_AT: 1, isObj: v => !!v && typeof v === 'object' && !Array.isArray(v), activeUntil: (d, t) => t, raceKeys: () => [],
     isGuest: () => false, carryKey: () => '', setTimeout: f => f(), Promise, CompressionStream, Blob, Response, TextEncoder, btoa,
     call: async (name, d) => { sent.push(structuredClone({ name, ...d })); const a = answers.shift(); if (a instanceof Error) throw a; return a; } });
-  vm.runInContext(['upDeflate', 'upHash', 'serverSave'].map(f => fns.get(f)).join('\n') + '\nvar SAVE_AGAIN_MS = 0;', c);
+  vm.runInContext(['upDeflate', 'upHash', 'serverSave'].map(f => fns.get(f)).join('\n') + '\nvar SAVE_AGAIN_MS = 0;' + (/var SAVE_STALE_MS = \d+;/.exec(shim) || [''])[0], c);
   const enc = { j: '{"motto":"Peaks"}', reg: 'meridian', name: 'Peakland', pop: 5, army: 1, cl: 0, updatedAt: 1000, mv: 6 };
   return { A, sent, save: (rev = 0, xj = '{}', oj = '{}') => c.serverSave('player', {}, false, { ...enc }, rev, xj, oj, null, {}, true) };
 }
@@ -101,6 +101,20 @@ test('a save refused or failing keeps its name for the next try from the same re
   assert.equal(P.sent.length, 3, 'asked again once only');
   await P.save(0);
   assert.ok(P.sent.every(s => s.sid === P.sent[0].sid));
+});
+
+/* 25 Dec 2026: a computer slept with a save on its way; asked again hours later as it stood, it landed the population of
+   hours ago, and every save after it was refused (test/pop-fresh.test.mjs). The game sends it anew instead */
+test('a save whose answer failed over a minute later is not asked again as it stands: the game sends it anew, under the same name', async () => {
+  const clock = { t: 1000 }, slept = ms => { const e = err('unavailable'); Object.defineProperty(e, 'code', { get() { return 'unavailable'; } }); clock.t += ms; return e; };
+  const answers = [], P = serverPage(answers, clock);
+  Object.defineProperty(answers, 'shift', { value: () => { const a = answers[0]; answers.splice(0, 1); return typeof a === 'number' ? slept(a) : a; } });
+  answers.push(11 * 3600000);
+  await assert.rejects(P.save(0), e => e.code === 'unavailable');
+  assert.equal(P.sent.length, 1);
+  answers.push(20000, { rev: 1 });
+  assert.deepEqual(plain(await P.save(0)), { rev: 1 }, 'a short break: asked again at once');
+  assert.equal(P.sent.length, 3); assert.ok(P.sent.every(s => s.sid === P.sent[0].sid));
 });
 
 test('one save a second: refused as the rules refused it, so retried tries once more', async () => {
