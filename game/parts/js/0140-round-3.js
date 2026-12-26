@@ -3,6 +3,8 @@
 /* Help: every system in plain words, with the game's own numbers */
 const HELP_SECS=[['start','Getting started'],['issues','Edicts'],['time','Time'],['pop','Population and growth'],['land','Land'],['cities','Cities and buildings'],['trade','Resources and trade'],['mig','Migration'],['nb','Neighbours and goodwill'],['war','War'],['alli','Alliances'],['spies','Spies'],['exp','Expeditions'],['games','The Meridian Games'],['navy','The navy'],['cab','Cabinet and succession'],['npc','Computer nations'],['world','Regions and moving'],['track','Keeping track']];
 const INTEL_FX={caught:'Your agent is arrested. Happiness falls, the arrest costs goodwill, and the next agent takes an hour longer to train.',nothing:'Nothing happens.',dossier:'You see their army, readiness, defence spending, alliance and military policies.',survey:'Their weakest border hex is marked: your attacks on it are 25% stronger for 6 hours.',theft:'Science +2 and military +1, once a day for each nation you spy on.',sabotage:'Their defences against you are 25% weaker for 2 hours.',informant:'Your attacks on them are 15% stronger for 6 hours, and you see their army.',master:'Their defences are 25% weaker for 3 hours, their weakest hex is marked, you see their army, and you gain a readiness point (one every 30 minutes at most, and none when your army is already fully ready).'};
+/*@lazy help*/
+/*@lazy-view*/
 function helpBody(n){
   const fp=k=>fmtPopShort(featureAt(k)),hrs=ms=>{const h=ms/3600e3;return h===1?'an hour':h+' hours';},mins=ms=>Math.round(ms/60000)+' minutes';
   const pace=freqLabel(n?n.freq:FREQ_DEF).toLowerCase();
@@ -41,7 +43,7 @@ function helpBody(n){
       ${typeof ISL_AT==='object'?`<p>Three edicts raise an island of your own, the first after your ${ISL_AT[0]}th decision, the second after your ${ISL_AT[1]}th and the third after your ${ISL_AT[2]}th. Four or five hexes of free sea, a hex of water clear of every coast and no more than ${ISL_REACH} hexes out from your land, become reclaimed land, yours at once without a land credit. With no such sea near your land, the edict waits until there is.${typeof ISD_AT==='object'?` Three more build on them: after your ${ISD_AT[0]}th decision a town on one of your islands, founded free and on top of the cities you may found; after your ${ISD_AT[1]}th a land bridge across free sea from an island to your other land; after your ${ISD_AT[2]}th ${ISD_GROW} more hexes of land for one island. Where there is no room for them, the land office pays bonus land credits instead.`:''}</p>`:''}
       <p>When the land runs out (fewer than ${RECW_NEAR} free hexes on your border, or less than ${Math.round(RECW_FREE*100)}% of the region unclaimed), your own engineers can reclaim more from the Territory section of the Nation page: one hex at a time, for ${costText(RECW_COST)} and a tenth more for every hex they have already won, up to ${RECW_MAX} hexes.</p>${G(go('map','Open the map'))}`,
     cities:`<p>Your capital is your first city. Your first building opens a second, and your first gold upgrade (a building’s fifth) opens one more. More cities unlock at population milestones and as your land grows (one at every million km² up to 9 million, then one at every 10 million up to 100 million), and every colony you plant across the sea, of any kind, opens one more (up to ${COL_CITIES}): ${MAX_CITIES} cities at most. A city captured in war never counts against them: captured cities have a limit of their own, ${CQ_MAX} for every nation (Captured cities, the next topic). Founding one costs ${cost(CITY_COST)} from your stockpile, and it must stand on land you hold, at least ${CITY_MIN_DIST} hexes from any other city. The three best sites are numbered on the Cities page and marked on the map with numbered, dashed hexes. Select any free hex of your land on the map to see the land a city there would work, shaded, what its buildings would add and how the hex ranks. That land yields to your nation already, city or not: a city adds what its buildings make of it.</p>
-      <p>Cities work the land within two hexes, expanding to three at two million city residents. Overlapping production areas count each hex once. ${blkHelp()} Each city builds one thing at a time, fits one upgrade and raises one level of walls; anything ordered while a crew is busy waits in the nation’s construction queue${typeof BQ_BASE==='number'?` (up to ${BQ_BASE} works, ${BQ_CLUB} for members of the Chancery Club)`:''}, paid for, and starts on its own; buildings are paid for from your stockpile and take hours to finish, wonders a day. Cancelling a project returns half the materials.</p>
+      <p>Cities work the land within two hexes, expanding to three at two million city residents. Overlapping production areas count each hex once. ${blkHelp()} Each city builds one thing at a time, fits one upgrade and raises one level of walls; anything ordered while a crew is busy waits in the nation’s construction queue${typeof BQ_BASE==='number'?` (up to ${BQ_BASE} works)`:''}, paid for, and starts on its own; buildings are paid for from your stockpile and take hours to finish, wonders a day. Cancelling a project returns half the materials.</p>
       <p>${tierHelp()}</p>
       <p>Production buildings raise output; society buildings help growth, the economy and your census figures; wealth buildings look after the nation’s money; defence buildings strengthen your army and borders; wonders do a little of everything. Some need hills, oil, a coast or high science, and more unlock at milestones. A city works for whoever holds its hex, so a captured city serves its conqueror. Army strength bonuses from buildings and their upgrades add together with no national ceiling.</p>${G(go('cities','Open cities'))}`,
     trade:`<p>There are five resources: ${list(RES.map(resName))}. Lowland yields food and a little iron, hills timber and some iron, mountains iron, and coasts add food. Oil comes from scattered deposits. Large iron deposits lie here and there across the map, worth ${IRON_DEP_YIELD} iron a day each, twice that with an Iron Mine, which a deposit lets you build without hills. Goods come from industry, which grows with your economy and science, and from harbours.</p>
@@ -134,6 +136,7 @@ function helpBody(n){
   /* the page itself (chapters, folding, search, links, glossary, "for you now"): helpPage, near the end of the script */
   return helpPage(n,body,SECS);
 }
+/*@lazy-end*/
 function helpView(){
   return `<header class="vh"><p class="eyebrow">Office of Public Information</p><h1>How to play</h1><p>Every part of ${REGION}, in plain words. The figures here are the ones the game uses.</p></header>
   ${supportBox()}
@@ -414,7 +417,12 @@ function vsAdd(k,f){f.vk=k;VISIT_SECTIONS.push(f);return f;}
      {t: ms, sec: 'front'|'politics'|'world'|'business'|'crime'|'society'|'sport'|'culture',
       h: 'headline, plain text', b: 'one or two sentences, plain text', who: [nation ids], w: importance 1..10, k: 'unique key'}
    HELP_EXT: [{k, t, body: n => HTML}]   extra sections in How to play */
-const EXT_PAGES=['dispatch','assembly','intel','passport'],DISPATCH_SOURCES=[],HELP_EXT=[];
+const EXT_PAGES=['dispatch','assembly','intel','passport'],DISPATCH_SOURCES=[];
+/* the guide's code and words are a file of their own (lazy section help, docs/game-source.md): every statement that adds
+   to HELP_EXT, HELP_CH or HELP_SUM as the game starts goes with it, from any part, unmarked */
+/*@lazy help*/
+const HELP_EXT=[];
+/*@lazy-end*/
 /* Round 10 map hooks
    MAP_LAYERS: [{stage, kinds?, draw: M => void}] drawn inside drawMap, each between g.save() and g.restore():
      'terrain' after the land is painted, before national colours; 'land' after national colours, relief and glyphs, before

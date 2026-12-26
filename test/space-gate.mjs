@@ -160,7 +160,7 @@ try {
     await page.screenshot({ path: OUT + '/space-gate-tour-next-1280.png' });
     await page.keyboard.press('Escape');
     /* How to play: the short tutorial, and the tour from there with its “Show me” */
-    await t.go('help');
+    await t.go('help'); await page.waitForSelector('.help .help-sec');
     check('How to play has “The Space page, step by step”', await page.evaluate(() => { const s = document.getElementById('help-space-page'); return !!s && /Found the agency/.test(s.textContent) && /25 edicts/.test(s.textContent); }));
     await page.evaluate(() => document.querySelector('#help-space-page [data-act="tut-guide"][data-g="s"]').click());
     g = await tour(page);

@@ -139,7 +139,7 @@ try {
   check('What’s next suggests the first retool only', !(await page.$('[data-act="tier-city"]')));
   const ach = await until(() => page.evaluate(() => !!(window.__game.S.nation.ach || {})['bld-tier2']), 8000);
   check('Second Shift is earned', ach);
-  await go('help');
+  await go('help'); await page.waitForSelector('.help .help-sec');
   const help = await page.evaluate(() => document.body.textContent.replace(/\s+/g, ' '));
   check('How to play explains tiers', /A Factory’s tier II is Industrial Works/.test(help) && /an Assembly Plant \(12 goods a day for a flat 2 oil\), a Steelworks/.test(help)
     && /A Market Hall’s tier II is Grand Bazaar/.test(help) && /A Sawmill’s tier II is Timber Works/.test(help));
