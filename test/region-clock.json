@@ -143,10 +143,11 @@
   "the war and diplomacy spans a record keeps": "with the war timers: a truce, a tribute, a grace, a joint exercise",
   "the world's own gold deposit calendar": "when a deposit appears and runs out (gdLaneAt) is the world's, shared by every nation in the region; putting it on the region's clock needs the clock's inverse",
   "the stockpile's own day": "what the economy makes and eats a day, which growth and building now outrun in the Reach",
-  "the windows that only show a thing for a while": "a notice, a bell, a fresh mark, the 30 days a chat line is kept (the server deletes it in real time too), the 20 seconds before a failed download of the nations in brief is tried again (regnLoad): nothing waits on them"
+  "the windows that only show a thing for a while": "a notice, a bell, a fresh mark, the 30 days a chat line is kept (the server deletes it in real time too), the 20 seconds before a failed download of the nations in brief is tried again (regnLoad): nothing waits on them",
+  "the age of the admin portal's kept figures": "how old the last count is that the Statistics page and the Overview open on (functions/admin.js stats, stOld, admKept), and whether the nightly job runs for today (jobs/stats/run.mjs): a cache of the real world's figures, nothing in a region waits on it"
  },
  "files": {
-  "functions/admin.js": 12,
+  "functions/admin.js": 13,
   "functions/affinity.js": 2,
   "functions/alliances.js": 1,
   "functions/board.js": 1,
@@ -164,7 +165,8 @@
   "functions/shop.js": 1,
   "functions/xmas-rules.js": 1,
   "jobs/stats/home-maps.mjs": 1,
+  "jobs/stats/run.mjs": 1,
   "jobs/stats/world-rank.mjs": 3,
-  "game/edictum.html": 259
+  "game/edictum.html": 262
  }
 }

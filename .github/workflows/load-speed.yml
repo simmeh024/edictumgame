@@ -2,14 +2,15 @@
 # Builds the pull request and the commit it merges into, and runs the start-up harness (test/perf/baseline.mjs) on both,
 # taking turns run by run on this runner: the phone profile (CPU 4x slower, slow 4G), a first visit and a returning
 # player, the game in local mode. It fails when the pull request's first paint is slower than the base's by more than
-# the margin in scripts/load-budget.json (firstPaint), seen in two rounds; time to play and game.js are reported beside
-# it. A pull request that means to be slower: add the label speed-ok; the check runs again from the measurement it kept
-# and passes, still showing the table.
+# the margin in scripts/load-budget.json (firstPaint), in two rounds and by more than chance explains; time to play and
+# game.js are reported beside it. A pull request that means to be slower: add the label speed-ok; the check runs again
+# from the measurement it kept and passes, still showing the table.
 #
 # What is compared: the merge commit GitHub tests a pull request as, against its first parent, as in size.yml. The
 # measurement is kept in the Actions cache by both commits and the harness, so a re-run or a label measures nothing
 # again. Needs no secrets. A workflow of its own, so it never slows the required checks in preview.yml; it takes about
-# a quarter of an hour, so a pull request that changes only documents skips it.
+# a quarter of an hour (about half an hour while a slowdown is in doubt), so a pull request that changes only documents
+# skips it.
 name: Load speed
 
 on:
@@ -32,7 +33,7 @@ jobs:
     # only the label that changes the verdict starts it again; other labels leave the last run standing
     if: (github.event.action != 'labeled' && github.event.action != 'unlabeled') || github.event.label.name == 'speed-ok'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 55
     env:
       ALLOW: ${{ contains(github.event.pull_request.labels.*.name, 'speed-ok') }}
     steps:
@@ -98,7 +99,7 @@ jobs:
 
       - name: Measure both, taking turns
         if: steps.cache.outputs.cache-hit != 'true'
-        timeout-minutes: 30
+        timeout-minutes: 40
         run: node scripts/load-speed.mjs --base "$RUNNER_TEMP/ls/base" --head "$RUNNER_TEMP/ls/head" --out "$RUNNER_TEMP/ls/result" --tmp "$RUNNER_TEMP/perf"
 
       # kept even when the verdict below fails, so a label or a re-run judges without measuring

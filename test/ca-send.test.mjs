@@ -1,0 +1,177 @@
+// A division for a hex, on the page (#826; game/lazy/casend.js, game/parts/js/2026-12-26-ca-send.js; docs/ca-odds.md): the
+// list under a tapped hex and its order. The rules are the server's own copies and the odds come from the server's own code
+// (functions/ca-odds.js) over a stand-in database, so what is drawn here is what a player gets. This checks:
+//   - who is listed: every division that can reach the hex, the soonest there first, from its base or the hex it stands on;
+//     one on its way is counted, one without a way too; the route is one the server takes (marchRules, marchCheck);
+//   - a row: the odds as a range, Best choice, readiness, way, and only the strengths and weaknesses that count on that hex;
+//   - one opened: the four buckets of both sides, each number a button that opens its parts, the enemy's only as far as known;
+//   - the order: what is sent, and what happens after; no war, a truce, a peace offered, days of grace, a full cap;
+//   - asked once for the same question, again when a minute old; an error says so and can be tried again;
+//   - a move onto own land or a held hex: once opened, with its time, and no odds asked;
+//   - nothing where Citadel Ares 1 is off, for a page that only looks, for computer nations and allies.
+// The server's side is test/ca-odds.test.mjs; in a real page, test/ca-send-e2e.mjs. Run with: node --test test/ca-send.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { fakeDb } from './ca-fake-db.mjs';
+import * as O from '../functions/ca-odds.js';
+import * as MS from '../functions/ca-march.js';
+import * as K from '../functions/ca-march-core.js';
+import * as FT from '../functions/ca-fight.js';
+import { ledgerNext, ledgerEmpty } from '../functions/ca-ledger.js';
+import { caPartsOf } from '../functions/ca-gate.js';
+import SCHEMA from '../functions/ca-config.json' with { type: 'json' };
+import { STAND_IN } from '../tools/ca-balance.mjs';
+
+const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+const text = h => String(h).replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+const J = x => JSON.parse(JSON.stringify(x));   /* the page's lists are another realm's */
+const MIN = 60000, T0 = 1_700_000_000_000, REG = 'forbidden', M = MS.regionMap(REG), N = M.cols * M.rows;
+const VALS = { ...Object.fromEntries(Object.keys(SCHEMA.entries).map(k => [k, SCHEMA.entries[k].def])), ...STAND_IN, 'battle.dig': 0.3, 'battle.surprise': 0.2 };
+const T = Array.from({ length: N }, (_, c) => (M.land[c] ? { lowland: 2, hills: 3, mountains: 4 }[FT.groundAt(REG, c).terrain] : M.shallow[c] ? 1 : 0));
+/* a straight run of eight land hexes: the base, own land, and the last ones the enemy's */
+const row = [...Array(N).keys()].find(c => c % M.cols < M.cols - 9 && Array.from({ length: 8 }, (_, i) => c + i).every(x => T[x] === 2 && !FT.groundAt(REG, x).forest));
+const at = i => row + i, BASE = at(1), FOE1 = at(5), FOE2 = at(6);
+const slot = (m, c, x = 0, more = {}) => ({ m, x, pk: c, u: { 1: c }, wc: 0, ...more });
+const division = (n, s, more = {}) => ({ b: 'B1', n, at: 0, rd: { gr: 1, p: 3, t: 0 }, s, ...more });
+const DIVS = () => ({ D1: division(1, [slot('landship', 60, 2)]), D2: division(2, [slot('boltRifle', 30)]) });
+const head = divs => ledgerNext(ledgerEmpty(), Object.entries(Object.values(divs).flatMap(d => d.s).reduce((o, s) => ({ ...o, [s.m]: (o[s.m] || 0) + s.u[1] }), {})).map(([m, c]) => ({ k: 'build', m, mk: 1, c })), { now: T0, o: 'test' }).head;
+
+function game({ divs = DIVS(), marches = [], own = [0, 1, 2, 3, 4], theirs = [5, 6, 7], war = { war: true, direct: true, byMe: true }, title = 'standing', npc = false, ally = false, cap = '', safe = 0, foeRec = {}, vals = VALS, fail = null, hold = 0 } = {}) {
+  const P = { now: T0 + 5 * MIN, sent: [], toasts: [], drawn: 0, asked: [] };
+  const owner = new Int32Array(N).fill(-1); for (const i of own) owner[at(i)] = 0; for (const i of theirs) owner[at(i)] = 1;
+  const enemy = { id: 'nB', n: { name: 'Brask', army: 1, ...foeRec }, me: false, npc, hid: false }, me = { id: 'nA', n: { name: 'Ardent' }, me: true, npc: false, hid: false };
+  P.T = { owner, byId: { nA: 0, nB: 1 }, list: [me, enemy], isCap: new Uint8Array(N) };
+  P.CDV = { army: { rv: 4, reg: REG, div: divs, rs: {} }, head: head(divs), ui: {}, msg: '', busy: false };
+  P.CMR = { all: new Map(marches.map(m => [m.id, m])) };
+  P.CAB = { mine: [{ id: 'B1', c: BASE, lv: 1, nm: 'Fort Ardent' }], sum: new Map([['nB', { title, bases: [{ id: 'b1', hex: at(7), lv: 1, nm: 'Fort Brask' }] }]]) };
+  P.CSN = { q: new Map(), c: -1, div: '', part: '', mv: false, busy: '', msg: '', asked: 0 };
+  P.S = { nation: { name: 'Ardent', wars: { nB: { t: T0 } }, policies: {} }, uid: 'nA', view: 'map', mode: 'world' };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const mods = {}, win = {}, box = { window: win, document: { activeElement: null, querySelectorAll: () => [] }, Date: class extends Date { static now() { return P.now; } }, Map, Set, Math, Number, Array, Object, JSON, Infinity, String, Float64Array, Int32Array, Uint8Array, Promise, Error, parseInt, console };
+  vm.createContext(box);
+  const load = (name, G) => { vm.runInContext(read(`game/lazy/${name}.js`), box); mods[name] = win.EdictumLazy[name](G); };
+  /* the server's own answer, from the same world */
+  P.db = () => fakeDb({
+    'nations/nA': { reg: REG, army: 1, j: JSON.stringify(P.S.nation) }, 'nations/nB': { reg: REG, army: 1, j: JSON.stringify(enemy.n) },
+    'caLedger/nA': P.CDV.head, 'caForces/nA': P.CDV.army, 'caForces/nA/bas/B1': { reg: REG, c: BASE, lv: 1, at: 0 }, ...Object.fromEntries(marches.map(m => ['caForces/nA/mar/' + m.id, { ...m, reg: REG }])),
+    'caPublic/nB': { reg: REG, title, bases: [{ id: 'b1', hex: at(7), lv: 1, nm: 'Fort Brask' }] },
+  });
+  win.claude = { use: async () => ({ request: async q => {
+    P.sent.push(JSON.parse(JSON.stringify(q)));
+    if (P.fail) throw new Error(P.fail);
+    if (q.op === 'caOdds') { const db = P.db(); return db.runTransaction(tx => O.oddsAnswer(tx, db, { uid: 'nA', reg: REG, parts: caPartsOf(null), cfg: { v: 1, vals }, q: O.oddsInput(q), now: P.now })); }
+    return { ok: true, rv: 5, id: 'm9', k: q.g.endsWith('e') ? 'at' : 'mv', at: [], end: P.now + 90 * MIN, rd: { gr: 1, p: 2, t: P.now }, sea: false };
+  } }) };
+  P.fail = fail;
+  const common = { S: P.S, CDV: P.CDV, CAB: P.CAB, CMR: P.CMR, esc, toast: t => P.toasts.push(t), caCfg: k => vals[k], cabMine: () => P.CAB.mine, lzMod: n => mods[n] || null, pol: n => n.policies || {}, regMs: x => x, fmtWait: ms => Math.ceil(ms / MIN) + ' min', placePhrase: c => 'at ' + c, cmrDue: () => { P.due = (P.due || 0) + 1; } };
+  load('camarchcore', {}); load('cadivcore', {}); load('careadycore', {});
+  load('cadivs', { ...common, CAB_LV: ['', 'Outpost'], render: () => {}, cabActs: () => true, cabPaid: () => {}, cabLack: () => [], cabCost: () => '', maxReady: () => 3, READY_BASE: 3, RESERVE_READY: 1, rsFxN: () => ({}), MAP: { COLS: M.cols } });
+  load('casend', { ...common, CSN: P.CSN, CPW_TITLES: { militia: 'Militia', standing: 'Standing Army', regional: 'Regional Power', hyper: 'Hyperpower' }, MAP: { N, COLS: M.cols, T }, MAP_T0: T, list: a => (a.length < 2 ? a[0] || '' : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]), peaceWhen: t => new Date(t).toISOString().slice(11, 16), territory: () => P.T, cityState: () => ({ byCell: new Map() }), myId: () => 'nA',
+    warWith: () => war, sameAlliance: () => ally, conqCap: () => cap, wrAttackWhy: () => '', wrSafeUntil: () => safe, casHere: () => true, cundHold: () => hold, cundAsk: id => { P.cund = id; }, cpwTitle: () => title, updateMapPanel: () => { P.drawn++; }, redrawMaps: () => {}, tunnels: () => new Set() });
+  P.m = mods.casend; P.html = c => P.m.panel(P.T, c); P.txt = c => text(P.html(c));
+  P.press = (csn, more = {}) => P.m.on({ dataset: { csn, k: 'x', ...more } });
+  P.settle = async () => { for (let i = 0; i < 40; i++) await new Promise(r => setImmediate(r)); };
+  P.see = async c => { P.html(c); await P.settle(); return P.txt(c); };
+  return P;
+}
+const row1 = (h, id) => { const l = String(h).split('<li class="csn-div').slice(1).find(x => x.includes(`data-id="${id}"`)); return l ? text('<li' + l.split('</li>\n')[0]) : ''; };
+
+test('who can attack: every division with a way there, the soonest first, by a route the server takes', async () => {
+  const P = game(), Z = P.m.choices(P.T, FOE1, 'nB');
+  assert.deepEqual(Z.rows.map(r => r.id).length, 2); assert.ok(Z.rows[0].w.ms <= Z.rows[1].w.ms);
+  for (const r of Z.rows) {
+    const h = [...r.w.h], e = Object.fromEntries(h.filter((_, i) => r.w.g[i] === 'e').map(c => [c, 'nB']));
+    assert.deepEqual([h[0], h[h.length - 1], r.w.g], [BASE, FOE1, 'ooooe']);
+    const v = K.marchRules({ h, g: r.w.g, e, uid: 'nA' }); assert.equal(v.k, 'at'); assert.equal(v.fo, 'nB');
+    assert.equal(K.marchCheck({ h, g: r.w.g, from: BASE, cols: M.cols, rows: M.rows, land: M.land, shallow: M.shallow, made: new Set(), tunnels: new Set(), cfg: K.marchCfg(k => VALS[k]) }), '');
+  }
+  /* a hex with no land of yours beside it is out of reach: an attack starts from a hex you hold */
+  assert.equal(P.m.choices(P.T, FOE2, 'nB').rows.length, 0); assert.match(P.txt(FOE2), /None of your divisions can attack this hex: an attack starts from a hex you hold beside it/); assert.equal(P.sent.length, 0, 'and nothing is asked');
+  /* one that holds a hex in the field goes on from there; one on its way is counted */
+  const held = { id: 'm1', reg: REG, div: 'D1', b: 'B1', h: [at(4), FOE1], g: 'oe', at: [T0, T0 + MIN], dep: T0, end: T0 + MIN, st: 'in', hd: true, k: 'at' }, go = { id: 'm2', reg: REG, div: 'D2', b: 'B1', h: [BASE, at(2)], g: 'oo', at: [T0, T0 + 99 * MIN], end: T0 + 99 * MIN, st: 'go', k: 'mv' };
+  const d = DIVS(); d.D1.mr = 'm1'; d.D2.mr = 'm2';
+  const F = game({ divs: d, marches: [held, go] }), on = F.m.choices(F.T, FOE2, 'nB');
+  assert.deepEqual(J(on.rows.map(r => [r.id, r.w.h, r.w.g])), [['D1', [FOE1, FOE2], 'oe']]); assert.equal(on.away, 1); assert.match(await F.see(FOE2), /1 division is on the way somewhere/);
+  assert.equal(F.m.kindOf(F.T, FOE1).k, 'held');
+});
+
+test('a row: the odds as a range, the Best choice, readiness, the way, and what counts on that hex', async () => {
+  const P = game(); assert.match(P.txt(FOE1), /Attack with a division .*Working out…/);
+  const t = await P.see(FOE1), h = P.html(FOE1), r = [...P.CSN.q.values()][0].r;
+  assert.deepEqual(P.sent, [{ op: 'caOdds', c: FOE1, f: 'nB', d: J(P.m.choices(P.T, FOE1, 'nB').rows.map(x => [x.id, 0])) }]);
+  for (const id of ['D1', 'D2']) assert.ok(row1(h, id).includes(P.m.oddsText(r.d[id].p)), row1(h, id));
+  assert.equal(r.best, 'D1'); assert.match(row1(h, 'D1'), /Best choice/); assert.equal(h.match(/Best choice/g).length, 1);
+  assert.match(row1(h, 'D1'), /Readiness 3 of 3, grade I · 4 hexes, there in \d+ min \(\d\d:\d\d\)/);
+  assert.match(t, /Brask is a Standing Army\. Its Home Guard here is worth \d+; its divisions are not known to you, so the odds are a range/);
+  assert.equal(P.m.oddsText([0.38, 0.71]), '38 to 71%'); assert.equal(P.m.oddsText([0.384, 0.712]), '38 to 72%'); assert.equal(P.m.oddsText([0.95, 0.95]), '95%');
+  /* only what counts there: no other ground, no branch the Home Guard has not */
+  const Z = P.m.choices(P.T, FOE1, 'nB').rows.find(x => x.id === 'D1'), tr = P.m.traits(Z, FOE1, r, r.d.D1), all = [...tr.plus, ...tr.less].join('; ');
+  assert.doesNotMatch(all, /hills|mountains|forest|against (armour|artillery|aircraft)|hold ground/); assert.match(all, /Veteran troops/); assert.match(all, /strong against infantry \(its Home Guard\)/); assert.match(all, /may not be seen coming/);
+  assert.match([...P.m.traits({ ...Z, sea: true, sup: { ok: false } }, FOE1, r, null).less].join('; '), /crosses the sea; out of supply there/);
+});
+
+test('one opened: four buckets, both sides; every number a button that opens its parts', async () => {
+  const P = game(); await P.see(FOE1); P.press('div', { id: 'D1' });
+  let h = P.html(FOE1); assert.equal((h.match(/data-csn="part"/g) || []).length, 10); assert.match(text(h), /Forces .* Situation .* Ground .* Support .* Strength in all/);
+  assert.match(text(h), /You Brask/); assert.equal((h.match(/aria-expanded="true"/g) || []).length, 1);
+  const open = p => { P.CSN.part = ''; P.press('part', { p }); const x = P.html(FOE1); return text(x.slice(x.indexOf('class="csn-part"'), x.indexOf('</div>', x.indexOf('class="csn-part"')))); };
+  assert.match(open('af'), /Landship Mk 1: 60 units worth [\d.]+ each, × [\d.]+ for experience and morale.*: \d+/); assert.match(open('as'), /If nobody sees it coming: \+20%.*At worst it is seen/);
+  assert.match(open('df'), /At best its Home Guard alone: \d+ Bolt-action rifle and \d+ Landship, worth \d+ in all\. At worst one division with everything Brask may have, worth \d+ against this attack: it is a Standing Army, so all its forces together are under 250\. Which divisions it has, and where, nobody can tell you yet/);
+  assert.match(open('dg'), /Lowland: no help to the defender\. At worst a division got there first and dug in: \+30%/); assert.match(open('ds'), /Nothing that you know of/); assert.match(open('du'), /Nothing that you know of/); assert.match(open('au'), /air wings and fleets come later/); assert.match(open('av'), /Forces, with the situation/);
+  P.press('part', { p: 'av' }); assert.equal(P.CSN.part, '', 'pressed again, it closes');
+  P.press('div', { id: 'D1' }); assert.doesNotMatch(P.html(FOE1), /csn-t/);
+  /* a Hyperpower: no limit is known, and the table says so */
+  const Q = game({ title: 'hyper' }); await Q.see(FOE1); Q.press('div', { id: 'D1' }); Q.press('part', { p: 'df' });
+  assert.match(Q.txt(FOE1), /\d+ or more/); assert.match(Q.txt(FOE1), /it is a Hyperpower, so there is no limit to it that everyone knows/); assert.doesNotMatch(Q.html(FOE1), /NaN|undefined|null|Infinity/);
+  /* a classified army, and land it took in war */
+  const C = game({ foeRec: { vl: { c: ['mil'] } } }); await C.see(FOE1); C.press('div', { id: 'D1' }); C.press('part', { p: 'df' }); assert.match(C.txt(FOE1), /Its army is classified.*At best nobody that you know of: its army is classified/); assert.doesNotMatch(C.html(FOE1), /NaN|undefined|null/);
+  const W = game({ foeRec: { conq: [{ c: FOE1, t: T0, d: 'nC' }] } }); await W.see(FOE1); W.press('div', { id: 'D1' }); W.press('part', { p: 'df' }); assert.match(W.txt(FOE1), /It took this hex in war.*At best nobody: Brask took this hex in war/);
+});
+
+test('the order: the route and the enemy hexes are sent, the army record follows, and a refusal is said', async () => {
+  const P = game(); await P.see(FOE1); P.press('div', { id: 'D1' }); assert.match(P.html(FOE1), /data-csn="send" data-k="send" data-id="D1">Send the 1st /);
+  P.press('send', { id: 'D1' }); P.press('send', { id: 'D1' }); assert.match(P.html(FOE1), /Sending…/); await P.settle();
+  assert.deepEqual(P.sent.filter(q => q.op === 'caMarch'), [{ op: 'caMarch', rv: 4, d: 'D1', h: [1, 2, 3, 4, 5].map(at), g: 'ooooe', e: { [FOE1]: 'nB' } }], 'once, however often it is pressed');
+  assert.deepEqual([P.CDV.army.rv, P.CDV.army.div.D1.mr, P.CDV.army.div.D1.rd.p, P.due], [5, 'm9', 2, 1]); assert.match(P.toasts[0], /^The 1st .* is on its way to attack\. It is there at \d\d:\d\d\.$/);
+  assert.match(P.txt(FOE1), /1 division is on the way somewhere/); assert.equal(row1(P.html(FOE1), 'D1'), '', 'it is off the list');
+  const F = game(); await F.see(FOE1); F.press('div', { id: 'D2' }); F.fail = 'That nation is too small to attack.'; F.press('send', { id: 'D2' }); await F.settle();
+  assert.match(F.txt(FOE1), /That nation is too small to attack\./); assert.equal(F.CDV.army.rv, 4); assert.equal(F.CSN.busy, '');
+});
+
+test('when it may not attack: the odds are shown, the order waits, and why', async () => {
+  const see = async (o, re, more) => { const P = game(o); await P.see(FOE1); P.press('div', { id: 'D1' }); const h = P.html(FOE1); assert.match(text(h), re); assert.match(h, /data-csn="send"[^>]* disabled>/); assert.match(row1(h, 'D1'), /%/, 'with its odds'); if (more) more(P, h); };
+  await see({ war: { war: false } }, /You are not at war with Brask: a division cannot set out before that\. Attack without a casus belli…/, P => { P.press('war', { id: 'nB' }); assert.equal(P.cund, 'nB'); });
+  await see({ war: { war: false, truceUntil: T0 + 9e6 } }, /You have a truce with Brask until/); await see({ war: { war: true, direct: false } }, /only beside an ally/); await see({ war: { war: true, direct: true, iOffered: true } }, /You have offered Brask peace/);
+  await see({ safe: T0 + 9e6 }, /cannot be attacked until .* days of grace/); await see({ cap: 'Your army must hold its gains.' }, /Your army must hold its gains\./);
+  const tired = DIVS(); tired.D1.rd = { gr: 1, p: 0, t: T0 }; await see({ divs: tired }, /It has no readiness point to spend: the next one comes in \d+ min/, (P, h) => { assert.match(row1(h, 'D2'), /Best choice/); });
+  const rf = DIVS(); rf.D1.s[0].rf = { id: 'cfA1b2C3d4E5_0', to: 2, u: { 1: 60 }, n: 0, s: T0, ms: 9e6, p: {}, at: T0, cv: 1, due: 'x' }; await see({ divs: rf }, /A battalion of it is in refit/);
+});
+
+test('asked once for the same question, again after a minute; an error can be tried again', async () => {
+  const P = game(); for (let i = 0; i < 4; i++) P.html(FOE1); await P.see(FOE1); assert.equal(P.sent.length, 1);
+  P.now += 50000; await P.see(FOE1); assert.equal(P.sent.length, 1); P.now += 20000; P.html(FOE1); assert.match(P.txt(FOE1), /\d+ to \d+%/, 'the last answer stands meanwhile'); await P.settle(); assert.equal(P.sent.length, 2);
+  P.CDV.army = { ...P.CDV.army, rv: 5 }; await P.see(FOE1); assert.equal(P.sent.length, 3, 'the army changed');
+  const F = game({ fail: 'Too many requests.' }); assert.match(await F.see(FOE1), /Too many requests\. Try again .*No odds/); F.now += 5 * MIN; await F.see(FOE1); assert.equal(F.sent.length, 1, 'never again by itself');
+  F.fail = null; F.press('again'); assert.match(await F.see(FOE1), /\d+ to \d+%/); assert.equal(F.sent.length, 2);
+});
+
+test('a move: onto own land or a held hex, once opened, with its time and no odds', async () => {
+  const P = game(), c = at(4); assert.match(P.txt(c), /Send a division here…/); assert.doesNotMatch(P.txt(c), /1st/);
+  P.press('mv'); const t = P.txt(c); assert.match(t, /Move a division .* 1st .* Send 3 hexes, there in \d+ min .* in supply here/); assert.match(t, /A move costs no readiness/); await P.settle(); assert.equal(P.sent.length, 0, 'nothing asked');
+  P.press('send', { id: 'D1' }); await P.settle(); assert.deepEqual(P.sent, [{ op: 'caMarch', rv: 4, d: 'D1', h: [1, 2, 3, 4].map(at), g: 'oooo', e: {} }]); assert.match(P.toasts[0], /is on its way\. It is there/);
+  const B = game(); B.html(BASE); B.press('mv'); assert.match(B.txt(BASE), /No other division of yours can come here now/, 'the hex they stand on');
+  P.html(at(3)); assert.equal(P.CSN.mv, false, 'another hex: closed again');
+});
+
+test('nothing for a computer nation, an ally, free land, or where Citadel Ares 1 is off; and the part keeps to its hooks', () => {
+  assert.equal(game({ npc: true }).html(FOE1), ''); assert.equal(game({ ally: true }).html(FOE1), ''); assert.equal(game({ theirs: [6] }).html(FOE1), '');
+  const src = read('game/parts/js/2026-12-26-ca-send.js'), code = src.replace(/\/\*[\s\S]*?\*\//g, '');
+  const P = { panel: [], on: null, ca1: true, acts: true, asked: [] }, box = { LZ_API: {}, MAP_PANEL: { unshift: f => P.panel.push(f) }, document: { addEventListener: (_, f) => { P.on = f; } }, window: {}, Map, Set, Object, Number, Array, S: { nation: { loc: 1 }, uid: 'nA', mode: 'world', mapInspect: FOE1 }, CDV: { army: { div: { D1: {} } } }, MAP: { N, T }, caHere: () => P.ca1, cabActs: () => P.acts, cellOf: x => x, territory: () => game().T, lzMod: k => { P.asked.push(k); return k === 'casend' ? { panel: (_, c) => 'P' + c, on: () => { P.did = true; } } : {}; } };
+  vm.runInNewContext(src, box); const draw = () => P.panel[0]({});
+  assert.equal(draw(), 'P' + FOE1); assert.deepEqual([...new Set(P.asked)].sort(), ['cadivcore', 'cadivs', 'camarchcore', 'careadycore', 'casend']);
+  for (const [k, v] of [['ca1', false], ['acts', false]]) { const was = P[k]; P[k] = v; P.asked = []; assert.equal(draw(), ''); assert.deepEqual(P.asked, [], 'nothing is even fetched: ' + k); P.on({ target: { closest: () => ({ dataset: { csn: 'send' } }) }, preventDefault() {} }); assert.equal(P.did, undefined); P[k] = was; }
+  box.S.mapInspect = null; box.S.mapClaim = { c: FOE1 }; assert.equal(draw(), '', 'a claim the page proposes is no hex the player chose'); box.S.mapInspect = FOE1; box.S.mpMode = 'plan'; assert.equal(draw(), ''); box.S.mpMode = ''; box.CDV.army = { div: {} }; assert.equal(draw(), '', 'no division yet');
+  assert.doesNotMatch(code, /setInterval|onSnapshot|commit\(/); assert.doesNotMatch(read('game/lazy/casend.js').replace(/\/\*[\s\S]*?\*\//g, ''), /onSnapshot|S\.db|commit\(|battle\.spread/);
+});

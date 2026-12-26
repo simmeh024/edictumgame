@@ -16,7 +16,7 @@ divisions on the World map (see "On the map"). The rest comes with the parts aft
 
 | What | Issue |
 |---|---|
-| Picking a division for a hex, with its travel time | #826 (1d-02) |
+| Picking a division for a hex, with its travel time and its odds | #826 (1d-02), in [ca-odds.md](ca-odds.md) |
 | Fuel, ammunition and cut supply lines | part 2 |
 | The battle popup, and while you were away | #834, #835 |
 | A hostile march on the map, for the nation it is coming to | #859 (part 1f) |
@@ -326,7 +326,7 @@ at home is always in supply: it only defends in range. Fuel, ammunition and cut 
   far it reaches;
 - **Order home**, asked once more before it is sent. A march on its way can be turned back there too.
 
-Choosing a target or a way on from the held hex on the page comes with #826.
+Choosing a target, or a way on from the held hex, is on the World map: [ca-odds.md](ca-odds.md) (#826).
 
 ## On the map
 

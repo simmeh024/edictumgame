@@ -10,7 +10,7 @@ In short:
 |---|---|---|
 | **Size ceilings** | the **Bundle size** check (`.github/workflows/size.yml`, `scripts/bundle-size.mjs`) | game.js or the start-up total weighs more than its ceiling in `scripts/load-budget.json` (and grew) |
 | **Growth budget** (since November) | the same check | a watched file grows by more than 20 KB brotli, unless it has the label `size-ok` |
-| **First paint** | the **Load speed** check (`.github/workflows/load-speed.yml`, `scripts/load-speed.mjs`) | first paint on a phone is slower than its base's by more than the margin, in two rounds, unless it has the label `speed-ok` |
+| **First paint** | the **Load speed** check (`.github/workflows/load-speed.yml`, `scripts/load-speed.mjs`) | first paint on a phone is slower than its base's by more than the margin, in two rounds and by more than chance explains, unless it has the label `speed-ok` |
 | **Lazy pages** | `game/lazy/<name>.js`, [docs/game-source.md › Lazy pages](game-source.md#lazy-pages-code-fetched-when-its-page-is-first-opened) | (a way to stay under the ceiling) |
 
 Neither check is required for merging (Settings › Branches decides that); both show a red cross and a table on the pull
@@ -48,8 +48,8 @@ chrome-headless-shell 156. 10 runs of each; no run started on a busy PC (median 
 - **A returning phone player waits for game.js to run**: 5.7 s of the 6.9 s, in one long task. Lazy pages keep code
   that only some players need out of that.
 - **First paint varies most for a returning phone player**: in ten runs it came at about 0.7 s six times and at about
-  1.4 s four times (`warm` p75 1.33 s). So the Load speed check compares builds at the 25th percentile (the quicker
-  runs), not the median: medians of five runs would flip between the two and fail pull requests that changed nothing.
+  1.4 s four times (`warm` p75 1.33 s). Why, and what was done about it on 26 December 2026: "The loading screen is
+  painted first", below.
 - Against the first Initium Maxima baseline (11 December, main at a41ea1d), a day and about 130 KB of brotli earlier,
   the figures are within the spread (phone cold first paint 2.33 → 2.36 s, time to play 27.5 → 27.4 s).
 
@@ -78,8 +78,9 @@ chrome-headless-shell 156. 10 runs of each; no run started on a busy PC (median 
 | `scenarios` | `cold`, `warm` | a first visit (the front page); a returning player with a saved nation and warm caches |
 | `runs` | 5 | of each build per round |
 | `minRuns` | 3 | of each build must reach the game, or there is no verdict (and the check fails) |
-| `quantile` | 0.25 | the builds are compared at their 25th percentile, the quicker runs: noise on a shared machine only ever adds time |
-| `slowerPct`, `slowerMs` | 15, 200 | the margin: 15% of the base's figure or 200 ms, whichever is more |
+| `slowerPct`, `slowerMs` | 15, 200 | the margin: 15% of the base's average or 200 ms, whichever is more |
+| `chancePct` | 1 | a slowdown over the margin counts when dealing the same runs out at random gives one as big in at most 1% of the deals |
+| `maxRounds` | 3 | while a slowdown is over the margin but in doubt, it measures on, up to three rounds |
 
 ## The Load speed check
 
@@ -89,15 +90,32 @@ On every pull request that changes more than documents:
 2. It runs the start-up harness (`test/perf/baseline.mjs`, [docs/initium-maxima/baseline.md](initium-maxima/baseline.md))
    on both, **taking turns run by run** on the same runner: a busy or slow runner slows both alike, and the phone is
    throttled the same way for both. The game runs in its local mode (no backend).
-3. It compares the builds at their 25th percentile (with five runs, the second quickest). When first paint is over the
-   margin, it measures **a second round** and judges both rounds together: a slowdown has to show twice.
+3. It compares the builds' averages. When first paint is over the margin, it measures **a second round** and judges both
+   rounds together: a slowdown has to show twice. It also has to be **more than chance**: the check deals the measured
+   runs out to the two builds at random, 20,000 times, and a slowdown counts only if at most 1% of the deals show one as
+   big. When two rounds leave that open, it measures a third; still open after that, the check passes with a warning
+   ("in doubt").
 4. It writes a table to the run's summary: first paint (judged), time to play (the game's page on screen), how long
    game.js takes to compile and run, and the KB downloaded, for the base and the pull request. Only first paint is
    judged; the rest is there so a change can be seen. The download is held by the size ceilings.
 
 The measurement is kept in the Actions cache under both commits, so a re-run or the label `speed-ok` judges again
 without measuring. The runs are attached to the workflow run for 14 days (`load-speed-<PR>-<attempt>`). It takes about a
-quarter of an hour; it never delays the required checks.
+quarter of an hour, half an hour with a third round; it never delays the required checks.
+
+Until 26 December 2026 it compared the builds at their 25th percentile. A returning player's first paint then came in two
+groups ("The loading screen is painted first", below), and which group the 25th percentile fell in was chance. Of 29 runs
+of the check on 24 and 25 December, the old rule fails three and the new one one: there the pull request's game was 1.3 s
+slower to draw, in both rounds, and first paint waited for that. In pull requests simulated from those runs' figures (300
+of each kind), the share that fails:
+
+| | 25th percentile | Average, and not by chance |
+|---|--:|--:|
+| Same code, 20 to 50% of the visits painting early | 10 to 18% | 1 to 2% |
+| Every visit paints 0.3 s later | 100% | 100% |
+| The early paint is lost altogether | 100% | 100% |
+| The early paint is lost in half of the visits | 8% | 87% |
+| A first visit's paint 20% slower | 100% | 100% |
 
 **When it fails:**
 
@@ -162,6 +180,33 @@ How it works now:
 
 Locally the game's script went in about 40 ms later, and the first page was in at about 450 ms rather than 900–1000.
 The kept rivers were taken in 5 ms.
+
+## The loading screen is painted first (26 December 2026)
+
+A returning player's first paint on a phone came at about 0.55 s or at about 2.3 s, by chance, with nothing in between.
+On GitHub's machines main had it early in 6 visits of 10 in one run, 4 of 10 in the next and none in a third.
+
+**Why.** `src/stub.js` hid the loading screen ("Opening your nation…") for the first 350 ms, so that a quick start would
+not flash it, and a timer showed it after that. But timers and `game.js` share the page's one thread. If the timer fired
+before `game.js` began, the screen was painted at about 0.55 s (the page's own 0.2 s and those 350 ms). If `game.js` began
+first, the timer waited until the game had run, and by then the game had drawn itself: an empty page for two seconds. The
+quicker a machine got to `game.js`, the likelier it was to lose. Since `game.js` runs far longer than 350 ms everywhere,
+the wait never did what it was for.
+
+Measured by moving only that timer, returning visits, on one PC:
+
+| | Painted before the game drew | First paint, median |
+|---|--:|--:|
+| The timer after `game.js` has begun (chrome-headless-shell) | 0 of 6 | 3.25 s |
+| The same timer, the screen not waiting for it | 6 of 6 | 0.44 s |
+| The timer after `game.js` has begun (Google Chrome 159) | 0 of 4 | 2.17 s |
+| The same timer, the screen not waiting for it | 4 of 4 | 0.22 s |
+
+**Now** the loading screen is in the first frame (build.py's first `<style>`), and the loader adds `game.js` only once a
+frame has been painted (`game_loader`, `F`; `EARLY_MS` caps the wait, and a tab in the background does not wait). The front
+page's "Loading the game…" line, which newcomers see under a page already painted, still waits 350 ms.
+
+On a quick computer the screen now shows for the moment the game takes to run, where the page was empty before.
 
 ## A lighter start and three lighter pages (22 December 2026)
 
@@ -267,6 +312,11 @@ game.js −89.9 KB, app.css −6.6 KB.
   device, and the bug desk's list. The server's side is in `test/admin.test.mjs`, the rule in `test/rules.test.mjs`.
 - `test/first-paint.test.mjs`: the margin, the verdict on one and two rounds, `speed-ok`, too few runs, and the
   workflow (labels, cache key, both builds).
+- `test/first-paint.test.mjs`: the margin, the verdict on one to three rounds, what chance explains (a figure in two
+  groups, as CI measured it) and what it does not, `speed-ok`, too few runs, and the workflow (labels, cache key, both
+  builds).
+- `test/startup-e2e.mjs`: a returning player sees the loading screen before the game draws, on every visit, however late
+  the stub's timer.
 - `test/lazy-split.test.mjs`: the lazy sections' split, on a small game (what moves, what stays and why, the stand-ins,
   the markers' errors) and on the real one (the staff section, the lend, the players' buttons kept in the game).
 - `test/lazy-pages.test.mjs`: the loader (fetched once, drawn again on arrival, Try again after a failure, refusals),
