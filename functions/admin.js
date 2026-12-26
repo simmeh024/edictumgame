@@ -55,6 +55,7 @@ import { musterAdmin, MUSTER_ADMIN_OPS } from './ca-muster-day.js';
 import { caLvAdmin, CA_LV_OPS } from './ca-levers.js';
 import DATA from './civic-data.json' with { type: 'json' };
 import { almWorldSave } from './almanac.js';
+import { WARM } from './warm.js';
 
 /* every region, from the same list the save permit checks (civic-data.json): a list of its own here missed Terra */
 const REGIONS = new Set(DATA.regions.map(r => r.id));
@@ -1050,7 +1051,7 @@ async function ambReports(db, actor, d, role) {
 /* run in its caller's context (functions/db.js): a Forbidden Reach test account's call reads and writes the Reach's
    own database, anyone else's (default) */
 /* secrets: the release train's GitHub token, for Deployment Operations' controls, only where the bell is on (train-bell.js) */
-export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, memory: '512MiB', timeoutSeconds: 300, secrets: TRAIN_TOKEN ? [TRAIN_TOKEN] : [] }, inCaller(async req => {
+export const adminConsole = onCall({ region: 'europe-west1', minInstances: WARM, maxInstances: 5, cpu: 1, memory: '512MiB', timeoutSeconds: 300, secrets: TRAIN_TOKEN ? [TRAIN_TOKEN] : [] }, inCaller(async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data || {}, db = getFirestore(), actor = req.auth.uid;
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
