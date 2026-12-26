@@ -10,7 +10,7 @@ const W = {}; new Function('window', readFileSync(new URL(OUT, root), 'utf8'))(W
 const P = W.EdictumLazy.edpics({});
 
 test('the file the page reads is made from the table as it is (node tools/edict-pics.mjs)', () => {
-  assert.ok(current(), 'run: node tools/edict-pics.mjs');
+  assert.ok(readFileSync(new URL(OUT, root), 'utf8').replaceAll('\r', '') === current(), 'run: node tools/edict-pics.mjs');
 });
 
 test('every line of the table: an edict once, three different drawings, and each of them there, dark and light', () => {
@@ -28,6 +28,13 @@ test('a drawing still to be made is on the list, once, and an edict waits for it
   assert.equal(new Set(keys).size, keys.length);
   for (const k of want) assert.ok(keys.includes(k), k + ' is wanted, not listed in drawings.txt');
   for (const x of W) { assert.match(x.key, /^[a-z0-9-]+$/); assert.ok(x.title && x.n > 0 && (x.what || x.n === 1), x.key); }
+});
+
+test('a drawing made for the edicts is on the list and is the first choice of every edict that waited for it', () => {
+  const own = drawn(DIRS.e), keys = new Set(wanted().map(x => x.key));
+  assert.ok(own.size >= 62);
+  for (const k of own) assert.ok(keys.has(k), k + ' is in src/edart, not in drawings.txt');
+  for (const r of rows) if (own.has(r.want)) assert.equal(P.own(r.id)[0], 'e/' + r.want, r.id);
 });
 
 test('never the same picture twice on a desk, whatever is on it', () => {

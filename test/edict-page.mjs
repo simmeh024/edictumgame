@@ -38,7 +38,7 @@ async function start(tag, { vp, theme }) {
   page.setDefaultTimeout(15000);
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|favicon|ERR_/.test(m.text())) errors.push('console: ' + m.text().slice(0, 300)); });
-  await page.addInitScript(() => { window.EDICTUM_PROBE = g => { window.__game = g; }; window.EDICTUM_GUIDE_OFF = true; });
+  await page.addInitScript(() => { window.EDICTUM_PROBE = g => { window.__game = g; }; window.EDICTUM_GUIDE_OFF = true; window.EDICTUM_NO_CRISIS = true;/* the weekly clock would lay a second crisis on some nations' desks */ });
   await page.goto(BASE);
   await page.fill('#d-name', 'Norvheim'); await page.click('#found-btn');
   await page.waitForFunction(() => window.__game && window.__game.S.nation && window.__game.S.view && window.EDICTUM_PROBE.EST);

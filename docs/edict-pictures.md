@@ -16,7 +16,8 @@ white on black for the dark one). The page turns them to grey and washes them in
 `tools/edict-pics/edicts.txt` is the table: one line an edict, `id|topic|first second third|fit|wanted`. The three drawings
 are the ones that fit it best, `fit` says how well the first does (3 is exact, 0 is any drawing), and `wanted` names the
 drawing of its own it waits for, if it waits. `tools/edict-pics/drawings.txt` lists those: 295 on 25 December 2026, with what
-each shows and how many edicts wait for it.
+each shows and how many edicts wait for it. The first 62 came on 26 December: every edict but one that had nothing suitable
+(`fit` 0) now has a drawing of its own, 909 edicts in all, and 1,307 still wait. A line stays on the list once its drawing is there.
 
 `node tools/edict-pics.mjs` makes `game/lazy/edpics.js` from the table and from what is in `src/edart`. The Edicts page
 fetches that file (43 KB) when it is first shown; until then it has no pictures. `test/edict-pictures.test.mjs` fails while
