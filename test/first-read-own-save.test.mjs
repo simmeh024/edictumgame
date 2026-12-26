@@ -11,12 +11,12 @@ import { gameSource } from '../game/source.mjs';
 
 const src = gameSource();
 const i = src.indexOf('async function connect(){'), body = src.slice(i, src.indexOf('\n}\n', i));
-const own = body.match(/\n    const ownRead=([^\n]+);\n/), old = body.match(/\n    const oldDirty=([^\n]+);\n/), oldB = body.match(/\n    const oldBuild=([^\n]+);\n/), take = body.match(/\n    if\((remote&&!ownRead&&[^\n]+)\)\{\n      if\(S\.nation&&S\.nation\._dirty\)\{keepUnsaved/);
+const own = body.match(/\n    const ownRead=([^\n]+);\n/), old = body.match(/\n    const oldDirty=([^\n]+);\n/), oldB = body.match(/\n    const oldBuild=([^\n]+);\n/), rep = body.match(/\n    const replay=([^\n]+);\n/), take = body.match(/\n    if\((remote&&!ownRead&&[^\n]+)\)\{\n      if\(S\.nation&&S\.nation\._dirty\)\{keepUnsaved/);
 const saveRev = n => n && Number.isSafeInteger(n._rev) ? n._rev : 0;
 const savedAfter = eval(src.match(/\nconst savedAfter=([^\n]+);\n/)[1]);
 const buildOf = eval(src.match(/\nconst buildOf=([^\n]+);\n/)[1]);
-const decide = (remote, S, remoteBusy, sentLog, savedAfter, saveRev, localOld = false, rawMe = remote) => new Function('remote', 'S', 'remoteBusy', 'sentLog', 'savedAfter', 'saveRev', 'localOld', 'buildOf', 'rawMe',
-  `const ownRead=${own && own[1]};const oldBuild=${oldB && oldB[1]};const oldDirty=${old && old[1]};return !!(${take && take[1]});`)(remote, S, remoteBusy, sentLog, savedAfter, saveRev, localOld, buildOf, rawMe);
+const decide = (remote, S, remoteBusy, sentLog, savedAfter, saveRev, localOld = false, rawMe = remote, carried = true, ownActsBroken = 0, what = 'take') => new Function('remote', 'S', 'remoteBusy', 'sentLog', 'savedAfter', 'saveRev', 'localOld', 'buildOf', 'rawMe', 'carried', 'ownActsBroken',
+  `const ownRead=${own && own[1]};const oldBuild=${oldB && oldB[1]};const oldDirty=${old && old[1]};const replay=${rep && rep[1]};return ${what === 'replay' ? 'replay' : `!!(${take && take[1]})`};`)(remote, S, remoteBusy, sentLog, savedAfter, saveRev, localOld, buildOf, rawMe, carried, ownActsBroken);
 
 test('the first read works out whether the record is this page’s own save before taking it', () => {
   assert.ok(i > 0 && own && take, 'connect: ownRead, then the record taken only when it is not');
@@ -67,4 +67,21 @@ test('an older build\'s copy is never sent over a newer build\'s save', () => {
   assert.equal(at(page({ bv: 1, _dirty: false })), true, 'with nothing unsaved the record is taken as well');
   assert.equal(at(page(), { _rev: 9476, updatedAt: t1 }), false, 'a record no newer build saved: the copy goes out, as ever');
   assert.equal(at(page({ bv: 1 }), remote, [{ t: t1, c: 1 }]), false, 'this page\'s own save: left to the save path');
+});
+
+/* 26 Dec 2026: what this browser holds unsaved is replayed onto a newer save when its list came along (actsTake: carried
+   false), instead of being set aside for the player to repeat */
+test('unsaved changes whose list was kept are replayed onto another device’s newer save, not set aside', () => {
+  assert.ok(rep, 'connect: replay');
+  const t1 = Date.UTC(2026, 11, 26, 9), remote = { _rev: 7, updatedAt: t1 }, page = more => ({ mode: 'world', nation: { _rev: 6, updatedAt: t1 - 6e5, _dirty: true, ...more } });
+  const at = (what, S, { busy = false, sent = [], old = false, raw = remote, carried = false, broken = 0 } = {}) => decide(raw, S, busy, sent, savedAfter, saveRev, old, raw, carried, broken, what);
+  assert.equal(at('replay', page()), true); assert.equal(at('take', page()), false, 'and the record is not simply taken');
+  assert.equal(at('replay', page(), { carried: true }), false, 'without the list: set aside, as before'); assert.equal(at('take', page(), { carried: true }), true);
+  assert.equal(at('replay', page(), { broken: -1 }), false, 'nor with a change in it that could not be read'); assert.equal(at('take', page(), { broken: -1 }), true);
+  assert.equal(at('replay', page(), { broken: -1, sent: [{ t: t1, c: -1 }] }), true, 'unless the record is this browser’s own save, which holds that change');
+  assert.equal(at('replay', page(), { old: true }), false, 'an older map’s changes are never replayed'); assert.equal(at('take', page(), { old: true }), true);
+  assert.equal(at('replay', page({ _dirty: false })), false); assert.equal(at('take', page({ _dirty: false })), true, 'nothing unsaved: the record is taken');
+  assert.equal(at('replay', page(), { busy: true }), false, 'a save on its way settles it by itself');
+  assert.equal(at('replay', page({ _rev: 7, updatedAt: t1 + 5 })), false, 'nothing newer on the server: the changes simply go');
+  assert.equal(at('replay', { ...page(), mode: 'readonly' }), false);
 });

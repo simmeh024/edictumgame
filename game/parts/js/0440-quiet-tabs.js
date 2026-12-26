@@ -125,14 +125,18 @@ async function connect(){
        it lacks what that page did not know (Nilfgaard, 24 Dec 2026: 49 buildings, 33 claims). */
     const oldBuild=!!(remote&&S.nation&&buildOf(S.nation)<buildOf(rawMe));
     const oldDirty=!!(remote&&!ownRead&&(localOld||oldBuild)&&S.nation&&S.nation._dirty);
-    if(remote&&!ownRead&&(oldBuild||oldDirty||!S.nation||savedAfter(remote,S.nation)||saveRev(remote)===saveRev(S.nation)&&!S.nation._dirty&&remote.updatedAt>=S.nation.updatedAt)){
+    /* a newer save, and changes here whose list this browser kept (actsTake) or this page made: replayed onto it. Its own
+       save (ownRead) holds whatever came before the list */
+    const replay=!!(remote&&!oldDirty&&!remoteBusy&&S.mode==='world'&&S.nation&&S.nation._dirty&&(ownRead||!carried&&!ownActsBroken)&&savedAfter(remote,S.nation));
+    if(remote&&!ownRead&&!replay&&(oldBuild||oldDirty||!S.nation||savedAfter(remote,S.nation)||saveRev(remote)===saveRev(S.nation)&&!S.nation._dirty&&remote.updatedAt>=S.nation.updatedAt)){
       if(S.nation&&S.nation._dirty){keepUnsaved(S.nation);toast(oldDirty?'Edictum was updated before your last changes were saved, so your nation is as it was last saved. Your unsaved copy is in your account menu.':'Another device saved your nation while you were away. The latest save has been loaded. Your unsaved copy is in your account menu.');}
       S.nation=remote;saveLocal(remote);carried=false;}
-    else if(S.nation&&S.mode==='world'){S.nation.bv=SAVE_BV;carried=!!S.nation._dirty;queueRemote();}
+    /* carried stays as the start found it: a change made since the page opened is in its list, whatever came before it */
+    else if(S.nation&&S.mode==='world'){S.nation.bv=SAVE_BV;carried=carried&&!!S.nation._dirty;if(replay)replaySoon();else queueRemote();}
   }catch(e){saveFailed=true;
     /* the first read failed: an earlier visit's unsent changes still go, and a newer save read later does not
        silently replace them (syncOwnNation) */
-    if(S.nation&&S.nation._dirty){carried=true;if(S.mode==='world')queueRemote();}}
+    if(S.nation&&S.nation._dirty&&S.mode==='world')queueRemote();}
   ownWaitEnd();
   publishSync();
   /* the nation's own save is read (or could not be): what waits for it may be put in now (ppvApply), and its figures are drawn plainly from the render at the end of connect, in the same turn (start-up truth) */bootDone('ready');

@@ -50,6 +50,7 @@
   E.started = true;
 
   var LS_NATION = 'statehood.nation.v1'; // the game's own copy of the player's nation
+  var LS_ACTS = 'edictum.acts'; // and the list of its unsaved changes (game: actsKeep), which goes when the copy does
   var LS_UID = 'edictum.uid';            // the account that copy belongs to ('-' once signed out)
   var LS_PARK = 'edictum.parked';        // {uid, at, nation}: the copy of an account this browser was signed out of
   var LS_OUT = 'edictum.signedOut';      // the account this browser last signed out of, until the next sign-in here
@@ -120,7 +121,7 @@
      tab of the real world. */
   var SS_FR = 'edictum.fr', SS_FR_NAME = 'edictum.fr.name', FR_APP = 'forbidden';
   function inFr() { return SS.get(SS_FR) === '1' && !SS.get(SS_OBSERVE) && !SS.get(SS_PVIEW); }
-  if (inFr()) { LS_NATION += '.fr'; LS_UID += '.fr'; LS_PARK += '.fr'; LS_OUT += '.fr'; LS_CARRY += '.fr'; LS_CK += '.fr'; }
+  if (inFr()) { LS_NATION += '.fr'; LS_ACTS += '.fr'; LS_UID += '.fr'; LS_PARK += '.fr'; LS_OUT += '.fr'; LS_CARRY += '.fr'; LS_CK += '.fr'; }
   function readOnly() { return mapError({ code: 'read_only', message: 'Nothing is saved while observing a region.' }); }
   function parse(s) { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } }
   function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
@@ -136,7 +137,7 @@
   /* leave the page with these values in place; pagehide puts them back if the game saves in between */
   function leave(final, msg) {
     A.leaving = true; A.frozen = true;
-    function apply() { if ('nation' in final) L.set(LS_NATION, final.nation); if ('uid' in final) L.set(LS_UID, final.uid); }
+    function apply() { if ('nation' in final) { L.set(LS_NATION, final.nation); if (!final.nation) L.set(LS_ACTS, null); } if ('uid' in final) L.set(LS_UID, final.uid); }
     apply();
     window.addEventListener('pagehide', apply);
     if (msg) SS.set(SS_FLASH, msg);
@@ -2208,7 +2209,7 @@
   function park(uid) {
     var n = parse(L.get(LS_NATION));
     if (!isObj(n)) return;
-    L.set(LS_NATION, null);
+    L.set(LS_NATION, null); L.set(LS_ACTS, null);
     L.set(LS_PARK, JSON.stringify({ uid: uid, at: Date.now(), nation: n }));
   }
   /* signed in to that account again (by any way in): its copy goes back, and the game then weighs it against the
