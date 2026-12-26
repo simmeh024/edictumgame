@@ -1265,7 +1265,7 @@ function nweView(){
    week later (statsDays), or today's for a post less than a week old or older than the daily records */
 const NW_REACH_TIP='Reads as a share of the nations that played in the week after the post came out (today’s count for a post less than a week old).';
 function nwReachLoad(){if(ADMST.d['']||NW.reachAsk||!S.isOwner)return;NW.reachAsk=true;
-  adminRequest({op:'stats',reg:''}).then(d=>{if(d)ADMST.d['']=d;if(S.view==='admin-news')render();},()=>{NW.reachErr=true;if(S.view==='admin-news')render();});}
+  stKept('').then(k=>k||adminRequest({op:'stats',reg:''})).then(d=>{if(d)ADMST.d['']=d;if(S.view==='admin-news')render();},()=>{NW.reachErr=true;if(S.view==='admin-news')render();});}
 function nwReach(p,st){
   const d=ADMST.d[''];if(!d||!st||!p.pub)return null;
   const now=Date.now(),want=p.t+7*DAY,key=new Date(want).toISOString().slice(0,10),h=want<now?(d.history||[]).find(x=>x&&x.d>=key&&x.a7>0):null,a7=h?h.a7:Number(d.a7)||0;

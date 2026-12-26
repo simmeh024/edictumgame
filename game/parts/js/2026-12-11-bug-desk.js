@@ -153,7 +153,7 @@ const dkHelp=()=>`<aside class="dk-keys" aria-label="Keyboard shortcuts"><p><b>K
 
 /*@lazy-view*/
 function bgaView(){
-  if(!BGA.list&&!BGA.busy&&!BGA.err)bgaLoad();if(!KB.list&&!KB.busy&&!KB.err)kbLoad();dkPrefsLoad();
+  if((!BGA.list||BGA.old)&&!BGA.busy&&!BGA.err)bgaLoad();if(!KB.list&&!KB.busy&&!KB.err)kbLoad();dkPrefsLoad();
   const L=BGA.list,c=dkCtx(),V=DK_VIEWS.find(v=>v.k===DESK.view)||DK_VIEWS[7];
   /* while the list loads again (Refresh, a link, a status), the open ticket's window stays as it was */
   const rows=L?dkRows(L,c):DESK.rows||[];DESK.rows=rows;

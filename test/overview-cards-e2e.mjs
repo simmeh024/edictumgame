@@ -52,6 +52,9 @@ await A.route('https://api.github.com/**', route => {
 // the Overview
 await A.waitForSelector('.side-who .adm-pill'); await A.click('.side-who .adm-pill');
 await A.waitForSelector('.adm-kpis .akc');
+/* the cards are there at once and each figure as it comes in (26 Dec 2026): the checks below read them all */
+await A.waitForFunction(() => { const t = k => (document.querySelector('.adm-kpis .akc-' + k) || {}).textContent || '';
+  return ['nations', 'players', 'live', 'space'].every(k => /\d/.test(((document.querySelector('.akc-' + k + ' .akc-v')) || {}).textContent || '')) && !/counting…/.test(t('hist')); }, null, { timeout: 30000 });
 const cards = () => A.$$eval('.adm-kpis .akc', els => els.map(e => ({ k: e.dataset.k, tag: e.tagName, href: e.getAttribute('href') || '', pop: e.getAttribute('aria-haspopup') || '' })));
 const list = await cards();
 check('eleven cards, in three rows: the players, the world, what waits on the team',
