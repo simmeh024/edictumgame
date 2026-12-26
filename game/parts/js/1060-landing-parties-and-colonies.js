@@ -468,7 +468,7 @@ function lndProvinceTry(T,mi){
   const C=lndCols(n0).find(x=>!x.pv&&T.owner[x.c]===mi),G=C&&lndGeo(T,mi),K=G&&G.cols.find(K=>K.col.id===C.id);if(!K)return false;
   const n=clone(n0),P=n.prov,cc=lndCols(n).find(x=>x.id===C.id);cc.pv=1;
   if(!K.joined)try{const N=prvNatWith(T,mi,P),act=N.prov.filter(p=>!p.dorm).length,here=prvOfCell(N,C.c);
-    if(act<N.max&&P.l.length<PRV_MAXL&&!(here&&here.src.includes(C.c))){
+    if(act<N.max&&P.l.length<PRV_MAXL&&!(here&&(here.seat===C.c||here.src.includes(C.c)))){
       P.l.push(prvNew(n,P,C.c,lndStr(LND_OVS+n0.name,30),Date.now()));
       if(prvCheckOld(T,mi,P,'A new division here'))P.l.pop();else prvPrune(T,mi,P);}}catch(e){}
   commit(n);return true;

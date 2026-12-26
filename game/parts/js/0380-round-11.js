@@ -432,8 +432,10 @@ function b2Above(ctx,lv){
    The record, n.prov (optional, normalised by prvNorm, a few kilobytes at most):
      on    1 while switched on; switching off keeps everything, so switching on again restores it
      term  the word for a division, a key of PRV_TERMS (p Province, s State, c County …)
-     l     the divisions, at most PRV_MAXL (88): {id, nm, s, m?, a?, g?, c?, f?, gq?}
-             id a small number, never reused; nm the name; s the seat hex; m extra seats taken in by merging
+     l     the divisions, at most PRV_MAXL (88): {id, nm, s, m?, sm?, a?, g?, c?, f?, gq?}
+             id a small number, never reused; nm the name; s the seat hex; m old seats [[hex, id]]: those taken in by
+             merging, and with sm 1 the place its own seat has left (under its own id), so that moving a seat moves
+             no border: its land is then counted from m alone, not from s
              a autonomy 0..3; g the governor {nm, tr:[2 traits], sk, lo, t, ac?} (ac: acting, after a sacking);
              c the council [Treasurer, Constable, Planner] (0 for an empty seat); f its own flag {k:'f',p,c,e,ec}
              or arms {k:'a',s,d,t,c,ct} (absent: derived from the nation's own); gq candidates seen so far;
@@ -444,7 +446,7 @@ function b2Above(ctx,lv){
              named (a key of PRV_NAMING); absent, or without a key: as before (docs/province-page.md)
      fa    the effects now applied to the census and economy (bookkeeping, so they can be taken back)
    Which hex belongs where is derived, the same for every viewer: every hex the nation holds goes to the
-   division whose seat is nearest through the nation's own land (straight hex distance for an exclave), ties
+   division whose seat or old seat is nearest through the nation's own land (straight hex distance for an exclave), ties
    by id, unless x says otherwise. A lost seat moves to the nearest hex still held, within six hexes; with
    none, the division lies dormant. Computer nations have none. */
 const PRV_TERMS={p:['Province','Provinces'],s:['State','States'],c:['County','Counties'],k:['Canton','Cantons'],f:['Prefecture','Prefectures'],d:['Department','Departments'],o:['Oblast','Oblasts'],h:['Shire','Shires'],u:['Duchy','Duchies'],l:['Land','Lands'],e:['Earldom','Earldoms'],m:['March','Marches'],b:['Barony','Baronies'],a:['Palatinate','Palatinates'],v:['Voivodeship','Voivodeships'],i:['Emirate','Emirates'],t:['Satrapy','Satrapies'],n:['Banate','Banates'],r:['Territory','Territories']};
@@ -546,7 +548,7 @@ function prvNorm(d,n){
     if(o.l.length>=PRV_MAXL)break;if(!p||typeof p!=='object')continue;
     const id=p.id;if(!Number.isInteger(id)||id<1||id>=1e6||ids.has(id))continue;
     const q={id,nm:czText(p.nm,32)||'Unnamed',s:same&&cellOk(p.s)?p.s:-1};
-    if(same&&Array.isArray(p.m)){const m=[],seen=new Set();for(const a of p.m){if(m.length>=PRV_MAXM)break;if(!Array.isArray(a)||!cellOk(a[0])||!Number.isInteger(a[1])||a[1]<1||a[1]>=1e6||seen.has(a[0]))continue;seen.add(a[0]);m.push([a[0],a[1]]);}if(m.length)q.m=m;}
+    if(same&&Array.isArray(p.m)){const m=[],seen=new Set();for(const a of p.m){if(m.length>=PRV_MAXM+(p.sm===1?1:0))break;if(!Array.isArray(a)||!cellOk(a[0])||!Number.isInteger(a[1])||a[1]<1||a[1]>=1e6||seen.has(a[0]))continue;seen.add(a[0]);m.push([a[0],a[1]]);}if(m.length){q.m=m;if(p.sm===1&&q.s>=0)q.sm=1;}}
     if(Number.isInteger(p.a)&&p.a>0&&p.a<=3){q.a=p.a;if(typeof p.at==='number'&&isFinite(p.at)&&p.at>1.7e12&&p.at<=Date.now()+DAY)q.at=Math.round(p.at);}
     const g=prvGovNorm(p.g);if(g)q.g=g;
     if(Array.isArray(p.c)){const c=[0,1,2].map(j=>{const v=prvGovNorm(p.c[j]),profile=v&&prvProfile(j,p.c[j].profile);if(profile)v.profile=profile.id;return v;});if(c.some(Boolean))q.c=c.map(v=>v?Object.assign(v,{tr:[]}):0);}
@@ -629,7 +631,7 @@ function prvCanJoin(T,i,a,b){return prvPieces(a.cells.concat(b.cells),T,i)<=Math
 /* ── which hex belongs where ── */
 /* a short key for the parts of a record that move borders (worked out every time: a record being edited changes in place) */
 function prvSigOf(P){
-  let v=(P.on?1:0)+':';for(const q of P.l){v+=q.id+'@'+q.s;if(q.m)for(const a of q.m)v+='+'+a[0]+'.'+a[1];v+=',';}
+  let v=(P.on?1:0)+':';for(const q of P.l){v+=q.id+'@'+q.s;if(q.m)for(const a of q.m)v+='+'+a[0]+'.'+a[1];if(q.sm)v+='~';v+=',';}
   v+='/';const x=P.x;if(x)for(const k in x)v+=k+'='+x[k]+',';return v;
 }
 /* split nation i's land among the divisions of P; pv (Int16Array, -1 where unset) gets each hex's index in out.all, offset by base */
@@ -639,10 +641,16 @@ function prvSplit(T,i,P,cells,pv,base){
   prov.forEach((p,j)=>{p.gi=base+j;});
   const taken=new Set();
   for(const p of prov)if(held(p.q.s)&&!taken.has(p.q.s)){p.seat=p.q.s;taken.add(p.seat);}
+  /* a seat lost after it had moved goes back to where its borders are drawn from, if that is still held */
+  for(const p of prov){if(p.seat>=0||!p.q.sm)continue;const a=(p.q.m||[]).find(a=>held(a[0])&&!taken.has(a[0]));if(a){p.seat=a[0];p.moved=1;taken.add(p.seat);}}
   for(const p of prov){if(p.seat>=0)continue;const s=p.q.s;if(s<0){p.dorm=true;continue;}
     let best=-1,bd=PRV_LOSTR+1;for(const c of cells){if(taken.has(c))continue;const d=hexDist(c,s);if(d<bd||(d===bd&&c<best)){bd=d;best=c;}}
     if(best<0)p.dorm=true;else{p.seat=best;p.moved=1;taken.add(best);}}
-  for(const p of prov){if(p.dorm)continue;p.src.push(p.seat);p.srcK.push(p.id);for(const [a,k] of p.q.m||[])if(held(a)&&!taken.has(a)){p.src.push(a);p.srcK.push(k);taken.add(a);}}
+  /* src: the hexes its borders are drawn from. Its seat and its old seats, or after a move of the seat (q.sm) the old seats
+     alone; then a hex moved by hand off an old seat goes where it was moved */
+  const drawn=new Set();for(const p of prov){if(p.dorm)continue;const sm=p.q.sm,add=(a,k)=>{p.src.push(a);p.srcK.push(k);drawn.add(a);};if(!sm)add(p.seat,p.id);
+    for(const [a,k] of p.q.m||[])if(held(a)&&!drawn.has(a)&&(!taken.has(a)||(sm&&a===p.seat))){add(a,k);if(!sm)taken.add(a);}
+    if(!p.src.length)add(p.seat,p.id);}
   let act=prov.filter(p=>!p.dorm);
   if(!act.length&&prov.length&&cells.length){const p=prov[0];p.dorm=false;p.seat=held(cap)?cap:cells[0];p.src=[p.seat];p.srcK=[p.id];p.moved=1;act=[p];}
   /* through the nation's own land, nearest seat first; ties by id (a seat taken in by a merger keeps its old id, so a merger moves no border) */
@@ -654,6 +662,8 @@ function prvSplit(T,i,P,cells,pv,base){
   /* hexes moved by hand */
   const byId=new Map(prov.map(p=>[p.id,p])),x=P.x||{};
   for(const key in x){const c=+key,p=byId.get(x[key]);if(!p||p.dorm||!held(c)||taken.has(c))continue;pv[c]=p.gi;}
+  /* a seat is always its own division's, wherever the borders are drawn from */
+  for(const p of act)pv[p.seat]=p.gi;
   return {prov,act,byId};
 }
 /* everything about one nation's divisions: cells, seats, neighbours, labels and the border lines */
@@ -877,9 +887,42 @@ function prvPrune(T,i,P){
   const N0=prvNatWith(T,i,Object.assign({},P,{x:{}}));
   for(const k of ks){const c=+k,p=prvOfCell(N0,c);if(T.owner[c]!==i||(p&&p.id===P.x[k]))delete P.x[k];}
 }
-/* old seats: a division keeps the seats of those merged into it (q.m), so a merger moves no border. They hold their land
-   until removed; a refusal they cause names them, and the page offers to remove them (PRV.ui.fix, while its message shows) */
-const prvOld=p=>p&&!p.dorm?Math.max(0,p.src.length-1):0;
+/* old seats: a division keeps the seats of those merged into it (q.m), so a merger moves no border, and since 26 December
+   2026 the place its own seat has left (its own id in q.m, and q.sm), so that moving a seat moves none either (VIT-2PIWS).
+   They hold their land until removed; a refusal they cause names them, and the page offers to remove them (PRV.ui.fix,
+   while its message shows) */
+const prvOld=p=>p&&!p.dorm?p.src.filter(c=>c!==p.seat).length:0;
+/* the old seats a division has from mergers stay in it; the one its own seat left may be moved by hand like any hex */
+const prvKept=(p,c)=>{const j=p.src.indexOf(c);return j>=0&&c!==p.seat&&p.srcK[j]!==p.id;};
+/* where a division's old seats come from, in words: a merger, its own seat moving, or both */
+function prvOldWhy(p,t1){
+  const L=p.src.filter(c=>c!==p.seat),k=L.filter(c=>prvKept(p,c)).length;
+  return !k?'its seat moved':k===L.length?`another ${t1} merged into it`:`another ${t1} merged into it or its seat moved`;
+}
+/* draw a division's borders from where its seat stands now, kept as an old seat, so that the seat can leave. The record
+   may still say a seat's hex was moved by hand elsewhere (from before it was a seat): that no longer counts */
+function prvPinSeat(P,q,p){
+  if(q.sm&&(q.m||[]).some(a=>p.src.includes(a[0])))return;
+  if(!q.sm)for(const c of p.src)delete P.x[c];
+  q.m=[[p.seat,q.id]].concat((q.m||[]).filter(a=>a[0]!==p.seat&&a[1]!==q.id));q.sm=1;
+}
+/* move the seat of division p (q in the record) to its hex c: every hex stays where it is */
+function prvSeatTo(P,q,p,c){
+  if(!P.x)P.x={};prvPinSeat(P,q,p);P.x[p.seat]=q.id;q.s=c;delete P.x[c];
+  /* back where its borders are drawn from: nothing left to remember */
+  if(q.m.some(a=>a[0]===c&&a[1]===q.id)&&!q.m.some(a=>a[0]!==c&&P.x[a[0]]&&P.x[a[0]]!==q.id)){q.m=q.m.filter(a=>a[0]!==c);delete q.sm;if(!q.m.length)delete q.m;}
+}
+/* take division b into a (A in the record): b's seats become old seats of A, so no border moves. False when A has too many */
+function prvTakeIn(P,A,a,b){
+  if(!P.x)P.x={};const sm=!b.dorm&&b.q.sm&&!a.dorm;
+  if(!b.dorm){
+    if((A.m||[]).length-(A.sm?1:0)+b.src.length>PRV_MAXM)return false;
+    if(sm)prvPinSeat(P,A,a);else if(A.sm)for(const c of b.src)delete P.x[c];
+    A.m=(A.m||[]).concat(b.src.map((c,j)=>[c,b.srcK[j]]));}
+  for(const k of Object.keys(P.x))if(P.x[k]===b.id)P.x[k]=A.id;
+  if(sm)P.x[b.seat]=A.id;
+  return true;
+}
 function prvFix(id,msg){PRV.ui.fix={id,msg};return msg;}
 /* prvCheck against the record in hand, but when the change would cut a division between its seat and an old seat, and
    would pass without that division's old seats, say so */
@@ -888,8 +931,8 @@ function prvCheckOld(T,i,P,lead){
   const N=prvNatWith(T,i,P),O=prvNatWith(T,i,S.nation.prov),t1=prvLow(prvT1({prov:P}));
   for(const q of P.l){if(!q.m||!q.m.length)continue;
     const p=N.byId.get(q.id),o=O.byId.get(q.id);if(!p||p.dorm||prvPieces(p.cells,T,i)<=Math.max(1,o&&!o.dorm?prvPieces(o.cells,T,i):1))continue;
-    const m=q.m;delete q.m;const ok=!prvCheck(T,i,P,S.nation.prov);q.m=m;
-    if(ok)return prvFix(q.id,`${lead} would cut ${q.nm} in two, between its seat and an old seat it kept when another ${t1} merged into it (a small dot on the map). Choose another hex, or remove the old seat${prvOld(p)===1?'':'s'}.`);}
+    const m=q.m,sm=q.sm;delete q.m;delete q.sm;const ok=!prvCheck(T,i,P,S.nation.prov);q.m=m;if(sm)q.sm=sm;
+    if(ok)return prvFix(q.id,`${lead} would cut ${q.nm} in two, between its seat and an old seat it kept when ${prvOldWhy(p,t1)} (a small dot on the map). Choose another hex, or remove the old seat${prvOld(p)===1?'':'s'}.`);}
   return why;
 }
 
@@ -913,7 +956,7 @@ function prvEditRun(at,...a){for(const h of PRV_EDIT_HOOKS)if(h[at])try{h[at](..
    word, the southernmost first (VIT-QYVKI, 25 December 2026). An edit that adds none always passes */
 function prvFull(P,P0){
   const k=Object.keys(P.x||{}).length;if(k<=PRV_MAXX||k<=Object.keys(P0.x||{}).length)return '';
-  return `Your borders can hold at most ${PRV_MAXX.toLocaleString('en-US')} hexes moved by hand, and this would make ${k.toLocaleString('en-US')}, so nothing was changed. Move a seat closer to this border, merge two ${prvLow(prvT2({prov:P}))}, or choose Redraw everything under Suggest borders: each can free some.`;
+  return `Your borders can hold at most ${PRV_MAXX.toLocaleString('en-US')} hexes moved by hand, and this would make ${k.toLocaleString('en-US')}, so nothing was changed. Merge two ${prvLow(prvT2({prov:P}))}, or choose Redraw everything under Suggest borders: each can free some.`;
 }
 /* change a copy of the record, check it, and save it; ok is the line to say, or a function that gives it */
 function prvEdit(fn,ok){
@@ -942,7 +985,8 @@ function prvMoveHex(c,toId){
     if(T.owner[c]!==i||!from)return 'That hex is not yours.';
     if(!to||to.dorm)return `Choose the ${t1} to move hexes into.`;
     if(from===to)return `That hex is already in ${to.nm}.`;
-    if(from.src.includes(c))return c===from.seat?`That hex is the seat of ${from.nm}. Move the seat first.`:prvFix(from.id,`That hex is an old seat of ${from.nm}, kept when another ${t1} merged into it, so it stays in ${from.nm}.`);
+    if(c===from.seat)return `That hex is the seat of ${from.nm}. Move the seat first.`;
+    if(prvKept(from,c))return prvFix(from.id,`That hex is an old seat of ${from.nm}, kept when another ${t1} merged into it, so it stays in ${from.nm}.`);
     if(!prvTouch(T,i,c,to.cells)){const I=seaIsles(T,i),k=I.id.get(c);return `That hex does not touch ${to.nm}, by land or across a strait of up to ${SEA_LINK} sea hexes. Each ${t1} stays in one piece, so move hexes across a shared border${k!==I.main?', or use Move islands to move this whole island':''}.`;}
     const rest=from.cells.filter(q=>q!==c);
     if(rest.length<PRV_MIN&&!(rest.length===1&&prvIslet(T,i,rest[0])))return `${from.nm} would be left with one hex. Merge the two instead.`;
@@ -960,7 +1004,7 @@ function prvMoveIsle(c,toId){
     if(k===I.main)return `That hex is on the same land as your capital, not an island. Move single hexes there instead.`;
     const isle=[];for(const [x,v] of I.id)if(v===k)isle.push(x);
     if(isle.every(x=>prvOfCell(N,x)===to))return `That island is already all in ${to.nm}.`;
-    const seat=N.prov.find(p=>p!==to&&!p.dorm&&p.src.some(s=>isle.includes(s)));
+    const seat=N.prov.find(p=>p!==to&&!p.dorm&&(isle.includes(p.seat)||p.src.some(s=>prvKept(p,s)&&isle.includes(s))));
     if(seat)return isle.includes(seat.seat)?`The seat of ${seat.nm} stands on that island. Merge ${seat.nm} into ${to.nm} instead, or move its seat first.`:prvFix(seat.id,`An old seat of ${seat.nm} stands on that island, kept when another ${t1} merged into it. Merge ${seat.nm} into ${to.nm} instead, or remove the old seat.`);
     if(!P.x)P.x={};for(const x of isle)P.x[x]=toId;k0=isle.length;nm=to.nm;
     return prvCheck(T,i,P,S.nation.prov);
@@ -976,29 +1020,33 @@ function prvAdd(c){
     if(MAP.T[c]<2)return `A seat stands on land, not on a lake. Choose a hex of land for the new ${t1}.`;
     if(act>=N.max)return `${n.name} holds ${N.held} hexes, enough for ${N.max===1?'one '+t1:N.max+' '+t2} (one for every ${PRV_PER} hexes). Merge two, or claim more land.`;
     if(P.l.length>=PRV_MAXL)return `No nation may have more than ${PRV_MAXL} ${t2}.`;
-    const here=prvOfCell(N,c);if(here&&here.src.includes(c))return c===here.seat?`That hex is already the seat of ${here.nm}.`:prvFix(here.id,`That hex is an old seat of ${here.nm}, kept when another ${t1} merged into it, so it cannot be the seat of a new ${t1} yet.`);
+    const here=prvOfCell(N,c);if(here&&c===here.seat)return `That hex is already the seat of ${here.nm}.`;
+    if(here&&prvKept(here,c))return prvFix(here.id,`That hex is an old seat of ${here.nm}, kept when another ${t1} merged into it, so it cannot be the seat of a new ${t1} yet.`);
     const ct=cityState(T).byCell.get(c);nm=prvNameIdea(n,c,P,ct?ct.nm:'');
     P.l.push(prvNew(n,P,c,nm,Date.now()));
     return prvCheckOld(T,i,P,`A new ${t1} here`);
   });
   if(ok){const p=S.nation.prov.l[S.nation.prov.l.length-1],gain=prvPeak(S.nation)>pk0&&pk0>0?prvCredits(S.nation)-cr0:0;PRV.ui.sel=p.id;PRV.ui.msg=`${p.nm} is founded, with ${p.g.nm} as ${prvLow(prvLtOf(S.nation,p))}.${gain>0?` ${gain} land credits come with it.`:''} You can rename it on its Look tab.`;render();}
 }
+/* the seat alone moves: until 26 December 2026 every border was drawn again from its new place, which moved land between
+   divisions and refused the move when any of them, however far off, would have been cut (VIT-2PIWS) */
 function prvSeat(id,c){
+  let nm='';
   return prvEdit((n,P,T,i)=>{
     const N=prvNatWith(T,i,P),p=N.byId.get(id),q=P.l.find(v=>v.id===id);if(!p||!q)return 'Choose a division first.';
     if(prvOfCell(N,c)!==p)return `The seat must be a hex of ${p.nm}.`;
     if(MAP.T[c]<2)return 'A seat stands on land, not on a lake.';
-    if(p.src.includes(c)&&c===p.seat)return `That is already the seat of ${p.nm}.`;
-    q.s=c;if(q.m){q.m=q.m.filter(v=>v[0]!==c);if(!q.m.length)delete q.m;}delete P.x[c];return prvCheckOld(T,i,P,'Moving the seat there');
-  },'The seat has moved. Its borders follow the hexes now nearest to it.');
+    if(c===p.seat)return `That is already the seat of ${p.nm}.`;
+    nm=q.nm;prvSeatTo(P,q,p,c);return prvCheckOld(T,i,P,'Moving the seat there');
+  },()=>`The seat of ${nm} has moved. Its borders stay as they were.`);
 }
-/* give up a division's old seats: the land they held goes to whichever seat is now nearest */
+/* give up a division's old seats: the land they held goes to whichever seat is now nearest (its own is drawn from again) */
 function prvDropOld(id){
   let k=0,nm='';
   const ok=prvEdit((n,P,T,i)=>{
     const q=P.l.find(v=>v.id===id);if(!q)return 'That division no longer exists.';
     nm=q.nm;if(!q.m)return `${q.nm} has no old seats.`;k=prvOld(prvNatWith(T,i,P).byId.get(id));
-    delete q.m;const why=prvCheck(T,i,P,S.nation.prov);return why?`The old seats stay: ${why}`:'';
+    delete q.m;delete q.sm;const why=prvCheck(T,i,P,S.nation.prov);return why?`The old seats stay: ${why}`:'';
   },'');
   if(ok){PRV.ui.fix=null;PRV.ui.msg=`${nm} has given up ${k===1?'its old seat':k?`its ${k} old seats`:'its old seats'}. The land ${k===1?'it':'they'} held now belongs to whichever seat is nearest.`;render();}
   return ok;
@@ -1009,8 +1057,7 @@ function prvMerge(aId,bId){
     const N=prvNatWith(T,i,P),a=N.byId.get(aId),b=N.byId.get(bId),A=P.l.find(v=>v.id===aId);
     if(!a||!b||a===b||!A)return 'Choose two divisions to merge.';
     if(!b.dorm&&!prvCanJoin(T,i,a,b))return `${a.nm} and ${b.nm} do not touch, by land or across a strait of up to ${SEA_LINK} sea hexes, and a ${prvLow(prvT1(n))} must stay in one piece.`;
-    const m=(A.m||[]).concat(b.dorm?[]:b.src.map((c,j)=>[c,b.srcK[j]]));if(m.length>PRV_MAXM)return `${a.nm} has taken in too many others. Move hexes by hand instead.`;
-    if(m.length)A.m=m;for(const k of Object.keys(P.x))if(P.x[k]===bId)P.x[k]=aId;
+    if(!prvTakeIn(P,A,a,b))return `${a.nm} has taken in too many others. Move hexes by hand instead.`;
     P.l=P.l.filter(v=>v.id!==bId);n.log.unshift({t:Date.now(),k:'provmrg',a:a.nm,b:b.nm});n.log=n.log.slice(0,60);return '';
   },A0&&B0?`${B0.nm} is now part of ${A0.nm}.${B0.g&&!B0.g.ac?` ${B0.g.nm} has stepped down.`:''}`:'');
   if(S.nation.prov.l.some(v=>v.id===aId))PRV.ui.sel=aId;
@@ -1171,7 +1218,7 @@ function prvCzInject(h){
 
 /* ── provinces on the Cities page, and cities on the provinces page (16 November 2026) ──
    A city's card names the division it stands in (its seat, or just in it) and links there; any city of yours can
-   become its division's seat, after a word on how many hexes would change hands. The overview gains a column. */
+   become its division's seat, after a word on what changes. The overview gains a column. */
 function cxPrvN(){try{if(!prvOnRec(S.nation))return null;const M=prvMine();return M&&M.N?M:null;}catch(e){return null;}}
 function cxPrvOf(ct,M){M=M||cxPrvN();if(!M||!ct||!(ct.c>=0))return null;const p=prvOfCell(M.N,ct.c);return p&&!p.dorm?p:null;}
 function cxOvwCols(){return cxPrvN()?[CX_OVW_COLS[0],['prv',prvT1(S.nation)],...CX_OVW_COLS.slice(1)]:CX_OVW_COLS;}
@@ -1179,14 +1226,12 @@ function cxPrvChip(ct){
   const p=cxPrvOf(ct);if(!p)return '';const n=S.nation,seat=p.seat===ct.c;
   return `<button type="button" class="chip cx-prv" data-act="prv-go" data-id="${p.id}" title="Open ${esc(p.nm)} on the ${esc(prvT2(n))} page"><span class="cx-prv-f" aria-hidden="true">${prvArt(n,p.q,'')}</span>${seat?'Seat of '+esc(p.nm):esc(prvT1(n))+': '+esc(p.nm)}</button>`;
 }
-/* what moving a division's seat onto a city would do: refused (why), or how many hexes change hands */
+/* moving a division's seat onto a city: refused (why)? And where the seat is now */
 function cxPrvSeatTrial(ct){
   const M=cxPrvN(),p=cxPrvOf(ct,M);if(!M||!p||p.seat===ct.c)return null;const n=S.nation,P=clone(n.prov),q=P.l.find(v=>v.id===p.id);if(!q||q.s===ct.c)return null;
-  q.s=ct.c;if(q.m){q.m=q.m.filter(v=>v[0]!==ct.c);if(!q.m.length)delete q.m;}delete P.x[ct.c];
-  const why=prvCheckOld(M.T,M.i,P,'Moving the seat to '+ct.nm);let moved=0;
-  if(!why){const N1=prvNatWith(M.T,M.i,P);for(const c of M.N.cells){const a=prvOfCell(M.N,c),b=prvOfCell(N1,c);if((a?a.id:0)!==(b?b.id:0))moved++;}}
+  prvSeatTo(P,q,p,ct.c);const why=prvCheckOld(M.T,M.i,P,'Moving the seat to '+ct.nm);
   const at=p.seat>=0?cityState(M.T).byCell.get(p.seat):null;
-  return {p,why,moved,from:at?'in '+at.nm:'on open country, in no city'};
+  return {p,why,from:at?'in '+at.nm:'on open country, in no city'};
 }
 function cxPrvSeatBtn(ct,ok){
   if(!ok)return '';const p=cxPrvOf(ct);if(!p||p.seat===ct.c)return '';const open=!!(S.cxSeat&&S.cxSeat.id===ct.id&&S.cxSeat.ask);
@@ -1195,8 +1240,8 @@ function cxPrvSeatBtn(ct,ok){
 function cxPrvSeatPanel(ct,ok){
   const s=S.cxSeat;if(!s||s.id!==ct.id)return '';
   if(!s.ask)return s.msg?`<p class="hint cx-seat-msg" id="cx-seat-msg" role="status">${esc(s.msg)}</p>`:'';
-  const t=ok&&cxPrvSeatTrial(ct);if(!t)return '';const n=S.nation,t1=prvLow(prvT1(n)),t2=prvLow(prvT2(n));
-  const what=t.why?esc(t.why):t.moved?`Its borders follow the new seat: ${t.moved===1?'one hex changes':t.moved+' hexes change'} ${esc(t1)}. Its leader, council and flag stay as they are.`:`No border moves, and its leader, council and flag stay as they are.`;
+  const t=ok&&cxPrvSeatTrial(ct);if(!t)return '';const n=S.nation,t2=prvLow(prvT2(n));
+  const what=t.why?esc(t.why):'No border moves, and its leader, council and flag stay as they are.';
   return `<div class="cx-seat" id="cx-seat" role="group" aria-labelledby="cx-seat-h"><p class="cx-seat-h" id="cx-seat-h"><b>Move the seat of ${esc(t.p.nm)} to ${esc(ct.nm)}?</b> Its seat is now ${esc(t.from)}.</p><p class="hint">${what}</p>
     <div class="row">${t.why?`<button type="button" class="btn" data-act="prv-go" data-id="${t.p.id}">Open ${esc(t.p.nm)}</button>`:`<button type="button" class="btn" id="cx-seat-go" data-act="cx-seat-go" data-id="${esc(ct.id)}">Move the seat</button>`}<button type="button" class="btn ghost" data-act="cx-seat-no" data-id="${esc(ct.id)}">${t.why?'Close':'Keep it where it is'}</button></div>
     ${t.why?'':`<p class="hint">You can also move seats, hexes and borders by hand on the ${esc(t2)} page.</p>`}</div>`;
@@ -1204,7 +1249,7 @@ function cxPrvSeatPanel(ct,ok){
 function cxCityById(id){try{const {mine,held}=myCityStates();return mine.concat(held).find(c=>c.id===id)||null;}catch(e){return null;}}
 function cxSeatGo(id){
   const ct=cxCityById(id),t=ct&&cxPrvSeatTrial(ct);if(!t||t.why){S.cxSeat={id,ask:false,msg:t?t.why:''};render();return;}
-  const ok=prvSeat(t.p.id,ct.c),msg=ok?`${ct.nm} is now the seat of ${t.p.nm}.${t.moved?` ${t.moved===1?'One hex':t.moved+' hexes'} changed ${prvLow(prvT1(S.nation))}.`:''}`:PRV.ui.msg;
+  const ok=prvSeat(t.p.id,ct.c),msg=ok?`${ct.nm} is now the seat of ${t.p.nm}.`:PRV.ui.msg;
   PRV.ui.msg='';PRV.ui.fix=null;S.cxSeat={id,ask:false,msg};render();
 }
 document.addEventListener('click',e=>{
@@ -1220,8 +1265,8 @@ function prvOpenCity(cid){if(!cid)return;uxOpen('cities',()=>{S.cxSel=cid;S.city
 function prvCitiesHTML(n,p){
   const cs=p.cities||[],T1=prvT1(n);
   if(!cs.length)return `<h3 class="prv-h3">Cities</h3><p class="hint">No city stands in ${esc(p.nm)} yet. A new one founded here joins it.</p>`;
-  return `<h3 class="prv-h3">Cities</h3><ul class="prv-cities">${cs.map(({ct,pop})=>`<li><span class="prv-cn">${ct.rec&&ct.fn?ccSVG(ct,'cc-s'):''}${prvCityLink(ct)}<span class="muted">${esc(cpFmt(pop))}</span></span>${ct.c===p.seat?'<span class="chip">Seat</span>':`<button type="button" class="linkish small" data-act="prv-seat-c" data-id="${p.id}" data-c="${ct.c}" title="Its borders follow the hexes nearest the new seat">Make it the seat</button>`}</li>`).join('')}</ul>
-    <p class="hint">${cs.some(c=>c.ct.c===p.seat)?'':`The seat of ${esc(p.nm)} is not in a city. `}A seat moved to a city takes the hexes nearest to it, so borders may shift.</p>`;
+  return `<h3 class="prv-h3">Cities</h3><ul class="prv-cities">${cs.map(({ct,pop})=>`<li><span class="prv-cn">${ct.rec&&ct.fn?ccSVG(ct,'cc-s'):''}${prvCityLink(ct)}<span class="muted">${esc(cpFmt(pop))}</span></span>${ct.c===p.seat?'<span class="chip">Seat</span>':`<button type="button" class="linkish small" data-act="prv-seat-c" data-id="${p.id}" data-c="${ct.c}" title="No border moves">Make it the seat</button>`}</li>`).join('')}</ul>
+    <p class="hint">${cs.some(c=>c.ct.c===p.seat)?'':`The seat of ${esc(p.nm)} is not in a city. `}Moving the seat to a city moves no border.</p>`;
 }
 
 /* ── the Nation page, visits and the factbook ── */
@@ -1277,7 +1322,7 @@ MAP_LAYERS.push({stage:'over',kinds:['prov'],draw:M=>{
   const st=prvState(M.T),i=M.T.byId[myId()],N=i===undefined?null:st.nats.get(i);if(!N)return;const g=M.g,p=N.byId.get(PRV.ui.sel),PL=prvSgDraw(M.T);
   if(PL){const nw=new Set(PL.info.added.map(x=>x.id));for(const q of PL.N.prov){if(q.dorm||!(q.seat>=0))continue;const k=nw.has(q.id);g.beginPath();g.arc(MAP.cx[q.seat],MAP.cy[q.seat],k?4.2:3.2,0,Math.PI*2);g.fillStyle=k?(M.col.stamp||M.col.ink):M.col.sheet;g.fill();g.lineWidth=1.3/M.s;g.strokeStyle=M.col.ink;g.stroke();}}
   else if(p&&p.cells.length){g.beginPath();edgeList(g,p.cells,(a,b)=>b<0||st.pv[b]!==p.gi);g.strokeStyle=M.col.sheet;g.lineWidth=6/M.s;g.stroke();g.strokeStyle=M.col.ink;g.lineWidth=2.8/M.s;g.stroke();}
-  if(PRV.ui.edit&&!PL){for(const q of N.prov){if(q.dorm)continue;q.src.forEach((c,k)=>{g.beginPath();g.arc(MAP.cx[c],MAP.cy[c],k?2.2:3.4,0,Math.PI*2);g.fillStyle=M.col.sheet;g.fill();g.lineWidth=1.3/M.s;g.strokeStyle=M.col.ink;g.stroke();});}}
+  if(PRV.ui.edit&&!PL){for(const q of N.prov){if(q.dorm)continue;[q.seat,...q.src.filter(c=>c!==q.seat)].forEach((c,k)=>{g.beginPath();g.arc(MAP.cx[c],MAP.cy[c],k?2.2:3.4,0,Math.PI*2);g.fillStyle=M.col.sheet;g.fill();g.lineWidth=1.3/M.s;g.strokeStyle=M.col.ink;g.stroke();});}}
   const c=PRV.ui.cur;if(c>=0&&document.activeElement===M.cv){g.beginPath();hexPath(g,c,HEX_R-1.2);g.setLineDash([3/M.s,2/M.s]);g.strokeStyle=M.col.stamp;g.lineWidth=2.4/M.s;g.stroke();g.setLineDash([]);}
 }});
 MAP_LAYERS.push({stage:'top',kinds:['main','visit','prov'],draw:M=>{
