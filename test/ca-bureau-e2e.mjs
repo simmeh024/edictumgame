@@ -81,6 +81,9 @@ check('the progress bars are drawn, under the drawing and under the phases', awa
   await O.evaluate(() => [...document.querySelectorAll('#cdb .bar')].map(b => b.getBoundingClientRect().height).join()));
 check('its five phases drawn and the Rollout, as the Research Lab’s stages', (await O.$$('.rs-steps li.done')).length === 6 && /Turret, cannon and crew[\s\S]*Rollout/.test(await text(O, '.rs-steps')) && /All 5 phases drawn/.test(await page()));
 check('the Landship painted, from its kit of parts, and a small drawing on every model’s card', await until(() => O.evaluate(() => document.querySelectorAll('.cdb-fig .cak-pt .cak-p.done').length > 8 && document.querySelectorAll('.cdb-model .cdb-th').length === 6 && document.querySelectorAll('.cdb-model .cdb-th.cak-pt').length === 1), 15000));
+/* a card's picture is kept once, beside the shades, and pointed at: it must really be there */
+const small = await O.evaluate(() => [...document.querySelectorAll('.cdb-model .cdb-th use')].map(u => { const g = document.querySelector('#cak-defs ' + u.getAttribute('href')), b = u.getBBox(); return [g ? g.getAttribute('class') : '', g ? g.querySelectorAll('path').length > 50 : false, b.width > 100 && b.height > 60].join(); }));
+check('the six small drawings: one painted, five blueprints, each really drawn', small.length === 6 && small[0] === 'cak cak-pt,true,true' && small.slice(1).every(x => x === 'cak cak-bp,true,true'), JSON.stringify(small));
 /* every model of both kits as the browser draws it, as drawn and at gold: inside the sheet, no part empty */
 const drawn = await O.evaluate(() => { const K = window.EdictumLazy.cakit({}), bad = [], box = document.createElement('div'); box.style.cssText = 'position:absolute;left:0;top:0;width:320px'; document.body.append(box); let n = 0;
   for (const id of [...Object.keys(K.TANKS), ...Object.keys(K.ARMS)]) for (const lv of [0, 1, 2, 3, 4, 5]) { box.innerHTML = `<svg class="cak cak-pt" viewBox="0 0 320 200" width="320" height="200">${K.model(id, { sec: Array(6).fill(lv) })}</svg>`; n++;
@@ -133,7 +136,7 @@ check('a design record of the Landship, Mk 4, in the Reach’s database', put.st
 check('the open page shows it at once: Landship Mk 4, its design, 3 of 30 levels', await until(async () => /Landship Mk 4/.test(await head()), 15000)
   && /Your design/.test(await head()) && /3 of 30 levels · Mk 4 of 31/.test(await head()), await head());
 /* the drawing shows it too (#817): the tracks and the smoke launchers came with the record, and nothing else moved */
-check('the drawing changes with it: the tracks and the self-defence move, and only those', await O.evaluate(() => [...document.querySelectorAll('.cdb-fig .cak-pt .cak-p.in')].map(g => g.dataset.k).join()) === 'track,wheels,shield',
+check('the drawing changes with it: the tracks and the self-defence move, and only those', await O.evaluate(() => [...document.querySelectorAll('.cdb-fig .cak-pt .cak-p.in')].map(g => g.dataset.k).join()) === 'far,track,wheels,shield',
   await O.evaluate(() => [...document.querySelectorAll('.cdb-fig .cak-p.in')].map(g => g.dataset.k).join()));
 check('its levels in the pips: Tracks and wheels at II, green; self-defence at I, grey', await O.$eval('.cdb-sec[data-sec="0"] .cdb-pips', e => e.getAttribute('aria-label')) === 'Tracks and wheels: level 2 of 5, green'
   && (await O.$$('.cdb-sec[data-sec="0"] .cdb-pip.l1, .cdb-sec[data-sec="0"] .cdb-pip.l2')).length === 2 && /Level I · Grey/.test(await text(O, '.cdb-sec[data-sec="5"]')));
