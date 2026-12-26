@@ -52,7 +52,9 @@ const hold=async route=>{await gate;await route.continue();};await A.route(/\/as
 const loading=A.reload({waitUntil:'domcontentloaded'});
 await A.waitForSelector('html.ed-back[data-theme="dark"]');
 check('a returning dark-theme player has the right background before game execution',await A.evaluate(()=>getComputedStyle(document.body).backgroundColor==='rgb(12, 22, 21)'));
-check('a genuinely slow download still reveals useful loading feedback',await until(()=>A.isVisible('.boot'))&&!(await A.isVisible('.home-static')));
+/* both at once: the loading screen is there from the start, and the stylesheet that hides the front page (without which nothing
+   is painted) may still be on its way when it is looked at */
+check('a genuinely slow download still reveals useful loading feedback',await until(async()=>await A.isVisible('.boot')&&!(await A.isVisible('.home-static'))));
 await A.screenshot({path:path.join(OUT,'startup-dark-loading.png')});
 release();await loading;await A.waitForSelector('.layout');await ready(A);await A.unroute(/\/assets\/game-test\./,hold);
 check('the actual game replaces the loader and clears its startup state',!(await A.$('.boot'))&&await A.evaluate(()=>!document.documentElement.classList.contains('ed-boot-pending')));
