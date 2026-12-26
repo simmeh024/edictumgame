@@ -123,6 +123,12 @@ function references(stmt, top) {
   walk(stmt, top, 0);
   return out;
 }
+/* the names a script uses and declares nowhere in it: the page's own (document, Math…), and any it has not been given */
+export function freeNames(src) {
+  const ast = parse(src, { ecmaVersion: 'latest', sourceType: 'script' }), top = new Scope(null);
+  vars(ast, top); lexical(ast.body, top);
+  return [...new Set(ast.body.flatMap(s => references(s, top)).filter(r => !r.scope).map(r => r.name))].sort();
+}
 function declared(s) {
   if ((s.type === 'FunctionDeclaration' || s.type === 'ClassDeclaration') && s.id) return [s.id.name];
   if (s.type === 'VariableDeclaration') return s.declarations.flatMap(d => bound(d.id));
