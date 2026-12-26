@@ -49,16 +49,21 @@ const RS_ART=new Set((
   'g-teacher-training g-technology-transfer g-traffic-management g-transit-oriented g-tunnelling '+
   'g-unemployment-insurance g-universal-healthcare g-urban-planning g-urban-regeneration g-utility-corridors '+
   'g-vaccination g-vaccine-platforms g-vocational-colleges g-waste-collection g-water-recycling g-water-security '+
-  'g-water-treatment g-wetland-restoration g-wind-power g-zoning-codes s-oaths-of-office s-public-proclamations '+
-  's-rules-of-evidence s-village-elders s-written-law t-additive-manufacturing t-advanced-manufacturing '+
-  't-advanced-materials t-aerospace-industry t-anti-counterfeiting t-artificial-intelligence t-assembly-lines '+
-  't-banking t-bills-of-exchange t-business-continuity t-canal-building t-central-banking t-clearing-house '+
-  't-cold-chain t-commercial-attaches t-commercial-infrastructure t-commercial-law t-commercial-renaissance '+
-  't-consular-service t-containerisation t-correspondent-banking t-counter-cyclical-policy t-credit-instruments '+
-  't-critical-minerals t-customs-administration t-customs-unions t-data-centres t-demand-forecasting '+
-  't-deposit-insurance t-development-bank t-digital-economy t-domestic-commerce t-domestic-markets '+
-  't-domestic-supply-base t-e-procurement t-econometrics t-economic-diplomacy t-economic-modelling '+
-  't-economic-resilience t-economic-sovereignty t-electronic-payments t-energy-self-sufficiency t-export-credit '+
+  'g-water-treatment g-wetland-restoration g-wind-power g-zoning-codes s-census-rolls s-civil-service '+
+  's-court-archives s-court-protocol s-courts-of-justice s-defence-counsel s-diplomatic-gifts '+
+  's-entrance-examinations s-envoys-and-heralds s-land-registers s-letters-of-credence s-local-government '+
+  's-local-rates s-mayors-courts s-ministries s-oaths-of-office s-official-gazette s-official-seals '+
+  's-provincial-governors s-public-proclamations s-record-keeping s-rules-of-evidence s-safe-conduct '+
+  's-salaried-officials s-town-councils s-travelling-judges s-trial-by-jury s-village-elders s-written-law '+
+  's-written-verdicts t-additive-manufacturing t-advanced-manufacturing t-advanced-materials t-aerospace-industry '+
+  't-anti-counterfeiting t-artificial-intelligence t-assembly-lines t-banking t-bills-of-exchange '+
+  't-business-continuity t-canal-building t-central-banking t-clearing-house t-cold-chain t-commercial-attaches '+
+  't-commercial-infrastructure t-commercial-law t-commercial-renaissance t-consular-service t-containerisation '+
+  't-correspondent-banking t-counter-cyclical-policy t-credit-instruments t-critical-minerals '+
+  't-customs-administration t-customs-unions t-data-centres t-demand-forecasting t-deposit-insurance '+
+  't-development-bank t-digital-economy t-domestic-commerce t-domestic-markets t-domestic-supply-base '+
+  't-e-procurement t-econometrics t-economic-diplomacy t-economic-modelling t-economic-resilience '+
+  't-economic-sovereignty t-electronic-payments t-energy-self-sufficiency t-export-credit '+
   't-export-diversification t-financial-centre-accord t-financial-engineering t-financial-leadership '+
   't-financial-stability t-fiscal-rules t-forex-markets t-fraud-detection t-free-trade-agreements '+
   't-freight-forwarding t-global-logistics t-global-supply-chains t-golden-economy t-golden-ledger '+
