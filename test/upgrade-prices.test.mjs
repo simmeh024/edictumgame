@@ -1,4 +1,4 @@
-// The owner's price workbook of 22 December 2026: eight buildings whose every upgrade step has a price of its own
+// The owner's price workbooks of 22 and 26 December 2026: fifteen buildings whose every upgrade step has a price of its own
 // (UP_PRICE, game/parts/js/2026-12-22-upgrade-prices.js), and the new build, retool and hour figures of the others.
 // Prices here are the ones the game shows (food, timber and oil with their 20%). The real tables and price functions,
 // the wrapped ones included, evaluated together. Run with: node --test test/upgrade-prices.test.mjs
@@ -18,19 +18,20 @@ const lit=re=>{const m=source.match(re);assert.ok(m,String(re));return {cost:vm.
 const bld=k=>lit(new RegExp(`[\\n{,] *${k}:\\{n:'(?:(?!\\{n:')[\\s\\S])*?cost:(\\{[^}]*\\}),h:([\\d.]+)`));
 const tier=n=>lit(new RegExp(`\\d:\\{n:'${n}',cost:(\\{[^}]*\\}),(?:fix:1,gold:\\d+,)?h:([\\d.]+)`));
 
-const KEYS=['farm','sawmill','factory','harbour','tslodge','tsmason','rail','granary'],RES=['food','timber','iron','oil','goods'];
+const KEYS=['farm','sawmill','factory','harbour','tslodge','tsmason','rail','granary','mine','tsbeacon','maproom','diplo','aqueduct','dockyard','milhosp'],RES=['food','timber','iron','oil','goods'];
 function load({cost=1,research=0}={}){
   const c=vm.createContext({Math,Object,RES,cxBuildK:()=>1,bHours:()=>4,cabFx:n=>({cost:n?cost:1,build:1}),rsFxN:()=>({cost:research}),
     LND_RULES:{max:70,adm:{cap:2,h:2,hHex:3,beach:4,fast:0.8,def:1.25,near:6,bat:8}},DS_BLOCK_R:4,DS_TR:[13,15],BUILDINGS:{}});
-  for(const k of [...KEYS,'market','mine'])c.BUILDINGS[k]={n:k,...bld(k)};
+  for(const k of [...KEYS,'market'])c.BUILDINGS[k]={n:k,...bld(k)};
   vm.runInContext([line('function bMaterialCost('),line('function bCost('),cut('const CX_UG=[','\nconst CX_WALL='),cut('const BTIER={','\nconst TIER_ROMAN='),
     cut('function bTier(k,t){','/* what a building does at its tier'),line('function cxUpList('),line('function cxUpQuote('),line('const tierUgWords='),
-    cut('Object.assign(BTIER,{\n  farm:{2:','\n/* ').replace(/\n(?:function|const)[\s\S]*$/,''),cut('Object.assign(BTIER.harbour,{3:','\n\n/* ── the Museum'),PART,
+    cut('Object.assign(BTIER,{\n  farm:{2:','\n/* ').replace(/\n(?:function|const)[\s\S]*$/,''),cut('Object.assign(BTIER.harbour,{3:','\n\n/* ── the Museum'),
+    cut('Object.assign(BTIER,{maproom:','/* ── the nation\'s Map Room'),PART,
     'this.UP_PRICE=UP_PRICE;this.BTIER=BTIER;this.tierUgWords=tierUgWords;'].join('\n'),c);
   return c;
 }
 
-test('eight buildings, every tier they have, five steps of five whole numbers, no step asking less than the one before',()=>{
+test('fifteen buildings, every tier they have, five steps of five whole numbers, no step asking less than the one before',()=>{
   const c=load();
   assert.deepEqual(Object.keys(c.UP_PRICE),KEYS);
   for(const k of KEYS){
@@ -46,13 +47,25 @@ test('eight buildings, every tier they have, five steps of five whole numbers, n
 
 test('the steps cost what the owner typed',()=>{
   const c=load(),q=(k,to,t)=>c.cxUpQuote({},{},k,to,t).cost;
-  eq(q('farm',1,1),{timber:8,iron:4,goods:3});eq(q('farm',5,2),{food:10,timber:110,iron:65,oil:10,goods:40});
-  eq(q('sawmill',5,1),{food:50,timber:25,oil:5,goods:18});eq(q('sawmill',5,2),{food:250,timber:50,oil:10,goods:50});
+  eq(q('farm',1,1),{timber:8,iron:4,goods:3});eq(q('farm',5,2),{food:25,timber:110,iron:65,oil:10,goods:40});
+  eq(q('sawmill',5,1),{food:120,timber:25,oil:5,goods:18});eq(q('sawmill',5,2),{food:700,timber:50,oil:10,goods:50});
   eq(q('factory',1),{food:50,timber:22,iron:10},'no tier given is tier I');eq(q('factory',5,2),{food:350,timber:400,iron:188,oil:50,goods:40});
   eq(q('harbour',5,1),{food:150,timber:46,iron:27});eq(q('harbour',5,2),{food:500,timber:92,iron:54,oil:120});
   eq([1,2,3,4,5].map(u=>q('harbour',u,3).food),[800,1200,1500,2000,2705]);eq([1,2,3,4,5].map(u=>q('harbour',u,3).oil),[150,300,400,700,950]);
   eq(q('tslodge',5,2),{food:600,timber:74,iron:459,goods:52});eq(q('tsmason',5,2),{timber:74,iron:176,goods:52});
-  eq(q('rail',3,1),{food:88,timber:23,iron:30,goods:6});eq(q('granary',5,1),{food:120,timber:190,iron:90,oil:250,goods:22});
+  eq(q('rail',3,1),{food:88,timber:23,iron:30,goods:12});eq(q('granary',5,1),{food:120,timber:190,iron:90,oil:250,goods:22});
+});
+
+test('the second workbook: food for the steps, and totals typed for a building spread over its five steps',()=>{
+  const c=load(),q=(k,to,t)=>c.cxUpQuote({},{},k,to,t).cost,all=(k,r,t=1)=>[1,2,3,4,5].map(u=>q(k,u,t)[r]||0),sum=(...a)=>all(...a).reduce((x,y)=>x+y,0);
+  eq(all('sawmill','food'),[33,44,55,89,120]);eq(all('sawmill','food',2),[200,250,300,350,700]);
+  eq(all('tslodge','food'),[50,88,170,300,600]);eq(all('tslodge','food',2),[90,120,200,300,600]);
+  eq(all('aqueduct','food'),[4,8,12,33,80]);eq(all('aqueduct','timber'),[9,12,23,55,88]);
+  eq(q('mine',1,1),{food:15,timber:9},'the Iron Mine’s first step takes no iron');
+  /* building, tier, resource, the total typed */
+  for(const [k,t,r,v] of [['tsbeacon',1,'food',250],['tsbeacon',2,'food',750],['rail',1,'goods',64],['maproom',1,'food',400],['maproom',2,'food',1200],['maproom',3,'food',2700],
+    ['diplo',1,'timber',590],['diplo',1,'oil',120],['dockyard',1,'food',340],['milhosp',1,'food',650]])assert.equal(sum(k,r,t),v,`${k} ${t} ${r}`);
+  eq([1,2,3,4,5].map(u=>c.cxUpQuote({},{},'maproom',u,3).gold),[1,1,1,2,2],'the gold bars stay');
 });
 
 test('hours and gold bars stay as they were, and other buildings keep the rule',()=>{
@@ -60,7 +73,6 @@ test('hours and gold bars stay as they were, and other buildings keep the rule',
   eq([1,2,3,4,5].map(u=>c.cxUpQuote({},{},'harbour',u,3).gold),[4,8,15,25,38]);assert.equal(c.cxUpQuote({},{},'harbour',5,2).gold,undefined);
   eq([1,5].map(u=>c.cxUpQuote({},{},'factory',u,1).hours),[2,9.6]);assert.equal(c.cxUpQuote({},{},'factory',5,2).hours,14.4);
   eq(c.cxUpQuote({},{},'market',5,1).cost,{timber:22,iron:8,goods:26});eq(c.cxUpList('market',5,0,1),{timber:22,iron:8,goods:26});
-  eq(c.cxUpQuote({},{},'mine',1,1).cost,{food:15,timber:9,iron:3},'the Iron Mine’s steps follow its new price');
 });
 
 test('the most a kept price can be is the list price; a raise to an old level keeps its old rule',()=>{
@@ -88,7 +100,7 @@ test('the build prices, retools and hours the owner changed, as the game shows t
     vfarm:[{food:50,timber:220,iron:150,oil:24,goods:70},8],cannery:[{food:10,timber:20,iron:15,goods:4},4],diplo:[{timber:56,iron:25,goods:30},6],
     armoury:[{timber:18,iron:78,oil:50,goods:10},6],dockyard:[{timber:36,iron:66,oil:75,goods:5},5],milhosp:[{timber:18,iron:50,oil:95,goods:20},5],staffhq:[{timber:72,iron:120,oil:120,goods:40},12]};
   for(const k in B)eq(show(bld(k)),B[k],k);
-  const T={'Model Farms':[{timber:400,iron:120,goods:60},12],'Grand Bazaar':[{timber:180,iron:90,goods:150},24],'General Hospital':[{food:350,timber:144,iron:40,goods:140},24],
+  const T={'Grand Port':[{timber:192,iron:60,oil:174,goods:80},24],'Model Farms':[{timber:400,iron:120,goods:60},12],'Grand Bazaar':[{timber:180,iron:90,goods:150},24],'General Hospital':[{food:350,timber:144,iron:40,goods:140},24],
     'New Town':[{food:100,timber:216,iron:60,oil:120,goods:60},16],'Theatre District':[{timber:388,iron:261,goods:160},24],'Royal Chart House':[{food:500,timber:72,iron:20,goods:120},16],
     'Exchequer':[{food:500,timber:144,iron:30,goods:120},24],'Board of Customs':[{food:500,timber:144,iron:30,goods:120},24],'Accountancy':[{food:500,timber:144,iron:30,goods:120},24],
     'Bullion Exchange':[{food:500,timber:120,iron:100,goods:80},24],'People’s Bank':[{food:500,timber:144,iron:30,goods:120},24],'High Command':[{food:1000,timber:540,iron:150,oil:96,goods:100},24]};

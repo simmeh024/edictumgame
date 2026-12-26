@@ -4,13 +4,18 @@
    usual limit on what buildings add (cityState caps that at +20%), and costs more and takes longer than the last (the
    building's own cost × EL_COST, × EL_GROW_C for each level after the first; time likewise, at most EL_H_MAX hours).
    One upgrade or level at a time in each city. On the building's record: el (levels done) and eu {l,s,d,p}, the level
-   under way and what was paid for it. EL_COST was 1.5 until building upgrades went 20% dearer (2026-11-16). */
+   under way and what was paid for it. EL_COST was 1.5 until building upgrades went 20% dearer (2026-11-16). Since
+   2026-12-26 the Market Hall's levels take food as well (EL_FOOD, the owner's prices for the first ten, as the game
+   shows them; each later level × EL_GROW_C again). */
 const EL_FX=0.02,EL_COST=1.8,EL_GROW_C=1.3,EL_H=1.2,EL_GROW_H=1.12,EL_H_MAX=96;
 const EL_BLD={market:5,exchange:0,cbank:5};
+const EL_FOOD={market:[30,60,90,120,250,300,400,450,600,800]};
+/* level l's food put into price c; f: what the nation pays of a list price (upCut), 1 for the list price */
+function elFood(c,k,l,f){const F=EL_FOOD[k],m=F&&F.length;if(F)c.food=Math.max(1,Math.ceil((l<=m?F[l-1]:F[m-1]*Math.pow(EL_GROW_C,l-m))*f-1e-9));return c;}
 function elOn(k){return Object.hasOwn(EL_BLD,k)&&!!BUILDINGS[k];}
-function elList(k,l){const base=bCost(null,k,true),m=EL_COST*Math.pow(EL_GROW_C,l-1),c={};for(const r in base)c[r]=Math.max(1,Math.ceil(base[r]*m-1e-9));return bMaterialCost(c);}
+function elList(k,l){const base=bCost(null,k,true),m=EL_COST*Math.pow(EL_GROW_C,l-1),c={};for(const r in base)c[r]=Math.max(1,Math.ceil(base[r]*m-1e-9));return elFood(bMaterialCost(c),k,l,1);}
 function elQuote(n,ct,k,l){const base=bCost(n,k,true),m=EL_COST*Math.pow(EL_GROW_C,l-1),c={};for(const r in base)c[r]=Math.max(1,Math.ceil(base[r]*m-1e-9));
-  return {cost:bMaterialCost(c),hours:Math.min(EL_H_MAX,Math.max(0.5,Math.round(bHours(n,k)*EL_H*Math.pow(EL_GROW_H,l-1)*cxBuildK(ct)*10)/10))};}
+  return {cost:elFood(bMaterialCost(c),k,l,upCut(n)),hours:Math.min(EL_H_MAX,Math.max(0.5,Math.round(bHours(n,k)*EL_H*Math.pow(EL_GROW_H,l-1)*cxBuildK(ct)*10)/10))};}
 function elLv(b,now){const e=elExtras(b);return e.eu&&e.eu.d<=now?e.eu.l:e.el||0;}
 function elMap(c,now){const o={};for(const b of (c&&c.b)||[])if(b&&b.d<=now&&(b.k==='market'||b.k==='exchange'||b.k==='cbank')){const l=elLv(b,now);if(l)o[b.k]=l;}return o;}
 /* the economy a city's levels add, for cityState: only from a building that works (a Stock Exchange needs its group) */

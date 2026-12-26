@@ -110,7 +110,7 @@ test('the currency engine reads Productivity and Prosperity beyond 100 as the ga
 test('economy levels: kept on save, priced higher each level, counted past the building limit', () => {
   const ctx = vm.createContext({DAY, RES: ['food', 'timber', 'iron', 'oil', 'goods'], BUILDINGS: {market: {n: 'Market Hall', cost: {timber: 12, goods: 12}, h: 3}, exchange: {n: 'Stock Exchange', lead: 'free', cost: {timber: 20, iron: 15, goods: 45}, h: 8}, cbank: {n: 'Central Bank', cost: {timber: 25, iron: 20, goods: 40}, h: 10}},
     cabFx: () => ({cost: 1, build: 1}), ldrOf: n => (n && n.lead) || [], ldrWork: n => (n && n.lead) || [], Object, Math, Number});
-  vm.runInContext([slice('const EL_FX=', ';'), slice('const EL_BLD=', ';'), ...['bMaterialCost', 'paidClean', 'bCost', 'bHours', 'elExtras', 'elOn', 'elList', 'elLv', 'elMap', 'elCityAdd'].map(f => functions.get(f))].join('\n') +
+  vm.runInContext([slice('const EL_FX=', ';'), slice('const EL_BLD=', ';'), slice('const EL_FOOD=', ';'), ...['bMaterialCost', 'elFood', 'paidClean', 'bCost', 'bHours', 'elExtras', 'elOn', 'elList', 'elLv', 'elMap', 'elCityAdd'].map(f => functions.get(f))].join('\n') +
     '\nthis.L={EL_FX,elExtras,elList,elLv,elMap,elCityAdd};', ctx);
   const L = ctx.L, now = Date.now();
   assert.deepEqual({...L.elExtras({k: 'market', el: 3})}, {el: 3});
@@ -119,6 +119,8 @@ test('economy levels: kept on save, priced higher each level, counted past the b
   assert.equal(eu.l, 3);assert.equal(eu.p.timber, L.elList('market', 3).timber, 'a paid price is capped at the list price');
   assert.equal(L.elExtras({k: 'market', el: 2, eu: {l: 5, s: now, d: now + 3600e3}}).eu, undefined, 'only the next level can be under way');
   assert.ok(L.elList('market', 10).timber > L.elList('market', 9).timber && L.elList('market', 9).timber > L.elList('market', 1).timber, 'dearer each level');
+  assert.deepEqual([1, 5, 10, 11, 12].map(l => L.elList('market', l).food), [30, 250, 800, 1040, 1352], 'the owner’s food for ten levels, then 1.3 times the last');
+  assert.equal(L.elList('cbank', 3).food, undefined, 'the Market Hall alone takes food');
   assert.equal(L.elLv({k: 'cbank', el: 1, eu: {l: 2, s: now - 7200e3, d: now - 1}}, now), 2, 'a finished level counts before the save');
   const c = {b: [{k: 'market', d: now - 1, el: 4}, {k: 'exchange', d: now - 1, el: 3}, {k: 'cbank', d: now + DAY, el: 2}]};
   const ct = {done: ['market', 'exchange'], el: L.elMap(c, now)};

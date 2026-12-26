@@ -172,7 +172,7 @@ test('working railway track takes 0.1 iron a hex a day to keep up, a road none',
  n.infra.push({...n.infra[0],id:'two'});A=agg();ctx.mpNetworkBonuses(world,all,A,NOW);assert.equal(A[0].railHx,path.length,'shared track counted once');
  n.infra=[n.infra[0]];world.owner[path[3]]=1;A=agg();ctx.mpNetworkBonuses(world,all,A,NOW);assert.equal(A[0].railHx,path.length-1,'the hex lost takes nothing');
  n.infra[0]={...n.infra[0],d:NOW+60000};world.owner.fill(0);A=agg();ctx.mpNetworkBonuses(world,all,A,NOW);assert.equal(A[0].up.iron,0,'track still being laid');
- assert.deepEqual({...ctx.types.rail.cost},{timber:2,iron:3,goods:2},'sleepers cost timber');
+ assert.deepEqual({...ctx.types.rail.cost},{food:5,timber:6,iron:12,oil:5,goods:2},'sleepers cost timber; the owner’s price of 26 December 2026');
 });
 test('a partly cut road keeps working up to the break from each end',()=>{
  const {ctx,n,world,a,m,b,all,path}=lineFixture();world.owner[path[3]]=1;

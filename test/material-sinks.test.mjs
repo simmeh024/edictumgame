@@ -116,11 +116,12 @@ test('each statue costs half as much again as the first for every one standing, 
   assert.equal(ctx.STA_MAX,8);
 });
 
-test('railways: sleepers cost timber, a relaid road pays timber and iron a hex, and track takes iron to keep up',()=>{
+test('railways: sleepers cost timber, a relaid road pays all but the goods of a new one, and track takes iron to keep up',()=>{
   const ctx={};vm.createContext(ctx);
   vm.runInContext([line('const MP_TYPES='),line('const MP_RAIL_UP=')].join('\n').replace(/^(const|let) /gm,'var '),ctx);
-  assert.deepEqual({...ctx.MP_TYPES.rail.cost},{timber:2,iron:3,goods:2});
-  assert.deepEqual({...ctx.MP_RAIL_UP},{timber:2,iron:3});
+  assert.deepEqual({...ctx.MP_TYPES.rail.cost},{food:5,timber:6,iron:12,oil:5,goods:2});
+  assert.deepEqual({...ctx.MP_RAIL_UP},{food:5,timber:6,iron:12,oil:5});
+  for(const r in ctx.MP_RAIL_UP)assert.ok(ctx.MP_RAIL_UP[r]<=ctx.MP_TYPES.rail.cost[r],'relaying a road is never dearer than a new railway: '+r);
   assert.equal(ctx.MP_RAIL_IRON,0.1);
 });
 

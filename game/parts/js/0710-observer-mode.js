@@ -136,7 +136,7 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
 /* the five upgrade blocks: fx is what the block adds (a share of the building's base effect), cost and h scale the
    building's own cost and build time. The costs were 0.4, 0.6, 0.9, 1.3 and 1.8 until 2026-11-16, when the owner made
    building upgrades 20% dearer (the Warehouse's tiers, WH_UP_K, and the economy levels, EL_COST, with them). Since
-   2026-12-22 eight buildings' steps have prices of their own instead (UP_PRICE). */
+   2026-12-22 some buildings' steps have prices of their own instead (UP_PRICE). */
 const CX_UG=[
   {c:'grey',r:'common',fx:0.10,cost:0.48,h:0.5},
   {c:'green',r:'uncommon',fx:0.15,cost:0.72,h:0.8},
@@ -494,14 +494,15 @@ function cxUpCancel(cid,k){
   if(typeof bqChain==='function'){bqChain(c,now,'u');if(deps.length){bqStat(n,'c',deps.length);n._bqGone=deps.map(q=>cid+':'+k+':'+q.u);}}
   commit(n);S.cityMsg='';render();toast(`Work on the ${BUILDINGS[k].n} has stopped. Half the materials were saved${ug>0?`, and all ${ug} gold ${ug===1?'bar':'bars'}`:''}.${deps.length?` The ${deps.length===1?'upgrade':deps.length+' upgrades'} queued after it came out of the queue, with all ${deps.length===1?'its':'their'} materials back.`:''}`);
 }
-/* City defence investments are paid once and protect the city while it is held. */
-const CX_PROTECTION={cyberDef:{name:'Cyber Defence',cost:{iron:10,goods:25,oil:5}},econDef:{name:'Economic Defence',cost:{food:25,timber:15,goods:15}}};
+/* City defence investments are paid once and protect the city while it is held. Level l costs l times the cost here,
+   rounded: Cyber Defence's three levels take 300 food, 120 iron, 150 goods and 80 oil together (the owner, 26 Dec 2026). */
+const CX_PROTECTION={cyberDef:{name:'Cyber Defence',cost:{food:50,iron:20,goods:25,oil:80/6}},econDef:{name:'Economic Defence',cost:{food:25,timber:15,goods:15}}};
 const CX_PROTECT_HOURS=[0,1,2,4];
 function cxProtectLevel(rec,k,now){const e=cxCityExtras(rec,true),w=e[k+'Work'];return w&&w.d<=(now??Date.now())?w.l:e[k]||0;}
 function cxProtectDue(n,now){return (n.cities||[]).some(c=>{const e=cxCityExtras(c,true);return ['cyberDef','econDef'].some(k=>e[k+'Work']&&e[k+'Work'].d<=now);});}
 function cxCyberCut(level){return 25-5*Math.max(0,Math.min(3,level||0));}
 function cxRaidLoot(loot,level){const k=1-0.15*Math.max(0,Math.min(3,level||0));return Object.fromEntries(Object.entries(loot).map(([r,v])=>[r,Math.round(v*k)]));}
-function cxProtectCost(k,level){const b=CX_PROTECTION[k].cost;return Object.fromEntries(Object.entries(b).map(([r,v])=>[r,v*level]));}
+function cxProtectCost(k,level){const b=CX_PROTECTION[k].cost;return Object.fromEntries(Object.entries(b).map(([r,v])=>[r,Math.round(v*level)]));}
 function cxProtect(cid,k){
   if(!CX_PROTECTION[k])return;const ct=cxHeld(cid);if(!ct)return;
   const now=Date.now(),e=cxCityExtras(ct.rec,true),work=e[k+'Work'],lv=cxProtectLevel(ct.rec,k,now);if(lv>=3||work&&work.d>now)return;

@@ -75,7 +75,7 @@ const BTIER={
      doubles again by gold II; every Grand Port sails as far and as deep as a gold Harbour and hauls ×2, and the Salvage
      Port gives up some of the catch for its ships (dsHbInfo: ×2.5 rising to ×3, 3 hexes more a block, a second ship,
      and its lookouts see deep finds half an hour early) */
-  harbour:{2:{n:'Grand Port',cost:{timber:160,iron:60,goods:80},h:24,ug:2,uh:1.5,lines:{
+  harbour:{2:{n:'Grand Port',cost:{timber:160,iron:60,oil:145,goods:80},h:24,ug:2,uh:1.5,lines:{
     fleet:{n:'Fishing Fleet',s:'food +9 and goods +3 a day, doubling again by gold II',d:'Food +9 and goods +3 a day from the fleet. Its salvage ship hauls ×2.',res:{food:[0,9],goods:[0,3]}},
     merchant:{n:'Merchant Port',s:'food +3 and goods +9 a day, doubling again by gold II',d:'Food +3 and goods +9 a day from shipping. Its salvage ship hauls ×2.',res:{food:[0,3],goods:[0,9]}},
     salvage:{n:'Salvage Port',s:'food +4 and goods +4 a day, and salvage ships that haul ×2.5 rising to ×3, sail further, come two at a time and see deep finds half an hour early',d:'Food +4 and goods +4 a day. Its salvage ships haul ×2.5, rising to ×3 at gold II, sail 3 hexes further for each block, and two can be at sea at once; its lookouts see deep-sea finds half an hour before they appear.',res:{food:[0,4],goods:[0,4]}}}}}

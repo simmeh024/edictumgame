@@ -91,7 +91,7 @@ export function jvRoute(k, ca, cb, path, more = 0) {
    a right of way, or a line, is built once every member has paid and every nation crossed has granted. */
 export const JV_LV_MAX = 3;
 /* the time open at the level before, what a part costs and the hours, as a share of the first level's, and what it gives */
-export const JV_LV_AGE = { 2: 7 * DAY, 3: 14 * DAY }, JV_LV_COST = { 2: 1.5, 3: 2.5 }, JV_LV_HOURS = { 2: 2, 3: 3 }, JV_LV_FX = { 1: 1, 2: 1.5, 3: 2 };
+export const JV_LV_AGE = { 2: 7 * DAY, 3: 14 * DAY }, JV_LV_COST = { 2: 1.5, 3: 2.5 }, JV_LV_ADD = { tunnel: { 2: { food: 700 }, 3: { food: 1500 } } }, JV_LV_HOURS = { 2: 2, 3: 3 }, JV_LV_FX = { 1: 1, 2: 1.5, 3: 2 };
 /* a line: three to six nations, a road or a railway; each station city gains stop more for every station beyond two */
 export const JV_LINE = { min: 3, max: 6, kinds: ['road', 'rail'], stop: 0.01 };
 /* right of way: at most two nations crossed, each earning a toll a day (times the level's share) */
@@ -103,8 +103,9 @@ export const JV_ANSWER_WIDE = 3 * DAY;
 export const jvMembers = V => Array.isArray(V && V.m) && V.m.length >= 2 ? V.m : [V && V.a, V && V.b];
 export const jvStops = V => Array.isArray(V && V.c) && V.c.length >= 2 ? V.c : [V && V.ca, V && V.cb];
 export const jvIsLine = V => Array.isArray(V && V.m) && V.m.length >= 2;
-/* a part of a level: the half times its share, rounded */
-export const jvCostAt = (k, lv) => Object.fromEntries(Object.entries(JV_COST[k] || {}).map(([r, v]) => [r, Math.round(v * (JV_LV_COST[lv] || 1))]));
+/* a part of a level: the half times its share, rounded, and what the level takes on top (JV_LV_ADD: food for a sea
+   tunnel's, the owner's prices of 26 Dec 2026) */
+export const jvCostAt = (k, lv) => ({ ...Object.fromEntries(Object.entries(JV_COST[k] || {}).map(([r, v]) => [r, Math.round(v * (JV_LV_COST[lv] || 1))])), ...((JV_LV_ADD[k] || {})[lv]) });
 /* the level now, and when it was reached (the venture built, or the upgrade) */
 export function jvLevel(V, now) { const u = V && V.up; return u && u.st === 'active' && num(u.at) > 0 && now >= num(u.d) ? num(u.lv) : Math.max(1, num(V && V.lv)); }
 export function jvLevelSince(V, now) { const u = V && V.up; return u && u.st === 'active' && num(u.at) > 0 && now >= num(u.d) ? num(u.d) : num(V && (V.lvd || V.d)); }

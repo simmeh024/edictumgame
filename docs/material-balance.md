@@ -33,4 +33,7 @@ Food, timber and oil in new-building and upgrade quotes are multiplied by 1.2, r
 | Factory, tier II retool | 180 timber, 80 iron, 40 oil, 30 goods | 216 timber, 80 iron, 48 oil, 30 goods |
 | Warehouse, first upgrade | 72 timber, 48 iron, 36 goods | 87 timber, 48 iron, 36 goods |
 
+Since 26 December 2026 the later Warehouse upgrades, the Market Hall's economy levels and some upgrade steps take food
+as well, at the owner's own figures: [building-prices.md](building-prices.md).
+
 For example, a Sawmill's food cost is `ceil(12 × 1.2) = 15`. A Factory's gold block already converts 30% of its timber to iron; only the remaining 23 timber receives the surcharge: `ceil(23 × 1.2) = 28`. Upgrade prices use the original building base so the surcharge is applied once. Kept payments on land buildings and upgrades remain the source for cancellation refunds.

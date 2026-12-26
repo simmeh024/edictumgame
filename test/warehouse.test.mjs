@@ -17,7 +17,7 @@ function fixture(){
  class FixedDate extends Date{static now(){return NOW;}}
  const c=vm.createContext({Date:FixedDate,DAY,RES,MAX_CITIES:14,STOCK_CAP:400,regMs:ms=>ms,START_STOCK:n.stock,BUILDINGS:{},POLICIES:{},NORM_HOOKS:[],COMMIT_HOOKS:[],HELP_EXT:[],document:{addEventListener(){}},
   num0:v=>typeof v==='number'&&Number.isFinite(v)?v:0,clamp:(v,a,b)=>Math.min(b,Math.max(a,v)),cityList:n=>n.cities||[],territory:()=>world,b1Mine:x=>x.seed===n.seed,myId:()=> 'me',b1Now:()=>NOW,
-  bCost:()=>({timber:30,iron:20,goods:15}),cabFx:()=>({build:1}),cityLabel:(n,c)=>c.nm||'Capital',conflictsOf:()=>[],setMonarchy(){},gcAdvance(){},wbOf:()=>0,pdAdd(){},pdBoost(){},STATS:{},PD_OVER:0,stockRates:()=>Object.fromEntries(RES.map(r=>[r,400]))});
+  bCost:()=>({timber:30,iron:20,goods:15}),cabFx:()=>({build:1}),upCut:()=>1,cityLabel:(n,c)=>c.nm||'Capital',conflictsOf:()=>[],setMonarchy(){},gcAdvance(){},wbOf:()=>0,pdAdd(){},pdBoost(){},STATS:{},PD_OVER:0,stockRates:()=>Object.fromEntries(RES.map(r=>[r,400]))});
  const start=source.indexOf('const WH_BONUS='),end=source.indexOf('/* ── navigation memory,',start);assert(start>0&&end>start);
  vm.runInContext(functions.get('bMaterialCost')+'\n'+source.slice(start,end)+'\nthis.bonuses=WH_BONUS;',c);
  vm.runInContext(functions.get('stockNow')+'\n'+functions.get('applyEffects')+'\nthis.edicts=['+edictNodes.map(n=>code.slice(n.start,n.end)).join(',')+'];',c);
@@ -30,7 +30,7 @@ test('warehouse tiers add 400, 1200, 2400, 4400 and 7400 per resource',()=>{cons
 test('different city warehouses add together without double counting duplicate cities',()=>{const {n,c,warehouse}=fixture();warehouse(0,{wl:2});warehouse(5,{wl:1});n.cities.push({...n.cities[0]});assert.equal(c.stockCap(n,NOW),400+2400+1200);});
 test('lost warehouses stop contributing and captured warehouses work for their holder',()=>{const {n,other,world,c,warehouse}=fixture();warehouse(0,{wl:1});world.owner[0]=1;world.occ[0]=1;assert.equal(c.stockCap(n,NOW),400);assert.equal(c.stockCap(other,NOW),1600);});
 test('unfinished upgrade retains the previous tier until its timer ends',()=>{const {n,c,warehouse}=fixture();warehouse(0,{wl:0,wu:{l:1,s:NOW-3600000,d:NOW+3600000,c:{timber:60}}});assert.equal(c.stockCap(n,NOW),800);assert.equal(c.stockCap(n,NOW+3600000),1600);});
-test('upgrade material prices double at each tier (and 20% more since 2026-11-16), with increasing times',()=>{const {n,c}=fixture();let hours=0;for(let i=1;i<=4;i++){const q=c.whQuote(n,i);assert.deepEqual(json(q.cost),{timber:Math.ceil(36*2**i*1.2-1e-9),iron:24*2**i,goods:18*2**i});assert(q.hours>hours);hours=q.hours;}});
+test('upgrade material prices double at each tier (and 20% more since 2026-11-16), with increasing times',()=>{const {n,c}=fixture();let hours=0;for(let i=1;i<=4;i++){const q=c.whQuote(n,i);assert.deepEqual(json(q.cost),{timber:Math.ceil(36*2**i*1.2-1e-9),iron:24*2**i,goods:18*2**i,...(i>1?{food:i*100}:{})});assert(q.hours>hours);hours=q.hours;}});
 test('offline production cannot use a warehouse before it completes',()=>{const {n,c,warehouse}=fixture();warehouse(0,{d:NOW-DAY/2});const stock=c.stockNow(n,NOW);assert.equal(stock.food,400);n.stock.food=350;assert.equal(c.stockNow(n,NOW).food,600);});
 test('offline accrual splits an upgrade at its actual completion time',()=>{const {n,c,warehouse}=fixture();n.stock.food=700;warehouse(0,{wl:0,wu:{l:1,s:NOW-2*DAY,d:NOW-DAY/2,c:{timber:60}}});assert.equal(c.stockNow(n,NOW).food,1000);});
 test('final upgrade awards two credits once, including after serializing and reloading',()=>{const {n,c,warehouse}=fixture();const b=warehouse(0,{wl:3,wu:{l:4,s:NOW-DAY,d:NOW-1000,c:{timber:480}}});c.whSync(n,NOW);assert.equal(n.lcb,2);assert.equal(b.wl,4);assert.equal(b.wr,1);assert(!b.wu);c.whSync(n,NOW);assert.equal(n.lcb,2);const loaded=json(n);c.whSync(loaded,NOW);assert.equal(loaded.lcb,2);});
@@ -119,19 +119,19 @@ test('unfinished and lost Warehouses do not raise the price; captured ones you h
 test('the surcharge is added on top of each tier price, rounded up per resource',()=>{
   const {n,c,warehouse}=fixture();for(let k=0;k<4;k++)warehouse(k);c.hexesHeld=()=>2400;
   const q=c.whQuote(n,4);assert.equal(q.sur.pct,25);
-  assert.deepEqual(json(q.base),{timber:692,iron:384,goods:288});assert.deepEqual(json(q.extra),{timber:173,iron:96,goods:72});assert.deepEqual(json(q.cost),{timber:865,iron:480,goods:360});
+  assert.deepEqual(json(q.base),{food:400,timber:692,iron:384,goods:288});assert.deepEqual(json(q.extra),{food:100,timber:173,iron:96,goods:72});assert.deepEqual(json(q.cost),{food:500,timber:865,iron:480,goods:360});
   c.hexesHeld=()=>600;assert.deepEqual(json(c.whQuote(n,1).cost),{timber:105,iron:58,goods:44},'5% + 15% of 87/48/36');
-  for(let k=4;k<12;k++)warehouse(k+10);c.hexesHeld=()=>7000;const top=c.whQuote(n,4);assert.equal(top.sur.pct,45,'15% + 30% at most');assert.deepEqual(json(top.cost),{timber:1004,iron:557,goods:418});
+  for(let k=4;k<12;k++)warehouse(k+10);c.hexesHeld=()=>7000;const top=c.whQuote(n,4);assert.equal(top.sur.pct,45,'15% + 30% at most');assert.deepEqual(json(top.cost),{food:580,timber:1004,iron:557,goods:418});
 });
 test('a small nation with one Warehouse pays the plain price and sees no surcharge line',()=>{
   const {n,c,warehouse}=fixture();warehouse(0);c.hexesHeld=()=>320;const q=c.whQuote(n,2);
-  assert.deepEqual(json(q.cost),json(q.base));assert.deepEqual(json(q.extra),{timber:0,iron:0,goods:0});assert.equal(c.whSurText(q),'');
+  assert.deepEqual(json(q.cost),json(q.base));assert.deepEqual(json(q.extra),{food:0,timber:0,iron:0,goods:0});assert.equal(c.whSurText(q),'');
 });
 test('the upgrade panel names the surcharge and what it costs',()=>{
   const {n,c,warehouse}=fixture();warehouse(0);warehouse(5);warehouse(6);
-  Object.assign(c,{hexesHeld:()=>2400,fmt0:v=>Math.round(v).toLocaleString('en-US'),costText:x=>Object.entries(x).filter(([,v])=>v).map(([r,v])=>v+' '+r).join(', ')});
-  assert.equal(c.whSurText(c.whQuote(n,4)),'Includes +20%: Large nation (2,400 hexes) +10%, 2 Warehouses after your first +10%. That is 139 timber, 77 iron, 58 goods extra.');
-  c.hexesHeld=()=>100;assert.equal(c.whSurText(c.whQuote(n,4)),'Includes +10%: 2 Warehouses after your first +10%. That is 70 timber, 39 iron, 29 goods extra.');
+  Object.assign(c,{hexesHeld:()=>2400,fmt0:v=>Math.round(v).toLocaleString('en-US'),costText:x=>RES.filter(r=>x[r]).map(r=>x[r]+' '+r).join(', ')});
+  assert.equal(c.whSurText(c.whQuote(n,4)),'Includes +20%: Large nation (2,400 hexes) +10%, 2 Warehouses after your first +10%. That is 80 food, 139 timber, 77 iron, 58 goods extra.');
+  c.hexesHeld=()=>100;assert.equal(c.whSurText(c.whQuote(n,4)),'Includes +10%: 2 Warehouses after your first +10%. That is 40 food, 70 timber, 39 iron, 29 goods extra.');
 });
 test('an upgrade keeps the surcharged price it started with, and cancelling returns half of it',()=>{
   const {n,c,warehouse}=fixture();warehouse(0);warehouse(5);warehouse(6);
