@@ -165,7 +165,6 @@ check('the server refuses it, and its materials come back', r.startsWith('back:'
 const C = await player('young');
 await watch(C);
 await open(C); await found(C, 'Youngland'); await register(C);
-await until(() => C.evaluate(() => G.SC().linked()), 20000);
 check('the young nation sees the recipient', await sees(C, uidB));
 await visit(C, uidB); await quiet(C); await C.click('[data-act="sc-send-open"]');
 check('a Registered Nation founded today may not send yet', /a day after its founding/.test(await why(C, uidB)) && await C.evaluate(() => !document.getElementById('sc-dlg')));
