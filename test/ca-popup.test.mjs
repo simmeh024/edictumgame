@@ -111,7 +111,7 @@ function page() {
   const g = { S: { nation: { name: 'Valoria' }, mode: 'world', uid: 'me', view: 'map' }, REG: { id: 'forbidden' }, MAP: { N: 100 }, on: true, LZ_API: {}, console, setInterval: f => { g.tick = f; }, Date, JSON,
     localStorage: { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) },
     document: { hidden: false, addEventListener() {}, getElementById: () => null, querySelector: () => g.modal || null }, window: {}, modal: null, OBS: false, PV: null, tabPassive: false, admHere: () => false, regBlocked: () => false, toast: t => shown.push('toast ' + t), render() {},
-    shell: () => '', cabCitiesHTML: () => '<section>bases</section>', axPane: () => '<section id="set-ax-motion">motion</section><section>next</section>', sgDefaults: () => [], lzWait: n => 'wait ' + n, lzLoad: () => Promise.resolve(), caHere: () => g.on };
+    CMR: {}, shell: () => '', cabCitiesHTML: () => '<section>bases</section>', axPane: () => '<section id="set-ax-motion">motion</section><section>next</section>', sgDefaults: () => [], lzWait: n => 'wait ' + n, lzLoad: () => Promise.resolve(), caHere: () => g.on };
   const ui = { box: () => null, open: (r, o) => shown.push(r.id + '+' + o.more), shut() {}, wait() {}, listHTML: l => l.map(r => r.id).join() };
   g.lzMod = n => (n === 'careport' ? ui : {}); g.window.EDICTUM_PROBE = () => {}; Object.assign(g, box);
   vm.runInNewContext(read('game/parts/js/2026-12-26-ca-battle-popup.js') + ';this.x={CRP,crpTake,crpFollow,crpClose};this.cities=()=>cabCitiesHTML();this.pane=()=>axPane();', g);
@@ -128,6 +128,8 @@ test('what was fought before the page was open opens nothing; each new battle do
   p.crpTake(p.docs(['d', 40], ['c', 30], ['b', 20], ['a', 10]), false); p.g.tick();
   assert.deepEqual(p.shown, ['c+1']);
   p.g.tick(); assert.deepEqual(p.shown, ['c+1', 'd+0']);
+  assert.equal(p.g.CMR.told([{ t: 30 }]), true, 'its hex is told by the pop-up, not by a notice before it');
+  assert.equal(p.g.CMR.told([{ t: 15 }, { t: 30 }]), false, 'one won before the page was open has only the notice');
   p.crpTake(p.docs(['d', 40], ['c', 30], ['b', 20], ['a', 10]), false); p.g.tick(); assert.equal(p.shown.length, 2);
   /* an old one that comes back in view, as one above it was deleted, is no news */
   p.crpTake(p.docs(['b', 20], ['0', 5]), false); p.g.tick(); assert.equal(p.shown.length, 2);

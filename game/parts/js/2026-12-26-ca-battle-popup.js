@@ -41,6 +41,9 @@ function crpFollow(){
 }
 shell=(f=>function(){try{crpFollow();}catch(e){}return f.apply(this,arguments);})(shell);
 
+/* a hex won while the page is open: the pop-up tells it, so no notice may give the end away before it (cmrTake) */
+CMR.told=took=>!!CRP.seen&&took.every(q=>q.t>CRP.from);
+
 /* ── the pop-ups, one after the other ── */
 const crpOf=id=>(CRP.all||[]).find(r=>r.id===id)||null;
 function crpNext(u){

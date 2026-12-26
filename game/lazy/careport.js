@@ -16,8 +16,8 @@
   const K = () => lzMod('cadivcore'), kit = () => lzMod('cakit');
   const PLAY = 5000;
   const CSS = `
-.crp-bg{z-index:121}
-.crp{max-width:780px;max-height:calc(100dvh - 24px);overflow:auto;padding:0;text-align:left;border-color:var(--rule);box-shadow:0 18px 60px rgb(0 0 0/.42)}
+.crp-bg{z-index:121;align-items:start;padding:clamp(12px,calc((100dvh - 880px)/2),12vh) 12px 12px}
+.crp{width:100%;max-width:780px;max-height:calc(100dvh - 24px);overflow:auto;padding:0;text-align:left;border-color:var(--rule);box-shadow:0 18px 60px rgb(0 0 0/.42)}
 .crp .h2{margin:2px 0 0;font-size:24px}.crp .h2:focus{outline:none}
 .crp-hd{display:flex;gap:12px;align-items:flex-start;padding:16px 18px 10px}.crp-hd>div{flex:1;min-width:0}
 .crp-x{flex:none;width:40px;height:40px;margin:-6px -8px 0 0;border:0;border-radius:6px;background:none;color:var(--ink-2);font-size:24px;line-height:1;cursor:pointer}.crp-x:hover{background:var(--sheet-2);color:var(--ink)}
@@ -82,7 +82,7 @@
 .crp-ft{position:sticky;bottom:0;z-index:3;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-top:10px;padding:10px 18px 12px;background:var(--sheet);border-top:1px solid var(--rule-2)}.crp-ft label{display:flex;gap:8px;align-items:center;min-height:40px;margin-left:auto;font-size:14px;cursor:pointer}
 .crp-list{list-style:none;margin:8px 0 0;padding:0}.crp-list li{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule-2)}
 .crp-list .crp-flag{width:44px}.crp-list p{flex:1 1 240px;margin:0;min-width:0}.crp-list p small{display:block;font-size:13px;color:var(--ink-2)}.crp-list .won b{color:var(--up)}.crp-list .lost b{color:var(--down)}
-@media (max-width:560px){.crp-bg{padding:6px}.crp-hd{padding:12px 14px 8px}.crp-vs{padding:0 14px 10px;gap:6px;align-items:start}.crp-vs>i{align-self:center}.crp-side{flex-direction:column;align-items:flex-start;gap:6px}.crp-side.r{flex-direction:column;align-items:flex-end}.crp-side b{font-size:16px}.crp-flag{width:66px}
+@media (max-width:560px){.crp-bg{padding:12px 6px 6px}.crp-hd{padding:12px 14px 8px}.crp-vs{padding:0 14px 10px;gap:6px;align-items:start}.crp-vs>i{align-self:center}.crp-side{flex-direction:column;align-items:flex-start;gap:6px}.crp-side.r{flex-direction:column;align-items:flex-end}.crp-side b{font-size:16px}.crp-flag{width:66px}
 .crp-st{aspect-ratio:1.8}.crp-in{position:absolute;inset:0 -9.4% 0 -9.4%}.crp-ban{padding:9px 10px 22px}.crp-ban b{font-size:28px}.crp-ban span{margin-top:3px;font-size:13px}.crp-body{padding:12px 14px 4px}.crp-tabs{padding:0 6px}.crp-ft{padding:8px 12px 10px;gap:6px 8px}.crp-ft .btn{flex:1 1 auto;padding-left:8px;padding-right:8px;font-size:14px}.crp-ft label{margin:0;flex-basis:100%;min-height:32px}.crp-dice .die{width:54px;height:54px}}
 @media (min-width:561px){.crp-in{position:absolute;inset:0}}
 .crp-in>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -422,7 +422,7 @@
   function listHTML(all) {
     style();
     return `<ul class="crp-list">${all.map(r => { const n = nationOf(r.o), t = `${r.w ? 'Won' : 'Lost'}: ${lower(headOf(r))}`;
-      return `<li class="${r.w ? 'won' : 'lost'}"><span class="crp-flag">${divFlag(n && n.flag, r.him, `Flag of ${him(r)}`)}</span><p><b>${esc(t)}</b><small>${esc(titleOf(r))} ${esc(placePhrase(r.c))}, ${esc(peaceWhen(r.at, Date.now()))}</small></p><button type="button" class="btn small" data-crp="see" data-id="${esc(r.id)}" aria-label="${esc(`See the battle: ${titleOf(r)}, ${peaceWhen(r.at, Date.now())}`)}">See the battle</button></li>`; }).join('')}</ul>`;
+      return `<li class="${r.w ? 'won' : 'lost'}"><span class="crp-flag">${divFlag(n && n.flag, r.him, `Flag of ${him(r)}`)}</span><p><b>${esc(t)}</b><small>${esc(titleOf(r))} ${esc(placePhrase(r.c))}, ${esc(peaceWhen(r.at, Date.now()))}</small></p><button type="button" class="btn ghost small" data-crp="see" data-id="${esc(r.id)}" aria-label="${esc(`See the battle: ${titleOf(r)}, ${peaceWhen(r.at, Date.now())}`)}">See the battle</button></li>`; }).join('')}</ul>`;
   }
   const lower = s => (/^(You|Your|The)\b/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
   return { PLAY, scene, soldier, paints, divFlag, open, shut, wait, done, on, key, listHTML, resultHTML, detailsHTML, headOf, endOf, titleOf, box, now: () => cur };

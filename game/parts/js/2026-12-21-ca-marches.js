@@ -35,7 +35,9 @@ function cmrTake(){
     n.log.unshift({t:q.t,k:'conq',a:q.d,b:(S.world[q.d]&&S.world[q.d].name)||'another nation',fx:landName(q.c),c:q.c});}
   n.caq=due[due.length-1].t;n.log=n.log.slice(0,60);commit(n);
   if(!S.nation||S.nation.caq!==n.caq||!took.length)return;
-  const q=took[took.length-1];toast(took.length===1?`Your division took a hex ${placePhrase(q.c)}.`:`Your divisions took ${took.length} hexes.`);
+  const q=took[took.length-1];
+  /* CMR.told: the battle pop-up (2026-12-26-ca-battle-popup.js) says so itself, once it has shown the battle */
+  if(!(CMR.told&&CMR.told(took)))toast(took.length===1?`Your division took a hex ${placePhrase(q.c)}.`:`Your divisions took ${took.length} hexes.`);
   try{redrawMaps();}catch(e){}
 }
 /* a march falls due: the server is asked for it at once, once every 30 seconds at most, as for a base's upgrade (cabDue) */

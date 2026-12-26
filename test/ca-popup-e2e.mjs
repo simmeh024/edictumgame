@@ -153,6 +153,7 @@ check('the battle is fought, and the pop-up opens by itself', await until(openNo
 const went = await playing(), first = await pop(), live = await text(O, '#crp-live');
 await O.screenshot({ path: OUT + '/ca-popup-plays.png' });
 check('it plays the battle: who meets whom, and not yet who won', went && /Your attack .*Your attack on Brask/i.test(first) && /Ownerland 1st Division/.test(first) && /Brask 1st Division/.test(first) && !(await O.$('#crp-t-res')) && !live, JSON.stringify([went, first.slice(0, 400), live]));
+check('and no notice gives the end away', !(await O.evaluate(() => /Your division took a hex/.test(document.body.innerText))));
 const dlg = await O.evaluate(() => { const o = document.querySelector('#crp-dlg [role="dialog"]'), h = document.getElementById(o.getAttribute('aria-labelledby')); return { modal: o.getAttribute('aria-modal'), h: h && h.textContent, focus: o.contains(document.activeElement), flags: document.querySelectorAll('#crp-dlg .crp-vs .crp-flag svg[role="img"]').length, units: document.querySelectorAll('#crp-dlg .crp-u .crp-mv').length, ca: document.getElementById('crp-dlg').dataset.ca }; });
 check('a dialog with a name, the focus in it, two flags and both sides’ units', dlg.modal === 'true' && dlg.h === 'Your attack on Brask' && dlg.focus && dlg.flags === 2 && dlg.units >= 6 && dlg.ca === 'ca1', JSON.stringify(dlg));
 await O.click('#crp-dlg [data-crp="skip"]');
