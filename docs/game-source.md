@@ -108,7 +108,8 @@ docs/ca-manpower.md) are two more: `game/lazy/cacrewcore.js`, written from `func
 The Design Bureau (#812, docs/ca-bureau.md) is a page of its own from two: `game/lazy/cabureaucore.js`, its catalogue,
 written from `functions/ca-models.json`, `functions/ca-designs.js`, the design phases' rules,
 `functions/ca-phase-core.js` (#814, docs/ca-phases.md), and the section upgrades', `functions/ca-section-core.js` (#815,
-docs/ca-sections.md), by `node tools/ca-bureau-lazy.mjs`, and `game/lazy/cabureau.js`, the page.
+docs/ca-sections.md), by `node tools/ca-bureau-lazy.mjs`, and `game/lazy/cabureau.js`, the page. Its models are drawn by
+`game/lazy/cakit.js`, the kits of parts (#817, #818, docs/ca-kits.md).
 Military Power (#839, docs/ca-power.md) has `game/lazy/capower.js`, the card on the Nation page and the war box's word on
 protection.
 Marches (#825, docs/ca-marches.md) have their rules as `game/lazy/camarchcore.js`, written from the server's

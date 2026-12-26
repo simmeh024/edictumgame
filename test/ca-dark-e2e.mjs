@@ -114,7 +114,7 @@ check('nor followed or drew a division', div0.reads === 0 && div0.on === 0 && di
 /* the Design Bureau (#812; game/parts/js/2026-12-20-ca-bureau.js): no menu entry, its address opens the nation's page,
    and its records are never read nor its lazy pages fetched */
 const bureauRead = p => p.evaluate(() => { const B = window.EDICTUM_PROBE.caBureau.CDB, Z = window.EdictumLazy || {}; return { view: G.S.view, reads: B.reads, on: B.off.length, des: B.des,
-  menu: !!document.querySelector('[data-act="go"][data-v="designbureau"]'), files: [...document.scripts].filter(s => /\/lazy-cabureau/.test(s.src)).length, mods: !!(Z.cabureau || Z.cabureaucore) }; });
+  menu: !!document.querySelector('[data-act="go"][data-v="designbureau"]'), files: [...document.scripts].filter(s => /\/lazy-(cabureau|cakit)/.test(s.src)).length, mods: !!(Z.cabureau || Z.cabureaucore || Z.cakit) }; });
 await P.evaluate(() => { location.hash = '#designbureau/arms'; });
 await sleep(500);
 const bur0 = await bureauRead(P);
