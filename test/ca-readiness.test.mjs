@@ -173,7 +173,7 @@ test('the op: ca1’s, behind the gate in the callable, paced, and sealed with a
   const src = read('functions/ca-ready.js');
   assert.match(src, /ledgerSeal\(tx, L, \{ reg, parts, o: RD_OP, entries: \[\{ k: 'ready', x: q\.d, v: to \}\], now \}\);/);
   assert.match(src, /if \(q\.rv !== rv\) throw refuse\('ca_rd_stale', \{ rv \}\);/, 'a page drawn from an older record is refused');
-  assert.match(src, /if \(bases\.some\(b => basePays\(b\)\.includes\(q\.pay\)\)\) throw refuse\('ca_rd_spent'\);\n    if \(!basePaid\(rec\[BASE_ESC\], q\.pay, price\)\) throw refuse\('ca_rd_unpaid', \{ price \}\);/);
+  assert.match(src, /if \(bases\.some\(b => basePays\(b\)\.includes\(q\.pay\)\) \|\| ruinPays\(army\.ru\)\.includes\(q\.pay\)\) throw refuse\('ca_rd_spent'\);\n    if \(!basePaid\(rec\[BASE_ESC\], q\.pay, price\)\) throw refuse\('ca_rd_unpaid', \{ price \}\);/);
   assert.match(src, /step = regionMs\(reg, rdStep\(/, 'the region’s own time');
 });
 

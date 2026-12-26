@@ -59,6 +59,7 @@ import { warSaves, warSavesNote } from './ca-war.js';
 import { undeclTell } from './ca-undeclared.js';
 import { caOrderAny, isOrderOp } from './ca-order.js';
 import { caRefitAny, isRefitOp } from './ca-refit.js';
+import { caSiegeOp, isSiegeOp } from './ca-siege.js';
 import { market, isMarketOp } from './market.js';
 import { riddle, isRiddleOp } from './riddles.js';
 import { colloquium, isColloquiumOp } from './colloquium.js';
@@ -1483,7 +1484,7 @@ const CIVIC_OPS = new Set(['authorizeSave', 'save', 'carryKey', 'newsComment', '
 export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxInstances: 10, cpu: 1, memory: '512MiB', concurrency: 80, timeoutSeconds: 60 }, inCaller(async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
-  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isOddsOp(op) && !isSpyOp(op) && !isPowerOp(op) && !isCasusOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isSymOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isRefitOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
+  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isOddsOp(op) && !isSpyOp(op) && !isPowerOp(op) && !isCasusOp(op) && !isSiegeOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isSymOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isRefitOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
   // its part is off; any other op reads nothing here
   await caGateOp(getFirestore(), req.auth, op);
@@ -1546,7 +1547,7 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
     // a Forbidden Reach scenario (fr-scenario.js): a tester trying them out presses a dozen in a row, then one every five seconds
     ...(isFrScenarioOp(op) ? [['fs:' + uid, 12, 1 / 5]] : []),
     // founding a military base (ca-bases.js, #797): a press now and then; ten at once, then one every five seconds
-    ...(isBaseOp(op) ? [['cab:' + uid, 10, 1 / 5]] : []),
+    ...(isBaseOp(op) || isSiegeOp(op) ? [['cab:' + uid, 10, 1 / 5]] : []),
     // a change to divisions (ca-divisions.js, #800): a player sorting battalions presses often; twenty at once, then one a second
     ...(isDivOp(op) ? [['cdv:' + uid, 20, 1]] : []),
     // a division raised a readiness grade (ca-ready.js, #802): a paid press now and then; ten at once, then one every five seconds
@@ -1654,6 +1655,8 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   if (isOrderOp(d.op)) return caOrderAny(db, req.auth, d);
   /* Citadel Ares: battalions refitted at their base, a refit called off, Keep current (ca-refit.js, #821), gated the same */
   if (isRefitOp(d.op)) return caRefitAny(db, req.auth, d);
+  /* Citadel Ares: a fallen base's ruin raised again (ca-siege.js, #832), gated the same */
+  if (isSiegeOp(d.op)) return caSiegeOp(db, req.auth, d);
   if (isBorderOp(d.op)) return border(db, who, d);
   if (isCertamenOp(d.op)) return certamenOp(db, who, d);
   if (isSymOp(d.op)) return regionSymbols(db, who, d, { isRegion: ownRegion, eligibility, seatsOf: reg => regionSeats(db, reg), mayObserve: w => mayObserve(db, w) });

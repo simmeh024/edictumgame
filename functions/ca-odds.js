@@ -45,6 +45,7 @@ import { MARCH_COL, NATION_FIELDS, savedOf } from './ca-march-due.js';
 import { rfKept } from './ca-div-core.js';
 import { rfSlow } from './ca-refit-core.js';
 import { LEVELS } from './ca-designs.js';
+import { siegeFort } from './ca-siege-core.js';
 import { caParts, caRegionOf } from './ca-gate.js';
 import { caCfgLoad } from './ca-config.js';
 import { nationText } from './nationtext.js';
@@ -97,16 +98,16 @@ export function armyRead(mine, foe, now) {
      seen   what the asker's agents know of its divisions (functions/ca-spy-core.js spySeen), or null
    → {t: its title, top: what all its forces together stay under (Infinity for the highest title), guard: its Home Guard's
       units (functions/ca-fight.js guardUnits), gs: their strength, or null while its army is not known, taken: it took the hex
-      in war, near: one of its bases is within the longest range there is,
-      seen} */
+      in war, near: one of its bases is within the longest range there is, fort: what a base of its on the hex adds to
+      whoever defends it (#832; its level is public), seen} */
 export function foeKnown({ rec, na, shown, sum, to, cols, C, titles, seen = null }) {
   const i = Math.max(0, CA_TITLES.findIndex(t => plain(sum) && t.k === sum.title)), at = Array.isArray(titles) ? titles[i] : undefined;
   const taken = (plain(rec) && Array.isArray(rec.conq) ? rec.conq : []).some(e => plain(e) && !e.n && e.c === to);
   const guard = shown ? guardUnits(na, C.guard, C.str) : [];
   const far = Math.max(0, ...MARCH_BRANCHES.flatMap(b => C.march.range[b] || []));
-  const bases = plain(sum) && Array.isArray(sum.bases) ? sum.bases : [];
+  const bases = plain(sum) && Array.isArray(sum.bases) ? sum.bases : [], on = bases.find(b => plain(b) && b.hex === to);
   return { t: CA_TITLES[i].k, top: fin(at) ? at : Infinity, seen, guard, gs: shown ? guard.reduce((s, u) => s + unitStrength(u, C.str), 0) : null, taken,
-    near: bases.some(b => plain(b) && Number.isInteger(b.hex) && marchDist(b.hex, to, cols) <= far) };
+    near: bases.some(b => plain(b) && Number.isInteger(b.hex) && marchDist(b.hex, to, cols) <= far), fort: on ? siegeFort(C.vals, on.lv) : 0 };
 }
 
 /* ── the odds ── */
@@ -123,7 +124,7 @@ function end(p, A, D) {
    → {lo, hi} (end), and u: each of its battalions [{i, m, mk, n, r, f, up, sl, c: [least, most], s: [least, most]}]: the units,
    one unit's rating, its experience and morale, the ground's help, what slows it, the counter and its strength */
 export function oddsOf({ units, foe, where, sea, mountainTroops, out, su, C }) {
-  const as = { units, where, sea, mountainTroops, out, C }, [min, max] = C.cfg.odds, chance = (a, d) => Math.max(min, Math.min(max, a + d > 0 ? a / (a + d) : 0.5));
+  const as = { units, where, sea, mountainTroops, out, fort: foe.fort || 0, C }, [min, max] = C.cfg.odds, chance = (a, d) => Math.max(min, Math.min(max, a + d > 0 ? a / (a + d) : 0.5));
   /* at best: its Home Guard, or on land it took in war nobody that is known of */
   const B = attackOn({ ...as, surprise: su })(foe.taken ? [] : foe.guard, false);
   /* at worst: a division of one branch, whichever holds this ground best against this attack. The formula weighs each side by
@@ -188,7 +189,7 @@ export async function oddsAnswer(tx, db, { uid, reg, parts, cfg, q, now = Date.n
     list.push({ id, why, p });
   }
   return { ok: true, rv: Number.isInteger(army.rv) ? army.rv : 0, c: q.c, f: q.f, g: where, mt, dig: C.dig,
-    foe: { t: foe.t, top: foe.top === Infinity ? null : foe.top, gs: foe.gs === null ? null : r3(foe.gs), gu: foe.guard.map(u => ({ m: u.m, n: u.count })), hid: !shown, taken: foe.taken, near: foe.near, ...(foe.seen ? { seen: foe.seen } : {}) }, d, best: bestOf(list) };
+    foe: { t: foe.t, top: foe.top === Infinity ? null : foe.top, gs: foe.gs === null ? null : r3(foe.gs), gu: foe.guard.map(u => ({ m: u.m, n: u.count })), hid: !shown, taken: foe.taken, near: foe.near, fort: r3(foe.fort), ...(foe.seen ? { seen: foe.seen } : {}) }, d, best: bestOf(list) };
 }
 /* a private half of a record (nationx/), or {} */
 const halfOf = s => { try { const n = s && s.exists ? JSON.parse(nationText(s) || 'null') : null; return plain(n) ? n : {}; } catch { return {}; } };
