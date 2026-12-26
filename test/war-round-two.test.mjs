@@ -13,13 +13,13 @@ import { gameSource } from '../game/source.mjs';
 
 const src = gameSource();
 test('conquests remain ownership records past 400, including after loading', () => {
-  const dedupe = vm.runInNewContext('(' + fn('dedupeConq') + ')');
+  const dedupe = vm.runInNewContext('const conqLean = e => e; (' + fn('dedupeConq') + ')');
   const entries = Array.from({ length: 405 }, (_, c) => ({ c, t: c + 1, d: 'defender', s2: 'seal' }));
   const kept = dedupe(entries);
   assert.equal(kept.length, 405);
   assert.equal(kept[0].c, 0, 'the oldest conquest still owns its hex');
   const line = src.match(/  const conq=d\.cv===MAP_VER[^\n]+/)[0];
-  const load = new Function('d', 'MAP_VER', 'MAP', 'NPC_SET', line + '\nreturn conq;');
+  const load = new Function('d', 'MAP_VER', 'MAP', 'NPC_SET', 'const refV2 = () => false;' + line + '\nreturn conq;');
   const loaded = load({ cv: 6, conq: kept }, 6, { N: 1000 }, new Set());
   assert.equal(loaded.length, 405, 'normalizing a saved nation keeps all conquests');
   assert.deepEqual(loaded[0], entries[0]);

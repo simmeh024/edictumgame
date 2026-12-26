@@ -789,8 +789,11 @@ check('an attack from the war map is rolled by the referee, and a victory takes 
 const army = await ownerFields('armies/' + uidA);
 check('the referee keeps the battles and the army’s readiness', army.n && Number(army.n.integerValue) === fights && Number(army.r.integerValue) === 15 - fights, JSON.stringify(army));
 const own = await A.evaluate(c => { const e = (G.S.nation.conq || []).find(x => x.c === c); return e ? { e, ok: G.REF.ok.get(G.refK(G.myId(), e)), ready: G.readiness(G.S.nation, Date.now()).r } : null; }, won);
-check('the conquest carries the server’s time and the referee’s seal', own && typeof own.e.s === 'string' && own.e.s.length > 80 && typeof own.e.s2 === 'string' && own.e.s2.length > 80 && own.e.d === war.npc && own.ok === true && own.ready === 14 - fights, JSON.stringify(own));
-check('and another player’s game counts it, having checked the seal', won != null && await until(() => B.evaluate(([c, a]) => { const T = G.territory(); return T.owner[c] === T.byId[a]; }, [won, uidA]), 20000));
+check('the conquest carries the server’s time and the referee’s seal', own && own.e.s === undefined && typeof own.e.s2 === 'string' && own.e.s2.length > 80 && own.e.d === war.npc && own.ok === true && own.ready === 14 - fights, JSON.stringify(own));
+/* the server checked the seal as the nation was saved, and keeps the hex without it (functions/conq-keep.js) */
+let kept = null;
+check('the saved record keeps the hex as checked, without its signatures', won != null && await until(async () => { kept = (JSON.parse(fieldsText(await ownerFields('nations/' + uidA))).conq || []).find(e => e.c === won) || null; return !!kept && kept.ok === 1 && kept.s === undefined && kept.s2 === undefined && kept.d === war.npc; }, 20000), JSON.stringify(kept));
+check('and another player’s game counts it on the server’s word', won != null && await until(() => B.evaluate(([c, a]) => { const T = G.territory(), e = ((G.S.world[a] || {}).conq || []).find(x => x.c === c); return !!e && e.ok === 1 && !e.s2 && T.owner[c] === T.byId[a]; }, [won, uidA]), 20000));
 // the conquest's seal, copied onto hexes it was not made for below; with no victory there is none, and those checks fail
 const sealed = own ? own.e : {};
 await A.screenshot({ path: path.join(OUT, 'referee-victory.png') });
@@ -825,7 +828,9 @@ await A.screenshot({ path: path.join(OUT, 'referee-victory.png') });
   await A.ctx.route('**/europe-west1/referee', refuse); A.on('request', see);
   const m3 = tg2 ? await fight(tg2.cell) : '';
   await A.ctx.unroute('**/europe-west1/referee', refuse); A.off('request', see);
-  check('told that no army is on record, the game saves the nation with its army and asks for the same battle again', /^Victory|held the line/.test(m3 || '') && asked.length === 2 && asked[0] === asked[1] && order.join().startsWith('battle,save,battle'), JSON.stringify({ m3, asked, order }));
+  /* flushNow lets a save already under way finish before it sends its own, so there can be two in a row (CI, 25 Dec
+     2026); each of them must carry the army */
+  check('told that no army is on record, the game saves the nation with its army and asks for the same battle again', /^Victory|held the line/.test(m3 || '') && asked.length === 2 && asked[0] === asked[1] && /^battle(,save)+,battle/.test(order.join()), JSON.stringify({ m3, asked, order }));
   /* the referee's readiness as it was, for the battles below */
   await ownerDoc('armies/' + uidA + '?updateMask.fieldPaths=r&updateMask.fieldPaths=at', { method: 'PATCH', body: JSON.stringify({ fields: { r: army.r || v(6), at: v(Date.now()) } }) });
 }
@@ -1124,7 +1129,7 @@ check('the founding card says where it founds', /Founding in Meridian Reach/.tes
 await HP.click('#found-btn');
 check('Quick Found founds the nation', await until(async () => !!(await HP.$('.layout')) && ((await localNation(HP)) || {}).name === 'Quillon'));
 check('the title follows the game’s pages again', await until(async () => / · Edictum$/.test(await HP.title()) && (await HP.title()) !== drawn.title));
-await HP.route(/\/assets\/game\./, r => r.abort());
+await HP.route(/\/assets\/game(-test)?\./, r => r.abort());
 await HP.reload();
 check('a returning player gets a loading screen for a failed download, not the front page', await HP.evaluate(() => document.documentElement.classList.contains('ed-back')) && await until(() => HP.isVisible('.boot')) && !(await HP.isVisible('.home-static')));
 await HP.ctx.close();

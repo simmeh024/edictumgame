@@ -67,7 +67,7 @@ function trOpenLock(n){
   const me=myId(),now=Date.now(),docs=tradeDocs().map(([id,d])=>id===me?[id,n]:[id,d]);
   n.deals=n.deals.filter(x=>{if(!x||x.w!==TR_OPEN)return true;const tk=trOpenTaker(me,x,docs);if(tk==='closed')return false;
     if(tk){x.w=tk.id;if(Array.isArray(n.log)){n.log.unshift({t:now,k:'trade',a:tk.id,b:nameOf(tk.id),d:[x.g,x.r]});n.log=n.log.slice(0,60);}
-      setTimeout(()=>toast(`${nameOf(tk.id)} signed your open offer from the Community Board. The deal is running.`),0);}
+      setTimeout(()=>toastNews(`${nameOf(tk.id)} signed your open offer from the Community Board. The deal is running.`),0);}
     return true;});
 }
 commit=(f=>function(n){try{trOpenLock(n);}catch(e){}return f.apply(this,arguments);})(commit);
@@ -434,7 +434,7 @@ document.addEventListener('click',async e=>{
     form.innerHTML='<p role="status">Thank you, your report has been sent.</p>';BG.list=null;
   }catch(err){status.textContent=err&&err.code==='not_granted'?'You can send one report a minute. Try again in a moment.':'The report could not be sent. Check your connection and try again.';b.disabled=false;}
 });
-function bgVersion(){const s=[...document.scripts].map(x=>x.src||'').find(x=>/\/assets\/game\.[0-9a-f]+\.js/.test(x));return s?s.match(/game\.([0-9a-f]+)\.js/)[1]:'a development copy';}
+function bgVersion(){const s=[...document.scripts].map(x=>x.src||'').find(x=>/\/assets\/game(?:-test)?\.[0-9a-f]+\.js/.test(x));return s?s.match(/game(?:-test)?\.([0-9a-f]+)\.js/)[1]:'a development copy';}
 /* the technical details sent with a report, as [label, value] rows; the form shows them before sending */
 function bgEnv(){
   const n=S.nation,sc=window.screen||{},k=n&&(n.cities||[]).length;

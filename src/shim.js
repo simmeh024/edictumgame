@@ -56,7 +56,7 @@
   var LS_CARRY = 'edictum.carry';        // {from, to, at, k}: a guest's nation carried into account `to` on signing in, until its first save there
   var LS_CK = 'edictum.ck';              // {u, k}: this browser's guest's carry key (carryKey)
   var SS_FLASH = 'edictum.flash';        // a message to show after a reload
-  var MAX_JSON = 700000;                 // a nation's shared half (nations/), as the server takes it (functions/civic.js, saveInput)
+  var MAX_JSON = 3000000;                // a nation's shared half (nations/) before packing, as the server takes it (functions/nationtext.js, NATION_CHARS); packed, the server holds it to 750,000 bytes (docs/nation-size.md)
   var MAX_HALF = 750000;                 // each private half (nationx/, nationp/): the rules' validPrivate, the server's PRIVATE_MAX
   var SPACE_BEAT = 12 * 3600000;         // rewrite an unchanged space document this often while playing
   var SPACE_MIN = 12000;                 // and a changed one at most this often (the rules allow one per 10 s)

@@ -600,7 +600,7 @@ function nwListen(){
     NW.pin=d&&NW_ID.test(d.pin||'')?d.pin:'';
     /* a post published while the game is open: a pop-up, unless the player turned them off in Settings */
     const nw=NW.meta[0];
-    if(was&&nw&&nw.t>top&&nw.t>nwSeenT(S.nation)&&S.view!=='devnews'&&NTF.nws!=='off')toast(`${nw.ip?'Important development news':'New development news'}: “${nw.ti||'a new post'}”. Read it under Other › Development news.`);
+    if(was&&nw&&nw.t>top&&nw.t>nwSeenT(S.nation)&&S.view!=='devnews'&&NTF.nws!=='off')toastNews(`${nw.ip?'Important development news':'New development news'}: “${nw.ti||'a new post'}”. Read it under Other › Development news.`);
     if(was){NW.arc=null;NW.one=null;}
     /* a post published, changed or taken down: the list is out of date, and read again at once on the page */
     if(was){NW.posts=null;NW.err='';if(NW.busy)NW.again=true;if(S.view==='devnews'){nwLoad(false);return;}}

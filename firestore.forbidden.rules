@@ -235,8 +235,8 @@ service cloud.firestore {
           'redoutback', 'windward', 'australice'])
           : get(/databases/$(database)/documents/regionStatus/$(r)).data.enabled != false);
       }
-      // The nation's JSON text is capped well below Firestore's 1 MiB document limit;
-      // src/shim.js refuses anything over 700,000 characters before it gets here.
+      // The nation is capped well below Firestore's 1 MiB document limit: 750,000 characters as text, 750,000 bytes packed
+      // (functions/nationtext.js, NATION_PACKED; docs/nation-size.md).
       // v 1 holds it in j (text); v 2 deflated in z (bytes, functions/nationtext.js), a fifth of the size or less.
       function validNation(d) {
         return d.keys().hasAll(['v', 'reg', 'name', 'updatedAt', 'ts'])

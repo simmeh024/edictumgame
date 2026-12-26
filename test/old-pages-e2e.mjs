@@ -19,7 +19,9 @@ async function quiet(uid) {
 }
 
 /* the older build: this one's script without the Gold Mine and without a word about bv */
-const dir = new URL('../public/assets/', import.meta.url), file = fs.readdirSync(dir).find(f => /^game\.[0-9a-f]+\.js$/.test(f)), now = fs.readFileSync(new URL(file, dir), 'utf8');
+const dir = new URL('../public/assets/', import.meta.url), file = fs.readdirSync(dir).find(f => /^game-test\.[0-9a-f]+\.js$/.test(f)), now = fs.readFileSync(new URL(file, dir), 'utf8');
+/* the number this build's pages save with (game/parts/js/0190-regions-after-load.js), as the server knows it */
+const SAVE_BV = JSON.parse(fs.readFileSync(new URL('../functions/civic-data.json', import.meta.url), 'utf8')).saveBv;
 const id = (now.match(/,bv:([\w$]+),ready:/) || [])[1];
 let cut = 0;
 const older = now.replaceAll(`,bv:${id},`, () => (cut++, ',')).replace(/[\w$]+(?:\.[\w$]+)*\.bv=(?:[\w$]+\([\w$]+\)|[\w$]+)/g, () => (cut++, '0')).replace(/\bgoldmine:\{n:"Gold Mine"/, () => (cut++, 'zzmine:{n:"Gold Mine"'));
@@ -39,7 +41,7 @@ let w = null, s1 = null;
 for (let i = 0; i < 6 && !(w && w.ok); i++) {
   if (i) await sleep(700);
   const s = await doc(uid), f = s.f, rec = s.rec, t = Date.now();
-  rec.bv = 1; rec.updatedAt = t; rec.motto = 'Saved on the new build';
+  rec.bv = SAVE_BV; rec.updatedAt = t; rec.motto = 'Saved on the new build';
   rec.cities[0].b = [...(rec.cities[0].b || []), { k: 'goldmine', s: t - 9e7, d: t - 4e7 }];
   delete f.z; f.v = { integerValue: '1' }; f.j = { stringValue: JSON.stringify(rec) }; f.rev = { integerValue: String(s.rev + 1) }; f.updatedAt = { integerValue: String(t) };
   w = await fetch(`${DOCS}/nations/${uid}`, { method: 'PATCH', headers: { authorization: 'Bearer owner', 'content-type': 'application/json' }, body: JSON.stringify({ fields: f }) });
@@ -54,17 +56,17 @@ await A.ctx.unroute('**/assets/' + file);
 await A.evaluate(() => { window.__oldPage = 1; const n = G.clone(G.S.nation); n.motto = 'Typed on the old page'; G.commit(n); G.PG.saveSoon(); });
 check('the tab may not save, and loads the new build by itself', !!(await until(() => A.evaluate(() => !window.__oldPage && !!(window.G && G.S.nation && G.S.ownIn)).catch(() => false), 40000)));
 const s2 = await doc(uid);
-check('the record still has its Gold Mine, and nothing of the old page', mines(s2.rec) === 1 && s2.rec.motto !== 'Typed on the old page' && s2.rec.bv === 1, JSON.stringify({ rev: [s1.rev, s2.rev], mines: mines(s2.rec), motto: s2.rec.motto, bv: s2.rec.bv }));
+check('the record still has its Gold Mine, and nothing of the old page', mines(s2.rec) === 1 && s2.rec.motto !== 'Typed on the old page' && s2.rec.bv === SAVE_BV, JSON.stringify({ rev: [s1.rev, s2.rev], mines: mines(s2.rec), motto: s2.rec.motto, bv: s2.rec.bv }));
 const page = await A.evaluate(id => ({ mines: G.S.nation.cities.flatMap(c => c.b || []).filter(b => b.k === 'goldmine').length, motto: G.S.nation.motto, bv: G.S.nation.bv, dirty: G.S.nation._dirty,
   kept: (JSON.parse(localStorage.getItem('edictum.unsaved.' + id) || 'null') || { nation: {} }).nation.motto, toast: [...document.querySelectorAll('.toast, .ed-toast, [role="status"]')].map(e => e.textContent).join(' | ').slice(0, 400) }), uid);
-check('the new page has the mine too', page.mines === 1 && page.motto === 'Saved on the new build' && page.bv === 1, JSON.stringify(page));
+check('the new page has the mine too', page.mines === 1 && page.motto === 'Saved on the new build' && page.bv === SAVE_BV, JSON.stringify(page));
 check('what was changed on the old page is kept aside for the account menu', page.kept === 'Typed on the old page', JSON.stringify(page));
 await A.screenshot({ path: OUT + '/old-pages.png' });
 
 /* and the game goes on from there */
 await A.evaluate(() => { const n = G.clone(G.S.nation); n.motto = 'On the new build'; G.commit(n); G.PG.saveSoon(); });
 const s3 = await until(async () => { const s = await doc(uid); return s.rec.motto === 'On the new build' && s; }, 20000);
-check('the new page saves, mine and number with it', !!s3 && mines(s3.rec) === 1 && s3.rec.bv === 1, JSON.stringify(s3 && { rev: s3.rev, bv: s3.rec.bv }));
+check('the new page saves, mine and number with it', !!s3 && mines(s3.rec) === 1 && s3.rec.bv === SAVE_BV, JSON.stringify(s3 && { rev: s3.rev, bv: s3.rec.bv }));
 /* that copy lacks the mine, so the account menu's "Keep this copy instead" does not put it over the newer save */
 check('the set-aside copy cannot be put over the newer save', (await A.evaluate(() => window.__edictum.useUnsaved())) === false && mines((await doc(uid)).rec) === 1);
 await finish();

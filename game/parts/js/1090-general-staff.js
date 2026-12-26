@@ -249,7 +249,7 @@ const ppSealText=(src,e)=>['edictum-people-1',src,e.c,e.t,e.d,(Math.round(num0(e
 const ppSealK=(src,e)=>src+'|'+e.c+'|'+e.t+'|'+e.pp;
 /* a conquest's people as sealed: true while not yet checked (as sealed() does), false once the check failed or with no seal */
 function ppSealed(src,e){
-  if(!S.db)return true;if(typeof e.s3!=='string')return false;
+  if(!S.db||e.ok===1)return true;if(typeof e.s3!=='string')return false;
   const k=ppSealK(src,e),v=PPSV.ok.get(k);if(v===undefined&&!PPSV.want.has(k)){PPSV.want.set(k,{src,e});if(!PPSV.busy){PPSV.busy=true;setTimeout(ppCheck,40);}}
   return v!==false;
 }
