@@ -1793,6 +1793,19 @@
         return s.exists ? s.data() : frOldStaff(id, db).then(function (was) { return was || {}; });
       }, function (e) { throw mapError(e); });
     },
+    /* the same for a list of reports, thirty to a read rather than a read each: {id: the staff's fields}, none for one
+       that has none */
+    staffAll: function (ids) {
+      var out = {}, dbs = new Map(), reads = [], byId = A.fb.firestore.FieldPath.documentId();
+      ids.forEach(function (id) { var db = bugFs(id); if (!dbs.has(db)) dbs.set(db, []); dbs.get(db).push(str(id, 40)); });
+      dbs.forEach(function (list, db) {
+        for (var i = 0; i < list.length; i += 30) reads.push(db.collection('bugStaff').where(byId, 'in', list.slice(i, i + 30)).get());
+      });
+      return Promise.all(reads).then(function (all) {
+        all.forEach(function (qs) { qs.docs.forEach(function (s) { out[s.id] = s.data(); }); });
+        return Promise.all(ids.map(function (id) { return out[id] ? null : frOldStaff(id, bugFs(id)).then(function (was) { if (was) out[id] = was; }); }));
+      }).then(function () { return out; }, function (e) { throw mapError(e); });
+    },
     /* the staff's own fields, merged: only those given change (the bug desk saves the owner, the priority, the
        resolution or the private notes one at a time). own is the staff member's uid. entry, when given, goes on the
        ticket's staff-only log {k: 'n' a private note | 'e' an event, by, x, t}, the newest 300 kept, in the same write. */

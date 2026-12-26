@@ -6,7 +6,7 @@
 // programme, nearest the petition and waiting), and they are public in the game anyway.
 // Pure: it is handed a Firestore instance and a way to list accounts, so the job and the tests can use it as well.
 import { nationText } from './nationtext.js';
-import { isTestAccount } from './db.js';
+import { isTestAccount } from './test-account.js';
 import { rowMore } from './stats-more.js';
 import { rowActs, actSummary, actDay } from './stats-acts.js';
 import { rowResearch, researchSummary } from './stats-research.js';
@@ -136,20 +136,30 @@ export function accountRow(u) {
     google: p.includes('google.com'), microsoft: p.includes('microsoft.com'), email: p.includes('password') && !!u.emailVerified, discord: !!c.dc };
 }
 
-/* everything the page counts, read once: every nation in pages of `page`, every account, the devices that reported
-   in the last day, board posts per region and the daily records. listUsers(max, token) is Auth's listUsers. */
-export async function gather(db, listUsers, { regions = [], now = Date.now(), page = 300, maxAccounts = 50000 } = {}) {
-  const rows = [], accts = [];
-  for (let last = null; ;) {
-    let q = db.collection('nations').limit(page);
-    if (last) q = q.startAfter(last);
-    const qs = await q.get();
-    if (!qs.size) break;
-    const priv = await db.getAll(...qs.docs.map(d => db.doc('nationx/' + d.id)));
-    qs.docs.forEach((d, i) => { const r = nationRow(d.id, d.data(), priv[i].exists ? priv[i].data() : null, now); if (r) rows.push(r); });
-    if (qs.size < page) break;
-    last = qs.docs.at(-1);
-  }
+/* Every nation as its row, in order of its id. The ids are Firebase's random ones (0-9, A-Z, a-z), so CUTS splits them
+   into four about equal runs, read at the same time, each a page of `page` after the other: only 4 pages are in memory
+   at once, whatever the number of nations. */
+const CUTS = ['', 'F', 'V', 'k'];
+async function nationRows(db, now, page) {
+  const runs = await Promise.all(CUTS.map(async (from, i) => {
+    const rows = [], to = CUTS[i + 1];
+    let run = db.collection('nations').orderBy('__name__').limit(page);
+    if (to) run = run.endBefore(to);
+    for (let last = null; ;) {
+      const qs = await (last ? run.startAfter(last) : from ? run.startAt(from) : run).get();
+      if (!qs.size) break;
+      const priv = await db.getAll(...qs.docs.map(d => db.doc('nationx/' + d.id)));
+      qs.docs.forEach((d, k) => { const r = nationRow(d.id, d.data(), priv[k].exists ? priv[k].data() : null, now); if (r) rows.push(r); });
+      if (qs.size < page) break;
+      last = qs.docs.at(-1);
+    }
+    return rows;
+  }));
+  return runs.flat();
+}
+/* every account, a thousand at a time: Auth gives the next page's token only with the page before it */
+async function accountRows(listUsers, maxAccounts) {
+  const accts = [];
   let limited = false;
   for (let token; ;) {
     const res = await listUsers(1000, token);
@@ -161,8 +171,15 @@ export async function gather(db, listUsers, { regions = [], now = Date.now(), pa
     if (!token) break;
     if (accts.length >= maxAccounts) { limited = true; break; }
   }
+  return { accts, limited };
+}
+/* everything the page counts, read once: every nation, every account, the devices that reported in the last day, board
+   posts per region and the daily records, all at the same time (26 December 2026: one after the other before, so the
+   page waited for the sum of them). listUsers(max, token) is Auth's listUsers. */
+export async function gather(db, listUsers, { regions = [], now = Date.now(), page = 200, maxAccounts = 50000 } = {}) {
   const count = q => q.count().get().then(s => s.data().count, () => null), week = new Date(now - 7 * DAY);
-  const [health, posts, finery, days, recruits, news, trail] = await Promise.all([
+  const [rows, { accts, limited }, health, posts, finery, days, recruits, news, trail] = await Promise.all([
+    nationRows(db, now, page), accountRows(listUsers, maxAccounts),
     db.collection('saveHealth').where('t', '>', new Date(now - DAY)).select('uid', 'reg', 'device').limit(5000).get(),
     Promise.all(regions.map(reg => Promise.all([count(db.collection('boards/' + reg + '/posts')), count(db.collection('boards/' + reg + '/posts').where('t', '>', week))]))),
     db.collection('finery').select('reg').get(),

@@ -251,12 +251,12 @@ document.addEventListener('keydown',e=>{
   const to=e.key==='ArrowDown'?L[i+1]:i?L[i-1]:document.getElementById('adm-find');if(to)to.focus();
 });
 /* entering the portal counts afresh, whichever page it opens on: the Overview and Reports always did (adminView), and
-   the portal now opens on the last page used, which may be one that does not count (the menu's figures need it) */
+   the portal now opens on the last page used, which may be one that does not count: there only the menu's own figures */
 go=(f=>function(v){
   const enter=typeof v==='string'&&ADM_VIEWS.includes(v)&&!ADM_VIEWS.includes(S.view);
   if(enter)ADM.seen=0;
   const r=f.apply(this,arguments);
-  if(enter&&!ADM_PAGES.includes(v))setTimeout(()=>{if(S.view===v&&!ADM.seen){admLoad(true);ADM.seen=Date.now();}},0);
+  if(enter&&!ADM_PAGES.includes(v))setTimeout(()=>{if(S.view===v&&!ADM.seen){admMenuLoad();ADM.seen=Date.now();}},0);
   return r;})(go);
 /* choosing a page found starts the next search afresh */
 go=(f=>function(v){if(ADMNAV.q&&v!==S.view&&ADM_NAV_HOME.has(v))ADMNAV.q='';return f.apply(this,arguments);})(go);
