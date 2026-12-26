@@ -200,18 +200,20 @@ test('the preseason, then Season I: every nation is placed again by the group it
   await clockTo(PP.S1 + 2 * H);
   st = await civic(A, { op: 'ppState' });
   assert.equal(st.season, 1); assert.equal(st.ends, Date.UTC(2027, 1, 28), 'a month');
-  assert.equal(st.me.s, 300); assert.equal(st.me.gn, 'Parchment III'); assert.equal(st.me.w, 0); assert.equal(st.me.pl, 0);
+  assert.equal(st.me.s, 450, 'on the longer ladder of Season I'); assert.equal(st.me.ss, 1); assert.equal(st.me.toNext, 150); assert.equal(st.me.gn, 'Parchment III'); assert.equal(st.me.w, 0); assert.equal(st.me.pl, 0);
   assert.deepEqual(st.me.ls, { k: 0, g: 2, s: 700, w: 9, l: 3, d: 1 }, 'how the preseason ended');
-  const L = await ladder(A); assert.equal(L.ss, 1); assert.equal(L.g, 1); assert.equal(L.s, 300);
+  const L = await ladder(A); assert.equal(L.ss, 1); assert.equal(L.g, 1); assert.equal(L.s, 450);
   /* B is still filed under Bronze from the preseason, and starts Season I in Parchment: the matching finds it there. C ended
      the preseason in Parchment, so it starts in Paper and is not met. */
   const r = await civic(A, { op: 'ppPlay', p: [0, 1] });
-  assert.equal(r.match.B.u, B.uid, 'met the nation not seen since the season turned'); assert.equal(r.match.B.s, 300, 'at its Season I place');
+  assert.equal(r.match.B.u, B.uid, 'met the nation not seen since the season turned'); assert.equal(r.match.B.s, 450, 'at its Season I place');
   const LB = await ladder(B); assert.equal(LB.ss, 1); assert.equal(LB.ls.s, 1000); assert.equal(LB.ls.g, 3);
   const r2 = await civic(A, { op: 'ppPlay', p: [0, 1] });
   assert.equal(r2.match.npc, 1, 'B met today and C in Paper: a computer nation');
   const sc = await civic(C, { op: 'ppState' });
   assert.equal(sc.me.gn, 'Paper III'); assert.equal(sc.me.ls.g, 1);
+  /* the staff page: the ladder of the season it is */
+  const { ppHealth } = await import('../functions/parpari.js'), h = await ppHealth(db, { now: PP.S1 + 2 * H }); assert.deepEqual([h.k, h.gs, h.top], [1, 450, 3150]);
 });
 
 test('the Card Studio: a design kept from Vellum, by the highest group ever reached, and shown to the other side and the chat', async () => {
@@ -261,13 +263,13 @@ test('the Season I crates: a save keeps a crate opened, and its pieces, only as 
   const A = await player('Arenaria', { reg: 'meridian' }), B = await player('Spectatrix', { reg: 'meridian' });
   const ALL = PP_CRATES.flatMap(c => c.ids), held = async p => JSON.parse((await db.doc('nations/' + p.uid).get()).get('j'));
   /* A stood in Bronze in a Season I match: its first three crates, and nothing of the rest */
-  await db.doc('ppLadder/' + A.uid).set({ s: 950, g: 3, top: 3, c1: 3, ss: 1 });
+  await db.doc('ppLadder/' + A.uid).set({ s: 1450, g: 3, top: 3, c1: 3, ss: 1 });
   await saveAs(A, 1, { ppc: 127, cz: { u: ['sh-hoplon', ...ALL] } });
   let n = await held(A);
   assert.equal(n.ppc, 7, 'Parchment, Vellum and Bronze');
   assert.deepEqual(n.cz.u, ['sh-hoplon', ...PP_CRATES.slice(0, 3).flatMap(c => c.ids)], 'their pieces, and a Shop piece as it was');
   /* then Gold, in a match: Marble's, Lapis' and Gold's, to open */
-  await db.doc('ppLadder/' + A.uid).set({ gv: 1, c1: 6, g: 6, s: 1850, top: 6 }, { merge: true });
+  await db.doc('ppLadder/' + A.uid).set({ gv: 1, c1: 6, g: 6, s: 2750, top: 6 }, { merge: true });
   await saveAs(A, 2, { ppc: 63, cz: { u: ['sh-hoplon', ...ALL] } });
   n = await held(A);
   assert.equal(n.ppc, 63); assert.equal(n.cz.u.length, 1 + PP_CRATES.slice(0, 6).reduce((k, c) => k + c.ids.length, 0)); assert.ok(!n.cz.u.includes('pn-colosseum'), 'not the Victor’s');
@@ -336,8 +338,8 @@ test('the Club’s reward at a rank-up: a member’s opens with the match, every
   assert.deepEqual((await db.doc('shop/' + O.uid).get()).get('prc'), [20, 0, 0, 0], 'kept in its new form: never twice');
   /* it leaves the Club: what is open stays, and the next season's ranks wait */
   await db.doc('shop/' + M.uid).set({ cr: [{ s: now - DAY, e: now - 1 }] }, { merge: true });
-  await clockTo(PP.S1 + 3 * DAY); await db.doc('ppLadder/' + M.uid).set({ s: 195, hi: 195, g: 0, top: 7, ss: 1, rr: [21, 1, 0, 0] }, { merge: true });
-  for (let i = 0; i < 12; i++) { const r = await civic(M, { op: 'ppPlay', p: [0, 1] }); assert.deepEqual(r.me.ck, [21, 0, 0, 0]); if (r.me.rk[1] >= 2) break; await db.doc('ppLadder/' + M.uid).set({ s: 195 }, { merge: true }); }
+  await clockTo(PP.S1 + 3 * DAY); await db.doc('ppLadder/' + M.uid).set({ s: 295, hi: 295, g: 0, top: 7, ss: 1, rr: [21, 1, 0, 0] }, { merge: true });
+  for (let i = 0; i < 12; i++) { const r = await civic(M, { op: 'ppPlay', p: [0, 1] }); assert.deepEqual(r.me.ck, [21, 0, 0, 0]); if (r.me.rk[1] >= 2) break; await db.doc('ppLadder/' + M.uid).set({ s: 295 }, { merge: true }); }
 });
 
 test('a friendly match opens nothing: a member at the edge of a rank wins friendlies, and neither the rank, its reward nor the Club’s comes; the ranked win after them brings all three', async () => {
@@ -613,7 +615,7 @@ test('the boards, the Regional Cup and its winner, the Hall of Champions: built 
   out = await ppBoardTick(db, { now: s1, regions });
   assert.equal(out.hall, 0);
   const hall = (await db.doc('ppHall/s0').get()).data();
-  assert.equal(hall.top.length, 3); assert.ok([A.uid, B.uid, C.uid].includes(hall.top[0].u));
+  assert.equal(hall.top.length, 3); assert.ok(hall.top.every(x => x.ss === 0), 'their Seals on the preseason’s ladder'); assert.ok([A.uid, B.uid, C.uid].includes(hall.top[0].u));
   assert.deepEqual(Object.keys(hall.rg).sort(), ['frostmarch', 'meridian']); assert.equal(hall.rg.frostmarch.nm, 'Brine');
   assert.deepEqual(hall.us.sort(), [A.uid, B.uid, C.uid].sort());
   const champ = (await lines('pp', 'champ')).sort((a, b) => a.t - b.t);
