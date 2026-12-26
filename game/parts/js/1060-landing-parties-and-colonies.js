@@ -957,7 +957,15 @@ DSP_LOG.lndr={sec:'world',w:7,kick:'War',go:'map',h:['{N} throws back a landing'
 achDef('land','lnd-first','b','First Landfall','Found a colony across the sea with a landing party.',1,x=>aT(x,'lnd'));
 achDef('land','lnd-far','s','The Wide Sea','Found a colony 50 or more hexes by sea from the harbour its landing party sailed from.',1,x=>aT(x,'lnd:far'));
 achDef('land','lnd-three','g','Three Shores','Found three colonies across the sea.',3,x=>aT(x,'lnd'));
-achDef('war','lnd-beach','s','Beachhead','Take land in a hostile landing.',1,x=>aT(x,'lnd:h'));
+/* land taken in a hostile landing, read from the record: a hex of its coast taken in its day ashore, the hexes it was
+   left with, or the beachhead's colony. The tally's lnd:h alone came only once the landing was over (every hex it made
+   for held, three from an Admiralty, or its day gone), and never if the hexes were lost by then (VIT-7FFLR) */
+function lndBeached(n){
+  if(lndCols(n).some(C=>C.hs===1))return true;const L=lndList(n).filter(v=>v.k==='h');if(!L.length)return false;
+  const Q=Array.isArray(n.conq)?n.conq:[];
+  return L.some(v=>v.won>0||Q.some(e=>e&&!e.n&&e.d===v.w&&v.cl.includes(e.c)&&e.t>=v.a&&e.t<=v.a+LND_RULES.hWin));
+}
+achDef('war','lnd-beach','s','Beachhead','Take land in a hostile landing.',1,x=>Math.max(aT(x,'lnd:h'),lndBeached(x.n)?1:0));
 achDef('war','lnd-held','s','Repelled a Landing','See a hostile landing on your coast driven back into the sea.',1,x=>aT(x,'lnd:rep'));
 
 /* ── How to play ── */
