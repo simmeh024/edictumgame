@@ -302,6 +302,10 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `section.step` | How much more each section level of a model costs than the one bought before it | 12% | #815 |
 | `section.units` | All 30 section levels of a model cost: that many units of it at their price, tier I, II, III and on | *set in the portal* | #815 |
 | `section.weak` | The share of its weaknesses (counters below 0) self-defence takes away, level I to V; nothing while unset | *set in the portal* | #815 |
+| `spy.divs` | How far a spy's count of a nation's divisions may be off; no file on its forces while unset | *held back from players* | #853 |
+| `spy.fresh` | How long a spy's file narrows the odds of an attack; not at all while unset | *held back from players* | #853 |
+| `spy.strength` | How far a spy's estimate of its divisions' strength may be off; no file on its forces while unset | *held back from players* | #853 |
+| `spy.week` | Hostile spy missions a nation may send against another player's nation in a week | 2 missions | #853 |
 | `starter.units` | The free starter division of a newly founded base: tier I small-arms units and tanks, in that order | 20, 10 units | #820 |
 | `strength.exp` | The experience factor of each band: Green, Trained, Veteran, Elite, Legendary | 1, 1.05, 1.1, 1.2, 1.3 times | #791 |
 | `strength.morale` | Morale's factor at a base with morale 0 and at one with morale 100 | 0.85, 1.1 times | #791 |

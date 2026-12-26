@@ -33,7 +33,7 @@ async function cpwAsk(id){
   CPW.ask.delete(id);const now=Date.now(),ok=!!(r&&r.ok);
   if(ok){CPW.me=r;CPW.at=now;CPW.head=head;CPW.err=0;}else if(!id){CPW.err=now;setTimeout(()=>cpwAgain(key,now),CPW_AGAIN+500);}
   if(id)CPW.vs.set(id,{at:now,vs:ok&&r.vs||null});
-  if(S.view==='map'){if(id)updateMapPanel();}else if(S.view==='nation'||S.view==='visit'||S.view==='war')render();
+  if(S.view==='map'){if(id)updateMapPanel();}else if(S.view==='nation'||S.view==='visit'||S.view==='war')render();else if(S.view==='intel'&&id&&typeof cspDrawn==='function')cspDrawn();
   return ok?r:null;
 }
 /* the card says a failed answer is asked again shortly, and nothing else may draw the page again meanwhile: ask, unless the

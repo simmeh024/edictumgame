@@ -3,8 +3,9 @@
    A nation's army, its designs and its marches live in documents only that nation can read. Nobody else reads them:
    not another nation, not a moderator, and not an admin's page (the admins' tools read them on the server). The server
    alone writes them and decides what others may see, through one writer (viewOf): today the public summary, with the
-   nation's bases and its Military Power title and nothing about its divisions. The copies for defence-pact members and
-   the spies' files (part 3) are further views of the same writer.
+   nation's bases and its Military Power title and nothing about its divisions, and what a spy brings home (#853,
+   functions/ca-spy.js): how many divisions, how strong and which models, as ranges. The copies for defence-pact members
+   (part 3) are a further view of the same writer.
 
    Where it lives, in the database of whoever calls (functions/db.js: a Forbidden Reach test nation's in the Reach's):
      caForces/{uid}               the army: its divisions and their slots (1b-05 fills it), {v, t, reg, …}
@@ -27,6 +28,7 @@ import { caOn, caParts } from './ca-gate.js';
 import { caCfgLoad } from './ca-config.js';
 import { CAS_COL } from './ca-casus-core.js';
 import { WAR_COL } from './ca-war-core.js';
+import { SPY_MODELS, countRange, strengthRange } from './ca-spy-core.js';
 
 export const CA_FORCES = 'caForces';
 export const CA_PUBLIC = 'caPublic';
@@ -35,8 +37,9 @@ export const FORCES_PART = 'ca1';
    nation's military bases, one document each (functions/ca-bases.js, #797); dph: the builds of new models in their five
    design phases, one document a model (functions/ca-phase.js, #814); dec: the wars it declared that the server let
    start, one document a nation declared on (functions/ca-power.js, #839); ord: its orders for units
-   (functions/ca-order.js, #819) */
-export const FORCE_KINDS = Object.freeze({ des: 'designs', mar: 'marches', bas: 'bases', dph: 'design builds', dec: 'declarations', ord: 'unit orders' });
+   (functions/ca-order.js, #819); spy: what its agents know of other nations and when it sent them out, one document a nation
+   spied on (functions/ca-spy.js, #853) */
+export const FORCE_KINDS = Object.freeze({ des: 'designs', mar: 'marches', bas: 'bases', dph: 'design builds', dec: 'declarations', ord: 'unit orders', spy: 'files on other nations' });
 /* the Military Power titles, lowest first. They are the same for everyone, so rankings compare like with like
    (decision 20): never per region, never from the config. Their thresholds are the config's power.titles */
 export const CA_TITLES = Object.freeze([
@@ -50,9 +53,10 @@ export const CA_TITLES = Object.freeze([
 export const TITLE_CFG = 'power.titles';
 export const MAX_BASES = 12;
 /* what each view may hold. One writer for every copy of a nation's forces that someone else reads: the public summary
-   now; a defence-pact member's copy and a spy's file in part 3 */
+   and a spy's file (#853) now; a defence-pact member's copy in part 3 */
 export const CA_VIEWS = Object.freeze({
   public: Object.freeze({ fields: Object.freeze(['bases', 'title', 'sf', 'bl', 'wn', 'ag']), n: 'everyone' }),
+  spy: Object.freeze({ fields: Object.freeze(['dv', 'st', 'md']), n: 'the nation whose agents read it' }),
 });
 
 const ID = /^[A-Za-z0-9_-]{1,40}$/;
@@ -82,7 +86,7 @@ function baseOf(b) {
 }
 /* the writer: what a view may hold of a nation's forces, from what the server knows (src: {bases, power, …}). Only the
    view's fields are made, each from its own rule: nothing else of src is ever copied */
-export function viewOf(level, src, { titles } = {}) {
+export function viewOf(level, src, { titles, blur } = {}) {
   const V = Object.prototype.hasOwnProperty.call(CA_VIEWS, level) ? CA_VIEWS[level] : null;
   if (!V) throw new HttpsError('internal', 'No such view of a nation’s forces.', { code: 'ca_view' });
   const s = src && typeof src === 'object' ? src : {}, out = {};
@@ -100,6 +104,14 @@ export function viewOf(level, src, { titles } = {}) {
   if (V.fields.includes('wn') && timeOk(s.wn)) out.wn = s.wn;
   /* until when a war it began without a casus belli counts against its reputation (functions/ca-undeclared.js, #843) */
   if (V.fields.includes('ag') && timeOk(s.ag)) out.ag = s.ag;
+  /* a spy's file (functions/ca-spy.js): how many divisions it has and how strong they are together, each only as a range
+     (blur: the ranges' widths and, by at, where this nation's ladder starts), and the names of their models */
+  if (V.fields.includes('dv')) {
+    if (!blur || !Number.isInteger(s.divisions) || s.divisions < 0 || !fin(s.strength) || s.strength < 0) throw new HttpsError('internal', 'A spy’s file needs its ranges.', { code: 'ca_view' });
+    out.dv = countRange(s.divisions, blur.divs, blur.at('divs'));
+    out.st = strengthRange(s.strength, blur.strength, blur.at('strength'));
+    out.md = (Array.isArray(s.models) ? s.models : []).filter(idOk).slice(0, SPY_MODELS);
+  }
   return out;
 }
 /* what a summary written again keeps of the one before it (snap: the document as it was, or none): its title, the end of
