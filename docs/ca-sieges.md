@@ -25,6 +25,7 @@ Code:
 | `siege.rest` | *set in the portal* | hours the divisions that were in a fallen base win no readiness back. None while it is unset |
 | `siege.rebuild` | 0.5 | what rebuilding a ruin costs, as a share of a new base's price |
 
+The odds a player sees before an attack ([ca-odds.md](ca-odds.md)) count `siege.fort` too, from the base's public level.
 `siege.fort` and `siege.rest` never hold a battle up. Whatever shortens a siege later (heavy artillery, #874) never takes it
 below 0.6 of its hours (`SIEGE_LEAST`).
 
