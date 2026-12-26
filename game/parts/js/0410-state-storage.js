@@ -240,6 +240,7 @@ function actList(n,op){
   else{let i=arr.length;while(i>0&&num0(arr[i-1]&&arr[i-1].t)>t)i--;arr.splice(i,0,x);if(arr.length>ACT_LAST[k])arr.splice(0,arr.length-ACT_LAST[k]);}
   return true;
 }
+const actStarts=op=>op.o===undefined&&Array.isArray(op.v)&&op.v.length>0;
 /* one change of an action applied to n; false when it no longer fits there (a clash): the other save changed the same
    value, already holds what this adds, no longer holds what this removes or edits, or lacks where it goes */
 function actApply(n,op){
@@ -255,8 +256,8 @@ function actApply(n,op){
     arr.push(actClone(op.add));return true;}
   const last=op.p[op.p.length-1],par=actAt(n,op.p.slice(0,-1));
   if(par==null||typeof par!=='object')return false;
-  /* a list this started and the other save has as well: its entries join the others */
-  if(op.o===undefined&&Array.isArray(op.v)&&!actPlain(last)&&Array.isArray(par[last])){for(const x of op.v)if(!par[last].some(y=>actSame(x,y)))par[last].push(actClone(x));return true;}
+  /* a list this started and the other save has as well: its entries join the others, unless one is there already */
+  if(actStarts(op)&&!actPlain(last)&&Array.isArray(par[last])){if(op.v.some(x=>par[last].some(y=>actSame(x,y))))return false;par[last].push(...actClone(op.v));return true;}
   if(actKey(actAt(n,op.p))!==actKey(op.o))return false;
   if(actPlain(last)){if(!Array.isArray(par))return false;const i=par.findIndex(x=>x&&x.id===last.id);if(i<0)return false;if(op.d)par.splice(i,1);else par[i]=actClone(op.v);return true;}
   if(op.d)delete par[last];else par[last]=actClone(op.v);
@@ -269,10 +270,17 @@ function actHas(n,op){
   const v=actAt(n,op.p);
   if(op.add!==undefined)return Array.isArray(v)&&(op.id&&!ACT_LAST[op.p[0]]?v.some(x=>x&&x.id===op.add.id):v.some(x=>actSame(x,op.add)));
   if(op.del)return Array.isArray(v)&&!(op.del.id!==undefined?v.some(x=>x&&x.id===op.del.id):v.some(x=>actKey(x)===op.del.k));
+  if(actStarts(op)&&Array.isArray(v))return op.v.every(x=>v.some(y=>actSame(x,y)));
   return op.d?v===undefined:actKey(v)===actKey(op.v);
 }
 function actIn(n,a){const e=actEdict(a);if(e)return (n.answered||[]).some(x=>x&&x.id===e.id&&x.t===e.t);
-  const adds=a.ops.filter(op=>op.add!==undefined),l=adds.length?adds:a.ops;return l.length>0&&l.every(op=>actHas(n,op));}
+  const adds=a.ops.filter(op=>op.add!==undefined||actStarts(op)),l=adds.length?adds:a.ops;return l.length>0&&l.every(op=>actHas(n,op));}
+/* whether that proves nothing: the action was paid for, yet left numbers alone (an exchange on the nation market: the day's
+   total and its tallies), and the other device can have reached the same ones by another action of its own, at its own
+   price. An entry added or taken away, or a time to the millisecond, is the action's own. Such a one is not done again,
+   for it may be in, and counts as a clash, so that the copy is kept and the player told. */
+const actNum=(v,own)=>typeof v==='number'?!own||v>1e12&&v%60000!==0:!!v&&typeof v==='object'&&Object.values(v).some(x=>actNum(x,own));
+const actTwin=a=>!!a.ds&&a.ops.some(op=>actNum(op.v))&&!a.ops.some(op=>op.add!==undefined||op.del||op.d||actStarts(op)||actNum(op.v,true));
 /* An answered edict (or a vetoed one) touches what every other one does: the count of decisions, the nation's figures, the
    lists of edicts seen. Held to the values it left, one answered here was a clash with any answered on the other device,
    and lost. It is replayed as it was answered: the desk is brought up to that moment (syncInbox draws what would have come),
@@ -339,7 +347,7 @@ function rebaseActs(remote){
   let cur=m;
   try{
     for(const a of ownActs){
-      if(actIn(cur,a))continue;
+      if(actIn(cur,a)){if(actTwin(a))clash++;continue;}
       /* resources alone, sent in a save that may have landed: nothing tells whether they are in */
       if(!a.ops.length&&sentLog.some(x=>x.c>=a.c)){clash++;continue;}
       const e=actEdict(a),t=e?edictReplay(cur,a,e):clone(cur);let ok=e?!!t:a.ops.every(op=>actApply(t,op));

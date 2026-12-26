@@ -256,3 +256,34 @@ test('a log entry made on each device is kept from both, though the log was full
   const o = desk({ _rev: 4, updatedAt: 9000 }); o.log = [{ t: 160, k: 'theirs' }, ...o.log].slice(0, 60);
   const r = g.rebase(o); assert.equal(r.clash, 0); assert.deepEqual(r.n.log.slice(0, 2).map(x => x.k), ['theirs', 'mine']); assert.equal(r.n.log.length, 60);
 });
+
+/* The same values can come from two different actions (review of the change of 26 Dec 2026): an exchange on the nation
+   market leaves the day's total and its tallies, no time and no entry */
+const market = more => ({ ...base(), founded: 5, _rev: 3, mkt: { d: 9, q: 10 }, tly: { mkt: 1 }, stock: { goods: 100, food: 50, iron: 40 }, ...more });
+const exchange = (n, give) => { n.mkt = { d: 9, q: n.mkt.q + 20 }; n.tly = { mkt: n.tly.mkt + 1 }; n.stock[give] -= 20; n.stock.food += 10; };
+
+test('an exchange on each device for the same amount: never dropped without a word, nor paid twice', () => {
+  const store = storage(), g = make(store); g.S.nation = market(); at(g, n => exchange(n, 'goods'));
+  const other = market({ _rev: 4, updatedAt: 9000 }); exchange(other, 'iron');
+  assert.equal(g.rebase(other), null, 'kept as a copy, and said');
+  at(g, n => { n.motto = 'And this'; }); g.sent(); /* sent and refused, as in an ordinary conflict */
+  const r = g.rebase(other);
+  assert.equal(r.clash, 1); assert.equal(r.n.motto, 'And this'); assert.deepEqual([r.n.stock.goods, r.n.stock.iron, r.n.stock.food, r.n.mkt.q], [100, 20, 60, 30], 'the other device’s exchange stands alone');
+});
+
+test('a paid action known by an entry or a time of its own is simply in, though a number changed with it', () => {
+  const T = Date.UTC(2026, 11, 26, 9) + 123, start = () => market({ spare: ['urn', 'mask'], lvl: { mill: { n: 1 } } });
+  for (const f of [n => { n.lvl.mill = { n: 2, s: T }; n.stock.goods -= 20; }, n => { n.spare = ['mask']; n.tly = { mkt: 1, sold: 1 }; n.stock.goods += 5; }]) {
+    const g = make(); g.S.nation = start(); at(g, f); at(g, n => { n.mayor = 'Ada'; });
+    const other = { ...start(), _rev: 5, updatedAt: 9000, motto: 'On top' }; f(other);
+    const r = g.rebase(other); assert.equal(r.clash, 0); assert.equal(r.acts, 1); assert.equal(r.n.mayor, 'Ada'); assert.deepEqual({ ...r.n.stock }, { ...other.stock });
+  }
+});
+
+test('a list started on both devices: different entries join, the same one is not paid twice', () => {
+  const g = make(); g.S.nation = market(); at(g, n => { n.kits = ['tent']; n.stock.goods -= 20; });
+  const other = list => ({ ...market({ _rev: 4, updatedAt: 9000 }), kits: list, stock: { goods: 80, food: 50, iron: 40 } });
+  const r = g.rebase(other(['lamp'])); assert.deepEqual(r.n.kits, ['lamp', 'tent']); assert.equal(r.n.stock.goods, 60);
+  at(g, n => { n.motto = 'After it'; });
+  const s = g.rebase(other(['lamp', 'tent'])); assert.equal(s.clash, 0); assert.deepEqual(s.n.kits, ['lamp', 'tent']); assert.equal(s.n.stock.goods, 80); assert.equal(s.n.motto, 'After it');
+});
