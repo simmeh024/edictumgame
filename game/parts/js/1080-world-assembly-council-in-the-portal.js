@@ -142,7 +142,7 @@ function mprFitBar(){
   if(MPR.fitW!==window.innerWidth){MPR.fitW=window.innerWidth;if(MPR.fold){MPR.fold=0;redo();}}
   for(let i=0;i<MPR_FOLD.length&&bar&&bar.scrollWidth>bar.clientWidth+1;i++){MPR.fold=(MPR.fold||0)+1;redo();}
 }
-try{document.fonts&&document.fonts.ready.then(()=>{MPR.fitW=0;mprFitBar();});}catch(e){}
+try{fontsIn(()=>{MPR.fitW=0;mprFitBar();});}catch(e){}
 function mprModeBar(){
   const n=S.nation,tools=pgAvailable(n,'map'),cur=mprMode(),cr=landCredits(n),W=mprWar();
   let land=false;try{land=lndHarbours(n).length>0||lndCols(n).length>0||lndList(n).length>0;}catch(e){}
