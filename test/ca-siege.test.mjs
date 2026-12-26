@@ -243,6 +243,18 @@ test('a base that goes with its nation: the siege is over, its besiegers go home
   const m = mar(db, id); assert.deepEqual([m.st, m.sg, m.cs, m.se.how, hold(db), battles(db).length], ['back', null, false, 'peace', undefined, 1]);
 });
 
+test('the odds shown before an attack count the base’s own defence at both ends, as the battle does (#826)', async () => {
+  const O = await import('../functions/ca-odds.js'), K2 = FT.fightCfg(VALS), where = FT.groundAt(REG, HEX), side = { where, sea: false, mountainTroops: false, C: K2 };
+  const army = n => [{ branch: 'tanks', tier: 1, count: n, sections: 0, exp: 1, morale: 1, i: 0, m: TANK, mk: 1 }];
+  const foe = (hex, lv) => O.foeKnown({ rec: {}, na: 1, shown: true, sum: { title: 'regional', bases: [{ hex, lv }] }, to: HEX, cols: M.cols, C: K2, titles: VALS['power.titles'] });
+  assert.deepEqual([foe(HEX, 3).fort, foe(HEX, 5).fort, foe(NEXT, 3).fort], [0.3, 0.5, 0]);
+  /* 60 tanks for the best end, 900 for the worst: neither at the lowest or the highest chance there is */
+  const odds = (n, hex) => O.oddsOf({ ...side, units: army(n), foe: foe(hex, 3), out: false, su: 0 }), on = { hi: odds(60, HEX).hi, lo: odds(900, HEX).lo }, off = { hi: odds(60, NEXT).hi, lo: odds(900, NEXT).lo };
+  assert.ok(on.hi.p < off.hi.p && on.lo.p < off.lo.p, JSON.stringify([on.lo.p, off.lo.p, on.hi.p, off.hi.p]));
+  const b = FT.fightOut({ ...side, A: { divs: { e: { units: army(60) } } }, D: { divs: {} }, div: 'e', cands: [], guard: FT.guardUnits(1, K2.guard, K2.str), surprise: 0, fort: 0.3, roll: 1 });
+  assert.ok(Math.abs(b.p - on.hi.p) < 1e-9, 'with only the Home Guard there, the battle is the best end itself');
+});
+
 /* B: b1 besieged with two divisions inside, one away, a reserve, an order and a refit; b2 near with one place, b3 further with none */
 const FULL = {
   lv: 2, b1: { bb: { office: { lv: 1 }, heavy: { lv: 2 } }, bu: { k: 'office', lv: 2, at: 0, end: NOW * 2, pay: 'cbCCCCCCCCCC' } }, units: { [RIFLE]: 200, [TANK]: 40 },
