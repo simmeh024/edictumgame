@@ -314,11 +314,18 @@ function mpCutShape(T,hi,cells,extra,jump){
 /* the shape of the land as it stands is kept with the territory it was read from: it changes only with the land (a new
    territory) or a bridge or sea tunnel opening or closing (jump). The cities and the economy are worked out again at
    every save in the region, and the gaps, the dearest part of it, came out the same each time (24 Dec 2026) */
-const mpCutShapes=new WeakMap();
+const mpCutShapes=new WeakMap(),mpCutLast=new Map();
 function mpCutShapeOf(T,hi,CS,cells){
   const jump=mpCutJumps(T,hi,CS);let k='';for(const [a,l] of jump)k+=a+'>'+l+';';
   let m=mpCutShapes.get(T);if(!m)mpCutShapes.set(T,m=new Map());
-  let g=m.get(hi);if(!g||g.k!==k||g.cells!==cells)m.set(hi,g={k,cells,v:mpCutShape(T,hi,cells,null,jump)});
+  let g=m.get(hi);
+  if(!g||g.k!==k||g.cells!==cells){
+    /* a new territory: a nation whose land, capital and crossings are as they were last time keeps its shape (the gap
+       counts hexes, whoever holds them), so only a nation whose land changed is worked out (25 Dec 2026) */
+    const {id,cap}=T.list[hi],o=mpCutLast.get(id);
+    g=o&&o.k===k&&o.cap===cap&&o.cells.length===cells.length&&o.cells.every((c,i)=>c===cells[i])?{...o,cells}:{k,cap,cells,v:mpCutShape(T,hi,cells,null,jump)};
+    m.set(hi,g);mpCutLast.set(id,g);
+  }
   return g.v;
 }
 /* the nation's cut-off places, each with its gap, its cities and what it takes a day. cells is every land hex it

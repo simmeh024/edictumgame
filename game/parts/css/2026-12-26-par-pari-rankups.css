@@ -115,8 +115,8 @@
 /* drawn when they come near the window (0010-layout.css says how it works), some 2,400 of the page's 3,100 elements; until
    then each keeps about its own height, so the page does not move as they are */
 @supports (content-visibility:auto) and (overflow-clip-margin:1px){
-  .pru-road{content-visibility:auto;contain-intrinsic-size:auto 1085px}.prc-crates{content-visibility:auto;contain-intrinsic-size:auto 362px}
-  @media (max-width:640px){.pru-road{contain-intrinsic-size:auto 1724px}.prc-crates{contain-intrinsic-size:auto 573px}}
+  .pru-road{content-visibility:auto;contain-intrinsic-size:auto 1085px}.prc-crates{content-visibility:auto;contain-intrinsic-size:auto 377px}
+  @media (max-width:640px){.pru-road{contain-intrinsic-size:auto 1724px}.prc-crates{contain-intrinsic-size:auto 770px}}
   html.cv-full :is(.pru-road,.prc-crates){content-visibility:visible}
 }
 .pru-road{margin:18px 0;border:1px solid var(--rule);border-radius:16px;overflow:hidden;background:var(--sheet-2,var(--sheet))}

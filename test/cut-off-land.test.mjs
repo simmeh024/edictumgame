@@ -232,3 +232,12 @@ test('the kept shape follows the land and the bridges: a bridge that opens or go
   const a = ctx.mpCutPlaces(T, 0, CS, cells, null)[0]; CS.all.push({ c: a.cells[0], hi: 0, active: true, done: ['harbour'], nm: 'New' });
   assert.equal(ctx.mpCutPlaces(T, 0, CS, cells, null).find(p => p.own.has(a.cells[0])).harbour, true, 'its cities and its bill are worked out each time');
 });
+test('a new land map keeps the shape of a nation whose land, capital and crossings stayed the same, and works out any other again', () => {
+  const W = world(), { ctx, T, CS, n } = W, f = ctx.mpCutShape; let k = 0; ctx.mpCutShape = (...a) => { k++; return f(...a); };
+  const again = (x = {}) => { const t = { ...T, owner: T.owner.slice(), ...x }, at = k, p = ctx.mpCutPlaces(t, 0, CS, ctx.mpCutLand(t)[0], null); return [k - at, JSON.stringify(p.map(q => [q.cells.length, q.gap, q.tot]))]; };
+  const first = again()[1]; assert.deepEqual(again(), [0, first], 'the same land'); assert.deepEqual(again({ list: [{ ...T.list[0] }] }), [0, first], 'a new record, the same land');
+  const o = T.owner.slice(); o[FAR[0]] = -1; o[MAP.T.indexOf(0)] = 1; assert.equal(again({ owner: o })[0], 1, 'a hex less'); assert.deepEqual(again(), [1, first], 'and back');
+  const swap = T.owner.slice(); swap[SOUTH[0]] = -1; const a = again({ owner: swap }); const other = T.owner.slice(); other[ISLE[0]] = -1; const b = again({ owner: other }); assert.equal(b[0], 1, 'as many hexes, but others'); assert.notEqual(a[1], b[1]);
+  again(); assert.equal(again({ list: [{ ...T.list[0], cap: ISLE[1] }] })[0], 1, 'another capital');
+  again(); n.infra = [route('bridge', wetPath(at(4, 7), ISLET[0]))]; const c = again(); assert.equal(c[0], 1, 'a bridge opened'); assert.notEqual(c[1], first);
+});
