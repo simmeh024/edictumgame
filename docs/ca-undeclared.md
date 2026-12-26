@@ -96,7 +96,7 @@ when on it (`sn`, in ms), and `marchSeen` reads it.
 
 ## On the page
 
-- **The warning**, as above. `cundAsk(id)` is the one way in; the map will use it when a march is sent from there (#826).
+- **The warning**, as above. `cundAsk(id)` is the one way in; the map uses it too, from the list of divisions for a hex ([ca-odds.md](ca-odds.md), #826).
 - **The war box and the war office** count down to the first attack, on both sides.
 - **The nation attacked** gets a pop-up once on each device, with what it can do at once; a notice, a push message, and a
   letter if its player takes war letters (`undecl`).
@@ -106,7 +106,7 @@ when on it (`sn`, in ms), and `marchSeen` reads it.
 
 ## Not in it
 
-An Assembly censure (idea 328); sending a march from the map (#826); the warning ladder (#856 to #859).
+An Assembly censure (idea 328); the warning ladder (#856 to #859).
 
 ## Tests
 
