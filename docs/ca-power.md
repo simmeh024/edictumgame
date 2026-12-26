@@ -90,7 +90,7 @@ The attacks, landings and sieges of today's wars are not changed.
 - **Declaring** waits for the server's word. Should the save still be refused, the war is taken back out of the record
   (`cpwRefused`), and the rest of the save goes again.
 
-`civic({op: 'caPower', d?})` → `{ok, power, title, sf, vs?: {out, in}}`: `out` why this nation may not start a war with
+`civic({op: 'caPower', d?})` → `{ok, power, title, sf, vs?: {out, in, spy}}`: `spy` why it may send no hostile spy mission there (the power gap alone, `gapWhy`, [ca-spies.md](ca-spies.md)), `out` why this nation may not start a war with
 `d`, `in` why `d` may not start one with it, each `{why: '' | code, say?, until?}`. Thirty at once, then one every three
 seconds. Refusals: `ca_pow_bad`, `ca_pow_gone`, `ca_pow_nation`, and `ca_off` where the part is off.
 

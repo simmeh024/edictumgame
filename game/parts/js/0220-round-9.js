@@ -957,7 +957,7 @@ function ibGather(n,x,now){
 function iflClean(f){
   if(!f||typeof f!=='object')return null;const num=v=>typeof v==='number'&&isFinite(v),str=(v,m)=>typeof v==='string'?v.replace(/[\u0000-\u001f]/g,'').slice(0,m):'';
   if(!num(f.t))return null;const o={t:f.t,nm:str(f.nm,40)};
-  const a=f.a;if(a&&num(a.t))o.a={b:num(a.b)?Math.max(0,Math.round(a.b)):0,rd:num(a.rd)?a.rd:null,mx:num(a.mx)?a.mx:6,dp:num(a.dp)?a.dp:0,al:str(a.al,40),w:num(a.w)?a.w:0,t:a.t};
+  const a=f.a;if(a&&num(a.t))o.a={b:num(a.b)?Math.max(0,Math.round(a.b)):null,rd:num(a.rd)?a.rd:null,mx:num(a.mx)?a.mx:6,dp:num(a.dp)?a.dp:0,al:str(a.al,40),w:num(a.w)?a.w:0,t:a.t};
   const s=f.s;if(s&&num(s.t)&&Array.isArray(s.v)&&s.v.length===RES.length&&s.v.every(num)){o.s={v:s.v.map(v=>clamp(Math.round(v),0,1e7)),t:s.t};if(s.sd===1)o.s.sd=1;}
   const c=f.c;if(c&&num(c.t)){o.c={t:c.t};if(Array.isArray(c.m))o.c.m=c.m.filter(x=>Array.isArray(x)&&PF[x[0]]).slice(0,10).map(x=>[x[0],str(x[1],40),num(x[2])?clamp(Math.round(x[2]),0,100):null]);
     if(c.gs)o.c.gs=str(c.gs,200);if(c.mn)o.c.mn=str(c.mn,40);if(PF[c.pm])o.c.pm=c.pm;if(num(c.gt))o.c.gt=c.gt;}
@@ -1147,7 +1147,7 @@ function ibOpsTab(n,now){
   let odds='',launch='',why='';
   if(k==='w'){
     const sp=sel?spyParts(n,sel.n,ag):[],mod=sp.reduce((s,p)=>s+p[1],0),sh=S.spyRolling?null:S.spyShow,dv=S.spyRolling?'…':sh?sh.r:null,dc=S.spyRolling?'rolling':sh?(sh.r===20?'crit-hi':sh.r===1?'crit-lo':''):'',a2=agents(n,now);
-    why=!sel?'Choose a target.':!ag?(a2.next?`No agent is ready. The next one is free in ${fmtDur(a2.next)}.`:'Every agent is on home duty. Call one back on the roster.'):'';
+    why=!sel?'Choose a target.':!ag?(a2.next?`No agent is ready. The next one is free in ${fmtDur(a2.next)}.`:'Every agent is on home duty. Call one back on the roster.'):typeof cspBlock==='function'?cspBlock(n,sel,'w',now):'';
     odds=`<div class="ib-die">${dieHTML(dv,dc)}<p class="hint">Your agent rolls a d20${mod?` ${mod>0?'+':'−'} ${Math.abs(mod)}`:''}${sp.length?`: ${esc(sp.map(p=>`${p[1]>0?'+':'−'}${Math.abs(p[1])} ${p[0]}`).join(', '))}`:''}. A natural 1 is always caught and a natural 20 always succeeds. It costs nothing but the agent’s time.</p></div><ol class="odds">${INTEL_TABLE.map(([r,l,q])=>`<li class="${sh&&sh.k===q?'hit':''}"><b>${r}</b><span>${l}</span></li>`).join('')}</ol>`;
     launch=`<button class="btn" data-act="ib-mil"${why||S.spyRolling?' disabled':''}>Roll the die</button>`;
   }else if(asm){
@@ -1161,7 +1161,7 @@ function ibOpsTab(n,now){
   }else{why=cvBlock(n,null,k,now);launch='<button class="btn" data-act="cv-launch" disabled>Launch the operation</button>';}
   const shown=(n.cov||[]).find(o=>o.id===S.cvShow);
   const res=k==='w'?(S.spyRolling?'<p class="muted">Your agent slips across the border…</p>':S.spyShow?reportHTML(S.spyShow):''):(shown?cvReport(shown,true):'');
-  const plan=`<section class="dip-sec"><h2 class="h2">Plan an operation</h2><div class="spy-card cv-card ib-plan">${rvH}${tgH}${heatH}${kindsH}${chips}${jH}<p class="cv-fx">${esc(fx)}</p>${odds}
+  const plan=`<section class="dip-sec"><h2 class="h2">Plan an operation</h2><div class="spy-card cv-card ib-plan">${rvH}${tgH}${heatH}${kindsH}${chips}${jH}<p class="cv-fx">${esc(fx)}</p>${sel&&typeof cspLine==='function'?cspLine(n,sel,k,now):''}${odds}
     ${S.cvMsg?`<p class="war-msg" style="margin-top:12px">${esc(S.cvMsg)}</p>`:''}<div class="row ib-go" style="margin-top:14px">${launch}</div>${why&&!S.cvMsg?`<p class="hint" style="margin-top:8px">${esc(why)}</p>`:''}
     <div id="cv-result" aria-live="polite" style="margin-top:16px">${res}</div></div></section>`;
   const board=ibBoard(n,now,sel);
@@ -1246,7 +1246,7 @@ function ibFilesTab(n,now){
 function ibFileDetail(n,id,now){
   const f=ibFile(n,id),x=findNation(id),nm=x?x.n.name:f.nm||'A nation',none='<p class="muted">Nothing on file.</p>';
   const sec=(h,t,body)=>`<div class="ib-fs"><h3 class="lbl-h">${h}${t?`<span class="ib-age">${esc(rel(t))}</span>`:''}</h3>${body}</div>`;
-  const a=f.a?`<dl class="mp-dl"><div><dt>Army</dt><dd>${f.a.b.toLocaleString('en-US')} ${f.a.b===1?'brigade':'brigades'}</dd></div>${f.a.rd!=null?`<div><dt>Readiness</dt><dd>${f.a.rd} of ${f.a.mx}</dd></div>`:''}<div><dt>Defence spending</dt><dd>${f.a.dp}% of the budget</dd></div><div><dt>Alliance</dt><dd>${esc(f.a.al||'None')}</dd></div><div><dt>Wars</dt><dd>${f.a.w}</dd></div></dl>`:none;
+  const a=f.a?`<dl class="mp-dl">${f.a.b!=null?`<div><dt>Army</dt><dd>${f.a.b.toLocaleString('en-US')} ${f.a.b===1?'brigade':'brigades'}</dd></div>`:''}${f.a.rd!=null?`<div><dt>Readiness</dt><dd>${f.a.rd} of ${f.a.mx}</dd></div>`:''}<div><dt>Defence spending</dt><dd>${f.a.dp}% of the budget</dd></div><div><dt>Alliance</dt><dd>${esc(f.a.al||'None')}</dd></div><div><dt>Wars</dt><dd>${f.a.w}</dd></div></dl>`:none;
   const s=f.s?`<dl class="mp-dl">${RES.map((q,i)=>`<div><dt>${RES_INFO[q][0]}</dt><dd>${(f.s.v[i]||0).toLocaleString('en-US')}</dd></div>`).join('')}</dl>${f.s.sd?'<p class="hint">Their spare output a day: computer nations keep no stockpile.</p>':''}`:none;
   const c=f.c&&(f.c.m||f.c.gs)?`${f.c.m?`<ul class="ib-cab">${f.c.m.map(([k,mn,lo])=>`<li><span>${esc(PF[k]?cap1(PF[k][2]):k)}</span><b>${esc(mn)}</b>${lo!=null?`<span class="ib-lo${lo<40?' low':''}">loyalty ${lo}</span>`:''}</li>`).join('')}</ul>`:''}${f.c.gs?`<p class="cv-gossip">“${esc(f.c.gs)}”</p><p class="hint">From ${esc(f.c.mn||'a minister')}, ${esc(rel(f.c.gt||f.c.t))}.</p>`:''}`:none;
   const d=f.d?(f.d.n?`<p>${f.d.n} ${f.d.n===1?'trade deal':'trade deals'}${f.d.p.length?`, with ${esc(list(f.d.p))}`:''}.</p>`:'<p>No trade deals.</p>'):none;

@@ -276,9 +276,10 @@ test('caPower: the nation’s own index and title, and why neither, either or bo
   assert.deepEqual(await ask(db), { ok: true, power: 155, title: 'standing', sf: 0 });
   assert.equal(get(db, 'caPublic/nA').title, 'standing', 'its title written on the way');
   const v = (await ask(db, 'nB')).vs;
-  assert.deepEqual(v, { out: { why: 'power', say: 'Brask is too small to attack: your armed forces are 3 times as strong as its own, or more.' }, in: { why: 'people', say: 'Brask cannot attack you: it has 3 times your people, or more.' } });
+  assert.deepEqual(v, { out: { why: 'power', say: 'Brask is too small to attack: your armed forces are 3 times as strong as its own, or more.' }, in: { why: 'people', say: 'Brask cannot attack you: it has 3 times your people, or more.' },
+    spy: { why: 'power', say: 'Brask is too small for hostile missions: your armed forces are 3 times as strong as its own, or more. Gathering intelligence is still possible.' } });
   assert.ok(!/"power":(?!155)/.test(JSON.stringify(await ask(db, 'nB'))), 'never the other one’s index');
-  assert.deepEqual((await ask(world(), 'nB')).vs, { out: { why: '' }, in: { why: '' } });
+  assert.deepEqual((await ask(world(), 'nB')).vs, { out: { why: '' }, in: { why: '' }, spy: { why: '' } });
   const nw = (await ask(world({ a: { pub: { sf: NOW + 5 } } }), 'nB'));
   assert.deepEqual([nw.sf, nw.vs.out.why, nw.vs.out.until, nw.vs.in], [NOW + 5, 'newMe', NOW + 5, { why: 'new', until: NOW + 5, say: 'Brask cannot attack you: your nation is new.' }]);
   await assert.rejects(ask(world(), 'nZ'), e => code(e) === 'ca_pow_gone');
