@@ -54,7 +54,7 @@
 .cdb-lv{min-width:104px;color:var(--ink-2);font-size:13.5px}
 .btn.cdb-up{min-width:128px;min-height:44px}.cdb-full{width:128px}.cdb-next{margin:10px 0 12px}.cdb-next p{margin:0 0 4px}
 .cdb-th{display:block;width:100%;height:auto;margin:0 0 5px;border-radius:4px;background:#173a63}.cdb-th.cak-pt{background:var(--k-sky)}
-.cdb-tx{fill:#e8f1fb}.cak-pt .cdb-tx{fill:var(--k-ink)}
+.cdb-tx{fill:#e8f1fb}.cak-pt .cdb-tx{fill:#fdf8e8;paint-order:stroke;stroke:rgb(10 22 22/.5);stroke-width:2.2px;stroke-linejoin:round}
 .cdb-run{margin:8px 0 0;font-variant-numeric:tabular-nums}.cdb-act{margin:8px 0 0}.cdb-act .hint{margin:0 0 8px}
 .cdb-fin{margin:10px 0 0}.cdb-fin .lbl{display:block;margin:0 0 4px}.cdb-finrow{display:flex;flex-wrap:wrap;gap:8px}
 .cdb-finrow .input{flex:1 1 200px;min-width:0;min-height:44px}.cdb-finrow .btn,.cdb-act .btn{min-height:44px}.cdb-fin .hint{margin:6px 0 0}
@@ -341,16 +341,17 @@
     let fig = kit ? kit.model(M.id, { sec, done: P.done, held: !!D, now: P.now, was, n: FIG.n }) : '';
     if (paint && was && !was.held) {
       const [x, y] = kit.muzzle(M.id, sec);
-      fig = w === 'arms' ? `<g class="cak-kick">${fig}</g><path class="cak-flash" fill="#ffd76a" d="M${x} ${y}l9-7-2 5 13 2-13 2 2 5Z"/>` : `<g class="cak-roll">${fig}</g>`;
+fig = w === 'arms' ? `<g class="cak-kick">${fig}</g><g class="cak-flash"><path fill="#ff9d2e" d="M${x} ${y}l7-9-1 6 9-3-5 5 13 1-13 1 5 5-9-3 1 6Z"/><path fill="#fff6cf" d="M${x} ${y}l5-4 0 3 7 1-7 1 0 3Z"/></g>` : `<g class="cak-roll">${fig}</g>`;
     }
-    const sheet = paint ? kit.back(M.id) : '<defs><pattern id="cdb-grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0v16" fill="none" stroke="#ffffff" stroke-opacity=".09"/></pattern></defs><rect width="320" height="200" fill="#173a63"/><rect width="320" height="200" fill="url(#cdb-grid)"/><rect x="6" y="6" width="308" height="188" fill="none" stroke="#dce9f7" stroke-opacity=".45"/>';
+    if (paint && w === 'arms') fig = `<g class="cak-hang">${fig}</g>`;
+    const sheet = paint ? kit.back(M.id) : '<defs><pattern id="cdb-grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0v16" fill="none" stroke="#ffffff" stroke-opacity=".09"/></pattern></defs><rect width="320" height="200" fill="#173a63"/><rect width="320" height="200" fill="url(#cdb-grid)"/><rect x="6" y="6" width="308" height="188" fill="none" stroke="#dce9f7" stroke-opacity=".45"/>' + (kit ? kit.paper(M.id) : '');
     return `<svg class="cak cak-${paint ? 'pt' : 'bp'}" viewBox="0 0 320 200" role="img" aria-label="${esc(label)}">${sheet}${fig}
 <g class="cdb-tx" font-family="ui-monospace,monospace" font-size="9" letter-spacing=".08em"><text x="14" y="22">${esc(O.name.toUpperCase())}</text><text x="14" y="188">${esc(nm.toUpperCase())}</text><text x="306" y="188" text-anchor="end">${esc(mk)} · TIER ${roman(M.tier)}</text></g></svg>`;
   }
   /* the small one on a model's card: painted once held, else its blueprint as far as it is drawn */
   function small(M, D, P) {
     const kit = lzMod('cakit');
-    return kit ? `<svg class="cak cak-${D ? 'pt' : 'bp'} cdb-th" viewBox="${kit.view(M.id)}" aria-hidden="true" focusable="false">${kit.model(M.id, { sec: secOf(D), done: P.done, held: !!D, now: P.now, alone: true })}</svg>` : '';
+    return kit ? `<svg class="cak cak-${D ? 'pt' : 'bp'} cdb-th" viewBox="${kit.view(M.id)}" aria-hidden="true" focusable="false">${kit.small(M.id, { sec: secOf(D), done: P.done, held: !!D, now: P.now })}</svg>` : '';
   }
 
   const tabsHTML = () => CDB_TABS.map(w => {
