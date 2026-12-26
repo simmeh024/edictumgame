@@ -72,7 +72,7 @@ page's own scripts.
 | FCP, LCP | first and largest contentful paint (paint timing; a buffered `largest-contentful-paint` observer) |
 | render | the game's first render: `window.__edictum.painted()`, which `start()` calls at the end of game.js |
 | shown | two frames after that: the game's page is on screen |
-| game.js | compiling and running game.js, its first render included: from when it could start (downloaded, and content.js run) to its load event |
+| game.js | compiling and running game.js, its first render included: from when it could start (downloaded, put in the page, and the script before it run) to its load event |
 | LT15, LT15 n | total time and number of long tasks (over 50 ms) in the first 15 s (`--window`) |
 | LT boot | total long-task time from the start until 5 s after shown (the cold phone has not even downloaded game.js by 15 s) |
 | heap MB | JS heap in use at the end of the run (`Runtime.getHeapUsage`) |
