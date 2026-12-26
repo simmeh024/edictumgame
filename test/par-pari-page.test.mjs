@@ -666,6 +666,24 @@ test('while you were away: the defences on the page; once the matches are seen, 
   assert.equal(cleared, 1, 'the bell forgets the report once the server is told');
 });
 
+test('a group takes 450 Seals from Season I: the page counts by the season of the Seals it shows, and the preseason tells what is coming', async () => {
+  const NEWS = /From Season I the climb is longer: every group from Paper to Gold takes <b>450<\/b> Seals, 150 a rank\. In the preseason it is 300, 100 a rank\./;
+  let P = page({ answers: { ppState: state() } }), h; P.m.view(); await tick(); h = P.m.view(); assert.match(h, NEWS); assert.match(h, /A group takes 300 Seals to climb through in the preseason, and 450 from Season I\./);
+  const s1 = (me, o = {}) => state({ season: 1, ends: Date.UTC(2027, 1, 28), me: { ...state().me, s: 1000, ss: 1, g: 2, gn: 'Vellum III', toNext: 50, top: 1, pt: 0, pn: 0, ...me }, ...o });
+  P = page({ answers: { ppState: s1({}) } }); P.m.view(); await tick(); h = P.m.view();
+  assert.doesNotMatch(h, NEWS); assert.match(h, /aria-valuenow="67"/); assert.match(h, /50 to Vellum II</); assert.match(h, /The Pot/);
+  P = page({ answers: { ppState: s1({ s: 500, g: 1, gn: 'Parchment III', top: 1 }) } }); P.m.view(); await tick(); P.click('studio'); assert.match(P.m.view(), /: 400 Seals to go/, 'Vellum begins at 900');
+  /* 1,850 Seals: Marble in Season I, whose Pot fills; Gold in the preseason, whose Pot does not */
+  P = page({ answers: { ppState: s1({ s: 1850, g: 4, gn: 'Marble III', toNext: 100, top: 4 }) } }); P.m.view(); await tick(); assert.match(P.m.view(), /class="prp-pot/); P = page({ answers: { ppState: state({ me: { ...state().me, s: 1850, g: 6, gn: 'Gold III', toNext: 50, pt: 0, pn: 0 } }) } }); P.m.view(); await tick(); assert.doesNotMatch(P.m.view(), /class="prp-pot/);
+  /* a board row by its own season, one without it by the player's; a match by the season it was played in */
+  const row = (nm, o) => ({ u: nm, nm, rg: 'meridian', s: 1000, w: 5, l: 2, d: 0, ...o }), docs = { 'ppBoard/world': { k: 1, w: 5, t: PP.S1, rows: [row('Olda', { ss: 0 }), row('Newa', { ss: 1 }), row('Nona', {})] } };
+  P = page({ answers: { ppState: s1({}) }, doc: p => docs[p] ? { exists: true, data: () => docs[p] } : { exists: false } }); P.m.view(); await tick(); P.click('boards'); P.m.view(); await tick(); h = P.m.view();
+  assert.deepEqual([...h.matchAll(/<li class="prb-r[\s\S]*?<\/li>/g)].map(x => (x[0].match(/prp-g-(\w+)/) || [])[1]), ['bronze', 'vellum', 'vellum']);
+  for (const [t, g] of [[PP.S1 - 1, 'bronze'], [PP.S1, 'vellum']]) { const m = aWins(ppHand()); Object.assign(m, { t }); Object.assign(m.B, { s: 1000, d: 0, gn: '' }); P = page({ answers: { ppState: s1({}) } }); P.m.view(); await tick(); P.m.start(m, 'a'); P.m.skip(); assert.ok(P.m.view().includes('prp-g-' + g), g); }
+  /* the page left open over the turn: the server's answer to a match says the season */
+  P = page({ answers: { ppState: state() } }); P.m.view(); await tick(); P.PRP.st.me = s1({}).me; assert.match(P.m.view(), /aria-valuenow="67"/);
+});
+
 test('the boards: the world, a group, the region, the alliance, the theme of the day, the themes, the Cup and the Hall, each record read once it is shown', async () => {
   const hand = ppHand(0), row = (u, nm, s, o = {}) => ({ u, nm, rg: 'meridian', s, g: ppGroup(s).g, w: 5, l: 2, d: 0, ...o });
   const docs = {
@@ -890,6 +908,10 @@ test('Cash in: asked once, the Seals told, the standing from the answer; a promo
   const E = page({ answers: { ppState: withPot({ pt: 12, pn: 3 }), ppCash: no('pp_pot') } });
   E.m.view(); await tick(); E.click('cash'); await tick();
   assert.equal(E.PRP.st.me.pt, 0, 'cashed in elsewhere: the page empties it'); assert.ok(E.PRP.msg); assert.doesNotMatch(E.m.view(), /data-prp="cash"/);
+  /* refused beside a match's result: in a pop-up too, for the page's message stands above the match, out of sight (VIT-JJ6NG) */
+  assert.equal(E.toasts.length, 0, 'in the panel the message is beside the button');
+  const F = page({ answers: { ppState: withPot({ pt: 12, pn: 3 }), ppCash: no('unavailable') } }); F.m.view(); await tick(); F.m.start(aWins(ppHand()), 'a'); F.m.skip(); F.click('cash'); await tick();
+  assert.equal(F.toasts.at(-1), 'Your Pot is empty.'); assert.equal(F.PRP.st.me.pt, 12);
   const Z = page({ answers: { ppState: withPot({}) } }); Z.m.view(); await tick(); Z.click('cash'); await tick();
   assert.ok(!Z.calls.some(c => c.op === 'ppCash'), 'an empty one asks nothing');
 });

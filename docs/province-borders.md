@@ -87,6 +87,12 @@ while there is still room. Nothing for computer nations or with provinces off. I
   hand-moved hexes, whatever tool makes it, and says what frees some. Before, only Move islands looked at the limit: a
   single hex was accepted and saved, and the next load cut the record to its first 400 by hex number, so a nation at the
   limit saw its southernmost moves go back each time (`test/province-moved-hexes.test.mjs`).
+- **Moving a seat moves no border** (VIT-2PIWS, 26 December 2026): the place the seat left stays as an old seat, as a
+  merged division's seat does, under the division's own id in `q.m`, and `q.sm` says that the borders are drawn from
+  `q.m` alone. Before, every border was drawn again from the seat's new place, so land changed hands, and the move was
+  refused when any division would have been cut by it. **Remove the old seat** on the Land tab gives the old behaviour
+  when it is wanted: the borders are drawn from the seat again. The hex the seat left can be moved by hand or founded on
+  (an old seat from a merger cannot). `test/province-seat-move.test.mjs`.
 - **A count that does not fit** (too many for the land in one piece) is tried with one and two fewer; the panel says
   how many fit. If none fit it says to try fewer.
 - **Every plan passes the same checks as an edit by hand** (`prvCheck`: at least 2 hexes in one piece, no more

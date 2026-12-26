@@ -15,7 +15,8 @@ tanks first, and the address follows the tab. In the menu, the page sits after t
 
 Each office is laid out like the Research Lab:
 
-- **The head.** One large drawing of the model chosen, its name and mark, and what the nation holds of it. Under the
+- **The head.** One large drawing of the model chosen, its name and mark, and what the nation holds of it: a blueprint
+  whose parts are drawn in phase by phase, then the model painted, changed by every upgrade (`docs/ca-kits.md`). Under the
   drawing is the design's progress: the levels bought, out of 30, and the mark, out of Mk 31.
 - **Models.** The office's models of tiers I to III, from `functions/ca-models.json`. Each card shows its role and what
   the nation holds: a blueprint at Mk 1, its own design at its mark, or *Not designed yet*. A card opens that model in
@@ -53,7 +54,7 @@ Beside them, the nation's builds of new models, `caForces/{uid}/dph/{model}` (li
 one read each), are followed and dropped the same way. A payment that the builds or the design records show spent is let go
 from the saved record (`settle`).
 
-## Two lazy pages
+## Three lazy pages
 
 The page costs `game.js` only its stub: the menu entry, the address, following the records and the clicks
 (`docs/game-source.md` › Lazy pages). The rest is fetched the first time the page is opened:
@@ -65,12 +66,14 @@ The page costs `game.js` only its stub: the menu entry, the address, following t
   `node tools/ca-bureau-lazy.mjs`. Never edit it by hand: `test/ca-bureau.test.mjs`, `test/ca-phases.test.mjs` and
   `test/ca-sections.test.mjs` fail while it is not current.
 - `game/lazy/cabureau.js`, the page, with its own styles.
+- `game/lazy/cakit.js`, the kits of parts the models are drawn from (`docs/ca-kits.md`). The page does not wait for them:
+  until they arrive the sheet is empty.
 
 ## Dark
 
 The menu shows the page, the address opens it and the records are read only where Citadel Ares 1 is on
 (`caHere('ca1')`): the Forbidden Reach while the switch is off. In a real region `#designbureau` opens the nation's
-page, the menu has no new entry, and neither lazy page is fetched (the suite ca-dark checks this). An observer and the
+page, the menu has no new entry, and none of the lazy pages is fetched (the suite ca-dark checks this). An observer and the
 player view never have the page.
 
 ## For later parts
@@ -82,8 +85,8 @@ player view never have the page.
 - **#816, which tiers may be built:** `phTierWhy` in `functions/ca-phase-core.js`, which the page runs too.
 - **#815, section upgrades:** built (`docs/ca-sections.md`). `upgradeHTML` says what the next level costs, `sectionAct` is
   the button on each section's row, and `upgrade` buys it.
-- **#817 and #818, the drawings from kits of parts:** `drawing`. Until then each office has one drawing, its parts in the
-  order of the phases; a part not yet drawn is dashed.
+- **#817 and #818, the drawings from kits of parts:** built (`docs/ca-kits.md`). `drawing` is the large one, `small` the
+  one on a model's card, and `moved` says what changed since the last drawing.
 
 French and Spanish text come with #823.
 

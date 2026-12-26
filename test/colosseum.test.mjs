@@ -33,22 +33,22 @@ test('c1: the highest group a nation stands in during a match of Season I, the p
   const pre = PP.S1 - 86400000;
   /* the preseason opens nothing */
   const a = ppSettle({ s: 880 }, { role: 'a', res: 'w', opp: 900, now: pre });
-  assert.ok(ppGroup(a.L.s).g >= 3); assert.equal(a.L.c1, 0, 'a promotion in the preseason is no crate');
+  assert.ok(ppGroup(a.L.s, 0).g >= 3); assert.equal(a.L.c1, 0, 'a promotion in the preseason is no crate');
   /* Season I: the group it plays in and the group it ends in */
   const placed = ppRoll({ s: 1700, ss: 0, w: 5 }, 1);
-  assert.equal(ppGroup(placed.s).g, 2, 'placed in Vellum');
+  assert.equal(ppGroup(placed.s, 1).g, 2, 'placed in Vellum'); assert.equal(placed.s, 900, 'on Season I’s longer ladder');
   const b = ppSettle(placed, { role: 'a', res: 'l', opp: placed.s, now: S1 + 3600000 });
   assert.equal(b.L.c1, 2, 'the group it was placed in counts once it has played there, even a match lost');
-  const c = ppSettle({ s: 895, ss: 1, c1: 2 }, { role: 'a', res: 'w', opp: 900, now: S1 + 7200000 });
-  assert.equal(ppGroup(c.L.s).g, 3); assert.equal(c.L.c1, 3, 'a promotion to Bronze');
-  const d = ppSettle({ s: 905, ss: 1, c1: 3 }, { role: 'b', res: 'l', opp: 900, now: S1 + 9000000 });
+  const c = ppSettle({ s: 1345, ss: 1, c1: 2 }, { role: 'a', res: 'w', opp: 1350, now: S1 + 7200000 });
+  assert.equal(ppGroup(c.L.s, 1).g, 3); assert.equal(c.L.c1, 3, 'a promotion to Bronze');
+  const d = ppSettle({ s: 1355, ss: 1, c1: 3 }, { role: 'b', res: 'l', opp: 1350, now: S1 + 9000000 });
   assert.equal(d.L.c1, 3, 'a demotion keeps it');
-  const e = ppSettle({ s: 895, ss: 1, c1: 2 }, { role: 'b', res: 'w', opp: 900, now: S1 + 9000000 });
+  const e = ppSettle({ s: 1345, ss: 1, c1: 2 }, { role: 'b', res: 'w', opp: 1350, now: S1 + 9000000 });
   assert.equal(e.L.c1, 3, 'a defence won counts as well');
   /* Season II opens nothing more, and takes nothing back */
-  const f = ppSettle({ s: 1795, ss: 2, c1: 3 }, { role: 'a', res: 'w', opp: 1800, now: S2 + 3600000 });
-  assert.equal(ppGroup(f.L.s).g, 6); assert.equal(f.L.c1, 3);
-  assert.equal(ppRoll({ s: 1900, c1: 6, ss: 1 }, 2).c1, 6, 'the new season keeps it');
+  const f = ppSettle({ s: 2695, ss: 2, c1: 3 }, { role: 'a', res: 'w', opp: 2700, now: S2 + 3600000 });
+  assert.equal(ppGroup(f.L.s, 2).g, 6); assert.equal(f.L.c1, 3);
+  assert.equal(ppRoll({ s: 2850, c1: 6, ss: 1 }, 2).c1, 6, 'the new season keeps it');
   assert.equal(ppRecord({ c1: 9 }).c1, PP_TOP); assert.equal(ppRecord({ c1: -2 }).c1, 0); assert.equal(ppRecord({}).c1, 0);
 });
 

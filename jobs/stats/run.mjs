@@ -16,6 +16,9 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { gather, snapshot, saveEngage } from '../../functions/stats.js';
 import { standing } from '../../functions/trend.js';
+import { gatherMore } from '../../functions/stats-more.js';
+import { statsPage, keepPage, keepFounded } from '../../functions/stats-kept.js';
+import DATA from '../../functions/civic-data.json' with { type: 'json' };
 
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
 const projectId = opt('--project') || process.env.GCLOUD_PROJECT || process.env.FIREBASE_PROJECT_ID;
@@ -24,12 +27,20 @@ const emulated = !!process.env.FIRESTORE_EMULATOR_HOST;
 if (emulated) process.env.METADATA_SERVER_DETECTION = 'none';
 initializeApp(emulated ? { projectId } : { projectId, credential: applicationDefault() });
 const db = getFirestore(), auth = getAuth(), now = Number(opt('--now')) || Date.now();
-const g = await gather(db, (max, token) => auth.listUsers(max, token), { now });
+const regions = DATA.regions.map(r => r.id);
+const [g, more] = await Promise.all([gather(db, (max, token) => auth.listUsers(max, token), { now, regions }), gatherMore(db, now)]);
 const day = snapshot(g, now), ref = db.doc('statsDays/' + day.d);
 // how the Overview's other figures stand tonight, for the lines on its cards; the record is kept without them if they fail
 try { day.std = await standing(db, Object.keys(day.regs), now); } catch (e) { console.error('standing: ' + (e?.message || e)); }
 const fresh = await db.runTransaction(async tx => { if ((await tx.get(ref)).exists) return false; tx.create(ref, day); return true; });
 // every nation's engagement score for the admin portal's Player search (statsEngage/<n>), fresh every night
 await saveEngage(db, g);
+// the Statistics page's figures for the world and every region, so it opens on them (functions/stats-kept.js); not for
+// another moment than now (--now), which would pass for the latest count
+let kept = 0;
+if (Math.abs(now - Date.now()) < 3600000) {
+  g.more = more;
+  try { await keepFounded(db, g); for (const reg of ['', ...regions]) if (await keepPage(db, reg, statsPage(g, reg))) kept++; } catch (e) { console.error('statsKept: ' + (e?.message || e)); }
+}
 const { feat, ...all } = day.all;
-console.log(JSON.stringify({ day: day.d, recorded: fresh, ...all, standing: day.std || null, regions: Object.keys(day.regs).length, scored: g.rows.length }, null, 1));
+console.log(JSON.stringify({ day: day.d, recorded: fresh, ...all, standing: day.std || null, regions: Object.keys(day.regs).length, scored: g.rows.length, kept }, null, 1));

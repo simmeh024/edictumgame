@@ -397,6 +397,8 @@
     } catch (e) {
       PRP.msg = errText(e);
       if (e && e.details && e.details.code === 'pp_pot') me.pt = me.pn = 0;
+      /* the message stands above the match: beside its result the button is far below it, out of sight */
+      if (PRP.match) toast(PRP.msg);
     }
     PRP.busy = ''; render();
   }
@@ -501,8 +503,14 @@
   }
 
   /* ── drawing ── */
-  const groupBadge = (P, seals, small, nameOver) => {
-    const g = P.ppGroup(seals), parts = String(nameOver || g.name).split(' '), k = P.PP_GROUPS.find(x => P.PP_GROUP_NAME[x] === parts[0]) || g.k;
+  /* the season the player's Seals are of (0 the preseason): a ladder's size goes by it (ppDiv). rowK: a board row's own, for a
+     nation not yet carried into this one; matchK: the one a match was played in */
+  const seasonK = () => { const st = PRP.st || {}, me = st.me || {}; return Math.max(0, +(me.ss == null ? st.season : me.ss) || 0); };
+  const rowK = r => r && r.ss != null ? +r.ss || 0 : seasonK();
+  const matchK = (P, m) => m && +m.t > 0 ? P.ppSeason(+m.t) : seasonK();
+  /* nameOver: the name to show instead of the Seals' own rank; the badge takes its look from it */
+  const groupBadge = (P, seals, small, nameOver, season = seasonK()) => {
+    const g = P.ppGroup(seals, season), parts = String(nameOver || g.name).split(' '), k = P.PP_GROUPS.find(x => P.PP_GROUP_NAME[x] === parts[0]) || g.k;
     return `<span class="prp-badge prp-g-${k}${small ? ' sm' : ''}"><span class="prp-gem" aria-hidden="true"></span><b>${esc(parts[0])}</b>${parts[1] ? ` <span>${esc(parts[1])}</span>` : ''}</span>`;
   };
   const sideFlag = x => {
@@ -574,9 +582,9 @@
   }
   function potHtml(P, st) {
     const me = st.me || {}; if (me.pt == null) return '';
-    const s = +me.s || 0, pt = +me.pt || 0, pn = +me.pn || 0, open = P.ppPotOpen(s), max = P.PP.POT_MAX, step = P.PP.POT_STEP;
+    const s = +me.s || 0, pt = +me.pt || 0, pn = +me.pn || 0, open = P.ppPotOpen(s, seasonK()), max = P.PP.POT_MAX, step = P.PP.POT_STEP;
     if (!open && !pt) return '';
-    const add = P.ppPotAdd({ s, pt, pn }), left = (+st.ends || 0) - Date.now();
+    const add = P.ppPotAdd({ s, ss: seasonK(), pt, pn }), left = (+st.ends || 0) - Date.now();
     const line = !pt ? `Win in a row to fill it: +${step} for the first win, +${step * 2} for the second, +${step * 3} for the third and so on. Cash in when you like; a loss empties it.`
       : !open ? 'From Gold up the Pot takes no more. Cash in, or a loss empties it.'
       : pt + add >= max ? `Your next win fills it, and all <b>${max}</b> Seals are paid at once. A loss empties it.`
@@ -587,9 +595,9 @@
       ${pt ? cashBtn(me, ' small') : ''}</div>`;
   }
   function mePanel(P, st) {
-    const me = st.me || {}, s = +me.s || 0, g = P.ppGroup(s), toNext = Math.max(0, +me.toNext || 0);
-    const pct = g.g === P.PP_TOP ? 100 : Math.max(0, Math.min(100, Math.round((P.PP.DIV - toNext) / P.PP.DIV * 100)));
-    const next = g.g === P.PP_TOP ? '' : P.ppGroup(s + toNext).name, tickets = Math.max(0, +me.tickets || 0);
+    const me = st.me || {}, s = +me.s || 0, k = seasonK(), div = P.ppDiv(k), g = P.ppGroup(s, k), toNext = Math.max(0, +me.toNext || 0);
+    const pct = g.g === P.PP_TOP ? 100 : Math.max(0, Math.min(100, Math.round((div - toNext) / div * 100)));
+    const next = g.g === P.PP_TOP ? '' : P.ppGroup(s + toNext, k).name, tickets = Math.max(0, +me.tickets || 0);
     const kv = (k, v, cls) => `<div${cls ? ` class="${cls}"` : ''}><dt>${k}</dt><dd>${v}</dd></div>`;
     return `<section class="prp-me" aria-label="Your standing">
       ${groupBadge(P, s, false, me.gn)}
@@ -620,7 +628,8 @@
     const last = ls ? `<p class="prp-last">Your last season, ${esc(seasonName(+ls.k || 0))}: ended in <b>${esc(lg)}</b> with ${+ls.s || 0} Seals, ${+ls.w || 0} won, ${+ls.l || 0} lost${+ls.d ? `, ${+ls.d} drawn` : ''}.</p>` : '';
     const top = k
       ? `<h2>Season ${roman(k)}</h2><p>Season ${roman(k)} ends on <b>${esc(utcDay(ends))}</b> at 00:00 UTC, and Season ${roman(k + 1)} starts then. A season lasts a month.</p>`
-      : `<h2>Preseason</h2><p>Play, rank up and get to know the cards: every match and every Seal counts. <b>Season I starts on ${esc(utcDay(+st.s1 || P.PP.S1))}</b> at 00:00 UTC, and from then on a season lasts a month.</p>`;
+      : `<h2>Preseason</h2><p>Play, rank up and get to know the cards: every match and every Seal counts. <b>Season I starts on ${esc(utcDay(+st.s1 || P.PP.S1))}</b> at 00:00 UTC, and from then on a season lasts a month.</p>
+        <p>From Season I the climb is longer: every group from Paper to Gold takes <b>${P.ppGroupSeals(1)}</b> Seals, ${P.ppDiv(1)} a rank. In the preseason it is ${P.ppGroupSeals(0)}, ${P.ppDiv(0)} a rank.</p>`;
     return `<section class="prp-season${k ? '' : ' prp-pre'}" aria-label="${esc(k ? 'Season ' + roman(k) : 'Preseason')}">${top}
       <p>When a season starts, every nation is placed again by the group it ended the last one in: ${placeRule(P)}. A strong nation skips the groups below.</p>
       <p class="prp-place">If ${k ? 'the season' : 'the preseason'} ended now, you would start Season ${roman(k + 1)} in <b>${esc(place)}</b>.</p>${last}</section>`;
@@ -651,10 +660,10 @@
       `<button type="button" class="prp-opt${draft.w === b.w ? ' on' : ''}${b.own ? '' : ' lock'}" data-prp="cd" data-k="w" data-v="${esc(b.w)}" aria-pressed="${draft.w === b.w}" title="${esc(P.PP_PACK_BACKS[b.w] + ' · ' + b.pack)}">${miniOf(P, { ...draft, w: b.w }, nm)}<span class="prp-opt-n">${esc(P.PP_PACK_BACKS[b.w])}</span>${b.own ? '' : `<span class="prp-opt-g">${esc(b.pack)}</span>`}</button>`).join('')}</div></fieldset>` : '';
     const more = { marble: ', gloss', lapis: ', flecks of gold', gold: ', a moving gold foil', porphyry: ', holographic' };
     const ladder = P.PP_GROUPS.map((_, g) => g).filter(g => P.ppUnlocksAt(g).length).map(g => { const n = P.ppUnlocksAt(g).length, got = top >= g;
-      return `<li class="${got ? 'got' : ''}">${groupBadge(P, g * 300, true, gName(g))} <span>${g === P.PP_STUDIO_AT ? 'opens the studio: ' : ''}${n} pieces${more[P.PP_GROUPS[g]] || ''}</span>${got ? ' <b class="prp-got">✓ yours</b>' : ''}</li>`; }).join('')
-      + `<li class="prc-lad${(lv & P.PP_LV_G) >= P.PP_VICTOR ? ' got' : ''}">${groupBadge(P, P.PP_TOP * 300, true, 'Porphyry')} <span>in Season I: the Victor’s ${P.ppUnlocksAt(P.PP_VICTOR).length} pieces, the Colosseum and the palm among them${LAUREL}</span>${(lv & P.PP_LV_G) >= P.PP_VICTOR ? ' <b class="prp-got">✓ yours</b>' : ''}</li>`
-      + `<li class="prc-lad${lv & P.PP_OLIVE ? ' got' : ''}">${groupBadge(P, P.PP_TOP * 300, true, 'Porphyry')} <span>in Season II: the Olive Crown’s ${P.ppUnlocksAt(P.PP_OLIVE).length} pieces, the temple and the olive among them${OLIVE()}</span>${lv & P.PP_OLIVE ? ' <b class="prp-got">✓ yours</b>' : ''}</li>`;
-    const toVellum = Math.max(0, P.PP_STUDIO_AT * 300 - (+me.s || 0));
+      return `<li class="${got ? 'got' : ''}">${groupBadge(P, 0, true, gName(g))} <span>${g === P.PP_STUDIO_AT ? 'opens the studio: ' : ''}${n} pieces${more[P.PP_GROUPS[g]] || ''}</span>${got ? ' <b class="prp-got">✓ yours</b>' : ''}</li>`; }).join('')
+      + `<li class="prc-lad${(lv & P.PP_LV_G) >= P.PP_VICTOR ? ' got' : ''}">${groupBadge(P, 0, true, 'Porphyry')} <span>in Season I: the Victor’s ${P.ppUnlocksAt(P.PP_VICTOR).length} pieces, the Colosseum and the palm among them${LAUREL}</span>${(lv & P.PP_LV_G) >= P.PP_VICTOR ? ' <b class="prp-got">✓ yours</b>' : ''}</li>`
+      + `<li class="prc-lad${lv & P.PP_OLIVE ? ' got' : ''}">${groupBadge(P, 0, true, 'Porphyry')} <span>in Season II: the Olive Crown’s ${P.ppUnlocksAt(P.PP_OLIVE).length} pieces, the temple and the olive among them${OLIVE()}</span>${lv & P.PP_OLIVE ? ' <b class="prp-got">✓ yours</b>' : ''}</li>`;
+    const toVellum = Math.max(0, P.PP_STUDIO_AT * P.ppGroupSeals(seasonK()) - (+me.s || 0));
     const note = open
       ? `<p>Your design shows on your cards, and to every nation you meet: beside your name in a match and in the Par Pari chat, with your seal on the cards you win. Pieces stay yours for good: a new season never takes them back.</p>`
       : `<p class="prp-st-lock">The Card Studio opens when your nation reaches <b>${esc(gName(P.PP_STUDIO_AT))}</b>${toVellum ? `: ${toVellum} Seals to go` : ''}. Try any piece here now; you can keep a design once you have reached the group that unlocks its pieces.</p>`;
@@ -707,7 +716,7 @@
   function tuPlay() {
     const P = core(), st = PRP.st, T = PRP.tu;
     if (!P || !st || !T || T.fin || PRP.match || PRP.pick.length !== P.PP.PICKS) return;
-    const hand = tuHand(P, T.k), L = tuLesson(P, st), me = st.me || {}, s = Math.max(0, Math.floor(+me.s || 0)), G = P.ppGroup(s);
+    const hand = tuHand(P, T.k), L = tuLesson(P, st), me = st.me || {}, s = Math.max(0, Math.floor(+me.s || 0)), G = P.ppGroup(s, seasonK());
     const r = P.ppResolve({ hand, pa: PRP.pick.slice().sort((a, b) => a - b), pb: L.pb, sa: myNums(P), sb: L.sb, rnd: P.ppRng(((tuSeed(st, T.k, T.n) ^ 0x5bd1e995) >>> 0) || 1) });
     PRP.past = ''; PRP.newTop = 0; PRP.after = null;
     start({ id: '', tu: T.k + 1, w: st.w, t: Date.now(), th: tuTh(P, T.k), c: r.c, sa: r.sa, sb: r.sb, win: r.win, npc: 1,
@@ -975,7 +984,7 @@
       return `<span class="prd-f${on ? ' on' : ''}${out ? ' out' : ''}${c ? '' : ' prp-down'}${turn ? ' prd-turn' : ''}" style="--prd-i:${(i - (n - 1) / 2).toFixed(1)};--prp-d:${i}" role="img" aria-label="${esc(lbl)}">
         <span class="prp-in"><span class="prd-ff">${c ? `<span class="prd-ffl">${sideFlag(c) || '<span class="prp-fl0"></span>'}</span><span class="prd-fn">${esc(c.nm || '')}</span>` : ''}${out ? '<span class="prd-sw">Swapped</span>' : ''}</span><span class="prp-back">${DRAW_BACK}</span></span></span>`;
     }).join('');
-    const me = PRP.st && PRP.st.me ? P.ppGroup(+PRP.st.me.s || 0) : null, of = me ? ` of ${esc(me.n)}` : '';
+    const me = PRP.st && PRP.st.me ? P.ppGroup(+PRP.st.me.s || 0, seasonK()) : null, of = me ? ` of ${esc(me.n)}` : '';
     const cap = !d ? '' : d.cards.length > 1 ? `${n} drawn${of} · the Lot turned another over · swap used` : `${n} drawn${of} · the Lot turned one over`;
     return `<div class="prd-fanw"><div class="prd-fan${d && fresh && PRP.drHow === 'find' ? ' prd-deal' : ''}" aria-label="${esc(d ? `The ${n} nations drawn` : `${n} nations are drawn when you press Find a match`)}">${fan}</div>${cap ? `<p class="prd-cap">${cap}</p>` : ''}</div>`;
   }
@@ -1086,14 +1095,14 @@
     const MT = thOf(P, m.th), cnm = (id, c) => MT ? P.ppThemeCard(m.th, id) : c.t, inT = MT ? ' ' + esc(P.ppThemeIn(m.th)) : '';
     const shown = cards.slice(0, PRP.show), fin = PRP.show >= cards.length && !PRP.tick;
     let a = 0, b = 0; for (const c of shown) { if (c.w === mine) a++; else if (c.w === them) b++; }
-    const res = m.win === mine ? 'w' : m.win === them ? 'l' : 'd';
+    const res = m.win === mine ? 'w' : m.win === them ? 'l' : 'd', mk = matchK(P, m);
     const side = (x, isMe, won) => {
       const s = +x.s || 0, after = s + (+x.d || 0);
       return `<div class="prp-side${isMe ? ' me' : ''}${fin && won ? ' win' : ''}${fin && !won && res !== 'd' ? ' lose' : ''}">${miniOf(P, x.cd, x.nm || '')}
         <span class="prp-fl">${sideFlag(x) || '<span class="prp-fl0" aria-hidden="true"></span>'}</span>
         <b class="prp-nm">${esc(x.nm || 'A nation')}${marks(x)}</b>
         <span class="prp-rg">${x.tu ? 'A training school' : `${x.npc ? 'A computer nation, ' : ''}${esc(regName(x.rg))}`}</span>
-        ${x.tu ? '' : groupBadge(P, fin ? after : s, true, fin ? x.gn : '')}
+        ${x.tu ? '' : groupBadge(P, fin ? after : s, true, fin ? x.gn : '', mk)}
         ${fin && won ? sealOf(P, x.cd) : ''}</div>`;
     };
     const byLabel = by => by === 'ab' ? 'Face-off' : by === 'lot' ? 'The Lot' : by === 'sd' ? 'Sudden death' : by === mine ? 'Your pick' : 'Their pick';
@@ -1107,7 +1116,7 @@
         <span class="prp-vals">${val(vm, x.w === mine, Me.cd)}${val(vt, x.w === them, Th.cd)}</span>
         <span class="prp-cw">${x.w === mine ? 'Yours' : x.w === them ? 'Theirs' : 'Level: nobody'}</span></li>`;
     }).join('');
-    const d = +Me.d || 0, gn = Me.gn || P.ppGroup((+Me.s || 0) + d).name;
+    const d = +Me.d || 0, gn = Me.gn || P.ppGroup((+Me.s || 0) + d, mk).name;
     const scene = fin && res === 'w' && !m.tu && Me.cd && Me.cd.a && !reduced() && typeof G.winArt === 'function' ? G.winArt(Me.cd.a) : '';
     const out = fin ? `${scene ? `<div class="pcw pcw-${esc(Me.cd.a)}" aria-hidden="true">${scene}</div>` : ''}<div class="prp-res prp-${res}" role="status">
         <p class="prp-res-h">${res === 'w' ? `${esc(Me.nm || S.nation.name)} wins${inT}` : res === 'l' ? `${esc(Th.nm || 'They')} win${Th.nm ? 's' : ''}${inT}` : `A draw${inT}`}</p>
@@ -1118,7 +1127,7 @@
         ${m.tu || m.fr || mine !== 'a' ? '' : runHtml(P, m, Me)}
         ${whyHtml(P, m, mine)}
         ${PRP.drFoe && mine === 'a' && !PRP.past && !m.tu && !m.ch && Th.u && Th.u !== PRP.drFoe.u ? `<p class="prd-stood">${esc(PRP.drFoe.nm || 'The nation drawn')} could no longer be met (it had defended enough today, or left the matching): ${esc(Th.nm || 'another nation')} stood in.</p>` : ''}
-        ${Me.up ? `<p class="prp-up">Promoted to ${esc(gn)}</p>` : rankOf(P, (+Me.s || 0) + d) > rankOf(P, Me.s) && !m.tu ? `<p class="prp-up">Rank up: ${esc(gn)}</p>` : ''}
+        ${Me.up ? `<p class="prp-up">Promoted to ${esc(gn)}</p>` : rankOf(P, (+Me.s || 0) + d, mk) > rankOf(P, Me.s, mk) && !m.tu ? `<p class="prp-up">Rank up: ${esc(gn)}</p>` : ''}
         ${PRP.newTop && mine === 'a' && !PRP.past ? `<p class="prp-unl">New in the Card Studio: <b>${P.ppUnlocksAt(PRP.newTop).length} pieces</b> for reaching ${esc(P.PP_GROUP_NAME[P.PP_GROUPS[PRP.newTop]])}. <button type="button" class="btn small" data-prp="studio">Open the Card Studio</button></p>` : ''}
         ${!m.tu && !m.fr && !PRP.past ? crateWait() : ''}
         <p class="prp-motto2"><i lang="la">Par pari refertur</i></p>${m.tu ? magister(P, tuAfter(P, m)) : ''}</div>` : '';
@@ -1181,7 +1190,7 @@
         <li>Their two cards are their defence in that theme. The Lot draws one more card from the rest. Each card is a point for the better number; level after that, the Lot turns more cards until one nation leads.</li>
         <li>A win earns Seals (more against a nation above you), a loss costs some. Everyone starts in Paper III and climbs through ${P.PP_GROUPS.slice(1, -1).map(k => P.PP_GROUP_NAME[k]).join(', ')} to Porphyry. For three matches after you move up, a loss cannot take you back down. Your first win of the day pays ${P.PP.FIRST_WIN} Seals more, and so does a <b>comeback</b>: your next win after ${P.PP.COME_FROM} losses in a row pays ${P.PP.COME_BONUS} more.</li>
         <li>Matches you win in a row fill your <b>Pot</b>: ${P.PP.POT_STEP} Seals for the first, ${P.PP.POT_STEP * 2} for the second, ${P.PP.POT_STEP * 3} for the third and so on, below Gold. Press <b>Cash in</b> and they are yours, or play on for more: a loss empties it. At ${P.PP.POT_MAX} it is full and pays itself out. A draw or a lost defence leaves it alone; a new season starts with an empty one.</li>
-        <li>Par Pari opened with a preseason, and Season I starts on ${esc(utcDay(P.PP.S1))}. From then on a season lasts a month, and when one starts every nation is placed again by the group it ended the last one in: ${placeRule(P)}.</li>
+        <li>Par Pari opened with a preseason, and Season I starts on ${esc(utcDay(P.PP.S1))}. From then on a season lasts a month, and when one starts every nation is placed again by the group it ended the last one in: ${placeRule(P)}. A group takes ${P.ppGroupSeals(0)} Seals to climb through in the preseason, and ${P.ppGroupSeals(1)} from Season I.</li>
         <li>While you are away your defence plays for you: in each theme your two strongest cards, or the two you chose. A defence lost costs only half, and your nation defends at most ${P.PP.ATTACKS} ranked matches a day. You can play ${P.PP.TICKETS} ranked matches a day (UTC), and ${P.PP.TOPUP} more come at 12:00 UTC, never more than ${P.PP.TICKETS} waiting at once. Every result is shown in the Par Pari chat. The bell tells you what your defence did.</li>
         <li>A nation beat you? Once a day you may take <b>revenge</b>: a ranked match against a nation that beat you in the last ${P.PP.REVENGE_FOR / P.PP.DAY} days, even one you met today. Press Revenge beside the match you lost; <b>Show older losses</b> under your matches goes back the whole week.</li>
         <li>A <b>friendly match</b> is open to every nation, your allies too: press Friendly on a ladder or on your alliance’s board, or Par Pari friendly on a nation’s page. Any of the twelve themes, no Seals, nothing on either record, ${P.PP.FRIENDLY} a day. You cannot meet that nation in a ranked match for the rest of the day or the day after.</li>
@@ -1199,13 +1208,13 @@
   const placeTxt = (x, where) => Array.isArray(x) && x[1] >= 2 ? `${ordinal(x[0]).replace(/^\d+/, big(x[0]))} of ${x[1].toLocaleString('en-GB')} ${where}` : '';
   function placesLine(P, st) {
     if (!posOk()) return '';
-    const g = P.ppGroup(+(st.me || {}).s || 0), bits = [placeTxt(PRP.pos.gp, 'in ' + g.n), placeTxt(PRP.pos.wd, 'in the world'), placeTxt(PRP.pos.rg, 'in ' + regName(REG && REG.id || S.nation.reg))].filter(Boolean);
+    const g = P.ppGroup(+(st.me || {}).s || 0, seasonK()), bits = [placeTxt(PRP.pos.gp, 'in ' + g.n), placeTxt(PRP.pos.wd, 'in the world'), placeTxt(PRP.pos.rg, 'in ' + regName(REG && REG.id || S.nation.reg))].filter(Boolean);
     return bits.length ? `<p class="prb-pos">${bits.map(esc).join(' · ')}</p>` : '';
   }
   /* the nation's place in its group on a card, among the group's nations this season */
   function cardPlace(P, id) {
     const C = posOk() && PRP.pos.cards && typeof PRP.pos.cards === 'object' && !Array.isArray(PRP.pos.cards) ? PRP.pos.cards : null;
-    return C ? placeTxt(C[id], 'in ' + P.ppGroup(+(PRP.st.me || {}).s || 0).n) : '';
+    return C ? placeTxt(C[id], 'in ' + P.ppGroup(+(PRP.st.me || {}).s || 0, seasonK()).n) : '';
   }
 
   /* ── while you were away: the defences since the player last looked (st.me.ay) ── */
@@ -1266,7 +1275,7 @@
       prev = kv;
       return `<li class="prb-r${me ? ' me' : ''}"><span class="prb-n num">${o.rank ? o.rank(r, i) : rk}</span><span class="prb-fl">${sideFlag({ u: r.u, fk: r.fk, nm: r.nm }) || '<span class="prp-fl0" aria-hidden="true"></span>'}</span>
         <span class="prb-who"><b data-no-tr="">${esc(r.nm || 'A nation')}</b>${marks(r)}${me ? ' <span class="prb-you">you</span>' : ''}<span class="prb-rg">${esc(regName(r.rg))}</span></span>
-        ${o.val ? o.val(r) : `${groupBadge(P, +r.s || 0, true)}<span class="prb-s"><b class="num">${(+r.s || 0).toLocaleString('en-GB')}</b> <span>Seals</span></span>`}${o.wl === false ? '' : `<span class="prb-wl num" title="Won–lost${+r.d ? '–drawn' : ''}">${wl(r)}</span>`}${o.act ? `<span class="prl-act">${o.act(r)}</span>` : ''}</li>`;
+        ${o.val ? o.val(r) : `${groupBadge(P, +r.s || 0, true, '', rowK(r))}<span class="prb-s"><b class="num">${(+r.s || 0).toLocaleString('en-GB')}</b> <span>Seals</span></span>`}${o.wl === false ? '' : `<span class="prb-wl num" title="Won–lost${+r.d ? '–drawn' : ''}">${wl(r)}</span>`}${o.act ? `<span class="prl-act">${o.act(r)}</span>` : ''}</li>`;
     }).join('')}</ol>`;
   }
   /* ── the ladders (docs/par-pari.md › Ladders): each group's ranking this season, a page at a time from the server
@@ -1314,7 +1323,7 @@
     }
     return `<li class="prb-r prl-r${me ? ' me' : ''}${own && r.no && !me ? ' prl-off' : ''}"><span class="prb-n num">${r.p != null ? big(r.p) : '·'}</span><span class="prb-fl">${sideFlag({ u: r.u, fk: r.fk, nm: r.nm }) || '<span class="prp-fl0" aria-hidden="true"></span>'}</span>
       <span class="prb-who"><b data-no-tr="">${esc(r.nm || 'A nation')}</b>${marks(r)}${me ? ' <span class="prb-you">you</span>' : ''}<span class="prb-rg">${esc(regName(r.rg))}</span></span>
-      ${groupBadge(P, +r.s || 0, true)}<span class="prb-s"><b class="num">${big(r.s)}</b> <span>Seals</span></span><span class="prb-wl num" title="Won–lost${+r.d ? '–drawn' : ''}">${wl(r)}</span>${act}</li>`;
+      ${groupBadge(P, +r.s || 0, true, '', rowK(r))}<span class="prb-s"><b class="num">${big(r.s)}</b> <span>Seals</span></span><span class="prb-wl num" title="Won–lost${+r.d ? '–drawn' : ''}">${wl(r)}</span>${act}</li>`;
   }
   function ladderHtml(P, st, bg, myG) {
     let L = PRP.lad[bg];
@@ -1350,8 +1359,8 @@
       <div class="prl-cht"><p class="prl-chh">${fr ? 'Friendly match' : 'Your revenge'}: <b data-no-tr="">${esc(c.nm || 'A nation')}</b> <span class="prb-rg">${esc(regName(c.rg))}</span></p><p>${tx}</p></div>
       <button type="button" class="btn ghost small" data-prp="ch-x">${fr ? 'Cancel the friendly' : 'Cancel the revenge'}</button></div>`;
     }
-    const me = +(st.me || {}).s || 0, gap = (+c.s || 0) - me, gn = P.ppGroup(me).n || gName(P, P.ppGroup(me).g);
-    const potIn = (st.me || {}).pt == null ? 0 : P.ppPotAdd({ s: me, pt: +st.me.pt || 0, pn: +st.me.pn || 0 }, c.x == null ? 1 : +c.x);
+    const me = +(st.me || {}).s || 0, gap = (+c.s || 0) - me, gn = P.ppGroup(me, seasonK()).n;
+    const potIn = (st.me || {}).pt == null ? 0 : P.ppPotAdd({ s: me, ss: seasonK(), pt: +st.me.pt || 0, pn: +st.me.pn || 0 }, c.x == null ? 1 : +c.x);
     const where = gap > 0 ? `${big(gap)} Seals above you` : gap < 0 ? `${big(-gap)} Seals below you` : 'level with you on Seals';
     const pay = +c.win > 0 ? `A win gains <b>${signed(+c.win)}</b> Seals${c.b ? `, a challenge bonus of +${+c.b} with it` : c.x != null ? `, ${Math.round(+c.x * 100)}% of a win, the nation being below you` : ''}${potIn ? `, and puts <b>+${potIn}</b> in the Pot` : ''}` : 'A win gains <b>nothing</b>: the nation stands too far below you';
     return `<div class="prl-chb" role="note"><span class="prb-fl">${sideFlag({ u: c.u, fk: c.fk, nm: c.nm }) || '<span class="prp-fl0" aria-hidden="true"></span>'}</span>
@@ -1392,10 +1401,10 @@
       + `<p class="prb-mine">You: <b>${av(mine)}% average</b>${at ? `, ${esc(at)}` : ''}</p>`;
   }
   function boardsHtml(P, st) {
-    const me = st.me || {}, myG = P.ppGroup(+me.s || 0).g, bg = PRP.bg >= 0 && PRP.bg <= P.PP_TOP ? PRP.bg : myG, v = BV.includes(PRP.bv) ? PRP.bv : 'world';
+    const me = st.me || {}, myG = P.ppGroup(+me.s || 0, seasonK()).g, bg = PRP.bg >= 0 && PRP.bg <= P.PP_TOP ? PRP.bg : myG, v = BV.includes(PRP.bv) ? PRP.bv : 'world';
     const reg = REG && REG.id || S.nation.reg || '', label = { world: 'The world', group: 'Ladders', region: regName(reg), alliance: 'Your alliance', cards: 'Today’s theme', themes: 'Themes', avg: 'Most average', cup: 'Regional Cup', hall: 'Hall of Champions', records: 'Records' };
     const tabs = `<div class="prb-tabs" role="tablist" aria-label="Boards">${BV.map(k => `<button type="button" role="tab" class="prb-tab${k === v ? ' on' : ''}" data-prp="bv" data-v="${k}" aria-selected="${k === v}">${esc(label[k])}</button>`).join('')}</div>`;
-    const groupsRow = `<div class="prb-gs" role="group" aria-label="Groups">${P.PP_GROUPS.map((k2, g) => `<button type="button" class="prb-gb${g === bg ? ' on' : ''}" data-prp="bg" data-g="${g}" aria-pressed="${g === bg}">${groupBadge(P, g * P.PP_GROUP_SEALS, true, P.PP_GROUP_NAME[k2])}</button>`).join('')}</div>`;
+    const groupsRow = `<div class="prb-gs" role="group" aria-label="Groups">${P.PP_GROUPS.map((k2, g) => `<button type="button" class="prb-gb${g === bg ? ' on' : ''}" data-prp="bg" data-g="${g}" aria-pressed="${g === bg}">${groupBadge(P, 0, true, P.PP_GROUP_NAME[k2])}</button>`).join('')}</div>`;
     const mine = placesLine(P, st);
     let panel = '';
     if (v === 'world') {
@@ -1736,7 +1745,7 @@
   }
   /* the rank itself, as a medal in a wreath: its group's stone in the middle with the rank's numeral on it, light behind */
   function rankMedal(P, k, r) {
-    const id = 'prsm' + (++crN), Z = G.rungs && G.rungs.pz, name = P.ppRungName(r), num = name.split(' ')[1] || '', gk = P.PP_GROUPS[P.ppGroup(r * P.PP.DIV).g], c = GEM[gk], w = ['#e0b878', '#edcf6e', '#b9c56a'][k] || '#edcf6e', dark = gk === 'porphyry' || gk === 'lapis';
+    const id = 'prsm' + (++crN), Z = G.rungs && G.rungs.pz, name = P.ppRungName(r), num = name.split(' ')[1] || '', gk = P.PP_GROUPS[Math.floor(r / P.PP.DIVS)], c = GEM[gk], w = ['#e0b878', '#edcf6e', '#b9c56a'][k] || '#edcf6e', dark = gk === 'porphyry' || gk === 'lapis';
     let lv = '', ray = '', be = ''; if (Z) for (let i = 0; i < 13; i++) { const t = (98 + i * 12.6) * Math.PI / 180; for (const m of [1, -1]) { const x = 100 + m * 64 * Math.cos(t), y = 84 + 64 * Math.sin(t), a = Math.atan2(-Math.cos(t), m * Math.sin(t)) + Math.PI; for (const [o, L] of [[-.55, 22], [.6, 20]]) lv += Z.leaf(x, y, a + o * m, L - i * .4, 5); } }
     for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, L = i % 2 ? 84 : 112, h = i % 2 ? .034 : .055; ray += `M100,84L${q1(100 + L * Math.cos(a - h))},${q1(84 + L * Math.sin(a - h))}L${q1(100 + L * Math.cos(a + h))},${q1(84 + L * Math.sin(a + h))}Z`; }
     for (let i = 0; i < 44; i++) { const a = i * Math.PI / 22; be += `M${q1(100 + 42 * Math.cos(a))},${q1(84 + 42 * Math.sin(a))}h.01`; }
@@ -1763,7 +1772,7 @@
       const o = crOpen(X, g), ready = !o && c1 >= g && k >= S1, gn = X.gn[gk], state = o ? 'open' : ready ? 'ready' : 'shut';
       const say = o ? `${ids.length} pieces · yours` : ready ? 'Ready to open' : after ? 'Not reached' : `Reach ${gn}`;
       return `<li class="prc-cr prc-${state}"><button type="button" class="prc-box" data-prp="crate" data-g="${g}"${state === 'shut' ? ' disabled' : ''} aria-label="${esc(`${name}, the ${gn} crate: ${say}`)}">${rowArt[g] || (rowArt[g] = crateArt(gk))}</button>
-        <p class="prc-cn">${esc(name)}</p>${groupBadge(P, g * 300, true, gn)}<p class="hint">${esc(say)}</p></li>`;
+        <p class="prc-cn">${esc(name)}</p>${groupBadge(P, 0, true, gn)}<p class="hint">${esc(say)}</p></li>`;
     }).join('');
     return `<section class="prc-crates${before ? ' prc-soon' : ''}" aria-label="Season I crates">${stage(1, `<h2>Season I crates <span>· the Colosseum</span></h2>${intro}`, 'prs-head')}<ol class="prc-row">${items}</ol></section>`;
   }
@@ -1825,7 +1834,7 @@
      reward back: a rank lost only moves the player, not the list. ── */
   /* the Club's second reward at every rank-up (game/lazy/ppclub.js; docs/par-pari.md › Club rewards at every rank-up), once it is here */
   const club = () => { try { return typeof G.club === 'function' ? G.club() : null; } catch (e) { return null; } };
-  const rankOf = (P, s) => P.ppRung(s);
+  const rankOf = (P, s, k) => P.ppRung(s, k);
   const rungAt = (P, k, r) => (P.PP_RUNGS[k] ? P.PP_RUNGS[k].at.find(x => x.r === r) : null) || null;
   const rankSeason = k => k ? `Season ${roman(k)}` : 'the preseason';
   function ranksUp(me, wait) {
@@ -1885,9 +1894,9 @@
   }
   /* the reward of the next rank up, for the pop-up's last line */
   function rungNext(P, k, me) {
-    const r = rankOf(P, me.s) + 1, have = G.rungs.ranks()[k] || 0; if (r > P.PP_RUNG_TOP || r <= have) return '';
+    const r = rankOf(P, me.s, k) + 1, have = G.rungs.ranks()[k] || 0; if (r > P.PP_RUNG_TOP || r <= have) return '';
     const rows = rungRows(P, k, r);
-    return `<p class="pru-next">Next: <b>${esc(P.ppRungName(r))}</b>, ${r * P.PP.DIV - Math.max(0, +me.s || 0)} Seals to go${rows.length ? `, for ${esc(rows[0].cr ? rows[0].cr + ', a crate' : rows[0].b)}` : ''}.</p>`;
+    return `<p class="pru-next">Next: <b>${esc(P.ppRungName(r))}</b>, ${r * P.ppDiv(k) - Math.max(0, +me.s || 0)} Seals to go${rows.length ? `, for ${esc(rows[0].cr ? rows[0].cr + ', a crate' : rows[0].b)}` : ''}.</p>`;
   }
   /* the pop-up. list: the ranks it tells of, [[season, rank], …]; fresh: they were reached just now (else the player
      pressed one on the road, reached or not) */
@@ -1901,7 +1910,7 @@
     const row = x => `<li style="--i:${i++}"><span class="prc-pic${x.crate ? ' pru-crate' : ''}">${x.pic}</span>${tag(x)}<span>${one ? '' : `<span class="pru-rn">${esc(P.ppRungName(x.r))}${list.some(y => y[0] !== k) ? `, ${esc(rankSeason(x.k))}` : ''}</span>`}<b>${esc(x.b)}</b><small>${esc(x.sm)}</small></span></li>`;
     const h = one ? (fresh ? `Rank up: ${name}` : name) : `${all.length} rewards for your ranks`;
     /* a small crate of Season II opens here: it stands where the rank's badge does, its lid lifting as the pieces come out */
-    const box = one && all.length && all[0].cr ? all[0].cr : '', gk = P.PP_GROUPS[P.ppGroup(r * P.PP.DIV).g];
+    const box = one && all.length && all[0].cr ? all[0].cr : '', gk = P.PP_GROUPS[Math.floor(r / P.PP.DIVS)];
     const say = !got ? (over ? `This reward was given in ${rankSeason(k)} for reaching ${name}. That season is over.` : `Reach ${name} in ${rankSeason(k)} to win this for ${nm}. Once won it stays yours, even if you drop a rank later.`)
       : box ? `${nm} ${fresh ? 'has reached' : 'reached'} ${name} in ${rankSeason(k)}, and the crate ${fresh ? 'opens' : 'is open'}: ${all.length} rewards, yours for good. Dropping a rank never takes them back.`
       : one ? `${nm} ${fresh ? 'has reached' : 'reached'} ${name} in ${rankSeason(k)}, and ${all.length === 1 ? 'this reward is' : 'these rewards are'} yours for good: dropping a rank never takes ${all.length === 1 ? 'it' : 'them'} back.`
@@ -1915,13 +1924,13 @@
     if (two && got) tag = () => '<span class="crm-ytag">✓ Yours</span>';
     const o = document.createElement('div'); o.id = 'prc-dlg'; o.className = 'prc-bg pru-bg';
     o.innerHTML = `<div class="prc-dlg prs-dlg pru-dlg prc-g-${gk}${two ? ' crm-two' : ''}${play ? ' fresh' : ''}${got ? '' : ' pru-locked'}" role="dialog" aria-modal="true" aria-labelledby="prc-h" aria-describedby="prc-d">${stage(k, `<div class="prs-top"><p class="eyebrow">Par Pari · ${esc(k ? 'Season ' + roman(k) : 'Preseason')} · ${esc(S0.n)}</p>
-      ${box ? `<div class="prc-big pro-box ${!got ? 'shut' : play ? 'opening' : 'open'}">${crateArt(gk, 1)}</div>` : `<div class="prc-big pru-badge${play ? ' in' : ''}">${rankMedal(P, k, r)}${groupBadge(P, r * P.PP.DIV, false, name)}</div>`}</div>
+      ${box ? `<div class="prc-big pro-box ${!got ? 'shut' : play ? 'opening' : 'open'}">${crateArt(gk, 1)}</div>` : `<div class="prc-big pru-badge${play ? ' in' : ''}">${rankMedal(P, k, r)}${groupBadge(P, 0, false, name)}</div>`}</div>
       <h2 class="h2" id="prc-h">${esc(h)}</h2>${box ? `<p class="pro-bn">${esc(box)}</p>` : ''}`)}<p id="prc-d">${esc(both && one ? `${nm} ${fresh ? 'has reached' : 'reached'} ${name}. Both rewards are yours for good: dropping a rank never takes them back.` : say)}</p>
       <ul class="prc-got pru-got${all.length === 1 ? ' pru-one' : ''}">${all.map(row).join('')}${two ? `<li class="crm-half" style="--i:${i++}">${H.html}</li>` : ''}</ul>${H && !two ? `<div class="crm-half">${H.html}</div>` : ''}${fresh && k === Math.max(0, +st.season || 0) ? rungNext(P, k, me) : ''}
       <div class="prc-foot">${main(both)}${got && first && cd ? '<button type="button" class="btn ghost" data-prp="crate-studio">Open the Card Studio</button>' : ''}<button type="button" class="btn ghost" data-prp="crate-x">${fresh ? 'Keep playing' : 'Close'}</button></div></div>`;
     o.addEventListener('click', e => { if (e.target === o) crateClose(); });
     document.body.appendChild(o);
-    if (play) crateBits(o, P.PP_GROUPS[P.ppGroup(r * P.PP.DIV).g]);
+    if (play) crateBits(o, P.PP_GROUPS[Math.floor(r / P.PP.DIVS)]);
     const b = o.querySelector('.prc-foot .btn'); setTimeout(() => { try { if (b && b.isConnected) b.focus({ preventScroll: true }); /* its top first, where it is taller than the screen */ } catch (e) {} }, play ? 900 : 0);
   }
   /* the road: the ranks of a season from Paper II to Porphyry, each with what it gives. The pictures are kept as long as
@@ -1950,7 +1959,7 @@
     for (let r = 1; r <= P.PP_RUNG_TOP; r++) {
       const rows = roadPic(P, k, r);
       const got = r <= have, next = !got && !over && !soon && r === have + 1, name = P.ppRungName(r), names = rows.map(x => x.b).filter((b, i, a) => a.indexOf(b) === i).map((b, i) => i ? b.replace(/^A /, 'a ') : b), what = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
-      const say = got ? '✓ yours' : next ? (+me.s || 0) < r * P.PP.DIV ? `${r * P.PP.DIV - Math.max(0, +me.s || 0)} Seals to go` : 'With your first match' : over ? 'Not reached' : '';
+      const say = got ? '✓ yours' : next ? (+me.s || 0) < r * P.ppDiv(k) ? `${r * P.ppDiv(k) - Math.max(0, +me.s || 0)} Seals to go` : 'With your first match' : over ? 'Not reached' : '';
       gps[Math.min(P.PP_TOP, Math.floor(r / P.PP.DIVS))].push(`<li class="pru-r pru-${got ? 'got' : next ? 'next' : 'not'}"><button type="button" data-prp="rung" data-k="${k}" data-r="${r}" aria-label="${esc(`${name}: ${what}${say ? ', ' + say : ''}`)}"><span class="pru-rk">${esc(name)}</span><span class="prc-pic${rows[0].crate ? ' pru-crate' : ''}${rows[0].crate && got && S0.k > 1 ? ' prc-open' : ''}">${rows[0].pic}</span>${r === P.PP_RUNG_TOP ? roadLast(P, k) : ''}<span class="pru-w">${esc(what)}</span>${say ? `<span class="pru-s">${esc(say)}</span>` : ''}</button></li>`);
     }
     const mine = yours, all = of;
@@ -2043,7 +2052,7 @@
     }
     if (k === 'bv') { const v = el.dataset.v; if (BV.includes(v)) { PRP.bv = v; render(); } return; }
     /* the ladders: your own, opened at your place; more rows above or below; a challenge */
-    const myG = () => PRP.st && PRP.st.me ? P.ppGroup(+PRP.st.me.s || 0).g : 0;
+    const myG = () => PRP.st && PRP.st.me ? P.ppGroup(+PRP.st.me.s || 0, seasonK()).g : 0;
     const shownG = () => Number.isInteger(PRP.bg) && PRP.bg >= 0 && PRP.bg <= P.PP_TOP ? PRP.bg : myG();
     if (k === 'ladder') {
       if (PRP.tick) clearTimeout(PRP.tick);

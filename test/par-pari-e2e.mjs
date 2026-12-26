@@ -11,7 +11,7 @@
 // (emulators only; functions/parpari.js, ppClockNow).
 //   npm run test:parpari-e2e        PP_SHOTS=<folder> keeps a picture of the themes, the hand and the match
 import { player, open, ready, ownSave, found, register, until, check, finish, text, nav, clearEmulators, sleep, setClaims, FS_HOST, PROJECT } from './lib.mjs';
-import { PP, PP_UNIT, ppCard, ppSeason, PP_THEME, PP_MIDS, ppThemeCards, ppThemeCard, ppThemeIn } from '../functions/parpari-core.js';
+import { PP, PP_UNIT, ppCard, ppSeason, ppGroupSeals, PP_THEME, PP_MIDS, ppThemeCards, ppThemeCard, ppThemeIn } from '../functions/parpari-core.js';
 import { inflateRawSync } from 'node:zlib';
 import { createRequire } from 'node:module';
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
@@ -407,6 +407,19 @@ check('won: overflowing, and paid; lost: emptied; drawn: left as it was', mp.win
 await A.waitForTimeout(1300);
 await shot(A, 'pot-match-' + (mp.win || 'draw'));
 
+/* a guest nation at 899 Seals, in a window as low as the player's of VIT-JJ6NG: its Pot is paid and takes it into Bronze. Until
+   26 December 2026 a guest stopped there, and Cash in was refused */
+{ const G = await player('g', { vp: { width: 1280, height: 559 } }), id = await open(G), VT = 3 * ppGroupSeals(K) - 1; await found(G, 'Gland'); /* the top of Vellum this season: 899 in the preseason */
+  await until(async () => (await db.doc('nations/' + id).get()).exists, 20000);
+  await db.doc('ppLadder/' + id).set({ gv: 1, s: VT, g: 2, top: 2, hi: VT, w: 40, l: 9, d: 0, st: 3, pt: 12, pn: 3, ss: K, gu: 1, nm: 'Gland', at: PP.START + H, mt: [] });
+  await G.addLocatorHandler(G.locator('#prc-dlg.pru-bg'), async () => { await G.keyboard.press('Escape'); });
+  await page(G);
+  check('a guest nation at 899 Seals, still a guest', await until(async () => /Cash in 12 Seals/.test(await text(G, '.prp-pot [data-prp="cash"]')), 15000) && (await prp(G)).st.reg === false, await text(G, '.prp-me'));
+  await G.click('.prp-pot [data-prp="cash"]');
+  check('cashes in, and moves up into Bronze', await until(async () => { const me = ((await prp(G)).st || {}).me || {}; return me.s === VT + 12 && me.pt === 0 && me.gn === 'Bronze III'; }, 15000), JSON.stringify(((await prp(G)).st || {}).me).slice(0, 200) + (await prp(G)).msg);
+  await shot(G, 'guest-bronze');
+  await G.context().close(); }
+
 /* the Card Studio: open to look at from Paper, kept from Vellum */
 await fresh(A);
 const back0 = await A.$eval('.prt-tc .prp-back', e => e.innerHTML).catch(() => '');
@@ -464,6 +477,8 @@ if (ppSeason(Math.max(T, Date.now())) === 0) {
 const crateClick = async g => { await A.$eval(`.prc-box[data-g="${g}"]`, e => e.scrollIntoView({ block: 'center' })); await A.evaluate(() => new Promise(r => requestAnimationFrame(() => setTimeout(r, 50)))); await A.click(`.prc-box[data-g="${g}"]`, { force: true }); };
 await clockTo(Math.max(PP.S1 + 2 * H, Date.now()));
 await fresh(A);
+if (!K) { /* placed again, on the longer ladder of Season I */
+  check('Season I: a rank takes 150 Seals', await until(async () => /150 to Paper II/.test(await text(A, '.prp-seals')), 15000), await text(A, '.prp-me')); await shot(A, 'season-one'); }
 await ladderSet(uids[0], { c1: 3, top: 3 });
 await fresh(A);
 check('Season I: the crates of the three groups reached are ready, the rest shut', await until(async () => await crates(A) === 'ready,ready,ready,shut,shut,shut,shut', 15000), await crates(A));

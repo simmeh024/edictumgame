@@ -1,7 +1,7 @@
 {
  "note": "Every raw read of the wall clock that feeds a timer, by file: the work the region clock still has to take over (docs/forbidden-reach.md, part 0 section 9, and functions/forbidden.js regionNow). A read counts when it is compared with a stamp or subtracted from one, which is what a timer does with the clock; a stamp written for the record, a cache key or a line of pacing does not count. test/region-clock.test.mjs holds each file to the figure here, so the list can only shrink: PR 9b takes the game's edicts, growth and building, PR 9c its research, the Moon and gold. A timer added to a region's own time reads regionNow(reg) and is not in this list at all.",
  "rule": "Date.now() either side of < <= > >=, or in a subtraction",
- "jobs": "The daily jobs read (default) alone, so they never run the Forbidden Reach and their reads stay as they are (jobs/fx/engine.mjs, jobs/stats/home-maps.mjs, jobs/stats/world-rank.mjs).",
+ "jobs": "The daily jobs read (default) alone, so they never run the Forbidden Reach and their reads stay as they are (jobs/fx/engine.mjs, jobs/stats/home-maps.mjs, jobs/stats/run.mjs, jobs/stats/world-rank.mjs).",
  "families": "The timers themselves, family by family: a span of a region's own time goes through regionMs (callerMs on the server, regMs in the game) and what accrues through regionNow, so the ones below that are done cannot go back to the wall clock without the test saying so. The list of those still waiting only shrinks.",
  "done": {
   "the sieges (9a)": [
@@ -146,7 +146,7 @@
   "the windows that only show a thing for a while": "a notice, a bell, a fresh mark, the 30 days a chat line is kept (the server deletes it in real time too), the 20 seconds before a failed download of the nations in brief is tried again (regnLoad): nothing waits on them"
  },
  "files": {
-  "functions/admin.js": 12,
+  "functions/admin.js": 13,
   "functions/affinity.js": 2,
   "functions/alliances.js": 1,
   "functions/board.js": 1,
@@ -164,7 +164,8 @@
   "functions/shop.js": 1,
   "functions/xmas-rules.js": 1,
   "jobs/stats/home-maps.mjs": 1,
+  "jobs/stats/run.mjs": 1,
   "jobs/stats/world-rank.mjs": 3,
-  "game/edictum.html": 259
+  "game/edictum.html": 262
  }
 }

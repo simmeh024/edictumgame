@@ -201,6 +201,13 @@ function admNavHTML(v){
   const say=q?(hits?`${hits} ${hits===1?'page matches':'pages match'}`:`No page matches “${esc(ADMNAV.q.trim())}”.`):'';
   return `<nav class="adm-nav" aria-label="Admin portal">${out.join('')}${q&&!hits?`<p class="hint adm-nav-none">${say}</p>`:''}<p class="adm-sr" id="adm-find-st" aria-live="polite">${hits?say:''}</p></nav>`;
 }
+/* the counts alone, in the menu as it stands: the page beside it, a letter half written, and a press on a link are left alone */
+function admNavCounts(){
+  const nav=document.querySelector('.adm-nav'),t=document.createElement('template'),sel='.adm-nav-row>a,.adm-nav-gh';if(!nav||!ADM_VIEWS.includes(S.view))return;
+  t.innerHTML=admNavHTML(S.view);const old=nav.querySelectorAll(sel),now=t.content.querySelectorAll(sel);if(old.length!==now.length)return;
+  old.forEach((a,i)=>{const o=a.querySelector('.chip'),n=now[i].querySelector('.chip');if((o?o.outerHTML:'')===(n?n.outerHTML:''))return;
+    if(o)o.remove();if(n)a.insertBefore(n,a.querySelector('.adm-nav-chev'));});
+}
 function admFindHTML(){
   return `<div class="adm-find" role="search"><label class="adm-sr" for="adm-find">Find a page</label><input class="input" id="adm-find" type="search" placeholder="Find a page" autocomplete="off" spellcheck="false" enterkeyhint="go" value="${esc(ADMNAV.q)}" aria-describedby="adm-find-k adm-find-st"><kbd id="adm-find-k" title="Press / or Ctrl+K to search">/</kbd></div>`;
 }
@@ -251,12 +258,12 @@ document.addEventListener('keydown',e=>{
   const to=e.key==='ArrowDown'?L[i+1]:i?L[i-1]:document.getElementById('adm-find');if(to)to.focus();
 });
 /* entering the portal counts afresh, whichever page it opens on: the Overview and Reports always did (adminView), and
-   the portal now opens on the last page used, which may be one that does not count (the menu's figures need it) */
+   the portal now opens on the last page used, which may be one that does not count: there only the menu's own figures */
 go=(f=>function(v){
   const enter=typeof v==='string'&&ADM_VIEWS.includes(v)&&!ADM_VIEWS.includes(S.view);
   if(enter)ADM.seen=0;
   const r=f.apply(this,arguments);
-  if(enter&&!ADM_PAGES.includes(v))setTimeout(()=>{if(S.view===v&&!ADM.seen){admLoad(true);ADM.seen=Date.now();}},0);
+  if(enter&&!ADM_PAGES.includes(v))setTimeout(()=>{if(S.view===v&&!ADM.seen){admMenuLoad();ADM.seen=Date.now();}},0);
   return r;})(go);
 /* choosing a page found starts the next search afresh */
 go=(f=>function(v){if(ADMNAV.q&&v!==S.view&&ADM_NAV_HOME.has(v))ADMNAV.q='';return f.apply(this,arguments);})(go);
@@ -269,5 +276,5 @@ navQjOpen=(f=>function(){
     return true;}
   return f.apply(this,arguments);})(navQjOpen);
 
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.ADMNAV={ADM_NAV,ADMNAV,ADMPIN,views:()=>ADM_VIEWS.slice(),can:k=>admNavCan(ADM_NAV_HOME.get(k)),openAt:admOpenAt};}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.ADMNAV={ADM_NAV,ADMNAV,ADMPIN,views:()=>ADM_VIEWS.slice(),can:k=>admNavCan(ADM_NAV_HOME.get(k)),openAt:admOpenAt,counts:admNavCounts};}catch(e){}
 /*@lazy-end*/

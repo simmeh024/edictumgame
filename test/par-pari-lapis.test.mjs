@@ -11,13 +11,13 @@ import { readFileSync } from 'node:fs';
 import * as P from '../functions/parpari-core.js';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
-const { PP, PP_TOP, PP_GROUPS, PP_GROUP_NAME, PP_GROUP_SEALS, PP_RUNGS, PP_CLUB_RUNGS, PP_CRATES, ppLapisUp, ppGroup, ppRecord, ppRungs, ppRung, ppStatGroups, ppDayStat, ppRoll, ppSettle } = P;
+const { PP, PP_TOP, PP_GROUPS, PP_GROUP_NAME, ppGroupSeals, PP_RUNGS, PP_CLUB_RUNGS, PP_CRATES, ppLapisUp, ppGroup, ppRecord, ppRungs, ppRung, ppStatGroups, ppDayStat, ppRoll, ppSettle } = P;
 
 test('eight groups: Lapis from 1,500 Seals, Gold from 1,800, Porphyry from 2,100', () => {
   assert.deepEqual([...PP_GROUPS], ['paper', 'parchment', 'vellum', 'bronze', 'marble', 'lapis', 'gold', 'porphyry']); assert.equal(PP_TOP, 7);
-  assert.equal(PP_GROUP_NAME.lapis, 'Lapis'); assert.equal(PP_GROUP_SEALS, 300);
+  assert.equal(PP_GROUP_NAME.lapis, 'Lapis'); assert.equal(ppGroupSeals(0), 300, 'a group of the preseason, when it came');
   assert.deepEqual([1499, 1500, 1600, 1700, 1799, 1800, 2099, 2100].map(s => ppGroup(s).name), ['Marble I', 'Lapis III', 'Lapis II', 'Lapis I', 'Lapis I', 'Gold III', 'Gold I', 'Porphyry']);
-  assert.equal(ppRoll({ gv: 1, s: 1550, ss: 0 }, 1).s, 2 * PP_GROUP_SEALS, 'a season later it starts in Vellum, as Marble and Gold do');
+  assert.equal(ppRoll({ gv: 1, s: 1550, ss: 0 }, 1).s, 2 * ppGroupSeals(1), 'a season later it starts in Vellum, as Marble and Gold do');
 });
 
 test('a record of before Lapis keeps its rank: 300 Seals more from 1,500 up, whatever division it stood in', () => {
@@ -31,12 +31,12 @@ test('a record of before Lapis keeps its rank: 300 Seals more from 1,500 up, wha
 });
 
 test('once only, nothing else touched, and what is no record given back as it is', () => {
-  const L = { s: 1700, hi: 1750, g: 5, top: 5, c1: 5, ss: 1, w: 9, rr: [17, 0, 0], rc: [15, 0, 0], cd: { x: 'foil' }, ls: { k: 0, g: 6, s: 1820, w: 3, l: 1, d: 0 } }, was = JSON.stringify(L), up = ppLapisUp(L);
+  const L = { s: 1700, hi: 1750, g: 5, top: 5, c1: 5, ss: 0, w: 9, rr: [17, 0, 0], rc: [15, 0, 0], cd: { x: 'foil' }, ls: { k: 0, g: 6, s: 1820, w: 3, l: 1, d: 0 } }, was = JSON.stringify(L), up = ppLapisUp(L);
   assert.equal(JSON.stringify(L), was, 'the record given is not changed');
   assert.deepEqual(up, { ...L, gv: 1, s: 2000, hi: 2050, g: 6, top: 6, c1: 6, ls: { ...L.ls, g: 7, s: 2120 } }); assert.equal(ppLapisUp(up), up, 'never twice');
   assert.deepEqual(ppLapisUp({ s: 900 }), { s: 900, gv: 1 }, 'no field made up'); for (const x of [null, undefined, 'x', 5]) assert.equal(ppLapisUp(x), x); const a = []; assert.equal(ppLapisUp(a), a);
   /* read, and written by a match: marked, so the next read adds nothing */
-  const R = ppRecord(up); assert.equal(R.gv, 1); assert.equal(ppLapisUp(R).s, 2000); assert.deepEqual(R.rr, [20, 20, 0, 0], 'the preseason’s as kept, Season I’s by its highest Seals'); assert.deepEqual(R.rc, [18, 0, 0, 0]);
+  const R = ppRecord(up); assert.equal(R.gv, 1); assert.equal(ppLapisUp(R).s, 2000); assert.deepEqual(R.rr, [20, 0, 0, 0], 'the preseason’s as kept'); assert.deepEqual(R.rc, [18, 0, 0, 0]);
   const m = ppSettle(ppLapisUp({ s: 1510, hi: 1510, top: 5, w: 3 }), { role: 'a', res: 'l', opp: 1810, foe: 'u', fnm: 'X', c: [], now: PP.START + 86400000 }); assert.equal(m.L.gv, 1); assert.ok(m.L.s < 1810 && m.L.s > 1700);
   assert.equal(ppRecord({}).gv, 1, 'a new nation begins on the ladder of eight');
 });

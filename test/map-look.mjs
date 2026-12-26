@@ -6,6 +6,7 @@
 // the scrim, focus, the full-screen map, a phone in the dark theme. Then (the owner: "make it collapsed by default, and
 // make changing the color here, also directly change it on the map"): closed at first as one line, kept open once
 // opened; a colour chosen on it is worn at once, the map drawn again.
+// First of all: the Layers on the map stay closed until the player opens them.
 //   python3 build.py
 //   node test/map-look.mjs
 // It serves public/ itself, so the game runs in its local mode (no emulators). Screenshots go to test/out/.
@@ -48,6 +49,7 @@ async function start(theme, viewport, opt = {}) {
   const edit = fn => page.evaluate(src => { const G = window.__game, n = G.clone(G.S.nation); (0, eval)('(' + src + ')')(n, Date.now(), G); G.commit(n); G.render(); }, fn.toString());
   const go = async v => { await page.evaluate(v => { location.hash = '#' + v; }, v); await until(() => page.evaluate(v => window.__game.S.view === v, v)); await sleep(400); };
   const act = a => page.evaluate(a => { const b = document.createElement('button'); b.dataset.act = a; document.body.appendChild(b); b.click(); b.remove(); }, a);
+  if (opt.before) await opt.before(page);
   await go('map');
   await act('map-suggest'); await act('settle'); await until(() => page.evaluate(() => (window.__game.S.nation.cities || []).length > 0)); await sleep(300);
   /* the one-time gift for the fiftieth player opens over the page: put it aside */
@@ -83,7 +85,42 @@ const drawer = page => page.evaluate(() => { const d = document.querySelector('.
   return { mlk: d.classList.contains('mlk-dr'), view: window.__game.S.view, hash: location.hash, gal: d.querySelector('.mlk-gal-h')?.textContent, figs: [...d.querySelectorAll('.mlk-fig')].map(f => ({ on: f.classList.contains('on'), now: f.classList.contains('now'), n: f.querySelector('figcaption b')?.textContent, svg: !!f.querySelector('svg.ctg-land'), tr: f.querySelector('[data-act="ctg-try"]')?.dataset.id || '' })),
     four: /Four finishes for your land/.test(d.textContent), buy: [...d.querySelectorAll('button.btn')].some(b => b.textContent.trim() === 'Buy'), above: !!top && d.contains(top), focus: d.contains(document.activeElement) }; });
 
+/* the map's layers: the sheet under the map before the capital is placed (open on a desktop), the Layers popover on it after;
+   what is in the middle of the map, and which panels this tab holds as opened or closed by the player */
+const layers = page => page.evaluate(() => { const s = document.getElementById('ml-sheet'), c = document.querySelector('canvas.map-cv[data-map="main"]').getBoundingClientRect(), e = document.elementFromPoint(c.left + c.width / 2, c.top + c.height / 2), kept = {};
+  for (const [k, v] of Object.entries(sessionStorage)) if (k.startsWith('edictum.ux:')) for (const [f, shut] of Object.entries(JSON.parse(v).folds || {})) if (/^native:map:/.test(f)) kept[f.slice(11)] = shut ? 'closed' : 'open';
+  return { open: s.open, on: s.classList.contains('mpr-layers'), key: document.getElementById('ml-key').open, tip: !!document.querySelector('.mpr-tip')?.open, mid: e ? e.tagName : '', kept }; });
+const back = async page => { await page.reload(); await until(() => page.evaluate(() => window.__game?.S.view === 'map' && !!document.querySelector('.mpr-layers'))); await sleep(600); };
+
 try {
+  /* ── the Layers stay closed until the player opens them (26 Dec 2026): two drawings close together had the second one's open
+     sheet count as opened by the player, and the Layers then lay over the middle of the map, also after a reload ── */
+  {
+    let z;
+    const t = await start('light', { width: 1280, height: 900 }, { before: async page => {
+      await page.evaluate(() => { const G = window.__game, n = G.clone(G.S.nation); n.motto = 'Onward'; G.commit(n); G.render(); document.querySelector('.nav [data-v="map"]').click(); });
+      await until(() => page.evaluate(() => !!document.getElementById('ml-sheet'))); await sleep(400); z = await layers(page);
+      check('before the capital is placed the map’s layers are open under it, and nobody opened them', z.open && !z.on && !Object.keys(z.kept).length, z);
+      await page.click('#ml-sheet>summary'); await sleep(150); await page.click('#ml-sheet>summary'); await sleep(150); z = await layers(page);
+      check('closed and opened by hand there, that is kept', z.open && z.kept['ml-sheet'] === 'open', z);
+    } }), { page, go } = t;
+    z = await layers(page);
+    check('the capital placed, the Layers on the map are closed: the middle of the map is the map', z.on && !z.open && z.mid === 'CANVAS', z);
+    await back(page); z = await layers(page);
+    check('and after a reload', z.on && !z.open && z.mid === 'CANVAS', z);
+    check('the tool’s hint, open the first time, is folded after a reload', !z.tip, z);
+    await page.click('#ml-sheet>summary'); await sleep(200); await page.evaluate(() => window.__game.render()); await sleep(200);
+    await page.evaluate(() => { document.getElementById('ml-key').open = true; }); await sleep(200);
+    await go('nation'); await go('map'); z = await layers(page);
+    check('opened by hand they stay open on the next visit, and so does the key the browser opened (a search in the page)', z.open && z.key, z);
+    await back(page); z = await layers(page);
+    check('and after a reload too', z.open && z.key, z);
+    await page.click('#ml-sheet>summary'); await sleep(200); await back(page); z = await layers(page);
+    check('closed by hand they stay closed', !z.open && z.mid === 'CANVAS', z);
+    check('no page errors with the Layers', t.errors.length === 0, t.errors);
+    await t.ctx.close();
+  }
+
   /* ── desktop, light ── */
   {
     const t = await start('light', { width: 1280, height: 900 }), { page, edit, go, act } = t;

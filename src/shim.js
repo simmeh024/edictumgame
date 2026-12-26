@@ -364,7 +364,9 @@
       var txt = nationText(path, d), nd = txt != null ? parse(txt) : d;
       if (isObj(nd) && txt != null) Object.assign(nd, { _ts: millis(d.ts), _pop: typeof d.pop === 'number' ? d.pop : undefined,
         _army: typeof d.army === 'number' ? d.army : undefined, _cl: typeof d.cl === 'number' ? d.cl : undefined,
-        _rev: Number.isSafeInteger(d.rev) && d.rev >= 0 ? d.rev : 0, _dirty: false });
+        _rev: Number.isSafeInteger(d.rev) && d.rev >= 0 ? d.rev : 0, _dirty: false },
+        /* the moment that population counts from, where it is not the save's own (functions/civic.js, popFrom) */
+        typeof d.pf === 'number' && d.pf > 0 ? { _pf: d.pf } : {});
       if (isObj(nd) && d.storageV === 1) nd.whv = 1;
       return nd;
     }
@@ -1797,6 +1799,19 @@
         return s.exists ? s.data() : frOldStaff(id, db).then(function (was) { return was || {}; });
       }, function (e) { throw mapError(e); });
     },
+    /* the same for a list of reports, thirty to a read rather than a read each: {id: the staff's fields}, none for one
+       that has none */
+    staffAll: function (ids) {
+      var out = {}, dbs = new Map(), reads = [], byId = A.fb.firestore.FieldPath.documentId();
+      ids.forEach(function (id) { var db = bugFs(id); if (!dbs.has(db)) dbs.set(db, []); dbs.get(db).push(str(id, 40)); });
+      dbs.forEach(function (list, db) {
+        for (var i = 0; i < list.length; i += 30) reads.push(db.collection('bugStaff').where(byId, 'in', list.slice(i, i + 30)).get());
+      });
+      return Promise.all(reads).then(function (all) {
+        all.forEach(function (qs) { qs.docs.forEach(function (s) { out[s.id] = s.data(); }); });
+        return Promise.all(ids.map(function (id) { return out[id] ? null : frOldStaff(id, bugFs(id)).then(function (was) { if (was) out[id] = was; }); }));
+      }).then(function () { return out; }, function (e) { throw mapError(e); });
+    },
     /* the staff's own fields, merged: only those given change (the bug desk saves the owner, the priority, the
        resolution or the private notes one at a time). own is the staff member's uid. entry, when given, goes on the
        ticket's staff-only log {k: 'n' a private note | 'e' an event, by, x, t}, the newest 300 kept, in the same write. */
@@ -3072,7 +3087,7 @@
     if (a === 'unsaved-use-yes') {
       ui.useAsk = false;
       Promise.resolve(typeof E.useUnsaved === 'function' ? E.useUnsaved() : false).catch(function () { return false; }).then(function (ok) {
-        draw(); setMsg(ok ? 'Your copy is back and being saved.' : 'That copy could not be put back. Download it and write to support.', !ok);
+        draw(); setMsg(ok ? 'Your copy is back and being saved.' + (ok.pop > 0 ? ' It starts at ' + ok.pop.toFixed(2) + ' million people, the most that can follow your last save.' : '') : 'That copy could not be put back. Download it and write to support.', !ok);
       });
       return;
     }

@@ -782,7 +782,7 @@ HELP_EXT.push({k:'warehouses',t:'Warehouses and resource storage',body:()=>'<p>Y
 
 
 /* ── navigation memory, search, long-page sections and actionable requirements ── */
-const UXP={scope:'',route:'',entry:'',data:{pages:{},entries:{},folds:{}},snapshot:null,pop:false,pending:null,generation:0,restoring:false,saveTimer:null,resource:null,hold:0};
+const UXP={scope:'',route:'',entry:'',data:{pages:{},entries:{},folds:{}},snapshot:null,pop:false,pending:null,generation:0,restoring:false,saveTimer:null,resource:null,hold:0,known:new WeakSet()};
 const UX_FIELDS={issues:['edictTopic','edictState'],stats:['statsTab','statsFor'],census:['censusKey','censusCmp'],cities:['cityOpen','citySite'],map:['mapViews','mapCell','mapSel'],museum:['muHall','colF','museumFor','colDetail'],achievements:['achCat','achF','achFor'],region:['regSort','rSort'],provinces:['prvSort']};
 function uxScope(){if(!S.nation)return '';let uid=S.uid;try{if(!uid)uid=localStorage.getItem('edictum.uid');}catch(e){}return String(uid&&uid!=='-'?uid:'local')+':'+S.nation.seed+':'+S.nation.founded+':'+REG.id;}
 function uxKey(){return S.view+(S.view==='visit'?':'+(S.visit||''):S.view==='issues'?':'+(S.result?'result':S.openIssue||'list'):'');}
@@ -1031,8 +1031,12 @@ function uxSections(){
   nav.innerHTML=`<label class="ux-section-select" for="ux-section-select">Jump to section <select id="ux-section-select"><option value="">Choose a section…</option>${links.map(({h,title})=>`<option value="${esc(h.id)}">${esc(title)}</option>`).join('')}</select></label><div class="ux-section-links">${links.map(({h,title})=>`<button type="button" class="linkish small" data-act="ux-section-jump" data-id="${esc(h.id)}">${esc(title)}</button>`).join('')}</div>`;
   const header=root.querySelector(':scope>.vh');if(header)header.after(nav);else root.prepend(nav);document.documentElement.classList.add('ux-has-sections');
 }
-function uxDetailKey(el){const base=el.id||el.dataset.fgg||((el.querySelector(':scope>summary')?.textContent||'').trim().slice(0,80)+':'+[...document.querySelectorAll('#main details')].indexOf(el));return 'native:'+S.view+':'+base;}
-function uxDetails(){for(const el of document.querySelectorAll('#main details')){const key=uxDetailKey(el),closed=UXP.data.folds[key];if(typeof closed==='boolean'&&el.open===closed){el.dataset.uxSilent='1';el.open=!closed;}}}
+function uxDetailKey(el){const base=el.dataset.uxk||el.id||el.dataset.fgg||((el.querySelector(':scope>summary')?.textContent||'').trim().slice(0,80)+':'+[...document.querySelectorAll('#main details')].indexOf(el));return 'native:'+S.view+':'+base;}
+/* a panel drawn open tells of it with a toggle event a moment later, which is not the player's. The timer that has a redraw's
+   own toggles ignored (uxAfter) can end before it, set by a redraw just before: the map's layers then counted as opened by
+   the player, and lay over the middle of the map from there on (26 Dec 2026). So a panel's first event counts for nothing
+   when it says open, unless the panel was drawn closed (UXP.known); a click is kept at once by its own listener */
+function uxDetails(){for(const el of document.querySelectorAll('#main details')){if(!el.open)UXP.known.add(el);const key=uxDetailKey(el),closed=UXP.data.folds[key];if(typeof closed==='boolean'&&el.open===closed){el.dataset.uxSilent='1';el.open=!closed;}}}
 function uxUnlockInfo(id){
   const a=ACH_BY_U[id];if(a)return {label:'View achievement',view:'achievements',target:'#'+CSS.escape('ach-'+a.id),setup:()=>{S.achFor=null;S.achCat=a.c;S.achF='all';}};
   const set=Object.values(COL_SET_BY_ID).find(s=>(Array.isArray(s.u)?s.u:[s.u]).includes(id));if(set)return {label:'View collection',view:'museum',target:'#'+CSS.escape('col-'+set.id),setup:()=>{S.museumFor=null;S.muHall='collection';S.colF={own:'all',rar:'',set:set.id};S.colDetail=null;}};
@@ -1077,7 +1081,7 @@ document.addEventListener('click',e=>{
   if(a==='ux-map-city'){const c=+el.dataset.cell;if(Number.isInteger(c)&&c>=0&&c<MAP.N)uxOpen('map',()=>{centerMain(c,NEAR_Z);S.mapCell=c;},'[data-map="main"]');}
   if(a==='ux-city-blocks')uxJump(document.getElementById('city-'+el.dataset.id));
 });
-document.addEventListener('toggle',e=>{const el=e.target;if(el.tagName!=='DETAILS'||!el.closest('#main')||!S.nation)return;if(el.dataset.uxSilent){delete el.dataset.uxSilent;return;}if(UXP.ignoreDetails)return;UXP.data.folds[uxDetailKey(el)]=!el.open;uxPersist();},true);
+document.addEventListener('toggle',e=>{const el=e.target;if(el.tagName!=='DETAILS'||!el.closest('#main')||!S.nation)return;const drawn=!UXP.known.has(el);UXP.known.add(el);if(el.dataset.uxSilent){delete el.dataset.uxSilent;return;}if(UXP.ignoreDetails||drawn&&el.open)return;UXP.data.folds[uxDetailKey(el)]=!el.open;uxPersist();},true);
 document.addEventListener('change',e=>{if(e.target.id==='ux-section-select'){uxJump(document.getElementById(e.target.value));e.target.value='';}});
 /* the place kept as the reader scrolls: at the pause, in an idle moment after it. Read at once, the place (scrollY) had
    the browser lay out there and then what the work held for the pause had just changed (a page drawn again, 0.1-0.35 s
