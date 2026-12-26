@@ -887,8 +887,8 @@ before or after it (the placement counts once the nation has played there, attac
 it in Season I only; nothing lowers it, and later seasons keep it. A nation whose `c1` is a group may open that
 group's crate and every crate below it. A crate earned and not opened stays openable after Season I.
 
-**Opened:** on the Par Pari page, the **Season I crates** row (seven crates: shut, ready with a glow, or open). A ready
-crate opens in a dialog on the season's stage (the arena by torchlight, › How the rewards are drawn): the lid lifts, the
+**Opened:** on the Par Pari page, the **Season I crates** row (seven crates on one line, three to a line on a
+phone: shut, ready with a glow, or open). A ready crate opens in a dialog on the season's stage (the arena by torchlight, › How the rewards are drawn): the lid lifts, the
 wax cracks, light and laurel leaves, then each piece in a niche of its own with what it is for,
 and **Try them on in Customise**. After a match, a line says when a crate is waiting. The crate's bit is kept in the
 nation's record (`n.ppc`, a bit for each group); the pieces are the nation's from then on (`UNLOCK_SOURCES`, src `ppcrate`), in

@@ -128,6 +128,19 @@ async function look([theme, viewport, tag]) {
   check(`${tag}: the road: twenty-one ranks, five won, the next one with its Seals, every picture drawn`, road.n === 21 && road.got === 5 && /Vellum III[^]*12 Seals to go/.test(road.next) && !road.tiny.length, road);
   check(`${tag}: nothing wider than the screen`, road.wide <= 0, road.wide);
   await shot('road', '.pru-road');
+  /* the seven crates stand on one line beside a menu or without one, three to a line on a phone; the groups level, none over its neighbour or cut off */
+  for (const w of tag === 'desk' ? [viewport.width, 1024, 660] : [viewport.width]) {
+    await page.setViewportSize({ width: w, height: viewport.height }); await page.evaluate(() => document.querySelector('.prc-crates').scrollIntoView()); await sleep(400);
+    const row = await page.evaluate(() => {
+      const box = e => e.getBoundingClientRect(), sec = box(document.querySelector('.prc-crates')), lines = {};
+      for (const li of document.querySelectorAll('.prc-row .prc-cr')) (lines[Math.round(box(li.querySelector('.prc-box')).top)] ||= []).push(['.prc-svg', '.prc-cn', '.prp-badge', '.hint'].map(q => { const r = document.createRange(); r.selectNode(li.querySelector(q)); if (q === '.prc-cn') r.selectNodeContents(li.querySelector(q)); return box(r); }));
+      const L = Object.values(lines); return { n: L.map(l => l.length).join('+'), level: L.every(l => new Set(l.map(c => Math.round(c[2].top))).size === 1),
+        clash: L.flatMap(l => l.flatMap((c, i) => c.filter((b, k) => b.left < sec.left || b.right > sec.right || (i && b.left < l[i - 1][k].right)))).length };
+    });
+    check(`${tag}: the seven crates ${tag === 'desk' ? 'on one line' : 'three to a line'} at ${w}`, row.n === (tag === 'desk' ? '7' : '3+3+1') && row.level && !row.clash, row);
+    await shot(`crates-${w}`, '.prc-crates');
+  }
+  await page.setViewportSize(viewport);
   /* the rank reached: the pop-up */
   await page.evaluate(() => { const G = window.__game, X = window.EDICTUM_PROBE, R = X.parpari().PRP; Object.assign(R.st.me, { s: 612, hi: 612, g: 2, gn: 'Vellum III', top: 2, w: 24, st: 3, tickets: 14, toNext: 88, rr: [6, 0, 0] }); R.rk = X.pru.pruSync([6, 0, 0]); G.render(); }); await page.waitForSelector('#prc-dlg', { timeout: 5000 }); await sleep(1400);
   const pop = await page.evaluate(() => { const d = document.querySelector('#prc-dlg .prc-dlg'), r = d.getBoundingClientRect(); return { t: d.innerText, focus: d.contains(document.activeElement), fits: r.left >= 0 && r.right <= innerWidth, li: d.querySelectorAll('.prc-got li').length }; });

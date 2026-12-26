@@ -32,9 +32,10 @@
 .prp-st-lad .prc-lad .prc-laurel{margin-left:6px}
 
 /* the crates on the Par Pari page */
-.prc-crates{margin:18px 0;padding:0 0 14px;border:1px solid var(--rule);border-radius:16px;overflow:hidden;background:var(--sheet-2,var(--sheet))}.prc-crates>.prc-row{padding:16px 16px 0}
-.prc-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:0;padding:0;list-style:none}
-.prc-cr{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;min-width:0}
+.prc-crates{margin:18px 0;padding:0 0 14px;border:1px solid var(--rule);border-radius:16px;overflow:hidden;background:var(--sheet-2,var(--sheet))}.prc-crates>.prc-row{padding:16px 8px 0}
+/* all seven on one line (three a line on a phone); chest, name, group and note share their lines, so a name on two lines keeps the groups level */
+.prc-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px 4px;margin:0;padding:0;list-style:none}
+.prc-cr{display:grid;grid-template:subgrid/minmax(0,1fr);grid-row:span 4;place-items:start center;text-align:center;min-width:0}
 .prc-cr .hint{margin:0;font-size:12px}.prc-cn{margin:0;font:600 13px/1.2 var(--f-body)}
 .prc-box{display:block;width:100%;max-width:120px;padding:4px;border:0;border-radius:12px;background:none;cursor:pointer;transition:transform .2s ease}
 .prc-box:hover:not(:disabled),.prc-box:focus-visible{transform:translateY(-3px)}.prc-box:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -51,7 +52,10 @@
 @keyframes prc-bob{0%,100%{transform:none}50%{transform:translateY(-4px)}}
 .prc-wait{margin:8px 0;padding:8px 12px;border-radius:10px;background:linear-gradient(90deg,rgba(246,211,101,.35),rgba(246,211,101,.08));color:var(--ink)}
 .prc-wait .btn{margin-left:6px}
-@media (max-width:640px){.prc-row{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.prc-crates{container:prccrates/inline-size}
+@container prccrates (min-width:880px){.prc-cn{white-space:nowrap}}
+@media (min-width:641px){@container prccrates (max-width:740px){.prc-cn{font-size:12px}.prc-cr .prp-badge{gap:4px;padding:2px 6px;font-size:11px}}}
+@media (max-width:640px){.prc-crates>.prc-row{padding:16px 16px 0}.prc-row{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:10px}.prc-cr:nth-child(n+4){margin-top:7px}}
 
 /* the dialog a crate opens in */
 .prc-bg{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;overflow:auto;background:rgba(20,14,8,.62);backdrop-filter:blur(2px)}
