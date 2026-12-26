@@ -24,7 +24,7 @@ import { MT_HELP_RE, mtRole, mtStat, mtDeskStale } from './mentors.js';
                                       Mentors board; gone at the first answer by someone else
    A topic or reply may carry reactions rv {uid: kind} (cbReact), and a reply the id of the post it quotes, q.
    Topics and replies are 'posts' collections so deleting an account, or an admin removing a nation, takes them too.
-   Any Registered Nation may open a topic or reply in any region; the author is shown as their nation was when they
+   Any nation, a guest too, may open a topic or reply in any region; the author is shown as their nation was when they
    posted: its name, region, flag, a Founding Supporter mark (fd) and an Edictum staff mark (st).
    An admin may instead sign as the Edictum team (of: true, with a name and a role of their choosing, no flag or
    region): that needs no nation of their own, reaches a closed region's board too, and any admin may edit it.
@@ -130,10 +130,9 @@ export const chanceryOk = (shop, now = Date.now()) => !!(shop && shop.exists && 
 export const CB_GENERAL = 'general';
 /* Colloquium Conditorum (functions/colloquium.js, 2026-11-30): the developer's AMA is one more board that is no
    region's. Its topics are the questions of every session (each carries its session, cs), its replies the discussion
-   under them. Open to every nation, a guest's too (linked: false), but only while the session is open (ccGate):
+   under them. Open to every nation, as every board is (signer), but only while the session is open (ccGate):
    questions, replies, edits and reactions are refused once it concludes, except staff's. It is never moved to or from. */
 export { CB_COLLOQ };
-const ELIG_CC = { linked: false };
 /* a board's id: a region's, or one of the boards that are no region's */
 /* The boards of the redesign (2026-12-14, docs/community-board.md › The 2026-12-14 redesign), none of them a region's:
      help         questions about the game (2026-12-15): open to everyone; every topic on it is a help topic (tg help),
@@ -231,8 +230,9 @@ export const TEAM_OK = { nation: false, hidden: true, linked: false, allowClosed
 export const asTeam = (who, d) => who.admin && d.as === 'team';
 /* the team's signature: the name and role the admin chose, the staff mark */
 export function teamMark(d) { const rl = line(d.rl, 60); return { nm: line(d.nm, 80) || 'Edictum team', st: 'admin', of: true, ...(rl ? { rl } : {}) }; }
-async function signer(tx, db, who, d, opts = {}) {
-  if (!asTeam(who, d)) return author(tx, db, who, await eligibility(tx, who, opts));
+/* any nation in good standing signs with its own name, a guest too (since 26 Dec 2026) */
+async function signer(tx, db, who, d) {
+  if (!asTeam(who, d)) return author(tx, db, who, await eligibility(tx, who, { linked: false }));
   await eligibility(tx, who, TEAM_OK);
   return { a: who.uid, rg: '', ...teamMark(d) };
 }
@@ -338,7 +338,7 @@ export async function cbTopic(db, who, d, regions) {
   if (!x) throw new HttpsError('invalid-argument', 'Write something first.');
   const back = asTeam(who, d) ? 0 : await backCount(db, who.uid), cc = reg === CB_COLLOQ, PL = cc ? null : pollIn(d, ti);
   return db.runTransaction(async tx => {
-    const me = await signer(tx, db, who, d, cc ? ELIG_CC : {}), metaRef = db.doc('cb/' + reg), [meta, u] = await tx.getAll(metaRef, userRef(db, who.uid));
+    const me = await signer(tx, db, who, d), metaRef = db.doc('cb/' + reg), [meta, u] = await tx.getAll(metaRef, userRef(db, who.uid));
     const now = Date.now(), ref = db.collection('cb/' + reg + '/posts').doc(), mark = await paced(tx, db, who, true, now);
     const mn = await mentioned(tx, db, who, d, reg, ti + ' ' + x), P = await picIn(tx, db, who, d, now);
     const C = cc ? await ccGate(tx, db, who, 'ask', d, null) : null;
@@ -372,7 +372,7 @@ export async function cbReply(db, who, d, regions) {
   const back = asTeam(who, d) ? 0 : await backCount(db, who.uid), cc = reg === CB_COLLOQ;
   let mentored = false;
   const out = await db.runTransaction(async tx => {
-    const me = await signer(tx, db, who, d, cc ? ELIG_CC : {}), metaRef = db.doc('cb/' + reg), topicRef = db.doc('cb/' + reg + '/posts/' + tid);
+    const me = await signer(tx, db, who, d), metaRef = db.doc('cb/' + reg), topicRef = db.doc('cb/' + reg + '/posts/' + tid);
     const [meta, topic, subs, u, ...qp] = await tx.getAll(metaRef, topicRef, subsRef(db, tid), userRef(db, who.uid), ...qr.map(i => topicRef.collection('posts').doc(i)));
     if (!topic.exists || topic.get('hd')) refuse('cb_missing', 'This topic is no longer there.');
     if (topic.get('lk') && !who.admin && !who.mod) refuse('cb_locked', 'This topic is locked: it takes no more replies.');
@@ -450,7 +450,7 @@ export async function cbEdit(db, who, d, regions) {
     const ref = db.doc('cb/' + reg + '/posts/' + tid + (rid ? '/posts/' + rid : '')), p = await tx.get(ref);
     const team = p.get('of') === true && who.admin, cc = reg === CB_COLLOQ;
     if (p.exists && p.get('a') !== who.uid && !team) throw new HttpsError('permission-denied', 'You can only edit your own posts.');
-    await eligibility(tx, who, team ? TEAM_OK : cc ? ELIG_CC : {});
+    await eligibility(tx, who, team ? TEAM_OK : { linked: false });
     if (cc && p.exists) await ccGate(tx, db, who, 'edit', d, rid ? await tx.get(db.doc('cb/' + reg + '/posts/' + tid)) : p);
     if (!p.exists || p.get('hd')) refuse('cb_missing', 'This post is no longer there.');
     const am = p.get('of') ? {} : armsIn(d, x);
@@ -643,12 +643,12 @@ export async function cbReact(db, who, d, regions) {
   });
 }
 
-/* the signature under the player's posts (Customise › Community Board): a line of their own, or none. A Registered
-   Nation, as for posting; it shows at once under every post of theirs */
+/* the signature under the player's posts (Customise › Community Board): a line of their own, or none. Any
+   nation, as for posting; it shows at once under every post of theirs */
 export async function cbSig(db, who, d) {
   const sg = line(d.sg, CB_SIG), ct = typeof d.ct === 'string' ? line(d.ct, CB_CT) : null;
   return db.runTransaction(async tx => {
-    await eligibility(tx, who);
+    await eligibility(tx, who, { linked: false });
     /* a board title of their own, in place of the one their posts earn: Chancery Club members only */
     if (ct) { const shop = await tx.get(db.doc('shop/' + who.uid)), now = Date.now(); if (!((shop.exists && shop.get('vip.until')) > now)) refuse('cb_club', 'A board title of your own comes with the Chancery Club.'); }
     tx.set(userRef(db, who.uid), { sg: sg || FieldValue.delete(), ...(ct == null ? {} : { ct: ct || FieldValue.delete() }) }, { merge: true });
@@ -692,7 +692,7 @@ export async function cbVote(db, who, d, regions) {
   if (!tid) throw new HttpsError('invalid-argument', 'Choose a topic.');
   await gate(db, who, reg);
   return db.runTransaction(async tx => {
-    await eligibility(tx, who);
+    await eligibility(tx, who, { linked: false });
     const topicRef = db.doc('cb/' + reg + '/posts/' + tid), pollRef = db.doc('cbPoll/' + tid), mineRef = db.doc('cbPv/' + voteId(tid, who.uid));
     const [p, P, mine] = await tx.getAll(topicRef, pollRef, mineRef), pl = p.exists ? p.get('pl') : null, now = Date.now();
     if (!p.exists || p.get('hd')) refuse('cb_missing', 'This topic is no longer there.');
@@ -715,7 +715,7 @@ export async function cbSupport(db, who, d, regions) {
   const reg = where(regions, d), tid = id20(d.topic), on = d.on === true;
   if (reg !== CB_SUGGEST || !tid) throw new HttpsError('invalid-argument', 'Support is for a topic on the Suggestions board.');
   return db.runTransaction(async tx => {
-    await eligibility(tx, who);
+    await eligibility(tx, who, { linked: false });
     const topicRef = db.doc('cb/' + reg + '/posts/' + tid), mineRef = db.doc('cbSu/' + voteId(tid, who.uid)), [p, mine] = await tx.getAll(topicRef, mineRef);
     if (!p.exists || p.get('hd')) refuse('cb_missing', 'This topic is no longer there.');
     if (p.get('a') === who.uid) refuse('cb_own', 'Your own suggestion has your support already.');

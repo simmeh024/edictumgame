@@ -87,7 +87,6 @@ function jvLineWhyNot(ids,k,T,now,site){
   if(OBS)return obsWord()+': nothing can be changed.';
   if(S.mode!=='world')return 'Joint ventures need the online game.';
   if(PV||tabPassive)return 'Nothing can be proposed from this tab.';
-  if(!civicRegistered())return 'Joint ventures need a Registered Nation. Link a sign-in account in your account menu.';
   if(ids.length<JV_RULES.line.min){const more=JV_RULES.line.min-ids.length;return `Choose ${numWord(more)} more ${more===1?'station':'stations'}: a regional line joins ${numWord(JV_RULES.line.min)} to ${numWord(JV_RULES.line.max)} nations.`;}
   if(jvHeld(me,now)>=JV_RULES.max)return `You already take part in ${JV_RULES.max} joint ventures, the most a nation may. End one, or withdraw an offer, first.`;
   if(jvEntries(n).some(e=>e.w==='a'&&e.m&&!e.f))return 'A line you proposed is on its way: it goes as soon as your nation is saved.';
@@ -104,7 +103,6 @@ function jvUpWhyNot(V,T,now,pay){
   const n=S.nation,lv=jvLevel(V,now),nx=pay&&V.up?V.up.lv:lv+1;
   if(OBS)return obsWord()+': nothing can be changed.';
   if(S.mode!=='world'||PV||tabPassive)return 'Nothing can be proposed from this tab.';
-  if(!civicRegistered())return 'Joint ventures need a Registered Nation. Link a sign-in account in your account menu.';
   if(!pay){if(lv>=JV_RULES.lv.max)return 'It is at its highest level.';
     if(jvUpWaiting(V,now))return 'An upgrade is already waiting for its parts.';
     if(V.up&&V.up.st==='active'&&now<V.up.d)return 'It is being upgraded.';

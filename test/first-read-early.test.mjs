@@ -21,7 +21,8 @@ const later = () => { let res, rej; const p = new Promise((a, b) => { res = a; r
 const tick = async (n = 20) => { for (let k = 0; k < n; k++) await Promise.resolve(); };
 const snap = data => ({ exists: data != null, data: () => data });
 
-function page({ OBS = null, PV = null, nation = null } = {}) {
+/* listed: the list of this browser's unsent changes came along (start, actsTake; since 26 Dec 2026), so none is carried */
+function page({ OBS = null, PV = null, nation = null, listed = false } = {}) {
   const asked = [], log = [], wait = {}, token = later();
   const pending = path => wait[path] || (wait[path] = later());
   const db = {
@@ -36,12 +37,12 @@ function page({ OBS = null, PV = null, nation = null } = {}) {
   const env = {
     window: { claude: { use: async k => (k === 'db' ? db : user) } },
     S, OBS, PV, mapStale: false, REG: { id: 'meridian' }, REG_BY_ID: { meridian: {} }, RCTRL: {},
-    remoteBusy: false, sentLog: [], hmEngaged: true, saveChecked: false, saveFailed: false, carried: false,
+    remoteBusy: false, sentLog: [], hmEngaged: true, saveChecked: false, saveFailed: false, carried: !!(nation && nation._dirty) && !listed, ownActsBroken: 0,
     ownWaitEnd() {}, bootDone() {}, obsExit() {}, pvExit() {}, pvLoad: async () => true, publishSync() {}, raceKept() {}, render() {}, obsConnected() {},
     regBlocked: () => false, resumeNation() {}, rctrlListen() {}, hmEngage() {}, mapAhead: () => false, mapStaleStop() {}, SAVE_BV: 1, buildOf: () => 1,
     banNotice() { log.push('ban'); }, modRemoved() { log.push('mod'); S.nation = null; },
     saveRev: n => (n && n._rev) || 0, savedAfter: (a, b) => (a._rev || 0) > (b._rev || 0), normalize: n => n,
-    keepUnsaved() { log.push('kept'); }, regionReload() { log.push('reload'); }, toast() {}, queueRemote() { log.push('queue'); },
+    keepUnsaved() { log.push('kept'); }, regionReload() { log.push('reload'); }, toast() {}, queueRemote() { log.push('queue'); }, replaySoon() { log.push('replay'); },
     saveLocal(n) { log.push('nation:' + (n && n.name)); },
     setTimeout: f => f(),
   };
@@ -85,15 +86,15 @@ test('the answers are weighed in the old order, whatever order they arrive in', 
 });
 
 test('a newer save elsewhere replaces this browser’s copy; an older one leaves it to be saved', async () => {
-  for (const [rev, want] of [[7, ['nation:Corvana II']], [1, ['queue']]]) {
-    const p = page({ nation: { name: 'Corvana', _rev: 3, _dirty: true } });
+  for (const [rev, want, listed] of [[7, ['nation:Corvana II']], [1, ['queue']], [7, ['replay'], true], [1, ['queue'], true]]) {
+    const p = page({ nation: { name: 'Corvana', _rev: 3, _dirty: true }, listed });
     await tick();
     p.token.res(false);
     for (const k of ['bans/u1', 'mod/u1']) p.pending(k).res(snap(null));
     p.pending('regionStatus').res({ docs: [] });
     p.pending('nations/u1').res(snap({ name: 'Corvana II', _rev: rev, reg: 'meridian' }));
     await p.done;
-    assert.deepEqual(p.log.filter(x => x !== 'kept'), want, 'remote rev ' + rev);
+    assert.deepEqual(p.log.filter(x => x !== 'kept'), want, 'remote rev ' + rev + (listed ? ', the list of what is unsent kept: replayed onto it' : ''));
   }
 });
 
@@ -111,7 +112,7 @@ test('a failed early read is the old failed read, and never an unhandled rejecti
     p.pending('regionStatus').rej(fail());
     await p.done;
     assert.equal(p.env.saveFailed, true, 'the first read failed');
-    assert.equal(p.env.carried, true, 'this browser’s unsent changes still go');
+    assert.equal(p.env.carried, true, 'this browser’s unsent changes still go, known as an earlier visit’s');
     assert.deepEqual(p.log, ['queue']);
     assert.ok(p.env.RCTRL.err, 'the regions could not be checked');
   } finally { process.off('unhandledRejection', on); }

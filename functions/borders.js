@@ -3,7 +3,7 @@ import { eligibility, refuse, nationJSON } from './eligibility.js';
 import { BD_RULES, bdLive, bdDone, bdVoid, bdShape, bdSideOf } from './border-rules.js';
 
 /* Border agreements (asked 2026-11-18: "draw some borders to expand to and agree with a neighbouring nation not to claim
-   outside of them"), written only here (civic ops bd*). A Registered Nation paints which hexes are whose, for itself and
+   outside of them"), written only here (civic ops bd*). A nation paints which hexes are whose, for itself and
    one to three other players of its region, and sends it; each of the others accepts, declines, or paints it again and
    sends it back (a counter-proposal, which only its sender has then accepted). Once every nation has accepted, it is in
    force for the days chosen (or until ended), and can be renewed by all. A nation that claims a hex past the line breaks
@@ -65,7 +65,7 @@ async function bdOffer(db, who, d) {
   if (!shape) throw new HttpsError('invalid-argument', `Paint at least one hex for every nation, each hex once, at most ${BD_RULES.maxCells} in all.`);
   const dur = BD_RULES.durs.includes(d.dur) ? d.dur : BD_RULES.durs[0];
   return db.runTransaction(async tx => {
-    const e = await eligibility(tx, who), reg = regOf(e), now = Date.now();
+    const e = await eligibility(tx, who, { linked: false }), reg = regOf(e), now = Date.now();
     let bid = '', ref = null, prev = null;
     if (d.bid != null) {
       ({ bid, ref, B: prev } = await load(tx, db, d));
@@ -92,7 +92,7 @@ async function bdOffer(db, who, d) {
    (declined, or withdrawn by its sender), and the others are told */
 async function bdAnswer(db, who, d) {
   return db.runTransaction(async tx => {
-    const e = await eligibility(tx, who, d.yes ? {} : { linked: false, hidden: true }), now = Date.now();
+    const e = await eligibility(tx, who, { linked: false, hidden: !d.yes }), now = Date.now();
     const { ref, B } = await load(tx, db, d);
     if (!B || B.st !== 'offered' || !Array.isArray(B.p) || !B.p.includes(who.uid)) refuse('bd_gone', 'That proposal is no longer there.');
     if (Number(d.v) && Number(d.v) !== Number(B.v)) refuse('bd_changed', 'The proposal was drawn again since you looked. Look at the new version first.');
@@ -127,7 +127,7 @@ async function bdEnd(db, who, d) {
 /* renewing for as long again: in force once every side has asked */
 async function bdRenew(db, who, d) {
   return db.runTransaction(async tx => {
-    await eligibility(tx, who);
+    await eligibility(tx, who, { linked: false });
     const { ref, B } = await load(tx, db, d), now = Date.now();
     if (!B || !Array.isArray(B.p) || !B.p.includes(who.uid) || B.st !== 'active' || !bdLive(B, now)) refuse('bd_gone', 'That border agreement is not in force.');
     if (!B.dur) return { ok: true, renewed: false, forever: true };
@@ -160,7 +160,7 @@ async function bdSwap(db, who, d) {
   const hex = c => Number.isInteger(c) && c >= 0 && c < 1e6;
   if (!hex(d.g) || !hex(d.k) || d.g === d.k || !isUid(d.to)) throw new HttpsError('invalid-argument', 'Choose a hex of yours and one of theirs.');
   return db.runTransaction(async tx => {
-    await eligibility(tx, who);
+    await eligibility(tx, who, { linked: false });
     const { ref, B } = await load(tx, db, d), now = Date.now();
     if (!B || !Array.isArray(B.p) || !B.p.includes(who.uid) || !B.p.includes(d.to) || d.to === who.uid || !bdLive(B, now)) refuse('bd_gone', 'That border agreement is not in force.');
     const sw = (B.sw || []).filter(x => x && (x.st === 'offered' || now - (Number(x.at) || 0) < 7 * DAY));
@@ -176,7 +176,7 @@ async function bdSwap(db, who, d) {
    one who offered it may withdraw it with no. */
 async function bdSwapAnswer(db, who, d) {
   return db.runTransaction(async tx => {
-    await eligibility(tx, who, d.yes ? {} : { linked: false, hidden: true });
+    await eligibility(tx, who, { linked: false, hidden: !d.yes });
     const { ref, B } = await load(tx, db, d), now = Date.now();
     const sw = (B && B.sw) || [], x = sw.find(y => y && y.id === d.sid && y.st === 'offered');
     if (!B || !x || (x.to !== who.uid && !(x.by === who.uid && !d.yes))) refuse('bd_gone', 'That swap is no longer there.');

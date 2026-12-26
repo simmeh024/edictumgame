@@ -6,7 +6,7 @@ import { LD_RULES, LD_X, LD_DOC, LD_OPEN, ldKey, ldShape, ldPay, ldCovers, ldMin
    gifts, payment set aside, instalments, stamp duty, a valuer, a land market, for-sale signs, auctions, the map's
    rules, ransoms and the news), written only here (civic ops ld*). functions/land-rules.js holds the rules.
 
-   A Registered Nation offers a deal to another player of its region (hexes each side gives, stock each side pays,
+   A nation offers a deal to another player of its region (hexes each side gives, stock each side pays,
    instalments), lists its own hexes on the region's land market at a price, or puts them up for auction. The server
    keeps no land and no stock. A payer's game sets its payment aside in its own record first (n.lne [{id, r, t}], the
    shared half, as Supply Caches do: functions/supply.js), and the server reads the saved record to see it there before
@@ -84,7 +84,7 @@ async function ldOffer(db, who, d) {
   if (!shape) throw new HttpsError('invalid-argument', `Choose up to ${LD_RULES.hexes} hexes a side, each once, and what is paid for them.`);
   const cv = Number.isInteger(d.cv) && d.cv > 0 && d.cv < 1e6 ? d.cv : 0;
   return db.runTransaction(async tx => {
-    const e = await eligibility(tx, who), reg = regOf(e), now = Date.now(), id = who.uid + '_' + x;
+    const e = await eligibility(tx, who, { linked: false }), reg = regOf(e), now = Date.now(), id = who.uid + '_' + x;
     const ref = db.doc('land/' + id), cur = await tx.get(ref);
     if (cur.exists) return { ok: true, id, dup: true };
     let to = '', other = null;
@@ -120,7 +120,7 @@ async function ldOffer(db, who, d) {
    caller's payment (pb) set aside in its saved record under the deal's id; no turns the offer down */
 async function ldAnswer(db, who, d) {
   return db.runTransaction(async tx => {
-    const e = await eligibility(tx, who, d.yes ? {} : { linked: false, hidden: true }), now = Date.now();
+    const e = await eligibility(tx, who, { linked: false, hidden: !d.yes }), now = Date.now();
     const { id, ref, D } = await load(tx, db, d);
     if (!D || !stillOpen(D, now) || (D.st !== 'offered' && D.st !== 'listed')) refuse('ld_gone', 'That land deal is no longer there.');
     if (D.cas) refuse('ld_casus', 'That is a counter-offer to a casus belli: answer it in the war office.');
@@ -163,7 +163,7 @@ async function ldBid(db, who, d) {
   const v = Number.isInteger(d.v) && d.v >= 1 && d.v <= LD_RULES.max ? d.v : 0;
   if (!v) throw new HttpsError('invalid-argument', `Bid 1 to ${LD_RULES.max}.`);
   return db.runTransaction(async tx => {
-    const e = await eligibility(tx, who), now = Date.now();
+    const e = await eligibility(tx, who, { linked: false }), now = Date.now();
     const { id, ref, D } = await load(tx, db, d);
     if (!D || D.st !== 'open' || now >= (Number(D.end) || 0)) refuse('ld_gone', 'That auction has closed.');
     if (D.a === who.uid || D.reg !== regOf(e)) refuse('ld_gone', 'That auction is not open to you.');

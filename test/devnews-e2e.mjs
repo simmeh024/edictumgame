@@ -93,7 +93,7 @@ await B.click(`#nw-cf-${pid} button[type="submit"]`);
 check('a registered player comments as their nation', await until(async () => /Playerland/.test(await text(B, '.nw-cl')) && /Looking forward to the elections!/.test(await text(B, '.nw-cl')), 15000));
 check('the comment keeps its line break', await B.$eval('.nw-c .post-x', el => el.textContent.includes('\n')));
 await go(C, 'devnews');
-check('a guest reads the comments but is asked to link a sign-in to comment', await until(async () => /Playerland/.test(await text(C, '.nw-cl')) && /Commenting on the development news requires a Registered Nation/.test(await text(C, '.nw-cm'))));
+check('a guest reads the comments and may write one', await until(async () => /Playerland/.test(await text(C, '.nw-cl')) && !!(await C.$('#nw-ct-' + pid)) && !/Registered Nation/.test(await text(C, '.nw-cm'))));
 await B.reload(); await ready(B);
 check('the count stays cleared after a reload (the nation remembers)', await until(async () => !!await B.$('.nav [data-v="devnews"]')) && (await sleep(2500), await badge(B) === ''));
 
@@ -247,13 +247,17 @@ check('the nation counts the vote for its achievements', await B.evaluate(() => 
 await B.click(`[data-act="nw-pl-reg"][data-id="${pid2}"]`);
 check('the results open region by region', await until(async () => /100%/.test(await text(B, `#nw-${pid2} .nw-pl-rt tbody`)) && (await B.$$(`#nw-${pid2} .nw-pl-rt tbody tr`)).length === 1));
 await go(C, 'devnews');
-check('a guest is told voting needs a Registered Nation', await until(async () => /Voting needs a Registered Nation/.test(await text(C, '.nw-post:first-child .nw-pl'))) && await C.$eval(`[data-act="nw-vote"][data-id="${pid2}"]`, b => b.disabled));
+check('a guest may vote, and is told of no sign-in', await until(async () => /One vote per nation/.test(await text(C, '.nw-post:first-child .nw-pl'))) && await C.$eval(`[data-act="nw-vote"][data-id="${pid2}"]`, b => !b.disabled));
+await C.click(`[data-act="nw-vote"][data-id="${pid2}"][data-v="1"]`);
+check('the guest’s vote is counted', await until(async () => /The North.*Your vote/.test(await text(C, '.nw-post:first-child .nw-pl')) && (await restGet('devnewsStat/' + pid2)).body.fields?.vn?.integerValue === '2', 15000));
 
 // replies, and the developer mark
 await sleep(21000); // one post every 20 seconds
 await B.waitForSelector('#nw-ct-' + pid2); await B.fill('#nw-ct-' + pid2, 'Terra please!');
 await B.click(`#nw-cf-${pid2} button[type="submit"]`);
 check('a player comments on the pinned post', await until(async () => /Terra please/.test(await text(B, `#nw-cm-${pid2}`)), 15000));
+await C.waitForSelector('#nw-ct-' + pid2); await C.fill('#nw-ct-' + pid2, 'A guest agrees.'); await C.click(`#nw-cf-${pid2} button[type="submit"]`);
+check('and so does a guest', await until(async () => /A guest agrees/.test(await text(B, `#nw-cm-${pid2}`)), 15000));
 await A.click('.adm-return'); await go(A, 'devnews');
 await A.waitForSelector(`#nw-cm-${pid2} [data-act="nw-c-re"]`); await A.click(`#nw-cm-${pid2} [data-act="nw-c-re"]`);
 check('replying says to whom', /Replying to Playerland/.test(await text(A, `#nw-cf-${pid2}`)));

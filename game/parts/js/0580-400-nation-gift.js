@@ -268,7 +268,7 @@ setInterval(()=>{try{const n=S.nation;
   if(cz83Due(n)&&!document.querySelector('[aria-modal="true"]'))cz83Tell();}catch(e){}},2000);
 
 /* ───────── Community Board ─────────
-   Under Other: a board for every region, where any Registered Nation opens topics and replies, wherever it lives.
+   Under Other: a board for every region, where any nation opens topics and replies, wherever it lives.
    The player's own region is shown first, highlighted and open; the others are collapsed to a line with their
    counts (cb/<region>, one small listener on the collection) until the player opens them. Everything is written by
    functions/board.js through civic() (ops cbTopic, cbReply, cbEdit, cbDelete, cbMod): a topic is

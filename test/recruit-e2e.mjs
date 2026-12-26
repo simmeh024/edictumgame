@@ -258,7 +258,7 @@ check('and files nothing', !(await restListAdmin('recruits')).some(d => d.id ===
 
 // the sponsor: one more Supply Cache a day for a new recruit (the recruiter linked, and old enough to send caches)
 await register(A, { old: true });
-check('the recruiter is linked and may send caches', await until(() => A.evaluate(() => G.SC().linked()), 20000));
+check('the recruiter is linked and may send caches', await until(() => A.evaluate(() => G.S.civic?.account.kind === 'registered'), 20000));
 await until(() => A.evaluate(id => G.allNations().some(x => x.id === id), uidD), 30000);
 const visit = (p, id) => p.evaluate(id => { G.S.visit = id; G.S.view = 'visit'; G.render(); }, id);
 const sendOne = async (to) => { await visit(A, to); await A.click(`[data-act="sc-send-open"][data-id="${to}"]`); await A.waitForSelector('#sc-dlg'); await A.fill('#sc-q-food', '1'); await A.click('#sc-send'); await until(() => A.evaluate(() => !document.getElementById('sc-dlg')), 30000); };

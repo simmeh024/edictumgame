@@ -34,17 +34,16 @@ check('a player’s nation page has a Send Supply Cache button', /^Send Supply C
 await visit(B, uidB).catch(() => {});
 check('not on one’s own page, nor on a computer nation’s', await B.evaluate(() => !document.querySelector('[data-act="sc-send-open"]'))
   && await A.evaluate(() => { const npc = G.allNations().find(x => x.npc); G.S.visit = npc.id; G.render(); return !document.querySelector('[data-act="sc-send-open"]'); }));
-// a Guest Nation: the button is locked, and says why
+// a Guest Nation sends them too, but not on its first day, and the button says why
 await visit(A, uidB); await quiet(A);
-check('a Guest Nation sees the button locked', await A.evaluate(() => !!document.querySelector('[data-act="sc-send-open"] .sc-lock')));
+check('a young Guest Nation is told only that it must be a day old', await until(async () => /a day after its founding/.test(await why(A, uidB)), 20000), await why(A, uidB));
 await A.click('[data-act="sc-send-open"]');
-check('the reason is that it is a guest', /sent by Registered Nations/.test(await why(A, uidB)));
-check('and is told to link a sign-in account first', await toastHas(A, /sent by Registered Nations\. Link a sign-in account/) && await A.evaluate(() => !document.getElementById('sc-dlg')));
-// linked, and two days old to the server (its founding, as accountIdentity keeps it)
-await register(A, { old: true });
-check('a Registered Nation’s game knows it', await until(() => A.evaluate(() => G.SC().linked()), 20000));
+check('and the dialog stays shut', await toastHas(A, /a day after its founding/) && await A.evaluate(() => !document.getElementById('sc-dlg')));
+// two days old to the server (its founding, as accountIdentity keeps it), and still a guest
+await register(A, { old: true, guest: true });
+check('two days old, the guest may send one', await until(async () => await why(A, uidB) === '', 20000) && await A.evaluate(() => G.S.civic.account.kind === 'guest'), await why(A, uidB));
 await visit(A, uidB);
-check('and the lock is gone', (await text(A, `[data-act="sc-send-open"][data-id="${uidB}"]`)) === 'Send Supply Cache');
+check('and the button has no lock', (await text(A, `[data-act="sc-send-open"][data-id="${uidB}"]`)) === 'Send Supply Cache');
 await A.click('[data-act="sc-send-open"]');
 await A.waitForSelector('#sc-dlg [role="dialog"]');
 check('the dialog names the nation and the limits', /Send a Supply Cache to Receivia/.test(await text(A, '#scd-h')) && /Up to 300 materials in any mix/.test(await text(A, '#sc-dlg')) && /3 of 3 caches left today/.test(await text(A, '#sc-dlg')));
@@ -84,7 +83,7 @@ await nav(B, 'diplomacy'); await dpTab(B, 'gifts');
 await B.waitForSelector('#sc-sec');
 check('the Gifts tab counts it and lists it first', /1 to open/.test(await text(B, '#dp-tab-gifts') + ' ' + await text(B, '#sc-h2')) && /Waiting to be opened/.test(await text(B, '#sc-sec')) && /and a message/.test(await text(B, '#sc-sec')));
 check('the message stays sealed until it is opened', !/neighbour/.test(await text(B, '#sc-sec')));
-check('a Guest Nation is told who sends caches, that anyone receives them, and how to link', /Registered Nations send Supply Caches/.test(await text(B, '#sc-sec')) && /Anyone can receive and open them/.test(await text(B, '#sc-sec')) && !!(await B.$('#sc-sec [data-act="acct-open"]')));
+check('a Guest Nation is told how to send one, and that it opens a day after its founding', /Send a Supply Cache from any player’s nation page: up to 300 materials in any mix, with a message, 3 a day\. Your nation can send them a day after its founding/.test((await text(B, '#sc-sec')).replace(/\s+/g, ' ')) && !(await B.$('#sc-sec [data-act="acct-open"]')), await text(B, '#sc-sec'));
 const b0 = await stock(B);
 await B.click('[data-act="sc-crate"]');
 await B.waitForSelector('#sc-crate #scc-box');
@@ -166,7 +165,6 @@ check('the server refuses it, and its materials come back', r.startsWith('back:'
 const C = await player('young');
 await watch(C);
 await open(C); await found(C, 'Youngland'); await register(C);
-await until(() => C.evaluate(() => G.SC().linked()), 20000);
 check('the young nation sees the recipient', await sees(C, uidB));
 await visit(C, uidB); await quiet(C); await C.click('[data-act="sc-send-open"]');
 check('a Registered Nation founded today may not send yet', /a day after its founding/.test(await why(C, uidB)) && await C.evaluate(() => !document.getElementById('sc-dlg')));

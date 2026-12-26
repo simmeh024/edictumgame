@@ -230,7 +230,7 @@ test('a legacy generic Google marker is safely removed without replaying either 
 test('saying hi on the region board is an ambition: 6 land credits, its gift and the Orchid map colour, once',()=>{
   const r=rewards(),s=task(r,'rmb');
   assert.equal(s.sec,'p');assert.equal(s.t(),'Say hi to Testland');assert.equal(s.to,'rmb-text');
-  r.ctx.S.google=false;assert.match(s.lock({}),/Registered Nations/);r.ctx.S.google=true;assert.equal(s.lock({}),'');
+  assert.equal(s.lock,undefined,'open to a guest too');
   let n=nation({loc:3});r.save(n);n=r.reload(n);
   assert.ok(!r.ctx.mapcOk(n,'#A347C8'));assert.ok(r.ctx.mapcOk(n,'#3A8FD1'));
   const before=r.ctx.credits(n),stock={...n.stock};
@@ -358,7 +358,7 @@ test('next steps are only things the nation can do now: never a locked task, a l
   const n=settled({dec:3,claims:[{c:1}],cities:[{id:'c1',b:[{k:'farm',s:1,d:2}]}]});ctx.DEVK='c';ctx.S.nation=n;
   ctx.MAXC=1;/* every city the nation may found stands already: the second city waits */
   for(let i=0;i<4;i++){const ks=X.tutPicks(n,'next').map(x=>x.k);
-    assert.ok(!ks.includes('asm')&&!ks.includes('rmb')&&!ks.includes('res'),'nothing a guest cannot do: '+ks);
+    assert.ok(!ks.includes('asm')&&!ks.includes('res'),'nothing a guest cannot do: '+ks);
     assert.ok(!ks.includes('city2'),'nor the second city while it must wait: '+ks);
     assert.ok(ks.length<=3);}
   ctx.MAXC=2;assert.ok(X.tutPicks(n,'next').some(x=>x.k==='city2'),'once it can be founded, it is offered');

@@ -73,6 +73,7 @@ test('two devices replay their player actions onto the winning payment without p
     const RES=['goods','food','timber','iron','oil'],clone=v=>JSON.parse(JSON.stringify(v)),num0=v=>Number(v)||0;
     const OBS=false,PV=null,S={nation:null},COMMIT_HOOKS=[],NORM_HOOKS=[];
     let commitNo=0,carried=false;
+    const LS_SUF='',REG={id:'meridian'},MAP_VER=6,normalize=n=>n;
     const roundStock=s=>({...s}),stockNow=n=>({...n.stock}),stockCap=()=>400,setInterval=()=>{};
     ${source.slice(from,to)}
     ${block}

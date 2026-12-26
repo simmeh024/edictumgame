@@ -33,8 +33,8 @@ A live chat for each region: the nations of a region talk to each other in short
   up to 80 authors. Visible marks refresh after a minute without replacing the chat or its composer; old lines show
   the current office holder. A team announcement carries no nation's seat.
 - **Writing.** Every nation writes lines of up to 300 characters: Enter sends. A line shows at once as
-  "Sending…" and is replaced by the server's copy. A guest (a nation with no linked sign-in) writes 10 lines in any
-  hour: under the box the drawer says how many are left ("Guests can send 10 lines an hour: 7 are left."), and once
+  "Sending…" and is replaced by the server's copy. A guest (a nation with no linked sign-in) writes 20 lines in any
+  hour (10 until 26 December 2026): under the box the drawer says how many are left ("Guests can send 20 lines an hour: 7 are left."), and once
   they are used, when the guest can write again, each time with a **Link a sign-in** button. A Registered Nation's
   limit is 150 an hour, which no one is told of.
 - **Words in the nation's own script.** Words between `[[` and `]]` are drawn in the writer's own alphabet (the
@@ -125,7 +125,7 @@ A live chat for each region: the nations of a region talk to each other in short
   Its header says "World chat · Every region" and how many regions wrote there in the last day. Everything the region
   chat does works there too: writing (300 characters, Enter sends), runs, the day and New dividers, answers, reactions,
   reporting, blocking, deleting one's own line, staff removal and silences, an admin's pictures, and the writing box keeps
-  its own draft and answer. Guests write there within the same 10 lines an hour as in the region chat.
+  its own draft and answer. Guests write there within the same 20 lines an hour as in the region chat.
 - **Who wrote it**: each line shows its nation's flag, name and badges and, for a nation of another region, a quiet
   "of Greywater" after the name (none for the player's own region). A nation of the player's own region is drawn from
   the region's data, as in the region chat, and its card opens its page; one of another region from what its line
@@ -341,8 +341,8 @@ opens its category's list first. The probe's `G.CHAT()` gives `cats`, `flat` and
     is kept.
   - Pacing in the same transaction (`rcPace/{uid} {p, h}`): 1.5 seconds after the last line, at most 12 lines in any
     minute and 150 in any hour (`rcWait`), and never the same words twice within two minutes (a hash of the words
-    without spaces, punctuation or case). A guest writes `RC_GUEST_HOUR` (10) lines in any hour: the eleventh is
-    refused with `rc_guest {wait, max}` ("Guests can send 10 lines an hour. You can write again in 23 minutes, or link a
+    without spaces, punctuation or case). A guest writes `RC_GUEST_HOUR` (20) lines in any hour: the twenty-first is
+    refused with `rc_guest {wait, max}` ("Guests can send 20 lines an hour. You can write again in 23 minutes, or link a
     sign-in to chat freely."), and a guest's line comes back with `guest: true`, `left` (lines left this hour) and `gt`
     (the times of their lines this hour), which the drawer counts from. A sign-in lifts the limit at once: the same
     `rcPace` times count against 150. The callable's in-memory token bucket (`rc:` 15 at once, then one a second)

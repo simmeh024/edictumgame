@@ -50,6 +50,7 @@
   E.started = true;
 
   var LS_NATION = 'statehood.nation.v1'; // the game's own copy of the player's nation
+  var LS_ACTS = 'edictum.acts'; // and the list of its unsaved changes (game: actsKeep), which goes when the copy does
   var LS_UID = 'edictum.uid';            // the account that copy belongs to ('-' once signed out)
   var LS_PARK = 'edictum.parked';        // {uid, at, nation}: the copy of an account this browser was signed out of
   var LS_OUT = 'edictum.signedOut';      // the account this browser last signed out of, until the next sign-in here
@@ -120,7 +121,7 @@
      tab of the real world. */
   var SS_FR = 'edictum.fr', SS_FR_NAME = 'edictum.fr.name', FR_APP = 'forbidden';
   function inFr() { return SS.get(SS_FR) === '1' && !SS.get(SS_OBSERVE) && !SS.get(SS_PVIEW); }
-  if (inFr()) { LS_NATION += '.fr'; LS_UID += '.fr'; LS_PARK += '.fr'; LS_OUT += '.fr'; LS_CARRY += '.fr'; LS_CK += '.fr'; }
+  if (inFr()) { LS_NATION += '.fr'; LS_ACTS += '.fr'; LS_UID += '.fr'; LS_PARK += '.fr'; LS_OUT += '.fr'; LS_CARRY += '.fr'; LS_CK += '.fr'; }
   function readOnly() { return mapError({ code: 'read_only', message: 'Nothing is saved while observing a region.' }); }
   function parse(s) { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } }
   function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
@@ -136,7 +137,7 @@
   /* leave the page with these values in place; pagehide puts them back if the game saves in between */
   function leave(final, msg) {
     A.leaving = true; A.frozen = true;
-    function apply() { if ('nation' in final) L.set(LS_NATION, final.nation); if ('uid' in final) L.set(LS_UID, final.uid); }
+    function apply() { if ('nation' in final) { L.set(LS_NATION, final.nation); if (!final.nation) L.set(LS_ACTS, null); } if ('uid' in final) L.set(LS_UID, final.uid); }
     apply();
     window.addEventListener('pagehide', apply);
     if (msg) SS.set(SS_FLASH, msg);
@@ -2208,7 +2209,7 @@
   function park(uid) {
     var n = parse(L.get(LS_NATION));
     if (!isObj(n)) return;
-    L.set(LS_NATION, null);
+    L.set(LS_NATION, null); L.set(LS_ACTS, null);
     L.set(LS_PARK, JSON.stringify({ uid: uid, at: Date.now(), nation: n }));
   }
   /* signed in to that account again (by any way in): its copy goes back, and the game then weighs it against the
@@ -2664,7 +2665,7 @@
     return webview() ? '<div class="ed-web" role="note"><p><b>You are in an in-app browser.</b> Google, Microsoft and Discord often refuse to sign in here. Open Edictum in Safari or Chrome instead: use the app\'s menu (⋯) and choose Open in browser, or copy the link.</p><div class="ed-row"><button type="button" class="btn ghost small" data-ed="copy-url">Copy the link</button></div></div>' : '';
   }
   /* what linking gives, and what it never does: said beside the buttons */
-  var PERKS = '<ul class="ed-perks"><li>Play the same nation on your phone and computer</li><li>Keep it safe if this browser is cleared</li><li>Vote in the Assembly, post on the boards and found alliances</li></ul>';
+  var PERKS = '<ul class="ed-perks"><li>Play the same nation on your phone and computer</li><li>Keep it safe if this browser is cleared</li><li>Stand for Delegate, declare war on other players and chat without the hourly limit</li></ul>';
   var TRUST = '<p class="ed-fine ed-trust">We never post anything for you or see your password. <a href="/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="/terms" target="_blank" rel="noopener">Terms</a></p>';
   /* the account's custom claims: admin, and dc/dcn, a linked Discord account's id and name */
   function keepClaims(u, r) { if (u && r && r.claims) { A.claims = r.claims; A.claimsUid = u.uid; } }
@@ -2956,7 +2957,7 @@
     } else if (ui.view === 'switch') {
       var what = (A.sw && A.sw.what) || 'Google account', that = 'That ' + what;
       h = '<p class="eyebrow">Your account</p><h2 class="ed-h" id="ed-dlg-h">Switch to that ' + esc(what) + '?</h2>' +
-        (n ? '<p>' + esc(that) + ' already plays Edictum. If it has a nation, that nation loads here and the guest nation ' + nm + ' is dissolved, and its recovery code will no longer restore it. If it has no nation yet, ' + nm + ' moves into it.</p>'
+        (n ? '<p>' + esc(that) + ' already plays Edictum. If it has a nation, that nation loads here and the guest nation ' + nm + ' is dissolved, and its recovery code will no longer restore it. If it has no nation yet, ' + nm + ' moves into it, but leaves its alliances, treaties and other agreements with players behind.</p>'
            : '<p>' + esc(that) + ' already plays Edictum. Switch to it to carry on with its nation here.</p>') +
         row('<button type="button" class="btn" data-ed="switch" data-autofocus>Switch account</button><button type="button" class="btn ghost" data-ed="back">Cancel</button>');
     } else if (ui.view === 'email') {

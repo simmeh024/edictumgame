@@ -21,8 +21,9 @@ const REBASE = piece('function rebaseActs(remote){', '\n  const m=clone(remote)'
 const saveRev = n => n && Number.isSafeInteger(n._rev) ? n._rev : 0;
 const savedAfter = (a, b) => !!a && (!b || saveRev(a) > saveRev(b) || (saveRev(a) === 0 && saveRev(b) === 0 && a.updatedAt > b.updatedAt));
 
-/* the page at start, its copy from this browser's storage (stored), and the server's record (record) */
-function page(stored, record) {
+/* the page at start, its copy from this browser's storage (stored), and the server's record (record); listed: the list of
+   its unsaved changes came along (actsTake; save-rebase.test.mjs has the list itself) */
+function page(stored, record, listed = false) {
   const kept = [], toasts = [];
   const c = vm.createContext({
     OBS: false, PV: false, tabPassive: false, Date, JSON,
@@ -32,7 +33,7 @@ function page(stored, record) {
     ownActs: [], ownActsBroken: 0, sentLog: [], goneFounded: 0, saveChecked: false, saveFailed: false, remoteLast: 0, REG: { id: 'meridian' },
     saveRev, savedAfter, mapAhead: () => false, mapStaleStop() {}, normalize: n => ({ ...n }), ownGone: async () => {},
     keepUnsaved: n => { kept.push(n.motto); return 1; }, unsavedDrop() {}, toast: t => toasts.push(t), render() {}, publishSync() {}, saveLocal() {},
-    commit() {}, saveSoon() {},
+    commit() {}, saveSoon() {}, actsTake: n => !!n && listed, regBlocked: () => false, replayReady: () => true,
     useSavedNation: n => { c.S.nation = n; }
   });
   /* rebaseActs as far as a page with no actions of its own goes: carried, then nothing to replay */
@@ -47,6 +48,9 @@ test('a copy left unsaved by an earlier visit is carried from the start', () => 
   const P = page(older, newer);
   P.c.startNation();
   assert.equal(P.c.carried, true);
+  const listed = page(older, newer, true);
+  listed.c.startNation();
+  assert.equal(listed.c.carried, false, 'with its list beside it (since 26 Dec 2026) the change is replayed, not carried');
   const clean = page({ ...older, _dirty: false }, newer);
   clean.c.startNation();
   assert.equal(clean.c.carried, false, 'a copy every change of which a save carried');

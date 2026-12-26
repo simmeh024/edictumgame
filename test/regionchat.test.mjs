@@ -31,11 +31,11 @@ test('an hour holds at most RC_HOUR lines', () => {
 });
 
 test('a guest’s hour holds RC_GUEST_HOUR lines: the next waits until the oldest of them is an hour old', () => {
-  assert.equal(RC_GUEST_HOUR, 10);
+  assert.equal(RC_GUEST_HOUR, 20);
   const p = Array.from({ length: RC_GUEST_HOUR }, (_, i) => NOW - 3000 * SEC + i * 60 * SEC);
   assert.equal(rcWait(p, NOW).wait, 0, 'a Registered Nation writes on');
   assert.equal(rcWait(p, NOW, RC_GUEST_HOUR).wait, p[0] + 3600 * SEC - NOW);
-  assert.equal(rcWait(p.slice(1), NOW, RC_GUEST_HOUR).wait, 0, 'nine in the hour leave one more');
+  assert.equal(rcWait(p.slice(1), NOW, RC_GUEST_HOUR).wait, 0, 'one fewer in the hour leaves one more');
   assert.equal(rcWait(p, p[0] + 3600 * SEC, RC_GUEST_HOUR).wait, 0, 'and the oldest an hour old frees one');
 });
 

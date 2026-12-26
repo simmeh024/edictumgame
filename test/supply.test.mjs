@@ -202,22 +202,18 @@ test('seventeen achievements under Diplomacy, with names of their own', () => {
   assert.ok(val('dip-scq1k') >= 1000); assert.equal(val('dip-scnat'), 5); assert.equal(val('dip-scin1'), 1);
 });
 
-test('only a Registered Nation sends caches (a linked sign-in, never a guest); any nation receives them', () => {
+test('any nation sends caches from a day after its founding, a guest too', () => {
   const now = Date.UTC(2026, 10, 14, 12), G = game(), bob = { id: 'bob', n: { name: 'Bobland' } };
-  let reg = false;
-  Object.assign(G, { civicRegistered: () => reg, findNation: id => id === 'bob' ? bob : null, fmtTime: () => '12:00', S: { uid: 'alice', mode: 'world', nation: { name: 'Alicia', founded: now - 3 * DAY }, civic: { account: { readyAt: now - 2 * DAY } } } });
-  assert.equal(G.scWhyNot('bob', now), G.SC_LINK, 'a guest is told to link an account');
-  assert.match(G.SC_LINK, /Registered Nations/); assert.match(G.SC_LINK, /Link a sign-in account/); assert.match(G.SC_LINK, /guests can still receive them/);
-  reg = true; assert.equal(G.scWhyNot('bob', now), '');
-  reg = false; G.S.google = true; assert.equal(G.scWhyNot('bob', now), '', 'a Google link counts before the server has answered');
+  Object.assign(G, { civicRegistered: () => false, findNation: id => id === 'bob' ? bob : null, fmtTime: () => '12:00', S: { uid: 'alice', mode: 'world', nation: { name: 'Alicia', founded: now - 3 * DAY }, civic: { account: { readyAt: now - 2 * DAY } } } });
+  assert.equal(G.scWhyNot('bob', now), '', 'a guest is not held back');
   G.S.civic.account.readyAt = now + 3600e3;
   assert.match(G.scWhyNot('bob', now), /a day after its founding/);
-  assert.ok(G.SC_BACK.has('registration_required'), 'a cache the server refuses for a guest comes back');
+  assert.ok(G.SC_BACK.has('sc_young'), 'a cache the server refuses for good comes back');
   assert.doesNotMatch(src, /Supply Caches for other players/, 'not a Club perk');
 });
 
 test('the wiring: a button on the nation page, the Gifts tab, the probe, the private half, the rules and the server', () => {
-  assert.ok(src.includes("${!x.npc&&!x.me&&!x.prev&&x.id!==S.uid&&S.mode==='world'?`<button class=\"btn ghost\" data-act=\"sc-send-open\" data-id=\"${esc(x.id)}\">Send Supply Cache${scLinked()?'':'<span class=\"sc-lock\" title=\"For Registered Nations\"> 🔒</span>'}</button>`:''}"), 'the nation page button, for another player only, locked for guests');
+  assert.ok(src.includes("${!x.npc&&!x.me&&!x.prev&&x.id!==S.uid&&S.mode==='world'?`<button class=\"btn ghost\" data-act=\"sc-send-open\" data-id=\"${esc(x.id)}\">Send Supply Cache</button>`:''}"), 'the nation page button, for another player only');
   assert.match(src, /gifts:gfIncoming\(\)\.filter\(g=>!g\.reply\)\.length\+scWaiting\(now\)\.length\+scUnpaid\(now,true\)\.length/);
   /* opening pays at the first opening or when the server says the saved record never listed it, never from a tab that plays nothing */
   assert.ok(src.includes("pay=res.first||res.pay===true;let got=null;\n  if(pay&&!scPaid(S.nation).includes(id)){"), 'the crate pays on pay');

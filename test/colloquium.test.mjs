@@ -97,7 +97,7 @@ test('the first session is ready as a draft, in the Chancery’s words, 72 hours
 
 test('every ruler takes part alike: no Founder, Chancery Club or wealth test anywhere in the Colloquium’s rules', () => {
   assert.ok(!/shop\/|founder|vip|pop\b|army/.test(server.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')), 'colloquium.js reads nothing of a player’s purse or power');
-  assert.ok(board.includes("const ELIG_CC = { linked: false };"), 'a guest may ask, as a guest may chat');
+  assert.ok(board.includes("author(tx, db, who, await eligibility(tx, who, { linked: false }))"), 'a guest may ask, as a guest may chat');
   assert.ok(board.includes("r === CB_GENERAL || r === CB_COLLOQ"), 'its own board');
   assert.ok(board.includes("ccGate(tx, db, who, 'ask', d, null)") && board.includes("ccGate(tx, db, who, 'reply', d, topic)") && board.includes("ccGate(tx, db, who, 'react'"), 'questions, replies and reactions pass its gate');
   assert.ok(server.includes(`export const CC_Q_MAX = ${CC_Q_MAX};`) && CC_Q_MAX === 10);
