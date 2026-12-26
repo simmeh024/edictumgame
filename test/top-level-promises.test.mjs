@@ -1,8 +1,8 @@
 // The game's script may not ask the browser for a promise at its own level, outside every function (26 December 2026).
 // Chrome notes which line of code asked for one, and compiled code comes without line numbers: V8 reads the function
 // around that line again to find them. At the script's own level that is all of game.js, 10 MB. One such line,
-// document.fonts.ready.then(...), held a returning visit up by 1.0-1.5 s on the slowed-down phone profile, on about four
-// visits in ten (docs/load-speed.md). Inside any function, however small, it costs nothing: see fontsIn (0490-events.js).
+// document.fonts.ready.then(...), held about half of all returning visits up by 1.0-1.8 s on the slowed-down phone profile
+// (docs/load-speed.md). Inside any function, however small, it costs nothing: see fontsIn (0490-events.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';

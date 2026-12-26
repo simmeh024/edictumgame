@@ -154,8 +154,8 @@ new MutationObserver(()=>{drawAllGuill();redrawMaps();}).observe(document.docume
 /* f once the page's typefaces are in. Always through this function, never document.fonts.ready at the script's own level
    (test/top-level-promises.test.mjs): when the browser has to make a new promise for it, Chrome notes which line of code
    asked, and compiled code comes without line numbers, so V8 reads the function around that line again to find them.
-   Around a line at the script's own level that is the whole game, 10 MB: over a second on a phone, on about four
-   returning visits in ten (docs/load-speed.md, 26 December 2026). Around the line in here it is that one line. */
+   Around a line at the script's own level that is the whole game, 10 MB: over a second on a phone, on about half of all
+   returning visits (docs/load-speed.md, 26 December 2026). Around the line in here it is that one line. */
 function fontsIn(f){const F=document.fonts;if(F&&F.ready)F.ready.then(f);}
 fontsIn(()=>{drawAllGuill();redrawMaps();});
 /* The typefaces the first page used, for the next load (2026-11-23). Beyond the two build.py preloads, a page's faces

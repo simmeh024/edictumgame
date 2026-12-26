@@ -158,6 +158,7 @@ What the figures say, in short:
 - **Phone, returning: running game.js.** Nothing is downloaded, yet the game's page renders at 6.9 s: 6.1 s of it is
   game.js running, mostly one long task (median 6.1 s). The V8 code cache saves little here: right after a deploy,
   without it, game.js takes 6.5 s. Whether V8 uses its cache for this script at all is a question for the next step.
+  (Answered on 26 December 2026: it does, on every returning visit. docs/load-speed.md, "The game read twice".)
 - **Phone, after a deploy: both.** game.js arrives at 14.5 s and the page renders at 20.9 s.
 - **Desktop: about a second** in every scenario. Returning, the first paint (0.90 s) comes with the game's own page:
   the scripts from the cache run before the "Opening your nation…" screen is ever painted. (Since 26 December 2026 that
