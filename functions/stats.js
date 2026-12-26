@@ -178,8 +178,8 @@ async function accountRows(listUsers, maxAccounts) {
    page waited for the sum of them). listUsers(max, token) is Auth's listUsers. */
 export async function gather(db, listUsers, { regions = [], now = Date.now(), page = 200, maxAccounts = 50000 } = {}) {
   const count = q => q.count().get().then(s => s.data().count, () => null), week = new Date(now - 7 * DAY);
-  const [rows, { accts, limited }, health, posts, finery, days, recruits, news, trail] = await Promise.all([
-    nationRows(db, now, page), accountRows(listUsers, maxAccounts),
+  /* in a function of its own: a read that fails at once must fail the count, not leave the two beside it unwatched */
+  const rest = async () => Promise.all([
     db.collection('saveHealth').where('t', '>', new Date(now - DAY)).select('uid', 'reg', 'device').limit(5000).get(),
     Promise.all(regions.map(reg => Promise.all([count(db.collection('boards/' + reg + '/posts')), count(db.collection('boards/' + reg + '/posts').where('t', '>', week))]))),
     db.collection('finery').select('reg').get(),
@@ -188,6 +188,7 @@ export async function gather(db, listUsers, { regions = [], now = Date.now(), pa
     db.collection('devnews').where('pub', '==', true).orderBy('t', 'desc').limit(80).get().catch(() => ({ docs: [] })),
     db.collection('recruitTrail').select('r', 'o', 'f', 'l', 'v').get().catch(() => ({ docs: [] })),
   ]);
+  const [rows, { accts, limited }, [health, posts, finery, days, recruits, news, trail]] = await Promise.all([nationRows(db, now, page), accountRows(listUsers, maxAccounts), rest()]);
   return { at: now, rows, accts, limited,
     devices: health.docs.map(d => ({ id: String(d.get('uid') || ''), reg: String(d.get('reg') || ''), device: String(d.get('device') || '') })),
     posts: Object.fromEntries(regions.map((reg, i) => [reg, { all: posts[i][0], week: posts[i][1] }])),
