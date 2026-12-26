@@ -49,8 +49,30 @@ const RS_ART=new Set((
   'g-teacher-training g-technology-transfer g-traffic-management g-transit-oriented g-tunnelling '+
   'g-unemployment-insurance g-universal-healthcare g-urban-planning g-urban-regeneration g-utility-corridors '+
   'g-vaccination g-vaccine-platforms g-vocational-colleges g-waste-collection g-water-recycling g-water-security '+
-  'g-water-treatment g-wetland-restoration g-wind-power g-zoning-codes s-oaths-of-office s-public-proclamations '+
-  's-rules-of-evidence s-village-elders s-written-law t-additive-manufacturing t-advanced-manufacturing '+
+  'g-water-treatment g-wetland-restoration g-wind-power g-zoning-codes s-amendment-procedures s-anti-corruption '+
+  's-arbitration-panels s-asset-declarations s-back-channels s-beat-constables s-bill-of-rights s-campaign-rules '+
+  's-census-rolls s-citizens-assemblies s-civic-honours s-civil-service s-concert-of-nations '+
+  's-confidence-building s-constitutional-law s-cooling-off-periods s-court-archives s-court-protocol '+
+  's-courts-of-justice s-crisis-diplomacy s-defence-counsel s-detective-bureaux s-devolution s-digital-government '+
+  's-digital-identity s-diplomatic-gifts s-diplomatic-pouch s-early-warning-desks s-economic-statecraft '+
+  's-electoral-systems s-electronic-records s-entrance-examinations s-envoys-and-heralds '+
+  's-equality-before-the-law s-ethics-commissions s-evidence-based-policy s-extradition-treaties '+
+  's-fingerprint-records s-forecasting-units s-freedom-of-information s-global-governance s-good-neighbour-policy '+
+  's-good-offices s-governors-conferences s-hosting-a-summit s-hotlines s-humanitarian-exemptions '+
+  's-independent-advice s-independent-count s-international-law s-international-secretariat '+
+  's-judicial-independence s-just-state s-justice-reform s-land-registers s-language-schools s-law-of-the-sea '+
+  's-legal-aid s-letters-of-credence s-local-government s-local-rates s-local-referendums s-mayors-courts '+
+  's-mediation s-ministries s-mutual-recognition s-neutral-venues s-oaths-of-office s-official-gazette '+
+  's-official-seals s-one-stop-offices s-online-petitions s-open-door s-open-government s-peace-conferences '+
+  's-peaceful-succession s-permanent-missions s-plain-language-laws s-police-oversight s-policing s-policy-trials '+
+  's-professional-diplomacy s-provincial-governors s-public-consultations s-public-proclamations s-public-tenders '+
+  's-record-keeping s-regional-parliaments s-rehabilitation s-resident-ambassadors s-restorative-justice '+
+  's-rotating-chairs s-rules-of-evidence s-safe-conduct s-salaried-officials s-sanctions-relief s-secret-ballot '+
+  's-separation-of-powers s-shared-courts s-shared-revenues s-shuttle-diplomacy s-small-claims-courts '+
+  's-sunset-clauses s-supreme-court s-targeted-sanctions s-town-councils s-trade-arbitration '+
+  's-transparent-budgets s-travelling-auditors s-travelling-judges s-treaty-archives s-treaty-registration '+
+  's-trial-by-jury s-trust-in-institutions s-village-elders s-voter-registers s-weighted-voting '+
+  's-whistleblower-protection s-written-law s-written-verdicts t-additive-manufacturing t-advanced-manufacturing '+
   't-advanced-materials t-aerospace-industry t-anti-counterfeiting t-artificial-intelligence t-assembly-lines '+
   't-banking t-bills-of-exchange t-business-continuity t-canal-building t-central-banking t-clearing-house '+
   't-cold-chain t-commercial-attaches t-commercial-infrastructure t-commercial-law t-commercial-renaissance '+
