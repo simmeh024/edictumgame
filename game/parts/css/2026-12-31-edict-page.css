@@ -131,6 +131,7 @@
 .ed-rows .is-opened .issue-title{color:var(--ink-2)}.ed-rows .is-opened .issue-title::before{background:none;box-shadow:inset 0 0 0 1.5px var(--rule-2)}
 .ed-pic-row{width:400px;opacity:.86;transition:opacity .25s}.is-opened>.ed-pic-row{opacity:.5}
 .ed-pic-row img{transform-origin:100% 60%;transition-duration:.5s}
+.ed-pic-e.ed-pic-row img{object-position:100% 16%}/* the edicts' own drawings have their heads near the top */
 :is(.issue-item,.est-row):is(:hover,:focus-within)>.ed-pic-row{opacity:1}:is(.issue-item,.est-row):is(:hover,:focus-within)>.ed-pic-row img{transform:scale(1.05)}
 @media (hover:hover){.ed-rows .edict-pin:not([aria-pressed="true"]){opacity:0;transition:opacity .15s}.ed-rows .issue-item:is(:hover,:focus-within) .edict-pin{opacity:1}}
 .issue-meta{margin:26px 0 0;font-size:13.5px}
