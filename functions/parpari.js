@@ -210,7 +210,7 @@ async function ppState(db, who, d = {}) {
   const pos = d && d.pos === true && w0 >= 0 ? await positions(db, who, { L, on: Ls.exists, k, ids, s: nums, rg }) : null;
   /* the draw of the next match, once Find a match has drawn it (ppFind) */
   const dn = ppToday(L, now).dn, dr = w0 >= 0 && ppTickets(L, now) > 0 ? drawOf(Hs, day, dn) : null;
-  const draw = dr ? await drawOut(db, { ...L, u: who.uid }, dr, now, !who.registered) : null;
+  const draw = dr ? await drawOut(db, { ...L, u: who.uid }, dr, now) : null;
   return { now, w: w0, open: w0 >= 0, start: PP.START, s1: PP.S1, season: k, ends: ppSeasonEnd(k), next: ppWeekStart(w0 + 1),
     day: ppDayTheme(day), cup: ppCupTheme(w), offer, me: mineOf(L, now), def: { f, ...(old.length ? { old } : {}) }, ...(draw ? { draw } : {}),
     /* the friendly matches it may still start today */
@@ -315,8 +315,7 @@ async function ppCash(db, who) {
     const el = await eligibility(tx, who, { linked: false }), s = await tx.get(ref), k = ppSeason(now);
     const L0 = s.exists ? ppRoll(ladderOf(s), k) : null;
     if (!L0 || L0.pt <= 0) refuse('pp_pot', 'Your Pot is empty. Win a match and Seals go in.');
-    const x = ppCashIn(L0, { now, guest: !who.registered }), g = ppGroup(x.L.s).g;
-    if (x.d <= 0) refuse('pp_pot_guest', 'A guest nation stops at the top of Vellum. Link a sign-in to cash in: your Pot waits.');
+    const x = ppCashIn(L0, { now }), g = ppGroup(x.L.s).g;
     tx.set(ref, { ...x.L, g, ss: k }, { merge: true });
     if (rankUp(L0, x.L)) rise.push(who.uid);
     if (x.up) {
@@ -369,7 +368,6 @@ async function ppRank(db, who, d) {
   const [gt, eq, n] = await Promise.all([list.length ? cnt(q.where('s', '>', s0).orderBy('s', 'desc')) : 0, list.length ? cnt(q.where('s', '==', s0)) : 0,
     at === 'me' || at === 'top' ? cnt(q) : null]);
   const places = ppRankPlaces(list.map(x => Math.max(0, Math.floor(+x.get('s') || 0))), gt, eq);
-  const guest = !who.registered;
   const rows = list.map((x, i) => {
     const t = asOf(ladderOf(x), k), o = { ...rowOf(t, x.id), p: places[i] };
     if (x.id === who.uid) o.me = 1;
@@ -377,7 +375,7 @@ async function ppRank(db, who, d) {
     const why = ppMeetWhy(me, { ...t, u: x.id }, now);
     if (why) return { ...o, no: why };
     const C = ppChallenge(me.s, o.s);
-    return { ...o, win: ppSettle(L, { role: 'a', res: 'w', opp: o.s, guest, ch: true, now }).d, loss: ppSettle(L, { role: 'a', res: 'l', opp: o.s, guest, ch: true, now }).d,
+    return { ...o, win: ppSettle(L, { role: 'a', res: 'w', opp: o.s, ch: true, now }).d, loss: ppSettle(L, { role: 'a', res: 'l', opp: o.s, ch: true, now }).d,
       ...(C.b ? { b: C.b } : {}), ...(C.x < 1 ? { x: C.x } : {}) };
   });
   return { g: G, k, at, own, rows, up, down, ...(n != null ? { n } : {}), me: { s: me.s, g: me.g, tickets: ppTickets(me, now) } };
@@ -420,9 +418,9 @@ const npcOf = id => ppNpcs().find(t => t.id === id) || null;
 /* a nation of the draw as its card shows it: who, where, its group and record this season, its Card Studio design, and
    what a win and a loss would do to the player (ppSettle: the first win of the day and a comeback with it, and what a win puts
    in the Pot) */
-function cardOf(me, t, Fs, now, guest) {
+function cardOf(me, t, Fs, now) {
   const k = ppSeason(now), N = t.npc ? npcOf(t.u) : null, R = !t.npc && Fs && Fs.exists ? asOf(ladderOf(Fs), k) : null;
-  const opp = R ? R.s : me.s, ev = res => ppSettle(me, { role: 'a', res, opp, npc: !!t.npc, guest, now });
+  const opp = R ? R.s : me.s, ev = res => ppSettle(me, { role: 'a', res, opp, npc: !!t.npc, now });
   const W = ev('w'), L = ev('l'), stakes = { win: W.d, loss: L.d, ...(W.fw ? { fw: 1 } : {}), ...(W.bk ? { bk: 1 } : {}), ...(W.pot ? { pot: W.pot } : {}) };
   if (t.npc) return { u: t.u, npc: 1, nm: N ? line(N.nm, 80) : 'A computer nation', rg: N ? N.rg : '', ...stakes };
   if (!R) return { u: t.u, nm: 'A nation', rg: '', gone: 1, ...stakes };
@@ -432,10 +430,10 @@ function cardOf(me, t, Fs, now, guest) {
 }
 /* what the page is told of a draw: how many were drawn (n), the free swaps left (sw) and the cards turned over, each with
    its place (at), the last the nation the match is played against */
-async function drawOut(db, me, dr, now, guest) {
+async function drawOut(db, me, dr, now) {
   const ts = dr.i.map(j => dr.p[j]);
   const Fs = await Promise.all(ts.map(t => t.npc ? null : db.doc('ppLadder/' + t.u).get()));
-  return { n: dr.p.length, sw: ppSwapsLeft(dr.i), cards: ts.map((t, x) => ({ at: dr.i[x], ...cardOf(me, t, Fs[x], now, guest) })) };
+  return { n: dr.p.length, sw: ppSwapsLeft(dr.i), cards: ts.map((t, x) => ({ at: dr.i[x], ...cardOf(me, t, Fs[x], now) })) };
 }
 /* the player's own record for the draw, and whether a ticket is left */
 async function drawMe(db, who, now) {
@@ -464,7 +462,7 @@ async function ppFind(db, who) {
       return fresh;
     });
   }
-  return { draw: await drawOut(db, me, dr, now, !who.registered) };
+  return { draw: await drawOut(db, me, dr, now) };
 }
 async function ppSwap(db, who) {
   const now = await ppClockNow(db);
@@ -480,7 +478,7 @@ async function ppSwap(db, who) {
     tx.set(ref, { dr: out }, { merge: true });
     return out;
   });
-  return { draw: await drawOut(db, me, dr, now, !who.registered) };
+  return { draw: await drawOut(db, me, dr, now) };
 }
 
 async function ppPlay(db, who, d) {
@@ -672,8 +670,8 @@ async function match(db, who, { now, w, p, th = '', foe = '', npc = null, fm = [
     const resA = r.win === 'a' ? 'w' : r.win === 'b' ? 'l' : 'd', resB = { w: 'l', l: 'w', d: 'd' }[resA];
     const fB = F0 ? ppRecord(F0) : null, oppS = fB ? fB.s : me.s, CH = ch && foe ? ppChallenge(me.s, oppS) : null;
     const fl = rcFlagOf(el.n), fk = rcFlagKey(fl), nm = line(el.saved.get('name') || el.n.name, 80);
-    const xa = ppSettle(L0, { role: 'a', res: resA, opp: oppS, npc: !foe, guest: !who.registered, ch: !!(ch && foe), rv: rv ? rv.id : '', foe: foe || npc.id, fnm: bn, c: r.c, th: T.k, org: brg, now });
-    const xb = fB ? ppSettle(F0, { role: 'b', res: resB, opp: me.s, guest: Fraw.gu === 1, foe: who.uid, fnm: nm, c: r.c, th: T.k, org: rg, now }) : null;
+    const xa = ppSettle(L0, { role: 'a', res: resA, opp: oppS, npc: !foe, ch: !!(ch && foe), rv: rv ? rv.id : '', foe: foe || npc.id, fnm: bn, c: r.c, th: T.k, org: brg, now });
+    const xb = fB ? ppSettle(F0, { role: 'b', res: resB, opp: me.s, foe: who.uid, fnm: nm, c: r.c, th: T.k, org: rg, now }) : null;
     /* the records */
     const A = sideOf(who.uid, nm, rg, fk, me.s, { ...xa, rn: resA === 'w' ? xa.L.st : 0 }, false, cdOf(xa.L));
     const Bside = sideOf(foe || npc.id, bn, brg, bfk, oppS, xb || { d: 0 }, !foe, xb ? cdOf(xb.L) : null);

@@ -208,6 +208,58 @@ page's "Loading the game…" line, which newcomers see under a page already pain
 
 On a quick computer the screen now shows for the moment the game takes to run, where the page was empty before.
 
+## The game read twice (26 December 2026)
+
+A returning visit on the phone profile drew the game at about 2.0 to 2.4 s or at about 3.3 to 4.0 s, with the same code.
+In the Load speed check whole groups of five runs were quick or slow, so "time to play" said little about a change.
+
+**Not the compiled code.** V8 keeps game.js compiled after a second visit and uses it from the third. In 80 returning
+visits from 80 separately prepared browsers, quick and slow alike, it was there and was used.
+
+**Why.** Compiled code comes without line numbers. When something asks which line is running, V8 reads the function
+around that line again to work them out (`V8.CollectSourcePositions` in a trace). Chrome asks each time the page makes it
+create a promise, and one statement at `game.js`'s own level did: `document.fonts.ready.then(…)`, which draws the
+ornaments and maps again once the typefaces are in. The function around it is the whole game, 10 MB. Chrome often has
+that promise already and asks nothing, so it went by chance.
+
+How it was pinned down: with a time noted after each of the 5,325 statements at that level, all 17 slow visits of 40 lost
+their time in that one, and it took 0 ms in the other 23. With V8 told to keep line numbers from the start
+(`--no-enable-lazy-source-positions`), 0 of 16 visits were slow; with ten other V8 settings, about half were.
+
+**Who had it.** Returning players in Chrome, and so in what is built on it (Edge, Samsung Internet), and in a way the check
+did not show. The harness has no service worker unless it is asked for (`--sw`). Without one, a second visit that
+happened to be slow stored the line numbers with the compiled code, and that browser was quick from then on: hence the
+whole groups. The worker, which real players have, compiles game.js while it installs, without line numbers, and that copy
+is never made again. So each visit was a new throw: with the worker and the 4× slowdown, 80 of 176 returning visits were
+slow. On a computer, with no slowdown, all 24 were. None of 20 first visits were. Safari and Firefox do not run V8 and were not
+measured.
+
+**Now** both places that did this go through a small function (`fontsIn`, `0490-events.js`), so V8 reads that one line
+again. Main at 552637c0 and the same commit with the fix, on GitHub's machines (`test/perf/baseline.mjs`,
+chrome-headless-shell), taking turns; the time is the game's first drawing:
+
+| | Slow before | Slow now | Average before | Average now | Slowest before | Slowest now |
+|---|--:|--:|--:|--:|--:|--:|
+| Phone, returning, with the worker | 8 of 24 | 0 of 24 | 2.86 s | 2.44 s | 3.98 s | 2.59 s |
+| Phone, returning, no worker (as in the check) | 22 of 24 | 0 of 24 | 3.84 s | 2.41 s | 4.20 s | 2.55 s |
+| Phone, just after a deploy, with the worker | 3 of 8 | 0 of 8 | 2.55 s | 2.08 s | 3.39 s | 2.15 s |
+| Phone, a first visit | 0 of 8 | 0 of 8 | 19.34 s | 19.35 s | 19.45 s | 19.37 s |
+| Computer, returning, with the worker | 24 of 24 | 0 of 24 | 0.81 s | 0.55 s | 0.82 s | 0.57 s |
+
+And in Google Chrome 159 itself (one build, with only those two places changed in the copy it was compared with, CPU 4×
+slower, 24 returning visits each):
+
+| | Slow before | Slow now | Average before | Average now | Slowest before | Slowest now |
+|---|--:|--:|--:|--:|--:|--:|
+| With the worker | 18 of 24 | 0 of 24 | 4.01 s | 2.78 s | 4.54 s | 2.99 s |
+| No worker | 17 of 24 | 0 of 24 | 2.66 s | 1.86 s | 3.05 s | 1.91 s |
+
+Traces of returning visits to the nation, the map, the world, Messages, the Shop and the edicts, in French and in dark
+mode, showed the second reading in 30 of 96 before and in none of 96 now.
+
+`test/top-level-promises.test.mjs` fails when a part of the game asks the browser for a promise at its own level again
+(`document.fonts.ready`, `fetch()`, `caches.…`, `navigator.serviceWorker.ready` and the like). Inside a function it is fine.
+
 ## A lighter start and three lighter pages (22 December 2026)
 
 Measured on the live build with a small new nation: a returning player's start did a good part of its work twice.
@@ -315,6 +367,8 @@ game.js −89.9 KB, app.css −6.6 KB.
 - `test/first-paint.test.mjs`: the margin, the verdict on one to three rounds, what chance explains (a figure in two
   groups, as CI measured it) and what it does not, `speed-ok`, too few runs, and the workflow (labels, cache key, both
   builds).
+- `test/top-level-promises.test.mjs`: no part of the game asks the browser for a promise at its own level ("The game read
+  twice", above), and that the check sees such a call in a block and leaves one in a function alone.
 - `test/startup-e2e.mjs`: a returning player sees the loading screen before the game draws, on every visit, however late
   the stub's timer.
 - `test/lazy-split.test.mjs`: the lazy sections' split, on a small game (what moves, what stays and why, the stand-ins,

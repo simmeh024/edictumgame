@@ -344,7 +344,9 @@ Porphyry at 1,800. Lapis took 1,500 to 1,799, and the two above it moved up by 3
 - **Promotion shield:** for three matches after moving up a group, a loss cannot take you back below it.
 - **Away cushion:** a nation that loses a defence loses half; a defence won pays 5.
 - **Computer nations** pay and cost half.
-- **Guests** stop at the top of Vellum (899) until they link a sign-in.
+- **Guests** climb as far as anyone, to Porphyry. Until 26 December 2026 a guest nation stopped at 899 Seals, the top of Vellum: its
+  wins paid nothing there and its Pot could not be cashed in, which no page said (VIT-JJ6NG). The owner: "guests can go all
+  the way to the last ladder, so remove that limit".
 
 ### The Pot
 
@@ -367,7 +369,6 @@ Every attack won in a row puts more Seals in the nation's **Pot** than the one b
 - **A computer nation** beaten fills it by the whole step: the half is for the win itself, as with the first win of the day.
 - **A challenge** below pays its share into the Pot too; a win that pays nothing puts nothing in, and leaves the Pot and the
   comeback as they were.
-- **A guest nation** stops at 899 Seals: what does not fit stays in the Pot (`pp_pot_guest` when nothing fits).
 - **A new season** empties it, and starts the run and the losses in a row again (`ppRoll`). The page warns on the season's last day.
 - A promotion by cashing in counts as one in a match: the shield, the rank-up reward, the shout-out in the region. The
   draw of the group left behind goes (`ppHand.dr`).
@@ -1250,8 +1251,7 @@ Refusals (`failed-precondition`, `details.code`): `pp_closed` before Par Pari op
 has not, `pp_club` for a Club reward the nation has not opened, `pp_locked` (with `need`, the group index that unlocks it) for a piece not unlocked yet, `pp_foe` (with `why`,
 a key of `PP_MEET_WHY`, or `now` when the match found it could no longer be met) for a nation that cannot be met,
 `pp_revenge` (with `why`, a key of `PP_REVENGE_WHY`) for a match that cannot be avenged, `pp_friendly` when the day's friendly matches are played,
-`pp_draw` for a swap before Find a match, `pp_swap` for a second swap (or none left to turn), `pp_pot` for an empty Pot, `pp_pot_guest` for a guest
-nation at 899 Seals with one to cash in.
+`pp_draw` for a swap before Find a match, `pp_swap` for a second swap (or none left to turn), `pp_pot` for an empty Pot.
 
 ## Part 2 and part 3
 

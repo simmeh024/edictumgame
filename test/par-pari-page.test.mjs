@@ -890,6 +890,10 @@ test('Cash in: asked once, the Seals told, the standing from the answer; a promo
   const E = page({ answers: { ppState: withPot({ pt: 12, pn: 3 }), ppCash: no('pp_pot') } });
   E.m.view(); await tick(); E.click('cash'); await tick();
   assert.equal(E.PRP.st.me.pt, 0, 'cashed in elsewhere: the page empties it'); assert.ok(E.PRP.msg); assert.doesNotMatch(E.m.view(), /data-prp="cash"/);
+  /* refused beside a match's result: in a pop-up too, for the page's message stands above the match, out of sight (VIT-JJ6NG) */
+  assert.equal(E.toasts.length, 0, 'in the panel the message is beside the button');
+  const F = page({ answers: { ppState: withPot({ pt: 12, pn: 3 }), ppCash: no('unavailable') } }); F.m.view(); await tick(); F.m.start(aWins(ppHand()), 'a'); F.m.skip(); F.click('cash'); await tick();
+  assert.equal(F.toasts.at(-1), 'Your Pot is empty.'); assert.equal(F.PRP.st.me.pt, 12);
   const Z = page({ answers: { ppState: withPot({}) } }); Z.m.view(); await tick(); Z.click('cash'); await tick();
   assert.ok(!Z.calls.some(c => c.op === 'ppCash'), 'an empty one asks nothing');
 });
