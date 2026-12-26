@@ -49,12 +49,21 @@ const RS_ART=new Set((
   'g-teacher-training g-technology-transfer g-traffic-management g-transit-oriented g-tunnelling '+
   'g-unemployment-insurance g-universal-healthcare g-urban-planning g-urban-regeneration g-utility-corridors '+
   'g-vaccination g-vaccine-platforms g-vocational-colleges g-waste-collection g-water-recycling g-water-security '+
-  'g-water-treatment g-wetland-restoration g-wind-power g-zoning-codes s-census-rolls s-civil-service '+
-  's-court-archives s-court-protocol s-courts-of-justice s-defence-counsel s-diplomatic-gifts '+
-  's-entrance-examinations s-envoys-and-heralds s-land-registers s-letters-of-credence s-local-government '+
-  's-local-rates s-mayors-courts s-ministries s-oaths-of-office s-official-gazette s-official-seals '+
-  's-provincial-governors s-public-proclamations s-record-keeping s-rules-of-evidence s-safe-conduct '+
-  's-salaried-officials s-town-councils s-travelling-judges s-trial-by-jury s-village-elders s-written-law '+
+  'g-water-treatment g-wetland-restoration g-wind-power g-zoning-codes s-amendment-procedures s-anti-corruption '+
+  's-asset-declarations s-beat-constables s-bill-of-rights s-campaign-rules s-census-rolls s-citizens-assemblies '+
+  's-civil-service s-constitutional-law s-cooling-off-periods s-court-archives s-court-protocol '+
+  's-courts-of-justice s-defence-counsel s-detective-bureaux s-devolution s-digital-government s-digital-identity '+
+  's-diplomatic-gifts s-diplomatic-pouch s-electoral-systems s-electronic-records s-entrance-examinations '+
+  's-envoys-and-heralds s-fingerprint-records s-freedom-of-information s-good-offices s-governors-conferences '+
+  's-independent-count s-justice-reform s-land-registers s-language-schools s-legal-aid s-letters-of-credence '+
+  's-local-government s-local-rates s-local-referendums s-mayors-courts s-mediation s-ministries s-neutral-venues '+
+  's-oaths-of-office s-official-gazette s-official-seals s-one-stop-offices s-online-petitions s-open-government '+
+  's-peace-conferences s-plain-language-laws s-police-oversight s-policing s-professional-diplomacy '+
+  's-provincial-governors s-public-consultations s-public-proclamations s-public-tenders s-record-keeping '+
+  's-regional-parliaments s-rehabilitation s-resident-ambassadors s-restorative-justice s-rules-of-evidence '+
+  's-safe-conduct s-salaried-officials s-secret-ballot s-separation-of-powers s-shared-revenues '+
+  's-small-claims-courts s-supreme-court s-town-councils s-travelling-auditors s-travelling-judges '+
+  's-treaty-archives s-trial-by-jury s-village-elders s-voter-registers s-whistleblower-protection s-written-law '+
   's-written-verdicts t-additive-manufacturing t-advanced-manufacturing t-advanced-materials t-aerospace-industry '+
   't-anti-counterfeiting t-artificial-intelligence t-assembly-lines t-banking t-bills-of-exchange '+
   't-business-continuity t-canal-building t-central-banking t-clearing-house t-cold-chain t-commercial-attaches '+
