@@ -25,6 +25,8 @@ import * as R from '../functions/ca-resolver.js';
 import { armyNow, armyOf, strCfg } from '../functions/ca-strength.js';
 import { powerOf } from '../functions/ca-power.js';
 import { titleOf } from '../functions/ca-forces.js';
+import { strengthRange } from '../functions/ca-spy-core.js';
+import { regionMs } from '../functions/forbidden.js';
 import { ledgerNext, ledgerEmpty } from '../functions/ca-ledger.js';
 import { caPartsOf, caPartOf, CA_OPS } from '../functions/ca-gate.js';
 import { designsOf } from '../functions/ca-designs.js';
@@ -81,12 +83,13 @@ test('no enemy data the asker does not know: none of its private documents is re
   const db = world({ b: { vl: { c: ['mil'] } } }), seen = watched(db), r = await ask(db);
   assert.equal(r.ok, true);
   const theirs = seen.filter(p => /nB/.test(p));
-  assert.deepEqual([...new Set(theirs)].sort(), ['caPublic/nB', 'nations/nB'], 'only its public record and its public summary');
+  assert.deepEqual([...new Set(theirs)].sort(), ['caForces/nA/spy/nB', 'caPublic/nB', 'nations/nB'], 'only its public record, its public summary, and the file the asker’s own agents brought home (#853)');
   assert.ok(!seen.some(p => /caHex|caBattles|caDue|query/.test(p)) || seen.filter(p => p === 'query').length === 1, 'nor who holds a hex, nor a battle: ' + seen.join(' '));
   assert.ok(seen.includes('nationx/nA') && !seen.includes('nationx/nB'), 'a classified army: the asker’s own files, never the other’s');
-  /* and the module names no way to them: its only reads of the other nation are these two */
+  /* and the module names no way to them: its only reads that name the other nation are these three */
+  assert.ok(seen.includes('caForces/nA/spy/nB') && !seen.some(p => p.startsWith('caForces/nB')), 'never a document of the other’s forces');
   const src = read('functions/ca-odds.js').replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.deepEqual([...src.matchAll(/[^\n]*q\.f\b[^\n]*/g)].map(m => m[0].trim()).filter(l => /db/.test(l)).length, 2, 'two lines ask the database about it');
+  assert.deepEqual([...src.matchAll(/[^\n]*q\.f\b[^\n]*/g)].map(m => m[0].trim()).filter(l => /db/.test(l)).length, 3, 'three lines ask the database about it: its record, its summary, and the asker’s own file on it');
   assert.doesNotMatch(src, /holdRef|HOLD_COL|BATTLE_COL|defendersOf|caHex/);
 });
 
@@ -112,7 +115,9 @@ test('the range is honest: 600 battles against armies made at random, each insid
     const aDivs = army(1, 120), bDivs = army(Math.floor(r() * 4), pick([5, 40, 150])), des = design(), dA = design(), na = r() * 3, to = pick([LOW, HILL, FAR, pick(all)]);
     const F = { L: { head: ledger(bDivs) }, designs: designsOf(des, models), army: { div: bDivs, bm: { b1: r() * 100 } } }, title = titleOf(powerOf(F, na, cfg.vals).power, cfg.vals['power.titles']);
     const A = armyOf(ledger(aDivs), designsOf(dA, models), { div: aDivs, bm: { b1: r() * 100 } }, S), D = armyNow(F, S), units = A.divs.e0.units;
-    const where = FT.groundAt(REG, to), sea = r() < 0.3, mt = r() < 0.3, out = r() < 0.3, spent = r() < 0.3, on = i % 3 === 0, lv = 1 + (i % 5), home = on ? to : BASE, fort = on ? siegeFort(cfg.vals, lv) : 0, foe = O.foeKnown({ rec: {}, na, shown: true, sum: { title, bases: [{ hex: home, lv }] }, to, cols: M.cols, C, titles: cfg.vals['power.titles'] });
+    const where = FT.groundAt(REG, to), sea = r() < 0.3, mt = r() < 0.3, out = r() < 0.3, spent = r() < 0.3, on = i % 3 === 0, lv = 1 + (i % 5), home = on ? to : BASE, fort = on ? siegeFort(cfg.vals, lv) : 0, foe = O.foeKnown({ rec: {}, na, shown: true, sum: { title, bases: [{ hex: home, lv }] }, to, cols: M.cols, C, titles: cfg.vals['power.titles'],
+      /* every other battle with a file on it (#853): its divisions together are under the file's higher number */
+      seen: i % 2 ? { t: NOW, hi: strengthRange(D.total, 0.45, (i * 0.618) % 1)[1] } : null });
     const odds = O.oddsOf({ units, foe, where, sea, mountainTroops: mt, out, su: spent ? 0 : C.surprise, C });
     /* who defends, by the real rule: at home in range of its base, or one that got there first, dug in, wherever its base is */
     const first = pick([null, ...Object.keys(bDivs)]), atk = { h: [to + 1, to], end: NOW }, moves = first ? [{ id: 'x', div: first, st: 'in', k: 'mv', h: [to + 2, to], at: [NOW - 9e5, NOW - 6e5], end: NOW - 6e5, ar: NOW - 6e5, to }] : [];
@@ -167,6 +172,18 @@ test('what narrows the range: its title, less its Home Guard, and bases too far 
   assert.deepEqual(w.foe.gu, G.map(u => ({ m: u.m, n: u.count }))); assert.ok(w.foe.gs > 0 && w.d.d1.lo.d.f <= (250 - w.foe.gs) * 1.4);
   const far = await ask(world({ bBase: FAR }));
   assert.equal(w.foe.near, true); assert.equal(far.foe.near, false); assert.ok(far.d.d1.p[0] > w.d.d1.p[0], 'out of supply that far from its bases');
+});
+
+test('a file its agents brought home narrows the worst end, while it counts, and says so (#853)', async () => {
+  const file = (t, hi) => ({ 'caForces/nA/spy/nB': { v: 1, t, reg: REG, w: [1], f: { i: 'gx', t, dv: [1, 3], st: [30, hi], md: [RIFLE] } } }), H10 = regionMs(REG, 10 * 3600000), fresh = conf({ 'spy.fresh': 10 });
+  const plain = await ask(world({ title: 'regional' }), { cfg: fresh }), get = (t, hi, cfg = fresh) => ask(world({ title: 'regional', more: file(t, hi) }), { cfg });
+  const near = await get(NOW - 5000, 90);
+  assert.ok(near.d.d1.p[0] > plain.d.d1.p[0] + 0.05, `${plain.d.d1.p} to ${near.d.d1.p}`); assert.equal(near.d.d1.p[1], plain.d.d1.p[1], 'the best end is the Home Guard’s still');
+  assert.deepEqual(near.foe.seen, { t: NOW - 5000, hi: 90 }); assert.equal(plain.foe.seen, undefined);
+  assert.deepEqual(await get(NOW - 5000, 99999).then(r => r.d), plain.d, 'a file that says less than its title changes nothing');
+  assert.deepEqual(await get(NOW - H10, 90), plain, 'one too old no longer counts'); assert.deepEqual((await get(NOW - 5000, 90, conf())).d, plain.d, 'nor any while its number is not set');
+  /* the highest title has no limit that everyone knows; a file gives one */
+  const top = await ask(world({ title: 'hyper', more: file(NOW - 5000, 90) }), { cfg: fresh }); assert.ok(top.d.d1.lo.d && top.d.d1.p[0] > 0.05); assert.equal(top.foe.top, null);
 });
 
 test('what widens it: a classified army, unless agents read it within the week, and land taken in war', async () => {

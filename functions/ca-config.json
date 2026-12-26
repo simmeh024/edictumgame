@@ -1593,6 +1593,46 @@
       "def": 0.5,
       "label": "What raising a fallen base's ruin costs, as a share of the price of a new base",
       "issue": 832
+    },
+    "spy.week": {
+      "part": "ca1",
+      "type": "int",
+      "min": 0,
+      "max": 50,
+      "unit": "missions",
+      "def": 2,
+      "label": "Hostile spy missions a nation may send against another player's nation in a week",
+      "issue": 853
+    },
+    "spy.divs": {
+      "part": "ca1",
+      "type": "int",
+      "min": 0,
+      "max": 20,
+      "unit": "divisions",
+      "secret": true,
+      "label": "How far a spy's count of a nation's divisions may be off; no file on its forces while unset",
+      "issue": 853
+    },
+    "spy.strength": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0.01,
+      "max": 0.9,
+      "unit": "ratio",
+      "secret": true,
+      "label": "How far a spy's estimate of its divisions' strength may be off; no file on its forces while unset",
+      "issue": 853
+    },
+    "spy.fresh": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 720,
+      "unit": "hours",
+      "secret": true,
+      "label": "How long a spy's file narrows the odds of an attack; not at all while unset",
+      "issue": 853
     }
   }
 }

@@ -9,7 +9,8 @@
    What the asker knows, and nothing else (idea 433). This module never reads the other nation's private documents: not its
    army, its divisions, its designs, its ledger, its marches, nor who holds a hex in the field. It reads what every player
    may see of it: its Military Power title and its bases (caPublic/{f}), and today's army and the land it took in war from
-   its public record. So nothing it answers can tell more: two nations that look alike from outside get the same answer.
+   its public record; and what the asker's own agents know (caForces/{uid}/spy/{f}). So nothing it answers can tell more: two
+   nations that look alike from outside, and to the asker's agents, get the same answer.
 
    A range, then, not one number (idea 59: that is where spying matters). The battle is the real one (functions/ca-fight.js
    attackOn), fought twice:
@@ -21,6 +22,8 @@
    up to date. What narrows it, all of it public:
      - the title: a Standing Army is under 250 in all, so no division of its can be stronger, its Home Guard taken off;
      - its bases: with none within the longest range there is, a division on the hex is far from home, and out of supply.
+     - a file its agents brought home (#853, functions/ca-spy.js), while it counts (spy.fresh): its divisions together are no
+       stronger than the file's higher number, so no single one is. It is the asker's own document.
    What widens it: an army its government keeps classified (then its Home Guard is not known either, unless the asker's agents
    read it within the week), and land it took in war, which a division of its may still hold in the field: there its Home
    Guard does not fight (functions/ca-fight.js), so at best a handful of soldiers do.
@@ -46,6 +49,8 @@ import { siegeFort } from './ca-siege-core.js';
 import { caParts, caRegionOf } from './ca-gate.js';
 import { caCfgLoad } from './ca-config.js';
 import { nationText } from './nationtext.js';
+import { regionMs } from './forbidden.js';
+import { SPY_CFG, spySeen } from './ca-spy-core.js';
 
 export const ODDS_OP = 'caOdds';
 export const isOddsOp = op => op === ODDS_OP;
@@ -90,17 +95,18 @@ export function armyRead(mine, foe, now) {
      rec    its saved record; na its army number; shown: whether the asker may know it
      sum    its public summary (caPublic/{f}), or null: a nation without one holds no base yet, and is a Militia
      cols   the grid's width; C fightCfg's; titles the config's power.titles
+     seen   what the asker's agents know of its divisions (functions/ca-spy-core.js spySeen), or null
    → {t: its title, top: what all its forces together stay under (Infinity for the highest title), guard: its Home Guard's
       units (functions/ca-fight.js guardUnits), gs: their strength, or null while its army is not known, taken: it took the hex
       in war, near: one of its bases is within the longest range there is, fort: what a base of its on the hex adds to
-      whoever defends it (#832; its level is public)} */
-export function foeKnown({ rec, na, shown, sum, to, cols, C, titles }) {
+      whoever defends it (#832; its level is public), seen} */
+export function foeKnown({ rec, na, shown, sum, to, cols, C, titles, seen = null }) {
   const i = Math.max(0, CA_TITLES.findIndex(t => plain(sum) && t.k === sum.title)), at = Array.isArray(titles) ? titles[i] : undefined;
   const taken = (plain(rec) && Array.isArray(rec.conq) ? rec.conq : []).some(e => plain(e) && !e.n && e.c === to);
   const guard = shown ? guardUnits(na, C.guard, C.str) : [];
   const far = Math.max(0, ...MARCH_BRANCHES.flatMap(b => C.march.range[b] || []));
   const bases = plain(sum) && Array.isArray(sum.bases) ? sum.bases : [], on = bases.find(b => plain(b) && b.hex === to);
-  return { t: CA_TITLES[i].k, top: fin(at) ? at : Infinity, guard, gs: shown ? guard.reduce((s, u) => s + unitStrength(u, C.str), 0) : null, taken,
+  return { t: CA_TITLES[i].k, top: fin(at) ? at : Infinity, seen, guard, gs: shown ? guard.reduce((s, u) => s + unitStrength(u, C.str), 0) : null, taken,
     near: bases.some(b => plain(b) && Number.isInteger(b.hex) && marchDist(b.hex, to, cols) <= far), fort: on ? siegeFort(C.vals, on.lv) : 0 };
 }
 
@@ -124,7 +130,7 @@ export function oddsOf({ units, foe, where, sea, mountainTroops, out, su, C }) {
   /* at worst: a division of one branch, whichever holds this ground best against this attack. The formula weighs each side by
      the other's mix, evenly, so no mixture of branches does better than the best one alone. Its strength is one tier I unit's
      rating times as many as make it: only the product counts. Its models' self-defence at the highest level (#815) */
-  const fight = attackOn({ ...as, surprise: 0 }), open = foe.top === Infinity, s = open ? 1 : Math.max(0, foe.top - (foe.gs || 0));
+  const fight = attackOn({ ...as, surprise: 0 }), most = Math.min(foe.top - (foe.gs || 0), foe.seen ? foe.seen.hi : Infinity), open = most === Infinity, s = open ? 1 : Math.max(0, most);
   const of = b => fight([{ branch: b, tier: 1, count: s / C.cfg.tierBase[0], sections: 0, exp: 1, morale: 1, sd: LEVELS }], true, !foe.near);
   const W = (s > 0 ? MARCH_BRANCHES.map(of) : []).concat(foe.guard.length || !(s > 0) ? [fight(foe.guard, false)] : []);
   const A = W.reduce((x, y) => (y.att < x.att ? y : x)), D = open ? null : W.reduce((x, y) => (y.def > x.def ? y : x));
@@ -159,13 +165,15 @@ export async function oddsAnswer(tx, db, { uid, reg, parts, cfg, q, now = Date.n
   const mine = q.d.filter(x => Object.prototype.hasOwnProperty.call(divs, x.id) && plain(divs[x.id]));
   /* where its divisions in the field stand; and, only where the other one's army is classified, whether it was read */
   const away = mine.filter(x => idOk(divs[x.id].mr)), hid = armyClassed(foeRec);
-  const [marches, half] = await Promise.all([
+  const [marches, half, spied] = await Promise.all([
     away.length ? tx.getAll(...away.map(x => forceRef(db, uid, MARCH_COL, divs[x.id].mr))) : [],
     hid ? tx.getAll(db.doc('nationx/' + uid)) : [],
+    idOk(q.f) ? tx.getAll(forceRef(db, uid, 'spy', q.f)) : [],
   ]);
   const on = new Map(away.map((x, i) => [x.id, marches[i].exists && marches[i].get('reg') === reg && marches[i].get('div') === x.id ? marches[i].data() : null]));
   const shown = !hid || armyRead(halfOf(half[0]), q.f, now), where = groundAt(reg, q.c);
-  const foe = foeKnown({ rec: foeRec, na: them.get('army'), shown, sum: sum.exists && sum.get('reg') === reg ? sum.data() : null, to: q.c, cols: grid.cols, C, titles: cfg.vals[TITLE_CFG] });
+  const foe = foeKnown({ rec: foeRec, na: them.get('army'), shown, sum: sum.exists && sum.get('reg') === reg ? sum.data() : null, to: q.c, cols: grid.cols, C, titles: cfg.vals[TITLE_CFG],
+    seen: spySeen(spied[0] && spied[0].exists && spied[0].get('reg') === reg ? spied[0].get('f') : null, regionMs(reg, (cfg.vals[SPY_CFG.fresh] || 0) * 3600000), now) });
   const A = armyNow(F, C.str, r => rfSlow(cfg.vals, r, now)), bases = new Map(own.docs.filter(s => s.get('reg') === reg).map(s => [s.id, { id: s.id, ...s.data() }]));
   const mt = !!(plain(rec.policies) && rec.policies.mountainTroops), d = {}, list = [];
   for (const { id, sea } of mine) {
@@ -181,7 +189,7 @@ export async function oddsAnswer(tx, db, { uid, reg, parts, cfg, q, now = Date.n
     list.push({ id, why, p });
   }
   return { ok: true, rv: Number.isInteger(army.rv) ? army.rv : 0, c: q.c, f: q.f, g: where, mt, dig: C.dig,
-    foe: { t: foe.t, top: foe.top === Infinity ? null : foe.top, gs: foe.gs === null ? null : r3(foe.gs), gu: foe.guard.map(u => ({ m: u.m, n: u.count })), hid: !shown, taken: foe.taken, near: foe.near, fort: r3(foe.fort) }, d, best: bestOf(list) };
+    foe: { t: foe.t, top: foe.top === Infinity ? null : foe.top, gs: foe.gs === null ? null : r3(foe.gs), gu: foe.guard.map(u => ({ m: u.m, n: u.count })), hid: !shown, taken: foe.taken, near: foe.near, fort: r3(foe.fort), ...(foe.seen ? { seen: foe.seen } : {}) }, d, best: bestOf(list) };
 }
 /* a private half of a record (nationx/), or {} */
 const halfOf = s => { try { const n = s && s.exists ? JSON.parse(nationText(s) || 'null') : null; return plain(n) ? n : {}; } catch { return {}; } };

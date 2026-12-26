@@ -12,7 +12,7 @@
    The part that hooks it in is game/parts/js/2026-12-26-ca-send.js, and G is what it lends this file. */
 (window.EdictumLazy || (window.EdictumLazy = {})).casend = function (G) {
   'use strict';
-  const { S, CSN, CDV, CMR, CAB, CPW_TITLES, MAP, MAP_T0, esc, list, toast, caCfg, lzMod, pol, regMs, fmtWait, peaceWhen, territory, cityState, myId, warWith, sameAlliance, conqCap, wrAttackWhy, wrSafeUntil, casHere, cundHold, cundAsk, cmrDue, updateMapPanel, redrawMaps, tunnels } = G;
+  const { S, CSN, CDV, CMR, CAB, CPW_TITLES, MAP, MAP_T0, esc, list, toast, caCfg, lzMod, pol, regMs, fmtWait, rel, peaceWhen, territory, cityState, myId, warWith, sameAlliance, conqCap, wrAttackWhy, wrSafeUntil, casHere, cundHold, cundAsk, cmrDue, updateMapPanel, redrawMaps, tunnels } = G;
   const X = () => lzMod('camarchcore'), K = () => lzMod('cadivcore'), R = () => lzMod('careadycore'), U = () => lzMod('cadivs');
   const fin = x => typeof x === 'number' && Number.isFinite(x);
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -152,7 +152,7 @@
         one.push(F.taken ? `At best nobody: ${him} took this hex in war, so what is left of a division may still hold it, and its Home Guard does not fight there.`
           : F.hid ? 'At best nobody that you know of: its army is classified, so its Home Guard is not known. Agents who read its armed forces can tell you.'
             : `At best its Home Guard alone: ${F.gu.length ? list(F.gu.map(u => `${n0(u.n)} ${esc(model(u.m).name)}`)) : 'nobody'}, worth ${n0(hi.d.f)} in all.`);
-        one.push(`At worst one division with everything ${him} may have${lo.d ? `, worth ${n0(lo.d.f)} against this attack` : ''}: it is a ${esc(CPW_TITLES[F.t] || F.t)}, so ${top}.${F.near ? '' : ' No base of its is near enough to supply a division here.'}`);
+        one.push(`At worst one division with everything ${him} may have${lo.d ? `, worth ${n0(lo.d.f)} against this attack` : ''}: ${F.seen && !(F.top !== null && F.seen.hi >= F.top) ? `by your agents’ file, brought home ${rel(F.seen.t)}, its divisions together are worth ${n0(F.seen.hi)} at most` : `it is a ${esc(CPW_TITLES[F.t] || F.t)}, so ${top}`}.${F.near ? '' : ' No base of its is near enough to supply a division here.'}`);
         one.push('Which divisions it has, and where, nobody can tell you yet.');
       }
       if (k === 's') one.push('Nothing that you know of.');
