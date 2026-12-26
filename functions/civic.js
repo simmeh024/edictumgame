@@ -50,6 +50,7 @@ import { caBaseMoveOp, isMusterOp } from './ca-muster-day.js';
 import { caCmdOp, isCmdOp } from './ca-cmd.js';
 import { caMarchOp, isMarchOp } from './ca-march.js';
 import { caOddsOp, isOddsOp } from './ca-odds.js';
+import { caSpyOp, isSpyOp, spyNote, spySaves } from './ca-spy.js';
 import { caPhaseAny, isPhaseOp } from './ca-phase.js';
 import { caSectionOp, isSectionOp } from './ca-section.js';
 import { caPowerOp, grownNote, grownRead, isPowerOp } from './ca-power.js';
@@ -300,6 +301,9 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
   const caWar = await casusWars(tx, db, { uid: who.uid, reg: p.reg, before, n, ids: pvp });
   /* the wars it begins are kept, with their goal and score, and one it asks an end for is looked at (#844) */
   const caWars = await warSaves(tx, db, { uid: who.uid, reg: p.reg, before, n, cas: caWar.begun });
+  /* its new hostile spy missions: so many a week against one nation, none against one too small (#853, functions/ca-spy.js).
+     Nothing but the switches, kept for 30 seconds, is read for a save without one */
+  const caSpies = e.saved.exists ? await spySaves(tx, db, { uid: who.uid, reg: p.reg, before, n, half: extra && extra.half, npc: id => npcIds.has(id), last: millisOf(e.saved.get('ts')) }) : null;
   // Invalid NPC-looking strings must not evade registration requirements.
   if (actor.exists && actor.get('generation') === e.generation) n.asm = actor.get('record');
   else n.asm = { r: p.reg, e: [], s: [], v: [] };
@@ -382,6 +386,7 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
     if (caWar.list.length) caBare = casusWarNote(tx, db, who.uid, { reg: p.reg, parts, ...caWar, sf: caGrown ? caGrown.sf : 0, now });
   }
   if (caWars) warSavesNote(tx, db, caWars);
+  if (caSpies) spyNote(tx, db, caSpies);
   if (carry) tx.set(carry.carry, { hw: { ...carry.fh, to: who.uid } }, { mergeFields: ['hw'] });
   if (nameRef) tx.set(nameRef, { u: who.uid, reg: p.reg, t: now });
   /* a guest's carry key (src/shim.js, carryKey), noted with its last save so only its own browser can carry it */
@@ -497,7 +502,8 @@ export async function serverSave(db, whoP, uid, d, ctx = {}) {
       /* a newer map's page saved the record (its mv; no mv was map 5 or older): nothing of this page's goes over it, and
          the page reloads for the new build (src/shim.js, newerMap) */
       if (saved.exists && (mv || 5) < (saved.get('mv') || 0)) refuse('newer_map', 'Your nation was saved by a newer version of Edictum.');
-      return { rev: sid && saved.exists && have === d.rev + 1 && saved.get('permit') === sid ? have : d.rev };
+      /* half: the private half before and after, when this save brings a new one (its military spy missions, #853) */
+      return { rev: sid && saved.exists && have === d.rev + 1 && saved.get('permit') === sid ? have : d.rev, ...(xs.t !== undefined && x.exists ? { half: { was: x.get('j'), now: xs.t } } : {}) };
     }, early);
     const { e, result, now } = s, saved = e.saved;
     bare = s.caBare;
@@ -1449,7 +1455,7 @@ const CIVIC_OPS = new Set(['authorizeSave', 'save', 'carryKey', 'newsComment', '
 export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxInstances: 10, cpu: 1, memory: '512MiB', concurrency: 80, timeoutSeconds: 60 }, inCaller(async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
-  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isOddsOp(op) && !isPowerOp(op) && !isCasusOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isSymOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isRefitOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
+  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isOddsOp(op) && !isSpyOp(op) && !isPowerOp(op) && !isCasusOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isSymOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isRefitOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
   // its part is off; any other op reads nothing here
   await caGateOp(getFirestore(), req.auth, op);
@@ -1525,6 +1531,8 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
     ...(isMarchOp(op) ? [['cmr:' + uid, 10, 1 / 5]] : []),
     // the odds of an attack on a hex (ca-odds.js, #826): asked for each hex a player looks at; thirty at once, then one every two seconds
     ...(isOddsOp(op) ? [['cod:' + uid, 30, 1 / 2]] : []),
+    // what a spy brought home (ca-spy.js, #853): asked once a mission; ten at once, then one every ten seconds
+    ...(isSpyOp(op) ? [['csp:' + uid, 10, 1 / 10]] : []),
     // a design phase started, or a model named at its finale (ca-phase.js, #814): ten at once, then one every five seconds
     ...(isPhaseOp(op) ? [['cph:' + uid, 10, 1 / 5]] : []),
     // a design's section upgraded (ca-section.js, #815): 30 levels a model, bought one press each; thirty at once, then one every three seconds
@@ -1606,6 +1614,8 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   if (isMarchOp(d.op)) return caMarchOp(db, req.auth, d);
   /* Citadel Ares: the odds of an attack before it sets out (ca-odds.js, #826), gated the same */
   if (isOddsOp(d.op)) return caOddsOp(db, req.auth, d);
+  /* Citadel Ares: a spy's file on another nation's forces (ca-spy.js, #853), gated the same */
+  if (isSpyOp(d.op)) return caSpyOp(db, req.auth, d);
   /* Citadel Ares: a design phase started, or a model named at its finale (ca-phase.js, #814), gated the same */
   if (isPhaseOp(d.op)) return caPhaseAny(db, req.auth, d);
   /* Citadel Ares: a section of a design upgraded (ca-section.js, #815), gated the same */

@@ -1237,7 +1237,7 @@ function thrHTML(p,roll,label){
 }
 function dossierHTML(d){
   if(!d)return '';
-  return `<dl class="mp-dl"><div><dt>Army</dt><dd>${d.b.toLocaleString('en-US')} ${d.b===1?'brigade':'brigades'}</dd></div>${d.rd!=null?`<div><dt>Readiness</dt><dd>${d.rd} of ${d.mx}</dd></div>`:''}<div><dt>Defence spending</dt><dd>${d.dp}% of the budget</dd></div><div><dt>Alliance</dt><dd>${esc(d.al)}</dd></div><div><dt>Wars</dt><dd>${d.w}</dd></div><div><dt>Military policies</dt><dd>${d.wp.length?esc(d.wp.join(', ')):'None'}</dd></div></dl>`;
+  return `<dl class="mp-dl">${d.b!=null?`<div><dt>Army</dt><dd>${d.b.toLocaleString('en-US')} ${d.b===1?'brigade':'brigades'}</dd></div>`:''}${d.rd!=null?`<div><dt>Readiness</dt><dd>${d.rd} of ${d.mx}</dd></div>`:''}<div><dt>Defence spending</dt><dd>${d.dp}% of the budget</dd></div><div><dt>Alliance</dt><dd>${esc(d.al)}</dd></div><div><dt>Wars</dt><dd>${d.w}</dd></div><div><dt>Military policies</dt><dd>${d.wp.length?esc(d.wp.join(', ')):'None'}</dd></div></dl>`;
 }
 function reportHTML(r){
   const nm=esc(r.tn),eff=r.r+r.m,tg=findNation(r.tg);
