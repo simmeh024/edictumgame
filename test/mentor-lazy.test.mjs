@@ -79,9 +79,9 @@ function desk() {
     'const myId=()=>S.uid;const isAmbId=id=>S.ambs.has(id);const isStaff=id=>S.staff.has(id);const isModId=()=>false;',
     'const findNation=id=>null;const dmFind=id=>null;const xnLoad=()=>{};const uiLang=()=>"en";const rel=()=>"a moment ago";',
     head, speaks, frame,
-    'const STAFF_PILL="<span class=\\"staff-pill\\">Staff</span>",AMB_PILL="<span class=\\"staff-pill amb\\">Ambassador</span>";',
+    'const STAFF_PILL="<span class=\\"staff-pill\\">Staff</span>",AMB_PILL="<span class=\\"staff-pill amb\\">Ambassador</span>",MOD_PILL="<span class=\\"staff-pill mod\\">Moderator</span>";',
     'const REG={id:"mer"},REG_BY_ID={},RGC={reg:"mer",list:[]},SUP={msg:{}};',
-    'this.S=S;this.MTR=MTR;this.G={S,MTR,SUP,RGC,REG,REG_BY_ID,DAY,PV,OBS,AMB_PILL,STAFF_PILL,MT_TOPICS,MT_TEAM,MT_TOPIC,MT_OPEN_MAX,MT_OPEN_ST,MT_ST,MT_X,MT_LANGS,MT_ONLINE,MT_TABS,MT_AMB_TABS,',
+    'this.S=S;this.MTR=MTR;this.G={S,MTR,SUP,RGC,REG,REG_BY_ID,DAY,PV,OBS,AMB_PILL,MOD_PILL,STAFF_PILL,MT_TOPICS,MT_TEAM,MT_TOPIC,MT_OPEN_MAX,MT_OPEN_ST,MT_ST,MT_X,MT_LANGS,MT_ONLINE,MT_TABS,MT_AMB_TABS,',
     '  esc,rel,fmtDate:()=>"5 Dec",fmtTime:()=>"12:00",uiLang,myId,findNation,regName:r=>r||"",rgsOf:()=>null,rgcRoleIc:p=>p,isAmbId,isMentorId,mentorPillOf,',
     '  admShell:(v,b)=>"<main data-v=\\""+v+"\\">"+b+"</main>",admSkel:()=>"",civicRegistered:()=>true,scLinked:()=>true,supApi:async()=>null,supRefresh:async()=>{},supRedraw:()=>{},',
     '  mtrNow,mtrName,mtrLangW,mtrMonthKey,mtrLastMonth,mtrMonthW,mtrAmb,mtrOnline,mtrQueue,mtrHeld,mtrSecond,mtrChatQs:()=>[],mtrFrame};',
@@ -121,6 +121,17 @@ test('Get help, from the file: nobody online, a request, and the way to apply', 
   D.fire('submit', { target: { dataset: { mtrForm: 'ask' } }, preventDefault() {} });
   assert.deepEqual(D.calls.at(-1), ['ask', { op: 'mtAsk', topic: 'start', x: 'How do I build a port?', lang: 'en', to: 'm1' }]);
   D.press('apply-open'); assert.equal(D.MTR.applyOpen, true); assert.match(D.M.helpView(), /<form class="mtr-form" id="mtr-apply" data-mtr-form="apply">/);
+});
+
+/* VIT-50A96: the first reply by a moderator took the whole page down, "MOD_PILL is not defined" */
+test('Get help, from the file: a reply by anyone who may answer is drawn with their own pill', () => {
+  const D = desk(); D.MTR.appRead = true; D.S.mentors = new Set(['m1']);
+  const now = Date.now(), answers = [['mentor', 'm1', 'Mentorland'], ['amb', 'a1', 'Ambassadia'], ['mod', 'o1', 'Moderatia'], ['admin', 's1', 'Adminia']];
+  D.MTR.mine = [{ id: 'r1', by: 'me', nm: 'Askerland', reg: 'mer', lang: 'en', topic: 'econ', x: 'Where is iron?', t: now, la: now, st: 'claimed', aw: 'p', m: 'm1', mnm: 'Mentorland', mr: 'mentor',
+    msgs: [{ a: 'p', by: 'me', nm: 'Askerland', x: 'Where is iron?', t: now }, ...answers.map(([r, by, nm]) => ({ a: 'm', by, nm, r, x: 'An answer', t: now }))] }];
+  const h = D.M.helpView(), pill = nm => new RegExp(`<b>${nm}</b>([^\\n]*?) <time`).exec(h)[1];
+  assert.match(pill('Mentorland'), /mentor/); assert.match(pill('Ambassadia'), />Ambassador</);
+  assert.match(pill('Moderatia'), />Moderator</); assert.match(pill('Adminia'), />Staff</);
 });
 
 test('the Mentor Desk, from the file: the frame the game draws, the tab, and the tour above it', () => {

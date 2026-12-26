@@ -579,7 +579,7 @@ function cxUpPage(T,all,n,st,now){
   let body='';
   if(F.s==='city'&&F.c==='all'){let last='';for(const r of R){if(r.ct.id!==last){last=r.ct.id;body+=`<li class="cx-ug" role="presentation">${r.ct.rec&&r.ct.fn?ccSVG(r.ct,'cc-s'):''}<b>${esc(r.ct.nm)}</b><span class="hint">upgrade crew ${r.ct.rec&&cxUpBusy(r.ct.rec,now)?'busy':'free'}</span></li>`;}body+=cxUpRowHTML(r,n,st,now,room);}}
   else body=R.map(r=>cxUpRowHTML(r,n,st,now,room)).join('');
-  const club=bqClub(now),fillN=new Set(R0.filter(r=>r.kind==='up'&&!r.why).map(r=>r.ct.id)).size;
+  const fillN=new Set(R0.filter(r=>r.kind==='up'&&!r.why).map(r=>r.ct.id)).size;
   return `<section class="cx-up" aria-labelledby="cx-up-h"><div class="cx-sec-h"><h2 class="h2" id="cx-up-h">Upgrades</h2><button type="button" class="linkish small" data-act="cx-view" data-v="all">← All cities</button></div>
     <p class="hint cx-up-l">Every building that can take its next upgrade or a retool, in all your cities. A city fits one upgrade at a time; more wait in the construction queue, paid for when ordered. ${cxTipBtn('ug','About upgrades')}</p>${cxTipOn('ug')?cxUgLegend():''}
     <div class="cx-ubar" role="group" aria-label="Show"><label for="cx-uc">City</label><select class="input cx-sel-s" id="cx-uc" data-act="cx-uf" data-f="c"><option value="all">All cities</option>${cities.map(c=>`<option value="${esc(c.id)}"${F.c===c.id?' selected':''}>${esc(c.nm)}</option>`).join('')}</select>
@@ -589,7 +589,7 @@ function cxUpPage(T,all,n,st,now){
     <div class="cx-uroom"><span>Construction Queue: <b class="bq-n${W>=cap?' full':''}">${W} / ${cap}</b> · ${room?`room for ${room}`:'full'}</span>
       <button type="button" class="btn small-btn" data-act="cx-up-go"${sel.length?'':' disabled'}>Upgrade or queue the chosen (${sel.length})</button>${sel.length?cxCostIco(selCost,st):''}
       <button type="button" class="btn ghost small-btn" data-act="cx-up-fill"${fillN?'':' disabled'}>Fill the queue: the cheapest in each city</button>
-      ${!room&&!club?`<span class="hint">The Chancery’s construction ledger is full. Chancery Club members may schedule up to eight tasks ahead.</span>`:''}</div>
+      ${!room?`<span class="hint">The Chancery’s construction ledger is full: the next work to start makes room.</span>`:''}</div>
     <ul class="cx-upl" aria-label="Upgrades and retools">${body||`<li class="cx-ur cx-ur-none"><span class="hint">${R0.length?'Nothing to show with these choices.':'No building can take an upgrade now: build an upgradable building, or wait for one to finish.'}</span></li>`}</ul>
     <p class="hint">${R.length} of ${R0.length} shown · <kbd>U</kbd> opens this page from anywhere on Cities</p></section>`;
 }

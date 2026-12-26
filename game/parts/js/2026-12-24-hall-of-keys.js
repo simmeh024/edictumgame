@@ -163,7 +163,7 @@ function ckHelp(){
       <h3 class="help-h3">Where to see it</h3>
       <p>The Cities page, the war office, the attack panel and the edict about each captured city say how many you hold and how many you may.</p>`;
 }
-HELP_EXT.push({k:'captured',t:'Captured cities',body:ckHelp});
+HELP_EXT.push({k:'captured',t:'Captured cities',body:n=>ckHelp(n)});
 {const c=HELP_CH.find(x=>x[0]==='econ');if(c&&!c[2].includes('captured')){const i=c[2].indexOf('cities');c[2].splice(i<0?c[2].length:i+1,0,'captured');}}
 HELP_SUM.captured=()=>`Every nation may hold ${CQ_MAX} captured cities, and up to ${CQ_HARD} with a ${BUILDINGS[CK_K].n}.`;
 
