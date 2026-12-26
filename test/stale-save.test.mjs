@@ -23,7 +23,7 @@ function page() {
     apwSet() {}, popFresh: n => n, clone: o => JSON.parse(JSON.stringify(o)), commitNo: 0, sentLog: [], ownActs: [], ownActsBroken: 0, carried: false,
     remoteDirty: false, saveRev: n => n && Number.isSafeInteger(n._rev) ? n._rev : 0, saveWithin: p => p, SAVE_LIMIT: 4000,
     saveChecked: false, saveFailed: false, saveError: '', saveStreak: 0, saveBusy: false, publishSync() {}, regionControls() {}, nameClash() {},
-    sleep: () => Promise.resolve(), keepUnsaved: () => 1, conflictCopy: 0, conflictPending: false, saveConflicts: 0, handleWriteError() {}, saveLocal() {},
+    sleep: () => Promise.resolve(), keepUnsaved: () => 1, conflictCopy: 0, conflictPending: false, saveConflicts: 0, handleWriteError() {}, saveLocal() {}, copyLanded() {},
     ownRevSet: 0, SAVE_BV: 1
   });
   vm.runInContext(WRITE, c);

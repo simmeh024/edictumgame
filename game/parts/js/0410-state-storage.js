@@ -103,8 +103,9 @@ let remoteBusy=false,remoteDirty=false,remoteTimer=0,remoteLast=-SAVE_GAP,remote
 let ownSyncBusy=false,ownLatest=null,conflictPending=false,ownRevSet=0;
 /* carried: this page's copy holds changes from an earlier visit that no save has carried yet, which rebaseActs cannot
    replay (they are not in ownActs); conflictCopy: the time of the copy keepUnsaved set aside for the conflict being
-   settled; goneFounded: the founding time of a nation dissolved here, whose record a read may still return */
-let carried=false,conflictCopy=0,goneFounded=0;
+   settled; goneFounded: the founding time of a nation dissolved here, whose record a read may still return; copyUsed: the
+   time of the copy put back whose save has not landed yet (useUnsaved) */
+let carried=false,conflictCopy=0,goneFounded=0,copyUsed=0;
 let saveChecked=false,saveFailed=false,saveError='',saveConflicts=0;
 /* A save that has not finished within SAVE_LIMIT counts as failed (a stalled connection otherwise leaves every later
    save waiting behind it). Failed saves are tried again after SAVE_RETRY steps rather than the next SAVE_GAP, and
@@ -281,6 +282,7 @@ function keepUnsaved(n){
 function unsavedDrop(at){if(at)unsavedWrite(unsavedCopies().filter(c=>c.at!==at));}
 function useSavedNation(n){
   if(OBS||PV)return;
+  copyUsed=0;
   if(n.reg&&n.reg!==REG.id&&REG_BY_ID[n.reg]){regionReload(n);return;}
   ownActs=[];ownActsBroken=0;S.nation=n;S.openIssue=null;S.result=null;S.settings=null;saveLocal(n);render();publishSync();
 }
@@ -305,7 +307,7 @@ async function syncOwnNation(force=false){
          failed) are replayed onto the newer save, or kept as a copy and the player told: never dropped unseen */
       if(conflictPending||S.nation&&S.nation._dirty){conflictPending=false;
         const r=n.reg&&n.reg!==REG.id?null:rebaseActs(n);
-        if(r){if(!r.clash)unsavedDrop(conflictCopy);conflictCopy=0;
+        if(r){if(!r.clash)unsavedDrop(conflictCopy);conflictCopy=0;if(r.mine)copyLanded();copyUsed=0;
           ownActs=[];ownActsBroken=0;S.nation=n;saveLocal(n);
           if(r.acts){commit(r.n);remoteLast=Math.max(remoteLast,performance.now());saveSoon();if(!r.mine)toast('Your nation was also saved on another device. Your changes here were added to that save.'+(r.clash?' Where both devices changed the same thing, the other device’s choice was kept; a copy of this device’s version is in your account menu.':''));}
           else render();
@@ -408,19 +410,48 @@ if(window.__edictum)window.__edictum.beforeSignOut=async()=>{await flushNow();if
 /* Account menu › "Keep this copy instead": the newest copy a save conflict set aside becomes this device's nation
    again, saved over the region's record as its next revision (the other device's changes since are replaced). For
    a long session played while saves could not get through (a VPN dropping them for hours), replaying it action by
-   action is past rebaseActs, and repeating it by hand is not a fair ask. */
+   action is past rebaseActs, and repeating it by hand is not a fair ask.
+   Until 26 Dec 2026 it could not work for a player whose saves the server had refused for hours, who needs it most:
+   the page was view-only from the third refusal on, where it said no at once, and otherwise the server refused the copy,
+   whose population had grown further than the older save allows (popRoom). Now it also puts a page that only refused
+   saves had made view-only back in play, and the copy starts with as many people as the server takes.
+   The copy stays in the menu until its save has landed (copyUsed, copyLanded), and the version it replaces is kept
+   behind it, as the dialog says. Answers false when it cannot be, else {pop}: the population it was held to, or 0. */
+function copyLanded(){if(copyUsed)unsavedDrop(copyUsed);copyUsed=0;}
+/* view-only because the server refused this page's saves (handleWriteError), not because the player may not save */
+const refusedOnly=()=>S.mode==='readonly'&&!S.banned&&(saveError==='not_granted'||saveError==='invalid_argument');
+/* The most people the server takes in the next save over the record raw, as read (src/shim.js, decode: _pop, _ts, _pf):
+   functions/civic.js, grown and countsFrom, on the region's own clock. No bound for a record without those figures. */
+function popRoom(raw,now){
+  const p=raw?raw._pop:null,ts=raw?+raw._ts:0,pf=raw?+raw._pf:0;
+  if(typeof p!=='number'||!(ts>0))return Infinity;
+  const at=pf>0&&pf<ts?Math.max(pf,ts-3*DAY):ts,d=Math.max(0,(regNow(now)-regNow(at))/DAY);
+  return p*Math.pow(1.35,d)+3*d;
+}
 if(window.__edictum)window.__edictum.useUnsaved=async()=>{
-  if(OBS||PV||tabPassive||!S.db||!S.uid||S.mode!=='world')return false;
-  const c=unsavedCopies()[0];if(!c||!c.nation)return false;
-  const snap=await S.db.doc('nations/'+S.uid).get(),raw=snap.exists?snap.data():null;
+  const may=()=>!(OBS||PV||tabPassive||!S.db||!S.uid||S.mode!=='world'&&!refusedOnly());
+  if(!may())return false;
+  /* a save on its way, or sent while the record is read, carries the version now replaced: it is waited for and the
+     record read again, or the copy's own save would meet it */
+  let raw=null,last;
+  do{while(remoteBusy)await sleep(100);last=remoteLast;const snap=await S.db.doc('nations/'+S.uid).get();raw=snap.exists?snap.data():null;}while(remoteBusy||remoteLast!==last);
+  const c=unsavedCopies()[0];if(!c||!c.nation||!may())return false;
   if(mapAhead(raw)||mapAhead(c.nation)){mapStaleStop();return false;}
   /* a copy an older build's page left lacks what that page did not know: never put over a newer build's save */
   if(buildOf(c.nation)<buildOf(raw))return false;
   const cur=raw?normalize(raw):null,n=normalize(clone(c.nation));if(!n||cur&&cur.founded&&n.founded&&cur.founded!==n.founded)return false;
-  n._rev=cur?saveRev(cur):0;n._dirty=true;n.updatedAt=Date.now();
-  ownActs=[];ownActsBroken=0;conflictPending=false;carried=false;ownLatest=cur;
-  unsavedDrop(c.at);S.nation=n;S.openIssue=null;S.result=null;saveLocal(n);render();queueRemote(true);publishSync();
-  return true;
+  const now=Date.now(),room=popRoom(raw,now),was=S.nation;
+  n.pop=popNow(n,now);n.popAt=now;
+  const held=n.pop>room;if(held)n.pop=Math.floor(room*1e4)/1e4;
+  n._rev=cur?saveRev(cur):0;n._dirty=true;n.updatedAt=now;
+  /* carried: what the copy holds is no list of actions, so should another device save first, it is set aside once more
+     and the player told, rather than dropped for having nothing to replay (rebaseActs) */
+  ownActs=[];ownActsBroken=0;conflictPending=false;carried=true;ownLatest=cur;
+  if(was&&JSON.stringify(was)!==JSON.stringify(c.nation))unsavedWrite([c,{at:now,nation:was},...unsavedCopies().slice(1)].slice(0,UNSAVED_KEEP));
+  copyUsed=c.at;
+  if(S.mode!=='world'){S.mode='world';saveStreak=0;saveFailed=false;saveError='';}
+  S.nation=n;S.openIssue=null;S.result=null;saveLocal(n);render();queueRemote(true);publishSync();
+  return {pop:held?n.pop:0};
 };
 if(window.__edictum)window.__edictum.reviseOwn=rev=>{if(OBS||PV||tabPassive||!S.nation||!Number.isSafeInteger(rev)||rev<0)return;ownRevSet++;S.nation._rev=rev;S.nation._dirty=true;ownActs=[];ownActsBroken=0;conflictPending=false;carried=false;saveLocal(S.nation);queueRemote(true);};
 /* a reload for a newer build (src/shim.js, versionCheck) first sends the latest changes, and leaves alone a page that
@@ -485,7 +516,7 @@ async function writeRemote(){
   sentLog.push({t:sent.updatedAt,c:sentC});if(sentLog.length>20)sentLog.shift();
   /* a save past SAVE_LIMIT is given up on here, yet may still land: its revision is then taken up as below, and a
      later save it races is refused and replayed onto it (rebaseActs, sentLog) */
-  const landed=result=>{ownActs=ownActs.filter(a=>a.c>sentC);if(ownActsBroken&&ownActsBroken<=sentC)ownActsBroken=0;carried=false;
+  const landed=result=>{ownActs=ownActs.filter(a=>a.c>sentC);if(ownActsBroken&&ownActsBroken<=sentC)ownActsBroken=0;carried=false;copyLanded();
     if(result&&Number.isSafeInteger(result.rev)&&S.nation&&saveRev(S.nation)===saveRev(sent)){S.nation._rev=result.rev;S.nation.bv=SAVE_BV;S.nation._dirty=remoteDirty;saveLocal(S.nation);}
     /* a new nation's chat, refused until its first save was in, asks again at once (rgcLanded, chat load speed) */
     try{rgcLanded();}catch(e){}};

@@ -125,8 +125,9 @@ await B.click('[data-ed="unsaved-use"]');
 await B.click('[data-ed="unsaved-use-yes"]');
 check('the kept copy becomes the next revision', await until(async () => await motto() === 'Unsaved phone edit', 15000) && await rev() === winningRevision + 1);
 check('the other device takes up the kept copy', await until(async () => (await localNation(A)).motto === 'Unsaved phone edit', 15000));
-const left = await B.evaluate(uid => localStorage.getItem('edictum.unsaved.' + uid), uid);
-check('a copy put back is no longer offered', left === null, left && (() => { try { const o = JSON.parse(left); return JSON.stringify([o, ...(o.prev || [])].map(c => ({ at: c.at, motto: c.nation && c.nation.motto, rev: c.nation && c.nation._rev }))); } catch (e) { return left.slice(0, 200); } })());
+const left = () => B.evaluate(uid => { const o = JSON.parse(localStorage.getItem('edictum.unsaved.' + uid) || 'null'); return o ? [o, ...(o.prev || [])].map(c => c.nation && c.nation.motto) : []; }, uid);
+check('a copy put back is no longer offered; the save it replaced is, as the dialog says', await until(async () => (await left()).join() === 'Desktop wins the race', 10000), JSON.stringify(await left()));
+await B.evaluate(uid => localStorage.removeItem('edictum.unsaved.' + uid), uid);
 await B.keyboard.press('Escape');
 await saved(B);
 
