@@ -320,6 +320,8 @@ before it showed any, and Statistics and Shop for a count of every nation and ac
   the device (`edictum.adm.figures`: numbers only, no names, reports or bans) and show first, with their time.
 - **Entering the portal on another page** sent all of the Overview's counts too, for the two figures the menu shows
   (reports and help queries). It asks for those two alone now (`admMenuLoad`): 3 reads instead of about 120.
+  Their answers are drawn when they come (`admShowNew`), because by then the page may be Reports, drawn with the last
+  visit's list. Each question has a number (`admTake`), so an older answer never replaces a newer one.
 - **The admin console stays awake** (`functions/warm.js`): one instance of `adminConsole` is kept running, as for `civic`,
   `accounts` and the referee, so the first question after a quiet spell does not wait two to three seconds for a start.
 - **Bug reports** keeps its list while you are elsewhere in the portal and reads it again behind it. Staff notes are read
