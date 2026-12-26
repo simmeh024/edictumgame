@@ -234,20 +234,29 @@ test('Bans, moderation and disabled regions block sensitive actions at the backe
   try{await rejects(civic(r,proposal),'region_disabled');}finally{await db.doc('regionStatus/meridian').delete();}
 });
 
-test('Community topics require a linked identity and remain paced',async()=>{
+test('Region board topics are open to a guest and remain paced',async()=>{
   const g=await player(),r=await player(true);
-  await rejects(civic(g,{op:'topic',text:'Guest topic'}),'registration_required');
+  const byGuest=await civic(g,{op:'topic',text:'Guest topic'});assert.equal((await db.doc('boards/meridian/posts/'+byGuest.id).get()).get('a'),g.uid);
   const posted=await civic(r,{op:'topic',text:'Registered topic'});assert.equal((await db.doc('boards/meridian/posts/'+posted.id).get()).get('a'),r.uid);
   await assert.rejects(civic(r,{op:'topic',text:'Too soon'}),e=>e.status==='RESOURCE_EXHAUSTED');
 });
 
-test('Ordinary saves cannot inject politics, found Guest alliances or declare Guest PvP wars',async()=>{
+test('Development news: a guest comments and votes in a poll like any nation, once',async()=>{
+  const g=await player(),post='GuestNews'+crypto.randomUUID().replace(/-/g,'').slice(0,11);
+  await db.doc('devnews/'+post).set({pub:true,ti:'A poll',t:Date.now(),pl:{q:'Which first?',o:['Roads','Rails'],m:1}});
+  const c=await civic(g,{op:'newsComment',post,text:'Roads, please.'});
+  assert.equal((await db.doc(`devnews/${post}/posts/${c.id}`).get()).get('a'),g.uid);
+  const v=await civic(g,{op:'newsVote',post,o:0});assert.deepEqual(v.v,[1,0]);assert.equal(v.vn,1);
+  await rejects(civic(g,{op:'newsVote',post,o:1}),'poll_voted');
+});
+
+test('Ordinary saves cannot inject politics or declare Guest PvP wars; an old save’s alliance passes for a guest too',async()=>{
   const g=await player(), r=await player(true), other=await player();
   const record={reg:'meridian',name:g.uid,pop:10,army:1,cl:0,updatedAt:Date.now()}, n={reg:'meridian',name:g.uid,pop:10};
   const save=n=>civic(g,{op:'authorizeSave',record:{...record,j:JSON.stringify(n)},rev:1});
   assert.ok((await save(n)).permit);
   await assert.rejects(save({...n,asm:{v:[{v:1}]}}),e=>e.status==='INVALID_ARGUMENT');
-  await rejects(save({...n,alli:{name:'Guest forged alliance',t:Date.now()}}),'registration_required');
+  assert.ok((await save({...n,alli:{name:'Guest alliance',t:Date.now()}})).permit);
   await rejects(save({...n,wars:{[other.uid]:{t:Date.now()}}}),'registration_required');
   assert.ok((await save({...n,wars:{'npc-vellmark':{t:Date.now()}}})).permit);
   await rejects(save({...n,wars:{'npc-fake':{t:Date.now()}}}),'registration_required');
@@ -398,11 +407,11 @@ test('maintenance allows an administrator to save without granting political pri
   await rejects(civic(p,proposal),'summons_required');
 });
 
-test('Community Board: any Registered Nation posts in any region; the server writes the author and the counts',async()=>{
+test('Community Board: any nation posts in any region, a guest too; the server writes the author and the counts',async()=>{
   const g=await player(),r=await player(true),far=await player(true,false,'frostmarch');
   // the board may already hold the Assembly's debate topics (functions/civic.js, debateTopic): count from here
   const was=(await db.doc('cb/frostmarch').get()).data()||{},today=new Date().toISOString().slice(0,10);
-  await rejects(civic(g,{op:'cbTopic',reg:'meridian',ti:'Guest topic',x:'Hello'}),'registration_required');
+  const gt=await civic(g,{op:'cbTopic',reg:'meridian',ti:'Guest topic',x:'Hello'});assert.equal((await db.doc('cb/meridian/posts/'+gt.id).get()).get('a'),g.uid);
   await db.doc('shop/'+r.uid).set({owns:{founder:Date.now()}});
   const t=await civic(r,{op:'cbTopic',reg:'frostmarch',ti:'  Grain for steel  ',x:'Anyone <b>selling</b> steel?',tg:'trade',a:'forged',fd:false,st:'admin',rc:99});
   const topic=(await db.doc('cb/frostmarch/posts/'+t.id).get()).data();
@@ -987,9 +996,9 @@ test('Community Board: a nation’s board profile counts its posts and carries i
   await db.doc('cbPace/'+a.uid).delete();await db.doc('allyOf/'+a.uid).delete();await db.doc('shop/'+a.uid).set({owns:{founder:1}});
   const r=await civic(a,{op:'cbReply',reg:'meridian',topic:t.id,x:'Again',rk:500});
   u=(await db.doc('cbUser/'+a.uid).get()).data();assert.equal(u.n,4);assert.equal(u.rk,undefined);assert.equal(u.al,undefined);assert.equal(u.cl,undefined);assert.equal(u.fd,true);
-  // the signature: the player's own line; a guest has none; staff take one away
+  // the signature: the player's own line, a guest's too; staff take one away
   assert.deepEqual(await civic(a,{op:'cbSig',sg:'  Long   live the Pact!  '}),{ok:true,sg:'Long live the Pact!'});assert.equal((await db.doc('cbUser/'+a.uid).get()).get('sg'),'Long live the Pact!');
-  await rejects(civic(await player(),{op:'cbSig',sg:'A guest'}),'registration_required');
+  assert.deepEqual(await civic(await player(),{op:'cbSig',sg:'A guest'}),{ok:true,sg:'A guest'});
   await assert.rejects(civic(b,{op:'cbMod',act:'nosig',reg:'meridian',topic:t.id,reply:r.id}),e=>e.status==='PERMISSION_DENIED');
   await civic(staff,{op:'cbMod',act:'nosig',reg:'meridian',topic:t.id,reply:r.id,reason:'Rude'});assert.equal((await db.doc('cbUser/'+a.uid).get()).get('sg'),undefined);
   const log=await db.collection('adminAudit').where('topic','==',t.id).where('action','==','board_nosig').get();assert.equal(log.size,1);assert.equal(log.docs[0].get('x'),'Long live the Pact!');
@@ -1041,9 +1050,12 @@ const allianceOf = async aid => (await db.doc('alliances/' + aid).get()).data();
 async function record(p, patch) { const s = await db.doc('nations/' + p.uid).get(), n = JSON.parse(s.get('j')); Object.assign(n, patch); await s.ref.update({ j: JSON.stringify(n) }); }
 const BLOCS = ['npc-vellmark', 'npc-karvesk', 'npc-lucanto', 'npc-ilsund', 'npc-marrowmere'];
 
-test('Alliances: founded by a Registered Nation of 10 million, joined on request, run by office holders, and passed on when the leader leaves', async () => {
+test('Alliances: founded by a nation of 10 million, a guest too, joined on request, run by office holders, and passed on when the leader leaves', async () => {
   const f = await player(true, true), b = await player(true, true), c = await player(), g = await player(true, true), name = 'Pact ' + crypto.randomUUID().slice(0, 8);
-  await rejects(civic(c, { op: 'alFound', name }), 'registration_required');
+  /* a guest founds one like any nation, and leads it */
+  const { aid: gaid } = await civic(c, { op: 'alFound', name: name + ' G' });
+  assert.equal((await allianceOf(gaid)).ld, c.uid);
+  await civic(c, { op: 'alLeave', aid: gaid, disband: true });
   const { aid } = await civic(f, { op: 'alFound', name, mo: 'Together', ty: 'trade', acc: 'apply', col: '#2a9d8f', em: { p: 'tri-h', c: ['#C8102E', '#FFFFFF', '#152450'], e: 'star', ec: '#F2C230' } });
   let A = await allianceOf(aid);
   assert.equal(A.ld, f.uid); assert.equal(A.ty, 'trade'); assert.equal(A.col, '#2A9D8F'); assert.ok(A.mem[f.uid]);
@@ -1317,7 +1329,9 @@ test('Treaties: offered and accepted, limited, ended with notice or broken; a co
   const npc = data.regions.find(r => r.id === 'meridian').npcs.find(n => !BLOCS.includes(n.id));
   const a = await player(true, true), b = await player(true, true), g = await player(), now = Date.now();
   const tid = k => k + '_' + [a.uid, b.uid].sort().join('_'), treaty = async id => (await db.doc('treaties/' + id).get()).data();
-  await rejects(civic(g, { op: 'trOffer', id: a.uid, k: 'nap' }), 'registration_required');
+  /* a guest offers one like any nation */
+  assert.equal((await civic(g, { op: 'trOffer', id: a.uid, k: 'nap' })).signed, false);
+  await civic(a, { op: 'trAnswer', tid: 'nap_' + [a.uid, g.uid].sort().join('_'), yes: false });
   await assert.rejects(civic(a, { op: 'trOffer', id: a.uid, k: 'nap' }));
   await assert.rejects(civic(a, { op: 'trOffer', id: b.uid, k: 'alliance' }));
   /* offered, then accepted */
@@ -1381,14 +1395,15 @@ test('Treaties: offered and accepted, limited, ended with notice or broken; a co
   await rejects(civic(e2, { op: 'trOffer', id: a.uid, k: 'research' }), 'tr_max');
 });
 
-test('Supply Caches: a Registered Nation’s cache its saved record holds is filed once, three a day, to a player of the region; that nation, guest or not, opens it once', async () => {
-  /* a and young are Registered Nations (a linked sign-in); the guests g, b and far are not */
+test('Supply Caches: a cache its saved record holds is filed once, a guest’s too, three a day, to a player of the region; that nation, guest or not, opens it once', async () => {
+  /* a and young have a linked sign-in; g, b and far are guests, and g is old enough to send */
   const a = await player(true, true), g = await player(false, true), b = await player(), far = await player(false, true, 'frostmarch'), young = await player(true), now = Date.now();
   const packed = async (p, scx) => { const s = await db.doc('nations/' + p.uid).get(), n = JSON.parse(s.get('j')); n.scx = scx; await s.ref.update({ j: JSON.stringify(n) }); };
   const e = (id, to, r, t = now) => ({ id, to, r, t });
   await packed(g, [e('gggg0001', b.uid, { goods: 10 })]);
-  await rejects(civic(g, { op: 'scSend', id: 'gggg0001' }), 'registration_required');
-  assert.equal((await db.collection('supply').where('f', '==', g.uid).get()).size, 0);
+  await civic(g, { op: 'scSend', id: 'gggg0001' });
+  assert.equal((await db.collection('supply').where('f', '==', g.uid).get()).size, 1);
+  await db.doc('supply/' + g.uid + '_gggg0001').delete();
   await assert.rejects(civic(a, { op: 'scSend', id: 'BAD' }));
   await rejects(civic(a, { op: 'scSend', id: 'aaaa0001' }), 'sc_none');
   await packed(young, [e('yyyy0001', a.uid, { goods: 10 })]);
@@ -1448,9 +1463,10 @@ test('Joint ventures: a half the saved record holds is proposed once, accepted w
   const pay = (p, jvp) => record(p, { jvp });
   const road = (id, to, t = now) => ({ id, w: 'a', k: 'road', to, ca: 10, cb: 12, path: [10, 11, 12], t });
   const bridge = (id, to) => ({ id, w: 'a', k: 'bridge', to, ca: 10, cb: 11, path: [10, 11], t: now });
-  /* a guest proposes nothing; nothing unpaid is proposed */
+  /* a guest proposes like any nation; nothing unpaid is proposed */
   await pay(g, [road('gggg0001', a.uid)]);
-  await rejects(civic(g, { op: 'jvOffer', id: 'gggg0001' }), 'registration_required');
+  assert.equal((await civic(g, { op: 'jvOffer', id: 'gggg0001' })).st, 'offered');
+  await db.doc('ventures/' + g.uid + '_gggg0001').delete();
   await rejects(civic(a, { op: 'jvOffer', id: 'aaaa0001' }), 'jv_none');
   await assert.rejects(civic(a, { op: 'jvOffer', id: 'BAD' }));
   await pay(a, [road('aaaa0001', b.uid), road('aaaa0002', far.uid), { ...road('aaaa0003', b.uid), path: [10, 11, 11, 12] }, road('aaaa0004', b.uid, now - 2 * DAY), road('aaaa0011', a.uid)]);
@@ -1895,21 +1911,21 @@ test('Region chat questions: a nation in its first week asks the region, three a
   await assert.rejects(civic(v,{op:'rcAskUp',id:'bad'}),e=>e.status==='INVALID_ARGUMENT');
 });
 
-test('Region chat guests: a guest writes too, ten lines in any hour, told how many are left; a sign-in lifts it',async()=>{
+test('Region chat guests: a guest writes too, twenty lines in any hour, told how many are left; a sign-in lifts it',async()=>{
   const g=await player(),r=await player(true),now=Date.now();
   const first=await civic(g,{op:'rcPost',x:'Hello from a guest'});
-  assert.equal(first.ok,true);assert.equal(first.guest,true);assert.equal(first.left,9);assert.equal(first.gt.length,1);
+  assert.equal(first.ok,true);assert.equal(first.guest,true);assert.equal(first.left,19);assert.equal(first.gt.length,1);
   const line=(await db.doc('rchat/meridian/chat/'+first.id).get()).data();assert.equal(line.a,g.uid);assert.equal(line.x,'Hello from a guest');
-  // eight more in the last hour (kept as the server keeps them): the tenth is the last
-  const p=Array.from({length:8},(_,i)=>now-50*60000+i*60000).concat(first.t);
+  // eighteen more in the last hour (kept as the server keeps them): the twentieth is the last
+  const p=Array.from({length:18},(_,i)=>now-50*60000+i*60000).concat(first.t);
   await db.doc('rcPace/'+g.uid).set({p,h:'x'});
   await new Promise(res=>setTimeout(res,1600));
-  const tenth=await civic(g,{op:'rcPost',x:'The tenth'});assert.equal(tenth.left,0);assert.equal(tenth.gt.length,10);
+  const last=await civic(g,{op:'rcPost',x:'The twentieth'});assert.equal(last.left,0);assert.equal(last.gt.length,20);
   await new Promise(res=>setTimeout(res,1600));
-  await assert.rejects(civic(g,{op:'rcPost',x:'The eleventh'}),e=>{
-    assert.equal(e.code,'rc_guest');assert.match(e.message,/Guests can send 10 lines an hour\. You can write again in (9|10|11) minutes, or link a sign-in/);return true;});
+  await assert.rejects(civic(g,{op:'rcPost',x:'The twenty-first'}),e=>{
+    assert.equal(e.code,'rc_guest');assert.match(e.message,/Guests can send 20 lines an hour\. You can write again in (9|10|11) minutes, or link a sign-in/);return true;});
   // a Registered Nation with as many lines writes on, and is told nothing of a limit
-  await db.doc('rcPace/'+r.uid).set({p:Array.from({length:20},(_,i)=>now-50*60000+i*60000),h:'x'});
+  await db.doc('rcPace/'+r.uid).set({p:Array.from({length:30},(_,i)=>now-50*60000+i*60000),h:'x'});
   const reg=await civic(r,{op:'rcPost',x:'Still writing'});assert.equal(reg.ok,true);assert.equal(reg.guest,undefined);assert.equal(reg.left,undefined);
   // a banned guest writes nothing
   await db.doc('bans/'+g.uid).set({t:Date.now()});await rejects(civic(g,{op:'rcPost',x:'Banned guest'}),'banned');
@@ -2239,8 +2255,8 @@ test('World chat: every nation writes in it from its own region, the line carryi
   const b=await civic(f,{op:'rcPost',reg:'world',x:'Greetings from the north.',rk:500});
   const B=(await db.doc('rchat/world/chat/'+b.id).get()).data();
   assert.equal(B.rg,'frostmarch');assert.equal(B.rk,undefined);assert.equal(B.al,undefined);assert.equal(B.fd,undefined);
-  // a guest writes there too, within its ten lines an hour
-  const gl=await civic(g,{op:'rcPost',reg:'world',x:'A guest waves.'});assert.equal(gl.guest,true);assert.equal(gl.left,9);
+  // a guest writes there too, within its twenty lines an hour
+  const gl=await civic(g,{op:'rcPost',reg:'world',x:'A guest waves.'});assert.equal(gl.guest,true);assert.equal(gl.left,19);
   // a world line every four seconds at most; the region chat is not held up by it, and the same words there are no repeat
   await sleep(1600);
   await assert.rejects(civic(m,{op:'rcPost',reg:'world',x:'Again so soon'}),e=>e.code==='rc_paced'&&/Slow down a little/.test(e.message));

@@ -454,8 +454,8 @@ function faLinesHTML(A,R){
       <div class="fa-lx">${rgcBody(m,m.nm)}</div><div class="fa-la">${rx?`<span class="rgc-rxs">${rx}</span>`:''}${open?`<span class="fa-la-b">${FA_RULES.react.slice(0,4).map(k=>{const R2=RGC_RX.find(x=>x[0]===k);return `<button type="button" class="fa-rxb" data-act="fa-rx" data-id="${esc(m.id)}" data-k="${k}" aria-label="${esc(R2[2])}" title="${esc(R2[2])}">${R2[1]}</button>`;}).join('')}${rep?`<button type="button" class="linkish small" data-act="fa-pin" data-id="${esc(m.id)}" data-on="${pinned.has(m.id)?'0':'1'}">${pinned.has(m.id)?'Unpin':'Pin'}</button>`:''}${mine||rep?`<button type="button" class="linkish small" data-act="fa-del" data-id="${esc(m.id)}">Delete</button>`:''}${mine?'':`<button type="button" class="linkish small" data-act="fa-report" data-id="${esc(m.id)}">Report</button>`}</span>`:''}</div></li>`;}).join('');
 }
 function faChatPane(A,R){
-  const open=faLive(R)&&R.st==='active',reg=civicRegistered();
-  const form=!open?'':!reg?'<p class="hint">Writing in a diplomatic channel needs a Registered Nation. Link a sign-in to join in.</p>'
+  const open=faLive(R)&&R.st==='active';
+  const form=!open?''
     :`<form class="fa-wf" id="fa-chat-form" novalidate><label class="sr" for="fa-chat-x">Write to both alliances</label><textarea class="input" id="fa-chat-x" rows="2" maxlength="${FA_RULES.limits.chat}" data-fa-f="chat" placeholder="Write to both alliances…">${esc(FA.f.chat||'')}</textarea><div class="row"><button class="btn" type="submit"${FA.busy==='post'?' disabled':''}>Send</button><button type="button" class="btn ghost sm" data-act="fa-chat-drawer" data-id="${esc(R.id)}">Open in the chat</button></div></form>`;
   return `<p class="hint">Only the members of both alliances read this channel. Be the kind of neighbour you would like to have.</p><ul class="fa-lines" id="fa-lines" aria-live="polite">${faLinesHTML(A,R)}</ul>${form}`;
 }
@@ -822,10 +822,9 @@ rgcHead=(f=>function(){let tab='';try{tab=rgcTab();}catch(e){}if(!/^fa-/.test(ta
 rgcFoot=(f=>function(){
   let tab='';try{tab=rgcTab();}catch(e){}if(!/^fa-/.test(tab))return f.apply(this,arguments);
   const ft=RGC.dock&&RGC.dock.querySelector('#rgc-foot');if(!ft)return;if(RGC.open)try{rgcViewportSoon();}catch(e){}ft.hidden=false;
-  const rid=tab.slice(3),R=FA.rels.get(rid),reg=civicRegistered(),ok=!!R&&R.st==='active',key='fa|'+rid+'|'+reg+'|'+ok+'|'+(gifBtnHTML('fa')?'G':'');
+  const rid=tab.slice(3),R=FA.rels.get(rid),ok=!!R&&R.st==='active',key='fa|'+rid+'|'+ok+'|'+(gifBtnHTML('fa')?'G':'');
   if(RGC.foot!==key){RGC.foot=key;
-    ft.innerHTML=!ok?`<p class="rgc-ro">${R&&R.st==='suspended'?'These relations are suspended: nothing new is written for now.':'This channel is closed.'}</p>`:reg?`<ul class="rgc-mn" id="rgc-fmn" role="listbox" aria-label="Nations to mention" hidden></ul><form class="rgc-f" id="rgc-fform" novalidate><label class="sr" for="rgc-fx">Write to both alliances</label><textarea class="input" id="rgc-fx" rows="1" maxlength="${FA_RULES.limits.chat}" placeholder="Write to both alliances…" enterkeyhint="send" autocomplete="off" spellcheck="true" aria-autocomplete="list" aria-controls="rgc-fmn" aria-expanded="false"></textarea>${gifBtnHTML('fa')}${rgcScrBtn('rgc-fx')}<button class="btn" type="submit" id="rgc-fsend">Send</button></form><p class="rgc-msg" id="rgc-fmsg" role="status"></p>`
-      :'<p class="rgc-ro">Writing in a diplomatic channel needs a Registered Nation. Link a sign-in to join in.</p>';
+    ft.innerHTML=!ok?`<p class="rgc-ro">${R&&R.st==='suspended'?'These relations are suspended: nothing new is written for now.':'This channel is closed.'}</p>`:`<ul class="rgc-mn" id="rgc-fmn" role="listbox" aria-label="Nations to mention" hidden></ul><form class="rgc-f" id="rgc-fform" novalidate><label class="sr" for="rgc-fx">Write to both alliances</label><textarea class="input" id="rgc-fx" rows="1" maxlength="${FA_RULES.limits.chat}" placeholder="Write to both alliances…" enterkeyhint="send" autocomplete="off" spellcheck="true" aria-autocomplete="list" aria-controls="rgc-fmn" aria-expanded="false"></textarea>${gifBtnHTML('fa')}${rgcScrBtn('rgc-fx')}<button class="btn" type="submit" id="rgc-fsend">Send</button></form><p class="rgc-msg" id="rgc-fmsg" role="status"></p>`;
     const ta=ft.querySelector('#rgc-fx');if(ta){ta.value=FA.draft[rid]||'';rgcGrow(ta);}}
   const m=ft.querySelector('#rgc-fmsg');if(m){m.textContent=FA.dmsg||'';m.classList.toggle('err',!!FA.dmsg);}
   const b=ft.querySelector('#rgc-fsend');if(b)b.disabled=!!FA.dbusy;

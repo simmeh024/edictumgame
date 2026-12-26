@@ -302,11 +302,12 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
   /* a captured hex is checked once and kept without its signatures (functions/conq-keep.js) */
   const cqs = await conqSave(db, n, before, who.uid, Date.now(), buildOf(n), id => npcIds.has(id));
   if (cqs.checked || cqs.bad) console.log('conq-keep', who.uid, p.reg, 'checked', cqs.checked, 'bad', cqs.bad);
-  // Validate changes, not the continued presence of old data. Guests can leave existing alliances.
+  // Validate changes, not the continued presence of old data.
   const founded = n.alli && (!before.alli || JSON.stringify(n.alli) !== JSON.stringify(before.alli));
   const attacks = Object.keys(n.wars || {}).filter(id => JSON.stringify(n.wars[id]) !== JSON.stringify(before.wars?.[id]));
   const pvp = attacks.filter(id => !npcIds.has(id));
-  if (founded || pvp.length) await eligibility(tx, who, undefined, early);
+  // A guest may be in an alliance, and found one; a new war with a player needs a linked sign-in.
+  if (founded || pvp.length) await eligibility(tx, who, { linked: pvp.length > 0 }, early);
   if (pvp.length > 10) throw new HttpsError('invalid-argument', 'Too many simultaneous war declarations.');
   for (const id of pvp) {
     if (!/^[\w-]{1,128}$/.test(id) || id === who.uid) throw new HttpsError('invalid-argument', 'Invalid opponent.');
@@ -1315,8 +1316,8 @@ async function assemblyTx(db, who, d, systemNow, fresh) {
   return out;
 }
 
-/* Development news comments: devnews/<post>/posts/<id>, written here so the board's checks apply (a linked
-   account, no ban or moderation, one post every 20 seconds across boards and news). The comment keeps the
+/* Development news comments: devnews/<post>/posts/<id>, written here so the board's checks apply (a
+   nation, no ban or moderation, one post every 20 seconds across boards and news). The comment keeps the
    nation's name, region and flag as they were, since readers in other regions do not load that nation. */
 const newsId = v => typeof v === 'string' && /^[A-Za-z0-9]{20}$/.test(v) ? v : '';
 const commentText = x => typeof x === 'string' ? x.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 1000) : '';
@@ -1325,7 +1326,7 @@ async function newsComment(db, who, d) {
   if (!post) throw new HttpsError('invalid-argument', 'Choose a news post.');
   if (!x) throw new HttpsError('invalid-argument', 'Write a comment first.');
   return db.runTransaction(async tx => {
-    const e = await eligibility(tx, who), limit = db.doc('limits/' + who.uid);
+    const e = await eligibility(tx, who, { linked: false }), limit = db.doc('limits/' + who.uid);
     const [s, p, parent] = await Promise.all([tx.get(limit), tx.get(db.doc('devnews/' + post)), re ? tx.get(db.doc('devnews/' + post + '/posts/' + re)) : null]);
     if (!p.exists || p.get('pub') !== true) refuse('news_missing', 'This post is no longer published.');
     // a reply answers a comment, not another reply: the thread stays one level deep
@@ -1368,8 +1369,8 @@ async function newsTally(db, who, d, kind) {
   const post = newsId(d.post);
   if (!post) throw new HttpsError('invalid-argument', 'Choose a news post.');
   return db.runTransaction(async tx => {
-    // anyone with a nation reacts; a vote, like a comment, needs a linked sign-in
-    const e = await eligibility(tx, who, { linked: kind === 'v' });
+    // anyone with a nation reacts and votes, a guest too
+    const e = await eligibility(tx, who, { linked: false });
     const me = db.doc('devnews/' + post + '/me/' + who.uid), st = db.doc('devnewsStat/' + post);
     const [p, m, s] = await Promise.all([tx.get(db.doc('devnews/' + post)), tx.get(me), tx.get(st)]);
     if (!p.exists || p.get('pub') !== true) refuse('news_missing', 'This post is no longer published.');
@@ -1677,7 +1678,7 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
      on any region's (from its region page, observing it or not), unpaced. With re, it replies to a message on the same
      board that is not itself a reply (board.js rmbParent) */
   if (d.op === 'topic') return db.runTransaction(async tx => {
-    const team = asTeam(who, d), e = await eligibility(tx, who, team ? TEAM_OK : {}), limit = db.doc('limits/' + who.uid), s = await tx.get(limit);
+    const team = asTeam(who, d), e = await eligibility(tx, who, team ? TEAM_OK : { linked: false }), limit = db.doc('limits/' + who.uid), s = await tx.get(limit);
     const reg = team ? (typeof d.reg === 'string' && regions.has(d.reg) ? d.reg : '') : e.n.reg;
     if (team && !reg) throw new HttpsError('invalid-argument', 'Choose a region.');
     if (!team && d.reg && d.reg !== e.n.reg) throw new HttpsError('permission-denied', 'Post to your own region.');

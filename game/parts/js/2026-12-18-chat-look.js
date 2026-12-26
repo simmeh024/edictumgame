@@ -217,7 +217,7 @@ function rgcLookQuiet(list,tab){
   if(tab==='haps'||OBS||PV||!S.nation)return;
   const L=rgcStarters(tab);if(!L.length)return;
   let lines,ready,pend=0;
-  if(rgcIsAl(tab)){if(tab!=='ally'||!civicRegistered())return;const C=AL.chat,A=rgcAllyOn();ready=!!C&&!!A&&C.aid===A.id&&Array.isArray(C.list)&&!C.err;lines=ready?rgcAllyLines():[];}
+  if(rgcIsAl(tab)){if(tab!=='ally')return;const C=AL.chat,A=rgcAllyOn();ready=!!C&&!!A&&C.aid===A.id&&Array.isArray(C.list)&&!C.err;lines=ready?rgcAllyLines():[];}
   else{if(rgcWrite())return;const C=rgcCh();ready=!!C.ready&&!C.err;lines=(C.list||[]).filter(m=>!m.sys&&!m.tm);pend=C.pend.length;}
   if(!ready||pend)return;
   const now=Date.now(),last=lines.length?lines[lines.length-1].t:0,gap=last?now-last:Infinity;if(gap<RGC_QUIET)return;

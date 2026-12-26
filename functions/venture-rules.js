@@ -153,7 +153,7 @@ export function jvLeave(V, id, now) {
 }
 
 /* ── the venture board (17 December 2026, docs/region-ventures.md part 3) ──
-   A Registered Nation's call for partners, one a nation: jvcalls/{uid} {a, reg, nm, k, c, cn, to, tn, dir, x, t, ex, ans,
+   A nation's call for partners, one a nation: jvcalls/{uid} {a, reg, nm, k, c, cn, to, tn, dir, x, t, ex, ans,
    au, st, bt?, bv?}. k is what it wants built (a kind, or 'lroad'/'lrail' for a regional line), c and cn the city it
    starts from, to and tn the one nation it looks for or '' for anyone, dir 'n', 'e', 's' or 'w' for anyone in that
    direction (or ''), x a note of up to JV_CALL.note characters. It is open until ex (JV_CALL.days after t) unless it is

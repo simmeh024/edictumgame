@@ -261,7 +261,7 @@ jvConnect=(f=>function(){const r=f.apply(this,arguments);try{jvcConnect();}catch
 const JVC_WHY=new Map();
 /* why this nation cannot count itself in for a call, or '' */
 function jvcWhyNot(C,T,now){
-  const me=myId();if(!civicRegistered())return 'Needs a Registered Nation.';
+  const me=myId();
   if(C.to&&C.to!==me)return `A call for ${C.tn||nameOf(C.to)}.`;
   if(C.ans.length>=JV_RULES.call.answers&&!C.ans.some(a=>a.u===me))return 'It has all the answers it can take.';
   const i=T.byId[me],j=T.byId[C.a];if(i===undefined||j===undefined)return 'Not on the map.';

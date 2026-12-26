@@ -2,10 +2,10 @@
    the same table (SC_RULES, with the section "supply caches"), and test/supply.test.mjs checks that the two copies match.
 
    A player sends a player of the same region a Supply Cache: up to SC_MAX materials in any mix of the five resources,
-   taken from the sender's stockpile, with a message of up to SC_MSG characters. Up to SC_DAY caches a UTC day. Only a
-   Registered Nation (a linked sign-in, not a guest) sends caches, and any nation receives them. The
-   sender's nation must be SC_AGE old (a nation founded only to pass on its starting stock waits a day). A cache the
-   server has not filed within SC_OLD is refused, and its materials go back. A cache waits SC_KEEP to be opened.
+   taken from the sender's stockpile, with a message of up to SC_MSG characters. Up to SC_DAY caches a UTC day. Any
+   nation sends and receives them, a guest too. The sender's nation must be SC_AGE old (a nation founded only to pass on its starting
+   stock waits a day). A cache the server has not filed within SC_OLD is
+   refused, and its materials go back. A cache waits SC_KEEP to be opened.
    A sponsor (the player whose recruiting link a nation came through, functions/accounts.js recruit) may send
    SC_SPONSOR more a day while that recruit is new: until SC_SPONSOR_MS after the recruit was filed.
    A cache opened whose contents never reached the nation (the answer to the opening lost on the way back, so the game

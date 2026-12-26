@@ -8,7 +8,7 @@ import { JV_KINDS, JV_HOURS, JV_MAX, JV_ANSWER, JV_NOTICE, JV_KEEP, JV_OLD, JV_N
 import { rcSilence, RC_KEEP } from './regionchat.js';
 
 /* Joint ventures between two neighbouring nations (by land, or across the water for a sea tunnel), written only here (civic ops jv*; functions/venture-rules.js holds the
-   data's shape and the rules). A Registered Nation proposes one to a nation of its region: a player accepts or declines
+   data's shape and the rules). A nation proposes one to a nation of its region: a player accepts or declines
    it within two days, and a computer nation answers at once by its affinity. Each side's half is taken by its own save
    and listed in its record (jvp), where this reads it: jvOffer files what the proposer's saved record holds, and jvAnswer
    accepts only once the accepting nation's saved record holds its half. Either side may end one with notice; one that
@@ -75,7 +75,7 @@ async function jvOffer(db, who, d) {
   const id = typeof d.id === 'string' && JV_ID.test(d.id) ? d.id : '';
   if (!id) throw new HttpsError('invalid-argument', 'Choose a joint venture to propose.');
   return db.runTransaction(async tx => {
-    const e = await eligibility(tx, who), reg = regOf(e), now = Date.now(), vid = who.uid + '_' + id, ref = db.doc('ventures/' + vid);
+    const e = await eligibility(tx, who, { linked: false }), reg = regOf(e), now = Date.now(), vid = who.uid + '_' + id, ref = db.doc('ventures/' + vid);
     const cur = await tx.get(ref);
     if (cur.exists) return { ok: true, dup: true, vid, st: cur.get('st') || '' };
     const c = paid(e.n).find(x => x.w === 'a' && x.id === id);
@@ -133,7 +133,7 @@ async function jvOffer(db, who, d) {
    half back */
 async function jvAnswer(db, who, d) {
   return db.runTransaction(async tx => {
-    const e = await eligibility(tx, who, d.yes ? {} : { linked: false, hidden: true }), now = Date.now();
+    const e = await eligibility(tx, who, { linked: false, hidden: !d.yes }), now = Date.now();
     const { vid, ref, V } = await loadVenture(tx, db, d), m = V ? jvMembers(V) : [];
     if (!V || V.a === who.uid || !m.includes(who.uid) || !jvWaiting(V, now)) refuse('jv_gone', 'That offer is no longer there.');
     const ok = Array.isArray(V.ok) ? V.ok : [V.a];
@@ -164,7 +164,7 @@ async function jvAnswer(db, who, d) {
   });
 }
 /* a nation a road or railway would cross answers for its right of way: granted, and once every member has paid, it is
-   built; refused, the venture is declined and every half comes back. It pays nothing, so a guest may answer too */
+   built; refused, the venture is declined and every half comes back. It pays nothing */
 async function jvGrant(db, who, d) {
   return db.runTransaction(async tx => {
     const e = await eligibility(tx, who, { linked: false, hidden: !d.yes }), now = Date.now();
@@ -231,7 +231,7 @@ async function jvUp(db, who, d) {
   const id = typeof d.id === 'string' && JV_ID.test(d.id) ? d.id : '';
   if (!id) throw new HttpsError('invalid-argument', 'Choose an upgrade to propose.');
   return db.runTransaction(async tx => {
-    const e = await eligibility(tx, who), now = Date.now();
+    const e = await eligibility(tx, who, { linked: false }), now = Date.now();
     const { vid, ref, V } = await loadVenture(tx, db, d);
     if (!V || !jvLive(V, now) || V.st === 'ending' || now < num(V.d)) refuse('jv_gone', 'That joint venture is not open.');
     if (V.up && V.up.id === id) return { ok: true, dup: true, vid, st: V.up.st };
@@ -257,7 +257,7 @@ async function jvUp(db, who, d) {
 /* a member pays its part of an upgrade (jvp {w:'u', v, id: the upgrade's}), or declines it: then every part comes back */
 async function jvUpAnswer(db, who, d) {
   return db.runTransaction(async tx => {
-    const e = await eligibility(tx, who, d.yes ? {} : { linked: false, hidden: true }), now = Date.now();
+    const e = await eligibility(tx, who, { linked: false, hidden: !d.yes }), now = Date.now();
     const { vid, ref, V } = await loadVenture(tx, db, d), L = V ? jvNowLine(V, now) : null;
     if (!V || !L.m.includes(who.uid) || !jvUpWaiting(V, now) || (d.id && d.id !== V.up.id)) refuse('jv_gone', 'That upgrade is no longer waiting.');
     const ok = Array.isArray(V.up.ok) ? V.up.ok : [];
@@ -276,7 +276,7 @@ async function jvUpAnswer(db, who, d) {
    that still grant their right of way; it is cut until rd */
 async function jvRound(db, who, d) {
   return db.runTransaction(async tx => {
-    await eligibility(tx, who);
+    await eligibility(tx, who, { linked: false });
     const { ref, V } = await loadVenture(tx, db, d), now = Date.now();
     if (!V || !jvLive(V, now) || V.st === 'ending' || now < num(V.d) || !JV_LINE.kinds.includes(V.k)) refuse('jv_gone', 'That joint venture is not open.');
     const L = jvNowLine(V, now), ways = jvWays(V, now), cr = Array.isArray(d.cr) ? d.cr : [];
@@ -324,7 +324,7 @@ const KIND_WORD = { road: 'a border road', rail: 'a border railway', bridge: 'a 
 const DIR_WORD = { n: 'the north', e: 'the east', s: 'the south', w: 'the west' };
 export const callText = C => `Partners wanted: ${KIND_WORD[C.k]} from ${C.cn}, toward ${C.to ? C.tn : C.dir ? 'anyone to ' + DIR_WORD[C.dir] : 'anyone'}.${C.x ? ` “${C.x}”` : ''}`;
 
-/* a Registered Nation posts a call: one at a time, from one of its own cities (the name is its record's, the capital's
+/* a nation posts a call: one at a time, from one of its own cities (the name is its record's, the capital's
    when the city has none). It is announced in the region chat (sys 'jvcall'), unless the nation is silenced there */
 async function jvCall(db, who, d) {
   const k = JV_CALL.kinds.includes(d.k) ? d.k : '', dir = JV_CALL.dirs.includes(d.dir) ? d.dir : '', c = Number.isInteger(d.c) && d.c >= 0 && d.c < 1e7 ? d.c : -1;
@@ -332,7 +332,7 @@ async function jvCall(db, who, d) {
   if (!k || c < 0) throw new HttpsError('invalid-argument', 'Choose what to build and the city it starts from.');
   if (to && (!isId(to) || to === who.uid)) throw new HttpsError('invalid-argument', 'Choose a nation of your region, or anyone.');
   return db.runTransaction(async tx => {
-    const e = await eligibility(tx, who), reg = regOf(e), now = Date.now(), ref = callRef(db, who.uid);
+    const e = await eligibility(tx, who, { linked: false }), reg = regOf(e), now = Date.now(), ref = callRef(db, who.uid);
     const [cs, ms] = await tx.getAll(ref, db.doc('rcMute/' + who.uid));
     if (cs.exists && jvCallOpen(cs.data(), now)) refuse('jv_call_open', 'You already have a call on the board. Close it first.');
     let tn = '';
@@ -351,7 +351,7 @@ async function jvCallAnswer(db, who, d) {
   const id = isUid(d.id) ? d.id : '';
   if (!id || id === who.uid || typeof d.on !== 'boolean') throw new HttpsError('invalid-argument', 'Choose a call to answer.');
   return db.runTransaction(async tx => {
-    const e = await eligibility(tx, who), now = Date.now(), ref = callRef(db, id), s = await tx.get(ref), C = s.exists ? s.data() : null;
+    const e = await eligibility(tx, who, { linked: false }), now = Date.now(), ref = callRef(db, id), s = await tx.get(ref), C = s.exists ? s.data() : null;
     if (!C || !jvCallOpen(C, now) || C.reg !== regOf(e)) refuse('jv_call_gone', 'That call is no longer on the board.');
     if (C.to && C.to !== who.uid) refuse('jv_call_to', `That call is for ${C.tn || 'another nation'}.`);
     const ans = (Array.isArray(C.ans) ? C.ans : []).filter(x => x && x.u !== who.uid);

@@ -11,9 +11,10 @@
    game/parts/js/2026-12-14-mentor-lazy.js). */
 (window.EdictumLazy || (window.EdictumLazy = {})).mentor = function (G) {
   'use strict';
-  const { S, MTR, SUP, RGC, REG, REG_BY_ID, DAY, PV, OBS, AMB_PILL, MOD_PILL, STAFF_PILL, MT_TOPICS, MT_TEAM, MT_TOPIC, MT_OPEN_MAX, MT_OPEN_ST, MT_ST, MT_X, MT_LANGS, MT_ONLINE, MT_TABS, MT_AMB_TABS, esc, rel, fmtDate, fmtTime, uiLang, myId, findNation, regName, rgsOf, rgcRoleIc, isAmbId, isMentorId, mentorPillOf, render, go, toast, admShell, admSkel, civicRegistered, scLinked, supApi, supRefresh, supRedraw, mtrNow, mtrName, mtrLangW, mtrMonthKey, mtrLastMonth, mtrMonthW, mtrAmb, mtrOnline, mtrQueue, mtrHeld, mtrSecond, mtrChatQs, mtrFrame, mtrDo, mtrDeskLoad, mtaLoad } = G;
+  const { S, MTR, SUP, RGC, REG, REG_BY_ID, DAY, PV, OBS, AMB_PILL, MOD_PILL, STAFF_PILL, MT_TOPICS, MT_TEAM, MT_TOPIC, MT_OPEN_MAX, MT_OPEN_ST, MT_ST, MT_X, MT_LANGS, MT_ONLINE, MT_TABS, MT_AMB_TABS, esc, rel, fmtDate, fmtTime, uiLang, myId, findNation, regName, rgsOf, rgcRoleIc, isAmbId, isMentorId, mentorPillOf, render, go, toast, admShell, admSkel, civicRegistered, supApi, supRefresh, supRedraw, mtrNow, mtrName, mtrLangW, mtrMonthKey, mtrLastMonth, mtrMonthW, mtrAmb, mtrOnline, mtrQueue, mtrHeld, mtrSecond, mtrChatQs, mtrFrame, mtrDo, mtrDeskLoad, mtaLoad } = G;
 /* ── Get help (#gethelp) ── */
-const mtrLinked=()=>{try{return typeof scLinked==='function'?!!scLinked():!!civicRegistered();}catch(e){return false;}};
+/* a linked sign-in, which a mentor needs: as the server says, or Google at once, before it has answered */
+const mtrLinked=()=>{try{if(civicRegistered())return true;}catch(e){}return !!S.google;};
 function mtrOpenMine(){return MTR.mine.filter(r=>MT_OPEN_ST.includes(r.st));}
 /* a mentor's name with their pill, or the team's */
 function mtrWho(id,nm,r){const p=r==='admin'?STAFF_PILL:r==='mod'?MOD_PILL:r==='amb'?AMB_PILL:r==='mentor'?mentorPillOf(id):'';return `<b>${esc(nm||mtrName(id))}</b>${p?' '+rgcRoleIc(p):''}`;}

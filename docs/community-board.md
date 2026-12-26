@@ -2,8 +2,8 @@
 
 Every region's board and a few more, under News and people › Community Board, laid out like a classic forum (phpBB,
 Tweakers) since the 2026-12-14 redesign: an index of boards in categories, a page per board with one-line topic rows,
-and the topic pages. Registered Nations open topics and reply on any board they may read; guests read, follow and
-react. Everything is written by the server (civic ops `cb*` in `functions/board.js`); the page only reads.
+and the topic pages. Every nation, a guest's too since 26 December 2026, opens topics and replies on any board it
+may read. Everything is written by the server (civic ops `cb*` in `functions/board.js`); the page only reads.
 
 ## The 2026-12-14 redesign
 
@@ -28,7 +28,7 @@ last visit, Unanswered, Active today, Your topics, Following); below it, *Who is
 | `council` | a seat in `councilSeats/{uid}` (Delegates and Envoys) or the Chair (`council/state.ch.id`), and staff |
 | `staff` | admins and moderators |
 | `ambmentors` | Ambassadors (the `amb` claim or `ambassadors/{uid}`), Mentors (`mentors/{uid}`), and staff |
-| `suggestions`, `offtopic` | every Registered Nation, like General discussion |
+| `suggestions`, `offtopic` | every nation, like General discussion |
 
 Refused, the server says `cb_closed`. Mentions on a closed board reach only its readers. Staff move topics between the
 regions and the open boards, never onto a closed one.
@@ -194,7 +194,7 @@ Server: `functions/board.js` (`cbSeen`, `cbVote`, `cbSupport`, `cbAnswer`, `cbDe
 - **Follow** (`cbFollow {reg, topic, on}`): following or muting, for any nation that can read the board.
 - **React** (`cbReact {reg, topic, reply?, e}`): paced like the region page's reactions (20 at once, then one every
   4 s).
-- **Signature** (`cbSig {sg}`) for a Registered Nation. Staff remove one with `cbMod {act: 'nosig'}`.
+- **Signature** (`cbSig {sg}`) for any nation. Staff remove one with `cbMod {act: 'nosig'}`.
 - **Profile**: refreshed with every post. The rank is the index the author's own game sends (`rk`). The alliance is
   read from `allyOf/` and `alliances/`, the Club and Founder marks from `shop/`. The first post after this shipped
   counts the posts already on the boards. Deleting posts lowers the count. Posts signed by the Edictum team count for

@@ -44,7 +44,7 @@ document.addEventListener('keydown',e=>{
    RGC keeps the state: the region followed, the lines, the newest line's time (top), the last line read (seen, in
    localStorage per region) and where the divider stands while the drawer is open (mark), lines on their way (pend),
    the open line menu and the question it asks (ask). */
-const RGC_SHOW=60,RGC_TEXT=300,RGC_RUN=5*60000,RGC_RETRY=30000,RGC_FRESH=5*60000,RGC_GUEST=10;
+const RGC_SHOW=60,RGC_TEXT=300,RGC_RUN=5*60000,RGC_RETRY=30000,RGC_FRESH=5*60000,RGC_GUEST=20;
 const RGC={reg:'',list:[],top:0,unsub:null,err:'',retry:0,fails:0,seen:0,mark:0,markTop:0,open:false,busy:false,msg:'',menu:'',ask:null,who:'',nc:'',pend:[],ready:false,toastAt:0,dock:null,foot:'',stick:true,draft:'',sil:null,silAt:0,gt:[],gw:0,pic:null,picErr:''};
 /* the world chat (functions/regionchat.js, RC_WORLD): one more channel, rchat/world/chat, which the nations of every
    region read and write in, on the drawer's World tab. RGW keeps its lines as RGC keeps the region's (on: 'world' while it
@@ -626,10 +626,9 @@ function rgcFoot(){
   if(tab==='haps'){if(RGC.foot!=='haps'){RGC.foot='haps';f.innerHTML='';}f.hidden=true;return;}
   f.hidden=false;
   if(tab==='ally'){
-    const A=rgcAllyOn(),reg=civicRegistered(),key='ally|'+(A?A.id:'')+'|'+reg+'|'+(gifBtnHTML('ally')?'G':'');
+    const A=rgcAllyOn(),key='ally|'+(A?A.id:'')+'|'+(gifBtnHTML('ally')?'G':'');
     if(RGC.foot!==key){RGC.foot=key;
-      f.innerHTML=!A?'':reg?`<ul class="rgc-mn" id="rgc-amn" role="listbox" aria-label="Allies to mention" hidden></ul><form class="rgc-f" id="rgc-aform" novalidate><label class="sr" for="rgc-ax">Write to ${esc(A.name)}</label><textarea class="input" id="rgc-ax" rows="1" maxlength="1000" placeholder="Write to ${esc(A.name)}…" enterkeyhint="send" autocomplete="off" spellcheck="true" aria-autocomplete="list" aria-controls="rgc-amn" aria-expanded="false"></textarea>${rgcAddHTML('ally',false)}<button class="btn" type="submit" id="rgc-asend">Send</button></form><p class="rgc-msg" id="rgc-amsg" role="status"></p>`
-        :'<p class="rgc-ro">Writing in the alliance channel needs a Registered Nation. Link a sign-in to join in.</p>';
+      f.innerHTML=!A?'':`<ul class="rgc-mn" id="rgc-amn" role="listbox" aria-label="Allies to mention" hidden></ul><form class="rgc-f" id="rgc-aform" novalidate><label class="sr" for="rgc-ax">Write to ${esc(A.name)}</label><textarea class="input" id="rgc-ax" rows="1" maxlength="1000" placeholder="Write to ${esc(A.name)}…" enterkeyhint="send" autocomplete="off" spellcheck="true" aria-autocomplete="list" aria-controls="rgc-amn" aria-expanded="false"></textarea>${rgcAddHTML('ally',false)}<button class="btn" type="submit" id="rgc-asend">Send</button></form><p class="rgc-msg" id="rgc-amsg" role="status"></p>`;
       const ta=f.querySelector('#rgc-ax');if(ta){ta.value=RGC.adraft[A.id]||'';rgcGrow(ta);}}
     const m=f.querySelector('#rgc-amsg');if(m){m.textContent=RGC.amsg;m.classList.toggle('err',!!RGC.amsg);}
     const b=f.querySelector('#rgc-asend');if(b)b.disabled=RGC.abusy;

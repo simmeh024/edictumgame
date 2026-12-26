@@ -731,7 +731,7 @@ function jveVenturePick(m,k){
 }
 /* a nation this one borders, at peace, that it has no venture with (built, offered or ending), while it may propose one */
 function jveInvitePick(m){
-  if(S.mode!=='world'||!JV.ready||OBS)return null;try{if(!civicRegistered())return null;}catch(e){return null;}
+  if(S.mode!=='world'||!JV.ready||OBS)return null;
   const me=myId(),now=Date.now();let T;try{T=territory();}catch(e){return null;}
   if(jvHeld(me,now)>=JV_RULES.max)return null;
   const had=new Set();for(const V of jvList(me))if(jvLive(V,now)||jvWaiting(V,now))for(const id of jvMembers(V))had.add(id);

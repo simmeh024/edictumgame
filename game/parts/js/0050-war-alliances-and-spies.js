@@ -1086,7 +1086,6 @@ function alMigrateNow(A){
   alReq({op:'alMigrate',f:A.founder}).catch(()=>{});
 }
 function foundAlliance(){
-  if(!civicRegistered()){toast('A Registered Nation is required to found an alliance. Link a sign-in account in your account menu.');return;}
   const f=S.alForm||{},name=String(f.name||'').trim().replace(/\s+/g,' ').slice(0,40);
   if(!canFeature(S.nation,'alli')){AL.msg='Founding an alliance unlocks at '+fmtPopShort(featureAt('alli'))+' people. You can still join one when invited.';render();return;}
   if(name.length<3){AL.msg='Give the alliance a name of at least three characters.';render();return;}
@@ -1103,7 +1102,6 @@ function inviteAllyBase(id,aid){
   const say=t=>{AL.msg=t;S.relMsg={id,txt:t};alPaint();};
   if(A.legacy){alMigrateNow(A);say('Your alliance is moving to the new alliance office. Try again in a moment.');return;}
   if(!alMay(A,myId(),'gate')){say(`Only the ${alWho(A,'gate')} can invite nations.`);return;}
-  if(!civicRegistered()){toast('A Registered Nation is required to manage an alliance.');return;}
   if(warWith(id).war){say(`You are at war with ${x.n.name}. Make peace before inviting them.`);return;}
   if(x.npc){const L=findNation(A.leader),a=affinity(x.n,L?L.n:S.nation);if(a<ALLY_MIN){say(`${x.n.name} declined. Its values are too far from your leader’s: affinity ${a} of the ${ALLY_MIN} needed.`);return;}}
   if(alFull(A)){say(`${A.name} has no place left. More places come with renown and an Alliance Hall.`);return;}
@@ -1296,7 +1294,7 @@ function allianceSection(){
     const open=[...P.al.values()].filter(x=>!x.npc&&x!==req&&!invites.includes(x));
     body=`${req?`<div class="info" style="margin-bottom:14px">You asked to join <b>${esc(req.name)}</b>. You join when ${esc(nameOf(req.founder))} approves. <button class="linkish small" data-act="al-leave">Cancel request</button></div>`:''}
       ${invites.map(x=>`<div class="al-inv"><p><b>${esc(x.name)}</b> has invited you to join. Its members: ${esc(list(x.members.map(nameOf)))}.</p><button class="btn" data-act="al-join" data-id="${esc(x.id)}">Join ${esc(x.name)}</button></div>`).join('')}
-      <form id="al-form" class="al-form" novalidate><label class="lbl-h" for="al-name">Found an alliance${canFeature(S.nation,'alli')?'':' · unlocks at '+fmtPopShort(featureAt('alli'))+' people'}</label><div class="name-row"><input class="input" id="al-name" data-bind="alname" maxlength="40" placeholder="The Northern Concord" value="${esc(S.alName||'')}" autocomplete="off"><button class="btn" type="submit"${civicRegistered()?'':' disabled aria-describedby="account-alliance-requirement"'}>Found</button></div>${accountActionHint('alliance')}<p class="hint">You become its founder and decide who joins. Computer-run nations with similar values can be invited too.</p></form>
+      <form id="al-form" class="al-form" novalidate><label class="lbl-h" for="al-name">Found an alliance${canFeature(S.nation,'alli')?'':' · unlocks at '+fmtPopShort(featureAt('alli'))+' people'}</label><div class="name-row"><input class="input" id="al-name" data-bind="alname" maxlength="40" placeholder="The Northern Concord" value="${esc(S.alName||'')}" autocomplete="off"><button class="btn" type="submit"${accountActionHint('alliance')?' disabled aria-describedby="account-alliance-requirement"':''}>Found</button></div>${accountActionHint('alliance')}<p class="hint">You become its founder and decide who joins. Computer-run nations with similar values can be invited too.</p></form>
       ${open.length?`<h3 class="lbl-h" style="margin-top:20px">Player alliances</h3><ul class="mems">${open.map(x=>`<li class="mem"><span class="mem-n"><b>${esc(x.name)}</b> · ${x.members.length} ${x.members.length===1?'member':'members'}</span>${req?'':`<button class="btn ghost" data-act="al-join" data-id="${esc(x.id)}">Ask to join</button>`}</li>`).join('')}</ul>`:''}`;
   }
   const blocs=NPC_BLOCS.map(b=>`<li><b>${esc(b.name)}</b>: ${esc(list(b.members.map(nameOf)))}</li>`).join('');

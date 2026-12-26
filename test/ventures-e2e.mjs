@@ -72,12 +72,12 @@ const claimed = await A.evaluate(npc => {
 }, ground.id);
 check('the land between is claimed, and the two share a border', claimed.ok && claimed.borders.includes(ground.id), JSON.stringify(claimed));
 
-/* only a Registered Nation proposes */
+/* a guest proposes like any nation */
 await tab(A);
 check('the Diplomacy page has a Ventures tab', /Propose a joint venture/.test(await text(A, '#dp-p-ventures')));
 await A.selectOption('#jv-to', ground.id); await sleep(300);
 check('the computer neighbour is offered as a partner', await A.evaluate(id => G.JV().jvNeighbours(G.territory()).some(x => x.id === id), ground.id));
-check('a guest is told to link a sign-in first', /Registered Nation/.test(await text(A, '#dp-p-ventures .dpt-note')) && await A.$eval('[data-act="jv-offer"]', b => b.disabled));
+check('a guest is asked for no sign-in', !/Registered Nation|sign-in/.test(await text(A, '#dp-p-ventures')));
 await register(A, { old: true });
 /* close to the computer nation's values, and enough in store for a half */
 await A.evaluate(id => { const x = G.JV().findNation(id), n = G.clone(G.S.nation); n.s = { ...n.s, civil: x.n.s.civil, econ: x.n.s.econ, pol: x.n.s.pol }; n.gw = { ...(n.gw || {}), [id]: 10 }; G.commit(n); }, ground.id);

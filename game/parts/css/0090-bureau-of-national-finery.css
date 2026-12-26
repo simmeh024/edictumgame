@@ -265,7 +265,6 @@
 .sc-its{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}
 .sc-it{display:inline-flex;align-items:center;gap:4px}
 .sc-msg{font-style:italic;white-space:pre-wrap;overflow-wrap:anywhere}
-.sc-lock{font-size:12px}
 @media (max-width:480px){.sc-rq{grid-template-columns:minmax(0,1fr) 78px auto;gap:8px}}
 @media (prefers-reduced-motion:reduce){.sc-box{animation:none}.sc-lid{transition:none}}
 /* the founders' thank-you gift: a pop-up with the packs to choose from, and its banner in the Shop (fgf-) */

@@ -16,8 +16,8 @@ import { SC_DAY, SC_MAX, SC_MSG, SC_AGE, SC_OLD, SC_KEEP, SC_ID, SC_DOC, SC_SPON
    the shared half, as alliance pledges are: functions/alliances.js, alDonate). scSend files the cache the saved record
    holds, so nothing is filed that was not taken, and only once (the document's id is the cache's). The message comes
    with the request and is kept only here, never in the nation's record, which every nation of the region reads.
-   Only a Registered Nation sends caches (a linked sign-in, as eligibility() checks; never a guest), and any nation
-   receives them. The two nations read the cache (firestore.rules); the recipient opens it with scOpen, which marks it opened once,
+   Any nation a day old sends caches, a guest too (since 26 Dec 2026), and any nation receives them. The two nations
+   read the cache (firestore.rules); the recipient opens it with scOpen, which marks it opened once,
    and its game pays the contents when this says to (pay): at the first opening, and at a later one while the nation's saved
    record does not list the cache as paid (its private half's sco), for SC_PAY after the opening. Until 23 Nov 2026 only the
    first opening paid: Zatra's answer to it was lost on a dropping connection, the game asked again, heard "not the first"
@@ -39,8 +39,7 @@ async function scSend(db, who, d) {
   if (!id) throw new HttpsError('invalid-argument', 'Choose a cache to send.');
   const m = body(d.m, SC_MSG);
   return db.runTransaction(async tx => {
-    /* a Registered Nation only (a linked sign-in): eligibility refuses a guest (registration_required) */
-    const e = await eligibility(tx, who), now = Date.now(), reg = regOf(e);
+    const e = await eligibility(tx, who, { linked: false }), now = Date.now(), reg = regOf(e);
     const ref = db.doc('supply/' + who.uid + '_' + id), cur = await tx.get(ref);
     if (cur.exists) return { ok: true, dup: true, t: Number(cur.get('t')) || now };
     if (now - e.born < SC_AGE) refuse('sc_young', 'Supply Caches can be sent from a day after your nation was founded.');

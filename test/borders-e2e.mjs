@@ -4,7 +4,7 @@
 // Assembly's register and as a card in the region chat. A hex swap is offered and accepted, and each side cedes its own
 // hex. Then a claim on the other's side asks first and, claimed anyway, breaks the agreement, costing goodwill. Last, a
 // second proposal is found from the Diplomacy page's waiting list and declined, and its sender is told.
-import { OUT, check, finish, until, player, open, found, nav, text, register, establish, clearEmulators, restListAdmin, errors, dpTab } from './lib.mjs';
+import { OUT, PROJECT, check, finish, until, player, open, found, nav, text, register, establish, clearEmulators, restListAdmin, errors, dpTab } from './lib.mjs';
 await clearEmulators();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const A = await player('bd-a', { vp: { width: 1280, height: 900 } }), B = await player('bd-b', { vp: { width: 1280, height: 900 } });
@@ -14,7 +14,7 @@ await register(A, { old: true }); await register(B, { old: true });
 check('both nations are in one region', await until(async () => await A.evaluate(ub => !!G.S.world[ub], ub) && await B.evaluate(ua => !!G.S.world[ua], ua), 20000));
 const field = (doc, k) => doc?.fields?.[k];
 const borders = async () => {
-  const r = await fetch(`http://${process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080'}/v1/projects/demo-edictum/databases/(default)/documents/borders`, { headers: { authorization: 'Bearer owner' } });
+  const r = await fetch(`http://${process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080'}/v1/projects/${PROJECT}/databases/(default)/documents/borders`, { headers: { authorization: 'Bearer owner' } });
   return ((await r.json()).documents || []);
 };
 const one = async () => (await borders())[0] || null;

@@ -560,7 +560,7 @@ document.addEventListener('change',e=>{if(e.target&&e.target.id==='gf-m')S.gfM=+
 HELP_EXT.push({k:'gifts',t:'Diplomatic gifts',body:()=>`<p>From any nation’s page you can send a postcard of your capital, one of your banknotes or a hamper of your national dish, with a message chosen from a few set phrases. It raises your goodwill with that nation by ${GF_GW}. Players can thank you and send something back from their Diplomacy page; computer nations reply on their own within a few hours. Up to ${GF_DAY} gifts a day, and one a day to the same nation.</p>`});
 
 /* ───────── Supply Caches: materials sent to another player, with a message (14 November 2026) ─────────
-   From a player's nation page, a Registered Nation (a linked sign-in, never a guest: scLinked) sends a Supply
+   From a player's nation page, any nation a day old, a guest too, sends a Supply
    Cache: up to SC_RULES.max materials in any mix from the stockpile, with a message, up to SC_RULES.day caches a UTC day (functions/supply-rules.js holds the server's copy of the rules;
    test/supply.test.mjs keeps the two in step). The commit takes the materials and lists the cache in n.scx
    [{id, to, r, t, k}] (the shared half: the server reads it there, as it reads alliance pledges); scSend
@@ -576,9 +576,6 @@ const SC_RULES={res:['food','timber','iron','oil','goods'],day:3,max:300,msg:200
 const SC_ID=/^[a-z0-9]{6,16}$/,SC_DOC=/^[\w-]{1,128}_[a-z0-9]{6,16}$/,SC_KEYS=20;
 /* the server's refusals that are final: the cache's materials come back */
 const SC_BACK=new Set(['registration_required','sc_young','sc_day','sc_bad','sc_target','sc_old']);
-/* only a Registered Nation (a linked sign-in, never a guest) sends caches, as the server checks (eligibility); any nation receives them */
-const SC_LINK='Supply Caches are sent by Registered Nations. Link a sign-in account in your account menu to send them; guests can still receive them.';
-function scLinked(){try{if(civicRegistered())return true;}catch(e){}return !!S.google;}
 const SC={in:new Map(),out:new Map(),inReady:false,uid:'',unIn:null,unOut:null,busy:'',dlg:null,ask:{},tries:{},waited:new Set(),m:{},got:null,crate:'',crateBusy:false,crateBack:null};
 const scDay=t=>Math.floor(t/DAY);
 function scContents(r,max){max=max||SC_RULES.max;if(!r||typeof r!=='object'||Array.isArray(r))return null;const o={};let t=0;for(const [k,v] of Object.entries(r)){if(!SC_RULES.res.includes(k)||!Number.isInteger(v)||v<0||v>max)return null;if(v){o[k]=v;t+=v;}}return t>0&&t<=max?o:null;}
@@ -606,7 +603,6 @@ function scWhyNot(id,now){
   if(OBS)return obsWord()+': nothing can be sent.';
   if(S.mode!=='world')return 'Supply Caches need the online game.';
   if(PV||tabPassive)return 'Nothing can be sent from this tab.';
-  if(!scLinked())return SC_LINK;
   const ready=scReadyAt(n);
   if(now<ready)return `Your nation can send Supply Caches a day after its founding: from ${fmtTime(ready)}${scDay(ready)!==scDay(now)?' tomorrow':''}.`;
   if(!scLeft(n,now,id))return `You have sent ${scDayFor(id,now)} Supply Caches today. More from ${fmtTime(scNextDay(now))}, when the day ends (midnight UTC).`;
@@ -879,7 +875,7 @@ function scSection(now){
   const flag=id=>{const x=findNation(id);return `<span class="sc-fl">${x?flagSVG(x.n.flag,''):''}</span>`;};
   const row=(id,nm,r,extra)=>`<li class="sc-li">${flag(id)}<span class="sc-b"><b>${who(id,nm)}</b><span class="sc-its">${scItems(r)}</span>${extra}</span></li>`;
   return `<section class="section sc-sec" id="sc-sec" aria-labelledby="sc-h2"><h2 class="h2" id="sc-h2">Supply Caches${wait.length?` <span class="chip">${wait.length} to open</span>`:''}${unpaid.length?` <span class="chip">${unpaid.length} to collect</span>`:''}</h2>
-    ${!scLinked()?`<p class="hint">Registered Nations send Supply Caches from any player’s nation page: up to ${SC_RULES.max} materials in any mix, with a message, ${SC_RULES.day} a day. Anyone can receive and open them. <button type="button" class="linkish small" data-act="acct-open">Link a sign-in</button></p>`:`<p class="hint">Send a Supply Cache from any player’s nation page: up to ${SC_RULES.max} materials in any mix, with a message, ${SC_RULES.day} a day. ${now<scReadyAt(n)?`Your nation can send them a day after its founding, from ${esc(fmtTime(scReadyAt(n)))}${scDay(scReadyAt(n))!==scDay(now)?' tomorrow':''}.`:left?`You can send ${left} more today.`:`You have sent today’s ${SC_RULES.day}; more from ${esc(fmtTime(scNextDay(now)))}.`}</p>`}
+    <p class="hint"><span>Send a Supply Cache from any player’s nation page: up to ${SC_RULES.max} materials in any mix, with a message, ${SC_RULES.day} a day.</span> <span>${now<scReadyAt(n)?`Your nation can send them a day after its founding, from ${esc(fmtTime(scReadyAt(n)))}${scDay(scReadyAt(n))!==scDay(now)?' tomorrow':''}.`:left?`You can send ${left} more today.`:`You have sent today’s ${SC_RULES.day}; more from ${esc(fmtTime(scNextDay(now)))}.`}</span></p>
     ${wait.length?`<h3 class="sub-h">Waiting to be opened</h3><ul class="sc-l">${wait.map(c=>`<li class="sc-li">${flag(c.f)}<span class="sc-b"><b>${who(c.f,c.fn)}</b><span>${fmt0(c.q)} materials${c.m?' and a message':''}</span><span class="hint">Sent ${esc(rel(c.t))} · waits until ${esc(fmtDate(c.x))}</span></span><button type="button" class="btn sm" data-act="sc-crate" data-id="${esc(c.id)}">Open</button></li>`).join('')}</ul>`:''}
     ${unpaid.length?`<h3 class="sub-h">Not received yet</h3><p class="hint">Opened, but the materials did not reach your stores: the connection dropped as the cache opened. Collect them within ${SC_RULES.pay/DAY} days of the opening.</p><ul class="sc-l">${unpaid.map(c=>`<li class="sc-li">${flag(c.f)}<span class="sc-b"><b>${who(c.f,c.fn)}</b><span class="sc-its">${scItems(c.r)}</span><span class="hint">Opened ${esc(rel(c.o))} · collect by ${esc(fmtDate(c.o+SC_RULES.pay))}</span></span><button type="button" class="btn sm" data-act="sc-crate" data-id="${esc(c.id)}">Collect</button></li>`).join('')}</ul>`:''}
     ${opened.length?`<h3 class="sub-h">Opened</h3><ul class="sc-l">${opened.map(c=>row(c.f,c.fn,c.r,`${c.m?`<q class="sc-msg">${esc(c.m)}</q>`:''}<span class="hint">Sent ${esc(rel(c.t))}</span>`)).join('')}</ul>`:''}
@@ -918,9 +914,9 @@ achDef('dip','dip-scin10','s','Well Supplied','Open ten Supply Caches.',10,x=>aT
 achDef('dip','dip-scin50','g','Never Wanting','Open fifty Supply Caches.',50,x=>aT(x,'sco'));
 achDef('dip','dip-scfrom','s','Friends in Every Port','Open Supply Caches from five different nations.',5,x=>aKeys(x,'scf:'));
 achDef('dip','dip-scmut','s','Mutual Aid','Send a Supply Cache to a nation that sent you one.',1,x=>aT(x,'scmut'));
-HELP_EXT.push({k:'supply',t:'Supply Caches',body:()=>`<p>Registered Nations (with a linked Google, Discord, Microsoft or email sign-in) can send Supply Caches; any nation, guests too, can receive them. On another player’s nation page, <b>Send Supply Cache</b> packs up to ${SC_RULES.max} materials from your stockpile in any mix (all ${SC_RULES.max} of one resource, or some of each), with a message of up to ${SC_RULES.msg} characters if you like. You can send ${SC_RULES.day} caches a day (the day ends at midnight UTC) to the players of your region, from a day after your nation was founded.</p>
+HELP_EXT.push({k:'supply',t:'Supply Caches',body:()=>`<p>Any nation can send and receive Supply Caches. On another player’s nation page, <b>Send Supply Cache</b> packs up to ${SC_RULES.max} materials from your stockpile in any mix (all ${SC_RULES.max} of one resource, or some of each), with a message of up to ${SC_RULES.msg} characters if you like. You can send ${SC_RULES.day} caches a day (the day ends at midnight UTC) to the players of your region, from a day after your nation was founded.</p>
   <p>The materials leave your stockpile at once. The cache waits ${SC_RULES.keep/DAY} days for the other nation to open it on the Diplomacy page’s Gifts tab, where they read your message. What does not fit in their stores is lost, so a nation with full stores can open it later. You both see whether it was opened. Should the connection drop as a cache opens, so that its materials do not arrive, it waits on the Gifts tab under <b>Not received yet</b>: collect it there within ${SC_RULES.pay/DAY} days.</p>
   <p>Sending and opening caches earns achievements under Diplomacy.</p>`});
 /* the browser tests' window (EDICTUM_PROBE, SC) */
-function scProbe(){return {linked:()=>scLinked(),SC_LINK,SC,SC_RULES,scContents,scSent,scPaid,scLeft,scToday,scWhyNot,scWaiting,scUnpaid,scUnpaidNote,scDlgShow,scSendNow,scFile,scCrateShow,scCrateOpen,scSection,scDay,scTick};}
+function scProbe(){return {SC,SC_RULES,scContents,scSent,scPaid,scLeft,scToday,scWhyNot,scWaiting,scUnpaid,scUnpaidNote,scDlgShow,scSendNow,scFile,scCrateShow,scCrateOpen,scSection,scDay,scTick};}
 

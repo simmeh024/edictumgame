@@ -761,7 +761,7 @@ function nwPollView(p){
   if(closed&&top>0){const w=pl.o.filter((_,i)=>v[i]===top);
     res=w.length===1?`The results are in: “${esc(w[0])}” won, with ${base?Math.round(top*100/base):0}%.`:`The results are in: a tie between ${w.map(x=>'“'+esc(x)+'”').join(' and ')}.`;}
   const count=multi?`${voters} ${voters===1?'voter':'voters'}`:`${tot} ${tot===1?'vote':'votes'}`;
-  const how=show?'':hint?' · Voting needs a Registered Nation.':multi?` · Pick up to ${pl.m}. One ballot per nation. You see the results after voting.`:' · One vote per nation. You see the results after voting.';
+  const how=show?'':hint?'':multi?` · Pick up to ${pl.m}. One ballot per nation. You see the results after voting.`:' · One vote per nation. You see the results after voting.';
   return `<section class="nw-pl${closed?' done':''}" aria-label="Poll">${res?`<p class="nw-pl-res">${res}</p>`:''}<p class="nw-pl-q"><span class="nw-pl-l">${closed?'Final results':'Poll'}</span>${esc(pl.q)}</p><ol class="nw-pl-os">${opts}</ol>
     ${!show&&multi?`<p class="nw-pl-go"><button type="button" class="btn small" data-act="nw-vote-m" data-id="${p.id}"${can&&pick.length?'':' disabled'}>${busy?'Voting…':!pick.length?'Tick your answers':pick.length===1?'Vote for this answer':`Vote for these ${pick.length}`}</button></p>`:''}
     <p class="hint">${count}${closed?' · Closed':pl.end?` · Closes ${esc(fmtDate(pl.end))}`:''}${how}</p>${show&&st?nwPollRegions(p,st,multi?0:tot):''}</section>`;
@@ -1251,7 +1251,7 @@ function nweView(){
       <div class="field"><label for="nwe-po">Answers, one on each line (two to six)</label><textarea class="input" id="nwe-po" rows="4" aria-describedby="nwe-pon">${esc(NWE.po)}</textarea><p class="hint" id="nwe-pon">${nwePollCount(NWE.po)}</p></div>
       <div class="field"><label for="nwe-pm">Each nation may pick</label><select class="input" id="nwe-pm">${[1,2,3,4,5,6].map(k=>`<option value="${k}"${NWE.pm===k?' selected':''}>${k===1?'one answer':'up to '+k+' answers'}</option>`).join('')}</select></div>
       <div class="field"><label for="nwe-pend">Closes after (optional)</label><input class="input" id="nwe-pend" type="date" value="${esc(NWE.pend)}"></div>
-      <p class="hint">${NWE.pm>1?'One ballot per nation':'One vote per nation'}, for Registered Nations. Players see the results once they vote, and everyone once it closes, with the winner and a split by region; you see them always.${NWE.pub?' Changing the answers of a running poll mixes up its votes.':''}</p></details>
+      <p class="hint">${NWE.pm>1?'One ballot per nation':'One vote per nation'}, guests too. Players see the results once they vote, and everyone once it closes, with the winner and a split by region; you see them always.${NWE.pub?' Changing the answers of a running poll mixes up its votes.':''}</p></details>
     <label class="nwe-chk"><input type="checkbox" id="nwe-lk"${NWE.lk?' checked':''}> Close the comments on this post</label>
     ${NWE.err?`<p class="err" role="alert">${esc(NWE.err)}</p>`:''}
     <div class="row nwe-acts"><button type="button" class="btn" data-act="nwe-pub"${NWE.busy||NWE.up?' disabled':''}>${NWE.busy?'Saving…':NWE.pub?'Update the post':'Publish'}</button>
