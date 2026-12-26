@@ -175,7 +175,9 @@ for (let n = 1; n < 6; n++) {
   if (n > 1) L = await lay(n);
   await until(async () => (await P('on')).length === 1, 20000);
   await soon(await hold(home), FOE, L.m, me, 'b1');
-  await until(async () => { after0 = await army(); const b = doc(await frGet(`caForces/${me}/bas/b1`)); return !!(after0.ru && after0.ru.b1) || !b || !b.sg; }, 60000);
+  /* the base first, then the army with its ruin: the other way round, a fall between the two reads looked like a last stand that
+     held, and a second siege was laid on a hex the first division still held (26 Dec 2026) */
+  await until(async () => { const b = doc(await frGet(`caForces/${me}/bas/b1`)); after0 = await army(); return !!(after0.ru && after0.ru.b1) || !b || !b.sg; }, 60000);
   if (after0.ru && after0.ru.b1) break;
   console.log('the last stand held; besieged again', n);
 }
