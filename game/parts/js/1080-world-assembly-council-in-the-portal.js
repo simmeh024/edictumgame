@@ -40,7 +40,7 @@ function adminCouncilView(){
     const mo=M.filter(m=>!m.cl).slice(0,30).map(m=>`<li><p class="adm-tri-h"><span class="chip">${m.k==='edict'?'Edict idea':'Resolution'}</span> <b>${esc(m.ti)}</b> <span class="adm-tri-age">${esc(m.st)} · ${esc(rel(m.t))}</span></p><p class="hint">${esc(m.bn)} of ${rn(m.reg)}</p><p class="adm-quote">${esc(String(m.x||'').slice(0,400))}</p>${wcaRead()?'':`<button class="btn ghost small" data-act="wca-mod" data-v="motion" data-id="${esc(m.id)}"${dis}>Clear its words</button>`}</li>`).join('');
     const ag=(d.agenda||[]).slice(0,30).map(it=>`<li><p class="adm-tri-h"><b>${esc(it.ti)}</b> <span class="adm-tri-age">${esc(rel(it.la))}</span></p><p class="hint">${esc(it.an||'')} of ${rn(it.ar)}${it.cl?' · closed':''}</p>${it.mo?'<p class="hint">Removed.</p>':`<p class="adm-quote">${esc(String(it.x||'').slice(0,400))}</p>${wcaRead()?'':`<button class="btn ghost small" data-act="wca-mod" data-v="post" data-id="${esc(it.id)}"${dis}>Remove the matter</button>`}`}
       ${(it.r||[]).filter(r=>!r.cl).length?`<ul class="wac-rs">${it.r.filter(r=>!r.cl).map(r=>`<li class="wac-r"><b>${esc(r.an||'')}</b>: ${esc(String(r.x||'').slice(0,240))} ${wcaRead()?'':`<button class="btn ghost small" data-act="wca-mod" data-v="reply" data-id="${esc(it.id)}" data-k="${esc(r.k)}"${dis}>Remove</button>`}</li>`).join('')}</ul>`:''}</li>`).join('');
-    body=`<h2 class="h2">Edict ideas waiting${wait.length?` <span class="chip">${wait.length}</span>`:''}</h2>${wait.length?`<ul class="adm-tri">${wait.map(m=>idea(m,true)).join('')}</ul>`:'<p class="hint">No edict idea is waiting.</p>'}
+    body=`<h2 class="h2">Edict ideas waiting${wait.length?` <span class="chip">${wait.length}</span>`:''}</h2>${wait.length?`<ul class="adm-tri">${wait.map(m=>idea(m,true)).join('')}</ul>`:'<p class="hint" data-none="tray">No edict idea is waiting.</p>'}
       ${done.length?`<details class="wac-more"><summary>Decided ideas (${done.length})</summary><ul class="adm-tri">${done.map(m=>idea(m,false)).join('')}</ul></details>`:''}
       <h2 class="h2">The vote for the chair, ${esc(wacMonthName(W.m||WAC_FIRST))}</h2><p class="hint">${W.on?`Open until ${esc(wacUTC(W.close))}. Seats see only how many have voted; you see every ballot.`:`Opens ${esc(wacUTC(W.open))}.`}</p>${ballots}
       ${stms?`<h3 class="help-h3">Statements on the ballot</h3><ul class="adm-tri">${stms}</ul>`:''}
@@ -656,7 +656,7 @@ function asmLetter(force){
   /* never over a dialog the player is busy in: a <dialog>, or one drawn as a page of its own (aria-modal: a Supply Cache,
      an alliance's charter, a milestone, the More sheet…). Opened over a Supply Cache being filled in, the letter left the
      amounts inert under it, so what was typed went nowhere and Send stayed off (the recruit test on CI, 4 Dec 2026) */
-  if(asmLetterWait()){asmLetterT=setTimeout(()=>asmLetter(force),1500);return false;}
+  if(asmLetterWait()||admHere()){asmLetterT=setTimeout(()=>asmLetter(force),1500);return false;}
   try{localStorage.setItem(key,String(Date.now()));}catch(e){}
   let d=document.getElementById('dl-appt');if(d)d.remove();
   d=document.createElement('dialog');if(typeof d.showModal!=='function')return false;

@@ -151,7 +151,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!document.getElementById('m500'))return;if(m500Bits(S.nation)!==M500_ALL)M500.later=true;m500Close();quietRender();});
 /* after the 50-player and the 100-, 200-, 300- and 400-nation gifts, and never over the founders' gift */
 setInterval(()=>{try{const n=S.nation;
-  if(M500.later||!n||n.npc||navigator.webdriver&&!window.EDICTUM_M500||document.hidden||OBS||PV||tabPassive||regBlocked()||S.mode==='readonly'||S.moving||S.db&&!RCTRL.ready||!(n.cities&&n.cities.length))return;
+  if(M500.later||!n||n.npc||navigator.webdriver&&!window.EDICTUM_M500||document.hidden||admHere()||OBS||PV||tabPassive||regBlocked()||S.mode==='readonly'||S.moving||S.db&&!RCTRL.ready||!(n.cities&&n.cities.length))return;
   m500Count();
   if(!m500Due(n)||document.getElementById('m500')||document.getElementById('fgf')||document.getElementById('m400')||document.getElementById('m300')||document.getElementById('m200')||document.getElementById('m100')||m50Due(n)&&!m50Later||m100Due(n)&&!M100.later||m200Due(n)&&!M200.later||m300Due(n)&&!M300.later||m400Due(n)&&!M400.later||m100Busy())return;
   m500Show();}catch(e){}},2000);

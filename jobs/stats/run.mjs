@@ -15,6 +15,7 @@ import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { gather, snapshot, saveEngage } from '../../functions/stats.js';
+import { standing } from '../../functions/trend.js';
 
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
 const projectId = opt('--project') || process.env.GCLOUD_PROJECT || process.env.FIREBASE_PROJECT_ID;
@@ -25,8 +26,10 @@ initializeApp(emulated ? { projectId } : { projectId, credential: applicationDef
 const db = getFirestore(), auth = getAuth(), now = Number(opt('--now')) || Date.now();
 const g = await gather(db, (max, token) => auth.listUsers(max, token), { now });
 const day = snapshot(g, now), ref = db.doc('statsDays/' + day.d);
+// how the Overview's other figures stand tonight, for the lines on its cards; the record is kept without them if they fail
+try { day.std = await standing(db, Object.keys(day.regs), now); } catch (e) { console.error('standing: ' + (e?.message || e)); }
 const fresh = await db.runTransaction(async tx => { if ((await tx.get(ref)).exists) return false; tx.create(ref, day); return true; });
 // every nation's engagement score for the admin portal's Player search (statsEngage/<n>), fresh every night
 await saveEngage(db, g);
 const { feat, ...all } = day.all;
-console.log(JSON.stringify({ day: day.d, recorded: fresh, ...all, regions: Object.keys(day.regs).length, scored: g.rows.length }, null, 1));
+console.log(JSON.stringify({ day: day.d, recorded: fresh, ...all, standing: day.std || null, regions: Object.keys(day.regs).length, scored: g.rows.length }, null, 1));

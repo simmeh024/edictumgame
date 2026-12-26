@@ -233,7 +233,7 @@ function xdBusy(){
   const a=document.activeElement;return !!(a&&(a.tagName==='TEXTAREA'||a.isContentEditable||a.tagName==='INPUT'&&!/^(button|checkbox|radio|range)$/.test(a.type)));
 }
 setInterval(()=>{try{const n=S.nation;
-  if(!n||n.npc||!xdHere()||document.hidden||tabPassive||regBlocked()||S.db&&!RCTRL.ready||!(n.cities&&n.cities.length)||!xdDay(xdNow())||xdBusy())return;
+  if(!n||n.npc||!xdHere()||document.hidden||admHere()||tabPassive||regBlocked()||S.db&&!RCTRL.ready||!(n.cities&&n.cities.length)||!xdDay(xdNow())||xdBusy())return;
   if(!n.xd){if(XD.went||!xdWants(n)||!xdOn(syncInbox(n,Date.now())))return;XD.went=true;go('issues');S.openIssue=XD_ID;S.result=null;render();window.scrollTo(0,0);return;}
   if(!n.xd.o&&!XD.later&&!XD.hold)xdShow();}catch(e){}},2000);
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.XD=()=>({XD,XD_ID,XD_FROM,XD_UNTIL,XD_ISSUES,xdDay,xdWants,xdOpenGift,xdPacks,xdPackOk,xdShow,xdOpenBox,xdPull,xdAsk,xdTake,xdGotHTML,xdBusy});}catch(e){}

@@ -335,8 +335,7 @@ function cbaView(){
     ${CBA.err?`<p class="err" role="alert">${esc(CBA.err)}</p>`:''}
     <div class="rmb-bar"><span class="hint" id="cba-c">${CBA.x.length} / ${CB_TEXT}</span><button class="btn" type="submit" id="cba-go"${n&&!CBA.busy?'':' disabled'}>${cbaGoLabel(n)}</button></div>${ask}</form>`;
   const L=CBA.list,list=`<h2 class="h3 cba-lh">Topics signed by the team</h2>${CBA.lerr?`<p class="err">${esc(CBA.lerr)}</p>`:!L?'<p class="hint">Fetching them…</p>':!L.length?'<p class="hint">None yet.</p>':
-    `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Title</th><th>Board</th><th>Signed</th><th>Posted</th><th class="num">Replies</th></tr></thead><tbody>${L.map(p=>`<tr><td><a href="#community/${p.reg}/${p.id}" data-act="cba-open" data-reg="${p.reg}" data-t="${p.id}">${p.hd?'<i>Hidden by staff</i>':esc(p.ti)}</a>${p.pn?' <span class="chip cb-pin">Pinned</span>':''}${p.lk?' <span class="chip">Locked</span>':''}</td><td>${esc(cbRegName(p.reg))}</td><td>${esc(p.nm)}</td><td>${esc(rel(p.t))}</td><td class="num">${p.rc}</td></tr>`).join('')}</tbody></table></div>`}
-    <p><button type="button" class="btn ghost small" data-act="cba-reload"${CBA.lbusy?' disabled':''}>${CBA.lbusy?'Fetching…':'Fetch again'}</button></p>`;
+    `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Title</th><th>Board</th><th>Signed</th><th>Posted</th><th class="num">Replies</th></tr></thead><tbody>${L.map(p=>`<tr><td><a href="#community/${p.reg}/${p.id}" data-act="cba-open" data-reg="${p.reg}" data-t="${p.id}">${p.hd?'<i>Hidden by staff</i>':esc(p.ti)}</a>${p.pn?' <span class="chip cb-pin">Pinned</span>':''}${p.lk?' <span class="chip">Locked</span>':''}</td><td>${esc(cbRegName(p.reg))}</td><td>${esc(p.nm)}</td><td>${esc(rel(p.t))}</td><td class="num">${p.rc}</td></tr>`).join('')}</tbody></table></div>`}`;
   return admShell('admin-board',head+done+form+list);
 }
 ADM_VIEWS.push('admin-board');
@@ -617,7 +616,7 @@ function bgaLoad(more){
     const items=real.items.concat(fr.items);
     await Promise.all(items.map(async b=>{try{b.staff=await a.staffGet(b.id);}catch(e){if(!bgaFr(b))throw e;b.staff={};}}));
     return {items,moreReal:real.more,moreFr:fr.more,frErr:!!fr.err};
-  }).then(page=>{BGA.list=more?(BGA.list||[]).concat(page.items):page.items;BGA.moreReal=page.moreReal;BGA.moreFr=page.moreFr;BGA.more=page.moreReal||page.moreFr;
+  }).then(page=>{if(!more)BGA.at=Date.now();BGA.list=more?(BGA.list||[]).concat(page.items):page.items;BGA.moreReal=page.moreReal;BGA.moreFr=page.moreFr;BGA.more=page.moreReal||page.moreFr;
     BGA.frErr=page.frErr?'The Forbidden Reach’s reports could not be loaded just now.':'';BGA.busy=false;if(!BGA.more&&!page.frErr)BGA.n=BGA.list.filter(b=>b.st==='new').length;if(ADM_VIEWS.includes(S.view))render();},
     ()=>{BGA.busy=false;BGA.err='The bug reports could not be loaded. Try again in a moment.';if(S.view==='admin-bugs')render();});
 }

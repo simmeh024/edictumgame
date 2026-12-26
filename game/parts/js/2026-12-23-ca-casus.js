@@ -174,7 +174,7 @@ function casNews(){
   return out.sort((a,b)=>a.t-b.t)[0]||null;
 }
 setInterval(()=>{try{
-  if(!(CCB.in.size+CCB.out.size)||!casHere()||document.hidden||OBS||PV||tabPassive||regBlocked()||S.mode!=='world'||S.moving||!S.nation)return;
+  if(!(CCB.in.size+CCB.out.size)||!casHere()||document.hidden||admHere()||OBS||PV||tabPassive||regBlocked()||S.mode!=='world'||S.moving||!S.nation)return;
   const now=Date.now();if(casAtIt(now))for(const c of CCB.in.values())if(casWaits(c,now)){casSee(c);break;}
   const x=casNews();
   if(!x||document.querySelector('[aria-modal="true"],.m50-bg'))return;const u=casUI();if(u)u.pop(x.c,x.k);}catch(e){}},1500);

@@ -58,7 +58,7 @@ function svCalm(){
   if(document.querySelector('dialog[open]'))return false;
   const app=document.getElementById('app');if(app&&app.inert)return false;
   const el=document.activeElement,tag=el&&el.tagName;if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||(el&&el.isContentEditable))return false;
-  const v=String(S.view||'');if(/^admin/.test(v)||v==='war')return false;
+  const v=String(S.view||'');if(admHere()||v==='war')return false;
   try{if(v==='map'&&typeof mprMode==='function'&&mprMode()==='war')return false;if(typeof mapBusy==='function'&&mapBusy())return false;if(RENDER_HOLD.n)return false;}catch(e){}
   return true;
 }
@@ -283,7 +283,7 @@ function asvView(){
   const d=ASV.d;if(!d&&!ASV.busy&&!ASV.err)setTimeout(asvLoad,0);
   const head=`<p class="eyebrow">Admin portal</p><h1 class="display">Player survey</h1>
     <p class="lede">A short survey that pops up at random for engaged players${d?`: an engagement score of ${d.min} or more (the score in Player search), a nation at least ${d.ageDays} days old, never staff`:''}. Each day a share of them is drawn, so answers trickle in. Every player answers the core questions and a few drawn from the rest; each question can be skipped, and “Ask me tomorrow” works ${d?d.laterMax:2} times.</p>`;
-  if(ASV.err)return admShell('admin-survey',head+`<p class="err" role="alert">${esc(ASV.err)}</p><div class="row"><button type="button" class="btn ghost small" data-act="asv-reload">Fetch again</button></div>`);
+  if(ASV.err)return admShell('admin-survey',head+`<p class="err" role="alert">${esc(ASV.err)}</p>`);
   if(!d)return admShell('admin-survey',head+'<p class="hint">Fetching the survey…</p>');
   const c=d.cfg,all=d.rows,done=all.filter(r=>r.d),no=all.filter(r=>r.no&&!r.d),later=all.filter(r=>r.l&&!r.d&&!r.no),wait=all.length-done.length-no.length;
   const kpi=(v,l)=>`<div class="adm-kpi"><b>${typeof v==='string'?v:stN(v)}</b><span>${l}</span></div>`;
@@ -302,7 +302,7 @@ function asvView(){
   const filt=`<div class="row asv-filt" role="group" aria-label="Narrow the answers">${chip('band','','All engaged')}${chip('band','50–74','Score 50–74')}${chip('band','75–100','Score 75–100')}
     <label class="asv-lbl">Region <select class="input" data-asv="reg"><option value="">Every region</option>${regs.map(r=>`<option value="${esc(r)}"${ASV.f.reg===r?' selected':''}>${esc(regName(r))}</option>`).join('')}</select></label>
     <label class="asv-lbl">Ruler type <select class="input" data-asv="ruler"><option value="">Every type</option>${rq?rq.o.map(o=>`<option value="${esc(o.v)}"${ASV.f.ruler===o.v?' selected':''}>${esc(o.t.split(':')[0])}</option>`).join(''):''}</select></label></div>`;
-  const dl=`<div class="row"><button type="button" class="btn" data-act="asv-xlsx"${done.length?'':' disabled'}>Download Excel (.xlsx)</button><button type="button" class="btn ghost" data-act="asv-csv"${done.length?'':' disabled'}>Download CSV</button><button type="button" class="btn ghost small" data-act="asv-reload"${ASV.busy?' disabled':''}>${ASV.busy?'Fetching…':'Fetch again'}</button><span class="hint">Fetched ${esc(adminTime(d.at))}</span></div>
+  const dl=`<div class="row"><button type="button" class="btn" data-act="asv-xlsx"${done.length?'':' disabled'}>Download Excel (.xlsx)</button><button type="button" class="btn ghost" data-act="asv-csv"${done.length?'':' disabled'}>Download CSV</button><span class="hint">Fetched ${esc(adminTime(d.at))}</span></div>
     <p class="hint">The workbook has every answer, whatever is narrowed below: one row per player, one row per answer (for pivot tables and charts), a summary per question, the invitations, the open answers and the questions.</p>`;
   const res=done.length?`${filt}<p class="hint">${stN(rows.length)} of ${stN(done.length)} answers shown.</p>${asvAllQs(d).map(q=>asvQ(d,q,rows)).join('')}`:'<p class="hint">No answers yet.</p>';
   const said=ASV.said!=null?ASV.said:(c.said?c.said.x:''),link=ASV.link!=null?ASV.link:(c.said?c.said.link:'');
