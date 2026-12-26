@@ -345,16 +345,29 @@ const admGetHelp=()=>{const c=w=>S.db.count('support',w).catch(()=>null);
 const admGetReports=()=>portalRole()==='amb'?adminRequest({op:'ambReports'}).then(d=>d.reports,()=>null)
   :S.db.collection('reports').orderBy('t','desc').limit(100).get().then(qs=>qs.docs.map(d=>{const x=d.data()||{};return Object.assign({},x,{id:d.id,t:x.t&&typeof x.t.toMillis==='function'?x.t.toMillis():Number(x.t)||0});}),()=>null);
 const admPut=o=>{ADM.d=Object.assign({regs:REGIONS.map(R=>({R,active:null,today:null,posts:null}))},ADM.d,o);};
+const admGetBans=()=>S.db.collection('bans').orderBy('t','desc').limit(200).get().then(qs=>qs.docs.map(d=>Object.assign({id:d.id},d.data())),()=>null);
+/* The reports, say, may be asked for again while an earlier question is still out. Each question takes a number, and an
+   answer is let go when a later question's is on the page already. True: it was put there. */
+const admTake=k=>{const n=ADM.n=(ADM.n||0)+1,got=ADM.got=ADM.got||{};return v=>{if(n<(got[k]||0))return false;got[k]=n;admPut({[k]:v});return true;};};
+/* The pages that show a report or a ban are drawn again; any other keeps what is being written there, and only its menu's
+   figures change (admNavCounts). */
+const ADM_SHOWS=ADM_PAGES.concat('admin-triage','admin-bugs'),admShowNew=()=>{if(ADM_SHOWS.includes(S.view))render();else admNavCounts();};
+const ADM_GET={help:admGetHelp,reports:admGetReports,bans:admGetBans};
+const admAsk=(...ks)=>{admOpenKept();for(const k of ks){const take=admTake(k);ADM_GET[k]().then(v=>{if(take(v))admShowNew();});}};
 const admOpenKept=()=>{if(!ADM.d){const k=admKept();if(k){ADM.d=k;ADM.at=k.at;}}};
 /* entering the portal on another page than the Overview asks for those two alone (26 December 2026: it sent all the
-   Overview's counts, which the page that opened had to share the connection with) */
+   Overview's counts, which the page that opened had to share the connection with). They are drawn when they come: by then
+   the page may be Reports, which was drawn with the last visit's list if a full load was under a minute old */
 function admMenuLoad(){
-  if(!S.db||typeof S.db.count!=='function'||ADM.busy)return;
-  admOpenKept();admGetHelp().then(help=>admPut({help}));admGetReports().then(reports=>admPut({reports}));
+  if(!S.db||typeof S.db.count!=='function')return;
+  admAsk('help','reports');
 }
 /* bans come with a full load alone: without them the figures are the kept ones or the menu's two, whatever their time */
 function admLoad(force){
-  if(!S.db||typeof S.db.count!=='function'||ADM.busy||(!force&&ADM.d&&'bans' in ADM.d&&Date.now()-ADM.at<6e4))return;
+  if(!S.db||typeof S.db.count!=='function')return;
+  /* a ticket closed or a player banned while the figures are still coming in: what was asked before that does not know it */
+  if(ADM.busy){if(force)admAsk('help','reports','bans');return;}
+  if(!force&&ADM.d&&'bans' in ADM.d&&Date.now()-ADM.at<6e4)return;
   ADM.busy=true;ADM.err='';
   /* Every figure goes on the page as it comes in (26 December 2026: the page sends some 120 requests, and showed nothing
      until the slowest of them had answered). Until then it shows the last ones this device saw (admKept), or – for one it
@@ -366,11 +379,11 @@ function admLoad(force){
   const draw=()=>{if(!drawing)drawing=setTimeout(()=>{drawing=0;wait=350;if(ADM.busy&&ADM_PAGES.includes(S.view))render();},wait);};
   const put=o=>{admPut(o);draw();};
   /* one that never answers counts as failed after 25 seconds: it would leave the page refreshing, and Refresh dead, for good */
-  const inTime=(p,v)=>Promise.race([p,new Promise(ok=>setTimeout(()=>ok(v),25e3))]),fig=(k,p)=>inTime(p,null).then(v=>put({[k]:v}));
+  const inTime=(p,v)=>Promise.race([p,new Promise(ok=>setTimeout(()=>ok(v),25e3))]),fig=(k,p)=>{const take=admTake(k);return inTime(p,null).then(v=>{if(take(v))draw();});};
   Promise.all([
     fig('all',c('summaries')),fig('week',c('summaries',since(7*DAY))),fig('today',c('summaries',since(DAY))),fig('live',c('summaries',since(15*60000))),fig('space',c('space')),
     fig('help',admGetHelp()),fig('reports',admGetReports()),
-    fig('bans',S.db.collection('bans').orderBy('t','desc').limit(200).get().then(qs=>qs.docs.map(d=>Object.assign({id:d.id},d.data())),()=>null)),
+    fig('bans',admGetBans()),
     fig('top',S.db.collection('summaries').orderBy('pop','desc').limit(10).get().then(qs=>qs.docs.map(d=>Object.assign({id:d.id},d.data())),()=>null)),
     /* active: the regions' counts, which count a holiday as activity; the plain count when one of them failed */
     Promise.all([inTime(c('summaries',since(DORM_MS)),null),Promise.all(REGIONS.map(R=>Promise.all([sumActive(R.id,now-DORM_MS),c('summaries',[['reg','==',R.id],['t','>',now-DAY]]),c('boards/'+R.id+'/posts')].map(p=>inTime(p,null)))))])

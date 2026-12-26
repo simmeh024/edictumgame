@@ -150,12 +150,13 @@ test('a fresh copy starts no count, a failed count leaves the old figures up, an
 
 /* ── the Overview ── */
 function overviewBox(store = {}) {
-  const waits = [], draws = [], box = { waits, draws, Date, JSON, Object, Number, Promise, Math, DAY, DORM_MS: 50 * DAY, REGIONS: [{ id: 'a' }, { id: 'b' }], ADM_PAGES: ['admin'], store,
+  const waits = [], draws = [], box = { waits, draws, Date, JSON, Object, Number, Promise, Math, DAY, DORM_MS: 50 * DAY, REGIONS: [{ id: 'a' }, { id: 'b' }], ADM_PAGES: ['admin', 'admin-reports'], store, menus: 0,
     localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; } }, portalRole: () => 'admin' };
   /* the long wait is a tenth of a second when a test asks for it, and never keeps the tests from ending */
   box.setTimeout = (f, ms) => { const t = setTimeout(f, ms > 1000 && box.hurry ? 100 : ms); if (ms > 1000 && !box.hurry) t.unref(); return t; };
   const later = name => new Promise((ok, no) => waits.push({ name, ok, no })), q = c => { const o = { orderBy: () => o, limit: () => o, get: () => later(c === 'summaries' ? 'top' : c) }; return o; };
   box.S = { view: 'admin', db: { count: (p, w) => later(p + (w.length ? '?' + w.map(x => x[0]).join() : '')), collection: q } }; box.sumActive = r => later('active ' + r);
+  box.admNavCounts = () => box.menus++;
   vm.createContext(box);
   vm.runInContext(`const ADM={at:0,busy:false,err:'',d:null};const render=()=>draws.push(JSON.parse(JSON.stringify({...ADM.d,busy:ADM.busy})));${cut(game, "const ADM_KEPT='edictum.adm.figures'", '/*@lazy-view*/\nfunction adminView(')}this.T={ADM,admLoad,admKept,admMenuLoad};`, box);
   box.land = (name, v) => { const i = waits.findIndex(w => w.name === name); assert.ok(i >= 0, name); waits.splice(i, 1)[0].ok(v); };
@@ -205,6 +206,45 @@ test('on another page only the menu’s two figures are asked for, and the Overv
   assert.match(game, /if\(S\.view===v&&!ADM\.seen\)\{admMenuLoad\(\);ADM\.seen=Date\.now\(\);\}/);
 });
 
+/* found on GitHub the day the menu's own two were added (26 December 2026): a report that came in while the staff member was
+   away stayed off the page, because the page drew the old list and the answer behind it drew nothing */
+const reps = (...ids) => docsOf(ids.map(id => ({ id, name: id })));
+const loaded = async b => { b.T.admLoad(true); await allLand(b); b.draws.length = 0; };
+test('straight to Reports from another page, within the minute of a full load: the new report is drawn when it is in', async () => {
+  const b = overviewBox(); await loaded(b);
+  b.S.view = 'admin-news'; b.T.admMenuLoad();
+  b.S.view = 'admin-reports'; b.T.admLoad(false); assert.equal(b.T.ADM.busy, false, 'the full load is seconds old');
+  b.land('reports', reps('new', 'r1')); await tick(80);
+  assert.ok(b.draws.length, 'the page is drawn again'); assert.deepEqual(b.draws.at(-1).reports.map(r => r.id), ['new', 'r1']);
+  assert.ok(b.waits.length, 'without waiting for the help queries');
+});
+test('a page where something may be half written is left alone: its menu’s figures change, and nothing else', async () => {
+  const b = overviewBox(); b.S.view = 'admin-news'; b.T.admMenuLoad(); await allLand(b);
+  assert.equal(b.draws.length, 0); assert.equal(b.menus, 2);
+  for (const v of ['admin-triage', 'admin-bugs']) { const c = overviewBox(); c.S.view = v; c.T.admMenuLoad(); await allLand(c); assert.equal(c.draws.length, 2, v + ' lists the reports too'); }
+});
+test('an answer overtaken by a later one is let go, and a late failure too', async () => {
+  const b = overviewBox(); await loaded(b);
+  b.S.view = 'admin-news'; b.T.admMenuLoad(); const first = b.waits.splice(0).find(w => w.name === 'reports');
+  b.S.view = 'admin-reports'; b.T.admMenuLoad(); b.land('reports', reps('newer')); await tick(5);
+  first.ok(reps('older')); await tick(5); assert.deepEqual(b.T.ADM.d.reports.map(r => r.id), ['newer']);
+  b.waits.length = 0; b.T.admMenuLoad(); const slow = b.waits.splice(0).find(w => w.name === 'reports'); b.T.admMenuLoad(); b.land('reports', reps('newest')); await tick(5);
+  slow.no(new Error('offline')); await tick(5); assert.deepEqual(b.T.ADM.d.reports.map(r => r.id), ['newest']);
+  /* in the order they were asked, both are shown */
+  b.waits.length = 0; b.T.admMenuLoad(); b.T.admMenuLoad(); const [one, two] = b.waits.splice(0).filter(w => w.name === 'reports');
+  one.ok(reps('a')); await tick(5); assert.equal(b.T.ADM.d.reports[0].id, 'a'); two.ok(reps('b')); await tick(5); assert.equal(b.T.ADM.d.reports[0].id, 'b');
+});
+test('a ticket closed while the figures still come in leaves the page at once', async () => {
+  const b = overviewBox(); b.S.view = 'admin-reports'; b.T.admLoad(true);
+  b.land('reports', reps('r1', 'r2')); await tick(80); assert.equal(b.T.ADM.d.reports.length, 2); assert.equal(b.T.ADM.busy, true);
+  const n = b.waits.length; b.T.admLoad(true);   /* what every staff action ends with */
+  assert.deepEqual(b.waits.slice(n).map(w => w.name).sort(), ['bans', 'reports', 'support?st', 'support?w'], 'the queues again, not every count');
+  b.land('reports', reps('r2')); await tick(80); assert.deepEqual(b.draws.at(-1).reports.map(r => r.id), ['r2']);
+  const bans = b.waits.filter(w => w.name === 'bans'); bans[1].ok(reps('x', 'y')); await tick(5);
+  await allLand(b); assert.equal(b.T.ADM.busy, false); assert.equal(b.T.ADM.d.bans.length, 2, 'the load’s own bans were asked for first, and came last');
+  /* drawing a page while it loads asks for nothing more */
+  const c = overviewBox(); c.T.admLoad(true); const m = c.waits.length; c.T.admLoad(false); assert.equal(c.waits.length, m);
+});
 /* ── the bug desk ── */
 test('the staff notes are read thirty reports at a time, each world’s from its own database', async () => {
   const reads = [], fs = name => ({ name, collection: c => ({ where: (f, op, ids) => ({ get: async () => { reads.push([name, c, op, ids.length]); return { docs: ids.filter(i => !/9$/.test(i)).map(i => ({ id: i, data: () => ({ owner: name + i }) })) }; } }) }) });
