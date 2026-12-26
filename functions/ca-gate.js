@@ -76,8 +76,9 @@ const each = f => Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k =
    upgrades of a design's sections (functions/ca-section.js, #815), a nation's own Military Power and who may attack
    whom (functions/ca-power.js, #839), an order for units placed or called off (functions/ca-order.js, #819), battalions
    refitted at their base, a refit called off and Keep current (functions/ca-refit.js, #821), and a casus belli
-   sent, looked at by its two nations (functions/ca-casus.js, #840, #841) and answered (functions/ca-casus-settle.js, #842) */
-const OPS_OF = { ca1: ['caResolve', 'caBase', 'caBaseUp', 'caBld', 'caDivNew', 'caDivMove', 'caDivDisband', 'caReadyUp', 'caBaseMove', 'caCmdUp', 'caMarch', 'caMarchBack', 'caOdds', 'caSpy', 'caPhase', 'caPhaseFin', 'caSection', 'caPower', 'caOrder', 'caOrderOff', 'caRefit', 'caRefitOff', 'caRefitKeep', 'caCasus', 'caCasusAns', 'caCasusSee'] };
+   sent, looked at by its two nations (functions/ca-casus.js, #840, #841) and answered (functions/ca-casus-settle.js, #842), and a
+   fallen base's ruin raised again (functions/ca-siege.js, #832) */
+const OPS_OF = { ca1: ['caResolve', 'caBase', 'caBaseUp', 'caBld', 'caDivNew', 'caDivMove', 'caDivDisband', 'caReadyUp', 'caBaseMove', 'caCmdUp', 'caMarch', 'caMarchBack', 'caOdds', 'caSpy', 'caPhase', 'caPhaseFin', 'caSection', 'caPower', 'caOrder', 'caOrderOff', 'caRefit', 'caRefitOff', 'caRefitKeep', 'caCasus', 'caCasusAns', 'caCasusSee', 'caRebuild'] };
 export const CA_OPS = each(k => OPS_OF[k] || []);
 /* the fields by part: the price set aside for a military base's founding (n.cbe, #797) and for a design phase or a
    section upgrade (n.cde, #814 and #815), an order's (n.coe) and the orders called off whose materials are back in the

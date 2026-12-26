@@ -82,6 +82,22 @@ test('and a save that lands takes up its revision, as before', async () => {
   assert.equal(P.c.saveFailed, false);
 });
 
+test('the second try after a failure carries the population of its own moment, not of the first (a computer asleep in between)', async () => {
+  const P = page(), at = [], took = [];
+  let clock = 5000;
+  P.c.Date = { now: () => clock };
+  P.c.popFresh = (n, now) => { n.popAt = now; at.push(now); return n; };
+  const set = P.c.S.db.doc().set; P.c.S.db.doc = () => ({ set: d => { took.push(d.popAt); return set(d); } });
+  const going = P.c.writeRemote();
+  clock += 11 * 3600000;
+  await P.answer(0, 'unavailable');
+  await P.answer(1, null, { rev: 5 });
+  await going;
+  assert.deepEqual(took, [5000, 5000 + 11 * 3600000]);
+  assert.equal(P.c.S.nation._rev, 5);
+  assert.equal(P.c.S.nation.popAt, undefined, 'the nation in the page is left as it is');
+});
+
 test('reviseOwn counts each revision it sets', () => {
   const line = src.slice(src.indexOf('window.__edictum.reviseOwn=rev=>'), src.indexOf('\n', src.indexOf('window.__edictum.reviseOwn=rev=>')));
   assert.match(line, /return;ownRevSet\+\+;S\.nation\._rev=rev;/);

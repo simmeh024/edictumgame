@@ -1552,6 +1552,48 @@
       "label": "Days a war begun without a casus belli counts against its attacker's reputation; nothing while unset",
       "issue": 843
     },
+    "siege.hours": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 0.01,
+      "max": 72,
+      "len": [5, 5],
+      "rising": true,
+      "unit": "hours",
+      "def": [2, 4, 6, 9, 12],
+      "label": "Hours of the region's own time a military base is besieged before the final storm, by its level",
+      "issue": 832
+    },
+    "siege.fort": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 0,
+      "max": 1,
+      "len": [5, 5],
+      "rising": true,
+      "unit": "ratio",
+      "label": "What a military base adds to the defence of its own hex (ground bucket), by its level; nothing while unset",
+      "issue": 832
+    },
+    "siege.rest": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 72,
+      "unit": "hours",
+      "label": "Hours the survivors of a fallen base's last stand get no readiness back; none while unset",
+      "issue": 832
+    },
+    "siege.rebuild": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0.05,
+      "max": 1,
+      "unit": "ratio",
+      "def": 0.5,
+      "label": "What raising a fallen base's ruin costs, as a share of the price of a new base",
+      "issue": 832
+    },
     "spy.week": {
       "part": "ca1",
       "type": "int",

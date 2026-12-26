@@ -446,6 +446,10 @@
      of calling it another device's. null: a server from before this, or one that sends the page back to its own
      transaction (save_v1); this page then saves that way until it reloads. */
   var SAVE_AGAIN_MS = 1500;
+  /* a save this old is not asked again as it stands: a computer that slept with it on its way would land the population
+     of hours ago, after which the server refused every save of a young nation for hours (25 Dec 2026). The game sends it
+     anew, its population brought up to the moment (writeRemote, popFresh). */
+  var SAVE_STALE_MS = 60000;
   /* A lighter save, once the server has said it takes one (up: 1 in a save's answer; functions/civic.js): the text
      deflated (raw deflate, base64: jz, xz, oz), and for a private half unchanged since this page's last save landed,
      only the fingerprint of its text (SHA-256: xh, oh), the server keeping what it has. A large nation's save was 450 KB
@@ -494,7 +498,7 @@
       }
       return Object.assign({}, base, { record: rec }, parts);
     }
-    var light = !!A.saveUp, again = false, req = await build(false);
+    var made = Date.now(), light = !!A.saveUp, again = false, req = await build(false);
     for (var i = 0; ; i++) {
       try {
         var r = await call('civic', req);
@@ -513,7 +517,7 @@
         /* no answer: the save may have landed, so it is asked once more, under the same name. Not while the page is
            switching accounts (frozen: doSwitch puts the guest back itself, twice, and the game's own saves hang until it
            is done, so a longer wait there left the next one hanging) */
-        if (i === 0 && e && e.code === 'unavailable' && !A.frozen) { await new Promise(function (res) { setTimeout(res, SAVE_AGAIN_MS); }); continue; }
+        if (i === 0 && e && e.code === 'unavailable' && !A.frozen && Date.now() - made < SAVE_STALE_MS) { await new Promise(function (res) { setTimeout(res, SAVE_AGAIN_MS); }); continue; }
         /* refused as the rules refused (one save a second): retried tries once more, without the space record */
         if (e && e.firebaseCode === 'permission-denied') e.code = 'permission-denied';
         A.savePath = 'server';

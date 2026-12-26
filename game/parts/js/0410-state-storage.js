@@ -475,7 +475,7 @@ function apwSet(n){
 async function writeRemote(){
   if(OBS||PV||tabPassive||!S.nation)return;
   apwSet(S.nation);
-  const ref=S.db.doc('nations/'+S.uid),sent=popFresh(clone(S.nation),Date.now()),sentC=commitNo,sentRev=ownRevSet;
+  const ref=S.db.doc('nations/'+S.uid),sent=clone(S.nation),sentC=commitNo,sentRev=ownRevSet;
   /* the revision this save was made from was set anew while it was on its way (reviseOwn: a switch that failed after
      the guest's region copy went). Its answer says nothing about the nation, and it is never sent again: the record it
      was made from is gone, so the server takes it for another device's save (save_conflict), and the game for a nation
@@ -489,7 +489,8 @@ async function writeRemote(){
     if(result&&Number.isSafeInteger(result.rev)&&S.nation&&saveRev(S.nation)===saveRev(sent)){S.nation._rev=result.rev;S.nation.bv=SAVE_BV;S.nation._dirty=remoteDirty;saveLocal(S.nation);}
     /* a new nation's chat, refused until its first save was in, asks again at once (rgcLanded, chat load speed) */
     try{rgcLanded();}catch(e){}};
-  const send=async()=>{const p=ref.set(sent);p.then(landed,()=>{});
+  /* each time it goes, the population of that moment: the first try may have ended with the computer asleep, hours ago */
+  const send=async()=>{const p=ref.set(popFresh(sent,Date.now()));p.then(landed,()=>{});
     const result=await saveWithin(p,SAVE_LIMIT);saveChecked=true;saveFailed=false;saveError='';saveStreak=0;saveBusy=false;
     /* Actions made while this write was in flight are based on it too. Advance their revision without
        replacing those actions with the older object just sent. */
