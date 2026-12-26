@@ -73,7 +73,7 @@ import { jvLive } from './venture-rules.js';
 import { caParts, caRegionOf } from './ca-gate.js';
 import { caCfgLoad, caCfgGet } from './ca-config.js';
 import { num, warOf, shielded, conqCapOf, CONQ_WIN } from './war-rules.js';
-import { rdModsOf } from './ca-ready.js';
+import { rdModsOf } from './ca-ready-mods.js';
 import { RD_KEYS, rdFast, rdMax, rdNow, rdOf, rdStep } from './ca-ready-core.js';
 import { GROUND_MAX, MARCH_WHY, groundChange, groundOwners, MARCH_HOLD, marchAt, marchCfg, marchCheck, marchHolds, marchHome, marchPace, marchRefund, marchRules, marchShare, marchTimes, marchSea } from './ca-march-core.js';
 import { MARCH_COL, MARCH_DUE_WHY, NATION_FIELDS, savedOf } from './ca-march-due.js';

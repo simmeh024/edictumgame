@@ -18,7 +18,8 @@ divisions on the World map (see "On the map"). The rest comes with the parts aft
 |---|---|
 | Picking a division for a hex, with its travel time and its odds | #826 (1d-02), in [ca-odds.md](ca-odds.md) |
 | Fuel, ammunition and cut supply lines | part 2 |
-| The battle popup, and while you were away | #834, #835 |
+| The battle pop-up | #834, in [ca-battle-report.md](ca-battle-report.md) |
+| While you were away | #835 |
 | A hostile march on the map, for the nation it is coming to | #859 (part 1f) |
 | A march on the map of a defence pact | #885 |
 | Friendly land and granted passage | #925 (1d-15) |
@@ -264,8 +265,8 @@ fight it exactly once.
 
 **On a base's hex** the base adds its own defence (`siege.fort`), and an attack that wins begins a siege: [ca-sieges.md](ca-sieges.md).
 
-**Left for later:** the popup and the report of battles while away
-(#834, #835); the Defence Plan's standing orders, Hold and Fall back (#860), and the post bonus (part 1f); the Home Guard
+**Left for later:** the report of battles while away
+(#835); the Defence Plan's standing orders, Hold and Fall back (#860), and the post bonus (part 1f); the Home Guard
 layer on the map (#856).
 
 ## Holding the hex
