@@ -80,7 +80,8 @@ const ADM_NAV=[
     ['admin-efo','Frontier Orchestrator']]},
   {g:'publish',l:'Publishing',items:[
     ['admin-news','Development news'],
-    ['admin-edicts','All edicts']]},
+    ['admin-edicts','All edicts'],
+    ['admin-srvpages','Pages on the server']]},
   {g:'health',l:'Health',items:[
     ['admin-deploy','Deployment Operations',null,'','m'],
     ['admin-health','Save health']]},
@@ -126,6 +127,7 @@ const ADM_NAV_WORDS={
   'admin-efo':'frontier orchestrator new land map expansion',
   'admin-news':'news development devnews posts announcements write',
   'admin-edicts':'edicts issues all edicts',
+  'admin-srvpages':'pages server kept packs versions switch upload research furthest nations',
   'admin-deploy':'deployment deploy deploys release train trains pipeline github actions hotfix rollback version build ci edr',
   'admin-health':'save health saves errors sync',
   'admin-audit':'audit log history actions staff who did',
