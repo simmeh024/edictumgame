@@ -289,6 +289,9 @@ export async function googlePopup(p, clickSelector, email) {
   }
   await pop.waitForEvent('close', { timeout: 10000 }).catch(() => {});
 }
+/* the battle pop-up (#834) opens by itself when a battle is over: closed whenever it stands in the way of a click, for a suite
+   in which battles are fought but that is about something else (the pop-up's own is test/ca-popup-e2e.mjs) */
+export const pastBattles = p => p.addLocatorHandler(p.locator('#crp-dlg'), async () => { await p.keyboard.press('Escape'); });
 /* a notice can come down over a button just as it is clicked (a medal from the museum over the account button, seen in
    the core suite on 13 Nov 2026; a museum piece or a prestige rank over the board's Post reply, 19 Nov 2026), and a
    notice stays while the pointer is on it, the next one waiting behind it, so the click would wait for good: close the

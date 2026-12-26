@@ -200,7 +200,8 @@ export function attackOn({ units, where, sea = false, mountainTroops = false, ou
    attack very little, whoever wins. carry: what each division still owes from its last battle ({att, def: {div}}, lc on
    its record); lc: what it owes after this one. xp: the experience each side's battalions gain.
    → {p, roll, win, att, def, who: {div, dug, hg, out} or null, gp: the Home Guard's odds against the attack (null without one),
-      units: {att, def}, rate: {att, def}, lost: {att, def}, lc: {att, def}, xp: {att, def}} */
+      units: {att, def}, rate: {att, def}, lost: {att, def}, lc: {att, def}, xp: {att, def}, sides, terrain: the formula's own
+      working of both sides and of the ground (functions/ca-battle.js battle), for the report (#834)} */
 export function fightOut({ A, D, div, cands, guard, where, sea, mountainTroops, out = false, surprise = 0, fort = 0, C, roll, carry = {} }) {
   const au = A && plain(A.divs) && plain(A.divs[div]) ? A.divs[div].units : [];
   const fight = attackOn({ units: au, where, sea, mountainTroops, out, surprise, fort, C });
@@ -218,7 +219,7 @@ export function fightOut({ A, D, div, cands, guard, where, sea, mountainTroops, 
   const rate = best ? lossRates(C.loss, r.p, win, hg) : { att: 0, def: 0 };
   const la = lossesOf(au, rate.att, { vals: C.vals, div, lc: carry.att, keep: win }), ld = lossesOf(dd ? best.units : [], rate.def, { vals: C.vals, div: dd, lc: dd && carry.def ? carry.def[dd] : undefined, keep: !win });
   return {
-    p: r.p, roll, win, att: r.att, def: r.def, who: best ? best.who : null, gp: gr ? gr.p : null,
+    p: r.p, roll, win, att: r.att, def: r.def, sides: r.sides, terrain: r.terrain, who: best ? best.who : null, gp: gr ? gr.p : null,
     units: { att: au, def: best ? best.units : [] },
     rate, lost: { att: la.lost, def: ld.lost }, lc: { att: la.lc, def: ld.lc },
     xp: { att: best ? xpGain(C.loss, r.p, win, hg) : 0, def: dd ? xpGain(C.loss, 1 - r.p, !win) : 0 },

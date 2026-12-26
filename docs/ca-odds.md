@@ -131,4 +131,4 @@ army number change. It listens to nothing new.
 
 ## Left for later
 
-Air wings, fleets and allies in the support bucket; the report of a battle (#834, #835); the planned way drawn on the map before it is sent.
+Air wings, fleets and allies in the support bucket; the report of battles while away (#835); the planned way drawn on the map before it is sent.

@@ -11,7 +11,7 @@
    G is what the game lends this file (LZ_API.cadivs, game/parts/js/2026-12-19-ca-divisions.js). */
 (window.EdictumLazy || (window.EdictumLazy = {})).cadivs = function (G) {
   'use strict';
-  const { S, CDV, CAB, CAB_LV, esc, render, toast, caCfg, cabMine, cabActs, cabPaid, cabLack, cabCost, fmtWait, pol, maxReady, READY_BASE, RESERVE_READY, rsFxN, regMs, lzMod, CMR, MAP, placePhrase, cmrDue } = G;
+  const { S, CDV, CAB, CAB_LV, esc, render, toast, caCfg, cabMine, cabActs, cabPaid, cabLack, cabCost, fmtWait, pol, maxReady, READY_BASE, RESERVE_READY, rsFxN, regMs, lzMod, CMR, CRP, MAP, placePhrase, cmrDue } = G;
   const K = () => lzMod('cadivcore');
   /* the readiness rules (#802; game/lazy/careadycore.js, written from functions/ca-ready-core.js) */
   const R = () => lzMod('careadycore');
@@ -200,7 +200,7 @@
     let h = supplyHTML(d, m);
     if (d.mr) {
       h = `<p class="cdv-where"><b>In the field</b> <span>${esc(whereText(d, m, now))}</span></p>`
-        + (m && m.bt && Number.isInteger(m.lu) ? `<p class="cdv-cost"><b>Last battle</b> <span>${esc(battleText(m))}</span></p>` : '') + h;
+        + (m && m.bt && Number.isInteger(m.lu) ? `<p class="cdv-cost"><b>Last battle</b> <span>${esc(battleText(m))}</span>${CRP && (CRP.all || []).some(r => r.id === m.bt) ? ` <button type="button" class="linkish small" data-crp="see" data-id="${esc(m.bt)}">See the battle</button>` : ''}</p>` : '') + h;
       if (m && m.st !== 'back' && !(m.st === 'go' && m.end <= now) && cabActs()) h += CDV.ui.home === d.id
         ? `<p class="cdv-ask">${m.hd ? `It gives up ${m.sg ? 'its part in the siege' : 'the hex it holds'} and goes` : 'It goes'} the whole way back to ${baseOf(d) ? 'its base' : 'the capital'}. <button type="button" class="btn small" data-cdv="home-go" data-id="${esc(d.id)}"${CDV.busy ? ' disabled' : ''}>Order the ${esc(K().divName(d))} home</button> <button type="button" class="btn ghost small" data-cdv="cancel">Leave it there</button></p>`
         : `<p class="cdv-home"><button type="button" class="btn small" data-cdv="home" data-id="${esc(d.id)}"${CDV.busy ? ' disabled' : ''}>Order home</button></p>`;

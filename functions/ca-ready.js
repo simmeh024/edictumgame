@@ -27,10 +27,9 @@ import { ruinPays } from './ca-siege-core.js';
 import { basePaid, BASE_ESC } from './ca-bases.js';
 import { regionMs } from './forbidden.js';
 import { nationText } from './nationtext.js';
-import { milReady } from './war-rules.js';
-import { rsWar } from './research-rules.js';
+import { rdModsOf } from './ca-ready-mods.js';
 import { cmdOf, cmdTrain } from './ca-cmd-core.js';
-import { RD_KEYS, RD_PAYS_MAX, RD_ROMAN, RD_WHY, rdFast, rdInput, rdMax, rdMods, rdOf, rdPays, rdPrice, rdRaise, rdStep, rdWhy } from './ca-ready-core.js';
+import { RD_KEYS, RD_PAYS_MAX, RD_ROMAN, RD_WHY, rdFast, rdInput, rdMax, rdOf, rdPays, rdPrice, rdRaise, rdStep, rdWhy } from './ca-ready-core.js';
 
 export const RD_OP = 'caReadyUp';
 export const RD_OPS = Object.freeze([RD_OP]);
@@ -38,23 +37,12 @@ export const isReadyOp = op => RD_OPS.includes(op);
 /* the fields of nations/{uid} read: the region, and the saved record (the payment, the policies and research) */
 const NATION_FIELDS = ['reg', 'j', 'z'];
 
+export { rdModsOf };
 const uidOk = uid => typeof uid === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(uid);
 const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const refuse = (code, extra = {}) => new HttpsError(code === 'ca_rd_bad' ? 'invalid-argument' : 'failed-precondition', RD_WHY[code] || 'That cannot be done.', { code, ...extra });
 function savedOf(snap) {
   try { const t = snap.exists ? nationText(snap) : null, n = t ? JSON.parse(t) : null; return plain(n) ? n : {}; } catch { return {}; }
-}
-
-/* what a nation's saved record gives every division (rdMods): the Army Reserve and Rapid Mobilisation policies, the
-   research that brings readiness back sooner (rsWar rcut), and the "+3 bonus": any readiness today's pool holds beyond
-   its base and the Army Reserve (milReady extra: an Arsenal, veterans in the reserve, research that holds more). The game
-   reads the same from the nation it shows (game/lazy/cadivs.js) */
-export function rdModsOf(rec, now = Date.now()) {
-  const n = plain(rec) ? rec : {}, pol = plain(n.policies) ? n.policies : {};
-  let extra = 0, cut = 0;
-  try { extra = milReady(n, now).extra || 0; } catch { extra = 0; }
-  try { cut = rsWar(n).rcut || 0; } catch { cut = 0; }
-  return rdMods({ reserve: !!pol.reservists, rapid: !!pol.rapidMobilisation, extra: extra > 0, cut });
 }
 
 /* civic({op: 'caReadyUp', rv, d, pay}): a division raised a readiness grade (above). auth is the caller's (a test

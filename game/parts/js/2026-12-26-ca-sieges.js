@@ -9,8 +9,8 @@
      - the ruins: on the Cities page under the bases, and on the map's panel at their hex, with Rebuild (civic op caRebuild,
        functions/ca-siege.js): a founding on the ruin's hex under its old name, for a share of a new base's price;
      - when a siege is due, the server is asked for it at once (op caResolve), as for a march.
-   The divisions a fallen base left with no base are on the divisions section (game/lazy/cadivs.js). The pop-up, the push
-   message and the letter are #834's.
+   The divisions a fallen base left with no base are on the divisions section (game/lazy/cadivs.js). A final storm's
+   pop-up is the battles' own (2026-12-26-ca-battle-popup.js); the push message and the letter are not here yet.
    Dark: only where Citadel Ares 1 is on (caHere('ca1')): the Forbidden Reach while the switch is off. */
 const CBG={asked:0,t:0};
 /* the nation's bases under siege; the sieges its own divisions stand in, one a base: {c, nm, end, t}; its ruins, latest first */

@@ -12,7 +12,7 @@
 // test/ca-send.test.mjs's.
 //   npm run test:ca-send
 import { readFileSync } from 'node:fs';
-import { player, open, ready, found, until, check, finish, setClaims, clearEmulators, settle, establish, sleep, fieldsText, OUT, FS_HOST, PROJECT } from './lib.mjs';
+import { player, open, ready, found, until, check, finish, setClaims, clearEmulators, settle, establish, pastBattles, sleep, fieldsText, OUT, FS_HOST, PROJECT } from './lib.mjs';
 import { OUT as WALL } from '../tools/forbidden-rules.mjs';
 import { STAND_IN } from '../tools/ca-balance.mjs';
 import { ledgerNext, ledgerEmpty } from '../functions/ca-ledger.js';
@@ -50,7 +50,7 @@ async function press(p, sel) {
 }
 
 /* ── 1. an admin, who sets the battle's numbers in the portal, and their own test nation in the Reach ── */
-const O = await player('owner');
+const O = await player('owner'); await pastBattles(O);
 const uidO = await open(O); await found(O, 'Ownerland');
 await setClaims(uidO, { admin: true, dc: 'e2e-owner', dcn: 'Owner' }); await O.reload(); await ready(O);
 await until(() => O.evaluate(() => G.S.isOwner === true), 15000);
