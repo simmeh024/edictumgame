@@ -138,13 +138,13 @@ test('what is due is resolved region by region, earliest first; what is not due 
   assert.deepEqual(db.store.get('resTest/m1'), { by: 'tick', reg: 'meridian' }, 'run by the tick');
   assert.equal(db.store.get('caRes/meridian/log/1').by, 'tick');
   assert.deepEqual(db.store.get('caRes/greywater/log/1').ev.map(x => [x.id, x.ok]), [['g1', true], ['gWarn', false]], 'in order of arrival');
-  /* a default kind with no handler yet (a siege's comes with 1d-08): its event is dropped and named, and none stays */
+  /* a default kind with no handler yet (a warning's comes with 1d-02): its event is dropped and named, and none stays */
   caForget();
-  const db2 = fakeDb({ [CA_DOC]: ON, ...Object.fromEntries([ev('a', 'meridian', NOW - 1, 'siege')]) });
+  const db2 = fakeDb({ [CA_DOC]: ON, ...Object.fromEntries([ev('a', 'meridian', NOW - 1, 'warn')]) });
   const r2 = await T.resTick(db2, { now: NOW });
   assert.deepEqual(r2.regions, { meridian: { n: 1, runs: 1, refused: 1 } });
-  assert.equal(db2.store.get('caRes/meridian/log/1').ev[0].why, 'no handler for siege');
-  assert.equal(RES_KINDS.siege.run, undefined, 'if a handler is added, this check moves with it');
+  assert.equal(db2.store.get('caRes/meridian/log/1').ev[0].why, 'no handler for warn');
+  assert.equal(RES_KINDS.warn.run, undefined, 'if a handler is added, this check moves with it');
 });
 
 test('the Forbidden Reach: its own region alone, no switches read; an event in the wrong database is left and named', async () => {

@@ -55,11 +55,11 @@ function part({ inReach = true, nation = { name: 'Testland', capital: 'Teston', 
   return { ctx, P: window.EDICTUM_PROBE.frScen(), calls, toasts, drawn, went, S };
 }
 
-test('the scenarios are the same in the server and the game, the three the issue asks for and the three of the casus belli (#840, #841, #842)', () => {
-  assert.deepEqual([...FR_SCEN_KEYS], ['war', 'siege', 'casus', 'casuswar', 'undecl', 'casusans', 'pact']);
+test('the scenarios are the same in the server and the game, the three the issue asks for and the three of the casus belli (#840, #841, #842), and the base siege (#832)', () => {
+  assert.deepEqual([...FR_SCEN_KEYS], ['war', 'siege', 'casus', 'casuswar', 'undecl', 'casusans', 'basesiege', 'pact']);
   const { P } = part();
   assert.deepEqual(J(P.FRS.map(s => s.k)), [...FR_SCEN_KEYS]);
-  assert.deepEqual(J(P.FRS.map(s => s.n)), ['Start a war with me', 'Besiege my capital', 'Send me a casus belli', 'Go to war with me while I was away', 'Declare war on me without a cause', 'Answer my casus belli', 'Offer me a pact']);
+  assert.deepEqual(J(P.FRS.map(s => s.n)), ['Start a war with me', 'Besiege my capital', 'Send me a casus belli', 'Go to war with me while I was away', 'Declare war on me without a cause', 'Answer my casus belli', 'Besiege and take a base', 'Offer me a pact']);
 });
 
 test('the server refuses every scenario outside the Reach, before it reads anything', async () => {
@@ -139,6 +139,14 @@ test('the press sends the scenario, the computer nation, the capital for a siege
   assert.equal(await C.P.frsRun('siege'), null);
   assert.deepEqual(C.calls, []);
   assert.equal(C.P.FRSC.msg.siege, 'Your capital is not on the map yet.');
+  /* a base siege: the hex the sieges' part finds on that nation's land (#832); none, and why, when there is no base to march from */
+  const B = part({ req: d => ({ ok: true, s: d.s, npc: d.npc, name: 'Zed', nm: 'Camp Ember', c: d.c, war: 'g1' }) });
+  B.ctx.hex = 4321; B.ctx.bases = [{ id: 'b1' }]; vm.runInContext('function cbgSceneHex(id){return hex;}function cabMine(){return bases;}', B.ctx);
+  B.P.FRSC.npc.basesiege = 'npc-forbidden-zed'; await B.P.frsRun('basesiege');
+  assert.deepEqual(B.calls, [{ op: 'frScenario', s: 'basesiege', npc: 'npc-forbidden-zed', c: 4321 }]);
+  assert.equal(B.P.FRSC.msg.basesiege, 'Your division besieges Camp Ember of Zed, which declared war first. The final storm comes in two minutes.');
+  B.ctx.hex = -1; assert.equal(await B.P.frsRun('basesiege'), null); assert.match(B.P.FRSC.msg.basesiege, /^Zed has no land for a base/);
+  B.ctx.bases = []; await B.P.frsRun('basesiege'); assert.match(B.P.FRSC.msg.basesiege, /^Found a military base first/); assert.equal(B.calls.length, 1);
 });
 
 test('the page, its menu entry and the banner’s button for a tester inside the Reach alone', async () => {
@@ -179,7 +187,7 @@ test('the page: a card for each scenario, the neighbours first, the treaty’s k
   const html = M.view();
   assert.match(html, /<h1 class="display">Scenarios<\/h1>/);
   assert.match(html, /acts on Testland alone, and on nothing outside the Forbidden Reach/);
-  assert.equal((html.match(/data-act="frs-run"/g) || []).length, 7);
+  assert.equal((html.match(/data-act="frs-run"/g) || []).length, 8);
   assert.match(html, /<optgroup label="Your neighbours"><option value="npc-forbidden-zed" selected>Zed \(at war with you\)<\/option><\/optgroup><optgroup label="The others"><option value="npc-forbidden-errata">Errata \(a pact binds you\)<\/option><\/optgroup>/);
   assert.equal((html.match(/data-frs-kind/g) || []).length, 1, 'the kind of treaty for the pact alone');
   assert.match(html, /<option value="drill">Joint military training<\/option>/);
@@ -198,7 +206,7 @@ test('the page: a card for each scenario, the neighbours first, the treaty’s k
   assert.deepEqual(went, ['diplomacy']);
   FRSC.busy = 'war';
   assert.match(M.view(), /Setting it up…/);
-  assert.equal((M.view().match(/data-act="frs-run" data-k="\w+" disabled/g) || []).length, 7, 'one press at a time');
+  assert.equal((M.view().match(/data-act="frs-run" data-k="\w+" disabled/g) || []).length, 8, 'one press at a time');
   assert.match(page({ warOk: false }).M.view(), /can fight back once it has 2 million people/);
 });
 

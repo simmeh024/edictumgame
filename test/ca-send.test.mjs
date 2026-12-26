@@ -38,14 +38,14 @@ const division = (n, s, more = {}) => ({ b: 'B1', n, at: 0, rd: { gr: 1, p: 3, t
 const DIVS = () => ({ D1: division(1, [slot('landship', 60, 2)]), D2: division(2, [slot('boltRifle', 30)]) });
 const head = divs => ledgerNext(ledgerEmpty(), Object.entries(Object.values(divs).flatMap(d => d.s).reduce((o, s) => ({ ...o, [s.m]: (o[s.m] || 0) + s.u[1] }), {})).map(([m, c]) => ({ k: 'build', m, mk: 1, c })), { now: T0, o: 'test' }).head;
 
-function game({ divs = DIVS(), marches = [], own = [0, 1, 2, 3, 4], theirs = [5, 6, 7], war = { war: true, direct: true, byMe: true }, title = 'standing', npc = false, ally = false, cap = '', safe = 0, foeRec = {}, vals = VALS, fail = null, hold = 0, spied = null } = {}) {
+function game({ divs = DIVS(), marches = [], own = [0, 1, 2, 3, 4], theirs = [5, 6, 7], war = { war: true, direct: true, byMe: true }, title = 'standing', npc = false, ally = false, cap = '', safe = 0, foeRec = {}, vals = VALS, fail = null, hold = 0, base = 7, spied = null } = {}) {
   const P = { now: T0 + 5 * MIN, sent: [], toasts: [], drawn: 0, asked: [] };
   const owner = new Int32Array(N).fill(-1); for (const i of own) owner[at(i)] = 0; for (const i of theirs) owner[at(i)] = 1;
   const enemy = { id: 'nB', n: { name: 'Brask', army: 1, ...foeRec }, me: false, npc, hid: false }, me = { id: 'nA', n: { name: 'Ardent' }, me: true, npc: false, hid: false };
   P.T = { owner, byId: { nA: 0, nB: 1 }, list: [me, enemy], isCap: new Uint8Array(N) };
   P.CDV = { army: { rv: 4, reg: REG, div: divs, rs: {} }, head: head(divs), ui: {}, msg: '', busy: false };
   P.CMR = { all: new Map(marches.map(m => [m.id, m])) };
-  P.CAB = { mine: [{ id: 'B1', c: BASE, lv: 1, nm: 'Fort Ardent' }], sum: new Map([['nB', { title, bases: [{ id: 'b1', hex: at(7), lv: 1, nm: 'Fort Brask' }] }]]) };
+  P.CAB = { mine: [{ id: 'B1', c: BASE, lv: 1, nm: 'Fort Ardent' }], sum: new Map([['nB', { title, bases: [{ id: 'b1', hex: at(base), lv: 1, nm: 'Fort Brask' }] }]]) };
   P.CSN = { q: new Map(), c: -1, div: '', part: '', mv: false, busy: '', msg: '', asked: 0 };
   P.S = { nation: { name: 'Ardent', wars: { nB: { t: T0 } }, policies: {} }, uid: 'nA', view: 'map', mode: 'world' };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -56,7 +56,7 @@ function game({ divs = DIVS(), marches = [], own = [0, 1, 2, 3, 4], theirs = [5,
   P.db = () => fakeDb({
     'nations/nA': { reg: REG, army: 1, j: JSON.stringify(P.S.nation) }, 'nations/nB': { reg: REG, army: 1, j: JSON.stringify(enemy.n) },
     'caLedger/nA': P.CDV.head, 'caForces/nA': P.CDV.army, 'caForces/nA/bas/B1': { reg: REG, c: BASE, lv: 1, at: 0 }, ...Object.fromEntries(marches.map(m => ['caForces/nA/mar/' + m.id, { ...m, reg: REG }])),
-    'caPublic/nB': { reg: REG, title, bases: [{ id: 'b1', hex: at(7), lv: 1, nm: 'Fort Brask' }] }, ...(spied ? { 'caForces/nA/spy/nB': { v: 1, reg: REG, f: spied } } : {}),
+    'caPublic/nB': { reg: REG, title, bases: [{ id: 'b1', hex: at(base), lv: 1, nm: 'Fort Brask' }] }, ...(spied ? { 'caForces/nA/spy/nB': { v: 1, reg: REG, f: spied } } : {}),
   });
   win.claude = { use: async () => ({ request: async q => {
     P.sent.push(JSON.parse(JSON.stringify(q)));
@@ -132,6 +132,15 @@ test('one opened: four buckets, both sides; every number a button that opens its
   /* a classified army, and land it took in war */
   const C = game({ foeRec: { vl: { c: ['mil'] } } }); await C.see(FOE1); C.press('div', { id: 'D1' }); C.press('part', { p: 'df' }); assert.match(C.txt(FOE1), /Its army is classified.*At best nobody that you know of: its army is classified/); assert.doesNotMatch(C.html(FOE1), /NaN|undefined|null/);
   const W = game({ foeRec: { conq: [{ c: FOE1, t: T0, d: 'nC' }] } }); await W.see(FOE1); W.press('div', { id: 'D1' }); W.press('part', { p: 'df' }); assert.match(W.txt(FOE1), /It took this hex in war.*At best nobody: Brask took this hex in war/);
+});
+
+test('a hex with a military base: winning besieges it, its own defence is in the odds and among the ground’s parts; a division with no base stays off the list (#832)', async () => {
+  const vals = { ...VALS, 'siege.fort': [0.1, 0.2, 0.3, 0.4, 0.5] }, P = game({ base: 5, vals }), N0 = game({ vals });
+  assert.match(await P.see(FOE1), /Its military base stands here: winning besieges it, and the land waits until the siege is over\./); assert.doesNotMatch(await N0.see(FOE1), /military base stands here/);
+  const odds = X => [...X.CSN.q.values()][0].r.d.D2.p; assert.ok(odds(P)[1] < odds(N0)[1], JSON.stringify([odds(P), odds(N0)]));
+  P.press('div', { id: 'D1' }); P.press('part', { p: 'dg' }); assert.match(P.txt(FOE1), /It has a military base on this hex: \+10% for whoever defends it\. At worst a division got there first and dug in: \+30%/); assert.match(P.txt(FOE1), /Ground none \+10% to \+40%/);
+  assert.doesNotMatch(P.html(FOE1), /NaN|undefined|null/);
+  const divs = DIVS(); divs.D1.b = ''; assert.deepEqual(J(game({ divs }).m.choices(P.T, FOE1, 'nB').rows.map(x => x.id)), ['D2']);
 });
 
 test('the order: the route and the enemy hexes are sent, the army record follows, and a refusal is said', async () => {

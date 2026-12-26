@@ -33,6 +33,7 @@ import { caOn, caParts } from './ca-gate.js';
 import { BASE_UP_DUE } from './ca-base-levels.js';
 import { BLD_UP_DUE } from './ca-base-bld.js';
 import { MARCH_ARRIVE_DUE, MARCH_GROUND_DUE } from './ca-march-due.js';
+import { SIEGE_DUE } from './ca-siege-due.js';
 import { PHASE_UP_DUE } from './ca-phase.js';
 import { powerTitles } from './ca-power.js';
 import { ORDER_UP_DUE } from './ca-order.js';
@@ -51,7 +52,7 @@ export const DUE_INDEX = Object.freeze({ collectionGroup: CA_DUE, queryScope: 'C
 /* the kinds of due event. Their handlers come with their features: a kind with none yet cannot be added (dueAdd) */
 export const RES_KINDS = Object.freeze({
   arrive: MARCH_ARRIVE_DUE,                            /* 1d-01: a march arrives (functions/ca-march-due.js); 1d-04: its battle */
-  siege: Object.freeze({ n: 'a siege ends' }),         /* 1d-08 */
+  siege: SIEGE_DUE,                                    /* 1d-08: a base siege ends (functions/ca-siege-due.js) */
   warn: Object.freeze({ n: 'a warning' }),             /* 1d-02, 1d-03 */
   baseUp: BASE_UP_DUE,                                 /* 1b-03: a base's upgrade is done (functions/ca-base-levels.js) */
   bldUp: BLD_UP_DUE,                                   /* 1b-04: a base building is done (functions/ca-base-bld.js) */
