@@ -33,6 +33,7 @@ import { baseLevelOf, LEVEL_CFG } from './ca-base-levels.js';
 import { MODELS } from './ca-models.js';
 import { DIV_WHY, DIV_BRANCHES, divInput, layoutOf, layoutRecord, divForm, divMove, divDisband, divFit } from './ca-div-core.js';
 import { cmdNew, cmdNames } from './ca-cmd-core.js';
+import { homesIn } from './ca-siege-core.js';
 
 export const DIV_PART = 'ca1';
 export const DIV_OPS = Object.freeze(['caDivNew', 'caDivMove', 'caDivDisband']);
@@ -92,7 +93,8 @@ export async function caDivOp(db, auth, op, d, now = Date.now()) {
         next = divMove(was, req, lim);
         id = req.to.d !== undefined ? req.to.d : req.from.d !== undefined ? req.from.d : req.to.b;
       } else {
-        next = divDisband(was, req);
+        /* the room it leaves is for a division that has no base any more (#832) */
+        next = homesIn(divDisband(was, req), { lim }).L;
         id = req.d;
       }
     } catch (e) { throw asHttps(e); }

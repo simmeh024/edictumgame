@@ -23,6 +23,7 @@ import { caCfgLoad, caCfgGet } from './ca-config.js';
 import { ledgerLoad, ledgerSeal } from './ca-ledger.js';
 import { forcesGate, forcesRef, forcesSet } from './ca-forces.js';
 import { basePays } from './ca-base-levels.js';
+import { ruinPays } from './ca-siege-core.js';
 import { basePaid, BASE_ESC } from './ca-bases.js';
 import { regionMs } from './forbidden.js';
 import { nationText } from './nationtext.js';
@@ -83,7 +84,7 @@ export async function caReadyOp(db, auth, d, now = Date.now()) {
     const cur = rdOf(D), to = cur.gr + 1, price = rdPrice(cfg.vals, to);
     /* the price, set aside in the saved record by the page, once */
     const rec = savedOf(nat);
-    if (bases.some(b => basePays(b).includes(q.pay))) throw refuse('ca_rd_spent');
+    if (bases.some(b => basePays(b).includes(q.pay)) || ruinPays(army.ru).includes(q.pay)) throw refuse('ca_rd_spent');
     if (!basePaid(rec[BASE_ESC], q.pay, price)) throw refuse('ca_rd_unpaid', { price });
     /* the points it has now, at the grade it had and its base's speed (the region's own time: four times as fast in the
        Forbidden Reach), kept at the new grade */

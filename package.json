@@ -164,6 +164,7 @@
     "test:ca-send": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-send-e2e.mjs\"",
     "test:ca-spies": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-spies-e2e.mjs\"",
     "test:ca-hold": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-hold-e2e.mjs\"",
+    "test:ca-siege": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-siege-e2e.mjs\"",
     "test:ca-power": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-power-e2e.mjs\"",
     "test:ca-undeclared": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-undeclared-e2e.mjs\"",
     "test:ca-casus": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-casus-e2e.mjs\"",
