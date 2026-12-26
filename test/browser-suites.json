@@ -206,6 +206,7 @@
  {"suite":"currency-showcase","name":"Banknotes round four: series, sign, paper, secret, gallery, album, forgeries","script":"test:currency-showcase","secs":21},
  {"suite":"sacking-edicts","name":"Sacking edicts","script":"test:sacking-edicts","secs":40},
  {"suite":"council-page","name":"World Assembly Council page","script":"test:council-page","secs":33},
+ {"suite":"players-game","name":"The game as a player gets it: the file without the tests' windows, every page opened","script":"test:players-game","secs":45},
  {"suite":"lazy-regions-page","name":"Lazy regions: files only where shown, the World page's load","script":"test:lazy-regions-page","secs":8},
  {"suite":"city-sites","name":"City sites on the map and what a city would add","script":"test:city-sites","secs":13},
  {"suite":"city-names","name":"City names fitting the region and type of state","script":"test:city-names","secs":8},

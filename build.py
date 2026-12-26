@@ -51,6 +51,7 @@ import re
 import shutil
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 
@@ -229,7 +230,7 @@ def with_csp(page):
 EARLY_MS = 600
 
 
-def game_loader(scripts, wait_from=None, late=None):
+def game_loader(scripts, wait_from=None, late=None, tests=None):
     """An inline script that loads the game's scripts after the front page has painted: at the first frame it
     starts their downloads (preload), and once the fonts are in (at most 1.5 s) and one more frame is painted it
     adds them, in order (async=false). Compiling the game blocks the page for seconds on a phone, so the front
@@ -259,9 +260,12 @@ def game_loader(scripts, wait_from=None, late=None):
     (window.__edictum.early: the kept rivers and computer nations' laws from IndexedDB, the last visit's typefaces), or
     after EARLY_MS, while the ones before it (Firebase, the map, the story text) are added at once. A returning player's
     scripts all come from the browser's cache, so without the wait the game ran before those reads were in, made its
-    rivers again and laid its first page out again as the faces came."""
+    rivers again and laid its first page out again as the faces came.
+
+    tests, the address of the tests' copy of the game (players_game): it takes the place of wait_from where a browser test
+    set window.EDICTUM_PROBE before the page loaded, and nowhere else."""
     # the list stays a plain "var L=[[…]]," (test/startup-e2e.mjs reads it there); the filters come after it
-    return ('(function(){var L=%s,W=%s,d=document,E=window.__edictum,U={},X={},P,R;E.lateUrls=%s;L.forEach(function(x){if(x[2]==="@map")'
+    return ('(function(){var L=%s,W=%s,d=document,E=window.__edictum,U={},X={},P,R;%sE.lateUrls=%s;L.forEach(function(x){if(x[2]==="@map")'
             'U[x[0].split("/maps-")[1].split(".")[0]]=x[0];if(x[2]==="@regx")X[x[0].split("/regx-")[1].split(".")[0]]=x[0]});E.mapUrls=U;function ok(r){return !!U[r]||r==="forbidden"}'
             'function ss(k){try{return sessionStorage.getItem(k)}catch(e){return null}}'
             'function reg(){var o=ss("edictum.observe"),p=ss("edictum.pview"),h="meridian",l,n,r,m;'
@@ -289,6 +293,7 @@ def game_loader(scripts, wait_from=None, late=None):
             'var f=d.fonts&&d.fonts.ready?Promise.race([d.fonts.ready,new Promise(function(r){setTimeout(r,1500)})]):Promise.resolve();'
             'f.then(function(){frame(go)});setTimeout(go,3000);window.addEventListener("load",go)}})();'
             % (json.dumps([[x[0], bool(x[1])] + list(x[2:]) for x in scripts]), json.dumps(wait_from),
+               'if(typeof window.EDICTUM_PROBE==="function"){L.forEach(function(x){if(x[0]===W)x[0]=%s});W=%s}' % ((json.dumps(tests),) * 2) if tests else '',
                json.dumps(late or {}, sort_keys=True, separators=(',', ':')), EARLY_MS))
 
 
@@ -316,7 +321,8 @@ def service_worker(out, build, cache, core):
     deploy: the kill switch, a worker that deletes its caches and serves nothing), the files every player loads (core)
     and every file of the build it may cache (all), as addresses."""
     files = sorted('/' + os.path.relpath(os.path.join(d, f), out).replace(os.sep, '/') for d, _, fs in os.walk(out) for f in fs)
-    files = [u for u in files if SW_FIXED.match(u)]
+    # never the tests' copy of the game (players_game), which no player's page asks for
+    files = [u for u in files if SW_FIXED.match(u) and not u.startswith('/assets/game-test.')]
     missing = [u for u in core if u not in files]
     if missing:
         fail('the service worker\'s core files are not among those it may cache: %s' % ', '.join(missing))
@@ -556,6 +562,22 @@ def split_content(script):
     if r.returncode:
         fail('could not split the game content (run npm ci first):\n' + r.stderr.decode('utf-8', 'replace')[-2000:])
     return json.loads(r.stdout)
+
+
+def players_game(script):
+    """The game's finished script without the browser tests' windows into it (scripts/test-windows.mjs;
+    docs/game-source.md, "The players' file and the tests' file"): what a player downloads."""
+    try:
+        r = subprocess.run(['node', os.path.join(ROOT, 'scripts', 'test-windows.mjs')],
+                           input=script.encode('utf-8'), capture_output=True, cwd=ROOT)
+    except FileNotFoundError:
+        fail('Node.js is needed to take the test windows out of the game. Run npm ci first.')
+    if r.returncode:
+        fail('could not take the test windows out of the game:\n' + r.stderr.decode('utf-8', 'replace')[-2000:])
+    res = json.loads(r.stdout)
+    print('build.py: %d test windows and the %d functions only they use (%d KB as written) left out of the players\' game' % (
+        res['windows'], len(res['functions']), res['chars'] // 1024))
+    return res['code']
 
 
 def split_regions(script):
@@ -846,6 +868,7 @@ def main():
     code_script = code_script.replace("/*REGN_URL*/''", json.dumps(regn_url), 1)
     content_url = None
     late_urls = {}
+    tests_url = None
     if minify:
         parts = split_content(code_script)
         # the core texts (regions, computer nations) before the game; the edicts' text (content) and each story's letters
@@ -855,9 +878,13 @@ def main():
             if not re.match(r'^[a-z]+$', g):
                 fail('a text group the files cannot carry: %r' % g)
             late_urls[g] = hashed(out, 'content' if g == 'main' else 'story-' + g, 'js', esbuild(js, 'js', True))
-        js_url = hashed(out, 'game', 'js', esbuild(parts['code'], 'js', True))
+        # two files of the same script: the players', without the tests' windows, and the tests' with them, side by side
+        with ThreadPoolExecutor(2) as pool:
+            tests_js = pool.submit(esbuild, parts['code'], 'js', True)
+            js_url = hashed(out, 'game', 'js', esbuild(players_game(parts['code']), 'js', True))
+            tests_url = hashed(out, 'game-test', 'js', tests_js.result())
     else:
-        # A debug build keeps the original, unsplit source easy to inspect.
+        # A debug build keeps the original, unsplit source easy to inspect: one file, with the tests' windows.
         js_url = hashed(out, 'game', 'js', code_script)
     # every region's map in a file of its own, long-cached: it changes only when the generators or that region do. A page
     # loads its own region's before play (game_loader's '@map'), 6 to 8 KB of brotli where all 27 in one file were 161 KB.
@@ -945,7 +972,7 @@ def main():
                                                 [(u, True, '@regx') for u in regx_urls.values()] +
                                                 ([(content_url, True)] if content_url else []) +
                                                 [(u, False, lang) for lang, u in lang_urls.items()] +
-                                                [(js_url, True), (shim_url, False)], wait_from=js_url, late=late_urls),
+                                                [(js_url, True), (shim_url, False)], wait_from=js_url, late=late_urls, tests=tests_url),
         '</body>',
         '</html>',
         '',
