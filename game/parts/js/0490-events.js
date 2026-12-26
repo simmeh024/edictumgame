@@ -364,14 +364,16 @@ function admLoad(force){
   /* the first ones at once, then at most three times a second: drawing the page takes time from the answers still to come */
   let drawing=0,wait=50;
   const draw=()=>{if(!drawing)drawing=setTimeout(()=>{drawing=0;wait=350;if(ADM.busy&&ADM_PAGES.includes(S.view))render();},wait);};
-  const put=o=>{admPut(o);draw();},fig=(k,p)=>p.then(v=>put({[k]:v}));
+  const put=o=>{admPut(o);draw();};
+  /* one that never answers counts as failed after 25 seconds: it would leave the page refreshing, and Refresh dead, for good */
+  const inTime=(p,v)=>Promise.race([p,new Promise(ok=>setTimeout(()=>ok(v),25e3))]),fig=(k,p)=>inTime(p,null).then(v=>put({[k]:v}));
   Promise.all([
     fig('all',c('summaries')),fig('week',c('summaries',since(7*DAY))),fig('today',c('summaries',since(DAY))),fig('live',c('summaries',since(15*60000))),fig('space',c('space')),
     fig('help',admGetHelp()),fig('reports',admGetReports()),
     fig('bans',S.db.collection('bans').orderBy('t','desc').limit(200).get().then(qs=>qs.docs.map(d=>Object.assign({id:d.id},d.data())),()=>null)),
     fig('top',S.db.collection('summaries').orderBy('pop','desc').limit(10).get().then(qs=>qs.docs.map(d=>Object.assign({id:d.id},d.data())),()=>null)),
     /* active: the regions' counts, which count a holiday as activity; the plain count when one of them failed */
-    Promise.all([c('summaries',since(DORM_MS)),Promise.all(REGIONS.map(R=>Promise.all([sumActive(R.id,now-DORM_MS),c('summaries',[['reg','==',R.id],['t','>',now-DAY]]),c('boards/'+R.id+'/posts')])))])
+    Promise.all([inTime(c('summaries',since(DORM_MS)),null),Promise.all(REGIONS.map(R=>Promise.all([sumActive(R.id,now-DORM_MS),c('summaries',[['reg','==',R.id],['t','>',now-DAY]]),c('boards/'+R.id+'/posts')].map(p=>inTime(p,null)))))])
       .then(([active,regs])=>put({active:regs.every(r=>r[0]!=null)?regs.reduce((t,r)=>t+r[0],0):active,regs:REGIONS.map((R,i)=>({R,active:regs[i][0],today:regs[i][1],posts:regs[i][2]}))}))
   ]).then(()=>{
     if(ADM.d.all==null&&ADM.d.active==null)ADM.err='The figures could not be loaded. Try again in a moment.';

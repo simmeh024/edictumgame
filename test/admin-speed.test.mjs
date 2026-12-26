@@ -150,9 +150,11 @@ test('a fresh copy starts no count, a failed count leaves the old figures up, an
 
 /* ── the Overview ── */
 function overviewBox(store = {}) {
-  const waits = [], draws = [], box = { waits, draws, Date, JSON, Object, Number, Promise, Math, setTimeout, DAY, DORM_MS: 50 * DAY, REGIONS: [{ id: 'a' }, { id: 'b' }], ADM_PAGES: ['admin'], store,
+  const waits = [], draws = [], box = { waits, draws, Date, JSON, Object, Number, Promise, Math, DAY, DORM_MS: 50 * DAY, REGIONS: [{ id: 'a' }, { id: 'b' }], ADM_PAGES: ['admin'], store,
     localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; } }, portalRole: () => 'admin' };
-  const later = name => new Promise((ok, no) => waits.push({ name, ok, no })), q = c => { const o = { orderBy: () => o, limit: () => o, get: () => later(c) }; return o; };
+  /* the long wait is a tenth of a second when a test asks for it, and never keeps the tests from ending */
+  box.setTimeout = (f, ms) => { const t = setTimeout(f, ms > 1000 && box.hurry ? 100 : ms); if (ms > 1000 && !box.hurry) t.unref(); return t; };
+  const later = name => new Promise((ok, no) => waits.push({ name, ok, no })), q = c => { const o = { orderBy: () => o, limit: () => o, get: () => later(c === 'summaries' ? 'top' : c) }; return o; };
   box.S = { view: 'admin', db: { count: (p, w) => later(p + (w.length ? '?' + w.map(x => x[0]).join() : '')), collection: q } }; box.sumActive = r => later('active ' + r);
   vm.createContext(box);
   vm.runInContext(`const ADM={at:0,busy:false,err:'',d:null};const render=()=>draws.push(JSON.parse(JSON.stringify({...ADM.d,busy:ADM.busy})));${cut(game, "const ADM_KEPT='edictum.adm.figures'", '/*@lazy-view*/\nfunction adminView(')}this.T={ADM,admLoad,admKept,admMenuLoad};`, box);
@@ -160,7 +162,7 @@ function overviewBox(store = {}) {
   return box;
 }
 const docsOf = list => ({ docs: list.map(d => ({ id: d.id, data: () => d })) });
-async function allLand(b) { for (const w of b.waits.splice(0)) w.ok(/^(reports|bans)$/.test(w.name) ? docsOf([{ id: 'r1', name: 'Secretland', note: 'private' }]) : w.name === 'summaries' && b.top ? docsOf([]) : w.name.startsWith("active") ? 4 : 7); await tick(80); }
+async function allLand(b) { for (const w of b.waits.splice(0)) w.ok(/^(reports|bans|top)$/.test(w.name) ? docsOf([{ id: 'r1', name: 'Secretland', note: 'private' }]) : w.name.startsWith('active') ? 4 : 7); await tick(80); }
 test('the Overview shows each figure as it comes in, not when the slowest has answered', async () => {
   const b = overviewBox(); b.T.admLoad(true);
   assert.equal(b.T.ADM.busy, true); assert.equal(b.T.ADM.d, null, 'nothing to show yet, on a device that never opened it');
@@ -168,8 +170,6 @@ test('the Overview shows each figure as it comes in, not when the slowest has an
   assert.equal(b.draws.length, 1); assert.equal(b.draws[0].all, 590); assert.equal(b.draws[0].busy, true);
   assert.ok(!('reports' in b.draws[0]) && !('today' in b.draws[0]), 'the rest is still to come, which is not the same as failed');
   assert.deepEqual(b.draws[0].regs.map(r => r.active), [null, null]);
-  /* the last ten nations by size are read with a query of the same name */
-  b.waits.filter(w => w.name === 'summaries').forEach(w => { w.ok(docsOf([])); b.waits.splice(b.waits.indexOf(w), 1); });
   await allLand(b);
   const d = b.draws.at(-1); assert.equal(d.busy, false); assert.equal(d.active, 8, 'the two regions’ 4 each'); assert.equal(d.reports.length, 1); assert.equal(d.help, 0);
   assert.ok(b.draws.length <= 4, 'figures that land together are drawn together');
@@ -186,6 +186,14 @@ test('the next visit opens on the last figures, and one that could not be counte
   for (const bad of ['{', '{"at":0}', JSON.stringify({ at: NOW + DAY, all: 1 })]) { const x = overviewBox({ 'edictum.adm.figures': bad }); assert.equal(x.T.admKept(), null); }
 });
 
+test('a count that never answers fails after a while, and the page can be refreshed again', async () => {
+  const b = overviewBox(); b.hurry = true; b.T.admLoad(true);
+  const i = b.waits.findIndex(w => w.name === 'space'), j = b.waits.findIndex(w => w.name === 'active a'); b.waits = b.waits.filter((w, k) => k !== i && k !== j);
+  for (const w of b.waits) w.ok(/^(reports|bans|top)$/.test(w.name) ? docsOf([]) : 7);
+  await tick(20); assert.equal(b.T.ADM.busy, true); await tick(200);
+  assert.equal(b.T.ADM.busy, false); assert.equal(b.T.ADM.d.space, null); assert.equal(b.T.ADM.d.regs[0].active, null); assert.equal(b.T.ADM.d.regs[1].active, 7);
+  assert.equal(b.T.ADM.d.active, 7, 'the plain count when a region gave none'); assert.equal(b.T.ADM.d.all, 7);
+});
 test('on another page only the menu’s two figures are asked for, and the Overview still loads in full after it', async () => {
   const store = { 'edictum.adm.figures': JSON.stringify({ at: NOW - 1000, all: 580, help: 9, regs: {} }) }, b = overviewBox(store);
   b.S.view = 'admin-shop'; b.T.admMenuLoad();
