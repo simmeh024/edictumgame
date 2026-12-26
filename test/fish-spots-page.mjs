@@ -133,7 +133,7 @@ try {
   check('a site on that coast names the fishing ground and the whales', /fishing ground/.test(site) && /whales/.test(site) && /within reach of a Harbour/.test(site), site);
 
   /* the Help page */
-  check('How to play explains fishing grounds and whales', await S(page, () => { const H = window.__game.FS().help(); return !!H && /Fishing grounds and whales/.test(H.body(window.__game.S.nation)); }));
+  check('How to play explains fishing grounds and whales', await S(page, async () => { await window.EDICTUM_PROBE.lazy().lzLoad('help'); const H = window.__game.FS().help(); return !!H && /Fishing grounds and whales/.test(H.body(window.__game.S.nation)); }));
 
   /* the Cities page shows the Harbour's line */
   await setHarbour(d, { ug: 4 });

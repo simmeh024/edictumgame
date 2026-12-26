@@ -199,7 +199,8 @@ and, in a part's styles, `/*@lazy staff*/ … /*@lazy-end*/` around rules only t
   keeps a stand-in of the same name that draws the page from the file once it is in, and "Loading…" (`lzWait`) until
   then. A page marked so that something else in the game needs (or writes) fails the build, saying what.
 - **The file**, `assets/lazy-<name>.<hash>.js`: the moved statements as written, given the game's names they use as one
-  object read when it arrives (the lend, `LZ_API.<name>`, which the build writes at the end of the game); a name the
+  object read when it arrives (the lend, `LZ_API.<name>`, which the build writes just after `LZ_API` itself, since a page
+  that opens on `#help` is drawn before the script ends); a name the
   game assigns again as it runs is read through that object every time. Its styles go in with it, added to the page as
   it arrives. The build prints what moved: `build.py: lazy section staff: … statements …`.
 - **When it loads**: when a page draws one of its stand-ins, like any lazy page. The staff section also loads as soon as a
@@ -217,6 +218,21 @@ and, in a part's styles, `/*@lazy staff*/ … /*@lazy-end*/` around rules only t
   markers; the build checks that the markers are all it adds. Where a change goes (above) says when to opt out.
 
 Put `/*@lazy-view*/` on a line of its own: tests find a function by `\nfunction name(`.
+
+**How to play is such a section, `help`** (25 December 2026), and gathers itself. Its topics are added from some
+eighty places all over the parts (`HELP_EXT.push(…)`, `HELP_SUM.x=…`), so none of them is marked: the splitter knows the
+section by name (`GATHERS`), and a statement anywhere in the game that, as it starts, touches only the guide's own
+names goes into the guide's file with it, as do the functions only the guide uses. Write a topic as you always did,
+beside the feature it explains. Three things to know:
+
+- **A topic's text is a function that calls yours**: `body:n=>myHelp(n)`, not `body:myHelp`. Naming the function there
+  reads it as the game starts, and then it, the topic and the whole list stay in the game. The build's report lists such
+  statements (`stuck`), and `test/help-on-demand.test.mjs` fails on one, with its line.
+- **Code outside the guide that reads it waits for it**: `helpReady(then)` gives whether the guide is in, fetches it if
+  not, and calls `then` when it arrives. The "?" beside a page's title (`HELP_FOR`) and the game
+  words (`GLOSS`) stay in the game and need only the topic's title: `HELP_T.<key>='…'`, where it is not in `HELP_SECS`.
+- **The file is fetched** when How to play is opened, a link to a topic is followed, the game's search is opened, or a
+  chat shows a topic's card or `/help` is typed in it; an admin's Help queries that name a topic fetch it too.
 
 **A listener moves with no check**: nothing refers to it, so nothing keeps it. Keep a player's button out of a section:
 a handler that serves players and staff alike (Support's tickets, a link in a development post, the board's Reply as,

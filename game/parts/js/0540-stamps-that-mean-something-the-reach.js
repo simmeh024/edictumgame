@@ -881,7 +881,7 @@ function uxAfter(plan,rewardJump,focus){
   if(!plan&&!rewardJump&&focus?.id&&(!document.activeElement||document.activeElement===document.body)){const el=document.getElementById(focus.id);if(el){if(focus.tab!=null)el.setAttribute('tabindex',focus.tab);el.focus({preventScroll:true});}}
   if(!plan||rewardJump||rewardRoute(location.hash))return;const gen=++UXP.generation;UXP.restoring=true;
   requestAnimationFrame(()=>{if(gen!==UXP.generation||uxKey()!==route)return;UXP.restoring=false;
-    if(plan.explicit?.target){if(!uxJump(plan.explicit.target))window.scrollTo({top:0,left:0,behavior:'instant'});}else{if(plan.y>0){if(plan.h){cvHold(plan.h);cvStill();}else cvFull();}window.scrollTo({top:plan.y,left:0,behavior:'instant'});}uxCapture();});
+    if(plan.explicit?.target){if(!uxJump(plan.explicit.target)){helpLater(plan.explicit.target);window.scrollTo({top:0,left:0,behavior:'instant'});}}else{if(plan.y>0){if(plan.h){cvHold(plan.h);cvStill();}else cvFull();}window.scrollTo({top:plan.y,left:0,behavior:'instant'});}uxCapture();});
 }
 function uxHashView(hash){const m=/^visit\/([\w-]{1,60})$/.exec(hash);if(m){S.visit=m[1];return 'visit';}
   const nw=/^devnews\/([A-Za-z0-9]{20})$/.exec(hash);if(nw){NW.focus=nw[1];NW.oneErr='';return 'devnews';}

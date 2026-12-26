@@ -3,6 +3,8 @@
 /* Help: every system in plain words, with the game's own numbers */
 const HELP_SECS=[['start','Getting started'],['issues','Edicts'],['time','Time'],['pop','Population and growth'],['land','Land'],['cities','Cities and buildings'],['trade','Resources and trade'],['mig','Migration'],['nb','Neighbours and goodwill'],['war','War'],['alli','Alliances'],['spies','Spies'],['exp','Expeditions'],['games','The Meridian Games'],['navy','The navy'],['cab','Cabinet and succession'],['npc','Computer nations'],['world','Regions and moving'],['track','Keeping track']];
 const INTEL_FX={caught:'Your agent is arrested. Happiness falls, the arrest costs goodwill, and the next agent takes an hour longer to train.',nothing:'Nothing happens.',dossier:'You see their army, readiness, defence spending, alliance and military policies.',survey:'Their weakest border hex is marked: your attacks on it are 25% stronger for 6 hours.',theft:'Science +2 and military +1, once a day for each nation you spy on.',sabotage:'Their defences against you are 25% weaker for 2 hours.',informant:'Your attacks on them are 15% stronger for 6 hours, and you see their army.',master:'Their defences are 25% weaker for 3 hours, their weakest hex is marked, you see their army, and you gain a readiness point (one every 30 minutes at most, and none when your army is already fully ready).'};
+/*@lazy help*/
+/*@lazy-view*/
 function helpBody(n){
   const fp=k=>fmtPopShort(featureAt(k)),hrs=ms=>{const h=ms/3600e3;return h===1?'an hour':h+' hours';},mins=ms=>Math.round(ms/60000)+' minutes';
   const pace=freqLabel(n?n.freq:FREQ_DEF).toLowerCase();
@@ -134,6 +136,7 @@ function helpBody(n){
   /* the page itself (chapters, folding, search, links, glossary, "for you now"): helpPage, near the end of the script */
   return helpPage(n,body,SECS);
 }
+/*@lazy-end*/
 function helpView(){
   return `<header class="vh"><p class="eyebrow">Office of Public Information</p><h1>How to play</h1><p>Every part of ${REGION}, in plain words. The figures here are the ones the game uses.</p></header>
   ${supportBox()}
@@ -414,7 +417,12 @@ function vsAdd(k,f){f.vk=k;VISIT_SECTIONS.push(f);return f;}
      {t: ms, sec: 'front'|'politics'|'world'|'business'|'crime'|'society'|'sport'|'culture',
       h: 'headline, plain text', b: 'one or two sentences, plain text', who: [nation ids], w: importance 1..10, k: 'unique key'}
    HELP_EXT: [{k, t, body: n => HTML}]   extra sections in How to play */
-const EXT_PAGES=['dispatch','assembly','intel','passport'],DISPATCH_SOURCES=[],HELP_EXT=[];
+const EXT_PAGES=['dispatch','assembly','intel','passport'],DISPATCH_SOURCES=[];
+/* the guide's code and words are a file of their own (lazy section help, docs/game-source.md): every statement that adds
+   to HELP_EXT, HELP_CH or HELP_SUM as the game starts goes with it, from any part, unmarked */
+/*@lazy help*/
+const HELP_EXT=[];
+/*@lazy-end*/
 /* Round 10 map hooks
    MAP_LAYERS: [{stage, kinds?, draw: M => void}] drawn inside drawMap, each between g.save() and g.restore():
      'terrain' after the land is painted, before national colours; 'land' after national colours, relief and glyphs, before

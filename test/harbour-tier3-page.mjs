@@ -135,7 +135,7 @@ try {
   check('an Admiralty at gold III: hauls ×2, a navy (95 hexes by salvage ship), landings 70 and hostile ones 40', JSON.stringify(adm.ds) === '[200,95,true]' && adm.navy && adm.lnd[0] === 70 && adm.lnd[1] === 40 && adm.lnd[2] === true && adm.lnd[3] === 5, adm);
 
   /* the Help page */
-  const help = await S(() => { const P = window.__game.HB3(), h = P.HELP_EXT.find(x => x.k === 'deepsea'), l = P.HELP_EXT.find(x => x.k === 'landing'); return { ds: h ? h.body(window.__game.S.nation) : '', lnd: l ? l.body(window.__game.S.nation) : '', tier: P.tierHelp(), ks: P.HELP_EXT.map(x => x.k) }; });
+  const help = await S(async () => { await window.EDICTUM_PROBE.lazy().lzLoad('help'); const P = window.__game.HB3(), h = P.HELP_EXT.find(x => x.k === 'deepsea'), l = P.HELP_EXT.find(x => x.k === 'landing'); return { ds: h ? h.body(window.__game.S.nation) : '', lnd: l ? l.body(window.__game.S.nation) : '', tier: P.tierHelp(), ks: P.HELP_EXT.map(x => x.k) }; });
   check('Help: the trench, the Admiralty and tier III', /Tier III and the trench/.test(help.ds) && /An <b>Admiralty<\/b>, a Harbour’s tier III line/.test(help.lnd) && /the Sovereign Port, for .*5 gold bars/.test(help.tier), help.tier.slice(-500));
   check('no page errors', errors.length === 0, errors);
 } catch (e) {
