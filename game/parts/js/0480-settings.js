@@ -731,7 +731,7 @@ let rmbBusy=false,rmbLast=0;
    board: always while observing another region, and by choice on their own region's. The server checks the claim
    and does not pace the team. */
 function rmbTeamOk(){return !!S.isOwner&&!!S.db&&!S.banned&&(S.mode==='world'||!!OBS);}
-function rmbNationOk(){return S.mode==='world'&&!OBS&&!!S.nation&&civicRegistered();}
+function rmbNationOk(){return S.mode==='world'&&!OBS&&!!S.nation;}
 function rmbAsTeam(){return rmbTeamOk()&&(!rmbNationOk()||S.rmbAs==='team');}
 /* a message, or with reply set a reply to the message RGN.re (functions/board.js: one level deep, paced alike) */
 async function postRmb(reply){

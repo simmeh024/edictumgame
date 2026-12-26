@@ -18,7 +18,7 @@ const name = n => typeof n?.name === 'string' ? n.name.slice(0, 80) : 'A nation'
 async function post(db, who, d, check = eligibility) {
   const id = idArg(d.id), ref = db.doc('nationMarket/' + who.uid + '_' + id);
   return db.runTransaction(async tx => {
-    const e = await check(tx, who), now = Date.now(), current = await tx.get(ref), released = await tx.get(db.doc('marketReleases/' + who.uid + '_' + id));
+    const e = await check(tx, who, { linked: false }), now = Date.now(), current = await tx.get(ref), released = await tx.get(db.doc('marketReleases/' + who.uid + '_' + id));
     if (current.exists) {
       if (current.get('ownerGeneration') !== e.generation) refuse('market_owner', 'That offer belongs to an earlier nation.');
       return { ok: true, duplicate: true };
@@ -38,7 +38,7 @@ async function post(db, who, d, check = eligibility) {
 async function accept(db, who, d, check = eligibility) {
   const id = idArg(d.id), offerId = docArg(d.offer), ref = db.doc('nationMarket/' + offerId);
   return db.runTransaction(async tx => {
-    const e = await check(tx, who), now = Date.now(), s = await tx.get(ref), released = await tx.get(db.doc('marketReleases/' + who.uid + '_' + id));
+    const e = await check(tx, who, { linked: false }), now = Date.now(), s = await tx.get(ref), released = await tx.get(db.doc('marketReleases/' + who.uid + '_' + id));
     if (!s.exists) refuse('market_gone', 'That offer is no longer available.');
     const offer = s.data();
     if (offer.status === 'accepted' && offer.acceptedBy === who.uid && offer.acceptedReservation === id && offer.acceptedGeneration === e.generation) return { ok: true, duplicate: true };

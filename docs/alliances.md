@@ -21,8 +21,8 @@ for), `alp` (treasury pledges, which the server credits), `cta` (calls to arms a
 
 `alFound, alEdit, alInvite, alUninvite, alRequest, alCancel, alAnswer, alLeave, alRemove, alRole, alDonate, alBuild,
 alPost, alPostDel, alTally, alMigrate, alVote, alWear, alStudy`, the roles' `alGrant, alAsk, alAskNo, alPin, alPlan,
-alPlanJoin, alMotw, alRevels, alBack, alMerge, alMergeAnswer, alMergeVote` (and the relations: `alPact, alPactAnswer, alPactEnd, alRival`). Founding needs a Registered Nation of 7.5 million (the saved `pop`, `AL_FOUND_POP`; the game's `FEATURE_AT.alli`). Joining,
-asking, leaving and giving work for guests too.
+alPlanJoin, alMotw, alRevels, alBack, alMerge, alMergeAnswer, alMergeVote` (and the relations: `alPact, alPactAnswer, alPactEnd, alRival`). Founding needs a nation of 7.5 million (the saved `pop`, `AL_FOUND_POP`; the game's `FEATURE_AT.alli`). All of it
+works for guests too (since 26 December 2026; before, only joining, asking, leaving and giving did).
 
 - **Roles.** The leader edits the charter and gives each member an office of its type, each with its duties and seats
   (Alliance roles, below; until 4 December 2026, up to 5 officers). If the leader leaves, or the daily tally finds them

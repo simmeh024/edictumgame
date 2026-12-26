@@ -334,7 +334,7 @@ async function alFound(db, who, d) {
   if (name.length < 3) throw new HttpsError('invalid-argument', 'Give the alliance a name of at least three characters.');
   let aid = '';
   await db.runTransaction(async tx => {
-    const e = await eligibility(tx, who), reg = regOf(e);
+    const e = await eligibility(tx, who, { linked: false }), reg = regOf(e);
     if ((Number(e.saved.get('pop')) || 0) < AL_FOUND_POP - 1e-6) refuse('al_small', `Founding an alliance unlocks at ${AL_FOUND_POP} million people. You can still join one.`);
     const [S, same] = await Promise.all([seats(tx, db, who.uid), tx.get(db.collection('alliances').where('reg', '==', reg))]);
     seatFor(S, { ty }, '', Number(e.saved.get('pop')) || 0, true);
@@ -351,7 +351,7 @@ async function alFound(db, who, d) {
 }
 async function alEdit(db, who, d) {
   return db.runTransaction(async tx => {
-    await eligibility(tx, who);
+    await eligibility(tx, who, { linked: false });
     const { ref, A } = await load(tx, db, d);
     const ch = {}, now = Date.now();
     /* the common tariff alone is the Customs Master's too; everything else the leader's, or the Second's for a leader
@@ -528,7 +528,7 @@ async function alStudy(db, who, d) {
   const St = AL_STUDIES[d.k];
   if (!St) throw new HttpsError('invalid-argument', 'Choose a study.');
   return db.runTransaction(async tx => {
-    await eligibility(tx, who);
+    await eligibility(tx, who, { linked: false });
     const { ref, A } = await load(tx, db, d);
     if (seatTy(A.ty) !== 'research') refuse('al_not_research', 'Only a research accord runs joint studies.');
     mayDo(A, who.uid, 'study');
@@ -555,7 +555,7 @@ const rpOf = A => A.rp && typeof A.rp === 'object' && !Array.isArray(A.rp) ? A.r
 async function alRsStart(db, who, d) {
   const k = d.k === 'g' ? 'g' : 'p';
   return db.runTransaction(async tx => {
-    await eligibility(tx, who);
+    await eligibility(tx, who, { linked: false });
     const { ref, A } = await load(tx, db, d);
     if (!holds(A, who.uid, 'study')) mayDo(A, who.uid, 'works');
     const ty = seatTy(A.ty), P = RS_AL_PROJ[ty], S = RS_AL_SCALE[k], now = Date.now(), cur = rpOf(A);
@@ -600,7 +600,7 @@ async function alRsGive(db, who, d) {
 async function alInvite(db, who, d) {
   const id = typeof d.id === 'string' ? d.id : '';
   return db.runTransaction(async tx => {
-    await eligibility(tx, who);
+    await eligibility(tx, who, { linked: false });
     const { aid, ref, A } = await load(tx, db, d); mayDo(A, who.uid, 'gate');
     const now = Date.now();
     if (NPC.has(id)) {
@@ -705,7 +705,7 @@ async function alAnswer(db, who, d) {
   const id = isUid(d.id) ? d.id : '';
   if (!id) throw new HttpsError('invalid-argument', 'Choose a request.');
   return db.runTransaction(async tx => {
-    await eligibility(tx, who);
+    await eligibility(tx, who, { linked: false });
     const { aid, ref, A } = await load(tx, db, d); mayDo(A, who.uid, 'gate');
     if (!A.rq[id]) refuse('al_no_request', 'That request is no longer there.');
     if (!d.yes) { delete A.rq[id]; tx.update(ref, { rq: A.rq }); return { ok: true }; }
@@ -805,7 +805,7 @@ async function alRole(db, who, d) {
   const id = isUid(d.id) ? d.id : '', r = ['m', 'ld', ...AL_OFFICES].includes(d.r) ? d.r : '';
   if (!id || !r) throw new HttpsError('invalid-argument', 'Choose a member and a role.');
   return db.runTransaction(async tx => {
-    await eligibility(tx, who);
+    await eligibility(tx, who, { linked: false });
     const { ref, A } = await load(tx, db, d); need(A, who.uid, 'ld');
     if (!A.mem[id] || id === who.uid) refuse('al_no_member', 'That nation is not a member.');
     /* a new Diplomatic Officer goes into the alliance's diplomatic history (functions/diplomacy.js) */
@@ -868,7 +868,7 @@ async function alGild(db, who, d) {
   const G = typeof d.g === 'string' && Object.prototype.hasOwnProperty.call(AL_GILD, d.g) ? AL_GILD[d.g] : null;
   if (!G) throw new HttpsError('invalid-argument', 'Choose what to gild.');
   return db.runTransaction(async tx => {
-    await eligibility(tx, who);
+    await eligibility(tx, who, { linked: false });
     const { ref, A } = await load(tx, db, d); mayDo(A, who.uid, 'works');
     const at = Math.max(0, Math.floor(Number(A.gd[d.g]) || 0));
     if (at >= G.max) refuse('al_gilded', 'That is gilded already.');
@@ -884,7 +884,7 @@ async function alBuild(db, who, d) {
   const P = AL_PROJECTS[d.p];
   if (!P) throw new HttpsError('invalid-argument', 'Choose a project.');
   return db.runTransaction(async tx => {
-    await eligibility(tx, who);
+    await eligibility(tx, who, { linked: false });
     const { ref, A } = await load(tx, db, d); mayDo(A, who.uid, 'works');
     const at = Number(A.pj[d.p]) || 0;
     if (AL_TY_PJ[d.p] && AL_TY_PJ[d.p] !== seatTy(A.ty)) refuse('al_pj_type', `That project belongs to a ${TY_WORD[AL_TY_PJ[d.p]]}.`);
@@ -908,7 +908,7 @@ async function alPost(db, who, d) {
   if (!x && !gf && !cd) throw new HttpsError('invalid-argument', 'Write something first.');
   let tell = [], channel = '';
   const result = await db.runTransaction(async tx => {
-    const e = await eligibility(tx, who);
+    const e = await eligibility(tx, who, { linked: false });
     const { aid, A } = await load(tx, db, d);need(A, who.uid, 'm');
     channel = aid;
     if (gf) await gifShown(tx, db, who.uid, gf);
@@ -1108,7 +1108,7 @@ function signPact(P, r, uid, now) {
 }
 async function alPact(db, who, d) {
   return db.runTransaction(async tx => {
-    await eligibility(tx, who);
+    await eligibility(tx, who, { linked: false });
     const P = await loadPair(tx, db, d, who.uid), { A, B, aid, to } = P, now = Date.now();
     const r = relOf(A, to, now), q = relOf(B, aid, now);
     if ((r && r.k === 'rival') || (q && q.k === 'rival')) refuse('al_rival', 'The two alliances are rivals. The rivalry must be withdrawn before a pact.');
@@ -1127,7 +1127,7 @@ async function alPact(db, who, d) {
 /* the answer to an offer (yes signs it, no declines it), or the offer taken back (no, from the side that made it) */
 async function alPactAnswer(db, who, d) {
   return db.runTransaction(async tx => {
-    await eligibility(tx, who, d.yes ? {} : { linked: false });
+    await eligibility(tx, who, { linked: false });
     const P = await loadPair(tx, db, d, who.uid), { A, B, aid, to } = P, now = Date.now(), r = relOf(A, to, now);
     if (!r || r.k !== 'pact' || (r.st !== 'asked' && r.st !== 'offered')) refuse('al_no_offer', 'That offer is no longer there.');
     if (d.yes) {
@@ -1165,7 +1165,7 @@ async function alPactEnd(db, who, d) {
 /* naming another alliance a rival (on), or withdrawing it */
 async function alRival(db, who, d) {
   return db.runTransaction(async tx => {
-    await eligibility(tx, who, d.on ? {} : { linked: false });
+    await eligibility(tx, who, { linked: false });
     const P = await loadPair(tx, db, d, who.uid), { A, B, aid, to } = P, now = Date.now(), r = relOf(A, to, now), q = relOf(B, aid, now);
     if (d.on) {
       if ((r && r.k === 'pact') || (q && q.k === 'pact')) refuse('al_pact', 'The two alliances have a pact, or one is offered. It must end before they can be rivals.');
@@ -1294,7 +1294,7 @@ async function alGrant(db, who, d) {
   if (!r) throw new HttpsError('invalid-argument', `A grant holds 1 to ${max} materials, in whole numbers.`);
   if (k === 'w' && !w) throw new HttpsError('invalid-argument', 'Name the nation the member is at war with.');
   return db.runTransaction(async tx => {
-    await eligibility(tx, who);
+    await eligibility(tx, who, { linked: false });
     const { aid, ref, A } = await load(tx, db, d); const me = mayDo(A, who.uid, 'purse');
     const now = Date.now(), ty = seatTy(A.ty);
     if (AL_GRANT_KINDS[k] && AL_GRANT_KINDS[k] !== ty) refuse('al_grant_kind', `That kind of grant belongs to a ${TY_WORD[AL_GRANT_KINDS[k]]}.`);
@@ -1401,7 +1401,7 @@ async function alPin(db, who, d) {
    Herald of War names a target and a march of 1 to AL_PLAN.hours hours within AL_PLAN.ahead; members pledge to march */
 async function alPlan(db, who, d) {
   return db.runTransaction(async tx => {
-    await eligibility(tx, who);
+    await eligibility(tx, who, { linked: false });
     const { aid, A } = await load(tx, db, d);
     if (seatTy(A.ty) !== 'def') refuse('al_not_def', 'Only a defence pact plans wars together.');
     mayDo(A, who.uid, 'plan');
@@ -1435,7 +1435,7 @@ async function alPlanJoin(db, who, d) {
    almEvGo) */
 async function alEvent(db, who, d) {
   return db.runTransaction(async tx => {
-    const e = await eligibility(tx, who);
+    const e = await eligibility(tx, who, { linked: false });
     const { aid, A } = await load(tx, db, d); mayDo(A, who.uid, 'pin');
     const ref = db.doc('alliances/' + aid + '/priv/events'), s = await tx.get(ref), now = Date.now();
     const r = almEvPut(s.exists ? s.get('e') : [], d, who.uid, nameOf(e.saved), now);
@@ -1462,7 +1462,7 @@ const weekOf = t => Math.floor((t - 4 * DAY) / (7 * DAY));
 async function alMotw(db, who, d) {
   const id = isUid(d.id) ? d.id : '';
   return db.runTransaction(async tx => {
-    await eligibility(tx, who);
+    await eligibility(tx, who, { linked: false });
     const { ref, A } = await load(tx, db, d); const now = Date.now();
     await leadOrSecond(tx, db, A, who.uid, now);
     if (!A.mem[id]) refuse('al_no_member', 'That nation is not a member.');
@@ -1530,7 +1530,7 @@ async function loadOther(tx, db, A, aid, to) {
 }
 async function alMerge(db, who, d) {
   return db.runTransaction(async tx => {
-    await eligibility(tx, who, d.cancel ? { linked: false } : {});
+    await eligibility(tx, who, { linked: false });
     const { aid, ref, A } = await load(tx, db, d); need(A, who.uid, 'ld');
     const now = Date.now(), M = mgOf(A, now);
     if (d.cancel) {
@@ -1556,7 +1556,7 @@ async function alMerge(db, who, d) {
 /* the other leader's answer: yes opens both alliances' votes, no ends the talks */
 async function alMergeAnswer(db, who, d) {
   return db.runTransaction(async tx => {
-    await eligibility(tx, who, d.yes ? {} : { linked: false });
+    await eligibility(tx, who, { linked: false });
     const { aid, ref, A } = await load(tx, db, d); need(A, who.uid, 'ld');
     const now = Date.now(), M = mgOf(A, now);
     if (!M || M.st !== 'asked') refuse('al_no_offer', 'That offer is no longer there.');

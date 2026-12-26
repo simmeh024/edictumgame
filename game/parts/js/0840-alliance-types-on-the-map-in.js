@@ -318,8 +318,8 @@ function dpTreaties(now){
     <label class="field"><span class="cz-flab">With</span><select class="input" id="dpt-to"><option value="">Choose a nation…</option>${pick.map(x=>`<option value="${esc(x.id)}"${x.id===to?' selected':''}>${esc(x.n.name)}${x.npc?' (computer)':''}</option>`).join('')}</select></label>
     <fieldset class="dpt-kinds"><legend class="cz-flab">Kind</legend>${TY_RULES.kinds.map(q=>`<label class="dpt-kind${q===k?' on':''}"><input type="radio" name="dpt-k" value="${q}"${q===k?' checked':''}><b>${tyIco(q)}${esc(TY_K[q][0])}</b><span class="hint">${esc(TY_K[q][1])}</span></label>`).join('')}</fieldset>
     ${note?`<p class="hint dpt-note">${note}</p>`:''}
-    <div class="row"><button type="button" class="btn" data-act="dp-ty-offer"${!to||stop||!civicRegistered()||TY.busy?' disabled':''}>Propose</button><span class="hint">You hold ${held} of ${TY_RULES.max[k]} ${esc(TY_K[k][2])}.</span></div>
-    ${civicRegistered()?'':'<p class="hint">Treaties need a Registered Nation. Link a sign-in account in your account menu.</p>'}</div></section>`;
+    <div class="row"><button type="button" class="btn" data-act="dp-ty-offer"${!to||stop||TY.busy?' disabled':''}>Propose</button><span class="hint">You hold ${held} of ${TY_RULES.max[k]} ${esc(TY_K[k][2])}.</span></div>
+    </div></section>`;
   const rec=bro.length?`<section class="section"><h2 class="h2">Your record</h2><ul class="dpt-l">${bro.map(T=>`<li class="dpt-i"><span>You broke your ${esc(kn(T.k).toLowerCase())} with ${esc(nameOf(oth(T)))} on ${esc(fmtDate(T.bt))}. It stays on your record until ${esc(fmtDate(T.bt+TY_RULES.record))}.</span></li>`).join('')}</ul></section>`:'';
   const how=`<section class="section"><h3 class="lbl-h">How treaties work</h3><ul class="dpt-how">${TY_RULES.kinds.map(q=>`<li><b>${tyIco(q)}${esc(TY_K[q][0])}.</b> ${esc(TY_K[q][1])} A nation holds at most ${TY_RULES.max[q]}.</li>`).join('')}</ul>
     <p class="hint">A player accepts or declines your offer; a computer nation answers at once, by its affinity with you. Either side may end a treaty with ${TY_RULES.notice/DAY} days’ notice, or break it at once, which costs goodwill and stays on the breaker’s record for ${TY_RULES.record/DAY} days.</p></section>`;
@@ -396,7 +396,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t.id==='
 /* ───────── border agreements: lines drawn with neighbours, where each may claim (18 November 2026) ─────────
    Asked by a player: "draw some borders to expand to and agree with a neighbouring nation not to claim outside of them";
    the owner picked ideas 1, 3, 4, 6–14, 16–18. Agreements are the server's (borders/{bid}, functions/borders.js; BD_RULES
-   is its rules' copy, test/borders.test.mjs checks they match), kept in BD.docs by bdConnect. A Registered Nation paints
+   is its rules' copy, test/borders.test.mjs checks they match), kept in BD.docs by bdConnect. A nation paints
    the hexes of each side on the main map (S.bdEd: brush per nation, a buffer nobody claims, an eraser, a fair-split
    suggestion), for itself and one to three other players, land, lakes or sea; the others accept, decline or paint it
    again (a counter-proposal). In force, its lines show on the map (Map key › Border agreements), its unclaimed hexes as
@@ -553,8 +553,8 @@ function bdEditorHTML(){
     <label class="field"><span class="cz-flab">Lasts</span><select class="input" id="bd-dur">${BD_RULES.durs.map(v=>`<option value="${v}"${D.dur===v?' selected':''}>${v?v+' days, then renewed by all':'Until a side ends it'}</option>`).join('')}</select></label>
     <p class="hint">${n} of ${BD_RULES.maxCells} hexes painted.${empty.length?` Still to paint: ${esc(empty.map(id=>id===me?'your side':nameOf(id)+'’s side').join(', '))}.`:''}</p>
     ${BD.msg?`<p class="err">${esc(BD.msg)}</p>`:''}
-    <div class="row"><button type="button" class="btn" data-act="bd-send"${empty.length||!civicRegistered()?' disabled':''}${busy}>${D.bid?'Send it back':'Send the proposal'}</button><button type="button" class="btn ghost" data-act="bd-ed-x">Cancel</button></div>
-    ${civicRegistered()?'':'<p class="hint">Border agreements need a Registered Nation. Link a sign-in account in your account menu.</p>'}</section>`;
+    <div class="row"><button type="button" class="btn" data-act="bd-send"${empty.length?' disabled':''}${busy}>${D.bid?'Send it back':'Send the proposal'}</button><button type="button" class="btn ghost" data-act="bd-ed-x">Cancel</button></div>
+    </section>`;
 }
 function bdViewHTML(){
   const B=BD.view&&BD.docs.get(BD.view);if(!B||bdDraft())return '';const me=myId();
@@ -652,7 +652,7 @@ function bdTabHTML(now){
   const held=L.filter(B=>B.st==='offered'||bdLive(B,now)).length;
   const form=`<div class="dpt-form bd-new"><p class="hint">Agree with one to ${BD_RULES.maxP-1} neighbours where each of you may claim. You hold ${held} of ${BD_RULES.max}.</p>
     <fieldset class="bd-pick"><legend class="cz-flab">With</legend>${pick.length?pick.map(x=>`<label class="bd-pk"><input type="checkbox" name="bd-pick" value="${esc(x.id)}"${sel.includes(x.id)?' checked':''}${!sel.includes(x.id)&&sel.length>=BD_RULES.maxP-1?' disabled':''}>${esc(x.n.name)}</label>`).join(''):'<span class="muted">No other player in this region yet.</span>'}</fieldset>
-    <div class="row"><button type="button" class="btn" data-act="bd-draw"${!sel.length||!civicRegistered()||held>=BD_RULES.max?' disabled':''}>Draw the border on the map</button></div></div>`;
+    <div class="row"><button type="button" class="btn" data-act="bd-draw"${!sel.length||held>=BD_RULES.max?' disabled':''}>Draw the border on the map</button></div></div>`;
   return `<section class="section bd-sec"><h2 class="h2">Border agreements</h2>${BD.msg?`<p class="war-msg">${esc(BD.msg)}</p>`:''}${L.length?`<ul class="dpt-l">${L.map(card).join('')}</ul>`:''}${told.length?`<ul class="dpt-l bd-told" aria-label="Proposals turned down">${told.map(B=>`<li class="dpt-i" id="bd-c-${esc(B.id)}"><span>${esc(bdToldWords(B,me))}</span></li>`).join('')}</ul>`:''}${form}
     <p class="hint">In force, the lines show on the map, and a claim past them asks first. Claimed anyway, the agreement breaks: ${BD_RULES.breakGw} goodwill lost with each other side, and the region hears of it. Two sides may swap hexes: select a hex of yours on the map.</p></section>`;
 }

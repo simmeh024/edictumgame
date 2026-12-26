@@ -83,7 +83,7 @@ function desk() {
     'const REG={id:"mer"},REG_BY_ID={},RGC={reg:"mer",list:[]},SUP={msg:{}};',
     'this.S=S;this.MTR=MTR;this.G={S,MTR,SUP,RGC,REG,REG_BY_ID,DAY,PV,OBS,AMB_PILL,MOD_PILL,STAFF_PILL,MT_TOPICS,MT_TEAM,MT_TOPIC,MT_OPEN_MAX,MT_OPEN_ST,MT_ST,MT_X,MT_LANGS,MT_ONLINE,MT_TABS,MT_AMB_TABS,',
     '  esc,rel,fmtDate:()=>"5 Dec",fmtTime:()=>"12:00",uiLang,myId,findNation,regName:r=>r||"",rgsOf:()=>null,rgcRoleIc:p=>p,isAmbId,isMentorId,mentorPillOf,',
-    '  admShell:(v,b)=>"<main data-v=\\""+v+"\\">"+b+"</main>",admSkel:()=>"",civicRegistered:()=>true,scLinked:()=>true,supApi:async()=>null,supRefresh:async()=>{},supRedraw:()=>{},',
+    '  admShell:(v,b)=>"<main data-v=\\""+v+"\\">"+b+"</main>",admSkel:()=>"",civicRegistered:()=>true,supApi:async()=>null,supRefresh:async()=>{},supRedraw:()=>{},',
     '  mtrNow,mtrName,mtrLangW,mtrMonthKey,mtrLastMonth,mtrMonthW,mtrAmb,mtrOnline,mtrQueue,mtrHeld,mtrSecond,mtrChatQs:()=>[],mtrFrame};',
     'const mtrChatQs=()=>[];',
   ].join('\n'), ctx);

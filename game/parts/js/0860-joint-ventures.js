@@ -1,6 +1,6 @@
 /* ───────── joint ventures: a border road, a border railway or a toll bridge built with a neighbour (16 November 2026) ─────────
    Ventures are the server's (ventures/{uid}_{id}, functions/ventures.js; JV_RULES beside TY_RULES is its rules' copy). A
-   Registered Nation proposes one to a nation it shares a border with, from the Diplomacy page's Ventures tab (also from
+   nation proposes one to a nation it shares a border with, from the Diplomacy page's Ventures tab (also from
    that nation's row in Relations, its page, or one of its hexes on the map). The route is found here (jvSite): the
    shortest road or railway between a city of each through the two lands, crossing the border once, or the bridge over a
    river that is their border nearest the capital. Each side pays its half (JV_RULES.cost): its commit takes it and lists
@@ -329,7 +329,6 @@ function jvWhyNot(id,k,T,now,site){
   if(OBS)return obsWord()+': nothing can be changed.';
   if(S.mode!=='world')return 'Joint ventures need the online game.';
   if(PV||tabPassive)return 'Nothing can be proposed from this tab.';
-  if(!civicRegistered())return 'Joint ventures need a Registered Nation. Link a sign-in account in your account menu.';
   if(!n||!x||x.me)return 'Choose a neighbour.';
   if(jvHeld(myId(),now)>=JV_RULES.max)return `You already take part in ${JV_RULES.max} joint ventures, the most a nation may. End one, or withdraw an offer, first.`;
   if(jvList(myId()).some(V=>!jvIsLine(V)&&V.k===k&&V.p.includes(id)&&(jvLive(V,now)||jvWaiting(V,now))))return `You already have a ${JV_K[k][0].toLowerCase()} with ${x.n.name}, built or offered.`;
@@ -448,7 +447,6 @@ async function jvPropose(){
 async function jvAccept(vid){
   const n=S.nation,V=JV.docs.get(vid),now=Date.now();if(!n||!V||JV.busy||JV.tick)return;
   if(!jvWaiting(V,now)){JV.msg='That offer is no longer there.';render();return;}
-  if(!civicRegistered()){JV.msg='Joint ventures need a Registered Nation. Link a sign-in account in your account menu.';render();return;}
   if(jvHeld(myId(),now)-1>=JV_RULES.max){JV.msg=`You already take part in ${JV_RULES.max} joint ventures, the most a nation may.`;render();return;}
   const miss=lacking(JV_RULES.cost[V.k],stockNow(n,now));if(miss.length){JV.msg='Your half needs '+list(miss)+' more.';render();return;}
   if(!jvEntries(n).some(e=>e.w==='b'&&e.v===vid)){const m=clone(n);m._jv={v:vid,w:'b',k:V.k,pl:1,...(jvIsLine(V)?{ln:1}:{})};commit(m);}
@@ -724,7 +722,7 @@ achDef('dip','dip-jvway','b','Toll Keeper','Grant right of way to a road or rail
 HELP_EXT.push({k:'ventures',t:'Joint ventures',body:()=>`<p>A joint venture is something two neighbouring nations build together on their border, or under the sea between them, each paying the same half. On the Diplomacy page’s <b>Ventures</b> tab, choose a nation you share a border with (or, for a sea tunnel, one whose shore lies within ${JV_RULES.tunnel} hexes of water of yours) and what to build; the game finds the route.</p>
   <ul>${JV_RULES.kinds.map(k=>`<li><b>${esc(JV_K[k][0])}</b>: each side pays ${RES.filter(r=>JV_RULES.cost[k][r]).map(r=>fmt0(JV_RULES.cost[k][r])+' '+resName(r)).join(', ')}; built in ${JV_RULES.hours[k]} hours; ${esc(jvGives(k))}.</li>`).join('')}</ul>
   <p>Your half leaves your stockpile when you propose. Another player has ${JV_RULES.answer/DAY} days to accept and pay theirs; if they decline, or do not answer, yours comes back. A computer nation answers at once, by its affinity with you (it needs ${JV_RULES.npcMin}).</p>
-  <p>A venture closes while the two nations are at war and opens again at peace. It gives nothing while a hex on its route, or a city at either end, belongs to someone else. Either side may end it with ${JV_RULES.notice/DAY} days’ notice, which costs ${JV_RULES.leaveGw} goodwill with the other; neither half comes back. A nation takes part in at most ${JV_RULES.max} at once, and builds one of each kind with the same neighbour. Joint ventures need a Registered Nation (a linked sign-in).</p>
+  <p>A venture closes while the two nations are at war and opens again at peace. It gives nothing while a hex on its route, or a city at either end, belongs to someone else. Either side may end it with ${JV_RULES.notice/DAY} days’ notice, which costs ${JV_RULES.leaveGw} goodwill with the other; neither half comes back. A nation takes part in at most ${JV_RULES.max} at once, and builds one of each kind with the same neighbour.</p>
   <p><b>Regional lines.</b> A regional road or railway joins ${JV_RULES.line.min} to ${JV_RULES.line.max} nations, a station city in each, from one to the next (each leg at most ${JV_RULES.path} hexes). Every member pays one half and has ${JV_RULES.answerWide/DAY} days to accept; it is built once all have, in the kind’s hours for each leg. Every station city gains the kind’s share and ${Math.round(JV_RULES.line.stop*100)}% more for each station beyond two, and deals between any two members flow more. It counts as one of each member’s ${JV_RULES.max}, and closes while any two members are at war. A station at either end may leave with ${JV_RULES.notice/DAY} days’ notice and the rest goes on; one in the middle can only end the whole line.</p>
   <p><b>Right of way.</b> A road or railway may cross the land of up to ${JV_RULES.way} other player nations, if each agrees. A nation crossed pays nothing and earns ${esc(jvTollText('road',1))} a day for a road, or ${esc(jvTollText('rail',1))} for a railway, while it is open. It may withdraw with ${JV_RULES.notice/DAY} days’ notice; the venture is then cut until a member builds it round. Computer nations are never crossed.</p>
   <p><b>Levels.</b> After ${JV_RULES.lv.age[2]/DAY} days open, any member may propose level II (${esc(list(JV_RULES.kinds.map(k=>JV_LV_K[k][1].toLowerCase())))}), and after ${JV_RULES.lv.age[3]/DAY} days at level II, level III. Every member pays ${JV_RULES.lv.cost[2]} times its half for level II and ${JV_RULES.lv.cost[3]} times for level III, within ${JV_RULES.answerWide/DAY} days, and it takes ${JV_RULES.lv.hours[2]} and ${JV_RULES.lv.hours[3]} times the hours to build. It stays open meanwhile, and then gives ${JV_RULES.lv.fx[2]} and ${JV_RULES.lv.fx[3]} times as much, tolls for a right of way too.</p>`});

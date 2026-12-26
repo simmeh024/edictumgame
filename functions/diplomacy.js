@@ -159,7 +159,7 @@ async function faReq(db, who, d) {
   const x = body(d.x, L.intro), to = isAid(d.to) ? d.to : '';
   if (!to) throw new HttpsError('invalid-argument', 'Choose an alliance.');
   const out = await db.runTransaction(async tx => {
-    const e = await eligibility(tx, who);
+    const e = await eligibility(tx, who, { linked: false });
     const C = await cfgOf(tx, db); gateCfg(C, who);
     const { aid, A } = await loadAl(tx, db, d.aid), now = Date.now();
     if (to === aid) refuse('fa_self', whyText('fa_self'));
@@ -228,7 +228,7 @@ async function faAnswer(db, who, d) {
   try {
     return await db.runTransaction(async tx => {
       conflict = null;
-      const e = await eligibility(tx, who, d.yes ? {} : { linked: false });
+      const e = await eligibility(tx, who, { linked: false });
       const C = await cfgOf(tx, db); gateCfg(C, who);
       const { aid, ref, A } = await loadAl(tx, db, d.aid), now = Date.now();
       const role = await rep(tx, db, A, who.uid, now);
@@ -488,7 +488,7 @@ async function faPost(db, who, d) {
   if (!x && !gf) throw new HttpsError('invalid-argument', 'Write something first.');
   let tell2 = [];
   const out = await db.runTransaction(async tx => {
-    const e = await eligibility(tx, who);
+    const e = await eligibility(tx, who, { linked: false });
     const C = await cfgOf(tx, db); gateCfg(C, who);
     const { rref, R, As, mine } = await inRel(tx, db, d.rid, who.uid, { write: true });
     const [ps, ms, cs] = await tx.getAll(db.doc('faPace/' + who.uid), db.doc('rcMute/' + who.uid), db.doc('faCred/' + who.uid));
@@ -581,7 +581,7 @@ async function faTopic(db, who, d) {
   if (ti.length < 3) throw new HttpsError('invalid-argument', 'Give the topic a title of at least three characters.');
   if (!x) throw new HttpsError('invalid-argument', 'Write something first.');
   return db.runTransaction(async tx => {
-    const e = await eligibility(tx, who);
+    const e = await eligibility(tx, who, { linked: false });
     const C = await cfgOf(tx, db); gateCfg(C, who);
     const { rref, R, As, mine } = await inRel(tx, db, d.rid, who.uid, { write: true });
     const [ps, ms, cs, pv] = await tx.getAll(db.doc('faPace/' + who.uid), db.doc('rcMute/' + who.uid), db.doc('faCred/' + who.uid), privRef(db, rref.id));
@@ -611,7 +611,7 @@ async function faReply(db, who, d) {
   if (!x) throw new HttpsError('invalid-argument', 'Write something first.');
   let follow = [];
   const out = await db.runTransaction(async tx => {
-    const e = await eligibility(tx, who);
+    const e = await eligibility(tx, who, { linked: false });
     const C = await cfgOf(tx, db); gateCfg(C, who);
     const { rref, R, As, mine } = await inRel(tx, db, d.rid, who.uid, { write: true });
     const tref = rref.collection('topics').doc(tid);
@@ -752,7 +752,7 @@ async function faCq(db, who, d) {
   if (!['draft', 'edit', 'submit', 'approve', 'reject', 'withdraw', 'publish'].includes(act)) throw new HttpsError('invalid-argument', 'Choose what to do.');
   let pinLine = null;
   const out = await db.runTransaction(async tx => {
-    const e = await eligibility(tx, who);
+    const e = await eligibility(tx, who, { linked: false });
     const C = await cfgOf(tx, db); gateCfg(C, who);
     const { rref, R, As, mine } = await inRel(tx, db, d.rid, who.uid, { write: true });
     const now = Date.now(), role = await rep(tx, db, mine.A, who.uid, now), me = nameOf(e.saved), other = As.find(o => o.aid !== mine.aid);

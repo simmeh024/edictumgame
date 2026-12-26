@@ -51,7 +51,7 @@ async function trOffer(db, who, d) {
   const k = TR_KINDS.includes(d.k) ? d.k : '', id = isId(d.id) ? d.id : '';
   if (!k || !id || id === who.uid) throw new HttpsError('invalid-argument', 'Choose a nation and a kind of treaty.');
   return db.runTransaction(async tx => {
-    const e = await eligibility(tx, who), reg = regOf(e), now = Date.now(), tid = trId(k, who.uid, id), ref = db.doc('treaties/' + tid);
+    const e = await eligibility(tx, who, { linked: false }), reg = regOf(e), now = Date.now(), tid = trId(k, who.uid, id), ref = db.doc('treaties/' + tid);
     const npc = NPC.get(id);
     if (!npc && !isUid(id)) throw new HttpsError('invalid-argument', 'Choose a nation of your region.');
     const other = npc ? null : await tx.get(db.doc('nations/' + id));
@@ -101,7 +101,7 @@ const nameOf = n => (n && typeof n.name === 'string' && n.name.slice(0, 80)) || 
 /* the other side's answer: accepted, it is in force; declined, it is gone */
 async function trAnswer(db, who, d) {
   return db.runTransaction(async tx => {
-    const e = await eligibility(tx, who, d.yes ? {} : { linked: false, hidden: true }), now = Date.now();
+    const e = await eligibility(tx, who, { linked: false, hidden: !d.yes }), now = Date.now();
     const { tid, ref, T } = await loadTreaty(tx, db, d);
     if (!T || T.st !== 'offered' || T.b !== who.uid) refuse('tr_gone', 'That offer is no longer there.');
     if (!d.yes) { tx.delete(ref); return { ok: true }; }
@@ -156,13 +156,13 @@ async function trEnd(db, who, d) {
    materials (its game, from its stock) and gets 20% off that technology for 30 days; it still needs every prerequisite
    and researches it itself. One per technology per licensee ever (rsLic/<licensee>_<technology>; a declined one may be
    offered again after a week); an exporter offers at most 3 a week and a licensee accepts at most 3 a week; both
-   nations at least a week old, with a laboratory open, and Registered (eligibility). Read only by the two nations. */
+   nations at least a week old, with a laboratory open. Read only by the two nations. */
 const isLid = v => typeof v === 'string' && /^[\w-]{1,128}_\d{1,3}$/.test(v);
 async function trLic(db, who, d) {
   const to = isUid(d.to) ? d.to : '', i = Number.isInteger(d.i) && d.i >= 0 && d.i < RS_N ? d.i : -1;
   if (!to || to === who.uid || i < 0) throw new HttpsError('invalid-argument', 'Choose a partner and a technology.');
   return db.runTransaction(async tx => {
-    const e = await eligibility(tx, who), reg = regOf(e), now = Date.now(), lid = to + '_' + i, ref = db.doc('rsLic/' + lid);
+    const e = await eligibility(tx, who, { linked: false }), reg = regOf(e), now = Date.now(), lid = to + '_' + i, ref = db.doc('rsLic/' + lid);
     const [other, cur, mine, sent] = await Promise.all([tx.get(db.doc('nations/' + to)), tx.get(ref), partyTo(tx, db, who.uid), tx.get(db.collection('rsLic').where('f', '==', who.uid))]);
     if (!other.exists || (other.get('reg') || '') !== reg) refuse('tr_region', 'That nation is not in your region.');
     const O = nationJSON(other), recs = { [who.uid]: e.n, [to]: O };
@@ -182,7 +182,7 @@ async function trLicAns(db, who, d) {
   const lid = isLid(d.lid) ? d.lid : '';
   if (!lid) throw new HttpsError('invalid-argument', 'Choose a licence.');
   return db.runTransaction(async tx => {
-    const e = await eligibility(tx, who), ref = db.doc('rsLic/' + lid), [cur, got] = await Promise.all([tx.get(ref), tx.get(db.collection('rsLic').where('to', '==', who.uid))]), now = Date.now();
+    const e = await eligibility(tx, who, { linked: false }), ref = db.doc('rsLic/' + lid), [cur, got] = await Promise.all([tx.get(ref), tx.get(db.collection('rsLic').where('to', '==', who.uid))]), now = Date.now();
     if (!cur.exists) refuse('lic_missing', 'That licence is no longer on offer.');
     const L = cur.data();
     if (L.to !== who.uid || L.st !== 'offered') refuse('lic_missing', 'That licence is no longer on offer.');

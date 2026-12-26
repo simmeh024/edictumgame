@@ -316,7 +316,7 @@ for a week, fortnightly) and support for national innovation (2, Science & Techn
   researched to its partner, for a fee in materials by tier, paid by the licensee and credited once to the exporter
   (`nrx.lr`). The licensee pays 20% less for that technology for 30 days and still researches it itself. Once per
   technology per licensee (a declined one may be offered again after a week), three offers and three acceptances a
-  week, both nations a week old with an open laboratory, Registered.
+  week, both nations a week old with an open laboratory.
 
 ## Grand Challenges
 

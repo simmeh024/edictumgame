@@ -3,7 +3,7 @@
    provinces, 6 gifts, 7 payment set aside, 8 instalments, 9 a land valuer, 10 stamp duty, 11 a land market, 12 for-sale
    signs on the map, 14 auctions, 16 the map's rules, 19 ransoms and 22 news, history, honours and land prices. Deals are
    the server's (land/{uid}_{x}, functions/land.js; LD_RULES is its rules' copy, test/land.test.mjs checks they match),
-   kept in LD.docs by ldConnect. A Registered Nation selects hexes on the main map (its own to give, another player's to
+   kept in LD.docs by ldConnect. A nation selects hexes on the main map (its own to give, another player's to
    receive), says what each side pays (stock now, and instalments from the side that receives the land) and offers it
    to that player, lists its land on the region's land market at a price, or puts it up for auction.
    A payer's game sets its payment aside in its own record first (n.lne [{id, r, t}], read by the server before it takes
@@ -246,7 +246,6 @@ function ldDraftDeal(E){
 /* what stops the drawn deal being sent, as words */
 function ldProblems(E,T){
   const me=myId(),mi=T.byId[me],D=ldDraftDeal(E),out=[];
-  if(!civicRegistered())out.push('Land deals need a Registered Nation. Link a sign-in account in your account menu.');
   if(!D.ga.length&&!D.gb.length)out.push(E.k==='deal'?'Select hexes on the map: yours to give, theirs to receive.':'Select the hexes of yours to sell.');
   if(E.k==='deal'&&!E.to)out.push('Choose the nation the deal is with.');
   const ri=E.k==='deal'&&E.to?T.byId[E.to]:undefined;
@@ -450,7 +449,6 @@ function ldIndex(){
 /* why this nation cannot buy listing D, or bid at auction D, or '' */
 function ldBuyWhy(D,now){
   const me=myId(),T=territory(),mi=T.byId[me],ai=T.byId[D.a];
-  if(!civicRegistered())return 'Buying land needs a Registered Nation. Link a sign-in account in your account menu.';
   if(D.a===me)return 'This is your own land.';
   if(ai===undefined||mi===undefined)return 'Both nations need land on the map.';
   if(atWar(me,D.a))return `You are at war with ${nameOf(D.a)}.`;
@@ -516,7 +514,6 @@ function ldCard(D,now){
 /* why this nation cannot accept offer D now, or '' */
 function ldAnswerWhy(D,now){
   const me=myId(),T=territory(),mi=T.byId[me],ai=T.byId[D.a];
-  if(!civicRegistered())return 'Accepting needs a Registered Nation. Link a sign-in account in your account menu.';
   if(ai===undefined||mi===undefined)return 'Both nations need land on the map.';
   const ro=(ldRansom(T,ai,mi,D.ga)||!D.ga.length)&&(ldRansom(T,mi,ai,D.gb)||!D.gb.length);
   if(atWar(me,D.a)&&!ro)return `You are at war with ${nameOf(D.a)}: only a ransom can be agreed.`;

@@ -1,7 +1,7 @@
 // The Community Board: an index of boards (the 2026-12-14 redesign: test/board-redesign-e2e.mjs has the rest), the
 // player's own region first among the regions;
 // Registered Nations open topics and reply anywhere; posts show the author's flag, name, online state and badges;
-// staff pin, lock, hide and delete from inside the board, and guests read only.
+// staff pin, lock, hide and delete from inside the board, and a guest writes like anyone.
 import { player, open, ready, found, register, until, check, finish, setClaims, text, clearEmulators, sleep, clickPast, FS_HOST, PROJECT, OUT } from './lib.mjs';
 await clearEmulators();
 const A = await player('admin'), B = await player('player'), C = await player('reader'), G = await player('guest');
@@ -115,10 +115,11 @@ await A.click('.cb-post:not(.cb-reps .cb-post) [data-act="cb-mod"][data-v="pin"]
 await A.click('[data-act="cb-back"]');
 check('a pinned topic is marked on the board', await until(async () => A.$eval('.cbx-rows .cbx-row.pin .cbx-i', i => i.getAttribute('aria-label') === 'Sticky').catch(() => false)));
 
-// a guest reads but cannot post
+// a guest writes like anyone: the form opens, with no word of a sign-in
 await go(G, 'community'); await G.waitForSelector('.cbx-idx');
 await G.click('.cb-start [data-act="cb-new"]');
-check('a guest is told to link a sign-in to post', await until(async () => /Creating community topics|Registered|Link/i.test(await text(G, '.cb-start, .info'))));
+check('a guest gets the form for a new topic', await until(async () => !!(await G.$('#cb-nf #cb-f-ti')) && !(await G.$('[data-account-action="topic"]'))));
+await G.click('#cb-nf [data-act="cb-new-no"]');
 
 // B deletes the topic, and its replies go with it
 await B.waitForSelector('[data-act="cb-own-del"]'); await B.click('.cb-post [data-act="cb-own-del"]'); await B.click('[data-act="cb-del-yes"]');

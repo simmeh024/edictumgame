@@ -715,8 +715,8 @@ Above Sign out, a small status shows **Synced** after server confirmation, **Sav
 are queued or in flight, and **Offline** when synchronization is unavailable. Guests with a nation
 see the same status. Its text is announced to screen readers when it changes.
 Linking is also an entry in the tutorial's ledger of ambitions: it pays 10 land credits and 5 iron, 5 timber,
-5 goods and 5 oil, once (`n.glk`). **Say hi** on the board, in the same section, needs the linked sign-in,
-because only a Registered Nation may post there: a message or a reply pays 6 land credits, its gift and Orchid,
+5 goods and 5 oil, once (`n.glk`). **Say hi** on the board, in the same section, is open to guests too since
+26 December 2026: a message or a reply pays 6 land credits, its gift and Orchid,
 a thirteenth map colour (`mapc` on the task), which Settings shows locked until then.
 
 - **Google** is Firebase's own provider (`linkWithPopup`).
@@ -765,9 +765,12 @@ only the player reads, and the Edictum Team writes them a letter for each, so a 
 unnoticed. Tests: `npm run test:once` (`test/once.test.mjs`, `test/once-e2e.mjs`).
 
 `functions/eligibility.js` checks linked identity, a trusted nation creation timestamp, bans, moderation
-and region availability. Assembly participation requires 24 hours of nation age. Community topics,
-alliance founding/management and offensive wars against players require registration. Guests retain
-ordinary gameplay, NPC battles, defence, reading debates, reports and support.
+and region availability. Assembly participation requires 24 hours of nation age. Offensive
+wars against players, the Delegate's chair and its cabinet, the Chancery Club and the mentor role require
+registration (`eligibility()` refuses a guest unless its caller says `linked: false`). Since 26 December 2026 guests
+do the rest: alliances and diplomacy, treaties, borders, land deals, joint ventures, the nation market, Supply
+Caches, the boards and the development news. Their region and World chats stop at `RC_GUEST_HOUR` (20) lines an
+hour. Help › Account types tells players the same (`accountTypesHelp`).
 
 Assembly actions use the `civic` callable and protected `assemblyRegions/` records for actors, proposals,
 per-cycle votes, locked resolutions, results and leadership. Legacy national history stays in the private
@@ -1275,8 +1278,8 @@ counting, none of which needs an emulator.
 
 **Moderators.** `node set-admin.mjs <email or player id> --mod` makes a player a moderator (`--mod --remove`
 undoes it). A moderator gets no admin portal: they see **Remove** on every comment under the development
-news, and each removal is kept in `adminAudit/` with the comment's text. Like Assembly actions and board
-posts, commenting needs a linked sign-in, so link the moderator's nation first.
+news, and each removal is kept in `adminAudit/` with the comment's text. Link the
+moderator's nation to a sign-in first, so the role is not lost with a browser.
 
 A moderator judging a report can now look up the player behind it (`op: 'player'` answers them `modPlayer`,
 a record built from a list of its own): the nation at a glance, the reports by and about it, what has already been

@@ -239,7 +239,7 @@ Code:
 
 ### The venture board
 
-- A Registered Nation posts a call from the Ventures tab: what it would build (any kind, a regional road or railway
+- A nation posts a call from the Ventures tab: what it would build (any kind, a regional road or railway
   included), from which of its cities, toward anyone, anyone in one direction, or one nation of the region, and a note
   of up to 140 characters. It is free, open for **7** days, one at a time, and announced in the region chat (unless the
   nation is silenced there).

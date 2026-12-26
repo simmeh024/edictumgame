@@ -16,7 +16,7 @@ Kept by the server in `treaties/{k}_{lo}_{hi}` (one of each kind between the sam
 | Research pact (`research`) | Prosperity +1% for each side, for each pact (three count at most). | 3 |
 | Joint military training (`drill`) | Army strength for each side, while one of the two holds a Barracks (below). Binds like a non-aggression pact. | 3 |
 
-- **Signing.** A Registered Nation offers one. A player accepts or declines it from the waiting strip or the Treaties
+- **Signing.** A nation offers one. A player accepts or declines it from the waiting strip or the Treaties
   tab; offering what the other side already offered signs it. A computer nation answers at once by its affinity with
   the player: 35 for a non-aggression pact, 50 for a trade agreement, 60 for a research pact. It never signs while at
   war, nor with a nation that broke a treaty in the last 30 days.

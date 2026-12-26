@@ -304,8 +304,10 @@ export const openAccount = async p => {
   await p.waitForSelector('dialog.ed-dlg[open]');
 };
 
-// Explicit Registered fixtures for community/political tests, without the Google-specific tutorial gift.
-export async function register(p,{old=false}={}){
+// Explicit Registered fixtures for the Assembly, wars and the Club, without the Google-specific tutorial gift. old: two days
+// old to the server. guest: no sign-in is linked, so the nation only grows older; TEST_AS_GUEST=1 runs a whole suite that way,
+// for what guests do like anyone (alliances, treaties, borders, land, ventures, the market: since 26 December 2026).
+export async function register(p,{old=false,guest=process.env.TEST_AS_GUEST==='1'}={}){
   const uid=await ready(p),email=uid+'@registered.example.test',password='test-only-password';
   // A guest's first save issues its recovery code, which writes accountIdentity, nationAt among it. Let that finish
   // first: landing after the backdating below, it made the nation young again (not yet an Assembly member). A nation
@@ -313,9 +315,9 @@ export async function register(p,{old=false}={}){
   // that race whenever the page was busy.
   if(await p.evaluate(()=>!!(window.G&&G.S.nation&&G.S.nation.name)).catch(()=>false))await until(async()=>(await restGet('nations/'+uid)).status===200,15000);
   if((await restGet('nations/'+uid)).status===200)await until(async()=>{const r=await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/accountIdentity/${uid}`,{headers:{authorization:'Bearer owner'}});return r.status===200&&(await r.json()).fields?.recoveryIssued?.booleanValue===true;},15000);
-  await p.evaluate(async({email,password})=>{await firebase.auth().currentUser.linkWithCredential(firebase.auth.EmailAuthProvider.credential(email,password));},{email,password});
-  await fetch(`http://${AUTH_HOST}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:update`,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer owner'},body:JSON.stringify({localId:uid,emailVerified:true})});
+  if(!guest)await p.evaluate(async({email,password})=>{await firebase.auth().currentUser.linkWithCredential(firebase.auth.EmailAuthProvider.credential(email,password));},{email,password});
+  if(!guest)await fetch(`http://${AUTH_HOST}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:update`,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer owner'},body:JSON.stringify({localId:uid,emailVerified:true})});
   if(old){const n=await restGet('nations/'+uid);await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/accountIdentity/${uid}?updateMask.fieldPaths=nationAt&updateMask.fieldPaths=nationGeneration`,{method:'PATCH',headers:{'content-type':'application/json',authorization:'Bearer owner'},body:JSON.stringify({fields:{nationAt:{integerValue:String(Date.now()-2*86400000)},nationGeneration:{doubleValue:Date.parse(n.body.createTime)}}})});}
   await p.evaluate(async()=>{await firebase.auth().currentUser.reload();await firebase.auth().currentUser.getIdToken(true);window.dispatchEvent(new Event('edictum:linked'));});
-  await until(()=>p.evaluate(()=>G.S.civic?.account.kind==='registered'));
+  await until(()=>p.evaluate(k=>G.S.civic?.account.kind===k,guest?'guest':'registered'));
 }
