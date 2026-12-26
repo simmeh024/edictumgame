@@ -77,21 +77,25 @@ const RS_ART=new Set((
   'w-strategic-communications w-strategic-deterrence w-strategic-intelligence w-strategic-reserves '+
   'w-stretcher-bearers w-supply-chain-security w-supply-depots w-surveillance-drones w-threat-assessment '+
   'w-training-simulators w-unmanned-logistics w-volunteer-force w-wagon-trains w-war-colleges w-watchtowers '+
-  'w-weather-satellites w-whole-of-society x-aerial-photography x-aerial-survey x-airdropped-supplies '+
-  'x-archaeology x-botanical-gardens x-boundary-stones x-breakwaters x-campcraft x-caravan-routes '+
-  'x-cold-weather-clothing x-compass-bearings x-current-charts x-deep-sea-exploration x-depth-sounding '+
-  'x-desert-crossing x-diving-suits x-dog-sledges x-dried-provisions x-drone-surveys x-elevation-models '+
-  'x-expedition-supply x-field-notebooks x-field-sketches x-finds-catalogues x-first-harvests '+
-  'x-fresh-water-from-the-sea x-ground-penetrating-radar x-guides-and-interpreters x-harbour-pilots x-high-camps '+
-  'x-ice-ships x-island-building x-island-harbours x-island-radio x-land-reclamation x-land-surveying '+
-  'x-landing-sites x-marine-stations x-mountaineering x-natural-history x-night-marches x-ocean-navigation '+
-  'x-oceanography x-overseas-administration x-overseas-settlement x-pack-animals x-pathfinding x-place-names '+
-  'x-polar-exploration x-prefabricated-homes x-reading-the-layers x-remote-sensing x-rescue-huts '+
-  'x-research-vessels x-resident-commissioners x-river-fords x-rope-teams x-sand-tyres x-satellite-mapping '+
-  'x-scientific-illustration x-scouts x-seaplanes x-settlement-charters x-settler-training x-ships-chronometer '+
+  'w-weather-satellites w-whole-of-society x-abyssal-science x-aerial-photography x-aerial-survey '+
+  'x-airdropped-supplies x-archaeology x-botanical-gardens x-boundary-stones x-breakwaters x-campcraft '+
+  'x-canopy-research x-caravan-routes x-cave-exploration x-cold-weather-clothing x-compass-bearings '+
+  'x-crew-welfare x-current-charts x-deep-sea-exploration x-depth-sounding x-desert-crossing x-diving-suits '+
+  'x-dog-sledges x-dominion-charters x-dried-provisions x-drone-surveys x-elevation-models x-expedition-fleets '+
+  'x-expedition-supply x-extreme-environments x-field-notebooks x-field-sketches x-finds-catalogues '+
+  'x-first-harvests x-fresh-water-from-the-sea x-global-expeditions x-great-voyages x-ground-penetrating-radar '+
+  'x-guides-and-interpreters x-harbour-pilots x-high-camps x-home-rule x-homeland-links x-hydrothermal-vents '+
+  'x-ice-ships x-international-crews x-island-building x-island-harbours x-island-radio x-land-reclamation '+
+  'x-land-surveying x-landing-sites x-marine-stations x-mountaineering x-natural-history x-night-marches '+
+  'x-ocean-navigation x-ocean-relay-stations x-oceanography x-overseas-administration x-overseas-dominions '+
+  'x-overseas-settlement x-pack-animals x-pathfinding x-permanent-base-camps x-place-names x-polar-exploration '+
+  'x-prefabricated-homes x-pressure-engineering x-pressure-habitats x-reading-the-layers x-remote-sensing '+
+  'x-rescue-huts x-research-vessels x-resident-commissioners x-river-fords x-rope-teams x-sand-tyres '+
+  'x-satellite-mapping x-scientific-illustration x-scouts x-seabed-observatories x-seaplanes x-search-and-rescue '+
+  'x-self-sufficient-ships x-settlement-charters x-settler-training x-shared-postage x-ships-chronometer '+
   'x-site-conservation x-snow-goggles x-specimen-collecting x-star-charts x-submersibles x-supply-convoys '+
-  'x-tide-tables x-trail-marking x-travelling-doctors x-trial-trenches x-underwater-cameras x-water-caches '+
-  'x-weather-balloons x-winter-quarters x-wreck-salvage'
+  'x-tide-tables x-trail-marking x-travelling-doctors x-trench-landers x-trial-trenches x-underwater-cameras '+
+  'x-volcano-science x-voyage-planning x-water-caches x-weather-balloons x-winter-quarters x-wreck-salvage'
 ).split(' ').filter(Boolean));
 /* the picture's markup, put last inside the card (which then takes the class has-rsart), or '' */
 function rsArt(id){
