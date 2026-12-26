@@ -91,6 +91,9 @@ const INIT = `(() => {
   addEventListener('error', e => { const x = e.target; if (x && x !== window && x.tagName) M.errs.push('failed to load ' + (x.src || x.href || x.tagName)); else M.errs.push(String(e.message).slice(0, 300)); }, true);
   addEventListener('unhandledrejection', e => M.errs.push('unhandled rejection: ' + String(e.reason && e.reason.message || e.reason).slice(0, 300)));
   document.addEventListener('load', e => { const x = e.target; if (x && x.tagName === 'SCRIPT' && x.src) { const k = x.src.replace(/^.*\\//, '').replace(/(\\.[0-9a-f]{10})?\\.js$/, ''); if (M.s[k] == null) M.s[k] = now(); } }, true);
+  /* when the loader put game.js in the page: it may hold it back for the early reads and one painted frame (build.py) */
+  const mo = new MutationObserver(l => { for (const r of l) for (const x of r.addedNodes) if (x.tagName === 'SCRIPT' && /\\/assets\\/game\\./.test(x.src)) { M.t.gameAdded = now(); mo.disconnect(); return; } });
+  mo.observe(document, { childList: true, subtree: true });
   let E;
   const watch = (o, k, f) => { let v = o[k]; Object.defineProperty(o, k, { configurable: true, enumerable: true, get() { return v; }, set(x) { v = x; try { f(x); } catch (e) {} } }); };
   const hook = o => {
@@ -311,9 +314,10 @@ function metricsOf(d, heap) {
   const m = {
     ttfb: d.nav.ttfb, fcp: d.fcp, lcp: d.lcp, dcl: d.nav.dcl || null, load: d.nav.load || null,
     scripts: t.scripts, gameDl, render: t.render, shown: t.shown, gameDone: s.game, adapter: t.adapter, settled: t.settled,
-    /* compiling and running game.js, its first render included: from when it could start (downloaded, and the
-       script before it, content.js, run) to its load event */
-    gameExec: s.game != null && gameDl != null ? s.game - Math.max(gameDl, s.content != null ? s.content : 0) : null,
+    /* compiling and running game.js, its first render included: from when it could start (downloaded, put in the page,
+       and the last script before it run) to its load event. content.js ran before it until December 2026 and runs after
+       it now, so the script before it is looked up, not named */
+    gameExec: s.game != null && gameDl != null ? s.game - Math.max(gameDl, t.gameAdded || 0, ...Object.values(s).filter(x => x < s.game)) : null,
     lt15: inWin.reduce((a, [st, du]) => a + Math.min(du, W - st), 0), lt15n: inWin.length,
     ltBoot: inBoot.reduce((a, [, du]) => a + du, 0), ltBootN: inBoot.length, ltMax: inBoot.reduce((a, [, du]) => Math.max(a, du), 0),
     cls: d.cls, heapMB: heap ? heap.usedSize / 1048576 : null, dom: d.dom

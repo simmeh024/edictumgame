@@ -138,7 +138,7 @@ test('2: the chat asks as soon as connect knows the region, and a refused chat a
   assert.match(c, /S\.mode=OBS\|\|PV\|\|can===false\?'readonly':'world';\n  publishSync\(\);\n[\s\S]{0,700}try\{rgcConnect\(\);\}catch\(e\)\{\}\n/, 'right after the mode is known');
   assert.ok(c.indexOf('try{rgcConnect();}catch(e){}') < c.indexOf("const snap=await(early.me||"), 'before the account’s own nation is read');
   assert.ok(c.indexOf('try{rgcConnect();}catch(e){}') < c.indexOf(".as('region.nations')"), 'and before the region’s feeds');
-  assert.match(fn(game, 'writeRemote'), /const landed=result=>\{[\s\S]{0,400}try\{rgcLanded\(\);\}catch\(e\)\{\}\};/);
+  assert.match(fn(game, 'writeRemote'), /const landed=result=>\{[\s\S]{0,430}try\{rgcLanded\(\);\}catch\(e\)\{\}\};/);
   const k = kit(); k.ctx.S.db = {};
   k.run("RGC.reg='r';RGC.ready=false;RGC.unsub=null;RGC.retry=99999;RGC.fails=3;RGS.push({on:'world',ready:false,unsub:null,retry:5000,fails:2},{on:'fr',ready:true,unsub:()=>{},retry:0,fails:0})");
   k.run('rgcLanded')();

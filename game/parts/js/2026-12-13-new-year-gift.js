@@ -244,7 +244,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!document.getElementById('ny27'))return;if(ny27Bits(S.nation)!==NY27_ALL)NY27.later=true;ny27Close();quietRender();});
 /* never over another gift's pop-up (they share .m50-bg) or the founders' gift, after the milestone gifts that are due */
 setInterval(()=>{try{const n=S.nation;
-  if(NY27.later||!n||n.npc||navigator.webdriver&&typeof window.EDICTUM_NY27!=='number'||document.hidden||OBS||PV||tabPassive||regBlocked()||S.mode==='readonly'||S.moving||S.db&&!RCTRL.ready||!(n.cities&&n.cities.length))return;
+  if(NY27.later||!n||n.npc||navigator.webdriver&&typeof window.EDICTUM_NY27!=='number'||document.hidden||admHere()||OBS||PV||tabPassive||regBlocked()||S.mode==='readonly'||S.moving||S.db&&!RCTRL.ready||!(n.cities&&n.cities.length))return;
   if(!ny27Due(n)||document.getElementById('ny27')||document.querySelector('.m50-bg')||document.getElementById('fgf')||m50Due(n)&&!m50Later||m100Due(n)&&!M100.later||m200Due(n)&&!M200.later||m300Due(n)&&!M300.later||m400Due(n)&&!M400.later||m500Due(n)&&!M500.later||m100Busy())return;
   ny27Show();}catch(e){}},2000);
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.NY27P=()=>({NY27,NY27_U,NY27_ALL,NY27_KS,NY27_FROM,NY27_UNTIL,NY27_MC,NY27_MCN,ny27Bits,ny27Has,ny27Due,ny27Open,ny27Now,ny27OpenBox,ny27Show,unlocksOf,ctgMcOk,mcGiftName,nationColor,ofcLk,ofcHasSet,ofcDecGet,OFC_GIFT_SETS,ofeOpen,OFE,cz,czPatSVG,czCharge,czEmblemSVG,flagSVG,FG_PU,PATTERNS,

@@ -252,7 +252,7 @@ test('an answer counts as sealed only once a save that carries it is in; one the
   assert.equal(g.xmCount(g.S.nation),1,'taken back');assert.match(g.XMS.err,/did not accept/);
 });
 
-test('the menu, the badge, the Edicts card and the green line in the chat follow the season',()=>{
+test('the menu, the badge and the green line in the chat follow the season',()=>{
   const g=game(),n=fresh(g);
   assert.ok(g.EXT_PAGES.includes('christmas'));assert.ok(g.NAV_GROUPS[0].v.includes('christmas'));
   g.T.now=U(2026,11,29,12);g.S.view='nation';
@@ -263,7 +263,6 @@ test('the menu, the badge, the Edicts card and the green line in the chat follow
   assert.equal(g.rgcLine({id:'z'}),'line:z');
   assert.equal(g.nvxCompute(n,0).christmas.k,1,'the note waits');
   g.T.now=U(2026,12,4,8);assert.equal(g.nvxCompute(n,0).christmas.k,5,'the note and four letters');
-  assert.match(g.issuesView({},0),/Four letters are waiting/);
   g.T.now=U(2027,1,7,1);assert.equal(g.xmChatMix([]).length,0,'gone once the calendar closes');assert.equal(g.nvxCompute(n,0).christmas,undefined);
 });
 

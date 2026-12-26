@@ -557,7 +557,7 @@ function toast(msg){
   if(typeof gamesLocal!=='function'){}else if(typeof msg==='string')msg=gamesLocal(msg);else if(msg&&typeof msg==='object'&&typeof msg.m==='string')msg={...msg,m:gamesLocal(msg.m)};
   const item={m:String(msg&&typeof msg==='object'?msg.m:msg??'').trim(),links:msg&&typeof msg==='object'&&Array.isArray(msg.links)?msg.links:[],cf:!!(msg&&typeof msg==='object'&&msg.cf)};
   /* k: the toast's kind when its words do not tell it (toastKind); go: a button to a page, {v, l} */
-  if(msg&&typeof msg==='object'){if(typeof msg.k==='string'&&msg.k)item.k=msg.k;if(msg.go&&typeof msg.go.v==='string')item.go={v:msg.go.v,l:String(msg.go.l||'')};if(msg.act&&typeof msg.act.a==='string')item.act={a:msg.act.a,l:String(msg.act.l||'')};if(msg.p)item.p=1;}
+  if(msg&&typeof msg==='object'){if(typeof msg.k==='string'&&msg.k)item.k=msg.k;if(msg.go&&typeof msg.go.v==='string')item.go={v:msg.go.v,l:String(msg.go.l||'')};if(msg.act&&typeof msg.act.a==='string')item.act={a:msg.act.a,l:String(msg.act.l||'')};if(msg.p)item.p=1;if(msg.c)item.c=1;}
   if(!item.m)return;
   const same=x=>x&&x.m===item.m&&JSON.stringify(x.links)===JSON.stringify(item.links);
   if(same(TOASTQ.cur)||TOASTQ.q.some(same))return;
@@ -600,7 +600,7 @@ function found(){
   const now=Date.now(),{s,b}=foundStats(d.answers);
   const n={v:1,name,pretitle:d.pretitle,motto:d.motto.trim(),capital:d.capital.trim()||'Port Alder',leader:d.leader.trim()||'Leader',currency:d.currency.trim()||'crown',animal:d.animal.trim()||'otter',
     demonym:d.demonym.trim()||demonymOf(name),flag:clone(d.flag),...(d.fx&&d.fx.capital&&d.capital.trim()===d.fx.capital?{capA:d.fx.capital}:{}),founded:now,reg:REG.id,s,budget:b,policies:{},pop:5,popAt:now,answered:[],inbox:[],issueClock:now,issueSeq:0,freq:FREQ_DEF,
-    log:[{t:now,k:'found'}],seed:String(hash(name+':'+now)),updatedAt:now,claims:[],mileAck:1,mbg:20,onb:{v:1,u:[]}};
+    log:[{t:now,k:'found'}],seed:String(hash(name+':'+now)),updatedAt:now,bv:SAVE_BV,claims:[],mileAck:1,mbg:20,onb:{v:1,u:[]}};
   for(let i=0;i<2;i++){n.inbox.push({id:pickIssue(n),at:now});n.issueSeq++;}
   /* the clock as if the last edict came a slot less EDICT_FIRST ago: the next one arrives five minutes in, the one
      after ten minutes later (edictHead), then every 30 */

@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
 import { gameSource } from '../game/source.mjs';
+import { freeNames } from '../scripts/lazy-split.mjs';
 
 const ROOT = new URL('../', import.meta.url);
 const read = p => readFileSync(new URL(p, ROOT), 'utf8');
@@ -99,6 +100,18 @@ test('the game lends each lazy file what it uses, and has a file for every page 
     assert.ok(lend, `the game lends ${name} an object`);
     const keys = lend[1].split(',').map(s => s.split(':')[0].trim());
     for (const k of used[1].split(',').map(s => s.trim())) assert.ok(keys.includes(k), `${name} uses G.${k}, which the game lends`);
+  }
+});
+
+/* a lazy file is a script of its own: a name of the game's that it does not take from G is "not defined" on the player's
+   page, and only once the line that reads it runs (VIT-50A96: MOD_PILL, at the first reply by a moderator) */
+const BROWSER = new Set(['window', 'document', 'localStorage', 'sessionStorage', 'navigator', 'location', 'history', 'CSS', 'Path2D', 'Image', 'MutationObserver',
+  'ResizeObserver', 'IntersectionObserver', 'FileReader', 'getComputedStyle', 'matchMedia', 'requestAnimationFrame', 'cancelAnimationFrame', 'confirm', 'prompt', 'alert']);
+test('a lazy file uses no name that is neither its own, nor lent to it, nor the browser’s', () => {
+  assert.deepEqual(freeNames('const { a } = G; function f(b, { c = d } = {}) { return a + b + c + e.x + typeof g; } var h = f;'), ['G', 'd', 'e', 'g'], 'what the check reads as missing');
+  for (const name of LAZY) {
+    const missing = freeNames(read(`game/lazy/${name}.js`)).filter(n => !BROWSER.has(n) && !(n in globalThis));
+    assert.deepEqual(missing, [], `game/lazy/${name}.js: take these from G, lend them in LZ_API.${name} (or, a name of the browser's, add it to BROWSER here)`);
   }
 });
 

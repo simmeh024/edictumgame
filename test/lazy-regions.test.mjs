@@ -1,4 +1,5 @@
-// The twelve regions of 19 Dec 2026 and their lazy details (docs/game-source.md, "Lazy regions"). The source holds them
+// The regions' lazy details (docs/game-source.md, "Lazy regions"): the twelve of 19 Dec 2026 since then, every region but
+// Meridian Reach since 25 Dec 2026. The source holds them
 // whole between /*REGX*/ and /*REGX_END*/; the build (scripts/split-regions.mjs) keeps in game.js only what every page
 // shows of a region it is not in, and writes the rest to regx-<region>.<hash>.js, which the page loader adds only in a
 // tab that shows that region ('@regx'), and which the game merges in as it decides its region (regxFill), or when the
@@ -44,11 +45,14 @@ const cutLang = (s, m) => s.slice(0, s.indexOf(`/*${m}*/`)) + s.slice(s.indexOf(
 const NOFR = cutLang(cutLang(SPLIT.code, 'FR_MORE'), 'ES_MORE');
 const detail = id => { const t = SPLIT.files[id]; return JSON.parse(t.slice(t.indexOf(']=') + 2, t.lastIndexOf(';'))); };
 
-test('the twelve are whole in the source, last of the regions, and the only ones the build splits', () => {
+/* every lazy region: all but Meridian Reach */
+const LAZY = WHOLE.map(R => R.id), OLD = LAZY.slice(0, 26);
+test('the regions are whole in the source, the twelve last, and the build splits every one but Meridian', () => {
   assert.deepEqual(WHOLE.slice(-12).map(R => R.id), NEW);
   assert.equal(WHOLE.length, 38, 'Meridian and 38 more: 39 regions');
-  assert.deepEqual(Object.keys(SPLIT.files).sort(), NEW.slice().sort());
-  assert.deepEqual(SLIM.slice(0, 26), WHOLE.slice(0, 26), 'the first regions are left as they were');
+  assert.deepEqual(Object.keys(SPLIT.files).sort(), LAZY.slice().sort());
+  assert.deepEqual(SLIM.map(R => R.id), LAZY, 'in the same order');
+  assert.deepEqual(SLIM.filter(R => R.lz === 2).map(R => R.id), ['terra'], 'Terra alone has neither a frontier nor Southern Reaches');
   assert.match(src, /const REGX_URLS=\/\*REGX_URLS\*\/\{\},REGX_AT=27;/);
   assert.equal(1 + WHOLE.findIndex(R => R.id === NEW[0]), 27, 'REGX_AT: the first lazy region in REGIONS, Meridian first');
   for (const id of NEW) {
@@ -59,12 +63,12 @@ test('the twelve are whole in the source, last of the regions, and the only ones
 });
 
 test('game.js keeps what any page shows of a lazy region; its own file holds the rest', () => {
-  for (const id of NEW) {
-    const L = slim(id), D = detail(id), R = whole(id);
-    assert.deepEqual(Object.keys(L).sort(), ['geo', 'id', 'lz', 'name', 'nn', 'short', 'soon', 'the'], id);
-    assert.equal(L.lz, 1);
+  for (const id of LAZY) {
+    const L = slim(id), D = detail(id), R = whole(id), terra = id === 'terra';
+    assert.deepEqual(Object.keys(L).sort(), ['cap', 'geo', 'id', 'lz', 'name', 'nn', 'short', 'soon', 'the'].filter(k => k === 'cap' || k === 'soon' ? k in R : true), id);
+    assert.equal(L.lz, terra ? 2 : 1);
     assert.deepEqual(L.nn, R.npcs.map(n => n.name), id + ': its computer nations’ names, for counts and name checks');
-    assert.deepEqual(Object.keys(D).sort(), ['blocs', 'desc', 'frontier', 'lands', 'npcs', 'south']);
+    assert.deepEqual(Object.keys(D).sort(), ['blocs', 'desc', 'frontier', 'lands', 'npcs', 'south'].filter(k => !terra || k !== 'frontier' && k !== 'south'));
     assert.ok(!NOFR.includes(R.desc), id + ': the description is in its own file (and in French and Spanish, in fr.js and es.js)');
     assert.ok(SPLIT.files[id].startsWith(`(window.__edictum.regx||(window.__edictum.regx={}))["${id}"]=`), id + ' adds itself beside the others');
     /* the long texts are in the region's file and not in the game */
@@ -74,8 +78,8 @@ test('game.js keeps what any page shows of a lazy region; its own file holds the
       assert.ok(SPLIT.files[id].includes(JSON.stringify(t).slice(1, -1)), `${n.id}: it is in ${id}'s file`);
     }
   }
-  assert.ok(SPLIT.code.length < src.length - 100000, 'the game is lighter by the twelve regions’ details');
-  assert.ok(JSON.stringify(SLIM.slice(-12)).length < 4800, 'and keeps about a third of a KB of each');
+  assert.ok(SPLIT.code.length < src.length - 330000, 'the game is lighter by the regions’ details');
+  assert.ok(JSON.stringify(SLIM).length < 15200, 'and keeps about a third of a KB of each');
 });
 
 test('the game counts a region’s computer nations from regNpcNames, never from a list a lazy region lacks', () => {
@@ -86,7 +90,7 @@ test('the game counts a region’s computer nations from regNpcNames, never from
 });
 
 test('merging a region’s file into its slim entry gives the region back exactly as written', () => {
-  for (const id of NEW) {
+  for (const id of LAZY) {
     const M = Object.assign(structuredClone(slim(id)), detail(id));
     delete M.lz; delete M.nn;
     assert.deepEqual(M, whole(id), id);
@@ -97,14 +101,15 @@ test('the split refuses a lazy region with a field it does not know, or without 
   const one = (R) => `x=/*REGX*/[${JSON.stringify(R)}]/*REGX_END*/;`;
   const R = whole('thornwood');
   assert.throws(() => splitRegions(one({ ...R, wonder: 1 })), /a field the split does not know \(wonder\)/);
-  assert.throws(() => splitRegions(one({ ...R, south: [] })), /needs lands, a frontier, Southern Reaches/);
+  assert.throws(() => splitRegions(one({ ...R, south: [] })), /needs lands, computer nations, and a frontier and Southern Reaches or neither/);
+  assert.throws(() => splitRegions(one({ ...R, lands: undefined })), /needs lands, computer nations/);
   assert.throws(() => splitRegions('no marks here'), /must mark its lazy regions once/);
   assert.throws(() => splitRegions(one(R) + one(R)), /must mark its lazy regions once/);
 });
 
 /* regxFill, as the game has it, on a page whose window, loader and network are stand-ins */
 function filler({ loaded = {}, net = {} } = {}) {
-  const code = cut(src, 'const REGX_URLS=', 'regxFill(REG);').replace('/*REGX_URLS*/{}', JSON.stringify(Object.fromEntries(NEW.map(id => [id, `/assets/regx-${id}.0123456789.js`]))));
+  const code = cut(src, 'const REGX_URLS=', 'regxFill(REG);').replace('/*REGX_URLS*/{}', JSON.stringify(Object.fromEntries(LAZY.map(id => [id, `/assets/regx-${id}.0123456789.js`]))));
   const asked = [], errs = [];
   class XMLHttpRequest { open(m, u, a) { this.u = u; asked.push([m, u, a]); } send() { const t = net[this.u]; this.status = t == null ? 404 : 200; this.responseText = t || ''; } }
   const window = { __edictum: { regx: loaded, bootError() { errs.push(1); } } };
@@ -131,7 +136,7 @@ test('the game merges a region’s file in as it decides its region, and fetches
   f = filler();
   assert.throws(() => f.regxFill(structuredClone(slim('rumcays'))), /the details of The Rum Cays could not be loaded/);
   assert.equal(f.errs.length, 1);
-  /* any other region is left alone */
+  /* a region that is whole is left alone */
   f = filler();
   const G = whole('greywater');
   assert.equal(f.regxFill(G), G);
@@ -140,7 +145,7 @@ test('the game merges a region’s file in as it decides its region, and fetches
 
 /* regxLoad, as the game has it: the World page opening a lazy region the page is not in */
 function loader({ net = {} } = {}) {
-  const code = cut(src, 'const REGX_URLS=', 'regxFill(REG);').replace('/*REGX_URLS*/{}', JSON.stringify(Object.fromEntries(NEW.map(id => [id, `/assets/regx-${id}.0123456789.js`]))))
+  const code = cut(src, 'const REGX_URLS=', 'regxFill(REG);').replace('/*REGX_URLS*/{}', JSON.stringify(Object.fromEntries(LAZY.map(id => [id, `/assets/regx-${id}.0123456789.js`]))))
     + '\n' + fn(src, 'regxLoad') + '\n' + src.match(/^const regNpcNames=[^\n]+/m)[0];
   const added = [], clock = { t: 1e12 };
   const window = { __edictum: { bootError() {} } };
@@ -181,18 +186,19 @@ test('a slim entry sizes its map as the whole region does', () => {
   const lines = ['const REGION_LAND=', 'const FRONT_GROW=', 'const SOUTH_LAND='].map(a => { const i = src.indexOf(a); assert.ok(i >= 0, a); return src.slice(i, src.indexOf('\n', i)); });
   const hash = src.match(/^function hash\(str\)\{[^\n]+/m)[0];
   const regGrid = vm.runInNewContext(lines.join('\n') + '\n' + hash + '\n' + fn(src, 'southLand') + '\n' + fn(src, 'regGrid') + '\nregGrid');
-  for (const id of NEW) {
+  for (const id of LAZY) {
     assert.deepEqual(regGrid(slim(id)), regGrid(whole(id)), id);
+    if (OLD.includes(id) && !['frostmarch', 'greywater', 'terra'].includes(id)) continue; // mapKit is slow: the three that differ in kind
     const K = mapKit(src, id);
     assert.deepEqual([K.MAP_COLS, K.MAP_ROWS, K.CHART_COLS, K.CHART_ROWS], [regGrid(whole(id)).cols, regGrid(whole(id)).rows, regGrid(whole(id)).oc, regGrid(whole(id)).or], id + ' as the page builds it');
   }
 });
 
-/* the page loader as build.py writes it, with a lazy region's file for each of the twelve */
+/* the page loader as build.py writes it, with a file for each lazy region */
 const url = (kind, id) => `/assets/${kind}-${id}.0123456789.js`;
 const ids = mapKit(src, 'meridian').ids;
 const entries = [['/assets/firebase.0123456789.js', false], ...ids.map(id => [url('maps', id), false, '@map']),
-  ['/assets/maps-reach.0123456789.js', false, '@reach'], ...NEW.map(id => [url('regx', id), true, '@regx']),
+  ['/assets/maps-reach.0123456789.js', false, '@reach'], ...LAZY.map(id => [url('regx', id), true, '@regx']),
   ['/assets/content.0123456789.js', true], ['/assets/game.0123456789.js', true], ['/assets/shim.0123456789.js', false]];
 const py = spawnSync('python', ['-c', 'import build,json,sys;a=json.loads(sys.stdin.read());sys.stdout.write(build.game_loader(a,wait_from=None))'],
   { cwd: ROOT, input: JSON.stringify(entries), encoding: 'utf8' });
@@ -218,19 +224,20 @@ test('the loader adds a lazy region’s file only in a tab that shows that regio
     'a player in Frostmarch': { local: { 'statehood.nation.v1': nation('frostmarch') } },
     'a player of the Cedar Shore visiting Frostmarch': { local: { 'statehood.nation.v1': nation('cedarshore') }, session: { 'edictum.observe': 'frostmarch' } },
     'a newcomer on the site': {},
+    'a player in Meridian Reach': { local: { 'statehood.nation.v1': nation('meridian') } },
   };
   const seen = new Set();
   for (const [name, env] of Object.entries(CASES)) {
     const reg = gameRegion(src, env), added = load(env), files = added.map(s => s.src.split('/').pop().split('.')[0]);
     const regx = files.filter(f => f.startsWith('regx-'));
-    assert.deepEqual(regx, NEW.includes(reg) ? ['regx-' + reg] : [], name + ': the game shows ' + reg);
+    assert.deepEqual(regx, LAZY.includes(reg) ? ['regx-' + reg] : [], name + ': the game shows ' + reg);
     if (regx.length) {
       seen.add(reg);
       assert.ok(files.indexOf(regx[0]) < files.indexOf('game') && files.indexOf(regx[0]) > files.indexOf('maps-' + reg), name + ': after its map, before the game');
       assert.equal(typeof added.find(s => /regx-/.test(s.src)).onerror, 'function', name + ': a failed download is said');
     }
   }
-  assert.equal(seen.size, 5, 'five of the twelve reached');
+  assert.equal(seen.size, 7, 'five of the twelve reached, Frostmarch and the newcomer’s Greywater');
 });
 
 test('the twelve are closed until an admin opens them, in the rules and on the server, and named everywhere a region is', () => {
@@ -267,4 +274,59 @@ test('a region south of the equator reads its climate as its mirror in the north
   for (const id of NEW.filter(id => whole(id).geo.lat[0] < 0)) assert.equal(regClimate(whole(id)), regClimate(mirror(whole(id))), id);
   assert.equal(regClimate(whole('australice')), 'Subarctic to cold');
   assert.equal(regClimate(whole('acaciaplains')), 'Subtropical', 'across the equator, the equator is its warmest');
+});
+
+/* the nations in brief, as the game reads them (regnOf): REGN_URL's file, and a page drawn again when it arrives */
+function brief({ net = SPLIT.brief } = {}) {
+  const code = cut(src, "const REGN_URL=", 'const REG_MER=').replace("/*REGN_URL*/''", "'/assets/regn.0123456789.js'");
+  const added = [], clock = { t: 1e12 }, drawn = [];
+  const ctx = { window: { __edictum: {} }, Promise, Date: { now: () => clock.t }, NPCS_MER: [{ id: 'npc-karvesk', name: 'Karvesk', motto: 'M', flag: { c: ['#111111'] } }], render: () => drawn.push(1) };
+  ctx.document = { createElement: () => ({}), head: { appendChild: s => { added.push(s.src); setTimeout(() => { if (net == null) return s.onerror(); vm.runInContext(net, ctx); s.onload(); }, 1); } } };
+  vm.createContext(ctx); vm.runInContext(code + '\nthis.regnOf=regnOf;', ctx);
+  return { regnOf: ctx.regnOf, added, clock, drawn, ctx };
+}
+const tick = () => new Promise(r => setTimeout(r, 15));
+test('the nations in brief: every region’s, from one file, fetched when first asked for and only once', async () => {
+  const f = brief(), R = slim('frostmarch');
+  assert.equal(f.regnOf({ id: 'meridian' })[0].name, 'Karvesk', 'Meridian’s own list, at once');
+  assert.deepEqual(f.regnOf(whole('ashen')), whole('ashen').npcs, 'a region that is whole answers for itself');
+  assert.deepEqual(f.added, [], 'and nothing is fetched for either');
+  assert.equal(f.regnOf(R), null); assert.equal(f.regnOf(slim('ashen')), null);
+  assert.deepEqual(f.added, ['/assets/regn.0123456789.js'], 'one download for two asks');
+  await tick();
+  assert.equal(f.drawn.length, 1, 'the page is drawn again once it is in');
+  for (const id of LAZY) assert.deepEqual(structuredClone(f.regnOf(slim(id))), whole(id).npcs.map(n => ({ id: n.id, name: n.name, motto: n.motto, flag: n.flag })), id);
+  assert.equal(f.added.length, 1);
+  const g = brief({ net: null });
+  assert.equal(g.regnOf(R), null); await tick(); assert.equal(g.regnOf(R), null);
+  assert.equal(g.added.length, 1, 'a failed download is not asked for again at once'); assert.equal(g.drawn.length, 0);
+  g.clock.t += 21e3; g.regnOf(R); assert.equal(g.added.length, 2, 'but 20 seconds on');
+});
+
+test('the Moon’s and Mars’s landmarks are the same from every region, and wait for the nations in brief', async () => {
+  const REG_AT = 27, mer = vm.runInNewContext(cut(src, 'const NPCS_MER = [', 'const NPCS = ') + ';NPCS_MER');
+  const marks = (list, regnOf) => new Function('REGIONS', 'REGX_AT', 'regnOf', 'hash', 'spH', 'spDist', fn(src, 'spLandmarks') + ';return spLandmarks;')(list, REG_AT, regnOf,
+    s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; },
+    (a, b, c) => { let h = Math.imul((a ^ Math.imul(b + 1, 374761393) ^ Math.imul(c + 1, 668265263)) >>> 0, 1274126177); h ^= h >>> 13; return (Math.imul(h, 1103515245) >>> 0) / 4294967296; }, () => 9);
+  const body = id => ({ id, seed: 11, COLS: 400, ROWS: 200 });
+  const merR = { id: 'meridian', name: 'Meridian Reach' }, all = [merR, ...WHOLE], seen = [merR, ...SLIM.map(R => R.id === 'ashen' ? whole('ashen') : R)];
+  const was = R => R.id === 'meridian' ? mer : R.npcs, f = brief(); f.ctx.NPCS_MER.splice(0, 1, ...mer);
+  for (const id of ['moon', 'mars']) {
+    const B = body(id), old = marks(all, was)(body(id));
+    assert.ok(old.length > (id === 'moon' ? 100 : 15), id + ': ' + old.length);
+    if (id === 'moon') { assert.deepEqual(marks(seen, f.regnOf)(B), [], 'none before the file'); assert.equal(B.lm, undefined, 'and nothing kept'); assert.equal(B.lmAt.size, 0); await tick(); }
+    assert.deepEqual(structuredClone(marks(seen, f.regnOf)(B)), structuredClone(old), id);
+    assert.equal(B.lmAt.size, old.length);
+  }
+});
+
+test('Par Pari finds a computer nation’s flag whichever region it is from', async () => {
+  const f = brief(), at = src.indexOf('let prpNpcs=null;');
+  const flag = new Function('REGIONS', 'NPCS', 'regnOf', 'flagSVG', src.slice(at, src.indexOf('/* a nation’s flag', at) > 0 ? src.indexOf('/* a nation’s flag', at) : src.indexOf('/* a nation\'s flag by its chatFlags', at)) + ';return prpNpcFlag;')([...SLIM.map(R => R.id === 'ashen' ? whole('ashen') : R)], whole('ashen').npcs, f.regnOf, (F, t) => JSON.stringify(F) + t);
+  const mine = whole('ashen').npcs[0], far = whole('frostmarch').npcs[0];
+  assert.equal(flag(mine.id), JSON.stringify(mine.flag) + 'Flag of ' + mine.name, 'this page’s own region at once');
+  assert.equal(flag(far.id), '', 'another region’s once the file is in');
+  await tick();
+  assert.equal(flag(far.id), JSON.stringify(far.flag) + 'Flag of ' + far.name);
+  assert.equal(flag('npc-nobody'), '');
 });

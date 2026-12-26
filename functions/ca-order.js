@@ -176,6 +176,24 @@ export function ordersLines(tx, ctx, u, { id, b, f }) {
   return done.length;
 }
 
+/* base b has fallen (functions/ca-siege-due.js, #832): every open order there is called off, as its player would call it off
+   (orderCall): what is not built is given back, and a batch built but not in yet still comes in, at the nation's first base.
+   ordersLoad comes first. → {n: how many, entries: what the army ledger seals} */
+export function ordersFall(tx, ctx, u, b) {
+  const { db, reg, parts, now } = ctx, entries = [];
+  for (const id of ctx.state.get(ordersKey(u)) || []) {
+    const o = ctx.state.get(orderKey(u, id)), R = o && o.b === b ? ordOff(o, now) : null;
+    if (!R) continue;
+    const next = { ...bare(o), st: 'off', off: now, cut: R.cut, rf: R.rf, open: Object.keys(R.rf).length > 0 || R.cut > o.n };
+    if (o.due) ctx.drop(tx, db, o.due);
+    next.due = R.cut > o.n ? ctx.add(tx, { k: ORDER_UP_KIND, at: now, dep: o.at, u, x: id }) : '';
+    forcesSet(tx, db, u, { reg, parts, kind: ORDER_KIND, id, data: next, now });
+    ctx.state.set(orderKey(u, id), { ...next, id, reg });
+    entries.push(ordEntry(id, o.m, -R.left));
+  }
+  return { n: entries.length, entries };
+}
+
 /* the due event's handler (functions/ca-resolver.js RES_KINDS.orderUp). It shares the nation's ledger head, bases and army
    record with the run's other handlers (ctx.state): a battle, a base raised and a batch built in one run follow each
    other */

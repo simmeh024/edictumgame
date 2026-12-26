@@ -197,7 +197,7 @@
       <p class="hint">Visits and products opened are counted from 4 December 2026. A basket’s checkout counts for each product in it. Paddle sends no reminder for a checkout the game opened, so an unpaid one is not followed up.</p></section>`;
   }
   /* which Club perks members use (functions/shop-stats.js, perkSummary; Club idea 17, 20 December 2026) */
-  const SH_PERK={pick:'The monthly pick',seal:'Chose a seal',preset:'Design presets',bureau:'The Bureau of Statistics',chronicle:'The National Chronicle',poster:'A Club poster look',paper:'Club stationery',anthem:'More anthem drafts',board:'The Chancery board',adbox:'Boxed advertisements',desk:'More than five edicts waiting',queue:'More than five works queued',case:'Chancery Cases',letters:'The letter desk (own labels, pins, templates)',layout:'Your layout (Overview order, compact)',preview:'Previewed the Club (any player)'};
+  const SH_PERK={pick:'The monthly pick',seal:'Chose a seal',preset:'Design presets',bureau:'The Bureau of Statistics',chronicle:'The National Chronicle',poster:'A Club poster look',paper:'Club stationery',anthem:'More anthem drafts',board:'The Chancery board',adbox:'Boxed advertisements',desk:'More than five edicts waiting',queue:'More than five works queued (ended 24 December 2026)',case:'Chancery Cases',letters:'The letter desk (own labels, pins, templates)',layout:'Your layout (Overview order, compact)',preview:'Previewed the Club (any player)'};
   function shPerks(p){
     const top=Math.max(p.members,1),nm=k=>esc(SH_PERK[k]||k);
     return `<section class="adst-sec" id="adsh-perks"><h2 class="h2" tabindex="-1">Which perks members use</h2><p class="hint">Of the ${stN(p.members)} ${p.members===1?'member':'members'} now, how many used each perk in the last 30 days, and on how many member-days (each perk counts once a day per player). Counted from 21 December 2026; the preview counts any player.</p>
@@ -281,7 +281,7 @@
     /* the first count: grey shapes where the figures will be (idea 34) */
     else if(!ADSH.err)body=shlSkeleton();
     return admShell('admin-shop',`<p class="eyebrow">Admin portal</p><h1 class="display">Shop statistics</h1>
-      <p class="lede">What the Bureau of National Finery has sold${d&&d.env?` (Paddle ${esc(d.env)})`:''}: counted from the payments, refunds and subscriptions Paddle reported.${d?` Counted ${esc(rel(d.at))}.`:''} <button type="button" class="linkish" data-act="sh-refresh"${ADSH.busy?' disabled':''}>${ADSH.busy?'Counting…':'Count again'}</button></p>
+      <p class="lede">What the Bureau of National Finery has sold${d&&d.env?` (Paddle ${esc(d.env)})`:''}: counted from the payments, refunds and subscriptions Paddle reported.</p>
       ${ADSH.busy?'<p class="hint" role="status">Counting the shop’s records…</p>':''}${ADSH.err?`<p class="err" role="alert">${esc(ADSH.err)} <button type="button" class="linkish" data-act="sh-refresh">Try again</button></p>`:''}${body}`);
   }
 

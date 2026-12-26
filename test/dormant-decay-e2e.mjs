@@ -164,7 +164,7 @@ const take = await N.evaluate(async ([id, city]) => {
   if (!cand.length) return { ok: false, why: 'nothing to take: ' + (() => { for (let c = 0; c < G.MAP.N; c++) if (T.owner[c] === fi && c !== city) return X.fadeTakeWhy(T, c); return 'no hex'; })() };
   const c = cand[0], cr0 = window.EDICTUM_PROBE.FADE().landCredits(G.S.nation); await X.fadeTake(c);
   const T2 = G.territory(), e = (G.S.nation.conq || []).find(q => q.c === c);
-  return { ok: true, c, mine: T2.owner[c] === me, w: e && e.w, sealed: !!(e && e.s), spent: cr0 - window.EDICTUM_PROBE.FADE().landCredits(G.S.nation), msg: X.UI.msg };
+  return { ok: true, c, mine: T2.owner[c] === me, w: e && e.w, sealed: !!(e && (e.s2 || e.ok === 1)), spent: cr0 - window.EDICTUM_PROBE.FADE().landCredits(G.S.nation), msg: X.UI.msg };
 }, [uf, cityF]);
 check('N takes over a hex F still holds, sealed by the referee as ~fade, for a land credit', take.ok && take.mine && take.w === '~fade' && take.sealed && take.spent === 1, take);
 const war = await N.evaluate(id => { window.EDICTUM_PROBE.FADE().declareWar(id); return !!(G.S.nation.wars && G.S.nation.wars[id]); }, uf);

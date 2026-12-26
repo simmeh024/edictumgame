@@ -45,10 +45,17 @@ each day, so by the long sleep on day 50 about 38% of them (25 days' worth) have
 chose to keep the pace as it is rather than speed it up (issue #782), so most of a sleeper's outer land goes with the
 sleep, not before it. Every viewer works this out from the same record and clock. Nothing is written for the sleeper.
 
-**`territory()`.** Every territory call takes the lapsed hexes from `fadeLapFor`, which is memoised by each fading
-nation's count. A fading nation's own claim on a lapsed hex holds nothing. Its own conquest of one is skipped, so the
-hex goes back to whoever held it before. Another nation's claim on a lapsed hex counts only if it was made after the
-hex lapsed (`TERR_LAP`, which `capWrong` reads too). The key includes each fading nation's count.
+**`territory()`.** Every territory call takes the hexes whose turn has come from `fadeLapFor`, which is memoised by each
+fading nation's count. A record keeps every hex its nation ever claimed, those it has lost since included, so a turn
+coming is not a lapse yet: `territory()` plays it as an event in its place in time, and the hex goes only from the fading
+nation that holds it at that moment. A hex it had claimed is nobody's then; one it had taken in war goes back to the
+nation it was taken from. Land another nation had claimed first, taken in war or bought from it stays where it is, and a
+claim made on a hex while the fading nation held it never counts. `T.fade.lap` names the hexes that did lapse. The key
+includes each fading nation's count.
+
+Until 25 December 2026 the first day's lapses set aside every claim, conquest and land deal from before them, so land
+the neighbours had long held went blank under them, with its land credits back. Tested in
+`test/fading-land.test.mjs`, with games drawn by lot: a lapse changes no hex the fading nation did not hold.
 
 **First pick.** For 2 days after a hex lapses, only nations whose land touches the fading nation (its land or what it
 let lapse) may claim it (`fadeDibs`, a `claimOk` wrapper). The claim sequence says why a hex waits.
@@ -81,7 +88,9 @@ told by push. The game picks the smallest city first, then the farthest.
 The first save after 25 days or more marks the return (`n.fadeP {a, b}`). Once the free cities and the holds have been
 read, `fadeBackDue` works out what happened as of the return:
 
-- lapsed claims and conquests leave the record, and so do the cities that broke away;
+- claims and conquests that lapsed, or that a neighbour took over, leave the record, and so do the cities that broke
+  away. A hex it had lost before it went quiet stays on the record (`fadeLost`): the nation that took or bought it holds
+  it by that;
 - wars move to `wh`, and deals and a legacy alliance end;
 - the people who left go (`ppLose`, held to a fifth a day);
 - `n.fade` keeps `{a, b, z, pd, h, r, p, d}`.

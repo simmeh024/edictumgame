@@ -288,7 +288,7 @@ function syncBuildings(n,now){
     if(B.w){n.log.unshift({t:b.d,k:'wonder',a:cityLabel(n,c),b:B.n});n.log=n.log.slice(0,60);}
   }
   const wh=fsWhales(n,now);
-  if(wh.length){const nm=[...new Set(wh.map(c=>cityLabel(n,c)))];setTimeout(()=>{try{toast(`Whales off ${list(nm)}: whale-watching boats now sail from ${nm.length===1?'its':'their'} ${nm.length===1?'Harbour':'Harbours'}. Tourism +${FS_WHALE_TOUR*wh.length}.`);}catch(e){}},0);}
+  if(wh.length){const nm=[...new Set(wh.map(c=>cityLabel(n,c)))];setTimeout(()=>{try{toastNews(`Whales off ${list(nm)}: whale-watching boats now sail from ${nm.length===1?'its':'their'} ${nm.length===1?'Harbour':'Harbours'}. Tourism +${FS_WHALE_TOUR*wh.length}.`);}catch(e){}},0);}
 }
 function slotsOf(ct){return blkOf(ct).n;}
 /* land area also brings cities: one at each million km² up to 9 million, then one at every 10 million up to 100 million */

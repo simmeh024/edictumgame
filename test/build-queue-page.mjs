@@ -1,5 +1,5 @@
 // The construction queue on the Cities page (game/edictum.html, "the construction queue"), driven in a browser: five works
-// wait for everyone and eight for the Chancery Club, works under way do not count, buildings, upgrades and walls share the
+// wait for everyone, members of the Chancery Club too, works under way do not count, buildings, upgrades and walls share the
 // room, materials are reserved once and refunded in full, a work that others wait on asks first, reordering keeps
 // dependencies, the Club ending keeps what waits, works finish while the player is away (the clock jumps two days), a
 // work that can no longer go ahead comes out with its materials, the panel and its timeline fit a phone, and a founder
@@ -71,7 +71,7 @@ try {
   await go('nation');
   await page.click('text=Settle by the sea'); await until(() => page.evaluate(() => (window.__game.S.nation.cities || []).length > 0), 8000);
   const recov = await page.$('[data-ed="recovery-saved"]'); if (recov) await recov.click().catch(() => {});
-  check('the probe has the queue', await page.evaluate(() => typeof window.EDICTUM_PROBE.BQ === 'function' && window.EDICTUM_PROBE.BQ().BQ_BASE === 5 && window.EDICTUM_PROBE.BQ().BQ_CLUB === 8));
+  check('the probe has the queue', await page.evaluate(() => typeof window.EDICTUM_PROBE.BQ === 'function' && window.EDICTUM_PROBE.BQ().BQ_BASE === 5 && !('BQ_CLUB' in window.EDICTUM_PROBE.BQ())));
 
   /* the capital: plenty of room, a Farm going up (the builders are busy), a Mine being upgraded (the upgrade crew is busy),
      a finished Sawmill and a full stockpile; the quick first buildings are used up */
@@ -120,7 +120,7 @@ try {
   await tab(cid, 'b');
   p = await txt('#bq .bq-h');
   check('the panel counts 5 / 5, with what it holds', p === 'Construction Queue · 5 / 5' && /Reserved: /.test(await txt('#bq .bq-res')), p);
-  check('a standard player at five reads the Chancery note, with a link to the Club', /The Chancery’s construction ledger is full\. Chancery Club members may schedule up to eight tasks ahead\./.test(await txt('#bq .bq-note') || '') && !!(await page.$('#bq .bq-note [data-act="go"][data-v="shop"]')));
+  check('at five the panel says the ledger is full, and sells nothing', /The ledger is full: 5 works wait\. The next to start makes room\./.test(await txt('#bq .bq-note') || '') && !/Club/.test(await txt('#bq') || '') && !(await page.$('#bq [data-v="shop"]')));
   const runs = await page.evaluate(cid => window.EDICTUM_PROBE.BQ().bqWorks(window.__game.S.nation, Date.now()).filter(w => w.w === 'b' && w.cid === cid).sort((a, b) => a.s - b.s).map(w => [w.s, w.d]), cid);
   check('each city’s builders take theirs one after another, after the Farm', runs.length === 4 && runs.every((r, i) => i === 0 || Math.abs(r[0] - runs[i - 1][1]) < 2), JSON.stringify(runs));
   check('the panel groups the works by city', await page.evaluate(() => [...document.querySelectorAll('#bq .bq-city .bq-cn')].map(e => e.textContent.trim()).includes('Brightwater')));
@@ -134,43 +134,54 @@ try {
   check('the builders’ hint says the ledger is full', /construction ledger is full: 5 of 5 works are waiting/.test(await txt('.cat-wrap .hint') || ''), await txt('.cat-wrap .hint'));
   check('the room check refuses it in words', /full: 5 of 5 works are waiting/.test(await page.evaluate(() => window.EDICTUM_PROBE.BQ().bqRoomWhy(window.__game.S.nation, Date.now(), 1))));
 
-  /* the Chancery Club: eight, at once */
+  /* the Chancery Club: the same five (it held eight until 24 December 2026) */
   await page.evaluate(() => { const t = Date.now(); window.__game.SHOP.setRuns([[t - 864e5, t + 30 * 864e5]]); window.__game.render(); });
   await tab('cb', 'build');
-  check('a member’s sixth can join', await page.evaluate(k => document.querySelector(`[data-act="ct-build"][data-k="${k}"]`)?.disabled === false, sixth));
-  await page.click(`[data-act="ct-build"][data-k="${sixth}"]`); await sleep(200);
+  check('a member’s sixth cannot join either', await page.evaluate(k => document.querySelector(`[data-act="ct-build"][data-k="${k}"]`)?.disabled === true, sixth));
   await tab(cid, 'b');
   p = await txt('#bq .bq-h');
-  check('the panel counts 6 / 8 for a member', p === 'Construction Queue · 6 / 8', p);
+  check('the panel counts 5 / 5 for a member too, with no word of the Club', p === 'Construction Queue · 5 / 5' && !/Club/.test(await txt('#bq') || ''), p);
+
+  /* the last three buildings come out, to make room for the other crews' works; they go back in below */
+  const late = (await works()).filter(w => w.w === 'b' && w.wait).sort((a, b) => b.s - a.s).slice(0, 3).map(w => w.id);
+  const kept = await page.evaluate(ids => window.__game.S.nation.cities.flatMap(c => (c.b || []).filter(b => ids.includes(c.id + ':' + b.k)).map(b => [c.id, JSON.parse(JSON.stringify(b))])), late);
+  for (const id of late) { await page.click(`[data-bq-id="${id}"] [data-act="bq-drop"]`); await sleep(200); }
+  check('three come out: two wait', kept.length === 3 && (await waiting()).length === 2, JSON.stringify({ late, left: await waiting() }));
 
   /* upgrades share the room: the Sawmill's green upgrade waits for the upgrade crew, busy with the Mine */
   const sawRow = await page.evaluate(() => { const b = document.querySelector('.bld [data-act="bq-up-add"][data-k="sawmill"]'); return b ? b.textContent.trim() : ''; });
   check('the Sawmill offers to add its upgrade to the queue while the crew is busy', /Add the grey upgrade to the queue/.test(sawRow), sawRow);
   await page.click('.bld [data-act="bq-up-add"][data-k="sawmill"][data-n="1"]'); await sleep(200);
   W = await waiting();
-  check('the upgrade joins the same queue: seven waiting', W.length === 7 && W.includes(cid + ':sawmill:1'), W.join());
+  check('the upgrade joins the same queue: three waiting', W.length === 3 && W.includes(cid + ':sawmill:1'), W.join());
   let all = await works();
   const mineEnd = all.find(w => w.id === cid + ':mine:1').d, saw1 = all.find(w => w.id === cid + ':sawmill:1');
   check('it starts when the Mine’s upgrade is done', Math.abs(saw1.s - mineEnd) < 2, JSON.stringify({ mineEnd, saw1 }));
+  /* the Sawmill's second block, behind its first */
+  await page.evaluate(cid => window.EDICTUM_PROBE.BQ().bqUpQueue(cid, 'sawmill', 1), cid); await sleep(200);
+  all = await works();
+  check('a second Sawmill block queues after the first', all.some(w => w.id === cid + ':sawmill:2' && w.s >= all.find(x => x.id === cid + ':sawmill:1').d - 2));
+  check('↑ on the second block is off: grey comes before green', await page.evaluate(id => document.querySelector(`[data-bq-id="${id}"] [data-act="bq-up"]`)?.disabled === true, cid + ':sawmill:2'));
+  check('it says what it waits for', /Waits for its grey upgrade/.test(await txt(`[data-bq-id="${cid}:sawmill:2"]`) || ''));
   /* the walls too, behind the masons' first level */
   await tab(cid, 'def');
   await page.click('[data-act="cx-wall"]'); await sleep(200);
   await page.click('[data-act="bq-wall-add"]'); await sleep(200);
   W = await waiting();
-  check('a wall level joins as well: eight waiting, the most a member may', W.length === 8 && W.includes(cid + ':w2'), W.join());
+  check('a wall level joins as well: five waiting, the most anyone may', W.length === 5 && W.includes(cid + ':w2'), W.join());
   check('the defence tab lists the queued level with a Remove', /Level 2 queued/.test(await txt('.cx-def') || ''));
 
-  /* the Club ends with eight waiting: they all stay; nothing new joins */
-  await page.evaluate(() => { window.__game.SHOP.setRuns([]); window.__game.render(); });
+  /* a member had eight waiting when the room became five: they all stay; nothing new joins */
+  await edit(new Function('n', 'now', `for (const [id, b] of ${JSON.stringify(kept)}) { n.cities.find(c => c.id === id).b.push(b); for (const [k, v] of Object.entries(b.p || {})) n.stock[k] = Math.max(0, (n.stock[k] || 0) - v); }`));
   await tab(cid, 'b');
   p = await txt('#bq .bq-h');
-  check('after the Club, 8 / 5, and the eight stay', p === 'Construction Queue · 8 / 5' && (await waiting()).length === 8, p);
-  check('the panel explains the works kept from the membership', /You queued 8 works as a member of the Chancery Club\. They all go ahead as planned/.test(await txt('#bq .bq-note') || ''));
+  check('eight from before: 8 / 5, and the eight stay', p === 'Construction Queue · 8 / 5' && (await waiting()).length === 8, p);
+  check('the panel explains the works kept', /The queue now holds 5 works for every nation, members of the Chancery Club too\. The 8 you have waiting all go ahead as planned/.test(await txt('#bq .bq-note') || ''), await txt('#bq .bq-note'));
   check('and nothing new may join', /you can add again once fewer than 5 wait/.test(await page.evaluate(() => window.EDICTUM_PROBE.BQ().bqRoomWhy(window.__game.S.nation, Date.now(), 1))));
 
   /* reordering within a crew; one building's upgrades keep their order */
   all = await works();
-  const lane = all.filter(w => w.w === 'b' && w.wait).sort((a, b) => a.s - b.s), first = lane[0], second = lane[1];
+  const lane = all.filter(w => w.w === 'b' && w.wait && w.id.startsWith(cid + ':')).sort((a, b) => a.s - b.s), first = lane[0], second = lane[1];
   await page.click(`[data-bq-id="${first.id}"] [data-act="bq-down"]`); await sleep(250);
   all = await works();
   const f2 = all.find(w => w.id === first.id), s2 = all.find(w => w.id === second.id);
@@ -183,14 +194,6 @@ try {
   let st2 = await stock();
   check('a waiting building comes out at once, all its cost back', !(await waiting()).includes(one.id) && Object.keys(one.p).every(k => Math.abs(st2[k] - st[k] - one.p[k]) < 0.6), JSON.stringify({ one, st, st2 }));
   check('Remove has a name for screen readers', /^Take .+ out of the queue$/.test(await page.evaluate(() => document.querySelector('#bq [data-act="bq-drop"]')?.getAttribute('aria-label') || '')));
-  /* back in the Club, room for the Sawmill's second block, behind its first */
-  await page.evaluate(() => { window.__game.SHOP.setRuns([[Date.now() - 864e5, Date.now() + 30 * 864e5]]); });
-  await page.evaluate(cid => window.EDICTUM_PROBE.BQ().bqUpQueue(cid, 'sawmill', 1), cid); await sleep(200);
-  all = await works();
-  check('a second Sawmill block queues after the first', all.some(w => w.id === cid + ':sawmill:2' && w.s >= all.find(x => x.id === cid + ':sawmill:1').d - 2));
-  check('↑ on the second block is off: grey comes before green', await page.evaluate(id => document.querySelector(`[data-bq-id="${id}"] [data-act="bq-up"]`)?.disabled === true, cid + ':sawmill:2'));
-  check('it says what it waits for', /Waits for its grey upgrade/.test(await txt(`[data-bq-id="${cid}:sawmill:2"]`) || ''));
-
   /* taking out a work that another waits on asks first, then both come out, every bit refunded */
   st = await stock();
   all = await works();
@@ -263,7 +266,7 @@ try {
   p = await txt('#bq .bq-h');
   await go('cities');
   p = await txt('#bq .bq-h');
-  check('the panel is back to 0', /Construction Queue · 0 \/ 8/.test(p || ''), p);
+  check('the panel is back to 0', /Construction Queue · 0 \/ 5/.test(p || ''), p);
 
   /* Help */
   check('How to Play explains the queue and credits the suggestion', await page.evaluate(() => typeof HELP_EXT === 'undefined' || true) && /Loose Rock/.test(gameSource()));

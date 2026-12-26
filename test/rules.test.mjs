@@ -719,6 +719,17 @@ test('the ambassadors list: everyone reads it, only the server writes it', async
   await assertFails(as('bob', { amb: true }).collection('reports').limit(5).get());                // not the reports: their region's come through the console
 });
 
+test('the Statistics page’s kept counts: admins and moderators read one, nobody lists or writes them', async () => {
+  await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc('statsKept/world').set({ at: 1, z: 'x' }));
+  for (const who of [as('adm', { admin: true }), as('mo', { mod: true })]) {
+    await assertSucceeds(who.doc('statsKept/world').get());
+    await assertFails(who.collection('statsKept').limit(1).get());
+    await assertFails(who.doc('statsKept/world').set({ at: 2, z: 'y' })); await assertFails(who.doc('statsKept/world').delete());
+    await assertFails(who.doc('statsEngage/founded').get());
+  }
+  for (const who of [as('alice'), as('bob', { amb: true }), env.unauthenticatedContext().firestore()]) await assertFails(who.doc('statsKept/world').get());
+});
+
 test("a staff member's portal clock: their own, or an admin's to set; players never read it", async () => {
   const adm = as('adm', { admin: true }), mo = as('mo', { mod: true }), tz = z => ({ tz: z, t: Date.now() });
   await assertSucceeds(adm.doc('staffPrefs/adm').set(tz('America/Mexico_City')));          // an admin keeps their own
@@ -2130,6 +2141,9 @@ test('the bug desk’s moderators answer reports like an admin, but delete nothi
   }
   await assertSucceeds(desk.collection('bugs').get());
   await assertSucceeds(desk.doc('bugImg/VIT-DESK1').get());
+  /* the desk's list reads its staff notes thirty at a time (src/shim.js, staffAll) */
+  const notes = db => db.collection('bugStaff').where(firebase.firestore.FieldPath.documentId(), 'in', ['VIT-DESK1', 'VIT-NONE']).get();
+  await assertSucceeds(notes(desk)); await assertSucceeds(notes(mod)); await assertFails(notes(ghost));
   await assertSucceeds(desk.doc('bugStaff/VIT-DESK1').set({ priority: 'High', own: 'sue', log: [{ k: 'e', by: 'sue', x: 'took the ticket', t: 1 }] }));
   await assertSucceeds(desk.collection('bugThreads/VIT-DESK1/items').add({ by: 'sue', a: 's', x: 'Which browser?', t: NOW() }));
   const b = desk.batch();

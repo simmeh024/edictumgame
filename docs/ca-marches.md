@@ -16,7 +16,7 @@ divisions on the World map (see "On the map"). The rest comes with the parts aft
 
 | What | Issue |
 |---|---|
-| Picking a division for a hex, with its travel time | #826 (1d-02) |
+| Picking a division for a hex, with its travel time and its odds | #826 (1d-02), in [ca-odds.md](ca-odds.md) |
 | Fuel, ammunition and cut supply lines | part 2 |
 | The battle popup, and while you were away | #834, #835 |
 | A hostile march on the map, for the nation it is coming to | #859 (part 1f) |
@@ -262,7 +262,9 @@ waits on its target and cannot be called back. `battle.spread`, `battle.dig` and
 **Fought once.** The arrival's event is deleted in the battle's own transaction, so two runs of the resolver at once
 fight it exactly once.
 
-**Left for later:** a base's siege (#832); the popup and the report of battles while away
+**On a base's hex** the base adds its own defence (`siege.fort`), and an attack that wins begins a siege: [ca-sieges.md](ca-sieges.md).
+
+**Left for later:** the popup and the report of battles while away
 (#834, #835); the Defence Plan's standing orders, Hold and Fall back (#860), and the post bonus (part 1f); the Home Guard
 layer on the map (#856).
 
@@ -282,6 +284,7 @@ The division only holds the hex, and the land stays its owner's, when (`landStay
 | `border` | the border war it declared has taken its 12 hexes (`BORDER_CAP`, as the game counts them in the saved record) |
 | `cap`, `city` | the hex is the owner's capital or a city of its: those fall only after a siege |
 | `war` | the war was over, or its owner surrendered |
+| `base` | an enemy base stands on it: the division besieges it, and the land waits for the final storm (#832, [ca-sieges.md](ca-sieges.md)) |
 | `field` | the division beaten there held a third nation's land |
 | `own` | it was the winner's own land all along: an enemy division stood on it |
 
@@ -326,7 +329,7 @@ at home is always in supply: it only defends in range. Fuel, ammunition and cut 
   far it reaches;
 - **Order home**, asked once more before it is sent. A march on its way can be turned back there too.
 
-Choosing a target or a way on from the held hex on the page comes with #826.
+Choosing a target, or a way on from the held hex, is on the World map: [ca-odds.md](ca-odds.md) (#826).
 
 ## On the map
 

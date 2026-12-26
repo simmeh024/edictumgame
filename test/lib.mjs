@@ -95,8 +95,8 @@ export async function player(tag, opts = {}) {
     if (!guide) window.EDICTUM_GUIDE_OFF = 1;
     window.EDICTUM_SAVE_GAP = gap; window.EDICTUM_REF_EPOCH = Date.UTC(2026, 0, 1); window.EDICTUM_SEAL2_AT = Date.UTC(2026, 0, 2); /* conquests checked by the seal that names the defender */ if (cap) window.EDICTUM_REGION_CAP = cap; if (!desk) window.EDICTUM_NO_DESK = true; if (!crisis) window.EDICTUM_NO_CRISIS = true; if (!snail) window.EDICTUM_NO_SNAIL = true;
     window.EDICTUM_PROBE = g => { window.G = g; };
-    // reward pop-ups as they always were; the quiet first hour has tests of its own
-    try { if (!localStorage.getItem('statehood.notif')) localStorage.setItem('statehood.notif', JSON.stringify({ rw: 'on' })); } catch (e) {}
+    // every pop-up, whatever the nation's size, and rewards as they always were; the volume and the quiet first hour have tests of their own
+    try { if (!localStorage.getItem('statehood.notif')) localStorage.setItem('statehood.notif', JSON.stringify({ rw: 'on', vol: 'all' })); } catch (e) {}
   }, [opts.cap || 0, opts.saveGap ?? 1500, !!opts.desk, !!opts.crisis, !!opts.guide, !!opts.snail]);
   if (opts.inject !== false) await ctx.addInitScript(([c, e]) => { window.EDICTUM_FIREBASE_CONFIG = c; window.EDICTUM_EMULATORS = e; }, [CONFIG, EMULATORS]);
   const p = await ctx.newPage();
@@ -168,7 +168,7 @@ export async function settle(p,good){
 // Existing suites exercise established nations; the onboarding suite keeps the new-player record.
 // Founding opens the map to claim the first land; these suites start from the Nation page, as before.
 export async function establish(p){await p.evaluate(()=>{if(!G.S.nation?.onb)return;const n=G.clone(G.S.nation);delete n.onb;G.commit(n);G.PG.saveSoon();G.render();});if(await p.evaluate(()=>G.S.view==='map'))await nav(p,'nation');}
-export const nav = async (p, v) => { await p.evaluate(v => document.querySelector(`.nav [data-v="${v}"]`).click(), v); await sleep(250); };
+export const nav = async (p, v) => { await p.evaluate(v => document.querySelector(`.nav [data-v="${v}"]`).click(), v); if (v === 'help') await p.waitForSelector('.help .help-sec'); /* the guide is a file of its own */ await sleep(250); };
 /* a page of the Diplomacy page: its group in the top row, then its own tab in the row under it (a group of one page has
    none). The tab ids (#dp-tab-<k>) stay, but only the open group's row shows */
 export async function dpTab(p, k) {

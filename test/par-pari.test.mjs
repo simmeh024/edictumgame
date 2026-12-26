@@ -81,18 +81,18 @@ test('time: weeks from Monday 14 December 2026, the preseason to 28 January 2027
 });
 
 test('a new season: Paper and Parchment start in Paper, Vellum and Bronze in Parchment, the rest in Vellum; the counts start again', () => {
-  const place = s => P.ppGroup(P.ppPlace(s)).name;
+  const place = s => P.ppGroup(P.ppPlace(s, 0), 1).name;
   assert.equal(place(0), 'Paper III'); assert.equal(place(299), 'Paper III'); assert.equal(place(599), 'Paper III');
   assert.equal(place(600), 'Parchment III'); assert.equal(place(1199), 'Parchment III');
   assert.equal(place(1200), 'Vellum III'); assert.equal(place(1999), 'Vellum III'); assert.equal(place(5000), 'Vellum III');
   assert.deepEqual(Object.values(P.PP_PLACE).filter((v, i, a) => a.indexOf(v) === i), ['paper', 'parchment', 'vellum'], 'only the three bottom groups');
   const R = P.ppRoll({ s: 1500, w: 9, l: 3, d: 1, st: 4, sh: 2, hi: 1600, ss: 0, at: 5, dd: 7, dn: 2, mt: ['x'] }, 1);
-  assert.deepEqual({ s: R.s, w: R.w, l: R.l, d: R.d, st: R.st, sh: R.sh, hi: R.hi, ss: R.ss }, { s: 600, w: 0, l: 0, d: 0, st: 0, sh: 0, hi: 600, ss: 1 });
+  assert.deepEqual({ s: R.s, w: R.w, l: R.l, d: R.d, st: R.st, sh: R.sh, hi: R.hi, ss: R.ss }, { s: 900, w: 0, l: 0, d: 0, st: 0, sh: 0, hi: 900, ss: 1 }, 'Vellum III of Season I');
   assert.deepEqual(R.ls, { k: 0, g: 5, s: 1500, w: 9, l: 3, d: 1 }, 'how the last season ended');
   assert.equal(R.at, 5); assert.deepEqual(R.mt, ['x'], 'the day is the day');
   assert.deepEqual(P.ppRoll(R, 1), P.ppRecord(R), 'once a season');
   assert.equal(P.ppRoll({ s: 1500, w: 1, ss: 0 }, 3).s, 0, 'a nation that sits seasons out slides down: Vellum, Parchment, Paper');
-  assert.equal(P.ppRoll({ s: 800, w: 1, ss: 1 }, 2).s, 300);
+  assert.equal(P.ppRoll({ s: 1200, w: 1, ss: 1 }, 2).s, 450);
   assert.equal(P.ppRoll({}, 4).s, 0); assert.equal(P.ppRoll({}, 4).ls, null, 'a new nation has no last season');
   assert.deepEqual(P.ppRoll({ s: 300, ss: 1, ls: { k: 0, g: 4, s: 1300, w: 5, l: 1, d: 0 } }, 2).ls, { k: 0, g: 4, s: 1300, w: 5, l: 1, d: 0 }, 'a season not played keeps the last one played');
   assert.deepEqual(P.ppRecord({ ls: { k: 'x', g: 99 } }).ls, { k: 0, g: P.PP_TOP, s: 0, w: 0, l: 0, d: 0 });
@@ -149,7 +149,7 @@ test('groups and divisions, Paper III to Porphyry', () => {
   assert.equal(ppToNext(0), 100); assert.equal(ppToNext(250), 50); assert.equal(ppToNext(1800), 100); assert.equal(ppToNext(2100), 0);
 });
 
-test('Seals: gains and losses by the gap, the floor, the shield, the cushion, computer nations, guests', () => {
+test('Seals: gains and losses by the gap, the floor, the shield, the cushion, computer nations', () => {
   assert.equal(ppGain(0, 0), 24); assert.equal(ppGain(0, 1000), 32); assert.equal(ppGain(1000, 0), 16); assert.equal(ppGain(100, 150), 26);
   assert.equal(ppLoss(0, 0), 18); assert.equal(ppLoss(1000, 0), 26); assert.equal(ppLoss(0, 1000), 10);
   const now = T0;
@@ -177,8 +177,7 @@ test('Seals: gains and losses by the gap, the floor, the shield, the cushion, co
   /* computer nations: half */
   assert.equal(ppSettle({ fw }, { role: 'a', res: 'w', opp: 0, npc: true, now }).d, 12);
   assert.equal(ppSettle({ s: 50 }, { role: 'a', res: 'l', opp: 50, npc: true, now }).d, -9);
-  /* guests stop at the top of Vellum */
-  assert.equal(ppSettle({ s: 890, fw }, { role: 'a', res: 'w', opp: 890, guest: true, now }).L.s, 899);
+  /* from Vellum into Bronze */
   assert.equal(ppSettle({ s: 890, fw }, { role: 'a', res: 'w', opp: 890, now }).L.s, 914);
   /* a draw changes nothing but the count */
   const dr = ppSettle({ s: 120, st: 2 }, { role: 'a', res: 'd', opp: 120, now });
@@ -386,7 +385,7 @@ test('the highest group reached is kept: a promotion raises it, a new season nev
   const y = ppSettle({ s: 610, top: 2 }, { role: 'a', res: 'l', opp: 600, now: T0 });
   assert.equal(y.L.top, 2, 'a loss never lowers it');
   const r = ppRoll({ s: 1850, ss: 0, cd: { b: 'sunburst', x: 'foil' } }, 1);
-  assert.equal(r.s, 600, 'Gold starts Season I in Vellum'); assert.equal(r.top, 6, 'but keeps what Gold unlocked'); assert.equal(ppRoll({ s: 1550, ss: 0 }, 1).s, 600, 'and Lapis with it');
+  assert.equal(r.s, 900, 'Gold starts Season I in Vellum'); assert.equal(r.top, 6, 'but keeps what Gold unlocked'); assert.equal(ppRoll({ s: 1550, ss: 0 }, 1).s, 900, 'and Lapis with it');
   assert.deepEqual(r.cd, { b: 'sunburst', x: 'foil' }, 'and its design');
   assert.equal(P.ppCd(r.cd, r.top).x, 'foil');
 });

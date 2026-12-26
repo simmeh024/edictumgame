@@ -720,11 +720,21 @@ function fadeHoldConnect(){
 }
 
 /* ── coming back before the long sleep ── */
+/* the hexes this nation, as its record prev was, lost while it was away: of those whose turn had come (p), the ones that
+   lapsed from it on the map (T.fade.lap) and the ones a neighbour took over. A hex it had lost before, which only its
+   record still named, stays on the record: the nation that took or bought it holds it by that */
+function fadeLost(prev,p){
+  const due=p.cells.slice(0,p.k),me=myId(),was=S.nation;let T=null;
+  try{S.nation=prev;T=territory();}catch(e){T=null;}finally{S.nation=was;}
+  if(!T||!T.fade)return due;
+  const took=(x,c)=>!!x&&!!x.n&&Array.isArray(x.n.conq)&&x.n.conq.some(e=>e&&e.c===c&&e.w==='~fade'&&e.d===me);
+  return due.filter(c=>{const L=T.fade.lap.get(c);return L?L.id===me:T.owner[c]>=0&&took(T.list[T.owner[c]],c);});
+}
 /* the founder's first save after 25 days or more: what lapsed leaves the record (and the cities that broke away), the
    people who went with them are counted out, and the time is kept (n.fade) for the reclamation week and the page */
 function fadeBack(n,prev,now){
   now=now||Date.now();const k=fadeClock(prev,now);if(!k||k.held||k.d<FADE.neglect||now>=k.dz)return;
-  const cap=cellOf(prev.loc),p=cap>=0?fadePlan(prev,cap,now):null,lost=p?p.cells.slice(0,p.k):[],L=new Set(lost);
+  const cap=cellOf(prev.loc),p=cap>=0?fadePlan(prev,cap,now):null,lost=p?fadeLost(prev,p):[],L=new Set(lost);
   if(L.size){n.claims=(n.claims||[]).filter(e=>!(e&&L.has(e.c)));n.conq=(n.conq||[]).filter(e=>!e||e.n||!L.has(e.c));}
   const gone=fadeRevolted(myId(),k),g=new Set(gone.map(x=>x.c));
   if(g.size){n.cities=(Array.isArray(n.cities)?n.cities:[]).filter(x=>!(x&&g.has(x.c)));for(const key of ['prt','ppa','pbr'])if(n[key]&&typeof n[key]==='object'){const o={...n[key]};for(const c of g)delete o[c];n[key]=o;}}
@@ -960,15 +970,14 @@ async function fadeAdmLoad(){
 function fadeAdmView(){
   const D=FADE_UI.adm,now=Date.now();if(!D&&!FADE_UI.admBusy&&!FADE_UI.admErr)setTimeout(fadeAdmLoad,0);
   const head=`<p class="eyebrow">Admin portal</p><h1 class="display">Fading nations</h1>
-    <p class="lede">Nations whose founders have not saved for ${FADE.warn[0]} days or more, oldest first: Quiet after ${FADE.quiet} days, Neglected after ${FADE.neglect} (land lapses), Unrest after about ${FADE.unrest} (cities break away), Dormant after ${FADE.dormant}. A hold stops the clock until the day you choose, for a founder who wrote in (in hospital, say): the nation counts as seen until then.</p>
-    <div class="row"><button type="button" class="btn ghost small" data-act="fadm-reload"${FADE_UI.admBusy?' disabled':''}>${FADE_UI.admBusy?'Fetching…':'Fetch again'}</button>${D?`<span class="hint">Checked ${esc(adminTime(D.at))}</span>`:''}</div>`;
+    <p class="lede">Nations whose founders have not saved for ${FADE.warn[0]} days or more, oldest first: Quiet after ${FADE.quiet} days, Neglected after ${FADE.neglect} (land lapses), Unrest after about ${FADE.unrest} (cities break away), Dormant after ${FADE.dormant}. A hold stops the clock until the day you choose, for a founder who wrote in (in hospital, say): the nation counts as seen until then.</p>`;
   const rows=D?D.rows:[];
   /* moderators and ambassadors read the list, to reach out to a founder; the hold is an admin's (18 Dec 2026) */
   const act=r=>{if(portalRole()!=='admin')return '';if(FADE_UI.admAsk!==r.uid)return `${r.hold>now?`<button type="button" class="btn ghost small" data-act="fadm-free" data-id="${esc(r.uid)}">Release</button>`:''}<button type="button" class="btn ghost small" data-act="fadm-ask" data-id="${esc(r.uid)}">${r.hold>now?'Change hold…':'Hold the clock…'}</button>`;
     return `<div class="adm-ask"><label class="admh-lbl" for="fadm-days">Hold for</label><select class="input" id="fadm-days">${[7,14,30,60,90].map(d=>`<option value="${d}"${d===FADE_UI.admDays?' selected':''}>${d} days</option>`).join('')}</select>
       <label class="admh-lbl" for="fadm-note">Why, for the audit log</label><input class="input" id="fadm-note" maxlength="300" value="${esc(FADE_UI.admNote)}" placeholder="e.g. The founder wrote in: in hospital until January" autocomplete="off">
       <div class="row"><button type="button" class="btn small" data-act="fadm-yes" data-id="${esc(r.uid)}">Hold ${esc(r.name||'it')}</button><button type="button" class="btn ghost small" data-act="fadm-no">Cancel</button></div></div>`;};
-  const body=FADE_UI.admErr?`<p class="err" role="alert">${esc(FADE_UI.admErr)}</p>`:!D?'<p class="hint">Fetching the list…</p>':!rows.length?'<p class="hint">No nation has gone unplayed that long.</p>'
+  const body=FADE_UI.admErr?`<p class="err" role="alert">${esc(FADE_UI.admErr)}</p>`:!D?'<p class="hint">Fetching the list…</p>':!rows.length?'<p class="hint" data-none="flag">No nation has gone unplayed that long.</p>'
     :`<div class="tbl-wrap"><table class="tbl fadm-t"><thead><tr><th>Nation</th><th>Region</th><th>Last save</th><th>Stage</th><th>Sleeps from</th><th>Hold</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${rows.map(r=>`<tr>
       <td><b>${esc(r.name||'Unnamed')}</b>${r.drive?'<br><span class="hint">Played on fewer than 3 days</span>':''}</td><td>${esc(regName(r.reg))}</td><td>${esc(adminTime(r.t))}<br><span class="hint">${Math.floor(r.real)} days</span></td>
       <td><span class="chip fade-${esc(r.stage)}">${esc(FADE_ST[r.stage]||r.stage)}</span></td><td>${esc(fmtDate(r.dz))}</td><td>${r.hold>now?esc('Until '+fmtDate(r.hold)):'—'}</td>

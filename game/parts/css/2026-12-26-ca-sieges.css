@@ -1,0 +1,8 @@
+/* Citadel Ares: base sieges and ruins (#832; game/parts/js/2026-12-26-ca-sieges.js), in the theme's own colours */
+.cbg-on{margin:8px 0 2px;padding:8px 10px;border-left:3px solid var(--stamp);background:var(--sheet-2)}
+.cbg-on p{margin:0}
+.cbg-on .hint{margin-top:4px}
+.cbg-ruin{padding:10px 12px;border:1px dashed var(--rule);border-radius:8px;background:var(--sheet)}
+.cab-panel .cbg-ruin{border:none;padding:0;background:none}
+.cbg-ico circle{fill:none;stroke:var(--stamp);stroke-width:2.2;stroke-dasharray:4 2.4}
+.cdv-cap{border-left:3px solid var(--rule);padding-left:12px}

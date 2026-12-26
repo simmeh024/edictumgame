@@ -271,7 +271,7 @@ test('a battle at a march’s arrival is noted on it once, and only while it sta
   await db.runTransaction(async tx => { await D.casusLoad(tx, ctx, 'nB', 'nA'); D.casusFought(tx, ctx, 'nB', 'nA', 'bt1', NOW + 5); D.casusFought(tx, ctx, 'nB', 'nA', 'bt2', NOW + 6); });
   assert.equal(cas(db).bt, 'bt1'); assert.equal(cas(db).st, 'on');
   const c2 = { db, reg: REG, now: NOW + 9, state: new Map() }; await db.runTransaction(async tx => { await D.casusLoad(tx, c2, 'nA', 'nC'); D.casusFought(tx, c2, 'nA', 'nC', 'bt3', NOW + 5); });
-  assert.match(read('functions/ca-march-due.js'), /await casusLoad\(tx, ctx, ev\.u, foe\);/); assert.match(read('functions/ca-march-due.js'), /casusFought\(tx, ctx, ev\.u, foe, id, ev\.at\);/);
+  assert.match(read('functions/ca-march-due.js'), /await casusLoad\(tx, ctx, ev\.u, foe\);/); assert.match(read('functions/ca-march-due.js'), /casusFought\(tx, ctx, u, foe, id, at\);/);
 });
 
 test('a nation gone, founded again or moved, or the lever off: void, and nobody pays', async () => {

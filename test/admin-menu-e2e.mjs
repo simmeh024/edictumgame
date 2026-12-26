@@ -147,6 +147,20 @@ check('the portal opens again on the last page used', await until(async () => aw
 check('and counts afresh on the way in, whichever page that is', await until(() => A.evaluate(() => {
   const c = document.querySelector('.adm-nav-group[data-g="mod"] a[data-v="admin-reports"] .chip'); return !!c && c.textContent === '2';
 }), 15000));
+/* straight on to Reports, seconds after a full load: the page is drawn before the way in's own answer is there, and must not
+   stay with the list of the last visit (it did, by chance, on 26 December 2026) */
+await A.click('.adm-nav [data-v="admin-reports"]'); await A.click('[data-act="admin-refresh"]');
+check('Reports is loaded in full', await until(() => A.evaluate(() => /Menuland/.test(document.querySelector('.adm-reps')?.textContent || '') && !document.querySelector('[data-act="admin-refresh"]').disabled), 30000));
+await A.click('.adm-nav [data-v="admin-health"]'); await A.click('[data-act="admin-close"]');
+check('one more report is written', await adminPatch('reports/new2', { target: { stringValue: 'someone-else' }, reason: { stringValue: 'name' }, reg: { stringValue: regB },
+  name: { stringValue: 'Lateland' }, by: { stringValue: 'someone' }, t: { timestampValue: new Date().toISOString() } }) === 200);
+await A.waitForSelector('.side-who .adm-pill');
+check('Reports opens on the list it had', await A.evaluate(async () => {
+  document.querySelector('.side-who .adm-pill').click(); await new Promise(r => setTimeout(r, 0));
+  document.querySelector('.adm-nav [data-v="admin-reports"]').click(); const t = document.querySelector('.adm-reps')?.textContent || ''; return /Menuland/.test(t) && !/Lateland/.test(t);
+}));
+check('and shows the new report when it is in', await until(async () => /Lateland/.test(await text(A, '.adm-reps')), 15000));
+await A.click('.adm-nav [data-v="admin-health"]');
 
 /* ── a moderator: the same groups in the same order, only fewer ── */
 const M = await player('M');

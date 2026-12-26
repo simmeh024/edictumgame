@@ -238,7 +238,7 @@ test('Admin portal › Forbidden Reach lists the holders with a count, and when 
   assert.deepEqual({...g.calls.at(-1)},{op:'frRoles'});
   let html=g.shell();
   assert.match(html,/data-adm="admin-forbidden"/);
-  assert.match(html,/<span class="hint" id="fbra-count">2 testers · checked T9<\/span>/);
+  assert.match(html,/<p class="hint" id="fbra-count">2 testers<\/p>/);
   assert.match(html,/<b>Alphaland<\/b><\/td><td>Greywater<\/td><td>T5<\/td><td>T7<\/td>/);
   assert.match(html,/Gone Away<\/b><br><span class="hint">No nation just now<\/span><\/td><td>—<\/td><td>T4<\/td><td><span class="hint">Not yet<\/span><\/td>/);
   assert.match(html,/data-act="fbra-ask" data-id="u1"[^>]*>Take the role away…/);
@@ -246,7 +246,7 @@ test('Admin portal › Forbidden Reach lists the holders with a count, and when 
   g.FBR.ask='u1';html=g.shell();
   assert.match(html,/data-act="fbra-yes" data-id="u1">Take it from Alphaland<\/button>/);
   g.FBR.adm={at:1,count:1,rows:[rows[0]]};
-  assert.match(g.shell(),/1 tester · checked/);
+  assert.match(g.shell(),/id="fbra-count">1 tester<\/p>/);
   g.FBR.adm={at:1,count:0,rows:[]};
   assert.match(g.shell(),/Nobody holds the role yet\./);
   // listing the holders brings their copies in the Forbidden Reach's database up to date (PR 3): said when it did something

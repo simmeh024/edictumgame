@@ -36,11 +36,11 @@ COMMIT_HOOKS.push((n,old)=>{
   return out;
 });
 
-/* ── 3. what each answer does to a city's people ── */
+/* ── 3. what each answer does to a city's people (no-gl: the glossary's loyalty is a minister's, not a city's) ── */
 function ppcOptNote(o,n,x){
   const e=o&&o.e;if(!e||!x)return '';const ks=Object.keys(e);
   if(CC_SET.has(x.id)){
-    const C=ccCityOf(n,x);let p=0;try{if(C)p=ppHex(territory(),C.c);}catch(err){}const P=p>0?cpFmt(p):'its',from=(C&&C.fn)||'its old nation';
+    const C=ccCityOf(n,x);let p=0;try{if(C)p=ppHex(territory(),C.c);}catch(err){}const P=p>0?cpFmt(p):'own',from=(C&&C.fn)||'its old nation';
     const fl=!!(C&&C.fl),home=fl?'abroad':'home to '+from;
     if(e.ccr)return `Its ${P} people: about 60% flee ${home} as refugees, the rest are scattered.`;
     if(e.ccs)return fl?`${from} has fallen, so nobody is left to hold the city for: it is plundered and left in ruins, and about a quarter of its ${P} people flee.`:`About a quarter of its ${P} people flee home to ${from}; the city is sacked, loyalty −25 for a month.`;
@@ -64,7 +64,7 @@ function ppcOptNote(o,n,x){
   if(e.ppHome)return `${nm} is glad to be home whichever you choose: +10 mood for 14 days.`;
   return '';
 }
-gmbOdds=(f=>function(o,n,x){const h=f.apply(this,arguments);try{const t=ppcOptNote(o,n||S.nation,x);if(t)return h+`<p class="hint pp-opt">${esc(t)}</p>`;}catch(e){}return h;})(gmbOdds);
+gmbOdds=(f=>function(o,n,x){const h=f.apply(this,arguments);try{const t=ppcOptNote(o,n||S.nation,x);if(t)return h+`<p class="hint people-note no-gl">${esc(t)}</p>`;}catch(e){}return h;})(gmbOdds);
 
 /* ── 4 and 9. a city come home, and loyalty on every captured city ── */
 cxPeople=(f=>function(ct,T){
@@ -128,8 +128,8 @@ function ppcWhereSection(x){
   const seg=[['cities','In its '+nc+' '+(nc===1?'city':'cities'),cities],['rural','In the countryside',rural],['count','Still being counted in',h.left],['abroad','Abroad, in lost lands',abroad]].filter(s=>s[2]>0.0005);
   const C=ppcCounting(x.n,now);
   return `<section class="st-card pp-where" id="pp-where" aria-labelledby="pp-where-h"><h3 class="st-h" id="pp-where-h">Where your people live</h3>
-    <div class="pp-bar" role="img" aria-label="${esc(seg.map(s=>s[1]+': '+cpFmt(s[2])).join('; '))}">${seg.map(s=>`<i class="pp-seg pp-seg-${s[0]}" style="width:${(s[2]/tot*100).toFixed(2)}%"></i>`).join('')}</div>
-    <ul class="pp-where-l">${seg.map(s=>`<li><i class="pp-sw pp-seg-${s[0]}" aria-hidden="true"></i>${s[1]}: <b>${cpFmt(s[2])}</b></li>`).join('')}</ul>
+    <div class="people-bar" role="img" aria-label="${esc(seg.map(s=>s[1]+': '+cpFmt(s[2])).join('; '))}">${seg.map(s=>`<i class="pp-seg pp-seg-${s[0]}" style="width:${(s[2]/tot*100).toFixed(2)}%"></i>`).join('')}</div>
+    <ul class="pp-where-l">${seg.map(s=>`<li><i class="people-sw pp-seg-${s[0]}" aria-hidden="true"></i>${s[1]}: <b>${cpFmt(s[2])}</b></li>`).join('')}</ul>
     ${C?`<p class="hint">${cpFmt(C.left)} people taken in are still being counted into your census, all of them by ${esc(fmtTime(C.end))}${C.end-now>DAY?` on ${esc(fmtDate(C.end))}`:''}. The server lets a nation's count grow only so fast between saves.</p>`:''}</section>`;
 }
 NATION_SECTIONS.push(nvTag('people',(x)=>{try{return ppcWhereSection(x)+ppcLostSection(x);}catch(e){return '';}}));
@@ -981,7 +981,7 @@ function fuaNew(){try{return FUA.n&&FUA.n.new||0;}catch(e){return 0;}}
 function fuaLoad(more){
   if(FUA.busy)return;FUA.busy=true;FUA.err='';const f=FUA.f,serial=++FUA.serial;
   adminRequest({op:'flagUps',f,...(more&&FUA.more?{after:FUA.more}:{})}).then(r=>{FUA.busy=false;if(serial!==FUA.serial||f!==FUA.f)return;
-    const rows=Array.isArray(r&&r.rows)?r.rows:[];FUA.list=more&&FUA.list?FUA.list.concat(rows.filter(x=>!FUA.list.some(y=>y.id===x.id))):rows;FUA.more=r&&r.more||'';FUA.n=r&&r.n||FUA.n;
+    if(!more)FUA.at=Date.now();const rows=Array.isArray(r&&r.rows)?r.rows:[];FUA.list=more&&FUA.list?FUA.list.concat(rows.filter(x=>!FUA.list.some(y=>y.id===x.id))):rows;FUA.more=r&&r.more||'';FUA.n=r&&r.n||FUA.n;
     if(ADM_VIEWS.includes(S.view))render();},
     e=>{FUA.busy=false;FUA.err=(e&&e.message)||'The uploads could not be loaded.';if(S.view==='admin-flagup')render();});
 }
@@ -1009,12 +1009,12 @@ function fuaView(){
   const L=FUA.list,N=Object.assign({new:0,seen:0,gone:0},FUA.n||{}),cnt=k=>k==='all'?N.new+N.seen+N.gone:N[k]||0;
   return admShell('admin-flagup',`
     <p class="eyebrow">Admin portal</p><h1 class="display">Flag uploads</h1>
-    <p class="lede">${portalRole()==='amb'?'Pictures players uploaded in the Flag Studio, newest first, as a moderator sees them. One that breaks the rules you pass to a moderator with a note; they mark it seen or take it off every flag. ':''}Pictures players uploaded in the Flag Studio, newest first. Each one flies on its nation’s flag as soon as it is saved: mark it seen once you have looked, or remove it if it breaks the rules, and it comes off every flag at once. <button type="button" class="linkish" data-act="fua-refresh"${FUA.busy?' disabled':''}>${FUA.busy?'Loading…':'Load again'}</button></p>
+    <p class="lede">${portalRole()==='amb'?'Pictures players uploaded in the Flag Studio, newest first, as a moderator sees them. One that breaks the rules you pass to a moderator with a note; they mark it seen or take it off every flag. ':''}Pictures players uploaded in the Flag Studio, newest first. Each one flies on its nation’s flag as soon as it is saved: mark it seen once you have looked, or remove it if it breaks the rules, and it comes off every flag at once.</p>
     <div class="fua-count" role="status"><span><b>${N.new}</b> new</span><span><b>${N.seen}</b> seen</span><span><b>${N.gone}</b> removed</span><span><b>${cnt('all')}</b> uploaded in all</span></div>
     ${FUA.err?`<p class="err" role="alert">${esc(FUA.err)}</p>`:''}${FUA.act?`<p class="hint" role="status">${esc(FUA.act)}</p>`:''}
     <div class="adme-cats" role="group" aria-label="Show">${Object.entries(FUA_F).map(([k,l])=>`<button type="button" class="btn ghost small" data-act="fua-f" data-f="${k}" aria-pressed="${FUA.f===k}">${l} <span class="chip">${cnt(k)}</span></button>`).join('')}
       ${FUA.f==='new'&&L&&L.length&&portalRole()!=='amb'?`<button type="button" class="btn small" data-act="fua-allseen">Mark all ${N.new} as seen</button>`:''}</div>
-    ${!L?(FUA.busy?admSkel(4):''):!L.length?`<p class="hint">${FUA.f==='new'?'No new uploads: every picture has been looked at.':'No uploads here.'}</p>`:`<ul class="fua-grid">${L.map(fuaCard).join('')}</ul>`}
+    ${!L?(FUA.busy?admSkel(4):''):!L.length?`<p class="hint" data-none="flag">${FUA.f==='new'?'No new uploads: every picture has been looked at.':'No uploads here.'}</p>`:`<ul class="fua-grid">${L.map(fuaCard).join('')}</ul>`}
     ${FUA.more?`<button type="button" class="btn ghost" data-act="fua-more"${FUA.busy?' disabled':''}>Show older uploads</button>`:''}`);
 }
 /* a row changed state: the list and the counts follow without another load (a row leaves the New list once seen) */

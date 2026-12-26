@@ -458,7 +458,9 @@ export function divTraits(slots, cat, cfg = {}, opt = {}) {
   if (low) weak.push({ k: 'low', t: `${low === 1 ? 'a battalion' : low + ' battalions'} below half strength`, v: -0.03 });
   strong.sort((a, b) => b.v - a.v);
   weak.sort((a, b) => a.v - b.v);
-  return { strong: strong.slice(0, 4), weak: weak.slice(0, 4) };
+  /* opt.all: every one of them, for a page that picks those that matter on one hex (game/lazy/casend.js, #826) */
+  const most = opt && opt.all === true ? Infinity : 4;
+  return { strong: strong.slice(0, most), weak: weak.slice(0, most) };
 }
 
 /* ── the requests, checked before anything is read ── */

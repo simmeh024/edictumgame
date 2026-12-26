@@ -1,0 +1,297 @@
+# The drawings still to be made for the edicts, most wanted first: key, title, what it shows, how many edicts wait for it.
+# Put a finished one in src/edart as <key>-dark.webp and <key>-light.webp with tools/edict-pics/add-art.py (docs/edict-pictures.md).
+football-match|A football match|A player shoots at goal, the keeper dives, a scarf-waving crowd behind the net|48
+smartphone|A phone in the hand|A hand holds a phone; hearts, stars and speech bubbles float up. Behind it, people looking at theirs|47
+parliament-chamber-inside|The Speaker’s rostrum|Carved rostrum with microphone, bell and gavel, light from a tall window. No rows of seats|35
+books-dictionary-language|A thick dictionary|Open dictionary with loose letters rising from the page, stacks of books|32
+fireworks|Fireworks|Fireworks above the roofs of a town, lanterns and people looking up|32
+polling-station|The ballot box|A hand drops a paper in a ballot box, voting booths with curtains behind|32
+bakery|A baker’s window|Loaves, pies and a tall cake on shelves, flour in the air, the baker with a tray|31
+museum-gallery-inside|A museum hall|A framed painting, a statue on a plinth and a glass case, one visitor with their head tilted|31
+office-desks|An office|Desks in rows with computers, paper piles, a clock and a drooping plant|31
+restaurant-kitchen|A chef at the stove|A chef in a tall hat over steaming pans, plates ready on the pass|31
+supermarket|A supermarket|Trolley full of shopping in an aisle with high shelves and price cards|31
+bedroom-sleep|A bed at night|Someone asleep under a big quilt, alarm clock, moon in the window|30
+clock|A big clock|Town clock from close by with its cogwheels, loose calendar pages in the wind|29
+classroom-children|A classroom|Children with hands up, a teacher at the blackboard, drawings on the wall|28
+casino-lottery|A game of chance|Roulette wheel, dice, chips and a drum with lottery balls|26
+telephone|A ringing telephone|Old desk telephone, handset off the hook, curling cord, a switchboard behind|26
+beach|The beach|Deckchairs, parasol, bucket and spade, a pier in the distance|24
+tax-forms-paperwork|A mountain of forms|A leaning tower of forms with stamps, a calculator and a lost pen|24
+coins-purse|Money|An open purse, coins rolling away, a banknote and an IOU|23
+dog|A dog|A friendly big dog sitting up straight, lead in its mouth|23
+goat|A goat|A stubborn goat on a wall, chewing something it should not have|23
+tv-studio|A television studio|Presenter at a desk, two cameras, bright lamps on a rail|23
+letterbox-letters|A full letterbox|A pillar box bursting with envelopes, a postman’s bag, letters on the ground|22
+crown-throne|Crown and throne|An empty throne under a canopy, the crown on a cushion beside it|21
+prison|A prison|Cell door ajar, bars, a long landing with stairs and a ring of keys|21
+shoes-clothes-fashion|Clothes and shoes|Tailor’s dummy with a coat, a row of shoes, a hat and odd socks|21
+wedding|A wedding|Three-tier cake with a couple on top, rings, flowers and confetti|21
+zoo-animals|Animals of the zoo|An elephant, a giraffe and a monkey looking over a fence|21
+courtroom-inside|A courtroom|Judge’s bench with gavel, a witness stand and tall windows|20
+medals-stamps-coat-of-arms|Medals and a coat of arms|Medals with ribbons on velvet, a shield and a postage stamp|20
+cat|A cat|A large cat asleep on official papers, one eye open|19
+choir-singing|A choir|Singers with open mouths and song sheets, a conductor from behind|19
+running-cycling-race|A race|Runners at the finishing line, ribbon in the air, a cyclist close behind|19
+bus-taxi|Bus and taxi|A double-decker at the stop, a taxi behind it, people queuing|18
+protest-march|A protest march|A crowd with blank banners and a megaphone fills a wide street|18
+statue-monument|A statue|A bronze figure on a plinth, half covered by a falling cloth|18
+home-computer|A computer at home|Keyboard, screen, mouse and coffee cup, one lamp on|17
+long-table-feast|A long table|A street-long table with dishes, jugs and people passing plates|17
+police|Police|An officer with a notebook beside a police car, lamp above the station door|17
+brass-band|A brass band|Tubas, trombones and a big drum marching by|16
+church-inside-priest|Inside a church|Priest at the altar, candles and a tall coloured window|16
+flag|A flag|A plain flag on a tall pole in the wind, someone pulling the rope|16
+gym-sport-training|A gymnasium|Vaulting horse, rings, dumb-bells and a whistle|16
+living-room|A living room|Sofa, television and slippers, a family on one couch|16
+motorway-jam|A traffic jam|Cars nose to tail on a wide road, one driver out of the car|16
+pigeons-gulls|Pigeons and gulls|Pigeons on a ledge, a gull flying off with a chip|16
+strike-pickets|A strike|Workers with armbands round a burning drum at a closed factory gate|16
+tourists-suitcases|Tourists|Suitcases with stickers, a camera and an upside-down map|16
+umbrella-rain|Umbrellas in the rain|A crowd of umbrellas from above, one blown inside out|16
+cheese|Cheese|A cut wheel of cheese on a board, a knife, a slab of butter|15
+humanoid-robot|A robot|A friendly household robot carrying a tray|15
+litter-plastic|Litter|Overflowing bin, bottles and bags blowing over the grass|15
+car-park|A car park|Rows of cars, a barrier, a ticket machine and one empty space|14
+pub-beer|A pub|Bar with beer pumps, foaming glasses and a dartboard|14
+signpost-road-sign|A road sign|A crossroads post with too many arms pointing everywhere|14
+theatre-stage-inside|The stage|Red curtain half open, footlights, one actor, a skull on the floor|14
+baby-pram|A pram|A big pram with a rattle and a teddy, tiny socks on a line|13
+fruit-vegetable-close-up|Fruit and vegetables|Crates of apples, carrots and cabbages, a scale on top|13
+parade-costumes|A parade|Floats and dancers in costume, a giant balloon animal overhead|13
+video-game|A video game|Two hands on a controller, blocky figures leaping from the screen|13
+cafe|A café|A small table with coffee, a newspaper and a waiter|12
+flood|A flooded street|Houses in the water, a rowing boat at the front door, sandbags|12
+horse|A horse|A horse looks over a stable door, saddle and bucket beside it|12
+medicine-pills|Medicines|Pill bottles, a strip of tablets, a spoon and a syringe|12
+presidents-office|The leader’s office|A great desk with one chair, curtains, a globe and three telephones|12
+snail-insects|Snails and beetles|A snail and a beetle, huge, on a leaf above a tiny village|12
+soup-stew|A pan of stew|A great steaming pan with a ladle, bowls and bread|12
+artist-studio|An artist’s studio|Easel, palette and paint pots, a very odd portrait|11
+bicycle|A bicycle|A town bicycle against railings, basket in front|11
+geese-ducks-swans|Ducks and geese|A line of ducks crosses the road, a goose hisses at a car|11
+swimming-pool|A swimming pool|Diving board, lanes, a swimmer in mid-dive|11
+tractor|A tractor|A muddy tractor on a country road, cars behind it|11
+tree-single-old-oak|The old oak|One enormous old oak, an empty green round it, rope around the trunk|11
+university-students|Students|Students with books on the steps, a mortarboard in the air|11
+allotment-garden|An allotment|Shed, bean poles, watering can and a wheelbarrow|10
+bees|Bees|A straw beehive with bees, a keeper in a veil|10
+cemetery-funeral|A cemetery|Headstones under yews, a wreath and an open gate|10
+ferry|A ferry|A car ferry with its ramp down, gulls and waiting cars|10
+fish-salmon|A big fish|A salmon leaping from a river, an angler falling over|10
+gate-fence-neighbours|Neighbours at the fence|Two neighbours either side of a fence, shears in hand|10
+home-kitchen|The kitchen at home|Fridge with notes, a kettle and a table with crumbs|10
+lamb-sheep-shepherd|Sheep|A shepherd with a crook, one sheep looking the wrong way|10
+moon-surface|On the Moon|A small base with a flag on the Moon, Earth in the sky|10
+snowman-snow-in-town|Snow in town|A snowman in the square, a snow plough, children on a sledge|10
+toilet-plumbing|Pipes and taps|A plumber under a sink, spanner, bucket and a dripping tap|10
+toys-teddy|Toys|A teddy bear, blocks, a tin soldier and a ball|10
+village-street|A village street|Shop, pump and church tower, two people talking over a hedge|10
+haunted-house-ghost|A ghost|A pale figure on the stairs of an old house, candle blown out|9
+press-conference|A press conference|A speaker behind a row of microphones, flashing cameras|9
+chess-board-games|A game of chess|Chessboard in mid-game, a clock and a hand over the queen|8
+circus|The circus|A striped tent, an acrobat and a clown’s red nose|8
+hairdresser-beauty|The hairdresser|Chair, mirror, scissors and a startled customer|8
+ladder-repairs|Repairs|A ladder against a house, paint pots, a man on the thatch|8
+landslide|A landslide|A hillside with houses sliding down towards a village|8
+mascot-costume|A mascot|Someone in a big animal suit with the head under one arm|8
+owl-parrot|Parrot and owl|A parrot on a perch, an owl on a pile of books|8
+shopping-street|A shopping street|Shop windows with awnings, a sale sign, people with bags|8
+stamps-permits|A rubber stamp|A hand brings down a stamp on a permit, ink pad and seals|8
+sweets-chocolate|Sweets|Jars of sweets, chocolate and a dripping spoon of syrup|8
+whale-seal|A whale|A whale’s tail above the waves, a seal on a rock|8
+wildfire|A wildfire|Flames on a ridge above a village, a water plane|8
+ballroom-dance|A ball|Couples dancing under a chandelier|7
+chickens-eggs|Chickens and eggs|A hen on a crate of eggs, a proud cockerel|7
+crane-building-site|A crane|A tower crane over a half-built dome|7
+hospital-ward|A hospital ward|One nurse between long rows of beds|7
+hot-air-balloon|A hot-air balloon|A striped balloon drifting over fields, an airship behind it|7
+keys|A bunch of keys|A big ring of old keys in a heavy oak door|7
+newspaper-desk|A newspaper|The front page rolling off the press, a crossword and a pencil|7
+pen-hand|A hand with a pen|A hand writing a line with a great flourish, ink blots|7
+school-uniform|School uniforms|Blazers, caps and ties on a row of pegs|7
+treasure-chest|A buried chest|A half dug-up chest with letters and coins, a spade beside it|7
+volcano|A volcano|A smoking mountain with lava, a village at its foot|7
+birthday-party|A birthday|Cake with candles, paper hats and wrapped presents|6
+film-set|A film set|Camera on a rail, clapperboard, a fake castle front|6
+front-door|The front door|A front door with a bell and a letter flap, a visitor with a suitcase|6
+giant-vegetables|The giant pumpkin|A pumpkin the size of a car on a cart, a rosette on top|6
+gnomes|Garden gnomes|A row of garden gnomes facing the wrong way at a border post|6
+handcuffs-thief|A thief|A masked figure on a roof with a sack, handcuffs in front|6
+loudspeaker-noise|A loudspeaker|A horn loudspeaker on a pole, people covering their ears|6
+meteorite|A meteorite|A smoking stone in a crater in a field, the farmer scratching his head|6
+mushrooms-forest|Mushrooms|A ring of mushrooms in a dark wood, a basket|6
+nightclub-dance|A nightclub|Mirror ball, dancers and a record player|6
+pig|A pig|A very large pig with a rosette|6
+pilgrims|Pilgrims|Walkers with staffs and shells on a long road to a tower|6
+roadworks|Roadworks|A hole in the road, cones, a roller and three people looking on|6
+storm-lightning|A storm|Lightning over roofs, tiles and a trampoline in the air|6
+vineyard-wine|Wine|Rows of vines, a barrel, a bottle and two glasses|6
+christmas-tree|Midwinter|A lit tree in the square, a gift-bringer with a sack, snow|5
+dinosaur|Old bones|A dinosaur skeleton in a pit, brushes and a tape measure|5
+earthquake-ruins|After the earthquake|Cracked houses, a leaning tower and rescuers|5
+fire-brigade|The fire brigade|A fire engine with its ladder up, hoses, a helmet|5
+flag-islet|A flag on a rock|A tiny rock in the sea with a flag, two rowing boats approaching|5
+fog|Thick fog|Roofs and a church tower above a sea of fog, one lantern|5
+fog-nets|Fog nets|Tall nets on a misty ridge, water dripping into a trough|5
+fortune-teller-magic|A fortune teller|A crystal ball, cards and a wizard’s hat|5
+funfair|A funfair|Ferris wheel, carousel and a candyfloss stall at night|5
+lab-night|The laboratory at night|One lamp burning over glasses and notes, a tired scientist|5
+mice-rats|Mice and rats|A mouse on a wedge of cheese, a rat behind the skirting|5
+nesting-birds|Nesting birds|Storks on a chimney, puffins on a cliff ledge|5
+petrol-station|A petrol station|Two pumps, a price sign and a line of cars|5
+tea-coffee|A cup of tea|A steaming cup, a teapot and a spoon that is far too big|5
+twins-family-portrait|The family portrait|A stiff family photograph with two people exactly alike|5
+astronaut|An astronaut|An astronaut from close by, a town reflected in the visor|4
+cow|A cow|A cow with a bell and flowers, milk churns beside it|4
+cruise-ship|A cruise ship|A towering white ship above a small harbour|4
+elevator|A lift|Old lift with folding gate, stuck between two floors|4
+fox-badger-hedgehog|Fox, badger and hedgehog|The three on a path at dusk|4
+lake-river-boats|Boats on the river|A painted barge, a rowing boat and a duck|4
+passport|A passport|An open passport with stamps and a very bad photograph|4
+peat-bog|The bog|Peat stacks, a dark pool and a leather shoe sticking out|4
+pirates|Pirates|A ship with a black flag off a rocky island|4
+rock-concert|A concert|A singer at a microphone, lights and raised hands|4
+standing-stones|A stone circle|Tall standing stones on a hill at dawn|4
+tug-of-war|Tug of war|Two teams leaning back on one rope across a line|4
+winter-sports|Winter sports|A ski jumper in the air, skaters on a frozen canal below|4
+wolf-bear|Wolf and bear|A wolf on a rise, a bear behind a tree|4
+auction|An auction|Raised hammer, a hall full of raised hands, a vase|3
+beans|The bean vine|A vine that has climbed over a house and into its chimney|3
+beaver-dam|A beaver’s dam|A beaver with a branch on its dam, a flooded meadow behind|3
+car-crash|A bent car|A car against a lamp post, a lorry stuck under a low bridge|3
+cigarettes|Cigarettes|A packet, an ashtray and curls of smoke|3
+clouds|One small cloud|A single rain cloud raining on one roof only|3
+dentist-teeth|The dentist|A chair, a lamp and a giant pair of false teeth|3
+dragon-sea-monster|A sea monster|Coils and a long neck rising from a quiet lake|3
+drought|Drought|A cracked lake bed with a stranded boat under a hard sun|3
+hole|A deep hole|A perfectly round hole in a market square, people peering in|3
+hotel|A hotel|A reception desk with a bell, keys on hooks and a porter with a trolley|3
+kites|Kites|Children on a hill with kites and a paper aeroplane|3
+laundry|Laundry|Washing machine, basket and a line of shirts|3
+mars|Mars|A settlement of domes on a red plain, two small moons|3
+oysters|Oysters and eels|Baskets of oysters and eel traps on a muddy shore|3
+perfume-smell|A bottle of scent|A perfume bottle, a nose and a wavy trail|3
+piano|A piano|A grand piano with its lid up, sheet music flying|3
+pollen-sneeze|A sneeze|Someone sneezing under a tree full of pollen, handkerchief flying|3
+railway-track|The end of the line|Rails overgrown with flowers that stop at a buffer|3
+ribbon|Cutting the ribbon|Oversized scissors, a ribbon and a crowd in front of a new door|3
+scrapyard|A scrapyard|A heap of old cars and tyres with a crane magnet|3
+snowed-road|Stuck in the snow|Lorries and a coach snowed in on a mountain road|3
+tortoise|A tortoise|A very old giant tortoise with a small flag|3
+bridge-toll|The toll bridge|A barrier on a bridge and a keeper with a coin tray|2
+campaign|Election time|Posters on every wall, a speaker on a soapbox|2
+catapult|A catapult|A great wooden catapult, a parcel in the sling|2
+disguise|A disguise|Hat, false moustache and a coat with two children inside|2
+echo|An echo|Two people calling to each other across a valley|2
+ev-charging|A charging car|An electric car on a cable, others waiting for the plug|2
+factory-smoke-smog|Smoke over the town|Factory chimneys, a brown sky, people in masks|2
+glacier|A glacier|Blue ice breaking off into a lake|2
+glass|A glass-blower|A glowing bubble of glass at the furnace mouth|2
+hedge-maze|A maze|A hedge maze from above with people lost in it|2
+hermit|A hermit|A bearded hermit at a cave with a kettle|2
+ice-cream|An ice cream van|A van with a big cone on its roof, a queue in the snow|2
+landing-boats|Boats coming home|Soldiers wave from a troop ship as it comes in|2
+lost-property|Lost property|Shelves with umbrellas, one glove, a wooden leg and a parrot cage|2
+naval-submarine|A submarine|A grey submarine surfacing beside a very small fishing boat|2
+night-work|The night shift|A cleaner with a mop in a dark hall, a cyclist under a lamp outside|2
+park-bench|A park seat|One iron seat in a park with a pigeon and a plaque|2
+penguins|Penguins|A row of penguins on the ice, one facing the other way|2
+refugee-boat|People on the move|A crowded boat reaching a shore, tents behind|2
+sand|Sand|Dunes creeping over the roofs of a town|2
+scarecrow-field|A scarecrow|A well-dressed scarecrow in a field with a crow on its arm|2
+self-driving-car|A car without a driver|A car with an empty front seat, passengers behind looking worried|2
+skateboard|A skateboard|A skateboarder flying down marble steps|2
+speed-camera|A speed camera|A camera on a pole hidden in a hedge, a flash|2
+tattoo|A tattoo|A forearm with an anchor and a misspelt word, needle and ink|2
+time-machine-inventor|An inventor|An inventor beside a contraption with far too many levers|2
+rabbit|Rabbits|Two rabbits in a hutch, a third already outside|1
+accordion-delivery|Accordion delivery||1
+aerial-cable-car|Aerial cable car||1
+artillery-cannon|Artillery cannon||1
+bamboo-thicket|Bamboo thicket||1
+barter-market|Barter market||1
+bats-in-warehouse|Bats in warehouse||1
+bison-in-lorry|Bison in lorry||1
+bottling-line|Bottling line||1
+boulder-sledgehammer-blow|Boulder sledgehammer blow||1
+brain-implant|Brain implant||1
+buoys-in-harbour|Buoys in harbour||1
+burning-pond|Burning pond||1
+cave-paintings|Cave paintings||1
+cereal-box-answers|Cereal box answers||1
+cliff-village-ladders|Cliff village ladders||1
+cloudy-mountain-observatory|Cloudy mountain observatory||1
+colour-alert-chart|Colour alert chart||1
+contact-tracing-map|Contact tracing map||1
+crate-with-warhead|Crate with warhead||1
+creeping-forest-farm|Creeping forest farm||1
+crocus-saffron-picking|Crocus saffron picking||1
+derelict-gasworks|Derelict gasworks||1
+door-key|Door key||1
+escalator|Escalator||1
+fallen-phone-mast|Fallen phone mast||1
+flying-kite|Flying kite||1
+foreign-boarding-house|Foreign boarding house||1
+giant-cracked-hammer|Giant cracked hammer||1
+giant-parcel|Giant parcel||1
+giant-telescope-mirror|Giant telescope mirror||1
+gift-shop|Gift shop||1
+golf-course|Golf course||1
+hide-and-seek|Hide and seek||1
+hitchhikers-roadside-thumbs|Hitchhikers roadside thumbs||1
+hooded-executioner-applicant|Hooded executioner applicant||1
+house-cleaning|House cleaning||1
+inflatable-army-tanks|Inflatable army tanks||1
+island-colony-creatures|Island colony creatures||1
+ladder-to-sky|Ladder to sky||1
+left-handed-scissors|Left-handed scissors||1
+level-crossing|Level crossing||1
+long-awkward-handshake|Long awkward handshake||1
+mountain-giant-mirror|Mountain giant mirror||1
+museum-audio-guide|Museum audio guide||1
+national-animal-legends|National animal legends||1
+night-cargo-plane|Night cargo plane||1
+notched-tally-stick|Notched tally stick||1
+oil-tanker|Oil tanker||1
+old-city-founding|Old city founding||1
+olive-tree-cabinet|Olive tree cabinet||1
+padlocks-on-railings|Padlocks on railings||1
+painted-town|Painted town||1
+painted-wall|Painted wall||1
+peeling-wallpaper|Peeling wallpaper||1
+pencil-works|Pencil works||1
+pheasants-on-road|Pheasants on road||1
+pi-circle-diagram|Pi circle diagram||1
+platinum-measuring-bar|Platinum measuring bar||1
+potter-s-kiln|Potter's kiln||1
+racing-forklift-trucks|Racing forklift trucks||1
+rare-tulip-bulb|Rare tulip bulb||1
+recruiter-canteen-stall|Recruiter canteen stall||1
+red-sea-cliffs|Red sea cliffs||1
+repair-shop-toaster|Repair shop toaster||1
+rival-second-city|Rival second city||1
+river-gravel-dredger|River gravel dredger||1
+rocket-car-salt-flat|Rocket car salt-flat||1
+rocket-launch|Rocket-launch||1
+rooftop-garden-laboratory|Rooftop garden laboratory||1
+salt-pans-raking|Salt pans raking||1
+sandbank-at-sea|Sandbank at sea||1
+seat-behind-pillar|Seat behind pillar||1
+seismic-truck|Seismic truck||1
+smart-home|Smart home||1
+solar-eclipse|Solar eclipse||1
+sponsored-expedition-banner|Sponsored expedition banner||1
+spy-swap-bridge|Spy swap bridge||1
+stacked-turbine-blades|Stacked turbine blades||1
+state-helicopter|State helicopter||1
+street-mime|Street mime||1
+sugar-works|Sugar works||1
+trawler-dragging-anchor|Trawler dragging anchor||1
+treehouse-village|Treehouse village||1
+unfinished-bridge|Unfinished bridge||1
+vending-machine|Vending-machine||1
+welcome-basket|Welcome basket||1
+welder-at-work|Welder at work||1
+wildflower-road-verge|Wildflower road verge||1
+yellow-rapeseed-fields|Yellow rapeseed fields||1

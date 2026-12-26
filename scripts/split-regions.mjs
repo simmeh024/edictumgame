@@ -1,13 +1,16 @@
-// The regions whose details load lazily (the twelve of 19 December 2026; docs/game-source.md, "Lazy regions"). In the
+// The regions whose details load lazily (all but Meridian Reach; docs/game-source.md, "Lazy regions"). In the
 // source they are whole, between /*REGX*/ and /*REGX_END*/ in REGIONS_EXTRA (game/parts/js/0010-known-world.js), so
 // every tool, test and the server's data (tools/build-civic.mjs, jobs/fx/world.mjs) reads them as it reads any region.
 // The built game keeps in its own script only what every page shows of a region it is not in: the name, the one-line
-// summary, the climate (geo) and its computer nations' names (nn, for counts and name checks), with lz:1. The rest
+// summary, the climate (geo) and its computer nations' names (nn, for counts and name checks), with lz (1: it has a
+// frontier and Southern Reaches; 2: neither, as Terra). The rest
 // (the description, alliances, the names of its lands, frontier and Southern Reaches, and its computer nations in
 // full) goes into a file of its own, regx-<region>.<hash>.js, which the page loader adds before the game only in a tab
 // that shows that region (build.py, game_loader's '@regx'), and which the game merges in as it decides its region
 // (regxFill), or later, when the World page opens that region (regxLoad).
-//   node scripts/split-regions.mjs < game-script.js > split.json   {code: the script, files: {region: its file}}
+// What the Moon's landmarks and Par Pari's flags show of every region's computer nations (id, name, motto, flag) is one
+// more file, regn.<hash>.js, fetched the first time either is drawn (regnOf).
+//   node scripts/split-regions.mjs < game-script.js > split.json   {code: the script, files: {region: its file}, brief: the nations' file}
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
@@ -29,15 +32,17 @@ export function splitRegions(src) {
     for (const k of Object.keys(R)) if (!LEAN.includes(k) && !LAZY.includes(k))
       throw new Error(`split-regions: ${R.id} has a field the split does not know (${k}); add it to LEAN or LAZY`);
     if (!/^[a-z0-9]+$/.test(R.id || '')) throw new Error(`split-regions: a lazy region needs an id of letters and digits (${R.id})`);
-    // regGrid reads lz as "has a frontier and Southern Reaches", as every lazy region must
-    if (!Array.isArray(R.frontier) || !R.frontier.length || !Array.isArray(R.south) || !R.south.length || !Array.isArray(R.lands) || !Array.isArray(R.npcs))
-      throw new Error(`split-regions: ${R.id} needs lands, a frontier, Southern Reaches and computer nations`);
+    // regGrid reads lz: 1, the region has a frontier and Southern Reaches; 2, it has neither
+    const has = k => Array.isArray(R[k]) && R[k].length > 0, wide = has('frontier') && has('south');
+    if (!wide && ('frontier' in R || 'south' in R) || !Array.isArray(R.lands) || !Array.isArray(R.npcs))
+      throw new Error(`split-regions: ${R.id} needs lands, computer nations, and a frontier and Southern Reaches or neither`);
     files[R.id] = `(window.__edictum.regx||(window.__edictum.regx={}))[${JSON.stringify(R.id)}]=` +
       JSON.stringify(pick(R, LAZY)) + ';';
     if (R.npcs.some(n => !n || typeof n.name !== 'string' || !n.name)) throw new Error(`split-regions: ${R.id} has a computer nation with no name`);
-    return Object.assign(pick(R, LEAN), { nn: R.npcs.map(n => n.name), lz: 1 });
+    return Object.assign(pick(R, LEAN), { nn: R.npcs.map(n => n.name), lz: wide ? 1 : 2 });
   });
-  return { code: src.slice(0, a) + JSON.stringify(lean) + src.slice(b + B.length), files };
+  const brief = 'window.__edictum.regn=' + JSON.stringify(Object.fromEntries(list.map(R => [R.id, R.npcs.map(n => [n.id, n.name, n.motto || '', n.flag])]))) + ';';
+  return { code: src.slice(0, a) + JSON.stringify(lean) + src.slice(b + B.length), files, brief };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

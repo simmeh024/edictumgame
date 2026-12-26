@@ -23,7 +23,7 @@ const GIVES = Array.from({ length: 21 }, (_, i) => i + 1);
 
 test('a rank for every hundred Seals, Paper III to Porphyry, and a reward at every rank-up', () => {
   assert.equal(PP_RUNG_TOP, 21);
-  assert.deepEqual([0, 99, 100, 299, 300, 899, 900, 1500, 1799, 1800, 2099, 2100, 5000].map(ppRung), [0, 0, 1, 2, 3, 8, 9, 15, 17, 18, 20, 21, 21]);
+  assert.deepEqual([0, 99, 100, 299, 300, 899, 900, 1500, 1799, 1800, 2099, 2100, 5000].map(s => ppRung(s, 0)), [0, 0, 1, 2, 3, 8, 9, 15, 17, 18, 20, 21, 21]);
   assert.equal(ppRung(-5), 0); assert.equal(ppRung('x'), 0);
   assert.deepEqual([0, 1, 2, 3, 8, 15, 17, 18, 20, 21].map(ppRungName), ['Paper III', 'Paper II', 'Paper I', 'Parchment III', 'Vellum I', 'Lapis III', 'Lapis I', 'Gold III', 'Gold I', 'Porphyry']);
   const [pre, one, two] = PP_RUNGS;
@@ -48,16 +48,16 @@ test('the ranks reached count for good: the highest Seals of the season, a rank 
   const up = ppSettle({ s: 95 }, { role: 'a', res: 'w', opp: 95, now: PRE });
   assert.ok(up.L.s >= 100 && up.L.s < 200); assert.deepEqual(up.L.rr, [1, 0, 0, 0]);
   let L = up.L; for (let i = 0; i < 12; i++) L = ppSettle(L, { role: 'a', res: 'l', opp: 0, now: PRE + i * 1000 }).L;
-  assert.ok(ppRung(L.s) === 0, 'back in Paper III: ' + L.s); assert.deepEqual(L.rr, [1, 0, 0, 0], 'and Paper II’s reward still counted');
+  assert.ok(ppRung(L.s, 0) === 0, 'back in Paper III: ' + L.s); assert.deepEqual(L.rr, [1, 0, 0, 0], 'and Paper II’s reward still counted');
   /* the next season: the preseason’s stay, Season I starts at the first match, the ranks below the placement with it */
   const roll = ppRoll({ ...L, s: 1800, hi: 1950, rr: [19, 0, 0, 0] }, 1);
   assert.deepEqual(roll.rr, [19, 0, 0, 0], 'a season begun and not played gives nothing');
   const s1 = ppSettle(roll, { role: 'a', res: 'l', opp: roll.s, now: S1 + 3600000 });
-  assert.equal(s1.L.rr[0], 19); assert.equal(s1.L.rr[1], ppRung(Math.max(roll.s, s1.L.s)), 'played once: the ranks to where it stands');
+  assert.equal(s1.L.rr[0], 19); assert.equal(s1.L.rr[1], ppRung(Math.max(roll.s, s1.L.s), 1), 'played once: the ranks to where it stands');
   /* a record or a save from before Season II's list was known has two numbers: read as nothing yet in the third */
   assert.deepEqual(ppRecord({ s: 240, hi: 512, w: 9, rr: [5, 2] }).rr, [5, 2, 0, 0]);
-  const s2 = ppSettle(ppRoll({ ...s1.L, s: 640, hi: 700, rr: [19, 7, 0, 0] }, 2), { role: 'a', res: 'w', opp: 400, now: S2 + 3600000 });
-  assert.deepEqual(s2.L.rr.slice(0, 2), [19, 7], 'the seasons before stay as they were'); assert.ok(s2.L.rr[2] >= ppRung(s2.L.s) && s2.L.rr[2] > 0, 'and Season II counts from its first match');
+  const s2 = ppSettle(ppRoll({ ...s1.L, s: 960, hi: 1050, rr: [19, 7, 0, 0] }, 2), { role: 'a', res: 'w', opp: 400, now: S2 + 3600000 });
+  assert.deepEqual(s2.L.rr.slice(0, 2), [19, 7], 'the seasons before stay as they were'); assert.ok(s2.L.rr[2] >= ppRung(s2.L.s, 2) && s2.L.rr[2] > 0, 'and Season II counts from its first match');
   assert.deepEqual(ppRungIds([0, 0, 3]), ['t-pilgrim', 'ps-truce', 'lp-i-papyrus', 'a-olivegrey', 'lg-s-runner'], 'a crate’s pieces are the nation’s with the rank');
   assert.deepEqual(ppRungIds([2, 0, 0]), ['t-recruit', 'lp-i-tabula']);
   assert.deepEqual(ppRungIds([6, 0, 0]).slice(-2), ['c-rudis', 'e-rudis']);
@@ -269,17 +269,17 @@ test('the road: every rank of the season with what it gives, won, next or still 
 });
 
 test('Season II: a crate opens in the rank-up’s own pop-up, with its name and all its pieces; Porphyry gives the Olive Crown', async () => {
-  const p = page(st(2, { s: 310, g: 1, gn: 'Parchment III', top: 1, rr: [0, 0, 3] }), { pprk: [0, 0, 2] }); p.m.view(); await tick(); await tick();
+  const p = page(st(2, { s: 460, g: 1, gn: 'Parchment III', top: 1, rr: [0, 0, 3] }), { pprk: [0, 0, 2] }); p.m.view(); await tick(); await tick();
   let h = dlg(); assert.match(h, /id="prc-h">Rank up: Parchment III<\/h2><p class="pro-bn">The Road to Olympia</); assert.match(h, /class="prc-big pro-box open"><svg class="prc-svg"/, 'the chest, open at once for whoever asked for less motion');
   assert.match(h, /Aland has reached Parchment III in Season II, and the crate opens: 3 rewards, yours for good\. Dropping a rank never takes them back\./);
   for (const id of ['lp-i-papyrus', 'a-olivegrey', 'lg-s-runner']) assert.ok(h.includes(`data-fig="${id}"`), id);
-  assert.ok(!/data-prp="crate" /.test(h), 'no second crate to open'); assert.match(h, /Next: <b>Parchment II<\/b>, 90 Seals to go, for Name ls-s-olive\./); assert.equal(p.nation.ppc, 0, 'nothing kept but the rank');
+  assert.ok(!/data-prp="crate" /.test(h), 'no second crate to open'); assert.match(h, /Next: <b>Parchment II<\/b>, 140 Seals to go, for Name ls-s-olive\./); assert.equal(p.nation.ppc, 0, 'nothing kept but the rank');
   /* Paper I: the next reward is a crate, by its name */
-  const c = page(st(2, { s: 210, g: 0, gn: 'Paper I', top: 0, rr: [0, 0, 2] }), { pprk: [0, 0, 1] }); c.m.view(); await tick(); await tick();
-  assert.match(dlg(), /Next: <b>Parchment III<\/b>, 90 Seals to go, for The Road to Olympia, a crate\./);
-  const g = page(st(2, { s: 2010, g: 6, gn: 'Gold I', top: 6, rr: [0, 0, 20] }), { pprk: [0, 0, 19] }); g.m.view(); await tick(); await tick();
+  const c = page(st(2, { s: 310, g: 0, gn: 'Paper I', top: 0, rr: [0, 0, 2] }), { pprk: [0, 0, 1] }); c.m.view(); await tick(); await tick();
+  assert.match(dlg(), /Next: <b>Parchment III<\/b>, 140 Seals to go, for The Road to Olympia, a crate\./);
+  const g = page(st(2, { s: 3010, g: 6, gn: 'Gold I', top: 6, rr: [0, 0, 20] }), { pprk: [0, 0, 19] }); g.m.view(); await tick(); await tick();
   h = dlg(); assert.match(h, /Red-Figure Vase/); assert.match(h, /data-prp="crate-studio">Open the Card Studio</); assert.match(h, /class="prc-big pru-badge/);
-  const r = page(st(2, { s: 2110, g: 7, gn: 'Porphyry', top: 7, rr: [0, 0, 21] }), { pprk: [0, 0, 20] }); r.m.view(); await tick(); await tick();
+  const r = page(st(2, { s: 3160, g: 7, gn: 'Porphyry', top: 7, rr: [0, 0, 21] }), { pprk: [0, 0, 20] }); r.m.view(); await tick(); await tick();
   h = dlg(); assert.match(h, /The Olive Crown</); for (const w of ['data-fig="pn-zeus"', 'data-fig="t-olivecrown"', 'The Temple, Olive crown, Olive branches, Olive and gold', 'An olive wreath', 'Crowned at Olympia', 'data-olive']) assert.ok(h.includes(w), w); assert.ok(!/Next:/.test(h));
   assert.match(h, /data-prp="crate-studio">Open the Card Studio</);
 });

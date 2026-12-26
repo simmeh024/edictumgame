@@ -56,7 +56,7 @@
   var LS_CARRY = 'edictum.carry';        // {from, to, at, k}: a guest's nation carried into account `to` on signing in, until its first save there
   var LS_CK = 'edictum.ck';              // {u, k}: this browser's guest's carry key (carryKey)
   var SS_FLASH = 'edictum.flash';        // a message to show after a reload
-  var MAX_JSON = 700000;                 // a nation's shared half (nations/), as the server takes it (functions/civic.js, saveInput)
+  var MAX_JSON = 3000000;                // a nation's shared half (nations/) before packing, as the server takes it (functions/nationtext.js, NATION_CHARS); packed, the server holds it to 750,000 bytes (docs/nation-size.md)
   var MAX_HALF = 750000;                 // each private half (nationx/, nationp/): the rules' validPrivate, the server's PRIVATE_MAX
   var SPACE_BEAT = 12 * 3600000;         // rewrite an unchanged space document this often while playing
   var SPACE_MIN = 12000;                 // and a changed one at most this often (the rules allow one per 10 s)
@@ -266,6 +266,8 @@
   NX_KEYS.ald = 1;
   /* the mark that the seen edicts' numbers were put right after the Great Dam moved them (game/edictum.html, issRenumber) */
   NX_KEYS.isv = 1;
+  /* how far the nation is in the stories among its edicts (n.sto, 2026-12-31-edict-page.js): only its own player sees them */
+  NX_KEYS.sto = 1;
   /* the parties ever given a name of the player's own, for the achievement (game/edictum.html, "party names"); the
      names themselves (pty) and their history (ptyH) stay shared, since visitors see the parliament and the Museum */
   NX_KEYS.ptyE = 1;
@@ -362,7 +364,9 @@
       var txt = nationText(path, d), nd = txt != null ? parse(txt) : d;
       if (isObj(nd) && txt != null) Object.assign(nd, { _ts: millis(d.ts), _pop: typeof d.pop === 'number' ? d.pop : undefined,
         _army: typeof d.army === 'number' ? d.army : undefined, _cl: typeof d.cl === 'number' ? d.cl : undefined,
-        _rev: Number.isSafeInteger(d.rev) && d.rev >= 0 ? d.rev : 0, _dirty: false });
+        _rev: Number.isSafeInteger(d.rev) && d.rev >= 0 ? d.rev : 0, _dirty: false },
+        /* the moment that population counts from, where it is not the save's own (functions/civic.js, popFrom) */
+        typeof d.pf === 'number' && d.pf > 0 ? { _pf: d.pf } : {});
       if (isObj(nd) && d.storageV === 1) nd.whv = 1;
       return nd;
     }
@@ -444,6 +448,10 @@
      of calling it another device's. null: a server from before this, or one that sends the page back to its own
      transaction (save_v1); this page then saves that way until it reloads. */
   var SAVE_AGAIN_MS = 1500;
+  /* a save this old is not asked again as it stands: a computer that slept with it on its way would land the population
+     of hours ago, after which the server refused every save of a young nation for hours (25 Dec 2026). The game sends it
+     anew, its population brought up to the moment (writeRemote, popFresh). */
+  var SAVE_STALE_MS = 60000;
   /* A lighter save, once the server has said it takes one (up: 1 in a save's answer; functions/civic.js): the text
      deflated (raw deflate, base64: jz, xz, oz), and for a private half unchanged since this page's last save landed,
      only the fingerprint of its text (SHA-256: xh, oh), the server keeping what it has. A large nation's save was 450 KB
@@ -492,7 +500,7 @@
       }
       return Object.assign({}, base, { record: rec }, parts);
     }
-    var light = !!A.saveUp, again = false, req = await build(false);
+    var made = Date.now(), light = !!A.saveUp, again = false, req = await build(false);
     for (var i = 0; ; i++) {
       try {
         var r = await call('civic', req);
@@ -511,7 +519,7 @@
         /* no answer: the save may have landed, so it is asked once more, under the same name. Not while the page is
            switching accounts (frozen: doSwitch puts the guest back itself, twice, and the game's own saves hang until it
            is done, so a longer wait there left the next one hanging) */
-        if (i === 0 && e && e.code === 'unavailable' && !A.frozen) { await new Promise(function (res) { setTimeout(res, SAVE_AGAIN_MS); }); continue; }
+        if (i === 0 && e && e.code === 'unavailable' && !A.frozen && Date.now() - made < SAVE_STALE_MS) { await new Promise(function (res) { setTimeout(res, SAVE_AGAIN_MS); }); continue; }
         /* refused as the rules refused (one save a second): retried tries once more, without the space record */
         if (e && e.firebaseCode === 'permission-denied') e.code = 'permission-denied';
         A.savePath = 'server';
@@ -1791,6 +1799,19 @@
         return s.exists ? s.data() : frOldStaff(id, db).then(function (was) { return was || {}; });
       }, function (e) { throw mapError(e); });
     },
+    /* the same for a list of reports, thirty to a read rather than a read each: {id: the staff's fields}, none for one
+       that has none */
+    staffAll: function (ids) {
+      var out = {}, dbs = new Map(), reads = [], byId = A.fb.firestore.FieldPath.documentId();
+      ids.forEach(function (id) { var db = bugFs(id); if (!dbs.has(db)) dbs.set(db, []); dbs.get(db).push(str(id, 40)); });
+      dbs.forEach(function (list, db) {
+        for (var i = 0; i < list.length; i += 30) reads.push(db.collection('bugStaff').where(byId, 'in', list.slice(i, i + 30)).get());
+      });
+      return Promise.all(reads).then(function (all) {
+        all.forEach(function (qs) { qs.docs.forEach(function (s) { out[s.id] = s.data(); }); });
+        return Promise.all(ids.map(function (id) { return out[id] ? null : frOldStaff(id, bugFs(id)).then(function (was) { if (was) out[id] = was; }); }));
+      }).then(function () { return out; }, function (e) { throw mapError(e); });
+    },
     /* the staff's own fields, merged: only those given change (the bug desk saves the owner, the priority, the
        resolution or the private notes one at a time). own is the staff member's uid. entry, when given, goes on the
        ticket's staff-only log {k: 'n' a private note | 'e' an event, by, x, t}, the newest 300 kept, in the same write. */
@@ -3066,7 +3087,7 @@
     if (a === 'unsaved-use-yes') {
       ui.useAsk = false;
       Promise.resolve(typeof E.useUnsaved === 'function' ? E.useUnsaved() : false).catch(function () { return false; }).then(function (ok) {
-        draw(); setMsg(ok ? 'Your copy is back and being saved.' : 'That copy could not be put back. Download it and write to support.', !ok);
+        draw(); setMsg(ok ? 'Your copy is back and being saved.' + (ok.pop > 0 ? ' It starts at ' + ok.pop.toFixed(2) + ' million people, the most that can follow your last save.' : '') : 'That copy could not be put back. Download it and write to support.', !ok);
       });
       return;
     }

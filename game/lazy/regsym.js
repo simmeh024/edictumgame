@@ -141,8 +141,9 @@
   const Y = { reg: '', at: 0, st: null, busy: '', load: false, err: '', msg: '', msgIn: '', pick: null, form: null, pk: null, q: '', ask: false, seen: new Set(), over: '' };
   const VOTE_MS = 45e3;
   const fresh = () => { if (Y.reg !== reg().id) Object.assign(Y, { reg: reg().id, at: 0, st: null, busy: '', err: '', msg: '', pick: null, form: null, pk: null, q: '', ask: false, over: '' }); return Y.st; };
-  /* the region's identity (its flag, the vote open now) is read apart from the ballot. When the ballot is ahead of it, it is
-     asked for again until the two agree, twenty seconds at most, and the page is drawn then: a slow line may take a while */
+  /* the region's identity (its flag, the vote open now) is read apart from the ballot. When the two differ, the identity is
+     asked for again until they agree, and the ballot once, twenty seconds at most, and the page is drawn then: a slow line
+     may take a while */
   const level = () => { const I = raw(), st = Y.st; return (I.sv && I.sv.id || '') === (st.v ? st.v.id : '') && (I.sy && I.sy.t || 0) === (st.sy ? st.sy.t : 0); };
   let following = false;
   function follow() {
@@ -151,7 +152,9 @@
     const step = () => {
       if (r !== reg().id || !Y.st) { following = false; return; }
       if (level() || n >= 40) { following = false; if (n) draws(); return; }
-      if (n++ % 10 === 0) identLoad(true);
+      if (n % 10 === 0) identLoad(true);
+      /* two seconds on and still apart: the ballot may be the one behind */
+      if (++n === 5) load(true);
       setTimeout(step, 500);
     };
     step();
@@ -322,8 +325,11 @@
     const d = m.sy, k = d && d.kd, here = !away(), st = here ? fresh() : null, now = Date.now(), when = `${fmtDate(m.t)}, ${fmtTime(m.t)}`;
     const R = region(here ? '' : RGC.reg), sets = d && Array.isArray(d.o) ? d.o : [];
     if (!['call', 'open', 'res', 'last'].includes(k) || sets.some(o => !ok(o))) return was;
-    /* a line newer than what this page knows of the region: it asks again, once */
-    if (here && k !== 'last' && k !== 'call' && now - m.t < DAY && !Y.seen.has(m.id)) { Y.seen.add(m.id); const I = raw(); if (k === 'open' ? !(I.sv && I.sv.id === d.id) && now < d.t1 : I.sv && I.sv.id === d.id) { setTimeout(() => { identLoad(true); load(true); }, 0); } }
+    /* a line newer than what this page knows of the region, from its identity or from its ballot: it asks again, once */
+    if (here && k !== 'last' && k !== 'call' && now - m.t < DAY && !Y.seen.has(m.id)) {
+      const on = v => !!v && v.id === d.id, idn = on(raw().sv), bal = on(st && st.v);
+      if (k === 'open' ? now < d.t1 && !(idn && (bal || !st)) : idn || bal) { Y.seen.add(m.id); setTimeout(() => { identLoad(true); load(true); }, 0); }
+    }
     const I0 = here ? raw() : {}, idle = here && !obs() && !I0.sv && !(I0.sy && now < I0.sy.un);
     const line = (cls, co, head, body) => `<li class="rgc-l rgc-sys sym-l ${cls}${RGC.goto === m.id ? ' flash' : ''}" data-id="${esc(m.id)}">${co ? strip(co) : ''}<div class="sym-lh"><p class="rgc-sh"><span>${head}</span><time datetime="${new Date(m.t).toISOString()}" title="${esc(when)}">${esc(fmtTime(m.t))}</time></p>${lineMenu(m, k, mod && k !== 'last')}</div>${body}${k === 'last' ? '' : rgcRxs(m, me())}${RGC.ask && RGC.ask.id === m.id ? rgcAsk(m, 'Regional Assembly', false) : ''}</li>`;
     const vote = obs() || !here ? '' : '<button type="button" class="btn" data-sym="to-vote">Go and vote</button>';

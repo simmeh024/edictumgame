@@ -29,7 +29,7 @@ function lazy(src, name, G = {}) {
   vm.runInContext(src, box);
   return box.window.EdictumLazy[name](G);
 }
-const K = lazy(CORE, 'cabureaucore');
+const K = lazy(CORE, 'cabureaucore'), kit = lazy(read('game/lazy/cakit.js'), 'cakit', {}); // the drawings: test/ca-kits.test.mjs
 const text = h => h.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
 test('the catalogue names each office’s phases, finale and combat sections, and self-defence for every design', () => {
@@ -79,10 +79,12 @@ test('the page’s catalogue is current: the server’s offices, models and blue
 function page(des = {}) {
   const CDB = { tab: 'tanks', sel: {}, des, key: '', off: [], reads: 0, err: '' }, drawn = { n: 0 }, shown = [];
   const G = { S: { view: 'designbureau' }, CDB, CDB_TABS: ['tanks', 'arms'], esc, roman, render: () => { drawn.n++; },
-    lzMod: n => (n === 'cabureaucore' ? K : null), cdbShow: t => { shown.push(t); CDB.tab = t; } };
+    lzMod: n => (n === 'cabureaucore' ? K : n === 'cakit' ? kit : null), cdbShow: t => { shown.push(t); CDB.tab = t; } };
   const ui = lazy(PAGE, 'cabureau', G);
   return { ui, CDB, drawn, shown };
 }
+/* the phases whose parts the large drawing shows so (the kits: test/ca-kits.test.mjs) */
+const phasesIn = (h, c) => [...new Set([...h.slice(h.indexOf('cdb-fig'), h.indexOf('cdb-prog')).matchAll(new RegExp(`class="cak-p ${c}" data-k="[a-z]+" data-p="(\\d)"`, 'g'))].map(m => +m[1]))].sort();
 const click = (P, data) => P.ui.on({}, { dataset: data });
 
 test('both offices, laid out like the Research Lab: the drawing, the phases and the progress, the blueprint at Mk 1', () => {
@@ -94,8 +96,8 @@ test('both offices, laid out like the Research Lab: the drawing, the phases and 
   assert.match(h, /id="cdb-tab-tanks" data-cdb="tab" data-v="tanks" aria-selected="true"[^>]*>Tank Design Office</);
   assert.match(h, /id="cdb-tab-arms" data-cdb="tab" data-v="arms" aria-selected="false"[^>]*>Small Arms Design Office</);
   assert.match(h, /class="section rs-box rs-labhead cdb-head"/, 'the Research Lab’s head: one large drawing beside its words');
-  assert.match(h, /<svg viewBox="0 0 320 200" role="img" aria-label="Landship, Mk 1: 5 of 5 phases drawn">/);
-  assert.equal((h.match(/class="cdb-pt done"/g) || []).length, 5, 'every part of the drawing done');
+  assert.match(h, /<svg class="cak cak-pt" viewBox="0 0 320 200" role="img" aria-label="Landship, Mk 1: 5 of 5 phases drawn">/);
+  assert.deepEqual(phasesIn(h, 'done'), [0, 1, 2, 3, 4], 'every part of the drawing done');
   const t = text(h);
   assert.match(t, /Tank Design Office · Tier I · Balanced Landship Mk 1 Blueprint Every nation holds the Landship as a blueprint/);
   assert.match(t, /Upgrades 0 of 30 levels · Mk 1 of 31/, 'the progress under the drawing');
@@ -149,7 +151,7 @@ test('a model not designed yet: its phases still to come, the drawing dashed', (
   assert.match(h, /class="cdb-model on later" data-cdb="model" data-w="tanks" data-m="cavalryTank" aria-pressed="true"/);
   assert.match(t, /Tank Design Office · Tier II · Offensive Cavalry tank Not designed yet Your engineers have not drawn the Cavalry tank yet\. It is built in 5 design phases, each paid in materials, and the rollout names it\. Every model can be built side by side\./);
   assert.match(t, /Design 0 of 5 phases drawn/);
-  assert.equal((h.match(/class="cdb-pt todo"/g) || []).length, 5, 'every part still to draw');
+  assert.deepEqual([phasesIn(h, 'todo'), phasesIn(h, 'done')], [[0, 1, 2, 3, 4], []], 'every part still to draw');
   assert.match(h, /aria-label="Cavalry tank: 0 of 5 phases drawn"/);
   assert.match(h, /NOT YET DRAWN · TIER II/);
   assert.match(t, /1 Chassis Phase 1 of 5 .* ★ Rollout/);

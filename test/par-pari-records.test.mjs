@@ -113,10 +113,10 @@ test('the staff page: today, the pace of the Seals with a warning when Porphyry 
   assert.match(h, /<td>Vellum<\/td><td class="num">–<\/td>/, 'a group that could not be counted');
   assert.match(h, /<td>Porphyry<\/td><td class="num">2<\/td><td class="num">5%<\/td><td class="num">2,200<\/td>/);
   assert.match(h, /42 nations on the ladder this season, 55 with a Par Pari record at all/);
-  assert.match(h, /<tr class="pphe-odd"><td>The Legion<\/td><td class="num">30<\/td><td class="num">75%<\/td><td class="num">80% <span class="chip">look<\/span>/, 'a lopsided theme of 20 or more');
+  assert.match(h, /<tr class="pphe-odd"><td>The Legion<\/td><td class="num">30<\/td><td class="num">75%<\/td><td class="num">80% <span class="chip warn">look<\/span>/, 'a lopsided theme of 20 or more');
   assert.match(h, /<tr><td>The Forum<\/td><td class="num">10<\/td>/, 'under 20 matches: not marked');
   assert.match(h, /Paper 35 · Parchment 5 · Vellum 0/);
-  P1.click('pphe-reload'); assert.equal(P1.loads(), 1, 'Count again');
+  P1.click('pphe-reload'); assert.equal(P1.loads(), 1, 'the portal’s one Refresh');
   /* the Pots cashed in: their Seals count in the pace, in the ladder's and in the day's row */
   const p = page(answer({ ...c0, pc: 3, ps: 50 })).m.view();
   assert.match(p, /<b class="num">\+11\.8<\/b><span>Seals an attack, on average<\/span>/, '50 Seals more over 50 matches');

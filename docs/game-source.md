@@ -108,12 +108,17 @@ docs/ca-manpower.md) are two more: `game/lazy/cacrewcore.js`, written from `func
 The Design Bureau (#812, docs/ca-bureau.md) is a page of its own from two: `game/lazy/cabureaucore.js`, its catalogue,
 written from `functions/ca-models.json`, `functions/ca-designs.js`, the design phases' rules,
 `functions/ca-phase-core.js` (#814, docs/ca-phases.md), and the section upgrades', `functions/ca-section-core.js` (#815,
-docs/ca-sections.md), by `node tools/ca-bureau-lazy.mjs`, and `game/lazy/cabureau.js`, the page.
+docs/ca-sections.md), by `node tools/ca-bureau-lazy.mjs`, and `game/lazy/cabureau.js`, the page. Its models are drawn by
+`game/lazy/cakit.js`, the kits of parts (#817, #818, docs/ca-kits.md).
 Military Power (#839, docs/ca-power.md) has `game/lazy/capower.js`, the card on the Nation page and the war box's word on
 protection.
 Marches (#825, docs/ca-marches.md) have their rules as `game/lazy/camarchcore.js`, written from the server's
 `functions/ca-march-core.js` by `node tools/ca-march-lazy.mjs`; the division cards and the map ask for it. On the World map
 (#836) they are drawn by `game/lazy/camarchmap.js`, asked for once the nation has a division or a march.
+The list of divisions that can go to a hex, with their odds (#826, docs/ca-odds.md), is `game/lazy/casend.js`, asked for once
+a nation with a division looks at a hex another player holds, or one of its own.
+Spies in the fog of war (#853, docs/ca-spies.md) are a part alone, `game/parts/js/2026-12-26-ca-spies.js`: the limit on hostile
+missions and the server's file on the Intelligence page.
 Orders for units (#819, docs/ca-orders.md) are two: `game/lazy/caordercore.js`, the rules, written from
 `functions/ca-order-core.js` by `node tools/ca-order-lazy.mjs`, and `game/lazy/caorders.js`, the section on the Cities page.
 Refits (#821, docs/ca-refits.md) are two as well: `game/lazy/carefitcore.js`, the rules, written from
@@ -123,6 +128,8 @@ The pictures of the Research Lab and of the embassies are `game/lazy/labart.js` 
 `game/lazy/embart.js` (docs/embassies.md), which draws with the first one's pieces and so asks for it too.
 A region's symbols (docs/region-symbols.md) are `game/lazy/regsym.js`: 64 drawings, the ballot, the suggestions and the
 chat's cards.
+Which picture goes with which edict is `game/lazy/edpics.js` (docs/edict-pictures.md), written from
+`tools/edict-pics/edicts.txt` by `node tools/edict-pics.mjs` (never edit it by hand); the Edicts page asks for it.
 A casus belli (#840, docs/ca-casus.md) is two: `game/lazy/cacasuscore.js`, the rules, written from
 `functions/ca-casus-core.js` by `node tools/ca-casus-lazy.mjs`, and `game/lazy/cacasus.js`, the form, the pop-up and the
 war box. A war begun without one (#843, docs/ca-undeclared.md) adds `game/lazy/caundecl.js`, the warning and its countdown.
@@ -164,7 +171,9 @@ VIEWS_EXT.atlas=()=>{const m=lzMod('atlas');if(m)return m.view();return lzWait('
   `game/parts/js/2026-12-11-reach-tester-tools.js`.
 - A lazy file is checked by the build (it must register under its own name) and by `test/lazy-pages.test.mjs`: every
   file parses on its own, every name the game lends to has a file and the other way round, and every name a file
-  takes from `G` is one the game lends. A page's own behaviour is tested from the file alone, with a stand-in `G`.
+  takes from `G` is one the game lends. It also reads each file for names that are neither its own, nor taken from `G`,
+  nor the browser's: such a name is "not defined" on the player's page, and only once the line that reads it runs. A
+  page's own behaviour is tested from the file alone, with a stand-in `G`.
 - A drawing (a picture, a big table of data) that only the page needs goes in the same file, or in `src/` as its own
   asset, as the Office's pictures do.
 
@@ -191,11 +200,12 @@ and, in a part's styles, `/*@lazy staff*/ … /*@lazy-end*/` around rules only t
 - **What stays**: anything the rest of the game uses, with everything it needs, so a section marked too widely costs only
   bytes; and any statement that does its work on the game's own lists as the game starts (`VIEWS_EXT.x=…`,
   `ADM_VIEWS.push(…)`, `shell=(f=>…)(shell)`, a probe: a statement that names `EDICTUM_PROBE` never moves, since
-  a browser test reads it as soon as the page is up). A function marked `/*@lazy-view*/` is the one exception: the game
+  a browser test reads it as soon as the page is up; players do not download it either, see below). A function marked `/*@lazy-view*/` is the one exception: the game
   keeps a stand-in of the same name that draws the page from the file once it is in, and "Loading…" (`lzWait`) until
   then. A page marked so that something else in the game needs (or writes) fails the build, saying what.
 - **The file**, `assets/lazy-<name>.<hash>.js`: the moved statements as written, given the game's names they use as one
-  object read when it arrives (the lend, `LZ_API.<name>`, which the build writes at the end of the game); a name the
+  object read when it arrives (the lend, `LZ_API.<name>`, which the build writes just after `LZ_API` itself, since a page
+  that opens on `#help` is drawn before the script ends); a name the
   game assigns again as it runs is read through that object every time. Its styles go in with it, added to the page as
   it arrives. The build prints what moved: `build.py: lazy section staff: … statements …`.
 - **When it loads**: when a page draws one of its stand-ins, like any lazy page. The staff section also loads as soon as a
@@ -203,12 +213,31 @@ and, in a part's styles, `/*@lazy staff*/ … /*@lazy-end*/` around rules only t
   that the rest of the game draws (the menu's folds and pins, a Take it in the chat) work from the start. The section
   `after` loads for every player as soon as the game runs (`AT_START` in `scripts/lazy-split.mjs`: the build adds
   `lzLoad("after")` at the end of the game), and the page is drawn again when it arrives.
+- **A dialog can wait for its file too.** The player survey (section `survey`, `1010-player-survey.js`) is asked for only
+  when one is due: `svOpen` is a `/*@lazy-view*/`, so the first call fetches the file and opens nothing, and `svTick`,
+  which asks every five seconds, opens the dialog at the next calm moment. Do this only where something asks again by
+  itself; for a button, wait for `lzLoad(name)` and then open (the staff's preview does).
 - **The default section, `after`**: the build marks it itself (`scripts/lazy-default.mjs`, which `build.py` reads the
   game through): every script part not on `game/eager-parts.txt` and without `/*@eager: <why>*/` is put between
   `/*@lazy after*/` and `/*@lazy-end*/`, all of it but the sections it marks itself. The parts as written have no such
   markers; the build checks that the markers are all it adds. Where a change goes (above) says when to opt out.
 
 Put `/*@lazy-view*/` on a line of its own: tests find a function by `\nfunction name(`.
+
+**How to play is such a section, `help`** (25 December 2026), and gathers itself. Its topics are added from some
+eighty places all over the parts (`HELP_EXT.push(…)`, `HELP_SUM.x=…`), so none of them is marked: the splitter knows the
+section by name (`GATHERS`), and a statement anywhere in the game that, as it starts, touches only the guide's own
+names goes into the guide's file with it, as do the functions only the guide uses. Write a topic as you always did,
+beside the feature it explains. Three things to know:
+
+- **A topic's text is a function that calls yours**: `body:n=>myHelp(n)`, not `body:myHelp`. Naming the function there
+  reads it as the game starts, and then it, the topic and the whole list stay in the game. The build's report lists such
+  statements (`stuck`), and `test/help-on-demand.test.mjs` fails on one, with its line.
+- **Code outside the guide that reads it waits for it**: `helpReady(then)` gives whether the guide is in, fetches it if
+  not, and calls `then` when it arrives. The "?" beside a page's title (`HELP_FOR`) and the game
+  words (`GLOSS`) stay in the game and need only the topic's title: `HELP_T.<key>='…'`, where it is not in `HELP_SECS`.
+- **The file is fetched** when How to play is opened, a link to a topic is followed, the game's search is opened, or a
+  chat shows a topic's card or `/help` is typed in it; an admin's Help queries that name a topic fetch it too.
 
 **A listener moves with no check**: nothing refers to it, so nothing keeps it. Keep a player's button out of a section:
 a handler that serves players and staff alike (Support's tickets, a link in a development post, the board's Reply as,
@@ -221,17 +250,19 @@ every page in the game.
 
 A region's details (its description and alliances, the names of its lands, frontier and Southern Reaches, and its
 computer nations with their flags, laws, quirks, letters and cities) are about 3 KB brotli each, and only a page in
-that region uses them, or the World page when it opens that region. The twelve regions
-of 19 December 2026 (the Cedar Shore to the Austral Ice), added when the start-up total stood at its ceiling, are
-**lazy regions**: every page downloads only what every page shows of a region it is not in (about 0.1 KB brotli
+that region uses them, or the World page when it opens that region. Every region but Meridian Reach is a
+**lazy region** (the twelve of 19 December 2026 from the start, the 26 before them since 25 December 2026, 30 KB brotli
+out of `game.js`): every page downloads only what every page shows of a region it is not in (about 0.1 KB brotli
 each), and a page in one of them downloads the rest before play, from a file of its own.
 
 ```
-game/parts/js/0010-known-world.js   REGIONS_EXTRA ends with /*REGX*/[ …the lazy regions, whole… ]/*REGX_END*/
+game/parts/js/0010-known-world.js   REGIONS_EXTRA is /*REGX*/[ …the lazy regions, whole… ]/*REGX_END*/
   → build.py → scripts/split-regions.mjs
       game.js                       each lazy region with its id, name, the, short, geo, soon and cap, and its
-                                    computer nations' names (nn), marked lz:1
+                                    computer nations' names (nn), marked lz:1 (lz:2, Terra: no
+                                    frontier and no Southern Reaches)
       /assets/regx-<id>.<hash>.js   the rest: desc, blocs, lands, frontier, south and the computer nations in full
+      /assets/regn.<hash>.js        every region's computer nations in brief: id, name, motto and flag
 game/parts/js/0020-forbidden-reach.js   regxFill(REG): merges the region's file in as the page decides its region
                                         regxLoad(R): loads another lazy region's file, for the World page
 ```
@@ -248,9 +279,13 @@ game/parts/js/0020-forbidden-reach.js   regxFill(REG): merges the region's file 
   how many computer nations: `regNpcNames`), a name check against its computer nations (`npcNamesOf`), the Council
   chamber, the front page's region browser (its map comes from the region's baked map file). The World page's detail
   of a lazy region shows its summary and "Loading its computer-run nations…" until `regxLoad` has its file, then
-  draws it again with the description, alliances and nations. `regGrid` reads `lz` as "has a frontier and Southern
-  Reaches", which `split-regions.mjs` requires of every lazy region. A field it does not know stops the build, so add
+  draws it again with the description, alliances and nations. `regGrid` reads `lz` 1 as "has a frontier and Southern
+  Reaches" and 2 as "has neither"; `split-regions.mjs` refuses a region with one of the two. A field it does not know stops the build, so add
   a new region field to its `LEAN` or `LAZY` list.
+- **What two pages show of every region's nations** (the Moon's and Mars's landmarks, and the flags of the computer
+  nations Par Pari meets) comes from `regnOf(R)`: the region's own list when it is whole, else the nations in brief,
+  `regn.<hash>.js` (8 KB brotli), fetched the first time either page asks. It is null until the file is in; the page is
+  then drawn again. Read another region's nations through it, never through `R.npcs`.
 - **The Moon's landmarks** are those of the first `REGX_AT` (27) regions' computer nations only, so the Moon looks the
   same from every region.
 - **A new region** goes inside the marks too (they stay last in `REGIONS_EXTRA`: the Council's back row and the Moon's
@@ -258,6 +293,33 @@ game/parts/js/0020-forbidden-reach.js   regxFill(REG): merges the region's file 
 - **Tests**: `test/lazy-regions.test.mjs` (the split, the fill and the load, the loader's choice, map sizes, the
   rules, the chamber) and `test/lazy-regions-page.mjs` (a browser on the built site: which files each page downloads,
   every list of regions, the World page's load).
+
+## The players' file and the tests' file
+
+The browser tests look into the game through windows such as this one, which do nothing in a player's browser:
+
+    if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.late=()=>({L:lteX(),lteOn});}catch(e){}
+
+There are more than 160 of them, so the build makes two files of the finished script (25 December 2026):
+
+- **`assets/game.<hash>.js`** is what every player downloads. `scripts/test-windows.mjs` (run by `build.py`,
+  `players_game`) has taken the windows out, and the functions that only they used.
+- **`assets/game-test.<hash>.js`** is the same script with the windows in it. The page's loader takes it instead of the
+  players' file where `window.EDICTUM_PROBE` is a function before the page loads (`addInitScript` in a browser test,
+  `jobs/stats/*.mjs`), and nowhere else. It is served with the rest of the build, but no player's page asks for it: the
+  service worker does not keep it and `scripts/bundle-size.mjs` does not count it.
+
+The cut is the last thing done to the script before it is minified, so all other files (the lazy ones, the texts, the
+maps) are one and the same for both, and the two scripts differ in nothing but the windows.
+
+- **Write a window in exactly that form**: an `if` whose test starts with `typeof window.EDICTUM_PROBE==='function'`,
+  without an `else` and without a `var` inside. More conditions may follow after `&&`. Any other mention of the name
+  outside a comment stops the build with the line it is on.
+- **Nothing in a window may be needed by a player.** What a window does, a player never gets.
+- **`test/players-game.mjs`** plays the players' file: it sets nothing, founds a nation and opens every page. A new page
+  that is in the menu is opened by itself; add one that is not to its list.
+- A test that blocks, holds or replaces the game's file means `game-test.` (`/\/assets\/game(-test)?\./` for either).
+- A debug build (`--no-minify`) has one file, with the windows.
 
 ## Story text after the first page
 

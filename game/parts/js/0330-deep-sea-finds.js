@@ -545,7 +545,7 @@ document.addEventListener('toggle',e=>{const el=e.target;if(!el||!el.dataset||el
 /* the browser tests' window (EDICTUM_PROBE, DS) */
 function dsProbe(){return {grid:dsGrid,lanes:dsLanes,alive:dsAlive,spawns:dsSpawns,harbours:dsHarbours,hbInfo:dsHbInfo,plan:dsPlan,send:dsSend,seaDist:dsSeaDist,reachSet:dsReachSet,farDist:dsFarDist,farWhy:dsFarWhy,prefs:dsPrefs,freeShips:dsFreeShips,byRule:dsByRule,mins:dsMins,pick:dsPick,setPick:dsSetPick,portRows:dsPortRows,distFrom:dsDistFrom,hbDist:dsHbDist,mapPorts:dsMapPorts,
   voyages:dsVoyages,ships:dsShips,freeAt:dsFreeAt,due:dsDue,mult:dsMult,credits:dsCredits,soon:dsSoon,hear:()=>flHear(true),KINDS:DS_KEYS,PLACE:DS_PLACE,CURIOS:DS_CURIOS,REACH:DS_REACH,BLOCK_R:DS_BLOCK_R,
-  flBonusList,flTotals,flHeld,flByKey,flState,flClaims,flNow,flDebug,placePhrase,me:myId,help:()=>HELP_EXT.find(h=>h.k==='deepsea'),BTIER:()=>BTIER.harbour};}
+  flBonusList,flTotals,flHeld,flByKey,flState,flClaims,flNow,flDebug,placePhrase,me:myId,help:()=>helpProbe().HELP_EXT.find(h=>h.k==='deepsea'),BTIER:()=>BTIER.harbour};}
 
 /* ───────── the outfitters' buildings, workshop, curios and card (the data and effects: "the outfitters" by the sites) ───────── */
 /* four new buildings: each opens better blocks at the outfitters, and does a little besides */

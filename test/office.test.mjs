@@ -94,7 +94,8 @@ test('the edict: crimson, never drawn at random, never for a computer nation, fi
   assert.equal(is.o.length, 5);
   is.o.forEach((o, i) => assert.deepEqual({ ...o.e }, { ofc: i + 1 }));
   assert.match(K('edictTopicBadge')(is), /edict-ofc/);
-  assert.match(src, /\.paper\.edict:has\(\.edict-ofc\)\{border-top:6px solid var\(--ofc-red\)\}/, 'the edict is printed in crimson');
+  assert.match(src, /<span class="edict-ofc">Seat of power<\/span>/, 'its place is named on the edict');
+  assert.match(src, /is\.ofc\?'office'/); assert.match(src, /\.tc-office\{--kl:#9b1b30;--kd:#e0607a\}/, 'the edict is printed in crimson');
   assert.match(src, /--ofc-red:#9b1b30/);
   const pushes = [...src.matchAll(/ISSUES\.push\(/g)].map(m => m.index), at = src.indexOf('for(const is of OFC_ISSUES){is.fo=1;ISSUES.push(is)');
   assert.equal(pushes.at(-20), at + 'for(const is of OFC_ISSUES){is.fo=1;'.length, 'numbered after every older edict');

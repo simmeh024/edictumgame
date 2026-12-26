@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
+import { unpack } from '../functions/stats-kept.js';
 const project = process.env.GCLOUD_PROJECT || 'demo-edictum';
 const auth = 'http://' + (process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099');
 const docs = `http://${process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080'}/v1/projects/${project}/databases/(default)/documents`;
@@ -661,10 +662,19 @@ test('statistics count every nation and account, for the world or one region, an
   assert.ok(w.regions.some(r => r.reg === 'frostmarch' && r.nations >= 1) && w.regions.some(r => r.reg === 'saffron'), 'every region, with or without nations');
   const f = await call(a, { op: 'stats', reg: 'frostmarch' });
   assert.ok(f.list.some(x => x.id === q.uid && x.name === 'Frostland') && !f.list.some(x => x.id === p.uid));
+  // each count is kept as the page got it, and the page opens on it (functions/stats-kept.js)
+  const keptPage = async d => unpack(Buffer.from((await get('statsKept/' + d)).fields.z.bytesValue, 'base64'));
+  assert.deepEqual(await keptPage('world'), w); assert.deepEqual(await keptPage('frostmarch'), f);
+  assert.equal(Number((await get('statsKept/world')).fields.at.integerValue), w.at);
+  assert.deepEqual(unpack(Buffer.from((await get('statsEngage/founded')).fields.z.bytesValue, 'base64'))[p.uid], [now - 3 * 86400000, 1], 'founded, and one edict decided');
   // the nightly record: once a day, and the page draws it
   const job = () => promisify(execFile)(process.execPath, [fileURLToPath(new URL('../jobs/stats/run.mjs', import.meta.url)), '--project', project, '--now', String(Date.parse('2030-01-02T00:07:00Z'))], { env: process.env }).then(r => JSON.parse(r.stdout));
   const first = await job(), again = await job();
   assert.equal(first.day, '2030-01-01'); assert.equal(first.recorded, true); assert.equal(again.recorded, false);
+  assert.equal(first.kept, 0, 'a record made for another day is not kept as the latest count'); assert.deepEqual(await keptPage('world'), w);
+  const tonight = await promisify(execFile)(process.execPath, [fileURLToPath(new URL('../jobs/stats/run.mjs', import.meta.url)), '--project', project], { env: process.env }).then(r => JSON.parse(r.stdout));
+  assert.equal(tonight.kept, w.regions.length + 1, 'the world and every region');
+  const night = await keptPage('meridian'); assert.ok(night.at > f.at && night.reg === 'meridian' && night.list.some(x => x.id === p.uid) && night.more);
   assert.ok(first.nations >= 2 && first.accounts >= 4);
   assert.ok((await get('statsDays/2030-01-01')).fields.all.mapValue.fields.nations);
   assert.ok((await get('statsDays/2030-01-01')).fields.all.mapValue.fields.act, 'the day’s actions are recorded too');

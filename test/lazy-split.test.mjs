@@ -109,11 +109,49 @@ if(typeof window.EDICTUM_PROBE==='function')window.EDICTUM_PROBE.notes=noteCount
 document.addEventListener('click',e=>{if(e.act==='note')NOTES.push('b');});
 /*@lazy-end*/`);
   const r = lazySplit(src);
-  assert.match(r.code, /\nLZ_API\.after=\(\)=>\(\{[^\n]*\}\);\nlzLoad\("after"\)\.catch\(\(\)=>\{\}\);\n\}\)\(\);$/);
+  assert.match(r.code, /\nconst LZ_API=[^\n]*\nLZ_API\.after=\(\)=>\(\{[^\n]*\}\);\n/, 'what it is lent stands beside LZ_API: the first page is drawn before the script ends');
+  assert.match(r.code, /\nlzLoad\("after"\)\.catch\(\(\)=>\{\}\);\n\}\)\(\);$/);
   assert.match(r.code, /EDICTUM_PROBE\.notes=noteCount/, 'the probe stays');
   assert.match(r.code, /function noteCount/, 'and what it reads');
   assert.match(r.modules.after, /addEventListener\('click'/, 'the listener goes');
   assert.doesNotMatch(lazySplit(game(REGION_ONLY)).code, /lzLoad\(/, 'any other section waits until a page asks');
+});
+
+test('a gathering section ("help") takes what every part adds to its lists, and the functions only it uses', () => {
+  const src = game(`/*@lazy help*/
+const HELP_EXT=[];
+const HELP_SUM={a:'A'};
+/*@lazy-view*/
+function helpBody(){return HELP_EXT.map(h=>h.k+':'+h.body()+(HELP_SUM[h.k]||'')).join('|');}
+/*@lazy-end*/
+let N=1;
+function bump(){N++;}
+function ownText(){return 'own'+N;}
+function shared(){return 'shared';}
+HELP_EXT.push({k:'a',body:()=>ownText()+shared()});
+{const h=HELP_EXT.find(x=>x.k==='a');if(h){const f=h.body;h.body=()=>f()+'!';}}
+HELP_SUM.b='B';
+/*@lazy after*/
+HELP_EXT.push({k:'b',body:()=>'late'});
+/*@lazy-end*/
+VIEWS.help=()=>helpBody()+shared();out.push(bump);`), whole = run(src), r = lazySplit(src), split = run(r.code, r.modules), rep = r.report.help;
+  assert.doesNotMatch(r.code, /HELP_EXT|HELP_SUM|function ownText/, 'nothing of it is left in the game');
+  assert.match(r.code, /function shared/, 'what the game uses too stays');
+  assert.deepEqual(rep.alone, ['ownText']); assert.deepEqual(rep.stuck, []);
+  assert.equal(split.T.VIEWS.help(), 'Loading this pageshared');
+  split.load('help'); split.T.out[0](); whole.T.out[0]();
+  assert.equal(split.T.VIEWS.help(), whole.T.VIEWS.help()); assert.equal(split.T.VIEWS.help(), 'a:own2shared!A|b:lateBshared', 'in the order of the parts');
+  // a statement that touches something else as the game starts holds the list in the game, and the report says so
+  const held = lazySplit(game(`/*@lazy help*/
+const HELP_EXT=[];
+/*@lazy-view*/
+function helpBody(){return HELP_EXT.length;}
+function other(){return 1;}
+/*@lazy-end*/
+const TEXT='x';
+HELP_EXT.push({k:'a',t:TEXT});
+VIEWS.help=()=>helpBody();`));
+  assert.match(held.code, /const HELP_EXT/); assert.match(held.report.help.stuck.join(), /HELP_EXT\.push.* touches TEXT/);
 });
 
 test('markers are checked', () => {

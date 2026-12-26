@@ -90,7 +90,7 @@ check('the post ticks “Say hi” in the ledger of ambitions, kept in the saved
 
 // the decisions page is called Edicts, at #edicts; an old #issues link still opens it
 await nav(A, 'issues');
-check('the Edicts page is at #edicts', /#edicts$/.test(A.url()) && (await text(A, 'main h1, .vh h1')) === 'Edicts' && /Edictum [MDCLXVI]+ · arrived/.test(await text(A, '.issue-list')));
+check('the Edicts page is at #edicts', /#edicts$/.test(A.url()) && (await text(A, 'main h1, .vh h1')) === 'Edicts' && (await A.$$eval('.issue-list .issue-card', l => l.map(c => [c.querySelector('.issue-title').textContent, c.querySelector('.form-code').textContent]))).every(([t, at]) => t && /just now|\d+ (min|h) ago/.test(at)) && await A.$$eval('.issue-list .issue-card', l => l.length) >= 2);
 await A.goto(BASE + '/#issues'); await ready(A);
 check('an old #issues link opens it too', await until(async () => (await text(A, '.vh h1')) === 'Edicts'));
 
@@ -154,9 +154,10 @@ check('the admin has a purple Admin pill beside the nation’s name', await unti
 check('other players still do not', !(await B.$('.adm-pill')));
 await A.click('.side-who .adm-pill');
 check('the pill opens the admin portal at #admin', await until(async () => !!(await A.$('.adm')) && (await A.evaluate(() => location.hash)) === '#admin'));
-const admText = await until(async () => { const t = await text(A, '.adm'); return /active in the last \d+ days/.test(t) ? t : ''; }, 15000);
+/* each figure goes on the page as it comes in (26 Dec 2026), so what is read is waited for */
+const admText = await until(async () => { const t = await text(A, '.adm'); return /active in the last \d+ days/.test(t) && /Aldoria/.test(t) && /Borvia/.test(t) ? t : ''; }, 15000);
 check('it shows the player count, the regions and the largest nations', !!admText && /Meridian Reach/.test(admText) && /Aldoria/.test(admText) && /Borvia/.test(admText), (admText.match(/Players\s*(\d[\d,]*) active in the last \d+ days/) || [])[0]);
-check('it counts the players in Meridian and the Frostmarch', await A.evaluate(() => { const row = n => [...document.querySelectorAll('.adm tbody tr')].find(r => r.cells[0].textContent === n); const a = row('Meridian Reach'), f = row('Frostmarch'); return !!a && Number(a.cells[1].textContent) >= 2 && !!f && Number(f.cells[1].textContent) >= 1; }));
+check('it counts the players in Meridian and the Frostmarch', await until(() => A.evaluate(() => { const row = n => [...document.querySelectorAll('.adm tbody tr')].find(r => r.cells[0].textContent === n); const a = row('Meridian Reach'), f = row('Frostmarch'); return !!a && Number(a.cells[1].textContent) >= 2 && !!f && Number(f.cells[1].textContent) >= 1; }), 15000));
 check('admin navigation is grouped by job: Today, the Ambassador’s desk (18 Dec 2026), Players, Moderation, Support, Numbers, Events, World, Publishing, Health and System', (await A.$$eval('.adm-nav-group', s => s.map(x => x.getAttribute('aria-label')))).join('|') === 'Today|Ambassador’s desk|Players|Moderation|Support|Numbers|Events|World|Publishing|Health|System');
 check('the desktop admin menu sits to the left of its content', await A.evaluate(() => {
   const s = document.querySelector('.adm-sidebar').getBoundingClientRect(), m = document.querySelector('.adm-main').getBoundingClientRect();
@@ -789,8 +790,11 @@ check('an attack from the war map is rolled by the referee, and a victory takes 
 const army = await ownerFields('armies/' + uidA);
 check('the referee keeps the battles and the army’s readiness', army.n && Number(army.n.integerValue) === fights && Number(army.r.integerValue) === 15 - fights, JSON.stringify(army));
 const own = await A.evaluate(c => { const e = (G.S.nation.conq || []).find(x => x.c === c); return e ? { e, ok: G.REF.ok.get(G.refK(G.myId(), e)), ready: G.readiness(G.S.nation, Date.now()).r } : null; }, won);
-check('the conquest carries the server’s time and the referee’s seal', own && typeof own.e.s === 'string' && own.e.s.length > 80 && typeof own.e.s2 === 'string' && own.e.s2.length > 80 && own.e.d === war.npc && own.ok === true && own.ready === 14 - fights, JSON.stringify(own));
-check('and another player’s game counts it, having checked the seal', won != null && await until(() => B.evaluate(([c, a]) => { const T = G.territory(); return T.owner[c] === T.byId[a]; }, [won, uidA]), 20000));
+check('the conquest carries the server’s time and the referee’s seal', own && own.e.s === undefined && typeof own.e.s2 === 'string' && own.e.s2.length > 80 && own.e.d === war.npc && own.ok === true && own.ready === 14 - fights, JSON.stringify(own));
+/* the server checked the seal as the nation was saved, and keeps the hex without it (functions/conq-keep.js) */
+let kept = null;
+check('the saved record keeps the hex as checked, without its signatures', won != null && await until(async () => { kept = (JSON.parse(fieldsText(await ownerFields('nations/' + uidA))).conq || []).find(e => e.c === won) || null; return !!kept && kept.ok === 1 && kept.s === undefined && kept.s2 === undefined && kept.d === war.npc; }, 20000), JSON.stringify(kept));
+check('and another player’s game counts it on the server’s word', won != null && await until(() => B.evaluate(([c, a]) => { const T = G.territory(), e = ((G.S.world[a] || {}).conq || []).find(x => x.c === c); return !!e && e.ok === 1 && !e.s2 && T.owner[c] === T.byId[a]; }, [won, uidA]), 20000));
 // the conquest's seal, copied onto hexes it was not made for below; with no victory there is none, and those checks fail
 const sealed = own ? own.e : {};
 await A.screenshot({ path: path.join(OUT, 'referee-victory.png') });
@@ -810,6 +814,24 @@ await A.screenshot({ path: path.join(OUT, 'referee-victory.png') });
   check('and the referee counts it, though the attack went in before the report was saved', /^Victory|held the line/.test(m2 || ''), m2);
   const a2 = await ownerFields('armies/' + uidA);
   check('the referee keeps the time of the gift it credited', !!a2.gt && Number(a2.gt.integerValue) === gift.t, JSON.stringify(a2));
+  /* a record that declares no army (a save from before 25 Dec 2026: VIT-T9J6H) is not fought: the referee says so, and the
+     game saves the nation, with its army, and asks once more. Told here for the referee, which asks it of a player's hex */
+  const tg2 = await pick(), asked = [], order = [], see = r => { const d = r.method() === 'POST' && /\/civic$/.test(r.url()) && r.postDataJSON()?.data; if (d && d.op === 'save') order.push(d.record.army > 0 ? 'save' : 'save without an army'); };
+  await ownerDoc('armies/' + uidA + '?updateMask.fieldPaths=r&updateMask.fieldPaths=at', { method: 'PATCH', body: JSON.stringify({ fields: { r: v(3), at: v(Date.now()) } }) });
+  await A.evaluate(() => { const n = G.clone(G.S.nation); n.ready = 1; n.readyAt = Date.now(); G.commit(n); });
+  await until(async () => { const n = await localNation(A); return n && !n._dirty; }, 15000);
+  const refuse = async route => {
+    const d = route.request().postDataJSON()?.data; if (d?.op !== 'battle') return route.continue();
+    asked.push(d.k); order.push('battle'); if (asked.length > 1) return route.continue();
+    await A.evaluate(() => { delete G.S.nation.apw; });   // as a nation just loaded
+    return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ result: { ok: false, why: 'army' } }) });
+  };
+  await A.ctx.route('**/europe-west1/referee', refuse); A.on('request', see);
+  const m3 = tg2 ? await fight(tg2.cell) : '';
+  await A.ctx.unroute('**/europe-west1/referee', refuse); A.off('request', see);
+  /* flushNow lets a save already under way finish before it sends its own, so there can be two in a row (CI, 25 Dec
+     2026); each of them must carry the army */
+  check('told that no army is on record, the game saves the nation with its army and asks for the same battle again', /^Victory|held the line/.test(m3 || '') && asked.length === 2 && asked[0] === asked[1] && /^battle(,save)+,battle/.test(order.join()), JSON.stringify({ m3, asked, order }));
   /* the referee's readiness as it was, for the battles below */
   await ownerDoc('armies/' + uidA + '?updateMask.fieldPaths=r&updateMask.fieldPaths=at', { method: 'PATCH', body: JSON.stringify({ fields: { r: army.r || v(6), at: v(Date.now()) } }) });
 }
@@ -1108,7 +1130,7 @@ check('the founding card says where it founds', /Founding in Meridian Reach/.tes
 await HP.click('#found-btn');
 check('Quick Found founds the nation', await until(async () => !!(await HP.$('.layout')) && ((await localNation(HP)) || {}).name === 'Quillon'));
 check('the title follows the game’s pages again', await until(async () => / · Edictum$/.test(await HP.title()) && (await HP.title()) !== drawn.title));
-await HP.route(/\/assets\/game\./, r => r.abort());
+await HP.route(/\/assets\/game(-test)?\./, r => r.abort());
 await HP.reload();
 check('a returning player gets a loading screen for a failed download, not the front page', await HP.evaluate(() => document.documentElement.classList.contains('ed-back')) && await until(() => HP.isVisible('.boot')) && !(await HP.isVisible('.home-static')));
 await HP.ctx.close();

@@ -14,12 +14,13 @@
    The five design phases (#814; docs/ca-phases.md): the nation's builds (caForces/{uid}/dph/{model}, functions/ca-phase.js)
    are followed beside the records (ca.design-builds, CDB.bld), and a phase's price is set aside in the saved record
    first, n.cde, as a base's is in n.cbe (below). A section upgrade's price (#815; docs/ca-sections.md) is set aside in
-   the same field, under an id of its own kind. The kits of parts (#817, #818) replace the page's drawing. */
+   the same field, under an id of its own kind. The models are drawn from the kits of parts (#817, #818; docs/ca-kits.md),
+   a third lazy page, cakit, which the page asks for. */
 const CDB={tab:'tanks',sel:{},des:null,bld:null,key:'',off:[],reads:0,err:'',busy:false,msg:'',mm:''};
 /* the offices the page opens, in the order of its tabs (issue #812: the tanks first) */
 const CDB_TABS=['tanks','arms'];
 const cdbOn=()=>!!(S.nation&&!OBS&&!PV&&caHere('ca1'));
-LZ_API.cabureaucore=()=>({});
+LZ_API.cabureaucore=()=>({});LZ_API.cakit=()=>({});
 LZ_API.cabureau=()=>({S,CDB,CDB_TABS,esc,render,lzMod,cdbShow,roman,caCfg,regMs,toast,list,lacking,cabCost,stockNow,rareNow,num0,cdbEsc,cdbPay,cabSaved});
 function cdbStop(){for(const f of CDB.off)try{f();}catch(e){}CDB.off=[];CDB.key='';CDB.des=null;CDB.bld=null;CDB.err='';}
 /* the nation's design records, while the page is open where ca1 is on; dropped again when it is left. A payment a mark

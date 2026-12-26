@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { bqSettle, bqWorks, bqCapAt, bqMinMs, BQ_B, BQ_W, BQ_BASE, BQ_CLUB, BQ_UG_H, BQ_WALL_H, BQ_SKEW, BQ_QUICK_MS } from '../functions/build-rules.js';
+import { bqSettle, bqWorks, bqMinMs, BQ_B, BQ_W, BQ_BASE, BQ_UG_H, BQ_WALL_H, BQ_SKEW, BQ_QUICK_MS } from '../functions/build-rules.js';
 import { rowQueue, queueSummary, queueDetail } from '../functions/stats-queue.js';
 import { entitlement, addMonth, pickPeriod, FOUNDER_DAYS, CATALOGUE } from '../functions/shop-core.js';
 import { gameBuildings } from './lib-buildings.mjs';
@@ -24,17 +24,9 @@ test('the server knows the game’s buildings, upgrade blocks, walls and room', 
   assert.deepEqual([...ug.matchAll(/,h:([\d.]+)\}/g)].map(m => +m[1]), BQ_UG_H, 'the upgrade blocks’ share of time');
   const wall = html.match(/const CX_WALL=\[null,([^\n]*)\];/)[1];
   assert.deepEqual([0, ...[...wall.matchAll(/h:(\d+)\}/g)].map(m => +m[1])], BQ_WALL_H, 'the walls’ hours');
-  assert.match(html, /const BQ_BASE=5,BQ_CLUB=8,/);
-  assert.equal(BQ_BASE, 5); assert.equal(BQ_CLUB, 8);
-  assert.equal(CATALOGUE.products.vip.queue, BQ_CLUB, 'the Club’s room in the catalogue');
+  assert.match(html, /const BQ_BASE=5,/);
+  assert.equal(BQ_BASE, 5);
   assert.equal(CATALOGUE.products.founder.clubDays, 30, 'One Month at the Chancery');
-});
-
-test('the room: eight while the Club’s runs cover the moment, five otherwise', () => {
-  const vip = { runs: [{ s: NOW - DAY, e: NOW + DAY }] };
-  assert.equal(bqCapAt(vip, NOW), 8);
-  assert.equal(bqCapAt(vip, NOW + 2 * DAY), 5, 'a membership that ended');
-  assert.equal(bqCapAt(null, NOW), 5); assert.equal(bqCapAt({ runs: 'x' }, NOW), 5);
 });
 
 /* a nation with one city: a Farm under way (the builders' work), and n waiting buildings after it */
@@ -47,7 +39,7 @@ function nation(waiting = 0, o = {}) {
 }
 const settle = (n, before, cap, savedAt = NOW - 60000) => bqSettle(n, before, NOW, savedAt, cap);
 
-test('a save keeps to the room: five waiting for everyone, eight for the Club; works under way do not count', () => {
+test('a save keeps to the room: five waiting for everyone; works under way do not count', () => {
   const before = nation(0);
   let n = nation(5);
   assert.deepEqual(settle(n, before, 5), { ok: true }, 'one under way and five waiting');
@@ -58,14 +50,14 @@ test('a save keeps to the room: five waiting for everyone, eight for the Club; w
   assert.equal(n.cities[0].b.length, 6);
   assert.equal(n.stock.timber, 105, 'with what it cost back in the stockpile');
   assert.equal(n.stock.goods, 2);
+  /* a page from before 24 December 2026 still offers a member eight: the three past the room come out, refunded */
   n = nation(8);
-  assert.deepEqual(settle(n, before, 8), { ok: true }, 'eight for a member');
-  n = nation(9);
-  k = settle(n, before, 8);
-  assert.deepEqual(k.x, ['c1:library'], 'the ninth');
+  k = settle(n, before, 5);
+  assert.deepEqual([...k.x].sort(), ['c1:barracks', 'c1:hospital', 'c1:university'], 'the newest three');
+  assert.equal(n.stock.timber, 115); assert.equal(n.stock.goods, 6);
 });
 
-test('after the Club ends, every work already waiting stays; nothing new joins until fewer than five wait', () => {
+test('past the room (a member’s eight, from before it became five), every work already waiting stays; nothing new joins until fewer than five wait', () => {
   const before = nation(7);
   let n = copy(before);
   assert.deepEqual(settle(n, before, 5), { ok: true }, 'all seven stay');
@@ -216,16 +208,16 @@ test('a city is out of hand only once the map knows, and only after two minutes 
   assert.doesNotMatch(sweep, /bqHeldIds/);
 });
 
-test('statistics: who queues, how much, Club and standard, done and taken out, held materials and odd queues', () => {
-  const a = { cities: [{ b: [{ k: 'farm', s: NOW + H, d: NOW + 3 * H, p: { timber: 10 } }, { k: 'mine', s: NOW - H, d: NOW + H, uq: [{ u: 1, s: NOW + 2 * H, d: NOW + 3 * H, p: { iron: 4 } }] }], wq: [{ l: 1, s: NOW + 40 * DAY, d: NOW + 41 * DAY }] }], bqs: { a: 9, d: 5, c: 1, i: 1, m: 4, k: 8 } };
+test('statistics: who queues, how much, done and taken out, held materials and odd queues', () => {
+  const a = { cities: [{ b: [{ k: 'farm', s: NOW + H, d: NOW + 3 * H, p: { timber: 10 } }, { k: 'mine', s: NOW - H, d: NOW + H, uq: [{ u: 1, s: NOW + 2 * H, d: NOW + 3 * H, p: { iron: 4 } }] }], wq: [{ l: 1, s: NOW + 40 * DAY, d: NOW + 41 * DAY }] }], bqs: { a: 9, d: 5, c: 1, i: 1, m: 4, k: 8 } }; /* k: the room, kept by records from before 24 December 2026 */
   const r = rowQueue(a, NOW).queue;
-  assert.deepEqual({ w: r.w, r: r.r, a: r.a, d: r.d, c: r.c, i: r.i, m: r.m, k: r.k, st: r.st }, { w: 3, r: 1, a: 9, d: 5, c: 1, i: 1, m: 4, k: 8, st: 1 });
+  assert.deepEqual({ w: r.w, r: r.r, a: r.a, d: r.d, c: r.c, i: r.i, m: r.m, st: r.st }, { w: 3, r: 1, a: 9, d: 5, c: 1, i: 1, m: 4, st: 1 });
   assert.deepEqual(r.h, { timber: 10, iron: 4 });
   assert.deepEqual(rowQueue({ cities: [] }, NOW), {}, 'a nation that never queued adds nothing');
   const b = rowQueue({ cities: [{ b: [{ k: 'farm', s: NOW + H, d: NOW + 2 * H, p: { timber: 2 } }] }], bqs: { a: 1 } }, NOW);
   const S = queueSummary([{ id: 'x', name: 'A', ...rowQueue(a, NOW) }, { id: 'y', name: 'B', ...b }, { id: 'z' }]);
   assert.equal(S.nations, 2); assert.equal(S.using, 2); assert.equal(S.waiting, 4); assert.equal(S.avg, 2);
-  assert.deepEqual([S.club.nations, S.base.nations], [1, 1]);
+  assert.equal(S.full, 0); assert.equal(queueSummary([{ id: 'f', ...rowQueue(nation(5), NOW) }]).full, 1, 'five waiting is a full queue, whoever has it');
   assert.deepEqual([S.added, S.done, S.cancelled, S.invalid, S.peak], [10, 5, 1, 1, 4]);
   assert.deepEqual(S.avgHeld, { timber: 6, iron: 2 });
   assert.deepEqual(S.stuck, [['x', 'A', 1]]);
@@ -283,14 +275,11 @@ test('a subscription that renews keeps the days banked, never paid twice; moving
 });
 
 test('the Shop, the Club’s comparison and How to Play name the new privileges', () => {
-  assert.match(html, /\['Works waiting in the construction queue','5','8'\]/);
-  assert.match(html, /The Extended Construction Ledger:<\/b> schedule up to eight building and upgrade tasks instead of five\./);
+  assert.match(html, /\['Works waiting in the construction queue','5','The same: 5'\]/);
   assert.match(html, /<b>One Month at the Chancery<\/b>: thirty days of the Chancery Club\. Never a subscription/);
   assert.match(html, /HELP_EXT\.push\(\{k:'construction-queue',t:'The construction queue'/);
   assert.match(html, /suggested by Loose Rock in the player survey/);
-  assert.match(html, /The Chancery’s construction ledger is full\. Chancery Club members may schedule up to eight tasks ahead\./);
+  assert.match(html, /The Chancery’s construction ledger is full: the next work to start makes room\./);
   assert.match(html, /<h2 class="h2" id="fdl-h">A Gift from the Chancery<\/h2>/);
-  assert.match(fs.readFileSync(new URL('../src/pricing.html', import.meta.url), 'utf8'), /The Extended Construction Ledger:<\/strong> schedule up to eight building and upgrade tasks instead of five\./);
   assert.match(fs.readFileSync(new URL('../src/pricing.html', import.meta.url), 'utf8'), /One Month at the Chancery<\/strong>: thirty complimentary days/);
-  assert.match(fs.readFileSync(new URL('../src/precios.html', import.meta.url), 'utf8'), /hasta ocho construcciones y mejoras en lugar de cinco/);
 });

@@ -413,12 +413,12 @@ test('a sea tunnel counts for a nation while it stands, and only its water', asy
   assert.deepEqual([...(await db.runTransaction(tx => MS.marchTunnels(tx, db, 'nA', 6000)))].sort((a, b) => a - b), [10, 11, 12, 13], 'one that has ended');
 });
 
-test('the resolver’s kinds: arrive and ground have handlers now; siege and warn wait for theirs', () => {
+test('the resolver’s kinds: arrive and ground have handlers now; warn waits for its own', () => {
   assert.deepEqual(Object.keys(R.RES_KINDS), ['arrive', 'siege', 'warn', 'baseUp', 'bldUp', 'ground', 'phaseUp', 'orderUp', 'refitUp', 'casus', 'war']);
   assert.equal(R.RES_KINDS.arrive, MD.MARCH_ARRIVE_DUE); assert.equal(R.RES_KINDS.ground, MD.MARCH_GROUND_DUE);
   const w = { create() {} }, db = { collection: () => ({ doc: () => ({ id: 'z' }) }), doc: p => ({ id: p }) };
   for (const k of ['arrive', 'ground']) assert.equal(R.dueAdd(w, db, { reg: REG, parts: OFF, k, at: 500, now: 200 }), 'z');
-  for (const k of ['siege', 'warn']) assert.throws(() => R.dueAdd(w, db, { reg: REG, parts: OFF, k, at: 500, now: 200 }), e => code(e) === 'ca_due_kind');
+  for (const k of ['warn']) assert.throws(() => R.dueAdd(w, db, { reg: REG, parts: OFF, k, at: 500, now: 200 }), e => code(e) === 'ca_due_kind');
   /* the handlers' module names the due events' collection itself: the resolver imports it */
   assert.match(read('functions/ca-march-due.js'), new RegExp(`const DUE = '${R.CA_DUE}';`));
   assert.doesNotMatch(read('functions/ca-march-due.js'), /from '\.\/ca-resolver\.js'/);

@@ -24,6 +24,9 @@
               a computer nation's own strikes go as in any war with one;
      - casusans  "Answer my casus belli": the computer nation answers the one the test nation sent it (#842): its
               counter-offer is an apology, and it gives in where an apology is all that is demanded;
+     - basesiege  "Besiege and take a base": the computer nation gets a base on the hex the page names, on its own land, and one
+              of the test nation's divisions stands on that hex and besieges it (#832, docs/ca-sieges.md); the war as above
+              when there is none. The siege is two minutes long, and the final storm always takes a computer nation's base;
      - pact   "Offer me a pact": the computer nation offers a treaty (a non-aggression pact unless another kind is
               chosen): treaties/{id} as a player's offer is (functions/treaties.js), which the tester accepts or
               declines on the Diplomacy page. A computer nation never offers one in the real world, so trAnswer reads
@@ -149,6 +152,19 @@ export const FR_SCENARIOS = Object.freeze({
       if (!c) no('fr_scen_casus', `No casus belli of yours to ${x.name} stands. Send it one first, on its page.`);
       const r = await casusFromNpcAnswer(tx, db, { c, reg: FR_SCEN_REGION, parts, now, dueAdd, dueDrop });
       return { npc: x.id, name: x.name, id: c.id, gave: r.casus.st === 'gave', ...(r.dup ? { again: true } : {}) };
+    },
+  },
+  basesiege: {
+    async run(tx, db, uid, n, d, now) {
+      const x = npcOf(d), c = d && d.c, f = num(n.founded);
+      if (!Number.isInteger(c) || c < 0 || c > 1e6) bad('No hex of that nation can take a base.');
+      const g = await grantsOf(tx, db, uid), pk = await peaceWith(tx, db, uid, x.id, now);
+      if (pk) no('fr_scen_pact', `${TR_WORD[pk][0].toUpperCase() + TR_WORD[pk].slice(1)} binds ${x.name} and you. End it on the Diplomacy page first, or choose another computer nation.`);
+      const [{ dueAdd }, { siegeOfNpc }, cfg, parts] = await Promise.all([import('./ca-resolver.js'), import('./ca-siege.js'), caCfgLoad(), caParts(db)]);
+      const r = await siegeOfNpc(tx, db, { x, uid, reg: FR_SCEN_REGION, parts, cfg, c, now, dueAdd });
+      if (r.why) no(r.why, r.say);
+      const war = !warWithNpc(n, x.id) && !warWaiting(g, x.id, f) ? warGrant(tx, db, uid, g, x, now) : '';
+      return { npc: x.id, name: x.name, ...r, ...(war ? { war } : {}) };
     },
   },
   pact: {

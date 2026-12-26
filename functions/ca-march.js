@@ -26,6 +26,8 @@
              instead (functions/ca-fight.js landStays)
        hb    it set out from a hex in the field: the way from there home to its base, in ms, before its own way back
        ow    an attack on its own land, on which an enemy division stands
+       sg    it besieges the base on the hex it holds (#832, functions/ca-siege-core.js): {nm, lv, t, end}; ls is 'base' until the
+             siege ends, and cs stays true. se: how it ended, {nm, t, how}
      st also 'on': its division marched on from the hex it stood on (another march of it is the one that counts now)
 
    The march rules (#827; docs/ca-marches.md › The march rules; ideas 144, 145, 458, 466, 467 and 470), two ops:
@@ -50,14 +52,15 @@
        A march on its way turns back; one arrived or stopped comes home. It goes back the way it came, in the time it
        took (marchHome). Before half the way, half the readiness spent comes back, rounded up (marchRefund); the place
        in the conquest cap is released. Its arrival is called off, and its coming home is due instead.
+       When the last division of a siege leaves the hex, by either op, the siege is over (#832).
 
    The resolver handles the rest (functions/ca-march-due.js): at arrival, an attack whose target is now the nation's
    becomes a move, one whose target passed to a nation it is not at war with stops, any other fights its battle
    (functions/ca-fight.js, #828); a march home frees its division.
 
    Both ops are ca1's (functions/ca-gate.js CA_OPS): the callable refuses them (ca_off) outside the Forbidden Reach while
-   Citadel Ares 1 is off, and every write is gated again (forcesSet, dueAdd). Picking a division for a hex is #826, and the
-   march on the map #836. */
+   Citadel Ares 1 is off, and every write is gated again (forcesSet, dueAdd). Picking a division for a hex, with its odds, is
+   functions/ca-odds.js (#826), and the march on the map #836. */
 import { readFileSync } from 'node:fs';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { forcesGate, forcesSet, forceRef, forcesRef, CA_FORCES } from './ca-forces.js';
@@ -79,6 +82,7 @@ import { warRead } from './ca-war-due.js';
 import { peaceLay } from './ca-war-core.js';
 import { marchBarred } from './ca-power.js';
 import { undeclHold } from './ca-undeclared-hold.js';
+import { siegeLeave, siegeOf } from './ca-siege-hold.js';
 
 export const MARCH_PART = 'ca1';
 /* the models as the march rules read them: {id: {branch, tier}} */
@@ -208,7 +212,13 @@ export function conqIn(rec, now) {
 
 /* has a division fought since it left its base, by the march that brought it where it stands: its next battle is not its first,
    and holds no surprise (functions/ca-fight.js surprised, #843) */
-const fought = m => m.fb === true || typeof m.bt === 'string';
+export const fought = m => m.fb === true || typeof m.bt === 'string';
+/* a division's readiness points now: its grade's most, brought back at its base's speed on the region's clock. vals the config's
+   numbers, D its record, base its base, rec the nation's saved record → {gr, max, p, t, next} */
+export function marchReady(vals, D, base, rec, reg, now) {
+  const cur = rdOf(D), mods = rdModsOf(rec, now), max = rdMax(vals, cur.gr, mods), step = regionMs(reg, rdStep(vals, cur.gr, mods, rdFast(vals, base)));
+  return { gr: cur.gr, max, ...rdNow(cur, max, step, now) };
+}
 
 /* a march sets out (caMarch, above), in the caller's transaction: every read, then the checks, then the writes. cfg: the
    config as caCfgLoad gives it; q: marchInput's. → the op's answer */
@@ -260,6 +270,8 @@ export async function marchDepart(tx, db, { uid, reg, parts, cfg, q, now = Date.
     if (c < 0) throw refuse('ca_mar_away');
     stand = { c, hb: marchHome(old, now) || 0 };
   }
+  /* the siege it leaves (#832) */
+  const SG = await siegeOf(tx, db, { uid, reg, id: D.mr, m: stand && old });
   if (hs2) {
     const holds = new Set(field.docs.map(s => s.data()).filter(m => m.reg === reg).map(m => marchAt(m)).filter(c => c >= 0));
     if (q.h.some((c, i) => q.g[i] === 'h' && !holds.has(c))) throw refuse('ca_mar_hold');
@@ -287,10 +299,9 @@ export async function marchDepart(tx, db, { uid, reg, parts, cfg, q, now = Date.
   let rd = null;
   if (attack) {
     for (const k of RD_KEYS) caCfgGet(cfg, k);
-    const cur = rdOf(D), mods = rdModsOf(rec, now), max = rdMax(cfg.vals, cur.gr, mods), step = regionMs(reg, rdStep(cfg.vals, cur.gr, mods, rdFast(cfg.vals, base)));
-    const r = rdNow(cur, max, step, now);
+    const r = marchReady(cfg.vals, D, base, rec, reg, now);
     if (!(r.p >= 1)) throw refuse('ca_mar_ready', { next: r.next });
-    rd = { gr: cur.gr, p: r.p - 1, t: r.t };
+    rd = { gr: r.gr, p: r.p - 1, t: r.t };
     const cap = conqCapOf(rec, now), mine2 = s => s.get('reg') === reg;
     /* a battle won whose conquest its game has saved already is in the record's count (#831) */
     const saved = new Set((Array.isArray(rec.conq) ? rec.conq : []).filter(e => plain(e) && !e.n).map(e => e.c + ':' + e.t));
@@ -305,7 +316,7 @@ export async function marchDepart(tx, db, { uid, reg, parts, cfg, q, now = Date.
   /* it marched on: the march that brought it there is over */
   if (stand) {
     const { v: _ov, t: _ot, reg: _or, ...was } = old;
-    forcesSet(tx, db, uid, { reg, parts, kind: MARCH_COL, id: D.mr, data: { ...was, st: 'on', hd: false }, now });
+    forcesSet(tx, db, uid, { reg, parts, kind: MARCH_COL, id: D.mr, data: { ...was, st: 'on', hd: false, ...siegeLeave(tx, db, SG, { uid, reg, m: old, now, drop: dueDrop }) }, now });
   }
   const { v: _v, t: _t, reg: _r, rv: _rv, ...keep } = army;
   forcesSet(tx, db, uid, { reg, parts, data: { ...keep, div: { ...army.div, [q.d]: { ...D, ...(rd ? { rd } : {}), mr: M.id } }, rv: rv + 1 }, now });
@@ -320,13 +331,13 @@ export async function marchRecall(tx, db, { uid, reg, parts, m: id, now = Date.n
   if (!M || M.reg !== reg) throw refuse('ca_mar_none');
   if (M.st === 'back' || M.st === 'home') throw refuse('ca_mar_home');
   if (M.st === 'go' && !(now < M.end)) throw refuse('ca_mar_late');
-  const back = marchHome(M, now);
+  const back = marchHome(M, now), SG = await siegeOf(tx, db, { uid, reg, id, m: M });
   if (back === null) throw refuse('ca_mar_none');
   const gv = M.st === 'go' ? marchRefund(M.pt, marchShare(M, now)) : 0, hm = now + back;
   if (M.st === 'go' && idOk(M.due)) dueDrop(tx, db, M.due);
   const due = dueAdd(tx, db, { reg, parts, k: 'arrive', at: hm, dep: now, u: uid, x: id, now });
   const { v: _v, t: _t, reg: _r, ...rest } = M;
-  forcesSet(tx, db, uid, { reg, parts, kind: MARCH_COL, id, data: { ...rest, st: 'back', bk: now, hm, due, cs: false, gv, hd: false }, now });
+  forcesSet(tx, db, uid, { reg, parts, kind: MARCH_COL, id, data: { ...rest, st: 'back', bk: now, hm, due, cs: false, gv, hd: false, ...siegeLeave(tx, db, SG, { uid, reg, m: M, now, drop: dueDrop }) }, now });
   const out = { ok: true, id, hm, gv };
   /* the readiness given back, to the division (it stays away until it is home) */
   const army = armySnap.exists ? armySnap.data() : null, D = army && plain(army.div) && plain(army.div[M.div]) ? army.div[M.div] : null;

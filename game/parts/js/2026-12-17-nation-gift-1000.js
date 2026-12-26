@@ -238,7 +238,7 @@ function n1kChatHtml(m){
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-act="m1000-gift"]');if(!t)return;M1000.later=false;if(m1000Due(S.nation))m1000Show();});
 /* after the 50-player gift and the 100- to 750-nation gifts, and never over the founders' gift or the New Year's */
 setInterval(()=>{try{const n=S.nation;
-  if(M1000.later||!n||n.npc||navigator.webdriver&&!window.EDICTUM_M1000||document.hidden||OBS||PV||tabPassive||regBlocked()||S.mode==='readonly'||S.moving||S.db&&!RCTRL.ready||!(n.cities&&n.cities.length))return;
+  if(M1000.later||!n||n.npc||navigator.webdriver&&!window.EDICTUM_M1000||document.hidden||admHere()||OBS||PV||tabPassive||regBlocked()||S.mode==='readonly'||S.moving||S.db&&!RCTRL.ready||!(n.cities&&n.cities.length))return;
   m1000Count();
   if(!m1000Due(n)||document.getElementById('m1000')||document.getElementById('m750')||document.getElementById('fgf')||document.getElementById('ny27')||document.getElementById('m500')||document.getElementById('m400')||document.getElementById('m300')||document.getElementById('m200')||document.getElementById('m100')||m50Due(n)&&!m50Later||m100Due(n)&&!M100.later||m200Due(n)&&!M200.later||m300Due(n)&&!M300.later||m400Due(n)&&!M400.later||m500Due(n)&&!M500.later||m750Due(n)&&!M750.later||m100Busy())return;
   m1000Show();}catch(e){}},2000);

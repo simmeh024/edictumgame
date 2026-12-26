@@ -12,11 +12,14 @@ if (!fs.existsSync(path.join(PUB, 'index.html'))) throw new Error('build the sit
 fs.mkdirSync(OUT, { recursive: true });
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
-const server = http.createServer((q, r) => {
+/* the guide's own file (assets/lazy-help.<hash>.js): every time it is asked for; held back, or refused, on request */
+const guide = { n: 0, hold: 0, refuse: false };
+const server = http.createServer(async (q, r) => {
   let f = path.join(PUB, decodeURIComponent(new URL(q.url, 'http://x').pathname));
   if (!f.startsWith(PUB)) { r.writeHead(403).end(); return; }
   if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
   if (!fs.existsSync(f)) { r.writeHead(404).end(); return; }
+  if (/[\\/]lazy-help\./.test(f)) { guide.n++; if (guide.hold) await new Promise(ok => setTimeout(ok, guide.hold)); if (guide.refuse) { r.writeHead(503).end(); return; } }
   r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
 });
 await new Promise(res => server.listen(0, '127.0.0.1', res));
@@ -34,7 +37,6 @@ async function open(vp = { width: 1280, height: 900 }) {
   await page.addInitScript(() => { window.EDICTUM_PROBE = g => { window.__game = g; }; });
   return { ctx, page, errors };
 }
-const shut = el => el.getAttribute('aria-expanded') !== 'true';
 const openSec = (page, k) => page.evaluate(k => { const b = document.querySelector(`[data-act="help-tg"][data-k="${k}"]`); if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); }, k);
 
 try {
@@ -106,6 +108,66 @@ try {
     await page.screenshot({ path: path.join(OUT, 'help-link-phone.png') });
     check('no page errors on the link', !errors.length, errors.join(' | '));
     await ctx.close();
+  }
+
+  /* ── the guide is a file of its own: nothing fetches it until it is opened, searched or asked for in a chat ── */
+  {
+    const { ctx, page, errors } = await open(), was = guide.n;
+    await page.goto(BASE);
+    await page.fill('#d-name', 'Lateguide');
+    await page.click('#found-btn');
+    await page.waitForFunction(() => window.__game && window.__game.S.nation && window.__game.S.view, null, { timeout: 30000 });
+    const to = v => page.evaluate(v => { location.hash = '#' + v; }, v).then(() => until(() => page.evaluate(v => window.__game.S.view === v, v)));
+    await to('trade');
+    const q = await until(() => page.evaluate(() => document.querySelector('#main header.vh > .hlp-q')?.title || ''));
+    check('the ? names its section before the guide is in', q === 'How to play: Resources and trade', q);
+    await to('shop');
+    const q2 = await until(() => page.evaluate(() => document.querySelector('#main header.vh > .hlp-q')?.title || ''));
+    check('a section from another part of the guide too', !q2 || q2 === 'How to play: The Shop and the Chancery Club', q2);
+    await sleep(300);
+    check('no page but the guide\'s own fetches it', guide.n === was, String(guide.n - was));
+    // a jump made while the file is on its way
+    await to('trade'); await until(() => page.$('.hlp-q'));
+    guide.hold = 1200; await page.click('.hlp-q');
+    check('opened, the page says it is loading', await until(() => page.evaluate(() => window.__game.S.view === 'help' && /How to play/.test(document.querySelector('#main h1').textContent) && /Loading/.test(document.querySelector('.help .lz-wait')?.textContent || ''))));
+    await page.screenshot({ path: path.join(OUT, 'help-loading.png') });
+    check('then the section asked for opens, with the reader taken to it', await until(() => page.evaluate(() => { const b = document.getElementById('hb-trade'), h = document.getElementById('hh-trade'); return !!b && !b.hidden && document.activeElement === h && Math.abs(h.getBoundingClientRect().top) < innerHeight; })), await page.evaluate(() => document.activeElement?.id));
+    check('one download', guide.n === was + 1, String(guide.n - was));
+    await to('trade'); await page.click('.hlp-q');
+    check('and none the next time', await until(() => page.evaluate(() => window.__game.S.view === 'help' && document.activeElement?.id === 'hh-trade')) && guide.n === was + 1);
+    // the game's search, on a page opened anew
+    await to('trade'); guide.hold = 0; await page.reload();
+    await page.waitForFunction(() => window.__game && window.__game.S.nation && window.__game.S.view === 'trade');
+    guide.hold = 2500; const n1 = guide.n;
+    await page.keyboard.press('Control+k'); await page.waitForSelector('#qj-in'); await page.fill('#qj-in', 'firewood');
+    const list = () => page.evaluate(() => [...document.querySelectorAll('#qj-list .qj-o')].map(o => o.dataset.v).filter(v => /^help/.test(v)));
+    const none = await list();
+    check('the search has nothing of the guide yet', none.length === 0, JSON.stringify([none, guide.n - n1]));
+    check('and lists it by itself once it is in', !!await until(async () => (await list()).some(v => /^helpq:/.test(v))) && guide.n === n1 + 1);
+    await page.keyboard.press('Escape');
+    check('no page errors', !errors.length, errors.join(' | '));
+    /* the game's other links to a section, pressed before the guide is in: the Government page's and the tutorial cards' */
+    for (const [what, data, id] of [['How leadership buildings work', { act: 'ldr-help' }, 'help-leadbld'], ['the tutorial card\'s link', { act: 'tut-go', v: 'help', to: 'help-tut' }, 'help-tut']]) for (const ms of [0, 1500]) {
+      guide.hold = 0; await to('trade'); await page.reload();
+      await page.waitForFunction(() => window.__game && window.__game.S.nation && window.__game.S.view === 'trade');
+      guide.hold = ms; const n2 = guide.n;
+      await page.evaluate(d => { const b = document.createElement('button'); Object.assign(b.dataset, d); document.body.appendChild(b); b.click(); b.remove(); }, data);
+      const at = () => page.evaluate(id => { const t = document.getElementById(id); return t ? { top: Math.round(t.getBoundingClientRect().top), y: Math.round(scrollY), h: innerHeight } : null; }, id);
+      check(`${what} takes the reader to its section, ${ms ? 'the guide on its way' : 'the guide quick'}`, await until(async () => { const a = await at(); return !!a && a.y > 0 && a.top > -60 && a.top < a.h * 0.7; }) && guide.n === n2 + 1, JSON.stringify([await at(), guide.n - n2]));
+    }
+    await to('trade');
+    // a failed download
+    guide.hold = 0; guide.refuse = true; await page.reload();
+    await page.waitForFunction(() => window.__game && window.__game.S.nation && window.__game.S.view === 'trade');
+    await until(() => page.$('.hlp-q')); await page.click('.hlp-q');
+    check('a failed download says so, with a way to try again', !!await until(() => page.$('.help .lz-bad [data-act="lz-retry"]')));
+    guide.refuse = false; await page.click('.help .lz-bad [data-act="lz-retry"]');
+    check('and trying again opens the section asked for', await until(() => page.evaluate(() => !!document.getElementById('hb-trade') && !document.getElementById('hb-trade').hidden && document.activeElement?.id === 'hh-trade')));
+    // the guide opened from "Compare account types" before founding
+    const two = await open(); await two.page.goto(BASE); await two.page.waitForSelector('#d-name'); guide.hold = 500;
+    const link = await two.page.$('[data-act="account-compare"]');
+    if (link) { await link.evaluate(b => b.click()); check('Compare account types opens its section before founding', await until(() => two.page.evaluate(() => !!document.getElementById('hb-account-types') && !document.getElementById('hb-account-types').hidden))); }
+    guide.hold = 0; await two.ctx.close(); await ctx.close();
   }
 
   /* ── with a nation ── */
@@ -184,6 +246,15 @@ try {
     check('an edict about a mental health crisis is not marked as the game’s Crisis', !!st && /crisis training/.test(st.story) && st.inStory === 0 && !st.all.includes('crisis'), JSON.stringify(st && st.all));
     check('the veto under the same edict still explains itself', !!st && st.all.includes('veto'), JSON.stringify(st && st.all));
     await page.screenshot({ path: path.join(OUT, 'help-story-edict.png') });
+    // what a captured city's answers do to its people is a line of text, in one piece (VIT-GYTHR: it was drawn as the
+    // passport's round button, and the marked "loyalty", a minister's in the glossary, cut it into three columns)
+    await desk('cc-mayor');
+    const note = await until(() => page.evaluate(() => {
+      const p = [...document.querySelectorAll('.paper.edict .people-note')].find(e => /loyalty starts near 35/.test(e.textContent));if (!p) return null;
+      const c = getComputedStyle(p);return { text: p.textContent, display: c.display, border: c.borderTopWidth, radius: c.borderTopLeftRadius, kids: p.childElementCount, gap: Math.round(p.getBoundingClientRect().top - p.previousElementSibling.getBoundingClientRect().bottom), notes: document.querySelectorAll('.paper.edict .people-note').length };
+    }), 15000);
+    check('a captured city’s note is a plain line of text, in one piece, clear of the motion above it', !!note && note.display === 'block' && note.border === '0px' && note.radius === '0px' && note.kids === 0 && note.notes >= 4 && note.gap >= 6, JSON.stringify(note));
+    await page.screenshot({ path: path.join(OUT, 'help-people-note.png') });
     await desk('crs-glacier-lake', { cr: 1 });
     const cr = await until(async () => { const m = await marks(); return m.all.includes('crisis') && m; });
     check('a real crisis still has the word explained, in the game’s own line', !!cr && cr.inStory === 0, JSON.stringify(await marks()));

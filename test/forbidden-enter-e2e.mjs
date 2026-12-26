@@ -404,7 +404,7 @@ await P.evaluate(() => document.querySelector('.shp-tabs [data-v="mine"]').click
 check('and every item is in the tester’s wardrobe', await P.evaluate(() => document.querySelectorAll('.shp-rows .shop-cd-own').length > 5),
   await P.evaluate(() => document.querySelectorAll('.shop-cd-own').length + ' items in the wardrobe'));
 /* fair play (#868, docs/shop.md › Fair play): Citadel Ares 1 is on in the Reach, so the Shop's heading says its looks for the armed forces are paint schemes */
-check('the Shop’s heading says what it never sells, and that its army looks are paint schemes', /Nothing in the Shop or the Club gives units, materials, gold or rare materials, or shortens a timer\. Its looks for the armed forces are called paint schemes/.test(await text(P, '.shop-vh .shop-fair[data-ca="ca1"]')),
+check('the Shop’s heading says what it never sells, and that its army looks are paint schemes', /Nothing in the Shop or the Club gives units, materials, gold, rare materials or queue slots, or shortens a timer\. Its looks for the armed forces are called paint schemes/.test(await text(P, '.shop-vh .shop-fair[data-ca="ca1"]')),
   await text(P, '.shop-vh'));
 await until(async () => !!(await P.$('.fr-bar .fr-pill')), 15000);
 check('the way home from the Shop', await press(P, '.fr-bar .fr-pill', 'the switch home'));
@@ -767,7 +767,7 @@ await until(async () => (await reg(P)) === FR && (await who(P)).nation === 'Test
 check('the banner offers every tester the scenarios', await until(async () => !!(await P.$('.fr-bar [data-act="frs-go"]')), 15000), await bar(P));
 check('whose page the game has not fetched yet', await P.evaluate(() => !(window.EdictumLazy && window.EdictumLazy.frscen)));
 await P.click('.fr-bar [data-act="frs-go"]');
-check('a page of their own, with the seven scenarios, “Answer my casus belli” among them', await until(async () => (await view(P)) === 'frscen' && (await P.$$('.frs-card')).length === 7 && /Answer my casus belli/.test(await text(P, '.frs')), 20000), await text(P, 'main'));
+check('a page of their own, with the eight scenarios, “Answer my casus belli” among them', await until(async () => (await view(P)) === 'frscen' && (await P.$$('.frs-card')).length === 8 && /Answer my casus belli/.test(await text(P, '.frs')), 20000), await text(P, 'main'));
 check('fetched from a long-cached file of its own', await P.evaluate(() => [...document.scripts].some(s => /\/assets\/lazy-frscen\.[0-9a-f]{10}\.js$/.test(s.src))));
 const npcOpts = await P.$$eval('#frs-npc-war option', os => os.map(o => o.value));
 check('every one of the Reach’s computer nations to choose from', npcOpts.length === 31 && npcOpts.every(v => /^npc-forbidden-/.test(v)), npcOpts.join(' '));

@@ -4,13 +4,30 @@
    every nation's save and every sign-in account (and keeps the count ten minutes), and jobs/stats records the headline
    figures every night for the daily history. Charts are plain HTML in the theme's colours: one series each, every value
    in the game's own tooltip on hover (data-tip), the latest under the chart, and all of them as a table too. */
-const ADMST={reg:'',d:{},busy:false,err:'',exp:'',expMsg:''};
+/* on: the regions being loaded or counted now ('' the world); busy says it of the one on the page */
+const ADMST={reg:'',d:{},on:{},get busy(){return !!this.on[this.reg];},err:'',exp:'',expMsg:''};
 const ST_FEAT={settled:'Settled a capital',land:'Claimed land',build:'Has a building',cities:'Has two cities or more',trade:'In a trade deal',explore:'Explored a site',alliance:'In an alliance',war:'At war',letters:'Wrote to another nation',assembly:'Took part in the Assembly',games:'Entered an event at the Games',covert:'Ran a covert operation',desk:'Cleared a daily desk',space:'On the Moon, Mars or the belt',moved:'Moved to another region',holiday:'On holiday now',access:'Uses an accessibility setting'};
+/* The last count, as the server keeps it (functions/stats-kept.js: statsKept/<region>, deflated): the page opens on it at
+   once instead of waiting for every nation to be read (26 December 2026). last marks such a copy. Null when there is none,
+   or when this build could not draw it (ADMST.skip): then the page waits for a count, as it always did. */
+async function stKept(reg){
+  if((ADMST.skip||{})[reg])return null;
+  try{const s=await S.db.doc('statsKept/'+(reg||'world')).get(),z=s.exists&&(s.data()||{}).z;
+    const d=z?JSON.parse(new TextDecoder().decode(self.edictumInflate(z.toUint8Array()))):null;
+    return d&&Array.isArray(d.days)&&d.at<=Date.now()+6e4?Object.assign(d,{last:true}):null;}
+  catch(e){return null;}
+}
+/* a kept copy is counted again behind the page once it is over ten minutes old; a moderator, who never starts a count, has
+   it for a day */
+const stOld=d=>!!(d&&d.last)&&Date.now()-d.at>(stAdmin()?6e5:DAY);
 async function stLoad(refresh){
-  if(ADMST.busy)return;const reg=ADMST.reg;ADMST.busy=true;ADMST.err='';render();
-  try{const d=await adminRequest({op:'stats',reg,refresh:!!refresh});if(refresh){ADMST.d={};ADMST.natD={};}ADMST.d[reg]=d;}
-  catch(e){ADMST.err=e.message||'The statistics could not be counted.';}
-  finally{ADMST.busy=false;if(S.view==='admin-stats')render();}
+  const reg=ADMST.reg;if(ADMST.on[reg])return;ADMST.on[reg]=true;ADMST.err='';render();
+  try{
+    let d=refresh?null:ADMST.d[reg]||await stKept(reg);
+    if(d){ADMST.d[reg]=d;if(stOld(d)&&S.view==='admin-stats')render();}
+    if(!d||stOld(d)){d=await adminRequest({op:'stats',reg,refresh:!!refresh});if(refresh){ADMST.d={};ADMST.natD={};}ADMST.d[reg]=d;}
+  }catch(e){if(ADMST.reg===reg)ADMST.err=e.message||'The statistics could not be counted.';}
+  finally{ADMST.on[reg]=false;if(S.view==='admin-stats')render();}
 }
 const stN=v=>v==null?'–':numFmt(Number(v),'en-GB',0,1);
 const stPc=(k,of)=>of?Math.round(k/of*100)+'%':'–';
@@ -157,7 +174,7 @@ function stTabBar(tab){
 
 /* ── Activity ── */
 function stActivity(d,R){
-  const A=d.act;if(!A)return '<p class="hint">Count again to see what nations do.</p>';
+  const A=d.act;if(!A)return '<p class="hint">Refresh to see what nations do.</p>';
   const kinds=Object.keys(ST_ACT),k=ST_ACT[ADMST.act]?ADMST.act:'build';
   const tile=x=>`<div class="adm-kpi"><b>${stN(A.d7[x]||0)}</b><span>${esc(ST_ACT[x][0].toLowerCase())} this week · ${stN(A.d1[x]||0)} today${A.nat7[x]?` · by ${stN(A.nat7[x])} ${A.nat7[x]===1?'nation':'nations'}`:''}</span></div>`;
   const recd=A.days.filter(x=>x.rec).length;
@@ -294,7 +311,7 @@ async function stExport(){
 /*@lazy-view*/
 function adminStatsView(){
   const reg=ADMST.reg,d=ADMST.d[reg],all=!reg,where=all?'every region':regName(reg);
-  if(!d&&!ADMST.busy&&!ADMST.err)setTimeout(()=>stLoad(false),0);
+  if((!d||stOld(d))&&!ADMST.busy&&!ADMST.err)setTimeout(()=>stLoad(false),0);
   const kpi=(v,l)=>`<div class="adm-kpi"><b>${typeof v==='string'?v:stN(v)}</b><span>${l}</span></div>`;
   const sec=(t,hint,body)=>`<section class="adst-sec"><h2 class="h2">${t}</h2>${hint?`<p class="hint">${hint}</p>`:''}${body}</section>`;
   let body='';
@@ -341,19 +358,22 @@ function adminStatsView(){
     ${sec('Feature use over time','Night by night, with the days of development news marked: did players take up what was released?',stFeatHist(d,R))}
     ${d.more?sec('Content use','What players use: edicts, achievements, the daily desk and each part of the game.',stContent(d)):''}
     ${d.sk&&d.sk.nations?sec('Sackings','What players do with the officials sacking edicts put in front of them.',stSack(d)):''}
-    ${d.bq&&d.bq.nations?sec('Construction queue','How nations plan their works ahead: the queue’s use, its length, members of the Chancery Club against everyone else, and what came of the works.',stQueue(d)):''}`,
+    ${d.bq&&d.bq.nations?sec('Construction queue','How nations plan their works ahead: the queue’s use, its length, and what came of the works.',stQueue(d)):''}`,
       research:()=>stResearch(d),
       births:()=>stBirths(d),
       regions:()=>`${d.more?sec(all?'Regions and social':'Region and social','',stSocial(d)):''}${all?sec('Regions','Choose a region to see its figures and its nations.',stRegions(d)):''}`,
-      ops:()=>d.more?sec('Operations','Save health, pages, bug reports and support.',stOps(d)):'<p class="hint">Count again to see the operations figures.</p>',
+      ops:()=>d.more?sec('Operations','Save health, pages, bug reports and support.',stOps(d)):'<p class="hint">Refresh to see the operations figures.</p>',
     };
-    body=`${stTabBar(tab)}<div class="adst-panel" role="tabpanel" id="adst-p-${tab}" aria-labelledby="adst-t-${tab}">${T[tab]()}</div>`;
+    let panel='';
+    /* a copy kept before a deploy may lack a figure this build draws: then it goes, and the page waits for the count */
+    try{panel=T[tab]();}catch(e){if(!d.last)throw e;delete ADMST.d[reg];(ADMST.skip=ADMST.skip||{})[reg]=true;if(!ADMST.busy)setTimeout(()=>stLoad(false),0);}
+    if(panel)body=`${stTabBar(tab)}<div class="adst-panel" role="tabpanel" id="adst-p-${tab}" aria-labelledby="adst-t-${tab}">${panel}</div>`;
   }
   return admShell('admin-stats',`<p class="eyebrow">Admin portal</p><h1 class="display">Statistics</h1>
-    <p class="lede">How players use Edictum in ${esc(where)}: counted on the server from every nation’s save and every sign-in account, and kept for ten minutes.${d?` Counted ${esc(rel(d.at))}.`:''} ${stAdmin()?`<button type="button" class="linkish" data-act="st-refresh"${ADMST.busy?' disabled':''}>${ADMST.busy?'Counting…':'Count again'}</button>`:''}</p>
+    <p class="lede">How players use Edictum in ${esc(where)}: counted on the server from every nation’s save and every sign-in account, and kept for ten minutes.</p>
     <div class="adst-pick"><div class="field"><label for="st-reg">Region</label><select class="input" id="st-reg"><option value="">All regions</option>${REGIONS.slice().sort((a,b)=>a.name<b.name?-1:1).map(r=>`<option value="${r.id}"${reg===r.id?' selected':''}>${esc(r.name)}</option>`).join('')}</select></div>${reg?`<button type="button" class="btn ghost" data-act="st-reg" data-v="">Back to all regions</button>${obsRegionBtn(reg,'btn')}`:''}${stAdmin()?`<button type="button" class="btn" data-act="st-export"${ADMST.exp?' disabled':''}>${ADMST.exp?'Exporting…':'Export everything'}</button>`:''}</div>
     ${ADMST.exp||ADMST.expMsg?`<p class="hint" role="status">${esc(ADMST.exp||ADMST.expMsg)}${ADMST.exp?'':' One JSON file with every figure, every region, every nation and the shop, with a glossary: ready for a spreadsheet or an AI to analyse.'}</p>`:''}
-    ${ADMST.busy?`<p class="hint" role="status">Counting every nation${all?'':' in '+esc(regName(reg))}…</p>`:''}${ADMST.err?`<p class="err" role="alert">${esc(ADMST.err)} <button type="button" class="linkish" data-act="st-retry">Try again</button></p>`:''}${body}`);
+    ${ADMST.busy?`<p class="hint" role="status">${body?`These figures are from ${esc(rel(d.at))}. Every nation is being counted again…`:`Counting every nation${all?'':' in '+esc(regName(reg))}…`}</p>`:''}${ADMST.err?`<p class="err" role="alert">${esc(ADMST.err)} <button type="button" class="linkish" data-act="st-retry">Try again</button></p>`:''}${body}`);
 }
 function stPick(reg){ADMST.reg=REG_BY_ID[reg]?reg:'';ADMST.err='';ADIN.fun=null;ADMST.nat='';if(!ADMST.d[ADMST.reg])stLoad(false);else render();const m=document.getElementById('adm-main');if(m)m.focus({preventScroll:true});window.scrollTo(0,0);}
 document.addEventListener('change',e=>{if(e.target.id==='st-reg'&&portalOk('admin-stats'))stPick(e.target.value);});
@@ -621,7 +641,7 @@ function adminFeedView(){
   if(!AF.d&&!AF.busy&&!AF.err)setTimeout(()=>afLoad(false),0);
   const d=AF.d,c=d?d.counts:{},on=g=>AF.groups.includes(g);
   return admShell('admin-feed',`<p class="eyebrow">Admin portal</p><h1 class="display">Live feed</h1>
-    <p class="lede">What players did lately, from what the server already keeps: foundings, wars and diplomacy, trade, board posts, purchases, recruits, reports, help queries, bug reports and staff actions. Letters between players are never shown.${d?` Read ${esc(rel(d.at))}.`:''} <button type="button" class="linkish" data-act="af-refresh"${AF.busy?' disabled':''}>${AF.busy?'Reading…':'Refresh'}</button></p>
+    <p class="lede">What players did lately, from what the server already keeps: foundings, wars and diplomacy, trade, board posts, purchases, recruits, reports, help queries, bug reports and staff actions. Letters between players are never shown.</p>
     <div class="adst-pick"><div class="field"><label for="af-span">Time</label><select class="input" id="af-span">${AF_SPANS.map(([k,l])=>`<option value="${k}"${AF.span===k?' selected':''}>${l}</option>`).join('')}</select></div>
       <div class="field"><label for="af-reg">Region</label><select class="input" id="af-reg"><option value="">All regions</option>${REGIONS.slice().sort((a,b)=>a.name<b.name?-1:1).map(r=>`<option value="${r.id}"${AF.reg===r.id?' selected':''}>${esc(r.name)}</option>`).join('')}</select></div>
       <label class="adm-onlyon"><input type="checkbox" id="af-auto"${AF.auto?' checked':''}> Refresh every minute</label></div>
@@ -675,7 +695,7 @@ function awAlerts(){
   const L=A.alerts.filter(x=>!AW.kind||x.k===AW.kind),un=A.alerts.filter(x=>!x.seen).length;
   return `<p class="hint">${awDiscord(A.run)}</p>
     <div class="adin-chips" role="group" aria-label="Show only">${AW_KINDS.map(([k,l])=>{const n=k?A.alerts.filter(x=>x.k===k&&!x.seen).length:un;return `<button type="button" class="btn ghost small" data-act="aw-kind" data-v="${k}" aria-pressed="${AW.kind===k}">${esc(l)}${n?` <span class="chip">${n}</span>`:''}</button>`;}).join('')}${un?'<button type="button" class="btn small" data-act="aw-seen-all">Mark all as seen</button>':''}</div>
-    ${L.length?`<ul class="adin-alerts">${L.map(x=>`<li class="adin-al lvl-${esc(x.lvl)}${x.seen?'':' new'}"><span class="adin-ic" aria-hidden="true">${AW_LVL[x.lvl]||'•'}</span><div><p class="adin-al-h"><b>${esc(x.ti)}</b>${x.seen?'':' <span class="chip">New</span>'}</p>${x.x?`<p class="hint">${esc(x.x)}</p>`:''}<p class="hint"><time title="${esc(new Date(x.t).toLocaleString())}">${esc(rel(x.t))}</time>${x.reg?' · '+esc(regName(x.reg)):''}</p></div>
+    ${L.length?`<ul class="adin-alerts">${L.map(x=>`<li class="adin-al lvl-${esc(x.lvl)}${x.seen?'':' new'}"><span class="adin-ic" aria-hidden="true">${AW_LVL[x.lvl]||'•'}</span><div><p class="adin-al-h"><b>${esc(x.ti)}</b>${x.seen?'':' <span class="chip on">New</span>'}</p>${x.x?`<p class="hint">${esc(x.x)}</p>`:''}<p class="hint"><time title="${esc(new Date(x.t).toLocaleString())}">${esc(rel(x.t))}</time>${x.reg?' · '+esc(regName(x.reg)):''}</p></div>
       <div class="row">${x.uid?`<button class="btn ghost small" data-act="admin-inspect" data-id="${esc(x.uid)}">Inspect player</button>`:''}${x.k==='deploy'?'<button class="btn ghost small" data-act="adm-tab" data-v="admin-deploy">Deployment Operations</button>':''}${x.seen?'':`<button class="btn ghost small" data-act="aw-seen" data-id="${esc(x.id)}">Seen</button>`}</div></li>`).join('')}</ul>`:`<p class="hint">${A.alerts.length?'No alerts of this kind.':'No alerts in the last 30 days.'}</p>`}
     <details class="adin-cfg"><summary>Alert settings</summary><p class="hint">When the alerts job files an alert. Changes apply from its next run.</p>
       <div class="adin-cfg-g">${AW_CFG.map(([k,l,u])=>`<div class="field"><label for="aw-cfg-${k}">${esc(l)}</label><div class="row"><input class="input" type="number" id="aw-cfg-${k}" data-cfg="${k}" step="any" value="${esc(String(AW.cfg?AW.cfg[k]:''))}"><span class="hint">${esc(u)}</span></div></div>`).join('')}</div>
@@ -685,7 +705,7 @@ function awAlerts(){
 function awDelta(a,b,fmt){if(a==null||b==null)return '';const d=a-b;if(!d)return '';return ` <span class="${d>0?'adin-up':'adin-down'}">${d>0?'+':'−'}${fmt(Math.abs(d))}</span>`;}
 function awWatch(){
   const d=AW.d;if(!d)return '';
-  if(!d.rows.length)return '<p class="hint">No one is on the watchlist. Inspect a player (Player search, the Live feed or Statistics) and add them under Watchlist on their page.</p>';
+  if(!d.rows.length)return '<p class="hint" data-none="glass">No one is on the watchlist. Inspect a player (Player search, the Live feed or Statistics) and add them under Watchlist on their page.</p>';
   return `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nation</th><th>Region</th><th class="num">Population</th><th class="num">Cities</th><th class="num">Hexes</th><th class="num">Edicts decided</th><th class="num">Engagement</th><th class="num">Open reports</th><th>Last active</th><th>Why</th><th></th></tr></thead><tbody>
     ${d.rows.map(r=>{const n=r.now,b=r.base||{};return `<tr><td>${r.on?'<span class="adm-on" title="Online now" role="img" aria-label="Online now"></span> ':''}${esc(n?n.name:b.name||r.uid.slice(0,8))}${!n?' <span class="hint">no nation now</span>':n&&b.name&&n.name!==b.name?` <span class="hint">was ${esc(b.name)}</span>`:''}</td>
       <td>${n?esc(regName(n.reg)):'–'}${n&&b.reg&&n.reg!==b.reg?` <span class="hint">was ${esc(regName(b.reg))}</span>`:''}</td>
@@ -700,9 +720,9 @@ function awWatch(){
 function adminWatchView(){
   if(!AW.d&&!AW.busy&&!AW.err)setTimeout(awLoad,0);
   return admShell('admin-watch',`<p class="eyebrow">Admin portal</p><h1 class="display">Watchlist &amp; alerts</h1>
-    <p class="lede">The players the staff follow, and the alerts the alerts job files every 15 minutes: players reported again and again, nations growing too fast, save errors, a rush of foundings, purchases and what watched players do. <button type="button" class="linkish" data-act="aw-refresh"${AW.busy?' disabled':''}>${AW.busy?'Loading…':'Refresh'}</button></p>
+    <p class="lede">The players the staff follow, and the alerts the alerts job files every 15 minutes: players reported again and again, nations growing too fast, save errors, a rush of foundings, purchases and what watched players do.</p>
     ${AW.err?`<p class="err" role="alert">${esc(AW.err)} <button type="button" class="linkish" data-act="aw-refresh">Try again</button></p>`:''}
-    <section class="adst-sec"><h2 class="h2">Alerts${AW.unseen?` <span class="chip">${stN(AW.unseen)} new</span>`:''}</h2>${AW.a?awAlerts():AW.busy?'<p class="hint" role="status">Loading…</p>':''}</section>
+    <section class="adst-sec"><h2 class="h2">Alerts${AW.unseen?` <span class="chip on">${stN(AW.unseen)} new</span>`:''}</h2>${AW.a?awAlerts():AW.busy?'<p class="hint" role="status">Loading…</p>':''}</section>
     <section class="adst-sec"><h2 class="h2">Watchlist${AW.d?` <span class="hint">· ${stN(AW.d.rows.length)}</span>`:''}</h2>${AW.d?awWatch():''}</section>`);
 }
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.cfg;if(!k||!AW.cfg||e.target.type!=='number')return;const v=Number(e.target.value);if(e.target.value!==''&&Number.isFinite(v))AW.cfg[k]=v;});
@@ -931,8 +951,7 @@ function adminEfoView(){
   if(!EFO.d&&!EFO.busy&&!EFO.err)setTimeout(()=>efoLoad(true),0);
   const d=EFO.d,st=d&&d.state;
   const head=`<p class="eyebrow">Admin portal &middot; Game Control</p><h1 class="display">Frontier Orchestrator</h1>
-    <p class="lede">What the orchestrator measured on the last five minute tick, what it decided and why. Deterministic throughout: no AI and no outside service takes part in any of it.
-      <button type="button" class="linkish" data-act="efo-refresh"${EFO.busy?' disabled':''}>${EFO.busy?'Loading…':'Refresh'}</button></p>
+    <p class="lede">What the orchestrator measured on the last five minute tick, what it decided and why. Deterministic throughout: no AI and no outside service takes part in any of it.</p>
     ${EFO.err?`<p class="err" role="alert">${esc(EFO.err)} <button type="button" class="linkish" data-act="efo-refresh">Try again</button></p>`:''}`;
   if(!st)return admShell('admin-efo',head+(EFO.busy?admSkel(8):d?'<p class="hint">The evaluation has not run yet. It runs on the front page schedule, every five minutes, and writes its state the first time it does.</p>':''));
   const w=st.world,warn=w.critical?`<div class="efo-warn"><b>Capacity notice</b>Every open region is full. ${stN(w.active)} active nations in ${stN(w.open)} regions, room for ${stN(w.cap)}. ${w.dormant?stN(w.dormant)+' dormant region'+(w.dormant===1?'':'s')+' can still be opened.':'No dormant region is left: the world cannot grow further without new regions, which is not part of this system.'}</div>`

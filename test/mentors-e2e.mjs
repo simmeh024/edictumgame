@@ -1,11 +1,11 @@
 // Mentors (functions/mentors.js, game/edictum.html "the Mentor Desk"), on the emulators: a player applies on Get help, an
 // admin accepts with a reason (Support › Mentors), and the new mentor has the light blue pill, a letter with the tour and
 // what is expected, and the Mentor Desk. On duty, they show to a player as online now; the player asks them directly,
-// they answer, the player hears in the bell, marks it solved and thanks them. A request for anybody waits in the queue,
-// is taken, and goes to the team with a reason. In the chat, a line that asks for help carries a (!) for everyone, and
-// a mentor takes it. A topic for the team opens the support ticket form instead. A support ticket about playing, sent
-// from the Help page, waits on the Mentor Desk too (the mentor's own marked as theirs, with no Take), and the mentor's
-// answer reaches the player on the ticket.
+// they answer, the player hears in the bell, a moderator adds to it (with their own pill), and the player marks it solved
+// and thanks the mentor. A request for anybody waits in the queue, is taken, and goes to the team with a reason. In the
+// chat, a line that asks for help carries a (!) for everyone, and a mentor takes it. A topic for the team opens the
+// support ticket form instead. A support ticket about playing, sent from the Help page, waits on the Mentor Desk too (the
+// mentor's own marked as theirs, with no Take), and the mentor's answer reaches the player on the ticket.
 //   npm run test:mentors-e2e
 import { player, open, ready, found, register, until, check, finish, setClaims, text, restListAdmin, restGet, clearEmulators, sleep, nav, OUT, FS_HOST, PROJECT } from './lib.mjs';
 await clearEmulators();
@@ -87,6 +87,13 @@ check('the answer reaches the player', await until(async () => (await text(P, 'm
 const bell = p => p.evaluate(() => { const b = document.querySelector('.bell'); if (!b.classList.contains('on')) b.click(); return [...document.querySelectorAll('.nt-item')].map(e => e.textContent).join(' | '); });
 check('and the bell tells them', await until(async () => /answered your question/.test(await bell(P)), 15000), await bell(P));
 await P.evaluate(() => { const b = document.querySelector('.bell'); if (b.classList.contains('on')) b.click(); });
+/* a moderator answers it too: the page draws their pill (VIT-50A96: "MOD_PILL is not defined", and no page at all) */
+await setClaims(uidA, { mod: true }); await A.reload(); await ready(A);
+const modAns = await A.evaluate(async d => { try { const r = await (await window.claude.use('civic')).request(d); return r && r.data && !('ok' in r) ? r.data : r; } catch (e) { return { err: String(e && e.message || e) }; } }, { op: 'mtAnswer', id: rid, x: 'A market needs a road to it as well.' });
+check('a moderator answers the same request', modAns && modAns.ok === true, JSON.stringify(modAns));
+check('the player reads it on Get help, with the Moderator pill', await until(() => P.evaluate(() => [...document.querySelectorAll('main .mtr-ms')].some(li => /A market needs a road/.test(li.textContent) && !!li.querySelector('.mtr-ms-h .staff-pill.mod'))), 15000), (await text(P, 'main')).slice(0, 500));
+await P.screenshot({ path: OUT + '/mentors-moderator.png' });
+await setClaims(uidA, { admin: true }); await A.reload(); await ready(A);
 await P.click(`[data-mtr="solve"][data-id="${rid}"]`);
 await P.click(`[data-mtr="solve-yes"][data-id="${rid}"]`);
 check('solved, with thanks', await until(async () => /You thanked Mentorland/.test(await text(P, 'main')), 15000), (await text(P, 'main')).slice(-400));

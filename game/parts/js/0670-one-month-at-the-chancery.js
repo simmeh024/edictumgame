@@ -60,7 +60,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('fdl'))fdLetterClose();});
 setInterval(()=>{try{
   if(FDL.later||!fdLetterDue()||document.getElementById('fdl')||document.getElementById('fgf')||document.getElementById('m50')||document.getElementById('m100')||document.getElementById('m200')
-    ||SHOP.open||SHOP.wait||navigator.webdriver&&!window.EDICTUM_FD||document.hidden||tabPassive||regBlocked()||S.moving||S.db&&!RCTRL.ready)return;
+    ||SHOP.open||SHOP.wait||navigator.webdriver&&!window.EDICTUM_FD||document.hidden||admHere()||tabPassive||regBlocked()||S.moving||S.db&&!RCTRL.ready)return;
   fdLetterShow();}catch(e){}},2500);
 NORM_HOOKS.push((n,d)=>{if(d&&d.fdl===1)n.fdl=1;});
 NOTIF_SOURCES.push((n,now)=>{const f=fdOf();if(!f||!f.r||now-f.at>14*DAY)return [];return [{t:f.at,k:'fd',kl:'The Chancery',go:'shop',txt:'A Gift from the Chancery: the Founder’s Package now includes thirty days of Chancery Club membership, and as one of its first founders you have them too.'}];});
@@ -97,13 +97,12 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 
 /* ── the admin portal's Statistics (Content): the construction queue (functions/stats-queue.js) ── */
 function stQueue(d){
-  const q=d.bq||{},L=q.lengths||[],held=costText(q.avgHeld||{}),total=(q.base&&q.base.nations||0)+(q.club&&q.club.nations||0);
+  const q=d.bq||{},L=q.lengths||[],held=costText(q.avgHeld||{});
   return `<div class="adst-grid">
     <div class="adst-fig"><h3>Who uses it</h3><p class="hint">${stN(q.using||0)} ${q.using===1?'nation has':'nations have'} works waiting now, ${stN(q.waiting||0)} works in all (${q.avg||0} each on average); ${stN(q.nations||0)} have used the queue at some time. ${stN(q.full||0)} ${q.full===1?'queue is':'queues are'} full.</p>
       <div class="adst-rows">${L.map((v,i)=>i?stBar(i===8?'8 waiting':i+' waiting',v,Math.max(1,q.using||0)):'').join('')}</div></div>
-    <div class="adst-fig"><h3>Standard and Chancery Club</h3><p class="hint">By the room each nation had when it last ordered: five for everyone, eight for members.</p>
-      <div class="adst-rows">${stBar('Five works (standard)',q.base?q.base.nations:0,Math.max(1,total),q.base?stN(q.base.waiting)+' waiting':'')}${stBar('Eight works (Club)',q.club?q.club.nations:0,Math.max(1,total),q.club?stN(q.club.waiting)+' waiting':'')}</div>
-      <p class="hint" style="margin-top:12px">Works ordered through the queue: ${stN(q.added||0)} · done ${stN(q.done||0)} · taken out by players ${stN(q.cancelled||0)} · stopped by events ${stN(q.invalid||0)} · the longest queue held ${stN(q.peak||0)}.</p>
+    <div class="adst-fig"><h3>What came of the works</h3><p class="hint">Five works can wait for every nation. Longer queues are from before 24 December 2026, when members of the Chancery Club had room for eight.</p>
+      <p class="hint">Works ordered through the queue: ${stN(q.added||0)} · done ${stN(q.done||0)} · taken out by players ${stN(q.cancelled||0)} · stopped by events ${stN(q.invalid||0)} · the longest queue held ${stN(q.peak||0)}.</p>
       <p class="hint">Materials held for waiting works: ${held?esc(held)+' per nation using it, on average':'none'}.</p></div>
     ${(q.stuck||[]).length?`<div class="adst-fig"><h3>Queues to look at</h3><p class="hint">Works timed oddly: waiting to start more than 30 days on, longer than 8 days, or backwards.</p><ul class="adst-list">${q.stuck.map(([id,name,k])=>`<li>${esc(name||id)} <span class="hint">${stN(k)} ${k===1?'work':'works'}</span> <button type="button" class="btn ghost small" data-act="admin-inspect" data-id="${esc(id)}">Inspect</button></li>`).join('')}</ul></div>`:''}</div>`;
 }
@@ -112,13 +111,13 @@ function adminQueue(n){
   const Q=n.queue||[],b=n.bq||{};if(!Q.length&&!b.a)return '';
   const what=x=>x.w==='w'?`Walls, level ${x.l}`:x.w==='u'?`${esc((BUILDINGS[x.k]||{n:x.k}).n)}: ${CX_UG[x.u-1]?CX_UG[x.u-1].c:'?'} upgrade`:esc((BUILDINGS[x.k]||{n:x.k}).n);
   const held=Q.filter(x=>x.wait).reduce((a,x)=>bqCostAdd(a,x.p),{});
-  return `<p class="hint">Construction queue: ${stN(Q.filter(x=>x.wait).length)} waiting${b.k===8?' (Club room, eight)':''}, ${stN(Q.filter(x=>!x.wait).length)} under way · holding ${esc(costText(held))||'nothing'} · ordered ${stN(b.a||0)}, done ${stN(b.d||0)}, taken out ${stN(b.c||0)}, stopped by events ${stN(b.i||0)}${b.st?` · <b>${stN(b.st)} timed oddly</b>`:''}</p>
+  return `<p class="hint">Construction queue: ${stN(Q.filter(x=>x.wait).length)} waiting, ${stN(Q.filter(x=>!x.wait).length)} under way · holding ${esc(costText(held))||'nothing'} · ordered ${stN(b.a||0)}, done ${stN(b.d||0)}, taken out ${stN(b.c||0)}, stopped by events ${stN(b.i||0)}${b.st?` · <b>${stN(b.st)} timed oddly</b>`:''}</p>
     ${Q.length?`<div class="tbl-wrap"><table class="tbl"><thead><tr><th>City</th><th>Work</th><th>State</th><th>Starts</th><th>Ends</th><th>Paid</th></tr></thead><tbody>${Q.map(x=>`<tr><td>${esc(x.c)}</td><td>${what(x)}</td><td>${x.wait?'Waiting':'Under way'}</td><td>${esc(adminTime(x.s))}</td><td>${esc(adminTime(x.d))}</td><td>${esc(costText(x.p||{}))||'–'}</td></tr>`).join('')}</tbody></table></div>`:''}`;
 }
 
 /* ── How to Play: the construction queue ── */
 HELP_EXT.push({k:'construction-queue',t:'The construction queue',body:()=>`<p>Every city has three crews, each on one work at a time: its <b>builders</b> put up new buildings, its <b>upgrade crew</b> fits a building’s coloured upgrades (or retools it) and its <b>masons</b> raise the walls. When a crew is busy, whatever you order for it joins the nation’s <b>construction queue</b>, the Chancery’s construction ledger, and starts on its own the moment the crew is free, even while you are away.</p>
-  <p>Up to <b>${BQ_BASE}</b> works can wait at once, for every player; members of the Chancery Club may schedule up to <b>${BQ_CLUB}</b>. Works under way do not count, and new buildings, upgrades and wall levels share the same room. The Club changes nothing else: the same crews, build times, prices and levels for everyone. If a membership ends with more than five works waiting, they all go ahead; new ones can be added once fewer than five wait.</p>
+  <p>Up to <b>${BQ_BASE}</b> works can wait at once, for every player. Works under way do not count, and new buildings, upgrades and wall levels share the same room. The Chancery Club changes nothing here: the same room, crews, build times, prices and levels for everyone. Members who had more than five works waiting when their room of eight ended, on 24 December 2026, see them all go ahead; new ones can be added once fewer than five wait.</p>
   <p>A work is <b>paid for when you order it</b>: its materials are reserved, and the queue shows what it holds. Starting it costs nothing more. Take a waiting work out and every bit of it comes back (stopping one already under way still saves half, as before). Upgrades of one building go in order, grey to gold, and can be queued before the building is even finished: they wait for it. Taking out a work that others wait on asks first and takes those out too.</p>
   <p>Each work is timed when you order it, with the build speed your nation has then. You can change the order of the works waiting for the same crew with the arrows, or by dragging them, on the Cities page. If a work can no longer go ahead (its city is lost or occupied, its building torn down), it comes out of the queue with all its materials back, and the bell says so. The bell also tells you when the last waiting work is done.</p>
   <p class="hint">The construction queue was suggested by Loose Rock in the player survey.</p>`});
@@ -301,7 +300,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
 document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!document.getElementById('fgf')||FGF.busy)return;if(!FGF.done){FGF.later=true;fgfSeen();}fgfClose();});
 setInterval(()=>{try{const n=S.nation;
   if(FGF.later||!n||n.fgs===1||document.getElementById('fgf')||document.getElementById('m1000')||document.getElementById('m50')||document.getElementById('m100')||document.getElementById('m200')||document.getElementById('m300')||document.getElementById('m400')||document.getElementById('m500')||document.getElementById('m750')||document.getElementById('ny27')||!fgfOpen()||SHOP.open||SHOP.wait||SHOP.gr&&Date.now()-(SHOP.gr.founder||0)<3000
-    ||navigator.webdriver&&!window.EDICTUM_FG||document.hidden||OBS||PV||tabPassive||regBlocked()||S.mode!=='world'||S.moving||S.db&&!RCTRL.ready||!(n.cities&&n.cities.length))return;
+    ||navigator.webdriver&&!window.EDICTUM_FG||document.hidden||admHere()||OBS||PV||tabPassive||regBlocked()||S.mode!=='world'||S.moving||S.db&&!RCTRL.ready||!(n.cities&&n.cities.length))return;
   fgfShow();}catch(e){}},2000);
 
 /* ── Customise: the new rows (badge, card, inscription, land) and the Chancery Club's design presets ──
@@ -397,8 +396,8 @@ function shopFineryHTML(n){
   for(const [k,kind,title,hint] of rows){const ids=[...new Set([...Object.values(SHOP_IDS).flat(),...more])].filter(id=>UNLOCKS[id].k===kind&&(UNLOCKS[id].src!=='ppclub'||mine.has(id)||pclOn(id)));if(!ids.length)continue;
     /* the founder's badge is always worn (cz): nothing to choose, so it says so */
     if(k==='bg'&&mine.has('bg-founder')){body+=`<h3 class="sub-h">${title}</h3><p class="cz-fixed">${FOUNDER_PILL}<span class="hint">Always shown beside your nation’s name, as a thank-you for founding Edictum: on its card, in the map’s hover card, in Messages, on the region board and in the Assembly.</span></p>`;continue;}
-    const none=k==='cd'?shopCardMini(n,''):k==='te'||k==='tb'?ctgLandSVG(n,{mini:1}):k==='np'?`<b>${esc(n.name)}</b>`:'<span class="cz-none">None</span>';
-    body+=`<h3 class="sub-h">${title}</h3><p class="hint">${hint}</p><div class="cz-grid cz-g-${k}">${czTile(k,'',c[k],true,false,none,k==='cd'?'Classic':'None')}${ids.map(id=>czTile(k,id,c[k],mine.has(id),false,shopArt(id,n),UNLOCKS[id].n)).join('')}</div>`;}
+    const none=()=>k==='cd'?shopCardMini(n,''):k==='te'||k==='tb'?ctgLandSVG(n,{mini:1}):k==='np'?`<b>${esc(n.name)}</b>`:'<span class="cz-none">None</span>';
+    body+=czPart(CZ_SEC_OF[kind],()=>`<h3 class="sub-h">${title}</h3><p class="hint">${hint}</p><div class="cz-grid cz-g-${k}">${czTile(k,'',c[k],true,false,none,k==='cd'?'Classic':'None')}${ids.map(id=>czTile(k,id,c[k],mine.has(id),false,()=>shopArt(id,n),UNLOCKS[id].n)).join('')}</div>`);}
   const pre=preHTML(n),seals=shopVip()&&S.mode==='world'?clubSealHTML(n,shopNow()):'';
   return `<section class="cz-sec" id="cz-sec-z"><h2 class="fs-l"><span class="fs-n">III</span>Finery</h2><p class="hint fs-hint">${anyHeld?'Finery from the Bureau of National Finery, yours to wear or not. Try on the rest: only you see it, and nothing is saved.':'Badges, card designs, a gilt edge for your land and more are in the Shop. Try any of them on here: only you see it, and nothing is saved. None of it adds prestige or power.'} <button type="button" class="linkish small" data-act="go" data-v="shop">Visit the Shop</button></p>${body}${seals}${pre}</section>`;
 }
@@ -409,7 +408,7 @@ function shopFineryHTML(n){
    player's own nation, on this page only and saved nowhere, until it is taken off or the page is left ── */
 const SHOP_FROM={glasspack:'the Stained Glass Pack',banqpack:'the State Banquet Pack',floatpack:'the Floating World Pack',medpack:'the Medieval Pack',retropack:'the Retro Pack',sagapack:'the Saga Pack',winterpack:'the Winter Pack',founder:'the Founder’s Package',idpack:'the Nation Identity Card Pack',vip:'The Chancery Club’s collection',bfpack:'the Black Friday Pack',orpack:'the Old Republic Pack',sailpack:'the Age of Sail Pack',tulippack:'the Tulip Mania Pack',cbpack:'the Central Bank Pack',cartopack:'the Cartographer’s Pack',embpack:'Embassy Stationery',mayapack:'the Mayan Pack',afripack:'the African Kingdoms Pack',beastpack:'the Bestiary Pack',sparpack:'the Spartan Pack',valpack:'the Valentine’s Pack'};
 czTile=(f=>function(k,id,cur,ok,isNew,inner,label,cls){
-  if(ok||!shopIs(id)||!CZ_KIND[k])return f.apply(this,arguments);
+  if(CZ.bare||ok||!shopIs(id)||!CZ_KIND[k])return f.apply(this,arguments);if(typeof inner==='function')inner=inner();
   const on=!!(SHOP.tryOn&&SHOP.tryOn.id===id);
   return `<button type="button" data-ux-unlock="${esc(id)}" class="cz-tile locked cz-try${on?' on':''}${cls?' '+cls:''}" data-act="cz-try" data-k="${k}" data-id="${esc(id)}" aria-pressed="${on}"><span class="cz-tv" aria-hidden="true">${inner}</span><span class="cz-tn">${CZ_LOCK}${label?`<span>${esc(label)}</span>`:''}</span><span class="cz-how">${on?'Trying it on':'Try it on'} · from ${esc(SHOP_FROM[UNLOCKS[id].src]||'the Shop')}</span></button>`;
 })(czTile);

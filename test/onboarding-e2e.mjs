@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { vote } from './vote.mjs';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {OUT,PROJECT,FS_HOST,BASE,check,finish,sleep,until,player,open,found,nav,czSection,localNation,nationDoc,clearEmulators,errors,flagStudio,closeFlagStudio} from './lib.mjs';
@@ -66,7 +67,8 @@ check('the territory counter grows with the claim',await held(A)>terr0&&(await A
 check('the first three hexes are celebrated',await until(async()=>/Your first three hexes!/.test(await toastText(A)),20000));
 check('a city and three real claims reveal transport and expansion planning',await A.locator('.mp-map-toolbar').count()===1);
 check('the first claim starts presence',await A.evaluate(()=>G.S.nation.stk?.n===1));
-await nav(A,'issues');check('the edicts page sets three tasks and a rare one for today, with presence below them',await A.locator('.dd .dd-t:not(.dd-rare):not(.dd-fc):not(.dd-new):not(.dd-wk)').count()===3&&await A.locator('.dd .dd-rare').count()===1&&/day 1/.test(await A.locator('.dd-stk').textContent()));
+await nav(A,'issues');check('the edicts page sets three tasks and a rare one for today, in one box above the edicts, with the week’s under it',await A.locator('.dd-r:has(#dd-h) .dd-s:not(.dd-s-rare)').count()===3&&await A.locator('.dd-r:has(#dd-h) .dd-s-rare').count()===1&&await A.locator('.dd-r:has(#dd-wh)').count()===1);
+await A.click('.dd-r-h[data-t="day"]');check('its heading opens the tasks, with presence below them',await A.locator('.dd .dd-t:not(.dd-rare):not(.dd-fc):not(.dd-new):not(.dd-wk)').count()===3&&await A.locator('.dd .dd-rare').count()===1&&/day 1/.test(await A.locator('.dd-stk').textContent()));
 await A.evaluate(()=>document.querySelector('#toast')?.style.setProperty('visibility','hidden'));await A.locator('.dd').screenshot({path:OUT+'/daily-desk-1280.png'});await A.evaluate(()=>document.querySelector('#toast')?.style.removeProperty('visibility'));
 await nav(A,'customise');await czSection(A,'e');check('the flag is designed in the Flag Studio, opened from Customise',await A.locator('#cz-sec-e [data-fst="open"]').count()===1&&await A.locator('#cz-sec-e #c-fgd').count()===0);
 await czSection(A,'s');check('the first day of presence unlocks the indigo stamp in Customise',await A.locator('#cz-st-s-indigo').count()===1);
@@ -122,7 +124,7 @@ const B=await player('new player phone',{vp:{width:390,height:844},recovery:true
 await B.waitForSelector('#ed-recovery-code',{timeout:25000});await B.click('[data-ed="recovery-saved"]');
 check('a kingdom’s first edict reads as a kingdom’s, and fits a phone',(await B.locator('.edict .h1').textContent())==='Where Shall the Throne Be Set Down?'&&/Privy Council/.test(await B.locator('.edict .form-code').textContent())&&await B.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
 await hideToast(B);await B.screenshot({path:OUT+'/founding-edict-390.png'});await showToast(B);
-await B.click('[data-act="answer"][data-id="fd-settle"][data-o="2"]');await B.waitForSelector('.result');await until(()=>placed(B));await B.click('.result [data-act="go"][data-v="map"]');
+await vote(B,'fd-settle',2);await B.waitForSelector('.result');await until(()=>placed(B));await B.click('.result [data-act="go"][data-v="map"]');
 check('on a phone the land card fits the screen',await B.locator('#lc-coach').isVisible()&&/(Tap|Click) any hex/.test(await B.locator('#lc-coach').textContent())&&await B.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
 await B.evaluate(()=>document.querySelector('#toast')?.style.setProperty('visibility','hidden'));await B.screenshot({path:OUT+'/first-land-390.png'});await B.evaluate(()=>document.querySelector('#toast')?.style.removeProperty('visibility'));
 await B.click('#lc-coach [data-act="lc-coach-x"]');

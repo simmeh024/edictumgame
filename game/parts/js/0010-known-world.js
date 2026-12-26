@@ -17,7 +17,10 @@ function numFmt(v,loc,min,max,grp){const k=loc+min+'|'+max+(grp===false?'n':'');
    page builds the map of that region as it loads, so moving region saves the record and reloads.
    Meridian Reach keeps its original map, unchanged, in the north-west of a larger sea, with new lands to the east and south. */
 const LEG={ox:0,oy:0,oc:160,or:100},MOVE_CD=14*864e5;
-const REGIONS_EXTRA=[].concat([
+/* The details of every region here load only in that region (scripts/split-regions.mjs; docs/game-source.md, "Lazy
+   regions"): the game's own script keeps what any page shows of a region it is not in. Whole here, between the marks, so
+   every tool, test and the server read them as they stand. Meridian Reach (REGION_MER) is the game's own. */
+const REGIONS_EXTRA=/*REGX*/[
  {
   id:'frostmarch',
   name:'Frostmarch',
@@ -437,9 +440,7 @@ const REGIONS_EXTRA=[].concat([
      lines:['His Grace found a very large mushroom this autumn and is therefore still Duke. He thanks you.','Our whole nation is connected underground, so we already knew what you were going to say.','Please do not eat anything you find on your visit. Please do not eat this letter either.']},
     cities:{names:['Steinpilz','Pfifferling'], cap:['farm','market','hospital'], extra:[['farm']]}}
   ]
- }
-],
-[
+ },
  {
   id:'saffron',
   name:'Saffron Coast',
@@ -860,9 +861,7 @@ const REGIONS_EXTRA=[].concat([
     cities:{names:['Concretta','Lowfield'], cap:['factory','barracks','housing','farm'], extra:[['factory','farm']]}
    }
   ]
- }
-],
-[
+ },
  {
   id:'verdantbasin', name:'Verdant Basin', the:'the Verdant Basin',
   short:'Rainforest, brown rivers and rubber money',
@@ -1264,9 +1263,7 @@ const REGIONS_EXTRA=[].concat([
      lines:['The whole country tasted your proposal. Most of us detected notes of ambition.','We are a small nation of one tea garden, and we would like to keep it that way.','Please visit in spring, for the first flush. Do not bring teabags.']},
     cities:{names:['Upper Garden','Lower Garden'], cap:['farm','market'], extra:[['farm']]}}
   ]
- }
-],
-[
+ },
 {
   id:'highcrags',
   name:'Highcrags',
@@ -1768,9 +1765,7 @@ const REGIONS_EXTRA=[].concat([
       cities:{names:['Chimneyholm','Lower Belfry'], cap:['cathedral','harbour'], extra:[['harbour']]}
     }
   ]
-}
-],
-[
+},
  {
   id:'mistral',
   name:'Mistral Sea',
@@ -2248,15 +2243,10 @@ const REGIONS_EXTRA=[].concat([
     cities:{names:['Rio Esmeralda','Puerto Canopia'], cap:['harbour','farm','market','hospital'], extra:[['harbour','farm'],['sawmill']]}}
   ]
  }
-],
+,
 /* The twelve regions of 19 December 2026, for the Council chamber's twelve kept desks (its back row), north to south.
-   Each opens as Terra does: soon, closed until an admin opens it. Their details load lazily in the built game
-   (scripts/split-regions.mjs; docs/game-source.md, "Lazy regions"): the game's own script keeps what any page shows of a
-   region (its name, description, climate, alliances and computer nations' names and flags), and a page in one of them
-   loads the rest before play. Whole here, so every tool, test and the server read them as any other region. They stay
-   last (the Council's back row and the Moon's landmarks count on the first 27 keeping their places), and a region added
-   later goes inside these marks too. */
-/*REGX*/[
+   Each opens as Terra does: soon, closed until an admin opens it. They stay last (the Council's back row and the Moon's
+   landmarks count on the first 27 keeping their places), and a region added later goes after them, inside the marks. */
  {
   id:'cedarshore',
   name:'Cedar Shore',
@@ -3348,7 +3338,7 @@ const REGIONS_EXTRA=[].concat([
     cities:{names:['Pottingshed','Coldframe'], cap:['theatre','farm','market'], extra:[['farm']]}}
   ]
  }
-]/*REGX_END*/);
+]/*REGX_END*/;
 const REGION_MER={id:'meridian',name:'Meridian Reach',the:'the Meridian Reach',short:'Where it all began: temperate continents and scattered isles',
   desc:'The old trade meridian, a loose association of island and mainland states from Karvesk’s steel towns to Ilsund’s one-boat navy. Its charted heart is crowded; the Outer Reaches beyond were mapped only recently.',
   geo:{land:0.33,cores:9,size:0.08,isles:0.5,relief:0.25,wet:0,forest:0.5,lat:[70,14]},

@@ -190,7 +190,7 @@ try {
   await page.screenshot({ path: path.join(OUT, 'gold-map-far.png') });
 
   /* Help */
-  await go('help');
+  await go('help'); await page.waitForSelector('.help .help-sec');
   const help = await page.evaluate(() => document.body.textContent.includes('Gold deposits and the Gold Mine'));
   check('How to play explains it', help);
 

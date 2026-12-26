@@ -58,7 +58,7 @@ function svCalm(){
   if(document.querySelector('dialog[open]'))return false;
   const app=document.getElementById('app');if(app&&app.inert)return false;
   const el=document.activeElement,tag=el&&el.tagName;if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||(el&&el.isContentEditable))return false;
-  const v=String(S.view||'');if(/^admin/.test(v)||v==='war')return false;
+  const v=String(S.view||'');if(admHere()||v==='war')return false;
   try{if(v==='map'&&typeof mprMode==='function'&&mprMode()==='war')return false;if(typeof mapBusy==='function'&&mapBusy())return false;if(RENDER_HOLD.n)return false;}catch(e){}
   return true;
 }
@@ -72,7 +72,10 @@ function svTick(){
 setInterval(svTick,5000);
 ['pointerdown','keydown','wheel','touchstart'].forEach(t=>document.addEventListener(t,()=>{SV.quiet=Date.now();},{capture:true,passive:true}));
 
-/* ── the dialog ── */
+/* ── the dialog ──
+   In a file of its own (lazy section survey), fetched when a survey or the staff's note is due, or for the staff's
+   preview: svTick asks again every five seconds, so the dialog opens at the next calm moment after its file is in. */
+/*@lazy survey*/
 const svQs=()=>SV.preview?(SV.pv?SV.pv.qs:[]):(SV.inv?SV.inv.qs:[]);
 function svFind(id){for(const q of svQs()){if(q.id===id)return q;if(q.sub&&q.sub.id===id)return q.sub;}return null;}
 const svMins=n=>Math.max(2,Math.round(n/4));
@@ -120,6 +123,7 @@ function svThanksHTML(){
 const svHTML=()=>SV.step==='thanks'?svThanksHTML():SV.step==='q'?svQHTML():svIntroHTML();
 function svDraw(){const d=document.getElementById('sv-dlg');if(d)d.innerHTML=svHTML();}
 function svFocus(sel){const d=document.getElementById('sv-dlg');if(!d)return;const el=(sel&&d.querySelector(sel))||d.querySelector('#sv-h');try{if(el)el.focus({preventScroll:!!sel});}catch(e){}}
+/*@lazy-view*/
 function svOpen(preview){
   const inv=preview?preview:SV.inv;if(!inv||!Array.isArray(inv.qs)||!inv.qs.length)return false;
   let d=document.getElementById('sv-dlg');if(d)d.remove();
@@ -201,7 +205,7 @@ document.addEventListener('input',e=>{
 });
 
 /* ── "you said, we did": the staff's note, once, for those who answered ── */
-function svSaidDue(){const s=SV.said;return !!s&&+s.t>0&&(+svLs(SV_SAID)[myId()]||0)<+s.t;}
+/*@lazy-view*/
 function svSaidOpen(){
   const s=SV.said;if(!s)return false;let d=document.getElementById('sv-said');if(d)d.remove();
   d=document.createElement('dialog');if(typeof d.showModal!=='function')return false;
@@ -216,6 +220,8 @@ function svSaidOpen(){
   d.showModal();try{d.querySelector('#sv-said-h').focus({preventScroll:true});}catch(e){}
   return true;
 }
+/*@lazy-end*/
+function svSaidDue(){const s=SV.said;return !!s&&+s.t>0&&(+svLs(SV_SAID)[myId()]||0)<+s.t;}
 
 /*@lazy staff*/
 /* ── Admin › Player survey (functions/survey.js, adminConsole op 'survey') ──
@@ -277,7 +283,7 @@ function asvView(){
   const d=ASV.d;if(!d&&!ASV.busy&&!ASV.err)setTimeout(asvLoad,0);
   const head=`<p class="eyebrow">Admin portal</p><h1 class="display">Player survey</h1>
     <p class="lede">A short survey that pops up at random for engaged players${d?`: an engagement score of ${d.min} or more (the score in Player search), a nation at least ${d.ageDays} days old, never staff`:''}. Each day a share of them is drawn, so answers trickle in. Every player answers the core questions and a few drawn from the rest; each question can be skipped, and “Ask me tomorrow” works ${d?d.laterMax:2} times.</p>`;
-  if(ASV.err)return admShell('admin-survey',head+`<p class="err" role="alert">${esc(ASV.err)}</p><div class="row"><button type="button" class="btn ghost small" data-act="asv-reload">Fetch again</button></div>`);
+  if(ASV.err)return admShell('admin-survey',head+`<p class="err" role="alert">${esc(ASV.err)}</p>`);
   if(!d)return admShell('admin-survey',head+'<p class="hint">Fetching the survey…</p>');
   const c=d.cfg,all=d.rows,done=all.filter(r=>r.d),no=all.filter(r=>r.no&&!r.d),later=all.filter(r=>r.l&&!r.d&&!r.no),wait=all.length-done.length-no.length;
   const kpi=(v,l)=>`<div class="adm-kpi"><b>${typeof v==='string'?v:stN(v)}</b><span>${l}</span></div>`;
@@ -296,7 +302,7 @@ function asvView(){
   const filt=`<div class="row asv-filt" role="group" aria-label="Narrow the answers">${chip('band','','All engaged')}${chip('band','50–74','Score 50–74')}${chip('band','75–100','Score 75–100')}
     <label class="asv-lbl">Region <select class="input" data-asv="reg"><option value="">Every region</option>${regs.map(r=>`<option value="${esc(r)}"${ASV.f.reg===r?' selected':''}>${esc(regName(r))}</option>`).join('')}</select></label>
     <label class="asv-lbl">Ruler type <select class="input" data-asv="ruler"><option value="">Every type</option>${rq?rq.o.map(o=>`<option value="${esc(o.v)}"${ASV.f.ruler===o.v?' selected':''}>${esc(o.t.split(':')[0])}</option>`).join(''):''}</select></label></div>`;
-  const dl=`<div class="row"><button type="button" class="btn" data-act="asv-xlsx"${done.length?'':' disabled'}>Download Excel (.xlsx)</button><button type="button" class="btn ghost" data-act="asv-csv"${done.length?'':' disabled'}>Download CSV</button><button type="button" class="btn ghost small" data-act="asv-reload"${ASV.busy?' disabled':''}>${ASV.busy?'Fetching…':'Fetch again'}</button><span class="hint">Fetched ${esc(adminTime(d.at))}</span></div>
+  const dl=`<div class="row"><button type="button" class="btn" data-act="asv-xlsx"${done.length?'':' disabled'}>Download Excel (.xlsx)</button><button type="button" class="btn ghost" data-act="asv-csv"${done.length?'':' disabled'}>Download CSV</button><span class="hint">Fetched ${esc(adminTime(d.at))}</span></div>
     <p class="hint">The workbook has every answer, whatever is narrowed below: one row per player, one row per answer (for pivot tables and charts), a summary per question, the invitations, the open answers and the questions.</p>`;
   const res=done.length?`${filt}<p class="hint">${stN(rows.length)} of ${stN(done.length)} answers shown.</p>${asvAllQs(d).map(q=>asvQ(d,q,rows)).join('')}`:'<p class="hint">No answers yet.</p>';
   const said=ASV.said!=null?ASV.said:(c.said?c.said.x:''),link=ASV.link!=null?ASV.link:(c.said?c.said.link:'');
@@ -311,7 +317,7 @@ document.addEventListener('click',e=>{
   if(a==='asv-reload')asvLoad();
   else if(a==='asv-on')asvSet({action:'set',on:el.dataset.v==='1'});
   else if(a==='asv-f'){ASV.f[el.dataset.k]=el.dataset.v||'';render();}
-  else if(a==='asv-preview'&&ASV.d)svOpen({s:ASV.d.id,qs:ASV.d.qs,later:0,laterMax:ASV.d.laterMax});
+  else if(a==='asv-preview'&&ASV.d)lzLoad('survey').catch(()=>toast('The survey could not be loaded. Check the connection and try again.')).then(m=>m&&svOpen({s:ASV.d.id,qs:ASV.d.qs,later:0,laterMax:ASV.d.laterMax}));
   else if(a==='asv-xlsx'&&ASV.d)svSaveFile(svXlsx(ASV.d),'edictum-survey-'+new Date().toISOString().slice(0,10)+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   else if(a==='asv-csv'&&ASV.d)svSaveFile(new Blob(['﻿'+svCsv(svSheets(ASV.d)[0].rows)],{type:'text/csv;charset=utf-8'}),'edictum-survey-answers-'+new Date().toISOString().slice(0,10)+'.csv','text/csv');
   else if(a==='asv-said')asvSet({action:'said',x:(document.getElementById('asv-said')||{}).value||'',link:(document.getElementById('asv-link')||{}).value||''}).then(()=>{ASV.said=null;ASV.link=null;});
@@ -407,7 +413,10 @@ function svXlsx(d){
   return svZip(files);
 }
 /* the browser tests' window (EDICTUM_PROBE, SV) */
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.sv={SV,svCheck,svCalm,svTick,svOpen,svMayAsk,svSheets,svXlsx,svZip,svCrc,svCsv,svSaidOpen,ASV,asvLoad,asvAsked,
+/* what it shows of this section, once its file is in */
+/*@lazy-view*/
+function asvProbe(){return {ASV,asvLoad,asvAsked,svSheets,svXlsx,svZip,svCrc,svCsv};}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.sv={SV,svCheck,svCalm,svTick,svOpen,svMayAsk,svSaidOpen,staff:()=>asvProbe(),
   charge:()=>czCharge('ballot','#d4a62a','#222',1),emblem:()=>czEmblemSVG('e-ballot',50,50,30,'#fff'),unlocked:()=>unlocksOf(S.nation).has('c-ballot')&&unlocksOf(S.nation).has('e-ballot')};}catch(e){}
 
 /*@lazy-end*/

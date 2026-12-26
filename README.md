@@ -19,7 +19,7 @@ or an email address if they like), and **Firestore** holds the shared world.
 | `src/stub.js` | A few lines put at the top of the page: `window.claude.use()`, which the game calls, waits until Firebase is ready. |
 | `src/shim.js`, `src/shim.css` | The Firebase layer behind `window.claude.use('db' / 'user')`: documents, queries, counts, batched nation saves and board posts (see Data). Also the account control. |
 | `src/favicon.svg`, `src/og.png`, `src/apple-touch-icon.png` | The seal icon and the picture shown when a link is shared (`src/og.html` is its source; `tools/make-images.mjs` redraws the PNGs). |
-| `build.py` | Builds `public/`: a small page, `/assets/game.<hash>.js`, independently cached story text in `/assets/content.<hash>.js`, every region's map baked by the game's own generators in a file of its own, `/assets/maps-<region>.<hash>.js`, with its biomes and iron deposits (`scripts/bake-maps.mjs`, checked hex for hex against them; a page loads only its own region's), the Firebase SDK bundled in `/assets/firebase.<hash>.js`, styles in `/assets/app.<hash>.css`, and fonts in `/assets/fonts/`. Their names change with their content, so code-only updates reuse the story download. `--no-minify` keeps an unsplit game for debugging. |
+| `build.py` | Builds `public/`: a small page, `/assets/game.<hash>.js` (and `/assets/game-test.<hash>.js`, the same with the browser tests' windows in it, which no player downloads), independently cached story text in `/assets/content.<hash>.js`, every region's map baked by the game's own generators in a file of its own, `/assets/maps-<region>.<hash>.js`, with its biomes and iron deposits (`scripts/bake-maps.mjs`, checked hex for hex against them; a page loads only its own region's), the Firebase SDK bundled in `/assets/firebase.<hash>.js`, styles in `/assets/app.<hash>.css`, and fonts in `/assets/fonts/`. Their names change with their content, so code-only updates reuse the story download. `--no-minify` keeps an unsplit game for debugging. |
 | `scripts/split-content.mjs` | Uses the pinned Acorn parser to extract literal text from story and region catalogs. Predicate functions keep their original lexical scope; no `eval()` or source-regex rewriting is used. |
 | `AGENTS.md`, `CLAUDE.md` | Notes for coding agents: deploying (the release train and how to deploy at once when asked), editing the game's parts, merging. `CLAUDE.md` imports `AGENTS.md`. |
 | `firestore.rules`, `firestore.indexes.json` | Who may read and write what. |
@@ -695,7 +695,7 @@ the preview on wide screens, and in a bar at the foot of the screen on phones, w
 gives way to the form. `build.py` writes the page's heading, lede and features (read from the game's
 `HOME_LEDE`, `HOME_FEATS` and `HOME_FREE`) into the page itself, so a newcomer sees them while the
 game's script downloads; a returning player (a nation saved in the browser, which `src/stub.js`
-checks) gets a loading screen only if startup lasts more than 350 milliseconds. The saved theme is
+checks) gets a loading screen, painted before the game's script runs. The saved theme is
 applied in the page head, preventing a light/dark flash. Slow or failed downloads retain visible
 feedback. Until the first paint only the page and its stylesheet download: the Firebase SDK waits for
 the first frame like the game's scripts (and runs first of them, so it compiles while the game is still
@@ -1406,6 +1406,15 @@ events; and the lifetime tally's totals. The game caps the lists those times com
 rulings), so days further back count the busiest nations a little low; the nightly record keeps each day's
 counts (`act`) as they were just after it ended, and the chart uses them where it has them.
 
+Since 25 December 2026 the nightly record also keeps how the Overview's other figures stood (`std`: active players,
+nations in space, open reports, help queries, new bug reports; `functions/trend.js`). The lines on the Overview's cards are
+those nights, read with `adminConsole({op: 'trend'})`; a figure has a line from its second night on.
+
+A new portal page takes the shared look (`game/parts/js/2026-12-25-admin-look.js` and its styles): its refresh button is a
+row of `ADM_LOADS`, never a button of its own; a status label is `admLab(tone, words)`; a page with nothing to show marks
+its sentence, `<p class="hint" data-none="tray">`, and is given a drawing. A window that opens by itself in the game asks
+`admHere()` first, so it does not open over the portal.
+
 **Nations** lists every nation (500 at most, the most recently active first; one region's when a region is
 chosen) with its style, actions this week, latest action, population, cities, hexes, buildings, edicts decided
 and engagement, found by name, filtered by style and sorted. A name opens the nation in full
@@ -1621,9 +1630,9 @@ for current figures; at the time of writing:
   battles than readiness allows. Building it on each deploy stores a container image in Artifact
   Registry; the clean-up policy (Owner setup, step 5) keeps that to a few cents a month.
 - **Warm instances** (`functions/warm.js`, since 11 December 2026). Deploy keeps one instance each of `civic`,
-  `accounts` and the referee running on the live project, so the first call after a quiet spell or a deploy does not
-  wait for a new instance to start. At Cloud Run's idle rate that is about $10 a month each for `civic` and the referee
-  and about $3 for `accounts`: about $23 a month in all, within the project's budget cap of 1,000 MXN (set 11 December
+  `accounts`, the referee and (since 26 December 2026) `adminConsole` running on the live project, so the first call after a quiet spell or a deploy does not
+  wait for a new instance to start. At Cloud Run's idle rate that is about $10 a month each for `civic`, the
+  referee and `adminConsole`, and about $3 for `accounts`: about $33 a month in all, within the project's budget cap of 1,000 MXN (set 11 December
   2026). Set the repository variable `WARM_INSTANCES` to `off` (Settings ›
   Secrets and variables › Actions › Variables) and the next deploy turns them off. Previews and the emulators never
   keep one.

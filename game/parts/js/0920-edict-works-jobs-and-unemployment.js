@@ -1265,6 +1265,7 @@ function ptShopWarn(ids){const by=new Map();for(const id of ids){const p=ptPackO
 function ptStepTo(n,k,v,d){const m=k==='r'?PT_RING_N.length:PT_ROW_BY[k][2].length;let x=v;for(let i=0;i<m;i++){x=(x+d+m)%m;if(ptOffered(n,k+x))return x;}return v;}
 const ptLc=s=>s.charAt(0).toLowerCase()+s.slice(1);
 function ptCzSec(n){
+  if(CZ.sec!=='r')return czShell('r','pt-czsec','VI','Portraits');
   const cab=cabOf(n),who=PT.who=PT.who==='lead'||(!ptIsMy(PT.who)&&cab[PT.who])||ptMyOf(n,PT.who)?PT.who:'lead',cur=ptCur(n,who),s=ptSitter(n,who),L=ptShown(n,who,cur),base=ptBase(s.seed),code=ptCodeOf(n),dirty=!!PT.dr[who];
   const people=[['lead',n.leader||'Leader']].concat(PF_KEYS.map(pf=>[pf,cvDept(pf)]));
   const whoRow=`<div class="pt-who" role="group" aria-label="Whose portrait">${people.map(([k,l])=>{const m=k==='lead'?null:cab[k];if(k!=='lead'&&!m)return `<button type="button" class="pt-p" disabled style="--pc:var(--cv-${k})">${cvMed({cls:'cv-med-s',vac:1})}<span>${esc(l)}</span><small>Vacant</small></button>`;

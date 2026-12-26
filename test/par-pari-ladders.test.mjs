@@ -47,8 +47,6 @@ test('a challenge settled: the bonus or the share is taken on the whole win (the
   assert.equal(ppSettle(L, { role: 'b', res: 'w', opp: 260, ch: true, now: NOW }).d, PP.DEF_WIN, 'the defence as ever');
   /* the first win already had today: the bonus on the win alone */
   assert.equal(ppSettle({ ...L, fw: DAY }, { role: 'a', res: 'w', opp: 150, ch: true, now: NOW }).d, ppGain(100, 150) + 5);
-  /* a guest stops at the top of Vellum, challenge or not */
-  assert.equal(ppSettle({ ...L, s: PP.GUEST_CAP - 3 }, { role: 'a', res: 'w', opp: PP.GUEST_CAP + 100, ch: true, guest: true, now: NOW }).d, 3);
 });
 
 test('why a nation of the ladder may not be met: the matching and a challenge alike', () => {

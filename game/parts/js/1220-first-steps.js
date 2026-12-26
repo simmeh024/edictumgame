@@ -697,7 +697,7 @@ function stBirthsEchoes(B){
   return out;
 }
 function stBirths(d){
-  const B=d.bt;if(!B||!Array.isArray(B.b))return '<p class="hint">Count again to see the births.</p>';
+  const B=d.bt;if(!B||!Array.isArray(B.b))return '<p class="hint">Refresh to see the births.</p>';
   const L=B.b.length,lab=i=>new Date((B.s0+i)*B.y).toLocaleDateString('en-GB',{day:'numeric',month:'short'}),last=L-2>=0?L-2:0;
   const echo=stBirthsEchoes(B),em=Math.max(0.0001,...echo);
   const W=720,H=230,P={l:46,r:10,t:16,b:22},N=L+EC_AHEAD,X=i=>P.l+i/N*(W-P.l-P.r),bw=(W-P.l-P.r)/N;

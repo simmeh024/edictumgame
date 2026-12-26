@@ -7,6 +7,7 @@
 //   python3 build.py
 //   node test/research-badge.mjs
 // It serves public/ itself, so the game runs in its local mode (no emulators).
+import { vote } from './vote.mjs';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -55,7 +56,7 @@ async function start(theme, viewport) {
       await page.evaluate(id => { const S = window.__game.S; S.openIssue = id; window.__game.render(); }, id);
       if (await until(() => page.$(`[data-act="answer"][data-id="${id}"]`), 2000)) break;
     }
-    await page.click(`[data-act="answer"][data-id="${id}"][data-o="${o}"]`);
+    await vote(page, id, o);
     await until(() => page.evaluate(id => (window.__game.S.nation.answered || []).some(a => a.id === id), id));
   };
   /* the petition granted: Research Lab in the menu, the laboratory still to be founded */

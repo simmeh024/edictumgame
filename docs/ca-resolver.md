@@ -110,7 +110,7 @@ The emulator runs no schedules, so the tests call `resTick` and `frTick` directl
 | Kind | What | Its handler comes with |
 |---|---|---|
 | `arrive` | a march arrives: a move arrives, an attack fights its battle (or becomes a move, or stops); a march home frees its division | #825, #827 and #828, `MARCH_ARRIVE_DUE` in `functions/ca-march-due.js` (`docs/ca-marches.md` › The march rules, The battle at arrival) |
-| `siege` | a siege ends | 1d-08 |
+| `siege` | a base's siege ends: the final storm, or it is lifted (`x` the base, `d.c` its hex, `d.o` its nation) | #832, `SIEGE_DUE` in `functions/ca-siege-due.js` (`docs/ca-sieges.md` › What ends it) |
 | `warn` | a warning (a march on its way) | 1d-02, 1d-03 |
 | `baseUp` | a military base's upgrade ends: the base gets its new level | #798, `BASE_UP_DUE` in `functions/ca-base-levels.js` (`docs/ca-bases.md` › Levels) |
 | `bldUp` | a base building's build ends: the building stands at its new level | #799, `BLD_UP_DUE` in `functions/ca-base-bld.js` (`docs/ca-base-buildings.md`); it shares `baseUp`'s load, and a factory's reads the open orders too, whose queue gets its new line (#820), and the army record, whose refits get its new bay (#821) |
@@ -121,10 +121,10 @@ The emulator runs no schedules, so the tests call `resTick` and `frTick` directl
 | `casus` | a casus belli's last day passes, or its sender is free again: it ends, and one without a battle costs its sender's reputation (`x` the casus belli) | #840, `CASUS_DUE` in `functions/ca-casus-due.js` (`docs/ca-casus.md` › What ends one) |
 | `war` | a war is over as things stand, an offer of peace takes effect, or its truce ends (`d.p` the two nations) | #844, `WAR_DUE` in `functions/ca-war-due.js` (`docs/ca-wars.md`) |
 
-`baseUp` was the first with a handler, then `bldUp`, `arrive`, `ground`, `phaseUp`, `orderUp`, `refitUp`, `casus` and `war`. Handlers that seal in a
+`baseUp` was the first with a handler, then `bldUp`, `arrive`, `ground`, `phaseUp`, `orderUp`, `refitUp`, `casus`, `war` and `siege`. Handlers that seal in a
 nation's ledger share its head through the run (`ledgerOfRun`; one that read the head itself, as a battle does, shares it
-with `ledgerShare`), so two seals of one nation in a run follow each other. `siege` and `warn` have none yet, so
-`dueAdd` refuses each of them (`ca_due_kind`) until its feature comes. A handler is
+with `ledgerShare`), so two seals of one nation in a run follow each other. `warn` has none yet, so
+`dueAdd` refuses it (`ca_due_kind`) until its feature comes. A handler is
 `{n, load?(tx, ev, ctx), run(tx, ev, loaded, ctx)}`, added to `RES_KINDS`. A kind is added, never renamed, because its
 key is stored in every event.
 

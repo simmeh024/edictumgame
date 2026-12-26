@@ -239,7 +239,7 @@ NOTIF_SOURCES.push((n,now)=>{
 
 HELP_EXT.push({k:'provinces',t:'Provinces and states',body:n=>{const T2=n?prvT2(n):'Provinces',t1=prvLow(n?prvT1(n):'Province'),t2=prvLow(T2);
   return `<p>Any player nation may divide itself into provinces, or states, counties, cantons, prefectures, departments, oblasts, shires, duchies, lands, earldoms, marches, baronies, palatinates, voivodeships, emirates, satrapies, banates or territories. It is off until you switch it on in <button type="button" class="linkish" data-act="prv-cz">Customise</button>, where you also choose the word, and what their leaders are called: governors, dukes and duchesses, counts, prefects and more, or a title of your own. Switched on, ${esc(prvLow(n&&n.prov?T2:'they'))} get a page of their own in the menu, under Your nation. Switching off hides them and keeps everything.</p>
-  <p><b>Borders.</b> Every hex you hold belongs to the ${esc(t1)} whose seat is nearest through your own land, unless you move it by hand. A capital ${esc(t1)} is made round your capital, and a second round your second city if you have one. You may have one for every ${PRV_PER} hexes you hold (up to ${PRV_MAXL}), each with at least ${PRV_MIN} hexes, and each must stay in one piece: a move that would cut one in two is refused. When you merge two, the one that remains keeps the other’s seat as an old seat, so no border moves; a new ${esc(t1)} may not cut between two of its seats until you remove its old seats on its Land tab on the ${esc(T2)} page. New land joins the nearest; lost land leaves; a seat lost in war moves to the nearest hex still held.</p>
+  <p><b>Borders.</b> Every hex you hold belongs to the ${esc(t1)} whose seat (or old seat) is nearest through your own land, unless you move it by hand. A capital ${esc(t1)} is made round your capital, and a second round your second city if you have one. You may have one for every ${PRV_PER} hexes you hold (up to ${PRV_MAXL}), each with at least ${PRV_MIN} hexes, and each must stay in one piece: a move that would cut one in two is refused. When you merge two, the one that remains keeps the other’s seat as an old seat, so no border moves; when you move a seat, the place it left stays as an old seat for the same reason. A new ${esc(t1)} may not cut between two seats of another until you remove its old seats on its Land tab on the ${esc(T2)} page; its borders are then drawn from its seat again. New land joins the nearest; lost land leaves; a seat lost in war moves to the nearest hex still held.</p>
   <p><b>People.</b> Each ${esc(t1)} counts the people of its cities, and a share of the countryside by its hexes and what they yield, so together they add up to the nation exactly.</p>
   <p><b>Governors, councils and autonomy.</b> Each ${esc(t1)} has a governor with two traits (a Builder speeds construction, a Farmer adds food from its land, an Iron Fist cuts crime and costs happiness, and so on), and may have a council of a Treasurer, a Constable and a Planner. Council skill gives the usual effect; new appointees also have a profile with a benefit and a drawback. Their effects reach the nation in proportion to the ${esc(t1)}’s share of the people, and all together never move a census figure by more than 2 points. More autonomy brings local happiness and civil rights but costs economy and building speed. Loyalty drifts with autonomy, traits and how the ${esc(t1)} is doing; a disloyal governor’s traits count half. Some edicts name a ${esc(t1)} and its governor, and can sack them, test their loyalty or change their autonomy. A few edicts are about the titles themselves: abolishing them, restoring them, or granting one for life.</p>
   <p><b>Running many of them.</b> The ${esc(T2)} page starts with what needs you, each with its fix. Tick several in the list to change their autonomy, aim or title together, give each an aim to sort its candidates by, and let Fill them appoint the best fit for every empty seat. Rules for new ${esc(t2)} set how each new one starts. Whatever costs loyalty says so before it happens, and Undo takes your changes back.</p>
@@ -295,14 +295,14 @@ document.addEventListener('submit',e=>{const f=e.target;if(!f)return;if(f.datase
      cleared. A count that does not fit is tried with one and two fewer (the panel says how many fit).
    - Borders follow the land: a step into hills or mountains, over a river or across a strait costs more
      (prvSgGraph), so lines bend along ranges, rivers and coasts. The record keeps only seats, so a plan's borders are
-     saved as hand-moved hexes (P.x) wherever they differ from the nearest seat. A plan needing more than PRV_MAXX of
+     saved as hand-moved hexes (P.x) wherever they differ from the nearest seat. A plan needing more than PRV_SG_X of
      them is drawn plainer: first without the evening out, then by the nearest seat alone (plan.plain says which).
    - Try another draws again with a new seed: other cities, hosts and seats among the near-best.
    Every plan passes prvCheck before it is offered.
    Growing (idea 21): n.prm {s,t} (the private half: src/shim.js NX_KEYS) keeps the most divisions the land has ever had
    room for (s) and when that last grew (t). The bell tells of a new step once, for PRV_SG_AGE, while there is still room;
    the first step a record meets (provinces just switched on, or this build's first save) is kept without a word. */
-const PRV_SG_ISLE=6,PRV_SG_AGE=14*DAY,PRV_SG_IT=24,PRV_SG_BAL=0.04;
+const PRV_SG_X=400,PRV_SG_ISLE=6,PRV_SG_AGE=14*DAY,PRV_SG_IT=24,PRV_SG_BAL=0.04;
 const PRV_SG_BY=[['land','Land'],['people','People'],['cities','Cities']],PRV_SG_MODE=[['add','Add to my map'],['redraw','Redraw everything']];
 /* the cost of a step between two adjacent hexes of the nation: hills and mountains, and a river between them, cost more */
 function prvSgCost(a,b,R){
@@ -389,12 +389,13 @@ function prvSgBalance(C,seeds,mv,bal){
   return best;
 }
 /* the plan's record: give every cell the id it should have, as a hand-moved hex wherever the nearest seat would put it
-   elsewhere (keep: the hand-moved hexes kept from before). False when more than PRV_MAXX would be needed */
+   elsewhere (keep: the hand-moved hexes kept from before). False when the record would hold more than PRV_SG_X, which
+   leaves room to move borders by hand afterwards (PRV_MAXX) */
 function prvSgFix(C,P2,want,keep){
   P2.x=Object.assign({},keep||{});const D=prvNatWith(C.T,C.i,P2);
-  C.G.cells.forEach((c,k)=>{const w=want[k];if(!(w>0))return;const p=prvOfCell(D,c);if(!p||p.id===w||p.src.includes(c))return;const q=D.byId.get(w);if(!q||q.dorm)return;P2.x[c]=w;});
+  C.G.cells.forEach((c,k)=>{const w=want[k];if(!(w>0))return;const p=prvOfCell(D,c);if(!p||p.id===w||c===p.seat||p.src.includes(c))return;const q=D.byId.get(w);if(!q||q.dorm)return;P2.x[c]=w;});
   for(const key of Object.keys(P2.x)){const c=+key,k=C.G.ix.get(c);if(k===undefined||want[k]===P2.x[key])continue;if(keep&&keep[key]===P2.x[key])continue;delete P2.x[key];}
-  return Object.keys(P2.x).length<=PRV_MAXX;
+  return Object.keys(P2.x).length<=PRV_SG_X;
 }
 /* a name for a new division: from the city at its seat, if any */
 function prvSgName(C,P2,c){const ct=C.cities.find(x=>x.c===c);return prvNameIdea(C.n,c,P2,ct?ct.nm:'');}
@@ -436,7 +437,7 @@ function prvSgRedrawRec(C,seeds,lab,plain){
   const info={kept:[],added:[],ended:[],hand:Object.keys(P.x||{}).length,old:act.reduce((s,p)=>s+prvOld(p),0)},ids=new Array(m).fill(0);
   for(let a=0;a<act.length;a++){const p=act[a],q=P2.l.find(v=>v.id===p.id);if(!q)continue;
     if(!toR.has(a)){P2.l=P2.l.filter(v=>v.id!==p.id);info.ended.push({id:p.id,nm:p.nm,g:q.g&&!q.g.ac?q.g.nm:''});continue;}
-    const r=toR.get(a),c=G.cells[seeds[r][0]];info.kept.push({id:p.id,nm:p.nm,moved:q.s!==c});q.s=c;delete q.m;ids[r]=q.id;}
+    const r=toR.get(a),c=G.cells[seeds[r][0]];info.kept.push({id:p.id,nm:p.nm,moved:q.s!==c});q.s=c;delete q.m;delete q.sm;ids[r]=q.id;}
   const now=Date.now();
   for(let r=0;r<m;r++){if(ids[r])continue;const c=G.cells[seeds[r][0]],q=prvNew(n,P2,c,prvSgName(C,P2,c),now);P2.l.push(q);ids[r]=q.id;info.added.push({id:q.id,nm:q.nm,c,g:q.g?q.g.nm:''});}
   if(P2.l.length>PRV_MAXL)return null;
@@ -454,15 +455,14 @@ function prvSgAdd(C,k,rand){
       const order=live.filter(p=>!p.cap).sort((a,b)=>wt(a)-wt(b)||a.id-b.id);if(rand&&order.length>1&&rand()<0.35){const x=order[0];order[0]=order[1];order[1]=x;}
       let done=false;
       for(const b of order){const nbs=live.filter(a=>a!==b&&prvCanJoin(T,i,a,b)).sort((x,y)=>wt(x)-wt(y)||x.id-y.id);
-        for(const a of nbs){const A=P2.l.find(v=>v.id===a.id),m=(A.m||[]).concat(b.src.map((c,j)=>[c,b.srcK[j]]));if(m.length>PRV_MAXM)continue;
-          if(m.length)A.m=m;for(const key of Object.keys(P2.x||{}))if(P2.x[key]===b.id)P2.x[key]=a.id;const B=P2.l.find(v=>v.id===b.id);
+        for(const a of nbs){const A=P2.l.find(v=>v.id===a.id);if(!prvTakeIn(P2,A,a,b))continue;const B=P2.l.find(v=>v.id===b.id);
           P2.l=P2.l.filter(v=>v.id!==b.id);info.merged.push({id:b.id,nm:b.nm,into:a.nm,intoId:a.id,g:B&&B.g&&!B.g.ac?B.g.nm:''});info.kept=info.kept.filter(x=>x.id!==b.id);done=true;break;}
         if(done)break;}
       if(!done)break;cur=prvNatWith(T,i,P2);
     }
     return {P:P2,info};
   }
-  const regs=act.map(p=>({id:p.id,src:p.src.map(c=>G.ix.get(c)).filter(v=>v!==undefined),nm:p.nm})),lab=new Int32Array(G.cells.length).fill(-1);
+  const regs=act.map(p=>({id:p.id,src:[...new Set([p.seat,...p.src])].map(c=>G.ix.get(c)).filter(v=>v!==undefined),nm:p.nm})),lab=new Int32Array(G.cells.length).fill(-1);
   G.cells.forEach((c,q)=>{const p=prvOfCell(N,c);lab[q]=p?act.indexOf(p):-1;});
   const srcAll=()=>new Set(regs.flatMap(r=>r.src));
   for(let t=act.length;t<k&&P2.l.length+(regs.length-act.length)<PRV_MAXL;t++){
@@ -570,7 +570,7 @@ function prvSgHTML(n,N){
     else for(const x of I.merged||[])lines.push(`${nm(x)} merges into ${esc(x.into)}${x.g?`; its ${esc(prvLow(prvLtOf(n,(n.prov.l||[]).find(v=>v.id===x.id))))}, ${esc(x.g)}, steps down`:''}.`);
     if(I.ended.length)lines.push(`${prvSgFew(I.ended.map(nm))} ${I.ended.length===1?'ends':'end'}${I.ended.some(x=>x.g)?`; ${prvSgFew(I.ended.filter(x=>x.g).map(x=>esc(x.g)))} ${I.ended.filter(x=>x.g).length===1?'steps':'step'} down`:''}.`);
     if(v.mode==='redraw'&&(I.hand||I.old))lines.push(`This clears ${[I.hand?(I.hand===1?'one hex':I.hand+' hexes')+' placed by hand or by an earlier plan':'',I.old?(I.old===1?'one old seat':I.old+' old seats'):''].filter(Boolean).join(' and ')}.`);
-    if(v.plain)lines.push(v.plain>=2?`Here the borders follow the nearest seat: following hills and rivers would need more than ${PRV_MAXX} hexes moved by hand.`:`The sizes are left uneven here: evening them out would need more than ${PRV_MAXX} hexes moved by hand.`);
+    if(v.plain)lines.push(v.plain>=2?`Here the borders follow the nearest seat: following hills and rivers would need more than ${PRV_SG_X} hexes moved by hand.`:`The sizes are left uneven here: evening them out would need more than ${PRV_SG_X} hexes moved by hand.`);
     const rl=I.added.length&&typeof prvpRuleWords==='function'?prvpRuleWords(n):[];if(rl.length)lines.push(`By your rules for new ${esc(t2)}: ${esc(rl.join(', '))}.`);
     try{const pk=Math.max(n.prpk||0,n.prov.l.length),gain=prvCredits({prpk:Math.max(pk,v.P.l.length),prov:{on:1,l:[]}})-prvCredits({prpk:pk,prov:{on:1,l:[]}});if(gain>0)lines.push(`${gain} land credits come with ${I.added.length===1?'it':'them'}.`);}catch(e){}
   }

@@ -20,7 +20,7 @@
   }
   function card(sc, L) {
     const busy = FRSC.busy, msg = FRSC.msg[sc.k], err = FRSC.err[sc.k];
-    const warNote = (sc.k === 'war' || sc.k === 'siege') && !warOk() ? `<p class="hint">Your nation can fight back once it has ${esc(fmtPop(warAt()))} people: until then it is at war, but cannot attack.</p>` : '';
+    const warNote = (sc.k === 'war' || sc.k === 'siege' || sc.k === 'basesiege') && !warOk() ? `<p class="hint">Your nation can fight back once it has ${esc(fmtPop(warAt()))} people: until then it is at war, but cannot attack.</p>` : '';
     return `<section class="section frs-card" data-frs="${esc(sc.k)}" aria-labelledby="frs-h-${sc.k}">
       <h2 class="h2" id="frs-h-${sc.k}">${esc(sc.n)}</h2><p class="hint">${esc(sc.d)}</p>${warNote}
       <div class="frs-row"><div class="field">${pick(sc, L)}</div>${sc.kinds ? `<div class="field">${kinds()}</div>` : ''}</div>
