@@ -54,7 +54,7 @@ test('the army commit worked out is sent as it is; one that cannot be worked out
 
 test('loading still drops apw, and nothing else sends the nation', () => {
   assert.match(src, /FWD_NEVER=new Set\(\[[^\]]*'apw'\]\)/);
-  assert.equal(src.split("ref.set(sent)").length, 2, 'one place sends the nation');
+  assert.equal(src.split("ref.set(popFresh(sent,Date.now()))").length, 2, 'one place sends the nation');
 });
 
 test('the server keeps the army on record when a save declares none, within the population’s bound', () => {

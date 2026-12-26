@@ -126,6 +126,28 @@ export function heldPop(pop, saved, at, now) {
   if (!(pop > grown(saved, at, now) + 1e-4) || pop > grown(saved, at, now + SKEW_MS) + 1e-4) return pop;
   return Math.max(saved, Math.floor(grown(saved, at, now) * 1e4) / 1e4);
 }
+/* The moment a save's population counts from, for the next save's allowance. A save can land long after its page worked
+   the population out (a computer asleep with the save on its way; seen on 25 Dec 2026, 11 hours and more).
+   Counted from when it landed, the next save, which brings all of those hours' growth, was refused as a forged jump,
+   and so was every save after it for nine hours: a young nation grows nearly as fast as the rules allow. So it counts
+   from the moment the page names (the record's popAt), and nobody gains by naming an old one: never from before the
+   moment the last save's counted from, never from before that one could have grown to this, and at most LATE_MS back.
+   saved, at: the last save's population and its moment. Kept beside the record as pf, only where it is not the save's
+   own time (serverSave); firestore.rules (grows) and a permit count from ts as ever. */
+export const LATE_MS = 3 * DAY, LATE_MIN = 60000;
+export function popFrom(pop, popAt, saved, at, now) {
+  if (!(popAt > 0) || !(at > 0) || popAt >= now || pop > grown(saved, at, now)) return now;
+  let from = Math.max(popAt, at, now - LATE_MS);
+  if (from >= now) return now;
+  if (pop > grown(saved, at, from)) {
+    let to = now;
+    for (let i = 0; i < 40 && to - from > 1; i++) { const mid = (from + to) / 2; if (pop > grown(saved, at, mid)) from = mid; else to = mid; }
+    from = to;
+  }
+  return Math.ceil(from);
+}
+/* that moment as a saved record says it: its ts, or its pf where that is earlier */
+export const countsFrom = (pf, ts) => pf > 0 && pf < ts ? Math.max(pf, ts - LATE_MS) : ts;
 const hwOf = s => { const h = s && s.exists ? s.get('hw') : null; return h && Number.isFinite(h.pop) && Number.isFinite(h.at) ? h : null; };
 /* a carry key as the server keeps it: never the key itself */
 export const carryHash = k => typeof k === 'string' && /^[0-9a-f]{32,64}$/.test(k) ? createHash('sha256').update('carry:' + k).digest('hex') : '';
@@ -357,15 +379,19 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
     console.error('anthem-rules', who.uid, x && x.message); if (before && before.anth) n.anth = before.anth; else delete n.anth;
     if (before && before.anthR) n.anthR = before.anthR; else delete n.anthR;
   }
-  let most = Infinity, pop = p.pop, carry = null;
+  /* from: the moment this population counts from (popFrom), for the server's own save alone: extra.at is the last
+     save's, and a permit's save is held by the rules, which know only ts */
+  let most = Infinity, pop = p.pop, carry = null, from = now;
   if (!e.saved.exists) {
     const c = await createCap(tx, db, who, e, p, d.from, carryHash(d.fk), now);
     if (p.pop > c.cap + 1e-4) refuse('population_limit', 'This nation is larger than a new record can start. Sign in to the account that held it.');
     carry = c.carry ? c : null;
+    if (extra) from = popFrom(pop, Number(n.popAt), FOUND_POP, Date.parse(who.generation) || 0, now);
   } else if (typeof e.saved.get('pop') === 'number' && e.saved.get('ts')?.toMillis) {
-    const sp = e.saved.get('pop'), st = e.saved.get('ts').toMillis();
+    const sp = e.saved.get('pop'), st = extra && extra.at || e.saved.get('ts').toMillis();
     most = grown(sp, st, now) + 1e-4;
     if (d.cap === 1) pop = heldPop(p.pop, sp, st, now);
+    if (extra) from = popFrom(pop, Number(n.popAt), sp, st, now);
   }
   /* the missions kept with other players (functions/embassy-rules.js): no further than their age by this clock allows, since
      they bring their hosts goods and a rank. A record these rules cannot read keeps the missions the saved one had */
@@ -391,7 +417,7 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
   if (nameRef) tx.set(nameRef, { u: who.uid, reg: p.reg, t: now });
   /* a guest's carry key (src/shim.js, carryKey), noted with its last save so only its own browser can carry it */
   const hw = hwOf(e.account), noted = Math.min(pop, most), ck = who.registered ? '' : carryHash(d.ck), k = ck || (hw && typeof hw.k === 'string' ? hw.k : '');
-  if (!hw || noted > hw.pop * HW_STEP || now - hw.at > HW_EVERY || hw.to || (ck && hw.k !== ck)) tx.set(db.doc('accountIdentity/' + who.uid), { hw: { pop: noted, at: now, ...(k ? { k } : {}) } }, { mergeFields: ['hw'] });
+  if (!hw || noted > hw.pop * HW_STEP || now - hw.at > HW_EVERY || hw.to || (ck && hw.k !== ck)) tx.set(db.doc('accountIdentity/' + who.uid), { hw: { pop: noted, at: from, ...(k ? { k } : {}) } }, { mergeFields: ['hw'] });
   /* letters a game from before letters were private left in the shared record (dm, now in the own half: src/shim.js):
      when the record is first saved without them, those to players become letters/ documents, so their readers
      keep them. The same id as the game's own, so a save tried again writes them again, not twice. A save may only
@@ -402,7 +428,7 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
     if (m && !m.i && isId(m.w) && m.w !== who.uid && !npcIds.has(m.w) && !/^(npc|office)-/.test(m.w) && typeof m.x === 'string' && m.x.trim() && Number.isSafeInteger(m.t) && m.t > 0)
       tx.set(db.doc('letters/' + who.uid + '~' + m.w + '~' + m.t), { by: who.uid, to: m.w, x: m.x.slice(0, 500), t: m.t, ts: FieldValue.serverTimestamp(), exp: Timestamp.fromMillis(now + 365 * DAY) });
   const result = { j: JSON.stringify(n), reg: p.reg, name: p.name, pop, army: p.army, cl: p.cl, updatedAt: p.updatedAt, rev: follows + 1 };
-  return { e, extra, before, result, sk: raceKeys(n, before), spKept, cqKept, xmKept, rsKept, bqKept, founded, pvp, most, now, room, caBare };
+  return { e, extra, before, result, sk: raceKeys(n, before), spKept, cqKept, xmKept, rsKept, bqKept, founded, pvp, most, now, from, room, caBare };
 }
 
 /* ── the save in one trip (src/shim.js, saveNation) ──
@@ -503,7 +529,7 @@ export async function serverSave(db, whoP, uid, d, ctx = {}) {
          the page reloads for the new build (src/shim.js, newerMap) */
       if (saved.exists && (mv || 5) < (saved.get('mv') || 0)) refuse('newer_map', 'Your nation was saved by a newer version of Edictum.');
       /* half: the private half before and after, when this save brings a new one (its military spy missions, #853) */
-      return { rev: sid && saved.exists && have === d.rev + 1 && saved.get('permit') === sid ? have : d.rev, ...(xs.t !== undefined && x.exists ? { half: { was: x.get('j'), now: xs.t } } : {}) };
+      return { rev: sid && saved.exists && have === d.rev + 1 && saved.get('permit') === sid ? have : d.rev, at: countsFrom(Number(saved.get('pf')), millisOf(saved.get('ts'))), ...(xs.t !== undefined && x.exists ? { half: { was: x.get('j'), now: xs.t } } : {}) };
     }, early);
     const { e, result, now } = s, saved = e.saved;
     bare = s.caBare;
@@ -522,6 +548,8 @@ export async function serverSave(db, whoP, uid, d, ctx = {}) {
     const doc = { v: zip ? 2 : 1, ...(zip ? { z } : { j: result.j }), reg: p.reg, name: p.name, updatedAt: p.updatedAt, ts, pop: result.pop, army, cl: p.cl, rev: result.rev,
       permit: sid || 'sv-' + db.collection('nations').doc().id };
     if (mv) doc.mv = mv;
+    /* a population worked out well before this save landed: the next save's allowance counts from then (popFrom) */
+    if (now - s.from > LATE_MIN) doc.pf = s.from;
     /* which save of each private half this record goes with (the half's t, 0 for none): a page reads its own three
        documents at once outside a transaction and keeps them only when these agree (src/shim.js ownRead) */
     const xNew = xs.t !== undefined && xNow !== xs.t, oNew = os.t !== undefined && oNow !== os.t;

@@ -174,6 +174,26 @@ test('the population grows no faster than the rules allow; army and land stay wi
   assert.ok(headlineOk(5, 1, 0) && !headlineOk(5, 1e6, 0) && !headlineOk(-1, 0, 0) && !headlineOk(5, 1, 1.5));
 });
 
+/* 25 Dec 2026: a save that landed 11 hours after its population was worked out, then every save refused */
+test('a save landing hours late lets the growth of those hours in at the next one, and nothing more', async () => {
+  const p = await guest(), H = 3600000, back = h => db.doc('nations/' + p.uid).update({ ts: new Date(Date.now() - h * H) });
+  assert.equal((await civic(p, saveOf(p, { pop: 16.6, popAt: Date.now() }))).rev, 1);
+  assert.equal((await get('nations/' + p.uid)).get('pf'), undefined, 'an ordinary save keeps no moment of its own');
+  await back(12);
+  const popAt = Date.now() - 11 * H;
+  assert.equal((await civic(p, saveOf(p, { pop: 16.78, popAt }, { rev: 1 }))).rev, 2);
+  const late = await get('nations/' + p.uid);
+  assert.equal(late.get('pf'), popAt); assert.equal(late.get('pop'), 16.78); assert.ok(Date.now() - late.get('ts').toMillis() < 60000);
+  await sleep(1100);
+  await rejects(civic(p, saveOf(p, { pop: 24, popAt: Date.now() }, { rev: 2 })), 'permission-denied');
+  await rejects(civic(p, saveOf(p, { pop: 24, popAt: Date.now() - 48 * H }, { rev: 2 })), 'permission-denied');
+  assert.equal((await civic(p, saveOf(p, { pop: 18.69, popAt: Date.now() }, { rev: 2 }))).rev, 3);
+  const n = await get('nations/' + p.uid);
+  assert.equal(n.get('pop'), 18.69); assert.equal(n.get('pf'), undefined, 'counted from itself again'); assert.equal((await get('summaries/' + p.uid)).get('pop'), 18.69);
+  await sleep(1100);
+  await rejects(civic(p, saveOf(p, { pop: 20.5, popAt: Date.now() - 11 * H }, { rev: 3 })), 'permission-denied');
+});
+
 test('race stamps: only the claims and finds this save carries first', async () => {
   const p = await guest();
   await civic(p, saveOf(p, { claims: [{ c: 11, t: 1 }] }, { rk: ['c11', 'c99', 'x1'] }));

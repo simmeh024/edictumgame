@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { heldPop, SKEW_MS } from '../functions/civic.js';
+import { heldPop, SKEW_MS, popFrom, countsFrom, LATE_MS } from '../functions/civic.js';
 import { gameSource } from '../game/source.mjs';
 
 const DAY = 864e5, MIN = 60000;
@@ -71,6 +71,72 @@ test('the 13 Nov saves, replayed: with popFresh and heldPop the headline matches
   assert.equal(heldPop(sent.pop, 5.8622, lastTs, lateTs), sent.pop);
   const next = G.popNow(sent, nextAt);
   assert.equal(heldPop(next, sent.pop, lateTs, nextAt), next);
+});
+
+/* ── a save that lands long after its page worked the population out (25 Dec 2026) ── */
+const HOUR = 60 * MIN, limit = (pop, at, t) => rules(pop, at, t) - 0.0001;
+/* A young nation seen live: saved at 03:32, a decision at 04:21 whose save landed at 15:45:10, the next save 8 seconds later. Its growth as
+   its record has it (pk, pr): 18.69 million by then */
+const YOUNG = { p0: 16.6065, t0: Date.UTC(2026, 11, 25, 3, 32, 0, 780), pop: 16.7816, popAt: Date.UTC(2026, 11, 25, 4, 21, 52, 827), ts: Date.UTC(2026, 11, 25, 15, 45, 10, 747), pk: 3173.59, pr: 0.2282 };
+const youngAt = t => G.popNow({ pop: YOUNG.pop, popAt: YOUNG.popAt, pk: YOUNG.pk, pr: YOUNG.pr, mig: null }, t);
+
+test('a late save, replayed: counted from when it landed the next saves are refused for hours, counted from its population’s moment they land', () => {
+  const next = YOUNG.ts + 8000, pop = youngAt(next);
+  assert.ok(Math.abs(pop - 18.69) < 0.02, String(pop));
+  /* before: beyond an hour's allowance, so sent as it is and refused (serverSave: result.pop > most), for over nine hours */
+  for (const h of [0, 3, 6, 9]) { const t = next + h * HOUR, p = youngAt(t); assert.ok(heldPop(p, YOUNG.pop, YOUNG.ts, t) > limit(YOUNG.pop, YOUNG.ts, t), h + ' h later'); }
+  /* now: the save names its population's moment, which the record keeps, and nothing is held or refused */
+  const from = popFrom(YOUNG.pop, YOUNG.popAt, YOUNG.p0, YOUNG.t0, YOUNG.ts);
+  assert.equal(from, YOUNG.popAt);
+  const at = countsFrom(from, YOUNG.ts);
+  assert.equal(at, YOUNG.popAt);
+  assert.ok(pop <= limit(YOUNG.pop, at, next)); assert.equal(heldPop(pop, YOUNG.pop, at, next), pop);
+  /* and that save, worked out as it went, counts from itself again */
+  assert.equal(countsFrom(popFrom(pop, next, YOUNG.pop, at, next), next), next);
+});
+
+test('popFrom: never before the last save’s moment, nor before that population could have grown to this one', () => {
+  const at = T0, now = T0 + 10 * HOUR;
+  assert.equal(popFrom(10, at - 5 * HOUR, 10, at, now), at, 'an older moment than the last save’s is that one');
+  /* the most ten hours allow, said to be from nine hours ago: it counts from now all the same */
+  const top = limit(10, at, now);
+  assert.ok(now - popFrom(top - 1e-9, at + HOUR, 10, at, now) < 100);
+  /* what four hours allow, said to be from the last save's moment: from four hours on, to the second */
+  const f = popFrom(limit(10, at, at + 4 * HOUR), at, 10, at, now);
+  assert.ok(Math.abs(f - (at + 4 * HOUR)) < 1000, String(f - at));
+  assert.ok(limit(10, at, f) >= limit(10, at, at + 4 * HOUR) - 1e-9);
+});
+
+test('popFrom: this moment for a save with no time of its own, one from the future, or a population past the limit', () => {
+  const at = T0, now = T0 + 10 * HOUR;
+  for (const t of [NaN, 0, -5, undefined, now, now + HOUR]) assert.equal(popFrom(10, t, 10, at, now), now, String(t));
+  assert.equal(popFrom(900, at + HOUR, 10, at, now), now);
+  assert.equal(popFrom(10, at + HOUR, 10, 0, now), now, 'a last save without a time');
+  assert.equal(popFrom(10, at + HOUR, 10, now, now), now);
+});
+
+test('at most three days back, by the save and by the record', () => {
+  const at = T0, now = T0 + 20 * DAY;
+  assert.equal(popFrom(10, at, 10, at, now), now - LATE_MS); assert.equal(LATE_MS, 3 * DAY);
+  assert.equal(countsFrom(at, now), now - LATE_MS);
+  assert.equal(countsFrom(now - HOUR, now), now - HOUR);
+  for (const pf of [NaN, 0, undefined, now, now + HOUR]) assert.equal(countsFrom(Number(pf), now), now, String(pf));
+});
+
+/* saves compound (each starts from the last), so the most the rules ever let a nation reach is what saving without a pause
+   would: the curve p' = ln(1.35) p + 3 a day */
+test('naming old moments wins nothing: a page that does it at every save never passes what saving without a pause always allowed', () => {
+  const L = Math.log(1.35), ever = d => (10 + 3 / L) * Math.exp(L * d) - 3 / L;
+  for (const [every, claim] of [[MIN, () => 1], [HOUR, t => t - 2 * HOUR], [7 * HOUR, t => t - 40 * DAY], [30 * HOUR, () => T0]]) {
+    let pop = 10, at = T0, ts = T0;
+    for (let i = 1; i <= 60; i++) {
+      const now = T0 + i * every, most = limit(pop, at, now);
+      assert.ok(most <= ever((now - T0) / DAY) * (1 + 1e-9), `${every / HOUR} h, save ${i}: ${most} of ${ever((now - T0) / DAY)}`);
+      const next = most - 1e-9, from = popFrom(next, claim(now), pop, at, now);
+      assert.ok(from >= at && from <= now);
+      pop = next; ts = now; at = countsFrom(now - from > MIN ? from : NaN, ts);
+    }
+  }
 });
 
 /* auditNation, with what it needs for a plain record */
