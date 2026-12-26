@@ -54,7 +54,7 @@ import { designsOf } from './ca-designs.js';
 import { publicBase } from './ca-base-levels.js';
 import { BASE_REG, BASE_KIND_COL, BASE_WORDS, BASE_CFG, baseName, baseSpotProblem, hexDistIn, madeLand, regionGrid, regionLand } from './ca-bases.js';
 import { MUSTER_KEYS, brigadesOf, musterCfg, musterOf } from './ca-muster.js';
-import { rdModsOf } from './ca-ready.js';
+import { rdModsOf } from './ca-ready-mods.js';
 import { rdMax } from './ca-ready-core.js';
 import { regionMs } from './forbidden.js';
 import { nationText } from './nationtext.js';

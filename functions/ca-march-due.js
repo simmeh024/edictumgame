@@ -40,16 +40,20 @@
        one it has handled;
      - what one handler changed, a later one sees (ctx.state, by march), so two changes in one run both count. */
 import { HttpsError } from 'firebase-functions/v2/https';
+import { Timestamp } from 'firebase-admin/firestore';
 import { forceRef, forcesRef, forcesSet } from './ca-forces.js';
 import { GROUND_MAX, groundChange, groundOwners, marchAgain, marchAt, marchHolds, marchHome, marchOwned, marchStopAt, marchSupply, MARCH_WHY } from './ca-march-core.js';
 import { armyNow, forcesLoad, lossesSeal } from './ca-strength.js';
 import { rfSlow } from './ca-refit-core.js';
 import { ledgerShare } from './ca-ledger.js';
 import { caCfgLoad } from './ca-config.js';
-import { BASE_COL, BATTLE_COL, DEF_REST, DUG_READ_MAX, FIGHT_LATER, defendersOf, dice, fightCfg, fightOut, gridOf, groundAt, guardUnits, holdRef, landStays, surprised, victory } from './ca-fight.js';
+import { BASE_COL, BATTLE_COL, DEF_REST, DUG_READ_MAX, FIGHT_LATER, SEA_SLOW, defendersOf, dice, fightCfg, fightOut, gridOf, groundAt, guardUnits, holdRef, landStays, surprised, victory } from './ca-fight.js';
 import { divAfter, healMs, refillMs, tollOf } from './ca-loss-core.js';
 import { deadAdd } from './ca-crew-core.js';
 import { bldEffects } from './ca-bld-core.js';
+import { rdFast, rdMax, rdNow, rdOf, rdStep } from './ca-ready-core.js';
+import { rdModsOf } from './ca-ready-mods.js';
+import { REPORT_DAYS, REPORT_KIND, reportOf } from './ca-report-core.js';
 import { refereeKey, sealConquest } from './referee-key.js';
 import { regionMs } from './forbidden.js';
 import { nationText } from './nationtext.js';
@@ -138,12 +142,23 @@ function putOff(tx, ev, m, ctx, at, why) {
 
 /* the part of a unit a division still owes from its last battle (#830: losses are whole units) */
 export const owed = (army, id) => (army && plain(army.div) && plain(army.div[id]) ? army.div[id].lc : undefined);
+/* the readiness points division D has at time `at`, of how many: {p, m}, or null while the numbers are not set (base: its
+   base; rec: its nation's saved record) */
+function pointsAt(vals, reg, D, base, rec, at) {
+  if (!plain(D)) return null;
+  const cur = rdOf(D), mods = rdModsOf(rec, at), m = rdMax(vals, cur.gr, mods);
+  return m === null ? null : { p: rdNow(cur, m, regionMs(reg, rdStep(vals, cur.gr, mods, rdFast(vals, base)) || 0), at).p, m };
+}
+/* a nation the game plays has nobody to tell */
+const plays = u => !u.startsWith('npc-');
 /* a battle's outcome, written down (#828 to #831): both sides' losses sealed, what it cost and taught the divisions that fought,
    the battle kept, and its casus belli and war told. An attack's at arrival, and the final storm of a siege (#832,
    functions/ca-siege-due.js). r: fightOut's; u, div, x: the attacker, its division and its march; ls: why the land stays the
-   other's when won ('' when it passes); hb: the attacking division's base; bases: the defender's; more: what else the battle's
-   document says. → {id, cost: what the attacker's page says of it} */
-export function fightKeep(tx, ctx, { u, foe, div, x, to, at, r, C, conf, FA, FD, hb, bases, mt, sea, out, su = 0, nd, where, ls = '', more = {} }) {
+   other's when won ('' when it passes); hb: the attacking division's base; bases: the defender's; mine, them: the two saved
+   records; bs: the name of the defender's base on the hex, if any; more: what else the battle's document says.
+   Each player's nation gets its own report of it too (#834, functions/ca-report-core.js): what the pop-up shows it.
+   → {id, cost: what the attacker's page says of it} */
+export function fightKeep(tx, ctx, { u, foe, div, x, to, at, r, C, conf, FA, FD, hb, bases, mt, sea, out, su = 0, nd, where, ls = '', mine = null, them = null, bs = '', more = {} }) {
   const who = r.who, dd = who && !who.hg ? who.div : '';
   const id = ctx.db.collection(BATTLE_COL).doc().id, seal = (n, Fx, lost) => {
     if (!lost.length) return [];
@@ -173,6 +188,13 @@ export function fightKeep(tx, ctx, { u, foe, div, x, to, at, r, C, conf, FA, FD,
     gp: r.gp, nd, p: r.p, roll: r.roll, win: r.win, sa: r.att, sd: r.def, g: where, sea: sea === true, mt: mt === true, cv: conf.v ?? null,
     ua: brief(r.units.att), ud: brief(r.units.def), lost: { a: la, d: ld }, men: { a: { k: ta.k, w: ta.w }, d: { k: td.k, w: td.w } }, xp: { a: r.xp.att, d: r.xp.def }, oa: out, od: !!(who && who.out), ...(su ? { su } : {}), ...(r.win ? { ls } : {}), ...more,
   });
+  /* what each side may know of it, in a document of its own */
+  const divOf = (F, d) => (d && F.army && plain(F.army.div) && plain(F.army.div[d]) ? F.army.div[d] : null), DA = divOf(FA, div), DD = divOf(FD, dd), num1 = D => (D && Number.isInteger(D.n) ? D.n : 0);
+  const B = { c: to, at, win: r.win, p: r.p, roll: r.roll, where, sea, ls, storm: !!more.fs, bs, terrain: r.terrain, tierBase: C.str.tierBase, slows: { sea: SEA_SLOW, out: 1 - C.cfg.supply },
+    a: { div, n: num1(DA), g: !!(DA && DA.g === true), hg: false, dug: false, out, units: r.units.att, lost: la, k: ta.k, w: ta.w, xg: r.xp.att, rd: pointsAt(C.vals, ctx.reg, DA, hb, mine, at), S: r.sides.att, designs: FA.designs },
+    d: { div: dd, n: num1(DD), g: !!(DD && DD.g === true), hg: !!(who && who.hg), dug: !!(who && who.dug), out: !!(who && who.out), units: r.units.def, lost: ld, k: td.k, w: td.w, xg: r.xp.def, rd: pointsAt(C.vals, ctx.reg, DD, bases.find(b => DD && b.id === DD.b), them, at), S: r.sides.def, designs: FD.designs } };
+  for (const [s, me, o] of [['a', u, foe], ['d', foe, u]])
+    if (plays(me)) forcesSet(tx, ctx.db, me, { reg: ctx.reg, parts: ctx.parts, kind: REPORT_KIND, id, data: { ...reportOf(s, o, B), exp: Timestamp.fromMillis(at + REPORT_DAYS * 86400000) }, now: ctx.now });
   /* the first battle of a casus belli between the two (functions/ca-casus-due.js, #840) */
   casusFought(tx, ctx, u, foe, id, at);
   /* and their war's score (functions/ca-war-due.js, #844): who won, and whether the land passed */
@@ -222,7 +244,7 @@ function fightAt(tx, ev, m, L, ctx, foe, H) {
     const field = !!(H && H.u === foe), land = field && H.ps === true ? foe : m.ow === true ? ev.u : m.fo;
     ls = land === ev.u ? 'own' : land !== foe ? (siege ? 'base' : 'field') : fort ? 'base' : landStays({ mine: F.mine, them: F.them, uid: ev.u, foe, to, cols, now: ctx.now });
   }
-  const { id, cost } = fightKeep(tx, ctx, { u: ev.u, foe, div: m.div, x: ev.x, to, at: ev.at, r, C, conf: F.conf, FA, FD, hb: F.hb, bases: F.bases, mt: F.mt, sea: m.sea, out, su, nd: cands.length, where, ls });
+  const { id, cost } = fightKeep(tx, ctx, { u: ev.u, foe, div: m.div, x: ev.x, to, at: ev.at, r, C, conf: F.conf, FA, FD, hb: F.hb, bases: F.bases, mt: F.mt, sea: m.sea, out, su, nd: cands.length, where, ls, mine: F.mine, them: F.them, bs: fort && fort.nm ? fort.nm : '' });
   if (r.win) {
     /* a siege the loser had there is over (#832): the winner drove it off the hex. Then every division of the loser on the hex
        turns home, the way it came */

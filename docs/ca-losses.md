@@ -91,7 +91,8 @@ On the Cities page, on a division's card:
   killed, and the experience gained.
 
 "Soldiers and manpower" says how many soldiers killed in battle are missing from the pool. The defender sees its units,
-wounded and experience change; its report of the battle comes with #834 and #835.
+wounded and experience change; its report of the battle is in
+[ca-battle-report.md](ca-battle-report.md).
 
 ## The balance simulation
 
@@ -126,4 +127,4 @@ Forbidden Reach until the switch.
 
 - The daily cap, battered units and long wars: #849. Destroyed divisions: #833. Sieges and mass battles in the
   simulation: #837. What a base that falls takes with it: [ca-sieges.md](ca-sieges.md).
-- The battle popup and "while you were away": #834, #835.
+- The battle pop-up: [ca-battle-report.md](ca-battle-report.md). "While you were away": #835.
