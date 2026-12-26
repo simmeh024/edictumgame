@@ -427,7 +427,7 @@ function capNote(){
   const n=S.nation;if(OBS||!n||!n.rsx||cellOf(n.loc)>=0)return false;
   /* never on top of another dialog (a guest's recovery code, say): it waits until that one is closed */
   clearTimeout(capNoteT);
-  if([...document.querySelectorAll('dialog[open]')].some(d=>d.id!=='cap-lift')){capNoteT=setTimeout(capNote,1000);return false;}
+  if(admHere()||[...document.querySelectorAll('dialog[open]')].some(d=>d.id!=='cap-lift')){capNoteT=setTimeout(capNote,1000);return false;}
   try{localStorage.setItem(CPL_SEEN,String(n.rsx.t));}catch(e){}
   let d=document.getElementById('cap-lift');if(d)d.remove();
   d=document.createElement('dialog');if(typeof d.showModal!=='function')return false;

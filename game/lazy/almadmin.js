@@ -58,7 +58,7 @@
     const L = A.list.slice().sort((p, q) => p.at - q.at);
     const add = A.ed ? '' : `<p><button type="button" class="btn" data-act="aad-new"${L.length >= MAX ? ' disabled' : ''}>Add a date</button> <span class="hint">${L.length} of ${MAX}</span></p>`;
     const table = L.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Kind</th><th>Date</th><th>When</th><th></th></tr></thead><tbody>${L.map(row).join('')}</tbody></table></div>`
-      : '<p class="hint">No dates yet. Players see only the game’s own dates.</p>';
+      : '<p class="hint" data-none="cal">No dates yet. Players see only the game’s own dates.</p>';
     return head + (A.err ? `<p class="err" role="alert">${esc(A.err)}</p>` : '') + add + form() + table;
   }
 

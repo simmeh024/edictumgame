@@ -276,7 +276,6 @@ function mtaView(){
   const A=MTR.adm,F=A.f,busy=!!A.busy;
   if(!A.apps&&!A.busy&&!A.err)setTimeout(()=>mtaLoad(false),0);
   const head=`<p class="eyebrow">Support</p><h1 class="display">Mentors</h1><p class="lede">Applications to become an Edictum Mentor, every mentor with their figures, and the Mentor of the Month. Accepting or declining needs a reason: the player gets it by letter. Ambassadors endorse or raise concerns on the Mentor Desk; those show here.</p>
-    <p class="adm-fresh"><span class="adm-dot"></span> ${A.busy?'Reading…':A.at?'Read '+esc(rel(A.at)):''} <button type="button" class="linkish small" data-mta="reload">Read again</button></p>
     ${A.err?`<p class="err" role="alert">${esc(A.err)}</p>`:''}${A.msg?`<p class="ok" role="status">${esc(A.msg)}</p>`:''}`;
   if(!A.apps)return admShell('admin-mentors',head+(typeof admSkel==='function'?admSkel(4):''));
   const app=a=>{const u=esc(a.uid),f=F[a.uid]||'',en=Array.isArray(a.en)?a.en:[],age=Number.isFinite(a.age)?a.age:null;
@@ -296,7 +295,7 @@ function mtaView(){
       :`<div class="row"><button type="button" class="btn ghost small" data-mta="rm" data-uid="${u}">Remove…</button><button type="button" class="btn ghost small" data-act="admin-inspect" data-id="${u}">Open the player</button></div>`}</li>`;};
   const m=A.month&&A.month.uid?A.month:null;
   return admShell('admin-mentors',head+`
-    <h2 class="help-h3">Applications <span class="chip">${waiting.length}</span></h2>${waiting.length?`<ol class="adm-tri">${waiting.map(app).join('')}</ol>`:'<p class="hint">No applications waiting.</p>'}
+    <h2 class="help-h3">Applications <span class="chip">${waiting.length}</span></h2>${waiting.length?`<ol class="adm-tri">${waiting.map(app).join('')}</ol>`:'<p class="hint" data-none="tray">No applications waiting.</p>'}
     <h2 class="help-h3">Mentor of the Month</h2><p>${m?`${mentorPillOf(m.uid)} <b>${esc(m.nm||'')}</b>, for ${esc(mtrMonthW(m.m))}: ${m.th|0} thanks, ${m.s|0} solved.`:'Nobody yet. The first is chosen when a month ends, from the thanks players gave.'}</p>
     <h2 class="help-h3">Mentors <span class="chip">${A.list.length}</span></h2>${A.list.length?`<ol class="adm-tri">${A.list.map(ment).join('')}</ol>`:'<p class="hint">No mentors yet. Accept an application, or appoint one on a player’s page.</p>'}
     ${A.done.length?`<h2 class="help-h3">Decided lately</h2><ul class="adm-tri">${A.done.slice(0,30).map(a=>`<li><p class="adm-tri-h"><span class="chip ${a.st==='accepted'?'ok':''}">${esc(a.st==='accepted'?'Accepted':a.st==='withdrawn'?'Withdrawn':'Declined')}</span> <b>${esc(a.nm||'')}</b> <span class="adm-tri-age">${esc(rel(Number(a.dt)||Number(a.t)||0))}${a.dnm?' · by '+esc(a.dnm):''}</span></p>${a.reason?`<p class="hint">“${esc(a.reason)}”</p>`:''}</li>`).join('')}</ul>`:''}`);

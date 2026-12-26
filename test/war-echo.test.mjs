@@ -255,7 +255,7 @@ test('the admin Births tab: every ledger added up, the nations at war, a table a
   assert.deepEqual([S.war[at(sN - 2)], S.war[at(sN - 1)], S.war[at(sN)]], [0, 2, 1], 'a war still on counts up to now');
   const page = K('stBirths')({ bt: S });
   assert.match(page, /Births and the echo of war/); assert.match(page, /data-act="st-births-csv"/); assert.match(page, /<table class="tbl">/);
-  assert.match(K('stBirths')({}), /Count again/);
+  assert.match(K('stBirths')({}), /Refresh to see the births/);
 });
 
 test('its edicts go after every other edict, and their text is cached with the rest', () => {

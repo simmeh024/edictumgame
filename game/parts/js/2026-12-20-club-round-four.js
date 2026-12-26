@@ -129,7 +129,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('cr4l'))cr4LetterClose();});
 setInterval(()=>{try{
   if(document.getElementById('cr4l')||document.querySelector('.fgf-bg')||document.getElementById('m50')||document.getElementById('m100')||document.getElementById('m200')||SHOP.open||SHOP.wait
-    ||navigator.webdriver&&!window.EDICTUM_CR4||document.hidden||tabPassive||regBlocked()||S.moving||S.db&&!RCTRL.ready)return;
+    ||navigator.webdriver&&!window.EDICTUM_CR4||document.hidden||admHere()||tabPassive||regBlocked()||S.moving||S.db&&!RCTRL.ready)return;
   const t=shopNow();if(cr4FdEndDue(t))cr4LetterShow('fd');else if(cr4WbDue(t))cr4LetterShow('wb');}catch(e){}},3000);
 NORM_HOOKS.push((n,d)=>{if(d&&Number.isFinite(d.fde))n.fde=d.fde;if(d&&Number.isFinite(d.wbl))n.wbl=d.wbl;});
 /* the bell, the day before the founder's days end */

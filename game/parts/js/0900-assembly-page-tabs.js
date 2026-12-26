@@ -330,7 +330,7 @@ function rgcNamed(fresh,w){
   const me=myId(),hit=fresh.filter(m=>!m.sys&&(rgcNames(m.x)||m.mn&&m.mn[me]||m.r&&m.r.a===me));if(!hit.length||RGC.open&&!document.hidden&&rgcTab()===(w?(w===true?'world':w):'region'))return;
   const now=Date.now();if(now-RGC.toastAt<30000)return;RGC.toastAt=now;
   const m=hit[hit.length-1],where=w?(rgsOf(w)||RGW).tx().the:'the region chat';
-  toast(m.r&&m.r.a===me&&!(m.mn&&m.mn[me])?`${rgcName(m)} answered you in ${where}.`:`${rgcName(m)} mentioned ${S.nation.name} in ${where}.`);
+  toastNews(m.r&&m.r.a===me&&!(m.mn&&m.mn[me])?`${rgcName(m)} answered you in ${where}.`:`${rgcName(m)} mentioned ${S.nation.name} in ${where}.`);
 }
 /* the Chat button beside the bell; between drawings rgcBadge keeps its number */
 function rgcLabel(c){return 'Region chat'+(c?`, ${c} new`:'');}
@@ -1664,7 +1664,7 @@ const ACX={reg:'',kept:{},last:null,lbusy:false,lerr:'',lseq:0,list:[],ready:fal
 ADM_ICONS['admin-chat']=NAV_SVG('<path d="M4.5 5.8A2.3 2.3 0 0 1 6.8 3.5h10.4a2.3 2.3 0 0 1 2.3 2.3v7.4a2.3 2.3 0 0 1-2.3 2.3h-6.6l-4 3.4c-.5.4-1.1 0-1.1-.5v-2.9a2.3 2.3 0 0 1-1-1.9Z"/><path d="M8.3 8.4h7.4M8.3 11.4h4.6"/>');
 const rgcHours=h=>h===1?'an hour':h===24?'24 hours':h===168?'7 days':h===720?'30 days':h+' hours';
 function acxLine(d){const v=d.data()||{};return {hd:!!(v.hd&&typeof v.hd==='object'),id:d.id,a:String(v.a||''),nm:String(v.nm||'A nation').slice(0,80),rg:typeof v.rg==='string'?v.rg:'',x:String(v.x||'').slice(0,RGC_TEXT),t:Number(v.t)||0,st:v.st==='admin'||v.st==='mod'?v.st:'',tm:v.tm===true,wn:typeof v.wn==='string'?v.wn.slice(0,80):'',sys:v.sys==='found'?'found':v.sys==='all'&&v.tm===true?'all':v.sys==='wac'&&v.tm===true?'wac':v.sys==='ct'&&v.tm===true?'ct':v.sys==='mile'&&v.tm===true?'mile':v.sys==='pp'&&v.tm===true?'pp':'',im:rgcImOf(v.im)};}
-/* the newest line of every region: one small query a region, when the page opens and on Fetch again */
+/* the newest line of every region: one small query a region, when the page opens and on Refresh */
 async function acxRegsLoad(){
   if(!S.db)return;const n=++ACX.lseq;ACX.lbusy=true;ACX.lerr='';
   let last=null,err='';
@@ -1758,7 +1758,7 @@ function acxView(){
   if(!ACX.mutes&&!ACX.mbusy&&!ACX.merr)acxMutesLoad();
   setTimeout(acxListen,0);
   const R=acxShared(ACX.reg)||REG_BY_ID[ACX.reg];
-  const regs=`<section class="acx-side" aria-label="Regions"><div class="acx-sh"><h2 class="h3">Regions</h2><button type="button" class="btn ghost small" data-act="acx-reload"${ACX.lbusy?' disabled':''}>${ACX.lbusy?'Fetching…':'Fetch again'}</button></div>
+  const regs=`<section class="acx-side" aria-label="Regions"><div class="acx-sh"><h2 class="h3">Regions</h2></div>
     ${ACX.lerr?`<p class="err">${esc(ACX.lerr)}</p>`:''}<ul class="acx-regs" id="acx-regs">${acxRegsHTML()}</ul></section>`;
   const chat=`<section class="acx-chat" aria-labelledby="acx-ch"><h2 class="h3" id="acx-ch">${R?esc(R.name):'No region chosen'}</h2>
     <ol class="acx-log" id="acx-log" data-stick="acx:${esc(ACX.reg)}">${acxLogHTML()}</ol>${ACX.mute?acxMuteHTML():''}
@@ -1861,11 +1861,10 @@ function agnAct(r){
 function agnView(){
   const days=AGN.d?AGN.d.days:8;
   const head=`<p class="eyebrow">Admin portal</p><h1 class="display">Recently dissolved</h1>
-    <p class="lede">Nations whose players dissolved them, started over, left them behind by switching to another account, or deleted them with their account, in the last ${days} days, newest first. Each keeps a copy of its last save for ${days} days, except a nation deleted with its account: its player asked for all of it to go, so only its name, region and population are listed, and it cannot be restored (the copies of an account's other nations go with it too). <b>Restore</b> puts it back for its player exactly as it was saved, if the account still exists, holds no nation now, and no nation of the region has taken its land or its name since. An alliance it left is not rejoined. Every restore goes in the audit log.</p>
-    <div class="row"><button type="button" class="btn ghost small" data-act="agn-reload"${AGN.busy?' disabled':''}>${AGN.busy?'Fetching…':'Fetch again'}</button>${AGN.d?`<span class="hint">Checked ${esc(adminTime(AGN.d.at))}</span>`:''}</div>`;
+    <p class="lede">Nations whose players dissolved them, started over, left them behind by switching to another account, or deleted them with their account, in the last ${days} days, newest first. Each keeps a copy of its last save for ${days} days, except a nation deleted with its account: its player asked for all of it to go, so only its name, region and population are listed, and it cannot be restored (the copies of an account's other nations go with it too). <b>Restore</b> puts it back for its player exactly as it was saved, if the account still exists, holds no nation now, and no nation of the region has taken its land or its name since. An alliance it left is not rejoined. Every restore goes in the audit log.</p>`;
   if(!AGN.d&&!AGN.busy&&!AGN.err)setTimeout(agnLoad,0);
   const rows=AGN.d?AGN.d.rows:[];
-  const body=AGN.err?`<p class="err" role="alert">${esc(AGN.err)}</p>`:!AGN.d?'<p class="hint">Fetching the list…</p>':!rows.length?`<p class="hint">No nation was dissolved in the last ${days} days.</p>`
+  const body=AGN.err?`<p class="err" role="alert">${esc(AGN.err)}</p>`:!AGN.d?'<p class="hint">Fetching the list…</p>':!rows.length?`<p class="hint" data-none="flag">No nation was dissolved in the last ${days} days.</p>`
     :`<div class="tbl-wrap"><table class="tbl agn-t"><thead><tr><th>When</th><th>Nation</th><th>How</th><th>Population</th><th>Account</th><th>Now</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${rows.map(r=>`<tr data-id="${esc(r.id)}">
       <td>${esc(adminTime(r.at))}</td>
       <td><b class="agn-nm">${esc(r.name||'Unnamed')}</b><br><span class="hint">${esc(r.reg?regName(r.reg):'')}${r.founded?' · founded '+esc(new Date(r.founded).toLocaleString()):''}</span></td>
@@ -1898,7 +1897,7 @@ go=(f=>function(v){if(v==='admin-gone'&&S.view!=='admin-gone')Object.assign(AGN,
    the chosen window (7 or 30 days) the writers, readers, conversations, group letters, formal notes and attachments,
    letters by region, the busiest writers and the nations that get the most, the letter reports waiting and the blocks.
    Never a letter's words, and no pairs of correspondents: who a player writes to is on their page (Inspect › Letters),
-   behind a reason the audit log keeps. Each window is fetched once and kept until Fetch again. */
+   behind a reason the audit log keeps. Each window is fetched once and kept until Refresh. */
 const ALS={d:{},days:7,busy:false,err:''};
 const ALS_REASON={name:'Name or flag',content:'Offensive',harassment:'Harassment',spam:'Spam',cheating:'Cheating',other:'Something else'};
 ADM_ICONS['admin-letters']=NAV_SVG('<rect x="3.5" y="5.5" width="17" height="13" rx="1.6"/><path d="m4.2 7 7.8 6 7.8-6"/>');
@@ -1914,8 +1913,7 @@ function alsView(){
   const sec=(t,hint,body)=>`<section class="adst-sec"><h2 class="h2">${t}</h2>${hint?`<p class="hint">${hint}</p>`:''}${body}</section>`;
   const head=`<p class="eyebrow">Admin portal</p><h1 class="display">Letter statistics</h1>
     <p class="lede">How players use the Messages page, in counts. No letter’s words are read here, and no pairs of correspondents are listed: who a player writes to is on their page (Inspect, then Letters), behind a reason the audit log keeps.</p>
-    <div class="row als-bar"><div class="dm-filters" role="group" aria-label="Window">${[7,30].map(n=>`<button type="button" class="chip-btn${ALS.days===n?' on':''}" data-act="als-days" data-v="${n}" aria-pressed="${ALS.days===n}">Last ${n} days</button>`).join('')}</div>
-      <button type="button" class="btn ghost small" data-act="als-reload"${ALS.busy?' disabled':''}>${ALS.busy?'Counting…':'Fetch again'}</button>${d?`<span class="hint">Counted ${esc(adminTime(d.at))}</span>`:''}</div>`;
+    <div class="row als-bar"><div class="dm-filters" role="group" aria-label="Window">${[7,30].map(n=>`<button type="button" class="chip-btn${ALS.days===n?' on':''}" data-act="als-days" data-v="${n}" aria-pressed="${ALS.days===n}">Last ${n} days</button>`).join('')}</div></div>`;
   if(ALS.err)return admShell('admin-letters',head+`<p class="err" role="alert">${esc(ALS.err)}</p>`);
   if(!d)return admShell('admin-letters',head+'<p class="hint">Counting the letters…</p>');
   const W=d.window,win=`the last ${d.days} days`,who=r=>`<b>${esc(r.name||'A nation no longer in the game')}</b>${r.reg?`<br><span class="hint">${esc(regName(r.reg))}</span>`:''}`;

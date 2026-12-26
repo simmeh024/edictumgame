@@ -627,7 +627,7 @@ function ctaView(){
   if(!CTA.d&&!CTA.busy&&!CTA.err)setTimeout(ctaLoad,0);
   const d=CTA.d,cur=ctCur(),eds=[];for(let e=cur+1;e>=Math.max(1,cur-8);e--)eds.push(e);
   const bar=`<div class="row fca-bar"><div class="field"><label for="cta-ed">Edition</label><select class="input" id="cta-ed">${eds.map(e=>`<option value="${e}"${(CTA.e||cur)===e?' selected':''}>${esc(ctTitle(e,ctInfo(e),(ctInfo(e)||{}).c))}</option>`).join('')}</select></div>
-    <button type="button" class="btn ghost" data-act="cta-refresh"${CTA.busy?' disabled':''}>${CTA.busy?'Loading…':'Refresh'}</button><button type="button" class="btn ghost" data-act="cta-run"${CTA.busy?' disabled':''}>Run what is due</button></div>`;
+    <button type="button" class="btn ghost" data-act="cta-run"${CTA.busy?' disabled':''}>Run what is due</button></div>`;
   if(CTA.err)return admShell('admin-certamen',head+bar+`<div class="info">${esc(CTA.err)}</div>`);
   if(!d)return admShell('admin-certamen',head+bar+'<p class="hint">Loading Certamen…</p>');
   const open=d.phase==='entries'||d.phase==='voting',cat=(d.sum&&d.sum.c)||(d.where&&d.where.c)||'',repE=new Set(d.reports.map(r=>r.eid));

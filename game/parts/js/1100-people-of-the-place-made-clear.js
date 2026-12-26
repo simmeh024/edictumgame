@@ -981,7 +981,7 @@ function fuaNew(){try{return FUA.n&&FUA.n.new||0;}catch(e){return 0;}}
 function fuaLoad(more){
   if(FUA.busy)return;FUA.busy=true;FUA.err='';const f=FUA.f,serial=++FUA.serial;
   adminRequest({op:'flagUps',f,...(more&&FUA.more?{after:FUA.more}:{})}).then(r=>{FUA.busy=false;if(serial!==FUA.serial||f!==FUA.f)return;
-    const rows=Array.isArray(r&&r.rows)?r.rows:[];FUA.list=more&&FUA.list?FUA.list.concat(rows.filter(x=>!FUA.list.some(y=>y.id===x.id))):rows;FUA.more=r&&r.more||'';FUA.n=r&&r.n||FUA.n;
+    if(!more)FUA.at=Date.now();const rows=Array.isArray(r&&r.rows)?r.rows:[];FUA.list=more&&FUA.list?FUA.list.concat(rows.filter(x=>!FUA.list.some(y=>y.id===x.id))):rows;FUA.more=r&&r.more||'';FUA.n=r&&r.n||FUA.n;
     if(ADM_VIEWS.includes(S.view))render();},
     e=>{FUA.busy=false;FUA.err=(e&&e.message)||'The uploads could not be loaded.';if(S.view==='admin-flagup')render();});
 }
@@ -1009,12 +1009,12 @@ function fuaView(){
   const L=FUA.list,N=Object.assign({new:0,seen:0,gone:0},FUA.n||{}),cnt=k=>k==='all'?N.new+N.seen+N.gone:N[k]||0;
   return admShell('admin-flagup',`
     <p class="eyebrow">Admin portal</p><h1 class="display">Flag uploads</h1>
-    <p class="lede">${portalRole()==='amb'?'Pictures players uploaded in the Flag Studio, newest first, as a moderator sees them. One that breaks the rules you pass to a moderator with a note; they mark it seen or take it off every flag. ':''}Pictures players uploaded in the Flag Studio, newest first. Each one flies on its nation’s flag as soon as it is saved: mark it seen once you have looked, or remove it if it breaks the rules, and it comes off every flag at once. <button type="button" class="linkish" data-act="fua-refresh"${FUA.busy?' disabled':''}>${FUA.busy?'Loading…':'Load again'}</button></p>
+    <p class="lede">${portalRole()==='amb'?'Pictures players uploaded in the Flag Studio, newest first, as a moderator sees them. One that breaks the rules you pass to a moderator with a note; they mark it seen or take it off every flag. ':''}Pictures players uploaded in the Flag Studio, newest first. Each one flies on its nation’s flag as soon as it is saved: mark it seen once you have looked, or remove it if it breaks the rules, and it comes off every flag at once.</p>
     <div class="fua-count" role="status"><span><b>${N.new}</b> new</span><span><b>${N.seen}</b> seen</span><span><b>${N.gone}</b> removed</span><span><b>${cnt('all')}</b> uploaded in all</span></div>
     ${FUA.err?`<p class="err" role="alert">${esc(FUA.err)}</p>`:''}${FUA.act?`<p class="hint" role="status">${esc(FUA.act)}</p>`:''}
     <div class="adme-cats" role="group" aria-label="Show">${Object.entries(FUA_F).map(([k,l])=>`<button type="button" class="btn ghost small" data-act="fua-f" data-f="${k}" aria-pressed="${FUA.f===k}">${l} <span class="chip">${cnt(k)}</span></button>`).join('')}
       ${FUA.f==='new'&&L&&L.length&&portalRole()!=='amb'?`<button type="button" class="btn small" data-act="fua-allseen">Mark all ${N.new} as seen</button>`:''}</div>
-    ${!L?(FUA.busy?admSkel(4):''):!L.length?`<p class="hint">${FUA.f==='new'?'No new uploads: every picture has been looked at.':'No uploads here.'}</p>`:`<ul class="fua-grid">${L.map(fuaCard).join('')}</ul>`}
+    ${!L?(FUA.busy?admSkel(4):''):!L.length?`<p class="hint" data-none="flag">${FUA.f==='new'?'No new uploads: every picture has been looked at.':'No uploads here.'}</p>`:`<ul class="fua-grid">${L.map(fuaCard).join('')}</ul>`}
     ${FUA.more?`<button type="button" class="btn ghost" data-act="fua-more"${FUA.busy?' disabled':''}>Show older uploads</button>`:''}`);
 }
 /* a row changed state: the list and the counts follow without another load (a row leaves the New list once seen) */

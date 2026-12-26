@@ -9,6 +9,7 @@ import { registered, banMarks, regionClosed } from './eligibility.js';
 import { nationText } from './nationtext.js';
 import { queueDetail } from './stats-queue.js';
 import { gather, summarize, nationRow, saveEngage, loadEngage, privHalf } from './stats.js';
+import { trend } from './trend.js';
 import { nationDetail } from './stats-acts.js';
 import { feed, SPANS, GROUP } from './feed.js';
 import { alertConfig, ALERT_DEFAULTS } from './alerts.js';
@@ -1088,6 +1089,8 @@ export const adminConsole = onCall({ region: 'europe-west1', maxInstances: 5, me
   if (d.op === 'impact') return impact(db, d);
   if (d.op === 'balance') return balance(db, d);
   if (d.op === 'stats') return stats(db, d);
+  // the lines on the Overview's cards: the last nights' figures (functions/trend.js)
+  if (d.op === 'trend') return trend(db);
   if (d.op === 'shopStats') return shopStats(db);
   if (d.op === 'ppHealth') return ppHealth(db);
   if (d.op === 'statsExport') return statsExport(db);

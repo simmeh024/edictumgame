@@ -19,7 +19,7 @@ or an email address if they like), and **Firestore** holds the shared world.
 | `src/stub.js` | A few lines put at the top of the page: `window.claude.use()`, which the game calls, waits until Firebase is ready. |
 | `src/shim.js`, `src/shim.css` | The Firebase layer behind `window.claude.use('db' / 'user')`: documents, queries, counts, batched nation saves and board posts (see Data). Also the account control. |
 | `src/favicon.svg`, `src/og.png`, `src/apple-touch-icon.png` | The seal icon and the picture shown when a link is shared (`src/og.html` is its source; `tools/make-images.mjs` redraws the PNGs). |
-| `build.py` | Builds `public/`: a small page, `/assets/game.<hash>.js`, independently cached story text in `/assets/content.<hash>.js`, every region's map baked by the game's own generators in a file of its own, `/assets/maps-<region>.<hash>.js`, with its biomes and iron deposits (`scripts/bake-maps.mjs`, checked hex for hex against them; a page loads only its own region's), the Firebase SDK bundled in `/assets/firebase.<hash>.js`, styles in `/assets/app.<hash>.css`, and fonts in `/assets/fonts/`. Their names change with their content, so code-only updates reuse the story download. `--no-minify` keeps an unsplit game for debugging. |
+| `build.py` | Builds `public/`: a small page, `/assets/game.<hash>.js` (and `/assets/game-test.<hash>.js`, the same with the browser tests' windows in it, which no player downloads), independently cached story text in `/assets/content.<hash>.js`, every region's map baked by the game's own generators in a file of its own, `/assets/maps-<region>.<hash>.js`, with its biomes and iron deposits (`scripts/bake-maps.mjs`, checked hex for hex against them; a page loads only its own region's), the Firebase SDK bundled in `/assets/firebase.<hash>.js`, styles in `/assets/app.<hash>.css`, and fonts in `/assets/fonts/`. Their names change with their content, so code-only updates reuse the story download. `--no-minify` keeps an unsplit game for debugging. |
 | `scripts/split-content.mjs` | Uses the pinned Acorn parser to extract literal text from story and region catalogs. Predicate functions keep their original lexical scope; no `eval()` or source-regex rewriting is used. |
 | `AGENTS.md`, `CLAUDE.md` | Notes for coding agents: deploying (the release train and how to deploy at once when asked), editing the game's parts, merging. `CLAUDE.md` imports `AGENTS.md`. |
 | `firestore.rules`, `firestore.indexes.json` | Who may read and write what. |
@@ -1405,6 +1405,15 @@ Diplomat, Politician, Explorer, Edicts only or Quiet) with the leaders of each; 
 events; and the lifetime tally's totals. The game caps the lists those times come from (60 log entries, 80
 rulings), so days further back count the busiest nations a little low; the nightly record keeps each day's
 counts (`act`) as they were just after it ended, and the chart uses them where it has them.
+
+Since 25 December 2026 the nightly record also keeps how the Overview's other figures stood (`std`: active players,
+nations in space, open reports, help queries, new bug reports; `functions/trend.js`). The lines on the Overview's cards are
+those nights, read with `adminConsole({op: 'trend'})`; a figure has a line from its second night on.
+
+A new portal page takes the shared look (`game/parts/js/2026-12-25-admin-look.js` and its styles): its refresh button is a
+row of `ADM_LOADS`, never a button of its own; a status label is `admLab(tone, words)`; a page with nothing to show marks
+its sentence, `<p class="hint" data-none="tray">`, and is given a drawing. A window that opens by itself in the game asks
+`admHere()` first, so it does not open over the portal.
 
 **Nations** lists every nation (500 at most, the most recently active first; one region's when a region is
 chosen) with its style, actions this week, latest action, population, cities, hexes, buildings, edicts decided

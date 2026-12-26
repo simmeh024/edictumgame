@@ -43,7 +43,7 @@ await A.selectOption('#role-preview', 'moderator');
 /* a moderator reads Statistics since 18 Dec 2026; the Shop stays an admin's */
 check('moderator preview shows its own menu and the read-only banner', await until(async () => /Moderator preview/.test(await text(A, '.adm-main')) && !!(await A.$('.adm-nav [data-v="admin-reports"]')) && !!(await A.$('.adm-nav [data-v="admin-stats"]')) && !(await A.$('.adm-nav [data-v="admin-shop"]'))));
 await A.selectOption('#role-preview', 'ambassador');
-check('ambassador preview loads its own region from the server', await until(async () => /Ambassador preview/.test(await text(A, '.adm-main')) && !!(await A.$('#role-preview-region')) && /Counted/.test(await text(A, '.adm-main')), 20000));
+check('ambassador preview loads its own region from the server', await until(async () => /Ambassador preview/.test(await text(A, '.adm-main')) && !!(await A.$('#role-preview-region')) && /Updated/.test(await text(A, '.adm-fresh')), 20000));
 await A.click('.adm-nav [data-v="amb-praise"]');
 check('ambassador actions are disabled in preview', await until(async () => !!(await A.$('[data-act="amb-commend"]:disabled'))));
 const options = await A.$$eval('#role-preview-region option', es => es.map(e => e.value));

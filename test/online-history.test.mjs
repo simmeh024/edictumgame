@@ -29,7 +29,7 @@ test('the cards as the owner asked: Nations and the Online card first in the fir
   assert.doesNotMatch(players, /k:'live'/);
   assert.match(part, /\$\{row\('players','Players',players\)\}\$\{row\('world','The world',world,' akc-g3'\)\}/, 'three cards in the middle row');
   assert.match(fnOf(part, 'aoCards'), /aoTrainLoad\(\);aohLoad\(\);/, 'the Overview asks for the last 24 hours');
-  assert.match(part, /if\(t\.closest\('\[data-act="admin-refresh"\]'\)&&S\.isOwner\)\{aoTrainLoad\(true\);aohLoad\(true\);return;\}/, 'and again on Count again');
+  assert.match(part, /if\(t\.closest\('\[data-act="admin-refresh"\]'\)&&S\.isOwner\)\{aoTrainLoad\(true\);aohLoad\(true\);return;\}/, 'and again on Refresh');
   assert.match(fnOf(part, 'aohLoad'), /adminRequest\(\{op:'onlineRange',from:now-DAY,to:now,pf:now-2\*DAY,pt:now-DAY\}\)/);
   /* the charts are a lazy page: only admins open them */
   assert.match(part, /LZ_API\.onlinehist=\(\)=>\(\{S,AOH,esc,adminRequest,aoDlg,zone:cagZone,zoneOffset:cagOffset,zoneName:z=>admTzName\(z\|\|admTzDevice\(\)\)\}\)/);

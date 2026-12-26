@@ -24,7 +24,7 @@ const built = spawnSync(PY, ['build.py'], { cwd: repo, stdio: ['ignore', 'ignore
 if (built.status !== 0) throw new Error('build.py failed');
 const lateFiles = readdirSync(assets).filter(f => /^(content|story-[a-z]+)\.[0-9a-f]+\.js$/.test(f));
 const late = lateFiles.map(f => readFileSync(path.join(assets, f), 'utf8'));
-check('an audit build with the edicts’ text and three stories after start', lateFiles.length === 4 && readdirSync(assets).some(f => /^game\.[0-9a-f]+\.js$/.test(f) && readFileSync(path.join(assets, f), 'utf8').includes('__edictumAudit')), lateFiles.join());
+check('an audit build with the edicts’ text and three stories after start', lateFiles.length === 4 && readdirSync(assets).some(f => /^game-test\.[0-9a-f]+\.js$/.test(f) && readFileSync(path.join(assets, f), 'utf8').includes('__edictumAudit')), lateFiles.join());
 
 const A = await player('late-found');
 await open(A); await found(A, 'Lateland'); await sleep(3000);
@@ -63,7 +63,7 @@ for (const kind of ['early', 'late']) {
   errs[kind] = [];
   P.on('pageerror', e => errs[kind].push(String(e).slice(0, 300)));
   /* early: the text files run just before the game, so it starts with every text, as before 19 December 2026 */
-  if (kind === 'early') await P.ctx.route(/\/assets\/game\.[0-9a-f]+\.js/, async r => {
+  if (kind === 'early') await P.ctx.route(/\/assets\/game-test\.[0-9a-f]+\.js/, async r => {
     const res = await r.fetch(); await r.fulfill({ response: res, body: late.join('\n') + '\n' + await res.text() });
   });
   /* late: the edicts' text held back while every page is visited, so a memo or cache made from a placeholder shows */

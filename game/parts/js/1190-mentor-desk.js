@@ -85,7 +85,7 @@ function mtrListen(){
   if(OBS)return;
   mtrSub('mine:req',S.db.collection('helpReq').where('by','==',uid).limit(40),qs=>{
     const was=new Map(MTR.mine.map(r=>[r.id,r]));MTR.mine=qs.docs.map(mtrReq).sort((a,b)=>b.la-a.la);
-    for(const r of MTR.mine){const o=was.get(r.id);if(o&&o.msgs.length<r.msgs.length&&r.msgs[r.msgs.length-1].a==='m'&&S.view!=='gethelp')toast(`${r.mnm||'A mentor'} answered your question.`);}
+    for(const r of MTR.mine){const o=was.get(r.id);if(o&&o.msgs.length<r.msgs.length&&r.msgs[r.msgs.length-1].a==='m'&&S.view!=='gethelp')toastNews(`${r.mnm||'A mentor'} answered your question.`);}
     mtrRepaint(['gethelp']);});
   if(page)mtrSub('mine:app',S.db.doc('mentorApps/'+uid),s=>{const v=s.exists?s.data()||{}:null;MTR.appRead=true;
     MTR.app=v?{t:Number(v.t)||0,st:['new','accepted','declined','withdrawn'].includes(v.st)?v.st:'new',dt:Number(v.dt)||0,reason:String(v.reason||'').slice(0,600),why:String(v.why||''),when:String(v.when||''),exp:String(v.exp||''),lang:mtrLangs(v.lang)}:null;mtrRepaint(['gethelp']);});
@@ -97,7 +97,7 @@ function mtrListen(){
     mtrSub('desk:queue',S.db.collection('helpReq').where('st','in',['open','amb']).limit(150),qs=>{
       const before=new Set(MTR.queue.map(r=>r.id));MTR.queue=qs.docs.map(mtrReq).sort((a,b)=>a.t-b.t);
       const fresh=MTR.queue.filter(r=>!before.has(r.id)&&r.by!==uid&&before.size>0&&mtrSpeaks(r.lang)&&(r.st==='open'||mtrAmb()));
-      if(fresh.length&&mtrOnDuty()&&S.view!=='mentors')toast(fresh.length===1?`A new help request: “${fresh[0].x.slice(0,70)}”`:`${fresh.length} new help requests are waiting.`);
+      if(fresh.length&&mtrOnDuty()&&S.view!=='mentors')toastNews(fresh.length===1?`A new help request: “${fresh[0].x.slice(0,70)}”`:`${fresh.length} new help requests are waiting.`);
       mtrRepaint(['mentors']);});
     mtrSub('desk:held',S.db.collection('helpReq').where('m','==',uid).limit(60),qs=>{MTR.held=qs.docs.map(mtrReq).sort((a,b)=>b.la-a.la);mtrRepaint(['mentors']);});
     mtrSub('desk:stats',S.db.doc('mentorStats/'+uid),s=>{MTR.stats=s.exists?s.data()||{}:null;mtrRepaint(['mentors']);});
@@ -574,7 +574,7 @@ setInterval(()=>{
   let qs=[];try{qs=mtrChatQs();}catch(e){return;}
   const fresh=qs.filter(q=>!MTR.seenQ.has(q.m.id));for(const q of qs)MTR.seenQ.add(q.m.id);
   if(MTR.qPrimed&&mtrOnDuty()){const f=fresh.filter(q=>mtrAlertOn(q.rc)&&mtrNow()-q.m.t<10*60e3);
-    if(f.length)toast(f.length===1?`A question in ${f[0].name}: “${f[0].m.x.slice(0,70)}”`:`${f.length} new questions in the chats.`);}
+    if(f.length)toastNews(f.length===1?`A question in ${f[0].name}: “${f[0].m.x.slice(0,70)}”`:`${f.length} new questions in the chats.`);}
   MTR.qPrimed=true;
   if(RGC.open){try{mtrTabsMark();mtrChatHead();if(MTR.qOpen)mtrChatPanel();}catch(e){}}
   if(S.view==='mentors'&&MTR.tab==='qs'&&fresh.length&&!mtrTyping())quietRender();
