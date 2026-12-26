@@ -33,7 +33,7 @@ const DAY = 864e5, NOW = Date.UTC(2026, 11, 17, 12);
 test('the game and the server share the new rules: three levels, lines of three to six, two nations crossed', () => {
   const G = constOf('JV_RULES');
   assert.equal(G.lv.max, J.JV_LV_MAX);
-  assert.deepEqual(plain(G.lv.age), plain(J.JV_LV_AGE)); assert.deepEqual(plain(G.lv.cost), plain(J.JV_LV_COST));
+  assert.deepEqual(plain(G.lv.age), plain(J.JV_LV_AGE)); assert.deepEqual(plain(G.lv.cost), plain(J.JV_LV_COST)); assert.deepEqual(plain(G.lv.add), plain(J.JV_LV_ADD));
   assert.deepEqual(plain(G.lv.hours), plain(J.JV_LV_HOURS)); assert.deepEqual(plain(G.lv.fx), plain(J.JV_LV_FX));
   assert.deepEqual(plain(G.line), plain(J.JV_LINE)); assert.equal(G.way, J.JV_WAY); assert.deepEqual(plain(G.wayToll), plain(J.JV_WAY_TOLL));
   assert.equal(G.answerWide, J.JV_ANSWER_WIDE);
@@ -44,6 +44,9 @@ test('the game and the server share the new rules: three levels, lines of three 
   assert.deepEqual(plain(J.JV_WAY_TOLL), { road: { goods: 5 }, rail: { goods: 8, iron: 3 } });
   assert.equal(J.JV_WAY, 2); assert.equal(J.JV_ANSWER_WIDE, 3 * DAY);
   assert.deepEqual(J.jvCostAt('rail', 3), { goods: 125, iron: 200, timber: 1000 }, 'the Express line: 200 iron, 125 goods, 1,000 timber');
+  /* 26 Dec 2026: a sea tunnel's levels take food on top of the share of its half, no other venture's do */
+  assert.deepEqual([2, 3].map(l => J.jvCostAt('tunnel', l)), [{ iron: 570, goods: 375, oil: 180, timber: 300, food: 700 }, { iron: 950, goods: 625, oil: 300, timber: 500, food: 1500 }]);
+  assert.equal(J.jvCostAt('tunnel', 1).food, undefined); assert.deepEqual(Object.keys(J.JV_LV_ADD), ['tunnel']);
   /* each kind's three names */
   const K = vm.runInNewContext('(' + html.match(/const JV_LV_K=(\{[^;]*?\}),JV_LINE_K=/)[1] + ')');
   assert.deepEqual(Object.keys(K), J.JV_KINDS);
@@ -274,6 +277,15 @@ test('the record: an upgrade’s part costs its level’s share, comes back whol
   n._jv = { v: 'b_x1y2z3', w: 'u', id: 'up0002', k: 'road', lv: 2 }; run(n);
   n._jvs = ['u:b_x1y2z3:up0002']; run(n);
   assert.equal(n.tly.jvlv2, 1, 'level II counted'); assert.equal(n.tly.jvj, undefined, 'not as a new venture');
+  /* a sea tunnel's part takes food and gives it back; one paid before 26 Dec 2026 took none, and gives none */
+  const sea = { name: 'Avel', stock: { food: 2000, timber: 2000, iron: 2000, oil: 2000, goods: 2000 }, tly: {} }, full = { ...sea.stock };
+  sea._jv = { v: 'b_x1y2z3', w: 'u', id: 'up0003', k: 'tunnel', lv: 2 }; run(sea);
+  assert.deepEqual(sea.stock, { food: 1300, timber: 1700, iron: 1430, oil: 1820, goods: 1625 }); assert.equal(sea.jvp[0].fd, 1, 'kept through a load');
+  sea._jvb = 'u:b_x1y2z3:up0003'; run(sea);
+  assert.deepEqual(sea.stock, full, 'given back whole');
+  sea.jvp = [{ v: 'b_x1y2z3', w: 'u', id: 'up0004', k: 'tunnel', lv: 2, t: NOW }]; sea.stock = { food: 1000, timber: 1700, iron: 1430, oil: 1820, goods: 1625 };
+  sea._jvb = 'u:b_x1y2z3:up0004'; run(sea);
+  assert.deepEqual(sea.stock, { ...full, food: 1000 }, 'no food that was never paid');
   /* a line's proposal keeps its members, stations and the nations it crosses; spent, it counts for Many Stations */
   n._jv = { id: 'line0001', w: 'a', k: 'road', to: 'b', ca: 1, cb: 9, path: [1, 2, 3, 4, 5, 6, 7, 8, 9], m: ['a', 'b', 'c'], c: [1, 5, 9], cr: ['x'], ln: 1, pl: 1 }; run(n);
   const e = n.jvp.find(q => q.id === 'line0001');

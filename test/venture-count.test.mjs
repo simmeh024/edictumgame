@@ -35,7 +35,7 @@ function world({ entry = {}, list = [], server = [], down = false, tly = {}, fou
     const d = server.find(x => 'ventures/' + x.id === path); return { id: path.split('/')[1], exists: !!d, data: () => d }; } }) } };
   ctx.commit = n => { log.commits++; for (const h of ctx.COMMIT_HOOKS) h(n, ctx.S.nation, now); ctx.S.nation = n; };
   vm.runInContext([cut('const JV_RULES={', '\nconst JV='), 'const JV={docs:new Map(),ready:true,busy:"",tick:"",ask:{},tries:{}};', cut('const JV_K={', '\nfunction jvGives('),
-    cut('function jvList(id)', '\n'), cut('function jvCostAt(', '\n'), cut('function jvEntries(n)', '/* why this nation cannot propose'), cut('COMMIT_HOOKS.push((n,old,now)=>{\n  if(!n||n.npc||!n.name)return [];now=now||Date.now();\n  const p=n._jv,', "\nNORM_HOOKS.push((n,d)=>{\n  const cell="),
+    cut('function jvList(id)', '\n'), cut('function jvCostAt(', '\nfunction jvBuildHours('), cut('function jvEntries(n)', '/* why this nation cannot propose'), cut('COMMIT_HOOKS.push((n,old,now)=>{\n  if(!n||n.npc||!n.name)return [];now=now||Date.now();\n  const p=n._jv,', "\nNORM_HOOKS.push((n,d)=>{\n  const cell="),
     'function jvRecount(){}', cut('function jvGiveBack(k)', '\nfunction jvToast('), 'function jvToast(){}\nasync function jvFile(){return "wait";}', cut('const JV_SRV={', '\nsetInterval(()=>{try{jvTick();'), 'this.JV=JV;this.jvTick=jvTick;'].join('\n'), ctx);
   if (entry) ctx.S.nation.jvp = [{ id: 'wait0001', w: 'a', k: 'road', to: 'them', ca: 1, cb: 2, path: [1, 2], t: NOW - 40 * MIN, f: 1, pl: 1, ...entry }];
   ctx.JV.docs = new Map(list.map(d => [d.id, d]));

@@ -474,7 +474,7 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.GOLD={RARE,
    "Follow the gold" off, it waits GT_PICK hours for the player to choose. With none, it waits where it is, eating
    nothing, and sets off the moment one appears. Taken by another nation, it stops; after GT_FLEE hours it flees. ── */
 const GT_COST={goods:150,timber:240,food:360,oil:80},GT_SETUP=6*3600e3,GT_RATE=[0.5,1,1.5],GT_HAND=0.25,GT_MAXR=2,GT_UPKEEP={food:3,oil:1};
-const GT_UP=[{cost:{goods:300,timber:120,oil:160},h:6},{cost:{goods:600,timber:240,oil:320},h:12}],GT_LV=['Camp','Town','Boomtown'];
+const GT_UP=[{cost:{food:167,goods:300,timber:120,iron:83,oil:160},h:6},{cost:{food:333,goods:600,timber:240,iron:167,oil:320},h:12}],GT_LV=['Camp','Town','Boomtown'];
 const GT_HEX_H=3600e3,GT_OIL_HEX=2,GT_PICK=12*3600e3,GT_FLEE=24*3600e3,GT_GHOST=7*DAY,GT_HUNCH=2*DAY,GT_HUNCH_R=2,GT_SHARE=0.5,GT_KEEP=8,GT_NAME_MAX=30;
 /* a span of time: days and hours past two days (a deposit's life, a long road), else as everywhere else */
 const gtDur=ms=>ms>=2*DAY&&typeof fmtWait==='function'?fmtWait(ms):fmtDur(ms);

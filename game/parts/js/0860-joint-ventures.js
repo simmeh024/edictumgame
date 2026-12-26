@@ -70,7 +70,9 @@ function jvLevelSince(V,now){const u=V&&V.up;return u&&u.st==='active'&&u.at>0&&
 function jvUpWaiting(V,now){return !!(V&&V.up&&V.up.st==='offered'&&now<V.up.x);}
 function jvWays(V,now){const wo=V.wo||{};return (V.wg||[]).filter(id=>!(wo[id]>0&&now>=wo[id]));}
 function jvComplete(V){const ok=new Set(V.ok||[]),wg=new Set(V.wg||[]);return jvMembers(V).every(id=>ok.has(id))&&(V.w||[]).every(id=>wg.has(id));}
-function jvCostAt(k,lv){const c=JV_RULES.cost[k]||{},x=JV_RULES.lv.cost[lv]||1,o={};for(const r in c)o[r]=Math.round(c[r]*x);return o;}
+function jvCostAt(k,lv){const c=JV_RULES.cost[k]||{},x=JV_RULES.lv.cost[lv]||1,o={};for(const r in c)o[r]=Math.round(c[r]*x);return Object.assign(o,(JV_RULES.lv.add[k]||{})[lv]);}
+/* what an upgrade's part gives back: a part paid before 26 December 2026 was paid without the food (fd marks the others) */
+function jvPartBack(e){const c=jvCostAt(e.k,e.lv);if(e.fd!==1)for(const r in (JV_RULES.lv.add[e.k]||{})[e.lv])delete c[r];return c;}
 function jvBuildHours(k,legs,lv){return (JV_RULES.hours[k]||0)*Math.max(1,legs)*(JV_RULES.lv.hours[lv]||1);}
 /* a member now: one whose notice to leave ran out is not */
 function jvIn(V,id,now){return V.st==='offered'||V.st==='declined'?jvMembers(V).includes(id):jvNowLine(V,now).m.includes(id);}
@@ -348,16 +350,16 @@ function jvWhyNot(id,k,T,now,site){
 COMMIT_HOOKS.push((n,old,now)=>{
   if(!n||n.npc||!n.name)return [];now=now||Date.now();
   const p=n._jv,fl=n._jvf,sp=n._jvs,b=n._jvb,g=n._jvg,tl=n._jvt,mt=n._jvm;delete n._jv;delete n._jvf;delete n._jvs;delete n._jvb;delete n._jvg;delete n._jvt;delete n._jvm;
-  const L=()=>jvEntries(n),key=jvEKey,same=k=>e=>key(e)===k||(e.w==='a'?e.id===k:e.w==='b'&&e.v===k),costOf=e=>e.w==='u'?jvCostAt(e.k,e.lv):JV_RULES.cost[e.k];
+  const L=()=>jvEntries(n),key=jvEKey,same=k=>e=>key(e)===k||(e.w==='a'?e.id===k:e.w==='b'&&e.v===k),costOf=e=>e.w==='u'?jvCostAt(e.k,e.lv):JV_RULES.cost[e.k],backOf=e=>e.w==='u'?jvPartBack(e):costOf(e);
   if(p&&typeof p==='object'&&JV_RULES.kinds.includes(p.k)&&(p.w==='a'||p.w==='b'||p.w==='u'&&[2,3].includes(p.lv))&&!L().some(e=>key(e)===key(p))){
     const cost=costOf(p),st=stockNow(n,now);
-    if(RES.every(r=>!cost[r]||num0(st[r])+1e-6>=cost[r])){for(const r of RES)if(cost[r])st[r]=num0(st[r])-cost[r];n.stock=roundStock(st);n.stockAt=now;n.jvp=L().concat({...p,t:now});}
+    if(RES.every(r=>!cost[r]||num0(st[r])+1e-6>=cost[r])){for(const r of RES)if(cost[r])st[r]=num0(st[r])-cost[r];n.stock=roundStock(st);n.stockAt=now;n.jvp=L().concat({...p,t:now,...(p.w==='u'&&(JV_RULES.lv.add[p.k]||{})[p.lv]?{fd:1}:{})});}
   }
   if(Array.isArray(fl))n.jvp=L().map(e=>(e.w==='a'&&fl.includes(e.id))||fl.includes(key(e))?{...e,f:1}:e);
   if(Array.isArray(sp))for(const k of sp){const e=L().find(same(k));if(!e)continue;n.jvp=L().filter(x=>x!==e);
     if(e.w==='u'){gbBump(n,'jvlv'+e.lv,1,now);continue;}gbBump(n,'jvj',1,now);gbBump(n,'jvk:'+e.k,1,now);if(e.pl)gbBump(n,'jvpl',1,now);if(e.ln)gbBump(n,'jvline',1,now);}
   if(typeof b==='string'){const e=L().find(same(b));
-    if(e){const cost=costOf(e)||{},st=stockNow(n,now);for(const [r,v] of Object.entries(cost))st[r]=stockLimit(n,r,num0(st[r])+v,st[r]);n.stock=roundStock(st);n.stockAt=now;n.jvp=L().filter(x=>x!==e);}}
+    if(e){const cost=backOf(e)||{},st=stockNow(n,now);for(const [r,v] of Object.entries(cost))st[r]=stockLimit(n,r,num0(st[r])+v,st[r]);n.stock=roundStock(st);n.stockAt=now;n.jvp=L().filter(x=>x!==e);}}
   for(const x of typeof g==='string'?[g]:Array.isArray(g)?g.slice(0,6):[])if(typeof x==='string'&&x){const gw={...(n.gw||{})};gw[x]=clamp((gw[x]||0)-JV_RULES.leaveGw,-GW_MAX,GW_MAX);n.gw=gw;}
   if(Array.isArray(tl))for(const k of tl)if(k==='jvway')gbBump(n,k,1,now);
   if(mt&&typeof mt==='object')for(const [k,v] of Object.entries(mt))if(/^jv(j|pl|line|k:(road|rail|bridge|tunnel))$/.test(k)&&Number.isInteger(v)&&v<=60){const d=v-tallyOf(n,k);if(d>0)gbBump(n,k,d,now);}
@@ -371,7 +373,7 @@ NORM_HOOKS.push((n,d)=>{
   const crs=e=>e.cr===undefined||Array.isArray(e.cr)&&e.cr.length<=JV_RULES.way&&e.cr.every(uid);
   const ok=e=>e&&JV_RULES.kinds.includes(e.k)&&tm(e.t)&&(e.w==='a'?typeof e.id==='string'&&JV_ID.test(e.id)&&uid(e.to)&&cell(e.ca)&&cell(e.cb)&&Array.isArray(e.path)&&e.path.length>=2&&e.path.length<=(line(e)?e.m.length-1:1)*JV_RULES.path+1&&e.path.every(cell)&&(e.m===undefined||line(e))&&crs(e)
     :e.w==='b'?typeof e.v==='string'&&JV_DOC.test(e.v):e.w==='u'&&typeof e.v==='string'&&JV_DOC.test(e.v)&&typeof e.id==='string'&&JV_ID.test(e.id)&&[2,3].includes(e.lv));
-  const fl=e=>({...(e.f===1?{f:1}:{}),...(e.pl===1?{pl:1}:{}),...(e.ln===1?{ln:1}:{}),...(e.o===1?{o:1}:{}),...(e.cl===1?{cl:1}:{})});
+  const fl=e=>({...(e.f===1?{f:1}:{}),...(e.pl===1?{pl:1}:{}),...(e.ln===1?{ln:1}:{}),...(e.o===1?{o:1}:{}),...(e.cl===1?{cl:1}:{}),...(e.fd===1?{fd:1}:{})});
   if(d&&Array.isArray(d.jvp)){const a=d.jvp.filter(ok).slice(-12).map(e=>e.w==='a'?{id:e.id,w:'a',k:e.k,to:e.to,ca:e.ca,cb:e.cb,path:e.path.slice(),t:e.t,...(line(e)?{m:e.m.slice(),c:e.c.slice()}:{}),...(e.cr&&e.cr.length?{cr:e.cr.slice()}:{}),...fl(e)}
       :e.w==='u'?{v:e.v,w:'u',id:e.id,k:e.k,lv:e.lv,t:e.t,...fl(e)}:{v:e.v,w:'b',k:e.k,t:e.t,...fl(e)});
     if(a.length)n.jvp=a;else delete n.jvp;}else delete n.jvp;
@@ -725,7 +727,7 @@ HELP_EXT.push({k:'ventures',t:'Joint ventures',body:()=>`<p>A joint venture is s
   <p>A venture closes while the two nations are at war and opens again at peace. It gives nothing while a hex on its route, or a city at either end, belongs to someone else. Either side may end it with ${JV_RULES.notice/DAY} days’ notice, which costs ${JV_RULES.leaveGw} goodwill with the other; neither half comes back. A nation takes part in at most ${JV_RULES.max} at once, and builds one of each kind with the same neighbour.</p>
   <p><b>Regional lines.</b> A regional road or railway joins ${JV_RULES.line.min} to ${JV_RULES.line.max} nations, a station city in each, from one to the next (each leg at most ${JV_RULES.path} hexes). Every member pays one half and has ${JV_RULES.answerWide/DAY} days to accept; it is built once all have, in the kind’s hours for each leg. Every station city gains the kind’s share and ${Math.round(JV_RULES.line.stop*100)}% more for each station beyond two, and deals between any two members flow more. It counts as one of each member’s ${JV_RULES.max}, and closes while any two members are at war. A station at either end may leave with ${JV_RULES.notice/DAY} days’ notice and the rest goes on; one in the middle can only end the whole line.</p>
   <p><b>Right of way.</b> A road or railway may cross the land of up to ${JV_RULES.way} other player nations, if each agrees. A nation crossed pays nothing and earns ${esc(jvTollText('road',1))} a day for a road, or ${esc(jvTollText('rail',1))} for a railway, while it is open. It may withdraw with ${JV_RULES.notice/DAY} days’ notice; the venture is then cut until a member builds it round. Computer nations are never crossed.</p>
-  <p><b>Levels.</b> After ${JV_RULES.lv.age[2]/DAY} days open, any member may propose level II (${esc(list(JV_RULES.kinds.map(k=>JV_LV_K[k][1].toLowerCase())))}), and after ${JV_RULES.lv.age[3]/DAY} days at level II, level III. Every member pays ${JV_RULES.lv.cost[2]} times its half for level II and ${JV_RULES.lv.cost[3]} times for level III, within ${JV_RULES.answerWide/DAY} days, and it takes ${JV_RULES.lv.hours[2]} and ${JV_RULES.lv.hours[3]} times the hours to build. It stays open meanwhile, and then gives ${JV_RULES.lv.fx[2]} and ${JV_RULES.lv.fx[3]} times as much, tolls for a right of way too.</p>`});
+  <p><b>Levels.</b> After ${JV_RULES.lv.age[2]/DAY} days open, any member may propose level II (${esc(list(JV_RULES.kinds.map(k=>JV_LV_K[k][1].toLowerCase())))}), and after ${JV_RULES.lv.age[3]/DAY} days at level II, level III. Every member pays ${JV_RULES.lv.cost[2]} times its half for level II and ${JV_RULES.lv.cost[3]} times for level III (a sea tunnel ${JV_RULES.lv.add.tunnel[2].food} and ${JV_RULES.lv.add.tunnel[3].food} food as well), within ${JV_RULES.answerWide/DAY} days, and it takes ${JV_RULES.lv.hours[2]} and ${JV_RULES.lv.hours[3]} times the hours to build. It stays open meanwhile, and then gives ${JV_RULES.lv.fx[2]} and ${JV_RULES.lv.fx[3]} times as much, tolls for a right of way too.</p>`});
 
 /* ───────── banknotes, round four (29 November 2026) ─────────
    The owner picked eight of the currency ideas: the series sheet and the coin set in the Note Studio, a sign drawn by

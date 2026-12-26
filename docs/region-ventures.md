@@ -143,7 +143,8 @@ regional line of three proposed, accepted and left, and a line read wrongly refu
   Any member proposes and pays its part; every other member has **3 days** to pay theirs, or every part comes back. A
   computer nation pays nothing and agrees at once.
 - A part costs **1.5** times the half for level II and **2.5** times for level III (the Express line: 200 iron, 125 goods,
-  1,000 timber each). It takes **2** and **3** times the hours, and the venture stays open at its level meanwhile.
+  1,000 timber each). Since 26 December 2026 a part of a sea tunnel also takes **700** food for level II and **1,500** for
+  level III. It takes **2** and **3** times the hours, and the venture stays open at its level meanwhile.
 - It then gives **1.5** and **2** times as much: the share of output at each end, the flow of deals, the tolls, and a
   right of way's toll.
 - Shown: three pips beside the venture, "Next, the express line: ..." under it with its part and the button to propose

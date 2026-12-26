@@ -18,10 +18,10 @@ const fns=new Map(),vars=new Map();
 const plain=v=>JSON.parse(JSON.stringify(v)),eq=(a,b)=>assert.deepEqual(plain(a),b);
 const RES=['food','timber','iron','oil','goods'],DAY=864e5;
 function prices(k=1){
-  const c=vm.createContext({RES,cabFx:()=>({cost:k,build:1}),cxBuildK:()=>1});
+  const c=vm.createContext({RES,upCut:()=>k,cabFx:()=>({cost:k,build:1}),cxBuildK:()=>1});
   const constants=['START_STOCK','CITY_BASE_INCOME','BUILDINGS','BTIER','CX_UG','CX_UG_MAX','CX_WALL','WH_HOURS','WH_UP_K','WH_SIZE_BANDS','WH_PER_WH','WH_PER_WH_MAX',
-    'EL_COST','EL_GROW_C','EL_H','EL_GROW_H','EL_H_MAX'];
-  const functions=['bMaterialCost','bCost','bHours','bTier','bTierList','cxUpList','ugIron','cxUpQuote','cxWallList','cxWallQuote','elList','elQuote','tierQuote','whSur','whQuote','paidClean','bPaid'];
+    'WH_FOOD','EL_FOOD','EL_COST','EL_GROW_C','EL_H','EL_GROW_H','EL_H_MAX'];
+  const functions=['bMaterialCost','bCost','bHours','bTier','bTierList','cxUpList','ugIron','cxUpQuote','cxWallList','cxWallQuote','elFood','elList','elQuote','tierQuote','whSur','whQuote','paidClean','bPaid'];
   vm.runInContext([...constants.map(n=>vars.get(n)),...functions.map(n=>fns.get(n)),
     source.match(/^BUILDINGS\.warehouse=.*$/m)[0],
     'this.start=START_STOCK;this.base=CITY_BASE_INCOME;'].join('\n'),c);
@@ -46,7 +46,8 @@ test('upgrades raise the final timber price once, after its existing iron split'
   eq(c.cxUpQuote({},{},'factory',5,2).cost,{timber:54,iron:46});
   eq(c.cxUpList('factory',5,0,2),plain(c.cxUpQuote({},{},'factory',5,2).cost));
   eq(c.whQuote({},1).cost,{timber:87,iron:48,goods:36});
-  eq(c.elQuote({},{},'market',1).cost,{timber:27,goods:22});
+  eq([2,3,4].map(t=>c.whQuote({},t).cost.food),[200,300,400]);eq(prices(.7).whQuote({},4).base.food,280);
+  eq(c.elQuote({},{},'market',1).cost,{food:30,timber:27,goods:22});eq(prices(.7).elQuote({},{},'market',10).cost.food,560);
   eq(c.elList('market',1),plain(c.elQuote({},{},'market',1).cost));
 });
 test('retools and city walls agree with the caps used to preserve paid costs',()=>{

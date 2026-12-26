@@ -76,7 +76,7 @@ const D0=G.goldDeposits(NOW).sort((a,b)=>b.e-a.e)[0];
 test('the price, a town more at 25, 50, 75 and 100 million people, and a Camp’s half bar a day',()=>{
   deq(G.K.GT_COST,{goods:150,timber:240,food:360,oil:80},'the ideas list’s price, as shown');
   deq(G.gtCost(nation()),{goods:150,timber:240,food:360,oil:80});deq(G.gtCost(nation({cabK:0.9})),{goods:135,timber:216,food:324,oil:72},'a cabinet’s discount, as for buildings');
-  deq(G.K.GT_UP.map(u=>u.cost),[{goods:300,timber:120,oil:160},{goods:600,timber:240,oil:320}],'two upgrades, each twice the one before, mostly goods and oil');
+  deq(G.K.GT_UP.map(u=>u.cost),[{food:167,goods:300,timber:120,iron:83,oil:160},{food:333,goods:600,timber:240,iron:167,oil:320}],'two upgrades, each twice the one before, mostly goods and oil');
   deq(G.K.GT_RATE,[0.5,1,1.5]);deq(G.K.GT_LV,['Camp','Town','Boomtown']);deq(G.K.GT_UPKEEP,{food:3,oil:1});
   deq(G.K.GT_POP,[25,50,75,100],'the owner’s ladder (12 Dec 2026)');assert.equal(G.K.GT_MAX,5);
   for(const [pop,mx] of [[1,1],[24.9,1],[25,2],[49.9,2],[50,3],[74.9,3],[75,4],[99.9,4],[100,5],[8000,5]])assert.equal(G.gtMax(nation({pop})),mx,pop+' million people');
