@@ -282,6 +282,23 @@ test('land taken in a hostile landing counts twice towards the hexes an army may
   assert.match(ctx.conqCap({conq,lnd:[v]},NOW),/taken 28 hexes in the last 21 hours \(land taken in a landing counts twice\)/,'twenty-seven hexes, two of them from the landing: twenty-nine');
 });
 
+test('Beachhead is earned with the first hex a hostile landing takes, not when the landing is over (VIT-7FFLR)',()=>{
+  const {ctx}=load(),a=ctx.ACH.find(x=>x[1]==='lnd-beach'),got=(n,tly=0)=>{ctx.aT=(x,k)=>k==='lnd:h'?tly:0;return a[6]({n});};
+  /* an Admiralty's landing makes for three hexes: two taken, and it is still ashore */
+  const v={id:'h1',k:'h',c:5,h:1,d:20,s:NOW-20*3600e3,a:NOW-3600e3,st:'sea',cl:[5,6,7],adm:1,w:'foe'},q=(c,o)=>({c,t:NOW-60000,d:'foe',...o});
+  assert.equal(got({lnd:[v]}),0,'ashore, nothing taken yet');
+  assert.equal(got({lnd:[v],conq:[q(5)]}),1,'the first hex');
+  assert.equal(got({lnd:[v],conq:[q(5),q(6)]}),1,'two of three');
+  /* not the landing's: another hex, before the boats came, after its day, another enemy's, a hex lost */
+  for(const [e,why] of [[q(9),'another hex'],[q(5,{t:v.a-1}),'before the boats came'],[q(5,{t:v.a+DAY+1}),'after its day ashore'],[q(5,{d:'other'}),'taken from another nation'],[{c:5,t:NOW,n:'foe'},'a hex lost']])assert.equal(got({lnd:[v],conq:[e]}),0,why);
+  assert.equal(got({lnd:[{...v,k:'p'}],conq:[q(5)]}),0,'a peaceful landing');
+  /* the hexes lost again before it was over: the beachhead's colony is still on the record */
+  assert.equal(got({lnd:[{...v,st:'fail',won:0}],cln:[{id:'h1',c:5,t:NOW,ty:'g',h:1,d:20,hs:1}]}),1,'taken, then lost');
+  assert.equal(got({cln:[{id:'l1',c:5,t:NOW,ty:'g',h:1,d:20}]}),0,'a colony settled in peace');
+  /* over, as before: by what it won, or the tally */
+  assert.equal(got({lnd:[{...v,st:'ok',won:2}]}),1);assert.equal(got({},3),3);assert.equal(got({}),0,'a computer nation, or one that never landed');
+});
+
 test('battle: the defenders hold a landing\'s beaches half as strong again, more behind defences; an attack from a far colony is weaker',()=>{
   const {ctx,cell,N}=load(),owner=new Int16Array(N).fill(-1),now=NOW;
   const v={id:'h1',k:'h',c:cell(10,5),h:cell(1,5),d:28,s:now-13*3600e3,a:now-3600e3,st:'sea',cl:[cell(10,5)],w:'foe'};
