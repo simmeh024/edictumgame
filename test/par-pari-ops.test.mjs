@@ -167,7 +167,7 @@ test('the limits: a day old, 25 a day, twelve defences a day, never an ally', as
   assert.equal((await civic(E, { op: 'ppState' })).me.tickets, PP.TICKETS, 'a new day');
 });
 
-test('groups: nations meet only their own group; a guest stops at the top of Vellum', async () => {
+test('groups: nations meet only their own group; a guest climbs past Vellum as any other nation', async () => {
   await wipe(); const now = PP.START + 8 * DAY + H; await clockTo(now);
   const A = await player('Parchmenter'), B = await player('Papyrus');
   await civic(A, { op: 'ppPlay', p: [0, 1] });
@@ -177,12 +177,13 @@ test('groups: nations meet only their own group; a guest stops at the top of Vel
   await civic(G, { op: 'ppPlay', p: [0, 1] });
   assert.equal((await ladder(G)).gu, 1);
   await db.doc('ppLadder/' + G.uid).set({ s: 898, g: 2 }, { merge: true });
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0, s = 898; i < 3; i++) {
     /* strong in the theme it chooses */
     const th = (await civic(G, { op: 'ppState' })).offer[0].k, strong = Object.fromEntries(ppThemeCards(th).map(id => [id.slice(0, -1), id.endsWith('+') ? 99 : 1]));
     await db.doc('nations/' + G.uid).update({ j: JSON.stringify({ reg: 'meridian', name: 'Guesty', s: { ...STATS(50), ...strong } }) });
-    const r = await civic(G, { op: 'ppPlay', th, p: [0, 1] }); assert.ok(r.me.s <= PP.GUEST_CAP, 'capped: ' + r.me.s);
+    const r = await civic(G, { op: 'ppPlay', th, p: [0, 1] }); assert.equal(r.match.win, 'a'); assert.ok(r.match.A.d > 0 && r.me.s === s + r.match.A.d, 'every win pays: ' + r.me.s); s = r.me.s;
   }
+  assert.equal((await ladder(G)).g, 3, 'in Bronze');
 });
 
 test('the preseason, then Season I: every nation is placed again by the group it ended in, and the matching finds one not seen since', async () => {
@@ -848,7 +849,7 @@ test('the figures’ cards: the page’s figures from the save and the Bureau’
   } finally { await db.doc('fx/meridian').delete(); }
 });
 
-test('the Pot: filled by the wins in a row, cashed in once, with a promotion told and the old draw gone; emptied by a loss; full, paid with the match; a guest’s room; the comeback; counted for the staff', async () => {
+test('the Pot: filled by the wins in a row, cashed in once, with a promotion told and the old draw gone; emptied by a loss; full, paid with the match; a guest’s above Vellum, as far as Porphyry; the comeback; counted for the staff', async () => {
   await wipe(); await clearChats('meridian', 'frostmarch', 'pp');
   const now = PP.START + 16 * DAY + 2 * H, today = ppDay(now); await clockTo(now);
   const { ppHealth } = await import('../functions/parpari.js');
@@ -887,13 +888,14 @@ test('the Pot: filled by the wins in a row, cashed in once, with a promotion tol
   /* the seventh in a row: full, and paid with the match */
   r = await meet({ s: 300, g: 1, pt: 42, pn: 6, st: 6 });
   assert.deepEqual(r.match.A.pot, { a: 8, t: 0, p: 50 }); assert.equal(r.match.A.rn, 7); assert.equal(r.match.A.d, ppGain(300, 300) + 50); assert.deepEqual([r.me.pt, r.me.pn], [0, 0]);
-  /* a guest nation: as far as the top of Vellum, the rest waits */
+  /* a guest nation: all of it, out of Vellum and into Porphyry (VIT-JJ6NG: until 26 December 2026 it stopped at 899 Seals) */
   const G = await player('Guestpot', { linked: false });
   await setLadder(G, { ...base, nm: 'Guestpot', gu: 1, k: 0.3, s: 890, g: 2, pt: 20, pn: 4 });
-  const g = await civic(G, { op: 'ppCash' }); assert.deepEqual([g.d, g.me.s, g.me.pt], [9, PP.GUEST_CAP, 11]);
-  await rejects(civic(G, { op: 'ppCash' }), 'pp_pot_guest'); assert.equal((await ladder(G)).pt, 11);
-  /* the staff page's counts: three Pots cashed in, 35 Seals, one promotion by it */
-  const day = (await ppHealth(db, { now })).days.find(x => x.d === today).c; assert.deepEqual([day.pc, day.ps, day.up], [3, 6 + 20 + 9, 1]);
+  const g = await civic(G, { op: 'ppCash' }); assert.deepEqual([g.d, g.up, g.me.s, g.me.gn, g.me.pt], [20, 1, 910, 'Bronze III', 0]);
+  await setLadder(G, { s: 2090, g: 6, pt: 20, pn: 4 });
+  const top = await civic(G, { op: 'ppCash' }); assert.deepEqual([top.d, top.up, top.me.s, top.me.gn], [20, 1, 2110, 'Porphyry']); assert.equal((await ladder(G)).g, 7);
+  /* the staff page's counts: four Pots cashed in, 66 Seals, three promotions by it */
+  const day = (await ppHealth(db, { now })).days.find(x => x.d === today).c; assert.deepEqual([day.pc, day.ps, day.up], [4, 6 + 20 + 20 + 20, 3]);
   /* a new season: empty, for a nation that did not cash in */
   await setLadder(A, { pt: 30, pn: 5 }); await clockTo(PP.S1 + H);
   assert.equal((await civic(A, { op: 'ppState' })).me.pt, 0); await rejects(civic(A, { op: 'ppCash' }), 'pp_pot');
