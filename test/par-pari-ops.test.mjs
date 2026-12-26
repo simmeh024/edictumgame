@@ -576,7 +576,7 @@ test('the boards, the Regional Cup and its winner, the Hall of Champions: built 
   const world = (await db.doc('ppBoard/world').get()).data();
   assert.equal(world.k, 0); assert.equal(world.w, w); assert.equal(world.rows.length, 3);
   assert.deepEqual(world.rows.map(r => r.s), [...world.rows.map(r => r.s)].sort((a, b) => b - a), 'the most Seals first');
-  assert.deepEqual(Object.keys(world.rows[0]).filter(k => !['fk', 'v'].includes(k)).sort(), ['d', 'g', 'l', 'nm', 'rg', 's', 'u', 'w']);
+  assert.deepEqual(Object.keys(world.rows[0]).filter(k => !['fk', 'v'].includes(k)).sort(), ['d', 'g', 'l', 'nm', 'rg', 's', 'ss', 'u', 'w'], 'nothing else of the record; ss is the season its Seals are of'); assert.ok(world.rows.every(r => r.ss === 0));
   assert.equal((await db.doc('ppBoard/groups').get()).data().g['0'].length, 3);
   const rm = (await db.doc('ppBoard/r-meridian').get()).data();
   assert.deepEqual(rm.rows.map(r => r.nm).sort(), ['Aurum', 'Cinder']);
