@@ -52,7 +52,9 @@ const hold=async route=>{await gate;await route.continue();};await A.route(/\/as
 const loading=A.reload({waitUntil:'domcontentloaded'});
 await A.waitForSelector('html.ed-back[data-theme="dark"]');
 check('a returning dark-theme player has the right background before game execution',await A.evaluate(()=>getComputedStyle(document.body).backgroundColor==='rgb(12, 22, 21)'));
-check('a genuinely slow download still reveals useful loading feedback',await until(()=>A.isVisible('.boot'))&&!(await A.isVisible('.home-static')));
+/* both at once: the loading screen is there from the start, and the stylesheet that hides the front page (without which nothing
+   is painted) may still be on its way when it is looked at */
+check('a genuinely slow download still reveals useful loading feedback',await until(async()=>await A.isVisible('.boot')&&!(await A.isVisible('.home-static'))));
 await A.screenshot({path:path.join(OUT,'startup-dark-loading.png')});
 release();await loading;await A.waitForSelector('.layout');await ready(A);await A.unroute(/\/assets\/game-test\./,hold);
 check('the actual game replaces the loader and clears its startup state',!(await A.$('.boot'))&&await A.evaluate(()=>!document.documentElement.classList.contains('ed-boot-pending')));
@@ -61,6 +63,17 @@ check('Automatic theme still follows a light system after early dark preference'
 
 // Use real browser caching: Playwright request interception disables the HTTP cache.
 await A.ctx.unrouteAll();await A.reload();await A.waitForSelector('.layout');await ready(A);
+/* the loading screen is on screen before the game runs, on every returning visit: until 26 December 2026 it waited for a
+   350 ms timer that game.js held up, so it was painted early or not at all by chance (docs/load-speed.md). The timer is
+   put far off here, so that a screen waiting for it would be late every time */
+{const P=await player('startup-first-paint',{storageState:await A.ctx.storageState({indexedDB:true})});await P.ctx.unrouteAll();
+ await P.addInitScript(()=>{const st=window.setTimeout;window.setTimeout=function(f,ms,...a){return st.call(window,f,ms===350?60000:ms,...a);};
+   let E;Object.defineProperty(window,'__edictum',{configurable:true,get(){return E;},set(v){E=v;const p=v.painted;v.painted=function(){if(window.__drawn==null)window.__drawn=performance.now();return p.apply(this,arguments);};}});});
+ const seen=[];
+ for(let i=0;i<4;i++){await P.goto(BASE,{waitUntil:'domcontentloaded'});await P.waitForSelector('.layout');
+   seen.push(await until(()=>P.evaluate(()=>{const f=performance.getEntriesByName('first-contentful-paint')[0];return f&&window.__drawn!=null&&[Math.round(f.startTime),Math.round(window.__drawn)];})));}
+ check('a returning player sees the loading screen before the game draws, on every visit',seen.every(x=>x&&x[0]<x[1]),JSON.stringify(seen));
+ await P.ctx.close();}
 const update=readFileSync(path.join(root,core.slice(1)),'utf8')+'\nwindow.__edictum.updateProbe=true;';
 const updateURL='/assets/game-test.'+createHash('sha256').update(update).digest('hex').slice(0,10)+'.js';
 const updateFile=path.join(root,updateURL.slice(1)),updatePage=path.join(root,'startup-update.html');

@@ -19,6 +19,9 @@
   var root = document.documentElement, hostTheme = root.getAttribute('data-theme');
   // Paint the saved theme before the stylesheet/game arrives, rather than flashing the system theme.
   try { var theme = localStorage.getItem('statehood.theme'); if (theme === 'light' || theme === 'dark') root.setAttribute('data-theme', theme); } catch (e) {}
+  /* While this class is on, the front page's "Loading the game…" line stays hidden, so a quick start does not flash it
+     (build.py's first <style>). Never the loading screen itself: game.js holds the page's one thread, and this timer
+     with it, so a screen that waited for the timer was often not painted until the game had drawn (26 Dec 2026). */
   root.classList.add('ed-boot-pending');
   var bootTimer = setTimeout(function () { root.classList.remove('ed-boot-pending'); }, 350);
   function painted() { clearTimeout(bootTimer); root.classList.remove('ed-boot-pending'); }

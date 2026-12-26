@@ -30,18 +30,20 @@ function loader(waitFrom, tests = null) {
 const GAME = '/assets/game.0123456789.js', LOADER = loader(null), LOADER_W = loader(GAME);
 const EARLY_MS = +spawnSync('python', ['-c', 'import build;print(build.EARLY_MS)'], { cwd: ROOT, encoding: 'utf8' }).stdout.trim();
 
-/* the loader in a page: storages as given (null: one that throws), a tab in the background, so it adds its scripts at once */
-function load({ local = {}, session = {}, href = 'https://edictumgame.com/', js = LOADER, early, timers, win } = {}) {
-  const own = Object.prototype.hasOwnProperty, added = [];
+/* the loader in a page: storages as given (null: one that throws), a tab in the background, so it adds its scripts at
+   once; with frames (a list), a tab in view, whose frames and load event the test gives */
+function load({ local = {}, session = {}, href = 'https://edictumgame.com/', js = LOADER, early, timers, win, frames } = {}) {
+  const own = Object.prototype.hasOwnProperty, added = [], on = {};
   const st = o => o === null ? { getItem() { throw new Error('denied'); } } : { getItem: k => own.call(o, k) ? o[k] : null };
   const E = { bootError() {} }, u = new URL(href);
   if (early) E.early = early;
-  const ctx = { document: { hidden: true, createElement: () => ({}), head: { appendChild() {} }, body: { appendChild: s => added.push(s.src) } },
+  const ctx = { document: { hidden: !frames, createElement: () => ({}), head: { appendChild() {} }, body: { appendChild: s => added.push(s.src) } },
     sessionStorage: st(session), localStorage: st(local), location: { href, hostname: u.hostname }, URL, Promise,
     setTimeout: timers ? (f, ms) => timers.push([f, ms]) : setTimeout };
-  ctx.window = { __edictum: E, addEventListener() {}, ...win };
+  ctx.window = { __edictum: E, addEventListener(k, f) { on[k] = f; }, ...win };
+  if (frames) ctx.requestAnimationFrame = ctx.window.requestAnimationFrame = f => frames.push(f);
   vm.runInNewContext(js, ctx);
-  return { added, E };
+  return { added, E, on };
 }
 /* what the loader fetched of the maps: a region's id, '@reach' for the Reach's file, '' for none */
 function picked(r) {
@@ -120,6 +122,23 @@ test('the game’s own script waits for the stub’s early reads, at most EARLY_
   /* nothing to wait for (a first visit), or a stub without early: all at once */
   assert.deepEqual(names(load({ local, js: LOADER_W, timers: [], early: f => f() })), ['firebase', 'maps-frostmarch', 'content', 'game', 'shim']);
   assert.deepEqual(names(load({ local, js: LOADER_W, timers: [] })), ['firebase', 'maps-frostmarch', 'content', 'game', 'shim']);
+  /* everything cached: the load event comes before the first frame. Firebase, the map and the text go in, but the game's
+     own script waits until a frame is painted, or the loading screen would show only once the game has drawn itself */
+  const frames = [], paint = () => { frames.splice(0).forEach(f => f()); timers.filter(([, ms]) => !ms).forEach(t => { t[1] = -1; t[0](); }); };
+  timers = [];
+  r = load({ local, js: LOADER_W, timers, frames, early: f => f() });
+  assert.deepEqual(names(r), [], 'nothing before the first frame or the load event');
+  r.on.load();
+  assert.deepEqual(names(r), ['firebase', 'maps-frostmarch', 'content']);
+  paint();
+  assert.deepEqual(names(r), ['firebase', 'maps-frostmarch', 'content', 'game', 'shim']);
+  /* no frame ever comes (the tab went to the background): the cap adds them */
+  timers = []; frames.length = 0;
+  r = load({ local, js: LOADER_W, timers, frames, early: f => f() });
+  r.on.load();
+  assert.deepEqual(names(r), ['firebase', 'maps-frostmarch', 'content']);
+  timers.find(([, ms]) => ms === EARLY_MS)[0]();
+  assert.deepEqual(names(r), ['firebase', 'maps-frostmarch', 'content', 'game', 'shim']);
   /* the build waits from the game's script */
   assert.match(fs.readFileSync(path.join(ROOT, 'build.py'), 'utf8'), /\[\(js_url, True\), \(shim_url, False\)\], wait_from=js_url, late=late_urls, tests=tests_url\)/);
 });
