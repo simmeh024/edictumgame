@@ -734,7 +734,7 @@ function factbook(n,now,live,id){
     ['Growth',go(growthText(n),'data-act="st-open" data-id="'+esc(id)+'" data-k="population" title="Population statistics"')]
   ];
   const part=[
-    ['Capital',esc(n.capital)],['Leader',esc(n.leader)+(n.ruler?' '+esc(n.ruler):'')],['Currency',esc(n.currency)],['National animal',esc(n.animal)],['Demonym',esc(n.demonym)],
+    [capsN(n)>1?'Capitals':'Capital',esc(capsOf(n))],['Leader',esc(n.leader)+(n.ruler?' '+esc(n.ruler):'')],['Currency',esc(n.currency)],['National animal',esc(n.animal)],['Demonym',esc(n.demonym)],
     ...[['lang','Language'],['faith','Religion'],['sport','National sport'],['dish','National dish'],['anthem','Anthem']].filter(([k])=>n[k]).map(([k,l])=>[l,k==='anthem'?'“'+esc(n[k])+'”':esc(n[k])]),
     ...(n.beliefOutlook?[['National outlook',esc(beliefLabel(BELIEF_OUTLOOK,n.beliefOutlook))]]:[]),
     ...(n.beliefGov?[['Government and belief',esc(beliefLabel(BELIEF_GOV,n.beliefGov))]]:[]),

@@ -91,10 +91,10 @@ test('a pledge that cannot be paid beside it is taken back, and the server’s s
 function game(nation) {
   const box = { S: { nation, mode: 'world' }, OBS: false, PV: false, commits: 0, asked: [], answer: null, heard: {}, console };
   vm.createContext(box);
-  vm.runInContext(`const NORM_HOOKS=[],window={addEventListener:(k,f)=>{heard[k]=f;}};const clone=v=>JSON.parse(JSON.stringify(v)),clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),num0=v=>+v||0;
+  vm.runInContext(`const NORM_HOOKS=[],COMMIT_HOOKS=[],STATS={tour:{},happy:{}},window={addEventListener:(k,f)=>{heard[k]=f;}};const clone=v=>JSON.parse(JSON.stringify(v)),clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),num0=v=>+v||0;
     const rsOf=n=>n&&n.nrp||null;function rsAccrue(n){const p=n.nrp;if(p.ra>=50)return 0;p.ra=50;p.re+=7;return 7;}const stockNow=n=>clone(n.stock),roundStock=s=>s;function commit(n){S.nation=n;commits++;}
     const order=[];function saveSoon(){order.push('soon');}async function flushNow(){order.push('flush');}async function alReq(d){asked.push(d);order.push('ask');if(answer&&answer.stack)throw answer;return answer;}
-    ${part}\nthis.T={SXS,spsDo,spsTake,sxN,sxC,NORM_HOOKS,order};`, box);
+    ${part}\nthis.T={SXS,spsDo,spsTake,sxN,sxC,sxOnce,NORM_HOOKS,COMMIT_HOOKS,order};`, box);
   return box;
 }
 const plain = v => JSON.parse(JSON.stringify(v));
@@ -122,6 +122,12 @@ test('a save says when a step gave something new, and the record is read with ca
   saved({ ok: true, sx: null }); assert.ok(!('sx' in g.S.nation));
   const read = d => { const n = {}; for (const h of g.T.NORM_HOOKS) h(n, d); return plain(n); };
   assert.deepEqual(read({ sx: { f: { testOne: 5, 'bad hook': 1, x: 'y' }, c: { testUp: 't', no: null }, more: 1 } }), { sx: { f: { testOne: 5 }, c: { testUp: 't' } } }); for (const sx of [undefined, null, [], 'x', { f: {} }]) assert.deepEqual(read({ sx }), {});
+  assert.deepEqual(read({ sx: { f: { testOne: 5 }, o: { tour: 3, nope: 2, happy: -1 } } }).sx.o, { tour: 3 });
+});
+test('what a step raises a figure by is given once, however often it is told', () => {
+  const g = game({ nrp: { re: 10, rs: 0 }, stock: {} }), T = g.T, n = { s: { tour: 40.4, happy: 99.5 }, sx: { f: { testOne: 1 }, o: { tour: 2, happy: 3 } } };
+  assert.equal(T.sxOnce(n), true); assert.deepEqual(plain([n.s, n.sxo]), [{ tour: 42.4, happy: 100 }, { tour: 2, happy: 3 }]); assert.equal(T.sxOnce(n), false); n.sx.o.tour = 5; T.COMMIT_HOOKS[0](n); assert.equal(n.s.tour, 45.4); n.sx.o.tour = 1; assert.equal(T.sxOnce(n), false, 'never taken back'); assert.equal(n.s.tour, 45.4);
+  assert.equal(T.sxOnce({ s: { tour: 1 } }), false); assert.equal(T.sxOnce({ npc: true, s: { tour: 1 }, sx: { o: { tour: 1 } } }), false);
 });
 test('what the game lends the server’s pages is said once, with the state and the ways to ask', () => {
   const dir = new URL('../game/parts/js/', import.meta.url), all = readdirSync(dir).filter(f => f.endsWith('.js')).map(f => readFileSync(new URL(f, dir), 'utf8'));

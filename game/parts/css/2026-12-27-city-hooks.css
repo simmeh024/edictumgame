@@ -1,0 +1,9 @@
+/* a row of moments on the Nation page (game/parts/js/2026-12-27-city-hooks.js) */
+.cth-row .sta-row{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));align-items:start}
+.cth-row details{width:100%}
+.cth-row summary{list-style:none;cursor:pointer;display:block;padding:6px 4px 8px;border-radius:8px}
+.cth-row summary::-webkit-details-marker{display:none}
+.cth-row summary:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.cth-row summary:focus-visible{outline:2px solid var(--stamp);outline-offset:2px}
+.cth-row summary .hint{display:block;margin-top:4px}
+.cth-row .cth-x{margin:4px 0 0;font-size:14px;line-height:1.4;font-style:italic;overflow-wrap:anywhere}

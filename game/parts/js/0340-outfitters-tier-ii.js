@@ -768,7 +768,8 @@ function blkCard(ct,T,used,slots){
   return `<div class="blk-box city-slots">
     <p class="blk-h"><span class="blk-l">Blocks <b>${used} of ${b.n}</b></span>${blkMeter(b.n,used,q)}</p>
     ${used>b.n?`<p class="err blk-over">${used} of ${b.n} blocks used: no room to build until the city grows.</p>`:''}
-    <p class="hint blk-nx">${b.n>=BLK_MAX?`${esc(ct.nm)} has the most blocks a city can have.`:b.next?`The next block comes at <b>${cpFmt(b.next)}</b> people${b.pop>0?` (${cpFmt(b.pop)} now)`:''}.`:''}${q?' Queued buildings take a block too.':''}</p>
+    <p class="hint blk-nx">${b.n-(b.seat||0)>=BLK_MAX?`${esc(ct.nm)} has the most blocks a city can have.`:b.next?`The next block comes at <b>${cpFmt(b.next)}</b> people${b.pop>0?` (${cpFmt(b.pop)} now)`:''}.`:''}${q?' Queued buildings take a block too.':''}</p>
+    ${b.seat?`<p class="hint blk-seat">+${b.seat} as a capital, for anything but military buildings.</p>`:''}
     ${got.length?`<p class="hint blk-ms">+${b.ms.v} from milestones: ${esc(list(got))}.</p>`:''}
     ${src.length?`<p class="hint blk-src">${esc(src.join(' · '))}</p>`:''}
     ${rows.length?`<details class="blk-mx" data-keep="blkMx"${S.blkMx?' open':''}><summary>More blocks for ${esc(ct.nm)}</summary><ul class="cx-parts blk-ml">${rows.map(([t,g,mx])=>`<li><span>${esc(t)}</span><b class="${g>=mx?'up':''}">+${g} of ${mx}</b></li>`).join('')}</ul></details>`:''}
@@ -803,7 +804,7 @@ function cpCapLines(g,T,q,Rp,boxes,col,mini){
   const fs=Math.round(10*(typeof axMapL==='function'?axMapL():1));g.save();g.textAlign='center';g.textBaseline='alphabetic';
   for(const [ct,pl,px] of q){
     const pop=cpPop(ct,T);if(!(pop>0))continue;
-    const t=(ct.nm?ct.nm+' · ':'')+cpFmt(pop);g.font='italic 500 '+fs+'px '+MAP_FONT;
+    const t=(ct.nm?(DC_LOOK.star&&DC_LOOK.star(ct)?'★ ':'')+ct.nm+' · ':'')+cpFmt(pop);g.font='italic 500 '+fs+'px '+MAP_FONT;
     const tw=mapTW(g,t),y=pl.b.y+pl.b.h-1,b={x:px-tw/2-2,y,w:tw+4,h:fs+3};
     if(dcHit(b,boxes))continue;boxes.push(b);cpRec(g,b,t,boxes);g.globalAlpha=0.85;mfxLabel(g,t,px,y+fs,col,2.6);g.globalAlpha=1;
   }
@@ -852,7 +853,7 @@ function blkTiDue(n,T,now){
     const ti=blkTi(c);if(ti>=BLK_TI.length)continue;
     const fin=(c.b||[]).filter(b=>BUILDINGS[b.k]&&b.d<=now).length;if(fin<BLK_TI[ti].at)continue;
     const ct=CS.all.find(q=>q.fid===me&&q.id===c.id);if(!ct||!ct.active||ct.hi!==hi)continue;
-    if(fin>=blkOf(ct,T).n)out.push({c,ti:ti+1});
+    const bl=blkOf(ct,T);if(fin>=bl.n-(bl.seat||0))out.push({c,ti:ti+1});
   }
   return out;
 }
