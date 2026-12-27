@@ -98,8 +98,9 @@ async function run(theme, viewport, tag) {
   /* ── paid for: the case comes, opens, and is signed for ── */
   await G(() => { window.H.dr = ''; window.H.doc = { owns: { signpack: Date.now() }, set: { n: 2, p: [] } }; window.EDICTUM_PROBE.ns.enumShop(); window.__game.render(); });
   check(`${tag}: a choice left open is said over the Shop`, await until(() => G(() => /Two packs still to choose/.test(document.querySelector('.nss-band')?.textContent || ''))));
-  await G(() => { window.EDICTUM_NS = 1; }); await page.waitForSelector('#nss .nsc', { timeout: 6000 });
-  if (!phone) { check('desktop: the case arrives shut', await G(() => document.querySelector('#nss .nsc').classList.contains('shut'))); await shot('arrives'); }
+  /* it opens 0.7 s after it came: how it came is noted as it comes, not when a busy computer gets to looking */
+  await G(() => { new MutationObserver((_, o) => { const c = document.querySelector('#nss .nsc'); if (c) { window.cameShut = c.classList.contains('shut'); o.disconnect(); } }).observe(document.documentElement, { childList: true, subtree: true }); window.EDICTUM_NS = 1; }); await page.waitForSelector('#nss .nsc', { timeout: 6000 });
+  if (!phone) { check('desktop: the case arrives shut', await G(() => window.cameShut)); await shot('arrives'); }
   await until(() => G(() => !document.querySelector('#nss .nsc').classList.contains('shut'))); await sleep(phone ? 200 : 1700); await shot('open');
   const open = await G(() => ({ ok: document.getElementById('nss-ok').textContent, dis: document.getElementById('nss-ok').disabled, slots: [...document.querySelectorAll('#nss .nsc-slot.full b')].map(b => b.textContent), wide: document.querySelector('#nss').scrollWidth - document.querySelector('#nss').clientWidth }));
   check(`${tag}: it brings the packs chosen before, ready to be signed for`, !open.dis && open.ok === 'Sign for Stained Glass and Medieval' && open.slots.length === 2 && open.wide <= 0, open);
