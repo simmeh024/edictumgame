@@ -14,10 +14,13 @@ async function rewrite(uid, change) {
 const admin = (p, d) => p.evaluate(async d => (await window.claude.use('admin')).request(d), d);
 /* a player's Research tree, on a page freshly opened */
 async function tree(p) { await p.goto('about:blank'); await p.goto(BASE + '/#research/tree'); await ready(p); await ownSave(p); await p.waitForSelector('#rs-p-tree'); await p.evaluate(() => { G.S.view = 'research'; G.render(); }); }
-const CORE = `const {esc,spsDo,rsBal,S}=G;window.standIn=G;return {tree:(n,now,six,rest)=>'<p id="sp-stand">Step A1 for '+esc(n.name)+', in place of '+(six.match(/class="rs-track /g)||[]).length+'</p>'+(window.standRest?rest:'')};`;
+/* it reads the state from the game, as the real one does: SXS missing from what the game lends would stop it */
+const CORE = `const {esc,spsDo,rsBal,S,SXS,ask}=G;SXS.st;ask('page').then(m=>{window.standPage=typeof m.view;});window.standIn=G;return {tree:(n,now,six,rest)=>'<p id="sp-stand">Step A1 for '+esc(n.name)+', in place of '+(six.match(/class="rs-track /g)||[]).length+'</p>'+(window.standRest?rest:'')};`;
 
 const A = await player('A'), uidA = await open(A); await found(A, 'Packland'); await setClaims(uidA, { admin: true }); await A.reload(); await ready(A);
 const put = async (o, more = {}) => { const s = standIn(o); await admin(A, { op: 'srvPgPut', i: 0, n: 1, s }); await admin(A, { op: 'srvPgSave', n: 1, sha: shaOf(s), use: true, ...more }); };
+/* the page hears of the mark a moment after it has loaded */
+await until(() => admin(A, { op: 'srvPgPut', i: 0, n: 1, s: '{}' }).then(() => true, () => false), 60000);
 await put({ core: CORE }); await admin(A, { op: 'srvPgSwitch', on: true });
 
 const B = await player('B'), uidB = await open(B); await found(B, 'Farland'); await until(() => nationDoc(uidB));

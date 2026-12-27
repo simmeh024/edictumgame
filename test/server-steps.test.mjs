@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import * as C from '../functions/server-steps-core.js';
 import { spPackIn } from '../functions/server-pages-core.js';
 import { rsSettle, rsClean } from '../functions/research-rules.js';
@@ -122,4 +122,9 @@ test('a save says when a step gave something new, and the record is read with ca
   saved({ ok: true, sx: null }); assert.ok(!('sx' in g.S.nation));
   const read = d => { const n = {}; for (const h of g.T.NORM_HOOKS) h(n, d); return plain(n); };
   assert.deepEqual(read({ sx: { f: { testOne: 5, 'bad hook': 1, x: 'y' }, c: { testUp: 't', no: null }, more: 1 } }), { sx: { f: { testOne: 5 }, c: { testUp: 't' } } }); for (const sx of [undefined, null, [], 'x', { f: {} }]) assert.deepEqual(read({ sx }), {});
+});
+test('what the game lends the server’s pages is said once, with the state and the ways to ask', () => {
+  const dir = new URL('../game/parts/js/', import.meta.url), all = readdirSync(dir).filter(f => f.endsWith('.js')).map(f => readFileSync(new URL(f, dir), 'utf8'));
+  const lent = all.flatMap(t => [...t.matchAll(/LZ_API\['sp-'\+part\]=\(\)=>\(\{(.*)\}\);/g)].map(m => m[1])); assert.equal(lent.length, 1, 'a second list would take the place of the first');
+  for (const k of ['S', 'SXS', 'spsDo', 'spsNow', 'ask:rsmGet', 'sxN', 'sxC']) assert.ok(lent[0].split(',').includes(k), k);
 });
