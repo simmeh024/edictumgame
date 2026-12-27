@@ -103,6 +103,7 @@ stands with the pack, not here:
 | `keepMd` | Laws: the mandate | – |
 | `pick` | The desk, before an edict (`2026-12-27-edict-hooks.js`) | – |
 | `back` | The desk, after an edict | – |
+| `both` | The desk, during an edict | – |
 | `soon` | Works under way (`rshSoonDo`) | `soonOf` for a mission (`functions/embassy-rules.js`) |
 
 A page may also put edicts of its own on the desk: `issue(…)` makes one known, and the page's `desk(n, now)` says which are

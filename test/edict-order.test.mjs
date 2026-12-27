@@ -174,3 +174,18 @@ test('two devices: the note never stands in the way of an answer, and one lost i
     S.nation=m;S.nation.sx={f:{back:24},c:{back:{k:'ed',id:'${id}',t:Date.now()+5}}};out.back=edkBackDue();out.left=S.nation.s.econ;return out;`);
   assert.deepEqual(r.edk, ['edk.u']); assert.equal(r.in, 1, 'the answer is in'); assert.equal(r.u, id); assert.equal(r.p, 9, 'of a moment the later one'); assert.ok(Math.abs(r.econ - 61) < 1e-3); assert.equal(r.back, true); assert.ok(Math.abs(r.left - 61) < 2e-3);
 });
+
+test('both: no law, one decision, both lines', () => {
+  const id = run(`(ISSUES.find(is=>{const x=desk(is.id).inbox[0],l=edkHalves(x);return l.length>1&&l.includes(0)&&l.includes(1)&&safeReq(is,desk())&&!is.nbx&&Object.values(is.o[0].e.p||{}).length&&is.o[0].e.b&&Object.keys(is.o[1].e||{}).length>1;})||{}).id`);
+  const r = ask(`const n=desk('${id}');n.sx={f:{both:1,back:24},c:{},w:{both:{x:'and just then'}}};const was=idle(n),is=ISSUE_BY_ID['${id}'],keep=is.o,o=JSON.stringify(is.o),out={};out.none=edkBothDue();
+    S.nation.sx.c.both={k:'ed',id:'${id}|0|1',t:Date.now()+5};out.did=edkBothDue();out.again=edkBothDue();const m=S.nation,a=m.answered[m.answered.length-1];
+    const half=idle(desk());for(const k in half.s)half.s[k]=was.s[k];applyEffects(half,edkOne({t:'',fx:'',e:keep[0].e},{t:'',fx:'',e:keep[1].e},'').e);
+    Object.assign(out,{same:JSON.stringify(is.o)===o&&is.o===keep,one:m.answered.length,o:a.o,o2:a.o2,fx:a.fx===fill(keep[0].fx,m,null)+' and just then '+fill(keep[1].fx,m,null),laws:JSON.stringify(m.policies)===JSON.stringify(was.policies),dec:decisions(m)-decisions(was),s:near(m.s,half.s),b:near(m.budget,half.budget),w:edkOf(m).w>0,desk:m.inbox.length,cab:near(view(m).c.map(x=>x.replace(/\\d+$/,'')),view(was).c.map(x=>x.replace(/\\d+$/,'')))});
+    const k=normalize(JSON.parse(JSON.stringify(m))).answered[0];out.kept=[k.o2,k.fx===a.fx];out.u=edkOf(m).u.n||'';S.nation=m;const v=undo();out.back=!!v&&near(view(was),view(v));return out;`);
+  assert.deepEqual(r, { none: false, did: true, again: false, same: true, one: 1, o: 0, o2: 1, fx: true, laws: true, dec: 1, s: true, b: true, w: true, desk: 0, cab: true, kept: [1, true], u: '', back: true });
+  const s = ask(`const sum=edkOne({t:'x',fx:'a',e:{wealth:4,env:-4,p:{freePress:1},b:{edu:3}}},{t:'y',fx:'b',e:{env:2,happy:2}},'and'),out={sum,closed:edkHalves({id:'${id}',no:0}).includes(0)};
+    out.not=ISSUES.filter(is=>edkHalves({id:is.id,at:1}).some(i=>Object.keys(is.o[i]).some(k=>!['t','fx','e'].includes(k))||Object.keys(is.o[i].e||{}).some(k=>k!=='p'&&k!=='b'&&!STATS[k]))).length;out.can=ISSUES.filter(is=>edkHalves({id:is.id,at:1}).length>1).length/ISSUES.length;
+    desk('${id}');S.nation.sx={f:{both:1},c:{both:{k:'ed',id:'${id}|0|0',t:9}}};out.twice=edkBothDue();out.left=S.nation.inbox.length;out.w=edkOf(S.nation).w;return out;`);
+  assert.deepEqual(s.sum, { t: 'x', e: { wealth: 2, env: -1, happy: 1, b: { edu: 1.5 } }, fx: 'a and b' }); assert.equal(s.closed, false); assert.equal(s.not, 0); assert.ok(s.can > 0.5, 'more than half of all edicts have two such answers: ' + s.can);
+  assert.deepEqual([s.twice, s.left, s.w], [false, 1, 9], 'one that cannot be given is let go, and the edict stays');
+});

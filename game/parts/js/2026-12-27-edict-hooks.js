@@ -6,13 +6,13 @@
      p   the moment of the last choice that was followed
      u   what the last answer did (edkNote), or n: why it cannot be used; b the moment it was
      w   the moment of the last pair given */
-const EDK={t:0,not:null,ans:null};
+const EDK={t:0,not:null,ans:null,two:null};
 const edkOf=n=>n&&n.edk&&typeof n.edk==='object'?n.edk:{};
 function edkSet(n,o){const e=Object.assign({},edkOf(n),o);for(const k of Object.keys(e))if(e[k]===null||e[k]===undefined)delete e[k];if(Object.keys(e).length)n.edk=e;else delete n.edk;}
 NORM_HOOKS.push((n,d)=>{
   delete n.edk;const e=d&&d.edk;if(!e||typeof e!=='object'||Array.isArray(e))return;const o={};
   if(Array.isArray(e.q)){const q=e.q.filter(x=>Array.isArray(x)&&typeof x[0]==='string'&&Object.hasOwn(ISSUE_BY_ID,x[0])).slice(0,6).map(x=>typeof x[1]==='string'?[x[0],x[1].slice(0,60),String(x[2]||'').slice(0,40)]:[x[0]]);if(q.length)o.q=q;}
-  for(const k of ['p','b'])if(Number.isFinite(e[k])&&e[k]>0)o[k]=e[k];
+  for(const k of ['p','b','w'])if(Number.isFinite(e[k])&&e[k]>0)o[k]=e[k];
   const u=edkUndoIn(e.u);if(u)o.u=u;
   if(Object.keys(o).length)n.edk=o;
 });
@@ -171,4 +171,43 @@ actApply=(f=>function(n,op){
   const v=op.p.length===1?op.d?{}:op.v||{}:{[op.p[1]]:op.d?null:op.v};
   edkSet(n,Object.fromEntries(Object.entries(actClone(v)).map(([k,x])=>[k,typeof x==='number'?Math.max(x,edkOf(n)[k]||0):x])));return true;
 })(actApply);
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.edictHooks={EDK,edkOf,edkSet,edkPlain,edkMay,edkDraw,edkNext,edkPicks,edkFill,edkLast,edkUndo,edkUndoOf,edkBackDue,nextEntry:m=>nextEntry(m)};}catch(e){}
+/* ───────── both ─────────
+   What can be shared out is figures and the budget; a law one of them
+   makes or ends is left as it is. The choice of the same name is {k: 'ed', id: 'the edict|one answer|the other', t: when} */
+const EDK_FIG=e=>!e||typeof e==='object'&&Object.entries(e).every(([k,v])=>k==='p'||k==='b'||!!STATS[k]&&Number.isFinite(v));
+/* the answers of an edict on the desk that can be halved, by number: none when fewer than two can */
+function edkHalves(ent){
+  const is=ent&&ISSUE_BY_ID[ent.id];if(!edkPlain(is)||ent.cr||ent.sh||is.ofc||is.csg||is.skx||edStoryOf(is.id)||edPlaceOf(is))return [];
+  const l=is.o.map((o,i)=>i!==ent.no&&Object.keys(o).every(k=>k==='t'||k==='fx'||k==='e')&&EDK_FIG(o.e)?i:-1).filter(i=>i>=0);return l.length>1?l:[];
+}
+const edkSum=(x,y)=>{const o={};for(const k of new Set([...Object.keys(x||{}),...Object.keys(y||{})])){const v=EDK_R((EDK_NUM((x||{})[k])+EDK_NUM((y||{})[k]))/2);if(v)o[k]=v;}return o;};
+/* added up and done once, with both lines */
+function edkOne(x,y,and){
+  const {p:p1,b:b1,...e1}=x.e||{},{p:p2,b:b2,...e2}=y.e||{},e=edkSum(e1,e2),b=edkSum(b1,b2);if(Object.keys(b).length)e.b=b;
+  return {t:x.t,e,fx:`${x.fx} ${and} ${y.fx}`};
+}
+function edkBoth(id,a,b,t){
+  const n=S.nation,ent=n&&(syncInbox(n,Date.now()).inbox||[]).find(x=>x.id===id),l=edkHalves(ent);if(a===b||!l.includes(a)||!l.includes(b))return false;
+  const is=ISSUE_BY_ID[id],keep=is.o,and=sxW(n,'both').x||'and';is.o=keep.map((o,i)=>i===a?edkOne(keep[a],keep[b],and):o);EDK.two={id,a,b,t};
+  try{answer(id,a);}finally{is.o=keep;EDK.two=null;}
+  return !(S.nation.inbox||[]).some(x=>x.id===id);
+}
+/* the choice the server has noted is given on whatever page of the player's sees it first */
+function edkBothDue(){
+  const n0=S.nation,c=n0&&!OBS&&!PV&&sxN(n0,'both')>0?sxC(n0,'both'):null;if(!c||c.k!=='ed'||!(c.t>(edkOf(n0).w||0)))return false;
+  const [id,a,b]=String(c.id).split('|');if(edkBoth(id,+a,+b,c.t)){saveSoon();return true;}
+  const n=clone(S.nation);edkSet(n,{w:c.t});commit(n);saveSoon();return false;
+}
+/* which two it was: the first is the answer's own number, the second stands beside it (o2, kept by 0410 as well) */
+commit=(f=>function(n){
+  const T=EDK.two,l=T&&n&&(n.answered||[])[(n.answered||[]).length-1];if(l&&l.id===T.id&&l.o===T.a&&n!==S.nation){l.o2=T.b;edkSet(n,{w:T.t});}
+  return f.apply(this,arguments);
+})(commit);
+/* what the pages kept on the server put under an open edict */
+issueView=(f=>function(v){
+  const h=f.apply(this,arguments),n=S.nation;if(S.result||!(sxN(n,'both')>0))return h;
+  const x=(v.inbox||[]).find(e=>e.id===S.openIssue),m=x&&rsmMod(),l=m&&m.ask?edkHalves(x):[];if(!l.length)return h;
+  const w=rsmTry(()=>m.ask(n,x.id,l.map(i=>({i,t:fill(ISSUE_BY_ID[x.id].o[i].t,n,x)}))));return w?h.replace('</ol>',()=>'</ol>'+w):h;
+})(issueView);
+setInterval(()=>{try{edkBothDue();}catch(e){console.warn('edicts',e);}},15e3);
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.edictHooks={EDK,edkOf,edkSet,edkPlain,edkMay,edkDraw,edkNext,edkPicks,edkFill,edkLast,edkUndo,edkUndoOf,edkBackDue,edkHalves,edkOne,edkBoth,edkBothDue,nextEntry:m=>nextEntry(m)};}catch(e){}
