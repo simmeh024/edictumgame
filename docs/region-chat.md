@@ -30,8 +30,10 @@ A live chat for each region: the nations of a region talk to each other in short
   letters. The seat has its own space beside the name, so other marks cannot push it out. Its tooltip and accessible
   label name the office and region; a staff or ambassador badge can appear alongside it. The read-only `chatDelegates`
   civic operation checks authors' current regions and the protected Assembly records, once per region in a batch of
-  up to 80 authors. Visible marks refresh after a minute without replacing the chat or its composer; old lines show
-  the current office holder. A team announcement carries no nation's seat.
+  up to 80 authors. The server keeps each region's delegate for ten minutes (`keptChair`, functions/chat-delegates.js)
+  and the page keeps an answer for ten more (`CHAT_DEL_KEEP`), so a new delegate's seat shows, and a former one's goes,
+  within about twenty minutes; a failed ask is tried again after a minute. Visible marks refresh without replacing the
+  chat or its composer; old lines show the office holder as last known. A team announcement carries no nation's seat.
 - **Writing.** Every nation writes lines of up to 300 characters: Enter sends. A line shows at once as
   "Sending…" and is replaced by the server's copy. A guest (a nation with no linked sign-in) writes 20 lines in any
   hour (10 until 26 December 2026): under the box the drawer says how many are left ("Guests can send 20 lines an hour: 7 are left."), and once
