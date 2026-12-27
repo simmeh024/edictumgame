@@ -40,6 +40,7 @@ import { ORDER_UP_DUE } from './ca-order.js';
 import { REFIT_UP_DUE } from './ca-refit.js';
 import { CASUS_DUE } from './ca-casus-due.js';
 import { WAR_DUE, warTell } from './ca-war-due.js';
+import { WARN_DUE } from './ca-warn-due.js';
 
 export const CA_DUE = 'caDue';
 export const CA_RES = 'caRes';
@@ -53,7 +54,7 @@ export const DUE_INDEX = Object.freeze({ collectionGroup: CA_DUE, queryScope: 'C
 export const RES_KINDS = Object.freeze({
   arrive: MARCH_ARRIVE_DUE,                            /* 1d-01: a march arrives (functions/ca-march-due.js); 1d-04: its battle */
   siege: SIEGE_DUE,                                    /* 1d-08: a base siege ends (functions/ca-siege-due.js) */
-  warn: Object.freeze({ n: 'a warning' }),             /* 1d-02, 1d-03 */
+  warn: WARN_DUE,                                      /* 1f-01: a march is looked at, and its target warned (functions/ca-warn-due.js) */
   baseUp: BASE_UP_DUE,                                 /* 1b-03: a base's upgrade is done (functions/ca-base-levels.js) */
   bldUp: BLD_UP_DUE,                                   /* 1b-04: a base building is done (functions/ca-base-bld.js) */
   ground: MARCH_GROUND_DUE,                            /* 1d-01: the ground changed, so marches on the way are timed again */
