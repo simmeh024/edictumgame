@@ -23,7 +23,7 @@ function game() {
   vm.createContext(ctx);
   vm.runInContext(`
     var clone=x=>JSON.parse(JSON.stringify(x)),hash=s=>{let h=0;for(const c of String(s))h=Math.imul(h,31)+c.charCodeAt(0)|0;return h>>>0;},rng=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
-    var OBS=false,PV=false,S={nation:null},drawn=0,saved=0,render=()=>{drawn++;},commit=n=>{saved++;S.nation=n;},NORM_HOOKS=[],window={EDICTUM_PROBE(){}};
+    var answer=()=>{},dismiss=()=>{},issueView=()=>'',actDiff=()=>{},actApply=()=>{},setInterval=()=>{},OBS=false,PV=false,S={nation:null},drawn=0,saved=0,render=()=>{drawn++;},commit=n=>{saved++;S.nation=n;},NORM_HOOKS=[],window={EDICTUM_PROBE(){}};
     var sxN=(n,h)=>n&&n.sx&&n.sx.f&&n.sx.f[h]||0,sxC=(n,h)=>n&&n.sx&&n.sx.c?n.sx.c[h]:undefined;
     var ISSUES=Array.from({length:40},(_,i)=>({id:'e'+i,t:'Edict '+i,c:i%2?'tech':'culture',o:[{t:'a',e:{sci:1}},{t:'b',e:{sci:-1}}]}));
     ISSUES[0].fo=1;ISSUES[1].crs=1;ISSUES[2].o[0].nx='e0';ISSUES[3].o[1].nr='e0';ISSUES[4].mx='in';ISSUES[5].nbx=true;ISSUES[5].t='Trouble with {NB}';ISSUES[6].req=()=>false;ISSUES[7].req=()=>{throw new Error('x');};ISSUES[8].far=1;
