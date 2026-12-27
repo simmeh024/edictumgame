@@ -3,10 +3,16 @@
 import { randomUUID } from 'node:crypto';
 import { RS_N, rsBits, rsHas } from '../functions/research-rules.js';
 
+const H = 3600000;
+/* its steps: two tracks, one of each kind of step (functions/server-steps-core.js) */
+export const STEPS = { ahead: 2, tracks: { a: ['a1', 'a2', 'a3', 'a4'], b: ['b1', 'b2', 'b3'] }, steps: {
+  a1: { rc: 100, m: [50, 20, 10], ms: H, fx: { testOne: 5 } }, a2: { rc: 200, m: [60, 30, 30], ms: H, fx: { testOne: 1, testTwo: 0.1 } }, a3: { rc: 300, ms: 2 * H, use: { every: 24 * H } },
+  a4: { rc: 40, m: [5, 5, 5], ms: H / 2, parts: 3, last: 1, fx: { testTwo: 0.2 } },
+  b1: { rc: 70, ms: H, first: 1 }, b2: { rc: 80, ms: H, fx: { testUp: 0.2 }, use: { every: 48 * H, kind: 'track', as: 'testUp' } }, b3: { rc: 90, add: 15, again: 1, ms: H, last: 1 } } };
 const page = (k, body) => `(window.EdictumLazy||(window.EdictumLazy={}))['sp-${k}']=function(G){'use strict';${body}};\n`;
-export function standInPack({ ready = true, label = 'Stand-in', mark = randomUUID(), pics = 0, rules = {}, near = { a1: { n: 'Step A1' } } } = {}) {
-  return { fmt: 1, ready, label, rules: { note: 'stand-in', ...rules }, near,
-    parts: { core: page('core', `return {mark:'${mark}'};`), page: page('page', `return {view:o=>'<p id="sp-stand">Step A1, '+(o.look?'looked at':'opened')+' ${mark}</p>'};`), pics: page('pics', `return {a:'${'x'.repeat(pics)}'};`) } };
+export function standInPack({ ready = true, label = 'Stand-in', mark = randomUUID(), pics = 0, core = '', rules = {}, near = { a1: { n: 'Step A1' } } } = {}) {
+  return { fmt: 1, ready, label, rules: { ...STEPS, ...rules }, near,
+    parts: { core: page('core', core || `return {mark:'${mark}'};`), page: page('page', `return {view:o=>'<p id="sp-stand">Step A1, '+(o.look?'looked at':'opened')+' ${mark}</p>'};`), pics: page('pics', `return {a:'${'x'.repeat(pics)}'};`) } };
 }
 export const standIn = o => JSON.stringify(standInPack(o));
 /* every technology, as the record keeps them, less the ones named */

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { initializeTestEnvironment, assertFails } from '@firebase/rules-unit-testing';
 import { setLogLevel } from 'firebase/firestore';
 setLogLevel('error');
-const PATHS = ['srvPg/live', 'srvPgVer/1', 'srvPgBit/x_0', 'srvPgUp/owner_0', 'srvPgTk/player', 'srvPgTk/owner'];
+const PATHS = ['srvPg/live', 'srvPgVer/1', 'srvPgBit/x_0', 'srvPgUp/owner_0', 'srvPgTk/player', 'srvPgOf/player', 'srvPgTk/owner'];
 for (const [k, f] of [['real', 'firestore.rules'], ['reach', 'firestore.forbidden.rules']]) test('no page reads or writes the kept pages: ' + f, async () => {
   const env = await initializeTestEnvironment({ projectId: 'demo-edictum-sp-' + k, firestore: { rules: readFileSync(new URL('../' + f, import.meta.url), 'utf8') } });
   try {

@@ -20,6 +20,7 @@ const TASKS = [
   { id: 'certamen', name: 'Certamen on the emulators', script: 'test:certamen', secs: 21 },
   { id: 'flagup', name: 'Flag Studio uploads on the emulators', script: 'test:flagup', secs: 18 },
   { id: 'server-pages', name: 'Pages kept on the server, on the emulators', script: 'test:server-pages', secs: 20 },
+  { id: 'server-steps', name: 'Steps kept on the server, on the emulators', script: 'test:server-steps', secs: 25 },
   { id: 'efo-firestore', name: 'The Frontier Orchestrator’s records on the emulator', script: 'test:efo-firestore', secs: 8 },
   { id: 'mail', name: 'Letters by post on the emulators', script: 'test:mail', secs: 30 },
   { id: 'symbols', name: 'The votes on regions’ symbols on the emulators', script: 'test:symbols', secs: 30 },
