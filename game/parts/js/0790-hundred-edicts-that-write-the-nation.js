@@ -478,6 +478,9 @@ document.addEventListener('visibilitychange',tabTitle);
 /* ───────── boot ───────── */
 function start(data){
   data=data||{};
+  /* the last visit's copy did not fit in this browser's storage: it is read from its database first (spill) */
+  if(spillLeft()){tabClaim();spillRead().then(()=>start(data));return;}
+  spillSlot();
   applyTheme(themePref());
   tabClaim();
   S.nation=OBS?obsNation():PV?null:loadLocal();
@@ -487,7 +490,7 @@ function start(data){
      other device's save over the change, with no copy and no word (sync-e2e 20, CI 11 Dec 2026, once the first read
      took three server reads: Operation Initium Maxima, idea 9). It is kept as a copy and the player told instead; with
      the list of those changes beside the copy (actsTake), they are replayed. */
-  carried=!!(S.nation&&S.nation._dirty)&&!actsTake(S.nation);
+  carried=!!(S.nation&&S.nation._dirty)&&!actsTake(S.nation);spillIn=null;
   const draft0=data.draft||(!S.nation&&draftRestore());
   if(draft0)S.draft=draft0;else if(S.nation)draftLater();else S.draft=newDraft();
   if(data.view){

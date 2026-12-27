@@ -129,7 +129,7 @@ async function connect(){
        save (ownRead) holds whatever came before the list */
     const replay=!!(remote&&!oldDirty&&!remoteBusy&&S.mode==='world'&&S.nation&&S.nation._dirty&&(ownRead||!carried&&!ownActsBroken)&&savedAfter(remote,S.nation));
     if(remote&&!ownRead&&!replay&&(oldBuild||oldDirty||!S.nation||savedAfter(remote,S.nation)||saveRev(remote)===saveRev(S.nation)&&!S.nation._dirty&&remote.updatedAt>=S.nation.updatedAt)){
-      if(S.nation&&S.nation._dirty){keepUnsaved(S.nation);toast(oldDirty?'Edictum was updated before your last changes were saved, so your nation is as it was last saved. Your unsaved copy is in your account menu.':'Another device saved your nation while you were away. The latest save has been loaded. Your unsaved copy is in your account menu.');}
+      if(S.nation&&S.nation._dirty){const kept=keepUnsaved(S.nation);toast((oldDirty?'Edictum was updated before your last changes were saved, so your nation is as it was last saved.':'Another device saved your nation while you were away. The latest save has been loaded.')+(kept?' Your unsaved copy is in your account menu.':' This browser had no room left to keep a copy of your unsaved changes.'));}
       S.nation=remote;saveLocal(remote);carried=false;}
     /* carried stays as the start found it: a change made since the page opened is in its list, whatever came before it */
     else if(S.nation&&S.mode==='world'){S.nation.bv=SAVE_BV;carried=carried&&!!S.nation._dirty;if(replay)replaySoon();else queueRemote();}
@@ -461,13 +461,14 @@ fdCard=(f=>function(n){const h=f.apply(this,arguments);return h&&n&&n.rsx?h.repl
    every piece of text it translated, so a long translated session grows by a few megabytes a page. After
    TR_RELOAD pages drawn while translated, the next page the player opens is saved and the tab reloads itself
    on it, which frees all of that (the browser translates the fresh page again). Never with a text field in use, an
-   unsaved news post, or anything the reload for a newer build also leaves alone (keepPage: drafts, no nation yet). */
+   unsaved news post, or anything the reload for a newer build also leaves alone (keepPage: drafts, no nation yet),
+   or while the browser has no room for the latest changes (unkeptNow). */
 const TR_RELOAD=()=>Math.max(5,Number(window.EDICTUM_TR_RELOAD)||150);/* EDICTUM_TR_RELOAD: the tests' smaller number */
 go=(f=>function(){const r=f.apply(this,arguments);
   if(RENDER_LAST.tr>=TR_RELOAD()&&pageTranslated()&&!trBusy()){RENDER_LAST.tr=0;
     Promise.resolve().then(()=>flushNow()).catch(()=>{}).then(()=>location.reload());}
   return r;})(go);
-function trBusy(){const a=document.activeElement;return (window.__edictum&&window.__edictum.keepPage&&window.__edictum.keepPage())||!!(a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))||!!(NWE.dirty||NWE.busy)||OBS;}
+function trBusy(){const a=document.activeElement;return unkeptNow()||(window.__edictum&&window.__edictum.keepPage&&window.__edictum.keepPage())||!!(a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))||!!(NWE.dirty||NWE.busy)||OBS;}
 
 function allNations(){
   npcLive();
