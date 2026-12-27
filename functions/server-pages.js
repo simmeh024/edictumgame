@@ -44,8 +44,8 @@ async function live(now = Date.now(), fresh = false) {
 export async function spRules(now = Date.now()) {
   const L = await live(now);
   if (!L.ver) return null;
-  if (!RULES_IS || RULES_IS.v !== L.v) RULES_IS = { v: L.v, rules: JSON.parse(L.ver.rules) };
-  return { v: L.v, on: L.on, ready: L.ver.ready === true, rules: RULES_IS.rules };
+  if (!RULES_IS || RULES_IS.v !== L.v) RULES_IS = { v: L.v, rules: JSON.parse(L.ver.rules), near: JSON.parse(L.ver.near || '{}') };
+  return { v: L.v, on: L.on, ready: L.ver.ready === true, rules: RULES_IS.rules, near: RULES_IS.near };
 }
 
 /* an admin's own Forbidden Reach test account, whose holder is an admin still (as functions/forbidden-tools.js) */
@@ -59,8 +59,8 @@ export async function spBoss(token) {
 export async function spLive(auth, now = Date.now()) {
   const test = isTestCaller(auth), L = await live(now, true);
   if (!L.ver || (!test && !L.on)) nothing();
-  if (!RULES_IS || RULES_IS.v !== L.v) RULES_IS = { v: L.v, rules: JSON.parse(L.ver.rules) };
-  return { v: L.v, ver: L.ver, on: L.on, ready: L.ver.ready === true, rules: RULES_IS.rules, test };
+  if (!RULES_IS || RULES_IS.v !== L.v) RULES_IS = { v: L.v, rules: JSON.parse(L.ver.rules), near: JSON.parse(L.ver.near || '{}') };
+  return { v: L.v, ver: L.ver, on: L.on, ready: L.ver.ready === true, rules: RULES_IS.rules, near: RULES_IS.near, test };
 }
 /* the caller's account and nation, once its own saved record has reached the pages, or nothing(). A read of tx */
 export async function spReached(tx, who, auth, L) {

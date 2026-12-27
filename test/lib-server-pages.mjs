@@ -9,6 +9,11 @@ export const STEPS = { ahead: 2, tracks: { a: ['a1', 'a2', 'a3', 'a4'], b: ['b1'
   a1: { rc: 100, m: [50, 20, 10], ms: H, fx: { testOne: 5 } }, a2: { rc: 200, m: [60, 30, 30], ms: H, fx: { testOne: 1, testTwo: 0.1 } }, a3: { rc: 300, ms: 2 * H, use: { every: 24 * H } },
   a4: { rc: 40, m: [5, 5, 5], ms: H / 2, parts: 3, last: 1, fx: { testTwo: 0.2 } },
   b1: { rc: 70, ms: H, first: 1 }, b2: { rc: 80, ms: H, fx: { testUp: 0.2 }, use: { every: 48 * H, kind: 'track', as: 'testUp' } }, b3: { rc: 90, add: 15, again: 1, ms: H, last: 1 } } };
+/* the same with two that stand on the map (docs/region-marks.md): one goes where its nation goes, one stays and is built in parts */
+export const MARKS = { ...STEPS, steps: { ...STEPS.steps, a3: { rc: 300, ms: 2 * H, mark: 1, fx: { testMark: 1 }, use: { kind: 'hex', as: 'testMark' } },
+  a4: { ...STEPS.steps.a4, mark: 'stay', use: { kind: 'hex', as: 'testStay', early: 1 } } } };
+export const MARK_NEAR = { testMark: { m: { n: 'The Test Mark', e: 'A mark of {NATION}', t: 'It stands here since {DATE}.', a: { k: 1, d: [['M-40 40h80v-80h-80Z', { f: ['#336', '#99c'], s: '#000' }]] } } },
+  testStay: { m: { n: '{NAME}', e: 'Part {N}', no: 'Nothing else is built here.', a: { d: [['M0 0h1', {}], ['M0 1h1', {}, 2], ['M0 2h1', {}, 3], ['M0 3h1', {}, 0, 2]], by: { ring: [['M9 9h9', {}]], star: [['M8 8h8', {}]] } } } } };
 const page = (k, body) => `(window.EdictumLazy||(window.EdictumLazy={}))['sp-${k}']=function(G){'use strict';${body}};\n`;
 export function standInPack({ ready = true, label = 'Stand-in', mark = randomUUID(), pics = 0, core = '', rules = {}, near = { a1: { n: 'Step A1' } } } = {}) {
   return { fmt: 1, ready, label, rules: { ...STEPS, ...rules }, near,

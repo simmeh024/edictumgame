@@ -3,19 +3,23 @@
    keeps what it has done (functions/server-steps.js); the page asks (spsDo), and takes over what it answers (spsTake): the
    credits spent, and what the steps give the nation.
 
-   n.sx {f: {hook: figure}, c: {hook: choice}} is what they give, written by the server at every save. The game reads it by
-   hook, a plain name: sxN(n, hook) is the figure or 0, sxC(n, hook) the choice or undefined. */
+   n.sx {f: {hook: figure}, c: {hook: choice}, w: {hook: words}} is what they give, written by the server at every save. The game reads it by
+   hook, a plain name: sxN(n, hook) is the figure or 0, sxC(n, hook) the choice or undefined, sxW(n, hook) the words that
+   came with it. */
 const SX_HOOK=/^[a-z][A-Za-z0-9]{0,15}$/;
 function sxClean(d){
   if(!d||typeof d!=='object'||Array.isArray(d))return null;
   const f={},c={};
   for(const [k,v] of Object.entries(d.f&&typeof d.f==='object'?d.f:{}))if(SX_HOOK.test(k)&&typeof v==='number'&&isFinite(v))f[k]=v;
   for(const [k,v] of Object.entries(d.c&&typeof d.c==='object'?d.c:{}))if(SX_HOOK.test(k)&&v!==null&&v!==undefined)c[k]=v;
-  return Object.keys(f).length||Object.keys(c).length?Object.assign({f},Object.keys(c).length?{c}:{}):null;
+  /* w: the pack's words for them, for a neighbour's page too, which has no pack */
+  const w={};for(const [k,v] of Object.entries(d.w&&typeof d.w==='object'?d.w:{}))if(SX_HOOK.test(k)&&(k in f||k in c)&&v&&typeof v==='object')w[k]=v;
+  return Object.keys(f).length||Object.keys(c).length?Object.assign({f},Object.keys(c).length?{c}:{},Object.keys(w).length?{w}:{}):null;
 }
 NORM_HOOKS.push((n,d)=>{const x=sxClean(d&&d.sx);if(x)n.sx=x;else delete n.sx;});
 const sxN=(n,h)=>{const f=n&&n.sx&&n.sx.f,v=f?f[h]:0;return typeof v==='number'&&isFinite(v)?v:0;};
 const sxC=(n,h)=>n&&n.sx&&n.sx.c?n.sx.c[h]:undefined;
+const sxW=(n,h)=>n&&n.sx&&n.sx.w&&n.sx.w[h]||{};
 
 /* the last answer: st as the server told it, at by this device's clock, skew the difference between the two clocks */
 const SXS={st:null,v:0,at:0,skew:0,busy:''};
@@ -51,4 +55,4 @@ window.addEventListener('edictum:saved',e=>{
   const x=sxClean(k.sx);if(JSON.stringify(x)===JSON.stringify(S.nation.sx||null))return;
   const n=clone(S.nation);if(x)n.sx=x;else delete n.sx;commit(n);
 });
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.serverSteps={SXS,spsDo,spsTake,sxN,sxC};}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.serverSteps={SXS,spsDo,spsTake,sxN,sxC,sxW};}catch(e){}

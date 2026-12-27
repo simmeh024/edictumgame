@@ -74,6 +74,8 @@ one built in parts, one studied again and again, one that may be used once in so
 - **What a step gives** goes into the record as `n.sx {f: {hook: figure}, c: {hook: choice}}`, written by the server at every
   save (`stepsSave`). A page cannot give itself any. The game reads it with `sxN(n, hook)` and `sxC(n, hook)`; hooks have plain
   names, and a hook does nothing while no nation has it.
+- **Words that travel.** A pack's `near {hook: {w?, m?}}` is what others may know: `w` goes into the record beside the hook
+  (`n.sx.w`, `sxW(n, hook)`), and `m` onto the region's map, once a nation has it (docs/region-marks.md).
 - A save reads one document more, and only for a nation that has the whole Research Programme.
 
 ## The portal

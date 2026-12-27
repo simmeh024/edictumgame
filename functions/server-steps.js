@@ -18,12 +18,14 @@ import { spWhole } from './server-pages-core.js';
 import { callerMs } from './forbidden.js';
 import { stClean, stDue, stGive, stMark, stNext, stStart, stUse, stView, ST_ID } from './server-steps-core.js';
 import { rsClean } from './research-rules.js';
+import { marksMove, marksPlace, marksRead, marksWrite } from './region-marks.js';
 
 export const isServerStepOp = op => op === 'spDo';
 export const ST_OF = 'srvPgOf';
 const WHY = { open: 'That is not open to you now.', busy: 'A study is under way there: one at a time.', materials: 'Not all of its materials have been handed in.',
-  credits: 'You do not have enough Research Credits for it yet.', wait: 'It was used a short while ago, and has to wait.', choice: 'That cannot be chosen.', same: 'That is the choice you have now.', give: 'It asks for no more of that now.' };
+  credits: 'You do not have enough Research Credits for it yet.', wait: 'It was used a short while ago, and has to wait.', choice: 'That cannot be chosen.', same: 'That is the choice you have now.', spot_map: 'It cannot stand there: choose a hex of land.', spot_city: 'It cannot stand on a city.', spot_mark: 'Something stands on that hex already.', give: 'It asks for no more of that now.' };
 const no = (why, more = {}) => { throw new HttpsError('failed-precondition', WHY[why], { code: 'sp_' + why, ...more }); };
+const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const foundedAt = n => Number(n && n.founded) || 0;
 
 /* the credits a saved record has left for these steps: what it has, less what of theirs it has not counted yet */
@@ -38,13 +40,17 @@ export async function serverStepOp(db, who, auth, d) {
   const L = await spLive(auth);
   return db.runTransaction(async tx => {
     const ref = db.doc(ST_OF + '/' + who.uid), e = await spReached(tx, who, auth, L), s = await tx.get(ref), now = Date.now(), R = L.rules;
-    const st = stClean(s.exists ? s.data() : null, foundedAt(e.n)), was = JSON.stringify(st), done = stDue(R, st, now), out = {};
+    const st = stClean(s.exists ? s.data() : null, foundedAt(e.n)), was = JSON.stringify(st), done = stDue(R, st, now), out = {}, reg = e.n.reg || (e.saved && e.saved.get('reg'));
+    /* the marks of the region, read when this nation has one or asks for a place for one */
+    const hexed = k === 'use' && own(R.steps, id) && R.steps[id].use && R.steps[id].use.kind === 'hex', M = await marksRead(tx, db, R, st, reg, hexed);
+    marksMove(R, st, reg, e.n);
     if (k === 'seen') st.o = st.o || now;
     else if (k === 'give') { out.took = stGive(R, st, id, d.m); if (!out.took) no('give'); }
     else if (k === 'start') { const why = stStart(R, st, id, stCredits(e.n, st), now, callerMs); if (why) no(why); }
-    else if (k === 'use') { const why = stUse(R, st, id, d.c, now, callerMs); if (why) no(why, why === 'wait' ? { until: stNext(R, st, id, callerMs) } : {}); }
+    else if (k === 'use') { const spot = hexed ? marksPlace(R, st, id, d.c, e.n, who.uid, reg, M, now) : null; if (spot && spot.why) no(spot.why); const why = stUse(R, st, id, spot ? spot.p : d.c, now, callerMs); if (why) no(why, why === 'wait' ? { until: stNext(R, st, id, callerMs) } : {}); }
     if (JSON.stringify(st) !== was) tx.set(ref, { ...st, v: L.v, t: now });
-    return { v: L.v, st: stView(R, st, now, callerMs), mark: stMark(R, st), ...(done.length ? { done } : {}), ...out };
+    marksWrite(tx, db, R, L.near, st, { uid: who.uid, name: e.n.name }, M, now);
+    return { v: L.v, st: stView(R, st, now, callerMs), mark: stMark(R, st, L.near), ...(done.length ? { done } : {}), ...out };
   });
 }
 
@@ -56,7 +62,7 @@ export async function stepsSave(read, uid, before, n, now) {
   const s = await read(ST_OF + '/' + uid), st = s && s.exists ? stClean(s.data(), foundedAt(before)) : null, L = st ? await spRules(now) : null;
   if (!st || !L) { if (before.sx && st) n.sx = before.sx; else delete n.sx; return st ? st.sp : 0; }
   stDue(L.rules, st, now);
-  const mark = stMark(L.rules, st);
+  const mark = stMark(L.rules, st, L.near);
   if (mark) n.sx = mark; else delete n.sx;
   return st.sp;
 }

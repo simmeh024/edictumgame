@@ -15,8 +15,9 @@
                parts  a step built in so many studies, each at that price and time
                again  a step studied again and again, add credits dearer each time
                fx     {hook: figure}: what the game does once it is done; the hooks are the game's, by plain names
-               use    {every?, kind?, as?}: once done, it may be used, once in every so many ms, naming a choice of that
-                      kind (ST_KINDS), kept under the hook as
+               mark   1 or 'stay': it stands on the map, on the hex its use chose (functions/region-marks-core.js)
+               use    {every?, kind?, as?, early?}: once done, it may be used, once in every so many ms, naming a choice of that
+                      kind (ST_KINDS), kept under the hook as; early: it may be used, or must be, before the study
 
    A nation's state (srvPgOf/{uid}), written by the server alone:
      f    when the nation was founded: another nation of the same player starts with nothing
@@ -36,8 +37,13 @@ const HOOK = /^[a-z][A-Za-z0-9]{0,15}$/, YEAR = 365 * 86400000;
    is settled by its own file, which takes it out of here */
 export const ST_KINDS = {
   track: v => typeof v === 'string' && /^[tgwxcs]$/.test(v),
-  law: v => typeof v === 'string' && /^[A-Za-z][A-Za-z0-9]{1,39}$/.test(v)
+  law: v => typeof v === 'string' && /^[A-Za-z][A-Za-z0-9]{1,39}$/.test(v),
+  /* a place on the map, {c: hex, r: region, t: since}: what was asked for is made into one by functions/region-marks.js */
+  hex: v => obj(v) && Number.isInteger(v.c) && v.c >= 0 && typeof v.r === 'string'
 };
+/* a pack's words for the hooks a nation has (near[hook].w): they travel with its record, so its neighbours' pages know
+   what to call them (functions/region-marks-core.js has those of what stands on the map) */
+const words = (near, h) => near && obj(near[h]) && near[h].w !== undefined ? near[h].w : undefined;
 
 /* what is wrong with a pack's rules, in words, or '' */
 export function stRulesErr(r, kinds = Object.keys(ST_KINDS)) {
@@ -54,6 +60,7 @@ export function stRulesErr(r, kinds = Object.keys(ST_KINDS)) {
     if (s.parts !== undefined && !(whole(s.parts) && s.parts >= 2 && s.parts <= 99)) return `Step ${id} has a wrong number of parts.`;
     if (s.add !== undefined && !(whole(s.add) && s.again)) return `Step ${id} grows dearer but is not studied again.`;
     if (s.parts && s.again) return `Step ${id} cannot have parts and be studied again.`;
+    if (s.mark !== undefined && !((s.mark === 1 || s.mark === 'stay') && s.use && s.use.kind === 'hex')) return `Step ${id} has a mark but no place for it.`;
     if (s.fx !== undefined && !(obj(s.fx) && Object.entries(s.fx).every(([h, v]) => HOOK.test(h) && Number.isFinite(v)))) return `Step ${id} has a wrong effect.`;
     if (s.use !== undefined) {
       const u = s.use;
@@ -129,11 +136,11 @@ export function stStart(R, st, id, credits, now, span = ms => ms) {
 /* a finished step used, with the choice it asks: why not ('open', 'wait', 'choice', 'same'), or '' and st holds it */
 export function stUse(R, st, id, choice, now, span = ms => ms) {
   const s = stTrack(R, id) && R.steps[id], u = s && s.use;
-  if (!u || !st.d[id]) return 'open';
+  if (!u || !(st.d[id] || u.early && (stOpen(R, st, stTrack(R, id)).includes(id) || st.k[id]))) return 'open';
   if (stNext(R, st, id, span) > now) return 'wait';
   if (u.kind) {
     if (!own(ST_KINDS, u.kind) || !ST_KINDS[u.kind](choice)) return 'choice';
-    if (st.c[u.as] === choice) return 'same';
+    if (JSON.stringify(st.c[u.as]) === JSON.stringify(choice)) return 'same';
     st.c[u.as] = choice;
   }
   st.u[id] = now;
@@ -143,15 +150,16 @@ export function stUse(R, st, id, choice, now, span = ms => ms) {
 export const stNext = (R, st, id, span = ms => ms) => st.u[id] ? st.u[id] + span((R.steps[id].use && R.steps[id].use.every) || 0) : 0;
 /* what the saved record carries of it (n.sx), written by the server at every save: the figures of the steps done, added up
    by hook, and the choices made. Nothing says what they are of */
-export function stMark(R, st) {
-  const f = {}, c = {};
+export function stMark(R, st, near = null) {
+  const f = {}, c = {}, w = {};
   for (const id of Object.keys(R.steps)) {
     if (!st.d[id]) continue;
     const s = R.steps[id];
     for (const [h, v] of Object.entries(s.fx || {})) f[h] = Math.round((f[h] || 0) * 1e6 + v * 1e6) / 1e6;
     if (s.use && s.use.as && own(st.c, s.use.as)) c[s.use.as] = st.c[s.use.as];
   }
-  return Object.keys(f).length || Object.keys(c).length ? { f, ...(Object.keys(c).length ? { c } : {}) } : null;
+  for (const h of Object.keys({ ...f, ...c })) { const x = words(near, h); if (x !== undefined) w[h] = x; }
+  return Object.keys(f).length || Object.keys(c).length ? { f, ...(Object.keys(c).length ? { c } : {}), ...(Object.keys(w).length ? { w } : {}) } : null;
 }
 /* what the page is told of it */
 export function stView(R, st, now, span = ms => ms) {

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { shaOf } from '../functions/server-pages-core.js';
-import { STEPS, standIn, wholeNation } from './lib-server-pages.mjs';
+import { MARKS, MARK_NEAR, STEPS, standIn, wholeNation } from './lib-server-pages.mjs';
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
@@ -83,4 +83,33 @@ test('another nation of the same player starts with nothing, and an account’s 
 });
 test('a nation without the whole programme carries nothing of it', async () => {
   const r = await save(B, n => ({ ...n, sx: { f: { testOne: 5 } } })); assert.ok(!('sx' in B.n)); assert.equal(r.rs.sx, null);
+});
+
+/* ── marks on the region's map (docs/region-marks.md) ── */
+const marksOf = async reg => ((await db.doc('regionMarks/' + reg).get()).data() || {}).m || {}, spot = (r, c, cols) => r * cols + c;
+let D1, D2, land;
+test('a mark stands where its nation chose, for the whole region to read', async () => {
+  const text = standIn({ rules: MARKS, near: MARK_NEAR }); await call('adminConsole', boss, { op: 'srvPgPut', i: 0, n: 1, s: text }); await call('adminConsole', boss, { op: 'srvPgSave', n: 1, sha: shaOf(text), use: true }); await call('adminConsole', boss, { op: 'srvPgSwitch', on: true });
+  const { regionLand } = await import('../functions/ca-bases.js'), L = regionLand('meridian'); land = [...L.keys()].filter(i => L[i]).slice(5000, 5010);
+  const F = Date.now() - 90 * 86400000, nat = (name, c) => wholeNation({ name, founded: F, s: { sci: 50 }, cities: [{ c }] }), done = async u => { await doit(u, 'seen'); const s = await stateOf(u); Object.assign(s.d, { a1: 5, a2: 5, a3: 5 }); await db.doc('srvPgOf/' + u.uid).set(s); };
+  [D1, D2] = await Promise.all([player(nat('Markland', land[0])), player(nat('Otherland', land[1]))]); await Promise.all([done(D1), done(D2)]);
+  assert.deepEqual(await marksOf('meridian'), {}, 'nothing stands before a place is chosen');
+  for (const [c, code] of [[{ c: L.indexOf(0) }, 'sp_spot_map'], [{ c: -1 }, 'sp_spot_map'], [{ c: land[0] }, 'sp_spot_city'], [7, 'sp_choice'], [undefined, 'sp_choice']]) await no(doit(D1, 'use', { id: 'a3', c }), code);
+  const r = await doit(D1, 'use', { id: 'a3', c: { c: land[2], r: 'frostmarch', t: 1 } }); assert.deepEqual([r.mark.c.testMark.c, r.mark.c.testMark.r], [land[2], 'meridian'], 'the region and the time are the server’s'); assert.ok(r.mark.c.testMark.t > 1e12);
+  const m = Object.values(await marksOf('meridian')); assert.equal(m.length, 1); assert.deepEqual([m[0].k, m[0].u, m[0].nm, m[0].c, m[0].w.n], ['testMark', D1.uid, 'Markland', land[2], 'The Test Mark']);
+  await no(doit(D2, 'use', { id: 'a3', c: { c: land[2] } }), 'sp_spot_mark');
+  await doit(D1, 'use', { id: 'a3', c: { c: land[3] } }); assert.deepEqual(Object.values(await marksOf('meridian')).map(x => x.c), [land[3]], 'moved, not doubled');
+});
+test('one built in parts keeps its place, shows its parts, and stays when its nation goes', async () => {
+  await doit(D1, 'use', { id: 'a4', c: { c: land[4] } }); await no(doit(D1, 'use', { id: 'a4', c: { c: land[5] } }), 'sp_open');
+  const of = async () => Object.values(await marksOf('meridian')).find(x => x.k === 'testStay'); assert.deepEqual([(await of()).st, (await of()).v.n, (await of()).w.a.d.length], [1, 0, 1]);
+  const s = await stateOf(D1); s.k.a4 = 2; await db.doc('srvPgOf/' + D1.uid).set(s); await doit(D1, 'state'); assert.deepEqual([(await of()).v.n, (await of()).w.a.d.length], [2, 2]);
+  /* to another region: the one follows to the new capital's hex, the other stays */
+  const n = { ...D1.n, reg: 'frostmarch', name: 'Markland Moved', loc: { r: 100, c: 120 } }; await db.doc('nations/' + D1.uid).update({ j: JSON.stringify(n), reg: 'frostmarch', name: n.name }); await doit(D1, 'state');
+  const { regionGrid } = await import('../functions/ca-bases.js'); assert.deepEqual(Object.values(await marksOf('frostmarch')).map(x => [x.k, x.c, x.nm]), [['testMark', spot(100, 120, regionGrid('frostmarch').cols), 'Markland Moved']]);
+  assert.deepEqual(Object.values(await marksOf('meridian')).map(x => x.k), ['testStay']);
+});
+test('a deleted account leaves only what stays, without the account', async () => {
+  await db.doc('nations/' + D1.uid).delete(); await call('accounts', D1, { op: 'close' });
+  assert.deepEqual(await marksOf('frostmarch'), {}); const m = await marksOf('meridian'); assert.equal(Object.keys(m).length, 1); const [id, x] = Object.entries(m)[0]; assert.match(id, /^gone-/); assert.equal(x.u, ''); assert.equal(x.nm, 'Markland Moved'); assert.ok(!JSON.stringify(m).includes(D1.uid));
 });
