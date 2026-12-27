@@ -110,6 +110,33 @@ test('the map’s rules: land touches the side that receives it, and leaves the 
   assert.ok(!ctx.ldRansom(T, 1, 0, [5, 6]), 'not when a hex of it was never nation 0’s');
 });
 
+
+test('island land swaps can be offered and accepted without relaxing other map rules', () => {
+  const MAP = strip(), oldN = MAP.N;
+  MAP.N += 2; const nbr = new Int32Array(MAP.N * 6).fill(-1); nbr.set(MAP.nbr); MAP.nbr = nbr;
+  const owner = [0,0,0,0,0,1,1,1,1,1,0,0,1];
+  const T = { owner, byId: { a: 0, b: 1 }, list: [{ cap: 0, n: { name: 'A' } }, { cap: 9, n: { name: 'B' } }],
+    isCap: Array.from({ length: MAP.N }, (_, i) => +(i === 0 || i === 9)), occ: new Uint8Array(MAP.N), orig: new Int16Array(MAP.N).fill(-1) };
+  const ctx = vm.createContext({ MAP, Uint8Array, Set, LD_RULES: R.LD_RULES, RES: [], S: { nation: {} },
+    ldCityCells: n => new Set(n.cities || []), ldSiteCells: () => new Set(), esc: x => x, landName: c => String(c),
+    myId: () => 'a', territory: () => T, nameOf: id => id, atWar: () => false, rchLets: () => true, docOf: () => ({}),
+    ldDraftDeal: E => E.D, stockNow: () => ({}), num0: x => +x || 0, fmt0: x => String(x) });
+  vm.runInContext(cut('function ldReach(', '\n/* ── the land valuer') + cut('function ldProblems(', 'function ldPayRow(') + cut('function ldAnswerWhy(', 'function ldTab('), ctx);
+  const deal = (ga, gb) => ({ k: 'deal', a: 'b', ga, gb, pa: {}, pb: {} });
+  const offer = (ga, gb) => ctx.ldProblems({ k: 'deal', to: 'b', D: deal(ga, gb) }, T).out;
+  const answer = (ga, gb) => ctx.ldAnswerWhy(deal(ga, gb), 0);
+  assert.equal(offer([11], [5]).length, 0, 'an island away from the recipient can be offered in exchange for mainland');
+  assert.equal(answer([12], [4]), '', 'the recipient can accept an offer involving an island');
+  assert.equal(offer([4], [12]).length, 0, 'the other side can offer its island');
+  assert.equal(answer([5], [11]), '', 'the recipient can give its island too');
+  assert.match(offer([11], [])[0], /must touch/, 'one-way gifts and sales still require contact');
+  assert.match(answer([12], []), /must touch/, 'one-way offers still require contact on acceptance');
+  assert.match(offer([0], [5])[0], /capital/, 'a swap cannot give away a capital');
+  assert.match(offer([3], [12])[0], /cut/, 'a swap cannot cut mainland off');
+  T.list[0].n.cities = [11]; assert.match(offer([11], [5])[0], /cities/, 'a swap cannot give away a city');
+  assert.equal(oldN, 11);
+});
+
 test('the game wires every part in', () => {
   for (const s of ["'ldOffer'", "'ldAnswer'", "'ldWithdraw'", "'ldBid'", "'ldClose'", "'ldCede'", "'ldFail'", "'ldPay'", "'ldCall'",
     "['land','Land']", '.dp[data-tab="land"]>#dp-p-land', "pane('land',safe(()=>ldTab(now)))", 'land:ldBadge(now)', 'LDX:()=>ldProbe()', "['landp','Land prices']", "collection('land').where('reg','==',reg)", "HELP_EXT.push({k:'landdeals'"])
