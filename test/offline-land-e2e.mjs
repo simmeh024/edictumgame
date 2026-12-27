@@ -115,8 +115,10 @@ check('and now settles', await O.evaluate(() => !!G.S.nation.loc));
    A refresh on Customise > Banner drew the page whole for each pack's art as it arrived (eight of them): frozen for 11 to 17 s
    on CI, in 16 of 25 with the wait for the sign-in over before its answer was heard. The game then began in this browser only
    and loaded itself again some 36 s after the refresh (27 Dec 2026) */
-/* the guest's recovery code first, as a player would: its dialog lies over the page */
-if (await A.isVisible('[data-ed="recovery-saved"]').catch(() => false)) await A.click('[data-ed="recovery-saved"]');
+/* the guest's recovery code first: its dialog lies over the page. Pressed inside the page: player() closes that dialog itself
+   the moment a click is asked for, and the click then waited for a button that was gone (GitHub, 27 Dec 2026) */
+await A.evaluate(() => document.querySelector('dialog[open] [data-ed="recovery-saved"]')?.click());
+await A.waitForFunction(() => !document.querySelector('dialog[open] [data-ed="recovery-saved"]'), null, { timeout: 30000 });
 await nav(A, 'customise'); await A.evaluate(() => { location.hash = '#customise/banner'; }); await A.waitForSelector('#cz-sec-b', { state: 'visible', timeout: 60000 });
 let loads = 0; A.on('domcontentloaded', () => loads++);
 await A.reload(); const uidA2 = await ready(A); await A.waitForSelector('#cz-sec-b', { state: 'visible', timeout: 60000 });
