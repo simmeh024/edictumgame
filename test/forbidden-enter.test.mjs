@@ -149,7 +149,7 @@ test('the page plays the Reach’s nation under keys of its own, so the player�
   /* the adapter puts the same suffix on the copy of the nation and on the account it belongs to */
   assert.match(shim, /var SS_FR = 'edictum\.fr', SS_FR_NAME = 'edictum\.fr\.name', FR_APP = 'forbidden';/);
   assert.match(shim, /function inFr\(\) \{ return SS\.get\(SS_FR\) === '1' && !SS\.get\(SS_OBSERVE\) && !SS\.get\(SS_PVIEW\); \}/);
-  assert.match(shim, /if \(inFr\(\)\) \{ LS_NATION \+= '\.fr'; LS_ACTS \+= '\.fr'; LS_UID \+= '\.fr'; LS_PARK \+= '\.fr'; LS_OUT \+= '\.fr'; LS_CARRY \+= '\.fr'; LS_CK \+= '\.fr'; \}/);
+  assert.match(shim, /if \(inFr\(\)\) \{ LS_NATION \+= '\.fr'; LS_ACTS \+= '\.fr'; LS_UID \+= '\.fr'; LS_PARK \+= '\.fr'; LS_OUT \+= '\.fr'; LS_CARRY \+= '\.fr'; LS_CK \+= '\.fr'; LS_SPILL \+= '\.fr'; \}/);
   /* and the game founds in the Reach and nowhere else, with the name the Ministry proposed */
   assert.match(game, /function hmSel\(\)\{\n  \/\* in the Forbidden Reach there is one region to found in, and it is in no list \(part 0, PR 6\) \*\/\n  if\(FR_IN\)return REGION_FR\.id;/);
   assert.match(game, /const nm=FR_IN&&frDraftName\(\)\|\|nameIdea\(''\);/);
@@ -161,7 +161,7 @@ test('the Reach has its own Firebase app, and a tab there never makes an account
   assert.equal((shim.match(/initializeApp\(/g) || []).length, 2, 'the player’s own app, and the Reach’s');
   assert.match(shim, /if \(!user && inFr\(\)\) return frHome\(/, 'with no session there, the tab goes home');
   const guard = shim.indexOf('if (!user && inFr()) return frHome(');
-  const anon = shim.indexOf('(await within(auth.signInAnonymously(), 15000)).user');
+  const anon = shim.indexOf('asked = auth.signInAnonymously()');
   assert.ok(guard > 0 && anon > guard, 'before any account could be made');
   /* the other anonymous sign-in, the one that tries again after a failed start (signInLater), makes none there either */
   assert.equal((shim.match(/signInAnonymously\(/g) || []).length, 2, 'the two in the page, both shut to the Reach');

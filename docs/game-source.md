@@ -166,7 +166,9 @@ VIEWS_EXT.atlas=()=>{const m=lzMod('atlas');if(m)return m.view();return lzWait('
 ```
 
 - `lzMod(name)` is the module once it has arrived, or `null`. The first call fetches the file, once per page load, and
-  the page is drawn again when it arrives.
+  the page is drawn again when it arrives. Files that arrive together share one redraw (`lzDraw`): at once when nothing
+  else is under way, otherwise after the last of them, or 0.3 s after the first. Code that waits for a file must not call
+  `render()` for it as well: `lzDraw()` if it needs the page drawn.
 - `lzWait(name, label)` is what the page shows meanwhile ("Loading the atlas…"), and, if the download failed, the
   message with a **Try again** button. Nothing is fetched again until it is pressed.
 - **Keep in the game what must work before the page is opened**: a save hook, a menu entry, the button that opens the
