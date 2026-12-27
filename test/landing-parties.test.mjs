@@ -299,6 +299,17 @@ test('Beachhead is earned with the first hex a hostile landing takes, not when t
   assert.equal(got({lnd:[{...v,st:'ok',won:2}]}),1);assert.equal(got({},3),3);assert.equal(got({}),0,'a computer nation, or one that never landed');
 });
 
+test('Beachhead counts land taken on an abandoned coast too, but no landing on free land (27 December 2026)',()=>{
+  const {ctx}=load(),a=ctx.ACH.find(x=>x[1]==='lnd-beach'),got=(n,tly={})=>{ctx.aT=(x,k)=>tly[k]||0;return a[6]({n});};
+  /* as the referee's landing leaves it: a peaceful voyage with the absent nation in ab, its hexes among the conquests */
+  const v={id:'p1',k:'p',c:5,h:1,d:30,s:NOW-4*3600e3,a:NOW-3600e3,st:'ok',cl:[5,6],ty:'g',nm:'Fort',ab:'away',e:NOW-3600e3},C={id:'p1',c:5,t:NOW-3600e3,ty:'g',h:1,d:30,nm:'Fort'};
+  assert.equal(got({lnd:[v],cln:[C]}),1,'ashore, with land');
+  assert.equal(got({lnd:[{...v,st:'sea'}]}),0,'still at sea');assert.equal(got({lnd:[{...v,st:'fail'}]}),0,'nothing taken: the nation came back, or somebody was first');
+  assert.equal(got({lnd:[{...v,ab:undefined}],cln:[C]}),0,'free land is nobody’s');
+  assert.equal(got({},{'lnd:ab':2}),2,'an older landing, off the list by now, from the tally');assert.equal(got({},{lnd:4,'lnd:far':1}),0,'colonies on free land');
+  assert.match(a[4],/hostile landing or on an abandoned coast/);
+});
+
 test('battle: the defenders hold a landing\'s beaches half as strong again, more behind defences; an attack from a far colony is weaker',()=>{
   const {ctx,cell,N}=load(),owner=new Int16Array(N).fill(-1),now=NOW;
   const v={id:'h1',k:'h',c:cell(10,5),h:cell(1,5),d:28,s:now-13*3600e3,a:now-3600e3,st:'sea',cl:[cell(10,5)],w:'foe'};
