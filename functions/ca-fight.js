@@ -165,10 +165,9 @@ export function guardUnits(army, G, str) {
 
 /* ── the surprise (#843; idea 329) ── */
 
-/* was an attack seen coming? The warning ladder (#856 to #859) plugs in here and nowhere else: whatever detects a march writes
-   on it when (sn, ms), and from then on it is no surprise. Until it is built nothing writes sn, and a march is seen only by a
-   division of the defender's that stands on its target as it arrives: dug in, holding it, or there and spent (there).
-   m: the march; cands: who may defend (defendersOf); at: when the battle is fought */
+/* was an attack seen coming? The warning ladder (#856, functions/ca-warn-core.js) saw it on its way: sn, when, which the arrival
+   lays on the march (functions/ca-march-due.js fightAt: it is kept where the attacker cannot read it). Or a division of the
+   defender's stands on its target as it arrives: dug in, holding it, or there and spent (there). m: the march; cands: who may defend (defendersOf); at: when the battle is fought */
 export const marchSeen = (m, { cands, there, at }) => (fin(m.sn) && m.sn <= at) || there === true || (Array.isArray(cands) && cands.some(c => c.dug));
 /* what it is worth, or 0: an attack nobody saw coming, in the first battle its division fights since it left its base (fb, on a
    march that goes on from the field after one: functions/ca-march.js). In any war, declared or not */

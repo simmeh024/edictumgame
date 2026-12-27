@@ -6,6 +6,12 @@ const view=async(p,v)=>{await p.waitForFunction(v=>window.G?.S.view===v&&G.UX?.U
 const move=async(p,v)=>{await nav(p,v);await view(p,v);};
 const search=async(p,q,mobile=false)=>{if(mobile)await p.click('.brand-actions .ux-search-button');else await p.keyboard.press('Control+k');await p.waitForSelector('#qj-in');await p.fill('#qj-in',q);};
 const result=(p,v)=>p.locator(`.qj-o[data-v="${v}"]`);
+/* what a page knows of the others: whether it plays online, its region's nations are in, and the name it has for one of them */
+const knows=(p,id='')=>p.evaluate(id=>{const x=id&&G.allNations().find(n=>n.id===id);return {mode:G.S.mode,why:window.__edictum?.why||'',region:G.LAND().worldHeardAt()>0,nations:Object.keys(G.S.world||{}).length,ownSave:G.S.ownIn===true,name:x?x.n?.name||'':null,pageAge:Math.round(performance.now()/1000)};},id).catch(e=>({error:String(e.message).slice(0,120)}));
+/* until it does. A refreshed page can start in this browser only and load itself again about 36 s later (src/shim.js, goOffline
+   and lateOnline; CI, 24 to 27 Dec 2026): it knows no other nation till then, and what was typed in its search is lost. So a
+   minute, and a miss says what the page knew */
+const online=async(p,label,id='',name='')=>{const t=Date.now(),ok=await until(async()=>{const k=await knows(p,id);return k.mode==='world'&&k.region&&(!id||k.name===name);},60000);return check(label,ok,ok?Math.round((Date.now()-t)/1000)+' s':JSON.stringify(await knows(p,id)));};
 /* the guest recovery dialog takes focus when it opens, so it is acknowledged before any focus is checked */
 const A=await player('navigation desktop',{recovery:true}),uid=await open(A);await found(A,'FindersUnion');
 await A.waitForSelector('#ed-recovery-code',{timeout:25000});await A.click('[data-ed="recovery-saved"]');await view(A,'nation');
@@ -31,6 +37,7 @@ await A.click('#cz-go-b');check('a click in the list shows that section alone, a
 await A.focus('#cz-go-b');await A.keyboard.press('ArrowDown');check('arrow keys move down the list',await shownSecs(A)==='cz-sec-n'&&await A.evaluate(()=>document.activeElement?.id)==='cz-go-n');await A.click('#cz-go-b');
 await move(A,'nation');await move(A,'customise');check('the section is remembered when returning',await A.locator('#cz-sec-b').isVisible());
 await A.reload();await A.waitForSelector('.layout');await view(A,'customise');check('and after a refresh',await A.locator('#cz-sec-b').isVisible());
+await online(A,'the refreshed page is online, with its region');await view(A,'customise');
 await A.fill('#cz-q','money');await A.click('[data-act="cz-open"][data-id="cz-sec-c"]');await sleep(200);check('a section found by searching Customise opens in its tab',await A.locator('#cz-sec-c').isVisible()&&!await A.locator('#cz-sec-b').isVisible());
 await A.evaluate(()=>window.scrollTo(0,800));await sleep(250);const position=await A.evaluate(()=>window.scrollY);
 await move(A,'map');await A.evaluate(()=>{Object.assign(G.S.mapViews.main,{z:6,cx:G.MAP.W*.55,cy:G.MAP.H*.45});G.render();});await settle(A);
@@ -39,8 +46,10 @@ check('browser Back restores the previous scroll position',await A.evaluate(y=>M
 await move(A,'map');check('map zoom and centre are preserved across navigation',await A.evaluate(v=>Math.abs(G.S.mapViews.main.z-v.z)<.001&&Math.abs(G.S.mapViews.main.cx-v.cx)<.001&&Math.abs(G.S.mapViews.main.cy-v.cy)<.001,mapBefore));
 await move(A,'stats');await A.click('[data-act="st-grp"][data-g="eco"]');await A.click('[data-act="st-tab"][data-k="economy"]');await move(A,'cities');await A.goBack();await view(A,'stats');
 check('browser Back restores the selected statistics tab',await A.evaluate(()=>G.S.statsTab==='economy'));
-const B=await player('navigation neighbour'),uidB=await open(B);await found(B,'OtherHarbor');await until(()=>A.evaluate(id=>G.allNations().some(n=>n.id===id),uidB));
-await search(A,'OtherHarbor');check('known nations appear in search',await result(A,'nation:'+uidB).count()===1);await result(A,'nation:'+uidB).click();await view(A,'visit');
+const B=await player('navigation neighbour'),uidB=await open(B);await found(B,'OtherHarbor');
+await online(A,'the first player’s page knows the new nation by name',uidB,'OtherHarbor');
+await search(A,'OtherHarbor');{const there=await until(async()=>await result(A,'nation:'+uidB).count()===1,3000);check('known nations appear in search',there,there?'':JSON.stringify({...await knows(A,uidB),...await A.evaluate(()=>({typed:document.querySelector('#qj-in')?.value,list:[...document.querySelectorAll('#qj-list li')].slice(0,8).map(l=>(l.dataset.v||'')+' '+l.textContent.slice(0,40))})),errors:errors.slice(-3)}));}
+await result(A,'nation:'+uidB).click();await view(A,'visit');
 check('nation search opens the correct visitor page and address',await A.evaluate(id=>G.S.visit===id,uidB)&&A.url().endsWith('#visit/'+uidB));
 await A.click(`[data-act="st-open"][data-id="${uidB}"]`);await view(A,'stats');
 check('targeted statistics links override remembered context',await A.evaluate(id=>G.S.statsFor===id&&G.S.statsTab==='overview',uidB));

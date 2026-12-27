@@ -163,6 +163,7 @@
     "test:ca-phases": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-phases-e2e.mjs\"",
     "test:ca-march-map": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-march-map-e2e.mjs\"",
     "test:ca-send": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-send-e2e.mjs\"",
+    "test:ca-warnings": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-warnings-e2e.mjs\"",
     "test:ca-spies": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-spies-e2e.mjs\"",
     "test:ca-hold": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-hold-e2e.mjs\"",
     "test:ca-popup": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/ca-popup-e2e.mjs\"",

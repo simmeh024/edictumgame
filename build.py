@@ -12,7 +12,8 @@ This script turns it into a small page plus long-cached files, without changing 
     is running; and each story's letters in /assets/story-<ws|mc|xm>.<hash>.js, loaded when one is first shown
     (game/parts/js/0005-late-texts.js);
     and its styles with src/shim.css and the
-    fonts' @font-face rules, minified, as /assets/app.<hash>.css. The names change whenever the
+    fonts' @font-face rules, minified, as /assets/app.<hash>.css, which the page adds after its first frame: the few rules
+    the first page itself uses are in the page (scripts/first-styles.mjs). The names change whenever the
     content does, so Hosting lets browsers keep them for a year (firebase.json) and a returning
     player downloads only the small page until the next deploy;
   - every region's map, made at build time by the game's own generators and checked against them
@@ -230,7 +231,7 @@ def with_csp(page):
 EARLY_MS = 600
 
 
-def game_loader(scripts, wait_from=None, late=None, tests=None):
+def game_loader(scripts, wait_from=None, late=None, tests=None, sheet=None):
     """An inline script that loads the game's scripts after the front page has painted: at the first frame it
     starts their downloads (preload), and once the fonts are in (at most 1.5 s) and one more frame is painted it
     adds them, in order (async=false). Compiling the game blocks the page for seconds on a phone, so the front
@@ -267,9 +268,13 @@ def game_loader(scripts, wait_from=None, late=None, tests=None):
 
     wait_from also waits for one painted frame (F), whatever started the loader: the load event can come before the first frame when
     everything is in the browser's cache, and once game.js runs nothing is painted until the game has drawn itself. A tab
-    in the background, which has no frames, does not wait, and EARLY_MS caps this wait too."""
+    in the background, which has no frames, does not wait, and EARLY_MS caps this wait too.
+
+    sheet, the game's stylesheet: the page carries the first page's own styles (first_styles), so app.css is added at the
+    first frame too, before the scripts' downloads start, and wait_from waits for it however long it takes: the game reads
+    colours and sizes from it as it draws. A failed download lets the game run without it, as a <link> in the page would."""
     # the list stays a plain "var L=[[…]]," (test/startup-e2e.mjs reads it there); the filters come after it
-    return ('(function(){var L=%s,W=%s,d=document,E=window.__edictum,U={},X={},F,P,R;%sE.lateUrls=%s;L.forEach(function(x){if(x[2]==="@map")'
+    return ('(function(){var L=%s,W=%s,d=document,E=window.__edictum,U={},X={},F,P,R,K=%s,Q;%sE.lateUrls=%s;L.forEach(function(x){if(x[2]==="@map")'
             'U[x[0].split("/maps-")[1].split(".")[0]]=x[0];if(x[2]==="@regx")X[x[0].split("/regx-")[1].split(".")[0]]=x[0]});E.mapUrls=U;function ok(r){return !!U[r]||r==="forbidden"}'
             'function ss(k){try{return sessionStorage.getItem(k)}catch(e){return null}}'
             'function reg(){var o=ss("edictum.observe"),p=ss("edictum.pview"),h="meridian",l,n,r,m;'
@@ -285,28 +290,29 @@ def game_loader(scripts, wait_from=None, late=None, tests=None):
             'o=s.getItem("edictum.observe"),p=s.getItem("edictum.pview");return o?o==="forbidden":p?/\\|forbidden$/.test(p):s.getItem("edictum.fr")==="1"}'
             'return localStorage.getItem("statehood.lang.v1")===x[2]}'
             'catch(e){return x[2]==="@map"&&x[0]===U.meridian}});return P}'
-            'function pre(){if(pre.d)return;pre.d=1;pick().forEach(function(x){var l=d.createElement("link");'
+            'function css(){if(css.d||!K)return;css.d=1;var l=d.createElement("link");l.rel="stylesheet";l.href=K;'
+            'l.onload=l.onerror=function(){K=0;if(Q)Q()};d.head.appendChild(l)}'
+            'function pre(){if(pre.d)return;pre.d=1;css();pick().forEach(function(x){var l=d.createElement("link");'
             'l.rel="preload";l.as="script";l.href=x[0];d.head.appendChild(l)})}'
             'function add(x){var s=d.createElement("script");s.src=x[0];s.async=false;if(x[1])s.onerror=function(){E.bootError()};'
             'd.body.appendChild(s)}'
             'function go(){if(go.d)return;go.d=1;pre();E.loading=1;var A=pick(),i=0,w=0;for(;i<A.length&&A[i][0]!==W;i++)add(A[i]);'
-            'function rest(){if(w)return;w=1;for(;i<A.length;i++)add(A[i])}'
+            'function rest(){if(K){Q=rest;return}if(w)return;w=1;for(;i<A.length;i++)add(A[i])}'
             'function seen(){if(F||d.hidden||!window.requestAnimationFrame)rest();else frame(rest)}'
             'if(i<A.length){if(E.early)try{E.early(seen)}catch(e){seen()}else seen();setTimeout(rest,%d)}}'
             'function frame(f){requestAnimationFrame(function(){setTimeout(f,0)})}'
             'if(d.hidden||!window.requestAnimationFrame)go();else{frame(function(){F=1;pre()});'
             'var f=d.fonts&&d.fonts.ready?Promise.race([d.fonts.ready,new Promise(function(r){setTimeout(r,1500)})]):Promise.resolve();'
             'f.then(function(){frame(go)});setTimeout(go,3000);window.addEventListener("load",go)}})();'
-            % (json.dumps([[x[0], bool(x[1])] + list(x[2:]) for x in scripts]), json.dumps(wait_from),
+            % (json.dumps([[x[0], bool(x[1])] + list(x[2:]) for x in scripts]), json.dumps(wait_from), json.dumps(sheet or 0),
                'if(typeof window.EDICTUM_PROBE==="function"){L.forEach(function(x){if(x[0]===W)x[0]=%s});W=%s}' % ((json.dumps(tests),) * 2) if tests else '',
                json.dumps(late or {}, sort_keys=True, separators=(',', ':')), EARLY_MS))
 
 
 def font_preloader(urls):
     """An inline script that preloads the first screen's fonts, unless the browser reckons the connection slow (2G or
-    3G, or Data Saver on). There the fonts would share the line with the stylesheet that holds the first paint back:
-    on a 3G line they cost it about 1.5 s. They still come, a moment later, when the stylesheet asks for them
-    (font-display: swap). A browser that makes no estimate (Safari, Firefox) preloads them, as every browser did."""
+    3G, or Data Saver on). There the fonts would share the line with the page itself. They still come, a moment later,
+    when the page's own styles ask for them (font-display: swap). A browser that makes no estimate (Safari, Firefox) preloads them, as every browser did."""
     return ('(function(){var c=navigator.connection;if(c&&(c.saveData||/^(slow-2g|2g|3g)$/.test(c.effectiveType)))return;'
             '%s.forEach(function(u){var l=document.createElement("link");l.rel="preload";l.as="font";l.type="font/woff2";'
             'l.crossOrigin="anonymous";l.href=u;document.head.appendChild(l)})})();' % json.dumps(urls))
@@ -585,6 +591,24 @@ def players_game(script):
     return res['code']
 
 
+def first_styles(css, body, minify):
+    """The rules of the game's stylesheet that the page can show before the game runs (scripts/first-styles.mjs), for the
+    page itself: the front page and the loading screen are painted as soon as the page is in, not once app.css is."""
+    try:
+        r = subprocess.run(['node', os.path.join(ROOT, 'scripts', 'first-styles.mjs')],
+                           input=json.dumps({'css': css, 'html': body}).encode('utf-8'), capture_output=True, cwd=ROOT)
+    except FileNotFoundError:
+        fail('Node.js is needed to pick the first page\'s styles. Run npm ci first.')
+    if r.returncode:
+        fail('could not pick the first page\'s styles:\n' + r.stderr.decode('utf-8', 'replace')[-2000:])
+    got = json.loads(r.stdout)
+    if '</style' in got['css'].lower():
+        fail('the first page\'s styles hold a </style, which would end them in the page')
+    picked = esbuild(got['css'], 'css', minify).strip()
+    print('build.py: the page carries %d of the stylesheet\'s %d rules (%.1f KB)' % (got['kept'], got['of'], len(picked.encode('utf-8')) / 1000))
+    return picked
+
+
 def split_regions(script):
     """The lazy regions (scripts/split-regions.mjs; docs/game-source.md, "Lazy regions"): {code: the game's script with
     only what a page may show of a region it is not in, files: {region: the file with the rest}}."""
@@ -797,7 +821,8 @@ def main():
     fonts, preload = fonts_css(out)
     # the lazy sections' styles leave app.css for their sections' files (lazy_sections)
     styles, lazy_css = lazy_section_styles(styles)
-    css_url = hashed(out, 'app', 'css', esbuild('\n'.join([fonts] + styles + [read(os.path.join(SRC, 'shim.css'))]), 'css', minify))
+    app_css = esbuild('\n'.join([fonts] + styles + [read(os.path.join(SRC, 'shim.css'))]), 'css', minify)
+    css_url = hashed(out, 'app', 'css', app_css)
     script = re.search(r'<script>(.*)</script>\s*$', game_body, re.S).group(1)
     # the shop's catalogue: the very file the server sells from (functions/shop-catalogue.json)
     if '/*SHOP_CATALOGUE*/null' not in script:
@@ -936,6 +961,7 @@ def main():
         ld['url'] = site + '/'
     meta.append('<script type="application/ld+json">%s</script>' % json.dumps(ld, ensure_ascii=False).replace('</', '<\\/'))
 
+    boot = BOOT % dict(home_copy(script), desc=e(DESCRIPTION))
     stamp = hashlib.sha256(game.encode('utf-8')).hexdigest()[:12]
     page = '\n'.join([
         '<!doctype html>',
@@ -964,23 +990,25 @@ def main():
     ] + ['<link rel="preconnect" href="%s" crossorigin>' % u for u in PRECONNECT] + meta + [
         game_head,
         '<script>\n%s\n</script>' % font_preloader(preload),
-        '<link rel="stylesheet" href="%s">' % css_url,
+        # the first page's own rules of app.css, which the loader adds after the first frame. As a <link> here, app.css held the
+        # first paint back until all of it was in and read: about two of the three seconds on a slow phone line
+        # (docs/load-speed.md, "The first page carries its own styles")
+        '<style>%s</style>' % first_styles(app_css, boot, minify),
         '</head>',
         '<body>',
-        BOOT % dict(home_copy(script), desc=e(DESCRIPTION)),
+        boot,
         # The front page above (BOOT) paints first, with its fonts: the game's scripts download from the first
         # frame and run after it, in this order, the adapter (shim) last (see game_loader). Run as plain or
         # deferred scripts, compiling 3.5 MB of game held the first paint back by seconds on a phone.
         # Without the maps (a failed download) the game generates its map, as it can. The Firebase SDK (180 KB
-        # compressed) waits for the first frame too: as deferred scripts in the head it downloaded alongside the
-        # stylesheet, which on a 3G line held the first paint back by about 3 s. It goes first, so it compiles
+        # compressed) waits for the first frame too. It goes first, so it compiles
         # while the game is still downloading rather than after it; only the shim uses it. Without it (a failed
         # download) the shim plays offline, as it always has.
         '<script>\n%s\n</script>' % game_loader([(fb_url, False)] + [(u, False, '@map') for u in map_urls.values()] + [(reach_url, False, '@reach')] +
                                                 [(u, True, '@regx') for u in regx_urls.values()] +
                                                 ([(content_url, True)] if content_url else []) +
                                                 [(u, False, lang) for lang, u in lang_urls.items()] +
-                                                [(js_url, True), (shim_url, False)], wait_from=js_url, late=late_urls, tests=tests_url),
+                                                [(js_url, True), (shim_url, False)], wait_from=js_url, late=late_urls, tests=tests_url, sheet=css_url),
         '</body>',
         '</html>',
         '',

@@ -21,9 +21,9 @@ const url = id => `/assets/maps-${id}.${(id + '0000000000').slice(0, 10).replace
 const entries = [['/assets/firebase.0123456789.js', false], ...ids.map(id => [url(id), false, '@map']),
   ['/assets/maps-reach.0123456789.js', false, '@reach'], ['/assets/content.0123456789.js', true], ['/assets/fr.0123456789.js', false, 'fr'],
   ['/assets/game.0123456789.js', true], ['/assets/shim.0123456789.js', false]];
-function loader(waitFrom, tests = null) {
-  const py = spawnSync('python', ['-c', 'import build,json,sys;a=json.loads(sys.stdin.read());sys.stdout.write(build.game_loader(a[0],wait_from=a[1],tests=a[2]))'],
-    { cwd: ROOT, input: JSON.stringify([entries, waitFrom, tests]), encoding: 'utf8' });
+function loader(waitFrom, tests = null, sheet = null) {
+  const py = spawnSync('python', ['-c', 'import build,json,sys;a=json.loads(sys.stdin.read());sys.stdout.write(build.game_loader(a[0],wait_from=a[1],tests=a[2],sheet=a[3]))'],
+    { cwd: ROOT, input: JSON.stringify([entries, waitFrom, tests, sheet]), encoding: 'utf8' });
   if (py.error || py.status) throw new Error('build.py game_loader: ' + (py.error || py.stderr));
   return py.stdout;
 }
@@ -33,17 +33,17 @@ const EARLY_MS = +spawnSync('python', ['-c', 'import build;print(build.EARLY_MS)
 /* the loader in a page: storages as given (null: one that throws), a tab in the background, so it adds its scripts at
    once; with frames (a list), a tab in view, whose frames and load event the test gives */
 function load({ local = {}, session = {}, href = 'https://edictumgame.com/', js = LOADER, early, timers, win, frames } = {}) {
-  const own = Object.prototype.hasOwnProperty, added = [], on = {};
+  const own = Object.prototype.hasOwnProperty, added = [], head = [], on = {};
   const st = o => o === null ? { getItem() { throw new Error('denied'); } } : { getItem: k => own.call(o, k) ? o[k] : null };
   const E = { bootError() {} }, u = new URL(href);
   if (early) E.early = early;
-  const ctx = { document: { hidden: !frames, createElement: () => ({}), head: { appendChild() {} }, body: { appendChild: s => added.push(s.src) } },
+  const ctx = { document: { hidden: !frames, createElement: () => ({}), head: { appendChild: l => head.push(l) }, body: { appendChild: s => added.push(s.src) } },
     sessionStorage: st(session), localStorage: st(local), location: { href, hostname: u.hostname }, URL, Promise,
     setTimeout: timers ? (f, ms) => timers.push([f, ms]) : setTimeout };
   ctx.window = { __edictum: E, addEventListener(k, f) { on[k] = f; }, ...win };
   if (frames) ctx.requestAnimationFrame = ctx.window.requestAnimationFrame = f => frames.push(f);
   vm.runInNewContext(js, ctx);
-  return { added, E, on };
+  return { added, head, E, on };
 }
 /* what the loader fetched of the maps: a region's id, '@reach' for the Reach's file, '' for none */
 function picked(r) {
@@ -140,7 +140,38 @@ test('the game’s own script waits for the stub’s early reads, at most EARLY_
   timers.find(([, ms]) => ms === EARLY_MS)[0]();
   assert.deepEqual(names(r), ['firebase', 'maps-frostmarch', 'content', 'game', 'shim']);
   /* the build waits from the game's script */
-  assert.match(fs.readFileSync(path.join(ROOT, 'build.py'), 'utf8'), /\[\(js_url, True\), \(shim_url, False\)\], wait_from=js_url, late=late_urls, tests=tests_url\)/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'build.py'), 'utf8'), /\[\(js_url, True\), \(shim_url, False\)\], wait_from=js_url, late=late_urls, tests=tests_url, sheet=css_url\)/);
+});
+
+test('the full stylesheet comes after the first frame, ahead of the downloads, and the game waits for it', () => {
+  const SHEET = '/assets/app.0123456789.css', js = loader(GAME, null, SHEET), names = r => r.added.map(u => u.split('/').pop().split('.')[0]);
+  const local = { 'statehood.region': 'frostmarch' }, sheets = r => r.head.filter(l => l.rel === 'stylesheet');
+  const timers = [], frames = [], paint = () => { frames.splice(0).forEach(f => f()); timers.filter(([, ms]) => !ms).forEach(t => { t[1] = -1; t[0](); }); };
+  let r = load({ local, js, timers, frames, early: f => f() });
+  assert.equal(r.head.length, 0, 'nothing is asked for before the first frame');
+  paint();
+  assert.equal(r.head[0].href, SHEET); assert.equal(r.head[0].rel, 'stylesheet');
+  assert.ok(r.head.length > 1 && r.head.slice(1).every(l => l.rel === 'preload' && l.as === 'script'), 'then the scripts');
+  r.on.load(); paint();
+  assert.deepEqual(names(r), ['firebase', 'maps-frostmarch', 'content'], 'the frame is there, the stylesheet is not');
+  /* not even the cap lets the game run without it: it reads colours and sizes from it as it draws */
+  timers.find(([, ms]) => ms === EARLY_MS)[0]();
+  assert.deepEqual(names(r), ['firebase', 'maps-frostmarch', 'content']);
+  sheets(r)[0].onload();
+  assert.deepEqual(names(r), ['firebase', 'maps-frostmarch', 'content', 'game', 'shim']);
+  assert.equal(sheets(r).length, 1, 'asked for once');
+  /* it comes first (from the browser's cache): the game waits for the rest as before */
+  timers.length = frames.length = 0; let go = null;
+  r = load({ local, js, timers, frames, early: f => { go = f; } });
+  paint(); sheets(r)[0].onload(); r.on.load();
+  assert.deepEqual(names(r), ['firebase', 'maps-frostmarch', 'content']);
+  go(); paint();
+  assert.deepEqual(names(r), ['firebase', 'maps-frostmarch', 'content', 'game', 'shim']);
+  /* a failed download does not keep the game out; a tab in the background asks for it at once */
+  r = load({ local, js, timers: [], early: f => f() });
+  assert.equal(r.head[0].href, SHEET); assert.deepEqual(names(r), ['firebase', 'maps-frostmarch', 'content']);
+  sheets(r)[0].onerror();
+  assert.deepEqual(names(r), ['firebase', 'maps-frostmarch', 'content', 'game', 'shim']);
 });
 
 test('each region’s file adds its map to whatever is there, in any order', () => {

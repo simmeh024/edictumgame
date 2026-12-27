@@ -232,7 +232,8 @@ online:
    - an attack that crossed water fights with 25% less strength, today's sea crossing until the navy comes (`SEA_SLOW`);
    - a defender dug in adds `battle.dig` to its ground bucket (*set in the portal*; nothing while it is unset);
    - an attack nobody saw coming, in its division's first battle since it left its base, adds `battle.surprise` to its
-     situation bucket (#843, [docs/ca-undeclared.md](ca-undeclared.md); *set in the portal*; nothing while it is unset);
+     situation bucket (#843, [docs/ca-undeclared.md](ca-undeclared.md); *set in the portal*; nothing while it is unset). The
+     free border patrols see nearly every one ([docs/ca-warnings.md](ca-warnings.md), #856);
    - a side out of supply fights with `battle.supply` less, once ("Supply by range", below). Distance does nothing else.
 4. **The dice** are rolled on the server, as the referee rolls today. The attacker wins when the roll is below its chance.
 5. **The losses** (#830, [docs/ca-losses.md](ca-losses.md)) follow the odds: the winner loses 3% of its units at even odds,
@@ -266,8 +267,8 @@ fight it exactly once.
 **On a base's hex** the base adds its own defence (`siege.fort`), and an attack that wins begins a siege: [ca-sieges.md](ca-sieges.md).
 
 **Left for later:** the report of battles while away
-(#835); the Defence Plan's standing orders, Hold and Fall back (#860), and the post bonus (part 1f); the Home Guard
-layer on the map (#856).
+(#835); the Defence Plan's standing orders, Hold and Fall back (#860), and the post bonus (part 1f). Which hexes only the
+Home Guard defends is a layer on the map ([docs/ca-warnings.md](ca-warnings.md) › The Home Guard layer, #856).
 
 ## Holding the hex
 
@@ -374,10 +375,10 @@ In the database of whoever calls (`functions/db.js`). A Forbidden Reach test nat
 | Document | Holds | Read by | Written by |
 |---|---|---|---|
 | `caForces/{uid}/mar/{id}` | the march | that nation alone | the server |
-| `caDue/{id}`, kind `arrive` | its arrival: `{reg, k, at, dep, t, u, x, d: {h}}` | nobody (admins) | the server |
+| `caDue/{id}`, kind `arrive` | its arrival: `{reg, k, at, dep, t, u, x, d: {h, wn?}}` (`wn`: whether an attack was seen on its way, [docs/ca-warnings.md](ca-warnings.md)) | nobody (admins) | the server |
 | `caDue/{id}`, kind `ground` | a change of the ground: `{…, d: {g?: {hex: letter}, w?: {hex: nation}}}` | nobody (admins) | the server |
 | `caForces/{uid}`, `div.{id}.mr` | the march a division is away on | that nation alone | the server |
-| `caBattles/{id}` | a battle at arrival: `{reg, t, c, a, d, x, ad, dd, dug, hg, gp, nd, p, roll, win, sa, sd, g, sea, mt, cv, ua, ud, lost: {a, d}, oa, od, ls?}` (`dd` '' and `hg` true for the Home Guard; `nd` the divisions that might have defended; `oa`, `od` out of supply; `ls` on a win, why the land stayed, `''` when it passed) | nobody (admins) | the server |
+| `caBattles/{id}` | a battle at arrival: `{reg, t, c, a, d, x, ad, dd, dug, hg, gp, nd, p, roll, win, sa, sd, g, sea, mt, cv, ua, ud, lost: {a, d}, oa, od, ls?, sn?}` (`dd` '' and `hg` true for the Home Guard; `nd` the divisions that might have defended; `oa`, `od` out of supply; `ls` on a win, why the land stayed, `''` when it passed) | nobody (admins) | the server |
 | `caHex/{region}_{hex}` | who holds a hex in the field: `{reg, c, u, d, m, t, ps}` (`u` who took it, `d` from whom, `m` the march, `ps` its land passed) (#831) | nobody | the server |
 | `caForces/{uid}`, `div.{id}.df` | when a division last defended (one battle a tick) | that nation alone | the server |
 

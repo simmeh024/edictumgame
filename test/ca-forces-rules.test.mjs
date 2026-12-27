@@ -66,6 +66,13 @@ test('the public summary: anyone reads it, no client writes it', async () => {
   }
 });
 
+/* the warnings of an attack (#856; docs/ca-warnings.md): the nation's own, to read and never to write */
+test('a warning of an attack: read by the nation warned alone, and written by the server alone', async () => {
+  for (const db of [as('them'), as('mod', { mod: true }), anon()]) for (const q of [db.doc('caForces/me/wrn/m1'), db.collection('caForces/me/wrn'), db.collectionGroup('wrn')]) await assertFails(q.get());
+  const me = as('me'); await assertSucceeds(me.collection('caForces/me/wrn').get()); await assertFails(me.collectionGroup('wrn').get());
+  await assertFails(me.doc('caForces/me/wrn/m1').set({ c: 1 })); await assertFails(me.doc('caForces/me/wrn/m1').delete());
+});
+
 /* marches and divisions on the map (#836; docs/ca-marches.md › On the map) are drawn from these alone */
 test('where a march goes and which hex a division holds: closed to every other player, one by one and as a list', async () => {
   for (const db of [as('them'), as('mod', { mod: true }), anon()]) {

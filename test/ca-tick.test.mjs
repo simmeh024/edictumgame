@@ -125,26 +125,26 @@ test('a quiet tick: one read for the work, and no transaction', async () => {
 test('what is due is resolved region by region, earliest first; what is not due stays; a refused event is counted', async () => {
   const db = fakeDb(Object.fromEntries([
     ev('m1', 'meridian', NOW - 3000), ev('g1', 'greywater', NOW - 5000), ev('m2', 'meridian', NOW - 1000),
-    ev('mLater', 'meridian', NOW + 1), ev('gWarn', 'greywater', NOW - 4000, 'warn'),
+    ev('mLater', 'meridian', NOW + 1), ev('gLater', 'greywater', NOW - 4000, 'later'),
   ]));
-  const r = await T.resTick(db, { now: NOW, parts: { ca1: true }, kinds: { ...KINDS, warn: { n: 'a warning' } } });
+  const r = await T.resTick(db, { now: NOW, parts: { ca1: true }, kinds: { ...KINDS, later: { n: 'not built yet' } } });
   assert.equal(r.status, 'ran');
   assert.equal(r.n, 4);
   assert.deepEqual(Object.keys(r.regions), ['greywater', 'meridian'], 'the region with the earliest event first');
-  assert.deepEqual(r.regions.greywater, { n: 2, runs: 1, refused: 1 }, 'the warning has no handler: dropped, counted');
+  assert.deepEqual(r.regions.greywater, { n: 2, runs: 1, refused: 1 }, 'one kind has no handler: dropped, counted');
   assert.deepEqual(r.regions.meridian, { n: 2, runs: 1 });
   assert.equal(r.reads, 4, 'the first query returned four events');
   assert.deepEqual(left(db), ['mLater']);
   assert.deepEqual(db.store.get('resTest/m1'), { by: 'tick', reg: 'meridian' }, 'run by the tick');
   assert.equal(db.store.get('caRes/meridian/log/1').by, 'tick');
-  assert.deepEqual(db.store.get('caRes/greywater/log/1').ev.map(x => [x.id, x.ok]), [['g1', true], ['gWarn', false]], 'in order of arrival');
-  /* a default kind with no handler yet (a warning's comes with 1d-02): its event is dropped and named, and none stays */
+  assert.deepEqual(db.store.get('caRes/greywater/log/1').ev.map(x => [x.id, x.ok]), [['g1', true], ['gLater', false]], 'in order of arrival');
+  /* and by the kinds the tick runs by itself: an event of none of them is dropped and named, and none stays */
   caForget();
-  const db2 = fakeDb({ [CA_DOC]: ON, ...Object.fromEntries([ev('a', 'meridian', NOW - 1, 'warn')]) });
+  const db2 = fakeDb({ [CA_DOC]: ON, ...Object.fromEntries([ev('a', 'meridian', NOW - 1, 'later')]) });
   const r2 = await T.resTick(db2, { now: NOW });
   assert.deepEqual(r2.regions, { meridian: { n: 1, runs: 1, refused: 1 } });
-  assert.equal(db2.store.get('caRes/meridian/log/1').ev[0].why, 'no handler for warn');
-  assert.equal(RES_KINDS.warn.run, undefined, 'if a handler is added, this check moves with it');
+  assert.equal(db2.store.get('caRes/meridian/log/1').ev[0].why, 'no handler for later');
+  assert.equal(RES_KINDS.later, undefined);
 });
 
 test('the Forbidden Reach: its own region alone, no switches read; an event in the wrong database is left and named', async () => {
@@ -219,7 +219,7 @@ test('the Forbidden Reach’s own tick runs it every 75 seconds', async () => {
   const job = FR_TICK_JOBS.find(j => j.id === 'resolver');
   assert.ok(job && Object.isFrozen(job));
   assert.match(read('functions/forbidden-tick.js'), /import \{ resTick, tickLog \} from '\.\/ca-tick\.js';/);
-  const reach = fakeDb(Object.fromEntries([ev('w', 'forbidden', Date.now() - 1000, 'warn')]), 'forbidden');
+  const reach = fakeDb(Object.fromEntries([ev('w', 'forbidden', Date.now() - 1000, 'later')]), 'forbidden');
   const r = await job.run(reach);
   assert.deepEqual(r.regions, { forbidden: { n: 1, runs: 1, refused: 1 } });
   assert.deepEqual(left(reach), []);
