@@ -5,7 +5,8 @@
 //      (capWrong), and its own game lifts it and asks its player, in plain words, to settle again (capLift);
 //   2. a game playing in this browser only on the live site cannot settle or claim (landWait); EDICTUM_LAND_STRICT
 //      gives this computer the live site's rule;
-//   3. a guest sign-in that failed is tried again, and once it works the page reloads into the region (src/shim.js).
+//   3. a guest sign-in that failed is tried again, and once it works the page reloads into the region (src/shim.js);
+//   4. a page frozen by its own drawing waits its own time for the sign-in, and starts in the region (src/shim.js).
 // Run with: npm run test:offline-land
 // (that is: python3 build.py && firebase emulators:exec --only auth,firestore,functions,hosting "node test/offline-land-e2e.mjs")
 import { BASE, OUT, check, finish, until, sleep, player, open, ready, found, settle, nav, text, clearEmulators, nationDoc, localNation } from './lib.mjs';
@@ -109,5 +110,22 @@ check('online, as a guest', typeof uidO === 'string' && uidO.length > 0);
 check('Driftmoor came along', !!(await until(async () => { const d = await nationDoc(uidO); return d && d.name === 'Driftmoor'; }, 20000)));
 await settle(O);
 check('and now settles', await O.evaluate(() => !!G.S.nation.loc));
+
+/* ── 4: a page frozen by its own drawing starts online ──
+   A refresh on Customise > Banner drew the page whole for each pack's art as it arrived (ten of them): frozen for 11 to 17 s
+   on CI, in 16 of 25 with the wait for the sign-in over before its answer was heard. The game then began in this browser only
+   and loaded itself again some 36 s after the refresh (27 Dec 2026) */
+/* the guest's recovery code first, as a player would: its dialog lies over the page */
+if (await A.isVisible('[data-ed="recovery-saved"]').catch(() => false)) await A.click('[data-ed="recovery-saved"]');
+await nav(A, 'customise'); await A.evaluate(() => { location.hash = '#customise/banner'; }); await A.waitForSelector('#cz-sec-b', { state: 'visible', timeout: 60000 });
+let loads = 0; A.on('domcontentloaded', () => loads++);
+await A.reload(); const uidA2 = await ready(A); await A.waitForSelector('#cz-sec-b', { state: 'visible', timeout: 60000 });
+check('a refresh on Customise › Banner starts online', uidA2 === uidA && await A.evaluate(() => !window.__edictum.off && !window.__edictum.why), JSON.stringify(await A.evaluate(() => ({ why: window.__edictum.why || '', age: Math.round(performance.now() / 1000) }))));
+check('with its region', !!(await until(() => A.evaluate(() => G.S.mode === 'world' && G.LAND().worldHeardAt() > 0), 30000)));
+/* the lists of files and redraws the loader keeps (game/parts/js/1250-lazy-pages.js, LZ) */
+const files = () => A.evaluate(() => { const { LZ } = window.EDICTUM_PROBE.lazy(); return { came: Object.keys(LZ.mods).filter(k => /art$/.test(k)).length, wait: Object.keys(LZ.ld).length, draws: LZ.n }; });
+await until(async () => { const f = await files(); return f.came >= 6 && !f.wait; }, 30000); const f = await files();
+check('the packs’ art is drawn in together, not a whole page for each', f.came >= 6 && f.draws <= f.came / 2, JSON.stringify(f));
+check('and the page did not load itself again', loads === 1, loads + ' loads');
 await sleep(300);
 await finish();
