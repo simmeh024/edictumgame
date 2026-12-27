@@ -97,6 +97,7 @@ await A.evaluate(id => { const n = G.clone(G.S.nation), v = n.lnd.find(x => x.id
 await A.evaluate(P0 => eval(P0).tick(Date.now()), P);
 const col1 = await until(() => A.evaluate(id => (G.S.nation.cln || []).find(c => c.id === id), v1.id), 20000) && await A.evaluate(id => (G.S.nation.cln || []).find(c => c.id === id), v1.id);
 check('it comes ashore: a colony on C\'s old coast', !!col1 && col1.ty === 't', col1);
+check('land taken on an abandoned coast earns Beachhead', await until(() => A.evaluate(() => (G.S.nation.ach || {})['lnd-beach'] > 0), 10000), await A.evaluate(() => [G.S.nation.ach && G.S.nation.ach['lnd-beach'], G.S.nation.lnd]));
 const sealedAb = await A.evaluate(() => (G.S.nation.conq || []).filter(e => e.w === '~abandoned'));
 check('each hex sealed by the referee as a landing on an abandoned coast', sealedAb.length >= 1 && sealedAb.every(e => typeof e.s2 === 'string' && e.d), sealedAb);
 check('the hexes are A\'s on A\'s map', await until(() => A.evaluate(cs => { const T = G.territory(), i = T.byId[G.myId()]; return cs.length > 0 && cs.every(c => T.owner[c] === i); }, sealedAb.map(e => e.c)), 15000));
@@ -139,8 +140,11 @@ let won = null;
 for (let i = 0; i < 6 && !(won && won.win); i++) won = await A.evaluate(async ([d, c]) => (await (await window.claude.use('referee')).battle({ d, c, p: 0.95 })), [ub, hAt]);
 check('A takes the beach in battle (the referee rolls)', won && won.win && typeof won.s2 === 'string', won);
 await A.evaluate(([d, c, s, s2, t]) => { const n = G.clone(G.S.nation); n.conq = (n.conq || []).concat({ c, t, d, s, s2 }); n.log.unshift({ t: Date.now(), k: 'conq', a: d, b: 'Bevmark', fx: '', c }); G.commit(n); }, [ub, hAt, won.s, won.s2, won.t]);
-/* with the hex itself, before the landing is over and whatever becomes of the hex (VIT-7FFLR) */
-check('the first hex taken earns Beachhead at once', await A.evaluate(id => (G.S.nation.ach || {})['lnd-beach'] > 0 && G.S.nation.lnd.find(v => v.id === id).st === 'sea', v2.id), await A.evaluate(() => [G.S.nation.ach && G.S.nation.ach['lnd-beach'], G.S.nation.lnd]));
+/* with the hex itself, before the landing is over and whatever becomes of the hex (VIT-7FFLR). The landing on the abandoned coast earned it
+   already, so for this save alone that one is off the record */
+await A.evaluate(id => { const n = G.clone(G.S.nation), v = n.lnd.find(x => x.id === id); const ab = v.ab; delete v.ab; if (n.tly) delete n.tly['lnd:ab']; delete n.ach['lnd-beach']; G.commit(n); window.__beach = (G.S.nation.ach || {})['lnd-beach'] > 0;
+  const m = G.clone(G.S.nation); m.lnd.find(x => x.id === id).ab = ab; G.commit(m); }, v1.id);
+check('the first hex taken earns Beachhead at once', await A.evaluate(id => window.__beach && G.S.nation.lnd.find(v => v.id === id).st === 'sea', v2.id), await A.evaluate(() => [G.S.nation.ach && G.S.nation.ach['lnd-beach'], G.S.nation.lnd]));
 await until(() => A.evaluate(c => { const T = G.territory(); return T.owner[c] === T.byId[G.myId()]; }, hAt), 15000);
 await A.evaluate(P0 => eval(P0).tick(Date.now()), P);
 const beach = await until(() => A.evaluate(id => (G.S.nation.cln || []).find(c => c.id === id && c.hs === 1), v2.id), 15000) && await A.evaluate(id => (G.S.nation.cln || []).find(c => c.id === id), v2.id);

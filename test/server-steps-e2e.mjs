@@ -28,12 +28,12 @@ let asked = 0; B.on('request', r => { if (/civic/.test(r.url()) && /"spAsk"/.tes
 await B.goto('about:blank');
 const W = wholeNation({}, 5);
 check('its record is given all but one', await rewrite(uidB, n => { n.nrp = { ...W.nrp, i: Date.now() - 9 * 864e5, ra: Date.now() }; n.stock = { ...(n.stock || {}), goods: 90, timber: 60, iron: 40 }; n.stockAt = Date.now(); }) === 200);
-await B.addInitScript(() => { if (!sessionStorage.getItem('once')) { sessionStorage.setItem('once', '1'); localStorage.removeItem('statehood.nation.v1'); } });
+await B.addInitScript(() => { if (location.protocol !== 'about:' && !sessionStorage.getItem('once')) { sessionStorage.setItem('once', '1'); localStorage.removeItem('statehood.nation.v1'); } });
 await tree(B); await B.waitForTimeout(5000);
 check('one technology short, the page has its six categories', await B.$$eval('#rs-p-tree .rs-track', l => l.length) === 6 && !(await B.$('#sp-stand')));
 check('and the server is not asked', asked === 0, String(asked));
 
-await B.goto('about:blank'); await rewrite(uidB, n => { n.nrp = { ...n.nrp, ...wholeNation().nrp, i: n.nrp.i, ra: Date.now() }; }); await B.evaluate(() => {}); await B.addInitScript(() => { if (!sessionStorage.getItem('twice')) { sessionStorage.setItem('twice', '1'); localStorage.removeItem('statehood.nation.v1'); } });
+await B.goto('about:blank'); await rewrite(uidB, n => { n.nrp = { ...n.nrp, ...wholeNation().nrp, i: n.nrp.i, ra: Date.now() }; }); await B.evaluate(() => {}); await B.addInitScript(() => { if (location.protocol !== 'about:' && !sessionStorage.getItem('twice')) { sessionStorage.setItem('twice', '1'); localStorage.removeItem('statehood.nation.v1'); } });
 await tree(B);
 check('with every one, what the server hands out stands in their place', await until(async () => (await text(B, '#sp-stand')) === 'Step A1 for Farland, in place of 6', 20000), await text(B, '#rs-p-tree').then(t => t.slice(0, 200)));
 check('the rest of the tree is left out unless its page asks for it', !(await B.$('#rs-p-tree .rs-eras')));
@@ -41,9 +41,10 @@ await B.evaluate(() => { window.standRest = true; G.render(); }); check('and is 
 await B.evaluate(() => document.querySelector('.rs-tab[data-v="lab"]').click()); check('the other tabs are the page’s own', await B.$eval('#rs', e => e.dataset.tab) === 'lab');
 
 /* materials, then the study: the page takes over what the server answers, and the save agrees with it */
-const has = () => B.evaluate(() => { const { S, rsBal, stockNow } = window.standIn, s = stockNow(S.nation, Date.now()); return { b: rsBal(S.nation, Date.now()), g: s.goods, t: s.timber, zs: S.nation.nrp.zs || 0 }; });
+const has = () => B.evaluate(() => { const { S, rsBal, stockNow } = window.standIn, s = stockNow(S.nation, Date.now()); return { b: rsBal(S.nation, Date.now()), i: s.iron, t: s.timber, zs: S.nation.nrp.zs || 0 }; });
 const h0 = await has(), r1 = await B.evaluate(() => window.standIn.spsDo('give', { id: 'a1', m: [500, 500, 500] })), h1 = await has();
-check('what was handed in leaves the stores', r1.took.join() === '50,20,10' && Math.abs(h0.g - h1.g - 50) < 1 && Math.abs(h0.t - h1.t - 20) < 1, JSON.stringify([r1.took, h0, h1]));
+/* goods are left out of it: a nation with all of it at once has many new achievements, and each pays in goods */
+check('what was handed in leaves the stores', r1.took.join() === '50,20,10' && Math.abs(h0.i - h1.i - 10) < 1 && Math.abs(h0.t - h1.t - 20) < 1, JSON.stringify([r1.took, h0, h1]));
 await B.evaluate(() => window.standIn.spsDo('start', { id: 'a1' })); const h2 = await has();
 check('the study is paid for', Math.abs(h1.b - h2.b - 100) < 1 && h2.zs === 100, JSON.stringify([h1, h2]));
 check('and the record says the same after a save', await until(async () => { await B.evaluate(() => G.PG.flushNow && G.PG.flushNow()); const n = (await nationDoc(uidB)).shared; return n.nrp.zs === 100 && Math.abs(n.nrp.rs - 300000) < 0.01; }, 20000), JSON.stringify((await nationDoc(uidB)).shared.nrp).slice(0, 200));
