@@ -21,6 +21,7 @@ function region(N=1000){
     hidden:id=>!!(c.mod[id]&&c.mod[id].hidden)&&id!=='me',spKeep(a,raw){if(raw.sp)a.sp=raw.sp;},mapAhead:raw=>raw.map>1,
     normalize(raw){count.norm++;return {...raw};},nxJoin:(raw,x)=>({...raw,...x}),auditNation(){count.audit++;return [];},
     isDormant:n=>!!n.dorm,dormSift(){},mapStaleStop(){},savedAfter:()=>false,syncOwnNation(){},pvLoad:()=>Promise.resolve(),
+    NAVU:{qj:null},navQjAgain(){c.searched=(c.searched||0)+1;},setTimeout:f=>f(),
     landTick(){},quietRender(){},updateMapPanel(){},redrawMaps(){},updateFoundLife(){},cuWorldMoved:()=>false,cbOfferLive:()=>false});
   vm.runInContext(rc+'\n'+'var regQS=null,spQS=null;\n'+sharedNow.replace('const sharedNow=','var sharedNow=')+'\nthis.run=sharedNow;this.RCX=RCX;',c);
   const recs=new Map();for(let i=0;i<N;i++)recs.set('n'+i,{reg:'meridian',name:'Nation '+i,pop:i,updatedAt:1000+i,rev:1});
@@ -32,6 +33,12 @@ function region(N=1000){
   return {c,recs,space,snap,count,zero};
 }
 
+test('an open search is drawn again when a nation comes or goes, not at every save, and a closed one never',()=>{
+  const R=region(5);R.snap();assert.equal(R.c.searched,undefined,'no search is open');
+  R.c.NAVU.qj={};R.recs.set('n2',{...R.recs.get('n2'),rev:2,updatedAt:5000,pop:77});R.snap();assert.equal(R.c.S.world.n2.pop,77);assert.equal(R.c.searched,undefined,'a save');
+  R.recs.set('new',{reg:'meridian',name:'OtherHarbor',pop:1,updatedAt:6000,rev:1});R.snap();assert.equal(R.c.searched,1,'a nation came');
+  R.recs.delete('new');R.snap();assert.equal(R.c.searched,2,'it went');
+});
 test('1,000 nations: the first snapshot builds all of them, a save rebuilds one',()=>{
   const R=region();R.snap();
   assert.equal(R.count.data,1001);assert.equal(R.count.norm,1001);assert.equal(Object.keys(R.c.S.world).length,1001);

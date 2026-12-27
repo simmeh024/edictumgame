@@ -161,7 +161,7 @@ test('the Reach has its own Firebase app, and a tab there never makes an account
   assert.equal((shim.match(/initializeApp\(/g) || []).length, 2, 'the player’s own app, and the Reach’s');
   assert.match(shim, /if \(!user && inFr\(\)\) return frHome\(/, 'with no session there, the tab goes home');
   const guard = shim.indexOf('if (!user && inFr()) return frHome(');
-  const anon = shim.indexOf('(await within(auth.signInAnonymously(), 15000)).user');
+  const anon = shim.indexOf('asked = auth.signInAnonymously()');
   assert.ok(guard > 0 && anon > guard, 'before any account could be made');
   /* the other anonymous sign-in, the one that tries again after a failed start (signInLater), makes none there either */
   assert.equal((shim.match(/signInAnonymously\(/g) || []).length, 2, 'the two in the page, both shut to the Reach');
