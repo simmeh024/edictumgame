@@ -103,7 +103,7 @@
   function view() {
     const head = '<p class="eyebrow">Admin portal</p><h1 class="display">Pages on the server</h1><p>Pages that are not in the game’s file, because anyone can read that. The server keeps them, and hands them only to a nation whose own record has reached them.</p>';
     if (!S.db) return head + '<div class="info">This page needs a connection.</div>';
-    const say = (A.err ? `<p class="err" role="alert">${esc(A.err)}</p>` : '') + (A.work ? `<p class="info" role="status">${esc(A.work)}</p>` : A.msg ? `<p class="info" role="status">${esc(A.msg)}</p>` : '');
+    const say = (A.err ? `<p class="err" role="alert">${esc(A.err)}</p>` : '') + (A.work ? `<p class="info spg-say" role="status">${esc(A.work)}</p>` : A.msg ? `<p class="info spg-say" role="status">${esc(A.msg)}</p>` : '');
     if (!A.d) return head + (say || '<p class="hint" role="status">Fetching the pages…</p>');
     return head + say + `<div class="spg-two">${switchHTML()}${fileHTML()}</div>${seeHTML()}<h2 class="h2">Versions</h2>${versionsHTML()}<h2 class="h2">The furthest nations</h2>${farHTML()}`;
   }
