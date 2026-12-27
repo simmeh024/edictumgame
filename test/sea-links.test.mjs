@@ -22,7 +22,7 @@ function world(land, owned = land) {
   const n = { cities: [], infra: [] }, terr = { owner, byId: { me: 0 }, list: [{ id: 'me', n, cap: owned[0], me: true }] };
   class FixedDate extends Date { static now() { return NOW; } }
   const ctx = vm.createContext({ MAP: { N, nbr, T }, RECL: { sig: 'x' }, REG: { id: 'r' }, Date: FixedDate, myId: () => 'me', cityList: n => n.cities || [], NORM_HOOKS: [] });
-  vm.runInContext(cut('function landPatches(', 'function releaseClaims(') + '\n' + cut('const SEA_LINK=', '/* ── which hex belongs where ── */') + '\n' + src.match(/function prvPieces\(cells,T,i\)\{[\s\S]*?\n\}/)[0], ctx);
+  vm.runInContext(cut('function landPatches(', 'function releaseClaims(') + '\n' + cut('const SEA_LINK=', '/* ── which hex belongs where ── */') + '\n' + src.match(/function prvPieces\(cells,T,i,out\)\{[\s\S]*?\n\}/)[0], ctx);
   return { ctx, T: terr, n, MAP: ctx.MAP };
 }
 const at = (q, r) => r * W + q;

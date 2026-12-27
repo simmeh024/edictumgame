@@ -239,7 +239,7 @@ NOTIF_SOURCES.push((n,now)=>{
 
 HELP_EXT.push({k:'provinces',t:'Provinces and states',body:n=>{const T2=n?prvT2(n):'Provinces',t1=prvLow(n?prvT1(n):'Province'),t2=prvLow(T2);
   return `<p>Any player nation may divide itself into provinces, or states, counties, cantons, prefectures, departments, oblasts, shires, duchies, lands, earldoms, marches, baronies, palatinates, voivodeships, emirates, satrapies, banates or territories. It is off until you switch it on in <button type="button" class="linkish" data-act="prv-cz">Customise</button>, where you also choose the word, and what their leaders are called: governors, dukes and duchesses, counts, prefects and more, or a title of your own. Switched on, ${esc(prvLow(n&&n.prov?T2:'they'))} get a page of their own in the menu, under Your nation. Switching off hides them and keeps everything.</p>
-  <p><b>Borders.</b> Every hex you hold belongs to the ${esc(t1)} whose seat (or old seat) is nearest through your own land, unless you move it by hand. A capital ${esc(t1)} is made round your capital, and a second round your second city if you have one. You may have one for every ${PRV_PER} hexes you hold (up to ${PRV_MAXL}), each with at least ${PRV_MIN} hexes, and each must stay in one piece: a move that would cut one in two is refused. When you merge two, the one that remains keeps the other’s seat as an old seat, so no border moves; when you move a seat, the place it left stays as an old seat for the same reason. A new ${esc(t1)} may not cut between two seats of another until you remove its old seats on its Land tab on the ${esc(T2)} page; its borders are then drawn from its seat again. New land joins the nearest; lost land leaves; a seat lost in war moves to the nearest hex still held.</p>
+  <p><b>Borders.</b> Every hex you hold belongs to the ${esc(t1)} whose seat (or old seat) is nearest through your own land, unless you move it by hand. A capital ${esc(t1)} is made round your capital, and a second round your second city if you have one. You may have one for every ${PRV_PER} hexes you hold (up to ${PRV_MAXL}), each with at least ${PRV_MIN} hexes, and each must stay in one piece: moving a hex that would cut one in two is refused. A new ${esc(t1)} divides the one you found it in: it takes the hexes nearer to its seat than to the other’s, and no other border moves. When you merge two, the one that remains keeps the other’s seat as an old seat, so no border moves; when you move a seat, the place it left stays as an old seat for the same reason. You may remove old seats on its Land tab on the ${esc(T2)} page: its borders are then drawn from its seat again, and you see who gains and who loses land before anything changes. New land joins the nearest; lost land leaves; a seat lost in war moves to the nearest hex still held.</p>
   <p><b>People.</b> Each ${esc(t1)} counts the people of its cities, and a share of the countryside by its hexes and what they yield, so together they add up to the nation exactly.</p>
   <p><b>Governors, councils and autonomy.</b> Each ${esc(t1)} has a governor with two traits (a Builder speeds construction, a Farmer adds food from its land, an Iron Fist cuts crime and costs happiness, and so on), and may have a council of a Treasurer, a Constable and a Planner. Council skill gives the usual effect; new appointees also have a profile with a benefit and a drawback. Their effects reach the nation in proportion to the ${esc(t1)}’s share of the people, and all together never move a census figure by more than 2 points. More autonomy brings local happiness and civil rights but costs economy and building speed. Loyalty drifts with autonomy, traits and how the ${esc(t1)} is doing; a disloyal governor’s traits count half. Some edicts name a ${esc(t1)} and its governor, and can sack them, test their loyalty or change their autonomy. A few edicts are about the titles themselves: abolishing them, restoring them, or granting one for life.</p>
   <p><b>Running many of them.</b> The ${esc(T2)} page starts with what needs you, each with its fix. Tick several in the list to change their autonomy, aim or title together, give each an aim to sort its candidates by, and let Fill them appoint the best fit for every empty seat. Rules for new ${esc(t2)} set how each new one starts. Whatever costs loyalty says so before it happens, and Undo takes your changes back.</p>
@@ -273,7 +273,6 @@ document.addEventListener('click',e=>{
   if(a==='prv-person-cancel'){PRV.ui.ren='';render();return;}
   if(a==='prv-appoint'){prvAppoint(id,el.dataset.r,+el.dataset.j);return;}
   if(a==='prv-dismiss-c'){prvDismissC(id,+el.dataset.r);return;}
-  if(a==='prv-old'){prvDropOld(id);return;}
   if(a==='prv-flag'){prvFlagEdit(id,el.dataset.f,el.dataset.v);return;}
 });
 document.addEventListener('change',e=>{const el=e.target;if(el&&el.id==='prv-selp'){prvPick(+el.value);render();}});
@@ -389,13 +388,14 @@ function prvSgBalance(C,seeds,mv,bal){
   return best;
 }
 /* the plan's record: give every cell the id it should have, as a hand-moved hex wherever the nearest seat would put it
-   elsewhere (keep: the hand-moved hexes kept from before). False when the record would hold more than PRV_SG_X, which
-   leaves room to move borders by hand afterwards (PRV_MAXX) */
+   elsewhere (keep: the hand-moved hexes kept from before). False when the record would hold more than PRV_SG_X, or, with
+   hexes kept, when the plan adds more than that to them or fills the record (PRV_MAXX): the rest is room to move borders
+   by hand afterwards */
 function prvSgFix(C,P2,want,keep){
   P2.x=Object.assign({},keep||{});const D=prvNatWith(C.T,C.i,P2);
   C.G.cells.forEach((c,k)=>{const w=want[k];if(!(w>0))return;const p=prvOfCell(D,c);if(!p||p.id===w||c===p.seat||p.src.includes(c))return;const q=D.byId.get(w);if(!q||q.dorm)return;P2.x[c]=w;});
   for(const key of Object.keys(P2.x)){const c=+key,k=C.G.ix.get(c);if(k===undefined||want[k]===P2.x[key])continue;if(keep&&keep[key]===P2.x[key])continue;delete P2.x[key];}
-  return Object.keys(P2.x).length<=PRV_SG_X;
+  const k=Object.keys(P2.x).length;return k<=PRV_SG_X||!!keep&&k<=PRV_MAXX&&k-Object.keys(keep).length<=PRV_SG_X;
 }
 /* a name for a new division: from the city at its seat, if any */
 function prvSgName(C,P2,c){const ct=C.cities.find(x=>x.c===c);return prvNameIdea(C.n,c,P2,ct?ct.nm:'');}

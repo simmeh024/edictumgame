@@ -141,8 +141,8 @@ check('a division holding a whole far island passes the one-piece check', chk ==
 const mergeOpts = await p.locator('#prv-mrg option').allTextContents();
 check('the merge list offers the other division', mergeOpts.length >= 1, mergeOpts.join(','));
 
-/* old seats: the capital division takes in the other and keeps its seat; founding on that hex is refused, with a button
-   that removes the old seat, after which the same hex founds a division again */
+/* old seats: the capital division takes in the other and keeps its seat; removing it says first what changes, and a
+   division can be founded on it (VIT-2PIWS) */
 const capId = await p.evaluate(() => { const T = G.territory(), i = T.byId[G.myId()]; return G.SL.prvNatWith(T, i, G.S.nation.prov).capP.id; });
 check('the second division is not the capital one', capId !== B.id, String(capId));
 await p.selectOption('#prv-selp', String(capId)); await sleep(300);
@@ -155,20 +155,22 @@ const side = await text(p, '#prv-side');
 check('the panel explains the old seat and offers to remove it', /Old seats/i.test(side) && /kept its seat, so no border moved/.test(side) && await p.locator('#prv-old').count() === 1, side.slice(0, 200));
 await p.click('#prv-lv-cards'); await sleep(200);
 check('the card counts the old seat', /and one old seat/.test(await text(p, `#prv-c-${capId}`)));
-await p.click('#prv-tool-add'); await clickOn('prov', sec);
-const oldMsg = await text(p, '#prv-msg');
-console.log('found on the old seat:', oldMsg);
-check('founding on the old seat is refused, naming it, with a button to remove it', /^That hex is an old seat of .+, kept when another province merged into it, so it cannot be the seat of a new province yet\. Remove .+’s old seat$/.test(oldMsg) && await p.locator('#prv-old-fix').count() === 1, oldMsg);
 await p.locator('.prv-mapc').screenshot({ path: OUT + '/provinces-old-seat.png' });
-await p.locator('#prv-old').scrollIntoViewIfNeeded();
-const oldBox = await p.evaluate(() => { const b = document.getElementById('prv-old').getBoundingClientRect(), s = document.getElementById('prv-side').getBoundingClientRect(); return { x: s.left, y: b.bottom - 170, width: s.width, height: 180 }; });
-await p.screenshot({ path: OUT + '/provinces-old-seat-panel.png', clip: oldBox });
-await p.click('#prv-old-fix'); await sleep(400);
+/* removing it asks first, with what changes; one division holds all the land here, so nothing does */
+await p.click('#prv-old'); await sleep(400);
+const askOld = await text(p, '#prv-ask');
+check('Remove the old seat says first who gains and who loses land', /^Remove the old seat of .+\?/.test(askOld) && /No border moves\./.test(askOld) && await p.evaluate(() => G.S.nation.prov.l.some(q => q.m)), askOld);
+await p.locator('#prv-ask').scrollIntoViewIfNeeded(); await p.locator('#prv-side').screenshot({ path: OUT + '/provinces-old-seat-panel.png' });
+await p.click('#prv-ask-no'); await sleep(300);
+check('Leave it as it is keeps the old seat', await p.evaluate(() => G.S.nation.prov.l.some(q => q.m)) && await p.locator('#prv-ask').count() === 0);
+await p.click('#prv-old'); await sleep(300); await p.click('#prv-ask-go'); await sleep(400);
 const gone = await text(p, '#prv-msg'), left = await p.evaluate(() => G.S.nation.prov.l.map(q => q.m || null));
-check('Remove old seats forgets the old seat and says where its land went', /has given up its old seat\. The land it held now belongs to whichever seat is nearest\./.test(gone) && left.every(m => !m) && await p.locator('#prv-old, #prv-old-fix').count() === 0, gone);
-await clickOn('prov', sec);
-const again2 = await p.evaluate(() => G.S.nation.prov.l.map(q => q.s));
-check('the old seat hex can then be the seat of a new division', again2.length === 2 && again2.includes(sec), await text(p, '#prv-msg'));
+check('Remove it forgets the old seat and says what moved', /has given up its old seat\. No border has moved\./.test(gone) && left.every(m => !m) && await p.locator('#prv-old, #prv-old-fix').count() === 0, gone);
+await p.click('#prv-undo'); await sleep(400);
+check('Undo brings the old seat back', await p.evaluate(() => G.S.nation.prov.l.some(q => q.m)), await text(p, '#prv-msg'));
+await p.click('#prv-tool-add'); await clickOn('prov', sec);
+const again2 = await p.evaluate(() => G.S.nation.prov.l.map(q => ({ s: q.s, m: q.m || null }))), oldMsg = await text(p, '#prv-msg');
+check('an old seat can be the seat of a new division, and is an old seat no more', again2.length === 2 && again2.some(q => q.s === sec) && again2.every(q => !q.m) && /^.+ is founded on .+ of .+\. No other border has moved\./.test(oldMsg), oldMsg + ' ' + JSON.stringify(again2));
 
 /* idea 5: swap a claimed hex for free land, from the map */
 await p.evaluate(() => { const n = G.clone(G.S.nation); n.lcb = (n.lcb || 0) + 3; G.commit(n); });
