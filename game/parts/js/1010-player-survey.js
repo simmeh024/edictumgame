@@ -1315,6 +1315,8 @@ function rsCleanP(d){
   {const lx=Math.floor(rsNum(d.lx,0,1e9));if(lx>0)o.lx=lx;}
   /* lz: those signed over at the land limit's own rate (RS_RULES.lzPer; game/parts/js/2026-12-11-hex-cap.js) */
   {const lz=Math.floor(rsNum(d.lz,0,1e9));if(lz>0)o.lz=lz;}
+  /* zs: how much of what was spent the server spent itself (functions/server-steps.js) */
+  {const zs=Math.floor(rsNum(d.zs,0,1e9));if(zs>0)o.zs=zs;}
   o.q=(Array.isArray(d.q)?d.q:[]).filter(e=>Array.isArray(e)&&Number.isInteger(e[0])&&e[0]>=0&&e[0]<RS_N&&rsNum(e[1],0,9e15)>0&&rsNum(e[2],0,9e15)>=e[1]&&rsNum(e[3],0,1e6)>=0)
     .slice(0,RS_TRACKS.length).map(e=>[e[0],e[1],e[2],e[3],e[4]?1:0,e[5]?1:0]);
   if(typeof d.gr==='string'&&/^[a-z]{0,20}$/.test(d.gr))o.gr=d.gr;
@@ -1593,7 +1595,7 @@ window.addEventListener('edictum:saved',e=>{
   if((p0.q||[]).some(q=>!q[5]&&q[1]<=at)){n=clone(n0);for(const q of n.nrp.q)if(!q[5]&&q[1]<=at)q[5]=1;}
   if(k&&k.ok===false&&typeof k.k==='string'){
     n=n||clone(n0);const p=n.nrp,had=rsBitsOf(p),kept=rsBitsOf(k);const lost=[];for(let i=0;i<RS_N;i++)if(rsHas(had,i)&&!rsHas(kept,i))lost.push(i);
-    rsKeep(p,kept);if(typeof k.re==='number')p.re=k.re;if(typeof k.rs==='number')p.rs=k.rs;if(typeof k.l==='number')p.l=k.l;
+    rsKeep(p,kept);if(typeof k.re==='number')p.re=k.re;if(typeof k.rs==='number')p.rs=k.rs;if(typeof k.l==='number')p.l=k.l;if(typeof k.zs==='number'&&k.zs>0)p.zs=k.zs;
     /* land credits the server would not take: signed over again, so the land office has them back */
     if(typeof k.lx==='number'&&k.lx>=0){if(k.lx>0)p.lx=Math.floor(k.lx);else delete p.lx;}
     if(typeof k.lz==='number'&&k.lz>=0){if(k.lz>0)p.lz=Math.floor(k.lz);else delete p.lz;}

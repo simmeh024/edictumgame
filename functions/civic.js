@@ -62,6 +62,8 @@ import { caRefitAny, isRefitOp } from './ca-refit.js';
 import { caSiegeOp, isSiegeOp } from './ca-siege.js';
 import { market, isMarketOp } from './market.js';
 import { riddle, isRiddleOp } from './riddles.js';
+import { isServerPageOp, serverPageOp } from './server-pages.js';
+import { isServerStepOp, serverStepOp, stepsSave } from './server-steps.js';
 import { colloquium, isColloquiumOp } from './colloquium.js';
 import { xmSettle, xmNowMs } from './xmas-rules.js';
 import { rsSettle } from './research-rules.js';
@@ -354,7 +356,11 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
      made one (the claim frv), and never in the Reach */
   if (own(n, 'frv') && !(n.frv === 1 && who.frv === true && !inFr())) delete n.frv;
   /* the National Research Programme (functions/research-rules.js): research held to the rules and this clock */
-  const rsKept = rsSettle(n, before, now, e.saved.exists && e.saved.get('ts')?.toMillis ? e.saved.get('ts').toMillis() : 0, callerMs, callerNow, given);
+  /* the steps the server keeps for a nation that has reached them (functions/server-steps.js): what they give it is
+     written into the record here (n.sx), and what they cost is spent. Nothing more is read for any other nation */
+  const sxWas = JSON.stringify(n.sx || null), owed = await stepsSave(read, who.uid, before, n, now);
+  const rsKept = rsSettle(n, before, now, e.saved.exists && e.saved.get('ts')?.toMillis ? e.saved.get('ts').toMillis() : 0, callerMs, callerNow, given, owed);
+  if (rsKept && JSON.stringify(n.sx || null) !== sxWas) rsKept.sx = n.sx || null;
   /* the construction queue (functions/build-rules.js): its room, five works for every nation, and its works' times,
      by this clock */
   let bqKept = { ok: true }, shopDoc = null;
@@ -1485,7 +1491,7 @@ const CIVIC_OPS = new Set(['authorizeSave', 'save', 'carryKey', 'newsComment', '
 export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxInstances: 10, cpu: 1, memory: '512MiB', concurrency: 80, timeoutSeconds: 60 }, inCaller(async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
-  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isOddsOp(op) && !isSpyOp(op) && !isPowerOp(op) && !isCasusOp(op) && !isSiegeOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isSymOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isRefitOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
+  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isOddsOp(op) && !isSpyOp(op) && !isPowerOp(op) && !isCasusOp(op) && !isSiegeOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isServerPageOp(op) && !isServerStepOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isSymOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isRefitOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
   // its part is off; any other op reads nothing here
   await caGateOp(getFirestore(), req.auth, op);
@@ -1533,6 +1539,11 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
     // a guess at the riddle of the week (riddles.js): three count a week (a hex guessed again, or a solved riddle, is
     // answered without counting), so ten at once and then one every five seconds
     ...(isRiddleOp(op) ? [['rd:' + uid, 10, 1 / 5]] : []),
+    // a page kept on the server (server-pages.js): three parts as it opens, again after a lost connection: twelve at once,
+    // then one every ten seconds
+    ...(isServerPageOp(op) ? [['sp:' + uid, 12, 1 / 10]] : []),
+    // a step kept there (server-steps.js): its page reads, hands in, starts and uses: twenty at once, then one every three seconds
+    ...(isServerStepOp(op) ? [['sd:' + uid, 20, 1 / 3]] : []),
     // Colloquium Conditorum (colloquium.js): a vote, a reading or a visit counted, a nudge when a session's time passes,
     // and the developer's few presses: twenty at once, then one every three seconds
     ...(isColloquiumOp(op) ? [['cc:' + uid, 20, 1 / 3]] : []),
@@ -1673,6 +1684,9 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   if (isVentureOp(d.op)) return venture(db, who, d);
   if (isMarketOp(d.op)) return market(db, who, d);
   if (isRiddleOp(d.op)) return riddle(db, who, d);
+  /* an address for a page kept on the server (functions/server-pages.js) */
+  if (isServerPageOp(d.op)) return serverPageOp(db, who, req.auth, d);
+  if (isServerStepOp(d.op)) return serverStepOp(db, who, req.auth, d);
   if (isColloquiumOp(d.op)) return colloquium(db, who, d, regions);
   /* a message on a region's board: a nation on its own region's, or an admin, as the Edictum team (board.js teamMark),
      on any region's (from its region page, observing it or not), unpaced. With re, it replies to a message on the same
