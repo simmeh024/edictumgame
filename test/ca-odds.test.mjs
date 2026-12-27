@@ -167,7 +167,7 @@ test('nor wider than it has to be: a division as strong as the title allows, dug
 });
 
 test('and at the arrival itself: with no division of its in range, the battle is fought at the best end', async () => {
-  const db = world({ bBase: FAR, aDivs: { d1: division(1, [slot(TANK, 60)], { mr: 'm1' }) }, a: { wars: { nB: { t: T0, g: 'c' } } }, more: {} }), cfg = conf();
+  const db = world({ bBase: FAR, aDivs: { d1: division(1, [slot(TANK, 60)], { mr: 'm1' }) }, a: { wars: { nB: { t: T0, g: 'c' } } }, more: {} }), cfg = conf({ 'warn.left': [0] });
   /* asked before it sets out: the same world, its division at its base */
   const r = await ask(world({ bBase: FAR, aDivs: { d1: division(1, [slot(TANK, 60)]) } }), { cfg, d: [['d1', 0]] });
   const h = [LOW + 3, LOW + 2, LOW + 1, LOW], at = h.map((_, i) => NOW + i * 600000), end = at[3];
@@ -221,7 +221,7 @@ test('what widens it: a classified army, unless agents read it within the week, 
 });
 
 test('the four buckets multiply out to the strengths, those to the chance, and each battalion’s parts to its own', async () => {
-  const aDivs = { d1: division(1, [slot(TANK, 60, 1), slot(RIFLE, 25, 2.5)]) }, r = await ask(world({ aDivs, a: { policies: { mountainTroops: true } } }), { c: HILL, d: [['d1', 1]] }), x = r.d.d1;
+  const aDivs = { d1: division(1, [slot(TANK, 60, 1), slot(RIFLE, 25, 2.5)]) }, r = await ask(world({ aDivs, a: { policies: { mountainTroops: true } } }), { c: HILL, d: [['d1', 1]], cfg: conf({ 'warn.left': [0] }) }), x = r.d.d1;
   assert.equal(r.g.terrain, 'hills'); assert.equal(r.mt, true); assert.equal(x.sea, 0.75); assert.equal(x.su, 0.2); assert.equal(r.dig, 0.3);
   for (const e of [x.lo, x.hi]) {
     close(e.a.f * (1 + e.a.s) * (1 + e.a.u), e.a.v, 'the attack', e.a.v * 0.002);
@@ -249,11 +249,17 @@ test('the best choice: of those that can set out now, the best odds; level, the 
   assert.equal(refit.d.d1.why, 'ca_mar_refit'); assert.equal(refit.best, 'd2');
 });
 
+test('while the border patrols are on, an attack is no surprise: they see it coming (#856)', async () => {
+  const on = await ask(world()), off = await ask(world(), { cfg: conf({ 'warn.left': [0] }) }), none = await ask(world(), { cfg: conf({ 'warn.left': undefined }) });
+  assert.deepEqual([on.pat, off.pat, none.pat], [true, false, false]); assert.deepEqual([on.d.d1.su, off.d.d1.su, none.d.d1.su], [0, 0.2, 0.2]);
+  assert.deepEqual([on.d.d1.lo.a.s, on.d.d1.hi.a.s], [0, 0]); assert.equal(on.d.d1.p[0], off.d.d1.p[0], 'the worst end as it was'); assert.ok(on.d.d1.p[1] < off.d.d1.p[1]);
+});
+
 test('where a division stands: on its way it has no odds; in the field it goes on from there, its surprise spent if it fought', async () => {
   const mar = (st, more = {}) => ({ 'caForces/nA/mar/m1': { reg: REG, div: 'd1', b: 'b1', h: [LOW + 9, LOW + 8], g: 'oo', at: [NOW - 2000, NOW - 1000], end: NOW - 1000, st, ...(st === 'in' ? { hd: true } : {}), ...more } }), aDivs = { ...AD, d1: division(1, [slot(TANK, 60)], { mr: 'm1' }) };
   for (const st of ['go', 'back']) assert.deepEqual(Object.keys((await ask(world({ aDivs, more: mar(st) }))).d), ['d2'], st);
   assert.deepEqual(Object.keys((await ask(world({ aDivs }))).d), ['d2'], 'a march nobody knows');
-  const home = await ask(world()), stood = await ask(world({ aDivs, more: mar('in') })), foughtOnce = await ask(world({ aDivs, more: mar('in', { bt: 'b9' }) })), before = await ask(world({ aDivs, more: mar('in', { fb: true }) }));
+  const off = { cfg: conf({ 'warn.left': [0] }) }, home = await ask(world(), off), stood = await ask(world({ aDivs, more: mar('in') }), off), foughtOnce = await ask(world({ aDivs, more: mar('in', { bt: 'b9' }) }), off), before = await ask(world({ aDivs, more: mar('in', { fb: true }) }), off);
   assert.equal(stood.d.d1.su, 0.2); assert.deepEqual(stood.d.d1.p, home.d.d1.p); assert.equal(foughtOnce.d.d1.su, 0); assert.equal(before.d.d1.su, 0); assert.ok(foughtOnce.d.d1.p[1] <= home.d.d1.p[1] && foughtOnce.d.d1.hi.a.v < home.d.d1.hi.a.v);
   /* supply is counted from its base, wherever it stands */
   const far = await ask(world({ aBase: FAR })); assert.ok(far.d.d1.out > 0 && far.d.d1.sup.d > far.d.d1.sup.r); assert.equal(home.d.d1.out, 0);

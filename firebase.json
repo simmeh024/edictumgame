@@ -8,7 +8,8 @@
       { "source": "/join/**", "function": { "functionId": "paddle", "region": "europe-west1" } },
       { "source": "/hooks/mail-in", "function": { "functionId": "paddle", "region": "europe-west1" } },
       { "source": "/fu/**", "function": { "functionId": "paddle", "region": "europe-west1" } },
-      { "source": "/cal/**", "function": { "functionId": "paddle", "region": "europe-west1" } }
+      { "source": "/cal/**", "function": { "functionId": "paddle", "region": "europe-west1" } },
+      { "source": "/sp/**", "function": { "functionId": "paddle", "region": "europe-west1" } }
     ],
     "headers": [
       {

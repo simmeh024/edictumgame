@@ -51,7 +51,7 @@ function pcCome(){
   const m=LZ.mods.pcart;if(!m)return;for(const id of PCL_PIN)SHOP_PIN[id]=m.pin(id)||SHOP_PIN[id];
   try{const el=document.createElement('style');el.id='pcl-art';el.textContent=':root{'+Object.keys(PCL_V).flatMap(k=>PCL_V[k].map(v=>`--pc-${v}:url("${pkUrl(k,v)}")`)).join(';')+'}';document.head.appendChild(el);}catch(e){}
   czVer++;try{redrawMaps();}catch(e){}try{spRedraw();}catch(e){}
-  if(PCL.miss&&S.nation&&!document.hidden&&!(S.view==='parpari'&&PRP.tick))try{render();}catch(e){}
+  if(PCL.miss&&S.nation&&!document.hidden&&!(S.view==='parpari'&&PRP.tick))lzDraw();
 }
 pkMod=(f=>function(kind,id){return PK_CLUB.has(kind+':'+id)?pcArt():f(kind,id);})(pkMod);
 /* the gold marks beside a name in Par Pari: cg on a side says which (1 the sword, 2 the laurel, 4 the olive wreath) */

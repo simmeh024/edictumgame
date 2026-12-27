@@ -236,8 +236,8 @@ test('the game\'s research, Moon and gold ask their region for every length', ()
   assert.equal((game.match(/Ready in \$\{fmtDur\(regMs\(spHours/g) || []).length, 2, 'both outposts');
   /* and the server's permit takes the caller's own span and clock */
   /* (and, since the tester tools, a test nation's research era grants: functions/forbidden-tools.js frGiven) */
-  assert.match(read('functions/research-rules.js'), /export function rsSettle\(n, before, now, savedAt, span = ms => ms, clock = t => t, given = null\) \{/);
-  assert.match(read('functions/civic.js'), /rsSettle\(n, before, now, .*, callerMs, callerNow, given\);/);
+  assert.match(read('functions/research-rules.js'), /export function rsSettle\(n, before, now, savedAt, span = ms => ms, clock = t => t, given = null(?:, \w+ = 0)*\) \{/);
+  assert.match(read('functions/civic.js'), /rsSettle\(n, before, now, .*, callerMs, callerNow, given(?:, \w[\w.]*)*\);/);
 });
 
 test('the list of raw clock reads left in the timers only shrinks', () => {
@@ -263,8 +263,10 @@ test('the list of raw clock reads left in the timers only shrinks', () => {
      which is how long the server keeps it, in real time. 301 since 25 Dec 2026: the same pause for the file with every
      region's nations in brief (regnLoad). 300 again that day: the portal's two refresh lines are one. 305
      since 26 Dec 2026: how old the admin portal's kept figures are (stKept, stOld, admKept, admin.js stats, jobs/stats),
-     a cache's age. 306 the same day: how long ago the player typed, which a battle pop-up waits for (CRP.typed), pacing */
-  assert.equal(Object.values(LIST.files).reduce((a, b) => a + b, 0), 306, 'the whole list, which PR 9c takes down further');
+     a cache's age. 306 the same day: how long ago the player typed, which a battle pop-up waits for (CRP.typed), pacing. 309
+     since 27 Dec 2026: the pause before the server is asked for its pages again (rsmAsk) or for its region's marks (mkLoad),
+     pacing, and how far this device's clock is from the server's (spsNow) */
+  assert.equal(Object.values(LIST.files).reduce((a, b) => a + b, 0), 309, 'the whole list, which PR 9c takes down further');
   /* the families already across keep their scaler, and the list of those still waiting only shrinks */
   for (const [family, proofs] of Object.entries(LIST.done))
     for (const [file, needle] of proofs)

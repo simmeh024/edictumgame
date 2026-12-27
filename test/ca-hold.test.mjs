@@ -82,7 +82,9 @@ const battles = db => [...db.store.entries()].filter(([p]) => p.startsWith('caBa
 const depart = (db, h, g, { u = 'nA', d = 'd1', foe = 'nB', now = NOW, e } = {}) => db.runTransaction(tx => MS.marchDepart(tx, db, { uid: u, reg: REG, parts: OFF, cfg: CONF, now,
   q: MS.marchInput({ rv: rvOf(db, u), d, h, g, e: e || Object.fromEntries(h.filter((_, i) => g[i] === 'e').map(c => [c, foe])) }) }));
 const recall = (db, m, now, u = 'nA') => db.runTransaction(tx => MS.marchRecall(tx, db, { uid: u, reg: REG, parts: OFF, m, now }));
-const run = (db, now, roll = 0) => R.resolveRun(db, REG, { now, by: 'test', parts: OFF, conf: CONF, dice: () => roll, key: KEY });
+/* a run without the looks at the marches on their way (#856, test/ca-warnings.test.mjs) */
+const noLooks = r => Object.assign(r, { ev: r.ev.filter(e => e.k !== 'warn') });
+const run = async (db, now, roll = 0) => noLooks(await R.resolveRun(db, REG, { now, by: 'test', parts: OFF, conf: CONF, dice: () => roll, key: KEY }));
 const OUT = L.slice(0, 7), OUTG = 'o'.repeat(6) + 'e';
 /* A's division d1 takes HEX and stands on it */
 async function taken(o) {

@@ -213,6 +213,8 @@ async function connect(){
     const w0=S.world,h0=HIDN.w;
     S.worldAll=rcSame(all,S.worldAll)?S.worldAll:all;
     S.world=rcSame(w,S.world)?S.world:w;HIDN.w=rcSame(hw,HIDN.w)?HIDN.w:hw;
+    /* a nation that came or went: an open search lists the region as it is now */
+    if(NAVU.qj&&Object.keys(w0||{}).length!==Object.keys(S.world).length)setTimeout(navQjAgain,0);
     /* the region's nations are in (from the server, or this browser's copy of them, which Firestore only shows when it
        holds some: a listener is not told when the server merely confirms that copy), not the empty stand-in for an
        error: settling and claiming may go ahead (landWait) */
@@ -578,6 +580,9 @@ function rolePillOf(id){return rolePills(id).join('');}
 const CHAT_DEL_COLORS={meridian:'#7760ad',frostmarch:'#438ca9',northernpale:'#728da6',driftlands:'#688c7f',silentmoors:'#8c749a',wildwood:'#527544',saffron:'#b4852d',hollow:'#98774e',ashen:'#a36962',ironsteppe:'#8c8050',gilded:'#a79238',verdantbasin:'#34865b',coralreach:'#c46d7b',emberisles:'#bf663c',lanterncoast:'#ad754a',jadeterraces:'#328b7b',highcrags:'#7e839b',cloudspine:'#7d93ba',obsidianrim:'#625a7b',ambershallows:'#c28f43',sunkenkingdoms:'#3e7f86',mistral:'#4b9aa1',stormwrack:'#4e687e',longvalley:'#8c9b43',greywater:'#6e807c',scatteredcrown:'#a25d84',terra:'#688ab5',
   cedarshore:'#765a47',inlandseas:'#4062a0',thornwood:'#73385e',turquoise:'#2f9e9a',cypressbayou:'#809358',rumcays:'#d9804f',jaguarhighlands:'#837e34',
   acaciaplains:'#a78949',condorheights:'#8749b6',redoutback:'#a84b43',windward:'#5c9e4a',australice:'#6aa2cf'};
+/* an answer is kept ten minutes (27 December 2026; one minute before, and the server kept its own as long, so an open
+   chat waited for a full reading of every region every 75 seconds); a failed ask is tried again after a minute */
+const CHAT_DEL_KEEP=600000,CHAT_DEL_AGAIN=60000;
 const CHAT_DEL={cache:new Map(),pending:new Set(),busy:false,timer:0,uid:'',db:null};
 function chatDelegateReset(){
   if(CHAT_DEL.uid===S.uid&&CHAT_DEL.db===S.db)return;
@@ -616,9 +621,9 @@ async function chatDelegateLoad(){
     const api=await window.claude.use('civic');if(!api)throw new Error('offline');
     const result=await api.request({op:'chatDelegates',ids});
     if(uid!==S.uid||db!==S.db)return;
-    const until=Date.now()+60000;
+    const until=Date.now()+CHAT_DEL_KEEP;
     for(const id of ids){const reg=result&&result.badges&&result.badges[id];CHAT_DEL.cache.set(id,{reg:REG_BY_ID[reg]?reg:'',until});}
-  }catch(e){if(uid===S.uid&&db===S.db)for(const id of ids)CHAT_DEL.cache.set(id,{reg:'',until:Date.now()+60000});}
+  }catch(e){if(uid===S.uid&&db===S.db)for(const id of ids)CHAT_DEL.cache.set(id,{reg:'',until:Date.now()+CHAT_DEL_AGAIN});}
   finally{
     for(const id of ids)CHAT_DEL.pending.delete(id);
     CHAT_DEL.busy=false;chatDelegatePaint();

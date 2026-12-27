@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fuHeaders } from '../functions/flagup-rules.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), PUB = path.join(ROOT, 'public');
 const OUT = process.env.TEST_OUT || path.join(ROOT, 'test', 'out');
@@ -18,7 +19,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const STORE = new Map(), served = [];
 const server = http.createServer((q, r) => {
   const p = decodeURIComponent(new URL(q.url, 'http://x').pathname), fu = /^\/fu\/([A-Za-z0-9]{20})$/.exec(p);
-  if (fu) { served.push(fu[1]); const s = STORE.get(fu[1]); if (!s) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': s.type, 'cache-control': 'public, max-age=3600' }).end(s.buf); return; }
+  if (fu) { served.push(fu[1]); const s = STORE.get(fu[1]); if (!s) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': s.type, 'cache-control': fuHeaders('png', 1, fu[1])['Cache-Control'] }).end(s.buf); return; }
   let f = path.join(PUB, p);
   if (!f.startsWith(PUB)) { r.writeHead(403).end(); return; }
   if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');

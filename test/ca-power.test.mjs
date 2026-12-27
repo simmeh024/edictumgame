@@ -296,7 +296,7 @@ test('after a battle the resolver works both titles out again', async () => {
   const db = world({ a: { ...big(101), pub: { title: 'standing' } }, b: { ...big(100), pub: { title: 'standing' } }, more: { ...BASE, 'caForces/nB/bas/b1': { reg: REG, c: H[4], lv: 1, at: 1 } } });
   setWar(db, 'nA', 'nB', NOW - DAY);
   const m = await depart(db), r = await R.resolveRegion(db, REG, { now: m.end, by: 'test', parts: OFF, conf: { v: 1, vals: { ...VALS, 'loss.lose': [0.2, 0.2], 'loss.win': [0.01, 0.01] } }, dice: () => 0.999, key });
-  assert.equal(r.ev[0].r.win, false, JSON.stringify(r.ev));
+  assert.equal(r.ev.find(e => e.k === 'arrive').r.win, false, JSON.stringify(r.ev)); /* the border patrols looked at it first (#856) */
   const u = get(db, 'caLedger/nA').u[TANK][1];
   assert.ok(u.b - u.l < 99, JSON.stringify(u));
   assert.equal(get(db, 'caPublic/nA').title, 'militia', 'the loser, below 100 now');

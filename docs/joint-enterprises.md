@@ -61,6 +61,13 @@ Each has at least two answers that reach a system, shown on the answer before th
 | `rcb`, `rcp`, `rqn`, `rqs` | research (only with `req: rseOpen`) | 1030 `geoAfter` |
 | `rec` | land from the sea (only on a coast) | `geoAfter` |
 
+**What the card says is what is paid** (27 December 2026). An answer is worked out on a copy of the nation, and the
+economy finds a nation by its record, so until then every `stk` and `inc` of an answer, and every agreed enterprise, came
+to the smallest nation's amount (6 timber and 8 goods for a day of each) whatever the card said. `econSelf` (beside
+`bfBase`) lets a copy of the player's own nation count as the nation; use it wherever `economy().byDoc` is asked about a
+record that may be a copy. The card also names no more than the stores have room for. Checked in
+`test/edict-amounts-page.mjs`.
+
 ## Records (in the shared half, so a partner's page reads them)
 
 - `n.jve` (last 24): `{i edict, w 'a' proposed | 'b' answered, to partner, t when proposed, tm terms, y 1 agreed | 0 not,

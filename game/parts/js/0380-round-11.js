@@ -294,6 +294,13 @@ function navQjList(){
   if(it.length){inp.setAttribute('aria-activedescendant','qj-o-'+it[NAVU.qa].v);const a=ul.children[NAVU.qa];if(a&&a.scrollIntoView)a.scrollIntoView({block:'nearest'});}else inp.removeAttribute('aria-activedescendant');
   const st=box.querySelector('#qj-st');if(st)st.textContent=it.length?it.length+(it.length===1?' result':' results'):'No results';
 }
+/* The region's nations changed while the search is open (sharedNow): after a refresh the page first has its own copy of the
+   region, and a nation founded since comes from the server a moment later. The list is drawn again with it; what was chosen
+   stays chosen, so Enter still opens what the player sees marked. */
+function navQjAgain(){
+  const box=NAVU.qj;if(!box)return;const on=box.querySelector('.qj-o.on'),v=on?on.dataset.v:'';
+  NAVU.qa=v?Math.max(0,navQjItems(box.querySelector('#qj-in').value).findIndex(x=>x.v===v)):0;navQjList();
+}
 function navQjOpen(){
   if(NAVU.qj||!S.nation||!document.querySelector('.nav')||document.querySelector('[aria-modal="true"]'))return false;
   NAVU.ret=document.activeElement;NAVU.qa=0;

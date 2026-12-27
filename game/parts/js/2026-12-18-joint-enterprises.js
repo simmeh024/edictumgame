@@ -1088,8 +1088,12 @@ function jveSysWords(n,e){
 }
 function jveStkWords(n,e){
   const o=[];if(!n||!e)return o;
-  if(e.stk&&typeof e.stk==='object')for(const r of RES){const d=+e.stk[r];if(!d)continue;let b=BF_MIN;try{b=bfBase(n,r,true);}catch(err){}
-    const v=Math.max(1,Math.round(Math.min(JVE.stk,Math.abs(d))*b));o.push(`${d>0?'+':'−'}${fmt0(v)} ${resName(r)} at once`);}
+  if(e.stk&&typeof e.stk==='object'){let st=null;try{st=stockNow(n,Date.now());}catch(err){}
+    for(const r of RES){const d=+e.stk[r];if(!d)continue;let b=BF_MIN;try{b=bfBase(n,r,true);}catch(err){}
+    const v=Math.max(1,Math.round(Math.min(JVE.stk,Math.abs(d))*b));
+    /* no more than the stores have room for, as the answer pays it */
+    if(d>0&&st){const was=num0(st[r]),room=Math.round(stockLimit(n,r,was+v,was)-was);if(room<v){o.push(room>0?`+${fmt0(room)} ${resName(r)} at once (all there is room for)`:`no room for more ${resName(r)}`);continue;}}
+    o.push(`${d>0?'+':'−'}${fmt0(v)} ${resName(r)} at once`);}}
   if(Array.isArray(e.inc)&&e.inc[0]!=='*'&&RES.includes(e.inc[0])){const [r,k,d]=e.inc,kk=clamp(+k||0,-JVE.inc,JVE.inc),dd=clamp(Math.round(+d)||1,1,JVE.incDays);let b=BF_MIN;try{b=bfBase(n,r);}catch(err){}
     if(kk)o.push(`${resName(r)} ${kk>0?'+':'−'}${fmtAmt(Math.max(0.1,Math.round(Math.abs(kk)*b*10)/10))} a day for ${dd} days`);}
   if(Array.isArray(e.inc)&&e.inc[0]==='*')o.push(`a smaller version of it alone, for ${clamp(Math.round(+e.inc[2])||1,1,JVE.incDays)} days`);

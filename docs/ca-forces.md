@@ -50,6 +50,7 @@ database.
 | a defence-pact member's copy | (part 3) | the pact's members |
 | a spy's file | `dv` (how many divisions) and `st` (how strong together), each as a range, and `md` (the models seen), [ca-spies.md](ca-spies.md) (#853) | the spy's nation: `caForces/{uid}/spy/{nation}` |
 | a battle's report | its own side whole; of the enemy the division's number and type, the models that came and its losses by branch as a range, [ca-battle-report.md](ca-battle-report.md) (#834) | each side's nation: `caForces/{uid}/rep/{battle}` |
+| a warning | the hex troops are coming to, when, and whose they are: what its level of warning tells and no more, [ca-warnings.md](ca-warnings.md) (#856) | the nation they are coming to: `caForces/{uid}/wrn/{march}` |
 
 - **A base, as everyone sees it:** `{id, hex, lv, nm?, air?, sea?}`. That is where it is, its level, its name (#797:
   two or three capitalised words, such as Fort Ardent), and any airstrip or naval base. At most 12 bases are shown,
@@ -121,6 +122,8 @@ The summary changes only when a base or a title does: a few writes per nation pe
   (`div.{id}.mr`). The summary does not show it.
 - a siege of a base, and its fall (`functions/ca-siege-due.js`, #832, `docs/ca-sieges.md`): `sg` on the base and on the
   besieger's march while it is on; at the fall the base goes, and the army record gets its ruin. `caRebuild` raises it again.
+- a warning of an attack (`functions/ca-warnings.js`, #856, `docs/ca-warnings.md`): in `wrn`, one document a march, from when it was
+  seen until it arrives, turns back or is aimed at another nation. The summary does not show it.
 - a declaration of war the server let through (`functions/ca-power.js`, #839, `docs/ca-power.md`): `{w}`, the declaration's
   own time, in `dec`, one document a nation declared on, with the save that declares it. The summary does not show it;
   the same file writes the summary's title and `sf`.

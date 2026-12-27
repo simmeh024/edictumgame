@@ -95,7 +95,7 @@
    ],
    [
     "functions/civic.js",
-    "callerMs, callerNow, given)"
+    "callerMs, callerNow, given"
    ]
   ],
   "the Moon (9c)": [
@@ -166,6 +166,6 @@
   "jobs/stats/home-maps.mjs": 1,
   "jobs/stats/run.mjs": 1,
   "jobs/stats/world-rank.mjs": 3,
-  "game/edictum.html": 263
+  "game/edictum.html": 266
  }
 }

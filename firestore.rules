@@ -896,6 +896,12 @@ service cloud.firestore {
       allow read: if true;
       allow write: if false;
     }
+    // regionMarks/{region}: what nations' steps put on the region's map (functions/region-marks.js); every visitor reads it,
+    // only the server writes it.
+    match /regionMarks/{reg} {
+      allow read: if true;
+      allow write: if false;
+    }
     // regionSymbols/{region}: the suggestions, the ballot and the votes on a region's symbols (functions/region-symbols.js).
     // The server's alone: a member sees the counts, never who voted for what. What was chosen is in regionIdentity.
     match /regionSymbols/{reg} { allow read, write: if false; }

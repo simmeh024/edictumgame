@@ -105,6 +105,7 @@ import { refuse, eligibility, identity, DAY } from './eligibility.js';
 import { m1kIn, m1000Line } from './m1000.js';
 import { nationText } from './nationtext.js';
 import { joinPath, joinPage } from './join.js';
+import { spIsPath, spServe } from './server-pages.js';
 import { fuPath, fuServe } from './flagup.js';
 import { almCalPath, almCalServe } from './almanac.js';
 import { MAIL_IN_PATH, mailInHook } from './mail-in.js';
@@ -1204,10 +1205,12 @@ export async function shopStep(uid, d) {
    (functions/join.js): it is the project's one public HTTP function, and a new one could not be deployed. And POST
    /hooks/mail-in, Resend's word that an email came to support@ or privacy@ (functions/mail-in.js), signed its own way.
    And GET /fu/<id>, a picture a player uploaded for their flag in the Flag Studio (functions/flagup.js).
-   And GET /cal/<key>.ics, a player's Almanac as a calendar feed (functions/almanac.js). */
+   And GET /cal/<key>.ics, a player's Almanac as a calendar feed (functions/almanac.js).
+   And GET /sp/<ticket>.js, a page kept on the server, once (functions/server-pages.js). */
 export const paddle = onRequest({ region: 'europe-west1', maxInstances: 5, memory: '256MiB', timeoutSeconds: 30, concurrency: 20 }, async (req, res) => {
   if ((req.method === 'GET' || req.method === 'HEAD') && joinPath(req.path)) { await joinPage(req, res); return; }
   if ((req.method === 'GET' || req.method === 'HEAD') && fuPath(req.path)) { await fuServe(req, res); return; }
+  if (spIsPath(req.path)) { await spServe(req, res); return; }
   if ((req.method === 'GET' || req.method === 'HEAD') && almCalPath(req.path)) { await almCalServe(req, res, getFirestore()); return; }
   if (req.method === 'POST' && req.path === MAIL_IN_PATH) { await mailInHook(req, res); return; }
   if (req.method !== 'POST') { res.status(405).send(''); return; }
