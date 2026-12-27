@@ -446,7 +446,7 @@ for(const is of NB_ISSUES){ISSUES.push(is);is.no=ISSUES.length;is.nbx=false;ISSU
    post every 20 seconds); moderators and admins remove them there, admins also hide a nation or ban. */
 const NW_PAGE=10,NW_IMG_MAX=680000,NW_IMG_SIDE=1600,NW_CACHE='edictum-news-img-v1',NW_ID=/^[A-Za-z0-9]{20}$/;
 const NW={posts:null,busy:false,err:'',more:false,at:0,cnt:{},cm:{},draft:{},sending:'',meta:null,metaOn:false,mod:false,ask:null,seenAt:0,opened:false,again:false,
-  pin:'',pinned:null,tag:'',q:'',arc:null,arcBusy:false,arcErr:'',arcOpen:false,focus:'',one:null,oneErr:'',stat:{},me:{},sort:'old',reply:{},voting:'',
+  pin:'',pinned:null,tag:'',q:'',arc:null,arcBusy:false,arcErr:'',arcOpen:false,focus:'',one:null,oneErr:'',stat:{},me:{},rd:{},sort:'old',reply:{},voting:'',
   pick:{},plReg:{},open:{},clk:{},upv:'',keepFocus:false,reachAsk:false};
 /* a post's kind, shown as a chip and used to filter the page */
 const NW_TAGS=[['update','Update'],['feature','New feature'],['balance','Balance change'],['fix','Fix'],['event','Event']],NW_TAG=Object.fromEntries(NW_TAGS);
@@ -635,13 +635,17 @@ async function nwLoad(more){
   if(S.view==='devnews'){nwSeen();render();}
 }
 async function nwGetPost(id){try{const s=await S.db.doc('devnews/'+id).get();return s.exists?nwPost(id,s.data()):null;}catch(e){return null;}}
-/* each post's comment count, reaction and vote totals, and this player's own reaction and vote */
+/* each post's comment count, reaction and vote totals, and this player's own reaction and vote. NW.rd holds the reads of the
+   last two while they are under way: a reaction, a vote or an upvote waits for them, or an answer sent before it would come
+   in after it and take it off the page again */
 function nwExtras(list){
   const up=()=>{if(S.view==='devnews'||S.view==='admin-news')render();};
   for(const p of list){
+    const rd=[];
     if(NW.cnt[p.id]==null)S.db.count('devnews/'+p.id+'/posts').then(k=>{if(NW.cnt[p.id]!==k){NW.cnt[p.id]=k;up();}},()=>{});
-    if(!NW.stat[p.id])S.db.doc('devnewsStat/'+p.id).get().then(s=>{NW.stat[p.id]=nwStat(s.exists?s.data():null);up();},()=>{});
-    if(!NW.me[p.id]&&S.uid)S.db.doc('devnews/'+p.id+'/me/'+S.uid).get().then(s=>{const d=s.exists?s.data():{};NW.me[p.id]=nwMe(d);up();},()=>{});
+    if(!NW.stat[p.id])rd.push(S.db.doc('devnewsStat/'+p.id).get().then(s=>{NW.stat[p.id]=nwStat(s.exists?s.data():null);up();},()=>{}));
+    if(!NW.me[p.id]&&S.uid)rd.push(S.db.doc('devnews/'+p.id+'/me/'+S.uid).get().then(s=>{const d=s.exists?s.data():{};NW.me[p.id]=nwMe(d);up();},()=>{}));
+    if(rd.length){const end=()=>{if(NW.rd[p.id]===q)delete NW.rd[p.id];},q=Promise.all([NW.rd[p.id],...rd]).then(end,end);NW.rd[p.id]=q;}
   }
 }
 /* a player's own document for a post: reaction (e), vote (o: an answer, a list of them, or -1), upvoted comments (u) */
@@ -897,6 +901,7 @@ async function nwSend(pid){
 /* a reaction (shown at once, put back if it fails) or a vote (one answer, or a list where the poll takes several), through civic() */
 async function nwTally(pid,op,v){
   if(NW.voting)return;NW.voting=pid;
+  if(NW.rd[pid]){render();await NW.rd[pid];}
   const me=NW.me[pid]||nwMe(null),st=NW.stat[pid]||nwStat(null),was={me:{...me,u:new Set(me.u)},st:{...st,r:{...st.r},v:st.v.slice()}};
   if(op==='newsReact'){if(me.e)st.r[me.e]=Math.max(0,(st.r[me.e]||0)-1);me.e=me.e===v?'':v;if(me.e)st.r[me.e]=(st.r[me.e]||0)+1;NW.me[pid]=me;NW.stat[pid]=st;}
   render();
@@ -911,6 +916,7 @@ async function nwTally(pid,op,v){
 }
 /* an upvote on a comment, or taking it back: shown at once, put back if it fails */
 async function nwUpvote(pid,cid){
+  if(NW.rd[pid]&&!NW.upv){NW.upv=cid;render();await NW.rd[pid];NW.upv='';}
   const x=nwFind(pid,cid);if(!x||NW.upv||x.a===S.uid)return;
   const me=NW.me[pid]||(NW.me[pid]=nwMe(null)),on=!me.u.has(cid),flip=o=>{if(o)me.u.add(cid);else me.u.delete(cid);x.u=Math.max(0,(x.u||0)+(o?1:-1));};
   NW.upv=cid;flip(on);render();
