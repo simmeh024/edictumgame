@@ -478,8 +478,9 @@ document.addEventListener('visibilitychange',tabTitle);
 /* ───────── boot ───────── */
 function start(data){
   data=data||{};
-  /* the last visit's copy did not fit in this browser's storage: it is read from its database first (spill) */
-  if(spillLeft()){tabClaim();spillRead().then(()=>start(data));return;}
+  /* the last visit's copy did not fit in this browser's storage: it is read from its database first (spill). false: not
+     started yet */
+  if(spillLeft()){tabClaim();spillRead().then(()=>start(data));return false;}
   spillSlot();
   applyTheme(themePref());
   tabClaim();
@@ -503,6 +504,7 @@ function start(data){
   }
   render();
   if(window.__edictum&&typeof window.__edictum.painted==='function')window.__edictum.painted();
+  if(spillLost){spillLost=false;toast('This browser could not read back its latest copy of your nation. Changes that had not reached the server yet may be missing.');}
   connect();
   /* in a background tab only the title keeps count; the clock's work, and the saves it makes, wait for the
      player's return (quietBack) */

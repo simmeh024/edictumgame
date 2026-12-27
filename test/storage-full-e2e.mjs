@@ -4,7 +4,7 @@
 // Until 27 Dec 2026 the change was gone at the next reload, without a word, while the page said it was kept.
 //   python3 build.py
 //   npx firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting "node test/storage-full-e2e.mjs"
-import { check, finish, sleep, until, player, open, ownSave, found, localNation, nationDoc, clearEmulators } from './lib.mjs';
+import { check, finish, sleep, until, player, open, ownSave, found, localNation, nationDoc, clearEmulators, openAccount } from './lib.mjs';
 
 await clearEmulators();
 const A = await player('desktop'); const uid = await open(A); await found(A, 'Fullstore');
@@ -87,5 +87,15 @@ await until(async () => !!(await warn()).banner, 20000);
 off = false; await B.evaluate(() => window.dispatchEvent(new Event('online'))); await settled(B);
 check('once saved, the warning goes', await until(async () => !(await warn()).banner && !(await warn()).unkept, 20000) && /^Kept nowhere, then sent/.test((await cloud()).about), JSON.stringify(await warn()));
 await B.mouse.click(200, 400); dialogs.length = 0; await reload(); check('and closing asks nothing', !dialogs.length, dialogs.join());
+
+// 5. the account is deleted while its nation stands in the database: nothing of it stays in this browser
+await B.ctx.close();
+await A.reload(); await A.waitForSelector('.layout'); await A.waitForFunction(() => window.G && G.S.ownIn === true && G.S.nation, null, { timeout: 90000 }); await settled(A);
+check('on the desktop too, the change goes to the database', await changeFull(A, 'about', LONG('Written before the end.')) && await inDb(A, 'Written before the end'));
+await openAccount(A); await A.click('[data-ed="delete"]');
+await Promise.all([A.waitForNavigation({ timeout: 90000 }), A.click('[data-ed="delete-yes"]')]);
+await A.waitForFunction(() => window.G && !G.S.nation, null, { timeout: 60000 });
+const left = await A.evaluate(() => new Promise(ok => { const q = indexedDB.open('edictum-cache', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => ok('not read'); q.onsuccess = () => { const g = q.result.transaction('kv').objectStore('kv').getAllKeys(); g.onsuccess = () => ok({ own: g.result.includes('own'), mark: localStorage.getItem('edictum.spill'), copy: !!localStorage.getItem('statehood.nation.v1') }); }; }));
+check('a deleted account leaves no copy of its nation in this browser', left.own === false && left.mark === '0' && !left.copy, JSON.stringify(left));
 
 await finish();

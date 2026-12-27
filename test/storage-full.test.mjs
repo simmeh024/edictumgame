@@ -8,7 +8,7 @@ import { gameSource } from '../game/source.mjs';
 
 const src = gameSource();
 const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, a); return src.slice(i, j); };
-const CODE = cut('const ACT_SKIP=', '/* The account control lives in the Firebase adapter.') + '\n' + cut('function saveLocal(n){', '\n\n') + '\n' + src.match(/\nfunction loadLocal\(\)[^\n]+/)[0] + src.match(/\nif\(window\.__edictum\)window\.__edictum\.heldNation=[^\n]+/)[0];
+const CODE = cut('const ACT_SKIP=', '/* The account control lives in the Firebase adapter.') + '\n' + cut('function saveLocal(n){', '\n\n') + '\n' + src.match(/\nfunction loadLocal\(\)[^\n]+/)[0] + src.match(/\nif\(window\.__edictum\)\{window\.__edictum\.heldNation=[^\n]+/)[0];
 const RES = ['goods', 'food'];
 /* room: how many characters the browser's own storage takes; it can change while a page is open */
 const storage = (room = 5e6) => { const m = new Map(), o = { m, room, getItem: k => m.has(k) ? m.get(k) : null, removeItem: k => { m.delete(k); },
@@ -28,7 +28,7 @@ function page(store, db, { uid, reg = 'meridian' } = {}) {
     const saveWithin=(p,ms)=>p,rlfDB=()=>rlfDB.p||(rlfDB.p=open());
     const roundStock=st=>st,stockNow=n=>({...n.stock}),saveRev=n=>n&&Number.isSafeInteger(n._rev)?n._rev:0,normalize=n=>clone(n);
     ${CODE}
-    return {S,save:saveLocal,rebase:rebaseActs,left:spillLeft,slot:spillSlot,read:spillRead,held:()=>window.__edictum.heldNation(),unkept:unkeptNow,spilled:()=>spillOn,carried:()=>carried,passive(){tabPassive=true;},
+    return {S,save:saveLocal,rebase:rebaseActs,left:spillLeft,slot:spillSlot,read:spillRead,held:()=>window.__edictum.heldNation(),forget:()=>window.__edictum.heldEnd(),lost:()=>spillLost,unkept:unkeptNow,spilled:()=>spillOn,carried:()=>carried,passive(){tabPassive=true;},
       act(f){const n=clone(S.nation);f(n);n._stockSet=true;actRecord(n);delete n._stockSet;n.updatedAt=${'++'}window.clock.t;n._dirty=true;S.nation=n;saveLocal(n);commitNo++;},
       start(){S.nation=loadLocal();carried=!!(S.nation&&S.nation._dirty)&&!actsTake(S.nation);spillIn=null;return S.nation;},
       sent(){sentLog.push({t:S.nation.updatedAt,c:commitNo});actsKeep(S.nation);},
@@ -118,8 +118,32 @@ test('a nation dissolved while its copy was there leaves nothing', async () => {
 });
 
 test('the game waits for it only when it is there, and the page reloads by itself only when nothing is lost', () => {
-  assert.match(src, /if\(spillLeft\(\)\)\{tabClaim\(\);spillRead\(\)\.then\(\(\)=>start\(data\)\);return;\}/);
+  assert.match(src, /if\(spillLeft\(\)\)\{tabClaim\(\);spillRead\(\)\.then\(\(\)=>start\(data\)\);return false;\}/);
+  assert.match(src, /if\(r!==false\)alHashOpen\(\)/, 'no page is opened from the address before the nation is read');
   assert.match(src, /window\.__edictum\.unkept=unkeptNow\(\)/); assert.match(src, /function trBusy\(\)\{[^\n]*return unkeptNow\(\)\|\|/);
+});
+
+test('a deleted account leaves no copy of its nation in the database, whatever the page still saves', async () => {
+  const { store, db, g } = await full(); g.act(n => { n.about = LONG; }); await settle(); assert.equal(db.rows.size, 1);
+  g.act(n => { n.motto = 'Just before'; }); await g.forget(); g.act(n => { n.motto = 'Just after'; }); await settle();
+  assert.equal(db.rows.size, 0); assert.equal(store.getItem('edictum.spill'), '0'); assert.equal(page(store, db).left(), false);
+  const shim = fs.readFileSync(new URL('../src/shim.js', import.meta.url), 'utf8'), i = shim.indexOf('await within(E.heldEnd()'), j = shim.indexOf("'Your nation and account have been deleted.");
+  assert.ok(i > 0 && i < j && j - i < 200, 'asked for right before the page leaves');
+  /* the database would not have it just then: the next page deletes it */
+  const k = await full(); k.g.act(n => { n.about = LONG; }); await settle(); k.db.lost = 2; await assert.rejects(k.g.forget()); assert.equal(k.db.rows.size, 1); assert.equal(k.store.getItem('edictum.spill'), '2');
+  const h = page(k.store, k.db); assert.equal(h.left(), false, 'never read again'); h.slot(); await settle(); assert.equal(k.db.rows.size, 0); assert.equal(k.store.getItem('edictum.spill'), '0');
+});
+
+test('a copy still to be deleted does not take away the one that comes after it', async () => {
+  const { store, db, g } = await full(); g.act(n => { n.about = LONG; }); await settle(); store.m.set('edictum.spill', '2');
+  const h = page(store, db); h.start(); h.slot(); h.act(n => { n.about = LONG + 'new'; }); await settle();
+  assert.equal(store.getItem('edictum.spill'), '1'); assert.equal((await visit(store, db)).S.nation.about, LONG + 'new');
+});
+
+test('a copy the database does not give back: the visit starts from the older one, and the player is told', async () => {
+  const { store, db, g } = await full(); g.act(n => { n.about = LONG; }); await settle(); db.lost = 2;
+  const h = await visit(store, db); assert.equal(h.lost(), true); assert.equal(h.S.nation.about, ''); assert.equal((await visit(store, db)).lost(), false);
+  assert.match(src, /if\(spillLost\)\{spillLost=false;toast\('This browser could not read back/);
 });
 
 /* Firestore's notes to the browser's other tabs (firestore_…): one that does not fit stopped it for good, and the page with it */
@@ -142,10 +166,10 @@ test('a nation the account control takes away, puts back or keeps aside is not u
       const parse=s=>{try{return s?JSON.parse(s):null;}catch(e){return null;}},isObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);${lift('leave')}${lift('park')}return {leave,park};`)(L);
   };
   let m = new Map([['n', '{"o":1}'], ['a', 'x'], ['s', '1'], ['u', 'me']]);
-  page(m).leave({ nation: null, uid: 'me' }); assert.deepEqual(Object.fromEntries(m), { s: '0', u: 'me' }, 'taken away under the same sign-in');
+  page(m).leave({ nation: null, uid: 'me' }); assert.deepEqual(Object.fromEntries(m), { s: '2', u: 'me' }, 'taken away under the same sign-in: the copy in the database is to be deleted');
   m = new Map([['n', '{"o":1}'], ['a', 'x'], ['s', '1'], ['u', 'me']]);
   page(m).leave({}); assert.equal(m.get('s'), '1', 'only a reload: the copy in the database stays'); assert.equal(m.get('a'), 'x');
-  m = new Map([['s', '1'], ['u', 'me']]); page(m).leave({ nation: '{"o":2}', uid: 'you' }); assert.deepEqual(Object.fromEntries(m), { n: '{"o":2}', s: '0', u: 'you' });
+  m = new Map([['s', '1'], ['u', 'me']]); page(m).leave({ nation: '{"o":2}', uid: 'you' }); assert.deepEqual(Object.fromEntries(m), { n: '{"o":2}', s: '2', u: 'you' });
   m = new Map([['n', '{}'], ['a', 'x'.repeat(50)], ['u', 'me']]); page(m, 60).leave({ nation: '"' + 'y'.repeat(40) + '"' }); assert.equal(m.get('n').length, 42, 'the list makes room for the nation'); assert.equal(m.has('a'), false); assert.equal(m.has('s'), false);
   /* kept aside for the account it belongs to: the nation as the page has it, or else the older copy */
   m = new Map([['n', '{"o":1}'], ['a', 'x']]); page(m).park('me', { o: 2 }); assert.deepEqual(JSON.parse(m.get('p')).nation, { o: 2 }); assert.equal(m.has('n') || m.has('a'), false);

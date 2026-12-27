@@ -213,6 +213,8 @@ async function connect(){
     const w0=S.world,h0=HIDN.w;
     S.worldAll=rcSame(all,S.worldAll)?S.worldAll:all;
     S.world=rcSame(w,S.world)?S.world:w;HIDN.w=rcSame(hw,HIDN.w)?HIDN.w:hw;
+    /* a nation that came or went: an open search lists the region as it is now */
+    if(NAVU.qj&&Object.keys(w0||{}).length!==Object.keys(S.world).length)setTimeout(navQjAgain,0);
     /* the region's nations are in (from the server, or this browser's copy of them, which Firestore only shows when it
        holds some: a listener is not told when the server merely confirms that copy), not the empty stand-in for an
        error: settling and claiming may go ahead (landWait) */

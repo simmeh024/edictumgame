@@ -199,16 +199,17 @@ function actsKeep(n){
    and nothing said so: with no save getting through either, whatever the player did was gone at the next reload, while
    the page said it was kept in this browser (until 27 Dec 2026). What does not fit now goes, copy and list together, to
    the browser's database (IndexedDB, rlfDB), which may take a good part of the disk. SPILL_KEY in localStorage says
-   whether something is there (1, else 0), so only such a visit waits for it before it starts (start, spillRead). It is
-   there from the first visit on (spillSlot): in a storage full to its last character, 0 can still become 1. The copy left in
+   whether something is there (1; 2 when it is still to be deleted; else 0), so only such a visit waits for it before it
+   starts (start, spillRead). It is there from the first visit on (spillSlot): in a storage full to its last character,
+   0 can still become 1. The copy left in
    localStorage is then the older of the two: src/shim.js asks heldNation first. The next copy that fits ends it.
    unkept: neither would take the copy. The page then says so while its changes are not saved (src/shim.js, E.unkept),
    and asks before it closes; so it does while a change is on its way to the database (spillDue: later than spillAt, the
    copy there), a moment as a rule. */
 const SPILL_KEY='edictum.spill'+LS_SUF,SPILL_ROW='own'+LS_SUF,SPILL_WAIT=8000;
-let spillOn=false,spillIn=null,spillNext=null,spillBusy=false,spillDue=false,spillAt=0,copyIn=true,unkept=false,asking=false;
+let spillOn=false,spillIn=null,spillNext=null,spillBusy=false,spillDue=false,spillAt=0,spillOff=false,spillLost=false,copyIn=true,unkept=false,asking=false;
 const spillMark=v=>{try{localStorage.setItem(SPILL_KEY,v);return true;}catch(e){return false;}};
-const spillSlot=()=>{try{if(!OBS&&!PV&&localStorage.getItem(SPILL_KEY)===null)spillMark('0');}catch(e){}};
+const spillSlot=()=>{try{const v=OBS||PV?'':localStorage.getItem(SPILL_KEY);if(v===null)spillMark('0');else if(v==='2'){spillNext={};spillGo();}}catch(e){}};
 const spillUid=()=>{try{return localStorage.getItem('edictum.uid'+LS_SUF)||'';}catch(e){return '';}};
 /* one step in the database; once more on a new connection, should the browser have closed the last one */
 function spillDo(f){
@@ -216,6 +217,7 @@ function spillDo(f){
   return go().catch(()=>{rlfDB.p=null;return go();});
 }
 function spill(n,j){
+  if(spillOff)return;
   spillNext={u:spillUid(),g:REG.id,f:+n.founded||0,t:+n.updatedAt||0,r:saveRev(n),n:j||JSON.stringify(n),a:actsText(n),in:copyIn};
   if(!spillOn)spillOn=spillMark('1');
   spillDue=!copyIn&&spillNext.t!==spillAt;askSet();
@@ -226,20 +228,24 @@ async function spillGo(){
   if(spillBusy)return;spillBusy=true;
   while(spillNext){const v=spillNext;spillNext=null;let ok=false;
     try{await spillDo(s=>v.n?s.put(v,SPILL_ROW):s.delete(SPILL_ROW));ok=true;spillAt=v.t||0;}catch(e){}
+    if(ok&&!v.n&&!spillOn)spillMark('0');
     if(!spillNext){spillDue=false;unkeptSet(!!v.n&&!v.in&&!(ok&&spillOn));askSet();}}
   spillBusy=false;
 }
 function spillEnd(){
   if(!spillOn&&!unkept)return;
-  spillMark('0');
+  spillMark('2');
   spillOn=false;spillDue=false;unkeptSet(false);askSet();spillNext={};spillGo();
 }
+/* the account is deleted (src/shim.js): its copy goes from the database at once, and this page puts none there any more */
+async function spillForget(){spillOff=true;spillOn=false;spillNext=null;spillMark('2');await spillDo(s=>s.delete(SPILL_ROW));spillMark('0');}
 const spillLeft=()=>{try{return !OBS&&!PV&&!spillOn&&localStorage.getItem(SPILL_KEY)==='1';}catch(e){return false;}};
 /* before the game starts: the copy in the database, if it is this account's, of the same nation, and no older than the
-   one in localStorage (a page of an older build may have saved that one since). loadLocal and actsTake read it. */
+   one in localStorage (a page of an older build may have saved that one since). loadLocal and actsTake read it. When the
+   database does not give it, the visit starts from the older copy and the player is told (spillLost, start). */
 async function spillRead(){
   spillOn=true;let v=null,d=null;
-  try{v=await spillDo(s=>s.get(SPILL_ROW));}catch(e){return;}
+  try{v=await spillDo(s=>s.get(SPILL_ROW));}catch(e){spillLost=true;return;}
   try{d=JSON.parse(localStorage.getItem(LS_KEY)||'null');}catch(e){}
   const u=spillUid(),fits=v&&typeof v.n==='string'&&v.u===u&&v.g===REG.id&&(d?(+d.founded||0)===v.f&&(saveRev(d)<v.r||saveRev(d)===v.r&&(+d.updatedAt||0)<=v.t):!!u);
   if(fits){spillIn=v;spillAt=v.t;}else spillEnd();
@@ -433,7 +439,7 @@ function publishSync(){
   window.dispatchEvent(new CustomEvent('edictum:sync',{detail:status}));
 }
 /* the nation as this page has it, while the browser's storage has only an older copy (spill) */
-if(window.__edictum)window.__edictum.heldNation=()=>spillOn&&S.nation&&!OBS&&!PV&&!tabPassive?clone(S.nation):null;
+if(window.__edictum){window.__edictum.heldNation=()=>spillOn&&S.nation&&!OBS&&!PV&&!tabPassive?clone(S.nation):null;window.__edictum.heldEnd=spillForget;}
 const saveRev=n=>n&&Number.isSafeInteger(n._rev)?n._rev:0;
 const savedAfter=(a,b)=>!!a&&(!b||saveRev(a)>saveRev(b)||(saveRev(a)===0&&saveRev(b)===0&&a.updatedAt>b.updatedAt));
 /* Copies of this device's changes that a save conflict set aside (the account menu downloads them), newest first,
