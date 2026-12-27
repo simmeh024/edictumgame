@@ -111,6 +111,6 @@ test('every save goes through it, and a fault in it never stops one', () => {
   const civic = readFileSync(new URL('../functions/civic.js', import.meta.url), 'utf8');
   const at = civic.indexOf('const cut = emSettle('), end = civic.indexOf('const result = { j: JSON.stringify(n)');
   assert.ok(at > civic.indexOf('async function settleSave(') && end > at, 'settled before the record is written');
-  assert.match(civic.slice(at - 200, at + 500), /try \{[\s\S]*emSettle\(n, e\.saved\.exists \? before : \{\}, now, id => npcIds\.has\(id\), callerMs, !!carry, [^;]*get\('ts'\)\.toMillis\(\) : 0\);[\s\S]*catch/);
+  assert.match(civic.slice(at - 200, at + 500), /try \{[\s\S]*emSettle\(n, e\.saved\.exists \? before : \{\}, now, id => npcIds\.has\(id\), callerMs, !!carry, [^;]*get\('ts'\)\.toMillis\(\) : 0, soonOf\(n\)\);[\s\S]*catch/);
   assert.equal(EM_SLACK, HOUR);
 });

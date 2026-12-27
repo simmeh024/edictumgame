@@ -249,8 +249,11 @@ export function researchOf(rec, bank) {
   }
   const has = i => !!(b[i >> 3] & (1 << (i & 7))), sum = T => Object.entries(T).reduce((s, [i, v]) => s + (has(+i) ? v : 0), 0);
   const fin = isObj(p.ch) && isObj(p.ch.finctr) && num(p.ch.finctr.d, 0) > 0;
-  o.fx = Math.round(Math.min(6, sum(RS_FXI)) * 1000) / 1000 + (fin ? 2 : 0);
-  o.cf = Math.min(0.5, Math.round(Math.min(0.3, sum(RS_CFI)) * 1000) / 1000 + (bank ? Math.round(Math.min(0.5, sum(RS_CBI)) * 1000) / 1000 * 0.5 : 0));
+  /* the category these are in, Trade, may count for more (rec.sx, which only the server writes; the game's rshUp) */
+  const sx = isObj(rec.sx) ? rec.sx : {}, up = isObj(sx.c) && sx.c.up === 't' && isObj(sx.f) ? Math.min(1, Math.max(0, num(sx.f.up, 0))) : 0;
+  const pts = Math.round(Math.min(6, sum(RS_FXI)) * 1000) / 1000;
+  o.fx = (up ? Math.floor(pts * (1 + up) + 1e-9) : pts) + (fin ? 2 : 0);
+  o.cf = Math.min(0.5, Math.round(Math.min(0.3, sum(RS_CFI)) * (1 + up) * 1000) / 1000 + (bank ? Math.round(Math.min(0.5, sum(RS_CBI)) * 1000) / 1000 * 0.5 : 0));
   return o;
 }
 

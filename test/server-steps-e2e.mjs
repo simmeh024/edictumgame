@@ -51,6 +51,19 @@ check('the study is paid for', Math.abs(h1.b - h2.b - 100) < 1 && h2.zs === 100,
 check('and the record says the same after a save', await until(async () => { await B.evaluate(() => G.PG.flushNow && G.PG.flushNow()); const n = (await nationDoc(uidB)).shared; return n.nrp.zs === 100 && Math.abs(n.nrp.rs - 300000) < 0.01; }, 20000), JSON.stringify((await nationDoc(uidB)).shared.nrp).slice(0, 200));
 check('a second study there is refused in words', (await B.evaluate(() => window.standIn.spsDo('start', { id: 'a2' }).then(() => '', e => e.message))) === 'A study is under way there: one at a time.');
 
+/* works a step ends sooner (docs/server-pages.md, Hooks), with the game's own cities, missions, museum and teams */
+const works = await B.evaluate(() => {
+  const { rshSoon, rshSoonDo } = window.EDICTUM_PROBE.researchHooks, H = 36e5, now = Date.now(), cid = G.S.nation.cities[0].id;
+  const base = () => { const n = G.clone(G.S.nation); n.cities[0].b = [{ k: 'sawmill', s: now - H, d: now + 5 * H }, { k: 'market', s: now + 5 * H, d: now + 9 * H }]; n.mw = { fl: 1, b: { f: 2, t0: now, t1: now + 900 * H } }; (n.cities[0].b).push({ k: 'library', s: now - H, d: now + 20 * H }); n.ems = { someone: { o: 1, l: 0, s: 0, u: now + 3 * H, us: now - H } }; n.exp = { s: 0, t0: now - H, t1: now + 2 * H }; delete n.exp2; delete n.exp3; return n; };
+  const end = (k, id, more = {}) => { const n = base(); n.sx = { f: { soon: 24 }, c: { soon: { k, id, t: now, ...more } } }; const did = rshSoonDo(n, now); return { did, n, left: rshSoon(n, now).map(x => x.k + '|' + x.id) }; };
+  const l = rshSoon(base(), now), b = end('b', 'b:' + cid + ':sawmill'), m = end('em', 'someone'), x = end('xp', 'exp:0'), f = l.find(y => y.k === 'mw');
+  return { l: l.map(y => [y.k, y.id.replace(cid, 'C'), y.t]), next: b.n.cities[0].b[1].s === now + 20 * H && b.n.cities[0].b[1].d === now + 24 * H, first: b.n.cities[0].b[0].d === now, did: [b.did, m.did, x.did], left: [b.left.length, m.left.length, x.left.length], em: m.n.ems.someone.u === now, xp: x.n.exp.t1 === now, ok: f.ok === (f.d - now <= 24 * H),
+    not: [end('b', 'b:' + cid + ':market').did, end('em', 'other').did, end('em', 'someone', { t: now - 3 * H }).did, end('em', 'someone', { t: now - 72 * H }).did, end('b', 'b:nowhere:sawmill').did, f.ok ? false : end('mw', f.id).did], untouched: JSON.stringify(G.S.nation.ems || {}) };
+});
+check('every work under way is found, the soonest first, and none that waits, nor a Wonder', JSON.stringify(works.l.map(x => x.slice(0, 2))) === JSON.stringify([['xp', 'exp:0'], ['em', 'someone'], ['b', 'b:C:sawmill'], ['mw', 'f2']]), JSON.stringify(works.l));
+check('the one that was chosen is done, and the crew goes on with the next', works.first && works.next && works.em && works.xp && works.did.every(Boolean) && works.left.join() === '3,3,3', JSON.stringify(works));
+check('nothing else is: a waiting one, one begun later, one too far off, or one long ago', works.not.every(v => v === false) && works.ok, JSON.stringify(works.not));
+
 /* a page that makes a mistake costs nobody the Research page */
 await put({ core: `return {view(){throw new Error('stand-in')},tree(){throw new Error('stand-in')}};` });
 await tree(B); await B.waitForTimeout(5000);

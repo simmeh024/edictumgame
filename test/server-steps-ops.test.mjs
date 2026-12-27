@@ -118,3 +118,18 @@ test('a deleted account leaves only what stays, without the account', async () =
   await db.doc('nations/' + D1.uid).delete(); await call('accounts', D1, { op: 'close' });
   assert.deepEqual(await marksOf('frostmarch'), {}); const m = await marksOf('meridian'); assert.equal(Object.keys(m).length, 1); const [id, x] = Object.entries(m)[0]; assert.match(id, /^gone-/); assert.equal(x.u, ''); assert.equal(x.nm, 'Markland Moved'); assert.ok(!JSON.stringify(m).includes(D1.uid));
 });
+
+/* ── answers that bring credits, and works a step ends sooner (docs/server-pages.md, Hooks) ── */
+test('an answer’s credits are in the next save, once, and a mission may be done sooner only where its step was used', async () => {
+  const rules = { ...STEPS, steps: { ...STEPS.steps, b1: { ...STEPS.steps.b1, note: [0, 200] }, b2: { ...STEPS.steps.b2, fx: { soon: 24 }, use: { every: 48 * H, kind: 'job', as: 'soon' } } } }, text = standIn({ rules });
+  await call('adminConsole', boss, { op: 'srvPgPut', i: 0, n: 1, s: text }); await call('adminConsole', boss, { op: 'srvPgSave', n: 1, sha: shaOf(text), use: true }); await call('adminConsole', boss, { op: 'srvPgSwitch', on: true });
+  const { emLeast } = await import('../functions/embassy-rules.js'), now = Date.now(), v = now - emLeast(11) - H, m = () => ({ o: 1, l: 2, s: 4, v, u: now + 9 * H, us: now - H });
+  const E = await player(wholeNation({ name: 'Earlier', founded: now - 90 * 86400000, s: { sci: 50 }, ems: { hostOne: m(), hostTwo: m() } })); E.n.nrp.ra = now - 60000;
+  await doit(E, 'seen'); await no(doit(E, 'note', { id: 'b1', c: 1 }), 'sp_open'); const s = await stateOf(E); s.d = { b1: 5, b2: 5 }; await db.doc('srvPgOf/' + E.uid).set(s);
+  await no(doit(E, 'note', { id: 'b1', c: 9 }), 'sp_choice'); assert.deepEqual([(await doit(E, 'note', { id: 'b1', c: 1 })).st.g, (await doit(E, 'note', { id: 'b1', c: 0 })).st.g], [200, 200], 'the first answer stands');
+  for (const c of [null, { k: 'em' }, { k: 'em', id: 5 }]) await no(doit(E, 'use', { id: 'b2', c }), 'sp_choice');
+  const r = await doit(E, 'use', { id: 'b2', c: { k: 'em', id: 'hostOne', t: 1 } }); assert.ok(Math.abs(r.mark.c.soon.t - Date.now()) < 60000, 'when is the server’s to say'); await no(doit(E, 'use', { id: 'b2', c: { k: 'em', id: 'hostTwo' } }), 'sp_wait');
+  const re = E.n.nrp.re, k = await save(E, n => ({ ...n, sx: r.mark, ems: Object.fromEntries(Object.entries(n.ems).map(([id, x]) => [id, { o: x.o, v: x.v, l: 3, s: 0 }])) }));
+  assert.deepEqual([E.n.ems.hostOne.l, E.n.ems.hostTwo.l], [3, 2]); assert.ok(Math.abs(E.n.nrp.re - re - 200) < 1, `${re} → ${E.n.nrp.re}`); assert.deepEqual([k.rs.zg, E.n.nrp.zg], [200, 200]);
+  const at = E.n.nrp.re; await save(E); assert.ok(Math.abs(E.n.nrp.re - at) < 1, 'once');
+});
