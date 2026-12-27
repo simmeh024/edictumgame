@@ -1,0 +1,12 @@
+/* game/parts/js/2026-12-27-list-hooks.js */
+.xvc{--xv:linear-gradient(120deg,#c2606b,#b98a2f,#3f9a6c,#3990a5,#5a80bb,#9468b8)}
+:root[data-theme=dark] .xvc{--xv:linear-gradient(120deg,#e0777f,#e0bd69,#6fcb9f,#78d3df,#86b9e2,#bd9adf)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .xvc{--xv:linear-gradient(120deg,#e0777f,#e0bd69,#6fcb9f,#78d3df,#86b9e2,#bd9adf)}}
+.xvc-l{list-style:none;margin:0 0 24px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 14px}
+.xvc-l li{display:grid;gap:4px;align-content:start;font-size:14.5px;line-height:1.35}
+.xvc-g{display:grid;place-items:center;height:96px;margin-bottom:4px;border:2px solid transparent;border-radius:6px;background:linear-gradient(var(--sheet),var(--sheet)) padding-box,var(--xv) border-box}
+.xv-n{display:inline-block;padding:.12em .5em .16em;border-radius:5px;background:#10161c;white-space:nowrap;font-family:var(--f-roman,var(--f-display));font-style:normal;font-weight:600;line-height:1.3;letter-spacing:.03em}
+.xv-n>span{background:linear-gradient(100deg,#f09aa1,#f0d083,#8fdcb4,#8ee0ea,#a2cbee,#cfb0ec);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-name .xv-n{font-size:.38em;vertical-align:middle}
+.mkl-l .xv-n{font-size:14px}
+@media (forced-colors:active){.xv-n>span{color:CanvasText;background:none}}

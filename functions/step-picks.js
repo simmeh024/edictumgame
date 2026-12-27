@@ -2,6 +2,7 @@
    the kinds that need the nation as it is saved: one of its own cities, and a row of places filled one by one. Pure;
    functions/server-steps.js calls it, test/city-hooks.test.mjs tries it. */
 import { chatFilterWhy } from './chat-filter.js';
+import { randomInt } from 'node:crypto';
 
 const obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 /* the blocks a city's people give it at the most (the game's BLK_MAX, 0340-outfitters-tier-ii.js): a test keeps them alike */
@@ -25,6 +26,17 @@ export function lawPick(R, st, id, c, n) {
   const u = R.steps[id].use, P = n && n.policies;
   if (typeof c !== 'string' || !/^[A-Za-z][A-Za-z0-9]{1,39}$/.test(c) || (u.not || []).includes(c) || st.c[u.as] === c) return { why: 'choice' };
   return obj(P) && Object.prototype.hasOwnProperty.call(P, c) && P[c] ? { p: c } : { why: 'law' };
+}
+
+/* a voyage begun: {p: {a, b, got, m}, z: [the throw, the find it brings if that is enough]} or {why}. The finds come in any
+   order, but the last of the list comes last. What was thrown is kept apart (z), so that no page can tell it before the voyage is home */
+export function tripPick(R, st, id, now, span = ms => ms, die = randomInt) {
+  const u = R.steps[id].use, c = obj(st.c[u.as]) ? st.c[u.as] : null, got = c && Array.isArray(c.got) ? c.got : [];
+  if (c && !c.w) return { why: 'out' };
+  const left = Array.from({ length: u.of }, (_, i) => i).filter(i => !got.includes(i));
+  if (!left.length) return { why: 'all' };
+  const l = left.length > 1 ? left.filter(i => i < u.of - 1) : left;
+  return { p: { a: now, b: now + span(u.over), got, m: c && c.m > 0 ? c.m : 0 }, z: [1 + die(20), l[die(l.length)]] };
 }
 
 /* a place of a row filled, {i: which, t: the day it is about, x: at most 80 characters, p: how it looks}: {p: the whole row}

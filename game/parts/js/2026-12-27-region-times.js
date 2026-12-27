@@ -131,13 +131,13 @@ VIEWS_EXT.world=(f=>function(){
 })(VIEWS_EXT.world);
 
 /* ── a title that comes with a step: known to the game once its nation has it, and to a neighbour by the nation's own words ── */
-const mkTitle=n=>{const w=n&&n.sx&&n.sx.w;if(w)for(const h of Object.keys(w))if(w[h]&&typeof w[h].title==='string'&&w[h].title)return w[h].title.slice(0,40);return '';};
+const mkTitles=n=>{const o={},w=n&&n.sx&&n.sx.w;if(w)for(const h of Object.keys(w))if(w[h]&&typeof w[h].title==='string'&&w[h].title)o['t-sx-'+h]=w[h].title.slice(0,40);return o;};
 UNLOCK_SOURCES.push({
-  earned:n=>{const t=n===S.nation?mkTitle(n):'';if(t&&!UNLOCKS['t-sx'])UNLOCKS['t-sx']={k:'title',n:t,src:'ach'};return t?['t-sx']:[];},
-  how:id=>id==='t-sx'?'Earned with your research.':''});
-czTitle=(f=>function(n){return n&&n.cz&&n.cz.t==='t-sx'?mkTitle(n):f.apply(this,arguments);})(czTitle);
+  earned:n=>{const o=n===S.nation?mkTitles(n):{};for(const id of Object.keys(o))if(!UNLOCKS[id])UNLOCKS[id]={k:'title',n:o[id],src:'ach'};return Object.keys(o);},
+  how:id=>String(id).startsWith('t-sx-')?'Earned with your research.':''});
+czTitle=(f=>function(n){const t=n&&n.cz&&n.cz.t;return typeof t==='string'&&t.startsWith('t-sx-')?mkTitles(n)[t]||'':f.apply(this,arguments);})(czTitle);
 
 /* what a page kept on the server is lent of it (2026-12-27-research-more.js) */
 const mkApi=()=>({of:k=>mkOf(k,myId())[0]||null,count:mkN,far:mkFar,book:mkBook,lines:mkLines,time:()=>mkTime(),times:()=>MKS.reg===REG.id?MKS.s:[],load:()=>mkLoad(true),bands:mkBands,
   place:c=>landName(c),to:c=>{if(c>=0){S.mapInspect=c;S.mapSel=null;}go('map');}});
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.regionTimes={MKTM,mkTime,mkBands,mkBook,mkAdd,mkFar,mkTitle,mkAllLoad,mkAllHTML,mkHomeward};}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.regionTimes={MKTM,mkTime,mkBands,mkBook,mkAdd,mkFar,mkTitles,mkAllLoad,mkAllHTML,mkHomeward};}catch(e){}

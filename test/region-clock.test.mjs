@@ -263,8 +263,8 @@ test('the list of raw clock reads left in the timers only shrinks', () => {
      which is how long the server keeps it, in real time. 301 since 25 Dec 2026: the same pause for the file with every
      region's nations in brief (regnLoad). 300 again that day: the portal's two refresh lines are one. 305
      since 26 Dec 2026: how old the admin portal's kept figures are (stKept, stOld, admKept, admin.js stats, jobs/stats),
-     a cache's age. 306 the same day: how long ago the player typed, which a battle pop-up waits for (CRP.typed), pacing. 314 the same day: what the pages kept on the server say of the marks on the map and of the desk: the server's own moments, and pacing */
-  assert.equal(Object.values(LIST.files).reduce((a, b) => a + b, 0), 314, 'the whole list, which PR 9c takes down further');
+     a cache's age. 306 the same day: how long ago the player typed, which a battle pop-up waits for (CRP.typed), pacing. 317 the same day: what the pages kept on the server say of the marks, the desk and a team that is away: the server's own moments, and pacing */
+  assert.equal(Object.values(LIST.files).reduce((a, b) => a + b, 0), 317, 'the whole list, which PR 9c takes down further');
   /* the families already across keep their scaler, and the list of those still waiting only shrinks */
   for (const [family, proofs] of Object.entries(LIST.done))
     for (const [file, needle] of proofs)
