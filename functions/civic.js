@@ -15,7 +15,7 @@ import { assemblyEngine } from './assembly-engine.js';
 import { DH_ASM_EVENT, DH_ASM_TARGET, dhaluunClosingReply } from './dhaluun-assembly.js';
 import {prepareExileOutcome,writeExileOutcome} from './haalesh-exile.js';
 import {EXILE_ID,refreshExileNPC} from './exile-npc.js';
-import { chatDelegates } from './chat-delegates.js';
+import { chatDelegates, keptChair } from './chat-delegates.js';
 import { council, isCouncilOp, wacNote } from './council.js';
 import DATA from './civic-data.json' with { type: 'json' };
 import { cbTopic, cbReply, cbEdit, cbDelete, cbMod, cbPost, cbFollow, cbReact, cbSig, cbSeen, cbVote, cbSupport, cbAnswer, cbDeal, TEAM_OK, asTeam, teamMark, rmbParent, rmbReact, cbCounted } from './board.js';
@@ -885,7 +885,7 @@ function output(ctx, uid, now, e) {
    read on every call. Nothing binding uses it: actions and the closing of a cycle run in a transaction on
    fresh records, as before. Shared by concurrent requests, so nothing here changes a cached record. Kept for each
    database (functions/db.js), so the Forbidden Reach's never answer a real request, nor the other way round. */
-const REGION_TTL = 60000, regionCaches = perDb(() => new Map()), closings = perDb(() => new Map());
+const REGION_TTL = 60000, regionCaches = perDb(() => new Map()), closings = perDb(() => new Map()), chairs = perDb(() => new Map());
 const rootKey = meta => meta.exists ? String(meta.updateTime.valueOf()) : '';
 function regionBase(db, reg, key) {
   const regionCache = regionCaches(db), hit = regionCache.get(reg);
@@ -1603,11 +1603,11 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   const who = await whoP;
   if (d.op === 'chatDelegates') {
     await mayObserve(db, who);
-    return chatDelegates(db, d.ids, regions, async reg => {
+    return chatDelegates(db, d.ids, regions, region => keptChair(chairs(db), region, async reg => {
       const now = Date.now(), meta = await db.doc('assemblyRegions/' + reg).get();
       const base = await regionBase(db, reg, rootKey(meta));
       return assemblyEngine(reg, base.records, base.locks, base.haalesh, { dh: meta.get('dh') || [] }).delegate(base.records, now).D?.id || '';
-    });
+    }));
   }
   if (d.op === 'authorizeSave') return frKept(await permit(db, who, d, { ip: ipOf(req) }), req);
   if (d.op === 'carryKey') return noteCarryKey(db, who, d);

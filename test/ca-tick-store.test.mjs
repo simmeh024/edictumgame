@@ -87,21 +87,21 @@ test('a backlog: a full first answer asks each region on its own, with the resol
 
 test('the Forbidden Reach: its own tick resolves what is due in its database, as the Reach, and (default) is untouched', async () => {
   const now = Date.now();
-  await seed(reach, [['f1', 'forbidden', now - 2000, 'warn'], ['f2', 'forbidden', now - 1000], ['fLater', 'forbidden', now + 3600e3]]);
+  await seed(reach, [['f1', 'forbidden', now - 2000, 'later'], ['f2', 'forbidden', now - 1000], ['fLater', 'forbidden', now + 3600e3]]);
   await seed(real, [['m1', 'meridian', now - 1000]]);
   await reach.doc('nations/tickTester').set({ reg: 'forbidden', name: 'Tickland' });
   let at = Math.ceil(now / MIN) * MIN;
   while (!frTickDue(at)) at += MIN;
   /* the Reach's tick with its resolver job, the test kind beside the real ones; the Certamen is checked by its own suite */
   const job = FR_TICK_JOBS.find(j => j.id === 'resolver');
-  const jobs = [{ id: 'resolver', run: async db => { assert.equal(DB.dbName(db), DB.FR_DB); return T.resTick(db, { kinds: { ...KINDS, warn: R.RES_KINDS.warn } }); } }];
+  const jobs = [{ id: 'resolver', run: async db => { assert.equal(DB.dbName(db), DB.FR_DB); return T.resTick(db, { kinds: { ...KINDS, later: { n: 'not built yet' } } }); } }];
   const out = await frTick({ at, db: reach, jobs });
   assert.equal(out.status, 'ran');
-  assert.deepEqual(out.resolver.regions, { forbidden: { n: 2, runs: 1, refused: 1 } }, 'the warning has no handler yet: dropped and named');
+  assert.deepEqual(out.resolver.regions, { forbidden: { n: 2, runs: 1, refused: 1 } }, 'a kind with no handler yet: dropped and named');
   assert.deepEqual(await left(reach), ['fLater']);
   assert.equal((await reach.doc('resTest/f2').get()).get('by'), 'tick');
   const log = (await R.resRef(reach, 'forbidden').collection('log').doc('1').get()).get('ev');
-  assert.deepEqual(log.map(x => [x.id, x.ok, x.why || '']), [['f1', false, 'no handler for warn'], ['f2', true, '']]);
+  assert.deepEqual(log.map(x => [x.id, x.ok, x.why || '']), [['f1', false, 'no handler for later'], ['f2', true, '']]);
   /* (default): its event, its run record and the test marks are as they were, and ca1 is still off there */
   assert.deepEqual(await left(real), ['m1']);
   assert.equal((await R.resRef(real, 'forbidden').get()).exists, false);

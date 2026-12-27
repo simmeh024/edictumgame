@@ -14,7 +14,9 @@
 
    A range, then, not one number (idea 59: that is where spying matters). The battle is the real one (functions/ca-fight.js
    attackOn), fought twice:
-     at best    its Home Guard alone defends: no division of its is in range. Nobody saw the attack coming, where that can be;
+     at best    its Home Guard alone defends: no division of its is in range. Nobody saw the attack coming, where that can be:
+                an attack steps onto its target from land the asker holds, so the border patrols every nation has see it
+                (functions/ca-warn-core.js, #856), and it is no surprise while they are on;
      at worst   the strongest division its title allows defends, dug in: every unit that nation may have, in one division, of
                 the branch that does best against this attack on this ground, with its models' weaknesses worked away. The
                 attack was seen.
@@ -51,6 +53,7 @@ import { caCfgLoad } from './ca-config.js';
 import { nationText } from './nationtext.js';
 import { regionMs } from './forbidden.js';
 import { SPY_CFG, spySeen } from './ca-spy-core.js';
+import { warnCover, warnLeft, warnSees } from './ca-warn-core.js';
 
 export const ODDS_OP = 'caOdds';
 export const isOddsOp = op => op === ODDS_OP;
@@ -176,19 +179,21 @@ export async function oddsAnswer(tx, db, { uid, reg, parts, cfg, q, now = Date.n
     seen: spySeen(spied[0] && spied[0].exists && spied[0].get('reg') === reg ? spied[0].get('f') : null, regionMs(reg, (cfg.vals[SPY_CFG.fresh] || 0) * 3600000), now) });
   const A = armyNow(F, C.str, r => rfSlow(cfg.vals, r, now)), bases = new Map(own.docs.filter(s => s.get('reg') === reg).map(s => [s.id, { id: s.id, ...s.data() }]));
   const mt = !!(plain(rec.policies) && rec.policies.mountainTroops), d = {}, list = [];
+  /* the defender's patrols see every attack as it is sent, from a hex the asker holds: what it cannot have is the surprise */
+  const pat = warnSees(warnCover({ g: 'oe' }), 1, warnLeft(k => cfg.vals[k]));
   for (const { id, sea } of mine) {
     const D = divs[id], units = plain(A.divs[id]) ? A.divs[id].units : [], base = bases.get(D.b) || null, m = on.get(id) || null;
     /* one on its way somewhere cannot be sent, and one with no unit fights nothing: neither has odds */
     if (!units.length || (D.mr && !(m && marchAt(m) >= 0))) continue;
     const R = marchReady(cfg.vals, D, base, rec, reg, now), refit = (Array.isArray(D.s) ? D.s : []).some(sl => sl && rfKept(sl.rf));
-    const why = refit ? 'ca_mar_refit' : R.p >= 1 ? '' : 'ca_mar_ready', S = marchSupply(base ? base.c : null, q.c, units, grid.cols, C.march), su = m && fought(m) ? 0 : C.surprise;
+    const why = refit ? 'ca_mar_refit' : R.p >= 1 ? '' : 'ca_mar_ready', S = marchSupply(base ? base.c : null, q.c, units, grid.cols, C.march), su = pat || (m && fought(m)) ? 0 : C.surprise;
     const O = oddsOf({ units, foe, where, sea, mountainTroops: mt, out: !S.ok, su, C });
     /* each end rounded outwards, so the range still holds the chance */
     const p = [Math.floor(O.lo.p * 1000 + 1e-6) / 1000, Math.ceil(O.hi.p * 1000 - 1e-6) / 1000];
     d[id] = { p, why, ...(why === 'ca_mar_ready' && R.next ? { next: R.next } : {}), su: r3(su), sea: sea ? SEA_SLOW : 1, out: S.ok ? 0 : C.cfg.supply, sup: { d: base ? S.d : null, r: r3(S.r) }, lo: O.lo, hi: O.hi, u: O.u };
     list.push({ id, why, p });
   }
-  return { ok: true, rv: Number.isInteger(army.rv) ? army.rv : 0, c: q.c, f: q.f, g: where, mt, dig: C.dig,
+  return { ok: true, rv: Number.isInteger(army.rv) ? army.rv : 0, c: q.c, f: q.f, g: where, mt, dig: C.dig, pat,
     foe: { t: foe.t, top: foe.top === Infinity ? null : foe.top, gs: foe.gs === null ? null : r3(foe.gs), gu: foe.guard.map(u => ({ m: u.m, n: u.count })), hid: !shown, taken: foe.taken, near: foe.near, fort: r3(foe.fort), ...(foe.seen ? { seen: foe.seen } : {}) }, d, best: bestOf(list) };
 }
 /* a private half of a record (nationx/), or {} */

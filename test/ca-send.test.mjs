@@ -108,7 +108,8 @@ test('a row: the odds as a range, the Best choice, readiness, the way, and what 
   assert.equal(P.m.oddsText([0.38, 0.71]), '38 to 71%'); assert.equal(P.m.oddsText([0.384, 0.712]), '38 to 72%'); assert.equal(P.m.oddsText([0.95, 0.95]), '95%');
   /* only what counts there: no other ground, no branch the Home Guard has not */
   const Z = P.m.choices(P.T, FOE1, 'nB').rows.find(x => x.id === 'D1'), tr = P.m.traits(Z, FOE1, r, r.d.D1), all = [...tr.plus, ...tr.less].join('; ');
-  assert.doesNotMatch(all, /hills|mountains|forest|against (armour|artillery|aircraft)|hold ground/); assert.match(all, /Veteran troops/); assert.match(all, /strong against infantry \(its Home Guard\)/); assert.match(all, /may not be seen coming/);
+  assert.doesNotMatch(all, /hills|mountains|forest|against (armour|artillery|aircraft)|hold ground/); assert.match(all, /Veteran troops/); assert.match(all, /strong against infantry \(its Home Guard\)/); assert.doesNotMatch(all, /may not be seen coming/, 'its border patrols see it');
+  const Q = game({ vals: { ...VALS, 'warn.left': [0] } }); await Q.see(FOE1); const r2 = [...Q.CSN.q.values()][0].r; assert.match(Q.m.traits(Z, FOE1, r2, r2.d.D1).plus.join('; '), /may not be seen coming/);
   assert.match([...P.m.traits({ ...Z, sea: true, sup: { ok: false } }, FOE1, r, null).less].join('; '), /crosses the sea; out of supply there/);
 });
 
@@ -117,7 +118,8 @@ test('one opened: four buckets, both sides; every number a button that opens its
   let h = P.html(FOE1); assert.equal((h.match(/data-csn="part"/g) || []).length, 10); assert.match(text(h), /Forces .* Situation .* Ground .* Support .* Strength in all/);
   assert.match(text(h), /You Brask/); assert.equal((h.match(/aria-expanded="true"/g) || []).length, 1);
   const open = p => { P.CSN.part = ''; P.press('part', { p }); const x = P.html(FOE1); return text(x.slice(x.indexOf('class="csn-part"'), x.indexOf('</div>', x.indexOf('class="csn-part"')))); };
-  assert.match(open('af'), /Landship Mk 1: 60 units worth [\d.]+ each, × [\d.]+ for experience and morale.*: \d+/); assert.match(open('as'), /If nobody sees it coming: \+20%.*At worst it is seen/);
+  assert.match(open('af'), /Landship Mk 1: 60 units worth [\d.]+ each, × [\d.]+ for experience and morale.*: \d+/); assert.match(open('as'), /Nothing: border patrols see an attack coming, so it is no surprise/);
+  { const N = game({ vals: { ...VALS, 'warn.left': [0] } }); await N.see(FOE1); N.press('div', { id: 'D1' }); N.press('part', { p: 'as' }); assert.match(N.txt(FOE1), /If nobody sees it coming: \+20%.*At worst it is seen/); }
   assert.match(open('df'), /At best its Home Guard alone: \d+ Bolt-action rifle and \d+ Landship, worth \d+ in all\. At worst one division with everything Brask may have, worth \d+ against this attack: it is a Standing Army, so all its forces together are under 250\. Which divisions it has, and where, nobody can tell you yet/);
   assert.match(open('dg'), /Lowland: no help to the defender\. At worst a division got there first and dug in: \+30%/); assert.match(open('ds'), /Nothing that you know of/); assert.match(open('du'), /Nothing that you know of/); assert.match(open('au'), /air wings and fleets come later/); assert.match(open('av'), /Forces, with the situation/);
   P.press('part', { p: 'av' }); assert.equal(P.CSN.part, '', 'pressed again, it closes');

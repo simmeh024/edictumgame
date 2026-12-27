@@ -199,7 +199,9 @@ const sent = (await army()).div.D2, M = sent.mr && await mar(sent.mr);
 check('the server has the march: an attack on that hex, a readiness point spent', !!M && M.k === 'at' && M.to === to && M.fo === FOE && sent.rd.p === 2, JSON.stringify([sent, M]).slice(0, 500));
 check('it is off the list, and counted as on its way', await until(async () => { const t = await sec(); return /1 division is on the way somewhere/.test(t) && !(await O.$(D('D2'))); }, 15000), (await sec()).slice(0, 600));
 /* its time put forward to now (test/ca-hold-e2e.mjs) */
-const by = M.end - Date.now() + 500; await put('caDue/' + M.due, { at: M.end - by }, true); await put(`caForces/${me}/mar/${sent.mr}`, { at: M.at.map(x => x - by), dep: M.dep - by, end: M.end - by }, true);
+const by = M.end - Date.now() + 500, look = ((doc(await frGet('caDue/' + M.due)).d || {}).wn || {}).i, seen0 = look && doc(await frGet('caDue/' + look));
+check('and it will be looked at on its way: the enemy’s border patrols (#856)', !!seen0 && seen0.k === 'warn' && seen0.at < M.end && seen0.at > M.at.at(-2), JSON.stringify(seen0));
+if (look) await put('caDue/' + look, { at: seen0.at - by }, true); await put('caDue/' + M.due, { at: M.end - by }, true); await put(`caForces/${me}/mar/${sent.mr}`, { at: M.at.map(x => x - by), dep: M.dep - by, end: M.end - by }, true);
 let won = null;
 check('the battle is fought', await until(async () => { won = await mar(sent.mr); return !!won.bt && won.st !== 'go'; }, 60000), JSON.stringify(won).slice(0, 400));
 check('at a chance inside the range shown', won.p >= range[0] - 1e-9 && won.p <= range[1] + 1e-9, JSON.stringify([won.p, range]));

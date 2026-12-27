@@ -360,6 +360,14 @@ export function marchShare(m, T) {
   const L = at[k] - at[k - 1], f = L > 0 ? (T - at[k - 1]) / L : 1;
   return (k - 1 + f) / (n - 1);
 }
+/* the other way round: when a march has gone this share of its way (0 to 1), or null. Up to the next whole millisecond, so
+   by then it has (#856: a warning comes when so much of the way is left) */
+export function marchWhen(m, share) {
+  const at = m && Array.isArray(m.at) ? m.at : [], n = at.length;
+  if (n < 2 || !fin(share)) return null;
+  const s = Math.max(0, Math.min(1, share)) * (n - 1), k = Math.min(n - 2, Math.floor(s));
+  return Math.min(at[n - 1], Math.max(at[0], Math.ceil(at[k] + (at[k + 1] - at[k]) * (s - k) - 1e-6)));
+}
 /* the readiness a recall gives back (ideas 145, 458, 466): half the points spent, rounded up, before half the way, and
    nothing after */
 export const marchRefund = (pt, share) => (Number.isInteger(pt) && pt > 0 && fin(share) && share < MARCH_HALF ? Math.ceil(pt / 2) : 0);
