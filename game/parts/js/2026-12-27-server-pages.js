@@ -17,7 +17,7 @@ function spgLoad(part,ask){
 }
 /* another version's page is loaded in its place (an admin's look) */
 function spgForget(part){const nm='sp-'+part;delete LZ.mods[nm];delete LZ.bad[nm];if(window.EdictumLazy)delete window.EdictumLazy[nm];}
-for(const part of ['core','page','pics'])LZ_API['sp-'+part]=()=>({S,esc,render:(...a)=>render(...a)});
+/* what they may use of the game: 2026-12-27-research-more.js */
 
 /*@lazy staff*/
 const SPGA={d:null,far:null,busy:false,err:'',msg:'',work:'',file:null,note:'',use:false,ask:'',see:null};

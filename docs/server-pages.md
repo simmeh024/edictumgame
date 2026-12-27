@@ -31,7 +31,7 @@ One JSON file, made outside this repository:
 | `ready` | `true` once players may have it. Anything else keeps the switch off |
 | `label` | A few words for the list in the portal |
 | `parts` | `core`, `page` and `pics`, each a script that registers itself as a lazy page does, under `sp-core`, `sp-page` and `sp-pics` |
-| `rules` | What the server holds a save to. Never sent to a page |
+| `rules` | The steps, their prices, times and figures (below). Never sent to a page |
 | `near` | What other players may see of it, thing by thing |
 
 `page.view({look, core, pics})` draws the page; `look` is true when an admin looks at it in the portal.
@@ -45,8 +45,9 @@ One JSON file, made outside this repository:
 | `srvPgBit/{hash}_{i}` | A part's bytes, by what they are, so versions share pictures |
 | `srvPgUp/{admin}_{i}` | A pack on its way in |
 | `srvPgTk/{uid}` | A player's one-time addresses, as hashes |
+| `srvPgOf/{uid}` | What a nation has done with the steps (below) |
 
-All but the last are in the real world's database, whoever calls. No rule in `firestore.rules` or `firestore.forbidden.rules`
+All but the last two are in the real world's database, whoever calls. No rule in `firestore.rules` or `firestore.forbidden.rules`
 names any of them, so no page reads or writes them, an admin's included (`test/server-pages-rules.test.mjs`).
 
 ## The way to a page
@@ -57,6 +58,23 @@ names any of them, so no page reads or writes them, an admin's included (`test/s
    once, within five minutes, with `no-store`. After that it is a 404.
 
 It has to be an address of the game's own site: the page's content policy allows scripts from nowhere else.
+
+## Steps
+
+A pack may hold **steps**: studies a nation pays for on those pages, one at a time in each track, as the National Research
+Programme's are. What they are is in the pack's `rules`, checked when a version is saved (`stRulesErr`); the forms a step may
+take are at the top of `functions/server-steps-core.js`: materials handed in first, one that opens alone, one that opens last,
+one built in parts, one studied again and again, one that may be used once in so long with a choice.
+
+- The page asks `civic` op `spDo {k: 'state' | 'seen' | 'start' | 'give' | 'use'}` (`spsDo`,
+  `game/parts/js/2026-12-27-server-steps.js`), and every answer carries the whole state. Only the server writes it, by its own
+  clock, for a nation it would hand the pages to. In the Forbidden Reach the times run four times as fast.
+- **Credits.** A start is held against the research credits of the saved record. The server notes what it spent (`sp`), and
+  the next save has spent as much more, or is made to (`rsSettle`, `owed`): `nrp.zs` is how much of it the record has counted.
+- **What a step gives** goes into the record as `n.sx {f: {hook: figure}, c: {hook: choice}}`, written by the server at every
+  save (`stepsSave`). A page cannot give itself any. The game reads it with `sxN(n, hook)` and `sxC(n, hook)`; hooks have plain
+  names, and a hook does nothing while no nation has it.
+- A save reads one document more, and only for a nation that has the whole Research Programme.
 
 ## The portal
 
@@ -73,3 +91,4 @@ most any nation can earn. The page says so when the earliest of those is within 
 - `test/server-pages.test.mjs` (`test:fx`): the pack, who may, the addresses, the loader, the portal's page.
 - `test/server-pages-ops.test.mjs` (`test:server-pages`): all of it against the emulators.
 - `test/server-pages-rules.test.mjs` (`test:rules`): nobody reads or writes the store.
+- `test/server-steps.test.mjs` (`test:fx`) and `test/server-steps-ops.test.mjs` (`test:server-steps`): the steps.

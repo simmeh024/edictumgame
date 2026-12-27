@@ -2,6 +2,7 @@
    one, and the one-time addresses. functions/server-pages.js reads and writes; test/server-pages.test.mjs tries these. */
 import { createHash, randomBytes } from 'node:crypto';
 import { RS_N, rsBits, rsHas } from './research-rules.js';
+import { stRulesErr } from './server-steps-core.js';
 
 /* the scripts a page of the game may ask for, one address each */
 export const SP_PARTS = ['core', 'page', 'pics'];
@@ -36,6 +37,7 @@ export function spPackIn(text) {
   }
   if (!obj(p.rules)) return { err: 'The pack has no rules.' };
   if (Buffer.byteLength(JSON.stringify(p.rules)) > SP_RULES_MAX) return { err: 'The pack’s rules are too large.' };
+  { const err = stRulesErr(p.rules); if (err) return { err }; }
   if (p.near !== undefined && (!obj(p.near) || Object.values(p.near).some(v => !obj(v)))) return { err: 'What others may see (near) must be a list of things.' };
   if (p.near && Buffer.byteLength(JSON.stringify(p.near)) > SP_NEAR_MAX) return { err: 'What others may see (near) is too large.' };
   return { pack: { fmt: SP_FMT, ready: p.ready === true, label: typeof p.label === 'string' ? p.label.trim().slice(0, 80) : '', parts: p.parts, rules: p.rules, near: p.near || {} } };

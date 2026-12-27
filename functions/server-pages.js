@@ -54,6 +54,21 @@ export async function spBoss(token) {
   try { const u = await getAuth().getUser(token.frt); return !u.disabled && u.customClaims?.admin === true; } catch { return false; }
 }
 
+/* the live pack for a caller who may be handed something of it, or nothing(): {v, ver, on, ready, rules, test, auth}. The
+   caller's nation is looked at in the transaction that uses it (spReached) */
+export async function spLive(auth, now = Date.now()) {
+  const test = isTestCaller(auth), L = await live(now, true);
+  if (!L.ver || (!test && !L.on)) nothing();
+  if (!RULES_IS || RULES_IS.v !== L.v) RULES_IS = { v: L.v, rules: JSON.parse(L.ver.rules) };
+  return { v: L.v, ver: L.ver, on: L.on, ready: L.ver.ready === true, rules: RULES_IS.rules, test };
+}
+/* the caller's account and nation, once its own saved record has reached the pages, or nothing(). A read of tx */
+export async function spReached(tx, who, auth, L) {
+  const e = await eligibility(tx, who, { linked: false }), whole = spWhole(e.n), boss = L.test && whole ? await spBoss(auth.token) : false;
+  if (!spMay({ on: L.on, ready: L.ready, test: L.test, boss, whole })) nothing();
+  return e;
+}
+
 async function ticket(db, uid, p, ver, now) {
   const token = spToken(), ref = db.doc(TK + '/' + uid), add = { h: shaOf(token), p, sha: ver.parts[p].sha, n: ver.parts[p].n, x: now + SP_TTL };
   await db.runTransaction(async tx => {
@@ -67,11 +82,8 @@ async function ticket(db, uid, p, ver, now) {
 export async function serverPageOp(db, who, auth, d) {
   const p = SP_PARTS.includes(d.p) ? d.p : '';
   if (!p) nothing();
-  const now = Date.now(), test = isTestCaller(auth), L = await live(now, true);
-  if (!L.ver || (!test && !L.on)) nothing();
-  const e = await db.runTransaction(tx => eligibility(tx, who, { linked: false }), { readOnly: true });
-  const whole = spWhole(e.n), boss = test && whole ? await spBoss(auth.token) : false;
-  if (!spMay({ on: L.on, ready: L.ver.ready === true, test, boss, whole })) nothing();
+  const now = Date.now(), L = await spLive(auth, now);
+  await db.runTransaction(tx => spReached(tx, who, auth, L), { readOnly: true });
   return ticket(db, who.uid, p, L.ver, now);
 }
 
