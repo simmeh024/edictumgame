@@ -1,0 +1,13 @@
+/* The Par Pari Season Pass (2026-12-31-season-pass.js): the colours of the season's own room */
+.ssp-k1{--bg:#33112f;--ssp0:#6b2a66;--ssp1:#33112f;--ssp2:#170716}.ssp-k2{--bg:#10224a;--ssp0:#274a86;--ssp1:#10224a;--ssp2:#070e22}
+.ssp-cd{border-color:#c8922c}
+.ssp-cd .shp-v,.ssp-th{background:radial-gradient(70% 80% at 50% 30%,rgba(255,206,110,.42),transparent 72%),radial-gradient(90% 90% at 50% 70%,var(--ssp0),var(--ssp1) 55%,var(--ssp2))}
+.ssp-pics{position:absolute;inset:0;display:block}.ssp-pics>span{position:absolute;display:block;line-height:0;filter:drop-shadow(0 4px 5px rgba(0,0,0,.5))}.ssp-pics svg{display:block;width:100%;height:auto}
+.ssp-pics>span:nth-child(1){left:50%;top:50%;width:64%;transform:translate(-50%,-56%)}.ssp-pics>span:nth-child(2){left:4%;bottom:6px;width:36%}.ssp-pics>span:nth-child(3){right:4%;bottom:6px;width:36%}
+.ssp-pics.one>span{left:50%;top:50%;width:92%;transform:translate(-50%,-50%)}
+.shop-dr.ssp-dr{background:#170716;color:#f3e2c4;color-scheme:dark}
+.ssp-dr .ssp-sc{height:100%;overflow:auto;overscroll-behavior:contain}.ssp-dr .ssp-sc>.notice{margin:14px 18px;color:var(--ink)}
+.ssp-dr .shop-dr-x,.ssp-dr .shp-back{color:#ffe7ae}.ssp-dr .shop-dr-x:hover{background:rgba(255,231,174,.16)}
+.ssp-dr .shop-dr-top{background:none;border:0}.ssp-dr .ssp-sc>.shp-h2{padding:22px 24px 0}.ssp-dr .ssp-sc>.hint{padding:0 24px;color:#d9c39a}
+@media (max-width:860px){.shop-dr.ssp-dr:not(.small){display:grid;grid-template-rows:auto minmax(0,1fr)}.shop-dr.ssp-dr .shop-dr-top{background:#170716;border-bottom:1px solid #6d4a12}}
+.shop-dr.ssp-dr.mlk-dr{display:grid;grid-template-rows:auto minmax(0,1fr)}

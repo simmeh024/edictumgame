@@ -25,7 +25,8 @@
       ]
     ],
     "except": [
-      "founder"
+      "founder",
+      "signpack"
     ],
     "name": "Basket discount"
   },
@@ -922,6 +923,43 @@
         "pb-hearts"
       ],
       "giftable": true,
+      "optional": true
+    },
+    "signpack": {
+      "name": "Signature Set",
+      "kind": "once",
+      "added": "2027-02-02",
+      "amount": 499,
+      "from": "2027-02-02T00:00:00Z",
+      "grants": [
+        "bg-signet",
+        "cd-signature",
+        "np-signature",
+        "c-goldnib",
+        "e-goldnib",
+        "f-signature",
+        "p-paraph",
+        "s-firsthand",
+        "t-signatory",
+        "lp-i-signature",
+        "ls-ns-nib",
+        "lg-ns-paraph",
+        "rp-penpocket",
+        "pb-signature"
+      ],
+      "includes": [
+        "idpack"
+      ],
+      "choose": 2,
+      "giftable": true,
+      "optional": true
+    },
+    "pppass": {
+      "name": "Par Pari Season Pass",
+      "kind": "season",
+      "added": "2027-01-23",
+      "amount": 249,
+      "daysBefore": 5,
       "optional": true
     }
   }

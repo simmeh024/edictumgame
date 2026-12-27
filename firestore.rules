@@ -1615,6 +1615,7 @@ service cloud.firestore {
     match /shopPrize/{id} { allow read, write: if false; }
     match /shopFGift/{id} { allow read, write: if false; }
     match /shopXGift/{id} { allow read, write: if false; }
+    match /shopSet/{id} { allow read, write: if false; }
     match /shopMail/{id} { allow read, write: if false; }
     match /shopGrant/{id} { allow read, write: if false; }
     // land credits the staff granted a player (functions/admin.js, landCredits): read by that player's game alone
