@@ -133,3 +133,31 @@ test('an answer’s credits are in the next save, once, and a mission may be don
   assert.deepEqual([E.n.ems.hostOne.l, E.n.ems.hostTwo.l], [3, 2]); assert.ok(Math.abs(E.n.nrp.re - re - 200) < 1, `${re} → ${E.n.nrp.re}`); assert.deepEqual([k.rs.zg, E.n.nrp.zg], [200, 200]);
   const at = E.n.nrp.re; await save(E); assert.ok(Math.abs(E.n.nrp.re - at) < 1, 'once');
 });
+
+/* ── the hooks of cities (docs/server-pages.md, Hooks) ── */
+test('capLook, seats and busts: what may be chosen, and when again', async () => {
+  const D = 86400000, rules = { ...STEPS, steps: { ...STEPS.steps, b1: { ...STEPS.steps.b1, fx: { testLook: 1 }, use: { kind: 'flag', as: 'testLook' }, once: { tour: 3 } },
+    b2: { ...STEPS.steps.b2, fx: { testSeat: 3 }, use: { every: 48 * H, kind: 'city', as: 'testSeat' } }, a3: { rc: 300, ms: 2 * H, fx: { testRow: 2 }, use: { kind: 'row', as: 'testRow', rest: 30 * D, gain: { tour: 1 } } } } }, text = standIn({ rules });
+  await call('adminConsole', boss, { op: 'srvPgPut', i: 0, n: 1, s: text }); await call('adminConsole', boss, { op: 'srvPgSave', n: 1, sha: shaOf(text), use: true }); await call('adminConsole', boss, { op: 'srvPgSwitch', on: true });
+  const now = Date.now(), F = now - 90 * D, city = (id, k = 2) => ({ id, name: 'City ' + id, b: Array.from({ length: k }, () => ({ k: 'farm', t: 1 })) });
+  const C = await player(wholeNation({ name: 'Citied', founded: F, s: { sci: 50 }, cities: [city('one'), city('two'), city('three')] })); C.n.nrp.ra = now - 60000;
+  await doit(C, 'seen'); await no(doit(C, 'use', { id: 'b2', c: { id: 'two' } }), 'sp_open'); const s = await stateOf(C); s.d = { b1: 5, b2: 5, a3: 5 }; await db.doc('srvPgOf/' + C.uid).set(s);
+
+  for (const c of [2, 'on', null, true]) await no(doit(C, 'use', { id: 'b1', c }), 'sp_choice');
+  assert.equal((await doit(C, 'use', { id: 'b1', c: 0 })).mark.c.testLook, 0); assert.equal((await doit(C, 'use', { id: 'b1', c: 1 })).mark.c.testLook, 1, 'and back, at once');
+
+  await no(doit(C, 'use', { id: 'b2', c: { id: 'one' } }), 'sp_city'); await no(doit(C, 'use', { id: 'b2', c: { id: 'other' } }), 'sp_city'); await no(doit(C, 'use', { id: 'b2', c: 'two' }), 'sp_choice');
+  assert.deepEqual((await doit(C, 'use', { id: 'b2', c: { id: 'two', r: 'frostmarch' } })).mark.c.testSeat, { id: 'two', r: 'meridian' }, 'the region is the server’s to say');
+  await no(doit(C, 'use', { id: 'b2', c: { id: 'three' } }), 'sp_wait');
+  /* the city is lost: another may be chosen without the wait */
+  const less = { ...C.n, cities: [city('one'), city('three')] }; await db.doc('nations/' + C.uid).update({ j: JSON.stringify(less) }); C.n = less;
+  assert.equal((await doit(C, 'use', { id: 'b2', c: { id: 'three' } })).mark.c.testSeat.id, 'three');
+
+  const put = o => doit(C, 'use', { id: 'a3', c: { i: 0, t: now - 5 * D, x: 'The day the bridge held.', p: 'founder', ...o } });
+  await no(put({ i: 2 }), 'sp_choice'); await no(put({ t: F - 9 * D }), 'sp_choice'); await no(put({ t: now + 9 * D }), 'sp_choice'); await no(put({ x: '  ' }), 'sp_text'); await no(put({ x: 'x'.repeat(81) }), 'sp_text');
+  const r = await put({ x: '  The <b>day</b>  the bridge held. ' }), row = r.mark.c.testRow; assert.equal(row.length, 2); assert.deepEqual([row[0].x, row[0].p, row[0].t, row[1]], ['The b day /b the bridge held.', 'founder', now - 5 * D, null]);
+  await no(put({}), 'sp_wait'); assert.equal((await put({ i: 1 })).mark.c.testRow[1].x, 'The day the bridge held.', 'each place has its own wait');
+
+  await save(C, n => ({ ...n, sx: { c: { testRow: [{ x: 'Mine' }] }, o: { tour: 99 } } }));
+  assert.deepEqual([C.n.sx.f.testSeat, C.n.sx.c.testSeat.id, C.n.sx.c.testRow.map(x => x.x), C.n.sx.o], [3, 'three', ['The b day /b the bridge held.', 'The day the bridge held.'], { tour: 5 }], 'the record has what the server keeps, whatever the page says');
+});

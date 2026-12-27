@@ -65,6 +65,8 @@ A pack may hold **steps**: studies a nation pays for on those pages, one at a ti
 Programme's are. What they are is in the pack's `rules`, checked when a version is saved (`stRulesErr`); the forms a step may
 take are at the top of `functions/server-steps-core.js`: materials handed in first, one that opens alone, one that opens last,
 one built in parts, one studied again and again, one that may be used once in so long with a choice.
+The choice itself is made by `functions/step-picks.js` where it needs the nation as it is saved (a city of its own, a row of
+places filled one by one: words go through the chat's filter there).
 
 - The page asks `civic` op `spDo {k: 'state' | 'seen' | 'start' | 'give' | 'use' | 'note'}` (`spsDo`,
   `game/parts/js/2026-12-27-server-steps.js`), and every answer carries the whole state. Only the server writes it, by its own
@@ -74,6 +76,9 @@ one built in parts, one studied again and again, one that may be used once in so
 - **What a step gives** goes into the record as `n.sx {f: {hook: figure}, c: {hook: choice}}`, written by the server at every
   save (`stepsSave`). A page cannot give itself any. The game reads it with `sxN(n, hook)` and `sxC(n, hook)`; hooks have plain
   names, and a hook does nothing while no nation has it.
+- **Raised once.** A step may raise figures of the nation by so many points, once (`once: {figure: points}`; a row does it for
+  each place filled for the first time, `use.gain`). The server says how much in all (`n.sx.o`), and the game adds what the
+  record has not had yet (`sxOnce(n)`, `n.sxo`), so it is given once however often it is told.
 - **Words that travel.** A pack's `near {hook: {w?, m?}}` is what others may know: `w` goes into the record beside the hook
   (`n.sx.w`, `sxW(n, hook)`), and `m` onto the region's map, once a nation has it (docs/region-marks.md).
 - **Answers.** A step may bring something its nation answers (`note: [credits, …]`, one figure an answer; what a track's
@@ -90,6 +95,10 @@ stands with the pack, not here:
 |:--|:--|:--|
 | `give`, `giveMax` | Technologies, for the nations beside it | – |
 | `up` | Technologies, by category; whole numbers go down, never up | `rsTechRcUp` (`functions/research-rules.js`), `researchOf` (`jobs/fx/engine.mjs`) |
+| `capLook` | Cities: colours | – |
+| `capMood` | Cities: mood | – |
+| `seats` | Cities: which, and their blocks | `CITY_BLOCKS` (`functions/step-picks.js`) |
+| `busts` | A row on the Nation page | – |
 | `soon` | Works under way (`rshSoonDo`) | `soonOf` for a mission (`functions/embassy-rules.js`) |
 
 A page may also put edicts of its own on the desk: `issue(…)` makes one known, and the page's `desk(n, now)` says which are
@@ -112,3 +121,4 @@ most any nation can earn. The page says so when the earliest of those is within 
 - `test/server-pages-rules.test.mjs` (`test:rules`): nobody reads or writes the store.
 - `test/server-steps.test.mjs` (`test:fx`) and `test/server-steps-ops.test.mjs` (`test:server-steps`): the steps.
 - `test/research-hooks.test.mjs` (`test:fx`): the hooks above, in the game, on the server and in the currency job.
+- `test/city-hooks.test.mjs` (`test:fx`): those of cities, and the choices of `functions/step-picks.js`.

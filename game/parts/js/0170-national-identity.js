@@ -324,6 +324,9 @@ function idHighlights(x,now){
   try{const all=allNations(),keys=['happy','civil','econ','pol','wealth','equal','health','edu','safety','env','culture','tour','sci'],N=all.length;
     return keys.filter(k=>cenHas(k,x)).map(k=>({k,r:cenRankOf(k,x,all,now),v:statVal(k,x,now)})).filter(q=>q.r>0).sort((a,b)=>a.r-b.r||b.v-a.v).slice(0,3).map(q=>({n:cenName(q.k),r:q.r,N,v:q.k==='wealth'?null:clamp(q.v,0,100),t:statFmt(q.k,x,now)}));}catch(e){return [];}
 }
+/* the capital's name, and that of a second one where there is one */
+function capsList(n){return n.capital?[n.capital]:[];}
+const capsN=n=>capsList(n).length,capsOf=n=>capsList(n).join(' and ');
 function idMRZ(n,ser){
   const A=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9]+/g,'<');
   const pad=(s,k)=>(s+'<'.repeat(k)).slice(0,k),d=n.founded>0?new Date(n.founded):null,ymd=d?String(d.getFullYear()%100).padStart(2,'0')+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0'):'000000';
@@ -422,7 +425,7 @@ async function idCard(n,x){
     y+=14;
     if(n.motto){g.font=`italic 400 19px ${FD}`;g.fillStyle=P.ink2;for(const l of idWrap(g,'“'+n.motto+'”',MW,2)){y+=24;g.fillText(l,X,y);}}
     /* the register */
-    const rows=[['Capital',n.capital],['Leader',n.leader+(n.ruler?' '+n.ruler:'')],['Population',fmtPop(popNow(n,now))],['Founded',n.founded>0?fmtDate(n.founded):'Before records began'],['Category',classify(n.s)]];
+    const rows=[[capsN(n)>1?'Capitals':'Capital',capsOf(n)],['Leader',n.leader+(n.ruler?' '+n.ruler:'')],['Population',fmtPop(popNow(n,now))],['Founded',n.founded>0?fmtDate(n.founded):'Before records began'],['Category',classify(n.s)]];
     if(typeof achPoints==='function'&&!n.npc){const p=achPoints(n);rows.push(['Prestige',fmt0(p)+' · '+achRankOf(n,p).name]);}else rows.push(['Currency',plural(n.currency)]);
     const cw=146,gy=Math.max(y+30,300);let gb=gy;
     rows.forEach(([k,val],i)=>{const cx=X+(i%3)*(cw+10),cy=gy+(i<3?0:Math.max(64,gb-gy+18));g.fillStyle=P.ink3;g.font=`600 10px ${FM}`;try{g.letterSpacing='1.6px';}catch(e){}g.fillText(k.toUpperCase(),cx,cy);try{g.letterSpacing='0px';}catch(e){}

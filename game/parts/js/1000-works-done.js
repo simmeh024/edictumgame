@@ -433,7 +433,8 @@ const STA_DRAW={
     ${staFold(F,'M48 44 C49.4 46 50.6 46 52 44')}${staFold(F,'M47.6 48 C49.2 50 50.8 50 52.4 48')}`;}
 };
 function staSVG(k,f,label){
-  const F=STA_FIN[f]||STA_FIN.bronze,u='sta'+(++STA_UID),m=`url(#${u}m)`,st=`url(#${u}s)`;
+  /* f: a finish by name, or one of its own, {c, l, d, s} */
+  const F=f&&typeof f==='object'?f:STA_FIN[f]||STA_FIN.bronze,u='sta'+(++STA_UID),m=`url(#${u}m)`,st=`url(#${u}s)`;
   return `<svg class="sta-svg" viewBox="0 0 100 146" role="img" aria-label="${esc(label)}"><defs>
     <linearGradient id="${u}m" x1="0" y1="0" x2="1" y2=".3"><stop offset="0" stop-color="${F.l}"/><stop offset=".42" stop-color="${F.c}"/><stop offset="1" stop-color="${F.d}"/></linearGradient>
     <linearGradient id="${u}s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E9E3D7"/><stop offset=".55" stop-color="#CEC6B6"/><stop offset="1" stop-color="#A39A8A"/></linearGradient></defs>

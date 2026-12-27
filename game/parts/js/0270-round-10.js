@@ -538,14 +538,22 @@ const DC_WONDER_DIM={library:[13.4,10.3],cathedral:[12,14],spaceport:[12.8,11.6]
 /* palettes: the player's own city is accented, computer nations neutral, other players in ink */
 function dcHex(c){const m=/^#([0-9a-f]{6})$/i.exec(String(c||'').trim());if(!m)return null;const v=parseInt(m[1],16);return [v>>16,(v>>8)&255,v&255];}
 function dcMix(a,b,t){const x=dcHex(a),y=dcHex(b);if(!x||!y)return a;return 'rgb('+x.map((v,i)=>Math.round(v+(y[i]-v)*t)).join(',')+')';}
-function dcPal(col,role,flag){
+/* look: a colour set of a city's own ({l, d}: light and dark, each {roof, face, back, glass, lo, halo, cut}; DC_LOOK.f), or none.
+   DC_LOOK.two: a city drawn as a capital is, though it is not the one. Its walls and roofs take those colours; far away, where a city is one silhouette, lo, with halo round it and cut in it */
+const DC_LOOK={f:(x,ct)=>null,two:ct=>false};
+function dcPal(col,role,flag,look){
+  const p=dcPal0(col,role,flag),q=look&&(p.dk?look.d:look.l);if(!q)return p;
+  for(const k of ['roof','face','back','glass','lo','halo','cut'])if(/^#[0-9a-f]{6}$/i.test(q[k]))p[k]=q[k];
+  p.key+='|'+[p.roof,p.face,p.back,p.glass,p.lo,p.halo,p.cut].join();return p;
+}
+function dcPal0(col,role,flag){
   const dk=rlfDark(col),ink=col.ink,sheet=col.sheet;
   return {dk,ink,sheet,roof:role==='me'?col.accent:role==='npc'?dcMix(ink,sheet,dk?0.18:0.22):ink,face:sheet,back:dcMix(sheet,ink,dk?0.2:0.16),flag:flag||col.stamp,
     red:col.down,tree:dk?'#86bf7c':'#4d7c45',fire:dk?'#f2bb55':'#e09a2c',glass:dcMix(sheet,dk?'#7fb7c0':'#6fa9b8',0.35),key:[ink,sheet,col.accent,col.down,flag||'',role].join('|')};
 }
 function dcFill(D,f,lo){
-  switch(f){case 'face':case 'back':case 'glass':return lo?D.ink:D[f];case 'cut':return lo?D.sheet:D.ink;case 'sheet':return D.sheet;
-    case 'roof':return D.roof;case 'ink':return D.ink;case 'flag':return D.flag;case 'red':return D.red;case 'tree':return D.tree;case 'fire':return D.fire;default:return D.ink;}
+  switch(f){case 'face':case 'back':case 'glass':return lo?D.lo||D.ink:D[f];case 'cut':return lo?D.cut||D.sheet:D.ink;case 'sheet':return D.sheet;
+    case 'roof':return lo&&D.lo||D.roof;case 'ink':return lo&&D.lo||D.ink;case 'flag':return D.flag;case 'red':return D.red;case 'tree':return D.tree;case 'fire':return D.fire;default:return D.ink;}
 }
 /* windows: a deterministic grid; lit ones glow at night */
 function dcWins(g,w,px,lit,si){
@@ -562,7 +570,7 @@ function dcRender(g,sc,D,mode){
       g.globalCompositeOperation='source-over';if(s.win){g.fillStyle='#ffd27a';dcWins(g,s.win,px,true,si);}});
     return;
   }
-  g.strokeStyle=D.sheet;g.globalAlpha=0.92;
+  g.strokeStyle=lo&&D.halo||D.sheet;g.globalAlpha=0.92;
   for(const s of sc.sh){if(s.f==='tree'&&lo)continue;g.lineWidth=(s.line?s.lw+s.lp*px:0)+(lo?2.6:2.2)*px;g.stroke(s.p);}
   g.globalAlpha=1;
   sc.sh.forEach((s,si)=>{
@@ -729,17 +737,18 @@ function dcCities(g,T,scr,off,col,s,boxes){
   const t0=performance.now(),dpr=g.getTransform().a||1,Rp=s*HEX_R,band=Rp<5?0:Rp<14.5?1:2,mini=kind==='mini',full=!mini&&kind!=='found';
   const CS=dcCS(T),SP=full&&band>0?dcSpots(T):null,now=Date.now(),out={s,lit:[],smoke:[],launch:[],glow:[],items:[]};
   dcCur=cv;cv._dc=out;
-  const pals=new Map(),pal=(x,role)=>{const k=role+x.col;let p=pals.get(k);if(!p)pals.set(k,p=dcPal(col,role,x.col));return p;};
+  const pals=new Map(),pal=(x,role,ct)=>{const L=ct?DC_LOOK.f(x,ct):null,k=role+x.col+(L?'|'+x.id:'');let p=pals.get(k);if(!p)pals.set(k,p=dcPal(col,role,x.col,L));return p;};
   const roleOf=x=>x.me?'me':x.npc?'npc':'pl';
   cpFrame(g,T);const caps=[],cpQ=[];T.list.forEach((x,i)=>{if(!T.count[i])return;const [px,py]=scr(x.cap);if(off(px,py))return;caps.push([x,i,px,py]);});
   caps.sort((a,b)=>(b[0].me?1:0)-(a[0].me?1:0)||dcPop(b[0])-dcPop(a[0]));
-  const dot=(x,px,py,t)=>{const r=2.7+0.32*Math.min(t,5)+(x.me?0.9:0);
+  const dot=(x,px,py,t,ct)=>{const r=2.7+0.32*Math.min(t,5)+(x.me?0.9:0),L=ct?DC_LOOK.f(x,ct):null,q=L&&dcPal(col,roleOf(x),x.col,L);
+    if(q&&q.lo){g.beginPath();g.arc(px,py,r+(x.me?5.4:3.4),0,Math.PI*2);g.lineWidth=2.6;g.strokeStyle=q.halo||col.ink;g.stroke();g.lineWidth=1.5;g.strokeStyle=q.lo;g.stroke();}
     g.save();g.shadowColor='rgba(0,0,0,.38)';g.shadowBlur=3;g.shadowOffsetY=1.2;g.beginPath();g.arc(px,py,r+1.8,0,Math.PI*2);g.fillStyle=col.sheet;g.fill();g.restore();
     g.beginPath();g.arc(px,py,r,0,Math.PI*2);g.fillStyle=col.ink;g.fill();
     if(x.me){g.beginPath();g.arc(px,py,r+3.7,0,Math.PI*2);g.lineWidth=1.3;g.strokeStyle=col.ink;g.stroke();}};
   /* one city: a sprite anchored at its ground line in the lower half of the hex */
   const place=(ct,x,px,py,t,isCap)=>{
-    const role=roleOf(x),D=pal(x,role),hi=band===2;
+    const role=roleOf(x),D=pal(x,role,ct),hi=band===2;
     const spec=dcCitySpec(ct,x,t,isCap,mini||band===0?[]:dcRowOf(ct,SP,now)),row=spec.row,sc=dcSceneCity(spec),u0=dcU(Rp,isCap);
     const tries=[[u0,0.5],[u0,0.82],[u0*0.8,0.82],[u0*0.64,0.85],[u0*0.5,0.88]].map(([u,gy])=>[u,gy,hi&&u>=1.2]);
     for(const [u,gy,h] of tries){
@@ -760,8 +769,8 @@ function dcCities(g,T,scr,off,col,s,boxes){
   /* capitals first: they claim their space before cities and wonders */
   for(const [x,i,px,py] of caps){
     const t=capTier(dcPop(x)),ct=CS.byCell.get(x.cap)||{c:x.cap,fid:x.id,done:[],prog:[],fi:i,hi:i,cap:true};
-    if(band===0){dot(x,px,py,t);continue;}
-    {const pl=place(ct,x,px,py,t,true);if(!pl)dot(x,px,py,t);else cpQ.push([ct,pl,px]);}
+    if(band===0){dot(x,px,py,t,ct);continue;}
+    {const pl=place(ct,x,px,py,t,true);if(!pl)dot(x,px,py,t,ct);else cpQ.push([ct,pl,px]);}
   }
   /* wonders: landmarks on their hexes, named at mid zoom */
   if(SP){
@@ -792,13 +801,13 @@ function dcCities(g,T,scr,off,col,s,boxes){
     if(!ct.active||ct.cap)continue;
     const [px,py]=scr(ct.c);if(off(px,py))continue;
     const x=T.list[ct.hi];let pl=null;
-    if(band>0&&!mini)pl=place(ct,x,px,py,cityTier(ct,T),false);
+    const two=band>0&&!mini&&DC_LOOK.two(ct);if(band>0&&!mini)pl=place(ct,x,px,py,cityTier(ct,T),two);
     if(!pl){mfxCity(g,px,py,col);if(ct.done.some(k=>BUILDINGS[k]&&BUILDINGS[k].w)){g.beginPath();g.arc(px,py,7,0,Math.PI*2);g.lineWidth=1.4;g.strokeStyle=col.ink;g.stroke();}}
     if(s*HEX_W<(axMore?6:9)||mini)continue;
     g.font='italic 600 '+fs+'px '+MAP_FONT;g.textAlign='center';g.textBaseline='alphabetic';
-    const ly=pl?pl.b.y+pl.b.h-1:py+6,tw=mapTW(g,ct.nm),b={x:px-tw/2-2,y:ly,w:tw+4,h:fs+3};
+    const ly=pl?pl.b.y+pl.b.h-1:py+6,nm=(two?'★ ':'')+ct.nm,tw=mapTW(g,nm),b={x:px-tw/2-2,y:ly,w:tw+4,h:fs+3};
     if(dcHit(b,boxes))continue;
-    boxes.push(b);mfxLabel(g,ct.nm,px,ly+fs-1,col,3);cpLine(g,ct,T,px,ly+fs+3,Rp,boxes,col);
+    boxes.push(b);mfxLabel(g,nm,px,ly+fs-1,col,3);cpLine(g,ct,T,px,ly+fs+3,Rp,boxes,col);
     if(band>0&&ct.rec&&ct.fn&&ccHas(ct.rec)){const im=ccImg(ct),ch=fs+4,cw=ch*106/126,cb={x:b.x-cw-1,y:ly-1,w:cw,h:ch};if(im&&!dcHit(cb,boxes)){g.drawImage(im,cb.x,cb.y,cw,ch);boxes.push(cb);}}
   }
   /* the working buildings out in the district: cranes on the coast, headframes, derricks */

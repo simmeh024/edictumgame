@@ -19,11 +19,12 @@ import { callerMs } from './forbidden.js';
 import { stClean, stDue, stGive, stMark, stNext, stNote, stStart, stUse, stView, ST_ID } from './server-steps-core.js';
 import { rsClean } from './research-rules.js';
 import { marksMove, marksPlace, marksRead, marksWrite } from './region-marks.js';
+import { cityPick, rowPick } from './step-picks.js';
 
 export const isServerStepOp = op => op === 'spDo';
 export const ST_OF = 'srvPgOf';
 const WHY = { open: 'That is not open to you now.', busy: 'A study is under way there: one at a time.', materials: 'Not all of its materials have been handed in.',
-  credits: 'You do not have enough Research Credits for it yet.', wait: 'It was used a short while ago, and has to wait.', choice: 'That cannot be chosen.', same: 'That is the choice you have now.', spot_map: 'It cannot stand there: choose a hex of land.', spot_city: 'It cannot stand on a city.', spot_mark: 'Something stands on that hex already.', give: 'It asks for no more of that now.' };
+  credits: 'You do not have enough Research Credits for it yet.', wait: 'It was used a short while ago, and has to wait.', choice: 'That cannot be chosen.', same: 'That is the choice you have now.', city: 'Choose one your nation has, of its cities, other than your capital.', full: 'More than 25 building blocks are in use there now.', text: 'Write between 1 and 80 characters.', words: 'Choose other words for it.', spot_map: 'It cannot stand there: choose a hex of land.', spot_city: 'It cannot stand on a city.', spot_mark: 'Something stands on that hex already.', give: 'It asks for no more of that now.' };
 const no = (why, more = {}) => { throw new HttpsError('failed-precondition', WHY[why], { code: 'sp_' + why, ...more }); };
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const foundedAt = n => Number(n && n.founded) || 0;
@@ -47,7 +48,15 @@ export async function serverStepOp(db, who, auth, d) {
     if (k === 'seen') st.o = st.o || now;
     else if (k === 'give') { out.took = stGive(R, st, id, d.m); if (!out.took) no('give'); }
     else if (k === 'start') { const why = stStart(R, st, id, stCredits(e.n, st), now, callerMs); if (why) no(why); }
-    else if (k === 'use') { const work = own(R.steps, id) && R.steps[id].use && R.steps[id].use.kind === 'job', spot = hexed ? marksPlace(R, st, id, d.c, e.n, who.uid, reg, M, now) : work && d.c && typeof d.c === 'object' ? { p: { k: d.c.k, id: d.c.id, t: now } } : null; if (spot && spot.why) no(spot.why); const why = stUse(R, st, id, spot ? spot.p : d.c, now, callerMs); if (why) no(why, why === 'wait' ? { until: stNext(R, st, id, callerMs) } : {}); }
+    else if (k === 'use') {
+      const kind = own(R.steps, id) && R.steps[id].use ? R.steps[id].use.kind : '', c = d.c;
+      const pick = hexed ? marksPlace(R, st, id, c, e.n, who.uid, reg, M, now) : kind === 'job' && c && typeof c === 'object' ? { p: { k: c.k, id: c.id, t: now } }
+        : kind === 'city' ? cityPick(R, st, id, c, e.n, reg) : kind === 'row' ? rowPick(R, st, id, c, e.n, now, callerMs) : { p: c };
+      if (!st.d[id] && !hexed) no('open');
+      if (pick.why) no(pick.why);
+      if (pick.free) delete st.u[id];
+      const why = stUse(R, st, id, pick.p, now, callerMs); if (why) no(why, why === 'wait' ? { until: stNext(R, st, id, callerMs) } : {});
+    }
     else if (k === 'note') { const why = stNote(R, st, id, d.c); if (why && why !== 'same') no(why); }
     if (JSON.stringify(st) !== was) tx.set(ref, { ...st, v: L.v, t: now });
     marksWrite(tx, db, R, L.near, st, { uid: who.uid, name: e.n.name }, M, now);
