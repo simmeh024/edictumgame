@@ -9,7 +9,7 @@
      radius its name is written beside it, g: [x, y, radius, colour] a glow behind it, d: [[path, style], …]}
      A path is SVG's, its origin on the middle of the hex; a style {f, s, w} is a fill, a line and the line's width. A colour
      is one for light and one for dark ([light, dark]), or one for both. */
-const MKS={reg:'',at:0,m:[],busy:false,bad:0},MK_EVERY=15*60e3;
+const MKS={reg:'',at:0,m:[],s:[],busy:false,bad:0},MK_EVERY=15*60e3;
 const mkStr=(v,n)=>typeof v==='string'?v.slice(0,n):'';
 const MK_COL_OK=/^(#[0-9a-f]{3,8}|rgba?\([\d., %]{5,40}\))$/i;
 function mkColor(v,dk){const c=Array.isArray(v)?v[dk?1:0]:v;return typeof c==='string'&&MK_COL_OK.test(c)?c:'';}
@@ -23,32 +23,42 @@ function mkArt(a){
   const n=(v,lo,hi,z)=>typeof v==='number'&&isFinite(v)?clamp(v,lo,hi):z;
   return d.length?{d,k:n(a.k,0.2,6,1),lo:n(a.lo,2,60,8),hi:n(a.hi,4,160,40),l:n(a.l,1,80,14),g:Array.isArray(a.g)&&a.g.slice(0,3).every(v=>typeof v==='number'&&isFinite(v))?a.g:null}:null;
 }
-/* a mark's words and drawing, which the document keeps as one text */
+/* a mark's words and drawing, one text in the document: under w there, by the mark's key, as marks that say the same share it */
+const mkText=(d,x)=>d&&d.w&&typeof d.w==='object'&&typeof d.w[x.w]==='string'?d.w[x.w]:x.w;
 function mkWords(w){if(typeof w==='string')try{w=JSON.parse(w);}catch(e){w=null;}return w&&typeof w==='object'?w:{};}
 /* the document as the page reads it: anything it does not know is left out */
 function mkRead(d){
-  const out=[],N=MAP.COLS*MAP.ROWS;
+  const out=[],N=MAP.COLS*MAP.ROWS,arts=new Map();
   for(const [id,x] of Object.entries(d&&typeof d.m==='object'&&d.m||{})){
     if(!x||typeof x!=='object'||!SX_HOOK.test(x.k)||typeof x.u!=='string'||!Number.isInteger(x.c)||x.c<0||x.c>=N)continue;
-    const v=x.v&&typeof x.v==='object'?x.v:{},w=mkWords(x.w);
-    out.push({id,k:x.k,u:x.u,st:x.st===1,f:+x.f||0,nm:mkStr(x.nm,80),c:x.c,t:+x.t||0,x:x.x,v:{n:Number.isInteger(v.n)?v.n:null,s:mkStr(v.s,20),nm:mkStr(v.nm,60)},w:{n:mkStr(w.n,80),e:mkStr(w.e,120),t:mkStr(w.t,600),no:mkStr(w.no,160)},a:mkArt(w.a)});
+    const v=x.v&&typeof x.v==='object'?x.v:{},t=mkText(d,x),w=mkWords(t);if(!arts.has(t))arts.set(t,mkArt(w.a));
+    out.push({id,k:x.k,u:x.u,st:x.st===1,f:+x.f||0,nm:mkStr(x.nm,80),c:x.c,t:+x.t||0,x:x.x,v:{n:Number.isInteger(v.n)?v.n:null,s:mkStr(v.s,20),nm:mkStr(v.nm,60)},w:{n:mkStr(w.n,80),e:mkStr(w.e,120),t:mkStr(w.t,600),no:mkStr(w.no,160),x:w.x&&typeof w.x==='object'?w.x:null},a:arts.get(t)});
   }
   return out;
 }
 function mkLoad(force){
   if(!S.db||S.mode!=='world'||!REG||!REG.id)return;const reg=REG.id;
-  if(MKS.reg!==reg&&MKS.m.length){MKS.m=[];redrawMaps();}
+  if(MKS.reg!==reg&&(MKS.m.length||MKS.s.length)){MKS.m=[];MKS.s=[];redrawMaps();}
   if(MKS.busy||(!force&&MKS.reg===reg&&Date.now()-MKS.at<MK_EVERY))return;
   MKS.busy=true;
   const done=d=>{
     MKS.busy=false;const was=MKS.reg===reg?MKS.raw:'';MKS.reg=reg;MKS.at=Date.now();if(d===undefined)return;
-    const raw=JSON.stringify(d.m||{});if(raw===was)return;MKS.raw=raw;MKS.m=REG.id===reg?mkRead(d):[];redrawMaps();if(S.view==='map')quietRender();
+    const raw=JSON.stringify([d.m||{},d.s||[]]);if(raw===was)return;MKS.raw=raw;MKS.m=REG.id===reg?mkRead(d):[];MKS.s=REG.id===reg?mkTimes(d):[];for(const f of MK_NEWS)try{f();}catch(e){}redrawMaps();if(S.view==='map')quietRender();
   };
   try{S.db.doc('regionMarks/'+reg).get().then(s=>done(s&&s.exists?s.data()||{}:{}),()=>done(undefined));}catch(e){MKS.busy=false;}
 }
+/* the times a step set for the whole region (kind 'span'; 2026-12-27-region-times.js): well formed, the latest first */
+function mkTimes(d){return (Array.isArray(d&&d.s)?d.s:[]).filter(x=>x&&typeof x==='object'&&SX_HOOK.test(x.k)&&x.a>0&&x.b>x.a).slice(0,8).map(x=>({k:x.k,u:mkStr(x.u,128),nm:mkStr(x.nm,80),a:+x.a,b:+x.b,v:typeof x.v==='number'&&isFinite(x.v)?clamp(x.v,-20,20):0,w:mkWords(x.w)}));}
+/* told whenever the region's document changed */
+const MK_NEWS=[];
+/* where a mark is: its own hex, or its nation's capital once another nation holds that hex. -1: nowhere */
+function mkCell(m){
+  if(m.st)return m.c;const T=territory(),i=T.byId[m.u],o=T.owner[m.c];if(o===undefined||o===i&&i!==undefined)return m.c;
+  return i===undefined?(o>=0?-1:m.c):o>=0&&T.list&&T.list[i]?T.list[i].cap:m.c;
+}
 /* a mark goes with its nation: not shown once its player founded another one */
 function mkLives(m){if(m.st)return true;const n=m.u===myId()?S.nation:(S.world&&S.world[m.u])||(HIDN.w&&HIDN.w[m.u])||(DORM.w&&DORM.w[m.u]);return !n||!m.f||(+n.founded||0)===m.f;}
-const mkAll=()=>MKS.reg===(REG&&REG.id)?MKS.m.filter(mkLives):[];
+const mkAll=()=>MKS.reg===(REG&&REG.id)?MKS.m.filter(mkLives).map(m=>{const c=mkCell(m);return c===m.c?m:{...m,c,was:m.c};}).filter(m=>m.c>=0):[];
 const mkAt=c=>mkAll().find(x=>x.c===c)||null;
 /* the marks of a kind, and a nation's own */
 const mkOf=(k,u)=>mkAll().filter(x=>x.k===k&&(!u||x.u===u));

@@ -1,0 +1,13 @@
+/* what others added to a mark, and the World page's list (2026-12-27-region-times.js) */
+.mkb{margin-top:10px;display:grid;gap:8px;justify-items:start}
+.mkb-c{margin:0}
+.mkb-b{width:100%;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--accent) var(--p,0%),var(--rule) var(--p,0%))}
+.mkb-l,.mkl-l{list-style:none;margin:0;padding:0;width:100%}
+.mkb-l{max-height:320px;overflow:auto}
+.mkb-l li,.mkl-l li{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--rule)}
+.mkb-l .mflag{flex:0 0 26px}
+.mkb-n,.mkl-n{flex:1;min-width:0;display:grid}
+.mkb-n b,.mkl-n b{overflow-wrap:anywhere}
+.mkb-p{display:flex;align-items:center;gap:10px;margin:0}
+.mkl{margin-bottom:18px}
+.mkl-l li{flex-wrap:wrap}
