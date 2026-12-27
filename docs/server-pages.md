@@ -99,6 +99,8 @@ stands with the pack, not here:
 | `capMood` | Cities: mood | – |
 | `seats` | Cities: which, and their blocks | `CITY_BLOCKS` (`functions/step-picks.js`) |
 | `busts` | A row on the Nation page | – |
+| `keep` | Laws (`2026-12-27-law-hooks.js`) | – |
+| `keepMd` | Laws: the mandate | – |
 | `soon` | Works under way (`rshSoonDo`) | `soonOf` for a mission (`functions/embassy-rules.js`) |
 
 A page may also put edicts of its own on the desk: `issue(…)` makes one known, and the page's `desk(n, now)` says which are
@@ -122,3 +124,4 @@ most any nation can earn. The page says so when the earliest of those is within 
 - `test/server-steps.test.mjs` (`test:fx`) and `test/server-steps-ops.test.mjs` (`test:server-steps`): the steps.
 - `test/research-hooks.test.mjs` (`test:fx`): the hooks above, in the game, on the server and in the currency job.
 - `test/city-hooks.test.mjs` (`test:fx`): those of cities, and the choices of `functions/step-picks.js`.
+- `test/law-hooks.test.mjs` (`test:fx`): those of laws.

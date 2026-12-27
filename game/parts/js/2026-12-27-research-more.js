@@ -10,7 +10,7 @@ function rsmAsk(){
   RSM.next=Date.now()+10*60e3;rsmGet('core').catch(()=>{});
 }
 /* what those pages may use of the game */
-for(const part of ['core','page','pics'])LZ_API['sp-'+part]=()=>({S,RSU,SXS,esc,fill:(...a)=>fill(...a),fmtDate,fmtDur,fmtAmt,fmt0,roman,rsIco,RS_TRACKS,RS_TN,rsOf,rsBal,rsRate:(n,t)=>rsRate(n,t),stockNow:(n,t)=>stockNow(n,t),toast,render:(...a)=>render(...a),go:(...a)=>go(...a),spsDo,spsNow,sxN,sxC,ask:rsmGet,issue:is=>rsmIssue(is),cities:()=>cthCities(),past:n=>cthPast(n),poses:STA_SUB,statue:(...a)=>staSVG(...a),soon:(...a)=>rshSoon(...a),enemies:()=>enemies(),nations:()=>S.world||{},myId:()=>myId(),flagSVG:(...a)=>flagSVG(...a),rsCount:n=>{const p=rsOf(n);return p?rsCount(rsBitsOf(p)):0;}});
+for(const part of ['core','page','pics'])LZ_API['sp-'+part]=()=>({S,RSU,SXS,esc,fill:(...a)=>fill(...a),fmtDate,fmtDur,fmtAmt,fmt0,roman,rsIco,RS_TRACKS,RS_TN,rsOf,rsBal,rsRate:(n,t)=>rsRate(n,t),stockNow:(n,t)=>stockNow(n,t),toast,render:(...a)=>render(...a),go:(...a)=>go(...a),spsDo,spsNow,sxN,sxC,ask:rsmGet,issue:is=>rsmIssue(is),cities:()=>cthCities(),laws:n=>lwList(n),past:n=>cthPast(n),poses:STA_SUB,statue:(...a)=>staSVG(...a),soon:(...a)=>rshSoon(...a),enemies:()=>enemies(),nations:()=>S.world||{},myId:()=>myId(),flagSVG:(...a)=>flagSVG(...a),rsCount:n=>{const p=rsOf(n);return p?rsCount(rsBitsOf(p)):0;}});
 const rsmMod=()=>{const m=LZ.mods['sp-core'];return m&&!OBS&&!PV&&rsmAll(S.nation)?m:null;};
 const rsmTry=f=>{try{return f()||'';}catch(e){if(!RSM.bad++)console.warn('server page',e);return '';}};
 rsView=(f=>function(now){

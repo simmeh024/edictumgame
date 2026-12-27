@@ -579,7 +579,7 @@ function rbdParts(n,r){
   if(r==='goods'){const s=x.n.s||{};base=econSize(x)*(0.7+(s.econ==null?50:s.econ)/150+(s.sci==null?40:s.sci)/150);made.push(['Industry (size, economy and science)',base]);}
   else{const Y=CELL_RES[r];let h=0;for(let c=0;c<MAP.N;c++)if(T.owner[c]===i&&Y[c]){base+=Y[c];h++;}made.push([`Your land (${fmt0(h)} hex${h===1?'':'es'} that yield it)`,base]);}
   const pol=x.n.policies||{};let run=base;
-  for(const k in RES_POL)if(pol[k]&&RES_POL[k][r]){const m=RES_POL[k][r],d=run*(m-1);run*=m;made.push([`Policy: ${POLICIES[k]?POLICIES[k][0]:k} (${m>1?'+':'−'}${Math.round(Math.abs(m-1)*100)}%)`,d]);}
+  for(const k in RES_POL)if(pol[k]&&RES_POL[k][r]){const m=lawRes(x.n,k,r),d=run*(m-1);run*=m;made.push([`Policy: ${POLICIES[k]?POLICIES[k][0]:k} (${m>1?'+':'−'}${lawPct(m)}%)`,d]);}
   const CSt=cityState(T),a=CSt.agg[i];let cs=0;
   for(const ct of CSt.all){if(!ct.active||ct.hi!==i||!ct.buildOutput)continue;const v=ct.buildOutput[r]||0;if(Math.abs(v)<0.05)continue;cs+=v;made.push([`${ct.nm}${ct.cap?' (capital)':''}: buildings`,v,1]);}
   const net=(a?a.add[r]:0)-cs;if(Math.abs(net)>=0.05)made.push(['Links between your cities',net,1]);

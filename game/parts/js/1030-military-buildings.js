@@ -456,7 +456,7 @@ const rseLawOn=(n,k)=>{try{return !!pol(n)[k];}catch(e){return false;}};
 function rseRateParts(n,now){
   const p=rsOf(n),parts=[];if(!p)return {v:0,parts};
   for(const e of rseAt(p,'c',now))parts.push([rseName(n,e.id),e.v,e.u]);
-  for(const [k,L] of Object.entries(RSE_LAW))if(L.c&&rseLawOn(n,k))parts.push([POLICIES[k][0],L.c,0]);
+  for(const [k,L] of Object.entries(RSE_LAW))if(L.c&&rseLawOn(n,k))parts.push([POLICIES[k][0],L.c*lawX(n,k),0]);
   return {v:parts.length?rseSum(parts,RS_RULES.edMax,RSE_FLOOR):0,parts};
 }
 /* a study's time now: the share taken off (negative: added) by edicts and laws */
@@ -546,7 +546,7 @@ rsRecWords=(f=>function(n,e){if(e&&e[1]==='ed')return ['Edict',`${ISSUE_BY_ID[e[
 function rseBoxHTML(n,now){
   const p=rsOf(n);if(!p||!p.i)return '';const rows=[];
   for(const e of rseAt(p,'c',now).concat(rseAt(p,'p',now),rseAt(p,'q',now)).sort((a,b)=>a.u-b.u))rows.push([e.v>0?'up':'dn',rseName(n,e.id),rseEntryWords(e),`${fmtDur(e.u-now)} left`]);
-  for(const k of Object.keys(RSE_LAW))if(rseLawOn(n,k))rows.push([k==='peerReview'?'mx':(RSE_LAW[k].c||RSE_LAW[k].q)>0?'up':'dn',POLICIES[k][0],cap1(RSE_LAW_W[k].replace(/ for as long as it stands$/,'')),'law']);
+  for(const k of Object.keys(RSE_LAW))if(rseLawOn(n,k))rows.push([k==='peerReview'?'mx':(RSE_LAW[k].c||RSE_LAW[k].q)>0?'up':'dn',POLICIES[k][0],cap1(RSE_LAW_W[k].replace(/ for as long as it stands$/,'').replace(/(\+)5%/,(m,s)=>RSE_LAW[k].c>0?s+lawPct(1+RSE_LAW[k].c*lawX(n,k))+'%':m)),'law']);
   if(!rows.length)return '';const W={up:'Faster',dn:'Slower',mx:'Mixed'};
   return `<section class="section rs-box rse-box"><h2 class="h2">Edicts at work</h2><ul class="rs-list rse-list">${rows.map(([c,t,w,l])=>`<li class="rse-${c}"><span class="rse-tag">${W[c]}</span><span class="rs-lb"><b>${esc(t)}</b><span class="hint">${esc(w)} · ${esc(l)}</span></span></li>`).join('')}</ul></section>`;
 }
