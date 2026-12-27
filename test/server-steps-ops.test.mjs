@@ -106,8 +106,9 @@ test('a mark stands where its nation chose, for the whole region to read', async
 });
 test('one built in parts keeps its place, shows its parts, and stays when its nation goes', async () => {
   await doit(D1, 'use', { id: 'a4', c: { c: land[4] } }); await no(doit(D1, 'use', { id: 'a4', c: { c: land[5] } }), 'sp_open');
-  const of = async () => Object.values(await marksOf('meridian')).find(x => x.k === 'testStay'); assert.deepEqual([(await of()).st, (await of()).v.n, (await of()).w.a.d.length], [1, 0, 1]);
-  const s = await stateOf(D1); s.k.a4 = 2; await db.doc('srvPgOf/' + D1.uid).set(s); await doit(D1, 'state'); assert.deepEqual([(await of()).v.n, (await of()).w.a.d.length], [2, 2]);
+  const of = async () => Object.values(await marksOf('meridian')).find(x => x.k === 'testStay'); const lines = x => x.w.a.d.map(l => l[0]);
+  assert.deepEqual([(await of()).st, (await of()).v.n, lines(await of())], [1, 0, ['M0 0h1', 'M0 3h1']]);
+  const s = await stateOf(D1); s.k.a4 = 2; await db.doc('srvPgOf/' + D1.uid).set(s); await doit(D1, 'state'); assert.deepEqual([(await of()).v.n, lines(await of())], [2, ['M0 0h1', 'M0 1h1']]);
   /* to another region: the one follows to the new capital's hex, the other stays */
   const n = { ...D1.n, reg: 'frostmarch', name: 'Markland Moved', loc: { r: 100, c: 120 } }; await db.doc('nations/' + D1.uid).update({ j: JSON.stringify(n), reg: 'frostmarch', name: n.name }); await doit(D1, 'state');
   const { regionGrid } = await import('../functions/ca-bases.js'); assert.deepEqual(Object.values(await marksOf('frostmarch')).map(x => [x.k, x.c, x.nm]), [['testMark', spot(100, 120, regionGrid('frostmarch').cols), 'Markland Moved']]);
