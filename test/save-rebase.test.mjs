@@ -15,6 +15,8 @@ const storage = (room = 5e6) => { const m = new Map(); return { m, getItem: k =>
 const SAVE_LOCAL = html.slice(html.indexOf('function saveLocal(n){'), html.indexOf('\n\n', html.indexOf('function saveLocal(n){')));
 const make = (store = storage(), reg = 'meridian', map = 6) => new Function('RES', 'localStorage', 'REG', 'MAP_VER', `
   const clone=v=>JSON.parse(JSON.stringify(v)),num0=v=>Number(v)||0,OBS=false,PV=null,tabPassive=false,LS_SUF='',LS_KEY='nation',S={nation:null};let commitNo=0,carried=false;
+  /* the browser's database (spill, storage-full.test.mjs): none here */
+  const saveWithin=p=>p,rlfDB=()=>Promise.reject(new Error('none')),publishSync=()=>{},window={addEventListener(){},removeEventListener(){}},remoteDirty=false,remoteBusy=false;
   const roundStock=st=>Object.fromEntries(RES.map(r=>[r,Math.round(num0(st[r])*100)/100]));
   const stockNow=n=>({...n.stock}),saveRev=n=>n&&Number.isSafeInteger(n._rev)?n._rev:0,normalize=n=>{const c=clone(n);delete c._stockSet;return c;};
   ${html.slice(from, to)}

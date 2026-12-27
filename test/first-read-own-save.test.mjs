@@ -11,7 +11,7 @@ import { gameSource } from '../game/source.mjs';
 
 const src = gameSource();
 const i = src.indexOf('async function connect(){'), body = src.slice(i, src.indexOf('\n}\n', i));
-const own = body.match(/\n    const ownRead=([^\n]+);\n/), old = body.match(/\n    const oldDirty=([^\n]+);\n/), oldB = body.match(/\n    const oldBuild=([^\n]+);\n/), rep = body.match(/\n    const replay=([^\n]+);\n/), take = body.match(/\n    if\((remote&&!ownRead&&[^\n]+)\)\{\n      if\(S\.nation&&S\.nation\._dirty\)\{keepUnsaved/);
+const own = body.match(/\n    const ownRead=([^\n]+);\n/), old = body.match(/\n    const oldDirty=([^\n]+);\n/), oldB = body.match(/\n    const oldBuild=([^\n]+);\n/), rep = body.match(/\n    const replay=([^\n]+);\n/), take = body.match(/\n    if\((remote&&!ownRead&&[^\n]+)\)\{\n      if\(S\.nation&&S\.nation\._dirty\)\{const kept=keepUnsaved/);
 const saveRev = n => n && Number.isSafeInteger(n._rev) ? n._rev : 0;
 const savedAfter = eval(src.match(/\nconst savedAfter=([^\n]+);\n/)[1]);
 const buildOf = eval(src.match(/\nconst buildOf=([^\n]+);\n/)[1]);

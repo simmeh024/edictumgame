@@ -1439,7 +1439,7 @@ NAV_PARENT.alliance='diplomacy';
 VIEWS_EXT.alliance=now=>alPageView(now);
 mainView=(f=>function(v,now){if(S.view==='alliance')return extView('alliance',now);return f.apply(this,arguments);})(mainView);
 function alHashOpen(){const m=/^#alliance\/([\w-]{1,128})$/.exec(location.hash||'');if(!m)return false;AL.view=m[1];S.view='alliance';render();return true;}
-start=(f=>function(){const r=f.apply(this,arguments);try{alHashOpen();}catch(e){}return r;})(start);
+start=(f=>function(){const r=f.apply(this,arguments);try{if(r!==false)alHashOpen();}catch(e){}return r;})(start);
 window.addEventListener('popstate',()=>{try{alHashOpen();}catch(e){}});
 function alOpenPage(aid){AL.view=aid;go('alliance');try{const h='#alliance/'+aid;if(location.hash!==h)history.replaceState(history.state,'',h);}catch(e){}window.scrollTo(0,0);}
 
