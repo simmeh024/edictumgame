@@ -19,7 +19,7 @@ import { morning } from './stats-morning.js';
 import { rowFirst, firstDay } from './stats-first.js';
 import { rowStock, stocks } from './stats-stock.js';
 import { rowUse, useSummary } from './stats-use.js';
-import { visitDays, VISIT_DAYS, VISIT_PARTS } from './visits.js';
+import { visitDays, VISIT_DAYS, VISIT_PARTS } from './visits-core.js';
 
 export const DAY = 86400000;
 const KEEP = 30 * DAY;   // rulings older than this are not kept per nation (a record holds its latest 80 at most)

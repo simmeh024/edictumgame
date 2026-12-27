@@ -1457,7 +1457,7 @@ Since 27 December 2026 the page also has:
   night against a normal day, which is the median of up to 14 counted nights of the 28 before. *More* and *fewer* are
   said only outside the middle half of those nights and by 15% and three or more; with fewer than five nights, no
   normal day is named.
-- **From visitor to nation** (Players): a new visitor's first visit, step by step (`functions/visits.js`; the page sends
+- **From visitor to nation** (Players): a new visitor's first visit, step by step (`functions/visits-core.js`, written by `visits.js`; the page sends
   the steps through `edictumVisit` in `src/shim.js`). Only a day's totals are kept, in `visitDays/<date>-<0 to 9>`
   (ten documents a day, picked at random, so that a busy launch does not queue for one), computers and
   phones apart, filed under the day the visit began: no player ID, and nothing stored in the browser. A new step is a

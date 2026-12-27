@@ -12,7 +12,8 @@ import { morning, against, MORN_LEAST } from '../functions/stats-morning.js';
 import { rowFirst, firstDay, FIRST_KEYS } from '../functions/stats-first.js';
 import { rowStock, stocks, capOf, sizeOf, SIZES, WH_BONUS, CAP0, RES } from '../functions/stats-stock.js';
 import { rowUse, nextUse, useSummary, USE_KEYS } from '../functions/stats-use.js';
-import { visitNew, visitStep, visitDays, VISIT_STEPS, VISIT_FOR, VISIT_PARTS } from '../functions/visits.js';
+import { visitStep } from '../functions/visits.js';
+import { visitNew, visitDays, VISIT_STEPS, VISIT_FOR, VISIT_PARTS } from '../functions/visits-core.js';
 import { trend } from '../functions/trend.js';
 import { nightOf } from '../functions/alerts.js';
 
