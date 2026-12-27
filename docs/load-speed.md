@@ -260,6 +260,43 @@ mode, showed the second reading in 30 of 96 before and in none of 96 now.
 `test/top-level-promises.test.mjs` fails when a part of the game asks the browser for a promise at its own level again
 (`document.fonts.ready`, `fetch()`, `caches.…`, `navigator.serviceWorker.ready` and the like). Inside a function it is fine.
 
+## The first page carries its own styles (27 December 2026)
+
+The front page and the "Opening your nation…" screen are plain HTML in `index.html` (build.py, `BOOT`), but neither was
+painted before all of `app.css` was in and read: 253 KB of brotli, 1.7 MB as text, 20,175 rules. The two use 202 of them.
+
+**Now** `build.py` writes those 202 rules into the page (`scripts/first-styles.mjs`, 12 KB, 3 KB of brotli; the page is
+8.6 KB in all, so it still comes in the connection's first round trip), and the loader (`game_loader`'s `sheet`) adds
+`app.css` after the first frame, ahead of the scripts' downloads. The game's own script waits for it, however long it
+takes, since the game reads colours and sizes from it as it draws. Should it fail to download, the game runs without it,
+as it did before.
+
+First visits, `chrome-headless-shell` 156 on one PC, the network played by `test/perf/serve.mjs`, medians, the versions
+taking turns. The PC was busy with other work, so the slowed-down rows are rough:
+
+| | Runs of each | First paint before | First paint now |
+|---|--:|--:|--:|
+| Phone, CPU 4x slower, slow 4G (150 ms, 1.6 Mbit/s) | 5 | 3.05 s | 1.00 s |
+| Phone, CPU 4x slower, 4G (50 ms, 9 Mbit/s) | 4 | 1.72 s | 1.06 s |
+| Phone screen, CPU not slowed, 4G | 4 | 0.95 s | 0.50 s |
+
+In the last row the founding form was there at 4.9 s, before that at 5.6 s: the game is not held up. Starting the
+download of `app.css` at once, at low priority, instead of after the first frame made no difference to either figure.
+
+- **Which rules.** Every rule with a selector that can match something on the page, with `<html>` in every state
+  `src/stub.js` can give it before the first frame (theme, festive day, returning player); when in doubt a rule is kept.
+  Custom properties, animations and typefaces stay only if a kept rule uses them. Nothing is listed by hand: a change to
+  the front page or its styles is picked up by the next build.
+- **`app.css` keeps all of its rules**, these too. It stands later in the page with the same rules in the same order, so
+  its arrival changes nothing on screen, and the windows the game prints from still find everything in one file.
+- **The typefaces now come after the first paint** more often than before, so the text is first drawn in the browser's
+  own and moves when they arrive (layout shift 0.03 to 0.05 on a phone, where it was 0 to 0.01; up to 0.1 counts as good).
+
+`test/first-styles.test.mjs` holds how the rules are picked and that `src/stub.js` sets nothing on `<html>` the script
+does not know of; `test/region-maps.test.mjs` the loader's order; and `test/startup-e2e.mjs` compares the computed style of
+every element with and without `app.css`, in three sizes and six states, and holds the stylesheet back to see the page
+painted and the game wait.
+
 ## A lighter start and three lighter pages (22 December 2026)
 
 Measured on the live build with a small new nation: a returning player's start did a good part of its work twice.
@@ -371,6 +408,8 @@ game.js −89.9 KB, app.css −6.6 KB.
   builds).
 - `test/top-level-promises.test.mjs`: no part of the game asks the browser for a promise at its own level ("The game read
   twice", above), and that the check sees such a call in a block and leaves one in a function alone.
+- `test/first-styles.test.mjs`: the first page's own styles: which rules are picked, on a small sheet and on the game's, and that
+  `src/stub.js` puts nothing on `<html>` that the picking does not know.
 - `test/startup-e2e.mjs`: a returning player sees the loading screen before the game draws, on every visit, however late
   the stub's timer.
 - `test/lazy-split.test.mjs`: the lazy sections' split, on a small game (what moves, what stays and why, the stand-ins,

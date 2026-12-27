@@ -1,6 +1,7 @@
 // Startup, update-cache reuse and saved themes, on the built site with the local emulators.
 import {readFileSync,writeFileSync,unlinkSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {brotliCompressSync} from 'node:zlib';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {BASE,OUT,browser,player,open,ready,found,nav,until,check,finish,localNation,clearEmulators} from './lib.mjs';
@@ -26,7 +27,7 @@ check('a lazy region’s details load only in a tab in that region, after the ma
   return rx.length===maps.length-1&&rx.every(n=>/^regx-[a-z0-9]+$/.test(n))&&list.indexOf(rx[0])>list.indexOf('maps-reach')&&list.indexOf(rx.at(-1))<list.indexOf('texts')&&html.includes('x[2]==="@regx"');})(),list.join());
 check('the Forbidden Reach’s map loads only in a tab that is in the Reach',L.filter(x=>x[2]==='@reach').map(x=>x[0].split('/').pop().split('.')[0]).join()==='maps-reach'&&html.includes('x[2]==="@reach"'));
 check('the French and the Spanish for the everyday screens load only for a page set to that language',L.filter(x=>x[2]==='fr').map(x=>x[0].split('/').pop().split('.')[0]).join()==='fr'&&L.filter(x=>x[2]==='es').map(x=>x[0].split('/').pop().split('.')[0]).join()==='es'&&html.includes('localStorage.getItem("statehood.lang.v1")===x[2]'));
-/* until the first paint only the page and its stylesheet download: the fonts are preloaded unless the line is slow
+/* until the first paint only the page downloads: the fonts are preloaded unless the line is slow
    (the game's scripts are kept out, so these pages only look) */
 {const fonts=async connection=>{const P=await player('startup-fonts',{block:/\/assets\/(maps[.-]|content\.|game(-test)?\.|shim\.|firebase\.)|\/vendor\/firebase\//});
    await P.addInitScript(c=>Object.defineProperty(navigator,'connection',{value:c||undefined,configurable:true}),connection);  // null: no estimate, as in Safari
@@ -35,7 +36,39 @@ check('the French and the Spanish for the everyday screens load only for a page 
    await P.ctx.close();return r;};
  const fast=await fonts({effectiveType:'4g',saveData:false}),none=await fonts(null),slow=await fonts({effectiveType:'3g',saveData:false}),saver=await fonts({effectiveType:'4g',saveData:true});
  check('the first screen’s fonts are preloaded on a fast line and where the browser makes no estimate',fast===2&&none===2,`${fast} ${none}`);
- check('but not on 3G or with Data Saver, where they would slow the stylesheet',slow===0&&saver===0,`${slow} ${saver}`);}
+ check('but not on 3G or with Data Saver, where they would share the line with the page',slow===0&&saver===0,`${slow} ${saver}`);}
+/* the page carries the rules of app.css that it uses itself, so it is painted without waiting for app.css, which the loader
+   adds after the first frame (scripts/first-styles.mjs; docs/load-speed.md, "The first page carries its own styles") */
+check('no stylesheet of its own holds the page back',!/<link[^>]+rel="stylesheet"/.test(html)&&/K="\/assets\/app\.[a-f0-9]+\.css"/.test(html));
+check('the page and its styles come in the first round trip, about 14 KB',brotliCompressSync(Buffer.from(html)).length<13000,String(brotliCompressSync(Buffer.from(html)).length));
+/* and it looks the same with those rules alone as with all of app.css: every element's style, on a phone, a tablet and a
+   computer, for a newcomer and a returning player, in both themes and on a festive day (no script runs here, but the
+   classes and attributes src/stub.js gives <html> are set by hand) */
+{const P=await player('startup-first-styles',{block:/\/assets\/(maps[.-]|content\.|game(-test)?\.|shim\.|firebase\.|texts\.)/}),css=readFileSync(path.join(root,html.match(/K="(\/assets\/app\.[a-f0-9]+\.css)"/)[1]),'utf8');
+ const still=html.replace(/<script>[\s\S]*?<\/script>/g,'').replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/,'');
+ await P.emulateMedia({reducedMotion:'reduce'});await P.route(BASE+'/first-styles',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:still}));
+ const styles=()=>P.evaluate(()=>[...document.querySelectorAll('html,body,body *')].flatMap(e=>['','::before','::after'].map(ps=>{const c=getComputedStyle(e,ps);if(ps&&(c.content==='none'||c.content==='normal'))return null;
+   const o={};for(const k of c)if(!k.startsWith('--'))o[k]=c.getPropertyValue(k);return [e.tagName.toLowerCase()+(typeof e.className==='string'&&e.className?'.'+e.className.replace(/ /g,'.'):'')+ps,o];}).filter(Boolean)));
+ const states=[{},{'data-theme':'dark'},{class:'ed-back'},{class:'ed-back ed-boot-pending','data-theme':'dark'},{'data-fest':'christmas'},{'data-fest':'mexico','data-theme':'dark'}],bad=[];let seen=0;
+ for(const vp of [{width:390,height:844},{width:820,height:1180},{width:1440,height:900}]){await P.setViewportSize(vp);
+   for(const st of states){await P.goto(BASE+'/first-styles');await P.evaluate(s=>{for(const k in s)document.documentElement.setAttribute(k,s[k]);return document.fonts.ready.then(()=>1);},st);
+     const own=await styles();await P.addStyleTag({content:css});await P.evaluate(()=>document.fonts.ready.then(()=>1));const all=await styles();seen+=own.length;
+     if(own.length!==all.length)bad.push(`${own.length} and ${all.length} boxes`);
+     own.forEach(([n,o],i)=>{const q=all[i]&&all[i][1];for(const k in o)if(q&&q[k]!==o[k])bad.push(`${vp.width} ${JSON.stringify(st)} ${n} ${k}: ${o[k]} / ${q[k]}`);});}}
+ check('the first page looks the same with its own styles as with the whole stylesheet',seen>1000&&!bad.length,`${seen} boxes; ${bad.length} differences; ${bad.slice(0,6).join(' | ')}`);
+ await P.ctx.close();}
+/* the stylesheet held back: the page is on screen, its game waiting; and once the sheet is in, the game runs */
+{const P=await player('startup-late-styles');await P.ctx.unrouteAll();let release;const gate=new Promise(r=>release=r);
+ await P.route(/\/assets\/app\./,async r=>{await gate;await r.continue();});await P.goto(BASE,{waitUntil:'commit'});
+ check('the front page is painted before the full stylesheet is in',await until(()=>P.evaluate(()=>!!performance.getEntriesByName('first-contentful-paint')[0]&&!!document.querySelector('.home-static')&&getComputedStyle(document.querySelector('.boot')).display==='none')));
+ const scripts=()=>P.evaluate(()=>[...document.scripts].map(s=>s.src.split('/').pop().split('.')[0]).filter(Boolean));
+ await until(async()=>(await scripts()).includes('texts'));await P.waitForTimeout(1500);
+ check('the game does not run before the full stylesheet is in',!(await scripts()).some(s=>/^game/.test(s))&&!(await P.$('#found-btn')),(await scripts()).join());
+ release();check('and runs once it is',await until(()=>P.isVisible('#found-btn'),30000));
+ await P.ctx.close();
+ const Q=await player('startup-no-styles');await Q.route(/\/assets\/app\./,r=>r.abort());await Q.goto(BASE);
+ check('a stylesheet that fails to download does not keep the game out',await until(async()=>!!(await Q.$('#found-btn')),30000));
+ await Q.ctx.close();}
 const A=await player('startup-desktop');await A.ctx.unrouteAll();
 await open(A);await found(A,'Quickland');
 /* a page fetches its own region's map and no other: Meridian, a newcomer's region on the emulators (FIRST_REG) */
@@ -52,8 +85,7 @@ const hold=async route=>{await gate;await route.continue();};await A.route(/\/as
 const loading=A.reload({waitUntil:'domcontentloaded'});
 await A.waitForSelector('html.ed-back[data-theme="dark"]');
 check('a returning dark-theme player has the right background before game execution',await A.evaluate(()=>getComputedStyle(document.body).backgroundColor==='rgb(12, 22, 21)'));
-/* both at once: the loading screen is there from the start, and the stylesheet that hides the front page (without which nothing
-   is painted) may still be on its way when it is looked at */
+/* both at once: the loading screen is there from the start, and the page's own styles hide the front page */
 check('a genuinely slow download still reveals useful loading feedback',await until(async()=>await A.isVisible('.boot')&&!(await A.isVisible('.home-static'))));
 await A.screenshot({path:path.join(OUT,'startup-dark-loading.png')});
 release();await loading;await A.waitForSelector('.layout');await ready(A);await A.unroute(/\/assets\/game-test\./,hold);
