@@ -1,0 +1,24 @@
+/*@lazy staff*/
+/* the admin portal's Pages on the server (game/lazy/srvpages.js) */
+.spg-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 14px;align-items:start;margin-top:16px}
+.spg-b{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+td.spg-b{display:table-cell}td.spg-b>*{margin:2px 0}
+.spg-got ul{margin:0 0 12px;padding-left:18px}
+.spg-l{display:grid;gap:5px;margin:0 0 10px}
+.spg-c{display:flex;gap:8px;align-items:center;margin:0 0 12px}
+.spg-file{position:relative;overflow:hidden;cursor:pointer}
+.spg-file input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.spg-file:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.spg-live{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.spg-box{margin-top:10px;border:1px dashed var(--rule-2);border-radius:10px;padding:14px;overflow:auto}
+.spg-warn{padding:10px 14px;border-radius:10px;background:color-mix(in srgb,var(--amb) 16%,transparent)}
+.spg-sw .spg-b,.spg-got .spg-b,.spg-say,.spg-warn{margin:12px 0}
+@media (max-width:640px){
+  .spg-vers,.spg-vers tbody,.spg-vers tr,.spg-vers td,td.spg-b{display:block;width:auto}
+  .spg-vers thead{display:none}
+  .spg-vers tr{padding:12px 14px;border-top:1px solid var(--rule-2)}
+  .spg-vers tr:first-child{border-top:0}
+  .spg-vers td,.spg-vers td.num{padding:2px 0;border:0;text-align:left}
+  .spg-vers td.spg-b{padding-top:8px}
+}
+/*@lazy-end*/

@@ -39,7 +39,8 @@ const ADM_LOADS={
   'admin-diplomacy':()=>({a:'faa-refresh',b:FAA.busy,d:FAA.d}),
   'admin-mentors':()=>({a:'adm-refresh-now',b:MTR.adm.busy,t:MTR.adm.at}),
   'admin-parpari':()=>({a:'pphe-reload',b:PPHA.busy,t:(PPHA.d||{}).now}),
-  'admin-cacfg':()=>({a:'cfga-reload',b:CFGA.busy,d:CFGA.d})
+  'admin-cacfg':()=>({a:'cfga-reload',b:CFGA.busy,d:CFGA.d}),
+  'admin-srvpages':()=>({a:'spg-reload',b:SPGA.busy,t:(SPGA.d||{}).at})
 };
 const ADM_SEEN=new WeakMap();
 function admSeenAt(d){if(!d||typeof d!=='object')return 0;if(!ADM_SEEN.has(d))ADM_SEEN.set(d,Date.now());return ADM_SEEN.get(d);}

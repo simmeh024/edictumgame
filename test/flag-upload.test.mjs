@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FU_MAX, FU_SIDE, FU_GAP, FU_DAY, FU_GUEST_DAY, fuId, fuPath, fuData, fuPicIn, fuWait, fuHeaders, fuRow, FU_MISS } from '../functions/flagup-rules.js';
+import { FU_MAX, FU_SIDE, FU_GAP, FU_DAY, FU_GUEST_DAY, fuId, fuPath, fuData, fuPicIn, fuWait, fuHeaders, fuRow, FU_MISS, FU_STALE } from '../functions/flagup-rules.js';
 import { gameSource } from '../game/source.mjs';
 
 const src = gameSource();
@@ -65,6 +65,13 @@ test('a served picture can run nothing, is taken as its type, and is cached an h
   assert(age > 0 && age <= 3600, h['Cache-Control']);
   assert.equal(fuHeaders('svg', 1, ID)['Content-Type'], 'application/octet-stream');
   assert.match(FU_MISS['Cache-Control'], /max-age=300/);
+});
+test('after its hour a picture shows at once and is asked for again behind it; a removed one gets no such grace', () => {
+  const c = fuHeaders('png', 1, ID)['Cache-Control'];
+  assert.equal(c, 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=' + FU_STALE);
+  assert(FU_STALE >= 86400 && FU_STALE <= 7 * 86400, 'a day to a week: ' + FU_STALE);
+  assert.doesNotMatch(FU_MISS['Cache-Control'], /stale/, 'the 404 of a removed picture');
+  for (const h of [c, FU_MISS['Cache-Control']]) assert.doesNotMatch(h, /immutable|stale-if-error/, h);
 });
 test('only a path of an upload id is served, and only ids are taken', () => {
   assert.equal(fuPath('/fu/' + ID), ID);
