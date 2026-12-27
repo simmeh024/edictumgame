@@ -14,6 +14,7 @@ import { STEPS, wholeNation } from './lib-server-pages.mjs';
 
 const src = gameSource(), cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, `source has ${a} … ${b}`); return src.slice(i, j); };
 const PURE = cut('/* ───────── the National Research Programme (22 November 2026) ─────────', '/* ── the record ──');
+const GOLD = readFileSync(new URL('../game/parts/js/1160-gold-rush.js', import.meta.url), 'utf8');
 const part = readFileSync(new URL('../game/parts/js/2026-12-27-research-hooks.js', import.meta.url), 'utf8'), DAY = 864e5, HOUR = 36e5, copy = v => JSON.parse(JSON.stringify(v));
 
 /* the catalogue, with the hooks on top, and just enough of the game round them */
@@ -23,7 +24,7 @@ function game() {
   vm.runInContext(PURE.replace(/^const /gm, 'var ').replace(/^let /gm, 'var ') + `
     var rsOf=n=>n&&!n.npc&&n.nrp||null,rsBitsOf=p=>rsBits(p.k,p.k2),islMine=()=>false,myId=()=>'me',esc=s=>String(s).replace(/</g,'&lt;'),flagSVG=()=>'<svg/>',clone=v=>JSON.parse(JSON.stringify(v));
     var sxN=(n,h)=>n&&n.sx&&n.sx.f&&n.sx.f[h]||0,sxC=(n,h)=>n&&n.sx&&n.sx.c?n.sx.c[h]:undefined,sxW=(n,h)=>n&&n.sx&&n.sx.w&&n.sx.w[h]||{},fill=(t,n)=>t.replace('{N}',n.name);
-    var rsDisc=()=>base,rsView=()=>'<header>x</header><p>rest</p>',ISSUE_BY_ID={old:{id:'old'}},EDICT_KEEP=5,deskN=l=>l.length,mod=null,rsmMod=()=>mod,RSM={bad:0},syncInbox=n=>n,window={},COMMIT_HOOKS=[],fmt0=String,DAY=864e5,gmbOdds=()=>'<i>odds</i>';
+    var rsDisc=()=>base,rsView=()=>'<header>x</header><p>rest</p>',ISSUE_BY_ID={old:{id:'old'}},EDICT_KEEP=5,deskN=l=>l.length,mod=null,rsmMod=()=>mod,RSM={bad:0},window={},COMMIT_HOOKS=[],fmt0=String,DAY=864e5,gmbOdds=()=>'<i>odds</i>';
     ${part.replace(/^const /gm, 'var ').replace(/^function rsm/gm, 'function rsm')}`, ctx);
   return ctx;
 }
@@ -59,10 +60,13 @@ test('give: once, and no further than giveMax', () => {
   G.S.nation = few; G.S.world = {}; assert.equal(G.rsDisc(few, 0, 1), G.base, 'gone with the neighbour');
 });
 test('an edict of a server page reaches the desk once, while there is room, and is in no draw', () => {
-  const is = G.rsmIssue({ id: 'rsl-stand', t: 'T', q: 'Q', o: [] }); assert.deepEqual([is.fo, is.rsl, is.no, is.nbx], [1, 1, 0, false]); G.islMine = () => true;
-  const n = { inbox: [{ id: 'old', at: 1 }] }; assert.equal(G.syncInbox(n, 5), n); G.mod = { desk: () => [{ id: 'rsl-stand', at: 3 }, { id: 'unknown', at: 3 }] };
-  const m = G.syncInbox(n, 5); assert.deepEqual(copy(m.inbox), [{ id: 'old', at: 1 }, { id: 'rsl-stand', at: 3 }]); assert.equal(n.inbox.length, 1); assert.equal(G.syncInbox(m, 5), m);
-  const full = { inbox: Array.from({ length: 5 }, () => ({ id: 'old', at: 1 })) }; assert.equal(G.syncInbox(full, 5), full); G.mod = { desk: () => { throw new Error('x'); } }; assert.equal(G.syncInbox(n, 5), n); G.mod = null;
+  const is = G.rsmIssue({ id: 'rsl-stand', t: 'T', q: 'Q', o: [] }); assert.deepEqual([is.fo, is.rsl, is.no, is.nbx], [1, 1, 0, false]); G.islMine = () => true; const desk = n => G.rsmDesk(n, n, 5);
+  const n = { inbox: [{ id: 'old', at: 1 }] }; assert.equal(desk(n), n); G.mod = { desk: () => [{ id: 'rsl-stand', at: 3 }, { id: 'unknown', at: 3 }] };
+  const m = desk(n); assert.deepEqual(copy(m.inbox), [{ id: 'old', at: 1 }, { id: 'rsl-stand', at: 3 }]); assert.equal(n.inbox.length, 1); assert.equal(desk(m), m);
+  const full = { inbox: Array.from({ length: 5 }, () => ({ id: 'old', at: 1 })) }; assert.equal(desk(full), full); G.mod = { desk: () => { throw new Error('x'); } }; assert.equal(desk(n), n); G.mod = null;
+  /* one caught up already is not copied again, and the desk's memo wraps it (test/nation-speed.test.mjs) */
+  G.mod = { desk: () => [{ id: 'rsl-stand', at: 3 }] }; const up = { inbox: [] }; assert.equal(G.rsmDesk(n, up, 5), up); assert.equal(up.inbox.length, 1); G.mod = null;
+  const at = GOLD.indexOf("return typeof rsmDesk==='function'?rsmDesk(n,v,now):v;"); assert.ok(at > 0 && at < GOLD.indexOf('const SI_KEEP=')); assert.ok(!/syncInbox=/.test(part));
 });
 
 test('a line with credits says how many', () => {

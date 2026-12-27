@@ -40,14 +40,16 @@ function rshRc(n,b){const k=n&&n.sx?rshTrack(n):-1;if(k<0)return 0;let o=0;for(c
 /* edicts that come with a page kept on the server: known to the game from then on, outside every draw and count, like the
    Letters from the Laboratory (rsl). desk(n, now) of the page says which are due: [{id, at}] */
 function rsmIssue(d){const is=Object.assign({c:'tech'},d,{fo:1,rsx:1,rsl:1,no:0,nbx:false});ISSUE_BY_ID[is.id]=is;return is;}
-syncInbox=(f=>function(n,now){
-  const m=f.apply(this,arguments),p=rsmMod();if(!p||!p.desk)return m;
+/* m: the desk caught up for the record n, or n itself. Asked by a syncInbox wrapper of js/1160-gold-rush.js, so that the desk's memo
+   wraps it (nation-speed.test.mjs) and it is asked again only when something moved, or the minute */
+function rsmDesk(n,m,now){
+  const p=rsmMod();if(!p||!p.desk)return m;
   try{
     if(!islMine(m)||!Array.isArray(m.inbox))return m;
     const add=(p.desk(m,now||Date.now())||[]).filter(x=>x&&ISSUE_BY_ID[x.id]&&!m.inbox.some(y=>y.id===x.id)).slice(0,Math.max(0,EDICT_KEEP-deskN(m.inbox)));
     if(!add.length)return m;const o=m===n?clone(m):m;o.inbox=o.inbox.concat(add.map(x=>({id:x.id,at:x.at||Date.now()})));return o;
   }catch(e){if(!RSM.bad++)console.warn('server page',e);return m;}
-})(syncInbox);
+}
 /* an answer that brings Research Credits says so (rsm: how many; the server gives them, functions/server-steps.js 'note') */
 gmbOdds=(f=>function(o,n,x){const h=f.apply(this,arguments);return o&&o.rsm>0?h+`<p class="opt-isl"><b>${fmt0(o.rsm)} Research Credits</b> for the laboratory.</p>`:h;})(gmbOdds);
 
