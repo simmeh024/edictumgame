@@ -1047,10 +1047,14 @@ const GV_BRIEF=[
    room, so a large nation with a small warehouse can still pay. */
 const BF_FLOOR=0.5,BF_MIN=4,BF_LUMP=0.3,BF_DAYS=4,BF_KEEP=8;
 let bfOff=0,bfIn=0;
+/* the record the economy knows this nation by. An answer, a gift or a find is worked out on a copy of the player's nation
+   before it is saved, and the economy finds a nation by its record: a copy had no income there and the smallest size, so
+   an edict that promised 1,441 timber paid 6 (27 December 2026). A copy of the player's own nation counts as the nation. */
+function econSelf(n){try{return n&&n!==S.nation&&b1Mine(n)&&!economy().byDoc.has(n)?S.nation:n;}catch(e){return n;}}
 function bfBase(n,r,lump){
   let net=0,z=CORE_HEXES;
   bfOff++;try{net=num0(stockRates(n)[r]);}catch(e){}finally{bfOff--;}
-  try{const E=economy(),i=E.byDoc.get(n);if(i!==undefined)z=econSize(E.T.list[i]);}catch(e){}
+  try{const E=economy(),i=E.byDoc.get(econSelf(n));if(i!==undefined)z=econSize(E.T.list[i]);}catch(e){}
   const b=Math.max(net,BF_FLOOR*z*DEMAND[r],BF_MIN);
   return lump?Math.min(b,BF_LUMP*stockCap(n)):b;
 }

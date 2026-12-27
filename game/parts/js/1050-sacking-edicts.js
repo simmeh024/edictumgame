@@ -1681,6 +1681,9 @@ function skFkSafe(l){try{return skFkBank(l);}catch(e){return null;}}
 const STOCK_ADDS=[];
 stockRates=(f=>function(n){const o=f.apply(this,arguments);if(!STOCK_ADDS.length||!o)return o;
   for(const g of STOCK_ADDS){try{const d=g(n);if(d)for(const r in d)if(r in o)o[r]=Math.max(0,o[r]+d[r]);}catch(e){}}return o;})(stockRates);
+/* a copy of the player's own nation earns what the nation does (econSelf, beside bfBase), so what the stockpile made
+   since the last save is counted on the copy an answer or a gift is worked out on */
+stockRates=(f=>function(n){return f.call(this,econSelf(n));})(stockRates);
 /* the cabinet briefings’ income changes (bfWrapRates, bfWrapNow, beside GV_BRIEF), laid over every other rule for the
    stockpile’s day and last of all: the state’s share, the colonies and tribute set the rate first, so a briefing’s rise or
    cut always shows, also for a nation whose income stands at the state’s share */
