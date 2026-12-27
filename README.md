@@ -20,6 +20,7 @@ or an email address if they like), and **Firestore** holds the shared world.
 | `src/shim.js`, `src/shim.css` | The Firebase layer behind `window.claude.use('db' / 'user')`: documents, queries, counts, batched nation saves and board posts (see Data). Also the account control. |
 | `src/favicon.svg`, `src/og.png`, `src/apple-touch-icon.png` | The seal icon and the picture shown when a link is shared (`src/og.html` is its source; `tools/make-images.mjs` redraws the PNGs). |
 | `build.py` | Builds `public/`: a small page, `/assets/game.<hash>.js` (and `/assets/game-test.<hash>.js`, the same with the browser tests' windows in it, which no player downloads), independently cached story text in `/assets/content.<hash>.js`, every region's map baked by the game's own generators in a file of its own, `/assets/maps-<region>.<hash>.js`, with its biomes and iron deposits (`scripts/bake-maps.mjs`, checked hex for hex against them; a page loads only its own region's), the Firebase SDK bundled in `/assets/firebase.<hash>.js`, styles in `/assets/app.<hash>.css`, and fonts in `/assets/fonts/`. Their names change with their content, so code-only updates reuse the story download. `--no-minify` keeps an unsplit game for debugging. |
+| `scripts/first-styles.mjs` | Picks the rules of the stylesheet that the front page and the loading screen use, which `build.py` writes into the page, so both are painted before `app.css` is in (docs/load-speed.md, "The first page carries its own styles"). |
 | `scripts/split-content.mjs` | Uses the pinned Acorn parser to extract literal text from story and region catalogs. Predicate functions keep their original lexical scope; no `eval()` or source-regex rewriting is used. |
 | `AGENTS.md`, `CLAUDE.md` | Notes for coding agents: deploying (the release train and how to deploy at once when asked), editing the game's parts, merging. `CLAUDE.md` imports `AGENTS.md`. |
 | `firestore.rules`, `firestore.indexes.json` | Who may read and write what. |
@@ -697,10 +698,12 @@ gives way to the form. `build.py` writes the page's heading, lede and features (
 game's script downloads; a returning player (a nation saved in the browser, which `src/stub.js`
 checks) gets a loading screen, painted before the game's script runs. The saved theme is
 applied in the page head, preventing a light/dark flash. Slow or failed downloads retain visible
-feedback. Until the first paint only the page and its stylesheet download: the Firebase SDK waits for
-the first frame like the game's scripts (and runs first of them, so it compiles while the game is still
+feedback. Until the first paint only the page downloads, and it carries the few styles it uses itself
+(`scripts/first-styles.mjs`): the whole stylesheet waits for the first frame, then the Firebase SDK and the
+game's scripts (the SDK runs first of them, so it compiles while the game is still
 downloading), and the first screen's two fonts are preloaded only when the browser does not reckon the
-connection slow (2G, 3G or Data Saver). On a 3G line that brings the first paint from about 7 s to under 3. `npm run test:startup` checks
+connection slow (2G, 3G or Data Saver). See docs/load-speed.md for the figures. `npm run test:startup` checks that the
+page looks the same before the whole stylesheet is in as after, and
 the real browser cache across a simulated code update, saved themes, phones and failure handling.
 
 **Sign-in.** A new visitor is signed in as an anonymous guest straight away and can play at once.
