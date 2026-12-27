@@ -31,6 +31,8 @@
     <fieldset class="frt-set"><legend>Research era</legend><div class="row"><select class="input" id="frt-era" aria-label="Research era">${eras}</select>
       <button type="button" class="btn small" data-act="frt-era" data-id="${esc(t.uid)}"${dis}>Set the research era</button></div>
       <p class="hint">Every technology of the eras before it, and the institution’s level they allow. Research is never taken away: to go back, reset the nation. It waits until the nation has founded its National Laboratory.</p></fieldset>
+    <fieldset class="frt-set"><legend>Finish everything</legend><div class="row"><button type="button" class="btn small" data-act="frt-all" data-id="${esc(t.uid)}"${dis}>Finish everything</button></div>
+      <p class="hint">Every technology researched, and what is under way on the server finished. Only for an admin’s own test nation. Press it again to finish what was started since.</p></fieldset>
     <fieldset class="frt-set"><legend>Reset</legend><div class="row">${reset}</div><p class="hint">Dissolves the test nation and founds it again at once from the same particulars, as Settings › Dissolve nation does in the Reach. An open game does it at once; a closed one when the tester next opens it.</p></fieldset>
     ${FRT.msg ? `<p class="${FRT.err ? 'err' : 'hint'}" role="${FRT.err ? 'alert' : 'status'}" id="frt-msg">${esc(FRT.msg)}</p>` : ''}
     <p class="hint">Each tool is written to the audit log. A grant reaches the game the next time it is open, and is applied once.</p></div>`;
@@ -70,6 +72,7 @@
     }
     if (a === 'frt-gold') { const k = int('frt-gold'); if (!k) { FRT.msg = 'Write how many gold bars.'; FRT.err = true; render(); return; } send(uid, { kind: 'gold', n: k }, `${k} gold ${k === 1 ? 'bar' : 'bars'} granted`); return; }
     if (a === 'frt-era') { const e2 = parseInt(FRT.vals['frt-era'] || '2', 10) || 2; send(uid, { kind: 'era', e: e2 }, `Research era ${e2} (${RS_ERAS[e2 - 1][0]}) granted`); return; }
+    if (a === 'frt-all') { send(uid, { kind: 'all' }, 'Everything finished'); return; }
     if (a === 'frt-reset') { send(uid, { kind: 'reset' }, 'A reset sent'); return; }
     if (a === 'frt-units') {
       const u = {}; for (const [m] of UNITS) { const v = int('frt-u-' + m); if (v) u[m] = v; }

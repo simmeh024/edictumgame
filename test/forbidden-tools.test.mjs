@@ -76,7 +76,7 @@ before(async () => {
 });
 
 test('the tools: what each takes, and what a research era gives', () => {
-  assert.deepEqual(Object.keys(T.FR_TOOLS).sort(), ['era', 'gold', 'mat', 'reset', 'units']);
+  assert.deepEqual(Object.keys(T.FR_TOOLS).sort(), ['all', 'era', 'gold', 'mat', 'reset', 'units']);
   /* tier I units (#800): the blueprints' models only, each up to FR_UNIT_MAX */
   assert.deepEqual(T.FR_UNIT_MODELS, ['boltRifle', 'landship']);
   assert.deepEqual(T.FR_TOOLS.units.take({ u: { boltRifle: 120, landship: 0, fieldGun: 9 } }), { u: { boltRifle: 120 } });
@@ -95,6 +95,9 @@ test('the tools: what each takes, and what a research era gives', () => {
   assert.deepEqual([2, 3, 4, 5, 6].map(e => T.frEraBits(e).l), [1, 2, 3, 4, 6]);
   /* only era grants given after the nation's founding count */
   assert.equal(T.frGiven([], 10), null);
+  /* everything: one past the last era, and an era grant itself never reaches that far */
+  assert.deepEqual(T.FR_TOOLS.all.take({ e: 2 }), { e: 7 }); const every = T.frGiven([{ k: 'all', e: 7, t: 20 }], 10); assert.deepEqual([count(every.bits), every.l], [R.RS_N, R.rsLevelMax(every.bits)]);
+  for (const x of [{ k: 'era', e: 7 }, { k: 'all', e: 6 }, { k: 'all' }]) assert.equal(T.frGiven([{ ...x, t: 20 }], 10), null, JSON.stringify(x));
   assert.equal(T.frGiven([{ k: 'era', e: 4, t: 5 }, { k: 'gold', k2: 1, t: 50 }], 10), null);
   const g = T.frGiven([{ k: 'era', e: 3, t: 20 }, { k: 'era', e: 5, t: 5 }, { k: 'era', e: 9, t: 30 }], 10);
   assert.equal(count(g.bits), 240); assert.equal(g.l, 2);
@@ -232,4 +235,17 @@ test('the save permit: an era granted is kept, and taken back without the grant'
   await save(B, 'Ungranted', e3);
   assert.equal(await savedK(A), 240, 'kept with the grant, all six tracks');
   assert.equal(await savedK(B), 0, 'taken back without it');
+});
+
+test('everything, for an admin’s own test nation alone: the credits once, and what is under way at its end', async () => {
+  const admin = await user({ admin: true }), mine = await testOf(admin), holder = await user(), theirs = await testOf(holder), now = Date.now(), founded = now - 9 * HOUR;
+  for (const [u, name] of [[mine, 'Owngrid'], [theirs, 'Othergrid']]) await reach.doc('nations/' + u.uid).set({ j: JSON.stringify({ name, founded, reg: 'forbidden' }), name, reg: 'forbidden' });
+  const ask = uid => frAdmin(admin.uid, { op: 'frTool', uid, kind: 'all' }), at = async () => (await reach.doc('srvPgOf/' + mine.uid).get()).data();
+  const f0 = await snapshot(reach); await refused(ask(theirs.uid), /fr_not_own|own test nation/); assert.deepEqual(changed(f0, await snapshot(reach)), [], 'nothing for a tester');
+  assert.ok((await ask(mine.uid)).ok); let st = await at(); assert.deepEqual([st.f, st.g, st.q], [founded, T.FR_ALL_RC, {}]);
+  assert.deepEqual((({ k, e }) => ({ k, e }))((await reach.doc('frGrant/' + mine.uid).get()).get('g').at(-1)), { k: 'all', e: 7 });
+  /* a study and a voyage under way end; what was spent stays spent, and the credits do not come twice */
+  await reach.doc('srvPgOf/' + mine.uid).set({ ...st, sp: 500, q: { a: { id: 'a1', s: now - HOUR, e: now + 60 * HOUR } }, c: { far: { a: now, b: now + 40 * HOUR, got: [], m: 0 } }, z: { b1: [12, 0] } });
+  await ask(mine.uid); st = await at(); assert.ok(st.q.a.e <= Date.now() && st.q.a.s < st.q.a.e && st.c.far.b <= Date.now() && st.c.far.a < st.c.far.b, JSON.stringify(st)); assert.deepEqual([st.g, st.sp, st.z], [T.FR_ALL_RC, 500, { b1: [12, 0] }]);
+  assert.equal((await real.doc('srvPgOf/' + mine.uid).get()).exists, false);
 });

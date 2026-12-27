@@ -1313,6 +1313,9 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
     level those allow (era 3: tiers I–VIII, 240 technologies, level 2). Research is never taken away, so an earlier era
     gives nothing; to go back, reset. It waits until the nation has founded its National Laboratory, and the tester is
     told so.
+  - **Finish everything** (27 December 2026): every technology of the Research Programme, and, for the steps kept on the
+    server (docs/server-pages.md, Steps), `FR_ALL_RC` Research Credits once and whatever is under way at its end. Used
+    again it ends the next studies. For an admin's own test nation alone: those pages open to no other test account.
   - **Reset:** the test nation is dissolved and the Ministry founds it again at once from the same particulars, as
     Settings › Dissolve nation does in the Reach (PR 7).
   - **Units** (19 December 2026, #800): up to 500 each of the tier I models the blueprints have (`FR_UNIT_MODELS`:
@@ -1330,7 +1333,7 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
   and a closed one when it is next opened. A grant given before a reset never reaches the new nation.
 - **The save permit.** The research rules take back technologies nobody paid for, so a research era would not
   survive a save. For a test account whose research has changed, the permit reads its grants (one read, in the Reach
-  only) and lets in exactly what its era grants give (`frGiven`, `rsSettle`'s `given`): those technologies count as
+  only) and lets in exactly what its era grants, or *Finish everything*, give (`frGiven`, `rsSettle`'s `given`): those technologies count as
   held, and the institution may jump to their level. Anything beyond them is still taken back.
 - **Checks.** Every tool is refused unless its target is a Forbidden Reach test account (`frOf/{uid}` in `(default)`)
   with a nation in the Reach, so a real account and a real region are never touched. The portal's way in is an
