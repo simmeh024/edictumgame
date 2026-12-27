@@ -37,6 +37,7 @@
                              before the offer ends (the catalogue's founderGift; shop-core.js, FOUNDER_GIFT)
      xgift {p, email?}     the Christmas present of 2026: every nation chooses one pack on sale, once, free (shop-core.js,
                              XMAS_GIFT); a guest gives an email address, as when buying
+     spick {p: [pack, …]}  the packs that come with the Signature Set, chosen by the nation that holds it
      closing               cancels the caller's subscriptions before the account is deleted
      seen {what, p?}       the shop's funnel (shop idea 22): the player opened the Shop (view), a product's drawer (drawer,
                              p) or a pack from another nation's page (spot, p); counted once a day each, no answer needed
@@ -50,7 +51,9 @@
                             (tools/admin/set-paddle.mjs). Nobody reads it but this code.
      shop/{uid}             what the player owns, which only they read: {owns: {founder?, idpack?}, vip?: {until,
                             from, runs, per, status, cancelAt, renews, n, m, f, pauseAt?, resumeAt?}, picks: {periodStart: id},
-                            cases?: {'YYYY-MM': [answers]}, seal?, sv, adbox?, fg?, xg?, ag?, agl?, pend, notes, reg}
+                            cases?: {'YYYY-MM': [answers]}, seal?, sv, adbox?, fg?, xg?, ag?, agl?, set?, pass?, passb?, prc?, cr?, pend, notes, reg}
+                            (set {n, p}: how many packs the Signature Set brings, and the ones chosen; pass {season: when
+                            paid}: Par Pari Season Passes, passb: the ranks whose Club reward was open before each)
                             (seal: the player's own choice, '' for none, absent until chosen; sv: SEAL_V when worked out)
                             (fg: the pack chosen as the founders' thank-you gift, whether or not it counts now; xg: the pack
                             chosen as the Christmas present; ag {p: when}:
@@ -87,6 +90,7 @@
                             admin portal's Shop statistics
      shopXGift/{uid}        {p, at, reg, own: [what it owned before], vip?: 1 for a Club member, g?: 1 for a guest}: the pack
                             chosen as the Christmas present (step xgift), counted in the admin portal's Shop statistics
+     shopSet/{uid}          {p: {pack: when}, reg}: the packs chosen with the Signature Set (step spick)
      shopGrant/{uid}        {p: {pack: {at, by, why}}, n: [{p, on, t}]}: packs an admin gave the player for free
                             (functions/admin.js, pack; setGrant below), listed in the admin portal's Shop statistics; n, the
                             last GRANT_NOTES gifts and takings back, which settle copies to shop/{uid}.agl for the letters
@@ -105,8 +109,8 @@ import { fuPath, fuServe } from './flagup.js';
 import { almCalPath, almCalServe } from './almanac.js';
 import { MAIL_IN_PATH, mailInHook } from './mail-in.js';
 import { validEmail } from './mail-core.js';
-import { ppRecord, ppLapisUp, ppRungs, ppClubIds, ppClubOld, ppClubRise } from './parpari-core.js';
-import { CATALOGUE, PRODUCTS, CLUB, GIFTABLE, GRANTABLE, REQUIRED, FOUNDER_CUTOFF, FOUNDER_DAYS, RENEWING, FOUNDER_GIFT, XMAS_GIFT, xmasPacks, CLUB_IDS, SEALS, BASKET, BASKET_MAX, BASKETABLE, clubReleased, sealHeld, sealBest, SEAL_V, saleKey, saleDiscount, checkoutDiscount, verifySignature, txFacts, txUnits, subFacts, adjFacts, refundState, entitlement, pickPeriod, addMonths, CASES, caseOpens, caseCloses, caseAnswers, caseDone, PERKS } from './shop-core.js';
+import { ppRecord, ppLapisUp, ppRungs, ppClubIds, ppClubOld, ppClubRise, ppSeasonEnd } from './parpari-core.js';
+import { CATALOGUE, PRODUCTS, CLUB, GIFTABLE, GRANTABLE, REQUIRED, FOUNDER_CUTOFF, FOUNDER_DAYS, RENEWING, FOUNDER_GIFT, XMAS_GIFT, xmasPacks, CLUB_IDS, SEALS, BASKET, BASKET_MAX, BASKETABLE, clubReleased, sealHeld, sealBest, SEAL_V, saleKey, saleDiscount, checkoutDiscount, verifySignature, txFacts, txUnits, subFacts, adjFacts, refundState, entitlement, pickPeriod, addMonths, CASES, caseOpens, caseCloses, caseAnswers, caseDone, PERKS, SET, setPicks, setPacks, PASS, passSeasons, passNext, passFrom, clubRuns } from './shop-core.js';
 /* the version of what each product grants (the catalogue's grantsV): an account settled under an older one is settled again */
 const P0until = p => { const u = CATALOGUE.products[p] && CATALOGUE.products[p].until; const t = u ? Date.parse(u) : NaN; return isFinite(t) ? t : 0; };
 /* a product sold from a day on (the catalogue's from, as the Winter Pack from 1 December): no checkout opens before it */
@@ -118,6 +122,8 @@ const grantNotes = v => (Array.isArray(v) ? v : []).filter(x => x && GRANTABLE.i
 const GRANTS_V = Math.max(1, ...Object.values(CATALOGUE.products).map(p => p.grantsV || 1));
 /* a product another one the account owns already includes (the Founder's Package includes the Card Pack) */
 const includedIn = (product, owns) => Object.entries(CATALOGUE.products).some(([k, p]) => owns[k] && Array.isArray(p.includes) && p.includes.includes(product));
+/* the owned product that brings another with it, by name */
+const includerOf = (product, owns) => { const k = Object.keys(CATALOGUE.products).find(k => owns[k] && (CATALOGUE.products[k].includes || []).includes(product)); return k ? CATALOGUE.products[k].name : 'pack'; };
 
 const EMULATOR = process.env.FUNCTIONS_EMULATOR === 'true';
 const LIVE_API = 'https://api.paddle.com', SANDBOX_API = 'https://sandbox-api.paddle.com';
@@ -186,7 +192,9 @@ async function ingestTx(cfg, d) {
   if (!uid && isId(f.sub, 'sub')) uid = (await db.doc('shopSubs/' + f.sub).get()).get('uid') || '';
   if (!uid && prev.exists) uid = prev.get('uid') || '';
   await prev.ref.set({ uid, payer: payer || uid, gift, product: f.product, products: f.products, ok: f.ok, ck: ck.exists, created: ck.exists ? ck.get('at') : 0, paid: f.paid, period: f.period,
-    sub: f.sub, ctm: f.ctm, origin: f.origin, cur: f.cur, total: f.total, price: f.price, status: 'completed', env: cfg.env, ...(f.items ? { items: f.items } : {}) }, { merge: true });
+    sub: f.sub, ctm: f.ctm, origin: f.origin, cur: f.cur, total: f.total, price: f.price, status: 'completed', env: cfg.env, ...(f.items ? { items: f.items } : {}),
+    /* a Season Pass: the season its checkout was opened for */
+    ...(ck.exists && Number.isInteger(ck.get('season')) ? { season: ck.get('season') } : {}) }, { merge: true });
   if (uid && !(ck.exists && ck.get('guest'))) await bindCustomer(payer || uid, f.ctm);
   if (uid && ck.exists && isId(f.sub, 'sub')) await db.doc('shopSubs/' + f.sub).set({ uid, firstTxn: f.id }, { merge: true });
   /* a one-off purchase this server never opened (Paddle's checkout opened by hand with the price): nobody to deliver to */
@@ -259,7 +267,7 @@ async function settle(cfg, uid) {
     for (let i = 0; i < ids.length; i += 30) adjs.push(...(await tx.get(db.collection('shopAdj').where('txn', 'in', ids.slice(i, i + 30)))).docs.map(s => s.data()));
     const txs = [...txDocs.values()].map(s => ({ ...s.data(), id: s.id }));
     const subMap = Object.fromEntries(subs.map(s => [s.id, s.data()]));
-    const [compDoc, shop, nation, prizeDoc, fgDoc, xgDoc, grantDoc, fdSwitch, ladder] = await tx.getAll(db.doc('shopComp/' + uid), shopRef, db.doc('nations/' + uid), db.doc('shopPrize/' + uid), db.doc('shopFGift/' + uid), db.doc('shopXGift/' + uid), db.doc('shopGrant/' + uid), db.doc('shopMeta/fdays'), db.doc('ppLadder/' + uid)), now0 = clock(cfg);
+    const [compDoc, shop, nation, prizeDoc, fgDoc, xgDoc, grantDoc, fdSwitch, ladder, setDoc] = await tx.getAll(db.doc('shopComp/' + uid), shopRef, db.doc('nations/' + uid), db.doc('shopPrize/' + uid), db.doc('shopFGift/' + uid), db.doc('shopXGift/' + uid), db.doc('shopGrant/' + uid), db.doc('shopMeta/fdays'), db.doc('ppLadder/' + uid), db.doc('shopSet/' + uid)), now0 = clock(cfg);
     /* the founder's number: given once from a counter (shopMeta/founders), so two numbers are never the same, and kept for
        good (a refund leaves a gap; a number never moves). The first time it is used, everyone who had paid for the package
        before numbers existed is numbered at once, in the order they paid (shopFounderNo/<uid> holds each number). */
@@ -292,7 +300,8 @@ async function settle(cfg, uid) {
     const fgift = fgDoc.exists ? { p: fgDoc.get('p'), at: Number(fgDoc.get('at')) || 0 } : null;
     const xgift = xgDoc.exists ? { p: xgDoc.get('p'), at: Number(xgDoc.get('at')) || 0 } : null;
     const grants = grantDoc.exists ? Object.fromEntries(Object.entries(grantDoc.get('p') || {}).map(([p, g]) => [p, Number(g && g.at) || 0])) : {};
-    const now = clock(cfg), picks = shop.get('picks') || {}, cases = shop.get('cases') || {}, facts = { txs, adjs, subs: subMap, picks, cases, now, comp, prizes, shortPrizes, weekPrizes, fgift, xgift, grants };
+    const set = setDoc.exists ? setDoc.get('p') || {} : {};
+    const now = clock(cfg), picks = shop.get('picks') || {}, cases = shop.get('cases') || {}, facts = { txs, adjs, subs: subMap, picks, cases, now, comp, prizes, shortPrizes, weekPrizes, fgift, xgift, set, grants };
     /* One Month at the Chancery: the Founder's Package's thirty days, given once per founder (shopPrize fd: when; fdr: 1 for
        a founder who bought before they were part of it) once an admin has switched them on (shopMeta/fdays on, Admin ›
        Shop: functions/admin.js founderDays, with its dry run). Kept by the key, so a webhook retried or a settle run twice
@@ -308,7 +317,7 @@ async function settle(cfg, uid) {
     const from = [...new Set(e.gifts.map(g => g.from))], names = from.length ? Object.fromEntries((await tx.getAll(...from.map(u => db.doc('nations/' + u)))).map(s => [s.id, String(s.get('name') || '').slice(0, 60)])) : {};
     const reg = (nation.exists && nation.get('reg')) || shop.get('reg') || '';
     /* a checkout opened in the last two hours and not yet paid: "awaiting confirmation" on every device */
-    const pend = Object.fromEntries(Object.entries(shop.get('pend') || {}).filter(([p, t]) => now - t < 2 * 3600000 && !(CLUB.includes(p) ? e.vip && e.vip.until > now : e.owns[p])));
+    const pend = Object.fromEntries(Object.entries(shop.get('pend') || {}).filter(([p, t]) => now - t < 2 * 3600000 && !(CLUB.includes(p) ? e.vip && e.vip.until > now : passKey(p) ? e.pass[passKey(p)] : e.owns[p])));
     const doc = { v: 1, owns: e.owns, picks, pend, notes: e.notes.slice(-10), reg, at: now, gv: GRANTS_V };
     /* Chancery Cases decided (step case): kept like the picks */
     if (cases && typeof cases === 'object' && Object.keys(cases).length) doc.cases = cases;
@@ -316,9 +325,17 @@ async function settle(cfg, uid) {
        only grow, a season at a time (joining opens every rank already reached), and cr when the account was a member who
        opens them. Their pieces are in the finery like a pack's */
     const rank = ladder.exists ? ppRecord(ppLapisUp(ladder.data())) : null, had = ppRungs(shop.get('prc'));
-    const prc = ppClubRise(rank ? rank.rr : [], had.map((v, i) => Math.max(v, rank ? rank.rc[i] : 0)), e.cr, now), worn = [...new Set([...e.cosmetics, ...ppClubIds(prc)])];
+    /* a Season Pass opens them for its own season (pass {season: when paid}). passb: how many ranks were open before each
+       pass; when a pass's money goes back, that season's rewards return to it, unless the Club opens them itself */
+    const passb = { ...(shop.get('passb') || {}) }, back = Object.keys(passb).filter(k => !e.pass[k]).map(Number);
+    for (const k of Object.keys(e.pass)) if (!Number.isInteger(passb[k])) passb[k] = Math.max(had[k], rank ? rank.rc[k] : 0);
+    const prc = ppClubRise(rank ? rank.rr : [], had.map((v, i) => back.includes(i) ? Math.min(v, passb[i]) : Math.max(v, rank ? rank.rc[i] : 0)), clubRuns(e.cr, e.pass), now), worn = [...new Set([...e.cosmetics, ...ppClubIds(prc)])];
     if (prc.some(Boolean)) doc.prc = prc;
     if (e.vip) doc.cr = e.cr.slice(-6);
+    for (const k of back) delete passb[k];
+    if (Object.keys(e.pass).length) { doc.pass = e.pass; doc.passb = passb; }
+    /* the Signature Set: how many packs it brings (n) and the ones chosen (p) */
+    if (e.set) doc.set = e.set;
     if (fno) doc.fno = fno;
     if (fgift && FOUNDER_GIFT.packs.includes(fgift.p)) doc.fg = fgift.p;
     if (xgift && GRANTABLE.includes(xgift.p)) doc.xg = xgift.p;
@@ -385,11 +402,11 @@ async function settle(cfg, uid) {
   return e;
 }
 
-/* Is a rank's Club reward still closed that this member has reached (settle opens it)? */
+/* Is a rank's Club reward still closed that this member, or holder of the season's pass, has reached (settle opens it)? */
 async function clubBehind(db, uid, shop, now) {
-  if (!Array.isArray(shop.get('cr'))) return true;
+  if (shop.get('vip') && !Array.isArray(shop.get('cr'))) return true;
   const s = await db.doc('ppLadder/' + uid).get(), had = ppRungs(shop.get('prc'));
-  return s.exists && ppClubRise(ppRecord(ppLapisUp(s.data())).rr, had, shop.get('cr'), now).some((v, i) => v !== had[i]);
+  return s.exists && ppClubRise(ppRecord(ppLapisUp(s.data())).rr, had, clubRuns(shop.get('cr'), shop.get('pass')), now).some((v, i) => v !== had[i]);
 }
 
 /* ───────── the player's requests ───────── */
@@ -422,6 +439,7 @@ async function giftCheck(uid, to, product, now) {
   const founded = Number(rec.founded) || 0;
   if (!founded || now - founded < 7 * DAY) refuse('gift_new', 'Gifts go to nations founded at least a week ago.');
   if (CATALOGUE.products[product].kind === 'once' && ((shop.get('owns') || {})[product] || includedIn(product, shop.get('owns') || {}))) refuse('gift_owned', 'That nation already owns it.');
+  if (product === SET) { const o = shop.get('owns') || {}; if (setPacks(now).filter(p => !o[p] && !includedIn(p, o)).length < setPicks({ ...o, [SET]: 1 })) refuse('gift_owned', 'That nation already has nearly every pack in the Shop, so there are too few left to choose with it.'); }
   if (CATALOGUE.products[product].kind === 'giftmonth' && liveSub(shop.get('vip'))) refuse('gift_member', 'That nation already pays for The Chancery Club, so a gifted month would add nothing yet.');
 }
 
@@ -449,6 +467,23 @@ function guestMail(who, d) {
 }
 const keepMail = (uid, e, now) => e ? getFirestore().doc('shopMail/' + uid).set({ e, at: now }) : null;
 
+/* the Par Pari Season Pass: a season's name; the product a "checkout was opened" key names (pppass1) as its season, or 0; the
+   Club opens this season's rewards already, and will to its end; and why a season's pass cannot be bought now */
+const seasonName = k => 'Season ' + (['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][k] || k);
+const dayName = t => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+const passKey = p => PASS && p.startsWith(PASS) ? Number(p.slice(PASS.length)) || 0 : 0;
+function passCovered(shop, k, now) {
+  const vip = shop.get('vip'), end = ppSeasonEnd(k) - 1, cr = Array.isArray(shop.get('cr')) ? shop.get('cr') : [];
+  return cr.some(r => r.s <= end && r.e > end) || !!(vip && vip.renews > 0 && cr.some(r => r.s <= now && now < r.e));
+}
+function passClosed(k, now) {
+  const next = passNext(now), on = passSeasons(now);
+  if (Number.isInteger(k) && k > 0 && now >= ppSeasonEnd(k)) refuse('sale_ended', `${seasonName(k)} is over, so its pass is no longer on sale.`);
+  if (Number.isInteger(k) && k > 0 && k === next) refuse('not_yet', `The pass for ${seasonName(k)} goes on sale on ${dayName(passFrom(k))}.`);
+  if (on.length) throw new HttpsError('invalid-argument', 'Choose which season the pass is for.');
+  refuse('not_yet', next ? `The pass for ${seasonName(next)} goes on sale on ${dayName(passFrom(next))}.` : 'No season’s pass is on sale at the moment.');
+}
+
 async function checkout(cfg, who, d) {
   const db = getFirestore(), uid = who.uid, product = d.product;
   if (!PRODUCTS.includes(product)) throw new HttpsError('invalid-argument', 'Unknown product.');
@@ -456,6 +491,9 @@ async function checkout(cfg, who, d) {
   const P = CATALOGUE.products[product], to = typeof d.to === 'string' ? d.to : '', club = CLUB.includes(product);
   if (P.giftOnly && !to) throw new HttpsError('invalid-argument', 'Choose a nation to give it to.');
   if (to && !GIFTABLE.includes(product)) throw new HttpsError('invalid-argument', 'That cannot be given as a gift.');
+  /* a Season Pass is for one season, while its pass is on sale */
+  const season = product === PASS ? d.season : 0;
+  if (product === PASS && !passSeasons(clock(cfg)).includes(season)) passClosed(season, clock(cfg));
   /* a product sold for a while (the catalogue's until), as the Black Friday Pack: no checkout opens after its end */
   if (product !== 'founder' && P0until(product) && clock(cfg) >= P0until(product)) refuse('sale_ended', `${CATALOGUE.products[product].name} is no longer on sale.`);
   if (P0from(product) && clock(cfg) < P0from(product)) refuse('not_yet', `${CATALOGUE.products[product].name} goes on sale on ${fromDay(product)}.`);
@@ -466,9 +504,15 @@ async function checkout(cfg, who, d) {
   if (to) await giftCheck(uid, to, product, clock(cfg));
   const [shop, acct, open] = await Promise.all([db.doc('shop/' + uid).get(), db.doc('shopAcct/' + uid).get(), db.collection('shopCheckouts').where('uid', '==', uid).get()]);
   const owns = shop.get('owns') || {}, vip = shop.get('vip'), now = clock(cfg), sk = saleKey([product], now), ctm = who.registered ? acct.get('ctm') : '', guest = mail ? { email: mail } : {};
+  /* "a checkout was opened" is kept by product, a pass's by its season too */
+  const pk = season ? product + season : product;
+  if (season && (shop.get('pass') || {})[season]) refuse('owned', `You already hold the pass for ${seasonName(season)}.`);
+  /* a member whose Club opens the season's rewards anyway pays for nothing twice */
+  if (season && passCovered(shop, season, now)) refuse('pass_member', `Your Chancery Club membership already opens the Club’s rewards of ${seasonName(season)}.`);
+  if (product === SET && !to && setPacks(now, p => !!cfg.prices[p]).filter(p => !owns[p] && !includedIn(p, owns)).length < setPicks({ ...owns, [SET]: 1 })) refuse('set_few', 'You already have nearly every pack in the Shop, so there are too few left to choose with it.');
   if (!to) {
     if (!club && owns[product]) refuse('owned', 'You already own this.');
-    if (!club && includedIn(product, owns)) refuse('owned', 'Your Founder’s Package already includes it.');
+    if (!club && includedIn(product, owns)) refuse('owned', `Your ${includerOf(product, owns)} already includes it.`);
     if (club && liveSub(vip)) vip.status === 'past_due'
       ? refuse('vip_past_due', 'Your last membership payment did not go through. Update the payment method under Manage subscription to carry on.')
       : vip.status === 'paused' ? refuse('vip_paused', 'Your membership is paused. Come back from the Shop, under The Chancery Club, rather than joining again.')
@@ -478,11 +522,11 @@ async function checkout(cfg, who, d) {
     if (club && vip && vip.until > now && vip.plan !== 'founder') refuse('vip_paid', 'Your membership is paid until ' + new Date(vip.until).toUTCString() + '. You can join again once it ends.');
   }
   /* the same checkout again (for the same nation), while Paddle still holds it open */
-  const mine = open.docs.filter(s => s.get('product') === product && (s.get('to') || '') === to && s.get('env') === cfg.env && (s.get('sale') || '') === sk && now - s.get('at') < 20 * 3600000).sort((a, b) => b.get('at') - a.get('at'))[0];
+  const mine = open.docs.filter(s => s.get('product') === product && (s.get('to') || '') === to && (Number(s.get('season')) || 0) === season && s.get('env') === cfg.env && (s.get('sale') || '') === sk && now - s.get('at') < 20 * 3600000).sort((a, b) => b.get('at') - a.get('at'))[0];
   if (mine) {
     const t = await asked(() => api(cfg, 'GET', '/transactions/' + mine.id));
     if (t && (t.status === 'draft' || t.status === 'ready')) {
-      if (!to) await db.doc('shop/' + uid).set({ pend: { [product]: now } }, { merge: true });
+      if (!to) await db.doc('shop/' + uid).set({ pend: { [pk]: now } }, { merge: true });
       await keepMail(uid, mail, now);
       const auth = await authToken(cfg, ctm, t);
       return { txn: mine.id, env: cfg.env, token: cfg.token, gift: !!to, ...(auth ? { auth } : {}), ...guest };
@@ -491,15 +535,15 @@ async function checkout(cfg, who, d) {
   }
   await pace(uid, 'n', 0, 12);
   const price = [].concat(cfg.prices[product])[0];
-  const body = { items: [{ price_id: price, quantity: 1 }], custom_data: to ? { uid, product, to } : { uid, product }, collection_mode: 'automatic' };
+  const body = { items: [{ price_id: price, quantity: 1 }], custom_data: to ? { uid, product, to } : season ? { uid, product, season } : { uid, product }, collection_mode: 'automatic' };
   const disc = saleDiscount([product], [price], now);if (disc) body.discount = disc;
   if (isId(ctm, 'ctm')) body.customer_id = ctm;
   const t = await asked(() => api(cfg, 'POST', '/transactions', body));
   if (!t || !isId(t.id, 'txn')) refuse('shop_unavailable', 'The payment service did not answer. Nothing was charged. Try again in a minute.');
-  await db.doc('shopCheckouts/' + t.id).set({ uid, product, at: now, env: cfg.env, price, ...(to ? { to } : {}), ...(disc ? { sale: sk } : {}), ...(mail ? { guest: 1 } : {}) });
+  await db.doc('shopCheckouts/' + t.id).set({ uid, product, at: now, env: cfg.env, price, ...(to ? { to } : {}), ...(season ? { season } : {}), ...(disc ? { sale: sk } : {}), ...(mail ? { guest: 1 } : {}) });
   await keepMail(uid, mail, now);
   /* "a checkout was opened" is for the buyer's own purchases; a gift shows as sent once paid */
-  if (!to) await db.doc('shop/' + uid).set({ pend: { [product]: now } }, { merge: true });
+  if (!to) await db.doc('shop/' + uid).set({ pend: { [pk]: now } }, { merge: true });
   const auth = await authToken(cfg, ctm, t);
   return { txn: t.id, env: cfg.env, token: cfg.token, gift: !!to, ...(auth ? { auth } : {}), ...guest };
 }
@@ -531,7 +575,7 @@ async function basket(cfg, who, d) {
   const owns = shop.get('owns') || {}, ctm = who.registered ? acct.get('ctm') : '', guest = mail ? { email: mail } : {};
   for (const p of products) {
     if (owns[p]) refuse('owned', `You already own the ${name(p)}. Take it out of your basket.`);
-    if (includedIn(p, owns)) refuse('owned', `Your Founder’s Package already includes the ${name(p)}. Take it out of your basket.`);
+    if (includedIn(p, owns)) refuse('owned', `Your ${includerOf(p, owns)} already includes the ${name(p)}. Take it out of your basket.`);
   }
   /* one discount: the sale's or the basket's, whichever takes more off (shop-core.js, checkoutDiscount) */
   const prices = products.map(p => [].concat(cfg.prices[p])[0]), { discount: disc, key: sk } = checkoutDiscount(products, prices, now);
@@ -572,7 +616,7 @@ async function refresh(cfg, uid) {
     for (const s of cks.docs) if (!have.has(s.id) && s.get('env') === cfg.env && now - s.get('at') < 7 * DAY) {
       const t = await api(cfg, 'GET', '/transactions/' + s.id);
       if (t && t.status === 'completed') { const o = await ingestTx(cfg, t); have.add(s.id); if (o && o !== uid) others.add(o); }
-      else if (t && ['paid', 'billed', 'past_due'].includes(t.status)) for (const p of [].concat(s.get('products') || s.get('product'))) taken.add(p);
+      else if (t && ['paid', 'billed', 'past_due'].includes(t.status)) for (const p of [].concat(s.get('products') || s.get('product'))) taken.add(s.get('season') ? p + s.get('season') : p);
     }
     for (const s of subs.docs) {
       const sub = await api(cfg, 'GET', '/subscriptions/' + s.id);
@@ -742,6 +786,27 @@ async function founderGift(cfg, uid, d) {
   return { ok: true, p };
 }
 
+/* the packs that come with the Signature Set: chosen by the nation that holds it, together or one at a time, from the packs
+   on sale it does not own, and owned while the set is (entitlement, set). A choice stands: the same one sent again (its
+   answer was lost on the way) is answered as before. */
+async function setPick(cfg, uid, d) {
+  const now = clock(cfg), want = [...new Set((Array.isArray(d.p) ? d.p : [d.p]).filter(p => typeof p === 'string'))], ok = setPacks(now, p => !!cfg.prices[p]), name = k => (CATALOGUE.products[k] && CATALOGUE.products[k].name) || 'pack';
+  if (!want.length || want.length > 5 || want.some(p => !ok.includes(p))) throw new HttpsError('invalid-argument', 'Choose from the packs on sale.');
+  await pace(uid, 's', 2000);
+  const db = getFirestore(), ref = db.doc('shopSet/' + uid), shopRef = db.doc('shop/' + uid);
+  await db.runTransaction(async tx => {
+    const [g, s] = await tx.getAll(ref, shopRef), owns = (s.exists && s.get('owns')) || {}, had = g.exists ? g.get('p') || {} : {}, set = s.get('set') || { n: setPicks(owns), p: [] };
+    if (!owns[SET]) refuse('set_none', `These packs come with the ${name(SET)}.`);
+    const fresh = want.filter(p => !(had[p] && set.p.includes(p)));
+    for (const p of fresh) if (owns[p] || includedIn(p, owns)) refuse('owned', `You already own the ${name(p)}. Choose another pack.`);
+    const left = Math.max(0, set.n - set.p.length);
+    if (fresh.length > left) refuse('set_full', left ? `You can choose ${left} more.` : `You have chosen all the packs that come with the ${name(SET)}.`);
+    if (fresh.length) tx.set(ref, { p: Object.fromEntries(fresh.map((p, i) => [p, now + i])), reg: s.get('reg') || '' }, { merge: true });
+  });
+  const e = await settle(cfg, uid);
+  return { ok: true, set: e.set || null };
+}
+
 /* the Christmas present: one pack on sale, chosen once by any nation, a guest's too, while it is offered. The same choice
    sent again (its answer was lost on the way) is answered as before; another one is refused. */
 async function xmasGift(cfg, who, d) {
@@ -812,7 +877,7 @@ async function purchases(cfg, uid) {
     const d = s.data(), gift = !!d.gift, gave = gift && d.payer === uid && d.uid !== uid, got = gift && d.uid === uid && d.payer !== uid;
     const lines = txUnits(d).filter(u => PRODUCTS.includes(u.p)).map(u => ({ p: u.p, r: refundState(s.id, adjs, u) }));
     const cb = adjs.some(a => a.txn === s.id && a.action === 'chargeback' && a.status !== 'rejected');
-    return { txn: s.id, at: Number(d.paid) || Number(d.created) || 0, lines, sub: typeof d.sub === 'string' && !!d.sub, cb,
+    return { txn: s.id, at: Number(d.paid) || Number(d.created) || 0, lines, ...(Number.isInteger(d.season) ? { season: d.season } : {}), sub: typeof d.sub === 'string' && !!d.sub, cb,
       ...(got ? {} : { cur: String(d.cur || '').slice(0, 3), total: Number(d.total) || 0 }),
       gift: gave ? 'to' : got ? 'from' : '', who: names[side(s)] || '', invoice: !got };
   }).filter(x => x.lines.length).sort((a, b) => b.at - a.at).slice(0, LIST_MAX);
@@ -846,7 +911,7 @@ export async function forgetShop(uid) {
   const db = getFirestore();
   if ((await db.collection('shopSubs').where('uid', '==', uid).get()).docs.some(s => s.get('status') !== 'canceled' && !s.get('closed')))
     { const cfg = await settings(false); if (cfg.on) await closing(cfg, uid); }
-  await Promise.all(['shop/', 'finery/', 'presets/', 'shopComp/', 'shopPrize/', 'shopFGift/', 'shopXGift/', 'shopMail/', 'shopGrant/', 'shopSeen/'].map(c => db.doc(c + uid).delete()));
+  await Promise.all(['shop/', 'finery/', 'presets/', 'shopComp/', 'shopPrize/', 'shopFGift/', 'shopXGift/', 'shopSet/', 'shopMail/', 'shopGrant/', 'shopSeen/'].map(c => db.doc(c + uid).delete()));
   await db.doc('shopPerkUse/' + uid).delete();
   await db.recursiveDelete(db.doc('chron/' + uid));
 }
@@ -1103,7 +1168,7 @@ export async function shopStep(uid, d) {
     const lapis = shop.exists && ppClubOld(shop.get('prc'));
     /* a member with a rank reached whose Club reward is not open yet (ppClubRise): one who was a member before the rewards
        came, or whose last rank-up could not be written */
-    const behind = !!cfg.on && shop.exists && !!shop.get('vip') && !(moved || uncounted || grown || sealOld || lapis) && await clubBehind(db, uid, shop, clock(cfg));
+    const behind = !!cfg.on && shop.exists && !!(shop.get('vip') || shop.get('pass')) && !(moved || uncounted || grown || sealOld || lapis) && await clubBehind(db, uid, shop, clock(cfg));
     if (cfg.on && (moved || uncounted || grown || sealOld || lapis || behind)) await settle(cfg, uid).catch(e => console.error('shop settle', e.message));
     /* the prices on sale now (public: the page asks Paddle what they come to in the player's own currency) */
     const prices = cfg.on ? Object.fromEntries(PRODUCTS.filter(p => cfg.prices[p]).map(p => [p, [].concat(cfg.prices[p])[0]])) : {};
@@ -1125,6 +1190,7 @@ export async function shopStep(uid, d) {
   if (d.step === 'adbox') return adbox(cfg, uid, d);
   if (d.step === 'fgift') return founderGift(cfg, uid, d);
   if (d.step === 'xgift') return xmasGift(cfg, who, d);
+  if (d.step === 'spick') return setPick(cfg, uid, d);
   if (d.step === 'fduse') return founderUse(cfg, uid);
   if (d.step === 'closing') return closing(cfg, uid);
   if (d.step === 'purchases') return purchases(cfg, uid);

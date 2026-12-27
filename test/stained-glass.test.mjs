@@ -34,7 +34,7 @@ test('every piece is registered with its kind and its name, told about on the pa
   const say = cut('const SHP_SAY=', '\n};');
   for (const id of Object.keys(KINDS).filter(id => !['t-semitransparent'].includes(id))) /* an epithet says its own */ assert.ok(new RegExp(`['{,]${id}':['"]`).test(say), `${id}: its line`);
   for (const w of ["if(shopOwns('glasspack'))out.push(...SHOP_IDS.glasspack);", "p==='glasspack'?shopVtWorn(n,c):", "glasspack:'the Stained Glass Pack'", "glasspack:'Stained Glass Pack'"]) assert.ok(src.includes(w), w);
-  assert.match(src, /const SHOP_ORDER=\[[^\]]*'glasspack'/); assert.match(src, /const SHOP_PRODUCTS=\[[^\]]*'banqpack','glasspack'\]/, 'last of the products, so no index moves');
+  assert.match(src, /const SHOP_ORDER=\[[^\]]*'glasspack'/); assert.match(src, /const SHOP_PRODUCTS=\[[^\]]*'banqpack','glasspack','signpack','pppass'\]/, 'a product joins at the end, so no index moves');
   /* a portrait for the banknotes and a second thread are sold for the first time: the Shop's page has a place, a word and a picture for them */
   assert.match(cut('const SHP_OF=', '};'), /cupor:'money'/); assert.match(cut('const SHP_KIND=', '};'), /cupor:'a portrait for your banknotes'/); assert.ok(src.includes("case 'cupor':return cuNoteSVG(") && src.includes("id==='cx-glassthread'?6:4"));
 });

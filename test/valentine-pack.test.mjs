@@ -53,7 +53,7 @@ test('the game sells it only inside its window (shopWin): from 1 to 14 February'
 });
 
 test('its card while on sale or owned, its page, and a line for each piece', () => {
-  assert.match(src, /const SHOP_ORDER=\['founder','valpack',/, 'near the front while its two weeks run');
+  assert.match(src, /const SHOP_ORDER=\['founder','signpack','valpack',/, 'near the front while its two weeks run');
   assert.ok(src.includes("shpPackView('valpack',n,t)"), 'its page is the Shop’s own');
   const say = cut('const SHP_SAY=', '};');
   /* an emblem says it is its charge's twin; an epithet is told by its kind */

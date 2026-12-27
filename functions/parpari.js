@@ -5,6 +5,7 @@ import { PP, PP_PLACE, PP_GROUPS, ppWeek, ppWeekStart, ppSeason, ppSeasonStart, 
   PP_THEME, PP_THEMES, ppCard, ppVal, ppStats, ppNums, PP_FIGS, ppOffer, ppDayTheme, ppCupTheme, ppThemeCards, ppThemeTk, ppThemeIn, ppDayStat, ppStatAdd, ppGroupSeals, ppOff, ppAverage } from './parpari-core.js';
 import { RC_KEEP, rcFlagOf, rcFlagKey, rcFlagPut, rcFlagSeen } from './regionchat.js';
 import { ppNpcStats } from './parpari-npcs.js';
+import { clubRuns } from './shop-core.js';
 import { inFr, perDb } from './db.js';
 import DATA from './civic-data.json' with { type: 'json' };
 
@@ -698,18 +699,19 @@ async function match(db, who, { now, w, p, th = '', foe = '', npc = null, fm = [
 }
 
 /* ── the Club's reward at a rank-up (docs/par-pari.md › Club rewards at every rank-up): a rank reached by a member of
-   The Chancery Club opens its Club reward at once. Done after the match, in a transaction of its own, for a rank-up is rare
+   The Chancery Club, or by one with the season's pass, opens its Club reward at once. Done after the match, in a transaction of its own, for a rank-up is rare
    and the match need not read the Shop: the account's own Shop record says when it was a member (cr, settle in
    functions/shop.js), and the ranks opened go on it (prc), on the ladder record (rc) and into the finery. What fails here is
    put right the next time the game asks for the Shop's status (clubBehind), or its ladder is settled ── */
 const rankUp = (a, b) => b.rr.some((v, i) => v > a.rr[i]);
 async function clubUp(db, uid, now) {
   const shopRef = db.doc('shop/' + uid), member = await shopRef.get();
-  if (!member.exists || !Array.isArray(member.get('cr'))) return null;
+  const runs = d => clubRuns(d.get('cr'), d.get('pass'));
+  if (!member.exists || !runs(member).length) return null;
   return db.runTransaction(async tx => {
     const [shop, s] = await tx.getAll(shopRef, db.doc('ppLadder/' + uid));
     if (!shop.exists || !s.exists) return null;
-    const R = ppRecord(ladderOf(s)), had = ppRungs(shop.get('prc')).map((v, i) => Math.max(v, R.rc[i])), rc = ppClubRise(R.rr, had, shop.get('cr'), now);
+    const R = ppRecord(ladderOf(s)), had = ppRungs(shop.get('prc')).map((v, i) => Math.max(v, R.rc[i])), rc = ppClubRise(R.rr, had, runs(shop), now);
     if (!ppClubOld(shop.get('prc')) && rc.every((v, i) => v === R.rc[i]) && rc.every((v, i) => v === ppRungs(shop.get('prc'))[i])) return rc;
     tx.update(shopRef, { prc: rc });
     tx.update(s.ref, { rc });
