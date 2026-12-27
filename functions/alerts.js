@@ -12,10 +12,12 @@
 //   spike    `spike` times the week's hourly average of nations founded in the last hour, and `spikeMin` or more
 //   buys     every purchase (when on)
 //   watch    a watched player (watch/<uid>) back after an hour away, renamed, moved, reported or gone (when on)
+//   stats    last night's statistics are not on record by 14:00 UTC (functions/stats-gap.js): once a day
 //   bug      a bug ticket the desk's staff marked Urgent that is still open (docs/bug-desk.md, part 3): once a ticket
 // The id of each finding says what it is and when, so a finding is filed once however often the job runs.
 import { nationText } from './nationtext.js';
 import { sweepBans } from './bans.js';
+import { nightAlerts } from './stats-gap.js';
 export const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 export const ALERT_DEFAULTS = { reports: 3, popPct: 50, popMin: 1, errors: 5, errPct: 20, spike: 3, spikeMin: 5, buys: true, watch: true, discord: true };
 export const ALERT_LIMITS = { reports: [1, 100], popPct: [5, 100000], popMin: [0, 1e6], errors: [1, 10000], errPct: [1, 100], spike: [1.5, 100], spikeMin: [1, 100000] };
@@ -123,6 +125,11 @@ export function bugAlerts(tickets, now) {
   return tickets.filter(b => b && b.id && !BUG_DONE.includes(b.st)).map(b => ({ id: `bugurg~${b.id}`, k: 'bug', lvl: 'alert',
     ti: `Urgent bug ticket ${b.id}: ${txt(b.ti, 120) || 'no title'}`, x: [b.own ? 'Owner: ' + txt(b.own, 60) : 'Nobody owns it yet', b.name ? 'from ' + txt(b.name, 60) : ''].filter(Boolean).join(', ') }));
 }
+/* the nightly record, newest first [{d, est}]: is last night's in, and which was the last one counted */
+export function nightOf(days, now) {
+  const real = days.filter(x => x.d && !x.est);
+  return { have: real.some(x => x.d === dayKey(now - DAY)), last: real[0]?.d || '' };
+}
 /* the text of a Discord message for the new alerts (Discord takes 2000 characters at most) */
 const ICON = { alert: '🚨', warn: '⚠️', info: 'ℹ️' };
 export function discordText(alerts, site) {
@@ -141,7 +148,7 @@ export async function runAlerts(db, { now = Date.now(), webhook = '', site = 'ht
   const cfg = alertConfig(cfgS.exists ? cfgS.data() : null), st = stS.exists ? stS.data() : {};
   const since = Math.max(now - 2 * HOUR, num(st.at) ? num(st.at) - 2 * MIN : now - 20 * MIN);
   const count = q => q.count().get().then(s => s.data().count, () => 0);
-  const [reps, changed, health, hour, week, txs, paddle, watch, urgent] = await Promise.all([
+  const [reps, changed, health, hour, week, txs, paddle, watch, urgent, nights] = await Promise.all([
     db.collection('reports').orderBy('t', 'desc').limit(300).get(),
     db.collection('summaries').where('t', '>', since).limit(1000).select('name').get(),
     db.collection('saveHealth').where('t', '>', Timestamp.fromMillis(now - HOUR)).select('uid', 'status', 'error').get(),
@@ -151,6 +158,8 @@ export async function runAlerts(db, { now = Date.now(), webhook = '', site = 'ht
     db.doc('authConfig/paddle').get(),
     db.collection('watch').limit(500).get(),
     db.collection('bugStaff').where('priority', '==', 'Urgent').limit(100).get().catch(() => ({ docs: [] })),
+    /* the last night on record that was counted, not estimated: a day and a mark each */
+    db.collection('statsDays').orderBy('d', 'desc').limit(20).select('d', 'est').get().catch(() => ({ docs: [] })),
   ]);
   /* the Urgent tickets' reports and their owners' nation names */
   const urgentBugs = [];
@@ -189,6 +198,7 @@ export async function runAlerts(db, { now = Date.now(), webhook = '', site = 'ht
       name: sums.get(d.get('uid'))?.name, payerName: sums.get(d.get('payer'))?.name })), cfg),
     ...w.alerts,
     ...bugAlerts(urgentBugs, now),
+    ...nightAlerts(nightOf(nights.docs.map(d => ({ d: String(d.get('d') || ''), est: d.get('est') === true })), now), now),
   ];
   /* file each once: create() refuses an id already filed */
   const filed = [];

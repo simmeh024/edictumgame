@@ -10,8 +10,8 @@ const DAY=86400000;
 function section(store={}){
   const start=source.indexOf('/* ───────── settling first'),end=source.indexOf('/* ───────── seven more buildings',start);
   assert.ok(start>0&&end>start);
-  const sent=[],hooks=[];
-  const ctx=vm.createContext({S:{nation:null},OBS:'',DAY,hmPathOf:()=>'',capHolder:n=>!!n&&(!n.capital||n.capital==='Port Alder'||!!n.capA&&n.capital===n.capA),FD_ID:'fd-settle',FD_KIND:['By the sea','On farmland','In the hills'],COMMIT_HOOKS:hooks,
+  const sent=[],hooks=[],visits=[];
+  const ctx=vm.createContext({S:{nation:null},OBS:'',DAY,hmPathOf:()=>'',hmVisit:k=>visits.push(k),capHolder:n=>!!n&&(!n.capital||n.capital==='Port Alder'||!!n.capA&&n.capital===n.capA),FD_ID:'fd-settle',FD_KIND:['By the sea','On farmland','In the hills'],COMMIT_HOOKS:hooks,
     localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=String(v);}},
     window:{edictumStat:(name,p)=>sent.push([name,p])},document:{addEventListener(){}},
     esc:s=>String(s),cellOf:l=>l?l.c:-1,territory:()=>({}),fdSites:()=>[11,-1,33],landName:c=>'Isle '+c,
@@ -20,7 +20,7 @@ function section(store={}){
     TUT_LISTS:[{k:'welcome',tasks:[{k:'city'},{k:'leader'}]},{k:'charter',tasks:[{k:'charter'},{k:'flag'}]}],tutTasks:L=>L.tasks,tutCur:n=>({k:'welcome'}),tutHid:()=>false,tutPhase:n=>'est',tutPicks:n=>n.capital==='Port Alder'?[{k:'city'}]:[],tutGroup:()=>({core:[]}),tutL:k=>null,
     tutState:(n,L)=>[{k:'city',ok:n.capital!=='Port Alder',lock:''},{k:'leader',ok:true,lock:''}]});
   vm.runInContext(source.slice(start,end)+';this.T={TL:TUT_LISTS,pgEligible:(...a)=>pgEligible(...a),tutRow:(...a)=>tutRow(...a),go:v=>go(v),mapTabs:()=>mapTabs("map"),fdCard,ffbCard:()=>ffbCard(),navBadges:()=>navBadges(),issueView:(...a)=>issueView(...a),nationView:(...a)=>nationView(...a),issuesView:(...a)=>issuesView(...a)};',ctx);
-  return {T:ctx.T,S:ctx.S,sent,hooks,store};
+  return {T:ctx.T,S:ctx.S,sent,hooks,store,visits};
 }
 const nation=o=>({name:'Testoria',capital:'Port Test',founded:1e12,inbox:[],...o});
 
@@ -42,10 +42,11 @@ test('the edict shows the three choices above the speeches',()=>{
 });
 
 test('the funnel sends each step once, with hours only, and only in the first week',()=>{
-  const {sent,hooks}=section(),run=(n,old,now)=>hooks.forEach(h=>h(n,old,now));
+  const {sent,hooks,visits}=section(),run=(n,old,now)=>hooks.forEach(h=>h(n,old,now));
   const t0=1e12,a=nation({loc:null}),b=nation({loc:{c:5}}),c=nation({loc:{c:5},claims:[{c:6}]}),d=nation({loc:{c:5},claims:[{c:6}],cities:[{b:[{k:'farm'}]}]});
   run(a,null,t0);run(a,null,t0+1);run(b,a,t0+3600000);run(c,b,t0+2*3600000);run(d,c,t0+3*3600000);run(d,d,t0+DAY+5);run(d,d,t0+DAY+9);
   assert.deepEqual([...sent.map(x=>x[0])],['nation_founded','capital_settled','first_claim','first_building','returned_next_day']);
+  assert.deepEqual([...new Set(visits)],['found'],'and the first visit ends with it: the page sends it once (src/shim.js edictumVisit)');
   assert.equal(sent[1][1].hours_since_founding,1);assert.deepEqual([...Object.keys(sent[1][1])],["hours_since_founding"]);
   const late=section();late.hooks.forEach(h=>h(b,a,t0+8*DAY));assert.equal(late.sent.length,0);
 });

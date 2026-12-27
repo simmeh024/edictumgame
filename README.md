@@ -1436,14 +1436,41 @@ each time it counts. Only counts leave the server, apart from the nations list, 
 the recruiters, the Activity tab's latest events and style leaders and the Research tab's nation lists, which name
 nations (public in the game).
 
-How many played on a given day cannot be worked out later (a nation keeps only the time of its last save), so
-`.github/workflows/stats.yml` runs `jobs/stats/run.mjs` every night at 00:07 UTC (and 03:53 as a safety net; a
+How many played on a given day can only be estimated later (a nation keeps the time of its last save, and what its
+lists still show), so `.github/workflows/stats.yml` runs `jobs/stats/run.mjs` every night at 00:07 UTC (and 03:53 as a safety net; a
 recorded day is left alone) and keeps the day's headline figures in `statsDays/<date>`, which the page draws
 as *Players active each day*. It uses the same secret and variable as Deploy; the service account also needs
 to list Authentication users, which the **Firebase Admin** role of step 5 includes. The chart starts on the
-first night after the workflow reaches `main`; **Actions** → **Statistics** → **Run workflow** records the
-last 24 hours at once, as that day's point (the night's run then leaves that day alone). The rules refuse
-`statsDays/` to every client.
+first night after the workflow reaches `main`; **Actions** → **Statistics** → **Run workflow** runs it by
+hand. Whatever the hour, a run records the UTC day that ended before it. The rules refuse `statsDays/` to every client.
+
+**A night that was missed** (the job failed unnoticed from 11 to 25 December 2026) is filled in by the next run that
+works, up to twenty days back, from what each nation keeps with its time: rulings, claims, buildings, trades and the
+points of history a game writes while it is open (`functions/stats-gap.js`). Such a night has `est: true` and counts *at
+least* so many; what nobody can know afterwards (`a30`, `act30`, `feat`, `registered`) is left out. The page draws it
+paler and striped and says so, the Overview's lines leave it out, and nothing compares a counted night with it. The page
+says which night was the last one recorded, and when yesterday's is not in by 14:00 UTC the staff alerts file one alert.
+
+Since 27 December 2026 the page also has:
+
+- **The morning summary** (`functions/stats-morning.js`), on top of the Statistics page and the portal's Overview: last
+  night against a normal day, which is the median of up to 14 counted nights of the 28 before. *More* and *fewer* are
+  said only outside the middle half of those nights and by 15% and three or more; with fewer than five nights, no
+  normal day is named.
+- **From visitor to nation** (Players): a new visitor's first visit, step by step (`functions/visits.js`; the page sends
+  the steps through `edictumVisit` in `src/shim.js`). Only a day's totals are kept, in `visitDays/<date>-<0 to 9>`
+  (ten documents a day, picked at random, so that a busy launch does not queue for one), computers and
+  phones apart, filed under the day the visit began: no player ID, and nothing stored in the browser. A new step is a
+  name in `VISIT_STEPS` and a call of `hmVisit(name)` in the game. The privacy notice describes it.
+- **The first day and the first week** (Players; `functions/stats-first.js`): for each thing a nation can do in its first
+  24 hours, how many of those that did it were still played a week after founding, beside those that did not. It reads
+  the first times the lifetime tally keeps (`tlf`), for nations founded between 7 and 60 days ago.
+- **Stocks** (a tab; `functions/stats-stock.js`): how many storehouses are full (95% or more) and nearly empty (under
+  10%), per resource and by the sizes upgrades are priced by, with the nightly figures in `statsDays` as `stk`.
+- **Newer features** (Content; `functions/stats-use.js`): who tried Par Pari, joint ventures, embassies and the rest,
+  did it more than once, used it this week and came back a week later. The last two need to know when a count went up,
+  so the nightly job keeps a ledger in `statsEngage/use` (deflated, written anew each night from the nations there are)
+  and the number of nations a day in `statsDays` as `use`. A new feature is a line in `USE` and its name in `ST_USE`.
 
 The page also has an **Onboarding funnel** (the nations founded in the last eight weeks, a row per founding week,
 the share that has settled, claimed land, started a building, decided an edict, founded a second city, finished
@@ -1470,7 +1497,8 @@ page with a reason, audited, deleted with the account) beside how their nation h
 alerts that `.github/workflows/alerts.yml` files every 15 minutes (`jobs/stats/alerts.mjs`,
 `functions/alerts.js`): a player reported 3 times in a day, a nation growing 50% and a million people in a day,
 save errors for 5 players and a fifth of those playing in an hour, three times the usual foundings in an hour,
-every purchase, and a watched player playing again, renamed, moved, reported or gone. The thresholds are set on
+every purchase, a watched player playing again, renamed, moved, reported or gone, and last night's statistics not
+recorded by 14:00 UTC. The thresholds are set on
 the page (`adminCfg/alerts`). The admin menu shows how many alerts are unseen.
 
 To have new alerts posted to a staff Discord channel as well: in Discord, the channel's **Edit channel** →
