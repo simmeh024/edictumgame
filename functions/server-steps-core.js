@@ -27,6 +27,7 @@
      k    {id: parts done}, n {id: times done}, for the steps with parts or again
      u    {id: when it was last used}, c {hook: the choice made}
      o    when its player first opened the pages
+     a    {id: the answer noted for it}, g the credits those answers gave in all (nrp.zg notes what the record has counted)
      sp   credits spent on all of it. The saved record notes how much of that its research has counted (nrp.zs) */
 const obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const whole = v => Number.isSafeInteger(v) && v >= 0;
@@ -38,6 +39,8 @@ const HOOK = /^[a-z][A-Za-z0-9]{0,15}$/, YEAR = 365 * 86400000;
 export const ST_KINDS = {
   track: v => typeof v === 'string' && /^[tgwxcs]$/.test(v),
   law: v => typeof v === 'string' && /^[A-Za-z][A-Za-z0-9]{1,39}$/.test(v),
+  /* a piece of work of its own, {k: kind, id, t: when}: t is put there by the server */
+  job: v => obj(v) && typeof v.k === 'string' && /^[a-z]{1,3}$/.test(v.k) && typeof v.id === 'string' && v.id.length <= 200 && v.t > 0,
   /* a place on the map, {c: hex, r: region, t: since}: what was asked for is made into one by functions/region-marks.js */
   hex: v => obj(v) && Number.isInteger(v.c) && v.c >= 0 && typeof v.r === 'string'
 };
@@ -60,6 +63,7 @@ export function stRulesErr(r, kinds = Object.keys(ST_KINDS)) {
     if (s.parts !== undefined && !(whole(s.parts) && s.parts >= 2 && s.parts <= 99)) return `Step ${id} has a wrong number of parts.`;
     if (s.add !== undefined && !(whole(s.add) && s.again)) return `Step ${id} grows dearer but is not studied again.`;
     if (s.parts && s.again) return `Step ${id} cannot have parts and be studied again.`;
+    if (s.note !== undefined && !(Array.isArray(s.note) && s.note.length && s.note.length <= 4 && s.note.every(v => whole(v) && v <= 5000))) return `Step ${id} has wrong credits for its answers.`;
     if (s.mark !== undefined && !((s.mark === 1 || s.mark === 'stay') && s.use && s.use.kind === 'hex')) return `Step ${id} has a mark but no place for it.`;
     if (s.fx !== undefined && !(obj(s.fx) && Object.entries(s.fx).every(([h, v]) => HOOK.test(h) && Number.isFinite(v)))) return `Step ${id} has a wrong effect.`;
     if (s.use !== undefined) {
@@ -74,7 +78,7 @@ export const stTrack = (R, id) => Object.keys(R.tracks).find(k => R.tracks[k].in
 
 /* a state read from the store, for the nation founded at f: well formed, or a new one */
 export function stClean(s, f) {
-  const o = { f, d: {}, q: {}, m: {}, k: {}, n: {}, u: {}, c: {}, sp: 0 };
+  const o = { f, d: {}, q: {}, m: {}, k: {}, n: {}, u: {}, c: {}, a: {}, g: 0, sp: 0 };
   if (!obj(s) || !(f > 0) || s.f !== f) return o;
   const each = (v, fn) => { for (const [k, x] of Object.entries(obj(v) ? v : {})) fn(k, x); };
   for (const w of ['d', 'u']) each(s[w], (id, t) => { if (ST_ID.test(id) && t > 0) o[w][id] = t; });
@@ -82,6 +86,8 @@ export function stClean(s, f) {
   each(s.q, (k, e) => { if (/^[a-z]$/.test(k) && obj(e) && ST_ID.test(e.id) && e.s > 0 && e.e >= e.s) o.q[k] = { id: e.id, s: e.s, e: e.e }; });
   each(s.m, (id, a) => { if (ST_ID.test(id) && Array.isArray(a) && a.length === ST_MATS.length && a.every(whole)) o.m[id] = a.slice(); });
   each(s.c, (h, v) => { if (HOOK.test(h) && v !== null && v !== undefined) o.c[h] = v; });
+  each(s.a, (id, v) => { if (ST_ID.test(id) && whole(v)) o.a[id] = v; });
+  o.g = whole(s.g) ? s.g : 0;
   if (s.o > 0) o.o = s.o;
   o.sp = whole(s.sp) ? s.sp : 0;
   return o;
@@ -146,6 +152,18 @@ export function stUse(R, st, id, choice, now, span = ms => ms) {
   st.u[id] = now;
   return '';
 }
+/* what a nation answered to what the finished steps of a track brought, noted once: why not ('open', 'choice', 'same'), or ''
+   and st holds it, with the credits that answer gives (note: one figure an answer). What the track's third finished step
+   brings is noted under its third step, whichever was finished third */
+export function stNote(R, st, id, o) {
+  const s = stTrack(R, id) && R.steps[id];
+  if (!s || !s.note) return 'open';
+  const l = R.tracks[stTrack(R, id)]; if (l.filter(x => st.d[x]).length <= l.indexOf(id)) return 'open';
+  if (st.a[id] !== undefined) return 'same';
+  if (!Number.isInteger(o) || o < 0 || o >= s.note.length) return 'choice';
+  st.a[id] = o; st.g += s.note[o];
+  return '';
+}
 /* when a step may be used again (0: it never was) */
 export const stNext = (R, st, id, span = ms => ms) => st.u[id] ? st.u[id] + span((R.steps[id].use && R.steps[id].use.every) || 0) : 0;
 /* what the saved record carries of it (n.sx), written by the server at every save: the figures of the steps done, added up
@@ -166,5 +184,5 @@ export function stView(R, st, now, span = ms => ms) {
   const open = {}, next = {};
   for (const k of Object.keys(R.tracks)) open[k] = stOpen(R, st, k).map(id => ({ id, ...stPrice(R, st, id), have: st.m[id] || [0, 0, 0] }));
   for (const id of Object.keys(st.u)) if (own(R.steps, id)) next[id] = stNext(R, st, id, span);
-  return { now, o: st.o || 0, d: st.d, q: st.q, k: st.k, n: st.n, c: st.c, next, sp: st.sp, open };
+  return { now, o: st.o || 0, d: st.d, q: st.q, k: st.k, n: st.n, c: st.c, a: st.a, g: st.g, next, sp: st.sp, open };
 }

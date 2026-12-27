@@ -369,7 +369,7 @@ syncInbox=(f=>function(n,now){
 /* answered or vetoed: kept, with its grant once */
 COMMIT_HOOKS.push((n,old,now)=>{
   if(!n||n.npc||!rsOf(n))return [];const out=[];
-  for(const a of (n.answered||[]).filter(a=>a&&/^rsl-/.test(a.id))){n.nrx=rsCleanX(n.nrx)||{h:[]};const lt=n.nrx.lt||(n.nrx.lt={});if(a.id in lt)continue;lt[a.id]=a.o;rsLog(n,'l',a.id,(RS_LETTERS.find(L=>L.id===a.id)||{t:''}).t,a.t||now);}
+  for(const a of (n.answered||[]).filter(a=>a&&/^rsl-/.test(a.id))){n.nrx=rsCleanX(n.nrx)||{h:[]};const lt=n.nrx.lt||(n.nrx.lt={});if(a.id in lt&&!(lt[a.id]<0&&a.o>=0))continue;lt[a.id]=a.o;rsLog(n,'l',a.id,(ISSUE_BY_ID[a.id]||{t:''}).t,a.t||now);}
   return out;
 });
 geoAfter=(f=>function(n,opt,ent,now,prior){

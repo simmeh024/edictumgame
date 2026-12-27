@@ -16,7 +16,7 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { spLive, spReached, spRules } from './server-pages.js';
 import { spWhole } from './server-pages-core.js';
 import { callerMs } from './forbidden.js';
-import { stClean, stDue, stGive, stMark, stNext, stStart, stUse, stView, ST_ID } from './server-steps-core.js';
+import { stClean, stDue, stGive, stMark, stNext, stNote, stStart, stUse, stView, ST_ID } from './server-steps-core.js';
 import { rsClean } from './research-rules.js';
 import { marksMove, marksPlace, marksRead, marksWrite } from './region-marks.js';
 
@@ -33,7 +33,7 @@ export function stCredits(n, st) { const p = rsClean(n && n.nrp); return p ? p.r
 
 /* civic op spDo {k: 'state' | 'seen' (the pages were opened) | 'start' {id} | 'give' {id, m: [goods, timber, iron]} | 'use' {id, c?}} → {v, st, mark, ...}.
    Every answer carries the whole state, so a page never works from an old one */
-const KINDS = ['state', 'seen', 'start', 'give', 'use'];
+const KINDS = ['state', 'seen', 'start', 'give', 'use', 'note'];
 export async function serverStepOp(db, who, auth, d) {
   const k = KINDS.includes(d.k) ? d.k : '', id = typeof d.id === 'string' && ST_ID.test(d.id) ? d.id : '';
   if (!k || (k !== 'state' && k !== 'seen' && !id)) throw new HttpsError('invalid-argument', 'Choose what to do.');
@@ -47,22 +47,30 @@ export async function serverStepOp(db, who, auth, d) {
     if (k === 'seen') st.o = st.o || now;
     else if (k === 'give') { out.took = stGive(R, st, id, d.m); if (!out.took) no('give'); }
     else if (k === 'start') { const why = stStart(R, st, id, stCredits(e.n, st), now, callerMs); if (why) no(why); }
-    else if (k === 'use') { const spot = hexed ? marksPlace(R, st, id, d.c, e.n, who.uid, reg, M, now) : null; if (spot && spot.why) no(spot.why); const why = stUse(R, st, id, spot ? spot.p : d.c, now, callerMs); if (why) no(why, why === 'wait' ? { until: stNext(R, st, id, callerMs) } : {}); }
+    else if (k === 'use') { const work = own(R.steps, id) && R.steps[id].use && R.steps[id].use.kind === 'job', spot = hexed ? marksPlace(R, st, id, d.c, e.n, who.uid, reg, M, now) : work && d.c && typeof d.c === 'object' ? { p: { k: d.c.k, id: d.c.id, t: now } } : null; if (spot && spot.why) no(spot.why); const why = stUse(R, st, id, spot ? spot.p : d.c, now, callerMs); if (why) no(why, why === 'wait' ? { until: stNext(R, st, id, callerMs) } : {}); }
+    else if (k === 'note') { const why = stNote(R, st, id, d.c); if (why && why !== 'same') no(why); }
     if (JSON.stringify(st) !== was) tx.set(ref, { ...st, v: L.v, t: now });
     marksWrite(tx, db, R, L.near, st, { uid: who.uid, name: e.n.name }, M, now);
     return { v: L.v, st: stView(R, st, now, callerMs), mark: stMark(R, st, L.near), ...(done.length ? { done } : {}), ...out };
   });
 }
 
-/* for a save (functions/civic.js settleSave): n.sx as the server has it, and the credits spent on these steps in all, which
-   the record's research must show. Read only for a record with the whole Research Programme, so no other save reads more
+const NONE = Object.freeze({ sp: 0, g: 0 });
+/* for a save (functions/civic.js settleSave): n.sx as the server has it, and the credits these steps cost (sp) and gave (g)
+   in all, which the record's research must show. Read only for a record with the whole Research Programme, so no other save reads more
    than it did; a record without it carries no n.sx */
 export async function stepsSave(read, uid, before, n, now) {
-  if (!spWhole(before)) { delete n.sx; return 0; }
+  if (!spWhole(before)) { delete n.sx; return NONE; }
   const s = await read(ST_OF + '/' + uid), st = s && s.exists ? stClean(s.data(), foundedAt(before)) : null, L = st ? await spRules(now) : null;
-  if (!st || !L) { if (before.sx && st) n.sx = before.sx; else delete n.sx; return st ? st.sp : 0; }
+  if (!st || !L) { if (before.sx && st) n.sx = before.sx; else delete n.sx; return st ? { sp: st.sp, g: st.g } : NONE; }
   stDue(L.rules, st, now);
   const mark = stMark(L.rules, st, L.near);
   if (mark) n.sx = mark; else delete n.sx;
-  return st.sp;
+  return { sp: st.sp, g: st.g };
+}
+/* the mission whose works a step ended sooner, for embassy-rules.js: its host and by how much at the most. From n.sx as
+   stepsSave has just written it */
+export function soonOf(n) {
+  const x = n && n.sx, c = x && x.c && x.c.soon, h = Number(x && x.f && x.f.soon) || 0;
+  return c && c.k === 'em' && h > 0 ? { id: c.id, ms: Math.min(h, 24) * 3600000 } : null;
 }

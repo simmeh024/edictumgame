@@ -24,11 +24,12 @@ const sxW=(n,h)=>n&&n.sx&&n.sx.w&&n.sx.w[h]||{};
 /* the last answer: st as the server told it, at by this device's clock, skew the difference between the two clocks */
 const SXS={st:null,v:0,at:0,skew:0,busy:''};
 const spsNow=()=>Date.now()-SXS.skew;
-/* what an answer changes in the nation, on a copy: the credits the server spent, what was handed in, what the steps give */
+/* what an answer changes in the nation, on a copy: the credits the server spent or gave, what was handed in, what the steps give */
 function spsInto(n,r){
   const p=rsOf(n);let ch=false;
   const due=p?Math.max(0,(+r.st.sp||0)-(p.zs||0)):0;
   if(due>0){rsAccrue(n);p.rs=Math.round((p.rs+due)*100)/100;p.zs=+r.st.sp;ch=true;}
+  const got=p?Math.max(0,(+r.st.g||0)-(p.zg||0)):0;if(got>0){rsAccrue(n);p.re=Math.round((p.re+got)*100)/100;p.zg=+r.st.g;ch=true;}
   if(Array.isArray(r.took)){const now=Date.now(),st=stockNow(n,now);['goods','timber','iron'].forEach((k,i)=>{st[k]=Math.max(0,st[k]-num0(r.took[i]));});n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;ch=true;}
   const x=sxClean(r.mark);if(JSON.stringify(x)!==JSON.stringify(n.sx||null)){if(x)n.sx=x;else delete n.sx;ch=true;}
   return ch;

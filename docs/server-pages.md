@@ -66,7 +66,7 @@ Programme's are. What they are is in the pack's `rules`, checked when a version 
 take are at the top of `functions/server-steps-core.js`: materials handed in first, one that opens alone, one that opens last,
 one built in parts, one studied again and again, one that may be used once in so long with a choice.
 
-- The page asks `civic` op `spDo {k: 'state' | 'seen' | 'start' | 'give' | 'use'}` (`spsDo`,
+- The page asks `civic` op `spDo {k: 'state' | 'seen' | 'start' | 'give' | 'use' | 'note'}` (`spsDo`,
   `game/parts/js/2026-12-27-server-steps.js`), and every answer carries the whole state. Only the server writes it, by its own
   clock, for a nation it would hand the pages to. In the Forbidden Reach the times run four times as fast.
 - **Credits.** A start is held against the research credits of the saved record. The server notes what it spent (`sp`), and
@@ -76,7 +76,24 @@ one built in parts, one studied again and again, one that may be used once in so
   names, and a hook does nothing while no nation has it.
 - **Words that travel.** A pack's `near {hook: {w?, m?}}` is what others may know: `w` goes into the record beside the hook
   (`n.sx.w`, `sxW(n, hook)`), and `m` onto the region's map, once a nation has it (docs/region-marks.md).
+- **Answers.** A step may bring something its nation answers (`note: [credits, …]`, one figure an answer; what a track's
+  third finished step brings is under its third step). The page tells the server the answer once (`k: 'note'`), and the next
+  save has the credits: `nrp.zg` is how much of what was given the record has counted.
 - A save reads one document more, and only for a nation that has the whole Research Programme.
+
+## Hooks
+
+The game looks at a hook in `game/parts/js/2026-12-27-research-hooks.js`, or in the file named beside it. What a hook is for
+stands with the pack, not here:
+
+| Hook | Where it is looked at | Who else counts it |
+|:--|:--|:--|
+| `give`, `giveMax` | Technologies, for the nations beside it | – |
+| `up` | Technologies, by category; whole numbers go down, never up | `rsTechRcUp` (`functions/research-rules.js`), `researchOf` (`jobs/fx/engine.mjs`) |
+| `soon` | Works under way (`rshSoonDo`) | `soonOf` for a mission (`functions/embassy-rules.js`) |
+
+A page may also put edicts of its own on the desk: `issue(…)` makes one known, and the page's `desk(n, now)` says which are
+due. They are answered like the Letters from the Laboratory, and are in no draw and no count.
 
 ## The portal
 
@@ -94,3 +111,4 @@ most any nation can earn. The page says so when the earliest of those is within 
 - `test/server-pages-ops.test.mjs` (`test:server-pages`): all of it against the emulators.
 - `test/server-pages-rules.test.mjs` (`test:rules`): nobody reads or writes the store.
 - `test/server-steps.test.mjs` (`test:fx`) and `test/server-steps-ops.test.mjs` (`test:server-steps`): the steps.
+- `test/research-hooks.test.mjs` (`test:fx`): the hooks above, in the game, on the server and in the currency job.
