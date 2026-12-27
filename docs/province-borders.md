@@ -79,7 +79,8 @@ while there is still room. Nothing for computer nations or with provinces off. I
   of the record, not the history log, so it neither shows to others nor falls out when the log is trimmed. The first
   step a record meets (switching provinces on, or this build's first save) is kept without a word, so nobody gets a
   notice for land they already had.
-- **The hand-moved budget**: a plan may bring a record to at most 400 hand-moved hexes (`PRV_SG_X`). One that would need
+- **The hand-moved budget**: a plan may bring a record to at most 400 hand-moved hexes (`PRV_SG_X`), or, in Add to my map,
+  add at most 400 to those there are (since 27 December 2026, when foundings began to keep borders this way). One that would need
   more is drawn plainer: first without the evening out, then by nearest seat alone. In Add to my map the old hand-moved
   hexes are kept as they were. The record itself keeps up to 1,000 (`PRV_MAXX`, since 25 December 2026; 400 before), so
   after any plan there is room for 600 more by hand.
@@ -90,9 +91,21 @@ while there is still room. Nothing for computer nations or with provinces off. I
 - **Moving a seat moves no border** (VIT-2PIWS, 26 December 2026): the place the seat left stays as an old seat, as a
   merged division's seat does, under the division's own id in `q.m`, and `q.sm` says that the borders are drawn from
   `q.m` alone. Before, every border was drawn again from the seat's new place, so land changed hands, and the move was
-  refused when any division would have been cut by it. **Remove the old seat** on the Land tab gives the old behaviour
-  when it is wanted: the borders are drawn from the seat again. The hex the seat left can be moved by hand or founded on
-  (an old seat from a merger cannot). `test/province-seat-move.test.mjs`.
+  refused when any division would have been cut by it. The hex the seat left can be moved by hand (an old seat from a
+  merger cannot), and either can be founded on. `test/province-seat-move.test.mjs`.
+- **A new division divides only the one it is founded in** (VIT-2PIWS, reopened 26 December 2026).
+  Before, the new seat drew every border again: it took land from every neighbour, and was refused when
+  any division would have been cut, 73% of the time on made-up nations with hand-moved borders. Now `prvHalf` shares the
+  host between the two seats, both parts grown from their seat, and `prvDraw` keeps every other border where it is, with
+  hand-moved hexes (`P.x`) where the nearest seat would put it elsewhere, as Suggest borders does. No new field. An old
+  seat of the host that falls to the new division is forgotten. Refused only when a part would hold one hex, when the
+  host needs an island whole, or at the limits above. Measured: 60 foundings use 200 to 330 of the 1,000 hexes on a nation of
+  600 to 1,200 hexes, and about 650 on one of 2,400. A colony's Overseas Territory is founded as before.
+- **Removing old seats shows its plan first and is never refused for a cut** (the same ticket: keep the
+  borders, or say clearly how each would change). The borders are drawn from the seat again, as before; the Land tab asks
+  first (`prvpOldAsk`), naming each division that gains or loses land, from whom, and its hexes before and after. A piece
+  that would be cut off joins the neighbour it touches most (`prvMend`), where it was refused 74% of the time. If that would
+  leave a division too small, no border moves at all (`prvDropPlan`). Undo takes it back.
 - **A count that does not fit** (too many for the land in one piece) is tried with one and two fewer; the panel says
   how many fit. If none fit it says to try fewer.
 - **Every plan passes the same checks as an edit by hand** (`prvCheck`: at least 2 hexes in one piece, no more

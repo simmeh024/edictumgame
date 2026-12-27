@@ -32,7 +32,8 @@ drawn in `game/parts/js/2026-12-23-province-page.js`, styled in `game/parts/css/
   still comes first.
 - **Fill the empty seats** (`prvpFill`) leaves a seat empty when each of its three candidates would do more harm than
   good. Filling an empty seat costs no loyalty. An acting leader is replaced only when the box is ticked.
-- **What asks first** (`PRV.ui.ask`, `prvpAskOf`): a merger, less autonomy with a leader in office, dismissing a leader.
+- **What asks first** (`PRV.ui.ask`, `prvpAskOf`): a merger, less autonomy with a leader in office, dismissing a leader,
+  removing old seats (docs/province-borders.md).
   More autonomy, appointments and aims happen at once, since Undo takes them back.
 - **Undo** (`PRV_EDIT_HOOKS`, `prvpUndo`): up to 20 steps, kept in the open page only. A step can be taken back while the
   divisions are exactly as that step left them (`prvpKey`; the economy's own books `fa` do not count). An edict or another
