@@ -1,5 +1,5 @@
 // Files the game fetches when a page needs them (game/parts/js/1250-lazy-pages.js): those that arrive together share one
-// redraw of the page (27 Dec 2026: Customise > Banner asked for ten packs' art and was drawn whole for each of them).
+// redraw of the page (27 Dec 2026: Customise > Banner asked for eight packs' art and was drawn whole for each of them).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';

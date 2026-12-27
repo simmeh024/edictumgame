@@ -16,7 +16,7 @@ const LZ_URL=/*LAZY_URLS*/{};
 const LZ={mods:Object.create(null),ld:Object.create(null),bad:Object.create(null),dt:0,n:0}; /* dt: the redraw to come (lzDraw); n: how many there were */
 const LZ_API=Object.create(null);
 const LZ_SLOW=25000;
-/* Files that arrive together share one redraw. Customise > Banner asks for ten at once (the packs' art), and the page was
+/* Files that arrive together share one redraw. Customise > Banner asks for eight at once (the packs' art), and the page was
    drawn whole for each: twelve times in a row, frozen for 10 s and more (27 Dec 2026). A file that arrives with no other
    under way draws at once, as does the last of several; before that the page is drawn LZ_GAP after the first of them, so
    that one slow file holds up nothing. */

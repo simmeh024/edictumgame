@@ -112,7 +112,7 @@ await settle(O);
 check('and now settles', await O.evaluate(() => !!G.S.nation.loc));
 
 /* ── 4: a page frozen by its own drawing starts online ──
-   A refresh on Customise > Banner drew the page whole for each pack's art as it arrived (ten of them): frozen for 11 to 17 s
+   A refresh on Customise > Banner drew the page whole for each pack's art as it arrived (eight of them): frozen for 11 to 17 s
    on CI, in 16 of 25 with the wait for the sign-in over before its answer was heard. The game then began in this browser only
    and loaded itself again some 36 s after the refresh (27 Dec 2026) */
 /* the guest's recovery code first, as a player would: its dialog lies over the page */
