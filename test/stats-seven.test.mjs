@@ -52,6 +52,28 @@ test('a missing night is rebuilt from what the nations keep, says so, and leaves
   assert.deepEqual(playedDays([NOW, NOW - DAY, NOW - DAY + 1, NOW - 99 * DAY, 0, undefined, NOW + DAY], NOW).length, 2);
 });
 
+test('an estimated night leaves out what the nations’ short lists no longer show, and says so with null', () => {
+  const D = T('2026-12-15'), full = from => Array.from({ length: 80 }, (_, i) => ({ id: 'e' + i, o: 0, t: from + i * 60000 }));
+  const N = (id, answered, o = {}) => row(id, { name: id, reg: 'mer', founded: D - 20 * DAY, updatedAt: NOW - HR, answered, claims: [{ c: 4, t: D + 7 * HR }], ...o });
+  const few = i => N('few' + i, [{ id: 'x', o: 1, t: D + 5 * HR }]), night = R => rebuildNight({ at: NOW, rows: R, accts: [] }, '2026-12-15', NOW).all;
+  /* an upgrade under way, a trade, a war and a spy report of that day: only the newest of these are kept, so none is given */
+  const a = night([N('a', [{ id: 'x', o: 1, t: D + HR }], { cities: [{ c: 1, t: D - 9 * DAY, b: [{ k: 'farm', s: D + HR, d: D + 2 * HR, uu: { s: D + 3 * HR, d: NOW + HR } }] }], log: [{ k: 'trade', t: D + HR }, { k: 'war', t: D + HR }], intel: [{ t: D + HR }] })]);
+  assert.deepEqual(a.act, { edict: 1, build: 1, upgrade: null, claim: 1, city: 0, trade: null, war: null, conq: null, peace: null, ally: null, spy: null, exp: null, vote: null });
+  /* the rulings: left out once more than one in twenty of the day's nations have a full list that begins after it */
+  const cut = N('cut', full(D + 3 * DAY)), whole = N('whole', full(D + HR));
+  const some = night([cut, ...Array.from({ length: 19 }, (_, i) => few(i))]); assert.deepEqual([some.act.edict, some.dec1, some.deciders1], [19, 19, 19], 'one in twenty');
+  const more = night([cut, ...Array.from({ length: 18 }, (_, i) => few(i))]); assert.equal(more.act.edict, null); assert.ok(!('dec1' in more) && !('deciders1' in more)); assert.equal(more.act.claim, 19); assert.equal(more.a1, 19);
+  assert.equal(night([whole]).act.edict, null, 'a full list that begins during the day has lost its start'); assert.equal(night([N('back', full(D - 30 * 60000))]).act.edict, 50, 'one that reaches back before it has the whole day');
+});
+
+test('the chart says a figure is not known rather than none', () => {
+  const src = read('game/parts/js/0510-statistics.js'), fn = src.slice(src.indexOf('function stCols('), src.indexOf('/* a share as a bar'));
+  const h = new Function('esc', 'stN', 'cap1', fn + 'return stCols;')(String, String, String)('Upgrades', '', [['1 Dec', 4], ['2 Dec', null, [], true], ['3 Dec', 0, [], true], ['4 Dec', 2]], 'upgrades');
+  assert.match(h, /data-tip="2 Dec: not known"><\/span>/); assert.match(h, /<td>2 Dec <span class="hint">not known<\/span><\/td><td class="num">–<\/td>/);
+  assert.match(h, /data-tip="3 Dec: at least 0 upgrades \(an estimate\)"/); assert.ok(!/NaN|null/.test(h));
+  assert.ok(src.includes("x[y]===null?'–'") && src.includes('x[k]===null?null:x[k]||0'));
+});
+
 test('a late run files the day that ended, never the one under way', () => {
   const g = { rows: [row('a', { name: 'A', reg: 'mer', founded: NOW - 9 * DAY, updatedAt: NOW - HR })], accts: [] };
   for (const h of ['00:07', '05:40', '11:59', '12:01', '16:42', '23:59']) assert.equal(snapshot(g, T(`2026-12-27T${h}:00Z`)).d, '2026-12-26', h);

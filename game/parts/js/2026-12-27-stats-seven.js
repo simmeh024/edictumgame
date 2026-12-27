@@ -19,7 +19,7 @@ function sv7Nights(N){
   if(!N)return '';
   if(!N.last)return '<p class="hint sv7-n">No night has been recorded yet: the Statistics workflow takes the first one after midnight UTC.</p>';
   const miss=N.miss.filter(d=>d!==sv7Yest(Date.now())||N.late);
-  return `<p class="hint sv7-n">Last night on record: <b>${esc(sv7Day(N.last.d))}</b>${N.last.at?`, taken ${esc(rel(N.last.at))}`:''}.${N.est.length?` The ${N.est.length===1?'night':'nights'} of ${esc(sv7Runs(N.est))} ${N.est.length===1?'was':'were'} missed and later filled in from what each nation keeps: ${N.est.length===1?'an estimate that counts':'estimates that count'} at least so many, drawn paler.`:''}</p>
+  return `<p class="hint sv7-n">Last night on record: <b>${esc(sv7Day(N.last.d))}</b>${N.last.at?`, taken ${esc(rel(N.last.at))}`:''}.${N.est.length?` The ${N.est.length===1?'night':'nights'} of ${esc(sv7Runs(N.est))} ${N.est.length===1?'was':'were'} missed and later filled in from what each nation keeps: ${N.est.length===1?'an estimate that counts':'estimates that count'} at least so many, drawn paler. What can no longer be told is left out.`:''}</p>
     ${miss.length?`<p class="err sv7-n" role="alert">Missing: ${esc(sv7Runs(miss))}. The Statistics workflow on GitHub (stats.yml) records the nights and fills the missing ones when it next runs.</p>`:''}`;
 }
 /* ── the morning summary (20) ── */
@@ -96,7 +96,7 @@ function sv7Use(d){
 }
 ST_TABS.splice(ST_TABS.findIndex(t=>t[0]==='content')+1,0,['stocks','Stocks']);
 Object.assign(ST_GLOSSARY,{
-  nights:'world.nights: the nightly record. last = the last night counted (d the UTC day, at when), est = nights that were missed and rebuilt later from the nations’ own records (history entries with est: true count at least so many), miss = nights missing, late = last night’s is overdue.',
+  nights:'world.nights: the nightly record. last = the last night counted (d the UTC day, at when), est = nights that were missed and rebuilt later from the nations’ own records (history entries with est: true count at least so many; an action that is null there, or a missing dec1, can no longer be told), miss = nights missing, late = last night’s is overdue.',
   mor:'world.mor: the morning summary (functions/stats-morning.js). f.<figure> = [last night, a normal day (the median of up to 14 nights before) or null, 1 more / 0 as usual / -1 fewer]; up, down = what stood out.',
   visits:'world.visits: first visits by the day they began, c computers and m phones and tablets: open, look (front page), touch, go (chose Quick Found or the form), region, quick, form, found, fq (through Quick Found), ff (through the form). Totals only.',
   first:'world.first: nations founded 7 to 60 days ago (of), those still played a week after founding (stayed); k.<thing done in the first 24 hours> = [nations, of them stayed]; by = [things done from, to, nations, stayed].',

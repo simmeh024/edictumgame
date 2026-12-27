@@ -1443,6 +1443,8 @@ as *Players active each day*. It uses the same secret and variable as Deploy; th
 to list Authentication users, which the **Firebase Admin** role of step 5 includes. The chart starts on the
 first night after the workflow reaches `main`; **Actions** → **Statistics** → **Run workflow** runs it by
 hand. Whatever the hour, a run records the UTC day that ended before it. The rules refuse `statsDays/` to every client.
+An action that can no longer be told (upgrades, trades, wars, spying; the edicts once more than 5% of the day's nations have
+lost theirs) is `null` there, and "not known" on the page.
 
 **A night that was missed** (the job failed unnoticed from 11 to 25 December 2026) is filled in by the next run that
 works, up to twenty days back, from what each nation keeps with its time: rulings, claims, buildings, trades and the
