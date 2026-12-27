@@ -8,7 +8,11 @@ import { madeLand, regionGrid, regionLand } from './ca-bases.js';
 import { capOf } from './ca-muster-day.js';
 
 const obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
-const marksOf = s => s && s.exists && obj(s.get('m')) ? s.get('m') : {};
+/* a mark's words and drawing (w) are one text in the document: a drawing is a list of lists, which the store does not take */
+const each = (m, fn) => Object.fromEntries(Object.entries(m).map(([id, x]) => [id, obj(x) ? fn(x) : x]));
+const said = w => { try { return JSON.parse(w); } catch { return undefined; } };
+const kept = m => each(m, x => obj(x.w) ? { ...x, w: JSON.stringify(x.w) } : x);
+const marksOf = s => s && s.exists && obj(s.get('m')) ? each(s.get('m'), x => typeof x.w === 'string' ? { ...x, w: said(x.w) } : x) : {};
 const ref = (db, reg) => db.doc(MK_COL + '/' + reg);
 /* the steps that may have a mark, with a place chosen for it */
 const placed = (R, st) => Object.values(R.steps).filter(s => s.mark && s.use && s.use.kind === 'hex' && obj(st.c[s.use.as]));
@@ -45,12 +49,12 @@ export function marksWrite(tx, db, R, near, st, who, M, now) {
     const want = mkWant(R, near, st, { uid: who.uid, reg, name: who.name });
     for (const id of Object.keys(want)) if (carried[id] !== undefined && !marks[id]) want[id].m.x = carried[id];
     const r = mkPut(marks, want, who.uid);
-    if (r.changed) tx.set(ref(db, reg), { m: r.m, at: now });
+    if (r.changed) tx.set(ref(db, reg), { m: kept(r.m), at: now });
   }
 }
 /* an account is deleted (functions/accounts.js): its marks go from every region, and what stays keeps only its nation's name */
 export async function marksForget(db, uid) {
   for (const s of (await db.collection(MK_COL).get()).docs) if (mkGone(marksOf(s), uid, 'x')) await db.runTransaction(async tx => {
-    const m = mkGone(marksOf(await tx.get(s.ref)), uid, randomUUID().slice(0, 8)); if (m) tx.update(s.ref, { m, at: Date.now() });
+    const m = mkGone(marksOf(await tx.get(s.ref)), uid, randomUUID().slice(0, 8)); if (m) tx.update(s.ref, { m: kept(m), at: Date.now() });
   });
 }

@@ -57,11 +57,12 @@ function page(doc) {
   return box;
 }
 const settle = () => new Promise(ok => setTimeout(ok, 5));
-const mark = (o = {}) => ({ k: 'testMark', u: 'uB', f: 1, nm: 'Neighbour <b>', c: 40, t: 7, v: { n: 2, nm: 'Tall Thing' }, w: { n: '{NAME} of {NATION}', e: 'Part {N}', t: 'Here since {DATE}.', a: { k: 1, d: [['M0 0h10', { f: ['#111111', '#eeeeee'] }], ['M0 0h5', { s: '#222', w: 3 }]] } }, ...o });
+/* as the server keeps it: the words and the drawing are one text */
+const mark = (o = {}) => { const m = { k: 'testMark', u: 'uB', f: 1, nm: 'Neighbour <b>', c: 40, t: 7, v: { n: 2, nm: 'Tall Thing' }, w: { n: '{NAME} of {NATION}', e: 'Part {N}', t: 'Here since {DATE}.', a: { k: 1, d: [['M0 0h10', { f: ['#111111', '#eeeeee'] }], ['M0 0h5', { s: '#222', w: 3 }]] } }, ...o }; return { ...m, w: JSON.stringify(m.w) }; };
 test('a page reads its region’s marks once in a while, and leaves out what it does not know', async () => {
-  const p = page({ m: { a: mark(), b: { k: 'bad hook', u: 'x', c: 1 }, c: mark({ c: 1000 }), d: 7, e: mark({ u: 5 }) } }), T = p.T;
+  const p = page({ m: { a: mark(), b: { k: 'bad hook', u: 'x', c: 1 }, c: mark({ c: 1000 }), d: 7, g: { ...mark({ c: 13, u: 'uG' }), w: '{broken' }, e: mark({ u: 5 }) } }), T = p.T;
   T.mkLoad(); T.mkLoad(); await settle(); assert.deepEqual(p.gets, ['regionMarks/meridian'], 'once'); T.mkLoad(); assert.equal(p.gets.length, 1);
-  assert.deepEqual(plain(T.mkAll().map(x => x.id)), ['a']); assert.equal(p.redrawn, 1); assert.equal(T.mkAt(40).id, 'a'); assert.equal(T.mkAt(41), null); assert.equal(T.mkOf('testMark', 'uB').length, 1); assert.equal(T.mkOf('testMark', 'uA').length, 0);
+  assert.deepEqual(plain(T.mkAll().map(x => [x.id, x.w.n])), [['a', '{NAME} of {NATION}'], ['g', '']]); assert.equal(p.redrawn, 1); assert.equal(T.mkAt(40).id, 'a'); assert.equal(T.mkAt(41), null); assert.equal(T.mkOf('testMark', 'uB').length, 1); assert.equal(T.mkOf('testMark', 'uA').length, 0);
   T.mkLoad(true); await settle(); assert.equal(p.gets.length, 2); assert.equal(p.redrawn, 1, 'the same again draws nothing');
   p.REG.id = 'frostmarch'; assert.equal(T.mkAll().length, 0, 'another region’s are not this one’s'); T.mkLoad(); await settle(); assert.equal(p.gets[2], 'regionMarks/frostmarch');
   const q = page('fail'); q.T.mkLoad(); await settle(); assert.deepEqual(plain(q.T.mkAll()), []); q.T.mkLoad(); assert.equal(q.gets.length, 1, 'a failed read is not asked again at once');

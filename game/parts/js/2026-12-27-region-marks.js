@@ -23,12 +23,14 @@ function mkArt(a){
   const n=(v,lo,hi,z)=>typeof v==='number'&&isFinite(v)?clamp(v,lo,hi):z;
   return d.length?{d,k:n(a.k,0.2,6,1),lo:n(a.lo,2,60,8),hi:n(a.hi,4,160,40),l:n(a.l,1,80,14),g:Array.isArray(a.g)&&a.g.slice(0,3).every(v=>typeof v==='number'&&isFinite(v))?a.g:null}:null;
 }
+/* a mark's words and drawing, which the document keeps as one text */
+function mkWords(w){if(typeof w==='string')try{w=JSON.parse(w);}catch(e){w=null;}return w&&typeof w==='object'?w:{};}
 /* the document as the page reads it: anything it does not know is left out */
 function mkRead(d){
   const out=[],N=MAP.COLS*MAP.ROWS;
   for(const [id,x] of Object.entries(d&&typeof d.m==='object'&&d.m||{})){
     if(!x||typeof x!=='object'||!SX_HOOK.test(x.k)||typeof x.u!=='string'||!Number.isInteger(x.c)||x.c<0||x.c>=N)continue;
-    const v=x.v&&typeof x.v==='object'?x.v:{},w=x.w&&typeof x.w==='object'?x.w:{};
+    const v=x.v&&typeof x.v==='object'?x.v:{},w=mkWords(x.w);
     out.push({id,k:x.k,u:x.u,st:x.st===1,f:+x.f||0,nm:mkStr(x.nm,80),c:x.c,t:+x.t||0,x:x.x,v:{n:Number.isInteger(v.n)?v.n:null,s:mkStr(v.s,20),nm:mkStr(v.nm,60)},w:{n:mkStr(w.n,80),e:mkStr(w.e,120),t:mkStr(w.t,600),no:mkStr(w.no,160)},a:mkArt(w.a)});
   }
   return out;

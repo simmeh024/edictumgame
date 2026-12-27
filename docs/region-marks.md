@@ -14,7 +14,7 @@ in one public document a region; every page of the region reads it, draws the ma
 | `c`, `t` | the hex it stands on, and since when |
 | `st` | 1 when it stays though its nation moves or is gone |
 | `v` | what its nation did or chose for it: `n` parts done, `s` a shape, `nm` a name |
-| `w` | its words and its drawing |
+| `w` | its words and its drawing, as one JSON text (a drawing is a list of lists, which Firestore does not take) |
 
 The words and the drawing come from the pack (`near[hook].m`), and only for a mark that stands in that region. So the code and the
 rules say nothing about what a mark can be.

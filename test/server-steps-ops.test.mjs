@@ -24,9 +24,12 @@ async function player(n, claims = null) {
   if (n) await db.doc('nations/' + u.uid).set({ v: 1, j: JSON.stringify(n), reg: n.reg, name: n.name, pop: 10, army: 1, cl: 0, updatedAt: Date.now(), rev: 1, ts: new Date(Date.now() - 60000) });
   return { uid: u.uid, token: await sign(email, password), n, rev: 1, at: 0 };
 }
-async function call(fn, p, data) {
+async function call(fn, p, data, tries = 5) {
   const r = await fetch(`http://${FN}/${PROJECT}/europe-west1/${fn}`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + p.token }, body: JSON.stringify({ data }) });
-  const b = await r.json(); if (b.error) throw Object.assign(new Error(b.error.message), { code: b.error.details?.code, until: b.error.details?.until, status: b.error.status }); return b.result;
+  const b = await r.json();
+  /* asked faster than any player does: a moment, and again (functions/civic.js, twenty at once) */
+  if (b.error && b.error.details?.code === 'paced' && tries > 0) { await new Promise(ok => setTimeout(ok, 3200)); return call(fn, p, data, tries - 1); }
+  if (b.error) throw Object.assign(new Error(b.error.message), { code: b.error.details?.code, until: b.error.details?.until, status: b.error.status }); return b.result;
 }
 const doit = (p, k, o = {}) => call('civic', p, { op: 'spDo', k, ...o }), no = (p, code) => assert.rejects(p, e => e.code === code, code);
 /* the page's own save of the nation as it has it; what the server kept comes back, and the record is read again */
@@ -86,7 +89,8 @@ test('a nation without the whole programme carries nothing of it', async () => {
 });
 
 /* ── marks on the region's map (docs/region-marks.md) ── */
-const marksOf = async reg => ((await db.doc('regionMarks/' + reg).get()).data() || {}).m || {}, spot = (r, c, cols) => r * cols + c;
+/* a mark's words and drawing are one text there (functions/region-marks.js) */
+const marksOf = async reg => Object.fromEntries(Object.entries(((await db.doc('regionMarks/' + reg).get()).data() || {}).m || {}).map(([id, x]) => { assert.equal(typeof x.w, 'string'); return [id, { ...x, w: JSON.parse(x.w) }]; })), spot = (r, c, cols) => r * cols + c;
 let D1, D2, land;
 test('a mark stands where its nation chose, for the whole region to read', async () => {
   const text = standIn({ rules: MARKS, near: MARK_NEAR }); await call('adminConsole', boss, { op: 'srvPgPut', i: 0, n: 1, s: text }); await call('adminConsole', boss, { op: 'srvPgSave', n: 1, sha: shaOf(text), use: true }); await call('adminConsole', boss, { op: 'srvPgSwitch', on: true });
