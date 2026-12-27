@@ -366,6 +366,14 @@ function marchShare(m, T) {
   const L = at[k] - at[k - 1], f = L > 0 ? (T - at[k - 1]) / L : 1;
   return (k - 1 + f) / (n - 1);
 }
+/* the other way round: when a march has gone this share of its way (0 to 1), or null. Up to the next whole millisecond, so
+   by then it has (#856: a warning comes when so much of the way is left) */
+function marchWhen(m, share) {
+  const at = m && Array.isArray(m.at) ? m.at : [], n = at.length;
+  if (n < 2 || !fin(share)) return null;
+  const s = Math.max(0, Math.min(1, share)) * (n - 1), k = Math.min(n - 2, Math.floor(s));
+  return Math.min(at[n - 1], Math.max(at[0], Math.ceil(at[k] + (at[k + 1] - at[k]) * (s - k) - 1e-6)));
+}
 /* the readiness a recall gives back (ideas 145, 458, 466): half the points spent, rounded up, before half the way, and
    nothing after */
 const marchRefund = (pt, share) => (Number.isInteger(pt) && pt > 0 && fin(share) && share < MARCH_HALF ? Math.ceil(pt / 2) : 0);
@@ -431,5 +439,5 @@ function marchOwned(m, uid, w) {
 }
 /* the model catalogue (functions/ca-models.json) */
 const CAT = {"boltRifle":{"branch":"infantry","tier":1},"subMachineGun":{"branch":"infantry","tier":2},"lightMachineGun":{"branch":"infantry","tier":2},"assaultRifle":{"branch":"infantry","tier":3},"semiAutoRifle":{"branch":"infantry","tier":3},"gpMachineGun":{"branch":"infantry","tier":3},"landship":{"branch":"tanks","tier":1},"cavalryTank":{"branch":"tanks","tier":2},"infantryTank":{"branch":"tanks","tier":2},"assaultGun":{"branch":"tanks","tier":3},"mediumTank":{"branch":"tanks","tier":3},"tankDestroyer":{"branch":"tanks","tier":3},"fieldGun":{"branch":"artillery","tier":1},"lightHowitzer":{"branch":"artillery","tier":2},"antiTankGun":{"branch":"artillery","tier":2},"rocketArtillery":{"branch":"artillery","tier":3},"spHowitzer":{"branch":"artillery","tier":3},"antiAircraftGun":{"branch":"artillery","tier":3}};
-return Object.freeze({MARCH_GROUND, GROUND_LAND, MARCH_BRANCHES, MARCH_TIER_AT, MARCH_KEYS, MARCH_DEF, HOUR_MS, GROUND_MAX, MARCH_WHY, MARCH_KIND, MARCH_PASS, MARCH_HOLD, MARCH_FOES_MAX, MARCH_HALF, marchCfg, tierSpeed, marchPace, marchRange, marchDist, marchUnits, marchSupply, groundMult, legMs, marchTimes, marchSea, marchNbrs, marchCheck, marchRoute, groundChange, marchAgain, marchRules, marchShare, marchRefund, marchHome, marchAt, marchHolds, marchStopAt, marchDugIn, groundOwners, marchOwned, CAT});
+return Object.freeze({MARCH_GROUND, GROUND_LAND, MARCH_BRANCHES, MARCH_TIER_AT, MARCH_KEYS, MARCH_DEF, HOUR_MS, GROUND_MAX, MARCH_WHY, MARCH_KIND, MARCH_PASS, MARCH_HOLD, MARCH_FOES_MAX, MARCH_HALF, marchCfg, tierSpeed, marchPace, marchRange, marchDist, marchUnits, marchSupply, groundMult, legMs, marchTimes, marchSea, marchNbrs, marchCheck, marchRoute, groundChange, marchAgain, marchRules, marchShare, marchWhen, marchRefund, marchHome, marchAt, marchHolds, marchStopAt, marchDugIn, groundOwners, marchOwned, CAT});
 };

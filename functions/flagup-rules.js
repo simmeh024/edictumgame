@@ -58,15 +58,20 @@ export function fuWait(p, now, guest = false) {
   if (recent.length >= day) { wait = Math.max(wait, recent[recent.length - day] + 86400000 - now); full = true; }
   return { wait: Math.max(0, wait), recent, day, full };
 }
-/* the headers a served picture goes with: an hour in the browser and in Firebase Hosting's cache. A picture never
-   changes under its id, but one an admin removed must stop showing soon, so it is not kept for longer. Nothing on the
-   page may run (sandbox), and the browser takes the type as given (nosniff). */
+/* the headers a served picture goes with: an hour in the browser and in Firebase Hosting's cache. After that hour, for
+   up to a week (FU_STALE), a cache shows the picture it has at once and asks here behind it, so a flag seen before never
+   waits for this function to start (27 December 2026: 2 to 5 seconds, for 84 pictures in a week). A picture never
+   changes under its id, but one an admin removed must stop showing soon: the answer behind it is then a 404, so a cache
+   that had it shows it once more at most. Nothing on the page may run (sandbox), and the browser takes the type as given
+   (nosniff). */
+export const FU_STALE = 7 * 86400;
 export function fuHeaders(kind, size, id) {
   return { 'Content-Type': FU_TYPE[kind] || 'application/octet-stream', 'Content-Length': String(size),
-    'Cache-Control': 'public, max-age=3600, s-maxage=3600', ETag: '"' + id + '"', 'X-Content-Type-Options': 'nosniff',
+    'Cache-Control': 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=' + FU_STALE, ETag: '"' + id + '"', 'X-Content-Type-Options': 'nosniff',
     'Content-Security-Policy': "default-src 'none'; sandbox", 'Content-Disposition': 'inline' };
 }
-/* a picture that is not there (never was, or removed): five minutes in a cache, so a new one shows soon */
+/* a picture that is not there (never was, or removed): five minutes in a cache, so a new one shows soon,
+   and never longer: a removed picture's 404 is asked for again in the ordinary way */
 export const FU_MISS = { 'Cache-Control': 'public, max-age=300, s-maxage=300', 'X-Content-Type-Options': 'nosniff' };
 /* a row of the portal's list from a flagUp document's fields */
 export function fuRow(id, d) {

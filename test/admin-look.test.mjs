@@ -29,7 +29,7 @@ function freshPage() {
     const ambRegName=r=>r,ADMX={player:null,busy:false,loadedAt:0},ADM={at:NOW-6e4,busy:false},AMB={at:NOW-6e4,busy:false,d:{reg:"Meridian"}},AMB_VIEWS=["amb","amb-rooms"];
     const ADM_PAGES=["admin","admin-regions","admin-reports","admin-hidden","admin-bans"],ADM_EXTRA=["admin-players","admin-health","admin-online","admin-alliances","admin-audit"],ADM_TIMED=ADM_PAGES.concat(ADM_EXTRA,"admin-triage","admin-balance");
     const admAt=()=>NOW-6e4,admBusyOn=()=>false;
-    const at=NOW-12e4,ADMST={d:{"":{at}},reg:"",busy:false},ADSH={d:{at}},AF={d:{at}},AW={d:{}},EFO={d:{}},ADMH={d:{}},CBA={list:[]},BGA={at},DESK={open:""},CTA={d:{}},ACX={last:{}},AGN={d:{at}},ALS={d:{7:{at}},days:7},ASV={d:{}},WCA={at},ABN={at},FUA={at},FADE_UI={adm:{at}},FBR={adm:{at}},FAA={d:{}},MTR={adm:{at}},PPHA={d:{now:at}},CFGA={d:{}};
+    const at=NOW-12e4,ADMST={d:{"":{at}},reg:"",busy:false},SPGA={d:{at}},ADSH={d:{at}},AF={d:{at}},AW={d:{}},EFO={d:{}},ADMH={d:{}},CBA={list:[]},BGA={at},DESK={open:""},CTA={d:{}},ACX={last:{}},AGN={d:{at}},ALS={d:{7:{at}},days:7},ASV={d:{}},WCA={at},ABN={at},FUA={at},FADE_UI={adm:{at}},FBR={adm:{at}},FAA={d:{}},MTR={adm:{at}},PPHA={d:{now:at}},CFGA={d:{}};
     ${grab(game, 'const ADM_LOADS={')}\n${grab(game, 'const ADM_SEEN=')}\n${grab(game, 'function admSeenAt(')}\n${grab(game, 'const ADM_RF_SVG=')}\n${grab(game, 'function admFreshHTML(')}\n${grab(game, 'function admFresh(')}
     this.T={admFresh,ADM_LOADS,ADM_PAGES,ADM_EXTRA,AMB_VIEWS,ADMST,DESK,ADMX,as:r=>{R=r;S.isOwner=r==="admin";}};`, box);
   return box.T;

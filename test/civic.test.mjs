@@ -65,8 +65,7 @@ test('chat delegate lookup reaches the real callable and follows protected leade
   assert.deepEqual(Object.keys(result),['badges']);
   assert.deepEqual(result.badges,Object.fromEntries(ids.map(id=>[id,id===state.D.id?'coralreach':''])));
   assert.equal((await db.doc('assemblyRegions/coralreach').get()).updateTime.toMillis(),before,'lookup does not write political records');
-  const leader=state.D.id===a.uid?a:b;await civic(leader,{op:'resign'});
-  assert.equal((await civic(reader,{op:'chatDelegates',ids})).badges[leader.uid],'','a former delegate loses the mark');
+  /* a former delegate loses the mark once the server's ten minutes are over: test/chat-delegates.test.mjs */
   await assert.rejects(civic(reader,{op:'chatDelegates',ids:['../private']}),e=>e.status==='INVALID_ARGUMENT');
 });
 
