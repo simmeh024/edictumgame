@@ -11,6 +11,7 @@ import { frToolReach } from './forbidden-tools.js';
 import { liftBan } from './bans.js';
 import { forgetDiscord, discordStep } from './discord.js';
 import { shopStep, forgetShop } from './shop.js';
+import { marksForget } from './region-marks.js';
 import { mailStep, mailUnsub, forgetMail, recoveryMail, signinMail } from './mail.js';
 import { noteGone, forgetGone } from './gone.js';
 import { onceUse, forgetOnce } from './once.js';
@@ -158,6 +159,7 @@ export const accounts = onCall({ region: 'europe-west1', minInstances: WARM, max
       await b.commit();
     }
     await forgetShop(uid);
+    await marksForget(db, uid);
     // and the pacing of its posts, reports, tickets and bug reports, which players may not delete (firestore.rules)
     await Promise.all(['srvPgTk/', 'srvPgOf/', 'accountSeen/', 'recruitTrail/', 'staffNotes/', 'watch/', 'limits/', 'rlimits/', 'slimits/', 'blimits/', 'llimits/', 'cbPace/', 'rcPace/', 'gifPace/', 'rcMute/', 'rcNote/', 'rcHello/', 'ambassadors/', 'wikiAdmins/', 'ambGreet/', 'ambCred/', 'commended/', 'svy/'].map(c => db.doc(c + uid).delete()));
     // its Forbidden Reach role's record, the private test region's, and its copy in that region's own database
