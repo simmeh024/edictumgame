@@ -574,7 +574,8 @@ export const referee = onCall({ region: REGION, minInstances: WARM, maxInstances
     const reg = await caRegionOf(db, req.auth);
     if (!reg) return { ok: false, why: 'nation' };
     const r = await resolveRegion(db, reg, { by: 'u:' + uid });
-    return { ok: true, n: r.n, runs: r.runs, more: r.more };
+    /* a look at a march (#856) is not counted: a nation that asks all the time must not learn that one is near */
+    return { ok: true, n: r.ev.filter(e => e.k !== 'warn').length, runs: r.runs, more: r.more };
   }
   /* free cities and settlements (functions/free-cities.js) */
   if (data.op === 'fc') {

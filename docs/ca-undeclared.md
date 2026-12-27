@@ -90,9 +90,11 @@ An attack has `battle.surprise` in the situation bucket of the battle formula ([
 It counts in any war, begun with a casus belli or without. The battle and the march keep it (`su`), and the division's card
 says "Nobody saw it coming".
 
-**What "seen" means today.** The warning ladder (#856 to #859) is not built. Until it is, a march is seen only by a division
-of the defender's that stands on the target as it arrives. The ladder plugs in at one place: whatever detects a march writes
-when on it (`sn`, in ms), and `marchSeen` reads it.
+**What "seen" means today.** A division of the defender's that stands on the target as it arrives has seen it. So has the
+warning ladder ([ca-warnings.md](ca-warnings.md), #856), if a level of it saw the march on its way. The free border patrols cover
+every border hex, and an attack may set out only onto one, so today that is nearly every attack: the surprise is left to one
+whose target is no border hex any more when the patrols look. When it was seen is kept with the arrival, on the server
+alone (`d.wn`); `fightAt` hands it to `marchSeen` as `sn`.
 
 ## On the page
 
@@ -106,7 +108,7 @@ when on it (`sn`, in ms), and `marchSeen` reads it.
 
 ## Not in it
 
-An Assembly censure (idea 328); the warning ladder (#856 to #859).
+An Assembly censure (idea 328); the higher levels of the warning ladder (#857, #881) and how a warning reaches a player (#859).
 
 ## Tests
 

@@ -146,7 +146,7 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
 const MAPX={sheet:false,hintAt:0,tap:null};
 const mapxNarrow=()=>window.innerWidth<=1100;
 /* the sheet stays open while it holds the page's task: choosing where to begin, or the planning and transport tools */
-const mapxTitle=o=>o?'Hide details':pkmGrab()||'Details · tap the map';
+const mapxTitle=o=>o?'Hide details':cwnGrab()||pkmGrab()||'Details · tap the map';
 const mapxOpen=()=>MAPX.sheet||!!(S.nation&&(cellOf(S.nation.loc)<0||S.mpMode||S.lsw));
 worldMapView=(f=>function(){
   let h=f.apply(this,arguments);const n=S.nation,placed=n&&cellOf(n.loc)>=0;

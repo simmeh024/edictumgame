@@ -134,7 +134,9 @@ const armyOf = db => db.store.get('caForces/nA');
 const dues = db => [...db.store.entries()].filter(([p]) => p.startsWith('caDue/')).map(([p, d]) => ({ id: p.slice(6), ...d }));
 /* a run of the resolver; an attack's battle at arrival (#828) won by the dice (0 is below every chance) */
 const KEY = generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey;
-const run = (db, now, parts = OFF, reg = REG) => R.resolveRun(db, reg, { now, by: 'test', parts, conf: CONF, dice: () => 0, key: KEY });
+/* a run without the looks at the marches on their way (#856, test/ca-warnings.test.mjs) */
+const noLooks = r => Object.assign(r, { ev: r.ev.filter(e => e.k !== 'warn') });
+const run = async (db, now, parts = OFF, reg = REG) => noLooks(await R.resolveRun(db, reg, { now, by: 'test', parts, conf: CONF, dice: () => 0, key: KEY }));
 
 test('where a march may pass, and what it is: an attack on enemy land from a hex held, or a move', () => {
   const h = [0, 1, 2, 3];
@@ -203,7 +205,7 @@ test('departure: an attack spends a readiness point, reserves a place in the cap
   assert.deepEqual(m.at, K.marchTimes(ATT.g, K.marchPace([tank1], MS.MARCH_CAT, K.marchCfg(() => undefined)), NOW, reach));
   assert.deepEqual({ mr: A.div.d1.mr, rd: A.div.d1.rd, rv: A.rv }, { mr: r.id, rd: { gr: 1, p: 2, t: NOW }, rv: 5 });
   assert.deepEqual(A.div.d2, army().div.d2, 'the other divisions untouched');
-  assert.deepEqual(dues(db).map(d => [d.k, d.u, d.x, d.at]), [['arrive', 'nA', r.id, m.end]]);
+  assert.deepEqual(dues(db).map(d => [d.k, d.u, d.x, d.at]), [['warn', 'nA', r.id, K.marchWhen(m, 0.9)], ['arrive', 'nA', r.id, m.end]], 'its arrival, and the look the border patrols take at it on the way (#856)');
   /* the same division cannot march again; a request from the old revision is refused */
   await assert.rejects(depart(db, ATT, { rv: 5 }), e => code(e) === 'ca_mar_away');
   await assert.rejects(depart(db, ATT, { d: 'd2' }), e => code(e) === 'ca_mar_stale' && e.details.rv === 5);

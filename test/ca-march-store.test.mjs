@@ -163,6 +163,10 @@ test('the march rules through the civic callable: an attack and a move set out, 
     const m = (await F.forceRef(reach, t.uid, 'mar', a.id).get()).data();
     assert.deepEqual({ k: m.k, fo: m.fo, pt: m.pt, cs: m.cs, st: m.st, cv: m.cv }, { k: 'at', fo: foe, pt: 1, cs: true, st: 'go', cv: (await C.caCfgLoad()).v });
     assert.equal((await F.forcesRef(reach, t.uid).get()).get('div.d1.mr'), a.id);
+    /* the border patrols' look at it is due before it arrives (#856), known to its arrival alone */
+    const looks = async () => (await reach.collection('caDue').where('u', '==', t.uid).get()).docs.filter(s => s.get('k') === 'warn'), [look, ...more] = await looks();
+    assert.ok(look && !more.length && look.get('x') === a.id && look.get('at') > now && look.get('at') < m.end, JSON.stringify(look && look.data()));
+    assert.deepEqual((await dueOf(reach, m.due)).d.wn, { i: look.id, p: 0.9 }); assert.doesNotMatch(JSON.stringify(m), /wn|warn/);
     await assert.rejects(call(t, 'civic', { op: 'caMarch', rv: 4, d: 'd1', ...att }), e => e.code === 'ca_mar_away');
     const b = await call(t, 'civic', { op: 'caMarch', rv: 4, d: 'd2', ...mv });
     assert.deepEqual({ k: b.k, rd: b.rd }, { k: 'mv', rd: undefined });
@@ -172,6 +176,7 @@ test('the march rules through the civic callable: an attack and a move set out, 
     assert.equal(r.gv, 1); assert.equal(r.rv, 6);
     const back = (await F.forceRef(reach, t.uid, 'mar', a.id).get()).data();
     assert.deepEqual({ st: back.st, cs: back.cs }, { st: 'back', cs: false });
+    assert.equal((await looks()).length, 0, 'and nobody looks for it any more');
     assert.equal((await F.forcesRef(reach, t.uid).get()).get('div.d1.rd.p'), 3);
     const home = await R.resolveRegion(reach, 'forbidden', { now: back.hm, parts: OFF });
     assert.ok(home.ev.some(e => e.k === 'arrive' && e.ok && e.u === t.uid && e.id === back.due && e.r && e.r.home === 'b1'), JSON.stringify(home.ev));

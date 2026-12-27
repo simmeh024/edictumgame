@@ -44,8 +44,9 @@ new uploads, and Needs attention has a row for them.
 - Each upload: the picture (opens full size), the nation and region at upload time, guest or not, its size in pixels
   and bytes and its kind, and who saw or removed it. **Mark as seen**, **Back to new**, **Inspect player**, **Remove**.
 - **Remove** asks for a reason (kept with the record and in the audit log) and to confirm. The picture's bytes are
-  deleted at once: `/fu/<id>` answers 404, every flag that shows it draws nothing, and browsers or Hosting's cache that
-  already have it keep it at most an hour. Its hash stays, so the same picture cannot come back.
+  deleted at once: `/fu/<id>` answers 404, every flag that shows it draws nothing. Browsers or Hosting's cache that
+  already have it keep it for an hour; for a week after that they may show it once more while they ask again, and then
+  no longer (`stale-while-revalidate`, `fuHeaders` in functions/flagup-rules.js). Its hash stays, so the same picture cannot come back.
 - **Mark all N as seen**: every new upload up to the newest the page showed, 400 at a time.
 - A nation an admin removes or bans has its uploads removed with it (`fuStrike`); an account deleted takes its uploads
   with it (`fuForget`).
