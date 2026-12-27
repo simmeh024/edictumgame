@@ -56,7 +56,10 @@ test('an upload is kept, served to anyone at once, and the same picture again is
   assert.match(res.headers.get('content-security-policy'), /sandbox/); assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
   assert.match(res.headers.get('cache-control'), /max-age=3600/);
   assert.deepEqual(Buffer.from(await res.arrayBuffer()), buf);
-  assert.equal((await serve(r.id, { 'if-none-match': `"${r.id}"` })).status, 304, 'asked again with its ETag');
+  const known = await serve(r.id, { 'if-none-match': `"${r.id}"` });
+  assert.equal(known.status, 304, 'asked again with its ETag');
+  assert.match(res.headers.get('cache-control'), /stale-while-revalidate=\d+/);
+  assert.equal(known.headers.get('cache-control'), res.headers.get('cache-control'), 'kept for as long again');
   assert.equal((await serve('A'.repeat(20))).status, 404);
 
   const again = await civic(A, { op: 'fuUp', pic });
