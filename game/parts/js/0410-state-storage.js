@@ -88,12 +88,13 @@ function normalizeBase(d){
    been read: it may lack what that page did not know, and the server takes it only over a record no newer build saved */
 let localOld=false;
 const mapOlder=d=>!!d&&typeof d==='object'&&(typeof d.cv==='number'&&d.cv<MAP_VER||!!d.loc&&typeof d.loc==='object'&&typeof d.loc.m==='number'&&d.loc.m<MAP_VER);
-function loadLocal(){if(OBS||PV)return null;try{const raw=localStorage.getItem(LS_KEY),d=raw?JSON.parse(raw):null;if(mapAhead(d)){mapStaleStop();return null;}localOld=mapOlder(d);const n=raw?normalize(d):null;if(n)n.bv=buildOf(d);return n;}catch(e){return null;}}
-/* the list of the changes no save has carried goes with the copy (actsKeep); with the browser's storage full, the nation
-   comes before its list */
+function loadLocal(){if(OBS||PV)return null;try{const raw=spillIn?spillIn.n:localStorage.getItem(LS_KEY),d=raw?JSON.parse(raw):null;if(mapAhead(d)){mapStaleStop();return null;}localOld=mapOlder(d);const n=raw?normalize(d):null;if(n)n.bv=buildOf(d);return n;}catch(e){return null;}}
+/* the list of the changes no save has carried goes with the copy (actsPut); with the browser's storage full, the nation
+   comes before its list, and what does not fit goes to the browser's database (spill) */
 function saveLocal(n){if(OBS||PV||tabPassive)return;
-  try{if(!n)localStorage.removeItem(LS_KEY);else{const j=JSON.stringify(n);try{localStorage.setItem(LS_KEY,j);}catch(e){localStorage.removeItem(ACTS_KEY);localStorage.setItem(LS_KEY,j);}}}catch(e){return;}
-  actsKeep(n);}
+  let j='';copyIn=true;
+  try{if(!n)localStorage.removeItem(LS_KEY);else{j=JSON.stringify(n);try{localStorage.setItem(LS_KEY,j);}catch(e){localStorage.removeItem(ACTS_KEY);localStorage.setItem(LS_KEY,j);}}}catch(e){copyIn=!n;}
+  if(copyIn&&actsPut(n))spillEnd();else if(n)spill(n,j);}
 
 /* Saves reach the region at most once every SAVE_GAP (this browser's copy is saved at once): the first
    after loading straight away, a pending one as soon as the tab is hidden or closed, and one within
@@ -177,22 +178,87 @@ let ownActs=[],ownActsBroken=0,sentLog=[];
    one that does not fit it (an older build's page saved the copy since) is not used, and carried says so, as before.
    Longer than ACTS_ROOM it is left out and counts as not read (ownActsBroken); the saves sent stay in it. */
 const ACTS_KEY='edictum.acts'+LS_SUF,ACTS_ROOM=600000,actText=new WeakMap();
+function actsText(n,bare){
+  let a='',b=ownActsBroken;
+  if(!bare)for(const x of ownActs){let s=actText.get(x);if(s===undefined)actText.set(x,s=JSON.stringify(x));a+=(a?',':'')+s;if(a.length>ACTS_ROOM){bare=true;break;}}
+  if(bare&&ownActs.length){a='';b=Math.max(b||-1e9,ownActs[ownActs.length-1].c);}
+  return `{"v":1,"g":${JSON.stringify(REG.id)},"m":${MAP_VER},"f":${+n.founded||0},"t":${+n.updatedAt||0},"r":${saveRev(n)},"k":${carried?1:0},"b":${b},"s":${JSON.stringify(sentLog)},"a":[${a}]}`;
+}
+/* false when the browser's storage has no room for the list (what is left of it there then counts as not read) */
+function actsPut(n){
+  try{if(!n||!n._dirty)localStorage.removeItem(ACTS_KEY);else localStorage.setItem(ACTS_KEY,actsText(n));return true;}catch(e){}
+  try{localStorage.removeItem(ACTS_KEY);if(ownActs.length)localStorage.setItem(ACTS_KEY,actsText(n,true));}catch(e){}
+  return false;
+}
 function actsKeep(n){
   if(OBS||PV||tabPassive)return;
-  try{
-    if(!n||!n._dirty){localStorage.removeItem(ACTS_KEY);return;}
-    let a='',b=ownActsBroken;
-    for(const x of ownActs){let s=actText.get(x);if(s===undefined)actText.set(x,s=JSON.stringify(x));a+=(a?',':'')+s;if(a.length>ACTS_ROOM)break;}
-    const put=()=>localStorage.setItem(ACTS_KEY,`{"v":1,"g":${JSON.stringify(REG.id)},"m":${MAP_VER},"f":${+n.founded||0},"t":${+n.updatedAt||0},"r":${saveRev(n)},"k":${carried?1:0},"b":${b},"s":${JSON.stringify(sentLog)},"a":[${a}]}`);
-    const none=()=>{a='';b=Math.max(b||-1e9,ownActs[ownActs.length-1].c);};
-    if(a.length>ACTS_ROOM)none();
-    try{put();}catch(e){localStorage.removeItem(ACTS_KEY);if(a){none();put();}}
-  }catch(e){}
+  if(!n)actsPut(n);else if(spillOn||!actsPut(n))spill(n);
 }
+/* A browser whose storage is full. localStorage holds 5 to 10 MB for the whole site (Safari: 2.5 million characters), and
+   a large nation, the copies conflicts set aside (keepUnsaved, three of them) and the list fill it. The write then failed
+   and nothing said so: with no save getting through either, whatever the player did was gone at the next reload, while
+   the page said it was kept in this browser (until 27 Dec 2026). What does not fit now goes, copy and list together, to
+   the browser's database (IndexedDB, rlfDB), which may take a good part of the disk. SPILL_KEY in localStorage says
+   whether something is there (1; 2 when it is still to be deleted; else 0), so only such a visit waits for it before it
+   starts (start, spillRead). It is there from the first visit on (spillSlot): in a storage full to its last character,
+   0 can still become 1. The copy left in
+   localStorage is then the older of the two: src/shim.js asks heldNation first. The next copy that fits ends it.
+   unkept: neither would take the copy. The page then says so while its changes are not saved (src/shim.js, E.unkept),
+   and asks before it closes; so it does while a change is on its way to the database (spillDue: later than spillAt, the
+   copy there), a moment as a rule. */
+const SPILL_KEY='edictum.spill'+LS_SUF,SPILL_ROW='own'+LS_SUF,SPILL_WAIT=8000;
+let spillOn=false,spillIn=null,spillNext=null,spillBusy=false,spillDue=false,spillAt=0,spillOff=false,spillLost=false,copyIn=true,unkept=false,asking=false;
+const spillMark=v=>{try{localStorage.setItem(SPILL_KEY,v);return true;}catch(e){return false;}};
+const spillSlot=()=>{try{const v=OBS||PV?'':localStorage.getItem(SPILL_KEY);if(v===null)spillMark('0');else if(v==='2'){spillNext={};spillGo();}}catch(e){}};
+const spillUid=()=>{try{return localStorage.getItem('edictum.uid'+LS_SUF)||'';}catch(e){return '';}};
+/* one step in the database; once more on a new connection, should the browser have closed the last one */
+function spillDo(f){
+  const go=()=>saveWithin(rlfDB().then(db=>new Promise((ok,no)=>{const t=db.transaction('kv','readwrite'),q=f(t.objectStore('kv'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error);})),SPILL_WAIT);
+  return go().catch(()=>{rlfDB.p=null;return go();});
+}
+function spill(n,j){
+  if(spillOff)return;
+  spillNext={u:spillUid(),g:REG.id,f:+n.founded||0,t:+n.updatedAt||0,r:saveRev(n),n:j||JSON.stringify(n),a:actsText(n),in:copyIn};
+  if(!spillOn)spillOn=spillMark('1');
+  spillDue=!copyIn&&spillNext.t!==spillAt;askSet();
+  spillGo();
+}
+/* one write at a time, the newest copy only */
+async function spillGo(){
+  if(spillBusy)return;spillBusy=true;
+  while(spillNext){const v=spillNext;spillNext=null;let ok=false;
+    try{await spillDo(s=>v.n?s.put(v,SPILL_ROW):s.delete(SPILL_ROW));ok=true;spillAt=v.t||0;}catch(e){}
+    if(ok&&!v.n&&!spillOn)spillMark('0');
+    if(!spillNext){spillDue=false;unkeptSet(!!v.n&&!v.in&&!(ok&&spillOn));askSet();}}
+  spillBusy=false;
+}
+function spillEnd(){
+  if(!spillOn&&!unkept)return;
+  spillMark('2');
+  spillOn=false;spillDue=false;unkeptSet(false);askSet();spillNext={};spillGo();
+}
+/* the account is deleted (src/shim.js): its copy goes from the database at once, and this page puts none there any more */
+async function spillForget(){spillOff=true;spillOn=false;spillNext=null;spillMark('2');await spillDo(s=>s.delete(SPILL_ROW));spillMark('0');}
+const spillLeft=()=>{try{return !OBS&&!PV&&!spillOn&&localStorage.getItem(SPILL_KEY)==='1';}catch(e){return false;}};
+/* before the game starts: the copy in the database, if it is this account's, of the same nation, and no older than the
+   one in localStorage (a page of an older build may have saved that one since). loadLocal and actsTake read it. When the
+   database does not give it, the visit starts from the older copy and the player is told (spillLost, start). */
+async function spillRead(){
+  spillOn=true;let v=null,d=null;
+  try{v=await spillDo(s=>s.get(SPILL_ROW));}catch(e){spillLost=true;return;}
+  try{d=JSON.parse(localStorage.getItem(LS_KEY)||'null');}catch(e){}
+  const u=spillUid(),fits=v&&typeof v.n==='string'&&v.u===u&&v.g===REG.id&&(d?(+d.founded||0)===v.f&&(saveRev(d)<v.r||saveRev(d)===v.r&&(+d.updatedAt||0)<=v.t):!!u);
+  if(fits){spillIn=v;spillAt=v.t;}else spillEnd();
+}
+function unkeptSet(v){if(unkept===v)return;unkept=v;publishSync();}
+const unsavedNow=()=>!tabPassive&&!!S.nation&&(!!S.nation._dirty||remoteDirty||remoteBusy),unkeptNow=()=>unkept&&unsavedNow();
+/* listened for only while there is something to ask: a page that listens is not kept for the Back button */
+function askSet(){const on=unkept||spillDue;if(on===asking)return;asking=on;window[on?'addEventListener':'removeEventListener']('beforeunload',unkeptAsk);}
+function unkeptAsk(e){const E=window.__edictum;if(!(unkept||spillDue)||!unsavedNow()||E&&E.leaves&&E.leaves())return;e.preventDefault();e.returnValue='';}
 /* the list for the copy as loaded (start): true when every unsaved change of it is in the list. Its numbers go below
    those of this page (commitNo starts at 0), in the same order. */
 function actsTake(n){
-  let o=null;try{o=JSON.parse(localStorage.getItem(ACTS_KEY)||'null');}catch(e){}
+  let o=null;try{o=JSON.parse((spillIn?spillIn.a:localStorage.getItem(ACTS_KEY))||'null');}catch(e){}
   if(!n||!o||o.v!==1||o.g!==REG.id||o.m!==MAP_VER||o.f!==(+n.founded||0)||o.t!==(+n.updatedAt||0)||o.r!==saveRev(n)||!Array.isArray(o.a)||!Array.isArray(o.s))return false;
   const a=o.a.filter(x=>x&&Number.isInteger(x.c)&&Array.isArray(x.ops)),s=o.s.filter(x=>x&&Number.isInteger(x.c)&&x.t>0),b=Number.isInteger(o.b)?o.b:0;
   if(a.length!==o.a.length)return false;
@@ -369,9 +435,11 @@ function rebaseActs(remote){
 function publishSync(){
   const status=navigator.onLine===false||S.mode!=='world'||saveFailed||regBlocked()?'offline'
     :!saveChecked||remoteBusy||remoteDirty||conflictPending||!!(S.nation&&S.nation._dirty)?'saving':'synced';
-  if(window.__edictum){window.__edictum.syncStatus=status;window.__edictum.saveHealth={error:saveError,conflicts:saveConflicts};}
+  if(window.__edictum){window.__edictum.syncStatus=status;window.__edictum.saveHealth={error:saveError,conflicts:saveConflicts};window.__edictum.unkept=unkeptNow();}
   window.dispatchEvent(new CustomEvent('edictum:sync',{detail:status}));
 }
+/* the nation as this page has it, while the browser's storage has only an older copy (spill) */
+if(window.__edictum){window.__edictum.heldNation=()=>spillOn&&S.nation&&!OBS&&!PV&&!tabPassive?clone(S.nation):null;window.__edictum.heldEnd=spillForget;}
 const saveRev=n=>n&&Number.isSafeInteger(n._rev)?n._rev:0;
 const savedAfter=(a,b)=>!!a&&(!b||saveRev(a)>saveRev(b)||(saveRev(a)===0&&saveRev(b)===0&&a.updatedAt>b.updatedAt));
 /* Copies of this device's changes that a save conflict set aside (the account menu downloads them), newest first,
@@ -428,12 +496,12 @@ async function syncOwnNation(force=false){
          failed) are replayed onto the newer save, or kept as a copy and the player told: never dropped unseen */
       if(conflictPending||S.nation&&S.nation._dirty){conflictPending=false;
         const r=n.reg&&n.reg!==REG.id?null:rebaseActs(n);
-        if(r){if(!r.clash)unsavedDrop(conflictCopy);else if(!conflictCopy)keepUnsaved(S.nation);conflictCopy=0;if(r.mine)copyLanded();copyUsed=0;
+        if(r){if(!r.clash)unsavedDrop(conflictCopy);const aside=r.clash?conflictCopy||keepUnsaved(S.nation):0;conflictCopy=0;if(r.mine)copyLanded();copyUsed=0;
           ownActs=[];ownActsBroken=0;S.nation=n;saveLocal(n);
           if(r.acts){commit(r.n);
             /* still one by one, should this save be refused as well: read back as one action (commit) they would stand or fall together */
             if(S.nation!==n&&!ownActsBroken){ownActs=r.done.map(a=>({c:commitNo,ops:a.ops,ds:a.ds}));actsKeep(S.nation);}
-            remoteLast=Math.max(remoteLast,performance.now());saveSoon();if(!r.mine)toast('Your nation was also saved on another device. Your changes here were added to that save.'+(r.clash?' Where both devices changed the same thing, the other device’s choice was kept; a copy of this device’s version is in your account menu.':''));}
+            remoteLast=Math.max(remoteLast,performance.now());saveSoon();if(!r.mine)toast('Your nation was also saved on another device. Your changes here were added to that save.'+(r.clash?' Where both devices changed the same thing, the other device’s choice was kept'+(aside?'; a copy of this device’s version is in your account menu.':'.'):''));}
           else render();
           return;}
         const kept=conflictCopy||keepUnsaved(S.nation);conflictCopy=0;carried=false;
@@ -675,14 +743,15 @@ async function writeRemote(){
     if(S.mode==='world')remoteDirty=true;
   }
 }
+const NO_ROOM=' This browser has no room left to keep your changes, so leave this page open.';
 function handleWriteError(e){
   const code=e&&e.code;
   if(code==='region_disabled'){saveFailed=true;regionControls();publishSync();return;}
-  if(code==='invalid_argument'||code==='not_granted'||code==='revoked'){S.mode='readonly';toast('You have view-only access here, so your nation is saved in this browser and not shared with the region.');render();}
-  else if(code==='quota_exceeded')toast('The region is busy just now. Your latest changes are kept in this browser and sent again shortly.');
+  if(code==='invalid_argument'||code==='not_granted'||code==='revoked'){S.mode='readonly';toast(unkept?'You have view-only access here, so your nation is not shared with the region. This browser has no room left to keep it either: your latest changes last until this page closes.':'You have view-only access here, so your nation is saved in this browser and not shared with the region.');render();}
+  else if(code==='quota_exceeded')toast('The region is busy just now. '+(unkept?'Your latest changes are sent again shortly.'+NO_ROOM:'Your latest changes are kept in this browser and sent again shortly.'));
   /* which half of the nation, and its largest fields (src/shim.js, nationFits), go with the player's report */
-  else if(code==='too_large'){try{bgErr(e.message,'save');}catch(x){}toast('Your nation has grown too large to save to the region, so this change is kept in this browser only. Please report it as a bug.');}
-  else toast('That change could not reach the region. It is saved in this browser.');
+  else if(code==='too_large'){try{bgErr(e.message,'save');}catch(x){}toast('Your nation has grown too large to save to the region'+(unkept?'.'+NO_ROOM:', so this change is kept in this browser only.')+' Please report it as a bug.');}
+  else toast('That change could not reach the region.'+(unkept?NO_ROOM:' It is saved in this browser.'));
   publishSync();
 }
 

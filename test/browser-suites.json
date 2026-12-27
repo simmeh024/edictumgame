@@ -19,6 +19,7 @@
  {"suite":"keep-on-load","name":"Nothing a newer build saved is lost on load","script":"test:keep-on-load","secs":30},
  {"suite":"map-ahead","name":"A newer map's record is never read or saved over","script":"test:map-ahead","secs":83},
  {"suite":"edits-kept","name":"Changes kept over a reload, offline play and another device","script":"test:edits-kept","secs":150},
+ {"suite":"storage-full","name":"Changes kept with the browser’s storage full","script":"test:storage-full","secs":150},
  {"suite":"keep-copy","name":"A copy kept while saves were refused goes back","script":"test:keep-copy","secs":60},
  {"suite":"old-pages","name":"A tab on an old build never saves over a newer build's save","script":"test:old-pages","secs":45},
  {"suite":"board-redesign","name":"Community Board redesign: the index in categories, board pages of 30, quick links, the closed boards","script":"test:board-redesign","secs":66},
