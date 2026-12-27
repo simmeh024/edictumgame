@@ -245,7 +245,7 @@ function fdEvent(n,name,now){
 const fdBuilt=n=>!!n&&((n.cities||[]).some(c=>(c.b||[]).length)||(n.bonce||[]).length>0);
 COMMIT_HOOKS.push((n,old,now)=>{
   if(!n||n.npc||OBS||!(+n.founded)||now-n.founded>7*DAY)return;
-  if(!old||old.founded!==n.founded)fdEvent(n,'nation_founded',now);
+  if(!old||old.founded!==n.founded){fdEvent(n,'nation_founded',now);const p=hmPathOf(n);hmVisit('found');if(p)hmVisit(p==='q'?'fq':'ff');}
   if(cellOf(n.loc)>=0&&(!old||cellOf(old.loc)<0))fdEvent(n,'capital_settled',now);
   /* the first edict ruled on that is not the founding one (where the capital stands) */
   const realEd=x=>(x&&x.answered||[]).some(a=>a&&a.o>=0&&a.id!==FD_ID);
@@ -1274,7 +1274,7 @@ function nwReachLoad(){if(ADMST.d['']||NW.reachAsk||!S.isOwner)return;NW.reachAs
   stKept('').then(k=>k||adminRequest({op:'stats',reg:''})).then(d=>{if(d)ADMST.d['']=d;if(S.view==='admin-news')render();},()=>{NW.reachErr=true;if(S.view==='admin-news')render();});}
 function nwReach(p,st){
   const d=ADMST.d[''];if(!d||!st||!p.pub)return null;
-  const now=Date.now(),want=p.t+7*DAY,key=new Date(want).toISOString().slice(0,10),h=want<now?(d.history||[]).find(x=>x&&x.d>=key&&x.a7>0):null,a7=h?h.a7:Number(d.a7)||0;
+  const now=Date.now(),want=p.t+7*DAY,key=new Date(want).toISOString().slice(0,10),h=want<now?(d.history||[]).find(x=>x&&x.d>=key&&x.a7>0&&!x.est):null,a7=h?h.a7:Number(d.a7)||0;
   return a7>0?{pc:Math.round(st.n*100/a7),a7,now:!h}:null;
 }
 const nwNone='<span class="hint" aria-label="None">—</span>';

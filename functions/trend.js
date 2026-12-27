@@ -1,9 +1,13 @@
 // The lines on the admin Overview's cards (owner's pick 14, 25 Dec 2026): how each figure stood every night. The players'
 // figures are in the nightly record as they were (statsDays/<date>.all, functions/stats.js headline); standing() counts the
 // others beside them from 25 December 2026 (statsDays/<date>.std), so their lines grow from there. trend() is what the
-// Overview asks for (functions/admin.js, op 'trend'): the last nights, only these figures, a read a night.
+// Overview asks for (functions/admin.js, op 'trend'): the last nights, only these figures, a read a night, and the morning
+// summary of the last one (functions/stats-morning.js). A night the record missed and got back as an estimate
+// (functions/stats-gap.js) counts low, so it is on no line: a line only joins nights that were counted.
 // Pure: handed a Firestore instance, so the job (jobs/stats/run.mjs) and the tests use it as well.
 import { dormSince } from './fade-rules.js';
+import { morning, MORN_BACK } from './stats-morning.js';
+import { nightsOf } from './stats-gap.js';
 
 const DAY = 86400000;
 export const TREND_NIGHTS = 15;   // a fortnight and the night before it: the change over a week, and the week before that
@@ -27,11 +31,13 @@ export async function standing(db, regs, now = Date.now()) {
   return out;
 }
 
-/* the last nights, oldest first: {d, nations, a1, a7, act?, space?, rep?, help?, bugs?} */
-export async function trend(db, nights = TREND_NIGHTS) {
-  const qs = await db.collection('statsDays').orderBy('d', 'desc').limit(nights).select('d', 'all.nations', 'all.a1', 'all.a7', 'std').get();
-  return { days: qs.docs.map(s => {
-    const x = s.data(), all = x.all || {}, std = x.std || {}, o = { d: String(x.d || '') };
+/* {days: the last nights, oldest first: {d, nations, a1, a7, act?, space?, rep?, help?, bugs?}, mor: the morning summary
+   or null, nights: where the record stands} */
+export async function trend(db, nights = TREND_NIGHTS, now = Date.now()) {
+  const qs = await db.collection('statsDays').orderBy('d', 'desc').limit(Math.max(nights, MORN_BACK + 1)).select('d', 'at', 'est', 'all', 'std').get();
+  const L = qs.docs.map(s => s.data()), up = L.slice().reverse();
+  return { mor: morning(up), nights: nightsOf(up, now), days: L.slice(0, nights).filter(x => !x.est).map(x => {
+    const all = x.all || {}, std = x.std || {}, o = { d: String(x.d || '') };
     for (const [k, v] of [['nations', all.nations], ['a1', all.a1], ['a7', all.a7], ['act', std.act], ['space', std.space], ['rep', std.rep], ['help', std.help], ['bugs', std.bugs]])
       if (whole(v) != null) o[k] = whole(v);
     return o;
