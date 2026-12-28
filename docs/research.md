@@ -39,12 +39,16 @@ save to); `functions/civic.js` (the save permit calls `rsSettle`); `functions/al
    130 food, a few days' surplus for a nation of 60 edicts. The inauguration is in the national history, the
    newspaper and the bell, and pays the **Founding Research Grant of 12 RC**: Tier I's 2, 3 and 4.
    Works and studies whose time is up finish by themselves within seconds, whatever page the player is on.
-3. **Research Credits.** From the inauguration: `10 + floor(Science & Technology / 5) + the institution's bonus`
-   a day, plus a few from technologies and research buildings, counted while the player is away. International
+3. **Research Credits.** From the inauguration: `10 + floor(Science & Technology / 5) + the land + the institution's
+   bonus` a day, plus a few from technologies and research buildings (Technical College 1, Data Centre 3, Science Park
+   6), counted while the player is away. The land (since 28 Dec 2026) gives **1 a day for every 50 hexes held**
+   (`RS_RULES.landRc`, `landPer`; the server's `RS_LAND_RC`, `RS_LAND_PER`), up to the 7,000 of `HEX_MAX`, so 140 at
+   most. `rsTerrHexes` counts what the record shows (its core, claims and conquests), or what the map shows if that is
+   less: a claim lost in war stays on record and earns nothing. International
    cooperation adds up to 30%, the nation's own science report up to 15%, research edicts and laws up to 30%. Of all
    that the nation keeps 80% (`RS_RULES.rk`, the server's `RS_RC_K`): the rest goes on the laboratory's running costs,
    shown as its own line under the credits a day (a fifth off everything since 24 Nov 2026). At Science 50 the
-   laboratory gives 16 a day (20 before running costs).
+   laboratory gives 16 a day (20 before running costs) before its land and buildings.
    A laboratory that is not at work (held by an enemy, destroyed, or being rebuilt) earns nothing: see *The laboratory
    at war*.
    **The land office** (Overview, right-hand column) buys credits with land: **25 land credits for 1 RC**
@@ -194,7 +198,8 @@ House of Wisdom). Each is built in 3 to 8 stages of materials, more each time.
 At Science 50 a player who spends everything: Tier I of a track on the first day, the first expansion (Tier IV of one
 track) inside two weeks, the Foundations era of three tracks in about a month, Modernisation in months, three tracks to
 the end in about three and a half years, and all six in twice that. The late game is held back by the cross-track gates, the materials,
-the studies, the buildings and the Grand Challenges more than by credits.
+the studies, the buildings and the Grand Challenges more than by credits. These times leave out the land's credits (28 Dec
+2026), which shorten them: 1,000 hexes add 20 a day before running costs, the limit's 7,000 add 140.
 
 **Discounts** come from international cooperation (an alliance's type and buildings, a joint study, an alliance's
 completed research project, a licence) and the nation's own research committee and laws, **25% at most in all**.
@@ -408,7 +413,7 @@ Every save passes the `civic` permit (`authorizeSave`), which calls `rsSettle(n,
 server's clock before it signs the save:
 
 - research is never lost: technologies, studies and credits the saved record held stay;
-- credits earned grow no faster than `rsRateMax` (the record's Science, institution and technologies, the research
+- credits earned grow no faster than `rsRateMax` (the record's Science, land by `rsRecordHexes`, institution and technologies, the research
   buildings, and every boost, less the running costs `RS_RC_K`) from the time they were last counted, never past the server's time; a grant counts once;
 - Field Notes (the outfitters' Field naturalists refitted at tier II, 2026-11-23): each first find a save adds to
   `disc` (at most `RS_FN_MAX`, 3) may add as many credits as the line's tier II blocks (`xl.nat` `notes`, `x2.nat`

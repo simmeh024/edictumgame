@@ -15,7 +15,7 @@ const { getAuth } = require('firebase-admin/auth');
 const PROJECT = process.env.GCLOUD_PROJECT || 'demo-edictum', AUTH = process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099', FN = process.env.FUNCTIONS_EMULATOR_HOST || '127.0.0.1:5001';
 initializeApp({ projectId: PROJECT });
 const db = getFirestore(), auth = getAuth(), DAY = 864e5, H = 36e5, SECRET = 'pdl_ntfset_test_secret';
-const PRICES = { founder: 'pri_founder0000001', idpack: 'pri_idpack00000001', vip: 'pri_vip00000000001', vipyear: 'pri_vipyear0000001', vipq: 'pri_vipq0000000001', giftvip: 'pri_giftvip0000001', bfpack: 'pri_bfpack00000001', orpack: 'pri_orpack00000001', sailpack: 'pri_sailpack000001', cbpack: 'pri_cbpack00000001', tulippack: 'pri_tulippack00001', cartopack: 'pri_cartopack0001', embpack: 'pri_embpack000001', mayapack: 'pri_mayapack00001', afripack: 'pri_afripack00001', beastpack: 'pri_beastpack0001', winterpack: 'pri_winterpack0001', sparpack: 'pri_sparpack00001', sagapack: 'pri_sagapack00001', retropack: 'pri_retropack00001', medpack: 'pri_medpack0000001', floatpack: 'pri_floatpack000001', banqpack: 'pri_banqpack0000001', glasspack: 'pri_glasspack000001' };
+const PRICES = { signpack: 'pri_signpack000001', pppass: 'pri_pppass00000001', founder: 'pri_founder0000001', idpack: 'pri_idpack00000001', vip: 'pri_vip00000000001', vipyear: 'pri_vipyear0000001', vipq: 'pri_vipq0000000001', giftvip: 'pri_giftvip0000001', bfpack: 'pri_bfpack00000001', orpack: 'pri_orpack00000001', sailpack: 'pri_sailpack000001', cbpack: 'pri_cbpack00000001', tulippack: 'pri_tulippack00001', cartopack: 'pri_cartopack0001', embpack: 'pri_embpack000001', mayapack: 'pri_mayapack00001', afripack: 'pri_afripack00001', beastpack: 'pri_beastpack0001', winterpack: 'pri_winterpack0001', sparpack: 'pri_sparpack00001', sagapack: 'pri_sagapack00001', retropack: 'pri_retropack00001', medpack: 'pri_medpack0000001', floatpack: 'pri_floatpack000001', banqpack: 'pri_banqpack0000001', glasspack: 'pri_glasspack000001' };
 const rid = p => p + '_' + crypto.randomBytes(13).toString('hex');
 
 /* ── the stand-in for Paddle ── */
@@ -441,6 +441,11 @@ test('the Chancery Club yearly, and the optional products offered only once thei
   const st = await call(p, { step: 'status' });
   assert.equal(st.on, true, 'the shop opens without the optional prices'); assert.ok(!('vipyear' in st.prices) && !('giftvip' in st.prices));
   await rejects(call(p, { step: 'checkout', product: 'vipyear' }), 'not_on_sale');
+  /* the Signature Set and the Season Pass too, on a day both would be on sale: no price, no checkout, alone or in a basket */
+  await config({ prices: { founder: PRICES.founder, idpack: PRICES.idpack, vip: PRICES.vip }, skew: Date.UTC(2027, 1, 3) - Date.now() });
+  assert.ok(!('signpack' in (await call(p, { step: 'status' })).prices));
+  await rejects(call(p, { step: 'checkout', product: 'signpack' }), 'not_on_sale'); await rejects(call(p, { step: 'checkout', product: 'pppass', season: 1 }), 'not_on_sale');
+  await rejects(call(p, { step: 'checkout', products: ['idpack', 'signpack'] }), 'not_on_sale');
   await config();
   const c = await call(p, { step: 'checkout', product: 'vipyear' });
   assert.deepEqual(P.calls.find(x => x.m === 'POST' && x.p === '/transactions' && x.b.custom_data.uid === p.uid && x.b.custom_data.product === 'vipyear').b.items, [{ price_id: PRICES.vipyear, quantity: 1 }]);
@@ -1212,4 +1217,98 @@ test('the Club’s rewards in Par Pari: joining opens every rank reached this se
   assert.deepEqual((await shop(p.uid)).prc, [19, 11, 0, 0]); f = (await finery(p.uid)).c;
   assert.ok(ppClubIds([19, 11, 0, 0]).every(id => f.includes(id)) && f.includes('lm-armourer'), 'the three of Lapis with them: ' + f); assert.ok(!f.includes('mo-silvereagle'), 'and nothing it had not reached');
   await config();
+});
+
+test('the Signature Set: sold from the day the Founder’s Package ends, the Card Pack with it and two packs of choice, chosen once and gone with a refund', async t => {
+  const S = CATALOGUE.products.signpack, day = Date.parse(S.from);
+  assert.equal(S.amount, 499); assert.equal(day, FOUNDER_CUTOFF, 'it takes over from the Founder’s Package'); assert.ok(S.optional && S.giftable);
+  t.after(() => config());
+  await config({ skew: day - H - Date.now() });
+  const early = await player(); await rejects(call(early, { step: 'checkout', product: 'signpack' }), 'not_yet');
+  await config({ skew: day + DAY - Date.now() });
+  const now = () => day + DAY + 5000, p = await player();
+  await rejects(call(p, { step: 'spick', p: ['sagapack'] }), 'set_none');
+  const c = await call(p, { step: 'checkout', product: 'signpack' });
+  assert.equal(P.calls.findLast(x => x.m === 'POST' && x.p === '/transactions').b.items[0].price_id, PRICES.signpack);
+  await hook('transaction.completed', pay(c.txn, { at: now() }));
+  let s = await shop(p.uid);
+  assert.ok(s.owns.signpack); assert.deepEqual(s.set, { n: 2, p: [] }); assert.ok(!s.owns.idpack, 'the Card Pack comes inside it');
+  let f = (await finery(p.uid)).c;
+  for (const id of [...S.grants, ...CATALOGUE.products.idpack.grants]) assert.ok(f.includes(id), id + ' is shown to other players');
+  await rejects(call(p, { step: 'checkout', product: 'idpack' }), 'owned');
+  await rejects(call(p, { step: 'checkout', product: 'signpack' }), 'owned');
+  /* not a pack inside it, the set itself, one no longer sold, nor three */
+  await new Promise(r => setTimeout(r, 2100));
+  for (const x of ['idpack', 'signpack', 'winterpack', 'founder', 'vip', 'nothing']) await assert.rejects(call(p, { step: 'spick', p: [x] }), e => e.status === 'INVALID_ARGUMENT', x);
+  await rejects(call(p, { step: 'spick', p: ['sagapack', 'medpack', 'retropack'] }), 'set_full');
+  await new Promise(r => setTimeout(r, 2100));
+  const r = await call(p, { step: 'spick', p: ['sagapack', 'medpack'] });
+  assert.deepEqual(r.set, { n: 2, p: ['sagapack', 'medpack'] });
+  s = await shop(p.uid); assert.ok(s.owns.sagapack && s.owns.medpack); f = (await finery(p.uid)).c;
+  for (const id of CATALOGUE.products.medpack.grants) assert.ok(f.includes(id), id);
+  /* the answer lost on the way: the same again is fine, another is one too many */
+  await new Promise(r => setTimeout(r, 2100)); assert.equal((await call(p, { step: 'spick', p: ['sagapack', 'medpack'] })).ok, true);
+  await new Promise(r => setTimeout(r, 2100)); await rejects(call(p, { step: 'spick', p: ['retropack'] }), 'set_full');
+  await rejects(call(p, { step: 'checkout', product: 'sagapack' }), 'owned');
+  /* the money goes back: the set, the Card Pack and both packs with it */
+  await hook('adjustment.created', { id: rid('adj'), action: 'refund', type: 'full', transaction_id: c.txn, status: 'approved', items: [] });
+  s = await shop(p.uid); assert.deepEqual(s.owns, {}); assert.equal(s.set, undefined); assert.equal(await finery(p.uid), undefined);
+  /* one who holds the Card Pack already chooses three; as a gift, the nation it goes to chooses */
+  const giver = await player(), q = await player();
+  await db.doc('nations/' + q.uid).set({ j: JSON.stringify({ reg: 'meridian', name: 'Old', pop: 10, s: {}, founded: day - 30 * DAY }) }, { merge: true });
+  await hook('transaction.completed', pay((await call(q, { step: 'checkout', product: 'idpack' })).txn, { at: now() }));
+  await hook('transaction.completed', pay((await call(giver, { step: 'checkout', product: 'signpack', to: q.uid })).txn, { at: now() }));
+  s = await shop(q.uid); assert.ok(s.owns.signpack && s.owns.idpack); assert.equal(s.set.n, 3); assert.equal(s.gifts.at(-1).p, 'signpack');
+  assert.deepEqual((await call(q, { step: 'spick', p: ['orpack', 'cbpack'] })).set, { n: 3, p: ['orpack', 'cbpack'] });
+  await new Promise(r => setTimeout(r, 2100)); assert.deepEqual((await call(q, { step: 'spick', p: 'embpack' })).set.p, ['orpack', 'cbpack', 'embpack']);
+  assert.equal((await db.doc('shopSet/' + q.uid).get()).get('reg'), 'meridian');
+});
+
+test('the Par Pari Season Pass: on sale from five days before a season, one a season; it opens that season’s Club rewards and no other’s, and takes them back with a refund', async t => {
+  assert.equal(CATALOGUE.products.pppass.amount, 249);
+  t.after(() => config());
+  const S2 = Date.UTC(2027, 1, 28), rungs = { s: 940, hi: 940, g: 3, top: 3, ss: 1, w: 9, l: 3, rr: [12, 9, 0] }, lad = async p => (await db.doc('ppLadder/' + p.uid).get()).data();
+  const p = await player(), at = PP.S1 + 5 * DAY;
+  await config({ skew: PP.S1 - 5 * DAY - H - Date.now() });
+  await rejects(call(p, { step: 'checkout', product: 'pppass', season: 1 }), 'not_yet');
+  await config({ skew: PP.S1 - 5 * DAY + H - Date.now() });
+  assert.ok((await call(p, { step: 'checkout', product: 'pppass', season: 1 })).txn, 'five days before the season');
+  for (const season of [undefined, 0, 3, 1.5, '1']) await assert.rejects(call(p, { step: 'checkout', product: 'pppass', season }), e => e.status === 'INVALID_ARGUMENT', String(season));
+  await rejects(call(p, { step: 'checkout', product: 'pppass', season: 2 }), 'not_yet');
+  await assert.rejects(call(p, { step: 'checkout', product: 'pppass', season: 1, to: p.uid }), e => e.status === 'INVALID_ARGUMENT', 'no gift');
+  await rejects(call(p, { step: 'checkout', products: ['pppass', 'sagapack'] }), 'basket_alone');
+  await config({ skew: at - Date.now() });
+  await db.doc('ppLadder/' + p.uid).set({ ...rungs, cd: { w: 'turningroom' } });
+  const c = await call(p, { step: 'checkout', product: 'pppass', season: 1 });
+  assert.equal(P.calls.findLast(x => x.m === 'POST' && x.p === '/transactions').b.items[0].price_id, PRICES.pppass);
+  assert.ok((await shop(p.uid)).pend.pppass1); assert.equal((await call(p, { step: 'checkout', product: 'pppass', season: 1 })).txn, c.txn, 'the same checkout again');
+  await hook('transaction.completed', pay(c.txn, { at }));
+  let s = await shop(p.uid);
+  assert.deepEqual(Object.keys(s.pass), ['1']); assert.deepEqual(s.prc, [0, 9, 0, 0], 'the nine reached, and none of the preseason'); assert.equal(s.vip, undefined); assert.equal(s.cr, undefined); assert.deepEqual(s.owns, {}); assert.deepEqual(s.pend, {});
+  assert.deepEqual((await lad(p)).rc, [0, 9, 0, 0]); assert.equal((await lad(p)).s, 940, 'not a Seal of it');
+  let f = (await finery(p.uid)).c; assert.deepEqual([...f].sort(), ppClubIds([0, 9, 0, 0]).sort());
+  await rejects(call(p, { step: 'checkout', product: 'pppass', season: 1 }), 'owned');
+  /* two more ranks: the next look opens them */
+  await db.doc('ppLadder/' + p.uid).set({ rr: [12, 11, 0] }, { merge: true });
+  await call(p, { step: 'status' }); assert.deepEqual((await shop(p.uid)).prc, [0, 11, 0, 0]);
+  /* the last days of Season I: both are on sale; Season II's opens nothing until it begins, and then only its own */
+  await config({ skew: S2 - DAY - Date.now() });
+  const c2 = await call(p, { step: 'checkout', product: 'pppass', season: 2 }); await hook('transaction.completed', pay(c2.txn, { at: S2 - DAY }));
+  s = await shop(p.uid); assert.deepEqual(Object.keys(s.pass), ['1', '2']); assert.deepEqual(s.prc, [0, 11, 0, 0]);
+  await config({ skew: S2 + DAY - Date.now() });
+  await db.doc('ppLadder/' + p.uid).set({ rr: [12, 14, 4] }, { merge: true }); await call(p, { step: 'status' });
+  assert.deepEqual((await shop(p.uid)).prc, [0, 14, 4, 0]);
+  await rejects(call(await player(), { step: 'checkout', product: 'pppass', season: 1 }), 'sale_ended');
+  const list = (await call(p, { step: 'purchases' })).list; assert.deepEqual(list.map(x => x.season).sort(), [1, 2]);
+  /* Season I's money goes back: its rewards close again, Season II's stay */
+  await hook('adjustment.created', { id: rid('adj'), action: 'refund', type: 'full', transaction_id: c.txn, status: 'approved', items: [] });
+  s = await shop(p.uid); assert.deepEqual(Object.keys(s.pass), ['2']); assert.deepEqual(s.prc, [0, 0, 4, 0]); f = (await finery(p.uid)).c;
+  assert.deepEqual([...f].sort(), ppClubIds([0, 0, 4, 0]).sort()); assert.deepEqual((await lad(p)).rc, [0, 0, 4, 0]); assert.equal((await lad(p)).cd.w, undefined, 'and its card back leaves the cards');
+  /* a member whose Club renews is not sold what the Club opens */
+  const m = await player(), sub = rid('sub'), v = await call(m, { step: 'checkout', product: 'vip' }), t0 = S2 + DAY;
+  await hook('transaction.completed', pay(v.txn, { at: t0, sub, period: { s: t0, e: t0 + 30 * DAY } }));
+  await rejects(call(m, { step: 'checkout', product: 'pppass', season: 2 }), 'pass_member');
+  /* a guest buys one with an email address */
+  const g = await player(false); await rejects(call(g, { step: 'checkout', product: 'pppass', season: 2 }), 'email_required');
+  assert.ok((await call(g, { step: 'checkout', product: 'pppass', season: 2, email: 'guest@example.test' })).txn);
 });

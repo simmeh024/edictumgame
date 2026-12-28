@@ -20,7 +20,7 @@
    functions/civic.js (permit) calls rsSettle on every save before it approves it, by the server's clock:
      - research is never lost: a technology, study or credit the saved record held stays;
      - credits earned grow no faster than the most the record's own figures allow (rsRateMax: its Science &
-       Technology, its institution, its technologies, and the most international cooperation can add), from the
+       Technology, its land, its institution, its technologies, and the most international cooperation can add), from the
        time they were last counted to the server's time; a new grant counts once;
      - land credits signed over (lx) never fall and never pass rsLandMax for the record's population; what is new
        buys credits earned at RS_LC_PER land credits to one; those signed over at the land limit (lz) likewise, at
@@ -221,13 +221,18 @@ export function rsTechRcUp(b, sx) {
   return all + Math.floor(o * (1 + Math.min(up, 1)) + 1e-9) - o;
 }
 export function rsTechRc(b) { let s = 0; for (const [i, v] of Object.entries(RS_RC)) if (rsHas(b, +i)) s += v; return s; }
+/* the land's daily credits (the owner, 28 December 2026): RS_LAND_RC for every RS_LAND_PER hexes, up to RS_LAND_MAX (game:
+   RS_RULES.landRc and landPer, HEX_MAX, rsTerrRc). The server counts what the record shows (rsRecordHexes); the game gives
+   less where the map shows less, as a claim lost in war stays on record */
+export const RS_LAND_RC = 1, RS_LAND_PER = 50, RS_LAND_MAX = 7000;
+export const rsLandRc = hexes => RS_LAND_RC * Math.floor(Math.max(0, Math.min(RS_LAND_MAX, num(hexes))) / RS_LAND_PER);
 /* the base daily credits: 10, a point for every 5 of Science & Technology (0 to 100), the institution and the
-   technologies; the most a record may earn adds the research buildings' RS_BLD_RC_MAX, and international cooperation
+   technologies; the most a record may earn adds its land's, the research buildings' RS_BLD_RC_MAX, and international cooperation
    (RS_INTL_MAX), the nation's own boosts (RS_DOM_MAX) and its research edicts and laws (RS_ED_MAX) on top, and of all
    that the share RS_RC_K (game: RS_RULES.rk), the rest going on the laboratory's running costs (24 Nov 2026) */
 export const RS_RC_K = 0.8;
 export const rsBase = (sci, lab, techRc) => 10 + Math.floor(Math.max(0, Math.min(100, num(sci))) / 5) + (RS_INST_BONUS[Math.max(0, Math.min(8, lab | 0))] || 0) + num(techRc);
-export const rsRateMax = (sci, lab, techRc) => (rsBase(sci, lab, techRc) + RS_BLD_RC_MAX) * (1 + RS_INTL_MAX + RS_DOM_MAX + RS_ED_MAX) * RS_RC_K;
+export const rsRateMax = (sci, lab, techRc, hexes = 0) => (rsBase(sci, lab, techRc) + rsLandRc(hexes) + RS_BLD_RC_MAX) * (1 + RS_INTL_MAX + RS_DOM_MAX + RS_ED_MAX) * RS_RC_K;
 /* the readiness research gives a record: {rcut: the share by which a point returns sooner, extra: points held} */
 export function rsWar(rec) {
   const p = rec && rec.nrp, b = rsBitsOf(p);
@@ -345,7 +350,7 @@ export function rsSettle(n, before, now, savedAt, span = ms => ms, clock = t => 
   const zg = Math.max(gave, B ? B.zg : 0), got = zg - (B ? B.zg : 0), told = N.zg >= zg;
   if (zg > 0) P.zg = zg; else delete P.zg;
   /* credits earned: from the time they were last counted, no faster than the record allows */
-  const techRc = Math.max(rsTechRcUp(acc, n.sx), same ? rsTechRcUp(acc, before.sx) : 0), cap = rsRateMax(sci, Math.max(lab, lB), techRc);
+  const techRc = Math.max(rsTechRcUp(acc, n.sx), same ? rsTechRcUp(acc, before.sx) : 0), hexes = Math.max(rsRecordHexes(n), B ? rsRecordHexes(before) : 0), cap = rsRateMax(sci, Math.max(lab, lB), techRc, hexes);
   let gr = B ? B.gr : '';
   let grant = got;
   for (const g of Object.keys(RS_GRANTS)) if (N.gr.includes(g) && !gr.includes(g) && (N.i > 0 || (B && B.i > 0))) { gr += g; grant += RS_GRANTS[g]; }
@@ -387,10 +392,10 @@ export function rsSettle(n, before, now, savedAt, span = ms => ms, clock = t => 
 }
 
 /* ── alliances and licences (functions/alliances.js alRsStart/alRsGive, functions/treaties.js trLic/trLicAns) ── */
-/* credits a day research buildings and the laboratory's site may add (the game's Technical College 1, Data Centre 1 and
-   Science Park 3, and a site in the university quarter 2), and the nation's own boost (a commissioned report) the rate
+/* credits a day research buildings and the laboratory's site may add (the game's Technical College 1, Data Centre 3 and
+   Science Park 6, and a site in the university quarter 2), and the nation's own boost (a commissioned report) the rate
    may carry beyond international cooperation */
-export const RS_BLD_RC_MAX = 7, RS_DOM_MAX = 0.15;
+export const RS_BLD_RC_MAX = 12, RS_DOM_MAX = 0.15;
 /* the research edicts (game: "research edicts", RS_RULES edMax, qMin, qMax): what their boosts and the research laws
    may add to the credits together, and the shortest and longest a study may be made, as shares of its full time */
 export const RS_ED_MAX = 0.3, RS_Q_MIN = 0.5, RS_Q_MAX = 3;

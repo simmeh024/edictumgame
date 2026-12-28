@@ -8,6 +8,8 @@ adds prestige, rank, resources or strength.
 | Product | ID | Price | Kind | What it gives |
 |---|---|---|---|---|
 | Founder's Package | `founder` | €9.99 | one payment, sold until 1 February 2027 23:59:59 UTC | Founding Supporter badge, First Edition banner, Engraver's flag frame, First Edition decision stamp, Founder's capital marker, Founder's Gilt (land), passport inscription, a certificate in the museum |
+| Signature Set | `signpack` | €4.99 | one payment, sold from 2 February 2027 00:00 UTC (the day the Founder's Package has gone), permanent, optional (offered once its Paddle price is set) | fourteen pieces in midnight lacquer and gold (§ The Signature Set), the whole Card Pack (`includes`), and two packs the buyer chooses (`choose`); giftable |
+| Par Pari Season Pass | `pppass` | €2.49 | one payment for one season (`kind` `season`), sold from five days before the season (`daysBefore`) until it ends; Season I from 23 January 2027; optional | the Club's reward at every rank-up of that season, without a membership (§ The Season Pass); not giftable |
 | Nation Identity Card Pack | `idpack` | €2.49 (€2.99 until 25 December 2026) | one payment | Seven card designs (Diplomatic Ledger, Atlas Edition, Civic Modern, Embassy Vellum, Telegram, and the animated Holographic Seal and Starlit Charter), two letter papers (Embassy Letterhead, Telegram Form), and twenty more pieces since 25 December 2026 (§ The Nation Identity Card Pack grows) |
 | Black Friday Pack | `bfpack` | €1.99 | one payment, sold until 30 November 2026 23:59:59 UTC, optional (offered once its Paddle price is set) | the Midnight Tag shield (arms), the Night Owl as a charge (arms) and as an emblem (flag), the Midnight Sale card, SOLD stamp, Barcode pattern, Price Tag capital marker, Receipt letter paper, the epithet “the Bargain-Hunter” and the Midnight Gold accent (ten pieces, grantsV 5); giftable |
 | Retro Pack | `retropack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set; added 24 December 2026) | thirty-five pieces of the seventies (§ The Retro Pack): the Plectrum shield, the Winged Skate as charge and emblem, the Ribbon flag pattern, the Television Set frame, Coast Road at Sundown, a television tower, shag pile with a telephone cord for a border, the Test Card poster look, headphones and wide sunglasses, Airbrushed Chrome, the Sunken Lounge (`of-lounge`), the Roller Rink anthem style (`an-rink`) and four backs for the Par Pari cards; giftable |
@@ -116,6 +118,8 @@ catalogue and from every place the game or the server asks whether a player is a
 | Product | ID | What it grants | Verdict |
 |---|---|---|---|
 | Founder's Package | `founder` | looks: badge, banner pattern, flag frame, edict stamp, capital marker, passport inscription, land finish, two flag patterns, two emblems, the seven card designs and two letter papers of the Card Pack (`includes`), four portrait pieces; the museum certificate; and 30 days of the Club (`clubDays`); a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Looks: fine. The 30 days carry the Club's perks, so finding C2 applies to them; C1 is settled |
+| Signature Set | `signpack` | looks: a badge beside the name, a card, a nameplate, a charge and its emblem, a flag frame, a banner pattern, a stamp, an epithet, a letter paper, a seal, a signature, a portrait piece and a Par Pari card back; the Card Pack; and two packs of the ones below | Looks: fine. It brings nothing its parts do not |
+| Par Pari Season Pass | `pppass` | the Club rewards of one season's rank-ups (`PP_CLUB_RUNGS`), which are looks | Fine. It opens a reward for a rank already reached and helps nobody reach one: no match tickets, no Seals, no cards, no change to any match |
 | Nation Identity Card Pack | `idpack` | looks: seven card designs, two letter papers, two portrait pieces; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026); four more card designs, a charge and emblem, a flag frame, a banner pattern, a capital marker, a land finish, a border, a poster look, an epithet, a stamp, a passport stamp, a seal, a signature, a portrait piece, a banknote strip and a complete office (25 December 2026) | Fine |
 | Black Friday Pack | `bfpack` | looks: shield, charge, emblem, card, stamp, banner, marker, letter paper, epithet, accent, two portrait pieces; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
 | Retro Pack | `retropack` | looks: thirty-five pieces, a complete office and an anthem style among them, four card backs where the other packs have one, and the first motto frame sold (`motto`, the Split-Flap Board) | Fine, for the reasons given under the Saga Pack. A motto frame is drawn round words the nation wrote itself, and nothing reads it. A card back is the side of the card nobody plays with: it changes no figure, no match and no reward, however many a nation has |
@@ -278,6 +282,8 @@ The game itself is played in the player's browser, as before, so:
 |---|---|---|
 | Founder's Package | 9.99 EUR | one-time |
 | Nation Identity Card Pack | 2.49 EUR | one-time |
+| Signature Set (optional) | 4.99 EUR | one-time |
+| Par Pari Season Pass (optional; one price for every season) | 2.49 EUR | one-time |
 | The Chancery Club | 4.99 EUR | recurring, every 1 month, no trial |
 | The Chancery Club, yearly (optional) | 49.99 EUR | recurring, every 1 year, no trial |
 | The Chancery Club, every three months (optional) | 12.99 EUR | recurring, every 3 months, no trial |
@@ -506,6 +512,57 @@ lamp's fibres, the steel, the data page, the frontier post, the wax) are the laz
 - **The new price**: make it in Paddle on the same product (2.49 EUR, one payment, tax included, with the local prices of
   § Round five), then right after the pull request is live `set-paddle.mjs --add-price idpack=<new>+<old>`, so a checkout
   opened before still settles.
+
+## The Signature Set (31 December 2026)
+
+A set to start with, for when the Founder's Package has gone (owner, 27 December 2026: "make the starter pack feel premium").
+€4.99 once: fourteen pieces of its own, the Nation Identity Card Pack, and two packs the buyer chooses.
+
+- **The pieces** share one idea, a pen and a signature, in midnight lacquer, gold and ivory: Gold Signet (`bg-signet`), a badge
+  beside the name where the Founder's stands; The First Signature (`cd-signature`); Signed in Gold (`np-signature`); the Golden
+  Nib (`c-goldnib`, `e-goldnib`); Gold-Tooled Leather (`f-signature`); The Flourish (`p-paraph`, and `pb-signature` on the Par Pari
+  cards); Signed in Person (`s-firsthand`); "the Signatory" (`t-signatory`); Gilt-Edged paper, Midnight Wax and In Your Own
+  Hand for letters (`lp-i-signature`, `ls-ns-nib`, `lg-ns-paraph`); and a pen in the breast pocket (`rp-penpocket`).
+- **The drawing** is in `game/parts/js/2026-12-31-signature-set.js` (the tools, `NSK`) and `game/lazy/sigart.js` (the pictures,
+  fetched when first shown); the styles, the case and the page in `game/parts/css/2026-12-31-signature-set.css`.
+- **The packs of choice.** `choose` in the catalogue says how many; who holds the Card Pack another way chooses one more, so
+  nobody pays for it twice (`setPicks`). Any pack on sale can be chosen but the ones inside the set (`setPacks`). They are chosen
+  after paying, together or one at a time, with step `spick {p: [pack, …]}`, and kept in `shopSet/{uid}` `{p: {pack: when}}`; no
+  client reads or writes it. `settle` makes them owned while the set is, and writes `shop/{uid}.set` `{n, p}`: how many, and which.
+  A choice stands. One owned another way since (bought before it, given) leaves its place free for another. A pack paid for after
+  it was chosen is a second payment, and refunded. A refund of the set ends what was chosen with it.
+- **When it is not sold**: to a nation with fewer packs left to choose than it brings (`set_few`; a gift, `gift_owned`).
+- **The page** (`2026-12-31-signature-shop.js`): a case of midnight lacquer lies open, with the nation's name in its lid. The packs
+  can be laid in it before paying (kept on the device, `edictum.shop.set`). Once paid for, the case arrives closed over the whole
+  page, opens, and the packs are signed for: the flourish is written in the lid. It comes by itself once for each set; "Later"
+  leaves the choice open, and a band in the Shop and the bell say so. Without motion for whoever asked for less.
+- **No saving is claimed.** Its page says what is in it and what the Card Pack costs on its own. The Card Pack and two €1.99 packs
+  in one basket, with the discount for three, cost €4.85, so the set is not cheaper than its parts: its own pieces are what it adds.
+- **Tests**: `test/signature-set.test.mjs`, `test/signature-set.mjs` (browser), and the server's in `test/shop-backend.test.mjs`.
+- **On sale**: `set-paddle.mjs --add-price signpack=…` after the pull request is live; its window opens on 2 February 2027.
+
+## The Season Pass (31 December 2026)
+
+The Club's rewards of one season of Par Pari, for who does not want the Club (owner, 27 December 2026: "sales start 5 days before
+the season and then resets, make it 2,49 eur"). It is called a pass because a *ticket* is what a match costs.
+
+- **What it opens**: the reward of every rank-up `PP_CLUB_RUNGS` has for that season, those of ranks reached before it was bought
+  included, at once (`settle`, `ppClubRise` with `clubRuns`: the months in the Club and the seasons of the passes). What is open
+  stays open after the season. No match tickets, no Seals, no cards, nothing a match reads.
+- **When it is sold**: `daysBefore` (5) days before its season until that season ends (`passSeasons`). So in a season's last five
+  days two are on sale, its own and the next. The preseason had none (it is season 0).
+- **It resets**: a pass is for one season. Nothing renews. One Paddle price serves them all: the season stands on the checkout this
+  server opened (`shopCheckouts/{txn}.season`, copied to `shopTx`), never on what the buyer's browser says.
+- **State**: `shop/{uid}.pass` `{season: when paid}`; `passb` `{season: ranks open before it}`, so that a refund takes back what
+  the pass opened and nothing else. A second payment for one season is refunded.
+- **When it is not sold**: to one who holds it (`owned`), or to a member whose Club opens that season to its end anyway
+  (`pass_member`). It cannot be a gift, and does not go in the basket.
+- **Where**: a card among the packs and its own page in the Shop's dialog (`2026-12-31-season-pass.js`; the page itself is drawn by
+  the Club room, `game/lazy/ppclub.js` `passPage`), a line in the Club's room, on the Club's page and in the rank-up's pop-up
+  beside the Club, and a row under Mine.
+- **A new season**: add its set to `PP_CLUB_RUNGS` and `PCL_SETS`, and its start to `SSP_AT`; the pass follows.
+- **Tests**: `test/season-pass.test.mjs`, `test/season-pass.mjs` (browser), and the server's in `test/shop-backend.test.mjs`.
+- **On sale**: `set-paddle.mjs --add-price pppass=…` before 23 January 2027.
 
 ## The Stained Glass Pack (30 December 2026)
 

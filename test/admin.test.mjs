@@ -644,7 +644,7 @@ test('a support ticket is a conversation: a reply keeps it open, the player writ
 test('statistics count every nation and account, for the world or one region, and the nightly job records them', async () => {
   const a = await user(true), p = await user(), q = await user(); await user();
   const now = Date.now(), rec = (name, reg, extra) => JSON.stringify({ name, reg, pop: 5, founded: now - 3 * 86400000, updatedAt: now, ...extra });
-  await put('nations/' + p.uid, { name: 'Statland', reg: 'meridian', pop: 6, updatedAt: now, j: rec('Statland', 'meridian', { answered: [{ id: 'tax', o: 1, t: now - 60000 }],
+  await put('nations/' + p.uid, { name: 'Statland', reg: 'meridian', pop: 6, updatedAt: now, j: rec('Statland', 'meridian', { stock: { food: 400, iron: 10 }, answered: [{ id: 'tax', o: 1, t: now - 60000 }],
     cities: [{ id: 'c1', c: 4, nm: 'Statburg', t: now - 10 * 86400000, b: [{ k: 'farm', s: now - 3600000, d: now - 60000 }] }], tly: { build: 1, 'dm:x': 2 } }) });
   await put('nationx/' + p.uid, { j: JSON.stringify({ freq: 60, tut: { lc: ['settle'] } }) });
   await put('nations/' + q.uid, { name: 'Frostland', reg: 'frostmarch', pop: 5, updatedAt: now - 2 * 86400000, j: rec('Frostland', 'frostmarch') });
@@ -680,6 +680,29 @@ test('statistics count every nation and account, for the world or one region, an
   assert.ok((await get('statsDays/2030-01-01')).fields.all.mapValue.fields.act, 'the day’s actions are recorded too');
   const h = await call(a, { op: 'stats', refresh: true });
   assert.equal(h.history.at(-1).d, '2030-01-01'); assert.ok(h.history.at(-1).nations >= 2);
+  // the nights the record missed are filled in by the next run, marked as estimates, and never over a counted one
+  const ago = n => new Date(now - n * 86400000).toISOString().slice(0, 10), num = f => Number(f?.integerValue ?? f?.doubleValue), run = () => promisify(execFile)(process.execPath, [fileURLToPath(new URL('../jobs/stats/run.mjs', import.meta.url)), '--project', project], { env: process.env }).then(r => JSON.parse(r.stdout));
+  await put('statsDays/' + ago(5), { d: ago(5), at: now - 4 * 86400000, all: { nations: 77, a1: 7 } });
+  const back = await run(); assert.deepEqual(back.filled, [ago(4), ago(3), ago(2)]); assert.equal(back.recorded, false, 'yesterday was recorded by the run before');
+  assert.equal(num((await get('statsDays/' + ago(5))).fields.all.mapValue.fields.nations), 77);
+  const est = (await get('statsDays/' + ago(2))).fields; assert.equal(est.est.booleanValue, true); assert.ok(num(est.all.mapValue.fields.a1) >= 1, 'Frostland’s last save was two days ago'); assert.ok(!est.all.mapValue.fields.registered);
+  assert.deepEqual((await run()).filled, [], 'once');
+  const m = await call(a, { op: 'stats', refresh: true }), t = await call(a, { op: 'trend' });
+  assert.deepEqual(m.history.filter(x => x.est).map(x => x.d), [ago(4), ago(3), ago(2)]); assert.deepEqual(m.nights.est, [ago(4), ago(3), ago(2)]);
+  assert.ok(m.stk.all.n >= 1 && m.first && m.use.of >= 2 && m.mor && t.mor, JSON.stringify(m.stk)); assert.ok(!t.days.some(x => m.nights.est.includes(x.d)), 'no estimate on the Overview’s lines');
+});
+test('a new visitor’s steps are added up by the day, and nobody can read or write them', async () => {
+  const p = await user(), q = await user(), a = await user(true), say = (u, s, m) => call(u, { op: 'visit', s, m }, 'accounts'), d = new Date().toISOString().slice(0, 10);
+  /* the day's ten parts, visitDays/<date>-<0 to 9> */
+  const day = async () => (await Promise.all([...Array(10).keys()].map(i => get(`visitDays/${d}-${i}`)))).filter(x => x?.fields).map(x => x.fields), was = await day();
+  const n = (f, w, k) => f.reduce((s, x) => s + Number(x[w]?.mapValue?.fields?.[k]?.integerValue || 0), 0);
+  await say(p, ['open', 'look']); await say(p, ['open', 'touch', 'nonsense']); await say(q, ['open', 'quick', 'go', 'found', 'fq'], 1);
+  const f = await day(), by = (w, k) => n(f, w, k) - n(was, w, k);
+  assert.deepEqual([by('c', 'open'), by('c', 'look'), by('c', 'touch'), by('m', 'open'), by('m', 'found'), by('m', 'fq')], [1, 1, 1, 1, 1, 1]);
+  assert.ok(f.length && f.every(x => Object.keys(x).every(k => ['c', 'd', 'm'].includes(k)))); assert.ok(!JSON.stringify(f).includes(p.uid) && !/nonsense/.test(JSON.stringify(f)));
+  await assert.rejects(call(null, { op: 'visit', s: ['open'] }, 'accounts'));
+  for (const u of [p, a]) for (const method of ['GET', 'PATCH']) assert.equal((await fetch(docs + '/visitDays/' + d + '-0', { method, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + u.token }, ...(method === 'PATCH' ? { body: '{"fields":{}}' } : {}) })).status, 403);
+  const w = await call(a, { op: 'stats', refresh: true }); assert.ok(w.visits.at(-1).d === d && w.visits.at(-1).m.found >= 1);
 });
 test('player search shows each player’s engagement score from the last count, and sorts and filters by it', async () => {
   const a = await user(true), p = await user(), now = Date.now();
