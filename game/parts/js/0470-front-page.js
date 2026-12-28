@@ -32,7 +32,11 @@ function hmEngage(){
   try{connectEngaged=true;}catch(e){}
   if(typeof engageNow==='function')engageNow();
   rctrlListen();
-  for(const f of [scConnect,shopConnect,alConnect,tyConnect,bdConnect,jvConnect,rdConnect,rgcConnect,ltStart,cbBeat])try{f();}catch(e){}
+  /* every feed that waits (test/front-page-feeds.test.mjs finds them by their hmQuiet), the sieges first: the map waits for
+     them. Until 28 December 2026 the sieges, the free cities, the land deals, the Certamen's calendar, the land grants and the
+     market were left out, so for a visitor whose first click came after connect had passed they never started: the capital
+     waited 20 seconds, and the land office gave 0 credits until the page was loaded again (landCredits, lcSure) */
+  for(const f of [()=>wrConnect(),()=>fcConnect(),()=>ldConnect(),()=>lcgConnect(),()=>mkConnect(),()=>ctWatch(),()=>scConnect(),()=>shopConnect(),()=>alConnect(),()=>tyConnect(),()=>bdConnect(),()=>jvConnect(),()=>rdConnect(),()=>rgcConnect(),()=>ltStart(),()=>cbBeat()])try{f();}catch(e){}
 }
 for(const t of ['click','focusin'])window.addEventListener(t,e=>{
   if(hmEngaged)return;const el=e.target;
