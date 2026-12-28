@@ -132,6 +132,11 @@ function budgetSorted(n){
   return BUDGET.map(([k,name,phrase])=>({k,name,phrase,pct:(n.budget[k]||0)/total*100})).sort((a,b)=>b.pct-a.pct);
 }
 function industry(n){return industries(n)[0][0];}
+/* how strongly a law works for a nation: 1, unless something makes it stronger (2026-12-27-law-hooks.js). lawRes is what the
+   law does to its output of a resource, as a multiplier */
+function lawX(n,k){return 1;}
+function lawRes(n,k,r){const m=RES_POL[k][r],x=lawX(n,k);return x===1?m:Math.round((1+(m-1)*x)*1e4)/1e4;}
+const lawPct=m=>Math.round(Math.abs(m-1)*1000)/10;
 function applyEffects(n,e){
   /* Productivity and density run on with the figures as they were, before this changes them (growth without a ceiling) */
   if(n&&!n.npc&&n.s)gcAdvance(n,Date.now());

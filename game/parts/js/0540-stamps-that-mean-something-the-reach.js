@@ -411,7 +411,7 @@ function mpNetworkBonuses(T,all,agg,now){
     /* working track takes iron to keep up (MP_RAIL_IRON a hex, a hex shared by two lines counted once, at the dearer
        line's share: mpTrackK) */
     if(track.size&&!x.npc&&a.up){let k=0,half=0;for(const v of track.values()){k+=v;if(v<1)half++;}a.railHx=track.size;a.railHalf=half;a.railUp=k*MP_RAIL_IRON;a.up.iron=(a.up.iron||0)+a.railUp;}
-    const pol=(res,v)=>{for(const k in RES_POL)if(x.n.policies?.[k]&&RES_POL[k][res])v*=RES_POL[k][res];return v;};
+    const pol=(res,v)=>{for(const k in RES_POL)if(x.n.policies?.[k]&&RES_POL[k][res])v*=lawRes(x.n,k,res);return v;};
     for(const [ct,bonus] of bonuses){ct.transportBonus=bonus;ct.tbK=kinds.get(ct);for(const res of RES){const Y=CELL_RES[res];const land=pol(res,Y?ct.dist.reduce((s,c)=>s+Y[c],0):0);const local=Math.max(0,land+(ct.buildOutput?.[res]||0));if(local)a.add[res]=(a.add[res]||0)+local*bonus;}}
     /* road and railway hexes outside a boosted city's worked land produce a little more of their own yield */
     const boosted=new Set();for(const ct of bonuses.keys())for(const c of ct.dist||[])boosted.add(c);

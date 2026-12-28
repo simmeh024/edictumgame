@@ -915,6 +915,9 @@ service cloud.firestore {
       allow read: if frIn() && (true);
       allow write: if frIn() && (false);
     }
+    // what other nations added to a mark, and which marks an account added to: the server's alone (civic op mkBook reads it out)
+    match /markBook/{page} { allow read, write: if frIn() && (false); }
+    match /markBy/{uid} { allow read, write: if frIn() && (false); }
     // regionSymbols/{region}: the suggestions, the ballot and the votes on a region's symbols (functions/region-symbols.js).
     // The server's alone: a member sees the counts, never who voted for what. What was chosen is in regionIdentity.
     match /regionSymbols/{reg} { allow read, write: if frIn() && (false); }

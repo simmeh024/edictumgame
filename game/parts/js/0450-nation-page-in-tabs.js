@@ -1469,15 +1469,15 @@ function gvSrcText(n,s){
   if(is)return `Enacted by the edict “${esc(fill(is.t,n,{}))}”, ${fmtDate(s.t)}.`;
   return `In force since ${fmtDate(s.t)}.`;
 }
-function gvPolFx(k){
-  if(RES_POL[k])return 'Changes output: '+Object.keys(RES_POL[k]).map(r=>`${resName(r)} ${RES_POL[k][r]>1?'+':'−'}${Math.round(Math.abs(RES_POL[k][r]-1)*100)}%`).join(', ')+'.';
+function gvPolFx(k,n){
+  if(RES_POL[k])return 'Changes output: '+Object.keys(RES_POL[k]).map(r=>{const m=lawRes(n,k,r);return `${resName(r)} ${m>1?'+':'−'}${lawPct(m)}%`;}).join(', ')+'.';
   if(NB_BOOST[k])return 'Boosts one of your buildings, while it works.';
   if(WAR_POLICIES.includes(k))return 'Changes the strength of your army or your defences.';
   if(/\d+%/.test(POLICIES[k][1]))return POLICIES[k][1];
   return '';
 }
 function gvPolCard(n,k){
-  const fx=gvPolFx(k),cf=conflictsOf(k).filter(c=>POLICIES[c]);
+  const fx=gvPolFx(k,n),cf=conflictsOf(k).filter(c=>POLICIES[c]);
   return `<div class="pol" id="pol-${k}"><b>${POLICIES[k][0]}</b><span>${POLICIES[k][1]}</span>
     ${fx?`<span class="chip gv-fx" title="${esc(fx)}">Game effect</span>`:''}
     <span class="gv-src">${gvSrcText(n,gvPolSrc(n,k))}</span>

@@ -19,6 +19,14 @@ export function cityPick(R, st, id, c, n, reg) {
   return { p, free: !was };
 }
 
+/* one of the nation's own laws, by its key, that the pack does not leave out (use.not): {p} or {why}. That a resolution of the
+   Assembly made it is known to the page alone (lwAsm, 2026-12-27-law-hooks.js), which does not offer such a law */
+export function lawPick(R, st, id, c, n) {
+  const u = R.steps[id].use, P = n && n.policies;
+  if (typeof c !== 'string' || !/^[A-Za-z][A-Za-z0-9]{1,39}$/.test(c) || (u.not || []).includes(c) || st.c[u.as] === c) return { why: 'choice' };
+  return obj(P) && Object.prototype.hasOwnProperty.call(P, c) && P[c] ? { p: c } : { why: 'law' };
+}
+
 /* a place of a row filled, {i: which, t: the day it is about, x: at most 80 characters, p: how it looks}: {p: the whole row}
    or {why}. A place is filled again once it has stood long enough (use.rest) */
 export const ROW_TEXT = 80;

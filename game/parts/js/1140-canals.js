@@ -52,7 +52,7 @@ function cnlIrrigate(T,all,agg,now){
     const live=[];for(const raw of cs){const r=mpRouteShape(raw);if(!r||r.reg!==REG.id||!(r.d<=now))continue;live.push(...mpLiveCells(r,T,hi));}
     const Y=CELL_RES.food;if(!live.length||!Y)return;
     const W=cnlWatered(T,hi,live),worked=cnlWorked(all,hi);let v=0;for(const c of W)if(worked.has(c))v+=Y[c]||0;
-    for(const k in RES_POL)if(x.n.policies&&x.n.policies[k]&&RES_POL[k].food)v*=RES_POL[k].food;
+    for(const k in RES_POL)if(x.n.policies&&x.n.policies[k]&&RES_POL[k].food)v*=lawRes(x.n,k,'food');
     v*=cnlIrrK(a,x);a.cnlHx=W.size;if(v>0){a.add.food=(a.add.food||0)+v;a.cnlIrr=v;}
   });
 }
