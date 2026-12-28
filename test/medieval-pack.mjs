@@ -167,11 +167,13 @@ async function run(theme, viewport, tag) {
   /* ── where it all shows ── */
   await own(true); await G(() => { document.getElementById('an-st')?.setAttribute('hidden', ''); location.hash = '#nation'; window.__game.render(); }); await sleep(700); await G(() => scrollTo(0, 0)); await sleep(100);
   check(`${tag}: nothing wider than the screen on the Nation page`, await G(() => document.documentElement.scrollWidth - innerWidth) <= 0); await shot('nation');
-  /* the flag and the shield side by side leave the words their room: the parade goes under them (beside them it left 109 px) */
+  /* the flag and the shield side by side, the parade under them, and the words keep their room; Potentia under the serial number */
   const shield = on => G(on => { const Q = window.__game, n = Q.clone(Q.S.nation); n.cz.a.on = on; Q.commit(n); Q.render(); }, on);
   await shield(1); await until(() => G(() => !!document.querySelector('.hero.cd-margin.cz-wa .cz-harms svg')), 3000); await page.locator('.hero.cd-margin').first().screenshot({ path: path.join(OUT, `medieval-pack-${tag}-nation-arms.png`) });
-  const room = await G(() => { const h = document.querySelector('.hero.cd-margin'), t = h && h.querySelector('.hero-name').parentElement.getBoundingClientRect(); return h && { arms: h.classList.contains('cz-wa'), card: h.clientWidth, words: Math.round(t.width) }; });
-  check(`${tag}: Margin Parade with arms on the card: the words keep their room`, !!room && room.arms && room.words >= (phone ? 200 : room.card * .4), room); await shield(0);
+  const room = await G(() => { const h = document.querySelector('.hero.cd-margin'), t = h && h.querySelector('.hero-name').parentElement.getBoundingClientRect(); if (!h) return null; const I = h.querySelector('.hero-in'), f = I.firstElementChild.getBoundingClientRect(), a = getComputedStyle(I, '::after'), s = h.querySelector('.id-ser').getBoundingClientRect(), p = h.querySelector('.hero-potentia').getBoundingClientRect();
+    return { arms: h.classList.contains('cz-wa'), card: h.clientWidth, words: Math.round(t.width), high: h.clientHeight, parade: Math.round(parseFloat(a.width)), flags: Math.round(f.width), under: p.top >= s.bottom, right: Math.round(s.right - p.right) }; });
+  check(`${tag}: Margin Parade with arms on the card: the words keep their room`, !!room && room.arms && room.words >= (phone ? 200 : room.card * .4), room);
+  check(`${tag}: the parade as wide as the flag and the shield, under them, and Potentia under the serial number`, !!room && Math.abs(room.parade - room.flags) <= 2 && room.under && (phone || Math.abs(room.right) <= 6) && room.high < (phone ? 860 : 520), room); await shield(0);
   await G(() => { location.hash = '#map'; }); await sleep(1100);
   /* close on the capital: the ploughed strips, the wall round them, the keep */
   await G(() => document.querySelector('[data-act="map-home"]')?.click()); await sleep(900);

@@ -13,6 +13,12 @@
 .idc-lab,.idc-dates i,.idc-way i,.idc-mid i,.idc-stub i{display:block;margin:0;font:650 10px/1.2 'Public Sans',system-ui,sans-serif;font-style:normal;letter-spacing:.06em;text-transform:uppercase;color:#54707c}
 .idc-dates,.idc-way,.idc-num,.idc-mid p,.idc-stub p{margin:0}
 
+/* Potentia stands under the number each card has: punched into the passport's corner, and beside the lamp card's pencil. On a
+   narrow passport or steel card the corner is taken (the seal, the chip), and it has a line of its own */
+@container idcard (min-width:641px){.hero.cd-passport .hero-potentia{margin:27px -95px 4px 14px}}
+@container idcard (max-width:640px){.hero:is(.cd-passport,.cd-steel) .hero-potentia{float:none;width:max-content;margin:0 0 6px}.hero:is(.cd-passport,.cd-steel) .hero-potentia~.hero-pre{padding-top:0}}
+@media (min-width:641px){.hero.cd-lamp .hero-potentia{margin-right:14px}}
+
 /* Passport Page */
 .hero.cd-passport{--sheet:#f3eadb;--sheet-2:#e6efe6;--ink:#1a2233;--ink-2:#3f4c59;--ink-3:#566873;--rule:#b9c7c4;--rule-2:#8fa3a6;--accent:#6a1a2c;--accent-ink:#fff8ee;--accent-soft:#f0dcd6;--guill:#7b93a8;--mrz:calc(6.4cqi + 14px);
   background:var(--idc-page,none) 74% 40%/clamp(260px,33cqi,430px) auto no-repeat,var(--idc-waves,none) 0 0/1005px 270px,linear-gradient(98deg,#f1d3d0,#f4ead6 30%,#dcebe2 62%,#c6dbe4);border-color:#8fa3a6;outline:0}
@@ -42,7 +48,7 @@
 .hero.cd-lamp .hero-pre{font:500 clamp(14px,1.85cqi,20px)/1.2 'Public Sans',system-ui,sans-serif;letter-spacing:0;text-transform:none;margin-bottom:4px}
 .hero.cd-lamp .hero-name{font-family:'Bodoni Moda',Georgia,serif;font-weight:600;font-size:max(24px,min(clamp(36px,5.8cqi,66px),calc(58cqi/(var(--lw,8)*.6))))}
 .hero.cd-lamp .hero-motto:not([class*="mf-"]){font:italic 500 clamp(16px,1.9cqi,21px)/1.3 'Bodoni Moda',Georgia,serif;color:#5a4650}
-@media (min-width:641px){.hero.cd-lamp .id-ser{right:26px;color:#8b8f97}}@media (max-width:640px){.hero.cd-lamp .id-ser{display:none}}
+@media (min-width:641px){.hero.cd-lamp .id-ser{right:44px;color:#8b8f97}}@media (max-width:640px){.hero.cd-lamp .id-ser{display:none}}
 .idc-uv{color:var(--ink);position:absolute;inset:0;padding:inherit;box-sizing:border-box;overflow:hidden;pointer-events:none;--sheet:#1b0f4d;--sheet-2:#2a1670;--ink:#fdf6ff;--ink-2:#c9b8ff;--ink-3:#9df0ff;--rule:#6a4bd8;--rule-2:#8f74ff;--accent:#d8ff7a;--accent-ink:#1a0d40;--accent-soft:#33208a;--paper:#1b0f4d;--cv-lead:#ffb6ee}
 .idc-win,.idc-beam{position:absolute;top:0;bottom:0;left:0;width:47.3%;padding:inherit;box-sizing:border-box;will-change:transform;transform:translate3d(-107%,0,0);animation:idcLamp 17s ease-in-out infinite}
 .idc-beam{padding:0}

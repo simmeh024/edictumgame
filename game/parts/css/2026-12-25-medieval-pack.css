@@ -9,23 +9,20 @@
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .cz-asw[data-a="turnsole"]{background:#ab9ac2}}
 :root[data-theme="dark"] .cz-asw[data-a="turnsole"]{background:#ab9ac2}
 /* Margin Parade, a card: a leaf of vellum, and on it a miniature in its shaded frame where the snail, the cat and the hare march
-   past; beside the words where there is room for both, under them where there is not. A nation with arms on its card has the flag
-   and the shield side by side, so there the frame is always under the words: beside them it left the words some 100px */
+   past: under the flag and the arms, in the room the words leave there; on a phone, under the words */
 .hero.cd-margin{--id-red:#a3303a;--sheet:#f8efd8;--sheet-2:#efe1be;--ink:#23150e;--ink-2:#4a3425;--ink-3:#6a4f38;--rule:#d2ba88;--rule-2:#a98a53;--accent:#85190d;--accent-hi:#6d130a;--accent-ink:#fff6e2;--accent-soft:#eddcb4;--sheet-ink:#23150e;color-scheme:light;
   container-type:inline-size;background:radial-gradient(130% 120% at 45% 40%,#fbf3de,#f4e9cf 62%,#e3cf9f);border-color:#8a6a38;outline:1px solid rgba(138,106,56,.55);outline-offset:-8px}
-.hero.cd-margin::after{content:"";position:absolute;z-index:0;left:50%;bottom:20px;width:min(100cqi - 44px,520px);aspect-ratio:734/304;transform:translateX(-50%);pointer-events:none;background:var(--md-margin,linear-gradient(135deg,#fbe79a,#e3ad35 40%,#f7d873 70%,#c98d1f)) center/100% 100% no-repeat}
-.hero.cd-margin .hero-in{padding:0 0 calc(min(100cqi - 44px,520px)*.4142 + 6px)}.hero.cd-margin.id-sec .hero-in{padding:0 96px calc(min(100cqi - 44px,520px)*.4142 + 6px) 0}@media (max-width:640px){.hero.cd-margin.id-sec .hero-in{padding-right:58px}}
-/* a card with a series line at its foot (the Identity Card Pack's) keeps it in sight under the frame */
-.hero.cd-margin.id-sec::after{bottom:36px}.hero.cd-margin.id-sec .hero-in{padding-bottom:calc(min(100cqi - 44px,520px)*.4142 + 22px)}
-@container (min-width:860px){.hero.cd-margin:not(.cz-wa)::after,.hero.cd-margin.id-sec:not(.cz-wa)::after{left:auto;right:24px;bottom:auto;top:50%;width:min(44cqi,600px);transform:translateY(-50%)}.hero.cd-margin:not(.cz-wa) .hero-in,.hero.cd-margin.id-sec:not(.cz-wa) .hero-in{padding:0 calc(min(44cqi,600px) + 14px) 0 0}}
+.hero.cd-margin .hero-in{row-gap:18px}
+.hero.cd-margin .hero-in::after{content:"";aspect-ratio:734/304;pointer-events:none;background:var(--md-margin,linear-gradient(135deg,#fbe79a,#e3ad35 40%,#f7d873 70%,#c98d1f)) center/100% 100% no-repeat}
+@media (min-width:641px){.hero.cd-margin:not(.cz-wa) .hero-in{grid-template-columns:clamp(190px,36%,290px) minmax(0,1fr)}
+.hero.cd-margin .hero-in>:first-child{grid-area:1/1;align-self:end}.hero.cd-margin .hero-in>:nth-child(2){grid-area:1/2/3/3}.hero.cd-margin .hero-in::after{grid-area:2/1;align-self:start}}
 .hero.cd-margin .hero-name{color:#23150e;font-family:'Bodoni Moda',Georgia,serif;font-weight:600;letter-spacing:0;font-size:max(22px,min(clamp(30px,5.2vw,54px),calc(100cqi / (var(--lw,8) * .62))))}
 .hero.cd-margin .hero-name .hero-ep,.hero.cd-margin .cz-ep{color:#85190d}
 .hero.cd-margin .hero-pre{color:#4a3425}
 .hero.cd-margin .czp,.hero.cd-margin .id-guill{opacity:.1;color:#8a6a38}
 .shop-cm.cd-margin{background:linear-gradient(90deg,#f8efd8 34%,rgba(248,239,216,0) 64%),var(--md-margin,none) 100% 50%/auto 86% no-repeat,radial-gradient(130% 120% at 45% 40%,#fbf3de,#f4e9cf 62%,#e3cf9f);color:#23150e;border-color:#a98a53;line-height:1.25}
 .shp-tile .shop-cm.cd-margin{background:linear-gradient(90deg,#f8efd8 50%,rgba(248,239,216,0) 82%),var(--md-margin,none) 100% 100%/auto 70% no-repeat,#f4e9cf}
-/* in the Shop's large picture the parade is smaller, and on a phone the card and the letter fit above the words */
-.shp-pv .hero.cd-margin::after,.shp-pv .hero.cd-margin.id-sec::after{width:min(100cqi - 44px,380px)}.shp-pv .hero.cd-margin .hero-in,.shp-pv .hero.cd-margin.id-sec .hero-in{padding-bottom:calc(min(100cqi - 44px,380px)*.4142 + 20px)}
+/* on a phone the card and the letter fit above the words of the Shop's large picture */
 @media (max-width:600px){.shp-pv .shop-pv-hero:has(.cd-margin){zoom:.4}.shp-pv .shp-a[data-k="paper"]:has(.lp-i-indenture){zoom:.82}}
 .shop-cm.cd-margin b{color:#23150e;font-family:'Bodoni Moda',Georgia,serif;font-weight:600}
 /* Illuminated Initial, a motto frame: the motto in a book hand, its first letter painted in a gilded square, and under the line a

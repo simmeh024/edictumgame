@@ -268,7 +268,7 @@ const czPen=(attrs,label,cls)=>`<button type="button" class="hero-pen ${cls}" ${
 hero=(f=>function(n){
   let h=f.apply(this,arguments);if(n!==S.nation||S.view!=='nation'||OBS||PV||typeof h!=='string')return h;
   try{
-    h=h.replace(/(<div[^>]*data-vt="hero-flag"[^>]*>)/,m=>m.replace(/class="/,'class="hero-penh ')+czPen('data-act="hero-pen" data-v="flag"','Change the flag in the Flag Studio','hero-pen-flag'));
+    h=h.replace(/(<div[^>]*data-vt="hero-flag"[^>]*>)/,m=>m.replace(/class="/,'class="hero-penh ')+czPen('data-act="hero-pen" data-v="flag"','Change the flag, or say what it means, in the Flag Studio','hero-pen-flag'));
     h=h.replace(/(<div class="cz-harms">)/,'$1'+czPen('data-act="hero-pen" data-v="arms"','Change the arms in the Arms Studio','hero-pen-arms'));
     h=h.replace(/(<p class="hero-motto[^"]*"[^>]*>[\s\S]*?)(<\/p>)/,(m,a,b)=>a+czPen('data-act="cz-jump" data-to=".cz-g-m"','Change the motto’s frame in Customise','hero-pen-motto')+b);
     h=h.replace(/(<section class="hero[^"]*"[^>]*>)/,'$1'+czPen('data-act="cz-jump" data-to="#cz-sec-b"','Change the banner in Customise','hero-pen-banner'));

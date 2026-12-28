@@ -23,6 +23,8 @@
 .hero.cd-scaffold{--sheet:#fbeedb;--sheet-2:#f6dfc4;--ink:#3b211a;--ink-2:#5f3a2c;--ink-3:#7c5442;--rule:#d9ae8b;--rule-2:#a8684a;--accent:#a3431f;--accent-soft:#f7d8c0;
   background:var(--pru-scaffold,none) left bottom/auto clamp(70px,36%,150px) repeat-x,radial-gradient(circle at 78% 74%,#fff6d8 0 26px,rgba(255,226,150,.8) 27px,rgba(255,214,128,.35) 90px,transparent 260px),linear-gradient(180deg,#fdf3e2,#fce0bd 48%,#f4b184);border-color:#a8684a;outline:1px solid rgba(168,104,74,.5);outline-offset:-8px}
 .hero.cd-scaffold .hero-name{color:#3b211a;font-family:Cinzel,var(--f-display);letter-spacing:.04em;font-size:max(22px,min(clamp(30px,5vw,50px),calc(100cqi / (var(--lw,8) * .72))))}
+/* the words end above the scaffolding */
+.hero.cd-scaffold .hero-in{padding-bottom:84px}
 .hero.cd-scaffold .hero-pre{color:#a3431f;letter-spacing:.06em}
 .hero.cd-scaffold .czp,.hero.cd-scaffold .id-guill{opacity:.18;color:#7c5442}
 .shop-cm.cd-scaffold{background:var(--pru-scaffold,none) left bottom/auto 62% repeat-x,radial-gradient(circle at 78% 58%,#fff6d8 0 9px,rgba(255,226,150,.75) 10px,rgba(255,214,128,.3) 34px,transparent 90px),linear-gradient(180deg,#fdf3e2,#f4b184);color:#3b211a;border-color:#a8684a}.shop-cm.cd-scaffold b{color:#3b211a;font-family:Cinzel,Georgia,serif}

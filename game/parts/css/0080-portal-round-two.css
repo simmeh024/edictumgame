@@ -170,7 +170,7 @@ svg.cu-note.cu-note-v{width:28%!important;min-width:56px;height:auto!important;m
 .fgm-sw{display:inline-block;flex:none;width:16px;height:16px;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);vertical-align:-3px}
 .fgm-all{background:conic-gradient(#c8102e 0 25%,#f2c230 0 50%,#1c4d9e 0 75%,#fff 0)}
 .fgm-ic{flex:none;width:18px;height:18px;color:var(--ink);vertical-align:-4px}
-.fgm{margin-top:10px}
+.fgm{margin-top:8px}
 .fgm-b{font:inherit;font-size:13px;color:var(--ink-2);background:none;border:0;padding:2px 0;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .fgm-b::after{content:' ▾'}
 .fgm.open .fgm-b::after{content:' ▴'}
