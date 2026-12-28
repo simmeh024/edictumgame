@@ -141,6 +141,7 @@ test('a pack is sent in slices that add up to the file, with its hash', async ()
 });
 test('a version can be looked at, and the furthest nations warn a year ahead', async () => {
   const p = portal(D()); await p.click('spg-see', { v: '1' }); assert.match(p.m.view(), /LOOK page/); assert.match(p.m.view(), /Only you see this/);
+  assert.match(p.m.view(), /<section class="spg-see"/, 'no .adm-card round it: that style reaches into the page looked at');
   const F = r => ({ at: 1e12, rows: [{ id: 'x', name: 'Faria', reg: 'meridian', n: 400, of: 720, need: 100000, day: 20.5, at: 1e12 + 4000 * 864e5, soon: 1e12 + 400 * 864e5, ...r }] });
   assert.doesNotMatch(portal(D(), F()).m.view(), /within twelve months/); assert.match(portal(D(), F({ soon: 1e12 + 300 * 864e5 })).m.view(), /within twelve months/);
   assert.match(portal(D(), F({ n: 720, at: 0, soon: 0 })).m.view(), /has the whole Research Programme/); assert.match(portal(D(), { err: 'No count.' }).m.view(), /No count\./);
