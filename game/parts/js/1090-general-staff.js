@@ -491,11 +491,12 @@ COMMIT_HOOKS.push((n,old,now)=>{
     for(const e of P){if(e.p>0&&e.k==='b'&&Number.isInteger(e.c)){const ct=cityState(T).byCell.get(e.c);if(ct){ppAnchorTaken(n,T,e.c,e.p,now);const R=ppRootsOf(ct,T,now);if(R&&R.f===me){n.prt={...(n.prt||{}),[e.c]:{...(n.prt&&n.prt[e.c]||{}),f:me,hm:now,n0:(R.E&&R.E.n0)||ct.nm}};n.log.unshift({t:now,k:'pphome',a:ct.nm,c:e.c});out.push(`${ct.nm} is home: it is a city of ${n.name} again.`);}}}}
     if(r.got>0.0005)out.push(`${cpFmt(r.got)} people are coming under your flag; they are counted into your census over the next ${fmtDur(Math.max(0,ppRampEnd(n,now)-now))}.`);}}catch(e){console.warn('people folded',e);}
   /* land handed over carries its people: each new hand-over from this nation, and each hex taken from a computer nation */
-  try{const was=new Set((Array.isArray(old&&old.bx)?old.bx:[]).map(ppKeyOf));let gone=0;
+  try{const was=new Set((Array.isArray(old&&old.bx)?old.bx:[]).map(ppKeyOf)),went=[];let gone=0;
     for(const e of Array.isArray(n.bx)?n.bx:[]){if(!e||was.has(ppKeyOf(e))||e.pp>0||!(e.t>=PP_AT))continue;
-      if(e.fr===me&&e.to!==me){const p=ppN(ppHex(T,e.c));if(p>0){e.pp=p;gone+=p;}}
+      if(e.fr===me&&e.to!==me){const p=ppN(ppHex(T,e.c));if(p>0){e.pp=p;gone+=p;went.push(e);}}
       else if(e.to===me&&NPC_SET.has(e.fr)){const p=ppN(ppHex(T,e.c));if(p>0){e.pp=p;ppRampAdd(n,p,now,'b',e.c,e.fr);}}}
-    if(gone>0)ppLose(n,gone,now);
+    /* a nation loses only so many a day (PP_DAYCAP): what stayed at home is not sent, so nobody is counted twice */
+    if(gone>0){const cut=ppLose(n,gone,now);if(cut<gone)for(const e of went){const p=ppN(e.pp*cut/gone);if(p>0)e.pp=p;else delete e.pp;}}
     /* a hex a computer nation struck back and took: its people go with it */
     const wq=new Set((Array.isArray(old&&old.conq)?old.conq:[]).map(ppKeyOf));let lost=0;
     for(const e of Array.isArray(n.conq)?n.conq:[]){if(!e||wq.has(ppKeyOf(e))||!(e.t>=PP_AT))continue;

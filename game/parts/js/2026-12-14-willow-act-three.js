@@ -5,9 +5,10 @@
    · letter XVIII, Rosa's Crossing: a nation that let Rosa Malin come home (rx open or visit) chooses a hex on its coast
      or border, and everyone's map shows a small lit star there (n.wsx {c, t}, shared);
    · letter XXII, the twin street: a nation that answered "twin" (tw twin) offers to twin its Willow Street with another
-     nation's in the region (n.wst {to, t}, shared). The other nation accepts by offering back. Once both point at each
+     nation's in the region (n.wtw {to, t}, shared; n.wst until 28 December 2026, a name the count of each war already
+     had: whichever load rule ran last threw the other away, so every page load emptied the counts of a war under way). The other nation accepts by offering back. Once both point at each
      other, each game, once, adds Happiness +2, the Twinned streets stamp for Customise and a line on the nation page
-     (n.wst.ok, n.wst.k: the stamp stays, whatever follows);
+     (n.wtw.ok, n.wtw.k: the stamp stays, whatever follows);
    · the story finished (n.wsf, shared, set by the engine): once the record is saved, the game asks the server for a
      system line in the region's chat (functions/regionchat.js, rcWillow, sys 'ws3'), a line like the welcome of a new
      nation that lasts as every line does.
@@ -18,11 +19,12 @@ const WS_TWIN_FX={happy:2},WS_XK=17,WS_TK=21;
 NORM_HOOKS.push((n,d)=>{
   const x=d&&d.wsx;
   if(x&&typeof x==='object'&&Number.isInteger(x.c)&&x.c>=0&&x.c<4e6&&Number.isInteger(x.t)&&x.t>=WS_ACT3_FROM)n.wsx={c:x.c,t:x.t};else delete n.wsx;
-  const y=d&&d.wst,o={};
+  /* a record saved before 28 December 2026 has its twin among the war counts, which belong to a player's id each */
+  const y=d&&(d.wtw||d.wst),o={};
   if(y&&typeof y==='object'){
     if(typeof y.to==='string'&&/^[\w-]{1,128}$/.test(y.to)&&Number.isInteger(y.t)&&y.t>=WS_ACT3_FROM){o.to=y.to;o.t=y.t;if(Number.isInteger(y.ok)&&y.ok>=y.t)o.ok=y.ok;}
     if(y.k===1)o.k=1;}
-  if(Object.keys(o).length)n.wst=o;else delete n.wst;
+  if(Object.keys(o).length)n.wtw=o;else delete n.wtw;
 });
 
 /* ── Rosa's Crossing ── */
@@ -92,14 +94,14 @@ MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
 function wsTwinDue(n){const w=n&&!n.npc?wsOf(n):null;return !!w&&w.c.length>WS_TK&&w.c[WS_TK].o>=0&&w.x.tw==='twin';}
 /* the nation a twin points at, when it points back */
 function wsTwinOf(n,id){
-  const t=n&&n.wst;if(!t||!t.to)return null;const x=findNation(t.to);
-  return x&&!x.npc&&x.n&&!x.n.npc&&x.n.wst&&x.n.wst.to===(id||myId())?x:null;
+  const t=n&&n.wtw;if(!t||!t.to)return null;const x=findNation(t.to);
+  return x&&!x.npc&&x.n&&!x.n.npc&&x.n.wtw&&x.n.wtw.to===(id||myId())?x:null;
 }
 /* other nations of the region that offer to twin with this one, and this one has not answered */
 function wsTwinOffers(n){
   const me=myId(),out=[];if(!n||n.npc)return out;let no={};try{no=JSON.parse(localStorage.getItem('ed-wstw-no')||'{}')||{};}catch(e){}
-  try{for(const x of allNations()){if(!x||x.me||x.npc||!x.n||x.n.npc)continue;const t=x.n.wst;
-    if(!t||t.to!==me||(n.wst&&n.wst.to===x.id)||no[x.id]===t.t)continue;out.push(x);}}catch(e){}
+  try{for(const x of allNations()){if(!x||x.me||x.npc||!x.n||x.n.npc)continue;const t=x.n.wtw;
+    if(!t||t.to!==me||(n.wtw&&n.wtw.to===x.id)||no[x.id]===t.t)continue;out.push(x);}}catch(e){}
   return out.slice(0,3);
 }
 function wsTwinChoices(){
@@ -108,14 +110,14 @@ function wsTwinChoices(){
 }
 function wsTwinSend(id){
   const x=findNation(id);if(!S.nation||OBS||!x||x.me||x.npc)return;
-  const was=wsTwinOf(S.nation),m=clone(S.nation);m.wst={to:x.id,t:Date.now()};if(S.nation.wst&&S.nation.wst.k)m.wst.k=1;commit(m);
-  toast(x.n.wst&&x.n.wst.to===myId()?`You have accepted ${x.n.name}’s offer: the two Willow Streets are twinned.`:`The offer is sent. If ${x.n.name} offers back, the two Willow Streets are twinned.${was?` Your twinning with ${was.n.name} ends.`:''}`);
+  const was=wsTwinOf(S.nation),m=clone(S.nation);m.wtw={to:x.id,t:Date.now()};if(S.nation.wtw&&S.nation.wtw.k)m.wtw.k=1;commit(m);
+  toast(x.n.wtw&&x.n.wtw.to===myId()?`You have accepted ${x.n.name}’s offer: the two Willow Streets are twinned.`:`The offer is sent. If ${x.n.name} offers back, the two Willow Streets are twinned.${was?` Your twinning with ${was.n.name} ends.`:''}`);
   setTimeout(()=>{try{wsTwinSettle();}catch(e){}},0);quietRender();
 }
 function wsTwinSettle(){
-  const n=S.nation;if(!n||n.npc||OBS||(typeof PV!=='undefined'&&PV)||S.mode!=='world')return;const t=n.wst;if(!t||!t.to||t.ok)return;
+  const n=S.nation;if(!n||n.npc||OBS||(typeof PV!=='undefined'&&PV)||S.mode!=='world')return;const t=n.wtw;if(!t||!t.to||t.ok)return;
   const x=wsTwinOf(n);if(!x)return;
-  const m=clone(n),now=Date.now();m.wst={...t,ok:now,k:1};applyEffects(m,WS_TWIN_FX);
+  const m=clone(n),now=Date.now();m.wtw={...t,ok:now,k:1};applyEffects(m,WS_TWIN_FX);
   m.log.unshift({t:now,k:'wstwin',a:x.id,b:x.n.name});m.log=m.log.slice(0,60);commit(m);
   toast(`Willow Street is twinned with Willow Street in ${x.n.name}. Happiness +2, and the Twinned streets stamp is yours in Customise.`);
 }
@@ -124,7 +126,7 @@ logLine=(f=>function(l,n,id){return l&&l.k==='wstwin'?`Willow Street in ${n.capi
 /* a new offer is told once */
 let WS_TOLD='';
 function wsTwinTell(){
-  const L=wsTwinOffers(S.nation);if(!L.length)return;const k=L.map(x=>x.id+':'+x.n.wst.t).join(',');if(k===WS_TOLD)return;
+  const L=wsTwinOffers(S.nation);if(!L.length)return;const k=L.map(x=>x.id+':'+x.n.wtw.t).join(',');if(k===WS_TOLD)return;
   let seen='';try{seen=localStorage.getItem('ed-wstw-told')||'';}catch(e){}WS_TOLD=k;if(seen===k)return;
   try{localStorage.setItem('ed-wstw-told',k);}catch(e){}
   toast(`${L[0].n.name} would like to twin its Willow Street with yours. The offer is on the Edicts page.`);
@@ -136,13 +138,13 @@ function wsActsHTML(n){
   if(!n||n.npc)return '';const out=[],busy=OBS?' disabled':'';
   for(const x of wsTwinOffers(n)){const cur=wsTwinOf(n);
     out.push(`<div class="ws-act3 ws-offer"><p><b>${esc(x.n.name)} would like to twin its Willow Street with yours.</b> Twinned streets give each nation Happiness +2 and a stamp for Customise.${cur?` Accepting ends your twinning with ${esc(cur.n.name)}.`:''}</p>
-      <div class="row"><button type="button" class="btn sm" data-act="ws-tw-yes" data-id="${esc(x.id)}"${busy}>Accept</button><button type="button" class="btn ghost sm" data-act="ws-tw-no" data-id="${esc(x.id)}" data-t="${x.n.wst.t}">Not now</button></div></div>`);}
+      <div class="row"><button type="button" class="btn sm" data-act="ws-tw-yes" data-id="${esc(x.id)}"${busy}>Accept</button><button type="button" class="btn ghost sm" data-act="ws-tw-no" data-id="${esc(x.id)}" data-t="${x.n.wtw.t}">Not now</button></div></div>`);}
   if(wsCrossDue(n)){const c=n.wsx&&n.wsx.c,T=territory(),here=c!=null&&T.owner[c]===T.byId[myId()];
     out.push(here?`<div class="ws-act3"><p><b>Rosa’s Crossing</b> is on ${esc(landName(c))}, lit on every map in the region.</p><div class="row"><button type="button" class="btn ghost sm" data-act="ws-x-show" data-c="${c}">Show it on the map</button><button type="button" class="btn ghost sm" data-act="ws-x-pick"${busy}>Move it</button></div></div>`
       :`<div class="ws-act3 ws-todo"><p><b>Rosa’s Crossing.</b> ${c!=null?'The hex where Rosa crossed is no longer yours. Choose another':'Choose where Rosa Malin crosses home to Willow Street'}: a hex of yours on a coast or a border, lit on every map in the region.</p><div class="row"><button type="button" class="btn sm" data-act="ws-x-pick"${busy}>Choose on the map</button></div></div>`);}
   const tw=wsTwinOf(n);
   if(tw)out.push(`<div class="ws-act3"><p><b>Twinned:</b> Willow Street, ${esc(n.capital)}, with Willow Street, ${esc(tw.n.capital||'')}${tw.n.capital?', ':''}<button type="button" class="linkish" data-act="visit" data-id="${esc(tw.id)}">${esc(tw.n.name)}</button>.</p></div>`);
-  else if(wsTwinDue(n)){const C=wsTwinChoices(),to=n.wst&&n.wst.to,x=to&&findNation(to);
+  else if(wsTwinDue(n)){const C=wsTwinChoices(),to=n.wtw&&n.wtw.to,x=to&&findNation(to);
     out.push(`<div class="ws-act3${x?'':' ws-todo'}"><p><b>The twin street.</b> ${x?`Your offer to ${esc(x.n.name)} waits for them to offer back. You may offer another nation instead.`:'Offer to twin your Willow Street with another nation’s in the region. When they offer back, both nations get Happiness +2 and a stamp for Customise.'}</p>
       ${C.length?`<div class="row ws-tw"><label class="vh" for="ws-tw-to">Nation to twin with</label><select id="ws-tw-to">${C.map(y=>`<option value="${esc(y.id)}"${y.id===to?' selected':''}>${esc(y.n.name)}</option>`).join('')}</select><button type="button" class="btn sm" data-act="ws-tw-send"${busy}>${x?'Send the offer again':'Send the offer'}</button></div>`:'<p class="hint">There is no other nation in the region to twin with yet.</p>'}</div>`);}
   return out.length?`<div class="ws-acts">${out.join('')}</div>`:'';
@@ -252,7 +254,7 @@ MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
     g.strokeStyle=M.col.sheet;g.lineWidth=4;g.stroke(box);g.fillStyle='#c8323a';g.fill(box);g.strokeStyle=M.col.ink;g.lineWidth=1.2;g.stroke(box);
     g.beginPath();g.moveTo(bx+1.6*u,top+w*0.95);g.lineTo(bx+w-1.6*u,top+w*0.95);g.strokeStyle='#fff';g.lineWidth=1.3;g.stroke();});
 }});
-UNLOCK_SOURCES.push({earned:n=>n&&n.wst&&n.wst.k===1?['s-twinned']:[],
+UNLOCK_SOURCES.push({earned:n=>n&&n.wtw&&n.wtw.k===1?['s-twinned']:[],
   how:id=>id==='s-twinned'?`Twin your Willow Street with another nation’s: an answer to letter ${roman(WS_TK+1)} from Willow Street offers it, and any nation may accept an offer.`:null});
 
 /* the browser tests' window into it */
