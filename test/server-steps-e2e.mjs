@@ -1,7 +1,7 @@
 // Steps kept on the server, in the browser (docs/server-pages.md, Steps): the Research page of a nation with the whole
 // programme shows what the server hands it in place of the categories, a study it starts is paid for and kept through a
 // save, and every other nation's page is as it always was. The pages are a stand-in's.   npm run test:server-steps-page
-import { FS_HOST, PROJECT, BASE, check, finish, until, player, open, ready, found, text, nationDoc, setClaims, clearEmulators, ownSave } from './lib.mjs';
+import { FS_HOST, PROJECT, BASE, check, finish, until, player, open, ready, found, text, nationDoc, localNation, setClaims, clearEmulators, ownSave } from './lib.mjs';
 import { standIn, wholeNation } from './lib-server-pages.mjs';
 import { shaOf } from '../functions/server-pages-core.js';
 
@@ -23,7 +23,9 @@ const put = async (o, more = {}) => { const s = standIn(o); await admin(A, { op:
 await until(() => admin(A, { op: 'srvPgPut', i: 0, n: 1, s: '{}' }).then(() => true, () => false), 60000);
 await put({ core: CORE }); await admin(A, { op: 'srvPgSwitch', on: true });
 
-const B = await player('B'), uidB = await open(B); await found(B, 'Farland'); await until(() => nationDoc(uidB));
+const B = await player('B'), uidB = await open(B); await found(B, 'Farland');
+/* its land and first city as well: the first save has the founding alone, and the page is left here and loses its own copy below */
+if (!await until(async () => { const n = await localNation(B), r = (await nationDoc(uidB))?.rec; return n?._rev > 0 && !n._dirty && r?.loc && r.cities?.length; }, 30000)) throw Error('Farland and its first city were not saved: ' + JSON.stringify(await localNation(B)).slice(0, 300));
 let asked = 0; B.on('request', r => { if (/civic/.test(r.url()) && /"spAsk"/.test(r.postData() || '')) asked++; });
 await B.goto('about:blank');
 const W = wholeNation({}, 5);
