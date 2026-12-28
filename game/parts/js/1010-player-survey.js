@@ -426,7 +426,8 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.sv={SV,svCh
      edict "A Nation of Discovery", rs-discovery, in each type of state's words). Vetoed, it comes back after five more.
      Answered, the Research page opens: the player picks a city for the National Research Laboratory, names it and its
      scientific director (a portrait from Customise › Portraits' pieces), and builds it in five stages (RS_LAB).
-   - Research Credits (RC): from the inauguration, 10 + Science & Technology / 5 + the institution a day (rsRate),
+   - Research Credits (RC): from the inauguration, 10 + Science & Technology / 5 + 1 for every 50 hexes held + the
+     institution a day (rsRate),
      counted lazily from n.nrp.ra at every commit (rsAccrue), held by the server to its own clock (functions/
      research-rules.js, rsSettle, in the save permit). The Founding Research Grant gives 12 at the inauguration.
    - 720 technologies, six tracks (Trade, Growth and War, and since 22 December 2026 Exploration, Culture and Statecraft) of
@@ -1185,9 +1186,10 @@ s:[
 /* the rules the server holds the research to (functions/research-rules.js; test/research.test.mjs checks they agree).
    rk: the share of the credits a day a nation keeps; the rest goes on the laboratory's running costs (the owner,
    24 Nov 2026: "it needs a bit of a nerf", a fifth off everything). lcPer: land credits the land office takes for one
-   Research Credit; lzPer: the same once nothing more can be claimed (HEX_MAX), for a record of lzMin hexes or more */
+   Research Credit; lzPer: the same once nothing more can be claimed (HEX_MAX), for a record of lzMin hexes or more.
+   landRc: credits a day for every landPer hexes held (the owner, 28 Dec 2026; rsTerrRc) */
 const RS_RULES={rk:0.8,avg:[5,8,12,18,25,35,48,65,85,110,140,175,220,275,340,420,480,550,630,720,820,930,1050,1200],t1:[10,2,3,4,6],mul:[0,0.7,0.85,1,1.05],
-  eraHours:[0,2,6,12,24,36],discMax:0.25,intlMax:0.3,domMax:0.15,edMax:0.3,qMin:0.5,qMax:3,inst:[0,10,20,35,50,75,110,155,230],grants:{f:12},skew:120000,lcPer:25,lcFree:4000,lzPer:10,lzMin:6000};
+  eraHours:[0,2,6,12,24,36],discMax:0.25,intlMax:0.3,domMax:0.15,edMax:0.3,qMin:0.5,qMax:3,inst:[0,10,20,35,50,75,110,155,230],grants:{f:12},skew:120000,lcPer:25,lcFree:4000,lzPer:10,lzMin:6000,landPer:50,landRc:1};
 const RS_TRACKS=[{k:'t',n:'Trade',ico:'scales',al:'trade'},{k:'g',n:'Growth',ico:'leaf',al:'culture'},{k:'w',n:'War',ico:'swords',al:'def'},
   {k:'x',n:'Exploration',ico:'compass',al:'trade'},{k:'c',n:'Culture',ico:'star',al:'culture'},{k:'s',n:'Statecraft',ico:'landmark',al:'def'}];
 const RS_ERAS=[['Foundations',1,4],['Industrialisation',5,8],['Modernisation',9,12],['National Excellence',13,16],['International Leadership',17,20],['Golden Age',21,24]];
@@ -1365,7 +1367,7 @@ function rsIntl(n,now){
   const v=Math.min(RS_RULES.intlMax,parts.reduce((s,p)=>s+p[1],0));return {v:Math.round(v*1000)/1000,parts};
 }
 function rsDom(n,now){const p=rsOf(n),parts=[];if(p&&p.rp>now)parts.push(['the national science report',0.1]);const v=Math.min(RS_RULES.domMax,parts.reduce((s,x)=>s+x[1],0));return {v,parts};}
-/* RC a day, and how it is made up: 10, Science & Technology / 5, the institution, the technologies, the research
+/* RC a day, and how it is made up: 10, Science & Technology / 5, the land (rsTerrRc), the institution, the technologies, the research
    buildings, then cooperation (none at all while the laboratory is not at work: see its site, below), and of all that
    the share RS_RULES.rk, the rest going on the laboratory's running costs. rsRateV: the day's credits from the base
    and the boosts' share (m); every wrapper below works them out through it */
@@ -1373,13 +1375,21 @@ const rsRateV=(base,m)=>Math.max(0,Math.round(base*(1+m)*RS_RULES.rk*100)/100);
 function rsRateParts(n,now){
   now=now||Date.now();const p=rsOf(n);if(!p||!p.i)return {v:0,parts:[],base:0};
   const sci=clamp(num0((n.s||{}).sci),0,100),l=p.l|0,b=rsBitsOf(p),tr=rsTechRc(b)+(typeof rshRc==='function'?rshRc(n,b):0),bld=rsBldRc(n);
-  const parts=[['A national research programme',10],[`Science & Technology (${Math.round(sci)})`,Math.floor(sci/5)]];
+  const parts=[['A national research programme',10],[`Science & Technology (${Math.round(sci)})`,Math.floor(sci/5)]],hx=rsTerrHexes(n),land=rsTerrRc(hx);
+  if(land)parts.push([`Your land (${fmt0(hx)} hexes)`,land]);
   if(RS_RULES.inst[l])parts.push([rsInstName(n,l),RS_RULES.inst[l]]);
   if(tr)parts.push(['Technologies',tr]);if(bld)parts.push(['Research buildings',bld]);
   const base=parts.reduce((s,x)=>s+x[1],0),I=rsIntl(n,now),Dm=rsDom(n,now);
   return {v:rsRateV(base,I.v+Dm.v),base,parts,intl:I,dom:Dm,rk:RS_RULES.rk};
 }
 const rsRate=(n,now)=>rsRateParts(n,now).v;
+/* the hexes the land's credits are counted from: what the record shows (rsRecHexes, as the server counts them), or what
+   the map shows if that is less, as a claim lost in war stays on record; HEX_MAX at most */
+function rsTerrHexes(n){
+  const rec=rsRecHexes(n);let held=0;try{if(n===S.nation||islMine(n))held=hexesHeld();}catch(e){}
+  return Math.min(HEX_MAX,held>0?Math.min(rec,held):rec);
+}
+const rsTerrRc=hexes=>RS_RULES.landRc*Math.floor(hexes/RS_RULES.landPer);
 /* the balance now, without changing the record */
 function rsBal(n,now){const p=rsOf(n);if(!p||!p.i)return 0;const t=Math.max(p.ra||p.i,Math.min(now||rsNow(),rsNow()));return Math.max(0,p.re-p.rs+rsRate(n,t)*Math.max(0,regNow(t)-regNow(p.ra||p.i))/DAY);}
 /* counted into the record: earned up to now (idempotent: counting twice adds nothing the second time) */
@@ -1841,13 +1851,13 @@ Object.assign(BUILDINGS,{
     q:'Lathes in the basement, chemistry on the first floor, and a principal who answers to “Doctor” only on Thursdays.',cost:{timber:25,iron:10,goods:30},h:8,res:{goods:[0,1]},once:{edu:2,sci:2},up:{food:1}},
   teachhosp:{n:'Teaching Hospital',c:'soc',one:1,icon:'teachh',d:'Public Health +3 when completed. Population growth +4%. Uses 1 goods a day. One per nation. Unlocked by Advanced Medicine.',
     q:'Every operation watched from the gallery by forty students and one very nervous patient.',cost:{timber:20,iron:10,goods:35},h:10,growth:0.04,once:{health:3},up:{goods:1}},
-  datacen:{n:'Data Centre',c:'prod',one:1,icon:'datac',d:'Prosperity +2%, and one more Research Credit a day. Uses 1 oil a day. One per nation. Unlocked by Digital Economy.',
+  datacen:{n:'Data Centre',c:'prod',one:1,icon:'datac',d:'Prosperity +2%, and three more Research Credits a day. Uses 1 oil a day. One per nation. Unlocked by Digital Economy.',
     q:'Rows of blinking cabinets, a roar of fans, and a sign on the door that says nothing at all.',cost:{iron:30,goods:40,oil:10},h:10,prosper:0.02,up:{oil:1}},
   signals:{n:'Signals Station',c:'def',one:1,icon:'signal',spy:[-6,6],d:'Covert operations against you are 6 points less likely to succeed and 6 more likely to be exposed. Uses 1 oil a day. One per nation. Unlocked by Electronic Warfare.',
     q:'A field of aerials, a hut full of headphones, and operators who hear everything and repeat nothing.',cost:{iron:25,goods:20,oil:10},h:8,up:{oil:1}},
   windfarm:{n:'Wind Farm',c:'prod',icon:'windf',d:'Goods +3 a day, and 2 more timber a day as less firewood is burnt. Environment +2 when completed. Unlocked by Renewable Energy.',
     q:'Forty white turbines on the ridge, turning slowly, photographed endlessly, and objected to by exactly one retired colonel.',cost:{timber:20,iron:25},h:6,res:{goods:[0,3],timber:[0,2]},once:{env:2}},
-  scipark:{n:'Science Park',c:'soc',one:1,icon:'scipk',d:'Science +3 when completed. Prosperity +2%, and three more Research Credits a day. Uses 1 goods a day. One per nation. Unlocked by National Innovation.',
+  scipark:{n:'Science Park',c:'soc',one:1,icon:'scipk',d:'Science +3 when completed. Prosperity +2%, and six more Research Credits a day. Uses 1 goods a day. One per nation. Unlocked by National Innovation.',
     q:'Glass buildings round a lake, start-ups in the old barns, and a café where most of the inventions are made.',cost:{timber:40,iron:30,goods:60},h:16,prosper:0.02,once:{sci:3},up:{goods:1}},
   polarst:{n:'Polar Station',c:'soc',one:1,icon:'polar',d:'Science +3 and Environment +2 when completed. Prosperity +1%. Uses 1 food and 1 oil a day. One per nation. Unlocked by Polar Exploration.',
     q:'Six huts on stilts, a mast that sings in the wind, and a cook on whom everything depends.',cost:{timber:25,iron:30,goods:35,oil:10},h:12,prosper:0.01,once:{sci:3,env:2},up:{food:1,oil:1}},
@@ -1856,7 +1866,7 @@ Object.assign(BUILDINGS,{
   natarch:{n:'National Archive',c:'soc',one:1,icon:'narch',d:'Corruption −3 and Education +2 when completed. Prosperity +1%. Uses 1 goods a day. One per nation. Unlocked by Civil Service.',
     q:'Nine miles of shelves, every letter any minister ever regretted, and an archivist who knows exactly where each one is.',cost:{timber:30,iron:10,goods:25},h:8,prosper:0.01,once:{corrupt:-3,edu:2},up:{goods:1}}
 });
-const RS_BLD_RC={techcol:1,datacen:1,scipark:3};
+const RS_BLD_RC={techcol:1,datacen:3,scipark:6};
 /* the research buildings' credits: only those at work in a city the nation holds (functions/research-rules.js allows at most RS_BLD_RC_MAX) */
 function rsBldRc(n){let s=0;try{for(const [k,v] of Object.entries(RS_BLD_RC))if(nbWorks(n,k))s+=v;}catch(e){}return s;}
 const rsKnows=(n,id)=>{const p=rsOf(n),r=RS_BY[id];return !!(p&&r&&rsHas(rsBitsOf(p),r.i));};

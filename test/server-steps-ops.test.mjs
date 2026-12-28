@@ -107,7 +107,10 @@ test('a mark stands where its nation chose, for the whole region to read', async
   const D3 = await player(nat('Formerland', land[6])); await done(D3); await doit(D3, 'use', { id: 'a3', c: { c: land[7] } }); await no(doit(D2, 'use', { id: 'a3', c: { c: land[7] } }), 'sp_spot_mark');
   await db.doc('nations/' + D3.uid).update({ j: JSON.stringify({ ...D3.n, founded: F + 5 }) }); await doit(D2, 'use', { id: 'a3', c: { c: land[7] } });
   assert.deepEqual(Object.values(await marksOf('meridian')).map(x => [x.nm, x.c]).sort(), [['Markland', land[3]], ['Otherland', land[7]]]);
-  const doc = (await db.doc('regionMarks/meridian').get()).data(); assert.equal(Object.keys(doc.w).length, 1, 'two marks that say the same share the text'); const s2 = await stateOf(D2); delete s2.c.testMark; await db.doc('srvPgOf/' + D2.uid).set(s2); await doit(D2, 'state');
+  const doc = (await db.doc('regionMarks/meridian').get()).data(); assert.equal(Object.keys(doc.w).length, 1, 'two marks that say the same share the text');
+  /* the other's account is deleted: its mark goes, and the one beside it stays. (A choice only struck from its state would leave the
+     mark: a nation with no place chosen reads no region, docs/region-marks.md) */
+  await db.doc('nations/' + D2.uid).delete(); await call('accounts', D2, { op: 'close' }); assert.deepEqual(Object.values(await marksOf('meridian')).map(x => [x.nm, x.c]), [['Markland', land[3]]]);
 });
 test('one built in parts keeps its place, shows its parts, and stays when its nation goes', async () => {
   await doit(D1, 'use', { id: 'a4', c: { c: land[4] } }); await no(doit(D1, 'use', { id: 'a4', c: { c: land[5] } }), 'sp_open');

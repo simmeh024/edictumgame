@@ -254,7 +254,7 @@
 .cz-ban>.czf,.cz-ban>.flag-frame{flex:0 0 58%;min-width:0}
 .cz-harms{flex:1 1 0;min-width:0}
 .cz-harms svg{display:block;width:100%;height:auto;filter:drop-shadow(0 6px 9px rgba(18,41,42,.2))}
-.hero.cz-wa .hero-in{grid-template-columns:minmax(220px,350px) minmax(0,1fr)}
+.hero.cz-wa .hero-in{grid-template-columns:clamp(190px,44%,350px) minmax(0,1fr)}
 @media (max-width:640px){.hero .czf{max-width:230px}.hero .cz-ban{max-width:340px}.hero .cz-ban>.czf{max-width:none}.hero.cz-wa .hero-in{grid-template-columns:1fr}}
 /* patterns behind the banner */
 .czp{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:var(--guill);opacity:.42;-webkit-mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.22) 36%,#000 80%);mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.22) 36%,#000 80%)}

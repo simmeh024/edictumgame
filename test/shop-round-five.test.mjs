@@ -58,7 +58,7 @@ test('18: every product says the day it went on sale, and the page marks the new
 
 test('9: the basket discount, as the catalogue sets it',()=>{
   assert.deepEqual(CATALOGUE.bundle.tiers,[[2,15],[3,25]]);
-  assert.deepEqual(BUNDLE.except,['founder']);
+  assert.deepEqual(BUNDLE.except,['founder','signpack']); /* the Signature Set is a set already */
   assert.equal(bundleOff(['orpack']),0);
   assert.equal(bundleOff(['orpack','cbpack']),15);
   assert.equal(bundleOff(['orpack','cbpack','tulippack']),25);

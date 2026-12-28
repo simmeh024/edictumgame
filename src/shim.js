@@ -2473,7 +2473,32 @@
     setTimeout(bugsCheck, 7000);
     setTimeout(recoveryCheck, 1800);
     setTimeout(seenCheck, 4000);
+    visitStart(user, fresh);
     versionWatch();
+  }
+  /* A new visitor's first visit, step by step (functions/visits.js): the server adds one to the day's total at each step
+     towards founding a nation, and keeps nothing about the visitor; nothing is stored in the browser for it. The game says
+     each step as it comes (edictumVisit); those before the sign-in wait for it. Only a guest account made in the last three
+     hours is a first visit, and the first steps count only in the page load that made it, so a reload adds none. */
+  var VIS = { on: null, q: [], had: {}, t: 0 };
+  window.edictumVisit = function (k) {
+    if (VIS.on === false || VIS.had[k]) return;
+    VIS.had[k] = 1; VIS.q.push(k);
+    if (VIS.on) { clearTimeout(VIS.t); VIS.t = setTimeout(visitSend, VIS.had.found ? 4000 : 300); } /* the new nation's first save goes first */
+  };
+  if (Array.isArray(window.edictumVisitQ)) window.edictumVisitQ.splice(0).forEach(window.edictumVisit); /* what the page noted before this ran */
+  function visitSend() {
+    var s = VIS.q.splice(0);
+    if (s.length && !A.leaving) call('accounts', { op: 'visit', s: s, m: /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 1 : 0 }).catch(function () {});
+  }
+  function visitStart(user, fresh) {
+    var made = Date.parse(user.metadata && user.metadata.creationTime || '') || 0;
+    VIS.on = !inFr() && !!user.isAnonymous && Date.now() - made < 3 * 3600000;
+    if (!VIS.on) { VIS.q = []; return; }
+    if (fresh) window.edictumVisit('open');
+    else VIS.q = VIS.q.filter(function (k) { return k !== 'look' && k !== 'touch'; });
+    if (!fresh) VIS.had.look = VIS.had.touch = 1;
+    clearTimeout(VIS.t); visitSend();
   }
   /* the address this browser plays from, which the admins see when they inspect the nation and which expires
      90 days after it was last seen (functions/accounts.js, 'seen'; the privacy notice says so): once a page load */

@@ -155,7 +155,7 @@
 .shp-letter{width:min(400px,calc(100% - 40px));line-height:1.45;font-size:15px}.shp-letter .bub{max-width:none;margin:0;box-sizing:border-box}
 .shp-pv .shp-a{max-width:100%}
 .shp-pv .shp-a:is([data-k="paper"],[data-k="inscription"]){width:100%}
-.shp-pv .shp-chat{zoom:2.1}
+.shp-pv .shp-chat{zoom:var(--pz,2.1)}.shp-pv .shp-tt{max-width:min(340px,80vw)}
 .shp-pv .shp-a[data-k="badge"]>.founder-pill{zoom:1}
 .shop-ins-mini{display:block;padding:6px 8px;border:1px solid #b8933f;border-radius:3px;background:#f8f1df;font:700 9px/1.4 Cinzel,Georgia,serif;letter-spacing:.1em;color:#7a5a17;text-align:center}
 .shp-pv .shop-ins-mini{padding:18px 26px;font-size:22px}

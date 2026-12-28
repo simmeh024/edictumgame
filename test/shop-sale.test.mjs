@@ -123,5 +123,5 @@ test('the basket, the banner and the headline prices use it',()=>{
   assert.match(game,/ps\.reduce\(\(a,p\)=>a\+cut\(p,L\.a\[p\]\),0\)/);
   assert.ok(game.includes('if(shopSaleOn()){const s=shopCat().sale,end=Date.parse(s.until)-1000,on=cards.filter(c=>c.sell&&!c.own&&shopSaleOff(c.p));'),'the strip at the top, for a pack on sale the player could buy');
   assert.ok(game.includes('on.length===1?`${on[0].name}, ${shpCut(s.pct)}`'),'which names the one pack on sale');
-  assert.equal((game.match(/\$\{shopWas\((?:c\.)?p,true\)\}(?:<b>)?\$\{esc\(shopPay\((?:c\.)?p\)\)\}/g)||[]).length,3,'the price on every card, page and saved row, struck through during a sale');
+  assert.equal((game.match(/\$\{shopWas\((?:c\.)?p,true\)\}(?:<b>)?\$\{esc\(shopPay\((?:c\.)?p\)\)\}/g)||[]).length,5,'the price on every card, page and saved row (and the Signature Set’s own card and page), struck through during a sale');
 });

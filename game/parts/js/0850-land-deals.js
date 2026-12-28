@@ -12,7 +12,7 @@
    game takes in what was set aside for it, less the stamp duty (n.lnr keeps what it took). Called off, the payments go
    back and land already handed over is handed back. Instalments are set aside one a day by the receiving side's game;
    more than LD_RULES.grace behind, the payee's game calls the deal in and the land goes back. The land must touch the
-   side that receives it, never holds a capital, a city of the giver's or a region wonder's site, and never cuts the
+   side that receives it unless land is swapped both ways, never holds a capital, a city of the giver's or a region wonder's site, and never cuts the
    giver's land in two. Nations at war deal in nothing but ransoms: land taken in war going back to its nation. */
 const LD_RULES={hexes:40,open:8,auctions:2,offer:604800000,list:1209600000,hours:[24,48],snipe:600000,raise:0.05,settle:259200000,duty:0.1,max:5000,perDay:500,days:[7,14,30],grace:2,keep:2592000000};
 const LD_DOC=/^[\w-]{1,128}_[a-z0-9]{8,16}$/,LD_KEY=/^[\w-]{1,128}_[a-z0-9]{8,16}(~\d{1,2})?$/,LD_OPEN_ST=['offered','listed','open'];
@@ -140,7 +140,7 @@ function ldTouches(T,ri,cells){
 /* a ransom: every hex is land taken in war from the side that receives it, held by the side that gives it */
 function ldRansom(T,gi,ri,cells){return !!cells.length&&ri!==undefined&&cells.every(c=>T.occ&&T.occ[c]&&T.owner[c]===gi&&T.orig[c]===ri);}
 /* what is wrong with nation gi giving cells to nation ri (undefined: anyone, a listing), or '' */
-function ldGiveWhy(T,gi,ri,cells,me){
+function ldGiveWhy(T,gi,ri,cells,me,swap=false){
   if(!cells.length)return '';if(gi===undefined)return 'That nation is not on the map.';
   const who=gi===T.byId[me]?'your':esc(T.list[gi].n.name)+'’s',ro=ldRansom(T,gi,ri,cells),cities=ldCityCells(T.list[gi].n),sites=ldSiteCells();
   if(cells.length>LD_RULES.hexes)return `A side gives at most ${LD_RULES.hexes} hexes in one deal.`;
@@ -150,7 +150,7 @@ function ldGiveWhy(T,gi,ri,cells,me){
     if(cities.has(c)&&!ro)return `A hex with one of ${who} cities cannot change hands (${esc(landName(c))}).`;
     if(sites.has(c))return `The site of the region’s wonder cannot change hands (${esc(landName(c))}).`;
   }
-  if(ri!==undefined&&!ldTouches(T,ri,cells))return `The land must touch ${ri===T.byId[me]?'yours':esc(T.list[ri].n.name)+'’s'}: every hex next to it, or next to another hex of the deal.`;
+  if(ri!==undefined&&!swap&&!ldTouches(T,ri,cells))return `The land must touch ${ri===T.byId[me]?'yours':esc(T.list[ri].n.name)+'’s'}: every hex next to it, or next to another hex of the deal.`;
   const cut=ro?0:ldCuts(T,gi,cells);if(cut)return `That would cut ${cut===1?'a hex':cut+' hexes'} of ${who} land off from ${gi===T.byId[me]?'your':'its'} capital.`;
   return '';
 }
@@ -251,8 +251,9 @@ function ldProblems(E,T){
   const ri=E.k==='deal'&&E.to?T.byId[E.to]:undefined;
   if(E.k==='deal'&&E.to&&ri===undefined)out.push(`${esc(nameOf(E.to))} is not on the map.`);
   const ro=ri!==undefined&&(ldRansom(T,mi,ri,D.ga)||ldRansom(T,ri,mi,D.gb))&&(!D.ga.length||ldRansom(T,mi,ri,D.ga))&&(!D.gb.length||ldRansom(T,ri,mi,D.gb));
-  const w1=ldGiveWhy(T,mi,E.k==='deal'?ri:undefined,D.ga,me);if(w1)out.push(w1);
-  if(ri!==undefined){const w2=ldGiveWhy(T,ri,mi,D.gb,me);if(w2)out.push(w2);
+  const swap=E.k==='deal'&&D.ga.length>0&&D.gb.length>0;
+  const w1=ldGiveWhy(T,mi,E.k==='deal'?ri:undefined,D.ga,me,swap);if(w1)out.push(w1);
+  if(ri!==undefined){const w2=ldGiveWhy(T,ri,mi,D.gb,me,swap);if(w2)out.push(w2);
     if(!ro&&atWar(me,E.to))out.push(`You are at war with ${esc(nameOf(E.to))}: only a ransom (land taken in war going back to its nation) can be agreed.`);
     try{if(!rchLets(docOf(E.to),E.to,me,'t'))out.push(`${esc(nameOf(E.to))} takes no trade offers from you.`);}catch(e){}}
   if(E.k==='list'&&!ldTotal(D.pb))out.push('Set the price.');
@@ -517,7 +518,8 @@ function ldAnswerWhy(D,now){
   if(ai===undefined||mi===undefined)return 'Both nations need land on the map.';
   const ro=(ldRansom(T,ai,mi,D.ga)||!D.ga.length)&&(ldRansom(T,mi,ai,D.gb)||!D.gb.length);
   if(atWar(me,D.a)&&!ro)return `You are at war with ${nameOf(D.a)}: only a ransom can be agreed.`;
-  const w=ldGiveWhy(T,mi,ai,D.gb,me)||ldGiveWhy(T,ai,mi,D.ga,me);if(w)return w.replace(/<[^>]+>/g,'');
+  const swap=D.k==='deal'&&D.ga.length>0&&D.gb.length>0;
+  const w=ldGiveWhy(T,mi,ai,D.gb,me,swap)||ldGiveWhy(T,ai,mi,D.ga,me,swap);if(w)return w.replace(/<[^>]+>/g,'');
   const st=stockNow(S.nation,now);for(const k of RES)if((D.pb[k]||0)>num0(st[k])+1e-6)return `You need ${fmt0(D.pb[k])} ${resName(k)} to pay; you have ${fmt0(Math.floor(num0(st[k])))}.`;
   return '';
 }
@@ -632,7 +634,7 @@ function ldPricesTab(){
 }
 HELP_EXT.push({k:'landdeals',t:'Land deals',body:()=>`<p>Land can change hands between players of a region: sold for stock, swapped for other land (evenly or not, with stock on top), given as a gift, or bought back after a war. Select a hex of yours on the map and choose <b>Trade this land</b>, or another player’s hex and <b>Ask to buy or swap</b>; select more hexes on the map, say what each side pays, and offer it. <b>Add the whole province</b> takes every hex of one of your provinces at once. You can also list land on the region’s land market at a price anyone whose land touches it may pay, or put it up for auction for ${list(LD_RULES.hours.map(h=>h+' hours'))}: a bid must beat the last by ${Math.round(LD_RULES.raise*100)}%, and a bid in the last ten minutes keeps it open ten minutes more.</p>
   <p>What a nation pays is set aside from its stock as soon as it offers, accepts or bids, and goes back if the deal falls through. Once a deal is agreed, each side hands over its own land within ${LD_RULES.settle/DAY} days; then each side is paid. Stamp duty takes ${Math.round(LD_RULES.duty*100)}% of every payment. Land can also be paid for over ${list(LD_RULES.days.map(d=>d+' days'))}, a day at a time: more than ${LD_RULES.grace} payments late, the deal is called in and the land goes back, and what was paid stays paid.</p>
-  <p>Land must touch the nation it goes to (each hex next to its land, or next to another hex of the deal). A capital, a hex with a city, and the site of a region wonder cannot change hands, and no deal may cut a nation’s land off from its capital. Nations at war deal only in ransoms: land taken in war going back to its nation. The <b>land valuer</b> suggests a price from what the land yields (food, timber, iron, oil, an iron deposit, a river, a coast, a site) and what buyers in the region have paid lately. Up to ${LD_RULES.open} deals open at once, ${LD_RULES.hexes} hexes a side. The Statistics page’s <b>Land prices</b> tab shows the region’s recent deals.</p>`});
+  <p>Land must touch the nation it goes to (each hex next to its land, or next to another hex of the deal), except when both sides swap land; swaps may include islands and other land away from the recipient. A capital, a hex with a city, and the site of a region wonder cannot change hands, and no deal may cut a nation’s land off from its capital. Nations at war deal only in ransoms: land taken in war going back to its nation. The <b>land valuer</b> suggests a price from what the land yields (food, timber, iron, oil, an iron deposit, a river, a coast, a site) and what buyers in the region have paid lately. Up to ${LD_RULES.open} deals open at once, ${LD_RULES.hexes} hexes a side. The Statistics page’s <b>Land prices</b> tab shows the region’s recent deals.</p>`});
 
 /* for the browser test (test/land-e2e.mjs) */
 function ldProbe(){return {LD,LD_RULES,ldSt,ldIndex,ldStep,ldNew,ldOpen,ldProblems,ldDraftDeal,ldGiveWhy,ldTouches,ldCuts,ldWorthOf,ldSuggest,ldMarket,ldBuyWhy,ldAnswerWhy,ldEscOf,ldGot,ldSeen,
