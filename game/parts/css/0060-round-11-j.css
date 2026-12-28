@@ -809,7 +809,7 @@ html.u-lock{overflow:hidden}
 .visit-acts{margin:14px 0 24px}
 /* long names on the banknote shrink to fit their longest word instead of breaking inside it (--lw is set by hero) */
 .hero-in>div:has(>.hero-name){container-type:inline-size}
-.hero-name{font-size:max(24px,min(clamp(38px,6.4vw,64px),calc(100cqi / (var(--lw,8) * .52))))}
+.hero-name{font-size:max(24px,min(clamp(38px,6.4vw,64px),calc(100cqi / (var(--lw,8) * .6))))}
 /* issue positions: the Accept buttons line up along the bottom of each card */
 .opts .opt-b{flex:1;display:flex;flex-direction:column}
 .opts .opt-b>.btn[data-act="answer"]{margin-top:auto}

@@ -157,11 +157,18 @@ textarea.input{resize:vertical;min-height:84px;line-height:1.5}
 .guill{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .hero-in{position:relative;display:grid;grid-template-columns:minmax(150px,240px) minmax(0,1fr);gap:30px;align-items:center}
 .hero-pre{font:500 12px/1.2 var(--f-mono);letter-spacing:.15em;text-transform:uppercase;color:var(--ink-2);margin-bottom:8px}
-.hero-name{font-family:var(--f-display);font-weight:650;font-size:clamp(38px,6.4vw,64px);line-height:.98;letter-spacing:-.012em;margin:0;overflow-wrap:anywhere;font-variation-settings:"opsz" 96}
-.hero-motto{font-family:var(--f-display);font-style:italic;font-size:19px;line-height:1.35;color:var(--ink-2);margin-top:12px}
-.potentia-badge{display:inline-flex;align-items:baseline;gap:.3em;color:var(--potentia);font:600 12px/1.3 var(--f-mono);white-space:nowrap}.hero-potentia{position:relative;margin:0 0 14px}.hero-potentia .potentia-badge{border:1px solid var(--potentia);border-radius:999px;padding:4px 10px}.potentia-badge b{font-size:13px}.potentia-badge span{font-weight:500}
-.hero-cat{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px}
-.hero-blurb{font-size:14px;color:var(--ink-2);margin-top:10px;max-width:52ch}
+/* the name and, on the same line where it fits, the title the nation wears */
+.hero-name{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px .26em;clear:right;font-family:var(--f-display);font-weight:650;font-size:clamp(38px,6.4vw,64px);line-height:.98;letter-spacing:-.012em;margin:0;overflow-wrap:anywhere;font-variation-settings:"opsz" 96}
+.hero-motto{font-family:var(--f-display);font-style:italic;font-size:19px;line-height:1.35;color:var(--ink-2);margin-top:8px}
+.potentia-badge{display:inline-flex;align-items:baseline;gap:.3em;color:var(--potentia);font:600 12px/1.3 var(--f-mono);white-space:nowrap}/* right of “The Republic of”, under the serial number */
+.hero-potentia{float:right;margin:4px 0 4px 14px}
+/* whole beside the label, or else whole under it, never a word broken between them */
+.hero-potentia~.hero-pre{display:flow-root;width:max-content;max-width:100%;padding-top:8px}
+@media (max-width:640px){.hero-potentia{margin:0 0 6px 14px}.hero-potentia~.hero-pre{padding-top:0}}
+/* the level's colour, drawn towards the card's own ink so that it reads on a dark card too */
+.hero-potentia .potentia-badge{color:color-mix(in srgb,var(--potentia) 55%,var(--ink));border:1px solid color-mix(in srgb,var(--potentia) 75%,var(--ink));background:color-mix(in srgb,var(--sheet) 65%,transparent);border-radius:999px;padding:4px 10px}.potentia-badge b{font-size:13px}.potentia-badge span{font-weight:500}
+.hero-cat{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.hero-blurb{font-size:14px;color:var(--ink-2);margin-top:8px;max-width:52ch}
 .hero-was{font:500 12.5px/1.4 var(--f-mono);color:var(--ink-3);margin-top:10px}
 @media (max-width:640px){.hero{padding:22px}.hero-in{grid-template-columns:1fr;gap:20px}.hero .flag-frame{max-width:200px}}
 
@@ -777,6 +784,7 @@ header.vh:has(.sg-gear)>h1,header.vh:has(.sg-gear)>.eyebrow{padding-right:44px}
 .hero-pen-flag,.hero-pen-arms{position:absolute;top:4px;right:4px;z-index:3}
 .hero-pen-banner{position:absolute;top:10px;right:10px;z-index:4}
 .hero-pen-motto{width:24px;height:24px;margin-left:8px;vertical-align:middle}
+@media (max-width:640px){.hero-pen-motto{display:none}}
 /* below 1180px: the list of sections is Customise's first screen */
 @media (max-width:1179px){
   .cz-lay[data-home="1"]{display:flex;flex-direction:column}
@@ -802,7 +810,7 @@ header.vh:has(.sg-gear)>h1,header.vh:has(.sg-gear)>.eyebrow{padding-right:44px}
   .cz-stc{flex:0 0 150px}
 }
 .hero-ruler{font-size:13.5px;font-weight:550;color:var(--ink-2);margin-top:8px}
-.hero-lead{display:flex;align-items:center;gap:12px;margin-top:12px}
+.hero-lead{display:flex;align-items:center;gap:12px;margin-top:10px}
 .hero-lead .hero-ruler{margin-top:0}
 .hero-lead-c{font-size:12.5px;color:var(--ink-3);margin-top:2px;overflow-wrap:anywhere}
 .hero-about{margin-top:14px;padding-left:14px;border-left:3px solid var(--accent);font-size:14.5px;line-height:1.55;max-width:60ch;color:var(--ink)}

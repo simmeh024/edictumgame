@@ -444,10 +444,10 @@ const OPEN_TO=[
 ];
 const OPEN_BY=Object.fromEntries(OPEN_TO.map(x=>[x[0],x]));
 function opOf(n){const v=n&&!n.npc&&n.vl;return v&&Array.isArray(v.p)?OPEN_TO.map(x=>x[0]).filter(k=>v.p.includes(k)):[];}
-/* the labels on the card; on the player's own Nation page, a way to set them while there are none */
+/* the labels on the card, once there are any; Customise (opCzHTML) is where they are set */
 function heroOpen(n,id){
   const p=opOf(n),own=n===S.nation&&S.view==='nation'&&!OBS;
-  if(!p.length)return own&&!n.npc?`<p class="hero-op"><button type="button" class="linkish small" data-act="op-edit">Say what you are open to</button></p>`:'';
+  if(!p.length)return '';
   const inv=p.filter(k=>k!=='slow');
   return `<p class="hero-op">${inv.length?`<span class="lbl">Open to</span>${inv.map(k=>`<span class="chip op-chip op-${k}" title="${esc(OPEN_BY[k][2])}">${esc(OPEN_BY[k][1])}</span>`).join('')}`:''}${p.includes('slow')?`<span class="chip op-chip op-slow" title="${esc(OPEN_BY.slow[2])}">Slow replies</span>`:''}${own?`<button type="button" class="linkish small op-ed" data-act="op-edit">Change</button>`:''}</p>`;
 }

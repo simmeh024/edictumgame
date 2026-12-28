@@ -684,11 +684,10 @@ function hero(n,opt){
   const cat=classify(n.s),id=opt.id||(n===S.nation?myId():'');
   return `<section class="hero id-sec${czHeroCls(n)}${idBdCls(n)}">
     ${idPattern(n)}${idBorder(n)}
-    ${opt.potentia?`<div class="hero-potentia">${potentiaBadge(opt.potentia,allNations(),Date.now())}</div>`:''}
     <div class="hero-in">
       ${idFlag(czBanner(n))}
       <div>
-        <p class="hero-pre">The ${esc(n.pretitle)} of</p>
+        ${opt.potentia?`<div class="hero-potentia">${potentiaBadge(opt.potentia,allNations(),Date.now())}</div>`:''}<p class="hero-pre">The ${esc(n.pretitle)} of</p>
         <h1 class="hero-name" style="--lw:${Math.max(6,...String(n.name).split(/[\s-]+/).map(w=>w.length))}">${esc(n.name)}${czEpithet(n)}</h1>${scrHero(n)}${heroWas(n)}
         ${n.motto?`<p class="hero-motto">“${esc(n.motto)}”</p>`:''}
         ${heroLead(n)}

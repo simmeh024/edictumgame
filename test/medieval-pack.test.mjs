@@ -44,9 +44,9 @@ test('each piece is drawn: its hooks, its styles, and the painted pictures in a 
   for (const w of ["CZ_SHIELDS.tracery='Tracery'", 'CZ_CHB.oakcat', 'FG_PAT.mantling=', "CZ_FR['f-abbey']=", 'PATTERNS.mantling=', "CU_LOCK.pat.exchequer='cn-exchequer'", "CU_LOCK.met.champleve='cm-champleve'", "CU_LOCK.shape.siege='cs-siege'", 'PST_LOOKS.mappa={']) assert.ok(mine.includes(w), w);
   for (const w of ["case 'ps-tollgate':", "te==='te-strips'", "tb==='tb-castle'", "'pn-keep'"]) assert.ok(src.includes(w), w);
   for (const w of ['.hero.cd-margin{', '.shop-cm.cd-margin{', '.bub.lpx.lp-i-indenture{', '.dm-wax.ls-md-rider{', '.dm-pm.lm-snailpost', '.np-scroll', '[data-accent="turnsole"]', '.mf-initial::first-letter']) assert.ok(css.includes(w), w);
-  /* the parade stands beside the words only on a card without arms: the flag and the shield take up to 350 px of it */
-  const beside = css.match(/@container \(min-width:860px\)\{(\.hero\.cd-margin[^{]*)\{[^}]*\}([^{]*)\{[^}]*\}\}/);
-  assert.ok(beside && [beside[1], beside[2]].every(sel => sel.split(',').every(x => x.includes(':not(.cz-wa)'))), 'Margin Parade beside the words, on a card with arms');
+  /* the parade is a cell of the card's own grid, under the flag and the arms: never over the words, never beside them */
+  assert.ok(css.includes('.hero.cd-margin .hero-in::after{content:"";aspect-ratio:734/304;') && css.includes('.hero.cd-margin .hero-in::after{grid-area:2/1;align-self:start}'), 'Margin Parade under the flag');
+  assert.ok(!/\.cd-margin[^{,]*(?<!hero-in)::after\{/.test(css), 'and no longer placed over the card');
   assert.ok(read('game/parts/css/0030-achievements.css').includes('.hero.cz-wa .hero-in{grid-template-columns:clamp(190px,44%,350px) minmax(0,1fr)}'), 'the arms column narrows with the card');
   assert.ok(!/undefined|NaN/.test(css));
   assert.ok(/const \{ MDK \} = G;/.test(art)); assert.ok(mine.includes('LZ_API.medart=()=>({MDK})'), 'the game lends it its tools');

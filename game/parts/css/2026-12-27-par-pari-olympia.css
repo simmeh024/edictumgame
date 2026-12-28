@@ -29,10 +29,11 @@
 .hero.cd-quadriga{--sheet:#211714;--sheet-2:#2c1f1a;--ink:#fbe6d3;--ink-2:#e6c3a6;--ink-3:#c99d7c;--rule:#5a3a2a;--rule-2:#a8623a;--accent:#f2a06c;--accent-hi:#f8bd97;--accent-ink:#1c1310;--accent-soft:#4a2a1c;
   background:linear-gradient(90deg,transparent 34%,rgba(28,19,16,.55) 48%) left bottom/100% 92px no-repeat,var(--pro-quadriga,none) left bottom/auto clamp(52px,27%,90px) repeat-x,radial-gradient(70% 90% at 24% 0,rgba(217,116,63,.22),transparent 70%),linear-gradient(180deg,#2a1c17,#1c1310);border-color:#0d0807;outline:1px solid rgba(217,116,63,.6);outline-offset:-8px;color:#fbe6d3}
 .hero.cd-quadriga .hero-name{color:#f4b187;font-family:Cinzel,var(--f-display);letter-spacing:.05em;text-transform:uppercase;font-size:max(18px,min(clamp(30px,5vw,50px),calc(100cqi / (var(--lw,8) * .86))))}
+/* the words end above the race */
+.hero.cd-quadriga .hero-in{padding-bottom:50px}
 .hero.cd-quadriga .hero-pre{font:600 12px/1.3 var(--f-mono);letter-spacing:.2em;text-transform:uppercase;color:#e6c3a6}
 .hero.cd-quadriga .czp,.hero.cd-quadriga .id-guill{opacity:.16;color:#f2a06c}
 /* what stands over the race keeps a ground of its own */
-.hero.cd-quadriga .id-acts .btn.ghost{background:#211714;border-color:#a8623a}.hero.cd-quadriga .id-acts .btn.ghost:hover{background:#38241b}
 .hero.cd-quadriga .id-ser2{padding:3px 6px;margin:0 0 -3px -6px;background:#1c1310;border-radius:2px}
 .shop-cm.cd-quadriga{background:var(--pro-quadriga,none) left bottom/auto 48% repeat-x,radial-gradient(80% 90% at 24% 0,rgba(217,116,63,.28),transparent 70%),linear-gradient(180deg,#2a1c17,#1c1310);color:#fbe6d3;border-color:#0d0807}.shop-cm.cd-quadriga b{color:#f4b187;font-family:Cinzel,Georgia,serif;text-transform:uppercase;letter-spacing:.04em}
 

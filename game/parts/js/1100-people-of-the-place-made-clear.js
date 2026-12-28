@@ -655,7 +655,7 @@ const fgMeanIcon=e=>`<svg class="fgm-ic" viewBox="0 0 100 100" aria-hidden="true
 const fgMeanMark=p=>p.t==='c'?`<i class="fgm-sw" style="background:${p.k}" aria-hidden="true"></i>`:p.t==='e'?fgMeanIcon(p.k):'<i class="fgm-sw fgm-all" aria-hidden="true"></i>';
 function fgMeanHero(n){
   const L=fgMeanList(n.flag),mine=n===S.nation&&S.view==='nation'&&!OBS&&!PV;
-  if(!L.length)return mine?`<p class="fgm fgm-none"><button type="button" class="linkish small" data-act="fgm-edit">Say what your flag means</button></p>`:'';
+  if(!L.length)return '';
   return `<div class="fgm"><button type="button" class="fgm-b" data-act="fgm" aria-expanded="false">What the flag means</button>${mine?'<button type="button" class="linkish small fgm-ed" data-act="fgm-edit">Change</button>':''}<ul class="fgm-l">${L.map(p=>`<li>${fgMeanMark(p)}<b>${esc(p.nm)}</b><span>${esc(p.txt)}</span></li>`).join('')}</ul></div>`;
 }
 hero=(f=>function(n){const h=f.apply(this,arguments);if(typeof h!=='string'||!n)return h;let m='';try{m=fgMeanHero(n);}catch(e){m='';}return m?h.replace('<div class="hero-cat">',()=>m+'<div class="hero-cat">'):h;})(hero);
@@ -806,7 +806,7 @@ MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
 }});
 
 /* in French (FR_UI) */
-for(const [k,v] of Object.entries({'Meaning':'Signification','What the flag means':'Ce que dit le drapeau','Say what your flag means':'Dites ce que signifie votre drapeau','Change':'Modifier',
+for(const [k,v] of Object.entries({'Meaning':'Signification','What the flag means':'Ce que dit le drapeau','Change':'Modifier',
   'The flag as a whole':'Le drapeau tout entier','Our flag in a few words':'Notre drapeau en quelques mots','Nobody knows yet what your colours stand for':'Personne ne sait encore ce que disent vos couleurs','Say what they mean':'Dites ce qu’elles signifient',
   'Say what each part of your flag stands for. Visitors read it beside your flag on your nation page, and each saved version keeps its own words.':'Dites ce que représente chaque partie de votre drapeau. Les visiteurs le lisent à côté de votre drapeau sur la page de votre nation, et chaque version enregistrée garde ses propres mots.',
   'Share sizes':'Formats de partage','Discord avatar':'Avatar Discord','Phone wallpaper':'Fond d’écran de téléphone','Profile banner':'Bannière de profil','Emoji set':'Jeu d’émojis',

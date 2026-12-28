@@ -267,7 +267,7 @@ const IDC_CARD={
    window that travels across the card with the lamp. The window and what is in it move against each other, so the copy
    stays where the words are; both moves are done by the browser's compositor, and nothing is drawn again */
 function idcGlow(n,h){
-  const a=Math.max(0,h.indexOf('<div class="hero-potentia">')),i=a||h.indexOf('<div class="hero-in">'),j=h.lastIndexOf('</section>');if(i<0||j<i)return '';
+  const i=h.indexOf('<div class="hero-in">'),j=h.lastIndexOf('</section>');if(i<0||j<i)return '';
   const copy=h.slice(i,j).replace(/ (?:id|data-[\w-]+|name|for|aria-label|aria-labelledby|aria-describedby|title)="[^"]*"/g,''),nm=esc(IDK.up(n.name).slice(0,24)||'THE NATION'),id='idcr'+(++czSeq);
   const ring=(nm+' ✦ GENUINE ✦ ').repeat(nm.length>14?2:nm.length>7?3:4);
   return `<div class="idc-uv" aria-hidden="true" inert><div class="idc-beam"><i class="idc-cone"></i></div><div class="idc-win"><div class="idc-cnt"><div class="idc-ros"><svg viewBox="0 0 600 600">${IDK.ringT(id,146,300,300,ring,16.5,IDK.PS,'#ffe45e','font-weight="800"')}</svg></div>${copy}</div></div><div class="idc-beam"><i class="idc-tube"></i></div></div>`;

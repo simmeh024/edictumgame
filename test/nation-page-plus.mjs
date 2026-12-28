@@ -122,9 +122,10 @@ try {
   const l1 = await lead();
   check('named, the leader by title and name, with where they were born', /^Led by President Ada Brook/.test(l1.t) && /Born in /.test(l1.c), l1);
 
-  /* Open to: the way in from the card, Customise, the card again, Undo */
-  check('your card offers to say what you are open to', /Say what you are open to/.test(await S(page, () => (document.querySelector('.hero [data-act="op-edit"]') || {}).textContent || '')));
-  await page.click('.hero [data-act="op-edit"]');
+  /* Open to: nothing on the card while it is empty, Customise, the card, Undo */
+  check('your card takes no room for what you have not said: no line for Open to, none for the flag', await S(page, () => !!document.querySelector('.hero') && !document.querySelector('.hero .hero-op,.hero .fgm')));
+  check('the flag’s pencil says that its meaning is written there', await S(page, () => /say what it means/.test((document.querySelector('.hero .hero-pen-flag') || {}).title || '')));
+  await d.act('op-edit');
   check('it opens Customise at Open to', await until(() => S(page, () => window.__game.S.view === 'customise' && !!document.getElementById('op-tog-trd'))));
   check('six labels to choose from, none chosen', await S(page, () => document.querySelectorAll('.op-tog').length === 6 && !document.querySelector('.op-tog[aria-pressed="true"]')));
   await page.click('#op-tog-trd'); await sleep(250); await page.click('#op-tog-slow'); await sleep(250);
