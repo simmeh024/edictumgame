@@ -30,6 +30,8 @@
     if (bootFailed) return;
     bootFailed = true;
     painted();
+    var F = window.__edictum && window.__edictum.form; /* the founding form the page came with (src/early-form.js) */
+    if (F) F.fail();
     document.querySelectorAll('.boot-load').forEach(function (p) { p.textContent = 'The game files could not be downloaded. Reload the page to try again.'; p.setAttribute('role', 'alert'); });
   }
   /* The early reads below (the kept rivers and computer nations' laws from IndexedDB, the last visit's typefaces): each

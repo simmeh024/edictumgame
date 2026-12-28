@@ -1054,8 +1054,15 @@ function drawMap(cv,P){
   if(!draft)mapPrewarm(cv);
 }
 const pendingDraw=new Set();
-function schedule(cv){if(pendingDraw.has(cv))return;pendingDraw.add(cv);requestAnimationFrame(()=>{pendingDraw.delete(cv);if(!cv.isConnected)return;
-  const near=cv._near||cv._warm>performance.now();cv._near=0;if(mapMoving(cv))mapMotionFrame(cv);else if(!near&&mapFar(cv))mapNear(cv);else drawMap(cv);});}
+function schedule(cv){if(pendingDraw.has(cv))return;pendingDraw.add(cv);const go=()=>{pendingDraw.delete(cv);if(!cv.isConnected)return;
+  const near=cv._near||cv._warm>performance.now();cv._near=0;if(mapMoving(cv))mapMotionFrame(cv);else if(!near&&mapFar(cv))mapNear(cv);else drawMap(cv);};
+  requestAnimationFrame(MAP_AFTER.on?()=>setTimeout(go,0):go);}
+/* The page drawn at founding is shown before its map is made (28 December 2026; docs/load-speed.md, "Ready to play
+   sooner"). Every other page has its maps in its first frame, so that no canvas ever shows empty; the first map of a new
+   nation is the first of all, and makes the terrain, the coasts and everyone's land before it draws them, a third of a
+   second on a PC and more on a phone, while the button said "Founding…". So a map asked for while MAP_AFTER.on is drawn
+   in the task after the page's first frame; until then its frame shows the sea it stands on. */
+const MAP_AFTER={on:false};
 /* A map more than a screen away from the window is drawn when it comes within a screen of it (2026-11-23). On a phone
    the Nation page's map lies some six screens down, and its picture, drawn before the page could first be shown and
    again as its relief, sea and lettering came in, held the page back by half a second and kept it busy for a second

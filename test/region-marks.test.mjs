@@ -52,14 +52,14 @@ test('marks that say the same share one text, so a full region fits in its docum
 const src = readFileSync(new URL('../game/parts/js/2026-12-27-region-marks.js', import.meta.url), 'utf8');
 function page(doc) {
   const calls = [], g = new Proxy({}, { get: (t, k) => k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : (...a) => { calls.push([k, ...a]); }, set: (t, k, v) => { calls.push(['=' + String(k), v]); return true; } });
-  const box = { console, calls, g, gets: [], doc, redrawn: 0, S: { mode: 'world', view: 'map', nation: { founded: 5 }, world: {} }, REG: { id: 'meridian' }, HIDN: { w: {} }, DORM: { w: {} } };
+  const box = { console, calls, g, gets: [], every: [], clock: { now: 1e12 }, doc, redrawn: 0, S: { mode: 'world', view: 'map', nation: { founded: 5 }, world: {} }, REG: { id: 'meridian' }, HIDN: { w: {} }, DORM: { w: {} } };
   vm.createContext(box);
-  vm.runInContext(`class Path2D{constructor(d){this.d=d;}} const window={addEventListener(){}},document={hidden:false},setInterval=()=>0,setTimeout=()=>0;
+  vm.runInContext(`class Path2D{constructor(d){this.d=d;}} const window={addEventListener(){}},document={hidden:false},setInterval=(f,ms)=>{every.push([f,ms]);return 0;},setTimeout=()=>0,Date={now:()=>clock.now};
     const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),MAP={COLS:10,ROWS:10,T:new Uint8Array(100).fill(2)},SX_HOOK=/^[a-z][A-Za-z0-9]{0,15}$/,HEX_R=1,MAP_FONT='sans',DAY=864e5;
     const MAP_LAYERS=[],MAP_TIP=[],MAP_PANEL=[],esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),fmtDate=t=>'day '+t,redrawMaps=()=>{redrawn++;},quietRender=()=>{},myId=()=>'uA';
     const wr3Cols=()=>({ink:'#000',sheet:'#fff'}),monDark=()=>false,monLabel=(g,t)=>calls.push(['label',t]),cityState=()=>({byCell:new Map([[12,1]])}),rsmMod=()=>null,rsmTry=f=>f();
     const territory=()=>({byId:{uA:0,uB:1,uG:2},owner:new Array(100).fill(0)});let citySpotProblem=c=>'';
-    S.db={doc:p=>({get:async()=>{gets.push(p);if(doc==='fail')throw new Error('no');return {exists:!!doc,data:()=>doc};}})};
+    S.db={doc:p=>({get:async()=>{gets.push(p);if(doc==='fail')throw new Error('no');if(doc==='hang')return new Promise(()=>{});return {exists:!!doc,data:()=>doc};}})};
     ${src}\nthis.T={MKS,mkLoad,mkRead,mkAll,mkAt,mkOf,mkCard,mkSpotProblem,MAP_LAYERS,MAP_TIP,MAP_PANEL,spot:c=>citySpotProblem(c)};`, box);
   return box;
 }
@@ -73,6 +73,14 @@ test('a page reads its region’s marks once in a while, and leaves out what it 
   T.mkLoad(true); await settle(); assert.equal(p.gets.length, 2); assert.equal(p.redrawn, 1, 'the same again draws nothing');
   p.REG.id = 'frostmarch'; assert.equal(T.mkAll().length, 0, 'another region’s are not this one’s'); T.mkLoad(); await settle(); assert.equal(p.gets[2], 'regionMarks/frostmarch');
   const q = page('fail'); q.T.mkLoad(); await settle(); assert.deepEqual(plain(q.T.mkAll()), []); q.T.mkLoad(); assert.equal(q.gets.length, 1, 'a failed read is not asked again at once');
+});
+test('a slow device still gets them: the page looks again until it knows its region, and soon after a read that failed', async () => {
+  const p = page({ m: { a: mark() } }), db = p.S.db, tick = async (q, ms) => { q.clock.now += ms; for (const [f, e] of q.every) if (e <= 5000) f(); await settle(); };
+  p.S.db = null; p.T.mkLoad(); await tick(p, 5000); assert.equal(p.gets.length, 0, 'not signed in yet'); p.S.db = db; await tick(p, 5000); assert.equal(p.T.mkAll().length, 1, 'there within seconds');
+  await tick(p, 5000); await tick(p, 14 * 60e3); assert.equal(p.gets.length, 1, 'and then left alone'); await tick(p, 60e3); assert.equal(p.gets.length, 2, 'for a quarter of an hour');
+  for (const how of ['fail', 'hang']) {
+    const q = page(how); q.T.mkLoad(); await settle(); await tick(q, 5000); assert.equal(q.gets.length, 1, how); q.doc = { m: { a: mark() } }; await tick(q, 60e3); assert.equal(q.gets.length, 2, how); assert.equal(q.T.mkAll().length, 1, how);
+  }
 });
 test('marks that share a text are read by its key, and share the drawing', async () => {
   const one = mark(), p = page({ m: { a: { ...one, w: 'k1' }, b: { ...one, c: 41, w: 'k1' }, c: { ...one, c: 42, w: 'none' } }, w: { k1: one.w } }); p.T.mkLoad(); await settle();

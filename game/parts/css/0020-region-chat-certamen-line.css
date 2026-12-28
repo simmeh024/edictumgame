@@ -293,6 +293,10 @@
    card beside the region maps and the sample edict, then what Edictum is. On a phone one column, in that order. */
 .hm{max-width:1240px;padding-block:14px 64px}
 .hm-head{align-items:center;padding-bottom:14px}
+/* as tall as with the account's button, which comes a while after the page (on a phone in a row of its own): the founding
+   form does not move under a visitor's finger as the game takes the page over, nor when the button comes */
+.hm-head{align-content:flex-start;min-height:55px}
+@media (max-width:570px){.hm-head{min-height:103px}}
 .hm-nav{margin-left:auto;display:flex;align-items:center;gap:18px;font-size:14px}
 .hm-head .ed-acct.ed-head{margin:0}
 .hm-theme{flex:none;display:inline-grid;place-items:center;width:40px;height:40px;border:1px solid var(--rule-2);border-radius:50%;background:var(--sheet);color:var(--ink);cursor:pointer}
@@ -528,6 +532,9 @@
 /* until the game's script runs, the page shows build.py's copy of the front page's top to newcomers and the
    plain loading screen to returning players (src/stub.js marks them .ed-back) */
 .home-static .boot-load{margin:18px 0 0}
+/* in the founding form the page comes with (build.py, EARLY), what only the game can fill in keeps its room */
+.ef-gone{visibility:hidden}
+.home-static .hm-pv-flag svg{background:var(--sheet)}
 .home-static .boot-legal{margin-top:28px!important}
 :root.ed-back .home-static,:root:not(.ed-back) .boot{display:none}
 .danger-zone{margin-top:56px;padding-top:24px;border-top:1px solid var(--rule)}

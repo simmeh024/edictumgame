@@ -59,8 +59,8 @@ test('<html> is taken with every class and attribute the page’s first script g
 test('the game’s own sheet: the front page’s and the loading screen’s rules, and few others', () => {
   const parts = path.join(DIR, 'game', 'parts', 'css'), css = fs.readdirSync(parts).filter(f => f.endsWith('.css')).sort().map(f => fs.readFileSync(path.join(parts, f), 'utf8')).join('\n');
   /* build.py's own page around the game's own words for it (only those lines go in: the whole game takes Python a while) */
-  const words = gameSource().match(/^const HOME_(?:FEATS|LEDE|FREE|H1|SUB)=.*$/gm).join('\n');
-  const py = spawnSync('python', ['-c', 'import build,re,sys;g=sys.stdin.buffer.read().decode("utf-8");sys.stdout.buffer.write((build.BOOT%dict(build.home_copy(g),desc="A game")).encode("utf-8"))'], { cwd: DIR, input: words, encoding: 'utf8' });
+  const words = gameSource().match(/^const (?:HOME_(?:FEATS|LEDE|FREE|H1|SUB|LEGAL)|PRETITLES|NAME_IDEAS) ?=[\s\S]*?;$/gm).join("\n");
+  const py = spawnSync('python', ['-c', 'import build,re,sys;g=sys.stdin.buffer.read().decode("utf-8");sys.stdout.buffer.write((build.BOOT%dict(build.home_copy(g),desc="A game",early="")).encode("utf-8"))'], { cwd: DIR, input: words, encoding: 'utf8' });
   assert.equal(py.status, 0, py.stderr);
   const r = firstStyles(css, py.stdout);
   for (const s of ['.home-static', '.hm-h1', '.hm-stat-v', '.hm-feats', '.wordmark', '.boot', '.boot-seal', '.boot-load'])

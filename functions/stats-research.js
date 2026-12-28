@@ -16,7 +16,7 @@ const median = a => { if (!a.length) return 0; const s = a.slice().sort((x, y) =
 const pct = (a, p) => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
 
 /* the game's own figures: the petition after RS_AT enacted edicts, again RS_AGAIN after a veto (game: RS_AT, RS_AGAIN) */
-export const RS_AT = 60, RS_AGAIN = 5;
+export const RS_AT = 40, RS_AGAIN = 5;
 /* the laws research brings (game: POLICIES, "the National Research Programme") */
 export const RS_LAWS = ['openScience', 'classifiedResearch', 'researchEthics', 'healthCoop', 'sciExchange', 'tradeStandards', 'natureConvention', 'researchFund', 'nuclearSafety', 'armsControl', 'researchTenure', 'scienceAusterity', 'peerReview', 'fastTrackScience'];
 /* Where a nation stands, in the order a nation goes through it:

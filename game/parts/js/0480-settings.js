@@ -519,7 +519,8 @@ function render(){if(fxRender())return;
   if(pageTranslated()){dismantle(app);RENDER_LAST.tr++;app.innerHTML=html;}
   /* idWatch (the cards' sheen) listens for #app's own children, which a patch keeps: it is told here */
   else if(route===RENDER_LAST.route&&app.firstChild&&renderPatch(app,html)){fresh=false;try{idWatch();}catch(e){}}
-  else app.innerHTML=html;
+  /* the first drawing leaves the visitor in the field of the page's own form they are typing in (hmLay) */
+  else if(RENDER_LAST.app||!hmLay(app,html))app.innerHTML=html;
   RENDER_LAST.k=same;RENDER_LAST.app=app.firstChild;RENDER_LAST.route=route;
   /* a page drawn afresh to be put back where the reader had it: in the shape it had (cvHold), or laid out in full */
   if(fresh&&y0>0){if(held){cvHold(held);cvStill();}else cvFull();}

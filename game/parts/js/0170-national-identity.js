@@ -548,17 +548,23 @@ function rlfCached(){
   return rlfLoad=rlfDB().then(db=>new Promise(ok=>{const q=db.transaction('kv').objectStore('kv').get('rlf:'+REG.id);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null);}))
     .catch(()=>null).then(v=>{if(v&&v.k===key&&v.k===rlfKey()&&v.Q instanceof Int16Array&&v.Q.length===v.W*v.H&&!rlfF){const V=new Float32Array(v.Q.length);for(let i=0;i<V.length;i++)V[i]=v.Q[i]/8192;rlfF={sig:RECL.sig,W:v.W,H:v.H,V,ms:0,slices:0,cached:true};rlfJob=null;rlfL=null;rlfLK='';redrawMaps();return true;}return false;});
 }
-/* The founder is typing a name: the map work founding needs (rivers, the relief, what lies round every cell
-   for the advisors' pins) is done now, in idle moments and small slices, so pressing Found does not wait for
-   it. Only once per page, and only for someone who starts to found. */
-function foundWarm(){
-  if(S.nation||foundWarm.on)return;foundWarm.on=1;
+/* The map work a press on Found waits for (the rivers, and what lies round every cell for the advisors' pins), done while
+   the founding form stands, in idle moments and slices of 5 ms. Once per page, for every visitor who sees the form since
+   28 December 2026 (hmView; docs/load-speed.md, "Ready to play sooner"): it used to wait until the name box was entered,
+   and whoever pressed Quick Found under the suggested name had it all still to come, a quarter of a second on a PC and
+   several times that on a phone. The pins read the fields as the rivers water them, so they come after the rivers.
+   The relief (more=true) is several times that work and no press waits for it, for a map is drawn without it and again
+   with it: it starts early only for a visitor who has touched the form, not for everyone who looks at the page. */
+function foundWarm(more){
+  if(S.nation)return;
   const idle=f=>window.requestIdleCallback?requestIdleCallback(f,{timeout:3000}):setTimeout(f,300);
-  idle(()=>{try{if(!rvQ&&!rvTried)rvIdle();}catch(e){}
-    idle(()=>{try{if(!rlfF)rlfCached().then(hit=>{if(!hit&&!S.nation)idle(rlfStart);});}catch(e){}
-      idle(()=>{try{fdRings().all();}catch(e){}});});});
+  if(more&&!foundWarm.more){foundWarm.more=1;idle(()=>{try{if(!rlfF)rlfCached().then(hit=>{if(!hit&&!S.nation)idle(rlfStart);});}catch(e){}});}
+  if(foundWarm.on)return;foundWarm.on=1;
+  let i=0;const rings=()=>{if(S.nation)return;if(!rvTried){setTimeout(rings,100);return;}
+    try{const R=fdRings(),t0=performance.now();for(;i<MAP.N&&(i&63||performance.now()-t0<5);i++)if(MAP.T[i]>=2)R.at(i);if(i<MAP.N)idle(rings);else foundWarm.on=2;}catch(e){}};
+  idle(()=>{try{if(!rvQ&&!rvTried)rvIdle();}catch(e){}idle(rings);});
 }
-document.addEventListener('focusin',e=>{if(e.target&&e.target.id==='d-name')foundWarm();});
+document.addEventListener('focusin',e=>{if(e.target&&e.target.id==='d-name')foundWarm(true);});
 /* the name box starts with a suggested name (and Suggest puts in another): while it holds one, coming into the box
    selects it, so typing replaces the suggestion instead of adding to it. A click would put the caret back on the
    mouse's release, so that one release is held back. */

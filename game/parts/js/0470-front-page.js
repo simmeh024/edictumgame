@@ -11,6 +11,8 @@
    region other than this page's (REG) keeps the draft, reloads into that region and carries on there (hmGoRegion). */
 const HOME_H1='Every nation begins with a decision.';
 const HOME_SUB='Build a country. Shape its laws. Claim your place in a living world.';
+/* under the founding card's buttons (HTML), in the page's own form too (build.py, EARLY) */
+const HOME_LEGAL='Quick Found starts your nation at once, under a flag of its own, with everything else to change later; Customize first opens the full charter. By founding a nation you agree to the <a href="/terms" target="_blank" rel="noopener">terms</a>; the <a href="/privacy" target="_blank" rel="noopener">privacy notice</a> says what the game keeps.';
 const HM_TTL=5*60000,HM_MAP_TTL=3*3600000,HM_EV_MS=8000,HM_EV_IDLE=30000,HM_PEND='edictum.hmPend',HM_LS='edictum.home.v1',HM_MAP_LS='edictum.homeMap.v1.';
 const HM={live:null,at:0,busy:false,fail:0,maps:{},mapBusy:{},geo:new Map(),sel:'',ev:0,evAt:0,hold:false,stop:false,idleTo:0,browse:'',qErr:'',wait:'',viewed:false,swipe:null};
 /* A visitor who only looks at the front page reads nothing of the region and keeps no live feed open: the region's
@@ -403,7 +405,7 @@ function hmQuickCard(){
     ${S.foundErr||HM.qErr?`<p class="err" role="alert">${esc(HM.qErr||S.foundErr)}</p>`:''}
     <button class="btn big hm-go-q" type="submit" id="found-btn"${block||wait?' aria-disabled="true"':''}><span class="hm-go-t">${wait==='quick'?'Founding…':'Quick Found'}</span><span class="hm-go-s" aria-hidden="true">${wait==='quick'?'':'Start playing in seconds →'}</span></button>
     <div class="hm-qf-alt"><button class="btn ghost hm-go-c" type="button" data-act="hm-custom"${block||wait?' aria-disabled="true"':''}>${wait==='custom'?'Opening…':'Customize first'}</button><p class="hm-qf-free">Free to play · No account needed</p></div>
-    <p class="hint hm-qf-legal found-legal">Quick Found starts your nation at once, under a flag of its own, with everything else to change later; Customize first opens the full charter. By founding a nation you agree to the <a href="/terms" target="_blank" rel="noopener">terms</a>; the <a href="/privacy" target="_blank" rel="noopener">privacy notice</a> says what the game keeps.</p>
+    <p class="hint hm-qf-legal found-legal">${HOME_LEGAL}</p>
   </form></section>`;
 }
 /* ── the founding again, at the foot of the page, for a visitor who read on: the same draft and the same buttons ── */
@@ -615,6 +617,7 @@ function hmView(){
   hmLoad();const sel=hmSel();hmMapLoad(sel);
   if(!HM.viewed){HM.viewed=true;hmStat('homepage_view',{});}
   setTimeout(hmMapsSoon,0);
+  if(!foundWarm.on)setTimeout(foundWarm,0);
   try{if(sessionStorage.getItem(HM_PEND))setTimeout(hmResume,0);}catch(e){}
   return `<div class="found hm">
     <header class="found-head hm-head"><span class="wordmark">Edictum</span><span class="brand-sub">A nation simulator</span>
@@ -669,6 +672,8 @@ function hmQuick(){
   const nm=S.draft.name.trim();
   if(nm.length<2){S.foundErr='Give your nation a name of at least two characters.';render();const el=document.getElementById('d-name');if(el)el.focus();return;}
   if(!hmReady('quick'))return;
+  /* a name they never typed gives way to a free one where it is taken: the page's own form suggests without knowing */
+  if(S.draft.nmAuto&&nameTaken(nm,REG.id)){S.draft.name=nameIdea(nm);if(!S.draft.demonymTouched)S.draft.demonym=demonymOf(S.draft.name);}
   /* counted on the page that founds (after the reload into another region, not before it, where it could be lost) */
   hmStat('quick_found_click',{});
   hmAutoFlag();
@@ -695,6 +700,63 @@ function hmResume(){
   try{sessionStorage.removeItem(HM_PEND);}catch(e){}
   HM.sel=REG.id;
   if(p.a==='custom')hmCustom();else hmQuick();
+}
+/* ── the founding form the page came with (28 December 2026; src/early-form.js, build.py's EARLY) ──
+   The page has the form from its first paint and the visitor fills it in while the game downloads. As the game starts
+   (start, before its first drawing) hmTake() puts what they typed and chose in the draft. A button pressed by then shows
+   "Founding…" still, and its step is taken as soon as this page would take it well: a press here can come before the game
+   has signed in, when it does not know yet which regions are open and which one it recommends (hmSel), nor who has the name.
+   hmEarlyGo waits for those, HM_EARLY_MS at most, or not at all where the game plays offline; the region's own records
+   are found()'s to wait for, as with any press. */
+const HM_EARLY_MS=15000;
+function hmTake(){
+  let v=null;try{const F=window.__edictum&&window.__edictum.form;v=F?F.take():null;}catch(e){}
+  /* a returning player's draft is not even looked at: reading it makes it (draftLater) */
+  if(!v||S.nation||OBS||PV||FR_IN)return;
+  const d=S.draft;if(!d)return;
+  const nm=String(v.name||'').slice(0,40);
+  if(nm!==d.name||v.typed){d.name=nm;d.nmAuto=!v.typed;if(!d.demonymTouched)d.demonym=demonymOf(nm);}
+  if(PRETITLES.includes(v.type)&&(v.picked||v.type!==d.pretitle)){d.pretitle=v.type;d.ptAuto=false;}
+  /* a name of their own, or a press: the page is not sent to another region under them (foundAutoRegion) */
+  if(v.typed||v.want)RSTAT.nm0='';
+  /* their first click or key was before the game was here to hear it: it counts as one, and the region's feeds start */
+  if(v.touched)setTimeout(()=>{hmEngage();foundWarm(true);},0);
+  if(v.want==='region')HM.browse='card';
+  else if(v.want==='quick'||v.want==='custom'){HM.wait=v.want;HM.early={a:v.want,t:performance.now()};setTimeout(hmEarlyGo,0);}
+}
+function hmEarlyGo(){
+  const w=HM.early;if(!w)return;
+  if(!S.nation&&performance.now()-w.t<HM_EARLY_MS&&!(window.__edictum&&window.__edictum.off)&&S.mode!=='readonly'){
+    const sure=hmChosen()||HM.live||HM.at>0&&!HM.busy;
+    if(S.mode!=='world'||!RCTRL.ready||!sure){setTimeout(hmEarlyGo,150);return;}
+  }
+  HM.early=null;HM.wait='';if(S.nation)return;
+  if(w.a==='custom')hmCustom();else hmQuick();
+}
+/* The game's first drawing of the front page, laid round the field the visitor is in: everything on the page is
+   replaced but that field and the boxes it stands in, which take the attributes of the game's own. So the field never
+   leaves the page: the caret, the letters of a word half composed and a phone's keyboard stay as they are, where a copy
+   focused in its place closes the keyboard on an iPhone. The way from #app to the field is the same in both
+   (test/early-form.test.mjs); should it differ, or the visitor be anywhere else, the page is drawn whole (false). */
+const HM_LAY={'ef-name':'d-name','ef-type':'d-pretitle','ef-go':'found-btn'};
+function hmLay(app,html){
+  const a0=document.activeElement,to=a0&&HM_LAY[a0.id];if(!to||!app.contains(a0))return false;
+  const t=document.createElement('template');t.innerHTML=html;const b0=t.content.getElementById(to);if(!b0)return false;
+  const way=(x,top)=>{const L=[];for(;x&&x!==top;x=x.parentNode)L.unshift(x);return L;},A=way(a0,app),B=way(b0,t.content);
+  if(A.length!==B.length||A.some((x,i)=>x.localName!==B[i].localName))return false;
+  let p=app,q=t.content;
+  A.forEach((a,i)=>{const b=B[i];
+    for(const x of [...p.childNodes])if(x!==a)x.remove();
+    while(q.firstChild!==b)p.insertBefore(q.firstChild,a);
+    while(b.nextSibling)p.appendChild(b.nextSibling);
+    for(const x of [...a.attributes])if(!b.hasAttribute(x.name))a.removeAttribute(x.name);
+    for(const x of b.attributes)if(a.getAttribute(x.name)!==x.value)a.setAttribute(x.name,x.value);
+    p=a;q=b;});
+  /* the types of state are the same list, marked as the game marks it, so that its next drawing finds no difference; a
+     button takes the game's words */
+  if(a0.localName==='button')a0.replaceChildren(...b0.childNodes);
+  else if(a0.localName==='select')[...a0.options].forEach((o,i)=>o.toggleAttribute('selected',!!b0.options[i]&&b0.options[i].hasAttribute('selected')));
+  return true;
 }
 document.addEventListener('submit',e=>{if(e.target&&e.target.id==='hm-form'){e.preventDefault();hmQuick();}});
 document.addEventListener('click',e=>{
