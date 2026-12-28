@@ -121,6 +121,11 @@ computer nation gets an Outpost, Camp Ember, on the hex of its land nearest to o
 first if it has not. The tester's first division at home stands on that hex and besieges it for two minutes. A computer
 nation's base always falls, and its land stays its own.
 
+## In a ceasefire
+
+A siege between the two stands still while their ceasefire holds, and its final storm comes that much later. At a peace it is
+lifted: [ca-ceasefires.md](ca-ceasefires.md) (#845).
+
 ## Tests
 
 - `test/ca-siege.test.mjs` (in `test:fx`): each rule above, the resolver, the op, the scenario and the page's words.
@@ -129,6 +134,6 @@ nation's base always falls, and its land stays its own.
 
 ## Not here
 
-- The reserve that joins a last stand (#804), allies' support and relief (#930), ceasefires that freeze a siege (#845), posts
+- The reserve that joins a last stand (#804), allies' support and relief (#930), posts
   (#858), artillery (#874), a cap on what a nation can lose (#849).
 - The push message and the letter. The pop-up of a final storm is in [ca-battle-report.md](ca-battle-report.md) (#834). Sieges in the balance simulation (#837).

@@ -40,6 +40,7 @@ import { ORDER_UP_DUE } from './ca-order.js';
 import { REFIT_UP_DUE } from './ca-refit.js';
 import { CASUS_DUE } from './ca-casus-due.js';
 import { WAR_DUE, warTell } from './ca-war-due.js';
+import { HALT_DUE } from './ca-halt-due.js';
 
 export const CA_DUE = 'caDue';
 export const CA_RES = 'caRes';
@@ -62,6 +63,7 @@ export const RES_KINDS = Object.freeze({
   refitUp: REFIT_UP_DUE,                               /* 1c-09: a battalion's refit is done (functions/ca-refit.js) */
   casus: CASUS_DUE,                                    /* 1e-01: a casus belli runs out (functions/ca-casus-due.js) */
   war: WAR_DUE,                                        /* 1e-06: a war is looked at, and ends (functions/ca-war-due.js) */
+  halt: HALT_DUE,                                      /* 1e-07: a ceasefire or a peace takes effect in the field (functions/ca-halt-due.js) */
 });
 
 const has = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);

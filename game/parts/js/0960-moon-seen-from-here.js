@@ -227,14 +227,16 @@ const CSG_HOLD=24*3600000,CSG_MULTS=[0.5,1.5],CSG_MAX_ON=8,CSG_LS='edictum-csg';
 const CSG_IC='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 21V9h2.5V6h2v3h1.5V6h2v3h1.5V6h2v3H19v12z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 21v-4.5a2 2 0 0 1 4 0V21" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
 function csgMsFor(p){p=+p||0;return p<1?30*60000:p<=3?3600000:2.5*3600000;}
 function csgDurWord(ms){return ms<=30*60000?'30 minutes':ms<=3600000?'an hour':'two and a half hours';}
-function csgReady(s){return (+(s&&s.t)||0)+regMs((+(s&&s.ms)||0)*(s&&CSG_MULTS.includes(s.m)?s.m:1));}
-function csgLive(s,now){return !!s&&s.st==='on'&&now<=csgReady(s)+regMs(CSG_HOLD);}
+/* its work done, as much later as a ceasefire stopped it (wrStill); the assault never goes in before that is over */
+function csgDone(s){return (+(s&&s.t)||0)+regMs((+(s&&s.ms)||0)*(s&&CSG_MULTS.includes(s.m)?s.m:1))+((s&&s.pz)||0);}
+function csgReady(s){return Math.max(csgDone(s),s&&s.cp?s.cp.x:0);}
+function csgLive(s,now){return !!s&&s.st==='on'&&now<=csgDone(s)+regMs(CSG_HOLD);}
 const CSG={docs:new Map(),rev:0,unsub:null,reg:'',busy:-1,timer:0,loaded:false,key:''};
 function csgNorm(id,d){
   if(typeof id!=='string'||!id||!d||typeof d.a!=='string'||typeof d.d!=='string'||!Number.isInteger(d.c))return null;
   const x={id:id.slice(0,200),a:d.a,d:d.d,c:d.c,t:+d.t||0,ms:clamp(+d.ms||0,0,3*DAY),p:Math.max(0,+d.p||0),st:d.st==='took'?'took':'on',
     an:String(d.an||'').slice(0,40),dn:String(d.dn||'').slice(0,40),cn:String(d.cn||'').slice(0,40),reg:String(d.reg||'').slice(0,40)};
-  if(CSG_MULTS.includes(d.m))x.m=d.m;return x;
+  if(CSG_MULTS.includes(d.m))x.m=d.m;return wrStill(x,d);
 }
 /* a local game's sieges, kept in this browser */
 function csgAll(){if(!CSG.loaded){CSG.loaded=true;if(!S.db)try{const a=JSON.parse(localStorage.getItem(CSG_LS)||'[]');if(Array.isArray(a))for(const d of a){const x=csgNorm(d&&d.id,d);if(x&&x.reg==='local')CSG.docs.set(x.id,x);}}catch(e){}}return CSG.docs;}
@@ -265,7 +267,7 @@ function csgConnect(){
     const m=new Map();for(const d of qs.docs){try{const x=csgNorm(d.id,d.data()||{});if(x)m.set(d.id,x);}catch(e){}}
     CSG.docs=m;CSG.rev++;csgArm();
     /* the page is drawn again only when a siege of this nation's, either way, changed */
-    const me=myId(),k=[...m.values()].filter(x=>x.a===me||x.d===me).map(x=>x.id+x.st+(x.m||'')).sort().join('|');
+    const me=myId(),k=[...m.values()].filter(x=>x.a===me||x.d===me).map(x=>x.id+x.st+(x.m||'')+(x.pz||'')).sort().join('|');
     if(k===CSG.key)return;CSG.key=k;
     try{if(S.view==='map')mapNews();else if(typeof alTyping!=='function'||!alTyping())quietRender();}catch(e){}
   },e=>{console.warn('city sieges',e&&e.message);});}catch(e){}
@@ -278,7 +280,7 @@ function csgArm(){
   if(next<Infinity)CSG.timer=setTimeout(()=>{try{if(S.view==='map')updateMapPanel();else quietRender();}catch(e){}csgArm();},Math.min(next-now+500,2147483000));
 }
 function csgWhyText(why,x){
-  return why==='wait'?cundWaitSay(x.id):why==='war'?`You are not at war with ${x.n.name}, so its cities cannot be besieged.`:why==='raid'?'This is a raid: your army takes no land, so it needs no siege.'
+  return why==='wait'?cundWaitSay(x.id):why==='cease'?ccfWaitSay(x.id):why==='war'?`You are not at war with ${x.n.name}, so its cities cannot be besieged.`:why==='raid'?'This is a raid: your army takes no land, so it needs no siege.'
     :why==='grace'?`${x.n.name} may not be attacked just now.`:why==='many'?`Your army already holds ${CSG_MAX_ON} sieges. Storm one of them first.`
     :why==='fade'?`Nobody has given an order in ${x.n.name} for ${FADE.neglect} days or more, so there is nobody to fight.`
     :why==='coming_soon'?COMING_SOON:why==='maintenance'?MAINTENANCE:why==='banned'?'This account is banned, so its army cannot fight.'

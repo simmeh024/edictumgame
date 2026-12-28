@@ -10,6 +10,7 @@
      - the last stand holds: the siege is over, and every besieger on the hex goes home;
      - the storm wins: the base falls (baseFall). The land of its hex passes to the besieger where any hex won would
        (functions/ca-fight.js landStays: not in a raid, nor past the hexes a border war may take).
+   In a ceasefire of the two the siege stands still (#845): functions/ca-halt-due.js moves its end, and this event with it.
 
    When a base falls (idea 471): its divisions, away or survivors of the last stand, go to the nearest base of their nation with
    room, or to the capital with no base; the battalions in its reserve fall with it, sealed as losses; its open orders and refits
@@ -17,8 +18,7 @@
    (functions/ca-siege.js raises it again).
 
    Not here yet, and where it belongs: the support of allies on the hex (#930) in `cands` and `tries`; heavy artillery that shortens
-   a siege (#874) in siegeBegin's mult; a cap on what a nation can lose (#849) in baseFall's `fell`; a ceasefire that freezes a
-   siege (#845) beside siegeWait. */
+   a siege (#874) in siegeBegin's mult; a cap on what a nation can lose (#849) in baseFall's `fell`. */
 import { HttpsError } from 'firebase-functions/v2/https';
 import { regionMs } from './forbidden.js';
 import { refereeKey, sealConquest } from './referee-key.js';
@@ -38,7 +38,8 @@ import { rfOff, rfSlow } from './ca-refit-core.js';
 import { baseGone, nearFirst, ruinAdd, siegeFort, siegeRest } from './ca-siege-core.js';
 import { basesNow, siegeBases, siegeClear, siegeLift, siegeWait } from './ca-siege-hold.js';
 import { peaceLay } from './ca-war-core.js';
-import { warLoad, warOverNow } from './ca-war-due.js';
+import { ceaseOn } from './ca-cease-core.js';
+import { warLoad, warNow, warOverNow } from './ca-war-due.js';
 import { num, warOf } from './war-rules.js';
 
 const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
@@ -138,6 +139,9 @@ export const SIEGE_DUE = Object.freeze({
       put(null);
       return { c, over: 'peace', gone };
     }
+    /* no storm in a ceasefire, should its due event not have been moved */
+    const cf = ceaseOn(warNow(ctx, u, o), at);
+    if (cf) { put({ ...H, sg: siegeWait(tx, ctx, H, cf.x) }); return { c, still: true }; }
     const conf = ctx.state.get('cfg'), C = fightCfg(conf.vals);
     /* a battle's numbers are not all set yet: the storm waits an hour, as an attack does */
     if (C.missing.length) { put({ ...H, sg: siegeWait(tx, ctx, H, ctx.now + FIGHT_LATER) }); return { c, off: true, miss: C.missing.slice(0, 5) }; }

@@ -14,7 +14,7 @@ const CWR={key:'',off:[],reads:0,live:new Map(),a:new Map(),d:new Map(),ph:'',as
 const cwrHere=()=>caHere('ca1');
 /* what each peace is called (functions/ca-war-core.js WAR_ENDS) */
 const CWR_ENDS={held:'Demands met',give:'Demands accepted',idle:'Peace with no gains',max:'Peace of exhaustion',terms:'Peace by agreement',surr:'Surrender'};
-LZ_API.cawar=()=>({S,CWR,CWR_ENDS,CCB,esc,flagSVG,fmtDate,peaceWhen,findNation,casName,casLeft,casUI,casSeen,lzMod,can:()=>!OBS&&!PV&&!!S.nation&&S.mode==='world'});
+LZ_API.cawar=()=>({S,CWR,CWR_ENDS,CCB,esc,flagSVG,fmtDate,peaceWhen,findNation,casName,casLeft,casUI,casSeen,lzMod,ccfBox:W=>ccfBox(W),can:()=>!OBS&&!PV&&!!S.nation&&S.mode==='world'});
 const cwrPair=(a,b)=>a<b?a+'~'+b:b+'~'+a;
 /* the latest war of two nations as the server keeps it, or null */
 function cwrOf(a,b){if(!cwrHere())return null;const p=cwrPair(a,b);return CWR.a.get(p)||CWR.d.get(p)||CWR.live.get(p)||null;}

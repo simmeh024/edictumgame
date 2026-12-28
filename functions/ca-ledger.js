@@ -85,6 +85,9 @@ export const LEDGER_KINDS = Object.freeze({
   /* a war's end (functions/ca-war-due.js, #844): {x: the other nation, v: how it ended, 1 to 6 (functions/ca-war-core.js
      WAR_ENDS)}, r the casus belli it began with */
   war: Object.freeze({ type: 'record', n: 'peace' }),
+  /* a ceasefire (functions/ca-cease.js, #845): {x: the other nation, v: 1 it began, 2 this nation ended it early, 3 the other
+     side did (functions/ca-cease-core.js CEASE_SEALS)} */
+  cease: Object.freeze({ type: 'record', n: 'ceasefire' }),
 });
 
 const has = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);

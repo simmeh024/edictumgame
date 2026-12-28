@@ -27,6 +27,8 @@
      - basesiege  "Besiege and take a base": the computer nation gets a base on the hex the page names, on its own land, and one
               of the test nation's divisions stands on that hex and besieges it (#832, docs/ca-sieges.md); the war as above
               when there is none. The siege is two minutes long, and the final storm always takes a computer nation's base;
+     - cease  "Offer me a ceasefire": the computer nation, at war with the test nation in a war the server keeps (casuswar begins
+              one), offers it a ceasefire of two days (#845, docs/ca-ceasefires.md). The tester takes it or refuses on its page;
      - pact   "Offer me a pact": the computer nation offers a treaty (a non-aggression pact unless another kind is
               chosen): treaties/{id} as a player's offer is (functions/treaties.js), which the tester accepts or
               declines on the Diplomacy page. A computer nation never offers one in the real world, so trAnswer reads
@@ -44,7 +46,7 @@ import { NPC, warWithNpc } from './alliances.js';
 import { nationJSON } from './eligibility.js';
 import { FR_GRANT_KEEP } from './forbidden-tools.js';
 import { TR_KINDS, TR_PEACE, trId, trLive } from './treaty-rules.js';
-import { SIEGE_MAX, num } from './war-rules.js';
+import { num, siegeStands } from './war-rules.js';
 import { callerMs } from './forbidden.js';
 import { caParts } from './ca-gate.js';
 import { caCfgLoad } from './ca-config.js';
@@ -97,8 +99,8 @@ export const FR_SCENARIOS = Object.freeze({
       if (!Number.isInteger(c) || c < 0 || c > 1e6) bad('Your capital is not on the map yet.');
       const g = await grantsOf(tx, db, uid), pk = await peaceWith(tx, db, uid, x.id, now);
       if (pk) no('fr_scen_pact', `${TR_WORD[pk][0].toUpperCase() + TR_WORD[pk].slice(1)} binds ${x.name} and you, so it cannot attack. End it on the Diplomacy page first, or choose another computer nation.`);
-      const qs = await tx.get(db.collection('sieges').where('d', '==', uid)), span = callerMs(SIEGE_MAX);
-      const on = qs.docs.filter(s => { const v = s.data(); return v.st === 'on' && num(v.df) === f && now - num(v.t) <= span; });
+      const qs = await tx.get(db.collection('sieges').where('d', '==', uid));
+      const on = qs.docs.filter(s => { const v = s.data(); return v.st === 'on' && num(v.df) === f && siegeStands(v, now, callerMs); });
       const same = on.find(s => s.get('a') === x.id && s.get('c') === c);
       if (same) return { npc: x.id, name: x.name, id: same.id, again: true };
       if (on.length >= FR_SIEGE_MAX_ON) no('fr_scen_many', `${FR_SIEGE_MAX_ON} sieges of your capital stand already. Let one run out, or surrender to one, first.`);
@@ -165,6 +167,14 @@ export const FR_SCENARIOS = Object.freeze({
       if (r.why) no(r.why, r.say);
       const war = !warWithNpc(n, x.id) && !warWaiting(g, x.id, f) ? warGrant(tx, db, uid, g, x, now) : '';
       return { npc: x.id, name: x.name, ...r, ...(war ? { war } : {}) };
+    },
+  },
+  cease: {
+    async run(tx, db, uid, n, d, now) {
+      const x = npcOf(d), [{ ceaseFromNpc }, { vals }, parts] = await Promise.all([import('./ca-cease.js'), caCfgLoad(), caParts(db)]);
+      const r = await ceaseFromNpc(tx, db, { x, uid, reg: FR_SCEN_REGION, parts, vals, now });
+      if (r.why) no(r.why, r.say);
+      return { npc: x.id, name: x.name, ...r };
     },
   },
   pact: {

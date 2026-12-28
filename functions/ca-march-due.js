@@ -60,6 +60,7 @@ import { nationText } from './nationtext.js';
 import { casusFought, casusLoad } from './ca-casus-due.js';
 import { warFight, warLoad, warOverNow } from './ca-war-due.js';
 import { peaceLay } from './ca-war-core.js';
+import { ceaseOn } from './ca-cease-core.js';
 import { undeclHold } from './ca-undeclared-hold.js';
 import { siegeFort } from './ca-siege-core.js';
 import { basesNow, siegeBases, siegeBegin, siegeLift, siegeTag } from './ca-siege-hold.js';
@@ -215,6 +216,16 @@ export function turnHome(tx, ctx, u, list, to, at, more = {}) {
   }
   return n;
 }
+/* march m of nation u, on its way, is called back at `at`: a ceasefire or a peace (why: 'cease', 'peace'; functions/ca-halt-due.js,
+   #845). It turns round where it is, and its readiness point and its place in the conquest cap come back whole */
+export function callBack(tx, ctx, u, m, at, why) {
+  const pt = Number.isInteger(m.pt) && m.pt > 0 ? m.pt : 0, hm = at + marchHome(m, at), due = ctx.add(tx, { k: 'arrive', at: hm, dep: at, u, x: m.id });
+  const up = { st: 'back', bk: at, hm, due, cs: false, hd: false, gv: pt, cb: why };
+  if (m.due) ctx.drop(tx, ctx.db, m.due);
+  tx.update(marchRefOf(ctx.db, u, m.id), { ...up, t: ctx.now });
+  ctx.state.set(keyOf(u, m.id), { ...m, ...up });
+  if (pt) armyChange(tx, ctx, u, m.div, giveBack(pt));
+}
 /* a battle at arrival (#828; functions/ca-fight.js): fought, its losses sealed on both sides, kept, and the march told.
    foe: whom it is fought with, the nation whose division holds the hex or whose land it is; H: who held it in the field.
    → {next: the march's change, out: what the run reports} */
@@ -239,9 +250,11 @@ function fightAt(tx, ev, m, L, ctx, foe, H) {
      winner's; the land follows only when it was that nation's: passed to it, or its own all along. A hex its owner's base
      stands on passes only when the base falls (#832): a siege of it begins, with all its hours, whoever besieged it before */
   const old = H && H.u === foe && plain(H.sg) ? H.sg : null, siege = fort ? { o: foe, b: fort.id } : old && F.also && basesNow(ctx, old.o).bases.has(old.b) && !warOverNow(ctx, ev.u, old.o) ? { o: old.o, b: old.b } : null;
-  let ls = '';
+  let ls = '', lo = '';
   if (r.win) {
     const field = !!(H && H.u === foe), land = field && H.ps === true ? foe : m.ow === true ? ev.u : m.fo;
+    /* land of a third nation, which the hold names: the one it is given up to at a peace (#845) */
+    if (land !== ev.u && land !== foe) lo = land;
     ls = land === ev.u ? 'own' : land !== foe ? (siege ? 'base' : 'field') : fort ? 'base' : landStays({ mine: F.mine, them: F.them, uid: ev.u, foe, to, cols, now: ctx.now });
   }
   const { id, cost } = fightKeep(tx, ctx, { u: ev.u, foe, div: m.div, x: ev.x, to, at: ev.at, r, C, conf: F.conf, FA, FD, hb: F.hb, bases: F.bases, mt: F.mt, sea: m.sea, out, su, nd: cands.length, where, ls, mine: F.mine, them: F.them, bs: fort && fort.nm ? fort.nm : '' });
@@ -253,7 +266,7 @@ function fightAt(tx, ev, m, L, ctx, foe, H) {
     /* the winner holds the hex; its land passes with the referee's seal, and the marches on their way see it change hands. A
        base on it is besieged from now on, and the attack keeps its place in the conquest cap until the siege ends */
     const sg = ls === 'base' ? siegeBegin(tx, ctx, { u: ev.u, ...siege, c: to, m: ev.x, at: ev.at, vals: C.vals }) : null;
-    const hold = { reg: ctx.reg, c: to, u: ev.u, d: foe, m: ev.x, t: ev.at, ps: !ls || ls === 'own', ...(sg ? { sg } : {}) };
+    const hold = { reg: ctx.reg, c: to, u: ev.u, d: foe, m: ev.x, t: ev.at, ps: !ls || ls === 'own', ...(lo ? { lo } : {}), ...(sg ? { sg } : {}) };
     tx.set(holdRef(ctx.db, ctx.reg, to), hold);
     ctx.state.set(holdKey(to), hold);
     if (!ls) ctx.add(tx, { k: 'ground', at: ctx.now, dep: ev.at, d: { w: { [to]: ev.u } } });
@@ -269,7 +282,7 @@ function fightAt(tx, ev, m, L, ctx, foe, H) {
 async function atWar(tx, ctx, u, rec, o) {
   const s = (await tx.getAll(ctx.db.doc('nations/' + o), { fieldMask: NATION_FIELDS }))[0], W = await warLoad(tx, ctx, u, o);
   const { mine, them } = peaceLay(W, u, rec, o, s.exists && s.get('reg') === ctx.reg ? savedOf(s) : null, ctx.now), w = them ? warOf(mine, u, them, o, ctx.now) : null;
-  return !!w && !w.surr;
+  return !!w && !w.surr && !ceaseOn(W, ctx.now);
 }
 
 /* a march arrives (above) */
@@ -291,8 +304,8 @@ export const MARCH_ARRIVE_DUE = Object.freeze({
       /* a war the server has ended is over, whatever the two records still say (#844) */
       const W = await warLoad(tx, ctx, ev.u, foe), { mine, them } = peaceLay(W, ev.u, savedOf(a), foe, b.exists && b.get('reg') === ctx.reg ? savedOf(b) : null, ctx.now), w = them ? warOf(mine, ev.u, them, foe, ctx.now) : null;
       /* nor in a war it began without a casus belli, before its first attack may set out (#843); an enemy on its own land is
-         always fought, as at the march's start */
-      L.war = !!w && !w.surr && (m.ow === true || !await undeclHold(tx, ctx.db, ev.u, foe, ctx.now, num(them.wars?.[ev.u]?.t)));
+         always fought, as at the march's start. Nor when it arrives in a ceasefire of the two (#845), which called it back */
+      L.war = !!w && !w.surr && !ceaseOn(W, ev.at) && (m.ow === true || !await undeclHold(tx, ctx.db, ev.u, foe, ctx.now, num(them.wars?.[ev.u]?.t)));
       if (L.war) {
         const conf = ctx.conf || await caCfgLoad(ctx.now);
         await forcesFor(tx, ctx, [ev.u, foe]);

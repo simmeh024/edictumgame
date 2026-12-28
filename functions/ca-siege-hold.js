@@ -7,6 +7,7 @@ import { DUG_READ_MAX, holdRef } from './ca-fight.js';
 import { forceRef, forcesRef } from './ca-forces.js';
 import { marchAt, marchHolds } from './ca-march-core.js';
 import { siegeHours } from './ca-siege-core.js';
+import { ceaseStill } from './ca-cease-core.js';
 import { regionMs } from './forbidden.js';
 
 /* the due event's kind (functions/ca-resolver.js RES_KINDS): u the besieger, x the base, d {c: its hex, o: its nation} */
@@ -26,8 +27,8 @@ function baseMark(tx, ctx, o, b, up) {
   S.bases.set(b, { ...x, ...up });
 }
 
-/* what a march of the besieger says of the siege */
-export const siegeTag = g => ({ nm: g.nm, lv: g.lv, t: g.t, end: g.end });
+/* what a march of the besieger says of the siege; cp: its latest pause (siegeStill) */
+export const siegeTag = g => ({ nm: g.nm, lv: g.lv, t: g.t, end: g.end, ...(g.cp ? { cp: g.cp } : {}) });
 /* a siege begins at `at`: march m of nation u has won the hex c of base b of nation o. mult: what shortens it (heavy artillery on
    the hex, #874: the caller works it out; nothing does yet); ms: how long it is when that is given (a scenario of the Forbidden
    Reach). → the hold's sg */
@@ -42,6 +43,18 @@ export function siegeWait(tx, ctx, H, at) {
   const g = H.sg, due = ctx.add(tx, { k: SIEGE_KIND, at, dep: g.t, u: H.u, x: g.b, d: { c: H.c, o: g.o } }), x = basesNow(ctx, g.o).bases.get(g.b);
   if (x && plain(x.sg)) baseMark(tx, ctx, g.o, g.b, { sg: { ...x.sg, due } });
   return { ...g, due };
+}
+/* a ceasefire of the two nations (#845): the siege stands still while it holds, and ends as much later (sg.end; pz: how long all its
+   pauses are together, cp {a, x}: the latest). The storm never comes before the ceasefire is over, and seen again with an
+   earlier end the siege moves back with it. → the hold's sg, or null when nothing changes */
+export function siegeStill(tx, ctx, H, cf) {
+  const { by, pz, cp } = ceaseStill(H.sg, cf);
+  if (!by) return null;
+  const g = { ...H.sg, end: H.sg.end + by, pz, cp }, x = basesNow(ctx, g.o).bases.get(g.b);
+  if (g.due) ctx.drop(tx, ctx.db, g.due);
+  g.due = ctx.add(tx, { k: SIEGE_KIND, at: Math.max(g.end, cf.x), dep: g.t, u: H.u, x: g.b, d: { c: H.c, o: g.o } });
+  if (x && plain(x.sg)) baseMark(tx, ctx, g.o, g.b, { sg: { ...x.sg, end: g.end, due: g.due, cp } });
+  return g;
 }
 /* a siege is over and the base stands. H: the hex's hold, with its sg; how: SIEGE_ENDS. The caller writes the hold, and the
    marches of the besieger (turnHome). → what those marches say of it */

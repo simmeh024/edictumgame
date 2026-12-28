@@ -13,7 +13,7 @@ Code:
 - `functions/ca-war.js`, the saves: the save that begins a war (`warBegin`), one that offers peace or surrenders
   (`warSaves`, `warSavesNote`), and how long a truce holds (`truceUntil`).
 - `functions/ca-war-due.js`, the end: the due event `war`'s handler (`WAR_DUE`), a battle noted on its war (`warBattle`,
-  `warFight`), the question whether a war is on (`warRead`, `warOver`), and the word to both players (`warTell`).
+  `warFight`), the question whether a war is on (`warRead`, `warDone`), and the word to both players (`warTell`).
 - `game/parts/js/2026-12-24-ca-wars.js` follows the wars, lays the server's peace over the game's own (`pairWar`), writes it
   into the nation's record (`cwrTake`), and has the notices, the news and the Dispatch. `game/lazy/cawar.js` draws the score,
   the war box and the peace card, in the frame of `game/lazy/cacasus.js`.
@@ -47,7 +47,10 @@ The first of these:
 All spans are the region's own time, four times shorter in the Forbidden Reach. A war keeps the spans it began with (`T`), so
 a change in the portal moves no war under way.
 
-- **The land:** a peace moves no hex. Each side keeps what it holds at that moment. Giving land back is #845.
+- **The land:** a peace moves no hex. Each side keeps what it holds at that moment, but for what the terms hand over. The
+  divisions in the field go home from the other's land: [ca-ceasefires.md](ca-ceasefires.md) › A peace (#845).
+- **A ceasefire** ([ca-ceasefires.md](ca-ceasefires.md), #845) stops the first, the third and the fourth clock for as long as it
+  holds. `xl` is the war's last possible day with its ceasefires counted.
 - **`held` ends the whole war.** Demands beside the land fall with it.
 - **What the two agreed on goes first:** peace offered by both, or a surrender, before an end by the clock that no run has
   sealed yet (`warAgreed`).

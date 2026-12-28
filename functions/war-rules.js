@@ -18,11 +18,16 @@ export function siegeDefence(n, cell, now = Date.now(), span = ms => ms) {
   const w = c?.econDefWork, durations = [0, 3600000, 7200000, 14400000];
   return w && Number.isInteger(w.l) && w.l === level + 1 && w.l <= 3 && Number.isFinite(w.s) && Number.isFinite(w.d) && w.d - w.s === span(durations[w.l]) && w.d <= now ? w.l : level;
 }
+/* how long a ceasefire of Citadel Ares has held a siege of a capital or a city up in all, in real ms (#845,
+   functions/ca-halt-due.js; pz): it stands ready, and falls, as much later. 0 for any other */
+const heldUp = s => (Number(s?.pz) > 0 ? Number(s.pz) : 0);
+/* does a siege of a capital still stand: SIEGE_MAX from its start */
+export const siegeStands = (s, now, span = ms => ms) => now - (Number(s?.t) || 0) <= span(SIEGE_MAX) + heldUp(s);
 /* when a siege stands ready: its own stamp, real time as every stamp is, and the wait in real milliseconds. span turns
    a span of the region's own time into real time (part 0, PR 9a): a day of the Forbidden Reach's is six hours. */
 export function siegeReady(s, span = ms => ms) {
   const level = Number.isInteger(s?.ed) ? Math.max(0, Math.min(3, s.ed)) : 0;
-  return (Number(s?.t) || 0) + span(SIEGE_MS + level * 3 * 3600000);
+  return (Number(s?.t) || 0) + span(SIEGE_MS + level * 3 * 3600000) + heldUp(s);
 }
 /* City sieges (7 December 2026; game/edictum.html "city sieges"). Every city but a capital is besieged before the battle
    that takes it, for as long as its people say: under a million 30 minutes, one to three million an hour, more than
@@ -32,7 +37,7 @@ export function siegeReady(s, span = ms => ms) {
 export const CSG_HOLD = 24 * 3600000, CSG_MULTS = [0.5, 1.5], CSG_MAX_ON = 8;
 export function csgMs(p) { const v = typeof p === 'number' && isFinite(p) ? p : 0; return v < 1 ? 30 * 60000 : v <= 3 ? 3600000 : 2.5 * 3600000; }
 /* ms is the siege's own length, a span of its region's time, so it is scaled where it is read (part 0, PR 9a) */
-export function csgReady(s, span = ms => ms) { return (Number(s?.t) || 0) + span((Number(s?.ms) || 0) * (CSG_MULTS.includes(s?.m) ? s.m : 1)); }
+export function csgReady(s, span = ms => ms) { return (Number(s?.t) || 0) + span((Number(s?.ms) || 0) * (CSG_MULTS.includes(s?.m) ? s.m : 1)) + heldUp(s); }
 export function csgLive(s, now, span = ms => ms) { return !!s && s.st === 'on' && now <= csgReady(s, span) + span(CSG_HOLD); }
 /* a city of a player's record on hex c (its capital is besieged the old way: the battle says cap: 1) */
 export function csgCityAt(n, c) { return Array.isArray(n?.cities) && n.cities.some(x => x && x.c === c); }

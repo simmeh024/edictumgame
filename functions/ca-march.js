@@ -80,6 +80,7 @@ import { MARCH_COL, MARCH_DUE_WHY, NATION_FIELDS, savedOf } from './ca-march-due
 import { DUG_READ_MAX, holdRef } from './ca-fight.js';
 import { warRead } from './ca-war-due.js';
 import { peaceLay } from './ca-war-core.js';
+import { ceaseOn } from './ca-cease-core.js';
 import { marchBarred } from './ca-power.js';
 import { undeclHold } from './ca-undeclared-hold.js';
 import { siegeLeave, siegeOf } from './ca-siege-hold.js';
@@ -100,6 +101,7 @@ export const MARCH_START_WHY = Object.freeze({
   ca_mar_war: 'You are not at war with the nation that land belongs to.',
   ca_mar_grace: 'That nation cannot be attacked yet: it is in its days of grace.',
   ca_mar_bare: 'You declared this war without a casus belli, so your first attack cannot set out yet.',
+  ca_mar_cease: 'There is a ceasefire between the two of you: no march sets out against it.',
   ca_mar_small: 'That nation is too small to attack.',
   ca_mar_new: 'New nations stay out of wars with players: that war cannot be fought yet.',
   ca_mar_npc: 'Marches against computer nations come with their armies.',
@@ -285,6 +287,13 @@ export async function marchDepart(tx, db, { uid, reg, parts, cfg, q, now = Date.
     if (!w || w.surr) throw refuse('ca_mar_war', { d: f });
     if (f === R.fo && shielded(them, now)) throw refuse('ca_mar_grace', { d: f });
   });
+  /* in a ceasefire (#845) no march sets out against the other side, an enemy on its own land included, nor to a hex held on the
+     other's land */
+  R.foes.forEach((f, i) => { const cf = ceaseOn(wars[i], now); if (cf) throw refuse('ca_mar_cease', { d: f, until: cf.x }); });
+  if (H && H.u === uid && H.ps !== true && uidOk(H.lo || H.d)) {
+    const f = H.lo || H.d, cf = ceaseOn(await warRead(tx, db, reg, uid, f, parts), now);
+    if (cf) throw refuse('ca_mar_cease', { d: f, until: cf.x });
+  }
   /* in a war it began without a casus belli its first march sets out hours later (#843, functions/ca-undeclared-hold.js). An enemy
      on its own land is always fought */
   for (const [i, f] of R.foes.entries()) {

@@ -12,7 +12,7 @@
        here; a truce stands whatever the lever.
      warBattle: a battle between the two noted on it as it is fought: one of the referee's (functions/index.js), or one at a
        march's arrival (functions/ca-march-due.js, warLoad and warFight).
-     warRead, warOver: is there a war between two nations, everywhere else the server asks. The peace is the server's: it holds
+     warRead, warDone: is there a war between two nations, everywhere else the server asks. The peace is the server's: it holds
        from the war's last moment, whatever the two records still say (peaceLay). Read only where Citadel Ares 1 is on */
 import { HttpsError } from 'firebase-functions/v2/https';
 import { caLevers, caLvOpen, caOn, caParts } from './ca-gate.js';
@@ -25,7 +25,7 @@ import { num, peaceWaitMs, warOf } from './war-rules.js';
 import { casPair } from './ca-casus-core.js';
 import { WAR_COL, WAR_ENDS, WAR_NEWS, warBroken, warFought, warLost, warPc, warPeace } from './ca-war-core.js';
 
-export const WAR_KIND = 'war', WAR_PART = 'ca1', WAR_LEVER = 'cb';
+export const WAR_KIND = 'war', HALT_KIND = 'halt', WAR_PART = 'ca1', WAR_LEVER = 'cb';
 export const warRef = (db, a, b) => db.doc(WAR_COL + '/' + casPair(a, b));
 const FIELDS = ['reg', 'j', 'z', 'ts'];
 const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
@@ -47,8 +47,6 @@ export function warDone(W, mine, uid, them, d, now) {
   const pc = warPc(W, now), t = Math.max(num(mine && mine.wars?.[d]?.t), num(them && them.wars?.[uid]?.t));
   return !!pc && t > 0 && t <= pc.t;
 }
-/* the same, read: the referee's question before a siege or a landing (functions/index.js) */
-export const warOver = async (tx, db, reg, mine, uid, them, d, now = Date.now()) => warDone(await warRead(tx, db, reg, uid, d), mine, uid, them, d, now);
 
 /* written, in the caller's transaction */
 export function warSet(w, db, W, now) { w.set(warRef(db, W.a, W.d), { ...W, v: 1, t: now }); }
@@ -57,13 +55,21 @@ export function warDue(W, at, now, add, drop) {
   if (W.due) drop(W.due);
   return { ...W, dt: at, due: add({ k: WAR_KIND, at, dep: now, u: W.a, d: { p: W.p } }) };
 }
+/* the war as a ceasefire has changed it (warSum): its due event moved with its end, unless that was to look at it sooner, for an
+   offer of peace that takes effect */
+export function warMoved(W, n, now, add, drop) {
+  const at = Math.max(now, Math.min(n.x, W.dt < W.x ? W.dt : n.x));
+  return at === n.dt ? n : warDue(n, at, now, add, drop);
+}
 /* a peace made at t by rule w (WAR_ENDS), in the caller's transaction and after its reads: sealed in the ledgers it has
-   (heads: by nation), its truce begun, and looked at again a day later. → the war, not written */
+   (heads: by nation), its truce begun, and looked at again a day later. Whatever the two still have on the way against each other
+   or standing on the other's land goes home (a due event of kind halt, functions/ca-halt-due.js, #845). → the war, not written */
 export function warEnded(tx, W, { t, w, reg, parts, heads, o, now, add, drop }) {
   for (const [id, x] of [[W.a, W.d], [W.d, W.a]]) {
     const L = heads.get(id);
     if (L) ledgerSeal(tx, L, { reg, parts, o, entries: [{ k: 'war', x: x.slice(0, 40), v: WAR_ENDS[w].v, ...(W.c ? { r: W.c } : {}) }], now });
   }
+  add({ k: HALT_KIND, at: now, dep: now, u: W.a, d: { p: W.p, w: 'peace', at: t } });
   return warDue(warPeace(W, t, w), Math.max(now, t + WAR_NEWS), now, add, drop);
 }
 
@@ -89,6 +95,8 @@ export async function warLoad(tx, ctx, a, b) {
 }
 /* it ended earlier in this very run, after the battle's reads */
 export const warOverNow = (ctx, a, b) => ctx.state.get(overKey(casPair(a, b))) === true;
+/* the war of two nations as this run has it now (warLoad read it) */
+export const warNow = (ctx, a, b) => ctx.state.get(keyOf(casPair(a, b))) || null;
 export function warFight(tx, ctx, a, b, fight) {
   const k = keyOf(casPair(a, b)), W = ctx.state.get(k);
   if (W) ctx.state.set(k, warBattle(tx, ctx.db, W, fight, ctx.now, e => ctx.add(tx, e), id => ctx.drop(tx, ctx.db, id)));
