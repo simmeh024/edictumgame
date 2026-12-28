@@ -14,6 +14,12 @@ export const MARKS = { ...STEPS, steps: { ...STEPS.steps, a3: { rc: 300, ms: 2 *
   a4: { ...STEPS.steps.a4, mark: 'stay', use: { kind: 'hex', as: 'testStay', early: 1 } } } };
 export const MARK_NEAR = { testMark: { m: { n: 'The Test Mark', e: 'A mark of {NATION}', t: 'It stands here since {DATE}.', a: { k: 1, d: [['M-40 40h80v-80h-80Z', { f: ['#336', '#99c'], s: '#000' }]] } } },
   testStay: { m: { n: '{NAME}', e: 'Part {N}', no: 'Nothing else is built here.', a: { d: [['M0 0h1', {}], ['M0 1h1', {}, 2], ['M0 2h1', {}, 3], ['M0 3h1', {}, 0, 2]], by: { ring: [['M9 9h9', {}]], star: [['M8 8h8', {}]] } } } } };
+/* and with what a mark and a step may do besides: others add to one, one asks a look and a name first, and one sets a time for the
+   whole region */
+export const TIMES = { ...MARKS, steps: { ...MARKS.steps, a3: { ...MARKS.steps.a3, use: { kind: 'hex', as: 'testMark', every: 90 * 24 * H }, adds: { to: 'cheer', at: [[2, 1], [3, 2]], days: 7 } },
+  a4: { ...MARKS.steps.a4, fx: { cheer2: 3 }, use: { kind: 'hex', as: 'testStay', early: 1, must: 1, sh: ['ring', 'star'], nm: [3, 20] } },
+  b2: { rc: 80, ms: H, fx: { testSky: 2 }, use: { every: 30 * 24 * H, kind: 'span', as: 'testSky', over: 24 * H } } } };
+export const TIME_NEAR = { ...MARK_NEAR, testStay: { m: { ...MARK_NEAR.testStay.m, l: { h: 'What stands', of: 3 } } }, testSky: { m: { n: 'A good day', h: '{NATION} gives a day', c: [['#336699', '#99ccff']] } } };
 const page = (k, body) => `(window.EdictumLazy||(window.EdictumLazy={}))['sp-${k}']=function(G){'use strict';${body}};\n`;
 export function standInPack({ ready = true, label = 'Stand-in', mark = randomUUID(), pics = 0, core = '', rules = {}, near = { a1: { n: 'Step A1' } } } = {}) {
   return { fmt: 1, ready, label, rules: { ...STEPS, ...rules }, near,

@@ -39,6 +39,13 @@ test('a region’s document: brought up to date, and written only when it change
   const stays = { s: { k: 'testStay', u: 'uA', f: 5, c: 41, st: 1, nm: 'Wholeland' }, b: other }; assert.equal(K.mkPut(stays, {}, 'uA').changed, false, 'one that stays does not');
   const g = K.mkGone({ ...stays, t: { k: 'testMark', u: 'uA', c: 3 } }, 'uA', 'k1'); assert.deepEqual(g, { b: other, 'gone-k1-0': { ...stays.s, u: '' } }); assert.equal(K.mkGone({ b: other }, 'uA', 'k'), null);
   const full = Object.fromEntries(Array.from({ length: K.MK_MAX }, (_, i) => ['m' + i, other])); assert.equal(K.mkPut(full, want, 'uA').changed, false, 'a region has room for so many');
+  const land = new Uint8Array(9).fill(1); assert.equal(K.mkSpotWhy({ c: 5, land, marks: full, id: 'new' }), 'full'); assert.equal(K.mkSpotWhy({ c: 5, land, marks: full, id: 'm3' }), '', 'one that is there may move');
+});
+
+test('marks that say the same share one text, so a full region fits in its document', () => {
+  const big = i => ({ n: 'Mark ' + i, a: { d: [['M0 0h1' + ' '.repeat(5700), {}]] } }), marks = Object.fromEntries(Array.from({ length: K.MK_MAX }, (_, i) => ['u'.repeat(28) + i, { k: 'testMark', u: 'u'.repeat(28), f: 1.7e12, nm: 'N'.repeat(80), c: i, t: 1.7e12, v: { n: 12, s: 'lighthouse', nm: 'n'.repeat(60) }, x: { n: 999 }, w: big(i % 75) }]));
+  const d = K.mkPack(marks); assert.equal(Object.keys(d.w).length, 75); assert.ok(K.mkFits(d), 'every text there is'); assert.ok(!K.mkFits(marks), 'each with its own would not'); assert.deepEqual(K.mkOpen(d.m, d.w), marks);
+  assert.deepEqual(K.mkOpen({ a: { k: 'x', w: '{"n":1}' }, b: { k: 'x', w: 'gone' }, c: { k: 'x' } }, d.w), { a: { k: 'x', w: { n: 1 } }, b: { k: 'x' }, c: { k: 'x' } }); assert.deepEqual(K.mkOpen(undefined, undefined), {});
 });
 
 /* ── the page ── */
@@ -51,7 +58,7 @@ function page(doc) {
     const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),MAP={COLS:10,ROWS:10,T:new Uint8Array(100).fill(2)},SX_HOOK=/^[a-z][A-Za-z0-9]{0,15}$/,HEX_R=1,MAP_FONT='sans',DAY=864e5;
     const MAP_LAYERS=[],MAP_TIP=[],MAP_PANEL=[],esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),fmtDate=t=>'day '+t,redrawMaps=()=>{redrawn++;},quietRender=()=>{},myId=()=>'uA';
     const wr3Cols=()=>({ink:'#000',sheet:'#fff'}),monDark=()=>false,monLabel=(g,t)=>calls.push(['label',t]),cityState=()=>({byCell:new Map([[12,1]])}),rsmMod=()=>null,rsmTry=f=>f();
-    const territory=()=>({byId:{uA:0},owner:new Array(100).fill(0)});let citySpotProblem=c=>'';
+    const territory=()=>({byId:{uA:0,uB:1,uG:2},owner:new Array(100).fill(0)});let citySpotProblem=c=>'';
     S.db={doc:p=>({get:async()=>{gets.push(p);if(doc==='fail')throw new Error('no');return {exists:!!doc,data:()=>doc};}})};
     ${src}\nthis.T={MKS,mkLoad,mkRead,mkAll,mkAt,mkOf,mkCard,mkSpotProblem,MAP_LAYERS,MAP_TIP,MAP_PANEL,spot:c=>citySpotProblem(c)};`, box);
   return box;
@@ -66,6 +73,10 @@ test('a page reads its region’s marks once in a while, and leaves out what it 
   T.mkLoad(true); await settle(); assert.equal(p.gets.length, 2); assert.equal(p.redrawn, 1, 'the same again draws nothing');
   p.REG.id = 'frostmarch'; assert.equal(T.mkAll().length, 0, 'another region’s are not this one’s'); T.mkLoad(); await settle(); assert.equal(p.gets[2], 'regionMarks/frostmarch');
   const q = page('fail'); q.T.mkLoad(); await settle(); assert.deepEqual(plain(q.T.mkAll()), []); q.T.mkLoad(); assert.equal(q.gets.length, 1, 'a failed read is not asked again at once');
+});
+test('marks that share a text are read by its key, and share the drawing', async () => {
+  const one = mark(), p = page({ m: { a: { ...one, w: 'k1' }, b: { ...one, c: 41, w: 'k1' }, c: { ...one, c: 42, w: 'none' } }, w: { k1: one.w } }); p.T.mkLoad(); await settle();
+  const [a, b, c] = p.T.mkAll(); assert.deepEqual([a.w.n, b.w.n, c.w.n], ['{NAME} of {NATION}', '{NAME} of {NATION}', '']); assert.ok(a.a); assert.equal(a.a, b.a); assert.equal(c.a, null);
 });
 test('a mark goes with its nation, unless it stays', async () => {
   const p = page({ m: { a: mark(), s: mark({ st: 1, c: 41 }) } }); p.T.mkLoad(); await settle(); assert.equal(p.T.mkAll().length, 2);

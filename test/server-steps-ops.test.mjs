@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { shaOf } from '../functions/server-pages-core.js';
-import { MARKS, MARK_NEAR, STEPS, standIn, wholeNation } from './lib-server-pages.mjs';
+import { MARKS, MARK_NEAR, STEPS, TIMES, TIME_NEAR, standIn, wholeNation } from './lib-server-pages.mjs';
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
@@ -89,8 +89,8 @@ test('a nation without the whole programme carries nothing of it', async () => {
 });
 
 /* ── marks on the region's map (docs/region-marks.md) ── */
-/* a mark's words and drawing are one text there (functions/region-marks.js) */
-const marksOf = async reg => Object.fromEntries(Object.entries(((await db.doc('regionMarks/' + reg).get()).data() || {}).m || {}).map(([id, x]) => { assert.equal(typeof x.w, 'string'); return [id, { ...x, w: JSON.parse(x.w) }]; })), spot = (r, c, cols) => r * cols + c;
+/* a mark has the key of its words and drawing, one text beside the marks (functions/region-marks-core.js mkPack) */
+const marksOf = async reg => { const d = (await db.doc('regionMarks/' + reg).get()).data() || {}; return Object.fromEntries(Object.entries(d.m || {}).map(([id, x]) => { assert.equal(typeof d.w[x.w], 'string'); return [id, { ...x, w: JSON.parse(d.w[x.w]) }]; })); }, spot = (r, c, cols) => r * cols + c;
 let D1, D2, land;
 test('a mark stands where its nation chose, for the whole region to read', async () => {
   const text = standIn({ rules: MARKS, near: MARK_NEAR }); await call('adminConsole', boss, { op: 'srvPgPut', i: 0, n: 1, s: text }); await call('adminConsole', boss, { op: 'srvPgSave', n: 1, sha: shaOf(text), use: true }); await call('adminConsole', boss, { op: 'srvPgSwitch', on: true });
@@ -103,6 +103,14 @@ test('a mark stands where its nation chose, for the whole region to read', async
   const m = Object.values(await marksOf('meridian')); assert.equal(m.length, 1); assert.deepEqual([m[0].k, m[0].u, m[0].nm, m[0].c, m[0].w.n], ['testMark', D1.uid, 'Markland', land[2], 'The Test Mark']);
   await no(doit(D2, 'use', { id: 'a3', c: { c: land[2] } }), 'sp_spot_mark');
   await doit(D1, 'use', { id: 'a3', c: { c: land[3] } }); assert.deepEqual(Object.values(await marksOf('meridian')).map(x => x.c), [land[3]], 'moved, not doubled');
+  /* a hex with the mark of a nation that was founded anew since is free, and that mark goes; one of a nation that is there is not */
+  const D3 = await player(nat('Formerland', land[6])); await done(D3); await doit(D3, 'use', { id: 'a3', c: { c: land[7] } }); await no(doit(D2, 'use', { id: 'a3', c: { c: land[7] } }), 'sp_spot_mark');
+  await db.doc('nations/' + D3.uid).update({ j: JSON.stringify({ ...D3.n, founded: F + 5 }) }); await doit(D2, 'use', { id: 'a3', c: { c: land[7] } });
+  assert.deepEqual(Object.values(await marksOf('meridian')).map(x => [x.nm, x.c]).sort(), [['Markland', land[3]], ['Otherland', land[7]]]);
+  const doc = (await db.doc('regionMarks/meridian').get()).data(); assert.equal(Object.keys(doc.w).length, 1, 'two marks that say the same share the text');
+  /* the other's account is deleted: its mark goes, and the one beside it stays. (A choice only struck from its state would leave the
+     mark: a nation with no place chosen reads no region, docs/region-marks.md) */
+  await db.doc('nations/' + D2.uid).delete(); await call('accounts', D2, { op: 'close' }); assert.deepEqual(Object.values(await marksOf('meridian')).map(x => [x.nm, x.c]), [['Markland', land[3]]]);
 });
 test('one built in parts keeps its place, shows its parts, and stays when its nation goes', async () => {
   await doit(D1, 'use', { id: 'a4', c: { c: land[4] } }); await no(doit(D1, 'use', { id: 'a4', c: { c: land[5] } }), 'sp_open');
@@ -172,4 +180,38 @@ test('a law that stays is one the nation has, not one the pack leaves out, and a
   assert.equal((await doit(L, 'use', { id: 'b2', c: 'sportsAcademy' })).mark.c.testLaw, 'sportsAcademy'); await no(doit(L, 'use', { id: 'b2', c: 'peerReview' }), 'sp_wait');
   await pass(L, 48 * H); await no(doit(L, 'use', { id: 'b2', c: 'sportsAcademy' }), 'sp_choice'); assert.equal((await doit(L, 'use', { id: 'b2', c: 'peerReview' })).mark.c.testLaw, 'peerReview');
   await save(L, n => ({ ...n, sx: { c: { testLaw: 'sportsAcademy' } } })); assert.deepEqual([L.n.sx.f.testLaw, L.n.sx.c.testLaw], [0.5, 'peerReview'], 'the record has what the server keeps');
+});
+
+/* ── what a mark may do besides standing there: others' lines, a look and a name, a time for the region, the list (docs/region-marks.md) ── */
+test('other nations add one each to a mark, and its nation gets the figure', async () => {
+  const D = 86400000, text = standIn({ rules: TIMES, near: TIME_NEAR }); await call('adminConsole', boss, { op: 'srvPgPut', i: 0, n: 1, s: text }); await call('adminConsole', boss, { op: 'srvPgSave', n: 1, sha: shaOf(text), use: true }); await call('adminConsole', boss, { op: 'srvPgSwitch', on: true });
+  const { regionLand, regionGrid } = await import('../functions/ca-bases.js'), L = regionLand('meridian'), at = [...L.keys()].filter(i => L[i]).slice(7000, 7010), F = Date.now() - 90 * D;
+  const K = await player(wholeNation({ name: 'Keeper', founded: F, s: { sci: 50 }, cities: [{ c: at[0] }], loc: { r: Math.floor(at[0] / regionGrid('meridian').cols), c: at[0] % regionGrid('meridian').cols } })); K.n.nrp.ra = Date.now() - 60000;
+  await doit(K, 'seen'); const s0 = await stateOf(K); s0.d = { a1: 5, a2: 5, a3: 5, b1: 5, b2: 5 }; await db.doc('srvPgOf/' + K.uid).set(s0); await doit(K, 'use', { id: 'a3', c: { c: at[2] } });
+  const mine = async () => Object.entries(await marksOf('meridian')).find(([, x]) => x.u === K.uid && x.k === 'testMark'), [id] = await mine();
+  /* three from elsewhere, old enough; one too young; one that is not signed in for good */
+  const from = async (name, reg, days = 30) => { const p = await player({ reg, name, pop: 5, founded: Date.now() - days * D, flag: { p: 'tri', c: ['#fff'] } }), n = await db.doc('nations/' + p.uid).get(); await db.doc('accountIdentity/' + p.uid).set({ nationGeneration: n.createTime.toMillis(), nationAt: Date.now() - days * D }); return p; };
+  const [V1, V2, V3, Y] = await Promise.all([from('Far One', 'frostmarch'), from('Near Two', 'meridian'), from('Far Three', 'frostmarch'), from('Young', 'meridian', 2)]), add = (p, o = {}) => call('civic', p, { op: 'mkAdd', r: 'meridian', id, ...o }), book = (p, o = {}) => call('civic', p, { op: 'mkBook', r: 'meridian', id, ...o });
+  await no(add(K), 'mk_own'); await no(add(Y), 'mk_young'); await no(add(V1, { id: 'nobody-1-testMark' }), 'mk_gone'); await no(add(V1, { r: 'frostmarch' }), 'mk_gone'); await assert.rejects(add(V1, { r: '../x' }), e => e.status === 'INVALID_ARGUMENT');
+  assert.equal((await add(V1)).n, 1); assert.equal((await add(V1)).n, 1, 'once and for good'); assert.ok(!('cheer' in (await doit(K, 'state')).mark.f));
+  const r = await Promise.all([add(V2), add(V3)]); assert.deepEqual(r.map(x => x.n).sort(), [2, 3], 'two at the same moment are two'); const t = await doit(K, 'state'); assert.deepEqual([t.st.x.a3, t.mark.f.cheer], [3, 2]); assert.equal((await mine())[1].x.n, 3, 'the region sees how many');
+  const b = await book(V1); assert.deepEqual([b.n, b.p, b.of, b.l.map(x => x.nm).sort(), b.t > 0, (await book(Y)).t], [3, 0, 1, ['Far One', 'Far Three', 'Near Two'], true, 0]); assert.equal(b.l.find(x => x.nm === 'Far One').r, 'frostmarch'); assert.equal(b.l[0].f.p, 'tri');
+  await save(K); assert.equal(K.n.sx.f.cheer, 2, 'and the record has it');
+  /* its hex was taken: back to the capital, without counting as a move; it may not be moved again before its time */
+  await doit(K, 'home', { h: 'testMark' }); assert.deepEqual([(await mine())[1].c, (await mine())[1].x.n], [at[0], 3]); await no(doit(K, 'use', { id: 'a3', c: { c: at[3] } }), 'sp_wait'); await pass(K, 90 * D); await doit(K, 'use', { id: 'a3', c: { c: at[3] } }); assert.equal((await mine())[1].c, at[3]);
+
+  /* one that stays asks all of its choice before its first study */
+  const s = await stateOf(K); s.m = { a4: [5, 5, 5] }; await db.doc('srvPgOf/' + K.uid).set(s); await no(doit(K, 'start', { id: 'a4' }), 'sp_place'); const put = c => doit(K, 'use', { id: 'a4', c: { c: at[5], s: 'ring', nm: 'Tall Thing', ...c } });
+  await no(put({ s: 'cube' }), 'sp_look'); await no(put({ nm: 'ab' }), 'sp_name'); await no(put({ c: at[3] }), 'sp_spot_mark'); await put({}); await no(put({ c: at[6] }), 'sp_open'); assert.ok((await doit(K, 'start', { id: 'a4' })).st.q.a, 'placed, so its first study may begin');
+  const all = async () => Object.values(await marksOf('_all')).filter(x => x.u === K.uid); assert.equal((await all()).length, 0, 'not in the list before something stands');
+  const s2 = await stateOf(K); s2.k = { a4: 1 }; await db.doc('srvPgOf/' + K.uid).set(s2); await doit(K, 'state'); const [l] = await all(); assert.deepEqual([l.r, l.v, l.w.a], ['meridian', { n: 1, s: 'ring', nm: 'Tall Thing' }, undefined]);
+
+  /* a time for the whole region: one at a time, and its nation's next waits */
+  const region = async () => (await db.doc('regionMarks/meridian').get()).data(), u = await doit(K, 'use', { id: 'b2' }); assert.ok(Math.abs(u.mark.c.testSky.b - u.mark.c.testSky.a - D) < 5); const [sky] = (await region()).s; assert.deepEqual([sky.k, sky.u, sky.nm, sky.v, JSON.parse(sky.w).n], ['testSky', K.uid, 'Keeper', 2, 'A good day']); assert.ok((await mine()), 'beside the marks');
+  await no(doit(K, 'use', { id: 'b2' }), 'sp_wait'); const O = await player(wholeNation({ name: 'Other', founded: F, s: { sci: 50 } })); await doit(O, 'seen'); const so = await stateOf(O); so.d = { b1: 5, b2: 5 }; await db.doc('srvPgOf/' + O.uid).set(so); await no(doit(O, 'use', { id: 'b2' }), 'sp_over');
+
+  /* an account closes: what it added stays without it; a mark's own nation takes its book along */
+  await db.doc('nations/' + V1.uid).delete(); await call('accounts', V1, { op: 'close' }); assert.equal((await db.doc('markBy/' + V1.uid).get()).exists, false); assert.equal((await book(V2)).n, 3); assert.ok(!JSON.stringify((await db.collection('markBook').get()).docs.map(x => x.data())).includes(V1.uid));
+  await db.doc('nations/' + K.uid).delete(); await call('accounts', K, { op: 'close' }); assert.equal((await db.collection('markBook').where('o', '==', K.uid).get()).size, 0); const left = await region(); assert.ok(!JSON.stringify(left).includes(K.uid)); assert.deepEqual([left.s[0].nm, left.s[0].u], ['Keeper', '']);
+  const kept = Object.values(((await db.doc('regionMarks/_all').get()).data() || {}).m || {}); assert.ok(kept.some(x => x.v.nm === 'Tall Thing' && x.u === '')); await no(add(V2), 'mk_gone');
 });

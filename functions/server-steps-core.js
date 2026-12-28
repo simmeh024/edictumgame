@@ -21,7 +21,12 @@
                       kind (ST_KINDS), kept under the hook as; early: it may be used, or must be, before the study.
                       For a law (kind 'law') not lists those that may not be chosen.
                       A row of places (kind 'row') has rest (ms before the same place is filled again) and gain {figure: points}
-                      for every place that was ever filled; it has as many places as fx says for its hook
+                      for every place that was ever filled; it has as many places as fx says for its hook.
+                      A place on the map (kind 'hex') may ask a look, one of the words sh, and a name of nm [fewest, most]
+                      letters; must: it is chosen before the first study.
+                      A time (kind 'span') lasts over ms, for the nation's whole region, one at a time there
+               adds   {to: hook, at: [[count, figure], ...], days}: other nations, at least so many days old, may each add one
+                      to its mark, once (functions/region-marks.js); from each count on, the hook has that figure
 
    A nation's state (srvPgOf/{uid}), written by the server alone:
      f    when the nation was founded: another nation of the same player starts with nothing
@@ -31,6 +36,7 @@
      k    {id: parts done}, n {id: times done}, for the steps with parts or again
      u    {id: when it was last used}, c {hook: the choice made}
      o    when its player first opened the pages
+     x    {id: how many others added one to its mark}
      a    {id: the answer noted for it}, g the credits those answers gave in all (nrp.zg notes what the record has counted)
      sp   credits spent on all of it. The saved record notes how much of that its research has counted (nrp.zs) */
 const obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -53,8 +59,20 @@ export const ST_KINDS = {
   row: v => Array.isArray(v) && v.length > 0 && v.length <= ROW_MAX && v.every(x => x === null || obj(x) && x.at > 0),
   job: v => obj(v) && typeof v.k === 'string' && /^[a-z]{1,3}$/.test(v.k) && typeof v.id === 'string' && v.id.length <= 200 && v.t > 0,
   /* a place on the map, {c: hex, r: region, t: since}: what was asked for is made into one by functions/region-marks.js */
-  hex: v => obj(v) && Number.isInteger(v.c) && v.c >= 0 && typeof v.r === 'string'
+  hex: v => obj(v) && Number.isInteger(v.c) && v.c >= 0 && typeof v.r === 'string',
+  /* a time for the whole region, {a: from, b: until, r: region}: the server's to say, by the same file */
+  span: v => obj(v) && v.a > 0 && v.b > v.a && typeof v.r === 'string'
 };
+const LOOK = /^[a-z]{2,12}$/;
+/* what a place on the map, or a time, asks besides, well formed */
+const placeOk = u => u.kind === 'hex'
+  ? (u.sh === undefined || Array.isArray(u.sh) && u.sh.length > 0 && u.sh.length <= 12 && u.sh.every(k => typeof k === 'string' && LOOK.test(k)))
+    && (u.nm === undefined || Array.isArray(u.nm) && u.nm.length === 2 && u.nm.every(whole) && u.nm[0] >= 1 && u.nm[1] >= u.nm[0] && u.nm[1] <= 60) && (u.must === undefined || u.early)
+  : u.sh === undefined && u.nm === undefined && u.must === undefined;
+const addsOk = s => obj(s.adds) && s.mark === 1 && HOOK.test(s.adds.to) && whole(s.adds.days) && s.adds.days <= 365 && Array.isArray(s.adds.at) && s.adds.at.length > 0 && s.adds.at.length <= 12
+  && s.adds.at.every((x, i, l) => Array.isArray(x) && x.length === 2 && whole(x[0]) && x[0] >= 1 && Number.isFinite(x[1]) && (!i || x[0] > l[i - 1][0]));
+/* the figure a mark has by what others added to it */
+export const stAdds = (s, n) => s.adds ? s.adds.at.reduce((v, [k, f]) => n >= k ? f : v, 0) : 0;
 /* a pack's words for the hooks a nation has (near[hook].w): they travel with its record, so its neighbours' pages know
    what to call them (functions/region-marks-core.js has those of what stands on the map) */
 const words = (near, h) => near && obj(near[h]) && near[h].w !== undefined ? near[h].w : undefined;
@@ -76,6 +94,7 @@ export function stRulesErr(r, kinds = Object.keys(ST_KINDS)) {
     if (s.parts && s.again) return `Step ${id} cannot have parts and be studied again.`;
     if (s.note !== undefined && !(Array.isArray(s.note) && s.note.length && s.note.length <= 4 && s.note.every(v => whole(v) && v <= 5000))) return `Step ${id} has wrong credits for its answers.`;
     if (s.mark !== undefined && !((s.mark === 1 || s.mark === 'stay') && s.use && s.use.kind === 'hex')) return `Step ${id} has a mark but no place for it.`;
+    if (s.adds !== undefined && !addsOk(s)) return `Step ${id} has a wrong rule for what others add.`;
     if (s.once !== undefined && !gains(s.once)) return `Step ${id} has wrong gains.`;
     if (s.fx !== undefined && !(obj(s.fx) && Object.entries(s.fx).every(([h, v]) => HOOK.test(h) && Number.isFinite(v)))) return `Step ${id} has a wrong effect.`;
     if (s.use !== undefined) {
@@ -83,6 +102,8 @@ export function stRulesErr(r, kinds = Object.keys(ST_KINDS)) {
       if (!obj(u) || (u.every !== undefined && !(whole(u.every) && u.every <= 2 * YEAR))) return `Step ${id} has a wrong wait.`;
       if ((u.kind === undefined) !== (u.as === undefined) || (u.kind !== undefined && !(kinds.includes(u.kind) && HOOK.test(u.as)))) return `Step ${id} asks for a choice this build does not know.`;
       if (u.not !== undefined && !(u.kind === 'law' && Array.isArray(u.not) && u.not.length <= 40 && u.not.every(k => ST_KINDS.law(k)))) return `Step ${id} leaves out what is no law.`;
+      if (!placeOk(u)) return `Step ${id} asks a wrong place.`;
+      if (u.kind === 'span' ? !(whole(u.over) && u.over >= 1 && u.over <= 30 * 86400000 && s.fx && Number.isFinite(s.fx[u.as])) : u.over !== undefined) return `Step ${id} has a wrong time.`;
       if (u.kind === 'row' ? !(whole(u.rest) && u.rest <= YEAR && (u.gain === undefined || gains(u.gain)) && s.fx && s.fx[u.as] >= 1 && s.fx[u.as] <= ROW_MAX) : u.rest !== undefined || u.gain !== undefined) return `Step ${id} has a wrong row.`;
     }
   }
@@ -92,11 +113,11 @@ export const stTrack = (R, id) => Object.keys(R.tracks).find(k => R.tracks[k].in
 
 /* a state read from the store, for the nation founded at f: well formed, or a new one */
 export function stClean(s, f) {
-  const o = { f, d: {}, q: {}, m: {}, k: {}, n: {}, u: {}, c: {}, a: {}, g: 0, sp: 0 };
+  const o = { f, d: {}, q: {}, m: {}, k: {}, n: {}, u: {}, c: {}, x: {}, a: {}, g: 0, sp: 0 };
   if (!obj(s) || !(f > 0) || s.f !== f) return o;
   const each = (v, fn) => { for (const [k, x] of Object.entries(obj(v) ? v : {})) fn(k, x); };
   for (const w of ['d', 'u']) each(s[w], (id, t) => { if (ST_ID.test(id) && t > 0) o[w][id] = t; });
-  for (const w of ['k', 'n']) each(s[w], (id, v) => { if (ST_ID.test(id) && whole(v) && v > 0) o[w][id] = v; });
+  for (const w of ['k', 'n', 'x']) each(s[w], (id, v) => { if (ST_ID.test(id) && whole(v) && v > 0) o[w][id] = v; });
   each(s.q, (k, e) => { if (/^[a-z]$/.test(k) && obj(e) && ST_ID.test(e.id) && e.s > 0 && e.e >= e.s) o.q[k] = { id: e.id, s: e.s, e: e.e }; });
   each(s.m, (id, a) => { if (ST_ID.test(id) && Array.isArray(a) && a.length === ST_MATS.length && a.every(whole)) o.m[id] = a.slice(); });
   each(s.c, (h, v) => { if (HOOK.test(h) && v !== null && v !== undefined) o.c[h] = v; });
@@ -139,14 +160,15 @@ export function stGive(R, st, id, m) {
   st.m[id] = have.map((v, i) => v + took[i]);
   return took;
 }
-/* a study begun: why not ('open', 'busy', 'materials', 'credits'), or '' and st holds it. credits: what the nation has
+/* a study begun: why not ('open', 'busy', 'place', 'materials', 'credits'), or '' and st holds it. credits: what the nation has
    left; span: the caller's own region's time in real time (functions/forbidden.js callerMs) */
 export function stStart(R, st, id, credits, now, span = ms => ms) {
   const k = stTrack(R, id);
   if (!k) return 'open';
   if (st.q[k]) return 'busy';
   if (!stOpen(R, st, k).includes(id)) return 'open';
-  const p = stPrice(R, st, id), have = st.m[id] || [0, 0, 0];
+  const p = stPrice(R, st, id), have = st.m[id] || [0, 0, 0], u = R.steps[id].use;
+  if (u && u.must && !own(st.c, u.as)) return 'place';
   if (p.m && p.m.some((v, i) => have[i] < v)) return 'materials';
   if (!(credits + 1e-6 >= p.rc)) return 'credits';
   delete st.m[id];
@@ -187,7 +209,8 @@ export function stMark(R, st, near = null) {
   for (const id of Object.keys(R.steps)) {
     if (!st.d[id]) continue;
     const s = R.steps[id];
-    for (const [h, v] of Object.entries(s.fx || {})) f[h] = Math.round((f[h] || 0) * 1e6 + v * 1e6) / 1e6;
+    const more = stAdds(s, st.x[id] || 0);
+    for (const [h, v] of [...Object.entries(s.fx || {}), ...(more ? [[s.adds.to, more]] : [])]) f[h] = Math.round((f[h] || 0) * 1e6 + v * 1e6) / 1e6;
     if (s.use && s.use.as && own(st.c, s.use.as)) c[s.use.as] = st.c[s.use.as];
   }
   for (const h of Object.keys({ ...f, ...c })) { const x = words(near, h); if (x !== undefined) w[h] = x; }
@@ -207,5 +230,5 @@ export function stView(R, st, now, span = ms => ms) {
   for (const id of Object.keys(st.u)) if (own(R.steps, id)) next[id] = stNext(R, st, id, span);
   /* each place of a row has a wait of its own: 'a2.0', 'a2.1' … */
   for (const [id, s] of Object.entries(R.steps)) if (s.use && s.use.rest !== undefined && Array.isArray(st.c[s.use.as])) st.c[s.use.as].forEach((x, i) => { if (obj(x)) next[id + '.' + i] = x.at + span(s.use.rest); });
-  return { now, o: st.o || 0, d: st.d, q: st.q, k: st.k, n: st.n, c: st.c, a: st.a, g: st.g, next, sp: st.sp, open };
+  return { now, o: st.o || 0, d: st.d, q: st.q, k: st.k, n: st.n, c: st.c, x: st.x, a: st.a, g: st.g, next, sp: st.sp, open };
 }
