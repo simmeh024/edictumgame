@@ -912,7 +912,7 @@ function mtpByO(T,x0,x1,y0,y1){
   out.sort((p,q)=>p[0]-q[0]);return new Map(out.map(a=>[T.owner[a[0]],a]));
 }
 function mtpDrop(){for(const c of [MTP.fill,MTP.edge])if(c){c.width=0;c.height=0;}MTP.T=null;MTP.key='';MTP.fill=MTP.edge=null;}
-function mtpTidy(){if(MTP.fill&&!document.querySelector('canvas.map-cv[data-map="main"]'))mtpDrop();}
+function mtpTidy(){if(document.querySelector('canvas.map-cv[data-map="main"]'))return;if(MTP.fill)mtpDrop();mglHide();}
 /* the two pictures for this view, made now when build allows; null when the region at this scale is too big for them */
 function mtpGet(T,kind,s,dpr,ox,oy,alpha,build,cvPx){
   const q=s*dpr,W=Math.ceil(MAP.W*q)+2*MTP_PAD,H=Math.ceil(MAP.H*q)+2*MTP_PAD;
@@ -950,18 +950,21 @@ function drawMap(cv,P){
   /* a plate may bring its own colours (P.pal, by CSS variable name): the poster's looks */
   const cs=getComputedStyle(document.documentElement),PAL=P&&P.pal,C=k=>PAL&&PAL[k]!=null?PAL[k]:cs.getPropertyValue(k).trim();
   const col={sea:C('--sea'),sea2:C('--sea-2'),land:C('--land'),hill:C('--hill'),mount:C('--mount'),forest:C('--forest'),marsh:C('--marsh'),arid:C('--arid'),polder:C('--polder'),coast:C('--coast'),ink:C('--ink'),sheet:C('--sheet'),stamp:C('--stamp'),down:C('--down'),accent:C('--accent')};
-  g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle=sfDeep(col);g.fillRect(0,0,w,h);
+  /* the land drawn by WebGL on a canvas under this one (2026-12-28-map-webgl.js), where that is on: what is drawn here is
+     then only what lies over the land, on a see-through canvas or plate */
+  const TA=parseFloat(C('--terr-a'))||0.5,gl=P?!!P.gl:mglLand(cv,kind==='main'?mapTerr(kind):null,v,s,col,TA);
+  g.setTransform(dpr,0,0,dpr,0,0);if(gl)g.clearRect(0,0,w,h);else{g.fillStyle=sfDeep(col);g.fillRect(0,0,w,h);}
   /* once for each turn of the globe on screen (see the globe), the one nearest the view's centre first: it wins
      the room for names, and only it draws the layers fixed to the screen and leaves state for the overlay */
   const boxes=[];let first=true,M0=null;
   for(const ox of mapTurns(OX,s,w,HEX_W*s)){
   g.setTransform(dpr*s,0,0,dpr*s,dpr*ox,dpr*oy);
   const x0=-ox/s-HEX_W,x1=(w-ox)/s+HEX_W,y0=-oy/s-2*HEX_R,y1=(h-oy)/s+2*HEX_R;
-  const T=mapTerr(kind),byT=[[],[],[],[],[]],byP=PAINT_COL.map(()=>[]),TA=parseFloat(C('--terr-a'))||0.5,useBmp=s*dpr<=TBMP_SCALE*1.05;
+  const T=mapTerr(kind),byT=[[],[],[],[],[]],byP=PAINT_COL.map(()=>[]),useBmp=!gl&&s*dpr<=TBMP_SCALE*1.05;
   /* zoomed out on the World map, the land's colours and borders come ready drawn (see the land, ready drawn) */
   const tp=useBmp&&kind==='main'?mtpGet(T,kind,s,dpr,ox,oy,TA,!P,PW*PH):null;
   if(!tp&&!useBmp&&!P&&kind==='main'&&MTP.fill)mtpDrop();
-  let byO=tp?mtpByO(T,x0,x1,y0,y1):new Map(),cellsDone=false;
+  let byO=tp||gl?mtpByO(T,x0,x1,y0,y1):new Map(),cellsDone=false;
   /* only the rows and columns on screen, not all of the region's hexes; and, with the land ready drawn, only when
      something asks for the hexes by terrain or paint (byT, byP: close up, or a layer that wants them) */
   const c0=Math.max(0,Math.floor(x0/HEX_W)-1),c1=Math.min(MAP.COLS-1,Math.ceil(x1/HEX_W)),r0=Math.max(0,Math.floor((y0-HEX_R)/(1.5*HEX_R))),r1=Math.min(MAP.ROWS-1,Math.ceil((y1-HEX_R)/(1.5*HEX_R)));
@@ -969,21 +972,21 @@ function drawMap(cv,P){
     for(let r=r0;r<=r1;r++)for(let c=c0,i=r*MAP.COLS+c0;c<=c1;c++,i++){
       const x=MAP.cx[i],y=MAP.cy[i];if(x<x0||x>x1||y<y0||y>y1)continue;
       byT[MAP.T[i]].push(i);byP[kind==='atlas'&&RECL.time.size&&(RECL.time.get(i)||0)>atlasCut()?1:paintOf(i)].push(i);
-      if(tp)continue;const o=T.owner[i];if(o>=0){let a=byO.get(o);if(!a)byO.set(o,a=[]);a.push(i);}
+      if(tp||gl)continue;const o=T.owner[i];if(o>=0){let a=byO.get(o);if(!a)byO.set(o,a=[]);a.push(i);}
     }};
-  if(!tp)needCells();
+  if(!tp&&!gl)needCells();
   const fillCells=(cells,style)=>{if(!cells.length)return;g.beginPath();for(const i of cells)hexFill(g,i,HEX_R+0.5);g.fillStyle=style;g.fill();};
-  const useTiles=!useBmp&&s*dpr<=TT_MAX&&terrainTiles(g,col,s,ox,oy,dpr,x0,x1,y0,y1,P?null:cv),baked=useBmp||useTiles;
+  const useTiles=!gl&&!useBmp&&s*dpr<=TT_MAX&&terrainTiles(g,col,s,ox,oy,dpr,x0,x1,y0,y1,P?null:cv),baked=gl||useBmp||useTiles;
   if(useBmp){g.setTransform(dpr,0,0,dpr,0,0);g.imageSmoothingEnabled=true;g.drawImage(terrainBitmap(col),ox,oy,MAP.W*s,MAP.H*s);g.setTransform(dpr*s,0,0,dpr*s,dpr*ox,dpr*oy);}
-  else if(!useTiles){sfUnder(g,col);byP.forEach((cells,p)=>{if(p===2)sfOver(g,col,1/s,x0,y0,x1,y1);if(p)fillCells(cells,col[PAINT_COL[p]]);});if(!draft&&!axFlat)rlfFacets(g,byP[4],col);}
+  else if(!useTiles&&!gl){sfUnder(g,col);byP.forEach((cells,p)=>{if(p===2)sfOver(g,col,1/s,x0,y0,x1,y1);if(p)fillCells(cells,col[PAINT_COL[p]]);});if(!draft&&!axFlat)rlfFacets(g,byP[4],col);}
   if(baked&&kind==='atlas'&&RECL.time.size){needCells();const fr=byP[1].filter(i=>(RECL.time.get(i)||0)>atlasCut());if(fr.length)fillCells(fr,col.sea2);}
   /* layers marked fixed sit at one place on the screen (the season badge): never on a plate, which moves */
-  const M={cv,g,kind,s,ox,oy,w,h,dpr,col,T,x0,x1,y0,y1,get byT(){needCells();return byT;},get byP(){needCells();return byP;},byO,useBmp:baked,draft,fixed:[],first},ML=st=>{for(const L of MAP_LAYERS){if(L.stage!==st||(L.kinds&&!L.kinds.includes(kind))||((P||!first)&&L.fixed))continue;g.save();try{L.draw(M);}catch(e){}g.restore();}};
+  const M={cv,g,kind,s,ox,oy,w,h,dpr,col,T,x0,x1,y0,y1,get byT(){needCells();return byT;},get byP(){needCells();return byP;},byO,useBmp:baked,gl,draft,fixed:[],first},ML=st=>{for(const L of MAP_LAYERS){if(L.stage!==st||(L.kinds&&!L.kinds.includes(kind))||((P||!first)&&L.fixed))continue;g.save();try{L.draw(M);}catch(e){}g.restore();}};
   ML('terrain');
   if(tp)mtpDraw(g,tp.fill,dpr,ox,oy);
-  else{g.globalAlpha=TA;for(const [o,cells] of byO)fillHeld(g,cells,mapTerrCol(T,o,kind),HEX_R+0.5);}
-  if(!draft&&s*HEX_W>=RLF_VEC)needCells();
-  g.globalAlpha=1;g.lineJoin='round';g.lineCap='round';if(!axFlat)rlfShade(g,col,s,draft?null:byP);
+  else if(!gl){g.globalAlpha=TA;for(const [o,cells] of byO)fillHeld(g,cells,mapTerrCol(T,o,kind),HEX_R+0.5);}
+  if(!draft&&!gl&&s*HEX_W>=RLF_VEC)needCells();
+  g.globalAlpha=1;g.lineJoin='round';g.lineCap='round';if(!axFlat&&!gl)rlfShade(g,col,s,draft?null:byP);
   if(s*HEX_W>=13&&!draft){needCells();g.beginPath();for(const t of [2,3])for(const i of byT[t]){if(!CELL_RES.oil[i])continue;const x=MAP.cx[i]+3.2,y=MAP.cy[i]+2.6;g.moveTo(x,y-4.4);g.quadraticCurveTo(x+3.4,y+0.4,x,y+3.2);g.quadraticCurveTo(x-3.4,y+0.4,x,y-4.4);}g.globalAlpha=0.6;g.fillStyle=col.ink;g.fill();g.globalAlpha=1;
     /* iron deposits: a small faceted nugget */
     g.beginPath();for(const t of [2,3,4])for(const i of byT[t]){if(!IRON_DEP[i])continue;const x=MAP.cx[i]-3.4,y=MAP.cy[i]+2.4,k=1.35;g.moveTo(x-3*k,y+1.2*k);g.lineTo(x-1.4*k,y-2.6*k);g.lineTo(x+2.2*k,y-2.2*k);g.lineTo(x+3.2*k,y+k);g.lineTo(x,y+3*k);g.closePath();}g.fillStyle='#8a4a26';g.fill();g.strokeStyle='rgba(255,236,210,.85)';g.lineWidth=0.9/s;g.stroke();
@@ -992,7 +995,7 @@ function drawMap(cv,P){
   if(!baked){needCells();g.beginPath();edgeList(g,byT[2].concat(byT[3],byT[4]),(i,j)=>j<0||MAP.T[j]<2);g.strokeStyle=col.coast;g.lineWidth=1/s;g.stroke();}
   ML('land');
   if(tp)mtpDraw(g,tp.edge,dpr,ox,oy);
-  else for(const [o,cells] of byO){g.beginPath();edgeList(g,cells,(i,j)=>j<0||T.owner[j]!==o);g.strokeStyle=lensEdge(T,o,kind);g.lineWidth=1.4*axB/s;g.stroke();}
+  else if(!gl)for(const [o,cells] of byO){g.beginPath();edgeList(g,cells,(i,j)=>j<0||T.owner[j]!==o);g.strokeStyle=lensEdge(T,o,kind);g.lineWidth=1.4*axB/s;g.stroke();}
   const outline=(o,style,lw)=>{const cells=byO.get(o);if(!cells)return;g.beginPath();edgeList(g,cells,(i,j)=>j<0||T.owner[j]!==o);g.strokeStyle=style;g.lineWidth=lw*(axB>1?1.5:1)/s;g.stroke();};
   const meIdx=T.list.findIndex(x=>x.me),selIdx=kind==='main'&&S.mapSel!=null?T.byId[S.mapSel]:undefined;
   if(S.nation&&kind!=='found'&&kind!=='atlas')for(const id of alliesOf(myId())){const j=T.byId[id];if(j!==undefined&&j!==meIdx)outline(j,col.accent,2.2);}
@@ -1049,7 +1052,7 @@ function drawMap(cv,P){
   }
   if(P){P.v={s,ox:OX,oy,w,h};return;}
   mapPlateHide(cv);
-  cv._mmf=draft?null:{cx:v.cx,cy:v.cy,s,fixed:M0?M0.fixed:[]};cv._mmcol=col;if(!draft){cv._at=Date.now();cv._min=Math.floor(cv._at/60000);cv._wd=[S.world,HIDN.w];}
+  cv._mmf=draft?null:{cx:v.cx,cy:v.cy,s,gl,fixed:M0?M0.fixed:[]};cv._mmcol=col;if(!draft){cv._at=Date.now();cv._min=Math.floor(cv._at/60000);cv._wd=[S.world,HIDN.w];}
   mfxAfter(cv,kind,mapTerr(kind),s,OX,oy,w,h,dpr,col);
   if(!draft)mapPrewarm(cv);
 }
@@ -1173,7 +1176,7 @@ function mapPlate(cv,out){
   let P=mm.plate;if(!P){P=mm.plate={c:document.createElement('canvas'),m:0,dpr:1,v:null};
     /* no shadows on a draft plate: one switch here instead of one in every place that casts them */
     const q=P.c.getContext('2d');if(q){try{Object.defineProperty(q,'shadowColor',{configurable:true,get(){return 'rgba(0, 0, 0, 0)';},set(){}});}catch(e){}}}
-  P.m=Math.round(clamp(0.4*Math.max(cw,ch),128,400));P.dpr=mapPlateDpr(cv);P.v=null;P.far=out?Math.min(1,Math.max(MAP_OUT,1/viewOf(cv.dataset.map,cv).z)):1;
+  P.m=Math.round(clamp(0.4*Math.max(cw,ch),128,400));P.dpr=mapPlateDpr(cv);P.v=null;P.gl=mglOn(cv);P.far=out?Math.min(1,Math.max(MAP_OUT,1/viewOf(cv.dataset.map,cv).z)):1;
   /* in a drag the next plate lies half a margin ahead, the way the map is going: a long swipe needs fewer of them */
   const dv=cv._dv,run=dv&&performance.now()-dv[2]<250?Math.hypot(dv[0],dv[1]):0;P.sh=run>0.5?[P.m*0.5*dv[0]/run,P.m*0.5*dv[1]/run]:null;
   const t0=performance.now();mapDraftOn=true;try{drawMap(cv,P);}finally{mapDraftOn=false;}
@@ -1184,24 +1187,27 @@ function mapPlate(cv,out){
   mapPlatePaste(cv,P);
 }
 /* what a plate was drawn for: the full picture's view, the canvas's size and the plate's density and margin */
-function mapPlateKey(cv){const f=cv._mmf;return f?[f.cx,f.cy,f.s,cv.clientWidth,cv.clientHeight,mapPlateDpr(cv),Math.round(clamp(0.4*Math.max(cv.clientWidth,cv.clientHeight),128,400))].join(','):'';}
+function mapPlateKey(cv){const f=cv._mmf;return f?[f.cx,f.cy,f.s,cv.clientWidth,cv.clientHeight,mapPlateDpr(cv),Math.round(clamp(0.4*Math.max(cv.clientWidth,cv.clientHeight),128,400)),mglOn(cv)].join(','):'';}
 /* the full picture still on the canvas, at the same scale: laid over the middle of the plate */
 function mapPlatePaste(cv,P){
   const cw=cv.clientWidth,ch=cv.clientHeight,f=cv._mmf,V=P.v;
-  if(f&&V&&Math.abs(f.s-V.s)<1e-9){const q=P.c.getContext('2d'),x=(f.cx-cw/2/f.s)*V.s+V.ox,y=(f.cy-ch/2/f.s)*V.s+V.oy,d=P.dpr;
+  if(f&&V&&!f.gl===!P.gl&&Math.abs(f.s-V.s)<1e-9){const q=P.c.getContext('2d'),x=(f.cx-cw/2/f.s)*V.s+V.ox,y=(f.cy-ch/2/f.s)*V.s+V.oy,d=P.dpr;
     q.save();q.setTransform(1,0,0,1,0,0);q.imageSmoothingEnabled=true;
     /* the fixed items on the canvas stay behind: cut out of what is laid over the plate */
     if(f.fixed&&f.fixed.length){q.beginPath();q.rect(x*d,y*d,cw*d,ch*d);for(const r of f.fixed)q.rect((x+r[0])*d,(y+r[1])*d,r[2]*d,r[3]*d);q.clip('evenodd');}
+    /* a see-through picture does not cover the draft it is laid over */
+    if(P.gl)q.clearRect(x*d,y*d,cw*d,ch*d);
     q.drawImage(cv,x*d,y*d,cw*d,ch*d);q.restore();}
 }
 /* a frame cut from the plate; false when the plate does not cover the view at a close enough scale */
 function mapCompose(cv){
-  const mm=cv._mm,P=mm&&mm.plate,V=P&&P.v;if(!V)return false;
+  const mm=cv._mm,P=mm&&mm.plate,V=P&&P.v;if(!V||!P.gl===mglOn(cv))return false;
   const cw=cv.clientWidth,ch=cv.clientHeight;if(!cw||!ch)return false;
   const v=viewOf(cv.dataset.map,cv);clampView(cv,v);
   const s=mapScale(cv,v),k=s/V.s;if(k<MAP_K0||k>MAP_K1)return false;
   const px=(v.cx-cw/2/s)*V.s+V.ox,py=(v.cy-ch/2/s)*V.s+V.oy,pw=cw/k,ph=ch/k,e=0.5;
-  if(px<-e||py<-e||px+pw>V.w+e||py+ph>V.h+e)return false;
+  if((px<-e||py<-e||px+pw>V.w+e||py+ph>V.h+e)&&!(P.gl&&mglCover(V,px,py,pw,ph)>=MGL_KEEP))return false;
+  if(P.gl&&!mglMove(cv,v,s))return false;
   const dpr=mfxDpr(cv),PW=Math.round(cw*dpr),PH=Math.round(ch*dpr);
   if(cv.width!==PW||cv.height!==PH){cv.width=PW;cv.height=PH;cv._pl=null;}
   const g=cv.getContext('2d');if(!g)return false;

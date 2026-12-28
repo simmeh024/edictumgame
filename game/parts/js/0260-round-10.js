@@ -154,6 +154,8 @@ MAP_LAYERS.push({stage:'terrain',kinds:['main','mini','found','visit'],draw:M=>{
   /* the small map on the Nation page never pays for the first build: it waits for an idle moment */
   if(M.kind==='mini'&&!SEA){if(!seaIdle)seaIdle=setTimeout(()=>{seaIdle=0;seaState();redrawMaps();},300);return;}
   const t0=performance.now(),st=seaState(),dk=rlfDark(M.col),g=M.g,need=M.s*M.dpr;
+  /* with the land by WebGL (M.gl) the season is in it, but for the cracks in the ice */
+  if(M.gl){if(!M.draft&&M.s*HEX_W>=22&&st.nIce)seaCracks(g,st,dk,M.s,M.byT[1]);return;}
   if(need<=1.35){const c=seaBitmap(st,dk,need<=0.25?0:need<=0.5?1:2,M.kind==='mini');if(c){g.setTransform(M.dpr,0,0,M.dpr,0,0);g.imageSmoothingEnabled=true;g.drawImage(c,M.ox,M.oy,MAP.W*M.s,MAP.H*M.s);}}
   else{seaPaint(g,st,dk,[M.byT[2],M.byT[3]],M.byT[4],M.byT[1]);if(M.s*HEX_W>=22&&st.nIce)seaCracks(g,st,dk,M.s,M.byT[1]);}
   seaMs.draw+=performance.now()-t0;seaMs.n++;

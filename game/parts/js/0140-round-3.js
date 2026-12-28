@@ -428,7 +428,9 @@ const HELP_EXT=[];
      'terrain' after the land is painted, before national colours; 'land' after national colours, relief and glyphs, before
      borders; 'over' after borders and outlines, before claim and target marks. These three draw in map units (MAP.cx/cy).
      'screen' in CSS pixels after migration routes, before labels; 'top' in CSS pixels after labels, cities and capitals.
-     M = {cv,g,kind,s,ox,oy,w,h,dpr,col,T,x0,x1,y0,y1,byT,byP,byO,useBmp, scr,off (screen stages), boxes ('top')}:
+     M = {cv,g,kind,s,ox,oy,w,h,dpr,col,T,x0,x1,y0,y1,byT,byP,byO,useBmp,gl, scr,off (screen stages), boxes ('top')}:
+     (gl: the land is drawn by WebGL under this canvas; a 'terrain' layer of the 'main' map must then draw nothing here
+     that belongs under the national colours, and be added to game/lazy/mapgl.js instead: docs/map-webgl.md)
      s is pixels per map unit, x0..y1 the visible map box, byT/byP/byO the visible cells by terrain, paint and owner,
      scr(i) a cell's screen position, off(x,y) true when off screen, boxes the label rectangles drawn so far.
      kind is 'main', 'mini', 'found', 'visit' or 'atlas'; use kinds to limit a layer.
