@@ -95,6 +95,8 @@ test('what others added: how many, one’s own once, and the book', async () => 
 test('the World page lists what stays, once something does', async () => {
   const p = page({}), T = p.T; p.S.view = 'world'; p.docs.all = {}; T.VIEWS_EXT.world(); await settle(); assert.ok(!/mkl/.test(T.VIEWS_EXT.world()));
   const w = JSON.stringify({ n: '{NAME}', l: { h: 'What stands', e: 'Everywhere', of: 12, d: 'Complete', p: 'Part {N} of 12' } }), st = (r, n, nm) => ({ k: 'testStay', st: 1, r, nm: 'Maker', t: 1, v: { n, nm }, w });
+  const f = page({}), db = f.S.db; f.S.view = 'world'; f.S.db = { doc: () => ({ get: async () => { throw new Error('no'); } }) }; f.T.VIEWS_EXT.world(); await settle(); f.S.db = db; f.docs.all = { m: { b: st('frostmarch', 12, 'High') } };
+  f.T.VIEWS_EXT.world(); await settle(); assert.ok(!/High/.test(f.T.VIEWS_EXT.world()), 'a read that failed is not tried again at once'); f.T.MKTM.allAt -= 60e3; f.T.VIEWS_EXT.world(); await settle(); assert.match(f.T.VIEWS_EXT.world(), /High/, 'but within a minute');
   const q = page({}); q.docs.all = { m: { a: st('meridian', 4, 'Low <i>'), b: st('frostmarch', 12, 'High'), c: st('nowhere', 12, 'Lost'), d: { r: 'meridian' } } }; q.S.view = 'world'; q.T.VIEWS_EXT.world(); await settle(); const h = q.T.VIEWS_EXT.world();
   assert.ok(h.indexOf('High') < h.indexOf('Low &#60;i&#62;') && h.indexOf('mkl') < h.indexOf('wr-grid')); assert.match(h, /Complete/); assert.match(h, /Part 4 of 12/); assert.ok(!/Lost/.test(h));
 });

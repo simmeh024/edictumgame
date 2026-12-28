@@ -9,7 +9,7 @@
      radius its name is written beside it, g: [x, y, radius, colour] a glow behind it, d: [[path, style], …]}
      A path is SVG's, its origin on the middle of the hex; a style {f, s, w} is a fill, a line and the line's width. A colour
      is one for light and one for dark ([light, dark]), or one for both. */
-const MKS={reg:'',at:0,m:[],s:[],busy:false,bad:0},MK_EVERY=15*60e3;
+const MKS={reg:'',at:0,m:[],s:[],busy:0,bad:0},MK_EVERY=15*60e3,MK_AGAIN=60e3;
 const mkStr=(v,n)=>typeof v==='string'?v.slice(0,n):'';
 const MK_COL_OK=/^(#[0-9a-f]{3,8}|rgba?\([\d., %]{5,40}\))$/i;
 function mkColor(v,dk){const c=Array.isArray(v)?v[dk?1:0]:v;return typeof c==='string'&&MK_COL_OK.test(c)?c:'';}
@@ -39,13 +39,13 @@ function mkRead(d){
 function mkLoad(force){
   if(!S.db||S.mode!=='world'||!REG||!REG.id)return;const reg=REG.id;
   if(MKS.reg!==reg&&(MKS.m.length||MKS.s.length)){MKS.m=[];MKS.s=[];redrawMaps();}
-  if(MKS.busy||(!force&&MKS.reg===reg&&Date.now()-MKS.at<MK_EVERY))return;
-  MKS.busy=true;
+  if(Date.now()-MKS.busy<MK_AGAIN||(!force&&MKS.reg===reg&&Date.now()-MKS.at<MK_EVERY))return;
+  MKS.busy=Date.now();
   const done=d=>{
-    MKS.busy=false;const was=MKS.reg===reg?MKS.raw:'';MKS.reg=reg;MKS.at=Date.now();if(d===undefined)return;
+    MKS.busy=0;const was=MKS.reg===reg?MKS.raw:'';MKS.reg=reg;MKS.at=Date.now();if(d===undefined){MKS.at-=MK_EVERY-MK_AGAIN;return;} /* one that failed is tried again after a minute */
     const raw=JSON.stringify([d.m||{},d.s||[]]);if(raw===was)return;MKS.raw=raw;MKS.m=REG.id===reg?mkRead(d):[];MKS.s=REG.id===reg?mkTimes(d):[];for(const f of MK_NEWS)try{f();}catch(e){}redrawMaps();if(S.view==='map')quietRender();
   };
-  try{S.db.doc('regionMarks/'+reg).get().then(s=>done(s&&s.exists?s.data()||{}:{}),()=>done(undefined));}catch(e){MKS.busy=false;}
+  try{S.db.doc('regionMarks/'+reg).get().then(s=>done(s&&s.exists?s.data()||{}:{}),()=>done(undefined));}catch(e){MKS.busy=0;}
 }
 /* the times a step set for the whole region (kind 'span'; 2026-12-27-region-times.js): well formed, the latest first */
 function mkTimes(d){return (Array.isArray(d&&d.s)?d.s:[]).filter(x=>x&&typeof x==='object'&&SX_HOOK.test(x.k)&&x.a>0&&x.b>x.a).slice(0,8).map(x=>({k:x.k,u:mkStr(x.u,128),nm:mkStr(x.nm,80),a:+x.a,b:+x.b,v:typeof x.v==='number'&&isFinite(x.v)?clamp(x.v,-20,20):0,w:mkWords(x.w)}));}
@@ -107,5 +107,6 @@ function mkSpotProblem(cell){
 /* nothing else is built where a mark says so (w.no) */
 citySpotProblem=(f=>function(cell,T){const m=mkAt(cell);return m&&m.w.no?mkSay(m.w.no,m):f.apply(this,arguments);})(citySpotProblem);
 window.addEventListener('edictum:saved',()=>mkLoad());
-setTimeout(mkLoad,3000);setInterval(()=>{if(!document.hidden)mkLoad();},MK_EVERY);
+/* a slow device may not know its region yet after three seconds: it is looked at every five, and read only when it is time */
+setTimeout(mkLoad,3000);setInterval(()=>{if(!document.hidden)mkLoad();},5000);
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.regionMarks={MKS,mkLoad,mkRead,mkAll,mkAt,mkSpotProblem,mkCard};}catch(e){}
