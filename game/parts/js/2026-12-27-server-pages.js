@@ -36,7 +36,8 @@ function spgaView(){
   return admShell('admin-srvpages',m?m.view():'<p class="eyebrow">Admin portal</p><h1 class="display">Pages on the server</h1>'+lzWait('srvpages','the pages'));
 }
 ADM_VIEWS.push('admin-srvpages');
-shell=(f=>function(){if(S.view==='admin-srvpages'&&S.isOwner)return spgaView();return f.apply(this,arguments);})(shell);
+/* the staff file has the portal's styles: this page asks for it too when it is the first one opened (2026-12-19-staff-lazy.js) */
+shell=(f=>function(){if(S.view==='admin-srvpages'&&S.isOwner){if(LZ_API.staff)lzMod('staff');return spgaView();}return f.apply(this,arguments);})(shell);
 go=(f=>function(v){if(v==='admin-srvpages'&&S.view!=='admin-srvpages')Object.assign(SPGA,{d:null,far:null,err:'',msg:'',work:'',file:null,note:'',use:false,ask:'',see:null});return f.apply(this,arguments);})(go);
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.serverPages={SPG,SPGA,spgLoad,spgForget,spgaLoad};}catch(e){}
 /*@lazy-end*/
