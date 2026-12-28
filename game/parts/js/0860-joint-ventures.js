@@ -18,12 +18,12 @@
    that close across the water). It is dearer than any tunnel a nation bores alone (MP_TYPES.tunnel, MP_TUNNEL), and gives
    both sides tolls a day, a share more output in a city at either end, and deals between them flowing a share more. Only
    the land at its two ends has to stay theirs (jvWhole). */
-const JV_K={road:['Border road','Road'],rail:['Border railway','Railway'],bridge:['Toll bridge','Toll bridge'],tunnel:['Sea tunnel','Sea tunnel']};
+const JV_K={road:['Border road','Road'],rail:['Border railway','Railway'],bridge:['Toll bridge','Toll bridge'],tunnel:['Sea tunnel','Sea tunnel'],air:['Joint air route','Air Route']};
 /* each kind's three levels, and a regional line's kind and name (17 Dec 2026) */
-const JV_LV_K={road:['Border road','Paved highway','Grand trunk road'],rail:['Border railway','Double track','Express line'],bridge:['Toll bridge','Stone bridge','Grand bridge'],tunnel:['Sea tunnel','Twin bore','Great tunnel']},JV_LINE_K={road:['Regional road','Way'],rail:['Regional railway','Line']};
+const JV_LV_K={road:['Border road','Paved highway','Grand trunk road'],rail:['Border railway','Double track','Express line'],bridge:['Toll bridge','Stone bridge','Grand bridge'],tunnel:['Sea tunnel','Twin bore','Great tunnel'],air:['Joint air route','Air shuttle','Air bridge']},JV_LINE_K={road:['Regional road','Way'],rail:['Regional railway','Line']};
 const JV_ID=/^[a-z0-9]{6,16}$/,JV_DOC=/^[\w-]{1,128}_[a-z0-9]{6,16}$/,JV_GRACE=10*60e3;
 /* the server's refusals that are final: the half paid comes back */
-const JV_BACK=new Set(['registration_required','moderated','banned','jv_old','jv_bad','jv_target','jv_war','jv_max','jv_max_them','jv_exists','jv_npc','jv_gone']);
+const JV_BACK=new Set(['registration_required','moderated','banned','jv_old','jv_bad','jv_target','jv_war','jv_max','jv_max_them','jv_exists','jv_npc','jv_gone','jv_air']);
 /* what a kind gives, at a level (lv, 1 when absent) and, for a regional line, with its number of stations (stops) */
 function jvGives(k,lv,stops){const F=JV_RULES.fx[k]||{},L=[],x=(JV_RULES.lv&&JV_RULES.lv.fx[lv||1])||1,pc=v=>String(Math.round(v*x*1000)/10),q=v=>String(Math.round(v*x*10)/10);
   if(F.toll){const t=list(Object.entries(F.toll).map(([r,v])=>`+${q(v)} ${resName(r)}`));L.push(F.city||F.flow?`${t} a day for each side in tolls`:`${t} a day for each side, from the tolls`);}
@@ -81,7 +81,9 @@ function jvWar(V,now){const m=jvNowLine(V,now).m,w=jvWays(V,now);for(let i=0;i<m
 /* the ventures a nation takes part in (since 17 Dec 2026 as a member now: one that left a line no longer does) */
 function jvList(id){const out=[],now=Date.now();for(const V of JV.docs.values())if(jvMembers(V).includes(id)&&jvIn(V,id,now)&&!jvVoid(V))out.push(V);return out;}
 function jvOther(V,me){return V.p[0]===me?V.p[1]:V.p[0];}
-function jvHeld(id,now){return jvList(id).filter(V=>jvLive(V,now)||jvWaiting(V,now)).length;}
+/* what counts against the limit; joint air routes have one of their own (28 Dec 2026: JV_RULES.airMax) */
+function jvHeld(id,now,k){return jvList(id).filter(V=>(V.k==='air')===(k==='air')&&(jvLive(V,now)||jvWaiting(V,now))).length;}
+function jvFullWhy(id,k,now,own){const air=k==='air',max=air?JV_RULES.airMax:JV_RULES.max;return jvHeld(id,now,k)-(own||0)>=max?`You already take part in ${max} joint ${air?'air routes':'ventures'}, the most a nation may.`:'';}
 function jvAdj(a,b){for(let d=0;d<6;d++)if(MAP.nbr[a*6+d]===b)return true;return false;}
 /* the route still runs between the two: every hex one of theirs, each next to the last, from a's end to b's, and for a
    road or railway a city of each at its ends (all: the cities as cityState is working them out, when it asks; false:
@@ -91,6 +93,8 @@ function jvWhole(V,T,all,now){
      grants right of way */
   now=now||Date.now();const L=jvNowLine(V,now),ix=L.m.map(id=>T.byId[id]);if(ix.some(i=>i===undefined))return false;
   const P=L.path;if(P.length<2||L.c.some((c,s)=>T.owner[c]!==ix[s]))return false;
+  /* an air route needs no land between: an Airport at each end, one of them within reach of the other (28 Dec 2026) */
+  if(V.k==='air')return airPairOk(T,L.c[0],ix[0],L.c[1],ix[1],now);
   /* a sea tunnel runs under the water: only the land at its two ends has to be theirs */
   const under=V.k==='tunnel',ok=new Set(ix);for(const id of jvWays(V,now)){const j=T.byId[id];if(j!==undefined)ok.add(j);}
   for(let i=0;i<P.length;i++){if(i&&!jvAdj(P[i-1],P[i]))return false;if(under&&i&&i<P.length-1)continue;if(!ok.has(T.owner[P[i]]))return false;}
@@ -120,7 +124,7 @@ function jvOpenAt(V,T,now){
   if(jvVoid(V)||!jvLive(V,now)||now<V.d||now<(V.rd||0))return false;
   try{if(jvWar(V,now))return false;}catch(e){}
   if(!jvWhole(V,T,false,now))return false;
-  if(V.k==='bridge'||V.k==='tunnel')return true;const L=jvNowLine(V,now);
+  if(V.k==='bridge'||V.k==='tunnel'||V.k==='air')return true;const L=jvNowLine(V,now);
   return L.c.every((c,s)=>jvCityAt(T,c,T.byId[L.m[s]]));
 }
 /* the region's network (17 December 2026): the nations open ventures join, each group of them a network. The largest is
@@ -214,6 +218,7 @@ function jvName(V,now){
 function jvSite(T,k,i,j){
   const me=T.list[i],them=T.list[j];if(!me||!them)return {why:'Choose a neighbour.'};
   if(k==='tunnel')return jvTunnelSite(T,i,j);
+  if(k==='air')return airJvSite(T,i,j);
   if(k==='bridge'){
     if(!rvData())return {why:'The rivers are still being drawn. Try again in a moment.'};
     let best=null,bd=1e9;
@@ -317,6 +322,7 @@ function jvTunnelSite(T,i,j){
 /* the kind proposed to `to`: the one chosen, but always a sea tunnel to a nation only across the water, and a road or
    railway to one across another nation's land; a regional line's kind without its l */
 function jvKindFor(T,to){
+  if(JV.k==='air')return 'air';
   if(JV.k==='lroad'||JV.k==='lrail')return JV.k.slice(1);
   if(to&&!jvNeighbours(T).some(x=>x.id===to)){const land=jvAcross(T).has(to),sea=(()=>{const i=T.byId[myId()],j=T.byId[to];return i!==undefined&&j!==undefined&&jvSeaReach(T,i).has(j);})();
     if(!land)return 'tunnel';if(!sea||JV.k==='road'||JV.k==='rail')return JV.k==='rail'?'rail':'road';return 'tunnel';}
@@ -332,7 +338,7 @@ function jvWhyNot(id,k,T,now,site){
   if(S.mode!=='world')return 'Joint ventures need the online game.';
   if(PV||tabPassive)return 'Nothing can be proposed from this tab.';
   if(!n||!x||x.me)return 'Choose a neighbour.';
-  if(jvHeld(myId(),now)>=JV_RULES.max)return `You already take part in ${JV_RULES.max} joint ventures, the most a nation may. End one, or withdraw an offer, first.`;
+  {const w=jvFullWhy(myId(),k,now);if(w)return w+' End one, or withdraw an offer, first.';}
   if(jvList(myId()).some(V=>!jvIsLine(V)&&V.k===k&&V.p.includes(id)&&(jvLive(V,now)||jvWaiting(V,now))))return `You already have a ${JV_K[k][0].toLowerCase()} with ${x.n.name}, built or offered.`;
   if(jvEntries(n).some(e=>e.w==='a'&&e.to===id&&e.k===k&&!e.f&&!e.m))return 'That proposal is on its way: it goes as soon as your nation is saved.';
   if(site&&site.why)return site.why;
@@ -362,7 +368,7 @@ COMMIT_HOOKS.push((n,old,now)=>{
     if(e){const cost=backOf(e)||{},st=stockNow(n,now);for(const [r,v] of Object.entries(cost))st[r]=stockLimit(n,r,num0(st[r])+v,st[r]);n.stock=roundStock(st);n.stockAt=now;n.jvp=L().filter(x=>x!==e);}}
   for(const x of typeof g==='string'?[g]:Array.isArray(g)?g.slice(0,6):[])if(typeof x==='string'&&x){const gw={...(n.gw||{})};gw[x]=clamp((gw[x]||0)-JV_RULES.leaveGw,-GW_MAX,GW_MAX);n.gw=gw;}
   if(Array.isArray(tl))for(const k of tl)if(k==='jvway')gbBump(n,k,1,now);
-  if(mt&&typeof mt==='object')for(const [k,v] of Object.entries(mt))if(/^jv(j|pl|line|k:(road|rail|bridge|tunnel))$/.test(k)&&Number.isInteger(v)&&v<=60){const d=v-tallyOf(n,k);if(d>0)gbBump(n,k,d,now);}
+  if(mt&&typeof mt==='object')for(const [k,v] of Object.entries(mt))if(/^jv(j|pl|line|k:(road|rail|bridge|tunnel|air))$/.test(k)&&Number.isInteger(v)&&v<=60){const d=v-tallyOf(n,k);if(d>0)gbBump(n,k,d,now);}
   if(Array.isArray(n.jvp)){n.jvp=n.jvp.filter(e=>now-e.t<JV_RULES.keep+JV_RULES.answer).slice(-12);if(!n.jvp.length)delete n.jvp;}
   return [];
 });
@@ -390,7 +396,7 @@ function jvConnect(){if(hmQuiet())return;
   try{JV.unsub=S.db.collection('ventures').where('reg','==',reg).as('frontier.ventures').onSnapshot(qs=>{
     const m=new Map();for(const d of qs.docs){try{const V=jvNorm(d.id,d.data()||{});if(V)m.set(d.id,V);}catch(e){}}
     JV.docs=m;JV.rev++;JV.ready=true;JV.err='';polMemo.k='';cityMemo={T:null,k:'',v:null};NVX.ver++;
-    if(['diplomacy','visit'].includes(S.view)&&!alTyping())quietRender();else if(S.view==='map')redrawMaps();
+    if(['diplomacy','visit','airroutes'].includes(S.view)&&!alTyping())quietRender();else if(S.view==='map')redrawMaps();
     try{jvTick();}catch(e){}
   },e=>{JV.err=(e&&e.message)||'unavailable';JV.ready=true;});}catch(e){JV.ready=true;}
 }
@@ -449,7 +455,7 @@ async function jvPropose(){
 async function jvAccept(vid){
   const n=S.nation,V=JV.docs.get(vid),now=Date.now();if(!n||!V||JV.busy||JV.tick)return;
   if(!jvWaiting(V,now)){JV.msg='That offer is no longer there.';render();return;}
-  if(jvHeld(myId(),now)-1>=JV_RULES.max){JV.msg=`You already take part in ${JV_RULES.max} joint ventures, the most a nation may.`;render();return;}
+  {const w=jvFullWhy(myId(),V.k,now,1);if(w){JV.msg=w;render();return;}}
   const miss=lacking(JV_RULES.cost[V.k],stockNow(n,now));if(miss.length){JV.msg='Your half needs '+list(miss)+' more.';render();return;}
   if(!jvEntries(n).some(e=>e.w==='b'&&e.v===vid)){const m=clone(n);m._jv={v:vid,w:'b',k:V.k,pl:1,...(jvIsLine(V)?{ln:1}:{})};commit(m);}
   const e=jvEntries(S.nation).find(q=>q.w==='b'&&q.v===vid);if(!e){JV.msg='Your half could not be taken from your stockpile.';render();return;}
@@ -542,6 +548,7 @@ function jvStatusLine(V,T,now){
   const st=jvState(V,T,now),wide=jvIsLine(V)||(V.w&&V.w.length);
   if(st==='building'){const d=Math.max(V.d,V.rd||0);return `${now<(V.rd||0)?'Being built round':'Being built'}: ready ${fmtTime(d)}${new Date(d).toDateString()!==new Date(now).toDateString()?' on '+fmtDate(d):''}.`;}
   if(st==='paused')return wide?'Closed while two of its nations are at war. It opens again at peace.':'Closed while the two nations are at war. It opens again at peace.';
+  if(st==='cut'&&V.k==='air')return 'Grounded: the Airport at one end is gone, or the two no longer reach each other.';
   if(st==='cut')return V.k==='bridge'?'Cut: a bank of the bridge has changed hands.':V.k==='tunnel'?'Cut: the land at one end of the tunnel has changed hands.':jvIsLine(V)?'Cut: a hex on its route, or a station city, has changed hands, or a right of way was withdrawn.':V.w&&V.w.length?'Cut: a hex on its route, or a city at one end, has changed hands, or a right of way was withdrawn.':'Cut: a hex on its route, or a city at one end, has changed hands.';
   if(st==='open'){const g=jvGivesV(V,now);return V.st==='ending'?`Open until ${fmtDate(V.end)}: ${g}.`:`Open: ${g}.`;}
   return '';
@@ -580,7 +587,7 @@ function jvTab(now){
       return row(V.a,`<b>${esc(cap1(jvName(V,now)))}</b> <span class="chip st">Right of way</span>${going?' <span class="chip">Ending</span>':''}`,going?'':`<button type="button" class="btn ghost sm" data-act="jv-way-end-ask" data-id="${esc(V.id)}">Withdraw with ${JV_RULES.notice/DAY} days’ notice…</button>`,
         esc(going?`Crosses your land until ${fmtDate(V.wo[me])}.`:jvState(V,T,now)==='open'?`Crosses your land. Earns you ${toll} a day.`:`Crosses your land. Earns you ${toll} a day while it is open.`));}).join('')}</ul>`:'<p class="muted">You have no joint venture yet.</p>'}</section>`;
   const how=`<section class="section"><h3 class="lbl-h">How joint ventures work</h3><ul class="dpt-how">${JV_RULES.kinds.map(q=>`<li><b>${esc(JV_K[q][0])}.</b> ${esc(cap1(jvGives(q)))}.</li>`).join('')}${JV_RULES.line.kinds.map(q=>`<li><b>${esc(JV_LINE_K[q][0])}.</b> ${JV_RULES.line.min} to ${JV_RULES.line.max} nations, a station in each: ${esc(jvGives(q,1,4))} (with four stations).</li>`).join('')}</ul>
-    <p class="hint">Both nations pay the same half. A player has ${JV_RULES.answer/DAY} days to accept; a computer nation answers at once, by its affinity with you (it needs ${JV_RULES.npcMin}). A venture closes while the two are at war and opens again at peace, and gives nothing while a hex on its route (for a sea tunnel, the land at either end) has changed hands. Either side may end one with ${JV_RULES.notice/DAY} days’ notice, at a cost of ${JV_RULES.leaveGw} goodwill. A nation takes part in at most ${JV_RULES.max}.</p>
+    <p class="hint">Both nations pay the same half. A player has ${JV_RULES.answer/DAY} days to accept; a computer nation answers at once, by its affinity with you (it needs ${JV_RULES.npcMin}). A venture closes while the two are at war and opens again at peace, and gives nothing while a hex on its route (for a sea tunnel, the land at either end) has changed hands. Either side may end one with ${JV_RULES.notice/DAY} days’ notice, at a cost of ${JV_RULES.leaveGw} goodwill. A nation takes part in at most ${JV_RULES.max}, and in ${JV_RULES.airMax} joint air routes beside them, which start from the Air routes page.</p>
     <p class="hint">A regional line joins ${JV_RULES.line.min} to ${JV_RULES.line.max} nations; every member pays one half and has ${JV_RULES.answerWide/DAY} days to accept, and it counts as one of each member’s ${JV_RULES.max}. A road or railway may cross up to ${JV_RULES.way} other player nations by right of way, if they agree: they pay nothing and earn a toll a day. After ${JV_RULES.lv.age[2]/DAY} days open, any member may propose the next level (and after ${JV_RULES.lv.age[3]/DAY} more at level II, the last): every member pays ${JV_RULES.lv.cost[2]} times its half (then ${JV_RULES.lv.cost[3]} times) and it gives ${JV_RULES.lv.fx[2]} times as much (then twice). It stays open while it is built.</p></section>`;
   return `${msg}${offers}${mine}${jvFormHTML(T,now,busy)}${how}`;
 }
@@ -590,6 +597,7 @@ function jvIncoming(now){now=now||Date.now();const me=myId();return jvList(me).f
 /* the form: a pair's partner (a neighbour, a nation across the water, or since 17 Dec 2026 one across another nation's
    land) and kind, or a regional line's stations in order, this nation first */
 function jvFormHTML(T,now,busy){
+  if(JV.k==='air')JV.k='road';
   const me=myId(),i=T.byId[me],line=JV.k==='lroad'||JV.k==='lrail',nbs=jvPartners(T),bord=new Set(jvNeighbours(T).map(x=>x.id)),acr=jvAcross(T);
   const to=!line&&nbs.some(x=>x.id===JV.to)?JV.to:'',k=jvKindFor(T,to),sea=id=>{const j=T.byId[id];return i!==undefined&&j!==undefined&&jvSeaReach(T,i).has(j);};
   const off=q=>!!to&&!bord.has(to)&&(q==='bridge'||(q==='tunnel'?!sea(to):!acr.has(to)));
@@ -610,7 +618,8 @@ function jvFormHTML(T,now,busy){
     if(!why&&to&&findNation(to)&&(!findNation(to).npc||wide))note=wide?`${esc(nameOf(to))}, and every nation the road crosses, have ${JV_RULES.answerWide/DAY} days to agree. Your half is held until then, and comes back if any of them declines.`:`${esc(nameOf(to))} has ${JV_RULES.answer/DAY} days to accept. Your half is held until then, and comes back if they decline.`;
     pick=`<label class="field"><span class="cz-flab">With a neighbour</span><select class="input" id="jv-to"><option value="">Choose a neighbour, by land or across the water…</option>${nbs.map(x=>`<option value="${esc(x.id)}"${x.id===to?' selected':''}>${esc(x.n.name)}${x.npc?' (computer)':''}${bord.has(x.id)?'':acr.has(x.id)?' · across '+esc(acr.get(x.id).n.name):' · across the water'}</option>`).join('')}</select></label>
     ${nbs.length?'':`<p class="hint">No nation at peace with you shares a border with you, or lies within ${i!==undefined?jvTunnelReach(T,i):JV_RULES.tunnel} hexes across the water, yet.</p>`}`;}
-  const kinds=[...JV_RULES.kinds,...JV_RULES.line.kinds.map(q=>'l'+q)],cur=line?JV.k:k;
+  /* a joint air route is proposed on the Air routes page, where its two Airports are chosen */
+  const kinds=[...JV_RULES.kinds.filter(q=>q!=='air'),...JV_RULES.line.kinds.map(q=>'l'+q)],cur=line?JV.k:k;
   return `<section class="section dpt-new"><h2 class="h2">Propose a joint venture</h2><div class="dpt-form">
     <fieldset class="dpt-kinds"><legend class="cz-flab">What to build</legend>${kinds.map(q=>{const ln=q[0]==='l',b=ln?q.slice(1):q,dis=!ln&&!line&&off(q);
       return `<label class="dpt-kind${q===cur?' on':''}"><input type="radio" name="jv-k" value="${q}"${q===cur?' checked':''}${dis?' disabled':''}><b>${esc(ln?JV_LINE_K[b][0]:JV_K[b][0])}</b><span class="hint">${ln?`${cap1(numWord(JV_RULES.line.min))} to ${numWord(JV_RULES.line.max)} nations, a station in each, from one to the next. Each member pays <span class="jv-cost">${jvCostHTML(b)}</span>. Built in ${JV_RULES.hours[b]} hours a leg. Gives every station city +${Math.round(JV_RULES.fx[b].city*100)}% output and ${Math.round(JV_RULES.line.stop*100)}% more for each station beyond two, and deals between any two members flow ${Math.round(JV_RULES.fx[b].flow*100)}% more.${b==='rail'?' Needs a completed Railway Station in every station city.':''}`
@@ -623,7 +632,7 @@ function jvFormHTML(T,now,busy){
    its toll bar; dashed while it is built, red while it is closed or cut */
 MAP_LAYERS.push({stage:'over',kinds:['main','visit'],draw:M=>{
   if(!JV.docs.size||!mapOpt('mp-networks',true))return;const {g,T,s}=M,now=Date.now();
-  for(const V of JV.docs.values()){let st;try{st=jvState(V,T,now);}catch(e){continue;}if(!['building','open','paused','cut'].includes(st))continue;
+  for(const V of JV.docs.values()){if(V.k==='air')continue;let st;try{st=jvState(V,T,now);}catch(e){continue;}if(!['building','open','paused','cut'].includes(st))continue;
     const P=V.path,col=st==='open'?M.col.ink:st==='building'?M.col.stamp:M.col.down,dash=st==='open'?[]:[4/s,3/s];
     if(V.k==='bridge'){const x0=MAP.cx[P[0]],y0=MAP.cy[P[0]],x1=MAP.cx[P[1]],y1=MAP.cy[P[1]],L=Math.hypot(x1-x0,y1-y0)*0.6,W=1.5;
       g.save();g.translate((x0+x1)/2,(y0+y1)/2);g.rotate(Math.atan2(y1-y0,x1-x0));
@@ -677,7 +686,7 @@ DISPATCH_SOURCES.push(ctx=>{
   if(!ctx||(ctx.reg&&ctx.reg!==REG.id)||!JV.docs.size)return [];const out=[];
   for(const V of JV.docs.values()){if(!V.d||V.d<ctx.from||V.d>=ctx.to||!(V.st==='active'||V.st==='ending')||jvVoid(V)||jvIsLine(V))continue;
     const A=nameOf(V.a),B=nameOf(V.b),nm=jvName(V,V.d);
-    out.push({t:V.d,sec:'business',h:`${A} and ${B} open ${nm}`,b:V.k==='tunnel'?`The first train came out of the dark on the far shore to applause from both sides. Each side’s engineers say they dug the longer half.`:V.k==='bridge'?`The first carts paid their tolls at dawn. Both treasuries say the money will go on roads; both say the other side’s carts are slower.`:`Ribbons were cut at both ends, then again at the border, where a seal now marks the spot. ${V.k==='rail'?'The first train was late, in both directions.':'The first traveller asked for directions.'}`,who:[V.a,V.b],w:5,k:'jv:'+V.id});}
+    out.push({t:V.d,sec:'business',h:`${A} and ${B} open ${nm}`,b:V.k==='air'?`The first flight landed four minutes early, and the pilot has been asked not to raise expectations. Both sides sent a band to the runway.`:V.k==='tunnel'?`The first train came out of the dark on the far shore to applause from both sides. Each side’s engineers say they dug the longer half.`:V.k==='bridge'?`The first carts paid their tolls at dawn. Both treasuries say the money will go on roads; both say the other side’s carts are slower.`:`Ribbons were cut at both ends, then again at the border, where a seal now marks the spot. ${V.k==='rail'?'The first train was late, in both directions.':'The first traveller asked for directions.'}`,who:[V.a,V.b],w:5,k:'jv:'+V.id});}
   return out;
 });
 
@@ -724,7 +733,7 @@ achDef('dip','dip-jvway','b','Toll Keeper','Grant right of way to a road or rail
 HELP_EXT.push({k:'ventures',t:'Joint ventures',body:()=>`<p>A joint venture is something two neighbouring nations build together on their border, or under the sea between them, each paying the same half. On the Diplomacy page’s <b>Ventures</b> tab, choose a nation you share a border with (or, for a sea tunnel, one whose shore lies within ${JV_RULES.tunnel} hexes of water of yours) and what to build; the game finds the route.</p>
   <ul>${JV_RULES.kinds.map(k=>`<li><b>${esc(JV_K[k][0])}</b>: each side pays ${RES.filter(r=>JV_RULES.cost[k][r]).map(r=>fmt0(JV_RULES.cost[k][r])+' '+resName(r)).join(', ')}; built in ${JV_RULES.hours[k]} hours; ${esc(jvGives(k))}.</li>`).join('')}</ul>
   <p>Your half leaves your stockpile when you propose. Another player has ${JV_RULES.answer/DAY} days to accept and pay theirs; if they decline, or do not answer, yours comes back. A computer nation answers at once, by its affinity with you (it needs ${JV_RULES.npcMin}).</p>
-  <p>A venture closes while the two nations are at war and opens again at peace. It gives nothing while a hex on its route, or a city at either end, belongs to someone else. Either side may end it with ${JV_RULES.notice/DAY} days’ notice, which costs ${JV_RULES.leaveGw} goodwill with the other; neither half comes back. A nation takes part in at most ${JV_RULES.max} at once, and builds one of each kind with the same neighbour.</p>
+  <p>A venture closes while the two nations are at war and opens again at peace. It gives nothing while a hex on its route, or a city at either end, belongs to someone else. Either side may end it with ${JV_RULES.notice/DAY} days’ notice, which costs ${JV_RULES.leaveGw} goodwill with the other; neither half comes back. A nation takes part in at most ${JV_RULES.max} at once, and in ${JV_RULES.airMax} joint air routes beside them, and builds one of each kind with the same neighbour. A joint air route needs an Airport at each end, not a border, and starts from the <b>Air routes</b> page.</p>
   <p><b>Regional lines.</b> A regional road or railway joins ${JV_RULES.line.min} to ${JV_RULES.line.max} nations, a station city in each, from one to the next (each leg at most ${JV_RULES.path} hexes). Every member pays one half and has ${JV_RULES.answerWide/DAY} days to accept; it is built once all have, in the kind’s hours for each leg. Every station city gains the kind’s share and ${Math.round(JV_RULES.line.stop*100)}% more for each station beyond two, and deals between any two members flow more. It counts as one of each member’s ${JV_RULES.max}, and closes while any two members are at war. A station at either end may leave with ${JV_RULES.notice/DAY} days’ notice and the rest goes on; one in the middle can only end the whole line.</p>
   <p><b>Right of way.</b> A road or railway may cross the land of up to ${JV_RULES.way} other player nations, if each agrees. A nation crossed pays nothing and earns ${esc(jvTollText('road',1))} a day for a road, or ${esc(jvTollText('rail',1))} for a railway, while it is open. It may withdraw with ${JV_RULES.notice/DAY} days’ notice; the venture is then cut until a member builds it round. Computer nations are never crossed.</p>
   <p><b>Levels.</b> After ${JV_RULES.lv.age[2]/DAY} days open, any member may propose level II (${esc(list(JV_RULES.kinds.map(k=>JV_LV_K[k][1].toLowerCase())))}), and after ${JV_RULES.lv.age[3]/DAY} days at level II, level III. Every member pays ${JV_RULES.lv.cost[2]} times its half for level II and ${JV_RULES.lv.cost[3]} times for level III (a sea tunnel ${JV_RULES.lv.add.tunnel[2].food} and ${JV_RULES.lv.add.tunnel[3].food} food as well), within ${JV_RULES.answerWide/DAY} days, and it takes ${JV_RULES.lv.hours[2]} and ${JV_RULES.lv.hours[3]} times the hours to build. It stays open meanwhile, and then gives ${JV_RULES.lv.fx[2]} and ${JV_RULES.lv.fx[3]} times as much, tolls for a right of way too.</p>`});

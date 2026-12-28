@@ -638,11 +638,22 @@ const TY={docs:new Map(),rev:0,reg:'',unsub:null,ready:false,err:'',busy:'',msg:
 /* joint ventures between two neighbours: the server's rules (functions/venture-rules.js; test/ventures.test.mjs checks that
    they match), and the region's ventures as the server keeps them (ventures/, functions/ventures.js), kept up to date by
    jvConnect ("joint ventures", near the end). rev counts snapshots, so the cities and the economy look again */
-const JV_RULES={kinds:['road','rail','bridge','tunnel'],cost:{road:{iron:120,goods:20,food:250},rail:{goods:50,iron:80,timber:400},bridge:{timber:120,iron:60},tunnel:{iron:380,goods:250,oil:120,timber:200}},
-  hours:{road:6,rail:12,bridge:4,tunnel:48},max:5,answer:2*86400000,notice:3*86400000,keep:60*86400000,old:86400000,npcMin:45,leaveGw:10,path:16,tunnel:10,bore:2,
-  fx:{road:{city:0.04,flow:0.05},rail:{city:0.08,flow:0.05},bridge:{toll:{goods:8,timber:4}},tunnel:{city:0.12,flow:0.08,toll:{goods:20,iron:8}}},
+const JV_RULES={kinds:['road','rail','bridge','tunnel','air'],cost:{road:{iron:120,goods:20,food:250},rail:{goods:50,iron:80,timber:400},bridge:{timber:120,iron:60},tunnel:{iron:380,goods:250,oil:120,timber:200},air:{goods:200,iron:120,oil:100}},
+  hours:{road:6,rail:12,bridge:4,tunnel:48,air:12},max:5,airMax:3,answer:2*86400000,notice:3*86400000,keep:60*86400000,old:86400000,npcMin:45,leaveGw:10,path:16,tunnel:10,bore:2,
+  fx:{road:{city:0.04,flow:0.05},rail:{city:0.08,flow:0.05},bridge:{toll:{goods:8,timber:4}},tunnel:{city:0.12,flow:0.08,toll:{goods:20,iron:8}},air:{city:0.06,flow:0.05}},
   /* wider ventures (17 Dec 2026, docs/region-ventures.md part 2): levels, regional lines and right of way */
   lv:{max:3,age:{2:7*86400000,3:14*86400000},cost:{2:1.5,3:2.5},add:{tunnel:{2:{food:700},3:{food:1500}}},hours:{2:2,3:3},fx:{1:1,2:1.5,3:2}},line:{min:3,max:6,kinds:['road','rail'],stop:0.01},way:2,wayToll:{road:{goods:5},rail:{goods:8,iron:3}},answerWide:3*86400000,call:{days:7,note:140,kinds:['road','rail','bridge','tunnel','lroad','lrail'],dirs:['','n','e','s','w'],answers:40,built:86400000}};
+/* air routes (28 December 2026, docs/air-routes.md; the game's own, 2026-12-28-air-routes.js). An Airport's reach is
+   range[tier] hexes and step[tier] more for each upgrade block, eng more as an Engineering Base; from tier III on, the
+   whole region. gates: the routes that may start from it at each tier, max: the routes one nation may keep. fee: opening
+   one. own: a share more output in the city at each end of a route of one's own. A flight burns oil[0] a day and one more
+   for every oil[1] hexes; half is what an Engineering Base's flights burn of it. pax: a passenger route's goods a day,
+   pax[0] and one more for every pax[1] of the other nation's Tourism; host is the share of that the nation flown to
+   earns, term what a Passenger Terminal makes of it, gw the goodwill. cargo: what a Freight Terminal adds to a deal sent
+   by air. The owner picked what each does (parts 1 and 2 of the list); the numbers are mine: tune them freely. */
+const AIR_RULES={gates:[0,1,2,3],max:12,range:[0,40,90],step:[0,5,10],eng:25,fee:{goods:40},own:0.05,oil:[0.5,60],half:0.5,pax:[1,20],host:0.5,term:1.5,gw:5,cargo:0.05};
+/* what the region's Airports and their routes came to, kept for the minute (airPorts) */
+const AIR={memo:new WeakMap()};
 const JV={calls:new Map(),call:false,docs:new Map(),rev:0,reg:'',unsub:null,ready:false,err:'',busy:'',msg:'',to:'',k:'road',st:[],end:'',ask:{},tries:{},tick:''};
 /* the region's network of ventures (17 December 2026, docs/region-ventures.md), the game's own: a city linked to its
    capital gains abroad mood for each foreign capital its nation reaches through open ventures, up to abroad; deals with a

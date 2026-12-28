@@ -2,7 +2,7 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { Timestamp, FieldValue } from 'firebase-admin/firestore';
 import { eligibility, refuse, nationJSON } from './eligibility.js';
 import { NPC, npcAffinity } from './alliances.js';
-import { JV_KINDS, JV_HOURS, JV_MAX, JV_ANSWER, JV_NOTICE, JV_KEEP, JV_OLD, JV_NPC_MIN, JV_ID, JV_DOC, jvLive, jvWaiting, jvHolds, jvVoid, jvRoute, jvBores, JV_BORE,
+import { JV_KINDS, JV_HOURS, JV_ANSWER, JV_NOTICE, JV_KEEP, JV_OLD, JV_NPC_MIN, JV_ID, JV_DOC, jvLive, jvWaiting, jvHolds, jvVoid, jvRoute, jvBores, JV_BORE, jvMaxOf, jvAirport,
   JV_LV_MAX, JV_LV_AGE, JV_LINE, JV_WAY, JV_ANSWER_WIDE, jvMembers, jvIsLine, jvLevel, jvLevelSince, jvUpWaiting, jvBuildHours, jvNowLine, jvHoldsFor, jvWays,
   jvComplete, jvLineRoute, jvLeave, JV_CALL, jvCallOpen } from './venture-rules.js';
 import { rcSilence, RC_KEEP } from './regionchat.js';
@@ -26,16 +26,18 @@ const paid = n => Array.isArray(n && n.jvp) ? n.jvp.filter(x => x && typeof x ==
 const num = v => Number(v) || 0;
 /* at war: a war declared later than any peace either side made (the record keeps both, for players and computer nations) */
 const atWar = (rec, id) => { const w = Number(rec?.wars?.[id]?.t) || 0, p = Number(rec?.peace?.[id]) || 0; return w > 0 && w > p; };
-export const JV_WORD = { road: 'border road', rail: 'border railway', bridge: 'toll bridge', tunnel: 'sea tunnel' };
+export const JV_WORD = { road: 'border road', rail: 'border railway', bridge: 'toll bridge', tunnel: 'sea tunnel', air: 'joint air route' };
 
 /* every venture a nation is party to, read in the transaction */
 async function partyTo(tx, db, id) {
   const qs = await tx.get(db.collection('ventures').where('p', 'array-contains', id));
   return qs.docs.map(s => ({ id: s.id, V: s.data() }));
 }
-function full(list, recs, now, skip, whose, id) {
-  const n = list.filter(x => x.id !== skip && (id ? jvHoldsFor(x.V, id, now) : jvHolds(x.V, now)) && !jvVoid(x.V, recs)).length;
-  if (n >= JV_MAX) refuse(whose ? 'jv_max_them' : 'jv_max', whose ? `${whose} already takes part in ${JV_MAX} joint ventures, the most a nation may.` : `You already take part in ${JV_MAX} joint ventures, the most a nation may. End one, or withdraw an offer, first.`);
+/* a joint air route counts against a limit of its own (jvMaxOf), beside the others' */
+function full(list, recs, now, skip, whose, id, k) {
+  const air = k === 'air', max = jvMaxOf(k), what = air ? 'joint air routes' : 'joint ventures';
+  const n = list.filter(x => x.id !== skip && (x.V.k === 'air') === air && (id ? jvHoldsFor(x.V, id, now) : jvHolds(x.V, now)) && !jvVoid(x.V, recs)).length;
+  if (n >= max) refuse(whose ? 'jv_max_them' : 'jv_max', whose ? `${whose} already takes part in ${max} ${what}, the most a nation may.` : `You already take part in ${max} ${what}, the most a nation may. End one, or withdraw an offer, first.`);
 }
 async function loadVenture(tx, db, d) {
   const vid = typeof d.vid === 'string' && JV_DOC.test(d.vid) ? d.vid : '';
@@ -103,10 +105,15 @@ async function jvOffer(db, who, d) {
       if (recs[m[1]] && jvBores(recs[m[1]], now)) path = later;
       else refuse('jv_bad', 'That sea tunnel runs under more water than a joint venture may without a Tunnelling Works.');
     }
+    /* an air route joins a finished Airport of each (a computer nation's capital always has one) */
+    if (k === 'air') {
+      if (!jvAirport(e.n, c.ca, now)) refuse('jv_air', 'A joint air route starts at a finished Airport of yours, and your saved nation has none in that city.');
+      if (recs[m[1]] && !jvAirport(recs[m[1]], c.cb, now)) refuse('jv_air', `${label(recs, m[1])} has no finished Airport in that city.`);
+    }
     const war = warOf(m, cr, recs);
     if (war) refuse('jv_war', war.includes(who.uid) ? 'You are at war with that nation. Make peace first.' : `${label(recs, war[0])} and ${label(recs, war[1])} are at war. A joint venture needs them at peace.`);
     const lists = await Promise.all([who.uid, ...players].map(x => partyTo(tx, db, x)));
-    [who.uid, ...players].forEach((x, i) => full(lists[i], recs, now, vid, x === who.uid ? '' : nameOf(recs[x]), x));
+    [who.uid, ...players].forEach((x, i) => full(lists[i], recs, now, vid, x === who.uid ? '' : nameOf(recs[x]), x, k));
     const to = m[1];
     if (!line && lists[0].some(x => !jvIsLine(x.V) && x.V.k === k && Array.isArray(x.V.p) && x.V.p.includes(to) && jvHolds(x.V, now) && !jvVoid(x.V, recs)))
       refuse('jv_exists', `You already have a ${JV_WORD[k]} with that nation, built or offered.`);
@@ -151,7 +158,7 @@ async function jvAnswer(db, who, d) {
     }
     const war = warOf(m, cr, recs);
     if (war) refuse('jv_war', war.includes(who.uid) ? 'You are at war with a nation of that venture. Make peace first.' : `${label(recs, war[0])} and ${label(recs, war[1])} are at war. A joint venture needs them at peace.`);
-    full(await partyTo(tx, db, who.uid), recs, now, vid, '', who.uid);
+    full(await partyTo(tx, db, who.uid), recs, now, vid, '', who.uid, V.k);
     const f = { ...(V.f || {}), ...(founded(e.n) ? { [who.uid]: founded(e.n) } : {}) }, nok = [...ok, who.uid];
     if (jvComplete({ ...V, ok: nok })) {
       const dd = now + jvBuildHours(V.k, m.length - 1, 1) * 3600000;

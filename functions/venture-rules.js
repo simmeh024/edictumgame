@@ -19,14 +19,20 @@
    document id), w:'b', k, t}. Each side's game, not the server, works out what a venture gives: only while the route's
    hexes still belong to the two nations, neither is at war with the other, and it is built. */
 const DAY = 86400000;
-export const JV_KINDS = ['road', 'rail', 'bridge', 'tunnel'];
+/* since 28 December 2026 also a joint air route (docs/air-routes.md): it joins a city of each with a finished Airport, however
+   far apart (path: the two), so the two need share no border. The server checks the Airports (jvAirport); how far they
+   reach is a matter of the map, which each game checks. */
+export const JV_KINDS = ['road', 'rail', 'bridge', 'tunnel', 'air'];
 /* what each side pays for its half (the owner's numbers, 16 Nov 2026; the sea tunnel, 29 Nov 2026, dearer than any a nation
    bores alone) */
-export const JV_COST = { road: { iron: 120, goods: 20, food: 250 }, rail: { goods: 50, iron: 80, timber: 400 }, bridge: { timber: 120, iron: 60 }, tunnel: { iron: 380, goods: 250, oil: 120, timber: 200 } };
+export const JV_COST = { road: { iron: 120, goods: 20, food: 250 }, rail: { goods: 50, iron: 80, timber: 400 }, bridge: { timber: 120, iron: 60 }, tunnel: { iron: 380, goods: 250, oil: 120, timber: 200 }, air: { goods: 200, iron: 120, oil: 100 } };
 /* hours to build, once accepted */
-export const JV_HOURS = { road: 6, rail: 12, bridge: 4, tunnel: 48 };
+export const JV_HOURS = { road: 6, rail: 12, bridge: 4, tunnel: 48, air: 12 };
 /* the most a nation takes part in at once: offered by or to it, being built, open, or under notice */
 export const JV_MAX = 5;
+/* joint air routes have a limit of their own, beside those five */
+export const JV_AIR_MAX = 3;
+export const jvMaxOf = k => k === 'air' ? JV_AIR_MAX : JV_MAX;
 /* an offer waits two days for an answer; ending one takes notice; a finished one is kept two months */
 export const JV_ANSWER = 2 * DAY, JV_NOTICE = 3 * DAY, JV_KEEP = 60 * DAY;
 /* a half packed in the record must be filed within a day, or it comes back */
@@ -43,9 +49,13 @@ export const JV_BORE = 2;
 export function jvBores(rec, now = Date.now()) {
   return !!rec && Array.isArray(rec.cities) && rec.cities.some(c => c && Array.isArray(c.b) && c.b.some(b => b && b.k === 'tunnelwk' && typeof b.d === 'number' && b.d <= now));
 }
+/* a finished Airport in the city on this hex, in a nation's saved record */
+export function jvAirport(rec, cell, now = Date.now()) {
+  return !!rec && Array.isArray(rec.cities) && rec.cities.some(c => c && c.c === cell && Array.isArray(c.b) && c.b.some(b => b && b.k === 'airport' && typeof b.d === 'number' && b.d <= now));
+}
 /* what each gives both sides while it is open: a share more output in the city at each end, deals between the two flowing
    a share more, and a bridge's or a sea tunnel's tolls a day */
-export const JV_FX = { road: { city: 0.04, flow: 0.05 }, rail: { city: 0.08, flow: 0.05 }, bridge: { toll: { goods: 8, timber: 4 } }, tunnel: { city: 0.12, flow: 0.08, toll: { goods: 20, iron: 8 } } };
+export const JV_FX = { road: { city: 0.04, flow: 0.05 }, rail: { city: 0.08, flow: 0.05 }, bridge: { toll: { goods: 8, timber: 4 } }, tunnel: { city: 0.12, flow: 0.08, toll: { goods: 20, iron: 8 } }, air: { city: 0.06, flow: 0.05 } };
 /* a venture's id in the proposer's record (jvp), and its document's id (ventures/{uid}_{id}) */
 export const JV_ID = /^[a-z0-9]{6,16}$/;
 export const JV_DOC = /^[\w-]{1,128}_[a-z0-9]{6,16}$/;
@@ -65,14 +75,14 @@ export function jvVoid(V, recs) {
   }
   return false;
 }
-/* a proposal's route as the record holds it: [ca, ..., cb] of whole hex numbers, two for a bridge, 3 to JV_TUNNEL + 2 for a
+/* a proposal's route as the record holds it: [ca, ..., cb] of whole hex numbers, two for a bridge or an air route, 3 to JV_TUNNEL + 2 for a
    sea tunnel (JV_TUNNEL + 2 + more: JV_BORE with a Tunnelling Works), 2 to JV_PATH + 1 for a road or railway, no hex twice;
    null when malformed */
 export function jvRoute(k, ca, cb, path, more = 0) {
   const cell = v => Number.isInteger(v) && v >= 0 && v < 1e7;
   if (!JV_KINDS.includes(k) || !cell(ca) || !cell(cb) || ca === cb || !Array.isArray(path) || !path.every(cell)) return null;
   if (path[0] !== ca || path[path.length - 1] !== cb || new Set(path).size !== path.length) return null;
-  if (k === 'bridge' ? path.length !== 2 : k === 'tunnel' ? path.length < 3 || path.length > JV_TUNNEL + 2 + Math.max(0, Math.min(JV_BORE, more | 0)) : path.length < 2 || path.length > JV_PATH + 1) return null;
+  if (k === 'bridge' || k === 'air' ? path.length !== 2 : k === 'tunnel' ? path.length < 3 || path.length > JV_TUNNEL + 2 + Math.max(0, Math.min(JV_BORE, more | 0)) : path.length < 2 || path.length > JV_PATH + 1) return null;
   return path.slice();
 }
 

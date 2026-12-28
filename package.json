@@ -233,6 +233,7 @@
     "test:release-hold": "python3 build.py && node test/release-hold.mjs",
     "test:deep-sea": "python3 build.py && node test/deep-sea-page.mjs",
     "test:harbour-tier3-page": "python3 build.py && node test/harbour-tier3-page.mjs",
+    "test:air-routes-page": "python3 build.py && node test/air-routes-page.mjs",
     "test:map-room-tiers-page": "python3 build.py && node test/map-room-tiers-page.mjs",
     "test:fish-spots": "python3 build.py && node test/fish-spots-page.mjs",
     "test:currency-showcase": "python3 build.py && node test/currency-showcase-page.mjs",
