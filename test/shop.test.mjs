@@ -444,10 +444,10 @@ test('capacity across the start of a membership: nothing from before it, ten aft
   assert.equal(ids(v), 10);
 });
 
-test('loading, saving and the stale-device paths keep up to ten waiting edicts; every queue cut uses EDICT_KEEP', () => {
+test('loading, saving and the stale-device paths keep up to ten waiting edicts; every cut of a loaded desk uses DESK_KEEP, which counts story letters too', () => {
   for (const f of ['function normalizeGeo(', 'function normalizeWorld(', 'function normalizeBase(']) {
     const i = src.indexOf(f), body = src.slice(i, src.indexOf('\n}\n', i));
-    assert.ok(/inbox[^;]*slice\(0,EDICT_KEEP\)/.test(body), f + ' keeps ten');
+    assert.ok(/inbox[^;]*slice\(0,DESK_KEEP\)/.test(body), f + ' keeps the whole desk');
   }
   assert.ok(!/(>=|<|slice\(0,)CAP\b|const CAP\b|\$\{CAP\}/.test(src), 'no use of the old constant is left');
   const cv = src.slice(src.indexOf('let placed=n.inbox.some(x=>x.id===op.is);'), src.indexOf('const tt=ISSUE_BY_ID[op.is].t;'));
