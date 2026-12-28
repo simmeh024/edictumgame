@@ -149,8 +149,9 @@ function shopPieces(p){const P=shopCatP(p);return P&&Array.isArray(P.grants)?P.g
 function shopSortCards(cs){const k=SHOP.sort,i=new Map(cs.map((c,j)=>[c,j])),by=k==='new'?c=>-shopAdded(c.p):k==='price'?c=>shopAmt(c.price||c.p)||Infinity:k==='pieces'?c=>-shopPieces(c.p):null;
   return by?[...cs].sort((a,b)=>by(a)-by(b)||i.get(a)-i.get(b)):cs;}
 /* what is sold and what is owned, in the Bureau's order: the packs whose days are counted first (sec limited), then the
-   others, the newest of them first; until: when the sale of it ends */
-const SHOP_ORDER=['founder','signpack','valpack','winterpack','bfpack','glasspack','banqpack','floatpack','medpack','retropack','sagapack','sparpack','beastpack','sailpack','afripack','mayapack','idpack','orpack','tulippack','cartopack','cbpack','embpack'];
+   others, the newest of them first; until: when the sale of it ends. The Signature Set stands before all: its card is as wide
+   as the Shop, and after another it would leave that one alone on its row */
+const SHOP_ORDER=['signpack','founder','valpack','winterpack','bfpack','glasspack','banqpack','floatpack','medpack','retropack','sagapack','sparpack','beastpack','sailpack','afripack','mayapack','idpack','orpack','tulippack','cartopack','cbpack','embpack'];
 function shopCards(n,t){
   const out=[];
   for(const p of [...SHOP_ORDER,...SHOP_PRODUCTS.filter(q=>SHOP_IDS[q]&&!SHOP_ORDER.includes(q)&&!shopClub(q))]){

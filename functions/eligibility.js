@@ -16,7 +16,8 @@ export const regionMessage = control => !control.exists || control.get('mode') =
 // has no sign-in of its own, yet it belongs to a holder of the role, who is registered, as every holder must be.
 export const registered = user => user.customClaims?.frr === 1 || !!user.customClaims?.dc || user.providerData.some(p => p.providerId !== 'password' || user.emailVerified);
 export const nationJSON = snap => { try { return snap.exists ? JSON.parse(nationText(snap)) : {}; } catch { return {}; } };
-export function refuse(code, message) { throw new HttpsError('failed-precondition', message, { code }); }
+/* more: what the page needs to put it right, such as the nation a war was refused for (d) */
+export function refuse(code, message, more = {}) { throw new HttpsError('failed-precondition', message, { ...more, code }); }
 /* The sign-ins an account is known by, as one-way hashes (banIds/<hash> {u, t}): a ban notes them (functions/admin.js),
    so the same Google account, verified email address or Discord account cannot come back as a new player by closing
    the account and signing in again. Only what the player cannot set for someone else: a provider's own id, a

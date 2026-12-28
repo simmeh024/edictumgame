@@ -93,6 +93,9 @@ const W = await visitor('charter', { vp: { width: 1280, height: 900 } });
 await W.goto(BASE + '/'); await W.waitForSelector('#found-btn');
 check('the visit and the sample edict are counted', await until(async () => (await events(W)).some(e => e[0] === 'homepage_view')));
 await W.click('#hm-try [data-act="hm-try"][data-o="0"]');
+/* a visitor who looks first: the game has connected before the first click that starts the region's feeds (28 Dec 2026) */
+await until(() => W.evaluate(() => G.S.mode === 'world' && G.S.ownIn === true), 20000); await sleep(1500);
+check('the game has connected and the visitor still only looks', await W.evaluate(() => G.S.mode === 'world' && !G.HMB().hmEngaged() && !G.WR2().WR.unsub));
 await W.fill('#d-name', 'Chartermoor'); await W.selectOption('#d-pretitle', 'Kingdom');
 const wShown = await draft(W);
 await W.click('[data-act="hm-custom"]'); await W.waitForSelector('#found-form');
@@ -100,6 +103,7 @@ check('the charter opens with the name, the type of state and the region kept', 
 check('a kingdom’s drawn leader is a minister', !/President/.test(wShown.leader));
 await W.click('#found-form #found-btn'); await W.waitForSelector('.layout', { timeout: 30000 });
 const wMade = await W.evaluate(() => JSON.stringify(G.S.nation.flag));
+check('the region\u2019s nations and its sieges are both heard, so the capital and the land credits do not wait', await until(() => W.evaluate(() => G.WR2().WR.ready && !G.LAND().landWait()), 15000));
 const ev2 = await events(W), found2 = ev2.find(e => e[0] === 'nation_founded');
 check('founded from the charter under the flag drawn for it, not the old default', wMade === wShown.flag && !/"p":"tri-v","c":\["#0F6E67"/.test(wMade), JSON.stringify({ shown: wShown.flag, made: wMade }));
 check('the statistics tell it from a quick one', ['homepage_view', 'sample_edict_answer', 'customize_click'].every(k => ev2.some(e => e[0] === k)) && found2 && found2[1].quick_found === 0, JSON.stringify(ev2.map(e => e[0])));

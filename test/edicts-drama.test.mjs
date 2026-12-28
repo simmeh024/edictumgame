@@ -198,7 +198,7 @@ test('the game wires it in: answer rolls, a crisis has no veto, loading keeps cr
   assert(/gmbRoll\(n,id,ent,opt0\.g\.p\)/.test(ans)&&/rec\.g=gm\.ok\?1:0/.test(ans),'answer rolls and keeps the outcome');
   assert(/if\(n\.inbox\.some\(x=>x\.id===id&&x\.cr\)\)\{crsHandOver\(id\);return;\}/.test(cut('function dismiss(id){','\n}\n')),'no veto on a crisis');
   for(const f of ['function normalizeGeo(','function normalizeWorld(','function normalizeBase(']){const i=source.indexOf(f),body=source.slice(i,source.indexOf('\n}\n',i));
-    assert(/inbox[^;]*cr!==1\)\.slice\(0,EDICT_KEEP\)\.concat\([^;]*slice\(0,CRS_KEEP\)/.test(body),f);}
+    assert(/inbox[^;]*cr!==1\)\.slice\(0,DESK_KEEP\)\.concat\([^;]*slice\(0,CRS_KEEP\)/.test(body),f);}
   assert(/crsTick\(now,v\)/.test(cut('function tick(){','\n}\n')),'the tick keeps the clock');
   assert(/sfx\('stamp',hit\)/.test(cut('function fxResult(viaVT){','\n}\n')),'the seal sounds at the impact');
   assert(/'crt', 'crz', 'crl', 'crd', 'gmb'/.test(readFileSync(new URL('../src/shim.js',import.meta.url),'utf8')),'the clock is kept in the private half');

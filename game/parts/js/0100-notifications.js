@@ -640,6 +640,18 @@ function landOf(n){const c=cellOf(n&&n.loc);return c>=0?landName(c):'the mainlan
 
 /* goodwill between neighbours: what this nation's choices have done to the relationship */
 const GW_MAX=40;
+/* how many nations' goodwill a record keeps. Forty until 28 December 2026: a region has more nations than that, and every
+   page load threw away what came after the fortieth, the newest ties of the players who know the most nations */
+const GW_KEEP=1000;
+/* land handed over (n.bx), as a record keeps it. Each entry decides who holds a hex and says how many people went with it
+   (pp): until 28 December 2026 every page dropped pp as it read a record, so the giver lost the people and nobody
+   received them; and only the last 400 entries were kept, so a nation's 401st would have undone its first. Over BX_KEEP,
+   what a later hand-over of the same hex replaced goes first */
+const BX_KEEP=2500;
+function bxKept(L){
+  if(L.length>BX_KEEP){const last=new Map();for(const e of L){const p=last.get(e.c);if(!p||e.t>=p.t)last.set(e.c,e);}L=L.filter(e=>last.get(e.c)===e).slice(-BX_KEEP);}
+  return L.map(e=>({c:e.c,t:e.t,to:e.to,fr:e.fr,...(e.wr===1?{wr:1}:e.ci===1?{ci:1}:{}),...(e.pp>0&&e.pp<=1e9?{pp:Math.round(e.pp*1e4)/1e4}:{})}));
+}
 function gwWord(v){return v>=25?'Firm friends':v>=10?'Warm':v>=3?'Cordial':v>-3?'Neutral':v>-10?'Cool':v>-25?'Frosty':'Hostile';}
 function gwOf(n,id){return Math.round(clamp(((n&&n.gw)||{})[id]||0,-GW_MAX,GW_MAX));}
 
@@ -695,13 +707,13 @@ function normalizeGeo(d){
   const n=normalizeBase(d);if(!n)return n;
   const now=Date.now(),num=(v,f)=>typeof v==='number'&&isFinite(v)?v:f,str=(v,m)=>typeof v==='string'?v.slice(0,m):'',idOk=v=>typeof v==='string'&&v.length>0&&v.length<=60;
   const sameMap=d.cv===undefined||d.cv===MAP_VER,cellOk=c=>Number.isInteger(c)&&c>=0&&c<MAP.N;
-  n.inbox=Array.isArray(d.inbox)?d.inbox.filter(x=>x&&ISSUE_BY_ID[x.id]&&x.cr!==1).slice(0,EDICT_KEEP).concat(d.inbox.filter(x=>x&&x.cr===1&&ISSUE_BY_ID[x.id]&&ISSUE_BY_ID[x.id].crs).slice(0,CRS_KEEP)).map(x=>{const o={id:x.id,at:num(x.at,now)};if(x.cr===1)o.cr=1;if(idOk(x.nb)){o.nb=x.nb;o.nbn=str(x.nbn,40);}if(x.read===1)o.read=1;if(x.pin===1)o.pin=1;if(Number.isInteger(x.no)&&x.no>=-1&&x.no<12)o.no=x.no;if(x.ch){o.ch=1;const prior=edictPriorNorm(x.prior);if(prior)o.prior=prior;}if(typeof x.sh==='string'&&x.sh.length<=80)o.sh=x.sh;if(typeof x.pk==='string'&&/^[a-z]{2,4}$/.test(x.pk))o.pk=x.pk;if(typeof x.pn==='string'&&x.pn.length<=40)o.pn=x.pn;if(typeof x.jv==='string'&&x.jv.length>0&&x.jv.length<=160)o.jv=x.jv;if(Number.isInteger(x.pv)&&x.pv>0&&x.pv<1e6)o.pv=x.pv;return o;}):[];
+  n.inbox=Array.isArray(d.inbox)?d.inbox.filter(x=>x&&ISSUE_BY_ID[x.id]&&x.cr!==1).slice(0,DESK_KEEP).concat(d.inbox.filter(x=>x&&x.cr===1&&ISSUE_BY_ID[x.id]&&ISSUE_BY_ID[x.id].crs).slice(0,CRS_KEEP)).map(x=>{const o={id:x.id,at:num(x.at,now)};if(x.cr===1)o.cr=1;if(idOk(x.nb)){o.nb=x.nb;o.nbn=str(x.nbn,40);}if(x.read===1)o.read=1;if(x.pin===1)o.pin=1;if(Number.isInteger(x.no)&&x.no>=-1&&x.no<12)o.no=x.no;if(x.ch){o.ch=1;const prior=edictPriorNorm(x.prior);if(prior)o.prior=prior;}if(typeof x.sh==='string'&&x.sh.length<=80)o.sh=x.sh;if(typeof x.pk==='string'&&/^[a-z]{2,4}$/.test(x.pk))o.pk=x.pk;if(typeof x.pn==='string'&&x.pn.length<=40)o.pn=x.pn;if(typeof x.jv==='string'&&x.jv.length>0&&x.jv.length<=160)o.jv=x.jv;if(Number.isInteger(x.pv)&&x.pv>0&&x.pv<1e6)o.pv=x.pv;return o;}):[];
   n.chain=Array.isArray(d.chain)?d.chain.filter(c=>c&&ISSUE_BY_ID[c.id]).slice(-12).map(c=>{const o={id:c.id,at:num(c.at,now)};if(idOk(c.nb)){o.nb=c.nb;o.nbn=str(c.nbn,40);}if(Number.isInteger(c.pv)&&c.pv>0&&c.pv<1e6)o.pv=c.pv;const prior=edictPriorNorm(c.prior);if(prior)o.prior=prior;return o;}):[];
   const g=d.geo;
   if(g&&typeof g==='object'&&Array.isArray(g.b)&&Array.isArray(g.nb))n.geo={h:clamp(Math.round(num(g.h,0)),0,MAP.N),b:BIOME_KEY.slice(1).map((k,j)=>clamp(Math.round(num(g.b[j],0)),0,MAP.N)),co:clamp(Math.round(num(g.co,0)),0,MAP.N),is:g.is?1:0,nb:g.nb.filter(idOk).slice(0,6)};
-  n.gw={};if(d.gw&&typeof d.gw==='object')for(const k of Object.keys(d.gw).slice(0,40))if(idOk(k))n.gw[k]=clamp(Math.round(num(d.gw[k],0)),-GW_MAX,GW_MAX);
+  n.gw={};if(d.gw&&typeof d.gw==='object')for(const k of Object.keys(d.gw).slice(0,GW_KEEP))if(idOk(k))n.gw[k]=clamp(Math.round(num(d.gw[k],0)),-GW_MAX,GW_MAX);
   n.rec=sameMap&&Array.isArray(d.rec)?d.rec.filter(e=>e&&cellOk(e.c)&&MAP_T0[e.c]===1&&typeof e.t==='number'&&isFinite(e.t)).slice(0,REC_KEEP).map(e=>e.w===1?{c:e.c,t:e.t,w:1}:{c:e.c,t:e.t}):[];
-  n.bx=sameMap&&Array.isArray(d.bx)?d.bx.filter(e=>e&&cellOk(e.c)&&typeof e.t==='number'&&isFinite(e.t)&&idOk(e.to)&&idOk(e.fr)).slice(-400).map(e=>e.wr===1?{c:e.c,t:e.t,to:e.to,fr:e.fr,wr:1}:e.ci===1?{c:e.c,t:e.t,to:e.to,fr:e.fr,ci:1}:{c:e.c,t:e.t,to:e.to,fr:e.fr}):[];
+  n.bx=sameMap&&Array.isArray(d.bx)?bxKept(d.bx.filter(e=>e&&cellOk(e.c)&&typeof e.t==='number'&&isFinite(e.t)&&idOk(e.to)&&idOk(e.fr))):[];
   n.lcb=clamp(Math.round(num(d.lcb,0)),-6,whCreditCap(d));
   n.sent=Array.isArray(d.sent)?d.sent.filter(e=>e&&idOk(e.to)&&ISSUE_BY_ID[e.id]&&typeof e.t==='number'&&isFinite(e.t)).slice(-30).map(e=>({to:e.to,id:e.id,t:e.t})):[];
   n.shDone=Array.isArray(d.shDone)?d.shDone.filter(k=>typeof k==='string'&&k.length<=80).slice(-60):[];

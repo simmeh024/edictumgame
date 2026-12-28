@@ -102,6 +102,14 @@ test('the server\'s wiring: one address on the game\'s own site, no rule for the
   assert.equal([...src.matchAll(/code: 'sp_none'/g)].length, 1, 'one answer for every reason');
 });
 
+test('opened straight by its address, the portal’s page asks for the staff file, which has the portal’s styles', () => {
+  const src = read('game/parts/js/2026-12-27-server-pages.js'), line = src.match(/^shell=\(f=>function\(\)\{if\(S\.view==='admin-srvpages'.*$/m)[0];
+  for (const [staff, isOwner, want] of [[() => ({}), true, ['staff', 'page']], [undefined, true, ['page']], [() => ({}), false, ['game']]]) {
+    const seen = [], ctx = { S: { view: 'admin-srvpages', isOwner }, LZ_API: { staff }, lzMod: n => { seen.push(n); }, spgaView: () => { seen.push('page'); }, shell: () => { seen.push('game'); } };
+    vm.createContext(ctx); vm.runInContext(line + '\nshell();', ctx); assert.deepEqual(seen, want);
+  }
+});
+
 /* the portal's page, drawn with a stand-in for the game */
 function portal(d, far = { at: 1e12, rows: [] }) {
   const A = { d, far, busy: false, err: '', msg: '', work: '', file: null, note: '', use: false, ask: '', see: null }, on = {}, sent = [];
@@ -133,6 +141,7 @@ test('a pack is sent in slices that add up to the file, with its hash', async ()
 });
 test('a version can be looked at, and the furthest nations warn a year ahead', async () => {
   const p = portal(D()); await p.click('spg-see', { v: '1' }); assert.match(p.m.view(), /LOOK page/); assert.match(p.m.view(), /Only you see this/);
+  assert.match(p.m.view(), /<section class="spg-see"/, 'no .adm-card round it: that style reaches into the page looked at');
   const F = r => ({ at: 1e12, rows: [{ id: 'x', name: 'Faria', reg: 'meridian', n: 400, of: 720, need: 100000, day: 20.5, at: 1e12 + 4000 * 864e5, soon: 1e12 + 400 * 864e5, ...r }] });
   assert.doesNotMatch(portal(D(), F()).m.view(), /within twelve months/); assert.match(portal(D(), F({ soon: 1e12 + 300 * 864e5 })).m.view(), /within twelve months/);
   assert.match(portal(D(), F({ n: 720, at: 0, soon: 0 })).m.view(), /has the whole Research Programme/); assert.match(portal(D(), { err: 'No count.' }).m.view(), /No count\./);

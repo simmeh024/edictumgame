@@ -116,7 +116,7 @@ rsSiteWhy=(f=>function(T,i,c){return f.apply(this,arguments)||mkKeeps(c);})(rsSi
 
 /* ── the marks that stay, of every region: read when the World page is opened, shown only once there is one ── */
 function mkAllLoad(){
-  if(!S.db||S.mode!=='world'||MKTM.allBusy||Date.now()-MKTM.allAt<MK_EVERY)return;MKTM.allBusy=true;
+  if(!S.db||S.mode!=='world'||MKTM.allBusy||Date.now()-MKTM.allAt<MK_EVERY)return;MKTM.allBusy=true;setTimeout(()=>{MKTM.allBusy=false;},MK_AGAIN); /* one that never comes back is asked again */
   S.db.doc('regionMarks/_all').get().then(s=>{
     const d=s&&s.exists&&s.data()||{},m=d.m||{};
     MKTM.all=Object.entries(m).filter(([,x])=>x&&typeof x==='object'&&REG_BY_ID[x.r]&&x.st===1).map(([id,x])=>{const v=x.v&&typeof x.v==='object'?x.v:{},w=mkWords(mkText(d,x));return {id,r:x.r,nm:mkStr(x.nm,80),t:+x.t||0,v:{n:Number.isInteger(v.n)?v.n:null,s:mkStr(v.s,20),nm:mkStr(v.nm,60)},w:{n:mkStr(w.n,80),e:mkStr(w.e,120),t:'',no:'',l:w.l&&typeof w.l==='object'?w.l:{}}};});

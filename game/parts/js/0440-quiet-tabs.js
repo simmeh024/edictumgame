@@ -301,6 +301,18 @@ async function connect(){
    listener has brought news from the server in the last OWN_CHECK, the page asks the server for its nation's
    revision alone (src/shim.js, revision) at most every OWN_CHECK and on changing page, and loads a save it missed. */
 const OWN_CHECK=Math.max(1000,Number(window.EDICTUM_OWN_CHECK)||60000);let ownCheckAt=0,regionHeardAt=0,worldHeardAt=0;
+/* Whether the server has given this page the region's nations since t. What is settled once from their records (who hosts
+   the Games, whose sponsor offer was the biggest) waits for that: a visit starts from this browser's older copy of them,
+   or from none, and until 28 December 2026 a lost bid was then settled as won, for good, with its materials or its gold
+   bars gone. ask: read them again when nothing has come for ten seconds, once a minute at most (the listener is not told
+   when the server merely confirms the copy this browser had). */
+const SINCE_WAIT=10e3,SINCE_AGAIN=60e3;let sinceAsk=0;
+function regionSince(t,ask){
+  if(S.mode!=='world'||regionHeardAt>=t)return true;
+  const now=Date.now();
+  if(ask&&typeof landKick==='function'){if(now-sinceAsk>SINCE_AGAIN*3)sinceAsk=now-SINCE_AGAIN+SINCE_WAIT;else if(now-sinceAsk>=SINCE_AGAIN){sinceAsk=now;landKick();}}
+  return false;
+}
 async function ownCheck(){
   if(S.mode!=='world'||!S.db||!S.uid||!S.nation||document.hidden||QUIET.off||ownSyncBusy||remoteBusy||remoteDirty||conflictPending)return;
   const now=Date.now();if(now-ownCheckAt<OWN_CHECK||now-regionHeardAt<OWN_CHECK)return;

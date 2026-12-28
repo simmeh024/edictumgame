@@ -8,7 +8,7 @@ adds prestige, rank, resources or strength.
 | Product | ID | Price | Kind | What it gives |
 |---|---|---|---|---|
 | Founder's Package | `founder` | €9.99 | one payment, sold until 1 February 2027 23:59:59 UTC | Founding Supporter badge, First Edition banner, Engraver's flag frame, First Edition decision stamp, Founder's capital marker, Founder's Gilt (land), passport inscription, a certificate in the museum |
-| Signature Set | `signpack` | €4.99 | one payment, sold from 2 February 2027 00:00 UTC (the day the Founder's Package has gone), permanent, optional (offered once its Paddle price is set) | fourteen pieces in midnight lacquer and gold (§ The Signature Set), the whole Card Pack (`includes`), and two packs the buyer chooses (`choose`); giftable |
+| Signature Set | `signpack` | €4.99 | one payment, sold since 28 December 2026, permanent, optional (offered once its Paddle price is set) | fourteen pieces in midnight lacquer and gold (§ The Signature Set), the whole Card Pack (`includes`), and two packs the buyer chooses (`choose`); giftable |
 | Par Pari Season Pass | `pppass` | €2.49 | one payment for one season (`kind` `season`), sold from five days before the season (`daysBefore`) until it ends; Season I from 23 January 2027; optional | the Club's reward at every rank-up of that season, without a membership (§ The Season Pass); not giftable |
 | Nation Identity Card Pack | `idpack` | €2.49 (€2.99 until 25 December 2026) | one payment | Seven card designs (Diplomatic Ledger, Atlas Edition, Civic Modern, Embassy Vellum, Telegram, and the animated Holographic Seal and Starlit Charter), two letter papers (Embassy Letterhead, Telegram Form), and twenty more pieces since 25 December 2026 (§ The Nation Identity Card Pack grows) |
 | Black Friday Pack | `bfpack` | €1.99 | one payment, sold until 30 November 2026 23:59:59 UTC, optional (offered once its Paddle price is set) | the Midnight Tag shield (arms), the Night Owl as a charge (arms) and as an emblem (flag), the Midnight Sale card, SOLD stamp, Barcode pattern, Price Tag capital marker, Receipt letter paper, the epithet “the Bargain-Hunter” and the Midnight Gold accent (ten pieces, grantsV 5); giftable |
@@ -515,7 +515,8 @@ lamp's fibres, the steel, the data page, the frontier post, the wax) are the laz
 
 ## The Signature Set (31 December 2026)
 
-A set to start with, for when the Founder's Package has gone (owner, 27 December 2026: "make the starter pack feel premium").
+A set to start with (owner, 27 December 2026: "make the starter pack feel premium"). It was made to follow the Founder's
+Package, and is on sale beside it since 28 December (owner: "put it on sale now").
 €4.99 once: fourteen pieces of its own, the Nation Identity Card Pack, and two packs the buyer chooses.
 
 - **The pieces** share one idea, a pen and a signature, in midnight lacquer, gold and ivory: Gold Signet (`bg-signet`), a badge
@@ -539,7 +540,8 @@ A set to start with, for when the Founder's Package has gone (owner, 27 December
 - **No saving is claimed.** Its page says what is in it and what the Card Pack costs on its own. The Card Pack and two €1.99 packs
   in one basket, with the discount for three, cost €4.85, so the set is not cheaper than its parts: its own pieces are what it adds.
 - **Tests**: `test/signature-set.test.mjs`, `test/signature-set.mjs` (browser), and the server's in `test/shop-backend.test.mjs`.
-- **On sale**: `set-paddle.mjs --add-price signpack=…` after the pull request is live; its window opens on 2 February 2027.
+- **On sale**: `set-paddle.mjs --add-price signpack=…` after the pull request is live (done on 28 December 2026). Until 1 February 2027 the Founder's
+  Package is sold beside it: it cannot be chosen with the set, and neither can the set as the Christmas present (`xmasPacks`).
 
 ## The Season Pass (31 December 2026)
 

@@ -116,7 +116,7 @@ function xdPull(){
 const xdOpt=()=>{const n=S.nation,x=n&&n.xd;return x?XD_ISSUES[0].o[x.k-1]:null;};
 function xdPacks(){const c=shopCat();return c?SHOP_PRODUCTS.filter(xdPackOk):[];}
 /* a pack the present covers and the nation does not own yet: the server's own rule (shop-core.js, xmasPacks) */
-function xdPackOk(p){const P=shopCatP(p);return !!P&&P.kind==='once'&&!P.giftOnly&&p!=='founder'&&shopWin(p)&&!shopOwns(p)&&!shopIncl(p);}
+function xdPackOk(p){const P=shopCatP(p);return !!P&&P.kind==='once'&&!P.giftOnly&&!P.choose&&p!=='founder'&&shopWin(p)&&!shopOwns(p)&&!shopIncl(p);}
 /* the present is there to choose: the edict answered, nothing chosen yet, and the server still taking a choice */
 function xdOpenGift(){
   const n=S.nation,d=SHOP.doc,c=shopCat(),g=c&&c.xmasGift,t=xdTest()?xdNow():shopNow();
@@ -151,7 +151,7 @@ function xdGotHTML(){
   const cards=ps.slice(-5).map(xdCard).join('');
   return `${cards?`<div class="xdp-cards" aria-hidden="true">${cards}</div>`:''}<p class="eyebrow">Merry Christmas from the Edictum team</p><h2 class="xdp-big">Choose a free pack from the Shop</h2>
     <p>One pack of your choice, for ${esc(n.name)} to keep.${known?` ${ps.length===1?'One is':cap1(ps.length>10?String(ps.length):shopNumW(ps.length))+' are'} waiting for you, until 7 January.`:' You can choose until 7 January.'}</p>
-    <div class="row xdp-row"><button type="button" class="btn xdp-go" id="xdp-go">Choose my free pack</button></div><p class="xdp-small">Any pack on sale. The Founder’s Package and the Chancery Club are not packs, so they stay in the Shop.</p>`;
+    <div class="row xdp-row"><button type="button" class="btn xdp-go" id="xdp-go">Choose my free pack</button></div><p class="xdp-small">Any pack on sale. The Founder’s Package, the Signature Set and the Chancery Club are not packs, so they stay in the Shop.</p>`;
 }
 function xdOpenBox(){
   const el=document.getElementById('xdp'),n=S.nation;if(!el||el.classList.contains('open')||!n||!n.xd)return;

@@ -30,10 +30,10 @@ function game(opt = {}) {
     const JV_K={road:['Road'],rail:['Railway'],bridge:['Bridge'],tunnel:['Tunnel']},JV_RULES={max:4,kinds:['road','rail','bridge','tunnel']};
     const JV={docs:new Map(),ready:true,to:'',k:'road',msg:''};
     const S={mode:'world',nation:null,result:null};const OBS='';const window={};
-    const DOCS=new Map(),NPC_SET=new Set();let ME='me',RS=null,LINK=1;
+    const DOCS=new Map(),NPC_SET=new Set();let ME='me',RS=null,LINK=1,regionIn=true;
     const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),num0=v=>typeof v==='number'&&isFinite(v)?v:0,cap1=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
     const esc=s=>String(s),fmt0=v=>Math.round(v).toLocaleString('en-US'),fmtAmt=x=>{const v=Math.round(x*10)/10;return Number.isInteger(v)?String(v):v.toFixed(1);};
-    const resName=r=>r,regMs=ms=>ms,fmtDate=t=>'day '+Math.floor(t/DAY);
+    const resName=r=>r,regMs=ms=>ms,regionSince=()=>regionIn,fmtDate=t=>'day '+Math.floor(t/DAY);
     function list(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];}
     ${fn('hash')}${fn('rng')}
     function myId(){return ME;}
@@ -72,7 +72,7 @@ function game(opt = {}) {
       set:(k,v)=>{if(k==='ME')ME=v;if(k==='RS')RS=v;if(k==='LINK')LINK=v;},
       geoAfter:(...a)=>geoAfter(...a),nextEntry:(...a)=>nextEntry(...a),fill:(...a)=>fill(...a),gmbOdds:(...a)=>gmbOdds(...a),resultView:(...a)=>resultView(...a),
       jvTab:(...a)=>jvTab(...a),rbdParts:(...a)=>rbdParts(...a),admeEffects:(...a)=>admeEffects(...a),
-      bfList,jveList,jveIncomes,jveVb,jveChance,jveDay,jveLink,jveAskOf,jveMineOf,jveReply,jvePickNb,jveVenturePick,jveInvitePick,jveTabHTML,
+      region:v=>{regionIn=v;},bfList,jveList,jveIncomes,jveVb,jveChance,jveDay,jveLink,jveAskOf,jveMineOf,jveReply,jvePickNb,jveVenturePick,jveInvitePick,jveTabHTML,
       normalize(d){const n=JSON.parse(JSON.stringify(d));delete n.jve;delete n.jvb;delete n.edi;for(const h of NORM_HOOKS)h(n,d);return n;},
       commit(n,now){const out=[];for(const h of COMMIT_HOOKS)out.push(...h(n,null,now));return out;}};`, ctx);
   return ctx.G;
@@ -276,9 +276,11 @@ test('an offer too old to answer goes back as a no, and an unanswered one lapses
   G.geoAfter(b, G.ISSUE_BY_ID['jve-ask'].o[0], x, late, null);
   assert.equal(b.jve[0].y, 0, 'too late to agree'); assert.equal(b.jve[0].s, undefined); assert.equal(b.sent[0].id, 'jve-no', 'the reply is a no');
   /* a fresh offer nobody answers */
+  /* (not before the region has been heard since: the answer may be in it) */
   const G2 = game(), c = nation('Ourland', ['p2']); G2.DOCS.set('me', c); G2.DOCS.set('p2', nation('Silentland'));
   G2.geoAfter(c, o, { id: is.id, nb: 'p2' }, now, null);
   assert.deepEqual(J(G2.commit(c, now + 4 * DAY)), []);
+  G2.region(false); assert.deepEqual(J(G2.commit(c, now + 5 * DAY + 1)), [], 'its answer may be in the region, not heard since'); G2.region(true);
   assert.match(G2.commit(c, now + 5 * DAY + 1)[0], /never answered/); assert.equal(c.jve[0].y, 0);
   assert.deepEqual(J(G2.commit(c, now + 6 * DAY)), [], 'said once');
 });

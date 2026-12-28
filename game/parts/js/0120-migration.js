@@ -138,7 +138,7 @@ function mapTabs(on){return `<div class="stabs map-tabs" role="tablist" aria-lab
 function normalizeWorld(d){
   const n=normalizeGeo(d);if(!n)return n;
   const now=Date.now(),num=(v,f)=>typeof v==='number'&&isFinite(v)?v:f,siOk=v=>Number.isInteger(v)&&v>=0&&v<SITES.length;
-  const ib=Array.isArray(d.inbox)?d.inbox.filter(x=>x&&ISSUE_BY_ID[x.id]&&x.cr!==1).slice(0,EDICT_KEEP).concat(d.inbox.filter(x=>x&&x.cr===1&&ISSUE_BY_ID[x.id]&&ISSUE_BY_ID[x.id].crs).slice(0,CRS_KEEP)):[];n.inbox.forEach((x,i)=>{if(ib[i]&&siOk(ib[i].si))x.si=ib[i].si;});
+  const ib=Array.isArray(d.inbox)?d.inbox.filter(x=>x&&ISSUE_BY_ID[x.id]&&x.cr!==1).slice(0,DESK_KEEP).concat(d.inbox.filter(x=>x&&x.cr===1&&ISSUE_BY_ID[x.id]&&ISSUE_BY_ID[x.id].crs).slice(0,CRS_KEEP)):[];n.inbox.forEach((x,i)=>{if(ib[i]&&siOk(ib[i].si))x.si=ib[i].si;});
   const ch=Array.isArray(d.chain)?d.chain.filter(c=>c&&ISSUE_BY_ID[c.id]).slice(-12):[];n.chain.forEach((x,i)=>{if(ch[i]&&siOk(ch[i].si))x.si=ch[i].si;});
   const ex=e=>e&&siOk(e.s)&&typeof e.t0==='number'&&typeof e.t1==='number'?{s:e.s,t0:e.t0,t1:e.t1,r:clamp(Math.round(num(e.r,10)),1,20),m:clamp(Math.round(num(e.m,0)),-10,20),dc:clamp(Math.round(num(e.dc,10)),1,30),f:typeof e.f==='string'?e.f.slice(0,60):'',...(e.g===5?{g:5}:{}),...(Number.isInteger(e.al)&&e.al>0&&e.al<=5?{al:e.al}:{}),...(e.c&&typeof e.c==='object'?{c:{food:clamp(Math.round(num(e.c.food,0)),0,999),oil:clamp(Math.round(num(e.c.oil,0)),0,999)}}:{})}:null;
   n.exp=ex(d.exp);n.exp2=ex(d.exp2);if(!n.exp2)delete n.exp2;n.exp3=ex(d.exp3);if(!n.exp3)delete n.exp3;
