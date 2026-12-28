@@ -16,7 +16,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { defaultDb, frDb, isTestCaller } from './db.js';
 import { eligibility, nationJSON } from './eligibility.js';
-import { RS_N, RS_RC, rsBits, rsHas, rsCost, rsRateMax } from './research-rules.js';
+import { RS_N, RS_RC, RS_LAND_MAX, rsBits, rsHas, rsCost, rsRateMax } from './research-rules.js';
 import { rowResearch } from './stats-research.js';
 import { SP_PARTS, SP_FMT, SP_SLICE, SP_SLICES, SP_CHUNK, SP_TTL, SP_HEADERS, SP_MISS, spPackIn, spChunks, spWhole, spMay, spToken, spUrl, spPath, spIsPath, spTickets, shaOf } from './server-pages-core.js';
 
@@ -218,7 +218,7 @@ async function look(db, actor, d) {
    average since its laboratory opened (at), and never before (soon): at the most any nation at all can earn in a day.
    list: the Statistics page's own list (functions/stats-research.js), so nothing is counted here; the few at its top are
    read again for what they still lack */
-const DAY = 86400000, RATE = rsRateMax(100, 8, Object.values(RS_RC).reduce((a, b) => a + b, 0));
+const DAY = 86400000, RATE = rsRateMax(100, 8, Object.values(RS_RC).reduce((a, b) => a + b, 0), RS_LAND_MAX);
 export function spAhead(rs, now) {
   const b = rsBits(rs.k, rs.k2);
   let cost = 0; for (let i = 0; i < RS_N; i++) if (!rsHas(b, i)) cost += rsCost(i);

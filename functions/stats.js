@@ -5,6 +5,7 @@
 // engaged players, the recruiters, the latest events and the play styles' leaders, and the Research tab's nations with a
 // programme, nearest the petition and waiting), and they are public in the game anyway.
 // Pure: it is handed a Firestore instance and a way to list accounts, so the job and the tests can use it as well.
+import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import { nationText } from './nationtext.js';
 import { isTestAccount } from './test-account.js';
 import { rowMore } from './stats-more.js';
@@ -13,6 +14,12 @@ import { rowResearch, researchSummary } from './stats-research.js';
 import { rowSack, sackSummary } from './stats-sack.js';
 import { rowBirths, birthsSummary } from './stats-births.js';
 import { rowQueue, queueSummary } from './stats-queue.js';
+import { playedDays, nightsOf } from './stats-gap.js';
+import { morning } from './stats-morning.js';
+import { rowFirst, firstDay } from './stats-first.js';
+import { rowStock, stocks } from './stats-stock.js';
+import { rowUse, useSummary } from './stats-use.js';
+import { visitDays, VISIT_DAYS, VISIT_PARTS } from './visits-core.js';
 
 export const DAY = 86400000;
 const KEEP = 30 * DAY;   // rulings older than this are not kept per nation (a record holds its latest 80 at most)
@@ -85,7 +92,10 @@ export function nationRow(id, shared, priv, now) {
   };
   row.rd = rdIn + Math.max(0, row.dec - allIn); row.back = back; row.lpv = typeof r.lpv === 'string' ? r.lpv.slice(0, 32) : ''; row.ax = axTags(r);
   row.eng = engagement(row);
-  Object.assign(row, rowMore(r, now), rowActs(r, now), rowResearch(r, now), rowSack(r, now), rowQueue(r, now), rowBirths(r));
+  Object.assign(row, rowMore(r, now), rowActs(r, now), rowResearch(r, now), rowSack(r, now), rowQueue(r, now), rowBirths(r),
+    rowFirst(r, now), rowStock(r, now), rowUse(r));
+  /* every day its record proves it was played, for the nights the nightly record missed (functions/stats-gap.js) */
+  row.pd = playedDays([row.t, row.founded, ...arr(r.hist).map(h => num(h?.t)), ...arr(r.answered).map(a => num(a?.t)), ...row.acts.map(a => a[0])], now);
   return row;
 }
 /* How engaged a player is, 0 to 100, from four parts: the days of the last fortnight they played (40), the edicts they
@@ -129,6 +139,14 @@ export async function loadEngage(db) {
   for (const d of docs) if (d.exists) { at = Math.max(at, num(d.get('at'))); for (const [k, v] of Object.entries(obj(d.get('m')) || {})) if (Array.isArray(v)) m.set(k, v); }
   return { at, m };
 }
+/* the ledger of the newer features (functions/stats-use.js), deflated as functions/stats-kept.js keeps its figures; a
+   damaged or missing one is null, and the next night begins another */
+export const USE_DOC = 'statsEngage/use';
+export async function loadUse(db) {
+  try { const s = await db.doc(USE_DOC).get(), z = s.exists && s.get('z'); return z ? JSON.parse(inflateRawSync(Buffer.from(z)).toString('utf8')) : null; }
+  catch (e) { console.warn(`${USE_DOC}: ${e?.message || e}`); return null; }
+}
+export const saveUse = (db, at, led) => db.doc(USE_DOC).set({ at, z: deflateRawSync(Buffer.from(JSON.stringify({ since: led.since, m: led.m }), 'utf8'), { level: 6 }) });
 /* one sign-in account (a Firebase Auth user record). Registered as functions/eligibility.js registered() has it. */
 export function accountRow(u) {
   const c = u.customClaims || {}, p = (u.providerData || []).map(x => x.providerId);
@@ -187,8 +205,11 @@ export async function gather(db, listUsers, { regions = [], now = Date.now(), pa
     db.collection('recruits').select('r', 't', 'h', 'v').get().catch(() => ({ docs: [] })),
     db.collection('devnews').where('pub', '==', true).orderBy('t', 'desc').limit(80).get().catch(() => ({ docs: [] })),
     db.collection('recruitTrail').select('r', 'o', 'f', 'l', 'v').get().catch(() => ({ docs: [] })),
+    /* a first visit step by step (functions/visits.js, a day's totals), and the ledger of the newer features (stats-use.js) */
+    db.collection('visitDays').orderBy('d', 'desc').limit(VISIT_DAYS * VISIT_PARTS).get().catch(() => ({ docs: [] })),
+    loadUse(db),
   ]);
-  const [rows, { accts, limited }, [health, posts, finery, days, recruits, news, trail]] = await Promise.all([nationRows(db, now, page), accountRows(listUsers, maxAccounts), rest()]);
+  const [rows, { accts, limited }, [health, posts, finery, days, recruits, news, trail, visits, use]] = await Promise.all([nationRows(db, now, page), accountRows(listUsers, maxAccounts), rest()]);
   return { at: now, rows, accts, limited,
     devices: health.docs.map(d => ({ id: String(d.get('uid') || ''), reg: String(d.get('reg') || ''), device: String(d.get('device') || '') })),
     posts: Object.fromEntries(regions.map((reg, i) => [reg, { all: posts[i][0], week: posts[i][1] }])),
@@ -197,7 +218,8 @@ export async function gather(db, listUsers, { regions = [], now = Date.now(), pa
     recruits: recruits.docs.map(d => ({ id: d.id, r: String(d.get('r') || ''), t: ms(d.get('t')) || num(d.get('t')), ...(d.get('h') ? { h: String(d.get('h')) } : {}), ...(d.get('v') ? { v: String(d.get('v')).slice(0, 8) } : {}) })).filter(x => x.r),
     /* the funnel's first steps (functions/accounts.js, recruitTrail): opened a recruiting link, founded a nation through it */
     trail: trail.docs.map(d => ({ id: d.id, r: String(d.get('r') || ''), o: ms(d.get('o')), f: ms(d.get('f')), ...(d.get('v') ? { v: String(d.get('v')).slice(0, 8) } : {}) })).filter(x => x.r),
-    news: news.docs.map(d => ({ id: d.id, t: ms(d.get('t')) || num(d.get('t')), ti: String(d.get('ti') || '').slice(0, 120), tg: String(d.get('tg') || '').slice(0, 20) })).filter(x => x.t) };
+    news: news.docs.map(d => ({ id: d.id, t: ms(d.get('t')) || num(d.get('t')), ti: String(d.get('ti') || '').slice(0, 120), tg: String(d.get('tg') || '').slice(0, 20) })).filter(x => x.t),
+    visits: visitDays(visits.docs.map(d => d.data())).slice(-VISIT_DAYS), use };
 }
 /* Recruiting: of the nations recruited through another player's link (recruits/<uid> {r, t}), how many were still
    playing a week after founding, beside every other nation, and the same for each recruiter. R is the region's nations
@@ -257,7 +279,7 @@ function headline(R, now) {
 /* the Statistics page for the whole world (reg '') or one region */
 export function summarize(g, reg = '', now = g.at) {
   const R = reg ? g.rows.filter(x => x.reg === reg) : g.rows, since = d => now - d * DAY, H = headline(R, now);
-  const history = g.days.map(s => ({ d: s.d, ...(reg ? (s.regs || {})[reg] || {} : s.all || {}) }));
+  const history = g.days.map(s => ({ d: s.d, ...(s.est ? { est: true } : {}), ...(reg ? (s.regs || {})[reg] || {} : s.all || {}) }));
   const mine = new Set(R.map(x => x.id)), A = reg ? g.accts.filter(a => mine.has(a.id)) : g.accts, nationIds = new Set(g.rows.map(x => x.id));
   /* day by day: nations founded, accounts opened, rulings and the nations that ruled; the last SPAN UTC days */
   const today = Date.parse(dayKey(now)), days = [];
@@ -329,6 +351,11 @@ export function summarize(g, reg = '', now = g.at) {
     /* sacking edicts: the fates players choose for the officials they sack (functions/stats-sack.js) */
     sk: sackSummary(R),
     bq: queueSummary(R),
+    /* the nightly record itself: its last night, the estimates and the gaps (functions/stats-gap.js); the morning summary,
+       for the whole world; a first visit step by step, likewise */
+    nights: nightsOf(g.days, now), ...(reg ? {} : { mor: morning(g.days), visits: (g.visits || []).map(v => ({ d: v.d, c: v.c || {}, m: v.m || {} })) }),
+    /* the first day against a week later, the storehouses, and the newer parts of the game */
+    first: firstDay(R, now), stk: stocks(R, now), use: useSummary(active30, g.use, now),
     /* the echo of war: every births ledger added up, game year by game year (functions/stats-births.js) */
     bt: birthsSummary(R, now),
   };
@@ -348,9 +375,11 @@ function engageBands(active30) {
 /* the day's record (jobs/stats writes it as statsDays/<date>): the headline figures, for the world and each region,
    and what this month's players use (act30 of them; feat counts each part of the game) for the feature history */
 export function snapshot(g, now = g.at) {
-  const regs = {}, since = d => now - d * DAY, d = dayKey(now - DAY / 2), A = actDay(g.rows, Date.parse(d));
-  const use = rows => { const a = rows.filter(x => x.t > since(30)); return { act30: a.length, feat: tally(a, x => x.f) }; };
-  for (const r of new Set(g.rows.map(x => x.reg))) if (r) { const rows = g.rows.filter(x => x.reg === r); regs[r] = { ...headline(rows, now), ...use(rows), act: A.regs[r] || {} }; }
+  /* the day that ended, whatever the hour: GitHub may start the job half a day late, and a run after noon used to file
+     the day still under way, whose night was then left out (until 27 December 2026) */
+  const regs = {}, since = d => now - d * DAY, d = dayKey(now - DAY), A = actDay(g.rows, Date.parse(d));
+  const use = rows => { const a = rows.filter(x => x.t > since(30)); return { act30: a.length, feat: tally(a, x => x.f), stk: stocks(rows, now) }; };
+  for (const r of new Set(g.rows.map(x => x.reg))) if (r) { const rows = g.rows.filter(x => x.reg === r); const { stk, ...u } = use(rows); regs[r] = { ...headline(rows, now), ...u, ...(stk.all ? { stk: { all: stk.all } } : {}), act: A.regs[r] || {} }; }
   /* act: the day's actions by kind (functions/stats-acts.js), counted just after it ended */
   return { d, at: now, all: { ...headline(g.rows, now), ...use(g.rows), act: A.all, accounts: g.accts.length, visitors1: g.accts.filter(a => a.created > since(1)).length,
     registered: g.accts.filter(a => a.registered).length }, regs };
