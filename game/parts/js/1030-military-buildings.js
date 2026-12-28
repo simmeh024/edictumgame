@@ -519,7 +519,7 @@ function rseApply(n,e,id,now){
     const v=e.rqn/100,moved=[];let held=0;
     for(const q of p.q||[]){if(!(q[2]>t0))continue;const r=RS[q[0]],full=regMs(r.h*3600e3),left=q[2]-t0;
       const ne=v>0?Math.max(t0+left*(1-v),Math.min(q[2],q[1]+full*RS_RULES.qMin)):Math.min(q[2]+left*-v,Math.max(q[2],q[1]+full*RS_RULES.qMax));
-      if(Math.abs(ne-q[2])<6e4){held++;continue;}q[2]=Math.round(ne);moved.push(`${r.n} ${fmtDur(q[2]-t0)} from now (was ${fmtDur(left)})`);}
+      if(Math.abs(ne-q[2])<6e4){held++;continue;}q[2]=Math.round(ne);rsUnsave(q);moved.push(`${r.n} ${fmtDur(q[2]-t0)} from now (was ${fmtDur(left)})`);}
     out.push(['Research',moved.length?`${v>0?'Hurried':'Held up'}: ${list(moved)}.`:held?(v>0?'Your studies were already as quick as a study can be.':'Your studies were already as slow as they can be made.'):`No study was under way, so nothing was ${v>0?'hurried':'held up'}.`]);
   }
   if(typeof e.rcx==='number'&&e.rcx<0){const want=Math.round(-e.rcx*rsRate(n,t0)*100)/100,bal=Math.max(0,p.re-p.rs),take=Math.round(Math.min(want,bal)*100)/100;

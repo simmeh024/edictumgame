@@ -336,6 +336,8 @@ export function rsSettle(n, before, now, savedAt, span = ms => ms, clock = t => 
     } else if (fine) need += rsMinPay(i);
     if (fine) rsPut(acc, i); else ok = false;
   }
+  /* one said to be finished that is not yet goes on: its credits are spent */
+  for (const o of qB) if (rsHas(bN, o[0]) && !rsHas(acc, o[0]) && !qN.some(q => rsTrack(q[0]) === rsTrack(o[0]))) qN.push(o);
   /* a study whose technology is researched has finished; one finished in this save is gone from the list */
   for (let j = qN.length - 1; j >= 0; j--) if (rsHas(acc, qN[j][0])) qN.splice(j, 1);
   /* pledges to an alliance's research project: the saved ones stay, a new one is paid for */
@@ -383,12 +385,12 @@ export function rsSettle(n, before, now, savedAt, span = ms => ms, clock = t => 
     rsKeep(P, bB); P.q = B ? B.q : []; P.ap = B ? B.ap : []; P.rs = (B ? B.rs : 0) + due; P.re = Math.round(re * 100) / 100; P.ra = ra; P.l = lB; P.gr = gr; P.lx = lx;
     if (lz > 0) P.lz = lz; else delete P.lz;
     if (B) P.i = B.i; else if (i0) P.i = i0;
-    return { ok: false, k: P.k, ...(P.k2 ? { k2: P.k2 } : {}), re: P.re, rs: P.rs, l: P.l, lx: P.lx, lz, ...(zs > 0 ? { zs } : {}), ...(zg > 0 ? { zg } : {}), now };
+    return { ok: false, q: P.q, k: P.k, ...(P.k2 ? { k2: P.k2 } : {}), re: P.re, rs: P.rs, l: P.l, lx: P.lx, lz, ...(zs > 0 ? { zs } : {}), ...(zg > 0 ? { zg } : {}), now };
   }
   rsKeep(P, acc); P.q = qN; P.ap = apN; P.rs = Math.round(rs * 100) / 100; P.re = Math.round(re * 100) / 100; P.ra = ra; P.l = lab; P.gr = gr; P.lx = lx;
   if (lz > 0) P.lz = lz; else delete P.lz;
   if (i0) P.i = i0; else delete P.i;
-  return { ok, k: P.k, ...(P.k2 ? { k2: P.k2 } : {}), re: P.re, rs: P.rs, l: P.l, lx: P.lx, lz, ...(zs > 0 ? { zs } : {}), ...(zg > 0 ? { zg } : {}), now };
+  return { ok, ...(ok ? {} : { q: P.q }), k: P.k, ...(P.k2 ? { k2: P.k2 } : {}), re: P.re, rs: P.rs, l: P.l, lx: P.lx, lz, ...(zs > 0 ? { zs } : {}), ...(zg > 0 ? { zg } : {}), now };
 }
 
 /* ── alliances and licences (functions/alliances.js alRsStart/alRsGive, functions/treaties.js trLic/trLicAns) ── */

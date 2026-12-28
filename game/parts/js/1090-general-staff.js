@@ -491,11 +491,12 @@ COMMIT_HOOKS.push((n,old,now)=>{
     for(const e of P){if(e.p>0&&e.k==='b'&&Number.isInteger(e.c)){const ct=cityState(T).byCell.get(e.c);if(ct){ppAnchorTaken(n,T,e.c,e.p,now);const R=ppRootsOf(ct,T,now);if(R&&R.f===me){n.prt={...(n.prt||{}),[e.c]:{...(n.prt&&n.prt[e.c]||{}),f:me,hm:now,n0:(R.E&&R.E.n0)||ct.nm}};n.log.unshift({t:now,k:'pphome',a:ct.nm,c:e.c});out.push(`${ct.nm} is home: it is a city of ${n.name} again.`);}}}}
     if(r.got>0.0005)out.push(`${cpFmt(r.got)} people are coming under your flag; they are counted into your census over the next ${fmtDur(Math.max(0,ppRampEnd(n,now)-now))}.`);}}catch(e){console.warn('people folded',e);}
   /* land handed over carries its people: each new hand-over from this nation, and each hex taken from a computer nation */
-  try{const was=new Set((Array.isArray(old&&old.bx)?old.bx:[]).map(ppKeyOf));let gone=0;
+  try{const was=new Set((Array.isArray(old&&old.bx)?old.bx:[]).map(ppKeyOf)),went=[];let gone=0;
     for(const e of Array.isArray(n.bx)?n.bx:[]){if(!e||was.has(ppKeyOf(e))||e.pp>0||!(e.t>=PP_AT))continue;
-      if(e.fr===me&&e.to!==me){const p=ppN(ppHex(T,e.c));if(p>0){e.pp=p;gone+=p;}}
+      if(e.fr===me&&e.to!==me){const p=ppN(ppHex(T,e.c));if(p>0){e.pp=p;gone+=p;went.push(e);}}
       else if(e.to===me&&NPC_SET.has(e.fr)){const p=ppN(ppHex(T,e.c));if(p>0){e.pp=p;ppRampAdd(n,p,now,'b',e.c,e.fr);}}}
-    if(gone>0)ppLose(n,gone,now);
+    /* a nation loses only so many a day (PP_DAYCAP): what stayed at home is not sent, so nobody is counted twice */
+    if(gone>0){const cut=ppLose(n,gone,now);if(cut<gone)for(const e of went){const p=ppN(e.pp*cut/gone);if(p>0)e.pp=p;else delete e.pp;}}
     /* a hex a computer nation struck back and took: its people go with it */
     const wq=new Set((Array.isArray(old&&old.conq)?old.conq:[]).map(ppKeyOf));let lost=0;
     for(const e of Array.isArray(n.conq)?n.conq:[]){if(!e||wq.has(ppKeyOf(e))||!(e.t>=PP_AT))continue;
@@ -575,7 +576,7 @@ function fcNorm(id,d){
   if(!d||!Number.isInteger(d.c)||d.c<0||typeof d.reg!=='string')return null;
   const st=['free','settle','settled','annexed'].includes(d.st)?d.st:'free',o={};for(const k of ['gw','gt','rf'])if(d[k]&&typeof d[k]==='object')for(const [u,v] of Object.entries(d[k]))if(ppIdOk(u)&&Number.isFinite(+v))(o[k]=o[k]||{})[u]=+v;
   return {id,reg:d.reg,c:d.c,nm:String(d.nm||'A free city').slice(0,30),n0:String(d.n0||d.nm||'').slice(0,30),f:ppIdOk(d.f)?d.f:'',fn:String(d.fn||'').slice(0,40),
-    pop:Math.max(0,+d.pop||0),at:+d.at||0,t:+d.t||0,k:d.k==='left'?'left':'break',st,by:ppIdOk(d.by)?d.by:'',bt:+d.bt||0,gw:o.gw||{},gt:o.gt||{},rf:o.rf||{},from:ppIdOk(d.from)?d.from:''};
+    pop:Math.max(0,+d.pop||0),at:+d.at||0,t:+d.t||0,k:d.k==='left'?'left':'break',st,by:ppIdOk(d.by)?d.by:'',bt:+d.bt||0,hw:['buy','vote','storm'].includes(d.hw)?d.hw:'',gw:o.gw||{},gt:o.gt||{},rf:o.rf||{},from:ppIdOk(d.from)?d.from:''};
 }
 function fcIndex(){const free=new Set();let h=FC.docs.size;for(const x of FC.docs.values()){if(x.st==='free')free.add(x.c);h=Math.imul(h^hash(x.c+':'+x.st+':'+x.by+':'+x.t),16777619);}FC.free=free;FC.sig='fc'+(h>>>0);}
 function fcPut(id,d){const x=fcNorm(id,d);if(!x)return;FC.docs=new Map(FC.docs);FC.docs.set(id,x);fcIndex();FC.rev++;try{passForget();}catch(e){}}
@@ -660,13 +661,32 @@ async function fcClaimNow(id){
   const r=await fcAsk('claim',{id});if(!r||!r.ok){if(r&&r.why!=='held')FC.msg=fcWhy(r);return;}
   const m=clone(S.nation),t=Date.now();const p=fcJoin(m,{...x,...fcNorm(id,r.doc)},'settle',t);commit(m);toast(`You settled ${x.nm}: its ${cpFmt(p)} people are yours, though they remember ${x.fn||'the nation that left them'}.`);
 }
-/* a claim on a settlement's hex inherits it */
-COMMIT_HOOKS.push((n,old)=>{
-  if(!n||n.npc||S.mode!=='world'||OBS||PV||!FC.docs.size)return [];
-  const was=new Set((Array.isArray(old&&old.claims)?old.claims:[]).map(e=>e&&e.c));
-  for(const e of Array.isArray(n.claims)?n.claims:[])if(e&&!was.has(e.c)){const x=fcAt(e.c);if(x&&x.st==='settle')setTimeout(()=>fcClaimNow(x.id),1500);}
-  return [];
-});
+/* A claim on a settlement's hex inherits it, once the referee sees the claim in this nation's record. So it is asked for
+   when the save has landed, and again every minute while it is not given. Until 28 December 2026 it was asked once, a
+   second and a half after the claim: when another save had just gone, the referee did not see the land yet, and the
+   people never came (three of the ten settlements waiting that day stood on land a nation had claimed).
+   What the referee gave while its answer was lost on the way (a settlement, or a free city bought, won in a vote or
+   taken) is taken up from its record as well: this nation's, for a week, and not in the nation yet (its roots, n.prt). */
+const FC_AGAIN=60e3,FC_LOST_MS=7*DAY,FC_LOST_WAIT=2*60e3,FC_ASKED=new Map();
+function fcOwed(n,now){
+  let T=null,mi;const me=myId(),mine=new Set((Array.isArray(n.claims)?n.claims:[]).map(e=>e&&e.c)),since=Math.max(+n.founded||0,+n.mvAt||0);
+  const held=c=>{try{T=T||territory();mi=T.byId[me];return mi!==undefined&&T.owner[c]===mi;}catch(e){return false;}};
+  for(const x of FC.docs.values()){
+    if(x.st==='settle'){if(mine.has(x.c)&&now-(FC_ASKED.get(x.id)||0)>=FC_AGAIN&&held(x.c))return x;}
+    else if((x.st==='annexed'||x.st==='settled'&&mine.has(x.c))&&x.by===me&&x.bt>since&&now-x.bt>FC_LOST_WAIT&&now-x.bt<FC_LOST_MS&&!(n.prt&&n.prt[x.c])&&held(x.c))return x;}
+  return null;
+}
+function fcOwedTick(){
+  const n=S.nation,now=Date.now();
+  if(!n||n.npc||OBS||PV||S.mode!=='world'||!S.db||tabPassive||S.moving||FC.busy||!FC.docs.size||!saveChecked||n._dirty||remoteDirty||remoteBusy||conflictPending)return;
+  const x=fcOwed(n,now);if(!x)return;
+  if(x.st==='settle'){FC_ASKED.set(x.id,now);fcClaimNow(x.id);return;}
+  const m=clone(n),how=x.st==='settled'?'settle':x.hw||'vote';
+  if(how==='buy'){const pr=fcPrice(x,x.bt),st=stockNow(m,now);for(const r in pr)pr[r]=Math.max(0,Math.min(pr[r],Math.floor(num0(st[r]))));fcPay(m,pr,now);}
+  if(how==='storm')spendReady(m,x.bt);
+  const p=fcJoin(m,x,how,now);commit(m);toast(`${x.nm} is yours, and its ${cpFmt(p)} people with it.`);updateMapPanel();redrawMaps();
+}
+setInterval(fcOwedTick,3000);
 /* a settlement left a week rises as a free city: the first game to notice asks */
 let fcTickAt=0;
 async function fcTick(){

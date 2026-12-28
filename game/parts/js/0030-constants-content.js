@@ -1,11 +1,13 @@
 /* ───────── constants & content ───────── */
 /* The edict desk. Five edicts wait on it; ten for a member of the Chancery Club while the membership is paid (the
    shop's server keeps the paid months; the Bureau of National Finery section reads them into VIP_RUNS). Two numbers,
-   kept apart: EDICT_KEEP is the most a desk ever holds, which loading and saving keep, so a queue is never cut back
+   kept apart: EDICT_KEEP is the most edicts that come to a desk by themselves, so a queue is never cut back
    whatever this device knows of the membership; edictCapAt(t) is the room there was at time t, which decides only
    whether a new edict arrives. When a membership ends every waiting edict stays, and new ones wait until fewer than
-   five are left. */
-const CAP_BASE = 5, CAP_VIP = 10, EDICT_KEEP = CAP_VIP, CRS_KEEP = 3, DAY = 864e5, REGION = REG.name;
+   five are left. Letters that take no room (a story's chapters, deskN) and the ones a feature sends come on top of them:
+   loading and saving keep DESK_KEEP. Ten in all until 28 December 2026, so on a full desk with a story's letter among
+   them, the last edict to arrive was gone after every page load, a chain's next chapter too. */
+const CAP_BASE = 5, CAP_VIP = 10, EDICT_KEEP = CAP_VIP, DESK_KEEP = 40, CRS_KEEP = 3, DAY = 864e5, REGION = REG.name;
 let VIP_RUNS = [];
 function edictCapAt(t) { return VIP_RUNS.some(r => r[0] <= t && t < r[1]) ? CAP_VIP : CAP_BASE; }
 const STAT_KEYS = ['civil','econ','pol','wealth','equal','health','edu','safety','crime','env','relig','cons','happy','mil','corrupt','tax','culture','tour','sci','weird'];

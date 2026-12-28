@@ -266,7 +266,10 @@ function rcClaim(){
       if(o2&&!o2.hd){rcKeep({hd:1});toast({m:rcL(`Your founding bonus for ${who}’s link is waiting for a quick check by the Edictum Team, because you seem to play from the same place. It is paid as soon as they clear it.`,`Votre bonus de fondation pour le lien de ${who} attend une rapide vérification de l’équipe d’Edictum, car vous semblez jouer depuis le même endroit. Il sera versé dès qu’elle l’aura validé.`)});}
       render();return;
     }
-    RC.guest=false;RC.held=false;const paid=res==='ok'||(res==='done'&&o.hd);rcForget();
+    /* filed already, for this nation, and no bonus in it: the first answer was lost on the way (until 28 December 2026 the
+       bonus then went with it). One filed for a nation before this one pays nothing again */
+    const lost=res==='done'&&r.t>0&&S.nation&&S.nation.founded>0&&r.t>=S.nation.founded-60000;
+    RC.guest=false;RC.held=false;const paid=res==='ok'||(res==='done'&&(o.hd||lost));rcForget();
     if(res==='refused'){toast(rcL(`The Edictum Team could not confirm your recruiting link, so no founding bonus was paid for it.`,`L’équipe d’Edictum n’a pas pu confirmer votre lien de recrutement : aucun bonus de fondation n’a été versé.`));render();return;}
     if(!paid||!S.nation||S.nation.rcb)return;
     rcPayFounding(by,r.e,r.x);

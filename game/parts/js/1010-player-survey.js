@@ -1595,22 +1595,32 @@ COMMIT_HOOKS.push((n,old,now)=>{
   try{out.push(...rsWorks(n,t));}catch(e){console.warn('research',e);}
   return out;
 });
-/* the save carrying a study's start: marked, so its end can make the technology; and what the server kept of the research */
-writeRemote=(f=>async function(){RSV.sent=commitNo;RSV.sentAt=Date.now();return f.apply(this,arguments);})(writeRemote);
+/* The save carrying a study's start and its end: marked, so its end can make the technology; and what the server kept of
+   the research. The server lets a technology in once the end it has saved is past, so a study hurried or held up counts
+   as unsaved again (rsUnsave) until a save has carried its new end. Until 28 December 2026 one hurried and finished
+   between two saves was refused: technology, study and credits were gone. */
+const rsQKey=q=>q[0]+':'+q[1]+':'+q[2];
+function rsUnsave(q){q[5]=S.mode!=='world'||!S.db?1:0;}
+writeRemote=(f=>async function(){RSV.sent=commitNo;RSV.sentAt=Date.now();RSV.sentQ=new Set((S.nation&&S.nation.nrp&&S.nation.nrp.q||[]).map(rsQKey));return f.apply(this,arguments);})(writeRemote);
 window.addEventListener('edictum:saved',e=>{
   const det=e&&e.detail&&typeof e.detail==='object'?e.detail:null,k=det&&det.rs&&typeof det.rs==='object'?det.rs:null,n0=S.nation;
   if(k&&typeof k.now==='number'&&isFinite(k.now))RSV.skew=clamp(Date.now()-k.now,-36e5,36e5);
   if(!n0||!rsOf(n0))return;
-  const p0=n0.nrp,at=RSV.sentAt||0;let n=null;
-  if((p0.q||[]).some(q=>!q[5]&&q[1]<=at)){n=clone(n0);for(const q of n.nrp.q)if(!q[5]&&q[1]<=at)q[5]=1;}
+  const p0=n0.nrp,at=RSV.sentAt||0,went=q=>!!RSV.sentQ&&RSV.sentQ.has(rsQKey(q));let n=null;
+  if((p0.q||[]).some(q=>!q[5]&&went(q))){n=clone(n0);for(const q of n.nrp.q)if(!q[5]&&went(q))q[5]=1;}
   if(k&&k.ok===false&&typeof k.k==='string'){
     n=n||clone(n0);const p=n.nrp,had=rsBitsOf(p),kept=rsBitsOf(k);const lost=[];for(let i=0;i<RS_N;i++)if(rsHas(had,i)&&!rsHas(kept,i))lost.push(i);
     rsKeep(p,kept);if(typeof k.re==='number')p.re=k.re;if(typeof k.rs==='number')p.rs=k.rs;if(typeof k.l==='number')p.l=k.l;for(const z of ['zs','zg'])if(typeof k[z]==='number'&&k[z]>0)p[z]=k[z];
     /* land credits the server would not take: signed over again, so the land office has them back */
     if(typeof k.lx==='number'&&k.lx>=0){if(k.lx>0)p.lx=Math.floor(k.lx);else delete p.lx;}
     if(typeof k.lz==='number'&&k.lz>=0){if(k.lz>0)p.lz=Math.floor(k.lz);else delete p.lz;}
+    /* its studies as the server has them (one hurried since the save went as it is here), and those started since, with what they and new pledges cost: a
+       study it did not take is no longer shown under way, and one it put back is there again */
+    if(Array.isArray(k.q)){const mine=p.q||[],trk=q=>RS[q[0]]?RS[q[0]].k:-1;
+      const q0=k.q.filter(e=>Array.isArray(e)&&RS[e[0]]).map(e=>{const m=mine.find(q=>q[0]===e[0]&&q[1]===e[1]);return m&&!went(m)?m:[e[0],e[1],e[2],e[3],e[4]?1:0,1];}),later=mine.filter(q=>q[1]>at&&!q0.some(e=>trk(e)===trk(q)));
+      p.q=q0.concat(later);p.rs=num0(p.rs)+later.reduce((a,q)=>a+num0(q[3]),0)+(p.ap||[]).reduce((a,x)=>a+(x&&x.t>at?num0(x.q):0),0);}
     p.q=(p.q||[]).filter(q=>!rsHas(kept,q[0]));
-    RSV.kept=lost;setTimeout(()=>toast(lost.length?`The Ministry of Science’s auditors could not confirm ${list(lost.map(i=>RS[i].n))} by the server’s clock: it is not researched yet, and its credits are back.`:'The Ministry of Science’s auditors counted your Research Credits by the server’s clock, and corrected them.'),0);
+    RSV.kept=lost;const on=lost.length>0&&lost.every(i=>p.q.some(q=>q[0]===i));setTimeout(()=>toast(on?`The Ministry of Science’s auditors have ${list(lost.map(i=>RS[i].n))} still under way by the server’s clock: the study goes on.`:lost.length?`The Ministry of Science’s auditors could not confirm ${list(lost.map(i=>RS[i].n))} by the server’s clock: it is not researched yet, and its credits are back.`:'The Ministry of Science’s auditors counted your Research Credits by the server’s clock, and corrected them.'),0);
   }
   if(n)commit(n);
 });
@@ -1632,7 +1642,7 @@ function rsMandate(k,arg){
   if(!mdOk(n0,k,now)){toast(`${RS_MD[k][1]} needs ${mdCost(n0,k)} mandate; you have ${Math.floor(mdNow(n0,now))}.`);return;}
   const w=rsMdWait(n0,k,now);if(w){toast(`${RS_MD[k][1]} can be ordered again in ${fmtDur(w)}.`);return;}
   const n=clone(n0),p=n.nrp;let msg='';
-  if(k==='rsFund'){const e=(p.q||[]).find(q=>q[0]===arg);if(!e||e[4]){toast('That study cannot be hurried any more.');return;}const half=Math.max(e[1]+(e[2]-e[1])/2,e[1]+regMs(RS[e[0]].h*3600e3*RS_RULES.qMin));e[2]=Math.max(Math.min(e[2],now+(e[2]-now)/2),Math.min(e[2],half));e[4]=1;msg=`Emergency funding: the study of ${RS[e[0]].n} will finish ${fmtDur(Math.max(0,e[2]-now))} from now.`;}
+  if(k==='rsFund'){const e=(p.q||[]).find(q=>q[0]===arg);if(!e||e[4]){toast('That study cannot be hurried any more.');return;}const half=Math.max(e[1]+(e[2]-e[1])/2,e[1]+regMs(RS[e[0]].h*3600e3*RS_RULES.qMin));e[2]=Math.max(Math.min(e[2],now+(e[2]-now)/2),Math.min(e[2],half));e[4]=1;rsUnsave(e);msg=`Emergency funding: the study of ${RS[e[0]].n} will finish ${fmtDur(Math.max(0,e[2]-now))} from now.`;}
   else if(k==='rsSpeed'){
     if(arg==='lab'&&p.su&&!p.sh&&p.su>now){p.su=now+(p.su-now)/2;p.sh=1;msg='The builders work double shifts on the laboratory.';}
     else if(arg==='inst'&&p.xu&&!p.xh&&p.xu>now){p.xu=now+(p.xu-now)/2;p.xh=1;msg='The builders work double shifts on the expansion.';}

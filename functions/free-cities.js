@@ -133,7 +133,7 @@ export async function freeCity(db, uid, data, { record, regOf, now = Date.now(),
       const last = num((d.sk || {})[uid]);
       if (now - last < FC_STORM_MS) return { ok: false, why: 'soon', next: last + FC_STORM_MS - now };
       const p = Math.min(P_MAX, Math.max(P_MIN, data.p)), roll = rand(), win = roll < p, sk = { ...(d.sk || {}), [uid]: now };
-      const doc = win ? { ...d, st: 'annexed', by: uid, bt: now, pop: ppRound(fcPop(d, now) * (1 - FC_STORM_LOSS)), at: now, sw: uid, sk }
+      const doc = win ? { ...d, st: 'annexed', by: uid, bt: now, pop: ppRound(fcPop(d, now) * (1 - FC_STORM_LOSS)), at: now, sw: uid, sk, hw: 'storm' }
         : { ...d, gw: { ...gw, [uid]: 0 }, sk };
       tx.set(ref, doc);
       return { ok: true, win, roll: Math.round(roll * 1e4) / 1e4, doc, ...(win ? { pop: doc.pop } : {}) };
@@ -148,7 +148,7 @@ export async function freeCity(db, uid, data, { record, regOf, now = Date.now(),
     if (fcHarsh(rec, now)) return { ok: false, why: 'harsh' };
     if (k === 'buy') {
       if (g < FC_BUY) return { ok: false, why: 'goodwill' };
-      const doc = { ...d, st: 'annexed', by: uid, bt: now, pop: fcPop(d, now), at: now };
+      const doc = { ...d, st: 'annexed', by: uid, bt: now, pop: fcPop(d, now), at: now, hw: 'buy' };
       tx.set(ref, doc);return { ok: true, doc, pop: doc.pop };
     }
     /* vote */
@@ -156,7 +156,7 @@ export async function freeCity(db, uid, data, { record, regOf, now = Date.now(),
     const lost = num((d.rf || {})[uid]);
     if (now - lost < FC_VOTE_MS) return { ok: false, why: 'soon', next: lost + FC_VOTE_MS - now };
     const roll = rand(), win = roll < fcVoteChance(g);
-    const doc = win ? { ...d, st: 'annexed', by: uid, bt: now, pop: fcPop(d, now), at: now }
+    const doc = win ? { ...d, st: 'annexed', by: uid, bt: now, pop: fcPop(d, now), at: now, hw: 'vote' }
       : { ...d, gw: { ...gw, [uid]: Math.max(0, g - FC_VOTE_LOSS) }, rf: { ...(d.rf || {}), [uid]: now } };
     tx.set(ref, doc);
     return { ok: true, win, roll: Math.round(roll * 1e4) / 1e4, doc, ...(win ? { pop: doc.pop } : {}) };

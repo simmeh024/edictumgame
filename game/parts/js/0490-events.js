@@ -191,7 +191,7 @@ function tick(){
   document.querySelectorAll('[data-live="crs"]').forEach(el=>{el.textContent=fmtDur(Math.max(0,+el.dataset.t-now));});
   if(pgPulse(now))return;
   if(v.inbox.length!==S.lastCount){if(!navSoft(v,now))render();return;}
-  if(gamesPending(S.nation,now)){commit(clone(S.nation));render();return;}
+  if(gamesPending(S.nation,now)&&gamesSure(now,true)){commit(clone(S.nation));render();return;}
   if(cellOf(S.nation.loc)>=0&&!Array.isArray(S.nation.claims)){commit(clone(S.nation));render();return;}
   if(milesReached(popNow(S.nation,now)).length>(S.nation.mileAck||0)){commit(clone(S.nation));render();return;}
   if(S.nation.autoLand&&(S.view!=='map'||S.mpMode!=='plan'&&!S.mapClaim)&&landCredits(S.nation)>0&&autoLandTry(now))return;

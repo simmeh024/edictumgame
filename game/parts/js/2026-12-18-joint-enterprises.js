@@ -835,7 +835,8 @@ COMMIT_HOOKS.push((n,old,now)=>{
     if(e.d){if(now<e.d)continue;if(e.y===1){jveStart(n,e,now,0);out.push(`${who} agreed to ${nm}: ${jveYield({r:e.r,v:e.v})} for ${JVE.days} days.`);}continue;}
     const r=jveReply(e);
     if(r){e.y=r.y;if(r.y&&is){jveStart(n,e,now,0);out.push(`${who} agreed to ${nm}: ${jveYield({r:e.r,v:e.v})} for ${JVE.days} days.`);}continue;}
-    if(now>e.t+JVE.ask){e.y=0;e.x=1;out.push(`${who} never answered your offer of ${nm}, and it has lapsed.`);}
+    /* not before the region has come from the server since: the answer may be in a record this page has not heard yet */
+    if(now>e.t+JVE.ask&&regionSince(e.t+JVE.ask)){e.y=0;e.x=1;out.push(`${who} never answered your offer of ${nm}, and it has lapsed.`);}
   }
   if(L.length)n.jve=L.slice(-JVE.keep);else delete n.jve;
   if(Array.isArray(n.jvb)){const b=n.jvb.filter(q=>q&&q.u>now);if(b.length)n.jvb=b;else delete n.jvb;}

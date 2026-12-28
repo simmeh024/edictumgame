@@ -312,16 +312,18 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
   const pvp = attacks.filter(id => !npcIds.has(id));
   // A guest may be in an alliance, and found one; a new war with a player needs a linked sign-in.
   if (founded || pvp.length) await eligibility(tx, who, { linked: pvp.length > 0 }, early);
-  if (pvp.length > 10) throw new HttpsError('invalid-argument', 'Too many simultaneous war declarations.');
+  /* a war refused names its nation (d), so that the page takes it back and its next save goes through (cpwRefused); until
+     28 December 2026 these three were refused at every save from then on, and all the player did with them */
+  if (pvp.length > 10) refuse('war_many', 'No more than ten wars can be declared in one save: the latest was taken back.', { d: pvp.slice().sort((a, b) => (Number(n.wars[b]?.t) || 0) - (Number(n.wars[a]?.t) || 0))[0] });
   for (const id of pvp) {
     if (!/^[\w-]{1,128}$/.test(id) || id === who.uid) throw new HttpsError('invalid-argument', 'Invalid opponent.');
     const target = await tx.get(db.doc('nations/' + id));
-    if (!target.exists || target.get('reg') !== p.reg) refuse('invalid_opponent', 'Choose a nation in your region.');
+    if (!target.exists || target.get('reg') !== p.reg) refuse('invalid_opponent', 'That nation is no longer in your region, so there is no war with it.', { d: id });
     /* the recruits' pact (functions/recruit-rules.js): no new war between a recruit and its recruiter for a month (a war
        from before the pact, should there be one, may change and end as any other) */
     const [theirs, mine] = before.wars?.[id] ? [null, null] : await tx.getAll(db.doc('recruits/' + id), db.doc('recruits/' + who.uid));
     const bound = Math.max(rcPactUntil(theirs, who.uid), rcPactUntil(mine, id));
-    if (bound) refuse('rc_pact', `The recruits’ pact between you and ${String(target.get('name') || 'this nation').slice(0, 80)} holds until ${new Date(bound).toISOString().slice(0, 10)}: neither of you may declare war on the other before then.`);
+    if (bound) refuse('rc_pact', `The recruits’ pact between you and ${String(target.get('name') || 'this nation').slice(0, 80)} holds until ${new Date(bound).toISOString().slice(0, 10)}: neither of you may declare war on the other before then.`, { d: id });
   }
   /* wherever Citadel Ares 1 is on, a war with a player begins with a casus belli whose time to answer has passed (#840,
      functions/ca-casus.js), and a nation too small to attack, or new, is sent none (#839, functions/ca-power.js); a war let

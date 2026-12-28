@@ -805,7 +805,7 @@ test('A recruit counts once, as a Registered Nation founded in the last 30 days 
   assert.deepEqual(await account(guest,{op:'recruit',by:recruiter.uid}),{ok:false,why:'guest'});
   assert.deepEqual(await account(linked,{op:'recruit',by:recruiter.uid}),{ok:true});
   assert.equal((await db.doc('recruits/'+linked.uid).get()).get('r'),recruiter.uid);
-  assert.deepEqual(await account(linked,{op:'recruit',by:recruiter.uid}),{ok:false,why:'done'});
+  {const {t,...again}=await account(linked,{op:'recruit',by:recruiter.uid});assert.deepEqual(again,{ok:false,why:'done'});assert.ok(Math.abs(Date.now()-t)<6e5,'when it was filed: a lost first answer still pays');}
   await assert.rejects(account(linked,{op:'recruit',by:linked.uid}),e=>e.status==='INVALID_ARGUMENT');
   // two players opening each other's links: only the newer one is a recruit
   const a=await player(true), b=await player(true);await age(a,2*DAY);
@@ -838,7 +838,7 @@ test('Recruiting, round two: held claims, the lineage, a wanted region, a weeken
   await assert.rejects(call(A,'adminConsole',{op:'recruitRule',uid:A.uid,ok:true}),e=>e.status==='PERMISSION_DENIED');
   assert.deepEqual(await adm({op:'recruitRule',uid:A.uid,ok:true}),{ok:true});
   a=await rec(A);assert.equal(a.h,undefined);assert.equal(a.hk,staff.uid);
-  assert.deepEqual(await account(A,{op:'recruit',by:R.uid}),{ok:false,why:'done'},'released: the recruit collects');
+  {const {t,...again}=await account(A,{op:'recruit',by:R.uid});assert.deepEqual(again,{ok:false,why:'done'},'released: the recruit collects');assert.ok(t>0);}
   await assert.rejects(adm({op:'recruitRule',uid:A.uid,ok:true}),e=>e.status==='FAILED_PRECONDITION');
   assert.ok((await db.collection('adminAudit').where('target','==',A.uid).where('action','==','recruit_released').get()).size===1);
   // a browser that has played as the recruiter: held; refused, never paid
@@ -911,6 +911,11 @@ test('Recruiting, round two: held claims, the lineage, a wanted region, a weeken
   const record={reg:'meridian',name:R.uid,pop:10,army:1,cl:0,updatedAt:Date.now()},n={reg:'meridian',name:R.uid,pop:10};
   const war=id=>civic(R,{op:'authorizeSave',record:{...record,j:JSON.stringify({...n,wars:{[id]:{t:Date.now()}}})},rev:1});
   await rejects(war(D.uid),'rc_pact');
+  // a war refused names its nation, so that the page takes it back and the next save goes through
+  const named=(p,code,d)=>assert.rejects(p,e=>e.code===code&&e.details.d===d);
+  await named(war(D.uid),'rc_pact',D.uid);await named(war('nobody-by-this-id'),'invalid_opponent','nobody-by-this-id');
+  const eleven=Object.fromEntries(Array.from({length:11},(_,i)=>['nobody-by-this-id-'+i,{t:Date.now()-1000*(11-i)}]));
+  await named(civic(R,{op:'authorizeSave',record:{...record,j:JSON.stringify({...n,wars:eleven})},rev:1}),'war_many','nobody-by-this-id-10');
   await rejects(war(A.uid),'rc_pact');
   assert.ok((await war(B.uid)).permit);
   await rejects(civic(D,{op:'authorizeSave',record:{...record,name:D.uid,j:JSON.stringify({...n,name:D.uid,wars:{[R.uid]:{t:Date.now()}}})},rev:1}),'rc_pact');

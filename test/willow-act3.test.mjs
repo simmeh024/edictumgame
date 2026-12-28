@@ -64,7 +64,7 @@ test('the letters of Act III are numbered last, after every edict of 14 December
   assert.match(CSS,/\.hero-motto\.mf-postmark/);
   /* the new shared keys stay in the shared half */
   const shim=readFileSync(new URL('../src/shim.js',import.meta.url),'utf8'),keys=shim.match(/\[('asmLocal'[\s\S]*?)\]\.forEach\(function \(k\) \{ NX_KEYS\[k\] = 1; \}\)/)[1];
-  for(const k of ['wsx','wst','wsf'])assert.doesNotMatch(keys,new RegExp(`'${k}'`),k+' is shared');
+  for(const k of ['wsx','wtw','wst','wsf'])assert.doesNotMatch(keys,new RegExp(`'${k}'`),k+' is shared');
 });
 
 test('the keepsakes draw: two stamps, an envelope, franking marks, an airmail frame and a pillar box',()=>{
@@ -74,7 +74,7 @@ test('the keepsakes draw: two stamps, an envelope, franking marks, an airmail fr
   assert.match(G.czPatSVG('p-franking',1,false),/<pattern id="czp\d+"/);
   assert.deepEqual([...G.CZ_FR['f-airmail']],[14,14,272]);const [b]=G.czFrameArt('f-airmail',210,'czf9');assert.match(b,/id="czf9am"/);assert.match(b,/#c8323a/);
   assert.match(G.pnSVG('pn-pillarbox',{}),/#c8323a/);assert.equal(G.pnSVG('pn-willow',{}),'<svg></svg>');
-  assert.equal(G.H.sources[0].earned({wst:{k:1}}).join(),'s-twinned');assert.equal(G.H.sources[0].earned({wst:{to:'x',t:FROM}}).length,0);
+  assert.equal(G.H.sources[0].earned({wtw:{k:1}}).join(),'s-twinned');assert.equal(G.H.sources[0].earned({wtw:{to:'x',t:FROM}}).length,0);
   assert.match(G.H.sources[0].how('s-twinned'),/letter XXII/);assert.equal(G.H.sources[0].how('t-welllit'),null);
 });
 
@@ -82,10 +82,10 @@ test('other nations’ crossings and twins are believed only in their proper sha
   const G=world(),t=FROM+5;
   assert.deepEqual(J(norm(G,{wsx:{c:3,t}}).wsx),{c:3,t});
   for(const bad of [{c:-1,t},{c:1.5,t},{c:3,t:5},{c:'3',t},null,'x'])assert.equal(norm(G,{wsx:bad}).wsx,undefined,JSON.stringify(bad));
-  assert.deepEqual(J(norm(G,{wst:{to:'nb1',t,ok:t+1,k:1,zz:9}}).wst),{to:'nb1',t,ok:t+1,k:1});
-  assert.deepEqual(J(norm(G,{wst:{to:'nb1',t,ok:t-1}}).wst),{to:'nb1',t},'an acceptance before the offer is dropped');
-  assert.deepEqual(J(norm(G,{wst:{to:'<b>',t,k:1}}).wst),{k:1},'the stamp outlives a broken offer');
-  assert.equal(norm(G,{wst:{to:'nb1',t:4}}).wst,undefined);assert.equal(norm(G,{}).wst,undefined);
+  assert.deepEqual(J(norm(G,{wtw:{to:'nb1',t,ok:t+1,k:1,zz:9}}).wtw),{to:'nb1',t,ok:t+1,k:1});
+  assert.deepEqual(J(norm(G,{wtw:{to:'nb1',t,ok:t-1}}).wtw),{to:'nb1',t},'an acceptance before the offer is dropped');
+  assert.deepEqual(J(norm(G,{wtw:{to:'<b>',t,k:1}}).wtw),{k:1},'the stamp outlives a broken offer');
+  assert.equal(norm(G,{wtw:{to:'nb1',t:4}}).wtw,undefined);assert.equal(norm(G,{}).wtw,undefined);
 });
 
 test('Rosa’s Crossing: only after letter XVIII let her come, on a hex of the nation’s own coast or border, lit for everyone',()=>{
@@ -121,32 +121,32 @@ test('the twin street: an offer, an offer back, and once both point at each othe
   G.setWs(story(22,{tw:'pen'}));assert.equal(G.wsTwinDue(G.S.nation),false);
   G.setWs(story(22,{tw:'twin'}));assert.equal(G.wsTwinDue(G.S.nation),true);
   let h=G.wsActsHTML(G.S.nation);assert.match(h,/<option value="nb1">Vasconia<\/option>/);assert.doesNotMatch(h,/Bot/,'never an NPC');
-  G.wsTwinSend('nb1');assert.equal(G.S.nation.wst.to,'nb1');assert.match(G.toasts.pop(),/If Vasconia offers back/);
+  G.wsTwinSend('nb1');assert.equal(G.S.nation.wtw.to,'nb1');assert.match(G.toasts.pop(),/If Vasconia offers back/);
   assert.equal(G.wsTwinOf(G.S.nation),null,'one-sided until they offer back');G.wsTwinSettle();assert.equal(G.S.nation.s.happy,50);
   assert.match(G.wsActsHTML(G.S.nation),/waits for them to offer back/);
   /* Vasconia offers back */
-  G.nb.n={...G.nb.n,wst:{to:'me',t:FROM+9}};assert.equal(G.wsTwinOf(G.S.nation).id,'nb1');
-  G.wsTwinSettle();assert.equal(G.S.nation.s.happy,52,'Happiness +2');assert.equal(G.S.nation.wst.k,1);assert.ok(G.S.nation.wst.ok>0);
+  G.nb.n={...G.nb.n,wtw:{to:'me',t:FROM+9}};assert.equal(G.wsTwinOf(G.S.nation).id,'nb1');
+  G.wsTwinSettle();assert.equal(G.S.nation.s.happy,52,'Happiness +2');assert.equal(G.S.nation.wtw.k,1);assert.ok(G.S.nation.wtw.ok>0);
   assert.equal(G.S.nation.log[0].k,'wstwin');assert.match(G.logLine(G.S.nation.log[0],G.S.nation),/Willow Street in Port Test was twinned with Willow Street in Vasconia/);
   G.wsTwinSettle();assert.equal(G.S.nation.s.happy,52,'once only');
   assert.match(G.wsActsHTML(G.S.nation),/Twinned:<\/b> Willow Street, Port Test, with Willow Street, Vasco/);
   /* the nation page others see names the twin */
   G.S.visit='nb1';assert.match(G.visitView(),/Willow Street, Vasco, is twinned with Willow Street, Port Test, <b>Testoria<\/b>/);
   /* offering elsewhere ends the twinning, and the stamp stays */
-  G.nations.push({id:'nb2',n:{name:'Ostria',capital:'Ost'}});G.wsTwinSend('nb2');assert.equal(G.S.nation.wst.k,1);assert.equal(G.wsTwinOf(G.S.nation),null);assert.match(G.toasts.pop(),/twinning with Vasconia ends/);
+  G.nations.push({id:'nb2',n:{name:'Ostria',capital:'Ost'}});G.wsTwinSend('nb2');assert.equal(G.S.nation.wtw.k,1);assert.equal(G.wsTwinOf(G.S.nation),null);assert.match(G.toasts.pop(),/twinning with Vasconia ends/);
 });
 
 test('an offer reaches a nation that has not read letter XXII: accept, or not now',()=>{
   const G=world();G.setWs(story(3,{}));
-  G.nb.n={...G.nb.n,wst:{to:'me',t:FROM+9}};
+  G.nb.n={...G.nb.n,wtw:{to:'me',t:FROM+9}};
   assert.deepEqual(J(G.wsTwinOffers(G.S.nation).map(x=>x.id)),['nb1']);
   const v=G.issuesView();assert.match(v,/Vasconia would like to twin its Willow Street with yours/);
   /* not now: hidden until another offer */
   const no=G.H.clicks[0];no({target:{closest:()=>({dataset:{act:'ws-tw-no',id:'nb1',t:String(FROM+9)}})}});
-  assert.deepEqual(J(G.wsTwinOffers(G.S.nation)),[]);G.nb.n.wst={to:'me',t:FROM+20};assert.equal(G.wsTwinOffers(G.S.nation).length,1,'a new offer shows again');
+  assert.deepEqual(J(G.wsTwinOffers(G.S.nation)),[]);G.nb.n.wtw={to:'me',t:FROM+20};assert.equal(G.wsTwinOffers(G.S.nation).length,1,'a new offer shows again');
   /* accept: offering back twins the streets at once */
   no({target:{closest:()=>({dataset:{act:'ws-tw-yes',id:'nb1'}})}});
-  assert.equal(G.S.nation.wst.to,'nb1');assert.match(G.toasts.shift(),/You have accepted Vasconia’s offer/);
+  assert.equal(G.S.nation.wtw.to,'nb1');assert.match(G.toasts.shift(),/You have accepted Vasconia’s offer/);
   G.wsTwinSettle();assert.equal(G.S.nation.s.happy,52);assert.deepEqual(J(G.wsTwinOffers(G.S.nation)),[],'answered');
 });
 
