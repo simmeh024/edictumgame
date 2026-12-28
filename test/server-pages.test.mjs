@@ -102,6 +102,14 @@ test('the server\'s wiring: one address on the game\'s own site, no rule for the
   assert.equal([...src.matchAll(/code: 'sp_none'/g)].length, 1, 'one answer for every reason');
 });
 
+test('opened straight by its address, the portal’s page asks for the staff file, which has the portal’s styles', () => {
+  const src = read('game/parts/js/2026-12-27-server-pages.js'), line = src.match(/^shell=\(f=>function\(\)\{if\(S\.view==='admin-srvpages'.*$/m)[0];
+  for (const [staff, isOwner, want] of [[() => ({}), true, ['staff', 'page']], [undefined, true, ['page']], [() => ({}), false, ['game']]]) {
+    const seen = [], ctx = { S: { view: 'admin-srvpages', isOwner }, LZ_API: { staff }, lzMod: n => { seen.push(n); }, spgaView: () => { seen.push('page'); }, shell: () => { seen.push('game'); } };
+    vm.createContext(ctx); vm.runInContext(line + '\nshell();', ctx); assert.deepEqual(seen, want);
+  }
+});
+
 /* the portal's page, drawn with a stand-in for the game */
 function portal(d, far = { at: 1e12, rows: [] }) {
   const A = { d, far, busy: false, err: '', msg: '', work: '', file: null, note: '', use: false, ask: '', see: null }, on = {}, sent = [];
