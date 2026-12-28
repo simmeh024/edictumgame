@@ -58,9 +58,11 @@ function mapAhead(d){return !!d&&typeof d==='object'&&(typeof d.cv==='number'&&d
    a lower one (functions/civic.js, buildBehind: newer_map), which stops it and loads the new build.
    2 (25 December 2026): captured hexes the server has checked, without their signatures (ok; docs/nation-size.md), which
    an older page takes for land its nation does not hold.
+   3 (28 December 2026): the Airport's tiers II and III, and proposals of a joint air route in n.jvp (docs/air-routes.md),
+   which an older page would take back to tier I and drop.
    RAISE IT BY ONE with every new kind of building, a higher CLAIM_MAX, or anything else an older page would leave out of
    a field it knows: test/old-pages.test.mjs says when. Never lower it, not even to take a change back. */
-const SAVE_BV=2;
+const SAVE_BV=3;
 /* the SAVE_BV of the page that wrote record d, 0 for one from before it: a page that does not know the field keeps the
    number it read, but lists it among the fields it does not know */
 const buildOf=d=>d&&Number.isInteger(d.bv)&&d.bv>0&&!(Array.isArray(d._fk)&&d._fk.includes('bv'))?d.bv:0;

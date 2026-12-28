@@ -376,4 +376,27 @@ await C.evaluate(() => { const n = G.clone(G.S.nation); for (const k of Object.k
 check('a venture never counted is counted after all, and Build a joint venture is done', await until(() => C.evaluate(() => (G.S.nation.tly || {}).jvj >= 1 && !!(G.S.nation.ach || {})['dip-jv1'] && ((G.S.nation.tut || {}).lc || []).includes('jv')), 60000),
   JSON.stringify(await C.evaluate(() => ({ tly: Object.entries(G.S.nation.tly || {}).filter(([k]) => /^jv/.test(k)), ach: !!(G.S.nation.ach || {})['dip-jv1'], lc: ((G.S.nation.tut || {}).lc || []).includes('jv') }))));
 
+/* a joint air route (docs/air-routes.md): a city of each with a finished Airport, however far apart. The server reads the
+   Airport in the saved record, so an offer from a city without one comes back; with one, the Air routes page proposes it */
+const airCap = await C.evaluate(() => { const T = G.territory(); return T.list[T.byId[G.myId()]].cap; }), npcCap = await C.evaluate(id => { const T = G.territory(); return T.list[T.byId[id]].cap; }, ground.id);
+await C.evaluate(id => { const n = G.clone(G.S.nation); n.gw = { ...(n.gw || {}), [id]: 80 }; for (const c of n.cities) c.b = (c.b || []).filter(b => b.k !== 'airport'); G.commit(n); }, ground.id);
+await setStock(C, { food: 390, timber: 390, iron: 390, oil: 390, goods: 390 });
+await C.evaluate(([to, a, b]) => { const n = G.clone(G.S.nation); n._jv = { id: 'air00001', w: 'a', k: 'air', to, ca: a, cb: b, path: [a, b] }; G.commit(n); G.PG.saveSoon(); }, [ground.id, airCap, npcCap]);
+const airEntry = () => C.evaluate(() => G.JV().jvEntries(G.S.nation).some(e => e.id === 'air00001'));
+check('an air route is packed with its half', await airEntry());
+await until(async () => { await C.evaluate(() => G.JV().jvTick()); return !(await airEntry()); }, 60000, 2000);
+check('without a finished Airport the server refuses it, and the half comes back', !(await vdoc(uidA + '_air00001')) && !(await airEntry()) && (await stock(C)).goods >= 380, JSON.stringify(await stock(C)));
+await C.evaluate(c => { const n = G.clone(G.S.nation), t = Date.now(); const q = n.cities.find(x => x.c === c) || n.cities[0]; q.b = [...(q.b || []), { k: 'airport', s: t - 2e6, d: t - 1e6 }]; G.commit(n); G.PG.saveSoon(); }, airCap);
+await C.evaluate(() => { location.hash = '#airroutes'; });
+const pickBtn = `.arp-list [data-c="${npcCap}"]`;
+check('the Air routes page lists the computer nation’s Airport, within reach', await until(async () => !!(await C.$(pickBtn)) && /hex/.test(await text(C, pickBtn)) && !/too far/.test(await text(C, pickBtn)), 30000), await text(C, '.arp-list').catch(() => ''));
+await C.click(pickBtn); await C.waitForSelector('#arp-pick');
+await C.click('#arp-pick [data-air="joint"]');
+const airV = await until(async () => (await ventures()).find(v => v.k === 'air'), 40000), airD = airV && await vdoc(airV.id);
+check('proposed on the page, the computer nation agrees at once', !!airD && airD.st === 'active' && airD.b === ground.id && airD.path.join() === [airCap, npcCap].join(), JSON.stringify({ airD, pick: await text(C, '#arp-pick').catch(() => '') }));
+if (airV) await adminWrite('ventures/' + airV.id, { at: Date.now() - 864e5, d: Date.now() - 60000 }, true);
+check('built, it flies: on the board, on time', await until(async () => /Joint air route/.test(await text(C, '.arp-board').catch(() => '')) && /On time/.test(await text(C, '.arp-board')), 40000), await text(C, '.arp-board').catch(() => ''));
+check('it is counted apart from the five places of the other ventures', /You have 1 of 3\./.test(await text(C, '#arp-pick')) && await until(async () => { await tab(C); return /You take part in \d of 5\./.test(await text(C, '#dp-p-ventures')); }, 20000), await text(C, '#dp-p-ventures').catch(() => ''));
+await C.screenshot({ path: path.join(OUT, 'ventures-air.png'), fullPage: true });
+
 await finish();

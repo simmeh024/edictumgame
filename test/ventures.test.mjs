@@ -23,7 +23,7 @@ test('the game and the server share the joint ventures’ rules', () => {
   assert.deepEqual(G.kinds, J.JV_KINDS);
   assert.deepEqual(G.cost, J.JV_COST);
   assert.deepEqual(G.hours, J.JV_HOURS);
-  assert.equal(G.max, J.JV_MAX);
+  assert.equal(G.max, J.JV_MAX); assert.equal(G.airMax, J.JV_AIR_MAX);
   assert.equal(G.answer, J.JV_ANSWER); assert.equal(G.notice, J.JV_NOTICE); assert.equal(G.keep, J.JV_KEEP); assert.equal(G.old, J.JV_OLD);
   assert.equal(G.npcMin, J.JV_NPC_MIN); assert.equal(G.leaveGw, J.JV_LEAVE_GW); assert.equal(G.path, J.JV_PATH); assert.equal(G.tunnel, J.JV_TUNNEL);
   assert.deepEqual(G.fx, J.JV_FX);
@@ -35,7 +35,9 @@ test('the game and the server share the joint ventures’ rules', () => {
 });
 
 test('each side pays the owner’s numbers, and a nation takes part in five at most', () => {
-  assert.deepEqual(J.JV_COST, { road: { iron: 120, goods: 20, food: 250 }, rail: { goods: 50, iron: 80, timber: 400 }, bridge: { timber: 120, iron: 60 }, tunnel: { iron: 380, goods: 250, oil: 120, timber: 200 } });
+  assert.deepEqual(J.JV_COST, { road: { iron: 120, goods: 20, food: 250 }, rail: { goods: 50, iron: 80, timber: 400 }, bridge: { timber: 120, iron: 60 }, tunnel: { iron: 380, goods: 250, oil: 120, timber: 200 },
+    /* a joint air route (28 Dec 2026, docs/air-routes.md): its number is not the owner's yet */
+    air: { goods: 200, iron: 120, oil: 100 } });
   /* a sea tunnel with another nation reaches ten hexes under water, and each half costs more than the longest tunnel a
      nation bores alone (six hexes of water: seven steps of MP_TYPES.tunnel) */
   assert.equal(J.JV_TUNNEL, 10);
@@ -43,6 +45,8 @@ test('each side pays the owner’s numbers, and a nation takes part in five at m
   assert.match(html, /const MP_TUNNEL=6,/);
   for (const [r, v] of Object.entries(solo.cost)) assert.ok(J.JV_COST.tunnel[r] > v * MAXSTEPS, r + ': a half costs more than a whole tunnel of one’s own');
   assert.equal(J.JV_MAX, 5);
+  /* joint air routes have three places of their own */
+  assert.equal(J.JV_AIR_MAX, 3); assert.equal(J.jvMaxOf('air'), 3); for (const k of ['road', 'rail', 'bridge', 'tunnel']) assert.equal(J.jvMaxOf(k), 5);
 });
 
 test('a venture is in force once accepted and under notice; an offer waits until it lapses; a nation founded again is not bound', () => {
@@ -65,6 +69,7 @@ test('a venture is in force once accepted and under notice; an offer waits until
 test('a route is read as written: a bridge is two hexes, a road or railway two to seventeen, each hex once, end to end', () => {
   assert.deepEqual(J.jvRoute('bridge', 4, 5, [4, 5]), [4, 5]);
   assert.equal(J.jvRoute('bridge', 4, 5, [4, 6, 5]), null);
+  assert.deepEqual(J.jvRoute('air', 4, 90210, [4, 90210]), [4, 90210], 'an air route is its two ends, however far apart'); assert.equal(J.jvRoute('air', 4, 9, [4, 5, 9]), null);
   assert.deepEqual(J.jvRoute('road', 1, 3, [1, 2, 3]), [1, 2, 3]);
   assert.equal(J.jvRoute('road', 1, 3, [1, 2, 2, 3]), null, 'a hex twice');
   assert.equal(J.jvRoute('road', 1, 3, [2, 3]), null, 'not from its start');

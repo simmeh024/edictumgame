@@ -110,6 +110,7 @@
  {"suite":"civic-tiers","name":"Tier II of Farm Estates, Hospital, Housing Estates and Theatre","script":"test:civic-tiers-page","secs":14},
  {"suite":"map-room-tiers","name":"Map Room tiers II and III","script":"test:map-room-tiers-page","secs":16},
  {"suite":"harbour-tier3","name":"Harbour tier III: the Sovereign Port and its two lines","script":"test:harbour-tier3-page","secs":11},
+ {"suite":"air-routes","name":"Air routes: the Airport's range, the board, the air map and a passenger route","script":"test:air-routes-page","secs":20},
  {"suite":"province-links","name":"Provinces on the Cities page, and cities on the provinces page","script":"test:province-links","secs":18},
  {"suite":"province-titles","name":"What provincial leaders are called: dukes and duchesses, titles of your own, heirs and titles for life","script":"test:province-titles","secs":17},
  {"suite":"province-borders","name":"Provinces: Suggest borders, Use these, and the bell's room for one more","script":"test:province-borders","secs":17},

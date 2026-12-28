@@ -23,7 +23,8 @@ const between = (s, a, b) => { const i = s.indexOf(a); assert.ok(i >= 0, a); con
    game/parts/js/0190-regions-after-load.js, run node tools/build-civic.mjs, and add the new line the failure prints below
    the last one. Do not change a line that has been in the game: pages of that build are still open somewhere. */
 const KNOWS = { 1: '101 kinds 5c94, 7000 claims',
-  2: '101 kinds 5c94, 7000 claims' }; // and captured hexes without their signatures (ok; docs/nation-size.md)
+  2: '101 kinds 5c94, 7000 claims', // and captured hexes without their signatures (ok; docs/nation-size.md)
+  3: '101 kinds 5c94, 7000 claims' }; // and the Airport's tiers II and III, and joint air routes in n.jvp (docs/air-routes.md)
 test('a new kind of building, or room for more claims, raises SAVE_BV', () => {
   const kinds = Object.keys(BQ_B).sort(), max = Number(src.match(/\nconst CLAIM_MAX=(\d+);/)[1]);
   const now = `${kinds.length} kinds ${crypto.createHash('sha256').update(kinds.join()).digest('hex').slice(0, 4)}, ${max} claims`;

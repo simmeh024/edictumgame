@@ -720,10 +720,11 @@ function jvePickNb(m){
   for(let i=0;i<ids.length;i++){r-=w[i];if(r<0)return {id:ids[i],name:findNation(ids[i]).n.name};}
   return {id:ids[0],name:findNation(ids[0]).n.name};
 }
-/* the nation’s open joint ventures of kind k ('any': every kind) */
+/* the nation’s open joint ventures of kind k ('any': every kind but an air route: those edicts are about a crossing, a
+   stretch to repair and slow traffic) */
 function jveVentures(k){
   if(S.mode!=='world'||!JV.ready||!JV.docs.size)return [];const now=Date.now();let T;try{T=territory();}catch(e){return [];}
-  return jvList(myId()).filter(V=>(k==='any'||V.k===k)&&jvState(V,T,now)==='open');
+  return jvList(myId()).filter(V=>(k==='any'?V.k!=='air':V.k===k)&&jvState(V,T,now)==='open');
 }
 function jveVenturePick(m,k){
   const L=jveVentures(k);if(!L.length)return null;const V=L[hash(String(m&&m.seed)+':jvv:'+(m&&m.issueSeq))%L.length];
