@@ -3,7 +3,8 @@
 // bar, the region tabs and map; nothing of the region read and no live feed open before the visitor starts founding;
 // Regenerate and its locks; Quick Found in another region (the preview is what is founded, and the tutorial still
 // waits for a name of the capital's own); Customize first; the default region set in Region control; the carousel and
-// its enlarged view; a phone's order; the founding funnel's statistics, told quick from customised.
+// its enlarged view; a phone's order; the founding funnel's statistics, told quick from customised; the founding form the page comes with,
+// typed in and pressed before the game is there.
 //   npm run test:front-page
 import { createRequire } from 'node:module';
 import { BASE, OUT, PROJECT, check, finish, until, sleep, player, open, found, text, localNation, nationDoc, clearEmulators, browser } from './lib.mjs';
@@ -138,5 +139,68 @@ check('nothing scrolls sideways', await M.evaluate(() => document.documentElemen
 check('the carousel shows one screen at a time', /^1 of 10$/.test(await text(M, '#hm-car-n')));
 await M.screenshot({ path: OUT + '/front-page-390.png', fullPage: true });
 await M.ctx.close();
+
+/* ── the founding form the page comes with, filled in before the game is there (src/early-form.js, hmTake, hmLay): the
+   game's own file is held back until the visitor has typed or pressed ── */
+const early = async (tag, opts) => {
+  const p = await visitor(tag, opts); let go; const gate = new Promise(r => go = r);
+  await p.route(/\/assets\/game-test\./, async r => { await gate; await r.continue(); });
+  await p.goto(BASE + '/', { waitUntil: 'commit' }); await p.waitForSelector('#ef-name');
+  return [p, go];
+};
+{
+  const [p, go] = await early('early-typing', { vp: { width: 390, height: 844 } });
+  const idea = await p.inputValue('#ef-name');
+  check('the page has the founding form before the game, with a name to go with', await p.isVisible('#ef-go') && idea.length > 3 && await text(p, '#ef-nm') === idea && !(await p.$('#found-btn')));
+  await p.click('#ef-name'); await p.keyboard.type('Earlymoor');
+  check('typing replaces the suggested name', await p.inputValue('#ef-name') === 'Earlymoor' && await text(p, '#ef-nm') === 'Earlymoor');
+  await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowLeft');
+  await p.screenshot({ path: OUT + '/front-page-early-390.png' });
+  await p.evaluate(() => { const e = window.__el = document.activeElement; e.addEventListener('blur', () => { window.__blur = 1; }); });
+  go(); await p.waitForSelector('#d-name', { timeout: 60000 });
+  const still = () => p.evaluate(() => { const e = document.getElementById('d-name'); return { same: e === window.__el, focus: document.activeElement === e, blur: !!window.__blur, at: e.selectionStart, old: document.querySelectorAll('[id^="ef-"],.home-static,.boot').length, whole: ['#hm-live', '.hm-hero', '.hm-stats', '#hm-pv .hm-regen', '#found-btn', '.hm-rc', '#hm-try', '.hm-show', '#hm-cta'].every(s => document.querySelectorAll(s).length === 1) }; });
+  const s1 = await still();
+  check('the game draws its page round the box: the same one, still typed in, with its caret, and the rest of the page is the game’s', s1.same && s1.focus && !s1.blur && s1.at === 7 && !s1.old && s1.whole, JSON.stringify(s1));
+  await p.keyboard.type('X');
+  check('and typing goes on in the game', await until(() => p.evaluate(() => G.S.draft.name === 'EarlymoXor' && G.S.draft.nmAuto === false && document.querySelector('.hm-pv-nm').textContent.includes('EarlymoXor'))));
+  await until(() => p.evaluate(() => G.S.mode === 'world' && G.HMB().hmEngaged())); await sleep(1500);
+  const s2 = await still();
+  check('also through the pages drawn as the region comes in', s2.same && s2.focus && !s2.blur, JSON.stringify(s2));
+  /* the account is known from now on: its nation is asked for first, so the next page has no form of its own */
+  await p.reload({ waitUntil: 'commit' }); await p.waitForSelector('.home-static, #d-name', { state: 'attached' });
+  check('a page that knows the account shows no early form', !(await p.isVisible('#ef')));
+  await p.ctx.close();
+}
+{
+  await db.doc('home/live').set({ efo: { frontier: 'saffron', lab: { saffron: 'frontier' } } }, { merge: true });
+  const [p, go] = await early('early-press');
+  await p.fill('#ef-name', 'Earlyhaven'); await p.selectOption('#ef-type', 'Kingdom'); await p.click('#ef-go');
+  check('a press before the game is in says Founding…, and why it takes a moment', /Founding…/.test(await text(p, '#ef-go')) && /founded as soon as it is in/.test(await text(p, '.home-static .boot-load')));
+  go(); await p.waitForSelector('.layout', { timeout: 60000 });
+  const n = await p.evaluate(() => ({ name: G.S.nation.name, pretitle: G.S.nation.pretitle, reg: G.S.nation.reg, desk: G.S.nation.inbox.some(x => x.id === 'fd-settle') }));
+  check('the game carries it out: the nation as it was named, in the recommended region', n.name === 'Earlyhaven' && n.pretitle === 'Kingdom' && n.reg === 'saffron' && n.desk, JSON.stringify(n));
+  check('counted as one quick founding', (await events(p)).filter(e => e[0] === 'quick_found_click').length === 1);
+  check('and its first page has its map', await until(() => p.evaluate(() => { const c = document.querySelector('canvas.map-cv'); return !!c && c.width > 0 && !!c._at; })));
+  await p.ctx.close();
+  await db.doc('home/live').set({ efo: null }, { merge: true });
+}
+{
+  const [p, go] = await early('early-charter');
+  await p.fill('#ef-name', 'Earlychart'); await p.click('#ef-own'); go(); await p.waitForSelector('#found-form', { timeout: 60000 });
+  check('Customize first, pressed early, opens the charter with the name', await p.inputValue('#d-name') === 'Earlychart');
+  await p.ctx.close();
+  const [q, goQ] = await early('early-region');
+  await q.click('[data-ef="region"]'); goQ();
+  check('Change region, pressed early, opens the list', await until(() => q.isVisible('#hm-browse-card .hm-br-b'), 60000));
+  await q.ctx.close();
+}
+{
+  const p = await visitor('early-failure'); await p.route(/\/assets\/game-test\./, async r => { await sleep(1500); await r.abort(); });
+  await p.goto(BASE + '/', { waitUntil: 'commit' }); await p.waitForSelector('#ef-name'); await p.fill('#ef-name', 'Earlylost'); await p.click('#ef-go');
+  check('a game that could not be downloaded says so, and no longer that it founds', await until(() => p.isVisible('.home-static .boot-load[role="alert"]'), 30000) && !/Founding…/.test(await text(p, '#ef-go')));
+  await p.unroute(/\/assets\/game-test\./); await p.reload(); await p.waitForSelector('#d-name', { timeout: 60000 });
+  check('the name is still there after the reload', await p.inputValue('#d-name') === 'Earlylost');
+  await p.ctx.close();
+}
 
 await finish();

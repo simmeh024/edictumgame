@@ -297,6 +297,46 @@ does not know of; `test/region-maps.test.mjs` the loader's order; and `test/star
 every element with and without `app.css`, in three sizes and six states, and holds the stylesheet back to see the page
 painted and the game wait.
 
+## Ready to play sooner (28 December 2026)
+
+A first visitor saw the front page after a second, but could not do anything there until the whole game was in and
+running. Three changes, picked by the owner from a study of the way from the first click to the nation's page
+(19 seconds to a form that takes typing on slow 4G):
+
+1. **The page comes with the founding form.** `build.py` (`EARLY`) writes the front page's founding card into `index.html`
+   and `src/early-form.js` runs it: a suggested name, Suggest, the type of state, the preview of the title, and the three
+   ways on. What only the game knows (flag, capital, motto, the region) keeps its room, empty.
+   - *Typing goes on through the change of page.* The game's first drawing is laid round the box being used (`hmLay`):
+     the element, its caret and a phone's keyboard stay, and it becomes the game's `#d-name`, `#d-pretitle` or
+     `#found-btn`. The draft takes what was typed and chosen (`hmTake`, in `start()` before the first drawing).
+   - *A press before the game is in* says "Founding…" and is carried out by the game once it knows the regions
+     (`hmEarlyGo`), in the region it would have chosen anyway, at most fifteen seconds after its start. Customize first
+     and Change region likewise. A download that fails takes the promise back and keeps the name for the reload.
+   - *Who sees it:* newcomers only. A browser with a nation or a known account gets the loading screen or "Opening your
+     nation…", and the Forbidden Reach and the admin's views have no form. Without JavaScript it stays hidden.
+   - *Its weight.* The page has to stay under 13 KB of brotli (`test/startup-e2e.mjs`), so that it comes in the
+     connection's first round trip: 12.5 KB now, 8.7 before. One in three of the suggested names is in it; all of them
+     would have been 1.1 KB more. A suggested name that turns out to be taken gives way to a free one (`hmQuick`).
+   - *Nothing moves.* The front page's header is as tall as with the account's button from the start (`.hm-head`).
+2. **The head start is for everyone.** `foundWarm()` does the map work a press waits for (the rivers, and what lies round
+   every cell for the advisors' pins) while the visitor reads and types. It ran only once the name box was entered; now it
+   runs as soon as the founding form stands, in idle moments and slices of 5 ms. The relief, 1.7 s of processor on a
+   busy PC against 0.7 s for those two, starts only once a visitor has touched the form: no press waits for it.
+3. **The nation's page is painted before its map.** A map asked for by the page founding draws waits for the task after
+   that page's first frame (`MAP_AFTER`, `schedule`). Every other page still has its maps in its first frame.
+
+First visits, `chrome-headless-shell` on one PC, a phone's screen, CPU not slowed, the network played by
+`test/perf/serve.mjs`, the game offline, medians. The visitor types for six seconds and presses Quick Found. "Before" is
+the live site of 27 December:
+
+| | Runs of each | Form takes typing, before | now | Nation's page painted, before | now |
+|---|--:|--:|--:|--:|--:|
+| Slow 4G (150 ms, 1.6 Mbit/s) | 2, side by side | 18.9 s | 0.9 s | 26.9 s | 21.1 s |
+| 4G (50 ms, 9 Mbit/s) | 3, in turns | 4.7 s | 0.4 s | 13.6 s | 8.5 s |
+
+Not measured: a real phone, and the online game, where a founding also waits for the server. A newcomer whom the game
+sends to another region than the page's own founds after a reload into it, and the head start is made again there.
+
 ## A lighter start and three lighter pages (22 December 2026)
 
 Measured on the live build with a small new nation: a returning player's start did a good part of its work twice.
@@ -410,6 +450,9 @@ game.js −89.9 KB, app.css −6.6 KB.
   twice", above), and that the check sees such a call in a block and leaves one in a function alone.
 - `test/first-styles.test.mjs`: the first page's own styles: which rules are picked, on a small sheet and on the game's, and that
   `src/stub.js` puts nothing on `<html>` that the picking does not know.
+- `test/early-form.test.mjs`: the page's founding form beside the game's (the way to each field, the words, the types of
+  state), its script on a page of stand-ins, what the draft takes over, when a press is carried out, and the page of a
+  new nation painted before its map. `test/front-page-e2e.mjs` does it in a browser, with the game's file held back.
 - `test/startup-e2e.mjs`: a returning player sees the loading screen before the game draws, on every visit, however late
   the stub's timer.
 - `test/lazy-split.test.mjs`: the lazy sections' split, on a small game (what moves, what stays and why, the stand-ins,

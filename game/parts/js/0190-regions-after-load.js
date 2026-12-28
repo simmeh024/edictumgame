@@ -486,6 +486,8 @@ function draftRestore(){
     else if(k==='loc'){if(p.reg===REG.id&&v&&typeof v==='object')base.loc=v.m===MAP_NUM?{...v,m:MAP_VER}:v;}
     else if(k==='flag'){if(typeof v==='object'&&!Array.isArray(v))base.flag=v;}
     else if(typeof v===typeof base[k])base[k]=typeof v==='string'?v.slice(0,80):v;}
+  /* kept by the page's own form (src/early-form.js), which knows only a name and a type of state */
+  if(typeof d.demonym!=='string')base.demonym=demonymOf(base.name);
   S.draftKept=true;return base;
 }
 window.addEventListener('pagehide',()=>draftKeep());

@@ -3,12 +3,13 @@
    founding edict went to the Edicts page and opened the edict (or the land office went to the Map). On a phone that
    was well over a second before the page the player sees. While found() and what follows it run, draws are held
    (RENDER_HOLD, the outermost render) and the last page is drawn once at the end, with the edict's heading focused
-   as edictOpen focuses it. A refusal (a name taken, a full region) is drawn the same way, once. */
+   as edictOpen focuses it. A refusal (a name taken, a full region) is drawn the same way, once. The new nation's page
+   is shown before its map is made (MAP_AFTER). */
 render=(f=>function(){if(RENDER_HOLD.n){RENDER_HOLD.held=true;return;}if(mapBusy()){mapRenderLater();return;}return f.apply(this,arguments);})(render);
 found=(f=>function(){
   const had=S.nation;RENDER_HOLD.n++;let r;
   try{r=f.apply(this,arguments);}finally{RENDER_HOLD.n--;}
-  if(!RENDER_HOLD.n&&RENDER_HOLD.held){RENDER_HOLD.held=false;render();
+  if(!RENDER_HOLD.n&&RENDER_HOLD.held){RENDER_HOLD.held=false;MAP_AFTER.on=!!S.nation&&S.nation!==had;try{render();}finally{MAP_AFTER.on=false;}
     if(S.nation&&S.nation!==had){window.scrollTo(0,0);
       if(S.view==='issues'&&S.openIssue){const h=document.querySelector('.edict .h1');if(h){h.setAttribute('tabindex','-1');h.focus({preventScroll:true});}}}}
   return r;

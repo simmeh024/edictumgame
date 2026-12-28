@@ -494,6 +494,7 @@ function start(data){
   carried=!!(S.nation&&S.nation._dirty)&&!actsTake(S.nation);spillIn=null;
   const draft0=data.draft||(!S.nation&&draftRestore());
   if(draft0)S.draft=draft0;else if(S.nation)draftLater();else S.draft=newDraft();
+  hmTake();
   if(data.view){
     S.view=VIEW_MOVED[data.view]||data.view;S.openIssue=data.openIssue||null;S.result=data.result||null;S.visit=data.visit||null;
     S.censusKey=data.censusKey||'happy';S.settings=data.settings||null;
