@@ -1,0 +1,22 @@
+/*@lazy staff*/
+.adst-c.est i{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--accent) 55%,transparent) 0 3px,color-mix(in srgb,var(--accent) 22%,transparent) 3px 6px)}
+.sv7-m{margin:22px 0 0;padding:16px 18px;border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:4px;background:var(--sheet)}
+.sv7-m.late{border-left-color:var(--bad,#b3261e)}
+.sv7-m .h2{margin:0 0 6px}
+.sv7-m p{margin:0;max-width:78ch;line-height:1.6}
+.sv7-m p+p{margin-top:8px}
+.sv7-n{margin:12px 0 0}
+.sv7-key{display:flex;flex-wrap:wrap;gap:4px 18px;margin:14px 0 0;font-size:13px;color:var(--ink-2)}
+.sv7-key span{display:inline-flex;align-items:center;gap:7px}
+.sv7-key i{display:inline-block;width:14px;height:10px;border-radius:2px}
+.sv7-b{display:flex;gap:2px;height:14px;min-width:0}
+.sv7-b i{display:block;height:100%;min-width:0;border-radius:2px}
+.sv7-r{grid-template-columns:minmax(70px,.5fr) minmax(120px,3fr) 110px}
+.sv7-b .lo,.sv7-key .lo{background:#c2571a}
+.sv7-b .mid,.sv7-key .mid{background:color-mix(in srgb,var(--ink-2) 28%,transparent)}
+.sv7-b .hi,.sv7-key .hi{background:#2374b8}
+.adst-rows+.tbl-wrap{margin-top:14px}
+.sv7-g{margin:12px 0}
+.sv7-nw{white-space:nowrap}
+@media (max-width:640px){.sv7-r{grid-template-columns:minmax(0,1fr) 110px}.sv7-r .sv7-b{grid-column:1/-1;grid-row:2}}
+/*@lazy-end*/

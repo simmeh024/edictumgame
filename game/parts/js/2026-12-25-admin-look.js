@@ -61,11 +61,11 @@ tabTitle=(f=>function(){
    changed in a week, from its second night on; until then the share bar it had. Night is held against night, never
    against the live count above it, so a day half gone does not read as a fall. Playing now has the server's five-minute
    counts instead, hour by hour, held against the same hour a week ago. */
-const AOQ={at:0,busy:false,d:null,wk:null},AOQ_ASK=600e3,AOQ_WEEK=7;
+const AOQ={at:0,busy:false,d:null,wk:null,mor:null,nights:null},AOQ_ASK=600e3,AOQ_WEEK=7;
 function aoqLoad(){
   const now=Date.now();if(AOQ.busy||AOQ.at&&now-AOQ.at<AOQ_ASK)return;AOQ.busy=true;AOQ.at=now;
   Promise.all([
-    adminRequest({op:'trend'}).then(r=>{if(r&&Array.isArray(r.days))AOQ.d=r.days;},()=>{}),
+    adminRequest({op:'trend'}).then(r=>{if(r&&Array.isArray(r.days)){AOQ.d=r.days;AOQ.mor=r.mor||null;AOQ.nights=r.nights||null;}},()=>{}),
     adminRequest({op:'onlineRange',from:now-AOQ_WEEK*DAY-2*AO_HOUR,to:now}).then(r=>{if(r&&Array.isArray(r.t)&&Array.isArray(r.n))AOQ.wk=r;},()=>{})
   ]).then(()=>{AOQ.busy=false;if(!AOQ.d||!AOQ.wk)AOQ.at=now-AOQ_ASK+6e4;/* one that did not come is asked for again after a minute */if(S.view==='admin')render();});
 }

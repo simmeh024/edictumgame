@@ -41,10 +41,10 @@ function stCols(title,hint,rows,unit,alt){
   const max=Math.max(1,...rows.map(r=>r[1]||0)),last=rows[rows.length-1],def=`${last[0]}: ${stN(last[1])} ${unit}${ax(last[1])}`;
   return `<figure class="adst-fig"><h3>${esc(title)}</h3>${hint?`<p class="hint">${hint}</p>`:''}
     <div class="adst-cols" role="img" aria-label="${esc(title)}: ${rows.length} days, from ${esc(rows[0][0])} to ${esc(last[0])}; most ${stN(max)}, latest ${stN(last[1])}"><span class="adst-max">${stN(max)}</span>
-      ${rows.map(([l,v,m])=>`<span class="adst-c${m&&m.length?' rel':''}" data-tip="${esc(l)}: ${stN(v)} ${esc(unit)}${esc(ax(v))}${m&&m.length?esc(' · ◆ '+m.join(' · ')):''}">${v?`<i style="height:${(v/max*100).toFixed(1)}%"></i>`:''}</span>`).join('')}</div>
+      ${rows.map(([l,v,m,e])=>`<span class="adst-c${m&&m.length?' rel':''}${e?' est':''}" data-tip="${esc(l)}: ${v===null?'not known':`${e?'at least ':''}${stN(v)} ${esc(unit)}${esc(ax(v))}${e?' (an estimate)':''}`}${m&&m.length?esc(' · ◆ '+m.join(' · ')):''}">${v?`<i style="height:${(v/max*100).toFixed(1)}%"></i>`:''}</span>`).join('')}</div>
     <div class="adst-axis" aria-hidden="true"><span>${esc(rows[0][0])}</span><span>${esc(last[0])}</span></div>
     <p class="adst-tip">Latest: ${esc(def)}</p>
-    <details class="adst-tbl"><summary>Show as a table</summary><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Day</th><th class="num">${esc(cap1(unit))}</th>${alt?`<th class="num">${esc(alt.h)}</th>`:''}</tr></thead><tbody>${rows.slice().reverse().map(([l,v])=>`<tr><td>${esc(l)}</td><td class="num">${stN(v)}</td>${alt?`<td class="num">${esc(alt.f(v))}</td>`:''}</tr>`).join('')}</tbody></table></div></details></figure>`;
+    <details class="adst-tbl"><summary>Show as a table</summary><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Day</th><th class="num">${esc(cap1(unit))}</th>${alt?`<th class="num">${esc(alt.h)}</th>`:''}</tr></thead><tbody>${rows.slice().reverse().map(([l,v,,e])=>`<tr><td>${esc(l)}${e?` <span class="hint">${v===null?'not known':'estimate, at least'}</span>`:''}</td><td class="num">${v===null?'–':stN(v)}</td>${alt?`<td class="num">${esc(alt.f(v))}</td>`:''}</tr>`).join('')}</tbody></table></div></details></figure>`;
 }
 /* a share as a bar: k of `of` */
 const stBar=(label,k,of,note)=>`<div class="adst-row"><span class="adst-l">${label}</span><span class="adst-meter" aria-hidden="true"><i style="width:${of?Math.min(100,k/of*100).toFixed(1):0}%"></i></span><span class="adst-v">${stPc(k,of)} <span class="hint">${stN(k)}${note||''}</span></span></div>`;
@@ -177,8 +177,8 @@ function stActivity(d,R){
   const A=d.act;if(!A)return '<p class="hint">Refresh to see what nations do.</p>';
   const kinds=Object.keys(ST_ACT),k=ST_ACT[ADMST.act]?ADMST.act:'build';
   const tile=x=>`<div class="adm-kpi"><b>${stN(A.d7[x]||0)}</b><span>${esc(ST_ACT[x][0].toLowerCase())} this week · ${stN(A.d1[x]||0)} today${A.nat7[x]?` · by ${stN(A.nat7[x])} ${A.nat7[x]===1?'nation':'nations'}`:''}</span></div>`;
-  const recd=A.days.filter(x=>x.rec).length;
-  const daysTbl=`<details class="adst-tbl"><summary>Every kind, day by day</summary><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Day</th>${kinds.map(x=>`<th class="num">${esc(ST_ACT[x][0])}</th>`).join('')}</tr></thead><tbody>${A.days.slice().reverse().map(x=>`<tr><td>${esc(stDay(x.d))}${x.rec?'':' <span class="hint">live</span>'}</td>${kinds.map(y=>`<td class="num">${stN(x[y]||0)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+  const recd=A.days.filter(x=>x.rec&&!x.est).length;
+  const daysTbl=`<details class="adst-tbl"><summary>Every kind, day by day</summary><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Day</th>${kinds.map(x=>`<th class="num">${esc(ST_ACT[x][0])}</th>`).join('')}</tr></thead><tbody>${A.days.slice().reverse().map(x=>`<tr><td>${esc(stDay(x.d))}${x.est?' <span class="hint">estimate</span>':x.rec?'':' <span class="hint">live</span>'}</td>${kinds.map(y=>`<td class="num">${x[y]===null?'–':stN(x[y]||0)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
   /* play styles: of the nations active this week */
   const S7=A.active7,st=Object.keys(ST_STYLE).map(s=>[s,A.styles[s]||0]).sort((a,b)=>b[1]-a[1]);
   const styles=`<div class="adst-rows">${st.map(([s,v])=>stBar(`${stStyleChip(s)} <span class="hint">mostly ${esc(ST_STYLE[s][1])}</span>${(A.lead[s]||[]).length?`<span class="adst-lead">${A.lead[s].map(x=>stNatBtn(x.id,x.name)).join(', ')}</span>`:''}`,v,S7)).join('')}</div>
@@ -194,9 +194,9 @@ function stActivity(d,R){
   const life=Object.entries(ST_LIFE).filter(([x])=>A.life[x]);
   return `<div class="adm-kpis adst-acts">${kinds.map(tile).join('')}</div>
     <p class="hint">Of the ${stN(S7)} ${S7===1?'nation':'nations'} that played this week, each took ${stN(A.perNation7)} ${A.perNation7===1?'action':'actions'} (the median). Counted from the times each record keeps: the event log keeps 60 entries and the rulings 80, so further back the busiest nations count a little low.</p>
-    ${stSec('Actions each day',`The last 60 days. ${recd?`${stN(recd)} ${recd===1?'day was':'days were'} recorded the night after; the rest are counted now.`:'Each night’s count is recorded from tonight on; until then every day is counted now.'} ◆ marks a day with a development news post.`,
+    ${stSec('Actions each day',`The last 60 days. ${recd?`${stN(recd)} ${recd===1?'day was':'days were'} recorded the night after; the rest are counted now.${A.days.some(x=>x.est&&x[k]===null)?` For missed nights this is not known: nations keep only the latest.`:''}`:'Each night’s count is recorded from tonight on; until then every day is counted now.'} ◆ marks a day with a development news post.`,
       `<div class="adin-chips" role="group" aria-label="Kind of action">${kinds.map(x=>`<button type="button" class="btn ghost small" data-act="st-act" data-v="${x}" aria-pressed="${x===k}">${esc(ST_ACT[x][0])}</button>`).join('')}</div>
-      ${stCols(ST_ACT[k][0],'',A.days.map(x=>[stDay(x.d),x[k]||0,R[x.d]]),ST_ACT[k][1])}${daysTbl}`)}
+      ${stCols(ST_ACT[k][0],'',A.days.map(x=>[stDay(x.d),x[k]===null?null:x[k]||0,R[x.d],x.est]),ST_ACT[k][1])}${daysTbl}`)}
     ${stSec('Play styles this week',`What each of the ${stN(S7)} nations active this week did most, weighed: a city counts as four hexes, a war as two hexes taken. Click a name to open the nation.`,styles)}
     ${stSec('What they build',`${stN(A.withBuildings)} ${A.withBuildings===1?'nation has':'nations have'} a building; ${stN(A.wip)} ${A.wip===1?'is':'are'} going up now, and ${stN(A.upgrades7)} ${A.upgrades7===1?'upgrade was':'upgrades were'} started this week. Upgrades run from 0 to 5 (gold).`,builds)}
     ${stSec('Events this week','From every nation’s event log: what happened to it or what it did, by kind.',evTbl)}
@@ -319,14 +319,14 @@ function adminStatsView(){
     const A=d.accounts,days=d.days,hist=d.history.filter(h=>h.a1!=null),dev=d.devices||{},devAll=(dev.Desktop||0)+(dev.Mobile||0),R=stRelDays(d);
     const tab=ST_TABS.some(t=>t[0]===ADMST.tab)?ADMST.tab:'overview';
     const T={
-      overview:()=>`<div class="adm-kpis">
+      overview:()=>`${all?sv7Morning(d.mor,d.nights):''}${sv7Nights(d.nights)}<div class="adm-kpis">
       ${kpi(d.now15,'playing now (saved in the last 15 minutes)')}${kpi(d.a1,'active today (the last 24 hours)')}${kpi(d.a7,'active this week')}${kpi(d.a30,'active this month (30 days)')}
       ${kpi(stPc(d.a1,d.a30),'of this month’s players played today')}${kpi(d.new7,'new nations this week')}
       ${kpi(d.dec1,`edicts decided today, by ${stN(d.deciders1)} ${d.deciders1===1?'nation':'nations'}${d.deciders1?` (${stN(d.medRuled1)} each, the median)`:''}`)}${kpi(d.nations,'nations in all, dormant ones included')}
       ${all?kpi(stPc(A.new30Founded,A.new30),`of this month’s ${stN(A.new30)} new visitors founded a nation`):''}${kpi(stPc(A.registered,A.withNation),'of nations have a linked sign-in')}
     </div>
     ${sec('Day by day',(d.releases||[]).length?'◆ marks a day with a development news post.':'',`<div class="adst-grid">
-      ${hist.length?stCols('Players active each day','Nations saved in the 24 hours up to midnight UTC, recorded every night'+(hist.length<7?`; the record began ${esc(stDay(hist[0].d))}`:'')+'.',hist.map(h=>[stDay(h.d),h.a1,R[h.d]]),'players'):`<figure class="adst-fig"><h3>Players active each day</h3><p class="hint">Recorded every night from now on by the Statistics workflow (jobs/stats): the first day appears after the next midnight UTC. Until then, the active counts above are today’s.</p></figure>`}
+      ${hist.length?stCols('Players active each day','Nations saved in the 24 hours up to midnight UTC, recorded every night'+(hist.length<7?`; the record began ${esc(stDay(hist[0].d))}`:'')+'.'+(hist.some(h=>h.est)?' A paler, striped day is an estimate: at least so many.':''),hist.map(h=>[stDay(h.d),h.a1,R[h.d],h.est]),'players'):`<figure class="adst-fig"><h3>Players active each day</h3><p class="hint">Recorded every night from now on by the Statistics workflow (jobs/stats): the first day appears after the next midnight UTC. Until then, the active counts above are today’s.</p></figure>`}
       ${stCols('Nations founded each day','Nations still in the game, by the day they were founded.',days.map(x=>[stDay(x.d),x.founded,R[x.d]]),'nations')}
       ${all?stCols('New visitors each day','Browsers that opened the game for the first time: each is given a guest account. A player signing in on a new device counts again.',days.map(x=>[stDay(x.d),x.visitors,R[x.d]]),'visitors'):''}
       ${stCols('Nations that decided an edict each day','From each nation’s latest 80 rulings, so days further back miss some of the busiest players.',days.slice(-30).map(x=>[stDay(x.d),x.rulers,R[x.d]]),'nations')}
@@ -338,7 +338,8 @@ function adminStatsView(){
     ${sec('When nations play','',stHours(d.hours))}`,
       activity:()=>stActivity(d,R),
       nations:()=>sec(all?'Every nation':`Nations in ${esc(regName(reg))}`,'',stNationsTab(d)),
-      players:()=>`${sec('Onboarding funnel','From founding to a nation that has settled in, for the nations founded in the last eight weeks.',stFunnel(d))}
+      players:()=>`${all?sec('From visitor to nation','Everyone who opened the game for the first time, step by step.',sv7Visits(d,R)):''}${sec('Onboarding funnel','From founding to a nation that has settled in, for the nations founded in the last eight weeks.',stFunnel(d))}
+    ${sec('The first day and the first week','What new nations did on their first day, and whether they stayed.',sv7First(d))}
     ${sec('Getting started',`How many of the ${stN(d.nationCount)} nations have done each step of the tutorial, group by group.`,`<div class="adst-list">${TUT_LISTS.map(L=>`<h3>${esc(L.eb)}: ${esc(stTxt(L.t,L.k))} ${L.c?`<span class="hint">· bonus paid to ${stPc(d.lists[L.c]||0,d.nationCount)}</span>`:''}</h3>
       <div class="adst-rows">${L.tasks.map(s=>stBar(esc(stTxt(s.t,s.k)),d.tut[s.k]||0,d.nationCount)).join('')}</div>`).join('')}</div>`)}
     ${sec('Engagement','',stEngage(d))}
@@ -356,11 +357,13 @@ function adminStatsView(){
     ${sec('What nations use',`Of the ${stN(d.active30)} nations active this month.`,`<div class="adst-rows">${Object.entries(ST_FEAT).map(([k,l])=>[l,d.features[k]||0]).sort((a,b)=>b[1]-a[1]).map(([l,k])=>stBar(l,k,d.active30)).join('')}</div>`)}
     ${typeof stAccess==='function'?stAccess(d,sec):''}
     ${sec('Feature use over time','Night by night, with the days of development news marked: did players take up what was released?',stFeatHist(d,R))}
+    ${sec('Newer features','Who tried them, and who came back.',sv7Use(d))}
     ${d.more?sec('Content use','What players use: edicts, achievements, the daily desk and each part of the game.',stContent(d)):''}
     ${d.sk&&d.sk.nations?sec('Sackings','What players do with the officials sacking edicts put in front of them.',stSack(d)):''}
     ${d.bq&&d.bq.nations?sec('Construction queue','How nations plan their works ahead: the queue’s use, its length, and what came of the works.',stQueue(d)):''}`,
       research:()=>stResearch(d),
       births:()=>stBirths(d),
+      stocks:()=>sv7Stocks(d,R),
       regions:()=>`${d.more?sec(all?'Regions and social':'Region and social','',stSocial(d)):''}${all?sec('Regions','Choose a region to see its figures and its nations.',stRegions(d)):''}`,
       ops:()=>d.more?sec('Operations','Save health, pages, bug reports and support.',stOps(d)):'<p class="hint">Refresh to see the operations figures.</p>',
     };

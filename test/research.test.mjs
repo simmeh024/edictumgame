@@ -142,6 +142,38 @@ test('Research Credits: 10 + Science / 5 + the institution, the targets at Scien
   assert.ok(tierAt[0] <= 1, 'Tier I within a day: ' + tierAt[0]);assert.ok(tierAt[3] <= 14, 'Tier IV within two weeks: ' + tierAt[3]);
 });
 
+test('the land and the research buildings: a credit a day for every 50 hexes held, the same in the game and on the server', () => {
+  assert.equal(G.RS_RULES.landRc, R.RS_LAND_RC);assert.equal(G.RS_RULES.landPer, R.RS_LAND_PER);
+  assert.equal(+/const HEX_MAX=(\d+);/.exec(src)[1], R.RS_LAND_MAX, 'counted up to the most a nation may hold');
+  assert.deepEqual([0, 16, 49, 50, 99, 100, 1234, 7000, 9000, NaN].map(R.rsLandRc), [0, 0, 0, 1, 1, 2, 24, 140, 140, 0]);
+  /* the game's count: the record's, or the map's if that is less (a claim lost in war stays on record) */
+  const me = {}, other = {}, ctx = { Math, Array, RS_RULES: G.RS_RULES, HEX_MAX: 7000, CORE_HEXES: 16, S: { nation: me }, islMine: () => false, held: 0, hexesHeld: () => ctx.held };
+  vm.createContext(ctx);
+  vm.runInContext([cut('function rsRecHexes(n)', '\n'), cut('function rsTerrHexes(n)', 'const rsTerrRc='), cut('const rsTerrRc=', '\n').replace('const ', 'var ')].join('\n'), ctx);
+  me.claims = other.claims = Array.from({ length: 484 }, (_, c) => ({ c }));me.conq = other.conq = [{ c: 1 }, { c: 2, n: 'npc' }];
+  assert.equal(ctx.rsTerrHexes(me), 501, 'its core, its claims and what it won; a hex lost is none');
+  ctx.held = 300;assert.equal(ctx.rsTerrHexes(me), 300, 'land lost earns nothing');assert.equal(ctx.rsTerrHexes(other), 501, 'the map’s count is the player’s own');
+  ctx.held = 900;assert.equal(ctx.rsTerrHexes(me), 501, 'never more than the server can see');
+  for (const h of [0, 49, 50, 501, 6999, 7000]) assert.equal(ctx.rsTerrRc(h), R.rsLandRc(h), 'the same credits for ' + h);
+  assert.equal(ctx.rsTerrHexes({ claims: Array(7000).fill({}), conq: Array(200).fill({}) }), 7000);
+  /* the buildings, and the room the server leaves for them and the university quarter */
+  const B = JSON.parse(cut('const RS_BLD_RC=', ';').slice(16).replace(/(\w+):/g, '"$1":'));
+  assert.deepEqual(B, { techcol: 1, datacen: 3, scipark: 6 });
+  assert.equal(R.RS_BLD_RC_MAX, Object.values(B).reduce((a, b) => a + b, 0) + 2);
+  assert.match(src, /datacen:\{[^}]*three more Research Credits a day/);assert.match(src, /scipark:\{[^}]*six more Research Credits a day/);
+});
+
+test('the server: a nation may earn its land’s credits, and no more than its record shows', () => {
+  const land = k => ({ claims: Array.from({ length: k }, (_, c) => ({ c })) });
+  const day = (k, add) => { const before = { ...rec(), ...land(k) }, n = next(before, p => { p.re = 100 + add; p.ra = T0; });return [R.rsSettle(n, before, T0, T0 - DAY).ok, n.nrp.re]; };
+  /* 984 claims and the core: 1,000 hexes, 20 a day more */
+  const honest = (20 + 20) * (1 + R.RS_INTL_MAX + R.RS_DOM_MAX + R.RS_ED_MAX) * R.RS_RC_K;
+  assert.deepEqual(day(984, honest), [true, 100 + honest]);
+  const [ok, re] = day(0, honest);assert.equal(ok, false, 'the same from a nation without the land is cut back');
+  assert.ok(re <= 100 + R.rsRateMax(50, 0, 0) + R.RS_EPS, re);
+  assert.equal(R.rsRateMax(50, 0, 0, 1000) - R.rsRateMax(50, 0, 0) > 20 * R.RS_RC_K, true);
+});
+
 test('the land office: land credits for Research Credits at RS_LC_PER to one, held to what a nation could have earned', () => {
   assert.equal(R.RS_LC_PER, 25, '25 land credits for one Research Credit');
   assert.equal(G.RS_RULES.lcPer, R.RS_LC_PER, 'the rate: the same in the game and on the server');

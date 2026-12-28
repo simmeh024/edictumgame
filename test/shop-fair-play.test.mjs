@@ -48,13 +48,14 @@ const LOOKS = {
    convenience (the Club's comforts, none of them one of the six), club (gives the Club, and with it finding C2) */
 const FIELDS = {
   name: 'terms', kind: 'terms', added: 'terms', amount: 'terms', from: 'terms', until: 'terms', graceMinutes: 'terms', optional: 'terms',
-  giftable: 'terms', giftOnly: 'terms', includes: 'terms', grantsV: 'terms', pickGraceDays: 'terms',
+  giftable: 'terms', giftOnly: 'terms', includes: 'terms', choose: 'terms', daysBefore: 'terms', grantsV: 'terms', pickGraceDays: 'terms',
   grants: 'looks', collection: 'looks', drops: 'looks', seals: 'looks', certificate: 'looks', cases: 'looks',
   edicts: 'convenience', presets: 'convenience', chronicleMonths: 'convenience',
   club: 'club', clubDays: 'club',
 };
-/* a product's kinds: a one-off, the Club paid monthly, every three months or yearly, or a month of it given */
-const KINDS = ['once', 'monthly', 'quarterly', 'yearly', 'giftmonth'];
+/* a product's kinds: a one-off, the Club paid monthly, every three months or yearly, a month of it given, or one season's
+   Par Pari Season Pass (31 December 2026: the Club's looks at that season's rank-ups, and nothing a match reads) */
+const KINDS = ['once', 'monthly', 'quarterly', 'yearly', 'giftmonth', 'season'];
 /* a field's name that sounds like one of the six things: allowed only with a reason here */
 const SIX = /food|timber|iron|oil|goods|material|resource|stock|gold|bars?\b|rare|timer|hour|minute|speed|fast|rush|skip|boost|instant|slot|queue|room|unit|troop|army|brigade|division|battalion|soldier|ship|plane|tank|force|militar/i;
 const SOUNDS_LIKE = {
@@ -104,7 +105,7 @@ test('every piece the Shop and the Club grant is a look the game draws, of a kin
     assert.ok(Number.isInteger(months) && months >= 0, id + ': months of membership');
   }
   /* a product that includes another, and the founders’ gift, hand over only other products’ looks */
-  for (const [p, X] of Object.entries(P)) for (const q of X.includes || []) assert.ok(Object.hasOwn(P, q) && P[q].grants.every(id => X.grants.includes(id)), `${p} includes ${q}, whose looks it grants`);
+  for (const [p, X] of Object.entries(P)) for (const q of X.includes || []) assert.ok(Object.hasOwn(P, q) && P[q].kind === 'once' && (X.choose || P[q].grants.every(id => X.grants.includes(id))), `${p} includes ${q}, whose looks it grants`); /* the Signature Set (choose) hands over what it includes as that pack's own (entitlement) */
   for (const q of CATALOGUE.founderGift.packs) assert.ok(Object.hasOwn(P, q) && P[q].kind === 'once', 'the founders’ gift is a pack: ' + q);
 });
 

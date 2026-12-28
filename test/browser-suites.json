@@ -244,6 +244,7 @@
  {"suite":"war-echo-page","name":"The echo of war: the age pyramid year by year, births each year, a computer nation's old wars and the Demographer honours","script":"test:war-echo-page","secs":12},
  {"suite":"foreign-affairs","name":"Diplomatic relations: the directory, a request accepted, the shared channel on the page and in the chat drawer, the forum, a joint communique published, the admin page, a phone, severing","script":"test:foreign-affairs","secs":68},
  {"suite":"admin-look","name":"The admin portal's look: trend lines on the Overview, one Refresh on every page, its own tab icon, game notices held back, reports drawn as what was reported, drawn empty pages","script":"test:admin-look","secs":70},
+ {"suite":"stats-seven","name":"Statistics, seven additions: a new visitor counted step by step to the founding, the morning summary, estimated nights, the first day, Stocks and Newer features","script":"test:stats-seven","secs":60},
  {"suite":"overview-cards","name":"The admin Overview's cards: each opens what it counts, the release-train dialog with the held pull requests and the next departure, the nations in space, a phone","script":"test:overview-cards","secs":44},
  {"suite":"admin-online","name":"The admin portal's Online players: zebra rows, a row opens Inspect, the header in view, compact, the seen dot, sorting, search, the pills, the hour's chart","script":"test:admin-online","secs":73},
  {"suite":"sw-cache","name":"The service worker's cache: next load, offline start, a deploy while open, the kill switch","script":"test:sw-cache-e2e","secs":131,"alone":true},
@@ -276,5 +277,7 @@
  {"suite":"medieval-pack","name":"Medieval Pack: thirty-two pieces out of old books, the Scriptorium in Redecorate, Danse Macabre in the Anthem Studio, the strips and the wall on the map","script":"test:medieval-pack","secs":46},
  {"suite":"floating-world","name":"Floating World Pack: thirty-two pieces out of old woodblock prints, the Tea House in Redecorate, Summer Festival in the Anthem Studio, the mist and the red bridge on the map","script":"test:floating-world","secs":48},
  {"suite":"state-banquet","name":"State Banquet Pack: thirty-two pieces for the table, the Palace Kitchen in Redecorate, Table Music in the Anthem Studio, the waffle and the pie crust on the map","script":"test:state-banquet","secs":48},
- {"suite":"stained-glass","name":"Stained Glass Pack: thirty-five pieces in glass and lead, the Chapel of Records in Redecorate, Saint Pending and the glass thread on the money, the panes and the jewelled lead on the map","script":"test:stained-glass","secs":48}
+ {"suite":"stained-glass","name":"Stained Glass Pack: thirty-five pieces in glass and lead, the Chapel of Records in Redecorate, Saint Pending and the glass thread on the money, the panes and the jewelled lead on the map","script":"test:stained-glass","secs":48},
+ {"suite":"signature-set","name":"Signature Set: its card, its page with the case, the packs tried in it, each of its pieces, the case arriving and signed for, on a phone","script":"test:signature-set","secs":45},
+ {"suite":"season-pass","name":"Par Pari Season Pass: nowhere before its five days, its page, a pass for each season, the Club room and the rank-up pop-up with it, on a phone","script":"test:season-pass","secs":45}
 ]

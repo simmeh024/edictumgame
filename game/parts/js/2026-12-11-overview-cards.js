@@ -171,7 +171,7 @@ function aoCards(d){
   const T={nations:'nations',today:'a1',week:'a7',players:'act',space:'space',reports:'rep',help:'help',bugs:'bugs'};
   for(const o of [...players,...world,...desk]){const t=o.k==='live'?aoqLive(AOQ.wk,now):T[o.k]?aoqOf(AOQ.d,T[o.k],o.row==='desk'):o.k==='train'?{spark:aoqLine(AOT.per,`Pull requests on each train, the next one last: ${AOT.per.join(', ')}`)}:null;if(t)Object.assign(o,t);}
   const row=(id,h,cards,cls='')=>`<section class="akc-g${cls}" aria-labelledby="akc-${id}"><h2 class="akc-gh" id="akc-${id}">${h}</h2>${cards.map(card).join('')}</section>`;
-  return `<div class="adm-kpis akc-groups">${row('players','Players',players)}${row('world','The world',world,' akc-g3')}${row('desk','Waiting on the team',desk)}</div>`;
+  return `${sv7Morning(AOQ.mor,AOQ.nights)}<div class="adm-kpis akc-groups">${row('players','Players',players)}${row('world','The world',world,' akc-g3')}${row('desk','Waiting on the team',desk)}</div>`;
 }
 /* the train card's last line: when it leaves, or why it cannot say */
 function aoTrainSub(now,next){
