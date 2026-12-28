@@ -9,7 +9,7 @@
 // an admin's pictures (a small copy in the line, the picture over the page on a click), and an admin's system message
 // to every region at once (a notice in each region's chat, and on screen for a player not reading it).
 //   npm run test:region-chat
-import { player, open, ready, found, register, until, check, finish, setClaims, text, restListAdmin, clearEmulators, sleep, nav, nationDoc, FS_HOST, PROJECT, OUT, ownSave } from './lib.mjs';
+import { player, open, ready, found, register, until, check, finish, setClaims, text, restListAdmin, clearEmulators, sleep, nav, nationDoc, clearOfMidnight, FS_HOST, PROJECT, OUT, ownSave } from './lib.mjs';
 await clearEmulators();
 const A = await player('admin'), B = await player('writer'), C = await player('reader'), G = await player('guest'), P = await player('phone', { vp: { width: 390, height: 800 } });
 const uidA = await open(A); await found(A, 'Adminland');
@@ -116,6 +116,9 @@ check('the writer reads the line in its own script too', !!(await B.$(seal + ' .
 await B.fill('#rgc-x', '');
 
 /* ── 3. pacing, repeats, runs ── */
+/* a day starts under a divider of its own (rgcDay, by the reader's clock), and a run does not cross one: the lines of the
+   run below are written on one day (CI 16 Dec 2026: one at 23:59:58Z, the next after midnight) */
+await clearOfMidnight(C, { why: 'a day divider would split the run' });
 await sleep(1700);
 const one = await civic(B, { op: 'rcPost', x: 'One moment, please.' }), fast = await civic(B, { op: 'rcPost', x: 'Too quick' });
 check('a second line at once is paced, and says when it can come', one.ok && !fast.ok && fast.code === 'rc_paced' && /Slow down a little\. You can write again in \d+ second/.test(fast.message), JSON.stringify([one, fast]));

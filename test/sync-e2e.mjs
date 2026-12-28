@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   check, finish, sleep, until, player, open, ready, found, nav, localNation,
-  nationDoc, restGet, clearEmulators, openAccount, errors, OUT, FS_HOST, PROJECT, BASE
+  nationDoc, restGet, clearEmulators, clearOfMidnight, openAccount, errors, OUT, FS_HOST, PROJECT, BASE
 } from './lib.mjs';
 
 await clearEmulators();
@@ -319,6 +319,11 @@ try {
   const settled = () => until(async () => { const n = await localNation(B); return n && !n._dirty && n._rev === await rev(); }, 15000);
   const head = async () => { const f = (await restGet('nations/' + uid)).body.fields.pop; return Number(f.doubleValue ?? f.integerValue); };
   const tsAgo = async () => Date.now() - Date.parse((await restGet('nations/' + uid)).body.fields.ts.timestampValue);
+  /* every open page saves its record once the Assembly's cycle turns (every third midnight UTC): 5 to 60 seconds after
+     it (CIVIC_JIT) the page asks the server for the new cycle, and asmTick saves the record that locks it in. Such a
+     save between the patch below and the save that waited spoils the test (CI 16 Dec 2026, 00:00:15Z), so the block
+     runs clear of midnight UTC */
+  await clearOfMidnight(null, { after: 90000, why: 'the Assembly’s new cycle has every page save' });
   /* this page saved moments ago by its own clock (performance.now() stands still while a phone sleeps), but 50 minutes
      ago by the server's (the page's listener takes that change in first); the action waiting to be sent was made 44
      minutes ago */
