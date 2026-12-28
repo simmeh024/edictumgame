@@ -10,7 +10,7 @@
      one   one per nation (a second, captured one adds nothing more)
      room  population capacity in millions (scaled by science and health like the rest of capacity)
      fx    {aff, build, cost, games, def}: added to the cabinet effects (cabFx); counted once per kind
-     xp    economy, on top of the usual 20% limit on buildings
+     xp    economy, on top of the usual limit on buildings (PROS_LIM)
      att   your assaults stronger (BATTLE_MODS)
      exp   expedition rolls (EXP_MODS)
      spy   [success, exposure] points on covert operations against the holder (cvOdds)
@@ -103,7 +103,7 @@ Object.assign(BUILDINGS,{
   rail:{n:'Railway Station',c:'prod',d:'Timber, iron and oil from the land around the city +40%, and goods +1 a day.',q:'The 8.15 is always late. The freight, mysteriously, never is.',cost:{timber:25,iron:20,goods:5},h:5,res:{timber:[0.4,0],iron:[0.4,0],oil:[0.4,0],goods:[0,1]},icon:'rail'},
   stadium:{n:'Stadium',c:'soc',d:'Happiness +3 and Tourism +2 when completed, and Games scores +3 (more stadiums add no more).',q:'Seats eighty thousand, roofs forty thousand, and sells pies to all of them.',cost:{timber:30,iron:15,goods:20},h:6,once:{happy:3,tour:2},fx:{games:3},icon:'stadium'},
   power:{n:'Power Station',c:'prod',d:'Goods +7 a day. Uses 1 oil and 1 iron a day.',q:'Keeps the lights on, and the neighbours awake.',cost:{timber:20,iron:40,oil:10},h:6,res:{goods:[0,7]},up:{oil:1,iron:1},icon:'chimney'},
-  airport:{n:'Airport',c:'soc',d:'Tourism +4 and Culture +1 when completed, then goods +2 a day.',q:'Four runways, twelve gates and one sandwich that costs as much as the flight.',cost:{iron:50,oil:25,goods:30},h:8,res:{goods:[0,2]},once:{tour:4,culture:1},icon:'plane'},
+  airport:{n:'Airport',c:'soc',needB:['rail','highways'],d:'Tourism +4 and Culture +1 when completed, then goods +10 a day. Uses 1 oil a day. Needs a Railway Station and a Highways Office.',q:'Four runways, twelve gates and one sandwich that costs as much as the flight.',cost:{iron:100,oil:50,goods:80},h:8,res:{goods:[0,10]},up:{oil:1},once:{tour:4,culture:1},icon:'plane'},
   /* general, far future: room for billions */
   vfarm:{n:'Vertical Farms',c:'prod',d:'Food +8 a day, and room for 300 million more people.',q:'Lettuce on the fortieth floor, tomatoes on the forty-first, and a lift that smells of basil.',cost:{food:41,timber:183,iron:150,oil:20,goods:70},h:8,res:{food:[0,8]},room:300,late:1,icon:'greenhouse'},
   fusion:{n:'Fusion Plant',c:'prod',d:'Goods +12 a day.',q:'Thirty years away for a century, then suddenly ready on a Tuesday.',cost:{iron:300,oil:200,goods:150},h:24,res:{goods:[0,12]},need:'sci',late:1,icon:'reactor'},
@@ -131,7 +131,7 @@ BLD_CATS.splice(3,0,['lead','Leadership']);
 /* where the new buildings unlock: leadership and mid-game ones join existing milestones */
 {const add=(p,...k)=>{const m=MILESTONES.find(m=>m.p===p);m.b=(m.b||[]).concat(k);};
   add(8.5,'palace','parliament','collfarm','monastery');add(12.5,'parade','freeport');add(15,'rail');add(20,'oracle','secpol');
-  add(25,'mint','press','culture');add(35,'stadium');add(50,'exchange');add(75,'power');add(200,'airport');add(500,'vfarm');
+  add(25,'mint','press','culture');add(35,'stadium','airport');add(50,'exchange');add(75,'power');add(500,'vfarm');
   MILESTONES.find(m=>m.p===1000).x='the World Power Medallion';}
 /* milestones from a billion to a trillion (indices 16 to 28: never insert before them, tallies count by index) */
 MILESTONES.push(
@@ -214,7 +214,7 @@ function bldProblemX(n,ct,key){
   if(B.late&&popNow(n)<bldUnlockAt(key)-1e-9)return {k:'lock',t:'Unlocks at '+fmtPopShort(bldUnlockAt(key))+' people. Stolen plans are no help: it needs the people to fill it.'};
   if(B.lead&&!ldrOf(n).includes(B.lead))return {k:'lead',t:ldrWhy(n,B.lead)};
   if(B.one&&nationHas(n,key))return {k:'have',t:'A nation needs only one, and you already have it.'};
-  if(B.needB){const miss=B.needB.filter(k=>!nationBuilt(n,k));if(miss.length)return {k:'need',t:`Needs ${list(miss.map(k=>xuArt(BUILDINGS[k].n)))} first, in any of your cities.`};}
+  if(B.needB){const miss=B.needB.filter(k=>!nationBuilt(n,k));if(miss.length)return {k:'need',b:miss,t:`Needs ${list(miss.map(k=>xuArt(BUILDINGS[k].n)))} first, in any of your cities.`};}
   return null;
 }
 /* stolen plans never pick a leadership or far-future building */
@@ -231,7 +231,15 @@ function bldTop(k,n){
   const B=BUILDINGS[k];let h='';
   if(B.lead){const ok=ldrOf(n).includes(B.lead);h+=`<p class="ldr-tags"><span class="chip ldr-chip${ok?' on':''}">${esc(LDR_BY[B.lead].n)} only</span>${B.one?'<span class="chip">One per nation</span>':''}</p>`;}
   if(B.q)h+=`<p class="opt-q">${esc(B.q)}</p>`;
-  return h;
+  return h+limNote(k,n);
+}
+/* past the usual limit (softLim): what one more of this building counts for now */
+function limPct(v){const x=v*100;return x<0.05?'less than 0.1%':'about +'+(x<10?Math.round(x*10)/10:Math.round(x))+'%';}
+function limNote(k,n){
+  const B=BUILDINGS[k];if(!B||B.w||!(B.growth||B.prosper))return '';let a=null;try{a=bldAggOf(n);}catch(e){}if(!a)return '';
+  const one=(raw,add,lim,dbl,w)=>add&&raw>=lim-1e-9?[`${limPct(softLim(raw+add,lim,dbl)-softLim(raw,lim,dbl))} ${w}`]:[];
+  const p=[...one(a.gr0||0,B.growth,GROW_LIM,GROW_DBL,'population growth'),...one(a.pr0||0,B.prosper,PROS_LIM,PROS_DBL,'economy')];
+  return p.length?`<p class="hint lim-note">Your buildings are past the usual limit: one more counts as ${list(p)}.</p>`:'';
 }
 function bldLeadHead(n){const g=ldrOf(n);return `<p class="hint ldr-cat-p">${g.length?`Your government counts as ${list(ldrNames(g).map(x=>'<b>'+esc(x)+'</b>'))}.`:'Your government belongs to no leadership group at present.'} These buildings work only while it does, and for three days after. <button class="linkish small" data-act="go" data-v="government">See the Government page</button></p>`;}
 function bldLeadMore(n,ct){
