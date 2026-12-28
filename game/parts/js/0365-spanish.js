@@ -1773,7 +1773,7 @@
 "Merry Christmas from the Edictum team":"Feliz Navidad de parte del equipo de Edictum",
 "Choose a free pack from the Shop":"Elige un paquete gratis de la Tienda",
 "Choose my free pack":"Elegir mi paquete gratis",
-"Any pack on sale. The Founder’s Package and the Chancery Club are not packs, so they stay in the Shop.":"Cualquier paquete a la venta. El Paquete del Fundador y el Chancery Club no son paquetes, así que se quedan en la Tienda.",
+"Any pack on sale. The Founder’s Package, the Signature Set and the Chancery Club are not packs, so they stay in the Shop.":"Cualquier paquete a la venta. El Paquete del Fundador, el Signature Set y el Chancery Club no son paquetes, así que se quedan en la Tienda.",
 "Open the present":"Abrir el regalo",
 "Your Christmas present · until 7 January":"Tu regalo de Navidad · hasta el 7 de enero",
 "Choose one pack, free":"Elige un paquete, gratis",
