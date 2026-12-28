@@ -38,7 +38,7 @@ const division = (n, s, more = {}) => ({ b: 'B1', n, at: 0, rd: { gr: 1, p: 3, t
 const DIVS = () => ({ D1: division(1, [slot('landship', 60, 2)]), D2: division(2, [slot('boltRifle', 30)]) });
 const head = divs => ledgerNext(ledgerEmpty(), Object.entries(Object.values(divs).flatMap(d => d.s).reduce((o, s) => ({ ...o, [s.m]: (o[s.m] || 0) + s.u[1] }), {})).map(([m, c]) => ({ k: 'build', m, mk: 1, c })), { now: T0, o: 'test' }).head;
 
-function game({ divs = DIVS(), marches = [], own = [0, 1, 2, 3, 4], theirs = [5, 6, 7], war = { war: true, direct: true, byMe: true }, title = 'standing', npc = false, ally = false, cap = '', safe = 0, foeRec = {}, vals = VALS, fail = null, hold = 0, base = 7, spied = null } = {}) {
+function game({ divs = DIVS(), marches = [], own = [0, 1, 2, 3, 4], theirs = [5, 6, 7], war = { war: true, direct: true, byMe: true }, title = 'standing', npc = false, ally = false, cap = '', safe = 0, foeRec = {}, vals = VALS, fail = null, hold = 0, truce = 0, base = 7, spied = null } = {}) {
   const P = { now: T0 + 5 * MIN, sent: [], toasts: [], drawn: 0, asked: [] };
   const owner = new Int32Array(N).fill(-1); for (const i of own) owner[at(i)] = 0; for (const i of theirs) owner[at(i)] = 1;
   const enemy = { id: 'nB', n: { name: 'Brask', army: 1, ...foeRec }, me: false, npc, hid: false }, me = { id: 'nA', n: { name: 'Ardent' }, me: true, npc: false, hid: false };
@@ -69,7 +69,7 @@ function game({ divs = DIVS(), marches = [], own = [0, 1, 2, 3, 4], theirs = [5,
   load('camarchcore', {}); load('cadivcore', {}); load('careadycore', {});
   load('cadivs', { ...common, CAB_LV: ['', 'Outpost'], render: () => {}, cabActs: () => true, cabPaid: () => {}, cabLack: () => [], cabCost: () => '', maxReady: () => 3, READY_BASE: 3, RESERVE_READY: 1, rsFxN: () => ({}), MAP: { COLS: M.cols } });
   load('casend', { ...common, CSN: P.CSN, CPW_TITLES: { militia: 'Militia', standing: 'Standing Army', regional: 'Regional Power', hyper: 'Hyperpower' }, MAP: { N, COLS: M.cols, T }, MAP_T0: T, list: a => (a.length < 2 ? a[0] || '' : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]), peaceWhen: t => new Date(t).toISOString().slice(11, 16), territory: () => P.T, cityState: () => ({ byCell: new Map() }), myId: () => 'nA',
-    warWith: () => war, sameAlliance: () => ally, conqCap: () => cap, wrAttackWhy: () => '', wrSafeUntil: () => safe, casHere: () => true, cundHold: () => hold, cundAsk: id => { P.cund = id; }, cpwTitle: () => title, updateMapPanel: () => { P.drawn++; }, redrawMaps: () => {}, tunnels: () => new Set() });
+    warWith: () => war, sameAlliance: () => ally, conqCap: () => cap, wrAttackWhy: () => '', wrSafeUntil: () => safe, casHere: () => true, cundHold: () => hold, ccfHold: () => truce, ccfWaitSay: () => 'A ceasefire holds.', cundAsk: id => { P.cund = id; }, cpwTitle: () => title, updateMapPanel: () => { P.drawn++; }, redrawMaps: () => {}, tunnels: () => new Set() });
   P.m = mods.casend; P.html = c => P.m.panel(P.T, c); P.txt = c => text(P.html(c));
   P.press = (csn, more = {}) => P.m.on({ dataset: { csn, k: 'x', ...more } });
   P.settle = async () => { for (let i = 0; i < 40; i++) await new Promise(r => setImmediate(r)); };
@@ -178,6 +178,16 @@ test('a move: onto own land or a held hex, once opened, with its time and no odd
   P.press('send', { id: 'D1' }); await P.settle(); assert.deepEqual(P.sent, [{ op: 'caMarch', rv: 4, d: 'D1', h: [1, 2, 3, 4].map(at), g: 'oooo', e: {} }]); assert.match(P.toasts[0], /is on its way\. It is there/);
   const B = game(); B.html(BASE); B.press('mv'); assert.match(B.txt(BASE), /No other division of yours can come here now/, 'the hex they stand on');
   P.html(at(3)); assert.equal(P.CSN.mv, false, 'another hex: closed again');
+});
+
+test('in a ceasefire (#845) no other division comes to a hex held on the other side’s land, and no way leads through that land', async () => {
+  const d = DIVS(); d.D1.mr = 'm1'; const held = { id: 'm1', reg: REG, div: 'D1', b: 'B1', h: [at(4), FOE1], g: 'oe', at: [T0, T0 + MIN], dep: T0, end: T0 + MIN, st: 'in', hd: true, k: 'at' };
+  const see = truce => { const P = game({ divs: d, marches: [held], truce }); P.html(FOE1); P.press('mv'); return P.html(FOE1); };
+  const on = see(T0 + 9e6); assert.match(text(on), /Move a division A ceasefire holds\. No other division can come here until then\./); assert.doesNotMatch(on, /data-csn="send"/);
+  assert.doesNotMatch(text(see(0)), /ceasefire/, 'none: the form as ever');
+  /* land of its own behind theirs: in the war the way there leads through it */
+  const behind = truce => { const P = game({ own: [0, 1, 2, 3, 4, 6], theirs: [5, 7], truce }); P.html(at(6)); P.press('mv'); return P.html(at(6)); };
+  assert.match(behind(0), /data-csn="send"/); assert.doesNotMatch(behind(T0 + 9e6), /data-csn="send"/);
 });
 
 test('nothing for a computer nation, an ally, free land, or where Citadel Ares 1 is off; and the part keeps to its hooks', () => {

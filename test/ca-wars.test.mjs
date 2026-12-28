@@ -195,10 +195,10 @@ test('truces the records tell of, and the server’s own: how long each keeps th
   assert.equal(t(warA, {}, O, late), O.x + r); assert.equal(t({ ...warA, peace: { nB: 700 } }, { peace: { nA: 650 } }, O, late), 700 + r);
 });
 test('peace the server made is peace for the referee and a march, whatever the two records say', async () => {
-  const db = await atWar(), ask = now => db.runTransaction(tx => D.warOver(tx, db, REG, rec(db, 'nA'), 'nA', rec(db, 'nB'), 'nB')); assert.equal(await ask(), false); await until(db, AT + SP.i); assert.equal(await ask(), true);
-  put(db, 'nations/nB', { j: JSON.stringify({ ...rec(db, 'nB'), wars: { nA: { t: war(db).pc.t + 1 } } }) }); assert.equal(await ask(), false, 'a war declared since'); assert.equal(await D.warOver({ get: () => { throw new Error('read'); } }, db, REAL, rec(db, 'nA'), 'nA', {}, 'nB'), false, 'nothing is read in a real region while the part is off');
+  const db = await atWar(), ask = now => db.runTransaction(async tx => D.warDone(await D.warRead(tx, db, REG, 'nA', 'nB'), rec(db, 'nA'), 'nA', rec(db, 'nB'), 'nB', now || Date.now())); assert.equal(await ask(), false); await until(db, AT + SP.i); assert.equal(await ask(), true);
+  put(db, 'nations/nB', { j: JSON.stringify({ ...rec(db, 'nB'), wars: { nA: { t: war(db).pc.t + 1 } } }) }); assert.equal(await ask(), false, 'a war declared since'); assert.equal(await D.warRead({ get: () => { throw new Error('read'); } }, db, REAL, 'nA', 'nB'), null, 'nothing is read in a real region while the part is off');
   /* every question the referee asks about a war with a player's nation, and a march's start and arrival */
-  const X = read('functions/index.js'); assert.deepEqual([X.split('warOver(').length - 1, X.split('warDone(').length - 1, X.split('warBattle(').length - 1], [3, 1, 1]); for (const f of ['ca-march.js', 'ca-march-due.js', 'ca-casus.js']) assert.match(read('functions/' + f), /peaceLay\(/, f);
+  const X = read('functions/index.js'); assert.deepEqual([X.split('warRead(').length - 1, X.split('warDone(').length - 1, X.split('warBattle(').length - 1], [5, 4, 1]); for (const f of ['ca-march.js', 'ca-march-due.js', 'ca-casus.js']) assert.match(read('functions/' + f), /peaceLay\(/, f);
 });
 test('once both games have written the peace down, the region’s pages follow it no longer; the two until the truce is over', async () => {
   const db = await atWar(); await until(db, AT + SP.i); const t = war(db).pc.t; await run(db, war(db).dt); assert.deepEqual([war(db).live, war(db).open], [true, true]);

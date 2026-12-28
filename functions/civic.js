@@ -55,6 +55,7 @@ import { caPhaseAny, isPhaseOp } from './ca-phase.js';
 import { caSectionOp, isSectionOp } from './ca-section.js';
 import { caPowerOp, grownNote, grownRead, isPowerOp } from './ca-power.js';
 import { CASUS_SEE, caCasusOp, casusWarNote, casusWars, isCasusOp } from './ca-casus.js';
+import { caCeaseOp, isCeaseOp } from './ca-cease.js';
 import { warSaves, warSavesNote } from './ca-war.js';
 import { undeclTell } from './ca-undeclared.js';
 import { caOrderAny, isOrderOp } from './ca-order.js';
@@ -1492,7 +1493,7 @@ const CIVIC_OPS = new Set(['authorizeSave', 'save', 'carryKey', 'newsComment', '
 export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxInstances: 10, cpu: 1, memory: '512MiB', concurrency: 80, timeoutSeconds: 60 }, inCaller(async req => {
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
-  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isOddsOp(op) && !isSpyOp(op) && !isPowerOp(op) && !isCasusOp(op) && !isSiegeOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isServerPageOp(op) && !isMarkOp(op) && !isServerStepOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isSymOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isRefitOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
+  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isOddsOp(op) && !isSpyOp(op) && !isPowerOp(op) && !isCasusOp(op) && !isCeaseOp(op) && !isSiegeOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isServerPageOp(op) && !isMarkOp(op) && !isServerStepOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isSymOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isRefitOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
   // its part is off; any other op reads nothing here
   await caGateOp(getFirestore(), req.auth, op);
@@ -1585,6 +1586,8 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
     // a casus belli sent (ca-casus.js), or answered (ca-casus-settle.js): three stand at once, so six at once, then one every twenty seconds
     // and one looked at by its page, which asks by itself: twelve, then one every five seconds
     ...(op === CASUS_SEE ? [['ccs:' + uid, 12, 1 / 5]] : isCasusOp(op) ? [['ccb:' + uid, 6, 1 / 20]] : []),
+    // a ceasefire offered, taken, refused or ended (ca-cease.js, #845): eight at once, then one every fifteen seconds
+    ...(isCeaseOp(op) ? [['ccf:' + uid, 8, 1 / 15]] : []),
     // units ordered, or an order called off (ca-order.js, #819): a row of bases served at once; twenty, then one every three seconds
     ...(isOrderOp(op) ? [['cor:' + uid, 20, 1 / 3]] : []),
     // battalions refitted, a refit called off, or Keep current set (ca-refit.js, #821): twenty at once, then one every three seconds
@@ -1666,6 +1669,7 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   if (isSectionOp(d.op)) return caSectionOp(db, req.auth, d);
   if (isPowerOp(d.op)) return caPowerOp(db, req.auth, d);
   if (isCasusOp(d.op)) return caCasusOp(db, req.auth, d, (tx, o) => eligibility(tx, who, o));
+  if (isCeaseOp(d.op)) return caCeaseOp(db, req.auth, d, (tx, o) => eligibility(tx, who, o));
   /* Citadel Ares: units ordered at a base's factory, or an order called off (ca-order.js, #819), gated the same */
   if (isOrderOp(d.op)) return caOrderAny(db, req.auth, d);
   /* Citadel Ares: battalions refitted at their base, a refit called off, Keep current (ca-refit.js, #821), gated the same */

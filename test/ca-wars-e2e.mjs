@@ -1,5 +1,7 @@
 // How a war ends (#844; docs/ca-wars.md), in a real game page on the emulators, in the Forbidden Reach at 4x:
 //   - a war with a player's nation begins with its casus belli: its box shows the score, the demanded land and when it ends;
+//   - a ceasefire in it (#845): offered in a form and taken back; the other side's taken; no attack while it holds, on the page
+//     or by the referee; ended early after a warning; a computer nation takes one at once;
 //   - the demanded hex is won with the game's own attack: the battle counts at once, and the war ends once it has been held;
 //   - its time up, the page asks the server, which seals the peace: the card, once; the peace in this nation's record, in its
 //     history, the bell and the ledger; a truce in the box, and the server refuses the next casus belli and the next war;
@@ -56,7 +58,7 @@ const A = await player('admin');
 await setClaims(await open(A), { admin: true, dc: 'e2e-admin', dcn: 'Admin' }); await A.reload(); await ready(A);
 const admin = q => A.evaluate(q => window.claude.use('admin').then(a => a.request(q)).then(r => r, e => ({ err: String((e && e.message) || e) })), q);
 await until(async () => !(await admin({ op: 'caCfg' })).err, 20000);
-const page0 = await admin({ op: 'caCfg' }), set = await admin({ op: 'caCfgSet', base: page0.v, set: { ...STAND_IN }, note: 'Strength for the e2e suite' });
+const page0 = await admin({ op: 'caCfg' }), set = await admin({ op: 'caCfgSet', base: page0.v, set: { ...STAND_IN, 'cease.max': 5, 'cease.offer': 20 }, note: 'Strength for the e2e suite' });
 check('the portal takes the numbers of strength', set && set.v === page0.v + 1, JSON.stringify(set).slice(0, 400));
 const role = await admin({ op: 'setFr', uid: uidO, on: true });
 check('the admin gives themself the Forbidden Reach role', role.fr === true, JSON.stringify(role));
@@ -119,6 +121,25 @@ check('the war begins, and the server keeps its goal', await until(async () => {
 check('its box has the score, the land and the end', await until(async () => /Even[\s\S]*You do not hold the hex you demand yet[\s\S]*No battle has been decided yet[\s\S]*Win a battle within[\s\S]*At the latest it ends/.test(await box()), 20000), await box());
 await shot('.rel-card', 'even');
 
+/* -- 3b. a ceasefire (#845) -- */
+const over = sel => O.evaluate(sel => { const W = document.documentElement.clientWidth, seen = [...document.querySelectorAll(sel + ', ' + sel + ' *')].filter(e => e.getBoundingClientRect().width > 0); return { n: seen.length, over: seen.filter(e => e.getBoundingClientRect().right > W + 1).map(e => String(e.className || e.tagName)).slice(0, 5) }; }, sel); let wide;
+await until(async () => !!(await O.$('.rel-card [data-ccf="ask-offer"]')), 15000); await O.click('.rel-card [data-ccf="ask-offer"]');
+check('a ceasefire is offered in a form that says what it brings', await until(async () => /Offer Corvin a ceasefire[\s\S]*It is no peace[\s\S]*Marches against each other turn back[\s\S]*Sieges between you stand still[\s\S]*Corvin has 5 h/.test(await dlg()), 10000), await dlg());
+const till = await text(O, '#ccf-u'); await O.selectOption('#ccf-n', '3'); check('and until when, for the days chosen', await until(async () => (await text(O, '#ccf-u')) !== till, 5000), till); await shot('#cas-dlg .cas', 'cease-form');
+await O.click('#ccf-go'); check('offered: the server has it, and the box says so', await until(async () => { const w = await war(EVEN); return w.co && w.co.u === me && w.co.n === 3 && /You offered a ceasefire of 3 days/.test(await box()) && !(await O.$('#cas-dlg')); }, 25000), JSON.stringify((await war(EVEN)).co) + await box() + await dlg());
+await O.click('.rel-card [data-ccf="off"]'); check('taken back', await until(async () => !(await war(EVEN)).co && /You can offer a ceasefire again/.test(await box()), 20000), await box());
+const tc = Date.now(); await put('caWars/' + pair, { co: { u: EVEN, n: 1, at: tc, x: tc + 20 * h } }, true); check('the other side’s offer waits in the box, with what it brings', await until(async () => /Corvin offers you a ceasefire of one day[\s\S]*Marches against[\s\S]*Take the ceasefire[\s\S]*Refuse/.test(await box()), 20000), await box()); await shot('.rel-card', 'cease-offer');
+await goTo(O, 'nation'); check('and on the first page', await until(async () => /Ceasefire\s*Corvin offers you a ceasefire of one day/.test(await text(O, '.ccf-n')), 20000), await text(O, 'main')); await O.click('.ccf-n'); await until(async () => (await view(O)) === 'visit', 10000);
+const x0 = (await war(EVEN)).x; await O.click('.rel-card [data-ccf="take"]'); check('taken: it holds a day of the Reach, and the war’s end moves with it', await until(async () => { const w = await war(EVEN); return w.cf && w.cf.ok === me && w.cf.x - w.cf.at === 24 * h && w.x === x0 + 24 * h && !w.co; }, 25000), JSON.stringify(await war(EVEN)));
+check('the box has the time left', await until(async () => /Ceasefire for another[\s\S]*Neither of you can attack the other[\s\S]*End it early…/.test(await box()), 20000), await box()); await shot('.rel-card', 'cease-on');
+await O.setViewportSize({ width: 375, height: 812 }); await O.emulateMedia({ colorScheme: 'dark' }); await sleep(600); wide = await over('.ccf'); check('at phone width nothing of it is wider than the screen', wide.n > 4 && !wide.over.length, JSON.stringify(wide)); await shot('.rel-card', 'cease-on-phone-dark'); await O.setViewportSize({ width: 1280, height: 900 }); await O.emulateMedia({ colorScheme: 'light' });
+check('sealed in both armies’ ledgers', await until(async () => /"cease"/.test(JSON.stringify(await frGet(`caLedger/${me}/p/0`))) && /"cease"/.test(JSON.stringify(await frGet(`caLedger/${EVEN}/p/0`))), 10000));
+await goTo(O, 'map'); await until(async () => (await view(O)) === 'map', 10000); await O.evaluate(c => { G.S.mapTarget = c; G.updateMapPanel(); }, goal.cell); check('no attack from the page', !(await O.$('#map-panel [data-act="attack"]:not([disabled])')) && /A ceasefire holds between the two of you/.test(await text(O, '#map-panel')), await text(O, '#map-panel'));
+const ref = await O.evaluate(([d, c]) => window.claude.use('referee').then(a => a.battle({ d, c, p: 0.5 })).then(r => r, e => ({ err: e.message })), [EVEN, goal.cell]); check('nor past it, by the referee', ref.ok === false && ref.why === 'cease', JSON.stringify(ref));
+await visit(EVEN); await until(async () => !!(await O.$('.rel-card [data-ccf="ask-end"]')), 20000); await O.click('.rel-card [data-ccf="ask-end"]'); check('ended early after a warning', await until(async () => /End the ceasefire early\?[\s\S]*It then holds for another 3 h[\s\S]*You cannot take the notice back/.test(await dlg()), 10000), await dlg()); await shot('#cas-dlg .cas', 'cease-end');
+await O.click('#ccf-go'); check('with notice: three hours of the clock, and the box says who', await until(async () => { const f = (await war(EVEN)).cf; return f.nb === me && f.x - f.nt === 12 * h && /You ended it early\. It would have held until/.test(await box()); }, 25000), JSON.stringify((await war(EVEN)).cf) + await box());
+const cfd = (await war(EVEN)).cf; await put('caWars/' + pair, { cf: { ...cfd, x: Date.now() - 1000 } }, true); check('over: the war goes on', await until(async () => !/Ceasefire for another/.test(await box()) && /Win a battle within/.test(await box()), 20000), await box());
+
 /* -- 4. won with the game's own attack -- */
 await goTo(O, 'map'); await until(async () => (await view(O)) === 'map', 10000); let msg = '', n = 0;
 while (n < 10 && !/^Victory/.test(msg)) { n++; await O.evaluate(c => { G.S.mapTarget = c; G.S.warMsg = ''; G.updateMapPanel(); }, goal.cell); if (!(await O.$('#map-panel [data-act="attack"]:not([disabled])'))) { msg = 'no button: ' + await text(O, '#map-panel'); break; }
@@ -129,8 +150,8 @@ check('and the server has counted every battle, and the land, as it was fought',
 await visit(EVEN);
 check('the box says so, and how long the land must be held', await until(async () => /in your favour[\s\S]*You hold the hex you demand\.[\s\S]*You have won one battle[\s\S]*You hold all the land you demand\. Hold it for another[\s\S]*your demands met/.test(await box()), 20000), await box());
 await shot('.rel-card', 'held');
-await O.setViewportSize({ width: 375, height: 812 }); await O.emulateMedia({ colorScheme: 'dark' }); await sleep(600); const over = sel => O.evaluate(sel => { const W = document.documentElement.clientWidth, seen = [...document.querySelectorAll(sel + ', ' + sel + ' *')].filter(e => e.getBoundingClientRect().width > 0); return { n: seen.length, over: seen.filter(e => e.getBoundingClientRect().right > W + 1).map(e => String(e.className || e.tagName)).slice(0, 5) }; }, sel);
-let wide = await over('.cwr'); check('at phone width nothing of it is wider than the screen', wide.n > 8 && !wide.over.length, JSON.stringify(wide)); await shot('.rel-card', 'held-phone-dark');
+await O.setViewportSize({ width: 375, height: 812 }); await O.emulateMedia({ colorScheme: 'dark' }); await sleep(600);
+wide = await over('.cwr'); check('at phone width nothing of it is wider than the screen', wide.n > 8 && !wide.over.length, JSON.stringify(wide)); await shot('.rel-card', 'held-phone-dark');
 await O.setViewportSize({ width: 1280, height: 900 }); await O.emulateMedia({ colorScheme: 'light' });
 
 /* -- 5. held for its hours: the peace -- */
@@ -161,6 +182,7 @@ const npcs = await O.evaluate(() => window.EDICTUM_PROBE.frScen().frsNpcs().map(
 const gone = await O.evaluate(id => window.claude.use('civic').then(a => a.request({ op: 'frScenario', s: 'casuswar', npc: id })).then(r => r, e => ({ err: e.message })), foe);
 check('a computer nation goes to war with it', gone.ok === true, JSON.stringify(gone));
 check('its pop-up has the demands to accept', await until(async () => /is at war with you[\s\S]*What you can do now[\s\S]*Accept the demands[\s\S]*the war is over at once/i.test(await dlg()) && !!(await O.$('#cas-dlg [data-cas="give"]')), 45000), await dlg());
+const cz = await until(async () => { const w = await war(foe); return w && w.st === 'war' ? await O.evaluate(d => window.claude.use('civic').then(a => a.request({ op: 'caCease', d, a: 'offer', n: 1 })).then(r => r, e => ({ err: e.message })), foe) : null; }, 30000); check('it takes a ceasefire at once, and its demands can be accepted in it', cz && cz.ok && cz.war.cf.ok === foe && cz.war.cf.by === me, JSON.stringify(cz).slice(0, 600));
 await O.click('#cas-dlg [data-cas="give"]');
 check('and says first what that means', await until(async () => /Accept the demands of[\s\S]*the war is over at once:[\s\S]*You pay [\s\S]*15% of your spare materials every day, for 14 days[\s\S]*A truce holds between you until/.test(await dlg()), 10000), await dlg());
 await shot('#cas-dlg .cas', 'accept'); await O.click('#cas-give');

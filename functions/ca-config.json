@@ -1552,6 +1552,34 @@
       "label": "Days a war begun without a casus belli counts against its attacker's reputation; nothing while unset",
       "issue": 843
     },
+    "cease.notice": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 72,
+      "unit": "hours",
+      "def": 12,
+      "label": "Hours a ceasefire still holds once one of the two ends it early",
+      "issue": 845
+    },
+    "cease.max": {
+      "part": "ca1",
+      "type": "num",
+      "min": 1,
+      "max": 30,
+      "unit": "days",
+      "label": "Days a ceasefire lasts at the most; nobody can offer one while unset",
+      "issue": 845
+    },
+    "cease.offer": {
+      "part": "ca1",
+      "type": "num",
+      "min": 1,
+      "max": 168,
+      "unit": "hours",
+      "label": "Hours an offer of a ceasefire stands, and before the same side may make another; nobody can offer one while unset",
+      "issue": 845
+    },
     "siege.hours": {
       "part": "ca1",
       "type": "nums",

@@ -169,11 +169,11 @@
     if (!m) return CMR && CMR.err ? CMR.err : 'Away on a march.';
     const at = F().marchAt(m), to = m.h[m.h.length - 1], left = t => (t > now ? 'in ' + fmtWait(t - now) : 'any moment now');
     if (m.st === 'go') return `${m.k === 'at' ? 'On its way to attack a hex' : 'On its way to a hex'} ${placePhrase(to)}: there ${left(m.end)}.`;
-    if (m.st === 'back') return `On its way home: there ${left(m.hm)}.`;
+    if (m.st === 'back') return `${m.cb === 'cease' ? 'Called back by a ceasefire. ' : m.cb === 'peace' ? 'Called back by the peace. ' : ''}On its way home: there ${left(m.hm)}.`;
     /* one whose base fell stays where it is until it has one again (#832) */
     const on = baseOf(d) ? 'can march on from there' : 'cannot march on while it has no base';
     /* a siege of the base on the hex (#832; game/parts/js/2026-12-26-ca-sieges.js) */
-    if (m.hd && m.sg) return `Besieges ${m.sg.nm}, ${placePhrase(at)}: the final storm comes ${left(m.sg.end)}. It defends the hex until then.`;
+    if (m.hd && m.sg) return `Besieges ${m.sg.nm}, ${placePhrase(at)}: the final storm comes ${left(m.sg.end)}.${m.sg.cp && m.sg.cp.x > now ? ' A ceasefire holds it up.' : ''} It defends the hex until then.`;
     if (m.hd) return `Holds a hex ${placePhrase(at)}${m.ls && m.ls !== 'own' ? ', which stays its owner’s land' : ''}. It defends it, and ${on}.`;
     return `${m.st === 'stop' ? 'Stopped on a hex' : 'Stands on a hex'} ${placePhrase(at)}. It ${on}.`;
   }

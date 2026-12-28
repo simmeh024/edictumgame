@@ -307,7 +307,8 @@ test('the division’s card: where it is, in supply or out of it with what that 
   assert.match(go, /On its way to attack a hex in the hills, hex 5002: there in 10 min\./); assert.match(go, /its target is 2 hexes from its base/); assert.match(go, /Order home/);
   assert.doesNotMatch(card({ mr: 'm1', m: field({ st: 'go', end: T - 1 }) }).ui.section(), /Order home/, 'arrived: its battle first');
   const back = card({ mr: 'm1', m: field({ st: 'back', hd: false, hm: T + 300000 }) }).ui.section();
-  assert.match(back, /On its way home: there in 5 min\./); assert.doesNotMatch(back, /cdv-sup|Order home/);
+  assert.match(back, /On its way home: there in 5 min\./); assert.doesNotMatch(back, /cdv-sup|Order home|Called back/);
+  for (const [cb, by] of [['cease', 'a ceasefire'], ['peace', 'the peace']]) assert.ok(card({ mr: 'm1', m: field({ st: 'back', hd: false, hm: T + 300000, cb }) }).ui.section().includes(`Called back by ${by}. On its way home: there in 5 min.`), cb);
   assert.match(card({ mr: 'm1' }).ui.section(), /Away on a march\./, 'its march not read yet');
   assert.doesNotMatch(card({ mr: 'm1', m: field(), acts: false }).ui.section(), /Order home/, 'a looker-on');
   /* asked twice, then sent */

@@ -12,7 +12,7 @@
    The part that hooks it in is game/parts/js/2026-12-26-ca-send.js, and G is what it lends this file. */
 (window.EdictumLazy || (window.EdictumLazy = {})).casend = function (G) {
   'use strict';
-  const { S, CSN, CDV, CMR, CAB, CPW_TITLES, MAP, MAP_T0, esc, list, toast, caCfg, lzMod, pol, regMs, fmtWait, rel, peaceWhen, territory, cityState, myId, warWith, sameAlliance, conqCap, wrAttackWhy, wrSafeUntil, casHere, cundHold, cundAsk, cmrDue, updateMapPanel, redrawMaps, tunnels } = G;
+  const { S, CSN, CDV, CMR, CAB, CPW_TITLES, MAP, MAP_T0, esc, list, toast, caCfg, lzMod, pol, regMs, fmtWait, rel, peaceWhen, territory, cityState, myId, warWith, sameAlliance, conqCap, wrAttackWhy, wrSafeUntil, casHere, cundHold, cundAsk, ccfHold, ccfWaitSay, cmrDue, updateMapPanel, redrawMaps, tunnels } = G;
   const X = () => lzMod('camarchcore'), K = () => lzMod('cadivcore'), R = () => lzMod('careadycore'), U = () => lzMod('cadivs');
   const fin = x => typeof x === 'number' && Number.isFinite(x);
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -33,8 +33,8 @@
     if (H.has(c)) return { k: 'held', x };
     return { k: x && !x.npc && !x.hid && !sameAlliance(myId(), x.id) ? 'foe' : '', x };
   }
-  /* a march passes through an enemy's land in a direct war whose first attack may set out */
-  const passes = (id, now) => { const w = warWith(id); return !!(w.war && w.direct && !cundHold(id, now)); };
+  /* a march passes through an enemy's land in a direct war whose first attack may set out, and in no ceasefire */
+  const passes = (id, now) => { const w = warWith(id); return !!(w.war && w.direct && !cundHold(id, now) && !ccfHold(id, now)); };
   /* the letter of each hex's ground, as marchRoute asks for it; foe: the nation the attack is on, at war with it or not yet */
   function groundOf(T, foe, H, now) {
     const mi = T.byId[myId()], P = tunnels(now), ok = new Map();
@@ -77,7 +77,7 @@
     memo = { key, v: { rows, away, far } };
     return memo.v;
   }
-  const warKey = T => Object.keys((S.nation && S.nation.wars) || {}).filter(id => T.byId[id] !== undefined && warWith(id).war).join(',');
+  const warKey = T => Object.keys((S.nation && S.nation.wars) || {}).filter(id => T.byId[id] !== undefined && warWith(id).war).map(id => id + (ccfHold(id) ? '=' : '')).join(',');
   const rv = () => (CDV.army && Number.isInteger(CDV.army.rv) ? CDV.army.rv : 0);
   /* a division's readiness now, as its card shows it */
   function ready(d, now) { const Q = R(), V = U().rdVals(); return Q.rdView(V, d, U().rdModsNow(), Q.rdFast(V, U().baseOf(d)), ms => regMs(ms), now); }
@@ -226,7 +226,9 @@
     }
     return h + '</li>';
   }
-  function moveHTML(T, c) {
+  function moveHTML(T, c, H) {
+    /* a hex held on the other side's land is reinforced in no ceasefire (functions/ca-march.js) */
+    if (H.k === 'held' && H.x && ccfHold(H.x.id)) return wrap(`<h3 class="lbl-h" id="csn-h">Move a division</h3><p class="csn-war">${esc(ccfWaitSay(H.x.id))} No other division can come here until then.</p>`);
     const now = Date.now(), b = `<button type="button" class="btn ghost small" data-csn="mv" data-k="mv" aria-expanded="${CSN.mv}">Send a division here…</button>`;
     if (!CSN.mv) return wrap(`<h3 class="u-sr" id="csn-h">Move a division</h3>${b}`);
     const Z = choices(T, c, ''), rest = [Z.away ? `${plural(Z.away, 'division is', 'divisions are')} on the way somewhere.` : '', Z.far ? `${plural(Z.far, 'division has', 'divisions have')} no way here.` : ''].filter(Boolean).join(' ');
@@ -240,7 +242,7 @@
     if (!CMR.all || !CDV.head || !CDV.army) return '';
     const H = kindOf(T, c);
     if (H.k === 'foe') return attackHTML(T, c, H.x);
-    return H.k === 'own' || H.k === 'held' ? moveHTML(T, c) : '';
+    return H.k === 'own' || H.k === 'held' ? moveHTML(T, c, H) : '';
   }
 
   /* ── the order ── */

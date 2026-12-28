@@ -324,7 +324,7 @@ function ppFold(n,P,now){
 function ppUrbanAt(n,target,now){const u=n&&Array.isArray(n.ppu)?n.ppu:null;if(!u||!(u[0]>0)||!(u[1]>0))return target;return target+(u[0]-target)*Math.exp(-PP_K*Math.max(0,now-u[1])/DAY);}
 /* the share of capital x's people that has fled a siege of it: PP_FLEE at most, a day after the siege began */
 function ppFleeOf(id,now){
-  let f=0;try{for(const s of WR.docs.values())if(s.st==='on'&&s.d===id&&now-s.t<=regMs(SIEGE_MAX)&&now>=s.t)f=Math.max(f,PP_FLEE*Math.min(1,(now-s.t)/regMs(SIEGE_MS)));}catch(e){}
+  let f=0;try{for(const s of WR.docs.values())if(s.st==='on'&&s.d===id&&now<=wrSiegeEnd(s)&&now>=s.t)f=Math.max(f,PP_FLEE*Math.min(1,(now-s.t)/regMs(SIEGE_MS)));}catch(e){}
   return f;
 }
 let ppSM={M:null,b:-1,k:null,v:null};

@@ -373,7 +373,7 @@ test('a computer nation’s base falls to the storm for sure, and its land stays
 test('dark: the op and the handler are ca1’s, in the page’s list too, and a real region refuses both while it is off', async () => {
   const G = read('functions/civic.js'), g = read('functions/ca-gate.js');
   assert.match(G, /if \(isSiegeOp\(d\.op\)\) return caSiegeOp\(db, req\.auth, d\);/); assert.match(G, /isBaseOp\(op\) \|\| isSiegeOp\(op\) \? \[\['cab:' \+ uid, 10, 1 \/ 5\]\]/); assert.ok(SO.isSiegeOp('caRebuild') && !SO.isSiegeOp('caBase'));
-  assert.match(g, /'caCasusSee', 'caRebuild'\]/); assert.match(read('game/parts/js/0190-regions-after-load.js'), /'caCasusSee','caRebuild'\]/);
+  assert.match(g, /'caCasusSee', 'caRebuild', /); assert.match(read('game/parts/js/0190-regions-after-load.js'), /'caCasusSee','caRebuild',/);
   assert.equal(R.RES_KINDS.siege, SD.SIEGE_DUE); assert.equal(SH.SIEGE_KIND, 'siege');
   await assert.rejects(SO.caSiegeOp(fakeDb(), null, { op: 'caRebuild' }), e => e.code === 'unauthenticated');
   const db = fakeDb({ 'nations/nB': { reg: 'meridian', j: '{}' } }); db.getAll = async (...rs) => Promise.all(rs.filter(r => r && r.path).map(r => r.get()));

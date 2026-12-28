@@ -1,0 +1,6 @@
+/* Citadel Ares: a ceasefire in the war box (#845; game/lazy/cacease.js), in the theme's own colours */
+.ccf{margin:8px 0 12px;padding:10px 12px;border-left:3px solid var(--up);background:var(--sheet-2)}
+.ccf p{margin:4px 0}.ccf .ccf-h{margin-top:0;color:var(--ink)}
+.ccf .row{margin-top:8px;flex-wrap:wrap}
+.ccf .cas-then{margin:6px 0}
+.cwr-end+.ccf,.hint+.ccf,.row+.ccf{border-left-color:var(--rule);margin-bottom:0}

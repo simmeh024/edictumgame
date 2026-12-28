@@ -20,6 +20,7 @@ const FRS=[
   {k:'undecl',n:'Declare war on me without a cause',d:'The computer nation you choose declares war on you without a casus belli. You see what a player attacked so sees: the pop-up, the countdown to its first attack on its page and on the map, the notice and the headline. The countdown is for a war between players: a computer nation strikes as in any war with one.'},
   {k:'casusans',n:'Answer my casus belli',d:'Send the computer nation you choose a casus belli first, on its page. It answers at once with a counter-offer: an apology, instead of all you demand. Take it and there is no war, or begin the war when its time to answer has passed. Where an apology is all you demand, it gives in.'},
   {k:'basesiege',n:'Besiege and take a base',d:'The computer nation you choose gets a military base on its land, the hex nearest to a base of yours, and declares war first if it has not. One of your divisions stands on that hex and besieges it. The final storm comes after two minutes and always wins here. Watch it on the Cities page, under Divisions, and on the map. The land stays the computer nation’s.'},
+  {k:'cease',n:'Offer me a ceasefire',d:'The computer nation you choose offers you a ceasefire of two days, in a war that began with a casus belli: press “Go to war with me while I was away” first. Answer it on its page. You can also offer it one there yourself: it takes every ceasefire at once. Then try to attack it, and end the ceasefire early.'},
   {k:'pact',n:'Offer me a pact',d:'The computer nation you choose offers you a treaty: a non-aggression pact, unless you choose another kind. Answer it on the Diplomacy page, under Treaties.',kinds:true}];
 const FRSC={npc:{},k:'nap',busy:'',msg:{},err:{}};
 const frsMay=()=>!!(FR_IN&&S.frIn&&S.nation&&!OBS&&!PV&&S.mode==='world');
@@ -42,6 +43,7 @@ function frsDone(k,r,x){
   if(k==='undecl')return `${nm} has declared war on ${n?n.name:'your nation'} without a casus belli. The war is in your record as soon as your game has taken it.`;
   if(k==='casusans')return r&&r.gave?`${nm} gives in to your casus belli, and apologises. There is no war.`:`${nm} offers you an apology instead of what you demand. Answer it in the war office, or on its page.`;
   if(k==='basesiege')return `Your division besieges ${r&&r.nm||'a base'} of ${nm}${r&&r.war?', which declared war first':''}. The final storm comes in two minutes.`;
+  if(k==='cease')return `${nm} offers you a ceasefire of ${r&&r.n===1?'one day':(r&&r.n||2)+' days'}. You can take it until ${peaceWhen(r&&r.x||Date.now(),Date.now())}, on its page.`;
   if(k==='pact')return r&&r.again?`${nm}’s offer waits for your answer on the Diplomacy page, under Treaties.`:`${nm} offers you ${tyA(r&&r.k||'nap')}. Answer it on the Diplomacy page, under Treaties.`;
   return 'Done.';
 }

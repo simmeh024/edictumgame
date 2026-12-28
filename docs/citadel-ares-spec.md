@@ -223,6 +223,9 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `casus.stand` | Days a casus belli stands after that: a war with the other side may begin until then | 3 days | #840 |
 | `casus.wait` | Hours after which the time to answer a casus belli ends at the latest, when the other side does not open the game | 24 hours | #841 |
 | `casus.window` | Hours the other side has to answer a casus belli before its war may begin, from when it next opens the game | 2.5 hours | #840 |
+| `cease.max` | Days a ceasefire lasts at the most; nobody can offer one while unset | *set in the portal* | #845 |
+| `cease.notice` | Hours a ceasefire still holds once one of the two ends it early | 12 hours | #845 |
+| `cease.offer` | Hours an offer of a ceasefire stands, and before the same side may make another; nobody can offer one while unset | *set in the portal* | #845 |
 | `cmd.need` | Merit (days of service in the rank) a commander needs to become Brigadier, Major General, Lt. General, General | 5, 10, 20, 40 days | #801 |
 | `cmd.train` | Merit, in days, a division's commander earns when the division is raised a readiness grade (training) | 3 days | #801 |
 | `cmd.win` | Merit, in days, a division's commander earns for each victory in battle | 2 days | #801 |

@@ -612,13 +612,15 @@ rgcCardHTML=(f=>function(c,m,nm){
    edicts (WAR2_ISSUES) come while cities complain or strike, until there is peace. */
 
 /* ── the region's sieges and falls ── */
+/* a siege stood still in a ceasefire (#845, functions/ca-halt-due.js): pz for how long in all, cp the latest one {a, x} */
+function wrStill(x,d){if(+d.pz>0){x.pz=+d.pz;x.cp={a:+(d.cp&&d.cp.a)||0,x:+(d.cp&&d.cp.x)||0};}return x;}
 function wrNorm(id,d){
   if(!d||typeof d.a!=='string'||typeof d.d!=='string'||!Number.isInteger(d.c))return null;
   const x={id,a:d.a,d:d.d,c:d.c,t:+d.t||0,st:d.st==='fell'?'fell':'on',ft:+d.ft||0,an:String(d.an||'').slice(0,40),dn:String(d.dn||'').slice(0,40),df:+d.df||0,
     cn:String(d.cn||'').slice(0,40),reg:String(d.reg||''),foes:Array.isArray(d.foes)?d.foes.filter(x=>typeof x==='string').slice(0,40):[],m:monNorm(d.m)};
   /* laid by a computer nation: a Reach scenario's alone (fr-scenario.js; #776), which makes no final assault */
   if(d.npc===true)x.npc=true;
-  if(Number.isInteger(d.ed)&&d.ed>0)x.ed=Math.min(3,d.ed);
+  if(Number.isInteger(d.ed)&&d.ed>0)x.ed=Math.min(3,d.ed);wrStill(x,d);
   /* the capital moves (24 November 2026): a capital that fell while its nation had another city; the government moved to
      the city ni (its id in the nation's record), named nn; ci the city the capital was, cb its finished buildings */
   if(x.st==='fell'&&typeof d.ni==='string'&&d.ni){x.ni=d.ni.slice(0,16);x.nn=String(d.nn||'').slice(0,40);x.ci=String(d.ci||'').slice(0,16);x.cb=Array.isArray(d.cb)?d.cb.filter(k=>typeof k==='string').slice(0,25):[];}
@@ -709,12 +711,14 @@ protectedNow=(f=>function(id){if(f.apply(this,arguments))return true;const x=fin
 /* ── sieges ── */
 /* the siege nation a lays to nation d's capital while it stands: begun against d as founded now, not fallen, within
    SIEGE_MAX, and the war between them still on (a peace or a surrender lifts it) */
-function wrSiegeReady(s){return (s.t||0)+regMs(SIEGE_MS+Math.max(0,Math.min(3,Number.isInteger(s.ed)?s.ed:0))*3*3600000);}
+function wrSiegeReady(s){return Math.max((s.t||0)+regMs(SIEGE_MS+Math.max(0,Math.min(3,Number.isInteger(s.ed)?s.ed:0))*3*3600000)+(s.pz||0),s.cp?s.cp.x:0);}
+/* until when it stands */
+function wrSiegeEnd(s){return (s.t||0)+regMs(SIEGE_MAX)+(s.pz||0);}
 function wrSiege(a,d,now){
   now=now||Date.now();if(S.mode!=='world'||!WR.docs.size)return null;const D=docOf(d);if(!D)return null;
   /* of the capital d has now: a siege of a capital it lost since, its government gone elsewhere, has nothing to take */
   const cap=cellOf(D.loc);
-  let best=null;for(const x of WR.docs.values()){if(x.a!==a||x.d!==d||x.st!=='on')continue;if(x.df&&x.df!==(D.founded||0))continue;if(cap>=0&&x.c!==cap)continue;if(now-x.t>regMs(SIEGE_MAX)||x.t>now+60000)continue;if(!best||x.t>best.t)best=x;}
+  let best=null;for(const x of WR.docs.values()){if(x.a!==a||x.d!==d||x.st!=='on')continue;if(x.df&&x.df!==(D.founded||0))continue;if(cap>=0&&x.c!==cap)continue;if(now>wrSiegeEnd(x)||x.t>now+60000)continue;if(!best||x.t>best.t)best=x;}
   if(!best)return null;
   /* the war still on: a siege never outlasts its war, since it ends SIEGE_MAX after it began and a truce lasts as long */
   const w=pairWar(a,d);if(!w.war)return null;
@@ -722,7 +726,7 @@ function wrSiege(a,d,now){
 }
 /* a computer nation's siege (laid only by a Reach scenario, fr-scenario.js; #776): it makes no final assault, and lifts
    when SIEGE_MAX has passed, as wrSiege stops counting it */
-function wrNpcLift(s,now){return `A computer nation makes no final assault: the siege lifts at ${peaceWhen((s.t||0)+regMs(SIEGE_MAX),now)}.`;}
+function wrNpcLift(s,now){return `A computer nation makes no final assault: the siege lifts at ${peaceWhen(wrSiegeEnd(s),now)}.`;}
 function wrSiegesOn(d,now){const out=[];if(S.mode!=='world')return out;const as=new Set();for(const x of WR.docs.values())if(x.d===d&&x.st==='on')as.add(x.a);for(const a of as){const s=wrSiege(a,d,now);if(s)out.push(s);}return out;}
 /* the enemy capitals open to this nation's final assault: its siege has stood its day */
 function wrOpenCaps(T,now){

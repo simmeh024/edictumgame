@@ -15,7 +15,7 @@
 const CBG={asked:0,t:0};
 /* the nation's bases under siege; the sieges its own divisions stand in, one a base: {c, nm, end, t}; its ruins, latest first */
 const cbgOn=()=>cabMine().filter(b=>b&&b.sg&&b.sg.end>0);
-function cbgMine(){const out=new Map();for(const m of CMR.all?CMR.all.values():[])if(m.hd&&m.sg&&m.sg.end>0&&Number.isInteger(m.to)&&!out.has(m.to))out.set(m.to,{c:m.to,nm:m.sg.nm,end:m.sg.end,t:m.sg.t});return [...out.values()];}
+function cbgMine(){const out=new Map();for(const m of CMR.all?CMR.all.values():[])if(m.hd&&m.sg&&m.sg.end>0&&Number.isInteger(m.to)&&!out.has(m.to))out.set(m.to,{c:m.to,nm:m.sg.nm,end:m.sg.end,t:m.sg.t,cp:m.sg.cp});return [...out.values()];}
 function cbgRuins(){const ru=CDV.army&&CDV.army.ru;return Object.entries(ru&&typeof ru==='object'?ru:{}).filter(([,r])=>r&&Number.isInteger(r.c)&&r.c>=0&&r.c<MAP.N&&r.nm).map(([id,r])=>({...r,id})).sort((a,b)=>b.t-a.t);}
 const cbgRuinAt=c=>caHere('ca1')&&cbgRuins().find(r=>r.c===c)||null;
 const cbgPaid=id=>cbgRuins().some(r=>Array.isArray(r.py)&&r.py.includes(id));
@@ -34,6 +34,8 @@ function cbgWhy(r,T,now){
   return cabSpotWhy(r.c,T,now)||(r.mu===true&&cabMine().length<CAB_MAX?'':cabLimitWhy(now));
 }
 /* cbg-rules end */
+/* the ceasefire that holds a siege up now, in a sentence (#845, functions/ca-siege-hold.js siegeStill); or '' */
+const cbgStill=(cp,now)=>cp&&cp.x>now?` The siege stands still in the ceasefire, until ${peaceWhen(cp.x,now)}.`:'';
 const cbgLeft=(end,now)=>end>now?`in ${fmtDur(end-now)} (${peaceWhen(end,now)})`:'any moment now';
 /* how a siege ended with the base still standing */
 const CBG_END={held:()=>'its last stand held',relief:who=>`${who} was driven off its hex`,left:who=>`${who} left it`,peace:()=>'the war was over'};
@@ -43,8 +45,8 @@ const cbgShow=c=>`<button type="button" class="linkish small" data-act="cab-show
 cabCardHTML=(f=>function(b){
   const h=f.apply(this,arguments);
   try{const now=Date.now(),p=b.mine?cabMine().find(x=>x.id===b.id):null,g=p&&p.sg,mine=b.mine?null:cbgMine().find(x=>x.c===b.hex);let x='';
-    if(g&&g.end>0)x=`<div class="cbg-on"><p><b>Under siege</b> by ${esc(nameOf(g.by))}. The final storm comes ${esc(cbgLeft(g.end,now))}.</p><p class="hint">Win its hex back before then, and the siege is over. If not, the divisions inside make a last stand, or the Home Guard where it is stronger. If the storm wins, the base falls.</p></div>`;
-    else if(mine)x=`<div class="cbg-on"><p><b>You besiege it.</b> Your final storm comes ${esc(cbgLeft(mine.end,now))}.</p><p class="hint">Your divisions there defend the hex until then. If they lose it, or all go home, the siege is over.</p></div>`;
+    if(g&&g.end>0)x=`<div class="cbg-on"><p><b>Under siege</b> by ${esc(nameOf(g.by))}. The final storm comes ${esc(cbgLeft(g.end,now))}.${esc(cbgStill(g.cp,now))}</p><p class="hint">Win its hex back before then, and the siege is over. If not, the divisions inside make a last stand, or the Home Guard where it is stronger. If the storm wins, the base falls.</p></div>`;
+    else if(mine)x=`<div class="cbg-on"><p><b>You besiege it.</b> Your final storm comes ${esc(cbgLeft(mine.end,now))}.${esc(cbgStill(mine.cp,now))}</p><p class="hint">Your divisions there defend the hex until then. If they lose it, or all go home, the siege is over.</p></div>`;
     else if(p&&p.sl&&CBG_END[p.sl.how]&&now-p.sl.t<regMs(2*864e5))x=`<p class="hint cbg-was">The siege by ${esc(nameOf(p.sl.by))} is over: ${esc(CBG_END[p.sl.how](nameOf(p.sl.by)))}.</p>`;
     /* under its name, above everything else there is to do with it */
     return x?h.replace(/<p class="cab-nm">[\s\S]*?<\/p>/,m=>m+x):h;}catch(e){return h;}
@@ -110,7 +112,7 @@ cmrDue=(f=>function(){const r=f.apply(this,arguments);try{cbgDue();}catch(e){}re
 warNotice=(f=>function(){
   let h='';
   try{const now=Date.now(),L=S.nation&&S.mode==='world'&&caHere('ca1')?cbgOn().sort((a,b)=>a.sg.end-b.sg.end):[],b=L[0];
-    if(b)h=`<button class="notice war cbg-n" data-ca="ca1" data-act="cab-show" data-c="${b.c}"><span class="notice-k">Siege</span><span>${esc(nameOf(b.sg.by))} besieges ${esc(b.nm)}. The final storm comes ${esc(cbgLeft(b.sg.end,now))}. Win its hex back before then.${L.length>1?` ${L.length-1} more of your bases ${L.length===2?'is':'are'} under siege.`:''}</span><span class="notice-go">Show the map →</span></button>`;}catch(e){}
+    if(b)h=`<button class="notice war cbg-n" data-ca="ca1" data-act="cab-show" data-c="${b.c}"><span class="notice-k">Siege</span><span>${esc(nameOf(b.sg.by))} besieges ${esc(b.nm)}. The final storm comes ${esc(cbgLeft(b.sg.end,now))}.${esc(cbgStill(b.sg.cp,now))} Win its hex back before then.${L.length>1?` ${L.length-1} more of your bases ${L.length===2?'is':'are'} under siege.`:''}</span><span class="notice-go">Show the map →</span></button>`;}catch(e){}
   return h+f.apply(this,arguments);
 })(warNotice);
 NOTIF_SOURCES.push((n,now)=>{

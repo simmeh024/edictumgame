@@ -15,15 +15,16 @@
        (next: ms until the next point; gt the time of the last master spy's gift credited, so the game can tell whether
        one it gave is still waiting for its save), 'nation' (no saved nation yet), 'army' (the attacker's record declares no
        army: nothing is fought or spent, and the game saves it again and asks once more), 'gone' (no such defender in the
-       attacker's region), 'banned', or 'hidden' (a moderator has hidden the attacker or the defender)
+       attacker's region), 'cease' (a ceasefire of Citadel Ares holds between the two, #845; next: ms until it is over),
+       'banned', or 'hidden' (a moderator has hidden the attacker or the defender)
    referee({op: 'forget'}): a player deleting their account clears their army's record, once the nation is
      gone (before that, clearing it would refill the army)
    referee({op: 'siege', d, c}) (war, round two): lay siege to player d's capital, hex c, in a war of conquest
      -> {ok: true, t, id, doc, again?} or {ok: false, why}: why also 'war' (no war of conquest, or a peace offered),
        'grace' (d may not be attacked now); d is told at once (functions/letters.js, warWord)
    A battle with cap: 1 is the final assault on that capital: it needs this nation's siege of d, begun at least SIEGE_MS
-     and at most SIEGE_MAX ago on hex c, and the war still on ('siege', 'war', 'surr', 'grace' otherwise). Won, the
-     siege is marked fallen (st 'fell', ft, foes: the fallen nation's enemies), d is told, and the answer carries
+     and at most SIEGE_MAX ago (siegeStands: a ceasefire holds it up, #845) on hex c, and the war still on ('siege', 'war',
+     'surr', 'grace' otherwise). Won, the siege is marked fallen (st 'fell', ft, foes: the fallen nation's enemies), d is told, and the answer carries
      fell: true with the siege's id and doc. Every game then takes the fallen nation off its map (territory).
      Since 24 November 2026 a nation with another city does not fall with its capital: the government moves to its
      biggest city (functions/war-rules.js, successor; occ: the ids of d's cities the attacker's game sees held by
@@ -78,7 +79,7 @@ import { trId, trLive, trVoid, trReadyMs, TR_FX, TR_RECORD } from './treaty-rule
 import { alRelLive } from './alliance-rules.js';
 import { rcPactUntil } from './recruit-rules.js';
 import { warWord, fadeWord } from './letters.js';
-import { warOf, shielded, num, SIEGE_MS, SIEGE_MAX, milReady, milMs, memorial, successor, builtKeys, spyGifts, conqCapOf, raidOf, CONQ_SLACK, CONQ_WIN, siegeDefence, siegeReady, csgMs, csgReady, csgLive, csgCityAt, CSG_MULTS, CSG_MAX_ON } from './war-rules.js';
+import { warOf, shielded, num, SIEGE_MS, siegeStands, milReady, milMs, memorial, successor, builtKeys, spyGifts, conqCapOf, raidOf, CONQ_SLACK, CONQ_WIN, siegeDefence, siegeReady, csgMs, csgReady, csgLive, csgCityAt, CSG_MULTS, CSG_MAX_ON } from './war-rules.js';
 import { undeclHold, undeclMark } from './ca-undeclared-hold.js';
 import { wacForget } from './council.js';
 import { symForget } from './region-symbols.js';
@@ -90,7 +91,8 @@ import { caParts, caRegionOf } from './ca-gate.js';
 import { ledgerForget } from './ca-ledger.js';
 import { forcesForget } from './ca-forces.js';
 import { dueAdd, dueDrop, resolveRegion } from './ca-resolver.js';
-import { warBattle, warDone, warGone, warOver, warRead } from './ca-war-due.js';
+import { warBattle, warDone, warGone, warRead } from './ca-war-due.js';
+import { ceaseOn } from './ca-cease-core.js';
 import { refereeKey, sealText, sealText2 } from './referee-key.js';
 
 initializeApp();
@@ -138,6 +140,8 @@ function readiness(state, pol, now, drills, mil) {
    has to wait, or 0. Asked only where its own record carries the mark, which only that part writes. them: d's record, where it
    is at hand */
 const bareWait = (tx, db, uid, mine, d, now, them) => (undeclMark(mine, d) ? undeclHold(tx, db, uid, d, now, num(them && them.wars?.[uid]?.t)) : 0);
+/* a ceasefire in Citadel Ares' war W (warRead) holds now (#845): the answer to an attack, a siege or a landing, or null */
+const ceaseNo = (W, now) => { const cf = ceaseOn(W, now); return cf ? { ok: false, why: 'cease', next: cf.x - now } : null; };
 
 async function battle(uid, data) {
   const db = getFirestore();
@@ -219,6 +223,9 @@ async function battle(uid, data) {
     const cw = w ? null : await warRead(tx, db, myReg, uid, d);
     if (cw && warDone(cw, mine, uid, npc ? {} : record(foe), d, now)) return { ok: false, why: 'war' };
     const cwParts = cw && cw.st === 'war' ? await caParts(db) : null;
+    /* a ceasefire of the two, or of the ally it fights for */
+    const still = ceaseNo(w && w !== d ? await warRead(tx, db, myReg, w, d) : cw, now);
+    if (still) return still;
     /* the nation itself, or the one it defends (w): its ally is no way round the wait */
     const wait = Math.max(npc ? 0 : await bareWait(tx, db, uid, mine, d, now, record(foe)), w && w !== d ? await bareWait(tx, db, uid, mine, w, now) : 0);
     if (wait) return { ok: false, why: 'wait', next: wait - now };
@@ -230,7 +237,7 @@ async function battle(uid, data) {
       if (w.surr) return { ok: false, why: 'surr' };
       if (w.g !== 'c' || w.offA) return { ok: false, why: 'war' };
       if (shielded(them, now)) return { ok: false, why: 'grace' };
-      sg = sieges.docs.find(s => { const x = s.data(); return x.st === 'on' && x.c === c && num(x.df) === num(them.founded) && now >= siegeReady(x, callerMs) && now - num(x.t) <= callerMs(SIEGE_MAX); }) || null;
+      sg = sieges.docs.find(s => { const x = s.data(); return x.st === 'on' && x.c === c && num(x.df) === num(them.founded) && now >= siegeReady(x, callerMs) && siegeStands(x, now, callerMs); }) || null;
       if (!sg) return { ok: false, why: 'siege' };
     }
     /* a raid takes no land, so it needs no siege */
@@ -351,8 +358,11 @@ async function siege(uid, data) {
     const mine = record(me), them = record(foe), now = Date.now(), w = warOf(mine, uid, them, d, now, { foe: fadeStageOf(foe, holdFoe, now) });
     /* the siege stands a day of its region's own time, which is six hours of the Forbidden Reach's (part 0, PR 9a) */
     if (!who.registered && !them.wars?.[uid]) refuse('registration_required', 'A Registered Nation is required for offensive wars against players.');
-    if (!w || w.surr || w.g !== 'c' || w.offA || await warOver(tx, db, myReg, mine, uid, them, d)) return { ok: false, why: 'war' };
+    const cw = await warRead(tx, db, myReg, uid, d);
+    if (!w || w.surr || w.g !== 'c' || w.offA || warDone(cw, mine, uid, them, d, now)) return { ok: false, why: 'war' };
     if (shielded(them, now)) return { ok: false, why: 'grace' };
+    const still = ceaseNo(cw, now);
+    if (still) return still;
     const wait = await bareWait(tx, db, uid, mine, d, now, them);
     if (wait) return { ok: false, why: 'wait', next: wait - now };
     const df = num(them.founded);
@@ -363,7 +373,7 @@ async function siege(uid, data) {
       /* fallen with its last capital: gone; a capital it lost before (ni: where the government moved) is no bar */
       if (x.st === 'fell') { if (typeof x.ni !== 'string') return { ok: false, why: 'gone' }; if (!moved || num(x.ft) > num(moved.ft)) moved = x; continue; }
       /* this nation's siege of the same capital, still standing */
-      if (x.a === uid && x.st === 'on' && x.c === c && now - num(x.t) <= callerMs(SIEGE_MAX)) return { ok: true, t: x.t, id: s.id, doc: x, again: true };
+      if (x.a === uid && x.st === 'on' && x.c === c && siegeStands(x, now, callerMs)) return { ok: true, t: x.t, id: s.id, doc: x, again: true };
     }
     /* the capital's name: the city the government last moved to, while its record still names the old one */
     const cn = str((moved && moved.nn) || them.capital);
@@ -409,7 +419,9 @@ async function csiege(uid, data) {
     const mine = record(me), them = npc ? {} : record(foe), stages = npc ? undefined : { foe: fadeStageOf(foe, holdFoe, now) };
     if (!npc && !who.registered && !them.wars?.[uid]) refuse('registration_required', 'A Registered Nation is required for offensive wars against players.');
     const w = warOf(mine, uid, them, d, now, stages);
-    if (!w || w.surr || await warOver(tx, db, myReg, mine, uid, them, d)) return { ok: false, why: 'war' };
+    const cw = await warRead(tx, db, myReg, uid, d), still = ceaseNo(cw, now);
+    if (!w || w.surr || warDone(cw, mine, uid, them, d, now)) return { ok: false, why: 'war' };
+    if (still) return still;
     if (!npc && raidOf(mine, uid, them, d, now, stages)) return { ok: false, why: 'raid' };
     if (!npc && shielded(them, now)) return { ok: false, why: 'grace' };
     const wait = npc ? 0 : await bareWait(tx, db, uid, mine, d, now, them);
@@ -485,8 +497,10 @@ async function landing(uid, data) {
   await db.runTransaction(tx => eligibility(tx, who, { linked: false }));
   const mine = record(P.me), them = record(P.foe), now = Date.now(), w = warOf(mine, uid, them, d, now, { foe: fadeStageOf(P.foe, holdFoe, now) });
   if (!who.registered && !them.wars?.[uid]) refuse('registration_required', 'A Registered Nation is required for offensive wars against players.');
-  if (!w || w.surr || w.g !== 'c' || w.offA || await warOver({ get: r => r.get() }, db, P.me.get('reg') || 'meridian', mine, uid, them, d)) return { ok: false, why: 'war' };
+  const cw = await warRead({ get: r => r.get() }, db, P.me.get('reg') || 'meridian', uid, d), still = ceaseNo(cw, now);
+  if (!w || w.surr || w.g !== 'c' || w.offA || warDone(cw, mine, uid, them, d, now)) return { ok: false, why: 'war' };
   if (shielded(them, now)) return { ok: false, why: 'grace' };
+  if (still) return still;
   const wait = await bareWait(db, db, uid, mine, d, now, them);
   if (wait) return { ok: false, why: 'wait', next: wait - now };
   if (at - now < LND_NOTICE_MIN || at - now > LND_NOTICE_MAX) return { ok: false, why: 'time' };

@@ -60,7 +60,8 @@ was looked at; and the resolver's answer to a page that asks (`caResolve`) does 
   again at once: a warning to the wrong nation goes, and the right one gets its own.
 - A hex taken in a war whose land stays where it was (a raid) changes no warning: whoever took it stands there, so an attack on
   it is no surprise to them.
-- **It ends** with the arrival, whatever comes of it, and when the march is called back. A battle put off keeps it.
+- **It ends** with the arrival, whatever comes of it, and when the march is called back, by its own nation or by a ceasefire
+  or a peace ([ca-ceasefires.md](ca-ceasefires.md), #845). A battle put off keeps it.
 - A nation the game plays gets none.
 
 **How soon it is told.** The server looks at what is due every five minutes (the Reach: 75 seconds), and when a page asks. The page

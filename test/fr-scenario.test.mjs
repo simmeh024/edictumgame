@@ -55,11 +55,11 @@ function part({ inReach = true, nation = { name: 'Testland', capital: 'Teston', 
   return { ctx, P: window.EDICTUM_PROBE.frScen(), calls, toasts, drawn, went, S };
 }
 
-test('the scenarios are the same in the server and the game, the three the issue asks for and the three of the casus belli (#840, #841, #842), and the base siege (#832)', () => {
-  assert.deepEqual([...FR_SCEN_KEYS], ['war', 'siege', 'casus', 'casuswar', 'undecl', 'casusans', 'basesiege', 'pact']);
+test('the scenarios are the same in the server and the game, the three the issue asks for and the three of the casus belli (#840, #841, #842), the base siege (#832) and the ceasefire (#845)', () => {
+  assert.deepEqual([...FR_SCEN_KEYS], ['war', 'siege', 'casus', 'casuswar', 'undecl', 'casusans', 'basesiege', 'cease', 'pact']);
   const { P } = part();
   assert.deepEqual(J(P.FRS.map(s => s.k)), [...FR_SCEN_KEYS]);
-  assert.deepEqual(J(P.FRS.map(s => s.n)), ['Start a war with me', 'Besiege my capital', 'Send me a casus belli', 'Go to war with me while I was away', 'Declare war on me without a cause', 'Answer my casus belli', 'Besiege and take a base', 'Offer me a pact']);
+  assert.deepEqual(J(P.FRS.map(s => s.n)), ['Start a war with me', 'Besiege my capital', 'Send me a casus belli', 'Go to war with me while I was away', 'Declare war on me without a cause', 'Answer my casus belli', 'Besiege and take a base', 'Offer me a ceasefire', 'Offer me a pact']);
 });
 
 test('the server refuses every scenario outside the Reach, before it reads anything', async () => {
@@ -187,7 +187,7 @@ test('the page: a card for each scenario, the neighbours first, the treaty’s k
   const html = M.view();
   assert.match(html, /<h1 class="display">Scenarios<\/h1>/);
   assert.match(html, /acts on Testland alone, and on nothing outside the Forbidden Reach/);
-  assert.equal((html.match(/data-act="frs-run"/g) || []).length, 8);
+  assert.equal((html.match(/data-act="frs-run"/g) || []).length, 9);
   assert.match(html, /<optgroup label="Your neighbours"><option value="npc-forbidden-zed" selected>Zed \(at war with you\)<\/option><\/optgroup><optgroup label="The others"><option value="npc-forbidden-errata">Errata \(a pact binds you\)<\/option><\/optgroup>/);
   assert.equal((html.match(/data-frs-kind/g) || []).length, 1, 'the kind of treaty for the pact alone');
   assert.match(html, /<option value="drill">Joint military training<\/option>/);
@@ -206,7 +206,7 @@ test('the page: a card for each scenario, the neighbours first, the treaty’s k
   assert.deepEqual(went, ['diplomacy']);
   FRSC.busy = 'war';
   assert.match(M.view(), /Setting it up…/);
-  assert.equal((M.view().match(/data-act="frs-run" data-k="\w+" disabled/g) || []).length, 8, 'one press at a time');
+  assert.equal((M.view().match(/data-act="frs-run" data-k="\w+" disabled/g) || []).length, 9, 'one press at a time');
   assert.match(page({ warOk: false }).M.view(), /can fight back once it has 2 million people/);
 });
 
@@ -235,17 +235,18 @@ test('a computer nation’s siege on its page, saying it makes no final assault;
 
 test('the notices of a computer nation’s siege give the time it lifts, not a final assault; a player’s as before', () => {
   const ctx = vm.createContext({ peaceWhen: t => 'T' + t, regMs: ms => ms / 4, SIEGE_MAX: 72 * 36e5 });
-  vm.runInContext(fn('wrNpcLift') + ';this.lift=wrNpcLift;', ctx);
-  assert.equal(ctx.lift({ t: 1000 }, 0), `A computer nation makes no final assault: the siege lifts at T${1000 + 18 * 36e5}.`);
+  vm.runInContext(fn('wrSiegeEnd') + fn('wrNpcLift') + ';this.lift=wrNpcLift;', ctx);
+  assert.equal(ctx.lift({ t: 1000 }, 0), `A computer nation makes no final assault: the siege lifts at T${1000 + 18 * 36e5}.`); assert.match(ctx.lift({ t: 1000, pz: 500 }, 0), new RegExp(`T${1500 + 18 * 36e5}\\.$`), 'as much later as a ceasefire stopped it (#845)');
   assert.match(game, /\$\{s\.npc\?esc\(wrNpcLift\(s,now\)\):now<at\?`The final assault can come from/);
   assert.match(game, /\$\{s\.npc\?wrNpcLift\(s,now\):`The final assault can come from \$\{peaceWhen\(wrSiegeReady\(s\),now\)\}\.`\}/);
 });
 
 test('the game keeps the mark of a computer nation’s siege when it reads one, and puts it on no other', () => {
   const ctx = vm.createContext({ monNorm: () => null });
-  vm.runInContext(fn('wrNorm') + ';this.norm=wrNorm;', ctx);
+  vm.runInContext(fn('wrStill') + fn('wrNorm') + ';this.norm=wrNorm;', ctx);
   const doc = { a: 'npc-forbidden-zed', d: 'u1', c: 7, t: 5, st: 'on', reg: 'forbidden' };
   assert.equal(ctx.norm('s1', { ...doc, npc: true }).npc, true);
   assert.equal('npc' in ctx.norm('s2', doc), false, 'a player’s siege as before');
   assert.equal('npc' in ctx.norm('s3', { ...doc, npc: 'yes' }), false);
+  assert.deepEqual(J(ctx.norm('s4', { ...doc, pz: 60, cp: { a: 10, x: 70 } }).cp), { a: 10, x: 70 }, 'and what a ceasefire did to it'); assert.equal('pz' in ctx.norm('s5', { ...doc, pz: 0 }), false);
 });

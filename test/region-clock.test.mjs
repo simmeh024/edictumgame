@@ -125,15 +125,15 @@ test('the waits the referee keeps are spans of the region\'s own time', () => {
   assert.match(src, /const doc = \{ reg: myReg, a: uid, d, c, t: now, ms: csgMs\(p\),/, 'a city siege');
   assert.doesNotMatch(src, /t: rnow|callerNow/, 'nothing is stamped on a region clock');
   /* and every wait read against them is asked for in real milliseconds */
-  assert.match(src, /now >= siegeReady\(x, callerMs\) && now - num\(x\.t\) <= callerMs\(SIEGE_MAX\)/, 'the final assault');
+  assert.match(src, /now >= siegeReady\(x, callerMs\) && siegeStands\(x, now, callerMs\)/, 'the final assault');
   assert.match(src, /csgLive\(x, now, callerMs\) && now >= csgReady\(x, callerMs\)/, 'the assault on a city');
   assert.match(src, /ed: siegeDefence\(them, c, now, callerMs\)/, 'the economic defence built in the region\'s own hours');
   /* the fade is the real world's own clock, and nothing in the Reach fades at all (PR 8b) */
   assert.match(src, /if \(fadeOff\(foe, holdFoe, Date\.now\(\)\)\) return \{ ok: false, why: 'fade' \};/);
   /* the game reads the same sieges and scales the same waits, through its own region (regMs) */
-  assert.match(game, /function wrSiegeReady\(s\)\{return \(s\.t\|\|0\)\+regMs\(SIEGE_MS/);
-  assert.match(game, /function csgReady\(s\)\{return \(\+\(s&&s\.t\)\|\|0\)\+regMs\(/);
-  assert.match(game, /function csgLive\(s,now\)\{return !!s&&s\.st==='on'&&now<=csgReady\(s\)\+regMs\(CSG_HOLD\);\}/);
+  assert.match(game, /function wrSiegeReady\(s\)\{return Math\.max\(\(s\.t\|\|0\)\+regMs\(SIEGE_MS/);
+  assert.match(game, /function csgDone\(s\)\{return \(\+\(s&&s\.t\)\|\|0\)\+regMs\(/); assert.match(game, /function csgReady\(s\)\{return Math\.max\(csgDone\(s\),/);
+  assert.match(game, /function csgLive\(s,now\)\{return !!s&&s\.st==='on'&&now<=csgDone\(s\)\+regMs\(CSG_HOLD\);\}/);
   assert.match(game, /function regMs\(ms\)\{return regionMs\(REG&&REG\.id,ms\);\}/, 'the tab\'s own region');
 });
 

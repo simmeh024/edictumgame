@@ -1,11 +1,11 @@
 /* ───────── Citadel Ares: a war's score, when it ends, and the card of its peace (#844; docs/ca-wars.md; a lazy page) ─────────
    box: the war box of a nation this one is at war with, with the score as a bar, the demanded land, when the war ends and by
-   which rule, and for the side the demands are made of a button to accept them; and, under a truce, how the war ended. pop:
+   which rule, a ceasefire that holds or is offered (#845: ccfBox), and for the side the demands are made of a button to accept them; and, under a truce, how the war ended. pop:
    the sealed peace, once on each device. The frame of the pop-up, its keys and its answers are the casus belli's
    (game/lazy/cacasus.js). G is what the game lends this file (LZ_API.cawar, game/parts/js/2026-12-24-ca-wars.js). */
 (window.EdictumLazy || (window.EdictumLazy = {})).cawar = function (G) {
   'use strict';
-  const { S, CWR_ENDS, CCB, esc, flagSVG, fmtDate, peaceWhen, findNation, casName, casLeft, casUI, lzMod, can } = G;
+  const { S, CWR_ENDS, CCB, esc, flagSVG, fmtDate, peaceWhen, findNation, casName, casLeft, casUI, lzMod, can, ccfBox } = G;
   const K = () => lzMod('cacasuscore');
   const when = t => esc(peaceWhen(t, Date.now()));
   const span = ms => { const h = Math.round(ms / 360000) / 10; return h === 1 ? 'an hour' : h < 72 ? h + ' hours' : Math.round(h / 2.4) / 10 + ' days'; };
@@ -31,11 +31,11 @@
   }
   /* when it ends as things stand, and what would change that */
   function ends(W) {
-    const { att, nm } = side(W), t = when(W.x), left = `<b>${esc(casLeft(W.x))}</b>`, last = W.at + W.T.m;
+    const { att, nm } = side(W), t = when(W.x), left = `<b>${esc(casLeft(W.x))}</b>`, last = W.xl || W.at + W.T.m;
     if (Date.now() >= W.x) return '<p class="cwr-end">The war is over. The peace is being sealed.</p>';
     const say = W.xw === 'held' ? (att ? `You hold all the land you demand. Hold it for another ${left}, until ${t}, and the war ends with your demands met.` : `${nm} holds all the land it demands. Take a hex of it back within ${left}, before ${t}, or the war ends and it keeps that land.`)
       : W.xw === 'idle' ? (att ? `Win a battle within ${left}, before ${t}, or the war ends with ${W.m.length ? 'your demands unmet' : 'nothing gained'}.` : `If ${nm} wins no battle against you within ${left}, before ${t}, the war ends${W.m.length ? ' and its demands fall' : ' with nothing gained'}.`)
-        : `The war ends in ${left}, on ${t}: no war lasts longer than ${span(W.T.m)}. Each side then keeps the land it holds.`;
+        : `The war ends in ${left}, on ${t}: no war lasts longer than ${span(W.T.m)}${W.cf ? ', its ceasefires not counted' : ''}. Each side then keeps the land it holds.`;
     const more = [W.xw !== 'held' && W.hex.length ? (att ? `Hold all the land you demand for ${span(W.T.h)}, and your demands are met.` : `Its demands are met once it has held all that land for ${span(W.T.h)}.`) : '', W.xw === 'max' ? '' : `At the latest it ends ${when(last)}.`].filter(Boolean).join(' ');
     return `<p class="cwr-end">${say}</p>${more ? `<p class="hint">${more}</p>` : ''}`;
   }
@@ -51,10 +51,11 @@
     return k === 'held' ? (att ? `You held all the land you demanded for ${span(W.T.h)}. Your demands are met, and the land is yours.` : `${nm} held all the land it demanded for ${span(W.T.h)}. Its demands are met, and it keeps that land.`)
       : k === 'give' ? (att ? `${nm} accepts your demands.` : `You accepted the demands of ${nm}.`)
         : k === 'idle' ? (att ? `Your army won no battle against ${nm} for ${span(W.T.i)}. ${W.m.length ? 'Your demands fall, and each' : 'Each'} side keeps the land it holds.` : `${nm} won no battle against you for ${span(W.T.i)}. ${W.m.length ? 'Its demands fall, and each' : 'Each'} side keeps the land it holds.`)
-          : k === 'max' ? `The war lasted ${span(W.T.m)}, the longest a war can. Each side keeps the land it holds.` : k === 'surr' ? 'The war ended with a surrender.' : 'The two of you made peace.';
+          : k === 'max' ? `The war lasted ${span(W.T.m)}${W.cf ? ', its ceasefires not counted' : ''}, the longest a war can. Each side keeps the land it holds.` : k === 'surr' ? 'The war ended with a surrender.' : 'The two of you made peace.';
   }
   function box(h, W) {
-    if (W.st === 'war') return h.replace(/(<div class="war-box[^"]*"><p class="war-k">[\s\S]*?<\/p>)/, m => `${m}<div class="cwr" data-ca="ca1">${bar(W)}${facts(W)}${ends(W)}${accept(W)}</div>`);
+    const cf = W.st === 'war' ? ccfBox(W) : null;
+    if (cf) return h.replace(/(<div class="war-box[^"]*"><p class="war-k">[\s\S]*?<\/p>)/, m => `${m}<div class="cwr" data-ca="ca1">${cf.top}${bar(W)}${facts(W)}${ends(W)}${accept(W)}${cf.foot}</div>`);
     /* accepted: the box of the settlement above says so already (cacasus.js) */
     if (W.pc.w === 'give' && /<p class="war-k">Demands accepted</.test(h)) return h;
     return h.replace(/<p>A truce holds until /, m => `<p class="war-k">${CWR_ENDS[W.pc.w]}</p><p data-ca="ca1">${why(W)}</p>${m}`);

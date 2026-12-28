@@ -566,7 +566,7 @@ function npcWarTick(n,now){
       if(warIn(n,id)){
         /* war, round two: nothing is taken from a nation in its grace, or in the days after it rose again */
         if(wrShielded(n,ts))continue;
-        const ct=npcCounter(T,ni);if(!ct||taken.has(ct.cell))continue;
+        const ct=npcCounter(T,ni,ts);if(!ct||taken.has(ct.cell))continue;
         const long=ts-n.wars[id].t>=npcPeaceWait(id);
         if(roll<ct.p*(long?0.35:0.7)){taken.add(ct.cell);n.conq=(n.conq||[]).concat({c:ct.cell,t:ts,n:id});n.log.unshift({t:ts,k:'lost',a:id,b:x.name,fx:landName(ct.cell),c:ct.cell});out.push(`${x.name} struck across the border and took a hex ${placePhrase(ct.cell)}.`);}
         continue;

@@ -13,9 +13,10 @@
 //   - the war itself (#844): begun with the save, public and written by the server alone; ended by the server when its time
 //     is up, sealed for both, with a truce that refuses the next casus belli and the next war; or ended by accepting its
 //     demands while it is on;
+//   - a ceasefire in it (#845): offered, taken, enforced by the referee and carried out by the resolver, ended early with notice;
 //   - the scenarios "Send me a casus belli" and "Answer my casus belli"; a real region while ca1 is off: refused, and a war as it is today.
 // Run with the Auth, Firestore and Functions emulators (npm run test:admin).
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
 
@@ -170,6 +171,27 @@ test('its demands accepted while the war is on: over at once, by the defender’
   for (const u of [a, b]) assert.ok((await reach.doc(`caLedger/${u.uid}/p/0`).get()).get('e').some(e => e.k === 'war' && e.v === 2 && e.r === id));
 });
 
+/* what the ceasefire's test sets, put back once the file is done: the computer nations' below need it too */
+let put = null; after(() => put && put());
+
+test('a ceasefire: offered and taken, no attack or siege while it holds, sieges moved, ended early with notice', async () => {
+  /* its two numbers have no default: set as the portal would, in every instance's copy within half a minute. Asked for every five
+     seconds: a nation has eight acts at once, then one every fifteen seconds (functions/civic.js, pace ccf) */
+  const CFG = await import('../functions/ca-config.js'), srv = db.doc(CFG.CFG_SRV), c0 = (await CFG.caCfgLoad()); await srv.update({ over: { ...c0.over, 'cease.max': 5, 'cease.offer': 20 } }); put = () => srv.update({ over: { ...c0.over } });
+  const [a, b] = [await tester(), await tester()]; await nation(reach, a); await nation(reach, b); await atWar(a, b, [{ k: 'hex', c: [LAND[0]] }]); const say = (u, o, act, more = {}) => call(u, { op: 'caCease', d: o.uid, a: act, ...more });
+  let r; for (let i = 0; i < 8 && !r; i++) r = await say(a, b, 'offer', { n: 2 }).catch(async e => { assert.equal(e.code, 'ca_cf_unset', e.message); await new Promise(ok => setTimeout(ok, 5000)); }); assert.ok(r, 'its numbers never arrived'); const { co } = r.war; assert.deepEqual([co.u, co.n, co.x - co.at], [a.uid, 2, 20 * HOUR / 4]);
+  await reach.doc('sieges/cf1').set({ reg: 'forbidden', a: b.uid, d: a.uid, c: LAND[1], t: Date.now() - HOUR, st: 'on' }); const x0 = (await warDoc(a, b)).x;
+  await assert.rejects(say(a, b, 'take', { t: co.at }), e => e.code === 'ca_cf_none'); const t0 = Date.now(), k = await say(b, a, 'take', { t: co.at }), len = 2 * DAY / 4; assert.ok(Math.abs(k.war.cf.at - t0) < 30000 && k.war.cf.x - k.war.cf.at === len); assert.equal(k.war.x, x0 + len); assert.equal((await say(b, a, 'take', { t: co.at })).dup, true);
+  assert.equal((await reach.collection('caDue').where('k', '==', 'halt').where('u', '==', a.uid).get()).size, 0, 'carried out at once'); assert.equal((await reach.doc('sieges/cf1').get()).get('pz'), len);
+  for (const u of [a, b]) assert.ok((await reach.doc(`caLedger/${u.uid}/p/0`).get()).get('e').some(e => e.k === 'cease' && e.v === 1));
+  /* the referee, asked directly */
+  const ref = (u, q) => post(FN + 'referee', { data: q }, { 'content-type': 'application/json', authorization: 'Bearer ' + u.token }).then(x => x.json()).then(x => x.result || x.error); const no = await ref(a, { op: 'battle', d: b.uid, c: LAND[0], p: 0.5 }); assert.deepEqual([no.ok, no.why], [false, 'cease'], JSON.stringify(no)); assert.ok(Math.abs(Date.now() + no.next - k.war.cf.x) < 30000, 'how long it still holds, in ms: ' + no.next);
+  const e0 = Date.now(), e = await say(a, b, 'end'); assert.ok(Math.abs(e.war.cf.x - e0 - 3 * HOUR) < 30000); assert.deepEqual([e.war.cf.nb, e.war.cf.x0], [a.uid, k.war.cf.x]); assert.equal(e.war.x, x0 + e.war.cf.x - e.war.cf.at); assert.equal((await reach.doc('sieges/cf1').get()).get('pz'), e.war.cf.x - e.war.cf.at);
+  for (const [u, v] of [[a, 2], [b, 3]]) assert.equal((await reach.doc(`caLedger/${u.uid}/p/0`).get()).get('e').at(-1).v, v); await assert.rejects(say(b, a, 'end'), x => x.code === 'ca_cf_ending');
+  /* over: the war goes on */
+  await reach.doc('caWars/' + e.war.p).update({ 'cf.x': Date.now() - 1000 }); assert.notEqual((await ref(a, { op: 'battle', d: b.uid, c: LAND[0], p: 0.5 })).why, 'cease'); await reach.doc('sieges/cf1').delete();
+});
+
 test('to a computer nation of the Reach, and one from it: the scenarios', async () => {
   const [a] = [await tester()], [x, y] = REG_NPCS; await nation(reach, a);
   const r = await send(a, x.id, { m: [{ k: 'tribute', n: 7 }] }); assert.deepEqual([r.casus.npc, r.casus.dn], [true, x.name]);
@@ -181,6 +203,9 @@ test('to a computer nation of the Reach, and one from it: the scenarios', async 
   /* while the tester was away: no time to answer, and the war has begun, as a grant their game takes (#841) */
   const z = REG_NPCS[2], q = await call(a, { op: 'frScenario', s: 'casuswar', npc: z.id }), w = await cas(q.id); assert.deepEqual([w.u, w.d, w.st, w.nw, w.w, w.wb, w.live], [z.id, a.uid, 'war', true, w.at, z.id, false]);
   const G = (await reach.doc('frGrant/' + a.uid).get()).data(); assert.ok(JSON.stringify(G).includes(z.id), JSON.stringify(G)); await assert.rejects(call(a, { op: 'frScenario', s: 'casuswar', npc: z.id }), e => e.code === 'fr_scen_war');
+  /* in a war the server keeps it offers a ceasefire, and takes every one it is offered (#845) */
+  await assert.rejects(call(a, { op: 'frScenario', s: 'cease', npc: x.id }), e => e.code === 'fr_scen_cease', 'no war with that one'); await save(a, { wars: { [z.id]: { t: w.at, by: 1 } } }); const f = await call(a, { op: 'frScenario', s: 'cease', npc: z.id }); assert.deepEqual([f.ok, f.n, f.name], [true, 2, z.name]);
+  const cz = await call(a, { op: 'caCease', d: z.id, a: 'offer', n: 1 }); assert.deepEqual([cz.war.cf.by, cz.war.cf.ok, cz.war.cf.n], [a.uid, z.id, 1]);
   /* and one the tester sends as if nobody had played the computer nation */
   const v = await send(a, REG_NPCS[3].id, { m: [{ k: 'sorry' }], nw: true }); assert.deepEqual([v.casus.nw, v.casus.w], [true, v.casus.at]);
 });
@@ -189,5 +214,5 @@ test('a real region while ca1 is off: refused, and a war as it is today', async 
   const [a, b] = [await user({ dc: 'ca' }), await user({ dc: 'cb' })]; await nation(db, a, 20, { reg: 'meridian' }); await nation(db, b, 20, { reg: 'meridian' });
   await assert.rejects(send(a, b.uid), e => e.code === 'ca_off'); await assert.rejects(answer(a, 'cbRealRegio1', 'give'), e => e.code === 'ca_off');
   const t = Date.now(); await save(a, { wars: { [b.uid]: { t, g: 'c' } } }); assert.deepEqual(await warsOf(db, a), { [b.uid]: { t, g: 'c' } });
-  assert.equal((await db.collection('caCasus').limit(1).get()).size, 0);
+  await assert.rejects(call(a, { op: 'caCease', d: b.uid, a: 'offer', n: 1 }), e => e.code === 'ca_off'); assert.equal((await db.collection('caCasus').limit(1).get()).size, 0);
 });
