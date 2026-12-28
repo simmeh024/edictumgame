@@ -23,6 +23,8 @@
 .shop-cm.cd-margin{background:linear-gradient(90deg,#f8efd8 34%,rgba(248,239,216,0) 64%),var(--md-margin,none) 100% 50%/auto 86% no-repeat,radial-gradient(130% 120% at 45% 40%,#fbf3de,#f4e9cf 62%,#e3cf9f);color:#23150e;border-color:#a98a53;line-height:1.25}
 .shp-tile .shop-cm.cd-margin{background:linear-gradient(90deg,#f8efd8 50%,rgba(248,239,216,0) 82%),var(--md-margin,none) 100% 100%/auto 70% no-repeat,#f4e9cf}
 /* on a phone the card and the letter fit above the words of the Shop's large picture */
+/* the Shop's preview on a phone is a wide card drawn small: the parade keeps its place under the flag */
+@media (max-width:640px){.shp-pv .hero.cd-margin .hero-in{grid-template-columns:minmax(0,38%) minmax(0,1fr);gap:18px 28px}.shp-pv .hero.cd-margin .hero-in>:first-child{grid-area:1/1;align-self:end}.shp-pv .hero.cd-margin .hero-in>:nth-child(2){grid-area:1/2/3/3}.shp-pv .hero.cd-margin .hero-in::after{grid-area:2/1;align-self:start}}
 @media (max-width:600px){.shp-pv .shop-pv-hero:has(.cd-margin){zoom:.4}.shp-pv .shp-a[data-k="paper"]:has(.lp-i-indenture){zoom:.82}}
 .shop-cm.cd-margin b{color:#23150e;font-family:'Bodoni Moda',Georgia,serif;font-weight:600}
 /* Illuminated Initial, a motto frame: the motto in a book hand, its first letter painted in a gilded square, and under the line a
