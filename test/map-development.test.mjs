@@ -16,7 +16,7 @@ function fixture(){
   freeCell:(t,c)=>Number.isInteger(c)&&c>=0&&c<N&&T[c]>=2&&t.owner[c]===-1&&!t.isCap[c]&&!t.protected?.has(c),
   cityState:()=>{throw Error('Population must not recurse into cityState');}});
  vm.runInContext(src.slice(src.indexOf('const ringMemo='),src.indexOf('function cityList('))+'\n'+src.match(/function isCoastal\(c\)\{[^\n]+/)[0]+'\n'+src.slice(src.indexOf('const CP_BLD='),src.indexOf('let cpM={')),ctx);
- vm.runInContext(src.match(/^const RES_POL = .*;/m)[0],ctx);
+ vm.runInContext(['const RES_POL = ','function lawX\\(','function lawRes\\('].map(h=>src.match(new RegExp('^'+h+'.*','m'))[0]).join('\n'),ctx);
  vm.runInContext(src.slice(src.indexOf('const MP_CITY_GROW='),src.indexOf('function mpDraft('))+'\nthis.radius=mpRadius;this.types=MP_TYPES;this.clearSea=()=>MP_SEA_CACHE.clear();',ctx);
  vm.runInContext(src.slice(src.indexOf('function mpForestGlyphVisible('),src.indexOf("MAP_LAYERS.push({stage:'land',kinds:['main','visit'],draw:M=>{",src.indexOf('function mpLandscape('))),ctx);
  return {ctx,n,world,cell:(q,r)=>r*W+q};

@@ -232,7 +232,7 @@ function ctxOf(id){
 /* Keep the nation record itself for building bonuses; only the stats may come from history. */
 function baseScores(n,id,focus,tr,stats){
   const x=ctxOf(id),g=cabFx(n).games,p=pol(n),sc={};
-  for(const k of Object.keys(GAME_EVENTS)){const E=GAME_EVENTS[k];let v=E.f(stats||n.s,x)+g;if(E.sport&&p.sportsAcademy)v+=8;if(k===focus)v+=FOCUS_BONUS;v+=gmTrPts(tr,k);if(p.enhancedSport)v*=1.1;sc[k]=Math.round(Math.max(0,v)*10)/10;}
+  for(const k of Object.keys(GAME_EVENTS)){const E=GAME_EVENTS[k];let v=E.f(stats||n.s,x)+g;if(E.sport&&p.sportsAcademy)v+=8*lawX(n,'sportsAcademy');if(k===focus)v+=FOCUS_BONUS;v+=gmTrPts(tr,k);if(p.enhancedSport)v*=1+.1*lawX(n,'enhancedSport');sc[k]=Math.round(Math.max(0,v)*10)/10;}
   return sc;
 }
 const formOf=(id,e,ev)=>(hash(id+':'+e+':'+ev)%2401)/100-12;
@@ -378,7 +378,7 @@ function gamesView(){
     ${sw?`<p class="hint">The host swapped the ${esc(evName(sw[0],host))} for the ${esc(evName(sw[1],host))}.</p>`:''}${boy.length?`<p class="hint gm-away">Staying away: ${boy.map(b=>(b.me?'<b>'+esc(b.n.name)+'</b>':esc(b.n.name))+(b.bo===2?' (at war with the host)':'')).join(', ')}.</p>`:''}</div>
     <div>${OBS?'':away?`<span class="pill">Staying home</span>`:en?`<span class="pill up">Your team is entered</span>`:`<button class="btn" data-act="g-enter">Send your team</button>`}</div></div>
     ${OBS?'':gmBoyHTML(e,host,en)}
-    ${pol(n).enhancedSport?'<p class="hint">Enhanced Sport is legal in your nation: your scores are 10% higher, but one Games in four your team is disqualified.</p>':''}
+    ${pol(n).enhancedSport?`<p class="hint">Enhanced Sport is legal in your nation: your scores are ${lawPct(1+.1*lawX(n,'enhancedSport'))}% higher, but one Games in four your team is disqualified.</p>`:''}
     <p class="hint">Pick one event to focus your training on for ${FOCUS_BONUS} more points, and book up to ${TRAIN_MAX} extra training sessions a week at +${TRAIN_PTS} each, paid for in materials, each dearer than the last${en&&!away?` (${Math.max(0,TRAIN_MAX-used)} left this week)`:''}.${v2?` On the day each event adds a roll nobody sees until the Games end: choose ${esc(GTAC.s.n.toLowerCase())} (±${GTAC.s.d}), ${esc(GTAC[''].n.toLowerCase())} (±${GTAC[''].d}) or ${esc(GTAC.b.n.toLowerCase())} (±${GTAC.b.d}).`:''} Scores shown include this week’s form${v2?', but not the day itself':''}.</p>
     <ul class="gevs">${evRows}</ul></section>
   ${typeof g4NowHTML==='function'?g4NowHTML(e,host,en,live,away):''}
@@ -433,11 +433,11 @@ function gevPart(k,w,s,x){
 function gevWhy(n,id,e,ev,focus,hostId,tr){
   const x=ctxOf(id),p=pol(n),rows=(GEV_PARTS[ev]||[]).map(([k,w])=>gevPart(k,w,n.s,x));
   const g=cabFx(n).games;if(g)rows.push(['Your Minister of Culture and Sport',g]);
-  if(GAME_EVENTS[ev].sport&&p.sportsAcademy)rows.push(['Sports academies',8]);
+  if(GAME_EVENTS[ev].sport&&p.sportsAcademy)rows.push(['Sports academies',8*lawX(n,'sportsAcademy')]);
   if(focus===ev)rows.push(['Training focus on this event',FOCUS_BONUS]);
   const tp=gmTrPts(tr,ev);if(tp)rows.push([`Training sessions (${tp/TRAIN_PTS})`,tp]);
   let sum=Math.max(0,rows.reduce((a,r)=>a+r[1],0));
-  if(p.enhancedSport){rows.push(['Enhanced Sport (+10%)',sum*0.1]);sum*=1.1;}
+  if(p.enhancedSport){const es=.1*lawX(n,'enhancedSport');rows.push([`Enhanced Sport (+${lawPct(1+es)}%)`,sum*es]);sum*=1+es;}
   if(hostId===id){rows.push(['Home crowd: you host these Games',HOST_BONUS]);sum+=HOST_BONUS;}
   const luck=formOf(id,e,ev);rows.push([luck>=0?'Form on the day (luck)':'Form on the day (bad luck)',luck]);sum+=luck;
   return {rows,total:Math.max(0,sum)};

@@ -205,7 +205,7 @@ function economy(){
   const L=T.list.length,mk=()=>Object.fromEntries(RES.map(r=>[r,new Float64Array(L)]));
   const prod=mk(),dem=mk(),exp=mk(),imp=mk(),sup=mk(),ratio=mk(),req=mk(),impF=mk(),held=new Float64Array(L),eat=new Float64Array(L),burn=new Float64Array(L);
   for(let c=0;c<MAP.N;c++){const o=T.owner[c];if(o<0)continue;if(MAP.T[c]>=2)held[o]++;prod.food[o]+=CELL_RES.food[c];prod.timber[o]+=CELL_RES.timber[c];prod.iron[o]+=CELL_RES.iron[c];prod.oil[o]+=CELL_RES.oil[c];}
-  T.list.forEach((x,i)=>{const s=x.n.s||{},z=econSize(x);prod.goods[i]=z*(0.7+(s.econ==null?50:s.econ)/150+(s.sci==null?40:s.sci)/150);for(const r of RES)dem[r][i]=z*DEMAND[r];eat[i]=foodEaten(held[i],z,x.pop);dem.food[i]+=eat[i];burn[i]=timberBurnt(held[i],z);dem.timber[i]+=burn[i];const pol=x.n.policies||{};for(const k in RES_POL)if(pol[k])for(const r in RES_POL[k])prod[r][i]*=RES_POL[k][r];});
+  T.list.forEach((x,i)=>{const s=x.n.s||{},z=econSize(x);prod.goods[i]=z*(0.7+(s.econ==null?50:s.econ)/150+(s.sci==null?40:s.sci)/150);for(const r of RES)dem[r][i]=z*DEMAND[r];eat[i]=foodEaten(held[i],z,x.pop);dem.food[i]+=eat[i];burn[i]=timberBurnt(held[i],z);dem.timber[i]+=burn[i];const pol=x.n.policies||{};for(const k in RES_POL)if(pol[k])for(const r in RES_POL[k])prod[r][i]*=lawRes(x.n,k,r);});
   /* a hex raided in the last day yields nothing for its holder (war, round two: raids) */
   try{for(const c of wrRaided(T,now)){const o=T.owner[c];if(o>=0)for(const r of ['food','timber','iron','oil'])prod[r][o]=Math.max(0,prod[r][o]-CELL_RES[r][c]);}}catch(e){}
   const CSt=cityState(T);T.list.forEach((x,i)=>{const a=CSt.agg[i];for(const r of RES){prod[r][i]+=a.add[r];dem[r][i]+=a.up[r]+((a.upX&&a.upX[r])||0);}});
@@ -441,8 +441,8 @@ function cityTradeNote(){
   return `<p class="hint res-pol">Your buildings add ${esc(list(add))} a day${up.length?`, and use ${esc(list(up))} a day`:''}. These are included above.</p>`;
 }
 function resPolicyNote(n){
-  const pol=n.policies||{},pct=m=>(m>1?'+':'−')+Math.round(Math.abs(m-1)*100)+'%';
-  const act=Object.keys(RES_POL).filter(k=>pol[k]&&POLICIES[k]).map(k=>POLICIES[k][0]+' ('+Object.entries(RES_POL[k]).map(([r,m])=>RES_INFO[r][0].toLowerCase()+' '+pct(m)).join(', ')+(k==='importTariffs'?', imports worth 20% less':'')+')');
+  const pol=n.policies||{},pct=m=>(m>1?'+':'−')+lawPct(m)+'%';
+  const act=Object.keys(RES_POL).filter(k=>pol[k]&&POLICIES[k]).map(k=>POLICIES[k][0]+' ('+Object.keys(RES_POL[k]).map(r=>RES_INFO[r][0].toLowerCase()+' '+pct(lawRes(n,k,r))).join(', ')+(k==='importTariffs'?', imports worth 20% less':'')+')');
   if(pol.strategicReserves)act.push('Strategic Reserves (shortages do half as much harm)');
   return `<p class="hint res-pol">${act.length?'Policies in force: '+esc(list(act))+'.':'None of your policies change your output yet. Edicts about farms, forests, mines, oil and industry can.'}</p>`;
 }

@@ -190,7 +190,7 @@ function jvCityFx(T,all,agg,now){
     ct.jvn=e.n;if(X)ct.jvx=X;if(e.k+g>max+1e-9)ct.jvcap=1;if(k)ct.jv=k;if(kg!==k)ct.jvg=kg;
     if(!kg)continue;
     for(const res of RES){const m=res==='goods'?kg:k;if(!m)continue;const Y=CELL_RES[res];let v=Y?ct.dist.reduce((s,c)=>s+Y[c],0):0;
-      for(const p in RES_POL)if(x.n.policies?.[p]&&RES_POL[p][res])v*=RES_POL[p][res];
+      for(const p in RES_POL)if(x.n.policies?.[p]&&RES_POL[p][res])v*=lawRes(x.n,p,res);
       v=Math.max(0,v+(ct.buildOutput?.[res]||0));if(v)a.add[res]=(a.add[res]||0)+v*m;}
   }
 }

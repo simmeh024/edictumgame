@@ -161,3 +161,15 @@ test('capLook, seats and busts: what may be chosen, and when again', async () =>
   await save(C, n => ({ ...n, sx: { c: { testRow: [{ x: 'Mine' }] }, o: { tour: 99 } } }));
   assert.deepEqual([C.n.sx.f.testSeat, C.n.sx.c.testSeat.id, C.n.sx.c.testRow.map(x => x.x), C.n.sx.o], [3, 'three', ['The b day /b the bridge held.', 'The day the bridge held.'], { tour: 5 }], 'the record has what the server keeps, whatever the page says');
 });
+
+/* ── one of the nation's own laws, chosen to stay (docs/server-pages.md, Hooks) ── */
+test('a law that stays is one the nation has, not one the pack leaves out, and another waits its time', async () => {
+  const D = 86400000, rules = { ...STEPS, steps: { ...STEPS.steps, b2: { ...STEPS.steps.b2, fx: { testLaw: 0.5 }, use: { every: 48 * H, kind: 'law', as: 'testLaw', not: ['lowMorale'] } } } }, text = standIn({ rules });
+  await call('adminConsole', boss, { op: 'srvPgPut', i: 0, n: 1, s: text }); await call('adminConsole', boss, { op: 'srvPgSave', n: 1, sha: shaOf(text), use: true }); await call('adminConsole', boss, { op: 'srvPgSwitch', on: true });
+  const F = Date.now() - 90 * D, L = await player(wholeNation({ name: 'Lawful', founded: F, s: { sci: 50 }, policies: { sportsAcademy: true, peerReview: true, lowMorale: true, bikeLanes: false } })); L.n.nrp.ra = Date.now() - 60000;
+  await doit(L, 'seen'); await no(doit(L, 'use', { id: 'b2', c: 'sportsAcademy' }), 'sp_open'); const s = await stateOf(L); s.d = { b1: 5, b2: 5 }; await db.doc('srvPgOf/' + L.uid).set(s);
+  for (const [c, code] of [['lowMorale', 'sp_choice'], ['bikeLanes', 'sp_law'], ['noSuchLaw', 'sp_law'], ['constructor', 'sp_law'], [7, 'sp_choice'], [{ k: 'peerReview' }, 'sp_choice']]) await no(doit(L, 'use', { id: 'b2', c }), code);
+  assert.equal((await doit(L, 'use', { id: 'b2', c: 'sportsAcademy' })).mark.c.testLaw, 'sportsAcademy'); await no(doit(L, 'use', { id: 'b2', c: 'peerReview' }), 'sp_wait');
+  await pass(L, 48 * H); await no(doit(L, 'use', { id: 'b2', c: 'sportsAcademy' }), 'sp_choice'); assert.equal((await doit(L, 'use', { id: 'b2', c: 'peerReview' })).mark.c.testLaw, 'peerReview');
+  await save(L, n => ({ ...n, sx: { c: { testLaw: 'sportsAcademy' } } })); assert.deepEqual([L.n.sx.f.testLaw, L.n.sx.c.testLaw], [0.5, 'peerReview'], 'the record has what the server keeps');
+});

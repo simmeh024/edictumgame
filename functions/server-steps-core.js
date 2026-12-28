@@ -19,6 +19,7 @@
                once   {figure: points}: what the nation's own figures gain when it is done, and never again
                use    {every?, kind?, as?, early?}: once done, it may be used, once in every so many ms, naming a choice of that
                       kind (ST_KINDS), kept under the hook as; early: it may be used, or must be, before the study.
+                      For a law (kind 'law') not lists those that may not be chosen.
                       A row of places (kind 'row') has rest (ms before the same place is filled again) and gain {figure: points}
                       for every place that was ever filled; it has as many places as fx says for its hook
 
@@ -81,6 +82,7 @@ export function stRulesErr(r, kinds = Object.keys(ST_KINDS)) {
       const u = s.use;
       if (!obj(u) || (u.every !== undefined && !(whole(u.every) && u.every <= 2 * YEAR))) return `Step ${id} has a wrong wait.`;
       if ((u.kind === undefined) !== (u.as === undefined) || (u.kind !== undefined && !(kinds.includes(u.kind) && HOOK.test(u.as)))) return `Step ${id} asks for a choice this build does not know.`;
+      if (u.not !== undefined && !(u.kind === 'law' && Array.isArray(u.not) && u.not.length <= 40 && u.not.every(k => ST_KINDS.law(k)))) return `Step ${id} leaves out what is no law.`;
       if (u.kind === 'row' ? !(whole(u.rest) && u.rest <= YEAR && (u.gain === undefined || gains(u.gain)) && s.fx && s.fx[u.as] >= 1 && s.fx[u.as] <= ROW_MAX) : u.rest !== undefined || u.gain !== undefined) return `Step ${id} has a wrong row.`;
     }
   }
