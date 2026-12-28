@@ -106,6 +106,15 @@ test('research is priced by what it does: Second Crew costs double, the two info
   assert.equal(BT.BT_RS.reduce((s, r) => s + r.rp, 0), 10080 - 90);
 });
 
+test('the people bring research points: one a day for every 5 million, 25 at most, and Research Computers count them', () => {
+  const ctx = vm.createContext({ Math, Date, clamp: (v, a, b) => Math.min(b, Math.max(a, v)), popNow: n => n.pop, btFx: rd => ({ rpx: rd ? 1.25 : 1 }) });
+  vm.runInContext([line('const BT_POP='), line('const btPopRp='), fn('btRateParts'), 'this.rate=btRateParts;'].join('\n'), ctx);
+  const people = pop => (ctx.rate({ pop, s: { sci: 0 } }, 1e12).find(p => p[0] === 'Your people') || [0, 0])[1];
+  assert.deepEqual([0, 4.99, 5, 9.9, 62, 124.9, 125, 126, 900].map(people), [0, 0, 1, 1, 12, 24, 25, 25, 25]);
+  const sum = rd => ctx.rate({ pop: 125, s: { sci: 60 }, belt: { rd } }, 1e12).reduce((s, p) => s + p[1], 0);
+  assert.equal(sum(0), 33);assert.equal(sum(1), 33 * 1.25);
+});
+
 test('Research Computers add a quarter to research points, and no longer add a slot nobody could fill', () => {
   const a6 = node('a6');assert.deepEqual({ ...a6.fx }, { rpx: 1.25 });
   const all = BT.BT_RS.reduce((m, r) => m + Math.pow(2, r.i), 0), fx = BT.btFx(all);
