@@ -746,6 +746,8 @@ function wrlBake(raws,hidden){
   S.mode='world';S.uid='';S.nation=null;S.world=w;S.worldAll={};HIDN.w=hw;passForget();terrCache.clear();
   const now=Date.now(),all=allNations(),snap=potentiaSnapshot(all,now),rows=[];
   for(const x of all){if(x.npc||!w[x.id])continue;let f=x.n.flag;try{if(!f||typeof f!=='object'||JSON.stringify(f).length>WRL_FLAG_MAX)f=null;}catch(e){f=null;}
-    rows.push({id:x.id,nm:String(x.n.name||'').slice(0,40),p:Math.max(1,Math.round(+snap.scores.get(x.id)||1)),...(f?{f}:{})});}
+    /* the number after its name, as the server wrote it (2026-12-27-list-hooks.js), with its words */
+    const u=raws[x.id]&&raws[x.id].sx,k=u&&u.f&&+u.f.num||0;
+    rows.push({id:x.id,nm:String(x.n.name||'').slice(0,40),p:Math.max(1,Math.round(+snap.scores.get(x.id)||1)),...(f?{f}:{}),...(k>0?{u:{n:k,w:u.w&&u.w.num||{}}}:{})});}
   return {reg:REG.id,at:now,rows};
 }

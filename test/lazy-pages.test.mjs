@@ -174,6 +174,8 @@ test('its buttons send to the server: from the portal as an admin, in the Reach 
   R.press('frt-reset', 'u1'); await flush();
   assert.deepEqual(R.sent()[1], ['user', { kind: 'reset', uid: 'u1' }]);
   assert.equal(R.FRT.ask, '');
+  R.press('frt-all', 'u1'); await flush();
+  assert.deepEqual(R.sent()[2], ['user', { kind: 'all', uid: 'u1' }]);
 });
 
 test('the game no longer carries the form itself: it asks for the lazy page where the form goes', () => {

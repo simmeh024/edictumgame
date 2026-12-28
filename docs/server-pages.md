@@ -101,6 +101,11 @@ stands with the pack, not here:
 | `busts` | A row on the Nation page | – |
 | `keep` | Laws (`2026-12-27-law-hooks.js`) | – |
 | `keepMd` | Laws: the mandate | – |
+| `pick` | The desk, before an edict (`2026-12-27-edict-hooks.js`) | – |
+| `back` | The desk, after an edict | – |
+| `both` | The desk, during an edict | – |
+| `far` | Expeditions and the Museum (`2026-12-27-list-hooks.js`) | – |
+| `num` | The Nation page and the World page | `rankTop` (`jobs/stats/world-rank-core.mjs`), on Mondays |
 | `soon` | Works under way (`rshSoonDo`) | `soonOf` for a mission (`functions/embassy-rules.js`) |
 
 A page may also put edicts of its own on the desk: `issue(…)` makes one known, and the page's `desk(n, now)` says which are
@@ -125,3 +130,6 @@ most any nation can earn. The page says so when the earliest of those is within 
 - `test/research-hooks.test.mjs` (`test:fx`): the hooks above, in the game, on the server and in the currency job.
 - `test/city-hooks.test.mjs` (`test:fx`): those of cities, and the choices of `functions/step-picks.js`.
 - `test/law-hooks.test.mjs` (`test:fx`): those of laws.
+- `test/edict-hooks.test.mjs` (`test:fx`): those of the desk.
+- `test/list-hooks.test.mjs` (`test:fx`): those of expeditions and lists.
+- `test/edict-order.test.mjs` (`test:fx`): those of the desk again, on the whole game (`test/lib-game-code.mjs`).

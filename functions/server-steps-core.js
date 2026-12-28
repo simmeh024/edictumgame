@@ -13,7 +13,7 @@
                first  open alone, before the rest of its track
                last   open only once the rest of its track is done
                parts  a step built in so many studies, each at that price and time
-               again  a step studied again and again, add credits dearer each time
+               again  a step studied again and again, add credits dearer each time; its figures (fx) are given once for each time
                fx     {hook: figure}: what the game does once it is done; the hooks are the game's, by plain names
                mark   1 or 'stay': it stands on the map, on the hex its use chose (functions/region-marks-core.js)
                once   {figure: points}: what the nation's own figures gain when it is done, and never again
@@ -25,6 +25,9 @@
                       A place on the map (kind 'hex') may ask a look, one of the words sh, and a name of nm [fewest, most]
                       letters; must: it is chosen before the first study.
                       A time (kind 'span') lasts over ms, for the nation's whole region, one at a time there
+                      A voyage (kind 'trip') is home after over ms, one at a time. The server throws a die of twenty: dc or
+                      more brings one of the of finds, never the same one twice and the last one last; a throw that brings
+                      none adds up to the next. gain {figure: points} is for all of them together
                adds   {to: hook, at: [[count, figure], ...], days}: other nations, at least so many days old, may each add one
                       to its mark, once (functions/region-marks.js); from each count on, the hook has that figure
 
@@ -37,6 +40,7 @@
      u    {id: when it was last used}, c {hook: the choice made}
      o    when its player first opened the pages
      x    {id: how many others added one to its mark}
+     z    {id: [the throw, the find it brings if it is enough]}: told to the page once it is home
      a    {id: the answer noted for it}, g the credits those answers gave in all (nrp.zg notes what the record has counted)
      sp   credits spent on all of it. The saved record notes how much of that its research has counted (nrp.zs) */
 const obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -63,6 +67,10 @@ export const ST_KINDS = {
   /* a time for the whole region, {a: from, b: until, r: region}: the server's to say, by the same file */
   span: v => obj(v) && v.a > 0 && v.b > v.a && typeof v.r === 'string'
 };
+/* a voyage, {a: left, b: home, got: the finds so far, m: throws since the last find, w: 1 once it is home, l: what the last one
+   threw and brought, {t, r, m, i: which find or -1}}: made by step-picks.js tripPick, and settled here (stHome) */
+ST_KINDS.trip = v => obj(v) && v.a > 0 && v.b > v.a && Array.isArray(v.got) && v.got.length < FINDS_MAX && v.got.every(whole);
+const FINDS_MAX = 24, isTrip = s => !!s && !!s.use && s.use.kind === 'trip';
 const LOOK = /^[a-z]{2,12}$/;
 /* what a place on the map, or a time, asks besides, well formed */
 const placeOk = u => u.kind === 'hex'
@@ -103,8 +111,9 @@ export function stRulesErr(r, kinds = Object.keys(ST_KINDS)) {
       if ((u.kind === undefined) !== (u.as === undefined) || (u.kind !== undefined && !(kinds.includes(u.kind) && HOOK.test(u.as)))) return `Step ${id} asks for a choice this build does not know.`;
       if (u.not !== undefined && !(u.kind === 'law' && Array.isArray(u.not) && u.not.length <= 40 && u.not.every(k => ST_KINDS.law(k)))) return `Step ${id} leaves out what is no law.`;
       if (!placeOk(u)) return `Step ${id} asks a wrong place.`;
-      if (u.kind === 'span' ? !(whole(u.over) && u.over >= 1 && u.over <= 30 * 86400000 && s.fx && Number.isFinite(s.fx[u.as])) : u.over !== undefined) return `Step ${id} has a wrong time.`;
-      if (u.kind === 'row' ? !(whole(u.rest) && u.rest <= YEAR && (u.gain === undefined || gains(u.gain)) && s.fx && s.fx[u.as] >= 1 && s.fx[u.as] <= ROW_MAX) : u.rest !== undefined || u.gain !== undefined) return `Step ${id} has a wrong row.`;
+      if (u.kind === 'span' ? !(whole(u.over) && u.over >= 1 && u.over <= 30 * 86400000 && s.fx && Number.isFinite(s.fx[u.as])) : u.over !== undefined && u.kind !== 'trip') return `Step ${id} has a wrong time.`;
+      if (u.kind === 'trip' ? !(whole(u.over) && u.over >= 1 && u.over <= 30 * 86400000 && whole(u.of) && u.of >= 2 && u.of <= FINDS_MAX && whole(u.dc) && u.dc >= 1 && u.dc <= 20 && whole(u.up) && u.up <= 20 && (u.gain === undefined || gains(u.gain)) && s.fx && s.fx[u.as] > 0) : u.of !== undefined || u.dc !== undefined || u.up !== undefined) return `Step ${id} has a wrong voyage.`;
+      if (u.kind === 'row' ? !(whole(u.rest) && u.rest <= YEAR && (u.gain === undefined || gains(u.gain)) && s.fx && s.fx[u.as] >= 1 && s.fx[u.as] <= ROW_MAX) : u.rest !== undefined || u.gain !== undefined && u.kind !== 'trip') return `Step ${id} has a wrong row.`;
     }
   }
   return '';
@@ -113,7 +122,7 @@ export const stTrack = (R, id) => Object.keys(R.tracks).find(k => R.tracks[k].in
 
 /* a state read from the store, for the nation founded at f: well formed, or a new one */
 export function stClean(s, f) {
-  const o = { f, d: {}, q: {}, m: {}, k: {}, n: {}, u: {}, c: {}, x: {}, a: {}, g: 0, sp: 0 };
+  const o = { f, d: {}, q: {}, m: {}, k: {}, n: {}, u: {}, c: {}, x: {}, a: {}, z: {}, g: 0, sp: 0 };
   if (!obj(s) || !(f > 0) || s.f !== f) return o;
   const each = (v, fn) => { for (const [k, x] of Object.entries(obj(v) ? v : {})) fn(k, x); };
   for (const w of ['d', 'u']) each(s[w], (id, t) => { if (ST_ID.test(id) && t > 0) o[w][id] = t; });
@@ -122,6 +131,7 @@ export function stClean(s, f) {
   each(s.m, (id, a) => { if (ST_ID.test(id) && Array.isArray(a) && a.length === ST_MATS.length && a.every(whole)) o.m[id] = a.slice(); });
   each(s.c, (h, v) => { if (HOOK.test(h) && v !== null && v !== undefined) o.c[h] = v; });
   each(s.a, (id, v) => { if (ST_ID.test(id) && whole(v)) o.a[id] = v; });
+  each(s.z, (id, v) => { if (ST_ID.test(id) && Array.isArray(v) && v.length === 2 && v.every(whole)) o.z[id] = v.slice(); });
   o.g = whole(s.g) ? s.g : 0;
   if (s.o > 0) o.o = s.o;
   o.sp = whole(s.sp) ? s.sp : 0;
@@ -139,7 +149,19 @@ export function stDue(R, st, now) {
     else { if (s.again) st.n[e.id] = (st.n[e.id] || 0) + 1; if (!st.d[e.id]) st.d[e.id] = e.e; }
     done.push([e.e, e.id]);
   }
+  stHome(R, st, now);
   return done.sort((a, b) => a[0] - b[0]).map(x => x[1]);
+}
+/* the voyages whose time has come are home, with what the die brought (st changed in place) */
+export function stHome(R, st, now) {
+  for (const [id, z] of Object.entries(st.z)) {
+    const s = own(R.steps, id) ? R.steps[id] : null, c = isTrip(s) ? st.c[s.use.as] : null;
+    if (!obj(c)) { delete st.z[id]; continue; }
+    if (c.b > now) continue;
+    const u = s.use, m = whole(c.m) ? c.m : 0, i = z[0] + m * u.up >= u.dc && z[1] < u.of && !c.got.includes(z[1]) ? z[1] : -1;
+    delete st.z[id];
+    st.c[u.as] = { a: c.a, b: c.b, got: i < 0 ? c.got : [...c.got, i], m: i < 0 ? m + 1 : 0, w: 1, l: { t: c.b, r: z[0], m: m * u.up, i } };
+  }
 }
 /* the steps of a track that may be started or handed materials now, in order: not the one being studied */
 export function stOpen(R, st, k) {
@@ -188,6 +210,13 @@ export function stUse(R, st, id, choice, now, span = ms => ms) {
   st.u[id] = now;
   return '';
 }
+/* has a voyage brought all there is? */
+const tripFull = (s, c) => isTrip(s) && obj(c) && Array.isArray(c.got) && c.got.length >= s.use.of;
+/* the words of its finds, of those it has alone, in their order; those of the whole (all) once there is no more to find */
+function tripWords(s, c, x) {
+  const { f, all, ...o } = x, l = Array.isArray(f) ? f : [];
+  return { ...o, f: (c.got || []).map(i => l[i]).filter(obj), ...(tripFull(s, c) && obj(all) ? all : {}) };
+}
 /* what a nation answered to what the finished steps of a track brought, noted once: why not ('open', 'choice', 'same'), or ''
    and st holds it, with the credits that answer gives (note: one figure an answer). What the track's third finished step
    brings is noted under its third step, whichever was finished third */
@@ -209,18 +238,19 @@ export function stMark(R, st, near = null) {
   for (const id of Object.keys(R.steps)) {
     if (!st.d[id]) continue;
     const s = R.steps[id];
-    const more = stAdds(s, st.x[id] || 0);
-    for (const [h, v] of [...Object.entries(s.fx || {}), ...(more ? [[s.adds.to, more]] : [])]) f[h] = Math.round((f[h] || 0) * 1e6 + v * 1e6) / 1e6;
+    const more = stAdds(s, st.x[id] || 0), k = s.again ? Math.max(1, st.n[id] || 0) : 1;
+    for (const [h, v] of [...Object.entries(s.fx || {}), ...(more ? [[s.adds.to, more]] : [])]) f[h] = Math.round((f[h] || 0) * 1e6 + v * k * 1e6) / 1e6;
     if (s.use && s.use.as && own(st.c, s.use.as)) c[s.use.as] = st.c[s.use.as];
   }
   for (const h of Object.keys({ ...f, ...c })) { const x = words(near, h); if (x !== undefined) w[h] = x; }
+  for (const s of Object.values(R.steps)) if (isTrip(s) && obj(w[s.use.as])) w[s.use.as] = tripWords(s, c[s.use.as] || {}, w[s.use.as]);
   const o = stOnce(R, st);
   return Object.keys(f).length || Object.keys(c).length ? { f, ...(Object.keys(c).length ? { c } : {}), ...(Object.keys(w).length ? { w } : {}), ...(Object.keys(o).length ? { o } : {}) } : null;
 }
 /* what the nation's figures have gained by its steps in all: the page gives what it has not given yet (n.sxo says what it has) */
 export function stOnce(R, st) {
   const o = {}, add = (g, k) => { for (const [h, v] of Object.entries(g || {})) if (k > 0) o[h] = (o[h] || 0) + v * k; };
-  for (const [id, s] of Object.entries(R.steps)) if (st.d[id]) { add(s.once, 1); if (s.use && s.use.gain) add(s.use.gain, (Array.isArray(st.c[s.use.as]) ? st.c[s.use.as] : []).filter(obj).length); }
+  for (const [id, s] of Object.entries(R.steps)) if (st.d[id]) { add(s.once, 1); if (isTrip(s)) add(s.use.gain, tripFull(s, st.c[s.use.as]) ? 1 : 0); else if (s.use && s.use.gain) add(s.use.gain, (Array.isArray(st.c[s.use.as]) ? st.c[s.use.as] : []).filter(obj).length); }
   return o;
 }
 /* what the page is told of it */

@@ -10,6 +10,8 @@
 //   rankWorld/p<k>   {v, at, k, rows: [{r, nm, rg, p, f?}]}: per rows from place (k-1)*per+1, with the rank (ties share
 //                    the rank of the first of them), the nation's name, its region's id, its Potentia and its flag
 //                    (the flag's JSON, as a string, when it is not too long)
+//   rankWorld/top    {v, at, w: {n, e, h}, l: [{n, nm, rg, f?}]}: the ten nations with the highest number after their name
+//                    (docs/server-pages.md, Hooks: num), in the words that came with it. Only there once there is one
 // No uid is public: the mark is the first 12 hex digits of SHA-256('edictum-world-rank|' + uid), which the page works
 // out for its own player (and for its region's nations, to open their pages).
 import { createHash } from 'node:crypto';
@@ -35,7 +37,7 @@ export function rankAll(byReg) {
     seen.add(x.id);
     let f = '';
     if (x.f && typeof x.f === 'object') { try { f = JSON.stringify(x.f); } catch { f = ''; } if (f.length > FLAG_MAX) f = ''; }
-    all.push({ id: x.id, nm: String(x.nm || '').replace(/\s+/g, ' ').trim().slice(0, 40), rg: String(reg || ''), p: Math.max(1, Math.round(Number(x.p) || 1)), f });
+    all.push({ id: x.id, nm: String(x.nm || '').replace(/\s+/g, ' ').trim().slice(0, 40), rg: String(reg || ''), p: Math.max(1, Math.round(Number(x.p) || 1)), f, ...(x.u && Number(x.u.n) > 0 ? { u: { n: Math.floor(Number(x.u.n)), w: x.u.w || {} } } : {}) });
   }
   all.sort((a, b) => b.p - a.p || a.nm.localeCompare(b.nm, 'en') || (a.id < b.id ? -1 : 1));
   let r = 0;
@@ -59,6 +61,15 @@ export function rankNets(list) {
   return ranked.map((x, i) => { if (!i || order(ranked[i - 1], x)) r = i + 1; return { r, ...x }; }).concat(small.map(x => ({ r: 0, ...x })));
 }
 
+/* the highest numbers of all regions, equal ones by Potentia; null while no nation has one */
+export const TOP_MAX = 10;
+export function rankTop(all, at) {
+  const l = all.filter(x => x.u && x.u.n > 0).sort((a, b) => b.u.n - a.u.n || a.r - b.r).slice(0, TOP_MAX);
+  if (!l.length) return null;
+  const s = (v, m) => String(v || '').slice(0, m), w = l[0].u.w;
+  return { v: RANK_V, at, w: { n: s(w.n, 40), e: s(w.e, 80), h: s(w.h, 80) }, l: l.map(x => ({ n: x.u.n, nm: x.nm, rg: x.rg, ...(x.f ? { f: x.f } : {}) })) };
+}
+
 /* the documents for a ranked list */
 export function rankDocs(all, { at, made = Date.now(), per = RANK_PER, regs = 0, pit = true, nets = null } = {}) {
   per = Math.max(1, Math.floor(per));
@@ -68,17 +79,19 @@ export function rankDocs(all, { at, made = Date.now(), per = RANK_PER, regs = 0,
   }
   const meta = { v: RANK_V, at, made, n: all.length, per, pages: pages.length, regs, pit: !!pit, h: all.map(x => rankHash(x.id)), p: all.map(x => x.p), ...(nets ? { nets } : {}) };
   if (JSON.stringify(meta).length > META_MAX) throw new Error(`the ranking's meta would be ${JSON.stringify(meta).length} bytes, too close to Firestore's 1 MiB limit: split h and p over documents`);
-  return { meta, pages };
+  return { meta, pages, top: rankTop(all, at) };
 }
 
 /* the pages first and the meta last, so the meta never names a page that is not written yet; then the pages a smaller
    ranking no longer has */
-export async function writeRank(db, { meta, pages }, prevPages = 0) {
+export async function writeRank(db, { meta, pages, top = null }, prevPages = 0) {
   for (let i = 0; i < pages.length; i += BATCH) {
     const b = db.batch();
     for (const p of pages.slice(i, i + BATCH)) b.set(db.doc('rankWorld/p' + p.k), p);
     await b.commit();
   }
+  const t = db.doc('rankWorld/top');
+  if (top) await t.set(top); else if (t.get && (await t.get()).exists) await t.delete();
   await db.doc('rankWorld/meta').set(meta);
   const gone = [];
   for (let k = pages.length + 1; k <= prevPages; k++) gone.push(db.doc('rankWorld/p' + k));

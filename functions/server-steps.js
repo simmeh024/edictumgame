@@ -19,12 +19,12 @@ import { callerMs } from './forbidden.js';
 import { stClean, stDue, stGive, stMark, stNext, stNote, stStart, stUse, stView, ST_ID } from './server-steps-core.js';
 import { rsClean } from './research-rules.js';
 import { marksHome, marksMove, marksPlace, marksRead, marksSpan, marksWrite } from './region-marks.js';
-import { cityPick, lawPick, rowPick } from './step-picks.js';
+import { cityPick, lawPick, rowPick, tripPick } from './step-picks.js';
 
 export const isServerStepOp = op => op === 'spDo';
 export const ST_OF = 'srvPgOf';
 const WHY = { open: 'That is not open to you now.', busy: 'A study is under way there: one at a time.', materials: 'Not all of its materials have been handed in.',
-  credits: 'You do not have enough Research Credits for it yet.', wait: 'It was used a short while ago, and has to wait.', choice: 'That cannot be chosen.', same: 'That is the choice you have now.', city: 'Choose one your nation has, of its cities, other than your capital.', law: 'Your nation does not have that law.', full: 'More than 25 building blocks are in use there now.', text: 'Write between 1 and 80 characters.', words: 'Choose other words for it.', place: 'Choose where it stands first.', look: 'Choose how it looks.', name: 'Its name is too short or too long.', over: 'One is under way in the region: wait until it is over.', spot_map: 'It cannot stand there: choose a hex of land.', spot_city: 'It cannot stand on a city.', spot_mark: 'Something stands on that hex already.', spot_full: 'There is no room for another one in this region.', give: 'It asks for no more of that now.' };
+  credits: 'You do not have enough Research Credits for it yet.', wait: 'It was used a short while ago, and has to wait.', choice: 'That cannot be chosen.', same: 'That is the choice you have now.', out: 'One is on its way already.', all: 'There is nothing left to find there.', city: 'Choose one your nation has, of its cities, other than your capital.', law: 'Your nation does not have that law.', full: 'More than 25 building blocks are in use there now.', text: 'Write between 1 and 80 characters.', words: 'Choose other words for it.', place: 'Choose where it stands first.', look: 'Choose how it looks.', name: 'Its name is too short or too long.', over: 'One is under way in the region: wait until it is over.', spot_map: 'It cannot stand there: choose a hex of land.', spot_city: 'It cannot stand on a city.', spot_mark: 'Something stands on that hex already.', spot_full: 'There is no room for another one in this region.', give: 'It asks for no more of that now.' };
 const no = (why, more = {}) => { throw new HttpsError('failed-precondition', WHY[why], { code: 'sp_' + why, ...more }); };
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 const foundedAt = n => Number(n && n.founded) || 0;
@@ -54,11 +54,12 @@ export async function serverStepOp(db, who, auth, d) {
     else if (k === 'use') {
       const kind = own(R.steps, id) && R.steps[id].use ? R.steps[id].use.kind : '', c = d.c;
       const pick = timed ? marksSpan(R, L.near, st, id, { uid: who.uid, name: e.n.name }, reg, M, now, callerMs) : hexed ? marksPlace(R, st, id, c, e.n, who.uid, reg, M, now) : kind === 'job' && c && typeof c === 'object' ? { p: { k: c.k, id: c.id, t: now } }
-        : kind === 'city' ? cityPick(R, st, id, c, e.n, reg) : kind === 'law' ? lawPick(R, st, id, c, e.n) : kind === 'row' ? rowPick(R, st, id, c, e.n, now, callerMs) : { p: c };
+        : kind === 'city' ? cityPick(R, st, id, c, e.n, reg) : kind === 'law' ? lawPick(R, st, id, c, e.n) : kind === 'row' ? rowPick(R, st, id, c, e.n, now, callerMs) : kind === 'trip' ? tripPick(R, st, id, now, callerMs) : { p: c };
       if (!st.d[id] && !hexed) no('open');
       if (pick.why) no(pick.why, pick.until ? { until: pick.until } : {});
       if (pick.free) delete st.u[id];
       const why = stUse(R, st, id, pick.p, now, callerMs); if (why) no(why, why === 'wait' ? { until: stNext(R, st, id, callerMs) } : {});
+      if (pick.z) st.z[id] = pick.z;
     }
     else if (k === 'note') { const why = stNote(R, st, id, d.c); if (why && why !== 'same') no(why); }
     if (JSON.stringify(st) !== was) tx.set(ref, { ...st, v: L.v, t: now });

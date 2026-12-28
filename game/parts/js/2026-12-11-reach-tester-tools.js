@@ -43,10 +43,12 @@ const FRG_APPLY={
     for(const r of RES){const v=Math.max(0,Math.floor(Number(g[r])||0));if(!v)continue;const was=st[r];st[r]=stockLimit(c.n0,r,st[r]+v,st[r]);const add=Math.round(st[r]-was);if(add>0)got[r]=add;}
     return costText(got)||'materials, but the stockpile was full';},
   gold(n,x){const k=Math.max(0,Math.floor(Number(x.n)||0));if(!k)return '';rareAdd(n,'gold',k);return qtyName(k,'gold');},
-  era(n,x){const p=rsOf(n),e=x.e|0;if(!p)return null;if(e<2||e>RS_ERAS.length)return '';
+  era(n,x){const p=rsOf(n),e=x.e|0;if(!p)return null;if(e<2||e>RS_ERAS.length+(x.all?1:0))return '';
     const top=Math.min(RS_TIERS,(e-1)*4),b=rsBitsOf(p);
     for(let k=0;k<RS_TRACKS.length;k++)for(let t=1;t<=top;t++)for(let s=0;s<RS_PER;s++){const i=rsIdx(k,t,s);b[i>>3]|=1<<(i&7);}
-    rsKeep(p,b);p.l=Math.max(p.l|0,rsLevelMax(b));return `research up to the ${RS_ERAS[e-1][0]} era`;},
+    rsKeep(p,b);p.l=Math.max(p.l|0,rsLevelMax(b));return e>RS_ERAS.length?'every technology':`research up to the ${RS_ERAS[e-1][0]} era`;},
+  /* everything: an era grant one past the last (an admin's own test nation; the server checks whose it is) */
+  all(n,x){return FRG_APPLY.era(n,{e:RS_ERAS.length+1,all:1});},
 };
 function frgApply(){
   const n0=S.nation;if(!n0||!FR_IN||OBS||PV||S.mode!=='world'||!FRG.ready||FRG.uid!==S.uid||S.moving||S.dissolving)return;

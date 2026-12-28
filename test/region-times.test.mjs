@@ -56,7 +56,7 @@ function page(doc, answer = async () => ({})) {
     const sxN=(n,h)=>n&&n.sx&&n.sx.f&&n.sx.f[h]||0,sxC=()=>0,sxW=(n,h)=>n&&n.sx&&n.sx.w&&n.sx.w[h]||{},alErrText=e=>e.message,toast=t=>toasts.push(t),alReq=async d=>{asked.push(JSON.parse(JSON.stringify(d)));return answer(d);},spsDo=async(k,d)=>{asked.push({k,...d});},obsRegionBtn=()=>'',landName=()=>'';
     let citySpotProblem=()=>'',cabSpotWhy=()=>'',rsSiteWhy=()=>'',cxMood=ct=>({v:60,parts:[[5,'Seat']]}),czTitle=n=>'plain';
     S.db={doc:p=>({get:async()=>({exists:true,data:()=>p==='regionMarks/_all'?docs.all:doc})})};
-    ${src}\nthis.T={MKS,MKTM,mkBands,mkLoad,mkAll,mkAt,mkTime,mkCard,mkFar,mkHomeward,mkAllLoad,mkTitle,DISPATCH_SOURCES,UNLOCK_SOURCES,UNLOCKS,MFX_LAYERS,VIEWS_EXT,mood:ct=>cxMood(ct),title:n=>czTitle(n),keeps:c=>[cabSpotWhy(c),rsSiteWhy({},0,c),citySpotProblem(c)]};`, box);
+    ${src}\nthis.T={MKS,MKTM,mkBands,mkLoad,mkAll,mkAt,mkTime,mkCard,mkFar,mkHomeward,mkAllLoad,mkTitles,DISPATCH_SOURCES,UNLOCK_SOURCES,UNLOCKS,MFX_LAYERS,VIEWS_EXT,mood:ct=>cxMood(ct),title:n=>czTitle(n),keeps:c=>[cabSpotWhy(c),rsSiteWhy({},0,c),citySpotProblem(c)]};`, box);
   return box;
 }
 const settle = () => new Promise(ok => setTimeout(ok, 5));
@@ -102,7 +102,9 @@ test('no city, base or laboratory where a mark keeps its place', async () => {
   const p = page({ m: { a: mark({}, { n: 'X', no: 'Leave {NATION} its place.' }), b: mark({ c: 41 }) } }); p.T.mkLoad(); await settle(); assert.deepEqual(plain(p.T.keeps(40)), Array(3).fill('Leave Neighbour its place.')); assert.deepEqual(plain(p.T.keeps(41)), ['', '', '']);
 });
 test('a title comes with the nation’s own words, and nobody hears of it before', () => {
-  const p = page({}), T = p.T, E = T.UNLOCK_SOURCES[0]; assert.deepEqual(plain(E.earned(p.S.nation)), []); assert.ok(!T.UNLOCKS['t-sx']);
-  const n = { cz: { t: 't-sx' }, sx: { w: { a: { title: 'the Testing' } } } }; assert.equal(T.title(n), 'the Testing'); assert.equal(T.title({ cz: { t: 't-sx' } }), '', 'not without the step'); assert.equal(T.title({ cz: { t: 't-x' } }), 'plain'); assert.deepEqual(plain(E.earned(n)), [], 'a neighbour’s is not one’s own'); assert.ok(!T.UNLOCKS['t-sx']);
-  p.S.nation.sx = n.sx; assert.deepEqual(plain(E.earned(p.S.nation)), ['t-sx']); assert.equal(T.UNLOCKS['t-sx'].n, 'the Testing');
+  const p = page({}), T = p.T, E = T.UNLOCK_SOURCES[0]; assert.deepEqual(plain(E.earned(p.S.nation)), []); assert.ok(!T.UNLOCKS['t-sx-a']);
+  const n = { cz: { t: 't-sx-a' }, sx: { w: { a: { title: 'the Testing' } } } }; assert.equal(T.title(n), 'the Testing'); assert.equal(T.title({ cz: { t: 't-sx-a' } }), '', 'not without the step'); assert.equal(T.title({ cz: { t: 't-x' } }), 'plain'); assert.deepEqual(plain(E.earned(n)), [], 'a neighbour’s is not one’s own'); assert.ok(!T.UNLOCKS['t-sx-a']);
+  p.S.nation.sx = n.sx; assert.deepEqual(plain(E.earned(p.S.nation)), ['t-sx-a']); assert.equal(T.UNLOCKS['t-sx-a'].n, 'the Testing');
+  /* two steps, two titles: each keeps its own name, whichever came first */
+  p.S.nation.sx = { w: { b: { title: 'the Other' }, a: { title: 'the Testing' } } }; assert.deepEqual(plain(E.earned(p.S.nation)), ['t-sx-b', 't-sx-a']); assert.equal(T.title({ ...p.S.nation, cz: { t: 't-sx-b' } }), 'the Other');
 });

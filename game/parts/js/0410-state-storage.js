@@ -55,7 +55,7 @@ function normalizeBase(d){
   const s={};for(const k of STAT_KEYS)s[k]=clamp(num(d.s&&d.s[k],50),0,100);
   const budget={};for(const [k] of BUDGET)budget[k]=clamp(num(d.budget&&d.budget[k],5),0,60);
   const policies={};if(d.policies&&typeof d.policies==='object')for(const k of Object.keys(d.policies))if(POLICIES[k]&&d.policies[k])policies[k]=true;
-  const answered=Array.isArray(d.answered)?d.answered.filter(a=>a&&typeof a.id==='string').slice(-80).map(a=>{const r={id:a.id.slice(0,40),o:num(a.o,-1),t:num(a.t,0),fx:str(a.fx,240)};if(a.g===0||a.g===1)r.g=a.g;if(a.c===1)r.c=1;return r;}):[];
+  const answered=Array.isArray(d.answered)?d.answered.filter(a=>a&&typeof a.id==='string').slice(-80).map(a=>{const r={id:a.id.slice(0,40),o:num(a.o,-1),t:num(a.t,0),fx:str(a.fx,Number.isInteger(a.o2)?600:240)};if(a.g===0||a.g===1)r.g=a.g;if(a.c===1)r.c=1;if(Number.isInteger(a.o2)&&a.o2>=0&&a.o2<12)r.o2=a.o2;return r;}):[];
   const inbox=Array.isArray(d.inbox)?d.inbox.filter(x=>x&&ISSUE_BY_ID[x.id]&&x.cr!==1).slice(0,EDICT_KEEP).concat(d.inbox.filter(x=>x&&x.cr===1&&ISSUE_BY_ID[x.id]&&ISSUE_BY_ID[x.id].crs).slice(0,CRS_KEEP)).map(x=>x.cr===1?{id:x.id,at:num(x.at,now),cr:1}:{id:x.id,at:num(x.at,now)}):[];
   const log=Array.isArray(d.log)?d.log.filter(x=>x&&typeof x.k==='string').slice(0,60).map(x=>{const o={t:num(x.t,0),k:str(x.k,10),fx:str(x.fx,240),a:str(x.a,60),b:str(x.b,60)};const dd=trLogAmts(x.d);if(dd){o.d=dd;if(Number.isFinite(x.s))o.s=x.s;}if(Number.isInteger(x.c)&&x.c>=0&&x.c<1e6)o.c=x.c;return o;}):[];
   const fl=d.flag||{};
