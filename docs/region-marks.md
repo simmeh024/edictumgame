@@ -62,7 +62,7 @@ part of it stands. The World page shows them, the furthest first (`mkAllHTML`).
 
 ## On the page
 
-`game/parts/js/2026-12-27-region-marks.js` reads the document 3 seconds after the game has started and then every 15 minutes, draws the marks
+`game/parts/js/2026-12-27-region-marks.js` reads the document 3 seconds after the game has started, or as soon as it knows its region on a slow device, and then every 15 minutes (a read that failed: again after one minute), draws the marks
 over the map's cities, names them on a hover and from close by, and tells of them in the panel. A mark's drawing is a list of SVG
 paths with colours for light and dark (the format is at the top of the file); anything else in it is ignored.
 

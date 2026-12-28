@@ -120,7 +120,7 @@ function mkAllLoad(){
   S.db.doc('regionMarks/_all').get().then(s=>{
     const d=s&&s.exists&&s.data()||{},m=d.m||{};
     MKTM.all=Object.entries(m).filter(([,x])=>x&&typeof x==='object'&&REG_BY_ID[x.r]&&x.st===1).map(([id,x])=>{const v=x.v&&typeof x.v==='object'?x.v:{},w=mkWords(mkText(d,x));return {id,r:x.r,nm:mkStr(x.nm,80),t:+x.t||0,v:{n:Number.isInteger(v.n)?v.n:null,s:mkStr(v.s,20),nm:mkStr(v.nm,60)},w:{n:mkStr(w.n,80),e:mkStr(w.e,120),t:'',no:'',l:w.l&&typeof w.l==='object'?w.l:{}}};});
-  },()=>{}).then(()=>{MKTM.allBusy=false;MKTM.allAt=Date.now();if(MKTM.all&&MKTM.all.length&&S.view==='world')quietRender();});
+  }).then(()=>{MKTM.allAt=Date.now();},()=>{MKTM.allAt=Date.now()-MK_EVERY+MK_AGAIN;}).then(()=>{MKTM.allBusy=false;if(MKTM.all&&MKTM.all.length&&S.view==='world')quietRender();});
 }
 function mkAllHTML(){
   const L=MKTM.all;if(!L||!L.length)return '';const w=L[0].w.l,done=m=>m.v.n===null||!w.of||m.v.n>=w.of;
