@@ -67,7 +67,7 @@ Operation Initium Maxima, idea 10 (11 December 2026). Each listener the game kee
 | shop.own | shop | The player's purchases | engage | account |
 | shop.finery | shop | Finery on show in the region | engage | account |
 | alliance.list | alliance | The region's alliances | engage | region |
-| alliance.chat | alliance | The open alliance channel: its newest 20 lines, then 60 (rgcFeed) | engage, from alliance.list | when the player changes channel |
+| alliance.chat | alliance | The open alliance channel: its newest 20 lines, then 60 (rgcFeed) | as soon as connect knows the region, for the alliance this browser kept; else from alliance.list | when the player changes channel |
 | alliance.badge | alliance | The last 30 lines of each other alliance the player is in, for the unread badges | engage | when the player leaves that alliance |
 | alliance.plan | alliance | The alliance's private plan | page (Diplomacy) | when the alliance changes |
 | diplomacy.treaties | diplomacy | The region's treaties | engage | region |
@@ -103,7 +103,7 @@ Operation Initium Maxima, idea 10 (11 December 2026). Each listener the game kee
 | relations.config | relations | Diplomatic relations settings | engage, with the alliance chat | never |
 | relations.list | relations | Relations of each of the player's alliances | engage | per alliance |
 | relations.private | relations | One relation's private state | engage | per relation |
-| relations.chat | relations | One relation's chat | while it is shown | when it is no longer shown |
+| relations.chat | relations | One relation's chat: its newest 20 lines, then 60 (rgcFeed) | while it is shown | when it is no longer shown |
 | relations.topics | relations | One relation's topics | while it is shown | when it is no longer shown |
 | relations.replies | relations | One topic's replies | while it is shown | when it is no longer shown |
 | relations.queue | relations | One relation's queue | while it is shown | when it is no longer shown |

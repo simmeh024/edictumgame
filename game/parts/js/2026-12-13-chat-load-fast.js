@@ -85,7 +85,7 @@ function rgcFkStore(){
     try{const m=[...RGC_FK].filter(e=>e[1]).slice(-RGC_FK_KEEP);rlfDB().then(db=>{db.transaction('kv','readwrite').objectStore('kv').put({v:1,m},'rgc:flags');}).catch(()=>{});}catch(e){}},2000);
 }
 /* the flags came: the drawer is drawn again where it shows lines */
-function rgcFkHeard(){try{if(RGC.open)rgcPaint();}catch(e){}}
+function rgcFkHeard(){try{if(RGC.open)rgcPaintFor(rgcTab());}catch(e){}}
 
 /* ── 8. a flag drawn once ──
    The chat drew every line's flag anew at every redraw, and redraws whenever any chat it listens to has a new line.
@@ -124,20 +124,22 @@ function rgcTraceReady(kind,t0,n){
   try{const E=window.__edictum;if(!E||typeof E.chatTrace!=='function'||document.hidden)return;
     const now=performance.now();E.chatTrace('ready',kind,t0,now-t0,{lines:n,since:now,saver:sgSaverOn()});}catch(e){}
 }
+/* the chat a tab shows (none for the happenings); a diplomatic channel is timed as 'fa', whichever it is */
+const rgcTraceCh=tab=>tab==='region'?RGC:tab==='ally'?AL.chat:/^fa-/.test(tab)?FA.chat:rgsOf(tab);
 /* the drawer opened (rgcOpen): the tab it shows, and whether its lines were there */
 function rgcTraceOpenStart(){
   RGC.openT=null;if(document.hidden)return;
-  const tab=rgcTab(),C=tab==='region'?RGC:rgsOf(tab);if(!C)return;
+  const tab=rgcTab(),C=rgcTraceCh(tab);if(!C)return;
   RGC.openT={tab,at:performance.now(),ready:!!(C.ready||C.kept)};
 }
 /* after a redraw: once the shown tab's lines are in, the first frame after it ends the trace */
 function rgcTraceOpenDrawn(){
   const o=RGC.openT;if(!o)return;
   const tab=rgcTab();if(tab!==o.tab||!RGC.open||document.hidden){RGC.openT=null;return;}
-  const C=tab==='region'?RGC:rgsOf(tab);if(!C||!C.ready&&!C.kept)return;
+  const C=rgcTraceCh(tab);if(!C||!C.ready&&!C.kept)return;
   RGC.openT=null;
   requestAnimationFrame(()=>{try{const E=window.__edictum;if(!E||typeof E.chatTrace!=='function'||document.hidden)return;
-    E.chatTrace('open',tab,o.at,performance.now()-o.at,{lines:C.list.length,ready:o.ready});}catch(e){}});
+    E.chatTrace('open',/^fa-/.test(tab)?'fa':tab,o.at,performance.now()-o.at,{lines:C.list.length,ready:o.ready});}catch(e){}});
 }
 
 /* ── the lines a chat last showed (24 Dec 2026) ──
@@ -145,24 +147,29 @@ function rgcTraceOpenDrawn(){
    of staff chose, and at every opening with the data saver on. Now it opens on its newest lines as this page or, for the
    last RGC_KEPT_CH open chats, this browser last heard them (RGC_KEPT; IndexedDB edictum-cache, kv 'rgc:lines', for this
    account in this region alone), and the live lines take their place when they come. C.kept: the kept lines shown, until
-   the chat's full answer. The closed chats (ambassadors, Council, mentors) are kept by the page only, never on the device. */
-const RGC_KEPT=new Map(),RGC_KEPT_N=30,RGC_KEPT_CH=12;
-let rgcKeptT=0;
+   the chat's full answer. The staff's and offices' closed chats (ambassadors, Council, mentors) are kept by the page only,
+   never on the device. The player's own alliances' channels ('al:'+id) and diplomatic ones ('fa:'+id) are, since 28 Dec
+   2026, with those alliances themselves (a: RGC_ALK), and go from it when the player leaves (rgcKeptOnly). */
+const RGC_KEPT=new Map(),RGC_KEPT_N=30,RGC_KEPT_CH=16;
+let rgcKeptT=0,RGC_ALK=null;
 const rgcKeptWho=()=>S.uid+'|'+REG.id;
-const rgcKeptDev=k=>!!REG_BY_ID[k]||k==='world'||k==='fr'||k==='es'||k==='pp';
+const rgcKeptDev=k=>!!REG_BY_ID[k]||k==='world'||k==='fr'||k==='es'||k==='pp'||/^(al|fa):./.test(k);
 /* a chat's lines as heard, the newest chat last */
 function rgcKeep(k,L){
   RGC_KEPT.delete(k);RGC_KEPT.set(k,L);if(RGC_KEPT.size>60)RGC_KEPT.delete(RGC_KEPT.keys().next().value);
-  if(rgcKeptT||OBS||PV||!rgcKeptDev(k))return;
+  if(rgcKeptDev(k))rgcKeptSave();
+}
+function rgcKeptSave(){
+  if(rgcKeptT||OBS||PV)return;
   rgcKeptT=setTimeout(()=>{rgcKeptT=0;
-    try{const w=rgcKeptWho(),was=rgcKeptIn&&rgcKeptIn.w===w?rgcKeptIn.m.filter(e=>!RGC_KEPT.has(e[0])):[];
-      const v={v:1,w,m:was.concat([...RGC_KEPT].filter(e=>rgcKeptDev(e[0]))).slice(-RGC_KEPT_CH).map(e=>[e[0],e[1].slice(-RGC_KEPT_N)])};
+    try{const w=rgcKeptWho(),own=rgcKeptIn&&rgcKeptIn.w===w?rgcKeptIn:null,was=own?own.m.filter(e=>!RGC_KEPT.has(e[0])):[];
+      const v={v:1,w,a:RGC_ALK||own&&own.a||[],m:was.concat([...RGC_KEPT].filter(e=>rgcKeptDev(e[0]))).slice(-RGC_KEPT_CH).map(e=>[e[0],e[1].slice(-RGC_KEPT_N)])};
       rlfDB().then(db=>{db.transaction('kv','readwrite').objectStore('kv').put(v,'rgc:lines');}).catch(()=>{});}catch(e){}},4000);
 }
 /* this browser's copy, read as the game starts: by the time the Chat button shows it is there */
 let rgcKeptIn=null;
 setTimeout(()=>{try{rlfDB().then(db=>{const q=db.transaction('kv').objectStore('kv').get('rgc:lines');
-  q.onsuccess=()=>{const v=q.result;if(v&&v.v===1&&Array.isArray(v.m)){rgcKeptIn=v;if(RGC.reg&&rgcKeptShow(RGC,RGC.reg)&&RGC.open)rgcPaint();for(const C of RGS)if(C.on)rgcKeptShow(C,C.on);}};}).catch(()=>{});}catch(e){}},0);
+  q.onsuccess=()=>{const v=q.result;if(v&&v.v===1&&Array.isArray(v.m)){rgcKeptIn=v;if(RGC.reg&&rgcKeptShow(RGC,RGC.reg)&&RGC.open)rgcPaint();for(const C of RGS)if(C.on)rgcKeptShow(C,C.on);try{alChatConnect();}catch(e){}}};}).catch(()=>{});}catch(e){}},0);
 /* a chat about to be asked for shows what is kept of it: lines the server still has (it deletes them after 30 days) */
 function rgcKeptShow(C,k){
   if(!k||C.ready||C.list.length)return false;

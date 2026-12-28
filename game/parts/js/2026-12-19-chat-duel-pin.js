@@ -17,7 +17,7 @@ const RGD_SVG='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
 /* the module, once it has come; asked for (once) the first time it is needed, and the chat drawn again when it comes */
 function rgdMod(){
   const m=LZ.mods.chatduel;if(m)return m;
-  if(!RGD.ld&&!LZ.bad.chatduel){RGD.ld=true;lzLoad('chatduel').then(()=>{RGD.ld=false;rgcPaint();rgpPaint();},()=>{RGD.ld=false;});}
+  if(!RGD.ld&&!LZ.bad.chatduel){RGD.ld=true;lzLoad('chatduel').then(()=>{RGD.ld=false;rgcPaintFor(rgcTab());rgpPaint();},()=>{RGD.ld=false;});}
   return null;
 }
 /* a duel can be called from the shown tab: the region's chat, the World chat or the French chat, by a nation that may write */

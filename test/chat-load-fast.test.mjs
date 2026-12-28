@@ -120,7 +120,7 @@ test('3: the region, shared and alliance chats all come in two steps, and the fu
 test('3: the full answer of the region chat announces only lines the first answer left out', () => {
   const hear = fn(game, 'rgcHear'), told = [];
   const ctx = vm.createContext({ RGC: { reg: 'r', list: [], top: 0, seen: 0, ready: false, wide: false, pend: [], open: false }, RGC_FRESH: 300000,
-    myId: () => 'me', dmBlocked: () => false, rgcLineOf: d => ({ id: d.id, t: d.t, a: 'x' }), rgcNamed: f => told.push(f.map(m => m.id)), rgcCastNote: () => {}, rgcBadge: () => {}, rgcPaintFor: () => {}, rgcKept: () => {}, rgcFkPre: () => {},
+    myId: () => 'me', dmBlocked: () => false, rgcLineOf: d => ({ id: d.id, t: d.t, a: 'x' }), rgcNamed: f => told.push(f.map(m => m.id)), rgcCastNote: () => {}, rgcBadge: () => {}, rgcPaintFor: () => {}, rgcKept: () => {}, rgcFkPre: () => {}, rgcAhead: () => {},
     rgcTab: () => 'region', document: { hidden: false } });
   vm.runInContext(hear, ctx);
   const now = 10_000_000, line = (i, ago) => ({ id: 'l' + i, t: now - ago });
@@ -243,7 +243,7 @@ test('8: a redraw looks writers up in a list built once, built again when the na
   assert.equal(k.ctx.__built, 4);
   k.ctx.__now += 6000; by();
   assert.equal(k.ctx.__built, 5, 'and at least every few seconds');
-  assert.match(fn(game, 'rgcPaint'), /const me=myId\(\),mod=rgcMod\(\),by=rgcNations\(\),/);
+  assert.match(fn(game, 'rgcListHTML'), /const me=myId\(\),mod=rgcMod\(\),by=rgcNations\(\),/);
 });
 
 test('10: the drawer’s opening is timed until its lines are drawn (chat_open)', () => {
@@ -334,7 +334,8 @@ test('redraw: a line in another chat leaves the shown one alone; an answer in th
   k.run('rgcPaintFor')('world'); assert.equal(k.painted.length, 0); assert.deepEqual(k.ctx.__bits, ['head', 'tabs', 'foot']);
   k.run('rgcPaintFor')('region'); assert.equal(k.painted.length, 1); assert.equal(same, true); assert.equal(k.run('RGC.same'), false, 'only for that drawing');
   const paint = fn(game, 'rgcPaint');
-  assert.ok(paint.includes("if(!(RGC.same&&!RGC.goto&&list._h===hk&&list._h1&&list.firstChild===list._h1)){list.innerHTML=h;list._h=hk;list._h1=list.firstChild;}"));
+  assert.ok(paint.includes('rgcListPut(list,h,!!RGC.same&&!RGC.goto);'));
+  assert.ok(fn(game, 'rgcListPut').includes("if(!(same&&list._h===hk&&list._h1&&list.firstChild===list._h1)){list.innerHTML=h;list._h=hk;list._h1=list.firstChild;}"));
   assert.match(fn(game, 'rgcLookQuiet'), /const was=list\.querySelector\(':scope>\.rgc-quiet\[role="note"\]'\);if\(was\)was\.remove\(\);/, 'the quiet panel is not added twice');
   for (const [name, call] of [['rgcHear', "rgcPaintFor('region');"], ['rgwHear', 'rgcPaintFor(C.reg);']]) assert.ok(fn(game, name).includes(call), name);
 });

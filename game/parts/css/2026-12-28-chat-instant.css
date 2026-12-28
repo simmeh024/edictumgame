@@ -1,0 +1,7 @@
+/* a line on its way on the Diplomacy page: in the alliance's channel and a diplomatic one, as in the drawer (.rgc-l.pend) */
+.al-msg.pend .al-msg-x,.fa-ln.pend .rgc-x{color:var(--ink-3)}
+.al-msg.pend .rgc-wait{margin-left:auto}
+.fa-ln.pend{display:flex;align-items:flex-start;gap:6px}
+.fa-ln.pend .fa-lx{flex:1;min-width:0}
+/* the drawer opening on its newest lines (rgcCut): the older ones above them come just after, in two steps */
+.rgc-list.rgc-cut1>li:nth-last-child(n+25),.rgc-list.rgc-cut2>li:nth-last-child(n+45){display:none}

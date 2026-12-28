@@ -84,7 +84,8 @@ document.addEventListener('click',e=>{
 });
 
 /* ── after each drawing: the channel's colour, the head, the times, what slides in, and a quiet chat's first lines ── */
-rgcPaint=(f=>function(){const r=f.apply(this,arguments);try{rgcLook();}catch(e){}return r;})(rgcPaint);
+/* (rgcPaint and faRgcPaint call rgcLook once the new lines are in and before anything is measured, so the browser lays
+   the drawer out once: 28 Dec 2026) */
 rgcOpen=(f=>function(on){const r=f.apply(this,arguments);try{if(!RGC.open)CLK.vis=false;}catch(e){}return r;})(rgcOpen);
 function rgcLook(){
   const d=RGC.dock;if(!d||d.hidden)return;
@@ -165,6 +166,8 @@ function rgcLookAnim(list,tab){
   const lis=list.querySelectorAll('.rgc-l[data-id],.rgc-l[data-bun],.rgc-l[data-pend]'),ids=[];
   for(const li of lis){
     const id=li.dataset.id?'i:'+li.dataset.id:li.dataset.bun?'b:'+li.dataset.bun:'p:'+li.dataset.pend;ids.push(id);
+    /* the drawer opened on lines it still holds (rgcListPut): what slid in then does not slide again */
+    if(fresh)li.classList.remove('rgc-in','rgc-sent');
     if(!seen.has(id)){seen.add(id);
       if(!fresh){const mine=li.classList.contains('me')&&!li.classList.contains('pend')&&!li.classList.contains('rgc-sys');
         /* your own line back from the server takes the place of the one on its way: a tick, not a second slide */
@@ -217,7 +220,7 @@ function rgcLookQuiet(list,tab){
   if(tab==='haps'||OBS||PV||!S.nation)return;
   const L=rgcStarters(tab);if(!L.length)return;
   let lines,ready,pend=0;
-  if(rgcIsAl(tab)){if(tab!=='ally')return;const C=AL.chat,A=rgcAllyOn();ready=!!C&&!!A&&C.aid===A.id&&Array.isArray(C.list)&&!C.err;lines=ready?rgcAllyLines():[];}
+  if(rgcIsAl(tab)){if(tab!=='ally')return;const C=AL.chat,A=rgcAllyOn();ready=!!C&&!!A&&C.aid===A.id&&!!C.ready&&!C.err;lines=ready?rgcAllyLines():[];pend=ready?C.pend.length:0;}
   else{if(rgcWrite())return;const C=rgcCh();ready=!!C.ready&&!C.err;lines=(C.list||[]).filter(m=>!m.sys&&!m.tm);pend=C.pend.length;}
   if(!ready||pend)return;
   const now=Date.now(),last=lines.length?lines[lines.length-1].t:0,gap=last?now-last:Infinity;if(gap<RGC_QUIET)return;

@@ -188,7 +188,7 @@ test('a result reaches the page whichever of the identity and the ballot is behi
 test('the region’s identity draws the open chat as well, whose head shows the flag, the banner and the motto', async () => {
   const src = gameSource(), a = src.indexOf('const ASM_IDENT='), b = src.indexOf('/* the identity now: the stored one', a); assert.ok(a > 0 && b > a);
   let doc = { sy: { th: 'lemon' } }; const n = { page: 0, chat: 0 }, S = { mode: 'world', view: 'nation', db: { doc: () => ({ get: async () => ({ exists: true, data: () => doc }) }) } }, RGC = { open: true };
-  const load = new Function('S', 'REG', 'RGC', 'quietRender', 'rgcPaint', src.slice(a, b) + 'return asmIdentLoad;')(S, { id: 'mistral' }, RGC, () => { n.page++; }, () => { n.chat++; }), rest = () => new Promise(r => setImmediate(r));
+  const load = new Function('S', 'REG', 'RGC', 'quietRender', 'rgcTab', 'rgcPaintFor', src.slice(a, b) + 'return asmIdentLoad;')(S, { id: 'mistral' }, RGC, () => { n.page++; }, () => 'region', () => { n.chat++; }), rest = () => new Promise(r => setImmediate(r));
   load(true); await rest(); assert.deepEqual(n, { page: 0, chat: 1 });
   load(true); await rest(); assert.deepEqual(n, { page: 0, chat: 1 }, 'the same again draws nothing');
   doc = { mo: { x: 'Onward' } }; S.view = 'region'; load(true); await rest(); assert.deepEqual(n, { page: 1, chat: 2 });

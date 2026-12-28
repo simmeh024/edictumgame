@@ -608,7 +608,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('submit',e=>{
   const id=e.target&&e.target.id;
-  if(id==='al-chat-form'){e.preventDefault();const A=alMine(),x=String(AL.draft||'').trim();if(!A||!A.srv||!x)return;alAct('alPost',{aid:A.id,x,mn:rgcMnIds(x,A)},()=>{achPend('rch');AL.draft='';stickDown('al:'+A.id);});}
+  if(id==='al-chat-form'){e.preventDefault();const A=alMine(),x=String(AL.draft||'').trim();if(!A||!A.srv||!x)return;alPageSend(A,x);}
   else if(id==='al-give'){e.preventDefault();const g=AL.give||{},k=(document.getElementById('al-give-k')||{}).value||g.k||'goods',q=Math.floor(+((document.getElementById('al-give-q')||{}).value||g.q||0));alPledge(k,q);}
   else if(id==='al-charter'){e.preventDefault();const A=alMine(),f=AL.edit;if(!A||!A.srv||!f)return;const D=A.doc,d={aid:A.id};
     if(f.tg&&!AL_TG_RE.test(f.tg)){AL.msg=AL_TG_BAD;toast(AL.msg);render();return;}

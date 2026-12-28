@@ -2129,7 +2129,7 @@
      battery saver held the chat until it was opened; once a chat a visit. chat_open: from opening the drawer to its
      lines drawn, and whether they were there already ('ready') or had to be waited for ('waited'); at most 10 a visit.
      Numbers and fixed words only: which chat, never what is in it. */
-  var CHATS = { region: 1, world: 1, fr: 1, amb: 1, wac: 1, mentors: 1, ally: 1 };
+  var CHATS = { region: 1, world: 1, fr: 1, es: 1, pp: 1, amb: 1, wac: 1, mentors: 1, ally: 1, fa: 1 };
   E.chatTrace = function (what, chat, start, ms, m) {
     if (!CHATS[chat] || !(ms >= 0 && ms < 120000) || !(start >= 0) || !m || typeof m !== 'object') return;
     if (what === 'ready') {
@@ -2137,7 +2137,7 @@
       if (PF.chatReady[chat]) return;
       PF.chatReady[chat] = 1;
       perfTrace('chat_ready', start, ms, { lines: +m.lines, since_start: +m.since }, { chat: chat, saver: m.saver ? 'on' : 'off' });
-    } else if (what === 'open' && chat !== 'ally') {
+    } else if (what === 'open') {
       if ((PF.chatOpen || 0) >= 10) return;
       PF.chatOpen = (PF.chatOpen || 0) + 1;
       perfTrace('chat_open', start, ms, { lines: +m.lines }, { chat: chat, lines: m.ready ? 'ready' : 'waited' });

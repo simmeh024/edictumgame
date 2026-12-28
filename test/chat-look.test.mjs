@@ -120,13 +120,15 @@ test('a day divider within the week names the weekday; today, yesterday and olde
 });
 
 test('the list folds notices at drawing time, cut by day dividers and the New marker, and a line on its way shows a clock', () => {
-  const at = html.indexOf('\nfunction rgcPaint('), body = html.slice(at, html.indexOf('\n}\n', at));
+  const at = html.indexOf('\nfunction rgcListHTML('), body = html.slice(at, html.indexOf('\n}\n', at)), pend = html.slice(html.indexOf('\nfunction rgcPendHTML('), at);
   assert.match(body, /if\(k!==day\)\{flush\(\);day=k;/, 'a new day ends a fold');
   assert.match(body, /m\.a!==me\)\{flush\(\);fresh=true;/, 'the New marker ends a fold');
   assert.match(body, /if\(b\)bun\.push\(\{k:b,m,h:lh\}\);else\{flush\(\);h\+=lh;\}\n\s*\}\n\s*flush\(\);/, 'a line that does not fold ends the fold before it, and the last fold is drawn');
   assert.match(body, /typeof rgcBunHTML==='function'\?rgcBunHTML\(bun\):bun\.map\(o=>o\.h\)\.join\(''\)/, 'without the look, the lines draw as they always did');
-  assert.match(body, /<li class="rgc-l me pend" data-pend="\$\{Number\(p\.t\)\|\|0\}">/);
-  assert.match(body, /<span class="rgc-wait" title="Sending…"><svg viewBox="0 0 16 16" aria-hidden="true">[\s\S]*?<span class="u-sr">Sending…<\/span><\/span>/, 'the clock, and the words for a screen reader');
+  assert.match(body, /for\(const p of P\)h\+=rgcPendHTML\(p\);/);
+  assert.match(pend, /<li class="rgc-l me pend" data-pend="\$\{Number\(p\.t\)\|\|0\}">/);
+  assert.match(pend, /\$\{RGC_WAIT\}<\/div><\/li>`;\}/);
+  assert.match(html, /const RGC_WAIT='<span class="rgc-wait" title="Sending…"><svg viewBox="0 0 16 16" aria-hidden="true">[\s\S]*?<span class="u-sr">Sending…<\/span><\/span>/, 'the clock, and the words for a screen reader');
 });
 
 test('the head’s landscape is read from the region’s geography', () => {
@@ -186,7 +188,9 @@ test('a quiet chat offers first lines that go into the writing box, never sent b
 });
 
 test('the look runs after every drawing and stays clear of the clock rule', () => {
-  assert.match(part, /rgcPaint=\(f=>function\(\)\{const r=f\.apply\(this,arguments\);try\{rgcLook\(\);\}catch\(e\)\{\}return r;\}\)\(rgcPaint\);/);
+  /* called by both drawings once the new lines are in, and before anything is measured (28 Dec 2026) */
+  for (const f of ['rgcPaint', 'faRgcPaint']) { const at = html.indexOf('\nfunction ' + f + '('), b = html.slice(at, html.indexOf('\n}\n', at)), o = ['rgcListPut(list,h,', 'rgcHead();rgcTabsPaint();', "if(typeof rgcLook==='function')try{rgcLook();}catch(e){}rgcFoot();", 'stickPin(body)'].map(x => b.indexOf(x));
+    assert.ok(o.every((v, i) => v >= 0 && (!i || v > o[i - 1])), f + ': the lines, the head and tabs, the look, the box, then the place: ' + o); }
   const raw = /Date\.now\(\)\s*-\s*[\w.(]|<\s*Date\.now\(\)|-\s*Date\.now\(\)/;
   assert.doesNotMatch(part, raw, 'clock reads go through now');
 });
