@@ -140,8 +140,8 @@ DESCRIPTION = ('Edictum is a free multiplayer nation simulator. Found a nation, 
                'claim land on a shared map, and trade, ally or go to war with other players.')
 OG_ALT = 'The Edictum seal beside the words: Edictum, a nation simulator.'
 # What #app holds until the game draws itself, which takes as long as its script takes to download. A
-# newcomer sees the top of the front page as the game will draw it (hmView): its headline and counters, then what
-# Edictum is, with the copy read from the game's HOME_H1, HOME_SUB, HOME_LEDE, HOME_FEATS and HOME_FREE; the live
+# newcomer sees the top of the front page as the game will draw it (hmView): its headline and counters, the founding form
+# (EARLY), then what Edictum is, with the copy read from the game's HOME_H1, HOME_SUB, HOME_LEDE, HOME_FEATS and HOME_FREE; the live
 # figures fill in once the game has loaded. A returning player (src/stub.js marks
 # them) sees the plain loading screen instead. Anything that does not run the game's script (search
 # engines, link previews, Google's review of the sign-in branding) gets what Edictum is and where its
@@ -149,6 +149,28 @@ OG_ALT = 'The Edictum seal beside the words: Edictum, a nation simulator.'
 LEGAL = ('<p class="boot-legal"><a href="/privacy">Privacy notice</a> · <a href="/terms">Terms of use</a> · '
          '<a href="/pricing">Prices</a> · <a href="/refunds">Refund policy</a> · '
          '<a href="/privacidad" lang="es">Aviso de privacidad</a> · <a href="/terminos" lang="es">Términos de uso</a></p>')
+# The founding form as the game draws it (hmQuickCard, hmPreviewHTML), in the page from its first paint, so that a newcomer can
+# fill it in while the game downloads (src/early-form.js, written after it; docs/load-speed.md, "Ready to play sooner").
+# Hidden until that script shows it: without scripts it could do nothing, and it is for newcomers alone. What needs the
+# game keeps its room: the flag's frame, the Regenerate button (there but not to be seen), the line of the capital and
+# motto. The names it suggests and the types of state are the game's own lists. test/early-form.test.mjs holds the words
+# and the way to each field equal to the game's, by which the game lays its page round the field being typed in (hmLay).
+EARLY = ('<section class="hm-qf" id="ef" aria-labelledby="ef-h" hidden><form id="ef-form" novalidate>'
+         '<div class="hm-qf-top"><h2 class="hm-qf-h" id="ef-h">Found your nation</h2>'
+         '<p class="hm-qf-reg">In <b id="ef-reg">the recommended region</b> <button type="button" class="linkish" data-ef="region">Change region</button></p></div>'
+         '<div class="hm-pv"><div class="hm-pv-fw"><div class="flag-frame hm-pv-flag"><svg viewBox="0 0 300 200" aria-hidden="true"></svg></div></div>'
+         '<div class="hm-pv-id"><div class="hm-pv-row"><p class="hm-pv-pre">Your future nation · The <span id="ef-pre">Republic</span> of</p>'
+         '<span class="hm-regen ef-gone" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"></svg>Regenerate</span></div>'
+         '<p class="hm-pv-nm"><span id="ef-nm"></span><span class="hm-lock ef-gone" aria-hidden="true"></span></p>'
+         '<p class="hm-pv-reg">Its flag, capital and motto are being drawn up…</p><p class="hm-pv-mot ef-gone" aria-hidden="true">“Motto” · Leader · the currency · the animal</p>'
+         '<dl class="hm-pv-fr"><div><dt>Civil rights</dt><dd>—</dd></div><div><dt>Economy</dt><dd>—</dd></div><div><dt>Political freedom</dt><dd>—</dd></div></dl></div></div>'
+         '<div class="hm-qf-f"><div class="field"><label for="ef-name">Name of your nation</label><div class="name-row">'
+         '<input class="input" id="ef-name" maxlength="40" autocomplete="off" required><button type="button" class="btn ghost" data-ef="suggest">Suggest</button></div></div>'
+         '<div class="field"><label for="ef-type">Type of state</label><select class="input" id="ef-type" autocomplete="off">%(types)s</select></div></div>'
+         '<p class="err" id="ef-err" role="alert" hidden>Give your nation a name of at least two characters.</p>'
+         '<button class="btn big hm-go-q" type="submit" id="ef-go"><span class="hm-go-t">Quick Found</span><span class="hm-go-s" aria-hidden="true">Start playing in seconds →</span></button>'
+         '<div class="hm-qf-alt"><button class="btn ghost hm-go-c" type="button" id="ef-own" data-ef="custom">Customize first</button><p class="hm-qf-free">Free to play · No account needed</p></div>'
+         '<p class="hint hm-qf-legal found-legal">%(legal)s</p></form></section>')
 LOADING = ('<p class="boot-load" role="status">Loading the game…</p>'
            '<noscript><p class="boot-load">Edictum needs JavaScript to run.</p></noscript>')
 STAT = '<div class="hm-stat"><dt class="hm-stat-l">%s</dt><dd class="hm-stat-v">—</dd></div>'
@@ -160,7 +182,7 @@ BOOT = ('<div id="app"><div class="found hm home-static">'
         '<h1 class="display hm-h1">%(h1)s</h1><p class="lede hm-sub">%(sub)s</p></div>'
         '<dl class="hm-stats" aria-busy="true">' + ''.join(STAT % l for l in ('Player nations founded', 'Nations active in the past 24 hours',
                                                                           'Edicts decided in the past 24 hours')) + '</dl>'
-        + LOADING + '</div>'
+        + EARLY + LOADING + '<script>%(early)s</script></div>'
         '<section class="hm-more"><h2 class="hm-more-h">What you do in Edictum</h2><p class="lede">%(lede)s</p><ul class="hm-feats">%(feats)s</ul>'
         '<p class="hm-free">%(free)s</p></section></div>'
         + LEGAL + '</div>'
@@ -440,7 +462,30 @@ def home_copy(script):
         'free': e(js_text(script, 'HOME_FREE')),
         'h1': e(js_text(script, 'HOME_H1')),
         'sub': e(js_text(script, 'HOME_SUB')),
+        'legal': js_text(script, 'HOME_LEGAL'),
+        'types': ''.join('<option value="%s"%s>%s</option>' % (e(t), ' selected' if t == 'Republic' else '', e(t)) for t in js_list(script, 'PRETITLES')),
     }
+
+
+def js_list(script, name):
+    """The strings of one of the game's own lists, const NAME = ['…', '…'];"""
+    m = re.search(r"\bconst %s ?= ?\[(.*?)\];" % name, script, re.S)
+    got = re.findall(r"'((?:[^'\\]|\\.)*)'", re.sub(r'/\*.*?\*/', '', m.group(1), flags=re.S)) if m else []
+    if not got:
+        fail('the game has no list %s; build.py writes it into the page' % name)
+    return [re.sub(r'\\(.)', r'\1', s) for s in got]
+
+
+def early_script(script, minify):
+    """src/early-form.js with one in three of the names the game suggests (NAME_IDEAS; all of them weigh 2 KB, in a page
+    that has to stay under 13): the script of the form the page comes with (EARLY)."""
+    names = js_list(script, 'NAME_IDEAS')
+    if any(not re.fullmatch(r'[A-Z][a-z]{2,20}', n) for n in names):
+        fail('a name in NAME_IDEAS is more than one plain word; src/early-form.js parts them at the spaces')
+    js = inline_js(os.path.join(SRC, 'early-form.js'), minify)
+    if js.count('__EF_NAMES__') != 1:
+        fail('src/early-form.js no longer has __EF_NAMES__ once')
+    return js.replace('__EF_NAMES__', ' '.join(names[::3]))
 
 
 def rv_sig(script):
@@ -961,7 +1006,7 @@ def main():
         ld['url'] = site + '/'
     meta.append('<script type="application/ld+json">%s</script>' % json.dumps(ld, ensure_ascii=False).replace('</', '<\\/'))
 
-    boot = BOOT % dict(home_copy(script), desc=e(DESCRIPTION))
+    boot = BOOT % dict(home_copy(script), desc=e(DESCRIPTION), early=early_script(script, minify))
     stamp = hashlib.sha256(game.encode('utf-8')).hexdigest()[:12]
     page = '\n'.join([
         '<!doctype html>',
@@ -993,7 +1038,7 @@ def main():
         # the first page's own rules of app.css, which the loader adds after the first frame. As a <link> here, app.css held the
         # first paint back until all of it was in and read: about two of the three seconds on a slow phone line
         # (docs/load-speed.md, "The first page carries its own styles")
-        '<style>%s</style>' % first_styles(app_css, boot, minify),
+        '<style>%s</style>' % first_styles(app_css, re.sub(r'<script>.*?</script>', '', boot, flags=re.S), minify),
         '</head>',
         '<body>',
         boot,

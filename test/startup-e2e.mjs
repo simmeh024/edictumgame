@@ -156,7 +156,7 @@ check('a failed texts download preserves the local nation',(await localNation(F)
   await T.ctx.close();}
 
 const noJS=await browser.newContext({javaScriptEnabled:false});const page=await noJS.newPage();await page.goto(BASE);
-check('without JavaScript, the game keeps a visible explanation and legal links',await page.isVisible('noscript .boot-load')&&!!(await page.$('a[href="/privacy"]')));
+check('without JavaScript, the game keeps a visible explanation and legal links',await page.isVisible('noscript .boot-load')&&!!(await page.$('a[href="/privacy"]'))&&!(await page.isVisible('#ef')));
 await noJS.close();// A visitor who has not touched the front page reads the region once and is not sent its live changes; the first tap starts them.
 // Since the front page has figures of its own (home/live), such a visitor reads none of the region until then.
 {const V=await player('startup-visitor');await open(V);await new Promise(r=>setTimeout(r,3000));
