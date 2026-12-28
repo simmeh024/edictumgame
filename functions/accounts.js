@@ -6,6 +6,7 @@ import { Timestamp, FieldValue } from 'firebase-admin/firestore';
 import { getFirestore, defaultDb, isTestCaller, inCaller } from './db.js';
 import { getAuth } from 'firebase-admin/auth';
 import { identity, eligibility, refuse, registered, nationJSON, banMarks, DAY } from './eligibility.js';
+import { visitStep } from './visits.js';
 import { frForget, frDropAcct, frEnter, frLeave, FR_SHUT_OPS } from './forbidden.js';
 import { frToolReach } from './forbidden-tools.js';
 import { liftBan } from './bans.js';
@@ -125,6 +126,8 @@ export const accounts = onCall({ region: 'europe-west1', minInstances: WARM, max
   // a nation about to be dissolved by its own browser: a copy for the admins' Recently dissolved (functions/gone.js),
   // or, deleted with its account, a line naming it
   if (d.op === 'gone') return noteGone(db, uid, d);
+  // a new visitor's first visit, step by step: a day's totals, nothing about the visitor (functions/visits.js)
+  if (d.op === 'visit') return visitStep(db, req.auth, d);
   // the player's side of a support ticket (functions/support.js); before identity(), so a banned player can still
   // write back about their appeal
   if (d.op === 'support') return supportStep(db, uid, d);

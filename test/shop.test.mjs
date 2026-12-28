@@ -298,7 +298,7 @@ test('the game sells what the server sells: every cosmetic in the catalogue is i
   assert.ok(CATALOGUE.products.vipyear.optional && CATALOGUE.products.giftvip.optional, 'the shop opens without them');
   assert.equal(CATALOGUE.currency, 'EUR');
   /* every pack with looks has a piece for each of the newer parts of the game (docs/shop.md › Pieces for the newer parts) */
-  for (const [p, P] of Object.entries(CATALOGUE.products)) if ((P.grants || []).length) for (const k of ['plate', 'dome', 'ppback']) assert.ok(P.grants.some(id => def.get(id) === k), `${p} has its ${k}`);
+  for (const [p, P] of Object.entries(CATALOGUE.products)) if ((P.grants || []).length) for (const k of p === 'signpack' ? ['plate', 'ppback'] : ['plate', 'dome', 'ppback']) /* the Signature Set brings the Card Pack's dome */ assert.ok(P.grants.some(id => def.get(id) === k), `${p} has its ${k}`);
   /* the Central Bank Pack's currency designs are lockable choices of the designer, each under its own piece */
   for (const [id, re] of [['cn-deco', /pat:\{[^}]*deco:'cn-deco'/], ['cn-acanthus', /acanthus:'cn-acanthus'/], ['cm-patina', /patina:'cm-patina'/], ['cs-sqhole', /sqhole:'cs-sqhole'/], ['cx-window', /4:'cx-window'/]])
     assert.ok(CATALOGUE.products.cbpack.grants.includes(id) && re.test(src), id + ' is in CU_LOCK');

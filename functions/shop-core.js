@@ -11,6 +11,7 @@
    package is delivered after all, so nobody is ever charged without receiving it. */
 import crypto from 'node:crypto';
 import CAT from './shop-catalogue.json' with { type: 'json' };
+import { ppSeasonStart, ppSeasonEnd, PP_CLUB_RUNGS } from './parpari-core.js';
 
 export const CATALOGUE = CAT;
 export const PRODUCTS = Object.keys(CAT.products);
@@ -136,8 +137,32 @@ export const XMAS_GIFT = (() => {
 })();
 export const xmasPacks = now => GRANTABLE.filter(p => {
   const P = CAT.products[p], from = Date.parse(P.from), until = Date.parse(P.until);
-  return !P.giftOnly && !(now < from) && !(now >= until);
+  return !P.giftOnly && !P.choose && !(now < from) && !(now >= until);
 });
+/* The Signature Set (the owner, 27 December 2026: a premium starter set for when the Founder's Package has gone): its own
+   pieces, the Card Pack (includes) and packs of the buyer's choice (choose), chosen after it is paid for (functions/shop.js,
+   step spick; shopSet/{uid} {p: {pack: when}}) and owned while the set is. One who holds the Card Pack another way chooses
+   one pack more, so nobody pays for it twice. */
+export const SET = PRODUCTS.find(p => CAT.products[p].choose > 0 && CAT.products[p].kind === 'once') || '';
+/* how many packs come with it, given what else is owned */
+export const setPicks = owns => !SET ? 0 : CAT.products[SET].choose + ((CAT.products[SET].includes || []).some(q => owns[q] || Object.keys(owns).some(k => k !== SET && owns[k] && (CAT.products[k]?.includes || []).includes(q))) ? 1 : 0);
+/* what can be chosen: every pack on sale at that moment but the ones inside the set. priced: what the shop has a price for */
+export const setPacks = (now, priced = () => true) => !SET ? [] : xmasPacks(now).filter(p => p !== SET && !(CAT.products[SET].includes || []).includes(p) && priced(p));
+/* The Par Pari Season Pass (the owner, 27 December 2026): one payment opens one season's Club rewards at its rank-ups, as a
+   membership of The Chancery Club would, and nothing else: no match tickets, no Seals, no cards. Each season has its own,
+   on sale from daysBefore days before it begins until it ends, so in a season's last days the next one's is on sale beside
+   it. One price serves them all: which season a payment is for stands on the checkout this server opened (season). */
+export const PASS = PRODUCTS.find(p => CAT.products[p].kind === 'season') || '';
+/* the preseason had none; a season without Club rewards has none either */
+const passOk = k => Number.isInteger(k) && k >= 1 && k < PP_CLUB_RUNGS.length;
+export const passFrom = k => ppSeasonStart(k) - (Number(CAT.products[PASS]?.daysBefore) || 0) * 86400000;
+export const passSeasons = now => !PASS ? [] : PP_CLUB_RUNGS.map((_, k) => k).filter(k => passOk(k) && passFrom(k) <= now && now < ppSeasonEnd(k));
+/* the next season whose pass is not on sale yet, or 0 */
+export const passNext = now => PP_CLUB_RUNGS.map((_, k) => k).find(k => passOk(k) && now < passFrom(k)) || 0;
+/* the time a nation's passes open the Club's rewards in (ppClubRise runs): each its whole season */
+export const passRuns = pass => Object.keys(pass && typeof pass === 'object' ? pass : {}).map(Number).filter(k => passOk(k) && pass[k] > 0).map(k => ({ s: ppSeasonStart(k), e: ppSeasonEnd(k) }));
+/* when an account's rank-ups open the Club's rewards: its months in the Club (cr) and its passes' seasons (pass) */
+export const clubRuns = (cr, pass) => [...(Array.isArray(cr) ? cr : []), ...passRuns(pass)];
 /* Paddle's own libraries allow 5 seconds between signing and checking; a cold start can take longer than that, and a
    replayed notification changes nothing here (see above), so this allows five minutes */
 export const SIG_TOLERANCE = 300;
@@ -296,15 +321,18 @@ export function months(p) {
            that line only)
      xgift {p, at}: the pack chosen as the Christmas present (shopXGift/{uid}), owned from then for good, on the same terms
            as a pack an admin gave
+     set {pack: at}: the packs chosen with the Signature Set (shopSet/{uid}), owned from then while the set is, as many as it
+           brings (setPicks), oldest first; one owned another way leaves its place for another choice
      grants {p: at}: packs an admin gave for free (shopGrant/{uid}; GRANTABLE), each owned from when it was given, on the
            same terms as the founders' gift
-   → {owns: {founder?, idpack?: when paid}, fgift?: the pack the gift gave, xgift?: the pack the Christmas present gave, granted: {p: when given, for the packs a grant gave}, vip: null | {until, from, runs: [{s, e}], per: [{s, e}], status, plan, cancelAt, renews, n, m, f},
+   → {owns: {founder?, idpack?: when paid}, fgift?: the pack the gift gave, xgift?: the pack the Christmas present gave, granted: {p: when given, for the packs a grant gave},
+      set?: {n: how many packs the Signature Set brings, p: [the ones chosen]}, pass: {season: when paid}, vip: null | {until, from, runs: [{s, e}], per: [{s, e}], status, plan, cancelAt, renews, n, m, f},
       gifts: [{p, from, t, txn}], refunds: [{txn, why, item?, p?}], cancels: [{sub, why}], notes: [{k, txn, t, st, p?}], cosmetics: [ids shown to other players],
       cr: [{s, e}], when it was a member, without the three days and the weeks that only show what the Club has}
    A month of the Club given as a gift begins when it is paid, or where the membership already paid for ends; a month
    won begins the same way, after whatever is paid, given or granted, so it is never spent on days already covered. */
-export function entitlement({ txs = [], adjs = [], subs = {}, picks = {}, cases = {}, now, comp = null, prizes = [], shortPrizes = [], weekPrizes = [], fgift = null, xgift = null, grants = {}, founderDays = null }) {
-  const out = { owns: {}, granted: {}, vip: null, gifts: [], refunds: [], cancels: [], notes: [], cosmetics: [], cr: [] };
+export function entitlement({ txs = [], adjs = [], subs = {}, picks = {}, cases = {}, now, comp = null, prizes = [], shortPrizes = [], weekPrizes = [], fgift = null, xgift = null, set = null, grants = {}, founderDays = null }) {
+  const out = { owns: {}, granted: {}, vip: null, gifts: [], refunds: [], cancels: [], notes: [], cosmetics: [], cr: [], pass: {} };
   /* a checkout this server opened, or a renewal of a subscription one of those started */
   const valid = txs.filter(t => t.status === 'completed' && t.ok && (t.ck || t.sub && subs[t.sub]));
   /* a refund the rules call for: of the whole transaction, or of one of a basket's lines (item: Paddle's line id), so the
@@ -351,6 +379,25 @@ export function entitlement({ txs = [], adjs = [], subs = {}, picks = {}, cases 
     const o = owners[p], later = o && o.t.paid > at && refundState(o.t.id, adjs, o.u) !== 'rejected';
     if (later) refund(o.t, 'duplicate', o.u);
     if (!o || later) { out.owns[p] = at; out.granted[p] = at; }
+  }
+  /* the packs chosen with the Signature Set: like the founders' gift, a payment for one made after it was chosen is the
+     second payment, and refunded. One owned another way (paid for first, given) keeps its place free for another choice */
+  if (SET && out.owns[SET]) {
+    out.set = { n: setPicks(out.owns), p: [] };
+    const chosen = Object.entries(set && typeof set === 'object' ? set : {}).filter(([p, at]) => GRANTABLE.includes(p) && p !== SET && Number.isFinite(at) && at > 0).sort((a, b) => a[1] - b[1] || PRODUCTS.indexOf(a[0]) - PRODUCTS.indexOf(b[0]));
+    for (const [p, at] of chosen) {
+      if (out.set.p.length >= out.set.n) break;
+      const o = owners[p], later = o && out.owns[p] === o.t.paid && o.t.paid > at && refundState(o.t.id, adjs, o.u) !== 'rejected';
+      if (later) refund(o.t, 'duplicate', o.u);
+      if (!out.owns[p] || later) { out.owns[p] = at; out.set.p.push(p); }
+    }
+  }
+  /* the Par Pari Season Pass: one a season, whichever was paid first; a second one for the same season is refunded */
+  for (const t of PASS ? valid.filter(t => t.ck && t.product === PASS && passOk(t.season) && !voided(t.id, adjs)).sort((a, b) => a.paid - b.paid) : []) {
+    const st = refundState(t.id, adjs);
+    if (st === 'pending') { out.notes.push({ k: 'refund', txn: t.id, t: t.paid, st: 'pending' }); continue; }
+    if (!out.pass[t.season]) out.pass[t.season] = t.paid;
+    else if (st !== 'rejected') refund(t, 'duplicate');
   }
   /* the Chancery Club: every paid month that still counts. A second subscription whose first payment fell inside a
      month another live subscription had already paid for (two checkouts paid side by side) is cancelled and refunded */
@@ -463,7 +510,7 @@ export function entitlement({ txs = [], adjs = [], subs = {}, picks = {}, cases 
     if (out.fdays) out.vip.fd = out.fdays;
   }
   out.gifts = valid.filter(t => t.gift && t.payer && !voided(t.id, adjs)).sort((a, b) => a.paid - b.paid).slice(-10).map(t => ({ p: t.product, from: t.payer, t: t.paid, txn: t.id }));
-  const grant = p => out.owns[p] ? CAT.products[p].grants : [];
+  const grant = p => out.owns[p] ? [p, ...(CAT.products[p].includes || [])].flatMap(q => CAT.products[q].grants) : [];
   out.cosmetics = [...new Set([...ONCE.flatMap(p => grant(p)), ...Object.values(picks || {}).filter(k => CLUB_IDS.includes(k)), ...caseKeeps(cases)])];
   return out;
 }

@@ -63,7 +63,7 @@ export const FR_OPS = ['frEnter', 'frLeave'];
 /* The account ops a test account may not call: each acts outside the Reach, on the real world's accounts, addresses,
    payments or invitations, and a test account has none of those. The ops its game does ask for on every load (status,
    seen, letters, support, gone, banExpired, survey) are left to it, and frLeave is its way home. */
-export const FR_SHUT_OPS = ['close', 'recover', 'once', 'discord', 'shop', 'mail', 'signinMail', 'recoveryMail', 'issue', 'regenerate', 'recruit', 'recruitOpen', 'recruitNote', 'joinLink', 'joinCard', 'frEnter'];
+export const FR_SHUT_OPS = ['close', 'recover', 'once', 'discord', 'shop', 'mail', 'signinMail', 'recoveryMail', 'issue', 'regenerate', 'recruit', 'recruitOpen', 'recruitNote', 'joinLink', 'joinCard', 'visit', 'frEnter'];
 /* the Forbidden Reach's own database (firebase.forbidden.json, docs/forbidden-reach.md), from functions/db.js */
 export { FR_DB, frDb };
 /* the holder's copy of the role there, which its rules check (frIn) */
