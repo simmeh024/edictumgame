@@ -30,7 +30,7 @@ function world({pop=10,land=400,timber=0.6,lakes=0,cm=1,budget,up={}}){
     BFX_HAND:null,RES_POL:{},atWar:()=>false,c3Frozen:()=>false,alSame:()=>false,tyOf:()=>false};
   vm.createContext(ctx);
   vm.runInContext([line('const clamp = '),line('const budgetOf='),line('const CORE_HEXES='),line('const DEMAND='),line('const FOOD_EAT='),
-    line('const foodEaten='),line('const foodGrowth='),line('const TIMBER_BURN='),line('const timberBurnt='),line('let econMemo='),
+    line('const GROW_LIM='),line('function growTop('),line('const foodEaten='),line('const foodGrowth='),line('const TIMBER_BURN='),line('const timberBurnt='),line('let econMemo='),
     line('function econSize('),cut('function economy(){','  return v;\n}')].join('\n').replace(/^(const|let) /gm,'var '),ctx);
   return {ctx,E:ctx.economy(),nation};
 }

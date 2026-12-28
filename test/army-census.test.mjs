@@ -10,7 +10,7 @@ const cut=(a,b)=>{const i=source.indexOf(a),j=source.indexOf(b,i);assert.ok(i>=0
 test('buildings are no longer clipped to a ceiling',()=>{
   const line=cut('for(const a of agg){a.pr0=','}');
   assert.doesNotMatch(line,/a\.army=/,'army is left as the buildings made it');
-  assert.match(line,/a\.growth=Math\.min\(a\.growth,0\.4\)/,'growth keeps its own limit');
+  assert.match(line,/a\.growth=softLim\(a\.growth,GROW_LIM,GROW_DBL\)/,'growth keeps its own limit');
 });
 
 test('the saved army is calculated from the new nation and its economy',()=>{

@@ -364,9 +364,12 @@ function gcLimitsCard(n){
   /* the economy multiplier */
   let a=null;try{a=bldAggOf(n);}catch(e){}
   const bits=[];
-  if(a){const raw=a.pr0||0,el=a.el||0;if(raw>=0.2-1e-9)bits.push(`Your buildings give the most the usual limit allows (+20%): economy levels on a Market Hall, a Stock Exchange or a Central Bank go past it${el>0?` (now +${Math.round(el*100)}%)`:''}.`);else bits.push(`Buildings add +${Math.round(raw*100)}% (they can add up to +20%)${el>0?`, and economy levels +${Math.round(el*100)}% on top`:''}: Market Halls, a Grand Cathedral and the Colossus raise it.`);}
+  if(a){const raw=a.pr0||0,on=(a.el||0)+(a.xp||0),top='Wonders, a Stock Exchange, a Central Bank and economy levels count on top';
+    bits.push(raw>PROS_LIM?`Your buildings add +${Math.round(raw*100)}% between them and count as +${Math.round((a.prosper-on)*100)}%: the first +${PROS_LIM*100}% in full, then +${PROS_DBL*100}% for each doubling. ${top}${on>0?` (now +${Math.round(on*100)}%)`:''}.`
+      :`Buildings add +${Math.round(raw*100)}%: Market Halls raise it. The first +${PROS_LIM*100}% counts in full, and less and less beyond. ${top}${on>0?` (now +${Math.round(on*100)}%)`:''}.`);}
   try{const E=economy(),j=E.T.byId[myId()];if(j!==undefined){const sh=['goods','timber','oil'].filter(r=>E.ratio[r][j]<0.995);if(sh.length)bits.push(`Short of ${list(sh.map(resName))}: a full supply lifts the economy, by trade or by building.`);}}catch(e){}
   rows.push(['Economy multiplier','×'+(eff.prosper||1).toFixed(2),bits.join(' ')]);
+  if(a){const raw=a.gr0||0;rows.push(['Growth from buildings','+'+Math.round((a.growth||0)*100)+'%',raw>GROW_LIM?`They add +${Math.round(raw*100)}% between them: the first +${GROW_LIM*100}% counts in full, then +${GROW_DBL*100}% for each doubling.`:`Housing Estates, Hospitals and others raise it. The first +${GROW_LIM*100}% counts in full, and less and less beyond.`]);}
   /* population */
   if(n.pk){
     const pop=popNow(n,now),pct=pop/n.pk*100,dr=dnRateOf(s)/(1+DN_DAMP*dnNow(n,now)),ways=gcRoomWays(n);

@@ -1060,7 +1060,8 @@ function uxBuildRequirements(ct,B,p,k){
   /* a research building is not waiting on people: send the player to the Research Lab, not to the milestones */
   if(!p)return '';if(p.k==='lock')return RS_BLD[k]?'<button type="button" class="linkish small" data-act="ux-research">View the research it needs</button>':'<button type="button" class="linkish small" data-act="ux-milestones">View population milestones</button>';
   if(p.k==='lead')return '<button type="button" class="linkish small" data-act="ux-government">View government requirements</button>';
-  if(p.k==='need')return `<button type="button" class="linkish small" data-act="ux-map-city" data-cell="${ct.c}">View this city’s terrain</button>`;
+  /* waiting for another building: its reason says which, and the terrain has nothing to do with it */
+  if(p.k==='need')return p.b?'':`<button type="button" class="linkish small" data-act="ux-map-city" data-cell="${ct.c}">View this city’s terrain</button>`;
   if(p.k==='room')return `<button type="button" class="linkish small" data-act="ux-city-blocks" data-id="${esc(ct.id)}">View city building space</button>`;return '';
 }
 function uxResourceNotice(){

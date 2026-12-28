@@ -35,11 +35,11 @@ const BUILDINGS={
   theatre:{n:'Theatre',c:'soc',ugx:1,d:'Culture +4, Happiness +2 and Tourism +1 when completed. Each of its five upgrades lifts the city’s mood by 1 more, and each new one is Tourism +1.',cost:{timber:10,goods:15},h:3,once:{culture:4,happy:2,tour:1}},
   barracks:{n:'Barracks',c:'def',d:'Army strength +6%. Uses 1 food and 0.5 iron a day.',cost:{timber:15,iron:10},h:4,army:0.06,up:{food:1,iron:0.5}},
   fortress:{n:'Fortress',c:'def',d:'Your hexes within 3 of the city are 30% harder to take. Uses 0.5 iron a day.',cost:{timber:10,iron:20},h:6,fort:0.3,up:{iron:0.5}},
-  cathedral:{n:'Grand Cathedral',c:'won',w:1,d:'Religiousness +6, Happiness +3 and Tourism +3 when completed. Pilgrims add 4% to your economy.',cost:{timber:60,goods:50,iron:20},h:24,prosper:0.04,once:{relig:6,happy:3,tour:3}},
+  cathedral:{n:'Grand Cathedral',c:'won',w:1,d:'Religiousness +6, Happiness +3 and Tourism +3 when completed. Pilgrims add 4% to your economy, on top of the usual limit on buildings.',cost:{timber:60,goods:50,iron:20},h:24,prosper:0.04,once:{relig:6,happy:3,tour:3}},
   library:{n:'Great Library',c:'won',w:1,d:'Education +6 and Science +6 when completed, then goods +3 a day.',cost:{timber:50,goods:70},h:24,res:{goods:[0,3]},once:{edu:6,sci:6}},
-  colossus:{n:'Colossus',c:'won',w:1,d:'Tourism +8 and Culture +3 when completed. Your economy +5%.',cost:{iron:50,timber:30,goods:40},h:24,need:'coast',prosper:0.05,once:{tour:8,culture:3}},
+  colossus:{n:'Colossus',c:'won',w:1,d:'Tourism +8 and Culture +3 when completed. Your economy +5%, on top of the usual limit on buildings.',cost:{iron:50,timber:30,goods:40},h:24,need:'coast',prosper:0.05,once:{tour:8,culture:3}},
   wall:{n:'Great Wall',c:'won',w:1,d:'Every hex you hold is 12% harder to take.',cost:{timber:40,iron:60,food:30},h:24,wall:0.12},
-  spaceport:{n:'Space Port',c:'won',w:1,d:'Science +8 and Weirdness +3 when completed, then goods +4 a day.',cost:{iron:300,oil:150,goods:300},h:24,res:{goods:[0,4]},need:'sci',once:{sci:8,weird:3}},
+  spaceport:{n:'Space Port',c:'won',w:1,d:'Science +8 and Weirdness +3 when completed, then goods +4 a day. Needs an Airport.',cost:{iron:300,oil:150,goods:300},h:24,res:{goods:[0,4]},need:'sci',needB:['airport'],once:{sci:8,weird:3}},
   tslodge:{n:'Forester’s Lodge',c:'prod',late:1,d:'Timber +3 a day. Only available in Forest cities. One terrain specialty per city.',cost:{timber:20,goods:12},h:4,res:{timber:[0,3]},icon:'sawmill'},
   tsoasis:{n:'Oasis Gardens',c:'prod',late:1,d:'Food +2 a day and city mood +1. Only available in Desert cities. One terrain specialty per city.',cost:{timber:20,goods:12},h:4,res:{food:[0,2]},icon:'farm'},
   tsbeacon:{n:'Lighthouse',c:'prod',late:1,d:'Goods +2 a day. Only available in Coastal cities. One terrain specialty per city.',cost:{timber:20,iron:12},h:4,res:{goods:[0,2]},icon:'tower'},
@@ -188,6 +188,15 @@ function cityEpochKey(now){
   for(const x of allNations()){h=Math.imul(h^hash(String(x.n.updatedAt||0)+':'+Math.floor(popNow(x.n,m0)*1000)+':'+(x.n.infra||[]).map(r=>r.id+(r.d<=now?'+':'-')).join(',')),16777619);}
   return String(h>>>0);
 }
+/* ── the usual limits on what buildings add to growth and the economy (28 December 2026, docs/building-limits.md) ──
+   They used to stop dead at +40% and +20%, so in a large nation one more Housing Estate or Market Hall did nothing at
+   all. Now the sum counts in full up to the limit, and past it every doubling adds GROW_DBL or PROS_DBL more: always
+   something, always less than the one before. growTop: the most growth may be multiplied by in all, which rises by
+   what counts past the limit; the rate itself stays under RATE_TOP, which the server holds every save to. GM_MAX: the
+   most a record's kept multiplier (n.gm) may say. */
+const GROW_LIM=0.4,GROW_DBL=0.1,PROS_LIM=0.2,PROS_DBL=0.05,GM_MAX=2.6;
+function softLim(v,lim,dbl){return v>lim?lim+dbl*Math.log2(v/lim):v;}
+function growTop(g){return 1.6+Math.max(0,g-GROW_LIM);}
 let cityMemo={T:null,k:'',v:null};
 /* Who holds each city, which land belongs to which city, and what each nation gets from the cities it holds. */
 function cityState(T){
@@ -224,7 +233,7 @@ function cityState(T){
          flat however many blocks it has (upFlat) */
       const free=key==='factory'&&!a.facFree;if(key==='factory')a.facFree=1;
       if(B.up)for(const r in B.up){if(free&&r==='oil')continue;a.up[r]+=B.up[r]*(B.upFlat?1:lm);}
-      if(B.prosper)a.prosper+=B.prosper*lm;if(B.army)a.army+=B.army*lm;if(B.growth)a.growth+=B.growth*lm;
+      if(B.prosper){if(B.w)a.xp=(a.xp||0)+B.prosper;else a.prosper+=B.prosper*lm;}if(B.army)a.army+=B.army*lm;if(B.growth)a.growth+=B.growth*lm;
       if(B.fort)a.forts.push(ct.c);if(B.wall)a.wall=true;
       if(key==='tsoasis'&&tsLine(ct,key)==='solar')a.tsOilCut=(a.tsOilCut||0)+0.02;
       if(key==='tsgrain'&&tsLine(ct,key)==='harvest')a.tsFoodCut=(a.tsFoodCut||0)+0.02;
@@ -237,8 +246,9 @@ function cityState(T){
   mpNetworkBonuses(T,all,agg,now);
   /* 2026-12-03: the ceiling on army strength from buildings is gone. Every working defence building, its upgrade
      blocks and its tier lines now count in full, so a Barracks in a tenth city is worth as much as the one in the
-     capital. Prosperity and population growth keep their own limits. */
-  for(const a of agg){a.pr0=a.prosper;a.prosper=Math.min(a.prosper,0.2)+(a.xp||0)+(a.el||0);a.growth=Math.min(a.growth,0.4);}
+     capital. The economy and population growth count in full up to their usual limit and less and less past it
+     (softLim); wonders (a.xp) and economy levels (a.el) come on top. pr0 and gr0 keep the plain sums. */
+  for(const a of agg){a.pr0=a.prosper;a.prosper=softLim(a.prosper,PROS_LIM,PROS_DBL)+(a.xp||0)+(a.el||0);a.gr0=a.growth;a.growth=softLim(a.growth,GROW_LIM,GROW_DBL);}
   const v={all,agg,byCell:new Map(all.filter(c=>c.active).map(c=>[c.c,c]))};
   cityMemo={T,k,v};
   return v;

@@ -40,7 +40,7 @@ and four from 100M. Below 10M the military card is locked (idea 491).
 | **Growing** | 437.6 | 658.6 | 398.4 | 115.5 | 102 |
 | **Established** | 712.7 | 917.9 | 578.1 | 213.3 | 168.3 |
 | **Large** | 1,091 | 1,478 | 905.1 | 366.5 | 360.2 |
-| **Leading** | 1,499 | 2,107 | 1,128 | 481.1 | 687.2 |
+| **Leading** | 1,499 | 2,107 | 1,128 | 471.2 | 766.3 |
 
 ## 3. The prices
 
