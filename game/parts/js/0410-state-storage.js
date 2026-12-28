@@ -273,7 +273,7 @@ function actsTake(n){
   const a=o.a.filter(x=>x&&Number.isInteger(x.c)&&Array.isArray(x.ops)&&x.ops.every(op=>op&&Array.isArray(op.p))),s=o.s.filter(x=>x&&Number.isInteger(x.c)&&x.t>0),b=Number.isInteger(o.b)?o.b:0;
   if(a.length!==o.a.length)return false;
   const top=1+[...a,...s].reduce((m,x)=>Math.max(m,x.c),Math.max(0,b));
-  ownActs=a.map(x=>actRow(x,x.c-top));sentLog=s.map(x=>({t:x.t,c:x.c-top}));ownActsBroken=b?b-top:0;
+  ownActs=a.map(x=>actRow(x,x.c-top));sentLog=s.map(x=>({t:x.t,c:x.c-top,...(x.no===1?{no:1}:{})}));ownActsBroken=b?b-top:0;
   return !o.k;
 }
 const actClone=v=>v===undefined?undefined:clone(v);
@@ -425,8 +425,9 @@ function rebaseActs(remote){
   try{
     for(const a of ownActs){
       if(actIn(cur,a)){if(actTwin(a))clash++;continue;}
-      /* resources alone, or a request alone, sent in a save that may have landed: nothing tells whether they are in */
-      if(!a.ops.length&&sentLog.some(x=>x.c>=a.c)){clash++;continue;}
+      /* resources alone, or a request alone, sent in a save that may have landed: nothing tells whether they are in. One the
+         server refused outright (no: writeRemote) did not land */
+      if(!a.ops.length&&sentLog.some(x=>x.c>=a.c&&!x.no)){clash++;continue;}
       const e=actEdict(a),t=e?edictReplay(cur,a,e):clone(cur);let ok=e?!!t:a.ops.every(op=>actApply(t,op));
       let st2=st;
       if(ok&&a.ds){st2={...(st||stockNow(remote,now))};for(const r in a.ds)st2[r]=num0(st2[r])+a.ds[r];if(RES.some(r=>num0(st2[r])<-0.01))ok=false;}
@@ -719,7 +720,7 @@ async function writeRemote(){
      dissolved elsewhere (ownGone). The nation goes again from the new revision (signin-e2e 14: a save the switch held
      until the sign-in had failed, CI 11 Dec 2026) */
   const stale=()=>{if(ownRevSet===sentRev)return false;saveFailed=false;saveError='';saveStreak=0;saveBusy=false;remoteDirty=true;publishSync();return true;};
-  sentLog.push({t:sent.updatedAt,c:sentC});if(sentLog.length>20)sentLog.shift();
+  const logged={t:sent.updatedAt,c:sentC};sentLog.push(logged);if(sentLog.length>20)sentLog.shift();
   /* known to the next visit too, should this one end before the answer */
   actsKeep(S.nation);
   /* a save past SAVE_LIMIT is given up on here, yet may still land: its revision is then taken up as below, and a
@@ -743,6 +744,8 @@ async function writeRemote(){
     if(e&&e.code==='name_taken'){remoteDirty=true;nameClash(e.message);return;}
     /* a war it declares may not start (#839, the server's rules): taken back out, and the save goes again without it */
     if(e&&typeof cpwRefused==='function'&&cpwRefused(e)){saveFailed=false;saveError='';remoteDirty=true;publishSync();return;}
+    /* refused at the first try: it is not in (no). After a try without an answer, that one may have landed */
+    if(e&&e.code==='save_conflict')logged.no=1;
     if(e&&e.code==='unavailable'){await sleep(1500+Math.random()*900);if(stale())return;try{await send();return;}catch(e2){if(stale())return;e=e2;saveBusy=!!e&&e.code==='quota_exceeded';}}
     if(e&&e.code==='save_conflict'){saveConflicts++;saveFailed=false;conflictCopy=keepUnsaved(S.nation);conflictPending=true;remoteDirty=false;return;}
     saveFailed=true;

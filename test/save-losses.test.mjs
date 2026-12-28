@@ -21,7 +21,7 @@ function replayPage(remote) {
     const clone=J,num0=v=>Number(v)||0,m0=new Map(),localStorage={getItem:k=>m0.get(k)??null,setItem:(k,v)=>m0.set(k,v),removeItem:k=>m0.delete(k)};
     const roundStock=s=>({...s}),stockNow=n=>({...n.stock}),S={nation:null,mode:'world',uid:'me',db:{doc:()=>({get:async()=>({exists:true,data:()=>clone(remote)})})}};
     let commitNo=0,carried=false,tabPassive=false,ownSyncBusy=false,remoteBusy=false,remoteDirty=false,conflictPending=true,saveChecked=false,saveFailed=false,ownLatest=null,goneFounded=0,conflictCopy=1,copyUsed=0,remoteLast=0;
-    const saveRev=n=>n&&n._rev||0,savedAfter=(a,b)=>saveRev(a)>saveRev(b),mapAhead=()=>false,regBlocked=()=>false,replayReady=()=>true,publishSync=()=>{},toast=()=>{},render=()=>{},saveSoon=()=>{},unsavedDrop=()=>{},copyLanded=()=>{},keepUnsaved=()=>1;
+    const saveRev=n=>n&&n._rev||0,savedAfter=(a,b)=>saveRev(a)>saveRev(b),mapAhead=()=>false,regBlocked=()=>false,replayReady=()=>true,publishSync=()=>{},toast=()=>{},render=()=>{},saveSoon=()=>{},unsavedDrop=()=>{},copyLanded=()=>{},keepUnsaved=()=>1,useSavedNation=n=>{ownActs=[];S.nation=n;};
     const saveWithin=p=>p,window={addEventListener(){},removeEventListener(){}},rlfDB=()=>Promise.reject(new Error('none'));
     /* as the game's own (0190-regions-after-load.js): what starts with _ is not a nation's */
     const normalize=n=>{const o=clone(n);for(const k in o)if(k[0]==='_'&&k!=='_rev')delete o[k];return o;};
@@ -30,7 +30,7 @@ function replayPage(remote) {
     ${cut('function saveLocal(n){', '\n\n')}
     /* a commit that carries out two requests as the game's hooks do: gold moved, and a prize paid */
     function commit(n){const act=actRecord(n);delete n._stockSet;if(n._rare){n.gold=(n.gold||0)+n._rare.gold;delete n._rare;}if(n._ctg){n.stock={...n.stock,goods:n.stock.goods+300};delete n._ctg;}n._dirty=true;S.nation=n;commitNo++;saveLocal(n);return act;}
-    this.P={S,commit:n=>commit(n),sync:()=>syncOwnNation(true),acts:()=>ownActs,row:actRow};`, c);
+    this.P={S,sent:no=>{sentLog.push({t:77,c:commitNo,...(no?{no:1}:{})});},left:()=>conflictCopy,commit:n=>commit(n),sync:()=>syncOwnNation(true),acts:()=>ownActs,row:actRow};`, c);
   return c.P;
 }
 const base = () => ({ name: 'Testland', founded: 1, updatedAt: 1, _rev: 1, stock: { goods: 100, food: 50 }, gold: 5, vault: 40, won: [], motto: 'Old' });
@@ -48,6 +48,13 @@ test('a prize and gold out of the vault are paid when their save is replayed ont
   assert.deepEqual([P.S.nation.stock.goods, P.S.nation.gold, P.S.nation.vault], [400, 40, 5], 'on the other device’s save, each once');
   /* and kept one by one, should this save be refused as well */
   assert.equal(P.acts().filter(a => a.q).length, 3);
+});
+test('a request alone is asked again when the save that carried it was refused outright, and set aside when that save may be in', async () => {
+  for (const [no, gold] of [[true, 35], [false, 5]]) {
+    const P = replayPage({ ...base(), _rev: 2, updatedAt: 2 }); P.S.nation = base();
+    const n = J(P.S.nation); n._rare = { gold: 30 }; P.commit(n); assert.equal(P.S.nation.gold, 35); P.sent(no); await P.sync(); assert.equal(P.S.nation.gold, gold); }
+  /* writeRemote says which: a conflict at the first try, not after one without an answer */
+  assert.match(src, /if\(e&&e\.code==='save_conflict'\)logged\.no=1;\n    if\(e&&e\.code==='unavailable'\)\{await sleep/);
 });
 test('a list kept by an older build has its requests taken from among the changes', () => {
   const P = replayPage(base());
