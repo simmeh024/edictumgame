@@ -1780,7 +1780,7 @@ const FR_UI={};
 "Merry Christmas from the Edictum team":"Joyeux Noël de la part de l’équipe d’Edictum",
 "Choose a free pack from the Shop":"Choisissez un pack gratuit de la Boutique",
 "Choose my free pack":"Choisir mon pack gratuit",
-"Any pack on sale. The Founder’s Package and the Chancery Club are not packs, so they stay in the Shop.":"N’importe quel pack en vente. Le Pack du Fondateur et le Club de la Chancellerie ne sont pas des packs : ils restent dans la Boutique.",
+"Any pack on sale. The Founder’s Package, the Signature Set and the Chancery Club are not packs, so they stay in the Shop.":"N’importe quel pack en vente. Le Pack du Fondateur, le Signature Set et le Club de la Chancellerie ne sont pas des packs : ils restent dans la Boutique.",
 "Open the present":"Ouvrir le cadeau",
 "Your Christmas present · until 7 January":"Votre cadeau de Noël · jusqu’au 7 janvier",
 "Choose one pack, free":"Choisissez un pack, gratuit",

@@ -1219,12 +1219,17 @@ test('the Club’s rewards in Par Pari: joining opens every rank reached this se
   await config();
 });
 
-test('the Signature Set: sold from the day the Founder’s Package ends, the Card Pack with it and two packs of choice, chosen once and gone with a refund', async t => {
-  const S = CATALOGUE.products.signpack, day = Date.parse(S.from);
-  assert.equal(S.amount, 499); assert.equal(day, FOUNDER_CUTOFF, 'it takes over from the Founder’s Package'); assert.ok(S.optional && S.giftable);
+test('the Signature Set: sold since 28 December 2026, the Card Pack with it and two packs of choice, chosen once and gone with a refund', async t => {
+  const S = CATALOGUE.products.signpack, from = Date.parse(S.from), day = FOUNDER_CUTOFF; /* the day after the other one has gone */
+  assert.equal(S.amount, 499); assert.equal(from, Date.UTC(2026, 11, 28)); assert.ok(S.optional && S.giftable);
   t.after(() => config());
-  await config({ skew: day - H - Date.now() });
+  await config({ skew: from - H - Date.now() });
   const early = await player(); await rejects(call(early, { step: 'checkout', product: 'signpack' }), 'not_yet');
+  /* beside the Founder's Package, from its first day: bought, and the Founder's Package cannot be chosen with it, nor the set as the Christmas present */
+  await config({ skew: from + DAY - Date.now() });
+  const b = await player(); await assert.rejects(call(b, { step: 'xgift', p: 'signpack' }), e => e.status === 'INVALID_ARGUMENT');
+  await hook('transaction.completed', pay((await call(b, { step: 'checkout', product: 'signpack' })).txn, { at: from + DAY + 5000 }));
+  assert.deepEqual((await shop(b.uid)).set, { n: 2, p: [] }); await assert.rejects(call(b, { step: 'spick', p: ['founder'] }), e => e.status === 'INVALID_ARGUMENT');
   await config({ skew: day + DAY - Date.now() });
   const now = () => day + DAY + 5000, p = await player();
   await rejects(call(p, { step: 'spick', p: ['sagapack'] }), 'set_none');

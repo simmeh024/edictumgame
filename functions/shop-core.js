@@ -139,7 +139,7 @@ export const xmasPacks = now => GRANTABLE.filter(p => {
   const P = CAT.products[p], from = Date.parse(P.from), until = Date.parse(P.until);
   return !P.giftOnly && !P.choose && !(now < from) && !(now >= until);
 });
-/* The Signature Set (the owner, 27 December 2026: a premium starter set for when the Founder's Package has gone): its own
+/* The Signature Set (the owner, 27 December 2026: a premium starter set; on sale beside the Founder's Package since the 28th): its own
    pieces, the Card Pack (includes) and packs of the buyer's choice (choose), chosen after it is paid for (functions/shop.js,
    step spick; shopSet/{uid} {p: {pack: when}}) and owned while the set is. One who holds the Card Pack another way chooses
    one pack more, so nobody pays for it twice. */

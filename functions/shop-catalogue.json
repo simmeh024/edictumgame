@@ -928,9 +928,9 @@
     "signpack": {
       "name": "Signature Set",
       "kind": "once",
-      "added": "2027-02-02",
+      "added": "2026-12-28",
       "amount": 499,
-      "from": "2027-02-02T00:00:00Z",
+      "from": "2026-12-28T00:00:00Z",
       "grants": [
         "bg-signet",
         "cd-signature",

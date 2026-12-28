@@ -74,6 +74,8 @@ test('the answer is kept in n.xd, and survives loading; a veto is refused', () =
 test('the free pack: the same packs as the server’s, only after the answer, until one is chosen', () => {
   const { ctx, T, w, day } = world({ at: NOON });
   assert.deepEqual([...T.xdPacks()].sort(), xmasPacks(NOON).sort(), 'the page and the server offer the same');
+  /* the Signature Set is on sale from the 28th: a set for €4.99 is no free pack, on the page as on the server */
+  { const at = Date.UTC(2026, 11, 29, 12), L = world({ at }); assert.deepEqual([...L.T.xdPacks()].sort(), xmasPacks(at).sort()); assert.ok(!L.T.xdPackOk('signpack') && L.T.xdPackOk('winterpack')); }
   ctx.S.nation = nat(); assert.equal(T.xdOpenGift(), false, 'not before the edict is answered');
   ctx.S.nation = nat({ xd: { t: 1, k: 1 } }); assert.equal(T.xdOpenGift(), true);
   assert.match(w.shpCard({ p: 'sagapack' }), /xd-take/); assert.doesNotMatch(w.shpCard({ p: 'founder' }), /xd-take/); assert.doesNotMatch(w.shpCard({ p: 'sagapack', own: true }), /xd-take/); assert.match(w.shopCta('sagapack'), /^<button[^>]*xd-take.*buy sagapack$/s); assert.equal(w.shopCta('vip'), 'buy vip');
