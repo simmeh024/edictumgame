@@ -210,5 +210,5 @@ test('a line’s economy and trade deal slots carry through to the building',()=
   assert.equal(G.mktSlotsOf({tr:{market:{t:2,ln:'covered'}}}),1);
   assert.equal(G.mktSlotsOf({tr:{market:{t:2,ln:'trading'}}}),2,'a Trading House: two');
   assert.match(source,/t\+\(c\.done\|\|\[\]\)\.filter\(k=>k==='market'\)\.length\*mktSlotsOf\(c\)/,'every Market Hall counts its slots');
-  assert.match(cut('function cityState(T){','function cityDefMult('),/if\(B\.prosper\)a\.prosper\+=B\.prosper\*lm;/,'the economy reads the line’s, times its new blocks');
+  assert.match(cut('function cityState(T){','function cityDefMult('),/if\(B\.prosper\)\{if\(B\.w\)a\.xp=\(a\.xp\|\|0\)\+B\.prosper;else a\.prosper\+=B\.prosper\*lm;\}/,'the economy reads the line’s, times its new blocks');
 });

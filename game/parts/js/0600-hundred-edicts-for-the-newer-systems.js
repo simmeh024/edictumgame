@@ -18,7 +18,7 @@ const EV_BOOST={
   districtHeating:{k:'power',v:'Boosted',n:'District Heating',d:'Power Stations pipe their spare heat to greenhouses: food +1 a day from each.',s:'food +1 a day from greenhouses'},
   rapeseedBoilers:{k:'factory',v:'Changed',n:'Rapeseed Boilers',d:'Factories burn rapeseed oil for half their fuel: each uses half the oil it did, and 0.5 food a day.',s:'half the oil, and 0.5 food a day'},
   kelpLines:{k:'harbour',v:'Boosted',n:'Kelp Lines',d:'Harbours farm kelp on ropes offshore: food +1 a day from each.',s:'food +1 a day from kelp'},
-  nightFlightBan:{k:'airport',v:'Limited',n:'Night Flight Ban',d:'No flights between midnight and six: Airports give goods +1 a day instead of +2.',s:'goods +1 a day instead of +2'},
+  nightFlightBan:{k:'airport',v:'Limited',n:'Night Flight Ban',d:'No flights between midnight and six: Airports give goods +5 a day instead of +10.',s:'goods +5 a day instead of +10'},
   railFreight:{k:'rail',v:'Boosted',n:'Freight by Rail',d:'Lorries ride the trains: Railway Stations give goods +2 a day instead of +1.',s:'goods +2 a day instead of +1'}
 };
 for(const [k,b] of Object.entries(EV_BOOST))POLICIES[k]=[b.n,b.d];
@@ -30,7 +30,7 @@ function evCity(a,ct,x){
   const cnt=k=>ct.done.reduce((s,d)=>s+(d===k),0);
   if(pol.districtHeating)a.add.food+=cnt('power');
   if(pol.kelpLines)a.add.food+=cnt('harbour');
-  if(pol.nightFlightBan)a.add.goods-=cnt('airport');
+  if(pol.nightFlightBan)a.add.goods-=5*cnt('airport');
   if(pol.railFreight)a.add.goods+=cnt('rail');
   /* half of what each Factory still burns after a Recycling Works in the same city has taken its share */
   if(pol.rapeseedBoilers){const tq=ct.tr&&ct.tr.factory,f=cnt('factory'),fo=f*(((tq?bEff('factory',tq.t,tq.ln):BUILDINGS.factory).up||{}).oil||0);if(fo){const left=ct.done.includes('recycle')?(pol.recycleSort?0.4:0.5):1;a.up.oil-=fo*left/2;a.up.food+=f*0.5;}}

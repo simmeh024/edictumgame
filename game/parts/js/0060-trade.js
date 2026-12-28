@@ -266,7 +266,7 @@ function economy(){
   try{eff=T.list.map((x,i)=>{const a=CSt.agg[i],cf=cabFx(x.n);return {
     army:(0.8+0.13*q('iron',i)+0.07*q('oil',i))*(1+a.army)*(1+(a.transportArmy||0))*(1+cf.army)*(1+((wr3&&wr3.army[i])||0)),
     prosper:(0.82+0.1*q('goods',i)+0.04*q('timber',i)+0.04*q('oil',i))*(1+a.prosper)*(1+cf.prosper),
-    growth:clamp(foodGrowth(q0(i),q('food',i))*(1+a.growth)*(1+cf.growth),0.5,1.6)};});}
+    growth:clamp(foodGrowth(q0(i),q('food',i))*(1+a.growth)*(1+cf.growth),0.5,growTop(a.growth)),gt:growTop(a.growth)};});}
   finally{BFX_HAND=null;}
   const v={T,prod,dem,exp,imp,sup,ratio,price,eff,held,eat,burn,ceat,can,active,pending:dl.pending,byDoc:new Map(T.list.map((x,i)=>[x.n,i])),dr,drUp,wup,wr3,lnd};
   econMemo={T,k,at:now,ref:S.nation,w:S.world,p:typeof polFast==='function'?polFast():null,v};

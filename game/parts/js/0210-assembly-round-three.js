@@ -396,7 +396,7 @@ function asmOrderFor(id,now){
 }
 /* what it does: income, growth and army (the economy), city mood, and computer nations' terms of trade */
 economy=(f=>function(){const v=f.apply(this,arguments);if(v&&!v._od){v._od=true;try{const now=Date.now();v.T.list.forEach((x,i)=>{const e=v.eff[i];if(!e||x.npc)return;const o=asmOrderFor(x.id,now);if(!o)return;
-  if(o.prosper)e.prosper*=1+o.prosper;if(o.army)e.army*=1+o.army;if(o.growth)e.growth=clamp(e.growth*(1+o.growth),0.5,1.6);});}catch(e){}}return v;})(economy);
+  if(o.prosper)e.prosper*=1+o.prosper;if(o.army)e.army*=1+o.army;if(o.growth)e.growth=clamp(e.growth*(1+o.growth),0.5,e.gt||1.6);});}catch(e){}}return v;})(economy);
 function asmOrderMood(id,now){const o=asmOrderFor(id,now);return o&&o.mood?o.mood:0;}
 asmMarkTrade=(f=>function(id,now){const k=f.apply(this,arguments),o=asmOrderFor(id,now);return o&&o.trade?k*o.trade:k;})(asmMarkTrade);
 /* ── the cabinet ── */

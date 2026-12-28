@@ -417,7 +417,7 @@ function alIdOf(n){if(!n)return '';if(n===S.nation)return myId();if(n.npc&&n.id)
 /* two nations in the same player alliance: of one type (ty), or of any */
 function alSame(a,b,ty){if(ty){const A=seatsOf(a)[ty];return !!A&&A.srv&&A===seatsOf(b)[ty];}const s=seatsOf(b);return alliancesOf(a).some(A=>A.srv&&s[A.ty]===A);}
 /* into the sums: army, prosperity and growth through the economy's effects; defence; trade slots; gifts; spies */
-economy=(f=>function(){const v=f.apply(this,arguments);if(v&&!v._al){v._al=true;try{v.T.list.forEach((x,i)=>{const fx=alFx(x.id),e=v.eff[i];if(!e||fx===AL_FX0)return;e.army*=1+fx.army;e.prosper*=1+fx.prosper;e.growth=clamp(e.growth*(1+fx.growth),0.5,1.6);});}catch(e){}}return v;})(economy);
+economy=(f=>function(){const v=f.apply(this,arguments);if(v&&!v._al){v._al=true;try{v.T.list.forEach((x,i)=>{const fx=alFx(x.id),e=v.eff[i];if(!e||fx===AL_FX0)return;e.army*=1+fx.army;e.prosper*=1+fx.prosper;e.growth=clamp(e.growth*(1+fx.growth),0.5,e.gt||1.6);});}catch(e){}}return v;})(economy);
 defenceMult=(f=>function(n,cell){const m=f.apply(this,arguments);const fx=alFx(alIdOf(n));return fx.def?m*(1+fx.def):m;})(defenceMult);
 /* each finished Market Hall adds one deal slot */
 function mktSlots(){try{return myCityStates().mine.reduce((t,c)=>t+(c.done||[]).filter(k=>k==='market').length*mktSlotsOf(c),0);}catch(e){return 0;}}

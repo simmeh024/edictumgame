@@ -1789,7 +1789,7 @@ function rsEcon(T,prod,dem){
 }
 /* army, prosperity and growth through the economy's effects, as an alliance's */
 economy=(f=>function(){const v=f.apply(this,arguments);if(v&&!v._rs){v._rs=true;try{v.T.list.forEach((x,i)=>{const e=v.eff[i];if(!e||x.npc)return;const F=rsFxN(x.n);if(F===RS_FX0)return;
-  e.army*=1+F.army;e.prosper*=1+F.prosper;e.growth=clamp(e.growth*(1+F.growth),0.5,1.6);});}catch(e){}}return v;})(economy);
+  e.army*=1+F.army;e.prosper*=1+F.prosper;e.growth=clamp(e.growth*(1+F.growth),0.5,e.gt||1.6);});}catch(e){}}return v;})(economy);
 defenceMult=(f=>function(n,cell){const m=f.apply(this,arguments),d=rsFxN(n).def;return d?m*(1+d):m;})(defenceMult);
 /* fortresses and naval dockyards that research makes stronger */
 cityDefMult=(f=>function(T,bi,cell){
@@ -1829,7 +1829,7 @@ nbCity=(f=>function(a,ct,x,yieldOf){
     for(const key of ct.done){const k=F.bx[key];if(!k)continue;const tq=ct.tr&&ct.tr[key],B=tq?bEff(key,tq.t,tq.ln):BUILDINGS[key];if(!B||B.lead&&a.dorm&&a.dorm.includes(key))continue;
       const lm=ct.ug&&ct.ug[key]?CX_LV[ct.ug[key]]:1,om=lm*(ct.mk||1);
       if(B.res&&yieldOf)for(const r in B.res){const [m,fl]=B.res[r];a.add[r]+=(m*yieldOf(r)+fl)*om*k;}
-      if(B.prosper)a.prosper+=B.prosper*lm*k;if(B.army)a.army+=B.army*lm*k;if(B.growth)a.growth+=B.growth*lm*k;if(B.xp)a.xp=(a.xp||0)+B.xp*k;}
+      if(B.prosper){if(B.w)a.xp=(a.xp||0)+B.prosper*k;else a.prosper+=B.prosper*lm*k;}if(B.army)a.army+=B.army*lm*k;if(B.growth)a.growth+=B.growth*lm*k;if(B.xp)a.xp=(a.xp||0)+B.xp*k;}
     if(F.bx.recycle&&ct.done.includes('recycle')){const u=ct.done.filter(k=>k==='factory'||k==='power').length*0.5*F.bx.recycle;if(u>0)a.up.oil=Math.max(0,a.up.oil-u);}
   }catch(e){}
 })(nbCity);

@@ -279,7 +279,7 @@ function flEcon(v){
   if(!v||!Array.isArray(v.eff))return;if(!v.flRaw||(v.eff!==v.flMade&&v.eff!==v.flRaw)){v.flRaw=v.eff;v.flK=null;}
   const t=flNow(),k=Math.floor(t/60000)+'|'+(flOff0?0:1);if(v.flK===k&&v.flN===S.nation&&v.flW===S.world)return;
   v.eff=v.flRaw.map((e,i)=>{const x=v.T.list[i];if(!x||x.npc||flOff0)return e;const b=flFx(x.id,x.n,t);if(!b.army&&!b.growth&&!b.prosper)return e;
-    return Object.assign({},e,{army:e.army*(1+(b.army||0)),prosper:e.prosper*(1+(b.prosper||0)),growth:clamp(e.growth*(1+(b.growth||0)),0.5,1.6)});});
+    return Object.assign({},e,{army:e.army*(1+(b.army||0)),prosper:e.prosper*(1+(b.prosper||0)),growth:clamp(e.growth*(1+(b.growth||0)),0.5,e.gt||1.6)});});
   v.flMade=v.eff;v.flK=k;v.flN=S.nation;v.flW=S.world;
 }
 /* happiness, tourism, culture and science as the derived figures see them */

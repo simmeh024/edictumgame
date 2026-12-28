@@ -618,7 +618,7 @@
 "Age":"Edad",
 "Agree":"A favor",
 "Airport":"Aeropuerto",
-"Airport, another city, 3 bonus land credits, and 2 population land credits":"Aeropuerto, otra ciudad, 3 créditos de tierra extra y 2 créditos de tierra de población",
+"Another city, 3 bonus land credits, and 2 population land credits":"Otra ciudad, 3 créditos de tierra extra y 2 créditos de tierra de población",
 "All":"Todo",
 "All achievements":"Todos los logros",
 "All optional. Your choices show on your nation page, and some edicts mention your national sport, dish and language.":"Todo es opcional. Tus elecciones aparecen en la página de tu nación, y algunos edictos mencionan tu deporte, plato e idioma nacionales.",

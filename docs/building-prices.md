@@ -72,3 +72,7 @@ food and the Vertical Farms' oil were typed as 25 and are 24, and the Grand Port
 
 An upgrade or retool that has started keeps what was paid for it. If it is stopped, the refund is at most the new list
 price, which only matters where a price went down, such as the goods of some Farm Estates steps.
+
+## 28 December 2026: the Airport
+
+100 iron, 60 oil and 80 goods instead of 50, 30 and 30, and its steps by the rule. Why: `docs/building-limits.md`.

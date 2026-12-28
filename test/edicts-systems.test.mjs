@@ -134,9 +134,9 @@ test('the building laws change only their own building, and only for a player',(
   const c=load(),all=holder({districtHeating:true,kelpLines:true,nightFlightBan:true,railFreight:true});
   let a=agg();c.nbCity(a,{done:['power','harbour','airport','rail','market']},all,()=>0);
   assert.equal(a.base,1,'the later buildings still run first');
-  assert.deepEqual([a.add.food,a.add.goods],[2,0],'heat and kelp add food; the night ban and the railway cancel out');
+  assert.deepEqual([a.add.food,a.add.goods],[2,-4],'heat and kelp add food; the night ban takes five goods and the railway gives one');
   a=agg();c.nbCity(a,{done:['rail']},all,()=>0);assert.equal(a.add.goods,1,'freight by rail adds a good a day');
-  a=agg();c.nbCity(a,{done:['airport']},all,()=>0);assert.equal(a.add.goods,-1,'the night flight ban takes one away');
+  a=agg();c.nbCity(a,{done:['airport']},all,()=>0);assert.equal(a.add.goods,-5,'the night flight ban takes half of the ten');
   a=agg();c.nbCity(a,{done:['market','farm']},all,()=>0);assert.deepEqual([a.add.food,a.add.goods],[0,0],'no building, no change');
   a=agg();c.nbCity(a,{done:['power','harbour']},{id:'npc',npc:true,n:{policies:{districtHeating:true,kelpLines:true}}},()=>0);
   assert.equal(a.add.food,0,'a computer-run holder has no laws here');
