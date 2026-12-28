@@ -15,7 +15,7 @@ const cut = (a, b) => { const i = game.indexOf(a); assert.ok(i >= 0, a); const j
 function page({ role = '', gl, m = {} } = {}) {
   const asked = [], calls = [], on = {}, controls = [], timers = [];
   const mod = { ok: true, bad: '', start: any => calls.push('start ' + any), ready: () => mod.ok, why: () => mod.bad, draw: (...a) => { calls.push('draw'); if (mod.throws) throw new Error('boom'); return mod.can !== false; }, hide: () => calls.push('hide'), ...m };
-  const c = vm.createContext({ LZ: { mods: { mapgl: mod }, bad: {} }, LZ_API: {}, MAPOPT_MEM: gl === undefined ? {} : { gl }, mapOpt: (k, d) => (k in c.MAPOPT_MEM ? c.MAPOPT_MEM[k] : d), setMapOpt: (k, v) => { c.MAPOPT_MEM[k] = v; }, lzMod: n => { asked.push(n); return c.LZ.mods[n] || null; },
+  const c = vm.createContext({ LZ: { mods: { mapgl: mod }, bad: {}, ld: {} }, LZ_API: {}, MAPOPT_MEM: gl === undefined ? {} : { gl }, mapOpt: (k, d) => (k in c.MAPOPT_MEM ? c.MAPOPT_MEM[k] : d), setMapOpt: (k, v) => { c.MAPOPT_MEM[k] = v; }, lzMod: n => { asked.push(n); return c.LZ.mods[n] || null; },
     mapPlateOk: cv => !cv.tilted, portalRole: () => role, MAP_CONTROLS: controls, mfxTilt: false, esc: x => x, viewOf: () => ({}), mapScale: () => 1, setTimeout: f => timers.push(f), window: {}, document: { addEventListener: (t, f) => { on[t] = f; }, querySelectorAll: () => [] } });
   vm.runInContext(part + '\nthis.X={mglPick,mglOn,mglLand,mglMove,mglCover,mglState,MGL_KEEP,MGL_ERR};', c);
   return { ...c.X, c, mod, asked, calls, on, timers, html: () => controls.map(f => f()).join(''), cv: { dataset: { map: 'main' }, _mmcol: {} } };
@@ -39,6 +39,13 @@ test('the 2D map draws whenever the land cannot be: other maps, a tilted one, no
   P.mod.bad = 'none'; assert.equal(draw(), false); assert.equal(P.mglState(), 'not possible in this browser'); P.mod.bad = ''; P.mod.ok = true;
   P.mod.throws = true; for (let k = 0; k < 3; k++) { assert.equal(P.mglPick(), 1); assert.equal(draw(), false); } assert.equal(P.mglPick(), 0, 'three errors: off until the page is loaded again');
   assert.equal(page({ gl: 2 }).mglPick(), 2);
+});
+
+test('the file starts the drawing as it comes in, without waiting for the map to be drawn again', async () => {
+  const P = page({ gl: 1 }), LZ = P.c.LZ; P.mod.ok = false; delete LZ.mods.mapgl; let come; LZ.ld.mapgl = new Promise(f => { come = f; });
+  assert.equal(P.mglLand(P.cv, {}, {}, 1, {}, 0.5), false); assert.equal(P.mglLand(P.cv, {}, {}, 1, {}, 0.5), false); assert.deepEqual(P.calls, []); assert.equal(P.mglState(), 'getting ready');
+  LZ.mods.mapgl = P.mod; delete LZ.ld.mapgl; come(P.mod); await null; await null; assert.deepEqual(P.calls, ['start false'], 'once');
+  const Q = page({ gl: 1 }); delete Q.c.LZ.mods.mapgl; let no; Q.c.LZ.ld.mapgl = new Promise((f, g) => { no = g; }); Q.mglLand(Q.cv, {}, {}, 1, {}, 0.5); delete Q.c.LZ.ld.mapgl; Q.c.LZ.bad.mapgl = 'failed'; no(new Error('failed')); await null; await null; assert.equal(Q.mglState(), 'could not be loaded');
 });
 
 test('a swipe goes on past the plate’s margin until too little of the view has its names', () => {

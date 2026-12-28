@@ -66,7 +66,7 @@ const on = async () => { await set(2); return until(async () => { const s = awai
 await sleep(4000); // the sea and the relief are worked out in slices after the map is first opened
 const Z = [1, 5, 14], flat = []; for (const z of Z) { await see(z); await sleep(300); flat.push(await look()); }
 check('put on, it draws', await on(), await is()); check('its file is fetched once', asked.length === 1, asked);
-for (let k = 0; k < Z.length; k++) { await see(Z[k]); await sleep(300); const d = diff(flat[k], await look()); check(`the land has the 2D map's colours at ${Z[k]} times`, d.mean < 3 && d.worst < 24, d); }
+for (let k = 0; k < Z.length; k++) { await see(Z[k]); await sleep(300); const d = diff(flat[k], await look()), s = await is(); check(`the land has the 2D map's colours at ${Z[k]} times`, s.gl && s.drawn && d.mean < 3 && d.worst < 24, [d, s]); }
 check('the switch shows for whoever has it on', (await is()).sw);
 
 /* 3. a swipe: the land follows in every frame, without the map being drawn in full */
@@ -74,14 +74,16 @@ check('the switch shows for whoever has it on', (await is()).sw);
   await see(6); await sleep(500);
   /* somewhere on the map that nothing lies over */
   const at = await page.evaluate(() => { const cv = document.querySelector('canvas.map-cv[data-map="main"]'); cv.scrollIntoView({ block: 'center' }); const b = cv.getBoundingClientRect(); for (let y = b.top + b.height * 0.75; y > b.top + 40; y -= 20) if ([0.75, 0.6, 0.45, 0.35].every(f => document.elementFromPoint(b.left + b.width * f, y) === cv)) return { x: b.left + b.width * 0.75, y }; return null; });
-  const now = () => page.evaluate(() => { const cv = document.querySelector('canvas.map-cv[data-map="main"]'), m = window.EDICTUM_PROBE.mgl(), pl = cv.parentElement.querySelector(':scope>canvas.map-pl'); return { draws: m.mod.info().draws, at: cv._at, cx: m.viewOf('main', cv).cx, shown: !!pl && pl.style.display !== 'none' }; });
-  /* a map still for 150 ms is drawn in full, and the machines this runs on may stop that long: three tries */
-  let r; for (let k = 0; k < 3; k++) {
-    await see(6); await sleep(700); await page.mouse.move(at.x, at.y); await page.mouse.down(); await page.mouse.move(at.x - 12, at.y, { steps: 2 }); const a = await now();
-    await page.mouse.move(at.x - 260, at.y, { steps: 16 }); const b = await now(); await page.mouse.up(); await sleep(400);
-    r = { frames: b.draws - a.draws, full: b.at !== a.at, shown: b.shown, moved: a.cx !== b.cx }; if (r.moved && r.frames >= 3 && r.shown && !r.full) break;
-  }
-  check('a swipe draws the land in its frames under a plate of the names, and no full picture', r.moved && r.frames >= 3 && r.shown && !r.full, r);
+  await sleep(700);
+  const r = await page.evaluate(async at => { const cv = document.querySelector('canvas.map-cv[data-map="main"]'), m = window.EDICTUM_PROBE.mgl(), frame = () => new Promise(f => requestAnimationFrame(f)), x0 = m.viewOf('main', cv).cx;
+    const ev = (t, x) => cv.dispatchEvent(new PointerEvent(t, { pointerId: 77, pointerType: 'mouse', button: 0, buttons: t === 'pointerup' ? 0 : 1, isPrimary: true, clientX: x, clientY: at.y, bubbles: true, cancelable: true }));
+    ev('pointerdown', at.x); for (let k = 1; k <= 3; k++) { ev('pointermove', at.x - 6 * k); await frame(); }
+    const n0 = m.mod.info().draws, a0 = cv._at; let gap = 0, t = performance.now();
+    for (let k = 1; k <= 16; k++) { ev('pointermove', at.x - 18 - 15 * k); await frame(); const u = performance.now(); gap = Math.max(gap, u - t); t = u; }
+    const pl = cv.parentElement.querySelector(':scope>canvas.map-pl'), out = { frames: m.mod.info().draws - n0, full: cv._at !== a0, gap: Math.round(gap), shown: !!pl && pl.style.display !== 'none', moved: m.viewOf('main', cv).cx !== x0 }; ev('pointerup', at.x - 258); return out; }, at);
+  /* a map still for 150 ms is drawn in full: on a machine that stops that long between two moves, rightly so */
+  check('a swipe draws the land in its frames, under a plate of the names', r.moved && r.frames >= 5 && (r.shown || r.gap > 120), r);
+  check('and no full picture on the way', !r.full || r.gap > 120, r);
   await sleep(1200); const s = await is(); check('let go: the full picture, over the land', s.gl && s.drawn, s);
 }
 

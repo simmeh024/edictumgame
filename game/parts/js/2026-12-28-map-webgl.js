@@ -7,8 +7,14 @@
    The switch is kept on the device (mapOpt 'gl': 1, or 2 to use it without a graphics chip as well, for the tests) and is
    off for everyone. Only an admin sees it, or someone who has it on, so that it can always be put off. */
 function mglPick(){const v=mapOpt('gl',0);return v===2?2:v?1:0;}
-/* the drawing, once its file is in; asking for it starts the download, and then the program */
-function mglMod(){const m=mglPick()?lzMod('mapgl'):null;if(m&&!m.ready()&&!m.why())m.start(mglPick()===2);return m;}
+/* the drawing, once its file is in; asking for it starts the download, and then the program. The file starts it as it
+   comes in: a map at rest is not drawn again by itself, and would wait for the turn of the minute */
+let mglLd=null;
+function mglMod(){
+  const m=mglPick()?lzMod('mapgl'):null,p=LZ.ld.mapgl;if(m&&!m.ready()&&!m.why())m.start(mglPick()===2);
+  if(!m&&p&&p!==mglLd){mglLd=p;p.then(()=>{mglMod();},()=>{});}
+  return m;
+}
 function mglOn(cv){if(cv.dataset.map!=='main'||!mglPick()||!mapPlateOk(cv))return false;const m=mglMod();return !!m&&m.ready()&&!m.why();}
 /* the land of this view, drawn under the canvas; false when the canvas must hold it itself */
 function mglLand(cv,T,v,s,col,ta,moving){
