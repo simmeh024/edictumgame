@@ -41,10 +41,11 @@ save to); `functions/civic.js` (the save permit calls `rsSettle`); `functions/al
    Works and studies whose time is up finish by themselves within seconds, whatever page the player is on.
 3. **Research Credits.** From the inauguration: `10 + floor(Science & Technology / 5) + the land + the institution's
    bonus` a day, plus a few from technologies and research buildings (Technical College 1, Data Centre 3, Science Park
-   6), counted while the player is away. The land (since 28 Dec 2026) gives **1 a day for every 50 hexes held**
-   (`RS_RULES.landRc`, `landPer`; the server's `RS_LAND_RC`, `RS_LAND_PER`), up to the 7,000 of `HEX_MAX`, so 140 at
-   most. `rsTerrHexes` counts what the record shows (its core, claims and conquests), or what the map shows if that is
-   less: a claim lost in war stays on record and earns nothing. International
+   6), counted while the player is away. The land (since 28 Dec 2026) gives **1 a day for every 200 hexes held**
+   (`RS_RULES.landRc`, `landPer`; the server's `RS_LAND_RC`, `RS_LAND_PER`), up to the 7,000 of `HEX_MAX`, so 35 at
+   most (it began at 1 for every 50, for a few hours). `rsTerrHexes` counts what the record shows (its core, claims
+   and conquests), or what the map shows if that is less: a claim lost in war stays on record and earns nothing.
+   International
    cooperation adds up to 30%, the nation's own science report up to 15%, research edicts and laws up to 30%. Of all
    that the nation keeps 80% (`RS_RULES.rk`, the server's `RS_RC_K`): the rest goes on the laboratory's running costs,
    shown as its own line under the credits a day (a fifth off everything since 24 Nov 2026). At Science 50 the

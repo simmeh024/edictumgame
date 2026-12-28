@@ -224,7 +224,7 @@ export function rsTechRc(b) { let s = 0; for (const [i, v] of Object.entries(RS_
 /* the land's daily credits (the owner, 28 December 2026): RS_LAND_RC for every RS_LAND_PER hexes, up to RS_LAND_MAX (game:
    RS_RULES.landRc and landPer, HEX_MAX, rsTerrRc). The server counts what the record shows (rsRecordHexes); the game gives
    less where the map shows less, as a claim lost in war stays on record */
-export const RS_LAND_RC = 1, RS_LAND_PER = 50, RS_LAND_MAX = 7000;
+export const RS_LAND_RC = 1, RS_LAND_PER = 200, RS_LAND_MAX = 7000;
 export const rsLandRc = hexes => RS_LAND_RC * Math.floor(Math.max(0, Math.min(RS_LAND_MAX, num(hexes))) / RS_LAND_PER);
 /* the base daily credits: 10, a point for every 5 of Science & Technology (0 to 100), the institution and the
    technologies; the most a record may earn adds its land's, the research buildings' RS_BLD_RC_MAX, and international cooperation
