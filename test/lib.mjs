@@ -41,6 +41,22 @@ export async function until(fn, ms = 8000, step = 150) {
   while (Date.now() < end) { try { v = await fn(); if (v) return v; } catch (e) { /* try again */ } await sleep(step); }
   return v;
 }
+// Checks that the turn of the day would upset wait until it is over: when the next midnight is less than `before` ms
+// away, or the last one less than `after` ms ago, this sleeps until `after` ms past it. Midnight is the page's own (a
+// page given: its time zone, as the game draws its days) or UTC (null). CI runs often cross 00:00 UTC (16 Dec 2026, PR
+// #1171). E2E_MIDNIGHT_IN=<ms> puts the next midnight that far ahead at each call, to try the wait.
+export async function clearOfMidnight(p, { before = 120000, after = 2000, why = '' } = {}) {
+  const DAY = 86400000, now = Date.now(), at = p
+    ? await p.evaluate(() => { const d = new Date(), now = +d; d.setHours(0, 0, 0, 0); const last = +d; d.setDate(d.getDate() + 1); return { now, last, next: +d }; })
+    : { now, last: now - now % DAY, next: now - now % DAY + DAY };
+  if (process.env.E2E_MIDNIGHT_IN) { at.next = at.now + Number(process.env.E2E_MIDNIGHT_IN); at.last = at.next - DAY; }
+  const turn = at.next - at.now < before ? at.next : at.now - at.last < after ? at.last : 0;
+  if (!turn) return 0;
+  const wait = turn + after - at.now;
+  console.log(`waiting ${Math.round(wait / 1000)} s until ${new Date(turn + after).toISOString()}, past midnight${p ? ' in the page’s time zone' : ' UTC'}${why ? ': ' + why : ''}`);
+  await sleep(wait);
+  return wait;
+}
 
 // The Firestore emulator takes 5 to 7 seconds over its first answer, and longer while a page and the functions start beside
 // it; a page kept waiting for more than 10 reports an error. Most suites wake it with clearEmulators(); for the others the
