@@ -38,7 +38,7 @@ While it holds:
 
 | What | How |
 |---|---|
-| Marches under way | those of the two against each other are called back where they are: attacks on the other's land or divisions, and moves to a hex held on its land. The readiness point and the place in the conquest cap come back whole |
+| Marches under way | those of the two against each other are called back where they are: attacks on the other's land or divisions, and moves to a hex held on its land. The readiness point and the place in the conquest cap come back whole, and a warning given of one goes ([ca-warnings.md](ca-warnings.md)) |
 | New marches | refused (`ca_mar_cease`) against the other side: its land, on the way or at the end, a division of its anywhere, and a hex held on its land. A division may move on its own land, and be called home |
 | Divisions in the field | stand where they are, and defend it against others |
 | Base sieges | the final storm comes as much later as the ceasefire lasts (`sg.pz`, `sg.cp`, `siegeStill`) |
@@ -81,7 +81,8 @@ ceasefire once.
 - **The war box:** a button to offer one, with a form that says what it brings; the other's offer with what it brings and two
   buttons; the time left while it holds, and *End it early…*, with a warning first.
 - A notice on the first page while an offer waits, a push message or a letter, the bell, the region's news and the Dispatch.
-- Why an attack or a march has to wait, before it is tried. A called back division's card says what called it back.
+- Why an attack or a march has to wait, before it is tried: the map's panel of a hex says so, with its button off. A called
+  back division's card says what called it back.
 - A base's siege says that it stands still, and until when.
 
 In the Forbidden Reach a computer nation takes every ceasefire at once. The scenario **Offer me a ceasefire** has one offer

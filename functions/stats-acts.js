@@ -119,11 +119,11 @@ export function actCount(R, from, to) {
 export function actSummary(R, now, history = [], regOf = null) {
   const since = d => now - d * DAY, today = Date.parse(dayKey(now));
   /* actions day by day: the night's record where there is one, else counted now */
-  const rec = new Map(history.filter(h => obj(h?.act)).map(h => [h.d, h.act]));
+  const rec = new Map(history.filter(h => obj(h?.act)).map(h => [h.d, h.act])), est = new Set(history.filter(h => h?.est).map(h => h.d));
   const days = [];
   for (let i = SPAN - 1; i >= 0; i--) {
     const a = today - i * DAY, d = dayKey(a), r = rec.get(d);
-    days.push({ d, rec: !!r, ...(r || actCount(R, a, a + DAY)) });
+    days.push({ d, rec: !!r, ...(est.has(d) ? { est: true } : {}), ...(r || actCount(R, a, a + DAY)) });
   }
   const d1 = actCount(R, since(1), Infinity), d7 = actCount(R, since(7), Infinity), nat7 = {};
   for (const x of R) for (const k of Object.keys(x.a7 || {})) add(nat7, k);

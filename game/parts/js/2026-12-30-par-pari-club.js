@@ -51,7 +51,7 @@ function pcCome(){
   const m=LZ.mods.pcart;if(!m)return;for(const id of PCL_PIN)SHOP_PIN[id]=m.pin(id)||SHOP_PIN[id];
   try{const el=document.createElement('style');el.id='pcl-art';el.textContent=':root{'+Object.keys(PCL_V).flatMap(k=>PCL_V[k].map(v=>`--pc-${v}:url("${pkUrl(k,v)}")`)).join(';')+'}';document.head.appendChild(el);}catch(e){}
   czVer++;try{redrawMaps();}catch(e){}try{spRedraw();}catch(e){}
-  if(PCL.miss&&S.nation&&!document.hidden&&!(S.view==='parpari'&&PRP.tick))try{render();}catch(e){}
+  if(PCL.miss&&S.nation&&!document.hidden&&!(S.view==='parpari'&&PRP.tick))lzDraw();
 }
 pkMod=(f=>function(kind,id){return PK_CLUB.has(kind+':'+id)?pcArt():f(kind,id);})(pkMod);
 /* the gold marks beside a name in Par Pari: cg on a side says which (1 the sword, 2 the laurel, 4 the olive wreath) */
@@ -219,11 +219,13 @@ const pclWins=()=>SHOP_IDS.ppclub.filter(id=>UNLOCKS[id].k==='ppwin').map(id=>({
 function pclFull(n){try{return pt10On||!pt10Uses(n.rpt&&n.rpt.l||{});}catch(e){return true;}}
 /* what putting a piece on, and taking it off again, needs */
 const pclFit=()=>({clone,commit:n=>commit(n),bump:()=>{czVer++;},locked:id=>czLocked(id),arms:n=>czDefaultArms(n,1),field:k=>Object.keys(CZ_KIND).find(f=>CZ_KIND[f]===k),cuOf:n=>cuOf(n),cuClean:c=>cuClean(c),lock:CU_LOCK,hat:id=>PT_SHOP_BY[id],look:l=>ptLookNorm(l)});
+/* what the Club room's page needs of the Season Pass: filled by its own part (2026-12-31-season-pass.js) */
+let pclPass=()=>null;
 LZ_API.ppclub=()=>({S,PRP,SHOP,esc,RUNGS:PCL_RUNGS,season:pclSeason,art:()=>pcArt(1),who:n=>pclWho(n),full:pclFull,rank:r=>pruName(r),
   ranks:()=>pruRanks(S.nation&&S.nation.pprk),open:()=>pclRanks(SHOP.doc&&SHOP.doc.prc),ranksOf:v=>pclRanks(v),now:()=>shopNow(),member:()=>shopMember(),status:f=>shopStatus(f),price:p=>shopPay(p),
   sells:p=>shopSells(p),plan:()=>cr4Plan(),PLAN:CR4_PLAN,cta:(p,l)=>shopCta(p,l),epithet:n=>czTitle(n),seal:()=>clubSealSVG('csl-member'),
   own:pclOwn,tryK:id=>spotTryK(id),tryOn:(id,k)=>spotTry(id,k),show:id=>unlockShow(id),render:()=>render(),toast:x=>toast(x),call:x=>cbCall(x),
-  fit:pclFit()});
+  fit:pclFit(),pass:pclPass()});
 /* a piece Customise cannot try on, on the nation itself: its own arms, passport, coin, banknote or leader */
 function pclOwn(id){
   const n=S.nation,k=UNLOCKS[id].k,v=id.slice(3);

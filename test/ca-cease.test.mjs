@@ -4,7 +4,7 @@
 //   - a ceasefire is offered, countered, taken, refused, taken back and ended early, sealed in both armies' ledgers, an act sent
 //     twice counting once;
 //   - as it begins, the marches of the two against each other are called back whole; no other march is; nothing sets out between
-//     them while it holds, and a battle that fell before it is fought however late the run;
+//     them while it holds, and a battle that fell before it is fought however late the run; a warning of one goes with it;
 //   - sieges stand still, of a base and of today's game, and come back with the notice;
 //   - a peace, however it was made: marches back, sieges lifted, divisions home from the other's land, land that passed kept;
 //   - the gate: nothing in a real region while the part is off, and the referee asks before every attack, siege and landing.
@@ -162,6 +162,19 @@ test('as it begins the two sides’ marches against each other turn back whole; 
   /* seen again when the ceasefire is ended early: nothing more to call back */
   await act(db, 'nB', 'end', T + HOUR); assert.deepEqual((await run(db, T + HOUR)).ev.filter(e => e.k === 'halt').map(e => e.r), [{ w: 'cease', back: 0, home: 0, still: 0 }]);
 });
+test('a warning of an attack that is called back goes with it, and so does the next look at one nobody has seen (#856)', async () => {
+  const wrn = (db, id) => get(db, `caForces/nB/wrn/${id}`), looks = db => dues(db, 'warn').length, out = async () => { const db = await world(), r = await depart(db, OUT, OUTG); assert.equal(looks(db), 1); return { db, r, look: dues(db, 'warn')[0].at }; };
+  const stop = async (db, t) => { await act(db, 'nB', 'offer', t - 5, { n: 2 }); await act(db, 'nA', 'take', t, { t: t - 5 }); return run(db, t); }, gone = (db, r, why) => { assert.deepEqual([mar(db, r.id).st, mar(db, r.id).cb], ['back', why]); assert.deepEqual([wrn(db, r.id), looks(db)], [undefined, 0], why); };
+  /* nobody has seen it yet */
+  let { db, r, look } = await out(); await stop(db, look - 1000); gone(db, r, 'cease');
+  /* seen, and its target warned */
+  ({ db, r, look } = await out()); await run(db, look); assert.equal(wrn(db, r.id).l, 1); assert.ok(look + 1000 < r.end); await stop(db, look + 1000); gone(db, r, 'cease');
+  /* seen in the very run that calls it back */
+  ({ db, r, look } = await out()); assert.deepEqual((await stop(db, look + 1000)).ev.map(e => [e.k, e.ok]), [['warn', true], ['halt', true]]); gone(db, r, 'cease');
+  /* and at a peace */
+  ({ db, r, look } = await out()); await run(db, look); db.store.set(PAIR, { ...war(db), st: 'peace', pc: { t: look + 1000, w: 'terms' } });
+  await db.runTransaction(async tx => R.dueAdd(tx, db, { reg: REG, parts: OFF, now: look + 1000, k: 'halt', at: look + 1000, u: 'nA', d: { p: 'nA~nB', w: 'peace', at: look + 1000 } })); await run(db, look + 1000); gone(db, r, 'peace');
+});
 test('no march sets out against the other side while it holds: its land, a division of its anywhere, or more of them to a hex held there', async () => {
   const db = await world({ aDivs: { d1: division(1, [slot(TANK, 60)]), d2: division(2, [slot(TANK, 30)]) } });
   const r = await depart(db, L.slice(0, 5), 'ooooe'); db.store.set(`caForces/nB/bas/b1`, base(L[12], 5, 'Ardent')); await run(db, r.end); assert.equal(hold(db, L[4]).ps, true); await run(db, r.end + 1);
@@ -176,7 +189,7 @@ test('no march sets out against the other side while it holds: its land, a divis
 });
 test('an attack due before the ceasefire is fought, however late the run; one that still arrives in it stops, its point given back', async () => {
   let db = await world(), r = await depart(db, L.slice(0, 5), 'ooooe'); db.store.set(`caForces/nB/bas/b1`, base(L[12], 5, 'Ardent')); await act(db, 'nA', 'offer', r.end - 50, { n: 2 }); await act(db, 'nB', 'take', r.end + 10, { t: r.end - 50 });
-  let v = await run(db, r.end + 60000); assert.deepEqual(v.ev.map(e => [e.k, e.ok]), [['arrive', true], ['halt', true]]); assert.equal(mar(db, r.id).w, true); assert.equal(hold(db, L[4]).u, 'nA');
+  let v = await run(db, r.end + 60000); assert.deepEqual(v.ev.map(e => [e.k, e.ok]), [['warn', true], ['arrive', true], ['halt', true]]); assert.equal(mar(db, r.id).w, true); assert.equal(hold(db, L[4]).u, 'nA');
   db = await world(); r = await depart(db, L.slice(0, 5), 'ooooe'); await cease(db, NOW + 1000, { go: false }); for (const e of dues(db, 'halt')) db.store.delete('caDue/' + e.id);
   v = await run(db, r.end); assert.deepEqual([mar(db, r.id).st, mar(db, r.id).sc, mar(db, r.id).gv, army(db).div.d1.rd.p], ['stop', 3, 1, 3]);
 });

@@ -26,7 +26,7 @@
              add it, functions/ca-march.js groundAdd). Every march on its way through them has the time left worked out
              again (functions/ca-march-core.js marchAgain), and its arrival moved to the new time. A hex that changed
              hands (d.w) is seen from each march's own side: its own land or another's, and an attack's target's nation
-             (fo) follows it.
+             (fo) follows it. The warnings follow both (#856, functions/ca-warnings.js).
    Kept apart from functions/ca-march.js, which adds the events through the resolver (dueAdd), because the resolver imports
    these handlers: neither module may import the other while it is being read.
 
@@ -64,6 +64,7 @@ import { ceaseOn } from './ca-cease-core.js';
 import { undeclHold } from './ca-undeclared-hold.js';
 import { siegeFort } from './ca-siege-core.js';
 import { basesNow, siegeBases, siegeBegin, siegeLift, siegeTag } from './ca-siege-hold.js';
+import { warnNow, warnOver, warnSet, warnShift } from './ca-warnings.js';
 import { num, warOf } from './war-rules.js';
 
 /* the collection of a nation's marches under caForces/{uid} (functions/ca-forces.js FORCE_KINDS) */
@@ -79,7 +80,7 @@ export const MARCH_DUE_WHY = Object.freeze({ ...MARCH_WHY, ca_mar_gone: 'That ma
 
 const refuse = code => new HttpsError('failed-precondition', MARCH_DUE_WHY[code], { code });
 export const keyOf = (u, x) => 'mar:' + u + '/' + x;
-const marchRefOf = (db, u, x) => forceRef(db, u, MARCH_COL, x);
+export const marchRefOf = (db, u, x) => forceRef(db, u, MARCH_COL, x);
 const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
 /* the fields of nations/{uid} read for a nation's saved record: its region, and the record itself */
 export const NATION_FIELDS = Object.freeze(['reg', 'j', 'z']);
@@ -136,9 +137,36 @@ export function holdNow(ctx, L, to, x) {
   const list = L.hold && L.hold.u === H.u ? L.there : [{ id: H.m }];
   return { H, there: list.map(y => ({ ...(ctx.state.get(keyOf(H.u, y.id)) || y), id: y.id })).filter(y => y.id !== x && y.reg === ctx.reg && marchHolds(y, to)) };
 }
-/* a march put off to the next run: what it meets changed in this one */
+/* a march put off to the next run: what it meets changed in this one. What was seen of it goes with it (#856) */
 function putOff(tx, ev, m, ctx, at, why) {
-  return { next: { due: ctx.add(tx, { k: 'arrive', at, dep: Number(m.at && m.at[0]) || ev.dep, u: ev.u, x: ev.x }) }, out: { to: m.h[m.h.length - 1], k: m.k, later: why } };
+  const to = m.h[m.h.length - 1], W = warnNow(ctx, ev.u, ev.x, ev.d);
+  warnSet(tx, ctx.db, { reg: ctx.reg, parts: ctx.parts, W, x: ev.x, c: to, end: at, f: ev.u, now: ctx.now });
+  return { next: { due: ctx.add(tx, { k: 'arrive', at, dep: Number(m.at && m.at[0]) || ev.dep, u: ev.u, x: ev.x, ...(W.u ? { d: { wn: W } } : {}) }) }, out: { to, k: m.k, later: why } };
+}
+/* whom a march meets at its target (#831): who holds it in the field, that nation's marches there, and whom an attack would be
+   fought with: that nation where a division of its holds the hex, or the land's. Read before a run's writes */
+export async function aimOf(tx, ctx, ev, m) {
+  const to = m.h[m.h.length - 1], hs = await tx.get(holdRef(ctx.db, ctx.reg, to)), hold = hs.exists && typeof hs.get('u') === 'string' ? hs.data() : null;
+  const A = { hold, there: hold ? await marchesTo(tx, ctx, hold.u, to) : [], foe: '' };
+  A.foe = hold && hold.u !== ev.u && holdNow(ctx, A, to, ev.x).there.length ? hold.u : m.k === 'at' && typeof m.fo === 'string' ? m.fo : '';
+  return A;
+}
+/* the same as this run left it, for the march on its way (L.m, or as it is now). mine: a division of its own holds the target;
+   own: an attack that is a move by now, its target its own land or held by its own */
+export function aimNow(ctx, L, ev) {
+  const m = ctx.state.get(keyOf(ev.u, ev.x)) || L.m, { H, there } = m.st === 'go' ? holdNow(ctx, L, m.h[m.h.length - 1], ev.x) : { H: null, there: [] };
+  const mine = there.length > 0 && H.u === ev.u, foeThere = there.length > 0 && H.u !== ev.u;
+  return { m, H, mine, foeThere, foe: foeThere ? H.u : m.fo, own: mine || (!foeThere && (m.fo === ev.u || m.ow === true)) };
+}
+const marchesTo = async (tx, ctx, u, to) => (await tx.get(forcesRef(ctx.db, u).collection(MARCH_COL).where('to', '==', to).limit(DUG_READ_MAX))).docs.map(x => ({ ...x.data(), id: x.id }));
+/* are an attack's two nations at war, as its battle needs it? A war the server has ended is over, whatever the two records still
+   say (#844); nor in a war it began without a casus belli, before its first attack may set out (#843); an enemy on its own land
+   is always fought, as at the march's start. Nor in a ceasefire of the two at that moment (#845), which called the march back.
+   → {a, b: the two documents, mine, them: the two records, war} */
+export async function warAt(tx, ctx, ev, m, foe) {
+  const [a, b] = await tx.getAll(ctx.db.doc('nations/' + ev.u), ctx.db.doc('nations/' + foe), { fieldMask: [...NATION_FIELDS, 'army'] });
+  const W = await warLoad(tx, ctx, ev.u, foe), { mine, them } = peaceLay(W, ev.u, savedOf(a), foe, b.exists && b.get('reg') === ctx.reg ? savedOf(b) : null, ctx.now), w = them ? warOf(mine, ev.u, them, foe, ctx.now) : null;
+  return { a, b, mine, them, war: !!w && !w.surr && !ceaseOn(W, ev.at) && (m.ow === true || !await undeclHold(tx, ctx.db, ev.u, foe, ctx.now, num(them.wars?.[ev.u]?.t))) };
 }
 
 /* the part of a unit a division still owes from its last battle (#830: losses are whole units) */
@@ -217,11 +245,13 @@ export function turnHome(tx, ctx, u, list, to, at, more = {}) {
   return n;
 }
 /* march m of nation u, on its way, is called back at `at`: a ceasefire or a peace (why: 'cease', 'peace'; functions/ca-halt-due.js,
-   #845). It turns round where it is, and its readiness point and its place in the conquest cap come back whole */
-export function callBack(tx, ctx, u, m, at, why) {
+   #845). It turns round where it is, and its readiness point and its place in the conquest cap come back whole. Whoever was warned
+   of it is warned no more, and it is not looked at again (#856); d: what its arrival's due event says */
+export function callBack(tx, ctx, u, m, at, why, d) {
   const pt = Number.isInteger(m.pt) && m.pt > 0 ? m.pt : 0, hm = at + marchHome(m, at), due = ctx.add(tx, { k: 'arrive', at: hm, dep: at, u, x: m.id });
   const up = { st: 'back', bk: at, hm, due, cs: false, hd: false, gv: pt, cb: why };
   if (m.due) ctx.drop(tx, ctx.db, m.due);
+  if (m.k === 'at') warnOver(tx, ctx.db, warnNow(ctx, u, m.id, d), m.id, ctx.drop, ctx.run);
   tx.update(marchRefOf(ctx.db, u, m.id), { ...up, t: ctx.now });
   ctx.state.set(keyOf(u, m.id), { ...m, ...up });
   if (pt) armyChange(tx, ctx, u, m.div, giveBack(pt));
@@ -240,8 +270,8 @@ function fightAt(tx, ev, m, L, ctx, foe, H) {
     at: ev.at, rest: regionMs(ctx.reg, DEF_REST), mcfg: C.march });
   /* the attacker's supply (#831): beyond its range from its base, once */
   const AD = A && plain(A.divs) ? A.divs[m.div] : null, out = !marchSupply(F.base, to, AD ? AD.units : [], cols, C.march).ok;
-  /* nobody saw it coming (#843): its first battle has the surprise */
-  const su = surprised(m, { cands, there: moves.some(x => marchAt(x) === to), at: ev.at }, C);
+  /* nobody saw it coming (#843): its first battle has the surprise. The nation it is fought with saw it, or nobody did (#856) */
+  const W = warnNow(ctx, ev.u, ev.x, ev.d), sn = W.u === foe ? W.sn : undefined, su = surprised(sn ? { ...m, sn } : m, { cands, there: moves.some(x => marchAt(x) === to), at: ev.at }, C);
   /* the base its enemy has on the hex, as this run left it, adds its own defence (#832) */
   const BS = basesNow(ctx, foe), fort = F.bases.map(b => (BS && BS.bases.has(b.id) ? { ...BS.bases.get(b.id), id: b.id } : BS ? null : b)).find(b => b && b.c === to) || null;
   const r = fightOut({ A, D, div: m.div, cands, out, surprise: su, guard: guardUnits(F.na, C.guard, C.str), where, sea: m.sea === true, mountainTroops: F.mt, C, fort: fort ? siegeFort(C.vals, fort.lv) : 0,
@@ -257,7 +287,7 @@ function fightAt(tx, ev, m, L, ctx, foe, H) {
     if (land !== ev.u && land !== foe) lo = land;
     ls = land === ev.u ? 'own' : land !== foe ? (siege ? 'base' : 'field') : fort ? 'base' : landStays({ mine: F.mine, them: F.them, uid: ev.u, foe, to, cols, now: ctx.now });
   }
-  const { id, cost } = fightKeep(tx, ctx, { u: ev.u, foe, div: m.div, x: ev.x, to, at: ev.at, r, C, conf: F.conf, FA, FD, hb: F.hb, bases: F.bases, mt: F.mt, sea: m.sea, out, su, nd: cands.length, where, ls, mine: F.mine, them: F.them, bs: fort && fort.nm ? fort.nm : '' });
+  const { id, cost } = fightKeep(tx, ctx, { u: ev.u, foe, div: m.div, x: ev.x, to, at: ev.at, r, C, conf: F.conf, FA, FD, hb: F.hb, bases: F.bases, mt: F.mt, sea: m.sea, out, su, nd: cands.length, where, ls, mine: F.mine, them: F.them, bs: fort && fort.nm ? fort.nm : '', more: sn ? { sn } : {} });
   if (r.win) {
     /* a siege the loser had there is over (#832): the winner drove it off the hex. Then every division of the loser on the hex
        turns home, the way it came */
@@ -294,25 +324,18 @@ export const MARCH_ARRIVE_DUE = Object.freeze({
     await armyLoad(tx, ctx, ev.u);
     if (!m || m.st !== 'go' || !Array.isArray(m.h) || m.h.length < 2) return { m };
     /* who holds the target in the field (#831), and its divisions there */
-    const to = m.h[m.h.length - 1], hs = await tx.get(holdRef(ctx.db, ctx.reg, to)), hold = hs.exists && typeof hs.get('u') === 'string' ? hs.data() : null;
-    const marchesTo = async u => (await tx.get(forcesRef(ctx.db, u).collection(MARCH_COL).where('to', '==', to).limit(DUG_READ_MAX))).docs.map(x => ({ ...x.data(), id: x.id }));
-    const there = hold ? await marchesTo(hold.u) : [], L = { m, hold, there, foe: '', war: null, fight: null };
-    L.foe = hold && hold.u !== ev.u && holdNow(ctx, L, to, ev.x).there.length ? hold.u : m.k === 'at' && typeof m.fo === 'string' ? m.fo : '';
+    const to = m.h[m.h.length - 1], L = { m, ...(await aimOf(tx, ctx, ev, m)), war: null, fight: null }, { hold, there } = L;
     /* an attack's two nations, for the war between them; at war, what its battle reads */
     if (m.k === 'at' && L.foe && L.foe !== ev.u) {
-      const foe = L.foe, [a, b] = await tx.getAll(ctx.db.doc('nations/' + ev.u), ctx.db.doc('nations/' + foe), { fieldMask: [...NATION_FIELDS, 'army'] });
-      /* a war the server has ended is over, whatever the two records still say (#844) */
-      const W = await warLoad(tx, ctx, ev.u, foe), { mine, them } = peaceLay(W, ev.u, savedOf(a), foe, b.exists && b.get('reg') === ctx.reg ? savedOf(b) : null, ctx.now), w = them ? warOf(mine, ev.u, them, foe, ctx.now) : null;
-      /* nor in a war it began without a casus belli, before its first attack may set out (#843); an enemy on its own land is
-         always fought, as at the march's start. Nor when it arrives in a ceasefire of the two (#845), which called it back */
-      L.war = !!w && !w.surr && !ceaseOn(W, ev.at) && (m.ow === true || !await undeclHold(tx, ctx.db, ev.u, foe, ctx.now, num(them.wars?.[ev.u]?.t)));
+      const foe = L.foe, { a, b, mine, them, war } = await warAt(tx, ctx, ev, m, foe);
+      L.war = war;
       if (L.war) {
         const conf = ctx.conf || await caCfgLoad(ctx.now);
         await forcesFor(tx, ctx, [ev.u, foe]);
         await casusLoad(tx, ctx, ev.u, foe);
         /* the attacker's base is its division's now: another one than it set out from when that fell (#832), or none */
         const A = ctx.state.get(armyKey(ev.u)), AD = A && plain(A.div) && plain(A.div[m.div]) ? A.div[m.div] : null, hb = AD && typeof AD.b === 'string' ? AD.b : m.b;
-        const [moves, bq, ownB, key] = await Promise.all([hold && foe === hold.u ? there : marchesTo(foe), tx.get(forcesRef(ctx.db, foe).collection(BASE_COL)),
+        const [moves, bq, ownB, key] = await Promise.all([hold && foe === hold.u ? there : marchesTo(tx, ctx, foe, to), tx.get(forcesRef(ctx.db, foe).collection(BASE_COL)),
           hb ? tx.get(forceRef(ctx.db, ev.u, BASE_COL, hb)) : null, ctx.key || refereeKey(ctx.db)]);
         const own = ownB || { exists: false }, onHex = bq.docs.find(x => x.get('reg') === ctx.reg && x.get('c') === to);
         /* a base on the hex, and one besieged there: its nation's bases as the whole run shares them (#832) */
@@ -334,12 +357,15 @@ export const MARCH_ARRIVE_DUE = Object.freeze({
   },
   run(tx, ev, L, ctx) {
     const k = keyOf(ev.u, ev.x), m = ctx.state.get(k) || L.m;
-    if (!m || m.due !== ev.id || (m.st !== 'go' && m.st !== 'back')) throw refuse('ca_mar_gone');
+    if (!m || m.due !== ev.id || (m.st !== 'go' && m.st !== 'back')) {
+      /* a march gone with its nation: nobody is warned of it any more */
+      if (!m) warnOver(tx, ctx.db, warnNow(ctx, ev.u, ev.x, ev.d), ev.x, ctx.drop, ctx.run);
+      throw refuse('ca_mar_gone');
+    }
     const to = m.h[m.h.length - 1], pt = Number.isInteger(m.pt) && m.pt > 0 ? m.pt : 0;
     let next, out;
     /* whose division stands on the hex now (#831), and with whom an attack is fought: that nation, or the land's */
-    const { H, there } = m.st === 'go' ? holdNow(ctx, L, to, ev.x) : { H: null, there: [] }, mine = there.length > 0 && H.u === ev.u, foeThere = there.length > 0 && H.u !== ev.u;
-    const foe = foeThere ? H.u : m.fo, joins = mine ? { hd: true, ...(H.sg ? { sg: siegeTag(H.sg) } : {}) } : {};
+    const { H, mine, foeThere, foe, own } = aimNow(ctx, L, ev), joins = mine ? { hd: true, ...(H.sg ? { sg: siegeTag(H.sg) } : {}) } : {};
     const stop = () => {
       const sc = marchStopAt(m);
       next = { st: 'stop', ar: ev.at, sc, cs: false, ...(pt ? { gv: pt } : {}) };
@@ -358,7 +384,7 @@ export const MARCH_ARRIVE_DUE = Object.freeze({
         next = { st: 'in', ar: ev.at, ...joins };
         out = { to, k: 'mv' };
       }
-    } else if (mine || (!foeThere && (m.fo === ev.u || m.ow === true))) {
+    } else if (own) {
       /* its target is the nation's own now, or a division of its own holds it: a move */
       next = { st: 'in', ar: ev.at, k: 'mv', cs: false, ...joins, ...(pt ? { gv: pt } : {}) };
       if (pt) armyChange(tx, ctx, ev.u, m.div, giveBack(pt));
@@ -376,6 +402,8 @@ export const MARCH_ARRIVE_DUE = Object.freeze({
       next = { st: 'in', ar: ev.at };
       out = { to, k: 'at' };
     }
+    /* it is there, whatever came of it: the warning of it has done its work (#856) */
+    if (m.st === 'go' && !out.later) warnOver(tx, ctx.db, warnNow(ctx, ev.u, ev.x, ev.d), ev.x, ctx.drop, ctx.run);
     tx.update(marchRefOf(ctx.db, ev.u, ev.x), { ...next, t: ctx.now });
     ctx.state.set(k, { ...m, ...next });
     return out;
@@ -405,10 +433,13 @@ export const MARCH_GROUND_DUE = Object.freeze({
       const own = marchOwned(m, e.u, L.W), fo = m.k === 'at' && own.fo !== undefined && own.fo !== m.fo ? own.fo : undefined;
       const R = marchAgain(m, ev.at, { ...L.G, ...own.change }, ms => regionMs(ctx.reg, ms));
       if (!R && fo === undefined) continue;
-      const rt = R ? (Number(m.rt) || 0) + 1 : m.rt, up = { ...(R ? { g: R.g, at: R.at, end: R.end, rt } : {}), ...(fo !== undefined ? { fo } : {}) };
+      const rt = R ? (Number(m.rt) || 0) + 1 : m.rt, up = { ...(R ? { g: R.g, at: R.at, end: R.end, rt } : {}), ...(fo !== undefined ? { fo } : {}) }, m2 = { ...m, ...up };
+      /* whoever is warned of it hears the new time, and it is looked at again when its target, or the hex it steps from, changed
+         hands (#856) */
+      const wn = m.k === 'at' ? warnShift(tx, ctx, { u: e.u, x: e.x, d: e.d, m: m2, look: fo !== undefined || (!!R && R.g[R.g.length - 2] !== m.g[m.g.length - 2]) }) : null;
       tx.update(marchRefOf(ctx.db, e.u, e.x), { ...up, t: ctx.now });
-      if (R) tx.update(ctx.db.doc(DUE + '/' + e.id), { at: Math.max(R.end, ctx.now) });
-      ctx.state.set(k, { ...m, ...up });
+      if (R || wn) tx.update(ctx.db.doc(DUE + '/' + e.id), { ...(R ? { at: Math.max(R.end, ctx.now) } : {}), ...(wn ? { d: { ...(plain(e.d) ? e.d : {}), wn } } : {}) });
+      ctx.state.set(k, m2);
       n++;
     }
     return { n };

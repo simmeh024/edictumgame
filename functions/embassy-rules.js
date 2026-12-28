@@ -27,8 +27,9 @@ export function emLeast(i, span = ms => ms) {
 }
 /* n: the record this save asks for (changed in place); before: the saved one ({} for a new nation); now: the server's
    time; isNpc(id); trust: a nation carried over from an earlier record, taken as it is; savedAt: when the saved one was
-   written, by the server's clock. Stamps are real time everywhere, the Reach too. → the hosts whose mission was cut */
-export function emSettle(n, before, now, isNpc, span = ms => ms, trust = false, savedAt = 0) {
+   written, by the server's clock; soon: {id, ms}, the one mission whose works its nation may end so much sooner
+   (functions/server-steps.js soonOf). Stamps are real time everywhere, the Reach too. → the hosts whose mission was cut */
+export function emSettle(n, before, now, isNpc, span = ms => ms, trust = false, savedAt = 0, soon = null) {
   const cut = [];
   if (!isObj(n) || !isObj(n.ems)) return cut;
   const was = isObj(before) && isObj(before.ems) && before.founded === n.founded ? before.ems : {};
@@ -44,7 +45,7 @@ export function emSettle(n, before, now, isNpc, span = ms => ms, trust = false, 
     const began = Math.min(now, when((o || (trust ? m : {})).us) || now, o && when(savedAt) || now);
     m.v = o && when(o.v) ? Math.min(o.v, now) : began - emLeast(had, span);
     let i = claims;
-    while (i > had && emLeast(i, span) > now - m.v + EM_SLACK) i--;
+    while (i > had && emLeast(i, span) > now - m.v + EM_SLACK + (soon && soon.id === id ? span(soon.ms) : 0)) i--;
     if (i === claims) continue;
     m.l = OFF.findLastIndex(x => x <= i);
     m.s = i - OFF[m.l];

@@ -66,6 +66,13 @@ test('the ceasefire that holds: ended early after a warning, with notice; both s
 });
 test('nothing is attacked while one holds, by this nation or a computer nation; a war of others is another', () => {
   let P = world(), X = P.XC; P.war(); assert.equal(X.wrAttackWhy(P.foe), ''); P.war({ cf: cf() }); assert.equal(X.wrAttackWhy(P.foe), 'A ceasefire holds between the two of you until T+300. Nobody may attack in that war before it is over.'); assert.equal(X.ccfHold('foe'), NOW + 5 * HOUR); P.clock.t = NOW + 5 * HOUR; assert.equal(X.wrAttackWhy(P.foe), '');
+  /* the map's panel of a hex of theirs says so before it is tried: its button is off, for an attack as for a city's siege */
+  const panel = act => `<dl class="mp-dl"><div></div></dl><button class="btn danger solid" data-act="${act}">Go</button><button class="btn ghost" data-act="map-untarget">Cancel</button>`, T = { owner: [1], list: [{ id: 'me' }, P.foe] };
+  for (const act of ['attack', 'csg-start']) {
+    P = world(); X = P.XC; P.box.PANEL = panel(act); P.war(); assert.equal(X.targetPanel(T, 0), panel(act), 'the war goes on: as ever');
+    P.war({ cf: cf() }); const h = X.targetPanel(T, 0); assert.match(h, new RegExp(`data-act="${act}" disabled>Go<`)); assert.match(h, /<\/dl><p class="mp-note ccf-tp">A ceasefire holds between the two of you until T\+300\. /); assert.match(h, /data-act="map-untarget">Cancel/);
+    P.box.PANEL = h; assert.equal((X.targetPanel(T, 0).match(/ disabled/g) || []).length, 1, 'off already: once');
+  }
   /* an ally's war that has brought this nation in: that war's ceasefire counts */
   P = world(); X = P.XC; P.box.warWith = () => ({ war: true, direct: false, attacker: 'foe', defending: 'pal' }); P.box.CWR.live.set('foe~pal', { p: 'foe~pal', reg: 'forbidden', a: 'foe', an: 'Brask', d: 'pal', dn: 'Pal', st: 'war', x: NOW + DAY, cf: cf() }); assert.match(X.wrAttackWhy(P.foe), /^A ceasefire holds between Brask & Co and Pal until/);
   /* a computer nation: at no moment of any of its ceasefires, as the strikes are worked out later */

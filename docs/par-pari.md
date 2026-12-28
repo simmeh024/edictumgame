@@ -1047,8 +1047,10 @@ extra matches.
    whether the nation was a member as it ended.
 4. Paid, gifted, Founder's and admin-given memberships count. The three free days, and the weeks of the Club that are a
    prize or a gift to everyone (`shopPrize` `d7`: Certamen, the 1,000-nation gift), show the rewards and open none.
-5. A refund treats them as it treats the Club's monthly pieces: what was opened is kept.
+5. A refund treats them as it treats the Club's monthly pieces: what was opened is kept. (A Season Pass's is not: rule 7.)
 6. A player can leave the Club out of the rank-up's pop-up with a small link, and bring it back from the Club's room.
+7. From Season I a **Season Pass** (€2.49, docs/shop.md › The Season Pass) opens one season's rewards as a membership does, without
+   the Club. A refund of it takes back what it opened.
 
 **The rewards** (`PP_CLUB_RUNGS`, seventy-two with three card marks; the last rank gives four)
 

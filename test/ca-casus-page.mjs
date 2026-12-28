@@ -48,7 +48,7 @@ export function page({ on = true, lever = true, npc = false, vsOut = { why: '' }
     TRUCE_MS: 72 * 3600000, SURR_TRUCE: 14 * DAY, WAR_GOALS: { b: {}, c: {}, r: {} }, docOf: i => (i === 'me' ? S.nation : i === id ? foe.n : null), wakeFence: () => 0, wrFellOf: () => null, peaceWaitMs: () => DAY, npcPeaceWait: () => 9 * DAY, clone: J, flagSVG: (f, t) => `<svg aria-label="${t}"></svg>`, ST_LOG: {},
     logLine: l => 'log ' + l.k, applyEffects: (n, e) => { n.joy = (n.joy || 0) + e.happy; }, commit: n => { S.nation = n; P.saved.push(J(n)); },
     /* what a ceasefire keeps from happening (2026-12-27-ca-cease.js), and the first page's notices of war */
-    wrAttackWhy: () => '', npcCounter: () => ({ cell: 5 }), warNotice: () => '<i>none</i>',
+    wrAttackWhy: () => '', PANEL: '', targetPanel: () => box.PANEL, npcCounter: () => ({ cell: 5 }), warNotice: () => '<i>none</i>',
     /* the land deals' own (0850-land-deals.js): the stock, and what is set aside of it under a deal's id */
     MAP_NUM: 7, stockNow: () => ({ ...(P.stock || stock) }), ldEscOf: () => P.set0 || [], ldTotal: r => Object.values(r || {}).reduce((s, v) => s + v, 0), ldPayWords: r => Object.entries(r).map(([k, v]) => v + ' ' + k).join(', '), ldNetPay: r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v - Math.floor(v / 10)])),
     ldSetAside: async (i, r) => { P.set.push([i, J(r)]); if (P.grow) { P.stock = { ...(P.stock || stock) }; for (const k in P.grow) P.stock[k] = (P.stock[k] || 0) + P.grow[k]; P.grow = null; } return aside; }, ldGiveBack: l => { P.back.push(...l); }, ldStep: () => { P.steps++; },

@@ -160,6 +160,17 @@ try {
   check('no border moves here either, and the page says so', await borders() === b1 && /has moved\. Its borders stay as they were\./.test(await txt('#prv-msg') || ''), await txt('#prv-msg'));
   check('the Land tab explains the old seat the borders are drawn from, and offers to remove it', /Old seats/i.test(land) && new RegExp(`When the seat of ${a0.nm} moved, ${a0.nm} kept the place it left, so no border moved`).test(land) && await page.locator('#prv-old').count() === 1, land.slice(0, 400));
   await page.screenshot({ path: path.join(OUT, 'province-links-old-seat.png'), fullPage: false });
+  /* removing it says first who gains and who loses land, and then does just that (VIT-2PIWS) */
+  const nms = await page.evaluate(() => Object.fromEntries(window.__game.S.nation.prov.l.map(q => [q.id, q.nm])));
+  await page.click('#prv-old'); await sleep(400); const plan = await txt('#prv-ask') || '', b2 = await borders();
+  check('Remove the old seat asks first', plan.startsWith(`Remove the old seat of ${a0.nm}?`) && b2 === b1 && await page.evaluate(() => document.activeElement.id) === 'prv-ask-go', plan);
+  const seen = () => page.evaluate(() => { const s = document.getElementById('prv-side').getBoundingClientRect(), a = document.getElementById('prv-ask').getBoundingClientRect(), b = document.getElementById('prv-ask-go').getBoundingClientRect(); return b.top >= Math.max(0, s.top) && b.bottom <= Math.min(innerHeight, s.bottom) + 1 && (a.top >= Math.max(0, s.top) - 1 || a.height > s.height); });
+  check('all of the question is in view, at the foot of the panel', await until(seen));
+  await page.screenshot({ path: path.join(OUT, 'province-links-old-seat-ask.png') });
+  await page.click('#prv-ask-go'); await sleep(400);
+  const m2 = new Map(JSON.parse(b2)), m3 = new Map(JSON.parse(await borders())), diff = [...m2].filter(([id, cs]) => JSON.stringify(cs) !== JSON.stringify(m3.get(id)));
+  check('and the plan names every province whose land changed, with its hexes before and after', diff.length ? diff.every(([id, cs]) => plan.includes(`: ${cs.length} now, ${m3.get(id).length} after.`) && plan.includes(nms[id])) : /No border moves\./.test(plan), diff.length + ' :: ' + plan);
+  check('the old seat is gone, and Undo brings it and the borders back', await page.locator('#prv-old').count() === 0 && (await page.click('#prv-undo'), await sleep(400), await borders()) === b1 && await page.locator('#prv-old').count() === 1, await txt('#prv-msg'));
   const was1 = was && await where(was.c);
   check('the city that was the seat now offers to be it again (if still in the division)', !was || !was1 || was1.id !== a0.id || JSON.stringify(await li(was.c)) === '{"seat":false,"make":true}', was ? JSON.stringify(await li(was.c)) : 'no city seat before');
 

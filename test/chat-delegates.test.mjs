@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { chatDelegates } from '../functions/chat-delegates.js';
+import { chatDelegates, keptChair, CHAIR_KEEP } from '../functions/chat-delegates.js';
 import { assemblyEngine } from '../functions/assembly-engine.js';
 import { gameSource } from '../game/source.mjs';
 import DATA from '../functions/civic-data.json' with { type: 'json' };
@@ -56,6 +56,31 @@ test('a chair changes on old messages when endorsements change; public history c
   const absent=await chatDelegates(db,['b'],regions,chair);assert.equal(absent.badges.b,'');
 });
 
+test('the server works a region’s delegate out once in ten minutes, for every request that comes meanwhile',async()=>{
+  const kept=new Map(),db=database({a:'meridian',b:'meridian',c:'frostmarch'});let now=1e12,read=[],who={meridian:'a',frostmarch:'c'};
+  const ask=ids=>chatDelegates(db,ids,regions,r=>keptChair(kept,r,async reg=>{read.push(reg);return who[reg];},now)).then(o=>o.badges);
+  assert.equal(CHAIR_KEEP,600000);
+  const [one,two]=await Promise.all([ask(['a','b']),ask(['a','c'])]);
+  assert.deepEqual([one,two],[{a:'meridian',b:''},{a:'meridian',c:'frostmarch'}]);
+  assert.deepEqual(read.sort(),['frostmarch','meridian'],'asked at the same moment: worked out once');
+  who={meridian:'b',frostmarch:'c'};now+=CHAIR_KEEP-1;read=[];
+  assert.deepEqual(await ask(['a','b','c']),{a:'meridian',b:'',c:'frostmarch'},'the former delegate for now');assert.deepEqual(read,[]);
+  now+=1;assert.deepEqual(await ask(['a','b','c']),{a:'',b:'meridian',c:'frostmarch'},'the new one once the ten minutes are over');
+  assert.deepEqual(read.sort(),['frostmarch','meridian']);
+});
+
+test('a region that could not be read is not kept, and does not stand in the way of the next ask',async()=>{
+  const kept=new Map(),db=database({a:'meridian'});let down=true,n=0;
+  const ask=()=>chatDelegates(db,['a'],regions,r=>keptChair(kept,r,async()=>{n++;if(down)throw new Error('unavailable');return 'a';},5));
+  await assert.rejects(ask(),/unavailable/);assert.equal(kept.size,0);
+  down=false;assert.deepEqual(await ask(),{badges:{a:'meridian'}});assert.equal(n,2);await ask();assert.equal(n,2);
+});
+
+test('civic keeps the delegates per database, so the Forbidden Reach’s never answer a real chat',()=>{
+  const civic=fs.readFileSync(new URL('../functions/civic.js',import.meta.url),'utf8');
+  assert.match(civic,/chairs = perDb\(\(\) => new Map\(\)\)/);assert.match(civic,/keptChair\(chairs\(db\), region, /);
+});
+
 test('invalid and excessive author requests are rejected before database reads',async()=>{
   for(const ids of [undefined,'a',['../private'],['a/b'],Array(81).fill('a'),[null]]){
     await assert.rejects(chatDelegates(null,ids,regions,()=>{}),{code:'invalid-argument'});
@@ -90,10 +115,19 @@ test('requests batch authors and refresh expired office instead of keeping a for
   X.chatDelegateBadge('a');X.chatDelegateBadge('a');X.chatDelegateBadge('b');await X.chatDelegateLoad();
   assert.equal(c.calls.length,1);assert.deepEqual([...c.calls[0].ids],['a','b']);
   X.chatDelegateBadge('a');assert.equal(X.CHAT_DEL.pending.size,0);
-  c.setNow(160001);assert.equal(X.chatDelegateMark('a'),'');
+  c.setNow(100000+599999);assert.match(X.chatDelegateMark('a'),/Meridian Reach/);X.chatDelegateBadge('a');assert.equal(X.CHAT_DEL.pending.size,0,'kept ten minutes');
+  c.setNow(700001);assert.equal(X.chatDelegateMark('a'),'');
   c.setReply({a:'',b:'meridian'});X.chatDelegateBadge('a');X.chatDelegateBadge('b');await X.chatDelegateLoad();
   assert.equal(X.chatDelegateMark('a'),'');assert.match(X.chatDelegateMark('b'),/Meridian Reach/);
   c.ctx.S.uid='another-account';X.chatDelegateBadge('a');assert.equal(X.chatDelegateMark('b'),'');
+});
+
+test('a failed ask is tried again after a minute, not after ten',async()=>{
+  const c=client(),{X,ctx}=c,use=ctx.window.claude.use;
+  ctx.window.claude.use=async()=>{throw new Error('offline');};X.chatDelegateBadge('a');await X.chatDelegateLoad();
+  ctx.window.claude.use=use;c.setNow(100000+59999);X.chatDelegateBadge('a');assert.equal(X.CHAT_DEL.pending.size,0);
+  c.setNow(160001);X.chatDelegateBadge('a');assert.equal(X.CHAT_DEL.pending.size,1);await X.chatDelegateLoad();
+  assert.match(X.chatDelegateMark('a'),/Meridian Reach/);
 });
 
 test('offline, NPC, office and group senders never request an office badge',()=>{

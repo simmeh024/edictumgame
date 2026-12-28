@@ -7,7 +7,8 @@
      and one bar that changes every ticked one (prvpBulk).
    - A panel in tabs (prvpPanel: Overview, People, Land, Look) with the division before and after; on a phone a sheet that
      slides up over the map (PRV.ui.sheet: 0 away, 1 a peek, 2 open).
-   - What a change costs, before it is made (prvpAsk): a merger, less autonomy, a dismissal.
+   - What a change costs, before it is made (prvpAsk): a merger, less autonomy, a dismissal, and
+     removing old seats, with who gains and who loses land (prvpOldAsk).
    - Undo (PRV_EDIT_HOOKS, prvpUndo): each change made through prvEdit, for as long as nothing else has touched the
      record since (prvpKey). Kept in this tab only; the land credits a division earned stay earned (n.prpk).
    - Aims (q.am, PRV_AIMS): a division's candidates sorted by how well they fit (prvpScore), and Fill the empty seats
@@ -16,7 +17,7 @@
    - The map in colours (PRVP_MODES), the same division lit in the list, the bar and on the map under the pointer
      (prvpHov), flags at the names (prvpImg) and the bar of shares.
    The view, order, map colours and tab are kept in this browser (edictum.prv). */
-const PRVP_KEY='edictum.prv',PRVP_FIND=10,PRVP_UNDO=20,PRVP_SAY=9000;
+const PRVP_KEY='edictum.prv',PRVP_FIND=10,PRVP_UNDO=20,PRVP_SAY=9000,PRVP_OLDN=6;
 const PRVP_TABS=[['o','Overview'],['p','People'],['l','Land'],['k','Look']];
 const PRVP_MODES=[['prv','Their own colours'],['loy','Loyalty'],['ppl','People'],['aut','Autonomy'],['food','Food'],['res','Timber, iron and oil'],['seat','Empty seats']];
 /* a mode's palette (the World map's lenses), and for those with fixed steps each step's shade and word */
@@ -172,9 +173,25 @@ function prvpAskOf(n,N,now){
   if(A.k==='dg'&&p&&on)return {h:`Dismiss ${g.nm}?`,L:[`An acting ${prvLow(prvLtOf(n,p.q,g))} with no effect keeps the seat until you choose a successor.`,prvpOthersLine(n,N,p.id,now,4),g.tr.includes('populist')?'A Populist is missed: national happiness −1.':''],yes:'Dismiss'};
   if(A.k==='mrg'&&p){const b=N.byId.get(A.v);if(!b||b===p)return null;const q=b.q,c=(q.c||[]).filter(Boolean).length,go=[q.g&&!q.g.ac?`${prvLtOf(n,q,q.g)} ${q.g.nm}`:'',c?(c===1?'its councillor':'its '+c+' councillors'):'',q.f?'its own flag or arms':'','its name'].filter(Boolean);
     return {h:`Merge ${b.nm} into ${p.nm}?`,L:[`Gone: ${list(go)}.`,b.dorm?`${b.nm} lies dormant, so no land or people move.`:`${p.nm} gains ${prvHexes(b.cells.length)} and ${cpFmt(b.pop)} people. No border moves: it keeps the seat of ${b.nm} as an old seat.`,(q.a||0)!==(p.q.a||0)&&!b.dorm?`Autonomy there becomes ${PRV_AUT[p.q.a||0][0]} (now ${PRV_AUT[q.a||0][0]}).`:'',b.cap?`${p.nm} becomes the capital ${prvLow(prvT1(n))}.`:''],yes:`Merge into ${p.nm}`};}
+  if(A.k==='old'&&p&&prvOld(p))return prvpOldAsk(n,N,p,A);
   if(A.k==='bulk'){const L=A.ids.map(id=>N.byId.get(id)).filter(Boolean),dn=L.filter(x=>(x.q.a||0)>A.v&&x.q.g&&!x.q.g.ac),turn=dn.filter(x=>{const v=prvLoy(n,x,N,now);return v>=25&&Math.round(v+PRV_AUT_DN*((x.q.a||0)-A.v))<25;});
     return {h:`Set ${L.length} ${prvLow(L.length===1?prvT1(n):prvT2(n))} to ${PRV_AUT[A.v][0]}?`,L:[`That is less autonomy for ${prvSgFew(dn.map(x=>x.nm))}: ${dn.length===1?'its leader loses':'their leaders lose'} 8 loyalty a step.`,turn.length?`${prvSgFew(turn.map(x=>x.q.g.nm+' of '+x.nm))} would turn disloyal.`:'']  ,yes:'Set them'};}
   return null;
+}
+/* removing old seats: which divisions gain and lose land by it, and why (prvDropPlan, kept with the question while the
+   borders stay as they are) */
+function prvpOldAsk(n,N,p,A){
+  const T=territory(),sig=prvSigOf(n.prov);if(!A.D||A.T!==T||A.sig!==sig)Object.assign(A,{T,sig,D:prvDropPlan(T,N.i,n.prov,p.id)});
+  const D=A.D,t1=prvLow(prvT1(n)),t2=prvLow(prvT2(n)),old=prvOld(p),by=new Map(),row=id=>{if(!by.has(id))by.set(id,{id,g:new Map(),l:new Map(),k:0});return by.get(id);};
+  const add=(id,w,o)=>{const r=row(id);r[w].set(o,(r[w].get(o)||0)+1);r.k++;};let all=0;
+  for(const x of D.N.prov)for(const c of x.cells){const y=prvOfCell(D.M,c);if(y&&y.id!==x.id){add(x.id,'l',y.id);add(y.id,'g',x.id);all++;}}
+  const nm=id=>D.N.byId.get(id).nm,side=(m,w)=>{const L=[...m].sort((a,b)=>b[1]-a[1]);return L.length===1?`${prvHexes(L[0][1])} ${w} ${nm(L[0][0])}`:`${prvHexes(L.reduce((s,x)=>s+x[1],0))} (${prvSgFew(L.map(x=>`${x[1]} ${w} ${nm(x[0])}`))})`;};
+  const R=[...by.values()].sort((a,b)=>(b.id===p.id)-(a.id===p.id)||b.k-a.k||a.id-b.id),top=R.slice(0,PRVP_OLDN),rest=R.slice(PRVP_OLDN);
+  return {h:`Remove ${old===1?'the old seat':`the ${old} old seats`} of ${p.nm}?`,L:[
+    all?`The borders of ${p.nm} are then drawn from its seat alone (${prvSeatText(n,p)}), and each hex goes to the ${t1} whose seat is nearest. ${prvHexes(all).replace(/^o/,'O')} ${all===1?'changes':'change'} hands:`:'No border moves.',
+    ...top.map(r=>`${nm(r.id)} ${[r.g.size?'gains '+side(r.g,'from'):'',r.l.size?'loses '+side(r.l,'to'):''].filter(Boolean).join(' and ')}: ${D.N.byId.get(r.id).cells.length} now, ${D.M.byId.get(r.id).cells.length} after.`),
+    rest.length?`${rest.length===1?`One more ${t1} changes`:`${rest.length} more ${t2} change`}, by ${prvHexes(rest[0].k)} at most.`:'',
+    D.cut?`Of these, ${prvHexes(D.cut)} would be cut off from the rest of ${D.cut===1?'its':'their'} ${t1}, so ${D.cut===1?'it joins':'they join'} the neighbour ${D.cut===1?'it touches':'they touch'} most.`:''],yes:old===1?'Remove it':'Remove them'};
 }
 function prvpAskHTML(n,N,now,k,id){
   const A=PRV.ui.ask;if(!A||A.k!==k||(id!=null&&A.id!==id))return '';const q=prvpAskOf(n,N,now);if(!q)return '';
@@ -184,7 +201,7 @@ function prvpAskHTML(n,N,now,k,id){
 function prvpAsk(a){PRV.ui.ask=a;render();prvpFocus('#prv-ask-go');}
 function prvpAskGo(){
   const A=PRV.ui.ask;if(!A)return;PRV.ui.ask=null;
-  if(A.k==='aut')prvSetAut(A.id,A.v);else if(A.k==='dg')prvDismissG(A.id);else if(A.k==='mrg')prvMerge(A.id,A.v);else if(A.k==='bulk')prvpBulk('a',A.v,A.ids);
+  if(A.k==='aut')prvSetAut(A.id,A.v);else if(A.k==='dg')prvDismissG(A.id);else if(A.k==='mrg')prvMerge(A.id,A.v);else if(A.k==='old')prvDropOld(A.id);else if(A.k==='bulk')prvpBulk('a',A.v,A.ids);
   prvpFocus(A.k==='bulk'?'#prv-bk-a':'#prv-side-h');
 }
 /* less autonomy costs a leader's loyalty, so it is asked first; more is given at once */
@@ -410,8 +427,8 @@ function prvpLand(n,N,p,now,T){
   if(p.dorm)return `<p class="hint">${esc(p.nm)} holds no land now. To merge it into another ${esc(low1)}, choose that one and merge from its Land tab.</p>`;
   return `${prvCitiesHTML(n,p)}<div class="row prv-crb">${prvpBtn('prv-seatm',{},'Move the seat on the map…')}${prvpBtn('prv-edit',{},PRV.ui.edit?'Done editing borders':'Edit its borders…')}</div>
     ${nbs.length?`<h3 class="prv-h3"><label for="prv-mrg">Merge</label></h3><div class="prv-mrg"><select class="input" id="prv-mrg">${nbs.map(x=>`<option value="${x.id}"${x.id===at?' selected':''}>${esc(x.nm)}${x.dorm?' (dormant)':''}</option>`).join('')}</select><button type="button" class="btn ghost" id="prv-mrg-b" data-act="prv-merge" data-id="${id}">Merge into ${esc(p.nm)}…</button></div>${prvpAskHTML(n,N,now,'mrg',id)||`<p class="hint">You see what goes and what stays before anything changes.</p>`}`:''}${more}
-    ${old?`<h3 class="prv-h3">Old seats</h3><p class="hint">${!mrg?`When the seat of ${esc(p.nm)} moved, ${esc(p.nm)} kept the place it left`:mrg<old?`${esc(p.nm)} kept the seats of ${esc(t2)} merged into it, and the place its own seat left`:old===1?`When another ${esc(low1)} merged into ${esc(p.nm)}, ${esc(p.nm)} kept its seat`:`When other ${esc(t2)} merged into ${esc(p.nm)}, ${esc(p.nm)} kept their seats`}, so no border moved. ${old===1?'It shows as a small dot':'They show as small dots'} while you edit borders, and a new ${esc(low1)} may not cut ${esc(p.nm)} between two of its seats. Remove ${old===1?'it':'them'} to redraw that land: ${old===1?'its':'their'} hexes go to whichever seat is nearest.</p>
-    <div class="row prv-crb"><button type="button" class="btn ghost small-btn" id="prv-old" data-act="prv-old" data-id="${id}">Remove ${old===1?'the old seat':'the '+old+' old seats'}</button></div>`:''}`;
+    ${old?`<h3 class="prv-h3">Old seats</h3><p class="hint">${!mrg?`When the seat of ${esc(p.nm)} moved, ${esc(p.nm)} kept the place it left`:mrg<old?`${esc(p.nm)} kept the seats of ${esc(t2)} merged into it, and the place its own seat left`:old===1?`When another ${esc(low1)} merged into ${esc(p.nm)}, ${esc(p.nm)} kept its seat`:`When other ${esc(t2)} merged into ${esc(p.nm)}, ${esc(p.nm)} kept their seats`}, so no border moved. ${old===1?'It shows as a small dot':'They show as small dots'} while you edit borders. Remove ${old===1?'it':'them'} to draw the borders of ${esc(p.nm)} from its seat alone: you see who gains and who loses land before anything changes.</p>
+    <div class="row prv-crb"><button type="button" class="btn ghost small-btn" id="prv-old" data-act="prv-old" data-id="${id}">Remove ${old===1?'the old seat':'the '+old+' old seats'}…</button></div>${prvpAskHTML(n,N,now,'old',id)}`:''}`;
 }
 /* Look: the name, and the flag or arms */
 function prvpLook(n,p){
@@ -453,7 +470,7 @@ function prvpSetRule(k,v){
 function prvpHowHTML(n){
   const T2=prvT2(n),t1=prvLow(prvT1(n)),t2=prvLow(T2),CO=prvCouncil(n);
   return `<details class="prv-fold prv-how" id="prv-how"><summary><b>How ${esc(t2)} work</b></summary>
-    <p><b>Borders.</b> A ${esc(t1)} holds the hexes nearest its seat through your own land. Move single hexes across a border, found a new ${esc(t1)} on any hex, move a seat, or merge two that touch. Neither a merger nor a seat move moves a border: the ${esc(t1)} keeps the other’s seat, or the place its own seat left, as an old seat (a small dot while editing). Remove it on its Land tab to draw the borders from the seats that remain. You may have one ${esc(t1)} for every ${PRV_PER} hexes, up to ${PRV_MAXL}, and each keeps at least ${PRV_MIN} hexes (an island of one hex may be a ${esc(t1)} on its own). A move that would cut a ${esc(t1)} in two is refused: they stay in one piece. Land you gain joins the nearest one; land you lose leaves. If a seat falls in war, it moves to the nearest hex you still hold.</p>
+    <p><b>Borders.</b> A ${esc(t1)} holds the hexes nearest its seat through your own land. Move single hexes across a border, found a new ${esc(t1)} on any hex, move a seat, or merge two that touch. A new ${esc(t1)} divides the one it is founded in between the two seats, and no other border moves. Neither does a merger or a seat move move a border: the ${esc(t1)} keeps the other’s seat, or the place its own seat left, as an old seat (a small dot while editing). Remove it on its Land tab to draw the borders from its seat again, after seeing who gains and who loses land. You may have one ${esc(t1)} for every ${PRV_PER} hexes, up to ${PRV_MAXL}, and each keeps at least ${PRV_MIN} hexes (an island of one hex may be a ${esc(t1)} on its own). Moving a hex that would cut a ${esc(t1)} in two is refused: they stay in one piece. Land you gain joins the nearest one; land you lose leaves. If a seat falls in war, it moves to the nearest hex you still hold.</p>
     <p><b>Suggest borders</b> draws a plan for as many ${esc(t2)} as you choose, and changes nothing until you press Use these. <b>Add to my map</b> keeps every seat and border you have and places only new seats, each in your largest ${esc(t1)}. <b>Redraw everything</b> places every seat again: each ${esc(t1)} you have keeps its name, leader, council, flag and autonomy on the new one it overlaps most, and hexes moved by hand and old seats are cleared. Balance by land or by people evens them out; by cities puts seats on your cities, largest first. A plan’s borders follow hills, mountains, rivers and coasts, and islands of ${PRV_SG_ISLE} hexes or more get a ${esc(t1)} of their own. When your land grows enough for one more, the bell says so.</p>
     <p><b>Across the sea.</b> A strait of up to ${SEA_LINK} sea hexes does not cut a ${esc(t1)}, and neither does a finished shipping connection between two of your cities or a sea tunnel of yours: hexes on either side count as touching, so you can move them across and merge the ${esc(t2)} on both shores. Whole islands are free to belong to any ${esc(t1)}, however far away: use <b>Move islands</b> while editing to move one in a single step.</p>
     <p><b>${esc(prvLtAll(n))}.</b> Each has two traits. A trait works in proportion to its ${esc(t1)}’s share of your people, so ${esc(prvA(prvLow(prvLtAny(n))))} of a third of the nation has a third of the full effect (a Farmer’s food comes from the ${esc(t1)}’s own land). Replacing one in office costs the others 4 loyalty. Loyalty drifts towards a level set by autonomy, their traits, national happiness and whether the ${esc(t1)} is richer than average. Below 25 they are disloyal: their traits count half, and the bell will tell you. What they are called is yours to choose in Customise.</p>
@@ -475,7 +492,7 @@ function prvView(now){
   const {T}=M,N=prvPops(T,M.N);N.col=T.list[N.i].col;
   if(PRV.ui.sel==null||!N.byId.get(PRV.ui.sel))PRV.ui.sel=(N.capP||N.prov[0]).id;
   const R=prvpScan(n,N,now),p=N.byId.get(PRV.ui.sel),ed=PRV.ui.edit,tool=PRV.ui.tool,fx=prvFxWords(n.prov.fa||{}),mode=prvpMode(),U=prvpUndoTop(n);
-  const toolHint={move:`Click a hex across the border of ${esc(p.nm)}, or across a strait of up to ${SEA_LINK} sea hexes, to move it in. Each ${esc(t1)} must stay in one piece and keep at least ${PRV_MIN} hexes.`,isle:`Click any hex of an island to move the whole island into ${esc(p.nm)}, however far across the sea it lies.`,add:`Click a hex of your land to make it the seat of a new ${esc(t1)}. It takes the hexes nearest to it.`,seat:`Click a hex of ${esc(p.nm)} to move its seat there. No border moves.`}[tool];
+  const toolHint={move:`Click a hex across the border of ${esc(p.nm)}, or across a strait of up to ${SEA_LINK} sea hexes, to move it in. Each ${esc(t1)} must stay in one piece and keep at least ${PRV_MIN} hexes.`,isle:`Click any hex of an island to move the whole island into ${esc(p.nm)}, however far across the sea it lies.`,add:`Click a hex of your land to make it the seat of a new ${esc(t1)}. It divides the ${esc(t1)} there between the two seats, and no other border moves.`,seat:`Click a hex of ${esc(p.nm)} to move its seat there. No border moves.`}[tool];
   const olds=R.live.some(x=>prvOld(x)>0),los=[...R.lo.values()],avg=los.length?los.reduce((a,b)=>a+b,0)/los.length:null;
   /* a refusal caused by old seats offers to remove them, for as long as its message shows */
   const fx0=PRV.ui.fix,fixP=fx0&&PRV.ui.msg&&fx0.msg===PRV.ui.msg?N.byId.get(fx0.id):null,fixK=prvOld(fixP),say=!!PRV.ui.msg&&!PRV.ui.hush&&!PRV.ui.sayOff;if(say)prvpSayT(!!fixK);
@@ -522,9 +539,12 @@ document.addEventListener('click',e=>{
   if(a==='prv-sheet'){const s=+v;u.sheet=s;render();if(s===2)prvpFocus('#prv-side-h');else if(s===0)prvpFocus('#prv-cv');return;}
   if(a==='prv-aut'){prvpAut(id,+v);return;}
   if(a==='prv-merge'){const s=document.getElementById('prv-mrg');if(s)prvpAsk({k:'mrg',id,v:+s.value});return;}
+  if(a==='prv-old'){prvPick(id);Object.assign(u,{tab:'l',sheet:2});prvpAsk({k:'old',id});
+    /* at the foot of the panel: all of the question into view */
+    requestAnimationFrame(()=>{const b=document.getElementById('prv-ask');if(b)b.scrollIntoView({block:'nearest',behavior:mfxRM()?'auto':'smooth'});});return;}
   if(a==='prv-dismiss-g'){u.pick='';prvpAsk({k:'dg',id});return;}
   if(a==='prv-ask-go'){prvpAskGo();return;}
-  if(a==='prv-ask-no'){const k=u.ask&&u.ask.k;u.ask=null;render();prvpFocus(k==='mrg'?'#prv-mrg-b':k==='dg'?'#prv-dg':k==='bulk'?'#prv-bk-a':'#prv-side-h');return;}
+  if(a==='prv-ask-no'){const k=u.ask&&u.ask.k;u.ask=null;render();prvpFocus(k==='mrg'?'#prv-mrg-b':k==='dg'?'#prv-dg':k==='old'?'#prv-old':k==='bulk'?'#prv-bk-a':'#prv-side-h');return;}
   if(a==='prv-fix-aut'){const q=S.nation.prov.l.find(x=>x.id===id);if(q)prvSetAut(id,(q.a||0)+1);return;}
   if(a==='prv-fix-lead'){prvPick(id);Object.assign(u,{tab:'p',pick:'g',sheet:2});render();prvpFocus('#prv-ap-g-0');prvpToPanel();return;}
   if(a==='prv-fix-dorm'){prvPick(+el.dataset.to);Object.assign(u,{tab:'l',sheet:2});prvpAsk({k:'mrg',id:+el.dataset.to,v:id});prvpToPanel();return;}

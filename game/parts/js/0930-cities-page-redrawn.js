@@ -171,7 +171,7 @@ function cxSkyDraw(cv,ct,T){
   const x=ct.hi>=0&&T.list[ct.hi]?T.list[ct.hi]:{n:ct.fn,me:false},tier=ct.active?cityTier(ct,T):0,row=dcRowOf(ct,null,now);
   const wl=ct.rec?cxWallLv(ct.rec,now):0,wu=ct.rec&&cxCityExtras(ct.rec).wu;
   if(wl||(wu&&wu.d>now&&wu.s<=now))row.push({ic:'walls',p:wl?1:Math.round(dcProg(wu,now)*10)/10});
-  const city=dcSceneCity(dcCitySpec(ct,x,tier,!!ct.cap,row)),scenes=[{sc:city,city:1}];
+  const city=dcSceneCity(dcCitySpec(ct,x,tier,!!ct.cap||DC_LOOK.two(ct),row)),scenes=[{sc:city,city:1}];
   const won=ct.done.filter(k=>BUILDINGS[k]&&BUILDINGS[k].w).map(k=>({k,p:1})).concat(ct.prog.filter(b=>BUILDINGS[b.k]&&BUILDINGS[b.k].w&&b.s<=now).map(b=>({k:b.k,p:Math.round(dcProg(b,now)*10)/10})));
   won.forEach((w,i)=>{const s={sc:dcSceneWonder(w.k,w.p,false)};if(i%2)scenes.unshift(s);else scenes.push(s);});
   const gap=1.4,wu2=scenes.reduce((s,o)=>s+o.sc.b[2]-o.sc.b[0],0)+gap*(scenes.length-1),hu=Math.max(...scenes.map(o=>o.sc.b[3]-o.sc.b[1]));
@@ -196,7 +196,7 @@ function cxSkyDraw(cv,ct,T){
   if(L.forest>0.15)side(px=>{const h=10+r()*12;g.fillStyle=col.forest;g.strokeStyle=col.ink;g.globalAlpha=0.9;g.beginPath();g.ellipse(px,gy-h*0.62,h*0.34,h*0.4,0,0,Math.PI*2);g.fill();g.globalAlpha=0.4;g.lineWidth=0.8;g.stroke();g.beginPath();g.moveTo(px,gy);g.lineTo(px,gy-h*0.3);g.stroke();g.globalAlpha=1;},Math.round(6+L.forest*18));
   if(L.marsh>0.15)side(px=>{g.strokeStyle=dcMix(col.marsh,col.ink,0.45)||col.ink;g.lineWidth=1;g.beginPath();for(let j=0;j<4;j++){const xx=px+j*2.2-3;g.moveTo(xx,gy);g.lineTo(xx+(j-1.5)*0.8,gy-5-r()*5);}g.stroke();},Math.round(5+L.marsh*14));
   /* the city, its wonders beside it, standing on the ground line */
-  const role=x.me?'me':'other',fl=x.n&&x.n.flag&&x.n.flag.c&&x.n.flag.c[0],D=Object.assign({},dcPal(col,role,fl),{px:1/u});
+  const role=x.me?'me':'other',fl=x.n&&x.n.flag&&x.n.flag.c&&x.n.flag.c[0],D=Object.assign({},dcPal(col,role,fl,x.n?DC_LOOK.f(x,ct):null),{px:1/u});
   let cur=c0;
   for(const o of scenes){const [x0,,x1,y1]=o.sc.b,ox=cur-x0*u,oy=gy-y1*u+(o.city?0:0.5);
     g.setTransform(dpr*u,0,0,dpr*u,dpr*ox,dpr*oy);dcRender(g,o.sc,D,'hi');

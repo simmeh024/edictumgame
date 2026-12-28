@@ -3,8 +3,8 @@
    offer, cf the latest ceasefire, pa those before it, cr an offer refused; functions/ca-cease-core.js) and enforces it: marches
    turn back, sieges and the war's own clocks stand still, and no attack is let through. This part keeps what must work before
    the page arrives:
-     - no attack of today's game, nor a computer nation's strike, while one holds (wrAttackWhy, npcCounter): said here before
-       the referee has to;
+     - no attack of today's game, nor a computer nation's strike, while one holds (wrAttackWhy, targetPanel, npcCounter): said
+       here before the referee has to;
      - the clock: the war box and the map are drawn again as an offer or a ceasefire runs out;
      - the notice on the first page, bell entries, the region's news and the Dispatch.
    What the war box shows (ccfBox, which cawar puts into it), the form that offers one and the warning before it is ended
@@ -35,6 +35,11 @@ const ccfMay=()=>casHere()&&!OBS&&!PV&&!!S.nation&&S.mode==='world';
 
 /* ── what waits while one holds ── */
 wrAttackWhy=(f=>function(en){const why=f.apply(this,arguments);return why||!en||!ccfHold(en.id)?why:ccfWaitSay(en.id);})(wrAttackWhy);
+/* the map's panel of a hex says so before anything is tried: no attack, no siege laid to a city, no storm of it */
+targetPanel=(f=>function(T,cell){
+  const h=f.apply(this,arguments);try{const x=T.list[T.owner[cell]];if(!x||!ccfHold(x.id))return h;
+    return h.replace(/<button class="btn danger solid" data-act="(?:attack|csg-start)"[^>]*>/,b=>/ disabled/.test(b)?b:b.slice(0,-1)+' disabled>').replace('</dl>',`</dl><p class="mp-note ccf-tp">${esc(ccfWaitSay(x.id))}</p>`);}catch(e){return h;}
+})(targetPanel);
 /* a computer nation strikes at no moment of one (npcWarTick says which): one in the Reach, where a war with it is kept too. Nor
    before the wars are read */
 npcCounter=(f=>function(T,ni,ts){const x=ts&&cwrHere()?T.list[ni]:null;return x&&x.npc&&(S.db&&CWR.key&&CWR.reads<3||ccfThen(cwrOf(myId(),x.id),ts))?null:f.apply(this,arguments);})(npcCounter);
@@ -98,4 +103,4 @@ DISPATCH_SOURCES.push(ctx=>{
       out.push({t,sec:'world',kick:'Ceasefire',h:early?`${f.nb===W.a?a:b} ends a ceasefire early`:`The guns fall silent between ${a} and ${b}`,b:`${ccfSay(W,early)} ${early?`It holds until ${peaceWhen(f.x,ctx.to)}. After that the two may attack each other again.`:'Marches between the two turn back, and sieges stand still. There is no peace yet.'}`,who:[W.a,W.d],w:7,k:'cacf:'+W.p+t});}}
   return out;
 });
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.caCease={CCF,ccfOn,ccfOffer,ccfSpans,ccfSoon,ccfThen,ccfHold,ccfWaitSay,ccfSend,ccfTick,ccfBox,ccfSay,wrAttackWhy:en=>wrAttackWhy(en),warNotice:()=>warNotice(),npcCounter:(T,i,ts)=>npcCounter(T,i,ts)};}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.caCease={CCF,ccfOn,ccfOffer,ccfSpans,ccfSoon,ccfThen,ccfHold,ccfWaitSay,ccfSend,ccfTick,ccfBox,ccfSay,wrAttackWhy:en=>wrAttackWhy(en),targetPanel:(T,c)=>targetPanel(T,c),warNotice:()=>warNotice(),npcCounter:(T,i,ts)=>npcCounter(T,i,ts)};}catch(e){}

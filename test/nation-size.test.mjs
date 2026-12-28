@@ -89,7 +89,7 @@ test('the limits are the ones the server and the rules hold the documents to', (
 test('a save still too large goes with the player\'s bug report, which half and its largest fields', () => {
   const at = game.indexOf('function handleWriteError(e){'), src = game.slice(at, game.indexOf('\n}\n', at) + 2);
   const errs = [], toasts = [];
-  const c = vm.createContext({ bgErr: (m, where) => errs.push([m, where]), toast: m => toasts.push(m), publishSync() {}, render() {}, regionControls() {}, S: {} });
+  const c = vm.createContext({ bgErr: (m, where) => errs.push([m, where]), toast: m => toasts.push(m), publishSync() {}, render() {}, regionControls() {}, S: {}, unkept: false });
   vm.runInContext(src, c);
   c.handleWriteError({ code: 'too_large', message: 'This nation’s shared half is too large to save (700100 characters; largest: cities 700004).' });
   assert.deepEqual(errs, [['This nation’s shared half is too large to save (700100 characters; largest: cities 700004).', 'save']]);

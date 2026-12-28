@@ -106,7 +106,8 @@ function falls() {
   assert.ok(a > 0 && b > a && c > 0 && d > c, 'wrNorm, then WR_FALLS_LS … wrKeep before wrConnect');
   const ls = store();
   const ctx = vm.createContext({ LS_SUF: '', localStorage: ls, monNorm: m => (m ? { pre: 'kept' } : null), JSON, Array, String, Number, Map });
-  vm.runInContext((src.slice(a, b) + src.slice(c, d)).replace(/^const /gm, 'var '), ctx);
+  const still = src.match(/^function wrStill\(.*$/m); assert.ok(still, 'wrStill, which wrNorm asks');
+  vm.runInContext((still[0] + '\n' + src.slice(a, b) + src.slice(c, d)).replace(/^const /gm, 'var '), ctx);
   return { ctx, ls };
 }
 const siege = (id, st, ft, more = {}) => ({ a: 'att', d: 'def-' + id, c: 40, t: ft - 864e5, st, ft, an: 'Lévice', dn: 'Queladania', df: 11, foes: ['x'], m: { pre: 'Republic' }, ...more });

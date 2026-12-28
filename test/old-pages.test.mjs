@@ -63,7 +63,7 @@ test('every nation this page reads or founds says its SAVE_BV; this browser\'s c
   const load = stored => {
     const ctx = vm.createContext({ OBS: false, PV: false, LS_KEY: 'k', JSON, localStorage: { getItem: () => stored && JSON.stringify(stored) }, mapAhead: () => false, mapOlder: () => false,
       mapStaleStop() {}, buildOf, normalize: d => ({ ...d, bv: SAVE_BV }) });
-    vm.runInContext('var localOld;' + src.match(/\nfunction loadLocal\(\)[^\n]+/)[0], ctx);
+    vm.runInContext('var localOld,spillIn=null;' + src.match(/\nfunction loadLocal\(\)[^\n]+/)[0], ctx);
     return ctx.loadLocal();
   };
   assert.equal(load({ name: 'a', bv: SAVE_BV }).bv, SAVE_BV); assert.equal(load({ name: 'a' }).bv, 0); assert.equal(load({ name: 'a', bv: 9, _fk: ['bv'] }).bv, 0); assert.equal(load(null), null);

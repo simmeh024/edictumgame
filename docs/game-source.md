@@ -117,6 +117,8 @@ Marches (#825, docs/ca-marches.md) have their rules as `game/lazy/camarchcore.js
 (#836) they are drawn by `game/lazy/camarchmap.js`, asked for once the nation has a division or a march.
 The list of divisions that can go to a hex, with their odds (#826, docs/ca-odds.md), is `game/lazy/casend.js`, asked for once
 a nation with a division looks at a hex another player holds, or one of its own.
+Warnings and the Home Guard layer (#856, docs/ca-warnings.md) are `game/lazy/cawarn.js`, asked for with a nation's first warning or when
+the layer is ticked in the map key; `game/parts/js/2026-12-27-ca-warnings.js` follows the warnings and keeps the map's hooks.
 The battle pop-up (#834, docs/ca-battle-report.md) is `game/lazy/careport.js`, asked for with a nation's first battle, beside the
 kits that draw its units; `game/parts/js/2026-12-26-ca-battle-popup.js` says when it opens.
 Spies in the fog of war (#853, docs/ca-spies.md) are a part alone, `game/parts/js/2026-12-26-ca-spies.js`: the limit on hostile
@@ -165,7 +167,9 @@ VIEWS_EXT.atlas=()=>{const m=lzMod('atlas');if(m)return m.view();return lzWait('
 ```
 
 - `lzMod(name)` is the module once it has arrived, or `null`. The first call fetches the file, once per page load, and
-  the page is drawn again when it arrives.
+  the page is drawn again when it arrives. Files that arrive together share one redraw (`lzDraw`): at once when nothing
+  else is under way, otherwise after the last of them, or 0.3 s after the first. Code that waits for a file must not call
+  `render()` for it as well: `lzDraw()` if it needs the page drawn.
 - `lzWait(name, label)` is what the page shows meanwhile ("Loading the atlas…"), and, if the download failed, the
   message with a **Try again** button. Nothing is fetched again until it is pressed.
 - **Keep in the game what must work before the page is opened**: a save hook, a menu entry, the button that opens the

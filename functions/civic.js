@@ -15,7 +15,7 @@ import { assemblyEngine } from './assembly-engine.js';
 import { DH_ASM_EVENT, DH_ASM_TARGET, dhaluunClosingReply } from './dhaluun-assembly.js';
 import {prepareExileOutcome,writeExileOutcome} from './haalesh-exile.js';
 import {EXILE_ID,refreshExileNPC} from './exile-npc.js';
-import { chatDelegates } from './chat-delegates.js';
+import { chatDelegates, keptChair } from './chat-delegates.js';
 import { council, isCouncilOp, wacNote } from './council.js';
 import DATA from './civic-data.json' with { type: 'json' };
 import { cbTopic, cbReply, cbEdit, cbDelete, cbMod, cbPost, cbFollow, cbReact, cbSig, cbSeen, cbVote, cbSupport, cbAnswer, cbDeal, TEAM_OK, asTeam, teamMark, rmbParent, rmbReact, cbCounted } from './board.js';
@@ -64,7 +64,7 @@ import { caSiegeOp, isSiegeOp } from './ca-siege.js';
 import { market, isMarketOp } from './market.js';
 import { riddle, isRiddleOp } from './riddles.js';
 import { isServerPageOp, serverPageOp } from './server-pages.js';
-import { isServerStepOp, serverStepOp, stepsSave } from './server-steps.js';
+import { isServerStepOp, serverStepOp, soonOf, stepsSave } from './server-steps.js';
 import { colloquium, isColloquiumOp } from './colloquium.js';
 import { xmSettle, xmNowMs } from './xmas-rules.js';
 import { rsSettle } from './research-rules.js';
@@ -360,7 +360,7 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
   /* the steps the server keeps for a nation that has reached them (functions/server-steps.js): what they give it is
      written into the record here (n.sx), and what they cost is spent. Nothing more is read for any other nation */
   const sxWas = JSON.stringify(n.sx || null), owed = await stepsSave(read, who.uid, before, n, now);
-  const rsKept = rsSettle(n, before, now, e.saved.exists && e.saved.get('ts')?.toMillis ? e.saved.get('ts').toMillis() : 0, callerMs, callerNow, given, owed);
+  const rsKept = rsSettle(n, before, now, e.saved.exists && e.saved.get('ts')?.toMillis ? e.saved.get('ts').toMillis() : 0, callerMs, callerNow, given, owed.sp, owed.g);
   if (rsKept && JSON.stringify(n.sx || null) !== sxWas) rsKept.sx = n.sx || null;
   /* the construction queue (functions/build-rules.js): its room, five works for every nation, and its works' times,
      by this clock */
@@ -405,7 +405,7 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
   /* the missions kept with other players (functions/embassy-rules.js): no further than their age by this clock allows, since
      they bring their hosts goods and a rank. A record these rules cannot read keeps the missions the saved one had */
   try {
-    const cut = emSettle(n, e.saved.exists ? before : {}, now, id => npcIds.has(id), callerMs, !!carry, e.saved.exists && e.saved.get('ts')?.toMillis ? e.saved.get('ts').toMillis() : 0);
+    const cut = emSettle(n, e.saved.exists ? before : {}, now, id => npcIds.has(id), callerMs, !!carry, e.saved.exists && e.saved.get('ts')?.toMillis ? e.saved.get('ts').toMillis() : 0, soonOf(n));
     if (cut.length) console.warn('embassy-rules', who.uid, p.reg, cut.length);
   } catch (x) { console.error('embassy-rules', who.uid, x && x.message); if (before && before.ems) n.ems = before.ems; else delete n.ems; }
   /* a name no other nation in the region has, asked when the record is new or its name or region changes (its reads
@@ -886,7 +886,7 @@ function output(ctx, uid, now, e) {
    read on every call. Nothing binding uses it: actions and the closing of a cycle run in a transaction on
    fresh records, as before. Shared by concurrent requests, so nothing here changes a cached record. Kept for each
    database (functions/db.js), so the Forbidden Reach's never answer a real request, nor the other way round. */
-const REGION_TTL = 60000, regionCaches = perDb(() => new Map()), closings = perDb(() => new Map());
+const REGION_TTL = 60000, regionCaches = perDb(() => new Map()), closings = perDb(() => new Map()), chairs = perDb(() => new Map());
 const rootKey = meta => meta.exists ? String(meta.updateTime.valueOf()) : '';
 function regionBase(db, reg, key) {
   const regionCache = regionCaches(db), hit = regionCache.get(reg);
@@ -1606,11 +1606,11 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   const who = await whoP;
   if (d.op === 'chatDelegates') {
     await mayObserve(db, who);
-    return chatDelegates(db, d.ids, regions, async reg => {
+    return chatDelegates(db, d.ids, regions, region => keptChair(chairs(db), region, async reg => {
       const now = Date.now(), meta = await db.doc('assemblyRegions/' + reg).get();
       const base = await regionBase(db, reg, rootKey(meta));
       return assemblyEngine(reg, base.records, base.locks, base.haalesh, { dh: meta.get('dh') || [] }).delegate(base.records, now).D?.id || '';
-    });
+    }));
   }
   if (d.op === 'authorizeSave') return frKept(await permit(db, who, d, { ip: ipOf(req) }), req);
   if (d.op === 'carryKey') return noteCarryKey(db, who, d);

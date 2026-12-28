@@ -129,7 +129,7 @@ async function connect(){
        save (ownRead) holds whatever came before the list */
     const replay=!!(remote&&!oldDirty&&!remoteBusy&&S.mode==='world'&&S.nation&&S.nation._dirty&&(ownRead||!carried&&!ownActsBroken)&&savedAfter(remote,S.nation));
     if(remote&&!ownRead&&!replay&&(oldBuild||oldDirty||!S.nation||savedAfter(remote,S.nation)||saveRev(remote)===saveRev(S.nation)&&!S.nation._dirty&&remote.updatedAt>=S.nation.updatedAt)){
-      if(S.nation&&S.nation._dirty){keepUnsaved(S.nation);toast(oldDirty?'Edictum was updated before your last changes were saved, so your nation is as it was last saved. Your unsaved copy is in your account menu.':'Another device saved your nation while you were away. The latest save has been loaded. Your unsaved copy is in your account menu.');}
+      if(S.nation&&S.nation._dirty){const kept=keepUnsaved(S.nation);toast((oldDirty?'Edictum was updated before your last changes were saved, so your nation is as it was last saved.':'Another device saved your nation while you were away. The latest save has been loaded.')+(kept?' Your unsaved copy is in your account menu.':' This browser had no room left to keep a copy of your unsaved changes.'));}
       S.nation=remote;saveLocal(remote);carried=false;}
     /* carried stays as the start found it: a change made since the page opened is in its list, whatever came before it */
     else if(S.nation&&S.mode==='world'){S.nation.bv=SAVE_BV;carried=carried&&!!S.nation._dirty;if(replay)replaySoon();else queueRemote();}
@@ -213,6 +213,8 @@ async function connect(){
     const w0=S.world,h0=HIDN.w;
     S.worldAll=rcSame(all,S.worldAll)?S.worldAll:all;
     S.world=rcSame(w,S.world)?S.world:w;HIDN.w=rcSame(hw,HIDN.w)?HIDN.w:hw;
+    /* a nation that came or went: an open search lists the region as it is now */
+    if(NAVU.qj&&Object.keys(w0||{}).length!==Object.keys(S.world).length)setTimeout(navQjAgain,0);
     /* the region's nations are in (from the server, or this browser's copy of them, which Firestore only shows when it
        holds some: a listener is not told when the server merely confirms that copy), not the empty stand-in for an
        error: settling and claiming may go ahead (landWait) */
@@ -461,13 +463,14 @@ fdCard=(f=>function(n){const h=f.apply(this,arguments);return h&&n&&n.rsx?h.repl
    every piece of text it translated, so a long translated session grows by a few megabytes a page. After
    TR_RELOAD pages drawn while translated, the next page the player opens is saved and the tab reloads itself
    on it, which frees all of that (the browser translates the fresh page again). Never with a text field in use, an
-   unsaved news post, or anything the reload for a newer build also leaves alone (keepPage: drafts, no nation yet). */
+   unsaved news post, or anything the reload for a newer build also leaves alone (keepPage: drafts, no nation yet),
+   or while the browser has no room for the latest changes (unkeptNow). */
 const TR_RELOAD=()=>Math.max(5,Number(window.EDICTUM_TR_RELOAD)||150);/* EDICTUM_TR_RELOAD: the tests' smaller number */
 go=(f=>function(){const r=f.apply(this,arguments);
   if(RENDER_LAST.tr>=TR_RELOAD()&&pageTranslated()&&!trBusy()){RENDER_LAST.tr=0;
     Promise.resolve().then(()=>flushNow()).catch(()=>{}).then(()=>location.reload());}
   return r;})(go);
-function trBusy(){const a=document.activeElement;return (window.__edictum&&window.__edictum.keepPage&&window.__edictum.keepPage())||!!(a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))||!!(NWE.dirty||NWE.busy)||OBS;}
+function trBusy(){const a=document.activeElement;return unkeptNow()||(window.__edictum&&window.__edictum.keepPage&&window.__edictum.keepPage())||!!(a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))||!!(NWE.dirty||NWE.busy)||OBS;}
 
 function allNations(){
   npcLive();
@@ -578,6 +581,9 @@ function rolePillOf(id){return rolePills(id).join('');}
 const CHAT_DEL_COLORS={meridian:'#7760ad',frostmarch:'#438ca9',northernpale:'#728da6',driftlands:'#688c7f',silentmoors:'#8c749a',wildwood:'#527544',saffron:'#b4852d',hollow:'#98774e',ashen:'#a36962',ironsteppe:'#8c8050',gilded:'#a79238',verdantbasin:'#34865b',coralreach:'#c46d7b',emberisles:'#bf663c',lanterncoast:'#ad754a',jadeterraces:'#328b7b',highcrags:'#7e839b',cloudspine:'#7d93ba',obsidianrim:'#625a7b',ambershallows:'#c28f43',sunkenkingdoms:'#3e7f86',mistral:'#4b9aa1',stormwrack:'#4e687e',longvalley:'#8c9b43',greywater:'#6e807c',scatteredcrown:'#a25d84',terra:'#688ab5',
   cedarshore:'#765a47',inlandseas:'#4062a0',thornwood:'#73385e',turquoise:'#2f9e9a',cypressbayou:'#809358',rumcays:'#d9804f',jaguarhighlands:'#837e34',
   acaciaplains:'#a78949',condorheights:'#8749b6',redoutback:'#a84b43',windward:'#5c9e4a',australice:'#6aa2cf'};
+/* an answer is kept ten minutes (27 December 2026; one minute before, and the server kept its own as long, so an open
+   chat waited for a full reading of every region every 75 seconds); a failed ask is tried again after a minute */
+const CHAT_DEL_KEEP=600000,CHAT_DEL_AGAIN=60000;
 const CHAT_DEL={cache:new Map(),pending:new Set(),busy:false,timer:0,uid:'',db:null};
 function chatDelegateReset(){
   if(CHAT_DEL.uid===S.uid&&CHAT_DEL.db===S.db)return;
@@ -616,9 +622,9 @@ async function chatDelegateLoad(){
     const api=await window.claude.use('civic');if(!api)throw new Error('offline');
     const result=await api.request({op:'chatDelegates',ids});
     if(uid!==S.uid||db!==S.db)return;
-    const until=Date.now()+60000;
+    const until=Date.now()+CHAT_DEL_KEEP;
     for(const id of ids){const reg=result&&result.badges&&result.badges[id];CHAT_DEL.cache.set(id,{reg:REG_BY_ID[reg]?reg:'',until});}
-  }catch(e){if(uid===S.uid&&db===S.db)for(const id of ids)CHAT_DEL.cache.set(id,{reg:'',until:Date.now()+60000});}
+  }catch(e){if(uid===S.uid&&db===S.db)for(const id of ids)CHAT_DEL.cache.set(id,{reg:'',until:Date.now()+CHAT_DEL_AGAIN});}
   finally{
     for(const id of ids)CHAT_DEL.pending.delete(id);
     CHAT_DEL.busy=false;chatDelegatePaint();
@@ -728,7 +734,7 @@ function factbook(n,now,live,id){
     ['Growth',go(growthText(n),'data-act="st-open" data-id="'+esc(id)+'" data-k="population" title="Population statistics"')]
   ];
   const part=[
-    ['Capital',esc(n.capital)],['Leader',esc(n.leader)+(n.ruler?' '+esc(n.ruler):'')],['Currency',esc(n.currency)],['National animal',esc(n.animal)],['Demonym',esc(n.demonym)],
+    [capsN(n)>1?'Capitals':'Capital',esc(capsOf(n))],['Leader',esc(n.leader)+(n.ruler?' '+esc(n.ruler):'')],['Currency',esc(n.currency)],['National animal',esc(n.animal)],['Demonym',esc(n.demonym)],
     ...[['lang','Language'],['faith','Religion'],['sport','National sport'],['dish','National dish'],['anthem','Anthem']].filter(([k])=>n[k]).map(([k,l])=>[l,k==='anthem'?'“'+esc(n[k])+'”':esc(n[k])]),
     ...(n.beliefOutlook?[['National outlook',esc(beliefLabel(BELIEF_OUTLOOK,n.beliefOutlook))]]:[]),
     ...(n.beliefGov?[['Government and belief',esc(beliefLabel(BELIEF_GOV,n.beliefGov))]]:[]),

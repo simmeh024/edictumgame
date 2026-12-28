@@ -82,7 +82,9 @@ const battles = db => [...db.store.entries()].filter(([p]) => p.startsWith('caBa
 const depart = (db, h, g, { u = 'nA', d = 'd1', foe = 'nB', now = NOW, e } = {}) => db.runTransaction(tx => MS.marchDepart(tx, db, { uid: u, reg: REG, parts: OFF, cfg: CONF, now,
   q: MS.marchInput({ rv: rvOf(db, u), d, h, g, e: e || Object.fromEntries(h.filter((_, i) => g[i] === 'e').map(c => [c, foe])) }) }));
 const recall = (db, m, now, u = 'nA') => db.runTransaction(tx => MS.marchRecall(tx, db, { uid: u, reg: REG, parts: OFF, m, now }));
-const run = (db, now, roll = 0) => R.resolveRun(db, REG, { now, by: 'test', parts: OFF, conf: CONF, dice: () => roll, key: KEY });
+/* a run without the looks at the marches on their way (#856, test/ca-warnings.test.mjs) */
+const noLooks = r => Object.assign(r, { ev: r.ev.filter(e => e.k !== 'warn') });
+const run = async (db, now, roll = 0) => noLooks(await R.resolveRun(db, REG, { now, by: 'test', parts: OFF, conf: CONF, dice: () => roll, key: KEY }));
 const OUT = L.slice(0, 7), OUTG = 'o'.repeat(6) + 'e';
 /* A's division d1 takes HEX and stands on it */
 async function taken(o) {
@@ -305,7 +307,8 @@ test('the division’s card: where it is, in supply or out of it with what that 
   assert.match(go, /On its way to attack a hex in the hills, hex 5002: there in 10 min\./); assert.match(go, /its target is 2 hexes from its base/); assert.match(go, /Order home/);
   assert.doesNotMatch(card({ mr: 'm1', m: field({ st: 'go', end: T - 1 }) }).ui.section(), /Order home/, 'arrived: its battle first');
   const back = card({ mr: 'm1', m: field({ st: 'back', hd: false, hm: T + 300000 }) }).ui.section();
-  assert.match(back, /On its way home: there in 5 min\./); assert.doesNotMatch(back, /cdv-sup|Order home/);
+  assert.match(back, /On its way home: there in 5 min\./); assert.doesNotMatch(back, /cdv-sup|Order home|Called back/);
+  for (const [cb, by] of [['cease', 'a ceasefire'], ['peace', 'the peace']]) assert.ok(card({ mr: 'm1', m: field({ st: 'back', hd: false, hm: T + 300000, cb }) }).ui.section().includes(`Called back by ${by}. On its way home: there in 5 min.`), cb);
   assert.match(card({ mr: 'm1' }).ui.section(), /Away on a march\./, 'its march not read yet');
   assert.doesNotMatch(card({ mr: 'm1', m: field(), acts: false }).ui.section(), /Order home/, 'a looker-on');
   /* asked twice, then sent */

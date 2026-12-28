@@ -249,7 +249,7 @@ function rgnPeekHTML(x,now){
   const n=x.n,A=allianceOf(x.id),acts=[],facts=[];
   {const t=onlSeen(x,now);if(t)facts.push(['Status',`<span class="rgn-on-t">${onlWords(t,now)}</span>`]);}
   facts.push(['Population',fmtPop(popNow(n,now))],['Land',areaOf(x.id)?areaOf(x.id).toLocaleString('en-US')+' km²':'Not yet settled']);
-  if(n.capital)facts.push(['Capital',esc(n.capital)]);
+  if(n.capital)facts.push([capsN(n)>1?'Capitals':'Capital',esc(capsOf(n))]);
   facts.push(['Leader',esc(n.leader||'Leader')+(n.ruler?' '+esc(n.ruler):'')]);
   facts.push(['Alliance',A?(A.srv?`<button type="button" class="linkish" data-act="al-page" data-id="${esc(A.id)}">${esc(A.name)}</button>`:esc(A.name)):'None']);
   if(!x.npc&&n.founded)facts.push(['Founded',esc(fmtDate(n.founded))]);

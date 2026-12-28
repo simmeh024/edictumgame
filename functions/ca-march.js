@@ -51,7 +51,8 @@
      civic({op: 'caMarchBack', m}) → {ok, id, hm, gv, rv?}
        A march on its way turns back; one arrived or stopped comes home. It goes back the way it came, in the time it
        took (marchHome). Before half the way, half the readiness spent comes back, rounded up (marchRefund); the place
-       in the conquest cap is released. Its arrival is called off, and its coming home is due instead.
+       in the conquest cap is released. Its arrival is called off, and its coming home is due instead. A nation warned of it
+       (#856, functions/ca-warnings.js) is not warned of it any more.
        When the last division of a siege leaves the hex, by either op, the siege is over (#832).
 
    The resolver handles the rest (functions/ca-march-due.js): at arrival, an attack whose target is now the nation's
@@ -64,7 +65,7 @@
 import { readFileSync } from 'node:fs';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { forcesGate, forcesSet, forceRef, forcesRef, CA_FORCES } from './ca-forces.js';
-import { dueAdd, dueDrop } from './ca-resolver.js';
+import { dueAdd, dueDrop, dueRef } from './ca-resolver.js';
 import { regionGrid, regionLand, landRuns, madeLand } from './ca-bases.js';
 import { regionMs } from './forbidden.js';
 import { MODELS } from './ca-models.js';
@@ -84,6 +85,8 @@ import { ceaseOn } from './ca-cease-core.js';
 import { marchBarred } from './ca-power.js';
 import { undeclHold } from './ca-undeclared-hold.js';
 import { siegeLeave, siegeOf } from './ca-siege-hold.js';
+import { warnLeft } from './ca-warn-core.js';
+import { warnOver, warnPlan } from './ca-warnings.js';
 
 export const MARCH_PART = 'ca1';
 /* the models as the march rules read them: {id: {branch, tier}} */
@@ -160,9 +163,11 @@ export async function marchTunnels(tx, db, uid, now = Date.now()) {
      rapid             the nation has Rapid Mobilisation (its saved record's policies)
      field             it stands on a hex in the field (#831): {c, hb}, where it sets out from and its way home from there
      cfg               marchCfg's values; map: regionMap's; made: the nation's made land (madeLand); tunnels: marchTunnels's
+     left              an attack: the shares of its way at which the warning levels see it (functions/ca-warn-core.js warnLeft,
+                       #856). The first look at it is due then, and its arrival's due event knows of it
      now, cv, id       the server's time, the config's version, and the march's id if the caller chose one
    → {id, due, at, end, sp, m, sea}, or refused with a code (MARCH_START_WHY) */
-export function marchStart(w, db, { uid, reg, parts, div, army, base, h, g, rapid = false, cfg, map, made, tunnels, now = Date.now(), cv = 0, id, extra, field = null }) {
+export function marchStart(w, db, { uid, reg, parts, div, army, base, h, g, rapid = false, cfg, map, made, tunnels, now = Date.now(), cv = 0, id, extra, field = null, left = null }) {
   forcesGate(reg, parts);
   const D = army && army.div && typeof div === 'string' && has(army.div, div) ? army.div[div] : null;
   if (!D) throw refuse('ca_mar_div');
@@ -174,7 +179,8 @@ export function marchStart(w, db, { uid, reg, parts, div, army, base, h, g, rapi
   if (!(p.sp > 0)) throw refuse('ca_mar_slow');
   const at = marchTimes(g, p, now, ms => regionMs(reg, ms)), end = at[at.length - 1];
   const ref = id ? forceRef(db, uid, MARCH_COL, id) : db.collection(`${CA_FORCES}/${uid}/${MARCH_COL}`).doc();
-  const due = dueAdd(w, db, { reg, parts, k: 'arrive', at: end, dep: now, u: uid, x: ref.id, d: { h: h.slice() }, now });
+  const wn = left ? warnPlan(o => dueAdd(w, db, { reg, parts, now, ...o }), { m: { at }, left, u: uid, x: ref.id, now }) : null;
+  const due = dueAdd(w, db, { reg, parts, k: 'arrive', at: end, dep: now, u: uid, x: ref.id, d: { h: h.slice(), ...(wn ? { wn } : {}) }, now });
   const data = { div, b: D.b, h: h.slice(), g, at, dep: now, end, sp: p.sp, m: p.m, rp: !!rapid, rd: p.road, rl: p.rail, sea: marchSea(g), due, st: 'go', cv: Number.isInteger(cv) ? cv : 0, ...(field && field.hb > 0 ? { hb: field.hb } : {}), ...(plain(extra) ? extra : {}) };
   forcesSet(w, db, uid, { reg, parts, kind: MARCH_COL, id: ref.id, data, now });
   return { id: ref.id, due, at, end, sp: p.sp, m: p.m, sea: data.sea };
@@ -320,7 +326,7 @@ export async function marchDepart(tx, db, { uid, reg, parts, cfg, q, now = Date.
   const pol = plain(rec.policies) ? rec.policies : {};
   const M = marchStart(tx, db, {
     uid, reg, parts, div: q.d, army, base, h: q.h, g: q.g, rapid: !!pol.rapidMobilisation, cfg: marchCfg(k => cfg.vals[k]), map: regionMap(reg),
-    made: madeLand(rec), tunnels, now, cv: cfg.v, field: stand, extra: { k: R.k, to: R.to, fo: R.fo, pt: attack ? 1 : 0, cs: attack && !ow, ...(ow ? { ow: true } : {}), ...(stand && fought(old) ? { fb: true } : {}) },
+    made: madeLand(rec), tunnels, now, cv: cfg.v, field: stand, left: attack ? warnLeft(k => cfg.vals[k]) : null, extra: { k: R.k, to: R.to, fo: R.fo, pt: attack ? 1 : 0, cs: attack && !ow, ...(ow ? { ow: true } : {}), ...(stand && fought(old) ? { fb: true } : {}) },
   });
   /* it marched on: the march that brought it there is over */
   if (stand) {
@@ -341,9 +347,12 @@ export async function marchRecall(tx, db, { uid, reg, parts, m: id, now = Date.n
   if (M.st === 'back' || M.st === 'home') throw refuse('ca_mar_home');
   if (M.st === 'go' && !(now < M.end)) throw refuse('ca_mar_late');
   const back = marchHome(M, now), SG = await siegeOf(tx, db, { uid, reg, id, m: M });
+  /* what the server knows of an attack on its way: who saw it, and when it is looked at next (#856) */
+  const arr = M.st === 'go' && M.k === 'at' && idOk(M.due) ? await tx.get(dueRef(db, M.due)) : null;
   if (back === null) throw refuse('ca_mar_none');
   const gv = M.st === 'go' ? marchRefund(M.pt, marchShare(M, now)) : 0, hm = now + back;
   if (M.st === 'go' && idOk(M.due)) dueDrop(tx, db, M.due);
+  if (arr && arr.exists) warnOver(tx, db, arr.get('d.wn'), id, dueDrop);
   const due = dueAdd(tx, db, { reg, parts, k: 'arrive', at: hm, dep: now, u: uid, x: id, now });
   const { v: _v, t: _t, reg: _r, ...rest } = M;
   forcesSet(tx, db, uid, { reg, parts, kind: MARCH_COL, id, data: { ...rest, st: 'back', bk: now, hm, due, cs: false, gv, hd: false, ...siegeLeave(tx, db, SG, { uid, reg, m: M, now, drop: dueDrop }) }, now });

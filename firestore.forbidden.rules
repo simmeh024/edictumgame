@@ -322,6 +322,8 @@ service cloud.firestore {
     match /staffNotes/{uid} { allow read, write: if frIn() && (false); }
     // the day-by-day player statistics (jobs/stats), read only through the admin console (functions/admin.js, 'stats')
     match /statsDays/{day} { allow read, write: if frIn() && (false); }
+    // a day's new visitors, step by step on the way to founding: totals only (functions/visits.js, read by 'stats')
+    match /visitDays/{day} { allow read, write: if frIn() && (false); }
     // the Statistics page's last count, for the world and each region (functions/stats-kept.js): the page opens on it. The
     // admin console answers the same figures to the same two roles; only the server writes them
     match /statsKept/{reg} { allow get: if frIn() && (isAdmin() || isMod()); allow list, write: if frIn() && (false); }
@@ -904,6 +906,12 @@ service cloud.firestore {
     // regionIdentity/{region}: the motto, banner and day its Assembly voted for (functions/civic.js, identityOf); every
     // visitor reads it, only the server writes it.
     match /regionIdentity/{reg} {
+      allow read: if frIn() && (true);
+      allow write: if frIn() && (false);
+    }
+    // regionMarks/{region}: what nations' steps put on the region's map (functions/region-marks.js); every visitor reads it,
+    // only the server writes it.
+    match /regionMarks/{reg} {
       allow read: if frIn() && (true);
       allow write: if frIn() && (false);
     }
@@ -1620,6 +1628,7 @@ service cloud.firestore {
     match /shopPrize/{id} { allow read, write: if frIn() && (false); }
     match /shopFGift/{id} { allow read, write: if frIn() && (false); }
     match /shopXGift/{id} { allow read, write: if frIn() && (false); }
+    match /shopSet/{id} { allow read, write: if frIn() && (false); }
     match /shopMail/{id} { allow read, write: if frIn() && (false); }
     match /shopGrant/{id} { allow read, write: if frIn() && (false); }
     // land credits the staff granted a player (functions/admin.js, landCredits): read by that player's game alone

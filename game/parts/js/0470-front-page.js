@@ -28,7 +28,7 @@ render=(f=>function(){if(spaceFeed)spaceFeedCheck();return f.apply(this,argument
 tick=(f=>function(){if(spaceFeed)spaceFeedCheck();return f.apply(this,arguments);})(tick);
 function hmQuiet(){try{return !hmEngaged&&!S.nation&&!OBS&&!PV;}catch(e){return false;}}
 function hmEngage(){
-  if(hmEngaged)return;hmEngaged=true;
+  if(hmEngaged)return;hmEngaged=true;if(!S.nation)hmVisit('touch');
   try{connectEngaged=true;}catch(e){}
   if(typeof engageNow==='function')engageNow();
   rctrlListen();
@@ -635,7 +635,12 @@ function hmView(){
 /* a step of the front page for the visit statistics (consent first: src/shim.js, edictumStat, which sends nothing
    without it), numbers only. The page draws before the adapter has loaded: a step taken by then waits for it. */
 const HM_STATQ=[];
+/* the same steps on a new visitor's first visit, for the game's own count: a day's totals, nothing about the visitor
+   (src/shim.js edictumVisit, functions/visits.js). What comes before the adapter has loaded waits in edictumVisitQ. */
+const HM_VIS={homepage_view:'look',region_select:'region',quick_found_click:'quick',customize_click:'form'};
+function hmVisit(k){try{if(typeof window.edictumVisit==='function')window.edictumVisit(k);else if(!S.nation||k[0]==='f'){const q=window.edictumVisitQ||(window.edictumVisitQ=[]);if(q.length<20)q.push(k);}}catch(e){}}
 function hmStat(name,p){
+  if(HM_VIS[name]){hmVisit(HM_VIS[name]);if(HM_VIS[name]==='quick'||HM_VIS[name]==='form')hmVisit('go');}
   if(typeof window.edictumStat!=='function'){if(HM_STATQ.length<20)HM_STATQ.push([name,p||{}]);if(HM_STATQ.length===1)hmStatLater(0);return;}
   try{window.edictumStat(name,p||{});}catch(e){}
 }

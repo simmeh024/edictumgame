@@ -323,6 +323,7 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `war.idle` | Days without a battle won by the attacker after which a war ends | 7 days | #844 |
 | `war.max` | Days a war lasts at the most | 21 days | #844 |
 | `war.truce` | Days of truce between two players' nations after any peace | 30 days | #844 |
+| `warn.left` | The share of an attack's way left when each warning level sees it, the free border patrols first; 0 sees nothing | 10% | #856 |
 
 ## 7. The balance simulation
 

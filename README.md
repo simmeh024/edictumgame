@@ -20,6 +20,7 @@ or an email address if they like), and **Firestore** holds the shared world.
 | `src/shim.js`, `src/shim.css` | The Firebase layer behind `window.claude.use('db' / 'user')`: documents, queries, counts, batched nation saves and board posts (see Data). Also the account control. |
 | `src/favicon.svg`, `src/og.png`, `src/apple-touch-icon.png` | The seal icon and the picture shown when a link is shared (`src/og.html` is its source; `tools/make-images.mjs` redraws the PNGs). |
 | `build.py` | Builds `public/`: a small page, `/assets/game.<hash>.js` (and `/assets/game-test.<hash>.js`, the same with the browser tests' windows in it, which no player downloads), independently cached story text in `/assets/content.<hash>.js`, every region's map baked by the game's own generators in a file of its own, `/assets/maps-<region>.<hash>.js`, with its biomes and iron deposits (`scripts/bake-maps.mjs`, checked hex for hex against them; a page loads only its own region's), the Firebase SDK bundled in `/assets/firebase.<hash>.js`, styles in `/assets/app.<hash>.css`, and fonts in `/assets/fonts/`. Their names change with their content, so code-only updates reuse the story download. `--no-minify` keeps an unsplit game for debugging. |
+| `scripts/first-styles.mjs` | Picks the rules of the stylesheet that the front page and the loading screen use, which `build.py` writes into the page, so both are painted before `app.css` is in (docs/load-speed.md, "The first page carries its own styles"). |
 | `scripts/split-content.mjs` | Uses the pinned Acorn parser to extract literal text from story and region catalogs. Predicate functions keep their original lexical scope; no `eval()` or source-regex rewriting is used. |
 | `AGENTS.md`, `CLAUDE.md` | Notes for coding agents: deploying (the release train and how to deploy at once when asked), editing the game's parts, merging. `CLAUDE.md` imports `AGENTS.md`. |
 | `firestore.rules`, `firestore.indexes.json` | Who may read and write what. |
@@ -697,10 +698,12 @@ gives way to the form. `build.py` writes the page's heading, lede and features (
 game's script downloads; a returning player (a nation saved in the browser, which `src/stub.js`
 checks) gets a loading screen, painted before the game's script runs. The saved theme is
 applied in the page head, preventing a light/dark flash. Slow or failed downloads retain visible
-feedback. Until the first paint only the page and its stylesheet download: the Firebase SDK waits for
-the first frame like the game's scripts (and runs first of them, so it compiles while the game is still
+feedback. Until the first paint only the page downloads, and it carries the few styles it uses itself
+(`scripts/first-styles.mjs`): the whole stylesheet waits for the first frame, then the Firebase SDK and the
+game's scripts (the SDK runs first of them, so it compiles while the game is still
 downloading), and the first screen's two fonts are preloaded only when the browser does not reckon the
-connection slow (2G, 3G or Data Saver). On a 3G line that brings the first paint from about 7 s to under 3. `npm run test:startup` checks
+connection slow (2G, 3G or Data Saver). See docs/load-speed.md for the figures. `npm run test:startup` checks that the
+page looks the same before the whole stylesheet is in as after, and
 the real browser cache across a simulated code update, saved themes, phones and failure handling.
 
 **Sign-in.** A new visitor is signed in as an anonymous guest straight away and can play at once.
@@ -1433,14 +1436,43 @@ each time it counts. Only counts leave the server, apart from the nations list, 
 the recruiters, the Activity tab's latest events and style leaders and the Research tab's nation lists, which name
 nations (public in the game).
 
-How many played on a given day cannot be worked out later (a nation keeps only the time of its last save), so
-`.github/workflows/stats.yml` runs `jobs/stats/run.mjs` every night at 00:07 UTC (and 03:53 as a safety net; a
+How many played on a given day can only be estimated later (a nation keeps the time of its last save, and what its
+lists still show), so `.github/workflows/stats.yml` runs `jobs/stats/run.mjs` every night at 00:07 UTC (and 03:53 as a safety net; a
 recorded day is left alone) and keeps the day's headline figures in `statsDays/<date>`, which the page draws
 as *Players active each day*. It uses the same secret and variable as Deploy; the service account also needs
 to list Authentication users, which the **Firebase Admin** role of step 5 includes. The chart starts on the
-first night after the workflow reaches `main`; **Actions** → **Statistics** → **Run workflow** records the
-last 24 hours at once, as that day's point (the night's run then leaves that day alone). The rules refuse
-`statsDays/` to every client.
+first night after the workflow reaches `main`; **Actions** → **Statistics** → **Run workflow** runs it by
+hand. Whatever the hour, a run records the UTC day that ended before it. The rules refuse `statsDays/` to every client.
+An action that can no longer be told (upgrades, trades, wars, spying; the edicts once more than 5% of the day's nations have
+lost theirs) is `null` there, and "not known" on the page.
+
+**A night that was missed** (the job failed unnoticed from 11 to 25 December 2026) is filled in by the next run that
+works, up to twenty days back, from what each nation keeps with its time: rulings, claims, buildings, trades and the
+points of history a game writes while it is open (`functions/stats-gap.js`). Such a night has `est: true` and counts *at
+least* so many; what nobody can know afterwards (`a30`, `act30`, `feat`, `registered`) is left out. The page draws it
+paler and striped and says so, the Overview's lines leave it out, and nothing compares a counted night with it. The page
+says which night was the last one recorded, and when yesterday's is not in by 14:00 UTC the staff alerts file one alert.
+
+Since 27 December 2026 the page also has:
+
+- **The morning summary** (`functions/stats-morning.js`), on top of the Statistics page and the portal's Overview: last
+  night against a normal day, which is the median of up to 14 counted nights of the 28 before. *More* and *fewer* are
+  said only outside the middle half of those nights and by 15% and three or more; with fewer than five nights, no
+  normal day is named.
+- **From visitor to nation** (Players): a new visitor's first visit, step by step (`functions/visits-core.js`, written by `visits.js`; the page sends
+  the steps through `edictumVisit` in `src/shim.js`). Only a day's totals are kept, in `visitDays/<date>-<0 to 9>`
+  (ten documents a day, picked at random, so that a busy launch does not queue for one), computers and
+  phones apart, filed under the day the visit began: no player ID, and nothing stored in the browser. A new step is a
+  name in `VISIT_STEPS` and a call of `hmVisit(name)` in the game. The privacy notice describes it.
+- **The first day and the first week** (Players; `functions/stats-first.js`): for each thing a nation can do in its first
+  24 hours, how many of those that did it were still played a week after founding, beside those that did not. It reads
+  the first times the lifetime tally keeps (`tlf`), for nations founded between 7 and 60 days ago.
+- **Stocks** (a tab; `functions/stats-stock.js`): how many storehouses are full (95% or more) and nearly empty (under
+  10%), per resource and by the sizes upgrades are priced by, with the nightly figures in `statsDays` as `stk`.
+- **Newer features** (Content; `functions/stats-use.js`): who tried Par Pari, joint ventures, embassies and the rest,
+  did it more than once, used it this week and came back a week later. The last two need to know when a count went up,
+  so the nightly job keeps a ledger in `statsEngage/use` (deflated, written anew each night from the nations there are)
+  and the number of nations a day in `statsDays` as `use`. A new feature is a line in `USE` and its name in `ST_USE`.
 
 The page also has an **Onboarding funnel** (the nations founded in the last eight weeks, a row per founding week,
 the share that has settled, claimed land, started a building, decided an edict, founded a second city, finished
@@ -1467,7 +1499,8 @@ page with a reason, audited, deleted with the account) beside how their nation h
 alerts that `.github/workflows/alerts.yml` files every 15 minutes (`jobs/stats/alerts.mjs`,
 `functions/alerts.js`): a player reported 3 times in a day, a nation growing 50% and a million people in a day,
 save errors for 5 players and a fifth of those playing in an hour, three times the usual foundings in an hour,
-every purchase, and a watched player playing again, renamed, moved, reported or gone. The thresholds are set on
+every purchase, a watched player playing again, renamed, moved, reported or gone, and last night's statistics not
+recorded by 14:00 UTC. The thresholds are set on
 the page (`adminCfg/alerts`). The admin menu shows how many alerts are unseen.
 
 To have new alerts posted to a staff Discord channel as well: in Discord, the channel's **Edit channel** →

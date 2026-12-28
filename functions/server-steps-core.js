@@ -15,8 +15,12 @@
                parts  a step built in so many studies, each at that price and time
                again  a step studied again and again, add credits dearer each time
                fx     {hook: figure}: what the game does once it is done; the hooks are the game's, by plain names
-               use    {every?, kind?, as?}: once done, it may be used, once in every so many ms, naming a choice of that
-                      kind (ST_KINDS), kept under the hook as
+               mark   1 or 'stay': it stands on the map, on the hex its use chose (functions/region-marks-core.js)
+               once   {figure: points}: what the nation's own figures gain when it is done, and never again
+               use    {every?, kind?, as?, early?}: once done, it may be used, once in every so many ms, naming a choice of that
+                      kind (ST_KINDS), kept under the hook as; early: it may be used, or must be, before the study.
+                      A row of places (kind 'row') has rest (ms before the same place is filled again) and gain {figure: points}
+                      for every place that was ever filled; it has as many places as fx says for its hook
 
    A nation's state (srvPgOf/{uid}), written by the server alone:
      f    when the nation was founded: another nation of the same player starts with nothing
@@ -26,18 +30,33 @@
      k    {id: parts done}, n {id: times done}, for the steps with parts or again
      u    {id: when it was last used}, c {hook: the choice made}
      o    when its player first opened the pages
+     a    {id: the answer noted for it}, g the credits those answers gave in all (nrp.zg notes what the record has counted)
      sp   credits spent on all of it. The saved record notes how much of that its research has counted (nrp.zs) */
 const obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const whole = v => Number.isSafeInteger(v) && v >= 0;
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 export const ST_ID = /^[a-z][0-9]{1,2}$/, ST_MATS = ['goods', 'timber', 'iron'];
 const HOOK = /^[a-z][A-Za-z0-9]{0,15}$/, YEAR = 365 * 86400000;
+const ROW_MAX = 12, gains = g => obj(g) && Object.keys(g).length > 0 && Object.entries(g).every(([k, v]) => /^[a-z]{2,8}$/.test(k) && whole(v) && v >= 1 && v <= 10);
 /* the kinds of choice a step may ask, and what each looks like. A kind that needs more than its look (a place, a name)
    is settled by its own file, which takes it out of here */
 export const ST_KINDS = {
   track: v => typeof v === 'string' && /^[tgwxcs]$/.test(v),
-  law: v => typeof v === 'string' && /^[A-Za-z][A-Za-z0-9]{1,39}$/.test(v)
+  law: v => typeof v === 'string' && /^[A-Za-z][A-Za-z0-9]{1,39}$/.test(v),
+  /* a piece of work of its own, {k: kind, id, t: when}: t is put there by the server */
+  /* off or on (0, 1) */
+  flag: v => v === 0 || v === 1,
+  /* one of the nation's own cities, {id, r: region}, and a row of places filled one by one, [{t, x, p, at} | null]: what was
+     asked for is made into one by functions/step-picks.js */
+  city: v => obj(v) && typeof v.id === 'string' && v.id.length > 0 && v.id.length <= 60 && typeof v.r === 'string',
+  row: v => Array.isArray(v) && v.length > 0 && v.length <= ROW_MAX && v.every(x => x === null || obj(x) && x.at > 0),
+  job: v => obj(v) && typeof v.k === 'string' && /^[a-z]{1,3}$/.test(v.k) && typeof v.id === 'string' && v.id.length <= 200 && v.t > 0,
+  /* a place on the map, {c: hex, r: region, t: since}: what was asked for is made into one by functions/region-marks.js */
+  hex: v => obj(v) && Number.isInteger(v.c) && v.c >= 0 && typeof v.r === 'string'
 };
+/* a pack's words for the hooks a nation has (near[hook].w): they travel with its record, so its neighbours' pages know
+   what to call them (functions/region-marks-core.js has those of what stands on the map) */
+const words = (near, h) => near && obj(near[h]) && near[h].w !== undefined ? near[h].w : undefined;
 
 /* what is wrong with a pack's rules, in words, or '' */
 export function stRulesErr(r, kinds = Object.keys(ST_KINDS)) {
@@ -54,11 +73,15 @@ export function stRulesErr(r, kinds = Object.keys(ST_KINDS)) {
     if (s.parts !== undefined && !(whole(s.parts) && s.parts >= 2 && s.parts <= 99)) return `Step ${id} has a wrong number of parts.`;
     if (s.add !== undefined && !(whole(s.add) && s.again)) return `Step ${id} grows dearer but is not studied again.`;
     if (s.parts && s.again) return `Step ${id} cannot have parts and be studied again.`;
+    if (s.note !== undefined && !(Array.isArray(s.note) && s.note.length && s.note.length <= 4 && s.note.every(v => whole(v) && v <= 5000))) return `Step ${id} has wrong credits for its answers.`;
+    if (s.mark !== undefined && !((s.mark === 1 || s.mark === 'stay') && s.use && s.use.kind === 'hex')) return `Step ${id} has a mark but no place for it.`;
+    if (s.once !== undefined && !gains(s.once)) return `Step ${id} has wrong gains.`;
     if (s.fx !== undefined && !(obj(s.fx) && Object.entries(s.fx).every(([h, v]) => HOOK.test(h) && Number.isFinite(v)))) return `Step ${id} has a wrong effect.`;
     if (s.use !== undefined) {
       const u = s.use;
       if (!obj(u) || (u.every !== undefined && !(whole(u.every) && u.every <= 2 * YEAR))) return `Step ${id} has a wrong wait.`;
       if ((u.kind === undefined) !== (u.as === undefined) || (u.kind !== undefined && !(kinds.includes(u.kind) && HOOK.test(u.as)))) return `Step ${id} asks for a choice this build does not know.`;
+      if (u.kind === 'row' ? !(whole(u.rest) && u.rest <= YEAR && (u.gain === undefined || gains(u.gain)) && s.fx && s.fx[u.as] >= 1 && s.fx[u.as] <= ROW_MAX) : u.rest !== undefined || u.gain !== undefined) return `Step ${id} has a wrong row.`;
     }
   }
   return '';
@@ -67,7 +90,7 @@ export const stTrack = (R, id) => Object.keys(R.tracks).find(k => R.tracks[k].in
 
 /* a state read from the store, for the nation founded at f: well formed, or a new one */
 export function stClean(s, f) {
-  const o = { f, d: {}, q: {}, m: {}, k: {}, n: {}, u: {}, c: {}, sp: 0 };
+  const o = { f, d: {}, q: {}, m: {}, k: {}, n: {}, u: {}, c: {}, a: {}, g: 0, sp: 0 };
   if (!obj(s) || !(f > 0) || s.f !== f) return o;
   const each = (v, fn) => { for (const [k, x] of Object.entries(obj(v) ? v : {})) fn(k, x); };
   for (const w of ['d', 'u']) each(s[w], (id, t) => { if (ST_ID.test(id) && t > 0) o[w][id] = t; });
@@ -75,6 +98,8 @@ export function stClean(s, f) {
   each(s.q, (k, e) => { if (/^[a-z]$/.test(k) && obj(e) && ST_ID.test(e.id) && e.s > 0 && e.e >= e.s) o.q[k] = { id: e.id, s: e.s, e: e.e }; });
   each(s.m, (id, a) => { if (ST_ID.test(id) && Array.isArray(a) && a.length === ST_MATS.length && a.every(whole)) o.m[id] = a.slice(); });
   each(s.c, (h, v) => { if (HOOK.test(h) && v !== null && v !== undefined) o.c[h] = v; });
+  each(s.a, (id, v) => { if (ST_ID.test(id) && whole(v)) o.a[id] = v; });
+  o.g = whole(s.g) ? s.g : 0;
   if (s.o > 0) o.o = s.o;
   o.sp = whole(s.sp) ? s.sp : 0;
   return o;
@@ -129,34 +154,56 @@ export function stStart(R, st, id, credits, now, span = ms => ms) {
 /* a finished step used, with the choice it asks: why not ('open', 'wait', 'choice', 'same'), or '' and st holds it */
 export function stUse(R, st, id, choice, now, span = ms => ms) {
   const s = stTrack(R, id) && R.steps[id], u = s && s.use;
-  if (!u || !st.d[id]) return 'open';
+  if (!u || !(st.d[id] || u.early && (stOpen(R, st, stTrack(R, id)).includes(id) || st.k[id]))) return 'open';
   if (stNext(R, st, id, span) > now) return 'wait';
   if (u.kind) {
     if (!own(ST_KINDS, u.kind) || !ST_KINDS[u.kind](choice)) return 'choice';
-    if (st.c[u.as] === choice) return 'same';
+    if (JSON.stringify(st.c[u.as]) === JSON.stringify(choice)) return 'same';
     st.c[u.as] = choice;
   }
   st.u[id] = now;
+  return '';
+}
+/* what a nation answered to what the finished steps of a track brought, noted once: why not ('open', 'choice', 'same'), or ''
+   and st holds it, with the credits that answer gives (note: one figure an answer). What the track's third finished step
+   brings is noted under its third step, whichever was finished third */
+export function stNote(R, st, id, o) {
+  const s = stTrack(R, id) && R.steps[id];
+  if (!s || !s.note) return 'open';
+  const l = R.tracks[stTrack(R, id)]; if (l.filter(x => st.d[x]).length <= l.indexOf(id)) return 'open';
+  if (st.a[id] !== undefined) return 'same';
+  if (!Number.isInteger(o) || o < 0 || o >= s.note.length) return 'choice';
+  st.a[id] = o; st.g += s.note[o];
   return '';
 }
 /* when a step may be used again (0: it never was) */
 export const stNext = (R, st, id, span = ms => ms) => st.u[id] ? st.u[id] + span((R.steps[id].use && R.steps[id].use.every) || 0) : 0;
 /* what the saved record carries of it (n.sx), written by the server at every save: the figures of the steps done, added up
    by hook, and the choices made. Nothing says what they are of */
-export function stMark(R, st) {
-  const f = {}, c = {};
+export function stMark(R, st, near = null) {
+  const f = {}, c = {}, w = {};
   for (const id of Object.keys(R.steps)) {
     if (!st.d[id]) continue;
     const s = R.steps[id];
     for (const [h, v] of Object.entries(s.fx || {})) f[h] = Math.round((f[h] || 0) * 1e6 + v * 1e6) / 1e6;
     if (s.use && s.use.as && own(st.c, s.use.as)) c[s.use.as] = st.c[s.use.as];
   }
-  return Object.keys(f).length || Object.keys(c).length ? { f, ...(Object.keys(c).length ? { c } : {}) } : null;
+  for (const h of Object.keys({ ...f, ...c })) { const x = words(near, h); if (x !== undefined) w[h] = x; }
+  const o = stOnce(R, st);
+  return Object.keys(f).length || Object.keys(c).length ? { f, ...(Object.keys(c).length ? { c } : {}), ...(Object.keys(w).length ? { w } : {}), ...(Object.keys(o).length ? { o } : {}) } : null;
+}
+/* what the nation's figures have gained by its steps in all: the page gives what it has not given yet (n.sxo says what it has) */
+export function stOnce(R, st) {
+  const o = {}, add = (g, k) => { for (const [h, v] of Object.entries(g || {})) if (k > 0) o[h] = (o[h] || 0) + v * k; };
+  for (const [id, s] of Object.entries(R.steps)) if (st.d[id]) { add(s.once, 1); if (s.use && s.use.gain) add(s.use.gain, (Array.isArray(st.c[s.use.as]) ? st.c[s.use.as] : []).filter(obj).length); }
+  return o;
 }
 /* what the page is told of it */
 export function stView(R, st, now, span = ms => ms) {
   const open = {}, next = {};
   for (const k of Object.keys(R.tracks)) open[k] = stOpen(R, st, k).map(id => ({ id, ...stPrice(R, st, id), have: st.m[id] || [0, 0, 0] }));
   for (const id of Object.keys(st.u)) if (own(R.steps, id)) next[id] = stNext(R, st, id, span);
-  return { now, o: st.o || 0, d: st.d, q: st.q, k: st.k, n: st.n, c: st.c, next, sp: st.sp, open };
+  /* each place of a row has a wait of its own: 'a2.0', 'a2.1' … */
+  for (const [id, s] of Object.entries(R.steps)) if (s.use && s.use.rest !== undefined && Array.isArray(st.c[s.use.as])) st.c[s.use.as].forEach((x, i) => { if (obj(x)) next[id + '.' + i] = x.at + span(s.use.rest); });
+  return { now, o: st.o || 0, d: st.d, q: st.q, k: st.k, n: st.n, c: st.c, a: st.a, g: st.g, next, sp: st.sp, open };
 }

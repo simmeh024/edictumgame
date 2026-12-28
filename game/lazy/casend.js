@@ -142,7 +142,7 @@
     const F = A.foe, him = esc(x.n.name), lo = o.lo, hi = o.hi, one = [];
     if (who === 'a') {
       if (k === 'f') return `<ul>${o.u.map(u => `<li><b>${esc(model(u.m).name)}</b> Mk ${u.mk}: ${plural(u.n, 'unit', 'units')} worth ${mult(u.r)} each${u.f !== 1 ? `, × ${mult(u.f)} for experience and morale` : ''}${u.up !== 1 ? `, × ${mult(u.up)} on this ground` : ''}${u.sl !== 1 ? `, × ${mult(u.sl)} for ${o.sea < 1 && o.out ? 'the sea crossing and being out of supply' : o.sea < 1 ? 'the sea crossing' : o.out ? 'being out of supply' : 'what slows it'}` : ''}${u.c[0] !== 1 || u.c[1] !== 1 ? `, × ${ends(u.c[0], u.c[1], mult)} against who may defend` : ''}: <b>${ends(u.s[0], u.s[1], n0)}</b></li>`).join('')}</ul>`;
-      if (k === 's') one.push(o.su > 0 ? `If nobody sees it coming: +${pct(o.su)}, in its first battle since it left its base. At worst it is seen.` : r.m ? 'Nothing: it has fought since it left its base, so it is no surprise.' : 'Nothing.');
+      if (k === 's') one.push(o.su > 0 ? `If nobody sees it coming: +${pct(o.su)}, in its first battle since it left its base. At worst it is seen.` : r.m && !A.pat ? 'Nothing: it has fought since it left its base, so it is no surprise.' : A.pat ? 'Nothing: border patrols see an attack coming, so it is no surprise.' : 'Nothing.');
       if (k === 'g') one.push('The attacker has no bonus for the ground. What the ground does to its battalions is in its forces.');
       if (k === 'u') one.push('Nothing yet: air wings and fleets come later.');
       if (k === 'v') one.push(`Forces, with the situation, the ground and the support on top: ${ends(lo.a.v, hi.a.v, n0)}.`);

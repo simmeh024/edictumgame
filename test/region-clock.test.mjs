@@ -131,9 +131,9 @@ test('the waits the referee keeps are spans of the region\'s own time', () => {
   /* the fade is the real world's own clock, and nothing in the Reach fades at all (PR 8b) */
   assert.match(src, /if \(fadeOff\(foe, holdFoe, Date\.now\(\)\)\) return \{ ok: false, why: 'fade' \};/);
   /* the game reads the same sieges and scales the same waits, through its own region (regMs) */
-  assert.match(game, /function wrSiegeReady\(s\)\{return \(s\.t\|\|0\)\+regMs\(SIEGE_MS/);
-  assert.match(game, /function csgReady\(s\)\{return \(\+\(s&&s\.t\)\|\|0\)\+regMs\(/);
-  assert.match(game, /function csgLive\(s,now\)\{return !!s&&s\.st==='on'&&now<=csgReady\(s\)\+regMs\(CSG_HOLD\);\}/);
+  assert.match(game, /function wrSiegeReady\(s\)\{return Math\.max\(\(s\.t\|\|0\)\+regMs\(SIEGE_MS/);
+  assert.match(game, /function csgDone\(s\)\{return \(\+\(s&&s\.t\)\|\|0\)\+regMs\(/); assert.match(game, /function csgReady\(s\)\{return Math\.max\(csgDone\(s\),/);
+  assert.match(game, /function csgLive\(s,now\)\{return !!s&&s\.st==='on'&&now<=csgDone\(s\)\+regMs\(CSG_HOLD\);\}/);
   assert.match(game, /function regMs\(ms\)\{return regionMs\(REG&&REG\.id,ms\);\}/, 'the tab\'s own region');
 });
 
@@ -263,10 +263,10 @@ test('the list of raw clock reads left in the timers only shrinks', () => {
      which is how long the server keeps it, in real time. 301 since 25 Dec 2026: the same pause for the file with every
      region's nations in brief (regnLoad). 300 again that day: the portal's two refresh lines are one. 305
      since 26 Dec 2026: how old the admin portal's kept figures are (stKept, stOld, admKept, admin.js stats, jobs/stats),
-     a cache's age. 306 the same day: how long ago the player typed, which a battle pop-up waits for (CRP.typed), pacing. 308
-     since 27 Dec 2026: the pause before the server is asked for its pages again (rsmAsk), pacing, and how far this device's
-     clock is from the server's (spsNow) */
-  assert.equal(Object.values(LIST.files).reduce((a, b) => a + b, 0), 308, 'the whole list, which PR 9c takes down further');
+     a cache's age. 306 the same day: how long ago the player typed, which a battle pop-up waits for (CRP.typed), pacing. 309
+     since 27 Dec 2026: the pause before the server is asked for its pages again (rsmAsk) or for its region's marks (mkLoad),
+     pacing, and how far this device's clock is from the server's (spsNow) */
+  assert.equal(Object.values(LIST.files).reduce((a, b) => a + b, 0), 309, 'the whole list, which PR 9c takes down further');
   /* the families already across keep their scaler, and the list of those still waiting only shrinks */
   for (const [family, proofs] of Object.entries(LIST.done))
     for (const [file, needle] of proofs)

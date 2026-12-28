@@ -212,6 +212,14 @@ export function rsLevelMax(b) {
   return l;
 }
 /* credits a day from the technologies researched */
+/* the same with one category turned up (n.sx, written by the server alone: functions/server-steps.js): f.up is how much more
+   it does, c.up which; whole numbers are rounded down, as the game rounds them (rshUp) */
+export function rsTechRcUp(b, sx) {
+  const all = rsTechRc(b), up = num(sx && sx.f && sx.f.up), k = sx && sx.c ? RS_TRACKS.indexOf(sx.c.up) : -1;
+  if (!(up > 0) || k < 0) return all;
+  let o = 0; for (const [i, v] of Object.entries(RS_RC)) if (Math.floor(i / 120) === k && rsHas(b, +i)) o += v;
+  return all + Math.floor(o * (1 + Math.min(up, 1)) + 1e-9) - o;
+}
 export function rsTechRc(b) { let s = 0; for (const [i, v] of Object.entries(RS_RC)) if (rsHas(b, +i)) s += v; return s; }
 /* the base daily credits: 10, a point for every 5 of Science & Technology (0 to 100), the institution and the
    technologies; the most a record may earn adds the research buildings' RS_BLD_RC_MAX, and international cooperation
@@ -240,7 +248,7 @@ export function rsClean(raw) {
     k: typeof raw.k === 'string' && raw.k.length === 60 ? raw.k : RS_EMPTY,
     k2: typeof raw.k2 === 'string' && raw.k2.length === 60 ? raw.k2 : '',
     re: Math.max(0, num(raw.re)), rs: Math.max(0, num(raw.rs)), ra: Math.max(0, num(raw.ra)), i: Math.max(0, num(raw.i)),
-    lx: Math.max(0, Math.floor(num(raw.lx))), lz: Math.max(0, Math.floor(num(raw.lz))), zs: Math.max(0, Math.floor(num(raw.zs))),
+    lx: Math.max(0, Math.floor(num(raw.lx))), lz: Math.max(0, Math.floor(num(raw.lz))), zs: Math.max(0, Math.floor(num(raw.zs))), zg: Math.max(0, Math.floor(num(raw.zg))),
     l: Math.max(0, Math.min(8, num(raw.l) | 0)), q, ap, gr: typeof raw.gr === 'string' ? raw.gr.slice(0, 20) : ''
   };
 }
@@ -259,18 +267,19 @@ export const RS_ORDER = (() => { const o = []; for (let t = 1; t <= RS_TIERS; t+
 /* given: what a Forbidden Reach tester grant gives this nation's research (functions/forbidden-tools.js frGiven, read
    by the permit for a test account alone; part 0, PR 12): {bits, l}, technologies let in as though the saved record
    held them, and an institution level it may jump to. null everywhere else */
-/* owed: the credits the server itself has spent for this nation in all, on the steps it keeps (functions/server-steps.js).
+/* gave: the credits the server gave this nation in all, for an answer it noted, likewise (zg).
+   owed: the credits the server itself has spent for this nation in all, on the steps it keeps (functions/server-steps.js).
    What the saved record has not counted of it yet (zs) is spent in this save, whether the page did so or not */
-export function rsSettle(n, before, now, savedAt, span = ms => ms, clock = t => t, given = null, owed = 0) {
+export function rsSettle(n, before, now, savedAt, span = ms => ms, clock = t => t, given = null, owed = 0, gave = 0) {
   if (!n || typeof n !== 'object') return null;
   const same = before && before.nrp && num(before.founded) === num(n.founded) && num(n.founded) > 0;
   const B = same ? rsClean(before.nrp) : null;
   /* a save without the research it had: kept as it was */
   if (!n.nrp || typeof n.nrp !== 'object' || Array.isArray(n.nrp)) {
     if (!B) { delete n.nrp; return null; }
-    const more = Math.max(0, owed - B.zs);
-    n.nrp = more ? { ...before.nrp, rs: B.rs + more, zs: owed } : before.nrp;
-    return { ok: false, k: B.k, ...(B.k2 ? { k2: B.k2 } : {}), re: B.re, rs: B.rs + more, l: B.l, lx: B.lx, lz: B.lz, ...(owed || B.zs ? { zs: Math.max(owed, B.zs) } : {}), now };
+    const more = Math.max(0, owed - B.zs), got = Math.max(0, gave - B.zg);
+    n.nrp = more || got ? { ...before.nrp, rs: B.rs + more, ...(more ? { zs: owed } : {}), re: B.re + got, ...(got ? { zg: gave } : {}) } : before.nrp;
+    return { ok: false, k: B.k, ...(B.k2 ? { k2: B.k2 } : {}), re: B.re + got, ...(gave || B.zg ? { zg: Math.max(gave, B.zg) } : {}), rs: B.rs + more, l: B.l, lx: B.lx, lz: B.lz, ...(owed || B.zs ? { zs: Math.max(owed, B.zs) } : {}), now };
   }
   const N = rsClean(n.nrp), P = n.nrp, zs = Math.max(owed, B ? B.zs : 0), due = zs - (B ? B.zs : 0);
   const sciN = num(n.s && n.s.sci), sciB = B ? num(before.s && before.s.sci) : sciN, sci = Math.max(sciN, sciB);
@@ -332,10 +341,13 @@ export function rsSettle(n, before, now, savedAt, span = ms => ms, clock = t => 
   if (due > 0 && rs - (B ? B.rs : 0) + RS_EPS < need + due) { rs = (B ? B.rs : 0) + need + due; ok = false; }
   const short = rs - (B ? B.rs : 0) + RS_EPS < need + due;
   if (zs > 0) P.zs = zs; else delete P.zs;
+  /* credits the server gave for an answer (gave, in all): what the record has not counted yet (zg) is earned in this save */
+  const zg = Math.max(gave, B ? B.zg : 0), got = zg - (B ? B.zg : 0), told = N.zg >= zg;
+  if (zg > 0) P.zg = zg; else delete P.zg;
   /* credits earned: from the time they were last counted, no faster than the record allows */
-  const techRc = rsTechRc(acc), cap = rsRateMax(sci, Math.max(lab, lB), techRc);
+  const techRc = Math.max(rsTechRcUp(acc, n.sx), same ? rsTechRcUp(acc, before.sx) : 0), cap = rsRateMax(sci, Math.max(lab, lB), techRc);
   let gr = B ? B.gr : '';
-  let grant = 0;
+  let grant = got;
   for (const g of Object.keys(RS_GRANTS)) if (N.gr.includes(g) && !gr.includes(g) && (N.i > 0 || (B && B.i > 0))) { gr += g; grant += RS_GRANTS[g]; }
   /* Field Notes, for a laboratory already open in the saved record */
   if (B && B.i > 0) grant += rsFieldNotes(n, before);
@@ -357,7 +369,8 @@ export function rsSettle(n, before, now, savedAt, span = ms => ms, clock = t => 
   const ra = Math.min(Math.max(N.ra, B ? B.ra : 0), now + RS_SKEW);
   const from = B && B.ra > 0 && B.i > 0 ? B.ra : i0;
   const most = (B ? B.re : 0) + grant + (i0 > 0 ? cap * Math.max(0, clock(Math.min(ra, now)) - clock(Math.min(from, now))) / DAY : 0) + RS_EPS;
-  let re = Math.max(N.re, B ? B.re : 0);
+  let re = Math.max(N.re + (told ? 0 : got), B ? B.re : 0);
+  if (got && !told) ok = false;
   if (re > most) { re = Math.max(B ? B.re : 0, most - RS_EPS); ok = false; }
   /* what was new and cannot be paid for is taken back whole: the saved research, its studies and pledges, and the
      credits counted */
@@ -365,12 +378,12 @@ export function rsSettle(n, before, now, savedAt, span = ms => ms, clock = t => 
     rsKeep(P, bB); P.q = B ? B.q : []; P.ap = B ? B.ap : []; P.rs = (B ? B.rs : 0) + due; P.re = Math.round(re * 100) / 100; P.ra = ra; P.l = lB; P.gr = gr; P.lx = lx;
     if (lz > 0) P.lz = lz; else delete P.lz;
     if (B) P.i = B.i; else if (i0) P.i = i0;
-    return { ok: false, k: P.k, ...(P.k2 ? { k2: P.k2 } : {}), re: P.re, rs: P.rs, l: P.l, lx: P.lx, lz, ...(zs > 0 ? { zs } : {}), now };
+    return { ok: false, k: P.k, ...(P.k2 ? { k2: P.k2 } : {}), re: P.re, rs: P.rs, l: P.l, lx: P.lx, lz, ...(zs > 0 ? { zs } : {}), ...(zg > 0 ? { zg } : {}), now };
   }
   rsKeep(P, acc); P.q = qN; P.ap = apN; P.rs = Math.round(rs * 100) / 100; P.re = Math.round(re * 100) / 100; P.ra = ra; P.l = lab; P.gr = gr; P.lx = lx;
   if (lz > 0) P.lz = lz; else delete P.lz;
   if (i0) P.i = i0; else delete P.i;
-  return { ok, k: P.k, ...(P.k2 ? { k2: P.k2 } : {}), re: P.re, rs: P.rs, l: P.l, lx: P.lx, lz, ...(zs > 0 ? { zs } : {}), now };
+  return { ok, k: P.k, ...(P.k2 ? { k2: P.k2 } : {}), re: P.re, rs: P.rs, l: P.l, lx: P.lx, lz, ...(zs > 0 ? { zs } : {}), ...(zg > 0 ? { zg } : {}), now };
 }
 
 /* ── alliances and licences (functions/alliances.js alRsStart/alRsGive, functions/treaties.js trLic/trLicAns) ── */

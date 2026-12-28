@@ -5,7 +5,7 @@
 
      both    marches under way against the other side are called back, with their whole readiness point and their place in the
              conquest cap (functions/ca-march-due.js callBack): attacks on its land or on a division of its, and moves to a hex
-             held on its land;
+             held on its land. A warning given of one goes with it (#856, functions/ca-warnings.js);
      cease   sieges between the two stand still until it is over: of a base (functions/ca-siege-hold.js siegeStill), and today's
              of a capital or a city (stillDoc). Every division stays where it stands;
      peace   sieges are lifted, every division on a hex of the other's land goes home and the hold on that hex goes with it.
@@ -43,13 +43,16 @@ export const HALT_DUE = Object.freeze({
     if (!a || !d || (D.w !== 'cease' && D.w !== 'peace')) throw stale();
     const W = await warLoad(tx, ctx, a, d);
     if (!W) throw stale();
-    const L = { mar: {}, holds: new Map(), old: [] }, hexes = new Set();
+    const L = { mar: {}, holds: new Map(), old: [], arr: new Map() }, hexes = new Set();
     for (const u of [W.a, W.d]) {
       await armyLoad(tx, ctx, u);
       const div = (ctx.state.get(armyKey(u)) || {}).div, ids = [...new Set(Object.values(plain(div) ? div : {}).filter(x => plain(x) && idOk(x.mr)).map(x => x.mr))];
       L.mar[u] = ids.length ? (await tx.getAll(...ids.map(id => forceRef(db, u, MARCH_COL, id)))).filter(s => s.exists && s.get('reg') === reg).map(s => ({ ...s.data(), id: s.id })) : [];
       for (const m of L.mar[u]) { const c = m.st === 'go' ? last(m) : marchAt(m); if (Number.isInteger(c) && c >= 0) hexes.add(c); }
     }
+    /* what the server knows of the attacks on their way, on their arrivals: who saw one, and when it is looked at next (#856) */
+    const seen = [W.a, W.d].flatMap(u => L.mar[u].filter(m => m.st === 'go' && m.k === 'at' && idOk(m.due)).map(m => ({ k: keyOf(u, m.id), due: m.due })));
+    if (seen.length) (await tx.getAll(...seen.map(x => db.doc('caDue/' + x.due)))).forEach((s, i) => { if (s.exists) L.arr.set(seen[i].k, s.get('d')); });
     const list = [...hexes];
     if (list.length) (await tx.getAll(...list.map(c => holdRef(db, reg, c)))).forEach((s, i) => { if (s.exists) L.holds.set(list[i], s.data()); });
     for (const H of L.holds.values()) if (plain(H.sg) && [W.a, W.d].includes(H.u) && [W.a, W.d].includes(H.sg.o)) await siegeBases(tx, ctx, H.sg.o, H.sg.b);
@@ -73,7 +76,7 @@ export const HALT_DUE = Object.freeze({
         if (m.st !== 'go') continue;
         const to = last(m), H = hold(to);
         const against = m.k === 'at' ? m.fo === o || (!!H && H.u === o && theirs.some(x => marchHolds(x, to))) : !!H && H.u === u && field(H) && landOf(H) === o;
-        if (against) { callBack(tx, ctx, u, m, at, w); out.back++; }
+        if (against) { callBack(tx, ctx, u, m, at, w, L.arr.get(keyOf(u, m.id))); out.back++; }
       }
       /* the hexes its divisions stand on */
       const mine = marOf(u).filter(m => m.st === 'in' || m.st === 'stop');

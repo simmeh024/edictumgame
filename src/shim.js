@@ -51,6 +51,7 @@
 
   var LS_NATION = 'statehood.nation.v1'; // the game's own copy of the player's nation
   var LS_ACTS = 'edictum.acts'; // and the list of its unsaved changes (game: actsKeep), which goes when the copy does
+  var LS_SPILL = 'edictum.spill'; // '1' while both are in the browser's database instead, for want of room (game: spill); '2' once that copy is to be deleted
   var LS_UID = 'edictum.uid';            // the account that copy belongs to ('-' once signed out)
   var LS_PARK = 'edictum.parked';        // {uid, at, nation}: the copy of an account this browser was signed out of
   var LS_OUT = 'edictum.signedOut';      // the account this browser last signed out of, until the next sign-in here
@@ -121,23 +122,52 @@
      tab of the real world. */
   var SS_FR = 'edictum.fr', SS_FR_NAME = 'edictum.fr.name', FR_APP = 'forbidden';
   function inFr() { return SS.get(SS_FR) === '1' && !SS.get(SS_OBSERVE) && !SS.get(SS_PVIEW); }
-  if (inFr()) { LS_NATION += '.fr'; LS_ACTS += '.fr'; LS_UID += '.fr'; LS_PARK += '.fr'; LS_OUT += '.fr'; LS_CARRY += '.fr'; LS_CK += '.fr'; }
+  if (inFr()) { LS_NATION += '.fr'; LS_ACTS += '.fr'; LS_UID += '.fr'; LS_PARK += '.fr'; LS_OUT += '.fr'; LS_CARRY += '.fr'; LS_CK += '.fr'; LS_SPILL += '.fr'; }
   function readOnly() { return mapError({ code: 'read_only', message: 'Nothing is saved while observing a region.' }); }
   function parse(s) { try { return s ? JSON.parse(s) : null; } catch (e) { return null; } }
   function isObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
   function str(v, max) { return typeof v === 'string' ? v.slice(0, max) : ''; }
-  function localNation() { var n = parse(L.get(LS_NATION)); return isObj(n) && typeof n.name === 'string' && n.name.trim() ? n : null; }
+  /* heldNation: the game's own, while this browser's storage is too full for its copy (game/parts/js/0410-state-storage.js, spill) */
+  function localNation() { var n = (typeof E.heldNation === 'function' && E.heldNation()) || parse(L.get(LS_NATION)); return isObj(n) && typeof n.name === 'string' && n.name.trim() ? n : null; }
   function within(p, ms) {
     return new Promise(function (res, rej) {
       var t = setTimeout(function () { var e = new Error('timed out'); e.code = 'deadline-exceeded'; rej(e); }, ms);
       Promise.resolve(p).then(function (v) { clearTimeout(t); res(v); }, function (e) { clearTimeout(t); rej(e); });
     });
   }
+  /* The same, for start-up, in the page's own time. A page that is drawing something heavy is frozen: an answer that has
+     come waits behind the drawing, while the clock runs on. Measured on CI (27 Dec 2026): a refresh on Customise > Banner
+     froze the page for 11 to 17 s, and in 16 of 25 the wait for the sign-in was over the moment it woke, the answer in the
+     queue behind it: the game began in this browser only, and loaded itself again about 36 s after the refresh. So a gap
+     between two looks counts for half a second at most (in a hidden tab, where the browser spaces the looks out itself, in
+     full), and the last look comes after one more round of what is waiting. */
+  function withinAwake(p, ms) {
+    return new Promise(function (res, rej) {
+      var left = ms, last = performance.now(), over = false, t = setInterval(function () {
+        var now = performance.now(), gap = now - last; last = now;
+        left -= document.hidden ? gap : Math.min(gap, 500);
+        if (left > 0) return;
+        clearInterval(t);
+        setTimeout(function () { if (over) return; var e = new Error('timed out'); e.code = 'deadline-exceeded'; rej(e); }, 0);
+      }, 250);
+      function end(f) { return function (v) { over = true; clearInterval(t); f(v); }; }
+      Promise.resolve(p).then(end(res), end(rej));
+    });
+  }
   function hang() { return new Promise(function () {}); }
-  /* leave the page with these values in place; pagehide puts them back if the game saves in between */
+  /* the page is reloading for the account control: the game asks nothing as it goes (unkeptAsk) */
+  E.leaves = function () { return !!A.leaving; };
+  /* leave the page with these values in place; pagehide puts them back if the game saves in between. A nation put here, or
+     taken away, is the one the next page starts with: a copy the game left in the browser's database is deleted there (LS_SPILL). */
   function leave(final, msg) {
     A.leaving = true; A.frozen = true;
-    function apply() { if ('nation' in final) { L.set(LS_NATION, final.nation); if (!final.nation) L.set(LS_ACTS, null); } if ('uid' in final) L.set(LS_UID, final.uid); }
+    function apply() {
+      if ('nation' in final) {
+        if (!final.nation || !L.set(LS_NATION, final.nation)) { L.set(LS_ACTS, null); L.set(LS_NATION, final.nation); }
+        if (L.get(LS_SPILL) === '1') L.set(LS_SPILL, '2');
+      }
+      if ('uid' in final) L.set(LS_UID, final.uid);
+    }
     apply();
     window.addEventListener('pagehide', apply);
     if (msg) SS.set(SS_FLASH, msg);
@@ -2129,11 +2159,13 @@
      this browser and goes up with the first save. Never while the player is typing, and at most twice in ten minutes,
      or a start that is always this slow would reload for ever. Before this (2026-11-12) such a visit stayed offline
      until the player reloaded, with no other nation on its map. */
-  var LATE_RELOAD = 'edictum.lateReload';
+  var LATE_RELOAD = 'edictum.lateReload', lateGo = false;
   function lateOnline() {
+    if (lateGo) return; /* the late answer itself and signInLater can both come here: one reload */
     var now = Date.now(), v = [];
     try { v = JSON.parse(SS.get(LATE_RELOAD) || '[]').filter(function (t) { return now - t < 600000; }); } catch (e) { v = []; }
     if (v.length >= 2 || A.leaving) return;
+    lateGo = true;
     var waited = 0;
     (function go() {
       if (A.leaving) return;
@@ -2188,7 +2220,7 @@
       } catch (e) { /* unknown: as if both were there */ }
       /* neither account holds a nation (founded here and never saved, or its record is gone): it carries on */
       if (!has && !kept) return false;
-      park(prev);
+      park(prev, mine);
       leave({ nation: null, uid: user.uid }, has ? 'The nation “' + mine.name + '” in this browser belongs to another sign-in. Sign in to that account to play it again.' : signedOut(mine.name));
       return true;
     }
@@ -2197,7 +2229,7 @@
        account's that signed out (a tab still open saved it after the sign-out): kept for that account, as above */
     var out = str(L.get(LS_OUT), 128);
     if (!revision(mine)) return false;
-    if (out) park(out);
+    if (out) park(out, mine);
     leave({ nation: null, uid: user.uid }, out ? signedOut(mine.name) : '');
     return true;
   }
@@ -2205,12 +2237,13 @@
     return 'This browser was signed out of the account that holds “' + name + '”. Sign in to it again to carry on (a Guest Nation uses its recovery code): its latest changes are kept here until then.';
   }
   /* This browser's copy of an account's nation, kept aside (LS_PARK) while another sign-in plays here: one at a
-     time. The copy leaves LS_NATION first, so the browser's storage holds it only once. */
-  function park(uid) {
-    var n = parse(L.get(LS_NATION));
-    if (!isObj(n)) return;
+     time. The copy leaves LS_NATION first, so the browser's storage holds it only once. n: the nation as the page has it;
+     with no room for that, the older copy it took the place of. */
+  function park(uid, n) {
+    var old = parse(L.get(LS_NATION));
+    function put(x) { return L.set(LS_PARK, JSON.stringify({ uid: uid, at: Date.now(), nation: x })); }
     L.set(LS_NATION, null); L.set(LS_ACTS, null);
-    L.set(LS_PARK, JSON.stringify({ uid: uid, at: Date.now(), nation: n }));
+    if (!put(n) && isObj(old)) put(old);
   }
   /* signed in to that account again (by any way in): its copy goes back, and the game then weighs it against the
      account's saved record by revision, as after any time offline (a newer save elsewhere wins, and this copy is
@@ -2252,7 +2285,7 @@
          copy is offered in the account menu instead */
       if (revision(own.rec) === revision(n) && num(own.rec.updatedAt) > num(n.updatedAt)) { n._rev = 0; L.set(LS_NATION, JSON.stringify(n)); }
       L.set('edictum.unsaved.' + u.uid, null); /* the refused saves' copies of it, older than the one kept */
-      park(own.id);
+      park(own.id, n);
       leave({ nation: null, uid: u.uid }, signedOut(n.name));
       strayLast = 'left'; return 'left';
     } catch (e) { strayAt = 0; return ''; /* asked again by a later refused save */ }
@@ -2324,6 +2357,16 @@
     try { var fr = frApp(); if (fr) await within(fr.auth.signOut(), 5000); } catch (e) { /* home anyway */ }
     return frHome('');
   }
+  /* The offline cache tells the browser's other tabs what it does through small notes in localStorage (firestore_…). In a
+     browser whose storage is full a note does not fit, and Firestore does not catch that: it stops for good, so no read
+     or save of the page got through again and it said Offline for as long as the storage was full (found 27 Dec 2026).
+     A note that does not fit is left out instead; the tabs still share the cache itself, which is in IndexedDB. */
+  function quietNotes() {
+    try {
+      var put = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k) { try { return put.apply(this, arguments); } catch (e) { if (String(k).indexOf('firestore_') !== 0) throw e; } };
+    } catch (e) { /* as it was */ }
+  }
   async function boot() {
     var fb = window.firebase, t0 = performance.now();
     if (!fb || typeof fb.initializeApp !== 'function' || typeof fb.auth !== 'function' || typeof fb.firestore !== 'function') return goOffline('the Firebase scripts did not load');
@@ -2373,7 +2416,8 @@
          (default)'s here would have an observing tab join the real database's coordination between tabs and take up
          the write queue the player's own tab left in it (CI group 11, 8 December 2026: an observing tab asked
          (default) for something). That queue is left untouched and goes on when the admin returns to their nation. */
-      try { await within(fs.enablePersistence({ synchronizeTabs: true }), 5000); } catch (e) { /* no cache */ }
+      quietNotes();
+      try { await withinAwake(fs.enablePersistence({ synchronizeTabs: true }), 5000); } catch (e) { /* no cache */ }
     }
     var t2 = performance.now(), fresh = false;
     A.rest = emu && emu.firestore ? 'http://' + String(emu.firestore) + '/v1' : 'https://firestore.googleapis.com/v1';
@@ -2384,14 +2428,19 @@
     /* opened from a one-time sign-in link the Edictum team made (functions/once.js): the same, kept out of the address bar */
     var onceLink = '';
     try { var qs = new URLSearchParams(location.search); onceLink = qs.get('once') || ''; if (onceLink) { qs.delete('once'); history.replaceState(history.state, '', location.pathname + (qs.toString() ? '?' + qs : '') + location.hash); } } catch (e) {}
-    var user = null;
+    var user = null, asked = firstUser(auth);
     try {
-      user = await within(firstUser(auth), 10000);
+      user = await withinAwake(asked, 10000);
       /* in the Forbidden Reach, a tab with no session has lost the test account's (storage cleared, or its sessions
          revoked with the role): it goes home to the player's own game rather than make an account here */
       if (!user && inFr()) return frHome('The Forbidden Reach has closed this session, so you are back in your own nation.');
-      if (!user) { fresh = true; user = (await within(auth.signInAnonymously(), 15000)).user; }
-    } catch (e) { return goOffline('anonymous sign-in failed', e); }
+      if (!user) { fresh = true; asked = auth.signInAnonymously().then(function (r) { return r && r.user; }); user = await withinAwake(asked, 15000); }
+    } catch (e) {
+      goOffline('anonymous sign-in failed', e);
+      /* an answer that comes after all is used as it comes (signInLater looks again only after 20 s) */
+      asked.then(function (u) { if (u) lateOnline(); }, function () {});
+      return;
+    }
     if (!user) return goOffline('anonymous sign-in failed');
     var t3 = performance.now();
     if (await guard(user) || unpark(user)) return;
@@ -2422,7 +2471,32 @@
     setTimeout(bugsCheck, 7000);
     setTimeout(recoveryCheck, 1800);
     setTimeout(seenCheck, 4000);
+    visitStart(user, fresh);
     versionWatch();
+  }
+  /* A new visitor's first visit, step by step (functions/visits.js): the server adds one to the day's total at each step
+     towards founding a nation, and keeps nothing about the visitor; nothing is stored in the browser for it. The game says
+     each step as it comes (edictumVisit); those before the sign-in wait for it. Only a guest account made in the last three
+     hours is a first visit, and the first steps count only in the page load that made it, so a reload adds none. */
+  var VIS = { on: null, q: [], had: {}, t: 0 };
+  window.edictumVisit = function (k) {
+    if (VIS.on === false || VIS.had[k]) return;
+    VIS.had[k] = 1; VIS.q.push(k);
+    if (VIS.on) { clearTimeout(VIS.t); VIS.t = setTimeout(visitSend, VIS.had.found ? 4000 : 300); } /* the new nation's first save goes first */
+  };
+  if (Array.isArray(window.edictumVisitQ)) window.edictumVisitQ.splice(0).forEach(window.edictumVisit); /* what the page noted before this ran */
+  function visitSend() {
+    var s = VIS.q.splice(0);
+    if (s.length && !A.leaving) call('accounts', { op: 'visit', s: s, m: /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? 1 : 0 }).catch(function () {});
+  }
+  function visitStart(user, fresh) {
+    var made = Date.parse(user.metadata && user.metadata.creationTime || '') || 0;
+    VIS.on = !inFr() && !!user.isAnonymous && Date.now() - made < 3 * 3600000;
+    if (!VIS.on) { VIS.q = []; return; }
+    if (fresh) window.edictumVisit('open');
+    else VIS.q = VIS.q.filter(function (k) { return k !== 'look' && k !== 'touch'; });
+    if (!fresh) VIS.had.look = VIS.had.touch = 1;
+    clearTimeout(VIS.t); visitSend();
   }
   /* the address this browser plays from, which the admins see when they inspect the nation and which expires
      90 days after it was last seen (functions/accounts.js, 'seen'; the privacy notice says so): once a page load */
@@ -2502,7 +2576,7 @@
     if (Date.now() < V.due) return;
     V.busy = true;
     try { if (typeof E.flushSaves === 'function') await within(E.flushSaves(), 15000); } catch (e) {} finally { V.busy = false; }
-    if (A.leaving || A.frozen || versionKeep() || E.syncStatus === 'saving') return; /* tried again in a second */
+    if (A.leaving || A.frozen || versionKeep() || E.syncStatus === 'saving' || E.unkept) return; /* tried again in a second */
     clearInterval(V.wait); V.wait = 0;
     var tries = buildTries(); tries.push(Date.now());
     SS.set(SS_BUILD_TRIES, JSON.stringify({ b: V.next, t: tries }));
@@ -2720,10 +2794,12 @@
       syncing: 'Reading your saved nation from the server. Dimmed figures may still change.',
       offline: 'Your nation is saved in this browser. Reconnect or reload to sync.', observing: 'You are observing a region: nothing is saved in this tab.',
       stale: 'Edictum was updated: nothing is saved from this page until it loads the new version.' };
-    if (ui.sync.dataset.state === state) return;
+    /* changes in this page alone: the browser has no room for them (the game's unkept) */
+    var tip = E.unkept && (state === 'offline' || state === 'saving') ? 'This browser has no room left to keep your latest changes. Leave this page open until this says Synced.' : tips[state];
+    if (ui.sync.dataset.state === state && ui.sync.title === tip) return;
     ui.sync.dataset.state = state;
     ui.sync.textContent = labels[state];
-    ui.sync.title = tips[state];
+    ui.sync.title = tip;
   }
   window.addEventListener('edictum:sync', paintSync);
   window.addEventListener('edictum:boot', paintSync);
@@ -2736,14 +2812,15 @@
   function paintStuck() {
     var st = observing() || M.on || !localNation() ? 'none' : !A.online || navigator.onLine === false ? 'offline' : E.syncStatus || 'saving';
     if (st === 'synced' || st === 'none') stuckSince = 0; else if (!stuckSince) stuckSince = Date.now();
-    var show = !!stuckSince && Date.now() - stuckSince >= stuckLimit(), el = document.getElementById('ed-unsaved-warn');
+    /* kept nowhere but in this page (unkept): said as soon as no save gets through */
+    var bare = !!E.unkept && st === 'offline', show = !!stuckSince && (bare || Date.now() - stuckSince >= stuckLimit()), el = document.getElementById('ed-unsaved-warn');
     if (!show) { if (el) el.hidden = true; return; }
     if (!el) {
       el = document.createElement('div'); el.id = 'ed-unsaved-warn'; el.className = 'ed-unsaved-warn'; el.setAttribute('role', 'alert');
       document.body.appendChild(el);
     }
     var since = new Date(stuckSince), hm = String(since.getHours()).padStart(2, '0') + ':' + String(since.getMinutes()).padStart(2, '0');
-    var txt = 'Your changes since ' + hm + ' have not reached the server yet. They are kept on this device. Until this says Synced, do not play on another device: its save would set these changes aside.';
+    var txt = E.unkept ? 'Your changes since ' + hm + ' are only in this open page: this browser has no room left to keep them. Do not close or reload it until this message is gone.' : 'Your changes since ' + hm + ' have not reached the server yet. They are kept on this device. Until this says Synced, do not play on another device: its save would set these changes aside.';
     if (el.textContent !== txt) el.textContent = txt;
     el.hidden = false;
   }
@@ -3391,6 +3468,8 @@
     L.set(LS_SUP, null); L.set(LS_SUP_SEEN, null); L.set(LS_SUP_TOLD, null); L.set(LS_SUP_NEW, null); L.set(LS_BUG, null); L.set(LS_BUG_SEEN, null); L.set('edictum.unsaved.' + u.uid, null); L.set('edictum.emailLinked.' + u.uid, null); clearRecovery(u.uid);
     try { await call('accounts', { op: 'close' }); await A.auth.signOut(); }
     catch (e) { try { await u.delete(); } catch (e2) { try { await A.auth.signOut(); } catch (e3) {} } }
+    /* and the copy in this browser's database, had its storage been full (game: spillForget); should that fail, the next page tries again */
+    try { if (typeof E.heldEnd === 'function') await within(E.heldEnd(), 4000); } catch (e) {}
     leave({ nation: null, uid: '-' }, 'Your nation and account have been deleted. This browser starts again as a new guest.');
   }
 

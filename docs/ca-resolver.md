@@ -55,7 +55,8 @@ waits for the next call, still in order.
 - **A player's request:** the referee callable's op `caResolve` (`functions/index.js`). It runs inside the existing
   callable, so nothing new is deployed.
   - It resolves the caller's region (`caRegionOf`): a Forbidden Reach test account's, or its nation's.
-  - Answer: `{ok: true, n, runs, more}`, or `{ok: false, why: 'nation'}` for a caller with no nation.
+  - Answer: `{ok: true, n, runs, more}` (`n` leaves out the looks at marches, so that nobody learns from it that one is near:
+    [ca-warnings.md](ca-warnings.md)), or `{ok: false, why: 'nation'}` for a caller with no nation.
   - It is paced: 20 at once, then one every 5 seconds.
   - The page asks through the shim's referee client, `window.claude.use('referee')` › `caResolve()` (`src/shim.js`, added
     with #798: the referee client has named methods, no `request`). A base's card asks once its upgrade's hours are up.
@@ -111,7 +112,7 @@ The emulator runs no schedules, so the tests call `resTick` and `frTick` directl
 |---|---|---|
 | `arrive` | a march arrives: a move arrives, an attack fights its battle (or becomes a move, or stops); a march home frees its division | #825, #827 and #828, `MARCH_ARRIVE_DUE` in `functions/ca-march-due.js` (`docs/ca-marches.md` › The march rules, The battle at arrival) |
 | `siege` | a base's siege ends: the final storm, or it is lifted (`x` the base, `d.c` its hex, `d.o` its nation) | #832, `SIEGE_DUE` in `functions/ca-siege-due.js` (`docs/ca-sieges.md` › What ends it) |
-| `warn` | a warning (a march on its way) | 1d-02, 1d-03 |
+| `warn` | a march is looked at, and the nation it is on warned if it is seen (`x` the march) | #856, `WARN_DUE` in `functions/ca-warn-due.js` (`docs/ca-warnings.md`) |
 | `baseUp` | a military base's upgrade ends: the base gets its new level | #798, `BASE_UP_DUE` in `functions/ca-base-levels.js` (`docs/ca-bases.md` › Levels) |
 | `bldUp` | a base building's build ends: the building stands at its new level | #799, `BLD_UP_DUE` in `functions/ca-base-bld.js` (`docs/ca-base-buildings.md`); it shares `baseUp`'s load, and a factory's reads the open orders too, whose queue gets its new line (#820), and the army record, whose refits get its new bay (#821) |
 | `ground` | the ground changed on some hexes: every march on its way through them is timed again | #825, `MARCH_GROUND_DUE` in `functions/ca-march-due.js` (`docs/ca-marches.md` › When the ground changes) |
@@ -122,10 +123,10 @@ The emulator runs no schedules, so the tests call `resTick` and `frTick` directl
 | `war` | a war is over as things stand, an offer of peace takes effect, or its truce ends (`d.p` the two nations) | #844, `WAR_DUE` in `functions/ca-war-due.js` (`docs/ca-wars.md`) |
 | `halt` | a ceasefire or a peace takes effect in the field: marches called back, sieges stopped or lifted, divisions home (`d.p` the two nations, `d.w` `cease` or `peace`) | #845, `HALT_DUE` in `functions/ca-halt-due.js` (`docs/ca-ceasefires.md`) |
 
-`baseUp` was the first with a handler, then `bldUp`, `arrive`, `ground`, `phaseUp`, `orderUp`, `refitUp`, `casus`, `war`, `siege` and `halt`. Handlers that seal in a
+`baseUp` was the first with a handler, then `bldUp`, `arrive`, `ground`, `phaseUp`, `orderUp`, `refitUp`, `casus`, `war`, `siege`, `warn` and `halt`. Handlers that seal in a
 nation's ledger share its head through the run (`ledgerOfRun`; one that read the head itself, as a battle does, shares it
-with `ledgerShare`), so two seals of one nation in a run follow each other. `warn` has none yet, so
-`dueAdd` refuses it (`ca_due_kind`) until its feature comes. A handler is
+with `ledgerShare`), so two seals of one nation in a run follow each other. A kind named with no
+handler yet is refused by `dueAdd` (`ca_due_kind`) until its feature comes. A handler is
 `{n, load?(tx, ev, ctx), run(tx, ev, loaded, ctx)}`, added to `RES_KINDS`. A kind is added, never renamed, because its
 key is stored in every event.
 

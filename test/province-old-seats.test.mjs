@@ -1,5 +1,5 @@
 // Old seats of provinces (game/edictum.html): a merger keeps the absorbed division's seat so no border moves; a refusal
-// it causes says so and offers to remove it, and Remove old seats gives the land to whichever seat is nearest.
+// it causes says so and offers to remove it, and Remove old seats draws the borders from the seat again.
 // Run with: npm run test:fx
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -54,25 +54,25 @@ test('a merger keeps the other seat as an old seat, and moves no border', () => 
   assert.deepEqual(plain(g.div(1).cells.slice().sort((a, b) => a - b)), plain(before));
 });
 
-test('a new province between the two seats is refused, naming the old seat and offering to remove it', () => {
+test('a new province between the two seats is founded; the old seat goes with the land beyond it (VIT-2PIWS)', () => {
   const ok = game(two()); ok.G.prvAdd(MID);
-  assert.equal(ok.nat().prov.l.length, 3, 'before the merger the same hex founds a province');
+  assert.equal(ok.nat().prov.l.length, 3, 'as before the merger');
   const g = game(merged()); g.G.prvAdd(MID);
-  assert.equal(g.nat().prov.l.length, 1);
-  const s = g.said();
-  assert.match(s.msg, /^A new province here would cut Alpha in two, between its seat and an old seat it kept/);
-  assert.match(s.msg, /\(a small dot on the map\)\. Choose another hex, or remove the old seat\.$/);
-  assert.equal(s.fix, 1);
+  assert.equal(g.nat().prov.l.length, 2, g.said().msg);
+  assert.match(g.said().msg, /^Gamma is founded on \d+ hexes of Alpha, with Gov as governor\. No other border has moved\./);
+  assert.ok(g.div(3).cells.includes(SB)); assert.equal(g.G.prvOld(g.div(1)), 0); assert.equal(g.nat().prov.l[0].m, undefined);
+  assert.equal(g.said().fix, null);
 });
 
-test('the old seat hex itself is named as an old seat', () => {
+test('the old seat hex can be the seat of a new province; a hex moved off it is still refused', () => {
   const g = game(merged()); g.G.prvAdd(SB);
-  assert.equal(g.said().msg, 'That hex is an old seat of Alpha, kept when another province merged into it, so it cannot be the seat of a new province yet.');
-  assert.equal(g.said().fix, 1);
-  const h = game(merged()); h.G.prvAdd(at(13, 4)); assert.equal(h.nat().prov.l.length, 2, 'a province east of the old seat is fine');
-  h.G.prvMoveHex(SB, 3);
+  assert.equal(g.nat().prov.l.length, 2, g.said().msg); assert.equal(g.div(3).seat, SB); assert.equal(g.nat().prov.l[0].m, undefined);
+  /* one founded beside Alpha's seat leaves the old seat in the east with Alpha or takes it, whichever seat is nearer */
+  const h = game(merged()); h.G.prvAdd(at(1, 4)); assert.equal(h.nat().prov.l.length, 2, h.said().msg);
+  assert.equal(h.G.prvOld(h.div(1)), 1, 'the old seat beyond stays');
+  const v = h.div(3).cells; h.G.prvMoveHex(SB, 3);
   assert.equal(h.said().msg, 'That hex is an old seat of Alpha, kept when another province merged into it, so it stays in Alpha.');
-  assert.equal(h.said().fix, 1);
+  assert.equal(h.said().fix, 1); assert.ok(v.length > 1);
 });
 
 test('the main seat keeps its own messages, with nothing to remove', () => {
@@ -88,7 +88,7 @@ test('removing the old seats keeps the seat, gives the land to the nearest seat,
   assert.equal(q.s, SA); assert.equal(q.m, undefined);
   assert.equal(g.G.prvOld(g.div(1)), 0);
   assert.equal(g.div(1).cells.length, LAND.length, 'one division still holds all the land');
-  assert.match(g.said().msg, /^Alpha has given up its old seat\. The land it held now belongs to whichever seat is nearest\./);
+  assert.equal(g.said().msg, 'Alpha has given up its old seat. No border has moved.');
   g.G.prvAdd(MID);
   assert.equal(g.nat().prov.l.length, 2);
   assert.ok(g.div(3).cells.includes(at(13, 4)), 'the east goes to the new seat, the nearest');

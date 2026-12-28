@@ -44,7 +44,7 @@ function page({ people = 0.5, db = null, raid = false } = {}) {
     attack: async () => { calls.push('attack'); }, answer(id) { const v = ctx.clone(S.nation); v.inbox = v.inbox.filter(e => e.id !== id); v.answered.push({ id }); ctx.commit(v); },
     targetPanel: () => '<p>x</p><dl class="mp-dl"><div><dt>Your attacking force</dt><dd>9</dd></div></dl><div class="row"><button class="btn danger solid" data-act="attack">Attack</button><button class="btn ghost" data-act="map-untarget">Cancel</button></div><p class="hint" style="margin-top:10px">Uses 1 readiness point.</p>',
   });
-  vm.runInContext(line('function hash(str){') + '\n' + line('function rng(seed){'), ctx);
+  vm.runInContext(line('function hash(str){') + '\n' + line('function rng(seed){') + '\n' + line('function wrStill(x,d){'), ctx);
   vm.runInContext(SEC + '\n' + PUSH, ctx);
   const run = code => vm.runInContext(code, ctx);
   return { ctx, run, S, T, n, toasts, calls, ls };

@@ -294,6 +294,13 @@ function navQjList(){
   if(it.length){inp.setAttribute('aria-activedescendant','qj-o-'+it[NAVU.qa].v);const a=ul.children[NAVU.qa];if(a&&a.scrollIntoView)a.scrollIntoView({block:'nearest'});}else inp.removeAttribute('aria-activedescendant');
   const st=box.querySelector('#qj-st');if(st)st.textContent=it.length?it.length+(it.length===1?' result':' results'):'No results';
 }
+/* The region's nations changed while the search is open (sharedNow): after a refresh the page first has its own copy of the
+   region, and a nation founded since comes from the server a moment later. The list is drawn again with it; what was chosen
+   stays chosen, so Enter still opens what the player sees marked. */
+function navQjAgain(){
+  const box=NAVU.qj;if(!box)return;const on=box.querySelector('.qj-o.on'),v=on?on.dataset.v:'';
+  NAVU.qa=v?Math.max(0,navQjItems(box.querySelector('#qj-in').value).findIndex(x=>x.v===v)):0;navQjList();
+}
 function navQjOpen(){
   if(NAVU.qj||!S.nation||!document.querySelector('.nav')||document.querySelector('[aria-modal="true"]'))return false;
   NAVU.ret=document.activeElement;NAVU.qa=0;
@@ -440,7 +447,8 @@ function b2Above(ctx,lv){
              c the council [Treasurer, Constable, Planner] (0 for an empty seat); f its own flag {k:'f',p,c,e,ec}
              or arms {k:'a',s,d,t,c,ct} (absent: derived from the nation's own); gq candidates seen so far;
              am its aim, a key of PRV_AIMS (absent: none), by which its candidates are sorted
-     x     hexes moved by hand {cell: id}, at most PRV_MAXX (prvEdit refuses more: prvFull)
+     x     hexes moved by hand {cell: id}, and those that keep a border where it was when a division is founded or an
+             old seat removed (prvDraw); at most PRV_MAXX (prvEdit refuses more: prvFull)
      q     the last id given; r the region the seats belong to (seats are dropped after a move)
      nr    the rules for new divisions {a, c, am, nm}: autonomy, 1 to fill the council, an aim, and how they are
              named (a key of PRV_NAMING); absent, or without a key: as before (docs/province-page.md)
@@ -794,15 +802,17 @@ function prvFa(n){const p=n&&!n.npc&&n.prov;return p&&p.fa?p.fa:null;}
 /* ── a division's hexes, and how many pieces a set of hexes falls into ── */
 function prvOfCell(N,c){if(!N||!(c>=0))return null;const g=N.pv[c]-N.base;return g>=0&&g<N.prov.length?N.prov[g]:null;}
 /* hexes join edge to edge or across a strait (sea links). With a nation (T, i), a piece made only of whole islands of
-   that nation is not counted: an island can belong to any division, so a division is one piece and any whole islands */
-function prvPieces(cells,T,i){
+   that nation is not counted: an island can belong to any division, so a division is one piece and any whole islands.
+   out, when given, gets each piece (its hexes; .whole on one made only of whole islands) */
+function prvPieces(cells,T,i,out){
   if(!cells.length)return 0;
   const set=new Set(cells),seen=new Set(),own=T&&i!==undefined,L=own?seaLinks(T,i):null,I=own?seaIsles(T,i):null;let k=0,whole=0;
   for(const c of cells){if(seen.has(c))continue;k++;seen.add(c);const q=[c];
     for(let h=0;h<q.length;h++){const a=q[h];
       for(let d=0;d<6;d++){const nb=MAP.nbr[a*6+d];if(nb>=0&&set.has(nb)&&!seen.has(nb)){seen.add(nb);q.push(nb);}}
       const ls=L&&L.get(a);if(ls)for(const nb of ls)if(set.has(nb)&&!seen.has(nb)){seen.add(nb);q.push(nb);}}
-    if(I){const ids=new Set();for(const a of q)ids.add(I.id.get(a));let tot=0;for(const v of ids)tot+=v===undefined?Infinity:I.size.get(v);if(tot===q.length)whole++;}
+    if(I){const ids=new Set();for(const a of q)ids.add(I.id.get(a));let tot=0;for(const v of ids)tot+=v===undefined?Infinity:I.size.get(v);if(tot===q.length){whole++;q.whole=1;}}
+    if(out)out.push(q);
   }
   return own?Math.max(1,k-whole):k;
 }
@@ -886,6 +896,61 @@ function prvPrune(T,i,P){
   const ks=Object.keys(P.x||{});if(!ks.length)return;
   const N0=prvNatWith(T,i,Object.assign({},P,{x:{}}));
   for(const k of ks){const c=+k,p=prvOfCell(N0,c);if(T.owner[c]!==i||(p&&p.id===P.x[k]))delete P.x[k];}
+}
+/* ── land divided as asked ──
+   Borders are worked out from the seats, so a new seat, or one old seat fewer, would draw every border of the nation again:
+   land changed hands far from the change, and any division that would have been cut refused it (VIT-2PIWS, reopened 26
+   December 2026). So a founding and the removal of old seats say which hex is to be whose (want: hex → id), and prvDraw
+   makes the record say it: a hex the seats would give to another is kept in P.x, as Suggest borders does */
+/* N: the borders before the change. An old seat whose hex goes to another division is given up */
+function prvDraw(T,i,P,N,want){
+  for(const q of P.l){if(!q.m)continue;
+    const gone=q.m.filter(a=>{const p=prvOfCell(N,a[0]);return p&&p.id===q.id&&want.get(a[0])!==q.id;});if(!gone.length)continue;
+    q.m=q.m.filter(a=>!gone.includes(a));if(!q.m.length||gone.some(a=>a[1]===q.id))delete q.sm;if(!q.m.length)delete q.m;}
+  P.x={};const D=prvNatWith(T,i,P);
+  for(const [c,w] of want){const p=prvOfCell(D,c);if(p&&p.id!==w)P.x[c]=w;}
+}
+const prvWant=N=>{const m=new Map();for(const p of N.prov)for(const c of p.cells)m.set(c,p.id);return m;};
+/* the hexes of division h that a new seat at its hex c takes: those nearer to c than to h's seat, through h's own land and
+   then over its straits. Whole islands that neither reaches go to the nearer of the two; anything else stays with h. Both
+   parts grow from their seat, so neither is cut */
+function prvHalf(T,i,h,c){
+  const own=new Set(h.cells),to=new Map([[h.seat,0],[c,1]]),q=[h.seat,c],L=seaLinks(T,i),I=seaIsles(T,i),far=new Map();
+  for(let k=0;;){
+    for(;k<q.length;k++)for(let d=0;d<6;d++){const v=MAP.nbr[q[k]*6+d];if(own.has(v)&&!to.has(v)){to.set(v,to.get(q[k]));q.push(v);}}
+    const more=[];for(const a of q)for(const v of L.get(a)||[])if(own.has(v)&&!to.has(v)){to.set(v,to.get(a));more.push(v);}
+    if(!more.length)break;q.push(...more);
+  }
+  for(const v of h.cells)if(!to.has(v)){const k=I.id.get(v);if(!far.has(k))far.set(k,[]);far.get(k).push(v);}
+  for(const [k,cs] of far)if(I.size.get(k)===cs.length){const d=s=>Math.min(...cs.map(v=>hexDist(v,s)));if(d(c)<d(h.seat))for(const v of cs)to.set(v,1);}
+  return h.cells.filter(v=>to.get(v)===1);
+}
+/* no division in more pieces than it had (N): a piece cut off from its seat joins the neighbour it touches most. Changes
+   want, and gives the hexes moved so */
+function prvMend(T,i,N,R,want){
+  const mv=[];
+  for(const p of R.prov){
+    if(p.dorm)continue;const o=N.byId.get(p.id),cs=[],L=[];for(const [c,w] of want)if(w===p.id)cs.push(c);
+    let over=prvPieces(cs,T,i,L)-(o&&!o.dorm?prvPieces(o.cells,T,i):1);if(over<=0)continue;
+    for(const q of L.filter(q=>!q.whole&&!q.includes(p.seat)).sort((a,b)=>a.length-b.length||a[0]-b[0])){
+      if(over<=0)break;const by=new Map(),see=v=>{const w=want.get(v);if(w!==undefined&&w!==p.id)by.set(w,(by.get(w)||0)+1);};
+      for(const c of q)for(let d=0;d<6;d++)see(MAP.nbr[c*6+d]);
+      if(!by.size)for(const c of q)for(const v of seaLinks(T,i).get(c)||[])see(v);
+      const to=[...by].sort((a,b)=>b[1]-a[1]||a[0]-b[0])[0];if(!to)continue;
+      for(const c of q)want.set(c,to[0]);mv.push(...q);over--;}
+  }
+  return mv;
+}
+/* the record P0 without the old seats of division id, its borders drawn from its seat alone: {P, N (the borders before),
+   M (after), cut (hexes that changed hands because they would have been cut off)}. Should that leave a division too small,
+   no border moves at all */
+function prvDropPlan(T,i,P0,id){
+  const N=prvNatWith(T,i,P0),p=N.byId.get(id);
+  const make=(R0,mend)=>{
+    const P=clone(P0),q=P.l.find(v=>v.id===id);delete q.m;delete q.sm;if(p&&!p.dorm)q.s=p.seat;
+    const R=R0||prvNatWith(T,i,P),want=prvWant(R),mv=mend?prvMend(T,i,N,R,want):[];
+    prvDraw(T,i,P,N,want);return {P,N,M:prvNatWith(T,i,P),cut:mv.filter(c=>want.get(c)!==prvOfCell(N,c).id).length};};
+  const a=make(null,true);return prvCheck(T,i,a.P,P0)?make(N,false):a;
 }
 /* old seats: a division keeps the seats of those merged into it (q.m), so a merger moves no border, and since 26 December
    2026 the place its own seat has left (its own id in q.m, and q.sm), so that moving a seat moves none either (VIT-2PIWS).
@@ -1013,20 +1078,25 @@ function prvMoveIsle(c,toId){
   return ok;
 }
 function prvAdd(c){
-  let nm='';const pk0=prvPeak(S.nation),cr0=prvCredits(S.nation);
+  let from='',k=0;const pk0=prvPeak(S.nation),cr0=prvCredits(S.nation);
   const ok=prvEdit((n,P,T,i)=>{
-    const N=prvNatWith(T,i,P),t1=prvLow(prvT1(n)),t2=prvLow(prvT2(n)),act=N.prov.filter(p=>!p.dorm).length;
-    if(T.owner[c]!==i)return `A new ${t1} needs a seat on your own land.`;
+    const N=prvNatWith(T,i,P),t1=prvLow(prvT1(n)),t2=prvLow(prvT2(n)),act=N.prov.filter(p=>!p.dorm).length,here=prvOfCell(N,c);
+    if(T.owner[c]!==i||!here)return `A new ${t1} needs a seat on your own land.`;
     if(MAP.T[c]<2)return `A seat stands on land, not on a lake. Choose a hex of land for the new ${t1}.`;
     if(act>=N.max)return `${n.name} holds ${N.held} hexes, enough for ${N.max===1?'one '+t1:N.max+' '+t2} (one for every ${PRV_PER} hexes). Merge two, or claim more land.`;
     if(P.l.length>=PRV_MAXL)return `No nation may have more than ${PRV_MAXL} ${t2}.`;
-    const here=prvOfCell(N,c);if(here&&c===here.seat)return `That hex is already the seat of ${here.nm}.`;
-    if(here&&prvKept(here,c))return prvFix(here.id,`That hex is an old seat of ${here.nm}, kept when another ${t1} merged into it, so it cannot be the seat of a new ${t1} yet.`);
-    const ct=cityState(T).byCell.get(c);nm=prvNameIdea(n,c,P,ct?ct.nm:'');
-    P.l.push(prvNew(n,P,c,nm,Date.now()));
-    return prvCheckOld(T,i,P,`A new ${t1} here`);
+    if(c===here.seat)return `That hex is already the seat of ${here.nm}.`;
+    /* it divides the one it is founded in, between the two seats; no other border moves */
+    const out=prvHalf(T,i,here,c),few=(k,s)=>k<PRV_MIN&&!(k===1&&prvIslet(T,i,s));
+    if(few(here.cells.length-out.length,here.seat))return `A new ${t1} here would leave ${here.nm} with one hex, and each needs at least ${PRV_MIN}. Choose a hex further from its seat, or in a larger ${t1}.`;
+    if(few(out.length,c))return `A new ${t1} here would hold only one hex of ${here.nm}, and each needs at least ${PRV_MIN}. Choose another hex.`;
+    /* a whole island beside other land is allowed (prvPieces), a part of one is not */
+    const cut=new Set(out);if(prvPieces(here.cells.filter(v=>!cut.has(v)),T,i)>prvPieces(here.cells,T,i))return `A new ${t1} here would share an island that ${here.nm} needs whole, and leave ${here.nm} in two pieces. Choose a hex on its other land, or move its seat there first.`;
+    const ct=cityState(T).byCell.get(c),q=prvNew(n,P,c,prvNameIdea(n,c,P,ct?ct.nm:''),Date.now()),want=prvWant(N);
+    P.l.push(q);for(const v of out)want.set(v,q.id);
+    from=here.nm;k=out.length;prvDraw(T,i,P,N,want);return prvCheck(T,i,P,S.nation.prov);
   });
-  if(ok){const p=S.nation.prov.l[S.nation.prov.l.length-1],gain=prvPeak(S.nation)>pk0&&pk0>0?prvCredits(S.nation)-cr0:0;PRV.ui.sel=p.id;PRV.ui.msg=`${p.nm} is founded, with ${p.g.nm} as ${prvLow(prvLtOf(S.nation,p))}.${gain>0?` ${gain} land credits come with it.`:''} You can rename it on its Look tab.`;render();}
+  if(ok){const p=S.nation.prov.l[S.nation.prov.l.length-1],gain=prvPeak(S.nation)>pk0&&pk0>0?prvCredits(S.nation)-cr0:0;PRV.ui.sel=p.id;PRV.ui.msg=`${p.nm} is founded on ${k===1?'one hex':k+' hexes'} of ${from}, with ${p.g.nm} as ${prvLow(prvLtOf(S.nation,p))}. No other border has moved.${gain>0?` ${gain} land credits come with it.`:''} You can rename it on its Look tab.`;render();}
 }
 /* the seat alone moves: until 26 December 2026 every border was drawn again from its new place, which moved land between
    divisions and refused the move when any of them, however far off, would have been cut (VIT-2PIWS) */
@@ -1040,15 +1110,18 @@ function prvSeat(id,c){
     nm=q.nm;prvSeatTo(P,q,p,c);return prvCheckOld(T,i,P,'Moving the seat there');
   },()=>`The seat of ${nm} has moved. Its borders stay as they were.`);
 }
-/* give up a division's old seats: the land they held goes to whichever seat is now nearest (its own is drawn from again) */
+/* give up a division's old seats: its borders are drawn from its seat again (prvDropPlan; the page shows the plan first).
+   Never refused for cutting a division */
 function prvDropOld(id){
-  let k=0,nm='';
+  let k=0,nm='',mv=0;
   const ok=prvEdit((n,P,T,i)=>{
     const q=P.l.find(v=>v.id===id);if(!q)return 'That division no longer exists.';
-    nm=q.nm;if(!q.m)return `${q.nm} has no old seats.`;k=prvOld(prvNatWith(T,i,P).byId.get(id));
-    delete q.m;delete q.sm;const why=prvCheck(T,i,P,S.nation.prov);return why?`The old seats stay: ${why}`:'';
+    nm=q.nm;if(!q.m)return `${q.nm} has no old seats.`;
+    const D=prvDropPlan(T,i,S.nation.prov,id);k=prvOld(D.N.byId.get(id));P.l=D.P.l;P.x=D.P.x;
+    for(const p of D.N.prov)for(const c of p.cells)if(prvOfCell(D.M,c).id!==p.id)mv++;
+    return prvCheck(T,i,P,S.nation.prov);
   },'');
-  if(ok){PRV.ui.fix=null;PRV.ui.msg=`${nm} has given up ${k===1?'its old seat':k?`its ${k} old seats`:'its old seats'}. The land ${k===1?'it':'they'} held now belongs to whichever seat is nearest.`;render();}
+  if(ok){PRV.ui.fix=null;PRV.ui.msg=`${nm} has given up ${k===1?'its old seat':k?`its ${k} old seats`:'its old seats'}. ${mv?`${mv===1?'One hex has':mv+' hexes have'} changed hands.`:'No border has moved.'}`;render();}
   return ok;
 }
 function prvMerge(aId,bId){

@@ -13,9 +13,18 @@
    - Keep in the game what must work before the page is opened (a save hook, a menu entry, the button that opens the
      page, a check of who may see it): only the page's own drawing and actions move to the file. */
 const LZ_URL=/*LAZY_URLS*/{};
-const LZ={mods:Object.create(null),ld:Object.create(null),bad:Object.create(null)};
+const LZ={mods:Object.create(null),ld:Object.create(null),bad:Object.create(null),dt:0,n:0}; /* dt: the redraw to come (lzDraw); n: how many there were */
 const LZ_API=Object.create(null);
 const LZ_SLOW=25000;
+/* Files that arrive together share one redraw. Customise > Banner asks for eight at once (the packs' art), and the page was
+   drawn whole for each: twelve times in a row, frozen for 10 s and more (27 Dec 2026). A file that arrives with no other
+   under way draws at once, as does the last of several; before that the page is drawn LZ_GAP after the first of them, so
+   that one slow file holds up nothing. */
+const LZ_GAP=300;
+function lzDraw(){
+  const go=()=>{LZ.dt=0;LZ.n++;try{render();}catch(e){}};
+  if(!Object.keys(LZ.ld).length){clearTimeout(LZ.dt);go();}else if(!LZ.dt)LZ.dt=setTimeout(go,LZ_GAP);
+}
 function lzLoad(name){
   if(LZ.mods[name])return Promise.resolve(LZ.mods[name]);if(LZ.ld[name])return LZ.ld[name];
   const api=LZ_API[name],url=LZ_URL[name]||(typeof name==='string'&&/^[a-z0-9-]+$/.test(name)?'/game/lazy/'+name+'.js':'');
@@ -32,7 +41,7 @@ function lzLoad(name){
   });
   LZ.ld[name]=p;
   p.then(()=>{delete LZ.bad[name];},e=>{LZ.bad[name]=String(e&&e.message||e||'failed');})
-    .finally(()=>{delete LZ.ld[name];try{render();}catch(e){}});
+    .finally(()=>{delete LZ.ld[name];lzDraw();});
   return p;
 }
 function lzMod(name){const m=LZ.mods[name];if(m)return m;if(!LZ.bad[name]&&!LZ.ld[name])lzLoad(name).catch(()=>{});return null;}

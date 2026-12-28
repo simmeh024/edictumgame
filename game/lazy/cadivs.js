@@ -169,7 +169,7 @@
     if (!m) return CMR && CMR.err ? CMR.err : 'Away on a march.';
     const at = F().marchAt(m), to = m.h[m.h.length - 1], left = t => (t > now ? 'in ' + fmtWait(t - now) : 'any moment now');
     if (m.st === 'go') return `${m.k === 'at' ? 'On its way to attack a hex' : 'On its way to a hex'} ${placePhrase(to)}: there ${left(m.end)}.`;
-    if (m.st === 'back') return `${m.cb === 'cease' ? 'Called back by a ceasefire: o' : m.cb === 'peace' ? 'Called back by the peace: o' : 'O'}n its way home, there ${left(m.hm)}.`;
+    if (m.st === 'back') return `${m.cb === 'cease' ? 'Called back by a ceasefire. ' : m.cb === 'peace' ? 'Called back by the peace. ' : ''}On its way home: there ${left(m.hm)}.`;
     /* one whose base fell stays where it is until it has one again (#832) */
     const on = baseOf(d) ? 'can march on from there' : 'cannot march on while it has no base';
     /* a siege of the base on the hex (#832; game/parts/js/2026-12-26-ca-sieges.js) */
