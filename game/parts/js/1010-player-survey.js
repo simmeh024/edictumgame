@@ -422,7 +422,7 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.sv={SV,svCh
 /*@lazy-end*/
 /* ───────── the National Research Programme (22 November 2026) ─────────
    A long programme for the middle and the end of the game, tying the rest of Edictum together (docs/research.md).
-   - The unlock: after 60 enacted edicts (mcEdicts) the nation's scientists petition the government (the gold-bordered
+   - The unlock: after 40 enacted edicts (mcEdicts) the nation's scientists petition the government (the gold-bordered
      edict "A Nation of Discovery", rs-discovery, in each type of state's words). Vetoed, it comes back after five more.
      Answered, the Research page opens: the player picks a city for the National Research Laboratory, names it and its
      scientific director (a portrait from Customise › Portraits' pieces), and builds it in five stages (RS_LAB).
@@ -1418,9 +1418,9 @@ function rsLand(k){
 
 /* ── the laboratory: five stages, then eight institutions ── */
 const RS_LAB=[
-  ['Site preparation','Surveyors stake out the site, the old warehouse comes down, and the neighbours are promised it will be quiet. It will not be.',{timber:30,food:20},3],
-  ['Foundations and infrastructure','Foundations, drains, a power line and a road wide enough for a lorry full of glassware.',{timber:50,iron:25,goods:15},6],
-  ['Research facilities','Laboratories, a library, a workshop, and a corridor long enough for a proper argument.',{timber:40,iron:40,goods:40},9],
+  ['Site preparation','Surveyors stake out the site, the old warehouse comes down, and the neighbours are promised it will be quiet. It will not be.',{timber:30,food:20},1.5],
+  ['Foundations and infrastructure','Foundations, drains, a power line and a road wide enough for a lorry full of glassware.',{timber:50,iron:25,goods:15},3],
+  ['Research facilities','Laboratories, a library, a workshop, and a corridor long enough for a proper argument.',{timber:40,iron:40,goods:40},4.5],
   ['Scientific equipment and recruitment','Microscopes, balances, a furnace, and forty scientists lured from the universities with the promise of a car park.',{iron:30,goods:60,oil:15,food:30},12],
   ['Inauguration','A ribbon, a brass band, a speech that runs long, and the first experiment, which works.',{food:80,goods:40},6]];
 /* the institutions: [name for a republic, what it adds, stages [name, materials, hours]]. Level 4, the Grand Academy,
@@ -1645,8 +1645,8 @@ function rsMandate(k,arg){
   commit(n);toast(msg);render();
 }
 
-/* ── the petition: "A Nation of Discovery", in each type of state's words (fdFam), after 60 enacted edicts ── */
-const RS_AT=60,RS_AGAIN=5,RS_ID='rs-discovery';
+/* ── the petition: "A Nation of Discovery", in each type of state's words (fdFam), after 40 enacted edicts (60 until 28 Dec 2026) ── */
+const RS_AT=40,RS_AGAIN=5,RS_ID='rs-discovery';
 const RS_DISC={
   rep:{q:'Forty-one professors, two very nearly famous chemists and the whole staff of the {CAP} Polytechnic have petitioned the Senate. {N}, they write, has the minds but not the means: give them a National Research Laboratory, with a building, a budget and a director, and they will give the republic its future. They have marked three possible sites on a map, and the Senate is asked to choose one.',
     o:['“Build it in the university quarter, beside the lecture halls,” says Dr. Ishaan Okonkwo-Reyes of the Academic Senate. “Every student who walks past is a scientist we have not hired yet.”',
