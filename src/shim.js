@@ -1569,7 +1569,7 @@
     me: function () { var u = A.auth && A.auth.currentUser; return u ? u.uid : ''; },
     /* → 'ok', 'done', 'guest', 'held', 'refused', 'retry', 'no' or 'bad' (claimx below says more) */
     claim: function (by, o) { return recruitApi.claimx(by, o).then(function (r) { return r.res; }); },
-    /* o {dev: this browser has played as `by`, via: the channel}; → {res, e?, x?}: e founded where players are wanted,
+    /* o {dev: this browser has played as `by`, via: the channel}; → {res, e?, x?, t?}: t when a claim 'done' was filed, e founded where players are wanted,
        x the double-rewards weekend's multiple (functions/recruit.js, recruit) */
     claimx: function (by, o) {
       var u = A.auth && A.auth.currentUser;
@@ -1580,7 +1580,7 @@
       if (typeof o.via === 'string' && /^[a-z]{1,8}$/.test(o.via)) d.via = o.via;
       return call('accounts', d).then(function (r) {
         var why = r && r.why, res = r && r.ok ? 'ok' : why === 'done' || why === 'guest' || why === 'held' || why === 'refused' ? why : why === 'nation_required' || why === 'region_disabled' ? 'retry' : 'no';
-        return { res: res, e: r && r.e ? 1 : 0, x: r && num(r.x) > 1 ? num(r.x) : 0 };
+        return { res: res, e: r && r.e ? 1 : 0, x: r && num(r.x) > 1 ? num(r.x) : 0, t: r ? num(r.t) : 0 };
       }, function () { return { res: 'retry' }; });
     },
     /* the recruits naming the player: {id, t, m, h, e, x, xm, p} (h: held for a staff check, or 'no', refused; p: under the

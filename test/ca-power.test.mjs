@@ -408,6 +408,10 @@ test('the page: a declaration waits for the server’s word; one the save is ref
   /* a casus belli between the two that is ready (#840): weighed when it was sent, so nothing is asked, and it is taken back as any */
   const cas = page({ ready: true }); assert.match(cas.box.warControls(cas.foe), /data-act="war-ask"/); cas.box.declareWar('foe'); await tick(); assert.deepEqual([cas.declared, cas.asked], [['foe'], []]);
   assert.equal(cas.box.cpwRefused({ code: 'ca_war_casus', message: 'Send one first.', details: { d: 'foe' } }), true); assert.deepEqual(J(cas.S.nation.wars), {});
+  /* everywhere, the update or not: a nation that has left the region or is gone, the recruits' pact, more than ten in one save. Until
+     28 December 2026 each of these refused every later save, whatever was in it */
+  for (const code of ['invalid_opponent', 'rc_pact', 'war_many']) { const g = page({ nation: { wars: { foe: { t: 9 } }, log: [{ t: 9, k: 'war', a: 'foe' }] } });
+    assert.equal(g.box.cpwRefused({ code, message: 'No war.', details: { d: 'foe' } }), true, code); assert.deepEqual(J([g.S.nation.wars, g.S.nation.log]), [{}, []], code); assert.equal(g.box.cpwRefused({ code, details: { d: 'foe' } }), false, 'once'); }
   assert.match(read('game/parts/js/0410-state-storage.js'), /cpwRefused\(e\)\)\{saveFailed=false;saveError='';remoteDirty=true;publishSync\(\);return;\}/, 'writeRemote asks it, and sends the save again');
 });
 

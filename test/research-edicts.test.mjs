@@ -170,7 +170,7 @@ function engine(laws = {}) {
     rsRateV: (base, m) => Math.max(0, Math.round(base * (1 + m) * R.RS_RC_K * 100) / 100),
     rsStudyMs: (n, i) => RS[i].h * HOUR, rsRateParts: () => ({ v: 10, base: 10, intl: { v: 0 }, dom: { v: 0 }, parts: [] }), rsDisc: () => ({ v: 0, parts: [] }), rsBal: () => 0, rsAccrue: () => 0,
     /* the region's own clock and span, both real here (docs/forbidden-reach.md, part 0 PR 9c) */
-    regNow: t => t, regMs: ms => ms
+    regNow: t => t, regMs: ms => ms, rsUnsave: q => { q[5] = 0; }
   };
   vm.createContext(ctx);
   const code = cut('const RSE_FLOOR=', '\ngeoAfter=(f=>function(n,opt,ent,now,prior){');

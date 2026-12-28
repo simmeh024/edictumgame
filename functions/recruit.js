@@ -5,7 +5,7 @@
    once; each side's game then pays itself the bonus. A recruit counts only as a Registered Nation (a linked sign-in
    account), founded in the last RECRUIT_DAYS and after the recruiter's own nation: so a player who had a nation
    already, or two players opening each other's links, earn nothing.
-   → {ok: true, e?, x?} or {ok: false, why}: 'guest' (link an account first), 'done' (filed already, with e and x, so a
+   → {ok: true, e?, x?} or {ok: false, why}: 'guest' (link an account first), 'done' (filed already, with t, when, and with e and x, so a
    recruit whose claim was held can collect once the staff release it), 'held' (waiting for a staff check), 'refused'
    (the staff turned it down), 'old', 'gone' (no such recruiter), or the code eligibility() refused with
    ('nation_required' while the first save is on its way).
@@ -166,7 +166,7 @@ export async function recruit(db, who, d, ip) {
     if (filed.exists) {
       const h = filed.get('h');
       if (filed.get('r') !== by) return { ok: false, why: 'done' };
-      return h === 'no' ? { ok: false, why: 'refused' } : h ? { ok: false, why: 'held' } : { ok: false, why: 'done', ...bonusOf(filed) };
+      return h === 'no' ? { ok: false, why: 'refused' } : h ? { ok: false, why: 'held' } : { ok: false, why: 'done', t: ms(filed.get('t')), ...bonusOf(filed) };
     }
     let el;
     try { el = await eligibility(tx, who); } catch (err) { if (err.details?.code) return { ok: false, why: err.details.code }; throw err; }

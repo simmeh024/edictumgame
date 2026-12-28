@@ -375,7 +375,9 @@ async function ldStepIn(){
   const J={rel:[],drop:[],col:[],log:[]};
   for(const e of ldEscOf(S.nation)){
     const [id,ks]=e.id.split('~'),k=+ks||0,D=LD.docs.get(id),age=now-e.t;
-    if(!D){if(age>10*60e3)(age<7*DAY?J.rel:J.drop).push(e.id);continue;}
+    /* a finished deal is kept LD_RULES.keep, so one that is gone before then never came about (the other nation dissolved,
+       say): its payment goes back. Until 28 December 2026 a player away for a week lost it */
+    if(!D){if(age>10*60e3)(age<LD_RULES.keep?J.rel:J.drop).push(e.id);continue;}
     const s=ldSt(D,now),side=ldSide(D,me);
     if(k){if(D.pd>=k)J.drop.push(e.id);else if(s==='void'||s==='default')J.rel.push(e.id);continue;}
     if(s==='done'||s==='default'){if(side)J.drop.push(e.id);else J.rel.push(e.id);continue;}

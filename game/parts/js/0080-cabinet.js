@@ -299,7 +299,10 @@ function gamesPending(n,now){
   const g=n&&n.games;if(!g)return false;const cur=edOf(now);
   return g.en.some(q=>q.e<cur&&!g.cl.includes(q.e))||g.bids.some(b=>(b.e<=cur&&!g.ref.includes(b.e))||(b.e<cur&&!g.hc.includes(b.e)));
 }
-/* rewards for finished Games, refunds for lost bids; runs inside commit */
+/* a week is settled from the region as the server has it once that week began, a minute later for the saves made in its
+   last seconds (regionSince); ask: from the clock, which has something waiting */
+function gamesSure(now,ask){return regionSince(edStart(edOf(now))+60e3,ask);}
+/* rewards for finished Games, refunds for lost bids; runs inside commit (gamesSure) */
 function claimGames(n,now){
   const g=n.games;if(!g)return [];
   const cur=edOf(now),id=myId(),notes=[];

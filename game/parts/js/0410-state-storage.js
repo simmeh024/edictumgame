@@ -168,6 +168,16 @@ const saveWithin=(p,ms)=>new Promise((res,rej)=>{const t=setTimeout(()=>rej(Obje
    arrays as sets, and resources as what the action spent or gained beyond what accrued. Background work (growth,
    buildings finishing, milestones) is not replayed: the other device's save already holds it. */
 const ACT_SKIP=new Set(['pop','popAt','stock','stockAt','updatedAt','gm','apw','_rev','_dirty','_stockSet','_fk','bv']);
+/* What an action asks of the commit that carries it (n._ctg pays a prize, n._rare moves gold, n._jv sets a venture's half
+   aside, n._ld a land deal's payment): a key with _ in front, which a commit hook carries out and takes away. It is kept
+   apart from what the action changed (q), since no saved nation ever holds one, and asked again when the action is
+   replayed (syncOwnNation, one commit for each action). Until 28 December 2026 it was one change among the others, and the
+   replay cleaned it off with the rest of what a load does not know: the prize then stood as collected and the vault as
+   emptied, while nothing had been paid, and a venture's or a deal's half was never set aside. */
+const actAsk=op=>typeof op.p[0]==='string'&&op.p[0][0]==='_';
+function actEntry(c,ops,ds,q){return Object.assign({c,ops,ds},q&&Object.keys(q).length?{q}:{});}
+/* an entry of a list an older build kept, with its request among the changes */
+function actRow(x,c){const q=Object.assign({},actPlain(x.q)?x.q:{});for(const op of x.ops)if(actAsk(op)&&op.p.length===1&&op.v!==undefined)q[op.p[0]]=op.v;return actEntry(c,x.ops.filter(op=>!actAsk(op)),x.ds||null,q);}
 const ACT_MAX=1000,actMax=()=>Math.max(1,Number(globalThis.EDICTUM_ACT_MAX)||ACT_MAX);
 let ownActs=[],ownActsBroken=0,sentLog=[];
 /* The same list, kept in this browser beside its copy of the nation (saveLocal, and as a save goes: writeRemote), so that
@@ -260,10 +270,10 @@ function unkeptAsk(e){const E=window.__edictum;if(!(unkept||spillDue)||!unsavedN
 function actsTake(n){
   let o=null;try{o=JSON.parse((spillIn?spillIn.a:localStorage.getItem(ACTS_KEY))||'null');}catch(e){}
   if(!n||!o||o.v!==1||o.g!==REG.id||o.m!==MAP_VER||o.f!==(+n.founded||0)||o.t!==(+n.updatedAt||0)||o.r!==saveRev(n)||!Array.isArray(o.a)||!Array.isArray(o.s))return false;
-  const a=o.a.filter(x=>x&&Number.isInteger(x.c)&&Array.isArray(x.ops)),s=o.s.filter(x=>x&&Number.isInteger(x.c)&&x.t>0),b=Number.isInteger(o.b)?o.b:0;
+  const a=o.a.filter(x=>x&&Number.isInteger(x.c)&&Array.isArray(x.ops)&&x.ops.every(op=>op&&Array.isArray(op.p))),s=o.s.filter(x=>x&&Number.isInteger(x.c)&&x.t>0),b=Number.isInteger(o.b)?o.b:0;
   if(a.length!==o.a.length)return false;
   const top=1+[...a,...s].reduce((m,x)=>Math.max(m,x.c),Math.max(0,b));
-  ownActs=a.map(x=>({c:x.c-top,ops:x.ops,ds:x.ds||null}));sentLog=s.map(x=>({t:x.t,c:x.c-top}));ownActsBroken=b?b-top:0;
+  ownActs=a.map(x=>actRow(x,x.c-top));sentLog=s.map(x=>({t:x.t,c:x.c-top}));ownActsBroken=b?b-top:0;
   return !o.k;
 }
 const actClone=v=>v===undefined?undefined:clone(v);
@@ -384,14 +394,15 @@ function actRead(n){
   /* a founding: no save of another device's can take what follows without it */
   if(!S.nation){ownActsBroken=commitNo+1;return false;}
   if(n===S.nation){ownActsBroken=commitNo+1;return true;}
-  const ops=[];actDiff(S.nation,n,[],ops,0);
-  let ds=null;
+  const all=[],q={};actDiff(S.nation,n,[],all,0);
+  for(const op of all)if(actAsk(op)&&op.p[0] in n)q[op.p[0]]=actClone(n[op.p[0]]);
+  const ops=all.filter(op=>!actAsk(op));let ds=null;
   if(n._stockSet&&n.stock){const acc=stockNow(S.nation,n.stockAt||Date.now());for(const r of RES){const d=num0(n.stock[r])-num0(acc[r]);if(Math.abs(d)>0.005)(ds=ds||{})[r]=d;}}
-  if(!ops.length&&!ds)return false;
+  if(!ops.length&&!ds&&!Object.keys(q).length)return false;
   /* up to ACT_MAX actions wait for a replay (raised from 300 on 18 Nov: longer stretches without a connection still merge by
      themselves; each replayed action works on a copy of the nation, so not without end on a phone) */
   if(ops.length>400||ownActs.length>=actMax()){ownActsBroken=commitNo+1;return true;}
-  ownActs.push({c:commitNo+1,ops,ds});return true;
+  ownActs.push(actEntry(commitNo+1,ops,ds,q));return true;
 }
 /* another device's save (remote) with this page's unsaved actions replayed onto it, or null when they cannot be:
    an action that was not read, or resources this page spent that the other save no longer holds.
@@ -407,28 +418,28 @@ function rebaseActs(remote){
   if(mine){ownActs=ownActs.filter(a=>a.c>mine.c);if(ownActsBroken&&ownActsBroken<=mine.c)ownActsBroken=0;carried=false;}
   if(ownActsBroken||carried)return null;
   if(!ownActs.length)return {n:remote,acts:0,mine:!!mine};
-  const m=clone(remote),now=Date.now(),done=[];let st=null,clash=0;
+  const m=clone(remote),now=Date.now(),done=[],asks=[];let st=null,clash=0;
   /* each action applies whole or not at all, its cost included: tried on a copy, it is left out when any of its
      changes clashes or its resources would run short; a later action built on one left out then clashes too */
   let cur=m;
   try{
     for(const a of ownActs){
       if(actIn(cur,a)){if(actTwin(a))clash++;continue;}
-      /* resources alone, sent in a save that may have landed: nothing tells whether they are in */
+      /* resources alone, or a request alone, sent in a save that may have landed: nothing tells whether they are in */
       if(!a.ops.length&&sentLog.some(x=>x.c>=a.c)){clash++;continue;}
       const e=actEdict(a),t=e?edictReplay(cur,a,e):clone(cur);let ok=e?!!t:a.ops.every(op=>actApply(t,op));
       let st2=st;
       if(ok&&a.ds){st2={...(st||stockNow(remote,now))};for(const r in a.ds)st2[r]=num0(st2[r])+a.ds[r];if(RES.some(r=>num0(st2[r])<-0.01))ok=false;}
       if(!ok){clash++;continue;}
-      cur=t;st=st2;done.push(a);}
+      cur=t;st=st2;done.push(a);if(a.q)asks.push(a.q);}
     /* cleaned as a copy of the nation is when it loads: an earlier visit's changes were read back from this browser, and
        lists have grown on two devices */
     if(done.length){cur=normalize(cur);if(!cur)return null;}
   }catch(e){return null;}
   const m2=cur;
   if(st){m2.stock=roundStock(st);m2.stockAt=now;m2._stockSet=true;}
-  else if(!done.length||actKey(m2)===actKey(remote))return clash?null:{n:remote,acts:0,mine:!!mine};
-  return {n:m2,acts:done.length,done,mine:!!mine,clash};
+  else if(!done.length||!asks.length&&actKey(m2)===actKey(remote))return clash?null:{n:remote,acts:0,mine:!!mine};
+  return {n:m2,acts:done.length,done,asks,mine:!!mine,clash};
 }
 /* The account control lives in the Firebase adapter. Publish actual save state, including the queue,
    so a connected browser never says Synced while its latest changes are still waiting to be sent. */
@@ -498,9 +509,12 @@ async function syncOwnNation(force=false){
         const r=n.reg&&n.reg!==REG.id?null:rebaseActs(n);
         if(r){if(!r.clash)unsavedDrop(conflictCopy);const aside=r.clash?conflictCopy||keepUnsaved(S.nation):0;conflictCopy=0;if(r.mine)copyLanded();copyUsed=0;
           ownActs=[];ownActsBroken=0;S.nation=n;saveLocal(n);
-          if(r.acts){commit(r.n);
+          if(r.acts){
+            /* what each action asked is asked again, one commit for each: two of them may ask the same thing */
+            const asks=r.asks.map(q=>clone(q));commit(Object.assign(r.n,asks.shift()));
+            for(const q of asks)if(S.nation!==n)commit(Object.assign(clone(S.nation),q));
             /* still one by one, should this save be refused as well: read back as one action (commit) they would stand or fall together */
-            if(S.nation!==n&&!ownActsBroken){ownActs=r.done.map(a=>({c:commitNo,ops:a.ops,ds:a.ds}));actsKeep(S.nation);}
+            if(S.nation!==n&&!ownActsBroken){ownActs=r.done.map(a=>actEntry(commitNo,a.ops,a.ds,a.q));actsKeep(S.nation);}
             remoteLast=Math.max(remoteLast,performance.now());saveSoon();if(!r.mine)toast('Your nation was also saved on another device. Your changes here were added to that save.'+(r.clash?' Where both devices changed the same thing, the other device’s choice was kept'+(aside?'; a copy of this device’s version is in your account menu.':'.'):''));}
           else render();
           return;}
@@ -533,7 +547,7 @@ function commit(n){passForget();if(OBS||PV||tabPassive||regBlocked())return;cons
   if(n.name&&!n.npc&&Array.isArray(n.log)){driftTick(n,now);const tk=[...retireTick(n,now),...npcWarTick(n,now)];allyTick(n,now);if(tk.length)setTimeout(()=>toastNews(tk.join(' ')),0);}
   if(n._stockSet)delete n._stockSet;else if(S.nation&&cellOf(S.nation.loc)>=0){n.stock=roundStock(stockNow(S.nation,now));n.stockAt=now;}else n.stockAt=now;
   ensureCities(n);syncBuildings(n,now);const warehouseNotes=whSync(n,now);if(warehouseNotes.length)setTimeout(()=>warehouseNotes.forEach(t=>toastNews(t)),0);
-  const gn=claimGames(n,now);gamesEnter(n,now);if(gn.length)setTimeout(()=>toastNews(gn.join(' ')),0);
+  const gn=gamesSure(now)?claimGames(n,now):[];gamesEnter(n,now);if(gn.length)setTimeout(()=>toastNews(gn.join(' ')),0);
   if(cellOf(n.loc)>=0&&!Array.isArray(n.claims)){n.claims=legacyClaims(n,now);setTimeout(()=>toast('Your borders no longer grow on their own. As your population grows you earn land credits: spend them on the map to choose where you expand. Your land so far is kept.'),0);}
   if(!n.lcfx&&cellOf(n.loc)>=0){const k=coreRepair(n);n.lcfx=1;if(k)setTimeout(()=>{const c=landCredits(S.nation);toast(`The land you held when land credits arrived is now paid for: all ${k} ${k===1?'hex stays':'hexes stay'} yours and no longer count against your credits. You have ${c} land ${c===1?'credit':'credits'} to spend.`);},0);}
   recordHistory(n,now);

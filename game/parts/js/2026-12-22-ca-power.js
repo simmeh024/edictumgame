@@ -81,9 +81,10 @@ declareWar=(f=>function(id){
   return cpwAsk(id).then(r=>{if(r&&r.vs)said(r.vs);else toast('That war could not be checked just now. Try again in a moment.');});
 })(declareWar);
 /* a save refused for a war it declares (writeRemote): the war leaves the record, as if it had never been declared, and
-   the save goes again. False when it was refused for something else */
+   the save goes again. So do a war with a nation that has left the region or is gone, one the recruits' pact forbids, and
+   the eleventh in one save (functions/civic.js). False when it was refused for something else */
 function cpwRefused(e){
-  if(!e||!/^ca_(war_(small|new|casus)|cas_[a-z]+|und_[a-z]+)$/.test(e.code)||!S.nation)return false;
+  if(!e||!/^(ca_(war_(small|new|casus)|cas_[a-z]+|und_[a-z]+)|invalid_opponent|rc_pact|war_many)$/.test(e.code)||!S.nation)return false;
   const id=e.details&&typeof e.details.d==='string'?e.details.d:'';if(!id||!S.nation.wars||!S.nation.wars[id])return false;
   const n=clone(S.nation);let ok=false;
   for(const op of CPW.undo.get(id)||[])try{if(actApply(n,op))ok=true;}catch(x){}
