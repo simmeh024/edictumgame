@@ -627,7 +627,7 @@ function affinity(a,b){const base=100-(Math.abs(a.s.civil-b.s.civil)+Math.abs(a.
 let polMemo={k:'',v:null};
 /* the alliances of this region as the server keeps them (alliances/{aid}, functions/alliances.js), kept up to date by
    alConnect (in "alliances rebuilt", near the end of the script). rev counts snapshots, so politics() knows to look again */
-const AL={docs:new Map(),rev:0,reg:'',unsub:null,ready:false,err:'',busy:'',msg:'',tab:'overview',sub:'members',ty:'',cty:'',chat:{aid:'',list:[],unsub:null,err:'',seen:0},tried:{},view:''};
+const AL={docs:new Map(),rev:0,reg:'',unsub:null,ready:false,err:'',busy:'',msg:'',tab:'overview',sub:'members',ty:'',cty:'',chat:{aid:'',list:[],kept:null,pend:[],ready:false,unsub:null,err:'',fails:0,seen:0},tried:{},view:''};
 /* treaties between two nations: the server's rules (functions/treaty-rules.js; test/treaties.test.mjs checks that they
    match), and the region's treaties as the server keeps them (treaties/, functions/treaties.js), kept up to date by
    tyConnect ("treaties between nations", near the end). rev counts snapshots, so politics() and the economy look again */

@@ -338,7 +338,7 @@ function alConnect(){if(hmQuiet())return;
     AL.docs=m;AL.rev++;AL.ready=true;AL.err='';polMemo.k='';
     /* the menu keeps its counts (invitations, requests) for a few seconds: count again now */
     NVX.ver++;
-    alChatConnect();alSoon();
+    rgcAllyKeep();alChatConnect();alSoon();
     if(['diplomacy','alliance','region','visit'].includes(S.view)&&!alTyping())quietRender();else if(S.view==='map')redrawMaps();
   },e=>{AL.err=(e&&e.message)||'unavailable';});}catch(e){}
 }
@@ -349,20 +349,39 @@ function alTyping(){const a=document.activeElement;return !!(a&&(a.tagName==='TE
    the Alliance tab shows, else its first (the Alliance tab may show a type it holds none of) */
 function alChatA(){if(!S.nation)return null;const s=seatsOf(myId()),ok=t=>!!(t&&s[t]&&!s[t].npc&&s[t].srv),t=[AL.cty,alTy(),...AL_TY_KEYS].find(ok);return t?s[t]:null;}
 function alChatConnect(){
-  const A=OBS?(S.view==='alliance'&&obsStaff()?politics().al.get(AL.view):null):alChatA(),aid=A&&A.srv?A.id:'',C=AL.chat;
+  /* until the server has given the region's alliances, the one this browser knows the player was in (rgcAllyKept) */
+  const A=OBS?(S.view==='alliance'&&obsStaff()?politics().al.get(AL.view):null):alChatA()||rgcAllyKeptOn(),aid=A&&A.srv?A.id:'',C=AL.chat;
   if(C.aid===aid){alChatBgSync();return;}
   if(C.unsub)try{C.unsub();}catch(e){}
-  Object.assign(C,{aid,list:[],unsub:null,err:''});
+  Object.assign(C,{aid,list:[],kept:null,pend:[],ready:false,unsub:null,err:'',fails:0});
   try{C.seen=Number(localStorage.getItem('edictum.alchat.'+aid))||0;}catch(e){C.seen=0;}
   alChatBgSync();
-  if(!aid||!S.db)return;
+  if(!aid)return;
+  /* the lines this browser last heard of it, until the live ones come (rgcKept) */
+  if(!OBS)rgcKeptShow(C,'al:'+aid);
+  if(S.db)alChatAsk(aid);
+}
+const alChatLine=d=>{const v=d.data()||{};return {id:d.id,a:String(v.a||''),nm:String(v.nm||'A nation').slice(0,80),x:String(v.x||'').slice(0,1000),mn:v.mn||null,rv:v.rv||null,gf:gifOf(v.gf),cd:v.cd&&v.cd.k==='alm'?rgcCardOf(v.cd):null,t:Number(v.t)||0};};
+function alChatAsk(aid){
+  const C=AL.chat;
   /* its newest RGC_FIRST lines, then all RGC_SHOW (rgcFeed, chat load speed option 3) */
-  try{C.unsub=rgcFeed((n,next,fail)=>S.db.collection('alliances/'+aid+'/chat').orderBy('t','desc').limit(n).as('alliance.chat').onSnapshot(next,fail),'ally',qs=>{
-    C.list=qs.docs.map(d=>{const v=d.data()||{};return {id:d.id,a:String(v.a||''),nm:String(v.nm||'A nation').slice(0,80),x:String(v.x||'').slice(0,1000),mn:v.mn||null,rv:v.rv||null,gf:gifOf(v.gf),cd:v.cd&&v.cd.k==='alm'?rgcCardOf(v.cd):null,t:Number(v.t)||0};}).sort((a,b)=>a.t-b.t);C.err='';
+  try{C.unsub=rgcFeed((n,next,fail)=>S.db.collection('alliances/'+aid+'/chat').orderBy('t','desc').limit(n).as('alliance.chat').onSnapshot(next,fail),'ally',(qs,wide)=>{
+    if(C.aid!==aid)return;
+    C.list=qs.docs.map(alChatLine).sort((a,b)=>a.t-b.t);C.err='';C.fails=0;
+    if(!OBS)rgcKept(C,'al:'+aid,wide,false);C.ready=true;rgcPendSettle(C);
     try{if(typeof rgcAllyHeard==='function')rgcAllyHeard();}catch(e){}
     if(OBS){if(S.view==='alliance'&&!alTyping())quietRender();return;}
     if(S.view==='diplomacy'&&AL.tab==='alliance'&&AL.sub==='channel'){alChatSeen();if(!alTyping())quietRender();}else NVX.ver++;
-  },e=>{C.err='The channel could not be loaded.';});}catch(e){}
+  },()=>{
+    if(C.aid!==aid)return;C.unsub=null;
+    /* asked for from what this browser kept, before the server had said which alliances there are: the player has left
+       it since. Nothing of it is shown, and the server's answer says which channel is theirs */
+    if(!AL.ready&&!OBS){rgcAllyGone(aid);Object.assign(C,{aid:'',list:[],kept:null});}
+    else{C.err='The channel could not be loaded.';
+      /* tried again soon, then less often, as the region's chat is */
+      setTimeout(()=>{if(C.aid===aid&&!C.unsub&&S.db)alChatAsk(aid);},Math.min(RGC_RETRY,3000*2**C.fails++));}
+    try{rgcAllyHeard();}catch(e){}
+  });}catch(e){}
 }
 function alChatUnread(){const C=AL.chat,me=myId();return C.list.filter(m=>m.t>C.seen&&m.a!==me).length;}
 /* a member of several alliances reads one channel at a time (AL.chat); each of its other alliances' channels is heard
@@ -374,7 +393,8 @@ function alChatBgSync(){
   for(const [aid,B] of M)if(!want.includes(aid)){try{if(B.unsub)B.unsub();}catch(e){}M.delete(aid);}
   for(const aid of want){if(M.has(aid))continue;const B={list:[],unsub:null};M.set(aid,B);
     try{B.unsub=S.db.collection('alliances/'+aid+'/chat').orderBy('t','desc').limit(30).as('alliance.badge').onSnapshot(qs=>{
-      B.list=qs.docs.map(d=>{const v=d.data()||{};return {a:String(v.a||''),t:Number(v.t)||0};});NVX.ver++;
+      /* kept too, so its tab opens on them */
+      B.list=qs.docs.map(alChatLine).sort((a,b)=>a.t-b.t);if(B.list.length)rgcKeep('al:'+aid,B.list);NVX.ver++;
       try{if(typeof rgcBadge==='function'){rgcBadge();if(RGC.open)rgcTabsPaint();}}catch(e){}
     },()=>{});}catch(e){}}
 }
@@ -491,7 +511,8 @@ function alPending(A){const D=A.doc,lt=num0((D.dn[myId()]||{}).lt);return (S.nat
 let alTickAt=0,alSoonT=0;
 function alSoon(){clearTimeout(alSoonT);alSoonT=setTimeout(alTick,1200);}
 function alTick(){
-  const n=S.nation;if(!n||OBS||S.mode!=='world'||!AL.ready||S.dissolving)return;
+  /* the alliances may be here before the nation's own save is (connect): nothing is written over it until then (S.ownIn) */
+  const n=S.nation;if(!n||OBS||S.mode!=='world'||!AL.ready||!S.ownIn||S.dissolving)return;
   const now=Date.now(),all=alMineAll(),W=alWornOf(myId()),want=W&&W.srv?W.id:'';
   if((n.alm||'')!==want||want&&(n.alli||n.allyOf)){const m=clone(n);m.alm=want;if(want){delete m.alli;m.allyOf='';}commit(m);}
   for(const A of all)if(A.legacy)alMigrateNow(A);
@@ -800,7 +821,7 @@ function alChannelHTML(A){
   const ev=alEvents(A,alEvSince(C.list,now)).map(e=>({t:e.t,e}));
   const list=C.list.map(m=>({t:m.t,m})).concat(ev).sort((a,b)=>a.t-b.t).map(o=>o.m?msg(o.m):alEvLI(o.e)).join('');
   return `${alChanHead(A)}${alPinsHTML(A)}${A.doc.ty==='def'?alHornHTML(now,'ch'):''}<p class="hint">Only members of ${esc(A.name)} can read this channel. Its events stand between the messages.</p>${C.err?`<p class="err">${esc(C.err)}</p>`:''}
-    <ol class="al-chat" id="al-chat" data-stick="al:${esc(A.id)}" aria-live="polite">${list||'<li class="hint">No messages yet. Say hello to your allies.</li>'}</ol>
+    <ol class="al-chat" id="al-chat" data-stick="al:${esc(A.id)}" aria-live="polite">${list+alPendHTML(C)||`<li class="hint">${C.ready||C.err?'No messages yet. Say hello to your allies.':'Opening the channel…'}</li>`}</ol>
     <ul class="rgc-mn" id="al-chat-mn" role="listbox" aria-label="Allies to mention" hidden></ul><form class="al-chat-f" id="al-chat-form" novalidate><label class="sr" for="al-chat-x">Message</label><textarea class="input" id="al-chat-x" rows="2" maxlength="1000" placeholder="Write to your allies" aria-autocomplete="list" aria-controls="al-chat-mn" aria-expanded="false">${esc(AL.draft||'')}</textarea><button class="btn" type="submit"${alBusy('alPost')}>Send</button></form>`;
 }
 function alTreasuryHTML(A){

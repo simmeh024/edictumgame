@@ -32,6 +32,7 @@
  {"suite":"french-chat","name":"French chat and the tab row's arrows","script":"test:french-chat","secs":91},
  {"suite":"world-chat","name":"World chat","script":"test:world-chat","secs":104},
  {"suite":"chat-look","name":"Chat look and feel","script":"test:chat-look","secs":50},
+ {"suite":"chat-instant","name":"The chat opens and sends at once: a line before the server answers, the alliance’s lines after a reload, the newest first","script":"test:chat-instant","secs":60},
  {"suite":"chat-scroll","name":"Chat scroll","script":"test:chat-scroll","secs":58},
  {"suite":"devnews","name":"Development news","script":"test:devnews","secs":157},
  {"suite":"buildings","name":"Later buildings and their edicts","script":"test:buildings","secs":38},

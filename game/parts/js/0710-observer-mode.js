@@ -58,7 +58,7 @@ function obsMapPanel(){
 function obsChat(A){
   const C=AL.chat;if(C.aid!==A.id)return '<p class="hint" role="status">Opening the channel…</p>';
   if(C.err)return `<p class="err">${esc(C.err)}</p>`;
-  if(!C.list.length)return '<p class="hint">No messages in this channel yet.</p>';
+  if(!C.list.length)return C.ready?'<p class="hint">No messages in this channel yet.</p>':'<p class="hint" role="status">Opening the channel…</p>';
   return `<ol class="al-chat" data-stick="alo:${esc(A.id)}">${C.list.map(m=>`<li class="al-msg"><p class="al-msg-h"><b>${nationLink(m.a,findNation(m.a)?findNation(m.a).n.name:m.nm,false)}</b>${chatDelegateBadge(m.a)}<span class="hint">${esc(rel(m.t))}</span></p>${m.x||!m.gf?`<p class="al-msg-x">${esc(m.x)}</p>`:''}${m.gf?gifHTML(m.gf,{small:true,nm:m.nm}):''}</li>`).join('')}</ol>`;
 }
 alPageView=(f=>function(){const h=f.apply(this,arguments);if(!obsStaff())return h;const A=politics().al.get(AL.view);if(!A||!A.srv)return h;

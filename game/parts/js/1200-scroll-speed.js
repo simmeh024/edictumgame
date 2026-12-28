@@ -110,7 +110,7 @@ const FA_ERR={fa_off:1,fa_type:1,fa_self:1,fa_slot_us:1,fa_slot_them:1,fa_region
 const FA={cfg:{},cfgOff:null,cfgOk:false,rels:new Map(),byAl:new Map(),relOff:new Map(),priv:new Map(),privOff:new Map(),
   aid:'',sub:'overview',rid:'',rsub:'chat',req:null,reqAid:'',reqAt:0,reqBusy:false,dir:null,dirAt:0,dirBusy:false,dirErr:'',
   q:{q:'',reg:'',ty:'same',sort:'name',el:false},hist:new Map(),aud:null,audAid:'',cqs:new Map(),pub:new Map(),ext:new Map(),
-  chat:{rid:'',list:[],unsub:null,err:'',ready:false},topics:{rid:'',list:null,unsub:null},tid:'',replies:null,repOff:null,repTid:'',
+  chat:{rid:'',list:[],kept:null,pend:[],unsub:null,err:'',ready:false,fails:0},topics:{rid:'',list:null,unsub:null},tid:'',replies:null,repOff:null,repTid:'',
   drafts:{rid:'',list:[],unsub:null},busy:'',ask:null,f:{},cred:null,credAt:0,draft:{},msg:'',to:'',warnAt:0,mnOn:false,fcat:'',page:''};
 const faO=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 const faS=(v,m)=>typeof v==='string'?v.slice(0,m):'';
@@ -162,7 +162,7 @@ function faSync(){
   for(const aid of want){if(FA.relOff.has(aid))continue;
     try{FA.relOff.set(aid,S.db.collection('faRel').where('al','array-contains',aid).as('relations.list').onSnapshot(qs=>{
       const ids=new Set();for(const d of qs.docs){try{const R=faNorm(d.id,d.data()||{});FA.rels.set(d.id,R);ids.add(d.id);}catch(e){}}
-      FA.byAl.set(aid,ids);faPrivSync();faRepaint();try{rgcBadge();}catch(e){}},()=>{}));}catch(e){}}
+      FA.byAl.set(aid,ids);faKeptPrune();faPrivSync();faRepaint();try{rgcBadge();}catch(e){}},()=>{}));}catch(e){}}
   faPrivSync();
   if(!FA.cred||Date.now()-FA.credAt>600000)faCredLoad();
 }
@@ -186,7 +186,7 @@ function faTickSoon(aid){try{const k='edictum.fatick.'+aid,t=Number(localStorage
 function faCredLoad(){if(!S.db||!S.uid)return;FA.credAt=Date.now();S.db.doc('faCred/'+S.uid).get().then(s=>{FA.cred=s.exists?s.data()||{}:{};},()=>{});}
 let faRpT=0;
 function faRepaint(){if(faRpT)return;faRpT=setTimeout(()=>{faRpT=0;try{if(S.view==='diplomacy'&&AL.tab==='foreign'||S.view==='alliance'){if(!alTyping()&&!faTyping())quietRender();else faLinesPatch();}}catch(e){}
-  try{if(RGC.open&&/^fa-/.test(rgcTab()))rgcPaint();else if(RGC.open)rgcTabsPaint();}catch(e){}},120);}
+  try{if(RGC.open&&/^fa-/.test(rgcTab()))rgcPaintFor(rgcTab());else if(RGC.open)rgcTabsPaint();}catch(e){}},120);}
 function faTyping(){const a=document.activeElement;return !!(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'||a.tagName==='SELECT')&&a.closest&&a.closest('.fa'));}
 /* the channel whose lines are wanted: the drawer's Diplomacy tab, or the relationship page's Channel */
 function faChatWant(){
@@ -207,14 +207,26 @@ function faLineOf(d,R){
 function faChatSync(){
   const rid=faChatWant(),C=FA.chat;if(C.rid===rid)return;
   if(C.unsub)try{C.unsub();}catch(e){}
-  Object.assign(C,{rid,list:[],unsub:null,err:'',ready:false});
-  if(!rid||!S.db)return;
-  try{C.unsub=S.db.collection('faRel/'+rid+'/chat').orderBy('t','desc').limit(60).as('relations.chat').onSnapshot(qs=>{
-    const R=FA.rels.get(rid);C.list=qs.docs.map(d=>faLineOf(d,R)).sort((a,b)=>a.t-b.t);C.err='';C.ready=true;
-    if(faChatShown()){const P=FA.priv.get(rid);if(P)faSeenSet(rid,P.mc);}
-    faRepaint();try{rgcBadge();}catch(e){}
-  },()=>{C.err='The channel could not be loaded.';C.ready=true;faRepaint();});}catch(e){}
+  Object.assign(C,{rid,list:[],kept:null,pend:[],unsub:null,err:'',ready:false,fails:0});
+  if(!rid)return;
+  /* the lines this browser last heard of it, until the live ones come (2026-12-28-chat-instant.js) */
+  rgcKeptShow(C,'fa:'+rid);
+  if(S.db)faChatAsk(rid);
 }
+function faChatAsk(rid){
+  const C=FA.chat;
+  /* its newest RGC_FIRST lines, then all RGC_SHOW, as every other chat (rgcFeed) */
+  try{C.unsub=rgcFeed((n,next,fail)=>S.db.collection('faRel/'+rid+'/chat').orderBy('t','desc').limit(n).as('relations.chat').onSnapshot(next,fail),'fa',(qs,wide)=>{
+    if(C.rid!==rid)return;
+    const R=FA.rels.get(rid);C.list=qs.docs.map(d=>faLineOf(d,R)).sort((a,b)=>a.t-b.t);C.err='';C.fails=0;
+    rgcKept(C,'fa:'+rid,wide,false);C.ready=true;rgcPendSettle(C);
+    if(faChatShown()){const P=FA.priv.get(rid);if(P)faSeenSet(rid,P.mc);}
+    faChatDraw();try{rgcBadge();}catch(e){}
+  },()=>{if(C.rid!==rid)return;C.unsub=null;C.err='The channel could not be loaded.';C.ready=true;faChatDraw();
+    setTimeout(()=>{if(C.rid===rid&&!C.unsub&&S.db)faChatAsk(rid);},Math.min(RGC_RETRY,3000*2**C.fails++));});}catch(e){}
+}
+/* its lines are drawn at once in the drawer; the page, with the rest of it, in a moment (faRepaint) */
+function faChatDraw(){try{if(RGC.open&&rgcTab()==='fa-'+FA.chat.rid)rgcPaintFor(rgcTab());}catch(e){}faRepaint();}
 /* a relationship's forum: its topics while the Forum is open, one topic's replies while it is read */
 function faForumSync(){
   const rid=S.view==='diplomacy'&&AL.tab==='foreign'&&FA.rid&&FA.rsub==='forum'?FA.rid:'',T=FA.topics;
@@ -443,15 +455,15 @@ function faRoMark(ro,ty){if(!ro)return '';const t=ro==='d'?faTitle(ty,'d'):faTit
 function faAuthor(R,a,nm,al,ro){const N=R.n[al]||{},me=a===myId();return `<span class="fa-au"><b data-no-tr="">${esc(me?nm+' (you)':nm)}</b>${N.nm?alTagHTML(N.nm,N.tg,N.col,R.ty):''}${faRoMark(ro,R.ty)}<span class="fa-reg">${esc(regName(R.reg[al]||N.reg))}</span></span>`;}
 function faLinesHTML(A,R){
   const C=FA.chat,me=myId(),rep=faRep(A),open=faLive(R)&&R.st==='active',P=FA.priv.get(R.id)||{pin:[]},pinned=new Set(P.pin.map(p=>p.id));
-  if(!C.ready||C.rid!==R.id)return '<li class="hint">Opening the channel…</li>';
-  if(C.err)return `<li class="war-msg">${esc(C.err)}</li>`;
+  if(C.rid!==R.id||!C.ready&&!C.list.length&&!C.pend.length)return '<li class="hint">Opening the channel…</li>';
+  if(C.err&&!C.list.length)return `<li class="war-msg">${esc(C.err)}</li>`;
   const vis=C.list.filter(m=>m.a===me||!dmBlocked(m.a));
-  if(!vis.length)return '<li class="hint">No messages yet. Diplomacy begins with a greeting.</li>';
+  if(!vis.length&&!C.pend.length)return '<li class="hint">No messages yet. Diplomacy begins with a greeting.</li>';
   return vis.map(m=>{
     if(m.fsys)return `<li class="fa-ln sys">${faSysText(m,R)}<time>${esc(fmtDate(m.t))}</time></li>`;
     const mine=m.a===me,rx=FA_RULES.react.map(k=>{const us=Object.entries(m.rv||{}).filter(([,v])=>v===k).map(([u])=>u);const R2=RGC_RX.find(x=>x[0]===k);return us.length?`<button type="button" class="rgc-rx${us.includes(me)?' on':''}" data-act="fa-rx" data-id="${esc(m.id)}" data-k="${k}" aria-pressed="${us.includes(me)}" title="${esc(R2[2])}"${open?'':' disabled'}><span aria-hidden="true">${R2[1]}</span><span class="sr">${esc(R2[2])},</span> ${us.length}</button>`:'';}).join('');
     return `<li class="fa-ln${mine?' me':''}${pinned.has(m.id)?' pinned':''}" data-id="${esc(m.id)}"><p class="fa-lh"><span class="mflag sm">${m.fl?rgwFlag(m.fl,m.nm):''}</span>${faAuthor(R,m.a,m.nm,m.fal,m.ro)}<time datetime="${new Date(m.t).toISOString()}" title="${esc(fmtDate(m.t)+', '+fmtTime(m.t))}">${esc(fmtTime(m.t))}</time></p>
-      <div class="fa-lx">${rgcBody(m,m.nm)}</div><div class="fa-la">${rx?`<span class="rgc-rxs">${rx}</span>`:''}${open?`<span class="fa-la-b">${FA_RULES.react.slice(0,4).map(k=>{const R2=RGC_RX.find(x=>x[0]===k);return `<button type="button" class="fa-rxb" data-act="fa-rx" data-id="${esc(m.id)}" data-k="${k}" aria-label="${esc(R2[2])}" title="${esc(R2[2])}">${R2[1]}</button>`;}).join('')}${rep?`<button type="button" class="linkish small" data-act="fa-pin" data-id="${esc(m.id)}" data-on="${pinned.has(m.id)?'0':'1'}">${pinned.has(m.id)?'Unpin':'Pin'}</button>`:''}${mine||rep?`<button type="button" class="linkish small" data-act="fa-del" data-id="${esc(m.id)}">Delete</button>`:''}${mine?'':`<button type="button" class="linkish small" data-act="fa-report" data-id="${esc(m.id)}">Report</button>`}</span>`:''}</div></li>`;}).join('');
+      <div class="fa-lx">${rgcBody(m,m.nm)}</div><div class="fa-la">${rx?`<span class="rgc-rxs">${rx}</span>`:''}${open?`<span class="fa-la-b">${FA_RULES.react.slice(0,4).map(k=>{const R2=RGC_RX.find(x=>x[0]===k);return `<button type="button" class="fa-rxb" data-act="fa-rx" data-id="${esc(m.id)}" data-k="${k}" aria-label="${esc(R2[2])}" title="${esc(R2[2])}">${R2[1]}</button>`;}).join('')}${rep?`<button type="button" class="linkish small" data-act="fa-pin" data-id="${esc(m.id)}" data-on="${pinned.has(m.id)?'0':'1'}">${pinned.has(m.id)?'Unpin':'Pin'}</button>`:''}${mine||rep?`<button type="button" class="linkish small" data-act="fa-del" data-id="${esc(m.id)}">Delete</button>`:''}${mine?'':`<button type="button" class="linkish small" data-act="fa-report" data-id="${esc(m.id)}">Report</button>`}</span>`:''}</div></li>`;}).join('')+(open?faPendHTML(C):'');
 }
 function faChatPane(A,R){
   const open=faLive(R)&&R.st==='active';
@@ -618,7 +630,7 @@ document.addEventListener('submit',e=>{const id=e.target&&e.target.id;if(!id||!/
   const A=faCur(),R=FA.rid&&FA.rels.get(FA.rid);if(!A)return;
   if(id==='fa-ask-form'){const to=e.target.dataset.id;faDo('faReq',{aid:A.id,to,x:(FA.f.intro||'').trim()},r=>{FA.to='';FA.f.intro='';faReqLoad(A.id,true);if(r.rid){toast('They had asked you already: diplomatic relations are established.');FA.rid=r.rid;}else{toast('Your request is sent. Its leader and Diplomatic Officer are told.');}});return;}
   if(!R)return;
-  if(id==='fa-chat-form'){const x=(FA.f.chat||'').trim();if(!x)return;faDo('faPost',{rid:R.id,x,mn:faMnIds(x),rk:rgwRank(),rkn:RK_MARK_VER},()=>{FA.f.chat='';const P=FA.priv.get(R.id);if(P)faSeenSet(R.id,P.mc+1);achPend('rch');},'post');return;}
+  if(id==='fa-chat-form'){const x=(FA.f.chat||'').trim();if(!x)return;faPageSend(R.id,x);return;}
   if(id==='fa-topic-form'){const ti=(FA.f.tti||'').trim(),x=(FA.f.tx||'').trim(),c=FA.f.tc||FA.fcat||'gen';if(ti.length<3){toast('Give the topic a title of at least three characters.');return;}if(!x){toast('Write something first.');return;}
     faDo('faTopic',{rid:R.id,c,ti,x},r=>{FA.f.newTopic=false;FA.f.tti='';FA.f.tx='';if(r.tid)FA.tid=r.tid;toast('Your topic is posted.');});return;}
   if(id==='fa-reply-form'){const x=(FA.f.rx||'').trim();if(!x)return;faDo('faReply',{rid:R.id,tid:FA.tid,x,...(FA.f.rq?{q:FA.f.rq}:{}),mn:faMnIds(x)},()=>{FA.f.rx='';FA.f.rq='';});return;}
@@ -796,18 +808,21 @@ rgcLine=(f=>function(m,run,by,me,mod,memo){
 function faRgcPaint(rid){
   const d=RGC.dock;if(!d||d.hidden)return;
   const tab='fa-'+rid,turned=RGC.lastTab!==tab;RGC.lastTab=tab;
-  rgcHead();rgcTabsPaint();rgcFoot();faChatSync();
+  faChatSync();
   const R=FA.rels.get(rid),mine=R&&faMine().find(A=>R.al.includes(A.id)),o=R&&mine?faOther(R,mine.id):'',N=R&&R.n[o]||{};
   const body=d.querySelector('#rgc-body'),list=d.querySelector('#rgc-list');if(!body||!list)return;
   body.setAttribute('aria-labelledby','rgc-tab-'+tab);
-  const me=myId(),memo=new Map(),C=FA.chat.rid===rid?FA.chat:{list:[],ready:false,err:''},vis=C.list.filter(m=>m.a===me||!dmBlocked(m.a)),hid=C.list.length-vis.length;
+  const me=myId(),memo=new Map(),C=FA.chat.rid===rid?FA.chat:{list:[],pend:[],ready:false,err:''},vis=C.list.filter(m=>m.a===me||!dmBlocked(m.a)),hid=C.list.length-vis.length;
   let h=`<li class="rgc-intro">Only the members of <span data-no-tr="">${esc(mine?mine.name:'your alliance')}</span> and <span data-no-tr="">${esc(N.nm||'its partner')}</span> read this channel.${R&&R.st==='suspended'?' The Edictum team has suspended these relations for the moment.':''}${hid?` <span class="rgc-hid">${hid} ${hid===1?'line from a nation you blocked is':'lines from nations you blocked are'} hidden.</span>`:''}</li>`;
   let prev=null,day='';
   for(const m of vis){const k=rgcDay(m.t);if(k!==day){day=k;h+=`<li class="rgc-day" role="separator"><span>${esc(rgcDayWords(m.t))}</span></li>`;prev=null;}
     h+=rgcLine(m,!!prev&&prev.a===m.a&&!prev.fsys&&!m.fsys&&m.t-prev.t<RGC_RUN,new Map(),me,false,memo);prev=m;}
-  if(!vis.length)h+=`<li class="rgc-empty">${C.err?esc(C.err):C.ready?'No messages yet. Diplomacy begins with a greeting.':'Opening the channel…'}</li>`;
-  const y=body.scrollTop;list.innerHTML=h;
-  if(RGC.goto){const g=list.querySelector(`.rgc-l[data-id="${CSS.escape(RGC.goto)}"]`);if(g){RGC.stick=false;g.classList.add('flash');g.scrollIntoView({block:'center'});}}
+  for(const p of C.pend)h+=rgcPendHTML(p);
+  if(!vis.length&&!C.pend.length)h+=`<li class="rgc-empty">${C.err?esc(C.err):C.ready?'No messages yet. Diplomacy begins with a greeting.':'Opening the channel…'}</li>`;
+  /* the lines first, then what is measured (rgcPaint) */
+  const y=RGC.stick||turned||RGC.goto?0:body.scrollTop;rgcListPut(list,h,!!RGC.same&&!RGC.goto);list.classList.remove('rgc-old');
+  rgcHead();rgcTabsPaint();if(typeof rgcLook==='function')try{rgcLook();}catch(e){}rgcFoot();
+  if(RGC.goto){rgcUncut(true);const g=list.querySelector(`.rgc-l[data-id="${CSS.escape(RGC.goto)}"]`);if(g){RGC.stick=false;g.classList.add('flash');g.scrollIntoView({block:'center'});}}
   else if(RGC.stick||turned)stickPin(body);else body.scrollTop=y;
   const j=d.querySelector('.rgc-jump');if(j)j.hidden=RGC.stick;
   if(RGC.menu){const b=list.querySelector('.rgc-menu button'),fe=document.activeElement;if(b&&!(fe&&fe.closest&&fe.closest('.rgc-menu')))b.focus({preventScroll:true});}
@@ -833,10 +848,13 @@ async function faDrawerSend(){
   const G=RGC.gfOut||null;RGC.gfOut=null;
   const tab=rgcTab(),rid=/^fa-/.test(tab)?tab.slice(3):'',ta=document.getElementById('rgc-fx');if(!rid||!ta||FA.dbusy)return;
   const x=ta.value.trim();if(!x&&!G)return;
-  FA.dbusy=true;FA.dmsg='';rgcFoot();
-  try{await faCall({op:'faPost',rid,x,mn:faMnIds(x),rk:rgwRank(),...(G?{gf:G}:{})});achPend('rch');ta.value='';delete FA.draft[rid];rgcGrow(ta);RGC.stick=true;const P=FA.priv.get(rid);if(P)faSeenSet(rid,P.mc+1);}
-  catch(e){FA.dmsg=faErr(e);}
-  finally{FA.dbusy=false;rgcFoot();const t=document.getElementById('rgc-fx');if(t&&RGC.open)t.focus({preventScroll:true});}
+  /* the line stands in the channel at once, on its way, and the box is free again; refused, its words come back to it */
+  const C=FA.chat,mn=faMnIds(x),p=rgcPendAdd(C,x,G);
+  FA.dbusy=true;FA.dmsg='';ta.value='';delete FA.draft[rid];rgcMnShow(ta);rgcGrow(ta);RGC.stick=true;rgcPaint();
+  try{const r=await faCall({op:'faPost',rid,x,mn,rk:rgwRank(),...(G?{gf:G}:{})});achPend('rch');rgcPendDone(C,p,r);const P=FA.priv.get(rid);if(P)faSeenSet(rid,P.mc+1);}
+  catch(e){rgcPendBack(C,p);FA.dmsg=faErr(e);if(!FA.draft[rid])FA.draft[rid]=x;
+    const t=document.getElementById('rgc-fx');if(t&&!t.value&&rgcTab()==='fa-'+rid){t.value=x;rgcGrow(t);}}
+  finally{FA.dbusy=false;rgcPaint();if(FA.dmsg)rgcShake('rgc-fform');const t=document.getElementById('rgc-fx');if(t&&RGC.open)t.focus({preventScroll:true});}
 }
 document.addEventListener('submit',e=>{if(e.target&&e.target.id==='rgc-fform'){e.preventDefault();faDrawerSend();}});
 document.addEventListener('input',e=>{const el=e.target;if(!el||el.id!=='rgc-fx')return;const t=rgcTab();if(/^fa-/.test(t))FA.draft[t.slice(3)]=el.value;rgcMnShow(el);rgcGrow(el);if(FA.dmsg){FA.dmsg='';rgcFoot();}});

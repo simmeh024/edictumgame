@@ -223,8 +223,9 @@ test('the game sends a chosen GIF with the words in the box, and draws one where
   assert.match(src, /if\(!x&&!P&&!G&&!D\)return;/);
   assert.match(src, /\.\.\.\(P\?\{pic:rgcPicOut\(P\)\}:\{\}\),\.\.\.\(G\?\{gf:G\}:\{\}\)/);
   assert.match(src, /async function rgcAllySend\(\)\{\n  const G=RGC\.gfOut\|\|null;RGC\.gfOut=null;/);
-  assert.match(src, /\{op:'alPost',aid:A\.id,x,mn:rgcMnIds\(x,A\),\.\.\.\(G\?\{gf:G\}:\{\}\)\}/);
-  assert.match(src, /gf:gifOf\(v\.gf\),(cd:[^,]+,)?t:Number\(v\.t\)\|\|0\};\}\)\.sort/, 'the alliance channel keeps a line\'s GIF');
+  assert.match(src, /\{op:'alPost',aid:A\.id,x,mn,\.\.\.\(G\?\{gf:G\}:\{\}\)\}/);
+  assert.match(src, /const C=AL\.chat,mn=rgcMnIds\(x,A\),p=rgcPendAdd\(C,x,G\);/, 'and the line shows it on its way');
+  assert.match(src, /gf:gifOf\(v\.gf\),(cd:[^,]+,)?t:Number\(v\.t\)\|\|0\};\};/, 'the alliance channel keeps a line\'s GIF');
   assert.match(src, /p\.gf\?`<div class="rgc-xc">/, 'a GIF on its way');
   assert.match(src, /r\.gf\?`<span class="gif-qm">GIF<\/span>/, 'the quote of an answer');
   assert.match(src, /\$\{m\.gf\?gifHTML\(m\.gf,\{small:true,nm:m\.nm\}\):''\}<\/span><span class="acx-b">/, 'the admin portal\'s chat log');

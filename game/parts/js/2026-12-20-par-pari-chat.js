@@ -12,7 +12,7 @@ const PP_CHAT={asked:false};
 function ppChatCore(){
   try{
     if(LZ.mods.ppcore)return LZ.mods.ppcore;
-    if(!PP_CHAT.asked&&'ppcore' in LZ_API&&!LZ.bad.ppcore){PP_CHAT.asked=true;lzLoad('ppcore').then(()=>{try{if(RGC.open)rgcPaint();}catch(e){}},()=>{});}
+    if(!PP_CHAT.asked&&'ppcore' in LZ_API&&!LZ.bad.ppcore){PP_CHAT.asked=true;lzLoad('ppcore').then(()=>{try{rgcPaintFor(rgcTab());}catch(e){}},()=>{});}
   }catch(e){}
   return null;
 }

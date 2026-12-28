@@ -95,6 +95,9 @@ async function connect(){
      largest of which (every nation of the region) used to come first on the same connection. A page with no nation yet
      waits, as before, for the read below (connect ends with rgcConnect). */
   try{rgcConnect();}catch(e){}
+  /* and the player's alliance with them: the region's alliances, and at once the channel of the one this browser
+     knows it was in (28 Dec 2026, 2026-12-28-chat-instant.js). They came after the region's feeds, seconds later. */
+  try{alConnect();alChatConnect();}catch(e){}
   if(OBS){obsConnected();render();}
   /* a moderator's word comes first: a banned account saves nothing, and a removed nation's copy in this
      browser goes rather than being uploaded again */

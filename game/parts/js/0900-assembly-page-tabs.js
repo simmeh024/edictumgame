@@ -227,7 +227,7 @@ function rgcHear(reg,qs,wide){
   if(RGC.pend.length){const ids=new Set(RGC.list.map(m=>m.id));RGC.pend=RGC.pend.filter(p=>p.id?!ids.has(p.id):!RGC.list.some(m=>m.a===me&&!m.sys&&m.x===p.x&&!!m.im===!!p.im&&m.t>p.top));}
   rgcNamed(fresh);rgcCastNote(fresh);
   if(RGC.open&&!document.hidden&&rgcTab()==='region'){rgcSeen();if(fresh.length){const m=fresh[fresh.length-1],l=document.getElementById('rgc-live');if(l)l.textContent=m.sys==='found'||m.sys==='ct'||m.sys==='ws3'?m.x:`${rgcName(m)}: ${m.im?'(a picture) ':''}${m.x}`;}}
-  rgcBadge();rgcPaintFor('region');
+  rgcBadge();rgcPaintFor('region');rgcAhead('region');
 }
 /* the world chat's listener, beside the region's: on while the chat is and the player has not turned the World tab off
    (Settings › Chat, dmx.rw 0); a refused or lost listener tries again as the region's does. The French chat's is the
@@ -277,7 +277,7 @@ function rgwHear(qs,C,wide){
   if(C.pend.length){const ids=new Set(C.list.map(m=>m.id));C.pend=C.pend.filter(p=>p.id?!ids.has(p.id):!C.list.some(m=>m.a===me&&m.x===p.x&&!!m.im===!!p.im&&m.t>p.top));}
   rgcNamed(fresh,C.reg);
   if(RGC.open&&!document.hidden&&rgcTab()===C.reg){rgwSeen(C);if(fresh.length){const m=fresh[fresh.length-1],l=document.getElementById('rgc-live');if(l)l.textContent=`${rgcName(m)}: ${m.im?'(a picture) ':''}${m.x}`;}}
-  rgcBadge();rgcPaintFor(C.reg);
+  rgcBadge();rgcPaintFor(C.reg);rgcAhead(C.reg);
 }
 function rgwUnread(C){C=C||RGW;if(!C.on)return 0;const me=myId();let k=0;for(const m of C.list)if(m.t>C.seen&&m.a!==me&&!dmBlocked(m.a))k++;return k;}
 /* a shared chat's new lines that @mention the player's nation, name it or answer it: these the Chat button counts (a
@@ -369,7 +369,7 @@ function rgcDock(){
   if(typeof ResizeObserver==='function')try{new ResizeObserver(rgcTabsArrows).observe(tabs);}catch(e){}
   /* the Region, World and Alliance tabs keep to their newest line (stickWatch): the reader's own scrolling lets go of it
      and shows Latest lines; a draft, an answer or picture bar or a keyboard that changes the box's size does not */
-  stickWatch(body,{on:()=>RGC.stick&&rgcTab()!=='haps',set:v=>{RGC.stick=v;const j=d.querySelector('.rgc-jump');if(j)j.hidden=v||rgcTab()==='haps';}},d.querySelector('#rgc-list'));
+  stickWatch(body,{on:()=>RGC.stick&&rgcTab()!=='haps',set:v=>{RGC.stick=v;if(!v)rgcUncut(true);const j=d.querySelector('.rgc-jump');if(j)j.hidden=v||rgcTab()==='haps';}},d.querySelector('#rgc-list'));
   rgcViewportWatch();
   return d;
 }
@@ -552,18 +552,51 @@ function rgcHello(){
   }catch(e){RGC.helloBusy=false;}
 }
 window.addEventListener('edictum:saved',()=>setTimeout(rgcHello,0));
+/* The order matters for speed (28 Dec 2026, "the chat opens at once"): the new lines go in first, then the head, the
+   tabs, the look and the writing box, and only then is anything measured (the box's height, the newest line's place).
+   Measured before the lines were in, the browser first laid out the old list in full, only to throw it away. */
 function rgcPaint(){
   const d=RGC.dock;if(!d||d.hidden)return;
   const tab=rgcTab(),turned=RGC.lastTab!==tab;RGC.lastTab=tab;
-  rgcHead();rgcTabsPaint();rgcFoot();
   if(tab!=='haps')try{RGC.whoSig=rgcWhoSig();}catch(e){}
   const body=d.querySelector('#rgc-body'),list=d.querySelector('#rgc-list');if(!body||!list)return;
   body.setAttribute('aria-labelledby','rgc-tab-'+tab);
+  const h=rgcListHTML(tab);
+  /* a control of a line that held the focus (its menu button, its nation's name, a field of its form) holds it again,
+     caret and all, once drawn anew */
+  let caret=null;try{const f=document.activeElement;if(f&&typeof f.selectionStart==='number')caret=[f.selectionStart,f.selectionEnd];}catch(e){}
+  /* where the reader is, asked only of one who has left the newest line: asking makes the browser lay out the page */
+  const y=(tab==='haps'?!turned:!RGC.stick&&!RGC.goto)?body.scrollTop:0,fa=document.activeElement,keep=fa&&list.contains(fa)&&fa.dataset?{rgc:fa.dataset.rgc||'',act:fa.dataset.act||'',id:fa.dataset.id||'',k:fa.dataset.k||''}:null;
+  rgcListPut(list,h,!!RGC.same&&!RGC.goto);
+  const W0=tab==='haps'||tab==='ally'?null:rgcCh();
+  list.classList.toggle('rgc-old',!!W0&&!W0.ready&&!!W0.kept);
+  rgcHead();rgcTabsPaint();if(typeof rgcLook==='function')try{rgcLook();}catch(e){}rgcFoot();
+  if(tab==='haps')body.scrollTop=y;
+  else if(RGC.goto){rgcUncut(true);const g=list.querySelector(`.rgc-l[data-id="${CSS.escape(RGC.goto)}"]`);if(g){RGC.stick=false;g.scrollIntoView({block:'center'});}}
+  else if(RGC.stick)stickPin(body);else body.scrollTop=y;
+  const j=d.querySelector('.rgc-jump');if(j)j.hidden=RGC.stick||tab==='haps';
+  if(keep&&(keep.id||keep.act)){const sel=keep.rgc?`[data-rgc="${CSS.escape(keep.rgc)}"]`:keep.act?`[data-act="${CSS.escape(keep.act)}"]`:'';
+    const b=sel&&list.querySelector(sel+(keep.id?`[data-id="${CSS.escape(keep.id)}"]`:'')+(keep.k?`[data-k="${CSS.escape(keep.k)}"]`:''));
+    if(b){b.focus({preventScroll:true});if(caret&&b.setSelectionRange)try{b.setSelectionRange(caret[0],caret[1]);}catch(e){}}}
+  if(RGC.menu){const b=list.querySelector('.rgc-menu button'),f=document.activeElement;if(b&&!(f&&f.closest&&f.closest('.rgc-menu')))b.focus({preventScroll:true});}
+  if(RGC.openT)rgcTraceOpenDrawn();
+}
+/* the lines go into the list. An answer from the server that changes nothing shown (rgcPaintFor), and the drawer opening
+   on the lines it already holds, leave them as they are (same); a flag's own ids (rgcFlagIds) differ at every drawing
+   and are left out of the comparison */
+function rgcListPut(list,h,same){
+  const hk=h.replace(/-c\d+(?=["\)])/g,'');
+  if(!(same&&list._h===hk&&list._h1&&list.firstChild===list._h1)){list.innerHTML=h;list._h=hk;list._h1=list.firstChild;}
+}
+/* a line on its way: a small clock, and the words for a screen reader (RGC_WAIT) */
+function rgcPendHTML(p){return `<li class="rgc-l me pend" data-pend="${Number(p.t)||0}"><div class="rgc-xw">${p.cd?rgcCardHTML(rgcCardOf(p.cd),p,S.nation?S.nation.name:''):p.im?`<div class="rgc-xc">${p.x?`<p class="rgc-x">${esc(p.x)}</p>`:''}${rgcPicHTML(p.im,'',S.nation?S.nation.name:'')}</div>`:p.gf?`<div class="rgc-xc">${p.x?`<p class="rgc-x">${esc(p.x)}</p>`:''}${gifHTML(p.gf)}</div>`:p.du?`<p class="rgc-x">${p.x?esc(p.x)+' · ':''}A duel: Edict, Army, Gold</p>`:`<p class="rgc-x">${esc(p.x)}</p>`}${RGC_WAIT}</div></li>`;}
+/* the shown channel's lines */
+function rgcListHTML(tab){
   let h='';
   if(tab==='haps')h=rgcHapsHTML();
   else{
     const me=myId(),mod=rgcMod(),by=rgcNations(),memo=new Map(),A=tab==='ally'?rgcAllyOn():null;
-    const C=rgcCh(),W=rgsOf(tab),src=tab==='ally'?rgcAllyLines():C.list,vis0=src.filter(m=>m.a===me||!dmBlocked(m.a)),hid=src.length-vis0.length,vis1=tab==='ally'||typeof xmChatMix!=='function'?vis0:xmChatMix(vis0),vis=tab==='region'?gmChatMix(vis1):vis1;
+    const C=rgcCh(),W=rgsOf(tab),P=(tab==='ally'?AL.chat&&AL.chat.pend:C.pend)||[],src=tab==='ally'?rgcAllyLines():C.list,vis0=src.filter(m=>m.a===me||!dmBlocked(m.a)),hid=src.length-vis0.length,vis1=tab==='ally'||typeof xmChatMix!=='function'?vis0:xmChatMix(vis0),vis=tab==='region'?gmChatMix(vis1):vis1;
     const hidTxt=hid?` <span class="rgc-hid">${hid} ${hid===1?'line from a nation you blocked is':'lines from nations you blocked are'} hidden.</span>`:'';
     h=tab==='ally'?`<li class="rgc-intro">Only the members of ${esc(A?A.name:'your alliance')} read this channel.${hidTxt}</li>`
       :W?`<li class="rgc-intro">${esc(W.tx().intro)}${hidTxt}</li>`
@@ -580,31 +613,13 @@ function rgcPaint(){
       if(b)bun.push({k:b,m,h:lh});else{flush();h+=lh;}
     }
     flush();
-    /* a line on its way: a small clock, and the words for a screen reader */
-    if(tab!=='ally')for(const p of C.pend)h+=`<li class="rgc-l me pend" data-pend="${Number(p.t)||0}"><div class="rgc-xw">${p.cd?rgcCardHTML(rgcCardOf(p.cd),p,S.nation?S.nation.name:''):p.im?`<div class="rgc-xc">${p.x?`<p class="rgc-x">${esc(p.x)}</p>`:''}${rgcPicHTML(p.im,'',S.nation?S.nation.name:'')}</div>`:p.gf?`<div class="rgc-xc">${p.x?`<p class="rgc-x">${esc(p.x)}</p>`:''}${gifHTML(p.gf)}</div>`:p.du?`<p class="rgc-x">${p.x?esc(p.x)+' · ':''}A duel: Edict, Army, Gold</p>`:`<p class="rgc-x">${esc(p.x)}</p>`}<span class="rgc-wait" title="Sending…"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.7V8l2.2 1.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="u-sr">Sending…</span></span></div></li>`;
+    for(const p of P)h+=rgcPendHTML(p);
     const err=tab==='ally'?(AL.chat&&AL.chat.err)||'':C.err;
     /* the lines each game draws (the Games, the festive season) are not talk: with only those, the chat still asks for a hello */
-    if(!vis0.length&&(tab==='ally'||!C.pend.length))h+=`<li class="rgc-empty">${err?esc(err):tab==='ally'?'No messages yet. Say hello to your allies.':C.ready?(W?esc(W.tx().empty):`No lines yet. Say hello to ${esc(rgcIn())}.`):'Opening the chat…'}</li>`;
+    if(!vis0.length&&!P.length)h+=`<li class="rgc-empty">${err?esc(err):tab==='ally'?AL.chat&&AL.chat.ready?'No messages yet. Say hello to your allies.':'Opening the chat…':C.ready?(W?esc(W.tx().empty):`No lines yet. Say hello to ${esc(rgcIn())}.`):'Opening the chat…'}</li>`;
     else if(err)h+=`<li class="rgc-empty err">${esc(err)}</li>`;
   }
-  /* a control of a line that held the focus (its menu button, its nation's name, a field of its form) holds it again,
-     caret and all, once drawn anew */
-  let caret=null;try{const f=document.activeElement;if(f&&typeof f.selectionStart==='number')caret=[f.selectionStart,f.selectionEnd];}catch(e){}
-  const y=body.scrollTop,fa=document.activeElement,keep=fa&&list.contains(fa)&&fa.dataset?{rgc:fa.dataset.rgc||'',act:fa.dataset.act||'',id:fa.dataset.id||'',k:fa.dataset.k||''}:null;
-  /* an answer from the server that changes nothing shown leaves the lines as they are (rgcPaintFor); a flag's own ids
-     (rgcFlagIds) differ at every drawing and are left out of the comparison */
-  const hk=h.replace(/-c\d+(?=["\)])/g,''),W0=tab==='haps'||tab==='ally'?null:rgcCh();
-  if(!(RGC.same&&!RGC.goto&&list._h===hk&&list._h1&&list.firstChild===list._h1)){list.innerHTML=h;list._h=hk;list._h1=list.firstChild;}
-  list.classList.toggle('rgc-old',!!W0&&!W0.ready&&!!W0.kept);
-  if(tab==='haps'){if(turned)body.scrollTop=0;else body.scrollTop=y;}
-  else if(RGC.goto){const g=list.querySelector(`.rgc-l[data-id="${CSS.escape(RGC.goto)}"]`);if(g){RGC.stick=false;g.scrollIntoView({block:'center'});}}
-  else if(RGC.stick)stickPin(body);else body.scrollTop=y;
-  const j=d.querySelector('.rgc-jump');if(j)j.hidden=RGC.stick||tab==='haps';
-  if(keep&&(keep.id||keep.act)){const sel=keep.rgc?`[data-rgc="${CSS.escape(keep.rgc)}"]`:keep.act?`[data-act="${CSS.escape(keep.act)}"]`:'';
-    const b=sel&&list.querySelector(sel+(keep.id?`[data-id="${CSS.escape(keep.id)}"]`:'')+(keep.k?`[data-k="${CSS.escape(keep.k)}"]`:''));
-    if(b){b.focus({preventScroll:true});if(caret&&b.setSelectionRange)try{b.setSelectionRange(caret[0],caret[1]);}catch(e){}}}
-  if(RGC.menu){const b=list.querySelector('.rgc-menu button'),f=document.activeElement;if(b&&!(f&&f.closest&&f.closest('.rgc-menu')))b.focus({preventScroll:true});}
-  if(RGC.openT)rgcTraceOpenDrawn();
+  return h;
 }
 /* the writing box is drawn again only when what may be written changes, so a draft and the caret stay put */
 /* the writing box's script button: the chosen words (or the line being written) go into the nation's own script, or
@@ -684,7 +699,8 @@ function rgcOpen(on,quiet){
     /* the divider stands before the first line not yet read when the drawer opened; lines that come in while it is
        open are read as they come */
     if(!was){rgcTraceOpenStart();RGC.mark=RGC.seen;RGC.markTop=RGC.top;RGC.stick=true;RGC.foot='';for(const C of RGS)C.looked=false;const W=rgsOf(rgcTab());if(W)rgwLook(W);}
-    d.hidden=false;document.documentElement.classList.add('rgc-on');rgcViewport();rgcConnect();rgcPaint();if(!document.hidden&&rgcTab()==='region')rgcSeen();rgcBadge();rgcSilLoad(!was);
+    /* the drawer's size and place are read while it is still shut, before its lines need laying out */
+    rgcViewport();d.hidden=false;document.documentElement.classList.add('rgc-on');rgcConnect();RGC.same=!was;if(!was)rgcCut();try{rgcPaint();}finally{RGC.same=false;}if(!document.hidden&&rgcTab()==='region')rgcSeen();rgcBadge();rgcSilLoad(!was);
     Promise.resolve().then(()=>onlRefresh()).then(rgcHead,()=>{});
     if(!quiet)requestAnimationFrame(()=>{const t=document.getElementById('rgc-x')||d.querySelector('[data-rgc="close"]');if(t)t.focus({preventScroll:true});});
   }else{
@@ -839,7 +855,7 @@ setInterval(()=>{try{
   if(RGC.open&&!rgcOn())rgcOpen(false,true);
   if(RGC.sil&&RGC.sil.until<=Date.now()){RGC.sil=null;rgcFoot();}
   if(RGC.open&&RGC.sil&&!document.hidden&&Date.now()-RGC.silAt>60000)rgcSilLoad();
-  for(const C of [RGC,...RGS])if(C.pend.length){const now=Date.now(),n=C.pend.length;C.pend=C.pend.filter(p=>now-p.t<20000);if(C.pend.length!==n)rgcPaint();}
+  for(const C of [RGC,...RGS,AL.chat,FA.chat])if(C.pend&&C.pend.length){const now=Date.now(),n=C.pend.length;C.pend=C.pend.filter(p=>now-p.t<20000);if(C.pend.length!==n)rgcPaint();}
   if(RGC.open&&!document.hidden)Promise.resolve().then(()=>onlRefresh()).then(rgcHead,()=>{});
 }catch(e){}},4000);
 /* ── the chat, round two: tabs (Region, Alliance, Happenings), answers, @mentions, reactions, badges, docking ──
@@ -856,10 +872,10 @@ const RGC_RX=[['hear','👍','Hear, hear'],['ha','😄','Ha!'],['bravo','👏','
 const RGC_HAPS=40,RGC_WIDE=typeof window.matchMedia==='function'?window.matchMedia('(min-width:1100px)'):null;
 function rgcLS(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,String(v));}catch(e){}return null;}
 Object.assign(RGC,{tab:rgcLS('edictum.rgc.tab')||'region',lastTab:'',re:null,mn:null,docked:rgcLS('edictum.rgc.dock')==='1',full:false,adraft:{},abusy:false,amsg:'',hapMemo:{at:0,k:'',list:[]},want:false,goto:''});
-function rgcAllyOn(){if(OBS)return null;try{return alChatA();}catch(e){return null;}}
+function rgcAllyOn(){if(OBS)return null;try{return alChatA()||rgcAllyKeptOn();}catch(e){return null;}}
 /* a member of several alliances has a tab for each one's channel, in type order, each with its type's mark: the one
    being read is 'ally', each other 'ally-<type>'; choosing one reads it instead (AL.cty, kept in this browser) */
-function rgcAllyAll(){if(OBS)return [];try{return alMineAll().filter(B=>B.srv);}catch(e){return [];}}
+function rgcAllyAll(){if(OBS)return [];try{const L=alMineAll().filter(B=>B.srv);return L.length||AL.ready?L:rgcAllyKept();}catch(e){return [];}}
 {const t=rgcLS('edictum.rgc.aty');if(!AL.cty&&AL_TY_KEYS.includes(t))AL.cty=t;}
 function rgcTabs(){
   const t=[['region','Region']];for(const C of RGS)if(rgsOn(C))t.push([C.reg,C.tx().tab]);
@@ -891,7 +907,7 @@ function rgcAllyAllUnread(){try{return rgcAllyOn()?rgcAllyAll().reduce((k,B)=>k+
 function rgcCount(){return rgcUnread()+rgcAllyAllUnread()+RGS.reduce((k,C)=>k+(C===RGA||C===RGK||C===RGM?rgwUnread(C):rgwNamedUnread(C)),0);}
 function rgcAllyLines(){const C=AL.chat;return (C&&C.list||[]).map(m=>({id:m.id,a:m.a,nm:m.nm,x:m.x,mn:m.mn,rv:m.rv,gf:m.gf||null,cd:m.cd||null,t:m.t,st:'',ally:true}));}
 /* the alliance channel's listener (alChatConnect) calls this with every snapshot */
-function rgcAllyHeard(){if(RGC.open&&rgcTab()==='ally'){if(!document.hidden)try{alChatSeen();}catch(e){}rgcPaint();}rgcBadge();}
+function rgcAllyHeard(){if(RGC.open&&rgcTab()==='ally'){if(!document.hidden)try{alChatSeen();}catch(e){}rgcPaintFor('ally');}rgcBadge();rgcAhead('ally');}
 /* the channels in categories (2026-12-05): Region; World (the world chat, Français, Español, the Council and, since
    21 Dec 2026, the Par Pari chat, so World is a list for every player who has it); Staff (the ambassadors' chat, the
    mentors'); Alliance (each alliance channel); Happenings. A category with one channel is that
@@ -966,9 +982,13 @@ function rgcTabsPaint(){
      reads it back) or a French label would otherwise rewrite the row on every tick */
   if(el._h!==h){const f=document.activeElement,had=f&&el.contains(f)?f.id:'';el.innerHTML=h;el._h=h;if(had){const b=document.getElementById(had);if(b)b.focus({preventScroll:true});}}
   /* the chosen tab is brought into view when it changes (or the drawer opens), then the arrows say what is left */
-  const vis=!RGC.dock.hidden;if(vis&&el._cur!==cur){el._cur=cur;rgcTabShow(cur);}else if(!vis)el._cur='';
-  rgcTabsArrows();rgcCatMenu(cur,n,qk);
+  const vis=!RGC.dock.hidden;if(vis&&el._cur!==cur){el._cur=cur;rgcTabsSoon(cur);}else{if(!vis)el._cur='';rgcTabsSoon('');}
+  rgcCatMenu(cur,n,qk);
 }
+/* the row is measured once, just before the screen is painted, however often it was drawn since: measuring it makes the
+   browser lay out the page there and then */
+let rgcTabsF=0,rgcTabsGo='';
+function rgcTabsSoon(k){if(k)rgcTabsGo=k;if(rgcTabsF)return;rgcTabsF=requestAnimationFrame(()=>{rgcTabsF=0;const g=rgcTabsGo;rgcTabsGo='';if(g&&g===rgcTab())rgcTabShow(g);rgcTabsArrows();});}
 /* a category's list, under its tab: its channels (each with what is new, a question waiting, its Alt key), or the
    regions for Region */
 function rgcCatMenu(cur,n,qk){
@@ -1084,15 +1104,20 @@ function rgcSetTab(v,focus){
   if(focus){const b=document.getElementById('rgc-tab-'+v);if(b)b.focus({preventScroll:true});}
 }
 /* the region's happenings, worked out at most every 15 seconds while the drawer wants them */
-function rgcHaps(){
+/* soft: for the number on their tab alone, the list last worked out will do (none before the first), and a new one is
+   worked out in an idle moment: it reads every nation of the region, which the drawer's opening does not wait for */
+function rgcHaps(soft){
   const now=Date.now(),M=RGC.hapMemo,k=REG.id+'|'+allNations().length;
   if(M.k===k&&now-M.at<15000)return M.list;
+  if(soft){if(!rgcHapSoon){rgcHapSoon=true;rgcIdle(()=>{rgcHapSoon=false;try{if(RGC.open){rgcHaps();rgcTabsPaint();}}catch(e){}});}
+    return String(M.k||'').split('|')[0]===REG.id?M.list:[];}
   let list=[];try{list=regionHaps(allNations(),now).slice(0,RGC_HAPS);}catch(e){}
   Object.assign(M,{at:now,k,list});return list;
 }
 const rgcHapKey=()=>'edictum.rgc.haps.'+REG.id;
 /* happenings since the player last looked; the first look counts as read, so a new player is not shown the region's whole past */
-function rgcHapNew(){if(!RGC.open)return 0;const L=rgcHaps(),seen=Number(rgcLS(rgcHapKey()))||0;if(!seen){if(L.length)rgcLS(rgcHapKey(),L[0].t);return 0;}return L.filter(h=>h.t>seen&&!(h.x&&h.x.me)).length;}
+let rgcHapSoon=false;
+function rgcHapNew(){if(!RGC.open)return 0;const L=rgcHaps(true),seen=Number(rgcLS(rgcHapKey()))||0;if(!seen){if(L.length)rgcLS(rgcHapKey(),L[0].t);return 0;}return L.filter(h=>h.t>seen&&!(h.x&&h.x.me)).length;}
 function rgcHapRead(){const L=rgcHaps();if(L.length)rgcLS(rgcHapKey(),L[0].t);}
 function rgcHapsHTML(){
   const L=rgcHaps(),now=Date.now(),can=!OBS&&!rgcWrite()&&!!RGC.reg;
@@ -1186,10 +1211,13 @@ async function rgcAllySend(){
   const G=RGC.gfOut||null;RGC.gfOut=null;
   const ta=document.getElementById('rgc-ax'),A=rgcAllyOn();if(!ta||!A||RGC.abusy)return;
   const x=ta.value.trim();if(!x&&!G)return;
-  RGC.abusy=true;RGC.amsg='';rgcFoot();
-  try{await alReq({op:'alPost',aid:A.id,x,mn:rgcMnIds(x,A),...(G?{gf:G}:{})});achPend('rch');ta.value='';delete RGC.adraft[A.id];rgcGrow(ta);RGC.stick=true;}
-  catch(e){RGC.amsg=alErrText(e);}
-  finally{RGC.abusy=false;rgcFoot();const t=document.getElementById('rgc-ax');if(t&&RGC.open)t.focus({preventScroll:true});}
+  /* the line stands in the channel at once, on its way, and the box is free again; refused, its words come back to it */
+  const C=AL.chat,mn=rgcMnIds(x,A),p=rgcPendAdd(C,x,G);
+  RGC.abusy=true;RGC.amsg='';ta.value='';delete RGC.adraft[A.id];rgcMnShow(ta);rgcGrow(ta);RGC.stick=true;rgcPaint();
+  try{const r=await alReq({op:'alPost',aid:A.id,x,mn,...(G?{gf:G}:{})});achPend('rch');rgcPendDone(C,p,r);}
+  catch(e){rgcPendBack(C,p);RGC.amsg=alErrText(e);if(!RGC.adraft[A.id])RGC.adraft[A.id]=x;
+    const t=document.getElementById('rgc-ax'),B=rgcAllyOn();if(t&&!t.value&&B&&B.id===A.id){t.value=x;rgcGrow(t);}}
+  finally{RGC.abusy=false;rgcPaint();const t=document.getElementById('rgc-ax');if(t&&RGC.open)t.focus({preventScroll:true});}
 }
 /* docked: on a wide screen the page makes room for the drawer (html.rgc-docked); full screen: the drawer fills the tab
    (html.rgc-full), and docks again, when it was docked, once it leaves full screen. Full screen lasts until the player

@@ -424,6 +424,18 @@ opens its category's list first. The probe's `G.CHAT()` gives `cats`, `flat` and
   region the pointer rests on is read ahead once (20 reads; not with the data saver on). An answer for another tab redraws
   the head, the tabs and the foot only, and an answer that changes nothing leaves the list as it is. Dates and times come
   from formatters that are kept (`fmtWith`), not made again for each line.
+- Opening and sending at once (28 Dec 2026, `game/parts/js/2026-12-28-chat-instant.js`). The alliances and their chat are
+  asked for beside the region's chat, before the region's big feeds; until the server has given the alliances, the player's
+  own are taken from this browser's copy (`a` beside the kept lines: the alliance documents). The alliance channels
+  (`al:<alliance>`) and diplomatic channels (`fa:<relationship>`) are kept on the device too, for this account in this region
+  alone; a channel goes from the device when the player has left the alliance, the relationship has ended, or the server
+  refuses it. The browser keeps the last 16 chats. The player's own line stands in an alliance or diplomatic channel the
+  moment it is sent, with the clock, in the drawer and on the Diplomacy page; when the server refuses it, the line goes and
+  its words come back to the box. The drawer writes its new lines before it measures anything, so opening it costs one
+  layout; its newest 24 lines are laid out first and the older ones in two steps just after (`rgcCut`), and while it is shut
+  the lines it will open on are drawn ahead in idle moments, at most every 8 seconds (`rgcAhead`).
+- Nothing is written over the nation by an automatic step (`alTick`) before its own save has been read (`S.ownIn`): the
+  alliances can now be there earlier than the save.
 
 ## Costs
 
@@ -473,6 +485,9 @@ repo's `firestore.indexes.json` leaves TTL out, so deploys leave the policy alon
   guest on a phone.
 - `test/chat-load-fast.test.mjs` (in `test:fx`): the answer in two steps, the kept lines (joined, with a gap, per account,
   never for the closed chats), the redraws left out and the reading ahead.
+- `test/chat-instant.test.mjs` (in `test:fx`) and `test/chat-instant-e2e.mjs` (`npm run test:chat-instant`): opening and
+  sending at once, with every trip to the server slowed: the line before the answer, a refusal, the alliance's lines after
+  a reload, the newest lines first.
 - `test/region-chat-e2e.mjs` (`npm run test:region-chat`, CI suite "Region chat"): the button and drawer, two
   players writing, the count, the mention notice, runs and dividers, guests, the menu, reporting and removal from the
   Reports queue, blocking and unblocking, deleting, staff removal, a phone, and the setting; words in the nation's own

@@ -139,6 +139,7 @@
     "test:spanish-chat": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/spanish-chat-e2e.mjs\"",
     "test:spanish-page": "python3 build.py && node test/spanish-page.mjs",
     "test:chat-look": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/chat-look-e2e.mjs\"",
+    "test:chat-instant": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/chat-instant-e2e.mjs\"",
     "test:chat-scroll": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/chat-scroll-e2e.mjs\"",
     "test:devnews": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/devnews-e2e.mjs\"",
     "test:recruit": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/recruit-e2e.mjs\"",
