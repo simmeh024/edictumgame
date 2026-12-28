@@ -88,7 +88,7 @@
     if (!A.see) return '';
     let body = '';
     try { body = typeof A.see.m.page.view === 'function' ? A.see.m.page.view({ look: true, core: A.see.m.core, pics: A.see.m.pics }) : ''; } catch (e) { body = `<p class="err" role="alert">The page made a mistake: ${esc(e.message)}</p>`; }
-    return `<section class="adm-card spg-see" aria-labelledby="spg-see-h"><h2 class="h3" id="spg-see-h">Version ${A.see.v}, as you look at it</h2><p class="hint">Only you see this. Nothing pressed here is saved. <button type="button" class="linkish" data-act="spg-seex">Close it</button></p><div class="spg-box">${body || '<p class="hint">This version’s page shows nothing on its own.</p>'}</div></section>`;
+    return `<section class="spg-see" aria-labelledby="spg-see-h"><h2 class="h3" id="spg-see-h">Version ${A.see.v}, as you look at it</h2><p class="hint">Only you see this. Nothing pressed here is saved. <button type="button" class="linkish" data-act="spg-seex">Close it</button></p><div class="spg-box">${body || '<p class="hint">This version’s page shows nothing on its own.</p>'}</div></section>`;
   }
   function farHTML() {
     const F = A.far;
