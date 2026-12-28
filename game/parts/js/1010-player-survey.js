@@ -426,7 +426,7 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.sv={SV,svCh
      edict "A Nation of Discovery", rs-discovery, in each type of state's words). Vetoed, it comes back after five more.
      Answered, the Research page opens: the player picks a city for the National Research Laboratory, names it and its
      scientific director (a portrait from Customise › Portraits' pieces), and builds it in five stages (RS_LAB).
-   - Research Credits (RC): from the inauguration, 10 + Science & Technology / 5 + 1 for every 50 hexes held + the
+   - Research Credits (RC): from the inauguration, 10 + Science & Technology / 5 + 1 for every 200 hexes held + the
      institution a day (rsRate),
      counted lazily from n.nrp.ra at every commit (rsAccrue), held by the server to its own clock (functions/
      research-rules.js, rsSettle, in the save permit). The Founding Research Grant gives 12 at the inauguration.
@@ -1187,9 +1187,9 @@ s:[
    rk: the share of the credits a day a nation keeps; the rest goes on the laboratory's running costs (the owner,
    24 Nov 2026: "it needs a bit of a nerf", a fifth off everything). lcPer: land credits the land office takes for one
    Research Credit; lzPer: the same once nothing more can be claimed (HEX_MAX), for a record of lzMin hexes or more.
-   landRc: credits a day for every landPer hexes held (the owner, 28 Dec 2026; rsTerrRc) */
+   landRc: credits a day for every landPer hexes held (the owner, 28 Dec 2026, 50 hexes at first; rsTerrRc) */
 const RS_RULES={rk:0.8,avg:[5,8,12,18,25,35,48,65,85,110,140,175,220,275,340,420,480,550,630,720,820,930,1050,1200],t1:[10,2,3,4,6],mul:[0,0.7,0.85,1,1.05],
-  eraHours:[0,2,6,12,24,36],discMax:0.25,intlMax:0.3,domMax:0.15,edMax:0.3,qMin:0.5,qMax:3,inst:[0,10,20,35,50,75,110,155,230],grants:{f:12},skew:120000,lcPer:25,lcFree:4000,lzPer:10,lzMin:6000,landPer:50,landRc:1};
+  eraHours:[0,2,6,12,24,36],discMax:0.25,intlMax:0.3,domMax:0.15,edMax:0.3,qMin:0.5,qMax:3,inst:[0,10,20,35,50,75,110,155,230],grants:{f:12},skew:120000,lcPer:25,lcFree:4000,lzPer:10,lzMin:6000,landPer:200,landRc:1};
 const RS_TRACKS=[{k:'t',n:'Trade',ico:'scales',al:'trade'},{k:'g',n:'Growth',ico:'leaf',al:'culture'},{k:'w',n:'War',ico:'swords',al:'def'},
   {k:'x',n:'Exploration',ico:'compass',al:'trade'},{k:'c',n:'Culture',ico:'star',al:'culture'},{k:'s',n:'Statecraft',ico:'landmark',al:'def'}];
 const RS_ERAS=[['Foundations',1,4],['Industrialisation',5,8],['Modernisation',9,12],['National Excellence',13,16],['International Leadership',17,20],['Golden Age',21,24]];
