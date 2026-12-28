@@ -602,7 +602,8 @@ async function frShotTake(){
   /* the button is the banner's: the picture is of the page, not of the press */
   for(const b of [...body.querySelectorAll('[data-act="fr-bug-open"]')])b.remove();
   const live=[...document.body.querySelectorAll('canvas')],copies=[...body.querySelectorAll('canvas')];
-  copies.forEach((c,i)=>{try{const im=document.createElement('img');im.setAttribute('src',live[i].toDataURL());im.setAttribute('width',live[i].clientWidth);im.setAttribute('height',live[i].clientHeight);c.replaceWith(im);}catch(e){c.remove();}});
+  try{mglAgain();}catch(e){}
+  copies.forEach((c,i)=>{try{const im=document.createElement('img');im.className=c.className;im.style.cssText=c.style.cssText;im.setAttribute('src',live[i].toDataURL());im.setAttribute('width',live[i].clientWidth);im.setAttribute('height',live[i].clientHeight);c.replaceWith(im);}catch(e){c.remove();}});
   for(const im of [...body.querySelectorAll('img')]){
     const src=im.getAttribute('src')||'';
     if(src.indexOf('data:')===0)continue;

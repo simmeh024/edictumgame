@@ -314,7 +314,7 @@ function lensLandMask(col){
 }
 /* under the national fill: the lens colour, so it shows at full strength through the usual transparency */
 MAP_LAYERS.push({stage:'terrain',kinds:['main','visit'],draw:M=>{
-  if(!lensOn(M.kind))return;lensColors(M.col);const g=M.g,by=new Map();
+  if(!lensOn(M.kind))return;lensColors(M.col);if(M.gl)return;/* the land by WebGL has the lens in it */const g=M.g,by=new Map();
   g.globalAlpha=0.55;
   if(M.s<=0.9){g.setTransform(M.dpr,0,0,M.dpr,0,0);g.imageSmoothingEnabled=true;g.drawImage(lensLandMask(M.col),M.ox,M.oy,MAP.W*M.s,MAP.H*M.s);g.setTransform(M.dpr*M.s,0,0,M.dpr*M.s,M.dpr*M.ox,M.dpr*M.oy);}
   else{g.beginPath();for(const t of [2,3,4])for(const i of M.byT[t])if(M.T.owner[i]<0)hexFill(g,i,HEX_R+0.5);g.fillStyle=M.col.land;g.fill();}

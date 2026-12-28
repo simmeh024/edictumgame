@@ -385,12 +385,12 @@ function rpNode(a,b){
 }
 /* children scripts put into a drawn element and keep track of themselves: the sheen of a card (idSheen, watched by
    idWatch), a map's effects overlay (mfxAfter) and the draft plate shown under a map while it moves (.map-pl,
-   mapPlateShow). Left where they are and not compared: the plate, left in the map's frame after a drag, counted as a
+   mapPlateShow) and the land drawn by WebGL under it (.map-gl). Left where they are and not compared: the plate, left in the map's frame after a drag, counted as a
    child the new markup lacked, so a redraw after a press on the map (the hint gone) replaced the map's canvas. And the
    development news editor (#nwe-body, in its #nwe-host): taken out and put back at every redraw, the box lost its own
    scroll, and a long post jumped back to its top every few seconds while the admin wrote (12 December 2026). And what Par
    Pari keeps of its page (.prp-kept, prpKeep) */
-const rpOwn=x=>x.nodeType===1&&(x.classList.contains('id-sh')||x.classList.contains('map-fx')||x.classList.contains('map-pl')||x.classList.contains('nwe-body')||x.classList.contains('prp-kept'));
+const rpOwn=x=>x.nodeType===1&&(x.classList.contains('id-sh')||x.classList.contains('map-fx')||x.classList.contains('map-pl')||x.classList.contains('map-gl')||x.classList.contains('nwe-body')||x.classList.contains('prp-kept'));
 function rpKids(p,q){
   const o=[...p.childNodes].filter(x=>!rpOwn(x)),n=[...q.childNodes];
   if(o.length===n.length){for(let i=0;i<o.length;i++)rpNode(o[i],n[i]);return;}

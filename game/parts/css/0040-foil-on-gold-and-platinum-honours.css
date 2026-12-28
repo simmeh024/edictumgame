@@ -30,6 +30,7 @@
 .map-fx{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
 /* the plate the map moves on (mapPlateShow): under the canvas, which is cleared while it moves; the wrap keeps it above its own sea */
 .map-wrap{isolation:isolate}.map-pl{position:absolute;left:0;top:0;z-index:-1;pointer-events:none;transform-origin:0 0;will-change:transform}
+.map-gl{position:absolute;left:0;top:0;width:100%;height:100%;z-index:-2;pointer-events:none}
 .map-wrap.tilted .map-cv,.map-wrap.tilted .map-fx{position:absolute;left:-15%;top:-30%;width:130%;height:160%;transform:perspective(var(--mfx-p,1400px)) rotateX(36deg);transform-origin:50% 50%}
 .map-wrap.tilted::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,color-mix(in srgb,var(--sheet) 70%,transparent) 0,color-mix(in srgb,var(--sheet) 22%,transparent) 13%,transparent 32%)}
 .map-wrap.tilted .map-ctrl,.map-wrap.tilted .map-hint{z-index:2}

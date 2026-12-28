@@ -95,8 +95,8 @@ test('the held hexes in view come out by holder in the order the hex-by-hex loop
 test('the land comes ready drawn zoomed out on the World map, at the hex-by-hex picture’s places and order',()=>{
   const dm=cut('function drawMap(cv,P){','\nconst pendingDraw=new Set();');
   assert.ok(dm.includes("const tp=useBmp&&kind==='main'?mtpGet(T,kind,s,dpr,ox,oy,TA,!P,PW*PH):null;"),'only zoomed out, on the World map; a plate never makes them');
-  assert.match(dm,/ML\('terrain'\);\n {2}if\(tp\)mtpDraw\(g,tp\.fill,dpr,ox,oy\);\n {2}else\{g\.globalAlpha=TA;for\(const \[o,cells\] of byO\)fillHeld\(/,'the colours where the fills went');
-  assert.match(dm,/ML\('land'\);\n {2}if\(tp\)mtpDraw\(g,tp\.edge,dpr,ox,oy\);\n {2}else for\(const \[o,cells\] of byO\)\{g\.beginPath\(\);edgeList\(/,'the borders where the border lines went');
+  assert.match(dm,/ML\('terrain'\);\n {2}if\(tp\)mtpDraw\(g,tp\.fill,dpr,ox,oy\);\n {2}else if\(!gl\)\{g\.globalAlpha=TA;for\(const \[o,cells\] of byO\)fillHeld\(/,'the colours where the fills went');
+  assert.match(dm,/ML\('land'\);\n {2}if\(tp\)mtpDraw\(g,tp\.edge,dpr,ox,oy\);\n {2}else if\(!gl\)for\(const \[o,cells\] of byO\)\{g\.beginPath\(\);edgeList\(/,'the borders where the border lines went');
   assert.ok(dm.includes('get byT(){needCells();return byT;},get byP(){needCells();return byP;}'),'layers still get hexes by terrain and paint when they ask');
   const g=cut('function mtpGet(','function mtpDraw(');
   assert.match(g,/const axB=\(typeof axMapB==='function'\?axMapB\(\):1\),key=\[q,s,alpha,W,H,axB,fill\.join\(','\),edge\.join\(','\)\]\.join\('\|'\);\n {2}if\(MTP\.T===T&&MTP\.key===key\)return MTP;/,'kept while the land, its colours, the shade, the scale and the border width (Settings › Accessibility) stay');

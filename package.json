@@ -75,6 +75,7 @@
     "test:portraits": "python3 build.py && node test/portraits.mjs",
     "test:map-look": "python3 build.py && node test/map-look.mjs",
     "test:map-speed": "python3 build.py && node test/map-speed.mjs",
+    "test:map-webgl": "python3 build.py && node test/map-webgl.mjs",
     "test:load-speed": "python3 build.py && node test/load-speed.mjs",
     "test:npc-replay": "python3 build.py && node test/npc-replay-page.mjs",
     "test:note-studio": "python3 build.py && node test/note-design.mjs",
