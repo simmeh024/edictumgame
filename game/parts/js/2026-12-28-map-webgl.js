@@ -46,10 +46,10 @@ function mglSignKeys(T,st){
   const N=MAP.N,K=new Uint16Array(N),oil=CELL_RES.oil,grp=st.B.grp,fell=mglFells(T);let at=null;try{at=fsSpots().at;}catch(e){}
   for(let i=0;i<N;i++){const t=MAP.T[i];if(t<2){if(at&&at[i])K[i]=at[i]<<12;continue;}
     const p=paintOf(i),b=st.snow[i],g=grp[i],o=T.owner[i];
-    /* trees: snow on them, or the season's crowns (seaSigns), and none drawn where the nation fells its woods. The snow on
-       a peak or a hill goes by the terrain, also under trees, as in seaSigns */
-    const v=t===4?b:p!==5?0:(b>=2?1:g<0?0:2+(g>=54?9:0)+(((g%9)/3)|0)*3+g%3)|(fell&&o>=0&&!mpForestGlyphVisible(T.list[o].n,i)?32:0);
-    K[i]=((t<4&&oil[i]?1:0)|(IRON_DEP[i]?2:0)|(p>2?p<<2:0)|v<<6|(t===3&&b>=2?32768:0));}
+    /* trees: snow on them, or the season's crowns (seaSigns), and none drawn where the nation fells its woods; on a hill's
+       mark: snow or none; on a peak: how low the snow comes */
+    const v=t===4?b:p===3?(b>=2?1:0):p!==5?0:(b>=2?1:g<0?0:2+(g>=54?9:0)+(((g%9)/3)|0)*3+g%3)|(fell&&o>=0&&!mpForestGlyphVisible(T.list[o].n,i)?32:0);
+    K[i]=((t<4&&oil[i]?1:0)|(IRON_DEP[i]?2:0)|(p>2?p<<2:0)|v<<6);}
   return K;
 }
 function mglSign(g,i,s,col,T,flat){

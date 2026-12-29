@@ -177,7 +177,8 @@ function seaSigns(M){
   if(st.nCap)for(const i of M.byT[4]){const b=st.snow[i];if(!b)continue;nc++;const x=MAP.cx[i],y=MAP.cy[i],k=[0,0.42,0.66,0.9][b],yb=y-3.2+5.8*0.62*k,w=4.2*(yb-(y-3.2))/5.8;
     caps.moveTo(x,y-3.2);caps.lineTo(x+w,yb);caps.lineTo(x+w*0.48,yb-0.9*k);caps.lineTo(x+w*0.08,yb+0.5*k);caps.lineTo(x-w*0.42,yb-0.85*k);caps.lineTo(x-w,yb);
     edge.moveTo(x-w,yb);edge.lineTo(x,y-3.2);edge.lineTo(x+w,yb);}
-  if(st.nSnow)for(const i of M.byT[3]){const b=st.snow[i];if(b<2)continue;nh++;const x=MAP.cx[i],y=MAP.cy[i];
+  /* on the hill marks (hillGlyphs): a hill under trees shows the trees, and their snow is below */
+  if(st.nSnow)for(const i of M.byP[3]){const b=st.snow[i];if(b<2)continue;nh++;const x=MAP.cx[i],y=MAP.cy[i];
     for(const [ax,ay,hw] of [[x-2.3,y,1.5],[x+1.8,y-0.9,1.7]]){hc.moveTo(ax-hw,ay+0.55);hc.quadraticCurveTo(ax,ay-1.15,ax+hw,ay+0.55);hc.quadraticCurveTo(ax,ay-0.1,ax-hw,ay+0.55);}}
   if(nc){g.fillStyle=sw;g.globalAlpha=dk?0.8:0.95;g.fill(caps);g.globalAlpha=1;g.strokeStyle=M.col.coast;g.lineWidth=1.1/s;g.lineJoin='round';g.stroke(edge);}
   if(nh){g.fillStyle=sw;g.globalAlpha=dk?0.75:0.92;g.fill(hc);g.globalAlpha=1;}

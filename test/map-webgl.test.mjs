@@ -86,11 +86,20 @@ function keys({ T, paint, oil = {}, iron = {}, snow = {}, grp = {}, fish = {}, o
 }
 test('hexes have the same number only where their signs look the same', () => {
   const T = [0, 1, 0, 2, 2, 2, 3, 3, 3, 3, 4, 4, 2, 2, 2], paint = [0, 1, 0, 2, 5, 5, 3, 3, 5, 5, 4, 4, 5, 5, 2];
-  const K = keys({ T, paint, fish: { 1: 1, 2: 2 }, oil: { 14: 1 }, iron: { 10: 1 }, snow: { 7: 2, 9: 2, 10: 2, 11: 3 }, grp: { 4: 0, 5: 1, 8: 0, 9: 0, 12: 0, 13: 54 } });
-  assert.equal(K[0], 0, 'open sea'); assert.equal(K[3], 0, 'plain land'); assert.equal(K[4], K[12], 'two woods of a kind');
+  const K = keys({ T, paint, fish: { 1: 1, 2: 2 }, oil: { 14: 1 }, iron: { 10: 1 }, snow: { 7: 2, 9: 2, 10: 2, 11: 3, 12: 2 }, grp: { 4: 0, 5: 1, 8: 0, 9: 0, 12: 0, 13: 54 } });
+  assert.equal(K[0], 0, 'open sea'); assert.equal(K[3], 0, 'plain land'); assert.equal(K[4], K[8], 'two woods of a kind, one on a hill');
   assert.equal(new Set([K[1], K[2], K[4], K[5], K[6], K[7], K[9], K[10], K[11], K[13], K[14]]).size, 11, 'fish, whales, crowns, hills, snow, ore: all different'); assert.ok(!K.slice(1, 3).includes(K[7]) && Math.max(...K) < 65536);
-  assert.notEqual(K[8], K[9], 'a wooded hill with and without snow'); assert.equal(K[8], K[4], 'and without it the same as any wood');
+  assert.notEqual(K[8], K[9], 'a wooded hill with and without snow'); assert.equal(K[9], K[12], 'and with it the same as any snowy wood');
   const plain = { T: [2, 2, 2], paint: [5, 5, 5], grp: { 0: 0, 1: 0, 2: 0 }, owner: { 0: 0, 1: 0 } }, F = keys({ ...plain, fells: true }), G = keys(plain); assert.equal(G[0], G[1]); assert.notEqual(F[0], F[1], 'a felled wood shows no trees'); assert.equal(F[0], F[2], 'one outside that nation does');
+});
+
+/* the season's signs from part 0260, on hexes 100 apart: which hexes the snow of a hill's mark (curves) and of trees (arcs) lies on */
+test('the snow of a hill lies on the hill marks, not on a hill that shows its trees or its steppe', () => {
+  const put = { quadraticCurveTo: new Set(), arc: new Set() }, hex = x => Math.round(x / 100), path = { moveTo() {}, lineTo() {}, quadraticCurveTo: (a, b, x) => put.quadraticCurveTo.add(hex(x)), arc: x => put.arc.add(hex(x)) };
+  const T = [3, 3, 3, 3, 2], paint = [3, 3, 5, 7, 5], snow = [2, 1, 2, 2, 2], by = (n, of) => Array.from({ length: n }, (_, k) => [0, 1, 2, 3, 4].filter(i => of[i] === k));
+  const st = { nCap: 0, nSnow: 4, snow, B: { grp: [-1, -1, 0, -1, 0] } }, c = vm.createContext({ HEX_W: 17, performance, seaState: () => st, rlfDark: () => false, seaCrown: () => null, seaMs: {}, MAP: { cx: T.map((_, i) => i * 100), cy: T.map(() => 0) }, Path2D: function () { return path; } });
+  vm.runInContext(cut('function seaSigns(M){', '\n}\n') + '\n}\nthis.draw=seaSigns;', c); c.draw({ s: 2, col: {}, g: { fill() {}, stroke() {} }, byT: by(5, T), byP: by(9, paint) });
+  assert.deepEqual([...put.quadraticCurveTo], [0], 'only the hill that has its own mark, and enough snow'); assert.deepEqual([...put.arc].sort(), [2, 4], 'and the woods have theirs, on a hill as below it');
 });
 
 /* the drawing itself, on a small map, with a stand-in for WebGL that keeps the tables it is given */

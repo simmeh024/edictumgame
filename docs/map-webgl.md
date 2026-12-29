@@ -42,7 +42,7 @@ same colour in both.
 ### The hex signs
 
 Trees, hills, peaks, ore, fish and whales, with the season's snow and crowns: many thousands of hexes, a few dozen
-different signs (123 at most in a year of the test region). `mglSignKeys` gives every hex the number of its sign, and
+different signs (119 at most in a year of the test region). `mglSignKeys` gives every hex the number of its sign, and
 `mglSign` draws one of each on a sheet, with the 2D map's own functions (`mapSigns` in part 0400, `seaSigns` in part
 0260). The program lays each hex's sign on it from the sheet. The sheet is drawn again for another scale, theme or
 season, in 2 to 6 ms; while the map moves, one of nearly the same scale will do.
