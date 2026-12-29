@@ -42,6 +42,7 @@ import { regionMs } from './forbidden.js';
 import { CASUS_KIND, casusBroken, casusBrokeWar, casusKept, casusOpen, casusRef, casusSet, dealRef, isNpc, settledDue } from './ca-casus-due.js';
 import { CAS_COL, CAS_HONOUR_DAYS, CAS_WHY, casAnswerInput, casAnswerWhy, casAside, casAtWar, casDeal, casHexes, casLess, casList, casOfKind, casOpened, casPay, casTaken } from './ca-casus-core.js';
 import { warEnded, warRead, warSet } from './ca-war-due.js';
+import { chanBack, chanEnd, chanLeave, chanSay, chanWith } from './ca-chan.js';
 
 export const CASUS_ANSWER = 'caCasusAns';
 const DAY = 86400000;
@@ -104,6 +105,7 @@ export async function casusAnswer(tx, db, { uid, reg, parts, q, cv = 0, now = Da
     const n = { ...casusOpen(tx, db, was, { reg, parts, now, dueAdd, dueDrop }), o: { m, at: now, ...(some ? { l: own } : {}), ...(Object.keys(pa).length ? { pay: pa } : {}) } };
     if (some) tx.create(dealRef(db, own), deal('offered'));
     casusSet(tx, db, c.id, n, now);
+    chanSay(tx, db, c, 'offer', { by: c.d }, { reg, parts, now });
     return { ok: true, casus: { ...n, v: 1, t: now } };
   }
 
@@ -114,6 +116,8 @@ export async function casusAnswer(tx, db, { uid, reg, parts, q, cv = 0, now = Da
   const h = !atWar && !isNpc(c.u) && !won && !seatsOf(seatU).some(a => theirs.has(a));
   const A = out && giver ? await tx.get(db.doc('alliances/' + out.a)) : null;
   const leave = A && A.exists && A.get('reg') === reg && Object.prototype.hasOwnProperty.call(A.get('mem') || {}, c.d) ? await leaveRead(tx, db, c.d, { aid: out.a }, now) : null;
+  /* the wars of allies one of the two had joined with this one (#847) */
+  const joined = atWar ? await Promise.all(chanWith(W).map(x => warRead(tx, db, reg, ...x.p, parts))) : [];
   const heads = cells.length && !atWar ? null : await ledgerLoad(tx, db, ids), pub = !cells.length && h ? await tx.get(publicRef(db, c.u)) : null;
 
   const l = take ? c.o.l || '' : some ? own : '', paid = take ? c.o.pay || {} : pa, done = cells.length ? { st: 'agreed', at: now } : { st: 'done', at: now, dt: now };
@@ -129,6 +133,9 @@ export async function casusAnswer(tx, db, { uid, reg, parts, q, cv = 0, now = Da
   casusSet(tx, db, c.id, n, now);
   /* and their war is over, by the defender's own word */
   if (atWar) warSet(tx, db, warEnded(tx, W, { t: now, w: 'give', reg, parts, heads, o: CASUS_ANSWER, now, add: e => dueAdd(tx, db, { reg, parts, now, ...e }), drop: x => dueDrop(tx, db, x) }), now);
+  /* the war channel is read only from now on */
+  chanEnd(tx, db, atWar ? W : c, { how: atWar ? 'give' : 'gave', o: take, reg, parts, at: now, now });
+  if (atWar) chanLeave(tx, db, W, joined, { reg, parts, at: now, now });
   const gone = leave ? leaveWrite(tx, db, c.d, leave, { nm: giver.nm || c.dn, now, bar: n.a }).gone : '';
   return { ok: true, casus: { ...n, v: 1, t: now }, ...(gone ? { gone } : {}) };
 }
@@ -198,5 +205,6 @@ export async function dealBroken(tx, db, id, D, now, vals = null) {
     n.due = dueAdd(tx, db, { reg, parts, k: CASUS_KIND, at: n.x, dep: now, u: c.u, x: c.id, now });
     casusSet(tx, db, c.id, n, now);
     casusBrokeWar(tx, db, c, now);
+    chanBack(tx, db, c, { reg, parts, now });
   };
 }
