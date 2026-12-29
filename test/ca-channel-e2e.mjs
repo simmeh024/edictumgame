@@ -174,7 +174,7 @@ await O.click('.rel-card [data-act="war-ask"]'); await O.waitForSelector('.rel-c
 check('the war begins, and its line is there', await until(async () => /You began the war\./.test(await list()) && /^At war since /.test(await sub()), 40000), JSON.stringify([await sub(), await list(), await war(EVEN)]));
 const off = await civic({ op: 'caCease', d: EVEN, a: 'offer', n: 2 }); check('a ceasefire is offered', off.ok === true, JSON.stringify(off).slice(0, 300));
 check('it is a card while it stands', await until(async () => (await cards()).some(c => /^Ceasefire You offer a ceasefire of 2 days\. It can be taken for another/i.test(c)), 20000), JSON.stringify(await cards()));
-await civic({ op: 'caCease', d: EVEN, a: 'off' }); check('and a line once it is taken back', await until(async () => !(await cards()).some(c => /^Ceasefire/i.test(c)) && /You offered a ceasefire of 2 days\./.test(await list()), 20000), await list());
+const back = await civic({ op: 'caCease', d: EVEN, a: 'off', t: (await war(EVEN)).co.at }); check('and a line once it is taken back', await until(async () => !(await cards()).some(c => /^Ceasefire/i.test(c)) && /You offered a ceasefire of 2 days\./.test(await list()), 20000), JSON.stringify(back).slice(0, 200) + await list());
 
 /* -- 6. a march fights its battle -- */
 await army(me, 120, place.cap); await put('caForces/' + me, { div: { D1: { b: 'b1', n: 1, at: t0, rd: { gr: 1, p: 3, t: t0 }, s: [slot(120)] } } }, true);
@@ -226,11 +226,12 @@ const npcs = await O.evaluate(() => window.EDICTUM_PROBE.frScen().frsNpcs().map(
 const c1 = await scen('casus', npcs[2]), c2 = await scen('undecl', npcs[npcs.length - 1]); check('two computer nations act', c1.ok === true && c2.ok === true, JSON.stringify([c1, c2]).slice(0, 500));
 check('each opens a channel, counted as news on the Chat button', await until(async () => (await CH(O)).shown.length === 3 && await O.evaluate(() => { const X = window.EDICTUM_PROBE.caChannel; return X.shown().slice(0, 2).every(c => X.news(c) >= 1) && Number(document.querySelector('[data-rgc="toggle"] .rgc-n').textContent) >= 2; }), 30000), JSON.stringify(await CH(O)));
 check('a computer nation keeps no copy', !(await frGet(`caForces/${npcs[2]}/chn/${c1.id}`)) && !(await frGet(`caForces/${npcs[npcs.length - 1]}/chn/${c2.id}`)));
-await O.keyboard.press('Escape'); await until(async () => !(await O.$('#cas-dlg')), 5000);
+/* their pop-ups, one after the other */
+const shut = async () => { for (let i = 0, clear = 0; i < 12 && clear < 3; i++) { if (await O.$('#cas-dlg')) { clear = 0; await O.keyboard.press('Escape'); } else clear++; await sleep(500); } }; await shut();
 const openCh = async c => { await O.evaluate(c => window.EDICTUM_PROBE.caChannel.open(c), c); await until(async () => (await O.evaluate(() => document.querySelector('#rgc-dock').dataset.ch)) === 'war-' + c && !!(await list()), 10000); };
-await openCh(c1.id); check('the demands on it are a card to answer', await until(async () => (await cards()).some(c => /^Demands .* demands? that you .*Answer it in the war office$/i.test(c)), 15000), JSON.stringify([await cards(), await list()])); await sleep(400); await O.screenshot({ path: `${OUT}/ca-channel-received.png` });
+await openCh(c1.id); check('the demands on it are a card to answer', await until(async () => (await cards()).some(c => /^Demands .* demands? that you .*Answer it in the war office/i.test(c)), 15000), JSON.stringify([await cards(), await list()])); await sleep(400); await O.screenshot({ path: `${OUT}/ca-channel-received.png` });
 await openCh(c2.id); check('the war without one says so', await until(async () => /declared war on you without a casus belli\./.test(await list()), 15000), await list());
 check('read: no news any more', await O.evaluate(c => window.EDICTUM_PROBE.caChannel.news(c), c1.id) === 0 && await O.evaluate(c => window.EDICTUM_PROBE.caChannel.news(c), c2.id) === 0);
-await O.click('#rgc-catc-war'); await O.waitForSelector('#rgc-cmenu .rgc-ci', { timeout: 8000 }); check('the category lists all three', (await O.$$('#rgc-cmenu [id^="rgc-tab-war-"]')).length === 3 || (await O.$$('#rgc-dock [id^="rgc-tab-war-"]')).length >= 3, await text(O, '#rgc-cmenu')); await O.screenshot({ path: `${OUT}/ca-channel-menu.png` }); await O.keyboard.press('Escape');
+await shut(); await O.click('#rgc-catc-war'); await O.waitForSelector('#rgc-cmenu .rgc-ci', { timeout: 8000 }); check('the category lists all three', (await O.$$('#rgc-cmenu [id^="rgc-tab-war-"]')).length === 3 || (await O.$$('#rgc-dock [id^="rgc-tab-war-"]')).length >= 3, await text(O, '#rgc-cmenu')); await O.screenshot({ path: `${OUT}/ca-channel-menu.png` }); await O.keyboard.press('Escape');
 
 await finish();

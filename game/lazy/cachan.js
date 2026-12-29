@@ -100,7 +100,7 @@
       return `<div class="wch-s${id === S.uid ? ' me' : ''}"><span class="mflag sm">${x && x.n.flag ? flagSVG(x.n.flag, '') : ''}</span><p>${name(nm)}${id === S.uid ? ' <span class="wch-you">You</span>' : ''}${j.length ? `<small>with ${list(j)}</small>` : ''}</p></div>`; };
     return `<div class="wch-top">${one(H.a, 'a')}<span class="wch-vs" aria-hidden="true">⇄</span>${one(H.d, 'd')}</div>`;
   }
-  const note = H => (H.a !== S.uid && H.d !== S.uid ? 'You read here what the region may see of this war: land that changes hands, ceasefires and its end.' : `You read here what your own nation knows. ${who(H, foeOf(H, S.uid))} reads its own lines, not yours.`);
+  const note = H => (H.a !== S.uid && H.d !== S.uid ? 'You read here what the region may see of this war: land that changes hands, ceasefires and its end.' : `You read here what your own nation knows.${/^npc-/.test(foeOf(H, S.uid)) ? '' : ` ${who(H, foeOf(H, S.uid))} reads its own lines, not yours.`}`);
   function body(H) {
     const L = lines(H); let day = '', h = '';
     for (const l of L) { const k = rgcDay(l.at); if (k !== day) { day = k; h += `<li class="rgc-day" role="separator"><span>${esc(rgcDayWords(l.at))}</span></li>`; } const d = over(H) ? null : deal(l, H); h += d ? card(l, H, d) : row(l, H); }

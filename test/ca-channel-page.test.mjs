@@ -92,6 +92,7 @@ test('each reader has its own words', () => {
   assert.equal(say(B, WAR, 'seen', { m: 'm1', h: 7, by: 'me' }), 'Your border patrols saw troops of Ardent on their way to your hex near town 7. Show it on the map'); assert.equal(say(B, WAR, 'seen', { m: 'm1' }), 'Your border patrols saw troops on their way to your land.', 'what its level of warning does not tell, the line does not');
   B.box.CWN.all.set('m1', { end: NOW + 5 * 60000 }); assert.match(say(B, WAR, 'seen', { m: 'm1', h: 7 }), /They arrive in 5 min, at T\+5\./); B.clock.t = NOW + 6 * 60000; assert.match(say(B, WAR, 'seen', { m: 'm1', h: 7 }), /They arrive any moment now\./);
   assert.match(text(A.ui().list(WAR)), /^Ardent You ⇄ Brask &amp; Co You read here what your own nation knows\. Brask &amp; Co reads its own lines, not yours\./); assert.match(text(X.ui().list({ ...WAR, s: 'a', j: { c: { nm: 'Corvin', s: 'a', t: NOW } } })), /^Ardent with Corvin ⇄ Brask &amp; Co You read here what the region may see of this war/);
+  const vsNpc = B.ui().list({ ...UNDER, d: 'foe', a: 'npc-x', an: 'Abacus' }); assert.match(text(vsNpc), /^Abacus ⇄ .* You You read here what your own nation knows\. /); assert.doesNotMatch(vsNpc, /reads its own lines/, 'a computer nation reads nothing');
 });
 
 test('a name is never markup', () => {
