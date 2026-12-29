@@ -56,6 +56,9 @@ check('the biggest giver (2,260) is first: 4 + 5 land credits and the Floodgate'
 check('the second (1,700) is second: 4 + 4', pC && pC.k === 2 && pC.land === 8 && pC.flood, JSON.stringify(pC));
 check('the third (1,500) is third: 4 + 3', pA && pA.k === 3 && pA.land === 7, JSON.stringify(pA));
 check('the fourth gave only 380, below the 1,105 share: 0 + 2', pD && pD.k === 4 && pD.s === 0 && pD.land === 2, JSON.stringify(pD));
+/* the civic honours count every phase of the dam a nation gave to (VIT-E37OH): D joined after the survey */
+const civs = []; for (const p of [A, B, C, D]) civs.push(await p.evaluate(() => window.EDICTUM_PROBE.NB().chParts(G.S.nation).find(q => q.k === 'damr').c));
+check('the civic honours count the dam’s phases each nation gave to', civs.join() === '20,20,20,19', civs.join());
 /* once open, the page moves on to the Hall of Edicts, and the dam's plaque is under Past projects */
 await nav(D, 'wonder');
 const PL = '#wd-past .wd-who';

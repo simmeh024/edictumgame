@@ -41,7 +41,8 @@ question (`rcPost` with `q: true`):
 
 ## Civic honours
 
-Points for helping others, counted by the nation's own game from its tallies, each source capped:
+Points for helping others, counted by the nation's own game from its tallies (the wonders from its gifts), each source
+capped:
 
 | Source | Points each | Counted up to |
 |---|---|---|
@@ -52,13 +53,18 @@ Points for helping others, counted by the nation's own game from its tallies, ea
 | Diplomatic gifts sent | 1 | 60 |
 | Gifts answered with thanks | 1 | 60 |
 | Wonder phases you helped finish | 3 | 60 |
-| Shares in the Great Dam | 2 | 20 |
+| Great Dam phases you helped finish | 2 | 20 |
 | Peace made | 3 | 20 |
 | Trade deals signed | 1 | 40 |
 | Nations admitted to your alliance | 2 | 25 |
 | Players recruited | 8 | 25 |
 | Commended by the Assembly | 10 | 10 |
 | Dig finds given and digs shared | 2 | 25 |
+
+Wonder phases are the finished phases of the Great Statue, the Great Lighthouse, the Hall of Edicts and the voted wonders
+that the nation gave its share to (`chWonders`, the same record its land credits are read from), also in a region it left.
+The Great Dam's own line counts its finished phases the nation gave to (`chDam`). The commendations are the tally
+`asm:lau`: the Assembly's outcomes are written by a save hook, after `tallyScan`, and counted by `tallyLate`.
 
 Ranks: Resident 0, Citizen 10, Good Neighbour 40, Trusted Neighbour 100, Benefactor 220, Patron of the Region 400,
 Pillar of the Region 700. Titles at Good Neighbour, Benefactor and Pillar of the Region. The total is kept in the
