@@ -112,7 +112,7 @@ Today's Attack button and today's counter-attacks stay beside this until Citadel
 - `test/ca-send.test.mjs`, `test/ca-power.test.mjs`: the page's list and title;
 - `test/ca-npc-e2e.mjs`: in a browser, in the Forbidden Reach.
 
-## Choices that wait for the owner's OK
+## Design choices (signed off by the owner, 29 December 2026)
 
 1. Units: the same rule and mix as a player's Muster Day.
 2. Tiers by people: II from 10 million, III from 40 million; half the units at the top tier.
