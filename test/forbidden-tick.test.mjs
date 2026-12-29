@@ -91,7 +91,7 @@ test('the context: every job runs as the Reach, and a failure stops no other job
   assert.equal(DB.inFr(), false, 'not the Reach after');
   assert.equal(DB.getFirestore().databaseId, '(default)');
   assert.ok(Object.isFrozen(FR_TICK_JOBS) && FR_TICK_JOBS.every(Object.isFrozen));
-  assert.deepEqual(FR_TICK_JOBS.map(j => j.id), ['certamen', 'resolver'], 'what the tick runs today; docs/forbidden-reach.md › 11 lists the rest');
+  assert.deepEqual(FR_TICK_JOBS.map(j => j.id), ['certamen', 'resolver', 'npcs'], 'what the tick runs today; docs/forbidden-reach.md › 11 lists the rest');
 });
 
 test("on the emulators: the Reach's Certamen moves on by the tick alone, and (default) is untouched", async () => {
@@ -136,6 +136,9 @@ test("on the emulators: the Reach's Certamen moves on by the tick alone, and (de
     /* the next run finds nothing more to do */
     out = await frTick({ at: dueAfter(Date.now() + 5 * MIN) });
     assert.ok(!out.certamen.includes(E + ':final'), JSON.stringify(out));
+    /* the same ticks mustered the Reach's computer nations (#810), in its database alone: the snapshots below say so */
+    const npcs = (await reach.collection('caForces').get()).docs.filter(d => d.get('np'));
+    assert.ok(npcs.length > 0 && npcs.every(d => d.id.startsWith('npc-forbidden-')), JSON.stringify([out.npcs, npcs.length]));
   } finally {
     if (was === undefined) delete process.env.FUNCTIONS_EMULATOR; else process.env.FUNCTIONS_EMULATOR = was;
     await reach.doc('ctTest/clock').delete();

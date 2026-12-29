@@ -227,7 +227,7 @@ test('departure: a move spends nothing and holds no place in the cap', async () 
   await assert.rejects(depart(world({ ar: army({ div: { d1: div('b1', 1, { rd: { gr: 1, p: 0, t: NOW } }) } }) }), ATT), e => code(e) === 'ca_mar_ready' && e.details.next === NOW + 30 * MIN / 4);
 });
 
-test('departure: at war with every nation crossed, the target out of its grace, and no computer nation yet', async () => {
+test('departure: at war with every nation crossed, the target out of its grace, and no computer nation that keeps no army', async () => {
   /* not at war with C, whose hex is on the way */
   const via = { h: H8, g: 'ooeoooooe', e: { [H8[2]]: 'nC', [H8[8]]: 'nB' } };
   await assert.rejects(depart(world(), via), e => code(e) === 'ca_mar_war' && e.details.d === 'nC');
@@ -240,7 +240,7 @@ test('departure: at war with every nation crossed, the target out of its grace, 
   await assert.rejects(depart(world({ more: { 'nations/nB': nation(recB(), 'meridian') } }), ATT), e => code(e) === 'ca_mar_war');
   /* B in its days of grace after coming back */
   await assert.rejects(depart(world({ b: recB({ grc: { t: NOW - 1000, u: NOW + 3600000 } }) }), ATT), e => code(e) === 'ca_mar_grace');
-  /* a computer nation's land */
+  /* a computer nation that is none of the region's (one that is: test/ca-npc-war.test.mjs) */
   await assert.rejects(depart(world(), { ...ATT, e: { [H8[8]]: 'npc-7' } }), e => code(e) === 'ca_mar_npc');
   /* the rules and the map: friendly land, an attack not from a hex held, a nation missing, the wrong nation, the wrong base */
   await assert.rejects(depart(world(), { ...ATT, g: 'ooofoooo' + 'e' }), e => code(e) === 'ca_mar_pass');

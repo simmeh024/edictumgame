@@ -357,16 +357,16 @@ test('a level raised or a division disbanded makes room for one at the capital; 
   const mu = { mu: true, mvu: 100 }; assert.equal(moveWhy(mu, 50), ''); assert.equal(moveWhy({ ...mu, sg: { by: 'nA' } }, 50), 'ca_mv_siege'); assert.equal(moveWhy({ ...mu, sg: null }, 50), '');
 });
 
-test('a computer nation’s base falls to the storm for sure, and its land stays', async () => {
+test('the scenario’s base falls to the storm for sure, and its land stays (a real one: test/ca-npc-war.test.mjs)', async () => {
   const x = 'npc-forbidden-1', db = world(), r = await depart(db, OUT, OUTG); await run(db, r.end);
   const g = hold(db).sg;
-  /* the same siege, laid on a computer nation's base (functions/fr-scenario.js) */
-  db.store.set(`caForces/${x}/bas/b1`, { ...bas(db) }); db.store.delete('caForces/nB/bas/b1'); db.store.set(`caHex/${REG}_${HEX}`, { ...hold(db), d: x, sg: { ...g, o: x } }); db.store.set('caDue/' + g.due, { ...get(db, 'caDue/' + g.due), d: { c: HEX, o: x } });
+  /* the same siege, laid on the base the scenario founds (functions/ca-siege.js siegeOfNpc) */
+  db.store.set(`caForces/${x}/bas/b1`, { ...bas(db), scn: true }); db.store.delete('caForces/nB/bas/b1'); db.store.set(`caHex/${REG}_${HEX}`, { ...hold(db), d: x, sg: { ...g, o: x } }); db.store.set('caDue/' + g.due, { ...get(db, 'caDue/' + g.due), d: { c: HEX, o: x } });
   const v = await run(db, g.end, 0.99999);
   assert.deepEqual([over(v).over, over(v).land], ['fell', 'field']); assert.equal(get(db, `caForces/${x}/bas/b1`), undefined); assert.deepEqual([mar(db, r.id).w, mar(db, r.id).cq, hold(db).ps], [true, undefined, false]);
   /* a peace made since the siege began ends it */
   const w = world(), y = await depart(w, OUT, OUTG); await run(w, y.end); const q = hold(w).sg;
-  w.store.set(`caForces/${x}/bas/b1`, { ...bas(w) }); w.store.set(`caHex/${REG}_${HEX}`, { ...hold(w), d: x, sg: { ...q, o: x } }); w.store.set('caDue/' + q.due, { ...get(w, 'caDue/' + q.due), d: { c: HEX, o: x } });
+  w.store.set(`caForces/${x}/bas/b1`, { ...bas(w), scn: true }); w.store.set(`caHex/${REG}_${HEX}`, { ...hold(w), d: x, sg: { ...q, o: x } }); w.store.set('caDue/' + q.due, { ...get(w, 'caDue/' + q.due), d: { c: HEX, o: x } });
   w.store.set('nations/nA', nationDoc({ name: 'Ardent', wars: { [x]: { t: 1 } }, peace: { [x]: q.t + 5 } })); assert.equal(over(await run(w, q.end)).over, 'peace');
 });
 

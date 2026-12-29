@@ -79,7 +79,7 @@ export async function siegeOfNpc(tx, db, { x, uid, reg, parts, cfg, c, now, dueA
   const h = wayTo(b.c, c, grid, land);
   if (!h) return no('fr_scen_far', `There is no way over land from your base to ${x.name}. Choose another computer nation.`);
   /* the base */
-  const id = db.collection(CA_PUBLIC).doc().id, m = db.collection(CA_PUBLIC).doc().id, base = { c, k: 'camp', w: 'Ember', nm: 'Camp Ember', lv: 1, at: now, n: 1, p: {}, cv: cfg.v };
+  const id = db.collection(CA_PUBLIC).doc().id, m = db.collection(CA_PUBLIC).doc().id, base = { c, k: 'camp', w: 'Ember', nm: 'Camp Ember', lv: 1, at: now, n: 1, p: {}, cv: cfg.v, scn: true };
   forcesSet(tx, db, x.id, { reg, parts, kind: 'bas', id, data: base, now });
   ledgerSeal(tx, heads.get(x.id), { reg, parts, o: 'scenario', entries: [{ k: 'base', x: id, v: 1 }], now });
   publicSet(tx, db, x.id, { reg, parts, src: { ...publicKeep(pub.docs.find(s => s.id === x.id)), bases: theirs.docs.map(s => publicBase(s.id, s.data())).concat(publicBase(id, base)) }, titles: cfg.vals[TITLE_CFG], now });

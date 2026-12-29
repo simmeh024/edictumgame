@@ -66,6 +66,7 @@ import { siegeFort } from './ca-siege-core.js';
 import { basesNow, siegeBases, siegeBegin, siegeLift, siegeTag } from './ca-siege-hold.js';
 import { warnNow, warnOver, warnSet, warnShift } from './ca-warnings.js';
 import { num, warOf } from './war-rules.js';
+import { armyNumber, isNpc, npcRec } from './ca-npc-core.js';
 
 /* the collection of a nation's marches under caForces/{uid} (functions/ca-forces.js FORCE_KINDS) */
 export const MARCH_COL = 'mar';
@@ -88,6 +89,9 @@ export const NATION_FIELDS = Object.freeze(['reg', 'j', 'z']);
 export function savedOf(snap) {
   try { const t = snap && snap.exists ? nationText(snap) : null, n = t ? JSON.parse(t) : null; return plain(n) ? n : {}; } catch { return {}; }
 }
+/* the saved record of nation id, as another nation (uid, its own record mine) meets it: a player's from its document (snap), a
+   computer nation's from its founding papers (functions/ca-npc-core.js npcRec, #810); null for one that is not in the region */
+export const foeSaved = (snap, id, reg, mine, uid) => (isNpc(id) ? npcRec(id, reg, mine, uid) : snap && snap.exists && snap.get('reg') === reg ? savedOf(snap) : null);
 /* a nation's army record, read once in a run and kept for every event of it (ctx.state): whatever changes it in a run
    (a battle here, units built: functions/ca-order.js) reads and keeps it under this key */
 export const armyKey = u => 'army:' + u;
@@ -165,7 +169,7 @@ const marchesTo = async (tx, ctx, u, to) => (await tx.get(forcesRef(ctx.db, u).c
    → {a, b: the two documents, mine, them: the two records, war} */
 export async function warAt(tx, ctx, ev, m, foe) {
   const [a, b] = await tx.getAll(ctx.db.doc('nations/' + ev.u), ctx.db.doc('nations/' + foe), { fieldMask: [...NATION_FIELDS, 'army'] });
-  const W = await warLoad(tx, ctx, ev.u, foe), { mine, them } = peaceLay(W, ev.u, savedOf(a), foe, b.exists && b.get('reg') === ctx.reg ? savedOf(b) : null, ctx.now), w = them ? warOf(mine, ev.u, them, foe, ctx.now) : null;
+  const rec = savedOf(a), W = await warLoad(tx, ctx, ev.u, foe), { mine, them } = peaceLay(W, ev.u, rec, foe, foeSaved(b, foe, ctx.reg, rec, ev.u), ctx.now), w = them ? warOf(mine, ev.u, them, foe, ctx.now) : null;
   return { a, b, mine, them, war: !!w && !w.surr && !ceaseOn(W, ev.at) && (m.ow === true || !await undeclHold(tx, ctx.db, ev.u, foe, ctx.now, num(them.wars?.[ev.u]?.t))) };
 }
 
@@ -311,7 +315,7 @@ function fightAt(tx, ev, m, L, ctx, foe, H) {
 /* is nation u, whose saved record is rec, at war with nation o now? As an attack's war is read, below */
 async function atWar(tx, ctx, u, rec, o) {
   const s = (await tx.getAll(ctx.db.doc('nations/' + o), { fieldMask: NATION_FIELDS }))[0], W = await warLoad(tx, ctx, u, o);
-  const { mine, them } = peaceLay(W, u, rec, o, s.exists && s.get('reg') === ctx.reg ? savedOf(s) : null, ctx.now), w = them ? warOf(mine, u, them, o, ctx.now) : null;
+  const { mine, them } = peaceLay(W, u, rec, o, foeSaved(s, o, ctx.reg, rec, u), ctx.now), w = them ? warOf(mine, u, them, o, ctx.now) : null;
   return !!w && !w.surr && !ceaseOn(W, ctx.now);
 }
 
@@ -347,7 +351,7 @@ export const MARCH_ARRIVE_DUE = Object.freeze({
         /* the defender's army number for its Home Guard, and its bases in this region for who is in range (#829); the
            attacker's base, for its supply, and the key a conquest is sealed with (#831) */
         L.fight = { conf, also, mt: plain(mine.policies) && mine.policies.mountainTroops === true, moves, mine, them, key,
-          na: b.get('army'), bases: bq.docs.map(x => ({ ...x.data(), id: x.id })).filter(x => x.reg === ctx.reg),
+          na: armyNumber(foe, b, ctx.now), bases: bq.docs.map(x => ({ ...x.data(), id: x.id })).filter(x => x.reg === ctx.reg),
           base: own.exists && own.get('reg') === ctx.reg && Number.isInteger(own.get('c')) ? own.get('c') : null,
           /* and the base itself, for its Field Hospital (#830) */
           hb: own.exists && own.get('reg') === ctx.reg ? own.data() : null };

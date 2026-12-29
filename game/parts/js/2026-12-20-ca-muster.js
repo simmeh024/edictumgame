@@ -77,7 +77,7 @@ function camDryView(D){
     t.loose?`${fmt0(t.loose)} ${t.loose===1?'nation has':'nations have'} no hex for a base: the units wait for the first one.`:'',
     t.already?`${fmt0(t.already)} ${t.already===1?'nation is':'nations are'} mustered already and left as they are.`:'',
     t.problems?`<span class="err">${fmt0(t.problems)} ${t.problems===1?'nation':'nations'} could not be worked out: see the note.</span>`:'',
-    'Computer nations get their armies in #810. The old army fields are left as they are.'].filter(Boolean);
+    'Computer nations get theirs in a step of their own. The old army fields are left as they are.'].filter(Boolean);
   const table=rows.length?`<div class="tbl-wrap"><table class="tbl cam-t"><thead><tr><th scope="col">Region</th><th scope="col">Nation</th><th scope="col">Brigades</th><th scope="col">Units</th><th scope="col">Divisions</th><th scope="col">Base</th><th scope="col">Note</th></tr></thead><tbody>`+
     shown.map(r=>`<tr data-uid="${esc(r.uid)}"${r.already?' class="cam-done"':''}><td>${esc(r.reg)}</td><td>${esc(r.name||r.uid)}</td><td>${fmt0(r.b||0)}</td><td>${esc(camMix(r.mix))}</td><td>${esc((r.divs||[]).map((n,i)=>i?String(n):n+' (Guard)').join(', '))}</td><td>${esc(camBase(r))}</td><td>${esc(r.already?'mustered already':r.note||'')}</td></tr>`).join('')+
     `</tbody></table></div>`+(rows.length>shown.length?`<p class="hint">${fmt0(shown.length)} of ${fmt0(rows.length)} shown. <button type="button" class="linkish" data-act="cam-all">Show all</button></p>`:''):'<p class="hint">No nation to muster here.</p>';
