@@ -692,17 +692,31 @@ function prvBuild(T,i,P,cells,pv,base){
   for(const p of prov){const used=new Set(p.adj.map(j=>prov[j].tint).filter(v=>v!=null));let t=0;while(used.has(t)&&t<5)t++;p.tint=t%5;}
   return {i,id:T.list[i].id,P,prov,byId:S0.byId,act:S0.act,seg:new Float32Array(seg),cells,held:cells.length,max:prvMax(cells.length),capP:prov.find(p=>p.cap)||null,pv,base};
 }
-/* the divisions of every player nation on the map, cached on the territory and the records */
+/* the divisions of every player nation on the map, cached on the territory and the records. Any change of land makes a new
+   territory, in a full region every few minutes, and nearly every nation's divisions are then as they were: those are taken
+   over from the state before (prvSame), as working out a hundred nations' borders and sea links again stopped the page for
+   0.4 s, and a phone for seconds (29 December 2026) */
 function prvState(T){
   T=T||territory();
-  let k='';for(let i=0;i<T.list.length;i++){const x=T.list[i];if(!x.npc&&prvOnRec(x.n))k+=x.id+'#'+prvSigOf(x.n.prov)+'|';}
+  let k='';const sg=new Map();for(let i=0;i<T.list.length;i++){const x=T.list[i];if(!x.npc&&prvOnRec(x.n)){const s=prvSigOf(x.n.prov);sg.set(i,s);k+=x.id+'#'+s+'|';}}
   const M=PRV.memo;if(M.T===T&&M.k===k&&M.v){for(const [i,N] of M.v.nats)prvBind(N,T.list[i].n.prov);return M.v;}
-  const pv=new Int16Array(MAP.N).fill(-1),nats=new Map(),all=[],want=new Map();
-  T.list.forEach((x,i)=>{if(!x.npc&&prvOnRec(x.n))want.set(i,[]);});
-  if(want.size)for(let c=0;c<MAP.N;c++){const o=T.owner[c];if(o>=0){const a=want.get(o);if(a)a.push(c);}}
-  for(const [i,cells] of want){const N=prvBuild(T,i,T.list[i].n.prov,cells,pv,all.length);all.push(...N.prov);nats.set(i,N);}
+  const pv=new Int16Array(MAP.N).fill(-1),nats=new Map(),all=[],was=new Map();if(M.v)for(const N of M.v.nats.values())was.set(N.id,N);
+  for(const [i,s] of sg){const x=T.list[i],cells=ownCells(T,i),by=REG.id+'|'+RECL.sig+'|'+x.cap+'|'+s+'|'+seaShips(T,i,Date.now()).join(';'),old=was.get(x.id);
+    const N=old&&old.by===by&&prvSame(old.cells,cells)?prvKeep(old,i,x.n.prov,pv,all.length):prvBuild(T,i,x.n.prov,cells.slice(),pv,all.length);
+    N.by=by;all.push(...N.prov);nats.set(i,N);}
   const v={T,pv,all,nats};PRV.memo={T,k,v};return v;
 }
+function prvSame(a,b){if(a.length!==b.length)return false;for(let j=0;j<a.length;j++)if(a[j]!==b[j])return false;return true;}
+/* a nation's divisions taken over into a new state: everything prvBuild asks for is the same (by: the region and its
+   reclaimed land, the capital, the record's borders and the shipping links; and its hexes). They are copies, numbered for
+   the new state, as someone may still hold the old one */
+function prvKeep(N,i,P,pv,base){
+  const prov=N.prov.map((p,j)=>({...p,o:i,gi:base+j})),byId=new Map(prov.map(p=>[p.id,p]));
+  for(const p of prov)for(const c of p.cells)pv[c]=p.gi;
+  return prvBind({...N,i,prov,byId,act:N.act.map(p=>byId.get(p.id)),capP:N.capP?byId.get(N.capP.id):null,pv,base,_pk:null},P);
+}
+/* whether any nation on the map has divisions, without working them out */
+function prvAnyOn(T){return T.list.some(x=>!x.npc&&prvOnRec(x.n));}
 /* the borders are cached by geometry only, so names, governors and flags are read from the record in hand */
 function prvBind(N,P){if(!N||!P||N.P===P)return N;const by=new Map(P.l.map(q=>[q.id,q]));for(const p of N.prov){const q=by.get(p.id);if(q){p.q=q;p.nm=q.nm;}}N.P=P;return N;}
 /* one nation's divisions under a record not yet on the map (a save in progress, or an edit being checked) */
@@ -1368,8 +1382,8 @@ function prvFactRow(n){if(n&&!n.npc&&prvOnRec(n))return `<div><dt>${esc(prvT2(n)
 const PRV_ZB=7,PRV_ZL=12;
 const prvLensOn=kind=>(kind==='main'||kind==='visit')&&lensKey()==='prov';
 MAP_LAYERS.push({stage:'land',kinds:['main','visit','prov'],draw:M=>{
-  const st=prvState(M.T);if(!st.nats.size)return;
-  const g=M.g,T=M.T,hw=M.s*HEX_W,mine=M.kind==='prov',lens=prvLensOn(M.kind),PL=mine?prvSgDraw(T):null;
+  const g=M.g,T=M.T,hw=M.s*HEX_W,mine=M.kind==='prov',lens=prvLensOn(M.kind);if(!mine&&!lens&&hw<PRV_ZB)return;
+  const st=prvState(T);if(!st.nats.size)return;const PL=mine?prvSgDraw(T):null;
   if(lens||mine){
     /* on the page's own map: coloured by what the player chose (prvpMode), or in the divisions' tints with the chosen one
        lit and the rest dimmed (not while editing borders or looking at a plan, where every division counts) */
@@ -1399,7 +1413,7 @@ MAP_LAYERS.push({stage:'over',kinds:['prov'],draw:M=>{
   const c=PRV.ui.cur;if(c>=0&&document.activeElement===M.cv){g.beginPath();hexPath(g,c,HEX_R-1.2);g.setLineDash([3/M.s,2/M.s]);g.strokeStyle=M.col.stamp;g.lineWidth=2.4/M.s;g.stroke();g.setLineDash([]);}
 }});
 MAP_LAYERS.push({stage:'top',kinds:['main','visit','prov'],draw:M=>{
-  const st=prvState(M.T);if(!st.nats.size)return;const hw=M.s*HEX_W,mine=M.kind==='prov';if(!mine&&hw<PRV_ZL)return;
+  const hw=M.s*HEX_W,mine=M.kind==='prov';if(!mine&&hw<PRV_ZL)return;const st=prvState(M.T);if(!st.nats.size)return;
   const g=M.g,boxes=M.boxes||[],fs=mine?clamp(9+hw*0.08,10,12.5):clamp(8.5+(hw-PRV_ZL)*0.08,9,11.5);
   g.font=`600 ${fs.toFixed(1)}px ${MAP_FONT}`;g.textAlign='center';g.textBaseline='alphabetic';try{g.letterSpacing='0.9px';}catch(e){}
   const PL=mine?prvSgDraw(M.T):null,list=[];for(const [i,N] of st.nats){if(mine&&!M.T.list[i].me)continue;for(const p of (PL&&i===PL.i?PL.N.prov:N.prov))if(!p.dorm&&p.label>=0&&p.cells.length>=(mine?1:3))list.push(p);}
@@ -1416,7 +1430,7 @@ MAP_LAYERS.push({stage:'top',kinds:['main','visit','prov'],draw:M=>{
   }
   try{g.letterSpacing='0px';}catch(e){}
 }});
-MAP_LEGEND.push(()=>{try{return lensKey()!=='prov'&&prvState(territory()).nats.size?'<span class="lg"><i class="lg-prv"></i>Province borders, from mid zoom</span>':'';}catch(e){return '';}});
+MAP_LEGEND.push(()=>{try{return lensKey()!=='prov'&&prvAnyOn(territory())?'<span class="lg"><i class="lg-prv"></i>Province borders, from mid zoom</span>':'';}catch(e){return '';}});
 /* the Provinces lens: each player's divisions in tints of their colour, everything else muted */
 LENSES.push(['prov','Provinces']);
 LENS_INFO.prov={n:'Provinces',lo:'fewest',hi:'most',f:v=>String(v)};
