@@ -442,9 +442,12 @@ function terrName(c){return c>=0&&MAP.T[c]>=2?BIOME_NAME[BIOME[c]]||TERRAIN[MAP.
 const PAINT_OF=[0,2,5,6,7,3,4,8];
 function paintOf(i){const t=MAP.T[i];return t<2?t:PAINT_OF[BIOME[i]]||t;}
 const PAINT_COL=[null,'sea2','land','hill','mount','forest','marsh','arid','polder'];
+/* a wood without its trees on the map: felled under a nation's clear-felling law (mpForestGlyphVisible). The trees and what the
+   season lays on them (seaSigns) both ask here */
+function treeFelled(T,i,kind){const o=T?.owner[i],n=o>=0?T.list[o].n:null;return !!n&&(kind==='main'||kind==='visit')&&mapOpt('mp-landscape',true)&&!lensOn(kind)&&!mpForestGlyphVisible(n,i);}
 function biomeGlyphs(g,byP,col,s,T,kind){
   g.strokeStyle=col.coast;g.fillStyle=col.coast;g.lineWidth=1/s;
-  g.beginPath();for(const i of byP[5]){const o=T?.owner[i],n=o>=0?T.list[o].n:null;if(n&&(kind==='main'||kind==='visit')&&mapOpt('mp-landscape',true)&&!lensOn(kind)&&!mpForestGlyphVisible(n,i))continue;const x=MAP.cx[i],y=MAP.cy[i];for(const [dx,dy] of [[-2.4,-0.4],[2.2,1.2]]){g.moveTo(x+dx+1.6,y+dy-1.6);g.arc(x+dx,y+dy-1.6,1.6,0,Math.PI*2);g.moveTo(x+dx,y+dy);g.lineTo(x+dx,y+dy+1.8);}}g.stroke();
+  g.beginPath();for(const i of byP[5]){if(treeFelled(T,i,kind))continue;const x=MAP.cx[i],y=MAP.cy[i];for(const [dx,dy] of [[-2.4,-0.4],[2.2,1.2]]){g.moveTo(x+dx+1.6,y+dy-1.6);g.arc(x+dx,y+dy-1.6,1.6,0,Math.PI*2);g.moveTo(x+dx,y+dy);g.lineTo(x+dx,y+dy+1.8);}}g.stroke();
   g.beginPath();for(const i of byP[6]){const x=MAP.cx[i],y=MAP.cy[i];g.moveTo(x-3.6,y+1.8);g.lineTo(x-0.6,y+1.8);g.moveTo(x+0.6,y-0.4);g.lineTo(x+3.6,y-0.4);g.moveTo(x-2.1,y+1.8);g.lineTo(x-2.7,y-0.6);g.moveTo(x-2.1,y+1.8);g.lineTo(x-1.3,y-0.4);g.moveTo(x+2.1,y-0.4);g.lineTo(x+2.1,y-2.8);}g.stroke();
   g.beginPath();for(const i of byP[7]){const x=MAP.cx[i],y=MAP.cy[i];for(const [dx,dy] of [[-2.6,-1],[0.4,1.6],[2.8,-0.8],[-0.8,-2.6]]){g.moveTo(x+dx+0.6,y+dy);g.arc(x+dx,y+dy,0.6,0,Math.PI*2);}}g.fill();
   g.beginPath();for(const i of byP[8]){const x=MAP.cx[i],y=MAP.cy[i];for(const dy of [-2.4,0,2.4]){g.moveTo(x-4,y+dy);g.lineTo(x+4,y+dy);}}g.strokeStyle=col.ink;g.globalAlpha=0.32;g.lineWidth=1.2/s;g.stroke();g.globalAlpha=1;

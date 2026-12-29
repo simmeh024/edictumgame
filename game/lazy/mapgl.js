@@ -85,8 +85,8 @@ void main(){
     col=pal(paint,0).rgb;
     if(paint==4&&uFlat<.5&&ed>.35){ float b=FC[fk]; col=b>0.?mix(col,uDark>.5?vec3(.925,.949,.91):vec3(1.,1.,.98),b*(uDark>.5?.07:.46)):mix(col,uDark>.5?vec3(0.):vec3(.18,.149,.157),-b*(uDark>.5?.32:.2)); }
   }
-  /* the season: a wash over the hex, or a snow cap round the summit, with a ragged edge */
-  if(sea>0){ vec4 c=pal(sea,1); float a=c.a;
+  /* the season: a wash over the hex, or a snow cap round the summit, with a ragged edge (a flat map has no summits) */
+  if(sea>0&&(uFlat<.5||sea<=${S_CAP})){ vec4 c=pal(sea,1); float a=c.a;
     if(sea>${S_CAP}){ float k=CAPK[sea-${S_CAP}]*(.86+.28*hash(uint(at.y*CC+at.x),3u,9u)); int k2=(fk+1)%6; vec2 sm=vec2(0.,3.2), c1=corner(fk)*R*.96+sm, c2=corner(k2)*R*.96+sm, mid=(c1+c2)*.5;
       vec2 A=c1*k*CAPF[fk], B=c2*k*CAPF[k2], M=mid*k*(CAPF[fk]+CAPF[k2])*.36; vec2 u=cross2(mid,e)<0.?A:M, v=cross2(mid,e)<0.?M:B, uv=v-u;
       a*=clamp(cross2(uv,e-u)/length(uv)/uPx+.5,0.,1.); }

@@ -86,6 +86,9 @@ await page.evaluate(() => {
     const ops = (i, s) => { ox = A.cx[i]; oy = A.cy[i]; const log = []; window.Path2D = function () { return rec([]); }; try { m.mglSign(rec(log), i, s, col, T, false); } finally { window.Path2D = P2; } return log.join(';'); };
     const K = m.mglSignKeys(T, m.seaState()), by = new Map(), out = { kinds: 0, tried: 0, bad: [] }; for (let i = 0; i < K.length; i++) { const a = by.get(K[i]); if (!a) by.set(K[i], [i]); else a.push(i); }
     out.kinds = by.size - 1; for (const [k, a] of by) for (const s of k ? [0.8, 1.2, 2] : [2]) { const p = ops(a[0], s); for (let n = 1; n <= 8; n++) { const j = a[Math.floor((a.length - 1) * n / 8)]; out.tried++; if (ops(j, s) !== p && out.bad.length < 5) out.bad.push([k, a[0], j]); } } return out; };
+  /* the colour of a peak's hex c beside its summit, where the snow cap lies, and of the same hex low down, where none does */
+  window.__cap = c => { const m = M(), v = m.viewOf('main', cv()), p = shot(), s = m.mapScale(cv(), v), at = (x, y) => { const j = (Math.round((m.MAP.cy[c] + y - v.cy) * s + p.h / 2) * p.w + Math.round((m.MAP.cx[c] + x - v.cx) * s + p.w / 2)) * 4; return [...p.d.slice(j, j + 3)]; }; return { gl: !!cv()._mgl, top: at(3, -3.5), low: at(3, 6.5), snow: m.seaState().snow[c] }; };
+  window.__flat = v => M().axSet('mf', v, true);
   /* the depth of winter wherever the region lies: the year's middle temperatures lowered, and the clock put on past the next step */
   window.__winter = d => { const m = M(), B = m.seaState().B; for (let i = 0; i < B.tb.length; i++) B.tb[i] -= d; m.seaClock(d > 0 ? Date.now() + 30 * 864e5 : null); const st = m.seaState(); return { ice: st.nCold, snow: st.nSnow }; };
 });
@@ -115,6 +118,10 @@ check('the switch shows for whoever has it on', (await is()).sw);
     console.log('     ' + JSON.stringify(far)); check(`rivers and signs lie where the 2D map has them${cold ? ' in winter' : ''}`, Object.values(far).every(v => v.alike > 0.8 && v.land > 0.4 && v.same >= v.water * 0.9) && Object.values(far).reduce((n, v) => n + v.water, 0) > 10, far);
   }
   const i = await page.evaluate(() => { const i = window.EDICTUM_PROBE.mgl().mod.info(); return { riv: i.up.riv && i.up.riv.n, ice: i.up.ice && i.up.ice.n, signs: i.up.reps.length, sheet: i.sheet && i.sheet.width, gl: i.gl.getError() }; }); check('drawn by the graphics chip', i.riv > 100 && i.ice > 0 && i.signs > 5 && i.sheet > 100 && !i.gl, i);
+  /* the flat map of Settings › Accessibility: no peaks, so no snow caps either */
+  const peak = (spots.find(e => e[0] === 'peaks') || [])[1], cap = async () => { await at(peak, 14); await sleep(300); await at(peak, 14); return page.evaluate(c => window.__cap(c), peak); }, far = p => Math.max(...p.top.map((v, i) => Math.abs(v - p.low[i])));
+  if (peak !== undefined) { const g = await cap(); await page.evaluate(() => window.__flat(1)); const gf = await cap(); await set(0); const df = await cap(); await page.evaluate(() => window.__flat(0)); const d = await cap(); await on();
+    check('a snowy peak has its cap, and none on the flat map, in both', g.gl && gf.gl && !df.gl && !d.gl && g.snow >= 2 && far(g) > 24 && far(d) > 24 && far(gf) <= 6 && far(df) <= 6, { g, gf, df, d }); }
   await page.evaluate(() => window.__winter(-24)); await sleep(300);
 }
 

@@ -42,7 +42,7 @@ same colour in both.
 ### The hex signs
 
 Trees, hills, peaks, ore, fish and whales, with the season's snow and crowns: many thousands of hexes, a few dozen
-different signs (119 at most in a year of the test region). `mglSignKeys` gives every hex the number of its sign, and
+different signs (77 at most in a year of the test region). `mglSignKeys` gives every hex the number of its sign, and
 `mglSign` draws one of each on a sheet, with the 2D map's own functions (`mapSigns` in part 0400, `seaSigns` in part
 0260). The program lays each hex's sign on it from the sheet. The sheet is drawn again for another scale, theme or
 season, in 2 to 6 ms; while the map moves, one of nearly the same scale will do.
@@ -110,7 +110,8 @@ constants changes both. **A new rule must be written twice**: in the 2D code, an
 
 **A hex sign needs nothing twice, but a number of its own.** A new sign, or one that changes with something new (the
 terrain, the season, a law), belongs in `mapSigns` or `seaSigns`, and what it depends on in `mglSignKeys`: two hexes
-with the same number get the same picture. The browser test compares what is drawn for hexes with the same number. A
+with the same number get the same picture. What the season lays on a mark goes with the mark: no snow or crowns on a
+felled wood (`treeFelled`), none at all on the flat map of Settings › Accessibility, nor caps on its peaks. The browser test compares what is drawn for hexes with the same number. A
 sign must stay within its hex (`SG_W` by `SG_H`), and there is room for 255 numbers.
 
 Layers of the other stages need nothing: they are drawn on the see-through canvas as before. Two things differ: they lie
