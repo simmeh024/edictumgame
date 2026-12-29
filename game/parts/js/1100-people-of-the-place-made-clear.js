@@ -775,7 +775,7 @@ function fvImg(n,k){
   if(w[k]===undefined){let svg='';try{svg=fgVariantSVG(fl,n,k);}catch(e){svg='';}
     if(!svg){w[k]=null;return null;}
     /* an uploaded picture on the flag: drawn into the SVG once fetched (fuFetch redraws the map), until then not yet */
-    svg=fuIn(svg);if(fuPending(svg))return null;
+    svg=fuIn(svg);if(fuPending(svg)||semPending(svg))return null;
     const key=k+'|'+hash(svg)+'|'+svg.length;let e=FV_IMG.get(key);
     if(!e){const [vw,vh]=fsVB(svg),W=k==='std'?64:96,H=Math.round(W*vh/vw);e={img:new Image(),ok:false,ar:vw/vh};FV_IMG.set(key,e);if(FV_IMG.size>FV_MAX)FV_IMG.delete(FV_IMG.keys().next().value);
       e.img.onload=()=>{e.ok=true;fvRedraw();};e.img.onerror=()=>{e.bad=true;};

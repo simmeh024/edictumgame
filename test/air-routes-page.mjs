@@ -1,7 +1,8 @@
 // Air routes (28 December 2026, docs/air-routes.md), driven in a browser: the page before there is an Airport; a new Airport,
 // its reach and the menu; a passenger route to a computer nation, paid, flown and closed; a route of one's own; the board,
 // the map (tapped) and the list beside it; a tier II Airport's gates and what its next upgrade brings; the Cities page and
-// How to play; and the page on a phone and in the dark.
+// How to play; and the page on a phone and in the dark. Since 29 December (part 3) also the nation's own airline, a shared
+// airline put together, a long-haul flight, the layer on the World map, and a storm that delays a flight.
 //   python3 build.py
 //   node test/air-routes-page.mjs
 // It serves public/ itself, so the game runs in its local mode (no emulators). Screenshots go to test/out/.
@@ -73,14 +74,14 @@ try {
   check('with an Airport: the board is empty, the reach and one gate are told', /No flights yet/.test(r) && /Reaches 40 hexes\. 0 of 1 gate taken/.test(r) && /The next upgrade brings 5 hexes more/.test(r), r.slice(-500));
   check('and the page is in the menu', (await page.$$('[data-v="airroutes"]')).length > 0);
   const n1 = await page.$$eval('.arp-list button', L => L.length);
-  check('the list names the Airports within reach first', n1 > 0 && /^\d+ hexes?$/.test(await S(() => document.querySelector('.arp-list small').textContent)), n1);
+  check('the list names the Airports within reach first, and what a flight there would earn', n1 > 0 && /^\d+ hexes?, [\d.]+ goods a day$/.test(await S(() => document.querySelector('.arp-list small').textContent)), n1);
   const cv = await S(() => { const c = document.getElementById('arp-cv'), g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height).data, seen = new Set(); for (let i = 0; i < d.length; i += 4 * 97) seen.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2]); return { w: c.width, n: seen.size }; });
   check('the map is drawn', cv.w > 300 && cv.n > 4, cv);
 
   /* the nearest: chosen in the list, then by a tap on the map */
   await page.click('.arp-list button'); await sleep(400);
   r = await txt('#arp-pick');
-  check('what can be flown there: passengers, trade and a joint route', /Passenger route/.test(r) && /Trade by air/.test(r) && /Joint air route/.test(r) && /from your Airport in/.test(r), r);
+  check('what can be flown there: passengers, trade and a joint route', /Passenger route/.test(r) && /An order by air/.test(r) && /Joint air route/.test(r) && /from your Airport in/.test(r), r);
   await shot('pick', true);
   await page.click('.arp-list button'); await sleep(300); check('chosen again: put away', !(await page.$('#arp-pick')));
   const spot = await S(async () => { const u = window.EDICTUM_PROBE.air().mod(); return u.spots().find(s => s.on && s.c !== window.__game.S.nation.cities[0].c) || null; });
@@ -88,13 +89,17 @@ try {
   check('a tap on the map chooses the Airport there', !!spot && !!(await page.$('#arp-pick')), spot);
 
   /* a passenger route */
-  const g0 = await S(() => window.__game.S.nation.stock.goods);
+  const g0 = await S(() => window.__game.S.nation.stock.goods), t0 = await S(() => window.__game.S.nation.s.tour), tourOf = () => S(() => [window.__game.S.nation.s.tour, window.__game.S.nation.airt || 0]);
+  check('it says what its visitors bring', /Tourism \+2 for you and \+1 for them while it flies/.test(await txt('#arp-pick')), await txt('#arp-pick'));
   await page.click('#arp-pick [data-air="open"][data-k="pax"]'); await sleep(500);
   let L = await air();
   check('the passenger route is opened and paid', L.length === 1 && L[0].k === 'pax' && L[0].to && Math.abs(g0 - (await S(() => window.__game.S.nation.stock.goods)) - 40) < 1, { L, g0 });
   check('goodwill with them', (await S(id => (window.__game.S.nation.gw || {})[id], L[0].to)) >= 5);
+  { const [t1, k1] = await tourOf(); check('its passengers bring Tourism +2 at once', Math.abs(t1 - t0 - 2) < 0.01 && k1 === 2 && /\+2\s*Tourism from passengers/.test(await txt('.arp-figs')), { t0, t1, k1, f: await txt('.arp-figs') }); }
   r = await txt('.arp-board');
-  check('it stands on the board, on time', /Passengers/.test(r) && /On time/.test(r) && /goods a day/.test(r), r);
+  /* the weather is the game's own, so a flight may be delayed as this runs: the board must say what the rules say */
+  const wx = () => S(() => { const A = window.EDICTUM_PROBE.air(); return (window.__game.S.nation.air || []).some(r => A.airStorm(r, Date.now())); }), told = (t, w) => (w ? /Delayed by/ : /On time/).test(t);
+  check('it stands on the board, on time or delayed by the weather', /Passengers/.test(r) && told(r, await wx()) && /goods a day/.test(r), r);
   check('its gate is taken, and a second route has none', /1 of 1 gate taken/.test(await txt('.arp-ports')) && /Every gate of the Airport/.test(await S(() => { const u = window.EDICTUM_PROBE.air(), m = u.mod(), T = u.territory(), o = m.others(T, Date.now()).filter(o => o.in && !o.own)[1]; return o ? m.whyNot(T, 'pax', m.from(T, o.B), o.B, null, Date.now()) : 'Every gate of the Airport (only one within reach)'; })));
   const e1 = await S(() => { const A = window.EDICTUM_PROBE.air(), T = A.territory(), i = T.byId[Object.keys(T.byId).find(k => T.list[T.byId[k]].n === window.__game.S.nation)]; return A.cityState(T).agg[i].air || null; });
   check('it earns goods and burns oil', e1 && e1.goods >= 1 && e1.oil > 0.5, e1);
@@ -105,6 +110,7 @@ try {
   check('closing asks first and names the goodwill', /Close it \(−5 goodwill\)/.test(await txt('.arp-board')));
   await page.click('.arp-board [data-air="close"]'); await sleep(400);
   check('closed: the gate is free, the goodwill gone', !(await air()).length && !(await S(id => (window.__game.S.nation.gw || {})[id], L[0].to)) && /0 of 1 gate taken/.test(await txt('.arp-ports')));
+  { const [t1, k1] = await tourOf(); check('and their Tourism with it', Math.abs(t1 - t0) < 0.01 && !k1, { t0, t1, k1 }); }
 
   /* a trade deal sent by air, from the Trade page */
   await edit(new Function('n', 'now', `n.deals=(n.deals||[]).concat([{id:'dair1',w:'${L[0].to}',g:['food',1],r:['timber',1],t:now-864e5}]);`));
@@ -114,9 +120,9 @@ try {
   r = await txt('#arp-pick'); check('it opens the Air routes page at that nation, with the deal', /Your deal, 1 food for 1 timber a day, flies past any blockade/.test(r), r);
   await page.click('#arp-pick [data-air="open"][data-k="deal"]'); await sleep(500);
   const d1 = await S(() => { const d = window.EDICTUM_PROBE.air().economy().active.find(d => d.id === 'dair1'); return d && { air: d.air, blk: d.blk || null }; });
-  check('the deal flies', d1 && d1.air && d1.air.k === 0 && !d1.blk && /Trade by air/.test(await txt('.arp-board')) && /On time/.test(await txt('.arp-board')), d1);
+  check('the deal flies', d1 && d1.air && d1.air.k === 0 && !d1.blk && /Trade by air/.test(await txt('.arp-board')) && told(await txt('.arp-board'), await wx()), d1);
   await go('trade'); await act('trv-tab', { v: 'deals' }); await sleep(400); r = await txt('.deals');
-  check('and the Trade page says so', /By air/.test(r) && /You fly it, past any blockade\. It burns [\d.]+ oil a day/.test(r), r.slice(0, 400)); await shot('trade');
+  check('and the Trade page says so', /By air/.test(r) && /You fly it, past any blockade\. It burns [\d.]+ oil a day, [\d.]+ of it for the cargo/.test(r), r.slice(0, 400)); await shot('trade');
 
   /* a Freight Terminal: two gates, a deal more, 5% more delivered; and a route to a second city of one's own */
   const slots0 = await S(() => window.EDICTUM_PROBE.air().maxDeals());
@@ -133,13 +139,86 @@ try {
   for (let i = 0; i < 2; i++) { await page.click('.arp-board [data-air="ask"]'); await sleep(200); await page.click('.arp-board [data-air="close"]'); await sleep(400); }
   check('both closed', !(await air()).length, await air());
 
+  /* an order by air, written from the Air routes page: up to 1,000 a side, oil by its cargo, the flight opened with it */
+  const cap0 = await S(id => { const A = window.EDICTUM_PROBE.air(), T = A.territory(); return A.airPorts(T).of.get(T.byId[id])[0].c; }, L[0].to);
+  await fill(300); await go('airroutes'); await S(c => { if (window.EDICTUM_PROBE.air().AIRP.to !== c) document.querySelector(`.arp-list [data-c="${c}"]`).click(); }, cap0); await sleep(400);
+  r = await txt('#arp-pick'); check('an order by air is offered: up to 1,000, and its oil from a Freight Terminal', /Up to 1,000 a day of each side, where land and sea carry 100/.test(r) && /1 oil a day for every 50 units on board/.test(r), r);
+  await page.click('#arp-pick [data-air="order"]'); await until(() => page.$('#deal-form'));
+  const form = () => S(() => ({ w: document.getElementById('tr-w').value, by: document.querySelector('[name="tr-by"]:checked').value, max: document.getElementById('tr-ga').max, ga: document.getElementById('tr-ga').value }));
+  let f1 = await form(); check('it opens the Trade form, by air, to them', f1.by === '1' && f1.max === '1000' && f1.w === L[0].to && !(await page.$('.tr-by .ux-fold-toggle')), f1);
+  await page.fill('#tr-ga', '900'); await page.fill('#tr-ra', '600'); r = await txt('#deal-preview');
+  check('it tells the way, the oil of the cargo and of the distance', /^[\d.]+ oil a day with full aircraft: 30 for the cargo and [\d.]+ for the distance\. It flies from .+ to .+, \d+ hexes?, past any blockade\./.test(r) && /Opening the flight takes a gate and 40 goods\./.test(r), r); await shot('order');
+  await page.check('[name="tr-by"][value=""]'); await sleep(300); f1 = await form(); check('by land and sea again: held to 100, and the choice keeps the focus', f1.max === '100' && f1.ga === '100' && (await S(() => document.activeElement.name)) === 'tr-by', f1);
+  await page.fill('#tr-ga', '250'); check('more than 100 by land and sea is told', /By land and sea a deal carries at most 100 a day of each; by air it can be more/.test(await txt('#deal-preview')), await txt('#deal-preview'));
+  await page.check('[name="tr-by"][value="1"]'); await sleep(300);
+  /* terms a computer nation takes, whatever this region is short of today */
+  const ok = await S(async () => { const R = ['food', 'timber', 'iron', 'oil', 'goods'], set = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); };
+    for (const g of R) for (const r of R) { if (g === r) continue; set('tr-gr', g); set('tr-rr', r); set('tr-ra', '1'); set('tr-ga', '1'); const b = document.querySelector('[data-act="tr-fair"]'); if (b) b.click(); if (document.querySelector('#deal-preview .ok-line')) return [g, r]; } return null; });
+  check('there are terms they accept', !!ok, await txt('#deal-preview'));
+  if (ok) {
+    const st = await S(() => window.__game.S.nation.stock.goods); await page.click('#deal-form [type="submit"]'); await sleep(500);
+    const n1 = await S(() => { const n = window.__game.S.nation, r = (n.air || [])[0], d = n.deals.find(d => r && d.id === r.d); return { air: n.air, d, goods: n.stock.goods }; });
+    check('signed: its flight is opened with it and paid', n1.air && n1.air.length === 1 && n1.air[0].k === 'deal' && !n1.air[0].w && n1.d && Math.abs(st - n1.goods - 40) < 1, { n1, st });
+    /* the same deal as an order of 1,000: with its flight, and with none */
+    const E = () => S(() => { const n = window.__game.S.nation, P = window.EDICTUM_PROBE.air(), d = P.economy().active.find(d => d.id === window.__oid); return { land: d.land, cargo: d.air ? d.air.cargo : null, on: !!d.air }; });
+    await S(() => { window.__oid = window.__game.S.nation.air[0].d; }); await edit(n => { const d = n.deals.find(d => d.id === window.__oid); d.g[1] = 1000; d.r[1] = 1000; }); await sleep(300);
+    const e3 = await E(); check('an order of 1,000 flies, and burns oil by what is on board', e3.on && e3.cargo > 0 && e3.cargo <= 42, e3);
+    await go('trade'); await act('trv-tab', { v: 'deals' }); await sleep(400); await shot('orders'); 
+    await edit(n => { delete n.air; }); await sleep(300); const e4 = await E(); check('with no flight: a tenth of it, by land and sea', !e4.on && Math.abs(e4.land - 0.1) < 1e-9, e4);
+    await sleep(300); check('and the Trade page says so', /An order this large needs an aircraft\. While none flies it, 10% of it goes by land and sea/.test(await txt('.deals')), await txt('.deals'));
+    /* the flight of a deal that has ended is closed */
+    await edit(new Function('n', 'now', `n.air=[{id:'air-zzzzz',k:'deal',a:n.cities[0].c,b:${cap0},t:now-864e5,reg:n.reg,to:'${L[0].to}',d:window.__oid}];`)); await act('tr-cancel', { id: await S(() => window.__oid) }); await sleep(200);
+    await S(() => window.EDICTUM_PROBE.air().airTick(false)); await sleep(300); check('a deal that has ended gives its gate back', !(await air()).length, await air());
+  }
+
   /* tier II: an Engineering Base; and tier III */
-  await port({ tr: 2, ln: 'eng', ug: 2 }); await sleep(400);
+  await go('airroutes'); await port({ tr: 2, ln: 'eng', ug: 2 }); await sleep(400);
   r = await txt('.arp-ports'); check('an Engineering Base with two upgrades: 135 hexes, two gates', /Engineering Base, tier II, 2 of 5 upgrades/.test(r) && /Reaches 135 hexes/.test(r) && /of 2 gates/.test(r) && /brings 10 hexes more/.test(r), r);
   await shot('range', true);
-  await port({ tr: 3, ln: 'world', ug: 0 }); await sleep(400);
+  check('no long-haul flights below tier III', /You have no Airport of tier III yet/.test(await txt('#arp-far')), await txt('#arp-far'));
+  await port({ tr: 3, ln: 'grand', ug: 0 }); await sleep(400);
   r = await txt('.arp-ports li'); check('tier III reaches the whole region', /Reaches the whole region/.test(r) && /of 3 gates/.test(r) && !/The next upgrade/.test(r), r);
   await page.click('.arp-seg [data-v="all"]'); await sleep(500); check('the whole region on the map', (await page.getAttribute('.arp-seg [data-v="all"]', 'aria-pressed')) === 'true'); await shot('region', true);
+
+  /* a long-haul flight to a computer nation of another region */
+  await fill(900); await sleep(300);
+  const rgs = await page.$$eval('#arp-far-rg option', L => L.map(o => o.value).filter(Boolean));
+  check('the open regions but one’s own are offered', rgs.length >= 1 && !rgs.includes(await S(() => window.__game.S.nation.reg)), rgs);
+  await page.selectOption('#arp-far-rg', rgs[0]); await until(async () => (await page.$$('#arp-far-to option')).length > 1, 15000);
+  const tos = await page.$$eval('#arp-far-to option', L => L.map(o => o.value).filter(Boolean)); check('and its computer nations', tos.length > 1, tos.length);
+  await page.selectOption('#arp-far-to', tos[0]); await sleep(300); r = await txt('#arp-far'); check('what it would earn and burn is told', /would earn [\d.]+ goods a day by your Tourism, for [\d.]+ oil a day/.test(r), r);
+  const before = await S(() => ({ ...window.__game.S.nation.stock })); await page.click('[data-air="far-go"]'); await sleep(500); L = await air();
+  const after = await S(() => ({ ...window.__game.S.nation.stock })); check('opened and paid', L.length === 1 && L[0].k === 'far' && L[0].rg === rgs[0] && L[0].to === tos[0] && L[0].b === undefined && before.goods - after.goods > 118 && before.oil - after.oil > 58, { L, before, after });
+  r = await txt('.arp-board'); check('it stands on the board', /Long haul/.test(r) && told(r, await wx()), r); await shot('far', true);
+  const e2 = await S(() => { const A = window.EDICTUM_PROBE.air(), T = A.territory(), i = T.list.findIndex(x => x.n === window.__game.S.nation); return A.cityState(T).agg[i].air || null; }); check('it earns goods and burns oil', e2 && e2.goods >= 1 && e2.oil > 3.5 && e2.oil < 5.5, e2); // half of 0.5 and 1 for every 60 of its 400 to 600 hexes
+  await page.selectOption('#arp-far-rg', rgs[0]); await sleep(300); check('one route to each region', /You already fly to/.test(await txt('#arp-far')), await txt('#arp-far'));
+
+  /* the nation's own airline */
+  r = await txt('#arp-brand'); check('an airline has a name of its own accord', /Karveth Airways/.test(r), r);
+  /* its logo, name and paint are made in the Airline Studio (airline-studio.mjs); here, that it opens from this page and comes back to it */
+  await page.click('#arp-brand [data-als="open"]'); check('the Airline Studio opens from the page', await until(() => page.isVisible('#al-st .als-main'), 10000)); await page.click('#al-st [data-als="tab"][data-v="name"]'); await page.fill('#als-nm', 'Blue Heron');
+  await page.click('#al-st [data-als="tab"][data-v="aircraft"]'); for (const [f, v] of [['c', 1], ['b', 5], ['p', 2]]) await page.click(`#al-st [data-als="set"][data-f="${f}"][data-v="${v}"]`);
+  await page.click('#al-st [data-als="save"]'); await until(() => S(() => document.getElementById('al-st').hidden)); await shot('brand', true);
+  const aln = await S(() => window.__game.S.nation.aln); check('saved: on the record and on the board, with its logo', aln && aln.n === 'Blue Heron' && aln.c === 1 && aln.b === 5 && aln.p === 2 && /Blue Heron/.test(await txt('.arp-board h2')) && !!(await page.$('.arp-board svg.alg')), aln);
+
+  /* a shared airline put together from the list: what is missing is told until nothing is */
+  for (const i of [0, 1]) { const c = await S(i => { const A = window.EDICTUM_PROBE.air(), o = A.mod().others(A.territory(), Date.now()).filter(o => o.in && !o.own)[i]; return o.B.c; }, i); if ((await S(() => window.EDICTUM_PROBE.air().AIRP.to)) !== c) await page.click(`.arp-list [data-c="${c}"]`); await sleep(300); await page.click('#arp-pick [data-air="st-add"]'); await sleep(300); }
+  r = await txt('#arp-fleet'); check('two stations and the hub, what it gives and costs; offline it says it needs the online game', /The hub/.test(r) && /Gives every member/.test(r) && /Every member pays/.test(r) && /Joint ventures need the online game/.test(r) && await page.isDisabled('[data-air="fleet-go"]'), r);
+  await page.fill('#arp-fleet-nm', 'Three Seas Airways'); await shot('fleet', true);
+  await page.click('#arp-fleet [data-air="st-del"]'); await sleep(300); check('a station is taken off, the name kept', (await page.$$('#arp-fleet [data-air="st-del"]')).length === 1 && (await page.inputValue('#arp-fleet-nm')) === 'Three Seas Airways');
+  await page.click('[data-air="fleet-no"]'); await sleep(300); check('and cleared', !(await page.$('#arp-fleet')));
+
+  /* the layer on the World map: off until chosen, then the nation's own route first, and named under the pointer */
+  await go('map'); await sleep(600); const lay = () => S(() => { const c = document.querySelector('canvas[data-map="main"]'), R = c && c._airR; return R ? { n: R.R.length, own: R.R.filter(r => r.mine).length, first: R.R[0] && R.R[0].L.n } : null; });
+  check('off until it is chosen', (await lay()) === null && !(await page.isChecked('[data-mp-opt="air"]').catch(() => true)), await lay());
+  await S(() => { const b = document.querySelector('[data-mp-opt="air"]'); b.checked = true; b.dispatchEvent(new Event('change', { bubbles: true })); }); const m1 = await until(async () => { const l = await lay(); return l && l.n ? l : null; });
+  check('chosen: the long-haul flight is drawn, in the airline’s name', m1 && m1.own === 1 && m1.first === 'Blue Heron', m1); await sleep(900); await shot('map');
+  const tip = await S(() => { const A = window.EDICTUM_PROBE.air(), c = document.querySelector('canvas[data-map="main"]'), R = c._airR, r = R.R[0], P = r.P, x = (P[0] + 2 * P[2] + P[4]) / 4, y = (P[1] + 2 * P[3] + P[5]) / 4, h = A.airMapHit(c, x * R.s + R.ox, y * R.s + R.oy); return h && h.id === r.id; }); check('and found under the pointer', tip === true, tip);
+  await S(() => { const b = document.querySelector('[data-mp-opt="air"]'); b.checked = false; b.dispatchEvent(new Event('change', { bubbles: true })); }); await go('airroutes');
+
+  /* the list in the other order: what pays best first */
+  const ord = () => S(() => [...document.querySelectorAll('.arp-list small')].map(e => e.textContent.match(/([\d.]+) goods a day/)).filter(Boolean).map(m => +m[1])); const o1 = await ord();
+  await page.selectOption('[data-airf="sort"]', 'pays'); await sleep(300); const o2 = await ord(); check('Most goods first puts the best paid flight on top', o2.length > 5 && o2.length === o1.length && o2.every((g, i) => !i || g <= o2[i - 1]) && o1.some((g, i) => i && g > o1[i - 1]), [o1.slice(0, 8), o2.slice(0, 8)]);
 
   /* a phone, and the dark */
   await page.setViewportSize({ width: 390, height: 844 }); await sleep(700);
@@ -149,6 +228,13 @@ try {
   /* How to play */
   const help = await S(async () => { const P = window.EDICTUM_PROBE; await P.lazy().lzLoad('help'); location.hash = '#help'; await new Promise(f => setTimeout(f, 900)); return document.querySelector('main, #app, body').textContent; });
   check('How to play has the section', /Airports and air routes/.test(help));
+  check('and it tells the two of tier III, shared airlines, long-haul flights and the weather', ['Air Freight Hub', 'Grand Terminal', 'A shared airline', 'A long-haul flight', 'Weather.'].every(t => help.includes(t)));
+
+  /* a storm: the clock is set to the first half hour of the coming days when one stands over the nation's Airport */
+  const when = await S(() => { const A = window.EDICTUM_PROBE.air(), r = window.__game.S.nation.air[0]; for (let i = 1; i < 48 * 40; i++) { const t = Date.now() + i * 18e5; if (A.airStorm(r, t)) return t; } return 0; });
+  if (when) { await page.clock.setFixedTime(when); await go('airroutes'); await S(() => window.__game.render()); await sleep(500); r = await txt('.arp');
+    check('a storm delays the flight, and the Airport says so', /Delayed by .+/.test(await txt('.arp-board')) && /Nothing can fly here now/.test(await txt('.arp-ports')), r.slice(0, 900)); await shot('storm', true); }
+  else console.log('ok   no storm over the Airport within forty days: the delay is checked in test/air-routes.test.mjs');
   check('no page errors', errors.length === 0, errors);
 } catch (e) {
   console.log('FAIL', e && e.stack || e); failed++;

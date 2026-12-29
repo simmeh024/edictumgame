@@ -276,7 +276,7 @@ document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;if(t
    back open after a reload was closed again by the click meant to open it */
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.mpr-modes [data-act="mp-mode"]');if(!b||!mprOn())return;
   if(b.dataset.v&&S.mpMode===b.dataset.v){e.preventDefault();e.stopPropagation();}},true);
-const MPR_GROUPS=[['lens','Borders and lens',/data-lens|data-mp-opt="(borders|landsale|tz)"|mp-al|data-al/],['move','Movement',/data-bind="migmap"|data-trmap|data-mp-opt="(networks|netview)"|data-lndmap/],
+const MPR_GROUPS=[['lens','Borders and lens',/data-lens|data-mp-opt="(borders|landsale|tz)"|mp-al|data-al/],['move','Movement',/data-bind="migmap"|data-trmap|data-mp-opt="(networks|netview|air)"|data-lndmap/],
   ['war','Military',/data-wr3map|data-mp-opt="reach"|data-mpr-opt/],['eco','Economy',/data-mp-opt="(landscape|influence)"/],['world','World',/./]];
 function mprGroupToggles(html){
   let h=String(html||'').replace('<div class="nws-ctl">','').replace('</select></label></div>','</select></label>');
@@ -288,8 +288,8 @@ function mprGroupToggles(html){
   return MPR_GROUPS.filter(g=>out[g[0]].length).map(g=>`<div class="mpr-lg"><p class="mpr-lg-h">${g[1]}</p>${out[g[0]].join('')}</div>`).join('');
 }
 const MPR_PRESETS={
-  clean:{nws:false,wx:false,night:false,trade:false,finds:false,landscape:false,networks:false,influence:false,reach:false,war:false,colonies:false,mig:false,rings:false},
-  economy:{nws:false,wx:false,night:false,trade:true,finds:false,landscape:true,networks:true,influence:true,reach:false,war:false,colonies:true,mig:false,rings:false},
+  clean:{nws:false,wx:false,night:false,trade:false,finds:false,landscape:false,networks:false,air:false,influence:false,reach:false,war:false,colonies:false,mig:false,rings:false},
+  economy:{nws:false,wx:false,night:false,trade:true,finds:false,landscape:true,networks:true,air:true,influence:true,reach:false,war:false,colonies:true,mig:false,rings:false},
   war:{nws:true,wx:true,night:false,trade:false,finds:false,landscape:false,networks:false,influence:false,reach:true,war:true,colonies:true,mig:false,rings:true},
   explorer:{nws:true,wx:true,night:true,trade:false,finds:true,landscape:false,networks:false,influence:false,reach:true,war:false,colonies:true,mig:true,rings:false}
 };

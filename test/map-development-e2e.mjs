@@ -53,7 +53,7 @@ await A.evaluate(()=>{G.commit(G.clone(G.S.nation));G.render();});await saved();
 await A.evaluate(()=>{G.S.cxv='city';G.S.cxTab='more';G.S.cityOpen=null;G.S.cxBp=null;G.render();});
 check('city cards explain their population-based production reach',/3-hex reach/.test(await text(A,'.mp-influence')));
 await nav(A,'map');
-check('map tools expose expansion, transport and optional visual layers (with the Flags switch of Flag Studio round five)',await A.locator('.mp-map-toolbar').count()===1&&await A.locator('[data-mp-opt]').count()===5&&await A.locator('[data-mp-opt="flags"]').count()===1);
+check('map tools expose expansion, transport and optional visual layers (with the Flags switch of Flag Studio round five and, off by default, the Air routes of 29 December 2026)',await A.locator('.mp-map-toolbar').count()===1&&await A.locator('[data-mp-opt]').count()===6&&await A.locator('[data-mp-opt="flags"]').count()===1&&await A.locator('[data-mp-opt="air"]:not(:checked)').count()===1);
 check('a finished harbour adds the Harbour reach layer, off by default',await A.locator('[data-mp-opt="reach"]:not(:checked)').count()===1);
 /* the view is read after the map has drawn: drawing keeps it inside the map (clampView), which moves a view centred near
    the top or bottom edge, and a click placed by the view before that landed elsewhere whenever the draw came first */

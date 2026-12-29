@@ -251,6 +251,8 @@ Code:
   proposal form. A proposal made that way carries `cl`, and the call is marked answered (`st: 'built'`) when the venture is
   agreed; it shows as answered for a day. The caller may close it at any time; staff may take any call off the board, and
   the audit log keeps it.
+- Since 29 December 2026 a call may be for a joint air route or a shared airline (`air`, `lair`, `docs/air-routes.md`). It starts
+  at a city with a finished Airport, and proposing from it opens the Air routes page.
 - The chat shows the announcement as a card with "See the call"; the region page lists the open calls; the bell tells a
   caller who answered, and a nation that a call names.
 - Record: `jvcalls/{uid}` `{a, reg, nm, k, c, cn, to, tn, dir, x, t, ex, ans: [{u, nm, t}], au, st, bt?, bv?}`. The

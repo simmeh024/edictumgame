@@ -642,7 +642,7 @@ const JV_RULES={kinds:['road','rail','bridge','tunnel','air'],cost:{road:{iron:1
   hours:{road:6,rail:12,bridge:4,tunnel:48,air:12},max:5,airMax:3,answer:2*86400000,notice:3*86400000,keep:60*86400000,old:86400000,npcMin:45,leaveGw:10,path:16,tunnel:10,bore:2,
   fx:{road:{city:0.04,flow:0.05},rail:{city:0.08,flow:0.05},bridge:{toll:{goods:8,timber:4}},tunnel:{city:0.12,flow:0.08,toll:{goods:20,iron:8}},air:{city:0.06,flow:0.05}},
   /* wider ventures (17 Dec 2026, docs/region-ventures.md part 2): levels, regional lines and right of way */
-  lv:{max:3,age:{2:7*86400000,3:14*86400000},cost:{2:1.5,3:2.5},add:{tunnel:{2:{food:700},3:{food:1500}}},hours:{2:2,3:3},fx:{1:1,2:1.5,3:2}},line:{min:3,max:6,kinds:['road','rail'],stop:0.01},way:2,wayToll:{road:{goods:5},rail:{goods:8,iron:3}},answerWide:3*86400000,call:{days:7,note:140,kinds:['road','rail','bridge','tunnel','lroad','lrail'],dirs:['','n','e','s','w'],answers:40,built:86400000}};
+  lv:{max:3,age:{2:7*86400000,3:14*86400000},cost:{2:1.5,3:2.5},add:{tunnel:{2:{food:700},3:{food:1500}}},hours:{2:2,3:3},fx:{1:1,2:1.5,3:2}},line:{min:3,max:6,kinds:['road','rail','air'],stop:0.01,nm:[3,24]},land:['road','rail'],way:2,wayToll:{road:{goods:5},rail:{goods:8,iron:3}},answerWide:3*86400000,call:{days:7,note:140,kinds:['road','rail','bridge','tunnel','lroad','lrail','air','lair'],dirs:['','n','e','s','w'],answers:40,built:86400000}};
 /* air routes (28 December 2026, docs/air-routes.md; the game's own, 2026-12-28-air-routes.js). An Airport's reach is
    range[tier] hexes and step[tier] more for each upgrade block, eng more as an Engineering Base; from tier III on, the
    whole region. gates: the routes that may start from it at each tier, max: the routes one nation may keep. fee: opening
@@ -650,10 +650,21 @@ const JV_RULES={kinds:['road','rail','bridge','tunnel','air'],cost:{road:{iron:1
    for every oil[1] hexes; half is what an Engineering Base's flights burn of it. pax: a passenger route's goods a day,
    pax[0] and one more for every pax[1] of the other nation's Tourism; host is the share of that the nation flown to
    earns, term what a Passenger Terminal makes of it, gw the goodwill. cargo: what a Freight Terminal adds to a deal sent
-   by air. The owner picked what each does (parts 1 and 2 of the list); the numbers are mine: tune them freely. */
-const AIR_RULES={gates:[0,1,2,3],max:12,range:[0,40,90],step:[0,5,10],eng:25,fee:{goods:40},own:0.05,oil:[0.5,60],half:0.5,pax:[1,20],host:0.5,term:1.5,gw:5,cargo:0.05};
-/* what the region's Airports and their routes came to, kept for the minute (airPorts) */
-const AIR={memo:new WeakMap()};
+   by air. Part 3 (29 December 2026): hub what an Air Freight Hub adds to such a deal and hubs the deal slots it opens,
+   grand what a Grand Terminal makes of a passenger route. wx: the weather is looked at every step ms, and a passenger
+   route earns less by the share of the past n looks that a storm kept it down. far: long-haul flights to other regions,
+   at most max and one a region, for fee; d[0] to d[1] hexes long, earning x times a passenger route by the nation's own
+   Tourism. nm: how long an airline's name may be. The owner picked what each does; the numbers are mine: tune them
+   freely. */
+const AIR_RULES={gates:[0,1,2,3],max:12,range:[0,40,90],step:[0,5,10],eng:25,fee:{goods:40},own:0.05,oil:[0.5,60],half:0.5,pax:[1,20],host:0.5,term:1.5,gw:5,cargo:0.05,
+  hub:0.1,hubs:2,grand:2,wx:{step:1800e3,n:48,near:10},far:{max:3,fee:{goods:120,oil:60},x:2,d:[400,600]},nm:[3,24],
+  /* an order by air (29 December 2026): order at most of each side a day, where land and sea carry land; 1 oil a day for every
+     unit units it carries. tour: Tourism while a passenger route flies, for the one who flies it (top from a terminal for
+     passengers) and for the one it flies to, max together */
+  land:100,order:1000,unit:25,tour:{out:2,top:3,in:1,max:15}};
+/* what the region's Airports and their routes came to, kept for the minute (airPorts); wx: the past day's weather over the
+   Airports, kept for half an hour (airWxDay) */
+const AIR={memo:new WeakMap(),wx:{k:'',L:[],at:new Map()}};
 const JV={calls:new Map(),call:false,docs:new Map(),rev:0,reg:'',unsub:null,ready:false,err:'',busy:'',msg:'',to:'',k:'road',st:[],end:'',ask:{},tries:{},tick:''};
 /* the region's network of ventures (17 December 2026, docs/region-ventures.md), the game's own: a city linked to its
    capital gains abroad mood for each foreign capital its nation reaches through open ventures, up to abroad; deals with a

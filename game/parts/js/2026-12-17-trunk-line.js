@@ -229,7 +229,7 @@ dmStampN=(f=>function(n,lm,t){
   return f.call(this,n,'lm-avion',t).replace('dm-pm lm-avion','dm-pm lm-trunk').replace('PAR AVION<small>BY AIR MAIL</small>','BY TRUNK LINE<small>PAR CHEMIN DE FER</small>');})(dmStampN);
 
 /* ── the venture board ── */
-const JVC_DIR={n:'the north',e:'the east',s:'the south',w:'the west'},JVC_KIND={road:'a border road',rail:'a border railway',bridge:'a toll bridge',tunnel:'a sea tunnel',lroad:'a regional road',lrail:'a regional railway'};
+const JVC_DIR={n:'the north',e:'the east',s:'the south',w:'the west'},JVC_KIND={road:'a border road',rail:'a border railway',bridge:'a toll bridge',tunnel:'a sea tunnel',lroad:'a regional road',lrail:'a regional railway',air:'a joint air route',lair:'a shared airline'},jvcAir=k=>k==='air'||k==='lair';
 function jvcNorm(id,d){
   const R=JV_RULES.call;if(!d||typeof d.a!=='string'||d.a!==id||typeof d.reg!=='string'||!R.kinds.includes(d.k)||!Number.isInteger(d.c))return null;
   const ans=(Array.isArray(d.ans)?d.ans:[]).filter(x=>x&&typeof x.u==='string'&&x.u).slice(0,R.answers).map(x=>({u:x.u,nm:String(x.nm||'A nation').slice(0,80),t:Number(x.t)||0}));
@@ -266,6 +266,9 @@ function jvcWhyNot(C,T,now){
   if(C.ans.length>=JV_RULES.call.answers&&!C.ans.some(a=>a.u===me))return 'It has all the answers it can take.';
   const i=T.byId[me],j=T.byId[C.a];if(i===undefined||j===undefined)return 'Not on the map.';
   if(C.dir&&!jvcThatWay(C.c,T.list[i].cap,C.dir))return `You do not lie to ${JVC_DIR[C.dir]} of ${C.cn}.`;
+  /* a shared airline: a finished Airport of this nation, within reach of the one the call starts from (29 Dec 2026) */
+  if(C.k==='lair'){const P=airPorts(T,now),H=P.at.get(C.c),mine=P.of.get(i)||[];
+    if(!mine.length)return 'A shared airline needs a finished Airport of yours.';return !H||mine.some(B=>hexDist(H.c,B.c)<=airReach(H,B))?'':`None of your Airports is within reach of ${C.cn}.`;}
   if(C.k[0]==='l')return '';
   const key=C.id+':'+C.t+':'+JV.rev+':'+Math.floor(now/60000),hit=JVC_WHY.get(key);if(hit!==undefined)return hit;
   let why='';try{const site=jvSite(T,C.k,i,j);if(site&&site.why)why=site.why;}catch(e){why='';}
@@ -297,13 +300,13 @@ function jvcBoardHTML(T,now,busy){
   let form='';
   if(can&&!OBS){
     if(!F.on)form=`<p>${btn('jvc-form','','Ask the region for partners','ghost')} <span class="hint">Post a call on the board: free, open for ${JV_RULES.call.days} days, and announced in the region chat.</span></p>`;
-    else{const cities=cityList(S.nation),nats=T.list.filter(x=>x.id!==me&&!x.hid).sort((a,b)=>String(a.n.name).localeCompare(String(b.n.name)));
+    else{const air=jvcAir(F.k),all=cityList(S.nation),cities=air?all.filter(o=>airBld(o,now)):all,nats=T.list.filter(x=>x.id!==me&&!x.hid).sort((a,b)=>String(a.n.name).localeCompare(String(b.n.name)));
       const k=JV_RULES.call.kinds.includes(F.k)?F.k:'rail',c=cities.some(o=>o.c===+F.c)?+F.c:(cities[0]||{}).c,to=F.to||'';
       form=`<div class="dpt-form jvc-form"><label class="field"><span class="cz-flab">What to build</span><select class="input" id="jvc-k" data-jvc="k">${JV_RULES.call.kinds.map(q=>`<option value="${q}"${q===k?' selected':''}>${esc(cap1(JVC_KIND[q]))}</option>`).join('')}</select></label>
         <label class="field"><span class="cz-flab">From</span><select class="input" id="jvc-c" data-jvc="c">${cities.map(o=>`<option value="${o.c}"${o.c===c?' selected':''}>${esc(cityLabel(S.nation,o))}</option>`).join('')}</select></label>
-        <label class="field"><span class="cz-flab">Toward</span><select class="input" id="jvc-to" data-jvc="to"><option value="">Anyone</option><optgroup label="A direction">${Object.entries(JVC_DIR).map(([d,w])=>`<option value="d:${d}"${to==='d:'+d?' selected':''}>Anyone to ${w}</option>`).join('')}</optgroup>${nats.length?`<optgroup label="One nation">${nats.map(x=>`<option value="${esc(x.id)}"${to===x.id?' selected':''}>${esc(x.n.name)}${x.npc?' (computer)':''}</option>`).join('')}</optgroup>`:''}</select></label>
+        ${air&&!cities.length?'<p class="hint">You have no finished Airport to start from yet.</p>':''}<label class="field"><span class="cz-flab">Toward</span><select class="input" id="jvc-to" data-jvc="to"><option value="">Anyone</option><optgroup label="A direction">${Object.entries(JVC_DIR).map(([d,w])=>`<option value="d:${d}"${to==='d:'+d?' selected':''}>Anyone to ${w}</option>`).join('')}</optgroup>${nats.length?`<optgroup label="One nation">${nats.map(x=>`<option value="${esc(x.id)}"${to===x.id?' selected':''}>${esc(x.n.name)}${x.npc?' (computer)':''}</option>`).join('')}</optgroup>`:''}</select></label>
         <label class="field"><span class="cz-flab">A note <span class="hint">(up to ${JV_RULES.call.note} characters)</span></span><input class="input" id="jvc-x" data-jvc="x" maxlength="${JV_RULES.call.note}" value="${esc(F.x||'')}" placeholder="Steel ready, partners wanted for the coast line"></label>
-        <div class="row">${btn('jvc-post','','Post the call')}${btn('jvc-form-no','','Cancel','ghost')}<span class="hint">One call at a time. Answers bind no one: you choose whom to propose to.</span></div></div>`;}}
+        <div class="row">${btn('jvc-post','','Post the call','',!cities.length)}${btn('jvc-form-no','','Cancel','ghost')}<span class="hint">One call at a time. Answers bind no one: you choose whom to propose to.</span></div></div>`;}}
   if(!others&&!own&&!form)return '';
   return `${own}<section class="section jvc-board"><h2 class="h2">The venture board</h2>${others?`<ul class="dpt-l">${others}</ul>`:'<p class="muted">No other nation of the region is calling for partners just now.</p>'}${form}</section>`;
 }
@@ -335,7 +338,10 @@ NOTIF_SOURCES.push((n,now)=>{if(!S.nation||n!==S.nation||!JV.calls||!JV.calls.si
 /* proposing from one's own call: the form filled in for that partner; the proposal carries cl, so the call closes when
    the venture is agreed */
 function jvcPropose(uid){
-  const C=JV.calls.get(myId());if(!C||!jvcOpen(C,Date.now()))return;JV.call=true;JV.msg='';
+  const C=JV.calls.get(myId());if(!C||!jvcOpen(C,Date.now()))return;
+  /* an air route or a shared airline is proposed on the Air routes page, where the Airports are chosen */
+  if(jvcAir(C.k)){airFromCall(C,uid);return;}
+  JV.call=true;JV.msg='';
   if(C.k[0]==='l'){JV.k=C.k;JV.st=[uid,''];}else{JV.k=C.k;JV.to=uid;try{if(jvKindFor(territory(),uid)==='tunnel')JV.k='tunnel';}catch(e){}}
   AL.tab='ventures';render();setTimeout(()=>{const el=document.querySelector('.dpt-new');if(el&&el.scrollIntoView)el.scrollIntoView({block:'start'});},0);
 }
@@ -353,7 +359,7 @@ document.addEventListener('click',e=>{
   if(a==='jvc-see')return jvcSee(id);
   if(a==='jvc-form'){JV.cf=Object.assign({},JV.cf,{on:true});render();return;}
   if(a==='jvc-form-no'){JV.cf={};render();return;}
-  if(a==='jvc-post'){const F=JV.cf||{},cities=cityList(S.nation),c=cities.some(o=>o.c===+F.c)?+F.c:(cities[0]||{}).c,to=String(F.to||'');
+  if(a==='jvc-post'){const F=JV.cf||{},cities=cityList(S.nation).filter(o=>!jvcAir(F.k)||airBld(o,Date.now())),c=cities.some(o=>o.c===+F.c)?+F.c:(cities[0]||{}).c,to=String(F.to||'');
     if(!Number.isInteger(c)){JV.msg='Choose the city the venture starts from.';render();return;}
     return jvAct('jvCall',{k:JV_RULES.call.kinds.includes(F.k)?F.k:'rail',c,to:to.startsWith('d:')?'':to,dir:to.startsWith('d:')?to.slice(2):'',x:String(F.x||'').trim().slice(0,JV_RULES.call.note)},
       r=>{if(r&&r.ok){JV.cf={};toast('Your call is on the board, and announced in the region chat.');}});}
@@ -374,7 +380,7 @@ HELP_EXT.push({k:'jv-trunk',t:'The trunk line and the venture board',body:()=>`<
   <ul><li><b>While it runs from end to end:</b> every station city on it works ${Math.round(JV_TRUNK.city*100)}% more, inside the +${Math.round(JV_NET.cityMax*100)}% a city may gain from joint ventures, and every deal within the region flows ${Math.round(JV_TRUNK.flow*100)}% more.</li>
   <li><b>The region page</b> shows each stretch, open, being built, offered or planned, and where a nation still needs its own railway across. The map draws it in gold.</li>
   <li><b>Its builders</b> are named on its plaque, and earn the honour The Iron Road and the Trunk Line postmark.</li></ul>
-  <p><b>The venture board.</b> On the Ventures tab, ask the region for partners: what you would build, from which city, toward anyone, a direction or one nation, with a short note. It is free, open for ${JV_RULES.call.days} days, and announced in the region chat. Other nations count themselves in; you choose whom to propose to, and the call closes once that venture is agreed.</p>`});
+  <p><b>The venture board.</b> On the Ventures tab, ask the region for partners: what you would build, from which city, toward anyone, a direction or one nation, with a short note. It is free, open for ${JV_RULES.call.days} days, and announced in the region chat. Other nations count themselves in; you choose whom to propose to, and the call closes once that venture is agreed. A call for a joint air route or a shared airline starts from a city with a finished Airport.</p>`});
 
 jvProbe=(f=>function(){return Object.assign(f.apply(this,arguments),{JV_TRUNK,tlDef,tlForget,tlNow,tlChain,tlLegs,tlRailNet,tlCorridor,tlStretches,tlCardHTML,tlDraftWhy,tlFxText,tlIdea,tlDraftEnds,tlFieldsHTML,
   tlReload:()=>{asmIdentLoad(true);tlForget();},jvTrunkFlow,jvTrunkCities,jvFlow,jvcNorm,jvcOpen,jvcShown,jvcWhyNot,jvcBoardHTML,jvcRegionHTML,jvcChatLine,jvcThatWay,jvcPropose});})(jvProbe);

@@ -20,10 +20,13 @@
    the land at its two ends has to stay theirs (jvWhole). */
 const JV_K={road:['Border road','Road'],rail:['Border railway','Railway'],bridge:['Toll bridge','Toll bridge'],tunnel:['Sea tunnel','Sea tunnel'],air:['Joint air route','Air Route']};
 /* each kind's three levels, and a regional line's kind and name (17 Dec 2026) */
-const JV_LV_K={road:['Border road','Paved highway','Grand trunk road'],rail:['Border railway','Double track','Express line'],bridge:['Toll bridge','Stone bridge','Grand bridge'],tunnel:['Sea tunnel','Twin bore','Great tunnel'],air:['Joint air route','Air shuttle','Air bridge']},JV_LINE_K={road:['Regional road','Way'],rail:['Regional railway','Line']};
+const JV_LV_K={road:['Border road','Paved highway','Grand trunk road'],rail:['Border railway','Double track','Express line'],bridge:['Toll bridge','Stone bridge','Grand bridge'],tunnel:['Sea tunnel','Twin bore','Great tunnel'],air:['Joint air route','Air shuttle','Air bridge']},JV_LINE_K={road:['Regional road','Way'],rail:['Regional railway','Line'],air:['Shared airline','Airline']};
+/* a shared airline (29 Dec 2026, docs/air-routes.md) is kept as a regional line is: its members (m) and an Airport of each
+   (c), but m[0] is the hub every other station flies to, it has no land between, and it has a name (nm) */
+function jvLineWord(V){return V.k==='air'?'airline':'line';}
 const JV_ID=/^[a-z0-9]{6,16}$/,JV_DOC=/^[\w-]{1,128}_[a-z0-9]{6,16}$/,JV_GRACE=10*60e3;
 /* the server's refusals that are final: the half paid comes back */
-const JV_BACK=new Set(['registration_required','moderated','banned','jv_old','jv_bad','jv_target','jv_war','jv_max','jv_max_them','jv_exists','jv_npc','jv_gone','jv_air']);
+const JV_BACK=new Set(['registration_required','moderated','banned','jv_old','jv_bad','jv_target','jv_war','jv_max','jv_max_them','jv_exists','jv_npc','jv_gone','jv_air','jv_name']);
 /* what a kind gives, at a level (lv, 1 when absent) and, for a regional line, with its number of stations (stops) */
 function jvGives(k,lv,stops){const F=JV_RULES.fx[k]||{},L=[],x=(JV_RULES.lv&&JV_RULES.lv.fx[lv||1])||1,pc=v=>String(Math.round(v*x*1000)/10),q=v=>String(Math.round(v*x*10)/10);
   if(F.toll){const t=list(Object.entries(F.toll).map(([r,v])=>`+${q(v)} ${resName(r)}`));L.push(F.city||F.flow?`${t} a day for each side in tolls`:`${t} a day for each side, from the tolls`);}
@@ -51,7 +54,7 @@ function jvNorm(id,d){
   const tm=o=>{const r={};if(o&&typeof o==='object')for(const [u,v] of Object.entries(o))if(typeof v==='number'&&isFinite(v))r[u]=v;return r;};
   const U=d.up&&typeof d.up==='object'&&[2,3].includes(d.up.lv)&&typeof d.up.id==='string'?{id:s(d.up.id),lv:d.up.lv,by:s(d.up.by),t:n(d.up.t),x:n(d.up.x),ok:ids(d.up.ok),st:['offered','active','declined'].includes(d.up.st)?d.up.st:'declined',at:n(d.up.at),d:n(d.up.d),dby:s(d.up.dby)}:null;
   return {id,k,p,a:s(d.a),b:s(d.b),ca:old?frontCell(d.ca):d.ca,cb:old?frontCell(d.cb):d.cb,path,st:['offered','active','ending','declined'].includes(d.st)?d.st:'',t:n(d.t),x:n(d.x),at:n(d.at),d:n(d.d),end:n(d.end),by:s(d.by),f,npc:!!d.npc,
-    ...(line?{m,c:old?st.map(frontCell):st}:{}),...(Array.isArray(d.ok)?{ok:ids(d.ok)}:{}),...(Array.isArray(d.w)?{w:ids(d.w).slice(0,2),wg:ids(d.wg),wo:tm(d.wo)}:{}),out:tm(d.out),
+    ...(line?{m,c:old?st.map(frontCell):st}:{}),...(line&&k==='air'&&typeof d.nm==='string'&&d.nm?{nm:d.nm.slice(0,JV_RULES.line.nm[1])}:{}),...(Array.isArray(d.ok)?{ok:ids(d.ok)}:{}),...(Array.isArray(d.w)?{w:ids(d.w).slice(0,2),wg:ids(d.wg),wo:tm(d.wo)}:{}),out:tm(d.out),
     lv:[2,3].includes(d.lv)?d.lv:1,lvd:n(d.lvd),up:U,rd:n(d.rd)};
 }
 function jvLive(V,now){return !!V&&(V.st==='active'||(V.st==='ending'&&now<V.end));}
@@ -64,7 +67,10 @@ function jvVoid(V){for(const id of Object.keys(V.f||{})){const f=V.f[id],d=f?doc
 function jvIsLine(V){return Array.isArray(V&&V.m)&&V.m.length>=2;}
 function jvMembers(V){return jvIsLine(V)?V.m:[V.a,V.b];}
 function jvStops(V){return Array.isArray(V&&V.c)&&V.c.length>=2?V.c:[V.ca,V.cb];}
-function jvNowLine(V,now){const m=jvMembers(V).slice(),c=jvStops(V).slice(),out=V.out||{},gone=id=>out[id]>0&&now>=out[id];for(let mv=true;mv&&m.length>2;){mv=false;if(gone(m[0])){m.shift();c.shift();mv=true;}else if(m.length>2&&gone(m[m.length-1])){m.pop();c.pop();mv=true;}}const P=V.path||[],i=P.indexOf(c[0]),j=P.lastIndexOf(c[c.length-1]);return {m,c,path:i>=0&&j>=i?P.slice(i,j+1):P.slice()};}
+function jvNowLine(V,now){const m=jvMembers(V).slice(),c=jvStops(V).slice(),out=V.out||{},gone=id=>out[id]>0&&now>=out[id];
+  /* a shared airline: any station but the hub may have left */
+  if(V.k==='air'){for(let i=m.length-1;i>0&&m.length>2;i--)if(gone(m[i])){m.splice(i,1);c.splice(i,1);}return {m,c,path:c.slice()};}
+  for(let mv=true;mv&&m.length>2;){mv=false;if(gone(m[0])){m.shift();c.shift();mv=true;}else if(m.length>2&&gone(m[m.length-1])){m.pop();c.pop();mv=true;}}const P=V.path||[],i=P.indexOf(c[0]),j=P.lastIndexOf(c[c.length-1]);return {m,c,path:i>=0&&j>=i?P.slice(i,j+1):P.slice()};}
 function jvLevel(V,now){const u=V&&V.up;return u&&u.st==='active'&&u.at>0&&now>=u.d?u.lv:Math.max(1,(V&&V.lv)||1);}
 function jvLevelSince(V,now){const u=V&&V.up;return u&&u.st==='active'&&u.at>0&&now>=u.d?u.d:(V&&(V.lvd||V.d))||0;}
 function jvUpWaiting(V,now){return !!(V&&V.up&&V.up.st==='offered'&&now<V.up.x);}
@@ -83,7 +89,7 @@ function jvList(id){const out=[],now=Date.now();for(const V of JV.docs.values())
 function jvOther(V,me){return V.p[0]===me?V.p[1]:V.p[0];}
 /* what counts against the limit; joint air routes have one of their own (28 Dec 2026: JV_RULES.airMax) */
 function jvHeld(id,now,k){return jvList(id).filter(V=>(V.k==='air')===(k==='air')&&(jvLive(V,now)||jvWaiting(V,now))).length;}
-function jvFullWhy(id,k,now,own){const air=k==='air',max=air?JV_RULES.airMax:JV_RULES.max;return jvHeld(id,now,k)-(own||0)>=max?`You already take part in ${max} joint ${air?'air routes':'ventures'}, the most a nation may.`:'';}
+function jvFullWhy(id,k,now,own){const air=k==='air',max=air?JV_RULES.airMax:JV_RULES.max;return jvHeld(id,now,k)-(own||0)>=max?`You already take part in ${max} joint ${air?'air routes and shared airlines':'ventures'}, the most a nation may.`:'';}
 function jvAdj(a,b){for(let d=0;d<6;d++)if(MAP.nbr[a*6+d]===b)return true;return false;}
 /* the route still runs between the two: every hex one of theirs, each next to the last, from a's end to b's, and for a
    road or railway a city of each at its ends (all: the cities as cityState is working them out, when it asks; false:
@@ -94,7 +100,7 @@ function jvWhole(V,T,all,now){
   now=now||Date.now();const L=jvNowLine(V,now),ix=L.m.map(id=>T.byId[id]);if(ix.some(i=>i===undefined))return false;
   const P=L.path;if(P.length<2||L.c.some((c,s)=>T.owner[c]!==ix[s]))return false;
   /* an air route needs no land between: an Airport at each end, one of them within reach of the other (28 Dec 2026) */
-  if(V.k==='air')return airPairOk(T,L.c[0],ix[0],L.c[1],ix[1],now);
+  if(V.k==='air')return L.c.every((c,s)=>!s||airPairOk(T,L.c[0],ix[0],c,ix[s],now));
   /* a sea tunnel runs under the water: only the land at its two ends has to be theirs */
   const under=V.k==='tunnel',ok=new Set(ix);for(const id of jvWays(V,now)){const j=T.byId[id];if(j!==undefined)ok.add(j);}
   for(let i=0;i<P.length;i++){if(i&&!jvAdj(P[i-1],P[i]))return false;if(under&&i&&i<P.length-1)continue;if(!ok.has(T.owner[P[i]]))return false;}
@@ -204,6 +210,7 @@ mpNetworkBonuses=(f=>function(T,all,agg,now){f.apply(this,arguments);try{jvCityF
    tunnel joins */
 function jvName(V,now){
   now=now||Date.now();const lv=jvLevel(V,now),LV=lv>1?JV_LV_K[V.k][lv-1].toLowerCase():'';
+  if(jvIsLine(V)&&V.nm)return V.nm;
   if(jvIsLine(V)){let all=[];try{all=cityState(territory()).all;}catch(e){}const L=jvNowLine(V,now),nm=c=>{const o=all.find(x=>x.c===c);return o?o.nm:cap1(terrName(c)||'station');};
     return `the ${nm(L.c[0])}–${nm(L.c[L.c.length-1])} ${JV_LINE_K[V.k][1]}`;}
   if(V.k==='tunnel'){let all=[];try{all=cityState(territory()).all;}catch(e){}
@@ -323,7 +330,7 @@ function jvTunnelSite(T,i,j){
    railway to one across another nation's land; a regional line's kind without its l */
 function jvKindFor(T,to){
   if(JV.k==='air')return 'air';
-  if(JV.k==='lroad'||JV.k==='lrail')return JV.k.slice(1);
+  if(JV.k==='lroad'||JV.k==='lrail'||JV.k==='lair')return JV.k.slice(1);
   if(to&&!jvNeighbours(T).some(x=>x.id===to)){const land=jvAcross(T).has(to),sea=(()=>{const i=T.byId[myId()],j=T.byId[to];return i!==undefined&&j!==undefined&&jvSeaReach(T,i).has(j);})();
     if(!land)return 'tunnel';if(!sea||JV.k==='road'||JV.k==='rail')return JV.k==='rail'?'rail':'road';return 'tunnel';}
   return JV_RULES.kinds.includes(JV.k)?JV.k:'road';}
@@ -380,7 +387,7 @@ NORM_HOOKS.push((n,d)=>{
   const ok=e=>e&&JV_RULES.kinds.includes(e.k)&&tm(e.t)&&(e.w==='a'?typeof e.id==='string'&&JV_ID.test(e.id)&&uid(e.to)&&cell(e.ca)&&cell(e.cb)&&Array.isArray(e.path)&&e.path.length>=2&&e.path.length<=(line(e)?e.m.length-1:1)*JV_RULES.path+1&&e.path.every(cell)&&(e.m===undefined||line(e))&&crs(e)
     :e.w==='b'?typeof e.v==='string'&&JV_DOC.test(e.v):e.w==='u'&&typeof e.v==='string'&&JV_DOC.test(e.v)&&typeof e.id==='string'&&JV_ID.test(e.id)&&[2,3].includes(e.lv));
   const fl=e=>({...(e.f===1?{f:1}:{}),...(e.pl===1?{pl:1}:{}),...(e.ln===1?{ln:1}:{}),...(e.o===1?{o:1}:{}),...(e.cl===1?{cl:1}:{}),...(e.fd===1?{fd:1}:{})});
-  if(d&&Array.isArray(d.jvp)){const a=d.jvp.filter(ok).slice(-12).map(e=>e.w==='a'?{id:e.id,w:'a',k:e.k,to:e.to,ca:e.ca,cb:e.cb,path:e.path.slice(),t:e.t,...(line(e)?{m:e.m.slice(),c:e.c.slice()}:{}),...(e.cr&&e.cr.length?{cr:e.cr.slice()}:{}),...fl(e)}
+  if(d&&Array.isArray(d.jvp)){const a=d.jvp.filter(ok).slice(-12).map(e=>e.w==='a'?{id:e.id,w:'a',k:e.k,to:e.to,ca:e.ca,cb:e.cb,path:e.path.slice(),t:e.t,...(line(e)?{m:e.m.slice(),c:e.c.slice(),...(e.k==='air'&&typeof e.nm==='string'?{nm:e.nm.slice(0,LN.nm[1])}:{})}:{}),...(e.cr&&e.cr.length?{cr:e.cr.slice()}:{}),...fl(e)}
       :e.w==='u'?{v:e.v,w:'u',id:e.id,k:e.k,lv:e.lv,t:e.t,...fl(e)}:{v:e.v,w:'b',k:e.k,t:e.t,...fl(e)});
     if(a.length)n.jvp=a;else delete n.jvp;}else delete n.jvp;
 });
@@ -438,12 +445,13 @@ function jvToast(e,r){
 async function jvPropose(){
   const n=S.nation;if(!n||JV.busy||JV.tick)return;
   /* a regional line (17 Dec 2026): its stations in order, this nation first */
-  const line=JV.k==='lroad'||JV.k==='lrail',ids=line?[myId(),...(JV.st||[]).filter(Boolean)]:null;
-  const T=territory(),now=Date.now(),to=line?ids[1]:JV.to,k=jvKindFor(T,to),i=T.byId[myId()],j=T.byId[to];
-  const site=line?jvLineSite(T,k,ids):i!==undefined&&j!==undefined?jvSite(T,k,i,j):{why:'Choose a neighbour.'},why=line?jvLineWhyNot(ids,k,T,now,site):jvWhyNot(to,k,T,now,site);
+  const T=territory(),now=Date.now(),fleet=JV.k==='lair'?airLineSite(T,(JV.al||{}).hub,(JV.al||{}).st||[]):null;
+  const line=JV.k==='lroad'||JV.k==='lrail'||!!fleet,ids=fleet?fleet.m||[myId()]:line?[myId(),...(JV.st||[]).filter(Boolean)]:null;
+  const to=line?ids[1]:JV.to,k=jvKindFor(T,to),i=T.byId[myId()],j=T.byId[to];
+  const site=fleet||(line?jvLineSite(T,k,ids):i!==undefined&&j!==undefined?jvSite(T,k,i,j):{why:'Choose a neighbour.'}),why=line?jvLineWhyNot(ids,k,T,now,site):jvWhyNot(to,k,T,now,site);
   if(why){JV.msg=why;render();return;}
   const id=(Date.now().toString(36)+Math.random().toString(36).slice(2,8)).slice(-12),x=T.list[j],cr=Object.assign(site.cr&&site.cr.length?{cr:site.cr}:{},JV.call?{cl:1}:{});
-  const m=clone(n);m._jv=line?{id,w:'a',k,to,ca:site.c[0],cb:site.c[site.c.length-1],path:site.path,m:ids,c:site.c,...cr,ln:1,...(ids.slice(1).some(y=>!(findNation(y)||{}).npc)?{pl:1}:{})}
+  const m=clone(n);m._jv=line?{id,w:'a',k,to,ca:site.c[0],cb:site.c[site.c.length-1],path:site.path,m:ids,c:site.c,...cr,...(fleet?{nm:String(JV.al.nm||'').trim().slice(0,JV_RULES.line.nm[1])}:{}),ln:1,...(ids.slice(1).some(y=>!(findNation(y)||{}).npc)?{pl:1}:{})}
     :{id,w:'a',k,to,ca:site.ca,cb:site.cb,path:site.path,...cr,...(x.npc?{}:{pl:1})};commit(m);JV.call=false;
   const e=jvEntries(S.nation).find(q=>q.w==='a'&&q.id===id);if(!e){JV.msg='Your half could not be taken from your stockpile.';render();return;}
   JV.busy='jvOffer';JV.msg='';render();
@@ -548,7 +556,7 @@ function jvStatusLine(V,T,now){
   const st=jvState(V,T,now),wide=jvIsLine(V)||(V.w&&V.w.length);
   if(st==='building'){const d=Math.max(V.d,V.rd||0);return `${now<(V.rd||0)?'Being built round':'Being built'}: ready ${fmtTime(d)}${new Date(d).toDateString()!==new Date(now).toDateString()?' on '+fmtDate(d):''}.`;}
   if(st==='paused')return wide?'Closed while two of its nations are at war. It opens again at peace.':'Closed while the two nations are at war. It opens again at peace.';
-  if(st==='cut'&&V.k==='air')return 'Grounded: the Airport at one end is gone, or the two no longer reach each other.';
+  if(st==='cut'&&V.k==='air')return jvIsLine(V)?'Grounded: a station’s Airport is gone, or out of reach of the hub.':'Grounded: the Airport at one end is gone, or the two no longer reach each other.';
   if(st==='cut')return V.k==='bridge'?'Cut: a bank of the bridge has changed hands.':V.k==='tunnel'?'Cut: the land at one end of the tunnel has changed hands.':jvIsLine(V)?'Cut: a hex on its route, or a station city, has changed hands, or a right of way was withdrawn.':V.w&&V.w.length?'Cut: a hex on its route, or a city at one end, has changed hands, or a right of way was withdrawn.':'Cut: a hex on its route, or a city at one end, has changed hands.';
   if(st==='open'){const g=jvGivesV(V,now);return V.st==='ending'?`Open until ${fmtDate(V.end)}: ${g}.`:`Open: ${g}.`;}
   return '';
@@ -567,7 +575,7 @@ function jvTab(now){
   const kind=V=>`<b>${esc(cap1(jvName(V,now)))}</b> <span class="chip">${esc(jvKindName(V,now))}</span>`;
   const st=stockNow(S.nation,now),btn=(act,id,t,cls,dis)=>`<button type="button" class="btn ${cls||''} sm" data-act="${act}" data-id="${esc(id)}"${busy}${dis?' disabled':''}>${t}</button>`;
   const offers=inc.length||out.length||pend.length||asks.length||paidW.length||upIn.length||upOut.length?`<section class="section"><h2 class="h2">Offers</h2><ul class="dpt-l">${inc.map(V=>{const miss=lacking(JV_RULES.cost[V.k],st);
-      return row(V.a,kind(V),btn('jv-yes',V.id,'Accept and pay my half','',miss.length)+btn('jv-no',V.id,'Decline','ghost'),
+      return row(V.a,kind(V),btn('jv-yes',V.id,`Accept and pay my ${V.k==='air'&&jvIsLine(V)?'part':'half'}`,'',miss.length)+btn('jv-no',V.id,'Decline','ghost'),
         `${jvIsLine(V)||(V.w&&V.w.length)?esc(jvWideLine(V,now))+' ':'They have paid their half. '}Yours: <span class="jv-cost">${jvCostHTML(V.k)}</span>${miss.length?` <span class="jv-miss">You need ${esc(list(miss))} more.</span>`:''} Gives ${jvIsLine(V)?'every member':'both'}: ${esc(jvGivesV(V,now))}. Answer by ${esc(fmtDate(V.x))}.`);}).join('')}
     ${asks.map(V=>row(V.a,`<b>${esc(jvAskTitle(V,now))}</b> <span class="chip">Right of way</span>`,btn('jv-way-yes',V.id,'Grant right of way')+btn('jv-way-no',V.id,'Refuse','ghost'),esc(jvAskLine(V,T,now)))).join('')}
     ${upIn.map(V=>{const nx=V.up.lv,miss=lacking(jvCostAt(V.k,nx),st);return row(V.up.by,`<b>${esc(cap1(jvName(V,now)))}</b>: ${esc(nameOf(V.up.by))} proposes ${esc(jvLvName(V,nx))}`,btn('jv-up-pay',V.id,'Pay my part','',miss.length)+btn('jv-up-no',V.id,'Decline','ghost'),
@@ -578,16 +586,16 @@ function jvTab(now){
     ${pend.map(e=>row(e.to,`<b>${esc(Array.isArray(e.m)?JV_LINE_K[e.k][0]:JV_K[e.k][0])}</b>`,'','On its way: it is proposed as soon as your nation is saved.')).join('')}</ul></section>`:'';
   const mine=`<section class="section"><h2 class="h2">Your joint ventures</h2>${live.length||ways.length?`<ul class="dpt-l">${live.map(V=>{const o=jvIsLine(V)?(jvNowLine(V,now).m.find(x=>x!==me)||me):jvOther(V,me),s=jvState(V,T,now),c=JV_ST[V.st==='ending'&&s==='open'?'ending':s]||['',''];
       const role=jvRole(V,me,now),others=jvNowLine(V,now).m.filter(x=>x!==me);
-      if(JV.end===V.id)return `<li class="dpt-i dpt-brk"><p><b>${role==='leave'?`Leave ${esc(jvName(V,now))}?`:`End ${esc(jvName(V,now))} with ${esc(list(others.map(nameOf)))}?`}</b> ${role==='leave'?`Your station closes in ${JV_RULES.notice/DAY} days and the line goes on without you.`:`It stays open for ${JV_RULES.notice/DAY} more days, then closes for good.`} Neither half comes back, and you lose ${JV_RULES.leaveGw} goodwill with ${esc(list(others.map(nameOf)))}.</p><button type="button" class="btn danger sm" data-act="jv-end" data-id="${esc(V.id)}"${busy}>${role==='leave'?'Leave it':'End it'}</button><button type="button" class="btn ghost sm" data-act="jv-end-no">Keep it</button></li>`;
-      const left=V.out&&V.out[me]>now,ends=role==='leave'?`Leave with ${JV_RULES.notice/DAY} days’ notice…`:jvIsLine(V)?`End the line with ${JV_RULES.notice/DAY} days’ notice…`:`End with ${JV_RULES.notice/DAY} days’ notice…`;
+      if(JV.end===V.id)return `<li class="dpt-i dpt-brk"><p><b>${role==='leave'?`Leave ${esc(jvName(V,now))}?`:`End ${esc(jvName(V,now))} with ${esc(list(others.map(nameOf)))}?`}</b> ${role==='leave'?`Your station closes in ${JV_RULES.notice/DAY} days and the ${jvLineWord(V)} goes on without you.`:`It stays open for ${JV_RULES.notice/DAY} more days, then closes for good.`} Neither half comes back, and you lose ${JV_RULES.leaveGw} goodwill with ${esc(list(others.map(nameOf)))}.</p><button type="button" class="btn danger sm" data-act="jv-end" data-id="${esc(V.id)}"${busy}>${role==='leave'?'Leave it':'End it'}</button><button type="button" class="btn ghost sm" data-act="jv-end-no">Keep it</button></li>`;
+      const left=V.out&&V.out[me]>now,ends=role==='leave'?`Leave with ${JV_RULES.notice/DAY} days’ notice…`:jvIsLine(V)?`End the ${jvLineWord(V)} with ${JV_RULES.notice/DAY} days’ notice…`:`End with ${JV_RULES.notice/DAY} days’ notice…`;
       return row(o,kind(V)+jvPips(V,now)+(c[0]?` <span class="chip ${c[1]}">${esc(c[0])}</span>`:'')+(left?` <span class="chip">Leaving</span>`:''),V.st==='ending'||left?'':`<button type="button" class="btn ghost sm" data-act="jv-end-ask" data-id="${esc(V.id)}">${ends}</button>`,
         esc(jvStatusLine(V,T,now))+(V.st==='ending'?` ${esc(nameOf(V.by))} ended it: it closes on ${esc(fmtDate(V.end))}.`:'')+jvMoreHTML(V,T,now));}).join('')}
     ${ways.map(V=>{const toll=jvWayToll(V,now),going=V.wo&&V.wo[me]>now;
       if(JV.end===V.id+'#way')return `<li class="dpt-i dpt-brk"><p><b>Withdraw the right of way for ${esc(jvName(V,now))}?</b> It closes across your land in ${JV_RULES.notice/DAY} days, and is cut until its builders take it round your land. You lose ${JV_RULES.leaveGw} goodwill with ${esc(list(jvNowLine(V,now).m.map(nameOf)))}.</p><button type="button" class="btn danger sm" data-act="jv-end" data-id="${esc(V.id)}"${busy}>Withdraw it</button><button type="button" class="btn ghost sm" data-act="jv-end-no">Keep it</button></li>`;
       return row(V.a,`<b>${esc(cap1(jvName(V,now)))}</b> <span class="chip st">Right of way</span>${going?' <span class="chip">Ending</span>':''}`,going?'':`<button type="button" class="btn ghost sm" data-act="jv-way-end-ask" data-id="${esc(V.id)}">Withdraw with ${JV_RULES.notice/DAY} days’ notice…</button>`,
         esc(going?`Crosses your land until ${fmtDate(V.wo[me])}.`:jvState(V,T,now)==='open'?`Crosses your land. Earns you ${toll} a day.`:`Crosses your land. Earns you ${toll} a day while it is open.`));}).join('')}</ul>`:'<p class="muted">You have no joint venture yet.</p>'}</section>`;
-  const how=`<section class="section"><h3 class="lbl-h">How joint ventures work</h3><ul class="dpt-how">${JV_RULES.kinds.map(q=>`<li><b>${esc(JV_K[q][0])}.</b> ${esc(cap1(jvGives(q)))}.</li>`).join('')}${JV_RULES.line.kinds.map(q=>`<li><b>${esc(JV_LINE_K[q][0])}.</b> ${JV_RULES.line.min} to ${JV_RULES.line.max} nations, a station in each: ${esc(jvGives(q,1,4))} (with four stations).</li>`).join('')}</ul>
-    <p class="hint">Both nations pay the same half. A player has ${JV_RULES.answer/DAY} days to accept; a computer nation answers at once, by its affinity with you (it needs ${JV_RULES.npcMin}). A venture closes while the two are at war and opens again at peace, and gives nothing while a hex on its route (for a sea tunnel, the land at either end) has changed hands. Either side may end one with ${JV_RULES.notice/DAY} days’ notice, at a cost of ${JV_RULES.leaveGw} goodwill. A nation takes part in at most ${JV_RULES.max}, and in ${JV_RULES.airMax} joint air routes beside them, which start from the Air routes page.</p>
+  const how=`<section class="section"><h3 class="lbl-h">How joint ventures work</h3><ul class="dpt-how">${JV_RULES.kinds.map(q=>`<li><b>${esc(JV_K[q][0])}.</b> ${esc(cap1(jvGives(q)))}.</li>`).join('')}${JV_RULES.line.kinds.map(q=>`<li><b>${esc(JV_LINE_K[q][0])}.</b> ${JV_RULES.line.min} to ${JV_RULES.line.max} nations, ${q==='air'?'an Airport of each, one of them the hub':'a station in each'}: ${esc(jvGives(q,1,4))} (with four stations).</li>`).join('')}</ul>
+    <p class="hint">Both nations pay the same half. A player has ${JV_RULES.answer/DAY} days to accept; a computer nation answers at once, by its affinity with you (it needs ${JV_RULES.npcMin}). A venture closes while the two are at war and opens again at peace, and gives nothing while a hex on its route (for a sea tunnel, the land at either end) has changed hands. Either side may end one with ${JV_RULES.notice/DAY} days’ notice, at a cost of ${JV_RULES.leaveGw} goodwill. A nation takes part in at most ${JV_RULES.max}, and in ${JV_RULES.airMax} joint air routes and shared airlines beside them, which start from the Air routes page.</p>
     <p class="hint">A regional line joins ${JV_RULES.line.min} to ${JV_RULES.line.max} nations; every member pays one half and has ${JV_RULES.answerWide/DAY} days to accept, and it counts as one of each member’s ${JV_RULES.max}. A road or railway may cross up to ${JV_RULES.way} other player nations by right of way, if they agree: they pay nothing and earn a toll a day. After ${JV_RULES.lv.age[2]/DAY} days open, any member may propose the next level (and after ${JV_RULES.lv.age[3]/DAY} more at level II, the last): every member pays ${JV_RULES.lv.cost[2]} times its half (then ${JV_RULES.lv.cost[3]} times) and it gives ${JV_RULES.lv.fx[2]} times as much (then twice). It stays open while it is built.</p></section>`;
   return `${msg}${offers}${mine}${jvFormHTML(T,now,busy)}${how}`;
 }
@@ -597,7 +605,7 @@ function jvIncoming(now){now=now||Date.now();const me=myId();return jvList(me).f
 /* the form: a pair's partner (a neighbour, a nation across the water, or since 17 Dec 2026 one across another nation's
    land) and kind, or a regional line's stations in order, this nation first */
 function jvFormHTML(T,now,busy){
-  if(JV.k==='air')JV.k='road';
+  if(JV.k==='air'||JV.k==='lair')JV.k='road';
   const me=myId(),i=T.byId[me],line=JV.k==='lroad'||JV.k==='lrail',nbs=jvPartners(T),bord=new Set(jvNeighbours(T).map(x=>x.id)),acr=jvAcross(T);
   const to=!line&&nbs.some(x=>x.id===JV.to)?JV.to:'',k=jvKindFor(T,to),sea=id=>{const j=T.byId[id];return i!==undefined&&j!==undefined&&jvSeaReach(T,i).has(j);};
   const off=q=>!!to&&!bord.has(to)&&(q==='bridge'||(q==='tunnel'?!sea(to):!acr.has(to)));
@@ -619,7 +627,7 @@ function jvFormHTML(T,now,busy){
     pick=`<label class="field"><span class="cz-flab">With a neighbour</span><select class="input" id="jv-to"><option value="">Choose a neighbour, by land or across the water…</option>${nbs.map(x=>`<option value="${esc(x.id)}"${x.id===to?' selected':''}>${esc(x.n.name)}${x.npc?' (computer)':''}${bord.has(x.id)?'':acr.has(x.id)?' · across '+esc(acr.get(x.id).n.name):' · across the water'}</option>`).join('')}</select></label>
     ${nbs.length?'':`<p class="hint">No nation at peace with you shares a border with you, or lies within ${i!==undefined?jvTunnelReach(T,i):JV_RULES.tunnel} hexes across the water, yet.</p>`}`;}
   /* a joint air route is proposed on the Air routes page, where its two Airports are chosen */
-  const kinds=[...JV_RULES.kinds.filter(q=>q!=='air'),...JV_RULES.line.kinds.map(q=>'l'+q)],cur=line?JV.k:k;
+  const kinds=[...JV_RULES.kinds.filter(q=>q!=='air'),...JV_RULES.line.kinds.filter(q=>q!=='air').map(q=>'l'+q)],cur=line?JV.k:k;
   return `<section class="section dpt-new"><h2 class="h2">Propose a joint venture</h2><div class="dpt-form">
     <fieldset class="dpt-kinds"><legend class="cz-flab">What to build</legend>${kinds.map(q=>{const ln=q[0]==='l',b=ln?q.slice(1):q,dis=!ln&&!line&&off(q);
       return `<label class="dpt-kind${q===cur?' on':''}"><input type="radio" name="jv-k" value="${q}"${q===cur?' checked':''}${dis?' disabled':''}><b>${esc(ln?JV_LINE_K[b][0]:JV_K[b][0])}</b><span class="hint">${ln?`${cap1(numWord(JV_RULES.line.min))} to ${numWord(JV_RULES.line.max)} nations, a station in each, from one to the next. Each member pays <span class="jv-cost">${jvCostHTML(b)}</span>. Built in ${JV_RULES.hours[b]} hours a leg. Gives every station city +${Math.round(JV_RULES.fx[b].city*100)}% output and ${Math.round(JV_RULES.line.stop*100)}% more for each station beyond two, and deals between any two members flow ${Math.round(JV_RULES.fx[b].flow*100)}% more.${b==='rail'?' Needs a completed Railway Station in every station city.':''}`

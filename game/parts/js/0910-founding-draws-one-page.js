@@ -140,6 +140,7 @@ const VL_SECS=[
   {k:'leg',t:'Recent legislation',d:'The last eight edicts you ruled on',cls:'leg'},
   {k:'cab',t:'Cabinet',d:'Who runs your nation',cls:'cab'},
   {k:'cu',t:'National currency',d:'Your banknote and its exchange rate',cls:'cu'},
+  {k:'air',t:'National airline',d:'Your airline’s logo and aircraft, once you have an Airport'},
   {k:'fp',t:'National fingerprint',d:'Twenty census scores as petals'},
   {k:'ach',t:'Honours',d:'Your achievements'},
   {k:'mu',t:'Museum',d:'Your museum and its pinned artefacts'},

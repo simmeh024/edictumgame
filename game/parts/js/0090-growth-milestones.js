@@ -1144,12 +1144,12 @@ document.addEventListener('click',e=>{
     const api=window.claude&&typeof window.claude.use==='function'?window.claude.use('report'):null;const go2=r=>{if(r&&typeof r.open==='function')r.open({kind:'letter',target:m.from,post:m.from+'~'+myId()+'~'+m.t,reg:REG.id,name:nameOf(m.from),x:m.x});else toast('Reporting needs a connection to the region.');};
     Promise.resolve(api).then(go2).catch(()=>{});}
   else if(a==='dm-city'){const c=+el.dataset.c;if(!Number.isSafeInteger(c))return;centerMain(c,NEAR_Z+1);S.mapSel=null;S.mapCell=c;S.mapTarget=null;go('map');}
-  else if(a==='dm-idea'){const R=k=>RES.includes(k)?k:RES[0];S.trade={...(S.trade||{}),w:id,gr:R(el.dataset.r),ga:+el.dataset.ra||1,rr:R(el.dataset.g),ra:+el.dataset.ga||1,counter:'',touched:true};S.tradeMsg='';TRV.want='floor';go('trade');}
+  else if(a==='dm-idea'){const R=k=>RES.includes(k)?k:RES[0];S.trade={...(S.trade||{}),w:id,gr:R(el.dataset.r),ga:+el.dataset.ra||1,rr:R(el.dataset.g),ra:+el.dataset.ga||1,counter:'',air:'',touched:true};S.tradeMsg='';TRV.want='floor';go('trade');}
   else if(a==='dm-idea-sign'){const R=k=>RES.includes(k)?k:RES[0],g=[R(el.dataset.r),roundAmt(el.dataset.ra)],r=[R(el.dataset.g),roundAmt(el.dataset.ga)];
     const v=NPC_SET.has(id)?npcVerdict(id,g,r):{ok:false,why:'Only a computer nation’s terms can be signed from a letter.'};
     if(!v.ok){toast(v.why);render();return;}
     if(dealSlots()>=maxDeals()){toast(`You already have ${maxDeals()} deals and offers. End one before signing another.`);return;}
-    S.trade={...(S.trade||{}),w:id,gr:g[0],ga:g[1],rr:r[0],ra:r[1],counter:'',touched:true};proposeDeal();}
+    S.trade={...(S.trade||{}),w:id,gr:g[0],ga:g[1],rr:r[0],ra:r[1],counter:'',air:'',touched:true};proposeDeal();}
   else if(a==='dm-gpick'){S.dmGroupPick=true;S.dmGSel=[];S.dmGName='';render();}
   else if(a==='dm-gcancel'){S.dmGroupPick=false;render();}
   else if(a==='dm-xn-pick'){const id=el.dataset.id;if(!(S.isOwner||typeof mtrMay==='function'&&mtrMay())||!XN.has(id)&&!findNation(id))return;dmSetPeer(id);render();return;}

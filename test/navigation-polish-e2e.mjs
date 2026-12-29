@@ -77,7 +77,7 @@ check('viewing a requirement does not apply the locked design',JSON.stringify((a
 await search(A,'<img onerror=bad>');check('search treats unknown input as text',await A.locator('.qj-none').count()===1&&await A.locator('.qj-none img').count()===0);await A.keyboard.press('Escape');
 /* Customise around the Studios (19 Nov 2026): the Studio cards, Map, Match my flag, the Studios' search, the switcher, drafts, pencils */
 await move(A,'customise');
-check('Customise opens with a card for each Studio, each showing the design as it is',await A.locator('#cz-studios .cz-stc').count()===7&&await A.locator('#cz-studios .cz-stc-flag svg').count()>0);
+check('Customise opens with a card for each Studio, each showing the design as it is',await A.locator('#cz-studios .cz-stc').count()===8&&await A.locator('#cz-studios .cz-stc-flag svg').count()>0);
 /* the Anthem Studio's card (5 Dec 2026, anthem-page.mjs) is locked until its edict, and the other Studios' bars do not offer it yet */
 check('the Anthem Studio waits, locked, for its edict',await A.locator('#cz-studios .cz-stc-anthem.lk').count()===1);
 check('Finery is gone and Map is a section of its own',!(await A.$('#cz-sec-z'))&&!!(await A.$('#cz-go-g')));

@@ -13,7 +13,7 @@ function jvGivesV(V,now){now=now||Date.now();return jvGives(V.k,jvLevel(V,now),j
 function jvTollText(k,lv){const W=JV_RULES.wayToll[k]||{},x=JV_RULES.lv.fx[lv||1]||1;return list(Object.entries(W).map(([r,v])=>`${Math.round(v*x*10)/10} ${resName(r)}`));}
 function jvWayToll(V,now){return jvTollText(V.k,jvLevel(V,now));}
 /* the next level's name: a pair's ("the express line"), or a line's level */
-function jvLvName(V,lv){return jvIsLine(V)?`level ${['','I','II','III'][lv]} of the line`:'the '+JV_LV_K[V.k][lv-1].toLowerCase();}
+function jvLvName(V,lv){return jvIsLine(V)?`level ${['','I','II','III'][lv]} of the ${jvLineWord(V)}`:'the '+JV_LV_K[V.k][lv-1].toLowerCase();}
 
 /* the right of way this nation is asked for, and the ones it grants (a notice to withdraw running counts until it ends) */
 function jvWayAsks(now){const me=myId(),out=[];for(const V of JV.docs.values())if((V.w||[]).includes(me)&&!(V.wg||[]).includes(me)&&jvWaiting(V,now)&&!jvVoid(V))out.push(V);return out;}
@@ -23,7 +23,7 @@ function jvWayList(now){const me=myId(),out=[];for(const V of JV.docs.values())i
 function jvEndNames(V,now){let all=[];try{all=cityState(territory()).all;}catch(e){}const L=jvNowLine(V,now),nm=c=>{const o=all.find(x=>x.c===c);return o?o.nm:cap1(terrName(c)||'border');};return [nm(L.c[0]),nm(L.c[L.c.length-1])];}
 function jvWideLine(V,now){
   const me=myId(),ok=V.ok||[V.a],m=jvMembers(V),cr=V.w||[];
-  const st=jvIsLine(V)?`Stations: ${list(m.map(id=>`${nameOf(id)}${id===me?' (you)':ok.includes(id)?' (paid)':''}`))}.`:'They have paid their half.';
+  const st=jvIsLine(V)?`${V.k==='air'?'Its hub, then its stations':'Stations'}: ${list(m.map(id=>`${nameOf(id)}${id===me?' (you)':ok.includes(id)?' (paid)':''}`))}.`:'They have paid their half.';
   return cr.length?`${st} It crosses ${list(cr.map(nameOf))} by right of way, if ${cr.length>1?'they agree':'it agrees'}.`:st;
 }
 function jvAskTitle(V,now){return `${list(jvMembers(V).map(nameOf))} ask for right of way`;}
@@ -44,10 +44,11 @@ function jvAsk(V,now){
   if(jvLive(V,now)&&jvUpWaiting(V,now))return {from:V.up.by,rest:`proposes ${jvLvName(V,V.up.lv)} for ${jvName(V,now)}. Your part is waiting.`,t:V.up.t,x:V.up.x};
   return {from:V.a,rest:`proposes ${jvName(V,now)}, built together.`,t:V.t,x:V.x};
 }
-/* leaving, for a station at either end of a line (the rest goes on, two at the least); ending, for any other */
+/* leaving, for a station at either end of a line, or any of a shared airline's but its hub (the rest goes on, two at the
+   least); ending, for any other */
 function jvRole(V,me,now){
   if(!jvIsLine(V))return 'end';const L=jvNowLine(V,now),out=V.out||{},going=L.m.filter(x=>out[x]>now).length;
-  return L.m.length-going-1>=2&&(L.m[0]===me||L.m[L.m.length-1]===me)?'leave':'end';
+  return L.m.length-going-1>=2&&(V.k==='air'?L.m[0]!==me:L.m[0]===me||L.m[L.m.length-1]===me)?'leave':'end';
 }
 
 /* ── a regional line: its stations and its route ── */
@@ -87,10 +88,12 @@ function jvLineWhyNot(ids,k,T,now,site){
   if(OBS)return obsWord()+': nothing can be changed.';
   if(S.mode!=='world')return 'Joint ventures need the online game.';
   if(PV||tabPassive)return 'Nothing can be proposed from this tab.';
-  if(ids.length<JV_RULES.line.min){const more=JV_RULES.line.min-ids.length;return `Choose ${numWord(more)} more ${more===1?'station':'stations'}: a regional line joins ${numWord(JV_RULES.line.min)} to ${numWord(JV_RULES.line.max)} nations.`;}
-  if(jvHeld(me,now)>=JV_RULES.max)return `You already take part in ${JV_RULES.max} joint ventures, the most a nation may. End one, or withdraw an offer, first.`;
+  if(k==='air'&&site&&site.why)return site.why;
+  if(ids.length<JV_RULES.line.min){const more=JV_RULES.line.min-ids.length;return `Choose ${numWord(more)} more ${more===1?'station':'stations'}: a ${k==='air'?'shared airline':'regional line'} joins ${numWord(JV_RULES.line.min)} to ${numWord(JV_RULES.line.max)} nations.`;}
+  {const w=jvFullWhy(me,k,now);if(w)return w+' End one, or withdraw an offer, first.';}
+  if(k==='air'){const nm=String((JV.al||{}).nm||'').trim(),[a,b]=JV_RULES.line.nm;if(nm.length<a||nm.length>b)return `Give the airline a name of ${a} to ${b} characters.`;}
   if(jvEntries(n).some(e=>e.w==='a'&&e.m&&!e.f))return 'A line you proposed is on its way: it goes as soon as your nation is saved.';
-  for(let a=0;a<ids.length;a++)for(let b=a+1;b<ids.length;b++){let w=false;try{w=atWar(ids[a],ids[b]);}catch(e){}if(w)return `${nameOf(ids[a])} and ${nameOf(ids[b])} are at war. A regional line needs every station at peace.`;}
+  for(let a=0;a<ids.length;a++)for(let b=a+1;b<ids.length;b++){let w=false;try{w=atWar(ids[a],ids[b]);}catch(e){}if(w)return `${nameOf(ids[a])} and ${nameOf(ids[b])} are at war. A ${k==='air'?'shared airline':'regional line'} needs every station at peace.`;}
   if(site&&site.why)return site.why;
   const miss=lacking(JV_RULES.cost[k],stockNow(n,now));if(miss.length)return 'Your half needs '+list(miss)+' more.';
   for(const id of ids.slice(1)){const x=findNation(id);if(x&&x.npc){const af=affinity(x.n,n);if(af<JV_RULES.npcMin)return `${x.n.name} would decline: its affinity with you is ${af}, and a joint venture needs ${JV_RULES.npcMin}.`;}}
@@ -130,7 +133,7 @@ function jvUpPay(vid){return jvUpGo(vid,true);}
 /* a cut road's or railway's new route between the same stations, through the members' lands and the nations that still
    grant it right of way: {path, cr, n (hexes)} or {why} */
 function jvRoundSite(V,T,now){
-  if(!JV_RULES.line.kinds.includes(V.k))return {why:'Only a road or a railway can be built round.'};
+  if(!JV_RULES.land.includes(V.k))return {why:'Only a road or a railway can be built round.'};
   const L=jvNowLine(V,now),ix=L.m.map(id=>T.byId[id]);if(ix.some(i=>i===undefined))return {why:'A nation of it is gone.'};
   if(L.c.some((c,s)=>T.owner[c]!==ix[s]))return {why:'A station city has changed hands: it opens again when the city is back.'};
   const ways=new Set(jvWays(V,now).map(id=>T.byId[id]).filter(i=>i!==undefined)),block=new Set(),path=[L.c[0]],cr=new Set();
@@ -152,7 +155,7 @@ function jvMoreHTML(V,T,now){
   if(V.up&&V.up.st==='active'&&now<V.up.d)L.push(`${esc(cap1(jvLvName(V,V.up.lv)))} is being built: ready ${esc(fmtDate(V.up.d))} ${esc(fmtTime(V.up.d))}. It stays open meanwhile.`);
   else if(lv<JV_RULES.lv.max&&!jvUpWaiting(V,now)&&V.st!=='ending'){const nx=lv+1,why=jvUpWhyNot(V,T,now,false),legs=jvNowLine(V,now).m.length-1,more=jvNowLine(V,now).m.filter(x=>x!==me);
     L.push(`<span class="jv-next">Next, ${esc(jvLvName(V,nx))}: ${esc(jvGives(V.k,nx,jvIsLine(V)?legs+1:0))}. Each ${jvIsLine(V)?'member':'side'} pays <span class="jv-cost">${jvCostHTML(V.k,nx)}</span>. Built in ${jvBuildHours(V.k,legs,nx)} hours${more.some(x=>!(findNation(x)||{}).npc)?`; ${esc(list(more.filter(x=>!(findNation(x)||{}).npc).map(nameOf)))} ${more.filter(x=>!(findNation(x)||{}).npc).length>1?'have':'has'} ${JV_RULES.answerWide/DAY} days to pay ${more.length>1?'their parts':'its part'}`:''}.${why?` <span class="jv-why">${esc(why)}</span>`:''}</span>${why?'':`<button type="button" class="btn sm" data-act="jv-up" data-id="${esc(V.id)}"${busy}>Propose ${esc(jvLvName(V,nx))} and pay my part</button>`}`);}
-  if(st==='cut'&&JV_RULES.line.kinds.includes(V.k)){const R=jvRoundSite(V,T,now);
+  if(st==='cut'&&JV_RULES.land.includes(V.k)){const R=jvRoundSite(V,T,now);
     L.push(R.why?esc(R.why):`It can be built round: a new route of ${R.n} hexes${R.cr.length?`, across ${esc(list(R.cr.map(nameOf)))} by right of way`:''}, ready in ${fmtDur(JV_RULES.hours[V.k]*3600e3)}. <button type="button" class="btn sm" data-act="jv-round" data-id="${esc(V.id)}"${busy}>Build it round</button>`);}
   return L.length?' '+L.map(x=>`<span class="jv-more">${x}</span>`).join(''):'';
 }
@@ -162,7 +165,7 @@ DISPATCH_SOURCES.push(ctx=>{
   if(!ctx||(ctx.reg&&ctx.reg!==REG.id)||!JV.docs.size)return [];const out=[];
   for(const V of JV.docs.values()){if(jvVoid(V)||!(V.st==='active'||V.st==='ending'))continue;
     if(jvIsLine(V)&&V.d>=ctx.from&&V.d<ctx.to){const m=jvNowLine(V,V.d).m;
-      out.push({t:V.d,sec:'business',h:`${list(m.map(nameOf))} open ${jvName(V,V.d)}`,b:V.k==='rail'?`The first train called at ${numWord(m.length)} stations and was cheered at every one. Each nation says its station has the best clock; the timetable says otherwise.`:`Travellers set off from both ends at dawn and met in the middle, where nobody agrees whose middle it is.`,who:m.slice(0,4),w:6,k:'jvl:'+V.id});}
+      out.push({t:V.d,sec:'business',h:`${list(m.map(nameOf))} open ${jvName(V,V.d)}`,b:V.k==='rail'?`The first train called at ${numWord(m.length)} stations and was cheered at every one. Each nation says its station has the best clock; the timetable says otherwise.`:V.k==='air'?`Its first aircraft carried ${numWord(m.length)} ministers and one paying passenger. Every member says the crew’s hats were its own idea.`:`Travellers set off from both ends at dawn and met in the middle, where nobody agrees whose middle it is.`,who:m.slice(0,4),w:6,k:'jvl:'+V.id});}
     const U=V.up;if(U&&U.st==='active'&&U.d>=ctx.from&&U.d<ctx.to){const m=jvNowLine(V,U.d).m;
       out.push({t:U.d,sec:'business',h:`${cap1(jvName(V,U.d))} opens at level ${['','I','II','III'][U.lv]}`,b:U.lv===3?`${list(m.map(nameOf))} cut the ribbon on the last upgrade there is. The engineers have asked what is next, and been told to rest.`:`${list(m.map(nameOf))} doubled what they built together. The old works were kept open throughout, to the surprise of everyone who used them.`,who:m.slice(0,4),w:4,k:'jvu:'+V.id+':'+U.id});}}
   return out;
