@@ -320,7 +320,7 @@ export function warnLetter(cfg, { to, nation, rows: list, more = 0, z, tok }) {
   const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: z || 'UTC', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }), when = t => fmt.format(t).replace(',', '') + (z ? '' : ' UTC');
   const ahead = list.filter(w => !w.past), n = ahead.length + (ahead.length ? more : 0), one = list.length === 1 && !more ? list[0] : null, land = nation || 'your nation';
   const title = one ? (one.past ? `Troops of ${one.by} came to your land` : `Troops of ${one.by} are coming`) : n ? `${n === 1 ? 'An attack' : n + ' attacks'} on ${land} ${n === 1 ? 'is' : 'are'} on the way` : `Attacks on ${land}`;
-  const lead = ahead.length ? `The first ${ahead.length === 1 && !more ? 'and only one ' : ''}is there on ${when(ahead[0].end)}` : 'Your battle reports say how it went';
+  const lead = ahead.length ? `${ahead.length === 1 && !more ? 'They arrive' : 'The first arrives'} on ${when(ahead[0].end)}` : 'Your battle reports say how it went';
   const say = w => [`Troops of `, w.by, ` ${w.past ? 'were due at' : 'reach'} one of your hexes${w.where ? ' ' + w.where : ''} on ${when(w.end)}.`];
   const body = p(ahead.length ? `Your border patrols have seen troops on their way to the land of ${esc(land)}.` : `Your border patrols saw troops on their way to the land of ${esc(land)}. They were due before this letter could go.`)
     + rows('urgent', list.map(w => [w.past ? '&#x1F4DC;' : '&#x23F3;', (([a, b, c]) => `${esc(a)}<b>${esc(b)}</b>${esc(c)}`)(say(w))])) + (more ? p(`And ${more} more.`) : '')
