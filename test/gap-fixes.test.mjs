@@ -19,7 +19,7 @@ test('5: a deal read from another nation keeps when the offer was made (s) and w
   assert.ok(line >= 0, 'the deals line');
   const lines = body.split('\n'), end = lines.findIndex((l, i) => i >= line && /return o;\}\):\[\];\s*$/.test(l));
   const code = lines.slice(line, end + 1).join('\n') + '\ndeals;';
-  const ctx = { d: null, RES: ['food', 'timber', 'iron', 'oil', 'goods'], TR_STORE: 48, clamp: (v, a, b) => Math.max(a, Math.min(b, v)), num: (v, f) => typeof v === 'number' && isFinite(v) ? v : f };
+  const ctx = { d: null, RES: ['food', 'timber', 'iron', 'oil', 'goods'], TR_STORE: 48, AIR_RULES: { order: 1000 }, clamp: (v, a, b) => Math.max(a, Math.min(b, v)), num: (v, f) => typeof v === 'number' && isFinite(v) ? v : f };
   ctx.d = { deals: [
     { id: 'acc1', w: 'them', g: ['food', 3], r: ['iron', 2], t: 2000, a: 1, s: 1000 },
     { id: 'off1', w: 'them', g: ['oil', 1], r: ['goods', 4], t: 3000, nu: 3500 },
@@ -28,6 +28,9 @@ test('5: a deal read from another nation keeps when the offer was made (s) and w
   const out = vm.runInNewContext(code, ctx);
   assert.equal(out[0].s, 1000, 'an acceptance keeps the offer time, so "usually answers within" can be worked out');
   assert.equal(out[1].nu, 3500, 'an offer keeps its reminder, so the other side sees "sent a reminder"');
+  /* an order by air: up to 1,000 of each a day (docs/air-routes.md) */
+  const big = { ...ctx, d: { deals: [{ id: 'big1', w: 'them', g: ['oil', 5000], r: ['goods', 640.26], t: 3000 }] } };
+  assert.equal(vm.runInNewContext(code, big).map(x => [x.g[1], x.r[1]]).join(), '1000,640.5');
   assert.equal(out[2].nu, undefined); assert.equal(out[2].s, undefined, 'nonsense is still left out');
   // what reads them
   assert.ok(/function trResp\(id\)\{[^\n]*x\.a&&x\.s&&x\.t>=x\.s/.test(html), 'trResp reads s');

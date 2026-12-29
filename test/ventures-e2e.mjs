@@ -395,8 +395,80 @@ await C.click('#arp-pick [data-air="joint"]');
 const airV = await until(async () => (await ventures()).find(v => v.k === 'air'), 40000), airD = airV && await vdoc(airV.id);
 check('proposed on the page, the computer nation agrees at once', !!airD && airD.st === 'active' && airD.b === ground.id && airD.path.join() === [airCap, npcCap].join(), JSON.stringify({ airD, pick: await text(C, '#arp-pick').catch(() => '') }));
 if (airV) await adminWrite('ventures/' + airV.id, { at: Date.now() - 864e5, d: Date.now() - 60000 }, true);
-check('built, it flies: on the board, on time', await until(async () => /Joint air route/.test(await text(C, '.arp-board').catch(() => '')) && /On time/.test(await text(C, '.arp-board')), 40000), await text(C, '.arp-board').catch(() => ''));
+check('built, it flies: on the board, on time (or a storm delays it)', await until(async () => /Joint air route/.test(await text(C, '.arp-board').catch(() => '')) && /On time|Delayed by/.test(await text(C, '.arp-board')), 40000), await text(C, '.arp-board').catch(() => ''));
 check('it is counted apart from the five places of the other ventures', /You have 1 of 3\./.test(await text(C, '#arp-pick')) && await until(async () => { await tab(C); return /You take part in \d of 5\./.test(await text(C, '#dp-p-ventures')); }, 20000), await text(C, '#dp-p-ventures').catch(() => ''));
 await C.screenshot({ path: path.join(OUT, 'ventures-air.png'), fullPage: true });
+
+/* a shared airline of two players and a computer nation, from a call on the venture board (29 December 2026,
+   docs/air-routes.md, part 3): Venturia calls for one from its tier III Airport, Offerland counts itself in, Venturia
+   names the airline and proposes it, Offerland pays its half, and it stands on both boards */
+const bCap = () => B.evaluate(() => { const T = G.territory(), x = T.list[T.byId[G.myId()]]; return x ? x.cap : -1; });
+if (!((await bCap()) >= 0)) {
+  const bs = await B.evaluate(c0 => { const T = G.territory(), M = G.MAP, L = []; for (let c = 0; c < M.N; c++) if (M.T[c] >= 2 && T.owner[c] === -1) L.push([G.JV().hexDist(c, c0), c]); return L.sort((a, b) => a[0] - b[0]).filter(q => q[0] > 14).slice(0, 60).map(q => q[1]).filter(c => !G.MD.pickProblem(c, T)).slice(0, 5); }, ground.c);
+  await nav(B, 'map');
+  for (const c of bs) { await B.evaluate(c => { G.S.mapPick = c; G.render(); }, c); await sleep(300); await B.click('[data-act="settle"]'); if (await until(async () => (await bCap()) >= 0, 6000)) break; }
+}
+const capB = await bCap(); check('Offerland has a capital', capB >= 0, capB);
+const field = (p, c, more) => p.evaluate(([c, more]) => { const n = G.clone(G.S.nation), t = Date.now(), q = n.cities.find(x => x.c === c) || n.cities[0]; q.b = (q.b || []).filter(b => b.k !== 'airport').concat({ k: 'airport', s: t - 9 * 864e5, d: t - 8 * 864e5, a: 1, ...more }); n.stock = { food: 390, timber: 390, iron: 390, oil: 390, goods: 390 }; n.stockAt = t; n._stockSet = true; G.commit(n); G.PG.saveSoon(); }, [c, more]);
+await field(B, capB, {}); await field(C, airCap, { tr: 3, ln: 'hub' });
+check('Venturia sees Offerland’s Airport', await until(() => C.evaluate(id => ((G.allNations().find(x => x.id === id) || { n: {} }).n.cities || []).some(c => (c.b || []).some(b => b.k === 'airport')), uidB), 60000));
+await tab(C); await C.click('[data-act="jvc-form"]'); await sleep(200); await C.selectOption('#jvc-k', 'lair'); await sleep(200);
+await C.click('[data-act="jvc-post"]');
+const airCall = await until(async () => (await calls()).find(q => q.id === uidA && q.st === 'open') || null, 30000);
+check('a call for a shared airline starts at the city with the Airport', !!airCall && airCall.k === 'lair' && airCall.c === airCap, JSON.stringify(airCall));
+check('Offerland counts itself in', await until(async () => { await tab(B); return !!(await B.$(`[data-act="jvc-yes"][data-id="${uidA}"]`)); }, 30000), await text(B, '#dp-p-ventures'));
+await B.click(`[data-act="jvc-yes"][data-id="${uidA}"]`);
+check('and Venturia may propose to it', await until(async () => { await tab(C); return !!(await C.$(`[data-act="jvc-propose"][data-id="${uidB}"]`)); }, 30000), await text(C, '#dp-p-ventures'));
+await C.click(`[data-act="jvc-propose"][data-id="${uidB}"]`);
+check('that opens the Air routes page, Offerland a station', await until(async () => /Offerland/.test(await text(C, '#arp-fleet').catch(() => '')), 20000), await text(C, '.arp').catch(() => ''));
+const third = await C.evaluate(([a, g]) => { const T = G.territory(), D = G.JV().hexDist; const x = T.list.filter(x => x.npc && !x.hid && x.id !== g && x.cap >= 0).sort((p, q) => D(a, p.cap) - D(a, q.cap))[0]; const n = G.clone(G.S.nation); n.gw = { ...(n.gw || {}), [x.id]: 80 }; G.commit(n); G.PG.saveSoon(); return { id: x.id, c: x.cap }; }, [airCap, ground.id]);
+await C.evaluate(() => { location.hash = '#airroutes'; G.render(); }); await C.waitForSelector(`.arp-list [data-c="${third.c}"]`); await C.click(`.arp-list [data-c="${third.c}"]`); await C.waitForSelector('#arp-pick'); await C.click('#arp-pick [data-air="st-add"]');
+check('a third is added from the list', await until(async () => (await C.$$('#arp-fleet [data-air="st-del"]')).length === 2, 10000), await text(C, '#arp-fleet').catch(() => ''));
+await C.fill('#arp-fleet-nm', 'www.air.com'); await C.click('[data-air="fleet-go"]');
+check('a name with a link is refused by the server, and the reason stands under the field', await until(async () => /may not hold a link/.test(await text(C, '#arp-fleet-no')), 20000), await text(C, '#arp-fleet').catch(() => ''));
+await C.fill('#arp-fleet-nm', 'Three Seas Airways'); await C.screenshot({ path: path.join(OUT, 'ventures-airline-form.png'), fullPage: true }); await C.click('[data-air="fleet-go"]');
+const fleet = await until(async () => { for (const v of (await ventures()).filter(v => v.k === 'air' && v.a === uidA)) { const d = await vdoc(v.id); if (d.m) return { ...d, id: v.id }; } return null; }, 60000);
+check('it is filed with its name, the hub first: the computer nation agreed, Offerland is asked', !!fleet && fleet.nm === 'Three Seas Airways' && fleet.m[0] === uidA && fleet.c[0] === airCap && fleet.m.includes(uidB) && fleet.st === 'offered' && fleet.ok.includes(third.id) && !fleet.ok.includes(uidB), JSON.stringify(fleet) + await text(C, '.arp').catch(() => ''));
+check('Offerland is offered it by name', await until(async () => { await tab(B); return /Three Seas Airways/.test(await text(B, '#dp-p-ventures')); }, 30000), await text(B, '#dp-p-ventures'));
+await B.click(`[data-act="jv-yes"][data-id="${fleet.id}"]`);
+const flying = await until(async () => { const d = await vdoc(fleet.id); return d && d.st === 'active' ? d : null; }, 60000);
+check('Offerland has paid: the airline is being set up, and the call is closed', !!flying && flying.ok.includes(uidB) && await until(async () => { const q = (await calls()).find(q => q.id === uidA); return !q || q.st !== 'open'; }, 20000), JSON.stringify({ flying, calls: await calls() }));
+await adminWrite('ventures/' + fleet.id, { at: Date.now() - 864e5, d: Date.now() - 60000 }, true);
+for (const [p, who, other] of [[C, 'Venturia', 'Offerland'], [B, 'Offerland', 'Venturia']]) {
+  await p.evaluate(() => { location.hash = '#airroutes'; });
+  check(`it flies on ${who}’s board, with ${other}`, await until(async () => { const t = await text(p, '.arp-board').catch(() => ''); return /Shared airline/.test(t) && /Three Seas Airways/.test(t) && t.includes(other) && /On time|Delayed by/.test(t); }, 40000), await text(p, '.arp').catch(() => ''));
+}
+/* an order by air between two players (docs/air-routes.md, "Orders by air"): the flight is opened with the offer and waits
+   for the answer; a yes lets it fly the whole order, a no closes it and gives its price back */
+await setStock(C, { food: 390, timber: 390, iron: 390, oil: 390, goods: 390 });
+const order = async (g, r) => {
+  await nav(C, 'trade'); await C.waitForSelector('#deal-form'); await C.selectOption('#tr-w', uidB); await C.check('[name="tr-by"][value="1"]'); await sleep(300);
+  await C.selectOption('#tr-gr', g[0]); await C.selectOption('#tr-rr', r[0]); await C.fill('#tr-ga', String(g[1])); await C.fill('#tr-ra', String(r[1]));
+  const pre = await text(C, '#deal-preview'), had = (await stock(C)).goods; await C.click('#deal-form button[type="submit"]'); await sleep(500);
+  const n = await C.evaluate(id => { const n = G.S.nation, r = (n.air || []).find(r => r.k === 'deal' && r.to === id && r.w); return { r, d: r && n.deals.find(d => d.id === r.d) }; }, uidB);
+  return { pre, paid: had - (await stock(C)).goods, ...n };
+};
+const answer = async (o, act) => { const q = `[data-act="${act}"][data-id="${o.d.id}"]`; await nav(B, 'trade'); await B.click('#trv-tab-deals'); check(`the offer reaches Offerland (${act})`, await until(async () => !!(await B.$(q)), 45000), await text(B, 'main').catch(() => '')); const t = await B.evaluate(q => { const e = document.querySelector(q); return e ? e.closest('li,.deal,article,div[class]').parentElement.textContent : ''; }, q); await B.click(q); return t; };
+const o1 = await order(['food', 640], ['timber', 420]);
+check('an order of 640 for 420 by air is offered: its oil told, the flight opened and paid, waiting', /42\.4 for the cargo|21\.2 for the cargo/.test(o1.pre) && !!o1.d && o1.d.g[1] === 640 && o1.d.r[1] === 420 && o1.paid >= 39 && o1.paid <= 41, JSON.stringify(o1) + await text(C, '#deal-form').catch(() => ''));
+if (o1.d) {
+  const told = await answer(o1, 'tr-accept'); check('Offerland reads who flies it and pays the oil', /By air: Venturia flies it and pays the oil\./.test(told), told);
+  check('it accepts the whole order', await until(() => B.evaluate(id => { const d = (G.S.nation.deals || []).find(d => d.id === id); return !!d && d.a === 1 && d.g[1] === 420 && d.r[1] === 640; }, o1.d.id), 10000), JSON.stringify(await B.evaluate(() => G.S.nation.deals)));
+  check('and the flight waits no longer', await until(() => C.evaluate(id => { const r = (G.S.nation.air || []).find(r => r.d === id); return !!r && !r.w; }, o1.d.id), 60000), JSON.stringify(await C.evaluate(() => G.S.nation.air || null)));
+  await C.evaluate(() => { location.hash = '#airroutes'; G.render(); }); check('it is on Venturia’s board', await until(async () => /Offerland/.test(await text(C, '.arp-board').catch(() => '')) && /[Tt]rade/.test(await text(C, '.arp-board')), 20000), await text(C, '.arp-board').catch(() => ''));
+}
+const o2 = await order(['iron', 300], ['oil', 200]); check('a second order is offered', !!o2.d, JSON.stringify(o2) + await text(C, '#deal-form').catch(() => ''));
+if (o2.d) {
+  const had = (await stock(C)).goods; await answer(o2, 'tr-decline');
+  check('a no closes its flight and gives the 40 goods back', await until(() => C.evaluate(id => !(G.S.nation.air || []).some(r => r.d === id), o2.d.id), 60000) && (await stock(C)).goods - had >= 39, JSON.stringify({ had, now: await stock(C), air: await C.evaluate(() => G.S.nation.air || null) }));
+}
+/* the nation's own airline, made in the Airline Studio: its name is asked of the server, kept in the record and seen by others */
+await C.evaluate(() => { location.hash = '#airroutes'; G.render(); }); await C.waitForSelector('#arp-brand [data-als="open"]'); await C.click('#arp-brand [data-als="open"]');
+await C.waitForSelector('#al-st .als-main', { timeout: 20000 }); await C.click('#al-st [data-als="tab"][data-v="name"]'); await C.fill('#als-nm', 'www.air.com'); await C.click('#al-st [data-als="save"]');
+check('an airline’s own name passes the same filter', await until(async () => /may not hold a link/.test(await text(C, '#als-nm-why')), 20000) && !(await C.evaluate(() => (G.S.nation.aln || {}).n)), await text(C, '#al-st').catch(() => ''));
+await C.fill('#als-nm', 'Venturia Skyways'); await C.click('#al-st [data-als="tab"][data-v="aircraft"]'); await C.click('#al-st [data-als="set"][data-f="c"][data-v="7"]'); await C.click('#al-st [data-als="save"]');
+check('named and painted, and Offerland sees it', await until(() => B.evaluate(id => { const n = (G.allNations().find(x => x.id === id) || { n: {} }).n; return !!n.aln && n.aln.n === 'Venturia Skyways' && n.aln.c === 7; }, uidA), 60000), JSON.stringify(await C.evaluate(() => G.S.nation.aln || null)));
+await C.screenshot({ path: path.join(OUT, 'ventures-airline.png'), fullPage: true });
+check('no page error with airlines', !errors.length, JSON.stringify(errors));
 
 await finish();

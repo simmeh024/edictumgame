@@ -682,7 +682,7 @@ function trRoutes(E,budget){
     for(const d of E.active){
       /* a deal sent by air sails no lane and takes no road (d.air: trFlow, air routes) */
       if(d.sus||d.air)continue;const ai=T.byId[d.a],bi=T.byId[d.b];if(ai===undefined||bi===undefined||ai===bi||!T.count[ai]||!T.count[bi])continue;
-      const ff=Math.min(d.fa==null?1:d.fa,d.fb==null?1:d.fb)*(d.bk||1),qa=d.ag[1]*ff,qb=d.bg[1]*ff;
+      const ff=Math.min(d.fa==null?1:d.fa,d.fb==null?1:d.fb)*(d.bk||1)*(d.land||1),qa=d.ag[1]*ff,qb=d.bg[1]*ff;
       list.push({id:d.id,d,ai,bi,qa,qb,vol:qa+qb,rail:trRail(T.list[ai].n)&&trRail(T.list[bi].n),blk:d.blk||null,sab:sab.get(d.id)||null,mine:d.a===me||d.b===me,P:null});
     }
     list.sort((x,y)=>(y.mine-x.mine)||(y.vol-x.vol)||(x.id<y.id?-1:1));

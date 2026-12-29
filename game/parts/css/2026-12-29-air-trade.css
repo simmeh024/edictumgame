@@ -1,0 +1,9 @@
+/* the choice on the Trade form: by land and sea, or by air (0060 trvDealForm, 2026-12-28-air-words.js airDealField) */
+.tr-by>b{display:block;margin:0 0 6px;font-size:13px;font-weight:600;color:var(--ink-2)}
+.tr-by-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tr-by .tr-by-o{display:flex;font-size:14.5px;font-weight:400;color:var(--ink);gap:10px;align-items:flex-start;padding:11px 13px;border:1px solid var(--rule-2);border-radius:4px;cursor:pointer}
+.tr-by .tr-by-o.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--accent-soft)}.tr-by-o:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.tr-by-o input{flex:none;width:18px;height:18px;margin:2px 0 0;accent-color:var(--accent)}.tr-by-o:has(input:disabled){opacity:.6;cursor:default}
+.tr-by-o b,.tr-by-o small{display:block}.tr-by-o small{color:var(--ink-2);font-size:13px;line-height:1.35}.tr-by .hint{margin:8px 0 0}.tr-by0{margin:0}
+.deal-preview .tr-fly{margin:0 0 10px;padding:10px 13px;border-left:3px solid var(--accent);background:var(--accent-soft);color:var(--ink)}
+@media (max-width:560px){.tr-by-g{grid-template-columns:1fr}}

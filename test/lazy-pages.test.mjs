@@ -91,7 +91,7 @@ test('every lazy file registers itself under its own name, as the build checks, 
 
 test('the game lends each lazy file what it uses, and has a file for every page it lends to', () => {
   const src = gameSource();
-  const lent = [...src.matchAll(/LZ_API\.([a-z]\w*)=|LZ_API\['([a-z0-9-]+)'\]=/g)].map(m => m[1] || m[2]).sort();
+  const lent = [...src.matchAll(/LZ_API\.([a-z]\w*)=(?!=)|LZ_API\['([a-z0-9-]+)'\]=(?!=)/g)].map(m => m[1] || m[2]).sort();
   assert.deepEqual(lent, LAZY);
   for (const name of LAZY) {
     const used = /const \{([^}]*)\} = G;/.exec(read(`game/lazy/${name}.js`));

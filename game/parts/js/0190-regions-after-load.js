@@ -60,9 +60,11 @@ function mapAhead(d){return !!d&&typeof d==='object'&&(typeof d.cv==='number'&&d
    an older page takes for land its nation does not hold.
    3 (28 December 2026): the Airport's tiers II and III, and proposals of a joint air route in n.jvp (docs/air-routes.md),
    which an older page would take back to tier I and drop.
+   4 (29 December 2026): long-haul flights (n.air, k far), tier III's two specialisations and proposals of a shared
+   airline in n.jvp (docs/air-routes.md, part 3), which an older page would leave out.
    RAISE IT BY ONE with every new kind of building, a higher CLAIM_MAX, or anything else an older page would leave out of
    a field it knows: test/old-pages.test.mjs says when. Never lower it, not even to take a change back. */
-const SAVE_BV=3;
+const SAVE_BV=4;
 /* the SAVE_BV of the page that wrote record d, 0 for one from before it: a page that does not know the field keeps the
    number it read, but lists it among the fields it does not know */
 const buildOf=d=>d&&Number.isInteger(d.bv)&&d.bv>0&&!(Array.isArray(d._fk)&&d._fk.includes('bv'))?d.bv:0;

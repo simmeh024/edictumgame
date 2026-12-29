@@ -2,10 +2,11 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { Timestamp, FieldValue } from 'firebase-admin/firestore';
 import { eligibility, refuse, nationJSON } from './eligibility.js';
 import { NPC, npcAffinity } from './alliances.js';
-import { JV_KINDS, JV_HOURS, JV_ANSWER, JV_NOTICE, JV_KEEP, JV_OLD, JV_NPC_MIN, JV_ID, JV_DOC, jvLive, jvWaiting, jvHolds, jvVoid, jvRoute, jvBores, JV_BORE, jvMaxOf, jvAirport,
+import { JV_KINDS, JV_HOURS, JV_ANSWER, JV_NOTICE, JV_KEEP, JV_OLD, JV_NPC_MIN, JV_ID, JV_DOC, jvLive, jvWaiting, jvHolds, jvVoid, jvRoute, jvBores, JV_BORE, jvMaxOf, jvAirport, JV_LAND, jvLineName,
   JV_LV_MAX, JV_LV_AGE, JV_LINE, JV_WAY, JV_ANSWER_WIDE, jvMembers, jvIsLine, jvLevel, jvLevelSince, jvUpWaiting, jvBuildHours, jvNowLine, jvHoldsFor, jvWays,
   jvComplete, jvLineRoute, jvLeave, JV_CALL, jvCallOpen } from './venture-rules.js';
 import { rcSilence, RC_KEEP } from './regionchat.js';
+import { chatFilterWhy } from './chat-filter.js';
 
 /* Joint ventures between two neighbouring nations (by land, or across the water for a sea tunnel), written only here (civic ops jv*; functions/venture-rules.js holds the
    data's shape and the rules). A nation proposes one to a nation of its region: a player accepts or declines
@@ -16,7 +17,9 @@ import { rcSilence, RC_KEEP } from './regionchat.js';
    what a venture gives, and only while the two nations still hold its route and are at peace.
    Since 17 December 2026 (docs/region-ventures.md, part 2) a venture may be a regional line of three to six nations, may
    cross up to two player nations by right of way (jvGrant answers for one), grows through three levels (jvUp, jvUpAnswer),
-   and may be built round a nation that withdrew its right of way (jvRound). venture-rules.js says how each is kept. */
+   and may be built round a nation that withdrew its right of way (jvRound). venture-rules.js says how each is kept.
+   Since 29 December 2026 a line may be a shared airline (docs/air-routes.md, part 3), and airName says whether a nation may
+   call its own airline what it asks: the name itself is kept in the nation's record (n.aln). */
 const isId = v => typeof v === 'string' && /^[\w-]{1,128}$/.test(v);
 const isUid = v => isId(v) && !v.startsWith('npc-');
 const regOf = e => e.n.reg || e.saved.get('reg') || '';
@@ -35,7 +38,7 @@ async function partyTo(tx, db, id) {
 }
 /* a joint air route counts against a limit of its own (jvMaxOf), beside the others' */
 function full(list, recs, now, skip, whose, id, k) {
-  const air = k === 'air', max = jvMaxOf(k), what = air ? 'joint air routes' : 'joint ventures';
+  const air = k === 'air', max = jvMaxOf(k), what = air ? 'joint air routes and shared airlines' : 'joint ventures';
   const n = list.filter(x => x.id !== skip && (x.V.k === 'air') === air && (id ? jvHoldsFor(x.V, id, now) : jvHolds(x.V, now)) && !jvVoid(x.V, recs)).length;
   if (n >= max) refuse(whose ? 'jv_max_them' : 'jv_max', whose ? `${whose} already takes part in ${max} ${what}, the most a nation may.` : `You already take part in ${max} ${what}, the most a nation may. End one, or withdraw an offer, first.`);
 }
@@ -87,12 +90,16 @@ async function jvOffer(db, who, d) {
     const m = line ? c.m : [who.uid, c.to], cr = Array.isArray(c.cr) ? c.cr : [];
     if (line && (!JV_LINE.kinds.includes(k) || m.length < JV_LINE.min || m.length > JV_LINE.max || m[0] !== who.uid || !m.every(isId) || new Set(m).size !== m.length
       || !Array.isArray(c.c) || c.c.length !== m.length)) refuse('jv_bad', 'That regional line could not be read.');
+    /* a shared airline's name is seen by the whole region, so it passes the chat filter */
+    const fleet = line && k === 'air', nm = fleet ? jvLineName(c.nm) : '';
+    if (fleet && !nm) refuse('jv_name', `An airline’s name has ${JV_LINE.nm[0]} to ${JV_LINE.nm[1]} characters.`);
+    if (nm && chatFilterWhy(nm)) refuse('jv_name', chatFilterWhy(nm) === 'link' ? 'An airline’s name may not hold a link.' : 'Choose another name for the airline.');
     /* a sea tunnel may run JV_BORE hexes further when either nation holds a finished Tunnelling Works: the proposer's is
        checked here, the partner's (later) once its record is read */
     let path = !k ? null : line ? jvLineRoute(k, c.c, c.path) : jvRoute(k, c.ca, c.cb, c.path, k === 'tunnel' && jvBores(e.n, now) ? JV_BORE : 0);
     const later = !path && k === 'tunnel' && !line ? jvRoute(k, c.ca, c.cb, c.path, JV_BORE) : null;
     if (!path && !later) refuse('jv_bad', 'That joint venture’s route could not be read.');
-    if (cr.length && (!JV_LINE.kinds.includes(k) || cr.length > JV_WAY || !cr.every(isUid) || new Set(cr).size !== cr.length || cr.some(x => m.includes(x))))
+    if (cr.length && (!JV_LAND.includes(k) || cr.length > JV_WAY || !cr.every(isUid) || new Set(cr).size !== cr.length || cr.some(x => m.includes(x))))
       refuse('jv_bad', 'That right of way could not be read.');
     const others = m.slice(1);
     if (others.some(x => !isId(x) || x === who.uid || (!NPC.get(x) && !isUid(x)))) refuse('jv_target', 'Choose a nation of your region.');
@@ -106,7 +113,10 @@ async function jvOffer(db, who, d) {
       else refuse('jv_bad', 'That sea tunnel runs under more water than a joint venture may without a Tunnelling Works.');
     }
     /* an air route joins a finished Airport of each (a computer nation's capital always has one) */
-    if (k === 'air') {
+    if (fleet) {
+      if (!jvAirport(e.n, c.c[0], now)) refuse('jv_air', 'A shared airline has its hub at a finished Airport of yours, and your saved nation has none in that city.');
+      m.forEach((x, i) => { if (i && recs[x] && !jvAirport(recs[x], c.c[i], now)) refuse('jv_air', `${label(recs, x)} has no finished Airport in that city.`); });
+    } else if (k === 'air') {
       if (!jvAirport(e.n, c.ca, now)) refuse('jv_air', 'A joint air route starts at a finished Airport of yours, and your saved nation has none in that city.');
       if (recs[m[1]] && !jvAirport(recs[m[1]], c.cb, now)) refuse('jv_air', `${label(recs, m[1])} has no finished Airport in that city.`);
     }
@@ -120,7 +130,7 @@ async function jvOffer(db, who, d) {
     for (const x of npcs) { const af = npcAffinity(x, e.n); if (af < JV_NPC_MIN) refuse('jv_npc', `${NPC.get(x).name} declined: its affinity with you is ${af}, and a joint venture needs ${JV_NPC_MIN}.`); }
     const f = {}; for (const x of [who.uid, ...players]) if (founded(recs[x])) f[x] = founded(recs[x]);
     const cs = c.cl ? await callOf(tx, db, who.uid) : null;
-    const base = line ? { k, reg, p: [...m].sort(), a: who.uid, m, c: c.c, ca: c.c[0], cb: c.c[c.c.length - 1], path, t: now, f }
+    const base = line ? { k, reg, p: [...m].sort(), a: who.uid, m, c: c.c, ca: c.c[0], cb: c.c[c.c.length - 1], path, t: now, f, ...(nm ? { nm } : {}) }
       : { k, reg, p: [who.uid, to].sort(), a: who.uid, b: to, ca: c.ca, cb: c.cb, path, t: now, f };
     const doc = { ...base, ok: [who.uid, ...npcs], ...(cr.length ? { w: cr, wg: [] } : {}), ...(npcs.length ? { npc: true } : {}), ...(cs && cs.exists ? { cl: who.uid } : {}) };
     if (jvComplete(doc)) {
@@ -285,7 +295,7 @@ async function jvRound(db, who, d) {
   return db.runTransaction(async tx => {
     await eligibility(tx, who, { linked: false });
     const { ref, V } = await loadVenture(tx, db, d), now = Date.now();
-    if (!V || !jvLive(V, now) || V.st === 'ending' || now < num(V.d) || !JV_LINE.kinds.includes(V.k)) refuse('jv_gone', 'That joint venture is not open.');
+    if (!V || !jvLive(V, now) || V.st === 'ending' || now < num(V.d) || !JV_LAND.includes(V.k)) refuse('jv_gone', 'That joint venture is not open.');
     const L = jvNowLine(V, now), ways = jvWays(V, now), cr = Array.isArray(d.cr) ? d.cr : [];
     if (!L.m.includes(who.uid)) refuse('jv_gone', 'That joint venture is not yours.');
     const path = L.c.length > 2 ? jvLineRoute(V.k, L.c, d.path) : jvRoute(V.k, L.c[0], L.c[1], d.path);
@@ -327,7 +337,7 @@ export async function jvDrop(db, uid) {
 }
 
 /* ── the venture board (part 3; venture-rules.js JV_CALL says how a call is kept) ── */
-const KIND_WORD = { road: 'a border road', rail: 'a border railway', bridge: 'a toll bridge', tunnel: 'a sea tunnel', lroad: 'a regional road', lrail: 'a regional railway' };
+const KIND_WORD = { road: 'a border road', rail: 'a border railway', bridge: 'a toll bridge', tunnel: 'a sea tunnel', lroad: 'a regional road', lrail: 'a regional railway', air: 'a joint air route', lair: 'a shared airline' };
 const DIR_WORD = { n: 'the north', e: 'the east', s: 'the south', w: 'the west' };
 export const callText = C => `Partners wanted: ${KIND_WORD[C.k]} from ${C.cn}, toward ${C.to ? C.tn : C.dir ? 'anyone to ' + DIR_WORD[C.dir] : 'anyone'}.${C.x ? ` “${C.x}”` : ''}`;
 
@@ -342,6 +352,7 @@ async function jvCall(db, who, d) {
     const e = await eligibility(tx, who, { linked: false }), reg = regOf(e), now = Date.now(), ref = callRef(db, who.uid);
     const [cs, ms] = await tx.getAll(ref, db.doc('rcMute/' + who.uid));
     if (cs.exists && jvCallOpen(cs.data(), now)) refuse('jv_call_open', 'You already have a call on the board. Close it first.');
+    if ((k === 'air' || k === 'lair') && !jvAirport(e.n, c, now)) refuse('jv_air', 'A call for partners by air starts at a finished Airport, and your saved nation has none in that city.');
     let tn = '';
     if (to && NPC.get(to)) { if (NPC.get(to).reg !== reg) refuse('jv_target', 'That nation is not in your region.'); tn = NPC.get(to).name; }
     else if (to) { const { recs, regs } = await recsOf(tx, db, [to]); if (!recs[to] || regs[to] !== reg) refuse('jv_target', 'That nation is not in your region.'); tn = nameOf(recs[to]); }
@@ -382,6 +393,15 @@ async function jvCallClose(db, who, d) {
   return { ok: true };
 }
 
-const OPS = { jvOffer, jvAnswer, jvCancel, jvEnd, jvGrant, jvUp, jvUpAnswer, jvRound, jvCall, jvCallAnswer, jvCallClose };
+/* may a nation call its own airline this: {ok, nm: the name as it is kept}. Nothing is written: the page keeps the name in
+   the nation's record once the answer is yes */
+async function airName(db, who, d) {
+  const nm = jvLineName(d.nm), why = nm && chatFilterWhy(nm);
+  if (!nm) refuse('jv_name', `An airline’s name has ${JV_LINE.nm[0]} to ${JV_LINE.nm[1]} characters.`);
+  if (why) refuse('jv_name', why === 'link' ? 'An airline’s name may not hold a link.' : 'Choose another name for the airline.');
+  return { ok: true, nm };
+}
+
+const OPS = { airName, jvOffer, jvAnswer, jvCancel, jvEnd, jvGrant, jvUp, jvUpAnswer, jvRound, jvCall, jvCallAnswer, jvCallClose };
 export const isVentureOp = op => Object.prototype.hasOwnProperty.call(OPS, op);
 export function venture(db, who, d) { return OPS[d.op](db, who, d); }

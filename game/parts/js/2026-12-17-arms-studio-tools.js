@@ -118,18 +118,20 @@ function agCheck(a){
 }
 
 /* ── finding: the charges searched and sorted into kinds, the shields named, Only mine ── */
-/* each charge's kind (a charge not listed here is among the Things); a search reads the name, the blazon's word and the
+/* each charge's kind (a charge not listed here is among the Things; the shared emblems bring their own, semKind); a search reads the name, the blazon's word and the
    kind, so mullet finds the star and garb the wheat sheaf */
-const AS_KD={cr:'Creatures',pl:'Plants',sk:'Sky',se:'Sea',bu:'Places',to:'Tools and arms',th:'Things'};
+const AS_KD={bi:'Birds and wings',cr:'Animals',my:'Legends',pl:'Plants',sk:'Sky',se:'Sea',tr:'Travel',bu:'Places',to:'Tools and arms',ho:'Honours',sh:'Shapes',th:'Things'};
 const AS_KIND={};
 for(const [kd,ks] of Object.entries({
-  cr:'lion eagle owl fish stag bee dove elephant horse wolf bear bull swan tortoise cockerel hare phoenix snail nest hive',
-  pl:'sheaf tree rose fleur acorn grapes pine lotus palm thistle olive cactus cornucopia vpalm',
+  bi:'eagle owl dove swan cockerel nest nowl aquila raven peacock lovebirds',cr:'lion stag bee elephant horse wolf bear bull tortoise hare snail hive reindeer oakcat',
+  my:'phoenix kraken dragon griffin unicorn pegasus seahorse cockatrice hydra salamander goldgriffin tanuki',
+  pl:'sheaf tree rose fleur acorn grapes pine lotus palm thistle olive cactus cornucopia tulip baobab',
   sk:'star sun moon moonchart willowstar comet rainbow planet cloud dipper gerald',
-  se:'ship anchor helm lighthouse escallop pearl compass spyglass trident',
-  bu:'tower mount portcullis windmill skyline milestone signpost portico amphi keyarch volcano',
-  to:'hammer key sword axe mace maul spade pickaxe anvil plough cartwheel bow scales hourglass goldpan horseshoe rudis sica'}))for(const k of ks.split(' '))AS_KIND['c-'+k]=kd;
-const asKd=k=>AS_KIND[k]||'th';
+  se:'ship anchor helm lighthouse escallop pearl compass spyglass trident fish',tr:'motorbike signpost cartwheel skate',
+  bu:'tower mount portcullis windmill skyline milestone portico amphi keyarch volcano',
+  to:'hammer key sword axe mace maul spade pickaxe anvil plough cartwheel bow scales hourglass goldpan horseshoe rudis sica goldnib',
+  ho:'crown gem torch vpalm murmillo corinth eaglestd discus wrestlers mintmark',sh:'heart lambda finger'}))for(const k of ks.split(' '))AS_KIND['c-'+k]=kd;
+const asKd=k=>semKind(k);
 const asNorm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’']/g,'').toLowerCase();
 function asTileAttr(f,k){
   if((f!=='c'&&f!=='c2')||!k||!czU(k))return '';
@@ -142,15 +144,26 @@ function asFindBar(){
   return `<div class="as-find"><input type="search" class="input as-q" id="as-q" data-ars-find value="${esc(AS.q||'')}" placeholder="Find a charge: lion, mullet, ship" aria-label="Find a charge" autocomplete="off">
   <div class="as-kds" role="group" aria-label="Kinds of charge">${[['','All'],...Object.entries(AS_KD)].map(([k,l])=>`<button type="button" class="as-kd${kd===k?' on':''}" data-ars-kd="${k}" aria-pressed="${kd===k}">${l}</button>`).join('')}</div></div>`;
 }
+/* the name of a kind over its first charge, with how many of it are shown (asFind) */
+function asTileHead(f,k,i,keys){
+  if((f!=='c'&&f!=='c2')||!k)return '';const kd=asKd(k);if(i&&keys[i-1]&&asKd(keys[i-1])===kd)return '';
+  return `<h4 class="as-gh" data-kd="${kd}">${AS_KD[kd]} <i></i></h4>`;
+}
+/* the charges of a list to choose from, under the name of their kind */
+function asOptGroups(keys,opt){
+  const by=new Map();for(const k of keys){const kd=asKd(k);if(!by.has(kd))by.set(kd,[]);by.get(kd).push(k);}
+  return Object.keys(AS_KD).filter(kd=>by.has(kd)).map(kd=>`<optgroup label="${AS_KD[kd]}">${by.get(kd).map(opt).join('')}</optgroup>`).join('');
+}
 /* the tiles shown: hidden as the search, the kind and Only mine say (None always stays), with a word where none is left */
 function asFind(){
   const el=document.getElementById('ar-st');if(!el||!AS.on)return;
   const q=asNorm(AS.q).split(/\s+/).filter(Boolean),kd=AS.kd||'',mine=!!AS.mine;
   for(const box of el.querySelectorAll('.as-tiles[data-tl]')){
-    const f=box.dataset.tl,find=f==='c'||f==='c2';if(!find&&f!=='s')continue;let shown=0,all=0;
+    const f=box.dataset.tl,find=f==='c'||f==='c2';if(!find&&f!=='s')continue;let shown=0,all=0;const per={};
     for(const b of box.querySelectorAll('.as-tile')){if(!b.dataset.v){b.hidden=false;continue;}all++;
       const hide=mine&&b.classList.contains('lk')||find&&(kd&&b.dataset.kd!==kd||q.length&&!q.every(w=>(b.dataset.q||'').includes(w)));
-      b.hidden=!!hide;if(!hide)shown++;}
+      b.hidden=!!hide;if(!hide){shown++;if(find)per[b.dataset.kd]=(per[b.dataset.kd]||0)+1;}}
+    for(const h of box.querySelectorAll('.as-gh')){const c=per[h.dataset.kd]||0;h.hidden=!c;h.lastElementChild.textContent=c||'';}
     let note=box.nextElementSibling&&box.nextElementSibling.classList.contains('as-nofind')?box.nextElementSibling:null;
     if(all&&!shown){if(!note){note=document.createElement('p');note.className='hint as-nofind';box.after(note);}note.textContent=find?(mine&&!q.length&&!kd?'You hold none of these yet.':'No charge matches. Try another word or kind.'):'You hold none of these yet.';}
     else if(note)note.remove();
