@@ -13,7 +13,7 @@ const is = (id, ...o) => ({ id, c: 'econ', t: 'Title ' + id, o: o.map((nx, i) =>
 /* five chapters that part ways in the second; a single follow-up; an ordinary edict */
 const ISSUES = [is('a1', 'a2', ''), is('a2', 'a3', 'a3x'), is('a3', 'a4'), is('a3x', 'a4'), is('a4', 'a5'), is('a5', '', ''), is('b1', 'b2'), is('b2', ''), is('c', '')];
 function game(over = {}) {
-  const ctx = vm.createContext({ console, Date, Math, Object, Number, String, Array, Set, Map, JSON, NOW, DAY, ISSUES, ISSUE_BY_ID: Object.fromEntries(ISSUES.map(x => [x.id, x])), NORM_HOOKS: [], COMMIT_HOOKS: [],
+  const ctx = vm.createContext({ console, Date, Math, Object, Number, String, Array, Set, Map, JSON, NOW, DAY, ISSUES, ISSUE_BY_ID: Object.fromEntries(ISSUES.map(x => [x.id, x])), NORM_HOOKS: [], COMMIT_HOOKS: [], estNobody: () => null,
     fill: t => t, cap1: s => s[0].toUpperCase() + s.slice(1), edictTopic: x => [x.c], esc: s => s, OBS: false, PV: false, shopNow: () => NOW, shopMember: () => false, wsOf: () => null, mcOf: () => null, mcK: () => -1, bhOn: () => false, snNew: () => false,
     grOf: n => n.gr || { s: 0, t: 0 }, grProg: () => ({}), GR_N: 3, GR_ID: k => 'g' + k, GR_GAP: 12 * H, GR_VETO: 3 * DAY, GR_GIFT: { 3: 'a cloudlet' },
     xmNow: () => NOW, xmPhase: () => 'before', xmCount: () => 0, xmArrived: () => 0, xmRec: () => [], xmAns: () => null, XM_EV: { days: 25, start: NOW - 10 * DAY }, ...over });
