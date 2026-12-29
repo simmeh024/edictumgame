@@ -1165,7 +1165,7 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
     mission under way. An outpost's record already keeps its works in minutes since the landing, which are now read as
     the region's own minutes: the clock turns them into real time on the way out, and real time back into them on the
     way in. A colony's landing stays a real stamp, as every stamp does, so who reached the Moon first is unchanged.
-  - **The gold towns.** Setting one up, growing it into a Town or a Boomtown, the hour a hex on the road, the wait
+  - **The gold towns.** Setting one up, growing it into a Town or a Boomtown, the time a hex on the road, the wait
     before it picks its next deposit, the day before it flees land it has lost, the tents a worked-out deposit leaves
     and the prospectors' hunch are all spans of the region's own time. The bars a day it digs are counted over the
     region's own days, upgrade by upgrade and rush by rush, as they always were.

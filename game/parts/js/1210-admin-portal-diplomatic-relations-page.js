@@ -469,13 +469,19 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.GOLD={RARE,
    counts it: every save banks from the last one's moment (n.au.t) to now, with the legs as they now stand.
    Digging: GT_RATE[level] bars a day, GT_HAND more for each deposit the town has worked out (old hands), at most GT_MAXR;
    times the gold rush edict's choice (gtMult); half of it under mining rights (the other half to the land's holder).
-   While it digs it eats GT_UPKEEP a day (gtEcon). When its deposit runs out it moves to the nearest free deposit it may
-   work (gtSpots), GT_HEX_H hours a hex (half along roads) and GT_OIL_HEX oil a hex; with two or more to choose from and
-   "Follow the gold" off, it waits GT_PICK hours for the player to choose. With none, it waits where it is, eating
-   nothing, and sets off the moment one appears. Taken by another nation, it stops; after GT_FLEE hours it flees. ── */
+   While it digs it eats GT_UPKEEP a day (gtEcon). When its deposit runs out it moves to the free deposit it may work
+   where it would dig the most (gtSpots, gtFore), gtRoad's time for the hexes (half along roads) and GT_OIL_HEX oil a hex;
+   with two or more to choose from and "Follow the gold" off, it waits GT_PICK hours for the player to choose. With none,
+   it waits where it is, eating nothing, and sets off the moment one appears. On the road it can be hurried with mandate
+   and with gold (gtHaste; hm, hg on the leg), and a town still digging can be sent on early (docs/gold-towns.md).
+   Taken by another nation, it stops; after GT_FLEE hours it flees. ── */
 const GT_COST={goods:150,timber:240,food:360,oil:80},GT_SETUP=6*3600e3,GT_RATE=[0.5,1,1.5],GT_HAND=0.25,GT_MAXR=2,GT_UPKEEP={food:3,oil:1};
 const GT_UP=[{cost:{food:167,goods:300,timber:120,iron:83,oil:160},h:6},{cost:{food:333,goods:600,timber:240,iron:167,oil:320},h:12}],GT_LV=['Camp','Town','Boomtown'];
 const GT_HEX_H=3600e3,GT_OIL_HEX=2,GT_PICK=12*3600e3,GT_FLEE=24*3600e3,GT_GHOST=7*DAY,GT_HUNCH=2*DAY,GT_HUNCH_R=2,GT_SHARE=0.5,GT_KEEP=8,GT_NAME_MAX=30;
+/* the long roads, the hurries and the longer hunch (29 December 2026; a player's boomtown needed nine days for 216 hexes,
+   longer than it would dig there): GT_HEX_H for each of a trip's first GT_FAR hexes and GT_FAR_H for each after them;
+   GT_MD mandate to hurry; a town on its last GT_LAST days sees that far ahead; and the least it moves for by itself, in bars */
+const GT_FAR=24,GT_FAR_H=900e3,GT_MD=2,GT_LAST=5*DAY,GT_MIN=0.5;
 /* a span of time: days and hours past two days (a deposit's life, a long road), else as everywhere else */
 const gtDur=ms=>ms>=2*DAY&&typeof fmtWait==='function'?fmtWait(ms):fmtDur(ms);
 const GT_NAMES=['Lucky Strike','Glitter Gulch','Last Chance','Shovel Hill','Nugget Flats','Fool’s Hope','Pan Hollow','Bright Creek','Sluice Bend','Dustpan','Goldfinch Rise','Pickaxe Ridge','Assayer’s Rest','Golden Fleece','Grubstake','Panhandle','Sunny Seam','Payday','Motherlode','Little Klondike','Prosper Gap','Yellowjacket','Shiny Penny','Tin Cup','Eureka Flats','Two Bits','Hopeful','Glint','Bonanza','Gilded Elbow'];
@@ -528,6 +534,17 @@ function gtShareIn(lid,t0,t1,T){
   T.list.forEach((x,j)=>{if(x.npc||x.id===lid)return;for(const t of gtList(x.n))if(t.L.some(l=>l.on===lid))v+=gtDugTown(x.n,t,t0,t1,T,j,x.id,true);});
   return v;
 }
+/* the bars a town has still to dig on the leg it is on: from now, or from when it arrives, to the end of its deposit */
+function gtAhead(n,t,now){const l=gtLeg(t),d=gtLegDep(l);return d?gtDugTown(n,t,Math.max(now,l.a),d.e,null,0,'',false):0;}
+/* the bars town t (or a new Camp, t null) would dig at spot sp (gtSpots) if it set off now: its own share, at its level,
+   with the upgrades under way and the old hands it will have */
+function gtFore(n,t,sp,now){
+  const a=now+(t?sp.h:regMs(GT_SETUP)),d=sp.d;if(!(d.e>a))return 0;
+  const L=t?t.L.slice():[];if(t){const l=gtLeg(t),q=gtLegDep(l);L[L.length-1]={...l,z:now,...(q&&now>=q.e?{x:1}:{})};}
+  L.push({c:d.c,dp:d.id,s:now,a,...(sp.on?{on:sp.on}:{})});
+  return gtDugTown(n,{u:[],w:0,...(t||{}),L},a,d.e,null,0,'',false);
+}
+const gtBarsSay=b=>{const v=Math.round(b);return b<GT_MIN?'less than half a bar':`about ${fmt0(v)} ${v===1?'bar':'bars'}`;};
 /* where a town stands now: {st, l (its leg), d (its deposit), r (bars a day, its own share), p (the leg before, while
    it travels)}. st: 'setup' (being set up), 'travel', 'dig', 'lost' (its hex held by another), 'out' (its deposit has
    run out), 'wait' (no deposit to go to) */
@@ -554,28 +571,40 @@ function gtTaken(d,T,now,skip,self){
 }
 /* where a nation's town may go or be founded at time now: free deposits on its own land ('own'), on an ally's that
    grants it mining rights ('rights', on: that nation's id), or on a hex nobody holds beside its land ('claim', a land
-   credit takes it); each with its distance from hex `from` (or 0). Nearest first. */
+   credit takes it); each with its distance from hex `from` (or 0), the hours there and the bars the town would dig (b,
+   gtFore). The most gold first, by the whole bar, and of two that give as much the nearer. Never the deposit it digs. */
 function gtSpots(n,now,T,mi,oid,skip,from){
-  const out=[];if(!T||mi===undefined)return out;
+  const out=[];if(!T||mi===undefined)return out;const at=skip?gtLeg(skip):null,dig=at&&at.dp&&gtLandOk(at,T,mi,oid)?at.dp:'';
   for(const d of goldDeposits(now)){
-    if(gtTaken(d,T,now,skip,{id:oid,n}))continue;const o=T.owner[d.c];let s=null;
+    if(d.id===dig||gtTaken(d,T,now,skip,{id:oid,n}))continue;const o=T.owner[d.c];let s=null;
     if(o===mi)s={d,how:'own'};
     else if(o>=0){const x=T.list[o];if(x&&gtGrants(x,oid))s={d,how:'rights',on:x.id};}
     else{for(let k=0;k<6;k++){const j=MAP.nbr[d.c*6+k];if(j>=0&&T.owner[j]===mi){s={d,how:'claim'};break;}}}
     if(!s)continue;s.k=from>=0?hexDist(from,d.c):0;s.h=from>=0?gtTravel(from,d.c,T,mi):0;
-    if(now+s.h>=d.e)continue;out.push(s);
+    if(now+s.h>=d.e)continue;s.b=gtFore(n,skip,s,now);out.push(s);
   }
-  return out.sort((a,b)=>a.k-b.k||a.d.k-b.d.k);
+  return out.sort((a,b)=>Math.round(b.b)-Math.round(a.b)||a.k-b.k||a.d.k-b.d.k);
 }
-/* hours on the road from hex a to hex b: GT_HEX_H a hex, half that when both ends lie on one network of the nation's
-   own roads, railways, bridges or tunnels (mpNets) */
+/* the spots a town goes to by itself: no land credit, and worth the trip (GT_MIN). Of those the first its oil reaches
+   (gtCan), so one far off never keeps it from one it can pay for; and the fewest hexes to any (gtLeast) */
+function gtOwn(n,now,T,mi,oid,t,from){return gtSpots(n,now,T,mi,oid,t,from).filter(x=>x.how!=='claim'&&x.b>=GT_MIN);}
+const gtCan=(L,oil)=>L.find(x=>num0(oil)+1e-6>=gtOil(x.k))||null;
+const gtLeast=L=>Math.min(...L.map(x=>x.k));
+/* a road of k hexes: GT_HEX_H for each of the first GT_FAR, GT_FAR_H for each after them */
+function gtRoad(k){return Math.min(k,GT_FAR)*GT_HEX_H+Math.max(0,k-GT_FAR)*GT_FAR_H;}
+/* hours on the road from hex a to hex b: gtRoad, half that when both ends lie on one network of the nation's own roads,
+   railways, bridges or tunnels (mpNets) */
 /* the road, and every other span a gold town waits out, is its region's own time: a quarter of the real time in the
    Forbidden Reach (docs/forbidden-reach.md, part 0 PR 9c) */
 function gtTravel(a,b,T,mi){
   const k=hexDist(a,b);let f=1;
   try{if(T&&mi!==undefined){const N=mpNets(T,mi,Date.now());if(N.on(a)&&N.on(b)&&N.netOf(a)===N.netOf(b))f=0.5;}}catch(e){}
-  return regMs(Math.round(k*GT_HEX_H*f));
+  return regMs(Math.round(gtRoad(k)*f));
 }
+/* when a town on the road (leg l, from leg p) arrives: when its leg says, or sooner where the way is quicker now than when
+   it set off (the long roads, for a town already on one; its nation's own road, finished since). Never before now, so no
+   bar is counted for a time that has passed */
+function gtDue(l,p,now,T,mi){return Math.min(l.a,Math.max(now,l.s+gtTravel(p.c,l.c,T,mi)));}
 const gtOil=k=>GT_OIL_HEX*k;
 /* closing a town's last leg at z: x, it stayed until the deposit ran out; b, the bars it dug there */
 function gtClose(n,t,z,x,T,mi,oid){
@@ -588,13 +617,14 @@ function gtGoLeg(t,sp,s){const l={c:sp.d.c,dp:sp.d.id,s,a:s+sp.h};if(sp.on)l.on=
 /* a town's place in the world, worked out each save before the gold is banked (the gold hook calls it), so that a move
    made at a later save still counts the bars dug since it was due:
      out    the deposit ran out at e. With "Follow the gold" on, or one place or none to go, it decides at e; otherwise at
-            e + GT_PICK, unless the player chose first (gtSend). It goes to the nearest free deposit it may work without
-            a land credit, setting off at that moment, or waits where it stands from e.
-     wait   it sets off for the nearest free deposit the moment one stands on land it may work.
-     lost   another holds its hex: after GT_FLEE it flees to the nearest free deposit, or back to the capital to wait. It
-            needs no oil to flee.
-   A move costs gtOil a hex, taken from the stockpile now; without the oil the town stays put (t.no) until it has it, and
-   then sets off from that moment. Returns the toasts. */
+            e + GT_PICK, unless the player chose first (gtSend). It goes where it digs the most of the free deposits it
+            may work without a land credit (gtOwn), setting off at that moment, or waits where it stands from e.
+     wait   it sets off the moment such a deposit stands on land it may work.
+     lost   another holds its hex: after GT_FLEE it flees to such a deposit, or back to the capital to wait. It needs no
+            oil to flee.
+     travel it arrives sooner where the way has become quicker (gtDue).
+   A move costs gtOil a hex, taken from the stockpile now; without the oil for any the town stays put (t.no) until it has
+   it, and then sets off from that moment. Returns the toasts. */
 function gtTick(n,now,T){
   const out=[];if(!n||n.npc||!Array.isArray(n.gt)||!n.gt.length)return out;
   T=T||territory();const oid=myId(),mi=T.byId[oid];if(mi===undefined)return out;
@@ -605,25 +635,26 @@ function gtTick(n,now,T){
       if(!(t.ls>0)){t.ls=now;continue;}
       const z=t.ls+regMs(GT_FLEE);if(now<z)continue;
       gtClose(n,t,z,0,T,mi,oid);delete t.ls;
-      const sp=gtSpots(n,z,T,mi,oid,t,l.c).filter(x=>x.how!=='claim')[0];
+      const sp=gtOwn(n,z,T,mi,oid,t,l.c)[0];
       if(sp){gtGoLeg(t,sp,z);out.push(`${t.nm} fled the land it lost and set off for a deposit ${gtHexes(sp.k)} away.`);}
       else{const cap=cellOf(n.loc),h=cap>=0?gtTravel(l.c,cap,T,mi):0;t.L.push({c:cap>=0?cap:l.c,dp:'',s:z,a:z+h});out.push(`${t.nm} fled the land it lost and fell back to the capital, to wait for a strike.`);}
       continue;
     }
     if(t.ls)delete t.ls;
+    if(s.st==='travel'){l.a=gtDue(l,s.p,now,T,mi);continue;}
     if(s.st==='out'){
-      const e=s.d?s.d.e:l.a,sp=gtSpots(n,now,T,mi,oid,t,l.c).filter(x=>x.how!=='claim'),due=e+(t.fo||sp.length<=1?0:regMs(GT_PICK));
+      const e=s.d?s.d.e:l.a,sp=gtOwn(n,now,T,mi,oid,t,l.c),due=e+(t.fo||sp.length<=1?0:regMs(GT_PICK));
       if(now<due)continue;
-      if(!sp.length){gtClose(n,t,e,s.d?1:0,T,mi,oid);t.L.push({c:l.c,dp:'',s:e,a:e});delete t.no;out.push(`${t.nm}’s deposit has run out and no other is free on your land: it waits for the next strike.`);continue;}
-      if(!pay(sp[0].k)){if(!t.no)t.no=now;continue;}
-      const go=t.no?Math.max(due,now):Math.max(due,sp[0].d.a);delete t.no;
-      gtClose(n,t,e,s.d?1:0,T,mi,oid);gtGoLeg(t,sp[0],go);
-      out.push(`${t.nm}’s deposit has run out. It packed up and set off for the deposit ${gtHexes(sp[0].k)} away, for ${gtOil(sp[0].k)} oil${go+sp[0].h>now?`; it arrives in ${gtDur(go+sp[0].h-now)}`:''}.`);
+      if(!sp.length){gtClose(n,t,e,s.d?1:0,T,mi,oid);t.L.push({c:l.c,dp:'',s:e,a:e});delete t.no;out.push(`${t.nm}’s deposit has run out and no other worth the trip is free on your land: it waits for the next strike.`);continue;}
+      const to=gtCan(sp,oilHas());if(!to||!pay(to.k)){if(!t.no)t.no=now;continue;}
+      const go=t.no?Math.max(due,now):Math.max(due,to.d.a);delete t.no;
+      gtClose(n,t,e,s.d?1:0,T,mi,oid);gtGoLeg(t,to,go);
+      out.push(`${t.nm}’s deposit has run out. It packed up and set off for the deposit ${gtHexes(to.k)} away, for ${gtOil(to.k)} oil${go+to.h>now?`; it arrives in ${gtDur(go+to.h-now)}`:''}. It should dig ${gtBarsSay(gtAhead(n,t,now))} there.`);
       continue;
     }
     if(s.st==='wait'){
-      const sp=gtSpots(n,now,T,mi,oid,t,l.c).filter(x=>x.how!=='claim')[0];if(!sp)continue;
-      if(!pay(sp.k)){if(!t.no)t.no=now;continue;}
+      const L=gtOwn(n,now,T,mi,oid,t,l.c);if(!L.length)continue;
+      const sp=gtCan(L,oilHas());if(!sp||!pay(sp.k)){if(!t.no)t.no=now;continue;}
       const go=t.no?now:Math.max(l.a,sp.d.a);delete t.no;
       gtClose(n,t,go,0,T,mi,oid);gtGoLeg(t,sp,go);
       out.push(`Gold struck ${gtHexes(sp.k)} from ${t.nm}: the town has packed up and set off for it${go+sp.h>now?`, arriving in ${gtDur(go+sp.h-now)}`:''}.`);
@@ -638,9 +669,10 @@ function gtWants(n,now){
     for(const t of gtList(n)){const s=gtState(n,t,now,T,mi,oid);
       if(s.st==='lost'&&(!(t.ls>0)||now>=t.ls+regMs(GT_FLEE)))return true;
       if(s.st!=='lost'&&t.ls)return true;
-      if(s.st==='out'||s.st==='wait'){const sp=gtSpots(n,now,T,mi,oid,t,s.l.c).filter(x=>x.how!=='claim');if(!sp.length&&s.st==='wait')continue;
+      if(s.st==='travel'&&gtDue(s.l,s.p,now,T,mi)<s.l.a)return true;
+      if(s.st==='out'||s.st==='wait'){const sp=gtOwn(n,now,T,mi,oid,t,s.l.c);if(!sp.length&&s.st==='wait')continue;
         if(s.st==='out'){const e=s.d?s.d.e:s.l.a;if(now<e+(t.fo||sp.length<=1?0:regMs(GT_PICK)))continue;if(!sp.length)return true;}
-        if(num0(stockNow(n,now).oil)+1e-6>=gtOil(sp[0].k))return true;if(!t.no)return true;}}
+        if(num0(stockNow(n,now).oil)+1e-6>=gtOil(gtLeast(sp)))return true;if(!t.no)return true;}}
   }catch(e){}
   return false;
 }
@@ -690,23 +722,52 @@ function gtFound(cell){
   commit(n);gtSaved(`Prospectors are setting up ${t.nm} on the deposit. It starts digging in ${gtDur(regMs(GT_SETUP))}, half a bar a day to begin with.`);return true;
 }
 /* sending a town on, to the deposit on hex cell, now: once its deposit has run out, while it waits, or once its hex is
-   lost */
-function gtSendWhy(n,t,cell,now){
+   lost; or early, while it still digs: then the gold left there is given up, and the deposit does not count as worked out */
+function gtSendWhy(n,t,cell,now,early){
   if(!t)return 'No such town.';const {s,sp}=gtSpotAt(n,t,cell,now);if(!s)return 'Settle on the map first.';
-  if(!['out','wait','lost'].includes(s.st))return s.st==='dig'?`${t.nm} is still digging. It moves on once its deposit runs out.`:`${t.nm} is on its way already.`;
+  if(!['out','wait','lost'].includes(s.st)&&!(early&&s.st==='dig'))return s.st==='dig'?`${t.nm} is still digging. It moves on once its deposit runs out, or early if you choose so on its card.`:`${t.nm} is on its way already.`;
   if(!sp)return 'That deposit is not free for this town.';
   if(sp.how==='claim'&&landCredits(n)<1)return 'Taking that deposit’s hex needs a land credit, and you have none.';
   if(num0(stockNow(n,now).oil)+1e-6<gtOil(sp.k))return `The wagons need ${gtOil(sp.k)} oil for ${gtHexes(sp.k)}.`;
   return '';
 }
-function gtSend(id,cell){
-  let now=Date.now();const why=gtSendWhy(S.nation,gtById(S.nation,id),cell,now);if(why){toast(why);return false;}
+function gtSend(id,cell,early){
+  let now=Date.now();const why=gtSendWhy(S.nation,gtById(S.nation,id),cell,now,early);if(why){toast(why);return false;}
   {const {sp}=gtSpotAt(S.nation,gtById(S.nation,id),cell,now);if(sp&&sp.how==='claim'){if(!writeClaims([cell],null))return false;now=Date.now();}}
   const n=clone(S.nation),t=gtById(n,id),{T,mi,oid,s,sp}=gtSpotAt(n,t,cell,now);if(!sp||!s)return false;
   const st=stockNow(S.nation,now);st.oil-=gtOil(sp.k);n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
-  const ran=s.st==='out'&&s.d;gtClose(n,t,ran?s.d.e:now,ran?1:0,T,mi,oid);delete t.ls;delete t.no;gtGoLeg(t,sp,now);
-  commit(n);gtSaved(`${t.nm} has packed up and set off, ${gtHexes(sp.k)}, for ${gtOil(sp.k)} oil. It arrives in ${gtDur(sp.h)}.`);return true;
+  const ran=s.st==='out'&&s.d;gtClose(n,t,ran?s.d.e:now,ran?1:0,T,mi,oid);delete t.ls;delete t.no;gtGoLeg(t,sp,now);S.gtEarly=null;
+  commit(n);gtSaved(`${t.nm} has packed up and set off, ${gtHexes(sp.k)}, for ${gtOil(sp.k)} oil. It arrives in ${gtDur(sp.h)} and should dig ${gtBarsSay(sp.b)} there.`);return true;
 }
+/* hurrying a town on the road to a deposit: mandate (GT_MD before the laws, as at a mission's works) or gold halves the
+   time it has left, each once a trip. The deposit runs out by the clock, so every hour saved is an hour more of digging:
+   the gold asked is half of what that digs, in whole bars and never less than one. {a: when it would arrive, due: when it
+   arrives now, more: the bars it would dig more, g: the gold asked}, or null for a town not on the road to a deposit */
+Object.defineProperty(MD_COST,'gtSpeed',{value:GT_MD,enumerable:false,writable:true,configurable:true});
+function gtHaste(n,t,now,T,mi,oid){
+  const s=t&&gtState(n,t,now,T,mi,oid);if(!s||s.st!=='travel'||!s.d)return null;
+  const due=gtDue(s.l,s.p,now,T,mi),a=now+Math.round((due-now)/2);if(due-now<60e3)return null;
+  const more=gtDugTown(n,{...t,L:t.L.slice(0,-1).concat({...s.l,a})},a,due,null,0,'',false);
+  return {a,due,more,g:Math.max(1,Math.ceil(more/2-1e-6))};
+}
+/* why not: how 'm' with mandate, 'g' with gold ('' if it can) */
+function gtHasteWhy(n,t,how,now,q){
+  if(!t)return 'No such town.';if(!q)return `${t.nm} is not on the road to a deposit.`;const l=gtLeg(t);
+  if(how==='m')return l.hm?`${t.nm} has been hurried with mandate on this trip already.`:mdOk(n,'gtSpeed',now)?'':mdShort(n,'gtSpeed',now);
+  if(l.hg)return `${t.nm} has been hurried with gold on this trip already.`;
+  if(q.more<=q.g)return 'The time saved would dig no more gold than the hurry costs.';
+  const have=rareNow(n,'gold',now);return have+1e-9<q.g?`You need ${qtyName(q.g,'gold')} and have ${fmtStock(have)}.`:'';
+}
+function gtHurry(id,how){
+  const now=Date.now(),n0=S.nation,t0=gtById(n0,id),T=territory(),oid=myId(),q=t0&&gtHaste(n0,t0,now,T,T.byId[oid],oid),why=gtHasteWhy(n0,t0,how,now,q);
+  if(why){toast(why);return false;}
+  const n=clone(n0),l=gtLeg(gtById(n,id));l.a=q.a;if(how==='m'){l.hm=1;mdSpend(n,'gtSpeed',now);}else{l.hg=1;rareAdd(n,'gold',-q.g);}
+  commit(n);gtSaved(`${t0.nm}’s wagons drive through the night: it arrives in ${gtDur(q.a-now)}, not ${gtDur(q.due-now)}${how==='g'?`, for ${qtyName(q.g,'gold')}`:''}.`);return true;
+}
+/* the Government page lists it with what else spends mandate */
+mdCard=(f=>function(n,now){const h=f.apply(this,arguments);if(!gtList(n).length)return h;
+  return h.replace(/(<ul class="gv-md-c">[\s\S]*?<\/ul>)/,m=>`${m}<p class="hint gv-md-sp">Your gold towns can spend from the same mandate:</p><ul class="gv-md-c gt-md-list"><li><span>Hurry a gold town on the road</span><button type="button" class="linkish small" data-act="res-bd" data-r="gold" aria-haspopup="dialog">Gold towns</button><b>${mdCost(n,'gtSpeed')}</b></li></ul>`);
+})(mdCard);
 function gtUpWhy(n,t,now){
   if(!t)return 'No such town.';if((t.u||[]).some(u=>u&&u.d>now))return 'Its upgrade is under way.';
   const i=(t.u||[]).length;if(i>=GT_UP.length)return `${t.nm} is a ${GT_LV[GT_LV.length-1]}, as big as a gold town grows.`;
@@ -742,7 +803,7 @@ NORM_HOOKS.push((n,d)=>{
     for(const t of d.gt.slice(0,GT_MAX)){if(!t||typeof t!=='object'||!Array.isArray(t.L)||!fin(t.f))continue;
       const L=[];for(const l of t.L.slice(-(GT_KEEP+1))){if(!l||typeof l!=='object'||!Number.isInteger(l.c)||l.c<0||!fin(l.s)||!fin(l.a))continue;
         const v={c:l.c,dp:typeof l.dp==='string'&&/^\d{1,2}\.\d{1,5}$/.test(l.dp)?l.dp:'',s:num(l.s),a:Math.max(num(l.s),num(l.a))};
-        if(fin(l.z))v.z=Math.max(v.s,num(l.z));if(l.x===1)v.x=1;if(Number.isFinite(+l.b)&&+l.b>=0)v.b=Math.min(1e5,Math.round(+l.b*10)/10);if(typeof l.on==='string'&&l.on&&l.on.length<=64)v.on=l.on;L.push(v);}
+        if(fin(l.z))v.z=Math.max(v.s,num(l.z));if(l.x===1)v.x=1;if(l.hm===1)v.hm=1;if(l.hg===1)v.hg=1;if(Number.isFinite(+l.b)&&+l.b>=0)v.b=Math.min(1e5,Math.round(+l.b*10)/10);if(typeof l.on==='string'&&l.on&&l.on.length<=64)v.on=l.on;L.push(v);}
       if(!L.length)continue;
       const v={id:typeof t.id==='string'&&/^\d{1,2}$/.test(t.id)?t.id:String(out.length+1),nm:c3CleanName(t.nm,GT_NAME_MAX)||GT_NAMES[0],f:num(t.f),
         u:(Array.isArray(t.u)?t.u:[]).filter(u=>u&&fin(u.s)&&fin(u.d)).slice(0,GT_UP.length).map(u=>({s:num(u.s),d:Math.max(num(u.s),num(u.d))})),fo:t.fo===1?1:0,w:Number.isInteger(t.w)&&t.w>=0?Math.min(t.w,9999):0,L};
@@ -782,7 +843,7 @@ rbdParts=(f=>function(n,r){
 function gtSays(n,t,s,now,T,mine){
   const where=c=>esc(landName(c));
   if(s.st==='setup')return `Being set up on a gold deposit in ${where(s.l.c)}: it starts digging in ${gtDur(s.l.a-now)}.`;
-  if(s.st==='travel')return `On the road to ${s.d?'a gold deposit':'wait'} in ${where(s.l.c)}: it arrives in ${gtDur(s.l.a-now)}.`;
+  if(s.st==='travel')return `On the road to ${s.d?'a gold deposit':'wait'} in ${where(s.l.c)}: it arrives in ${gtDur(s.l.a-now)}${mine&&s.d?` and should dig ${gtBarsSay(gtAhead(n,t,now))} there`:''}.`;
   if(s.st==='dig'){const on=s.l.on?findNation(s.l.on):null;return `Digging ${fmtAmt(s.r)} gold ${s.r===1?'bar':'bars'} a day${on?` on ${esc(on.n.name)}’s land, which keeps as much again`:''}. Its deposit runs out in ${gtDur(s.d.e-now)}.`;}
   if(s.st==='lost'){const o=T&&T.owner[s.l.c],x=o>=0?T.list[o]:null;return `Stopped: ${x?esc(x.n.name)+' holds':'nobody holds'} its hex.${mine&&t.ls?` It flees in ${gtDur(Math.max(0,t.ls+regMs(GT_FLEE)-now))} unless the hex is retaken.`:''}`;}
   if(s.st==='out')return mine?(t.no?`Its deposit has run out, and its wagons are short of oil to move on.`:`Its deposit has run out: it is packing up.`):'Its deposit has run out: it is packing up.';
@@ -797,9 +858,9 @@ function gtBell(n,now){
   const oid=myId(),mi=T.byId[oid];if(mi===undefined||cellOf(n.loc)<0)return out;const towns=gtList(n),room=towns.length<gtMax(n);
   for(const t of towns){const s=gtState(n,t,now,T,mi,oid),l=s.l,it=txt=>out.push({k:'gold',kl:'Bureau of Mines',txt,go:'map',dl:'gt:'+l.c});
     if(s.st==='lost')it(`${t.nm} stands on land another nation holds and has stopped digging. Retake the hex within ${gtDur(Math.max(0,(t.ls||now)+regMs(GT_FLEE)-now))}, or the town flees.`);
-    else if((s.st==='out'||s.st==='wait')&&t.no){const sp=gtSpots(n,now,T,mi,oid,t,l.c).filter(x=>x.how!=='claim')[0];if(sp)it(`${t.nm} is ready to move on, but its wagons need ${gtOil(sp.k)} oil for the ${gtHexes(sp.k)} to the next deposit.`);}
-    else if(s.st==='out'){const sp=gtSpots(n,now,T,mi,oid,t,l.c),e=s.d?s.d.e:l.a;if(sp.length>=2&&!t.fo)it(`${t.nm}’s deposit has run out. Choose where it goes next on the map; otherwise it sets off for the nearest in ${gtDur(Math.max(0,e+GT_PICK-now))}.`);}
-    else if(s.st==='wait'&&now-l.a<DAY)it(`${t.nm}’s deposit has run out and no other is free on your land. It waits, eating nothing, and sets off the moment gold is struck.`);}
+    else if((s.st==='out'||s.st==='wait')&&t.no){const L=gtOwn(n,now,T,mi,oid,t,l.c),k=gtLeast(L);if(L.length)it(`${t.nm} is ready to move on, but its wagons need ${gtOil(k)} oil for the ${gtHexes(k)} to the nearest deposit worth the trip.`);}
+    else if(s.st==='out'){const e=s.d?s.d.e:l.a;if(!t.fo&&gtOwn(n,now,T,mi,oid,t,l.c).length>=2)it(`${t.nm}’s deposit has run out. Choose where it goes next on the map; otherwise it sets off in ${gtDur(Math.max(0,e+regMs(GT_PICK)-now))} for the one where it digs the most.`);}
+    else if(s.st==='wait'&&now-l.a<DAY)it(`${t.nm}’s deposit has run out and no other worth the trip is free on your land. It waits, eating nothing, and sets off the moment gold is struck.`);}
   const CS=cityState(T).all.filter(c=>c.fid===oid&&c.active&&T.owner[c.c]===mi);
   for(const d of goldDeposits(now)){
     if(T.owner[d.c]!==mi||now-d.a>regMs(3*DAY)||gtTaken(d,T,now,null))continue;
@@ -820,7 +881,7 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
 
 /* on the map, drawn for every nation: a town (tents and a headframe) on its hex; on the road, a wagon on a dotted trail;
    a ghost town (grey tents) where one worked a deposit out in the last GT_GHOST; and, for the player's own nation with a
-   town, the prospectors' hunch: a dashed ring where a deposit will appear within GT_HUNCH, near its land */
+   town, the prospectors' hunch: a dashed ring where a deposit will appear soon (gtSees), near its land */
 function gtDrawTents(g,ghost){
   g.lineWidth=1.1;g.lineJoin='round';g.strokeStyle=ghost?'rgba(90,90,90,.75)':'#5c3f05';g.fillStyle=ghost?'rgba(205,205,205,.7)':'#f3e6c4';
   g.beginPath();g.moveTo(-5.2,3.4);g.lineTo(-2.4,-2.8);g.lineTo(0.4,3.4);g.closePath();g.fill();g.stroke();
@@ -834,9 +895,12 @@ function gtDrawWagon(g){
   g.beginPath();g.moveTo(-3,-0.6);g.quadraticCurveTo(0,-5,3,-0.6);g.closePath();g.fillStyle='#f3e6c4';g.fill();g.stroke();
   g.fillStyle='#3b2a10';for(const x of [-2.1,2.1]){g.beginPath();g.arc(x,2.2,1.1,0,Math.PI*2);g.fill();}
 }
+/* how far ahead the prospectors see: GT_HUNCH, and GT_LAST for a nation with a town on its last days (its deposit runs out
+   within that time, or it has none) */
+function gtSees(n,now){return gtList(n).some(t=>{const l=gtLeg(t),d=gtLegDep(l);return now>=l.a&&(!d||d.e-now<=regMs(GT_LAST));})?GT_LAST:GT_HUNCH;}
 function gtHunch(n,now,T){
-  const out=[];if(!n||!gtList(n).length||!T)return out;const mi=T.byId[myId()];if(mi===undefined)return out;
-  for(let k=0;k<GD_N;k++){const d=gdLaneAt(k,now);if(!d||d.e-now>regMs(GT_HUNCH))continue;const nx=gdLaneAt(k,d.e);if(!nx||MAP.T[nx.c]<2)continue;
+  const out=[];if(!n||!gtList(n).length||!T)return out;const mi=T.byId[myId()],see=regMs(gtSees(n,now));if(mi===undefined)return out;
+  for(let k=0;k<GD_N;k++){const d=gdLaneAt(k,now);if(!d||d.e-now>see)continue;const nx=gdLaneAt(k,d.e);if(!nx||MAP.T[nx.c]<2)continue;
     if(fsBall(MAP.nbr,nx.c,GT_HUNCH_R).some(([c])=>T.owner[c]===mi))out.push(nx);}
   return out;
 }
@@ -863,7 +927,26 @@ MAP_TIP.push(({kind,cell})=>{if(cell<0||kind==='mini')return '';try{const T=terr
   const q=gtHunch(S.nation,now,T).find(d=>d.c===cell);if(q)return `Prospectors’ hunch: gold here in about ${gtDur(q.a-now)}`;}catch(e){}return '';});
 
 /* a town's card: on the map's side panel and in the gold card. For the player's own: upgrade, rename, "Follow the
-   gold", and where it may go next once it has to move */
+   gold", the hurries while it is on the road, and where it may go next once it has to move, or early */
+/* a trip in one line: the road, the digging, the gold, the oil */
+const gtTrip=(q,now)=>`${gtHexes(q.k)}, ${gtDur(q.h)} on the road, then ${gtDur(q.d.e-now-q.h)} of digging: ${gtBarsSay(q.b)}, for ${gtOil(q.k)} oil`;
+function gtGoHTML(n,t,sp,now,early,auto){return `<ul class="gt-go">${sp.slice(0,4).map(q=>`<li><button type="button" class="btn ghost sm" data-act="gt-send" data-id="${esc(t.id)}" data-c="${q.d.c}"${early?' data-e="1"':''}>${esc(gtSpotName(q,now))}</button><p class="gt-sub">${gtTrip(q,now)}${q===auto?'. <b>It goes here if you do not choose.</b>':''}</p></li>`).join('')}</ul>`;}
+/* the hurries */
+function gtHasteHTML(n,t,now,T,mi,oid){
+  const q=gtHaste(n,t,now,T,mi,oid),l=gtLeg(t);if(!q)return '';const c=mdCost(n,'gtSpeed'),used=[l.hm&&'mandate',l.hg&&'gold'].filter(Boolean),R=[];
+  const row=(how,lab,say)=>{const w=gtHasteWhy(n,t,how,now,q);R.push(`<div class="row gt-row"><button type="button" class="btn ghost sm" data-act="gt-hurry" data-id="${esc(t.id)}" data-how="${how}"${w?' aria-disabled="true"':''}>${lab}</button><span class="gt-sub">${say}${w?` · ${esc(w)}`:''}</span></div>`);};
+  if(!l.hm)row('m',`Hurry with ${c} mandate`,`Arrives in ${gtDur(q.a-now)}, and digs ${gtBarsSay(q.more)} more`);
+  if(!l.hg&&q.more>q.g)row('g',`Hurry with ${esc(qtyName(q.g,'gold'))}`,`Arrives in ${gtDur(q.a-now)}, and digs ${gtBarsSay(q.more)} more`);
+  return `<div class="gt-haste">${used.length?`<p class="gt-sub">Hurried with ${list(used)}: its wagons drive through the night.</p>`:''}${R.length?`<p class="gt-sub">Each hurry halves the time left, once a trip.</p>${R.join('')}`:''}</div>`;
+}
+/* what leaving early gives up, for town t, digging deposit d; far: said on another hex than the town's */
+const gtEarlySay=(n,t,d,now,far)=>`${esc(t.nm)} would still dig ${gtBarsSay(gtAhead(n,t,now))} ${far?'where it stands':'here'} in ${gtDur(d.e-now)}. If it leaves now, that gold stays behind and ${far?'that':'this'} deposit does not count as worked out.`;
+/* gold the prospectors expect, for a town on its last days: where, when, and what it would dig there */
+function gtSoonHTML(n,t,now,T,mi){
+  const from=gtLeg(t).c,L=gtHunch(n,now,T).sort((a,b)=>a.a-b.a).slice(0,3);if(!L.length)return '';
+  return `<p class="gt-sub"><b>Prospectors’ hunch:</b> new gold is on its way.</p><ul class="gt-go">${L.map(d=>{const h=gtTravel(from,d.c,T,mi);
+    return `<li><button type="button" class="linkish small" data-act="gt-show" data-c="${d.c}">${esc(cap1(landName(d.c)))}</button> <span class="gt-sub">in about ${gtDur(d.a-now)}, ${T.owner[d.c]===mi?'on your land':'near your land'}, ${gtHexes(hexDist(from,d.c))} away: ${gtBarsSay(gtFore(n,t,{d,h},d.a))}</span></li>`;}).join('')}</ul>`;
+}
 function gtCardHTML(x,t,now,T,where){
   const mine=x.id===myId(),mi=T.byId[x.id],s=gtState(x.n,t,now,T,mi,x.id),lv=gtLv(t,now),wk=gtWorked(t),dug=gtBars(t);
   let h=`<div class="gt-card" id="gt-${where}-${esc(x.id)}-${esc(t.id)}"><p class="gt-h">${GT_ICO}<b>${esc(t.nm)}</b> <span class="chip">${GT_LV[lv]}</span>${mine?'':` <span class="gt-of">of ${esc(x.n.name)}</span>`}</p>
@@ -873,9 +956,13 @@ function gtCardHTML(x,t,now,T,where){
   if(up)h+=`<p class="gt-sub">Growing into a ${GT_LV[i]}: ready in ${gtDur(up.d-now)}.</p>`;
   else if(i<GT_UP.length){const c=gtUpCost(n,i),w=gtUpWhy(n,t,now);h+=`<div class="row gt-row"><button type="button" class="btn sm" data-act="gt-up" data-id="${esc(t.id)}"${w?' aria-disabled="true"':''}>Grow into a ${GT_LV[i+1]}: ${esc(costText(c))}</button><span class="gt-sub">${fmtAmt(GT_RATE[i+1])} ${GT_RATE[i+1]===1?'bar':'bars'} a day before old hands${w?` · ${esc(w)}`:''}</span></div>`;}
   if(S.gtRen===t.id)h+=`<form class="gt-ren row" data-id="${esc(t.id)}"><label class="u-sr" for="gt-ren-${esc(t.id)}">New name</label><input id="gt-ren-${esc(t.id)}" name="nm" maxlength="${GT_NAME_MAX}" value="${esc(t.nm)}" autocomplete="off"><button class="btn sm" type="submit">Rename</button><button class="linkish small" type="button" data-act="gt-ren-x">Cancel</button></form>`;
-  else h+=`<div class="row gt-row"><button type="button" class="linkish small" data-act="gt-ren" data-id="${esc(t.id)}">Rename…</button><label class="gt-fo"><input type="checkbox" data-act="gt-fo" data-id="${esc(t.id)}"${t.fo?' checked':''}> Follow the gold: move on without asking</label>${where==='bd'?`<button type="button" class="linkish small" data-act="gt-show" data-c="${gtLeg(t).c}">Show on the map</button>`:''}</div>`;
+  else h+=`<div class="row gt-row"><button type="button" class="linkish small" data-act="gt-ren" data-id="${esc(t.id)}">Rename…</button><label class="gt-fo"><input type="checkbox" data-act="gt-fo" data-id="${esc(t.id)}"${t.fo?' checked':''}> Follow the gold: move on without asking</label>${where==='bd'?`<button type="button" class="linkish small" data-act="gt-show" data-c="${gtLeg(t).c}">Show on the map</button>`:''}${s.st==='dig'&&S.gtEarly!==t.id?`<button type="button" class="linkish small" data-act="gt-early" data-id="${esc(t.id)}">Move on early…</button>`:''}</div>`;
+  if(s.st==='travel')h+=gtHasteHTML(n,t,now,T,mi,x.id);
   if(['out','wait','lost'].includes(s.st)){const sp=gtSpots(n,now,T,mi,x.id,t,s.l.c);
-    if(sp.length)h+=`<p class="gt-sub">Send it on: ${GT_OIL_HEX} oil a hex.</p><ul class="gt-go">${sp.slice(0,4).map(q=>`<li><button type="button" class="btn ghost sm" data-act="gt-send" data-id="${esc(t.id)}" data-c="${q.d.c}">${esc(gtSpotName(q,now))}</button> <span class="gt-sub">${gtHexes(q.k)}, ${gtOil(q.k)} oil, ${gtDur(q.h)} on the road</span></li>`).join('')}</ul>`;}
+    if(sp.length)h+=`<p class="gt-sub">Send it on, the most gold first:</p>${gtGoHTML(n,t,sp,now,false,s.st==='out'?gtCan(sp.filter(q=>q.how!=='claim'&&q.b>=GT_MIN),stockNow(n,now).oil):null)}`;}
+  if(s.st==='dig'&&S.gtEarly===t.id){const sp=gtSpots(n,now,T,mi,x.id,t,s.l.c);
+    h+=`<div class="gt-early"><p class="gt-sub">${gtEarlySay(n,t,s.d,now)}</p>${sp.length?gtGoHTML(n,t,sp,now,true,null):'<p class="gt-sub">No other deposit is free on your land.</p>'}<button type="button" class="linkish small" data-act="gt-early-x">Stay here</button></div>`;}
+  if(['out','wait'].includes(s.st)||s.st==='dig'&&(s.d.e-now<=regMs(GT_LAST)||S.gtEarly===t.id))h+=gtSoonHTML(n,t,now,T,mi);
   return h+'</div>';
 }
 function gtSpotName(q,now){const p=cap1(landName(q.d.c));return `${p}${q.how==='rights'?` (${(findNation(q.on)||{n:{name:'an ally'}}).n.name}’s land, half to them)`:q.how==='claim'?' (takes a land credit)':''}, ${gtDur(q.d.e-now)} left`;}
@@ -894,8 +981,11 @@ function gtPanelHTML(c,now){
          deposit on their land with nothing to read on the hex (bug report VIT-FBFXN, 12 Dec 2026) */
       if(sp){const w=gtFoundWhy(n,c,now),b=`<button type="button" class="btn sm" data-act="gt-found" data-c="${c}"${w?' aria-disabled="true"':''}>Found a gold town here: ${esc(costText(gtCost(n)))}${sp.how==='claim'?' and a land credit':''}</button>${w?`<span class="gt-sub">${esc(w)}</span>`:''}`;
         if(gtList(n).length<gtMax(n))L.push(b);else later=b;}
-      for(const t of gtList(n)){const s=gtState(n,t,now,T,mi,oid);if(!['out','wait','lost'].includes(s.st))continue;const p=gtSpots(n,now,T,mi,oid,t,s.l.c).find(x=>x.d.c===c);
-        if(p)L.push(`<button type="button" class="btn ghost sm" data-act="gt-send" data-id="${esc(t.id)}" data-c="${c}">Send ${esc(t.nm)} here: ${gtOil(p.k)} oil, ${gtDur(p.h)}</button>`);}
+      for(const t of gtList(n)){const s=gtState(n,t,now,T,mi,oid),dig=s.st==='dig';if(!dig&&!['out','wait','lost'].includes(s.st))continue;const p=gtSpots(n,now,T,mi,oid,t,s.l.c).find(x=>x.d.c===c);
+        /* a town still digging is offered only gold that beats what it has left, and asked twice: it gives that up */
+        if(!p||dig&&p.b<=gtAhead(n,t,now))continue;const id=esc(t.id),nm=esc(t.nm),ask=t.id+'@'+c;
+        if(dig&&S.gtEarly!==ask){L.push(`<button type="button" class="linkish small" data-act="gt-early" data-id="${esc(ask)}">Move ${nm} here early…</button>`);continue;}
+        L.push(`<div class="${dig?'gt-early':''}">${dig?`<p class="gt-sub">${gtEarlySay(n,t,s.d,now,true)}</p>`:''}<button type="button" class="btn ghost sm" data-act="gt-send" data-id="${id}" data-c="${c}"${dig?' data-e="1"':''}>${dig?'Move':'Send'} ${nm} here</button>${dig?' <button type="button" class="linkish small" data-act="gt-early-x">Stay there</button>':''}<p class="gt-sub">${gtTrip(p,now)}</p></div>`);}
       if(T.owner[c]===mi){const ct=cityState(T).all.filter(x=>x.fid===oid&&x.active&&T.owner[x.c]===mi&&gdNear(x.c,now).some(([y])=>y.id===d.id)&&!x.done.includes('goldmine')&&!x.prog.some(b=>b.k==='goldmine')).sort((a,b)=>hexDist(a.c,c)-hexDist(b.c,c))[0];
         if(ct)L.push(`<button type="button" class="linkish small" data-act="gt-mine" data-cid="${esc(ct.id)}">Or build a Gold Mine in ${esc(ct.nm)}</button>`);}
       if(later)L.push(later);
@@ -925,14 +1015,17 @@ RARE_FN.gold.bd=(f=>function(n,now){let h='';try{h=f.apply(this,arguments);}catc
 
 /* the stockpile card closes on any click on a button inside it (so its links can leave the page); the gold towns'
    own buttons there act in place, so the card stays open for them (a flag set in the capture phase, before that listener) */
-const GT_STAY=new Set(['gt-found','gt-send','gt-up','gt-ren','gt-ren-x','gt-fo','gt-mr']);let gtKeepRbd=0;
+const GT_STAY=new Set(['gt-hurry','gt-early','gt-early-x','gt-found','gt-send','gt-up','gt-ren','gt-ren-x','gt-fo','gt-mr']);let gtKeepRbd=0;
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act]');if(el&&GT_STAY.has(el.dataset.act)&&el.closest('#rbd-root')){gtKeepRbd=1;setTimeout(()=>{gtKeepRbd=0;},0);}},true);
 rbdHide=(f=>function(){if(gtKeepRbd){gtKeepRbd=0;return;}return f.apply(this,arguments);})(rbdHide);
 /* the clicks */
 document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act^="gt-"]');if(!el||!S.nation)return;const a=el.dataset.act,c=+el.dataset.c,id=el.dataset.id;
   if(a==='gt-found'){e.preventDefault();gtFound(c);}
-  else if(a==='gt-send'){e.preventDefault();gtSend(id,c);}
+  else if(a==='gt-send'){e.preventDefault();gtSend(id,c,el.dataset.e==='1');}
+  else if(a==='gt-hurry'){e.preventDefault();gtHurry(id,el.dataset.how);}
+  else if(a==='gt-early'){S.gtEarly=id;gtSaved('');setTimeout(()=>{const b=document.querySelector('#rbd-root .gt-early button')||document.querySelector('.gt-early button');if(b)b.focus();},0);}
+  else if(a==='gt-early-x'){S.gtEarly=null;gtSaved('');}
   else if(a==='gt-up'){e.preventDefault();gtUpgrade(id);}
   else if(a==='gt-ren'){S.gtRen=id;gtSaved('');setTimeout(()=>{const i=document.getElementById('gt-ren-'+id);if(i){i.focus();i.select();}},0);}
   else if(a==='gt-ren-x'){S.gtRen=null;gtSaved('');}
@@ -982,8 +1075,9 @@ achDef('eco','eco-prospector','g','Old Prospector','Have one gold town work out 
 
 HELP_EXT.push({k:'goldtown',t:'Gold towns',body:()=>`<p>A <b>gold town</b> is gold without a city. It stands on a gold deposit on land you hold, counts toward no city limit and has no building blocks. Found one from the deposit’s hex on the map, from the bell when gold is struck on your land, or from the gold card: ${esc(costText(gtCost(S.nation)))}. It takes ${gtDur(GT_SETUP)} to set up.</p>
   <p>A <b>Camp</b> digs half a bar a day. Two upgrades make it a <b>Town</b> (1 a day) and a <b>Boomtown</b> (1.5): ${esc(costText(gtUpCost(S.nation,0)))}, then ${esc(costText(gtUpCost(S.nation,1)))}. Each deposit it works out adds a quarter of a bar a day (old hands), up to ${GT_MAXR} in all. While it digs it eats ${GT_UPKEEP.food} food and ${GT_UPKEEP.oil} oil a day.</p>
-  <p>When its deposit runs out, the town <b>follows the gold</b>: it packs up and travels to the nearest free deposit on your land, keeping its level, at ${GT_OIL_HEX} oil a hex and an hour a hex (half that along your roads). With two or more to choose from it asks you first and goes to the nearest after ${gtDur(GT_PICK)}, unless you tick “Follow the gold”. With none, it waits, eating nothing, and sets off the moment gold is struck. You may also send it to a deposit just beyond your border, taking the hex with a land credit. An abandoned site stays on the map for a week.</p>
-  <p>The <b>prospectors’ hunch</b> marks, with a dashed gold ring, where a new deposit will appear on or near your land within two days. If another nation takes a town’s hex it stops digging, and after a day it flees. You may have one gold town, a second at ${GT_POP[0]} million people, a third at ${GT_POP[1]}, a fourth at ${GT_POP[2]} and a fifth at ${GT_POP[3]} million. Your first one brings the <b>gold rush</b> edict.</p>
+  <p>When its deposit runs out, the town <b>follows the gold</b>: it packs up and travels to the free deposit on your land where it will dig the most, keeping its level, at ${GT_OIL_HEX} oil a hex. The first ${GT_FAR} hexes take an hour each and every hex after them ${gtDur(GT_FAR_H)}; along your roads it takes half as long. With two or more to choose from it asks you first, showing the road, the digging and the gold of each, and goes by itself after ${gtDur(GT_PICK)}, unless you tick “Follow the gold”. It leaves by itself only for half a bar or more. With nothing worth the trip, it waits, eating nothing, and sets off the moment gold is struck. You may also send it to a deposit just beyond your border, taking the hex with a land credit. An abandoned site stays on the map for a week.</p>
+  <p><b>In a hurry?</b> While a town is on the road, ${mdCost(S.nation,'gtSpeed')} mandate halves the time it has left, and so does gold, each once a trip. The gold asked is half of what the town digs in the time it saves, one bar at least, and it is offered only when it digs more than it costs. <b>Move on early</b> on a digging town’s card leaves a deposit for a better one: the gold left behind is lost, and the deposit does not count as worked out.</p>
+  <p>The <b>prospectors’ hunch</b> marks, with a dashed gold ring, where a new deposit will appear on or near your land within ${GT_HUNCH/DAY} days, and within ${GT_LAST/DAY} once a town of yours is on its last ${GT_LAST/DAY} days or waits. If another nation takes a town’s hex it stops digging, and after a day it flees. You may have one gold town, a second at ${GT_POP[0]} million people, a third at ${GT_POP[1]}, a fourth at ${GT_POP[2]} and a fifth at ${GT_POP[3]} million. Your first one brings the <b>gold rush</b> edict.</p>
   <p><b>Mining rights:</b> in the gold card, let an ally’s gold towns work deposits on your land; each side keeps half of what they dig. Work out five deposits with one town for the achievement Old Prospector.</p>
   <table class="rbd-t gt-cmp"><tr><th></th><th>Gold Mine</th><th>Gold town</th></tr><tr><td>Needs</td><td>a city within ${GD_REACH} hexes</td><td>the deposit’s hex on your land</td></tr><tr><td>Uses a city</td><td>yes</td><td>no</td></tr><tr><td>Price</td><td>${esc(costText(bCost(S.nation,'goldmine')))}</td><td>${esc(costText(gtCost(S.nation)))}</td></tr><tr><td>Bars a day</td><td>1, up to 6 at gold</td><td>0.5, up to ${GT_MAXR}</td></tr><tr><td>Upkeep</td><td>none</td><td>${GT_UPKEEP.food} food and ${GT_UPKEEP.oil} oil a day while it digs</td></tr><tr><td>When the gold runs out</td><td>re-sink the shaft to a deposit in reach, or dismantle it</td><td>moves to the next deposit, keeping its level</td></tr></table>`});
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.GOLDTOWN={GT_COST,GT_UP,GT_RATE,gtList,gtState,gtSpots,gtTaken,gtDug,gtDugTown,gtShareIn,gtRate,gtTick,gtWants,gtFound,gtFoundWhy,gtSend,gtSendWhy,gtUpgrade,gtRename,gtFollow,gtRights,gtCost,gtUpCost,gtMax,gtBell,gtHunch,gtPanelHTML,gtBdHTML,gtAllied,gtGrants,gdById,gdResink,gdResinkSpot,gdResinkCost,goldNow,goldRate,stockNow,territory,myId,goldDeposits,gdLaneAt,economy,cityState,rbdParts,stockRates,commit,clone,hexDist,gtSpotAt,syncInbox};}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.GOLDTOWN={GT_COST,GT_UP,GT_RATE,gtTravel,gtRoad,gtDue,gtFore,gtAhead,gtHaste,gtHurry,gtSees,mdNow,gtList,gtState,gtSpots,gtTaken,gtDug,gtDugTown,gtShareIn,gtRate,gtTick,gtWants,gtFound,gtFoundWhy,gtSend,gtSendWhy,gtUpgrade,gtRename,gtFollow,gtRights,gtCost,gtUpCost,gtMax,gtBell,gtHunch,gtPanelHTML,gtBdHTML,gtAllied,gtGrants,gdById,gdResink,gdResinkSpot,gdResinkCost,goldNow,goldRate,stockNow,territory,myId,goldDeposits,gdLaneAt,economy,cityState,rbdParts,stockRates,commit,clone,hexDist,gtSpotAt,syncInbox};}catch(e){}
