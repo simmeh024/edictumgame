@@ -81,7 +81,7 @@ test('the rivers, their ice and the season’s signs are drawn in the land or on
 /* the number of a hex's sign, from the part itself */
 function keys({ T, paint, oil = {}, iron = {}, snow = {}, grp = {}, fish = {}, owner = {}, fells = false }) {
   const N = T.length, all = (o, d) => Array.from({ length: N }, (_, i) => o[i] ?? d), c = vm.createContext({ MAP: { N, T }, CELL_RES: { oil: all(oil, 0) }, IRON_DEP: all(iron, 0), paintOf: i => paint[i], fsSpots: () => ({ at: all(fish, 0) }), mapOpt: (k, d) => d, lensOn: () => false, mpForestGlyphVisible: (n, i) => !n.policies.clearFelling || i % 2 === 0, Uint16Array });
-  vm.runInContext(part.slice(part.indexOf('function mglFells('), part.indexOf('function mglSign(')) + '\nthis.K=mglSignKeys;', c);
+  vm.runInContext(cut('function treeFelled(', '\n') + '\n' + part.slice(part.indexOf('function mglFells('), part.indexOf('function mglSign(')) + '\nthis.K=mglSignKeys;', c);
   return [...c.K({ owner: all(owner, -1), list: [{ n: { policies: { clearFelling: fells } } }] }, { snow: all(snow, 0), B: { grp: all(grp, -1) } })];
 }
 test('hexes have the same number only where their signs look the same', () => {
@@ -91,15 +91,36 @@ test('hexes have the same number only where their signs look the same', () => {
   assert.equal(new Set([K[1], K[2], K[4], K[5], K[6], K[7], K[9], K[10], K[11], K[13], K[14]]).size, 11, 'fish, whales, crowns, hills, snow, ore: all different'); assert.ok(!K.slice(1, 3).includes(K[7]) && Math.max(...K) < 65536);
   assert.notEqual(K[8], K[9], 'a wooded hill with and without snow'); assert.equal(K[9], K[12], 'and with it the same as any snowy wood');
   const plain = { T: [2, 2, 2], paint: [5, 5, 5], grp: { 0: 0, 1: 0, 2: 0 }, owner: { 0: 0, 1: 0 } }, F = keys({ ...plain, fells: true }), G = keys(plain); assert.equal(G[0], G[1]); assert.notEqual(F[0], F[1], 'a felled wood shows no trees'); assert.equal(F[0], F[2], 'one outside that nation does');
+  assert.equal(keys({ ...plain, fells: true, snow: { 1: 2 } })[1], F[1], 'nor their snow');
 });
 
-/* the season's signs from part 0260, on hexes 100 apart: which hexes the snow of a hill's mark (curves) and of trees (arcs) lies on */
+/* the season's signs from part 0260, on hexes 100 apart: which hexes the snow of a hill's mark (curves), the snow of trees (half
+   circles), the crowns (whole ones) and the caps of the peaks (lines) lie on */
+function season({ T, paint, snow, owner = [], fells = false, flat = false, lens = false, kind = 'main' }) {
+  const put = { hill: new Set(), trees: new Set(), crowns: new Set(), peaks: new Set() }, hex = x => Math.round(x / 100), n = T.length, by = (k, of) => Array.from({ length: k }, (_, e) => T.map((_, i) => i).filter(i => of[i] === e));
+  const path = { moveTo() {}, lineTo: x => put.peaks.add(hex(x)), quadraticCurveTo: (a, b, x) => put.hill.add(hex(x)), arc: (x, y, r, from, to) => put[to - from > 4 ? 'crowns' : 'trees'].add(hex(x)) };
+  const st = { nCap: 1, nSnow: 1, snow, B: { grp: paint.map(p => (p === 5 ? 0 : -1)) } }, c = vm.createContext({ HEX_W: 17, performance, seaState: () => st, rlfDark: () => false, seaCrown: () => [1, 2, 3, 1], seaMs: {}, axMapFlat: () => flat, mapOpt: (k, d) => d, lensOn: () => lens, mpForestGlyphVisible: (x, i) => !x.policies.clearFelling || i % 2 === 0, MAP: { cx: T.map((_, i) => i * 100), cy: T.map(() => 0) }, Path2D: function () { return path; } });
+  vm.runInContext(cut('function treeFelled(', '\n') + '\n' + cut('function seaSigns(M){', '\n}\n') + '\n}\nthis.draw=seaSigns;', c);
+  c.draw({ s: 2, col: {}, kind, T: { owner: T.map((_, i) => owner[i] ?? -1), list: [{ n: { policies: { clearFelling: fells } } }] }, g: { fill() {}, stroke() {} }, byT: by(5, T), byP: by(9, paint) });
+  return Object.fromEntries(Object.entries(put).map(([k, v]) => [k, [...v].sort()]));
+}
 test('the snow of a hill lies on the hill marks, not on a hill that shows its trees or its steppe', () => {
-  const put = { quadraticCurveTo: new Set(), arc: new Set() }, hex = x => Math.round(x / 100), path = { moveTo() {}, lineTo() {}, quadraticCurveTo: (a, b, x) => put.quadraticCurveTo.add(hex(x)), arc: x => put.arc.add(hex(x)) };
-  const T = [3, 3, 3, 3, 2], paint = [3, 3, 5, 7, 5], snow = [2, 1, 2, 2, 2], by = (n, of) => Array.from({ length: n }, (_, k) => [0, 1, 2, 3, 4].filter(i => of[i] === k));
-  const st = { nCap: 0, nSnow: 4, snow, B: { grp: [-1, -1, 0, -1, 0] } }, c = vm.createContext({ HEX_W: 17, performance, seaState: () => st, rlfDark: () => false, seaCrown: () => null, seaMs: {}, MAP: { cx: T.map((_, i) => i * 100), cy: T.map(() => 0) }, Path2D: function () { return path; } });
-  vm.runInContext(cut('function seaSigns(M){', '\n}\n') + '\n}\nthis.draw=seaSigns;', c); c.draw({ s: 2, col: {}, g: { fill() {}, stroke() {} }, byT: by(5, T), byP: by(9, paint) });
-  assert.deepEqual([...put.quadraticCurveTo], [0], 'only the hill that has its own mark, and enough snow'); assert.deepEqual([...put.arc].sort(), [2, 4], 'and the woods have theirs, on a hill as below it');
+  const r = season({ T: [3, 3, 3, 3, 2], paint: [3, 3, 5, 7, 5], snow: [2, 1, 2, 2, 2] });
+  assert.deepEqual(r.hill, [0], 'only the hill that has its own mark, and enough snow'); assert.deepEqual(r.trees, [2, 4], 'and the woods have theirs, on a hill as below it');
+});
+test('a felled wood has neither snow nor crowns, where its trees are not drawn', () => {
+  /* hexes 1 and 3 are felled: 0 and 1 in snow, 2 and 3 in leaf, 4 and 5 beyond the border */
+  const w = { T: [2, 2, 2, 2, 2, 2], paint: [5, 5, 5, 5, 5, 5], snow: [2, 2, 0, 0, 2, 0], owner: [0, 0, 0, 0] }, all = { trees: [0, 1, 4], crowns: [2, 3, 5] }, of = o => { const { trees, crowns } = season({ ...w, ...o }); return { trees, crowns }; };
+  assert.deepEqual(of({ fells: true }), { trees: [0, 4], crowns: [2, 5] }); assert.deepEqual(of({ fells: true, kind: 'visit' }), { trees: [0, 4], crowns: [2, 5] });
+  assert.deepEqual(of({}), all, 'without the law'); assert.deepEqual(of({ fells: true, lens: true }), all, 'a lens draws all the trees'); assert.deepEqual(of({ fells: true, kind: 'found' }), all, 'so does the map for a new nation');
+  assert.equal(game.split('treeFelled(').length, 5, 'one rule: what it is, the trees, the season, the number of a sign');
+});
+test('a flat map has no marks, so no snow or crowns on them, and no caps on its peaks', () => {
+  const w = { T: [3, 2, 2, 4], paint: [3, 5, 5, 4], snow: [2, 2, 0, 2] };
+  assert.deepEqual(season(w), { hill: [0], trees: [1], crowns: [2], peaks: [3] }); assert.deepEqual(season({ ...w, flat: true }), { hill: [], trees: [], crowns: [], peaks: [] });
+  const caps = flat => { const log = [], c = vm.createContext({ axMapFlat: () => flat, MAP: { cx: [0, 100], cy: [0, 0] }, HEX_R: 10, SEA_ICE: { l: [] }, SEA_CAP: { l: [0, 'cap1', 'cap2', 'cap3'] }, seaPal: () => ['wash'], hexFill: () => {}, seaCap: () => {}, Path2D: function () {} }); vm.runInContext(cut('function seaPaint(', '\n}\n') + '\n}\nthis.paint=seaPaint;', c); c.paint({ set fillStyle(v) { log.push(v); }, fill() {} }, { key: [0, -1], nIce: 0, nCap: 1, snow: [0, 2] }, false, [[0]], [1], []); return log; };
+  assert.deepEqual(caps(false), ['wash', 'cap2']); assert.deepEqual(caps(true), ['wash'], 'the season’s colours stay');
+  assert.match(cut('function seaBitmap(', '\n}\n'), /const key=[^;]*axMapFlat\(\)\?'\|flat':''/, 'zoomed out: another ready-made picture'); assert.match(lazy, /if\(sea>0&&\(uFlat<\.5\|\|sea<=\$\{S_CAP\}\)\)/, 'and the program leaves them out too');
 });
 
 /* the drawing itself, on a small map, with a stand-in for WebGL that keeps the tables it is given */
