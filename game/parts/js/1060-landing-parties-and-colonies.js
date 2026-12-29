@@ -106,7 +106,8 @@ function lndBump(n,k){try{dsBump(n,k);}catch(e){}}
    LND_RULES.colReach of it (30 November 2026: a Garrison beachhead near a Trading Post went down as the Trading Post's
    land, "lost", and the army could not attack from it). Several colonies whose land has grown into one patch are one
    colony, the oldest's: its type, upkeep, city and slot; the others hold none of their own (lost; into: the oldest).
-   ran: those others, by patch, as a Garrison among them keeps its troops there (lndTroops, 29 December 2026) ── */
+   ran: those others, by patch, as a Garrison among them keeps its troops there (lndTroops, 29 December 2026), and the
+   oldest pays for them: gar, that Garrison and the hexes of the patch (paid, on the Garrison's own entry) ── */
 let lndGeoMemo=new WeakMap();
 /* how far from its landing hex a colony of this nation claims: LND_RULES.colReach, and what its research adds */
 function lndReachOf(n){return LND_RULES.colReach+(rsFxN(n).ch|0);}
@@ -126,6 +127,10 @@ function lndGeo(T,i){
     const lost=!joined&&!cells.length,o=lost&&T.owner[C.c]===i?own.get(P.get(C.c)):undefined;
     cols.push({col:C,k,cells,joined,city,lost,...(o!==undefined&&o!==k?{into:cs[o]}:{})});
   });
+  for(const [p,ks] of ran){
+    const K=cols[own.get(p)],g=ks.find(k=>cs[k].ty==='g');if(K.col.ty==='g'||g===undefined)continue;
+    let h=0;for(const c of K.cells)if(P.get(c)===p)h++;K.gar={col:cs[g],h};cols[g].paid=true;
+  }
   /* P, the land's patches, for what joins a colony to the homeland besides land (colonies joined, 18 December 2026) */
   const v={home,cols,byCell,P,ran};m.set(i,{key,v});return v;
 }
@@ -513,11 +518,14 @@ function lndSeeOff(n,now,peek){
 }
 
 /* ── what the colonies cost and give, for every nation (economy() calls this beside the war's upkeep) ── */
-/* n: whose colony it is (the player's own when it is not said), for the share its research takes off */
+/* n: whose colony it is (the player's own when it is not said), for the share its research takes off. A colony whose land
+   a Garrison has grown into (K.gar) pays that Garrison's iron and oil for all the joined land, over the Garrison's own
+   voyage: as much as if the Garrison had landed first (29 December 2026, VIT-676Y9) */
 function lndUpkeepOf(K,n){
   const h=K.cells.length,f=1+K.col.d/LND_RULES.up.k,s=K.col.ty==='s'?LND_RULES.set.up:1,U=LND_RULES.up,o={};
   o.food=(U.food[0]+U.food[1]*h)*f*s;o.goods=(U.goods[0]+U.goods[1]*h)*f*s;
   if(K.col.ty==='g'){o.iron=(U.gar[0]+U.gar[1]*h)*f;o.oil=(U.gar[0]+U.gar[1]*h)*f;}
+  else if(K.gar){const v=(U.gar[0]+U.gar[1]*K.gar.h)*(1+K.gar.col.d/U.k);o.iron=v;o.oil=v;}
   return o;
 }
 function lndEcon(T,CSt,prod,dem,L){
@@ -623,9 +631,12 @@ MAP_PANEL.push(ctx=>{
    come before the army attacks from it; it pays a Garrison's iron and oil from the start ── */
 function lndRtNext(C){return C&&C.rt>0?C.rt+LND_RULES.re.gap:0;}
 function lndRtCost(K,ty){const R=LND_RULES.re[ty],o={};if(!R)return o;const h=K.cells.length;for(const [r,[a,b]] of Object.entries(R))o[r]=Math.round(a+b*h);return o;}
+/* a Garrison whose land has joined another colony's: it holds no hexes, but its troops stay until it is made another type
+   (home: that land is the homeland's now, "colonies joined to the homeland") */
+function lndStays(K){return !!K&&!K.joined&&!K.home&&!!K.into&&K.col.ty==='g';}
 /* why colony K cannot be made a ty now, or '' */
 function lndRtWhy(K,ty,now){
-  if(!K||K.joined||K.lost)return 'That colony is no longer a colony.';
+  if(!K||K.joined||K.lost&&!lndStays(K))return 'That colony is no longer a colony.';
   if(!LND_TY[ty])return 'Choose a kind of colony.';if(ty===K.col.ty)return `${K.col.nm||'The colony'} is a ${LND_TY[ty]} already.`;
   const nx=lndRtNext(K.col);if(nx>now)return `${K.col.nm||'The colony'} changed its type ${fmtTime(K.col.rt)}; a colony changes it at most once a week, so next from ${fmtTime(nx)}${dayTail(nx,now)}.`;
   return '';
@@ -644,16 +655,20 @@ function lndRetype(id,ty){
 }
 /* the form, in the Landing parties tool, for the colony S.lndRt */
 function lndRtForm(G,now){
-  const K=G&&G.cols.find(K=>K.col.id===S.lndRt);if(!K||K.joined||K.lost){S.lndRt=null;return '';}
+  const K=G&&G.cols.find(K=>K.col.id===S.lndRt);if(!K||K.joined||K.lost&&!lndStays(K)){S.lndRt=null;return '';}
   const C=K.col,cn=esc(C.nm||'This colony'),nx=lndRtNext(C),upT=o=>Object.entries(o).filter(([,v])=>v>=0.05).map(([r,v])=>fmt1(v)+' '+r).join(', ');
   let body;
   if(nx>now)body=`<p>${cn} changed its type ${esc(fmtTime(C.rt))}. A colony changes its type at most once a week: again from ${esc(fmtTime(nx)+dayTail(nx,now))}.</p><div class="row"><button type="button" class="linkish" data-act="lnd-rt-x">Close</button></div>`;
   else{const tys=Object.keys(LND_TY).filter(k=>k!==C.ty),ty=tys.includes(S.lndRtTy)?S.lndRtTy:tys.includes('g')?'g':tys[0];
     const cost=lndRtCost(K,ty),then=lndUpkeepOf({...K,col:{...C,ty}}),at=now+LND_RULES.re.wait;
+    /* joined to another colony: its troops go home, and that colony no longer pays for them (unless others stay there) */
+    const O=K.into&&G.cols.find(X=>X.col===K.into),on=esc((K.into&&K.into.nm)||'the other colony'),last=!!O&&O.col.ty!=='g'&&!G.cols.some(X=>X!==K&&X.into===K.into&&lndStays(X));
+    const less=last?lndUpkeepOf(O):{};
+    const keep=K.into?`<li>Its troops go home${last?`: your army will no longer attack from this land, and ${on} no longer pays ${esc(upT({iron:less.iron,oil:less.oil}))} a day for them`:''}.</li>`:'';
     body=`<fieldset class="lnd-tys"><legend>Make it</legend>${tys.map(k=>`<label class="lnd-ty"><input type="radio" name="lnd-rt-ty" data-lndrt value="${k}"${k===ty?' checked':''}> <b>${esc(LND_TY[k])}</b> <span class="hint">${esc(LND_TY_D[k])}</span></label>`).join('')}</fieldset>
-      <ul class="lnd-facts"><li>Costs ${esc(costText(cost))}.</li><li>Keeping it then costs ${esc(upT(then))} a day (${esc(upT(lndUpkeepOf(K)))} now).</li>${ty==='g'?`<li>Its troops take ${Math.round(LND_RULES.re.wait/HOUR_MS)} hours to arrive: your army can attack from ${cn} from ${esc(fmtTime(at)+dayTail(at,now))}.</li>`:C.ty==='g'?`<li>Your army will no longer attack from ${cn}.</li>`:''}<li>A colony changes its type at most once a week.</li></ul>
+      <ul class="lnd-facts"><li>Costs ${esc(costText(cost))}.</li>${keep||`<li>Keeping it then costs ${esc(upT(then))} a day (${esc(upT(lndUpkeepOf(K)))} now).</li>`}${ty==='g'?`<li>Its troops take ${Math.round(LND_RULES.re.wait/HOUR_MS)} hours to arrive: your army can attack from ${cn} from ${esc(fmtTime(at)+dayTail(at,now))}.</li>`:C.ty==='g'&&!keep?`<li>Your army will no longer attack from ${cn}.</li>`:''}<li>A colony changes its type at most once a week.</li></ul>
       <div class="row"><button type="button" class="btn" data-act="lnd-rt-go" data-id="${esc(C.id)}" data-ty="${ty}"${S.lndBusy?' disabled':''}>Make it a ${esc(LND_TY[ty])}</button><button type="button" class="linkish" data-act="lnd-rt-x">Cancel</button></div>`;}
-  return `<div class="lnd-plan lnd-rt" id="lnd-rt"><p class="eyebrow">Change a colony’s type</p><p><b>${cn}</b>, ${K.cells.length} ${K.cells.length===1?'hex':'hexes'}, is a ${esc(LND_TY[C.ty])}: ${esc(LND_TY_D[C.ty])}.</p>${body}</div>`;
+  return `<div class="lnd-plan lnd-rt" id="lnd-rt"><p class="eyebrow">Change a colony’s type</p><p><b>${cn}</b>, ${K.into?`its land joined to ${esc(K.into.nm||'another colony')}`:`${K.cells.length} ${K.cells.length===1?'hex':'hexes'}`}, is a ${esc(LND_TY[C.ty])}: ${esc(LND_TY_D[C.ty])}.</p>${body}</div>`;
 }
 /* open that form: the Map, its Landing parties tool, the colony in view */
 function lndRtOpen(id,ty){
@@ -751,10 +766,10 @@ function lndJoinWord(K){return K&&K.how==='inc'?'part of the homeland':K&&K.how=
 const lndDmMark=K=>K&&K.col&&K.col.dm&&!K.joined&&!K.lost?' · <b class="lnd-dm">Dominion</b>':'';
 function lndColRow(K,now){
   const C=K.col,o=lndUpkeepOf(K),up=Object.entries(o).filter(([,v])=>v>=0.05).map(([r,v])=>fmt1(v)+' '+r).join(', ');
-  const st=K.joined?lndJoinWord(K):K.into?`its land has joined ${esc(K.into.nm||'another colony')}${lndBase(C,now)?'; your army attacks from all of it':''}`:K.lost?'lost':`${K.cells.length} ${K.cells.length===1?'hex':'hexes'}${K.city?`, with ${esc(cityLabel(S.nation,K.city))}`:', no city yet'}`;
+  const st=K.joined?lndJoinWord(K):K.into?`its land has joined ${esc(K.into.nm||'another colony')}${lndBase(C,now)?`; your army attacks from all of it${K.paid?`, and ${esc(K.into.nm||'that colony')} pays for its troops`:''}`:K.paid?', which pays for its troops':''}`:K.lost?'lost':`${K.cells.length} ${K.cells.length===1?'hex':'hexes'}${K.city?`, with ${esc(cityLabel(S.nation,K.city))}`:', no city yet'}`;
   const warn=C.sh&&!K.joined&&!K.lost?`<span class="lnd-warn">Short of food or goods since ${esc(fmtTime(C.sh))}: ${now-C.sh<LND_RULES.short?`the colony starts to shrink in ${esc(fmtDur(C.sh+LND_RULES.short-now))}`:'it loses a hex a day'}.</span>`:'';
   const gw=C.ty==='g'&&C.gw>now?` <span class="lnd-gw">(troops arrive ${esc(fmtTime(C.gw)+dayTail(C.gw,now))})</span>`:'';
-  const rt=!K.joined&&!K.lost&&!OBS?` <button type="button" class="linkish lnd-rt-b" data-act="lnd-rt" data-id="${esc(C.id)}">Change its type</button>${typeof cleBtn==='function'?' '+cleBtn(K):''}`:'';
+  const rt=!K.joined&&!K.lost&&!OBS?` <button type="button" class="linkish lnd-rt-b" data-act="lnd-rt" data-id="${esc(C.id)}">Change its type</button>${typeof cleBtn==='function'?' '+cleBtn(K):''}`:lndStays(K)&&!OBS?` <button type="button" class="linkish lnd-rt-b" data-act="lnd-rt" data-id="${esc(C.id)}">Change its type</button>`:'';
   return `<li class="lnd-col"><button type="button" class="linkish" data-act="lnd-see" data-c="${C.c}"><b>${esc(C.nm||'A colony')}</b></button> · ${esc(LND_TY[C.ty])}${lndDmMark(K)}${gw} · ${st}<br><span class="hint">${esc(landName(C.c))}, ${C.d} hexes by sea${!K.joined&&!K.lost?` · keeps ${esc(up)} a day`:''}</span>${rt}${warn}</li>`;
 }
 function lndVoyRow(v,now){
@@ -771,7 +786,7 @@ function lndPanelHTML(T){
   if(!who.ok)h+=`<p class="hint">${who.why} Hostile landings in a war of conquest are open to every nation with a Harbour.</p>`;
   else h+=`<p class="hint">${who.isle?'Your capital stands on an island':who.boxed?'Your nation has hardly any free land left to claim':'Your nation is large'}: it may plant colonies across the sea.</p>`;
   if(SOUTH&&H.length)h+=`<p class="hint">A voyage to the Southern Reaches costs, sails and is kept as ${LND_RULES.max} hexes of sea at most, however far it goes.</p>`;
-  const cs=G?G.cols.filter(K=>!K.lost||now-K.col.t<14*DAY||K.into&&K.col.ty==='g'):[];
+  const cs=G?G.cols.filter(K=>!K.lost||now-K.col.t<14*DAY||lndStays(K)):[];
   if(cs.length)h+=`<ul class="lnd-list">${cs.map(K=>lndColRow(K,now)).join('')}</ul>`;
   if(S.lndRt)h+=lndRtForm(G,now);
   if(S.cleId&&typeof cleForm==='function')h+=cleForm(G,now);
@@ -991,7 +1006,7 @@ achDef('war','lnd-held','s','Repelled a Landing','See a hostile landing on your 
 HELP_EXT.push({k:'landing',t:'Landing parties and colonies',body:n=>`<p>A nation that cannot grow over land (its capital on an island of up to ${LND_RULES.isle.toLocaleString('en-US')} hexes, or fewer than ${LND_RULES.box} free hexes left to claim) or a large one (${LND_RULES.big} hexes or more) can send a <b>landing party</b> across the sea from a finished Harbour, with the Map's <b>Landing parties</b> tool. A Harbour's boats sail ${LND_RULES.reach} hexes of open water, ${LND_RULES.ug} more for each upgrade (${LND_RULES.t2} for a Grand Port, and ${LND_RULES.t3} more for each tier III upgrade), ${LND_RULES.navy} more with a navy and a few more with sea-going research, up to ${LND_RULES.max}. They sail ${LND_RULES.minPer} minutes a hex and claim up to ${LND_RULES.beach} hexes of free coast when they land, a land credit each.</p>
 <p>An <b>Admiralty</b>, a Harbour’s tier III line, sails ${LND_RULES.adm.cap} hexes past that limit for each of its upgrades. Its landings take ${LND_RULES.adm.beach} hexes of free coast, its hostile landings reach ${LND_RULES.adm.h} hexes further for each upgrade and take ${LND_RULES.adm.hHex} hexes, and every voyage from it is ${Math.round((1-LND_RULES.adm.fast)*100)}% quicker. It counts as a navy for all your Harbours; hostile landings within ${LND_RULES.adm.near} hexes of its city meet defenders ${Math.round((LND_RULES.adm.def-1)*100)}% the stronger, and a Shore Battery in its city covers ${LND_RULES.adm.bat} hexes.</p>${SOUTH?`
 <p>The <b>Southern Reaches</b>, the new land in the far south, take a landing party from <b>every</b> nation with a Harbour, whatever its size and however far its Harbours lie: any coast there their boats reach by sea. A voyage there costs, sails and is kept as ${LND_RULES.max} hexes of sea at most.</p>`:''}
-<p>A <b>colony</b> claims onward within ${LND_RULES.colReach} hexes of where it landed, and from any city you found there. Each colony that grows a city opens the next, up to ${LND_RULES.slots}, and every colony, whatever its kind, opens one more city for your nation to found, there or at home. Choose its kind when it sails: a <b>Trading Post</b> (${LND_TY_D.t}), a <b>Settlement</b> (${LND_TY_D.s}) or a <b>Garrison</b> (${LND_TY_D.g}). A colony may change its kind once a week, for materials by its size (<b>Change its type</b>, in the Landing parties tool); a new Garrison’s troops take ${Math.round(LND_RULES.re.wait/HOUR_MS)} hours to arrive before your army attacks from it. Two colonies that grow into each other become one, of the kind that landed first, but a Garrison’s troops stay: your army then attacks from all of that land. Every colony costs food and goods a day, more the larger and the further away it is; a nation out of food or goods for three days starts to lose its colonies' outer hexes, one a day. An attack from a colony is ${Math.round((1-LND_RULES.far[1][1])*100)}% weaker beyond ${LND_RULES.far[1][0]} hexes of sea, ${Math.round((1-LND_RULES.far[0][1])*100)}% beyond ${LND_RULES.far[0][0]}.</p>
+<p>A <b>colony</b> claims onward within ${LND_RULES.colReach} hexes of where it landed, and from any city you found there. Each colony that grows a city opens the next, up to ${LND_RULES.slots}, and every colony, whatever its kind, opens one more city for your nation to found, there or at home. Choose its kind when it sails: a <b>Trading Post</b> (${LND_TY_D.t}), a <b>Settlement</b> (${LND_TY_D.s}) or a <b>Garrison</b> (${LND_TY_D.g}). A colony may change its kind once a week, for materials by its size (<b>Change its type</b>, in the Landing parties tool); a new Garrison’s troops take ${Math.round(LND_RULES.re.wait/HOUR_MS)} hours to arrive before your army attacks from it. Two colonies that grow into each other become one, of the kind that landed first, but a Garrison’s troops stay: your army then attacks from all of that land, and the colony pays a Garrison’s iron and oil for it. Change the Garrison’s type to send its troops home. Every colony costs food and goods a day, more the larger and the further away it is; a nation out of food or goods for three days starts to lose its colonies' outer hexes, one a day. An attack from a colony is ${Math.round((1-LND_RULES.far[1][1])*100)}% weaker beyond ${LND_RULES.far[1][0]} hexes of sea, ${Math.round((1-LND_RULES.far[0][1])*100)}% beyond ${LND_RULES.far[0][0]}.</p>
 <p>A coast whose nation has not been played for ${Math.round(LND_RULES.away/DAY)} days takes a peaceful landing too. In a war of conquest a <b>hostile landing</b> sails up to ${LND_RULES.hReach} hexes for an enemy coast. The enemy is warned at once and the boats land 12 to 24 hours later, with a day to take up to ${LND_RULES.hHex} hexes; the defenders hold the beaches ${Math.round((LND_RULES.hDef-1)*100)}% the stronger, more behind beach defences, and land taken counts twice towards the 28 hexes your army may take in any 21 hours. A <b>Shore Battery</b> keeps hostile landings ${LND_RULES.bat} hexes off its city's coast.</p>
 <p>Harbours also claim free shores across the water: up to 16 hexes, 20 with the Blue-Water Navy law.</p>`});
 

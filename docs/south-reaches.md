@@ -96,7 +96,14 @@ Colonies whose land joins into one patch are one colony, the oldest's: `lndGeo` 
 type's bonus, the upkeep, the city and the slot. The younger ones hold nothing of their own (`lost`, and `into` the
 oldest). A Garrison among them keeps its troops: `lndTroops(G,c,now)` names the colony whose troops stand on a hex, and
 the army attacks from all of the joined land, whichever landed first. An attack from there is as weak as the Garrison's
-own voyage makes it. Upkeep does not change: the joined land costs what the oldest colony's type costs.
+own voyage makes it.
+
+The oldest colony pays for those troops: on top of its own food and goods, a Garrison's iron and oil for every hex of the
+joined land, over the Garrison's own voyage (`K.gar`, `lndUpkeepOf`). That is as much as if the Garrison had landed first.
+A Dominion halves it, as it halves all its upkeep, and once the land is part of the homeland nobody pays. Several
+Garrisons on one patch are paid for once. The troops go home when the Garrison's type is changed (`lndStays`: the one
+change a colony without land of its own may still make, at the price of its type, once a week); it cannot be made a
+Garrison again while the land stays joined.
 
 Before two colonies join, `lndSourceCol` looks for the nearest colony within four hexes that the army attacks from, and
 only then for the nearest of any kind. A Settlement that lies nearer no longer keeps the army from a hex that a Garrison

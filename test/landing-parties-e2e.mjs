@@ -8,7 +8,8 @@
 // makes the beachhead a Settlement from the Landing parties tool, which leaves the hexes only it reached out of A's
 // frontier, and a week later a Garrison again, whose troops take a day to come before those hexes are open again. Last
 // (29 December 2026, VIT-676Y9) the beachhead's land is an older Settlement's too, as when the two grow into each other:
-// its troops stay, and A attacks from it as before.
+// its troops stay, A attacks from it as before, the Settlement pays the iron and oil, and a change of the Garrison's type
+// sends the troops home.
 // Run with: npm run test:landing
 import { deflateRawSync } from 'node:zlib';
 import { check, finish, until, player, register, nationDoc, clearEmulators, sleep, nav, establish, open, restGet, fieldsText, FS_HOST, PROJECT, OUT } from './lib.mjs';
@@ -194,10 +195,20 @@ const a1 = await colState();
 check('the troops have come: the beachhead is a base again', only.every(c => a1.fr.includes(c) && !a1.blk.includes(c)), JSON.stringify({ only, fr: a1.fr, blk: a1.blk }));
 /* the beachhead's land grown into an older Settlement's (29 December 2026, VIT-676Y9): one colony, the older's, but the
    Garrison's troops stay. The older colony's record is put on the same hex, which joins the two as a hex between them does */
-await A.evaluate(id => { const n = G.clone(G.S.nation), c = n.cln.find(x => x.id === id); n.cln = [{ id: 'older', c: c.c, t: c.t - 20 * 864e5, ty: 's', h: c.h, d: c.d, nm: 'Old Landing' }].concat(n.cln); G.commit(n); G.S.mapCell = null; G.S.lndRt = null; G.S.mpMode = 'land'; G.render(); }, v2.id);
+await A.evaluate(id => { const n = G.clone(G.S.nation), c = n.cln.find(x => x.id === id); delete c.rt; delete c.gw; n.cln = [{ id: 'older', c: c.c, t: c.t - 20 * 864e5, ty: 's', h: c.h, d: c.d, nm: 'Old Landing' }].concat(n.cln); G.commit(n); G.S.mapCell = null; G.S.lndRt = null; G.S.mpMode = 'land'; G.render(); }, v2.id);
 const j1 = await colState(), jo = j1.geo.find(K => K.id === 'older'), jb = j1.geo.find(K => K.id === v2.id);
 check('joined to an older Settlement, the land is the Settlement\'s', !!jo && jo.n > 0 && !!jb && jb.l && jb.n === 0, JSON.stringify(j1.geo));
 check('and the Garrison\'s troops still attack from it', only.length > 0 && only.every(c => j1.fr.includes(c) && !j1.blk.includes(c) && j1.via.includes(c)), JSON.stringify({ only, fr: j1.fr, blk: j1.blk, via: j1.via }));
 check('its row says where its land went', await until(() => A.evaluate(() => /its land has joined Old Landing; your army attacks from all of it/.test((document.querySelector('.lnd-list') || {}).textContent || '')), 5000), await A.evaluate(() => ((document.querySelector('.lnd-list') || {}).textContent || 'no list').slice(0, 400)));
+const pay = () => A.evaluate(P0 => { const L = eval(P0), T = G.territory(), mi = T.byId[G.myId()], K = L.geo(T, mi).cols.find(k => k.col.id === 'older'), E = L.econ(), li = [...document.querySelectorAll('.lnd-list .lnd-col')].find(e => /Old Landing<\/b>/.test(e.innerHTML)); return { up: L.upkeep(K), iron: E.up.iron[mi], oil: E.up.oil[mi], row: li ? li.textContent : '' }; }, P);
+const p1 = await pay();
+check('the Settlement pays its iron and oil, in the economy and on its row', p1.up.iron > 0 && p1.up.oil > 0 && Math.abs(p1.iron - p1.up.iron) < 1e-6 && Math.abs(p1.oil - p1.up.oil) < 1e-6 && /iron, [\d.]+ oil a day/.test(p1.row), JSON.stringify(p1));
 await A.screenshot({ path: OUT + '/landing-a.png' }).catch(() => {});
+await A.evaluate(id => document.querySelector(`.lnd-list [data-act="lnd-rt"][data-id="${id}"]`).click(), v2.id);
+check('the Garrison\'s form offers to send its troops home', await until(() => A.evaluate(() => /Its troops go home: your army will no longer attack from this land, and Old Landing no longer pays/.test((document.getElementById('lnd-rt') || {}).textContent || '')), 10000), await A.evaluate(() => ((document.getElementById('lnd-rt') || {}).textContent || 'no form').slice(0, 500)));
+await A.evaluate(() => { const f = document.getElementById('lnd-rt'); if (f) f.scrollIntoView({ block: 'center' }); }); await A.screenshot({ path: OUT + '/landing-home.png' }).catch(() => {});
+await A.evaluate(() => document.querySelector('#lnd-rt [data-act="lnd-rt-go"]').click());
+check('sent home: saved', await until(async () => { const c = ((await nationDoc(ua))?.rec?.cln || []).find(x => x.id === v2.id); return !!c && c.ty === 't'; }, 15000), await A.evaluate(() => G.S.lndMsg));
+const h1 = await colState(), p2 = await pay();
+check('no iron or oil any more, and no attacks from that land', !p2.up.iron && !p2.iron && !p2.oil && only.every(c => !h1.fr.includes(c)), JSON.stringify({ p2, fr: h1.fr }));
 await finish();

@@ -576,6 +576,38 @@ test('a Garrison that grows into an older colony keeps its troops: the army atta
   const T3={...T,owner:T.owner.slice(),_fr:new Map(front)};T3.owner[cell(24,5)]=1;assert.equal(ctx.frontier(T3).size,0);
 });
 
+test('the joined land pays the Garrison\'s iron and oil, as much whichever colony landed first (VIT-676Y9)',()=>{
+  const {X,ctx,n,apart,joined:T}=twoColonies(),U=X.LND_RULES.up,near=(a,b,m)=>assert.ok(Math.abs(a-b)<1e-9,m+': '+a+' and '+b);
+  const G=X.lndGeo(T,0),o=X.lndUpkeepOf(G.cols[0]),want=(U.gar[0]+U.gar[1]*6)*(1+20/U.k);
+  near(o.iron,want,'iron for all six hexes, over the Garrison\'s own voyage');near(o.oil,want,'and oil');
+  const bare=X.lndUpkeepOf({...G.cols[0],gar:undefined});assert.equal(bare.iron,undefined);near(o.food,bare.food,'food as a Settlement');near(o.goods,bare.goods,'goods as a Settlement');
+  assert.equal(G.cols[1].paid,true);assert.equal(X.lndUpkeepOf(X.lndGeo(apart,0).cols[0]).iron,undefined,'apart, each pays its own');
+  /* what economy() takes off the stores a day */
+  const dem=Object.fromEntries(ctx.RES.map(r=>[r,new Float64Array(2)])),prod=Object.fromEntries(ctx.RES.map(r=>[r,new Float64Array(2)]));
+  ctx.lndEcon(T,null,prod,dem,2);near(dem.iron[0],want,'in the economy');near(dem.oil[0],want,'oil too');
+  /* the Garrison first: the same iron and oil */
+  n.cln.reverse();const R=X.lndGeo({...T,list:[{...T.list[0]},T.list[1]]},0);assert.equal(R.cols[0].col.id,'g2');near(X.lndUpkeepOf(R.cols[0]).iron,want,'landed first');assert.equal(R.cols[0].gar,undefined,'paid once');n.cln.reverse();
+  /* troops on their way are paid for from the start; two colonies without a Garrison pay no iron */
+  const P=twoColonies({},[{},{rt:NOW-3600e3,gw:NOW+23*3600e3}]);near(P.X.lndUpkeepOf(P.X.lndGeo(P.joined,0).cols[0]).iron,want,'on their way');
+  const W=twoColonies({},[{},{ty:'t'}]);assert.equal(W.X.lndUpkeepOf(W.X.lndGeo(W.joined,0).cols[0]).iron,undefined);
+});
+
+test('a joined Garrison\'s troops can be sent home: its type changed, the iron and oil and the attacks end (VIT-676Y9)',()=>{
+  const saved=[],toasts=[];
+  const W=twoColonies({stockNow:n=>({...n.stock}),lacking:(c,st)=>Object.keys(c).filter(r=>(st[r]||0)<c[r]),costText:c=>Object.entries(c).map(([r,v])=>v+' '+r).join(', '),list:a=>a.join(' and '),
+    roundStock:st=>st,commit:n=>{saved.push(n);W.ctx.S.nation=n;W.joined.list[0].n=n;},render:()=>{},toast:t=>toasts.push(t),territory:()=>W.joined}),{X,ctx,n,joined:T}=W;
+  n.stock={food:900,timber:900,iron:900,oil:900,goods:900};
+  const K=()=>X.lndGeo(T,0).cols[1];
+  assert.equal(X.lndRtWhy(K(),'t',NOW),'');assert.match(X.lndColRow(K(),NOW),/data-act="lnd-rt" data-id="g2">Change its type</);assert.ok(!/cle/.test(X.lndColRow(K(),NOW)),'no land of its own to give up');
+  ctx.S.lndRt='g2';const form=X.lndRtForm(X.lndGeo(T,0),NOW);
+  assert.match(form,/Fort Corrow<\/b>, its land joined to East Landings, is a Garrison/);
+  assert.match(form,/Its troops go home: your army will no longer attack from this land, and East Landings no longer pays 2\.2 iron, 2\.2 oil a day for them/);assert.ok(!/Keeping it then costs/.test(form));
+  X.lndRetype('g2','t');assert.equal(saved.length,1);assert.equal(saved[0].cln[1].ty,'t');
+  assert.equal(X.lndUpkeepOf(X.lndGeo(T,0).cols[0]).iron,undefined,'nothing more to pay');assert.equal(ctx.frontier(T).size,0,'no troops, no attacks');
+  /* made a Trading Post, it is no colony of its own any more: never a cheap Garrison again */
+  assert.match(X.lndRtWhy(K(),'g',NOW+8*DAY),/no longer a colony/);assert.ok(!/Change its type/.test(X.lndColRow(K(),NOW)));
+});
+
 test('its troops still on their way, the war panels say when they arrive',()=>{
   const {X,ctx,joined:T}=twoColonies({},[{},{rt:NOW-3600e3,gw:NOW+23*3600e3}]);
   ctx.territory=()=>T;assert.equal(ctx.frontier(T).size,0,'not yet');
@@ -596,7 +628,8 @@ test('a colony that is no base, lying nearer, does not keep the army from a hex 
 
 test('the Landing parties tool says where a joined colony\'s land went, not that it is lost (VIT-676Y9)',()=>{
   const {X,joined:T,n}=twoColonies(),row=i=>X.lndColRow(X.lndGeo(T,0).cols[i],NOW);
-  assert.match(row(1),/Fort Corrow<\/b><\/button> · Garrison · its land has joined East Landings; your army attacks from all of it/);assert.ok(!/ · lost/.test(row(1)));
+  assert.match(row(1),/Fort Corrow<\/b><\/button> · Garrison · its land has joined East Landings; your army attacks from all of it, and East Landings pays for its troops</);assert.ok(!/ · lost/.test(row(1)));
+  assert.match(row(0),/ · keeps [^<]* 2\.2 iron, 2\.2 oil a day</,'and its own row counts them');
   n.cln[1].ty='t';const T2={...T};assert.match(X.lndColRow(X.lndGeo(T2,0).cols[1],NOW),/ · its land has joined East Landings</);
   const T3={...T,owner:T.owner.slice()};for(const [c,o] of T3.owner.entries())if(o===0&&c%40>10)T3.owner[c]=1;
   assert.match(X.lndColRow(X.lndGeo(T3,0).cols[1],NOW),/ · lost</,'its land taken');
