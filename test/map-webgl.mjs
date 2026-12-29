@@ -1,7 +1,7 @@
-// The World map's land by WebGL, a trial behind a switch, in the page (docs/map-webgl.md): off by default, with nothing
-// fetched; put on, the land has the 2D map's colours, its rivers and hex signs lie where that map has them, summer and
+// The maps' land by WebGL in the page (docs/map-webgl.md): on by default, and the 2D map where the device has no graphics
+// chip; put off, nothing is fetched; drawn, the land has the 2D map's colours on every kind of map, its rivers and hex signs lie where that map has them, summer and
 // winter, new land and a map lens show at once; a swipe moves the land and the names in every frame, and ends with the names
-// where a fresh picture has them; and the 2D map is back when the map is tilted, when the browser takes the drawing away and when it is put off.
+// where a fresh picture has them; and the 2D map is back when the browser takes the drawing away and when it is put off.
 //   python3 build.py
 //   node test/map-webgl.mjs
 // It serves public/ itself, so the game runs in its local mode (no emulators). The browser of the tests has no graphics
@@ -43,6 +43,17 @@ const act = a => page.evaluate(a => { const b = document.createElement('button')
 await go('map'); await sleep(400); await act('map-suggest'); await act('settle');
 await until(() => page.evaluate(() => (window.__game.S.nation.cities || []).length > 0)); await sleep(300);
 await page.evaluate(() => { const b = [...document.querySelectorAll('[role="dialog"] button')].find(x => /^Later$/.test(x.textContent.trim())); if (b) b.click(); });
+
+/* 1. on by default: the file is fetched and finds no chip, so the maps stay on the canvas and the names' file is not asked for.
+   Put off, nothing is fetched on the next visit */
+{
+  const now = () => page.evaluate(() => { const m = window.EDICTUM_PROBE.mgl(), b = document.querySelector('[data-mgl]'); return { pick: m.mglPick(), state: m.mglState(), sw: b ? b.checked : null, gl: !!document.querySelector('.map-gl') }; });
+  await until(async () => /^not possible/.test((await now()).state), 20000); let s = await now();
+  check('on by default, with the switch for every player', s.pick === 1 && s.sw === true, s); check('no graphics chip: the 2D map', !s.gl && s.state === 'not possible in this browser' && asked.length === 1 && /mapgl/.test(asked[0]), [s, asked]);
+  await page.evaluate(() => document.querySelector('[data-mgl]').click()); await until(async () => !(await now()).pick);
+  asked.length = 0; await page.reload(); await page.waitForFunction(() => window.__game && window.__game.S.nation && window.__game.S.view); await go('map'); await sleep(4000); s = await now();
+  check('put off, it stays off, and nothing is fetched', s.pick === 0 && s.sw === false && !s.gl && !asked.length, [s, asked]);
+}
 
 await page.evaluate(() => {
   const M = () => window.EDICTUM_PROBE.mgl(), cv = () => document.querySelector('canvas.map-cv[data-map="main"]');
@@ -96,15 +107,11 @@ const is = () => page.evaluate(() => window.__is()), set = v => page.evaluate(v 
 const diff = (a, b) => { const d = a.map((p, k) => Math.max(...p.map((v, i) => Math.abs(v - b[k][i])))); return { mean: d.reduce((x, y) => x + y, 0) / d.length, worst: Math.max(...d) }; };
 const on = async () => { await set(2); return until(async () => { const s = await is(); return s.state === 'on' && s.gl && s.drawn; }, 40000); };
 
-/* 1. off */
-{ const s = await is(); check('off by default: no switch for a player, no canvas, nothing fetched', !s.pick && !s.sw && !s.gl && !asked.length, [s, asked]); }
-
 /* 2. on: the same colours, far, middle and near */
 await sleep(4000); // the sea and the relief are worked out in slices after the map is first opened
 const Z = [1, 5, 14], flat = []; for (const z of Z) { await see(z); await sleep(300); flat.push(await look()); }
 check('put on, it draws', await on(), await is()); check('its two files are fetched, once', asked.length === 2 && new Set(asked).size === 2, asked);
 for (let k = 0; k < Z.length; k++) { await see(Z[k]); await sleep(300); const d = diff(flat[k], await look()), s = await is(); check(`the land has the 2D map's colours at ${Z[k]} times`, s.gl && s.drawn && d.mean < 3 && d.worst < 24, [d, s]); }
-check('the switch shows for whoever has it on', (await is()).sw);
 
 /* 2b. the rivers and the hex signs, pixel by pixel, now and in a hard winter */
 {
@@ -152,6 +159,21 @@ check('the switch shows for whoever has it on', (await is()).sw);
   const o = await page.evaluate(() => window.__room()); check('and they are where a fresh picture has them', o.n > 0 && o.n === o.m && !o.off, o);
 }
 
+/* 3c. the other maps: a copy while the World map has the canvas, else the land lies under them, or is copied onto the one that
+   never moves */
+{
+  const others = kinds => page.evaluate(async kinds => {
+    const m = window.EDICTUM_PROBE.mgl(), c = m.S.nation.cities[0].c, wait = ms => new Promise(r => setTimeout(r, ms)), h = document.createElement('div'), out = {}; h.style.cssText = 'position:fixed;left:0;top:0;width:640px;z-index:99999;background:#fff'; document.body.appendChild(h);
+    const see = async (kind, gl) => { m.setMapOpt('gl', gl); h.innerHTML = m.mapBox(kind, ''); const w = h.firstElementChild; w.style.cssText = 'width:640px;height:400px;max-height:none;aspect-ratio:auto'; m.initMaps(); const cv = w.querySelector('.map-cv'); if (kind !== 'mini') Object.assign(m.viewOf(kind, cv), { z: 5, cx: m.MAP.cx[c], cy: m.MAP.cy[c] }); await wait(500); m.drawMap(cv);
+      const o = document.createElement('canvas'); o.width = 640; o.height = 400; const g = o.getContext('2d', { willReadFrequently: true }), u = w.querySelector(':scope>.map-gl'); if (u) g.drawImage(u, 0, 0, 640, 400); g.drawImage(cv, 0, 0, 640, 400); const d = g.getImageData(0, 0, 640, 400).data, p = []; for (let y = 40; y < 400; y += 40) for (let x = 0; x < 640; x += 40) { const s = [0, 0, 0, 0]; for (let b = 0; b < 40; b += 2) for (let a = 0; a < 40; a += 2) for (let e = 0; e < 4; e++) s[e] += d[((y + b) * 640 + x + a) * 4 + e] / 400; p.push(s); } return { p, live: !!u, mark: !!cv._mgl }; };
+    for (const kind of kinds) { const a = await see(kind, 0), b = await see(kind, 2), d = a.p.map((q, k) => Math.max(...q.map((v, e) => Math.abs(v - b.p[k][e])))); out[kind] = { off: a.live, live: b.live && b.mark, mean: +(d.reduce((x, y) => x + y, 0) / d.length).toFixed(2), worst: +Math.max(...d).toFixed(1), clear: a.p.every(q => q[3] > 254) && b.p.every(q => q[3] > 254) }; }
+    h.remove(); m.redrawMaps(); return out; }, kinds);
+  { const { visit: r } = await others(['visit']), s = await is(); check('beside the World map another map has a copy, in the same colours', !r.live && r.clear && r.mean < 3.5 && r.worst < 28 && s.gl && s.drawn, [r, s]); }
+  await go('nation'); await sleep(500); const R = await others(['visit', 'found', 'prov', 'atlas', 'mini']);
+  for (const [k, r] of Object.entries(R)) check(`the ${k} map: ${k === 'mini' ? 'a copy' : 'the land under it'}, in the same colours`, !r.off && r.live === (k !== 'mini') && r.clear && r.mean < 3.5 && r.worst < 28, r);
+  await go('map'); await until(async () => (await is()).drawn); check('and the World map has the land again', (await is()).drawn, await is());
+}
+
 /* 4. a map lens and the 2D map beside each other */
 {
   const lens = v => page.evaluate(v => window.EDICTUM_PROBE.mgl().setMapOpt('lens', v), v);
@@ -162,8 +184,8 @@ check('the switch shows for whoever has it on', (await is()).sw);
 /* 5. the 2D map when it cannot draw */
 {
   const tilt = () => page.evaluate(() => document.querySelector('.map-wrap.map-main [data-act="map-tilt"]').click());
-  await tilt(); await sleep(500); let s = await is(); check('tilted: the 2D map', !s.gl && !s.drawn && /tilted/.test(s.state), s);
-  await tilt(); await until(async () => (await is()).gl); s = await is(); check('and back', s.gl && s.drawn, s);
+  await see(5); await tilt(); await sleep(700); let s = await is(); const T = await look(), lean = await page.evaluate(() => { const w = document.querySelector('.map-wrap.map-main'), t = e => { const c = getComputedStyle(e); return [c.transform, c.left, c.top, c.width, c.height].join(); }; return [w.classList.contains('tilted'), t(w.querySelector('.map-cv')) === t(w.querySelector('.map-gl'))]; }); check('tilted: the land tilts with the map', s.gl && s.drawn && lean[0] && lean[1], [s, lean]);
+  await set(0); await sleep(500); const t2 = diff(T, await look()); check('in the same colours', t2.mean < 3 && t2.worst < 24, t2); await on(); await tilt(); await sleep(500); s = await is(); check('and back', s.gl && s.drawn, s);
   await page.evaluate(() => { const m = window.EDICTUM_PROBE.mgl(); window.__lost = m.mod.info().gl.getExtension('WEBGL_lose_context'); window.__lost.loseContext(); });
   await until(async () => !(await is()).gl); s = await is(); check('taken away by the browser: the 2D map', !s.gl && !s.drawn, s);
   const d = diff(flat[1], (await see(5), await sleep(400), await look())); check('whole', d.mean < 3 && d.worst < 24, d);
@@ -176,7 +198,7 @@ check('the switch shows for whoever has it on', (await is()).sw);
   await go('nation'); await sleep(700); check('its canvas goes with the page, and the names’ sheet', await page.evaluate(() => !document.querySelector('canvas.map-gl') && !window.EDICTUM_PROBE.mgl().names.info().sheet));
   await go('map'); await until(async () => (await is()).drawn); let s = await is(); check('and comes back with it', s.gl && s.drawn, s);
   await page.evaluate(() => { const b = document.querySelector('[data-mgl]'); b.checked = false; b.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(500);
-  s = await is(); check('put off: the 2D map, and the switch is gone for a player', !s.pick && !s.gl && !s.drawn && !s.sw, s); check('no drawing errors', s.err === 0, s);
+  s = await is(); check('put off: the 2D map', !s.pick && !s.gl && !s.drawn && s.sw, s); check('no drawing errors', s.err === 0, s);
 }
 
 check('no page errors', errors.length === 0, errors);

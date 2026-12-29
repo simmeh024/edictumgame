@@ -12,6 +12,7 @@ import { frDb, asReach, inFr } from './db.js';
 import { FR_SPEED } from './forbidden.js';
 import { ctTick } from './certamen.js';
 import { resTick, tickLog } from './ca-tick.js';
+import { npcTick, npcTickLog } from './ca-npc.js';
 
 /* the five-minute work's period, at the region's rate: 75 seconds */
 export const FR_TICK_MS = Math.round(300000 / FR_SPEED);
@@ -21,8 +22,8 @@ export const frSlot = at => Math.floor(at / FR_TICK_MS);
 export const frTickDue = (at, every = 60000) => frSlot(at) !== frSlot(at - every);
 
 /* what the Reach runs, in order, each in the Reach's context and on its database. A job's failure is reported and
-   keeps no other job from running. The computer nations' own turns (idea 351) join this list as part 1 builds their
-   systems; so does whatever a later trigger would have done, since a write in the Reach's database fires none. */
+   keeps no other job from running. Whatever a later trigger would have done joins this list, since a write in the Reach's
+   database fires none. */
 export const FR_TICK_JOBS = Object.freeze([
   /* Certamen: the Reach's edition opens, its gallery opens, its results are published and its winner's Club week is
      granted on the world's calendar, whether or not a tester has the page open; its line goes to the Reach's chat */
@@ -30,6 +31,9 @@ export const FR_TICK_JOBS = Object.freeze([
   /* Citadel Ares: what has fallen due in the Reach (a march arriving, a siege ending) is resolved every 75 seconds, as
      the real regions' is every five minutes (functions/ca-tick.js, #793). One read when nothing is due */
   Object.freeze({ id: 'resolver', run: async db => { const r = await resTick(db); tickLog(r, { info: false }); return r; } }),
+  /* the computer nations' armies (functions/ca-npc.js, #810): mustered the first time there are none, and reinforced every
+     npc.refill.hours of the Reach's time. One read when no turn is due */
+  Object.freeze({ id: 'npcs', run: async db => { const r = await npcTick(db, { reach: true }); npcTickLog(r, { info: false }); return r; } }),
 ]);
 
 /* one minute of the tick. `at` is the minute the scheduler meant (its scheduleTime), so a late start keeps its slot */

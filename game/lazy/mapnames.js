@@ -24,7 +24,7 @@
   const penOf = g => { const o = {}; for (const k of NAMES) o[k] = g[k]; return o; }; let pen0 = null; const pen = g => { pen0 = penOf(g); }, drop = () => { tape = null; };
   let ruler = null; const measure = () => ruler || (ruler = document.createElement('canvas').getContext('2d'));
   class Rec {
-    constructor(dpr, pen) { Object.assign(this, pen); this.canvas = { dataset: { map: 'main' } }; this.paints = []; this.dpr = dpr; this.m = null; this.dash = null; this.path = []; this.used = false; this.stack = []; this.st = null; }
+    constructor(dpr, pen, kind) { Object.assign(this, pen); this.canvas = { dataset: { map: kind || 'main' } }; this.paints = []; this.dpr = dpr; this.m = null; this.dash = null; this.path = []; this.used = false; this.stack = []; this.st = null; }
     save() { const o = { m: this.m, dash: this.dash }; for (const k of NAMES) o[k] = this[k]; this.stack.push(o); }
     restore() { const o = this.stack.pop(); if (!o) return; for (const k of NAMES) this[k] = o[k]; this.m = o.m; this.dash = o.dash; }
     mul(a, b, c, d, e, f) { const m = this.m || [1, 0, 0, 1, 0, 0]; this.m = [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d, m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]]; }
@@ -64,21 +64,21 @@
 
   /* ── the tape ── */
   const OLD = 5 * 60e3; let tape = null;
-  /* q: {T, s, ox, oy, w, h, dpr, col}: a picture of w by h CSS pixels with the map's corner at (ox, oy), at scale s */
+  /* q: {T, kind, s, ox, oy, w, h, dpr, col}: a picture of w by h CSS pixels with the map's corner at (ox, oy), at scale s */
   function record(q) {
     const boxes = [], paints = [], dc = { s: q.s, lit: [], smoke: [], launch: [], glow: [], items: [] }, lines = []; let now = pen0;
     for (const ox of mapTurns(q.ox, q.s, q.w, HEX_W * q.s)) {
-      const g = new Rec(q.dpr, now), scr = i => [MAP.cx[i] * q.s + ox, MAP.cy[i] * q.s + q.oy], off = (x, y) => x < -30 || y < -30 || x > q.w + 30 || y > q.h + 30;
-      mapNames(g, q.T, 'main', q.s, q.w, q.h, scr, off, q.col, boxes, false);
+      const kind = q.kind || 'main', g = new Rec(q.dpr, now, kind), scr = i => [MAP.cx[i] * q.s + ox, MAP.cy[i] * q.s + q.oy], off = (x, y) => x < -30 || y < -30 || x > q.w + 30 || y > q.h + 30;
+      mapNames(g, q.T, kind, q.s, q.w, q.h, scr, off, q.col, boxes, false);
       for (const p of g.paints) paints.push(p); now = penOf(g); const d = g.canvas._dc; if (d) for (const k of ['lit', 'smoke', 'launch', 'glow', 'items']) dc[k].push(...(d[k] || [])); if (g.canvas._cp) lines.push(...g.canvas._cp.lines);
     }
-    return tape = { T: q.T, s: q.s, ox: q.ox, oy: q.oy, w: q.w, h: q.h, dpr: q.dpr, ck: Object.values(q.col).join(), at: Date.now(), boxes, paints, dc, lines, pen: now };
+    return tape = { T: q.T, kind: q.kind, s: q.s, ox: q.ox, oy: q.oy, w: q.w, h: q.h, dpr: q.dpr, ck: Object.values(q.col).join(), at: Date.now(), boxes, paints, dc, lines, pen: now };
   }
   /* how far the tape t is moved for the picture q, or null when it does not hold it: the turn of the globe nearest its
      middle; above and below the region there is nothing to hold. Whole pixels of the screen, so its pictures stay sharp.
      part: it is enough when it holds that much of the view on q (q.view: its corner and size), 0 to 1 */
   function shift(t, q, part) {
-    if (!t || t.T !== q.T || Math.abs(t.s - q.s) > 1e-9 || t.dpr !== q.dpr || t.ck !== Object.values(q.col).join() || Date.now() - t.at > OLD) return null;
+    if (!t || t.T !== q.T || t.kind !== q.kind || Math.abs(t.s - q.s) > 1e-9 || t.dpr !== q.dpr || t.ck !== Object.values(q.col).join() || Date.now() - t.at > OLD) return null;
     const P = MAP_PW * t.s, mid = (q.w - t.w) / 2; let dx = q.ox - t.ox; dx += Math.round((mid - dx) / P) * P; const dy = q.oy - t.oy, e = 0.5, top = q.oy - 40, end = q.oy + MAP.H * q.s + 40;
     if (part) { const [x, y, w, h] = q.view, y0 = Math.max(y, top), y1 = Math.min(y + h, end), on = (a, b, c, d) => (b > a ? Math.max(0, Math.min(b, d) - Math.max(a, c)) / (b - a) : 1); if (on(x, x + w, dx, dx + t.w) * on(y0, y1, dy, dy + t.h) < part) return null; }
     else if (dx > e || dx + t.w < q.w - e || Math.max(0, top) < dy - e || Math.min(q.h, end) > dy + t.h + e) return null;

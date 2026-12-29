@@ -48,7 +48,8 @@ A nation may not declare war on a player's nation, nor march on it, when:
   10 million rule still holds for it.
 - While there is no index only the people are compared.
 - It compares two nations. An alliance's combined size, and everyone at war together, is #849.
-- Computer nations are not part of it.
+- Computer nations are not part of it. They have a title like any nation, once they have an army
+  ([ca-npc-armies.md](ca-npc-armies.md), #810).
 
 **When it is checked**, each time by the server:
 

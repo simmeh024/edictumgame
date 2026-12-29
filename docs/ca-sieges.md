@@ -118,8 +118,9 @@ Only the two nations can read anything of a siege. No new collection, rule or in
 
 "Besiege and take a base" on the Forbidden Reach's Scenarios page ([forbidden-reach.md](forbidden-reach.md) › 13). The chosen
 computer nation gets an Outpost, Camp Ember, on the hex of its land nearest to one of the tester's bases, and declares war
-first if it has not. The tester's first division at home stands on that hex and besieges it for two minutes. A computer
-nation's base always falls, and its land stays its own.
+first if it has not. The tester's first division at home stands on that hex and besieges it for two minutes. That base (`scn`)
+always falls, and its land stays the computer nation's. The bases computer nations founded themselves are besieged and stormed
+like a player's ([ca-npc-armies.md](ca-npc-armies.md), #810).
 
 ## In a ceasefire
 

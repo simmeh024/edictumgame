@@ -77,7 +77,8 @@ import { num, warOf, shielded, conqCapOf, CONQ_WIN } from './war-rules.js';
 import { rdModsOf } from './ca-ready-mods.js';
 import { RD_KEYS, rdFast, rdMax, rdNow, rdOf, rdStep } from './ca-ready-core.js';
 import { GROUND_MAX, MARCH_WHY, groundChange, groundOwners, MARCH_HOLD, marchAt, marchCfg, marchCheck, marchHolds, marchHome, marchPace, marchRefund, marchRules, marchShare, marchTimes, marchSea } from './ca-march-core.js';
-import { MARCH_COL, MARCH_DUE_WHY, NATION_FIELDS, savedOf } from './ca-march-due.js';
+import { MARCH_COL, MARCH_DUE_WHY, NATION_FIELDS, foeSaved, savedOf } from './ca-march-due.js';
+import { isNpc, npcOf } from './ca-npc-core.js';
 import { DUG_READ_MAX, holdRef } from './ca-fight.js';
 import { warRead } from './ca-war-due.js';
 import { peaceLay } from './ca-war-core.js';
@@ -107,7 +108,7 @@ export const MARCH_START_WHY = Object.freeze({
   ca_mar_cease: 'There is a ceasefire between the two of you: no march sets out against it.',
   ca_mar_small: 'That nation is too small to attack.',
   ca_mar_new: 'New nations stay out of wars with players: that war cannot be fought yet.',
-  ca_mar_npc: 'Marches against computer nations come with their armies.',
+  ca_mar_npc: 'That computer nation keeps no army, so no march sets out against it.',
   ca_mar_none: 'No such march of yours.',
   ca_mar_home: 'That march is on its way home already.',
   ca_mar_late: 'That march has arrived: it can be called home once its battle is over.',
@@ -234,7 +235,8 @@ export async function marchDepart(tx, db, { uid, reg, parts, cfg, q, now = Date.
   forcesGate(reg, parts);
   const R = marchRules({ h: q.h, g: q.g, e: q.e, uid });
   if (R.why) throw refuse(R.why);
-  if (R.foes.some(f => f.startsWith('npc-'))) throw refuse('ca_mar_npc');
+  /* a computer nation with no army here (the exiles of Haalesh, functions/ca-npc-core.js) is met by no march */
+  if (R.foes.some(f => isNpc(f) && !npcOf(f, reg))) throw refuse('ca_mar_npc');
   /* an enemy division holding the target in the field (#831), whatever the map says yet: the march is an attack, and at
      war with that nation too. On its own land, the attack is on that division alone (ow) */
   const hs = await tx.get(holdRef(db, reg, R.to)), H = hs.exists ? hs.data() : null;
@@ -286,10 +288,10 @@ export async function marchDepart(tx, db, { uid, reg, parts, cfg, q, now = Date.
   }
   const base = mine.docs.map(s => ({ id: s.id, ...s.data() })).find(b => b.id === D.b && b.reg === reg) || null;
   /* its war with each of them, which the server may have ended before their games have written it down (#844) */
-  const rec = savedOf(nat), wars = await Promise.all(R.foes.map(f => warRead(tx, db, reg, uid, f, parts))), seen = R.foes.map((f, i) => peaceLay(wars[i], uid, rec, f, foeSnaps[i] && foeSnaps[i].exists ? savedOf(foeSnaps[i]) : {}, now));
+  const rec = savedOf(nat), wars = await Promise.all(R.foes.map(f => warRead(tx, db, reg, uid, f, parts))), seen = R.foes.map((f, i) => peaceLay(wars[i], uid, rec, f, foeSaved(foeSnaps[i], f, reg, rec, uid) || {}, now));
   /* at war with every nation whose land it crosses, and its target out of its days of grace */
   R.foes.forEach((f, i) => {
-    const s = foeSnaps[i], them = s && s.exists && s.get('reg') === reg ? seen[i].them : null, w = them ? warOf(seen[i].mine, uid, them, f, now) : null;
+    const them = foeSaved(foeSnaps[i], f, reg, rec, uid) ? seen[i].them : null, w = them ? warOf(seen[i].mine, uid, them, f, now) : null;
     if (!w || w.surr) throw refuse('ca_mar_war', { d: f });
     if (f === R.fo && shielded(them, now)) throw refuse('ca_mar_grace', { d: f });
   });
