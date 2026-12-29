@@ -221,14 +221,15 @@ test('the game\'s research, Moon and gold ask their region for every length', ()
     /n\.mc\.dh=\{s:now,d:now\+regMs\(MC_DISH\.h\*3600e3\)\}/,                                         // the second dish
     /s:t\+regMs\(sm\*SP_MIN\),d:t\+regMs\(\(sm\+dm\)\*SP_MIN\)/,                                    // an outpost's works, in its own minutes
     /Math\.floor\(\(regNow\(now\)-regNow\(o\.t\)\)\/SP_MIN\)/,                                      // and when they were ordered
-    /return regMs\(Math\.round\(k\*GT_HEX_H\*f\)\);/,                                                   // a gold town's road
+    /return regMs\(Math\.round\(gtRoad\(k\)\*f\)\);/,                                                   // a gold town's road
     /\*sh\*\(regNow\(f\)-regNow\(s\)\)\/DAY/,                                                         // the bars a day it digs
     /a:now\+regMs\(GT_SETUP\)/,                                                                            // setting it up
     /d:now\+regMs\(GT_UP\[i\]\.h\*3600e3\)/,                                                            // growing it
     /const z=t\.ls\+regMs\(GT_FLEE\);/,                                                                   // fleeing land it lost
     /regMs\(GT_PICK\)/,                                                                                     // making up its mind
     /now-l\.z<regMs\(GT_GHOST\)/,                                                                          // the tents it leaves
-    /d\.e-now>regMs\(GT_HUNCH\)/,                                                                          // the prospectors' hunch
+    /see=regMs\(gtSees\(n,now\)\)/,                                                                         // the prospectors' hunch
+    /d\.e-now<=regMs\(GT_LAST\)/,                                                                         // a town's last days
   ]) assert.match(game, re, String(re));
   /* what a wait is said to be is the real one, so the Reach never promises a wait it does not keep */
   assert.match(game, /ready in \$\{fmtDur\(regMs\(MC_DISH\.h\*3600e3\)\)\}/);

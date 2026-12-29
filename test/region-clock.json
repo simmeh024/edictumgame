@@ -119,7 +119,7 @@
   "the gold towns (9c)": [
    [
     "game/edictum.html",
-    "return regMs(Math.round(k*GT_HEX_H*f));"
+    "return regMs(Math.round(gtRoad(k)*f));"
    ],
    [
     "game/edictum.html",
