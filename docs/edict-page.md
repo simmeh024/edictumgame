@@ -41,8 +41,9 @@ A story is a run of edicts of three chapters or more. The Edicts page shows the 
 `#stories` with all of them, ongoing and finished, and each has a page of its own, `#stories/<id>`, with every chapter, what
 was decided, what it gave and what comes next.
 
-Willow Street (`n.ws`), Mission Control (`n.mc`), Gerald (`n.gr`), the hammer (`n.bhr`) and the snail (`n.snl`) keep records of
-their own. Christmas and the Club's cases open their own pages. The other stories are the chains among the edicts, found by
+Willow Street (`n.ws`), Nobody United (`n.nu`, [nobody-united.md](nobody-united.md)), Mission Control (`n.mc`), Gerald (`n.gr`), the
+hammer (`n.bhr`) and the snail (`n.snl`) keep records of their own. Nobody United is on the page from its first letter on, not
+before: it is a surprise. Christmas and the Club's cases open their own pages. The other stories are the chains among the edicts, found by
 their motions' follow-ups (`estChains`), so a new chain of three chapters or more needs nothing to be on the page.
 
 A nation keeps its last eighty decisions only, so what it decides in a chain is written down at the save it happens in:

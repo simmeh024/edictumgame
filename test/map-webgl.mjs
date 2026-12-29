@@ -1,6 +1,7 @@
 // The World map's land by WebGL, a trial behind a switch, in the page (docs/map-webgl.md): off by default, with nothing
 // fetched; put on, the land has the 2D map's colours, its rivers and hex signs lie where that map has them, summer and
-// winter, new land and a map lens show at once; a swipe moves the land in every frame; and the 2D map is back when the map is tilted, when the browser takes the drawing away and when it is put off.
+// winter, new land and a map lens show at once; a swipe moves the land and the names in every frame, and ends with the names
+// where a fresh picture has them; and the 2D map is back when the map is tilted, when the browser takes the drawing away and when it is put off.
 //   python3 build.py
 //   node test/map-webgl.mjs
 // It serves public/ itself, so the game runs in its local mode (no emulators). The browser of the tests has no graphics
@@ -15,7 +16,7 @@ if (!fs.existsSync(path.join(PUB, 'index.html'))) throw new Error('build the sit
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
 const asked = [];
 const server = http.createServer((q, r) => {
-  const name = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (/lazy-mapgl/.test(name)) asked.push(name);
+  const name = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (/lazy-map(gl|names)/.test(name)) asked.push(name);
   let f = path.join(PUB, name);
   if (!f.startsWith(PUB)) { r.writeHead(403).end(); return; }
   if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
@@ -46,7 +47,7 @@ await page.evaluate(() => { const b = [...document.querySelectorAll('[role="dial
 await page.evaluate(() => {
   const M = () => window.EDICTUM_PROBE.mgl(), cv = () => document.querySelector('canvas.map-cv[data-map="main"]');
   window.__see = z => { const m = M(), c = m.S.nation.cities[0].c, v = m.viewOf('main', cv()); Object.assign(v, { z, cx: m.MAP.cx[c], cy: m.MAP.cy[c] }); m.redrawMaps(); };
-  window.__is = () => { const m = M(), w = cv().parentElement, g = w.querySelector(':scope>canvas.map-gl'); return { pick: m.mglPick(), state: m.mglState(), gl: !!g, drawn: !!cv()._mgl, err: m.MGL_ERR.n, sw: !!document.querySelector('[data-mgl]') }; };
+  window.__is = () => { const m = M(), w = cv().parentElement, g = w.querySelector(':scope>canvas.map-gl'); return { pick: m.mglPick(), state: m.mglState(), gl: !!g, drawn: !!cv()._mgl, err: m.MGL_ERR.n + m.MGL_NM.n, names: m.mglNmOn(), sw: !!document.querySelector('[data-mgl]') }; };
   /* what the player sees of the land: the average colour of each square of 40 pixels, all the map's canvases over each other
      (the moving overlay aside). Without the top left corner: the season's label there is painted over by the 2D map when
      the globe goes round the screen more than once, and stays with WebGL */
@@ -54,6 +55,16 @@ await page.evaluate(() => {
     for (const k of c.parentElement.querySelectorAll(':scope>canvas.map-gl')) g.drawImage(k, 0, 0, w, h); g.drawImage(c, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data, out = [], N = 40;
     for (let y = 0; y + N <= h; y += N) for (let x = 0; x + N <= w; x += N) { if (y < 40 && x < 200) continue; const s = [0, 0, 0]; for (let b = 0; b < N; b += 2) for (let a = 0; a < N; a += 2) { const j = ((y + b) * w + x + a) * 4; s[0] += d[j]; s[1] += d[j + 1]; s[2] += d[j + 2]; } out.push(s.map(v => v / 400)); } return out; };
   window.__set = v => M().setMapOpt('gl', v);
+  /* the room the names of the last full picture have taken, as the marks after them find it */
+  let room = []; M().MAP_LAYERS.unshift({ stage: 'top', kinds: ['main'], draw: P => { if (P.g.canvas === P.cv) room = P.boxes.slice(); } });
+  /* the names as they are put over a plate, ready from the sheet, against the same names painted stroke by stroke: in the room each name has
+     (room), how much of it is ink or halo, and how far apart their colours are on average, over the same grey */
+  window.__names = () => { const m = M(), c = cv(), N = m.names, v = m.viewOf('main', c), w = c.clientWidth, h = c.clientHeight, s = m.mapScale(c, v); m.drawMap(c); for (let k = 0; k < 4 && m.mglNmAhead(c); k++); const own = room.filter(b => b.x > 4 && b.y > 44 && b.x + b.w < w - 4 && b.y + b.h < h - 4);
+    const of = k => { const o = document.createElement('canvas'); o.width = w; o.height = h; const g = o.getContext('2d', { willReadFrequently: true }); g.drawImage(k, 0, 0, w, h); return g.getImageData(0, 0, w, h).data; }, T = N.info().tape, flat = document.createElement('canvas'); flat.width = w; flat.height = h; N.play(flat.getContext('2d'), T.paints, Math.round(w / 2 - v.cx * s - T.ox), Math.round(h / 2 - v.cy * s - T.oy)); const a = of(flat), over = document.createElement('canvas'); over.width = c.width; over.height = c.height; const went = N.move(c, over.getContext('2d'), v, s), q = of(over);
+    let ink = 0, low = 1, far = 0; for (const b of own) { const x0 = Math.round(b.x), y0 = Math.round(b.y), n = [0, 0], C = [[0, 0, 0], [0, 0, 0]]; let k = 0; for (let y = y0; y < y0 + b.h; y++) for (let x = x0; x < x0 + b.w; x++) { const j = (y * w + x) * 4; k++; [a, q].forEach((d, i) => { const t = d[j + 3] / 255; n[i] += t; for (let e = 0; e < 3; e++) C[i][e] += d[j + e] * t + 128 * (1 - t); }); }
+      ink++; low = Math.min(low, n[1] / k); far = Math.max(far, ...C[0].map((t, e) => Math.abs(t - C[1][e]) / k)); } return { names: ink, low: +low.toFixed(2), far: +far.toFixed(1), drawn: N.info().stat.drawn, went }; };
+  /* where the names are on the picture now, and on one worked out afresh */
+  window.__room = () => { const c = cv(), w = c.clientWidth, h = c.clientHeight, of = () => room.filter(b => b.x > 0 && b.y > 0 && b.x + b.w < w && b.y + b.h < h).map(b => ({ x: b.x, y: b.y, w: b.w })), a = of(); M().drawMap(c); const b = of(); return { n: a.length, m: b.length, off: a.filter(p => !b.some(q => Math.abs(p.x - q.x) < 1.1 && Math.abs(p.y - q.y) < 1.1 && Math.abs(p.w - q.w) < 0.1)).length }; };
   /* the map pixel by pixel, kept under a name; and how alike the fine detail of the land is to the one kept (1: the same, 0:
      nothing in common), where no name or mark lies over it: how much each pixel stands out from those 4 away */
   const shot = () => { const c = cv(), w = c.clientWidth, h = c.clientHeight, of = l => { const o = document.createElement('canvas'); o.width = w; o.height = h; const g = o.getContext('2d', { willReadFrequently: true }); for (const k of l) g.drawImage(k, 0, 0, w, h); return g.getImageData(0, 0, w, h).data; }; M().drawMap(c); return { w, h, d: of([...c.parentElement.querySelectorAll(':scope>canvas.map-gl'), c]), over: of([c]) }; }, kept = {};
@@ -75,6 +86,9 @@ await page.evaluate(() => {
     const ops = (i, s) => { ox = A.cx[i]; oy = A.cy[i]; const log = []; window.Path2D = function () { return rec([]); }; try { m.mglSign(rec(log), i, s, col, T, false); } finally { window.Path2D = P2; } return log.join(';'); };
     const K = m.mglSignKeys(T, m.seaState()), by = new Map(), out = { kinds: 0, tried: 0, bad: [] }; for (let i = 0; i < K.length; i++) { const a = by.get(K[i]); if (!a) by.set(K[i], [i]); else a.push(i); }
     out.kinds = by.size - 1; for (const [k, a] of by) for (const s of k ? [0.8, 1.2, 2] : [2]) { const p = ops(a[0], s); for (let n = 1; n <= 8; n++) { const j = a[Math.floor((a.length - 1) * n / 8)]; out.tried++; if (ops(j, s) !== p && out.bad.length < 5) out.bad.push([k, a[0], j]); } } return out; };
+  /* the colour of a peak's hex c beside its summit, where the snow cap lies, and of the same hex low down, where none does */
+  window.__cap = c => { const m = M(), v = m.viewOf('main', cv()), p = shot(), s = m.mapScale(cv(), v), at = (x, y) => { const j = (Math.round((m.MAP.cy[c] + y - v.cy) * s + p.h / 2) * p.w + Math.round((m.MAP.cx[c] + x - v.cx) * s + p.w / 2)) * 4; return [...p.d.slice(j, j + 3)]; }; return { gl: !!cv()._mgl, top: at(3, -3.5), low: at(3, 6.5), snow: m.seaState().snow[c] }; };
+  window.__flat = v => M().axSet('mf', v, true);
   /* the depth of winter wherever the region lies: the year's middle temperatures lowered, and the clock put on past the next step */
   window.__winter = d => { const m = M(), B = m.seaState().B; for (let i = 0; i < B.tb.length; i++) B.tb[i] -= d; m.seaClock(d > 0 ? Date.now() + 30 * 864e5 : null); const st = m.seaState(); return { ice: st.nCold, snow: st.nSnow }; };
 });
@@ -88,7 +102,7 @@ const on = async () => { await set(2); return until(async () => { const s = awai
 /* 2. on: the same colours, far, middle and near */
 await sleep(4000); // the sea and the relief are worked out in slices after the map is first opened
 const Z = [1, 5, 14], flat = []; for (const z of Z) { await see(z); await sleep(300); flat.push(await look()); }
-check('put on, it draws', await on(), await is()); check('its file is fetched once', asked.length === 1, asked);
+check('put on, it draws', await on(), await is()); check('its two files are fetched, once', asked.length === 2 && new Set(asked).size === 2, asked);
 for (let k = 0; k < Z.length; k++) { await see(Z[k]); await sleep(300); const d = diff(flat[k], await look()), s = await is(); check(`the land has the 2D map's colours at ${Z[k]} times`, s.gl && s.drawn && d.mean < 3 && d.worst < 24, [d, s]); }
 check('the switch shows for whoever has it on', (await is()).sw);
 
@@ -104,10 +118,20 @@ check('the switch shows for whoever has it on', (await is()).sw);
     console.log('     ' + JSON.stringify(far)); check(`rivers and signs lie where the 2D map has them${cold ? ' in winter' : ''}`, Object.values(far).every(v => v.alike > 0.8 && v.land > 0.4 && v.same >= v.water * 0.9) && Object.values(far).reduce((n, v) => n + v.water, 0) > 10, far);
   }
   const i = await page.evaluate(() => { const i = window.EDICTUM_PROBE.mgl().mod.info(); return { riv: i.up.riv && i.up.riv.n, ice: i.up.ice && i.up.ice.n, signs: i.up.reps.length, sheet: i.sheet && i.sheet.width, gl: i.gl.getError() }; }); check('drawn by the graphics chip', i.riv > 100 && i.ice > 0 && i.signs > 5 && i.sheet > 100 && !i.gl, i);
+  /* the flat map of Settings › Accessibility: no peaks, so no snow caps either */
+  const peak = (spots.find(e => e[0] === 'peaks') || [])[1], cap = async () => { await at(peak, 14); await sleep(300); await at(peak, 14); return page.evaluate(c => window.__cap(c), peak); }, far = p => Math.max(...p.top.map((v, i) => Math.abs(v - p.low[i])));
+  if (peak !== undefined) { const g = await cap(); await page.evaluate(() => window.__flat(1)); const gf = await cap(); await set(0); const df = await cap(); await page.evaluate(() => window.__flat(0)); const d = await cap(); await on();
+    check('a snowy peak has its cap, and none on the flat map, in both', g.gl && gf.gl && !df.gl && !d.gl && g.snow >= 2 && far(g) > 24 && far(d) > 24 && far(gf) <= 6 && far(df) <= 6, { g, gf, df, d }); }
   await page.evaluate(() => window.__winter(-24)); await sleep(300);
 }
 
-/* 3. a swipe: the land follows in every frame, without the map being drawn in full */
+/* 3. the names a movement shows are those of the picture at rest */
+{
+  check('the names can be drawn', await until(async () => (await is()).names, 20000), await is());
+  for (const z of [5, 14, 24]) { await see(z); await sleep(400); const r = await page.evaluate(() => window.__names()); check(`the names of a movement look as at rest at ${z} times`, r.went && r.names > 0 && r.low > 0.05 && r.far < 6 && r.drawn >= r.names, r); }
+}
+
+/* 3b. a swipe: the land and the names follow in every frame, without the map being drawn in full */
 {
   await see(6); await sleep(500);
   /* somewhere on the map that nothing lies over */
@@ -116,13 +140,16 @@ check('the switch shows for whoever has it on', (await is()).sw);
   const r = await page.evaluate(async at => { const cv = document.querySelector('canvas.map-cv[data-map="main"]'), m = window.EDICTUM_PROBE.mgl(), frame = () => new Promise(f => requestAnimationFrame(f)), x0 = m.viewOf('main', cv).cx;
     const ev = (t, x) => cv.dispatchEvent(new PointerEvent(t, { pointerId: 77, pointerType: 'mouse', button: 0, buttons: t === 'pointerup' ? 0 : 1, isPrimary: true, clientX: x, clientY: at.y, bubbles: true, cancelable: true }));
     ev('pointerdown', at.x); for (let k = 1; k <= 3; k++) { ev('pointermove', at.x - 6 * k); await frame(); }
-    const n0 = m.mod.info().draws, a0 = cv._at; let gap = 0, t = performance.now();
+    const n0 = m.mod.info().draws, a0 = cv._at, f0 = m.names.info().stat.frames, k0 = m.names.info().stat.kept; let gap = 0, t = performance.now();
     for (let k = 1; k <= 16; k++) { ev('pointermove', at.x - 18 - 15 * k); await frame(); const u = performance.now(); gap = Math.max(gap, u - t); t = u; }
-    const pl = cv.parentElement.querySelector(':scope>canvas.map-pl'), out = { frames: m.mod.info().draws - n0, full: cv._at !== a0, gap: Math.round(gap), shown: !!pl && pl.style.display !== 'none', moved: m.viewOf('main', cv).cx !== x0 }; ev('pointerup', at.x - 258); return out; }, at);
+    const pl = cv.parentElement.querySelector(':scope>canvas.map-pl'), out = { frames: m.mod.info().draws - n0, names: m.names.info().stat.frames - f0, k0, full: cv._at !== a0, gap: Math.round(gap), shown: !!pl && pl.style.display !== 'none', moved: m.viewOf('main', cv).cx !== x0 }; ev('pointerup', at.x - 258); return out; }, at);
   /* a map still for 150 ms is drawn in full: on a machine that stops that long between two moves, rightly so */
   check('a swipe draws the land in its frames, under a plate of the names', r.moved && r.frames >= 5 && (r.shown || r.gap > 120), r);
   check('and no full picture on the way', !r.full || r.gap > 120, r);
+  check('the names move with it', r.names >= 5 || r.gap > 120, r);
   await sleep(1200); const s = await is(); check('let go: the full picture, over the land', s.gl && s.drawn, s);
+  const k = await page.evaluate(() => window.EDICTUM_PROBE.mgl().names.info().stat); check('names worked out before were used again', k.kept > r.k0, [k, r.k0]);
+  const o = await page.evaluate(() => window.__room()); check('and they are where a fresh picture has them', o.n > 0 && o.n === o.m && !o.off, o);
 }
 
 /* 4. a map lens and the 2D map beside each other */
@@ -146,7 +173,7 @@ check('the switch shows for whoever has it on', (await is()).sw);
 
 /* 6. leaving the map and coming back; putting it off */
 {
-  await go('nation'); await sleep(700); check('its canvas goes with the page', await page.evaluate(() => !document.querySelector('canvas.map-gl')));
+  await go('nation'); await sleep(700); check('its canvas goes with the page, and the names’ sheet', await page.evaluate(() => !document.querySelector('canvas.map-gl') && !window.EDICTUM_PROBE.mgl().names.info().sheet));
   await go('map'); await until(async () => (await is()).drawn); let s = await is(); check('and comes back with it', s.gl && s.drawn, s);
   await page.evaluate(() => { const b = document.querySelector('[data-mgl]'); b.checked = false; b.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(500);
   s = await is(); check('put off: the 2D map, and the switch is gone for a player', !s.pick && !s.gl && !s.drawn && !s.sw, s); check('no drawing errors', s.err === 0, s);

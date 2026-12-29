@@ -36,7 +36,7 @@ function edArt(nm,cls){
 function edPic(id,cls){const P=edpGet(),s=P.m[id]||(P.s.find(y=>y[0]===id)||[])[1];return s?edArt(s,cls):'';}
 
 /* ── the colour ── */
-function edStoryOf(id){return grStep(id)?'gerald':bhStep(id)?'hammer':snStep(id)?'snail':wsK(id)>=0?'willow':mcK(id)>=0?'mc':'';}
+function edStoryOf(id){return grStep(id)?'gerald':bhStep(id)?'hammer':snStep(id)?'snail':wsK(id)>=0?'willow':nuK(id)>=0?'nobody':mcK(id)>=0?'mc':'';}
 /* what lies on the desk beside the places it has: crises, and the few edicts that take up none (a gold rush, Bartholomew's
    and the hammer's letters: deskN) */
 function edBeside(list,dn){
@@ -107,7 +107,7 @@ dismiss=(f=>function(){NVX.hold=Date.now()+1500;S.edPick=null;return f.apply(thi
 
 /* ───────── the stories ─────────
    A story is a run of edicts that follow one another: three chapters or more (a single follow-up is only that). There are
-   the great ones, each with a record of its own (Willow Street n.ws, Mission Control n.mc, Gerald n.gr, the hammer n.bhr,
+   the great ones, each with a record of its own (Willow Street n.ws, Nobody United n.nu, Mission Control n.mc, Gerald n.gr, the hammer n.bhr,
    the snail n.snl, Christmas n.xm, the Club's cases), and the chains among the edicts themselves (estChains), found by
    their options' follow-ups. A nation keeps only its last eighty decisions, so what it decided in a chain is written down
    as it happens: n.sto {z: the last decision looked at, c: {first edict: {o: what was decided, a digit a chapter, - a
@@ -204,7 +204,7 @@ function estCases(n){
 /* every story of the nation: first those with a chapter to read, then by when the next comes; the finished ones last */
 function estAll(n,v,now){
   if(!n||n.npc)return [];const out=[],add=f=>{try{const q=f();if(q)out.push(...[].concat(q));}catch(e){console.warn('story',e);}};
-  add(()=>estWillow(n,v,now));add(()=>estMission(n,v,now));
+  add(()=>estWillow(n,v,now));add(()=>estNobody(n,v,now));add(()=>estMission(n,v,now));
   add(()=>estTold(n,v,now,{id:'gerald',t:'Gerald',kind:'The story of a small grey cloud, in ten chapters',rec:{...grOf(n),...grProg(n)},N:GR_N,ID:GR_ID,GAP:GR_GAP,VETO:GR_VETO,GIFT:GR_GIFT}));
   add(()=>bhOn(n)&&estTold(n,v,now,{id:'hammer',t:'A Bigger Hammer',kind:'A story in five chapters',rec:{...bhOf(n),...bhProg(n)},N:BH_N,ID:BH_ID,GAP:BH_GAP,VETO:BH_VETO,GIFT:BH_GIFT}));
   add(()=>snNew(n)&&estTold(n,v,now,{id:'snail',t:'Bartholomew the Snail',kind:'A story in three chapters',rec:{...snOf(n),...snProg(n)},N:SN_N,ID:SN_ID,GAP:SN_GAP,VETO:SN_VETO,GIFT:SN_GIFT}));
@@ -278,7 +278,7 @@ const EST_GIFT='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stro
 function estRead(q){return q.open?`<button type="button" class="btn" data-act="open" data-id="${esc(q.open.id)}" data-at="${q.open.at}">Read ${q.w.toLowerCase()} ${q.done.length+q.pre+1}</button>`:`<button type="button" class="btn" ${estGo(q)}>Read it now</button>`;}
 function estPage(n,q,pic,now){
   const d=q.done.length+q.pre,w=q.w.toLowerCase(),rest=q.N-d-1,gift=(g,s)=>g?`<span class="est-gift">${EST_GIFT}<span>${s||''}${esc(g)}</span></span>`:'';
-  const acts=q.id==='willow'&&typeof wsActsHTML==='function'?wsActsHTML(n):'';
+  const acts=q.id==='willow'&&typeof wsActsHTML==='function'?wsActsHTML(n):q.id==='nobody'?nuActsHTML(n):'';
   return `<button class="back" data-act="est-all">${edChev(1)}All stories</button><article class="paper est-page tc tc-${q.tc}">${pic(q)}<div class="est-top"><p class="est-kind">${esc(q.kind)}</p><h1 class="h1">${esc(q.t)}</h1>${estSegs(q)}<p class="est-of">${d} of ${q.N} ${w}s decided</p></div>
   <ol class="est-tl">${q.pre?`<li><span class="est-nb">${q.pre>1?'1–'+q.pre:1}</span><div><p class="muted">${q.pre>1?`${cap1(w)}s 1 to ${q.pre} were`:`${cap1(w)} 1 was`} decided before this record began.</p></div></li>`:''}
   ${q.done.map(c=>`<li><span class="est-nb">${c.k}</span><div><h2>${esc(c.t)}</h2>${c.fx?`<p class="est-last">${esc(c.fx)}</p>`:''}</div>${gift(c.gift)}</li>`).join('')}

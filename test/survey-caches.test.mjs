@@ -77,7 +77,7 @@ test('the page is wired up: saved privately, kept by normalize, fixed at the fir
   assert.ok(nx.length > 0 && nx.includes("'svc'"), 'n.svc is in the private half');
   assert.match(src, /NORM_HOOKS\.push\(\(n,d\)=>\{const v=d&&d\.svc;/, 'normalize keeps n.svc');
   assert.match(src, /COMMIT_HOOKS\.push\(\(n,old,now\)=>\{try\{if\(n&&!n\.npc&&n\.name&&!\(n\.svc&&n\.svc\.d===svcDayOf\(now\)\)\)/, 'the first save of the day fixes the caches');
-  assert.ok(src.includes("if(kind==='main'&&!P)svcDraw(g,scr,off,col,s);"), 'drawn on the main map, not on posters');
+  assert.ok(src.includes("if(kind==='main'&&(!P||P.nm))svcDraw(g,scr,off,col,s);"), 'drawn on the main map and on a plate of its own names (docs/map-webgl.md), not on posters');
   assert.ok(src.includes('return headEl+svcHexHTML(cell)+c3Strip('), 'the hex panel offers the dig');
   assert.ok(src.includes('${svcBoxHTML(n)}'), 'the territory panel lists the day’s caches');
   assert.ok(src.includes("SVC:()=>({SVC,SVC_N,"), 'the test probe has SVC');

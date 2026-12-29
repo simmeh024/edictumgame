@@ -70,11 +70,11 @@ const STORY=`(()=>{const REGIONS_EXTRA=[{d:${JSON.stringify('Region: '+LONG)}}];
 test('core text loads before the game, the edicts’ after it, and each story’s in a file of its own',()=>{
   const split=splitContent(STORY);
   assert.deepEqual(Object.keys(split.late).sort(),['main','ws','xm']);
-  assert.deepEqual(split.ranges,{core:[0,1],main:[1,2],ws:[2,3],mc:[3,3],xm:[3,4]});
+  assert.deepEqual(split.ranges,{core:[0,1],main:[1,2],ws:[2,3],mc:[3,3],xm:[3,4],nu:[4,4]});
   assert.ok(split.content.includes('Region: '),'the region text is in the file loaded before the game');
   assert.ok(split.late.main.includes('Edict: ')&&!split.late.xm.includes('Edict: '),'a text also used by a story goes with the edicts, once');
   assert.ok(split.late.ws.includes('Willow: ')&&split.late.xm.includes('Christmas: '));
-  for(const [k,v] of Object.entries(STORIES))assert.ok(split.late[v]||k==='MC_STORY');
+  for(const [k,v] of Object.entries(STORIES))assert.ok(split.late[v]||k==='MC_STORY'||k==='NU_STORY');
   assert.ok(CORE.has('REGIONS_EXTRA')&&CORE.has('NPCS_MER'));
 });
 test('until its file is in, a late text is an invisible placeholder; a file in before the game is used at once',()=>{

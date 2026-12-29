@@ -3734,6 +3734,7 @@
 ["Needs a nation of {n1} million people ({x} has {n2} million). Costs {t} and takes {n3} hours.","Requiere una nación de {n1} {n1?millón|millones} de habitantes ({x} tiene {n2} {n2?millón|millones}). Cuesta {t} y tarda {n3} horas."],
 ["Christmas on Willow Street, {n1}: everyone who answered letter {n2} received it.","Navidad en Willow Street, {n1}: todos los que respondieron la carta {n2} la recibieron."],
 ["Answer letter {x} from Willow Street, which arrives after {n} enacted edicts.","Responde la carta {x} de Willow Street, que llega tras {n} edictos promulgados."],
+["Answer letter {x} from Nobody United, which arrives after {n} enacted edicts.","Responde la carta {x} de Nobody United, que llega tras {n} edictos promulgados."],
 ["Private sector {n1}%, Government {n2}%, State-owned industry {n3}%, Black market {n4}%","Sector privado {n1}%, Gobierno {n2}%, Industria estatal {n3}%, Mercado negro {n4}%"],
 ["{t}. Drawn from your nation’s seed: make it yours in the Script Studio.","{t}. Sacada de la semilla de tu nación: hazla tuya en el Estudio de escritura."],
 ["Finish every one of the {x} tasks in the tutorial on your Nation page.","Completa las {x} tareas del tutorial en la página de tu Nación."],

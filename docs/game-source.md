@@ -91,8 +91,8 @@ keeps the Diplomatic relations state and menu count, and the Doing column's repo
 `game/lazy/citynames.js` (19 December 2026) holds the city name lists, in the flavour of each region and type of state:
 the game fetches it the first time a player is offered a name for a new city, and the old roots and endings stand in
 until it has arrived (`game/parts/js/2026-12-19-city-names.js`).
-`game/lazy/mapgl.js` (28 December 2026) draws the World map's land, rivers and hex signs by WebGL, for whoever has the trial's switch on
-(docs/map-webgl.md).
+`game/lazy/mapgl.js` (28 December 2026) draws the World map's land, rivers and hex signs by WebGL, and `game/lazy/mapnames.js`
+(29 December) keeps its names and cities ready for the next picture and for a swipe, for whoever has the trial's switch on (docs/map-webgl.md).
 `game/lazy/cabattle.js` is the battle formula (#788),
 written from the referee's own `functions/ca-battle.js` by `node tools/ca-battle-lazy.mjs`: never edit it by hand
 (docs/ca-battle.md). `game/lazy/cabldcore.js` is the base buildings' rules (#799), written the same way from
@@ -351,7 +351,7 @@ its number (`__edictumTexts[1615]`), and every table starts from a number of its
 |---|---|---|
 | `texts.<hash>.js` | the regions' and computer nations' texts (`CORE`: `REGIONS_EXTRA`, `NPCS_MER`, `NPC_VOICE`, `NPC_CULTURE`, `NPC_CITY_DEF`), about 14 KB | before the game, as all text did until then |
 | `content.<hash>.js` | every other catalogue: the edicts, about 1.1 MB | as soon as the game runs |
-| `story-ws`, `story-mc`, `story-xm.<hash>.js` | Willow Street, Mission Control, the Christmas letters (`STORIES`) | the first time one of the story's texts reaches the page |
+| `story-ws`, `story-mc`, `story-xm`, `story-nu.<hash>.js` | Willow Street, Mission Control, the Christmas letters, Nobody United (`STORIES`) | the first time one of the story's texts reaches the page |
 
 Until its file is in, a text is a placeholder: U+2063, the text's number in eight zero-width digits, U+2063. It shows as
 nothing, and a copy of it is still a placeholder. `game/parts/js/0005-late-texts.js` loads the files and, when one

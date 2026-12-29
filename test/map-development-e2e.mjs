@@ -176,14 +176,16 @@ const home=await K.evaluate(()=>{const T=G.territory(),M=G.MAP,D=G.MD;
   }return null;});
 if(home==null)throw Error('No free inland place for the claim test');
 await K.click('#found-btn');await K.waitForSelector('.layout');await establish(K);await nav(K,'map');
-/* on a phone, the second tap of a double tap zooms in: it does not choose the hex it lands on first */
-const tapped=await K.evaluate(()=>{G.S.mapClaim=null;G.render();
+/* on a phone, the second tap of a double tap zooms in: it does not choose the hex it lands on first.
+   The news pins and the fleeting finds are off, as in clickCell: both lie on top of the hexes and take the tap, and which
+   of them are about depends on the hour (CI, 29 Dec 2026: the same code passed at 14:50 and failed at 15:19 and 15:27 UTC) */
+const tapped=await K.evaluate(()=>{for(const k of ['news','fleet'])try{localStorage.setItem('statehood.mapopt.'+k,'false');}catch(e){}G.S.mapClaim=null;G.render();
   const T=G.territory(),D=G.MD,fr=D.claimFrontier(T),a=[...fr].find(c=>D.claimableBlocks(T).has(D.BLOCKS().of[c]));if(a==null)return {why:'no free hex'};
   D.centerMain(a,8);G.render();const cv=document.querySelector('canvas[data-map="main"]'),v=D.viewOf('main',cv),s=D.mapScale(cv,v),r=cv.getBoundingClientRect();
   const x=r.left+cv.clientWidth/2+(G.MAP.cx[a]-v.cx)*s,y=r.top+cv.clientHeight/2+(G.MAP.cy[a]-v.cy)*s;
   const tap=(px,py,id)=>{for(const t of ['pointerdown','pointerup'])cv.dispatchEvent(new PointerEvent(t,{pointerId:id,pointerType:'touch',isPrimary:true,clientX:px,clientY:py,bubbles:true}));};
   tap(x,y,41);const first=G.S.mapClaim&&G.S.mapClaim.c,hw=(G.MAP.cx[1]-G.MAP.cx[0])*s;tap(x+Math.min(24,1.6*hw),y,42);
-  return {a,first,after:G.S.mapClaim&&G.S.mapClaim.c,hw};});
+  return {a,first,after:G.S.mapClaim&&G.S.mapClaim.c,hw,pin:G.S.nwsOpen||null,find:G.S.flSel||null};});
 check('a double tap keeps the hex its first tap chose',tapped.first===tapped.a&&tapped.after===tapped.a,JSON.stringify(tapped));
 /* a page draw asked for in the middle of a drag waits until the pointer lets go (it used to replace the canvas under
    the pointer and end the drag); a drag whose pointer-up never comes holds the page for 2 s at most */

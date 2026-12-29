@@ -280,7 +280,7 @@ function cvApply(n,old,now){
         /* a full desk gives up an ordinary edict for it; one holding more than it has room for (a membership that
            ended) still gives up only one, so nothing else is lost */
         if(deskN(n.inbox)<edictCapAt(now)){n.inbox.push({id:op.is,at:now});placed=true;}
-        else{const i=n.inbox.findIndex(x=>!x.ch&&!x.sh&&!x.ws&&!x.mc&&x.id!=='mc-pre'&&!/^rs[lx-]/.test(x.id)&&!CV_SCN_SET.has(x.id));if(i>=0){n.inbox.splice(i,1);n.inbox.push({id:op.is,at:now});placed=true;}}
+        else{const i=n.inbox.findIndex(x=>!x.ch&&!x.sh&&!x.ws&&!x.nu&&!x.mc&&x.id!=='mc-pre'&&!/^rs[lx-]/.test(x.id)&&!CV_SCN_SET.has(x.id));if(i>=0){n.inbox.splice(i,1);n.inbox.push({id:op.is,at:now});placed=true;}}
       }
       const tt=ISSUE_BY_ID[op.is].t;
       if(placed)out.push(who?`Agents of ${who} have planted a scandal, “${tt}”. It is on your desk.`:`An anonymous source has leaked a scandal, “${tt}”. It is on your desk.`);
