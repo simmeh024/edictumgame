@@ -9,6 +9,8 @@
      msg    letters from other players' nations (the text is not copied into the mail)
      now    with msg: each letter right away (functions/letters.js), not in the hourly digest; off unless chosen
      war    wars declared on them, hexes seized, peace made
+     warn   Citadel Ares: attacks on their land that were seen coming (functions/ca-warn-tell.js); told apart from war since #859,
+            so an account that chose before then has it as it has war (cleanPrefs)
      dip    diplomacy: trade deals, alliances, matters raised, border hexes ceded
      news   new development news from the Edictum team
      away   one reminder when their nation has gone unvisited for AWAY_DAYS, and a warning as it fades (dormant decay,
@@ -18,7 +20,7 @@
 import crypto from 'node:crypto';
 import { FADE } from './fade-rules.js';
 
-export const KINDS = ['msg', 'now', 'war', 'dip', 'news', 'away'];
+export const KINDS = ['msg', 'now', 'war', 'warn', 'dip', 'news', 'away'];
 export const AWAY_DAYS = 3;
 const SITE = 'https://edictumgame.com';
 const FROM = 'The Herald of Edictum <herald@edictumgame.com>';
@@ -30,7 +32,7 @@ export const validEmail = e => typeof e === 'string' && e.length <= 200 && /^[^\
 export const defaultPrefs = () => Object.fromEntries(KINDS.map(k => [k, k !== 'now']));
 export function cleanPrefs(p) {
   const o = defaultPrefs();
-  if (p && typeof p === 'object') for (const k of KINDS) if (k in p) o[k] = !!p[k];
+  if (p && typeof p === 'object') { for (const k of KINDS) if (k in p) o[k] = !!p[k]; if (!('warn' in p) && 'war' in p) o.warn = !!p.war; }
   return o;
 }
 
@@ -311,6 +313,22 @@ Stop these letters: ${cfg.site}/mail?t=${tok}` };
 }
 /* the capital taken, the nation not: its government has moved to nn, its biggest city, and the war goes on */
 /* landing parties (27 November 2026): a hostile landing on its way to capital (the coast it makes for), landing at at */
+/* Citadel Ares: attacks on a nation's land that were seen coming (functions/ca-warn-tell.js, #859): the first at once, or those
+   gathered in the hour after it. list: {by, where: 'near Braskholm' or '', end, past}, the soonest first; more: how many are left
+   out. Who, where and when alone, as the warnings themselves (docs/ca-warnings.md) */
+export function warnLetter(cfg, { to, nation, rows: list, more = 0, z, tok }) {
+  const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: z || 'UTC', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }), when = t => fmt.format(t).replace(',', '') + (z ? '' : ' UTC');
+  const ahead = list.filter(w => !w.past), n = ahead.length + (ahead.length ? more : 0), one = list.length === 1 && !more ? list[0] : null, land = nation || 'your nation';
+  const title = one ? (one.past ? `Troops of ${one.by} came to your land` : `Troops of ${one.by} are coming`) : n ? `${n === 1 ? 'An attack' : n + ' attacks'} on ${land} ${n === 1 ? 'is' : 'are'} on the way` : `Attacks on ${land}`;
+  const lead = ahead.length ? `${ahead.length === 1 && !more ? 'They arrive' : 'The first arrives'} on ${when(ahead[0].end)}` : 'Your battle reports say how it went';
+  const say = w => [`Troops of `, w.by, ` ${w.past ? 'were due at' : 'reach'} one of your hexes${w.where ? ' ' + w.where : ''} on ${when(w.end)}.`];
+  const body = p(ahead.length ? `Your border patrols have seen troops on their way to the land of ${esc(land)}.` : `Your border patrols saw troops on their way to the land of ${esc(land)}. They were due before this letter could go.`)
+    + rows('urgent', list.map(w => [w.past ? '&#x1F4DC;' : '&#x23F3;', (([a, b, c]) => `${esc(a)}<b>${esc(b)}</b>${esc(c)}`)(say(w))])) + (more ? p(`And ${more} more.`) : '')
+    + p('<span style="font-size:15px;color:#5d6f6b">The patrols cannot tell what is coming, or how much of it. The map shows the hexes. More warnings within the hour come together in one letter.</span>');
+  return { to, subject: title, unsub: `${cfg.site}/mail?t=${tok}`,
+    html: page(cfg, { tone: 'urgent', icon: '&#x1F6A8;', kicker: ahead.length ? 'Border alert' : 'Border report', title, lead, body, cta: { href: cfg.site + '/#map', label: 'Open the map' }, foot: footFor(cfg, tok) }),
+    text: `${title}\n\n${list.map(w => '- ' + say(w).join('')).join('\n')}${more ? `\nAnd ${more} more.` : ''}\n\nThe patrols cannot tell what is coming, or how much of it.\n\n${cfg.site}/#map\nStop these letters: ${cfg.site}/mail?t=${tok}` };
+}
 function landingLetter(cfg, { to, by, nation, capital, at, tok }) {
   const coast = capital || 'your coast', when = at ? new Date(at).toUTCString().replace(/:\d\d GMT$/, ' UTC') : 'within a day', title = `${by || 'An enemy'} is sending a landing party`;
   const body = p(`Boats from <b>${esc(by || 'an enemy')}</b> are making for <b>${esc(coast)}</b>, on the coast of ${esc(nation || 'your nation')}.`)

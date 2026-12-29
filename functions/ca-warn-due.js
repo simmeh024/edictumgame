@@ -16,6 +16,7 @@ import { aimNow, aimOf, marchRefOf, warAt } from './ca-march-due.js';
 import { warNow, warOverNow } from './ca-war-due.js';
 import { chanRun } from './ca-chan.js';
 import { warnCover, warnLeft, warnOf, warnSees } from './ca-warn-core.js';
+import { TELL_KIND } from './ca-tell-core.js';
 import { warnClear, warnKeep, warnNow, warnPlan, warnSet } from './ca-warnings.js';
 
 const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
@@ -55,6 +56,8 @@ export const WARN_DUE = Object.freeze({
     const tells = warnOf(l, { c: m.h[m.h.length - 1], end: m.end, f: u });
     chanRun(tx, ctx, warNow(ctx, u, A.foe), 'seen', { [A.foe]: { m: x, h: tells.c, by: tells.f } }, ev.at);
     keep(W2);
+    /* and it is told to that nation's player once this run is done (functions/ca-warn-tell.js, #859) */
+    if (ctx.tell) ctx.tell.push({ k: TELL_KIND, u: A.foe, x });
     return { seen: l };
   },
 });

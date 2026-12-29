@@ -108,7 +108,7 @@ alone (`d.wn`); `fightAt` hands it to `marchSeen` as `sn`.
 
 ## Not in it
 
-An Assembly censure (idea 328); the higher levels of the warning ladder (#857, #881) and how a warning reaches a player (#859).
+An Assembly censure (idea 328); the higher levels of the warning ladder (#857, #881). How a warning reaches a player: [ca-warnings.md](ca-warnings.md) (#859).
 
 ## Tests
 

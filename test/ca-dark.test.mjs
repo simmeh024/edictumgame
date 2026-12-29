@@ -218,3 +218,18 @@ test('Admin › Forbidden Reach lists the switches, read only', () => {
   /* (the tester tools' panel, part 0 PR 12, sits between the testers and the switches) */
   assert.match(src, /admShell\('admin-forbidden',head\+list\+\(typeof frtPortal==='function'\?frtPortal\(rows\):''\)\+\(typeof caAdmSection==='function'\?caAdmSection\(\):''\)\)/);
 });
+
+/* an op that is in the gate's list and has its handler, but is not among the requests civic takes, is refused before either is
+   asked (caWarnMe, #859: every unit test of its handler passed) */
+test('civic takes every op of the gate and hands it on', async () => {
+  const civic = read('functions/civic.js'), line = civic.split('\n').find(l => l.startsWith('  if (!CIVIC_OPS.has(op)') && l.includes('Unknown request.'));
+  assert.ok(line, 'the one line that refuses an unknown request');
+  const from = new Map([...civic.matchAll(/^import \{([^}]*)\} from '(\.\/ca-[\w-]+\.js)';$/gm)].flatMap(m => m[1].split(',').map(n => [n.trim(), m[2]])));
+  const takes = [];
+  for (const [, name] of line.matchAll(/!(is\w+)\(op\)/g)) if (from.has(name)) takes.push([name, (await import('../functions/' + from.get(name).slice(2)))[name]]);
+  /* caResolve is the accounts callable's (functions/index.js) */
+  for (const op of Object.values(SV.CA_OPS).flat().filter(o => o !== 'caResolve')) {
+    const by = takes.filter(([, f]) => f(op)).map(([n]) => n); assert.ok(by.length, `civic refuses ${op} as an unknown request`);
+    assert.ok(by.some(n => new RegExp(String.raw`if \(${n}\(d\.op\)\) return `).test(civic)), `${op} has a handler`);
+  }
+});

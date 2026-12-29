@@ -55,7 +55,7 @@ waits for the next call, still in order.
 - **A player's request:** the referee callable's op `caResolve` (`functions/index.js`). It runs inside the existing
   callable, so nothing new is deployed.
   - It resolves the caller's region (`caRegionOf`): a Forbidden Reach test account's, or its nation's.
-  - Answer: `{ok: true, n, runs, more}` (`n` leaves out the looks at marches, so that nobody learns from it that one is near:
+  - Answer: `{ok: true, n, runs, more}` (`n` leaves out the looks at marches and the warnings told later, so that nobody learns from it that one is near:
     [ca-warnings.md](ca-warnings.md)), or `{ok: false, why: 'nation'}` for a caller with no nation.
   - It is paced: 20 at once, then one every 5 seconds.
   - The page asks through the shim's referee client, `window.claude.use('referee')` › `caResolve()` (`src/shim.js`, added
@@ -113,6 +113,7 @@ The emulator runs no schedules, so the tests call `resTick` and `frTick` directl
 | `arrive` | a march arrives: a move arrives, an attack fights its battle (or becomes a move, or stops); a march home frees its division | #825, #827 and #828, `MARCH_ARRIVE_DUE` in `functions/ca-march-due.js` (`docs/ca-marches.md` › The march rules, The battle at arrival) |
 | `siege` | a base's siege ends: the final storm, or it is lifted (`x` the base, `d.c` its hex, `d.o` its nation) | #832, `SIEGE_DUE` in `functions/ca-siege-due.js` (`docs/ca-sieges.md` › What ends it) |
 | `warn` | a march is looked at, and the nation it is on warned if it is seen (`x` the march) | #856, `WARN_DUE` in `functions/ca-warn-due.js` (`docs/ca-warnings.md`) |
+| `tell` | a warning held back is told (`x` the march), or a player's gathered letter goes (no `x`); `u` whom | #859, `TELL_DUE` in `functions/ca-warn-tell.js` (`docs/ca-warnings.md` › How it reaches the player) |
 | `baseUp` | a military base's upgrade ends: the base gets its new level | #798, `BASE_UP_DUE` in `functions/ca-base-levels.js` (`docs/ca-bases.md` › Levels) |
 | `bldUp` | a base building's build ends: the building stands at its new level | #799, `BLD_UP_DUE` in `functions/ca-base-bld.js` (`docs/ca-base-buildings.md`); it shares `baseUp`'s load, and a factory's reads the open orders too, whose queue gets its new line (#820), and the army record, whose refits get its new bay (#821) |
 | `ground` | the ground changed on some hexes: every march on its way through them is timed again | #825, `MARCH_GROUND_DUE` in `functions/ca-march-due.js` (`docs/ca-marches.md` › When the ground changes) |

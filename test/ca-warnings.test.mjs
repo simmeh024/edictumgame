@@ -222,7 +222,7 @@ test('dark: a real region refuses a look and a warning while ca1 is off', async 
   assert.throws(() => R.dueAdd(w, db, { reg: 'meridian', parts: OFF, k: 'warn', at: NOW, now: NOW, u: 'nA', x: 'm1' }), e => code(e) === 'ca_off');
   assert.throws(() => WS.warnSet(w, db, { reg: 'meridian', parts: OFF, W: { u: 'nB', l: 1, sn: 1 }, x: 'm1', c: 1, end: 2, f: 'nA', now: 3 }), e => code(e) === 'ca_off');
   /* and whoever asks the resolver is not told that a march was looked at */
-  assert.match(read('functions/index.js'), /n: r\.ev\.filter\(e => e\.k !== 'warn'\)\.length/);
+  assert.match(read('functions/index.js'), /n: r\.ev\.filter\(e => e\.k !== 'warn' &&[^)]*\)\.length/);
   /* the module rule: what the marches' handlers import imports neither them nor the resolver */
   for (const f of ['ca-warnings', 'ca-warn-due']) assert.doesNotMatch(read(`functions/${f}.js`), /from '\.\/ca-resolver\.js'/); assert.doesNotMatch(read('functions/ca-warnings.js'), /from '\.\/ca-march-due\.js'/); assert.doesNotMatch(read('functions/ca-warn-core.js'), /^import /m);
 });
@@ -234,22 +234,24 @@ const HEX_R = 10, HEX_W = Math.sqrt(3) * HEX_R, COLS = 40, ROWS = 30, PN = COLS 
 const MAP = { N: PN, COLS, ROWS, cx: Array.from({ length: PN }, (_, i) => HEX_W * (i % COLS + ((Math.floor(i / COLS) & 1) ? 1 : 0.5))), cy: Array.from({ length: PN }, (_, i) => HEX_R + 1.5 * HEX_R * Math.floor(i / COLS)) };
 const cell = (r, c) => r * COLS + c, near = (x, r) => Array.from({ length: PN }, (_, c) => c).filter(c => K.marchDist(x, c, COLS) <= r);
 /* the page part and its lazy page, on stand-ins for the game */
-function page({ here = true, warns = {}, divs = {}, bases = [], marches = [], own = [], guard = false, war3 = true, truce = 0, war = true, hidden = false, now = Date.now(), ready = true, dock = '' } = {}) {
+function page({ here = true, warns = {}, divs = {}, bases = [], marches = [], own = [], guard = false, war3 = true, truce = 0, war = true, hidden = false, now = Date.now(), ready = true, dock = '', me = null, push = 'on', reg = 'forbidden', kept = {} } = {}) {
   const T = { owner: Array.from({ length: PN }, () => -1), byId: { me: 0, foe: 1 }, list: [{ id: 'me' }, { id: 'foe' }] }; for (const c of own) T.owner[c] = 0;
-  const H = { layers: [], ctl: [], leg: [], tip: [], top: [], pan: [], click: [] }, asks = [], listens = [], drawn = [], opts = { 'mp-guard': guard }, mods = {}, S = { nation: { loc: [0, 0] }, uid: 'me', view: 'map', mpMode: '' };
+  const H = { layers: [], ctl: [], leg: [], tip: [], top: [], pan: [], click: [], change: [] }, asks = [], told = [], asks2 = { me }, listens = [], drawn = [], opts = { 'mp-guard': guard }, mods = {}, S = { nation: { loc: [0, 0] }, uid: 'me', view: 'map', mpMode: '', mode: 'world' };
   const cb = {}; S.db = { collection: path => { const q = { path, as: n => { q.n = n; return q; }, onSnapshot: f => { listens.push(q); cb.wrn = f; return () => { q.off = true; }; } }; return q; } };
-  const box = { S, OBS: false, PV: false, REG: { id: 'forbidden' }, MAP, HEX_W, HEX_R, NEAR_Z: 5, LZ_API: {}, CDV: { army: ready ? { div: divs } : null, head: {} }, CMR: { all: new Map(marches.map(m => [m.id, m])) }, CAB: { mine: bases },
+  const box = { S, OBS: false, PV: false, REG: { id: reg }, MAP, MAP_FONT: 'f', mapTW: (g, t) => t.length * 6, clamp: (v, a, b) => Math.max(a, Math.min(b, v)), PUSH: { st: push }, pushCheck: () => drawn.push('push'), NVX_PIN: {}, UX_SETTINGS: [], ntfSection: () => '<section id="set-notif"></section>', refreshBell: () => drawn.push('bell'), render: () => drawn.push('page'),
+    notifItems: () => ({ pin: [{ k: 'old', txt: 'x' }], ev: [] }), localStorage: { getItem: k => kept[k] ?? null, setItem: (k, v) => { kept[k] = v; } }, HEX_W, HEX_R, NEAR_Z: 5, LZ_API: {}, CDV: { army: ready ? { div: divs } : null, head: {} }, CMR: { all: new Map(marches.map(m => [m.id, m])) }, CAB: { mine: bases },
     caHere: () => here, caCfg: k => SCHEMA.entries[k] && SCHEMA.entries[k].def, cellOf: () => 5, mapOpt: (k, d) => (k in opts ? opts[k] : d), setMapOpt: (k, v) => { opts[k] = v; }, wr3On: () => war3, centerMain: (...a) => drawn.push(['center', ...a]), redrawMaps: () => drawn.push('map'), mapNews: () => drawn.push('news'),
     lzMod: k => mods[k] || null, esc: s => String(s).replace(/</g, '&lt;'), fmtDur: ms => Math.ceil(ms / MIN) + ' min', peaceWhen: t => 'T' + Math.round((t - now) / MIN), placePhrase: c => 'near ' + c, nameOf: id => (id === 'foe' ? 'Brask' : id), warWith: () => ({ war, direct: war, truceUntil: truce }), enemies: () => (war ? [{ id: 'foe' }] : []),
     territory: () => T, myId: () => 'me', hexPath: (g, c) => g.hexes.push(c), hexFill: (g, c) => g.fills.push(c), edgeList: (g, cells, f) => g.edges.push(cells.filter(c => f(c, -1)).length),
     MAP_LAYERS: { push: l => H.layers.push(l) }, MAP_CONTROLS: { push: f => H.ctl.push(f) }, MAP_LEGEND: { push: f => H.leg.push(f) }, MAP_TIP: { push: f => H.tip.push(f) }, mprDock: () => dock, MAP_PANEL: { push: f => H.pan.push(f) },
-    shell: () => 'x', setTimeout: (f, ms) => { box.timer = [f, ms]; return 1; }, clearTimeout: () => {}, document: { hidden, addEventListener: (k, f) => H.click.push(f) }, window: { claude: { use: async () => ({ caResolve: async () => { asks.push(1); } }) } }, Date, console };
-  vm.runInNewContext(read('game/parts/js/2026-12-27-ca-warnings.js') + '\nthis.CWN=CWN;this.cwnTick=cwnTick;this.shell=shell;this.grab=cwnGrab;', box); H.top.push(() => box.mprDock());
+    shell: () => 'x', setTimeout: (f, ms) => { box.timer = [f, ms]; return 1; }, clearTimeout: () => {}, document: { hidden, addEventListener: (k, f) => H[k].push(f) },
+    window: { claude: { use: async n => (n === 'civic' ? { request: async d => { told.push(J(d)); if (asks2.err) throw new Error(asks2.err); return { ok: true, me: asks2.me = { on: true, q: [22, 8], z: '', ...asks2.me, ...d, op: undefined, ...(d.q === 0 ? { q: null } : {}) } }; } } : { caResolve: async () => { asks.push(1); } }) } }, Date, console };
+  vm.runInNewContext(read('game/parts/js/2026-12-27-ca-warnings.js') + '\nthis.CWN=CWN;this.cwnTick=cwnTick;this.shell=shell;this.grab=cwnGrab;this.notifItems=notifItems;this.ntfSection=ntfSection;', box); H.top.push(() => box.mprDock());
   Object.assign(mods, { camarchcore: core, cadivcore: {}, cadivs: { layout: () => ({ divs }), baseOf: d => bases.find(b => b.id === d.b) || null } }); mods.cawarn = lazyOf('cawarn')(box.LZ_API.cawarn());
   box.shell(); if (cb.wrn) cb.wrn({ docs: Object.entries(warns).map(([id, d]) => ({ id, data: () => d })) });
   const canvas = () => { const g = { hexes: [], fills: [], edges: [], n: 0 }; for (const k of ['save', 'restore', 'beginPath', 'clip', 'fill', 'moveTo', 'lineTo', 'setLineDash']) g[k] = () => {}; g.stroke = () => g.n++; return g; };
-  return { box, S, T, H, asks, listens, drawn, opts, mods, cb, text: (l, ...a) => l.map(f => f(...a) || '').join(''), plain: h => String(h).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
-    draw: () => { const g = canvas(); for (const l of H.layers) l.draw({ g, s: 1, x0: 0, y0: 0, x1: 9999, y1: 9999, T, first: true, draft: false, col: { ink: 'i', sheet: 's', down: 'd' } }); return g; } };
+  return { box, S, T, H, asks, told, asks2, kept, listens, drawn, opts, mods, cb, text: (l, ...a) => l.map(f => f(...a) || '').join(''), plain: h => String(h).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
+    draw: () => { const g = canvas(); for (const l of H.layers.filter(l => l.stage === 'over')) l.draw({ g, s: 1, x0: 0, y0: 0, x1: 9999, y1: 9999, T, first: true, draft: false, col: { ink: 'i', sheet: 's', down: 'd' } }); return g; } };
 }
 const T9 = () => Date.now(), warn = (c, end, more = {}) => ({ reg: 'forbidden', l: 1, sn: 1, c, end, f: 'foe', ...more });
 
@@ -280,6 +282,56 @@ test('at war with another player’s nation the page asks the server to look, on
   for (const o of [{ war: false }, { hidden: true }, { here: false }]) { const Q = page(o); await wait(); assert.equal(Q.asks.length, 0, JSON.stringify(o)); }
   /* and right after a warning's time has come, so the card does not stay */
   const Z = page({ warns: { a: warn(50, T9() + 5000) } }); assert.ok(Z.box.timer[1] > 5000 && Z.box.timer[1] <= 6600);
+});
+
+/* ── how a warning reaches the player on the page (#859; the server's half: test/ca-warn-tell.test.mjs) ── */
+const until = async f => { for (let i = 0; i < 50 && !f(); i++) await new Promise(r => setImmediate(r)); };
+test('the bell: a pinned notice for each, whose words do not change as the time passes; the menu counts them on the map', () => {
+  const t = T9(), P = page({ now: t, warns: { a: warn(60, t + 30 * MIN), b: warn(50, t + 12 * MIN) } }), pins = now => J(P.box.notifItems(now).pin), l = pins(t);
+  assert.deepEqual(l.map(x => [x.k, x.kl, x.go, x.dl, x.cn]), [['cwn', 'War office', 'map', 'hex:50', 2], ['cwn', 'War office', 'map', 'hex:60', undefined], ['old', undefined, undefined, undefined, undefined]], 'the soonest first, before the others');
+  assert.equal(l[0].txt, 'Troops of Brask are coming to your hex near 50: there at T12.'); assert.deepEqual(pins(t + 5 * MIN), l); assert.deepEqual(pins(t + 13 * MIN), l, 'the same words, so it is new only once');
+  const N = P.box.NVX_PIN.cwn; assert.deepEqual([J(N(l[0])), N(l[1]), J(N({ cn: 1 }))], [[2, '2 attacks on their way to your land'], null, [1, 'an attack on its way to your land']]); assert.ok(P.drawn.includes('bell'), 'at once');
+  const many = page({ now: t, warns: Object.fromEntries(Array.from({ length: 8 }, (_, i) => ['w' + i, warn(50 + i, t + (i + 1) * MIN)])) }), m = J(many.box.notifItems(t).pin); assert.equal(m.length, 7); assert.equal(m[5].txt, '3 more attacks are on the way to your land.');
+  for (const o of [{}, { here: false, warns: { a: warn(50, t + MIN) } }]) assert.deepEqual(J(page(o).box.notifItems(t).pin), [{ k: 'old', txt: 'x' }]);
+});
+/* a picture of the map, s its scale: the colours, places and words of what is drawn on it */
+function picture(P, { s = 2, boxes = [], first = true, draft = false } = {}) {
+  const g = { lines: [], fills: [], texts: [] }; let cur = []; for (const k of ['save', 'restore', 'closePath', 'setLineDash', 'roundRect', 'rect']) g[k] = () => {};
+  g.beginPath = () => { cur = []; }; g.moveTo = g.lineTo = (x, y) => cur.push([x, y]); g.stroke = () => g.lines.push([g.strokeStyle, cur]); g.fill = () => g.fills.push([g.fillStyle, cur]); g.fillText = (t, x, y) => g.texts.push([t, x, y]);
+  const M = { g, s, ox: 0, oy: 0, x0: 0, y0: 0, x1: 9999, y1: 9999, w: 1600, h: 1200, T: P.T, first, draft, boxes, col: { ink: 'i', sheet: 's', down: 'd' }, scr: c => [MAP.cx[c] * s, MAP.cy[c] * s], off: (x, y) => x < -30 || y < -30 || x > 1630 || y > 1230 };
+  for (const st of ['screen', 'top']) for (const l of P.H.layers.filter(l => l.stage === st)) l.draw(M); return { g, M, last: P.mods.cawarn.drawn() };
+}
+test('the red arrow: it ends at the hex, comes from the side of the attacker’s own land, and has the time beside it', () => {
+  const t = T9(), hex = cell(12, 20), P = page({ now: t, warns: { a: warn(hex, t + 12 * MIN), b: warn(hex, t + 40 * MIN), c: warn(cell(20, 5), t + 60 * MIN) } }); for (let r = 0; r < 30; r++) for (let c = 26; c < 40; c++) P.T.owner[cell(r, c)] = 1;
+  const { g, last } = picture(P), [x, y] = [MAP.cx[hex] * 2, MAP.cy[hex] * 2], A = last.arrows.find(a => a.c === hex);
+  assert.equal(last.arrows.length, 2, 'one for each attacker of a hex'); assert.equal(A.n, 2); assert.ok(A.s[0] > x + 30 && Math.abs(A.s[1] - y) < 20, 'from the east, where its land is'); assert.ok(Math.hypot(A.e[0] - x, A.e[1] - y) <= 8);
+  assert.deepEqual(J(last.times.map(q => q.t)), ['Attack T12 · 12 min (×2)', 'Attack T60 · 60 min']); assert.ok(g.fills.some(f => f[0] === 'd' && f[1].length === 3), 'a solid red head'); assert.ok(g.lines.some(l => l[0] === 'd') && !g.lines.some(l => l[0] === undefined));
+  assert.match(P.text(P.H.leg), /An attack on its way, with the time it is there \(it points from their nation’s side\)/);
+  /* zoomed out the time alone; clear of a name where there is room; the War switch hides it; an attacker with no land comes from above */
+  assert.deepEqual(J(picture(P, { s: 0.5 }).last.times.map(q => q.t)), ['T12 (×2)', 'T60']); const first = picture(P).last.times[0].r, away = picture(P, { boxes: [{ ...first }] }).last.times[0].r; assert.ok(away.x !== first.x || away.y !== first.y);
+  assert.equal(picture(page({ war3: false, warns: { a: warn(hex, t + MIN) } })).last.arrows.length, 0); const none = picture(page({ warns: { a: warn(hex, t + MIN) } })).last.arrows[0]; assert.ok(Math.abs(none.s[0] - x) < 1 && none.s[1] < y - 30);
+  /* two attackers of one hex, from the same side, are drawn apart, each with its time */
+  const two = page({ now: t, warns: { a: warn(hex, t + 12 * MIN), b: warn(hex, t + 13 * MIN, { f: 'other' }) } }), q = picture(two).last; assert.equal(q.arrows.length, 2); assert.ok(Math.hypot(q.arrows[0].s[0] - q.arrows[1].s[0], q.arrows[0].s[1] - q.arrows[1].s[1]) > 25); assert.equal(q.times.length, 2);
+  /* never on another nation's page, a poster or a picture to share */
+  for (const l of P.H.layers) assert.deepEqual([...l.kinds], ['main']); assert.deepEqual(picture(page({ here: false, warns: { a: warn(hex, t + MIN) } })).g.lines, []);
+});
+test('Settings: the choices, asked for once and changed one at a time, on this player’s own nation', async () => {
+  /* at war the page has told this device's own time zone, whichever it is where the test runs (GitHub: UTC) */
+  const Z = Intl.DateTimeFormat().resolvedOptions().timeZone, P = page({ me: { z: 'Asia/Tokyo' } }); let h = P.box.ntfSection(); assert.match(h, /^<section id="set-notif"><\/section><section class="sg-card" id="set-warn" data-ca="ca1">/); await until(() => P.box.CWN.me); assert.deepEqual(P.told.at(-1), { op: 'caWarnMe' });
+  h = P.box.ntfSection(); const s = P.plain(h); assert.match(s, /Send a notification to my devices/); assert.match(s, /Notifications are on for this device/); assert.match(h, /value="22" selected/); assert.match(h, /value="8" selected/); assert.ok(s.includes(Z), 'the zone of this device: ' + Z); assert.match(s, /In the Forbidden Reach nothing is sent/); assert.doesNotMatch(h, /undefined|NaN|null/); assert.equal((h.match(/<option/g) || []).length, 46, 'never the same hour twice');
+  const n = P.told.length; P.box.ntfSection(); assert.equal(P.told.length, n, 'once'); const set = async (k, o) => { for (const f of P.H.change) f({ target: { dataset: { cwnMe: k }, ...o } }); await until(() => !P.box.CWN.busy); return P.told.at(-1); };
+  assert.deepEqual(await set('a', { value: '23' }), { op: 'caWarnMe', q: [23, 8] }); assert.deepEqual(await set('b', { value: '6' }), { op: 'caWarnMe', q: [23, 6] }); assert.deepEqual(await set('q', { checked: false }), { op: 'caWarnMe', q: 0 });
+  assert.doesNotMatch(P.box.ntfSection(), /<select/); assert.deepEqual(await set('q', { checked: true }), { op: 'caWarnMe', q: [22, 8] }); assert.deepEqual(await set('on', { checked: false }), { op: 'caWarnMe', on: false }); assert.doesNotMatch(P.box.ntfSection(), /<select|on for this device/);
+  P.asks2.err = 'Not now.'; await set('on', { checked: true }); assert.match(P.box.ntfSection(), /role="alert">Not now\. <button[^>]*data-act="cwn-me"/); assert.match(page({ push: 'off', me: {} }).mods.cawarn.card(), /Asking the War office/);
+  const O = page({ push: 'off', reg: 'meridian' }); O.box.ntfSection(); await until(() => O.box.CWN.me); assert.match(O.box.ntfSection(), /data-act="sl-push-on"/); assert.match(O.plain(O.box.ntfSection()), /Letters by post, below, can tell you by email too/);
+  const K = page({ war: false, me: { z: 'Asia/Tokyo' } }); K.box.ntfSection(); await until(() => K.box.CWN.me); assert.match(K.plain(K.box.ntfSection()), /Asia\/Tokyo/, 'in peace, the zone the server keeps');
+  const D = page({ here: false }); assert.equal(D.box.ntfSection(), '<section id="set-notif"></section>'); assert.equal(D.box.UX_SETTINGS[0].when(), false); assert.equal(P.box.UX_SETTINGS[0].when(), true); assert.match(read('game/parts/js/0540-stamps-that-mean-something-the-reach.js'), /for\(const x of UX_SETTINGS\)if\(!x\.when\|\|x\.when\(\)\)add/);
+  assert.match(read('game/parts/js/0800-letters-by-post.js'), /ML_KINDS\.filter\(\(\[k\]\)=>k!=='warn'\|\|caHere\('ca1'\)\)/);
+});
+test('at war the page tells the server its time zone once, and again only when the device is somewhere else', async () => {
+  const kept = {}, zones = P => P.told.filter(d => d.z), P = page({ kept }), Z = Intl.DateTimeFormat().resolvedOptions().timeZone; await until(() => kept['edictum.cwn.z']); assert.deepEqual(zones(P), [{ op: 'caWarnMe', z: Z }]);
+  const Q = page({ kept }); await until(() => Q.asks.length); assert.deepEqual(zones(Q), [], 'not again on the next visit'); kept['edictum.cwn.z'] = 'me|forbidden|Asia/Tokyo'; const R2 = page({ kept }); await until(() => zones(R2).length); assert.equal(zones(R2).length, 1);
+  for (const o of [{ war: false }, { here: false }, { hidden: true }]) { const X = page(o); await new Promise(r => setImmediate(r)); assert.deepEqual(X.told, [], JSON.stringify(o)); }
 });
 
 /* a small seeded generator, so a failure can be made again */

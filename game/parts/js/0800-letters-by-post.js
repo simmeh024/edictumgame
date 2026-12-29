@@ -2,7 +2,7 @@
    Settings › Letters by post (src/shim.js mail; functions/mail.js). The address lives only on the server; this card
    asks for it each time Settings opens. Things this nation does to another player's nation (a letter, a war, a deal)
    leave a ping (mail.ping) that the hourly mail job may turn into a letter for that player, if they asked for one. */
-const ML_KINDS=[['msg','Letters from other nations','Who wrote, never what'],['now','Each letter right away','Instead of in the hourly digest; with the kind above'],['war','War','Wars declared on you, land seized, peace made'],['dip','Diplomacy','Trade deals, alliances, matters raised'],['news','Development news','When the Edictum team posts news'],['away','A reminder when I am away','Once, after 3 days without a visit']];
+const ML_KINDS=[['msg','Letters from other nations','Who wrote, never what'],['now','Each letter right away','Instead of in the hourly digest; with the kind above'],['war','War','Wars declared on you, land seized, peace made'],['warn','Attacks on their way','What your border patrols have seen: the first at once, and at most one letter an hour'],['dip','Diplomacy','Trade deals, alliances, matters raised'],['news','Development news','When the Edictum team posts news'],['away','A reminder when I am away','Once, after 3 days without a visit']];
 const ML_PING={war:'war',conq:'conq',peace:'peace',trade:'trade',shared:'shared',alremove:'alremove',aladmit:'aladmit',cede:'cede',hand:'cede'};
 const ML={st:null,busy:false,err:'',msg:'',email:'',code:'',edit:false,loading:false,tries:0,retryAt:0};
 /* the "Confirm in one click" button in the confirmation letter opens /?mailcode=<code>#settings: the code is taken
@@ -33,7 +33,7 @@ function mailSection(){
   if(!st)inner='<p class="hint">Asking the Herald…</p>';
   else if(st.off)inner=st.fail?`<p class="hint">The Herald could not be reached just now. The game tries again by itself. <button type="button" class="btn ghost" data-act="mail" data-f="retry">Try again</button></p>`:'<p class="hint">Letters by post are not available here.</p>';
   else if(st.ok&&!ML.edit)inner=`<p>Letters go to <b>${esc(st.email)}</b>. <button type="button" class="btn ghost" data-act="mail" data-f="edit"${dis}>Change address</button> <button type="button" class="btn ghost danger" data-act="mail" data-f="remove"${dis}>Forget my address</button></p>
-      <div class="ntf-mute" role="group" aria-label="Letters I want">${ML_KINDS.map(([k,l,h])=>`<label class="tog"><input type="checkbox" data-ml-pref="${k}"${st.p&&st.p[k]?' checked':''}${dis}> ${esc(l)} <span class="hint">${esc(h)}</span></label>`).join('')}</div>
+      <div class="ntf-mute" role="group" aria-label="Letters I want">${ML_KINDS.filter(([k])=>k!=='warn'||caHere('ca1')).map(([k,l,h])=>`<label class="tog"${k==='warn'?' data-ca="ca1"':''}><input type="checkbox" data-ml-pref="${k}"${st.p&&st.p[k]?' checked':''}${dis}> ${esc(l)} <span class="hint">${esc(h)}</span></label>`).join('')}</div>
       <p class="hint">At most one letter about other nations every six hours, and never about what you have already seen in the game.</p>`;
   else if(st.wait&&!ML.edit)inner=`<p>A six-figure seal is on its way to <b>${esc(st.email)}</b>. It expires in 30 minutes.</p>
       <div class="field"><label for="ml-code">Confirmation code</label><input class="input" id="ml-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" value="${esc(ML.code)}" data-ml-in="code" style="max-width:10em"></div>
