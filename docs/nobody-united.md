@@ -58,7 +58,8 @@ story goes on, and the next letter says that nobody answered.
 - **3 land credits** for each letter answered, 24 in all (`NU_LAND`). A veto gives none.
 - Three pieces for Customise (`NU_KEEP`): letter 2 the **Whistle** emblem, letter 5 the **Scarf** frame, letter 8 the epithet
   **the Good Loser**.
-- With letter 5 the player chooses the club's shirt: two colours and a pattern, to be changed later on the story's page.
+- In letter 5 the player chooses the club's shirt, under the motion and before the vote: two colours and a pattern
+  ([edict-colours.md](edict-colours.md)), to be changed later on the story's page. Untouched, it is the one the answer brings (`nuDye`).
 - After letter 8 the shirt lies in a glass case in the leader's office, in all thirteen rooms (`NU_OFC`), for every visitor.
   Its owner can put it away. If letter 5 was filed unanswered it is the old shirt, washed to no colour at all.
 

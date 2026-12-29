@@ -26,6 +26,7 @@ function game(){
     const UNLOCKS={};const S={nation:null,mode:'local',world:null,result:null};
     const window={scrollTo(){}},document={addEventListener(){},querySelector(){return null;}};
     function render(){}function toast(m){toasts.push(m);}
+    let HUE=null;const edcMade=()=>!!HUE,edcHue=()=>HUE;/* the shirt as the player left it in the letter (edict-colours.md) */
     function tallyOf(n,k){return (n&&n.tly&&n.tly[k])||0;}
     function markSeen(n,id){n.iseen=[...new Set((n.iseen||[]).concat(ISSUE_BY_ID[id].no))];}
     function pickIssue(n){const l=ISSUES.filter(i=>!i.fo&&!n.inbox.some(x=>x.id===i.id));return l[hash(n.seed+':'+n.issueSeq)%l.length].id;}
@@ -52,7 +53,7 @@ function game(){
     ${LETTERS}
     ${ENGINE}
     this.G={S,ISSUES,ISSUE_BY_ID,NORM_HOOKS,UNLOCK_SOURCES,UNLOCKS,WS_AT,CZ_FR,toasts,said,syncInbox,answer:(id,o)=>answer(id,o),dismiss:id=>dismiss(id),commit,fill:(t,n,x)=>fill(t,n,x),landEarned:n=>landEarned(n),earnedAt:n=>earnedAt(n),fdFam,
-      NU_STORY,NU_AT,NU_STEPS,NU_IDS,NU_KEEP,NU_OFC,NU_PAT,nuFacts,nuText,nuParas,nuSaid,nuCame,nuNeed,nuTown,nuShirt,nuNext,estNobody,ofcPic:(...a)=>ofcPic(...a)};`,ctx);
+      NU_STORY,NU_AT,NU_STEPS,NU_IDS,NU_KEEP,NU_OFC,NU_PAT,nuFacts,nuText,nuParas,nuSaid,nuCame,nuNeed,nuTown,nuShirt,nuDye,nuNext,estNobody,hue:h=>{HUE=h;},ofcPic:(...a)=>ofcPic(...a)};`,ctx);
   return ctx.G;
 }
 const G0=game();
@@ -194,6 +195,13 @@ test('the shirt is the player’s own once it is chosen, and each room of the of
   for(const [r,[x,y,z]] of Object.entries(G.NU_OFC))assert.ok(x>60&&x<1220&&y>60&&y<740&&z>.6&&z<=1,r);
 });
 
+test('letter 5 asks for the shirt before the vote: what the player made of it is kept, and an untouched one follows the answer',()=>{
+  const to5=()=>{const G=game();at(G,3000);for(let k=0;k<4;k++){later(G);G.answer('nu-'+(k+1),1);G.S.nation.ws.e+=10;}later(G);return G;};
+  let G=to5();for(const [i,o] of G.ISSUE_BY_ID['nu-5'].o.entries()){assert.equal(o.hue.q.length,2);const d=o.hue.d(G.S.nation);assert.deepEqual({...d},{...G.nuDye(G.S.nation,i)});assert.equal(o.hue.pt,1);}
+  const was={...G.nuDye(G.S.nation,2)};G.answer('nu-5',2);assert.equal(G.S.nation.nu.sh,undefined);assert.deepEqual({...G.nuShirt(G.S.nation)},was);
+  G=to5();G.hue({c:['#ABCDEF','#012345'],p:'hoops'});G.answer('nu-5',0);G.hue(null);assert.deepEqual({...G.nuShirt(load(G,G.S.nation))},{a:'#ABCDEF',b:'#012345',p:'hoops'});
+  G=to5();G.hue({c:['#ABCDEF','url(x)'],p:'hoops'});G.answer('nu-5',0);assert.equal(G.S.nation.nu.sh,undefined,'what is no colour is no shirt');
+});
 test('it is kept apart: private answers, shared land and shirt, and text that loads when a letter is read',async()=>{
   const shim=readFileSync(new URL('../src/shim.js',import.meta.url),'utf8'),keys=shim.slice(shim.indexOf("['asmLocal'"),shim.indexOf('].forEach',shim.indexOf("['asmLocal'")));
   assert.match(keys,/'nu'/);assert.doesNotMatch(keys,/'nul'|'nus'/);

@@ -85,13 +85,14 @@ async function play(tag, opt) {
     const t = await X.txt('.nu-letter'); if (/[{}|~]|undefined/.test(t) || !/Your ruling: /.test(await X.txt('.ws-recap'))) check(`${tag}: letter ${k + 1}`, false, t.slice(0, 300));
     if (k === 5) check(`${tag}: from letter 6 on the shirt is pinned to the letter`, await page.evaluate(() => !!document.querySelector('.nu-pin .nu-shirt')));
     await X.fits(`letter ${k + 1}`); if (k === 5 || k === 7) await X.shot(`letter${k + 1}`);
-    await say(A[k]);
-    if (k === 4) {
-      check(`${tag}: letter 5 lets the player choose the shirt`, await page.evaluate(() => document.querySelectorAll('.nu-kit [data-nu]').length === 3));
-      await page.selectOption('.nu-kit [data-nu="p"]', 'hoops'); await page.evaluate(() => { const i = document.querySelector('.nu-kit [data-nu="a"]'); i.value = '#7a1f2b'; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); });
-      const s = await page.evaluate(() => window.__game.S.nation.nu.sh); check(`${tag}: and keeps what was chosen`, s && s.p === 'hoops' && s.a.toLowerCase() === '#7a1f2b', s);
-      await X.fits('the shirt'); await X.shot('shirt', '.nu-kit'); await X.shot('result5');
+    if (k === 4) { /* the shirt: each motion shows the one it brings, and the player changes theirs before the vote (docs/edict-colours.md) */
+      const o = A[4], S = `.edc[data-edc-o="${o}"]`;
+      check(`${tag}: letter 5 shows a shirt under each motion`, await page.evaluate(() => [...document.querySelectorAll('.opt .edc .edc-pic svg')].filter(s => s.querySelector('.a') && s.querySelector('.b')).length === 3));
+      await page.click(`${S} .edc-now[data-s="0"]`); await until(() => page.$(`${S} .edc-s`)); await page.click(`${S} .edc-s[data-c="#6B3FA0"]`); await page.click(`${S} [data-p="hoops"]`);
+      await until(() => page.$(`${S} [data-p="hoops"][aria-pressed="true"]`)); await X.fits('the shirt'); await X.shot('shirt', S);
     }
+    await say(A[k]);
+    if (k === 4) { const s = await page.evaluate(() => window.__game.S.nation.nu.sh); check(`${tag}: and keeps what was chosen`, s && s.p === 'hoops' && s.a.toUpperCase() === '#6B3FA0' && await page.evaluate(() => !!document.querySelector('.edc-done .edc-pic .b')), s); await X.fits('the shirt, decided'); await X.shot('result5'); }
   }
   check(`${tag}: Act I ends with 24 land credits`, await land() === 24 && /That ends Act I/.test(await X.txt('.nu-out')), await X.txt('.nu-out')); await X.shot('result8');
   check(`${tag}: and its three pieces`, await page.evaluate(() => { const G = window.__game, n = G.S.nation; return n.nu.c.length === 8 && n.nus && n.nus.p === 'hoops'; }));

@@ -48,7 +48,7 @@ test('every id, title and speaker is new', () => {
 });
 
 test('the texts: typographic quotes, known placeholders, a question to read in one go', () => {
-  const PH = new Set(['N', 'D', 'C', 'Cs', 'L', 'CAP', 'FIN', 'INT', 'FOR', 'WRK', 'HEA', 'CUL', 'DEF', 'A', 'As', 'DISH', 'SPORT']);
+  const PH = new Set(['HUE', 'HUE2', 'N', 'D', 'C', 'Cs', 'L', 'CAP', 'FIN', 'INT', 'FOR', 'WRK', 'HEA', 'CUL', 'DEF', 'A', 'As', 'DISH', 'SPORT']);
   let minister = 0;
   for (const is of ALL) {
     for (const t of texts(is)) {
@@ -66,7 +66,7 @@ test('the effects are ones the game reads, and nearly every answer costs somethi
   const HARM = ['crime', 'corrupt', 'tax']; let free = 0;
   for (const { o, k } of answers) {
     let cost = o.jb > 0, n = 0;
-    for (const f of Object.keys(o)) assert.ok(['t', 'e', 'fx', 'wk', 'jb'].includes(f), k + ' field ' + f);
+    for (const f of Object.keys(o)) assert.ok(['t', 'e', 'fx', 'hue', 'wk', 'jb'].includes(f), k + ' field ' + f);
     for (const [e, v] of Object.entries(o.e)) {
       n++;
       if (STATS.includes(e)) { assert.ok(Number.isInteger(v) && v && Math.abs(v) <= 3, `${k} ${e}:${v}`); if (HARM.includes(e) ? v > 0 : v < 0) cost = true; }

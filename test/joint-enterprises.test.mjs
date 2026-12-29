@@ -122,7 +122,7 @@ test('every one is new, numbered after every older edict, kept out of the comput
 });
 
 test('the writing: three answers, typographic quotes, the placeholders the game fills', () => {
-  const PH = new Set(['N', 'D', 'C', 'Cs', 'L', 'CAP', 'NB', 'NBD', 'NBCAP', 'NBL', 'FIN', 'INT', 'FOR', 'WRK', 'HEA', 'CUL', 'DEF', 'JV', 'JVP', 'JVT', 'JVK', 'JVN', 'RSSTUDY']);
+  const PH = new Set(['HUE', 'HUE2', 'N', 'D', 'C', 'Cs', 'L', 'CAP', 'NB', 'NBD', 'NBCAP', 'NBL', 'FIN', 'INT', 'FOR', 'WRK', 'HEA', 'CUL', 'DEF', 'JV', 'JVP', 'JVT', 'JVK', 'JVN', 'RSSTUDY']);
   for (const is of ALL) {
     assert.equal(is.o.length, 3, is.id + ' has three answers');
     const texts = [is.t, is.q, ...is.o.flatMap(o => [o.t, o.fx])].concat(is.jv ? [is.jv.nm, is.jv.p] : []);
@@ -156,7 +156,7 @@ test('the effects are the game’s own, within bounds', () => {
       if (k === 'rec') { assert.match(is.reqSrc || String(is.req), /coast/, is.id + ': land from the sea only on a coast'); continue; }
       assert.fail(`${is.id}: unknown effect ${k}`);
     }
-    for (const k of Object.keys(o)) assert.ok(['t', 'e', 'fx', 'jv', 'jvo', 'nr', 'jvr'].includes(k), `${is.id}: answer field ${k}`);
+    for (const k of Object.keys(o)) assert.ok(['t', 'e', 'fx', 'hue', 'jv', 'jvo', 'nr', 'jvr'].includes(k), `${is.id}: answer field ${k}`);
     if (o.e && 'nb' in o.e && !is.fo) assert.ok(kindOf(is) !== 'system' || /hasNb/.test(is.reqSrc || String(is.req)), is.id + ': goodwill needs a neighbour');
   }
   for (const is of G0.SYS_ISSUES) {

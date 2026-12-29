@@ -144,7 +144,7 @@ test('the fate texts: a name, a line for the shelf, a result, four stages, two p
 });
 
 test('typographic quotes only, no he or she for an official, no unknown placeholders', () => {
-  const PH = new Set('SK SKT SKTL SKTPL SKTO SKP N D CAP C Cs L A As SPORT DISH LANG FIN DEF FOR INT WRK HEA CUL NB NBD NBCAP NBL NAME ROLE TAG'.split(' '));
+  const PH = new Set('HUE HUE2 SK SKT SKTL SKTPL SKTO SKP N D CAP C Cs L A As SPORT DISH LANG FIN DEF FOR INT WRK HEA CUL NB NBD NBCAP NBL NAME ROLE TAG'.split(' '));
   const walk = (v, where) => {
     if (typeof v === 'string') { assert.ok(!/['"]/.test(v), where + ': straight quote'); for (const m of v.matchAll(/\{([^}]*)\}/g)) assert.ok(PH.has(m[1]), where + ': {' + m[1] + '}'); }
     else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, where + '.' + k);

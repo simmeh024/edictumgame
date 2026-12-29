@@ -233,7 +233,7 @@ issuesView=(f=>function(v,now){
 /* what was decided in the last day, the newest three */
 function edToday(n,now){
   const L=(n.answered||[]).filter(a=>a&&now-a.t<DAY&&ISSUE_BY_ID[a.id]&&(a.o<0||a.fx)).slice(-3).reverse();if(!L.length)return '';
-  return `<section class="ed-day" aria-labelledby="ed-day-h"><h2 id="ed-day-h">Decided in the last day</h2><ul>${L.map(a=>`<li><span class="est-seal ${a.o<0?'no':'yes'}" aria-hidden="true">${a.o<0?'V':'✓'}</span><span class="ed-day-l">${a.o<0?`${esc(estTitle(n,a.id))}: vetoed.`:esc(estDot(a.fx))}</span><span class="ed-day-t">${rel(a.t)}</span></li>`).join('')}</ul></section>`;
+  return `<section class="ed-day" aria-labelledby="ed-day-h"><h2 id="ed-day-h">Decided in the last day</h2><ul>${L.map(a=>`<li><span class="est-seal ${a.o<0?'no':'yes'}" aria-hidden="true">${a.o<0?'V':'✓'}</span><span class="ed-day-l">${a.o<0?`${esc(estTitle(n,a.id))}: vetoed.`:esc(estDot(a.fx))+edcDots(a.k)}</span><span class="ed-day-t">${rel(a.t)}</span></li>`).join('')}</ul></section>`;
 }
 /* under a decision: the story it belongs to, and what comes next in it */
 resultView=(f=>function(){

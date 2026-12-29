@@ -38,6 +38,8 @@ function nuFacts(h){
    from where the story stands ({NU…}, resolved by fill below) ── */
 const NU_ISSUES=NU_STEPS.map(([,o],k)=>({id:NU_IDS[k],c:'society',nu:k+1,t:'{NUT}',q:'{NUQ}',o:o.map(([e],i)=>({t:'{NU'+(i+1)+'}',e,fx:'{NUX'+(i+1)+'}'}))}));
 for(const is of NU_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_ID[is.id]=is;is.nbx=false;is.nr=true;}
+/* letter 5 asks for the shirt: each motion shows the one it would bring, and the player makes it their own (docs/edict-colours.md) */
+ISSUE_BY_ID[NU_IDS[4]].o.forEach((o,i)=>{o.hue={ask:'The shirt',q:['First colour','Second colour'],pt:1,d:n=>nuDye(n,i),later:'You can change it later, on the story’s own page.'};});
 
 /* ── where the story stands ── */
 function nuOf(n){const w=n&&n.nu;return w&&w.v===1&&Array.isArray(w.c)?w:null;}
@@ -158,7 +160,9 @@ const nuIn=()=>{if(typeof lteReady!=='function'||lteReady('nu'))return true;lteL
 answer=(f=>function(id){
   if(nuK(id)<0||!S.nation)return f.apply(this,arguments);
   const x=syncInbox(S.nation,Date.now()).inbox.find(x=>x.id===id);if(!x||!x.nu||!nuIn())return;
-  NU_ACT={id,ctx:x.nu};
+  /* the shirt is kept once the player has touched it; until then it follows the answer (nuDye) */
+  const h=id===NU_IDS[4]&&edcMade(id,+arguments[1])?edcHue(S.nation,ISSUE_BY_ID[id],+arguments[1]):null;
+  NU_ACT={id,ctx:x.nu,sh:h&&nuShirtNorm({a:h.c[0],b:h.c[1],p:h.p})};
   try{const r=f.apply(this,arguments);if(S.result&&S.result.id===id)S.result.ctx=Object.assign({},S.result.ctx,{nu:x.nu});return r;}finally{NU_ACT=null;}
 })(answer);
 /* a veto files the letter unanswered: the story goes on, and remembers */
@@ -179,7 +183,7 @@ COMMIT_HOOKS.unshift((n,old)=>{
     for(const a of n.answered||[]){const k=nuK(a.id);if(k<0||had.has(a.id+a.t)||k!==nuDone(n))continue;
       const c=NU_ACT&&NU_ACT.id===a.id?NU_ACT.ctx:((old.inbox||[]).find(x=>x.id===a.id)||{}).nu||nuCtx(old,k),w=nuOf(n);
       const r={o:a.o,f:c.f,t:a.t,e:nuCount(n),x:wsStr(a.fx,240)};if(c.ex)r.ex=1;
-      n.nu={...(w||{v:1,...nuPick(c)}),c:(w?w.c:[]).concat(r)};
+      n.nu={...(w||{v:1,...nuPick(c)}),c:(w?w.c:[]).concat(r),...(NU_ACT&&NU_ACT.id===a.id&&NU_ACT.sh?{sh:NU_ACT.sh}:{})};
       if(k===NU_N-1)out.push(`Nobody United: Act I is complete, with ${n.nu.c.filter(r=>r.o>=0).length} of eight letters answered. The club’s shirt lies in a case in your office.`);}
   }
   if(nuOf(n))nuShare(n);
@@ -222,7 +226,7 @@ resultView=(f=>function(){
   const h=f.apply(this,arguments);if(k<0||!n||!r.ctx||!r.ctx.nu)return h;
   const c=nuFull(n,r.ctx.nu),need=nuNeed(n),next=need===Infinity?'That ends Act I. The club’s shirt lies in a case in your office, and Nobody United will write again.':`The next letter comes at ${fmt0(need)} enacted edicts. You have enacted ${fmt0(nuCount(n))}.`;
   return h.replace(/<p class="form-code">[\s\S]*?<\/p>/,()=>`<p class="form-code">Letter ${roman(k+1)} of ${roman(NU_N)} · ${esc(chamberOf(n).form)} · ${annoOf(n,r.t)}, ${fmtTime(r.t)}</p>`)
-    .replace(/(<p class="result-fx">[\s\S]*?<\/p>)/,m=>`${m}<div class="ws-out nu-out"><h2 class="lbl-h">From ${esc(c.town)}</h2><p>${esc(fill(nuCame(c,r.o),nuAs(n,c),{nu:r.ctx.nu}))}</p><p class="hint ws-next">${next}</p></div>${k===4?nuKitHTML(n):''}`);
+    .replace(/(<p class="result-fx">[\s\S]*?<\/p>)/,m=>`${m}<div class="ws-out nu-out"><h2 class="lbl-h">From ${esc(c.town)}</h2><p>${esc(fill(nuCame(c,r.o),nuAs(n,c),{nu:r.ctx.nu}))}</p><p class="hint ws-next">${next}</p></div>`);
 })(resultView);
 
 /* ── the shirt: two colours and a pattern, the player's own once letter 5 is answered ── */
@@ -236,10 +240,13 @@ function nuShirtNorm(s,old){
 }
 /* old: letter 5 was filed unanswered, so they still play in what is left of the old ones */
 function nuShirt(n){
-  const w=nuOf(n),r=w&&w.c[4];if(!r)return null;if(r.o<0)return {p:'old'};if(w.sh)return {...w.sh};
-  const h=hash(String(w.tn)+n.seed),d=l=>l[h%l.length];
-  if(r.o===1){let c=[];try{c=ppFlagCols(n).map(x=>safeColor(x,'')).filter((x,i,A)=>x&&A.indexOf(x)===i);}catch(e){}return {a:c[0]||'#1E3F7A',b:c[1]||'#F4F1E6',p:'halves'};}
-  const [a,b]=d(r.o?NU_DYE.new:NU_DYE.town);return {a,b,p:r.o?'sash':h%2?'hoops':'stripes'};
+  const w=nuOf(n),r=w&&w.c[4];if(!r)return null;return r.o<0?{p:'old'}:w.sh?{...w.sh}:nuDye(n,r.o);
+}
+/* the shirt an answer to letter 5 brings by itself */
+function nuDye(n,o){
+  const w=nuOf(n),h=hash(String(w&&w.tn)+n.seed),d=l=>l[h%l.length];
+  if(o===1){let c=[];try{c=ppFlagCols(n).map(x=>safeColor(x,'')).filter((x,i,A)=>x&&A.indexOf(x)===i);}catch(e){}return {a:c[0]||'#1E3F7A',b:c[1]||'#F4F1E6',p:'halves'};}
+  const [a,b]=d(o?NU_DYE.new:NU_DYE.town);return {a,b,p:o?'sash':h%2?'hoops':'stripes'};
 }
 let NU_SEQ=0;
 const nuShirtIn=(s,ink)=>{
@@ -249,7 +256,7 @@ const nuShirtIn=(s,ink)=>{
 const nuShirtSVG=s=>`<svg class="nu-shirt" viewBox="0 0 100 110" role="img" aria-label="The club’s shirt${s.p==='old'?', washed to no colour at all':''}">${nuShirtIn(s,'currentColor')}</svg>`;
 function nuKitHTML(n){
   const s=nuShirt(n);if(!s||s.p==='old')return '';const off=OBS||S.mode==='readonly'?' disabled':'';
-  return `<section class="nu-kit" aria-labelledby="nu-kit-h"><span class="nu-kit-pic">${nuShirtSVG(s)}</span><div><h2 class="lbl-h" id="nu-kit-h">The shirt of Nobody United</h2><p class="hint">Hettie Radley has the bath ready. Choose the colours and the pattern. You can change them later, on the story’s own page.</p>
+  return `<section class="nu-kit" aria-labelledby="nu-kit-h"><span class="nu-kit-pic">${nuShirtSVG(s)}</span><div><h2 class="lbl-h" id="nu-kit-h">The shirt of Nobody United</h2><p class="hint">Hettie Radley keeps the bath ready, in case you would like other colours or another pattern.</p>
     <div class="nu-kit-f"><label>First colour <input type="color" data-nu="a" value="${s.a.toLowerCase()}"${off}></label><label>Second colour <input type="color" data-nu="b" value="${s.b.toLowerCase()}"${off}></label><label>Pattern <select class="input" data-nu="p"${off}>${Object.entries(NU_PAT).map(([k,x])=>`<option value="${k}"${k===s.p?' selected':''}>${x[0]}</option>`).join('')}</select></label></div></div></section>`;
 }
 const nuKitEl=e=>e.target&&e.target.closest?e.target.closest('.nu-kit [data-nu]'):null;
