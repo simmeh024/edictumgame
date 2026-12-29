@@ -272,12 +272,15 @@ czEmblemSVG=(f=>function(e,x,y,r,col){
   if(e!=='e-whistle')return f.apply(this,arguments);const s=r/40,d='rgba(0,0,0,.28)';
   return `<g transform="translate(${(x-50*s).toFixed(2)},${(y-54*s).toFixed(2)}) scale(${s.toFixed(4)})">${czSil([['M10,33H62A24,24 0 1 1 38,57V52H10Z',0],[czCirc(88,30,6.5),3.6]],col,d,1)}<path d="M44,33V43H58" fill="none" stroke="${d}" stroke-width="3.4" stroke-linecap="round"/><circle cx="62" cy="57" r="9.5" fill="${d}"/></g>`;
 })(czEmblemSVG);
-/* a club scarf laid round the picture, its two fringed ends side by side at the foot */
-CZ_FR['f-scarf']=[17,17,266];
+/* a club scarf wound round the flag and knotted at the foot, its two fringed ends hanging below */
+CZ_FR['f-scarf']=[17,17,266,42];
 czFrameArt=(f=>function(fr,H,id){
   if(fr!=='f-scarf')return f.apply(this,arguments);
-  const y=H-8.5,A='#1f6b43',B='#f0dfae',band=`M154,${y}H8.5V8.5H291.5V${y}H170`,rib=`M154,${y-3.5}H12V12H288V${y-3.5}H170M154,${y+3.5}H5V5H295V${y+3.5}H170`,fr0=x=>[0,3.2,6.4,9.6,12.8].map(k=>`M${x},${(y-6.4+k).toFixed(1)}h${x<160?5.5:-5.5}`).join('');
-  return [`<rect width="300" height="${H}" class="czf-sheet"/>`,`<path d="${band}" fill="none" stroke="${A}" stroke-width="15" stroke-linejoin="round"/><path d="${band}" fill="none" stroke="${B}" stroke-width="15" stroke-dasharray="15 21"/><path d="${rib}" fill="none" stroke="#000" stroke-opacity=".16" stroke-width="1" stroke-dasharray="2 2"/><path d="${fr0(154)+fr0(170)}" fill="none" stroke="${B}" stroke-width="1.7" stroke-linecap="round"/>`];
+  const A='#1f6b43',B='#f0dfae',b=H-42,q=v=>v.toFixed(2),st=(x,y,w,h)=>`M${q(x)},${q(y)}h${w}v${h}h${-w}z`;let bars='';
+  for(let k=0;k<9;k++){const x=17+266*(k+.5)/9-6;bars+=st(x,1,12,16)+st(x,b,12,16);}
+  for(let k=0;k<6;k++){const y=17+(b-17)*(k+.5)/6-6;bars+=st(1,y,16,12)+st(283,y,16,12);}
+  const rib=`M5,5H295V${q(b+12)}H5zM12.5,12.5H287.5V${q(b+4.5)}H12.5z`,end=(x,a)=>`<g transform="translate(${x},${q(b+9)}) rotate(${a})"><path d="M-9,0H9V25H-9z" fill="${A}"/><path d="M-9,10H9V17H-9z" fill="${B}"/><path d="M-7.6,25v6M-3.8,25v6.6M0,25v6M3.8,25v6.6M7.6,25v6" stroke="${B}" stroke-width="2" stroke-linecap="round"/><path d="M-9,0H9V25H-9z" fill="none" stroke="#000" stroke-opacity=".22" stroke-width=".8"/></g>`;
+  return [`<path d="M8,1H292a7,7 0 0 1 7,7V${q(b+9)}a7,7 0 0 1-7,7H8a7,7 0 0 1-7-7V8a7,7 0 0 1 7-7z" fill="${A}"/><path d="${bars}" fill="${B}"/><path d="${rib}" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="1" stroke-dasharray="2 2"/>${end(142,15)}${end(158,-15)}<rect x="137" y="${q(b-1)}" width="26" height="18.5" rx="6" fill="#17553a"/><path d="M144,${q(b+2)}v12M150,${q(b+1.5)}v13M156,${q(b+2)}v12" stroke="#000" stroke-opacity=".2" stroke-width="1.2" stroke-linecap="round"/>`,''];
 })(czFrameArt);
 
 /* ── the office: the shirt in a case of glass and wood on the floor, seen from above as the rooms are ── */
