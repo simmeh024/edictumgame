@@ -401,6 +401,9 @@ mapClick=(f=>function(cv,cell,ev){
   }
   return f.call(this,cv,cell,ev);
 })(mapClick);
+/* one tap asks about the same land, claims and cities several times, from the hex it takes to the panel it fills: they are
+   worked out once (passRun). Not on the founding map, where the tap itself moves the draft's capital and so the land */
+mapClick=(f=>function(cv){return PASS.m||!cv||cv.dataset.map!=='main'?f.apply(this,arguments):passRun(f,this,arguments);})(mapClick);
 function mprActionable(T,c,mi){
   if(c<0)return false;const o=T.owner[c];
   if(o===-1&&landCredits(S.nation)>0&&claimCells(T).set.has(c))return true;

@@ -73,6 +73,30 @@ borders?" It opens the Provinces page with the panel ready. It comes once for ea
 while there is still room. Nothing for computer nations or with provinces off. It can be muted in Settings under
 "Room for another province, state or county".
 
+## Kept until the nation's own land changes (29 December 2026)
+
+Any change of land in the region makes a new land map (`territory()`), in a full region every few minutes. Every nation's
+divisions were then worked out again: the borders, the neighbours, and above all the sea links. With 100 nations on the
+largest map that stopped the World map for about 0.3 s on a laptop and seconds on a phone, though one nation had changed.
+
+- `prvState` takes a nation's divisions over from the state before (`prvKeep`) when everything `prvBuild` and `seaLinks`
+  read is the same: the region, the reclaimed land (`RECL.sig`), the capital, the record's borders (`prvSigOf`), the
+  finished shipping links and tunnels (`seaShips`), and every hex. They are copies, numbered for the new state.
+- **When `prvBuild`, `prvSplit` or `seaLinks` starts reading something new** (another nation's land, a law, a building),
+  add it to `by` in `prvState`, or the map keeps old borders.
+- The map's key asks only whether any nation has divisions (`prvAnyOn`), and the World map's two layers look at the zoom
+  before they ask for them. Zoomed out, no provinces are worked out at all.
+- One tap on the World map is one pass (`passRun` round `mapClick`, part 1080): land, claims and cities are worked out
+  once for the whole tap. The founding map is left out, as a tap there moves the draft's capital.
+
+Longest stop of the page after a neighbour's new land, before and after side by side, with 100 nations that all have
+provinces on 184,465 hexes: 0.61 to 0.68 s and 0.26 to 0.31 s on a laptop, 2.6 to 3.5 s and 1.4 to 2.0 s at a phone's
+speed. A tap on another nation's land is handled 40% sooner (242 to 306 ms and 148 to 179 ms at a phone's speed); other
+taps take as long as before.
+
+`test/province-keep.test.mjs` (quick) makes 480 changes to a small region and compares what is kept with what is worked
+out from nothing.
+
 ## Choices made without the owner
 
 - **The record**: `n.prm = {s, t}`: the most divisions the land has had room for, and when that last grew. Private half
