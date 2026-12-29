@@ -642,6 +642,8 @@ function answer(id,o,how){
   const is=ISSUE_BY_ID[id],opt0=is&&is.o[o];if(!opt0)return;
   /* a gamble: the motion's own outcome if the roll comes off, its g outcome if not (gmbRoll, seeded: no second try) */
   const gm=opt0.g&&!cab?gmbRoll(n,id,ent,opt0.g.p):null,opt=gm&&!gm.ok?{...opt0,e:opt0.g.e,fx:opt0.g.fx}:opt0;
+  /* the colours the motion asks for, as the player chose them beside it (edcTake): fill names them in the outcome */
+  const hue=opt0.hue?edcTake(n,is,o):null;if(hue)ent.hu=hue.c;
   const wasFull=deskN(n.inbox)>=edictCapAt(now);
   /* economic output a year before the edict, for the result page */
   let outBefore=0;try{const g=gdp(S.nation,now,myId());if(g>0&&isFinite(g))outBefore=g;}catch(e){}
@@ -661,7 +663,7 @@ function answer(id,o,how){
   const loy=[];for(const pf of PF_KEYS){const a=cabBefore[pf],b=cabOf(n)[pf];if(a&&b&&a.nm!==b.nm)cabNotes.push(`${b.nm} is the new ${PF[pf][2]}`);else if(a&&b&&Math.abs(a.lo-b.lo)>=1)loy.push([pf,a.lo,b.lo]);}
   if(loy.length>=3){const avg=Math.round(loy.reduce((t,[,x,y])=>t+y-x,0)/loy.length);cabNotes.push(`loyalty ${avg>0?'rose':'fell'} across the cabinet (${avg>0?'+':'−'}${Math.abs(avg)} on average)`);}
   else for(const [pf,x,y] of loy)cabNotes.push(`${PF[pf][2]} ${cabOf(n)[pf].nm}: loyalty ${x} → ${y}`);
-  const rec={id,o,t:now,fx};if(gm)rec.g=gm.ok?1:0;if(cab)rec.c=1;n.answered.push(rec);n.answered=n.answered.slice(-80);
+  const rec={id,o,t:now,fx};if(gm)rec.g=gm.ok?1:0;if(cab)rec.c=1;if(hue)rec.k=hue.c;n.answered.push(rec);n.answered=n.answered.slice(-80);
   if(gm){const c=n.gmb||{};n.gmb={w:(c.w|0)+(gm.ok?1:0),l:(c.l|0)+(gm.ok?0:1)};}
   if(ent.cr&&!cab)n.crd=(n.crd|0)+1;
   n.inbox=n.inbox.filter(x=>x.id!==id);
@@ -675,7 +677,7 @@ function answer(id,o,how){
      that grew meanwhile */
   const pdA=prodOf(n,now),wbA=wbOf(n),incA=incomeW(wealthW(n))*pdA,out=outBefore&&incB>0&&Math.abs(incA/incB-1)>=0.0005?{a:outBefore,b:outBefore*incA/incB}:null;
   const gc={pa:pdB,pb:pdA,wa:wbB,wb:wbA};
-  S.result={id,o,fx,t:now,before,tx:txStop,after:{...n.s},catBefore,catAfter,out,gc,gm:gm?{p:opt0.g.p,w:fill(opt0.g.w,n,ent),l:fill(opt0.g.l,n,ent),ok:gm.ok,roll:gm.roll,need:gm.need}:null,crs:ent.cr?{cab,by:crsSigner(n,is)}:null,
+  S.result={id,o,fx,t:now,...(hue?{k:hue.c,kp:hue.p}:{}),before,tx:txStop,after:{...n.s},catBefore,catAfter,out,gc,gm:gm?{p:opt0.g.p,w:fill(opt0.g.w,n,ent),l:fill(opt0.g.l,n,ent),ok:gm.ok,roll:gm.roll,need:gm.need}:null,crs:ent.cr?{cab,by:crsSigner(n,is)}:null,
     cab:cabNotes,geo:geoNotes,ctx:ent.nb?{nb:ent.nb,nbn:ent.nbn}:null,enacted:Object.keys(n.policies).filter(k=>!polBefore[k]),repealed:Object.keys(polBefore).filter(k=>!n.policies[k]),pre:preBefore!==n.pretitle,bud:budgetChanges(budBefore,budgetSorted(n))};
   S.openIssue=null;render();window.scrollTo(0,0);
 }

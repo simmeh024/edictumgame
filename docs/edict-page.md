@@ -27,6 +27,8 @@ of the screen votes (`edBar`): choose a motion or the veto, then confirm. Its la
 or `"dismiss"` button, so whatever listens to a vote hears it. An edict that is answered in another way (the founding map, a
 sacking, the Christmas parcel) has no bar.
 
+A motion that settles a colour asks for it under its words ([edict-colours.md](edict-colours.md)).
+
 After a decision the menu's counts of the other pages follow a moment later (`NVX.hold`, `nvxLater` in 0820). *Next edict* is
 the first of the desk in the list's own order.
 

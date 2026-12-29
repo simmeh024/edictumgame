@@ -10,7 +10,7 @@ const source=gameSource();
 const START='/* ───────── a hundred edicts for the newer systems and the environment',END='/* ───────── Letters from Willow Street';
 const STAT_KEYS=JSON.parse(source.match(/const STAT_KEYS = (\[[^\]]+\])/)[1].replace(/'/g,'"'));
 const BUDGET_KEYS=[...source.slice(source.indexOf('const BUDGET = ['),source.indexOf('];',source.indexOf('const BUDGET = ['))).matchAll(/\['([a-z]+)','/g)].map(m=>m[1]);
-const PLACEHOLDERS=new Set(['N','D','C','Cs','L','CAP','A','As','SPORT','DISH','LANG','FIN','DEF','FOR','INT','WRK','HEA','CUL','T:eccentric']);
+const PLACEHOLDERS=new Set(['N','D','HUE','HUE2','C','Cs','L','CAP','A','As','SPORT','DISH','LANG','FIN','DEF','FOR','INT','WRK','HEA','CUL','T:eccentric']);
 const CABINET=/\{(FIN|DEF|FOR|INT|WRK|HEA|CUL)\}/;
 const OLDER=1912;
 

@@ -225,7 +225,7 @@ function issueView(v){
     <h2 class="lbl-h">${esc(chamberOf(n).matter)}</h2>
     <p class="issue-q">${esc(fill(is.q,n,x))}</p>
     <div class="ed-sp"><h2 class="lbl-h">${esc(chamberOf(n).speeches)}</h2>${edFxSwitch(is)}</div>
-    <ol class="opts">${is.o.map((o,i)=>`<li class="opt"><span class="opt-n" aria-hidden="true">${roman(i+1)}</span><div class="opt-b"><p>${esc(fill(o.t,n,x))}</p>${txOptMarks(n,o,id,i,x)}${gmbOdds(o,n,x)}${x.cr&&i===crsCabOpt(is)?crsCabMark(n,is):''}<button class="btn" data-act="answer" data-id="${id}" data-o="${i}">${esc(chamberOf(n).vote)} ${roman(i+1)}</button></div></li>`).join('')}</ol>
+    <ol class="opts">${is.o.map((o,i)=>`<li class="opt"><span class="opt-n" aria-hidden="true">${roman(i+1)}</span><div class="opt-b"><p>${esc(fill(o.t,n,x))}</p>${txOptMarks(n,o,id,i,x)}${gmbOdds(o,n,x)}${x.cr&&i===crsCabOpt(is)?crsCabMark(n,is):''}${o.hue?edcPick(n,is,i):''}<button class="btn" data-act="answer" data-id="${id}" data-o="${i}">${esc(chamberOf(n).vote)} ${roman(i+1)}</button></div></li>`).join('')}</ol>
     ${x.cr?crsFoot(n,is,id):`<div class="issue-foot"><button class="btn ghost" data-act="dismiss" data-id="${id}" aria-label="Veto: dismiss this edict without a vote">Veto</button><span class="hint">${cvDismissHint(id)}</span></div>`}
     <div class="edict-end"><details class="edict-report"><summary>⚑ Report a problem</summary><div class="edict-report-form"><p>Report a problem with this edict</p><label for="er-kind">What’s wrong?</label><select id="er-kind" class="input"><option>Spelling or grammar</option><option>Awkward or unclear wording</option><option>Something else</option></select><label for="er-text">Tell us more</label><textarea id="er-text" class="input" rows="3" maxlength="800" placeholder="Where is the problem? What would you suggest?"></textarea><p class="hint">The edict’s text and language will be included.</p><p class="err" id="er-status" role="status"></p><button type="button" class="btn small" data-act="edict-report-send" data-id="${esc(x.id)}">Send report</button></div></details></div>
   </article>`;
@@ -407,7 +407,7 @@ function resultView(){
     <p class="form-code">Edictum ${roman(is.no)} · ${esc(chamberOf(n).form)} · ${annoOf(n,r.t)}, ${fmtTime(r.t)}</p>
     <h1 class="h1">${esc(fill(is.t,n,r.ctx))}</h1>
     ${r.gm?gmbBox(r.gm):''}${r.crs?crsResultNote(r.crs):''}
-    <p class="result-fx"><span class="ed-by">${esc(chamberOf(n).decree(n.name))},</span> <span class="ed-law ed-law-${long}">${law}.</span></p>
+    <p class="result-fx"><span class="ed-by">${esc(chamberOf(n).decree(n.name))},</span> <span class="ed-law ed-law-${long}">${law}.</span></p>${r.k?edcDone(r,is):''}
     ${r.catBefore!==r.catAfter?`<p class="reclass">${esc(n.name)} has been reclassified from <b>${esc(r.catBefore)}</b> to <b>${esc(r.catAfter)}</b>.</p>`:''}
     ${r.pre?`<p class="reclass">Your nation is now known as <b>${esc(theName(n))}</b>.</p>`:''}
     ${r.cab&&r.cab.length?`<div class="polchg">${r.cab.map(t=>`<span><b>Cabinet</b> · ${esc(t)}</span>`).join('')}</div>`:''}

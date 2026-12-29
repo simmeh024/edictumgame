@@ -404,6 +404,10 @@ letter is an edict (`ws-1` … `ws-16`) that never enters the random pool.
 **Letters from Nobody United.** A second citizen storyline, from the worst club in the country, which starts by itself
 at 1,100 enacted edicts. Act I, eight letters, is in the game ([docs/nobody-united.md](docs/nobody-united.md)).
 
+**Edicts that ask for a colour.** Where a motion settles what colour something will be, the player picks it under the
+motion's own words before the vote, and the outcome names it: 27 edicts and Nobody United's shirt. How to give an edict such
+a question: [docs/edict-colours.md](docs/edict-colours.md).
+
 **Letters from Mission Control.** A space programme told through fourteen letters from Dr. Lyra Okafor,
 the director of the nation's space agency, from a borrowed classroom to the first night on the Moon. It
 follows Willow Street's design (frozen context per letter, `fdFam` families, freedom bands, laws, facts

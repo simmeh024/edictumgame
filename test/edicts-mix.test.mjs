@@ -11,7 +11,7 @@ const START='/* ───────── twenty-five edicts across all ten to
 const STAT_KEYS=JSON.parse(source.match(/const STAT_KEYS = (\[[^\]]+\])/)[1].replace(/'/g,'"'));
 const BUDGET_KEYS=[...source.slice(source.indexOf('const BUDGET = ['),source.indexOf('];',source.indexOf('const BUDGET = ['))).matchAll(/\['([a-z]+)','/g)].map(m=>m[1]);
 const TOPICS=JSON.parse(source.match(/const ISSUE_TOPICS = (\[.*?\]\]);/)[1].replace(/'/g,'"')).map(([k])=>k);
-const PLACEHOLDERS=new Set(['N','D','C','Cs','L','CAP','A','As','SPORT','DISH','LANG','FIN','DEF','FOR','INT','WRK','HEA','CUL']),NB_PLACEHOLDERS=new Set(['NB','NBD','NBL','NBCAP']);
+const PLACEHOLDERS=new Set(['N','D','HUE','HUE2','C','Cs','L','CAP','A','As','SPORT','DISH','LANG','FIN','DEF','FOR','INT','WRK','HEA','CUL']),NB_PLACEHOLDERS=new Set(['NB','NBD','NBL','NBCAP']);
 const CABINET=/\{(FIN|DEF|FOR|INT|WRK|HEA|CUL)\}/;
 /* every edict before these: the older catalogue, the later buildings, the hundred for the newer systems and the eight letters */
 const OLDER=2020;

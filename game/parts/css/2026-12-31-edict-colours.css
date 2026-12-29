@@ -1,0 +1,63 @@
+/* ── an edict that asks for a colour (js/2026-12-31-edict-colours.js): under a motion's words, the drawing, what is chosen and the swatches ── */
+.edc{display:flex;gap:16px;align-items:flex-start;margin:12px 0 16px;padding:12px 14px;border:1px solid var(--rule);border-radius:5px;background:color-mix(in srgb,var(--sheet) 70%,var(--paper))}
+.edc-pic{flex:0 0 188px;overflow:hidden;border-radius:4px;background:color-mix(in srgb,#8fb4c4 58%,var(--sheet));--m:var(--sheet);color:#1b2327}
+.edc-pic svg{display:block;width:100%;height:auto}
+/* the chosen colours, each with its shade and its light, and a line round them that is always the darker of the two */
+.edc-pic .a{fill:var(--a)}.edc-pic .as{fill:color-mix(in oklab,var(--a) 76%,#0b0d10)}.edc-pic .ah{fill:color-mix(in oklab,var(--a) 74%,#fff)}
+.edc-pic .b{fill:var(--b)}.edc-pic .bs{fill:color-mix(in oklab,var(--b) 76%,#0b0d10)}.edc-pic .bh{fill:color-mix(in oklab,var(--b) 74%,#fff)}
+.edc-pic :is(.a,.as){stroke:color-mix(in oklab,var(--a) 46%,#0b0d10);stroke-width:.7;stroke-linejoin:round}.edc-pic :is(.b,.bs){stroke:color-mix(in oklab,var(--b) 46%,#0b0d10);stroke-width:.7;stroke-linejoin:round}
+.edc-pic :is(.lna,.lnb,.las,.lah,.lad,.lag,.il,.wdl,.wh2,.nl,.n2){fill:none;stroke-linecap:round;stroke-linejoin:round}
+.edc-pic .lna{stroke:var(--a);stroke-width:4}.edc-pic .lnb{stroke:var(--b);stroke-width:4}.edc-pic .las{stroke:color-mix(in oklab,var(--a) 50%,#0b0d10)}.edc-pic .lah{stroke:color-mix(in oklab,var(--a) 62%,#fff)}
+.edc-pic .lad{stroke:color-mix(in oklab,var(--a) 48%,#0b0d10)}.edc-pic .lag{stroke:color-mix(in oklab,var(--a) 62%,#0b0d10);opacity:.7}
+/* what has no colour to choose */
+.edc-pic .i{fill:#232b30}.edc-pic .il{stroke:#232b30}.edc-pic .w{fill:#f3f5f2}.edc-pic .ws{fill:#c9d1cf}.edc-pic .g{fill:#cfe5ee}.edc-pic .s{fill:#0a1012;opacity:.24}
+.edc-pic .wd{fill:#7d5c40}.edc-pic .wdl{stroke:#8a6748}.edc-pic .brs{fill:#d3aa4b}.edc-pic .st{fill:color-mix(in srgb,#a9aba4 80%,var(--m))}.edc-pic .ss{fill:color-mix(in srgb,#868a86 84%,var(--m))}
+.edc-pic .n{fill:#39434b}.edc-pic .nh{fill:#4c5862}.edc-pic .nl{fill:none;stroke:#20272d;stroke-width:1}.edc-pic .n2{stroke:#39434b}.edc-pic .sn{fill:#d2a07c}.edc-pic .lt{fill:#ffe7a3}
+.edc-pic .gd{fill:color-mix(in srgb,#7fa384 72%,var(--m))}.edc-pic .gh{fill:color-mix(in srgb,#92b490 72%,var(--m))}.edc-pic .t{fill:color-mix(in srgb,#5d8767 78%,var(--m))}.edc-pic .th{fill:color-mix(in srgb,#7aa37d 78%,var(--m))}
+.edc-pic .pav{fill:color-mix(in srgb,#b9b4a6 72%,var(--m))}.edc-pic .wa{fill:color-mix(in srgb,#5c94ab 78%,var(--m))}.edc-pic .wh{fill:#fff;opacity:.4}.edc-pic .wh2{stroke:#fff;opacity:.55}.edc-pic .cl{fill:#fff;opacity:.5}
+.edc-pic .wl{fill:color-mix(in srgb,#c9bfa9 62%,var(--m))}.edc-pic .wl2{fill:#fff;opacity:.13}.edc-pic .fl{fill:color-mix(in srgb,#8d7355 76%,var(--m))}.edc-pic :is(.ring,.ring2,.ring3){fill:none;stroke:#232b30;stroke-width:3}.edc-pic .ring2{stroke:#aeb7b8;stroke-width:1.2}.edc-pic .ring3{stroke-width:1.8}.edc-pic :is(.sp,.wh3,.dial,.wl3,.lod){fill:none;stroke-linecap:round;stroke-linejoin:round}.edc-pic .sp{stroke:#d5dcdb;opacity:.8}.edc-pic .wh3{stroke:#fff}.edc-pic .dial{stroke:#7be08a}
+.edc-pic .wl3{stroke:#5c4028}.edc-pic .wdf{fill:#9a7350}.edc-pic .lod{stroke:color-mix(in oklab,var(--a) 46%,#0b0d10)}.edc-pic .ref{fill:var(--a);opacity:.28}.edc-pic .red{fill:#c4473a}.edc-pic .sm{fill:#fff;opacity:.55}.edc-pic .b2{fill:#e9d9a8}
+.edc-pic .txa{fill:color-mix(in oklab,var(--a) 30%,#fff);stroke:color-mix(in oklab,var(--a) 60%,#0b0d10);stroke-width:1.6;paint-order:stroke;font-family:var(--f-body);font-weight:700;letter-spacing:.4px}
+.edc-pic .sd{fill:color-mix(in srgb,#dcc593 76%,var(--m))}.edc-pic .shd{fill:#0b0d10;opacity:.15}.edc-pic .lgt{fill:#fff;opacity:.16}.edc-pic :is(.gr,.trl,.hl,.gll,.gls,.ww){fill:none;stroke-linecap:round;stroke-linejoin:round}.edc-pic .gr{stroke:#4f7a57}
+.edc-pic .fc{fill:#6d5a4c}.edc-pic .fc2{fill:#55463b}.edc-pic .gll{stroke:#d3aa4b}.edc-pic .gls{stroke:#8f6d22}.edc-pic .ww{stroke:#f3f5f2}.edc-pic .sky{fill:color-mix(in srgb,#8fc0d8 80%,var(--m))}.edc-pic .ark{fill:#4b4a46}.edc-pic .hd2{fill:#8a5b40}
+/* the night of the fireworks: a pale line under every spark, so a dark one shows too */
+.edc-pic .ni{fill:#28345c}.edc-pic .ni2{fill:#3b4775}.edc-pic .stn{fill:#5a6694}.edc-pic .hd{fill:#161c33}.edc-pic .hl{stroke:#c9d2f2;opacity:.34}.edc-pic .hf{fill:#c9d2f2;opacity:.45}.edc-pic .trl{stroke:#e9e2c4;opacity:.5}
+.edc-pic .be{fill:#d8cbb0}.edc-pic .gd2{fill:#3f6b58}.edc-pic .lk{fill:color-mix(in srgb,#8fa2ab 74%,var(--m))}.edc-pic .lk2{fill:color-mix(in srgb,#a8b9c0 74%,var(--m))}.edc-pic .sh2{fill:color-mix(in oklab,var(--a) 58%,#0b0d10)}
+.edc-pic :is(.ice,.gls2,.gsl){fill:none;stroke-linecap:round;stroke-linejoin:round}.edc-pic .ice{stroke:#4f8fb4}.edc-pic .gls2{stroke:#0b0d10;opacity:.22}.edc-pic .gsl{stroke:#6f736f}.edc-pic .txl{fill:#ffd98a;font-family:var(--f-body);font-weight:700}.edc-pic .txb{fill:color-mix(in oklab,var(--a) 25%,#fff);stroke:color-mix(in oklab,var(--a) 50%,#0b0d10);stroke-width:1.8;paint-order:stroke;font-family:var(--f-body);font-weight:800}
+.edc-pic .ty{fill:#39434a}.edc-pic .org{fill:#f2a03d}.edc-pic .gla{fill:#a5cddd}.edc-pic .glb{fill:#fff;opacity:.38}.edc-pic .gld{fill:#5b7f92}.edc-pic .rd2{fill:color-mix(in srgb,#8c908f 74%,var(--m))}.edc-pic .sun2{fill:#ffe7a3;opacity:.8}.edc-pic .lt2{fill:#ffe7a3;opacity:.4}.edc-pic .scr{fill:#1c3a36}
+.edc-pic :is(.ws2,.red2,.lk3,.scl,.n3){fill:none;stroke-linecap:round;stroke-linejoin:round}.edc-pic .ws2{stroke:#e4e8e5}.edc-pic .red2{stroke:#c4473a}.edc-pic .lk3{stroke:#8a979e}.edc-pic .scl{stroke:#35665c}.edc-pic .n3{stroke:#39434b}
+.edc-pic .tx{fill:#1b2327;font-family:var(--f-body);font-weight:700}
+.edc-b{flex:1;min-width:0}
+.paper.edict .edc .edc-q{margin:0 0 6px;font:650 15px/1.4 var(--f-body);color:var(--ink)}
+.edc-nows{display:flex;flex-wrap:wrap;gap:6px 10px}
+.edc-now{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0;border:0;background:none;color:var(--ink);font:500 15px/1.3 var(--f-body);text-align:left}
+button.edc-now{min-height:42px;padding:4px 12px;border:1px solid var(--rule-2);border-radius:4px;background:var(--sheet);cursor:pointer}
+button.edc-now:hover{border-color:var(--accent)}button.edc-now[aria-expanded="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.edc-now b{font-weight:600;color:var(--ink-2)}.edc-now b::after{content:":"}
+.edc-ch{flex:none;color:var(--accent);font-size:14px;white-space:nowrap}
+.edc-dot{flex:none;display:inline-block;width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 38%,transparent);forced-color-adjust:none}
+.edc-dots{display:inline-flex;gap:4px;margin-left:8px;vertical-align:-1px}.edc-dots .edc-dot{width:12px;height:12px}
+.edc-sw{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.edc-s{position:relative;width:40px;height:40px;padding:0;border:2px solid var(--sheet);border-radius:50%;background:var(--c);box-shadow:0 0 0 1px var(--rule-2);cursor:pointer;forced-color-adjust:none}
+.edc-s:hover{box-shadow:0 0 0 2px var(--ink-3)}
+.edc-s[aria-pressed="true"],.edc-own.on{box-shadow:0 0 0 3px var(--ink)}
+/* the tick is white with a dark edge, so it reads on every colour */
+.edc-s[aria-pressed="true"]::after,.edc-own.on::after{content:"";position:absolute;left:12px;top:7px;width:8px;height:14px;border:solid #fff;border-width:0 3px 3px 0;rotate:42deg;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}
+.edc-own{overflow:hidden;background:conic-gradient(from 20deg,#e0483e,#f0b429,#6fbf44,#2fa7b5,#4a5fd0,#b04ac0,#e0483e)}
+.edc-own.on{background:linear-gradient(var(--c),var(--c)) center/22px 22px no-repeat,conic-gradient(from 20deg,#e0483e,#f0b429,#6fbf44,#2fa7b5,#4a5fd0,#b04ac0,#e0483e)}
+.edc-own input{position:absolute;inset:-6px;width:60px;height:60px;padding:0;border:0;opacity:0;cursor:pointer}
+.edc-own:focus-within,.edc-s:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.edc-pt{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.edc-p{min-height:40px;padding:0 14px;border:1px solid var(--rule-2);border-radius:4px;background-color:var(--sheet);color:var(--ink);font:500 14.5px/1 var(--f-body);cursor:pointer}
+.edc-p[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+.edc-done{align-items:center;margin:0 0 26px}.edc-done .edc-pic{flex-basis:240px}.edc-done .hint{margin:6px 0 0}
+/* a mouse can do with a little less, and the picture gets the room */
+@media (min-width:641px) and (pointer:fine){.edc-s{width:36px;height:36px}.edc-s[aria-pressed="true"]::after,.edc-own.on::after{left:10px;top:5px}}
+@media (max-width:640px){
+  /* the picture beside the question, the swatches under both */
+  .edc{display:grid;grid-template-columns:130px minmax(0,1fr);gap:0 12px;padding:10px;margin-left:-46px}.edc-b{display:contents}.edc-pic{grid-row:1/span 3;align-self:start}.edc>.edc-pic{width:130px}
+  .edc-q,.edc-nows{grid-column:2}.edc-nows{align-content:start}.edc-sw,.edc-pt,.edc .hint{grid-column:1/-1}.edc-sw{gap:8px 7px;margin-top:12px}
+  /* two colours: each on a line of its own, under the picture */
+  .edc-two .edc-pic{grid-row:1}.edc-two .edc-q{align-self:center}.edc-two .edc-nows{grid-column:1/-1;margin-top:10px}.edc-two .edc-now{width:100%}.edc-two .edc-ch{margin-left:auto}
+  .edc-done{margin-left:0}.edc-s{width:42px;height:42px}.edc-s[aria-pressed="true"]::after,.edc-own.on::after{left:13px;top:8px}
+}

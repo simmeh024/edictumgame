@@ -79,11 +79,37 @@ function list(a){a=a.filter(Boolean);if(a.length<2)return a[0]||'';if(a.length==
 function safeColor(c,d){return typeof c==='string'&&/^#[0-9a-fA-F]{6}$/.test(c)?c.toUpperCase():d;}
 function fullName(n){return 'The '+n.pretitle+' of '+n.name;}
 function theName(n){return 'the '+n.pretitle+' of '+n.name;}
+/* the colours an edict can ask for (docs/edict-colours.md): what each is called in a law, and its code. The first twelve are
+   the swatches of every question; a colour of a player's own is called after the nearest of all. They stand here, before
+   fill, since a computer nation's laws are filled while the game sets itself up */
+const EDC_PAL={red:['post-box red','#C8352B'],pink:['flamingo pink','#F48FB1'],orange:['marmalade orange','#EA8420'],yellow:['custard yellow','#F5D25A'],grass:['grass green','#4C9F38'],bottle:['bottle green','#1D5A3C'],
+  sky:['sky blue','#79BEEB'],navy:['navy blue','#1C2D55'],purple:['royal purple','#6B3FA0'],brown:['chocolate brown','#5C3822'],stone:['stone grey','#9B9B94'],snow:['snow white','#FBFBF7'],
+  brick:['brick red','#A5493B'],cherry:['cherry red','#98182F'],hot:['hot pink','#E5348B'],rose:['rose pink','#F6C6D0'],salmon:['salmon pink','#F2937B'],apricot:['apricot','#F7BE8A'],rust:['rust','#A94E1E'],mustard:['mustard','#C79A1B'],
+  gold:['gold','#D9A92B'],lemon:['lemon yellow','#F8EE5A'],vanilla:['vanilla','#F7EDC9'],lime:['lime green','#A6D231'],mint:['mint green','#A9E0C2'],moss:['moss green','#6F7B3A'],emerald:['emerald green','#15865A'],aqua:['aqua blue','#2FE0E8'],raspberry:['raspberry red','#B8325C'],magenta:['magenta','#C43CC4'],violet:['violet','#A55FEA'],
+  sea:['sea green','#2F9D80'],teal:['teal','#1B7F86'],
+  turquoise:['turquoise','#37C6C3'],duck:['duck-egg blue','#C3E0DC'],royal:['royal blue','#2B52B5'],corn:['cornflower blue','#6C8FE0'],lavender:['lavender','#BBA6E4'],lilac:['lilac','#D9B8DE'],plum:['plum','#6F2C5C'],aubergine:['aubergine','#43203F'],
+  biscuit:['biscuit beige','#DAC4A1'],caramel:['caramel','#B98045'],slate:['slate grey','#5A6872'],silver:['silver grey','#C4C8CA'],coal:['charcoal grey','#35393D'],black:['jet black','#141416']};
+/* a colour as the eye measures it (OKLab), so that the nearest name is the one a person would give */
+function edcLab(h){
+  const [r,g,b]=[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16)/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}),
+    l=Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b),m=Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b),s=Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b);
+  return [.2104542553*l+.793617785*m-.0040720468*s,1.9779984951*l-2.428592205*m+.4505937099*s,.0259040371*l+.7827717662*m-.808675766*s];
+}
+function edcName(h){
+  h=safeColor(h,'');if(!h)return '';let best='',d=9;const a=edcLab(h);
+  for(const [w,c] of Object.values(EDC_PAL)){if(c===h)return w;const b=edcLab(c),q=Math.hypot((a[0]-b[0])*.8,a[1]-b[1],a[2]-b[2]);if(q<d){d=q;best=w;}}
+  return best;
+}
+/* {HUE} and {HUE2} in an outcome: the colours the player decided (x.hu, answer); of a computer nation, two of its own */
+function edcWord(x,n,i){
+  const h=x&&Array.isArray(x.hu)?safeColor(x.hu[i],''):'';if(h)return edcName(h);
+  return Object.values(EDC_PAL)[(hash(String(n&&n.name))+i*5)%12][0];
+}
 function fill(t,n,x){
   const map={N:n.name,D:n.demonym,C:n.currency,Cs:plural(n.currency),L:n.leader,CAP:n.capital,A:n.animal,As:plural(n.animal),SPORT:n.sport||'football',DISH:n.dish||'fish stew',LANG:n.lang||n.demonym};
   const cab=n.npc?null:cabOf(n);
   const val=k=>{
-    if(k==='LAND')return landOf(n);if(k==='SITE')return x&&x.si!=null&&SITES[x.si]?siteName(x.si):'the site';if(k.startsWith('NB'))return nbFill(k,x);
+    if(k==='HUE'||k==='HUE2')return edcWord(x,n,k==='HUE'?0:1);if(k==='LAND')return landOf(n);if(k==='SITE')return x&&x.si!=null&&SITES[x.si]?siteName(x.si):'the site';if(k.startsWith('NB'))return nbFill(k,x);
     if(k in map)return map[k];
     if(!cab)return 'the minister';
     if(PF[k.toLowerCase()])return cab[k.toLowerCase()].nm;
@@ -91,8 +117,8 @@ function fill(t,n,x){
     return pf?(tk==='T'?PF[pf][2]+' '+cab[pf].nm:cab[pf].nm):(tk==='T'?'a senior minister':'the minister');
   };
   /* “a {D}” becomes “an Estmoorian” when the filled word starts with a vowel sound */
-  return String(t).replace(/\{N\}’s/g,()=>poss(n.name)).replace(/\b([Aa]n?) (?=\{(NBCAP|NBD|NBL|NB|LAND|SITE|N|D|Cs|C|L|CAP|As|A|SPORT|DISH|LANG|FIN|DEF|FOR|INT|WRK|HEA|CUL|TN?:\w+)\})/g,(m,a,k)=>{const v=/^([aio]|e(?!u|w)|u(?!n[aeiou]|ni|s[aeiou]|r[aeiou]|k|t))/i.test(val(k));return (v?a.charAt(0)+'n':a.charAt(0))+' ';})
-    .replace(/\{(NBCAP|NBD|NBL|NB|LAND|SITE|N|D|Cs|C|L|CAP|As|A|SPORT|DISH|LANG|FIN|DEF|FOR|INT|WRK|HEA|CUL|TN?:\w+)\}/g,(m,k)=>val(k)).replace(/(?:[Tt]he )?Meridian Reach/g,regText).replace(/\b([Tt])he (whole |entire )?Reach\b/g,b1Reach);
+  return String(t).replace(/\{N\}’s/g,()=>poss(n.name)).replace(/\b([Aa]n?) (?=\{(HUE2?|NBCAP|NBD|NBL|NB|LAND|SITE|N|D|Cs|C|L|CAP|As|A|SPORT|DISH|LANG|FIN|DEF|FOR|INT|WRK|HEA|CUL|TN?:\w+)\})/g,(m,a,k)=>{const v=/^([aio]|e(?!u|w)|u(?!n[aeiou]|ni|s[aeiou]|r[aeiou]|k|t))/i.test(val(k));return (v?a.charAt(0)+'n':a.charAt(0))+' ';})
+    .replace(/\{(HUE2?|NBCAP|NBD|NBL|NB|LAND|SITE|N|D|Cs|C|L|CAP|As|A|SPORT|DISH|LANG|FIN|DEF|FOR|INT|WRK|HEA|CUL|TN?:\w+)\}/g,(m,k)=>val(k)).replace(/(?:[Tt]he )?Meridian Reach/g,regText).replace(/\b([Tt])he (whole |entire )?Reach\b/g,b1Reach);
 }
 function fmtPop(p){if(p>=999500)return numFmt(p/1e6,'en-US',2,2)+' trillion';if(p>=999.5){const b=p/1000;return (b<9.995?b.toFixed(2):b<99.95?b.toFixed(1):Math.round(b))+' billion';}return (p<9.995?p.toFixed(2):p<99.95?p.toFixed(1):Math.round(p))+' million';}
 function fmtBig(x){if(x>=999.95e12)return numFmt(x/1e15,'en-US',2,2)+' quadrillion';if(x>=999.95e9)return numFmt(x/1e12,'en-US',2,2)+' trillion';if(x>=999.95e6)return (x/1e9).toFixed(1)+' billion';if(x>=1e6)return (x/1e6).toFixed(1)+' million';return Math.round(x).toLocaleString('en-US');}
