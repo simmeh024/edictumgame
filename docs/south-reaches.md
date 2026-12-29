@@ -90,6 +90,18 @@ Where players see it: the help on cities and on landing parties, the landing pla
 fewer than six are held), the toast when a colony is founded or a beachhead becomes a Garrison, and the limit
 messages on the Cities page and the map (`cityColHint`, shown while a Harbour could send another landing party).
 
+### Two colonies grown into each other (29 December 2026, VIT-676Y9)
+
+Colonies whose land joins into one patch are one colony, the oldest's: `lndGeo` gives it all the hexes, and with them the
+type's bonus, the upkeep, the city and the slot. The younger ones hold nothing of their own (`lost`, and `into` the
+oldest). A Garrison among them keeps its troops: `lndTroops(G,c,now)` names the colony whose troops stand on a hex, and
+the army attacks from all of the joined land, whichever landed first. An attack from there is as weak as the Garrison's
+own voyage makes it. Upkeep does not change: the joined land costs what the oldest colony's type costs.
+
+Before two colonies join, `lndSourceCol` looks for the nearest colony within four hexes that the army attacks from, and
+only then for the nearest of any kind. A Settlement that lies nearer no longer keeps the army from a hex that a Garrison
+reaches.
+
 ## The server's copy of the game
 
 The referee's model of the game (`functions/exile-world.js`) runs the page in a VM with a 30-second limit, and making
