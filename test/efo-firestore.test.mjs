@@ -243,6 +243,28 @@ test('a manual action needs a reason, and an override an admin sets is kept on t
   for (const a of ['efo_frontier', 'efo_allocOff', 'efo_priority', 'efo_freeze', 'efo_defaults']) assert.ok(actions.includes(a), a + ' is audited');
 });
 
+/* 29 Dec 2026: Condor Heights, marked soon in the game's data, was opened in Region control and could not be the frontier */
+test('a region marked soon that an admin has enabled can be designated, and the next run keeps it', async () => {
+  await cfgSet({ allocate: true });
+  const ref = db.doc('regionStatus/condorheights');
+  try {
+    await efoRun(db, { counts: counts({ mistral: 40 }) });
+    assert.equal((await db.doc('efo/state').get()).data().regions.condorheights.state, 'dormant', 'closed until an admin opens it');
+    await ref.set({ enabled: true, mode: 'enabled' });
+    let r = await efoRun(db, { counts: counts({ mistral: 40 }) });
+    assert.equal((await db.doc('efo/state').get()).data().regions.condorheights.state, 'open', 'the portal offers it as a frontier');
+    assert.equal(r.labels.condorheights, 'open');
+    await efoAdmin(db, ADMIN, { op: 'efoAct', action: 'frontier', reg: 'condorheights', reason: 'the new region first' });
+    r = await efoRun(db, { counts: counts({ mistral: 40 }) });
+    const st = (await db.doc('efo/state').get()).data();
+    assert.equal(st.frontier, 'condorheights'); assert.equal(st.frontierBy, 'admin');
+    assert.equal(r.labels.condorheights, 'frontier', 'and newcomers are recommended it');
+    const sim = await efoAdmin(db, ADMIN, { op: 'efoSim', scenario: 'quiet' });
+    assert.notEqual(sim.regions.condorheights.state, 'dormant', 'the simulator plays it as open too');
+    assert.equal(sim.regions.terra.state, 'dormant', 'and one still closed as closed');
+  } finally { await ref.delete(); }
+});
+
 test('a simulated scenario writes one log line and touches nothing else', async () => {
   await cfgSet({});
   await efoRun(db, { counts: counts({ mistral: 180, greywater: 240 }) });

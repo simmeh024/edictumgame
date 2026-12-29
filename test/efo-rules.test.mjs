@@ -173,6 +173,8 @@ test('the lifecycle is derived from the database, and the labels follow it', () 
   assert.equal(st({ soon: true }, 0), 'dormant');
   assert.equal(st({ soon: true, prep: NOW }, 0), 'preparing');
   assert.equal(st({ enabled: false, mode: 'coming_soon' }, 0), 'dormant');
+  assert.equal(st({ soon: true, enabled: false, mode: 'coming_soon' }, 0), 'dormant', 'closed again');
+  assert.equal(st({ soon: true, enabled: true, mode: 'enabled' }, 0), 'open', 'opened by an admin: soon stays in the game’s data');
   assert.equal(st({ enabled: false, mode: 'maintenance' }, 10), 'suspended');
   assert.equal(st({ enabled: true }, 10), 'open', 'below the density band');
   assert.equal(st({ enabled: true }, 100), 'thriving');
@@ -273,6 +275,30 @@ test('a frontier an admin designated is never overwritten while it can take nati
   assert.notEqual(full.frontier, 'stormwrack');
   assert.equal(full.state.frontierBy, 'efo');
 });
+/* 29 Dec 2026: Condor Heights was enabled in Region control and the orchestrator went on calling it dormant, so it was
+   missing from the frontier list and a frontier designated there was dropped at the next run */
+test('a region marked soon counts as open once an admin has enabled it, and can be the frontier', () => {
+  const soon = DATA.regions.filter(R => R.soon).map(R => R.id);
+  assert.ok(soon.includes('condorheights') && soon.includes('terra'));
+  const prevOf = id => ({ frontier: id, frontierBy: 'admin' });
+  for (const id of soon) {
+    const shut = evaluate({ now: NOW, cfg: CFG, prev: prevOf(id), regions: regionsOf(), found: [], h24: 0 });
+    assert.notEqual(shut.frontier, id, id + ' is not open yet');
+    assert.equal(shut.state.regions[id].state, 'dormant');
+    const out = evaluate({ now: NOW, cfg: CFG, prev: prevOf(id), regions: regionsOf({ [id]: { enabled: true, mode: 'enabled' } }), found: [], h24: 0 });
+    assert.equal(out.frontier, id, id + ' is held as the frontier');
+    assert.equal(out.state.frontierBy, 'admin');
+    assert.equal(out.state.regions[id].state, 'frontier');
+    assert.equal(out.labels[id], 'frontier');
+    assert.ok(out.alloc.includes(id));
+    assert.equal(out.state.world.open, shut.state.world.open + 1, 'its room counts');
+    assert.equal(out.state.world.dormant, shut.state.world.dormant - 1);
+  }
+  /* and the engine never spends an opening on a region that is open already */
+  const full = Object.fromEntries(DATA.regions.map(R => [R.id, R.soon ? {} : { active: 250 }]));
+  const out = evaluate({ now: NOW, cfg: CFG, prev: { mode: 'surge' }, regions: regionsOf({ ...full, terra: { enabled: true, active: 300 } }), found: found(40, 5), h24: 1000 });
+  assert.deepEqual(out.prepare, ['cedarshore']);
+});
 test('the capacity warning, and that nothing opens without a dormant region', () => {
   const allFull = Object.fromEntries(DATA.regions.map(R => [R.id, { active: R.id === 'terra' ? 0 : 250 }]));
   const out = evaluate({ now: NOW, cfg: CFG, prev: { mode: 'surge' }, regions: regionsOf(allFull), found: found(40, 5), h24: 1000 });
@@ -283,7 +309,7 @@ test('the capacity warning, and that nothing opens without a dormant region', ()
   assert.deepEqual(out.prepare, ['terra']);
   assert.equal(out.warn, '', 'the warning waits until nothing can be prepared');
   /* with Terra and the twelve regions of 19 Dec 2026 open and full there is nothing left, and the warning is raised */
-  const opened = Object.fromEntries(DATA.regions.filter(R => R.soon).map(R => [R.id, { active: Number(R.cap) || 250, soon: false, enabled: true }]));
+  const opened = Object.fromEntries(DATA.regions.filter(R => R.soon).map(R => [R.id, { active: Number(R.cap) || 250, enabled: true }]));
   assert.equal(Object.keys(opened).length, 13, 'Terra and the twelve');
   const nothing = evaluate({ now: NOW, cfg: CFG, prev: { mode: 'surge' }, regions: regionsOf({ ...allFull, ...opened }), found: found(40, 5), h24: 1000 });
   assert.equal(nothing.warn, 'critical');
