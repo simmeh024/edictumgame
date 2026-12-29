@@ -36,7 +36,7 @@ function page(opt = {}) {
   const others = opt.others || [{ id: 'npc-a', n: { name: 'Nb', s: shift(5) }, npc: true }, { id: 'u3', n: { name: 'Cl', s: shift(-5) } }];
   const G = {
     S, PRP, REG: { id: 'meridian' }, UI_D, lang: () => opt.lang || 'en', esc, ordinal,
-    regName: id => ({ meridian: 'Meridian', frostmarch: 'Frostmarch' }[id] || 'a distant region'), rel: () => 'just now', fmtDate: () => '1 Jan 2027',
+    resIco: r => `<i>${r}</i>`, regName: id => ({ meridian: 'Meridian', frostmarch: 'Frostmarch' }[id] || 'a distant region'), rel: () => 'just now', fmtDate: () => '1 Jan 2027',
     render: () => { G.renders++; }, renders: 0, toast: x => toasts.push(x),
     cbCall: async d => { calls.push(JSON.parse(JSON.stringify(d))); const a = answers[d.op]; if (a instanceof Error) throw a; return typeof a === 'function' ? a(d) : a; },
     alErrText: e => (e && e.message) || 'That did not work.', lzMod: n => n === 'ppcore' ? coreOver || core : null,
@@ -712,6 +712,15 @@ test('the boards: the world, a group, the region, the alliance, the theme of the
   assert.match(h, /data-prp="bv" data-v="group" aria-selected="true">Ladders</);
   P.click('bg', { g: '2' }); h = await see();
   assert.match(h, /<b data-no-tr="">Vel<\/b>/); assert.doesNotMatch(h, /data-prp="ch"/, 'another ladder: nobody to challenge');
+  /* the Porphyry ladder has its awards over it (docs/par-pari.md › The Porphyry awards) */
+  assert.doesNotMatch(h, /class="ppa/, 'no awards on the other ladders');
+  P.click('bg', { g: String(P.core.PP_TOP) }); h = await see();
+  assert.match(h, /<details class="ppa"><summary data-prp="awards"><b>The Porphyry awards<\/b> <span>for the first ten when the preseason ends, on Thursday 28 January 2027<\/span>/);
+  P.click('awards'); h = P.m.view(); assert.match(h, /<details class="ppa" open>/); P.click('awards'); assert.match(P.m.view(), /<details class="ppa"><summary/);
+  assert.deepEqual([...h.matchAll(/<span class="ppa-p">(\w+) place<\/span><b>(\d+) goods<\/b><span>(\d+) iron, (\d+) timber<\/span>/g)].map(x => x.slice(1)),
+    [['1st', '250', '100', '100'], ['2nd', '100', '90', '90'], ['3rd', '50', '80', '80'], ['4th', '25', '70', '70'], ['5th', '10', '60', '60']]);
+  assert.match(h, /ppa-1"><span[\s\S]*?A free pack from the Shop[\s\S]*?ppa-2"[\s\S]*?5 days of The Chancery Club/); assert.match(h, /6th to 10th place: 50, 40, 30, 20 and 10 iron, and as much timber\./);
+  assert.doesNotMatch(h, /ppa-you/, 'not on this ladder: no place of its own');
   P.click('bg', { g: '0' });
   P.click('bv', { v: 'region' });
   assert.match(await see(), /<b data-no-tr="">Merid<\/b>/);
@@ -741,11 +750,38 @@ test('the boards: the world, a group, the region, the alliance, the theme of the
   P.click('bv', { v: 'hall' }); h = P.m.view();
   assert.match(h, /The Hall’s first names go in when the preseason ends, on Thursday 28 January 2027/);
   /* Season II: the preseason's and Season I's halls */
-  P.PRP.st.season = 2; docs['ppHall/s1'] = { k: 1, top: [row('x8', 'Champ', 2500)], rg: { meridian: row('x8', 'Champ', 2500) } };
-  h = await see();
-  assert.match(h, /<h3>Season I<\/h3>/); assert.match(h, /Champions of each region/); assert.ok(P.reads.includes('ppHall/s0') && P.reads.includes('ppHall/s1'));
+  P.PRP.st.season = 2; docs['ppHall/s1'] = { k: 1, top: [row('x8', 'Champ', 2500, { aw: 1 }), row('x9', 'Runner', 900)], rg: { meridian: row('x8', 'Champ', 2500) } };
+  docs['ppHall/s0'] = { k: 0, top: [row('x3', 'Early', 1200)], rg: {} };
+  h = await see(); assert.match(h, /<h3>The preseason<\/h3><ol class="prb-rows"><li class="prb-r"><span class="prb-n num"><svg[\s\S]*?<\/svg><\/span><span class="prb-fl">/, 'a season without awards keeps no room for them');
+  assert.match(h, /<h3>Season I<\/h3>/); assert.match(h, /Champions of each region/);
+  assert.equal((h.match(/class="ppa-aw" tabindex/g) || []).length, 1); assert.match(h, /data-tip="Season I, 1st place in Porphyry: 250 goods, 100 iron, 100 timber and a free pack from the Shop\."><i>goods<\/i><i>iron<\/i><i>timber<\/i><span class="r-ic ppa-i-pack"/); assert.ok(P.reads.includes('ppHall/s0') && P.reads.includes('ppHall/s1'));
   P.click('boards');
   assert.doesNotMatch(P.m.view(), /prb-boards/, 'Back to Par Pari');
+});
+
+test('the Porphyry awards for a nation on that ladder: its place now and what it would win, last season’s award, handed to the game, and a free pack still to choose', async () => {
+  const me = { ...state().me, s: 3400, g: 7, gn: 'Porphyry', toNext: 0, aw: { 0: 2 } }, heard = [];
+  const P = page({ answers: { ppState: state({ season: 1, ends: Date.UTC(2027, 1, 28), me, pos: { gp: [3, 14], wd: [3, 900], rg: [1, 20], cards: {} } }), ppRank: { g: 7, at: 'me', own: true, up: false, down: false, n: 14,
+    rows: [1, 2, 3, 10, 11, null].map((p, i) => ({ u: p === 3 ? 'u1' : 'r' + i, nm: 'N' + i, rg: 'meridian', s: 3500 - i, w: 1, l: 0, d: 0, p, ...(p === 3 ? { me: 1 } : { win: 5, loss: -5 }) })) } } });
+  P.G.awards = x => heard.push(x); P.G.freePack = () => true;
+  P.m.view(); await tick(); let h = P.m.view();
+  assert.deepEqual(JSON.parse(JSON.stringify(heard)), [{ 0: 2 }]);
+  assert.match(h, /Porphyry: the top group\. When the season ends, its ten best nations win awards/);
+  assert.match(h, /<b>Your award is waiting\.<\/b>[\s\S]*data-act="ppa-shop">Choose my free pack</);
+  assert.match(h, /the ten best nations of the <b>Porphyry<\/b> ladder win awards\. First place: 250 goods, 100 iron, 100 timber and a free pack from the Shop\. Second: 100 goods, 90 iron, 90 timber and 5 days of The Chancery Club\./);
+  /* tiny icons beside a place, the words on hover: in the standing, and on the ladder's first ten */
+  assert.match(h, /<p class="prb-pos"><span class="ppa-aw" tabindex="0" role="img" aria-label="([^"]*)" data-tip="\1"><i>goods<\/i><i>iron<\/i><i>timber<\/i><\/span> 3rd of 14 in Porphyry/);
+  P.click('ladder'); P.m.view(); await tick(); h = P.m.view();
+  const rows = [...h.matchAll(/<li class="prb-r prl-r[\s\S]*?<\/li>/g)].map(x => x[0]), tip = r => (/class="ppa-aw"[^>]*data-tip="([^"]*)"/.exec(r) || [])[1], icons = r => (/class="ppa-aw"[^>]*>(.*?)<\/span><span class="prb-fl">/.exec(r) || [])[1].replace(/<svg.*?<\/svg>/g, '');
+  assert.equal(rows.length, 6); assert.ok(rows.every(r => /<span class="prb-n num">[^<]*<\/span><span class="ppa-aw"/.test(r)), 'beside the place');
+  assert.equal(tip(rows[0]), 'When Season I ends, 1st place in Porphyry: 250 goods, 100 iron, 100 timber and a free pack from the Shop.'); assert.match(icons(rows[0]), /timber<\/i><span class="r-ic ppa-i-pack"/);
+  assert.equal(tip(rows[1]), 'When Season I ends, 2nd place in Porphyry: 100 goods, 90 iron, 90 timber and 5 days of The Chancery Club.'); assert.match(icons(rows[1]), /ppa-i-club/);
+  assert.equal(tip(rows[3]), 'When Season I ends, 10th place in Porphyry: 10 iron and 10 timber.'); assert.equal(icons(rows[3]), '<i>iron</i><i>timber</i>');
+  for (const r of rows.slice(4)) { assert.equal(tip(r), undefined, 'from the eleventh place on nothing, only the room'); assert.match(r, /<span class="ppa-aw" aria-hidden="true"><\/span>/); }
+  assert.match(h, /for the first ten when Season I ends, on Sunday 28 February 2027/); assert.match(h, /class="ppa-c ppa-3 me"/); assert.match(h, /You are 3rd now: that wins 50 goods, 80 iron and 80 timber\./);
+  assert.match(h, /Your award for the preseason: 2nd place, 100 goods, 90 iron, 90 timber and 5 days of The Chancery Club\./);
+  P.PRP.pos = { ...P.PRP.pos, gp: [11, 14] }; h = P.m.view(); assert.match(h, /You are 11th now: the first ten win\./); assert.doesNotMatch(h, /ppa-c ppa-\d me/);
+  P.G.freePack = () => false; P.click('boards'); assert.doesNotMatch(P.m.view(), /Your award is waiting/);
 });
 
 test('the record page: all seasons, attacks and defences, the longest run, the best and worst cards, the nemesis, every card', async () => {

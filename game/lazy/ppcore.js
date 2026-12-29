@@ -384,6 +384,7 @@ function ppRecord(L) {
   const tr = {}, tq = {}, obj = x => x && typeof x === 'object' && !Array.isArray(x);
   if (obj(o.tr)) for (const k of Object.keys(o.tr)) if (PP_THEME[k] && Array.isArray(o.tr[k])) tr[k] = three(o.tr[k]);
   if (obj(o.tq)) for (const k of Object.keys(o.tq)) if (PP_THEME[k] && Array.isArray(o.tq[k])) tq[k] = [0, 1, 2, 3].map(i => n(o.tq[k][i]));
+  const aw = ppAwardsOf(o.aw);
   const ay = o.ay && typeof o.ay === 'object' && n(o.ay.n) > 0
     ? { n: n(o.ay.n), w: n(o.ay.w), l: n(o.ay.l), d: n(o.ay.d), s: Number.isFinite(+o.ay.s) ? Math.round(+o.ay.s) : 0, f: n(o.ay.f), t: n(o.ay.t) } : null;
   /* a season counts once a match of it was played; the preseason places nobody, so its highest Seals are its own */
@@ -394,7 +395,7 @@ function ppRecord(L) {
     tr, tq, lt: typeof o.lt === 'string' && PP_THEME[o.lt] ? o.lt : '',
     fx: n(o.fx) & PP_FEAT_ALL, rb: ppRegions(o.rb),
     rvd: n(o.rvd), rvm: Array.isArray(o.rvm) ? o.rvm.filter(x => typeof x === 'string' && /^[A-Za-z0-9]{1,40}$/.test(x)).slice(-PP_RV_KEEP) : [],
-    dw: n(o.dw), bsd: n(o.bsd), bd: n(o.bd), bdd: n(o.bdd), bu: n(o.bu),
+    dw: n(o.dw), bsd: n(o.bsd), bd: n(o.bd), bdd: n(o.bdd), bu: n(o.bu), ...(aw ? { aw } : {}),
     bux: o.bux && typeof o.bux === 'object' && n(o.bu) > 0 ? { u: typeof o.bux.u === 'string' ? o.bux.u.slice(0, 128) : '', n: String(o.bux.n || '').slice(0, 80), t: n(o.bux.t) } : null };
 }
 /* A record carried into season k (ss is the season it was last in). Each season turned places the nation again
@@ -962,6 +963,30 @@ function ppRankPlaces(ss, gt, eq) {
   if (!list.length || !(Number.isFinite(gt) && gt >= 0) || !(Number.isFinite(eq) && eq >= 0)) return list.map(() => null);
   const s0 = list[0], level = Math.max(eq, list.filter(v => v === s0).length);
   return list.map(v => v === s0 ? gt + 1 : gt + level + 1 + list.filter(x => x < s0 && x > v).length);
+}
+
+/* The awards of the Porphyry ladder (docs/par-pari.md › The Porphyry awards; the owner, 29 December 2026): when a season
+   ends, the preseason too, the TOP best nations of Porphyry win one by their place. GOODS for the first five, MORE iron and
+   as much timber for the first place and a tenth of it less for each place after it, a free pack from the Shop (PACK) and
+   days of The Chancery Club (CLUB: {place: days}). Equal Seals share a place and its award, as on the ladder. */
+const PP_AWARD = Object.freeze({ TOP: 10, GOODS: Object.freeze([250, 100, 50, 25, 10]), MORE: 100, PACK: 1, CLUB: Object.freeze({ 2: 5 }) });
+/* what a place wins: {goods, iron, timber, pack?: 1, club?: days}, or null for a place without an award */
+function ppAward(p) {
+  if (!Number.isInteger(p) || p < 1 || p > PP_AWARD.TOP) return null;
+  const more = Math.round(PP_AWARD.MORE * (PP_AWARD.TOP + 1 - p) / PP_AWARD.TOP);
+  return { goods: PP_AWARD.GOODS[p - 1] || 0, iron: more, timber: more, ...(p === PP_AWARD.PACK ? { pack: 1 } : {}), ...(PP_AWARD.CLUB[p] ? { club: PP_AWARD.CLUB[p] } : {}) };
+}
+/* who wins them: [{u, p: its place}], of a season's ladder (rows {u, s}, the most Seals first): the nations that ended
+   season k in Porphyry */
+function ppAwardPlaces(rows, k) {
+  const L = (Array.isArray(rows) ? rows : []).filter(r => r && r.u && ppGroup(r.s, k).g === PP_TOP), at = ppRankPlaces(L.map(r => r.s), 0, 0);
+  return L.map((r, i) => ({ u: r.u, p: at[i] })).filter(r => ppAward(r.p));
+}
+/* the awards a ladder record holds, {season: place}, or null */
+function ppAwardsOf(aw) {
+  const o = aw && typeof aw === 'object' && !Array.isArray(aw) ? aw : {}, out = {};
+  for (const k of Object.keys(o)) if (/^\d{1,3}$/.test(k) && ppAward(o[k])) out[k] = o[k];
+  return Object.keys(out).length ? out : null;
 }
 
 /* the Par Pari chat's line for a match: 'pp' and the start of the match's id, 20 characters as every chat line id */
@@ -1829,5 +1854,5 @@ function ppTutor(k, hand, sa, seed) {
   for (const st of PP_DECK) sb[st] = ppClamp(ppVal(sa, st) + ppStep(Math.round((rnd() * 24 - 12) * 10) / 10, st), st);
   return { sb, pb: ppAuto(hand, sb), hint: [], show: false };
 }
-return Object.freeze({PP, PP_GROUPS, PP_GROUP_NAME, PP_TOP, PP_VICTOR, ppDiv, ppGroupSeals, PP_FEAT, PP_FEAT_ALL, PP_MID_WON, PP_MID_GOLD, PP_HO_LAPIS, PP_HO_ALL, PP_STATS, PP_G, PP_MOST, PP_LEAST, PP_MID, PP_STAT_NAME, PP_FIGS, PP_DECK, PP_MAX, ppMax, PP_UNIT, ppFigs, ppNums, ppWeek, ppWeekStart, ppSeasonStart, ppSeasonEnd, ppSeason, ppDay, ppOpen, ppCard, ppOff, ppBull, ppKind, ppRng, ppShuffle, ppHand, ppVal, ppTake, ppGap, ppStrength, ppAuto, ppPicks, ppResolve, ppGroup, ppGroupOf, ppToNext, PP_RUNG_TOP, ppRung, ppRungName, PP_PLACE, ppPlace, ppGain, ppLoss, ppChallenge, ppLapisUp, ppRecord, ppRoll, ppToday, ppAfterNoon, ppTickets, ppMoreAt, ppMoreText, ppDrawTurn, ppPotOpen, ppPotAdd, ppCashIn, ppSwapsLeft, ppSettle, ppDayStat, ppStatGroups, ppStatAdd, ppCardTally, ppFoeTally, ppWhy, ppNearest, ppCardRates, ppBestWorst, ppNemesis, ppStrengths, ppCupTable, PP_THEMES, PP_THEME, PP_STD, PP_STD_ALL, PP_MIDS, ppThemeCard, ppThemeIn, PP_HOME, ppHome, ppSaturnalia, ppIdes, ppCupTheme, ppDayTheme, ppMidWay, ppOffer, ppThemeCards, ppMastery, ppThemeBits, ppThemeNew, ppThemeKeep, ppThemeRates, ppBestWorstTheme, ppRegionOk, ppRegions, ppFeats, ppMidBits, PP_HO_TOP, PP_HONOURS, ppHonours, ppHonoursClean, ppHonoursNew, ppHonoursKeep, ppThemeTk, ppStats, ppAverage, ppMeetWhy, ppCanMeet, PP_MEET_WHY, ppRevengeWhy, PP_REVENGE_WHY, ppFriends, ppFriendsOut, ppFriendsPut, ppRankPlaces, ppLineId, PP_GATE, PP_BRASS, PP_LV_G, PP_VASE, PP_OLIVE, PP_CD_ALL, PP_WON_BY, ppWonBy, ppHas, PP_STUDIO_AT, PP_STUDIO_KINDS, PP_STUDIO, PP_TONES, PP_SEAL_TONES, PP_CD0, PP_PACK_BACKS, ppPackBack, PP_WINS, ppWinScene, ppCdClean, ppCd, ppCdCheck, ppUnlocksAt, ppUnlocked, ppStudioLv, PP_CRATE_SEASON, PP_CRATES, PP_CRATE_ALL, PP_CRATE_IDS, ppCrateBits, ppCrateIds, ppCrateNew, ppCrateKeep, PP_RUNGS, PP_RUNG_IDS, ppRungs, ppRungIds, ppFirstGate, ppOliveCrown, ppRungNew, ppRungKeep, PP_CLUB_RUNGS, PP_CLUB_IDS, ppClubIds, ppClubOld, ppClubRise, ppClubGold, ppInitials, ppBackSvg, ppPackBackSvg, ppSealSvg, PP_TUTOR, ppTutor});
+return Object.freeze({PP, PP_GROUPS, PP_GROUP_NAME, PP_TOP, PP_VICTOR, ppDiv, ppGroupSeals, PP_FEAT, PP_FEAT_ALL, PP_MID_WON, PP_MID_GOLD, PP_HO_LAPIS, PP_HO_ALL, PP_STATS, PP_G, PP_MOST, PP_LEAST, PP_MID, PP_STAT_NAME, PP_FIGS, PP_DECK, PP_MAX, ppMax, PP_UNIT, ppFigs, ppNums, ppWeek, ppWeekStart, ppSeasonStart, ppSeasonEnd, ppSeason, ppDay, ppOpen, ppCard, ppOff, ppBull, ppKind, ppRng, ppShuffle, ppHand, ppVal, ppTake, ppGap, ppStrength, ppAuto, ppPicks, ppResolve, ppGroup, ppGroupOf, ppToNext, PP_RUNG_TOP, ppRung, ppRungName, PP_PLACE, ppPlace, ppGain, ppLoss, ppChallenge, ppLapisUp, ppRecord, ppRoll, ppToday, ppAfterNoon, ppTickets, ppMoreAt, ppMoreText, ppDrawTurn, ppPotOpen, ppPotAdd, ppCashIn, ppSwapsLeft, ppSettle, ppDayStat, ppStatGroups, ppStatAdd, ppCardTally, ppFoeTally, ppWhy, ppNearest, ppCardRates, ppBestWorst, ppNemesis, ppStrengths, ppCupTable, PP_THEMES, PP_THEME, PP_STD, PP_STD_ALL, PP_MIDS, ppThemeCard, ppThemeIn, PP_HOME, ppHome, ppSaturnalia, ppIdes, ppCupTheme, ppDayTheme, ppMidWay, ppOffer, ppThemeCards, ppMastery, ppThemeBits, ppThemeNew, ppThemeKeep, ppThemeRates, ppBestWorstTheme, ppRegionOk, ppRegions, ppFeats, ppMidBits, PP_HO_TOP, PP_HONOURS, ppHonours, ppHonoursClean, ppHonoursNew, ppHonoursKeep, ppThemeTk, ppStats, ppAverage, ppMeetWhy, ppCanMeet, PP_MEET_WHY, ppRevengeWhy, PP_REVENGE_WHY, ppFriends, ppFriendsOut, ppFriendsPut, ppRankPlaces, PP_AWARD, ppAward, ppAwardPlaces, ppAwardsOf, ppLineId, PP_GATE, PP_BRASS, PP_LV_G, PP_VASE, PP_OLIVE, PP_CD_ALL, PP_WON_BY, ppWonBy, ppHas, PP_STUDIO_AT, PP_STUDIO_KINDS, PP_STUDIO, PP_TONES, PP_SEAL_TONES, PP_CD0, PP_PACK_BACKS, ppPackBack, PP_WINS, ppWinScene, ppCdClean, ppCd, ppCdCheck, ppUnlocksAt, ppUnlocked, ppStudioLv, PP_CRATE_SEASON, PP_CRATES, PP_CRATE_ALL, PP_CRATE_IDS, ppCrateBits, ppCrateIds, ppCrateNew, ppCrateKeep, PP_RUNGS, PP_RUNG_IDS, ppRungs, ppRungIds, ppFirstGate, ppOliveCrown, ppRungNew, ppRungKeep, PP_CLUB_RUNGS, PP_CLUB_IDS, ppClubIds, ppClubOld, ppClubRise, ppClubGold, ppInitials, ppBackSvg, ppPackBackSvg, ppSealSvg, PP_TUTOR, ppTutor});
 };

@@ -1,7 +1,7 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { Timestamp, FieldValue, FieldPath, AggregateField } from 'firebase-admin/firestore';
 import { eligibility, refuse, nationJSON, regionClosed } from './eligibility.js';
-import { PP, PP_PLACE, PP_GROUPS, ppWeek, ppWeekStart, ppSeason, ppSeasonStart, ppSeasonEnd, ppRoll, ppCd, ppCdClean, ppCdCheck, PP_GROUP_NAME, ppAuto, ppPicks, ppResolve, ppGroup, ppGroupOf, ppToNext, ppRecord, ppToday, ppTickets, ppMoreText, ppSettle, ppCashIn, ppHonours, ppCanMeet, ppMeetWhy, PP_MEET_WHY, ppRevengeWhy, PP_REVENGE_WHY, ppFriends, ppFriendsOut, ppFriendsPut, PP_STD, ppRankPlaces, ppChallenge, ppLineId, ppStudioLv, PP_VICTOR, PP_LV_G, ppWonBy, ppFirstGate, ppOliveCrown, ppRungs, ppLapisUp, ppStatGroups, ppClubRise, ppClubIds, ppClubOld, ppClubGold, PP_TOP, ppDay, ppCupTable, ppShuffle, ppDrawTurn, ppSwapsLeft,
+import { PP, PP_PLACE, PP_GROUPS, ppWeek, ppWeekStart, ppSeason, ppSeasonStart, ppSeasonEnd, ppRoll, ppCd, ppCdClean, ppCdCheck, PP_GROUP_NAME, ppAuto, ppPicks, ppResolve, ppGroup, ppGroupOf, ppToNext, ppRecord, ppToday, ppTickets, ppMoreText, ppSettle, ppCashIn, ppHonours, ppCanMeet, ppMeetWhy, PP_MEET_WHY, ppRevengeWhy, PP_REVENGE_WHY, ppFriends, ppFriendsOut, ppFriendsPut, PP_STD, ppRankPlaces, ppAward, ppAwardPlaces, ppChallenge, ppLineId, ppStudioLv, PP_VICTOR, PP_LV_G, ppWonBy, ppFirstGate, ppOliveCrown, ppRungs, ppLapisUp, ppStatGroups, ppClubRise, ppClubIds, ppClubOld, ppClubGold, PP_TOP, ppDay, ppCupTable, ppShuffle, ppDrawTurn, ppSwapsLeft,
   PP_THEME, PP_THEMES, ppCard, ppVal, ppStats, ppNums, PP_FIGS, ppOffer, ppDayTheme, ppCupTheme, ppThemeCards, ppThemeTk, ppThemeIn, ppDayStat, ppStatAdd, ppGroupSeals, ppOff, ppAverage } from './parpari-core.js';
 import { RC_KEEP, rcFlagOf, rcFlagKey, rcFlagPut, rcFlagSeen } from './regionchat.js';
 import { ppNpcStats } from './parpari-npcs.js';
@@ -32,8 +32,8 @@ import DATA from './civic-data.json' with { type: 'json' };
                       group's top), r-{region}, c-{group} (the best of the group on each card of the theme of the
                       day), themes (each theme's most wins this week), avg (the most average nations: av), cup (the Regional Cup's week), meta (when each
                       was built, the Cup and the Hall written)
-     ppHall/{id}      signed-in players read: s{k}, the champions of season k (0 the preseason), and cups, the Cup's
-                      weekly winners
+     ppHall/{id}      signed-in players read: s{k}, the champions of season k (0 the preseason; a row's aw: the place
+                      it won an award of the Porphyry ladder with), and cups, the Cup's weekly winners
      ppCup/{w}-{n}    server only: the Regional Cup's counts for week w, in eight shards (a match against a nation of
                       another region adds to both regions' p, and to the winner's w; PP.CUP_X times in the week's
                       Cup theme)
@@ -92,6 +92,8 @@ function mineOf(L, now) {
     rv: R.rvd === ppDay(now) ? 0 : 1,
     /* the Pot (docs/par-pari.md › The Pot): the Seals in it, the wins that filled it; and the attacks lost in a row */
     pt: R.pt, pn: R.pn, lr: R.lr, bs: R.bs, xa: R.xa, xd: R.xd, cs: R.cs, nb: R.nb, ...(R.ay ? { ay: R.ay } : {}),
+    /* the awards of the Porphyry ladder it has won, {season: place} (docs/par-pari.md › The Porphyry awards) */
+    ...(R.aw ? { aw: R.aw } : {}),
     /* the records (docs/par-pari.md › Records): the day its longest run was reached, its best day, its biggest upset */
     bsd: R.bsd, bd: R.bd, bdd: R.bdd, bu: R.bu, ...(R.bux ? { bux: { n: R.bux.n, t: R.bux.t } } : {}),
     /* the themes: each one's results (tr), this week's (tq) and the last attack's (lt) */
@@ -829,7 +831,15 @@ export async function ppBoardTick(db, { now: now0 = 0, regions = null } = {}) {
       const seen = new Set();
       return [...a, ...b2].sort((x, y) => y.s - x.s).filter(r => !seen.has(r.u) && seen.add(r.u));
     };
-    const top = (await best({ ss: col.where('ss', '==', kk), ls: col.where('ls.k', '==', kk) })).slice(0, PP.HALL);
+    const all = await best({ ss: col.where('ss', '==', kk), ls: col.where('ls.k', '==', kk) });
+    /* the awards of the Porphyry ladder (ppAward): the place goes on each winner's own record (aw), from which its game
+       adds the goods, the iron and the timber; the Shop's part, the free pack and the Club days, is given below */
+    const won = ppAwardPlaces(all, kk), at = new Map(won.map(r => [r.u, r.p]));
+    for (const r of won) b.update(db.doc('ppLadder/' + r.u), new FieldPath('aw', String(kk)), r.p);
+    const shopFor = won.filter(r => { const a = ppAward(r.p); return a.pack || a.club; });
+    if (shopFor.length) meta.aq = { k: kk, l: shopFor };
+    out.awards = won.length;
+    const top = all.slice(0, PP.HALL).map(r => at.has(r.u) ? { ...r, aw: at.get(r.u) } : r);
     const champ = {};
     for (const rg of regs) { const r = (await best({ ss: col.where('ss', '==', kk).where('rg', '==', rg), ls: col.where('ls.k', '==', kk).where('rg', '==', rg) }))[0]; if (r) champ[rg] = r; }
     const us = [...new Set([...top.map(r => r.u), ...Object.values(champ).map(r => r.u)])];
@@ -842,7 +852,22 @@ export async function ppBoardTick(db, { now: now0 = 0, regions = null } = {}) {
   }
   b.set(metaRef, { ...meta, t: now }, { merge: true });
   await b.commit();
+  const due = meta.aq || M.aq;
+  if (due && Array.isArray(due.l) && due.l.length) out.shop = await ppAwardShop(metaRef, due, now);
   return out;
+}
+/* the Shop's part of a season's awards (ppBoard/meta.aq {k: the season, l: [{u, p}] still to give}): the first place's free
+   pack and the second's Club days, each kept under the season's key, so giving one twice gives nothing more. One that fails
+   (the Shop's settling, say) stops no other, and is tried again at the next run. */
+async function ppAwardShop(metaRef, due, now) {
+  const { grantPrizeDays, grantPrizePack } = await import('./shop.js'), left = [];
+  for (const r of due.l) {
+    const a = ppAward(r.p) || {}, key = 'pp-' + due.k;
+    try { if (a.pack) await grantPrizePack(r.u, key, now); if (a.club) await grantPrizeDays(r.u, key, now, a.club); }
+    catch (err) { left.push(r); console.error('par pari: award', due.k, r.u, err && err.message); }
+  }
+  await metaRef.set({ aq: left.length ? { k: due.k, l: left } : FieldValue.delete() }, { merge: true });
+  return due.l.length - left.length;
 }
 /* a Middle card's board: the group's nations nearest the middle, from both sides of it, each side read by its own index;
    nearest first, a level pair as the ladder has them */

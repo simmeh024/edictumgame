@@ -10,7 +10,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { PP, ppLineId, ppDay, ppGain, ppLoss, ppSettle, PP_CRATES, ppWeek, ppWeekStart, ppSeason, PP_STD, ppDayTheme, ppCupTheme, ppOffer, ppThemeCards, ppThemeIn, ppThemeBits, PP_MEET_WHY, PP_DECK, ppNums, ppVal, PP_FIGS, PP_FEAT, PP_MID_WON, ppHonours, PP_RUNGS, PP_CLUB_RUNGS } from '../functions/parpari-core.js';
+import { PP, PP_TOP, ppLineId, ppDay, ppGain, ppLoss, ppSettle, PP_CRATES, ppWeek, ppWeekStart, ppSeason, PP_STD, ppDayTheme, ppCupTheme, ppOffer, ppThemeCards, ppThemeIn, ppThemeBits, PP_MEET_WHY, PP_DECK, ppNums, ppVal, PP_FIGS, PP_FEAT, PP_MID_WON, ppHonours, PP_RUNGS, PP_CLUB_RUNGS } from '../functions/parpari-core.js';
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
@@ -631,6 +631,47 @@ test('the boards, the Regional Cup and its winner, the Hall of Champions: built 
   const left = await lines('pp', 'champ');
   assert.ok(left.length >= 1 && left.every(x => !/Brine/.test(x.x) && x.u !== B.uid), JSON.stringify(left.map(x => x.x)));
   assert.ok(left.some(x => x.x.includes(`A former nation (Frostmarch, ${hall.rg.frostmarch.s})`)), 'its place among the regions’ best stays, without its name');
+});
+
+test('the awards of the Porphyry ladder: at the season’s end each of the ten best has its place on its record, the first a free pack to choose, the second five days of the Club, once; a nation below Porphyry nothing; what the Shop could not give is tried again', async () => {
+  await wipe(); await clearChats('meridian', 'pp');
+  const { ppBoardTick, ppForget } = await import('../functions/parpari.js');
+  const s1 = PP.S1 + H, regions = ['meridian'], P = 2100; await clockTo(s1);
+  const [A, B, C, D] = await Promise.all(['Prima', 'Secunda', 'Tertia', 'Infra'].map(n => player(n)));
+  const base = { ss: 0, at: PP.S1 - DAY, rg: 'meridian', w: 9, l: 2, d: 0, k: 0.5, g: PP_TOP };
+  /* Prima has played in Season I already: its preseason is carried on (ls) */
+  await setLadder(A, { ...base, nm: 'Prima', ss: 1, s: 940, g: 3, ls: { k: 0, g: PP_TOP, s: P + 900, w: 20, l: 3, d: 0 } });
+  await setLadder(B, { ...base, nm: 'Secunda', s: P + 800 }); await setLadder(C, { ...base, nm: 'Tertia', s: P + 700 });
+  await setLadder(D, { ...base, nm: 'Infra', s: P - 1, g: PP_TOP - 1 });
+  /* nine more in Porphyry: the eleventh and twelfth win nothing. Two are level */
+  const fill = Array.from({ length: 9 }, (_, i) => 'por-' + i), S = i => i === 1 ? P + 500 : P + 500 - i * 10;
+  await Promise.all(fill.map((u, i) => db.doc('ppLadder/' + u).set({ ...base, nm: 'Filler ' + i, s: S(i) })));
+  let out = await ppBoardTick(db, { now: s1, regions });
+  assert.equal(out.hall, 0); assert.equal(out.awards, 10); assert.equal(out.shop, 2, 'the pack and the Club days');
+  const aw = async u => (await db.doc('ppLadder/' + u).get()).get('aw');
+  assert.deepEqual(await Promise.all([A.uid, B.uid, C.uid, ...fill].map(aw)), [{ 0: 1 }, { 0: 2 }, { 0: 3 }, { 0: 4 }, { 0: 4 }, { 0: 6 }, { 0: 7 }, { 0: 8 }, { 0: 9 }, { 0: 10 }, undefined, undefined], 'level Seals share a place');
+  assert.equal(await aw(D.uid), undefined, 'not in Porphyry');
+  assert.deepEqual((await db.doc('ppHall/s0').get()).data().top.map(r => r.aw), [1, 2, 3, 4, 4, 6, 7, 8, 9, 10]);
+  /* the Shop's part */
+  const prize = async p => (await db.doc('shopPrize/' + p.uid).get()).data(), shop = async p => (await db.doc('shop/' + p.uid).get()).data();
+  assert.deepEqual(await prize(A), { pk: { 'pp-0': { at: s1 } } }); assert.equal((await shop(A)).pw, 1);
+  assert.deepEqual(await prize(B), { d5: { 'pp-0': s1 } }); assert.equal((await shop(B)).vip.until, s1 + 5 * DAY); assert.equal((await shop(B)).pw, undefined);
+  assert.equal(await prize(C), undefined);
+  assert.equal((await db.doc('ppBoard/meta').get()).get('aq'), undefined, 'nothing left to give');
+  /* the player's own page, and a match that writes the record whole */
+  assert.deepEqual((await civic(A, { op: 'ppState' })).me.aw, { 0: 1 });
+  await civic(A, { op: 'ppPlay', p: [0, 1] }); assert.deepEqual(await aw(A.uid), { 0: 1 }, 'a match keeps it');
+  /* once only */
+  out = await ppBoardTick(db, { now: s1 + 6 * 60000, regions });
+  assert.equal(out.awards, undefined); assert.equal(out.shop, undefined); assert.deepEqual(await prize(A), { pk: { 'pp-0': { at: s1 } } });
+  /* one the Shop could not give waits, and the next run gives it; one given already is not given again */
+  await db.doc('ppBoard/meta').set({ aq: { k: 0, l: [{ u: C.uid, p: 2 }, { u: B.uid, p: 2 }] } }, { merge: true });
+  out = await ppBoardTick(db, { now: s1 + 12 * 60000, regions });
+  assert.equal(out.shop, 2); assert.deepEqual(await prize(C), { d5: { 'pp-0': s1 + 12 * 60000 } }); assert.deepEqual(await prize(B), { d5: { 'pp-0': s1 } });
+  assert.equal((await db.doc('ppBoard/meta').get()).get('aq'), undefined);
+  /* a closed account leaves the Hall; its place stays there without its name */
+  await ppForget(db, B.uid);
+  const top = (await db.doc('ppHall/s0').get()).data().top; assert.equal(top[1].nm, 'A former nation'); assert.equal(top[1].u, '');
 });
 
 test('ladders: the ranking opened at my place, paged both ways with shared places, another ladder to look at; challenges pay a bonus above, less below, nothing far below, and are refused where the matching would not meet', async () => {

@@ -638,6 +638,44 @@ When a season ends (the preseason too, at Season I), the next run keeps its cham
 season and those carried on (`ls`). It tells the champion in the Par Pari chat, and
 under it each region's best, five to a line (`ppBestLines`, `PP_BESTS`). Once only (`ppBoard/meta.hd`).
 
+### The Porphyry awards
+
+The owner's choice of 29 December 2026. When a season ends, the preseason too (so first on 28 January 2027, then every
+month), the ten best nations of the Porphyry ladder win an award by their place (`PP_AWARD`, `ppAward(place)`):
+
+| Place | Goods | Iron | Timber | Also |
+|---|---|---|---|---|
+| 1 | 250 | 100 | 100 | a free pack from the Shop |
+| 2 | 100 | 90 | 90 | 5 days of The Chancery Club |
+| 3 | 50 | 80 | 80 | |
+| 4 | 25 | 70 | 70 | |
+| 5 | 10 | 60 | 60 | |
+| 6 to 10 | | 50, 40, 30, 20, 10 | the same | |
+
+- **Who** (`ppAwardPlaces`): the nations whose Seals at the season's end are in Porphyry (2,100 in the preseason, 3,150 from
+  Season I), of the same list the Hall's champions come from. Fewer than ten there, fewer awards. Equal Seals share a place
+  and its award, as on the ladder (1, 1, 3), so two level at the top win a free pack each and nobody the Club days.
+- **When**: the run of `ppBoardTick` that writes the Hall, in the same batch and once only. The place goes on the winner's
+  own ladder record, `aw: {season: place}` (`ppAwardsOf` cleans it; `ppRecord` carries it, as `ppPlay` writes the record
+  whole), and on its row in the Hall (`aw`), where the board says what it won.
+- **Goods, iron and timber** are added by the winner's own game (`game/parts/js/2026-12-31-porphyry-awards.js`, `ppaHear`),
+  when it hears `aw` from the ladder record (the bell's read, every ten minutes) or from the page. What it hears before the
+  nation's own save is read, or while a tab takes no change, is kept and added as soon as it can be. Once a season: `n.ppaw`
+  `['season/place', …]`. Also above the storage limit (`xsMark`, `xsMax`), so a full store loses nothing. Told in the bell
+  and a pop-up, unless Par Pari's notices are muted or off. A nation founded after the season ended gets nothing: the nation
+  before it on that account won.
+- **The Shop's part** is given by the server right after (`ppAwardShop`): the free pack as `shopPrize/{uid}.pk['pp-<season>']`,
+  the Club days as `.d5['pp-<season>']`. What fails waits in `ppBoard/meta.aq` and is tried again at every run. Both are kept by
+  the season's key, so nothing is given twice. The winner chooses the pack in the Shop: docs/shop.md, "A free pack won".
+- **On the page** (the owner's wish: "next to the players rank with tiny icons and a hover with more info"): on the Porphyry
+  ladder each of the first ten places has its award beside it as tiny icons (`awStrip`: goods, iron, timber, a gift for the
+  free pack, a seal for the Club days), and the game's hover box says the amounts and when (`data-tip`; a tap or the
+  keyboard's focus opens it too). The same icons stand beside the winners in the Hall and beside the player's own place in the
+  standing. A line over the ladder opens the whole list, for a ladder with fewer than ten nations. Also a line in How it works
+  and in How to play.
+
+A removed or closed nation has no ladder record any more (`ppForget`), so it wins nothing.
+
 ## The Regional Cup
 
 Every week the regions play for a Cup. Each ranked match between nations of two different regions counts for both
@@ -1191,7 +1229,7 @@ drawn again at every press, save and turn of a card. What keeps that light:
 
 | Path | Who reads | What |
 | --- | --- | --- |
-| `ppLadder/{uid}` | signed-in players | `{u, nm, rg, s, g, w, l, d, st, sh, pt, pn, lr, hi, ss, ls, top, c1?, rr?, cd?, at, k, al, gu?, fk?, dd, dn, df, dw, sn, fx, rb, rvd, rvm, rc?}` |
+| `ppLadder/{uid}` | signed-in players | `{u, nm, rg, s, g, w, l, d, st, sh, pt, pn, lr, hi, ss, ls, top, c1?, rr?, aw?, cd?, at, k, al, gu?, fk?, dd, dn, df, dw, sn, fx, rb, rvd, rvm, rc?}` |
 | `ppHand/{uid}` | server | the defence in each theme `{f: {theme: [i, j]}, fz: {theme: version}, t}`; `dr`, the draw of the next match `{d: UTC day, n: matches played that day, p: [{u, npc?}] × 5, i: [places turned over], t}`; `fm`, the friendly matches of the day `{d: UTC day, u: [the nation of each], y: [those of the day before]}` |
 | `ppMatch/{id}` | signed-in players | `{w, t, th, pl: [a, b], A: side, B: side, c: [card], sa, sb, win, npc?, ch?, cb?, cx?, rv?, fr?, sc?}` (a challenge: its bonus, or the share of a win it paid; `rv` a revenge; `fr` a friendly match; `sc`: counted for the staff portal as it was played) |
 | `rchat/pp/chat/{id}` | every saved nation | chat lines; results are `{a 'parpari', nm 'Par Pari', sys 'pp', m, ...}`, shout-outs `{a 'parpari', sys 'pps', k, ...}` (› Shout-outs) |
