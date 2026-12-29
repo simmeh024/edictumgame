@@ -631,9 +631,9 @@ const AL={docs:new Map(),rev:0,reg:'',unsub:null,ready:false,err:'',busy:'',msg:
 /* treaties between two nations: the server's rules (functions/treaty-rules.js; test/treaties.test.mjs checks that they
    match), and the region's treaties as the server keeps them (treaties/, functions/treaties.js), kept up to date by
    tyConnect ("treaties between nations", near the end). rev counts snapshots, so politics() and the economy look again */
-const TY_RULES={kinds:['nap','trade','research','drill'],max:{nap:8,trade:3,research:3,drill:3},notice:3*86400000,record:30*86400000,reoffer:7*86400000,
-  npcMin:{nap:35,trade:50,research:60,drill:55},breakGw:{other:15,all:5},fx:{flow:0.1,research:0.01,researchMax:3,
-  drill:{base:0.02,more:0.04,host:0.01,max:3,up:{food:1,iron:0.5},ready:0.05,edge:0.1}}};
+const TY_RULES={kinds:['nap','trade','research','drill','skies'],max:{nap:8,trade:3,research:3,drill:3,skies:4},notice:3*86400000,record:30*86400000,reoffer:7*86400000,
+  npcMin:{nap:35,trade:50,research:60,drill:55,skies:40},breakGw:{other:15,all:5},fx:{flow:0.1,research:0.01,researchMax:3,
+  drill:{base:0.02,more:0.04,host:0.01,max:3,up:{food:1,iron:0.5},ready:0.05,edge:0.1},skies:0.5}};
 const TY={docs:new Map(),rev:0,reg:'',unsub:null,ready:false,err:'',busy:'',msg:'',to:'',k:'nap',brk:''};
 /* joint ventures between two neighbours: the server's rules (functions/venture-rules.js; test/ventures.test.mjs checks that
    they match), and the region's ventures as the server keeps them (ventures/, functions/ventures.js), kept up to date by
@@ -661,7 +661,13 @@ const AIR_RULES={gates:[0,1,2,3],max:12,range:[0,40,90],step:[0,5,10],eng:25,fee
   /* an order by air (29 December 2026): order at most of each side a day, where land and sea carry land; 1 oil a day for every
      unit units it carries. tour: Tourism while a passenger route flies, for the one who flies it (top from a terminal for
      passengers) and for the one it flies to, max together */
-  land:100,order:1000,unit:25,tour:{out:2,top:3,in:1,max:15}};
+  land:100,order:1000,unit:25,tour:{out:2,top:3,in:1,max:15},
+  /* part 4 (30 December 2026, 2026-12-30-air-skies.js). week: a passenger route to the destination of the week earns x times
+     the goods, and tour more Tourism for the one who flies it. shut: closed airspace, max nations at most, for min ms at
+     least, at gw goodwill. toll: the landing fees a nation may ask, in percent of what a passenger route earns; at fee f
+     (0 to 1) crowd × f² of the passengers stay away, and wait ms go by between two changes. low: an oil warning when the
+     stock lasts so many days. head: the visitors a day the ranking counts for every good they spend. What an open skies treaty does to the price of a route is TY_RULES.fx.skies */
+  week:{x:2,tour:1},shut:{max:5,min:86400000,gw:5},toll:{p:[0,10,20,30,40],crowd:2,wait:86400000},low:3,head:100};
 /* what the region's Airports and their routes came to, kept for the minute (airPorts); wx: the past day's weather over the
    Airports, kept for half an hour (airWxDay) */
 const AIR={memo:new WeakMap(),wx:{k:'',L:[],at:new Map()}};

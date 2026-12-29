@@ -9,7 +9,7 @@ const DEL_NEED = 5;
 import { RS_N, RS_LIC, rsLicFee, rsKnows, rsOpenLab } from './research-rules.js';
 
 /* Treaties between two nations, written only here (civic ops tr*): a non-aggression pact, a trade agreement, a
-   research pact or joint military training (functions/treaty-rules.js holds the data's shape and the rules). A player offers one; the other
+   research pact, joint military training or open skies (functions/treaty-rules.js holds the data's shape and the rules). A player offers one; the other
    player accepts or declines it, and a computer nation answers at once by its affinity. Either side may end one with
    notice, or break it at once: a broken treaty stays on the breaker's record for a month, and no computer nation signs
    with a recent breaker. The referee (functions/index.js) refuses a battle between the two sides of a live
@@ -18,11 +18,12 @@ import { RS_N, RS_LIC, rsLicFee, rsKnows, rsOpenLab } from './research-rules.js'
    Forbidden Reach scenario (functions/fr-scenario.js), and the player answers it as a player's offer. */
 const isId = v => typeof v === 'string' && /^[\w-]{1,128}$/.test(v);
 const isUid = v => isId(v) && !v.startsWith('npc-');
-const isTid = v => typeof v === 'string' && /^(nap|trade|research|drill)_[\w-]{1,128}_[\w-]{1,128}$/.test(v);
+const isTid = v => typeof v === 'string' && /^(nap|trade|research|drill|skies)_[\w-]{1,128}_[\w-]{1,128}$/.test(v);
 const regOf = e => e.n.reg || e.saved.get('reg') || '';
 const founded = n => Number.isFinite(Number(n && n.founded)) && Number(n.founded) > 0 ? Number(n.founded) : 0;
-export const TR_NAME = { nap: 'non-aggression pact', trade: 'trade agreement', research: 'research pact', drill: 'joint military training pact' };
-const PLURAL = { nap: 'non-aggression pacts', trade: 'trade agreements', research: 'research pacts', drill: 'joint military training pacts' };
+export const TR_NAME = { nap: 'non-aggression pact', trade: 'trade agreement', research: 'research pact', drill: 'joint military training pact', skies: 'open skies treaty' };
+const AN = k => (k === 'skies' ? 'an ' : 'a ') + TR_NAME[k];
+const PLURAL = { nap: 'non-aggression pacts', trade: 'trade agreements', research: 'research pacts', drill: 'joint military training pacts', skies: 'open skies treaties' };
 
 /* every treaty a nation is party to, read in the transaction */
 async function partyTo(tx, db, id) {
@@ -60,7 +61,7 @@ async function trOffer(db, who, d) {
     const O = npc ? null : nationJSON(other), recs = { [who.uid]: e.n, ...(O ? { [id]: O } : {}) };
     let T = cur.exists ? cur.data() : null;
     if (T && (done(T, now) || trVoid(T, recs))) T = null;
-    if (T && trLive(T, now)) refuse('tr_exists', `A ${TR_NAME[k]} with that nation is already in force.`);
+    if (T && trLive(T, now)) refuse('tr_exists', `A${AN(k).slice(1)} with that nation is already in force.`);
     if (T && T.st === 'offered' && T.a === who.uid) refuse('tr_offered', 'You have already offered it. It waits for their answer.');
     if (T && T.st === 'broken' && now - (Number(T.bt) || 0) < TR_REOFFER) refuse('tr_wait', `That ${TR_NAME[k]} was broken less than ${TR_REOFFER / 86400000} days ago. It can be signed again from ${new Date((Number(T.bt) || 0) + TR_REOFFER).toISOString().slice(0, 10)}.`);
     const f = { ...(founded(e.n) ? { [who.uid]: founded(e.n) } : {}), ...(O && founded(O) ? { [id]: founded(O) } : {}) };
@@ -78,7 +79,7 @@ async function trOffer(db, who, d) {
          (functions/ca-undeclared.js), where there are any */
       const pub = caOn(reg, 'ca1', await caParts(db)) ? await tx.get(publicRef(db, who.uid)) : null, bl = pub ? Number(pub.get('bl')) || 0 : 0, ag = pub ? Number(pub.get('ag')) || 0 : 0;
       const af = npcAffinity(id, e.n), rep = repOf(e.n, mine.map(x => x.T), who.uid, now, bl, ag), need = TR_NPC_MIN[k] + (REP_NEED[rep] || 0) - (del ? DEL_NEED : 0);
-      if (af < need) refuse('tr_npc', `${npc.name} declined: its affinity with you is ${af}, and a ${TR_NAME[k]} needs ${need}${REP_NEED[rep] ? ` of a nation known as ${REP_NAME[rep]}` : ''}${del ? `, ${DEL_NEED} less for the Delegate of the Assembly` : ''}.`);
+      if (af < need) refuse('tr_npc', `${npc.name} declined: its affinity with you is ${af}, and ${AN(k)} needs ${need}${REP_NEED[rep] ? ` of a nation known as ${REP_NAME[rep]}` : ''}${del ? `, ${DEL_NEED} less for the Delegate of the Assembly` : ''}.`);
       full(mine, who.uid, k, now, tid);
       tx.set(ref, { ...base, a: who.uid, b: id, st: 'active', t: now, at: now, npc: true });
       out = { ok: true, tid, signed: true };

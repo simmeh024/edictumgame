@@ -19,6 +19,7 @@ import { morning } from './stats-morning.js';
 import { rowFirst, firstDay } from './stats-first.js';
 import { rowStock, stocks } from './stats-stock.js';
 import { rowUse, useSummary } from './stats-use.js';
+import { rowAir, airSummary, airNight } from './stats-air.js';
 import { visitDays, VISIT_DAYS, VISIT_PARTS } from './visits-core.js';
 
 export const DAY = 86400000;
@@ -93,7 +94,7 @@ export function nationRow(id, shared, priv, now) {
   row.rd = rdIn + Math.max(0, row.dec - allIn); row.back = back; row.lpv = typeof r.lpv === 'string' ? r.lpv.slice(0, 32) : ''; row.ax = axTags(r);
   row.eng = engagement(row);
   Object.assign(row, rowMore(r, now), rowActs(r, now), rowResearch(r, now), rowSack(r, now), rowQueue(r, now), rowBirths(r),
-    rowFirst(r, now), rowStock(r, now), rowUse(r));
+    rowFirst(r, now), rowStock(r, now), rowUse(r), rowAir(r, now));
   /* every day its record proves it was played, for the nights the nightly record missed (functions/stats-gap.js) */
   row.pd = playedDays([row.t, row.founded, ...arr(r.hist).map(h => num(h?.t)), ...arr(r.answered).map(a => num(a?.t)), ...row.acts.map(a => a[0])], now);
   return row;
@@ -356,6 +357,8 @@ export function summarize(g, reg = '', now = g.at) {
     nights: nightsOf(g.days, now), ...(reg ? {} : { mor: morning(g.days), visits: (g.visits || []).map(v => ({ d: v.d, c: v.c || {}, m: v.m || {} })) }),
     /* the first day against a week later, the storehouses, and the newer parts of the game */
     first: firstDay(R, now), stk: stocks(R, now), use: useSummary(active30, g.use, now),
+    /* Airports, their routes and what these burn and bring (functions/stats-air.js) */
+    air: airSummary(R, now),
     /* the echo of war: every births ledger added up, game year by game year (functions/stats-births.js) */
     bt: birthsSummary(R, now),
   };
@@ -378,7 +381,7 @@ export function snapshot(g, now = g.at) {
   /* the day that ended, whatever the hour: GitHub may start the job half a day late, and a run after noon used to file
      the day still under way, whose night was then left out (until 27 December 2026) */
   const regs = {}, since = d => now - d * DAY, d = dayKey(now - DAY), A = actDay(g.rows, Date.parse(d));
-  const use = rows => { const a = rows.filter(x => x.t > since(30)); return { act30: a.length, feat: tally(a, x => x.f), stk: stocks(rows, now) }; };
+  const use = rows => { const a = rows.filter(x => x.t > since(30)); return { act30: a.length, feat: tally(a, x => x.f), stk: stocks(rows, now), air: airNight(rows, now) }; };
   for (const r of new Set(g.rows.map(x => x.reg))) if (r) { const rows = g.rows.filter(x => x.reg === r); const { stk, ...u } = use(rows); regs[r] = { ...headline(rows, now), ...u, ...(stk.all ? { stk: { all: stk.all } } : {}), act: A.regs[r] || {} }; }
   /* act: the day's actions by kind (functions/stats-acts.js), counted just after it ended */
   return { d, at: now, all: { ...headline(g.rows, now), ...use(g.rows), act: A.all, accounts: g.accts.length, visitors1: g.accts.filter(a => a.created > since(1)).length,

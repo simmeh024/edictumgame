@@ -11,8 +11,10 @@ import { gameSource } from '../game/source.mjs';
 import * as J from '../functions/venture-rules.js';
 
 const read = f => fs.readFileSync(new URL('../game/parts/js/' + f, import.meta.url), 'utf8');
-const PART = '2026-12-28-air-routes.js', SRC = read(PART), WAR = read('0050-war-alliances-and-spies.js');
+const PART = '2026-12-28-air-routes.js', SRC = read(PART), SKIES = read('2026-12-30-air-skies.js'), MORE = read('2026-12-30-air-more.js'), HONOURS = read('2026-12-30-air-achievements.js'), WAR = read('0050-war-alliances-and-spies.js');
 const src = gameSource(), RULES = vm.runInNewContext('(' + WAR.match(/\nconst AIR_RULES=(\{[\s\S]*?\});\n/)[1] + ')');
+const TREATIES = vm.runInNewContext('(' + WAR.match(/\nconst TY_RULES=(\{[\s\S]*?\});\n/)[1].replace(/\bDAY\b/g, '864e5') + ')');
+const plain = v => JSON.parse(JSON.stringify(v)); // of this realm, for deepEqual
 const NOW = Date.UTC(2026, 11, 28, 12), DAY = 864e5, RES = ['food', 'timber', 'iron', 'oil', 'goods'];
 const J2 = v => JSON.parse(JSON.stringify(v)), near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-9, `${m || ''} ${a} is not ${b}`);
 
@@ -22,11 +24,12 @@ const city = (id, c, b = [port()]) => ({ id, c, nm: id, b });
 const nation = (name, cities, o = {}) => ({ name, reg: 'meridian', loc: cities[0].c, capital: cities[0].nm, s: { tour: 50 }, cities, deals: [], updatedAt: 1, ...o });
 const route = (id, k, a, b, o = {}) => ({ id: 'air-' + id, k, a, b, t: NOW - DAY, reg: 'meridian', ...o });
 
-/* the part over a world: nations {id: record}, npcs [ids], war [[a, b]], emb {a: {b: 1}}, active trade deals, ventures */
+/* the part over a world: nations {id: record}, npcs [ids], war [[a, b]], emb {a: {b: 1}}, active trade deals, ventures,
+   skies [[a, b]], the pairs with an open skies treaty. Hexes stand in a row: the way from 0 to 40 crosses 1 to 39 */
 function load(w = {}) {
   const c = { console, Object, Array, Map, Set, WeakMap, Math, Number, String, JSON, Infinity };
   vm.createContext(c);
-  Object.assign(c, { AIR_RULES: RULES, W: { nations: {}, npc: {}, war: [], emb: {}, deals: [], owner: {}, occ: {}, ...w }, NOW });
+  Object.assign(c, { AIR_RULES: RULES, TY_RULES: TREATIES, W: { nations: {}, npc: {}, war: [], emb: {}, deals: [], owner: {}, occ: {}, skies: [], ...w }, NOW });
   vm.runInContext(`
     const DAY=864e5,RES=${JSON.stringify(RES)},CX_UG_MAX=5,REG={id:'meridian'},MAP={N:100000},BTIER={},AIR={memo:new WeakMap(),wx:{k:'',L:[],at:new Map()}},NORM_HOOKS=[],npcRev=0,RES_POL={},MP_NET={mood:3},CELL_RES={};
     const S={nation:W.nations.me||null,world:W.nations},JV={docs:new Map((W.ventures||[]).map(V=>[V.id,V])),air:null};
@@ -41,12 +44,13 @@ function load(w = {}) {
     MAP.cx=new Proxy({},{get:(o,i)=>Number(i)*HEX_W});MAP.cy=new Proxy({},{get:()=>0});
     const jvIsLine=V=>Array.isArray(V.m),jvNowLine=V=>jvIsLine(V)?{m:V.m,c:V.c}:{m:[V.a,V.b],c:[V.ca,V.cb]};
     const collectDeals=()=>({active:W.deals,pending:W.pending||[]}),TR_OFFER_MS=7*DAY,nameOf=id=>(W.nations[id]||{name:id}).name,list=L=>L.join(' and '),stockNow=n=>({...n.stock}),roundStock=v=>({...v}),lacking=(c,st)=>Object.keys(c).filter(r=>!(st[r]>=c[r])).map(r=>c[r]-(st[r]||0)+' '+r),jvState=V=>V.state||'open',mpNets=(T,hi)=>({netOf:c=>W.roads&&W.roads.includes(c)?'road':null});
+    const TY={rev:0},tyOf=(a,b,k)=>k==='skies'&&W.skies.some(p=>p.includes(a)&&p.includes(b))?{k}:null,sxRec=id=>id===myId()?S.nation:W.nations[id]||null,wrapDx=d=>d,cellAt=(x,y)=>Math.round(x/HEX_W);
     let ASKED=0;
     var rsEcon=()=>{},mpNetworkBonuses=()=>{},mpLinkedLine=()=>null,trFlow=d=>{d.blk={by:'x'};d.bk=0.5;return 0.5;},maxDeals=()=>5,AGG=null,cityState=()=>{ASKED++;return {agg:AGG};};
   `, c);
   /* the clock the part reads where no time is handed to it */
   vm.runInContext('Date=class extends Date{static now(){return NOW;}};', c);
-  vm.runInContext(SRC, c, { filename: PART });
+  vm.runInContext(SRC, c, { filename: PART }); vm.runInContext(SKIES, c, { filename: '2026-12-30-air-skies.js' });
   vm.runInContext('var T;const territory=()=>T;', c);
   const ids = [...Object.keys(c.W.nations), ...Object.keys(c.W.npc)].sort(), list = ids.map(id => c.W.nations[id] ? { id, n: c.W.nations[id], cap: c.W.nations[id].cities[0].c } : { id, npc: true, n: { name: id, s: { tour: 60 } }, cap: c.W.npc[id][0].c });
   const own = new Map(); list.forEach((x, i) => { for (const q of x.npc ? c.W.npc[x.id] : x.n.cities) own.set(q.c, i); });
@@ -96,7 +100,7 @@ test('the routes a record keeps are cleaned: twelve at most, of this region, eac
   for (const bad of [far('aaaa', 'meridian'), far('aaaa', '<b>'), far('aaaa', undefined), far('aaaa', 'north', { to: 5 }), far('aaaa', 'north', { a: -1 })]) assert.deepEqual(C([bad]), [], JSON.stringify(bad));
   assert.deepEqual(C([far('aaaa', 'north'), far('bbbb', 'north')]).length, 1); assert.equal(C(['north', 'south', 'west', 'east'].map((r, i) => far('aaa' + i, r))).length, RULES.far.max);
   for (const v of [undefined, null, 'x', {}]) assert.deepEqual(C(v), []);
-  assert.equal(run('NORM_HOOKS.length'), 1);
+  assert.equal(run('NORM_HOOKS.length'), 2);
 });
 
 test('the longer reach of the two Airports counts, and a computer nation has an Airport in its capital', () => {
@@ -319,4 +323,104 @@ test('the World map’s layer is off until it is chosen, and its toggle stands w
   assert.match(src, /\['move','Movement',[^\]]*netview\|air\)"/); assert.match(src, /clean:\{[^}]*air:false/); assert.match(src, /economy:\{[^}]*air:true/);
   /* the aircraft: a paint for each pattern */
   assert.equal(M.match(/paint:\[(.*?)\]\};/s)[1].split("','").length, 6);
+});
+
+/* ── part 4 (30 December 2026): 2026-12-30-air-skies.js ── */
+const zero = q => { q.c.prod = Object.fromEntries(RES.map(r => [r, q.c.T.list.map(() => 0)])); q.c.dem = Object.fromEntries(RES.map(r => [r, q.c.T.list.map(() => 0)])); q.run('rsEcon(T,prod,dem)'); return q; };
+const WEEK = Date.UTC(2026, 11, 28), old = (id, c, o = {}) => city(id, c, [port({ s: WEEK - 20 * DAY, d: WEEK - 15 * DAY, ...o })]);
+
+test('closed airspace, a landing fee and the two dates are cleaned as a record is read', () => {
+  const { c, run } = load(), C = (f, v) => { c.V = v; return J2(vm.runInContext(`${f}(V)`, c)); };
+  assert.deepEqual(C('airShutClean', { a: { t: 5, x: 1 }, b: { t: 'x' }, c: null, d: { t: 6 } }), { a: { t: 5 }, d: { t: 6 } });
+  assert.equal(Object.keys(C('airShutClean', Object.fromEntries('abcdefgh'.split('').map(k => [k, { t: 1 }])))).length, RULES.shut.max);
+  for (const v of [null, [], 'x', {}, { a: 1 }]) assert.equal(C('airShutClean', v), null, JSON.stringify(v));
+  assert.deepEqual(C('airTollClean', { p: 20, t: 7, x: 1 }), { p: 20, t: 7 }); assert.deepEqual(C('airTollClean', { p: 0, t: 7 }), { p: 0, t: 7 }, 'none is kept too: its day of waiting runs');
+  for (const v of [null, { p: 15, t: 7 }, { p: 50, t: 7 }, { p: 20 }, { p: '20', t: 7 }]) assert.equal(C('airTollClean', v), null, JSON.stringify(v));
+  c.n = { airsh: 1, airs0: 2, airlo: 3 }; run(`NORM_HOOKS.forEach(f=>f(n,{airs0:9,airlo:-1,airtl:{p:10,t:1}}))`); assert.deepEqual(J2(c.n), { airtl: { p: 10, t: 1 }, airs0: 9 });
+});
+
+test('open skies: a route costs half, no fee is asked, and a closed airspace opens', () => {
+  const mk = (skies, you = {}) => load({ skies, nations: { me: nation('Me', [city('A', 0)], { air: [route('r', 'pax', 0, 30, { to: 'you' })] }), you: nation('You', [city('B', 30)], you) } });
+  assert.deepEqual(J2(mk([]).run(`airPrice('you')`)), plain(RULES.fee)); assert.deepEqual(J2(mk([['me', 'you']]).run(`airPrice('you')`)), { goods: RULES.fee.goods / 2 }); assert.deepEqual(J2(mk([['me', 'you']]).run(`airPrice('')`)), plain(RULES.fee), 'a route of one’s own is no treaty’s');
+  const shut = { airsh: { me: { t: 1 } }, airtl: { p: 40, t: 1 } };
+  assert.deepEqual(mk([], shut).st('me'), [['r', 'sky']]); assert.deepEqual(mk([['me', 'you']], shut).st('me'), [['r', '']]);
+  assert.equal(mk([], shut).run('airToll(T,T.byId.me,T.byId.you)'), 0.4); assert.equal(mk([['me', 'you']], shut).run('airToll(T,T.byId.me,T.byId.you)'), 0);
+  assert.deepEqual(load({ nations: { me: nation('Me', [city('A', 0)], { airsh: { you: { t: 1 } }, air: [route('r', 'pax', 0, 30, { to: 'you' })] }), you: nation('You', [city('B', 30)]) } }).st('me'), [['r', 'sky']], 'it works both ways');
+  /* the offer of an order pays that half, and says so in the record, so that a no gives back what was paid */
+  const q = mk([['me', 'you']]); q.c.W.nations.me.air = undefined; q.c.W.nations.me.stock = { goods: 25 }; const f = q.run(`airFor('you',NOW)`); assert.equal(f.why, undefined);
+  q.c.n = q.c.W.nations.me; q.c.f = f; q.run(`airOpenDeal(n,f,{id:'d9',w:'you'},true,NOW)`); assert.equal(q.c.n.stock.goods, 5); assert.equal(q.c.n.air[0].h, 1);
+  q.c.n.deals = []; q.c.n.updatedAt = 5; assert.equal(q.run('airTidy(n,NOW)').back, 0.5);
+  assert.deepEqual(J2(q.run(`airClean([{...n.air[0]}],'meridian')`))[0].h, 1, 'and it is kept');
+  assert.match(mk([], shut).run(`airFor('you',NOW)`).why, /You has closed its airspace to you/);
+});
+
+test('a flight goes round the land of a nation that shut it out, for more oil and no less reach', () => {
+  const land = Object.fromEntries(Array.from({ length: 6 }, (_, i) => [15 + i, 'wall'])), mk = (o, w = {}) => load({ owner: land, nations: { me: nation('Me', [city('A', 0)], { air: [route('r', 'pax', 0, 40, { to: 'you' })] }), you: nation('You', [city('B', 40)]), wall: nation('Wall', [city('W', 15)], o) }, ...w });
+  const q = o => J2(o.run('airList(T,T.byId.me)[0]')), a = q(mk({})), b = q(mk({ airsh: { me: { t: 1 } } }));
+  assert.equal(a.rd, null); assert.equal(a.oil, RULES.oil[0] + 40 / RULES.oil[1]); assert.equal(b.st, '', 'it still flies, at the very end of its reach'); assert.equal(b.rd.n, 6); near(b.oil, RULES.oil[0] + 46 / RULES.oil[1]);
+  assert.equal(q(mk({ airsh: { you: { t: 1 } } })).rd, null, 'closed to another'); assert.equal(q(mk({ airsh: { me: { t: 1 } } }, { skies: [['me', 'wall']] })).rd, null, 'open skies');
+  assert.equal(mk({ airsh: { me: { t: 1 } } }).run('airRound(T,T.byId.you,0,40).n'), 0, 'the other nation of the route is not shut out');
+  /* in the economy */
+  near(zero(mk({ airsh: { me: { t: 1 } } })).c.dem.oil[0], RULES.oil[0] + 46 / RULES.oil[1]);
+});
+
+test('a landing fee moves part of the goods to the host and scares visitors away: the highest fee brings less than the one below', () => {
+  const mk = p => load({ nations: { me: nation('Me', [city('A', 0)], { s: { tour: 60 }, air: [route('r', 'pax', 0, 30, { to: 'you' })] }), you: nation('You', [city('B', 30)], { s: { tour: 80 }, ...(p ? { airtl: { p, t: 1 } } : {}) }) } });
+  const of = p => J2(mk(p).run('airPaxOf(T,airList(T,0)[0],0,NOW)')), none = of(0); near(none.fly, 5); near(none.host, 2); assert.equal(none.toll, 0);
+  for (const p of RULES.toll.p.slice(1)) { const f = p / 100, k = 1 - RULES.toll.crowd * f * f, o = of(p); near(o.fly, 5 * k * (1 - f)); near(o.toll, 5 * k * f); near(o.host, 2 * k + 5 * k * f); near(o.all, 5 * k); }
+  const host = RULES.toll.p.map(p => of(p).host), fly = RULES.toll.p.map(p => of(p).fly); assert.ok(host[1] > host[0] && host[2] > host[1]); assert.ok(host[4] < host[3], `a fee of 40% brings less than 30%: ${host}`); for (let i = 1; i < 5; i++) assert.ok(fly[i] < fly[i - 1]);
+  const q = zero(mk(20)); near(q.c.prod.goods[0], of(20).fly); near(q.c.prod.goods[1], of(20).host);
+  assert.equal(load({ nations: { me: nation('Me', [city('A', 0)], { air: [route('r', 'pax', 0, 30, { to: 'comp' })] }) }, npc: { comp: [{ c: 30, nm: 'Hub', cap: true }] } }).run('airToll(T,T.byId.me,T.byId.comp)'), 0, 'a computer nation asks none');
+});
+
+test('the destination of the week: from Monday, the same for all, a computer nation and a player in turn, a nation once', () => {
+  const q0 = load(); for (const [d, w] of [[Date.UTC(1970, 0, 5), 1], [Date.UTC(1970, 0, 4, 23), 0]]) assert.equal(q0.run(`airWeekNo(${d})`), w); const w0 = q0.run(`airWeekNo(${NOW})`); assert.equal(q0.run(`airWeekAt(${w0})`), WEEK); assert.equal(new Date(WEEK).getUTCDay(), 1);
+  const nations = { me: nation('Me', Array.from({ length: 10 }, (_, i) => old('M' + i, 100 + i))), you: nation('You', [old('B', 30)]), late: nation('Late', [city('L', 60, [port({ d: WEEK - 6 * DAY })])]) }, npc = { comp: [{ c: 40, nm: 'Hub', cap: true }], comp2: [{ c: 50, nm: 'Port', cap: true }] };
+  const q = load({ nations, npc }), D = J2(q.run(`Array.from({length:60},(_,i)=>{const p=airDest(T,${w0}+i,NOW);return [p.c,!!T.list[p.hi].npc,T.list[p.hi].id];})`));
+  D.forEach(([, npc], i) => assert.equal(npc, (w0 + i) % 2 === 0, 'week ' + i)); assert.deepEqual([...new Set(D.map(d => d[2]))].sort(), ['comp', 'comp2', 'late', 'me', 'you']);
+  const L = load({ nations: { late: nations.late } }); assert.equal(L.run(`airDest(T,${w0},NOW)`), null, 'an Airport takes part once it stood a week when the week began'); assert.equal(L.run(`airDest(T,${w0 + 1},NOW).c`), 60);
+  const n = id => D.filter(d => d[2] === id).length; assert.ok(n('you') >= 4 && n('me') <= 24, `ten Airports are drawn as one: ${n('you')} against ${n('me')}`);
+  const again = load({ nations: { ...nations, me: { ...nations.me, updatedAt: 9 } }, npc }); assert.deepEqual(J2(again.run(`Array.from({length:60},(_,i)=>airDest(T,${w0}+i,NOW).c)`)), D.map(d => d[0]), 'the same on every device');
+  /* with players alone, or computer nations alone, every week has one */
+  assert.equal(load({ nations: { you: nations.you } }).run(`airDest(T,${w0},NOW).c`), 30); assert.equal(load({ npc: { comp: npc.comp } }).run(`airDest(T,${w0 + 1},NOW).c`), 40); assert.equal(load().run('airDest(T,undefined,NOW)'), null);
+  /* what it gives: twice the goods for both, and a point of Tourism for the one who flies */
+  const at = you => load({ nations: { me: nation('Me', [city('A', 0)], { air: [route('r', 'pax', 0, 30, { to: 'you' })] }), you: nation('You', [you]) } }), a = at(city('B', 30)), b = at(old('B', 30));
+  const g = q => J2(q.run('airPaxOf(T,airList(T,0)[0],0,NOW)')); near(g(b).fly, g(a).fly * RULES.week.x); near(g(b).host, g(a).host * RULES.week.x);
+  assert.equal(b.run('airTourOf(T,0,NOW)') - a.run('airTourOf(T,0,NOW)'), RULES.week.tour); assert.equal(b.run('airTourOf(T,1,NOW)'), a.run('airTourOf(T,1,NOW)'));
+});
+
+test('the rules stand in the first script, the notices after it, and the words name the numbers', () => {
+  assert.match(SKIES, /^\/\*@eager: /); assert.match(HONOURS, /^\/\*@eager: /); assert.ok(!/^\/\*@eager/.test(MORE));
+  assert.deepEqual(plain(RULES.toll.p), [0, 10, 20, 30, 40]); assert.ok(1 - RULES.toll.crowd * (RULES.toll.p.at(-1) / 100) ** 2 > 0); assert.equal(TREATIES.fx.skies, 0.5);
+  const A = [...HONOURS.matchAll(/^achDef\('air','(air-[a-z0-9]+)','([bsgpx])'/gm)]; assert.equal(A.length, 10); assert.equal(new Set(A.map(a => a[1])).size, 10); assert.ok(A.every(a => a[2] !== 'x'), 'an Obsidian one would have to be secret');
+});
+
+/* the achievements' part over the same world: what a commit counts, and what each achievement reads */
+function honours(w, me) {
+  const L = load(w); vm.runInContext(`var COMMIT_HOOKS=[],ACH_CATS=[['nat','Nation'],['odd','Odd and secret']],ACH_CAT={},A={},gbBump=(n,k,by)=>{n.tly=n.tly||{};n.tly[k]=(n.tly[k]||0)+by;},achDef=(c,id,t,name,d,goal,val)=>{A[id]={c,t,name,d,goal,val};},achYes=v=>v?1:0,aT=(x,k)=>(x.n.tly||{})[k]||0,aKeys=(x,p)=>Object.keys(x.n.tly||{}).filter(k=>k.startsWith(p)).length,aTyK=(x,k)=>W.skies.length,economy=()=>({active:W.econ||[]});`, L.c);
+  vm.runInContext(HONOURS, L.c, { filename: '2026-12-30-air-achievements.js' }); L.c.n = me || L.c.W.nations.me;
+  return { ...L, save: (now = NOW) => { L.c.t = now; L.run('COMMIT_HOOKS.forEach(f=>f(n,null,t))'); return J2(L.c.n); }, val: (id, now = NOW) => { L.c.t = now; return L.run(`A['${id}'].val({n,now:t})`); }, A: J2(L.run('Object.fromEntries(Object.entries(A).map(([k,a])=>[k,{c:a.c,t:a.t,goal:a.goal,d:a.d}]))')) };
+}
+
+test('the airline’s achievements: ten, in a category of their own, none of them secret or obsidian', () => {
+  const { A, run } = honours({ nations: { me: nation('Me', [city('A', 0)]) } });
+  assert.equal(Object.keys(A).length, 10); for (const [id, a] of Object.entries(A)) { assert.equal(a.c, 'air', id); assert.match(a.t, /^[bsgp]$/, id); assert.ok(a.goal >= 1, id); assert.doesNotMatch(a.d, /undefined|NaN/, id); }
+  assert.deepEqual(J2(run('ACH_CATS')).map(c => c[0]), ['nat', 'air', 'odd'], 'before Odd and secret'); assert.equal(A['air-all'].goal, RULES.max); assert.equal(A['air-regions'].goal, 4, 'the four other regions that are open');
+});
+
+test('what a commit counts: open routes only, an offer that waits is none yet', () => {
+  const wait = route('w', 'deal', 0, 30, { to: 'you', d: 'd1', w: 1 }), mk = air => honours({ nations: { me: nation('Me', [city('A', 0)], { air }), you: nation('You', [city('B', 30)]) } });
+  let h = mk([wait]), n = h.save(); assert.equal(n.tly, undefined); assert.equal(n.airs0, undefined); assert.equal(h.val('air-first'), 0); assert.equal(h.val('air-all'), 0);
+  h = mk([wait, route('p', 'pax', 0, 30, { to: 'you', t: NOW - 5 * DAY })]); n = h.save(); assert.equal(n.tly['air:open'], 1); assert.equal(n.airs0, NOW - 5 * DAY, 'since the oldest route, for a record from before'); assert.equal(h.val('air-first'), 1); assert.equal(h.val('air-all'), 1);
+  assert.equal(h.save().tly['air:open'], 1, 'counted once'); assert.equal(h.val('air-days30'), 5); assert.equal(h.val('air-days30', NOW + 25 * DAY), 30); assert.equal(h.val('air-days100', NOW + 95 * DAY), 100);
+  h.c.n.air = []; n = h.save(); assert.equal(n.airs0, undefined, 'nothing flies, nothing is counted'); assert.equal(h.val('air-days30'), 0); assert.equal(h.val('air-first'), 1, 'once is enough');
+});
+
+test('regions, the full hold and the destination of the week are counted once each', () => {
+  const far = rg => route('f' + rg, 'far', 0, undefined, { rg, to: 'npc-x' });
+  let h = honours({ nations: { me: nation('Me', [city('A', 0, [port({ tr: 3, ln: 'hub' })])], { air: [far('north'), far('west')] }) } }), n = h.save(); assert.equal(h.val('air-regions'), 2); assert.equal(h.val('air-far'), 1); h.c.n.air = [far('south')]; h.save(); assert.equal(h.val('air-regions'), 3, 'not all at once');
+  const order = u => honours({ econ: [{ id: 'd1', a: 'me', b: 'you', ag: ['oil', u], bg: ['food', 10], air: { by: 'me' } }], nations: { me: nation('Me', [city('A', 0)], { air: [route('d', 'deal', 0, 30, { to: 'you', d: 'd1' })] }), you: nation('You', [city('B', 30)]) } });
+  h = order(RULES.order - 1); h.save(); assert.equal(h.val('air-order'), 0); h = order(RULES.order); h.save(); assert.equal(h.val('air-order'), 1);
+  const dest = b => { const q = honours({ nations: { me: nation('Me', [city('A', 0)], { air: [route('p', 'pax', 0, b, { to: b === 30 ? 'you' : 'other' })] }), you: nation('You', [old('B', 30)]), other: nation('Other', [old('C', 20)]) } }); q.save(); return q; };
+  const at = dest(30).run('airDest(T,undefined,NOW).c'); assert.ok(at === 20 || at === 30, 'one’s own is too young to be drawn'); for (const b of [20, 30]) assert.equal(dest(b).val('air-dest'), b === at ? 1 : 0, `${b}, the destination is ${at}`);
 });

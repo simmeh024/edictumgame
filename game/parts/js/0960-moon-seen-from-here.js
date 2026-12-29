@@ -107,7 +107,7 @@ const aTyLive=x=>achM(x,'ty',()=>{try{const id=x.me?myId():x.id;return tyList(id
 const aTyK=(x,k)=>aTyLive(x).filter(T=>T.k===k).length;
 /* Belt and Braces and Every Seal Affixed name the first three kinds; joint military training (later) is not asked of them */
 const TY_ACH=['nap','trade','research'],TY_ALL=TY_ACH.reduce((s,k)=>s+TY_RULES.max[k],0);
-achDef('dip','dip-ty1','b','Signed and Sealed','Have a treaty in force with another nation: a non-aggression pact, a trade agreement, a research pact or joint military training.',1,x=>aTyLive(x).length);
+achDef('dip','dip-ty1','b','Signed and Sealed','Have a treaty in force with another nation: a non-aggression pact, a trade agreement, a research pact, joint military training or open skies.',1,x=>aTyLive(x).length);
 achDef('dip','dip-tyall','s','Belt and Braces','Have a non-aggression pact, a trade agreement and a research pact in force at once.',TY_ACH.length,x=>new Set(aTyLive(x).map(T=>T.k).filter(k=>TY_ACH.includes(k))).size);
 achDef('dip','dip-tynap4','s','Live and Let Live','Have 4 non-aggression pacts in force at once.',4,x=>aTyK(x,'nap'));
 achDef('dip','dip-tytr3','s','Most Favoured Nation',`Have ${TY_RULES.max.trade} trade agreements in force at once, as many as a nation may.`,TY_RULES.max.trade,x=>aTyK(x,'trade'));

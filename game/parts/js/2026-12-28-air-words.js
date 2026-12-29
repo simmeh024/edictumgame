@@ -18,7 +18,9 @@ NAV_ICONS.airroutes=NAV_SVG('<path d="M12 3c.8 0 1.3.7 1.3 1.6v4.9l7.2 4.2v1.8l-
    m what the last action said, end a route asked to be closed; al the shared airline being put together (hub, its
    stations st, its name nm), far the region rg and nation to of a long-haul flight, busy while the server is asked about
    a name */
-const AIRP={v:'reach',sort:'near',full:false,to:null,d:'',m:'',end:'',al:{hub:null,st:[],nm:''},far:{rg:'',to:''},busy:false};
+const AIRP={v:'reach',sort:'near',full:false,to:null,d:'',m:'',end:'',al:{hub:null,st:[],nm:''},far:{rg:'',to:''},busy:false,
+  /* part 4: first the first flight was opened on this page just now, firstOff its card is hidden, shut the nation chosen to close the airspace to */
+  first:0,firstOff:0,shut:''};
 /* the Ventures tab, where a joint air route is answered, raised and ended */
 function airVentures(){AL.tab='ventures';go('diplomacy');}
 /* from the Air routes page to the World map, its Air routes layer on */
@@ -44,7 +46,9 @@ function airFromCall(C,uid){
   else if(B)AIRP.to=B.c;
   go('airroutes');
 }
-LZ_API.airroutes=()=>({S,AIRP,AIR_RULES,economy,airCargo,airTourOf,airTick,stockLimit,BTIER,CX_UG,CX_UG_MAX,TIER_ROMAN,MAP,REG,HEX_W,HEX_R,MAP_PW,RES,GW_MAX,JV,JV_RULES,OBS,OPP:()=>OBS||PV||tabPassive,
+/* the Diplomacy page with its form on open skies, for the Air routes page */
+function airToTreaty(){TY.k='skies';AL.tab='treaties';go('diplomacy');}
+LZ_API.airroutes=()=>({S,AIRP,AIR_RULES,TY_RULES,airPrice,airSkies,airShutTo,airShutPair,airRound,airDest,airWeekNo,airWeekAt,airToDest,airToll,airCrowd,airPaxOf,airCityMakes,airShare,airOilDays,airLowSay,airRank,cityState,tyList,tyLive,tyA,toTreaty:airToTreaty,toTrade:()=>go('trade'),economy,airCargo,airTourOf,airTick,stockLimit,BTIER,CX_UG,CX_UG_MAX,TIER_ROMAN,MAP,REG,HEX_W,HEX_R,MAP_PW,RES,GW_MAX,JV,JV_RULES,OBS,OPP:()=>OBS||PV||tabPassive,
   airPorts,airList,airJoint,airIncoming,airPax,airOil,airRange,airDeals,airByDeal,airReach,airIs,airNewIn,airSay,airVentures,airToMap,wrapDx,hexPath,hexDist,clamp,hash,num0,esc,list,cap1,fmtAmt,fmt0,fmtDur,fmtPopShort,
   render,clone,commit,saveSoon,toast,myId,territory,findNation,nameOf,nationLink,flagSVG,resName,stockNow,roundStock,lacking,costText,atWar,sxEmb,cxBldExtras,cityList,cityLabel,popNow,
   bldUnlockAt,REGIONS,REG_BY_ID,airStorm,airClears,airLate,airFar,airFarD,airFarOpen,airLineSite,airlineOf,airLogo,airNameOk,flightNo:alFlightNo,art:()=>lzMod('airlogo'),field:alField,airPlaneAt,regnOf,wxAbout,wxPhrase,jvLineWhyNot,jvIsLine,jvNowLine,jvcOpen,myCall:()=>JV.calls.get(myId()),
@@ -74,7 +78,7 @@ function airDealNote(d){
 function airOfferNote(p){
   const me=p.from===myId(),x=me?S.nation:S.world&&S.world[p.from],r=x&&Array.isArray(x.air)?x.air.find(r=>r&&r.k==='deal'&&r.d===p.id):null,big=Math.max(p.g[1],p.r[1])>AIR_RULES.land;
   if(!r&&!big)return '';
-  return `<span class="deal-warn" style="color:var(--ink-2)">${esc(r?me?`By air: your flight waits for the answer. A no gives you ${costText(AIR_RULES.fee)} back.`:`By air: ${nameOf(p.from)} flies it and pays the oil.`:`No flight carries it yet, so at most ${AIR_RULES.land} a day of each would go by land and sea.`)}</span>`;
+  return `<span class="deal-warn" style="color:var(--ink-2)">${esc(r?me?`By air: your flight waits for the answer. A no gives you ${costText(r.h?airHalf():AIR_RULES.fee)} back.`:`By air: ${nameOf(p.from)} flies it and pays the oil.`:`No flight carries it yet, so at most ${AIR_RULES.land} a day of each would go by land and sea.`)}</span>`;
 }
 /* the form: by land and sea, or by air */
 function airDealField(t){
@@ -86,25 +90,27 @@ function airDealField(t){
 }
 /* what an order of u units by air costs (dealPreview): f as airFor gives it, i this nation's place in the economy */
 function airOrderText(f,u,E,i){
-  const a=airOil(f.d,f.A),b=airCargo(u,f.A),sp=i===undefined?0:E.sup.oil[i]-E.dem.oil[i];
-  return `<p class="tr-fly"><b>${fmtAmt(a+b)} oil a day</b> ${esc(`with full aircraft: ${fmtAmt(b)} for the cargo and ${fmtAmt(a)} for the distance. It flies from ${f.A.nm} to ${f.B.nm}, ${fmt0(f.d)} ${f.d===1?'hex':'hexes'}, past any blockade. ${sp>=a+b?`You have ${fmtAmt(sp)} oil a day to spare.`:sp>=0.05?`You have ${fmtAmt(sp)} oil a day to spare; the rest comes out of your stockpile.`:'You have no oil to spare, so it comes out of your stockpile.'} Opening the flight takes a gate and ${costText(AIR_RULES.fee)}.`)}</p>`;
+  const a=airOil(f.d+num0(f.rd),f.A),b=airCargo(u,f.A),sp=i===undefined?0:E.sup.oil[i]-E.dem.oil[i];
+  return `<p class="tr-fly"><b>${fmtAmt(a+b)} oil a day</b> ${esc(`with full aircraft: ${fmtAmt(b)} for the cargo and ${fmtAmt(a)} for the distance. It flies from ${f.A.nm} to ${f.B.nm}, ${fmt0(f.d)} ${f.d===1?'hex':'hexes'}${f.rd?` and ${fmt0(f.rd)} more round closed airspace`:''}, past any blockade. ${sp>=a+b?`You have ${fmtAmt(sp)} oil a day to spare.`:sp>=0.05?`You have ${fmtAmt(sp)} oil a day to spare; the rest comes out of your stockpile.`:'You have no oil to spare, so it comes out of your stockpile.'} Opening the flight takes a gate and ${costText(airPrice(S.trade&&S.trade.w))}.`)}</p>`;
 }
 
 /* ── kept in step: the Tourism of the passengers, and the flights of deals that are over ── */
 /* now: at once, after a change on the Air routes page; otherwise the same answer twice, so that a region whose records are
    still coming in changes nothing. Only from a record the server has given. The Tourism that came or went */
-const AIR_IN={want:null};
+const AIR_IN={want:null,low:0};
 function airTick(now){
   const n0=S.nation;if(!n0||n0.npc||OBS||PV||tabPassive||S.moving||S.dissolving||regBlocked()||S.mode==='world'&&(!S.ownIn||!S.worldAll||!Object.keys(S.worldAll).length))return 0;
   const t=Date.now(),T=territory(),hi=T.byId[myId()];if(hi===undefined||!n0.airt&&!(n0.air||[]).length&&!airPorts(T,t).of.has(hi))return 0;
   const L=now?null:airTidy(n0,t),want=airTourOf(T,hi,t),same=now||AIR_IN.want===want,n=clone(n0);AIR_IN.want=want;let ch=false;
+  /* the oil warning (airLowTurn) */
+  if(!now){const w=airLowTurn(n0,t);if(w&&AIR_IN.low===w){ch=true;if(w>0)n.airlo=t;else delete n.airlo;AIR_IN.low=0;}else AIR_IN.low=w;}
   if(L){ch=true;n.air=L.L;if(!n.air.length)delete n.air;
     if(L.back){const st=stockNow(n,t);for(const r in AIR_RULES.fee)st[r]=stockLimit(n,r,st[r]+AIR_RULES.fee[r]*L.back,st[r]);n.stock=roundStock(st);n.stockAt=t;n._stockSet=true;}}
   const had=num0(n.airt);if(same&&airTourSync(n,want))ch=true;if(!ch)return 0;
   commit(n);saveSoon();if(!now)quietRender();
   if(L){const w=r=>nameOf(r.to),no=L.shut.filter(r=>r.w),end=L.shut.filter(r=>!r.w);
     if(L.on.length)toastNews(`${list([...new Set(L.on.map(w))])} accepted: your order flies now.`);
-    if(no.length)toastNews(`Your offer to ${list([...new Set(no.map(w))])} is off: the gate is free, and you have ${costText(Object.fromEntries(Object.entries(AIR_RULES.fee).map(([r,v])=>[r,v*no.length])))} back.`);
+    if(no.length)toastNews(`Your offer to ${list([...new Set(no.map(w))])} is off: the gate is free, and you have ${costText(Object.fromEntries(Object.entries(AIR_RULES.fee).map(([r,v])=>[r,v*L.back])))} back.`);
     if(end.length)toastNews(`Your deal with ${list([...new Set(end.map(w))])} is over: its flight has stopped, and the gate is free.`);}
   return Math.round((num0(n.airt)-had)*100)/100;
 }

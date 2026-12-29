@@ -29,7 +29,7 @@ export const LOG_PUBLIC = {
   mile: l => str(l.a, 30),
   hostwin: l => str(l.a, 60),
 };
-export const TREATY_NAME = { nap: 'non-aggression pact', trade: 'trade agreement', research: 'research pact' };
+export const TREATY_NAME = { nap: 'non-aggression pact', trade: 'trade agreement', research: 'research pact', skies: 'open skies treaty' };
 const str = (v, n) => typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '';
 const num = v => typeof v === 'number' && Number.isFinite(v) ? v : 0;
 const isUid = v => typeof v === 'string' && /^[\w-]{1,128}$/.test(v) && !v.startsWith('npc-');
