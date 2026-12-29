@@ -72,10 +72,10 @@ function watched(db) {
   return seen;
 }
 
-test('asked for: a hex, a player’s nation and up to 40 divisions, each once', () => {
+test('asked for: a hex, a nation and up to 40 divisions, each once', () => {
   assert.deepEqual(O.oddsInput({ op: 'caOdds', c: 5, f: 'nB', d: [['d1', 0], ['d2', 1]] }), { c: 5, f: 'nB', d: [{ id: 'd1', sea: false }, { id: 'd2', sea: true }] });
   const ok = { c: 5, f: 'nB', d: [['d1', 0]] };
-  for (const bad of [null, {}, { ...ok, c: -1 }, { ...ok, c: 1.5 }, { ...ok, c: '5' }, { ...ok, f: 'npc-x' }, { ...ok, f: 'a/b' }, { ...ok, f: '' }, { ...ok, d: [] }, { ...ok, d: 'd1' }, { ...ok, d: [['d1']] }, { ...ok, d: [['d1', 2]] }, { ...ok, d: [['a/b', 0]] },
+  for (const bad of [null, {}, { ...ok, c: -1 }, { ...ok, c: 1.5 }, { ...ok, c: '5' }, { ...ok, f: 'a/b' }, { ...ok, f: '' }, { ...ok, d: [] }, { ...ok, d: 'd1' }, { ...ok, d: [['d1']] }, { ...ok, d: [['d1', 2]] }, { ...ok, d: [['a/b', 0]] },
     { ...ok, d: [['__proto__', 0]] }, { ...ok, d: [['d1', 0], ['d1', 1]] }, { ...ok, d: Array(41).fill(0).map((_, i) => ['d' + i, 0]) }]) assert.equal(O.oddsInput(bad), null, JSON.stringify(bad));
 });
 

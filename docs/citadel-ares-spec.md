@@ -262,6 +262,13 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `muster.mix` | Muster Day: small-arms units and tanks, in that order, in every group of units mustered | 2, 1 units | #807 |
 | `muster.perBrigade` | Muster Day: tier I units a nation gets for each brigade of its army today | 1 unit | #807 |
 | `muster.refund` | Muster Day: the share of the tier I prices refunded to a nation that stands its army down | 100% | #809 |
+| `npc.base.days` | Days of the region’s own time until a computer nation founds a base again after losing one | 3 days | #810 |
+| `npc.division` | Units in each division of a computer nation | 60 units | #810 |
+| `npc.refill.hours` | Hours of the region’s own time between a computer nation’s reinforcements | 6 hours | #810 |
+| `npc.refill.share` | The most units a reinforcement brings a computer nation, as a share of its whole army | 5% | #810 |
+| `npc.tier.days` | Real regions: days from the go-live before computer nations may reach each next tier | 30 days | #810 |
+| `npc.tier.modern` | The share of a computer nation’s units that is of its highest tier (the rest is one tier below) | 50% | #810 |
+| `npc.tier.people` | People a computer nation needs for an army of tier II, III… (a real region holds it to the players’ tier too) | 10,000,000, 40,000,000 people | #810 |
 | `order.arms.minutes` | Minutes a production line takes for one batch of small arms, tier I, II, III and on | 10, 20, 30 minutes | #786 |
 | `order.batch` | Units a production line builds in one batch’s time | 10 units | #786 |
 | `order.bulk.cut` | The bulk discount at each step, as a share of the list price (0.05 is 5% off) | 5%, 10% | #820 |

@@ -1,6 +1,6 @@
 /* ───────── Citadel Ares: a division for a hex (#826; docs/ca-odds.md; a lazy page) ─────────
    Under the map's panel, for the hex the player chose:
-   - land of another player's nation: the divisions that can attack it, the soonest there first. Each row has the odds as a
+   - land of another nation, a computer nation's once it has its army (#810): the divisions that can attack it, the soonest there first. Each row has the odds as a
      range, "Best choice" on the best of those that can set out now, its readiness, its way and when it would be there, and
      only the strengths and weaknesses that matter on that hex. A row opened shows the battle as the server worked it out: the
      four buckets of both sides at both ends of the range, each number a button that opens its parts, the enemy's only as far
@@ -25,20 +25,22 @@
   /* ── who holds a hex, and where a march may go ── */
   /* the hexes this nation's divisions hold in the field */
   const holds = () => { const C = X(), out = new Set(); for (const m of CMR.all ? CMR.all.values() : []) { const c = C.marchAt(m); if (c >= 0 && C.marchHolds(m, c)) out.add(c); } return out; };
+  /* a nation a division may be sent against: not an ally, nor one the moderators hid, nor a computer nation with no army */
+  const canBe = x => !!x && !x.hid && (!x.npc || !!(CAB.sum && CAB.sum.has(x.id))) && !sameAlliance(myId(), x.id);
   /* what hex c is to this nation: {k: 'own' | 'held' | 'foe' | '', x: its owner} */
   function kindOf(T, c, H = holds()) {
     const mi = T.byId[myId()], o = T.owner[c], x = o >= 0 ? T.list[o] : null;
     if (mi === undefined) return { k: '', x };
     if (o === mi) return { k: 'own', x };
     if (H.has(c)) return { k: 'held', x };
-    return { k: x && !x.npc && !x.hid && !sameAlliance(myId(), x.id) ? 'foe' : '', x };
+    return { k: canBe(x) ? 'foe' : '', x };
   }
   /* a march passes through an enemy's land in a direct war whose first attack may set out, and in no ceasefire */
   const passes = (id, now) => { const w = warWith(id); return !!(w.war && w.direct && !cundHold(id, now) && !ccfHold(id, now)); };
   /* the letter of each hex's ground, as marchRoute asks for it; foe: the nation the attack is on, at war with it or not yet */
   function groundOf(T, foe, H, now) {
     const mi = T.byId[myId()], P = tunnels(now), ok = new Map();
-    const enemy = o => { if (!ok.has(o)) { const x = T.list[o]; ok.set(o, !x.npc && !x.hid && !sameAlliance(myId(), x.id) && (x.id === foe || passes(x.id, now))); } return ok.get(o); };
+    const enemy = o => { if (!ok.has(o)) { const x = T.list[o]; ok.set(o, canBe(x) && (x.id === foe || passes(x.id, now))); } return ok.get(o); };
     return c => {
       if (P.has(c)) return 't';
       const o = T.owner[c];
@@ -185,7 +187,7 @@
     const w = warWith(x.id), him = esc(x.n.name), safe = wrSafeUntil(x.n, now);
     if (w.war && !w.direct) return { why: `You are at war with ${him} only beside an ally. To send a division of your own, declare war on it yourself.` };
     if (!w.war) return w.truceUntil > now ? { why: `You have a truce with ${him} until ${esc(peaceWhen(w.truceUntil, now))}.` }
-      : { why: `You are not at war with ${him}: a division cannot set out before that.`, ask: casHere() };
+      : { why: `You are not at war with ${him}: a division cannot set out before that.`, ask: casHere() && !x.npc };
     if (w.iOffered) return { why: `You have offered ${him} peace. Your divisions wait for its answer.` };
     if (safe > now) return { why: `${him} cannot be attacked until ${esc(peaceWhen(safe, now))}: it is in its days of grace.` };
     const say = wrAttackWhy(x) || conqCap(S.nation);

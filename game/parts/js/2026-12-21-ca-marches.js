@@ -32,7 +32,7 @@ function cmrTake(){
   const n=clone(n0),took=[];if(!Array.isArray(n.log))n.log=[];
   for(const q of due){if((n.conq||[]).some(e=>e&&e.c===q.c&&e.t>=q.t))continue;
     n.conq=dedupeConq((n.conq||[]).concat(q));REF.ok.set(refK(myId(),q),true);took.push(q);
-    n.log.unshift({t:q.t,k:'conq',a:q.d,b:(S.world[q.d]&&S.world[q.d].name)||'another nation',fx:landName(q.c),c:q.c});}
+    n.log.unshift({t:q.t,k:'conq',a:q.d,b:(S.world[q.d]&&S.world[q.d].name)||(q.d.startsWith('npc-')&&nameOf(q.d))||'another nation',fx:landName(q.c),c:q.c});}
   n.caq=due[due.length-1].t;n.log=n.log.slice(0,60);commit(n);
   if(!S.nation||S.nation.caq!==n.caq||!took.length)return;
   const q=took[took.length-1];

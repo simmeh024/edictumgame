@@ -18,6 +18,8 @@
    The badge can be given from there too, but only once a part is live in the real regions (a go-live whose own grant
    did not finish).
 
+   The computer nations' armies are taken away and mustered afresh in the same reset (functions/ca-npc.js npcReseed).
+
    How a start reaches the nation founded after the reset. The reset is a grant ({k: 'reset', s: <start>}), and the start's
    grants carry af: <the reset's id>. A grant with af reaches only the nation that reset founded (n.frrs, which the game
    writes on it), never the one before it: the tester tools' grants otherwise reach a nation founded before them, and the
@@ -141,12 +143,18 @@ export async function frResetRun(db, { start, actor = '', byName = '', why = '',
       n++;
     } catch (e) { failed.push(r.name || r.test); console.error('fr-reset: ' + r.test + ' was not reset: ' + text(String(e && e.message || e), 300)); }
   });
+  /* the computer nations' armies start again too (functions/ca-npc.js, #810). One that could not is mustered by the Reach's own
+     tick, which finds it without an army; a reset is never held up by it. Loaded here, not above: this module is part of
+     functions/forbidden.js, which everything of theirs is built on */
+  let npcs = 0;
+  try { const { npcReseed } = await import('./ca-npc.js'), r = await npcReseed(frDb(), { now }); npcs = r.muster; if (r.failed.length || r.missing) console.error('fr-reset: computer nations without an army', r.missing || r.failed); }
+  catch (e) { console.error('fr-reset: the computer nations got no armies: ' + text(String(e && e.message || e), 300)); }
   await db.collection('adminAudit').doc().set({
     actor, action: 'fr_reset', target: press || 'forbidden', name: FR_STARTS[k].label,
     reason: `${n} test ${n === 1 ? 'nation' : 'nations'} reset in the Forbidden Reach, ${frStartLine(k)}${failed.length ? `; ${failed.length} could not be reset` : ''}${why ? ': ' + text(why, 300) : ''}`,
     outcome: failed.length ? 'partial' : 'completed', at: FieldValue.serverTimestamp(),
   });
-  return { n, failed: failed.slice(0, 20), start: k };
+  return { n, failed: failed.slice(0, 20), start: k, npcs };
 }
 
 /* one Veteran, once: the record, then the claim on their own account (every other claim kept). The claim is set again

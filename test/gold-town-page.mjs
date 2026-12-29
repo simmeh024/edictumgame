@@ -52,14 +52,14 @@ try {
 
   /* a deposit nobody holds, at least 5 hexes from any city; the capital moved 6 hexes from it, and its hex claimed. The
      deposits come and go by the clock, so of those the one that suits all that follows, whatever the date: struck more than
-     a day and a half ago (a day's digging), another within 60 hexes (the second, which must be in reach of the capital), and
-     the most time to spare for the move: the town only sets off for gold it reaches before it runs out, an hour a hex, and
+     a day and a half ago (a day's digging), another within 60 hexes, with two days to run on all but a day or two a year (the second, which must be in reach of the capital, and where the town goes early), and
+     the most time to spare for the move: the town only sets off for gold it reaches in time to dig half a bar (gtRoad), and
      the first of the list was 135 hexes from the worked-out one with 134 hours left (CI, 25 Dec 2026) */
   const pick = await page.evaluate(() => { const P = window.EDICTUM_PROBE.GOLDTOWN, T = P.territory(), now = Date.now(), H = 36e5, free = P.goldDeposits(now).filter(d => T.owner[d.c] < 0), old = [];
     for (let k = 0; k < 12; k++) { const d = P.gdLaneAt(k, now), p = d && d.g > 0 && P.gdLaneAt(k, d.a - 1); if (p && p.e < now - H && now - p.a < 40 * 24 * H && T.owner[p.c] < 0) old.push(p); }
-    const spare = d => (d.e - now) / H - Math.min(...old.map(p => P.hexDist(p.c, d.c)).filter(k => k > 12));/* further than the land round the capital */
-    const near = d => free.some(q => q.c !== d.c && q.e - now > 24 * H && P.hexDist(q.c, d.c) <= 60);
-    return free.filter(d => d.e - now > 72 * H && now - d.a > 36 * H && near(d)).sort((a, b) => spare(b) - spare(a))[0] || null; });
+    const spare = d => (d.e - now) / H - Math.min(...old.map(p => P.hexDist(p.c, d.c)).filter(k => k > 12).map(k => P.gtRoad(k) / H));/* further than the land round the capital */
+    const near = (d, h) => free.some(q => q.c !== d.c && q.e - now > h * H && P.hexDist(q.c, d.c) <= 60);
+    return free.filter(d => d.e - now > 72 * H && now - d.a > 36 * H && near(d, 24)).sort((a, b) => near(b, 48) - near(a, 48) || spare(b) - spare(a))[0] || null; });
   check('a deposit on land nobody holds', !!pick);
   const COLS = await page.evaluate(() => window.EDICTUM_PROBE.GOLD.MAP.COLS);
   const home = await page.evaluate(([c]) => { const M = window.EDICTUM_PROBE.GOLD.MAP, P = window.EDICTUM_PROBE.GOLDTOWN, Q = window.EDICTUM_PROBE.GOLD; for (let j = 0; j < M.N; j++) if (M.T[j] >= 2 && P.hexDist(j, c) === 6 && !Q.gdNear(j, Date.now()).some(([d]) => d.c === c)) return j; return -1; }, [pick.c]);
@@ -139,7 +139,7 @@ try {
   if (open) { await open.click(); await sleep(700); await page.screenshot({ path: path.join(OUT, 'gold-town-edict.png') }); }
   check('it opens, with the town’s name and three choices', !!open && await page.evaluate(() => { const m = document.getElementById('main'), t = m ? m.textContent : ''; return /The Gold Rush/.test(t) && /Glint Hollow/.test(t) && !/\{GTN\}/.test(t); }), open ? 'text missing' : 'no open button');
 
-  /* its deposit runs out: the town packs up and follows the gold to the nearest free deposit on its land */
+  /* its deposit runs out: the town packs up and follows the gold to the free deposit on its land */
   const moved = await page.evaluate(() => { const P = window.EDICTUM_PROBE.GOLDTOWN, G = window.__game, now = Date.now();
     const home = G.S.nation.gt[0].L[0].c; let old = null;
     for (let k = 0; k < 12; k++) { const d = P.gdLaneAt(k, now); if (!d || !(d.g > 0)) continue; const p = P.gdLaneAt(k, d.a - 1); if (p && p.c !== home && p.e < now - 36e5 && now - p.a < 40 * 864e5 && P.territory().owner[p.c] < 0 && (!old || P.hexDist(p.c, home) < P.hexDist(old.c, home))) old = p; }
@@ -152,6 +152,54 @@ try {
   await go('map');
   await page.evaluate(([a, b]) => { window.EDICTUM_PROBE.GOLD.centerMain(a, 3); window.__game.render(); }, [moved.from, moved.to]); await sleep(900);
   await page.screenshot({ path: path.join(OUT, 'gold-town-moving.png') });
+
+  /* on the road, as a Boomtown under Open claims, with the whole trip still to go: the card's hurries */
+  const road = await page.evaluate(() => { const P = window.EDICTUM_PROBE.GOLDTOWN, G = window.__game, now = Date.now(), n = G.clone(G.S.nation), t = n.gt[0], l = t.L[1], d = P.gdById(l.dp, now);
+    const T = P.territory(), me = T.byId[P.myId()], far = P.gtTravel(t.L[0].c, l.c, T, me); t.u = [{ s: now - 9e8, d: now - 8e8 }, { s: now - 8e8, d: now - 7e8 }]; n.gtr = { k: 'open', t: now - 9e8 };
+    n.mdt = { v: 10, t: now }; window.EDICTUM_PROBE.GOLD.rareAdd(n, 'gold', 30); l.s = now; l.a = now + far; delete l.hm; delete l.hg;
+    G.commit(n); G.render(); return { h: Math.round(far / 36e5), left: Math.round((d.e - now) / 36e5) }; });
+  await page.evaluate(() => window.EDICTUM_PROBE.GOLD.rbdShow('gold')); await sleep(400);
+  const leg = () => page.evaluate(() => { const P = window.EDICTUM_PROBE.GOLDTOWN, n = window.__game.S.nation, l = n.gt[0].L[1], now = Date.now(); return { left: l.a - now, hm: l.hm, hg: l.hg, gold: P.goldNow(n, now), md: P.mdNow(n, now) }; });
+  const txt = () => page.evaluate(() => (document.querySelector('#rbd-root .gt-card') || {}).textContent || '');
+  const shot = async f => { const c = await page.$('#rbd-root .gt-card'); if (c) await c.screenshot({ path: path.join(OUT, f) }); };
+  const shut = () => page.evaluate(() => { const b = document.querySelector('[data-act="rbd-close"]'); if (b) b.click(); });
+  check('the card says when it arrives and what it should dig', /it arrives in .* and should dig about \d+ bars? there\./.test(await txt()), await txt());
+  await shot('gold-town-road.png');
+  const l0 = await leg(), bm = await page.$('#rbd-root [data-act="gt-hurry"][data-how="m"]'); check('a hurry with mandate is offered', !!bm, JSON.stringify(road));
+  if (bm) { await bm.click(); await sleep(400); }
+  const l1 = await leg();
+  check('it halves the time left, for mandate, and the card stays open', Math.abs(l1.left - l0.left / 2) < 5000 && l1.hm === 1 && l0.md - l1.md >= 0.9 && /Hurried with mandate/.test(await txt()), JSON.stringify([l0, l1]));
+  const q = await page.evaluate(() => { const P = window.EDICTUM_PROBE.GOLDTOWN, n = window.__game.S.nation, T = P.territory(); return P.gtHaste(n, n.gt[0], Date.now(), T, T.byId[P.myId()], P.myId()); });
+  const bg = await page.$('#rbd-root [data-act="gt-hurry"][data-how="g"]');
+  check('a hurry with gold is offered only where it digs more than it costs', !!bg === (q.more > q.g), JSON.stringify(q));
+  if (bg) { await bg.click(); await sleep(400); const l2 = await leg(); check('it halves it again, for the bars asked', Math.abs(l2.left - l1.left / 2) < 5000 && l2.hg === 1 && Math.abs(l1.gold - l2.gold - q.g) < 0.01, JSON.stringify([l1, l2, q])); await shot('gold-town-hurried.png'); }
+  await shut();
+  /* the Government page lists the hurry with what else spends mandate, and its link opens the gold card */
+  await go('government'); await sleep(500);
+  const gov = await page.$('.gt-md-list [data-act="res-bd"][data-r="gold"]'); check('the Government page lists it', !!gov);
+  if (gov) { await gov.scrollIntoViewIfNeeded(); await gov.click(); await sleep(400); check('and opens the gold card', await page.evaluate(() => !!document.querySelector('#rbd-root .gt-card'))); await shut(); }
+
+  /* digging, with another free deposit on its land: it may leave early, asked twice */
+  const early = await page.evaluate(([c]) => { const P = window.EDICTUM_PROBE.GOLDTOWN, G = window.__game, now = Date.now(), n = G.clone(G.S.nation), l = n.gt[0].L[1], T = P.territory(), left = q => q.e - now - P.gtRoad(P.hexDist(q.c, c));
+    l.s = now - 7200e3; l.a = now - 3600e3; const to = P.goldDeposits(now).filter(q => q.c !== c && T.owner[q.c] < 0 && P.hexDist(q.c, c) <= 60 && left(q) > 36e5).sort((x, y) => left(y) - left(x))[0];/* in reach of the capital, as the second above */
+    if (!to) return -1;
+    n.claims = (n.claims || []).concat({ c: to.c, t: now }); n.stock = { food: 2000, timber: 2000, iron: 2000, oil: 2000, goods: 2000 }; n.stockAt = now; n._stockSet = true; G.commit(n); G.render(); return to.c; }, [pick.c]);
+  if (early < 0) console.log('skip leaving early: no other deposit in reach today'); else {
+  await page.evaluate(() => window.EDICTUM_PROBE.GOLD.rbdShow('gold')); await sleep(400);
+  check('a digging town shows no trips until asked', !(await page.$('#rbd-root [data-act="gt-send"]')));
+  const eb = await page.$('#rbd-root [data-act="gt-early"]'); check('"Move on early" is on its card', !!eb);
+  if (eb) { await eb.click(); await sleep(400); }
+  check('it says what is given up, and each trip’s road, digging, bars and oil', /would still dig .* here in .* that gold stays behind/.test(await txt()) && /hexe?s?, .* on the road, then .* of digging: .* bar.*, for \d+ oil/.test(await txt()), await txt());
+  check('the keyboard’s place moves to the choices', await page.evaluate(() => !!document.activeElement && !!document.activeElement.closest('.gt-early')));
+  await shot('gold-town-early.png');
+  await page.setViewportSize({ width: 375, height: 812 }); await page.emulateMedia({ colorScheme: 'dark' }); await sleep(500);
+  check('it fits a phone', await page.evaluate(() => { const c = document.querySelector('#rbd-root .gt-card'); return !!c && c.scrollWidth <= c.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1; }));
+  const ph = await page.$('#rbd-root .gt-early'); if (ph) await ph.scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(OUT, 'gold-town-early-phone.png') });
+  await page.emulateMedia({ colorScheme: 'light' }); await page.setViewportSize({ width: 1280, height: 900 }); await sleep(400);
+  const eg = await page.$(`#rbd-root [data-act="gt-send"][data-c="${early}"]`); if (eg) { await eg.click(); await sleep(500); }
+  const gone = await page.evaluate(() => window.__game.S.nation.gt[0].L.map(l => ({ c: l.c, z: l.z, x: l.x })));
+  check('it sets off, its old deposit not worked out', gone.length === 3 && gone[2].c === early && gone[1].z > 0 && gone[1].x === undefined, JSON.stringify(gone));
+  }
 
   check('no page errors', errors.length === 0, errors.join(' | '));
 } catch (e) {

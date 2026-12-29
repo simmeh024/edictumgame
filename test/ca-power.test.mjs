@@ -357,12 +357,13 @@ test('the page: a failed answer is asked again after half a minute by itself, fo
   const L = page({ answer: () => { throw new Error('off'); } }); L.card(); await tick(); L.box.CPW.err = 0; L.later[0].f(); await tick(); assert.equal(L.asked.length, 1, 'nor when an answer came since');
 });
 
-test('the page: every player’s factbook has its title, a computer nation’s none, and nothing at all while ca1 is off', async () => {
+test('the page: every player’s factbook has its title, a computer nation’s once it has its army (#810), and nothing at all while ca1 is off', async () => {
   const P0 = page({ foeTitle: 'great' }), fb = (n, id) => P0.box.factbook(n, NOW, true, id);
   assert.match(fb(P0.foe.n, 'foe'), /10 brigades<\/button><\/dd><\/div><div class="cpw-fb" data-ca="ca1"><dt>Military power<\/dt><dd>Great Power<\/dd><\/div><div><dt>Alliance/);
   assert.match(fb({ name: 'New' }, 'nobody'), /<dd>Militia<\/dd>/, 'no summary yet: a Militia');
   P0.box.CAB.sum.set('foe', { title: '__proto__' }); assert.match(fb(P0.foe.n, 'foe'), /<dd>Militia<\/dd>/);
   assert.doesNotMatch(fb({ npc: true }, 'npc-1'), /Military power/);
+  P0.box.CAB.sum.set('npc-1', { title: 'regional' }); assert.match(fb({ ...P0.foe.n, npc: true }, 'npc-1'), /<dd>Regional Power<\/dd>/);
   assert.deepEqual(J(P0.box.CPW_TITLES), Object.fromEntries(F.CA_TITLES.map(t => [t.k, t.n])), 'the server’s titles');
   const D = page({ on: false, foeTitle: 'great' });
   assert.equal(D.card(), ''); assert.doesNotMatch(D.box.factbook(D.foe.n, NOW, true, 'foe'), /Military power/);

@@ -4,12 +4,12 @@ Operation Citadel Ares, part 1b (#807; ideas 104, 437, 438, 440 and 28 in the pr
 #787's (`functions/ca-muster.js`, signed off 18 Dec 2026; docs/citadel-ares-spec.md §1). Code:
 
 - `functions/ca-muster-day.js`: the muster itself, ca1's go-live step, the portal's ops and the free move of the base;
-- `functions/ca-golive.js`: `CA_GOLIVE.ca1.steps` is `[MUSTER_STEP]`;
+- `functions/ca-golive.js`: Muster Day is the first of `CA_GOLIVE.ca1.steps`;
 - `game/parts/js/2026-12-20-ca-muster.js`: the free move on the map, the line on the base's card, and Admin portal ›
   Forbidden Reach › Muster Day.
 
 When Citadel Ares 1 goes live, today's army becomes units. Every nation of the real regions is mustered, players and
-quit nations alike. Computer nations get their armies in #810.
+quit nations alike. Computer nations get theirs in the step after it ([ca-npc-armies.md](ca-npc-armies.md), #810).
 
 ## What a nation gets
 
@@ -95,5 +95,5 @@ Refused: another base (`ca_mv_not`), moved already (`ca_mv_done`), the week is o
 5. Units are sealed as kind `build` with origin `muster`: no new ledger kind.
 6. The base starts at level 1 until #808 gives it its buildings.
 7. The free move: once, within 7 days of the region's time, checked as a founding.
-8. Computer nations are left to #810.
+8. Computer nations have a step of their own, after this one ([ca-npc-armies.md](ca-npc-armies.md)).
 9. Gold towns are not checked on the server (as for a founding).

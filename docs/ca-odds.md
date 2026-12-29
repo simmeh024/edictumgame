@@ -1,7 +1,7 @@
 # A division for a hex, and its odds
 
 Operation Citadel Ares, part 1d (#826; ideas 59, 285, 400, 433 and 476 in the private design document). A player taps a hex
-on the World map and sees which of their divisions can go there. On land of another player's nation every division comes with
+on the World map and sees which of their divisions can go there. On land of another nation every division comes with
 its odds, and one is marked Best choice. The division is sent from the same place. Dark until Citadel Ares 1 goes live: it
 works in the Forbidden Reach alone.
 
@@ -116,8 +116,9 @@ battalions below half strength, marks behind, the sea crossing, supply, the surp
 **The nation's own land, or a hex it holds in the field: "Send a division here…".** Opened, it lists the divisions that can
 move there, with their time and whether they would be in supply. A move costs no readiness and has no odds.
 
-Nothing is listed for a computer nation (marches against them come with their armies), an ally, or a nation the moderators
-have hidden. Today's Attack button stays as it is until Citadel Ares goes live.
+A computer nation's land has the same list once its army is there ([ca-npc-armies.md](ca-npc-armies.md), #810). Its army
+number is worked out as its page does, and it has a title and bases like any nation. Nothing is listed for an ally, a nation
+the moderators have hidden, or a computer nation with no army. Today's Attack button stays as it is until Citadel Ares goes live.
 
 The page asks once for a hex and keeps the answer for a minute, or until the nation's army, the other one's title, bases or
 army number change. It listens to nothing new.

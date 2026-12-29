@@ -8,7 +8,8 @@
 //   - the order: what is sent, and what happens after; no war, a truce, a peace offered, days of grace, a full cap;
 //   - asked once for the same question, again when a minute old; an error says so and can be tried again;
 //   - a move onto own land or a held hex: once opened, with its time, and no odds asked;
-//   - nothing where Citadel Ares 1 is off, for a page that only looks, for computer nations and allies.
+//   - a computer nation's land as any nation's once it has its army (#810), with today's way to declare war on one;
+//   - nothing where Citadel Ares 1 is off, for a page that only looks, for a computer nation with no army and for allies.
 // The server's side is test/ca-odds.test.mjs; in a real page, test/ca-send-e2e.mjs. Run with: node --test test/ca-send.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -190,8 +191,16 @@ test('in a ceasefire (#845) no other division comes to a hex held on the other s
   assert.match(behind(0), /data-csn="send"/); assert.doesNotMatch(behind(T0 + 9e6), /data-csn="send"/);
 });
 
-test('nothing for a computer nation, an ally, free land, or where Citadel Ares 1 is off; and the part keeps to its hooks', () => {
-  assert.equal(game({ npc: true }).html(FOE1), ''); assert.equal(game({ ally: true }).html(FOE1), ''); assert.equal(game({ theirs: [6] }).html(FOE1), '');
+test('a computer nation’s land as any nation’s once its army is there (#810)', async () => {
+  const P = game({ npc: true }), h = P.html(FOE1); assert.match(text(h), /Attack with a division/); assert.match(h, /data-csn="open"|data-csn="send"|class="csn-list"/);
+  const no = game({ npc: true, war: { war: false } }).html(FOE1); assert.match(text(no), /You are not at war with Brask/); assert.doesNotMatch(no, /Attack without a casus belli/, 'one is declared on as today, in the box below');
+  assert.match(game({ war: { war: false } }).html(FOE1), /Attack without a casus belli/);
+  const bare = game({ npc: true }); bare.CAB.sum.clear(); assert.equal(bare.html(FOE1), '', 'none before'); assert.match(await game({ npc: true, base: 5 }).see(FOE1), /Its military base stands here: winning besieges it/);
+  assert.match(read('game/parts/js/2026-12-18-ca-bases.js'), /CAB\.sum=new Map\([^\n]*bases:Array\.isArray\(x\.bases\)\?x\.bases:\[\]/, 'the region’s summaries keep the bases the panel names');
+});
+
+test('nothing for a computer nation with no army, an ally, free land, or where Citadel Ares 1 is off; and the part keeps to its hooks', () => {
+  assert.equal(game({ ally: true }).html(FOE1), ''); assert.equal(game({ theirs: [6] }).html(FOE1), '');
   const src = read('game/parts/js/2026-12-26-ca-send.js'), code = src.replace(/\/\*[\s\S]*?\*\//g, '');
   const P = { panel: [], on: null, ca1: true, acts: true, asked: [] }, box = { LZ_API: {}, MAP_PANEL: { unshift: f => P.panel.push(f) }, document: { addEventListener: (_, f) => { P.on = f; } }, window: {}, Map, Set, Object, Number, Array, S: { nation: { loc: 1 }, uid: 'nA', mode: 'world', mapInspect: FOE1 }, CDV: { army: { div: { D1: {} } } }, MAP: { N, T }, caHere: () => P.ca1, cabActs: () => P.acts, cellOf: x => x, territory: () => game().T, lzMod: k => { P.asked.push(k); return k === 'casend' ? { panel: (_, c) => 'P' + c, on: () => { P.did = true; } } : {}; } };
   vm.runInNewContext(src, box); const draw = () => P.panel[0]({});

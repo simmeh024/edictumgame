@@ -16,6 +16,10 @@ database.
 | `caForces/{uid}` | the army record: `{div, rs, rv, …}`, its divisions with their battalion slots and each base's reserve ([docs/ca-divisions.md](ca-divisions.md), #800) | that nation alone | the server |
 | `caForces/{uid}/{kind}/{id}` | the rest of its forces, one collection per kind | that nation alone | the server |
 | `caPublic/{uid}` | the public summary: `{v, t, reg, bases, title?, sf?, bl?, wn?, ag?}` | anyone | the server |
+| `caNpc/{region}` | when the server last looked at that region's computer nations, and how far it came ([docs/ca-npc-armies.md](ca-npc-armies.md), #810) | nobody | the server |
+
+A computer nation's id (`npc-…`) stands in the place of `{uid}` for its own army: the same documents and shapes, and an
+army record with its mark `np`.
 
 - **The kinds.** Each kind's collection is listed in `FORCE_KINDS`: `des` (designs: the record is in
   `docs/ca-designs.md`), `mar` (marches), `bas` (military bases, `docs/ca-bases.md`, #797), `dph` (the builds of
