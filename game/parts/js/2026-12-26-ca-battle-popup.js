@@ -11,8 +11,9 @@
    off. */
 const CRP_KEPT=8,CRP_LIST=5;
 /* all: the last reports, newest first (null until read); from: the time of the newest when the page began to follow;
-   seen: the ones that need no pop-up any more; queue: the ones that wait for theirs, oldest first */
-const CRP={key:'',off:null,all:null,seen:null,from:0,reads:0,queue:[],opener:null,typed:0,
+   seen: the ones that need no pop-up any more; queue: the ones that wait for theirs, oldest first; old: earlier ones, read when
+   they were asked for (the war channel, 2026-12-31-ca-channel.js) */
+const CRP={key:'',off:null,all:null,old:new Map(),seen:null,from:0,reads:0,queue:[],opener:null,typed:0,
   anim(){try{return localStorage.getItem('statehood.crp')!=='0';}catch(e){return true;}},
   quiet(){return typeof axNoFlash==='function'&&axNoFlash();}};
 LZ_API.careport=()=>({S,CRP,DIE_SVG,esc,list,cap1,lzMod,flagSVG,nationColor,findNation,casName,placePhrase,fmtDate,peaceWhen,safeColor});
@@ -32,7 +33,7 @@ function crpTake(docs,cached){
   for(const r of L.slice().reverse())if(!CRP.seen.has(r.id)){CRP.seen.add(r.id);if((r.t||0)>=CRP.from&&!crpShown(r.id))CRP.queue.push(r.id);}
   if(CRP.queue.length){const u=crpUI();if(u&&u.box())u.wait(CRP.queue.length);}
 }
-function crpStop(){if(CRP.off)try{CRP.off();}catch(e){}const u=document.getElementById('crp-dlg')&&crpPage();if(u)u.shut();Object.assign(CRP,{key:'',off:null,all:null,seen:null,from:0,queue:[]});}
+function crpStop(){if(CRP.off)try{CRP.off();}catch(e){}const u=document.getElementById('crp-dlg')&&crpPage();if(u)u.shut();Object.assign(CRP,{key:'',off:null,all:null,old:new Map(),seen:null,from:0,queue:[]});}
 function crpFollow(){
   const on=!!(S.db&&S.uid&&REG&&crpHere()),key=on?S.uid+'|'+REG.id:'';
   if(key===CRP.key)return;
@@ -45,7 +46,7 @@ shell=(f=>function(){try{crpFollow();}catch(e){}return f.apply(this,arguments);}
 CMR.told=took=>!!CRP.seen&&took.every(q=>q.t>CRP.from);
 
 /* ── the pop-ups, one after the other ── */
-const crpOf=id=>(CRP.all||[]).find(r=>r.id===id)||null;
+const crpOf=id=>(CRP.all||[]).find(r=>r.id===id)||CRP.old.get(id)||null;
 function crpNext(u){
   while(CRP.queue.length){const id=CRP.queue.shift(),r=crpOf(id);if(!r||crpShown(id))continue;crpShown(id,true);u.open(r,{more:CRP.queue.length});return true;}
   return false;

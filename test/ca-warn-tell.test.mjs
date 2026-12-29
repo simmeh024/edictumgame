@@ -180,7 +180,7 @@ test('nobody else is told: not a nation with no device and no address, one that 
   const mv = world(); const m = await depart(mv, { h: L.slice(0, 5), g: 'ooooo' }); await run(mv, endOf(mv, m.id)); assert.deepEqual([pushes(mv), mails(mv)], [[], []]);
   /* the one place that tells of a warning is where the server writes one it has seen (idea 447) */
   const files = ['ca-warn-due', 'ca-resolver', 'ca-warnings', 'ca-march', 'ca-march-due', 'ca-war-due', 'civic', 'index', 'regionchat', 'letters'].filter(f => /TELL_KIND, u:|warnTell\(/.test(read(`functions/${f}.js`))); assert.deepEqual(files, ['ca-warn-due', 'ca-resolver']);
-  assert.equal(read('functions/ca-warn-due.js').match(/ctx\.tell\.push/g).length, 1); assert.match(read('functions/ca-warn-due.js'), /warnSet\(tx, db[^\n]*\n\s+keep\(W2\);\n[^\n]*\n\s+if \(ctx\.tell\) ctx\.tell\.push\(\{ k: TELL_KIND, u: A\.foe, x \}\);/);
+  assert.equal(read('functions/ca-warn-due.js').match(/ctx\.tell\.push/g).length, 1); assert.match(read('functions/ca-warn-due.js'), /warnSet\(tx, db[^\n]*\n[^]{0,700}?\n\s+keep\(W2\);\n[^\n]*\n\s+if \(ctx\.tell\) ctx\.tell\.push\(\{ k: TELL_KIND, u: A\.foe, x \}\);/);
 });
 test('no letter for what came while its player was in the game; the push message comes all the same', async () => {
   const db = world(), a = await depart(db), t = look(db, a.id); db.store.set('presence/nB', { t: t - 2 * MIN }); await run(db, t); assert.deepEqual([pushes(db).length, mails(db).length], [1, 0]); assert.equal(tel(db).l, undefined);

@@ -19,6 +19,7 @@ import { casHexes, casMayWar } from './ca-casus-core.js';
 import { casusList, casusOf, casusSet, isNpc } from './ca-casus-due.js';
 import { warAgreed, warNew, warPc, warSpans } from './ca-war-core.js';
 import { WAR_LEVER, WAR_PART, warDue, warRead, warSet } from './ca-war-due.js';
+import { chanJoin, chanJoining, chanWar } from './ca-chan.js';
 
 const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -65,15 +66,23 @@ export async function warSaves(tx, db, { uid, reg, before, n, cas, now = Date.no
   }
   for (const id of over) { const W = await warRead(tx, db, reg, uid, id, P); if (W && W.st === 'war' && !begin.some(b => b.c.p === W.p)) look.push(W); }
   if (!begin.length && !look.length) return null;
+  /* the wars of an ally of the defence pact that one of the two joins with it (#847) */
+  const joins = begin.length ? await chanJoining(tx, db, { reg, begin }) : [];
   const { dueAdd, dueDrop } = await import('./ca-resolver.js');
-  return { reg, parts: P, begin, look, now, vals: vals || (await caCfgLoad()).vals, dueAdd, dueDrop };
+  return { uid, joins, reg, parts: P, begin, look, now, vals: vals || (await caCfgLoad()).vals, dueAdd, dueDrop };
 }
-export function warSavesNote(tx, db, { reg, parts, begin, look, now, vals, dueAdd, dueDrop }) {
-  const add = e => dueAdd(tx, db, { reg, parts, now, ...e }), drop = id => dueDrop(tx, db, id);
+export function warSavesNote(tx, db, { uid, joins = [], reg, parts, begin, look, now, vals, dueAdd, dueDrop }) {
+  const add = e => dueAdd(tx, db, { reg, parts, now, ...e }), drop = id => dueDrop(tx, db, id), on = new Set();
   for (const { c, t, by, was } of begin) {
     /* one with a computer nation: its casus belli is spent here, as casusWarNote does for a player's */
     if (by) casusSet(tx, db, c.id, { ...c, st: 'war', live: false, wt: Math.max(t, c.at), wb: by }, now);
-    warBegin(tx, db, { c, t, was, reg, vals, now, add, drop });
+    const W = warBegin(tx, db, { c, t, was, reg, vals, now, add, drop });
+    if (!W) continue;
+    on.add(c);
+    /* one begun without a casus belli opened its channel at war (functions/ca-undeclared.js undeclNote) */
+    if (c.nd !== true) chanWar(tx, db, c, { by: by || uid, reg, parts, at: W.at, now });
   }
   for (const W of look) warSet(tx, db, warDue(W, now, now, add, drop), now);
+  /* after every war of this save is written: who joined is noted on the wars themselves */
+  begin.forEach(({ c }, i) => { if (on.has(c) && joins[i] && joins[i].length) chanJoin(tx, db, { c, list: joins[i], reg, parts, at: now, now }); });
 }

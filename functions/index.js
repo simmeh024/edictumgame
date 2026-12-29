@@ -92,6 +92,7 @@ import { ledgerForget } from './ca-ledger.js';
 import { forcesForget } from './ca-forces.js';
 import { dueAdd, dueDrop, resolveRegion } from './ca-resolver.js';
 import { warBattle, warDone, warGone, warRead } from './ca-war-due.js';
+import { chanFought } from './ca-chan.js';
 import { ceaseOn } from './ca-cease-core.js';
 import { refereeKey, sealText, sealText2 } from './referee-key.js';
 
@@ -328,6 +329,8 @@ async function battle(uid, data) {
     /* and on the score of their war (#844), which is over when the nation itself has fallen */
     if (cwParts) {
       const drop = x => dueDrop(tx, db, x);
+      /* and a line in their war channel (#847), which closes when one of the two has fallen */
+      chanFought(tx, db, cw, { u: uid, foe: d, c, win, took, gone: out.fell && !out.doc.ni, reg: myReg, parts: cwParts, now });
       if (out.fell && !out.doc.ni) warGone(tx, db, cw, now, drop);
       else warBattle(tx, db, cw, { u: win ? uid : d, t: now, c, took }, now, e => dueAdd(tx, db, { reg: myReg, parts: cwParts, now, ...e }), drop);
     }

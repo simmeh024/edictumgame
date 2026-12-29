@@ -39,6 +39,7 @@ import { TR_PEACE, trId, trLive, trVoid } from './treaty-rules.js';
 import { shielded } from './war-rules.js';
 import { regionMs } from './forbidden.js';
 import { CASUS_KIND, casusSet } from './ca-casus-due.js';
+import { chanOpen } from './ca-chan.js';
 import { CAS_LOST, CAS_WHY, casHeld, casNdBlame, casNdTimes, casPair } from './ca-casus-core.js';
 
 export { UNDECL_MARK, undeclHold, undeclKeep, undeclMark } from './ca-undeclared-hold.js';
@@ -82,6 +83,8 @@ export async function undeclBegin(tx, db, { uid, reg, d, before, pair, truce, ow
 export function undeclNote(tx, db, uid, U, { reg, parts, sf, now, dueAdd }) {
   const id = U.c.id, c = { ...U.c, due: dueAdd(tx, db, { reg, parts, k: CASUS_KIND, at: U.c.x, dep: now, u: uid, x: id, now }) };
   casusSet(tx, db, id, c, now);
+  /* the declaration opens the two nations' war channel (#847) */
+  chanOpen(tx, db, { ...c, id }, { reg, parts, now });
   ledgerSeal(tx, U.own.head, { reg, parts, o: 'save', entries: [{ k: 'casus', x: c.d.slice(0, 40), v: UNDECL_LEDGER, r: id }], now });
   if (U.bl > now) publicAggress(tx, db, uid, { reg, parts, snap: U.own.pub, ag: U.bl, now, sf });
   return c;

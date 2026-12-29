@@ -55,6 +55,7 @@ army record with its mark `np`.
 | a spy's file | `dv` (how many divisions) and `st` (how strong together), each as a range, and `md` (the models seen), [ca-spies.md](ca-spies.md) (#853) | the spy's nation: `caForces/{uid}/spy/{nation}` |
 | a battle's report | its own side whole; of the enemy the division's number and type, the models that came and its losses by branch as a range, [ca-battle-report.md](ca-battle-report.md) (#834) | each side's nation: `caForces/{uid}/rep/{battle}` |
 | a warning | the hex troops are coming to, when, and whose they are: what its level of warning tells and no more, [ca-warnings.md](ca-warnings.md) (#856) | the nation they are coming to: `caForces/{uid}/wrn/{march}` |
+| a war channel's line | what its kind lists and no more, its own version for each side where the two know different things, [ca-channel.md](ca-channel.md) (#847) | each nation that hears it: `caForces/{uid}/chl/{id}`, its channel `caForces/{uid}/chn/{casus belli}` |
 
 - **A base, as everyone sees it:** `{id, hex, lv, nm?, air?, sea?}`. That is where it is, its level, its name (#797:
   two or three capitalised words, such as Fort Ardent), and any airstrip or naval base. At most 12 bases are shown,
@@ -130,6 +131,8 @@ The summary changes only when a base or a title does: a few writes per nation pe
   seen until it arrives, turns back or is aimed at another nation. The summary does not show it.
 - how warnings reach the player (`functions/ca-warn-tell.js`, #859, `docs/ca-warnings.md`): in `tel`, one document (`me`): the
   player's choices, and when the last messages went. The summary does not show it.
+- a war channel and its lines (`functions/ca-chan.js`, #847, `docs/ca-channel.md`): in `chn` and `chl`, with whatever it tells of:
+  a casus belli, a war, a battle, a siege, a march seen, a ceasefire, the peace. The summary does not show them.
 - a declaration of war the server let through (`functions/ca-power.js`, #839, `docs/ca-power.md`): `{w}`, the declaration's
   own time, in `dec`, one document a nation declared on, with the save that declares it. The summary does not show it;
   the same file writes the summary's title and `sf`.
