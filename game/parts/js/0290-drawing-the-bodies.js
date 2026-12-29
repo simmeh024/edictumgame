@@ -159,18 +159,22 @@ function spDraw(cv){
   if(cv.width!==PW||cv.height!==PH){cv.width=PW;cv.height=PH;}
   const g=cv.getContext('2d');if(!g)return;const v=spViewOf(cv);spClampV(cv,v);
   const s=spScale(cv,v),ox=w/2-v.cx*s,oy=h/2-v.cy*s,sd=s*dpr,P=spPal(),W=spWorld(B),now=Date.now(),L=B.id==='mars'?Math.round(spTf(now)*100)/100:0;
-  g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle=P.space;g.fillRect(0,0,w,h);
-  spStars(g,w,h,P);
+  /* the ground and the colonies by WebGL, on a canvas under this one (spGl, 2026-12-28-map-webgl.js), where that is on: this
+     one is then see-through, with the stars beside the body and what lies over the ground */
+  const gl=spGl(cv,B,W,v,s,dpr,P,teaser);g.setTransform(dpr,0,0,dpr,0,0);
+  if(gl){g.clearRect(0,0,w,h);if(gl===2)spGlCopy(g,w,h);g.save();g.beginPath();g.rect(0,0,w,h);g.rect(ox,oy,B.W*s,B.H*s);g.clip('evenodd');spStars(g,w,h,P);g.restore();}
+  else{g.fillStyle=P.space;g.fillRect(0,0,w,h);spStars(g,w,h,P);}
   const O=spOv(B),ow=spOw(B,W);
   if(O.done.some(v=>!v))spIdleKick(cv);
   const x0=-ox/s,x1=(w-ox)/s,y0=-oy/s,y1=(h-oy)/s;
-  if(teaser)g.globalAlpha=P.dk?0.55:0.5;
+  if(teaser)g.globalAlpha=spFaint(P);
   g.imageSmoothingEnabled=true;
   const lod=sd<SP_L1?0:sd<SP_L2?1:2;
   /* a body bitmap (2 px a tile across, 1 down), only the part in view */
   const bmp=(src,a,b,c,d)=>{const sx=Math.max(0,Math.floor(a/(HEX_W/2))),sy=Math.max(0,Math.floor((b-2.5)/15)),ex=Math.min(src.width,Math.ceil(c/(HEX_W/2))+1),ey=Math.min(src.height,Math.ceil((d-2.5)/15)+1);if(ex<=sx||ey<=sy)return;
     g.drawImage(src,sx,sy,ex-sx,ey-sy,ox+sx*HEX_W/2*s,oy+(sy*15+2.5)*s,(ex-sx)*HEX_W/2*s,(ey-sy)*15*s);};
-  if(lod===0){bmp(O.cv,x0,y0,x1,y1);if(teaser)g.globalAlpha=0.8;bmp(ow.cv,x0,y0,x1,y1);}
+  if(gl){}
+  else if(lod===0){bmp(O.cv,x0,y0,x1,y1);if(teaser)g.globalAlpha=SP_FAINT;bmp(ow.cv,x0,y0,x1,y1);}
   else if(lod===1){
     const ci0=Math.max(0,Math.floor(x0/(HEX_W*SP_CH))-1),ci1=Math.min(B.CX-1,Math.floor(x1/(HEX_W*SP_CH))),cj0=Math.max(0,Math.floor(y0/(15*SP_CH))-1),cj1=Math.min(B.CY-1,Math.floor(y1/(15*SP_CH)));
     let built=0;const tb=performance.now(),TS=sd<SP_L1B?SP_TS2:SP_TS;bmp(O.cv,x0,y0,x1,y1);
@@ -195,6 +199,8 @@ function spDraw(cv){
   cv._sp={s,ox,oy};
   if(B.id==='mars'&&!teaser)spFxKick(cv);
 }
+/* a teaser's ground and colonies are fainter */
+const SP_FAINT=0.8,spFaint=P=>P.dk?0.55:0.5;
 /* a few faint stars around the body */
 function spStars(g,w,h,P){g.fillStyle=P.dk?'rgba(225,235,231,.5)':'rgba(240,244,242,.55)';for(let i=0;i<70;i++){const x=spH(i,1,77)*w,y=spH(i,2,77)*h,r=spH(i,3,77)<0.9?0.6:1.1;g.fillRect(x,y,r,r);}}
 /* the lunar day: the Sun crosses the Moon once every 29.5 game days, about four hours */
@@ -556,9 +562,9 @@ function spView(now){
     ${spColonyList(B,now)}${spNews(B,now)}`;
 }
 function spBox(B,mode){
-  const coarse=window.matchMedia&&matchMedia('(pointer: coarse)').matches;
-  return `<div class="map-wrap sp-wrap${mode?' sp-'+mode:''}"><canvas class="sp-cv" data-body="${B.id}"${mode?` data-mode="${mode}"`:''} data-hover="-1" role="img" aria-label="Map of ${esc(B.nm)}"></canvas>${B.id==='mars'&&!mode?'<canvas class="sp-fx" aria-hidden="true"></canvas>':''}
-    ${mode==='teaser'?'':`<canvas class="sp-mini" aria-label="The whole of ${esc(B.nm)}: select to move the view"></canvas><div class="map-ctrl"><button type="button" class="mc-b" data-act="sp-zoom" data-d="1" aria-label="Zoom in">+</button><button type="button" class="mc-b" data-act="sp-zoom" data-d="-1" aria-label="Zoom out">−</button><button type="button" class="mc-b" data-act="sp-fit" aria-label="Show the whole of ${esc(B.nm)}">Fit</button>${spMyCol(B)?'<button type="button" class="mc-b" data-act="sp-me" aria-label="Go to my colony">Me</button>':''}</div><div class="map-tip" hidden></div><p class="map-hint">${coarse?'Drag to move · pinch to zoom':'Drag to move · Ctrl + scroll to zoom'}</p>`}</div>`;
+  const coarse=window.matchMedia&&matchMedia('(pointer: coarse)').matches,id=B.id+(mode||''),full=mode!=='teaser'&&mapFsOn('space',id),fsn=full?'Leave full screen':'Full screen';
+  return `<div class="map-wrap sp-wrap${mode?' sp-'+mode:''}${full?' is-full':''}"${full?` role="dialog" aria-modal="true" aria-label="Map of ${esc(B.nm)}, full screen"`:''}><canvas class="sp-cv" data-body="${B.id}"${mode?` data-mode="${mode}"`:''} data-hover="-1" role="img" aria-label="Map of ${esc(B.nm)}"></canvas>${B.id==='mars'&&!mode?'<canvas class="sp-fx" aria-hidden="true"></canvas>':''}
+    ${mode==='teaser'?'':`<canvas class="sp-mini" aria-label="The whole of ${esc(B.nm)}: select to move the view"></canvas><div class="map-ctrl"><button type="button" class="mc-b" data-act="sp-zoom" data-d="1" aria-label="Zoom in">+</button><button type="button" class="mc-b" data-act="sp-zoom" data-d="-1" aria-label="Zoom out">−</button><button type="button" class="mc-b" data-act="sp-fit" aria-label="Show the whole of ${esc(B.nm)}">Fit</button>${spMyCol(B)?'<button type="button" class="mc-b" data-act="sp-me" aria-label="Go to my colony">Me</button>':''}<button type="button" class="mc-b" data-act="map-fs" data-k="space" data-id="${id}" aria-label="${fsn}" title="${fsn}">${full?'✕':'⛶'}</button></div><div class="map-tip" hidden></div><p class="map-hint">${coarse?'Drag to move · pinch to zoom':full?'Drag to move · scroll to zoom':'Drag to move · Ctrl + scroll to zoom'}</p>${full?mapFsBar('space',id):''}`}</div>`;
 }
 /* before the Lunar Colony: the Moon, faintly, and the road to it */
 function spTeaser(n,now){

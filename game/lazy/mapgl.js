@@ -20,9 +20,9 @@
    The part that asks for this file, with the switch, is game/parts/js/2026-12-28-map-webgl.js. */
 (window.EdictumLazy || (window.EdictumLazy = {})).mapgl = function (G) {
   'use strict';
-  const { MAP, REG, RECL, HEX_W, HEX_R, MAP_PW, LAKE_A, PAINT_COL, RLF_H, RLF_RS, RLF_FC, RLF_VEC, SF_WL, SF_WA, SF_DL, SF_LW, SF_LWMAX, SF_SH, SF_RAMP,
+  const { MAP, mglBase, HEX_W, HEX_R, MAP_PW, LAKE_A, PAINT_COL, RLF_H, RLF_RS, RLF_FC, RLF_VEC, SF_WL, SF_WA, SF_DL, SF_LW, SF_LWMAX, SF_SH, SF_RAMP,
     SEA_ICE, SEA_CAP, SEA_CAPK, SEA_CAPF, paintOf, sfField, sfPal, rlfField, rlfDark, seaState, seaPal, mtpCells, mapTerrCol, lensEdge, lensOn, lensFill,
-    lensColors, axMapFlat, axMapB, mfxDpr, mapMoving,
+    lensColors, axMapFlat, axMapB, mfxDpr, mapMoving, mglSeason, mglSoft, mglUnmade,
     rvReady, rvPieces, rvLook, rvCols, rvTier, seaIcePieces, seaLakeIce, SEA_RIVICE, SEA_RIVICE_W, mglFells, mglSignKeys, mglSign, redraw } = G;
 
   const f = v => { const s = String(+(+v).toFixed(6)); return /[.e]/.test(s) ? s : s + '.'; }, list = a => a.map(f).join(','), arr = a => `float[${a.length}](${list(a)})`;
@@ -152,7 +152,7 @@ void main(){ if(L<0.){ o0=h; o1=vec4(g.xyz,0.); return; } float d=length(vec2(p.
     c = document.createElement('canvas'); c.className = 'map-gl'; c.setAttribute('aria-hidden', 'true'); c.width = c.height = 1;
     /* no graphics chip (a browser that works WebGL out on the processor): the 2D map is the faster one */
     gl = c.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, failIfMajorPerformanceCaveat: !any });
-    if (!gl) { why = 'none'; c = null; return; }
+    if (!gl || (!any && mglSoft(gl))) { why = 'none'; c = gl = null; return; }
     c.addEventListener('webglcontextlost', e => { e.preventDefault(); lost++; ok = false; clearTimeout(wait); if (lost > 3) why = 'lost'; hide(); redraw(); });
     c.addEventListener('webglcontextrestored', () => { if (!why) build(); });
     build();
@@ -182,15 +182,17 @@ void main(){ if(L<0.){ o0=h; o1=vec4(g.xyz,0.); return; } float d=length(vec2(p.
   /* the light along a hex's edges: for edge k, 5 bits: 1-4 lit, 5-8 shaded (this hex the higher), 9-12 in the shadow of a
      higher one, each in four strengths; 16 more on water beside land, for its glow (rlfVec) */
   const step = v => (v < 0.07 ? 0 : v < 0.16 ? 1 : v < 0.3 ? 2 : v < 0.5 ? 3 : 4);
-  function grounds(st) {
-    const N = MAP.N, nb = MAP.nbr, T = MAP.T, base = [REG.id, N, RECL.sig].join('|');
+  function grounds(st, kind) {
+    const N = MAP.N, nb = MAP.nbr, not = mglUnmade(kind), base = [mglBase(), N, not.join()].join('|');
     if (up.base !== base) {
       const P = new Uint8Array(N), coast = new Uint8Array(N), rim = new Uint32Array(N); for (let i = 0; i < N; i++) P[i] = paintOf(i);
+      /* land from the sea that the atlas has not come to yet: still water */
+      for (const i of not) P[i] = 1; up.not = new Set(not);
       for (let i = 0; i < N; i++) {
         if (P[i] < 2) continue; const h = RLF_H[P[i]];
         for (let k = 0; k < 6; k++) {
-          const j = nb[i * 6 + k], e = (k + 3) % 6; if (j < 0 || T[j] < 2) { coast[i] |= 1 << k; if (j >= 0) coast[j] |= 1 << e; }
-          const df = h - (j < 0 ? 0 : RLF_H[P[j]] || 0); if (df <= 0.02) continue; if (j >= 0 && T[j] < 2) rim[j] = (rim[j] | (16 << (e * 5))) >>> 0;
+          const j = nb[i * 6 + k], e = (k + 3) % 6; if (j < 0 || P[j] < 2) { coast[i] |= 1 << k; if (j >= 0) coast[j] |= 1 << e; }
+          const df = h - (j < 0 ? 0 : RLF_H[P[j]] || 0); if (df <= 0.02) continue; if (j >= 0 && P[j] < 2) rim[j] = (rim[j] | (16 << (e * 5))) >>> 0;
           const lf = RLF_FC[k], q = step(df * Math.abs(lf)); if (!q) continue;
           rim[i] = (rim[i] | ((lf > 0 ? q : 4 + q) << (k * 5))) >>> 0; if (lf <= 0 && j >= 0) rim[j] = (rim[j] | ((8 + q) << (e * 5))) >>> 0;
         }
@@ -215,13 +217,13 @@ void main(){ if(L<0.){ o0=h; o1=vec4(g.xyz,0.); return; } float d=length(vec2(p.
     for (let i = 0, j = 3; i < N; i++, j += 4) a[j] = sl[i];
     up.T = T; up.cs = sl; up.order = order; put(2, gl.RGBA8UI, MAP.COLS, MAP.ROWS, gl.RGBA_INTEGER, gl.UNSIGNED_BYTE, a);
   }
-  function colours(T, col, st, dk) {
-    const lens = lensOn('main'); if (lens) lensColors(col);
-    const fill = [], edge = [], tint = []; for (const o of up.order) { fill.push(mapTerrCol(T, o, 'main')); edge.push(lensEdge(T, o, 'main')); tint.push(lens ? lensFill(T, o, 'main') || '' : ''); }
+  function colours(T, col, st, dk, kind) {
+    const lens = lensOn(kind); if (lens) lensColors(col);
+    const fill = [], edge = [], tint = []; for (const o of up.order) { fill.push(mapTerrCol(T, o, kind)); edge.push(lensEdge(T, o, kind)); tint.push(lens ? lensFill(T, o, kind) || '' : ''); }
     const paint = PAINT_COL.map(n => (n ? col[n] : col.sea)), key = [paint.join(), st.step, dk, fill.join(), edge.join(), tint.join()].join('|'); if (up.pal === key) return;
     const h = 2 + 3 * Math.max(1, Math.ceil(fill.length / PAL_W)), a = new Uint8Array(PAL_W * h * 4), set = (x, y, s, k) => { const v = rgba(s), j = (y * PAL_W + x) * 4; a[j] = v[0]; a[j + 1] = v[1]; a[j + 2] = v[2]; a[j + 3] = Math.round(v[3] * (k == null ? 1 : k)); };
     paint.forEach((s, x) => set(x, 0, s)); const th = dk ? 'd' : 'l';
-    seaPal(st, dk).forEach((s, x) => { if (s) set(x + 1, 1, s); }); for (const b of [1, 2]) set(S_ICE + b, 1, SEA_ICE[th][b]); for (const b of [1, 2, 3]) set(S_CAP + b, 1, SEA_CAP[th][b]);
+    if (st !== bare) seaPal(st, dk).forEach((s, x) => { if (s) set(x + 1, 1, s); }); for (const b of [1, 2]) set(S_ICE + b, 1, SEA_ICE[th][b]); for (const b of [1, 2, 3]) set(S_CAP + b, 1, SEA_CAP[th][b]);
     fill.forEach((s, n) => { const x = n % PAL_W, y = 2 + 3 * Math.floor(n / PAL_W); set(x, y, s); set(x, y + 1, edge[n]); if (tint[n]) set(x, y + 2, tint[n], 0.78); });
     up.pal = key; put(3, gl.RGBA8, PAL_W, h, gl.RGBA, gl.UNSIGNED_BYTE, a);
   }
@@ -232,23 +234,27 @@ void main(){ if(L<0.){ o0=h; o1=vec4(g.xyz,0.); return; } float d=length(vec2(p.
     if (L && up.rel !== L) { const V = L.V, a = new Int8Array(V.length); for (let i = 0; i < a.length; i++) { const v = V[i] * 254; a[i] = v > 127 ? 127 : v < -127 ? -127 : v; } put(5, gl.R8_SNORM, L.W, L.H, gl.RED, gl.BYTE, a); up.rel = L; }
   }
 
+  /* the provinces' map and the atlas have no seasons: a state with none of it, in the place of seaState's */
+  let bare = null;
+  function noSeason() { const N = MAP.N; if (!bare || bare.ice.length !== N) bare = { step: '-', nCold: 0, nIce: 0, snow: new Uint8Array(N), ice: new Uint8Array(N), key: new Int16Array(N).fill(-1), B: { grp: new Int16Array(N).fill(-1) } }; return bare; }
+
   /* ── the hex signs ── */
   /* which sign each hex has: a number from 1 for each kind there is on this map, and one hex to draw it from (reps) */
-  function kinds(T, st) {
-    const F = mglFells(T) ? T : null; if (up.slot && up.sb === up.base && up.ss === st && up.sf === F) return;
-    const K = mglSignKeys(T, st), slot = new Uint8Array(MAP.N), at = new Map(), reps = [];
-    for (let i = 0; i < slot.length; i++) { const k = K[i]; if (!k) continue; let n = at.get(k); if (n === undefined) { n = reps.length < 255 ? reps.push(i) : 0; at.set(k, n); } slot[i] = n; }
+  function kinds(T, st, kind) {
+    const F = mglFells(T, kind) ? T : null; if (up.slot && up.sb === up.base && up.ss === st && up.sf === F) return;
+    const K = mglSignKeys(T, st, kind), slot = new Uint8Array(MAP.N), at = new Map(), reps = [];
+    for (let i = 0; i < slot.length; i++) { const k = K[i]; if (!k || up.not.has(i)) continue; let n = at.get(k); if (n === undefined) { n = reps.length < 255 ? reps.push(i) : 0; at.set(k, n); } slot[i] = n; }
     up.slot = slot; up.reps = reps; up.sk = [...at.keys()].join(); up.sb = up.base; up.ss = st; up.sf = F;
   }
   /* the sheet for this scale (s CSS pixels, q pixels drawn, to the map unit): drawn at twice the size where the map is not
      itself, so that a sign set between two pixels stays sharp. While the map moves, one drawn for a scale near this will do */
-  function signs(T, s, q, k, col, st, dk, flat, moving) {
+  function signs(T, s, q, k, col, st, dk, flat, moving, kind) {
     const hx = s * HEX_W, n = up.reps.length, on = SG_AT.filter(v => hx >= v).length; if (!on || !n) return null;
-    const A = Math.min(k > 1 ? q * k : 2 * q, SG_PX / SG_W), base = [on, dk, flat, st.step, up.sk, Object.values(col).join()].join('|'), key = A + '|' + s + '|' + base;
+    const A = Math.min(k > 1 ? q * k : 2 * q, SG_PX / SG_W), base = [kind, on, dk, flat, st.step, up.sk, Object.values(col).join()].join('|'), key = A + '|' + s + '|' + base;
     if (up.sheet && (up.sheet.key === key || (moving && up.sheet.base === base && Math.abs(Math.log(A / up.sheet.A)) < 0.5))) return up.sheet;
     const w = Math.ceil(SG_W * A), h = Math.ceil(SG_H * A), W = w * Math.min(n, SG_COLS), H = h * Math.ceil(n / SG_COLS); if (W > maxTex || H > maxTex) return null;
     if (!sheet) sheet = document.createElement('canvas'); sheet.width = W; sheet.height = H; const g = sheet.getContext('2d');
-    up.reps.forEach((i, j) => { g.setTransform(A, 0, 0, A, (j % SG_COLS + 0.5) * w, (Math.floor(j / SG_COLS) + 0.5) * h); mglSign(g, i, s, col, T, flat); });
+    up.reps.forEach((i, j) => { g.setTransform(A, 0, 0, A, (j % SG_COLS + 0.5) * w, (Math.floor(j / SG_COLS) + 0.5) * h); mglSign(g, i, s, col, T, flat, kind); });
     gl.activeTexture(gl.TEXTURE0 + 8); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, sheet); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     return up.sheet = { key, base, A, v: [A / W, A / H, w / W, h / H] };
   }
@@ -285,8 +291,8 @@ void main(){ if(L<0.){ o0=h; o1=vec4(g.xyz,0.); return; } float d=length(vec2(p.
   const from = (y, v) => { let a = 0, b = y.length; while (a < b) { const m = (a + b) >> 1; if (y[m] < v) a = m + 1; else b = m; } return a; };
   /* the two pictures: red the banks, green the water, blue the light on it, alpha the ice; and red the lakes' line, green
      their rings, blue their water. 0 when there is nothing to lay, 1 without a lake in view, 2 with one */
-  function rivers(view, s, q, w, h, PW, PH, st) {
-    if (!geometry(st)) return 0; const K = rvLook(s), tier = rvTier(s);
+  function rivers(view, s, q, w, h, PW, PH, st, kind) {
+    if (!geometry(st)) return 0; const K = rvLook(s), tier = kind === 'mini' ? 2 : rvTier(s);
     if (!mask) { mask = { fb: gl.createFramebuffer(), w: 0, h: 0 }; gl.bindFramebuffer(gl.FRAMEBUFFER, mask.fb); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, mask.fb); gl.viewport(0, 0, PW, PH);
     /* the second picture is for the lakes only, which few views have: it is made for the first that has one, and drawn only
@@ -305,17 +311,19 @@ void main(){ if(L<0.){ o0=h; o1=vec4(g.xyz,0.); return; } float d=length(vec2(p.
     gl.disable(gl.BLEND); gl.bindVertexArray(up.va); gl.useProgram(prog[0]); return lakes ? 2 : 1;
   }
 
-  /* ── a frame: the land of this view; false when it could not be drawn (the 2D map then draws it) ── */
-  function draw(cv, T, view, s, col, ta, moving) {
+  /* ── a frame: the land of this view; false when it could not be drawn (the 2D map then draws it) ──
+     kind: which map (the canvas's data-map); it says whose colours, and whether there are seasons. copy: the drawing is not
+     put under the map but left on its own canvas, for the caller to copy in the same task (picture()) */
+  function draw(cv, T, view, s, col, ta, moving, kind = 'main', copy = false) {
     if (!ok || gl.isContextLost()) return false;
     if (Math.max(MAP.COLS, MAP.ROWS, Math.ceil(MAP.W * RLF_RS)) > maxTex) { why = 'size'; return false; }
     const wrap = cv.parentElement, dpr = mfxDpr(cv), w = cv.clientWidth, h = cv.clientHeight, PW = Math.round(w * dpr), PH = Math.round(h * dpr); if (!wrap || !PW || !PH) return false;
-    if (c.parentElement !== wrap) wrap.prepend(c); if (c.width !== PW || c.height !== PH) { c.width = PW; c.height = PH; }
-    const dk = rlfDark(col), st = seaState(), q = s * dpr; /* a frame of a drag: the same land, so its tables are not looked at again */
-    if (!(moving && up.T === T && up.st === st && up.pal)) { grounds(st); kinds(T, st); holders(T); colours(T, col, st, dk); fields(); }
+    if (!copy && c.parentElement !== wrap) wrap.prepend(c); if (c.width !== PW || c.height !== PH) { c.width = PW; c.height = PH; }
+    const dk = rlfDark(col), st = mglSeason(kind) ? seaState() : noSeason(), q = s * dpr; /* a frame of a drag: the same land, so its tables are not looked at again */
+    if (!(moving && up.T === T && up.st === st && up.pal && up.kind === kind)) { grounds(st, kind); kinds(T, st, kind); holders(T); colours(T, col, st, dk, kind); fields(); up.kind = kind; }
     const F = up.sea, P = sfPal(col), flat = axMapFlat();
     let k = q * HEX_W < SOFT || (dpr < DENSE && !mapMoving(cv)) ? Math.min(moving ? SOFT_MOVE : 2, Math.sqrt(SOFT_MAX / (PW * PH))) : 1; if (k < 1.3) k = 1; const TW = Math.round(PW * k), TH = Math.round(PH * k);
-    const sg = signs(T, s, q, k, col, st, dk, flat, moving), riv = rivers(view, s, q, w, h, PW, PH, st);
+    const sg = signs(T, s, q, k, col, st, dk, flat, moving, kind), riv = rivers(view, s, q, w, h, PW, PH, st, kind);
     if (riv) { /* drawn pixel for pixel, or on a land twice the size; at 1.4 times the size it is smoothed */
       const l = TW % PW || TH % PH ? gl.LINEAR : gl.NEAREST; if (mask.l !== l) { mask.l = l; for (const t of [6, 7]) { gl.activeTexture(gl.TEXTURE0 + t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, l); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, l); } } }
     if (k > 1) {
@@ -332,7 +340,7 @@ void main(){ if(L<0.){ o0=h; o1=vec4(g.xyz,0.); return; } float d=length(vec2(p.
     f1('uHasRel', up.rel ? 1 : 0); if (up.rel) { f2('uRelSz', up.rel.W / RLF_RS, up.rel.H / RLF_RS); gl.uniform4f(u.uRlA, dk ? 0.42 : 1.05, dk ? 1.3 : 0.95, dk ? 0.17 : 0.42, dk ? 0.6 : 0.42); }
     f1('uRiv', riv); if (riv) { const C = rvCols(col), K = rvLook(s), v4 = (s, k) => { const v = rgba(s); return [v[0] / 255, v[1] / 255, v[2] / 255, v[3] / 255 * k]; }; gl.uniform4fv(u.uRc, [...v4(C.b, 1), ...v4(K.bank ? C.w : C.f, 1), ...v4(C.hi, K.hiA), ...v4(C.dk ? C.i : C.b, K.r1 ? K.ringA : 0), ...v4(SEA_RIVICE[dk ? 'd' : 'l'], 1), ...v4(C.w, 1)]); } /* from afar the rivers are darker, the lakes are not */
     if (sg) gl.uniform4fv(u.uSg, sg.v); else gl.uniform4f(u.uSg, 0, 0, 0, 0);
-    f1('uMute', lensOn('main') ? 0.55 : 0); f1('uMuteAll', s <= 0.9 ? 1 : 0);
+    f1('uMute', lensOn(kind) ? 0.55 : 0); f1('uMuteAll', s <= 0.9 ? 1 : 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (k > 1) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, soft.fb); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null); gl.blitFramebuffer(0, 0, TW, TH, 0, 0, PW, PH, gl.COLOR_BUFFER_BIT, gl.LINEAR); }
     draws++; return true;
@@ -343,5 +351,10 @@ void main(){ if(L<0.){ o0=h; o1=vec4(g.xyz,0.); return; } float d=length(vec2(p.
     if (soft && gl && !gl.isContextLost()) { gl.deleteRenderbuffer(soft.rb); gl.deleteFramebuffer(soft.fb); } soft = null;
     if (mask && gl && !gl.isContextLost()) { for (const t of [6, 7]) put(t, gl.RGBA8, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, null); mask.w = mask.h = 0; }
   }
-  return { start, ready: () => ok, why: () => why, draw, hide, info: () => ({ ok, why, lost, draws, canvas: c, gl, up, sheet }), FS };
+  /* the time a frame of a movement takes on this device, in ms: the best of three, each waited for (reading a pixel back
+     waits until it is drawn) */
+  function time(...a) { let best = 1e9; const px = new Uint8Array(4); for (let k = 0; k < 3; k++) { const t = performance.now(); if (!draw(...a)) return 0; gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); best = Math.min(best, performance.now() - t); } return best; }
+  /* too slow here: the 2D map from now on */
+  const stop = w => { why = w; ok = false; clearTimeout(wait); hide(); };
+  return { start, ready: () => ok, why: () => why, draw, time, stop, hide, picture: () => c, at: () => (c ? c.parentElement : null), info: () => ({ ok, why, lost, draws, canvas: c, gl, up, sheet }), FS };
 };

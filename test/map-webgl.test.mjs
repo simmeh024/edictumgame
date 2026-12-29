@@ -1,6 +1,6 @@
-// The World map's land by WebGL, a trial behind a switch (docs/map-webgl.md; game/lazy/mapgl.js and
-// game/parts/js/2026-12-28-map-webgl.js): off for everyone and seen by admins only, the 2D map whenever it cannot draw,
-// and the tables the program reads. test/map-webgl.mjs drives it in the page.
+// The maps' land by WebGL (docs/map-webgl.md; game/lazy/mapgl.js and game/parts/js/2026-12-28-map-webgl.js): on for
+// everyone, on every map of the world, the 2D canvas whenever it cannot draw or is too slow, and the tables the program
+// reads. test/map-webgl.mjs drives it in the page; the Moon and Mars are in test/moon-webgl.test.mjs.
 // Run with: node --test test/map-webgl.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,40 +12,68 @@ const game = gameSource(), part = readFileSync(new URL('../game/parts/js/2026-12
 const cut = (a, b) => { const i = game.indexOf(a); assert.ok(i >= 0, a); const j = game.indexOf(b, i); assert.ok(j > i, b); return game.slice(i, j); };
 
 /* the part, with a stand-in page and drawing */
-function page({ role = '', gl, m = {} } = {}) {
-  const asked = [], calls = [], on = {}, controls = [], timers = [];
-  const mod = { ok: true, bad: '', start: any => calls.push('start ' + any), ready: () => mod.ok, why: () => mod.bad, draw: (...a) => { calls.push('draw'); if (mod.throws) throw new Error('boom'); return mod.can !== false; }, hide: () => calls.push('hide'), ...m };
-  const c = vm.createContext({ LZ: { mods: { mapgl: mod }, bad: {}, ld: {} }, LZ_API: {}, MAPOPT_MEM: gl === undefined ? {} : { gl }, mapOpt: (k, d) => (k in c.MAPOPT_MEM ? c.MAPOPT_MEM[k] : d), setMapOpt: (k, v) => { c.MAPOPT_MEM[k] = v; }, lzMod: n => { asked.push(n); return c.LZ.mods[n] || null; },
-    mapPlateOk: cv => !cv.tilted, portalRole: () => role, MAP_CONTROLS: controls, mfxTilt: false, esc: x => x, viewOf: () => ({}), mapScale: () => 1, setTimeout: f => timers.push(f), window: {}, document: { addEventListener: (t, f) => { on[t] = f; }, querySelectorAll: () => [] } });
-  vm.runInContext(part + '\nthis.X={mglPick,mglOn,mglLand,mglMove,mglCover,mglState,MGL_KEEP,MGL_ERR};', c);
-  return { ...c.X, c, mod, asked, calls, on, timers, html: () => controls.map(f => f()).join(''), cv: { dataset: { map: 'main' }, _mmcol: {} } };
+function page({ gl, m = {}, tilt = false } = {}) {
+  const asked = [], calls = [], on = {}, controls = [], timers = [], maps = [], again = [];
+  const mod = { ok: true, bad: '', in: null, start: any => calls.push('start ' + any), ready: () => mod.ok && !mod.bad, why: () => mod.bad, at: () => mod.in, picture: () => 'picture', draw: (...a) => { calls.push('draw'); mod.last = a; if (mod.throws) throw new Error('boom'); if (mod.can === false) return false; if (!a[8]) mod.in = a[0].parentElement; return true; }, hide: () => { calls.push('hide'); mod.in = null; }, time: () => mod.ms || 1, stop: w => { calls.push('stop ' + w); mod.bad = w; }, ...m };
+  const c = vm.createContext({ LZ: { mods: { mapgl: mod }, bad: {}, ld: {} }, LZ_API: {}, MAPOPT_MEM: gl === undefined ? {} : { gl }, mapOpt: (k, d) => (k in c.MAPOPT_MEM ? c.MAPOPT_MEM[k] : d), setMapOpt: (k, v) => { c.MAPOPT_MEM[k] = v; }, lzMod: n => { asked.push(n); return c.LZ.mods[n] || null; }, SEA: {}, RECL: { sig: '', time: new Map() }, REG: { id: 'r' }, atlasCut: () => 100, schedule: cv => again.push(cv), redrawMaps: () => again.push('all'), mapTerr: k => 'land of ' + k,
+    mapPlateOk: cv => cv.dataset.map !== 'mini' && !tilt, mfxTilted: cv => tilt && cv.dataset.map === 'main', mapMoving: () => false, performance: { now: () => c.now }, now: 1e4, MAP_CONTROLS: controls, esc: x => x, viewOf: () => ({}), mapScale: () => 1, setTimeout: f => timers.push(f), window: {}, document: { addEventListener: (t, f) => { on[t] = f; }, querySelectorAll: () => maps.filter(x => x.parentElement.isConnected) } });
+  vm.runInContext(part + '\nthis.X={mglPick,mglOn,mglLand,mglMove,mglCopy,mglTime,mglCover,mglState,mglSoon,mglSeason,mglUnmade,mglBase,MGL_KEEP,MGL_SLOW,MGL_ERR};', c);
+  const map = kind => { const wrap = { isConnected: true, classList: { contains: k => k === 'map-wrap' }, querySelector: () => cv }, cv = { dataset: { map: kind }, _mmcol: {}, parentElement: wrap, width: 900, height: 500 }; maps.push(cv); return cv; };
+  return { ...c.X, c, mod, asked, calls, on, timers, again, map, html: () => controls.map(f => f()).join(''), cv: map('main') };
 }
 
-test('off for everyone: nothing is asked for, and only an admin sees the switch', () => {
-  for (const role of ['', 'amb', 'mod']) { const P = page({ role }); assert.equal(P.html(), '', role || 'a player'); assert.equal(P.mglOn(P.cv), false); assert.equal(P.mglLand(P.cv, {}, {}, 1, {}, 0.5), false); assert.deepEqual(P.asked, []); assert.equal(P.timers.length, 0); }
-  const A = page({ role: 'admin' }); assert.match(A.html(), /data-mgl="1">/); assert.match(A.html(), /Faster map \(trial\)/); assert.deepEqual(A.asked, [], 'seeing it fetches nothing');
-  A.on.change({ target: { dataset: { mgl: '1' }, checked: true } }); assert.equal(A.mglPick(), 1); assert.match(A.html(), /data-mgl="1" checked>[\s\S]*<span class="hint">on<\/span>/); assert.equal(A.mglOn(A.cv), true);
-  assert.match(page({ gl: 1 }).html(), /checked/, 'a player who has it on can put it off');
-  assert.equal(page({ gl: 1 }).timers.length, 1, 'asked for as the page settles');
+test('on for everyone; whoever puts it off keeps the canvas, and fetches nothing more', () => {
+  const P = page(); assert.equal(P.mglPick(), 1); assert.equal(P.mglOn(P.cv), true); assert.equal(P.timers.length, 1, 'asked for once the page has settled'); assert.deepEqual([...new Set(P.asked)], ['mapgl']);
+  assert.match(P.html(), /data-mgl="1" checked> Faster map<\/label>/, 'a switch without a remark: it is on');
+  P.on.change({ target: { dataset: { mgl: '1' }, checked: false } }); assert.equal(P.mglPick(), 0); assert.match(P.html(), /data-mgl="1">/); P.asked.length = 0; assert.equal(P.mglOn(P.cv), false); assert.equal(P.mglLand(P.cv, {}, {}, 1, {}, 0.5), 0); assert.deepEqual(P.asked, []);
+  assert.equal(page({ gl: 0 }).timers.length, 0, 'nor on the next visit'); assert.equal(page({ gl: 2 }).mglPick(), 2);
+  assert.doesNotMatch(part, /portalRole/, 'the same for a player as for an admin');
 });
 
-test('the 2D map draws whenever the land cannot be: other maps, a tilted one, not ready, no chip, taken away, errors', () => {
-  const P = page({ gl: 1 }), draw = () => P.mglLand(P.cv, {}, {}, 1, {}, 0.5);
-  assert.equal(draw(), true); assert.ok(P.cv._mgl);
-  P.mod.can = false; assert.equal(draw(), false); assert.equal(P.cv._mgl, null); assert.equal(P.calls.at(-1), 'hide'); P.mod.can = true;
-  for (const map of ['mini', 'visit', 'found', 'prov', 'atlas']) assert.equal(P.mglOn({ dataset: { map } }), false, map);
-  assert.equal(P.mglOn({ dataset: { map: 'main' }, tilted: true }), false);
-  P.mod.ok = false; assert.equal(draw(), false); assert.ok(P.calls.includes('start false'), 'and it is started'); assert.equal(P.mglState(), 'getting ready');
-  P.mod.bad = 'none'; assert.equal(draw(), false); assert.equal(P.mglState(), 'not possible in this browser'); P.mod.bad = ''; P.mod.ok = true;
-  P.mod.throws = true; for (let k = 0; k < 3; k++) { assert.equal(P.mglPick(), 1); assert.equal(draw(), false); } assert.equal(P.mglPick(), 0, 'three errors: off until the page is loaded again');
-  assert.equal(page({ gl: 2 }).mglPick(), 2);
+test('every map of the world: under the canvas, or copied onto one that never moves', () => {
+  for (const k of ['main', 'visit', 'found', 'prov', 'atlas']) { const P = page(), cv = P.map(k); assert.equal(P.mglLand(cv, {}, {}, 1, {}, 0.5), 1, k); assert.equal(P.mod.last[7], k); assert.ok(cv._mgl); }
+  const P = page(), mini = P.map('mini'); assert.equal(P.mglLand(mini, {}, {}, 1, {}, 0.5), 2); assert.equal(mini._mgl, null); const put = []; P.mglCopy({ drawImage: (...a) => put.push(a) }, 300, 200); assert.deepEqual(put, [['picture', 0, 0, 300, 200]]);
+  P.c.SEA = null; assert.equal(P.mglOn(mini), false, 'the small one waits for the season, not to cost the page’s first moments'); assert.equal(P.mglOn(P.cv), true);
+  const T = page({ tilt: true }); assert.equal(T.mglLand(T.cv, {}, {}, 1, {}, 0.5), 1, 'a tilted map: the land tilts with it');
+  assert.equal(P.mglOn({ dataset: { map: 'main' }, parentElement: { classList: { contains: () => false } } }), false, 'a poster is no map on the page');
+  assert.deepEqual(['main', 'visit', 'found', 'mini', 'prov', 'atlas'].map(k => P.mglSeason(k)), [true, true, true, true, false, false]);
+  P.c.RECL.time = new Map([[5, 50], [6, 150]]); P.c.RECL.sig = 'x'; assert.deepEqual([...P.mglUnmade('atlas')], [6], 'land won later than the moment the atlas shows'); assert.deepEqual([...P.mglUnmade('main')], []); assert.equal(P.mglBase(), 'r|x', 'the land as it is now, not as it was when the file came in');
+});
+
+test('one canvas for all of them: the map that moves has it, another gets a copy', () => {
+  const P = page(), v = P.map('visit'), land = (cv, moving) => P.mglLand(cv, {}, {}, 1, {}, 0.5, moving);
+  assert.equal(land(P.cv), 1); assert.equal(land(v), 2, 'the first map keeps it'); assert.equal(v._mgl, null); assert.equal(P.mod.in, P.cv.parentElement);
+  P.calls.length = 0; P.mglCopy({ drawImage() {} }, 1, 1); assert.deepEqual(P.calls, ['draw'], 'and has its own view again after the copy');
+  v._mmf0 = 0.5; assert.equal(P.mglMove(v, {}, 1), true, 'a drag takes it over'); assert.equal(P.mod.in, v.parentElement); assert.deepEqual(P.again, [P.cv], 'and the map that had it draws itself again');
+  P.mod.in.isConnected = false; assert.equal(land(P.cv), 1, 'a map that has left the page gives it back');
+});
+
+test('the 2D map draws whenever the land cannot be: not ready, no chip, taken away, errors, too slow', () => {
+  const P = page(), draw = () => P.mglLand(P.cv, {}, {}, 1, {}, 0.5);
+  assert.equal(draw(), 1); assert.ok(P.cv._mgl);
+  P.mod.can = false; assert.equal(draw(), 0); assert.equal(P.cv._mgl, null); assert.equal(P.calls.at(-1), 'hide'); P.mod.can = true;
+  P.mod.ok = false; assert.equal(draw(), 0); assert.ok(P.calls.includes('start false'), 'and it is started'); assert.equal(P.mglState(), 'getting ready'); assert.equal(P.mglSoon(), true);
+  P.mod.bad = 'none'; assert.equal(draw(), 0); assert.equal(P.mglState(), 'not possible in this browser'); assert.equal(P.mglSoon(), false); P.mod.bad = ''; P.mod.ok = true;
+  P.mod.throws = true; for (let k = 0; k < 3; k++) { assert.equal(P.mglPick(), 1); assert.equal(draw(), 0); } assert.equal(P.mglPick(), 0, 'three errors: off until the page is loaded again'); assert.match(P.mglState(), /^stopped/);
+  P.on.change({ target: { dataset: { mgl: '1' }, checked: true } }); P.mod.throws = false; assert.equal(draw(), 1, 'or put on again by hand');
+});
+
+test('a chip that is too slow: timed once, and again only on a much larger map; slow twice, the canvas', () => {
+  const P = page(); P.mod.ms = P.MGL_SLOW; P.mglLand(P.cv, {}, {}, 1, {}, 0.5); let n = 0; const time = P.mod.time; P.mod.time = () => { n++; return time(); };
+  P.mglTime(P.cv); P.mglTime(P.cv); assert.equal(n, 1); assert.equal(P.mod.bad, ''); P.cv.width = 1920; P.cv.height = 1080; P.mod.ms = P.MGL_SLOW + 1; P.timers.length = 0; P.cv.isConnected = true; P.mglTime(P.cv); assert.equal(n, 2);
+  assert.equal(P.mod.bad, '', 'the device can be busy: it is asked again'); P.mglTime(P.cv); assert.equal(n, 2, 'not at once'); assert.equal(P.timers.length, 1); P.c.now += 3050; P.timers[0](); assert.equal(n, 3);
+  assert.equal(P.mod.bad, 'slow'); assert.deepEqual(P.again, ['all'], 'the maps are drawn on the canvas'); assert.equal(P.mglLand(P.cv, {}, {}, 1, {}, 0.5), 0); assert.match(P.mglState(), /quicker without it/);
+  const T = page({ gl: 2 }); T.mod.ms = 900; T.mglLand(T.cv, {}, {}, 1, {}, 0.5); T.mglTime(T.cv); assert.equal(T.mod.bad, '', 'the tests’ browser has no chip at all');
+  const B = page(); B.cv.isConnected = true; B.mod.ms = 900; B.mglLand(B.cv, {}, {}, 1, {}, 0.5); B.timers.length = 0; B.mglTime(B.cv); B.mod.ms = 5; B.c.now += 3050; B.timers[0](); B.mod.ms = 900; B.cv.width *= 2; B.mglTime(B.cv); assert.equal(B.mod.bad, '', 'busy once is not slow, and is forgotten');
+  const U = page(); U.mod.ms = 900; U.mglLand(U.cv, {}, {}, 1, {}, 0.5); U.c.MAPOPT_MEM.gl = 0; U.mglTime(U.cv); U.c.now += 9000; U.mglTime(U.cv); assert.equal(U.mod.bad, '', 'put off, but the map is not drawn again yet: nothing is timed');
 });
 
 test('the file starts the drawing as it comes in, without waiting for the map to be drawn again', async () => {
-  const P = page({ gl: 1 }), LZ = P.c.LZ; P.mod.ok = false; delete LZ.mods.mapgl; let come; LZ.ld.mapgl = new Promise(f => { come = f; });
-  assert.equal(P.mglLand(P.cv, {}, {}, 1, {}, 0.5), false); assert.equal(P.mglLand(P.cv, {}, {}, 1, {}, 0.5), false); assert.deepEqual(P.calls, []); assert.equal(P.mglState(), 'getting ready');
-  LZ.mods.mapgl = P.mod; delete LZ.ld.mapgl; come(P.mod); await null; await null; assert.deepEqual(P.calls, ['start false'], 'once');
-  const Q = page({ gl: 1 }); delete Q.c.LZ.mods.mapgl; let no; Q.c.LZ.ld.mapgl = new Promise((f, g) => { no = g; }); Q.mglLand(Q.cv, {}, {}, 1, {}, 0.5); delete Q.c.LZ.ld.mapgl; Q.c.LZ.bad.mapgl = 'failed'; no(new Error('failed')); await null; await null; assert.equal(Q.mglState(), 'could not be loaded');
+  const P = page(), LZ = P.c.LZ; P.mod.ok = false; delete LZ.mods.mapgl; let come; LZ.ld.mapgl = new Promise(f => { come = f; });
+  assert.equal(P.mglLand(P.cv, {}, {}, 1, {}, 0.5), 0); assert.equal(P.mglLand(P.cv, {}, {}, 1, {}, 0.5), 0); assert.deepEqual(P.calls, []); assert.equal(P.mglState(), 'getting ready');
+  LZ.mods.mapgl = P.mod; delete LZ.ld.mapgl; come(P.mod); await null; await null; assert.deepEqual(P.calls, ['start false'], 'once'); assert.ok(P.asked.includes('mapnames'), 'and the names’ file is asked for after it');
+  const N = page(); N.mod.ok = false; delete N.c.LZ.mods.mapgl; let got; N.c.LZ.ld.mapgl = new Promise(f => { got = f; }); N.timers[0](); N.mod.start = () => { N.mod.bad = 'none'; }; N.c.LZ.mods.mapgl = N.mod; delete N.c.LZ.ld.mapgl; got(); await null; await null; assert.equal(N.mglState(), 'not possible in this browser'); assert.ok(!N.asked.includes('mapnames'), 'but not where the land cannot be drawn');
+  const Q = page(); delete Q.c.LZ.mods.mapgl; let no; Q.c.LZ.ld.mapgl = new Promise((f, g) => { no = g; }); Q.mglLand(Q.cv, {}, {}, 1, {}, 0.5); delete Q.c.LZ.ld.mapgl; Q.c.LZ.bad.mapgl = 'failed'; no(new Error('failed')); await null; await null; assert.equal(Q.mglState(), 'could not be loaded');
 });
 
 test('a swipe goes on past the plate’s margin until too little of the view has its names', () => {
@@ -55,21 +83,21 @@ test('a swipe goes on past the plate’s margin until too little of the view has
   assert.ok(mc.includes('if(!V||!P.gl===mglOn(cv)||(P.nm&&!mglNmOn()))return false;'), 'a plate made the other way is not used');
   assert.ok(mc.includes('if((px<-e||py<-e||px+pw>V.w+e||py+ph>V.h+e)&&!(P.gl&&mglCover(V,px,py,pw,ph)>=MGL_KEEP))return false;'), 'without WebGL as before');
   assert.ok(mc.includes('if(P.gl&&!mglMove(cv,v,s))return false;'), 'the land of each frame');
-  assert.ok(cut('function mapPlatePaste(cv,P){', '\n}\n').includes('!f.gl===!P.gl'), 'an old picture is not pasted on a plate of the other kind');
+  assert.ok(cut('function mapPlatePaste(cv,P){', '\n}\n').includes('(f.gl===1)===!!P.gl'), 'an old picture is not pasted on a plate of the other kind');
 });
 
 test('drawMap leaves out what lies in the land, and a poster never does', () => {
   const dm = cut('function drawMap(cv,P){', '\nconst pendingDraw=new Set();');
-  assert.ok(dm.includes("gl=P?!!P.gl:mglLand(cv,kind==='main'?mapTerr(kind):null,v,s,col,TA);")); assert.ok(dm.includes('if(gl)g.clearRect(0,0,w,h);else{g.fillStyle=sfDeep(col);g.fillRect(0,0,w,h);}'));
+  assert.ok(dm.includes('gl=P?(P.gl?1:0):mglLand(cv,mapTerr(kind),v,s,col,TA);')); assert.match(dm, /if\(gl===1\)g\.clearRect\(0,0,w,h\);else if\(gl\)mglCopy\(g,w,h\);else\{g\.fillStyle=sfDeep\(col\);g\.fillRect\(0,0,w,h\);\}/);
   assert.equal([...game.matchAll(/P\.gl=(?!=)/g)].length, 1, 'only a drag’s plate asks for it');
   for (const s of ['useBmp=!gl&&', 'const useTiles=!gl&&', 'else if(!useTiles&&!gl){sfUnder', 'else if(!gl){g.globalAlpha=TA;', 'if(!axFlat&&!gl)rlfShade(', 'if(s*HEX_W>=13&&!draft&&!gl){needCells();mapSigns(', 'else if(!gl)for(const [o,cells] of byO){g.beginPath();edgeList(', 'baked=gl||useBmp||useTiles;']) assert.ok(dm.includes(s), s);
 });
 
-test('every layer under the nations’ colours on the World map leaves its drawing to the land (M.gl)', () => {
+test('every layer under the nations’ colours leaves its drawing to the land (M.gl), on every map but a poster', () => {
   let n = 0;
   for (const m of game.matchAll(/MAP_LAYERS\.push\(\{stage:'terrain'(?:,kinds:\[([^\]]*)\])?/g)) {
-    if (m[1] !== undefined && !/'main'/.test(m[1])) continue; n++;
-    assert.ok(game.slice(m.index, m.index + 900).includes('M.gl'), 'docs/map-webgl.md, When you change how the land looks: ' + game.slice(m.index, m.index + 160));
+    const code = game.slice(m.index, m.index + 900); if (m[1] === "'visit'" && /^[^\n]*draw:M=>\{\r?\n {2}const R=PST\.run;if\(!R\|\|/.test(code)) continue; n++;
+    assert.ok(code.includes('M.gl'), 'docs/map-webgl.md, When you change how the land looks: ' + code.slice(0, 160));
   }
   assert.equal(n, 2, 'the seasons and the lens');
 });
@@ -79,10 +107,10 @@ test('the rivers, their ice and the season’s signs are drawn in the land or on
 });
 
 /* the number of a hex's sign, from the part itself */
-function keys({ T, paint, oil = {}, iron = {}, snow = {}, grp = {}, fish = {}, owner = {}, fells = false }) {
-  const N = T.length, all = (o, d) => Array.from({ length: N }, (_, i) => o[i] ?? d), c = vm.createContext({ MAP: { N, T }, CELL_RES: { oil: all(oil, 0) }, IRON_DEP: all(iron, 0), paintOf: i => paint[i], fsSpots: () => ({ at: all(fish, 0) }), mapOpt: (k, d) => d, lensOn: () => false, mpForestGlyphVisible: (n, i) => !n.policies.clearFelling || i % 2 === 0, Uint16Array });
+function keys({ T, paint, oil = {}, iron = {}, snow = {}, grp = {}, fish = {}, owner = {}, fells = false, kind = 'main' }) {
+  const N = T.length, all = (o, d) => Array.from({ length: N }, (_, i) => o[i] ?? d), c = vm.createContext({ MAP: { N, T }, CELL_RES: { oil: all(oil, 0) }, IRON_DEP: all(iron, 0), paintOf: i => paint[i], fsSpots: () => ({ at: all(fish, 0) }), mapOpt: (k, d) => d, lensOn: () => false, mpForestGlyphVisible: (n, i) => !n.policies.clearFelling || i % 2 === 0, mglSeason: () => true, Uint16Array });
   vm.runInContext(cut('function treeFelled(', '\n') + '\n' + part.slice(part.indexOf('function mglFells('), part.indexOf('function mglSign(')) + '\nthis.K=mglSignKeys;', c);
-  return [...c.K({ owner: all(owner, -1), list: [{ n: { policies: { clearFelling: fells } } }] }, { snow: all(snow, 0), B: { grp: all(grp, -1) } })];
+  return [...c.K({ owner: all(owner, -1), list: [{ n: { policies: { clearFelling: fells } } }] }, { snow: all(snow, 0), B: { grp: all(grp, -1) } }, kind)];
 }
 test('hexes have the same number only where their signs look the same', () => {
   const T = [0, 1, 0, 2, 2, 2, 3, 3, 3, 3, 4, 4, 2, 2, 2], paint = [0, 1, 0, 2, 5, 5, 3, 3, 5, 5, 4, 4, 5, 5, 2];
@@ -90,7 +118,7 @@ test('hexes have the same number only where their signs look the same', () => {
   assert.equal(K[0], 0, 'open sea'); assert.equal(K[3], 0, 'plain land'); assert.equal(K[4], K[8], 'two woods of a kind, one on a hill');
   assert.equal(new Set([K[1], K[2], K[4], K[5], K[6], K[7], K[9], K[10], K[11], K[13], K[14]]).size, 11, 'fish, whales, crowns, hills, snow, ore: all different'); assert.ok(!K.slice(1, 3).includes(K[7]) && Math.max(...K) < 65536);
   assert.notEqual(K[8], K[9], 'a wooded hill with and without snow'); assert.equal(K[9], K[12], 'and with it the same as any snowy wood');
-  const plain = { T: [2, 2, 2], paint: [5, 5, 5], grp: { 0: 0, 1: 0, 2: 0 }, owner: { 0: 0, 1: 0 } }, F = keys({ ...plain, fells: true }), G = keys(plain); assert.equal(G[0], G[1]); assert.notEqual(F[0], F[1], 'a felled wood shows no trees'); assert.equal(F[0], F[2], 'one outside that nation does');
+  const plain = { T: [2, 2, 2], paint: [5, 5, 5], grp: { 0: 0, 1: 0, 2: 0 }, owner: { 0: 0, 1: 0 } }, F = keys({ ...plain, fells: true }), G = keys(plain); assert.equal(G[0], G[1]); assert.notEqual(F[0], F[1], 'a felled wood shows no trees'); assert.deepEqual(keys({ ...plain, fells: true, kind: 'visit' }), F); for (const kind of ['found', 'mini', 'prov', 'atlas']) assert.deepEqual(keys({ ...plain, fells: true, kind }), G, 'the law shows on the World map and on a visit: ' + kind); assert.equal(F[0], F[2], 'one outside that nation does');
   assert.equal(keys({ ...plain, fells: true, snow: { 1: 2 } })[1], F[1], 'nor their snow');
 });
 
@@ -125,7 +153,7 @@ test('a flat map has no marks, so no snow or crowns on them, and no caps on its 
 
 /* the drawing itself, on a small map, with a stand-in for WebGL that keeps the tables it is given */
 const RIV = vm.runInNewContext([cut('function rvLoopPath(', '\n}\n') + '\n}', cut('function rvCurve(r){', '\n}\n') + '\n}', cut('function rvPieces(r,f){', '\n}\n') + '\n}', cut('function rvLook(s){', '\n'), cut('function rvTier(s){', '\n'), cut('function seaIcePieces(', '\n}\n') + '\n}', cut('const seaLakeIce=', '\n')].join('\n') + '\n({rvPieces,rvLook,rvTier,seaIcePieces,seaLakeIce})', { HEX_W: Math.sqrt(3) * 10, MAP: { COLS: 6 }, cellAt: (x, y) => (y < 45 ? 0 : 1), seaFrozen: (c, st) => c === 0 && !!st.nCold });
-function small({ lostFirst } = {}) {
+function small({ lostFirst, soft, unmade = [] } = {}) {
   const COLS = 6, ROWS = 6, N = 36, cx = [], cy = [], nbr = new Int32Array(N * 6), HEX_R = 10, HEX_W = Math.sqrt(3) * HEX_R;
   for (let i = 0; i < N; i++) { const r = Math.floor(i / COLS), c = i % COLS, o = r & 1; cx.push(HEX_W * (c + o / 2) + HEX_W / 2); cy.push(15 * r + 10);
     [[1, 0], [o, 1], [o - 1, 1], [-1, 0], [o - 1, -1], [o, -1]].forEach(([dx, dy], k) => { const y = r + dy; nbr[i * 6 + k] = y < 0 || y >= ROWS ? -1 : y * COLS + (c + dx + COLS) % COLS; }); }
@@ -137,10 +165,10 @@ function small({ lostFirst } = {}) {
   const canvas = { width: 0, height: 0, setAttribute() {}, getContext: () => (lostFirst ? null : gl), addEventListener: (t, f) => { ev[t] = f; }, remove() { canvas.parentElement = null; } }, timers = [], drew = { n: 0 }, asked = { keys: 0 };
   const RR = { list: [{ cls: 3, pts: [[20, 20], [40, 30], [60, 60]], w: [2, 3, 4], tail: null }, { cls: 1, pts: [[30, 70], [50, 72]], w: [1, 1] }], lakes: [{ x: 80, y: 30, cells: [15], loop: [76, 26, 84, 26, 84, 34, 76, 34] }] };
   const st = { nCold: 0, step: 1, key: new Int16Array(N).fill(-1), snow: new Uint8Array(N), ice: new Uint8Array(N) }; st.key[14] = 6; st.snow[15] = 2; st.ice[13] = 1;
-  const G = { MAP: { COLS, ROWS, N, W: 110, H: 100, T, nbr, cx, cy }, REG: { id: 'r' }, RECL: { sig: 's' }, HEX_W, HEX_R, MAP_PW: COLS * HEX_W, LAKE_A: 0.42, PAINT_COL: [null, 'sea2', 'land', 'hill', 'mount'], RLF_H: [0, 0, 0.36, 0.7, 0.98], RLF_RS: 0.35, RLF_FC: [0, 1, 2, 3, 4, 5].map(k => Math.cos((60 * k - 225) * Math.PI / 180)), RLF_VEC: 18,
+  const G = { MAP: { COLS, ROWS, N, W: 110, H: 100, T, nbr, cx, cy }, HEX_W, HEX_R, MAP_PW: COLS * HEX_W, LAKE_A: 0.42, PAINT_COL: [null, 'sea2', 'land', 'hill', 'mount'], RLF_H: [0, 0, 0.36, 0.7, 0.98], RLF_RS: 0.35, RLF_FC: [0, 1, 2, 3, 4, 5].map(k => Math.cos((60 * k - 225) * Math.PI / 180)), RLF_VEC: 18,
     SF_WL: [2.6, 6.2, 10.8, 16.5], SF_WA: [0.5, 0.36, 0.24, 0.13], SF_DL: [55, 100, 160], SF_LW: [0.9, 1], SF_LWMAX: [1.1, 1.2], SF_SH: [2.6, 3.6, -1, 7.5], SF_RAMP: 8, SEA_ICE: { l: [null, '#010101', '#020202'], d: [] }, SEA_CAP: { l: [null, '#030303', '#040404', '#050505'], d: [] }, SEA_CAPK: [0, 0.4, 0.58, 0.74], SEA_CAPF: [1, 1, 1, 1, 1, 1],
     paintOf: i => T[i], sfField: () => null, sfPal: () => ({ bands: [], sh: [], shA: 0 }), rlfField: () => null, rlfDark: () => false, seaState: () => st, seaPal: () => Array.from({ length: 545 }, (_, k) => (k === 6 ? 'rgba(9,8,7,0.5)' : null)), mtpCells: t => t.list.map((_, o) => [...t.owner.keys()].filter(i => t.owner[i] === o)), mapTerrCol: (t, o) => t.list[o].col, lensEdge: (t, o) => t.list[o].col,
-    lensOn: () => false, lensFill: () => null, lensColors() {}, axMapFlat: () => false, axMapB: () => 1, mfxDpr: () => 1, mapMoving: () => true, ...RIV, rvReady: () => RR, rvCols: () => ({ b: '#111111', w: '#222222', f: '#333333', hi: '#444444' }), SEA_RIVICE: { l: '#555555', d: '#666666' }, SEA_RIVICE_W: 0.8, mglFells: () => false, mglSignKeys: () => { asked.keys++; const K = new Uint16Array(N); K[13] = 4096; K[14] = K[16] = 20; K[15] = 16; return K; }, mglSign: (g, i) => { sheet.drawn.push(i); }, redraw: () => { drew.n++; } };
+    lensOn: () => false, lensFill: () => null, lensColors() {}, axMapFlat: () => false, axMapB: () => 1, mfxDpr: () => 1, mapMoving: () => true, ...RIV, rvReady: () => RR, rvCols: () => ({ b: '#111111', w: '#222222', f: '#333333', hi: '#444444' }), SEA_RIVICE: { l: '#555555', d: '#666666' }, SEA_RIVICE_W: 0.8, mglSoft: () => !!soft, mglFells: () => false, mglSeason: kind => kind !== 'prov' && kind !== 'atlas', mglBase: () => 'r|s', mglUnmade: kind => (kind === 'atlas' ? unmade : []), mglSignKeys: () => { asked.keys++; const K = new Uint16Array(N); K[13] = 4096; K[14] = K[16] = 20; K[15] = 16; return K; }, mglSign: (g, i) => { sheet.drawn.push(i); }, redraw: () => { drew.n++; } };
   const window = {}; vm.runInNewContext(lazy, { window, document: { createElement: () => (canvas.used ? sheet : (canvas.used = true, canvas)) }, setTimeout: f => timers.push(f), clearTimeout() {} });
   const m = window.EdictumLazy.mapgl(G), wrap = { prepend: c => { c.parentElement = wrap; } }, cv = { parentElement: wrap, clientWidth: 300, clientHeight: 200 }, col = { sea: '#000001', sea2: '#000002', land: '#000003', hill: '#000004', mount: '#000005', coast: '#000006' };
   return { m, tex, ev, bufs, inst, sheet, asked, canvas, drew, timers, land, st, G, lose: v => { isLost = v; }, drawn: () => drawn, run: () => { while (timers.length) timers.shift()(); }, draw: (s = 2, cy = 50, moving) => m.draw(cv, land, { cx: 50, cy }, s, col, 0.5, moving) };
@@ -157,6 +185,11 @@ test('the tables: holders in the order they are painted, borders on both sides, 
   const rim = P.tex[1].at(-1); assert.ok(rim[13] & 16, 'the glow beside land'); assert.ok((rim[15] >>> 0) > 0);
   const pal = P.tex[3].at(-1), px = (x, y) => [...pal.slice((y * 1024 + x) * 4, (y * 1024 + x) * 4 + 4)];
   assert.deepEqual(px(0, 2), [40, 50, 60, 128], 'the first painted: nation 1'); assert.deepEqual(px(1, 2), [17, 34, 51, 255]); assert.deepEqual(px(7, 1), [9, 8, 7, 128]); assert.deepEqual(px(549, 1), [4, 4, 4, 255]); assert.deepEqual(px(4, 0), [0, 0, 5, 255]);
+});
+
+test('land won from the sea is water until the moment the atlas shows; another map has it, and the seasons', () => {
+  const P = small({ unmade: [14] }); P.m.start(false); P.run(); const G = kind => { delete P.tex[0]; assert.equal(P.m.draw({ parentElement: P.canvas.parentElement || { prepend() {} }, clientWidth: 300, clientHeight: 200 }, P.land, { cx: 50, cy: 50 }, 2, { sea: '#000001', sea2: '#000002', land: '#000003', hill: '#000004', mount: '#000005', coast: '#000006' }, 0.5, false, kind), true, kind); const g = P.tex[0].at(-1); return i => [...g.slice(i * 4, i * 4 + 4)]; };
+  const main = G('main'), atlas = G('atlas'); assert.equal(main(14)[0], 2); assert.equal(main(14)[2], 7); assert.equal(atlas(14)[0], 1, 'water'); assert.equal(atlas(15)[2] + atlas(15)[3] * 256, 0, 'and no seasons'); const prov = G('prov'); assert.equal(prov(14)[0], 2); assert.equal(prov(14)[2], 0);
 });
 
 test('nothing is written again while nothing changed; new land writes one table', () => {
@@ -196,6 +229,7 @@ test('ice on the rivers and lakes that freeze, and only then', () => {
 });
 
 test('no chip, a context lost and given back, and lost once too often', () => {
+  const C = small({ soft: true }); C.m.start(false); assert.equal(C.m.why(), 'none', 'WebGL worked out by the processor will not do'); const E = small({ soft: true }); E.m.start(true); E.run(); assert.equal(E.m.ready(), true, 'but in the tests');
   const N = small({ lostFirst: true }); N.m.start(false); assert.equal(N.m.why(), 'none'); assert.equal(N.draw(), false);
   const P = small(); P.m.start(false); P.run(); assert.equal(P.draw(), true); let kept = 0;
   P.lose(true); P.ev.webglcontextlost({ preventDefault: () => { kept++; } }); assert.equal(kept, 1); assert.equal(P.m.ready(), false); assert.equal(P.draw(), false); assert.equal(P.canvas.parentElement, null, 'taken off the page'); assert.equal(P.drew.n, 2, 'and the map asked to draw itself');

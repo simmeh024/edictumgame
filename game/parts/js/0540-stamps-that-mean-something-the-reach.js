@@ -84,21 +84,23 @@ document.addEventListener('animationend',e=>{if(/^ppFlip/.test(e.animationName||
 go=(f=>function(v){if(v==='passport'&&S.view!=='passport'){PP.sel=null;PP.ask=null;PP.info=null;try{PP.seenAt=+localStorage.getItem('edictum.pp.seen')||0;localStorage.setItem('edictum.pp.seen',String(Date.now()));}catch(e){PP.seenAt=0;}}ppViewClose(true);return f.apply(this,arguments);})(go);
 
 /* ───────── full-screen maps ─────────
-   The founding map, the world map (its panel floating beside it), and a nation's territory (as an
-   interactive 'visit' map centred on it) can fill the screen. The state lives in S.mapFs, so the game's redraws keep it; the browser's own full-screen
+   The founding map, the world map (its panel floating beside it), a nation's territory (as an
+   interactive 'visit' map centred on it) and the maps of the Moon and Mars (kind 'space'; id: the body, or
+   'moonchart' for the agency's own survey) can fill the screen. The state lives in S.mapFs, so the game's redraws keep it; the browser's own full-screen
    mode is asked for the whole page (where it is offered), so a redraw cannot drop it either. Close,
    Esc, leaving the browser's full screen or going to another page ends it. */
-function mapFsOn(kind,id){const f=S.mapFs;return !!f&&f.kind===kind&&(kind!=='visit'||f.id===id);}
+function mapFsOn(kind,id){const f=S.mapFs;return !!f&&f.kind===kind&&((kind!=='visit'&&kind!=='space')||f.id===id);}
 function mapFsBar(kind,id){
   if(kind==='main'){const I=seaInfo();return `<div class="map-fs-bar"><p class="map-fs-t">Map of ${esc(REGION)}</p><button type="button" class="btn small" data-act="map-fs-close">Close</button><p class="map-fs-loc">${esc(I.sub)} · ${I.day} ${esc(I.month)}</p></div>`;}
   if(kind==='found')return `<div class="map-fs-bar"><p class="map-fs-t">Choose where your capital will stand</p><p class="map-fs-loc" id="found-loc-fs">${foundLocHTML()}</p><button type="button" class="btn small" data-act="map-fs-close">Done</button></div>`;
+  if(kind==='space')return `<div class="map-fs-bar"><p class="map-fs-t">${id==='moonchart'?'My survey of the Moon':esc(SPB[id].Nm)}</p><button type="button" class="btn small" data-act="map-fs-close">Close</button></div>`;
   const x=findNation(id),nm=x?fullName(x.n):'This nation';
   return `<div class="map-fs-bar"><p class="map-fs-t">${esc(nm)}</p><button type="button" class="btn ghost small" data-act="map-fs-world" data-id="${esc(id)}">Open in the world map</button><button type="button" class="btn small" data-act="map-fs-close">Close</button></div>`;
 }
 function mapFsExit(){try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});}catch(e){}}
 function mapFsOpen(kind,id){
   if(kind==='visit'){const T=territory(),i=T.byId[id],c=i===undefined?-1:T.list[i].cap;if(!S.mapViews)S.mapViews={};S.mapViews.visit={z:5,cx:c>=0?MAP.cx[c]:MAP.W/2,cy:c>=0?MAP.cy[c]:MAP.H/2};}
-  S.mapFs={kind,id:id||null};
+  S.mapFs={kind,id:id||null};if(kind==='space')spFsFill(id);
   try{const de=document.documentElement;if(de.requestFullscreen&&!document.fullscreenElement)de.requestFullscreen().catch(()=>{});}catch(e){}
   render();
 }
@@ -111,7 +113,15 @@ document.addEventListener('click',e=>{
   if(a==='map-fs-close'){mapFsClose();return;}
   if(a==='map-fs-world'){S.mapFs=null;mapFsExit();openMapAt(el.dataset.id);return;}
 });
-render=(f=>function(){const r=f.apply(this,arguments);document.documentElement.classList.toggle('map-full-open',!!S.mapFs);return r;})(render);
+/* the whole Moon is a narrow band on a phone held upright: seen whole, it opens in full screen filling the screen, on the
+   player's own colony, and is whole again after it unless they zoomed */
+let SP_FS=null;
+function spFsFill(k){
+  const id=k==='moonchart'?'moon':k,B=SPB[id],v=(S.spV||(S.spV={}))[k]||(S.spV[k]={z:1,cx:B.W/2,cy:B.H/2}),de=document,big=de.fullscreenEnabled&&window.screen,x=(big?screen.width:innerWidth)/B.W,y=(big?screen.height:innerHeight)/B.H;
+  if(v.z>1.01)return;SP_FS={k,was:{...v}};const C=k===id&&spMyCol(B);if(C){v.cx=spX(B,C.c);v.cy=spY(B,C.c);}SP_FS.z=v.z=clamp(Math.max(x,y)/Math.min(x,y),1,SP_MAXZ);
+}
+/* a button in the panel beside the Moon can lead to another part of the Space page, without the map: full screen ends there */
+render=(f=>function(){if(SP_FS&&!mapFsOn('space',SP_FS.k)){const v=S.spV[SP_FS.k];if(v.z===SP_FS.z)Object.assign(v,SP_FS.was);SP_FS=null;}const r=f.apply(this,arguments);if(S.mapFs&&S.mapFs.kind==='space'&&!document.querySelector('.sp-wrap.is-full')){S.mapFs=null;mapFsExit();}document.documentElement.classList.toggle('map-full-open',!!S.mapFs);return r;})(render);
 go=(f=>function(v){if(S.mapFs){S.mapFs=null;mapFsExit();}return f.apply(this,arguments);})(go);
 
 /* ───────── saving soon, and other nations' private halves ───────── */

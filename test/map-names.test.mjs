@@ -1,5 +1,5 @@
-// The World map's names, cities and sites, kept from picture to picture and painted from ready pictures while it moves: part of
-// the trial behind the switch "Faster map" (docs/map-webgl.md; game/lazy/mapnames.js and
+// The maps' names, cities and sites, kept from picture to picture and painted from ready pictures while they move, where the
+// land is drawn by WebGL (docs/map-webgl.md; game/lazy/mapnames.js and
 // game/parts/js/2026-12-28-map-webgl.js). The recorder plays back what it was told, a tape is used only for a view it
 // holds and only after a movement, and whatever fails leaves the names to the 2D map. test/map-webgl.mjs drives it in the page.
 // Run with: node --test test/map-names.test.mjs
@@ -105,7 +105,7 @@ function page({ gl, m = {} } = {}) {
   const nm = { pen: () => calls.push('pen'), drop: () => calls.push('drop'), layout: (q, make, part) => { calls.push('layout ' + make + (part ? ' ' + part : '')); if (nm.throws) throw new Error('boom'); return nm.has === false && !make ? null : L; }, load: () => calls.push('load'), ahead: () => { calls.push('ahead'); return true; }, move: () => { if (nm.throws) throw new Error('boom'); return true; }, hide: () => calls.push('hide'), ...m };
   const S = { world: {}, view: 'map' }, HIDN = { w: 1 }, c = vm.createContext({ S, HIDN, LZ: { mods: { mapnames: nm, mapgl: { ready: () => true, why: () => '', hide() {}, draw: () => true } }, bad: {}, ld: {} }, LZ_API: {}, MAPOPT_MEM: gl === undefined ? {} : { gl }, mapOpt: (k, d) => (k in c.MAPOPT_MEM ? c.MAPOPT_MEM[k] : d), setMapOpt() {}, lzMod: n => { asked.push(n); return c.LZ.mods[n] || null; }, mapDraftOn: false, mapMoving: v => !!v.on, mapTerr: () => ({}), mfxDpr: () => 1, clamp: (v, a, b) => Math.max(a, Math.min(b, v)),
     mapPlateOk: () => true, portalRole: () => '', MAP_CONTROLS: [], mfxTilt: false, esc: x => x, viewOf: () => ({}), mapScale: () => 1, setTimeout: f => timers.push(f), window: {}, document: { addEventListener() {}, querySelectorAll: () => [] } });
-  vm.runInContext(part + '\nthis.X={mglNames,mglNmOn,mglNmAhead,mglNmMove,mglHide,MGL_NM};', c); const cv = { dataset: { map: 'main' }, _wd: [S.world, 1], _mmf: { gl: 1, cx: 0, cy: 0, s: 1 }, _mmcol: {}, clientWidth: 300, clientHeight: 200 };
+  vm.runInContext(part + '\nthis.X={mglNames,mglNmOn,mglNmAhead,mglNmMove,mglHide,MGL_NM};', c); const cv = { dataset: { map: 'main' }, parentElement: { isConnected: true, classList: { contains: k => k === 'map-wrap' } }, _wd: [S.world, 1], _mmf: { gl: 1, cx: 0, cy: 0, s: 1 }, _mmcol: {}, clientWidth: 300, clientHeight: 200 };
   return { ...c.X, c, nm, asked, calls, timers, cv, S, HIDN, L, full: () => { calls.length = 0; return c.X.mglNames(cv, null, { g: {} }); }, plate: (P = { gl: true, nm: true, m: 40 }) => { calls.length = 0; c.mapDraftOn = true; try { return c.X.mglNames(cv, P, { g: {} }); } finally { c.mapDraftOn = false; } } };
 }
 
@@ -126,13 +126,14 @@ test('a plate is drawn again in idle time after a change, not after the minuteâ€
 });
 
 test('off, not in yet or failing: the map draws its names as before', () => {
-  const O = page(); assert.equal(O.full(), null); assert.equal(O.mglNmOn(), false); assert.equal(O.mglNmAhead(O.cv), false); assert.deepEqual(O.asked, [], 'nothing is asked for'); assert.equal(O.timers.length, 0);
-  const A = page({ gl: 1 }); delete A.c.LZ.mods.mapnames; assert.equal(A.mglNmOn(), false); assert.equal(A.full(), null); assert.ok(A.asked.includes('mapnames')); assert.equal(A.mglNmMove(A.cv, {}, {}, 1), false); A.mglHide();
+  const O = page({ gl: 0 }); assert.equal(O.full(), null); assert.equal(O.mglNmOn(), false); assert.equal(O.mglNmAhead(O.cv), false); assert.deepEqual(O.asked, [], 'nothing is asked for'); assert.equal(O.timers.length, 0);
+  for (const none of [() => ({ ready: () => false, why: () => 'none' }), () => undefined]) { const N = page(); N.c.LZ.mods.mapgl = none(); assert.equal(N.mglNmOn(), false); assert.deepEqual(N.asked, [], 'nor where the land cannot be drawn, or not yet'); }
+  const A = page(); delete A.c.LZ.mods.mapnames; assert.equal(A.mglNmOn(), false); assert.equal(A.full(), null); assert.ok(A.asked.includes('mapnames')); assert.equal(A.mglNmMove(A.cv, {}, {}, 1), false); A.mglHide();
   const E = page({ gl: 1 }); E.nm.throws = true; for (let k = 0; k < 3; k++) { assert.equal(E.mglNmOn(), true); assert.equal(k ? E.plate() : E.mglNmMove(E.cv, {}, {}, 1), k ? null : false); } assert.equal(E.mglNmOn(), false, 'three errors: off until the page is loaded again'); assert.equal(E.MGL_NM.last, 'boom'); assert.ok(E.calls.includes('hide'));
 });
 
 test('drawMap, the plate and the page know of them', () => {
-  const dm = cut('function drawMap(cv,P){', '\nconst pendingDraw='); assert.ok(dm.includes('nm=gl?mglNames(cv,P,') && dm.includes('else mapNames(g,T,kind,s,w,h,scr,off,col,boxes,P&&P.sheet);'), 'only with the land by WebGL, and else as ever');
+  const dm = cut('function drawMap(cv,P){', '\nconst pendingDraw='); assert.ok(dm.includes('nm=gl===1?mglNames(cv,P,') && dm.includes('else mapNames(g,T,kind,s,w,h,scr,off,col,boxes,P&&P.sheet);'), 'only with the land by WebGL, and else as ever');
   assert.ok(dm.includes("if(kind==='main'&&(!P||P.nm))svcDraw("), 'a plate the full picture is not laid on has the survey caches of its own');
   const mc = cut('function mapCompose(cv){', '\nfunction mapPlateOk('); assert.ok(mc.includes('(P.nm&&!mglNmOn())') && mc.includes('if(P.nm||cv._pl!==P){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,PW,PH);if(P.nm&&!mglNmMove(cv,g,v,s))return false;fixedOn();cv._pl=P;}'), 'on the canvas over the plate, for each frame');
   assert.ok(cut('function mapPlate(cv,out){', '\n}\n').includes('if(!P.nm)mapPlatePaste(cv,P);'), 'the names of the full picture are not laid on a plate that goes without');

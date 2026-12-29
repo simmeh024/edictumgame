@@ -784,17 +784,22 @@ p.pty-was{margin:4px 0 0}
 .sp-lg-more>summary{cursor:pointer;color:var(--ink-2)}
 .sp-lg-more[open]{flex-basis:100%}
 .sp-lg-m{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:8px}
-.sp-selbar{display:none}
-@media (max-width:959px){
-  .sp-selbar{position:fixed;z-index:39;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 10px 10px 14px;border:1px solid var(--rule-2);border-radius:8px;background:var(--sheet);box-shadow:0 10px 30px -12px rgba(18,41,42,.5)}
-  .u-tabs .sp-selbar{bottom:calc(var(--u-tab) + 8px + env(safe-area-inset-bottom,0px))}
-  .sp-sb-t{display:flex;flex-direction:column;flex:1 1 150px;min-width:0}
-  .sp-sb-t b,.sp-sb-t .hint{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .sp-sb-a{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-  .sp-sb-w{max-width:230px;font-size:12.5px;line-height:1.35;color:var(--ink-2)}
-  .sp-sb-x{min-width:36px;min-height:36px;padding:4px 8px;border:0;background:none;color:var(--ink-2);font-size:22px;line-height:1;cursor:pointer}
-  .sp-has-sb{padding-bottom:110px}
-}
+.sp-selbar{display:none;position:fixed;z-index:39;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 10px 10px 14px;border:1px solid var(--rule-2);border-radius:8px;background:var(--sheet);box-shadow:0 10px 30px -12px rgba(18,41,42,.5)}
+.u-tabs .sp-selbar{bottom:calc(var(--u-tab) + 8px + env(safe-area-inset-bottom,0px))}
+.sp-sb-t{display:flex;flex-direction:column;flex:1 1 150px;min-width:0}
+.sp-sb-t b,.sp-sb-t .hint{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-sb-a{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.sp-sb-w{max-width:230px;font-size:12.5px;line-height:1.35;color:var(--ink-2)}
+.sp-sb-x{min-width:36px;min-height:36px;padding:4px 8px;border:0;background:none;color:var(--ink-2);font-size:22px;line-height:1;cursor:pointer}
+@media (max-width:959px){.sp-selbar{display:flex}.sp-has-sb{padding-bottom:110px}}
+/* the Moon and Mars in full screen: the panel floats beside the map as on the World map, and where there is no room for it,
+   or on the agency's own survey (.sp-sb-all), which has none, the bar at the foot says what is selected */
+.sp-wrap.is-full,.mc-chart .sp-wrap.is-full{aspect-ratio:auto;max-height:none}
+.sp-wrap.is-full .sp-mini{left:calc(10px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom))}
+html.map-full-open .sp-selbar{z-index:3001;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:min(620px,calc(100% - 16px));margin:0 auto}
+html.map-full-open .sp-selbar.sp-sb-all{display:flex}
+@media (max-width:959px){.sp-layout.ml-full>.map-panel{display:none}html.map-full-open .sp-has-sb .sp-mini{bottom:calc(84px + env(safe-area-inset-bottom))}}
+@media (max-width:600px){.sp-wrap.is-full .map-hint{top:auto;left:auto;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:calc(100% - 130px)}html.map-full-open .sp-has-sb .map-hint{display:none}}
 .gv-md-sp{margin-top:12px}
 @media (max-width:600px){.mc-night{grid-template-columns:1fr}.mc-md-dl dt{min-width:0}.mc-teams{grid-template-columns:1fr}}
 /* mc:end */

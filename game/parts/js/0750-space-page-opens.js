@@ -435,7 +435,7 @@ function spSubTabs(b,cur){
 }
 
 /* ── the parts ── */
-function spMapLayout(B,now){return `<div class="map-layout sp-layout">
+function spMapLayout(B,now){return `<div class="map-layout sp-layout${mapFsOn('space',B.id)?' ml-full':''}">
     <div class="ml-map">${spBox(B,'')}${spFind(B)}</div>
     <aside class="map-panel sp-panel" id="sp-panel" aria-live="polite">${spPanel(B,now)}</aside>
     <div class="ml-legend">${spLegend(B,now)}</div></div>`;}
@@ -450,9 +450,10 @@ function spMoonMap(n,now){
 function spMarsMap(n,now){return spAccess(n,'mars',now)?tutStrip('mars',now)+spMapLayout(SPB.mars,now):spMarsLocked(n,now,true);}
 function spOthers(B,now){let race='';try{race=spRaceHTML(now);}catch(e){}const h=spColonyList(B,now)+spNews(B,now)+race;return h||`<p class="hint">No nation has landed on ${esc(B.nm)} yet.</p>`;}
 
-/* ── a tile or a sector selected on a phone: a bar at the foot of the screen with what it is and what to do there ── */
+/* ── a tile or a sector selected on a phone, or on the survey in full screen: a bar at the foot of the screen with what it is
+   and what to do there ── */
 function spSelBar(n,now,b){
-  const bar=(nm,hint,act,to)=>`<div class="sp-selbar" role="region" aria-label="Selected: ${esc(nm)}"><div class="sp-sb-t"><b>${esc(nm)}</b><span class="hint">${esc(hint)}</span></div><div class="sp-sb-a">${act}${/data-act="sp-sb-go"/.test(act)?'':`<button type="button" class="btn ghost small-btn" data-act="sp-sb-go" data-to="${to}">Details</button>`}<button type="button" class="sp-sb-x" data-act="sp-sb-x" aria-label="Clear the selection">×</button></div></div>`;
+  const bar=(nm,hint,act,to)=>`<div class="sp-selbar${to==='mc-sec'?' sp-sb-all':''}" role="region" aria-label="Selected: ${esc(nm)}"><div class="sp-sb-t"><b>${esc(nm)}</b><span class="hint">${esc(hint)}</span></div><div class="sp-sb-a">${act}${/data-act="sp-sb-go"/.test(act)?'':`<button type="button" class="btn ghost small-btn" data-act="sp-sb-go" data-to="${to}">Details</button>`}<button type="button" class="sp-sb-x" data-act="sp-sb-x" aria-label="Clear the selection">×</button></div></div>`;
   if(b==='moon'&&spLayer(n,now)==='survey'){
     const s=S.mcSec;if(!Number.isInteger(s)||s<0||s>=MC_SEC)return '';const L=mcReveal(n,now),lv=L[s],w=mcOf(n),k='sc'+s;
     let act='';if(w&&w.a&&lv<2&&!mcStartProblem(n,k,now))act=`<button type="button" class="btn small-btn" data-act="mc-start" data-k="${k}">${mcDish(n,now)?'Add to the queue':'Survey it'}</button>`;
@@ -521,7 +522,7 @@ document.addEventListener('click',e=>{
   if(a==='sp-layer'){spLayerSet(el.dataset.l);render();return;}
   if(a==='sp-jump'){spJump(el);return;}
   if(a==='sp-sb-x'){S.spSel=null;S.mcSec=null;S.spMsg='';render();return;}
-  if(a==='sp-sb-go'){const t=document.getElementById(el.dataset.to||'sp-pane')||document.getElementById('sp-panel');if(t)t.scrollIntoView({block:'start',behavior:mfxRM()?'auto':'smooth'});return;}
+  if(a==='sp-sb-go'){if(S.mapFs)mapFsClose();const t=document.getElementById(el.dataset.to||'sp-pane')||document.getElementById('sp-panel');if(t)t.scrollIntoView({block:'start',behavior:mfxRM()?'auto':'smooth'});return;}
 });
 
 /* ── what the colonies and the outpost send home, on top of everything else: added after the economy's floor (GB.SHARE
