@@ -175,6 +175,8 @@ const lead = await O.evaluate(() => [...document.querySelectorAll('.ml-keys [dat
 check('and the map key names the ring', lead.includes('Troops are coming to this hex'), JSON.stringify(lead));
 check('and the red arrow', lead.some(t => /^An attack on its way, with the time it is there/.test(t)), JSON.stringify(lead));
 const arrow = async () => ((await W()).drawn || { arrows: [], times: [] });
+/* zoomed out it says the time alone, and from near by all of it */
+await O.evaluate(c => window.EDICTUM_PROBE.caWarnings.view(c, 12), hex);
 check('a red arrow ends at the hex, from the side of the enemy’s land, with the time it is there', await until(async () => { const d = await arrow(); return d.arrows.length === 1 && d.arrows[0].c === hex && d.times.length === 1 && new RegExp(`^Attack ${clock} · [1-3] min$`).test(d.times[0].t); }, 8000), JSON.stringify(await arrow()));
 const aim = await O.evaluate(([h, f, s, e]) => { const { MAP } = G, a = Math.atan2(MAP.cy[f] - MAP.cy[h], MAP.cx[f] - MAP.cx[h]), b = Math.atan2(s[1] - e[1], s[0] - e[0]); return Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))); }, [hex, from, (await arrow()).arrows[0].s, (await arrow()).arrows[0].e]);
 /* the nearest of its hexes is one beside the target, which may be another than the one it came from */
