@@ -222,8 +222,9 @@ DISPATCH_SOURCES.push(ctx=>{
    Civic honours: points for helping others (CH_SRC: baskets given and newcomers who stayed, questions answered,
    newcomers greeted, gifts, wonder phases, peace, trade deals, allies admitted, recruits, Assembly laurels, dig finds
    given), each source capped, the ranks CH_RANKS, a title at three of them. The nation's own game counts them from its
-   tallies (private) and keeps the total in n.chp (shared, and never lower than before), so others see the rank: beside
-   its name in the chat, on its pages and in the region's civic table. They make no nation stronger. */
+   tallies (private; the wonders from its gifts) and keeps the total in n.chp (shared, and never lower than before), so
+   others see the rank: beside its name in the chat, on its pages and in the region's civic table. They make no nation
+   stronger. */
 const WLB_AMT=20,WLB_MAX=5,WLB_DAY=3,WLB_DAYS=7*DAY,WLB_GIVER=3*DAY,WLB_STAY=5*DAY,WLB_KEEP=40,WLB_GOT=10;
 const WLB_KINDS={timber:'Timber for the first houses',iron:'Iron for the first tools',goods:'Goods for the market stalls',oil:'Oil for the lamps'};
 const WLB_MSG=['Welcome, neighbour!','Ask us anything in the chat.','From one nation of the region to another.','May your harvests be long and your edicts short.','We were new once too. Good luck!'];
@@ -418,6 +419,24 @@ function qaWelc(mn){
 }
 
 /* ── civic honours ── */
+/* the phases of the region's wonders this nation helped finish, read from its gifts as their land credits are: the
+   statue's, the lighthouse's, the Hall of Edicts' and the voted wonders', and those of a region it left, of which the
+   record keeps the credits (less what a place among the biggest givers paid). Until 29 Dec 2026 this counted the log's
+   entries for the statue alone, and of those only the phases the nation's own gift finished */
+const chLeft=(x,per,top)=>x&&x.l>0?Math.max(0,Math.floor((x.l-(top||0))/per)):0;
+function chWonders(n){
+  const g=(n.gws&&n.gws.w)||{},hx=n.halx,gx=n.gwsx;
+  return wndRewarded(n).length+chLeft(n.wnx,WND_LAND)+lthRewarded(n).length+chLeft(n.lthx,LTH_LAND)
+    +halRewarded(n.hal).length+chLeft(hx,HAL_LAND,hx&&HAL_TOP[hx.k-1])
+    +GWS_IDS.reduce((s,id)=>s+gwsRewarded(g[id],id).length,0)+chLeft(gx,GWS_LAND,Object.values((gx&&gx.k)||{}).reduce((s,k)=>s+num0(GWS_TOP[k-1]),0));
+}
+/* the dam's finished phases it gave to. The dam pays land credits once, for a twentieth of the whole, so of a dam in a
+   region the nation left only that one share is known */
+function chDam(n){
+  const w=n.dam;let c=n.damx&&n.damx.l>0?1:0;
+  if(w)for(let i=0;i<Math.min(w.ph||0,DAM_N);i++)if(damGave(w,i)>0)c++;
+  return c;
+}
 const CH_SRC=[
   ['wlg','Welcome baskets filled',5,40,n=>tallyOf(n,'wlg')],
   ['wls','Newcomers you welcomed who stayed',5,40,n=>tallyOf(n,'wls')],
@@ -425,8 +444,8 @@ const CH_SRC=[
   ['welc','Newcomers greeted in the chat',2,50,n=>tallyOf(n,'welc')],
   ['gft','Diplomatic gifts sent',1,60,n=>tallyOf(n,'gft')],
   ['gfr','Gifts answered with thanks',1,60,n=>tallyOf(n,'gfr')],
-  ['wndr','Wonder phases you helped finish',3,60,n=>tallyOf(n,'log:wndr')],
-  ['damr','Shares in the Great Dam',2,20,n=>tallyOf(n,'log:damr')],
+  ['wndr','Wonder phases you helped finish',3,60,chWonders],
+  ['damr','Great Dam phases you helped finish',2,20,chDam],
   ['peace','Peace made',3,20,n=>tallyOf(n,'log:peace')],
   ['trade','Trade deals signed',1,40,n=>tallyOf(n,'log:trade')],
   /* each nation once (the tally's aladmit:<id>), as Open Doors counts them: admitting the same one again earns nothing */

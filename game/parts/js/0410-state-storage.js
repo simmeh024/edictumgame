@@ -553,7 +553,7 @@ function commit(n){passForget();if(OBS||PV||tabPassive||regBlocked())return;cons
   if(!n.lcfx&&cellOf(n.loc)>=0){const k=coreRepair(n);n.lcfx=1;if(k)setTimeout(()=>{const c=landCredits(S.nation);toast(`The land you held when land credits arrived is now paid for: all ${k} ${k===1?'hex stays':'hexes stay'} yours and no longer count against your credits. You have ${c} land ${c===1?'credit':'credits'} to spend.`);},0);}
   recordHistory(n,now);
   const fresh=ackMilestones(n,now);if(fresh.length)setTimeout(()=>toastNews(fresh.length===1?`Milestone: ${fmtPopShort(fresh[0].p)} people${fresh[0].t?', '+fresh[0].t:''}. Unlocked: ${list(mileUnlocks(fresh[0],n))}.`:`${fresh.length} milestones reached, up to ${fmtPopShort(fresh[fresh.length-1].p)} people. Open the bell to see what they unlocked.`),gn.length?5400:0);
-  if(n.name&&!n.npc){tallyScan(n,S.nation,now);const hk=runHooks(COMMIT_HOOKS,n,S.nation,now).map(t=>lcPauseMsg(n,t));unlockQueue(unlockFresh(n,S.nation));if(hk.length)setTimeout(()=>hk.forEach(t=>toastNews(t)),0);}
+  if(n.name&&!n.npc){tallyScan(n,S.nation,now);const tm=tallyMark(n,now),hk=runHooks(COMMIT_HOOKS,n,S.nation,now).map(t=>lcPauseMsg(n,t));tallyLate(n,tm,now);unlockQueue(unlockFresh(n,S.nation));if(hk.length)setTimeout(()=>hk.forEach(t=>toastNews(t)),0);}
   n.updatedAt=now;n._dirty=true;S.nation=n;const e=econOf(n);n.gm=e?Math.round(e.growth*1000)/1000:1;try{n.apw=Math.round(armyPower(n)*1000)/1000;}catch(err){}geoSnap(n);migSnap(n);growthSnap(n);saveLocal(n);commitNo++;recRev++;queueRemote(act&&performance.now()-lastInput<5000);}
 function queueRemote(player){
   if(OBS||PV||tabPassive)return;
