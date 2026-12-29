@@ -183,6 +183,8 @@ test('a change of government, a lost town and a stored story',()=>{
   for(const f of FAMS)assert.equal(G.fdFam({pretitle:PRE[f],policies:{}}),f,PRE[f]);
 });
 
+test('a planted edict (a covert mission) takes the place of an ordinary one, never of a letter',()=>{assert.match(src,/findIndex\(x=>!x\.ch&&!x\.sh&&!x\.ws&&!x\.nu&&!x\.mc&&/);});
+
 test('the shirt is the player’s own once it is chosen, and each room of the office has a place for it',()=>{
   const G=game();at(G,3000);for(let k=0;k<5;k++){later(G);G.answer('nu-'+(k+1),1);G.S.nation.ws.e+=10;}
   assert.deepEqual({...G.nuShirt(G.S.nation)},{a:'#112233',b:'#445566',p:'halves'},'close to the flag');

@@ -414,7 +414,7 @@ test('the petition, the letters and the edicts research brings', () => {
   assert.equal(topics.length, 10);
   for (const m of D.matchAll(/\{id:'(rse-[a-z]+)',rq:'[a-z0-9-]+',c:'([a-z]+)'/g)) assert.ok(topics.includes(m[2]), `${m[1]}: no edict topic “${m[2]}”`);
   assert.equal([...D.matchAll(/\{id:'rse-/g)].length, [...D.matchAll(/\{id:'rse-[a-z]+',rq:'[a-z0-9-]+',c:'([a-z]+)'/g)].length, 'every dilemma read');
-  assert.match(src, /if\(k<0\)\{if\(a\.o>=0&&!\/\^\(mc\|rsl\)-\/\.test\(a\.id\)\)W\(\)\.e\+\+;continue;\}/, 'letters are not enacted edicts');
+  assert.match(src, /if\(k<0\)\{if\(a\.o>=0&&!\/\^\(mc\|rsl\|nu\)-\/\.test\(a\.id\)\)W\(\)\.e\+\+;continue;\}/, 'letters are not enacted edicts');
   /* appended after every other edict, so no edict number moves */
   const last = Math.max(...[...src.matchAll(/ISSUES\.push\(/g)].map(m => m.index));
   assert.ok(last > src.indexOf(HEAD), 'the last edicts pushed are research’s');

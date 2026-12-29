@@ -292,7 +292,7 @@ ofcPic=(f=>function(n,id,room){
   const h=f.apply(this,arguments),s=n&&id!=null&&n.nus&&n.nus.h!==1&&NU_OFC[room]?nuShirtNorm(n.nus,1):null;if(!s||typeof h!=='string')return h;
   const c=nuCaseHTML(s,room),i=h.indexOf('<img class="ofc-fx');return i>=0?h.slice(0,i)+c+h.slice(i):h.replace(/<\/span>$/,()=>c+'</span>');
 })(ofcPic);
-ofcPicSig=(f=>function(n){const g=f.apply(this,arguments);return g&&n&&n.nus?g+JSON.stringify(n.nus):g;})(ofcPicSig);
+ofcPicSig=(f=>function(n){const g=f.apply(this,arguments);return g&&g!=='flat'&&n&&n.nus?g+JSON.stringify(n.nus):g;})(ofcPicSig);
 /* in the office's own pane: whose shirt it is, and to its owner a way to put it away or show it again */
 ofcPaint=(f=>function(){
   const r=f.apply(this,arguments);
