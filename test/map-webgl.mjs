@@ -66,8 +66,11 @@ await page.evaluate(() => {
     for (const k of c.parentElement.querySelectorAll(':scope>canvas.map-gl')) g.drawImage(k, 0, 0, w, h); g.drawImage(c, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data, out = [], N = 40;
     for (let y = 0; y + N <= h; y += N) for (let x = 0; x + N <= w; x += N) { if (y < 40 && x < 200) continue; const s = [0, 0, 0]; for (let b = 0; b < N; b += 2) for (let a = 0; a < N; a += 2) { const j = ((y + b) * w + x + a) * 4; s[0] += d[j]; s[1] += d[j + 1]; s[2] += d[j + 2]; } out.push(s.map(v => v / 400)); } return out; };
   window.__set = v => M().setMapOpt('gl', v);
-  /* the room the names of the last full picture have taken, as the marks after them find it */
-  let room = []; M().MAP_LAYERS.unshift({ stage: 'top', kinds: ['main'], draw: P => { if (P.g.canvas === P.cv) room = P.boxes.slice(); } });
+  /* the room the names of the last full picture have taken, as the marks after them find it. A picture that shows the globe
+     more than once is drawn turn by turn, with one list for all: what the layers of a turn add to it (the name of a mountain
+     range, say, which lies in the plate and not with these names) is left out, from the last layer's turn to the first's */
+  let room = [], list = null, done = 0; const top = draw => ({ stage: 'top', kinds: ['main'], draw: P => { if (P.g.canvas === P.cv) draw(P.boxes); } });
+  M().MAP_LAYERS.unshift(top(b => { if (b !== list) { list = b; done = 0; room = []; } room.push(...b.slice(done)); done = b.length; })); M().MAP_LAYERS.push(top(b => { done = b.length; }));
   /* the names as they are put over a plate, ready from the sheet, against the same names painted stroke by stroke: in the room each name has
      (room), how much of it is ink or halo, and how far apart their colours are on average, over the same grey */
   window.__names = () => { const m = M(), c = cv(), N = m.names, v = m.viewOf('main', c), w = c.clientWidth, h = c.clientHeight, s = m.mapScale(c, v); m.drawMap(c); for (let k = 0; k < 4 && m.mglNmAhead(c); k++); const own = room.filter(b => b.x > 4 && b.y > 44 && b.x + b.w < w - 4 && b.y + b.h < h - 4);
