@@ -47,23 +47,30 @@ function rvCurve(r){
   const P=r.pts.slice(),W=r.w.slice();if(r.tail){P.push(r.tail);W.push(W[W.length-1]*1.25);}
   return {P,W};
 }
+/* the pieces a river is drawn in, from its source to its mouth: f(width in quarters, from x, y, bend x, y (none: a
+   straight line), to x, y). The 2D map and the land by WebGL (game/lazy/mapgl.js) both draw these */
+function rvPieces(r,f){
+  const {P,W}=rvCurve(r),E=P.length-1;if(E<1)return;
+  const m=k=>[(P[k][0]+P[k+1][0])/2,(P[k][1]+P[k+1][1])/2];let x=P[0][0],y=P[0][1];
+  const go=(w,cx,cy,q)=>{f(Math.round(w*4),x,y,cx,cy,q[0],q[1]);x=q[0];y=q[1];};
+  go(W[0],undefined,undefined,m(0));for(let k=1;k<E;k++)go(W[k],P[k][0],P[k][1],m(k));go(W[E-1],undefined,undefined,P[E]);
+}
+/* how wide rivers and lakes are drawn at scale s, in map units, and what shows at it */
+function rvLook(s){const hx=s*HEX_W;return {min:[0,0.7/s,0.8/s,(hx<9?1.25:1.1)/s],add:Math.min(1.6,1.1/s+0.35),bank:hx>=12,hi:hx>=26,hiMin:2.5,hiW:0.28,hiA:0.5,lake:Math.max(0.6,1/s),ring:0.8/s,ringA:0.35,r1:hx>=18,r2:hx>=34,k1:0.68,k2:0.38};}
 function rvGeom(){
   if(rvGeo||!rvReady())return rvGeo;
   const TC=Math.ceil(MAP.W/RV_TILE)+1,bins=new Map(),get=(c,b,t)=>{const k=(c*100+b)*1e5+t;let p=bins.get(k);if(!p)bins.set(k,p={c,b,t,p:new Path2D(),bb:[1e9,1e9,-1e9,-1e9]});return p;};
   const grow=(B,a,b)=>{const q=B.bb;if(a<q[0])q[0]=a;if(b<q[1])q[1]=b;if(a>q[2])q[2]=a;if(b>q[3])q[3]=b;};
-  for(const r of RV.list){const {P,W}=rvCurve(r),E=P.length-1;if(E<1)continue;
+  for(const r of RV.list){const {P}=rvCurve(r),E=P.length-1;if(E<1)continue;
     const cum=[0];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let k=0;k<=E;k++){const [a,b]=P[k];if(a<x0)x0=a;if(a>x1)x1=a;if(b<y0)y0=b;if(b>y1)y1=b;if(k)cum.push(cum[k-1]+Math.hypot(a-P[k-1][0],b-P[k-1][1]));}
     r._g={P,cum,L:cum[E],bb:[x0-6,y0-6,x1+6,y1+6]};
-    const m=k=>[(P[k][0]+P[k+1][0])/2,(P[k][1]+P[k+1][1])/2];
-    let cur=null,ck=-1,x=P[0][0],y=P[0][1];
+    let cur=null,ck=-1;
     /* a piece starts a new subpath when its width step or the tile it starts in changes */
-    const piece=(b,f,cx,cy)=>{const t=Math.floor(y/RV_TILE)*TC+Math.floor(x/RV_TILE),k=b*1e5+t;if(k!==ck){cur=get(r.cls,b,t);ck=k;cur.p.moveTo(x,y);grow(cur,x,y);}if(cx!==undefined)grow(cur,cx,cy);f(cur.p);grow(cur,x,y);};
-    piece(Math.round(W[0]*4),p=>{const q=m(0);p.lineTo(q[0],q[1]);x=q[0];y=q[1];});
-    for(let k=1;k<E;k++){const q=m(k);piece(Math.round(W[k]*4),p=>{p.quadraticCurveTo(P[k][0],P[k][1],q[0],q[1]);x=q[0];y=q[1];},P[k][0],P[k][1]);}
-    piece(Math.round(W[E-1]*4),p=>{p.lineTo(P[E][0],P[E][1]);x=P[E][0];y=P[E][1];});
+    rvPieces(r,(b,x,y,cx,cy,nx,ny)=>{const t=Math.floor(y/RV_TILE)*TC+Math.floor(x/RV_TILE),k=b*1e5+t;if(k!==ck){cur=get(r.cls,b,t);ck=k;cur.p.moveTo(x,y);grow(cur,x,y);}
+      if(cx!==undefined){grow(cur,cx,cy);cur.p.quadraticCurveTo(cx,cy,nx,ny);}else cur.p.lineTo(nx,ny);grow(cur,nx,ny);});
   }
   const lakes=RV.lakes.map(L=>{let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let k=0;k<L.loop.length;k+=2){const a=L.loop[k],b=L.loop[k+1];if(a<x0)x0=a;if(a>x1)x1=a;if(b<y0)y0=b;if(b>y1)y1=b;}
-    return {L,p:rvLoopPath(L.loop,1,L.x,L.y),i1:rvLoopPath(L.loop,0.68,L.x,L.y),i2:rvLoopPath(L.loop,0.38,L.x,L.y),bb:[x0,y0,x1,y1]};});
+    return {L,p:rvLoopPath(L.loop,1,L.x,L.y),i1:rvLoopPath(L.loop,rvLook(1).k1,L.x,L.y),i2:rvLoopPath(L.loop,rvLook(1).k2,L.x,L.y),bb:[x0,y0,x1,y1]};});
   rvGeo={bins:[...bins.values()].sort((a,b)=>a.c-b.c||a.b-b.b||a.t-b.t),lakes,join:typeof Path2D.prototype.addPath==='function'};return rvGeo;
 }
 /* the class-and-width paths that reach into the view (x0..y1 in map units, pad: the widest stroke drawn) */
@@ -86,18 +93,18 @@ function rvCols(col){
 function rvTier(s){const hx=s*HEX_W;return hx<9?3:hx<20?2:1;}
 function rvDraw(M){
   const G=rvGeom();if(!G)return;const {g,s,kind}=M,hx=s*HEX_W,C=rvCols(M.col),tier=window.__rvTier||(kind==='mini'?2:rvTier(s));
-  const min=[0,0.7,0.8,hx<9?1.25:1.1];g.lineCap='round';g.lineJoin='round';
-  const pad=Math.max(5.3,min[3]/s)+Math.min(1.6,1.1/s+0.35)+2,v=M.x1!==undefined?M:{x0:-1e9,y0:-1e9,x1:1e9,y1:1e9};
+  const K=rvLook(s),min=K.min;g.lineCap='round';g.lineJoin='round';
+  const pad=Math.max(5.3,min[3])+K.add+2,v=M.x1!==undefined?M:{x0:-1e9,y0:-1e9,x1:1e9,y1:1e9};
   const vis=rvVisible(G,tier,v.x0,v.y0,v.x1,v.y1,pad);
   /* while the map moves (draft): the water only, no banks, highlights or rings in the lakes */
   const dr=!!M.draft;
-  if(hx>=12&&!dr){g.strokeStyle=C.b;for(const B of vis){g.lineWidth=Math.max(B.b/4,min[B.c]/s)+Math.min(1.6,1.1/s+0.35);g.stroke(B.p);}}
-  g.strokeStyle=hx>=12?C.w:C.f;for(const B of vis){g.lineWidth=Math.max(B.b/4,min[B.c]/s);g.stroke(B.p);}
-  if(hx>=26&&!dr){g.strokeStyle=C.hi;g.globalAlpha=0.5;for(const B of vis){if(B.b<10)continue;g.lineWidth=B.b/4*0.28;g.stroke(B.p);}g.globalAlpha=1;}
-  for(const q of G.lakes){if(q.bb[2]+pad<v.x0||q.bb[0]-pad>v.x1||q.bb[3]+pad<v.y0||q.bb[1]-pad>v.y1)continue;g.fillStyle=C.w;g.fill(q.p);g.lineWidth=Math.max(0.6,1/s);g.strokeStyle=C.b;g.stroke(q.p);
-    if(hx>=18&&!dr){g.globalAlpha=0.35;g.lineWidth=0.8/s;g.strokeStyle=C.dk?C.i:C.b;g.stroke(q.i1);if(hx>=34)g.stroke(q.i2);g.globalAlpha=1;}}
+  if(K.bank&&!dr){g.strokeStyle=C.b;for(const B of vis){g.lineWidth=Math.max(B.b/4,min[B.c])+K.add;g.stroke(B.p);}}
+  g.strokeStyle=K.bank?C.w:C.f;for(const B of vis){g.lineWidth=Math.max(B.b/4,min[B.c]);g.stroke(B.p);}
+  if(K.hi&&!dr){g.strokeStyle=C.hi;g.globalAlpha=K.hiA;for(const B of vis){if(B.b/4<K.hiMin)continue;g.lineWidth=B.b/4*K.hiW;g.stroke(B.p);}g.globalAlpha=1;}
+  for(const q of G.lakes){if(q.bb[2]+pad<v.x0||q.bb[0]-pad>v.x1||q.bb[3]+pad<v.y0||q.bb[1]-pad>v.y1)continue;g.fillStyle=C.w;g.fill(q.p);g.lineWidth=K.lake;g.strokeStyle=C.b;g.stroke(q.p);
+    if(K.r1&&!dr){g.globalAlpha=K.ringA;g.lineWidth=K.ring;g.strokeStyle=C.dk?C.i:C.b;g.stroke(q.i1);if(K.r2)g.stroke(q.i2);g.globalAlpha=1;}}
 }
-MAP_LAYERS.push({stage:'land',draw:M=>{rvDraw(M);if(M.kind!=='mini'&&M.kind!=='atlas')rvDrawBridges(M);}});
+MAP_LAYERS.push({stage:'land',draw:M=>{if(!M.gl)rvDraw(M);if(M.kind!=='mini'&&M.kind!=='atlas')rvDrawBridges(M);}});
 MAP_LAYERS.push({stage:'top',kinds:['main','visit','found'],draw:rvNames});
 
 /* names along the rivers (CSS pixels, after national labels: they give way to them and to each other) */

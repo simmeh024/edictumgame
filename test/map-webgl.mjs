@@ -1,6 +1,6 @@
 // The World map's land by WebGL, a trial behind a switch, in the page (docs/map-webgl.md): off by default, with nothing
-// fetched; put on, the land has the 2D map's colours, new land and a map lens show at once; a swipe moves the land in every
-// frame; and the 2D map is back when the map is tilted, when the browser takes the drawing away and when it is put off.
+// fetched; put on, the land has the 2D map's colours, its rivers and hex signs lie where that map has them, summer and
+// winter, new land and a map lens show at once; a swipe moves the land in every frame; and the 2D map is back when the map is tilted, when the browser takes the drawing away and when it is put off.
 //   python3 build.py
 //   node test/map-webgl.mjs
 // It serves public/ itself, so the game runs in its local mode (no emulators). The browser of the tests has no graphics
@@ -54,6 +54,29 @@ await page.evaluate(() => {
     for (const k of c.parentElement.querySelectorAll(':scope>canvas.map-gl')) g.drawImage(k, 0, 0, w, h); g.drawImage(c, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data, out = [], N = 40;
     for (let y = 0; y + N <= h; y += N) for (let x = 0; x + N <= w; x += N) { if (y < 40 && x < 200) continue; const s = [0, 0, 0]; for (let b = 0; b < N; b += 2) for (let a = 0; a < N; a += 2) { const j = ((y + b) * w + x + a) * 4; s[0] += d[j]; s[1] += d[j + 1]; s[2] += d[j + 2]; } out.push(s.map(v => v / 400)); } return out; };
   window.__set = v => M().setMapOpt('gl', v);
+  /* the map pixel by pixel, kept under a name; and how alike the fine detail of the land is to the one kept (1: the same, 0:
+     nothing in common), where no name or mark lies over it: how much each pixel stands out from those 4 away */
+  const shot = () => { const c = cv(), w = c.clientWidth, h = c.clientHeight, of = l => { const o = document.createElement('canvas'); o.width = w; o.height = h; const g = o.getContext('2d', { willReadFrequently: true }); for (const k of l) g.drawImage(k, 0, 0, w, h); return g.getImageData(0, 0, w, h).data; }; M().drawMap(c); return { w, h, d: of([...c.parentElement.querySelectorAll(':scope>canvas.map-gl'), c]), over: of([c]) }; }, kept = {};
+  window.__keep = n => { kept[n] = shot(); };
+  window.__alike = n => { const a = kept[n], b = shot(), W = a.w, L = (d, x, y) => { const j = (y * W + x) * 4; return d[j] * 0.3 + d[j + 1] * 0.59 + d[j + 2] * 0.11; }, det = (d, x, y) => L(d, x, y) - (L(d, x - 4, y) + L(d, x + 4, y) + L(d, x, y - 4) + L(d, x, y + 4)) / 4;
+    let aa = 0, bb = 0, ab = 0, k = 0; for (let y = 44; y < a.h - 4; y++) for (let x = 4; x < W - 4; x++) { if (b.over[(y * W + x) * 4 + 3]) continue; const p = det(a.d, x, y), q = det(b.d, x, y); aa += p * p; bb += q * q; ab += p * q; k++; }
+    /* and the water: how many points in the middle of the rivers have the colour they had */
+    const m = M(), v = m.viewOf('main', cv()), s = m.mapScale(cv(), v); let pts = 0, same = 0; for (const r of m.rvReady().list) if (r.cls > 1) for (let i = 1; i + 1 < r.pts.length; i++) { const x = Math.round(((r.pts[i][0] + r.pts[i + 1][0]) / 2 - v.cx) * s + W / 2), y = Math.round(((r.pts[i][1] + r.pts[i + 1][1]) / 2 - v.cy) * s + a.h / 2); if (x < 4 || y < 44 || x > W - 4 || y > a.h - 4) continue; const j = (y * W + x) * 4; if (b.over[j + 3]) continue; pts++; if (Math.max(...[0, 1, 2].map(e => Math.abs(a.d[j + e] - b.d[j + e]))) <= 24) same++; }
+    return { alike: +(ab / Math.sqrt(aa * bb || 1)).toFixed(3), land: +(k / (W * (a.h - 48))).toFixed(2), water: pts, same }; };
+  window.__at = (c, z) => { const m = M(), v = m.viewOf('main', cv()); Object.assign(v, { z, cx: m.MAP.cx[c], cy: m.MAP.cy[c] }); m.redrawMaps(); };
+  /* places with something to see: a wide river, a lake, woods, hills, peaks */
+  window.__spots = () => { const m = M(), R = m.rvReady(), A = m.MAP, near = p => { let b = 0, d = 1e9; for (let i = 0; i < A.N; i++) { const q = Math.hypot(A.cx[i] - p[0], A.cy[i] - p[1]); if (q < d) { d = q; b = i; } } return b; }, mid = k => { let b = -1, n = 0; for (let i = A.COLS * 20; i < A.N - A.COLS * 20; i++) { if (m.paintOf(i) !== k) continue; let s = 0; for (let e = 0; e < 6; e++) { const j = A.nbr[i * 6 + e]; if (j < 0 || m.paintOf(j) !== k) continue; s++; for (let f = 0; f < 6; f++) { const q = A.nbr[j * 6 + f]; if (q >= 0 && m.paintOf(q) === k) s++; } } if (s > n) { n = s; b = i; } } return b; };
+    const r = R && R.list.slice().sort((a, b) => b.cls - a.cls || b.pts.length - a.pts.length)[0], L = R && R.lakes.slice().sort((a, b) => b.cells.length - a.cells.length)[0]; return Object.entries({ river: r ? near(r.pts[r.pts.length * 2 / 3 | 0]) : -1, lake: L ? L.cells[0] : -1, woods: mid(5), hills: mid(3), peaks: mid(4) }).filter(e => e[1] >= 0); };
+  /* the colour in the middle of the largest lake, from so far away that a hex is 10 pixels wide */
+  window.__lake = () => { const m = M(), L = m.rvReady().lakes.slice().sort((a, b) => b.cells.length - a.cells.length)[0]; if (!L) return null; const v = m.viewOf('main', cv()); v.z = 5; v.z = 50 / (m.mapScale(cv(), v) * m.HEX_W); v.cx = L.x; v.cy = L.y; m.redrawMaps(); const p = shot(), j = ((p.h >> 1) * p.w + (p.w >> 1)) * 4; return p.over[j + 3] && cv()._mgl ? 'hidden' : [...p.d.slice(j, j + 3)]; };
+  /* the commands that draw a hex's sign, measured from the hex's middle: hexes with one number must have the same ones */
+  window.__same = () => { const m = M(), A = m.MAP, T = m.mapTerr('main'), col = cv()._mmcol, XY = { moveTo: 2, lineTo: 2, quadraticCurveTo: 4, arc: 2 }, P2 = window.Path2D; let ox = 0, oy = 0;
+    const rec = log => new Proxy({}, { get: (o, k) => (k === 'log' ? log : (...a) => { log.push(k + '(' + a.map((v, n) => (typeof v === 'number' ? (n < (XY[k] || 0) ? v - (n & 1 ? oy : ox) : k === 'translate' ? 0 : v).toFixed(3).replace(/^-(0\.000)$/, '$1') : v && v.log ? v.log.join() : String(v))).join() + ')'); }), set: (o, k, v) => { log.push(k + '=' + v); return true; } });
+    const ops = (i, s) => { ox = A.cx[i]; oy = A.cy[i]; const log = []; window.Path2D = function () { return rec([]); }; try { m.mglSign(rec(log), i, s, col, T, false); } finally { window.Path2D = P2; } return log.join(';'); };
+    const K = m.mglSignKeys(T, m.seaState()), by = new Map(), out = { kinds: 0, tried: 0, bad: [] }; for (let i = 0; i < K.length; i++) { const a = by.get(K[i]); if (!a) by.set(K[i], [i]); else a.push(i); }
+    out.kinds = by.size - 1; for (const [k, a] of by) for (const s of k ? [0.8, 1.2, 2] : [2]) { const p = ops(a[0], s); for (let n = 1; n <= 8; n++) { const j = a[Math.floor((a.length - 1) * n / 8)]; out.tried++; if (ops(j, s) !== p && out.bad.length < 5) out.bad.push([k, a[0], j]); } } return out; };
+  /* the depth of winter wherever the region lies: the year's middle temperatures lowered, and the clock put on past the next step */
+  window.__winter = d => { const m = M(), B = m.seaState().B; for (let i = 0; i < B.tb.length; i++) B.tb[i] -= d; m.seaClock(d > 0 ? Date.now() + 30 * 864e5 : null); const st = m.seaState(); return { ice: st.nCold, snow: st.nSnow }; };
 });
 const is = () => page.evaluate(() => window.__is()), set = v => page.evaluate(v => window.__set(v), v), look = () => page.evaluate(() => window.__look()), see = z => page.evaluate(z => window.__see(z), z);
 const diff = (a, b) => { const d = a.map((p, k) => Math.max(...p.map((v, i) => Math.abs(v - b[k][i])))); return { mean: d.reduce((x, y) => x + y, 0) / d.length, worst: Math.max(...d) }; };
@@ -68,6 +91,21 @@ const Z = [1, 5, 14], flat = []; for (const z of Z) { await see(z); await sleep(
 check('put on, it draws', await on(), await is()); check('its file is fetched once', asked.length === 1, asked);
 for (let k = 0; k < Z.length; k++) { await see(Z[k]); await sleep(300); const d = diff(flat[k], await look()), s = await is(); check(`the land has the 2D map's colours at ${Z[k]} times`, s.gl && s.drawn && d.mean < 3 && d.worst < 24, [d, s]); }
 check('the switch shows for whoever has it on', (await is()).sw);
+
+/* 2b. the rivers and the hex signs, pixel by pixel, now and in a hard winter */
+{
+  const at = (c, z) => page.evaluate(([c, z]) => window.__at(c, z), [c, z]), spots = await page.evaluate(() => window.__spots()); check('a river and signs to look at', spots.length >= 3, spots);
+  for (const cold of [0, 24]) {
+    if (cold) { const w = await page.evaluate(d => window.__winter(d), cold); check('winter: ice on the rivers and snow', w.ice > 0 && w.snow > 0, w); }
+    const S = await page.evaluate(() => window.__same()); check(`hexes with the same sign number look the same${cold ? ' in winter' : ''} (${S.kinds} kinds)`, S.kinds > 5 && S.kinds < 256 && !S.bad.length, S);
+    await set(0); const L0 = await page.evaluate(() => window.__lake()); for (const [n, c] of spots) { await at(c, 14); await sleep(250); await at(c, 14); await page.evaluate(n => window.__keep(n), n); }
+    await on(); const far = {}; for (const [n, c] of spots) { await at(c, 14); await sleep(250); far[n] = await page.evaluate(n => window.__alike(n), n); }
+    const L1 = await page.evaluate(() => window.__lake()); check('a lake has its colour from afar', !L0 || L1 === 'hidden' || Math.max(...L0.map((v, i) => Math.abs(v - L1[i]))) <= 24, [L0, L1]);
+    console.log('     ' + JSON.stringify(far)); check(`rivers and signs lie where the 2D map has them${cold ? ' in winter' : ''}`, Object.values(far).every(v => v.alike > 0.8 && v.land > 0.4 && v.same >= v.water * 0.9) && Object.values(far).reduce((n, v) => n + v.water, 0) > 10, far);
+  }
+  const i = await page.evaluate(() => { const i = window.EDICTUM_PROBE.mgl().mod.info(); return { riv: i.up.riv && i.up.riv.n, ice: i.up.ice && i.up.ice.n, signs: i.up.reps.length, sheet: i.sheet && i.sheet.width, gl: i.gl.getError() }; }); check('drawn by the graphics chip', i.riv > 100 && i.ice > 0 && i.signs > 5 && i.sheet > 100 && !i.gl, i);
+  await page.evaluate(() => window.__winter(-24)); await sleep(300);
+}
 
 /* 3. a swipe: the land follows in every frame, without the map being drawn in full */
 {

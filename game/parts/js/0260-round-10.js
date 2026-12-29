@@ -169,8 +169,9 @@ function seaCracks(g,st,dk,s,cells){
   if(!any)return;g.strokeStyle=dk?'rgba(110,150,170,.55)':'rgba(116,156,176,.55)';g.lineWidth=0.9/s;g.lineJoin='round';g.stroke(p);
 }
 /* zoomed in, above the national colours: crisp caps on the mountain marks, snow on the hill marks, the season's
-   tree crowns, frozen rivers */
-MAP_LAYERS.push({stage:'land',kinds:['main','found','visit'],draw:M=>{
+   tree crowns, frozen rivers. The land by WebGL has them in its hex signs (mglSign) */
+MAP_LAYERS.push({stage:'land',kinds:['main','found','visit'],draw:M=>{if(!M.gl)seaSigns(M);}});
+function seaSigns(M){
   if(M.s*HEX_W<19||M.draft)return;const t0=performance.now(),st=seaState(),dk=rlfDark(M.col),g=M.g,s=M.s,B=st.B,sw=dk?'rgb(222,232,240)':'#ffffff';
   const caps=new Path2D(),edge=new Path2D(),hc=new Path2D();let nc=0,nh=0;
   if(st.nCap)for(const i of M.byT[4]){const b=st.snow[i];if(!b)continue;nc++;const x=MAP.cx[i],y=MAP.cy[i],k=[0,0.42,0.66,0.9][b],yb=y-3.2+5.8*0.62*k,w=4.2*(yb-(y-3.2))/5.8;
@@ -189,29 +190,39 @@ MAP_LAYERS.push({stage:'land',kinds:['main','found','visit'],draw:M=>{
       g.fillStyle=`rgb(${(dk?c[0]*0.7:c[0])|0},${(dk?c[1]*0.7:c[1])|0},${(dk?c[2]*0.7:c[2])|0})`;g.globalAlpha=c[3]*(dk?0.8:1);g.fill(q);}
     g.globalAlpha=1;if(ns){g.fillStyle=sw;g.globalAlpha=0.9;g.fill(sc);g.globalAlpha=1;}}
   seaMs.draw+=performance.now()-t0;
-}});
+}
 /* Agent A's rivers and lakes, when present (typeof RIVERS === 'function'): in winter they freeze where the land
    along them is cold enough, as a pale line of ice over the water following A's own curve. This layer moves itself
    to the end of the list once every module has loaded, so the ice lies on the rivers whatever the merge order. */
-const SEA_RIVER_LAYER={stage:'land',kinds:['main','mini','found','visit'],draw:M=>seaRivers(M)};
+const SEA_RIVER_LAYER={stage:'land',kinds:['main','mini','found','visit'],draw:M=>{if(!M.gl)seaRivers(M);}};
 MAP_LAYERS.push(SEA_RIVER_LAYER);
 setTimeout(()=>{const i=MAP_LAYERS.indexOf(SEA_RIVER_LAYER);if(i>=0&&i<MAP_LAYERS.length-1){MAP_LAYERS.splice(i,1);MAP_LAYERS.push(SEA_RIVER_LAYER);}},0);
 function seaFrozen(c,st){st=st||seaState();return c>=0&&c<MAP.N&&st.B.tb[c]+seaShift(st.B.la[(c/MAP.COLS)|0],st.p)<-2;}
+/* the frozen stretches of river r, piece by piece, for the 2D map and the land by WebGL alike: f(width, whether a stretch
+   starts here, from x, y, bend x, y (none: a straight line), to x, y) */
+function seaIcePieces(r,st,f){
+  const P=r.pts.slice(),W=Array.isArray(r.w)?r.w.slice():[];if(r.tail){P.push(r.tail);W.push((W[W.length-1]||1)*1.25);}
+  const E=P.length-1,m=k=>[(P[k][0]+P[k+1][0])/2,(P[k][1]+P[k+1][1])/2];
+  /* piece 0 runs from the source to the first midpoint, piece j bends round point j, the last runs to the mouth */
+  const fr=P.map((q,j)=>seaFrozen(cellAt(q[0]+(j===E?0:0.6),q[1]+0.4),st));
+  for(let a=0;a<=E;a++){if(!fr[a])continue;let b=a;while(b+1<=E&&fr[b+1])b++;
+    if(b>a||E===1){const w=Math.max(0.5,Math.round(Math.max(...W.slice(Math.max(0,a-1),Math.min(E,b+1)).concat([1]))*0.9*2)/2);let [x,y]=a===0?P[0]:m(a-1);
+      for(let j=a;j<=b;j++){const q=j===E?P[E]:m(j),bend=j>0&&j<E;f(w,j===a,x,y,bend?P[j][0]:undefined,bend?P[j][1]:undefined,q[0],q[1]);x=q[0];y=q[1];}}
+    a=b;}
+}
+/* a lake is ice once half of its hexes freeze */
+const seaLakeIce=(L,st)=>!!L&&Array.isArray(L.cells)&&!!L.cells.length&&L.cells.filter(c=>seaFrozen(c,st)).length*2>=L.cells.length;
+const SEA_RIVICE={l:'rgba(238,246,250,.95)',d:'rgba(168,194,208,.72)'},SEA_RIVICE_W=0.8;
 function seaRivers(M){
   if(typeof RIVERS!=='function')return;const st=seaState();if(!st.nCold)return;let R=null;try{R=RIVERS();}catch(e){return;}if(!R||!Array.isArray(R.list))return;
-  const dk=rlfDark(M.col),g=M.g,s=M.s,hx=s*HEX_W,tier=M.kind==='mini'?2:hx<9?3:hx<20?2:1,bins=new Map(),get=w=>{const k=Math.max(0.5,Math.round(w*2)/2);let p=bins.get(k);if(!p)bins.set(k,p=new Path2D());return p;};
-  const fr=(x,y)=>seaFrozen(cellAt(x,y),st);
+  const dk=rlfDark(M.col),g=M.g,s=M.s,hx=s*HEX_W,tier=M.kind==='mini'?2:hx<9?3:hx<20?2:1,bins=new Map(),get=k=>{let p=bins.get(k);if(!p)bins.set(k,p=new Path2D());return p;};
   for(const r of R.list){
-    if(!(r.cls>=tier)||!Array.isArray(r.pts)||r.pts.length<2)continue;const P=r.pts.slice(),W=Array.isArray(r.w)?r.w.slice():[];if(r.tail){P.push(r.tail);W.push((W[W.length-1]||1)*1.25);}
-    const E=P.length-1,m=k=>[(P[k][0]+P[k+1][0])/2,(P[k][1]+P[k+1][1])/2];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const q of P){if(q[0]<x0)x0=q[0];if(q[0]>x1)x1=q[0];if(q[1]<y0)y0=q[1];if(q[1]>y1)y1=q[1];}
+    if(!(r.cls>=tier)||!Array.isArray(r.pts)||r.pts.length<2)continue;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const q of r.tail?r.pts.concat([r.tail]):r.pts){if(q[0]<x0)x0=q[0];if(q[0]>x1)x1=q[0];if(q[1]<y0)y0=q[1];if(q[1]>y1)y1=q[1];}
     if(x1<M.x0||x0>M.x1||y1<M.y0||y0>M.y1)continue;
-    /* piece 0 runs from the source to the first midpoint, piece j bends round point j, the last runs to the mouth */
-    const f=P.map((q,j)=>fr(q[0]+(j===E?0:0.6),q[1]+0.4));
-    for(let a=0;a<=E;a++){if(!f[a])continue;let b=a;while(b+1<=E&&f[b+1])b++;if(b>a||E===1){const p=get(Math.max(...W.slice(Math.max(0,a-1),Math.min(E,b+1)).concat([1]))*0.9),st0=a===0?P[0]:m(a-1);p.moveTo(st0[0],st0[1]);
-      for(let j=a;j<=b;j++){if(j===0){const q=m(0);p.lineTo(q[0],q[1]);}else if(j===E)p.lineTo(P[E][0],P[E][1]);else{const q=m(j);p.quadraticCurveTo(P[j][0],P[j][1],q[0],q[1]);}}}a=b;}
+    let p=null;seaIcePieces(r,st,(w,first,x,y,cx,cy,nx,ny)=>{if(first){p=get(w);p.moveTo(x,y);}if(cx===undefined)p.lineTo(nx,ny);else p.quadraticCurveTo(cx,cy,nx,ny);});
   }
-  g.lineCap='round';g.lineJoin='round';g.strokeStyle=dk?'rgba(168,194,208,.72)':'rgba(238,246,250,.95)';for(const [w,p] of bins){g.lineWidth=Math.max(w,0.8/s);g.stroke(p);}
-  if(Array.isArray(R.lakes)){g.fillStyle=g.strokeStyle;for(const L of R.lakes){if(!L||!L.path||!Array.isArray(L.cells)||!L.cells.length)continue;if(L.cells.filter(c=>seaFrozen(c,st)).length*2<L.cells.length)continue;g.globalAlpha=0.9;g.fill(L.path);g.globalAlpha=1;}}
+  g.lineCap='round';g.lineJoin='round';g.strokeStyle=SEA_RIVICE[dk?'d':'l'];for(const [w,p] of bins){g.lineWidth=Math.max(w,SEA_RIVICE_W/s);g.stroke(p);}
+  if(Array.isArray(R.lakes)){g.fillStyle=g.strokeStyle;for(const L of R.lakes){if(!L||!L.path||!seaLakeIce(L,st))continue;g.globalAlpha=0.9;g.fill(L.path);g.globalAlpha=1;}}
 }
 function seaTemp(c,p){const B=seaBase();return B.tb[c]+seaShift(B.la[(c/MAP.COLS)|0],p==null?seaPhase():p);}
 /* the season and date, stamped in the corner of the main map (in full screen its bar shows them instead) */
