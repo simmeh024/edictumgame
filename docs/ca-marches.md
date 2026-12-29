@@ -135,8 +135,9 @@ From #827 (ideas 144, 145, 458, 466, 467 and 470).
 
 **What it is.** A march to a hex you hold is a **move**. A march to enemy land is an **attack**, and its last step starts
 from a hex you hold, so its target borders your land (`ca_mar_border`). The fastest route keeps to that rule when it is
-asked to (`marchRoute({…, last: MARCH_HOLD})`). A target in its days of grace (`shielded`) is refused, and so is a computer
-nation's land until computer nations get armies (#810).
+asked to (`marchRoute({…, last: MARCH_HOLD})`). A target in its days of grace (`shielded`) is refused. A computer nation's
+land is marched on like a player's ([ca-npc-armies.md](ca-npc-armies.md), #810); one that keeps no army is refused
+(`ca_mar_npc`).
 
 **Departure** (`caMarch`):
 

@@ -2,7 +2,7 @@
    design document). The formula is functions/ca-muster.js (#787); this file runs it for every nation.
 
    When Citadel Ares 1 goes live, the server musters every nation of the real regions, players and quit nations alike
-   (computer nations get their armies in #810). For each nation, from the army number its last save declared (nations/
+   (computer nations get theirs from functions/ca-npc.js, #810). For each nation, from the army number its last save declared (nations/
    {uid}.army, the one the referee uses today), in one transaction:
      - its units: the formula's tier I units (Bolt-action rifles and Landships, Mk 1), sealed in its army ledger as built
        (kind build, origin muster);
@@ -320,7 +320,7 @@ export function musterLines(D) {
   if (t.loose) out.push(`${t.loose} nation${t.loose === 1 ? ' has' : 's have'} no hex for a base: ${t.loose === 1 ? 'its' : 'their'} units wait for ${t.loose === 1 ? 'its' : 'their'} first.`);
   if (t.already) out.push(`${t.already} nation${t.already === 1 ? ' is' : 's are'} mustered already and left as ${t.already === 1 ? 'it is' : 'they are'}.`);
   if (t.problems) out.push(`${t.problems} nation${t.problems === 1 ? '' : 's'} could not be worked out: see the per-nation report.`);
-  out.push('Computer nations get their armies in #810. The old army fields are left as they are.');
+  out.push('Computer nations get theirs in a step of their own. The old army fields are left as they are.');
   return out;
 }
 /* the muster itself, in the regions: every nation not mustered yet, a lane a region. The real regions only when the

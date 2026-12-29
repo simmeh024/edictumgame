@@ -43,6 +43,7 @@ const X = await import('../functions/ca-export.js');
 const FR = await import('../functions/fr-reset.js');
 const { frForget } = await import('../functions/forbidden.js');
 const G = await import('../functions/ca-gate.js');
+const NPC = await import('../functions/ca-npc-core.js');
 const real = DB.defaultDb(), reach = DB.frDb();
 
 const post = (url, body, h = { 'content-type': 'application/json' }) => fetch(url, { method: 'POST', headers: h, body: JSON.stringify(body) });
@@ -228,7 +229,7 @@ test('as deployed: the dry run writes nothing, and a press is refused and writes
   assert.equal(D.ok, false);
   assert.equal(D.problems.filter(p => /not ready/.test(p)).length, 2, 'neither is ready');
   /* ca1's one step, Muster Day (functions/ca-muster-day.js, #807), dry-runs too: it reads, and says what it would do */
-  assert.deepEqual(D.plan.map(P => [P.part, P.on, P.ready, P.steps.map(s => s.id)]), [['ca1', false, false, ['muster']], ['pa1', false, false, []]]);
+  assert.deepEqual(D.plan.map(P => [P.part, P.on, P.ready, P.steps.map(s => s.id)]), [['ca1', false, false, ['muster', 'npcs']], ['pa1', false, false, []]]);
   assert.match(D.plan[0].steps[0].lines.join(' '), /would be mustered/);
   const meridian = (await real.collection('nations').where('reg', '==', 'meridian').count().get()).data().count;
   assert.equal(D.nations.regions.meridian, meridian, 'the nations of each region, counted');
@@ -779,7 +780,7 @@ test('a part going live keeps the Reach and its test nations, resets them to the
   const r = await C.caGoPress(real, admin.uid, 'Ownerland', { parts: ['ca5'], digest: D.digest, fr: 'mid' }, { plans });
   assert.equal(r.state, 'done', r.error);
   const reset = r.results.find(x => x.reach), vets = r.results.find(x => x.vet);
-  assert.deepEqual(reset.reach, { n: 4, failed: [], start: 'mid' });
+  assert.deepEqual(reset.reach, { n: 4, failed: [], start: 'mid', npcs: NPC.npcsOf('forbidden').length });
   assert.deepEqual(vets.vet, { granted: 2, had: 0, failed: [] });
   /* the Reach stays open: every test nation, the roles and the pairs as they were */
   for (const k of ['h1', 'h2', 'h3', 'h4', 'lost']) assert.equal((await reach.doc('nations/' + T[k].test).get()).get('name'), 'Test ' + (k === 'lost' ? 'lost' : k), k + ' is still there');
@@ -845,7 +846,9 @@ test('the reset at any other time: a dry run that writes nothing, one confirmati
   await refused(FR.frReset(real, admin.uid, 'Ownerland', { start: 'fresh', digest: D.digest }), /fr_changed/);
   const D2 = await FR.frResetDry(real, { start: 'fresh' });
   const out = await FR.frReset(real, admin.uid, 'Ownerland', { start: 'fresh', digest: D2.digest, why: 'a clean slate' });
-  assert.deepEqual(out, { reset: { n: 5, failed: [], start: 'fresh' } });
+  const npcs = NPC.npcsOf('forbidden').map(x => x.id).sort();
+  assert.deepEqual(out, { reset: { n: 5, failed: [], start: 'fresh', npcs: npcs.length } });
+  assert.deepEqual((await reach.collection('caForces').get()).docs.filter(d => d.get('np')).map(d => d.id).sort(), npcs, 'the computer nations’ armies are mustered afresh (#810)');
   const g = await grantsOf(T.h1.test);
   assert.deepEqual(g.map(x => [x.k, x.s, x.why]), [['reset', 'fresh', 'a clean slate']], 'a new founding: the reset and nothing after it');
   assert.equal((await real.doc(FR.FR_VET_COL + '/' + T.h1.holder).get()).exists, false, 'no badge without asking');

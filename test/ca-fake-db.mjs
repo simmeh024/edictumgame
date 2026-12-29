@@ -7,12 +7,13 @@ export function fakeDb(docs = {}) {
   let auto = 0;
   const field = (d, k) => k.split('.').reduce((o, x) => (o == null ? undefined : o[x]), d);
   const snap = path => ({ exists: store.has(path), id: path.split('/').pop(), ref: ref(path), data: () => (store.has(path) ? structuredClone(store.get(path)) : undefined), get: k => (store.has(path) ? field(store.get(path), k) : undefined) });
-  const ref = path => ({ path, id: path.split('/').pop(), collection: c => coll(path + '/' + c), get: async () => snap(path) });
+  const ref = path => ({ path, id: path.split('/').pop(), collection: c => coll(path + '/' + c), get: async () => snap(path),
+    set: async d => { store.set(path, structuredClone(d)); }, delete: async () => { store.delete(path); } });
   const coll = cp => {
     const q = { f: [], o: [], n: Infinity };
     const api = {
       doc: id => ref(cp + '/' + (id ?? 'auto' + String(++auto).padStart(4, '0'))),
-      where: (k, op, v) => (q.f.push([k, op, v]), api), orderBy: k => (q.o.push(k), api), limit: n => (q.n = n, api),
+      where: (k, op, v) => (q.f.push([k, op, v]), api), orderBy: k => (q.o.push(k), api), limit: n => (q.n = n, api), select: () => api, get: async () => api._run(),
       _run: () => {
         const ok = (s, [k, op, v]) => {
           const x = s.get(k);
@@ -34,6 +35,8 @@ export function fakeDb(docs = {}) {
   const plainOf = (d, was) => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v && v.constructor && v.constructor.name === 'ArrayUnionTransform' ? [...((was && was[k]) || []), ...structuredClone(v.elements)] : structuredClone(v)]));
   const db = {
     store, doc: ref, collection: coll,
+    getAll: async (...rs) => rs.filter(r => r && typeof r.path === 'string').map(r => snap(r.path)),
+    recursiveDelete: async r => { for (const k of [...store.keys()]) if (k === r.path || k.startsWith(r.path + '/')) store.delete(k); },
     async runTransaction(fn) {
       const w = [];
       let wrote = false;

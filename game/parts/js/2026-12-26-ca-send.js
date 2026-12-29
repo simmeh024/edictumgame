@@ -1,6 +1,6 @@
 /* ───────── Citadel Ares: a division for a hex (#826; docs/ca-odds.md; ideas 59, 285, 400, 433 and 476) ─────────
    Tapping a hex on the World map lists the player's divisions that can go there, under what the panel says of the hex:
-   - land of another player's nation: "Attack with a division", every one that can reach it, the soonest there first, with its
+   - land of another nation: "Attack with a division", every one that can reach it, the soonest there first, with its
      odds as a range, the Best choice, its readiness, its way and what speaks for and against it on that hex. One opened
      shows the battle's four buckets for both sides, each number with its parts, and its order to set out;
    - the player's own land, or a hex a division of theirs holds: "Send a division here", with the time it takes.
@@ -8,7 +8,8 @@
    (civic op caOdds, functions/ca-odds.js), from what this nation may know and nothing else. The order is the march's own
    (op caMarch, functions/ca-march.js), which judges it again.
    It is a lazy page, casend, asked for once the nation has a division and looks at a hex. This part keeps the hook into the
-   panel and the clicks. Computer nations' land has no list: marches against them come with their armies.
+   panel and the clicks. A computer nation's land has the list once its army is there (#810): the region's summaries hold one
+   for it (CAB.sum).
    Dark: only where Citadel Ares 1 is on (caHere('ca1')): the Forbidden Reach while the switch is off. */
 /* q: the odds asked for, by what was asked; c: the hex looked at, div the division opened on it, part the number opened, mv:
    the list of a move is open, msg: what was refused */
@@ -23,7 +24,7 @@ const csnMod=()=>{const l=['casend','camarchcore','cadivcore','careadycore','cad
 const csnCell=()=>S.mapCell!=null?S.mapCell:S.mapTarget!=null?S.mapTarget:S.mapInspect;
 MAP_PANEL.unshift(()=>{
   if(S.mpMode||!csnHere())return '';const c=csnCell();if(!Number.isInteger(c)||c<0||c>=MAP.N)return '';
-  const T=territory(),o=T.owner[c],x=o>=0?T.list[o]:null;if(!x||x.npc||x.hid||(S.mapSel!=null&&S.mapSel!==x.id))return '';
+  const T=territory(),o=T.owner[c],x=o>=0?T.list[o]:null;if(!x||x.hid||(x.npc&&!CAB.sum.has(x.id))||(S.mapSel!=null&&S.mapSel!==x.id))return '';
   const m=csnMod();return m?m.panel(T,c):'';
 });
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-csn]');if(!el||el.disabled||!csnHere())return;const m=csnMod();if(!m)return;e.preventDefault();m.on(el);});

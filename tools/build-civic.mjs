@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { loadWorld } from '../jobs/fx/world.mjs';
 import { mapKit } from '../scripts/bake-maps.mjs';
+import { npcGround } from './npc-land.mjs';
 import { gameSource } from '../game/source.mjs';
 const save=(path,content)=>{if(process.argv.includes('--check')){if(readFileSync(path,'utf8')!==content)throw new Error(path+' is stale; run node tools/build-civic.mjs');}else writeFileSync(path,content);};
 const src=gameSource();
@@ -53,6 +54,9 @@ const marchSea={};
    lowland, 3 hills, 4 mountains; TERR_DEF), and whether it is forest (the biome), one letter a hex: w water, l lowland,
    h hills, m mountains, upper case in forest. Runs of one letter, each the letter and its length in base 36 */
 const battleGround={};
+/* and where its computer nations stand, for their bases and the marches against them (functions/ca-npc-core.js, #810): each
+   one's capital, its other cities and its land, nearest the capital first (tools/npc-land.mjs) */
+const npcLand={};
 const FOREST=BIOME_KEY.indexOf('forest');
 if(FOREST<1)throw new Error('build-civic: the forest biome is missing from game/edictum.html');
 for(const region of everyRegion){
@@ -72,6 +76,9 @@ for(const region of everyRegion){
    const runs=[];let cur=at(0),k=0;for(let i=0;i<T.length;i++){const v=at(i);if(v===cur)k++;else{runs.push(cur+k.toString(36));k=1;cur=v;}}runs.push(cur+k.toString(36));
    battleGround[region.id]=runs.join(',');}
   region.tribes=TRIBES.tribeDraw(M,kit.BIOME,BIOME_KEY,region.id,TRIBES.hash,kit.FRONT_N).map(t=>[t.c,t.k,t.x,TRIBES.tribePpOf(region.id,t.c,t.k,TRIBES.hash)]);
+  {const own=new Map((kit.REG.npcs||[]).map(d=>[d.id,d])),npcs=region.npcs.map(n=>({id:n.id,pop:n.pop,...(own.has(n.id)?{land:own.get(n.id).land,capital:own.get(n.id).capital,cities:own.get(n.id).cities}:{})}));
+   npcLand[region.id]=npcGround(src,{cols:region.cols,rows:region.rows,M,npcs,tribes:region.tribes.map(t=>t[0])});
+   for(const n of region.npcs)if(!npcLand[region.id][n.id])throw new Error('build-civic: '+n.id+' stands nowhere on the map');}
 }
 for(const region of everyRegion)for(const npc of region.npcs)npc.s=Object.fromEntries(statKeys.map((key,i)=>[key,npc.s[i]]));
 const dhaluun=vm.runInNewContext('('+src.match(/const DH_HAALESH=(\{[^\n]+\});/)[1]+')');
@@ -87,3 +94,4 @@ save('functions/civic-data.json',JSON.stringify({...world,conflicts,dhaluun,exil
 save('functions/ca-base-land.json',JSON.stringify({v:mapVer,regions:baseLand}));
 save('functions/ca-march-sea.json',JSON.stringify({v:mapVer,regions:marchSea}));
 save('functions/ca-battle-ground.json',JSON.stringify({v:mapVer,regions:battleGround}));
+save('functions/ca-npc-land.json',JSON.stringify({v:mapVer,regions:npcLand}));

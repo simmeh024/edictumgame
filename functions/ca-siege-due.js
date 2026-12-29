@@ -32,20 +32,20 @@ import { BASE_COL, DUG_READ_MAX, FIGHT_LATER, dice, fightCfg, fightOut, gridOf, 
 import { TITLE_CFG, forceRef, forcesRef, forcesSet, publicSet } from './ca-forces.js';
 import { ledgerCounts, ledgerSeal } from './ca-ledger.js';
 import { marchHolds, marchSupply } from './ca-march-core.js';
-import { MARCH_COL, NATION_FIELDS, armyKey, fightKeep, forcesFor, forcesNow, holdKey, keyOf, owed, savedOf, turnHome } from './ca-march-due.js';
+import { MARCH_COL, NATION_FIELDS, armyKey, fightKeep, foeSaved, forcesFor, forcesNow, holdKey, keyOf, owed, savedOf, turnHome } from './ca-march-due.js';
 import { ordersFall, ordersLoad } from './ca-order.js';
 import { rfOff, rfSlow } from './ca-refit-core.js';
 import { baseGone, nearFirst, ruinAdd, siegeFort, siegeRest } from './ca-siege-core.js';
 import { basesNow, siegeBases, siegeClear, siegeLift, siegeWait } from './ca-siege-hold.js';
 import { peaceLay } from './ca-war-core.js';
 import { ceaseOn } from './ca-cease-core.js';
+import { armyNumber, npcRec } from './ca-npc-core.js';
 import { warLoad, warNow, warOverNow } from './ca-war-due.js';
 import { num, warOf } from './war-rules.js';
 
 const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const idOk = x => typeof x === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x) && x !== '__proto__';
 const uidOk = x => typeof x === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(x);
-const isNpc = id => id.startsWith('npc-');
 const refuse = () => new HttpsError('failed-precondition', 'That siege is over.', { code: 'ca_sg_none' });
 /* the most entries one seal of the ledger takes (functions/ca-ledger.js) */
 const SEAL = 100;
@@ -103,13 +103,13 @@ export const SIEGE_DUE = Object.freeze({
     const list = async x => (await tx.get(forcesRef(db, x).collection(MARCH_COL).where('to', '==', c).limit(DUG_READ_MAX))).docs.map(s => ({ ...s.data(), id: s.id }));
     L.mine = await list(u);
     if (!b) return L;
-    const npc = isNpc(o), [[a, d], W] = [await tx.getAll(db.doc('nations/' + u), db.doc('nations/' + o), { fieldMask: [...NATION_FIELDS, 'army'] }), await warLoad(tx, ctx, u, o)];
+    const [[a, d], W] = [await tx.getAll(db.doc('nations/' + u), db.doc('nations/' + o), { fieldMask: [...NATION_FIELDS, 'army'] }), await warLoad(tx, ctx, u, o)];
     const rec = a.exists && a.get('reg') === reg ? savedOf(a) : null;
-    if (rec && npc) {
-      /* a computer nation has no record: the war is over once the besieger's says so, by a peace since the siege began */
-      Object.assign(L, { war: !(Math.max(num(rec.peace?.[o]), num(rec.surr?.[o])) > num(plain(hold.sg) ? hold.sg.t : 0)), saved: rec, them: null });
+    if (rec && b.scn === true) {
+      /* the scenario besieges a computer nation with no war (functions/ca-siege.js): it is over by a peace since it began */
+      Object.assign(L, { war: !(Math.max(num(rec.peace?.[o]), num(rec.surr?.[o])) > num(plain(hold.sg) ? hold.sg.t : 0)), saved: rec, them: npcRec(o, reg, rec, u) });
     } else if (rec) {
-      const { mine, them } = peaceLay(W, u, rec, o, d.exists && d.get('reg') === reg ? savedOf(d) : null, ctx.now), w = them ? warOf(mine, u, them, o, ctx.now) : null;
+      const { mine, them } = peaceLay(W, u, rec, o, foeSaved(d, o, reg, rec, u), ctx.now), w = them ? warOf(mine, u, them, o, ctx.now) : null;
       Object.assign(L, { war: !!w && !w.surr, saved: mine, them });
     }
     await forcesFor(tx, ctx, [u, o]);
@@ -119,7 +119,7 @@ export const SIEGE_DUE = Object.freeze({
     const D = plain((ctx.state.get(armyKey(o)) || {}).div) ? ctx.state.get(armyKey(o)).div : {}, mr = [...new Set(Object.values(D).filter(x => plain(x) && idOk(x.mr)).map(x => x.mr))];
     if (mr.length) L.away = (await tx.getAll(...mr.map(x => forceRef(db, o, MARCH_COL, x)))).filter(s => s.exists).map(s => ({ ...s.data(), id: s.id }));
     const [own, key] = await Promise.all([tx.get(forcesRef(db, u).collection(BASE_COL)), ctx.key || refereeKey(db)]);
-    return Object.assign(L, { own: own.docs.map(s => ({ ...s.data(), id: s.id })).filter(x => x.reg === reg), key, npc, na: d.exists ? d.get('army') : undefined,
+    return Object.assign(L, { own: own.docs.map(s => ({ ...s.data(), id: s.id })).filter(x => x.reg === reg), key, na: armyNumber(o, d, ctx.now),
       mt: plain(L.saved && L.saved.policies) && L.saved.policies.mountainTroops === true });
   },
   run(tx, ev, L, ctx) {
@@ -149,9 +149,11 @@ export const SIEGE_DUE = Object.freeze({
     const units = (X, id) => (X && plain(X.divs) && plain(X.divs[id]) && Array.isArray(X.divs[id].units) ? X.divs[id].units : []), strong = us => us.some(x => x.count > 0);
     /* the last stand: whoever is in the base, dug in */
     const rec = FD.army && plain(FD.army.div) ? FD.army.div : {}, cands = Object.keys(rec).sort().filter(x => plain(rec[x]) && rec[x].b === ev.x && !rec[x].mr && strong(units(D, x))).map(x => ({ div: x, dug: true, out: false, hold: false }));
-    /* the storm: whichever of the besieger's divisions there has the best chance */
-    const where = groundAt(reg, c), grid = gridOf(reg), cols = grid ? grid.cols : 0, roll = L.npc ? 0 : ctx.dice ? ctx.dice() : dice(), def = Object.fromEntries(cands.map(x => [x.div, owed(FD.army, x.div)]));
-    const guard = L.npc ? [] : guardUnits(L.na, C.guard, C.str), fort = siegeFort(C.vals, b.lv), homes = ctx.state.has('bases:' + u) ? basesOf(ctx, u) : L.own;
+    /* the storm: whichever of the besieger's divisions there has the best chance. The scenario's base (functions/ca-siege.js
+       siegeOfNpc) falls for sure, and its land stays */
+    const sure = b.scn === true;
+    const where = groundAt(reg, c), grid = gridOf(reg), cols = grid ? grid.cols : 0, roll = sure ? 0 : ctx.dice ? ctx.dice() : dice(), def = Object.fromEntries(cands.map(x => [x.div, owed(FD.army, x.div)]));
+    const guard = sure ? [] : guardUnits(L.na, C.guard, C.str), fort = siegeFort(C.vals, b.lv), homes = ctx.state.has('bases:' + u) ? basesOf(ctx, u) : L.own;
     const tries = there.filter(x => strong(units(A, x.div))).map(x => {
       const R = FA.army && plain(FA.army.div) ? FA.army.div[x.div] : null, hb = homes.find(y => R && y.id === R.b) || null;
       const out = !marchSupply(hb ? hb.c : null, c, units(A, x.div), cols, C.march).ok;
@@ -159,7 +161,7 @@ export const SIEGE_DUE = Object.freeze({
     }).sort((p, q) => q.r.p - p.r.p || (p.x.id < q.x.id ? -1 : 1));
     /* nobody left there who can fight */
     if (!tries.length) { const gone = turnHome(tx, ctx, u, there, c, at, siegeLift(tx, ctx, H, { how: 'held', at })); put(null); return { c, over: 'held', gone }; }
-    const { x, hb, out, r } = tries[0], ls = !r.win ? '' : L.npc ? 'field' : landStays({ mine: L.saved, them: L.them, uid: u, foe: o, to: c, cols, now: ctx.now });
+    const { x, hb, out, r } = tries[0], ls = !r.win ? '' : sure ? 'field' : landStays({ mine: L.saved, them: L.them, uid: u, foe: o, to: c, cols, now: ctx.now });
     const { id, cost } = fightKeep(tx, ctx, { u, foe: o, div: x.div, x: x.id, to: c, at, r, C, conf, FA, FD, hb, bases: basesOf(ctx, o), mt: L.mt, sea: false, out, nd: cands.length, where, ls, mine: L.saved, them: L.them, bs: b.nm || '', more: { fs: ev.x } });
     const say = { bt: id, p: r.p, w: r.win, ...cost };
     if (!r.win) {

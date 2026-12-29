@@ -45,6 +45,7 @@ import { armyNow, expOf, forcesLoad, moraleOf, specOf, strCfg, unitStrength } fr
 import { fightCfg, guardUnits } from './ca-fight.js';
 import { CA_TITLES, TITLE_CFG, forceRef, forcesGate, forcesSet, publicKeep, publicRef, publicSet, titleOf } from './ca-forces.js';
 import { NATION_FIELDS, savedOf } from './ca-march-due.js';
+import { isNpc, npcArmy, npcOf } from './ca-npc-core.js';
 import { BASE_POP_SLACK, LEVEL_CFG } from './ca-base-levels.js';
 import { fadeHoldOf, regionMs } from './forbidden.js';
 import { DAY, fadeClock, fadeStage } from './fade-rules.js';
@@ -172,6 +173,11 @@ export async function sidesRead(tx, db, uids, { reg, now }) {
       stage: fadeStage(fadeClock(rec, last, fadeHoldOf(more[n + i]), now), now), pub, power: null }];
   }));
 }
+/* a computer nation's side, for its title alone (#810): nobody is kept from a war with one */
+async function npcSide(tx, db, uid, { reg, now }) {
+  const x = npcOf(uid, reg);
+  return new Map([[uid, x ? { uid, nm: x.name, na: npcArmy(x, now), pub: await tx.get(publicRef(db, uid)), power: null } : null]]);
+}
 /* their indexes too, read only when they decide */
 export async function sidesPower(tx, db, S, vals) {
   const list = [...S.values()].filter(Boolean), M = await forcesLoad(tx, db, list.map(x => x.uid), { all: true });
@@ -281,7 +287,7 @@ export async function powerTitles(db, uids, { reg, parts, vals, now = Date.now()
   for (const uid of uids) {
     try {
       const t = await db.runTransaction(async tx => {
-        const S = await sidesRead(tx, db, [uid], { reg, now }), x = S.get(uid);
+        const S = isNpc(uid) ? await npcSide(tx, db, uid, { reg, now }) : await sidesRead(tx, db, [uid], { reg, now }), x = S.get(uid);
         if (!x) return null;
         await sidesPower(tx, db, S, V);
         return titleKeep(tx, db, x, { reg, parts, vals: V, now });
