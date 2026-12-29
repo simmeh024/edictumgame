@@ -351,7 +351,7 @@ its number (`__edictumTexts[1615]`), and every table starts from a number of its
 |---|---|---|
 | `texts.<hash>.js` | the regions' and computer nations' texts (`CORE`: `REGIONS_EXTRA`, `NPCS_MER`, `NPC_VOICE`, `NPC_CULTURE`, `NPC_CITY_DEF`), about 14 KB | before the game, as all text did until then |
 | `content.<hash>.js` | every other catalogue: the edicts, about 1.1 MB | as soon as the game runs |
-| `story-ws`, `story-mc`, `story-xm.<hash>.js` | Willow Street, Mission Control, the Christmas letters (`STORIES`) | the first time one of the story's texts reaches the page |
+| `story-ws`, `story-mc`, `story-xm`, `story-nu.<hash>.js` | Willow Street, Mission Control, the Christmas letters, Nobody United (`STORIES`) | the first time one of the story's texts reaches the page |
 
 Until its file is in, a text is a placeholder: U+2063, the text's number in eight zero-width digits, U+2063. It shows as
 nothing, and a copy of it is still a placeholder. `game/parts/js/0005-late-texts.js` loads the files and, when one

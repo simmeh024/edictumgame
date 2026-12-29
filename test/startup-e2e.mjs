@@ -19,7 +19,7 @@ const L=JSON.parse(html.match(/var L=(\[\[.*?\]\])[,;]/)[1]),list=L.map(x=>x[0].
 const maps=L.filter(x=>x[2]==='@map').map(x=>x[0].split('/').pop().split('.')[0]);
 check('the game scripts load after the first paint, in order',list.filter(n=>!/^(maps-(?!reach$)|regx-)/.test(n)).join()==='firebase,maps-reach,texts,fr,es,game,shim'&&
   list.slice(1,1+maps.length).join()===maps.join()&&!/<script[^>]+src="\/(assets|vendor)\//.test(html),list.join());
-check('the edicts’ text and each story’s load after the game runs, not before',late.main===content&&['ws','mc','xm'].every(k=>/^\/assets\/story-[a-z]+\.[a-f0-9]+\.js$/.test(late[k]))&&!list.includes('content')&&!list.some(n=>n.startsWith('story-')),JSON.stringify(late));
+check('the edicts’ text and each story’s load after the game runs, not before',late.main===content&&['ws','mc','xm','nu'].every(k=>/^\/assets\/story-[a-z]+\.[a-f0-9]+\.js$/.test(late[k]))&&!list.includes('content')&&!list.some(n=>n.startsWith('story-')),JSON.stringify(late));
 check('every region has a map file of its own, and only a region’s map is one',maps.length>=27&&maps.every(n=>/^maps-[a-z0-9-]+$/.test(n)&&n!=='maps-reach')&&new Set(maps).size===maps.length,maps.join());
 check('the Firebase SDK is bundled without re2js',(()=>{const fb=readFileSync(path.join(root,L[0][0]),'utf8');return /firestore/i.test(fb)&&!/RE2JSSyntaxException|RE2JSCompile/.test(fb);})());
 /* every region but Meridian keeps its details in a file of its own, after the maps and before the game (docs/game-source.md, "Lazy regions") */

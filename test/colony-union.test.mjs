@@ -314,3 +314,16 @@ test('the history, the bell, the Dispatch, the achievement and How to play',()=>
   assert.match(H,/<b>Dominions and the homeland\.<\/b> A colony becomes part of your homeland when its land touches the homeland’s, when a finished bridge or sea tunnel of yours links the two, or when you incorporate it; merging provinces does not do it\./);
   assert.match(H,/After 4 days as a Dominion, one on your capital’s land or within 12 hexes of water of your homeland may join it, for 3 days of its upkeep/);
 });
+
+/* 29 December 2026 (VIT-676Y9): a Garrison whose land has joined an older colony's */
+test('a Garrison joined to a Dominion: the Dominion pays half its iron and oil, and none once it is the homeland\'s',()=>{
+  const {X,n,T,cell}=world({},{col:{dm:NOW-6*DAY}}),near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9,a+' and '+b);
+  n.cln.push({id:'g2',c:cell(24,5),t:NOW-3*DAY,ty:'g',h:cell(2,5),d:30,nm:'Fort Corrow'});
+  let G=X.lndGeo(T,0);assert.equal(G.cols[1].lost,true);assert.equal(G.cols[1].paid,true);
+  near(X.lndUpkeepOf(G.cols[0]).iron,(1+0.05*35)*2*0.5);
+  assert.ok(X.lnuCost(G.cols[0],5).iron>0,'the steps are priced by the same upkeep');
+  assert.match(X.lndColRow(G.cols[1],NOW),/its land has joined Mistral Landing; your army attacks from all of it, and Mistral Landing pays for its troops/);
+  n.cln[0]={...n.cln[0],inc:NOW-DAY};G=X.lndGeo(T,0);
+  assert.equal(G.cols[0].joined,true);assert.equal(X.lndActive(G).length,0,'no upkeep');assert.equal(G.cols[1].paid,false);
+  const row=X.lndColRow(G.cols[1],NOW);assert.ok(!/pays for its troops|Change its type/.test(row),row);
+});
