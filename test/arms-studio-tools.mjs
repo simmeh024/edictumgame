@@ -89,10 +89,15 @@ for (const theme of ['light', 'dark']) {
   await page.click('#ar-st .as-mine');
 
   /* the charges: every kind's charge a real one, a search by name and by the blazon's word, a kind, Escape */
-  const kinds = await page.evaluate(() => { const X = window.EDICTUM_PROBE.AST(), ch = Object.keys(X.UNLOCKS).filter(k => X.UNLOCKS[k].k === 'charge');
+  const kinds = await page.evaluate(() => { const X = window.EDICTUM_PROBE.AST(), ch = Object.getOwnPropertyNames(X.UNLOCKS).filter(k => X.UNLOCKS[k].k === 'charge');
     return { bad: Object.keys(X.AS_KIND).filter(k => !ch.includes(k)), things: ch.filter(k => X.asKd(k) === 'th').length, all: ch.length }; });
   check(`${theme}: every charge given a kind is a real charge, and Things is not a catch-all`, !kinds.bad.length && kinds.things <= 25, kinds);
   await page.click('#ar-st [data-ars="tab"][data-v="charges"]'); await page.waitForSelector('#as-q');
+  /* the shared emblems (docs/shared-emblems.md) once their drawings are in, and the kinds' names between the tiles */
+  const sem = await until(() => page.evaluate(() => { const X = window.EDICTUM_PROBE.SEM, all = Object.keys(X().SEM), t = all.filter(k => { const b = document.getElementById('as-c-c-' + k); return b && !b.classList.contains('lk') && b.querySelector('path'); }); return t.length === all.length ? t.length : 0; }));
+  check(`${theme}: every shared emblem is a tile, open and drawn`, sem >= 55, sem);
+  const heads = await page.evaluate(() => [...document.querySelectorAll('#ar-st .as-tiles[data-tl="c"] .as-gh')].map(h => { let n = 0, e = h.nextElementSibling; while (e && !e.matches('.as-gh')) { if (!e.hidden) n++; e = e.nextElementSibling; } return [h.firstChild.textContent.trim(), +h.lastElementChild.textContent, n]; }));
+  check(`${theme}: the charges stand under the names of their kinds, each with its number`, heads.length === 12 && heads[0][0] === 'Birds and wings' && heads.every(h => h[1] === h[2] && h[1] > 0), heads);
   const shown = f => page.evaluate(f => [...document.querySelectorAll(`#ar-st .as-tiles[data-tl="${f}"] .as-tile`)].filter(t => !t.hidden && t.dataset.v).map(t => t.dataset.v), f);
   await page.fill('#as-q', 'mullet'); const mul = await shown('c'), mul2 = await shown('c2');
   check(`${theme}: “mullet” finds the star, in both rows`, JSON.stringify(mul) === '["c-star"]' && JSON.stringify(mul2) === '["c-star"]', { mul, mul2 });

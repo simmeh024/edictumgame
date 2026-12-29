@@ -75,11 +75,13 @@ test('the check is wired in: the drawing first, the old rules only where the pag
 });
 
 test('the charges in kinds; a search reads the name, the blazon and the kind',()=>{
-  const ctx=vm.createContext({Object,String});vm.runInContext(cut('const AS_KD=','\nconst asNorm=').slice(0,-'const asNorm='.length)+cut('const asNorm=','\n')+';this.K=AS_KIND;this.D=AS_KD;this.kd=asKd;this.asNorm=asNorm;',ctx);
+  const ctx=vm.createContext({Object,String});vm.runInContext('const semKind=k=>AS_KIND[k]||"th";'+cut('const AS_KD=','\nconst asNorm=').slice(0,-'const asNorm='.length)+cut('const asNorm=','\n')+';this.K=AS_KIND;this.D=AS_KD;this.kd=asKd;this.asNorm=asNorm;',ctx);
   const K=ctx.K,n=Object.keys(K).length,by={};for(const [k,v] of Object.entries(K)){assert.match(k,/^c-[a-z0-9]+$/,k);by[v]=(by[v]||0)+1;}
-  assert.deepEqual(Object.keys(ctx.D),['cr','pl','sk','se','bu','to','th']);
+  assert.deepEqual(Object.keys(ctx.D),['bi','cr','my','pl','sk','se','tr','bu','to','ho','sh','th']);
   assert.ok(n>=75,'most charges have a kind: '+n);
-  for(const k of ['cr','pl','sk','se','bu','to'])assert.ok(by[k]>=6,k+' holds '+by[k]);
+  for(const k of ['bi','cr','my','pl','sk','se','bu','to','ho'])assert.ok(by[k]>=6,k+' holds '+by[k]);
+  /* Travel and Shapes are filled by the shared emblems (shared-emblems.test.mjs) */
+  assert.ok(by.tr>=3&&by.sh>=3);
   /* a charge not listed is among the Things */
   assert.equal(ctx.kd('c-somethingnew'),'th');assert.equal(ctx.kd('c-lion'),'cr');assert.equal(ctx.kd('c-anchor'),'se');
   assert.equal(ctx.asNorm('Ship’s wheel Tenné'),'ships wheel tenne');
@@ -90,6 +92,8 @@ test('the tiles: the shields named, the charges findable, Only mine on both tabs
   has('function asTiles(f,keys,cur,draw,locked,how,label,named){');
   has('data-f="${f}" data-v="${esc(k)}"${asTileAttr(f,k)} aria-pressed=');
   has('${named?`<span class="as-tl">${esc(label(k))}</span>`:\'\'}</button>');
+  /* each kind's name over its first charge; the long lists to choose from grouped the same way */
+  has('const lk=locked(k);return asTileHead(f,k,i,keys)+`<button');has('${ch?asOptGroups(keys,opt):keys.map(opt).join(\'\')}</select>');
   has('<span class="cst-lab">Shape${asMineBtn()}</span>');
   has(",k=>CZ_SHIELDS[k],1)}</div>");
   has('<span class="cst-lab">Charge${asMineBtn()}</span>${asFindBar()}${asTiles(\'c\',');

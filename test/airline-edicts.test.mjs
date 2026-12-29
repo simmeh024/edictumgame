@@ -1,0 +1,90 @@
+// Airline edicts (30 December 2026): fifty random edicts about the national airline (aln-*), for a nation with an Airport.
+// {AIRLINE} is the airline's name. docs/airline-edicts.md. Run with: node --test test/airline-edicts.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
+
+const source = gameSource();
+/* the whole of its own file (the newest part, so no later section marks its end) */
+const SEC = readFileSync(new URL('../game/parts/js/2027-01-01-airline-edicts.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n').replace(/^\/\*@[^\n]*\n/, '').trimEnd(); assert.ok(source.includes(SEC), 'the section is in the game');
+const older = source.replace(SEC, '');
+const STATS = JSON.parse(source.match(/const STAT_KEYS = (\[[^\]]+\])/)[1].replace(/'/g, '"'));
+const BUDGET = [...source.slice(source.indexOf('const BUDGET = ['), source.indexOf('];', source.indexOf('const BUDGET = ['))).matchAll(/\['([a-z]+)','/g)].map(m => m[1]);
+const KINDS = [...source.match(/const EDW_KINDS=\{[\s\S]*?\n\};/)[0].matchAll(/^\s*([a-z]+):\{/gm)].map(m => m[1]);
+const RES = ['food', 'timber', 'iron', 'oil', 'goods'], OLDER = 3000;
+const G = (() => { const ctx = vm.createContext({});
+  vm.runInContext(`const ISSUES=new Array(${OLDER}).fill(null).map((x,i)=>({id:'old'+i})),ISSUE_BY_ID={},ISSUES_RANDOM=[],EDW_OPTS={},EDW_JOBS={};
+    function nbWorks(n,k){return n.cities.some(c=>c.b.some(b=>b.k===k));} function fill(t,n){return t.split('{N}').join(n.name);}
+    ${SEC}
+    this.G={ISSUES,ISSUE_BY_ID,ISSUES_RANDOM,EDW_OPTS,EDW_JOBS,ALN_ISSUES,fill:(...a)=>fill(...a)};`, ctx); return ctx.G; })();
+const ALL = [...G.ALN_ISSUES], answers = ALL.flatMap(is => is.o.map((o, i) => ({ is, o, i, k: is.id + ':' + i })));
+const texts = is => [is.t, is.q, ...is.o.flatMap(o => [o.t, o.fx])], count = (s, re) => (s.match(re) || []).length;
+
+test('fifty edicts, numbered after every older one, drawn at random for a nation with an Airport', () => {
+  assert.equal(ALL.length, 50); assert.equal(G.ISSUES_RANDOM.length, 50);
+  const has = { cities: [{ b: [{ k: 'airport' }] }] }, not = { cities: [{ b: [{ k: 'rail' }] }] };
+  for (const [i, is] of ALL.entries()) {
+    assert.equal(is.no, OLDER + 1 + i, is.id); assert.equal(G.ISSUE_BY_ID[is.id], is); assert.equal(is.nr, true, is.id + ' is not replayed by the computer nations'); assert.equal(is.nbx, false); assert.equal(is.w, 2);
+    assert.equal(is.req(has), true, is.id); assert.equal(is.req(not), false, is.id + ' needs an Airport');
+    assert.match(is.id, /^aln-[a-z0-9-]{2,36}$/); assert.equal(is.o.length, 3, is.id + ' has three answers');
+  }
+  const at = source.indexOf('for(const is of ALN_ISSUES){'); assert.ok(at > source.indexOf('for(const is of XD_ISSUES){'), 'after the Christmas parcel');
+  assert.equal(source.indexOf('ISSUES.push(', source.indexOf('ISSUES.push(', at) + 5), -1, 'and none after them, so no edict’s number moves');
+});
+
+test('every id, title and speaker is new', () => {
+  assert.equal(new Set(ALL.map(is => is.id)).size, 50); assert.equal(new Set(ALL.map(is => is.t.toLowerCase())).size, 50);
+  for (const is of ALL) { assert.ok(!older.includes(`id:'${is.id}'`), is.id); assert.ok(!older.includes(`t:'${is.t}'`), is.t); }
+  const seen = new Map(); let named = 0;
+  for (const { o, k } of answers) for (const m of o.t.replace(/“[^”]*”/g, ' ').matchAll(/([A-Z][a-zà-ÿ]+) ([A-Z][a-zà-ÿ’]+(?:-[A-Z][a-zà-ÿ’]+)?)(?=[.,; ]|$)/g)) {
+    if (/Minister|Works|Health|Education|Culture|Sport|Public|Finance/.test(m[0])) continue;
+    named++; assert.ok(!seen.has(m[2]), `${k}: ${m[2]} also speaks in ${seen.get(m[2])}`); seen.set(m[2], k);
+  }
+  assert.ok(named > 110, named + ' citizens speak');
+});
+
+test('the texts: typographic quotes, known placeholders, a question to read in one go, the airline named', () => {
+  const PH = new Set(['N', 'D', 'C', 'Cs', 'L', 'CAP', 'FIN', 'INT', 'FOR', 'WRK', 'HEA', 'CUL', 'DEF', 'A', 'As', 'DISH', 'SPORT', 'LANG', 'AIRLINE']); let minister = 0, named = 0;
+  for (const is of ALL) {
+    for (const t of texts(is)) {
+      assert.ok(typeof t === 'string' && t.length > 2, is.id); assert.doesNotMatch(t, /["'§]|  |\s$/, is.id + ': ' + t.slice(0, 60));
+      for (const [, p] of t.matchAll(/\{([^}]*)\}/g)) assert.ok(PH.has(p), `${is.id}: {${p}}`);
+      assert.equal(count(t, /“/g), count(t, /”/g), is.id + ' quotes in pairs: ' + t.slice(0, 60)); assert.doesNotMatch(t, /\ban? \{AIRLINE\}/i, is.id + ': a name takes no article'); assert.doesNotMatch(t, /(?<!\b[Tt]he )\{L\}/, is.id + ': {L} is a title, the President');
+    }
+    const words = is.q.split(/\s+/).length; assert.ok(words >= 40 && words <= 150, `${is.id}: ${words} words`); if (texts(is).some(t => t.includes('{AIRLINE}'))) named++;
+    for (const o of is.o) { assert.match(o.t, /^“/, is.id); assert.doesNotMatch(o.fx, /\.$/, is.id + ' the headline has no full stop'); if (/\{(FIN|INT|FOR|WRK|HEA|CUL|DEF)\}/.test(o.t)) minister++; }
+  }
+  assert.ok(named >= 40, named + ' name the airline'); assert.ok(minister / answers.length > 0.1 && minister / answers.length < 0.2, 'a minister gives about one answer in eight: ' + minister);
+});
+
+test('the effects are ones the game reads, and nearly every answer costs something', () => {
+  const HARM = ['crime', 'corrupt', 'tax']; let free = 0;
+  for (const { o, k } of answers) {
+    let cost = o.jb > 0, n = 0; for (const f of Object.keys(o)) assert.ok(['t', 'e', 'fx', 'wk', 'jb'].includes(f), k + ' field ' + f);
+    for (const [e, v] of Object.entries(o.e)) {
+      n++;
+      if (STATS.includes(e)) { assert.ok(Number.isInteger(v) && v && Math.abs(v) <= 3, `${k} ${e}:${v}`); if (HARM.includes(e) ? v > 0 : v < 0) cost = true; }
+      else if (e === 'b') for (const [b, x] of Object.entries(v)) assert.ok(BUDGET.includes(b) && [1, 2].includes(x), `${k} b.${b}:${x}`);
+      else if (e === 'stk') for (const [r, d] of Object.entries(v)) { assert.ok(RES.includes(r) && d && Math.abs(d) <= 2, `${k} stk.${r}:${d}`); if (d < 0) cost = true; }
+      else if (e === 'inc') { assert.ok(RES.includes(v[0]) && v[1] && Math.abs(v[1]) <= 0.3 && v[2] >= 1 && v[2] <= 7, `${k} inc`); if (v[1] < 0) cost = true; }
+      else if (e === 'cab') for (const [m, x] of Object.entries(v)) assert.ok(['fin', 'int', 'for', 'wrk', 'hea', 'cul', 'def', 'all'].includes(m) && x && Math.abs(x) <= 10, `${k} cab.${m}`);
+      else assert.fail(`${k}: effect ${e}`);
+    }
+    assert.ok(n >= 2, k + ' does two things'); if (!cost) free++;
+    if (o.wk) { assert.ok(KINDS.includes(o.wk[0]), k + ' kind'); assert.equal(G.EDW_OPTS[k], o.wk); } if (o.jb) { assert.equal(G.EDW_JOBS[k], o.jb); assert.ok(Math.abs(o.jb) <= 1.2, k); }
+  }
+  assert.ok(free / answers.length < 0.05, `${free} answers cost nothing`);
+  for (const is of ALL) assert.equal(new Set(is.o.map(o => JSON.stringify(o.e))).size, 3, is.id + ': three different answers');
+});
+
+test('the airline’s name in a text: its own, or its nation’s', () => {
+  assert.equal(G.fill('{AIRLINE} of {N}', { name: 'Zed', aln: { n: 'Blue Heron' } }), 'Blue Heron of Zed'); assert.equal(G.fill('{AIRLINE} of {N}', { name: 'Zed', aln: { n: '' } }), 'Zed Airways of Zed'); assert.equal(G.fill('{AIRLINE}', { name: 'Zed' }), 'Zed Airways');
+});
+
+test('the answer card names stockpile and income, the texts leave the game file, the docs know the list', () => {
+  assert.ok(source.includes('!/^(jve|sys|ecn|wrd|aln)-/.test(id)'), 'jveOptLine knows these ids');
+  assert.match(readFileSync(new URL('../scripts/split-content.mjs', import.meta.url), 'utf8'), /'ALN_ISSUES'/); assert.match(readFileSync(new URL('../game/parts/js/2027-01-01-airline-edicts.js', import.meta.url), 'utf8'), /^\/\*@eager: /);
+  assert.match(readFileSync(new URL('../docs/airline-edicts.md', import.meta.url), 'utf8'), /ALN_ISSUES/);
+});

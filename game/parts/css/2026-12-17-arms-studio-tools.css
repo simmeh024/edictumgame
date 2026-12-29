@@ -21,3 +21,8 @@
 /* the check's warnings, and their mend, a lighter amber on the dark sheet */
 :root[data-theme="dark"] .cst-proof li.w{border-color:#C9963E;color:#E7B868}:root[data-theme="dark"] .cst-proof .as-fix:hover{background:rgba(231,184,104,.16)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cst-proof li.w{border-color:#C9963E;color:#E7B868}:root:not([data-theme="light"]) .cst-proof .as-fix:hover{background:rgba(231,184,104,.16)}}
+/* the kinds' names between the charges */
+.as-gh{grid-column:1/-1;margin:9px 0 1px;font-family:var(--font-ui,inherit);font-size:12px;font-weight:600;line-height:1.4;color:var(--ink-2)}.as-gh:first-child,.as-tile+.as-gh:nth-child(2){margin-top:2px}.as-gh[hidden]{display:none}.as-gh i{font-style:normal;font-weight:400;color:var(--ink-3,var(--ink-2))}
+/* tiles out of sight are not laid out: every choice draws the Studio anew, and its two lists hold some 330 small shields (a
+   choice took 390 ms, now 185). The placeholder is smaller than the tile, whose own proportions then give it its height. */
+.as-tiles:not(.named)>.as-tile{content-visibility:auto;contain-intrinsic-size:40px 40px}

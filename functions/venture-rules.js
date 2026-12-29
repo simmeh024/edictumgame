@@ -21,7 +21,8 @@
 const DAY = 86400000;
 /* since 28 December 2026 also a joint air route (docs/air-routes.md): it joins a city of each with a finished Airport, however
    far apart (path: the two), so the two need share no border. The server checks the Airports (jvAirport); how far they
-   reach is a matter of the map, which each game checks. */
+   reach is a matter of the map, which each game checks. Since 29 December 2026 also a shared airline: kind air as a line
+   (m, c below), m[0] its hub, with a name (nm). */
 export const JV_KINDS = ['road', 'rail', 'bridge', 'tunnel', 'air'];
 /* what each side pays for its half (the owner's numbers, 16 Nov 2026; the sea tunnel, 29 Nov 2026, dearer than any a nation
    bores alone) */
@@ -102,8 +103,16 @@ export function jvRoute(k, ca, cb, path, more = 0) {
 export const JV_LV_MAX = 3;
 /* the time open at the level before, what a part costs and the hours, as a share of the first level's, and what it gives */
 export const JV_LV_AGE = { 2: 7 * DAY, 3: 14 * DAY }, JV_LV_COST = { 2: 1.5, 3: 2.5 }, JV_LV_ADD = { tunnel: { 2: { food: 700 }, 3: { food: 1500 } } }, JV_LV_HOURS = { 2: 2, 3: 3 }, JV_LV_FX = { 1: 1, 2: 1.5, 3: 2 };
-/* a line: three to six nations, a road or a railway; each station city gains stop more for every station beyond two */
-export const JV_LINE = { min: 3, max: 6, kinds: ['road', 'rail'], stop: 0.01 };
+/* a line: three to six nations, a road, a railway or (29 Dec 2026) a shared airline, whose name is nm[0] to nm[1]
+   characters; each station city gains stop more for every station beyond two */
+export const JV_LINE = { min: 3, max: 6, kinds: ['road', 'rail', 'air'], stop: 0.01, nm: [3, 24] };
+/* the kinds that run over land: they may cross a nation by right of way, and be built round */
+export const JV_LAND = ['road', 'rail'];
+/* a shared airline's name as it is kept, or '' when it is no name */
+export function jvLineName(v) {
+  const s = typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim() : '';
+  return s.length >= JV_LINE.nm[0] && s.length <= JV_LINE.nm[1] ? s : '';
+}
 /* right of way: at most two nations crossed, each earning a toll a day (times the level's share) */
 export const JV_WAY = 2, JV_WAY_TOLL = { road: { goods: 5 }, rail: { goods: 8, iron: 3 } };
 /* an offer with more than one nation to answer (a line, a right of way), and an upgrade, waits three days */
@@ -125,6 +134,8 @@ export const jvBuildHours = (k, legs, lv) => (JV_HOURS[k] || 0) * Math.max(1, le
 /* a line as it stands now: the stations at either end whose notice ran out have left (it keeps two at the least) */
 export function jvNowLine(V, now) {
   const m = jvMembers(V).slice(), c = jvStops(V).slice(), out = (V && V.out) || {}, gone = id => num(out[id]) > 0 && now >= num(out[id]);
+  /* a shared airline: any station but the hub (m[0]) may have left */
+  if (V && V.k === 'air') { for (let i = m.length - 1; i > 0 && m.length > 2; i--) if (gone(m[i])) { m.splice(i, 1); c.splice(i, 1); } return { m, c, path: c.slice() }; }
   for (let moved = true; moved && m.length > 2;) {
     moved = false;
     if (gone(m[0])) { m.shift(); c.shift(); moved = true; } else if (m.length > 2 && gone(m[m.length - 1])) { m.pop(); c.pop(); moved = true; }
@@ -143,20 +154,27 @@ export function jvComplete(V) {
   return jvMembers(V).every(id => ok.has(id)) && (Array.isArray(V && V.w) ? V.w : []).every(id => wg.has(id));
 }
 /* a line's route as the record holds it: three to JV_LINE.max stations, in order on one path with no hex twice, the
-   first and last at its ends, each leg 1 to JV_PATH steps; null when malformed */
+   first and last at its ends, each leg 1 to JV_PATH steps (a shared airline's is its Airports, hub first); null when
+   malformed */
 export function jvLineRoute(k, c, path) {
   const cell = v => Number.isInteger(v) && v >= 0 && v < 1e7;
   if (!JV_LINE.kinds.includes(k) || !Array.isArray(c) || c.length < JV_LINE.min || c.length > JV_LINE.max || !c.every(cell)) return null;
   if (!Array.isArray(path) || !path.every(cell) || new Set(path).size !== path.length || path.length > (c.length - 1) * JV_PATH + 1) return null;
   if (path[0] !== c[0] || path[path.length - 1] !== c[c.length - 1]) return null;
+  if (k === 'air') return path.length === c.length && c.every((x, i) => path[i] === x) ? path.slice() : null;
   let at = 0;
   for (let s = 1; s < c.length; s++) { const i = path.indexOf(c[s]); if (i <= at || i - at > JV_PATH) return null; at = i; }
   return path.slice();
 }
 /* who leaves when a station at either end goes: the line without it (two stations at the least), or null when the one
-   leaving is not at an end of the line as it stands, or only two are left */
+   leaving is not at an end of the line as it stands, or only two are left; any station of a shared airline may leave but
+   its hub */
 export function jvLeave(V, id, now) {
   const L = jvNowLine(V, now);
+  if (V.k === 'air') {
+    const i = L.m.indexOf(id); if (L.m.length <= 2 || i < 1) return null;
+    const m = L.m.filter((_, q) => q !== i), c = L.c.filter((_, q) => q !== i); return { m, c, path: c.slice() };
+  }
   if (L.m.length <= 2 || (L.m[0] !== id && L.m[L.m.length - 1] !== id)) return null;
   const at = L.m[0] === id ? 0 : L.m.length - 1, m = L.m.filter((_, i) => i !== at), c = L.c.filter((_, i) => i !== at);
   const i = L.path.indexOf(c[0]), j = L.path.lastIndexOf(c[c.length - 1]);
@@ -165,11 +183,12 @@ export function jvLeave(V, id, now) {
 
 /* ── the venture board (17 December 2026, docs/region-ventures.md part 3) ──
    A nation's call for partners, one a nation: jvcalls/{uid} {a, reg, nm, k, c, cn, to, tn, dir, x, t, ex, ans,
-   au, st, bt?, bv?}. k is what it wants built (a kind, or 'lroad'/'lrail' for a regional line), c and cn the city it
+   au, st, bt?, bv?}. k is what it wants built (a kind, 'lroad'/'lrail' for a regional line, 'lair' for a shared airline;
+   by air it starts at a finished Airport), c and cn the city it
    starts from, to and tn the one nation it looks for or '' for anyone, dir 'n', 'e', 's' or 'w' for anyone in that
    direction (or ''), x a note of up to JV_CALL.note characters. It is open until ex (JV_CALL.days after t) unless it is
    closed sooner. ans lists who counted themselves in ({u, nm, t}) and au their ids, so a deleted nation's answers can be
    found. st is 'open', or 'built' once a venture its nation proposed from it is built (bt, bv), shown so for
    JV_CALL.built. Written only by functions/ventures.js (jvCall, jvCallAnswer, jvCallClose). */
-export const JV_CALL = { days: 7, note: 140, kinds: ['road', 'rail', 'bridge', 'tunnel', 'lroad', 'lrail'], dirs: ['', 'n', 'e', 's', 'w'], answers: 40, built: DAY };
+export const JV_CALL = { days: 7, note: 140, kinds: ['road', 'rail', 'bridge', 'tunnel', 'lroad', 'lrail', 'air', 'lair'], dirs: ['', 'n', 'e', 's', 'w'], answers: 40, built: DAY };
 export const jvCallOpen = (C, now) => !!C && C.st === 'open' && num(C.ex) > now;

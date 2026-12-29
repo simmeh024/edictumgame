@@ -1320,7 +1320,7 @@ function asDo(label,f){const now=Date.now(),last=AS.hist[AS.hist.length-1],snap=
 function asUndo(){const h=AS.hist.pop();if(!h)return;AS.fut.push({l:h.l,d:JSON.stringify(AS.d)});AS.d=JSON.parse(h.d);asPaint();}
 function asRedo(){const h=AS.fut.pop();if(!h)return;AS.hist.push({l:h.l,d:JSON.stringify(AS.d),t:0});AS.d=JSON.parse(h.d);asPaint();}
 function asOpen(){
-  const n=asN();if(!n)return;AS.d=clone(cz(n).a||czDefaultArms(n,1));Object.assign(AS,{on:true,hist:[],fut:[],opener:document.activeElement});
+  const n=asN();if(!n)return;semLoad();AS.d=clone(cz(n).a||czDefaultArms(n,1));Object.assign(AS,{on:true,hist:[],fut:[],opener:document.activeElement});
   let el=document.getElementById('ar-st');if(!el){el=document.createElement('div');el.id='ar-st';el.className='cst ast';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Arms Studio');document.body.appendChild(el);}
   el.hidden=false;document.documentElement.classList.add('cst-on');asPaint();requestAnimationFrame(()=>{const b=document.getElementById('as-close');if(b)b.focus({preventScroll:true});});
 }
@@ -1381,8 +1381,9 @@ function asLeft(n,a){
 }
 function asSeg(lab,f,opts,cur){return `<div class="cst-row"><span class="cst-lab">${lab}</span><div class="cst-seg">${opts.map(([v,l,locked,how])=>`<button type="button" class="cst-b${String(cur)===String(v)?' on':''}${locked?' lk':''}" data-ars="${locked?'locked':'set'}" data-f="${f}" data-v="${esc(String(v))}" aria-pressed="${String(cur)===String(v)}"${locked?` title="${esc(how||'')}"`:''}>${locked?CZ_LOCK:''}${esc(l)}</button>`).join('')}</div></div>`;}
 function asSel(f,lab,cur,none,keys,name){
-  keys=keys||Object.keys(UNLOCKS).filter(k=>UNLOCKS[k].k==='charge').sort((x,y)=>(asHas(y)-asHas(x))||UNLOCKS[x].n.localeCompare(UNLOCKS[y].n));name=name||(k=>UNLOCKS[k].n);
-  return `<label class="cst-row"><span class="cst-lab">${esc(lab)}</span><select class="input as-sel" id="as-sel-${f}" data-ars-sel="${f}">${none!=null?`<option value="">${esc(none)}</option>`:''}${keys.map(k=>{const id=f==='su'||f==='su2'?(czHas(CZ_SUP,k)?(k==='stag'?'c-stag':''):'c-'+k):k,lk=!!id&&!asHas(id);return `<option value="${esc(k)}"${cur===k?' selected':''}${lk&&cur!==k?' disabled':''}>${esc(name(k))}${lk?' (locked)':''}</option>`;}).join('')}</select></label>`;
+  const ch=!keys;keys=keys||semCharges().sort((x,y)=>(asHas(y)-asHas(x))||UNLOCKS[x].n.localeCompare(UNLOCKS[y].n));name=name||(k=>UNLOCKS[k].n);
+  const opt=k=>{const id=f==='su'||f==='su2'?(czHas(CZ_SUP,k)?(k==='stag'?'c-stag':''):'c-'+k):k,lk=!!id&&!asHas(id);return `<option value="${esc(k)}"${cur===k?' selected':''}${lk&&cur!==k?' disabled':''}>${esc(name(k))}${lk?' (locked)':''}</option>`;};
+  return `<label class="cst-row"><span class="cst-lab">${esc(lab)}</span><select class="input as-sel" id="as-sel-${f}" data-ars-sel="${f}">${none!=null?`<option value="">${esc(none)}</option>`:''}${ch?asOptGroups(keys,opt):keys.map(opt).join('')}</select></label>`;
 }
 /* the beasts that may stand as supporters: those among the charges, held ones first */
 const asBeasts=()=>CZ_SUP_B.filter(k=>czHas(UNLOCKS,'c-'+k)).sort((x,y)=>(asHas('c-'+y)-asHas('c-'+x))||UNLOCKS['c-'+x].n.localeCompare(UNLOCKS['c-'+y].n));
@@ -1401,10 +1402,10 @@ function asStage(n,a){
 function asFilm(n,a){const U=asUses(n,a);return `<span class="cst-film-l">In use</span>${Object.entries(AS_SEE).map(([k,l])=>`<button type="button" class="cst-card as-use${AS.see===k?' on':''}" data-ars="see" data-v="${k}" aria-pressed="${AS.see===k}">${U[k]}<span>${esc(l)}</span></button>`).join('')}`;}
 const AS_TABS={shield:'Shield',tinct:'Tinctures',charges:'Charges',ach:'Achievement'};
 /* named: each tile's name under it (the shields); asTileAttr adds what the charges are found by (asFind) */
-function asTiles(f,keys,cur,draw,locked,how,label,named){return `<div class="as-tiles${named?' named':''}" data-tl="${f}">${keys.map(k=>{const lk=locked(k);return `<button type="button" class="as-tile${String(cur)===String(k)?' on':''}${lk?' lk':''}" id="as-${f}-${k||'none'}" data-ars="${lk?'locked':'set'}" data-f="${f}" data-v="${esc(k)}"${asTileAttr(f,k)} aria-pressed="${String(cur)===String(k)}" title="${esc(label(k)+(lk?': '+how(k):''))}" aria-label="${esc(label(k)+(lk?', locked. '+how(k):''))}">${draw(k)}${lk?CZ_LOCK:''}${named?`<span class="as-tl">${esc(label(k))}</span>`:''}</button>`;}).join('')}</div>`;}
+function asTiles(f,keys,cur,draw,locked,how,label,named){return `<div class="as-tiles${named?' named':''}" data-tl="${f}">${keys.map((k,i)=>{const lk=locked(k);return asTileHead(f,k,i,keys)+`<button type="button" class="as-tile${String(cur)===String(k)?' on':''}${lk?' lk':''}" id="as-${f}-${k||'none'}" data-ars="${lk?'locked':'set'}" data-f="${f}" data-v="${esc(k)}"${asTileAttr(f,k)} aria-pressed="${String(cur)===String(k)}" title="${esc(label(k)+(lk?': '+how(k):''))}" aria-label="${esc(label(k)+(lk?', locked. '+how(k):''))}">${draw(k)}${lk?CZ_LOCK:''}${named?`<span class="as-tl">${esc(label(k))}</span>`:''}</button>`;}).join('')}</div>`;}
 function asTinc(f,cur,lab){return `<div class="cst-row"><span class="cst-lab">${lab} <b>${esc(CZ_TINCT[cur]?CZ_TINCT[cur][0]:'')}</b></span><div class="as-tincs">${Object.keys(CZ_TINCT).map(t=>{const lk=!czTnOk(t),nm=CZ_TINCT[t][0];return `<button type="button" class="as-tn${cur===t?' on':''}${lk?' lk':''}" data-ars="${lk?'locked':'set'}" data-f="${f}" data-v="${t}" aria-pressed="${cur===t}" title="${esc(nm+(lk?': '+unlockHow(CZ_TN_U[t]):CZ_METAL[t]?' (a metal)':CZ_FUR[t]?' (a fur)':' (a colour)'))}" aria-label="${esc(nm)}">${czTnSw(t)}</button>`;}).join('')}</div></div>`;}
 function asRight(n,a){
-  const tab=AS.tab,charges=Object.keys(UNLOCKS).filter(k=>UNLOCKS[k].k==='charge');let b='';
+  const tab=AS.tab,charges=tab==='charges'?semCharges():[];let b='';
   const mini=x=>czArmsSVG(x,{shield:1});
   if(tab==='shield')b=`<div class="cst-row"><span class="cst-lab">Shape${asMineBtn()}</span>${asTiles('s',Object.keys(CZ_SHIELDS),a.s,k=>mini({...a,s:k,c:'',c2:'',or:''}),k=>!czShOk(n,k),k=>czShHow(k),k=>CZ_SHIELDS[k],1)}</div>
     <div class="cst-row"><span class="cst-lab">Division</span>${asTiles('d',Object.keys(CZ_DIVS),a.d,k=>mini({...a,d:k,c:'',c2:'',or:'',sm:'',cq:''}),()=>false,()=>'',k=>CZ_DIVS[k])}</div>
@@ -1469,7 +1470,7 @@ function asSet(f,v,label){
 }
 function asSurprise(){
   const n=asN(),r=rng(hash(String(n.seed||n.name)+':as:'+Date.now())),pk=x=>x[Math.floor(r()*x.length)],met=['or','argent'],col=['gules','azure','vert','purpure','sable'];
-  const shields=Object.keys(CZ_SHIELDS).filter(k=>czShOk(n,k)),charges=Object.keys(UNLOCKS).filter(k=>UNLOCKS[k].k==='charge'&&asHas(k));
+  const shields=Object.keys(CZ_SHIELDS).filter(k=>czShOk(n,k)),charges=semCharges().filter(asHas);
   asDo('Surprise me',a=>{if(!AS.lock.fd){a.s=pk(shields);a.d=pk(Object.keys(CZ_DIVS).slice(0,9));const m=pk(met),c=pk(col);a.t=r()<.5?[c,m]:[m,c];if(r()<.3)a.ln=pk(Object.keys(CZ_LN));else delete a.ln;}
     if(!AS.lock.or){if(r()<.4){a.or=pk(Object.keys(CZ_ORD));a.ot=CZ_METAL[a.t[0]]?pk(col):pk(met);}else{delete a.or;delete a.ot;}}
     if(!AS.lock.ch){a.c=pk(charges);a.ct=CZ_METAL[a.t[0]]?pk(col):pk(met);a.cn=pk([1,1,2,3]);if(a.cn===1)delete a.cn;delete a.ca;delete a.px;delete a.py;delete a.ps;}

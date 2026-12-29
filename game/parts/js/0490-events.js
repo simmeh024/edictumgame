@@ -98,7 +98,7 @@ document.addEventListener('click',e=>{
   if(a==='tr-cancel'){cancelDeal(el.dataset.id);return;}
   if(a==='tr-fill'){fillDeal(el.dataset.w,el.dataset.r,parseFloat(el.dataset.a)||1);return;}
   if(a==='tr-fair'){S.trade.ga=String(+el.dataset.v||S.trade.ga);const f=document.getElementById('tr-ga');if(f)f.value=S.trade.ga;const pv=document.getElementById('deal-preview');if(pv)pv.innerHTML=dealPreview();return;}
-  if(a==='tr-counter'){const p=economy().pending.find(q=>q.id===el.dataset.id&&q.to===myId());if(!p)return;const len=p.e?p.e-p.t:0;Object.assign(S.trade,{w:p.from,gr:p.r[0],ga:String(p.r[1]),rr:p.g[0],ra:String(p.g[1]),end:String(len?TR_ENDS.filter(e=>e[0]).reduce((b,e)=>Math.abs(e[0]*TR_DAY-len)<Math.abs(b*TR_DAY-len)?e[0]:b,7):0),counter:p.id,touched:true});S.tradeMsg='Change the amounts, then propose your counter-offer.';render();const f=document.getElementById('deal-form');if(f)f.scrollIntoView({block:'nearest',behavior:'smooth'});return;}
+  if(a==='tr-counter'){const p=economy().pending.find(q=>q.id===el.dataset.id&&q.to===myId());if(!p)return;const len=p.e?p.e-p.t:0;Object.assign(S.trade,{w:p.from,gr:p.r[0],ga:String(p.r[1]),rr:p.g[0],ra:String(p.g[1]),end:String(len?TR_ENDS.filter(e=>e[0]).reduce((b,e)=>Math.abs(e[0]*TR_DAY-len)<Math.abs(b*TR_DAY-len)?e[0]:b,7):0),counter:p.id,touched:true,air:Math.max(p.r[1],p.g[1])>AIR_RULES.land&&!airFor(p.from).why?'1':''});S.tradeMsg='Change the amounts, then propose your counter-offer.';render();const f=document.getElementById('deal-form');if(f)f.scrollIntoView({block:'nearest',behavior:'smooth'});return;}
   if(a==='tr-counter-x'){S.trade.counter='';render();return;}
   if(a==='tr-rent'){rentSlot();return;}
   if(a==='tr-fav'){trFavToggle(S.trade.w);return;}
@@ -116,7 +116,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{
   const el=e.target,b=el.dataset&&el.dataset.bind;if(!b)return;
-  if(b.startsWith('tr.')){S.trade[b.slice(3)]=el.value;S.trade.touched=true;if(b==='tr.w'){render();return;}const pv=document.getElementById('deal-preview');if(pv)pv.innerHTML=dealPreview();return;}
+  if(b.startsWith('tr.')){S.trade[b.slice(3)]=el.value;S.trade.touched=true;if(b==='tr.air'&&!el.value)for(const k of ['ga','ra'])if(+S.trade[k]>AIR_RULES.land)S.trade[k]=String(AIR_RULES.land);if(b==='tr.w'||b==='tr.air'){render();const f=b==='tr.air'&&document.querySelector('[data-bind="tr.air"]:checked');if(f)f.focus();return;}const pv=document.getElementById('deal-preview');if(pv)pv.innerHTML=dealPreview();return;}
   if(b==='alname'){S.alName=el.value;return;}
   if(b==='ctname'){S.cityName=el.value;return;}
   if(b==='stfor'){S.statsFor=el.value;S.loreEdit=false;render();return;}

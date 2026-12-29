@@ -33,7 +33,7 @@ const DAY = 864e5, NOW = Date.UTC(2026, 11, 17, 12);
 test('the game and the server share the board’s rules, and the trunk line’s numbers are the owner’s', () => {
   const G = constOf('JV_RULES');
   assert.deepEqual(plain(G.call), plain(J.JV_CALL));
-  assert.deepEqual(plain(J.JV_CALL), { days: 7, note: 140, kinds: ['road', 'rail', 'bridge', 'tunnel', 'lroad', 'lrail'], dirs: ['', 'n', 'e', 's', 'w'], answers: 40, built: DAY });
+  assert.deepEqual(plain(J.JV_CALL), { days: 7, note: 140, kinds: ['road', 'rail', 'bridge', 'tunnel', 'lroad', 'lrail', 'air', 'lair'], dirs: ['', 'n', 'e', 's', 'w'], answers: 40, built: DAY });
   assert.equal(J.jvCallOpen({ st: 'open', ex: NOW + 1 }, NOW), true);
   assert.equal(J.jvCallOpen({ st: 'open', ex: NOW }, NOW), false, 'its seven days are over');
   assert.equal(J.jvCallOpen({ st: 'built', ex: NOW + DAY }, NOW), false, 'answered');
@@ -241,7 +241,7 @@ test('the board: calls are read as the server writes them, a nation counts itsel
 
 test('the server keeps the calls and closes one when a venture proposed from it is agreed; the game follows and announces them', () => {
   const ven = read('functions/ventures.js'), rules = read('firestore.rules');
-  assert.match(ven, /const OPS = \{ jvOffer, jvAnswer, jvCancel, jvEnd, jvGrant, jvUp, jvUpAnswer, jvRound, jvCall, jvCallAnswer, jvCallClose \};/);
+  assert.match(ven, /const OPS = \{ airName, jvOffer, jvAnswer, jvCancel, jvEnd, jvGrant, jvUp, jvUpAnswer, jvRound, jvCall, jvCallAnswer, jvCallClose \};/);
   assert.match(ven, /refuse\('jv_call_open', 'You already have a call on the board\. Close it first\.'\)/);
   assert.match(ven, /if \(C\.to && C\.to !== who\.uid\) refuse\('jv_call_to'/);
   assert.match(ven, /action: 'jv_call_close'/, 'staff removal is audited');

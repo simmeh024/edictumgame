@@ -172,7 +172,9 @@ function fsWhales(n,now){
   return got;
 }
 const fmtAmt=x=>{const v=Math.round(x*10)/10;return Number.isInteger(v)?String(v):v.toFixed(1);};
-const roundAmt=v=>clamp(Math.round((parseFloat(v)||0)*2)/2,0,100);
+const roundAmt=(v,max=AIR_RULES.land)=>clamp(Math.round((parseFloat(v)||0)*2)/2,0,max);
+/* the most of each side a day: more by air (an order, AIR_RULES.order) than by land and sea */
+const trAmtMax=()=>S.trade&&S.trade.air?AIR_RULES.order:AIR_RULES.land;
 function tradeDocs(){const docs=[];if(S.nation)docs.push([myId(),S.nation]);if(S.mode!=='local')for(const id of Object.keys(S.world))if(id!==S.uid)docs.push([id,S.world[id]]);return docs;}
 const mirrored=(x,y)=>x.g[0]===y.r[0]&&x.g[1]===y.r[1]&&x.r[0]===y.g[0]&&x.r[1]===y.g[1];
 function collectDeals(){
@@ -227,7 +229,7 @@ function economy(){
      members stay free of it, through impF) */
   const tariff=T.list.map(x=>Math.max((x.n.policies||{}).importTariffs?0.2:0,typeof alFx==='function'&&alFx(x.id).ct?(alFx(x.id).ctr||0.2):0)),reserve=T.list.map(x=>!!(x.n.policies||{}).strategicReserves);
   const dl=collectDeals(),active=dl.active.filter(d=>T.byId[d.a]!==undefined&&T.byId[d.b]!==undefined&&RES.includes(d.ag[0])&&RES.includes(d.bg[0]));
-  for(const d of active){d.sus=!!atWar(d.a,d.b);if(!d.sus&&c3Frozen(d,T))d.sus=d.frz=true;if(!d.sus&&typeof sxPause==='function'){const w=sxPause(d);if(w){d.sus=true;d.sx=w;}}if(d.sus)continue;req[d.ag[0]][T.byId[d.a]]+=d.ag[1];req[d.bg[0]][T.byId[d.b]]+=d.bg[1];}
+  for(const d of active){d.sus=!!atWar(d.a,d.b);if(!d.sus&&c3Frozen(d,T))d.sus=d.frz=true;if(!d.sus&&typeof sxPause==='function'){const w=sxPause(d);if(w){d.sus=true;d.sx=w;}}if(d.sus)continue;/* an order too large for land and sea asks for what they carry while nobody flies it */const sh=airShare(d,T);req[d.ag[0]][T.byId[d.a]]+=d.ag[1]*sh;req[d.bg[0]][T.byId[d.b]]+=d.bg[1]*sh;}
   const fac=(r,i)=>req[r][i]>prod[r][i]?prod[r][i]/req[r][i]:1;
   for(const d of active){
     if(d.sus)continue;
@@ -245,6 +247,8 @@ function economy(){
        imports free of them) */
     if((am&&fx.tariffFree)||ta){impF[d.ag[0]][bi]+=qa;impF[d.bg[0]][ai]+=qb;}
     exp[d.ag[0]][ai]+=qa;imp[d.ag[0]][bi]+=qa;exp[d.bg[0]][bi]+=qb;imp[d.bg[0]][ai]+=qb;
+    /* by air: the oil its cargo takes (docs/air-routes.md) */
+    if(d.air)airFreight(d,qa+qb,T,dem,CSt);
   }
   const price={};
   for(const r of RES){let P=0,D=0;for(let i=0;i<L;i++){sup[r][i]=prod[r][i]-exp[r][i]+imp[r][i]*(1-tariff[i])+impF[r][i]*tariff[i];ratio[r][i]=dem[r][i]>0?sup[r][i]/dem[r][i]:1;P+=prod[r][i];D+=dem[r][i];}price[r]=clamp(P>0?D/P:3,0.4,3);}
@@ -293,7 +297,7 @@ function npcVerdict(id,g,r){
 function liveDeals(n){const E=economy(),now=Date.now();return (n.deals||[]).filter(x=>!(x.e&&x.e<=now)&&(x.a?E.active.some(d=>d.id===x.id):(E.active.some(d=>d.id===x.id)||now-x.t<=TR_OFFER_MS)));}
 function dealSlots(){const E=economy(),me=myId();return E.active.filter(d=>d.a===me||d.b===me).length+E.pending.filter(p=>p.from===me&&!p.declined).length;}
 function proposeDeal(){
-  const t=S.trade,x=findNation(t.w),g=[t.gr,roundAmt(t.ga)],r=[t.rr,roundAmt(t.ra)];
+  const t=S.trade,x=findNation(t.w),mx=trAmtMax(),g=[t.gr,roundAmt(t.ga,mx)],r=[t.rr,roundAmt(t.ra,mx)];
   const fail=m=>{S.tradeMsg=m;render();};
   if(!x||x.me)return fail('Choose a nation to trade with.');
   if(g[0]===r[0])return fail('Choose two different resources.');
@@ -302,13 +306,16 @@ function proposeDeal(){
   {const sx=typeof sxDealWhy==='function'?sxDealWhy(myId(),x.id,g,r):'';if(sx)return fail(sx);}
   if(dealSlots()>=maxDeals())return fail(`You already have ${maxDeals()} deals and offers. End one before proposing another.`);
   if(x.npc){const v=npcVerdict(x.id,g,r);if(!v.ok)return fail(v.why);}
+  const fl=t.air?airFor(x.id):null;if(fl&&fl.why)return fail(fl.why);
   const n=clone(S.nation),now=Date.now(),days=TR_ENDS.some(e=>e[0]===+t.end)?+t.end:0,deal={id:Math.random().toString(36).slice(2,10),w:x.id,g,r,t:now};
   if(days)deal.e=now+days*TR_DAY;
   n.deals=liveDeals(n).concat(deal);
+  /* by air: the flight is opened with the offer, and waits for the answer */
+  if(fl)airOpenDeal(n,fl,deal,!x.npc,now);
   /* a counter-offer declines the offer it answers */
   const ctr=t.counter&&economy().pending.find(p=>p.id===t.counter&&p.from===x.id&&p.to===myId());
   if(ctr)n.dealNo=(n.dealNo||[]).concat(ctr.id).slice(-20);
-  t.counter='';
+  t.counter='';t.air='';
   if(x.npc){n.log.unshift({t:now,k:'trade',a:x.id,b:x.n.name,d:[g,r]});n.log=n.log.slice(0,60);}
   commit(n);
   S.tradeMsg=x.npc?`${x.n.name} accepted. The deal starts today.`:ctr?`Counter-offer sent to ${x.n.name}. Their offer was declined.`:`Offer sent to ${x.n.name}. The deal starts when they accept it.`;
@@ -412,7 +419,7 @@ function tradeNotice(){
 /* the trade page */
 function dealPreview(){
   const t=S.trade,x=findNation(t.w);if(!x)return '';
-  const E=economy(),i=E.T.byId[myId()],j=E.T.byId[x.id],g=[t.gr,roundAmt(t.ga)],r=[t.rr,roundAmt(t.ra)],bits=[];
+  const E=economy(),i=E.T.byId[myId()],j=E.T.byId[x.id],mx=trAmtMax(),g=[t.gr,roundAmt(t.ga,mx)],r=[t.rr,roundAmt(t.ra,mx)],bits=[];
   if(g[0]===r[0])return '<p class="err">Choose two different resources.</p>';
   if(i!==undefined){
     bits.push(`You produce ${fmtAmt(E.prod[g[0]][i])} ${resName(g[0])} a day${E.exp[g[0]][i]>0?`, and already send ${fmtAmt(E.exp[g[0]][i])} abroad`:''}.`);
@@ -423,12 +430,15 @@ function dealPreview(){
   bits.push(cuTradeText(x.id));
   bits.push(`At world prices, ${fmtAmt(r[1])} ${resName(r[0])} is worth about ${fmtAmt(r[1]*E.price[r[0]]/E.price[g[0]])} ${resName(g[0])}.`);
   if(+t.end)bits.push(`The deal ends by itself after ${t.end} days.`);
+  if(!t.air&&Math.max(+t.ga||0,+t.ra||0)>AIR_RULES.land)bits.push(`By land and sea a deal carries at most ${AIR_RULES.land} a day of each${airMine()?'; by air it can be more':''}.`);
+  const fl=t.air?airFor(x.id):null,fly=fl&&!fl.why?airOrderText(fl,g[1]+r[1],E,i):'';
   let verdict;
   if(warWith(x.id).war)verdict=`<p class="err">You are at war with ${esc(x.n.name)}.</p>`;
   else if(typeof sxDealWhy==='function'&&sxDealWhy(myId(),x.id,g,r))verdict=`<p class="err">${esc(sxDealWhy(myId(),x.id,g,r))}</p>`;
-  else if(x.npc){const v=npcVerdict(x.id,g,r),want=npcWant(x.id,g,r);verdict=`<p class="${v.ok?'ok-line':'err'}">${esc(v.why)}</p>${!v.ok&&g[1]<want-1e-9?`<p><button type="button" class="linkish small" data-act="tr-fair" data-v="${want}">Offer ${fmtAmt(want)} ${esc(resName(g[0]))} instead</button></p>`:''}`;}
+  else if(fl&&fl.why)verdict=`<p class="err">${esc(fl.why)}</p>`;
+  else if(x.npc){const v=npcVerdict(x.id,g,r),want=npcWant(x.id,g,r);verdict=`<p class="${v.ok?'ok-line':'err'}">${esc(v.why)}</p>${!v.ok&&g[1]<want-1e-9&&want<=mx?`<p><button type="button" class="linkish small" data-act="tr-fair" data-v="${want}">Offer ${fmtAmt(want)} ${esc(resName(g[0]))} instead</button></p>`:''}`;}
   else verdict=`<p class="muted">${esc(x.n.name)} sees your offer the next time they open Trade. The deal starts when they accept it.</p>`;
-  return `<p class="muted">${esc(bits.join(' '))}</p>${verdict}`;
+  return `${fly}<p class="muted">${esc(bits.join(' '))}</p>${verdict}`;
 }
 function dealRow(partner,give,get,status,actions,e){
   const x=partner===TR_OPEN?null:findNation(partner);if(e)status+=`<span class="deal-end">${trEndsIn(e)}</span>`;
@@ -500,7 +510,7 @@ function trLog(n){
 function trSlotsLine(){
   const used=dealSlots(),max=maxDeals(),al=alFx(myId()).slots||0,mk=mktSlots(),free=Math.max(0,max-used);
   const rx=trXSlots(S.nation);
-  const src=[`${MAX_DEALS} base`];if(mk)src.push(`${mk} from Market Hall${mk>1?'s':''}`);if(typeof wlSlots==='function'&&wlSlots())src.push('1 from your Bonded Warehouse');if(typeof airSlots==='function'&&airSlots())src.push('1 from your Airport');if(al)src.push(`${al} from your alliance`);if(rx.length)src.push(`${rx.length} rented until ${fmtDate(Math.min(...rx))}`);
+  const src=[`${MAX_DEALS} base`];if(mk)src.push(`${mk} from Market Hall${mk>1?'s':''}`);if(typeof wlSlots==='function'&&wlSlots())src.push('1 from your Bonded Warehouse');if(typeof airSlots==='function'&&airSlots())src.push(`${airSlots()} from your Airport`);if(al)src.push(`${al} from your alliance`);if(rx.length)src.push(`${rx.length} rented until ${fmtDate(Math.min(...rx))}`);
   const tip=mk?'':' Build a Market Hall for one more.';
   return `<div class="tr-slots${free?'':' full'}"><p><b>${used} of ${max}</b> deal slots used <span class="hint">(${esc(src.join(', '))})</span></p><span class="sbar${free?'':' down'}" role="img" aria-label="${used} of ${max} deal slots used"><i style="width:${max?Math.min(100,used/max*100):0}%"></i></span><p class="hint">${free?`${free} free. Offers you send count until they are answered or withdrawn.`:'All slots in use. End a deal or withdraw an offer to propose another.'}${tip}</p>${rx.length<TR_X_MAX?`<p><button type="button" class="linkish small" data-act="tr-rent">Rent one more slot for ${TR_X_DAYS} days (${TR_X_COST} goods from your stockpile)</button></p>`:''}</div>`;
 }
@@ -601,9 +611,10 @@ function trvDealForm(C){
   return `<form id="deal-form" class="deal-form" novalidate>
         <div class="field"><label for="tr-w">Trade with</label><div class="name-row"><select class="input" id="tr-w" data-bind="tr.w">${opts}</select><button type="button" class="btn ghost small" data-act="tr-fav" aria-pressed="${fav.includes(S.trade.w)}" title="Pin this partner to the top">${fav.includes(S.trade.w)?'★ Pinned':'☆ Pin'}</button></div>${fav.length?`<div class="market tr-favs">${fav.map(id=>`<button type="button" class="chip-btn${id===S.trade.w?' on':''}" data-act="trade-go" data-id="${esc(id)}">★ ${esc(nameOf(id))}</button>`).join('')}</div>`:''}</div>
         ${S.trade.counter?`<p class="hint">Counter-offer: proposing this declines their offer. <button type="button" class="linkish small" data-act="tr-counter-x">Cancel counter</button></p>`:''}
+        ${typeof airDealField==='function'?airDealField(S.trade):''}
         <div class="deal-cols">
-          <div class="field"><label for="tr-ga">You send (per day)</label><div class="name-row"><input class="input num-in" id="tr-ga" type="number" inputmode="decimal" min="0.5" max="100" step="0.5" value="${esc(S.trade.ga)}" data-bind="tr.ga"><select class="input" id="tr-gr" aria-label="Resource you send" data-bind="tr.gr">${resOpts(S.trade.gr)}</select></div></div>
-          <div class="field"><label for="tr-ra">You receive (per day)</label><div class="name-row"><input class="input num-in" id="tr-ra" type="number" inputmode="decimal" min="0.5" max="100" step="0.5" value="${esc(S.trade.ra)}" data-bind="tr.ra"><select class="input" id="tr-rr" aria-label="Resource you receive" data-bind="tr.rr">${resOpts(S.trade.rr)}</select></div></div>
+          <div class="field"><label for="tr-ga">You send (per day)</label><div class="name-row"><input class="input num-in" id="tr-ga" type="number" inputmode="decimal" min="0.5" max="${trAmtMax()}" step="0.5" value="${esc(S.trade.ga)}" data-bind="tr.ga"><select class="input" id="tr-gr" aria-label="Resource you send" data-bind="tr.gr">${resOpts(S.trade.gr)}</select></div></div>
+          <div class="field"><label for="tr-ra">You receive (per day)</label><div class="name-row"><input class="input num-in" id="tr-ra" type="number" inputmode="decimal" min="0.5" max="${trAmtMax()}" step="0.5" value="${esc(S.trade.ra)}" data-bind="tr.ra"><select class="input" id="tr-rr" aria-label="Resource you receive" data-bind="tr.rr">${resOpts(S.trade.rr)}</select></div></div>
         </div>
         <div class="field"><label for="tr-end">Runs for</label><select class="input" id="tr-end" data-bind="tr.end">${TR_ENDS.map(([d,l])=>`<option value="${d}"${String(d)===String(S.trade.end||0)?' selected':''}>${l}</option>`).join('')}</select></div>
         <div id="deal-preview" class="deal-preview">${dealPreview()}</div>
@@ -619,9 +630,9 @@ function trvDeals(C){
     const sxn=d.sxl?`<span class="deal-warn">The Assembly’s sanctions on ${esc(nameOf(d.sxl.tg))}: this deal delivers ${Math.round(sxLevyK(d.sxl)*100)}% less until ${esc(fmtDate(d.sxl.b))}${d.sxl.tg!==me?'. Trading on makes you a sanctions breaker':''}.</span>`:d.cuf?`<span class="deal-warn">A customs union’s common tariff: ${Math.round(d.cuf*100)}% less flow with outsiders.</span>`:'';
     return dealRow(partner,give,get,trDealSt(d,partner,f,st)+sxn+(typeof airDealNote==='function'?airDealNote(d):''),`${typeof airDealBtn==='function'?airDealBtn(d):''}<button class="linkish small" data-act="tr-cancel" data-id="${esc(d.id)}">End deal</button>`,d.e);
   }).join('');
-  const incoming=trvInPend(C).sort((a,b)=>a.t-b.t).map(p=>dealRow(p.from,p.r,p.g,'<span class="pill">Offer</span>'+trWait(p,now)+(p.nu?'<span class="pill tr-nu">Reminder sent</span>':'')+(()=>{const a=spareOf(E,p.from,p.g[0]),b=spareOf(E,myId(),p.r[0]),w=[];if(a<p.g[1]-1e-9)w.push(`${nameOf(p.from)} can spare only ${fmtAmt(a)} ${resName(p.g[0])} a day`);if(b<p.r[1]-1e-9)w.push(`you can spare only ${fmtAmt(b)} ${resName(p.r[0])} a day`);return w.length?`<span class="deal-warn">${esc(cap1(list(w)))}, so both sides would deliver only that share.</span>`:'';})(),`<button class="btn" data-act="tr-accept" data-id="${esc(p.id)}">Accept</button>${findNation(p.from)&&!findNation(p.from).npc?`<button class="btn ghost" data-act="tr-counter" data-id="${esc(p.id)}">Counter</button>`:''}<button class="btn ghost" data-act="tr-decline" data-id="${esc(p.id)}">Decline</button>`,p.e)).join('');
+  const incoming=trvInPend(C).sort((a,b)=>a.t-b.t).map(p=>dealRow(p.from,p.r,p.g,'<span class="pill">Offer</span>'+trWait(p,now)+(p.nu?'<span class="pill tr-nu">Reminder sent</span>':'')+(()=>{const a=spareOf(E,p.from,p.g[0]),b=spareOf(E,myId(),p.r[0]),w=[];if(a<p.g[1]-1e-9)w.push(`${nameOf(p.from)} can spare only ${fmtAmt(a)} ${resName(p.g[0])} a day`);if(b<p.r[1]-1e-9)w.push(`you can spare only ${fmtAmt(b)} ${resName(p.r[0])} a day`);return w.length?`<span class="deal-warn">${esc(cap1(list(w)))}, so both sides would deliver only that share.</span>`:'';})()+(typeof airOfferNote==='function'?airOfferNote(p):''),`<button class="btn" data-act="tr-accept" data-id="${esc(p.id)}">Accept</button>${findNation(p.from)&&!findNation(p.from).npc?`<button class="btn ghost" data-act="tr-counter" data-id="${esc(p.id)}">Counter</button>`:''}<button class="btn ghost" data-act="tr-decline" data-id="${esc(p.id)}">Decline</button>`,p.e)).join('');
   const outAll=E.pending.filter(p=>p.from===me).sort((a,b)=>a.t-b.t),nStale=outAll.filter(p=>!p.declined&&now-p.t>=3*864e5).length;
-  const outgoing=outAll.filter(p=>!stale||(!p.declined&&now-p.t>=3*864e5)).map(p=>dealRow(p.to,p.g,p.r,p.declined?'<span class="pill down">Declined</span>':(p.open?'<span class="pill">Open</span>':'<span class="pill">Waiting</span>')+trWait(p,now)+(p.open?'':trMeta(p.to,now)),`${!p.open&&!p.declined&&!p.nu&&now-p.t>=TR_NUDGE_MS&&!(findNation(p.to)||{}).npc?`<button class="linkish small" data-act="tr-nudge" data-id="${esc(p.id)}">Send a reminder</button> `:p.nu?'<span class="deal-end">Reminded</span> ':''}<button class="linkish small" data-act="tr-cancel" data-id="${esc(p.id)}">Withdraw</button>`,p.e)).join('');
+  const outgoing=outAll.filter(p=>!stale||(!p.declined&&now-p.t>=3*864e5)).map(p=>dealRow(p.to,p.g,p.r,p.declined?'<span class="pill down">Declined</span>':(p.open?'<span class="pill">Open</span>':'<span class="pill">Waiting</span>')+trWait(p,now)+(p.open?'':trMeta(p.to,now))+(typeof airOfferNote==='function'?airOfferNote(p):''),`${!p.open&&!p.declined&&!p.nu&&now-p.t>=TR_NUDGE_MS&&!(findNation(p.to)||{}).npc?`<button class="linkish small" data-act="tr-nudge" data-id="${esc(p.id)}">Send a reminder</button> `:p.nu?'<span class="deal-end">Reminded</span> ':''}<button class="linkish small" data-act="tr-cancel" data-id="${esc(p.id)}">Withdraw</button>`,p.e)).join('');
   return `<section>
       ${trSlotsLine()}
       ${incoming?`<h3 class="lbl-h tr-in-h">Offers to you</h3><ul class="deals">${incoming}</ul>`:''}

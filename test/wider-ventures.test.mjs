@@ -40,7 +40,8 @@ test('the game and the server share the new rules: three levels, lines of three 
   /* the owner's numbers, from the preview sheet */
   assert.deepEqual(plain(J.JV_LV_AGE), { 2: 7 * DAY, 3: 14 * DAY });
   assert.deepEqual(plain(J.JV_LV_COST), { 2: 1.5, 3: 2.5 }); assert.deepEqual(plain(J.JV_LV_FX), { 1: 1, 2: 1.5, 3: 2 });
-  assert.deepEqual(plain(J.JV_LINE), { min: 3, max: 6, kinds: ['road', 'rail'], stop: 0.01 });
+  assert.deepEqual(plain(J.JV_LINE), { min: 3, max: 6, kinds: ['road', 'rail', 'air'], stop: 0.01, nm: [3, 24] });
+  assert.deepEqual(plain(G.land), J.JV_LAND); assert.deepEqual(J.JV_LAND, ['road', 'rail'], 'a shared airline crosses no land');
   assert.deepEqual(plain(J.JV_WAY_TOLL), { road: { goods: 5 }, rail: { goods: 8, iron: 3 } });
   assert.equal(J.JV_WAY, 2); assert.equal(J.JV_ANSWER_WIDE, 3 * DAY);
   assert.deepEqual(J.jvCostAt('rail', 3), { goods: 125, iron: 200, timber: 1000 }, 'the Express line: 200 iron, 125 goods, 1,000 timber');
@@ -52,6 +53,22 @@ test('the game and the server share the new rules: three levels, lines of three 
   assert.deepEqual(Object.keys(K), J.JV_KINDS);
   assert.deepEqual(plain(K.rail), ['Border railway', 'Double track', 'Express line']);
   assert.deepEqual(plain(K.road), ['Border road', 'Paved highway', 'Grand trunk road']);
+});
+
+test('a shared airline (29 December 2026): its route is its Airports, and any member but the hub may leave', () => {
+  const V = { k: 'air', m: ['hub', 'b', 'c', 'd'], c: [5, 90, 12, 300], path: [5, 90, 12, 300], out: {} }, at = out => ({ ...V, out });
+  assert.deepEqual(J.jvLineRoute('air', V.c, V.path), V.c, 'however far apart, in whatever order');
+  assert.equal(J.jvLineRoute('air', V.c, [5, 6, 90, 12, 300]), null, 'nothing between'); assert.equal(J.jvLineRoute('air', [5, 90], [5, 90]), null, 'two are a joint air route');
+  assert.equal(J.jvLineRoute('air', [5, 90, 5], [5, 90, 5]), null, 'an Airport twice');
+  /* the game's own jvNowLine and the server's say the same */
+  const g = vm.createContext({ jvMembers: V => V.m, jvStops: V => V.c }); vm.runInContext(block('jvNowLine'), g);
+  for (const [out, m] of [[{}, ['hub', 'b', 'c', 'd']], [{ c: NOW - 1 }, ['hub', 'b', 'd']], [{ c: NOW + 1 }, ['hub', 'b', 'c', 'd']], [{ hub: NOW - 1 }, ['hub', 'b', 'c', 'd']], [{ b: NOW - 1, c: NOW - 1, d: NOW - 1 }, ['hub', 'b']]]) {
+    const s = J.jvNowLine(at(out), NOW); assert.deepEqual(s.m, m, JSON.stringify(out)); assert.deepEqual(s.c, m.map(x => V.c[V.m.indexOf(x)])); assert.deepEqual(plain(g.jvNowLine(at(out), NOW)), plain(s));
+  }
+  assert.deepEqual(J.jvLeave(V, 'c', NOW), { m: ['hub', 'b', 'd'], c: [5, 90, 300], path: [5, 90, 300] }, 'one in the middle');
+  assert.equal(J.jvLeave(V, 'hub', NOW), null, 'without its hub it ends'); assert.equal(J.jvLeave(V, 'x', NOW), null); assert.equal(J.jvLeave({ ...V, m: ['hub', 'b'], c: [5, 90] }, 'b', NOW), null, 'nor with two left');
+  /* its name */
+  assert.equal(J.jvLineName('  Three   Seas '), 'Three Seas'); for (const bad of ['ab', 'x'.repeat(25), '', null, 7]) assert.equal(J.jvLineName(bad), '', String(bad));
 });
 
 test('a line is read as written: three to six stations in order on one path, each leg up to sixteen hexes', () => {
@@ -304,7 +321,7 @@ test('the record: an upgrade’s part costs its level’s share, comes back whol
 
 test('the server answers the new requests, drops a deleted nation from a line, and the game shows all of it', () => {
   const ven = read('functions/ventures.js'), civic = read('functions/civic.js');
-  assert.match(ven, /const OPS = \{ jvOffer, jvAnswer, jvCancel, jvEnd, jvGrant, jvUp, jvUpAnswer, jvRound, /, 'part 3 adds the board’s three');
+  assert.match(ven, /const OPS = \{ airName, jvOffer, jvAnswer, jvCancel, jvEnd, jvGrant, jvUp, jvUpAnswer, jvRound, /, 'part 3 adds the board’s three');
   assert.match(civic, /isVentureOp\(op\) \? \[\['jv:' \+ uid, 30, 1 \/ 3\]\]/, 'paced as the others are');
   assert.match(ven, /where\('w', 'array-contains', uid\)/, 'a deleted nation crossed loses its right of way');
   assert.match(ven, /jvLeave\(V, uid, now\)/, 'a deleted station at an end leaves its line');
