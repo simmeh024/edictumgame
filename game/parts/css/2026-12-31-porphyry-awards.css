@@ -1,0 +1,51 @@
+/* the awards of the Porphyry ladder (docs/par-pari.md › The Porphyry awards): the icons beside a place on the ladder, in the
+   Hall and in the standing, the list over the ladder, and the free pack in the Shop. Porphyry is the purple of the badge */
+.ppa-aw{flex:none;display:inline-flex;align-items:center;gap:2px;min-width:78px;border-radius:9px;cursor:help}
+.ppa-aw:empty{cursor:auto}
+.ppa-aw .r-ic{width:18px;height:18px;margin:0}
+.ppa-aw .r-ic svg{width:11px;height:11px}
+.prb-pos .ppa-aw{min-width:0;margin-right:4px;vertical-align:-4px}
+.ppa-i-pack{--rc:#8a2f99}.ppa-i-club{--rc:#b02a45}
+:root[data-theme="dark"] .ppa-i-pack{--rc:#d79be3}:root[data-theme="dark"] .ppa-i-club{--rc:#f08a9c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ppa-i-pack{--rc:#d79be3}:root:not([data-theme="light"]) .ppa-i-club{--rc:#f08a9c}}
+.ppa{--ppa-p:#7b2f86;margin:0 0 14px;padding:12px 14px 13px;border:1px solid color-mix(in srgb,var(--ppa-p) 45%,var(--rule));border-radius:14px;background:color-mix(in srgb,var(--ppa-p) 9%,var(--sheet))}
+.ppa summary{cursor:pointer;font-size:14px}
+.ppa summary span{color:var(--ink-2)}
+.ppa .hint{margin:8px 0 10px}
+.ppa-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.ppa-c{display:flex;flex-direction:column;gap:1px;padding:9px 11px;border:1px solid var(--rule);border-radius:10px;background:var(--sheet);font-size:12.5px;line-height:1.35;color:var(--ink-2)}
+.ppa-c.me{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.ppa-c .ppa-p{font-size:12px;font-weight:700;letter-spacing:.02em}
+.ppa-c b{font-size:17px;color:var(--ink)}
+.ppa-c .ppa-x{margin-top:3px;font-weight:700;color:var(--ink)}
+.ppa-1{border-color:#c9a227}
+.ppa-1 .ppa-p{color:var(--ink)}
+.ppa-rest,.ppa-you{margin:9px 0 0;font-size:13px}
+.ppa-you{font-weight:600}
+.ppa-due{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 14px}
+.ppa-due p{flex:1 1 240px;margin:0}
+.ppa-ic{flex:none;width:48px;height:48px}
+.ppa-banner{display:flex;align-items:center;gap:18px;margin:0 0 18px;padding:16px 22px;border-radius:8px;border:2px solid #e2b13c;background:linear-gradient(110deg,#351040,#5f2269 60%,#43174d);color:#fff}
+.ppa-banner .ppa-ic{width:72px;height:72px}
+.ppa-banner .eyebrow{color:#fbe49a}
+.ppa-banner .h2{margin:2px 0 4px;color:#fff}
+.ppa-banner p{margin:0;max-width:60ch}
+.btn.ppa-take{background:#6d2878;border-color:#551d5e;color:#fff}
+.btn.ppa-take:hover{background:#7f3190}
+.ppa-cf{padding:0 12px 12px}
+.ppa-cf .ppa-take{width:100%;justify-content:center}
+.ppat{text-align:center}
+.ppat .ppa-ic{display:block;margin:0 auto 4px}
+.ppat .gml-l,.ppat .hint{text-align:left}
+.ppat .hint{margin-top:8px}
+@media (max-width:560px){
+  .ppa-aw{display:inline-grid;grid-template-columns:18px 18px;min-width:38px}
+  .prb-pos .ppa-aw{display:inline-flex}
+  /* the name stays beside its flag, over two lines if it is long */
+  .prl-rows .ppa-aw~.prb-who{flex:1 1 110px}
+  .ppa-aw~.prb-who b{white-space:normal;overflow-wrap:anywhere}
+  .ppa-g{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ppa-1{grid-column:1/-1}
+  .ppa-banner{gap:12px;padding:14px}
+  .ppa-banner .ppa-ic{width:52px;height:52px}
+}

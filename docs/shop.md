@@ -893,6 +893,25 @@ The game's side is `game/parts/js/2026-12-20-club-comfort.js` (prefix `ccd`) and
   layout, waits for the Club.
 - The perk counts (step `perk`) gain `letters` and `layout`, shown on the admin Shop page.
 
+## A free pack won (31 December 2026)
+
+The first place of Par Pari's Porphyry ladder wins one pack from the Shop, free, when a season ends (docs/par-pari.md, "The
+Porphyry awards"). The server keeps it as `shopPrize/{uid}.pk[key] = {at}` (`grantPrizePack`, key `pp-<season>`) and `settle`
+writes how many are still to be chosen to `shop/{uid}.pw`.
+
+- **Choosing**: the shop step `prize {p, email?}` (`prizePack`), modelled on the Christmas present: one of the one-off packs on
+  sale (`xmasPacks(now)`: never the Founder's Package, the Signature Set, the Club or the Season Pass) that the nation does not
+  own. It adds `p` and `t` to the oldest prize still open. A guest gives an email address, as when buying. The same choice sent
+  again is answered as before. **No last day**: a nation that owns every pack waits for the next one.
+- **Owned** for good, on the terms of a pack an admin gave (`entitlement`, `won`): bought before, the purchase stands; paid for
+  after it was chosen, that payment is refunded.
+- **On the page** (`game/parts/js/2026-12-31-porphyry-awards.js`, prefix `ppa-`): a banner over the packs, "Take it free" on each
+  pack it covers, a note on the desk of edicts and on the Par Pari page until it is chosen. While the Christmas present is
+  still to be chosen, that offer goes first.
+
+The second place's five Club days are `shopPrize/{uid}.d5[key]`, counted like the weeks won in Certamen (`d7`): queued behind
+any membership, and showing the Club's rewards in Par Pari without opening them.
+
 ## Club rewards in Par Pari (30 December 2026)
 
 Every rank-up in Par Pari brings a member a second reward (docs/par-pari.md › Club rewards at every rank-up has the rules

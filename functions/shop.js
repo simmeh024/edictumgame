@@ -37,6 +37,8 @@
                              before the offer ends (the catalogue's founderGift; shop-core.js, FOUNDER_GIFT)
      xgift {p, email?}     the Christmas present of 2026: every nation chooses one pack on sale, once, free (shop-core.js,
                              XMAS_GIFT); a guest gives an email address, as when buying
+     prize {p, email?}     a free pack won in the game (first on Par Pari's Porphyry ladder when a season ends): the winner
+                             chooses one pack on sale, whenever it likes; a guest gives an email address, as when buying
      spick {p: [pack, …]}  the packs that come with the Signature Set, chosen by the nation that holds it
      closing               cancels the caller's subscriptions before the account is deleted
      seen {what, p?}       the shop's funnel (shop idea 22): the player opened the Shop (view), a product's drawer (drawer,
@@ -51,12 +53,13 @@
                             (tools/admin/set-paddle.mjs). Nobody reads it but this code.
      shop/{uid}             what the player owns, which only they read: {owns: {founder?, idpack?}, vip?: {until,
                             from, runs, per, status, cancelAt, renews, n, m, f, pauseAt?, resumeAt?}, picks: {periodStart: id},
-                            cases?: {'YYYY-MM': [answers]}, seal?, sv, adbox?, fg?, xg?, ag?, agl?, set?, pass?, passb?, prc?, cr?, pend, notes, reg}
+                            cases?: {'YYYY-MM': [answers]}, seal?, sv, adbox?, fg?, xg?, pw?, ag?, agl?, set?, pass?, passb?, prc?, cr?, pend, notes, reg}
                             (set {n, p}: how many packs the Signature Set brings, and the ones chosen; pass {season: when
                             paid}: Par Pari Season Passes, passb: the ranks whose Club reward was open before each)
                             (seal: the player's own choice, '' for none, absent until chosen; sv: SEAL_V when worked out)
                             (fg: the pack chosen as the founders' thank-you gift, whether or not it counts now; xg: the pack
-                            chosen as the Christmas present; ag {p: when}:
+                            chosen as the Christmas present; pw: how many free packs won in the game are still to be
+                            chosen (step prize); ag {p: when}:
                             the packs an admin gave that count now, which the Shop calls a gift from the Edictum team;
                             agl [{p, on, t}]: each pack an admin gave (on) or took back, of which the Edictum Team writes
                             the player a letter in the game, oldest first)
@@ -85,7 +88,9 @@
                             opened the Shop, a product's drawer, or a pack from another nation's page (admin Shop statistics)
      shopComp/{uid}         {at, until, by, why}: a Club membership an admin granted for free (functions/admin.js, setComp)
      shopPrize/{uid}        {m: {key: when}}: months of the Club won in the game (the flag competition of November 2026,
-                            key 'fc-2026-11'; the competition and its grant are gone, the months won still count)
+                            key 'fc-2026-11'; the competition and its grant are gone, the months won still count); d7, d5,
+                            d3 {key: when}: seven, five or three days of it (grantPrizeDays); pk {key: {at, p?, t?}}: free packs
+                            won (grantPrizePack), with the pack chosen and when (step prize)
      shopFGift/{uid}        {p, at, reg, fno}: the pack a founder chose as the thank-you gift (step fgift), counted in the
                             admin portal's Shop statistics
      shopXGift/{uid}        {p, at, reg, own: [what it owned before], vip?: 1 for a Club member, g?: 1 for a guest}: the pack
@@ -298,11 +303,14 @@ async function settle(cfg, uid) {
     const prizes = prizeDoc.exists ? Object.values(prizeDoc.get('m') || {}).map(Number) : [];
     const shortPrizes = prizeDoc.exists ? Object.values(prizeDoc.get('d3') || {}).map(Number) : [];
     const weekPrizes = prizeDoc.exists ? Object.values(prizeDoc.get('d7') || {}).map(Number) : [];
+    const fivePrizes = prizeDoc.exists ? Object.values(prizeDoc.get('d5') || {}).map(Number) : [];
+    /* the free packs won: the ones chosen, and how many are still to be */
+    const wonPacks = prizeDoc.exists ? Object.values(prizeDoc.get('pk') || {}).filter(x => x && Number(x.at) > 0) : [], won = Object.fromEntries(wonPacks.filter(x => x.p).map(x => [x.p, Number(x.t) || 0]));
     const fgift = fgDoc.exists ? { p: fgDoc.get('p'), at: Number(fgDoc.get('at')) || 0 } : null;
     const xgift = xgDoc.exists ? { p: xgDoc.get('p'), at: Number(xgDoc.get('at')) || 0 } : null;
     const grants = grantDoc.exists ? Object.fromEntries(Object.entries(grantDoc.get('p') || {}).map(([p, g]) => [p, Number(g && g.at) || 0])) : {};
     const set = setDoc.exists ? setDoc.get('p') || {} : {};
-    const now = clock(cfg), picks = shop.get('picks') || {}, cases = shop.get('cases') || {}, facts = { txs, adjs, subs: subMap, picks, cases, now, comp, prizes, shortPrizes, weekPrizes, fgift, xgift, set, grants };
+    const now = clock(cfg), picks = shop.get('picks') || {}, cases = shop.get('cases') || {}, facts = { txs, adjs, subs: subMap, picks, cases, now, comp, prizes, shortPrizes, fivePrizes, weekPrizes, fgift, xgift, set, grants, won };
     /* One Month at the Chancery: the Founder's Package's thirty days, given once per founder (shopPrize fd: when; fdr: 1 for
        a founder who bought before they were part of it) once an admin has switched them on (shopMeta/fdays on, Admin ›
        Shop: functions/admin.js founderDays, with its dry run). Kept by the key, so a webhook retried or a settle run twice
@@ -340,6 +348,8 @@ async function settle(cfg, uid) {
     if (fno) doc.fno = fno;
     if (fgift && FOUNDER_GIFT.packs.includes(fgift.p)) doc.fg = fgift.p;
     if (xgift && GRANTABLE.includes(xgift.p)) doc.xg = xgift.p;
+    const toChoose = wonPacks.filter(x => !x.p).length;
+    if (toChoose) doc.pw = toChoose;
     if (e.fdays) doc.fd = { ...e.fdays, ...(fdr ? { r: 1 } : {}) };
     if (Object.keys(e.granted).length) doc.ag = e.granted;
     const agl = grantDoc.exists ? grantNotes(grantDoc.get('n')) : [];
@@ -832,6 +842,29 @@ async function xmasGift(cfg, who, d) {
   return { ok: true, p };
 }
 
+/* a free pack won in the game (shopPrize/{uid} pk, grantPrizePack): the winner chooses one pack on sale it does not own.
+   There is no last day for it: a nation that owns every pack waits for the next one. The same choice sent again (its answer
+   was lost on the way) is answered as before. */
+async function prizePack(cfg, who, d) {
+  const uid = who.uid, p = typeof d.p === 'string' ? d.p : '', now = clock(cfg), name = k => (CATALOGUE.products[k] && CATALOGUE.products[k].name) || 'pack';
+  if (!xmasPacks(now).includes(p)) throw new HttpsError('invalid-argument', 'Choose one of the packs on sale.');
+  const mail = guestMail(who, d);
+  await pace(uid, 's', 2000);
+  const db = getFirestore(), ref = db.doc('shopPrize/' + uid), shopRef = db.doc('shop/' + uid);
+  await db.runTransaction(async tx => {
+    await eligibility(tx, who, { linked: false });
+    const [g, s] = await tx.getAll(ref, shopRef), owns = (s.exists && s.get('owns')) || {};
+    const pk = Object.entries((g.exists && g.get('pk')) || {}).filter(([, x]) => x && Number(x.at) > 0).sort((a, b) => a[1].at - b[1].at), open = pk.find(([, x]) => !x.p);
+    if (pk.some(([, x]) => x.p === p)) return;
+    if (!open) refuse('prize_none', pk.length ? `You have already chosen your free pack: the ${name(pk[pk.length - 1][1].p)}.` : 'You have no free pack to choose.');
+    if (owns[p] || includedIn(p, owns)) refuse('owned', `You already own the ${name(p)}. Choose another pack.`);
+    tx.set(ref, { pk: { [open[0]]: { p, t: now } } }, { merge: true });
+    if (mail) tx.set(db.doc('shopMail/' + uid), { e: mail, at: now });
+  });
+  await settle(cfg, uid);
+  return { ok: true, p };
+}
+
 /* before the account is deleted (src/shim.js, doDelete): no subscription may go on billing an account that is gone */
 async function closing(cfg, uid) {
   const db = getFirestore();
@@ -962,20 +995,28 @@ export function packState(shop, grant) {
   });
 }
 
-/* a week of the Club won in Certamen (functions/certamen.js): kept by its key (ct-<edition>), so a close run twice
-   gives nothing more, then the shop is settled so the membership shows at once */
-export async function grantPrizeWeek(uid, key, at) {
+/* a prize won in the game, kept in its field of shopPrize/{uid} by its key, so a close run twice gives nothing more; then
+   the shop is settled, so it shows at once */
+async function grantPrize(uid, field, key, v) {
   const db = getFirestore(), ref = db.doc('shopPrize/' + uid);
   if (typeof uid !== 'string' || !uid || !/^[a-z0-9-]{3,40}$/.test(String(key))) return { ok: false };
   const fresh = await db.runTransaction(async tx => {
     const s = await tx.get(ref);
-    if (s.exists && (s.get('d7') || {})[key]) return false;
-    tx.set(ref, { d7: { [key]: at } }, { merge: true });
+    if (s.exists && (s.get(field) || {})[key]) return false;
+    tx.set(ref, { [field]: { [key]: v } }, { merge: true });
     return true;
   });
   const cfg = await settings(false), e = await settle(cfg, uid);
   return { ok: true, fresh, vip: e.vip };
 }
+/* days of the Club: 7 (functions/certamen.js, key ct-<edition>) or 5 (functions/parpari.js, key pp-<season>) */
+export async function grantPrizeDays(uid, key, at, days) {
+  if (days !== 7 && days !== 5) throw new Error('no such prize: ' + days + ' days');
+  return grantPrize(uid, 'd' + days, key, at);
+}
+export const grantPrizeWeek = (uid, key, at) => grantPrizeDays(uid, key, at, 7);
+/* a free pack, which the winner chooses in the Shop (step prize) */
+export const grantPrizePack = (uid, key, at) => grantPrize(uid, 'pk', key, { at });
 
 /* ───────── One Month at the Chancery: the Founder's Package's thirty days of Club membership ─────────
    Every founder gets them once (shopPrize/<uid>.fd, written by settle) once an admin switches them on: Admin › Shop runs a
@@ -1191,6 +1232,7 @@ export async function shopStep(uid, d) {
   if (d.step === 'adbox') return adbox(cfg, uid, d);
   if (d.step === 'fgift') return founderGift(cfg, uid, d);
   if (d.step === 'xgift') return xmasGift(cfg, who, d);
+  if (d.step === 'prize') return prizePack(cfg, who, d);
   if (d.step === 'spick') return setPick(cfg, uid, d);
   if (d.step === 'fduse') return founderUse(cfg, uid);
   if (d.step === 'closing') return closing(cfg, uid);

@@ -315,7 +315,10 @@ export function months(p) {
      comp  {at, until}: a membership an admin granted for free (shopComp/{uid}), counted like a paid one
      prizes [when]: months of the Club won in the game (shopPrize/{uid} m: the flag competition of November 2026), each
            when it was won
-     weekPrizes [when]: weeks of the Club won in Certamen (shopPrize/{uid} d7), each when it was won
+     weekPrizes [when]: weeks of the Club won in Certamen (shopPrize/{uid} d7), each when it was won; fivePrizes the five
+           days won on Par Pari's Porphyry ladder (d5), shortPrizes three days (d3)
+     won {pack: at}: the packs chosen as a prize (shopPrize/{uid} pk: first on Par Pari's Porphyry ladder), each owned from
+           when it was chosen, on the same terms as a pack an admin gave
      fgift {p, at}: the pack a founder chose as the thank-you gift (shopFGift/{uid}), owned from then while the Founder's
            Package is; a payment for the same pack made after the choice is a second payment, and refunded (in a basket,
            that line only)
@@ -331,7 +334,7 @@ export function months(p) {
       cr: [{s, e}], when it was a member, without the three days and the weeks that only show what the Club has}
    A month of the Club given as a gift begins when it is paid, or where the membership already paid for ends; a month
    won begins the same way, after whatever is paid, given or granted, so it is never spent on days already covered. */
-export function entitlement({ txs = [], adjs = [], subs = {}, picks = {}, cases = {}, now, comp = null, prizes = [], shortPrizes = [], weekPrizes = [], fgift = null, xgift = null, set = null, grants = {}, founderDays = null }) {
+export function entitlement({ txs = [], adjs = [], subs = {}, picks = {}, cases = {}, now, comp = null, prizes = [], shortPrizes = [], fivePrizes = [], weekPrizes = [], fgift = null, xgift = null, set = null, grants = {}, won = {}, founderDays = null }) {
   const out = { owns: {}, granted: {}, vip: null, gifts: [], refunds: [], cancels: [], notes: [], cosmetics: [], cr: [], pass: {} };
   /* a checkout this server opened, or a renewal of a subscription one of those started */
   const valid = txs.filter(t => t.status === 'completed' && t.ok && (t.ck || t.sub && subs[t.sub]));
@@ -371,14 +374,15 @@ export function entitlement({ txs = [], adjs = [], subs = {}, picks = {}, cases 
     if (later) refund(o.t, 'duplicate', o.u);
     if (!o || later) { out.owns[xgift.p] = xgift.at; out.xgift = xgift.p; }
   }
-  /* packs an admin gave for free: like the founders' gift, a payment for the pack made before it was given stands (the gift
-     adds nothing), and one made after (a checkout left open) is the second payment, and refunded. A pack the founders' gift
-     already gave is owned through that. */
-  for (const [p, at] of Object.entries(grants && typeof grants === 'object' ? grants : {})) {
-    if (!GRANTABLE.includes(p) || !Number.isFinite(at) || at <= 0 || out.fgift === p || out.xgift === p) continue;
+  /* packs won as a prize, and packs an admin gave for free: like the founders' gift, a payment for the pack made before it
+     was given stands (the gift adds nothing), and one made after (a checkout left open) is the second payment, and refunded.
+     A pack a gift before it already gave is owned through that. */
+  const given = new Set([out.fgift, out.xgift]);
+  for (const [list, free] of [[won, null], [grants, out.granted]]) for (const [p, at] of Object.entries(list && typeof list === 'object' ? list : {})) {
+    if (!GRANTABLE.includes(p) || !Number.isFinite(at) || at <= 0 || given.has(p)) continue;
     const o = owners[p], later = o && o.t.paid > at && refundState(o.t.id, adjs, o.u) !== 'rejected';
     if (later) refund(o.t, 'duplicate', o.u);
-    if (!o || later) { out.owns[p] = at; out.granted[p] = at; }
+    if (!o || later) { out.owns[p] = at; given.add(p); if (free) free[p] = at; }
   }
   /* the packs chosen with the Signature Set: like the founders' gift, a payment for one made after it was chosen is the
      second payment, and refunded. One owned another way (paid for first, given) keeps its place free for another choice */
@@ -439,18 +443,13 @@ export function entitlement({ txs = [], adjs = [], subs = {}, picks = {}, cases 
     const g = { s, e: addMonth(s), sub: '', plan: 'gift' };
     cover.push(g); kept.push(g);
   }
-  /* a week of the Club won in Certamen (functions/certamen.js: every first place, shopPrize d7): queued like a won month */
-  for (const t of (Array.isArray(weekPrizes) ? weekPrizes : []).filter(x => Number.isFinite(x) && x > 0).sort((a, b) => a - b)) {
+  /* days of the Club won in the game, queued like a won month: a week in Certamen (functions/certamen.js: every first place,
+     shopPrize d7), five days on Par Pari's Porphyry ladder (functions/parpari.js: second place, d5), and three days of
+     promotional access (d3) */
+  for (const [list, days] of [[weekPrizes, 7], [fivePrizes, 5], [shortPrizes, 3]]) for (const t of (Array.isArray(list) ? list : []).filter(x => Number.isFinite(x) && x > 0).sort((a, b) => a - b)) {
     let s = t, c;
     while ((c = cover.find(p => p.s <= s && s < p.e))) s = c.e;
-    const g = { s, e: s + 7 * 86400000, sub: '', plan: 'gift', trial: 1 };
-    cover.push(g); kept.push(g);
-  }
-  /* Short promotional access is queued behind existing coverage, like a won month. */
-  for (const t of (Array.isArray(shortPrizes) ? shortPrizes : []).filter(x => Number.isFinite(x) && x > 0).sort((a, b) => a - b)) {
-    let s = t, c;
-    while ((c = cover.find(p => p.s <= s && s < p.e))) s = c.e;
-    const g = { s, e: s + 3 * 86400000, sub: '', plan: 'gift', trial: 1 };
+    const g = { s, e: s + days * 86400000, sub: '', plan: 'gift', trial: 1 };
     cover.push(g); kept.push(g);
   }
   /* the Founder's Package's thirty days at the Chancery, while the package is owned. Given at fd.at, they queue behind every

@@ -177,6 +177,8 @@
     Object.assign(D, fr
       ? { 'Boards': 'Classements', 'Your record': 'Votre bilan', 'Your ladder': 'Votre échelle', 'Ladders': 'Échelles', 'Challenge': 'Défier', 'Challenging…': 'Défi en cours…', 'Show the nations above': 'Voir les nations au-dessus', 'Show more': 'Voir plus', 'Your place': 'Votre place', 'Cancel the challenge': 'Annuler le défi', 'Back to the ladder': 'Retour à l’échelle', 'Reading the ladder…': 'Lecture de l’échelle…', 'Your challenge': 'Votre défi', 'Your ally': 'Votre allié', 'Met today': 'Déjà rencontrée aujourd’hui', 'Away': 'Absente', 'Defended enough today': 'Assez défendu aujourd’hui', 'Not on the ladder': 'Hors de l’échelle', 'Another ladder': 'Une autre échelle', 'The world': 'Le monde', 'Your alliance': 'Votre alliance', 'The week’s cards': 'Les cartes de la semaine', 'Regional Cup': 'Coupe régionale', 'Hall of Champions': 'Panthéon des champions', 'While you were away': 'Pendant votre absence', 'First win': 'Première victoire', 'Nemesis': 'Némésis', 'Best card': 'Meilleure carte', 'Worst card': 'Pire carte', 'Longest run': 'Plus longue série', 'Attacks': 'Attaques', 'Defences': 'Défenses', 'Played': 'Jouées', 'Win rate': 'Taux de victoire', 'Every card you have played': 'Toutes les cartes jouées', 'The nations you met most': 'Les nations les plus rencontrées', 'All seasons': 'Toutes les saisons', 'This season': 'Cette saison', 'Card': 'Carte', 'Taken': 'Prises', 'Level': 'Égalité', 'Your picks': 'Vos choix', 'Region': 'Région', 'Won': 'Gagnées', 'Share': 'Part', 'Last week': 'La semaine dernière', 'Champions of each region': 'Champions de chaque région', 'Weekly Cup winners': 'Vainqueurs de la Coupe', 'Reading the board…': 'Lecture du classement…', 'Achievements': 'Succès', 'Closest to earning': 'Les plus proches' }
       : { 'Boards': 'Clasificaciones', 'Your record': 'Tu historial', 'Your ladder': 'Tu escalafón', 'Ladders': 'Escalafones', 'Challenge': 'Desafiar', 'Challenging…': 'Desafiando…', 'Show the nations above': 'Ver las naciones de arriba', 'Show more': 'Ver más', 'Your place': 'Tu puesto', 'Cancel the challenge': 'Cancelar el desafío', 'Back to the ladder': 'Volver al escalafón', 'Reading the ladder…': 'Leyendo el escalafón…', 'Your challenge': 'Tu desafío', 'Your ally': 'Tu aliado', 'Met today': 'Ya enfrentada hoy', 'Away': 'Ausente', 'Defended enough today': 'Ya defendió bastante hoy', 'Not on the ladder': 'Fuera del escalafón', 'Another ladder': 'Otro escalafón', 'The world': 'El mundo', 'Your alliance': 'Tu alianza', 'The week’s cards': 'Las cartas de la semana', 'Regional Cup': 'Copa regional', 'Hall of Champions': 'Salón de los campeones', 'While you were away': 'Mientras no estabas', 'First win': 'Primera victoria', 'Nemesis': 'Némesis', 'Best card': 'Mejor carta', 'Worst card': 'Peor carta', 'Longest run': 'Racha más larga', 'Attacks': 'Ataques', 'Defences': 'Defensas', 'Played': 'Jugadas', 'Win rate': 'Porcentaje de victorias', 'Every card you have played': 'Todas las cartas jugadas', 'The nations you met most': 'Las naciones más enfrentadas', 'All seasons': 'Todas las temporadas', 'This season': 'Esta temporada', 'Card': 'Carta', 'Taken': 'Ganadas', 'Level': 'Empate', 'Your picks': 'Tus elecciones', 'Region': 'Región', 'Won': 'Ganadas', 'Share': 'Porcentaje', 'Last week': 'La semana pasada', 'Champions of each region': 'Campeones de cada región', 'Weekly Cup winners': 'Ganadores de la Copa', 'Reading the board…': 'Leyendo la clasificación…', 'Achievements': 'Logros', 'Closest to earning': 'Los más cercanos' });
+    Object.assign(D, fr ? { 'The Porphyry awards': 'Les récompenses de Porphyre', 'A free pack from the Shop': 'Un pack gratuit de la Boutique', 'Your award is waiting.': 'Votre récompense vous attend.', 'Choose my free pack': 'Choisir mon pack gratuit' }
+      : { 'The Porphyry awards': 'Los premios de Pórfido', 'A free pack from the Shop': 'Un paquete gratis de la Tienda', 'Your award is waiting.': 'Tu premio te espera.', 'Choose my free pack': 'Elegir mi paquete gratis' });
     /* friendly matches and the revenge (docs/par-pari.md › Friendly matches, › Revenge) */
     Object.assign(D, fr
       ? { 'Friendly': 'Amical', 'Friendly match': 'Match amical', 'A friendly match': 'Un match amical', 'Recent friendly': 'Match amical récent', 'Another friendly': 'Encore un match amical', 'Play the friendly': 'Jouer le match amical', 'Cancel the friendly': 'Annuler le match amical', 'no Seals': 'sans Sceaux',
@@ -266,6 +268,8 @@
         try { if (r.me && r.me.tr && typeof G.themes === 'function') G.themes(r.me.tr); } catch (e) {}
         /* the figures the achievements read (docs/par-pari.md › Achievements): the nation keeps what is higher */
         try { if (r.me && r.me.ho && typeof G.honours === 'function') G.honours(r.me.ho); } catch (e) {}
+        /* the awards of the Porphyry ladder (docs/par-pari.md › The Porphyry awards): the nation adds what is new */
+        try { if (r.me && r.me.aw && typeof G.awards === 'function') G.awards(r.me.aw); } catch (e) {}
         /* the ranks reached (docs/par-pari.md › A reward at every rank-up): the nation keeps what they give, told in a pop-up */
         ranksUp(r.me);
         if (r.pos && typeof r.pos === 'object') { PRP.pos = r.pos; PRP.posAt = Date.now(); PRP.posW = r.w; }
@@ -603,7 +607,7 @@
       ${groupBadge(P, s, false, me.gn)}
       <div class="prp-seals"><p><b class="num">${s}</b> <span>Seals</span></p>
         <div class="prp-bar" role="progressbar" aria-label="${esc(next ? 'Seals to ' + next : 'The top group')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>
-        <p class="hint">${next ? `${toNext} to ${esc(next)}` : 'Porphyry: the top group'}</p>${placesLine(P, st)}</div>
+        <p class="hint">${next ? `${toNext} to ${esc(next)}` : 'Porphyry: the top group. When the season ends, its ten best nations win awards'}</p>${placesLine(P, st)}</div>
       <div class="prp-mebtns"><button type="button" class="btn ghost small prp-stb" data-prp="studio" aria-pressed="${!!PRP.studio}">${miniOf(P, myCd(P, st), S.nation.name)}<span>Card Studio${(+me.top || 0) < P.PP_STUDIO_AT ? ` <small>opens at ${esc(P.PP_GROUP_NAME[P.PP_GROUPS[P.PP_STUDIO_AT]])}</small>` : ''}</span></button>
       ${(() => { const R = tuRead(), N = P.PP_TUTOR.N; return `<button type="button" class="btn ghost small prp-tub" data-prp="tu" data-k="${R.n >= N ? 0 : R.n}" aria-pressed="${!!PRP.tu}"><span>Tutorial <small>${R.n >= N ? 'done' : `${R.n} of ${N}`}</small></span></button>`; })()}
       <button type="button" class="btn ghost small prb-btn" data-prp="ladder" aria-pressed="${!!(PRP.boards && PRP.bv === 'group')}">${ICON_LADDER}<span>Your ladder</span></button>
@@ -1191,6 +1195,7 @@
         <li>A win earns Seals (more against a nation above you), a loss costs some. Everyone starts in Paper III and climbs through ${P.PP_GROUPS.slice(1, -1).map(k => P.PP_GROUP_NAME[k]).join(', ')} to Porphyry. For three matches after you move up, a loss cannot take you back down. Your first win of the day pays ${P.PP.FIRST_WIN} Seals more, and so does a <b>comeback</b>: your next win after ${P.PP.COME_FROM} losses in a row pays ${P.PP.COME_BONUS} more.</li>
         <li>Matches you win in a row fill your <b>Pot</b>: ${P.PP.POT_STEP} Seals for the first, ${P.PP.POT_STEP * 2} for the second, ${P.PP.POT_STEP * 3} for the third and so on, below Gold. Press <b>Cash in</b> and they are yours, or play on for more: a loss empties it. At ${P.PP.POT_MAX} it is full and pays itself out. A draw or a lost defence leaves it alone; a new season starts with an empty one.</li>
         <li>Par Pari opened with a preseason, and Season I starts on ${esc(utcDay(P.PP.S1))}. From then on a season lasts a month, and when one starts every nation is placed again by the group it ended the last one in: ${placeRule(P)}. A group takes ${P.ppGroupSeals(0)} Seals to climb through in the preseason, and ${P.ppGroupSeals(1)} from Season I.</li>
+        <li>When a season ends, the preseason too, the ten best nations of the <b>Porphyry</b> ladder win awards. First place: ${esc(awText(P.ppAward(1)))}. Second: ${esc(awText(P.ppAward(2)))}. Press Your ladder and then Porphyry to see them all.</li>
         <li>While you are away your defence plays for you: in each theme your two strongest cards, or the two you chose. A defence lost costs only half, and your nation defends at most ${P.PP.ATTACKS} ranked matches a day. You can play ${P.PP.TICKETS} ranked matches a day (UTC), and ${P.PP.TOPUP} more come at 12:00 UTC, never more than ${P.PP.TICKETS} waiting at once. Every result is shown in the Par Pari chat. The bell tells you what your defence did.</li>
         <li>A nation beat you? Once a day you may take <b>revenge</b>: a ranked match against a nation that beat you in the last ${P.PP.REVENGE_FOR / P.PP.DAY} days, even one you met today. Press Revenge beside the match you lost; <b>Show older losses</b> under your matches goes back the whole week.</li>
         <li>A <b>friendly match</b> is open to every nation, your allies too: press Friendly on a ladder or on your alliance’s board, or Par Pari friendly on a nation’s page. Any of the twelve themes, no Seals, nothing on either record, ${P.PP.FRIENDLY} a day. You cannot meet that nation in a ranked match for the rest of the day or the day after.</li>
@@ -1209,7 +1214,8 @@
   function placesLine(P, st) {
     if (!posOk()) return '';
     const g = P.ppGroup(+(st.me || {}).s || 0, seasonK()), bits = [placeTxt(PRP.pos.gp, 'in ' + g.n), placeTxt(PRP.pos.wd, 'in the world'), placeTxt(PRP.pos.rg, 'in ' + regName(REG && REG.id || S.nation.reg))].filter(Boolean);
-    return bits.length ? `<p class="prb-pos">${bits.map(esc).join(' · ')}</p>` : '';
+    const top = g.g === P.PP_TOP && Array.isArray(PRP.pos.gp) && P.ppAward(+PRP.pos.gp[0]);
+    return bits.length ? `<p class="prb-pos">${top ? awStrip(P, +PRP.pos.gp[0], `When ${seasonName(seasonK())} ends, `) + ' ' : ''}${bits.map(esc).join(' · ')}</p>` : '';
   }
   /* the nation's place in its group on a card, among the group's nations this season */
   function cardPlace(P, id) {
@@ -1273,7 +1279,7 @@
       const me = !!r.u && r.u === S.uid, kv = key(r);
       if (i === 0 || kv !== prev) rk = i + 1;
       prev = kv;
-      return `<li class="prb-r${me ? ' me' : ''}"><span class="prb-n num">${o.rank ? o.rank(r, i) : rk}</span><span class="prb-fl">${sideFlag({ u: r.u, fk: r.fk, nm: r.nm }) || '<span class="prp-fl0" aria-hidden="true"></span>'}</span>
+      return `<li class="prb-r${me ? ' me' : ''}"><span class="prb-n num">${o.rank ? o.rank(r, i) : rk}</span>${o.award ? o.award(r) : ''}<span class="prb-fl">${sideFlag({ u: r.u, fk: r.fk, nm: r.nm }) || '<span class="prp-fl0" aria-hidden="true"></span>'}</span>
         <span class="prb-who"><b data-no-tr="">${esc(r.nm || 'A nation')}</b>${marks(r)}${me ? ' <span class="prb-you">you</span>' : ''}<span class="prb-rg">${esc(regName(r.rg))}</span></span>
         ${o.val ? o.val(r) : `${groupBadge(P, +r.s || 0, true, '', rowK(r))}<span class="prb-s"><b class="num">${(+r.s || 0).toLocaleString('en-GB')}</b> <span>Seals</span></span>`}${o.wl === false ? '' : `<span class="prb-wl num" title="Won–lost${+r.d ? '–drawn' : ''}">${wl(r)}</span>`}${o.act ? `<span class="prl-act">${o.act(r)}</span>` : ''}</li>`;
     }).join('')}</ol>`;
@@ -1309,7 +1315,7 @@
     render();
     if (h0) { try { const dh = document.documentElement.scrollHeight - h0; if (dh > 0) window.scrollBy(0, dh); } catch (e) {} }
   }
-  function ladRow(P, r, own, out) {
+  function ladRow(P, r, own, out, aw) {
     const me = !!r.me;
     let act = '';
     if (me) act = own || frLeft() != null ? '<span class="prl-act"></span>' : '';
@@ -1321,7 +1327,7 @@
       act = `<span class="prl-act"><button type="button" class="btn small${win > 0 ? '' : ' ghost'}" data-prp="ch" data-u="${esc(r.u)}" aria-label="${esc(`Challenge ${r.nm || 'this nation'}: a win ${win > 0 ? `gains ${win} Seals` : 'gains nothing'}, ${loss ? `a loss costs ${Math.abs(loss)}` : 'a loss costs nothing'}`)}"${out || PRP.busy ? ' disabled' : ''}>Challenge</button>
         <span class="prl-pay" aria-hidden="true"><span class="num${win > 0 ? ' up' : ''}">${signed(win)}</span> <span class="prl-or">or</span> <span class="num down">${signed(loss)}</span></span>${tag}${frBtn(r)}</span>`;
     }
-    return `<li class="prb-r prl-r${me ? ' me' : ''}${own && r.no && !me ? ' prl-off' : ''}"><span class="prb-n num">${r.p != null ? big(r.p) : '·'}</span><span class="prb-fl">${sideFlag({ u: r.u, fk: r.fk, nm: r.nm }) || '<span class="prp-fl0" aria-hidden="true"></span>'}</span>
+    return `<li class="prb-r prl-r${me ? ' me' : ''}${own && r.no && !me ? ' prl-off' : ''}"><span class="prb-n num">${r.p != null ? big(r.p) : '·'}</span>${aw ? awStrip(P, r.p, aw) : ''}<span class="prb-fl">${sideFlag({ u: r.u, fk: r.fk, nm: r.nm }) || '<span class="prp-fl0" aria-hidden="true"></span>'}</span>
       <span class="prb-who"><b data-no-tr="">${esc(r.nm || 'A nation')}</b>${marks(r)}${me ? ' <span class="prb-you">you</span>' : ''}<span class="prb-rg">${esc(regName(r.rg))}</span></span>
       ${groupBadge(P, +r.s || 0, true, '', rowK(r))}<span class="prb-s"><b class="num">${big(r.s)}</b> <span>Seals</span></span><span class="prb-wl num" title="Won–lost${+r.d ? '–drawn' : ''}">${wl(r)}</span>${act}</li>`;
   }
@@ -1345,9 +1351,35 @@
       setTimeout(() => { try { const el = document.querySelector('.prl-r.me'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (e) {} }, 30);
     }
     return intro + head + (own && !tickets ? `<p class="hint prl-out">You have no ranked matches left just now: challenge again from ${new Date(P.ppMoreAt(0, Date.now()).at).toISOString().slice(11, 16)} UTC.</p>` : '')
-      + (L.up ? more('up', 'Show the nations above') : '') + `<ol class="prb-rows prl-rows">${L.rows.map(r => ladRow(P, r, own, !tickets)).join('')}</ol>`
+      + (L.up ? more('up', 'Show the nations above') : '') + `<ol class="prb-rows prl-rows">${L.rows.map(r => ladRow(P, r, own, !tickets, bg === P.PP_TOP ? `When ${seasonName(+st.season || 0)} ends, ` : '')).join('')}</ol>`
       + (L.down ? more('down', 'Show more') : '') + (L.err ? `<p class="hint" role="alert">${esc(L.err)}</p>` : '');
   }
+  /* the awards of the Porphyry ladder (docs/par-pari.md › The Porphyry awards): tiny icons beside a place, with the words in
+     the game's hover box (data-tip; a tap or the keyboard's focus opens it too), and a line over the ladder that opens the
+     whole list, with where the nation stands for them now and the award it won last season */
+  const AW_IC = { pack: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 12h16v8H4zM3 8h18v4H3zM12 8v12"/><path d="M12 8C10.5 4 6 3.5 6 6s3 2 6 2Zm0 0c1.5-4 6-4.5 6-2s-3 2-6 2Z"/></svg>',
+    club: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 16 15.5 7.5c.6 3.6-1.4 6.3-5 6.7"/></svg>' };
+  const awIcon = k => AW_IC[k] ? `<span class="r-ic ppa-i-${k}" aria-hidden="true">${AW_IC[k]}</span>` : typeof G.resIco === 'function' ? G.resIco(k) : '';
+  function awStrip(P, p, when) {
+    const a = P.ppAward(p); if (!a) return '<span class="ppa-aw" aria-hidden="true"></span>';
+    const tip = esc(`${when}${ordinal(p)} place in Porphyry: ${awText(a)}.`);
+    return `<span class="ppa-aw" tabindex="0" role="img" aria-label="${tip}" data-tip="${tip}">${['goods', 'iron', 'timber', 'pack', 'club'].filter(k => a[k]).map(awIcon).join('')}</span>`;
+  }
+  const awText = a => [a.goods ? `${a.goods} goods` : '', `${a.iron} iron`, `${a.timber} timber`, a.club ? `${a.club} days of The Chancery Club` : '', a.pack ? 'a free pack from the Shop' : ''].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1');
+  function awardsHtml(P, st, own) {
+    const A = P.PP_AWARD, k = Math.max(0, +st.season || 0), all = Array.from({ length: A.TOP }, (_, i) => P.ppAward(i + 1)), five = A.GOODS.length;
+    const at = own && posOk() && Array.isArray(PRP.pos.gp) ? +PRP.pos.gp[0] || 0 : 0, mine = P.ppAward(at), was = (P.ppAwardsOf((st.me || {}).aw) || {})[k - 1];
+    const card = (a, i) => `<li class="ppa-c ppa-${i + 1}${at === i + 1 ? ' me' : ''}"><span class="ppa-p">${ordinal(i + 1)} place</span><b>${a.goods} goods</b><span>${a.iron} iron, ${a.timber} timber</span>${a.pack ? '<span class="ppa-x">A free pack from the Shop</span>' : a.club ? `<span class="ppa-x">${a.club} days of The Chancery Club</span>` : ''}</li>`;
+    const rest = all.slice(five).map(a => a.iron), words = rest.slice(0, -1).join(', ') + ' and ' + rest[rest.length - 1];
+    return `<details class="ppa"${PRP.awo ? ' open' : ''}><summary data-prp="awards"><b>The Porphyry awards</b> <span>for the first ten when ${esc(seasonName(k))} ends${+st.ends > 0 ? `, on ${esc(utcDay(+st.ends))}` : ''}</span></summary>
+      <p class="hint">Equal Seals share a place and its award. The season ends at 00:00 UTC.</p>
+      <ol class="ppa-g">${all.slice(0, five).map(card).join('')}</ol>
+      <p class="ppa-rest">${ordinal(five + 1)} to ${ordinal(A.TOP)} place: ${words} iron, and as much timber.</p>
+      ${at ? `<p class="ppa-you">${mine ? `You are ${ordinal(at)} now: that wins ${esc(awText(mine))}.` : `You are ${ordinal(at).replace(/^\d+/, big(at))} now: the first ten win.`}</p>` : ''}
+      ${was ? `<p class="ppa-rest">Your award for ${esc(seasonName(k - 1))}: ${ordinal(was)} place, ${esc(awText(P.ppAward(was)))}.</p>` : ''}</details>`;
+  }
+  /* a free pack won and not yet chosen: said on the page until it is */
+  const freePackHtml = () => typeof G.freePack === 'function' && G.freePack() ? `<div class="notice ppa-due" role="note"><p><b>Your award is waiting.</b> Your nation finished first on the Porphyry ladder: choose one pack from the Shop, free.</p><button type="button" class="btn small" data-act="ppa-shop">Choose my free pack</button></div>` : '';
   /* the challenge on its way: who, where on the ladder, and what a win and a loss would do */
   function chHtml(P, st) {
     const c = PRP.ch; if (!c) return '';
@@ -1413,7 +1445,7 @@
       panel = `<p class="hint">The ${P.PP.BOARD} nations with the most Seals in ${esc(seasonName(+st.season || 0))}, from every region.${d && d.t ? ` Counted ${esc(rel(+d.t))}.` : ''}</p>${boardRows(P, rows, { empty: 'Nobody has played this season yet.' })}`
         + (!inTop && posOk() && placeTxt(PRP.pos.wd, '') ? `<p class="prb-mine">You: <b>${esc(placeTxt(PRP.pos.wd, 'in the world'))}</b></p>` : '');
     } else if (v === 'group') {
-      panel = groupsRow + ladderHtml(P, st, bg, myG);
+      panel = groupsRow + (bg === P.PP_TOP ? awardsHtml(P, st, bg === myG) : '') + ladderHtml(P, st, bg, myG);
     } else if (v === 'region') {
       const d = bdGet('ppBoard/r-' + reg), rows = d === undefined ? undefined : d && d.k === st.season ? d.rows : [];
       panel = `<p class="hint">${esc(regName(reg))}’s best ${P.PP.BOARD_R} in ${esc(seasonName(+st.season || 0))}.</p>${boardRows(P, rows, { empty: `Nobody of ${esc(regName(reg))} has played this season yet.` })}`
@@ -1462,9 +1494,9 @@
       const k = Math.max(0, +st.season || 0), seasons = [];
       for (let kk = k - 1; kk >= Math.max(0, k - 6); kk--) seasons.push([kk, bdGet('ppHall/s' + kk)]);
       const cups = bdGet('ppHall/cups'), clist = cups && Array.isArray(cups.list) ? cups.list.slice(0, 8) : [];
-      const sec = ([kk, h]) => h === undefined ? '<p class="hint" role="status">Reading the Hall…</p>' : !h ? '' : `<section class="prb-hall"><h3>${esc(kk ? 'Season ' + roman(kk) : 'The preseason')}</h3>${boardRows(P, h.top || [], { rank: (r, i) => i === 0 ? ICON_CUP : i + 1 })}
+      const sec = ([kk, h]) => h === undefined ? '<p class="hint" role="status">Reading the Hall…</p>' : !h ? '' : `<section class="prb-hall"><h3>${esc(kk ? 'Season ' + roman(kk) : 'The preseason')}</h3>${boardRows(P, h.top || [], { rank: (r, i) => i === 0 ? ICON_CUP : i + 1, award: (h.top || []).some(r => r.aw) ? r => awStrip(P, r.aw, `${kk ? 'Season ' + roman(kk) : 'The preseason'}, `) : null })}
         ${h.rg && Object.keys(h.rg).length ? `<h4 class="lbl-h">Champions of each region</h4><ul class="prb-champs">${Object.entries(h.rg).sort((a, b) => regName(a[0]).localeCompare(regName(b[0]))).map(([rg, r]) => `<li${r.u === S.uid ? ' class="me"' : ''}><span>${esc(regName(rg))}</span> <b data-no-tr="">${esc(r.nm)}</b> <span class="num">${(+r.s || 0).toLocaleString('en-GB')}</span></li>`).join('')}</ul>` : ''}</section>`;
-      panel = (seasons.length ? seasons.map(sec).join('') : `<p class="hint">The Hall’s first names go in when the preseason ends, on ${esc(utcDay(P.PP.S1))} at 00:00 UTC: the ten nations with the most Seals, and the best of every region.</p>`)
+      panel = (seasons.length ? seasons.map(sec).join('') : `<p class="hint">The Hall’s first names go in when the preseason ends, on ${esc(utcDay(P.PP.S1))} at 00:00 UTC: the ten nations with the most Seals, and the best of every region. The ten best of Porphyry win its awards.</p>`)
         + (clist.length ? `<h3 class="lbl-h">Weekly Cup winners</h3><ul class="prb-champs">${clist.map(x => `<li${x.rg === reg ? ' class="me"' : ''}><span>Week of ${esc(utcDay(P.ppWeekStart(+x.w || 0)).replace(/^\w+ /, ''))}</span> <b>${esc(regName(x.rg))}</b> <span class="num">${+x.ww || 0} of ${+x.p || 0}</span></li>`).join('')}</ul>` : '');
     }
     return `<section class="prb-boards" aria-label="Boards"><div class="prp-st-head"><h2>Boards</h2><button type="button" class="btn ghost small" data-prp="boards">Back to Par Pari</button></div>
@@ -1573,7 +1605,7 @@
       : PRP.tu ? tuHtml(P, st)
       : awayHtml(P, st) + tuInvite(P, st) + playHtml(P, st);
     const side = PRP.match || PRP.studio || PRP.tu || PRP.boards || PRP.rec;
-    return head + seasonHtml(P, st) + mePanel(P, st) + msg + body + (side ? '' : far('road', roadHtml(P, st)) + far('crates', cratesHtml(P, st))) + listHtml(P, st) + howHtml(P);
+    return head + seasonHtml(P, st) + freePackHtml() + mePanel(P, st) + msg + body + (side ? '' : far('road', roadHtml(P, st)) + far('crates', cratesHtml(P, st))) + listHtml(P, st) + howHtml(P);
   }
 
   /* ── the Season I crates (docs/par-pari.md › The Season I crates): seven crates of Colosseum pieces, one for each group
@@ -1977,6 +2009,7 @@
   function on(e, el) {
     if (e.type !== 'click') return;
     const P = core(), k = el.dataset.prp;
+    if (k === 'awards') { if (e.preventDefault) e.preventDefault(); PRP.awo = !PRP.awo; render(); return; }
     if (k === 'how') { if (e.preventDefault) e.preventDefault(); PRP.how = !PRP.how; render(); return; }
     /* an achievement, or all of Par Pari's, in the achievements register */
     if (k === 'ach') { if (typeof G.achGo === 'function') G.achGo(el.dataset.id || ''); return; }

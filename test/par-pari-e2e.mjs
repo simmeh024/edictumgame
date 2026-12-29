@@ -7,11 +7,13 @@
 // the bell, the boards (today's theme, the themes) and the record page with its themes, the ladder opened at Aland's row
 // and a challenge of Bland from it, the day's revenge on Bland from the list, a friendly match against Bland from the
 // ladder and one asked for on Bland's nation page, and the Season I crates: ready
-// once reached, the Tessera and the Victor's opened and kept by the save. Par Pari's clock is moved by ppTest/clock
+// once reached, the Tessera and the Victor's opened and kept by the save, and the awards of the Porphyry ladder: the goods
+// added once, the panel, the free pack chosen in the Shop. Par Pari's clock is moved by ppTest/clock
 // (emulators only; functions/parpari.js, ppClockNow).
 //   npm run test:parpari-e2e        PP_SHOTS=<folder> keeps a picture of the themes, the hand and the match
 import { player, open, ready, ownSave, found, register, until, check, finish, text, nav, clearEmulators, sleep, setClaims, FS_HOST, PROJECT } from './lib.mjs';
 import { PP, PP_UNIT, ppCard, ppSeason, ppGroupSeals, PP_THEME, PP_MIDS, ppThemeCards, ppThemeCard, ppThemeIn } from '../functions/parpari-core.js';
+import { CATALOGUE } from '../functions/shop-core.js';
 import { inflateRawSync } from 'node:zlib';
 import { createRequire } from 'node:module';
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
@@ -504,6 +506,34 @@ await A.click('[data-prp="crate-studio"]');
 check('the Card Studio keeps the Colosseum for the Victor', await until(async () => !!(await A.$('.prp-opt[data-k="b"][data-v="arena"]')) && !(await A.$('.prp-opt.lock[data-k="b"][data-v="arena"]')), 10000));
 check('the save keeps the Victor’s crate too, its pieces and the first crate’s', await until(async () => { const n = await saved(uids[0]); return n.ppc === 65 && ['pn-colosseum', 't-victor', 't-spectator'].every(id => (n.cz?.u || []).includes(id)); }, 30000),
   JSON.stringify((({ ppc, cz }) => ({ ppc, u: (cz?.u || []).length }))(await saved(uids[0]))));
+/* the awards of the Porphyry ladder (docs/par-pari.md › The Porphyry awards): Aland stands on that ladder and has finished
+   first in the season before. The goods, iron and timber are added once, and the free pack is chosen in the Shop */
+await db.doc('authConfig/paddle').set({ env: 'fake', apiKey: 'pdl_sdbx_apikey_e2e', webhookSecret: 'pdl_ntfset_e2e', clientToken: 'test_e2e', prices: Object.fromEntries(Object.keys(CATALOGUE.products).map(p => [p, 'pri_' + p.padEnd(12, '0')])) });
+await db.doc('shopPrize/' + uids[0]).set({ pk: { ['pp-' + K]: { at: Date.now() } } }); await db.doc('shop/' + uids[0]).set({ pw: 1 }, { merge: true });
+const st0 = await A.evaluate(() => ({ ...G.S.nation.stock }));
+await db.doc('ppLadder/' + uids[0]).set({ s: 3400, g: 7, hi: 3400, w: 30, aw: { [K]: 1 } }, { merge: true });
+await fresh(A);
+check('first on the Porphyry ladder: 250 goods, 100 iron and 100 timber are added and saved', await until(async () => { const n = await saved(uids[0]); return (n.ppaw || []).join() === K + '/1' && n.stock.goods >= st0.goods + 250 && n.stock.iron >= st0.iron + 100 && n.stock.timber >= st0.timber + 100; }, 30000),
+  JSON.stringify([st0, await saved(uids[0]).then(n => [n.ppaw, n.stock])]));
+const stock1 = (await saved(uids[0])).stock.goods; await fresh(A); await sleep(1500);
+check('once only', (await A.evaluate(() => G.S.nation.stock.goods)) < stock1 + 200, String(stock1));
+check('the page says a free pack is waiting', await until(async () => /Your award is waiting/.test(await text(A, '.ppa-due')), 15000), await text(A, '.prp-me'));
+await A.click('[data-prp="ladder"]');
+check('beside Aland’s place: four tiny icons', await until(async () => (await A.$$('.prl-r.me .prb-n + .ppa-aw .r-ic svg')).length === 4, 15000), await text(A, '.prb-boards'));
+await A.hover('.prl-r.me .ppa-aw');
+check('and what they are, on hover', await until(async () => /1st place in Porphyry: 250 goods, 100 iron, 100 timber and a free pack from the Shop\./.test(await text(A, '#vtip')) && await A.$eval('#vtip', e => !e.hidden), 5000), await text(A, '#vtip'));
+if (process.env.PP_SHOTS) await A.screenshot({ path: `${process.env.PP_SHOTS}/porphyry-hover.png` });
+await A.click('.ppa summary');
+check('the line over the ladder opens every award, and what Aland’s place would win', await until(async () => (await A.$$('.ppa[open] .ppa-c')).length === 5 && /You are 1st now: that wins 250 goods, 100 iron, 100 timber and a free pack from the Shop/.test(await text(A, '.ppa-you')), 15000), await text(A, '.prb-boards'));
+await looks(A, 'porphyry-awards');
+await A.click('[data-prp="boards"]'); await A.click('.ppa-due [data-act="ppa-shop"]');
+check('in the Shop: the award over the packs, and Take it free on them', await until(async () => /Choose one pack, free/.test(await text(A, '.ppa-banner')) && !!(await A.$('.ppa-take[data-p="sagapack"]')) && !(await A.$('.ppa-take[data-p="founder"],.ppa-take[data-p="signpack"]')), 20000), await text(A, '.ppa-banner'));
+await looks(A, 'porphyry-shop');
+await A.click('.ppa-take[data-p="sagapack"]');
+await until(async () => !!(await A.$('#ppat-ok')), 5000); await looks(A, 'porphyry-choose'); await A.click('#ppat-ok');
+check('chosen: the pack is Aland’s for good, and there is no other to choose', await until(async () => /The Saga Pack is yours/.test(await text(A, '#ppat')), 20000) && await until(async () => { const s = (await db.doc('shop/' + uids[0]).get()).data(); return !!s.owns.sagapack && s.pw === undefined; }, 10000), await text(A, '#ppat'));
+await A.click('#ppat-no');
+check('the banner is gone', await until(async () => !(await A.$('.ppa-banner')) && !(await A.$('.ppa-take')), 10000));
 /* the staff portal's Par Pari page (docs/par-pari.md › Par Pari in the staff portal): an admin opens Numbers › Par Pari;
    the matches played so far are counted, today's among them */
 await setClaims(uids[0], { admin: true });

@@ -582,6 +582,22 @@ test('the Christmas present: any one-off pack on sale, free and for good; a late
   e = entitlement({ xgift: x, grants: { sagapack: at + H } }); assert.equal(e.owns.sagapack, at); assert.deepEqual(e.granted, {});
 });
 
+test('the prizes of Par Pari’s Porphyry ladder: a pack won, owned for good, and five days of the Club after what is running', () => {
+  const at = Date.UTC(2027, 1, 1), won = { sagapack: at };
+  let e = entitlement({ won });
+  assert.equal(e.owns.sagapack, at); assert.deepEqual(e.granted, {}, 'no gift of an admin'); for (const id of CATALOGUE.products.sagapack.grants) assert.ok(e.cosmetics.includes(id), id);
+  e = entitlement({ won, txs: [tx('txn_a', 'sagapack', { paid: at + H })] }); assert.equal(e.owns.sagapack, at); assert.deepEqual(e.refunds, [{ txn: 'txn_a', why: 'duplicate' }]);
+  e = entitlement({ won, txs: [tx('txn_b', 'sagapack', { paid: at - H })] }); assert.equal(e.owns.sagapack, at - H); assert.deepEqual(e.refunds, []);
+  for (const p of ['founder', 'giftvip', 'vip', 'toString', '']) assert.deepEqual(entitlement({ won: { [p]: at } }).owns, {}, p);
+  assert.deepEqual(entitlement({ won: { sagapack: 0 } }).owns, {});
+  /* won and given by an admin as well: counted once */
+  e = entitlement({ won, grants: { sagapack: at + H } }); assert.equal(e.owns.sagapack, at); assert.deepEqual(e.granted, {});
+  /* the five days */
+  const day = 24 * H; e = entitlement({ fivePrizes: [at], now: at });
+  assert.equal(e.vip.until, at + 5 * day); assert.deepEqual(e.cr, [], 'shown, not opened, in Par Pari');
+  e = entitlement({ fivePrizes: [at], weekPrizes: [at], now: at }); assert.equal(e.vip.until, at + 12 * day, 'one after the other');
+});
+
 test('the founders’ thank-you gift: one pack, free, owned while the Founder’s Package is; a later payment for it is refunded', () => {
   assert.deepEqual(FOUNDER_GIFT.packs, ['cbpack', 'sailpack', 'orpack']);
   assert.equal(FOUNDER_GIFT.until, Date.parse('2026-12-01T00:00:00Z'), 'November 2026 only');

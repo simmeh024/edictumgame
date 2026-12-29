@@ -25,7 +25,7 @@ LZ_API.parpari=()=>({S,PRP,REG,UI_D,lang:()=>uiLang(),esc,ordinal,regName,rel,fm
   nations:()=>allNations(),findNation:(...a)=>findNation(...a),obs:()=>!!OBS,
   flagOf:(f,nm)=>flagSVG(f,'Flag of '+nm),flagOfKey:(...a)=>prpFlagKey(...a),ppc:typeof ppcLend==='function'?ppcLend():null,rungs:typeof pruLend==='function'?pruLend():null,
   awayClear:()=>ppAwayClear(),myAlly:()=>prpMyAlly(),themes:tr=>pptSync(tr),npcFlag:id=>prpNpcFlag(id),prest:id=>prpPrest(id),
-  honours:h=>ppoSync(h),achs:()=>ppoRows(),achGo:id=>ppoGo(id),
+  awards:aw=>ppaHear(aw),freePack:()=>ppaOpen(),resIco:r=>resIco(r),honours:h=>ppoSync(h),achs:()=>ppoRows(),achGo:id=>ppoGo(id),
   packBacks:()=>pkBacks(),packWins:()=>pclWins(),club:()=>pclMod(),gold:k=>pclMark(k),winArt:pclWinArt,
   keep:(k,h)=>prpKeep(k,h)});
 /* The rank-up rewards and the crates are some 240 KB of drawings, five sixths of the page's markup, and seldom change, while
@@ -88,7 +88,7 @@ function ppAwayRead(now){
   S.db.doc('ppLadder/'+S.uid).get().then(s=>{
     const a=s&&s.exists?(s.data()||{}).ay:null,was=JSON.stringify(PP_AWAY.ay);
     PP_AWAY.ay=a&&typeof a==='object'&&Math.floor(+a.n||0)>0?{n:Math.floor(+a.n),w:Math.floor(+a.w||0),l:Math.floor(+a.l||0),d:Math.floor(+a.d||0),s:Math.round(+a.s||0),f:+a.f||0,t:+a.t||0}:null;
-    PP_AWAY.busy=false;
+    PP_AWAY.busy=false;if(s&&s.exists)ppaHear((s.data()||{}).aw);
     if(JSON.stringify(PP_AWAY.ay)!==was&&!PRP.tick)try{render();}catch(e){}
   },()=>{PP_AWAY.busy=false;});
 }
@@ -112,5 +112,6 @@ HELP_EXT.push({k:'parpari',t:'Par Pari',body:()=>`<p><b>Par Pari</b> (<i>par par
   <p>Pick the two cards you think your nation wins with and press Play. The server finds a nation of your own group, never one of your own alliance or one you met today. Its two cards are its defence hand, which plays for it while its player is away. The Lot draws one more card from the rest. Each card is a point for the better number; a level match goes to sudden death.</p>
   <p>A win earns Seals, more against a nation above you; a loss costs Seals. Everyone starts in Paper and climbs through Parchment, Vellum, Bronze, Marble, Lapis and Gold to Porphyry, three divisions to each group but the last. You can play 25 ranked matches a day (UTC), and 25 more come at 12:00 UTC. Every ranked result is shown in the Par Pari chat.</p>
   <p>Once a day you may take <b>revenge</b> on a nation that beat you in the last seven days, even one you met today. A <b>friendly match</b> moves no Seals and is open to every nation, your allies too: press Friendly on a ladder, or Par Pari friendly on a nation’s page.</p>
-  <p>The week turns on Monday at 00:00 UTC. Par Pari plays a preseason until Season I starts on Thursday 28 January 2027; from then on a season lasts a month, and each one starts every nation again in Paper, Parchment or Vellum by the group it ended the last one in.</p>`});
+  <p>The week turns on Monday at 00:00 UTC. Par Pari plays a preseason until Season I starts on Thursday 28 January 2027; from then on a season lasts a month, and each one starts every nation again in Paper, Parchment or Vellum by the group it ended the last one in.</p>
+  <p>When a season ends, the preseason too, the ten best nations of <b>Porphyry</b> win awards. First: 250 goods and a free pack from the Shop. Second: 100 goods and 5 days of The Chancery Club. Third, fourth and fifth: 50, 25 and 10 goods. All ten get iron and timber as well: 100 of each for the first, and 10 less for every place after it.</p>`});
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.parpari=()=>({PRP,PP_AWAY,ppAwayText,mods:()=>({core:lzMod('ppcore'),ui:lzMod('parpari')})});}catch(e){}

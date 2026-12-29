@@ -1178,6 +1178,42 @@ test('the Christmas present: one pack on sale for every nation, a guest with an 
   } finally { await config(); }
 });
 
+/* ── a free pack won ── */
+test('a free pack won on Par Pari’s Porphyry ladder: one pack on sale, chosen once and whenever the winner likes, a guest’s with an address', async () => {
+  const { grantPrizePack, grantPrizeDays } = await import('../functions/shop.js'), wait = () => new Promise(x => setTimeout(x, 2100));
+  const r = await player(), g = await player(false), at = PP.S1 + DAY;
+  await config({ skew: at - Date.now() });
+  try {
+    await rejects(call(r, { step: 'prize', p: 'sagapack' }), 'prize_none');
+    assert.equal((await grantPrizePack(r.uid, 'pp-0', at)).fresh, true); assert.equal((await grantPrizePack(r.uid, 'pp-0', at + 5)).fresh, false, 'given once');
+    assert.equal((await shop(r.uid)).pw, 1);
+    for (const p of ['founder', 'signpack', 'vip', 'giftvip', 'bfpack', 'winterpack', 'gold-bars', '', undefined]) await assert.rejects(call(r, { step: 'prize', p }), e => e.status === 'INVALID_ARGUMENT', String(p));
+    const n = P.calls.length; await wait();
+    assert.deepEqual(await call(r, { step: 'prize', p: 'sagapack' }), { ok: true, p: 'sagapack' });
+    let s = await shop(r.uid);
+    assert.ok(s.owns.sagapack); assert.equal(s.pw, undefined); assert.equal(s.ag, undefined, 'not called a gift from the Edictum team');
+    assert.deepEqual((await finery(r.uid)).c.sort(), [...CATALOGUE.products.sagapack.grants].sort());
+    await wait(); assert.deepEqual(await call(r, { step: 'prize', p: 'sagapack' }), { ok: true, p: 'sagapack' }, 'a lost answer can be asked again');
+    await wait(); await rejects(call(r, { step: 'prize', p: 'retropack' }), 'prize_none');
+    await rejects(call(r, { step: 'checkout', product: 'sagapack' }), 'owned');
+    /* first again the next season: another pack, not the one it owns */
+    await grantPrizePack(r.uid, 'pp-1', at + 30 * DAY); assert.equal((await shop(r.uid)).pw, 1);
+    await wait(); await call(r, { step: 'prize', p: 'retropack' });
+    s = await shop(r.uid); assert.ok(s.owns.sagapack && s.owns.retropack); assert.equal(s.pw, undefined);
+    const pk = (await db.doc('shopPrize/' + r.uid).get()).get('pk'); assert.equal(pk['pp-0'].p, 'sagapack'); assert.equal(pk['pp-0'].at, at); assert.equal(pk['pp-1'].p, 'retropack');
+    /* a guest gives an address */
+    await grantPrizePack(g.uid, 'pp-0', at);
+    await rejects(call(g, { step: 'prize', p: 'medpack' }), 'email_required');
+    await call(g, { step: 'prize', p: 'medpack', email: 'guest@example.test' });
+    assert.ok((await shop(g.uid)).owns.medpack); assert.equal((await db.doc('shopMail/' + g.uid).get()).get('e'), 'guest@example.test');
+    assert.equal(P.calls.length, n, 'Paddle has no part in it');
+    /* the second place's five days */
+    const c = await player(); await grantPrizeDays(c.uid, 'pp-0', at, 5);
+    s = await shop(c.uid); assert.equal(s.vip.until, at + 5 * DAY); assert.deepEqual(s.cr, [], 'the Club’s rewards in Par Pari stay closed');
+    await assert.rejects(grantPrizeDays(c.uid, 'pp-0', at, 6));
+  } finally { await config(); }
+});
+
 test('the Club’s rewards in Par Pari: joining opens every rank reached this season and none of a season before; the free days none; a refund and leaving take nothing back', async () => {
   const at = PP.S1 + 5 * DAY;
   await config({ skew: at - Date.now() });
