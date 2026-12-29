@@ -78,7 +78,8 @@ function lnuGeo(T,i,v,L,n){
   const near=C=>cities.find(ct=>hexDist(ct.c,C.c)<=lndReachOf(n)&&!(ct.t<C.t))||null;
   const cols=v.cols.map(K=>{
     if(K.joined)return {...K,how:'land',city:K.city||near(K.col)};
-    if(K.lost)return K;
+    /* its land joined to another colony's (K.into) that is the homeland's now: no colony pays for its troops any more */
+    if(K.lost)return K.into&&hp.has(lp(K))?{...K,paid:false,home:true}:K;
     const p0=lp(K),inH=p0!==undefined?hp.has(p0):[...pats(K)].some(p=>hp.has(p));
     if(!inH)return K;
     for(const c of K.cells)if(byCell.get(c)===K.k)byCell.delete(c);
