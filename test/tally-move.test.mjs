@@ -18,7 +18,7 @@ function fn(name) {
 function tally() {
   const ctx = vm.createContext({ TALLY_MAX: 500, TALLY_TARGET_KINDS: new Set(), ISSUE_BY_ID: {}, SITES: {}, BUILDINGS: { university: {}, library: { w: 1 } },
     milesReached: () => [], MILESTONES: [], STAT_KEYS: ['econ'], fmtPopShort: String, myId: () => 'me', gamesResults: () => null, medalsIn: () => ({ list: [] }), edStart: () => 0 });
-  vm.runInContext(fn('tallyScan') + '\nthis.scan=tallyScan;', ctx);
+  vm.runInContext(fn('tallyNews') + '\n' + fn('tallyScan') + '\nthis.scan=tallyScan;', ctx);
   return ctx;
 }
 const H = 3600e3;

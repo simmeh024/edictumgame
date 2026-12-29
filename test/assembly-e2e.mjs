@@ -273,6 +273,14 @@ check('a treaty in force shows the other side’s seal', await until(() => sealA
 await shot(A, 'treaty-seal');
 await nav(A, 'assembly'); await A.waitForSelector('#asmx');
 
+/* ── 8c. the commendation of section 6b in Aldmere's own record, once it is old enough to have been there when that count
+   closed (its game founded it a moment ago): counted at that save and not again at the next, also in the civic honours
+   (VIT-E37OH) ── */
+const laud = () => A.evaluate(() => ({ h: (G.S.nation.asm?.h || []).filter(h => h.k === 'test~laurel').length, t: G.S.nation.tly?.['asm:lau'] || 0, pts: window.EDICTUM_PROBE.NB().chParts(G.S.nation).find(q => q.k === 'lau').pts }));
+await A.evaluate(d => { const n = G.clone(G.S.nation); n.founded -= d; n.asm = { ...n.asm, st: n.founded }; G.commit(n); }, 8 * DAY);
+const l1 = await laud(); await A.evaluate(() => G.commit(G.clone(G.S.nation))); const l2 = await laud();
+check('a commendation counts once in its nation’s tally and civic honours', l1.h === 1 && l1.t === 1 && l1.pts === 10 && l2.t === 1, JSON.stringify([l1, l2]));
+
 /* ── 9. at phone width ── */
 await A.setViewportSize({ width: 390, height: 844 });
 for (const t of ['vote', 'prop', 'book', 'rec']) { await A.click('#asmx-tab-' + t); await shot(A, 'phone-' + t); }

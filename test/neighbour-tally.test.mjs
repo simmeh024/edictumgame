@@ -25,7 +25,7 @@ const ISSUES = {
 function tally() {
   const ctx = vm.createContext({ TALLY_MAX: 500, TALLY_TARGET_KINDS: new Set(), ISSUE_BY_ID: ISSUES, SITES: {}, BUILDINGS: {}, crsTally: () => {},
     milesReached: () => [], MILESTONES: [], STAT_KEYS: ['econ'], fmtPopShort: String, myId: () => 'me', gamesResults: () => null, medalsIn: () => ({ list: [] }), edStart: () => 0 });
-  vm.runInContext(fn('nbIssue') + '\n' + fn('tallyScan') + '\nthis.scan=tallyScan;this.nbIssue=nbIssue;', ctx);
+  vm.runInContext(fn('nbIssue') + '\n' + fn('tallyNews') + '\n' + fn('tallyScan') + '\nthis.scan=tallyScan;this.nbIssue=nbIssue;', ctx);
   return ctx;
 }
 const H = 3600e3, now = Date.now();

@@ -334,12 +334,8 @@ function tallyOf(n,k){return (n&&n.tly&&n.tly[k])||0;}
 function nbIssue(is){return !!is&&(!!is.nbx||!!is.mx);}
 function tallyFirst(n,k){return (n&&n.tlf&&n.tlf[k])||0;}
 function tallyRange(n,k){const r=n&&n.tlx&&n.tlx[k];return r?{min:r[0],max:r[1]}:{min:n&&n.s?n.s[k]:0,max:n&&n.s?n.s[k]:0};}
-function tallyScan(n,old,now){
-  if(!n||n.npc||!n.name)return;
-  const fresh=!n.tly||typeof n.tly!=='object';
-  if(fresh){n.tly={};n.tlf={};n.tlx={};old=null;}
-  const T=n.tly,F=n.tlf,bump=(k,t,by)=>{if(Object.keys(T).length>=TALLY_MAX&&!(k in T))return;T[k]=(T[k]||0)+(by||1);if(!F[k])F[k]=t||now;};
-  const put=(k,v)=>{if(Object.keys(T).length>=TALLY_MAX&&!(k in T))return;T[k]=v;};   /* a running count (a streak), set rather than added to */
+/* the entries of the event log and the Regional Assembly's outcomes that n has and old has not */
+function tallyNews(n,old,bump){
   const sigs=(arr,f)=>new Set((arr||[]).map(f));
   /* the event log */
   const lsig=l=>l.t+'|'+l.k+'|'+(l.a||'')+'|'+(l.b||'')+'|'+(l.fx||''),oldL=sigs(old&&old.log,lsig);
@@ -350,6 +346,32 @@ function tallyScan(n,old,now){
      if(h.mv!==undefined&&!h.mb){bump('asm:vote',h.f);if(h.mx)bump('asm:why',h.f);if(h.ok&&h.mv===-1)bump('asm:opp',h.f);}if(h.ok&&h.rp&&h.by===me)bump('asm:rep',h.f);
      if(h.ok&&h.tg&&asmTg(h.cat)){const c=asmTg(h.cat)==='c';if(h.tg===me)bump(c?'asm:lau':'asm:cen',h.f);if(h.by===me)bump(c?'asm:prs':'asm:reb',h.f);}}
    const ds=d=>d.t+'|'+d.r,od=sigs(old&&old.asm&&old.asm.d,ds);for(const d of (n.asm&&n.asm.d)||[])if(d.on&&!od.has(ds(d)))bump('asm:del',d.t);}
+}
+/* What the save hooks (COMMIT_HOOKS) write comes after tallyScan: the Assembly's outcomes, a phase of a wonder, sanctions
+   lifted by a peace. At the next save it was already in the record before it, so none of it ever counted: until 29 Dec 2026
+   every asm: count stayed at 0 (VIT-E37OH). commit() therefore notes what is there before the hooks run (tallyMark) and
+   counts what they added (tallyLate). */
+function tallyMark(n,now){
+  tallyCaught(n,now);const a=n.asm||{};
+  return {log:(n.log||[]).slice(),asm:{h:(a.h||[]).slice(),d:(a.d||[]).slice()}};
+}
+function tallyLate(n,was,now){tallyNews(n,was,(k,t)=>gbBump(n,k,1,t||now));}
+/* once: what the record still shows of what went uncounted (its last 60 entries, its last ten sessions). A count is
+   raised to that, never added to, so nothing is counted twice */
+function tallyCaught(n,now){
+  if(n.tly['fix:hk'])return;
+  const C={},F={};tallyNews(n,null,(k,t)=>{C[k]=(C[k]||0)+1;F[k]=Math.min(F[k]||Infinity,t||now);});
+  for(const k of Object.keys(C)){const d=C[k]-tallyOf(n,k);if(d>0)gbBump(n,k,d,F[k]);}
+  gbBump(n,'fix:hk',1,now);
+}
+function tallyScan(n,old,now){
+  if(!n||n.npc||!n.name)return;
+  const fresh=!n.tly||typeof n.tly!=='object';
+  if(fresh){n.tly={};n.tlf={};n.tlx={};old=null;}
+  const T=n.tly,F=n.tlf,bump=(k,t,by)=>{if(Object.keys(T).length>=TALLY_MAX&&!(k in T))return;T[k]=(T[k]||0)+(by||1);if(!F[k])F[k]=t||now;};
+  const put=(k,v)=>{if(Object.keys(T).length>=TALLY_MAX&&!(k in T))return;T[k]=v;};   /* a running count (a streak), set rather than added to */
+  const sigs=(arr,f)=>new Set((arr||[]).map(f));
+  tallyNews(n,old,bump);
   /* decisions, by topic */
   const asig=a=>a.t+'|'+a.id,oldA=sigs(old&&old.answered,asig);
   for(const a of n.answered||[]){if(oldA.has(asig(a)))continue;const is=ISSUE_BY_ID[a.id];const isp=/^(pgt|fwk|scd)-/.test(a.id)?a.id.slice(0,3):'';if(a.o<0){bump('dismiss',a.t);if(isp==='scd')bump('dismiss:scd',a.t);continue;}bump('iss',a.t);if(isp)bump('isp:'+isp,a.t);{const d=new Date(a.t);if(d.getMonth()===0&&d.getDate()===1)bump('iss:ny',a.t);}if(is){bump('iss:'+is.c,a.t);if(is.fo)bump('iss:chain',a.t);if(nbIssue(is))bump('iss:nb',a.t);crsTally(a,is,old,T,bump,put);}}

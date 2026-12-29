@@ -38,6 +38,9 @@ const rA = await until(async () => { const r = await reward(A); return r.keep &&
 check('each nation that gave to the finished phase gets 2 land credits', rA.land === 2 && rB.land === 2);
 check('and the phase’s keepsake, with a notice in its log', rA.keep && rB.keep && rA.log && rB.log);
 check('the next phase’s keepsake waits for that phase', !rA.next && !rB.next);
+/* the civic honours count it for both, not only for the nation whose gift finished the phase (VIT-E37OH) */
+const civ = (p, k) => p.evaluate(k => window.EDICTUM_PROBE.NB().chParts(G.S.nation).find(q => q.k === k).c, k), civs = [await civ(A, 'wndr'), await civ(B, 'wndr')];
+check('and the civic honours count the phase for both', civs.join() === '1,1', civs.join());
 await until(() => C.evaluate(() => G.allNations().filter(x => x.n && x.n.wnd).length >= 2), 20000);
 const rC = await reward(C);
 check('a nation that gave nothing gets neither', rC.land === 0 && !rC.keep && !rC.log);
