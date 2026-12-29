@@ -13,6 +13,7 @@ const older = source.replace(SEC, '');
 const STATS = JSON.parse(source.match(/const STAT_KEYS = (\[[^\]]+\])/)[1].replace(/'/g, '"'));
 const BUDGET = [...source.slice(source.indexOf('const BUDGET = ['), source.indexOf('];', source.indexOf('const BUDGET = ['))).matchAll(/\['([a-z]+)','/g)].map(m => m[1]);
 const KINDS = [...source.match(/const EDW_KINDS=\{[\s\S]*?\n\};/)[0].matchAll(/^\s*([a-z]+):\{/gm)].map(m => m[1]);
+const TOPICS = [...source.match(/const ISSUE_TOPICS = \[\[.*\]\];/)[0].matchAll(/\['([a-z]+)','/g)].map(m => m[1]);
 const RES = ['food', 'timber', 'iron', 'oil', 'goods'], OLDER = 3000;
 const G = (() => { const ctx = vm.createContext({});
   vm.runInContext(`const ISSUES=new Array(${OLDER}).fill(null).map((x,i)=>({id:'old'+i})),ISSUE_BY_ID={},ISSUES_RANDOM=[],EDW_OPTS={},EDW_JOBS={};
@@ -23,12 +24,13 @@ const ALL = [...G.ALN_ISSUES], answers = ALL.flatMap(is => is.o.map((o, i) => ({
 const texts = is => [is.t, is.q, ...is.o.flatMap(o => [o.t, o.fx])], count = (s, re) => (s.match(re) || []).length;
 
 test('fifty edicts, numbered after every older one, drawn at random for a nation with an Airport', () => {
-  assert.equal(ALL.length, 50); assert.equal(G.ISSUES_RANDOM.length, 50);
+  assert.equal(ALL.length, 50); assert.equal(G.ISSUES_RANDOM.length, 50); assert.equal(TOPICS.length, 10);
   const has = { cities: [{ b: [{ k: 'airport' }] }] }, not = { cities: [{ b: [{ k: 'rail' }] }] };
   for (const [i, is] of ALL.entries()) {
     assert.equal(is.no, OLDER + 1 + i, is.id); assert.equal(G.ISSUE_BY_ID[is.id], is); assert.equal(is.nr, true, is.id + ' is not replayed by the computer nations'); assert.equal(is.nbx, false); assert.equal(is.w, 2);
     assert.equal(is.req(has), true, is.id); assert.equal(is.req(not), false, is.id + ' needs an Airport');
     assert.match(is.id, /^aln-[a-z0-9-]{2,36}$/); assert.equal(is.o.length, 3, is.id + ' has three answers');
+    assert.ok(TOPICS.includes(is.c), `${is.id} stands under a topic there is, not ${is.c}`);
   }
   const at = source.indexOf('for(const is of ALN_ISSUES){'); assert.ok(at > source.indexOf('for(const is of XD_ISSUES){'), 'after the Christmas parcel');
   assert.equal(source.indexOf('ISSUES.push(', source.indexOf('ISSUES.push(', at) + 5), -1, 'and none after them, so no edict’s number moves');
