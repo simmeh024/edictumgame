@@ -220,7 +220,7 @@ function tick(){
      minute, not on every tick: a map whose last full picture (cv._min) is from an earlier minute is drawn again. A
      full picture costs a phone about a fifth of a second, and a drag started meanwhile stuttered. Whatever a player
      or a save changes draws the maps at once, as before */
-  const mk=Math.floor(now/60000);document.querySelectorAll('canvas.map-cv').forEach(cv=>{if(cv._min!==mk)schedule(cv);});
+  const mk=Math.floor(now/60000);document.querySelectorAll('canvas.map-cv').forEach(cv=>{if(cv._min!==mk){cv._clk=1;schedule(cv);}});
 }
 
 /* ───────── the admin portal ─────────

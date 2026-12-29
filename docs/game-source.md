@@ -91,8 +91,8 @@ keeps the Diplomatic relations state and menu count, and the Doing column's repo
 `game/lazy/citynames.js` (19 December 2026) holds the city name lists, in the flavour of each region and type of state:
 the game fetches it the first time a player is offered a name for a new city, and the old roots and endings stand in
 until it has arrived (`game/parts/js/2026-12-19-city-names.js`).
-`game/lazy/mapgl.js` (28 December 2026) draws the World map's land, rivers and hex signs by WebGL, for whoever has the trial's switch on
-(docs/map-webgl.md).
+`game/lazy/mapgl.js` (28 December 2026) draws the World map's land, rivers and hex signs by WebGL, and `game/lazy/mapnames.js`
+(29 December) keeps its names and cities ready for the next picture and for a swipe, for whoever has the trial's switch on (docs/map-webgl.md).
 `game/lazy/cabattle.js` is the battle formula (#788),
 written from the referee's own `functions/ca-battle.js` by `node tools/ca-battle-lazy.mjs`: never edit it by hand
 (docs/ca-battle.md). `game/lazy/cabldcore.js` is the base buildings' rules (#799), written the same way from

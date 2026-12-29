@@ -109,7 +109,7 @@ test('the land comes ready drawn zoomed out on the World map, at the hex-by-hex 
 test('a drag moves the plate under the canvas instead of copying it onto the canvas in every frame',()=>{
   assert.match(game,/\.map-wrap\{isolation:isolate\}\.map-pl\{position:absolute;left:0;top:0;z-index:-1;pointer-events:none;transform-origin:0 0;will-change:transform\}/,'under the canvas, above the wrap’s sea, a layer of its own (without will-change it is painted again in every frame)');
   const mc=cut('function mapCompose(','function mapPrewarm(');
-  assert.match(mc,/if\(mapPlateShow\(cv,P,px,py,k\)\)\{\n {4}\/\*[^\n]*\*\/\n {4}if\(cv\._pl!==P\)\{g\.setTransform\(1,0,0,1,0,0\);g\.clearRect\(0,0,PW,PH\);fixedOn\(\);cv\._pl=P;\}/,'the canvas cleared once a plate, to the badge that holds still');
+  assert.match(mc,/if\(mapPlateShow\(cv,P,px,py,k\)\)\{\n {4}\/\*[^*]*\*\/\n {4}if\(P\.nm\|\|cv\._pl!==P\)\{g\.setTransform\(1,0,0,1,0,0\);g\.clearRect\(0,0,PW,PH\);if\(P\.nm&&!mglNmMove\(cv,g,v,s\)\)return false;fixedOn\(\);cv\._pl=P;\}/,'the canvas cleared once a plate, to the badge that holds still (each frame for a plate without names, docs/map-webgl.md)');
   assert.match(mc,/\}else\{\n {4}const d=P\.dpr[^\n]*\n {4}g\.drawImage\(P\.c,/,'tilted maps and other containers still copy it');
   assert.match(mc,/function mapPlateOk\(cv\)\{\n {2}const wrap=cv\.parentElement;if\(!wrap\|\|!wrap\.classList\.contains\('map-wrap'\)\|\|mfxTilted\(cv\)\|\|cv\.dataset\.map==='mini'\)return false;/);
   assert.ok(game.includes("  if(P){P.v={s,ox:OX,oy,w,h};return;}\n  mapPlateHide(cv);\n"),'a picture drawn on the canvas hides the plate');
