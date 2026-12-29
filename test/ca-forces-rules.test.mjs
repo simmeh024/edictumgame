@@ -71,6 +71,9 @@ test('a warning of an attack: read by the nation warned alone, and written by th
   for (const db of [as('them'), as('mod', { mod: true }), anon()]) for (const q of [db.doc('caForces/me/wrn/m1'), db.collection('caForces/me/wrn'), db.collectionGroup('wrn')]) await assertFails(q.get());
   const me = as('me'); await assertSucceeds(me.collection('caForces/me/wrn').get()); await assertFails(me.collectionGroup('wrn').get());
   await assertFails(me.doc('caForces/me/wrn/m1').set({ c: 1 })); await assertFails(me.doc('caForces/me/wrn/m1').delete());
+  /* how they reach the player (#859): their choices go through the server */
+  for (const db of [as('them'), as('mod', { mod: true }), anon()]) await assertFails(db.doc('caForces/me/tel/me').get());
+  await assertSucceeds(me.doc('caForces/me/tel/me').get()); await assertFails(me.doc('caForces/me/tel/me').set({ q: 0 }));
 });
 
 /* the war channel (#847; docs/ca-channel.md): each nation its own copy, and nobody writes in it, the nation itself included */
