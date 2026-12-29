@@ -17,7 +17,7 @@
    Dark: only where Citadel Ares 1 is on (caHere('ca1')): the Forbidden Reach while the switch is off. */
 const CWN={all:new Map(),off:null,key:'',err:'',reads:0,asked:0,t:0,me:null,say:'',busy:false,zs:''};
 LZ_API.cawarn=()=>({CWN,CDV,CMR,CAB,MAP,HEX_W,HEX_R,hexPath,hexFill,edgeList,esc,lzMod,caCfg,fmtDur,peaceWhen,placePhrase,nameOf,warWith,territory,myId,guard:()=>cwnGuard(),MAP_FONT,mapTW,clamp,bold:()=>typeof axMapB==='function'?axMapB():1,big:()=>typeof axMapL==='function'?axMapL():1,
-  PUSH,pushLook:()=>{if(!PUSH.st){PUSH.st='…';pushCheck();}},reach:()=>REG.id==='forbidden',zone:cwnZone,ask:cwnAsk});
+  PUSH,pushLook:()=>cwnPush(),reach:()=>REG.id==='forbidden',zone:cwnZone,ask:cwnAsk});
 const cwnHere=()=>caHere('ca1')&&!OBS&&!PV&&!!S.nation;
 const cwnGuard=()=>cwnHere()&&cellOf(S.nation.loc)>=0&&mapOpt('mp-guard',false);
 /* the page once it is here; the layer waits for the march and division rules, and for the nation's army, bases and marches */
@@ -44,6 +44,8 @@ notifItems=(f=>function(now){const r=f.apply(this,arguments);try{const m=CWN.all
 NVX_PIN.cwn=x=>x.cn?[x.cn,x.cn===1?'an attack on its way to your land':x.cn+' attacks on their way to your land']:null;
 
 /* ── how word is sent (Settings › Notifications) ── */
+/* whether this device shows notifications, looked up once (0810-settings-tabs.js) */
+const cwnPush=()=>{if(!PUSH.st){PUSH.st='…';pushCheck();}};
 const cwnZone=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch(e){return '';}};
 /* the choices, asked for or changed: d what is to change, {} to read them */
 async function cwnAsk(d){
