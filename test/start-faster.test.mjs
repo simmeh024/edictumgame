@@ -19,10 +19,10 @@ function clock() {
 const flush = async () => { for (let i = 0; i < 12; i++) await null; };
 
 /* ── 1. the base map ── */
-function mapPage({ sea = null, path2d = true } = {}) {
-  const c = clock(), drawn = [], st = { sea, asked: 0 };
+function mapPage({ sea = null, path2d = true, gl = null } = {}) {
+  const c = clock(), drawn = [], st = { sea, asked: 0, gl };
   const ctx = vm.createContext({ performance: { now: c.now }, setTimeout: c.set, scrollQuiet: f => f(), RECL: { sig: 'land' }, tbmp: null, IntersectionObserver: class { observe() {} unobserve() {} },
-    sfField: () => { st.asked++; return st.sea; }, schedule() {}, mapNow: cv => { drawn.push(c.now()); ctx.tbmp = {}; } });
+    sfField: () => { st.asked++; return st.sea; }, schedule() {}, mglSoon: () => st.gl === 'soon', mapNow: () => { drawn.push(c.now()); if (!st.gl) ctx.tbmp = {}; } });
   ctx.window = ctx; if (path2d) ctx.Path2D = class {};
   vm.runInContext('let mapIO=null;const MAP_WARM={on:false};\n' + cut(game, 'function mapNear(cv){', '\n}\n') + cut(game, 'const MAP_WARM_SEA=', '\n') + cut(game, 'function mapSeaIn(){', '\n'), ctx);
   return { c, st, drawn, near: cv => vm.runInContext('mapNear', ctx)(cv) };
@@ -36,6 +36,12 @@ test('a far map asks for the sea at once and is drawn once it is in, not before'
 });
 test('with the sea in, or none to be had, the map is drawn after the usual moment', () => {
   for (const o of [{ sea: { sig: 'land' } }, { path2d: false }]) { const m = mapPage(o); m.near({ isConnected: true }); m.c.go(1300); assert.equal(m.drawn.length, 1, JSON.stringify(o)); }
+});
+test('it waits for the WebGL drawing too, eight seconds at most, and is then drawn once: that one leaves no base map behind', () => {
+  const sea = { sig: 'land' }, m = mapPage({ sea, gl: 'soon' }), cv = { isConnected: true };
+  m.near(cv); m.c.go(3000); assert.deepEqual(m.drawn, [], 'not while its file or program is still to come');
+  m.st.gl = 'on'; m.c.go(300); assert.equal(m.drawn.length, 1); m.near({ isConnected: true }); m.c.go(20000); assert.equal(m.drawn.length, 1, 'no second time for another map');
+  const n = mapPage({ sea, gl: 'soon' }); n.near(cv); n.c.go(7900); assert.equal(n.drawn.length, 0); n.c.go(700); assert.equal(n.drawn.length, 1);
 });
 test('a sea that never comes, or is of older land, holds the map back eight seconds at most', () => {
   for (const sea of [null, { sig: 'older' }]) { const m = mapPage({ sea }); m.near({ isConnected: true }); m.c.go(7900); assert.equal(m.drawn.length, 0); m.c.go(700); assert.equal(m.drawn.length, 1); }

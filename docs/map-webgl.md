@@ -1,25 +1,46 @@
-# The World map by WebGL (a trial)
+# The maps by WebGL
 
-Since 28 December 2026 the land of the World map can be drawn by the graphics chip instead of the 2D canvas, since
-29 December with its rivers and the small signs on the hexes; and while the map moves, the names, cities and sites
-over it are painted from ready pictures. It is **off for everyone**, behind a switch only an admin sees: World map › Map layers › **Faster map (trial)**. The switch is kept
-on the device, so it is set once on each phone or computer. Whoever has it on can always put it off, admin or not.
+The land of every map is drawn by the device's graphics chip: the World map (flat or tilted), a visit, the founding map,
+the provinces, the atlas and the small map; and the ground of the Moon and Mars. The 2D canvas is the fallback.
+
+**On for everyone since 30 December 2026** (the World map's land and rivers were an admin's trial from 28 December, its names
+from the 29th). Any player can put it off on their own device: World map › Map layers › **Faster map**. It is one switch for all
+maps (`mapOpt('gl')`: 1 on, 0 off, 2 for the tests: also without a graphics chip).
+
+## When the canvas draws instead
+
+A map never waits. The canvas draws it, as it did before, in these cases, and what the switch says beside it tells which:
+
+| Case | Beside the switch |
+|:--|:--|
+| the file or its program is not in yet: it is asked for 1.5 seconds after the start, in an idle moment, or when a map is opened | getting ready |
+| the browser has no WebGL2, or no graphics chip behind it (`mglSoft` knows the renderers that work it out on the processor) | not possible in this browser |
+| the chip is too slow: over `MGL_SLOW` (40 ms) for a frame, the best of three. Timed once in an idle moment after the first picture, and again on a map half as large again (`mglTime`, `spGlTime`) | off: this device is quicker without it |
+| three errors, or the drawing's context taken away more than three times; until the page is loaded again | stopped: the maps are drawn without it |
+| the browser takes the context away (phones do, in the background): until it gives it back | |
+| a poster or a saved picture (`drawMap` with a `P` of its own) | |
+
+To put it off for everyone, make the default in `mglPick` 0 and deploy.
 
 ## What is drawn where
 
 | Canvas in `.map-wrap` | What it holds |
 |:--|:--|
-| `.map-gl` (z -2) | the land, by WebGL: the sea with its depths, water lines and shadow, terrain and peaks, the season, a map lens, the nations' colours, the relief, the hex signs, the coast, the rivers and lakes with their ice, and the national borders |
+| `.map-gl` (z -2) | the land, by WebGL (on a tilted map it is tilted with the others): the sea with its depths, water lines and shadow, terrain and peaks, the season, a map lens, the nations' colours, the relief, the hex signs, the coast, the rivers and lakes with their ice, and the national borders |
 | `.map-pl` (z -1) | the plate: the picture moved about during a drag. With WebGL on: only what lies over the land, on nothing |
 | `.map-cv` | the map's own canvas. With WebGL on: bridges, the cracks in the sea ice, outlines, names, cities and marks, on nothing; while the map moves only the names, cities and sites |
 | `.map-fx` | what moves: glints, surf, weather, the night (as before) |
 
-- The drawing is `game/lazy/mapgl.js`, and `game/lazy/mapnames.js` for the names, fetched only where the switch is on. The switch and the questions `drawMap`,
-  `mapPlate` and `mapCompose` (part 0400) ask are in `game/parts/js/2026-12-28-map-webgl.js`.
-- **The 2D drawing stays**, for every other map (small, founding, visit, provinces, atlas), a tilted map, the poster and
-  saved pictures. The World map uses it too until the file and its program are in, in a browser without WebGL2 or
-  without a graphics chip, when the browser takes the drawing's context away (phones do, in the background), and after
-  three errors. The map then draws itself again the old way; nothing is to be done.
+- The drawing is `game/lazy/mapgl.js`, `game/lazy/mapnames.js` for the names, and `game/lazy/moongl.js` for the Moon and
+  Mars; the last two are fetched only where the first can draw. The switch and the questions `drawMap`, `mapPlate` and
+  `mapCompose` (part 0400) and `spDraw` (part 0290) ask are in `game/parts/js/2026-12-28-map-webgl.js`.
+- **One WebGL canvas for all the maps of a page.** A browser allows only a few, and each costs memory. It lies under one map
+  (`mglLand` returns 1); a second map gets a copy of its picture on its own canvas (2, `mglCopy`), and so does a map that never
+  moves, the small one. A map the player starts to drag takes the canvas over (`mglLive`), and the map that had it is
+  drawn again with a copy.
+- **The kinds of map differ** in what lies on the land, and every function that depends on it is given the `kind`: no seasons in
+  the provinces and the atlas (`mglSeason`), no felled woods but on the World map and a visit (`mglFells`), land won from
+  the sea that is still water at the moment the atlas shows (`mglUnmade`).
 - **A swipe is not stopped to draw marks.** The land is whole in every frame, so the plate with the marks may leave part
   of the view uncovered; a new one is drawn only when it covers less than `MGL_KEEP` (35%) of it. The names go on where
   the plate ends. The marks of the rest come when the map has been still for `MAP_SETTLE` (150 ms). Zooming draws a new plate at the same limits as before.
@@ -30,7 +51,7 @@ One program runs for each pixel. It finds the hex under it and reads that hex's 
 
 | Table | Bytes a hex | Holds | Written again |
 |:--|:-:|:--|:--|
-| ground | 4 | paint, coast edges, season colour | a new season step (every four days), reclaimed land, another region |
+| ground | 4 | paint, coast edges, season colour | a new season step (every four days), reclaimed land (`mglBase`), another region, a map without seasons |
 | rim | 4 | light and shade along the steps in height | reclaimed land, another region |
 | cell | 4 | who holds the hex, border edges, the number of its sign | the land changes hands, a new season step |
 | pal | – | every colour: paints, seasons, nations, lens | a colour, the theme or the lens changes |
@@ -74,7 +95,7 @@ onto a recorder, which keeps every stroke: a **tape**.
 **When a tape may be used again.** Only when nothing but the view has changed: a movement marks the pictures it asks for
 (`cv._mv`), and whatever else asks for one is counted (`cv._chg`, in `schedule`). A picture that a movement ends with
 and nothing else asked for may use the tape; any other picture throws it away. A tape also goes after five minutes, and
-for another scale, theme, screen density, world or set of hidden holders.
+for another kind of map, scale, theme, screen density, world or set of hidden holders.
 
 If the file is not in or fails three times, `mapNames` draws on the canvas and on the plate as before. The land by WebGL
 goes on without it, and it is not used without the land.
@@ -104,9 +125,9 @@ constants changes both. **A new rule must be written twice**: in the 2D code, an
 - `terrainBitmap` and `terrainTile`, `sfUnder` and `sfOver`, `rlfFacets`, `rlfShade` and `rlfVec`, `seaPaint`, `seaCap`;
 - `rvDraw` and `seaRivers`: the order of the colours and what is drawn over what. Where the rivers run, how wide they are
   and at which zoom something shows (`rvPieces`, `rvLook`, `rvTier`, `seaIcePieces`, `seaLakeIce`) is shared;
-- **a layer of the stage `terrain` on the `main` map.** It is painted under the nations' colours, where the 2D canvas can
+- **a layer of the stage `terrain`, on any map.** It is painted under the nations' colours, where the 2D canvas can
   no longer reach. Its first lines must leave when `M.gl` is set, and `mapgl.js` must draw it. `test/map-webgl.test.mjs`
-  fails on a layer that does not mention `M.gl`.
+  fails on a layer that does not mention `M.gl`. Only the layers of the posters (`PST.run`) need not.
 
 **A hex sign needs nothing twice, but a number of its own.** A new sign, or one that changes with something new (the
 terrain, the season, a law), belongs in `mapSigns` or `seaSigns`, and what it depends on in `mglSignKeys`: two hexes
@@ -118,13 +139,62 @@ Layers of the other stages need nothing: they are drawn on the see-through canva
 over the national borders, also those of the stage `land`, which the 2D map draws under them; and the ice on the rivers
 lies under the bridges and the provinces' borders, where the 2D map paints it over them.
 
+## The Moon and Mars
+
+`game/lazy/moongl.js` is a program of its own on a canvas of its own, with the same questions as `mapgl.js` (`start`, `ready`,
+`why`, `draw`, `at`, `time`, `stop`, `hide`). `spDraw` asks `spGl` first: 1, the ground lies under the canvas; 2, it is to be
+copied; 0, the canvas draws it. The stars, the lunar night, buildings, landmarks, names and the selection stay on the 2D
+canvas over it. These maps draw every frame of a drag afresh either way, so they have no plate.
+
+The canvas paints each tile in view as a shape: from close by hundreds, further out tens of thousands. There it shows ready-made
+pictures instead, which are a little blurred, and making those is what took 80 to 320 ms in full screen. The program looks up
+the tile under each pixel, in four tables of one texel a tile:
+
+| Table | Holds | Written again |
+|:--|:--|:--|
+| colours | the overview the canvas uses too (`spOv`), with its smaller versions for the far view | as the ground is worked out, piece by piece; the theme; Mars turning green |
+| kinds | the kind of ground + 1, for the dots, hatching, craterlets, mountains and ice; 0: not worked out yet | as above |
+| holders | the colony's colour, and which edges are borders, on both sides | a colony lands, grows or moves |
+| far holders | the same for the far view (`spOw`) | as above |
+
+- The ground is worked out in pieces of 32 by 32 tiles, those in the middle of the view first, for at most 8 ms a frame; the
+  rough preview's colours show until then. `draw` returns 2 while there is more to come.
+- Rilles and riverbeds are strips, craters and volcanoes are rings, put on the chip once for each body.
+- **The look is written twice**: `spTexture`, `spLines`, `spCraterRims`, `spGlyphs` and the colours in `spPaintCells` (part 0290) have
+  their like in the programs. Change both; `test/moon-map.mjs` compares the colours at five zooms.
+
+**Full screen** (⛶ on the map, `S.mapFs` with kind `space`, part 0540) works as on the other maps: the panel floats beside the
+map, below 960 pixels the bar at the foot says what is selected, and the wheel zooms without Ctrl. A Moon seen whole opens
+filling the screen, on the player's own colony (`spFsFill`), as it would be a narrow band on a phone held upright, and it is
+whole again afterwards. The asteroid belt has no full screen: it is a drawing of its own (`.bt-cv`).
+
+## What was measured
+
+On 29 December, on a PC with Intel graphics, 60 nations, one browser window of 1440 by 860; the same swipe on the
+canvas and by WebGL in turns. The longest stop is what a player feels as a jerk.
+
+| Map | Longest stop in a swipe, canvas | WebGL |
+|:--|--:|--:|
+| a visit | 100 ms | 28 ms |
+| the founding map | 67 ms | 39 ms |
+| the provinces | 78 ms | 22 ms |
+| the atlas | 83 ms | 22 ms |
+| the World map, tilted | 117 ms | 28 ms |
+| the Moon | 39 ms | 28 ms |
+
+The full-screen Moon (1920 by 1080): 48 to 322 ms a frame on the canvas, depending on the zoom, and 26 to 39 ms by WebGL. The
+colours differ by 1 to 2 of 255 on average. Chrome and Firefox were tried; **no iPhone and no Safari**.
+
 ## Tests
 
-- `test/map-webgl.test.mjs` (quick): the switch, the wiring, the tables, the numbers and the sheet of the signs, the
+- `test/map-webgl.test.mjs` (quick): the switch, when the canvas draws, which map has the canvas, the wiring, the tables, the numbers and the sheet of the signs, the
   pieces of the rivers and their ice.
 - `test/map-names.test.mjs` (quick): the recorder against a plain canvas, when a tape is used again, the sheet, the
   places in a movement, the context lost, and the way back to the 2D map.
-- `test/map-webgl.mjs` (browser, `npm run test:map-webgl`): off by default, the land against the 2D map's, the rivers
+- `test/moon-webgl.test.mjs` (quick): the same for the Moon and Mars, and the way in and out of full screen.
+- `test/moon-map.mjs` (browser, `npm run test:moon-map`): the Moon in full screen on a desktop and a phone, the ground against the
+  canvas's, a colony that grows, and a device without a chip.
+- `test/map-webgl.mjs` (browser, `npm run test:map-webgl`): on by default and the canvas without a chip, put off, the land against the 2D map's on every kind of map, the rivers
   and signs in the same places as there, now and in a hard winter, the names against the same ones on a 2D canvas, a swipe and the names it ends with, the
   context lost and given back, tilt,
   leaving the page. The test browser works WebGL out on the processor, which the game refuses, so the test sets the
