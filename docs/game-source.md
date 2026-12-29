@@ -123,6 +123,8 @@ Warnings and the Home Guard layer (#856, docs/ca-warnings.md) are `game/lazy/caw
 the layer is ticked in the map key; `game/parts/js/2026-12-27-ca-warnings.js` follows the warnings and keeps the map's hooks.
 The battle pop-up (#834, docs/ca-battle-report.md) is `game/lazy/careport.js`, asked for with a nation's first battle, beside the
 kits that draw its units; `game/parts/js/2026-12-26-ca-battle-popup.js` says when it opens.
+The war channel (#847, docs/ca-channel.md) is `game/lazy/cachan.js`, asked for when a channel is opened or the war office is
+shown with one; `game/parts/js/2026-12-31-ca-channel.js` follows the channels and puts their tabs into the chat drawer.
 Spies in the fog of war (#853, docs/ca-spies.md) are a part alone, `game/parts/js/2026-12-26-ca-spies.js`: the limit on hostile
 missions and the server's file on the Intelligence page.
 Orders for units (#819, docs/ca-orders.md) are two: `game/lazy/caordercore.js`, the rules, written from

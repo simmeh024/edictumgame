@@ -50,6 +50,7 @@ import { CASUS_ANSWER, casusAnswerOp } from './ca-casus-settle.js';
 import { warBegin, truceUntil } from './ca-war.js';
 import { warRead } from './ca-war-due.js';
 import { peaceLay } from './ca-war-core.js';
+import { chanOpen, chanWar } from './ca-chan.js';
 import { casusId, undeclBegin, undeclKeep, undeclMark, undeclNote } from './ca-undeclared.js';
 import { CAS_CFG, CAS_COL, CAS_ID, CAS_LIVE_MAX, CAS_LOST, CAS_REASONS, CAS_WHY, casHeld, casInput, casList, casMayWar, casNdTimes, casPair, casTimes, casTribute, casWindow } from './ca-casus-core.js';
 
@@ -132,6 +133,8 @@ export async function casusSend(tx, db, { uid, reg, parts, cfg, q, npc = null, n
   const c = { reg, p: casPair(uid, q.d), u: uid, un: text(a.nm), d: q.d, dn: text(b.nm), r: q.r, m, at: now, ...T, st: 'on', live: true, open: true, cv: cfg.v ?? null, ...(npc ? { npc: true } : {}) };
   c.due = dueAdd(tx, db, { reg, parts, k: CASUS_KIND, at: c.x, dep: now, u: uid, x: q.id, now });
   casusSet(tx, db, q.id, c, now);
+  /* the two nations' war channel opens with it (#847) */
+  chanOpen(tx, db, { ...c, id: q.id }, { reg, parts, now });
   ledgerSeal(tx, heads.get(uid), { reg, parts, o: CASUS_OP, entries: [{ k: 'casus', x: q.d.slice(0, 40), v: 1, r: q.id }], now });
   return { ok: true, casus: { ...c, id: q.id, v: 1, t: now } };
 }
@@ -151,6 +154,8 @@ export async function casusFromNpc(tx, db, { x, uid, name, reg, parts, cfg, war 
     ...(war || bare ? { st: 'war', live: bare, wt: now, wb: x.id } : { st: 'on', live: true }), open: true, cv: cfg.v ?? null, npc: true };
   c.due = dueAdd(tx, db, { reg, parts, k: CASUS_KIND, at: c.x, dep: now, u: x.id, x: id, now });
   casusSet(tx, db, id, c, now);
+  chanOpen(tx, db, { ...c, id }, { reg, parts, now });
+  if (war) chanWar(tx, db, { ...c, id }, { by: x.id, reg, parts, at: now, now });
   if (war || bare) warBegin(tx, db, { c: { ...c, id }, t: now, was, reg, vals: cfg.vals, now, add: e => dueAdd(tx, db, { reg, parts, now, ...e }), drop: x => dueDrop(tx, db, x) });
   return { id, casus: { ...c, id } };
 }

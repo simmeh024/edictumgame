@@ -23,6 +23,7 @@ import { fadeHoldOf } from './forbidden.js';
 import { fadeClock, fadeStage } from './fade-rules.js';
 import { num, peaceWaitMs, warOf } from './war-rules.js';
 import { casPair } from './ca-casus-core.js';
+import { chanEnd, chanLeave, chanWith } from './ca-chan.js';
 import { WAR_COL, WAR_ENDS, WAR_NEWS, warBroken, warFought, warLost, warPc, warPeace } from './ca-war-core.js';
 
 export const WAR_KIND = 'war', HALT_KIND = 'halt', WAR_PART = 'ca1', WAR_LEVER = 'cb';
@@ -137,6 +138,8 @@ export const WAR_DUE = Object.freeze({
     const [[sa, sd], [ha, hd]] = await Promise.all([tx.getAll(db.doc('nations/' + W.a), db.doc('nations/' + W.d), { fieldMask: FIELDS }), tx.getAll(db.doc('fadeHold/' + W.a), db.doc('fadeHold/' + W.d))]);
     const mine = recordOf(sa, reg), them = recordOf(sd, reg), here = (id, n) => isNpc(id) || (!!n && !(num(n.founded) > W.at));
     const gone = !here(W.a, mine) || !here(W.d, them), L = { mine, them, gone, st: { mine: stageOf(sa, mine, ha, ctx.now), foe: stageOf(sd, them, hd, ctx.now) }, lv: caLvOpen(reg, WAR_LEVER, ctx.lv || await caLevers(db)), lost: [], heads: new Map() };
+    /* the wars of allies one of the two had joined with this one (#847) */
+    if (W.st === 'war') for (const x of chanWith(W)) await warLoad(tx, ctx, ...x.p);
     if (gone || W.st !== 'war') return L;
     for (const id of [W.a, W.d]) if (!isNpc(id)) L.heads.set(id, await ledgerOfRun(tx, ctx, id));
     if (W.hex.length) L.lost = (await tx.getAll(...W.hex.map(c => holdRef(db, reg, c)))).filter(s => s.exists && s.get('ps') === true).map(s => s.data());
@@ -149,7 +152,13 @@ export const WAR_DUE = Object.freeze({
     const add = e => ctx.add(tx, e), drop = id => { if (id !== ev.id) ctx.drop(tx, db, id); };
     const put = n => { warSet(tx, db, n, now); ctx.state.set(keyOf(W.p), n); };
     const close = x => put({ ...W, ...x, live: false, open: false, due: '', dt: 0 });
-    if (gone || (!lv && W.st === 'war')) { close({ st: 'void' }); ctx.state.set(overKey(W.p), true); return { st: 'void' }; }
+    /* the war channel is read only from here on, and whoever of the two joined an ally's war with this one leaves it (#847) */
+    const hush = (how, at) => {
+      if (W.st !== 'war') return;
+      chanEnd(tx, db, W, { how, reg, parts, at, now });
+      for (const V of chanLeave(tx, db, W, chanWith(W).map(x => warNow(ctx, ...x.p)), { reg, parts, at, now })) ctx.state.set(keyOf(V.p), V);
+    };
+    if (gone || (!lv && W.st === 'war')) { hush('void', now); close({ st: 'void' }); ctx.state.set(overKey(W.p), true); return { st: 'void' }; }
     if (W.st !== 'war') {
       if (now >= W.tu) { close({}); return { st: W.st, free: true }; }
       /* both records say peace: the region's pages need the war no longer, its two nations until the truce is over */
@@ -161,12 +170,13 @@ export const WAR_DUE = Object.freeze({
     let n = W;
     for (const h of lost) n = warLost(n, h.c, h.u, num(h.t));
     const say = recordsSay(W, mine, them, now, st);
-    if (say.none) { close({ st: 'void' }); ctx.state.set(overKey(W.p), true); return { st: 'void' }; }
+    if (say.none) { hush('void', now); close({ st: 'void' }); ctx.state.set(overKey(W.p), true); return { st: 'void' }; }
     const own = n.x <= now && !(say.t < n.x), over = own ? { t: n.x, w: n.xw } : say.t ? { t: Math.min(now, Math.max(say.t, W.at)), w: say.w } : null;
     if (!over) {
       put(warDue(n, Math.max(now + 1000, Math.min(n.x, say.ends || Infinity)), now, add, drop));
       return { st: 'war', x: n.x };
     }
+    hush(over.w, over.t);
     put(warEnded(tx, n, { ...over, reg, parts, heads, o: 'resolver', now, add, drop }));
     ctx.state.set(overKey(W.p), true);
     if (own && ctx.tell) ctx.tell.push({ k: WAR_KIND, W: { a: W.a, an: W.an, d: W.d, dn: W.dn, w: over.w, T: W.T, ...(W.nd ? { nd: true } : {}) } });

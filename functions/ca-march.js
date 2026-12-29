@@ -279,7 +279,7 @@ export async function marchDepart(tx, db, { uid, reg, parts, cfg, q, now = Date.
     stand = { c, hb: marchHome(old, now) || 0 };
   }
   /* the siege it leaves (#832) */
-  const SG = await siegeOf(tx, db, { uid, reg, id: D.mr, m: stand && old });
+  const SG = await siegeOf(tx, db, { uid, reg, parts, id: D.mr, m: stand && old });
   if (hs2) {
     const holds = new Set(field.docs.map(s => s.data()).filter(m => m.reg === reg).map(m => marchAt(m)).filter(c => c >= 0));
     if (q.h.some((c, i) => q.g[i] === 'h' && !holds.has(c))) throw refuse('ca_mar_hold');
@@ -331,7 +331,7 @@ export async function marchDepart(tx, db, { uid, reg, parts, cfg, q, now = Date.
   /* it marched on: the march that brought it there is over */
   if (stand) {
     const { v: _ov, t: _ot, reg: _or, ...was } = old;
-    forcesSet(tx, db, uid, { reg, parts, kind: MARCH_COL, id: D.mr, data: { ...was, st: 'on', hd: false, ...siegeLeave(tx, db, SG, { uid, reg, m: old, now, drop: dueDrop }) }, now });
+    forcesSet(tx, db, uid, { reg, parts, kind: MARCH_COL, id: D.mr, data: { ...was, st: 'on', hd: false, ...siegeLeave(tx, db, SG, { uid, reg, parts, m: old, now, drop: dueDrop }) }, now });
   }
   const { v: _v, t: _t, reg: _r, rv: _rv, ...keep } = army;
   forcesSet(tx, db, uid, { reg, parts, data: { ...keep, div: { ...army.div, [q.d]: { ...D, ...(rd ? { rd } : {}), mr: M.id } }, rv: rv + 1 }, now });
@@ -346,7 +346,7 @@ export async function marchRecall(tx, db, { uid, reg, parts, m: id, now = Date.n
   if (!M || M.reg !== reg) throw refuse('ca_mar_none');
   if (M.st === 'back' || M.st === 'home') throw refuse('ca_mar_home');
   if (M.st === 'go' && !(now < M.end)) throw refuse('ca_mar_late');
-  const back = marchHome(M, now), SG = await siegeOf(tx, db, { uid, reg, id, m: M });
+  const back = marchHome(M, now), SG = await siegeOf(tx, db, { uid, reg, parts, id, m: M });
   /* what the server knows of an attack on its way: who saw it, and when it is looked at next (#856) */
   const arr = M.st === 'go' && M.k === 'at' && idOk(M.due) ? await tx.get(dueRef(db, M.due)) : null;
   if (back === null) throw refuse('ca_mar_none');
@@ -355,7 +355,7 @@ export async function marchRecall(tx, db, { uid, reg, parts, m: id, now = Date.n
   if (arr && arr.exists) warnOver(tx, db, arr.get('d.wn'), id, dueDrop);
   const due = dueAdd(tx, db, { reg, parts, k: 'arrive', at: hm, dep: now, u: uid, x: id, now });
   const { v: _v, t: _t, reg: _r, ...rest } = M;
-  forcesSet(tx, db, uid, { reg, parts, kind: MARCH_COL, id, data: { ...rest, st: 'back', bk: now, hm, due, cs: false, gv, hd: false, ...siegeLeave(tx, db, SG, { uid, reg, m: M, now, drop: dueDrop }) }, now });
+  forcesSet(tx, db, uid, { reg, parts, kind: MARCH_COL, id, data: { ...rest, st: 'back', bk: now, hm, due, cs: false, gv, hd: false, ...siegeLeave(tx, db, SG, { uid, reg, parts, m: M, now, drop: dueDrop }) }, now });
   const out = { ok: true, id, hm, gv };
   /* the readiness given back, to the division (it stays away until it is home) */
   const army = armySnap.exists ? armySnap.data() : null, D = army && plain(army.div) && plain(army.div[M.div]) ? army.div[M.div] : null;

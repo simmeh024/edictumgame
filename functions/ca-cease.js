@@ -19,6 +19,7 @@ import { ledgerLoad, ledgerSeal } from './ca-ledger.js';
 import { regionMs } from './forbidden.js';
 import { NPC } from './alliances.js';
 import { warSum } from './ca-war-core.js';
+import { chanSay } from './ca-chan.js';
 import { HALT_KIND, spanWord, warMoved, warRead, warSet } from './ca-war-due.js';
 import { CEASE_SEALS, CEASE_WHY, ceaseInput, ceaseNotice, ceaseOff, ceaseOffer, ceaseOffered, ceaseOn, ceaseSoon, ceaseSpans, ceaseTaken, ceaseWhy } from './ca-cease-core.js';
 
@@ -55,6 +56,8 @@ export async function ceaseAct(tx, db, { uid, reg, parts, vals, q, now = Date.no
     }
   }
   warSet(tx, db, n, now);
+  /* the two nations' war channel says it (#847), but for an offer taken back */
+  if (q.a !== 'off' || W.co.u !== uid) { const [k, src] = { offer: ['cfo', { by: uid, n: q.n }], off: ['cfr', { by: uid }], take: ['cf', { x: n.cf && n.cf.x }], end: ['cfe', { by: uid, x: n.cf && n.cf.x }] }[q.a]; chanSay(tx, db, W, k, src, { reg, parts, now }); }
   return { ok: true, war: { ...n, v: 1, t: now }, ...(q.a === 'off' && W.co.u === uid ? { own: true } : {}) };
 }
 
@@ -66,6 +69,7 @@ export async function ceaseFromNpc(tx, db, { x, uid, reg, parts, vals, now }) {
   if (co && co.u === x.id) return { n: co.n, x: co.x, again: true };
   const n = ceaseOffered(W, x.id, Math.min(2, S.max), now, S);
   warSet(tx, db, n, now);
+  chanSay(tx, db, W, 'cfo', { by: x.id, n: n.co.n }, { reg, parts, now });
   return { n: n.co.n, x: n.co.x };
 }
 
