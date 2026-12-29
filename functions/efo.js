@@ -359,7 +359,9 @@ async function efoSim(db, actor, data) {
   /* the regions as the last run measured them, so a scenario plays against the world as it is */
   const regions = REGIONS.map((R, i) => {
     const was = (d.regions || {})[R.id] || {};
-    return { id: R.id, name: R.name, order: i, soon: R.soon, cap: R.cap, land: R.land, enabled: R.soon ? undefined : true, mode: undefined,
+    return { id: R.id, name: R.name, order: i, soon: R.soon, cap: R.cap, land: R.land,
+      /* one marked soon that an admin has opened plays as open, as the last run found it */
+      enabled: !R.soon || ['open', 'frontier', 'thriving', 'limited', 'full'].includes(was.state) ? true : undefined, mode: undefined,
       active: num(was.n), online: num(was.online), claimed: num(was.claimed), alloc: was.alloc === 'off' ? 'off' : 'on', prio: num(was.prio), prep: 0 };
   });
   const snap = simSnapshot(sc, { now, cfg, regions });

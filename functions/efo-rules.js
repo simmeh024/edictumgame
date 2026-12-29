@@ -176,8 +176,7 @@ export function whyOf(R, f, score, mode) {
    regionStatus. A region is never closed because growth slowed: limited and full change only where newcomers are
    sent, and nothing at all for the nations already there. */
 export function stateOf(R, f, cfg, frontier) {
-  const dormant = R.enabled === false ? R.mode === 'coming_soon' : !!R.soon;
-  if (dormant) return R.prep ? 'preparing' : 'dormant';
+  if (dormantOf(R)) return R.prep ? 'preparing' : 'dormant';
   if (R.enabled === false) return 'suspended';
   if (f.occ >= 1) return 'full';
   if (f.occ * 100 >= cfg.redirectAt) return 'limited';
@@ -349,8 +348,11 @@ export function evaluate(snap) {
     /* what the shadow flag records: the decision this run would have taken had the flags been on */
     shadow: { frontier, alloc: ordered.slice(0, 5).map(x => x.R.id), prepare, activate, mode } };
 }
-/* a region with no status document of its own and `soon` in the game's data, or one held as coming soon */
-const dormantOf = R => R.enabled === false ? R.mode === 'coming_soon' : !!R.soon;
+/* a region with no status document of its own and `soon` in the game's data, or one held as coming soon. The status
+   document decides wherever there is one: `soon` stays in the game's data after an admin opens the region, so reading it
+   then kept Condor Heights dormant, and never the frontier, with its doors open (regionClosed in functions/eligibility.js
+   and regionEnabled in firestore.rules read it the same way) */
+const dormantOf = R => R.enabled === true ? false : R.enabled === false ? R.mode === 'coming_soon' : !!R.soon;
 /* the gate applied before scoring: closed, suspended, full, dormant or set aside by an admin takes a region out */
 const eligible = (x, cfg) => !dormantOf(x.R) && x.R.enabled !== false && x.f.active < x.f.cap && x.R.alloc !== 'off';
 /* a region at or above redirectAt is chosen only when no roomier one is eligible: automatic allocation is reduced

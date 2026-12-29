@@ -358,7 +358,7 @@ new stored enum, and nothing that could disagree with `regionStatus`.
 
 | Lifecycle | How it is derived |
 | --- | --- |
-| Dormant | no `regionStatus` document and `soon: true`, or `enabled: false` with `mode: 'coming_soon'` |
+| Dormant | no `regionStatus` document and `soon: true`, or `enabled: false` with `mode: 'coming_soon'`. Once an admin enables a `soon` region (`enabled: true`) it is open like any other |
 | Preparing | `efo/state.regions[reg].prep` is set and the region is still dormant |
 | Open | `regionStatus.enabled != false` and occupancy below `redirectAt` |
 | Frontier | open and `efo/state.frontier == reg` |
