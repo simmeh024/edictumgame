@@ -56,11 +56,18 @@ test('thirty-nine new achievements, bronze to gold, worth 945 prestige', () => {
 test('no two achievements share a name, counting those defined in tables ([id, tier, name, …])', () => {
   /* the names of achDef/achParts calls, and of the tables that feed them (“Best in Show” and “Grand Tour” were taken) */
   const lit = [...html.matchAll(/ach(?:Def|Parts)\('[a-z]+','[^']+','[bsgpxo]','((?:[^'\\]|\\.)+)'/g)].map(m => m[1]);
-  const tab = [...html.matchAll(/[[(]'[a-z][a-z0-9]*-[a-z0-9-]+','[bsgpxo]','([A-Z0-9](?:[^'\\]|\\.){2,})',/g)].map(m => m[1]);
+  /* (a table may leave the category out of the id: ['tour','s','Wish You Were Here', …] makes soc-hi-tour) */
+  const tab = [...html.matchAll(/[[(]'[a-z][a-z0-9-]*','[bsgpxo]','([A-Z0-9](?:[^'\\]|\\.){2,})',/g)].map(m => m[1]);
   const all = lit.concat(tab);
   assert.ok(all.length > 500, String(all.length));
   assert.deepEqual(all.filter((n, i) => all.indexOf(n) !== i), []);
   for (const id of NEW) assert.equal(all.filter(n => n === A[id].n).length, 1, A[id].n);
+});
+
+test('every category of achievements has a picture for its icon (.ai-<category>)', () => {
+  const css = fs.readdirSync(new URL('../game/parts/css/', import.meta.url)).map(f => fs.readFileSync(new URL('../game/parts/css/' + f, import.meta.url), 'utf8')).join('\n');
+  const cats = [...new Set([...html.matchAll(/\bach(?:Def|Parts)\('([a-z]+)',/g)].map(m => m[1]))];
+  assert.ok(cats.length >= 24, String(cats.length)); assert.deepEqual(cats.filter(c => !css.includes(`.ai-${c}{--ai:url(`)), []);
 });
 
 test('lines, posts and reactions are counted at once, and written to the tally with the next save', () => {

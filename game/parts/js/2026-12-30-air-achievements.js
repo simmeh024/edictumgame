@@ -27,7 +27,7 @@ ACH_CATS.splice(ACH_CATS.length-1,0,['air','Aviation']);ACH_CAT.air='Aviation';
 const AIR_REGS=()=>REGIONS.filter(R=>R.id!==REG.id&&airFarOpen(R.id)).length;
 achDef('air','air-first','b','Wheels Up','Open your first air route.',1,x=>achYes(airUp(x.n).length||aT(x,'air:open')),{fm:'bool'});
 achDef('air','air-brand','b','In Our Own Colours','Design your national airline in the Airline Studio.',1,x=>achYes(x.n.aln),{fm:'bool'});
-achDef('air','air-dest','b','Wish You Were Here','Fly a passenger route to the destination of the week.',1,x=>achYes(aT(x,'air:dest')),{fm:'bool'});
+achDef('air','air-dest','b','Postcard of the Week','Fly a passenger route to the destination of the week.',1,x=>achYes(aT(x,'air:dest')),{fm:'bool'});
 achDef('air','air-skies','s','Open Skies','Have an open skies treaty in force.',1,x=>Math.min(1,aTyK(x,'skies')));
 achDef('air','air-order','s','A Full Hold',`Fly an order of ${fmt0(AIR_RULES.order)} a day by air.`,1,x=>achYes(aT(x,'air:big')),{fm:'bool'});
 achDef('air','air-far','s','Beyond the Map’s Edge','Open a long-haul flight to another region.',1,x=>Math.min(1,aKeys(x,'airreg:')));
