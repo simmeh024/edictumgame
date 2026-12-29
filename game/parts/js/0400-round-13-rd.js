@@ -937,6 +937,16 @@ function mtpDraw(g,c,dpr,ox,oy){g.save();g.setTransform(1,0,0,1,0,0);g.globalAlp
    where close up it is drawn as bevels): left out, its light and shade would show the plate's edge against
    the full picture in its middle. Everything comes back when the map settles. */
 let mapDraftOn=false;
+/* the small signs on the hexes: oil, iron, fish and whales, peaks, trees, reeds, dots, dykes and hills, on the hexes given by
+   terrain (byT) and paint (byP). The land by WebGL has them drawn by this same function, once for each kind of hex, and
+   then set on every hex (mglSign): what a sign depends on, other than the hex's place, must be in mglSignKeys */
+function mapSigns(g,s,col,byT,byP,T,kind,axFlat,x0,x1,y0,y1){
+  {g.beginPath();for(const t of [2,3])for(const i of byT[t]){if(!CELL_RES.oil[i])continue;const x=MAP.cx[i]+3.2,y=MAP.cy[i]+2.6;g.moveTo(x,y-4.4);g.quadraticCurveTo(x+3.4,y+0.4,x,y+3.2);g.quadraticCurveTo(x-3.4,y+0.4,x,y-4.4);}g.globalAlpha=0.6;g.fillStyle=col.ink;g.fill();g.globalAlpha=1;
+    /* iron deposits: a small faceted nugget */
+    g.beginPath();for(const t of [2,3,4])for(const i of byT[t]){if(!IRON_DEP[i])continue;const x=MAP.cx[i]-3.4,y=MAP.cy[i]+2.4,k=1.35;g.moveTo(x-3*k,y+1.2*k);g.lineTo(x-1.4*k,y-2.6*k);g.lineTo(x+2.2*k,y-2.2*k);g.lineTo(x+3.2*k,y+k);g.lineTo(x,y+3*k);g.closePath();}g.fillStyle='#8a4a26';g.fill();g.strokeStyle='rgba(255,236,210,.85)';g.lineWidth=0.9/s;g.stroke();
+    fsGlyphs(g,s,x0,x1,y0,y1);}
+  if(!axFlat){g.beginPath();for(const i of byT[4]){const x=MAP.cx[i],y=MAP.cy[i];g.moveTo(x-4.2,y+2.6);g.lineTo(x,y-3.2);g.lineTo(x+4.2,y+2.6);}g.strokeStyle=col.coast;g.lineWidth=1.1/s;g.stroke();biomeGlyphs(g,byP,col,s,T,kind);hillGlyphs(g,byP[3],col,s);}
+}
 /* The whole picture, onto the canvas; or, given a plate {c, m, dpr}, onto that canvas with a margin of m CSS
    pixels round the view, at that pixel density (the frames while the map moves are cut from it). */
 function drawMap(cv,P){
@@ -987,11 +997,7 @@ function drawMap(cv,P){
   else if(!gl){g.globalAlpha=TA;for(const [o,cells] of byO)fillHeld(g,cells,mapTerrCol(T,o,kind),HEX_R+0.5);}
   if(!draft&&!gl&&s*HEX_W>=RLF_VEC)needCells();
   g.globalAlpha=1;g.lineJoin='round';g.lineCap='round';if(!axFlat&&!gl)rlfShade(g,col,s,draft?null:byP);
-  if(s*HEX_W>=13&&!draft){needCells();g.beginPath();for(const t of [2,3])for(const i of byT[t]){if(!CELL_RES.oil[i])continue;const x=MAP.cx[i]+3.2,y=MAP.cy[i]+2.6;g.moveTo(x,y-4.4);g.quadraticCurveTo(x+3.4,y+0.4,x,y+3.2);g.quadraticCurveTo(x-3.4,y+0.4,x,y-4.4);}g.globalAlpha=0.6;g.fillStyle=col.ink;g.fill();g.globalAlpha=1;
-    /* iron deposits: a small faceted nugget */
-    g.beginPath();for(const t of [2,3,4])for(const i of byT[t]){if(!IRON_DEP[i])continue;const x=MAP.cx[i]-3.4,y=MAP.cy[i]+2.4,k=1.35;g.moveTo(x-3*k,y+1.2*k);g.lineTo(x-1.4*k,y-2.6*k);g.lineTo(x+2.2*k,y-2.2*k);g.lineTo(x+3.2*k,y+k);g.lineTo(x,y+3*k);g.closePath();}g.fillStyle='#8a4a26';g.fill();g.strokeStyle='rgba(255,236,210,.85)';g.lineWidth=0.9/s;g.stroke();
-    fsGlyphs(g,s,x0,x1,y0,y1);}
-  if(s*HEX_W>=13&&!draft&&!axFlat){needCells();g.beginPath();for(const i of byT[4]){const x=MAP.cx[i],y=MAP.cy[i];g.moveTo(x-4.2,y+2.6);g.lineTo(x,y-3.2);g.lineTo(x+4.2,y+2.6);}g.strokeStyle=col.coast;g.lineWidth=1.1/s;g.stroke();biomeGlyphs(g,byP,col,s,T,kind);hillGlyphs(g,byP[3],col,s);}
+  if(s*HEX_W>=13&&!draft&&!gl){needCells();mapSigns(g,s,col,byT,byP,T,kind,axFlat,x0,x1,y0,y1);}
   if(!baked){needCells();g.beginPath();edgeList(g,byT[2].concat(byT[3],byT[4]),(i,j)=>j<0||MAP.T[j]<2);g.strokeStyle=col.coast;g.lineWidth=1/s;g.stroke();}
   ML('land');
   if(tp)mtpDraw(g,tp.edge,dpr,ox,oy);
