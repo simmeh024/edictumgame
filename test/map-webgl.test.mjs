@@ -52,7 +52,7 @@ test('a swipe goes on past the plate’s margin until too little of the view has
   const { mglCover, MGL_KEEP } = page(), V = { w: 1000, h: 800 };
   assert.equal(mglCover(V, 100, 100, 500, 400), 1); assert.equal(mglCover(V, 750, 0, 500, 800), 0.5); assert.equal(mglCover(V, -250, 0, 500, 800), 0.5); assert.equal(mglCover(V, 2000, 0, 500, 800), 0); assert.equal(MGL_KEEP, 0.35);
   const mc = cut('function mapCompose(cv){', '\nfunction mapPlateOk(');
-  assert.ok(mc.includes('if(!V||!P.gl===mglOn(cv))return false;'), 'a plate made the other way is not used');
+  assert.ok(mc.includes('if(!V||!P.gl===mglOn(cv)||(P.nm&&!mglNmOn()))return false;'), 'a plate made the other way is not used');
   assert.ok(mc.includes('if((px<-e||py<-e||px+pw>V.w+e||py+ph>V.h+e)&&!(P.gl&&mglCover(V,px,py,pw,ph)>=MGL_KEEP))return false;'), 'without WebGL as before');
   assert.ok(mc.includes('if(P.gl&&!mglMove(cv,v,s))return false;'), 'the land of each frame');
   assert.ok(cut('function mapPlatePaste(cv,P){', '\n}\n').includes('!f.gl===!P.gl'), 'an old picture is not pasted on a plate of the other kind');

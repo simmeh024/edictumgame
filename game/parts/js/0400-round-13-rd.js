@@ -947,6 +947,31 @@ function mapSigns(g,s,col,byT,byP,T,kind,axFlat,x0,x1,y0,y1){
     fsGlyphs(g,s,x0,x1,y0,y1);}
   if(!axFlat){g.beginPath();for(const i of byT[4]){const x=MAP.cx[i],y=MAP.cy[i];g.moveTo(x-4.2,y+2.6);g.lineTo(x,y-3.2);g.lineTo(x+4.2,y+2.6);}g.strokeStyle=col.coast;g.lineWidth=1.1/s;g.stroke();biomeGlyphs(g,byP,col,s,T,kind);hillGlyphs(g,byP[3],col,s);}
 }
+/* the nations' names, the cities and the sites of one turn of the globe, onto a picture of w by h (scr: a hex's place on
+   it, off: too far outside it). Each takes its room in boxes, in this order, and what finds none is left out. The World
+   map by WebGL has this same function draw onto a recorder (game/lazy/mapnames.js), so that a picture of a place looked
+   at before need not work it all out again: what it draws may depend on nothing but what the recorder knows */
+function mapNames(g,T,kind,s,w,h,scr,off,col,boxes,onSheet){
+  const zf=clamp(0.8+0.3*s,0.9,1.4),axL=(typeof axMapL==='function'?axMapL():1);
+  const order=T.list.map((x,i)=>i).filter(i=>T.count[i]>0).sort((a,b)=>(T.list[b].me?1:0)-(T.list[a].me?1:0)||T.count[b]-T.count[a]);
+  g.textAlign='center';g.textBaseline='alphabetic';g.lineJoin='round';
+  for(const i of order){
+    /* on a poster's sheet (P.sheet) the nation's own name is the title: its capital is named here in its place,
+       over the capital itself, unless the map is close enough for the capital's own line (cpCapLines) to name it */
+    const x=T.list[i],sheet=!!(onSheet&&x.me);if(sheet&&s*HEX_R>=14.5)continue;
+    const name=String((sheet?x.n.capital:x.n.name)||''),lc=sheet?x.cap:dcLabelAt(T,i,s,kind,scr),[px,py0]=scr(lc),py=py0-(lc===x.cap?dcLift(T,i,s,kind):7);
+    const fs=sheet?Math.round(13.5*zf*axL):Math.round(clamp(10.5+Math.sqrt(T.count[i])*0.55,11,19)*zf*axL);
+    g.font=(x.me?700:600)+' '+fs+'px '+MAP_FONT;
+    const tw=mapTW(g,name),b={x:px-tw/2-3,y:py-fs,w:tw+6,h:fs+5};
+    if(b.x+b.w<0||b.x>w||b.y+b.h<0||b.y>h)continue;
+    if(boxes.some(q=>q.x<b.x+b.w&&b.x<q.x+q.w&&q.y<b.y+b.h&&b.y<q.y+q.h))continue;
+    boxes.push(b);
+    mfxLabel(g,name,px,py,col,3.6);
+  }
+  if(kind==='atlas')drawAtlasCities(g,T,scr,off,col);else drawCities(g,T,scr,off,col,s,boxes);
+  drawSites(g,scr,off,col,s,boxes,kind,!!onSheet);
+  mfxCaps(g,T,scr,off,col);
+}
 /* The whole picture, onto the canvas; or, given a plate {c, m, dpr}, onto that canvas with a margin of m CSS
    pixels round the view, at that pixel density (the frames while the map moves are cut from it). */
 function drawMap(cv,P){
@@ -956,7 +981,7 @@ function drawMap(cv,P){
   if(tc.width!==PW||tc.height!==PH){tc.width=PW;tc.height=PH;}
   const g=tc.getContext('2d');if(!g)return;
   const kind=cv.dataset.map,v=viewOf(kind,cv);clampView(cv,v);
-  const s=mapScale(cv,v)*(P&&P.far||1),OX=w/2-v.cx*s+(P&&P.sh?P.sh[0]:0),oy=h/2-v.cy*s+(P&&P.sh?P.sh[1]:0),draft=mapDraftOn,axFlat=(typeof axMapFlat==='function'&&axMapFlat()),axB=(typeof axMapB==='function'?axMapB():1),axL=(typeof axMapL==='function'?axMapL():1);
+  const s=mapScale(cv,v)*(P&&P.far||1),OX=w/2-v.cx*s+(P&&P.sh?P.sh[0]:0),oy=h/2-v.cy*s+(P&&P.sh?P.sh[1]:0),draft=mapDraftOn,axFlat=(typeof axMapFlat==='function'&&axMapFlat()),axB=(typeof axMapB==='function'?axMapB():1);
   /* a plate may bring its own colours (P.pal, by CSS variable name): the poster's looks */
   const cs=getComputedStyle(document.documentElement),PAL=P&&P.pal,C=k=>PAL&&PAL[k]!=null?PAL[k]:cs.getPropertyValue(k).trim();
   const col={sea:C('--sea'),sea2:C('--sea-2'),land:C('--land'),hill:C('--hill'),mount:C('--mount'),forest:C('--forest'),marsh:C('--marsh'),arid:C('--arid'),polder:C('--polder'),coast:C('--coast'),ink:C('--ink'),sheet:C('--sheet'),stamp:C('--stamp'),down:C('--down'),accent:C('--accent')};
@@ -966,7 +991,7 @@ function drawMap(cv,P){
   g.setTransform(dpr,0,0,dpr,0,0);if(gl)g.clearRect(0,0,w,h);else{g.fillStyle=sfDeep(col);g.fillRect(0,0,w,h);}
   /* once for each turn of the globe on screen (see the globe), the one nearest the view's centre first: it wins
      the room for names, and only it draws the layers fixed to the screen and leaves state for the overlay */
-  const boxes=[];let first=true,M0=null;
+  let boxes=[],first=true,M0=null,nm=null;
   for(const ox of mapTurns(OX,s,w,HEX_W*s)){
   g.setTransform(dpr*s,0,0,dpr*s,dpr*ox,dpr*oy);
   const x0=-ox/s-HEX_W,x1=(w-ox)/s+HEX_W,y0=-oy/s-2*HEX_R,y1=(h-oy)/s+2*HEX_R;
@@ -1031,28 +1056,13 @@ function drawMap(cv,P){
   if(pick>=0){const [px,py]=scr(pick);drawPin(g,px,py,col);}
   if(kind==='main'&&S.nation&&!S.mpMode&&cellOf(S.nation.loc)>=0)sitePinsDraw(g,T,scr,off,col,s);
   if(kind!=='found'&&kind!=='atlas')for(const r of activeSurveys(T)){const [px,py]=scr(r.c);if(off(px,py))continue;g.beginPath();g.arc(px,py,7,0,Math.PI*2);g.moveTo(px-13,py);g.lineTo(px-4,py);g.moveTo(px+4,py);g.lineTo(px+13,py);g.moveTo(px,py-13);g.lineTo(px,py-4);g.moveTo(px,py+4);g.lineTo(px,py+13);g.strokeStyle=col.stamp;g.lineWidth=2;g.stroke();}
-  if(kind==='main'&&!P)svcDraw(g,scr,off,col,s);
+  if(kind==='main'&&(!P||P.nm))svcDraw(g,scr,off,col,s);
   if(kind==='main'&&S.mapMig)drawMigration(g,T,scr,col,s);
   M.scr=scr;M.off=off;ML('screen');
-  const zf=clamp(0.8+0.3*s,0.9,1.4);
-  const order=T.list.map((x,i)=>i).filter(i=>T.count[i]>0).sort((a,b)=>(T.list[b].me?1:0)-(T.list[a].me?1:0)||T.count[b]-T.count[a]);
-  g.textAlign='center';g.textBaseline='alphabetic';g.lineJoin='round';
-  for(const i of order){
-    /* on a poster's sheet (P.sheet) the nation's own name is the title: its capital is named here in its place,
-       over the capital itself, unless the map is close enough for the capital's own line (cpCapLines) to name it */
-    const x=T.list[i],sheet=!!(P&&P.sheet&&x.me);if(sheet&&s*HEX_R>=14.5)continue;
-    const name=String((sheet?x.n.capital:x.n.name)||''),lc=sheet?x.cap:dcLabelAt(T,i,s,kind,scr),[px,py0]=scr(lc),py=py0-(lc===x.cap?dcLift(T,i,s,kind):7);
-    const fs=sheet?Math.round(13.5*zf*axL):Math.round(clamp(10.5+Math.sqrt(T.count[i])*0.55,11,19)*zf*axL);
-    g.font=(x.me?700:600)+' '+fs+'px '+MAP_FONT;
-    const tw=mapTW(g,name),b={x:px-tw/2-3,y:py-fs,w:tw+6,h:fs+5};
-    if(b.x+b.w<0||b.x>w||b.y+b.h<0||b.y>h)continue;
-    if(boxes.some(q=>q.x<b.x+b.w&&b.x<q.x+q.w&&q.y<b.y+b.h&&b.y<q.y+q.h))continue;
-    boxes.push(b);
-    mfxLabel(g,name,px,py,col,3.6);
-  }
-  if(kind==='atlas')drawAtlasCities(g,T,scr,off,col);else drawCities(g,T,scr,off,col,s,boxes);
-  drawSites(g,scr,off,col,s,boxes,kind,!!(P&&P.sheet));
-  mfxCaps(g,T,scr,off,col);
+  /* with the land by WebGL, the names and cities may be known from an earlier picture (nm), of all turns together; a plate
+     then does without them (P.nm), as they are drawn over it */
+  if(first){nm=gl?mglNames(cv,P,{T,s,ox:OX,oy,w,h,col,g}):null;if(nm)boxes=nm.boxes;if(P)P.nm=!!(nm&&P.nm);}
+  if(nm){if(first&&!(P&&P.nm))nm.play(g);nm.after(g);}else mapNames(g,T,kind,s,w,h,scr,off,col,boxes,P&&P.sheet);
   M.boxes=boxes;ML('top');
   if(first)M0=M;first=false;
   }
@@ -1063,7 +1073,9 @@ function drawMap(cv,P){
   if(!draft)mapPrewarm(cv);
 }
 const pendingDraw=new Set();
-function schedule(cv){if(pendingDraw.has(cv))return;pendingDraw.add(cv);const go=()=>{pendingDraw.delete(cv);if(!cv.isConnected)return;
+/* cv._mv: asked for by a movement of the map (mapMoveStart, mapMoveEnd) and nothing else; any other reason may have changed
+   what the map shows, so the names of the last picture are not used again (cv._chg, mglNames) */
+function schedule(cv){if(cv._mv)cv._mv=0;else cv._chg=(cv._chg||0)+1;if(pendingDraw.has(cv))return;pendingDraw.add(cv);const go=()=>{pendingDraw.delete(cv);if(!cv.isConnected)return;
   const near=cv._near||cv._warm>performance.now();cv._near=0;if(mapMoving(cv))mapMotionFrame(cv);else if(!near&&mapFar(cv))mapNear(cv);else drawMap(cv);};
   requestAnimationFrame(MAP_AFTER.on?()=>setTimeout(go,0):go);}
 /* The page drawn at founding is shown before its map is made (28 December 2026; docs/load-speed.md, "Ready to play
@@ -1162,10 +1174,10 @@ function mapMoving(cv){const mm=cv._mm;return !!(mm&&mm.on);}
 /* call on every movement: starts the motion, or keeps it going for another MAP_SETTLE ms */
 function mapMoveStart(cv){
   let mm=cv._mm;if(!mm)mm=cv._mm={on:false,plate:null,t:0};
-  if(!mm.on){mm.on=true;mm.s=0;mfxHold(cv,true);}
+  if(!mm.on){mm.on=true;mm.s=0;mfxHold(cv,true);}cv._mv=1;
   mm.at=performance.now();clearTimeout(mm.t);mm.t=setTimeout(()=>mapMoveEnd(cv),MAP_SETTLE);
 }
-function mapMoveEnd(cv){const mm=cv._mm;if(!mm)return;clearTimeout(mm.t);if(!mm.on)return;mm.on=false;if(cv.isConnected)schedule(cv);else{mm.plate=null;mfxHold(cv,false);}mapRenderFree();}
+function mapMoveEnd(cv){const mm=cv._mm;if(!mm)return;clearTimeout(mm.t);if(!mm.on)return;mm.on=false;cv._set=cv._mv=1;if(cv.isConnected)schedule(cv);else{mm.plate=null;mfxHold(cv,false);}mapRenderFree();}
 /* Page draws held back (the outermost render, at the end of the script): n while found() runs (founding draws one
    page), drag while a finger or the mouse is dragging or pinching a map (cv._drag, set once it has moved). A page
    drawn again then (a timer: an edict arriving, a figure in the menu) replaced the canvas under the pointer and ended
@@ -1182,7 +1194,7 @@ function mapPlate(cv,out){
   let P=mm.plate;if(!P){P=mm.plate={c:document.createElement('canvas'),m:0,dpr:1,v:null};
     /* no shadows on a draft plate: one switch here instead of one in every place that casts them */
     const q=P.c.getContext('2d');if(q){try{Object.defineProperty(q,'shadowColor',{configurable:true,get(){return 'rgba(0, 0, 0, 0)';},set(){}});}catch(e){}}}
-  P.m=Math.round(clamp(0.4*Math.max(cw,ch),128,400));P.dpr=mapPlateDpr(cv);P.v=null;P.gl=mglOn(cv);P.far=out?Math.min(1,Math.max(MAP_OUT,1/viewOf(cv.dataset.map,cv).z)):1;
+  P.m=Math.round(clamp(0.4*Math.max(cw,ch),128,400));P.dpr=mapPlateDpr(cv);P.v=null;P.gl=mglOn(cv);P.nm=P.gl&&mglNmOn();cv._pold=0;P.far=out?Math.min(1,Math.max(MAP_OUT,1/viewOf(cv.dataset.map,cv).z)):1;
   /* in a drag the next plate lies half a margin ahead, the way the map is going: a long swipe needs fewer of them */
   const dv=cv._dv,run=dv&&performance.now()-dv[2]<250?Math.hypot(dv[0],dv[1]):0;P.sh=run>0.5?[P.m*0.5*dv[0]/run,P.m*0.5*dv[1]/run]:null;
   const t0=performance.now();mapDraftOn=true;try{drawMap(cv,P);}finally{mapDraftOn=false;}
@@ -1190,10 +1202,11 @@ function mapPlate(cv,out){
   if(P.dpr>1&&performance.now()-t0>MAP_PL_SLOW&&++MAP_PL.n>=2)MAP_PL.slow=true;
   /* one drawn for a wider view is never kept for the next drag */
   P.key=P.far===1?mapPlateKey(cv):'';P.at=Date.now();
-  mapPlatePaste(cv,P);
+  /* the full picture has the names on it, and a plate without them must stay so */
+  if(!P.nm)mapPlatePaste(cv,P);
 }
 /* what a plate was drawn for: the full picture's view, the canvas's size and the plate's density and margin */
-function mapPlateKey(cv){const f=cv._mmf;return f?[f.cx,f.cy,f.s,cv.clientWidth,cv.clientHeight,mapPlateDpr(cv),Math.round(clamp(0.4*Math.max(cv.clientWidth,cv.clientHeight),128,400)),mglOn(cv)].join(','):'';}
+function mapPlateKey(cv){const f=cv._mmf;return f?[f.cx,f.cy,f.s,cv.clientWidth,cv.clientHeight,mapPlateDpr(cv),Math.round(clamp(0.4*Math.max(cv.clientWidth,cv.clientHeight),128,400)),mglOn(cv),mglNmOn()].join(','):'';}
 /* the full picture still on the canvas, at the same scale: laid over the middle of the plate */
 function mapPlatePaste(cv,P){
   const cw=cv.clientWidth,ch=cv.clientHeight,f=cv._mmf,V=P.v;
@@ -1207,7 +1220,7 @@ function mapPlatePaste(cv,P){
 }
 /* a frame cut from the plate; false when the plate does not cover the view at a close enough scale */
 function mapCompose(cv){
-  const mm=cv._mm,P=mm&&mm.plate,V=P&&P.v;if(!V||!P.gl===mglOn(cv))return false;
+  const mm=cv._mm,P=mm&&mm.plate,V=P&&P.v;if(!V||!P.gl===mglOn(cv)||(P.nm&&!mglNmOn()))return false;
   const cw=cv.clientWidth,ch=cv.clientHeight;if(!cw||!ch)return false;
   const v=viewOf(cv.dataset.map,cv);clampView(cv,v);
   const s=mapScale(cv,v),k=s/V.s;if(k<MAP_K0||k>MAP_K1)return false;
@@ -1220,8 +1233,9 @@ function mapCompose(cv){
   const kind=cv.dataset.map,col=cv._mmcol;
   const fixedOn=()=>{if(col)for(const L of MAP_LAYERS){if(!L.fixed||(L.kinds&&!L.kinds.includes(kind)))continue;g.save();g.setTransform(dpr,0,0,dpr,0,0);try{L.draw({cv,g,kind,s,w:cw,h:ch,dpr,col});}catch(e){}g.restore();}};
   if(mapPlateShow(cv,P,px,py,k)){
-    /* the canvas is cleared once, to what holds still on it (the season badge), and the plate under it moves */
-    if(cv._pl!==P){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,PW,PH);fixedOn();cv._pl=P;}
+    /* the canvas is cleared once, to what holds still on it (the season badge), and the plate under it moves; the names a
+       plate goes without (P.nm) are put on it afresh for each frame */
+    if(P.nm||cv._pl!==P){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,PW,PH);if(P.nm&&!mglNmMove(cv,g,v,s))return false;fixedOn();cv._pl=P;}
   }else{
     const d=P.dpr,sx=clamp(px*d,0,P.c.width),sy=clamp(py*d,0,P.c.height);g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=true;
     g.drawImage(P.c,sx,sy,Math.min(pw*d,P.c.width-sx),Math.min(ph*d,P.c.height-sy),0,0,PW,PH);fixedOn();
@@ -1257,7 +1271,9 @@ function mapPrewarm(cv){
      afresh: a few milliseconds instead of a fifth of a second on a phone. The margin is redrawn after 5 minutes,
      and whenever the view or the canvas changed */
   const go=()=>{cv._mmw=0;if(scrollBusy()){cv._mmw=-1;scrollQuiet(()=>{cv._mmw=0;mapPrewarm(cv);});return;}if(!cv.isConnected||mapMoving(cv)||!cv._mmf)return;let mm=cv._mm;if(!mm)mm=cv._mm={on:false,plate:null,t:0};
-    const P=mm.plate;if(P&&P.v&&P.key&&P.key===mapPlateKey(cv)&&Date.now()-P.at<5*60e3){mapPlatePaste(cv,P);return;}mapPlate(cv);};
+    /* the names and cities round about first, in a moment of their own; the plate then finds its own among them */
+    if(mglNmAhead(cv)){mapPrewarm(cv);return;}
+    const P=mm.plate;if(P&&P.v&&P.key&&P.key===mapPlateKey(cv)&&Date.now()-P.at<5*60e3&&!(P.nm&&cv._pold)){if(!P.nm)mapPlatePaste(cv,P);return;}mapPlate(cv);};
   cv._mmw=window.requestIdleCallback?requestIdleCallback(go,{timeout:2000}):setTimeout(go,300);
 }
 function mapMotionFrame(cv){

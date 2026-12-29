@@ -204,12 +204,13 @@ test('the name fits its room: smaller, then on two lines, and the map does not w
   p = paper();
   P.pstText(p.g, 'A map of the Most Serene Confederated Commonwealth of', 0, 0, { size: 15, it: true, fill: '#000', max: 200, min: 10 });
   assert.ok(p.out[0].size === 10 && p.out[0].t.endsWith('…') && p.out[0].t.length * 5 <= 200, JSON.stringify(p.out));
-  /* the nation's own name is the sheet's title: on a sheet drawMap names the capital in its place (or leaves the
+  /* the nation's own name is the sheet's title: on a sheet mapNames names the capital in its place (or leaves the
      label out where the capital's own line names it), and draws only the sites already found */
-  const draw = fn('drawMap');
-  assert.match(draw, /sheet=!!\(P&&P\.sheet&&x\.me\);if\(sheet&&s\*HEX_R>=14\.5\)continue;/);
+  assert.match(fn('drawMap'), /mapNames\(g,T,kind,s,w,h,scr,off,col,boxes,P&&P\.sheet\);/);
+  const draw = fn('mapNames');
+  assert.match(draw, /sheet=!!\(onSheet&&x\.me\);if\(sheet&&s\*HEX_R>=14\.5\)continue;/);
   assert.match(draw, /String\(\(sheet\?x\.n\.capital:x\.n\.name\)\|\|''\),lc=sheet\?x\.cap:dcLabelAt\(/, 'the capital’s name stands at the capital');
-  assert.match(draw, /drawSites\(g,scr,off,col,s,boxes,kind,!!\(P&&P\.sheet\)\)/);
+  assert.match(draw, /drawSites\(g,scr,off,col,s,boxes,kind,!!onSheet\)/);
   assert.match(fn('cpCapLines'), /if\(mini\|\|Rp<\(\(typeof axMapMore==='function'&&axMapMore\(\)\)\?9:14\.5\)\|\|!q\.length\)return;/, 'the capital’s own line still starts where the label stops (sooner with More names)');
   assert.match(fn('drawSites'), /else if\(!known\)\{/);
   assert.match(fn('pstMap'), /sheet:true/);
