@@ -15,7 +15,7 @@ A map never waits. The canvas draws it, as it did before, in these cases, and wh
 |:--|:--|
 | the file or its program is not in yet: it is asked for 1.5 seconds after the start, in an idle moment, or when a map is opened | getting ready |
 | the browser has no WebGL2, or no graphics chip behind it (`mglSoft` knows the renderers that work it out on the processor) | not possible in this browser |
-| the chip is too slow: over `MGL_SLOW` (40 ms) for a frame, the best of three. Timed once in an idle moment after the first picture, and again on a map half as large again (`mglTime`, `spGlTime`) | off: this device is quicker without it |
+| the chip is too slow: over `MGL_SLOW` (40 ms) for a frame, the best of three. Timed in an idle moment after the first picture, once more three seconds later when that was slow (a device can be busy), and again on a map half as large again (`mglTime`, `spGlTime`) | off: this device is quicker without it |
 | three errors, or the drawing's context taken away more than three times; until the page is loaded again | stopped: the maps are drawn without it |
 | the browser takes the context away (phones do, in the background): until it gives it back | |
 | a poster or a saved picture (`drawMap` with a `P` of its own) | |

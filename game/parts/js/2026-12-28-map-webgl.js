@@ -57,11 +57,14 @@ function mglHide(){for(const k of ['mapgl','mapnames']){const m=LZ.mods[k];if(m)
 function mglMove(cv,v,s){const k=cv._mgl||(cv._mmf0&&{T:mapTerr(cv.dataset.map),ta:cv._mmf0});return !!k&&mglLand(cv,k.T,v,s,cv._mmcol,k.ta,true)===1;}
 /* A graphics chip can be there and still be too slow for this: then a swipe on the 2D canvas, which only moves a ready
    picture, is the smoother one. So the first map that has the land under it is timed once, in the idle moment after its
-   picture, and again when a map is a good deal larger (full screen); over MGL_SLOW ms a frame, the canvas from then on */
-const MGL_SLOW=40;
+   picture, and again when a map is a good deal larger (full screen); over MGL_SLOW ms a frame, and again MGL_AGAIN ms later (a
+   device can be busy with something else), the canvas from then on */
+const MGL_SLOW=40,MGL_AGAIN=3000;
 function mglTime(cv){
-  const m=LZ.mods.mapgl,k=cv._mgl,A=cv.width*cv.height;if(!k||!m||!m.time||mglPick()===2||A<=1.5*(MGL_ERR.px||0))return;MGL_ERR.px=A;
-  try{const v=viewOf(cv.dataset.map,cv);MGL_ERR.ms=m.time(cv,k.T,v,mapScale(cv,v),cv._mmcol,k.ta,true,cv.dataset.map);if(MGL_ERR.ms>MGL_SLOW){m.stop('slow');redrawMaps();}}catch(e){}
+  const m=LZ.mods.mapgl,k=cv._mgl,A=cv.width*cv.height;if(!k||!m||!m.time||mglPick()!==1||A<=1.5*(MGL_ERR.px||0)||performance.now()<(MGL_ERR.wait||0))return;MGL_ERR.px=A;
+  try{const v=viewOf(cv.dataset.map,cv);MGL_ERR.ms=m.time(cv,k.T,v,mapScale(cv,v),cv._mmcol,k.ta,true,cv.dataset.map);
+    if(!(MGL_ERR.ms>MGL_SLOW))MGL_ERR.wait=0;else if(MGL_ERR.wait){m.stop('slow');redrawMaps();}
+    else{MGL_ERR.px=0;MGL_ERR.wait=performance.now()+MGL_AGAIN;setTimeout(()=>{if(cv.isConnected&&!mapMoving(cv))mglTime(cv);},MGL_AGAIN+50);}}catch(e){}
 }
 /* how much of the view a plate covers, 0 to 1. The land is whole without it, so a swipe goes on past the plate's margin,
    and a new one, the stop in a swipe, is drawn only once less than MGL_KEEP of the view has its names and marks */
@@ -139,7 +142,7 @@ function mglSoon(){const m=LZ.mods.mapgl;return !!mglPick()&&!LZ.bad.mapgl&&!(m&
    map would do without (above), the body is drawn on the canvas. These maps draw themselves afresh for every frame of a
    drag either way, so there is no plate. spGl: 1 when the ground lies under this canvas, 2 when it is to be copied onto it
    (another map of the page has it), 0 when the canvas must hold it itself */
-const SPGL={n:0,last:'',ld:null,px:0,ms:0,w:0};
+const SPGL={n:0,last:'',ld:null,px:0,ms:0,w:0,slow:0};
 function spGlMod(){
   const w=LZ.mods.mapgl&&LZ.mods.mapgl.why(),m=mglPick()&&w!=='none'&&w!=='slow'&&SPGL.n<3?lzMod('moongl'):null,p=LZ.ld.moongl;if(m&&!m.ready()&&!m.why())m.start(mglPick()===2);
   if(!m&&p&&p!==SPGL.ld){SPGL.ld=p;p.then(()=>{spGlMod();},()=>{});}
@@ -154,8 +157,9 @@ function spGl(cv,B,W,v,s,dpr,P,teaser){
 function spGlCopy(g,w,h){const m=LZ.mods.moongl;g.drawImage(m.picture(),0,0,w,h);m.again();}
 /* too slow a chip: as mglTime, once the map is at rest */
 function spGlTime(cv,m){
-  const A=cv.width*cv.height;if(mglPick()===2||A<=1.5*SPGL.px)return;clearTimeout(SPGL.w);
-  SPGL.w=setTimeout(()=>{if(!cv.isConnected||!m.ready()||m.at()!==cv.parentElement)return;SPGL.px=A;try{SPGL.ms=m.time();if(SPGL.ms>MGL_SLOW){m.stop('slow');spRedraw();}}catch(e){}},700);
+  const A=cv.width*cv.height;if(mglPick()!==1||A<=1.5*SPGL.px)return;clearTimeout(SPGL.w);
+  SPGL.w=setTimeout(()=>{if(!cv.isConnected||mglPick()!==1||!m.ready()||m.at()!==cv.parentElement)return;SPGL.px=A;
+    try{SPGL.ms=m.time();if(!(SPGL.ms>MGL_SLOW))SPGL.slow=0;else if(SPGL.slow++){m.stop('slow');spRedraw();}else{SPGL.px=0;spGlTime(cv,m);}}catch(e){}},SPGL.slow?MGL_AGAIN:700);
 }
 /* the page has no such map any more: its canvas is let go */
 function spGlTidy(){const m=LZ.mods.moongl;if(m&&m.at()&&!document.querySelector('canvas.sp-cv'))m.hide();}
