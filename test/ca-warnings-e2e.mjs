@@ -158,6 +158,11 @@ check('half way there the server, asked, says nothing', (await W()).n === 0 && (
 const quiet = await names('MSECRET1'); check('and no document names it but the enemy’s own and those no client reads', quiet.length >= 4 && quiet.every(p => /^caDue\//.test(p) || p.startsWith('caForces/' + FOE)), JSON.stringify(quiet));
 
 /* ── 4. a tenth of the way left ── */
+/* a device of the player's that asked for notifications (the emulators keep each message in pushOutbox) */
+await put('pushSubs/' + me, { s: [{ e: 'https://push.test/one', k: { p256dh: 'x', auth: 'y' }, at: 1 }] });
+const pushed = async () => (((await fetch(root + 'pushOutbox?pageSize=50', { headers: OWNER }).then(r => r.json())).documents) || []).map(doc);
+const zone = await O.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
+check('at war, the page has told the server its time zone', await until(async () => { const d = await frGet(`caForces/${me}/tel/me`); return !!d && doc(d).z === zone; }, 15000), JSON.stringify([zone, await frGet(`caForces/${me}/tel/me`)]));
 const end = await later('MSECRET1', 17 * MIN); await ask();
 check('the border patrols see it: a warning, on the open map', await until(async () => (await W()).n === 1 && /Troops are coming/i.test(await card()), 20000), JSON.stringify(await W()));
 const kept = doc(await frGet(`caForces/${me}/wrn/MSECRET1`)), clock = await O.evaluate(t => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }), end);
@@ -168,6 +173,17 @@ await O.click('#map-panel [data-act="cwn-show"]');
 check('Show brings the map to the hex, with the ring round it', await until(async () => { const v = await O.evaluate(c => { const v = G.S.mapViews.main; return Math.abs(G.MAP.cx[c] - v.cx); }, hex); return v < 60 && ((await W()).drawn || { rings: [] }).rings.includes(hex); }, 8000), JSON.stringify(await W()));
 const lead = await O.evaluate(() => [...document.querySelectorAll('.ml-keys [data-ca="ca1"]')].map(e => e.textContent.trim()));
 check('and the map key names the ring', lead.includes('Troops are coming to this hex'), JSON.stringify(lead));
+check('and the red arrow', lead.some(t => /^An attack on its way, with the time it is there/.test(t)), JSON.stringify(lead));
+const arrow = async () => ((await W()).drawn || { arrows: [], times: [] });
+check('a red arrow ends at the hex, from the side of the enemy’s land, with the time it is there', await until(async () => { const d = await arrow(); return d.arrows.length === 1 && d.arrows[0].c === hex && d.times.length === 1 && new RegExp(`^Attack ${clock} · [1-3] min$`).test(d.times[0].t); }, 8000), JSON.stringify(await arrow()));
+const aim = await O.evaluate(([h, f, s, e]) => { const { MAP } = G, a = Math.atan2(MAP.cy[f] - MAP.cy[h], MAP.cx[f] - MAP.cx[h]), b = Math.atan2(s[1] - e[1], s[0] - e[0]); return Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))); }, [hex, from, (await arrow()).arrows[0].s, (await arrow()).arrows[0].e]);
+/* the nearest of its hexes is one beside the target, which may be another than the one it came from */
+check('it points as the enemy’s nearest land lies', aim < 2.2, String(aim));
+const bell = await O.evaluate(() => { const l = window.EDICTUM_PROBE.caWarnings.bell(); return { l, n: document.querySelector('.bell-n').textContent, hidden: document.querySelector('.bell-n').hidden }; });
+check('the bell has a pinned notice of it, and counts it', bell.l.length === 1 && bell.l[0].dl === 'hex:' + hex && new RegExp(`^Troops of Brask are coming to your hex .+: there at ${clock}\\.$`).test(bell.l[0].txt) && +bell.n > 0 && !bell.hidden, JSON.stringify(bell));
+check('one push message says who, when and near which city, and no hex, march or troops', await until(async () => (await pushed()).length === 1, 10000), JSON.stringify(await pushed()));
+const P1 = (await pushed())[0] || { payload: {} };
+check('as it should', P1.to === me && P1.payload.title === 'Troops of Brask are coming' && P1.payload.url === '/#map' && P1.payload.body.includes(' at ' + clock) && !/MSECRET|SECRET1|landship/.test(JSON.stringify(P1)) && P1.ttl <= 180, JSON.stringify(P1));
 const shot = async (p, n) => { await sleep(700); await p.locator('.map-wrap.map-main').screenshot({ path: `${OUT}/ca-warnings-${n}.png` }); }, pic = async (p, n) => { await p.locator('#map-panel .cwn').scrollIntoViewIfNeeded(); await sleep(300); await p.locator('#map-panel').screenshot({ path: `${OUT}/ca-warnings-${n}.png` }); };
 await shot(O, 'ring'); await pic(O, 'card');
 
@@ -196,15 +212,28 @@ await O.screenshot({ path: `${OUT}/ca-warnings-phone-map.png` }); await O.click(
 const wide = await O.evaluate(() => { const w = document.documentElement.clientWidth, l = [...document.querySelectorAll('.cwn, .cwn *, .cwn-guard, .cwn-guard *')].filter(e => e.getBoundingClientRect().width > 1); return { n: l.length, over: l.filter(e => e.getBoundingClientRect().right > w + 1).map(e => e.className || e.tagName) }; });
 check('at phone width nothing of it is wider than the screen', wide.n > 8 && wide.over.length === 0, JSON.stringify(wide)); await O.screenshot({ path: `${OUT}/ca-warnings-phone.png` }); await O.setViewportSize({ width: 1280, height: 900 }); await sleep(400);
 
+/* ── 5b. how it reaches the player: the card in Settings ── */
+await goTo(O, 'settings'); await until(async () => (await view(O)) === 'settings', 10000); await O.click('#sg-tab-notif');
+const warnCard = () => O.evaluate(() => { const e = document.querySelector('#set-warn'); return e ? e.innerText.replace(/\s+/g, ' ').trim() : ''; }), kept2 = async () => doc(await frGet(`caForces/${me}/tel/me`));
+check('Settings has the choices, and says that nothing is sent from the Reach', await until(async () => !!(await O.$('#set-warn [data-cwn-me="a"]')) && /Attacks on their way/i.test(await warnCard()) && /In the Forbidden Reach nothing is sent/.test(await warnCard()), 15000), await warnCard());
+await O.locator('#set-warn').scrollIntoViewIfNeeded(); await O.locator('#set-warn').screenshot({ path: `${OUT}/ca-warnings-settings.png` });
+await O.selectOption('#set-warn [data-cwn-me="a"]', '23'); check('quiet hours from eleven', await until(async () => JSON.stringify((await kept2()).q) === '[23,8]' && (await O.$eval('#set-warn [data-cwn-me="a"]', e => e.value)) === '23', 10000), JSON.stringify(await kept2()));
+await until(async () => !(await O.$eval('#set-warn [data-cwn-me="q"]', e => e.disabled)), 5000); await O.click('#set-warn [data-cwn-me="q"]'); check('and none', await until(async () => (await kept2()).q === 0 && !(await O.$('#set-warn [data-cwn-me="a"]')), 10000), JSON.stringify(await kept2()));
+await O.setViewportSize({ width: 375, height: 812 }); await sleep(500); const cw = await O.evaluate(() => [...document.querySelectorAll('#set-warn, #set-warn *')].filter(e => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1).length); check('the card fits a phone', cw === 0, String(cw));
+await O.setViewportSize({ width: 1280, height: 900 }); await sleep(400);
+/* the notice in the bell opens the map at the hex */
+await O.click('.bell'); await until(async () => !!(await O.$('.nt[data-dl="hex:' + hex + '"]')), 8000); await O.locator('.nt-item', { has: O.locator('.nt[data-dl="hex:' + hex + '"]') }).first().screenshot({ path: `${OUT}/ca-warnings-bell.png` }).catch(() => {});
+await O.click('.nt[data-dl="hex:' + hex + '"]'); check('the notice opens the map', await until(async () => (await view(O)) === 'map', 10000), await view(O));
+
 /* ── 6. a second tester, on the same map ── */
 const P = await player('peer'), uidP = await open(P); await found(P, 'Peerland'); await setClaims(uidP, { dc: 'e2e-peer', dcn: 'Peer' }); await admin({ op: 'setFr', uid: uidP, on: true });
 await P.reload(); await ready(P); await until(async () => (await who(P)).role, 15000); await goTo(P, 'forbidden'); await until(async () => (await view(P)) === 'forbidden', 15000);
 await P.click('.fbr-rules [data-act="fbr-ack"]'); await until(async () => !(await P.$eval('.fbr-enter [data-act="fbr-enter"]', b => b.disabled)), 15000); await press(P, '.fbr-enter [data-act="fbr-enter"]'); await ready(P);
 check('a second tester is in the Reach', await until(async () => (await reg(P)) === FR && (await who(P)).nation === 'Peerland', 45000), JSON.stringify(await who(P)));
 await goTo(P, 'map'); await until(async () => (await view(P)) === 'map', 10000); await sleep(1500);
-const w2 = await W(P); check('and sees nothing of the warning', w2.n === 0 && w2.war === false && (w2.drawn === null || w2.drawn.rings.length === 0) && (await card(P)) === '', JSON.stringify(w2));
+const w2 = await W(P); check('and sees nothing of the warning', w2.n === 0 && w2.war === false && (w2.drawn === null || w2.drawn.rings.length === 0) && (await P.evaluate(() => window.EDICTUM_PROBE.caWarnings.bell().length)) === 0 && (await card(P)) === '', JSON.stringify(w2));
 const NO = `(x, e) => (/permission|insufficient|false for '(get|list)'|No matching allow/i.test((e && e.code) + ' ' + (e && e.message)) ? 'closed' : x + ': ' + (e && e.message))`;
-const shut = await P.evaluate(([me, foe, no]) => { const f = (0, eval)(no), D = x => G.S.db.doc(x).get().then(() => x + ': read', e => f(x, e)), C = x => G.S.db.collection(x).get().then(() => x + ': read', e => f(x, e)); return Promise.all([D(`caForces/${me}/wrn/MSECRET1`), C(`caForces/${me}/wrn`), D('caDue/arrMSECRET1'), D(`caForces/${foe}/mar/MSECRET1`)]); }, [me, FOE, NO]);
+const shut = await P.evaluate(([me, foe, no]) => { const f = (0, eval)(no), D = x => G.S.db.doc(x).get().then(() => x + ': read', e => f(x, e)), C = x => G.S.db.collection(x).get().then(() => x + ': read', e => f(x, e)); return Promise.all([D(`caForces/${me}/wrn/MSECRET1`), C(`caForces/${me}/wrn`), D(`caForces/${me}/tel/me`), D('caDue/arrMSECRET1'), D(`caForces/${foe}/mar/MSECRET1`)]); }, [me, FOE, NO]);
 check('the warning, the list of them, the server’s own note and the march are closed to them', shut.every(x => x === 'closed'), JSON.stringify(shut));
 const mineSees = await O.evaluate(([foe, no]) => { const f = (0, eval)(no), D = x => G.S.db.doc(x).get().then(() => x + ': read', e => f(x, e)); return Promise.all([D(`caForces/${foe}/mar/MSECRET1`), D('caForces/' + foe)]); }, [FOE, NO]);
 /* (this one is an admin, who may read the resolver's events: closed to the peer above) */
@@ -214,7 +243,7 @@ check('and to the nation warned the march and the army are', mineSees.every(x =>
 const battles = async () => (((await fetch(root + 'caBattles?pageSize=50', { headers: OWNER }).then(r => r.json())).documents) || []).map(doc);
 const left = doc(await frGet(`caForces/${FOE}/mar/MSECRET1`)).end - Date.now(); if (left > -500) await later('MSECRET1', left + 700); await ask();
 check('the battle is fought, and it was no surprise', await until(async () => { if (!(await battles()).length) await ask(); return (await battles()).length >= 1; }, 30000) && (await battles())[0].su === undefined && (await battles())[0].sn > 0, JSON.stringify(await battles()).slice(0, 400));
-check('the card and the ring are gone, and so is the warning', await until(async () => (await W()).n === 0 && (await W()).drawn.rings.length === 0 && (await card()) === '' && !(await frGet(`caForces/${me}/wrn/MSECRET1`)), 15000), JSON.stringify(await W()));
+check('the card and the ring are gone, and so is the warning', await until(async () => (await W()).n === 0 && (await W()).drawn.rings.length === 0 && (await arrow()).arrows.length === 0 && (await O.evaluate(() => window.EDICTUM_PROBE.caWarnings.bell().length)) === 0 && (await card()) === '' && !(await frGet(`caForces/${me}/wrn/MSECRET1`)), 15000), JSON.stringify(await W()));
 
 /* ── 8. the other attack: its last step is not from the enemy's own land any more, so no patrol sees it ── */
 await later('MSECRET2', 34 * MIN); await ask(); await ask();

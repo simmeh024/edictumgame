@@ -25,7 +25,8 @@
    refuses by throwing before it writes: the event is then dropped and its reason logged, and the run goes on. ctx.pw
    gathers the nations whose armies a run may change (a ledger loaded, a battle fought): once the runs are done, their
    Military Power titles are worked out again (functions/ca-power.js powerTitles, #839), each in its own transaction.
-   ctx.tell gathers what players are told of once the run is done (a peace: functions/ca-war-due.js warTell, #844).
+   ctx.tell gathers what players are told of once the run is done (a peace: functions/ca-war-due.js warTell, #844;
+   a warning: functions/ca-warn-tell.js warnTell, #859).
 
    Every run is refused (ca_off) outside the Forbidden Reach while ca1 is off. */
 import { HttpsError } from 'firebase-functions/v2/https';
@@ -41,6 +42,8 @@ import { REFIT_UP_DUE } from './ca-refit.js';
 import { CASUS_DUE } from './ca-casus-due.js';
 import { WAR_DUE, warTell } from './ca-war-due.js';
 import { WARN_DUE } from './ca-warn-due.js';
+import { TELL_KIND } from './ca-tell-core.js';
+import { TELL_DUE, warnTell } from './ca-warn-tell.js';
 import { HALT_DUE } from './ca-halt-due.js';
 
 export const CA_DUE = 'caDue';
@@ -56,6 +59,7 @@ export const RES_KINDS = Object.freeze({
   arrive: MARCH_ARRIVE_DUE,                            /* 1d-01: a march arrives (functions/ca-march-due.js); 1d-04: its battle */
   siege: SIEGE_DUE,                                    /* 1d-08: a base siege ends (functions/ca-siege-due.js) */
   warn: WARN_DUE,                                      /* 1f-01: a march is looked at, and its target warned (functions/ca-warn-due.js) */
+  tell: TELL_DUE,                                      /* 1f-04: a warning held back is told, or the gathered letter goes (functions/ca-warn-tell.js) */
   baseUp: BASE_UP_DUE,                                 /* 1b-03: a base's upgrade is done (functions/ca-base-levels.js) */
   bldUp: BLD_UP_DUE,                                   /* 1b-04: a base building is done (functions/ca-base-bld.js) */
   ground: MARCH_GROUND_DUE,                            /* 1d-01: the ground changed, so marches on the way are timed again */
@@ -176,6 +180,9 @@ export async function resolveRegion(db, reg, { now = Date.now(), by = 'tick', pa
   }
   /* their titles last, and never in the way: one not written now is written the next time */
   if (pw.size) await powerTitles(db, [...pw], { reg, parts: P, now, ...(conf ? { vals: conf.vals } : {}) }).catch(e => console.warn('ca-power titles', reg, String(e && e.message).slice(0, 200)));
-  if (tell.length) await warTell(db, tell).catch(e => console.warn('ca-war tell', reg, String(e && e.message).slice(0, 200)));
+  /* a warning first: its player may have minutes */
+  const warns = tell.filter(t => t.k === TELL_KIND), wars = tell.filter(t => t.k !== TELL_KIND);
+  if (warns.length) await warnTell(db, warns, { reg, parts: P, now, add: (w, o) => dueAdd(w, db, { reg, parts: P, now, ...o }) }).catch(e => console.warn('ca-warn tell', reg, String(e && e.message).slice(0, 200)));
+  if (wars.length) await warTell(db, wars).catch(e => console.warn('ca-war tell', reg, String(e && e.message).slice(0, 200)));
   return { n: ev.length, runs: i, more, ev };
 }

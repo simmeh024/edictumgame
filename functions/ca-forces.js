@@ -40,8 +40,9 @@ export const FORCES_PART = 'ca1';
    (functions/ca-order.js, #819); spy: what its agents know of other nations and when it sent them out, one document a nation
    spied on (functions/ca-spy.js, #853); rep: the battles it fought, as it may know them, one document a battle
    (functions/ca-report-core.js, #834); wrn: the attacks on it that were seen coming, as much of each as its level of warning tells,
-   one document a march, until it is there (functions/ca-warnings.js, #856) */
-export const FORCE_KINDS = Object.freeze({ des: 'designs', mar: 'marches', bas: 'bases', dph: 'design builds', dec: 'declarations', ord: 'unit orders', spy: 'files on other nations', rep: 'battle reports', wrn: 'warnings' });
+   one document a march, until it is there (functions/ca-warnings.js, #856); tel: how they reach the player, their choices and
+   what was sent (functions/ca-warn-tell.js, #859) */
+export const FORCE_KINDS = Object.freeze({ des: 'designs', mar: 'marches', bas: 'bases', dph: 'design builds', dec: 'declarations', ord: 'unit orders', spy: 'files on other nations', rep: 'battle reports', wrn: 'warnings', tel: 'how warnings reach the player' });
 /* the Military Power titles, lowest first. They are the same for everyone, so rankings compare like with like
    (decision 20): never per region, never from the config. Their thresholds are the config's power.titles */
 export const CA_TITLES = Object.freeze([

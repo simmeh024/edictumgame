@@ -144,7 +144,8 @@ export async function mailStep(uid, d, ip = '') {
   if (d.step === 'prefs') {
     const s = await ref.get();
     if (!s.exists || !s.get('ok')) refuse('mail_unconfirmed', 'Confirm your address first.');
-    const p = cleanPrefs(d.p);
+    /* a page from before a kind existed says nothing of it: what is kept stays */
+    const p = cleanPrefs({ ...cleanPrefs(s.get('p')), ...(d.p && typeof d.p === 'object' ? d.p : {}) });
     await ref.update({ p });
     return { ok: true, p };
   }

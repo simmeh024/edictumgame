@@ -128,6 +128,8 @@ The summary changes only when a base or a title does: a few writes per nation pe
   besieger's march while it is on; at the fall the base goes, and the army record gets its ruin. `caRebuild` raises it again.
 - a warning of an attack (`functions/ca-warnings.js`, #856, `docs/ca-warnings.md`): in `wrn`, one document a march, from when it was
   seen until it arrives, turns back or is aimed at another nation. The summary does not show it.
+- how warnings reach the player (`functions/ca-warn-tell.js`, #859, `docs/ca-warnings.md`): in `tel`, one document (`me`): the
+  player's choices, and when the last messages went. The summary does not show it.
 - a declaration of war the server let through (`functions/ca-power.js`, #839, `docs/ca-power.md`): `{w}`, the declaration's
   own time, in `dec`, one document a nation declared on, with the save that declares it. The summary does not show it;
   the same file writes the summary's title and `sf`.

@@ -13,6 +13,7 @@ export function fakeDb(docs = {}) {
     const q = { f: [], o: [], n: Infinity };
     const api = {
       doc: id => ref(cp + '/' + (id ?? 'auto' + String(++auto).padStart(4, '0'))),
+      add: async d => { const r = api.doc(); await r.set(d); return r; },
       where: (k, op, v) => (q.f.push([k, op, v]), api), orderBy: k => (q.o.push(k), api), limit: n => (q.n = n, api), select: () => api, get: async () => api._run(),
       _run: () => {
         const ok = (s, [k, op, v]) => {
@@ -37,6 +38,7 @@ export function fakeDb(docs = {}) {
     store, doc: ref, collection: coll,
     getAll: async (...rs) => rs.filter(r => r && typeof r.path === 'string').map(r => snap(r.path)),
     recursiveDelete: async r => { for (const k of [...store.keys()]) if (k === r.path || k.startsWith(r.path + '/')) store.delete(k); },
+    batch: () => { const w = []; return { set: (r, d) => { w.push([r, d]); }, commit: async () => { for (const [r, d] of w) await r.set(d); } }; },
     async runTransaction(fn) {
       const w = [];
       let wrote = false;

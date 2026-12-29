@@ -27,7 +27,7 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { getFirestore, perDb } from './db.js';
 import webpush from 'web-push';
-import { mailConfig, send, nowLetter, warLetter } from './mail-core.js';
+import { mailConfig, send, nowLetter, warLetter, warnLetter } from './mail-core.js';
 import { identity } from './eligibility.js';
 import { almStep, almCalStep } from './almanac.js';
 
@@ -80,20 +80,21 @@ export async function pushChatMention(db, to, by, name, reply, ch = '') {
   const where = chan.startsWith('alliance/') ? 'the alliance chat' : chan.startsWith('fa/') ? 'a diplomatic channel' : CHAT_WHERE[chan] || 'the region chat';
   return pushTo(db, to, { title: reply ? `${name} answered you in ${where}` : `${name} mentioned you in ${where}`, body: 'Open the chat to read it.', tag: 'chat', url: chan ? '/#chat/' + chan : '/#chat' });
 }
-export async function pushTo(db, uid, payload) {
+/* ttl: how many seconds the push service keeps it for a device that is off; urgency: 'high' wakes one that saves its battery */
+export async function pushTo(db, uid, payload, { ttl = 6 * 3600, urgency = 'normal' } = {}) {
   const ref = db.doc('pushSubs/' + uid), s = await ref.get(), subs = s.exists && Array.isArray(s.get('s')) ? s.get('s') : [];
   if (!subs.length) return 0;
   const k = await pushKeys(db);
   if (!k) {
     if (!emulated()) return 0;
-    await db.collection('pushOutbox').add({ to: uid, n: subs.length, payload, t: Date.now() });
+    await db.collection('pushOutbox').add({ to: uid, n: subs.length, payload, ttl, urgency, t: Date.now() });
     return subs.length;
   }
   webpush.setVapidDetails(k.subject, k.pub, k.priv);
   let sent = 0;
   const gone = [];
   for (const x of subs) {
-    try { await webpush.sendNotification({ endpoint: x.e, keys: x.k }, JSON.stringify(payload), { TTL: 6 * 3600, urgency: 'normal' }); sent++; }
+    try { await webpush.sendNotification({ endpoint: x.e, keys: x.k }, JSON.stringify(payload), { TTL: ttl, urgency }); sent++; }
     catch (err) { if (err && (err.statusCode === 404 || err.statusCode === 410)) gone.push(x.e); }
   }
   if (gone.length) await ref.set({ s: subs.filter(x => !gone.includes(x.e)) }, { merge: true });
@@ -131,6 +132,11 @@ export async function warWord(db, to, kind, { by, nation, capital, at, nn, reaso
     }
   } catch (e) { mailed = 0; }
   return { pushed, mailed };
+}
+/* attacks seen coming (functions/ca-warn-tell.js, which decided that this letter goes, and to whom) */
+export async function warnMail(db, letter) {
+  const cfg = await mailConfig(db);
+  return send(db, [warnLetter(cfg, letter)], cfg);
 }
 /* dormant decay (functions/fade-rules.js): the founder of a fading nation is told when a city breaks away, or when the
    neighbours take over its land (then at most once every gap ms: fadeNote/{uid} {t}, server-only) */

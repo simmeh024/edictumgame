@@ -20,7 +20,7 @@ divisions on the World map (see "On the map"). The rest comes with the parts aft
 | Fuel, ammunition and cut supply lines | part 2 |
 | The battle pop-up | #834, in [ca-battle-report.md](ca-battle-report.md) |
 | While you were away | #835 |
-| A hostile march on the map, for the nation it is coming to | #859 (part 1f) |
+| A hostile march on the map, for the nation it is coming to | #859, in [ca-warnings.md](ca-warnings.md) › On the page |
 | A march on the map of a defence pact | #885 |
 | Friendly land and granted passage | #925 (1d-15) |
 

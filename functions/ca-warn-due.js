@@ -15,6 +15,7 @@ import { marchShare } from './ca-march-core.js';
 import { aimNow, aimOf, marchRefOf, warAt } from './ca-march-due.js';
 import { warOverNow } from './ca-war-due.js';
 import { warnCover, warnLeft, warnSees } from './ca-warn-core.js';
+import { TELL_KIND } from './ca-tell-core.js';
 import { warnClear, warnKeep, warnNow, warnPlan, warnSet } from './ca-warnings.js';
 
 const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
@@ -50,6 +51,8 @@ export const WARN_DUE = Object.freeze({
     const W2 = { p: was.p, sn: ev.at, u: A.foe, l };
     warnSet(tx, db, { reg, parts, W: W2, x, c: m.h[m.h.length - 1], end: m.end, f: u, now });
     keep(W2);
+    /* and it is told to that nation's player once this run is done (functions/ca-warn-tell.js, #859) */
+    if (ctx.tell) ctx.tell.push({ k: TELL_KIND, u: A.foe, x });
     return { seen: l };
   },
 });

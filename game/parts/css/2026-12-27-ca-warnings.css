@@ -1,4 +1,4 @@
-/* Citadel Ares: warnings, and the Home Guard layer (#856; game/parts/js/2026-12-27-ca-warnings.js): the card among the alerts of
+/* Citadel Ares: warnings, and the Home Guard layer (#856, #859; game/parts/js/2026-12-27-ca-warnings.js): the card among the alerts of
    the map's panel and the map key's two pictures. The ring and the hatching are drawn on the map's canvas (game/lazy/cawarn.js) */
 .cwn{border-left-width:4px}
 .cwn .lbl-h{margin-top:0;color:var(--down)}
@@ -9,3 +9,8 @@
 .cwn-ico path{fill:none;stroke:var(--ink);stroke-width:1.3}
 .cwn-ico .cwn-e{stroke-width:1.8}
 .cwn-ico .cwn-r{stroke:var(--down);stroke-width:2.6}
+.cwn-ico .cwn-h{fill:var(--down);stroke:none}
+/* Settings › Notifications: how a warning is sent (#859) */
+.cwn-me{display:grid;gap:10px}
+.cwn-qh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:24px;font-size:13px}
+.cwn-qh .input{width:auto}

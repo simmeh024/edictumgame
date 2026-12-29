@@ -51,6 +51,7 @@ import { caCmdOp, isCmdOp } from './ca-cmd.js';
 import { caMarchOp, isMarchOp } from './ca-march.js';
 import { caOddsOp, isOddsOp } from './ca-odds.js';
 import { caSpyOp, isSpyOp, spyNote, spySaves } from './ca-spy.js';
+import { caWarnMeOp, isWarnMeOp } from './ca-warn-tell.js';
 import { caPhaseAny, isPhaseOp } from './ca-phase.js';
 import { caSectionOp, isSectionOp } from './ca-section.js';
 import { caPowerOp, grownNote, grownRead, isPowerOp } from './ca-power.js';
@@ -1665,6 +1666,8 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   if (isOddsOp(d.op)) return caOddsOp(db, req.auth, d);
   /* Citadel Ares: a spy's file on another nation's forces (ca-spy.js, #853), gated the same */
   if (isSpyOp(d.op)) return caSpyOp(db, req.auth, d);
+  /* Citadel Ares: how warnings of an attack reach the player (ca-warn-tell.js, #859), gated the same */
+  if (isWarnMeOp(d.op)) return caWarnMeOp(db, req.auth, d);
   /* Citadel Ares: a design phase started, or a model named at its finale (ca-phase.js, #814), gated the same */
   if (isPhaseOp(d.op)) return caPhaseAny(db, req.auth, d);
   /* Citadel Ares: a section of a design upgraded (ca-section.js, #815), gated the same */

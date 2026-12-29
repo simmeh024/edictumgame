@@ -121,7 +121,8 @@ Marches (#825, docs/ca-marches.md) have their rules as `game/lazy/camarchcore.js
 The list of divisions that can go to a hex, with their odds (#826, docs/ca-odds.md), is `game/lazy/casend.js`, asked for once
 a nation with a division looks at a hex another player holds, or one of its own.
 Warnings and the Home Guard layer (#856, docs/ca-warnings.md) are `game/lazy/cawarn.js`, asked for with a nation's first warning or when
-the layer is ticked in the map key; `game/parts/js/2026-12-27-ca-warnings.js` follows the warnings and keeps the map's hooks.
+the layer is ticked in the map key, and with it the red arrows, the bell's notices and the card in Settings (#859);
+`game/parts/js/2026-12-27-ca-warnings.js` follows the warnings and keeps the hooks of the map, the bell and Settings.
 The battle pop-up (#834, docs/ca-battle-report.md) is `game/lazy/careport.js`, asked for with a nation's first battle, beside the
 kits that draw its units; `game/parts/js/2026-12-26-ca-battle-popup.js` says when it opens.
 Spies in the fog of war (#853, docs/ca-spies.md) are a part alone, `game/parts/js/2026-12-26-ca-spies.js`: the limit on hostile

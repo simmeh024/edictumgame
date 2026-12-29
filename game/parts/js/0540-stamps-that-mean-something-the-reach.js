@@ -994,7 +994,7 @@ const uxQjItemsBase=navQjItems;
 navQjItems=function(query){
   const out=uxQjItemsBase(query),q=query.trim();if(!q)return out;let i=out.length+100;
   const add=(v,l,g,words)=>{const s=uxScore(q,l,words);if(s>=0)out.push({v,l,g,s,i:i++});};
-  for(const x of UX_SETTINGS)add(x.v,x.l,x.g,x.words);
+  for(const x of UX_SETTINGS)if(!x.when||x.when())add(x.v,x.l,x.g,x.words);
   if(q.length>=2){for(const x of allNations())add('nation:'+x.id,x.n.name,'Nations · '+REG.name,x.n.pretitle+' '+x.n.capital);
     for(const c of cityState(territory()).all.filter(c=>c.active))add('city:'+c.c,c.nm,'Cities · '+c.fn.name,c.cap?'capital city':'city');}
   const seen=new Set();return out.sort((a,b)=>a.s-b.s||a.i-b.i).filter(x=>!seen.has(x.v)&&seen.add(x.v)).slice(0,60);
