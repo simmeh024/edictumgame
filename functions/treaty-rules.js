@@ -8,13 +8,13 @@
      when a side broke it at once (by), kept TR_RECORD_MS on that side's record. f {uid: founded} holds each player's
      nation as it signed: a nation founded again (dissolved, restarted) is not bound by its old treaties. */
 const DAY = 86400000;
-export const TR_KINDS = ['nap', 'trade', 'research', 'drill'];
+export const TR_KINDS = ['nap', 'trade', 'research', 'drill', 'skies'];
 /* the most of each kind a nation holds at once (in force, or offered by it) */
-export const TR_MAX = { nap: 8, trade: 3, research: 3, drill: 3 };
+export const TR_MAX = { nap: 8, trade: 3, research: 3, drill: 3, skies: 4 };
 /* ending a treaty takes notice; a broken one stays on the breaker's record, and the two wait before signing again */
 export const TR_NOTICE = 3 * DAY, TR_RECORD = 30 * DAY, TR_REOFFER = 7 * DAY;
 /* the affinity a computer nation needs to sign each kind */
-export const TR_NPC_MIN = { nap: 35, trade: 50, research: 60, drill: 55 };
+export const TR_NPC_MIN = { nap: 35, trade: 50, research: 60, drill: 55, skies: 40 };
 /* breaking: goodwill the breaker loses with the other side, and with every computer nation and every nation it already
    has a record with */
 export const TR_BREAK_GW = { other: 15, all: 5 };
@@ -25,9 +25,10 @@ export const TR_BREAK_GW = { other: 15, all: 5 };
    counted (max); each side's training uses food and iron a day (up), and the boost shrinks with a shortage of either.
    Attacks get half the boost. Each pact readies an army 5% sooner (ready), and binds like a non-aggression pact
    (TR_PEACE). Whoever breaks one gives the other side 10% in battles between the two (edge) while it is on the
-   breaker's record (TR_RECORD). */
+   breaker's record (TR_RECORD). Open skies (30 December 2026, docs/air-routes.md) is the game's to apply: an air route
+   between the two opens at `skies` times its price, neither asks the other a landing fee or closes its airspace to it. */
 export const TR_FX = { flow: 0.1, research: 0.01, researchMax: 3,
-  drill: { base: 0.02, more: 0.04, host: 0.01, max: 3, up: { food: 1, iron: 0.5 }, ready: 0.05, edge: 0.1 } };
+  drill: { base: 0.02, more: 0.04, host: 0.01, max: 3, up: { food: 1, iron: 0.5 }, ready: 0.05, edge: 0.1 }, skies: 0.5 };
 /* the kinds under which neither side may fight the other */
 export const TR_PEACE = ['nap', 'drill'];
 /* the minutes between readiness points, for an army under k pacts of joint training */

@@ -364,6 +364,7 @@ function adminStatsView(){
       research:()=>stResearch(d),
       births:()=>stBirths(d),
       stocks:()=>sv7Stocks(d,R),
+      air:()=>stAir(d,R),
       regions:()=>`${d.more?sec(all?'Regions and social':'Region and social','',stSocial(d)):''}${all?sec('Regions','Choose a region to see its figures and its nations.',stRegions(d)):''}`,
       ops:()=>d.more?sec('Operations','Save health, pages, bug reports and support.',stOps(d)):'<p class="hint">Refresh to see the operations figures.</p>',
     };

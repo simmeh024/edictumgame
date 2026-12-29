@@ -1,0 +1,5 @@
+/*@lazy staff*/
+/* Statistics › Air (30 December 2026): three lists of bars of unequal length side by side, each from the top */
+.sta-top{align-items:start;margin-top:22px}
+@media (min-width:641px){.sta-top .adst-row{grid-template-columns:minmax(0,1.7fr) minmax(50px,1fr) 78px}.sta-top .adst-v{white-space:nowrap}}
+/*@lazy-end*/

@@ -303,7 +303,7 @@ const TUT_LISTS=[
      lock:n=>tutAge(n)<CV_NEW?'Opens three days after founding.':'',f:n=>Array.isArray(n.cov)&&n.cov.length>0},
     {k:'emb',sec:'p',nu:1,t:'Open an embassy',h:'A mission of your own in another nation of the region, player or computer. It keeps goodwill rising while it stands, and grows through three levels.',
      act:'tut-dp-emb',b:'Open Embassies',lc:6,gift:{goods:20},f:n=>tutSp(()=>emHi(n)>=1)||tutAch(n,'dip-emb1')},
-    {k:'ty',sec:'p',nu:1,t:'Sign a treaty',h:'A non-aggression pact, a trade agreement, a research pact or joint military training, agreed with another nation and binding on you both.',
+    {k:'ty',sec:'p',nu:1,t:'Sign a treaty',h:'A non-aggression pact, a trade agreement, a research pact, joint military training or open skies, agreed with another nation and binding on you both.',
      act:'tut-dp-ty',b:'Open Treaties',lc:6,gift:{iron:20},f:n=>tutSp(()=>tyList(myId()).some(T=>tyLive(T,Date.now())))||tutAch(n,'dip-ty1')},
     {k:'jv',sec:'p',nu:1,t:'Build a joint venture',h:'Something two neighbouring nations build together on the border between them, or under the sea, each paying half of what it costs.',
      act:'tut-dp-jv',b:'Open Ventures',lc:6,gift:{timber:20},f:n=>tutTly(n,'jvj')||tutAch(n,'dip-jv1')},

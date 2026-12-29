@@ -59,7 +59,7 @@ function airClean(v,reg){
       far.add(e.rg);ids.add(e.id);out.push({id:e.id,k:e.k,a:e.a,t:e.t,reg:e.reg,rg:e.rg,to:e.to});if(out.length>=AIR_RULES.max)break;continue;}
     if(!cell(e.b)||e.a===e.b)continue;
     if(e.k!=='own'&&!uid(e.to)||e.k==='deal'&&!uid(e.d))continue;
-    ids.add(e.id);out.push({id:e.id,k:e.k,a:e.a,b:e.b,t:e.t,reg:e.reg,...(e.k==='own'?{}:{to:e.to}),...(e.k==='deal'?{d:e.d,...(e.w?{w:1}:{})}:{})});
+    ids.add(e.id);out.push({id:e.id,k:e.k,a:e.a,b:e.b,t:e.t,reg:e.reg,...(e.k==='own'?{}:{to:e.to}),...(e.k==='deal'?{d:e.d,...(e.w?{w:1,...(e.h?{h:1}:{})}:{})}:{})});
     if(out.length>=AIR_RULES.max)break;}
   return out;
 }
@@ -98,16 +98,16 @@ const airIs=(p,ln)=>!!p&&(p.t>=3||p.t===2&&p.ln===ln);
 /* and is it this specialisation of tier III */
 const airTop=(p,ln)=>!!p&&p.t>=3&&p.ln===ln;
 /* a record's finished Airport in city c: {t, ln, u}, or null */
-function airBld(c,now){const b=(c&&Array.isArray(c.b)?c.b:[]).find(b=>b&&b.k==='airport'&&b.d<=now);if(!b)return null;const q=cxTier(b,now);return {t:q.t,ln:q.t>=2?bTierLineKey('airport',Math.min(3,q.t),q.ln):'',u:cxUps(b,now)};}
+function airBld(c,now){const b=(c&&Array.isArray(c.b)?c.b:[]).find(b=>b&&b.k==='airport'&&b.d<=now);if(!b)return null;const q=cxTier(b,now);return {t:q.t,ln:q.t>=2?bTierLineKey('airport',Math.min(3,q.t),q.ln):'',u:cxUps(b,now),d:b.d};}
 /* every working Airport, from the records and the map alone: a city's mood asks while cityState is still working the
-   cities out. at: hex → {c, nm, fi (whose record), hi (who holds it), t, ln, u, range, gates, npc}; of: nation → its
+   cities out. at: hex → {c, nm, fi (whose record), hi (who holds it), t, ln, u, range, gates, npc, d (since when it stands)}; of: nation → its
    Airports. Kept for the minute, and until your nation or the others' change. */
 function airPorts(T,now=Date.now()){
-  const k=Math.floor(now/60000)+'|'+npcRev+'|'+num0(S.nation&&S.nation.updatedAt),m=AIR.memo.get(T);
+  const k=Math.floor(now/60000)+'|'+npcRev+'|'+TY.rev+'|'+num0(S.nation&&S.nation.updatedAt),m=AIR.memo.get(T);
   if(m&&m.k===k&&m.n===S.nation&&m.w===S.world)return m;
   const v={k,n:S.nation,w:S.world,at:new Map(),of:new Map(),fly:new Map(),deals:null,byDeal:null};
   const put=(fi,c,nm,q,npc)=>{const o=T.owner[c];if(!(o>=0&&(o===fi||T.occ[c]===1)))return;const old=v.at.get(c);if(old&&old.fi===old.hi)return;
-    v.at.set(c,{c,nm,fi,hi:o,t:q.t,ln:q.ln,u:q.u,range:airRange(q.t,q.ln,q.u),gates:airGates(q.t),npc:!!npc});};
+    v.at.set(c,{c,nm,fi,hi:o,t:q.t,ln:q.ln,u:q.u,range:airRange(q.t,q.ln,q.u),gates:airGates(q.t),npc:!!npc,d:q.d||0});};
   T.list.forEach((x,fi)=>{
     if(x.npc){for(const c of npcCities(x.id))if((c.cap||(c.b||[]).includes('airport'))&&!(typeof npcGone==='function'&&npcGone(x.id,c)))put(fi,c.c,c.nm,{t:1,ln:'',u:0},true);return;}
     for(const c of cityList(x.n)){const q=airBld(c,now);if(q)put(fi,c.c,cityLabel(x.n,c),q);}
@@ -134,15 +134,16 @@ const airOil=(d,A)=>(AIR_RULES.oil[0]+d/AIR_RULES.oil[1])*(airIs(A,'eng')?AIR_RU
 /* nation hi's routes, oldest first: {r, A, B (the two Airports), j (the partner's place in T.list), d, oil, st}. st says
    why a route is grounded, or '' while it flies:
    port the Airport it starts from is gone · gone the other nation is · other the Airport there is · gate more routes
-   than gates · far out of reach · war · emb an embargo · deal the trade deal has ended · stop the deal is stopped · low
+   than gates · far out of reach · war · emb an embargo · sky one's airspace is closed to the other · deal the trade deal has ended · stop the deal is stopped · low
    a long-haul flight from an Airport that is not of tier III · shut the region it flies to is closed · wait the offer it
    opened with has not been answered. A long-haul flight
-   has no B, and its j is the nation itself.
+   has no B, and its j is the nation itself. rd {n, by}: the hexes it flies round closed airspace, part of its oil, and whose
+   (0050, AIR_RULES.shut), or null.
    deals: whether trade deals are looked at (never while cityState is at work, which they may ask for). */
 function airList(T,hi,now=Date.now(),deals=true){
   const P=airPorts(T,now),x=T.list[hi];if(!x||x.npc)return [];
   let L=P.fly.get(hi);
-  if(!L){L=[];P.fly.set(hi,L);const used=new Map();
+  if(!L){L=[];P.fly.set(hi,L);const used=new Map(),shut=airShutters(T,x.id);
     for(const r of (Array.isArray(x.n.air)?x.n.air:[]).slice(0,AIR_RULES.max).sort((p,q)=>p.t-q.t||(p.id<q.id?-1:1))){
       if(!r||r.reg!==REG.id||!(r.a<MAP.N))continue;
       if(r.k==='far'){const A=P.at.get(r.a),g=(used.get(r.a)|0)+1,d=airFarD(r.rg);used.set(r.a,g);
@@ -151,8 +152,8 @@ function airList(T,hi,now=Date.now(),deals=true){
       const A=P.at.get(r.a),B=P.at.get(r.b),j=r.k==='own'?hi:T.byId[r.to],g=(used.get(r.a)|0)+1,d=hexDist(r.a,r.b);used.set(r.a,g);
       let st='';
       if(!A||A.hi!==hi)st='port';else if(j===undefined)st='gone';else if(!B||B.hi!==j)st='other';else if(g>A.gates)st='gate';else if(d>airReach(A,B))st='far';
-      else if(r.k!=='own'){let w=null;try{w=atWar(x.id,r.to);}catch(e){}st=w?'war':sxEmb(x.id,r.to)||sxEmb(r.to,x.id)?'emb':'';}
-      L.push({r,A,B,j,d,st,oil:A?airOil(d,A):0});}
+      else if(r.k!=='own'){let w=null;try{w=atWar(x.id,r.to);}catch(e){}st=w?'war':sxEmb(x.id,r.to)||sxEmb(r.to,x.id)?'emb':airShutPair(x.id,r.to)?'sky':'';}
+      const v=shut.length&&!st?airCross(T,r.a,r.b,shut):null,rd=v&&v.n?v:null;L.push({r,A,B,j,d,st,rd,oil:A?airOil(d+(rd?rd.n:0),A):0});}
   }
   if(deals&&!L.dl){L.dl=1;for(const q of L)if(q.r.k==='deal'&&!q.st){const D=airDeals(P).get(q.r.d);
     if(!D||!(D.a===x.id&&D.b===q.r.to||D.b===x.id&&D.a===q.r.to))q.st=P.wait.has(q.r.d)?'wait':'deal';else if(c3Frozen(D,T)||sxPause(D))q.st='stop';}}
@@ -209,11 +210,8 @@ function airFar(T,q,hi,now){const x=T.list[hi],t=x&&x.n&&x.n.s&&typeof x.n.s.tou
 /* ── what they give ── */
 /* what this Airport makes of a passenger route */
 const airTerm=p=>airTop(p,'grand')?AIR_RULES.grand:airIs(p,'passenger')?AIR_RULES.term:1;
-/* a passenger route's goods a day: for the nation that flies it (fly), or for the one it flies to */
-function airPax(T,q,hi,fly,now){
-  const o=T.list[fly?q.j:hi],t=o&&o.n&&o.n.s&&typeof o.n.s.tour==='number'?clamp(o.n.s.tour,0,100):40;
-  return (AIR_RULES.pax[0]+t/AIR_RULES.pax[1])*(fly?1:AIR_RULES.host)*airTerm(fly?q.A:q.B)*(1-airLate(q.r,now));
-}
+/* a passenger route's goods a day, of nation hi: for itself, which flies it (fly), or for the one it flies to */
+function airPax(T,q,hi,fly,now){return airPaxOf(T,q,hi,now)[fly?'fly':'host'];}
 /* the passenger routes others fly to nation hi, the best AIR_RULES.max of them: [{q, i, g}] */
 function airIncoming(T,hi,now=Date.now()){
   const out=[];T.list.forEach((x,i)=>{if(i===hi||x.npc||!Array.isArray(x.n.air))return;for(const q of airList(T,i,now,false))if(q.r.k==='pax'&&!q.st&&q.j===hi)out.push({q,i,g:airPax(T,q,i,false,now)});});
@@ -240,10 +238,15 @@ function airCityFx(T,all,agg,now){
     const a=agg[hi];if(x.npc||!a||!Array.isArray(x.n.air)||!x.n.air.length)return;
     const on=new Set();for(const q of airList(T,hi,now,false))if(q.r.k==='own'&&!q.st){on.add(q.r.a);on.add(q.r.b);}
     for(const c of on){const ct=all.find(o=>o.c===c&&o.active&&o.hi===hi);if(!ct)continue;ct.airK=AIR_RULES.own;
-      for(const res of RES){const Y=CELL_RES[res];let v=Y?ct.dist.reduce((s,c)=>s+Y[c],0):0;
-        for(const p in RES_POL)if(x.n.policies?.[p]&&RES_POL[p][res])v*=lawRes(x.n,p,res);
-        v=Math.max(0,v+(ct.buildOutput?.[res]||0));if(v)a.add[res]=(a.add[res]||0)+v*ct.airK;}}
+      const v=airCityMakes(x,ct);for(const res in v)a.add[res]=(a.add[res]||0)+v[res]*ct.airK;}
   });
+}
+/* what a city makes a day, by resource, as a route of one's own adds to it */
+function airCityMakes(x,ct){
+  const out={};for(const res of RES){const Y=CELL_RES[res];let v=Y?ct.dist.reduce((s,c)=>s+Y[c],0):0;
+    for(const p in RES_POL)if(x.n.policies?.[p]&&RES_POL[p][res])v*=lawRes(x.n,p,res);
+    v=Math.max(0,v+(ct.buildOutput?.[res]||0));if(v)out[res]=v;}
+  return out;
 }
 mpNetworkBonuses=(f=>function(T,all,agg,now){f.apply(this,arguments);try{airCityFx(T,all,agg,now);}catch(e){}})(mpNetworkBonuses);
 /* is hex c joined to the capital by nation hi's flights, and by the roads, railways and crossings they meet */
@@ -274,18 +277,19 @@ function airFor(id,now=Date.now()){
   let best=null,near=1e9;
   for(const A of mine)for(const B of them){const d=hexDist(A.c,B.c),gap=d-airReach(A,B);near=Math.min(near,gap);if(gap>0)continue;const f=A.gates>L.filter(r=>r.a===A.c).length?1:0;if(!best||f>best.f||f===best.f&&d<best.d)best={A,B,d,f};}
   if(!best)return {why:`${nm} is ${fmt0(near)} ${near===1?'hex':'hexes'} out of reach of your Airports and theirs.`};
-  const miss=lacking(AIR_RULES.fee,stockNow(S.nation,now));
+  const me=myId(),miss=lacking(airPrice(id),stockNow(S.nation,now));best.rd=airRound(T,i,best.A.c,best.B.c).n;
+  if(airShutPair(me,id))return {...best,why:airShutTo(id,me)?`${nm} has closed its airspace to you.`:`Your airspace is closed to ${nm}. Open it on the Air routes page first.`};
   return L.length>=AIR_RULES.max?{...best,why:`You keep ${AIR_RULES.max} routes, the most a nation may. Close one first.`}:!best.f?{...best,why:`Every gate of your Airports within reach of ${nm} is taken. Close a route first.`}:miss.length?{...best,why:`Opening the flight takes ${list(miss)} more.`}:best;
 }
 /* the flight of a deal just offered (proposeDeal), in the same save. w: it waits for the answer; a refusal gives its price
-   back (airTidy) */
+   back (airTidy), of which h says that it was the half of open skies */
 function airOpenDeal(n,f,deal,wait,now){
-  const st=stockNow(n,now);for(const r in AIR_RULES.fee)st[r]-=AIR_RULES.fee[r];n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
-  n.air=(n.air||[]).concat({id:'air-'+now.toString(36)+Math.random().toString(36).slice(2,6),k:'deal',a:f.A.c,b:f.B.c,t:now,reg:REG.id,to:deal.w,d:deal.id,...(wait?{w:1}:{})});
+  const st=stockNow(n,now),fee=airPrice(deal.w);for(const r in fee)st[r]-=fee[r];n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
+  n.air=(n.air||[]).concat({id:'air-'+now.toString(36)+Math.random().toString(36).slice(2,6),k:'deal',a:f.A.c,b:f.B.c,t:now,reg:REG.id,to:deal.w,d:deal.id,...(wait?{w:1,...(fee===AIR_RULES.fee?{}:{h:1})}:{})});
 }
 /* the flights of deals that are no more: closed, so that their gates are free, and the price of one whose offer nobody took
    given back. What is gone is read from the nation's own record and a refusal from the other's, never from a record that
-   is missing. {L what stays, back how many are paid back, shut the closed, on those that took off}, or null */
+   is missing. {L what stays, back how many prices are paid back, shut the closed, on those that took off}, or null */
 function airTidy(n,now=Date.now()){
   if(!n||!(n.air||[]).some(r=>r.k==='deal'))return null;
   const A=new Set(),D=new Map((n.deals||[]).map(x=>[x.id,x])),out={L:[],back:0,shut:[],on:[]};for(const d of collectDeals().active)A.add(d.id);
@@ -294,8 +298,8 @@ function airTidy(n,now=Date.now()){
     /* its last day has passed: it is over, whatever the record still says */
     let x=D.get(r.d);if(x&&x.e&&x.e<=now)x=null;
     const live=A.has(r.d),y=x&&!x.a?S.world&&S.world[x.w]:null;
-    if(r.w&&live){const q={...r};delete q.w;out.L.push(q);out.on.push(r);continue;}
-    if(!x||y&&((y.dealNo||[]).includes(r.d)||r.w&&now-x.t>TR_OFFER_MS)||x.a&&S.world&&S.world[x.w]&&!(S.world[x.w].deals||[]).some(z=>z.id===r.d)){out.shut.push(r);if(r.w)out.back++;continue;}
+    if(r.w&&live){const q={...r};delete q.w;delete q.h;out.L.push(q);out.on.push(r);continue;}
+    if(!x||y&&((y.dealNo||[]).includes(r.d)||r.w&&now-x.t>TR_OFFER_MS)||x.a&&S.world&&S.world[x.w]&&!(S.world[x.w].deals||[]).some(z=>z.id===r.d)){out.shut.push(r);if(r.w)out.back+=r.h?TY_RULES.fx.skies:1;continue;}
     out.L.push(r);
   }
   return out.shut.length||out.on.length?out:null;
@@ -304,14 +308,14 @@ function airTidy(n,now=Date.now()){
    not on what was ordered, so a short harvest at the other end costs the flyer nothing */
 function airFreight(d,u,T,dem,CS){
   const i=T.byId[d.air.by],o=airCargo(u,d.air.A);if(i===undefined||!(o>0))return;
-  d.air.cargo=o;dem.oil[i]+=o;const a=CS&&CS.agg[i];if(a){a.air=a.air||{oil:0,goods:0};a.air.oil+=o;}
+  d.air.cargo=o;d.air.u=u;dem.oil[i]+=o;const a=CS&&CS.agg[i];if(a){a.air=a.air||{oil:0,goods:0};a.air.oil+=o;}
 }
 
 /* ── visitors: Tourism that comes and goes with the passenger routes that fly ("passengers should bring more tourism") ── */
 /* what passengers bring nation hi now: AIR_RULES.tour.out a route it flies (top from a terminal for passengers, or from
-   tier III), long haul too, and .in one that others fly to it */
+   tier III), long haul too, .in one that others fly to it, and one more for a flight to the destination of the week */
 function airTourOf(T,hi,now=Date.now()){
-  const R=AIR_RULES.tour;let t=0;for(const q of airList(T,hi,now,false))if((q.r.k==='pax'||q.r.k==='far')&&!q.st)t+=airIs(q.A,'passenger')?R.top:R.out;
+  const R=AIR_RULES.tour;let t=0;for(const q of airList(T,hi,now,false))if((q.r.k==='pax'||q.r.k==='far')&&!q.st)t+=(airIs(q.A,'passenger')?R.top:R.out)+(q.r.k==='pax'&&airToDest(T,q,now)?AIR_RULES.week.tour:0);
   return Math.min(R.max,t+airIncoming(T,hi,now).length*R.in);
 }
 /* n.airt is what the nation's Tourism has of it. The difference is added or taken back, so a route opened and closed again

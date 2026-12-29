@@ -88,7 +88,7 @@ achDef('dip','dip-tariff','b','Customs Union','Belong to a trade bloc with a com
 
 /* ───────── treaties between nations, and relations between alliances (13 November 2026) ─────────
    Treaties are the server's (treaties/{k}_{lo}_{hi}, functions/treaties.js; TY_RULES beside AL is its rules' copy): a
-   non-aggression pact, a trade agreement, a research pact or joint military training between two nations. tyConnect keeps the region's in
+   non-aggression pact, a trade agreement, a research pact, joint military training or open skies between two nations. tyConnect keeps the region's in
    TY.docs. A non-aggression pact stops either side declaring war on the other or on the other's alliance (tyWarBlock;
    the referee refuses the battle too), and no computer nation under one attacks; a trade agreement's deals flow more
    and pay no import tariffs (economy()); a research pact adds prosperity (below). Relations between alliances are in
@@ -98,10 +98,11 @@ achDef('dip','dip-tariff','b','Customs Union','Belong to a trade bloc with a com
 const TY_K={nap:['Non-aggression pact','Neither side may declare war on the other, or on an alliance the other belongs to; a computer nation under one never attacks.','non-aggression pacts','Non-aggression'],
   trade:['Trade agreement','Deals between the two flow 10% more and pay no import tariffs.','trade agreements','Trade agreement'],
   research:['Research pact','Prosperity +1% for each side, for each pact (three count at most).','research pacts','Research pact'],
-  drill:['Joint military training','Army strength +2% for each side, up to +6% for the side whose partner has the stronger army, and +1% more for a side with a Barracks; one of the two needs a Barracks for it to work. Attacks get half of it. Each side’s training uses 1 food and 0.5 iron a day and readies its army 5% sooner (three pacts count at most). It binds like a non-aggression pact, and whoever breaks it fights the other side 10% the weaker for 30 days.','joint training pacts','Joint training']};
+  drill:['Joint military training','Army strength +2% for each side, up to +6% for the side whose partner has the stronger army, and +1% more for a side with a Barracks; one of the two needs a Barracks for it to work. Attacks get half of it. Each side’s training uses 1 food and 0.5 iron a day and readies its army 5% sooner (three pacts count at most). It binds like a non-aggression pact, and whoever breaks it fights the other side 10% the weaker for 30 days.','joint training pacts','Joint training'],
+  skies:['Open skies treaty','Opening an air route between the two costs half. Neither asks the other a landing fee, and neither closes its airspace to the other.','open skies treaties','Open skies']};
 function tyId(k,a,b){return k+'_'+(a<b?a+'_'+b:b+'_'+a);}
 /* a treaty of a kind, with its article: “a research pact”, “a joint military training pact” */
-function tyA(k,up){const s=k==='drill'?'a joint military training pact':'a '+TY_K[k][0].toLowerCase();return up?'A'+s.slice(1):s;}
+function tyA(k,up){const s=k==='drill'?'a joint military training pact':(k==='skies'?'an ':'a ')+TY_K[k][0].toLowerCase();return up?'A'+s.slice(1):s;}
 function tyLive(T,now){return !!T&&(T.st==='active'||(T.st==='ending'&&now<T.end));}
 /* a nation founded again since it signed is not bound (the server's trVoid): f holds each player's nation as it signed */
 function tyVoid(T){for(const id of Object.keys(T.f||{})){const f=T.f[id],d=f?docOf(id):null,b=d?Number(d.founded):0;if(b>0&&b!==f)return true;}return false;}
@@ -158,7 +159,7 @@ economy=(f=>function(){const v=f.apply(this,arguments);if(v&&!v._ty){v._ty=true;
   v.T.list.forEach((x,i)=>{const k=c.get(x.id),e=v.eff[i];if(k&&e)e.prosper*=1+TY_RULES.fx.research*Math.min(k,TY_RULES.fx.researchMax);});}}catch(e){}}return v;})(economy);
 function tyChips(id){const me=myId();return TY_RULES.kinds.filter(k=>tyOf(me,id,k)).map(k=>`<span class="chip ok">${tyIco(k)}${esc(TY_K[k][3])}</span>`).join('');}
 /* joint military training shows crossed swords wherever a treaty is named */
-function tyIco(k){return k==='drill'?'<span class="ty-ico" aria-hidden="true">⚔️</span> ':'';}
+function tyIco(k){return k==='drill'?'<span class="ty-ico" aria-hidden="true">⚔️</span> ':k==='skies'?'<span class="ty-ico" aria-hidden="true">✈️</span> ':'';}
 
 /* ── joint military training (20 November 2026) ──
    A pact works while one of the two holds a finished Barracks in a city it holds (drPairs, the hosts); each side's

@@ -156,9 +156,11 @@ try {
     for (const g of R) for (const r of R) { if (g === r) continue; set('tr-gr', g); set('tr-rr', r); set('tr-ra', '1'); set('tr-ga', '1'); const b = document.querySelector('[data-act="tr-fair"]'); if (b) b.click(); if (document.querySelector('#deal-preview .ok-line')) return [g, r]; } return null; });
   check('there are terms they accept', !!ok, await txt('#deal-preview'));
   if (ok) {
-    const st = await S(() => window.__game.S.nation.stock.goods); await page.click('#deal-form [type="submit"]'); await sleep(500);
-    const n1 = await S(() => { const n = window.__game.S.nation, r = (n.air || [])[0], d = n.deals.find(d => r && d.id === r.d); return { air: n.air, d, goods: n.stock.goods }; });
-    check('signed: its flight is opened with it and paid', n1.air && n1.air.length === 1 && n1.air[0].k === 'deal' && !n1.air[0].w && n1.d && Math.abs(st - n1.goods - 40) < 1, { n1, st });
+    const [st, iron] = await S(() => { const s = window.__game.S.nation.stock; return [s.goods, s.iron]; }); await page.click('#deal-form [type="submit"]'); await sleep(500);
+    const n1 = await S(() => { const n = window.__game.S.nation, r = (n.air || [])[0], d = n.deals.find(d => r && d.id === r.d); return { air: n.air, d, goods: n.stock.goods, iron: n.stock.iron }; });
+    /* the first order by air is an achievement, and a new rank pays 15 iron and 15 goods in the same save */
+    const gift = 15 * Math.round((n1.iron - iron) / 15);
+    check('signed: its flight is opened with it and paid', n1.air && n1.air.length === 1 && n1.air[0].k === 'deal' && !n1.air[0].w && n1.d && Math.abs(st + gift - n1.goods - 40) < 1, { n1, st, gift });
     /* the same deal as an order of 1,000: with its flight, and with none */
     const E = () => S(() => { const n = window.__game.S.nation, P = window.EDICTUM_PROBE.air(), d = P.economy().active.find(d => d.id === window.__oid); return { land: d.land, cargo: d.air ? d.air.cargo : null, on: !!d.air }; });
     await S(() => { window.__oid = window.__game.S.nation.air[0].d; }); await edit(n => { const d = n.deals.find(d => d.id === window.__oid); d.g[1] = 1000; d.r[1] = 1000; }); await sleep(300);

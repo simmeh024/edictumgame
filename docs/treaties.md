@@ -14,12 +14,13 @@ Kept by the server in `treaties/{k}_{lo}_{hi}` (one of each kind between the sam
 | Non-aggression pact (`nap`) | Neither side may declare war on the other, or on an alliance the other belongs to. A computer nation under one never attacks. The referee refuses any battle between the two while it stands. | 8 |
 | Trade agreement (`trade`) | Deals between the two flow 10% more and pay no import tariffs. | 3 |
 | Research pact (`research`) | Prosperity +1% for each side, for each pact (three count at most). | 3 |
+| Open skies (`skies`, 30 December 2026) | An air route between the two costs half to open, neither asks the other a landing fee, and neither closes its airspace to the other (docs/air-routes.md). | 4 |
 | Joint military training (`drill`) | Army strength for each side, while one of the two holds a Barracks (below). Binds like a non-aggression pact. | 3 |
 
 - **Signing.** A nation offers one. A player accepts or declines it from the waiting strip or the Treaties
   tab; offering what the other side already offered signs it. A computer nation answers at once by its affinity with
-  the player: 35 for a non-aggression pact, 50 for a trade agreement, 60 for a research pact. It never signs while at
-  war, nor with a nation that broke a treaty in the last 30 days.
+  the player: 35 for a non-aggression pact, 40 for open skies, 50 for a trade agreement, 60 for a research pact. It
+  never signs while at war, nor with a nation that broke a treaty in the last 30 days.
 - **Ending.** Either side ends one with 3 days' notice (it stays in force until then), or breaks it at once. A broken
   treaty stays on the breaker's record for 30 days (Treaties tab, and the nation's page), and the two cannot sign the
   same kind again for 7 days. The breaker loses 15 goodwill with the other side and 5 with every computer nation and

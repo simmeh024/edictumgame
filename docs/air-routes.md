@@ -9,7 +9,7 @@ layer on the World map, storms that delay flights, an airline's name and paint, 
 **Not built:** extra aircraft designs in the Shop (idea 21 named them): a product needs a price, which is the owner's. And
 long-haul flights go to a region's computer nations, not to its players: trade and joint ventures stay within one region.
 
-**Every number below is a proposal, not the owner's decision**, until they say otherwise. They are together in
+**The numbers are signed off**: the owner kept those of parts 3 and 4 as listed on 29 December 2026. They are together in
 `AIR_RULES` (0050) and `BTIER.airport` (the part), so changing one is changing one place.
 
 Code: `game/parts/js/2026-12-28-air-routes.js` holds the tiers, which routes fly and what they give; `AIR_RULES` stands in
@@ -170,11 +170,43 @@ colours with an aircraft on it: the nation's own and those that end with it firs
 which at most 90 aircraft fly at once. Dashed: delayed by a storm, or long haul, which leaves the map by a short arc. The list
 is worked out once a minute, and nothing is worked out while the layer is off.
 
+## Airspace, landing fees and the destination of the week (30 December 2026)
+
+Part 4, ten ideas the owner picked. The rules are in `game/parts/js/2026-12-30-air-skies.js` (eager), the numbers in `AIR_RULES`
+and `TY_RULES.fx.skies`. Every page works them out from the shared records, so everyone sees the same.
+
+- **The destination of the week** (`airDest`), from Monday 00:00 UTC. In even weeks a computer nation's capital, in odd weeks a
+  player's city, or the other kind when there is none. The nation is drawn first and its city after that, so ten Airports are
+  drawn no more often than one. An Airport takes part once it has stood a week when the week begins, so next week's is known
+  now. A passenger route there earns `week.x` times the goods, for both, and `week.tour` more Tourism for the one who flies it.
+- **Open skies** (`skies`, docs/treaties.md): a route between the two costs half (`airPrice`; an offer's flight keeps `h: 1`, so
+  that a refusal gives back what was paid), no landing fee, and no closed airspace between them.
+- **Closed airspace** (`n.airsh {id: {t}}`): at most `shut.max` nations, `shut.gw` goodwill each, a day at least. Between the two
+  every passenger and freight route is grounded (`sky`). A flight of theirs to others that would cross this nation's land goes
+  round it: every hex of that land under the way (`airCross`) adds a hex to the distance its **oil** is reckoned by. Its reach
+  stays what it was, or a nation could ground its neighbours' flights to others. Joint routes, shared airlines and long haul are
+  never turned away, and a nation one shares a joint route with cannot be shut out.
+- **Landing fees** (`n.airtl {p, t}`): a percentage of what others' passenger routes to this nation earn, moved to it. At fee f,
+  `toll.crowd` × f² of the visitors stay away, for both sides, so the highest fee brings less than the one below it for most
+  hosts. One change a day; none to be asked of a partner in open skies; computer nations ask none.
+- **The oil warning** (`airOilDays`, `n.airlo`): when the stock lasts under `low` days at today's rate and flights burn some of
+  it. It goes away at twice that, so a stock about the line warns once.
+- **The best routes** (`best` in `game/lazy/airroutes.js`): the three that bring the most units above the oil they burn, one a
+  nation, with the week's extra visitors left out of the order; and the card of a nation whose first Airport never flew.
+- **The ranking** (`airRank`): destinations, units a day on orders by air, and visitors a day (`head` for every good they spend).
+- **Achievements**, a category of their own (`2026-12-30-air-achievements.js`). `n.airs0` is since when the nation cancelled no
+  flight: closing one that flies starts it again, closing one that is grounded does not.
+- **The staff's figures**: Statistics › Air (`functions/stats-air.js`, `2026-12-30-stats-air.js`), and every night in
+  `statsDays` `all.air`.
+
+An older page keeps these fields and does not know them: until it is reloaded it reckons without fees and closed airspace.
+
 ## The page
 
 Air routes stands in the menu under Abroad once a nation has an Airport. It has a departures board (and arrivals: the
 passenger routes others fly to it), an air map with the range rings, a shared airline being put together, the nation's
-Airports with what the next upgrade brings within reach, flights to other regions, and the nation's airline. The map is a canvas and cannot be read by a screen reader, so a list beside it names every Airport and
+Airports with what the next upgrade brings within reach, flights to other regions, airspace and landing fees, the region's
+airlines ranked, and the nation's airline. Above the map stand the best routes and the destination of the week. The map is a canvas and cannot be read by a screen reader, so a list beside it names every Airport and
 does the same. The planes stand still for players who prefer less motion.
 
 ## An older page

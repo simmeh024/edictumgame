@@ -60,7 +60,7 @@ const text = (v, max = 128) => typeof v === 'string' ? v.trim().slice(0, max) : 
 const bad = m => { throw new HttpsError('invalid-argument', m); };
 const no = (code, m) => { throw new HttpsError('failed-precondition', m, { code }); };
 const newId = () => randomBytes(9).toString('base64url');
-const TR_WORD = { nap: 'a non-aggression pact', trade: 'a trade agreement', research: 'a research pact', drill: 'a joint military training pact' };
+const TR_WORD = { nap: 'a non-aggression pact', trade: 'a trade agreement', research: 'a research pact', drill: 'a joint military training pact', skies: 'an open skies treaty' };
 
 /* the computer nation a scenario uses: one of the Reach's own */
 function npcOf(d) {

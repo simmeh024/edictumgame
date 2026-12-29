@@ -34,7 +34,7 @@ const pact = (a, b, st = 'active', k = 'drill') => ({ id: k + '_' + [a, b].sort(
 
 test('joint military training is a fourth kind of treaty, the same in the game and on the server', () => {
   const G = rules();
-  assert.deepEqual(T.TR_KINDS, ['nap', 'trade', 'research', 'drill']);
+  assert.deepEqual(T.TR_KINDS, ['nap', 'trade', 'research', 'drill', 'skies']);
   assert.deepEqual(J(G.kinds), T.TR_KINDS);
   assert.equal(T.TR_MAX.drill, 3);
   assert.equal(T.TR_NPC_MIN.drill, 55);
