@@ -912,7 +912,7 @@ function mtpByO(T,x0,x1,y0,y1){
   out.sort((p,q)=>p[0]-q[0]);return new Map(out.map(a=>[T.owner[a[0]],a]));
 }
 function mtpDrop(){for(const c of [MTP.fill,MTP.edge])if(c){c.width=0;c.height=0;}MTP.T=null;MTP.key='';MTP.fill=MTP.edge=null;}
-function mtpTidy(){if(document.querySelector('canvas.map-cv[data-map="main"]'))return;if(MTP.fill)mtpDrop();mglHide();}
+function mtpTidy(){spGlTidy();if(document.querySelector('canvas.map-cv[data-map="main"]'))return;if(MTP.fill)mtpDrop();if(!document.querySelector('canvas.map-cv:not([data-map="mini"])'))mglHide();}
 /* the two pictures for this view, made now when build allows; null when the region at this scale is too big for them */
 function mtpGet(T,kind,s,dpr,ox,oy,alpha,build,cvPx){
   const q=s*dpr,W=Math.ceil(MAP.W*q)+2*MTP_PAD,H=Math.ceil(MAP.H*q)+2*MTP_PAD;
@@ -987,8 +987,8 @@ function drawMap(cv,P){
   const col={sea:C('--sea'),sea2:C('--sea-2'),land:C('--land'),hill:C('--hill'),mount:C('--mount'),forest:C('--forest'),marsh:C('--marsh'),arid:C('--arid'),polder:C('--polder'),coast:C('--coast'),ink:C('--ink'),sheet:C('--sheet'),stamp:C('--stamp'),down:C('--down'),accent:C('--accent')};
   /* the land drawn by WebGL on a canvas under this one (2026-12-28-map-webgl.js), where that is on: what is drawn here is
      then only what lies over the land, on a see-through canvas or plate */
-  const TA=parseFloat(C('--terr-a'))||0.5,gl=P?!!P.gl:mglLand(cv,kind==='main'?mapTerr(kind):null,v,s,col,TA);
-  g.setTransform(dpr,0,0,dpr,0,0);if(gl)g.clearRect(0,0,w,h);else{g.fillStyle=sfDeep(col);g.fillRect(0,0,w,h);}
+  const TA=parseFloat(C('--terr-a'))||0.5,gl=P?(P.gl?1:0):mglLand(cv,mapTerr(kind),v,s,col,TA);
+  g.setTransform(dpr,0,0,dpr,0,0);if(gl===1)g.clearRect(0,0,w,h);else if(gl)mglCopy(g,w,h);else{g.fillStyle=sfDeep(col);g.fillRect(0,0,w,h);}
   /* once for each turn of the globe on screen (see the globe), the one nearest the view's centre first: it wins
      the room for names, and only it draws the layers fixed to the screen and leaves state for the overlay */
   let boxes=[],first=true,M0=null,nm=null;
@@ -1014,7 +1014,7 @@ function drawMap(cv,P){
   const useTiles=!gl&&!useBmp&&s*dpr<=TT_MAX&&terrainTiles(g,col,s,ox,oy,dpr,x0,x1,y0,y1,P?null:cv),baked=gl||useBmp||useTiles;
   if(useBmp){g.setTransform(dpr,0,0,dpr,0,0);g.imageSmoothingEnabled=true;g.drawImage(terrainBitmap(col),ox,oy,MAP.W*s,MAP.H*s);g.setTransform(dpr*s,0,0,dpr*s,dpr*ox,dpr*oy);}
   else if(!useTiles&&!gl){sfUnder(g,col);byP.forEach((cells,p)=>{if(p===2)sfOver(g,col,1/s,x0,y0,x1,y1);if(p)fillCells(cells,col[PAINT_COL[p]]);});if(!draft&&!axFlat)rlfFacets(g,byP[4],col);}
-  if(baked&&kind==='atlas'&&RECL.time.size){needCells();const fr=byP[1].filter(i=>(RECL.time.get(i)||0)>atlasCut());if(fr.length)fillCells(fr,col.sea2);}
+  if(baked&&!gl&&kind==='atlas'&&RECL.time.size){needCells();const fr=byP[1].filter(i=>(RECL.time.get(i)||0)>atlasCut());if(fr.length)fillCells(fr,col.sea2);}
   /* layers marked fixed sit at one place on the screen (the season badge): never on a plate, which moves */
   const M={cv,g,kind,s,ox,oy,w,h,dpr,col,T,x0,x1,y0,y1,get byT(){needCells();return byT;},get byP(){needCells();return byP;},byO,useBmp:baked,gl,draft,fixed:[],first},ML=st=>{for(const L of MAP_LAYERS){if(L.stage!==st||(L.kinds&&!L.kinds.includes(kind))||((P||!first)&&L.fixed))continue;g.save();try{L.draw(M);}catch(e){}g.restore();}};
   ML('terrain');
@@ -1061,14 +1061,14 @@ function drawMap(cv,P){
   M.scr=scr;M.off=off;ML('screen');
   /* with the land by WebGL, the names and cities may be known from an earlier picture (nm), of all turns together; a plate
      then does without them (P.nm), as they are drawn over it */
-  if(first){nm=gl?mglNames(cv,P,{T,s,ox:OX,oy,w,h,col,g}):null;if(nm)boxes=nm.boxes;if(P)P.nm=!!(nm&&P.nm);}
+  if(first){nm=gl===1?mglNames(cv,P,{T,kind,s,ox:OX,oy,w,h,col,g}):null;if(nm)boxes=nm.boxes;if(P)P.nm=!!(nm&&P.nm);}
   if(nm){if(first&&!(P&&P.nm))nm.play(g);nm.after(g);}else mapNames(g,T,kind,s,w,h,scr,off,col,boxes,P&&P.sheet);
   M.boxes=boxes;ML('top');
   if(first)M0=M;first=false;
   }
   if(P){P.v={s,ox:OX,oy,w,h};return;}
   mapPlateHide(cv);
-  cv._mmf=draft?null:{cx:v.cx,cy:v.cy,s,gl,fixed:M0?M0.fixed:[]};cv._mmcol=col;if(!draft){cv._at=Date.now();cv._min=Math.floor(cv._at/60000);cv._wd=[S.world,HIDN.w];}
+  cv._mmf=draft?null:{cx:v.cx,cy:v.cy,s,gl,fixed:M0?M0.fixed:[]};cv._mmcol=col;cv._mmf0=gl?TA:0;if(!draft){cv._at=Date.now();cv._min=Math.floor(cv._at/60000);cv._wd=[S.world,HIDN.w];}
   mfxAfter(cv,kind,mapTerr(kind),s,OX,oy,w,h,dpr,col);
   if(!draft)mapPrewarm(cv);
 }
@@ -1119,7 +1119,7 @@ document.addEventListener('touchmove',scqHand,{capture:true,passive:true});
 document.addEventListener('keydown',e=>{if(/^(PageUp|PageDown|Home|End|ArrowUp|ArrowDown| |Spacebar)$/.test(e.key)&&!(e.target&&e.target.closest&&e.target.closest('input,textarea,select,button,[contenteditable],[role="slider"],[role="tablist"],[role="tab"],[role="listbox"],[role="option"],[role="menu"],[role="menuitem"],[role="radiogroup"],canvas')))scqHand();},{capture:true,passive:true});
 document.addEventListener('pointerdown',e=>{const R=document.documentElement;if(e.target===R&&e.clientX>=R.clientWidth)scqHand();},{capture:true,passive:true});
 document.addEventListener('scroll',()=>{const t=performance.now();if(t-SCQ.hand<1200)SCQ.at=t;},{capture:true,passive:true});
-let mapIO=null;const MAP_WARM={on:false};
+let mapIO=null;const MAP_WARM={on:false,done:false};
 /* the page's own sections, which layout.css has the browser skip while they are off screen (content-visibility) */
 const CV_HOST='.main .wrap>section.section,.main .wrap>.nation-grid';
 function mapFar(cv){
@@ -1141,15 +1141,15 @@ function mapNear(cv){
        way finds it drawn */
     if(e.isIntersecting)scrollQuiet(()=>{if(c._far)mapNow(c);});}},{rootMargin:'100% 100% 100% 100%'});
   if(!cv._far){cv._far=1;mapIO.observe(cv);}
-  if(!tbmp&&!MAP_WARM.on){MAP_WARM.on=true;
+  if(!tbmp&&!MAP_WARM.on&&!MAP_WARM.done){MAP_WARM.on=true;
     const idle=f=>window.requestIdleCallback?requestIdleCallback(f,{timeout:2000}):setTimeout(f,0);
     /* The picture has the sea worked into it, so one drawn before the sea is in was drawn again, whole, a moment later:
        at every start of a returning player (22 Dec 2026: two drawings of 0.3-0.6 s on a PC). The sea is asked for now
        and the drawing waits for it, MAP_WARM_SEA at most; a reader who comes near the map meanwhile has it at once */
     const last=performance.now()+MAP_WARM_SEA;mapSeaIn();
     const go=()=>idle(()=>scrollQuiet(()=>{
-      if(!tbmp&&cv._far&&cv.isConnected&&performance.now()<last&&!mapSeaIn()){setTimeout(go,250);return;}
-      MAP_WARM.on=false;if(!tbmp&&cv._far&&cv.isConnected){cv._warm=performance.now()+10000;mapNow(cv);}}));
+      if(!tbmp&&cv._far&&cv.isConnected&&performance.now()<last&&(!mapSeaIn()||mglSoon())){setTimeout(go,250);return;}
+      MAP_WARM.on=false;if(!tbmp&&cv._far&&cv.isConnected){MAP_WARM.done=true;cv._warm=performance.now()+10000;mapNow(cv);}}));
     setTimeout(go,1200);}
 }
 /* whether the sea's field is in for the land as it is (asking starts reading or making it). Where none can be made (no
@@ -1210,7 +1210,7 @@ function mapPlateKey(cv){const f=cv._mmf;return f?[f.cx,f.cy,f.s,cv.clientWidth,
 /* the full picture still on the canvas, at the same scale: laid over the middle of the plate */
 function mapPlatePaste(cv,P){
   const cw=cv.clientWidth,ch=cv.clientHeight,f=cv._mmf,V=P.v;
-  if(f&&V&&!f.gl===!P.gl&&Math.abs(f.s-V.s)<1e-9){const q=P.c.getContext('2d'),x=(f.cx-cw/2/f.s)*V.s+V.ox,y=(f.cy-ch/2/f.s)*V.s+V.oy,d=P.dpr;
+  if(f&&V&&(f.gl===1)===!!P.gl&&Math.abs(f.s-V.s)<1e-9){const q=P.c.getContext('2d'),x=(f.cx-cw/2/f.s)*V.s+V.ox,y=(f.cy-ch/2/f.s)*V.s+V.oy,d=P.dpr;
     q.save();q.setTransform(1,0,0,1,0,0);q.imageSmoothingEnabled=true;
     /* the fixed items on the canvas stay behind: cut out of what is laid over the plate */
     if(f.fixed&&f.fixed.length){q.beginPath();q.rect(x*d,y*d,cw*d,ch*d);for(const r of f.fixed)q.rect((x+r[0])*d,(y+r[1])*d,r[2]*d,r[3]*d);q.clip('evenodd');}
@@ -1236,6 +1236,10 @@ function mapCompose(cv){
     /* the canvas is cleared once, to what holds still on it (the season badge), and the plate under it moves; the names a
        plate goes without (P.nm) are put on it afresh for each frame */
     if(P.nm||cv._pl!==P){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,PW,PH);if(P.nm&&!mglNmMove(cv,g,v,s))return false;fixedOn();cv._pl=P;}
+  }else if(P.gl){
+    /* a tilted map: the land lies under it, tilted like it, and what lies over the land is copied, as much as the plate has */
+    const d=P.dpr,a=Math.max(0,px),b=Math.max(0,py),W=Math.min(px+pw,V.w)-a,H=Math.min(py+ph,V.h)-b,q=k*dpr;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,PW,PH);g.imageSmoothingEnabled=true;
+    if(W>0&&H>0)g.drawImage(P.c,a*d,b*d,W*d,H*d,(a-px)*q,(b-py)*q,W*q,H*q);if(P.nm&&!mglNmMove(cv,g,v,s))return false;fixedOn();
   }else{
     const d=P.dpr,sx=clamp(px*d,0,P.c.width),sy=clamp(py*d,0,P.c.height);g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=true;
     g.drawImage(P.c,sx,sy,Math.min(pw*d,P.c.width-sx),Math.min(ph*d,P.c.height-sy),0,0,PW,PH);fixedOn();
@@ -1270,7 +1274,7 @@ function mapPrewarm(cv){
   /* drawn again at the same view (the clock's redraw), the plate keeps its margin and only its middle is laid over
      afresh: a few milliseconds instead of a fifth of a second on a phone. The margin is redrawn after 5 minutes,
      and whenever the view or the canvas changed */
-  const go=()=>{cv._mmw=0;if(scrollBusy()){cv._mmw=-1;scrollQuiet(()=>{cv._mmw=0;mapPrewarm(cv);});return;}if(!cv.isConnected||mapMoving(cv)||!cv._mmf)return;let mm=cv._mm;if(!mm)mm=cv._mm={on:false,plate:null,t:0};
+  const go=()=>{cv._mmw=0;if(scrollBusy()){cv._mmw=-1;scrollQuiet(()=>{cv._mmw=0;mapPrewarm(cv);});return;}if(!cv.isConnected||mapMoving(cv))return;mglTime(cv);if(!cv._mmf)return;let mm=cv._mm;if(!mm)mm=cv._mm={on:false,plate:null,t:0};
     /* the names and cities round about first, in a moment of their own; the plate then finds its own among them */
     if(mglNmAhead(cv)){mapPrewarm(cv);return;}
     const P=mm.plate;if(P&&P.v&&P.key&&P.key===mapPlateKey(cv)&&Date.now()-P.at<5*60e3&&!(P.nm&&cv._pold)){if(!P.nm)mapPlatePaste(cv,P);return;}mapPlate(cv);};

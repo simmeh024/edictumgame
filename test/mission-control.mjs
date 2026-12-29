@@ -133,6 +133,10 @@ try {
   const z0 = await page.evaluate(() => window.__game.S.spV && window.__game.S.spV.moonchart ? window.__game.S.spV.moonchart.z : 1);
   await page.click('.mc-chart [data-act="sp-zoom"][data-d="1"]'); await sleep(300);
   check('the chart’s own zoom button zooms the chart', await page.evaluate(z0 => window.__game.S.spV.moonchart.z > z0, z0));
+  await page.click('.mc-chart [data-act="map-fs"]'); await sleep(500); const cr = await page.evaluate(() => { const r = document.querySelector('.mc-chart .sp-wrap.is-full').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await page.mouse.click(...cr); await sleep(500);
+  const cf = await page.evaluate(() => { const w = document.querySelector('.mc-chart .sp-wrap.is-full'), r = w && w.getBoundingClientRect(), b = document.querySelector('.sp-selbar.sp-sb-all'); return { full: !!w && Math.round(r.width) === innerWidth && Math.round(r.height) === innerHeight, bar: (document.querySelector('.map-fs-t') || {}).textContent, sel: !!b && getComputedStyle(b).display === 'flex' && document.elementFromPoint(b.getBoundingClientRect().left + 30, b.getBoundingClientRect().top + 14) && b.contains(document.elementFromPoint(b.getBoundingClientRect().left + 30, b.getBoundingClientRect().top + 14)) }; });
+  check('the chart fills the screen too, and says there which sector is selected', cf.full && cf.bar === 'My survey of the Moon' && cf.sel, cf);
+  await page.keyboard.press('Escape'); await sleep(400); check('and Escape brings the page back', await page.evaluate(() => !document.querySelector('.sp-wrap.is-full') && !window.__game.S.mapFs));
   check('no page errors on the Space page', !t.errors.length, t.errors);
 
   /* ── a veteran: the Lunar Colony complete, the landing at the preferred site, the first night ── */
