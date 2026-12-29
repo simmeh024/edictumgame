@@ -187,6 +187,12 @@ The Assembly writes three lines of its own in a region's chat for the vote on it
 docs/region-symbols.md): the Delegate asks for suggestions, a vote opened, its result. The page draws them as cards
 (game/lazy/regsym.js), and adds a last call of its own for a member who has not voted; nothing is stored for that one.
 
+## War channels (31 Dec 2026)
+
+Where Citadel Ares 1 is on (the Forbidden Reach while it is dark), the drawer has a category **War**, before Happenings, with a
+tab for each war channel of the nation (`war-<casus belli>`). The game writes them; nobody can type in one, so the foot has no
+box. They are private documents of the nation, not chat: no report, no reactions, no moderation. See [ca-channel.md](ca-channel.md).
+
 ## Spanish chat (19 Dec 2026)
 
 - **The Español tab**, after Français: `rchat/es/chat`, the French chat's twin for the nations that play in Spanish.

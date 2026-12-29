@@ -9,6 +9,8 @@ import { marchAt, marchHolds } from './ca-march-core.js';
 import { siegeHours } from './ca-siege-core.js';
 import { ceaseStill } from './ca-cease-core.js';
 import { regionMs } from './forbidden.js';
+import { warNow, warRead } from './ca-war-due.js';
+import { chanRun, chanSay } from './ca-chan.js';
 
 /* the due event's kind (functions/ca-resolver.js RES_KINDS): u the besieger, x the base, d {c: its hex, o: its nation} */
 export const SIEGE_KIND = 'siege';
@@ -36,6 +38,7 @@ export function siegeBegin(tx, ctx, { u, o, b, c, m, at, vals, mult = 1, ms = 0 
   const x = basesNow(ctx, o).bases.get(b), end = at + (ms > 0 ? ms : regionMs(ctx.reg, Math.round(siegeHours(vals, x.lv, mult) * 3600000)));
   const due = ctx.add(tx, { k: SIEGE_KIND, at: end, dep: at, u, x: b, d: { c, o } });
   baseMark(tx, ctx, o, b, { sg: { by: u, m, t: at, end, due }, sl: null });
+  chanRun(tx, ctx, warNow(ctx, u, o), 'siege', { h: c, by: u, nm: x.nm }, at);
   return { o, b, nm: x.nm, lv: x.lv, t: at, end, due };
 }
 /* the storm waits: the siege's due event is another one now. → the hold's sg */
@@ -56,12 +59,15 @@ export function siegeStill(tx, ctx, H, cf) {
   if (x && plain(x.sg)) baseMark(tx, ctx, g.o, g.b, { sg: { ...x.sg, end: g.end, due: g.due, cp } });
   return g;
 }
+/* how a siege ended, for the war channel of its two nations (#847), whose war the run has read (functions/ca-war-due.js warLoad) */
+export const siegeSay = (tx, ctx, H, how, at) => chanRun(tx, ctx, warNow(ctx, H.u, H.sg.o), 'lift', { h: H.c, by: H.u, nm: H.sg.nm, how }, at);
 /* a siege is over and the base stands. H: the hex's hold, with its sg; how: SIEGE_ENDS. The caller writes the hold, and the
    marches of the besieger (turnHome). → what those marches say of it */
 export function siegeLift(tx, ctx, H, { how, at }) {
   const g = H.sg;
   if (g.due) ctx.drop(tx, ctx.db, g.due);
   baseMark(tx, ctx, g.o, g.b, { sg: null, sl: { by: H.u, t: at, how } });
+  siegeSay(tx, ctx, H, how, at);
   return { sg: null, se: { nm: g.nm, t: at, how }, cs: false };
 }
 /* the base alone, when the hold is gone with the besieger's nation */
@@ -69,16 +75,16 @@ export const siegeClear = (tx, ctx, o, b, at) => { const S = basesNow(ctx, o), x
 
 /* ── a division leaves the siege by order (functions/ca-march.js): called home, or marched on ── */
 /* before the op's writes: the siege its march m stands in, and who else of its nation does; null when it is in none */
-export async function siegeOf(tx, db, { uid, reg, id, m }) {
+export async function siegeOf(tx, db, { uid, reg, parts, id, m }) {
   if (!m || !plain(m.sg) || m.hd !== true) return null;
   const c = marchAt(m), hs = await tx.get(holdRef(db, reg, c)), H = hs.exists ? hs.data() : null;
   if (!H || H.u !== uid || !plain(H.sg)) return null;
-  const [qs, bs] = await Promise.all([tx.get(forcesRef(db, uid).collection('mar').where('to', '==', c).limit(DUG_READ_MAX)), tx.get(baseRefOf(db, H.sg.o, H.sg.b))]);
-  return { H, c, slot: m.cs === true, base: bs.exists && plain(bs.get('sg')), rest: qs.docs.filter(s => s.id !== id && s.get('reg') === reg && marchHolds(s.data(), c)).map(s => ({ id: s.id, cs: s.get('cs') === true })) };
+  const [qs, bs, W] = await Promise.all([tx.get(forcesRef(db, uid).collection('mar').where('to', '==', c).limit(DUG_READ_MAX)), tx.get(baseRefOf(db, H.sg.o, H.sg.b)), warRead(tx, db, reg, uid, H.sg.o, parts)]);
+  return { H, c, W, slot: m.cs === true, base: bs.exists && plain(bs.get('sg')), rest: qs.docs.filter(s => s.id !== id && s.get('reg') === reg && marchHolds(s.data(), c)).map(s => ({ id: s.id, cs: s.get('cs') === true })) };
 }
 /* with its writes: another division there keeps the siege, and its place in the conquest cap; with none the siege is over. X:
    siegeOf's; m: the march; drop: the resolver's dueDrop. → what the leaving march says of it ({} when it was in none) */
-export function siegeLeave(tx, db, X, { uid, reg, m, now, drop }) {
+export function siegeLeave(tx, db, X, { uid, reg, parts, m, now, drop }) {
   if (!X) return m && plain(m.sg) ? { sg: null, cs: false } : {};
   const { H, c, rest } = X, g = H.sg;
   if (rest.length) {
@@ -88,5 +94,6 @@ export function siegeLeave(tx, db, X, { uid, reg, m, now, drop }) {
   if (g.due) drop(tx, db, g.due);
   if (X.base) tx.update(baseRefOf(db, g.o, g.b), { sg: null, sl: { by: uid, t: now, how: 'left' }, t: now });
   tx.set(holdRef(db, reg, c), { ...H, sg: null });
+  if (X.W && X.W.st === 'war') chanSay(tx, db, X.W, 'lift', { h: c, by: uid, nm: g.nm, how: 'left' }, { reg, parts, now });
   return { sg: null, se: { nm: g.nm, t: now, how: 'left' }, cs: false };
 }

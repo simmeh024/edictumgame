@@ -1,6 +1,14 @@
 {
   "indexes": [
     {
+      "collectionGroup": "chl",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "c", "order": "ASCENDING" },
+        { "fieldPath": "t", "order": "DESCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "ppLadder",
       "queryScope": "COLLECTION",
       "fields": [
@@ -1191,6 +1199,18 @@
     },
     {
       "collectionGroup": "rep",
+      "fieldPath": "exp",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "chn",
+      "fieldPath": "exp",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "chl",
       "fieldPath": "exp",
       "ttl": true,
       "indexes": []

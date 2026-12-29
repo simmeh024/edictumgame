@@ -58,7 +58,8 @@ import { refereeKey, sealConquest } from './referee-key.js';
 import { regionMs } from './forbidden.js';
 import { nationText } from './nationtext.js';
 import { casusFought, casusLoad } from './ca-casus-due.js';
-import { warFight, warLoad, warOverNow } from './ca-war-due.js';
+import { warFight, warLoad, warNow, warOverNow } from './ca-war-due.js';
+import { chanRun } from './ca-chan.js';
 import { peaceLay } from './ca-war-core.js';
 import { ceaseOn } from './ca-cease-core.js';
 import { undeclHold } from './ca-undeclared-hold.js';
@@ -228,6 +229,10 @@ export function fightKeep(tx, ctx, { u, foe, div, x, to, at, r, C, conf, FA, FD,
     d: { div: dd, n: num1(DD), g: !!(DD && DD.g === true), hg: !!(who && who.hg), dug: !!(who && who.dug), out: !!(who && who.out), units: r.units.def, lost: ld, k: td.k, w: td.w, xg: r.xp.def, rd: pointsAt(C.vals, ctx.reg, DD, bases.find(b => DD && b.id === DD.b), them, at), S: r.sides.def, designs: FD.designs } };
   for (const [s, me, o] of [['a', u, foe], ['d', foe, u]])
     if (plays(me)) forcesSet(tx, ctx.db, me, { reg: ctx.reg, parts: ctx.parts, kind: REPORT_KIND, id, data: { ...reportOf(s, o, B), exp: Timestamp.fromMillis(at + REPORT_DAYS * 86400000) }, now: ctx.now });
+  /* a line in their war channel, as each side may know the battle, and the hex when its land passes (#847) */
+  const W = warNow(ctx, u, foe), fs = !!more.fs;
+  chanRun(tx, ctx, W, 'battle', { [u]: { b: id, h: to, as: 'a', w: r.win, fs }, [foe]: { b: id, h: to, as: 'd', w: !r.win, fs } }, at);
+  if (r.win && !ls) chanRun(tx, ctx, W, 'hex', { h: to, by: u }, at);
   /* the first battle of a casus belli between the two (functions/ca-casus-due.js, #840) */
   casusFought(tx, ctx, u, foe, id, at);
   /* and their war's score (functions/ca-war-due.js, #844): who won, and whether the land passed */
@@ -347,6 +352,8 @@ export const MARCH_ARRIVE_DUE = Object.freeze({
         /* and whether the attacker is at war with that nation too: driving the besieger off, it besieges the base itself */
         const S = hold && plain(hold.sg) ? hold.sg : null;
         if (S) await siegeBases(tx, ctx, S.o, S.b);
+        /* the war of the siege there, whose channel hears of its end */
+        if (S) await warLoad(tx, ctx, hold.u, S.o);
         const also = !!S && S.o !== ev.u && S.o !== foe && await atWar(tx, ctx, ev.u, savedOf(a), S.o);
         /* the defender's army number for its Home Guard, and its bases in this region for who is in range (#829); the
            attacker's base, for its supply, and the key a conquest is sealed with (#831) */

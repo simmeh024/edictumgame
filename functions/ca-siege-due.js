@@ -36,7 +36,7 @@ import { MARCH_COL, NATION_FIELDS, armyKey, fightKeep, foeSaved, forcesFor, forc
 import { ordersFall, ordersLoad } from './ca-order.js';
 import { rfOff, rfSlow } from './ca-refit-core.js';
 import { baseGone, nearFirst, ruinAdd, siegeFort, siegeRest } from './ca-siege-core.js';
-import { basesNow, siegeBases, siegeClear, siegeLift, siegeWait } from './ca-siege-hold.js';
+import { basesNow, siegeBases, siegeClear, siegeLift, siegeSay, siegeWait } from './ca-siege-hold.js';
 import { peaceLay } from './ca-war-core.js';
 import { ceaseOn } from './ca-cease-core.js';
 import { armyNumber, npcRec } from './ca-npc-core.js';
@@ -171,6 +171,7 @@ export const SIEGE_DUE = Object.freeze({
       return { c, over: 'held', bt: id, p: r.p, gone };
     }
     const fall = baseFall(tx, ctx, { u, o, id: ev.x, at, r: id, away: L.away }), over = { sg: null, se: { nm: H.sg.nm, t: at, how: 'fell' }, cs: false };
+    siegeSay(tx, ctx, H, 'fell', at);
     for (const y of there) tell(y, y.id === x.id ? { ...over, ...say, ...(ls ? { ls } : { ls: null, cw: at, cq: sealConquest(L.key, { uid: u, c, t: at, d: o }) }) } : over);
     put({ reg, c, u, d: o, m: x.id, t: at, ps: !ls, sg: null });
     if (!ls) ctx.add(tx, { k: 'ground', at: ctx.now, dep: at, d: { w: { [c]: u } } });

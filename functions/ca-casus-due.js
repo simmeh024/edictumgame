@@ -26,6 +26,7 @@ import { regionMs } from './forbidden.js';
 import { CAS_CFG, CAS_COL, CAS_ID, CAS_SETTLE, CAS_WHY, casBlame, casFor, casOpened, casOver, casPair } from './ca-casus-core.js';
 import { warFell, warRef } from './ca-war-due.js';
 import { warBroken } from './ca-war-core.js';
+import { chanBack, chanEnd } from './ca-chan.js';
 
 export const CASUS_LEVER = 'cb', CASUS_KIND = 'casus';
 export const casusRef = (db, id) => db.doc(CAS_COL + '/' + id);
@@ -150,13 +151,15 @@ export const CASUS_DUE = Object.freeze({
       put(tx, ctx, n);
       return out;
     };
-    if (gone || !lv) return end({ st: 'void' }, { x: c.id, st: 'void' });
+    /* its channel closes with it (#847); a war's closes with the war (functions/ca-war-due.js) */
+    if (gone || !lv) { if (c.st === 'on') chanEnd(tx, db, c, { how: 'void', reg, parts, at: now, now }); return end({ st: 'void' }, { x: c.id, st: 'void' }); }
     if (c.st === 'gave') {
       const st = deal && deal.exists ? deal.get('st') : '';
       if (!c.g.ok && st !== 'done') {
         const b = casusBroken(c, now, ctx.state.get('cfg').vals, ms => regionMs(reg, ms));
         if (st === 'agreed') tx.update(deal.ref, { st: 'void', why: 'late', vt: now });
         casusBrokeWar(tx, db, c, now, ctx);
+        chanBack(tx, db, c, { reg, parts, now });
         b.due = ctx.add(tx, { k: CASUS_KIND, at: b.x, dep: now, u: c.u, x: c.id });
         put(tx, ctx, b);
         return { x: c.id, st: 'broken' };
@@ -170,6 +173,7 @@ export const CASUS_DUE = Object.freeze({
     const war = c.st === 'war' ? { t: c.wt, by: c.wb } : warSince(c, mine, them, next), W = war ? { st: 'war', wt: war.t, wb: war.by } : {};
     if (war && (c.bt || logged)) return end({ ...W, st: 'done' }, { x: c.id, st: 'done' });
     if (war && now < c.a) return end(W, { x: c.id, st: 'war' });
+    if (!war) chanEnd(tx, db, c, { how: 'lapse', reg, parts, at: Math.min(ev.at, now), now });
     /* it ended without a battle: counted from the moment it did, however late the run */
     const bl = casBlame(ctx.state.get('cfg').vals, Math.min(ev.at, now), ms => regionMs(reg, ms));
     if (L) {

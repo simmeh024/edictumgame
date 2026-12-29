@@ -19,6 +19,8 @@ Code:
   `casusBroken`).
 - `game/parts/js/2026-12-23-ca-casus.js` follows them and gates every declaration; `game/lazy/cacasus.js` draws the
   forms, the pop-ups and the boxes. `2026-12-23-ca-casus-honour.js` has the two achievements.
+- With it opens the two nations' war channel ([ca-channel.md](ca-channel.md), #847), where its demands and a counter-offer are
+  cards.
 
 ## Its course
 

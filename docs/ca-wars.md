@@ -17,6 +17,8 @@ Code:
 - `game/parts/js/2026-12-24-ca-wars.js` follows the wars, lays the server's peace over the game's own (`pairWar`), writes it
   into the nation's record (`cwrTake`), and has the notices, the news and the Dispatch. `game/lazy/cawar.js` draws the score,
   the war box and the peace card, in the frame of `game/lazy/cacasus.js`.
+- What happens in it is told to the two in their war channel ([ca-channel.md](ca-channel.md), #847), and to the nations that
+  joined it: `jn` on a war is who did (`{uid: {nm, s, t, x?}}`), `ji` which other wars its own two joined with it.
 
 ## The two sides
 

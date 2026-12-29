@@ -73,6 +73,13 @@ test('a warning of an attack: read by the nation warned alone, and written by th
   await assertFails(me.doc('caForces/me/wrn/m1').set({ c: 1 })); await assertFails(me.doc('caForces/me/wrn/m1').delete());
 });
 
+/* the war channel (#847; docs/ca-channel.md): each nation its own copy, and nobody writes in it, the nation itself included */
+test('a war channel and its lines: read by the nation whose copy it is, and written by the server alone', async () => {
+  for (const db of [as('them'), as('mod', { mod: true }), as('owner', { admin: true }), anon()]) for (const q of [db.doc('caForces/me/chn/c1'), db.collection('caForces/me/chn'), db.collection('caForces/me/chl').where('c', '==', 'c1'), db.collectionGroup('chn'), db.collectionGroup('chl')]) await assertFails(q.get());
+  const me = as('me'); await assertSucceeds(me.collection('caForces/me/chn').orderBy('at', 'desc').limit(20).get()); await assertSucceeds(me.collection('caForces/me/chl').orderBy('t', 'desc').limit(60).get()); await assertFails(me.collectionGroup('chl').get());
+  for (const db of [me, as('them'), as('owner', { admin: true })]) { await assertFails(db.collection('caForces/me/chl').add({ c: 'c1', k: 'war', at: 1, x: 'Hello' })); await assertFails(db.doc('caForces/me/chl/l1').set({ x: 'Hello' }, { merge: true })); await assertFails(db.doc('caForces/me/chn/c1').set({ dn: 'Hello' })); await assertFails(db.doc('caForces/me/chn/c1').delete()); }
+});
+
 /* marches and divisions on the map (#836; docs/ca-marches.md › On the map) are drawn from these alone */
 test('where a march goes and which hex a division holds: closed to every other player, one by one and as a list', async () => {
   for (const db of [as('them'), as('mod', { mod: true }), anon()]) {
