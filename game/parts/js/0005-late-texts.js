@@ -3,7 +3,7 @@
    (about 1.1 MB of brotli) and the stories' letters out of what a page loads before play. The regions' and computer
    nations' texts still come first (texts.<hash>.js). This part loads the rest:
    - the edicts' text (group 'main', content.<hash>.js) as soon as the game runs;
-   - a story's letters (groups 'ws' Willow Street, 'mc' Mission Control, 'xm' the Christmas letters; story-<id>.<hash>.js)
+   - a story's letters (groups 'ws' Willow Street, 'mc' Mission Control, 'xm' the Christmas letters, 'nu' Nobody United; story-<id>.<hash>.js)
      the first time one of its texts reaches the page.
    Until its file is in, each such text is a placeholder: U+2063, the text's number in eight zero-width digits, U+2063.
    It shows as nothing, and it survives being copied (into an edict made at start-up, a list, the page). When the file

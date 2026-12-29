@@ -276,7 +276,7 @@ def game_loader(scripts, wait_from=None, late=None, tests=None, sheet=None):
     choice of region as the map, and needed: should it fail, the loader says so. A page whose region the loader did not
     foresee fetches its region's at once (regxFill in the game).
 
-    late, the text files the game loads itself once it runs ({'main': content, 'ws'/'mc'/'xm': a story's}), as
+    late, the text files the game loads itself once it runs ({'main': content, 'ws'/'mc'/'xm'/'nu': a story's}), as
     window.__edictum.lateUrls (game/parts/js/0005-late-texts.js).
 
     wait_from, the game's own script: it and those after it are added once the stub's early reads are done

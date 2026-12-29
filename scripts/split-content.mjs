@@ -6,7 +6,7 @@
 //     read. It loads before the game, as all the text did until 19 December 2026 (start-up idea 1).
 //   - main (content.<hash>.js): the edicts' text, loaded once the game is running, so a first visit can play about
 //     1.4 MB (brotli) sooner;
-//   - one file per story (story-ws/-mc/-xm.<hash>.js: Willow Street, Mission Control, the Christmas letters), loaded only
+//   - one file per story (story-ws/-mc/-xm/-nu.<hash>.js: Willow Street, Mission Control, the Christmas letters, Nobody United), loaded only
 //     when one of its texts is about to be shown (start-up idea 2).
 // Until a file is in, each of its texts is an invisible placeholder (U+2063, eight zero-width digits, U+2063) that the
 // game swaps for the text when the file arrives (game/parts/js/0005-late-texts.js). A file that is in before the
@@ -19,7 +19,7 @@
 // its number, __edictumTexts[1615], which leaves the count alone.
 import {parse} from 'acorn';
 import {fileURLToPath} from 'node:url';
-const CATALOGS=new Set(['ISSUES','ECN_ISSUES','PLT_ISSUES','NB_ISSUES','EV_ISSUES','MIX_ISSUES','WND_ISSUES','MUS_ISSUES','WRK_ISSUES','SPT_ISSUES','NS_ISSUES','DEP_ISSUES','SHOW_ISSUES','BRD_ISSUES','CHN_ISSUES','CRS_ISSUES','GMB_ISSUES','PT_ISSUES','PRD_ISSUES','NBR_ISSUES','HX_ISSUES','DRL_ISSUES','ISL_ISSUES','ISD_ISSUES','MN_ISSUES','WAR2_ISSUES','WAR3_ISSUES','CQ_ISSUES','CC_ISSUES','RSV_ISSUES','LND_ISSUES','SK_ISSUES','SK_GEN','WAC_ISSUES','GS_ISSUES','PP_ISSUES','PTY_ISSUES','SK_TX','WS_STORY','XM_STORY','MC_STORY','REGIONS_EXTRA','NPCS_MER','NPC_VOICE','NPC_CULTURE','NPC_CITY_DEF','TX_CRS','TB_ISSUES','GR_ISSUES','AN_ISSUES','SN_ISSUES','BH_ISSUES','EC_ISSUES','CSG_ISSUES','GRU_ISSUES','MNY_ISSUES','ALY_ISSUES','LNU_ISSUES','JVE_ISSUES','SYS_ISSUES','IFX_ISSUES','GWS_ISSUES','DAM_ISSUES','SX_ISSUES','HAL_ISSUES']);
+const CATALOGS=new Set(['ISSUES','ECN_ISSUES','PLT_ISSUES','NB_ISSUES','EV_ISSUES','MIX_ISSUES','WND_ISSUES','MUS_ISSUES','WRK_ISSUES','SPT_ISSUES','NS_ISSUES','DEP_ISSUES','SHOW_ISSUES','BRD_ISSUES','CHN_ISSUES','CRS_ISSUES','GMB_ISSUES','PT_ISSUES','PRD_ISSUES','NBR_ISSUES','HX_ISSUES','DRL_ISSUES','ISL_ISSUES','ISD_ISSUES','MN_ISSUES','WAR2_ISSUES','WAR3_ISSUES','CQ_ISSUES','CC_ISSUES','RSV_ISSUES','LND_ISSUES','SK_ISSUES','SK_GEN','WAC_ISSUES','GS_ISSUES','PP_ISSUES','PTY_ISSUES','SK_TX','WS_STORY','XM_STORY','NU_STORY','MC_STORY','REGIONS_EXTRA','NPCS_MER','NPC_VOICE','NPC_CULTURE','NPC_CITY_DEF','TX_CRS','TB_ISSUES','GR_ISSUES','AN_ISSUES','SN_ISSUES','BH_ISSUES','EC_ISSUES','CSG_ISSUES','GRU_ISSUES','MNY_ISSUES','ALY_ISSUES','LNU_ISSUES','JVE_ISSUES','SYS_ISSUES','IFX_ISSUES','GWS_ISSUES','DAM_ISSUES','SX_ISSUES','HAL_ISSUES']);
 /* tables that are mostly words, not edicts (start-up ideas round two, 20 December 2026): their texts leave the game as
    the catalogues' do. Kept apart from the CATALOGS line, which tests read */
 export const TEXT_TABLES=['GV_BRIEF','RS_DATA','COL_SETS','CX_EVENTS','TUT_LISTS','POLICIES','SCR_GEN','GWS_PH','FL_KINDS','RS_LETTERS',
@@ -35,9 +35,9 @@ export const movable=v=>v.length>=LONG||v.length>=SHORT&&/\s/.test(v);
 /* read while the game sets itself up and by the front page: loaded before the game (texts.<hash>.js) */
 export const CORE=new Set(['REGIONS_EXTRA','NPCS_MER','NPC_VOICE','NPC_CULTURE','NPC_CITY_DEF']);
 /* a story's letters: a file each, loaded when one of its texts is first shown */
-export const STORIES={WS_STORY:'ws',MC_STORY:'mc',XM_STORY:'xm'};
+export const STORIES={WS_STORY:'ws',MC_STORY:'mc',XM_STORY:'xm',NU_STORY:'nu'};
 /* the groups in id order: a text in two groups goes to the earlier (core before main before a story) */
-export const GROUPS=['core','main','ws','mc','xm'];
+export const GROUPS=['core','main','ws','mc','xm','nu'];
 const RESERVED=new Set(['__edictumTexts','__edictumCore','__edictumLate','__edictumRoots','__edictumRootNames','__edictumPos','__edictumAt','__edictumNext']);
 const FUNCTIONS=new Set(['FunctionExpression','FunctionDeclaration','ArrowFunctionExpression']);
 /* what may skip a text beside it, or read it later or more than once: a text in one of these keeps its own number */

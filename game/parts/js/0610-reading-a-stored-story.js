@@ -108,7 +108,7 @@ COMMIT_HOOKS.unshift((n,old,now)=>{
     const sig=a=>a.t+'|'+a.id+'|'+a.o,had=new Map();for(const a of old.answered||[])had.set(sig(a),(had.get(sig(a))||0)+1);
     let w=null;const W=()=>w||(w=n.ws={...n.ws,c:n.ws.c.slice(),x:{...n.ws.x}});
     for(const a of n.answered||[]){const h=had.get(sig(a));if(h){had.set(sig(a),h-1);continue;}const k=wsK(a.id);
-      if(k<0){if(a.o>=0&&!/^(mc|rsl)-/.test(a.id))W().e++;continue;}
+      if(k<0){if(a.o>=0&&!/^(mc|rsl|nu)-/.test(a.id))W().e++;continue;}
       const c=WS_ACT&&WS_ACT.id===a.id?WS_ACT.ctx:((old.inbox||[]).find(x=>x.id===a.id)||{}).ws||wsCtx(old,k);
       const t=wsResolve(W(),k,a,c);if(t)out.push(t);}
   }

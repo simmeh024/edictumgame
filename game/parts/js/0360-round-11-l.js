@@ -2949,6 +2949,7 @@ const FR_UI={};
 ["Needs a nation of {n1} million people ({x} has {n2} million). Costs {t} and takes {n3} hours.","Nécessite une nation de {n1} million{n1?s} d’habitants ({x} en compte {n2} million{n2?s}). Coûte {t} et prend {n3} heures."],
 ["Christmas on Willow Street, {n1}: everyone who answered letter {n2} received it.","Noël à Willow Street, {n1} : tous ceux qui ont répondu à la lettre {n2} l’ont reçu."],
 ["Answer letter {x} from Willow Street, which arrives after {n} enacted edicts.","Répondez à la lettre {x} de Willow Street, qui arrive après {n} édits promulgués."],
+["Answer letter {x} from Nobody United, which arrives after {n} enacted edicts.","Répondez à la lettre {x} de Nobody United, qui arrive après {n} édits promulgués."],
 ["Private sector {n1}%, Government {n2}%, State-owned industry {n3}%, Black market {n4}%","Secteur privé {n1} %, État {n2} %, industrie d’État {n3} %, marché noir {n4} %"],
 ["{t}. Drawn from your nation’s seed: make it yours in the Script Studio.","{t}. Tirée de la graine de votre nation : faites-la vôtre dans l’Atelier d’écriture."],
 ["Finish every one of the {x} tasks in the tutorial on your Nation page.","Terminez toutes les tâches « {x} » du tutoriel sur la page Nation."],

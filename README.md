@@ -401,6 +401,9 @@ letter is an edict (`ws-1` … `ws-16`) that never enters the random pool.
   existed when Act II was written (`wsPush`, at the end of the script); `test/edict-order.txt` pins every
   number, so later edicts only ever go after them.
 
+**Letters from Nobody United.** A second citizen storyline, from the worst club in the country, which starts by itself
+at 1,100 enacted edicts. Act I, eight letters, is in the game ([docs/nobody-united.md](docs/nobody-united.md)).
+
 **Letters from Mission Control.** A space programme told through fourteen letters from Dr. Lyra Okafor,
 the director of the nation's space agency, from a borrowed classroom to the first night on the Moon. It
 follows Willow Street's design (frozen context per letter, `fdFam` families, freedom bands, laws, facts
@@ -864,6 +867,7 @@ npm run test:bugs          # Report a bug: the form, screenshots, pacing, the ad
 npm run test:hidden-land   # a hidden nation keeps its land; a woken nation's welcome back and free move
 npm run test:edict-inbox   # edict topics, read and pinned states, follow-up recaps
 npm run test:willow        # Letters from Willow Street: a milestone, a change of government, reloads, a second device
+npm run test:nobody        # Nobody United, Act I: eight letters answered, the shirt, the story's page, the office, on a phone too
 npm run test:mission-control # Mission Control: the agency, the chart, the mandate, a landing, the gold letters
 npm run test:space-gate      # the Space page: closed until its edict at 25, the edict, a veto, the tour
 npm run test:portraits       # portraits of the government: looks, dress code, earned pieces, rename, Museum, edict
