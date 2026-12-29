@@ -52,9 +52,9 @@ function cpwOwn(){
   if(now-CPW.err>CPW_AGAIN&&(!CPW.me||now-CPW.at>CPW_OWN||(CPW.head!==CDV.head&&now-CPW.at>CPW_AGAIN)))setTimeout(()=>cpwAsk(''),0);
   return CPW.me;
 }
-/* the title in the factbook, on every player's nation page */
+/* the title in the factbook, on every nation's page: a computer nation's once it has its army (#810) */
 factbook=(f=>function(n,now,live,id){
-  const h=f.apply(this,arguments);if(!n||n.npc||!caHere('ca1'))return h;
+  const h=f.apply(this,arguments);if(!n||!caHere('ca1')||(n.npc&&!CAB.sum.has(id)))return h;
   return h.replace(/<div><dt>Army<\/dt><dd>[\s\S]*?<\/dd><\/div>/,m=>m+`<div class="cpw-fb" data-ca="ca1"><dt>Military power</dt><dd>${esc(CPW_TITLES[cpwTitle(id)])}</dd></div>`);
 })(factbook);
 /* the Military power card, on the player's own Nation page */

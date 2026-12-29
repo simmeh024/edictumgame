@@ -193,7 +193,7 @@ test('mustered already: counted, and left as it is; the report’s totals and li
   const lines = M.musterLines({ totals: t, missing: [] });
   assert.match(lines[0], /^4 nations would be mustered: 16 tier I units \(9 boltRifle, 5 landship\) in 6 divisions\.$/);
   assert.match(lines.join(' '), /1 nation is mustered already and left as it is\./);
-  assert.match(lines.at(-1), /#810/);
+  assert.match(lines.at(-1), /^Computer nations get theirs in a step of their own\./);
   assert.deepEqual(M.musterLines({ totals: t, missing: ['muster.mix'] }), ['These numbers are not set yet: muster.mix.']);
   assert.equal(M.musterDigest({ rows }), M.musterDigest({ rows: rows.map(r => ({ ...r })) }));
   assert.notEqual(M.musterDigest({ rows }), M.musterDigest({ rows: rows.map((r, i) => (i ? r : { ...r, base: { c: 5, how: 'own' } })) }));
@@ -203,7 +203,7 @@ test('mustered already: counted, and left as it is; the report’s totals and li
 });
 
 test('the go-live step: registered for ca1, which stays unready; the real regions are mustered by it alone', async () => {
-  assert.deepEqual([...CA_GOLIVE.ca1.steps], [M.MUSTER_STEP]);
+  assert.equal(CA_GOLIVE.ca1.steps[0], M.MUSTER_STEP, 'first: the computer nations’ bases keep the gap from the players’');
   assert.equal(CA_GOLIVE.ca1.ready, false, 'ca1’s go-live pull request (1f-18) marks it ready');
   assert.equal(M.MUSTER_STEP.id, 'muster');
   assert.ok(Object.isFrozen(CA_GOLIVE.ca1.steps) && Object.isFrozen(M.MUSTER_STEP));

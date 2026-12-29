@@ -480,7 +480,8 @@ For the builder of a part's go-live issue (1f-18 for `ca1`, pa-20, pa-29, di-16 
    ] },
    ```
 
-   ca1's first step is registered already: Muster Day (`MUSTER_STEP` in `functions/ca-muster-day.js`, docs/ca-muster.md).
+   ca1's first two steps are registered already: Muster Day (`MUSTER_STEP` in `functions/ca-muster-day.js`, docs/ca-muster.md)
+   and the computer nations' armies (`NPC_STEP` in `functions/ca-npc.js`, docs/ca-npc-armies.md).
 
    - `ctx` is `{ db, part, now, nations, press }`. In the dry run, `nations` is
      `{ total, regions: { <region>: n }, npcs }` and `press` is null. In `run()`, `nations` is null and `press` is the
@@ -1255,14 +1256,16 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
     the 27 real regions' ids in the Reach's database, where nobody read it.
   - **And the resolver** (#793, `docs/ca-resolver.md` › The tick): what has fallen due in the Reach (a march arriving,
     a siege ending) is resolved every 75 seconds, in its own database. One read when nothing is due.
-  - **What it will run.** `FR_TICK_JOBS` is the list. The computer nations' own turns (idea 351) join it as part 1
-    builds their systems, and so does whatever a later trigger would have done in the Reach.
+  - **What it will run.** `FR_TICK_JOBS` is the list. The computer nations' own turns (idea 351) are one of its
+    jobs: their armies (`functions/ca-npc.js`, docs/ca-npc-armies.md, #810). Whatever a later trigger would have done in the
+    Reach joins it too.
 - **Every job, and the Reach.** Each of the server's jobs either runs the Reach at its rate or skips it:
 
   | Job | Runs | The Reach | Why |
   | --- | --- | --- | --- |
   | Certamen (`ctTick`) | `homeLive`, 5 min | runs, every 75 s | a test session's entries and votes are in the Reach's database |
   | Citadel Ares resolver (`resTick`, #793) | `caResolveTick`, 5 min | runs, every 75 s | the Reach's marches and sieges fall due in its own database; the real tick does nothing while `ca1` is off |
+  | Computer nations' armies (`npcTick`, #810) | `caResolveTick`, 5 min | runs, every 75 s | the Reach's are mustered and reinforced in its own database, at its rate; the real tick does nothing while `ca1` is off |
   | Colloquium (`ccTick`) | `homeLive` | skips | staff hold a session from their own accounts, so it is always in `(default)` |
   | Citizens (`citizensTick`) | `homeLive` | skips | the gamewide count leaves test nations out (PR 8c) |
   | New-edict reminders (`edictPushTick`) | `homeLive` | skips | a phone reminder for new players; a tester sees the edicts in the game |
@@ -1752,7 +1755,8 @@ part goes live there first.
 - **The reset.** Each test nation is founded again from its tester's particulars, as the tester tools' reset does (PR
   12), and the chosen start follows it. Nothing is deleted: the testers, their test accounts, their roles, the test
   nations' records and the rest of the Reach (chat, alliances, bug reports) stay. A tester who is not playing is reset
-  the next time they come in. A test nation whose tester's account has gone is left as it is.
+  the next time they come in. A test nation whose tester's account has gone is left as it is. The computer nations' armies
+  are taken away and mustered afresh (`npcReseed`, docs/ca-npc-armies.md, #810).
   - **The starts** (`FR_STARTS`, and `CAG_FR` in the page, kept equal by `test/fr-reset.test.mjs`): a new founding;
     a head start (research to era 2, 20,000 of each material, 50 gold bars); the middle game (era 4, 60,000, 200 bars);
     the late game (era 6, 100,000, 500 bars). The amounts are the builder's choice and can be changed.

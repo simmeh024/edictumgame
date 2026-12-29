@@ -43,7 +43,8 @@ import { armyNow, forcesLoad, unitStrength } from './ca-strength.js';
 import { attackOn, fightCfg, gridOf, groundAt, guardUnits, BASE_COL, SEA_SLOW } from './ca-fight.js';
 import { marchReady, fought, MARCH_START_WHY } from './ca-march.js';
 import { marchAt, marchDist, marchSupply, MARCH_BRANCHES } from './ca-march-core.js';
-import { MARCH_COL, NATION_FIELDS, savedOf } from './ca-march-due.js';
+import { MARCH_COL, NATION_FIELDS, foeSaved, savedOf } from './ca-march-due.js';
+import { armyNumber } from './ca-npc-core.js';
 import { rfKept } from './ca-div-core.js';
 import { rfSlow } from './ca-refit-core.js';
 import { LEVELS } from './ca-designs.js';
@@ -60,7 +61,7 @@ export const isOddsOp = op => op === ODDS_OP;
 /* divisions asked about at once */
 export const ODDS_MAX = 40;
 export const ODDS_WHY = Object.freeze({
-  ca_odd_bad: 'Pick a hex of another player’s nation, and divisions of yours.',
+  ca_odd_bad: 'Pick a hex of another nation, and divisions of yours.',
   ca_odd_nation: 'Found your nation first.',
   ca_odd_gone: 'That nation is not in your region.',
   ca_odd_cfg: 'The numbers for battles are not all set yet, so the odds cannot be worked out.',
@@ -78,7 +79,7 @@ const r3 = x => Math.round(x * 1000) / 1000;
 
 /* the odds as asked for: {c, f, d: [{id, sea}]}, or null */
 export function oddsInput(q) {
-  if (!plain(q) || !Number.isInteger(q.c) || q.c < 0 || q.c >= 1e7 || !uidOk(q.f) || q.f.startsWith('npc-')) return null;
+  if (!plain(q) || !Number.isInteger(q.c) || q.c < 0 || q.c >= 1e7 || !uidOk(q.f)) return null;
   if (!Array.isArray(q.d) || q.d.length < 1 || q.d.length > ODDS_MAX) return null;
   const d = q.d.map(x => (Array.isArray(x) && x.length === 2 && idOk(x[0]) && (x[1] === 0 || x[1] === 1) ? { id: x[0], sea: x[1] === 1 } : null));
   return d.some(x => !x) || new Set(d.map(x => x.id)).size !== d.length ? null : { c: q.c, f: q.f, d };
@@ -163,8 +164,9 @@ export async function oddsAnswer(tx, db, { uid, reg, parts, cfg, q, now = Date.n
     forcesLoad(tx, db, [uid]),
   ]);
   if (!nat.exists || nat.get('reg') !== reg) throw refuse('ca_odd_nation');
-  if (!them.exists || them.get('reg') !== reg) throw refuse('ca_odd_gone');
-  const rec = savedOf(nat), foeRec = savedOf(them), F = M.get(uid), army = plain(F.army) && F.army.reg === reg ? F.army : {}, divs = plain(army.div) ? army.div : {};
+  const rec = savedOf(nat), foeRec = foeSaved(them, q.f, reg, rec, uid);
+  if (!foeRec) throw refuse('ca_odd_gone');
+  const F = M.get(uid), army = plain(F.army) && F.army.reg === reg ? F.army : {}, divs = plain(army.div) ? army.div : {};
   const mine = q.d.filter(x => Object.prototype.hasOwnProperty.call(divs, x.id) && plain(divs[x.id]));
   /* where its divisions in the field stand; and, only where the other one's army is classified, whether it was read */
   const away = mine.filter(x => idOk(divs[x.id].mr)), hid = armyClassed(foeRec);
@@ -175,7 +177,7 @@ export async function oddsAnswer(tx, db, { uid, reg, parts, cfg, q, now = Date.n
   ]);
   const on = new Map(away.map((x, i) => [x.id, marches[i].exists && marches[i].get('reg') === reg && marches[i].get('div') === x.id ? marches[i].data() : null]));
   const shown = !hid || armyRead(halfOf(half[0]), q.f, now), where = groundAt(reg, q.c);
-  const foe = foeKnown({ rec: foeRec, na: them.get('army'), shown, sum: sum.exists && sum.get('reg') === reg ? sum.data() : null, to: q.c, cols: grid.cols, C, titles: cfg.vals[TITLE_CFG],
+  const foe = foeKnown({ rec: foeRec, na: armyNumber(q.f, them, now), shown, sum: sum.exists && sum.get('reg') === reg ? sum.data() : null, to: q.c, cols: grid.cols, C, titles: cfg.vals[TITLE_CFG],
     seen: spySeen(spied[0] && spied[0].exists && spied[0].get('reg') === reg ? spied[0].get('f') : null, regionMs(reg, (cfg.vals[SPY_CFG.fresh] || 0) * 3600000), now) });
   const A = armyNow(F, C.str, r => rfSlow(cfg.vals, r, now)), bases = new Map(own.docs.filter(s => s.get('reg') === reg).map(s => [s.id, { id: s.id, ...s.data() }]));
   const mt = !!(plain(rec.policies) && rec.policies.mountainTroops), d = {}, list = [];

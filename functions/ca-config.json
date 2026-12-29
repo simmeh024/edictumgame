@@ -1321,6 +1321,78 @@
       "label": "Muster Day: the share of the tier I prices refunded to a nation that stands its army down",
       "issue": 809
     },
+    "npc.tier.people": {
+      "part": "ca1",
+      "type": "ints",
+      "min": 1000000,
+      "max": 10000000000,
+      "len": [1, 9],
+      "rising": true,
+      "unit": "people",
+      "def": [10000000, 40000000],
+      "label": "People a computer nation needs for an army of tier II, III… (a real region holds it to the players’ tier too)",
+      "issue": 810
+    },
+    "npc.tier.days": {
+      "part": "ca1",
+      "type": "int",
+      "min": 1,
+      "max": 365,
+      "unit": "days",
+      "def": 30,
+      "label": "Real regions: days from the go-live before computer nations may reach each next tier",
+      "issue": 810
+    },
+    "npc.tier.modern": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 1,
+      "unit": "share",
+      "def": 0.5,
+      "label": "The share of a computer nation’s units that is of its highest tier (the rest is one tier below)",
+      "issue": 810
+    },
+    "npc.division": {
+      "part": "ca1",
+      "type": "int",
+      "min": 5,
+      "max": 200,
+      "unit": "units",
+      "def": 60,
+      "label": "Units in each division of a computer nation",
+      "issue": 810
+    },
+    "npc.refill.hours": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0.1,
+      "max": 168,
+      "unit": "hours",
+      "def": 6,
+      "label": "Hours of the region’s own time between a computer nation’s reinforcements",
+      "issue": 810
+    },
+    "npc.refill.share": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0.001,
+      "max": 1,
+      "unit": "share",
+      "def": 0.05,
+      "label": "The most units a reinforcement brings a computer nation, as a share of its whole army",
+      "issue": 810
+    },
+    "npc.base.days": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 60,
+      "unit": "days",
+      "def": 3,
+      "label": "Days of the region’s own time until a computer nation founds a base again after losing one",
+      "issue": 810
+    },
     "march.speed.infantry": {
       "part": "ca1",
       "type": "nums",
