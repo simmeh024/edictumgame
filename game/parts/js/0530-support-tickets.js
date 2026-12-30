@@ -1215,6 +1215,13 @@ function ppSave(fn,part){
   commit(m);render();
 }
 const PP_PART={c:1,g:2,s:4};
+/* whether a save changed the passport's design, for the desk's Studio task (stuSaved): the cover, the pages, the entry stamp
+   or the citizen it is issued to. A save that only writes down the design the passport already had (ppSave does, when
+   stamps are moved) is not one, nor are the stamps themselves and the pages' titles */
+function ppDesigned(n,old){
+  const D=ppDefault(old),a=n.pp||{},b=old.pp||{},v=(p,k,f)=>{const x=(p[k]||{})[f];return x===''||x==null?D[k][f]:x;};
+  return ['c','g','s'].some(k=>Object.keys(D[k]).some(f=>v(a,k,f)!==v(b,k,f)))||a.hs!==b.hs;
+}
 function ppSet(path,val){
   const [p,f]=path.split('.');if(!PP_PART[p])return;
   const k=PP_KIND[f];if(k&&!ppU(val,k))return;

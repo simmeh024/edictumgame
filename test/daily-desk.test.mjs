@@ -509,32 +509,59 @@ test('the newer parts of the game on the desk: what each save adds is counted',(
 });
 
 // ── "Save a design in one of the Studios" (VIT-9N5OM): the count had a list of its own, of four Studios, so the Airline Studio
-// and the Anthem Studio never moved it. It now asks every Studio in the game's one list (STU_ALL). The Studios' own lines are
-// cut from the source, so a Studio added without a way to tell that it saved something fails here ──
+// and the Anthem Studio never moved it. It now asks every Studio in the game's one list (STU_ALL), and the two pages with a card
+// beside them, Portraits and Passport (STU_PAGES). Their own lines are cut from the source, so a Studio added without a way to
+// tell that it saved something fails here ──
 function studios(){
   const line=(from,to='\n')=>{const a=source.indexOf(from);assert.ok(a>=0&&source.indexOf(from,a+1)<0,'once in the source: '+from);return source.slice(a,source.indexOf(to,a)+1);};
-  const L=vm.runInNewContext('(()=>{'+["const cz=n=>n.cz||{},fgKey=f=>JSON.stringify(f||null),STU_NAME={},AN_STY=['march'];",line('const SDR_FB='),line('const sdrBase='),line('const STU_ALL='),line('let stuSaved='),
-    line('const anOf='),line('const anDrafts='),line("{const at=STU_ALL.findIndex(x=>x[0]==='script')"),fn('anSaved'),line('stuSaved=(f=>'),line('sdrBase.airline='),line("STU_ALL.push(['airline'")].join('\n')+'\nreturn {STU_ALL,stuSaved};})()');
+  const L=vm.runInNewContext('(()=>{'+["const cz=n=>n.cz||{},fgKey=f=>JSON.stringify(f||null),STU_NAME={},AN_STY=['march'],PF_KEYS=['fin','def'],cabOf=n=>n.cab||{},ppDefault=n=>({c:{col:'pc-'+n.name,word:'PASSPORT',chip:1},g:{tint:'pt-cream'},s:{ic:'c-star',t1:'',t2:'ADMITTED'}});",line('const PT_ROWS=[',';'),fn('ptLookNorm'),fn('tallyOf'),fn('ptDesigned'),fn('ppDesigned'),line('const STU_PAGES='),line('const SDR_FB='),line('const sdrBase='),line('const STU_ALL='),line('let stuSaved='),
+    line('const anOf='),line('const anDrafts='),line("{const at=STU_ALL.findIndex(x=>x[0]==='script')"),fn('anSaved'),line('stuSaved=(f=>'),line('sdrBase.airline='),line("STU_ALL.push(['airline'")].join('\n')+'\nreturn {STU_ALL,STU_PAGES,stuSaved};})()');
   /* every place in the source that adds a Studio to the list is one of the two above */
   assert.equal(source.split(/STU_ALL\.(?:push|splice|unshift)\(/).length-1,2,'a new Studio: add its lines here');
+  /* and every card drawn under Studios is counted: its own six, and those the Anthem and the Airline Studio put between them */
+  const cards=new Set([...fn('czStudios').matchAll(/\bcard\('(\w+)'/g),...source.matchAll(/class="cz-stc cz-stc-(\w+)/g)].map(m=>m[1]));
+  eq([...cards].sort(),[...L.STU_ALL.map(x=>x[0]),...L.STU_PAGES].sort(),'a card under Studios that the desk does not count');
   return L;
 }
 test('a design saved in any of the Studios counts for the desk, the Airline and the Anthem Studio too (VIT-9N5OM)',()=>{
   const L=studios(),D=desk({...more(),...L}),old=nation({flag:{p:'plain',c:['#fff']}});
-  const saves={flag:n=>{n.flag.c=['#000'];},arms:n=>{n.cz={a:{c:'lion'}};},notes:n=>{n.cur={d:1};},script:n=>{n.scr={k:1};},anthem:n=>{n.anth={st:'march',nm:'Song',at:1};},airline:n=>{n.aln={n:'Blue Heron',c:20,b:11,p:5};}};
-  eq(L.STU_ALL.map(x=>x[0]).sort(),Object.keys(saves).sort(),'every Studio in the list is tried');
+  const saves={flag:n=>{n.flag.c=['#000'];},arms:n=>{n.cz={a:{c:'lion'}};},notes:n=>{n.cur={d:1};},script:n=>{n.scr={k:1};},anthem:n=>{n.anth={st:'march',nm:'Song',at:1};},airline:n=>{n.aln={n:'Blue Heron',c:20,b:11,p:5};},
+    portraits:n=>{n.rpt={l:{w:1}};},passport:n=>{n.pp={c:{col:'pc-teal'},g:{},s:{},ds:1};}};
+  eq([...L.STU_ALL.map(x=>x[0]),...L.STU_PAGES].sort(),Object.keys(saves).sort(),'every Studio in the list, and both pages, are tried');
   for(const [k,f] of Object.entries(saves)){const n=structuredClone(old);f(n);
     assert.equal(D.ddDelta(n,old,'std'),1,k+' saved');assert.equal(D.ddDelta(structuredClone(n),n,'std'),0,k+': the next save does not count it again');}
   const two=structuredClone(old);saves.flag(two);saves.airline(two);assert.equal(D.ddDelta(two,old,'std'),2,'two Studios in one save');
   const other=structuredClone(old);other.tly.iss=9;other.air=[{k:'r'}];assert.equal(D.ddDelta(other,old,'std'),0,'a route opened is not a design');
   /* and never having used a Studio (the week's something new) knows them too */
-  for(const k of ['anthem','airline']){const n=structuredClone(old);saves[k](n);assert.equal(D.DD_EVER.std(old),false);assert.equal(D.DD_EVER.std(n),true,k);}
+  for(const k of ['anthem','airline','portraits','passport']){const n=structuredClone(old);saves[k](n);assert.equal(D.DD_EVER.std(old),false);assert.equal(D.DD_EVER.std(n),true,k);}
 });
 test('the Anthem Studio: a draft saved or changed and an anthem adopted count; a draft thrown away, an anthem retired and the server’s time do not',()=>{
   const D=desk({...more(),...studios()}),old=nation({anth:{st:'march',nm:'Song',at:5},anthL:'La',anthD:[{st:'march',nm:'One',t:1},{st:'march',nm:'Two',t:2}]}),after=f=>{const n=structuredClone(old);f(n);return D.ddDelta(n,old,'std');};
   assert.equal(after(n=>{n.anthD.push({st:'march',nm:'Three',t:3});}),1,'a new draft');assert.equal(after(n=>{n.anthD[0].k=4;}),1,'a draft changed');
   assert.equal(after(n=>{n.anth.k=4;}),1,'adopted again, changed');assert.equal(after(n=>{n.anthL='La la';}),1,'its lyrics');
   assert.equal(after(n=>{n.anthD.shift();}),0,'thrown away');assert.equal(after(n=>{delete n.anth;delete n.anthL;}),0,'retired');assert.equal(after(n=>{n.anth.at=9;}),0,'the time the server stamps');
+});
+test('Portraits: a look, an ink, a mayor’s face or the dress code saved counts; a face that came with a new leader, minister or mayor and the court painter’s do not',()=>{
+  const D=desk({...more(),...studios()}),old=nation({ruler:'Aurelia Montague',rpt:{l:{h:3},i:'navy',b:'Port'},cpt:{fin:{n:'Ida Voss',l:{w:4}}},cab:{fin:{nm:'Ida Voss'},def:{nm:'Bo Lund'}},
+    cities:[{id:'cap',c:5,b:[],my:{nm:'Ana Reyes',tr:'x',t:1,l:{e:2}}},{id:'c2',c:6,b:[]}]}),after=f=>{const n=structuredClone(old);f(n);return D.ddDelta(n,old,'std');};
+  assert.equal(after(n=>{n.rpt.l.w=2;}),1,'the leader’s look');assert.equal(after(n=>{delete n.rpt.i;}),1,'back to the gold ink');assert.equal(after(n=>{n.rpt.k='builder';}),1,'a nickname');assert.equal(after(n=>{n.rpt.r=3;}),1,'a ring');
+  assert.equal(after(n=>{n.cpt.def={n:'Bo Lund',l:{x:1}};}),1,'a minister’s first look');assert.equal(after(n=>{n.cpt.fin.l.x=1;}),1,'a minister’s look changed');assert.equal(after(n=>{delete n.cpt;}),1,'a minister’s face put back as it was drawn');
+  assert.equal(after(n=>{n.cities[0].my.l={e:3};}),1,'a mayor’s look');assert.equal(after(n=>{delete n.cities[0].my.l;}),1,'a mayor’s face put back');assert.equal(after(n=>{n.cdc='toga';}),1,'the dress code');
+  assert.equal(after(n=>{n.ruler='Ida Voss';n.rpt={s:'Ida Voss',f:'fin',l:{w:4}};}),0,'a new leader’s own face');assert.equal(after(n=>{n.rpt.s='ruler:Aurelia Montague';n.rpt.b='Capital';}),0,'what is kept beside the look');
+  assert.equal(after(n=>{n.cab.fin={nm:'Olu Bright'};delete n.cpt;}),0,'a minister who left took their look along');
+  assert.equal(after(n=>{n.cities[0].my={nm:'Max Oduya',tr:'y',t:9};n.cities[1].my={nm:'Lea Holm',tr:'x',t:9,l:{e:1}};}),0,'new mayors');
+  assert.equal(after(n=>{n.rpt.l={h:3,w:1,d:7};n.rpt.r=2;n.tly['log:portrait']=1;}),0,'the court painter’s edict');
+  assert.equal(after(n=>{n.tly.iss=9;n.cities.pop();}),0,'nothing of the kind');
+});
+test('Passport: the cover, the pages, the entry stamp and its holder count; stamps collected or moved, a page’s title and the nation’s new name do not',()=>{
+  const D=desk({...more(),...studios()}),bare=nation(),old=nation({pp:{c:{col:'pc-teal',word:'',chip:1},g:{},s:{t1:'BORDER'},ds:5,v:{},p:[[0,0]],l:['']}}),after=(f,from=old)=>{const n=structuredClone(from);f(n);return D.ddDelta(n,from,'std');};
+  assert.equal(after(n=>{n.pp.c.col='pc-ivory';}),1,'the cover');assert.equal(after(n=>{n.pp.c.chip=0;}),1,'the chip off');assert.equal(after(n=>{n.pp.g.tint='pt-sky';}),1,'the pages');assert.equal(after(n=>{n.pp.s.t1='';}),1,'words taken off the stamp');assert.equal(after(n=>{n.pp.hs=77;}),1,'another holder');
+  const stamp=n=>{n.pp=n.pp||{c:{},g:{},s:{},ds:0};n.pp.v={k:['Karvesk']};n.pp.p=[['k',0]];};
+  assert.equal(after(stamp),0,'a stamp collected');assert.equal(after(stamp,bare),0,'the first stamp of a nation that never designed a passport');
+  assert.equal(after(n=>{n.pp.l=['North'];}),0,'a page’s title');
+  /* moving a stamp writes down the whole design as it stood (ppSave) */
+  assert.equal(after(n=>{n.pp.p=[[0,'k']];n.pp.c={col:'pc-teal',word:'PASSPORT',chip:1};n.pp.g={tint:'pt-cream'};n.pp.s={ic:'c-star',t1:'BORDER',t2:'ADMITTED'};}),0,'a stamp moved');
+  assert.equal(after(n=>{n.name='Newland';},bare),0,'a new name draws another passport, but nobody designed it');
 });
 test('the airline’s new logo ends the desk’s task and pays it',()=>{
   const D=desk({...more(),...studios(),pgAvailable:()=>true});let n=nation();n.dd={d:D.ddDay(NOW),q:[['std',1,'timber','iron'],['iss',3,'oil','goods'],['visit',1,'timber','goods']],c:[0,0,0],p:[0,0,0]};n.stk={n:1,d:D.ddDay(NOW)};

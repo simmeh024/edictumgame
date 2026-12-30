@@ -1333,6 +1333,17 @@ function ptSave(){
   const myQ=ptMyOf(n,who);delete PT.dr[who];commit(n);render();
   toast(who==='lead'?`The portrait of the ${n.leader||'leader'} is saved. It shows on the Government page, in the Museum and on your banknotes.`:myQ?`${myQ.my.nm}’s portrait is saved. It shows on ${cityLabel(n,myQ.c)}’s page.`:`${cabOf(n)[who].nm}’s portrait is saved.`);
 }
+/* whether a save changed a portrait, for the desk's Studio task (stuSaved): the leader's, a minister's or a mayor's look, or
+   the dress code. A face that came with someone else in the post is not one, nor is what the court painter's edict drew */
+function ptDesigned(n,old){
+  const J=l=>JSON.stringify(ptLookNorm(l)),lead=m=>{const r=m.rpt||{};return [J(r.l),r.i||'gold',r.r||0,r.k||''].join('|');},a=n.cpt||{},b=old.cpt||{};
+  if((n.cdc||'')!==(old.cdc||''))return true;
+  if((n.ruler||'')===(old.ruler||'')&&tallyOf(n,'log:portrait')===tallyOf(old,'log:portrait')&&lead(n)!==lead(old))return true;
+  /* a minister's own look: only the editor writes one; one that is gone was put back, unless the minister went too */
+  if(PF_KEYS.some(pf=>a[pf]?!b[pf]||a[pf].n!==b[pf].n||J(a[pf].l)!==J(b[pf].l):!!b[pf]&&(cabOf(n)[pf]||{}).nm===b[pf].n))return true;
+  const was=new Map((old.cities||[]).map(c=>[c.id,c.my]));
+  return (n.cities||[]).some(c=>{const m=c.my,o=was.get(c.id);return !!m&&!!o&&m.nm===o.nm&&m.t===o.t&&J(m.l)!==J(o.l);});
+}
 function ptSetPart(n,who,k,v){
   const row=PT_ROW_BY[k];if(!row||!Number.isInteger(v)||v<0||v>=row[2].length)return;
   const d=ptDraft(n,who),base=ptBase(ptSitter(n,who).seed);d.l[k]=v;
