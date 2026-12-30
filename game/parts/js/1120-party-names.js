@@ -412,7 +412,7 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.PTY=()=>({P
    (cxPace, below). */
 const CXV_KEY='edictum.cx',CXV_TABS=[['b','Buildings'],['ppl','People'],['def','Defence'],['more','More']],CXV_EMPTY_MAX=3;
 function cxvPrefs(){try{const o=JSON.parse(localStorage.getItem(CXV_KEY)||'{}');return o&&typeof o==='object'?o:{};}catch(e){return {};}}
-function cxvSave(){try{localStorage.setItem(CXV_KEY,JSON.stringify({v:S.cxv,sel:S.cxSel,tab:S.cxTab,bv:S.cxBv,cards:S.cxCards,sort:S.cxCsort,f:S.cxCf,q:S.bqOpen?1:0}));}catch(e){}}
+function cxvSave(){try{localStorage.setItem(CXV_KEY,JSON.stringify({v:S.cxv,sel:S.cxSel,tab:S.cxTab,bv:S.cxBv,cards:S.cxCards,sort:S.cxCsort,f:S.cxCf,q:S.bqOpen?1:0,uf:Object.assign({},cxUpFilt(),{c:'all',b:'all'})}));}catch(e){}}
 function cxvInit(){
   if(S.cxvInit)return;S.cxvInit=1;const p=cxvPrefs();
   if(!S.cxv)S.cxv=['all','city','up'].includes(p.v)?p.v:'all';
@@ -553,14 +553,56 @@ function cxUpRows(n,now){
       if(P.top<CX_UG_MAX&&P.blocks.length){const x=P.blocks[0];rows.push({id:ct.id+':'+k,kind:'up',ct,ci,k,b,e,g,tq,u:x.u,cost:x.p,gold:x.g||0,h:x.h,wait:x.s>now,busy:busy||x.s>now,s:x.s,why:P.why||'',short:!!P.short,full:!!P.full,left:CX_UG_MAX-P.top,top:P.top,tot:Object.values(x.p||{}).reduce((s,v)=>s+v,0)});}
       else if(g>=CX_UG_MAX&&bTierNext(k,tq.t)&&P.top>=CX_UG_MAX){const to=bTierNext(k,tq.t),q=tierQuote(n,ct,k,to),p=tierProblem(n,ct,k,st,now);rows.push({id:ct.id+':'+k+':t',kind:'tier',ct,ci,k,b,e,g,tq,to,cost:q.cost,gold:q.gold||0,h:q.hours,busy,why:p||'',short:!!(p&&/^You need/.test(p)),tot:Object.values(q.cost||{}).reduce((s,v)=>s+v,0)});}
     }});
+  /* a crew raising an economy level starts no upgrade now (cxUpProblem says so too) */
+  for(const r of rows){const eb=r.kind==='up'&&!r.why&&!r.wait?elBusy(r.ct.rec,now):null;if(eb)r.why=`The builders are raising the ${BUILDINGS[eb.k].n} first.`;}
   CXU.n=n;CXU.t=Math.floor(now/30000);CXU.rows=rows;return rows;
+}
+/* the filters: the state of the next step, the city, the building (one, or g: and its group), the colours, the tier, the
+   hours of work, and the price. All but the city and the building are kept in this browser (edictum.cx, uf) */
+const CXU_ST=[['all','All'],['ok','Available now'],['now','Can start now'],['q','Can be queued'],['no','Not available']];
+const CXU_SORT=[['cheap','Cheapest first'],['dear','Most expensive first'],['quick','Quickest first'],['colour','Lowest colour first'],['high','Highest colour first'],['city','By city']];
+const CXU_H=[4,8,12,24,48],CXU_F0={st:'all',c:'all',b:'all',k:'all',col:[],t:0,h:0,a:false,s:'cheap'};
+function cxUpFilt(){
+  if(S.cxUpF)return S.cxUpF;
+  const p=cxvPrefs().uf||{},F=Object.assign({},CXU_F0),one=(k,L)=>{if(L.includes(p[k]))F[k]=p[k];};
+  one('st',CXU_ST.map(x=>x[0]));one('s',CXU_SORT.map(x=>x[0]));one('k',['up','tier']);one('t',[1,2,3]);one('h',CXU_H);F.a=p.a===true;
+  if(Array.isArray(p.col))F.col=CX_UG.map((u,i)=>i+1).filter(u=>p.col.includes(u));
+  return S.cxUpF=F;
+}
+function cxUpSet(o){S.cxUpF=Object.assign({},cxUpFilt(),o);cxvSave();render();}
+/* a row can start at once, join the queue, or neither: its button is grey */
+const cxUpState=r=>r.why?'no':r.kind==='up'&&r.wait?'q':'now';
+/* the rows the filters leave, in their order, and how many each state would show */
+function cxUpShown(n,now){
+  const R0=cxUpRows(n,now),F=cxUpFilt(),g=F.b.startsWith('g:')?F.b.slice(2):'',col=F.k==='tier'?[]:F.col,N={all:0,ok:0,now:0,q:0,no:0};
+  /* the colour of the upgrade on offer; gold also keeps the retools, the step after gold */
+  const L=R0.filter(r=>(F.c==='all'||r.ct.id===F.c)&&(F.b==='all'||(g?BUILDINGS[r.k].c===g:r.k===F.b))&&(F.k==='all'||r.kind===F.k)&&(!col.length||col.includes(r.kind==='up'?r.u:CX_UG_MAX))&&(!F.t||r.tq.t===F.t)&&(!F.h||r.h<=F.h)&&(!F.a||!r.short));
+  for(const r of L){const s=cxUpState(r);N.all++;N[s]++;if(s!=='no')N.ok++;}
+  const R=L.filter(r=>F.st==='all'||(F.st==='ok'?!r.why:cxUpState(r)===F.st));
+  const by={dear:(a,b)=>b.tot-a.tot,quick:(a,b)=>a.h-b.h,colour:(a,b)=>(a.u||9)-(b.u||9)||a.tot-b.tot,high:(a,b)=>(b.u||9)-(a.u||9)||a.tot-b.tot,city:(a,b)=>a.ci-b.ci||a.tot-b.tot}[F.s]||((a,b)=>a.tot-b.tot);
+  return {R0,R:R.sort(by),N,F};
+}
+function cxUpBar(all,R0,N,F){
+  const opt=(v,l,on)=>`<option value="${esc(v)}"${on?' selected':''}>${esc(l)}</option>`,sel=(f,l,o)=>`<label class="cx-uf" for="cx-u${f}"><span>${l}</span><select class="input cx-sel-s" id="cx-u${f}" data-act="cx-uf" data-f="${f}">${o}</select></label>`;
+  const chip=(f,v,on,h)=>`<button type="button" class="chip-btn${on?' on':''}" id="cx-uf-${f}-${v}" data-act="cx-uf" data-f="${f}" data-v="${v}" aria-pressed="${on}">${h}</button>`;
+  /* a city or building chosen stays in its list, also once nothing of it is left to upgrade */
+  const cs=all.filter(c=>c.id===F.c||R0.some(r=>r.ct.id===c.id)),ks=new Set(R0.map(r=>r.k));if(BUILDINGS[F.b])ks.add(F.b);
+  const gs=BLD_CATS.map(([c,l])=>[c,l,[...ks].filter(k=>BUILDINGS[k].c===c).sort((a,b)=>BUILDINGS[a].n.localeCompare(BUILDINGS[b].n))]).filter(x=>x[2].length||F.b==='g:'+x[0]);
+  const ts=[1,2,3].filter(t=>t===F.t||R0.some(r=>r.tq.t===t)),more=[F.c!=='all',F.b!=='all',F.k!=='all',F.k!=='tier'&&F.col.length>0,F.t>0,F.h>0,F.a].filter(Boolean).length;
+  return `<div class="cx-ust" role="group" aria-label="Show">${CXU_ST.map(([k,l])=>chip('st',k,F.st===k,`<span>${l}</span> <span class="cx-ust-n">${N[k]}</span>`)).join('')}<button type="button" class="chip-btn cx-umore" id="cx-uf-more" data-act="cx-uf" data-f="more" aria-expanded="${!!S.cxUpMore}" aria-controls="cx-ufs"><span>More filters</span>${more?` <span class="cx-ust-n">${more}</span>`:''}</button></div>
+    <div class="cx-ubar${S.cxUpMore?' open':''}" id="cx-ufs" role="group" aria-label="More filters">${sel('c','City',opt('all','All cities',F.c==='all')+cs.map(c=>opt(c.id,c.nm,F.c===c.id)).join(''))}${sel('b','Building',opt('all','All buildings',F.b==='all')+gs.map(([c,l,L])=>`<optgroup label="${esc(l)}">${opt('g:'+c,'All of '+l,F.b==='g:'+c)}${L.map(k=>opt(k,BUILDINGS[k].n,F.b===k)).join('')}</optgroup>`).join(''))}
+      ${ts.length>1?sel('t','Tier',opt(0,'Any tier',!F.t)+ts.map(t=>opt(t,'Tier '+TIER_ROMAN[t],F.t===t)).join('')):''}${sel('h','Work time',opt(0,'Any length',!F.h)+CXU_H.map(h=>opt(h,`Up to ${h} hours`,F.h===h)).join(''))}
+      <span class="cx-seg" role="group" aria-label="Kind">${[['all','All'],['up','Upgrades'],['tier','Retools']].map(([k,l])=>`<button type="button" id="cx-uf-k-${k}" data-act="cx-uf" data-f="k" data-v="${k}" aria-pressed="${F.k===k}">${l}</button>`).join('')}</span>
+      ${F.k==='tier'?'':`<span class="cx-ucol" role="group" aria-label="Colour of the next upgrade">${CX_UG.map((u,i)=>chip('col',i+1,F.col.includes(i+1),`<i class="ugb-dot ugb-${u.c}" aria-hidden="true"></i><span>${cap1(u.c)}</span>`)).join('')}</span>`}
+      <label class="cx-afford"><input type="checkbox" id="cx-uf-a" data-act="cx-uf" data-f="a"${F.a?' checked':''}> Only what I can afford</label></div>
+    <div class="cx-usort">${sel('s','Sort',CXU_SORT.map(([k,l])=>opt(k,l,F.s===k)).join(''))}${more||F.st!=='all'?'<button type="button" class="linkish small" data-act="cx-uf" data-f="x">Clear filters</button>':''}</div>`;
 }
 function cxUpRowHTML(r,n,st,now,room){
   const B=BUILDINGS[r.k],BN=r.tq.t>=2?bEff(r.k,r.tq.t,r.tq.ln):B,ct=r.ct,sel=!!(S.cxUpSel&&S.cxUpSel[r.id]),wip=r.e.uu&&r.e.uu.d>now?r.e.uu.u:0;
   let act='',more='';
   if(r.kind==='tier'){more=tierBits(ct,r.k,r.b,r.e,now);}
-  else{const U=CX_UG[r.u-1];
-    act=`<button type="button" class="btn small-btn${r.short?' ghost':''}" data-act="${r.wait?'bq-up-add':'cx-up'}" data-id="${esc(ct.id)}" data-k="${r.k}" data-n="1"${r.why?' disabled':''} title="${esc(r.why||'')}"><i class="ugb-dot ugb-${U.c}" aria-hidden="true"></i>${r.wait?`Queue ${U.c}`:`Upgrade to ${U.c}`}</button>${r.left>1?`<button type="button" class="btn ghost small-btn" data-act="bq-up-add" data-id="${esc(ct.id)}" data-k="${r.k}" data-n="${r.left}"${r.short||room<r.left-(r.wait?0:1)?' disabled':''}>Up to gold (${r.left})</button>`:''}`;
+  else{const U=CX_UG[r.u-1],off=r.short||room<r.left-(r.wait?0:1);
+    act=`<button type="button" class="btn small-btn${r.short?' ghost':''}" data-act="${r.wait?'bq-up-add':'cx-up'}" data-id="${esc(ct.id)}" data-k="${r.k}" data-n="1"${r.why?' disabled':''} title="${esc(r.why||'')}"><i class="ugb-dot ugb-${U.c}" aria-hidden="true"></i>${r.wait?`Queue ${U.c}`:`Upgrade to ${U.c}`}</button>${r.left>1&&!(off&&/^(ok|now|q)$/.test(cxUpFilt().st))?`<button type="button" class="btn ghost small-btn" data-act="bq-up-add" data-id="${esc(ct.id)}" data-k="${r.k}" data-n="${r.left}"${off?' disabled':''}>Up to gold (${r.left})</button>`:''}`;
   }
   const what=r.kind==='tier'?`<span class="tier-b">Tier ${TIER_ROMAN[r.to]}</span>`:`<span class="cx-up-c"><i class="ugb-dot ugb-${CX_UG[r.u-1].c}" aria-hidden="true"></i>${CX_UG[r.u-1].c}, ${r.u} of ${CX_UG_MAX}</span>`;
   const crew=r.busy?(r.kind==='up'&&r.wait?`Upgrade crew busy: starts ${esc(c3When(r.s))}`:'Upgrade crew busy'):'Upgrade crew free';
@@ -569,38 +611,57 @@ function cxUpRowHTML(r,n,st,now,room){
       <span class="cx-ur-s"><button type="button" class="linkish small" data-act="cx-bpgo" data-id="${esc(ct.id)}" data-k="${r.k}">${esc(ct.nm)}</button>${cxCostIco(r.cost,st)}${r.gold>0?(typeof xu3GoldTag==='function'?xu3GoldTag(r.gold):`<span>${r.gold} gold</span>`):''}<span>${r.h} h</span>${r.kind==='up'?`<span>${r.k==='granary'?esc(granaryLine(r.u).replace(/ instead of .*/,'')):nbUgLine(r.k,r.u)?esc(nbUgLine(r.k,r.u,n.policies)):`+${Math.round(CX_UG[r.u-1].fx*100)}% of its base effect`}</span>`:''}<span class="cx-ur-crew">${crew}</span>${r.kind==='up'&&r.why?`<span class="cx-ur-why">${esc(r.why)}</span>`:''}</span>${more?`<span class="cx-ur-t">${more}</span>`:''}</span>
     <span class="cx-ur-a">${act}</span></li>`;
 }
+/* the chosen among the rows shown: one a filter hides is not ordered with the rest */
+const cxUpCan=R=>R.filter(r=>r.kind==='up'&&!r.why),cxUpChosen=R=>cxUpCan(R).filter(r=>S.cxUpSel&&S.cxUpSel[r.id]);
+/* the chosen as an order: the cheapest first */
+const cxUpOrder=R=>cxUpChosen(R).sort((a,b)=>a.tot-b.tot).map(r=>({id:r.ct.id,k:r.k}));
 function cxUpPage(T,all,n,st,now){
-  const R0=cxUpRows(n,now),W=bqWaiting(n,now).length,cap=bqCap(now),room=Math.max(0,cap-W),F=S.cxUpF||(S.cxUpF={c:'all',k:'all',a:false,s:'cheap'});
-  let R=R0.slice();if(F.c!=='all')R=R.filter(r=>r.ct.id===F.c);if(F.k!=='all')R=R.filter(r=>r.kind===F.k);if(F.a)R=R.filter(r=>!r.short);
-  /* "Only grey" … "Only gold": the colour of the upgrade on offer; gold also keeps the retools, the step after gold */
-  const lv=/^c[1-9]$/.test(F.s)?+F.s.slice(1):0;if(lv)R=R.filter(r=>r.kind==='up'?r.u===lv:lv===CX_UG_MAX);
-  const by={cheap:(a,b)=>a.tot-b.tot,dear:(a,b)=>b.tot-a.tot,quick:(a,b)=>a.h-b.h,colour:(a,b)=>(a.u||9)-(b.u||9)||a.tot-b.tot,high:(a,b)=>(b.u||9)-(a.u||9)||a.tot-b.tot,city:(a,b)=>a.ci-b.ci||a.tot-b.tot}[F.s]||((a,b)=>a.tot-b.tot);R.sort(by);
-  const sel=R.filter(r=>r.kind==='up'&&S.cxUpSel&&S.cxUpSel[r.id]&&!r.why),selCost=sel.reduce((a,r)=>bqCostAdd(a,r.cost),{}),cities=[...new Map(R0.map(r=>[r.ct.id,r.ct])).values()];
+  if(cxUpFilt().c!=='all'&&!all.some(c=>c.id===S.cxUpF.c))S.cxUpF=Object.assign({},S.cxUpF,{c:'all'});
+  const {R0,R,N,F}=cxUpShown(n,now),W=bqWaiting(n,now).length,cap=bqCap(now),room=Math.max(0,cap-W);
+  /* what ordering the chosen would do, tried on a copy of the cities: its price is of those that can go ahead */
+  const can=cxUpCan(R),sel=cxUpChosen(R),whole=can.length>0&&sel.length===can.length,O=sel.length?cxUpTry({cities:clone(n.cities)},cxUpOrder(R),now):null;
   let body='';
   if(F.s==='city'&&F.c==='all'){let last='';for(const r of R){if(r.ct.id!==last){last=r.ct.id;body+=`<li class="cx-ug" role="presentation">${r.ct.rec&&r.ct.fn?ccSVG(r.ct,'cc-s'):''}<b>${esc(r.ct.nm)}</b><span class="hint">upgrade crew ${r.ct.rec&&cxUpBusy(r.ct.rec,now)?'busy':'free'}</span></li>`;}body+=cxUpRowHTML(r,n,st,now,room);}}
   else body=R.map(r=>cxUpRowHTML(r,n,st,now,room)).join('');
   const fillN=new Set(R0.filter(r=>r.kind==='up'&&!r.why).map(r=>r.ct.id)).size;
   return `<section class="cx-up" aria-labelledby="cx-up-h"><div class="cx-sec-h"><h2 class="h2" id="cx-up-h">Upgrades</h2><button type="button" class="linkish small" data-act="cx-view" data-v="all">← All cities</button></div>
     <p class="hint cx-up-l">Every building that can take its next upgrade or a retool, in all your cities. A city fits one upgrade at a time; more wait in the construction queue, paid for when ordered. ${cxTipBtn('ug','About upgrades')}</p>${cxTipOn('ug')?cxUgLegend():''}
-    <div class="cx-ubar" role="group" aria-label="Show"><label for="cx-uc">City</label><select class="input cx-sel-s" id="cx-uc" data-act="cx-uf" data-f="c"><option value="all">All cities</option>${cities.map(c=>`<option value="${esc(c.id)}"${F.c===c.id?' selected':''}>${esc(c.nm)}</option>`).join('')}</select>
-      <span class="cx-seg" role="group" aria-label="Kind">${[['all','All'],['up','Upgrades'],['tier','Retools']].map(([k,l])=>`<button type="button" data-act="cx-uf" data-f="k" data-v="${k}" aria-pressed="${F.k===k}">${l}</button>`).join('')}</span>
-      <label for="cx-us">Sort</label><select class="input cx-sel-s" id="cx-us" data-act="cx-uf" data-f="s">${[['cheap','Cheapest first'],['dear','Most expensive first'],['quick','Quickest first'],['colour','Lowest colour first'],['high','Highest colour first'],['city','By city'],...CX_UG.map((u,i)=>['c'+(i+1),i===CX_UG_MAX-1?`Only ${u.c} (and retools)`:`Only ${u.c}`])].map(([k,l])=>`<option value="${k}"${F.s===k?' selected':''}>${l}</option>`).join('')}</select>
-      <label class="cx-afford"><input type="checkbox" data-act="cx-uf" data-f="a"${F.a?' checked':''}> Only what I can afford</label></div>
+    ${cxUpBar(all,R0,N,F)}
     <div class="cx-uroom"><span>Construction Queue: <b class="bq-n${W>=cap?' full':''}">${W} / ${cap}</b> · ${room?`room for ${room}`:'full'}</span>
-      <button type="button" class="btn small-btn" data-act="cx-up-go"${sel.length?'':' disabled'}>Upgrade or queue the chosen (${sel.length})</button>${sel.length?cxCostIco(selCost,st):''}
+      <button type="button" class="btn ghost small-btn" id="cx-up-all" data-act="cx-up-all"${can.length?'':' disabled'}><span>${whole?'Choose none':'Choose all shown'}</span> (${can.length})</button>
+      <button type="button" class="btn small-btn" data-act="cx-up-go"${sel.length?'':' disabled'}>Upgrade or queue the chosen (${sel.length})</button>${O&&O.go?cxCostIco(O.cost,st)+(O.gold>0&&typeof xu3GoldTag==='function'?xu3GoldTag(O.gold):''):''}
       <button type="button" class="btn ghost small-btn" data-act="cx-up-fill"${fillN?'':' disabled'}>Fill the queue: the cheapest in each city</button>
-      ${!room?`<span class="hint">The Chancery’s construction ledger is full: the next work to start makes room.</span>`:''}</div>
-    <ul class="cx-upl" aria-label="Upgrades and retools">${body||`<li class="cx-ur cx-ur-none"><span class="hint">${R0.length?'Nothing to show with these choices.':'No building can take an upgrade now: build an upgradable building, or wait for one to finish.'}</span></li>`}</ul>
+      ${O&&O.go<sel.length?`<span class="hint cx-up-part">${O.go} of the ${sel.length} chosen can go ahead now; for the others ${cxUpNo(O)}.</span>`:!room?`<span class="hint">The Chancery’s construction ledger is full: the next work to start makes room.</span>`:''}</div>
+    <ul class="cx-upl" aria-label="Upgrades and retools">${body||`<li class="cx-ur cx-ur-none"><span class="hint">${R0.length?'Nothing to show with these choices. <button type="button" class="linkish small" data-act="cx-uf" data-f="x">Clear filters</button>':'No building can take an upgrade now: build an upgradable building, or wait for one to finish.'}</span></li>`}</ul>
     <p class="hint">${R.length} of ${R0.length} shown · <kbd>U</kbd> opens this page from anywhere on Cities</p></section>`;
 }
-/* several upgrades at once, one by one through the queue, then one word for all of them */
-function cxUpBulk(L,why){
-  if(!L.length)return;let ok=0,first='';S.cxQuiet=1;
-  try{for(const x of L){const n0=S.nation;bqUpQueue(x.id,x.k,1);if(S.nation!==n0)ok++;else{if(!first)first=S.cityMsg||'';break;}}}finally{S.cxQuiet=0;}
-  S.cxUpSel={};S.cityMsg='';CXU.rows=null;render();
-  toastFirst(ok?`${ok===1?'One upgrade':ok+' upgrades'} ${why||'ordered'}: those whose crew was free begin now, the rest wait in the construction queue.${ok<L.length?` ${L.length-ok} could not: ${first||'the queue is full'}`:''}`:first||'Nothing could be ordered.');
+/* several upgrades at once (L: {id city, k building}, in the order wanted): which of them can go ahead together, put into
+   the cities of n, a copy. First those whose crew is free, then the ones that wait in the queue; one that cannot go
+   ahead is passed over for the next. st is the stockpile once they are paid; paying is the caller's */
+function cxUpTry(n,L,now){
+  const n0=S.nation,{T,mine}=myCityStates(),held={st:stockNow(n0,now),w:bqWaiting(n0,now).length},O={go:0,wait:0,cost:{},gold:0,st:held.st,no:{}},rest=[];
+  const put=x=>{
+    const ct=mine.find(c=>c.id===x.id),c=(n.cities||[]).find(c=>c.id===x.id),b=c&&(c.b||[]).find(b=>b.k===x.k);if(!ct||!cxOk(ct,T)||!b)return 'city';
+    tierSettle(b,now);if(bqUpEnd(c,now)>now&&!x.last){rest.push(Object.assign({},x,{last:1}));return '';}
+    const P=bqUpPlan(n0,ct,c,x.k,now,1,held);if(P.why)return P.full?'full':P.short?'short':P.later?'gold':'city';
+    if(P.gold>0&&tierGoldShort(n0,O.gold+P.gold,now))return 'short';
+    bqUpPut(b,P,now);for(const r of RES)held.st[r]-=P.cost[r]||0;held.w+=P.wait;
+    O.go++;O.wait+=P.wait;O.gold+=P.gold||0;bqCostAdd(O.cost,P.cost);return '';
+  };
+  for(const M of [L,rest])for(const x of M){const w=put(x);if(w)O.no[w]=(O.no[w]||0)+1;}
+  return O;
 }
-toast=(f=>function(){if(S.cxQuiet)return;return f.apply(this,arguments);})(toast);
+/* why some of them stay behind, in a few words */
+const CXU_NO={full:'the queue is full',short:'the materials run short',gold:'an upgrade that takes gold bars does not wait in the queue',city:'the city is busy'};
+const cxUpNo=O=>Object.keys(CXU_NO).filter(k=>O.no[k]).map(k=>CXU_NO[k]).join(', or ');
+/* ordered with one save and one word for all of them */
+function cxUpBulk(L,why){
+  if(!L.length)return;const now=Date.now(),n0=S.nation,n=ensureCities(clone(n0)),O=cxUpTry(n,L,now);
+  if(O.go){cxPay(n,O.st,{},now);if(O.gold>0)rareAdd(n,'gold',-O.gold);bqStat(n,'a',O.wait);bqPeak(n,now);commit(n);}
+  const ok=S.nation===n0?0:O.go,a=ok-O.wait,no=L.length-ok;
+  if(ok)S.cxUpSel={};S.cityMsg='';CXU.rows=null;render();
+  toastFirst(ok?`${ok===1?'One upgrade':ok+' upgrades'} ${why||'ordered'}: ${[a?`${a} ${a===1?'begins':'begin'} now`:'',O.wait?`${O.wait} ${O.wait===1?'waits':'wait'} in the construction queue`:''].filter(Boolean).join(', ')}.${no?` ${no} could not: ${cxUpNo(O)}.`:''}`:`Nothing could be ordered${no&&cxUpNo(O)?': '+cxUpNo(O):''}.`);
+}
 function cxUpFill(){
   const n=S.nation,now=Date.now(),R=cxUpRows(n,now).filter(r=>r.kind==='up'&&!r.why&&!r.gold).sort((a,b)=>a.tot-b.tot),seen=new Set(),L=[];
   for(const r of R){if(seen.has(r.ct.id))continue;seen.add(r.ct.id);L.push({id:r.ct.id,k:r.k});}
@@ -698,10 +759,17 @@ document.addEventListener('click',e=>{
   if(a==='cx-council'){S.cxCouncilAsk=true;render();requestAnimationFrame(()=>{const b=document.querySelector('[data-act="cx-council-yes"]');if(b)try{b.focus({preventScroll:true});}catch(x){}});return;}
   if(a==='cx-council-no'){S.cxCouncilAsk=false;render();return;}
   if(a==='cx-council-yes'){cxCouncilAll();return;}
-  if(a==='cx-uf'&&el.dataset.f==='k'){S.cxUpF=Object.assign({},S.cxUpF,{k:el.dataset.v});render();return;}
-  if(a==='cx-uf'&&el.dataset.f==='a'){S.cxUpF=Object.assign({},S.cxUpF,{a:!!el.checked});render();return;}
+  if(a==='cx-uf'){const f=el.dataset.f,v=el.dataset.v;
+    if(f==='st'||f==='k')cxUpSet({[f]:v});
+    else if(f==='col'){const L=cxUpFilt().col;cxUpSet({col:L.includes(+v)?L.filter(u=>u!==+v):L.concat(+v).sort()});}
+    else if(f==='a')cxUpSet({a:!!el.checked});
+    else if(f==='x')cxUpSet(Object.assign({},CXU_F0,{s:cxUpFilt().s}));
+    else if(f==='more'){S.cxUpMore=!S.cxUpMore;render();}
+    return;}
   if(a==='cx-upsel'){S.cxUpSel=Object.assign({},S.cxUpSel,{[id]:!!el.checked});render();return;}
-  if(a==='cx-up-go'){const R=cxUpRows(S.nation,Date.now()).filter(r=>r.kind==='up'&&S.cxUpSel&&S.cxUpSel[r.id]&&!r.why).sort((x,y)=>x.tot-y.tot);cxUpBulk(R.map(r=>({id:r.ct.id,k:r.k})),'ordered');return;}
+  /* every one the filters show, or, once all of them are chosen, none */
+  if(a==='cx-up-all'){const R=cxUpShown(S.nation,Date.now()).R,L=cxUpCan(R);S.cxUpSel=L.length&&cxUpChosen(R).length===L.length?{}:Object.assign({},S.cxUpSel,Object.fromEntries(L.map(r=>[r.id,true])));render();return;}
+  if(a==='cx-up-go'){cxUpBulk(cxUpOrder(cxUpShown(S.nation,Date.now()).R),'ordered');return;}
   if(a==='cx-up-fill'){cxUpFill();return;}
   if(a==='cx-qnext'){cxQNext(id);return;}
 });
@@ -711,7 +779,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||S.view!=='cities'
   if(a==='cx-csort'){S.cxCsort=t.value;cxvSave();render();return;}
   if(a==='cx-ps'){S.cxPs=t.value;render();return;}
   if(a==='cx-sw'){const v=t.value;if(!v)return;S.cxSel=v;S.cityOpen=null;S.cxBp=null;S.cityMsg='';S.confirmDemo=null;S.c3Ren=null;S.c3Ab=null;S.cxRailC=1;cxvSave();render();cxRailCenter();requestAnimationFrame(()=>{const s=document.getElementById('cx-sw-s');if(s)try{s.focus({preventScroll:true});}catch(x){}});return;}
-  if(a==='cx-uf'&&(t.dataset.f==='c'||t.dataset.f==='s')){S.cxUpF=Object.assign({},S.cxUpF,{[t.dataset.f]:t.value});render();return;}
+  if(a==='cx-uf'&&t.tagName==='SELECT'){const f=t.dataset.f;cxUpSet({[f]:f==='t'||f==='h'?+t.value:t.value});return;}
 });
 function cxDrwFocus(){requestAnimationFrame(()=>{const h=document.getElementById('cx-drw-h');if(h)try{h.focus({preventScroll:true});}catch(e){}});}
 function cxDrwClose(){
@@ -759,10 +827,10 @@ helpPage=(f=>function(n,body,secs){
   try{
     if(body&&typeof body.cities==='string'&&!/cx-help-v/.test(body.cities))
       body.cities=body.cities.replace(/<p class="help-go">/,
-        `<p class="cx-help-v"><b>The Cities page.</b> With two or more cities it opens on <b>All cities</b>: one line of what needs you (matters, idle builders, empty blocks, cities with no mayor), the stockpile, the construction queue folded to one line, and your cities as cards, to sort and filter or to see as a table. A card opens its city: the list of cities stays beside it, the name bar and its four tabs (Buildings, People, Defence, More) stay at the top, and the buildings are tiles in their upgrade colours. A tile's button starts its next upgrade, or queues it while the city's upgrade crew is busy; the tile itself opens the building's panel with everything else. <b>Build…</b> opens the plans, the best three for the city first. The gold <b>↑</b> block beside the search opens <b>Upgrades</b>: every building in every city that can take its next upgrade or a retool, to start one by one, choose several at once, or fill the queue with the cheapest in each city. Keys: <b>F</b> find, <b>U</b> upgrades, <b>[</b> and <b>]</b> the city before and after, <b>B</b> build, <b>1</b> to <b>4</b> the tabs, <b>Esc</b> closes a panel. The page remembers the city and tab you had open.</p><p class="cx-help-m"><b>Matters with many cities.</b> A city brings a matter every one to three days. Past five cities each city's matters come further apart, in step with how many cities you hold, so a nation hears of about two or three a day however large it grows. <b>Let the councils decide all</b>, on the matters waiting, gives each the answer that costs nothing, as its council would after two days.</p><p class="help-go">`);
+        `<p class="cx-help-v"><b>The Cities page.</b> With two or more cities it opens on <b>All cities</b>: one line of what needs you (matters, idle builders, empty blocks, cities with no mayor), the stockpile, the construction queue folded to one line, and your cities as cards, to sort and filter or to see as a table. A card opens its city: the list of cities stays beside it, the name bar and its four tabs (Buildings, People, Defence, More) stay at the top, and the buildings are tiles in their upgrade colours. A tile's button starts its next upgrade, or queues it while the city's upgrade crew is busy; the tile itself opens the building's panel with everything else. <b>Build…</b> opens the plans, the best three for the city first. The gold <b>↑</b> block beside the search opens <b>Upgrades</b>: every building in every city that can take its next upgrade or a retool, to start one by one, choose several at once, or fill the queue with the cheapest in each city. <b>Available now</b> hides every one that cannot be ordered at this moment; the other filters keep one city, a building or a group of them, colours, a tier, or a longest work time. <b>Choose all shown</b> ticks every one the filters leave, to order together: free crews start first, the rest fill the queue. Keys: <b>F</b> find, <b>U</b> upgrades, <b>[</b> and <b>]</b> the city before and after, <b>B</b> build, <b>1</b> to <b>4</b> the tabs, <b>Esc</b> closes a panel. The page remembers the city and tab you had open.</p><p class="cx-help-m"><b>Matters with many cities.</b> A city brings a matter every one to three days. Past five cities each city's matters come further apart, in step with how many cities you hold, so a nation hears of about two or three a day however large it grows. <b>Let the councils decide all</b>, on the matters waiting, gives each the answer that costs nothing, as its council would after two days.</p><p class="help-go">`);
   }catch(e){}
   return f.apply(this,arguments);
 })(helpPage);
-for(const [k,v] of Object.entries({'Needs you':'À faire','Nothing needs you':'Rien à faire','Idle builders':'Bâtisseurs inactifs','Empty blocks':'Blocs vides','No mayor':'Sans maire','Queue full':'File pleine','Found a city':'Fonder une ville','Your cities':'Vos villes','Cards':'Cartes','Table':'Tableau','All':'Toutes','Upgrades':'Améliorations','Tiles':'Tuiles','List':'Liste','Build…':'Construire…','Best here':'Le mieux ici','Sort':'Trier','By kind':'Par type','Quickest':'Le plus rapide','Cheapest':'Le moins cher','More':'Plus','Let the councils decide':'Laisser décider les conseils','Not now':'Pas maintenant','What they give you':'Ce qu’ils vous apportent','Makes a day':'Produit par jour','Matter':'Affaire','None waiting':'Aucune en attente','Upgrade crew':'Équipe des améliorations','Masons':'Maçons','Builders':'Bâtisseurs','Retools':'Rééquipements','City':'Ville','All cities':'Toutes les villes','Cheapest first':'Le moins cher d’abord','Quickest first':'Le plus rapide d’abord','Lowest colour first':'Couleur la plus basse d’abord','By city':'Par ville','Most expensive first':'Le plus cher d’abord','Highest colour first':'Couleur la plus haute d’abord','Only grey':'Seulement le gris','Only green':'Seulement le vert','Only blue':'Seulement le bleu','Only purple':'Seulement le violet','Only gold (and retools)':'Seulement l’or (et les rééquipements)','Only what I can afford':'Seulement ce que je peux payer','← All cities':'← Toutes les villes'}))if(typeof FR_UI==='object'&&!(k in FR_UI))FR_UI[k]=v;
+for(const [k,v] of Object.entries({'Needs you':'À faire','Nothing needs you':'Rien à faire','Idle builders':'Bâtisseurs inactifs','Empty blocks':'Blocs vides','No mayor':'Sans maire','Queue full':'File pleine','Found a city':'Fonder une ville','Your cities':'Vos villes','Cards':'Cartes','Table':'Tableau','All':'Toutes','Upgrades':'Améliorations','Tiles':'Tuiles','List':'Liste','Build…':'Construire…','Best here':'Le mieux ici','Sort':'Trier','By kind':'Par type','Quickest':'Le plus rapide','Cheapest':'Le moins cher','More':'Plus','Let the councils decide':'Laisser décider les conseils','Not now':'Pas maintenant','What they give you':'Ce qu’ils vous apportent','Makes a day':'Produit par jour','Matter':'Affaire','None waiting':'Aucune en attente','Upgrade crew':'Équipe des améliorations','Masons':'Maçons','Builders':'Bâtisseurs','Retools':'Rééquipements','City':'Ville','All cities':'Toutes les villes','Cheapest first':'Le moins cher d’abord','Quickest first':'Le plus rapide d’abord','Lowest colour first':'Couleur la plus basse d’abord','By city':'Par ville','Most expensive first':'Le plus cher d’abord','Highest colour first':'Couleur la plus haute d’abord','Available now':'Disponibles maintenant','Can start now':'Peuvent commencer','Can be queued':'À mettre en file','Not available':'Indisponibles','More filters':'Plus de filtres','Clear filters':'Effacer les filtres','Choose all shown':'Choisir tout ce qui est affiché','Choose none':'Ne rien choisir','Building':'Bâtiment','All buildings':'Tous les bâtiments','Tier':'Niveau','Any tier':'Tous les niveaux','Work time':'Durée des travaux','Any length':'Toutes les durées','Up to 4 hours':'Jusqu’à 4 heures','Up to 8 hours':'Jusqu’à 8 heures','Up to 12 hours':'Jusqu’à 12 heures','Up to 24 hours':'Jusqu’à 24 heures','Up to 48 hours':'Jusqu’à 48 heures','Purple':'Violet','Only what I can afford':'Seulement ce que je peux payer','← All cities':'← Toutes les villes'}))if(typeof FR_UI==='object'&&!(k in FR_UI))FR_UI[k]=v;
 for(const [k,v] of Object.entries({'Village':'Village','Small Town':'Petit bourg','Great City':'Grande ville','Megalopolis':'Mégalopole','World City':'Ville-monde','Title':'Titre','Title, biggest first':'Titre, le plus grand d’abord','Title, smallest first':'Titre, le plus petit d’abord'}))if(typeof FR_UI==='object'&&!(k in FR_UI))FR_UI[k]=v;
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CXV=()=>({CXV_KEY,CXV_TABS,cxvInit,cxvLand,cxvSave,cxvPrefs,cxUpRows,cxUpPage,cxUpBulk,cxUpFill,cxQNext,cxTile,cxGlance,cxBestHere,cxCouncilAll,cxNeedsLine,cxQLine,cxStockSlim,cxCostIco,cxGainSum,cxPaceK,cxPaceOf,cxPaceAt,cxPaceClean,cxPaceWords,CX_PACE_N});}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.CXV=()=>({CXV_KEY,CXV_TABS,cxvInit,cxvLand,cxvSave,cxvPrefs,cxUpRows,cxUpFilt,cxUpShown,cxUpState,cxUpTry,cxUpPage,cxUpBulk,cxUpFill,cxQNext,cxTile,cxGlance,cxBestHere,cxCouncilAll,cxNeedsLine,cxQLine,cxStockSlim,cxCostIco,cxGainSum,cxPaceK,cxPaceOf,cxPaceAt,cxPaceClean,cxPaceWords,CX_PACE_N});}catch(e){}

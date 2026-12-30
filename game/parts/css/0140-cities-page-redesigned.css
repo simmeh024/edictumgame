@@ -162,7 +162,12 @@
 .cx-drw .opt .xp-bnote,.cx-drw .opt-q{display:none}
 /* the Upgrades page */
 .cx-up-l{margin:0 0 10px}
-.cx-ubar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 10px;font-size:13px}
+.cx-ubar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 8px;font-size:13px}
+.cx-ust,.cx-ucol{display:flex;flex-wrap:wrap;gap:6px}.cx-ust{margin:0 0 8px}
+.cx-ust-n{margin-left:4px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.cx-umore{display:none}
+.cx-uf{display:inline-flex;align-items:center;gap:6px}.cx-ubar .cx-afford{margin-left:0}
+.cx-usort{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 10px;font-size:13px}
 .cx-uroom{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px;padding:8px 12px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet);font-size:13px}
 /* (cx-upl: not cx-ul, a label an older rule hides on narrow windows) */
 .cx-upl{list-style:none;margin:0;padding:0;border:1px solid var(--rule);border-radius:4px;background:var(--sheet)}
@@ -192,6 +197,7 @@
   .cx-cards{grid-template-columns:1fr}
   .cx-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
   .cx-drw,.cx-drw-pick{top:auto;left:0;width:100%;max-height:88vh;max-height:88dvh;border-left:0;border-top:1px solid var(--rule);border-radius:12px 12px 0 0}
+  .cx-umore{display:block}.cx-ubar:not(.open){display:none}.cx-ubar .cx-uf{flex:1 1 100%}.cx-ubar .cx-uf span{flex:0 0 92px}.cx-ubar .cx-uf select{flex:1;min-width:0}
   .cx-ur{grid-template-columns:22px minmax(0,1fr)}.cx-ur>.b-ic{display:none}.cx-ur-a{grid-column:1/-1;justify-content:flex-start}
   .cx-gl>div{flex-basis:40%}
   .cx-tile-e .cx-tl{min-height:56px}

@@ -75,6 +75,8 @@ test('the construction queue: a gold block is ordered alone and only when the cr
   P=ctx.bqUpPlan({au:2},{},rec(3),'harbour',now,1);assert.equal(P.why,'You need 2 gold more.');assert.equal(P.short,1);
   end=now+5000;P=ctx.bqUpPlan({au:50},{},rec(3),'harbour',now,1);
   assert.equal(P.later,1);assert.match(P.why,/^Tier III upgrades take gold bars, so they do not wait in the construction queue/);
+  /* many plans at one moment (cxUpRows) bring the stockpile and the works waiting with them: neither is worked out again */
+  {const ask=ctx.stockNow;ctx.stockNow=()=>{throw new Error('asked again');};ctx.bqRoomWhy=(n,t,add,held)=>held?'':'asked again';assert.equal(ctx.bqUpPlan({au:50},{},rec(2),'harbour',now,1,{st:{},w:0}).why,'');ctx.stockNow=ask;ctx.bqRoomWhy=()=>'';}
   P=ctx.bqUpPlan({au:0},{},rec(2),'harbour',now,3);assert.equal(P.blocks.length,3,'tier II blocks queue as before');assert.equal(P.gold,0);assert.equal(P.why,'');
 });
 
