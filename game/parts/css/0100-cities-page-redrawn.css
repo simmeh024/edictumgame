@@ -154,6 +154,8 @@
 .cx-ovw-h{margin:6px 14px 10px}
 /* the skyline over a city */
 .cx-sky{height:128px;margin:-20px -22px 14px;border-bottom:1px solid var(--rule);border-radius:4px 4px 0 0;overflow:hidden;background:var(--sheet-2)}
+/* the picture inside, set to the frame's size in pixels, never holds the frame open */
+.cx-sky{contain:size}
 .cx-sky-cv{display:block;width:100%;height:100%}
 /* People: the mood gauge, its reasons, the mayor and the letter */
 .cx-mood-g{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}

@@ -337,11 +337,12 @@ function rpCls(el,name,v){return el.localName==='canvas'&&name==='class'?String(
    The hover mark is no difference either where the new markup has its own (mapBox writes data-hover="-1"): the
    hex under the pointer is the canvas's, not the drawing's. Counted as one, the click that edits a map (a border on
    the Provinces page) had the canvas replaced, and with it the map's state and its place before the overlay. Nor is the
-   number of a part of Par Pari kept out of the drawing (data-prpn): prpKeepFill brings the part itself up to date */
-const RP_CV_EXTRA=new Set(['width','height','data-hover']),RP_MAIN_EXTRA=new Set(['style']),RP_EXTRA=new Set(['data-czid']);
+   number of a part of Par Pari kept out of the drawing (data-prpn): prpKeepFill brings the part itself up to date. A
+   city's picture (data-cx-sky) keeps its size and style: cxSkyPaint knows what it shows and draws it when that changes */
+const RP_CV_EXTRA=new Set(['width','height','data-hover']),RP_SKY=new Set(['width','height','style']),RP_MAIN_EXTRA=new Set(['style']),RP_EXTRA=new Set(['data-czid']);
 function rpAttrsSame(a,b){
-  const ex=a.localName==='canvas'?RP_CV_EXTRA:a.id==='main'?RP_MAIN_EXTRA:null,A=a.attributes,B=b.attributes;let na=0,nb=0;
-  for(let i=0;i<B.length;i++){const x=B[i];nb++;const v=a.getAttribute(x.name);if(v===null)return false;if(ex===RP_CV_EXTRA&&x.name==='data-hover'||x.name==='data-prpn')continue;if(rpCls(a,x.name,v)!==rpCls(a,x.name,x.value))return false;}
+  const ex=a.localName==='canvas'?(a.hasAttribute('data-cx-sky')?RP_SKY:RP_CV_EXTRA):a.id==='main'?RP_MAIN_EXTRA:null,A=a.attributes,B=b.attributes;let na=0,nb=0;
+  for(let i=0;i<B.length;i++){const x=B[i];nb++;const v=a.getAttribute(x.name);if(v===null)return false;if(ex===RP_CV_EXTRA&&x.name==='data-hover'||ex===RP_SKY&&RP_SKY.has(x.name)||x.name==='data-prpn')continue;if(rpCls(a,x.name,v)!==rpCls(a,x.name,x.value))return false;}
   for(let i=0;i<A.length;i++){const m=A[i].name;if(!b.hasAttribute(m)&&(RP_EXTRA.has(m)||ex&&ex.has(m)))continue;na++;}
   return na===nb;
 }

@@ -655,7 +655,7 @@ function cityCard(ct,T,n,st,now){
    nation's arms with another free charge, picked by the city's id. Charges and Shop shields count only while the
    nation holds them, so every player draws the same crest. ── */
 function ccDef(fn,c){
-  const a=cz(fn).a||czDefaultArms(fn),h=hash(String(c&&c.id)+':crest'),ch=Object.keys(UNLOCKS).filter(id=>UNLOCKS[id].k==='charge'&&UNLOCKS[id].src==='free'&&id!==a.c);
+  const a=cz(fn).a||czDefaultArms(fn),h=hash(String(c&&c.id)+':crest'),ch=passGet('ccFree','',()=>Object.keys(UNLOCKS).filter(id=>UNLOCKS[id].k==='charge'&&UNLOCKS[id].src==='free')).filter(id=>id!==a.c);
   return {s:CZ_SH_SHOP[a.s]?'heater':a.s,d:a.d,t:a.t.slice(),c:ch.length?ch[h%ch.length]:a.c,ct:a.ct};
 }
 function ccShopOk(fn,s){const k=CZ_SH_SHOP[s];if(!k)return true;return fn===S.nation?czMine().has(k):!!(fn&&fn.cz&&Array.isArray(fn.cz.u)&&fn.cz.u.includes(k));}

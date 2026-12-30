@@ -387,9 +387,14 @@ function glossApply(){
   const scopes=help?[...main.querySelectorAll('.help-b:not([hidden])')]:[main];
   for(const sc of scopes)glossIn(sc);
 }
+/* only what holds a word not marked yet is gone through, text by text: a page can have hundreds of rows (Cities > Upgrades)
+   and each word is marked once. want finds every such word and more (no word ends), so nothing to mark is passed over */
 function glossIn(sc){
   const used=new Set(),re=glossRe(),boxes=[...sc.querySelectorAll('p,li,dd,td,.hint')].filter(b=>!b.closest('dialog,nav,.rgc,.toast,.help-sum,.help-res,.help-you,.tut-up,.stp,.ux-sections,.no-gl'));
+  let want=null,n=-1;
   for(const b of boxes){
+    if(n!==used.size){n=used.size;want=new RegExp(GLOSS.filter((g,i)=>!used.has(i)).map(g=>g[0]).join('|'),'i');}
+    if(!want.test(b.textContent))continue;
     helpWrap(b,re,null,m=>{let i=-1;for(let j=1;j<m.length;j++)if(m[j]!==undefined){i=j-1;break;}if(i<0||used.has(i))return null;used.add(i);
       const el=document.createElement('span');el.className='gl';el.tabIndex=0;el.dataset.g=String(i);el.setAttribute('aria-describedby','gl-d-'+i);return el;});
     if(used.size>=GLOSS.length)break;
