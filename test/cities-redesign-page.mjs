@@ -302,19 +302,22 @@ try {
   check('it then says Choose none, which unticks them', /Choose none/.test(await txt('#cx-up-all')) && await page.click('#cx-up-all').then(() => sleep(250)).then(ticks) === 0 && /Choose all shown/.test(await txt('#cx-up-all')));
   await chip('col', 1); const greys = (await shown()).filter(r => r.kind === 'up').length; await page.click('#cx-up-all'); await sleep(250);
   check('with a filter on it ticks only what that leaves', greys > 0 && greys < ups && await ticks() === greys && await page.evaluate(() => Object.keys(window.__game.S.cxUpSel).length) === greys, `${greys} of ${ups}`);
-  await chip('col', 1); await page.click('#cx-up-all'); await sleep(250);
+  /* each of them affordable, not all of them together */
+  await chip('col', 1); await edit((n, now) => { n.stock = { food: 60, timber: 60, iron: 60, oil: 60, goods: 60 }; n.stockAt = now; n._stockSet = true; }); await page.evaluate(() => { window.__game.S.cxUpSel = {}; window.__game.render(); }); await sleep(250);
+  const few = (await shown()).filter(r => r.kind === 'up').length, wait0 = await page.evaluate(() => window.EDICTUM_PROBE.BQ().bqWaiting(window.__game.S.nation, Date.now()).length);
+  await page.click('#cx-up-all'); await sleep(250);
   const part = await txt('.cx-up-part'), said = part && part.match(/^(\d+) of the (\d+) chosen can go ahead now; for the others (.+)\.$/);
-  check('more chosen than can go: a line says how many can, and why not the others', !!said && +said[2] === ups && +said[1] < ups && /queue is full|materials run short/.test(said[3]), part);
+  check('more chosen than can go: a line says how many can, and why not the others', !!said && +said[2] === few && +said[1] > 0 && +said[1] < few && /queue is full|materials run short/.test(said[3]), `${few} chosen: ${part}`);
   await page.screenshot({ path: path.join(OUT, 'cities-upgrades-choose-all.png') });
   const cost = await page.evaluate(() => document.querySelector('.cx-uroom .cx-cost .u-sr').textContent), st0 = (await nat()).stock;
   await page.evaluate(() => { const S = window.__game.S; let n = S.nation; window.__saves = 0; Object.defineProperty(S, 'nation', { configurable: true, enumerable: true, get: () => n, set: v => { if (v !== n) window.__saves++; n = v; } }); });
   await page.click('[data-act="cx-up-go"]'); await sleep(600);
   const did = await page.evaluate(() => { const S = window.__game.S, n = S.nation, now = Date.now(), saves = window.__saves; Object.defineProperty(S, 'nation', { configurable: true, enumerable: true, writable: true, value: n });
     const on = n.cities.filter(c => c.b.some(b => b.uu && b.uu.d > now && b.uu.s <= now)).length, q = window.EDICTUM_PROBE.BQ().bqWaiting(n, now).length; return { saves, on, q, st: n.stock, toast: document.querySelector('#toast')?.textContent || '' }; });
-  check('ordering them starts and queues as many as it said', !!said && did.on + did.q === +said[1] && did.q <= 5, JSON.stringify(did));
+  check('ordering them starts and queues as many as it said', !!said && did.on + did.q - wait0 === +said[1] && did.q <= 5, `${wait0} waited before; ${JSON.stringify(did)}`);
   check('all in one save', did.saves === 1, did.saves);
   check('and takes the price shown, never more than there is', Object.values(did.st).every(v => v >= 0) && Object.keys(did.st).every(r => { const m = cost.match(new RegExp('(\\d+) ' + r)); return Math.abs(st0[r] - did.st[r] - (m ? +m[1] : 0)) < 3; }), `${cost}: ${JSON.stringify(st0)} → ${JSON.stringify(did.st)}`);
-  check('one message says what began, what waits and what could not', /upgrades ordered: \d+ begins? now/.test(did.toast) && new RegExp(`${ups - +(said || [])[1]} could not: `).test(did.toast), did.toast);
+  check('one message says what began, what waits and what could not', /upgrades? ordered: \d+ begins? now/.test(did.toast) && new RegExp(`${few - +(said || [])[1]} could not: `).test(did.toast), did.toast);
   check('nothing is left ticked', await ticks() === 0 && await goN() === 0);
   await page.evaluate(w => { const G = window.__game, n = G.clone(G.S.nation), o = JSON.parse(w); n.cities = o.c; n.stock = o.st; n.stockAt = Date.now(); n._stockSet = true; G.commit(n); G.render(); }, was); await page.click('.cx-usort [data-f="x"]'); await sleep(300);
   await page.click('.cx-up [data-act="cx-view"][data-v="all"]'); await sleep(300);
@@ -346,11 +349,12 @@ try {
   const back = await S();
   check('a reload opens the same city on the same tab', back.v === 'city' && back.sel === 'c1' && back.tab === 'def', JSON.stringify(back));
 
-  /* a link from elsewhere to one building lands on its tile */
+  /* a link from elsewhere to one building lands on its tile. The light is noted as it comes on: a redraw in the next
+     moment (the almanac's first reminder, a few seconds after a page is loaded) takes it off again */
   await page.evaluate(() => { const S = window.__game.S; S.cxv = 'all'; window.__game.render(); });
   await go('nation');
-  await page.evaluate(id => { const d = document.createElement('div'); d.innerHTML = `<button data-act="go" data-v="cities" data-dl="bld:${id}:farm">Open</button>`; document.querySelector('#main').prepend(d); d.querySelector('button').click(); }, cid); await sleep(800);
-  check('a link to a building opens its city, on its tile, lit', (await S()).v === 'city' && (await S()).sel === cid && await until(() => page.evaluate(id => document.getElementById('bld-' + id + '-farm')?.classList.contains('ca-flash'), cid), 3000));
+  await page.evaluate(id => { const d = document.createElement('div'); d.innerHTML = `<button data-act="go" data-v="cities" data-dl="bld:${id}:farm">Open</button>`; document.querySelector('#main').prepend(d); new MutationObserver(L => { if (L.some(m => m.target.id === `bld-${id}-farm` && m.target.classList.contains('ca-flash'))) window.__lit = true; }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] }); d.querySelector('button').click(); }, cid); await sleep(800);
+  check('a link to a building opens its city, on its tile, lit', (await S()).v === 'city' && (await S()).sel === cid && await until(() => page.evaluate(() => window.__lit === true), 3000));
 
   /* the phone: the switcher, the sheets, nothing sideways */
   await page.setViewportSize({ width: 390, height: 844 }); await sleep(500);
