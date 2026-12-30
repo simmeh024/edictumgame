@@ -216,25 +216,67 @@ try {
   await page.selectOption('#cx-us', 'city'); await sleep(300);
   check('By city groups them under each city', await page.locator('.cx-upl .cx-ug').count() >= 3);
   await page.screenshot({ path: path.join(OUT, 'cities-redesign-upgrades.png'), fullPage: true });
-  /* more orders, and one colour at a time (the owner, 11 December 2026): every shown row looked up in cxUpRows */
+  /* more orders (the owner, 11 December 2026): every shown row looked up in cxUpRows */
   const upOpts = await page.evaluate(() => [...document.querySelectorAll('#cx-us option')].map(o => o.value + '=' + o.textContent));
-  check('the sort offers most expensive, highest colour and each colour alone', ['dear=Most expensive first', 'high=Highest colour first', 'c1=Only grey', 'c2=Only green', 'c3=Only blue', 'c4=Only purple', 'c5=Only gold (and retools)'].every(v => upOpts.includes(v)), upOpts.join(' | '));
+  check('the sort offers cheapest, most expensive, quickest, both colour orders and by city, and no filters', upOpts.join('|') === 'cheap=Cheapest first|dear=Most expensive first|quick=Quickest first|colour=Lowest colour first|high=Highest colour first|city=By city', upOpts.join(' | '));
   const shown = () => page.evaluate(() => { const R = window.EDICTUM_PROBE.CXV().cxUpRows(window.__game.S.nation, Date.now());
-    return [...document.querySelectorAll('.cx-upl .cx-ur [data-act="cx-bpgo"]')].map(b => { const r = R.find(x => x.ct.id === b.dataset.id && x.k === b.dataset.k); return r ? { kind: r.kind, u: r.u || 9, tot: r.tot } : null; }); });
-  const all = (await shown()).length;
+    return [...document.querySelectorAll('.cx-upl .cx-ur [data-act="cx-bpgo"]')].map(b => { const r = R.find(x => x.ct.id === b.dataset.id && x.k === b.dataset.k); return r ? { id: r.id, k: r.k, kind: r.kind, u: r.u || 9, tot: r.tot, t: r.tq.t, h: r.h, why: r.why, wait: !!r.wait } : null; }); });
+  const all = (await shown()).length, chip = (f, v) => page.click(`#cx-uf-${f}-${v}`).then(() => sleep(250));
   await page.selectOption('#cx-us', 'dear'); await sleep(300);
   const dear = await shown();
   check('Most expensive first puts the dearest on top', dear.length === all && dear.every(r => r) && dear.every((r, i) => !i || dear[i - 1].tot >= r.tot), dear.map(r => r && r.tot).join(','));
   await page.selectOption('#cx-us', 'high'); await sleep(300);
   const high = await shown();
   check('Highest colour first puts the retools, then gold, on top', high.length === all && high.every(r => r) && high.every((r, i) => !i || high[i - 1].u >= r.u), high.map(r => r && r.u).join(','));
-  let parts = 0;
+  await page.selectOption('#cx-us', 'cheap'); await sleep(300);
+  /* the colours as chips, one or several at a time, in any order */
+  let parts = 0; const colN = [];
   for (let lv = 1; lv <= 5; lv++) {
-    await page.selectOption('#cx-us', 'c' + lv); await sleep(250);
-    const only = await shown(); parts += only.length;
-    check(`Only ${['grey', 'green', 'blue', 'purple', 'gold'][lv - 1]} shows that colour alone${lv === 5 ? ', with the retools' : ''}`, only.every(r => r && (r.kind === 'up' ? r.u === lv : lv === 5)) && only.every((r, i) => !i || only[i - 1].tot <= r.tot), only.map(r => r && r.kind + r.u).join(','));
+    await chip('col', lv);
+    const only = await shown(); parts += only.length; colN.push(only.length);
+    check(`the ${['grey', 'green', 'blue', 'purple', 'gold'][lv - 1]} chip shows that colour alone${lv === 5 ? ', with the retools' : ''}`, only.every(r => r && (r.kind === 'up' ? r.u === lv : lv === 5)) && only.every((r, i) => !i || only[i - 1].tot <= r.tot), only.map(r => r && r.kind + r.u).join(','));
+    await chip('col', lv);
   }
   check('the five colours together are every row', all > 0 && parts === all, `${parts} of ${all}`);
+  await chip('col', 1); await chip('col', 2);
+  check('two colours show both', (await shown()).length === colN[0] + colN[1], `${(await shown()).length} of ${colN[0]} + ${colN[1]}`);
+  check('a chip keeps the focus after a click', await page.evaluate(() => document.activeElement?.id === 'cx-uf-col-2'), await page.evaluate(() => document.activeElement?.id || document.activeElement?.tagName));
+  await page.click('.cx-usort [data-f="x"]'); await sleep(250);
+  check('Clear filters shows every row again, and goes away', (await shown()).length === all && await page.locator('.cx-usort [data-f="x"]').count() === 0);
+  /* what can be ordered now (a player, 30 December 2026): two works too many for the stores, one city's crew busy */
+  await edit(n => { n.stock = { food: 60, timber: 60, iron: 60, oil: 60, goods: 60 }; n.stockAt = Date.now(); n._stockSet = true; }); await sleep(300);
+  const st = {}; const cnt = v => page.evaluate(v => +document.querySelector('#cx-uf-st-' + v + ' .cx-ust-n').textContent, v);
+  for (const v of ['all', 'ok', 'now', 'q', 'no']) { await chip('st', v); st[v] = await shown(); check(`the chip ${v} counts the rows it shows`, await cnt(v) === st[v].length, `${await cnt(v)}, shows ${st[v].length}`);
+    if (v === 'ok') { check('Available now shows no grey button and no reason why not', await page.locator('.cx-upl button[disabled], .cx-upl .cx-ur.off, .cx-upl .cx-ur-why, .cx-upl .tier-why').count() === 0); await page.screenshot({ path: path.join(OUT, 'cities-upgrades-available.png'), fullPage: true }); } }
+  check('this nation has some of each: to start, to queue and neither', st.now.length > 0 && st.q.length > 0 && st.no.length > 0, `${st.now.length}, ${st.q.length}, ${st.no.length}`);
+  check('Available now is what can start and what can be queued', st.ok.every(r => !r.why) && st.ok.length === st.now.length + st.q.length && st.now.every(r => !r.wait) && st.q.every(r => r.wait));
+  check('and Not available is the rest', st.no.every(r => r.why) && st.ok.length + st.no.length === st.all.length);
+  /* a city raising an economy level: its button refuses, so it is grey */
+  await chip('st', 'now'); const free = (await shown()).find(r => r.kind === 'up' && r.id !== `${cid}:farm`).id, fc = free.split(':')[0];
+  const lvl = on => page.evaluate(([fc, on]) => { const G = window.__game, n = G.clone(G.S.nation), c = n.cities.find(x => x.id === fc), now = Date.now(); if (on) c.b.push({ k: 'market', s: now - 5 * 864e5, d: now - 4 * 864e5, a: 1, ug: 5, eu: { l: 1, s: now - 1000, d: now + 36e5, p: { goods: 1 } } }); else c.b = c.b.filter(b => b.k !== 'market'); G.commit(n); G.render(); }, [fc, on]);
+  await lvl(true); await sleep(300); await chip('st', 'no');
+  const held = (await shown()).find(r => r.id === free); check('an upgrade is not available while its city raises an economy level', !!held && /raising the Market Hall first/.test(held.why), JSON.stringify(held));
+  await lvl(false); await sleep(300);
+  /* a building, a group of buildings, a tier, the work time */
+  await chip('st', 'all'); await page.selectOption('#cx-ub', 'sawmill'); await sleep(250);
+  const sawR = await shown(); check('one building shows it in every city', sawR.length > 0 && sawR.every(r => r.k === 'sawmill') && await cnt('all') === sawR.length, sawR.map(r => r.k).join(','));
+  await page.selectOption('#cx-ub', 'g:prod'); await sleep(250);
+  const prod = await shown(); check('a group shows its buildings', prod.length > sawR.length && await page.evaluate(ks => { const g = [...document.querySelector('#cx-ub option[value="g:prod"]').parentElement.children].map(o => o.value); return ks.every(k => g.includes(k)) && !ks.includes('market'); }, prod.map(r => r.k)), prod.map(r => r.k).join(','));
+  await page.selectOption('#cx-ub', 'all'); const hs = st.all.map(r => r.h).sort((x, y) => x - y), hLim = [4, 8, 12, 24, 48].find(h => h >= hs[0]) || 48;
+  await page.selectOption('#cx-uh', String(hLim)); await sleep(250);
+  const fast = await shown(); check('Work time keeps the ones that take no longer', fast.length === hs.filter(h => h <= hLim).length && fast.every(r => r.h <= hLim), `${hLim} h: ${fast.map(r => r.h).join(',')} of ${hs.join(',')}`);
+  /* a chosen one that a filter hides is not ordered with the rest */
+  await page.selectOption('#cx-uh', '0'); await page.selectOption('#cx-uc', 'all'); await sleep(250);
+  await edit(n => { n.stock = { food: 390, timber: 390, iron: 390, oil: 390, goods: 390 }; n.stockAt = Date.now(); n._stockSet = true; }); await sleep(300);
+  const hid = await page.evaluate(() => { const x = document.querySelector('.cx-ur-x:not([disabled])[data-id$=":farm"]'); return x && x.dataset.id; });
+  await page.click(`.cx-ur-x[data-id="${hid}"]`); await page.selectOption('#cx-ub', 'sawmill'); await sleep(250);
+  check('a chosen one that a filter hides does not count on the button', /\(0\)/.test(await txt('[data-act="cx-up-go"]')) && await page.locator('[data-act="cx-up-go"][disabled]').count() === 1, await txt('[data-act="cx-up-go"]'));
+  await page.click('.cx-usort [data-f="x"]'); await sleep(250); await page.click(`.cx-ur-x[data-id="${hid}"]`); await sleep(200);
+  /* kept in this browser, but not the city or the building */
+  await chip('st', 'ok'); await chip('col', 3); await page.selectOption('#cx-uc', 'c1'); await sleep(250);
+  const kept = await page.evaluate(() => { const S = window.__game.S; S.cxUpF = null; const F = window.EDICTUM_PROBE.CXV().cxUpFilt(); window.__game.render(); return { st: F.st, col: F.col.join(), c: F.c, b: F.b }; });
+  check('the filters come back on the next visit, without the city', JSON.stringify(kept) === JSON.stringify({ st: 'ok', col: '3', c: 'all', b: 'all' }), JSON.stringify(kept));
+  await page.click('.cx-usort [data-f="x"]'); await sleep(200);
   await page.selectOption('#cx-us', 'city'); await sleep(300);
   /* two chosen, ordered together */
   const pick = await page.evaluate(() => [...document.querySelectorAll('.cx-ur-x:not([disabled])')].slice(0, 2).map(x => x.dataset.id));
@@ -251,6 +293,30 @@ try {
   await page.click('[data-act="cx-up-fill"]'); await sleep(600);
   const w1 = await page.evaluate(() => window.EDICTUM_PROBE.BQ().bqWaiting(window.__game.S.nation, Date.now()).length);
   check('Fill the queue orders the cheapest in each city, never past the ledger’s room', w1 >= w0 && w1 <= 5, `${w0} → ${w1}`);
+  /* choose all shown, and order them in one go (a player with 40 cities, 30 December 2026) */
+  const was = await page.evaluate(() => JSON.stringify({ c: window.__game.S.nation.cities, st: window.__game.S.nation.stock }));
+  await edit((n, now) => { for (const c of n.cities) for (const b of c.b) { delete b.uu; delete b.uq; } n.stock = { food: 390, timber: 390, iron: 390, oil: 390, goods: 390 }; n.stockAt = now; n._stockSet = true; }); await sleep(300);
+  await chip('st', 'ok'); const ups = (await shown()).filter(r => r.kind === 'up').length, ticks = () => page.locator('.cx-ur-x:checked').count(), goN = async () => +(await txt('[data-act="cx-up-go"]')).match(/\((\d+)\)/)[1];
+  await page.click('#cx-up-all'); await sleep(250);
+  check('Choose all shown ticks every upgrade shown, and keeps the focus', ups > 5 && await ticks() === ups && await goN() === ups && await page.evaluate(() => document.activeElement?.id === 'cx-up-all'), `${await ticks()} of ${ups}`);
+  check('it then says Choose none, which unticks them', /Choose none/.test(await txt('#cx-up-all')) && await page.click('#cx-up-all').then(() => sleep(250)).then(ticks) === 0 && /Choose all shown/.test(await txt('#cx-up-all')));
+  await chip('col', 1); const greys = (await shown()).filter(r => r.kind === 'up').length; await page.click('#cx-up-all'); await sleep(250);
+  check('with a filter on it ticks only what that leaves', greys > 0 && greys < ups && await ticks() === greys && await page.evaluate(() => Object.keys(window.__game.S.cxUpSel).length) === greys, `${greys} of ${ups}`);
+  await chip('col', 1); await page.click('#cx-up-all'); await sleep(250);
+  const part = await txt('.cx-up-part'), said = part && part.match(/^(\d+) of the (\d+) chosen can go ahead now; for the others (.+)\.$/);
+  check('more chosen than can go: a line says how many can, and why not the others', !!said && +said[2] === ups && +said[1] < ups && /queue is full|materials run short/.test(said[3]), part);
+  await page.screenshot({ path: path.join(OUT, 'cities-upgrades-choose-all.png') });
+  const cost = await page.evaluate(() => document.querySelector('.cx-uroom .cx-cost .u-sr').textContent), st0 = (await nat()).stock;
+  await page.evaluate(() => { const S = window.__game.S; let n = S.nation; window.__saves = 0; Object.defineProperty(S, 'nation', { configurable: true, enumerable: true, get: () => n, set: v => { if (v !== n) window.__saves++; n = v; } }); });
+  await page.click('[data-act="cx-up-go"]'); await sleep(600);
+  const did = await page.evaluate(() => { const S = window.__game.S, n = S.nation, now = Date.now(), saves = window.__saves; Object.defineProperty(S, 'nation', { configurable: true, enumerable: true, writable: true, value: n });
+    const on = n.cities.filter(c => c.b.some(b => b.uu && b.uu.d > now && b.uu.s <= now)).length, q = window.EDICTUM_PROBE.BQ().bqWaiting(n, now).length; return { saves, on, q, st: n.stock, toast: document.querySelector('#toast')?.textContent || '' }; });
+  check('ordering them starts and queues as many as it said', !!said && did.on + did.q === +said[1] && did.q <= 5, JSON.stringify(did));
+  check('all in one save', did.saves === 1, did.saves);
+  check('and takes the price shown, never more than there is', Object.values(did.st).every(v => v >= 0) && Object.keys(did.st).every(r => { const m = cost.match(new RegExp('(\\d+) ' + r)); return Math.abs(st0[r] - did.st[r] - (m ? +m[1] : 0)) < 3; }), `${cost}: ${JSON.stringify(st0)} → ${JSON.stringify(did.st)}`);
+  check('one message says what began, what waits and what could not', /upgrades ordered: \d+ begins? now/.test(did.toast) && new RegExp(`${ups - +(said || [])[1]} could not: `).test(did.toast), did.toast);
+  check('nothing is left ticked', await ticks() === 0 && await goN() === 0);
+  await page.evaluate(w => { const G = window.__game, n = G.clone(G.S.nation), o = JSON.parse(w); n.cities = o.c; n.stock = o.st; n.stockAt = Date.now(); n._stockSet = true; G.commit(n); G.render(); }, was); await page.click('.cx-usort [data-f="x"]'); await sleep(300);
   await page.click('.cx-up [data-act="cx-view"][data-v="all"]'); await sleep(300);
   check('← All cities goes back', (await S()).v === 'all');
 
@@ -301,6 +367,11 @@ try {
   await page.click('.cx-upb'); await sleep(300);
   check('the Upgrades page fits a phone too', await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1) && await page.locator('.cx-ur').count() > 0);
   check('and its list shows on a phone, not hidden by an older rule', await page.locator('.cx-upl').isVisible() && await page.locator('.cx-upl .cx-ur').first().isVisible() && await page.locator('.cx-upl [data-act="cx-up"], .cx-upl [data-act="bq-up-add"], .cx-upl [data-act="tier-pick"]').first().isVisible());
+  check('on a phone the other filters wait behind More filters', !(await page.locator('#cx-ufs').isVisible()) && await page.locator('#cx-uf-st-ok').isVisible());
+  await page.click('#cx-uf-more'); await sleep(250);
+  check('which opens them, without the page scrolling sideways', await page.locator('#cx-ub').isVisible() && await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+  await page.screenshot({ path: path.join(OUT, 'cities-upgrades-phone-filters.png') });
+  await page.click('#cx-uf-more'); await sleep(200);
   await page.screenshot({ path: path.join(OUT, 'cities-redesign-phone.png'), fullPage: true });
 
   check('no page errors', errors.length === 0, JSON.stringify(errors.slice(0, 3)));

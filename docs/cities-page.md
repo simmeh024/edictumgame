@@ -25,10 +25,15 @@ rewritten in place; the rest is new.
   then the catalogue, sorted by kind, gain, time or cost). More holds the map, seat, rename, abandon, production area,
   crest and statues.
 - **Upgrades** (`up`): the gold ↑ block on the right of the search opens it (key U). Every building of every city that
-  can take its next upgrade or a retool (`cxUpRows`), with filters (city, kind, affordable) and sorting. Rows start an
-  upgrade (`cx-up`), queue one (`bq-up-add`), queue up to gold, or open a retool's lines (`tierBits`). "Upgrade or
-  queue the chosen" and "Fill the queue: the cheapest in each city" go through `bqUpQueue` one by one (`cxUpBulk`),
-  with one message for all.
+  can take its next upgrade or a retool (`cxUpRows`), with filters and sorting (`cxUpShown`). The chips on top show each
+  row's state (`cxUpState`) with a count: available now (nothing grey), can start now, can be queued, not available. The
+  other filters: city, building or a group of them, tier, work time, kind, colours, affordable; on a phone they fold behind
+  More filters. All but the city and the building are kept in this browser (`uf` in `edictum.cx`). Rows start an
+  upgrade (`cx-up`), queue one (`bq-up-add`), queue up to gold, or open a retool's lines (`tierBits`). "Choose all
+  shown" (`cx-up-all`) ticks every row shown that can be ordered, and unticks them once all are. "Upgrade or queue the
+  chosen" and "Fill the queue: the cheapest in each city" order all of theirs with one save and one message
+  (`cxUpBulk`). `cxUpTry` works out which can go ahead together: free crews first, then the queue, and one that cannot
+  is passed over for the next. The page tries the chosen the same way, for the price and the line on how many can go.
 
 The search over every building (`cxFindHTML`) sits in the head and opens under the field (key F). Only what is open is
 drawn: the search results, a drawer, the queue panel and the active tab.
@@ -60,7 +65,7 @@ free answer that does least, as after two days) into the city's chronicle, and t
 ## Tests
 
 - `test/cities-redesign-page.mjs` (`npm run test:cities-redesign`, a CI browser suite): the three views, tiles, drawers, keys,
-  Upgrades (one, chosen, fill), councils, pace, reload memory, a link landing, the phone.
+  Upgrades (one, chosen, fill, the filters), councils, pace, reload memory, a link landing, the phone.
 - `test/city-matters.test.mjs`: the pace history, stable arrivals, about two or three a day.
 - Older page tests set `edictum.cx` to `{ v: 'city', bv: 'list' }` once per session where they read rows
   (build-queue, works-done, factory tiers, military buildings, provinces, city sites).

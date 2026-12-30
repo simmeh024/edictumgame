@@ -99,8 +99,8 @@ function bqStat(n,k,v){if(!v)return;const s=Object.assign({},n.bqs||{});s[k]=Mat
 function bqPeak(n,now){const w=bqWaiting(n,now).length,s=Object.assign({},n.bqs||{});if(w>(s.m||0))s.m=w;n.bqs=s;}
 function bqNote(n,o){n.bqn=[o].concat(Array.isArray(n.bqn)?n.bqn:[]).filter(x=>x&&o.t-x.t<BQ_NOTE_AGE).slice(0,BQ_NOTE_MAX);}
 /* the room left, or why a work cannot join */
-function bqRoomWhy(n,now,add){
-  if(!(add>0))return '';const w=bqWaiting(n,now).length,cap=bqCap(now);
+function bqRoomWhy(n,now,add,held){
+  if(!(add>0))return '';const w=held?held.w:bqWaiting(n,now).length,cap=bqCap(now);
   if(w+add<=cap)return '';
   const left=Math.max(0,cap-w);
   let t=w>=cap?`The Chancery’s construction ledger is full: ${w} of ${cap} works are waiting.`:`The construction ledger has room for ${left} more ${left===1?'work':'works'}, not ${add}.`;
@@ -170,7 +170,8 @@ function bqStranded(W,now){
 /* the end of everything the upgrade crew of a city has been given */
 function bqUpEnd(rec,now){let t=now;for(const b of (rec&&rec.b)||[]){if(!b||!BUILDINGS[b.k])continue;const e=cxBldExtras(b,true);if(e.tu&&e.tu.d>t)t=e.tu.d;for(const q of (e.uu?[e.uu]:[]).concat(e.uq||[]))if(q.d>t)t=q.d;}return t;}
 /* what ordering the next count upgrades of a building means: their blocks, starts, ends and prices, and why not */
-function bqUpPlan(n,ct,rec,k,now,count){
+/* held {st,w}: the stockpile and the number of works waiting, where many plans are made at the same moment (cxUpRows) */
+function bqUpPlan(n,ct,rec,k,now,count,held){
   const out={why:'',blocks:[],cost:{},wait:0,top:0};
   if(!cxUpgradable(k)){out.why='This building cannot be upgraded.';return out;}
   const b=rec&&(rec.b||[]).find(x=>x.k===k);if(!b){out.why='Order the building first.';return out;}
@@ -184,9 +185,15 @@ function bqUpPlan(n,ct,rec,k,now,count){
   const gold=typeof cxUpGoldList==='function'&&cxUpGoldList(k,top+1,tier)>0;if(gold)count=1;out.gold=0;
   for(let i=0;i<count;i++){const u=top+1+i,q=cxUpQuote(n,ct,k,u,tier),ms=regMs(q.hours*3600e3);out.blocks.push({u,s:t,d:t+ms,p:q.cost,h:q.hours,g:q.gold||0});if(t>now)out.wait++;t+=ms;bqCostAdd(out.cost,q.cost);out.gold+=q.gold||0;}
   if(gold&&out.wait){out.why=`Tier ${TIER_ROMAN[tier]} upgrades take gold bars, so they do not wait in the construction queue: order this one when the upgrade crew is free, in ${fmtDur(out.blocks[0].s-now)}.`;out.later=1;return out;}
-  const room=bqRoomWhy(n,now,out.wait);if(room){out.why=room;out.full=1;return out;}
-  const miss=lacking(out.cost,stockNow(n,now)),gs=out.gold>0?tierGoldShort(n,out.gold,now):0;if(gs)miss.push(gs+' gold');if(miss.length){out.why='You need '+list(miss)+' more.';out.short=1;}
+  const room=bqRoomWhy(n,now,out.wait,held);if(room){out.why=room;out.full=1;return out;}
+  const miss=lacking(out.cost,held?held.st:stockNow(n,now)),gs=out.gold>0?tierGoldShort(n,out.gold,now):0;if(gs)miss.push(gs+' gold');if(miss.length){out.why='You need '+list(miss)+' more.';out.short=1;}
   return out;
+}
+/* the blocks of a plan put on the building: the first is under way if it starts now, the rest wait */
+function bqUpPut(b,P,now){
+  const e=cxBldExtras(b,true),uq=(e.uq||[]).slice();let uu=e.uu||null;
+  for(const x of P.blocks){const q={u:x.u,s:x.s,d:x.d,p:x.p};if(x.g>0)q.g=x.g;if(x.s>now)q.q=1;if(x.s<=now&&!uu)uu=q;else uq.push(q);}
+  cxUgPut(b,{ug:e.ug,uu,uq});
 }
 function bqUpQueue(cid,k,count){
   const ct=cxHeld(cid);if(!ct){S.cityMsg='The city is not yours to build in just now.';render();return;}
@@ -194,9 +201,7 @@ function bqUpQueue(cid,k,count){
   tierSettle(b,now);
   const P=bqUpPlan(n0,ct,c,k,now,count);if(P.why){S.cityMsg=P.why;render();return;}
   cxPay(n,st,P.cost,now);if(P.gold>0)rareAdd(n,'gold',-P.gold);
-  const e=cxBldExtras(b,true),uq=(e.uq||[]).slice();let uu=e.uu||null;
-  for(const x of P.blocks){const q={u:x.u,s:x.s,d:x.d,p:x.p};if(x.g>0)q.g=x.g;if(x.s>now)q.q=1;if(x.s<=now&&!uu)uu=q;else uq.push(q);}
-  cxUgPut(b,{ug:e.ug,uu,uq});
+  bqUpPut(b,P,now);
   bqStat(n,'a',P.wait);bqPeak(n,now);
   commit(n);S.cityMsg='';render();
   const f=P.blocks[0],l=P.blocks[P.blocks.length-1],B=BUILDINGS[k],cols=P.blocks.map(x=>CX_UG[x.u-1].c);
