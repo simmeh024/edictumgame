@@ -48,7 +48,7 @@ function mapAsDrawn(cv,f){
 function mapStillIn(){return scrollBusy()?SCROLL_QUIET:mapMoveIn();}
 function mapMoveIn(){
   if(mapBusy())return 250;
-  const now=performance.now();let w=0;for(const cv of document.querySelectorAll('canvas.map-cv'))if(cv._mm&&cv._mm.at)w=Math.max(w,cv._mm.at+MSV_STILL-now);
+  const now=performance.now();let w=0;for(const cv of document.querySelectorAll('canvas.map-cv,canvas.sp-cv'))if(cv._mm&&cv._mm.at)w=Math.max(w,cv._mm.at+MSV_STILL-now);
   return Math.ceil(w);
 }
 /* the region's records moved from w0 and h0 (the hidden nations) to what they are now */
@@ -75,6 +75,30 @@ function mapOweRun(){
   for(const cv of document.querySelectorAll('canvas.map-cv'))if(!(cv._at>since))schedule(cv);
   if(!S.nation)updateFoundLife();
 }
+/* ── the Space page (30 December 2026) ──
+   Every save anywhere, of any nation in any region, had the Space page drawn again at the next turn of its two second
+   clock: menu, panel, lists and map, 0.05 to 0.17 s on a laptop, on a busy evening every two seconds, also under a finger
+   dragging the Moon. Now only what those records say of the Moon, Mars and the belt counts, and who says it (SPNW_SEEN); the
+   people and points a colony was saved with (SPNW_RUN) follow from the clock and are not news either, and are drawn
+   MSV_LATE after the save at the latest. What is drawn waits until the map is still. */
+const SPNW_SEEN=['reg','name','col','fl','pt','sp','bt'],SPNW_RUN=new Set(['p','pa','e']),SPNW={due:0,wa:undefined};
+function spnSame(a,b){
+  if(a===b)return true;if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)||Array.isArray(b))return msvSame(a,b);
+  for(const k of new Set([...Object.keys(a),...Object.keys(b)]))if(!SPNW_RUN.has(k)&&!spnSame(a[k],b[k]))return false;return true;
+}
+function spnSeen(a,b){
+  if(a===b)return false;if(!a||!b)return true;const on=x=>!!x&&!!(x.sp||x.bt);
+  for(const id of new Set([...Object.keys(a),...Object.keys(b)])){const x=a[id],y=b[id];if(x===y||id===S.uid||!on(x)&&!on(y))continue;
+    if(!on(x)||!on(y))return true;for(const k of SPNW_SEEN)if(!spnSame(x[k],y[k]))return true;}
+  return false;
+}
+/* the page was drawn: it has everything until now */
+function spnDrawn(){SPNW.wa=S.worldAll;SPNW.due=0;}
+/* asked by the page's clock: whether it is to be drawn again now */
+function spnDue(now){
+  const wa=S.worldAll;if(SPNW.wa!==wa){const at=SPNW.wa===undefined?0:spnSeen(SPNW.wa,wa)?now:now+MSV_LATE;SPNW.wa=wa;if(at)SPNW.due=Math.min(SPNW.due||Infinity,at);}
+  if(!SPNW.due||now<SPNW.due||mapStillIn()>0)return false;const ae=document.activeElement;return !(ae&&ae.closest&&ae.closest('#sp-ren-in,.bt-ren,#bt-panel form'));
+}
 /* The ten second clock (tick) waits for the map to be still too, MSV_TICK at most: the first question it asked about the
    land after another nation's claim worked all of it out anew, under the finger. True: it was put off, and runs by
    itself. Asked beside the tick's scroll hold (1130), inside the tick's one pass. */
@@ -84,4 +108,19 @@ function mapTickWait(){
   if(w>0&&(!K.from||now-K.from<MSV_TICK)){if(!K.from)K.from=now;K.t=setTimeout(()=>tick(),w);return true;}
   K.from=0;return false;
 }
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.msv={MSV,MSV_RUN,MAP_K1,mapSaves,mapNews,msvSeen,mapStillIn};}catch(e){}
+/* And so do the game's other clocks of five seconds and slower (30 December 2026): the stores' figures, the almanac, the
+   land deals, the ventures and some twenty more each took their turn whenever it came, now and then 0.05 to 0.3 s, also
+   under a finger on the map. Every setInterval of the game comes here; the ten second clock has its own wait above. What
+   waited runs one after the other, CLK_GAP apart, so that letting go of the map is not a stop either. */
+const CLK_Q=new Map(),CLK_GAP=60;let CLK_T=0;
+function setInterval(f,ms,...a){return window.setInterval(typeof f==='function'&&ms>=5000?()=>clkStill(f,a):f,ms,...a);}
+function clkStill(f,a){
+  const w=document.hidden?0:mapMoveIn();if(!(w>0)&&!CLK_Q.size){f(...a);return;}
+  if(!CLK_Q.has(f))CLK_Q.set(f,[performance.now(),a]);if(!CLK_T)CLK_T=setTimeout(clkRun,Math.max(w,CLK_GAP));
+}
+function clkRun(){
+  CLK_T=0;const q=CLK_Q.entries().next().value;if(!q)return;const [f,[from,a]]=q,w=document.hidden?0:mapMoveIn();
+  if(w>0&&performance.now()-from<MSV_TICK){CLK_T=setTimeout(clkRun,w);return;}
+  CLK_Q.delete(f);if(CLK_Q.size)CLK_T=setTimeout(clkRun,CLK_GAP);f(...a);
+}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.msv={SPNW,spnSeen,spnDue,spnDrawn,MSV,MSV_RUN,MAP_K1,clkStill,CLK_Q,mapSaves,mapNews,msvSeen,mapStillIn};}catch(e){}

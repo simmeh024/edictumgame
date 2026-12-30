@@ -383,9 +383,15 @@ function dspEdition(no,now){
   now=now||Date.now();no=Math.min(no,dspNoOf(now));
   const k=dspKey(no,now),m=dspMemo.get(no);if(m&&m.k===k)return m.v;
   const t0=performance.now(),v=dspBuild(no,now);v.key=k;v.ms=performance.now()-t0;dspLast={ms:v.ms,no,at:now};
-  dspMemo.delete(no);dspMemo.set(no,{k,v});while(dspMemo.size>DSP_BACK+4)dspMemo.delete(dspMemo.keys().next().value);
+  dspMemo.delete(no);dspMemo.set(no,{k,v,at:now,l:dspLateKey()});while(dspMemo.size>DSP_BACK+4)dspMemo.delete(dspMemo.keys().next().value);
   return v;
 }
+/* The edition for what stands beside the paper, the bell's line and the map's news pins: a minute old at most, and never
+   from before the player's own last change. Every save of any nation had it made again for them, 0.02 to 0.06 s on a
+   laptop, some thirty times a minute on a busy evening (30 December 2026); whoever reads the paper gets it as it is now */
+const DSP_LATE=60e3;
+function dspLateKey(){return REG.id+'#'+dspXRev+'#'+(S.nation?S.nation.updatedAt||0:'');}
+function dspLate(no,now){const m=dspMemo.get(no);return m&&m.l===dspLateKey()&&Math.abs(now-m.at)<DSP_LATE?m.v:dspEdition(no,now);}
 /* the press office (the page's dspPoAct): a player's n.dsp.p entry for this edition, [edition, 'u' push | 'b' bury,
    story key, time], about a story that names them. A burial works or fails by the edition's seed, the same for
    every reader; one that fails makes the front page */

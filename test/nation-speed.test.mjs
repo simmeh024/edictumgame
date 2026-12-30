@@ -214,7 +214,7 @@ test('the tab bar: six tabs, War only once there has been a war, a dot on Overvi
 
 test('a drawing that comes out the same again keeps last time’s markup, so the page’s patch keeps it', () => {
   const SD = cut(html, 'const SAME_DRAW=new Map(),SAME_RE=', '\n  return h;\n}');
-  const PS = cut(html, 'const PASS={d:0,m:null,n:null,w:null,h:null};', 'function passForget(){if(PASS.m)PASS.m.clear();}');
+  const PS = cut(html, 'const PASS={d:0,m:null,n:null,w:null,h:null};', 'const terrCache=new Map();');
   const ctx = { S: { nation: {}, world: {} }, HIDN: { w: {} }, Map, Set, String };
   vm.createContext(ctx); vm.runInContext((PS + '\n' + SD).replace(/^const /gm, 'var '), ctx);
   let seq = 0; const seal = (k = 'A') => `<svg><defs><linearGradient id="ids${++seq}"/></defs><path fill="url(#ids${seq})" d="${k}"/></svg>`;

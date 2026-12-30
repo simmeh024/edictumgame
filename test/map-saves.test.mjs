@@ -135,3 +135,35 @@ test('zooming: the plate is stretched further, and drawn for a wider view on the
   const f=cut('function mapMotionFrame(cv){','\n}\n');assert.match(f,/out=s<mm\.s\*0\.999;mm\.s=s;/);assert.ok(f.includes('mapAsDrawn(cv,()=>mapPlate(cv,out));'),'of the region as it was last drawn');
   assert.match(cut('function mapMoveStart(cv){','\nfunction mapMoveEnd('),/mm\.on=true;mm\.s=0;/,'each gesture starts afresh');
 });
+
+test('the slower clocks wait while a map moves, each once, five seconds at most; the quick ones do not',()=>{
+  const P=page(),{c}=P,set=[];c.window={setInterval:(f,ms,...a)=>{set.push({f,ms});return set.length;}};let n=0;const beat=()=>{n++;};
+  assert.equal(c.setInterval(beat,1000),1);assert.equal(set[0].f,beat,'a clock that counts seconds is left alone');
+  assert.equal(c.setInterval(beat,10000),2);assert.equal(set[1].ms,10000);set[1].f();assert.equal(n,1,'the map is still: at once');
+  P.drag(true);set[1].f();P.pass(400);set[1].f();assert.equal(n,1,'under a finger it waits');P.drag(false);P.pass(1000);assert.equal(n,2,'and runs once, however often it came');assert.equal(P.timers.size,0);
+  P.drag(true);set[1].f();P.pass(5600);assert.equal(n,3,'a map that never rests holds it for five seconds');P.drag(false);P.pass(2000);assert.equal(n,3);
+  let m=0;c.setInterval(()=>{m++;},5000);P.drag(true);set[1].f();set[2].f();P.drag(false);P.pass(420);assert.deepEqual([n,m],[4,0],'two that waited do not run in one go');P.pass(100);assert.deepEqual([n,m],[4,1]);
+  c.document.hidden=true;P.drag(true);set[1].f();assert.equal(n,5,'nobody is looking');
+});
+
+/* the Space page: what it was last drawn with, and the records now */
+function space(){
+  const col=(more={})=>({c:9,p:40,pa:1,h:[9,10],b:[{k:'hab',d:1}],e:3,...more}),P=page(),{c}=P;let now=1e12;
+  c.S.worldAll={me:nat({sp:{moon:col()}}),x:nat({reg:'far',sp:{moon:col()}}),y:nat({reg:'far'})};c.spnDrawn();
+  return {P,c,col,save(id,more){c.S.worldAll={...c.S.worldAll,[id]:{...c.S.worldAll[id],...more}};},due:(ms=0)=>c.spnDue(now+=ms)};
+}
+test('the Space page is not drawn again for what the Moon does not show',()=>{
+  const T=space();assert.equal(T.due(),false);T.save('y',{claims:[{c:7,t:2}],stock:{food:9}});assert.equal(T.due(),false,'a nation without a colony');
+  T.save('x',{claims:[{c:7,t:2}],updatedAt:5});assert.equal(T.due(1000),false,'land on Earth');T.save('me',{sp:{moon:T.col({h:[9,10,11]})}});assert.equal(T.due(1000),false,'the player’s own record is drawn as they act');
+  assert.equal(T.due(70000),true,'and it catches up within about a minute');T.c.spnDrawn();assert.equal(T.due(70000),false,'once');
+  T.save('x',{sp:{moon:T.col({p:55,pa:9,e:6})}});assert.equal(T.due(1000),false,'people and points follow from the clock');
+});
+test('a colony that lands, grows, builds or is renamed is on the Moon at the next beat, and one given up is off it',()=>{
+  for(const [w,more] of Object.entries({land:T=>({sp:{moon:T.col({h:[9,10,11]})}}),building:T=>({sp:{moon:T.col({b:[{k:'hab',d:1},{k:'mine',d:2}]})}}),mars:T=>({sp:{moon:T.col(),mars:T.col()}}),name:()=>({name:'Thistle'}),flag:()=>({fl:['#000']}),belt:()=>({bt:{a:1}}),given:()=>({sp:null})})){
+    const T=space();T.save('x',more(T));assert.equal(T.due(),true,w);T.c.spnDrawn();assert.equal(T.due(1000),false,w);}
+  const T=space();T.save('y',{sp:{moon:T.col()}});assert.equal(T.due(),true,'a first colony');
+});
+test('nor is it drawn under a moving map or a name being typed',()=>{
+  const T=space();T.save('x',{name:'Thistle'});T.P.drag(true);assert.equal(T.due(),false);T.P.drag(false);T.P.cv._mm=null;
+  T.c.document.activeElement={closest:q=>q.includes('#sp-ren-in')};assert.equal(T.due(),false,'the words would be lost');T.c.document.activeElement=null;assert.equal(T.due(),true,'nothing is lost by waiting');
+});

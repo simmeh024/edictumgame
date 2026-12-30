@@ -53,7 +53,7 @@ function nwsPins(now){
   const add=p=>{if(!(p.c>=0&&p.c<MAP.N))return;p.who=(p.who||[]).filter(Boolean);p.mine=p.who.includes(me);if(p.a==null)p.a=1;pins.push(p);};
   /* the Dispatch: today's edition and what is left of yesterday's */
   const st=[],stMap=new Map(),today=dspNoOf(now);
-  for(const no of [today,today-1]){let E=null;try{E=dspEdition(no,now);}catch(e){}if(!E)continue;
+  for(const no of [today,today-1]){let E=null;try{E=dspLate(no,now);}catch(e){}if(!E)continue;
     for(const s of E.all){if(!s||stMap.has(s.k)||s.fill||!inW(s.t))continue;stMap.set(s.k,s);st.push(s);}}
   /* exposed covert operations */
   const skip=new Set();

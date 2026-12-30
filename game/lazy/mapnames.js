@@ -74,13 +74,18 @@
     }
     return tape = { T: q.T, kind: q.kind, s: q.s, ox: q.ox, oy: q.oy, w: q.w, h: q.h, dpr: q.dpr, ck: Object.values(q.col).join(), at: Date.now(), boxes, paints, dc, lines, pen: now };
   }
+  /* how much of the view on q (q.view: its corner and size) lies in a part of it, 0 to 1; above and below the region there is
+     nothing to hold */
+  function held(q, x0, y0, W, H) {
+    const [x, y, w, h] = q.view, a = Math.max(y, q.oy - 40), b = Math.min(y + h, q.oy + MAP.H * q.s + 40), on = (a, b, c, d) => (b > a ? Math.max(0, Math.min(b, d) - Math.max(a, c)) / (b - a) : 1); return on(x, x + w, x0, x0 + W) * on(a, b, y0, y0 + H);
+  }
   /* how far the tape t is moved for the picture q, or null when it does not hold it: the turn of the globe nearest its
      middle; above and below the region there is nothing to hold. Whole pixels of the screen, so its pictures stay sharp.
      part: it is enough when it holds that much of the view on q (q.view: its corner and size), 0 to 1 */
   function shift(t, q, part) {
     if (!t || t.T !== q.T || t.kind !== q.kind || Math.abs(t.s - q.s) > 1e-9 || t.dpr !== q.dpr || t.ck !== Object.values(q.col).join() || Date.now() - t.at > OLD) return null;
     const P = MAP_PW * t.s, mid = (q.w - t.w) / 2; let dx = q.ox - t.ox; dx += Math.round((mid - dx) / P) * P; const dy = q.oy - t.oy, e = 0.5, top = q.oy - 40, end = q.oy + MAP.H * q.s + 40;
-    if (part) { const [x, y, w, h] = q.view, y0 = Math.max(y, top), y1 = Math.min(y + h, end), on = (a, b, c, d) => (b > a ? Math.max(0, Math.min(b, d) - Math.max(a, c)) / (b - a) : 1); if (on(x, x + w, dx, dx + t.w) * on(y0, y1, dy, dy + t.h) < part) return null; }
+    if (part) { if (held(q, dx, dy, t.w, t.h) < part) return null; }
     else if (dx > e || dx + t.w < q.w - e || Math.max(0, top) < dy - e || Math.min(q.h, end) > dy + t.h + e) return null;
     return [Math.round(dx * q.dpr) / q.dpr, Math.round(dy * q.dpr) / q.dpr];
   }
@@ -96,6 +101,14 @@
       dc: { s: q.s, items: t.dc.items, lit: t.dc.lit.map(o => ({ ...o, x: o.x + dx, y: o.y + dy })).filter(o => near(o.x - 60, o.y - 60, 120, 120)), launch: t.dc.launch.map(o => ({ ...o, x: o.x + dx, y: o.y + dy })).filter(o => near(o.x - 300, o.y, 600, 900)),
         smoke: t.dc.smoke.map(o => [o[0] + dx, o[1] + dy, ...o.slice(2)]).filter(o => near(o[0], o[1], 0, 0)), glow: t.dc.glow.map(o => [o[0] + dx, o[1] + dy, ...o.slice(2)]).filter(o => near(o[0] - o[2], o[1] - o[2], 2 * o[2], 2 * o[2])) },
       lines: t.lines.map(l => ({ ...l, x: l.x + dx, y: l.y + dy })) };
+  }
+  /* the plate q of a movement at another scale, for which there is no tape yet: the names that are being moved stay for a
+     frame or two more (move puts them in place at any scale), and the room they take there will do for the marks. Null when
+     none are up. The plate's own names follow, a step a frame: late(q), and then load */
+  function room(q) {
+    const t = set; if (!t || t.T !== q.T || t.kind !== q.kind || t.dpr !== q.dpr) return null;
+    const k = q.s / t.s, f = Math.min(k, 1), P = MAP_PW * q.s, dy = q.oy - t.oy * k; let dx = q.ox - t.ox * k; dx += Math.round((q.view[0] + q.view[2] / 2 - dx - t.w * k / 2) / P) * P;
+    stat.room++; return { boxes: t.boxes.map(b => ({ x: (b.x + b.w / 2) * k + dx - b.w * f / 2, y: (b.y + b.h / 2) * k + dy - b.h * f / 2, w: b.w * f, h: b.h * f })), play() {}, after: g => { for (const n of NAMES) if (g[n] !== t.pen[n]) g[n] = t.pen[n]; } };
   }
   /* the paints of a tape in a part of it; each has its box worked out the first time */
   function seen(t, x0, y0, x1, y1) { groups(t); return t.paints.filter(p => { const b = p.b; return b[2] >= x0 && b[0] <= x1 && b[3] >= y0 && b[1] <= y1; }); }
@@ -143,7 +156,7 @@
   const rel = (k, i) => (/^(arc|ellipse|rect|roundRect)$/.test(k) ? i < 2 : k === 'arcTo' ? i < 4 : true);
 
   /* ── the sheet ── */
-  const AW = 2048, PAD = 1, TOP = 4096; let at = null, set = null; const stat = { made: 0, kept: 0, ahead: 0, loads: 0, drawn: 0, frames: 0, short: 0 };
+  const AW = 2048, PAD = 1, TOP = 4096; let at = null, set = null; const stat = { made: 0, kept: 0, room: 0, ahead: 0, loads: 0, drawn: 0, frames: 0, short: 0 };
   function sheet(h, d) { const c = document.createElement('canvas'); c.width = AW; c.height = h; at = { c, g: c.getContext('2d'), h, d, y: 0, m: new Map() }; }
   /* the size of a group's picture: from its point to its corner (l, t) and across (w, h), in whole pixels of the screen */
   function size(q, d) {
@@ -179,5 +192,5 @@
   }
   /* the map is off the page: the sheet and what is kept are let go */
   function hide() { if (at) at.c.width = at.c.height = 1; tape = at = set = null; }
-  return { layout, ahead, pen, drop, load: t => { if (set !== t) load(t); }, move, hide, info: () => ({ stat, tape, set, sheet: at }), Rec, play, groups, keyOf, shift };
+  return { layout, room, late: q => { if (!pen0) return null; stat.made++; return record(q); }, ahead, pen, drop, load: t => { if (set !== t) load(t); }, move, hide, info: () => ({ stat, tape, set, sheet: at }), Rec, play, groups, keyOf, shift };
 };

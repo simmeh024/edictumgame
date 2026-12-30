@@ -422,7 +422,7 @@ NATION_SECTIONS.push(nvTag('overview',(x,now)=>almComing(now||Date.now()),'comin
 NTF_GROUPS.push(['alm','Almanac reminders',['alm']]);BELL_ACT.add('alm');
 try{const d=JSON.parse(localStorage.getItem(NTF_KEY)||'{}');if(d&&Array.isArray(d.mute)&&d.mute.includes('alm')&&!NTF.mute.includes('alm'))NTF.mute.push('alm');}catch(e){}
 /* the clock: reminders due while the game is open, and the server's copy kept fresh */
-setInterval(()=>{try{almCheck();}catch(e){}},30000);
+setInterval(()=>{try{passRun(almCheck,null,[]);}catch(e){}},30000);
 connect=(f=>async function(){const r=await f.apply(this,arguments);setTimeout(()=>{try{almLoad();almHello();almCheck();}catch(e){}},2500);return r;})(connect);
 for(const [k,v] of Object.entries({'Almanac':'Almanach','The Almanac':'L’Almanach','Agenda':'Agenda','Month':'Mois','Under way':'En cours','Reminders':'Rappels','Every day':'Chaque jour','How early':'Combien de temps avant',
   'Always remind me of':'Me rappeler toujours','Outside the game':'Hors du jeu','Elsewhere in the game':'Ailleurs dans le jeu','Coming up':'À venir','The whole Almanac ›':'Tout l’Almanach ›','Today':'Aujourd’hui','Tomorrow':'Demain','Later':'Plus tard',

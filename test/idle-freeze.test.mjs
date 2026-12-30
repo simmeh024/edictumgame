@@ -17,7 +17,7 @@ const cut = (src, from, to) => { const a = src.indexOf(from), b = src.indexOf(to
 const MOOD = cut(html, 'let asmMoodMemo={c:null,n:null,w:null,m:-1,st:null,mem:new Map()};', 'function asmBoonMood(id,now){const b=asmBoons(id,now);return b?b.m:0;}');
 const DAY = (html.match(/\nfunction asmDayMood\(id,now\)\{[^\n]*/) || [''])[0];
 const CP = cut(html, 'let cpM={T:null,v:null,b:-1,t:-1e9,docs:[],by:new Map(),nat:new Map()};', 'cpM={T,v:CS,b,t:performance.now(),docs,by,nat};return cpM;\n}');
-const PASS = cut(html, 'const PASS={d:0,m:null,n:null,w:null,h:null};', 'function passForget(){if(PASS.m)PASS.m.clear();}');
+const PASS = cut(html, 'const PASS={d:0,m:null,n:null,w:null,h:null};', 'const terrCache=new Map();');
 const IDLE = (html.match(/\nfunction fkIdle\(f\)\{[^\n]*/) || [''])[0];
 
 function assembly() {

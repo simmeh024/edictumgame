@@ -1,0 +1,87 @@
+// What keeps the maps smooth (30 December 2026; docs/map-webgl.md, Kept smooth): answers kept from one move of the mouse to
+// the next, a tooltip that is laid out only when it says something else, the Moon's ground worked out in small portions, and
+// names that are ready pictures while the map moves. The real code runs here; test/map-saves.test.mjs has the clocks.
+// Run with: node --test test/map-smooth.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { gameSource } from '../game/source.mjs';
+
+const game = gameSource(), lazy = readFileSync(new URL('../game/lazy/moongl.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+const cut = (a, b) => { const i = game.indexOf(a); assert.ok(i >= 0, a); const j = game.indexOf(b, i); assert.ok(j > i, b); return game.slice(i, j); };
+
+test('the answers of one tooltip serve the next, until a record changes or a second has gone by', () => {
+  const c = vm.createContext({ S: { nation: {}, world: {} }, HIDN: { w: {} }, now: 1000, performance: { now: () => c.now } }); vm.runInContext(cut('const PASS={d:0,', 'const terrCache=new Map();') + '\nthis.K={passRun,passGet,passForget,passKept,PASS_KEEP};', c);
+  let n = 0; const { passGet, passKept, passRun, passForget, PASS_KEEP } = c.K, ask = () => passGet('q', 'land', () => ++n), move = () => passKept(ask, null, []);
+  assert.equal(move(), 1); assert.equal(move(), 1, 'kept'); assert.equal(ask(), 2, 'outside a pass nothing is'); assert.equal(move(), 1);
+  c.S.world = {}; assert.equal(move(), 3, 'another record of the region'); c.S.nation = {}; assert.equal(move(), 4, 'the player’s own'); c.HIDN.w = {}; assert.equal(move(), 5, 'the hidden nations'); passForget(); assert.equal(move(), 6, 'told to forget');
+  c.now += PASS_KEEP + 1; assert.equal(move(), 7, 'what follows from the clock is a second old at most'); assert.equal(passRun(() => { const a = ask(); passKept(ask, null, []); return a + ask(); }, null, []), 16, 'inside a pass it is part of that pass'); assert.equal(move(), 7);
+  assert.throws(() => passKept(() => { throw new Error('x'); }, null, [])); assert.equal(ask(), 9, 'an error ends the pass');
+});
+
+test('the tooltip is written and measured when it says something else, and only moved otherwise', () => {
+  const el = t => ({ t, kids: [], get firstChild() { return this.kids[0] || null; }, appendChild(k) { this.kids.push(k); }, set textContent(v) { this.kids = v === '' ? [] : [v]; } }); let made = 0, laid = 0;
+  const c = vm.createContext({ document: { createElement: t => { made++; return el(t); }, createTextNode: t => t }, mapRect: () => ({ left: 100, top: 50, width: 400, height: 300 }) }); vm.runInContext(cut('function mapShowTip(', '\n}\n') + '\n}\nthis.f=mapShowTip;', c);
+  const tip = Object.assign(el('div'), { hidden: true, style: {} }); Object.defineProperties(tip, { offsetWidth: { get: () => { laid++; return 120; } }, offsetHeight: { get: () => 40 } }); const at = (x, y, h = 'Bramble', s = 'Forest') => { c.f({}, { clientX: x, clientY: y }, tip, h, s); return tip.style.transform; };
+  assert.equal(at(150, 100), 'translate(64px,64px)'); assert.equal(tip.hidden, false); assert.equal(at(152, 101), 'translate(66px,65px)'); assert.deepEqual([made, laid], [2, 1]);
+  assert.equal(at(480, 340), 'translate(248px,238px)', 'on the other side of the mouse at the edges'); assert.equal(at(90, 40), 'translate(4px,4px)', 'and never outside');
+  at(150, 100, 'Bramble', 'Hills'); assert.equal(laid, 2); tip.hidden = true; at(150, 100, 'Bramble', 'Hills'); assert.equal(tip.hidden, false, 'shown again without being written'); assert.equal(laid, 2);
+});
+
+test('the ground of the Moon: the middle of the view first, a few milliseconds a frame, less while the map moves', () => {
+  const run = moving => {
+    const O = { done: new Uint8Array(16), n: 0 }, B = { CX: 4, CY: 4 }, order = [], frames = [], drew = [], cv = { isConnected: true, dataset: { body: 'moon' }, clientWidth: 640, clientHeight: 480, _mvg: moving };
+    const c = vm.createContext({ now: 0, performance: { now: () => c.now }, document: { hidden: false }, SPB: { moon: B }, HEX_W: 10, SP_CH: 32, spOv: () => O, spPal: () => ({}), spViewOf: () => ({ cx: 2.5 * 320, cy: 1.5 * 480 }), spScale: () => 1, spChunk: (b, i, j) => [i, j], spOvPaint: (b, o, [i, j]) => { c.now += 2; o.done[j * 4 + i] = 1; o.n++; order.push(i + ',' + j); }, spSched: () => drew.push(O.n), requestAnimationFrame: f => frames.push(f), setTimeout() {} });
+    vm.runInContext(cut('const SP_IDLE={', '/* the ownership bitmap') + '\nthis.kick=spIdleKick;', c); c.kick(cv); c.kick(cv); assert.equal(frames.length, 1, 'one worker'); const per = []; while (frames.length) { const n = O.n; frames.shift()(); per.push(O.n - n); c.now += 16; } return { order, per, drew, all: O.n };
+  };
+  const still = run(0), moves = run(1); assert.equal(still.order[0], '2,1'); assert.equal(still.all, 16); assert.ok(Math.max(...still.per) <= 4, String(still.per)); assert.ok(Math.max(...moves.per) <= 2, String(moves.per)); assert.equal(moves.all, 16);
+  assert.equal(still.drew.at(-1), 16, 'drawn once more when all of it is in'); assert.ok(still.drew.length <= 3, 'and not for every piece: ' + still.drew); assert.equal(new Set(still.order).size, 16, 'nothing twice');
+});
+
+test('no stars are worked out where the body covers the view, nor drawn over it', () => {
+  const c = vm.createContext({ spH: (i, k) => (k === 1 ? i / 70 : k === 2 ? 0.5 : 0.1) }); vm.runInContext(cut('function spStars(', '\n') + '\nthis.f=spStars;', c); let r = []; const g = { fillRect: (...a) => r.push(a) };
+  c.f(g, 700, 400, {}, [0, 0, 700, 400]); assert.equal(r.length, 0); c.f(g, 700, 400, {}, [200, 100, 500, 300]); assert.ok(r.length > 30 && r.every(([x, , w]) => x + w <= 200 || x >= 500), 'beside it'); r = []; c.f(g, 700, 400, {}); assert.equal(r.length, 70, 'all of them behind the canvas’s own ground');
+});
+
+test('names are ready pictures while the map moves: laid on their sheet in an idle moment, painted as ever until then and at rest', () => {
+  const idle = [], fonts = [], sheets = [], window = { requestIdleCallback: f => idle.push(f) }, ctx = () => ({ save() {}, restore() {}, setTransform() {} });
+  vm.runInNewContext(lazy, { window, document: { fonts: { addEventListener: (t, f) => fonts.push(f) }, createElement: () => { const c = { width: 0, height: 0, getContext: () => ctx() }; sheets.push(c); return c; } }, setTimeout() {}, clearTimeout() {}, performance: { now: () => 0 } });
+  const m = window.EdictumLazy.moongl({ HEX_W: 17, HEX_R: 10, SP_CH: 32 }), put = [], g = { drawImage: (...a) => put.push(a) }; let painted = 0; const name = (k, moving, d = 1.25) => m.put(g, k, 100.3, 50, -30, -10, 60, 20, d, moving, () => { painted++; });
+  assert.equal(name('a', true), false, 'the first time it is painted'); assert.equal(name('b', true), false); assert.equal(idle.length, 1, 'one errand for all'); idle.shift()(); assert.equal(painted, 2);
+  assert.equal(name('a', true), true); assert.equal(put.length, 1); const [, , , w, h, x, y, W, H] = put[0]; assert.deepEqual([w, h, W, H], [75, 25, 60, 20], 'one dot of the sheet to one of the screen'); assert.ok(Math.abs(x * 1.25 - Math.round(x * 1.25)) < 1e-9 && Math.abs(y * 1.25 - Math.round(y * 1.25)) < 1e-9, 'on whole dots');
+  assert.equal(name('a', false), false, 'at rest it is real text'); assert.equal(painted, 2); assert.equal(name('a', true, 2), false, 'another screen'); idle.shift()(); assert.equal(name('a', true, 2), true);
+  fonts[0](); assert.equal(name('a', true, 2), false, 'a typeface came in'); m.hide(); assert.ok(sheets.every(s => s.width === 1), 'the sheets are given back');
+});
+
+test('a hover outlines a tile without drawing the Moon again, and the maps wait for no one', () => {
+  const bind = cut('function spBind(cv){', '\nfunction spTip('), tip = cut('function spTip(', '\n}\n'); assert.match(bind, /cv\.dataset\.hover=String\(c\);spHover\(cv\);/); assert.ok(!/hovGo=\(\)=>\{[^\n]*spSched/.test(bind)); assert.ok(!tip.includes('spSched'));
+  assert.ok(bind.includes('hovQ=requestAnimationFrame(hovGo)'), 'once a frame'); assert.match(cut('function mapBusy(', '\n}'), /canvas\.sp-cv/); assert.ok(!game.includes('gl.readPixels(0, 0, 1, 1') && !readFileSync(new URL('../game/lazy/mapgl.js', import.meta.url), 'utf8').includes('readPixels') && !lazy.includes('readPixels'), 'the chip is timed without waiting for it');
+});
+
+test('the bell and the news pins do not have the paper made again for every save, whoever reads it does', () => {
+  const c = vm.createContext({ S: { nation: { updatedAt: 1 } }, REG: { id: 'r' }, sig: 1, dspXRev: 0, performance: { now: () => 0 }, Math }); let made = 0; c.build = () => ({ n: ++made });
+  vm.runInContext('const dspMemo=new Map(),DSP_BACK=3;let dspLast;const dspNoOf=()=>9,dspKey=(no,now)=>no+"#"+sig+"#"+Math.floor(now/6e4),dspBuild=()=>build();' + cut('function dspEdition(no,now){', '/* the press office (the page') + '\nthis.K={dspEdition,dspLate};', c); const { dspEdition, dspLate } = c.K, at = 6e7;
+  assert.equal(dspLate(9, at).n, 1); c.sig = 2; assert.equal(dspLate(9, at + 5e3).n, 1, 'another nation saved'); assert.equal(dspEdition(9, at + 5e3).n, 2, 'a reader has the paper as it is now'); assert.equal(dspLate(9, at + 6e3).n, 2, 'and the bell that one');
+  c.S.nation = { updatedAt: 2 }; c.sig = 3; assert.equal(dspLate(9, at + 8e3).n, 3, 'the player’s own change is in at once'); c.sig = 4; assert.equal(dspLate(9, at + 7e4).n, 4, 'a minute at most'); c.sig = 5; c.REG = { id: 'q' }; assert.equal(dspLate(9, at + 7e4).n, 5, 'another region');
+});
+
+test('the outline of the tile under the mouse: painted once for a scale, moved from tile to tile, stretched during a zoom', () => {
+  let made = 0, painted = 0; const el = () => ({ width: 0, height: 0, style: {}, hidden: false, setAttribute() {}, remove() {}, getContext: () => new Proxy({}, { get: (o, k) => (k === 'stroke' ? () => { painted++; } : () => {}), set: () => true }) });
+  const c = vm.createContext({ SPB: { moon: { id: 'moon' } }, S: { spSel: null }, mcChartCv: () => false, spPal: () => ({ ink: '#111' }), HEX_R: 10, HEX_W: 17, HCX: [0, 1, 1, 0, -1, -1], HCY: [-1, -0.5, 0.5, 1, 0.5, -0.5], spX: (b, i) => i * 17, spY: () => 0, window: { devicePixelRatio: 1 }, document: { createElement: () => { made++; return el(); } } });
+  vm.runInContext(cut('function spHover(cv){', '\n}\n') + '\n}\nthis.f=spHover;', c); const cv = { dataset: { hover: '3', body: 'moon' }, _sp: { s: 2, ox: 0, oy: 50 }, after: q => { q.previousElementSibling = cv; } }, at = () => { c.f(cv); return cv._hv; };
+  const q = at(); assert.equal(q.hidden, false); assert.deepEqual([q.width, q.height, painted], [40, 46, 1]); assert.equal(q.style.transform, 'translate(82px,27px)'); cv.dataset.hover = '4'; at(); assert.equal(q.style.transform, 'translate(116px,27px)'); assert.deepEqual([made, painted], [1, 1]);
+  cv._mvg = 1; cv._sp = { s: 3, ox: 0, oy: 50 }; at(); assert.equal(painted, 1); assert.match(q.style.transform, /scale\(1\.5\)$/); assert.equal(q.width, 40); cv._mvg = 0; at(); assert.deepEqual([painted, q.width], [2, 57]); assert.ok(!q.style.transform.includes('scale'), 'as sharp as ever at rest');
+  c.S.spSel = { b: 'moon', c: 4 }; at(); assert.equal(q.hidden, true, 'the selected tile has its own'); cv.dataset.hover = '-1'; c.S.spSel = null; at(); assert.equal(q.hidden, true);
+});
+
+test('going to a tile draws the map, also where the page has nothing new to show', () => {
+  let n = 0; const c = vm.createContext({ S: {}, spX: (b, c) => c, spY: () => 7, spRedraw: () => { n++; } }); vm.runInContext(cut('function spGoto(', '\n') + '\nthis.f=spGoto;', c);
+  c.f({ id: 'moon' }, 5, 10); assert.deepEqual([c.S.spV.moon.z, c.S.spV.moon.cx, c.S.spV.moon.cy, n], [10, 5, 7, 1]);
+});
+
+test('a page put back at its place in a late frame leaves an open guide where it scrolled to', () => {
+  const run = g => { const calls = [], c = vm.createContext({ S: { nation: {} }, UXP: { generation: 0 }, TUT: { g }, uxInit() {}, uxSections() {}, uxDetails() {}, uxAddUnlocks() {}, uxResourceNotice() {}, uxKey: () => 'space', uxEntry: () => 1, uxSnapshot: () => ({}), rewardRoute: () => null, location: { hash: '' }, setTimeout() {}, requestAnimationFrame: f => f(), cvFull() {}, cvStill() {}, cvHold() {}, uxCapture: () => calls.push('capture'), tutPlace: k => calls.push('guide ' + k), window: { scrollTo: o => calls.push('to ' + o.top) }, document: {} });
+    vm.runInContext(cut('function uxAfter(plan,rewardJump,focus){', '\n}\n') + '\n}\nthis.f=uxAfter;', c); c.f({ y: 0 }); return calls; };
+  assert.deepEqual(run(null), ['to 0', 'capture']); assert.deepEqual(run({ el: { isConnected: true } }), ['guide true', 'capture']); assert.deepEqual(run({ el: { isConnected: false } }), ['to 0', 'capture']);
+});

@@ -446,14 +446,10 @@ function drawMigration(g,T,scr,col,s){
 function segDist(x,y,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy,u=L?clamp(((x-a[0])*dx+(y-a[1])*dy)/L,0,1):0;return Math.hypot(x-a[0]-u*dx,y-a[1]-u*dy);}
 function migTip(cv,e,tip){
   if(!migHits.length)return false;
-  const r=mapRect(cv),[x,y]=mapPos(cv,e),qx=e.clientX-r.left,qy=e.clientY-r.top;let best=null,bd=1e9;
+  const [x,y]=mapPos(cv,e);let best=null,bd=1e9;
   for(const h of migHits){const lim=h.w/2+5;for(let j=1;j<h.pts.length;j++){const d=segDist(x,y,h.pts[j-1],h.pts[j]);if(d<lim&&d<bd){bd=d;best=h;}}}
   if(!best)return false;
-  tip.textContent='';const b=document.createElement('b');b.textContent=`${best.k<=MIG_NUM?best.k+'. ':''}${best.a} → ${best.b}`;tip.appendChild(b);
-  tip.appendChild(document.createElement('br'));tip.appendChild(document.createTextNode(`${fmtPeople(best.f)} ${best.ref?'refugees':'people'} a day`));
-  tip.hidden=false;let tx=qx+14,ty=qy+14;
-  if(tx+tip.offsetWidth>r.width-6)tx=qx-tip.offsetWidth-12;if(ty+tip.offsetHeight>r.height-6)ty=qy-tip.offsetHeight-12;
-  tip.style.left=Math.max(4,tx)+'px';tip.style.top=Math.max(4,ty)+'px';return true;
+  mapShowTip(cv,e,tip,`${best.k<=MIG_NUM?best.k+'. ':''}${best.a} → ${best.b}`,`${fmtPeople(best.f)} ${best.ref?'refugees':'people'} a day`);return true;
 }
 
 /* ───────── the atlas steps from one event in the chronicle to the next ───────── */
@@ -709,10 +705,10 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='c3-ren'){S.c3RenVal=e.target.value;S.c3RenErr='';}});
 document.addEventListener('submit',e=>{if(e.target.id==='c3-ren-form'){e.preventDefault();const i=document.getElementById('c3-ren');c3Rename(e.target.dataset.id,i?i.value:S.c3RenVal);}});
-/* keep the strip current, and redraw Cities when a queued building starts */
-setInterval(()=>{
+/* keep the strip current, and redraw Cities when a queued building starts; in one pass, as the stores ask for the land and the wars several times over */
+setInterval(()=>passRun(()=>{
   if(!S.nation||document.hidden)return;const now=Date.now(),els=document.querySelectorAll('[data-live="stk3"]');
   if(els.length){const st=stockNow(S.nation,now),cap=stockCap(S.nation);els.forEach(el=>{el.textContent=fmtStock(st[el.dataset.r]);});document.querySelectorAll('[data-live="stk3f"]').forEach(el=>{el.style.width=(cap>0?Math.min(100,st[el.dataset.r]/cap*100):0).toFixed(1)+'%';});}
   if(S.view==='cities'&&[...document.querySelectorAll('[data-c3q]')].some(el=>+el.dataset.c3q<=now))render();
-},10000);
+},null,[]),10000);
 
