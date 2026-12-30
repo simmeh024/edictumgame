@@ -31,6 +31,7 @@ const COMMON = `
   ${line('const GAMES_V2=')}
   ${line('const TRAIN_COST=')}
   ${line('const GTAC=')}
+  ${line('const GM_BID_V=')}
   ${line('const gmTrPts=')}
   ${line('const gmTrUsed=')}
   ${fn('gmTrCost')}

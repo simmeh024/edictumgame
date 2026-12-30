@@ -129,6 +129,24 @@ const toWeek = async (page, e) => {
     wide: [...document.querySelectorAll('#main .gev, #main .gev-x')].filter(el => el.getBoundingClientRect().right > window.innerWidth + 1).length }));
   ok(fit.tools === 6 && fit.w <= fit.v && !fit.wide, `on a phone the six events' tools fit (${fit.w}px of ${fit.v})`);
 }
+/* ── a bid above 600 (VIT-NUYVO): it stays what it is when the game is opened again, and a raise adds to it ── */
+{
+  const BV = +html.match(/const GM_BID_V=(\d+)/)[1], page = await setup('bid', { viewport: { width: 1280, height: 900 } }, at(BV - 1));
+  const pill = () => game(page, () => ([...document.querySelectorAll('#main .pill')].map(p => p.textContent).find(t => /You bid with strength/.test(t)) || ''));
+  await page.click('#main [data-act="g-bid"]');
+  const first = await pill();
+  ok(/strength \d+$/.test(first), `a bid is placed (${first})`);
+  await game(page, () => { const G = window.__game, M = G.GM2(), n = M.clone(G.S.nation); M.c3MyBid(n, M.edOf(Date.now()) + 1).s = 850; M.commit(n); });
+  await page.reload();
+  await page.waitForFunction(() => window.__game && window.__game.S.nation);
+  await game(page, () => { const G = window.__game; G.S.view = 'games'; G.render(); });
+  const kept = await pill(), row = await game(page, () => document.querySelector('#main .bids li').textContent.replace(/\s+/g, ' '));
+  ok(/ 850$/.test(kept) && /850/.test(row), `opened again, the bid is still 850 (${kept}; ${row.trim()})`);
+  const btn = await game(page, () => document.querySelector('#main [data-act="c3-raise"]').textContent);
+  await page.click('#main [data-act="c3-raise"]');
+  const up = await pill();
+  ok(/ 862$/.test(btn) && / 862$/.test(up), `"${btn}" does what it says (${up})`);
+}
 ok(!errs.length, 'no errors in the page' + (errs.length ? ': ' + errs.join(' | ') : ''));
 await browser.close(); server.close();
 console.log(failed ? `${failed} failed` : 'all passed');
