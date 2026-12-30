@@ -90,6 +90,7 @@ pages, 19 December, about 8.4 KB brotli out of game.js together after the staff 
 keeps the Diplomatic relations state and menu count, and the Doing column's report every player's tab sends).
 `game/lazy/mountain.js` (2 January 2027, docs/mountain-of-faces.md) holds the Mountain of Faces' pictures and page, about
 16 KB brotli that only a region at its eighth wonder needs; what is counted, voted and won stays in the game.
+`game/lazy/renovation.js` (3 January 2027, docs/great-renovation.md) does the same for the Great Renovation, about 22 KB.
 `game/lazy/citynames.js` (19 December 2026) holds the city name lists, in the flavour of each region and type of state:
 the game fetches it the first time a player is offered a name for a new city, and the old roots and endings stand in
 until it has arrived (`game/parts/js/2026-12-19-city-names.js`).
