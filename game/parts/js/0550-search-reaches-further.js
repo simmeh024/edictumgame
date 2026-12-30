@@ -131,10 +131,28 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
    suggests a few nations to write to. */
 function dmOthers(){return allNations().filter(y=>!y.me).sort((a,b)=>(a.npc?1:0)-(b.npc?1:0)||a.n.name.localeCompare(b.n.name));}
 function dmLastTimes(now){const last={};for(const [peer,a] of dmThreads(now))last[peer]=a.reduce((m,x)=>Math.max(m,x.t||0),0);return last;}
+/* nations of other regions, by the first letters of their name (summaries/, public): asked for once the typing pauses, from
+   two letters on, as typed and in the usual capitals. An answer is kept for ten minutes, and a longer word than one whose
+   answer was whole is answered from it, without asking again */
+const XNS={memo:new Map(),t:0,busy:'',err:false,max:10};
+const xnMay=()=>S.mode==='world'&&!!S.db&&!OBS;
+function xnWords(q){const l=q.toLowerCase();return [...new Set([q,l,q.charAt(0).toUpperCase()+q.slice(1),l.replace(/(^|[\s’'-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()),q.toUpperCase()])];}
+function xnKnown(q){const k=q.trim().toLowerCase();
+  for(let i=k.length;i>=2;i--){const m=XNS.memo.get(k.slice(0,i));if(m&&Date.now()-m.at<6e5&&(i===k.length||m.all))return m.L.filter(x=>x.n.name.toLowerCase().startsWith(k));}return null;}
+function xnFetch(q){
+  const k=q.toLowerCase();if(!xnMay()||xnKnown(q)||XNS.busy===k)return;XNS.busy=k;XNS.err=false;dmPickPaint();
+  return Promise.all(xnWords(q).map(w=>S.db.collection('summaries').where('name','>=',w).where('name','<=',w+'\uf8ff').orderBy('name').limit(XNS.max).get())).then(A=>{
+    const m=new Map();for(const qs of A)for(const d of qs.docs){const v=d.data()||{};if(!v.name||d.id===myId()||S.mod&&S.mod[d.id]&&S.mod[d.id].hidden)continue;m.set(d.id,xnKeep(d.id,v));}
+    if(XNS.memo.size>60)XNS.memo.clear();XNS.memo.set(k,{at:Date.now(),all:A.every(qs=>qs.docs.length<XNS.max),L:[...m.values()].sort((a,b)=>a.n.name.localeCompare(b.n.name))});
+  }).catch(()=>{if(XNS.busy===k)XNS.err=true;}).then(()=>{if(XNS.busy===k)XNS.busy='';dmPickPaint();});
+}
+function xnAsk(){clearTimeout(XNS.t);const q=(S.dmQ||'').trim();XNS.err=false;if(q.length<2||q.length>60||!xnMay()||xnKnown(q))return;XNS.t=setTimeout(()=>xnFetch(q),350);}
+/* the far ones this player writes with, or has just found */
+function dmFarList(){const me=myId();return [...XN.values()].filter(x=>x.far&&x.id!==me&&!findNation(x.id)&&!dmBlocked(x.id)).sort((a,b)=>a.n.name.localeCompare(b.n.name));}
 function dmPickList(){
-  const now=Date.now(),q=(S.dmQ||'').trim().toLowerCase(),ok=dmOthers().filter(y=>!dmBlocked(y.id)),last=dmLastTimes(now);
+  const now=Date.now(),q=(S.dmQ||'').trim().toLowerCase(),last=dmLastTimes(now),ok=dmOthers().filter(y=>!dmBlocked(y.id)).concat(dmFarList().filter(y=>last[y.id]));
   if(q){const sc=y=>{const L=y.n.name.toLowerCase();return L.startsWith(q)?0:L.split(/\s+/).some(w=>w.startsWith(q))?1:L.includes(q)?2:-1;};
-    return ok.map(y=>({y,s:sc(y)})).filter(o=>o.s>=0).sort((a,b)=>a.s-b.s||(last[b.y.id]||0)-(last[a.y.id]||0)||a.y.n.name.localeCompare(b.y.n.name)).slice(0,40).map(o=>({y:o.y,g:''}));}
+    return ok.map(y=>({y,s:sc(y)})).filter(o=>o.s>=0).sort((a,b)=>a.s-b.s||(last[b.y.id]||0)-(last[a.y.id]||0)||a.y.n.name.localeCompare(b.y.n.name)).slice(0,40).map(o=>({y:o.y,g:o.y.far?'In every region':''})).sort((a,b)=>(a.g?1:0)-(b.g?1:0)).concat((q.length>1&&xnKnown(q)||[]).filter(y=>!last[y.id]&&!findNation(y.id)&&!dmBlocked(y.id)).slice(0,25).map(y=>({y,g:'In every region'})));}
   const rec=ok.filter(y=>last[y.id]).sort((a,b)=>last[b.id]-last[a.id]).slice(0,5),rs=new Set(rec.map(y=>y.id));
   const rest=ok.filter(y=>!rs.has(y.id)).sort((a,b)=>(a.npc?1:0)-(b.npc?1:0)||(onlSeen(b,now)?1:0)-(onlSeen(a,now)?1:0)||a.n.name.localeCompare(b.n.name));
   return rec.map(y=>({y,g:'Written to lately'})).concat(rest.map(y=>({y,g:y.npc?'Computer-run nations':'Player nations'})));
@@ -142,30 +160,33 @@ function dmPickList(){
 function dmPickRows(){
   const now=Date.now(),L=dmPickList(),last=dmLastTimes(now);S.dmPkI=Math.max(0,Math.min(S.dmPkI||0,L.length-1));let g='',rows='';
   L.forEach((o,i)=>{const y=o.y;if(o.g&&o.g!==g){g=o.g;rows+=`<li class="dm-pk-h" role="presentation">${esc(g)}</li>`;}
-    const meta=y.npc?'Computer-run':isStaff(y.id)?'Edictum staff':last[y.id]?'Last letter '+rel(last[y.id]):y.far?esc(xnRegName(y.id)):'';
-    rows+=`<li class="dm-pk-o${i===S.dmPkI?' on':''}" role="option" id="dmpk-${i}" data-act="dm-pk" data-id="${esc(y.id)}" aria-selected="${i===S.dmPkI}"><span class="mflag">${flagSVG(y.n.flag,'')}</span><span class="dm-pk-n">${esc(y.n.name)}</span>${meta?`<span class="dm-pk-m">${meta}</span>`:''}${onlDot(y,now)}</li>`;});
-  return {L,rows:rows||'<li class="dm-pk-none" role="presentation">No nation has that name.</li>'};
+    const meta=y.npc?'Computer-run':isStaff(y.id)?'Edictum staff':y.far?esc(xnRegName(y.id)):last[y.id]?'Last letter '+rel(last[y.id]):'';
+    rows+=`<li class="dm-pk-o${i===S.dmPkI?' on':''}" role="option" id="dmpk-${i}" data-act="dm-pk" data-id="${esc(y.id)}" aria-selected="${i===S.dmPkI}"><span class="mflag">${y.far?dmFace(y.id):flagSVG(y.n.flag,'')}</span><span class="dm-pk-n">${esc(y.n.name)}</span>${meta?`<span class="dm-pk-m">${meta}</span>`:''}${y.far?'':onlDot(y,now)}</li>`;});
+  /* what the other regions still hold: how to ask, that it is being asked, or that it could not be */
+  const q=(S.dmQ||'').trim(),far=!xnMay()?'':XNS.err?'The other regions could not be searched just now.':q.length<2?'Type two letters or more to find a nation in any region.':xnKnown(q)?'':'Searching every region…';
+  return {L,far,rows:(rows||(far&&q.length>1?'':'<li class="dm-pk-none" role="presentation">No nation has that name.</li>'))+(far?`<li class="dm-pk-none" role="presentation">${far}</li>`:'')};
 }
+const dmPickSay=r=>r.L.length?r.L.length+(r.L.length===1?' nation':' nations'):r.far||'No nation has that name';
 function dmPickHTML(){
   const open=!!S.dmPk,r=open?dmPickRows():null;
-  return `<div class="dm-pk"><label class="lbl" for="dm-to">New letter to</label><input type="text" class="input dm-to" id="dm-to" role="combobox" aria-autocomplete="list" aria-expanded="${open}" aria-controls="dm-pk-l"${open&&r.L.length?` aria-activedescendant="dmpk-${S.dmPkI}"`:''} placeholder="Type a nation’s name…" autocomplete="off" spellcheck="false" value="${esc(S.dmQ||'')}">${open?`<ul class="dm-pk-l" id="dm-pk-l" role="listbox" aria-label="Nations to write to">${r.rows}</ul>`:''}<span class="cz-sr" role="status" aria-live="polite" id="dm-pk-st">${open?(r.L.length?r.L.length+(r.L.length===1?' nation':' nations'):'No nation has that name'):''}</span></div>`;
+  return `<div class="dm-pk"><label class="lbl" for="dm-to">New letter to</label><input type="text" class="input dm-to" id="dm-to" role="combobox" aria-autocomplete="list" aria-expanded="${open}" aria-controls="dm-pk-l"${open&&r.L.length?` aria-activedescendant="dmpk-${S.dmPkI}"`:''} placeholder="Type a nation’s name…" autocomplete="off" spellcheck="false" value="${esc(S.dmQ||'')}">${open?`<ul class="dm-pk-l" id="dm-pk-l" role="listbox" aria-label="Nations to write to">${r.rows}</ul>`:''}<span class="cz-sr" role="status" aria-live="polite" id="dm-pk-st">${open?(dmPickSay(r)):''}</span></div>`;
 }
 function dmPickPaint(){
   const box=document.querySelector('.dm-pk'),inp=box&&box.querySelector('#dm-to');if(!inp)return;let ul=box.querySelector('#dm-pk-l');const st=box.querySelector('#dm-pk-st');
   if(!S.dmPk){if(ul)ul.remove();inp.setAttribute('aria-expanded','false');inp.removeAttribute('aria-activedescendant');if(st)st.textContent='';return;}
-  const {L,rows}=dmPickRows();
+  const r=dmPickRows(),{L,rows}=r;
   if(!ul){ul=document.createElement('ul');ul.className='dm-pk-l';ul.id='dm-pk-l';ul.setAttribute('role','listbox');ul.setAttribute('aria-label','Nations to write to');inp.after(ul);}
   ul.innerHTML=rows;inp.setAttribute('aria-expanded','true');if(L.length)inp.setAttribute('aria-activedescendant','dmpk-'+S.dmPkI);else inp.removeAttribute('aria-activedescendant');
-  if(st)st.textContent=L.length?L.length+(L.length===1?' nation':' nations'):'No nation has that name';
+  if(st)st.textContent=dmPickSay(r);
   const a=ul.querySelector('.dm-pk-o.on');if(a&&a.scrollIntoView)a.scrollIntoView({block:'nearest'});
 }
 function dmPickGo(id){
-  if(!id||!findNation(id))return;S.dmQ='';S.dmPk=false;S.dmPkI=0;
+  if(!id||!dmFind(id))return;S.dmQ='';S.dmPk=false;S.dmPkI=0;
   if(S.view!=='messages'){S.msgPeer=null;go('messages');}
   dmSetPeer(id);render();if(S.msgPeer&&markThreadRead(S.msgPeer))render();const ta=document.getElementById('dm-text');if(ta)ta.focus();
 }
 document.addEventListener('focusin',e=>{if(e.target.id!=='dm-to'||S.dmPk)return;S.dmPk=true;S.dmPkI=0;dmPickPaint();try{onlRefresh();}catch(x){}});
-document.addEventListener('input',e=>{if(e.target.id!=='dm-to')return;S.dmQ=e.target.value;S.dmPk=true;S.dmPkI=0;dmPickPaint();});
+document.addEventListener('input',e=>{if(e.target.id!=='dm-to')return;S.dmQ=e.target.value;S.dmPk=true;S.dmPkI=0;xnAsk();dmPickPaint();});
 document.addEventListener('keydown',e=>{
   if(e.target.id!=='dm-to')return;const n=document.querySelectorAll('#dm-pk-l .dm-pk-o').length;
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!S.dmPk){S.dmPk=true;S.dmPkI=0;}else if(n)S.dmPkI=(S.dmPkI+(e.key==='ArrowDown'?1:-1)+n)%n;dmPickPaint();return;}

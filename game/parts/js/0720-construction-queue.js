@@ -469,11 +469,12 @@ function cxLvBits(ct,k,mine,now){
   const b=ct.rec.b.find(x=>x.k===k);if(!b||b.d>now)return '';
   const e=cxBldExtras(b,now),qb=typeof bqUpBits==='function'?bqUpBits(ct,k,b,now):'';
   if(e.uu&&e.uu.d>now)return `<span class="cx-lv">Fitting the ${CX_UG[e.uu.u-1].c} upgrade, ${e.uu.u} of ${CX_UG_MAX}: <span data-live="build" data-d="${e.uu.d}">${fmtDur(e.uu.d-now)}</span> left. <button class="linkish small" data-act="cx-up-no" data-id="${esc(ct.id)}" data-k="${k}">Stop</button></span>${qb}`;
-  const tb=tierBits(ct,k,b,e,now);if(tb)return tb;
-  if(qb&&(cxUpBusy(ct.rec,now)||e.uq&&e.uq.length)&&cxUps(b,now)<CX_UG_MAX)return qb;
+  /* a tier that opens before all five upgrades are done (the World Gateway): its choices, and the next upgrade below them */
+  let tb=tierBits(ct,k,b,e,now);if(tb&&(cxUps(b,now)>=CX_UG_MAX||e.tu&&e.tu.d>now))return tb;
+  if(qb&&(cxUpBusy(ct.rec,now)||e.uq&&e.uq.length)&&cxUps(b,now)<CX_UG_MAX)return tb+qb;
   const g=cxUps(b,now);if(g>=CX_UG_MAX)return `<span class="cx-lv">All five upgrades done: ${k==='granary'?'no food spoils at all':nbUgLine(k,g,S.nation.policies)||'it works at double strength'}${k==='housing'?(typeof ct2HsWords==='function'?ct2HsWords(ct,b,now):', and its high-rise flats give the city one more block'):''}.</span>`;
   const U=CX_UG[g],st=stockNow(S.nation,now),q=cxUpQuote(S.nation,ct,k,g+1,cxTier(b,now).t),p=cxUpProblem(S.nation,ct,k,st,now);
-  return `<span class="cx-lv"><button class="linkish small" data-act="cx-up" data-id="${esc(ct.id)}" data-k="${k}"${p?' disabled':''}><i class="ugb-dot ugb-${U.c}" aria-hidden="true"></i>Upgrade to ${U.c}</button> <span class="cx-lv-c">${g+1} of ${CX_UG_MAX}, ${U.r} · ${esc(costText(q.cost))}${q.gold>0?' · '+xu3GoldTag(q.gold):''} · ${q.hours} h · ${k==='granary'?esc(granaryLine(g+1).replace(/ instead of .*/,'')):nbUgLine(k,g+1)?esc(nbUgLine(k,g+1,S.nation.policies)):`+${Math.round(U.fx*100)}% of its base effect`}${k==='housing'&&g+1===CX_UG_MAX&&(cxTier(b,now).t<2||(typeof ct2LineOf==='function'&&ct2LineOf(ct,'housing')==='tower'))?' and one more building block':''}${p&&!/^You need/.test(p)?' · '+esc(p):''}</span></span>${p?'':qb}`;
+  return tb+`<span class="cx-lv"><button class="linkish small" data-act="cx-up" data-id="${esc(ct.id)}" data-k="${k}"${p?' disabled':''}><i class="ugb-dot ugb-${U.c}" aria-hidden="true"></i>Upgrade to ${U.c}</button> <span class="cx-lv-c">${g+1} of ${CX_UG_MAX}, ${U.r} · ${esc(costText(q.cost))}${q.gold>0?' · '+xu3GoldTag(q.gold):''} · ${q.hours} h · ${k==='granary'?esc(granaryLine(g+1).replace(/ instead of .*/,'')):nbUgLine(k,g+1)?esc(nbUgLine(k,g+1,S.nation.policies)):`+${Math.round(U.fx*100)}% of its base effect`}${k==='housing'&&g+1===CX_UG_MAX&&(cxTier(b,now).t<2||(typeof ct2LineOf==='function'&&ct2LineOf(ct,'housing')==='tower'))?' and one more building block':''}${p&&!/^You need/.test(p)?' · '+esc(p):''}</span></span>${p?'':qb}`;
 }
 function cxCatBar(n,ct){
   const cur=S.cxCat||'all';

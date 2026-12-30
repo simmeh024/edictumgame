@@ -667,7 +667,7 @@ const JV_RULES={kinds:['road','rail','bridge','tunnel','air'],cost:{road:{iron:1
    at most max and one a region, for fee; d[0] to d[1] hexes long, earning x times a passenger route by the nation's own
    Tourism. nm: how long an airline's name may be. The owner picked what each does; the numbers are mine: tune them
    freely. */
-const AIR_RULES={gates:[0,1,2,3],max:12,range:[0,40,90],step:[0,5,10],eng:25,fee:{goods:40},own:0.05,oil:[0.5,60],half:0.5,pax:[1,20],host:0.5,term:1.5,gw:5,cargo:0.05,
+const AIR_RULES={gates:[0,1,2,3,4],max:12,range:[0,40,90],step:[0,5,10],eng:25,fee:{goods:40},own:0.05,oil:[0.5,60],half:0.5,pax:[1,20],host:0.5,term:1.5,gw:5,cargo:0.05,
   hub:0.1,hubs:2,grand:2,wx:{step:1800e3,n:48,near:10},far:{max:3,fee:{goods:120,oil:60},x:2,d:[400,600]},nm:[3,24],
   /* an order by air (29 December 2026): order at most of each side a day, where land and sea carry land; 1 oil a day for every
      unit units it carries. tour: Tourism while a passenger route flies, for the one who flies it (top from a terminal for

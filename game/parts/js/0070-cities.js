@@ -98,6 +98,9 @@ function bTierLineKey(k,t,ln){const T=bTier(k,t);if(!T)return '';return Object.h
 function bTierLine(k,t,ln){const T=bTier(k,t);return T?T.lines[bTierLineKey(k,t,ln)]:null;}
 /* the tier a building can be retooled to next, or 0 */
 function bTierNext(k,t){const to=Math.max(2,(t|0)+1);return bTier(k,to)?to:0;}
+/* how many of the five upgrades the tier below must have before a retool to tier l: all of them, or the tier's own `from`
+   (the World Gateway asks for two, as the last ones cost gold bars by the dozen) */
+function bTierFrom(k,l){try{const T=bTier(k,l);return T&&T.from||5;}catch(e){return 5;}}
 /* the list price of a retool (no cabinet bonus): the most a kept price can be */
 function bTierList(k,l){const T=bTier(k,l);if(!T)return null;const c={};for(const r in T.cost)c[r]=Math.max(1,Math.round(T.cost[r]));return T.fix?c:bMaterialCost(c);}
 /* gold on a tier's price (13 December 2026, the Harbour's tier III first): gold, the bars a retool to tier l takes, and

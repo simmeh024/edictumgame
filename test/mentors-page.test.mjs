@@ -23,7 +23,7 @@ vm.runInContext([
   'const findNation=id=>null;const dmFind=id=>null;const xnLoad=()=>{};const uiLang=()=>"en";const rel=()=>"a moment ago";',
   head, letter, board,
   'this.S=S;this.MTR=MTR;this.set=(k,v)=>{if(k==="PV")PV=v;else OBS=v;};',
-  'Object.assign(this,{isMentorId,mtrMotm,mtrMonthKey,mtrLastMonth,mentorPillOf,mtrPillOf,mtrMay,mtrAmb,mtrFar,mtrOnline,mtrLetter,mtrCbMark,MT_TOPICS,MT_TEAM,MT_OPEN_MAX,MENTOR_SVG});',
+  'Object.assign(this,{isMentorId,mtrMotm,mtrMonthKey,mtrLastMonth,mentorPillOf,mtrPillOf,mtrMay,mtrAmb,mtrOnline,mtrLetter,mtrCbMark,MT_TOPICS,MT_TEAM,MT_OPEN_MAX,MENTOR_SVG});',
 ].join('\n'), ctx);
 
 test('a mentor is whoever the mentors list holds, and mentorish takes in ambassadors and admins', () => {
@@ -35,13 +35,6 @@ test('a mentor is whoever the mentors list holds, and mentorish takes in ambassa
   ctx.S.isOwner = true; assert.ok(ctx.mtrMay() && ctx.mtrAmb(), 'an admin is both'); ctx.S.isOwner = false;
   ctx.S.uid = 'm1'; ctx.set('PV', true); assert.ok(!ctx.mtrMay(), 'never in a preview'); ctx.set('PV', false);
   ctx.S.mode = 'local'; assert.ok(!ctx.mtrMay(), 'nor on a local save'); ctx.S.mode = 'world';
-});
-
-test('a letter from another region is kept from a mentor or ambassador, or by one', () => {
-  ctx.S.uid = 'p1';
-  assert.ok(ctx.mtrFar('m1') && ctx.mtrFar('a1'), 'from a mentor or an ambassador');
-  assert.ok(!ctx.mtrFar('p2'), 'not from any player');
-  ctx.S.uid = 'm1'; assert.ok(ctx.mtrFar('p2'), 'a mentor reads their far replies');
 });
 
 test('the pill is light blue, says Edictum Mentor, and survives the chat’s small round badge', () => {
@@ -117,8 +110,6 @@ test('the rest of the page reaches the desk only through typeof guards, so its s
   for (const [what, re] of [
     ['roleOf', /isAmbId\(id\)\?'amb':typeof isMentorId==='function'&&isMentorId\(id\)\?'mentor':''/],
     ['rolePills', /typeof mtrPillOf==='function'\?mtrPillOf\(id\):''\]/],
-    ['dmThreads', /typeof mtrFar==='function'&&mtrFar\(l\.by\)/],
-    ['xnFind', /typeof mtrMay==='function'&&mtrMay\(\)\)\|\|!S\.db/],
     ['the mentors’ chat gate', /C===RGM\?rgcOn\(\)&&typeof mtrMay==='function'&&mtrMay\(\)/],
   ]) assert.match(html, re, what);
   /* the ambassador's pages are the portal's own since 18 Dec 2026, no longer tabs of the Mentor Desk */

@@ -63,6 +63,7 @@ test('a city, a building or a group, the kind, the colours, the tier, the hours 
 test('the filters are read back from this browser, and anything unsound in it is left out', () => {
   const f = load(null, { st: 'ok', col: [3, 1, 9, 'x'], t: 2, h: 8, a: true, s: 'dear', k: 'up', c: 'c1', b: 'farm' }).cxUpFilt();
   assert.deepEqual(f, { st: 'ok', c: 'all', b: 'all', k: 'up', col: [1, 3], t: 2, h: 8, a: true, s: 'dear' }, 'all but the city and the building');
+  assert.equal(load(null, { t: 4 }).cxUpFilt().t, 4, 'tier IV, the World Gateway');
   for (const bad of [undefined, null, 'x', 7, [], { st: 'zz', col: 'red', t: 9, h: 5, a: 'yes', s: 'c1', k: 4 }])
     assert.deepEqual(load(null, bad).cxUpFilt(), { st: 'all', c: 'all', b: 'all', k: 'all', col: [], t: 0, h: 0, a: false, s: 'cheap' }, JSON.stringify(bad));
   const g = load({}); g.cxUpSet({ st: 'q' }); assert.equal(g.S.cxUpF.st, 'q'); assert.deepEqual(g.calls, ['save', 'render']);

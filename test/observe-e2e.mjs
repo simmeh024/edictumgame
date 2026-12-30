@@ -66,7 +66,7 @@ check('and its board, with a form that posts only as the Edictum team', /Quick m
 await A.click(`.tbl [data-act="visit"][data-id="${uidB}"]`);
 check('a nation’s page opens', await until(async () => await A.evaluate(() => G.S.view === 'visit') && /Frostia/.test(await text(A, '.main'))));
 const acts = await A.$$eval('.visit-acts [data-act]', els => els.map(e => e.dataset.act).join(','));
-check('with nothing to do to it but look: no trade, spy, message or war', acts === 'map-open,st-open,admin-inspect', acts);
+check('with nothing to do to it but look and write: no trade, spy or war', acts === 'map-open,dm-open,st-open,admin-inspect', acts);
 await A.screenshot({ path: OUT + '/observe-nation.png', fullPage: true });
 await nav(A, 'census');
 check('the Census ranks the region’s nations, leaders first, with nobody as “me”', await until(async () => /How the \d+ nations of Frostmarch measure up/.test(await text(A, '.vh')) && /Led by/.test(await text(A, '.census')) && /Frostia/.test(await text(A, '#board')) && !await A.$('.br.me')));
@@ -166,7 +166,8 @@ await B.click(`.tbl [data-act="visit"][data-id="${uidA}"]`);
 check('a nation’s page opens', await until(async () => await B.evaluate(() => G.S.view === 'visit') && /Adminland/.test(await text(B, '.main'))));
 check('its entry stamp waits for the passport at home, from the region visited', await until(async () => /Stamped at the border: the entry stamp of Adminland/.test(await text(B, '#toast')) && await B.evaluate(([k, id]) => { const q = JSON.parse(localStorage.getItem(k) || '[]'); return q.length === 1 && q[0][0] === id && q[0][1][0] === 'Adminland' && q[0][1][1] === 'meridian'; }, ['edictum.ppv.' + uidB, uidA]), 10000), await B.evaluate(k => localStorage.getItem(k), 'edictum.ppv.' + uidB));
 const actsB = await B.$$eval('.visit-acts [data-act]', els => els.map(e => e.dataset.act).join(','));
-check('with nothing to do to it but look, and no inspection', actsB === 'map-open,st-open', actsB);
+/* a letter goes to any player of any region since 30 December 2026 (docs/letters.md) */
+check('with nothing to do to it but look and write, and no inspection', actsB === 'map-open,dm-open,st-open', actsB);
 await B.screenshot({ path: OUT + '/visit-nation.png', fullPage: true });
 await B.evaluate(() => { G.S.view = 'admin'; G.render(); });
 check('the admin portal is not drawn for a visitor', await B.evaluate(() => G.S.view) === 'map' && !await B.$('.adm'));
