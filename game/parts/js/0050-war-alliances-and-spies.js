@@ -522,8 +522,8 @@ function sleptKeep(n,id){
 }
 /* a claim (q) made on the hex of event x while a nation held it, the sleeper or whoever had it from the sleeper, up to the
    sleep: it never counted, and does not start to. Nor does one by the nation that took it, which had to win or be given the
-   hex all the same (beside the sleeper's capital), unless the sleeper had got the hex from another nation. op: when a hex given away lapsed from the nation it went to (0:
-   never), and lay open (territory) */
+   hex all the same (beside the sleeper's capital), unless the sleeper had got the hex from another nation. op: when a hex
+   given away lapsed from the nation it went to, and lay open (0: never; territory) */
 const sleptDead=(x,q)=>q.t>x.e.t?q.t<x.z&&!(x.op&&q.t>=x.op-6e4):x.ct<q.t||q.o===x.e.o&&!x.cq;
 /* a claim made once the hex had gone blank, by a nation that had won it or been handed it before: its own already */
 const sleptMine=(x,q)=>x.on.some(f=>!f.claim&&f.o===q.o&&f.t>=x.e.t&&f.t<q.t);
@@ -648,9 +648,9 @@ function territory(extra){
     if(e.saaveriReturn){if(cur!==byId[e.fr])continue;over.set(e.c,oi);how.set(e.c,1);nat.set(e.c,oi);moved=true;continue;}
     if(e.haaleshGrant){if(cur!==-1)continue;over.set(e.c,oi);how.set(e.c,1);nat.set(e.c,oi);moved=true;continue;}
     if(e.bx){
-      /* from a nation asleep (z): by its own record, as a conquest from it is */
+      /* from a nation asleep (z): by its own record, as a conquest from it is; nobody gives what it never had */
       const z=slept.of.get(e);let fi=byId[e.fr];
-      if(z){if(cur===oi?e.wr||e.ci:cur>=0&&!sleptHeld(z,list[cur]))continue;fi=-1;}
+      if(z){if(cur===oi?e.wr||e.ci:cur<0?!sleptHad(z):!sleptHeld(z,list[cur]))continue;fi=-1;}
       else if(fi===undefined||cur!==fi||!(e.fr===e.src||(e.o===e.src&&NPC_SET.has(e.fr))))continue;
       over.set(e.c,oi);moved=true;
       /* land the sleeper had taken in war and handed on: taken in war still, from the nation that had it before */

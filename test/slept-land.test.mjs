@@ -175,6 +175,8 @@ test('sold on, given back, won or lapsed since: what happened to sold land after
   assert.equal(who(map(AFTER, [fen({ bx: [sold(X, day(2), { to: 'bee' })] }), { id: 'bee', loc: at(8, 40), founded: EPOCH, updatedAt: day(0.2), bx: [{ c: X, t: day(4), fr: 'bee', to: 'me' }] }, me()]), X), 'me', 'by way of a second sleeper');
   assert.equal(who(map(AFTER, [fen({ bx: [sold(at(26, 40))] }), oss({ claims: [{ c: at(26, 40), t: T0 + H }] }), me()]), at(26, 40)), 'oss', 'nobody sells another nation’s land');
   assert.equal(who(map(AFTER, [fen(), me({ bx: [sold()] })]), X), null, 'only the seller’s own record says it sold');
+  assert.equal(who(map(AFTER, [fen({ claims: [], bx: [sold()] }), me()]), X), null, 'nor land it never held');
+  assert.equal(who(map(AFTER, [fen({ claims: [], bx: [sold(Y)] }), me()]), Y), 'me', 'its heartland it did');
   /* a neighbour’s older claim, made while the seller held the hex, does not start to count */
   assert.equal(who(map(AFTER, [fen({ bx: [sold()] }), me(), oss({ claims: [{ c: X, t: day(1) }] })]), X), 'me');
   /* it lapsed from its new holder, a neglected nation, and another claimed it: that one keeps it when the seller sleeps */
