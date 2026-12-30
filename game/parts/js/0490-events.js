@@ -73,7 +73,7 @@ document.addEventListener('click',e=>{
   if(a==='lc-cancel'){S.mapClaim=null;updateMapPanel();redrawMaps();return;}
   if(a==='lc-auto'){claimAuto(false);return;}
   if(a==='lc-autotoggle'){const n=clone(S.nation);n.autoLand=!n.autoLand;commit(n);if(n.autoLand&&landCredits(S.nation)>0)claimAuto(false);else{updateMapPanel();redrawMaps();toast(n.autoLand?'New land credits will be spent automatically.':'You will choose where to spend new land credits.');}return;}
-  if(a==='dm-open'){dmSetPeer(el.dataset.id);go('messages');if(markThreadRead(el.dataset.id))render();const ta=document.getElementById('dm-text');if(ta)ta.focus();return;}
+  if(a==='dm-open'){const id=el.dataset.id;if(OBS||!dmFind(id)&&!isOffice(id)&&!dmIsGroup(id)){dmOpen(id);return;}dmSetPeer(id);go('messages');if(markThreadRead(id))render();const ta=document.getElementById('dm-text');if(ta)ta.focus();return;}
   if(a==='dm-peer'){dmSetPeer(el.dataset.id);render();if(markThreadRead(el.dataset.id))render();return;}
   if(a==='dm-back'){dmSetPeer(null);render();return;}
   if(a==='cab-pick'){S.cabPick=S.cabPick===el.dataset.pf?null:el.dataset.pf;S.cabMsg='';render();return;}

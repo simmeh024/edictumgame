@@ -169,7 +169,8 @@ test('achievements count every step, and three follow the tiers',()=>{
 
 test('the Cities page offers the retool at gold, and What’s next, Help and the income forecast know it',()=>{
   const rows=cut('function cxLvBits(','function cxCatBar(');
-  assert.match(rows,/const tb=tierBits\(ct,k,b,e,now\);if\(tb\)return tb;/);
+  /* alone at all five upgrades or under way; a tier that opens sooner (the World Gateway) stands above the next upgrade */
+  assert.match(rows,/let tb=tierBits\(ct,k,b,e,now\);if\(tb&&\(cxUps\(b,now\)>=CX_UG_MAX\|\|e\.tu&&e\.tu\.d>now\)\)return tb;/);
   const bits=cut('function tierBits(','/* What\'s next suggests the first retool');
   assert.match(bits,/Choose tier \$\{TIER_ROMAN\[to\]\} retool/);
   assert.match(bits,/data-act="tier-go"/);assert.match(bits,/data-act="tier-stop"/);

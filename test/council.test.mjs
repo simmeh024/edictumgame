@@ -291,6 +291,19 @@ test('motions: an edict idea passes at a majority and goes to the admins; one se
   assert.equal(db.docs.get('councilMotions/' + res.id).st, 'failed');
 });
 
+test('a lane between two regions: closed by a majority for two weeks, opened again by another (docs/world-gateway.md)', async () => {
+  resetCouncil();
+  const db = fakeDb(), seats = { north: 'un', south: 'us', east: 'ue' }, ctx = world(seats), t0 = D(2026, 12, 30), pair = 'frostmarch|meridian';
+  await at(t0, () => wacRefresh(db, ctx.regions, ctx.all()));
+  const lane = { op: 'wacMotion', k: 'lane', ra: 'meridian', rb: 'frostmarch', cl: true, x: 'The noise of the engines wakes the reindeer every night.' }, put = (uid, d, t) => at(t, () => council(db, { uid }, d, ctx)), vote = (uid, id, t) => at(t, () => council(db, { uid }, { op: 'wacMotionVote', id, v: 1 }, ctx));
+  for (const [d, why] of [[{ ...lane, rb: 'meridian' }, /two different regions/], [{ ...lane, rb: 'reach' }, /two different regions/], [{ ...lane, rb: undefined }, /two different regions/], [{ ...lane, x: 'Noise.' }, /Say why/]]) await assert.rejects(put('un', d, t0), why);
+  await assert.rejects(put('un', { ...lane, cl: false }, t0), /open already/, 'an open lane needs no opening');
+  const r = await put('un', lane, t0); assert.equal(r.st, 'open'); await assert.rejects(put('un', lane, t0), /motion on a lane open already/); assert.ok(!db.docs.get('gatewayState/world'), 'nothing is closed yet');
+  assert.equal((await vote('us', r.id, t0 + 1000)).st, 'passed'); assert.equal(db.docs.get('gatewayState/world').cl[pair], t0 + 1000 + 14 * 86400000);
+  assert.equal(db.docs.get('councilMotions/' + r.id).ti, 'Close the lane between Frostmarch and Meridian Reach'); assert.equal(db.docs.get('council/state').res[0].id, r.id, 'on the public record');
+  await assert.rejects(put('ue', lane, t0 + 2000), /closed already/); const o = await put('ue', { ...lane, cl: false, x: 'The reindeer have asked for their post.' }, t0 + 3000); await vote('un', o.id, t0 + 4000); assert.ok(!(pair in db.docs.get('gatewayState/world').cl));
+});
+
 test('the agenda: posts, replies, the chair pins and closes; the address is the chair’s alone', async () => {
   resetCouncil();
   const db = fakeDb(), seats = { north: 'un', south: 'us', east: 'ue' }, ctx = world(seats), t0 = D(2026, 12, 7);

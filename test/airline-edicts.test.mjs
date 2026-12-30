@@ -35,7 +35,8 @@ test('fifty edicts, numbered after every older one, drawn at random for a nation
   const at = source.indexOf('for(const is of ALN_ISSUES){'); assert.ok(at > source.indexOf('for(const is of XD_ISSUES){'), 'after the Christmas parcel');
   const mof = source.indexOf('ISSUES.push(', source.indexOf('for(const is of MOF_ISSUES){'));
   assert.equal(source.indexOf('ISSUES.push(', source.indexOf('ISSUES.push(', at) + 5), mof, 'then only the Mountain of Faces’ (mountain-of-faces.test.mjs)');
-  assert.equal(source.indexOf('ISSUES.push(', mof + 5), -1, 'and none after them, so no edict’s number moves');
+  const gwy = source.indexOf('ISSUES.push(', source.indexOf('for(const is of GWY_ISSUES){')); assert.equal(source.indexOf('ISSUES.push(', mof + 5), gwy, 'then the edicts about visitors from other regions (gateway-edicts.test.mjs)');
+  assert.equal(source.indexOf('ISSUES.push(', gwy + 5), -1, 'and none after them, so no edict’s number moves');
 });
 
 test('every id, title and speaker is new', () => {
@@ -88,7 +89,7 @@ test('the airline’s name in a text: its own, or its nation’s', () => {
 });
 
 test('the answer card names stockpile and income, the texts leave the game file, the docs know the list', () => {
-  assert.ok(source.includes('!/^(jve|sys|ecn|wrd|aln)-/.test(id)'), 'jveOptLine knows these ids');
+  assert.ok(source.includes('!/^(jve|sys|ecn|wrd|aln|gwy)-/.test(id)'), 'jveOptLine knows these ids');
   assert.match(readFileSync(new URL('../scripts/split-content.mjs', import.meta.url), 'utf8'), /'ALN_ISSUES'/); assert.match(readFileSync(new URL('../game/parts/js/2027-01-01-airline-edicts.js', import.meta.url), 'utf8'), /^\/\*@eager: /);
   assert.match(readFileSync(new URL('../docs/airline-edicts.md', import.meta.url), 'utf8'), /ALN_ISSUES/);
 });

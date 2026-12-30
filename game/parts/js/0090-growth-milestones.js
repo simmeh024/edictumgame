@@ -462,7 +462,10 @@ function ltArrived(fresh){
   if(x.nt===0||!S.nation)return;
   const by=new Map();
   for(const l of fresh){if(l.ts<=top||l.by===me||dmBlocked(l.by))continue;const th=l.g?l.g.id:l.by;if(dmMuted(th)||(S.view==='messages'&&S.msgPeer===th&&!document.hidden))continue;by.set(th,l);}
-  for(const [th,l] of by)toast({m:dmIsGroup(th)?`${nameOf(l.by)} wrote to ${dmGroupName(th)}.`:`A letter from ${nameOf(l.by)}.`,links:[{kind:'letter',id:th}]});
+  /* a writer of another region has a name only once it is read */
+  const tell=()=>{for(const [th,l] of by)toast({m:dmIsGroup(th)?`${nameOf(l.by)} wrote to ${dmGroupName(th)}.`:`A letter from ${nameOf(l.by)}.`,links:[{kind:'letter',id:th}]});};
+  const far=[...by.values()].flatMap(l=>l.g?l.g.m:[l.by]).filter(id=>id!==me&&!dmFind(id));
+  if(far.length)Promise.all(far.map(xnLoad)).then(tell);else tell();
 }
 /* a letter on screen opens its conversation (toast links: rewardLinksHTML) */
 rewardInfo=(f=>function(kind,id){if(kind==='letter')return typeof id==='string'&&id?{kind,id,label:'the letter',page:'messages',href:'#messages'}:null;return f.apply(this,arguments);})(rewardInfo);
@@ -472,21 +475,34 @@ rewardPrepare=(f=>function(r){if(r&&r.kind==='letter'){if(!S.nation)return false
 const DMF={busy:false};
 const dmKey=m=>m.t+'|'+m.w;
 function dmAnswered(m){const th=dmThreads(Date.now()).get(m.w)||[];return th.some(x=>!x.mine&&x.t>m.t);}
-/* nations of other regions in letters: an admin writes to any region's nation, and a player sees an admin's letter
-   from another region. Only the name is known (summaries/, public), so they show without a flag or stationery. */
-var XN=new Map(),XNQ=new Set(),XNF={q:'',busy:false,res:null,err:''};
+/* nations of other regions in letters: any player writes to any player, wherever they live (30 December 2026, the owner:
+   "allow players to message anyone anywhere"). Only the name and the region of such a nation are known here (summaries/,
+   public), so it shows its initial instead of a flag, and its letters are on plain paper. xnLoad reads one by its id and
+   answers once it is known; XNX holds the ones that are no more. The picker finds them by name (xnAsk, further on). */
+var XN=new Map(),XNQ=new Set(),XNP=new Map(),XNX=new Set();
 function dmFind(id){return findNation(id)||XN.get(id)||null;}
+const dmFar=id=>!findNation(id)&&XN.has(id);
+function xnKeep(id,d){const x={id,n:{name:String(d.name||'').slice(0,80)},far:true,reg:String(d.reg||'')};if(!findNation(id))XN.set(id,x);return x;}
 function xnLoad(id){
-  if(!id||typeof id!=='string'||XN.has(id)||XNQ.has(id)||!S.db||isOffice(id)||dmIsGroup(id)||NPC_SET.has(id)||findNation(id))return;
+  if(!id||typeof id!=='string'||XN.has(id)||!S.db||isOffice(id)||dmIsGroup(id)||/^npc-/.test(id)||NPC_SET.has(id)||findNation(id))return Promise.resolve();
+  if(XNP.has(id))return XNP.get(id);
   XNQ.add(id);
-  Promise.resolve().then(()=>S.db.doc('summaries/'+id).get()).then(sn=>{const d=sn.exists?(sn.data()||{}):null;
-    if(d&&d.name){XN.set(id,{id,n:{name:String(d.name).slice(0,80)},far:true,reg:String(d.reg||'')});quietRender();}},()=>{});
+  const p=Promise.resolve().then(()=>S.db.doc('summaries/'+id).get()).then(sn=>{const d=sn.exists?(sn.data()||{}):null;
+    if(d&&d.name){xnKeep(id,d);quietRender();}else XNX.add(id);},()=>{setTimeout(()=>{XNP.delete(id);XNQ.delete(id);},60000);});
+  XNP.set(id,p);return p;
 }
-function xnFind(q){
-  q=String(q||'').trim();if(!(S.isOwner||typeof mtrMay==='function'&&mtrMay())||!S.db||!q||XNF.busy)return;XNF.busy=true;XNF.err='';XNF.q=q;render();
-  Promise.resolve().then(()=>S.db.collection('summaries').where('name','==',q).limit(12).get()).then(qs=>{
-    XNF.res=qs.docs.filter(d=>d.id!==myId()).map(d=>{const v=d.data()||{};const x={id:d.id,n:{name:String(v.name||'').slice(0,80)},far:true,reg:String(v.reg||'')};if(!findNation(d.id))XN.set(d.id,x);return x;});
-  },e=>{XNF.err='The search failed: '+((e&&e.code)||'unknown error')+'.';}).then(()=>{XNF.busy=false;render();});
+/* a conversation opened from a page where only the nation's id is known. From a visit to another region the tab goes home
+   first, since a visit writes nothing, and opens it there (dmHomeOpen) */
+const DMH_KEY='edictum.dm.to';
+function dmOpen(id){
+  if(!id||id===myId())return;
+  if(OBS){try{sessionStorage.setItem(DMH_KEY,id);}catch(e){toast('This browser keeps no session storage, which going home to write needs.');return;}obsExit();return;}
+  xnLoad(id).then(()=>{if(!dmFind(id)){toast('That nation could not be found. It may have been dissolved.');return;}
+    dmSetPeer(id);go('messages');if(markThreadRead(id))render();const ta=document.getElementById('dm-text');if(ta)ta.focus();});
+}
+function dmHomeOpen(){
+  if(OBS||S.mode!=='world'||!S.nation||S.nation.onb)return;let id='';try{id=sessionStorage.getItem(DMH_KEY)||'';if(id)sessionStorage.removeItem(DMH_KEY);}catch(e){}
+  if(/^[\w-]{1,128}$/.test(id))dmOpen(id);
 }
 function xnRegName(id){const x=XN.get(id);if(!x||findNation(id))return '';const R=REGIONS.find(R=>R.id===x.reg);return R?R.name:'another region';}
 function dmFlush(){
@@ -836,7 +852,7 @@ function dmThreads(now){
   for(const y of allNations()){if(y.npc||y.me)continue;here.add(y.id);for(const m of y.n.dm||[])if(m.w===me&&!m.i)add(y.id,{from:y.id,t:m.t,x:m.x,sub:m.sub,img:m.img,mine:false});}
   ltStart();
   const cut=x.cut||{};
-  for(const l of LT.list){if(bl.has(l.by))continue;const npc=!l.g&&NPC_SET.has(l.by)&&!!findNation(l.by);if(!here.has(l.by)&&!npc){if(l.g||!(S.isOwner||isStaff(l.by)||typeof mtrFar==='function'&&mtrFar(l.by)))continue;xnLoad(l.by);}const peer=l.g?l.g.id:l.by;if(!l.g&&cut[peer]&&l.t<cut[peer])continue;
+  for(const l of LT.list){if(bl.has(l.by))continue;const npc=!l.g&&NPC_SET.has(l.by)&&!!findNation(l.by);if(!here.has(l.by)&&!npc){if(/^npc-/.test(l.by)||S.mod&&S.mod[l.by]&&S.mod[l.by].hidden)continue;xnLoad(l.by);}const peer=l.g?l.g.id:l.by;if(!l.g&&cut[peer]&&l.t<cut[peer])continue;
     if(l.g&&!LT.groups[peer])LT.groups[peer]={m:l.g.m,nm:l.g.nm||''};
     add(peer,{from:l.by,t:l.t,x:l.x,sub:l.sub,img:l.img,mine:false,id:l.id,k:l.k,r:l.r,a:l.a});}
   for(const [peer,a] of Object.entries(LT.older))for(const l of a){const mine=l.by===me;add(peer,{from:l.by,t:l.t,x:l.x,sub:l.sub,img:l.img,mine,id:l.id,k:l.k,r:l.r,a:l.a});}
@@ -874,7 +890,7 @@ function dmSetPeer(id){
   const d=id?dmDrafts()[id]:null;S.msgDraft=d?d.x:'';S.dmCompose=d?{k:d.k||'',a:d.a||null,r:d.r||null,sub:d.sub||'',img:dmImageOK(d.img)?d.img:''}:{};
 }
 /* which members a group letter goes to now: the group's latest members, players only, not us */
-function dmGroupTo(id){const me=myId(),g=dmGroupMeta(id);return g.m.filter(x=>x!==me&&!NPC_SET.has(x)&&findNation(x)&&!dmBlocked(x));}
+function dmGroupTo(id){const me=myId(),g=dmGroupMeta(id);return g.m.filter(x=>x!==me&&!NPC_SET.has(x)&&(dmFind(x)||S.mode==='world'&&!XNX.has(x))&&!dmBlocked(x));}
 function dmNoteText(k,peer){const n=S.nation,t=DM_NOTES[k];return t?t[1].replace('{ME}',n.name).replace('{THEM}',dmIsGroup(peer)?'its friends':nameOf(peer)):'';}
 function sendDm(){
   const peer=S.msgPeer,x=String(S.msgDraft||'').trim().replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').slice(0,DM_MAX),c=S.dmCompose||{};
@@ -956,15 +972,16 @@ function dmAttCard(a,from,mine,peer){
     if(A.members.includes(me))return box(`${esc(A.name)}`,mine?'Your alliance.':'You are a member.','');
     if(A.invited.includes(me))return box(`Join ${esc(A.name)}`,`${A.members.length} ${A.members.length===1?'member':'members'}.`,`<button type="button" class="btn small" data-act="al-join" data-id="${esc(a.id)}">Join</button><button type="button" class="btn ghost small" data-act="go" data-v="diplomacy">Diplomacy</button>`);
     return box(`An invitation to ${esc(A.name)}`,mine?'Sent with this letter.':'No longer open.','');}
-  if(a.k==='city')return box(esc(a.nm||'A city'),`A city of ${esc(nameOf(from))}.`,Number.isSafeInteger(a.c)?`<button type="button" class="btn ghost small" data-act="dm-city" data-c="${a.c}">Show on the map</button>`:'');
-  if(a.k==='ach'){const A=ACH_BY_ID[a.id];return A?box(esc(A.n),`An achievement of ${esc(nameOf(from))}.`,`<button type="button" class="btn ghost small" data-act="ach-visit" data-id="${esc(from)}">Their achievements</button>`):'';}
+  if(a.k==='city')return box(esc(a.nm||'A city'),`A city of ${esc(nameOf(from))}.`,Number.isSafeInteger(a.c)&&!dmFar(from)?`<button type="button" class="btn ghost small" data-act="dm-city" data-c="${a.c}">Show on the map</button>`:'');
+  if(a.k==='ach'){const A=ACH_BY_ID[a.id];return A?box(esc(A.n),`An achievement of ${esc(nameOf(from))}.`,dmFar(from)?'':`<button type="button" class="btn ghost small" data-act="ach-visit" data-id="${esc(from)}">Their achievements</button>`):'';}
   return '';
 }
 /* what can be attached in this conversation, now */
 function dmAttOptions(peer){
   const me=myId(),n=S.nation,out=[],grp=dmIsGroup(peer),npc=NPC_SET.has(peer);
-  if(!grp&&!npc){const E=economy();for(const p of E.pending.filter(d=>d.from===me&&d.to===peer&&!d.declined).slice(0,4))out.push([{k:'deal',id:p.id},`Your trade offer: ${fmt0(p.g[1])} ${p.g[0]} for ${fmt0(p.r[1])} ${p.r[0]}`]);}
-  if(!grp){const w=warWith(peer);if(w.war&&w.direct)out.push([{k:'peace'},'Offer peace on current lines']);
+  /* an offer, a peace and an alliance are between nations of one region */
+  if(!grp&&!npc&&!dmFar(peer)){const E=economy();for(const p of E.pending.filter(d=>d.from===me&&d.to===peer&&!d.declined).slice(0,4))out.push([{k:'deal',id:p.id},`Your trade offer: ${fmt0(p.g[1])} ${p.g[0]} for ${fmt0(p.r[1])} ${p.r[0]}`]);}
+  if(!grp&&!dmFar(peer)){const w=warWith(peer);if(w.war&&w.direct)out.push([{k:'peace'},'Offer peace on current lines']);
     const A=allianceOf(me);if(A&&!A.npc&&alMay(A,me,'gate')&&!A.members.includes(peer)&&!w.war)out.push([{k:'ally',id:A.srv?A.id:me},`Invite them to ${A.name}`]);}
   for(const c of (n.cities||[]).slice(0,6))if(Number.isSafeInteger(c.c))out.push([{k:'city',c:c.c,nm:String(c.nm||'A city').slice(0,80)},`The city of ${c.nm||'your capital'}`]);
   const ach=achEarnedIds(n).sort((a,b)=>num0(n.ach[b])-num0(n.ach[a])).slice(0,5);for(const id of ach)out.push([{k:'ach',id},`Achievement: ${ACH_BY_ID[id].n}`]);
@@ -992,7 +1009,7 @@ const dmDayLabel=t=>{const d=new Date(t),s=new Date();s.setHours(0,0,0,0);const 
 const dmClock=t=>{try{return new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});}catch(e){return '';}};
 /* the founder's brass dot beside a correspondent's name, as on their page (only what the server vouches for) */
 function dmFounder(id){try{if(isOffice(id)||dmIsGroup(id))return '';const x=findNation(id);return chatDelegateBadge(id)+(x&&typeof shopBadge==='function'?shopBadge(x.n,1):'');}catch(e){return '';}}
-function dmFace(id){if(isOffice(id))return OFFICES[id].seal;if(dmIsGroup(id))return `<span class="dm-grp" aria-hidden="true">${/^al:/.test(id)?'⚑':(dmGroupMeta(id).m.length||'·')}</span>`;const x=dmFind(id);return x?flagSVG(x.n.flag,'Flag of '+x.n.name):'';}
+function dmFace(id){if(isOffice(id))return OFFICES[id].seal;if(dmIsGroup(id))return `<span class="dm-grp" aria-hidden="true">${/^al:/.test(id)?'⚑':(dmGroupMeta(id).m.length||'·')}</span>`;const x=dmFind(id);return x?x.far?`<span class="dm-grp" aria-hidden="true">${esc([...x.n.name][0]||'?')}</span>`:flagSVG(x.n.flag,'Flag of '+x.n.name):'';}
 const dmKind=id=>isOffice(id)?'offices':dmIsGroup(id)?'groups':NPC_SET.has(id)?'computer':'players';
 /* the sender's stationery (Customise › Stationery): paper, a wax seal, a signature; anyone else's only if they hold it */
 function dmPaper(id){const x=dmFind(id);if(!x||x.npc||x.far)return {lp:'',ls:'',lg:'',lm:''};try{const c=cz(x.n);return {lp:c.lp&&c.lp!=='lp-plain'?c.lp:'',ls:c.ls||'',lg:c.lg||'',lm:c.lm||''};}catch(e){return {lp:'',ls:'',lg:'',lm:''};}}
@@ -1027,7 +1044,7 @@ function messagesView(){
   /* the alliance's own conversation is always listed, even before its first letter */
   const al=dmAlliance();if(al&&!th.has(al.id)&&!(x.del&&x.del[al.id]))th.set(al.id,[]);
   const F=S.dmF||'all',q=String(S.dmS||'').trim().toLowerCase(),pin=x.pin||{},LF=dmLbOk(S.dmL)?S.dmL:'',AF=DM_AF.some(o=>o[0]===S.dmA)?S.dmA:'',E=AF==='deal'?economy():null;
-  for(const id of th.keys())xnLoad(id);
+  for(const id of th.keys()){xnLoad(id);if(dmIsGroup(id))for(const m of dmGroupMeta(id).m)if(m!==me)xnLoad(m);}
   const peers=[...th.keys()].filter(dmListed).filter(id=>{
     const a=th.get(id),arc=dmArchived(id,a);
     if(LF&&!dmLabels(id).includes(LF))return false;
@@ -1089,17 +1106,16 @@ function messagesView(){
       <ol class="bubs" data-stick="dm:${esc(peer)}">${more}${bubbles}</ol><p class="hint dm-note">${esc(po.note||'Offices write to every nation of the region at once, and do not answer letters. Choose which offices write to you in Settings › Letters.')}</p>`:'';
   const gm=grp?dmGroupMeta(peer):null;
   const head=grp?`<div class="thread-h"><button class="linkish small dm-back" data-act="dm-back">← All conversations</button><span class="mflag">${dmFace(peer)}</span><b>${esc(nameOf(peer))}</b><span class="chip">${/^al:/.test(peer)?'Alliance':'Group'}</span>${dmLabelPills(peer)}<span class="hint dm-members">${esc(list(gm.m.filter(id=>id!==me).map(id=>nameOf(id))))} and you</span>${menu}</div>`
-    :px?`<div class="thread-h"><button class="linkish small dm-back" data-act="dm-back">← All conversations</button><span class="mflag">${flagSVG(px.n.flag,'Flag of '+px.n.name)}</span><b>${esc(px.n.name)}</b>${chatDelegateBadge(peer)}${px.far?`<span class="chip">${esc(xnRegName(px.id))}</span>`:''}${px.npc?'<span class="chip">Computer-run</span>':''}${pst?STAFF_PILL:''}${dmLabelPills(peer)}<button class="linkish small" data-act="visit" data-id="${esc(px.id)}">View nation</button>${menu}</div>`:'';
+    :px?`<div class="thread-h"><button class="linkish small dm-back" data-act="dm-back">← All conversations</button><span class="mflag">${dmFace(peer)}</span><b>${esc(px.n.name)}</b>${chatDelegateBadge(peer)}${px.far?`<span class="chip">${esc(xnRegName(px.id))}</span>`:''}${px.npc?'<span class="chip">Computer-run</span>':''}${pst?STAFF_PILL:''}${dmLabelPills(peer)}<button class="linkish small" data-act="visit" data-id="${esc(px.id)}">View nation</button>${menu}</div>`:'';
   const filters=`<div class="dm-filters" role="group" aria-label="Show">${DM_FILTERS.map(([k,l])=>`<button type="button" class="chip-btn${F===k?' on':''}" data-act="dm-filter" data-v="${k}" aria-pressed="${F===k}">${l}</button>`).join('')}</div>`
     +`<div class="dm-lbf"><div class="dm-filters dm-lbs" role="group" aria-label="Labels">${dmAllLabels().map(([k,l])=>{const c=[...th.keys()].filter(id=>dmLabels(id).includes(k)).length;return `<button type="button" class="chip-btn dm-lbc ${dmLbCls(k)}${LF===k?' on':''}" data-act="dm-lfilter" data-v="${k}" aria-pressed="${LF===k}"><i class="dm-dot ${dmLbCls(k)}" aria-hidden="true"></i>${l}${c?`<span class="dm-lbn">${c}</span>`:''}</button>`;}).join('')}${ccdLbTools(th)}</div>${ccdLbPanel()}`
     +`<label class="dm-af"><span class="hint">With</span><select class="input" id="dm-af" aria-label="Show the conversations whose letters carry">${DM_AF.map(([k,l])=>`<option value="${k}"${AF===k?' selected':''}>${l}</option>`).join('')}</select></label></div>`;
-  const pick=S.dmGroupPick?`<div class="dm-gpick"><p class="lbl">A letter to several nations (up to ${DM_GROUP_MAX})</p><input class="input" id="dm-gname" maxlength="60" placeholder="A name for the conversation (optional)" value="${esc(S.dmGName||'')}" data-bind="dmgname"><div class="dm-gl">${others.filter(y=>!y.npc&&!dmBlocked(y.id)).map(y=>`<label><input type="checkbox" data-act="dm-gsel" value="${esc(y.id)}"${(S.dmGSel||[]).includes(y.id)?' checked':''}> ${esc(y.n.name)}</label>`).join('')||'<p class="hint">No other player nations in the region yet.</p>'}</div><div class="row"><button type="button" class="btn small" data-act="dm-gstart"${(S.dmGSel||[]).length<2?' disabled':''}>Start writing</button><button type="button" class="btn ghost small" data-act="dm-gcancel">Cancel</button></div></div>`:'';
-  return `<header class="vh dm-head"><div><p class="eyebrow">Diplomatic bag</p><h1>Messages</h1><p>Write to any nation in ${REGION}. Letters to players arrive at once, wherever they are; computer-run nations answer within a minute or two, and sometimes write first.</p></div>
+  const pick=S.dmGroupPick?`<div class="dm-gpick"><p class="lbl">A letter to several nations (up to ${DM_GROUP_MAX})</p><input class="input" id="dm-gname" maxlength="60" placeholder="A name for the conversation (optional)" value="${esc(S.dmGName||'')}" data-bind="dmgname"><div class="dm-gl">${others.filter(y=>!y.npc&&!dmBlocked(y.id)).concat(dmFarList()).map(y=>`<label><input type="checkbox" data-act="dm-gsel" value="${esc(y.id)}"${(S.dmGSel||[]).includes(y.id)?' checked':''}> ${esc(y.n.name)}${y.far?` <span class="hint">· ${esc(xnRegName(y.id))}</span>`:''}</label>`).join('')||'<p class="hint">No other player nations in the region yet.</p>'}</div><p class="hint">A nation of another region is here once you have found it under “New letter to”, or it has written to you.</p><div class="row"><button type="button" class="btn small" data-act="dm-gstart"${(S.dmGSel||[]).length<2?' disabled':''}>Start writing</button><button type="button" class="btn ghost small" data-act="dm-gcancel">Cancel</button></div></div>`:'';
+  return `<header class="vh dm-head"><div><p class="eyebrow">Diplomatic bag</p><h1>Messages</h1><p>Write to any player, in any region, and to the computer-run nations of ${REGION}. Letters to players arrive at once; computer-run nations answer within a minute or two, and sometimes write first.</p></div>
     <div class="dm-head-b"><button type="button" class="btn ghost small" data-act="go" data-v="settings" data-sg-tab="letters">Settings</button><button type="button" class="btn ghost small" data-act="dm-cz">Customise</button></div></header>
   <div class="msg-layout${peer?' in-thread':''}">
     <aside class="convs">${dmPickHTML()}
       ${S.mode==='world'?`<button type="button" class="linkish small dm-gnew" data-act="dm-gpick">${S.dmGroupPick?'':'Write to several nations at once'}</button>`:''}${pick}
-      ${(S.isOwner||typeof mtrMay==='function'&&mtrMay())&&S.mode==='world'?`<form class="dm-xn" id="dm-xn-form" style="margin-top:8px"><label class="lbl" for="dm-xn">Any region (${S.isOwner?'admin':typeof isAmbId==='function'&&isAmbId(myId())?'ambassador':'mentor'})</label><div style="display:flex;gap:6px"><input type="search" class="input" id="dm-xn" placeholder="Exact nation name" autocomplete="off" value="${esc(XNF.q)}"><button type="submit" class="btn ghost small" style="white-space:nowrap;flex:none"${XNF.busy?' disabled':''}>${XNF.busy?'Finding…':'Find'}</button></div>${XNF.err?`<p class="hint">${esc(XNF.err)}</p>`:XNF.res?(XNF.res.length?`<ul class="conv-list">${XNF.res.map(x=>{const R=REGIONS.find(R=>R.id===x.reg);return `<li><button type="button" class="linkish small" data-act="dm-xn-pick" data-id="${esc(x.id)}">${esc(x.n.name)} <span class="hint">· ${esc(R?R.name:x.reg)}</span></button></li>`;}).join('')}</ul>`:`<p class="hint">No nation is called “${esc(XNF.q)}”. Names must match exactly.</p>`):''}</form>`:''}
       <input type="search" class="input dm-s" id="dm-s" placeholder="Search letters…" aria-label="Search your letters" autocomplete="off" value="${esc(S.dmS||'')}">${filters}
       ${peers.length?`<ul class="conv-list">${conv}</ul>`:`<p class="hint" style="margin-top:14px">${q?'No letters match.':LF||AF?`No conversation ${LF?`labelled ${esc(dmLabelName(LF))}`:''}${LF&&AF?' and ':''}${AF?`with ${esc(DM_AF.find(o=>o[0]===AF)[1].toLowerCase())}`:''}${F!=='all'?' here':''}.${LF||AF?` <button type="button" class="linkish small" data-act="dm-fclear">Show all</button>`:''}`:F==='all'?'No conversations yet.':F==='archived'?'Nothing archived.':'None here.'}</p>`}</aside>
     <section class="thread">${office||(head?`${head}${confirm}
@@ -1152,8 +1168,7 @@ document.addEventListener('click',e=>{
     S.trade={...(S.trade||{}),w:id,gr:g[0],ga:g[1],rr:r[0],ra:r[1],counter:'',air:'',touched:true};proposeDeal();}
   else if(a==='dm-gpick'){S.dmGroupPick=true;S.dmGSel=[];S.dmGName='';render();}
   else if(a==='dm-gcancel'){S.dmGroupPick=false;render();}
-  else if(a==='dm-xn-pick'){const id=el.dataset.id;if(!(S.isOwner||typeof mtrMay==='function'&&mtrMay())||!XN.has(id)&&!findNation(id))return;dmSetPeer(id);render();return;}
-  else if(a==='dm-gstart'){const sel=(S.dmGSel||[]).filter(x=>findNation(x)).slice(0,DM_GROUP_MAX);if(sel.length<2)return;const me=myId(),m=[me,...sel],gid=dmGroupId(m);
+  else if(a==='dm-gstart'){const sel=(S.dmGSel||[]).filter(x=>dmFind(x)).slice(0,DM_GROUP_MAX);if(sel.length<2)return;const me=myId(),m=[me,...sel],gid=dmGroupId(m);
     LT.groups[gid]={m,nm:String(S.dmGName||'').trim().slice(0,60)};S.dmGroupPick=false;S.dmF='all';dmSetPeer(gid);render();const ta=document.getElementById('dm-text');if(ta)ta.focus();}
 });
 document.addEventListener('change',e=>{const t=e.target;if(!t||!S.nation)return;

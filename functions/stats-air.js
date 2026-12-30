@@ -8,15 +8,16 @@
 // Pure: rowAir is handed the record as functions/stats.js nationRow joins it, airSummary the rows. AIR holds the game's own
 // numbers (AIR_RULES); test/stats-air.test.mjs keeps them the same.
 import DATA from './civic-data.json' with { type: 'json' };
+import { farHexes as farOnMap } from './gateway-rules.js';
 const DAY = 86400000;
-export const AIR = { gates: [0, 1, 2, 3], oil: [0.5, 60], half: 0.5, land: 100, unit: 25, far: [400, 600] };
+export const AIR = { gates: [0, 1, 2, 3, 4], oil: [0.5, 60], half: 0.5, land: 100, unit: 25, far: [400, 600] };
 export const AIR_KINDS = ['pax', 'deal', 'own', 'far'];
-export const AIR_LINES = { 2: ['freight', 'passenger', 'eng'], 3: ['hub', 'grand'] };
+export const AIR_LINES = { 2: ['freight', 'passenger', 'eng'], 3: ['hub', 'grand'], 4: ['hub', 'grand'] };
 const arr = v => Array.isArray(v) ? v : [], obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 const num = v => typeof v === 'number' && Number.isFinite(v) ? v : 0, round = v => Math.round(v * 10) / 10;
 /* the tier and line of a finished building: the retool under way counts once it is done (the game's cxTier) */
 function tierOf(b, now) {
-  const tu = obj(b.tu), up = num(tu.d) > 0 && tu.d <= now, t = Math.min(3, Math.max(1, Math.floor(num(up ? tu.l : b.tr)) || 1)), ln = up ? tu.ln : b.ln, L = AIR_LINES[t];
+  const tu = obj(b.tu), up = num(tu.d) > 0 && tu.d <= now, t = Math.min(4, Math.max(1, Math.floor(num(up ? tu.l : b.tr)) || 1)), ln = up ? tu.ln : b.ln, L = AIR_LINES[t];
   return [t, L ? (L.includes(ln) ? ln : L[0]) : ''];
 }
 const amount = a => Array.isArray(a) ? Math.max(0, num(a[1])) : 0;
@@ -40,9 +41,8 @@ export function hexes(a, b, cols) {
   const ar = Math.floor(a / cols), br = Math.floor(b / cols), dq = (a % cols - (ar - (ar & 1)) / 2) - (b % cols - (br - (br & 1)) / 2), dr = ar - br, f = q => (Math.abs(q) + Math.abs(dr) + Math.abs(q + dr)) / 2;
   return Math.min(f(dq), f(dq - cols), f(dq + cols));
 }
-const hash = s => { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
-/* how far another region is (the game's airFarD) */
-export const farHexes = (a, b) => AIR.far[0] + hash('far:' + [a, b].sort().join(':')) % (AIR.far[1] - AIR.far[0] + 1);
+/* how far another region is on the Great Map (the game's airFarD) */
+export const farHexes = (a, b) => farOnMap(a, b, AIR.far[0], AIR.far[1]);
 const COLS = new Map([...arr(DATA.regions), ...(DATA.hidden ? [DATA.hidden] : [])].map(R => [R.id, R.cols]));
 /* oil a day for a flight of d hexes, and for u units on board, from an Airport of this tier and line */
 export const oilFar = (d, t, ln) => (AIR.oil[0] + d / AIR.oil[1]) * (t >= 3 || ln === 'eng' ? AIR.half : 1);
@@ -54,10 +54,10 @@ export const oilLoad = (u, t, ln) => u / AIR.unit * (t >= 3 || ln === 'eng' || l
 export function airSummary(R, now) {
   const W = R.filter(x => x.t > now - 7 * DAY), L = W.filter(x => x.air), deals = new Map();
   for (const x of R) for (const id in x.dl || {}) deals.set(id, x.dl[id]);
-  const o = { of: W.length, n: 0, fly: 0, t: [0, 0, 0], ln: {}, g: [0, 0], r: Object.fromEntries(AIR_KINDS.map(k => [k, 0])), q: 0, ord: [0, 0], u: 0, oil: [0, 0], to: [0, 0], al: 0, fee: {}, sh: 0, lo: 0 };
+  const o = { of: W.length, n: 0, fly: 0, t: [0, 0, 0, 0], ln: {}, g: [0, 0], r: Object.fromEntries(AIR_KINDS.map(k => [k, 0])), q: 0, ord: [0, 0], u: 0, oil: [0, 0], to: [0, 0], al: 0, fee: {}, sh: 0, lo: 0 };
   for (const x of L) {
     const A = x.air, P = new Map(A.ap.map(p => [p[0], p])), cols = COLS.get(x.reg) || 0; if (A.ap.length) o.n++; if (A.l.length) o.fly++;
-    for (const [, t, ln] of A.ap) { o.t[t - 1]++; if (ln) o.ln[ln] = (o.ln[ln] || 0) + 1; o.g[1] += AIR.gates[t]; }
+    for (const [, t, ln] of A.ap) { const L = t === 4 ? ln + '4' : ln; o.t[t - 1]++; if (ln) o.ln[L] = (o.ln[L] || 0) + 1; o.g[1] += AIR.gates[t]; }
     o.g[0] += A.l.length + A.q; o.q += A.q; o.al += A.al; if (A.fee) o.fee[A.fee] = (o.fee[A.fee] || 0) + 1; if (A.sh) o.sh++; o.lo += A.lo; if (A.to > 0) { o.to[0]++; o.to[1] += A.to; }
     for (const [k, a, b, id] of A.l) {
       const [, t, ln] = P.get(a) || [a, 1, '']; o.r[k]++; o.oil[0] += k === 'far' ? oilFar(farHexes(x.reg, id), t, ln) : cols ? oilFar(hexes(a, b, cols), t, ln) : 0;

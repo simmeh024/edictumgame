@@ -270,7 +270,10 @@ const ASM_CATS={
   regday:{n:'A region day',m:{},s:{},rd:'dy'},
   /* the region's trunk line (17 Dec 2026, docs/region-ventures.md part 3): ta and tb, the two nations at its ends
      (tan, tbn their names); passed, it is charted (regionIdentity/<region> tl) and built stretch by stretch */
-  regtrunk:{n:'A regional trunk line',m:{},s:{},rd:'tl'}
+  regtrunk:{n:'A regional trunk line',m:{},s:{},rd:'tl'},
+  /* the region's own World Gateway (30 Dec 2026, docs/world-gateway.md): the title is its name; passed, every nation may
+     give materials for it (regionIdentity/<region> gw, functions/gateway.js gwFund) */
+  reggate:{n:'A Regional Gateway',m:{},s:{},rd:'gw'}
 };
 const asmRd=cat=>{const C=ASM_CATS[cat];return C&&C.rd||'';};
 /* a region day as words: 12 April */
@@ -473,6 +476,8 @@ function asmNpcScore(x,R,c){
 }
 /* now and then (one cycle in ASM_NPC_RD) a computer nation tables a decision for the region instead: a motto or a day */
 const ASM_NPC_RD=9;
+/* names for a Regional Gateway to borrow: kept apart, as the computer nations draw their own proposals from the list below */
+const ASM_RD_GW=[['Gateway of the Four Winds','One great airport for all of us, so that no nation has to build its own to see the rest of the world.'],['The Long Runway','It will be the longest runway in the region, and nobody will be allowed to park on it.'],['Commonwealth International','Every nation gives a little, every nation gets a gate, and the coffee will cost the same for everyone.'],['Lanternfield','The lamps along the runway will be lit by schoolchildren, once, and by electricity after that.']].map(([ti,tx])=>({c:'reggate',ti,tx}));
 const ASM_RD_RES=[
   {c:'regmotto',ti:'Steady as the Hills',tx:'A motto for the whole region, to be carved over every town hall door and quietly ignored by every committee.'},
   {c:'regmotto',ti:'Many Flags, One Weather',tx:'Whatever divides us, it rains on all of us equally. Let the motto say so.'},
@@ -957,7 +962,7 @@ document.addEventListener('click',e=>{
     if(rd==='fl'){const r=d.bf&&asmRecs().find(x=>x.id===d.bf);if(!r){S.asmErr='Choose the nation first, then borrow an idea.';render();return;}
       const i=(ASM_RD_FL.findIndex(x=>asmClean(x[0].split('{N}').join(r.n.name),ASM_TI)===d.ti)+1)%ASM_RD_FL.length,put=x=>x.split('{N}').join(r.n.name);
       Object.assign(d,{ti:asmClean(put(ASM_RD_FL[i][0]),ASM_TI),tx:asmClean(put(ASM_RD_FL[i][1]),ASM_TX),g:0});S.asmErr='';render();return;}
-    const pool=ASM_RD_RES.filter(r=>r.c===d.cat),i=(pool.findIndex(r=>r.ti===d.ti)+1)%Math.max(1,pool.length),R=pool[i];
+    const pool=rd==='gw'?ASM_RD_GW:ASM_RD_RES.filter(r=>r.c===d.cat),i=(pool.findIndex(r=>r.ti===d.ti)+1)%Math.max(1,pool.length),R=pool[i];
     if(R)Object.assign(d,{ti:R.ti,tx:R.tx,g:0},R.dy?{dm:R.dy.m,dd:R.dy.d}:{});S.asmErr='';render();return;}
   if(act==='asm-idea'&&asmTg(asmDraftNow().cat)){const d=asmDraftNow(),m=asmTg(d.cat),st=asmState(),t=d.tg&&asmTgRec(d.tg,st.recs);
     if(!t){S.asmErr='Choose the nation first, then borrow an idea.';render();return;}
@@ -1174,7 +1179,7 @@ function asmDraftForm(a,now,st){
   return `<form id="asm-form" class="asm-form" novalidate><p class="lbl-h">${ed?'Edit your proposal':'Table a proposal'}</p>
     <div class="fields"><div class="field"><label for="asm-cat">Category</label><select class="input" id="asm-cat" data-asm="cat"${ed?' disabled':''}><optgroup label="A law for every member">${ks.filter(k=>!asmTg(k)&&!asmRd(k)).map(catOpt).join('')}</optgroup><optgroup label="Name one nation">${ks.filter(k=>asmTg(k)).map(catOpt).join('')}</optgroup><optgroup label="Decide for the region">${ks.filter(k=>asmRd(k)).map(catOpt).join('')}</optgroup></select></div>
       ${asmRd(d.cat)?asmRdFields(d,st,now):mk?`<div class="field"><label for="asm-tg">${asmMkWord(mk,'The nation to commend','The nation to condemn','The nation to sanction')}</label><select class="input" id="asm-tg" data-asm="tg"${ed?' disabled':''}>${asmTgOptions(d,st,now)}</select></div>`:`<div class="field"><span class="flabel" id="asm-g-l">Strength</span><div class="seg" role="group" aria-labelledby="asm-g-l">${[0,1].map(g=>`<button type="button" class="seg-b${(d.g?1:0)===g?' on':''}" data-act="asm-g" data-g="${g}" aria-pressed="${(d.g?1:0)===g}"${ed?' disabled':''}>${asmG(g)}</button>`).join('')}</div></div>`}
-      <div class="field full"><label for="asm-ti">${asmRd(d.cat)==='mo'?'The motto':'Title'}</label><input class="input" id="asm-ti" data-asm="ti" maxlength="${ASM_TI}" value="${esc(d.ti)}" placeholder="${asmRd(d.cat)==='mo'?'Steady as the Hills':asmRd(d.cat)==='dy'?'Founders’ Day':asmRd(d.cat)==='fl'?'Under One Banner':mk==='c'?'A Vote of Thanks':mk==='x'?'A Strongly Worded Letter':'The Polite Chimney Accord'}" autocomplete="off"></div>
+      <div class="field full"><label for="asm-ti">${asmRd(d.cat)==='mo'?'The motto':asmRd(d.cat)==='gw'?'The Gateway’s name':'Title'}</label><input class="input" id="asm-ti" data-asm="ti" maxlength="${ASM_TI}" value="${esc(d.ti)}" placeholder="${asmRd(d.cat)==='mo'?'Steady as the Hills':asmRd(d.cat)==='dy'?'Founders’ Day':asmRd(d.cat)==='fl'?'Under One Banner':asmRd(d.cat)==='gw'?'Gateway of the Four Winds':mk==='c'?'A Vote of Thanks':mk==='x'?'A Strongly Worded Letter':'The Polite Chimney Accord'}" autocomplete="off"></div>
       <div class="field full"><label for="asm-tx">${mk||asmRd(d.cat)?'Why':'What it does'}</label><textarea class="input" id="asm-tx" data-asm="tx" maxlength="${ASM_TX}" rows="3" placeholder="${mk==='c'?'For keeping the peace, paying its dues and lending us its snowploughs.':mk==='x'?'For annexing a lighthouse on the grounds that it looked lonely.':mk==='s'?'For blockading the cheese trade and refusing every summit.':'Factory chimneys may emit only clean, well-mannered smoke.'}">${esc(d.tx)}</textarea><span class="hint" id="asm-tx-n">${String(d.tx||'').length} / ${ASM_TX}</span></div></div>
     ${asmRd(d.cat)?`<div id="asm-fx-prev">${asmRdFx(asmRdDraftL(d))}</div>`:mk?`<div class="asm-fxbox asm-mkfx ${mk}"><p class="lbl">If it passes, the nation named</p><div id="asm-fx-prev">${asmMarkPrev(d)}</div></div>`:`<div class="asm-fxbox"><p class="lbl">${ed?'Its effects stay as they are':'If it passes, it enters the rulebook, and every member'}</p><div id="asm-fx-prev">${asmFxList(d.cat,d.g)}</div>${asmBookAt(st.c,st.L).some(e=>e.cat===d.cat)?`<p class="hint" id="asm-fx-rep">The rulebook already holds a resolution on this subject: this one would replace it.</p>`:'<p class="hint" id="asm-fx-rep" hidden></p>'}</div>`}
     ${S.asmErr?`<p class="err" role="alert">${esc(S.asmErr)}</p>`:''}

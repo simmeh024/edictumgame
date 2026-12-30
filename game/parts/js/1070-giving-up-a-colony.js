@@ -558,7 +558,7 @@ function wacAgendaHTML(st,now){
 function wacTallyOf(v){const L=Object.values(v||{});return {y:L.filter(x=>x&&x.v===1).length,n:L.filter(x=>x&&x.v===-1).length,a:L.filter(x=>x&&x.v===0).length};}
 function wacMotionHTML(m,st,now){
   const me=st.me||{},open=m.st==='open'&&m.u>now,T=wacTallyOf(m.v),need=wacNeed((st.seats||[]).length),mv=me.reg&&m.v&&m.v[me.reg]?m.v[me.reg].v:null;
-  const kind=m.k==='edict'?'<span class="chip wac-chip-ed">Edict idea</span>':'<span class="chip">Resolution</span>';
+  const kind=m.k==='edict'?'<span class="chip wac-chip-ed">Edict idea</span>':m.k==='lane'?'<span class="chip">Air lane</span>':'<span class="chip">Resolution</span>';
   const stc=open?`<span class="chip ok">Open</span>`:m.st==='passed'?'<span class="chip ok">Passed</span>':m.st==='withdrawn'?'<span class="chip">Withdrawn</span>':'<span class="chip">Failed</span>';
   const opts=m.k==='edict'&&(m.o||[]).length?`<ol class="wac-opts">${m.o.map(o=>`<li>${esc(o.t)}${o.fx?`<span class="hint"> What it should do: ${esc(o.fx)}</span>`:''}</li>`).join('')}</ol>`:'';
   const who=Object.entries(m.v||{}).sort((a,b)=>wacRegName(a[0]).localeCompare(wacRegName(b[0]))).map(([r,x])=>`<li>${esc(wacRegName(r))}: <b>${x.v===1?'For':x.v===-1?'Against':'Abstains'}</b></li>`).join('');
@@ -567,12 +567,18 @@ function wacMotionHTML(m,st,now){
   return `<article class="wac-mo${open?' open':''}" id="wac-m-${esc(m.id)}"><p class="wac-item-k">${kind} ${stc}${m.k==='edict'&&m.cat?` <span class="hint">${esc(WAC_CAT[m.cat]||'')}</span>`:''}</p>
     <h3 class="wac-item-t">${esc(m.ti)}</h3><p class="hint">Tabled by ${esc(m.bn||'a nation')} of ${esc(wacRegName(m.reg))} · ${esc(fmtDate(m.t))}${open?` · closes ${esc(fmtDate(m.u))}, ${esc(fmtTime(m.u))}`:m.f?' · decided '+esc(fmtDate(m.f)):''}</p>
     ${m.cl?'<p class="hint">Removed by a moderator.</p>':`<p class="wac-item-x">${esc(m.x).replace(/\n/g,'<br>')}</p>${opts}`}
-    <p class="wac-tally"><b>${T.y}</b> for · <b>${T.n}</b> against · <b>${T.a}</b> abstaining${open?` · <span class="hint">needs ${need} for to pass</span>`:''}</p>${open?`<p class="hint">If passed: ${m.k==='edict'?'Sent to the Edictum team for review; it is not automatically added to the game.':'Published as a statement in every region’s Daily Dispatch.'}</p>`:''}${me.seat?`<p class="hint">Your region’s vote: ${mv===1?'For':mv===-1?'Against':mv===0?'Abstain':'Not yet cast'}.</p>`:''}${ad}
+    <p class="wac-tally"><b>${T.y}</b> for · <b>${T.n}</b> against · <b>${T.a}</b> abstaining${open?` · <span class="hint">needs ${need} for to pass</span>`:''}</p>${open?`<p class="hint">If passed: ${m.k==='edict'?'Sent to the Edictum team for review; it is not automatically added to the game.':m.k==='lane'?(m.cl?'No links start between the two regions for two weeks, and those there are rest.':'The lane is open again at once.'):'Published as a statement in every region’s Daily Dispatch.'}</p>`:''}${me.seat?`<p class="hint">Your region’s vote: ${mv===1?'For':mv===-1?'Against':mv===0?'Abstain':'Not yet cast'}.</p>`:''}${ad}
     ${open&&me.seat?`<div class="row" role="group" aria-label="${esc(wacRegName(me.reg))}’s vote">${vb(1,'For')}${vb(-1,'Against')}${vb(0,'Abstain')}${m.reg===me.reg?`<button type="button" class="btn ghost small" data-act="wac-withdraw" data-id="${esc(m.id)}"${WAC.act?' disabled':''}>Withdraw</button>`:''}</div>`:''}
     ${who?`<details class="wac-more"><summary>How the seats voted</summary><ul class="wac-bal">${who}</ul></details>`:''}</article>`;
 }
 function wacMotionFormHTML(st){
-  const k=WAC.f.mk;if(!k)return `<div class="row"><button class="btn small" data-act="wac-mk" data-v="res">Table a resolution</button><button class="btn small" data-act="wac-mk" data-v="edict">Propose an edict</button></div>`;
+  const k=WAC.f.mk;if(!k)return `<div class="row"><button class="btn small" data-act="wac-mk" data-v="res">Table a resolution</button><button class="btn small" data-act="wac-mk" data-v="edict">Propose an edict</button><button class="btn small" data-act="wac-mk" data-v="lane">Close or open an air lane</button></div>`;
+  if(k==='lane'){const R=REGIONS.filter(r=>WORLD_AT[r.id]&&!regDisabled(r.id)),sel=(id,l,d)=>`<label class="lbl" for="wac-${id}">${l}</label><select class="input" id="wac-${id}">${R.map(r=>`<option value="${esc(r.id)}"${(WAC.f[id]||d)===r.id?' selected':''}>${esc(r.name)}</option>`).join('')}</select>`;
+    return `<form class="wac-form" data-wacf="mo"><h3 class="h3">An air lane between two regions</h3><p class="hint">While a lane is closed nothing new starts between the two regions, and their flights, trades and world airlines rest. It opens by itself after two weeks, or sooner if the Council says so. Twin cities, consulates and aid flights go on.</p>
+      ${sel('la','From',(st.me||{}).reg)}${sel('lb','To',(R.find(r=>r.id!==(st.me||{}).reg)||{}).id)}
+      <label class="lbl" for="wac-lc">What the Council does</label><select class="input" id="wac-lc"><option value="1">Close the lane</option><option value="0"${WAC.f.lc==='0'?' selected':''}>Open it again</option></select>
+      <label class="lbl" for="wac-mo-x">Why (20 characters or more)</label><textarea class="input" id="wac-mo-x" rows="3" maxlength="1000">${esc(WAC.f.moX||'')}</textarea>
+      <div class="row"><button class="btn small" data-act="wac-motion" data-v="lane"${WAC.act?' disabled':''}>Put it to the Council</button><button type="button" class="btn ghost small" data-act="wac-mk" data-v="">Cancel</button></div></form>`;}
   if(k==='res')return `<form class="wac-form" data-wacf="mo"><h3 class="h3">A council resolution</h3><p class="hint">A statement to the world from the Council, printed in every region’s Daily Dispatch if it passes.</p>
     <label class="lbl" for="wac-mo-ti">Title</label><input class="input" id="wac-mo-ti" maxlength="80" value="${esc(WAC.f.moTi||'')}">
     <label class="lbl" for="wac-mo-x">The resolution</label><textarea class="input" id="wac-mo-x" rows="5" maxlength="1000">${esc(WAC.f.moX||'')}</textarea>
@@ -590,7 +596,7 @@ function wacMotionFormHTML(st){
 function wacMotionsHTML(st,now){
   const me=st.me||{},M=st.motions||[],open=M.filter(m=>m.st==='open'&&m.u>now).sort((a,b)=>a.u-b.u),done=M.filter(m=>!(m.st==='open'&&m.u>now)).sort((a,b)=>(b.f||b.t)-(a.f||a.t));
   const need=wacNeed((st.seats||[]).length);
-  return `<section class="section wac-box"><h2 class="h2">Put a motion</h2><p>A resolution is a public statement for every region’s Daily Dispatch. An edict idea is sent to the Edictum team for review if it passes; it is not automatically added to the game.</p><p>A motion passes the moment more than half of the filled seats, and at least two, vote For: with ${(st.seats||[]).length} ${(st.seats||[]).length===1?'seat':'seats'} filled, that is ${need}. It fails if that has not happened in three days. The seat that tables it votes For at once. Each seat may have one resolution and one edict idea open at a time.</p>
+  return `<section class="section wac-box"><h2 class="h2">Put a motion</h2><p>A resolution is a public statement for every region’s Daily Dispatch. An edict idea is sent to the Edictum team for review if it passes; it is not automatically added to the game. An air lane between two regions can be closed, or opened again (World Gateway).</p><p>A motion passes the moment more than half of the filled seats, and at least two, vote For: with ${(st.seats||[]).length} ${(st.seats||[]).length===1?'seat':'seats'} filled, that is ${need}. It fails if that has not happened in three days. The seat that tables it votes For at once. Each seat may have one resolution, one edict idea and one air lane open at a time.</p>
     ${me.seat?wacMotionFormHTML(st):''}</section>
     <section class="section"><h2 class="h2">Before the Council</h2>${open.length?open.map(m=>wacMotionHTML(m,st,now)).join(''):'<p class="hint">No motion is open.</p>'}</section>
     <section class="section"><h2 class="h2">Decided</h2>${done.length?done.map(m=>wacMotionHTML(m,st,now)).join(''):'<p class="hint">Nothing has been decided yet.</p>'}</section>`;
@@ -641,7 +647,7 @@ document.addEventListener('input',e=>{const el=e.target;if(!el||!el.id||!el.clos
   const k={'wac-addr':'addr','wac-st':'st','wac-ag-ti':'agTi','wac-ag-x':'agX','wac-mo-ti':'moTi','wac-mo-x':'moX','wac-mo-cat':'cat'}[el.id]||(/^wac-r-/.test(el.id)?'r-'+el.id.slice(6):/^wac-[of]\d$/.test(el.id)?el.id.slice(4):'');
   if(k)WAC.f[k]=el.value;});
 document.addEventListener('change',e=>{const el=e.target;if(el&&el.name==='wac-v'){WAC.sel=el.value;const b=document.querySelector('[data-act="wac-vote"]:not([data-v])');if(b)b.disabled=!!WAC.act||!el.value;}
-  if(el&&el.id==='wac-mo-cat')WAC.f.cat=el.value;});
+  if(el&&el.id==='wac-mo-cat')WAC.f.cat=el.value;const l=el&&/^wac-(l[abc])$/.exec(el.id||'');if(l)WAC.f[l[1]]=el.value;});
 document.addEventListener('submit',e=>{if(e.target&&e.target.closest&&e.target.closest('.wac'))e.preventDefault();});
 document.addEventListener('keydown',e=>{const t=e.target;if(!t||!t.classList||!t.classList.contains('gv-tab')||!t.closest('.wac'))return;const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d&&e.key!=='Home'&&e.key!=='End')return;e.preventDefault();
   const i=WAC_TABS.findIndex(x=>x[0]===t.dataset.v),L=WAC_TABS.length,j=e.key==='Home'?0:e.key==='End'?L-1:(i+d+L)%L;wacShow(WAC_TABS[j][0]);const b=document.getElementById('wac-tab-'+WAC_TABS[j][0]);if(b)b.focus();});
@@ -662,11 +668,12 @@ document.addEventListener('click',e=>{
   if(a==='wac-react'){wacDo({op:'wacReact',id,k:v},'');return;}
   if(a==='wac-pin'){wacDo({op:'wacPin',id,on:v==='on'},v==='on'?'Pinned.':'Unpinned.');return;}
   if(a==='wac-close'){wacDo({op:'wacClose',id,on:v==='on'},v==='on'?'The matter is closed.':'The matter is open again.');return;}
-  if(a==='wac-mk'){WAC.f.mk=v||'';render();const f=document.getElementById('wac-mo-ti');if(f)f.focus();return;}
+  if(a==='wac-mk'){WAC.f.mk=v||'';render();const f=document.getElementById(v==='lane'?'wac-la':'wac-mo-ti');if(f)f.focus();return;}
   if(a==='wac-opt'){WAC.f.o=Math.max(2,Math.min(4,(WAC.f.o|0||2)+(+v||0)));render();return;}
-  if(a==='wac-motion'){const k=v==='edict'?'edict':'res',d={op:'wacMotion',k,ti:wacVal('wac-mo-ti'),x:wacVal('wac-mo-x')};
+  if(a==='wac-motion'){const k=v==='edict'||v==='lane'?v:'res',d={op:'wacMotion',k,ti:wacVal('wac-mo-ti'),x:wacVal('wac-mo-x')};
+    if(k==='lane'){delete d.ti;d.ra=wacVal('wac-la');d.rb=wacVal('wac-lb');d.cl=wacVal('wac-lc')!=='0';}
     if(k==='edict'){d.cat=wacVal('wac-mo-cat')||'gov';const o=Math.max(2,Math.min(4,WAC.f.o|0||2));d.o=[...Array(o)].map((_,i)=>({t:wacVal('wac-o'+i),fx:wacVal('wac-f'+i)}));}
-    wacDo(d,k==='edict'?'Your edict idea is before the Council.':'Your resolution is before the Council.').then(r=>{if(r){for(const x of ['moTi','moX','cat','o0','o1','o2','o3','f0','f1','f2','f3'])delete WAC.f[x];WAC.f.mk='';WAC.f.o=2;if(r.st==='passed')toast('It passed at once: more than half of the seats are for it.');}});return;}
+    wacDo(d,k==='edict'?'Your edict idea is before the Council.':k==='lane'?'The lane is before the Council.':'Your resolution is before the Council.').then(r=>{if(r){for(const x of ['moTi','moX','cat','o0','o1','o2','o3','f0','f1','f2','f3','la','lb','lc'])delete WAC.f[x];WAC.f.mk='';WAC.f.o=2;if(r.st==='passed')toast('It passed at once: more than half of the seats are for it.');}});return;}
   if(a==='wac-mv'){wacDo({op:'wacMotionVote',id,v:+v},'').then(r=>{if(r&&r.st==='passed')toast('The motion passes: more than half of the seats are for it.');});return;}
   if(a==='wac-withdraw'){wacDo({op:'wacWithdraw',id},'The motion is withdrawn.');return;}
 });
