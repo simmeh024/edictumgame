@@ -14,7 +14,7 @@ const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.
 const line = k => { const i = src.indexOf('\n' + k) + 1; assert.ok(i > 0, `source has ${k}`); return src.slice(i, src.indexOf('\n', i)); };
 const vars = s => s.replace(/^const /gm, 'var ').replace(/^let /gm, 'var ');
 const CODE = [line('const STEP='), line('const hlt='), line('function hpush('), line('function hpop('), line('function hexDist('), line('const CORE_HEXES='),
-  cut('const CAP_REACH=68', '\nfunction claimOk('), cut('const capClaimsMemo=', '/* The stamp of claim e.'), cut('function grow(list,over){', '\n/* armies and military policies */')].join('\n');
+  cut('const CAP_REACH=68', '\nfunction claimOk('), cut('const capClaimsMemo=', '/* The stamp of claim e.'), cut('function grow(list,over,shut){', '\n/* armies and military policies */')].join('\n');
 
 /* an odd-r map of land */
 const COLS = 100, ROWS = 30, N = COLS * ROWS, at = (r, c) => r * COLS + c;

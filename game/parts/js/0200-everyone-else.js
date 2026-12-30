@@ -83,7 +83,7 @@ DISPATCH_SOURCES.push(ctx=>{
   return out;
 });
 HELP_EXT.push({k:'dormant',t:'Dormant nations',body:()=>`<p>A nation whose founder has saved nothing for <b>${DORMANT_DAYS} days</b> falls dormant. Every save counts, and so does simply opening the game: a returning founder’s visit is recorded once a day.</p>
-  <p>A dormant nation disappears from the map and from the region’s lists. Its land, cities and claims are free for anyone with land credits; wars with it end quietly, alliances it led go quiet, and its trade deals lapse. Old letters and board posts stay readable.</p>
+  <p>A dormant nation disappears from the map and from the region’s lists. Its land, cities and claims are free for anyone with land credits, but land taken from it in war stays with the nation that took it; wars with it end quietly, alliances it led go quiet, and its trade deals lapse. Old letters and board posts stay readable.</p>
   <p>When its founder comes back, the game asks for the nation’s name, in any capitals and with or without a leading “The”. After 5 wrong tries the archivist gives the first letter and the length, and after 10 she shows every other letter. The right name wakes it: its people, laws, cabinet, treasury, history, honours, museum and land credits are kept, and its land starts again as after a move, but in the same region, with no land credits lost and no 14-day wait. It then chooses where its capital stands, and the old capital’s hex is offered if it is still free.</p>
   <p>Nothing is ever deleted because a nation slept.</p>`});
 

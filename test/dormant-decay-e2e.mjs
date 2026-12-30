@@ -209,6 +209,7 @@ check('N\'s half price stands too: the two hexes still cost one credit', credits
 
 /* 51 days: F sleeps, and its cities stay behind as settlements */
 await F2.close();
+const fLand = await N.evaluate(id => { const T = G.territory(), fi = T.byId[id], o = []; for (let c = 0; c < G.MAP.N; c++) if (T.owner[c] === fi && !T.isCap[c]) o.push(c); return { cells: o, founded: G.S.world[id].founded || 0 }; }, uf);
 check('F\'s record is moved back fifty-one days', (await backdate(uf, 51 * DAY)) === 200);
 await until(() => N.evaluate(id => !G.S.world[id], uf), 15000);
 await N.evaluate(() => window.EDICTUM_PROBE.FADE().tickNow());
@@ -217,4 +218,13 @@ const st = await N.evaluate(async id => {
   return { n: 0 };
 }, uf);
 check('F sleeps, and its capital is left behind as a settlement', st.n >= 1 && st.sl, st);
+/* land N had won from F in a war before then stays N's, as land taken in war (30 Dec 2026: it went blank). The conquest is
+   put in N's record as this page holds it, not saved, and read at once, before its seal is looked at */
+const won = await N.evaluate(([id, land]) => {
+  const n = G.S.nation, me = G.myId(), at = land.founded + 6e4, free = c => { const T = G.territory(); return T.owner[c] < 0; }, L = land.cells.filter(free), c = L[0], other = L[1];
+  if (c == null) return { why: 'F had no land left', cells: land.cells.length };
+  const has = conq => { G.S.nation = { ...n, conq: [...(n.conq || []), ...conq], wh: [...(n.wh || []), { w: id, a: at - 1000, b: at + 36e5 }] }; try { const T = G.territory(); return [c, other].map(x => T.owner[x] === T.byId[me] ? 1 + T.occ[x] : 0); } finally { G.S.nation = n; } };
+  return { asleep: !G.S.world[id], none: has([]), won: has([{ c, t: at, d: id, w: id, s2: 'x' }]), late: has([{ c, t: at + 72e5, d: id, w: id, s2: 'x' }]) };
+}, [uf, fLand]);
+check('land won from F in war stays N\'s when F sleeps, and no other land of F\'s does', won.asleep && '' + won.none === '0,0' && '' + won.won === '2,0' && '' + won.late === '0,0', won);
 await finish();

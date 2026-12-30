@@ -612,7 +612,7 @@ function fadeLpOk(e,id,n){
   const cap=cellOf(r.loc),p=cap>=0?fadePlan(r,cap):null;if(!p)return false;
   const j=p.cells.indexOf(e.c);return j>=0&&j<p.k&&p.at(j)<=e.t+6e4;
 }
-function fadeHalfOf(n,T,i){if(!n||!Array.isArray(n.claims)||!T.list[i])return 0;const id=T.list[i].id;let k=0;for(const e of n.claims)if(e&&e.lp&&T.owner[e.c]===i&&fadeLpOk(e,id,n))k++;return k;}
+function fadeHalfOf(n,T,i){if(!n||!Array.isArray(n.claims)||!T.list[i])return 0;const id=T.list[i].id;let k=0;for(const e of n.claims)if(e&&e.lp&&T.owner[e.c]===i&&!(T.again&&T.again.has(e.c))&&fadeLpOk(e,id,n))k++;return k;}
 /* a hex taken over from a neglected nation costs a land credit, as a claim does */
 function fadeTakeOf(n,T,i){if(!n||!Array.isArray(n.conq))return 0;let k=0;for(const e of n.conq)if(e&&e.w==='~fade'&&T.owner[e.c]===i)k++;return k;}
 claimsUsed=(f=>function(n,T,i){const u=f.apply(this,arguments);try{return Math.max(0,u-Math.floor(fadeHalfOf(n,T,i)/2))+fadeTakeOf(n,T,i);}catch(e){return u;}})(claimsUsed);

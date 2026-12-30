@@ -24,7 +24,7 @@ function makeMap(COLS, ROWS) {
   return { N, T: new Uint8Array(N).fill(3), nbr, nbrFlat: nbr, cx, cy, COLS, ROWS };
 }
 const LAND = [line('const STEP='), line('const hlt='), line('function hash('), line('function hpush('), line('function hpop('), line('function hexDist('), line('const CORE_HEXES='),
-  cut('const CAP_REACH=68', '\nfunction claimOk('), cut('const capClaimsMemo=', '/* The stamp of claim e.'), cut('function landSig(out){', '\n/* Grow every nation'), cut('function grow(list,over){', '\n/* armies and military policies */')].join('\n');
+  cut('const CAP_REACH=68', '\nfunction claimOk('), cut('const capClaimsMemo=', '/* The stamp of claim e.'), cut('function landSig(out){', '\n/* Grow every nation'), cut('function grow(list,over,shut){', '\n/* armies and military policies */')].join('\n');
 function land(MAP, nations = [], events = []) {
   const list = nations.map(x => ({ id: x.id, me: false, npc: false, n: { pop: 0, founded: 1, claims: [], cities: [], ...x } }));
   const ctx = vm.createContext({ MAP, MAP_COLS: MAP.COLS, TERR_AT: null, atlasCache: new Map(), S: { db: null, mode: 'world', uid: 'me', world: {} }, HIDN: { w: {} }, RECL: { owner: new Map(), time: new Map() },

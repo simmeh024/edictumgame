@@ -16,7 +16,7 @@ const vars = s => s.replace(/^const /gm, 'var ').replace(/^let /gm, 'var ');
 const CODE = [line('const STEP='), line('const hlt='), line('function hpush('), line('function hpop('), line('function hexDist('), line('const CORE_HEXES='),
   cut('function awayOf(n){', '/* the moment d of edict time after t'), cut('/* Dormant decay (29 November 2026): a nation now fades', 'function dormSift('),
   cut('const fadeOrderMemo=', '\n/* the whole map’s'.replace('’', "'")), cut('function fadeLost(prev,p){', '\n/* the founder'),
-  cut('const CAP_REACH=68', '\nfunction claimOk('), cut('const capClaimsMemo=', '/* The stamp of claim e.'), cut('function grow(list,over){', '\n/* armies and military policies */')].join('\n');
+  cut('const CAP_REACH=68', '\nfunction claimOk('), cut('const capClaimsMemo=', '/* The stamp of claim e.'), cut('function grow(list,over,shut){', '\n/* armies and military policies */')].join('\n');
 
 /* an odd-r map of land */
 const COLS = 90, ROWS = 40, N = COLS * ROWS, DAY = 864e5, EPOCH = Date.UTC(2026, 10, 30), at = (r, c) => r * COLS + c;

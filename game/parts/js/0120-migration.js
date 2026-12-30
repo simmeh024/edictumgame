@@ -306,10 +306,11 @@ function decisions(n){return n.dec!=null?n.dec:((n&&n.answered)||[]).filter(a=>a
 
 /* ───────── wars on record ───────── */
 /* A conquest counts only if a war between the two (or with the ally the attack was justified by)
-   covered that moment: the current war in both records, or a past war kept in n.wh. */
+   covered that moment: the current war in both records, or a past war kept in n.wh. A nation asleep has a record too: what
+   was won in a war with it, or for an ally that sleeps now, was won (30 December 2026). */
 function warCovers(a,b,t){
   if(!a||!b||a===b)return false;
-  const A=docOf(a)||hidDoc(a),B=docOf(b)||hidDoc(b);if(!A||!B)return false;
+  const A=docOf(a)||hidDoc(a)||dormRec(a),B=docOf(b)||hidDoc(b)||dormRec(b);if(!A||!B)return false;
   const na=NPC_SET.has(a),nb=NPC_SET.has(b);
   let dA=(!na&&A.wars&&A.wars[b]&&A.wars[b].t)||0,dB=(!nb&&B.wars&&B.wars[a]&&B.wars[a].t)||0;
   const decl=Math.max(dA,dB);

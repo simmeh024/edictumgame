@@ -88,6 +88,15 @@ its cities on the old hex numbers. Every page moves them as it reads the record 
 the server does too (`functions/map-old.js`, `citiesNow`), for revolts and settlements alike. Before that, the first
 nations to sleep left 95 settlements on the wrong hexes, 61 of them at sea (VIT-COLF5, VIT-RJPT6).
 
+**Land taken from a sleeper.** Land another nation took from it in war before it slept stays with that nation, as land
+taken in war, also after the sleeper wakes (its own land then begins anew). `territory()` judges such a conquest by the
+sleeper's record (`sleptWins`): the referee's seal names the sleeper, a war covered it, and the sleeper had not won the
+hex back since. A claim another nation makes once the hex lies open still counts, and no nation's own land grows onto
+such a hex (`shut` in `grow`), so a neighbour ends no smaller for it. Until 30 December 2026 the conquest was passed
+over, because the nation it was taken from was no longer on the map, and the land went blank: about 1,980 hexes of 29
+nations on the first day nations slept (reported by The Wandering Isles). Claims those nations made meanwhile on their
+own captured hexes stand and cost no land credit (`T.again`). Tested in `test/slept-land.test.mjs`.
+
 ## Coming back
 
 The first save after 25 days or more marks the return (`n.fadeP {a, b}`). Once the free cities and the holds have been
