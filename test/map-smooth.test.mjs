@@ -79,3 +79,9 @@ test('going to a tile draws the map, also where the page has nothing new to show
   let n = 0; const c = vm.createContext({ S: {}, spX: (b, c) => c, spY: () => 7, spRedraw: () => { n++; } }); vm.runInContext(cut('function spGoto(', '\n') + '\nthis.f=spGoto;', c);
   c.f({ id: 'moon' }, 5, 10); assert.deepEqual([c.S.spV.moon.z, c.S.spV.moon.cx, c.S.spV.moon.cy, n], [10, 5, 7, 1]);
 });
+
+test('a page put back at its place in a late frame leaves an open guide where it scrolled to', () => {
+  const run = g => { const calls = [], c = vm.createContext({ S: { nation: {} }, UXP: { generation: 0 }, TUT: { g }, uxInit() {}, uxSections() {}, uxDetails() {}, uxAddUnlocks() {}, uxResourceNotice() {}, uxKey: () => 'space', uxEntry: () => 1, uxSnapshot: () => ({}), rewardRoute: () => null, location: { hash: '' }, setTimeout() {}, requestAnimationFrame: f => f(), cvFull() {}, cvStill() {}, cvHold() {}, uxCapture: () => calls.push('capture'), tutPlace: k => calls.push('guide ' + k), window: { scrollTo: o => calls.push('to ' + o.top) }, document: {} });
+    vm.runInContext(cut('function uxAfter(plan,rewardJump,focus){', '\n}\n') + '\n}\nthis.f=uxAfter;', c); c.f({ y: 0 }); return calls; };
+  assert.deepEqual(run(null), ['to 0', 'capture']); assert.deepEqual(run({ el: { isConnected: true } }), ['guide true', 'capture']); assert.deepEqual(run({ el: { isConnected: false } }), ['to 0', 'capture']);
+});

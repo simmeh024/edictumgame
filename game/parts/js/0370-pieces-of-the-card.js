@@ -857,8 +857,8 @@ function tutGuideOpen(id,auto,opener){
   TUT.g.has=!!tutTarget(G.p[0]);tutBody(0);tutPlace(true);
   /* a page a navigation has just drawn is put back at its place on the next frame (uxAfter). A guide that opened before
      that frame (its check runs 80 ms after the drawing; on a busy machine or a slow phone the frame comes later) had its
-     scroll undone, and the docked sheet covered what it points at (CI, 12 Dec 2026). Placed again after that frame, here and, when that one is later still, by
-     uxAfter itself */
+     scroll undone, and the docked sheet covered what it points at (CI, 12 Dec 2026). Placed again after that frame; one
+     that is later still leaves an open guide where it is (uxAfter) */
   requestAnimationFrame(()=>requestAnimationFrame(()=>{const g=TUT.g;if(g&&g.el===el)tutPlace(true);}));
   const h=el.querySelector('#tut-g-h');if(h)try{h.focus({preventScroll:true});}catch(e){}
   return true;
