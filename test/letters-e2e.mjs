@@ -108,6 +108,15 @@ await A.fill('#dm-text', longLetter);
 check('the composer counts up to 2,500 characters', /\/ 2,500/.test(await text(A, '#dm-count')), await text(A, '#dm-count'));
 await A.click('#dm-form button[type="submit"]');
 check('a long letter arrives whole', !!(await until(async () => { const l = await find(uidA, uidB, /^L+ The end\.$/); return l && l.x === longLetter; }, 25000)));
+// VIT-KJ05P: the illustrated papers have a min-height, and a full list squashed each letter to it, its words running out
+check('in a full conversation no letter is squashed, whatever min-height its paper has', await until(() => A.evaluate(() => {
+  const list = document.querySelector('.bubs'), all = [...(list?.querySelectorAll('.bub') || [])];
+  if (!all.some(b => /The end\./.test(b.textContent))) return false;
+  all.forEach(b => { b.style.minHeight = '40px'; });
+  const ok = list.scrollHeight > list.clientHeight && all.every(b => b.querySelector('.bub-t').getBoundingClientRect().bottom <= b.getBoundingClientRect().bottom + 1);
+  all.forEach(b => { b.style.minHeight = ''; });
+  return ok;
+}), 15000));
 await sleep(3500);
 
 /* ── 6. ten letters in a row wait for an answer ── */
