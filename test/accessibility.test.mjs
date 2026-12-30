@@ -117,7 +117,7 @@ test('the map: thicker borders, bigger and more names, a flat map, no flashing a
     assert.ok(game.split(s).length > 2, s + ' is asked by the map and the effects');
   has("if(rm||(typeof axNoFlash==='function'&&axNoFlash())){if(u>1.2||(typeof axStill==='function'&&axStill()))return false;", 'a conquest flashes no more, and under None leaves no mark');
   has('ge.lineWidth=1.4*axB/s;', 'the land picture zoomed out draws thicker borders');
-  has("if(!draft&&!axFlat)rlfFacets", 'a flat map has no relief');
+  has('peaks:!draft&&!axFlat}', 'a flat map has no relief'); has('if(f.peaks){rlfFacets(', 'and its ground asks for that');
   has('function axMapRedraw(colours){', 'a change draws the maps again');
   const c = box({ v: 2, mb: 1, ml: 1, mn: 1, mf: 1, nf: 1, mo: 'none' }), ctx = { AX: c.AX, AXE: { mo: 'none' } };
   vm.runInNewContext(fn('axMapB') + fn('axMapL') + fn('axMapMore') + fn('axMapFlat') + fn('axNoFlash') + fn('axStill'), ctx);
