@@ -187,11 +187,29 @@ What stops a map is seldom its own drawing. On 30 December 2026 most of what a p
 - **Names on the Moon** are ready pictures while it moves (`put` in `moongl.js`) and real text at rest, as on the World map.
 - **A zoom's new names come after its new plate**, worked out in one frame and laid on their sheet in the next (`mglNmLate`); those
   that were up stay until then, and the marks keep clear of them (`room`). In one frame it was a stop of 35 to 66 ms.
+- **The land's detail goes by the speed of the map** (`quick` in `mapgl.js`): 2 times the screen's pixels at rest, 1.4 times in a
+  slow drag, and pixel for pixel over 500 CSS pixels a second (for a zoom: at the side of the map), until it is under 250 again.
+  A map held still is drawn in full 150 ms later, so the coarser land is never one to look at. The sheet of signs does not follow.
+- **Lookups that every nation or place asks for are made once a picture**: a capital's population (`popOf` in `dcCities`; sorting a
+  hundred nations asked 4,900 times, over all turns of the globe on screen) and the discoveries (`xpSeen(si, n, R)`).
 - **The chip is timed by a fence** (`mglProbe`), which nobody waits for. Reading a pixel back held the page for up to 50 ms.
 
 Before and after, in turns, on a laptop with Intel graphics and 80 nations: the World map under a moving mouse went from 31 to 44
 pictures a second to 83 to 87, and the longest stop in a zoom from 170 to 347 ms to 91 to 152 ms; the Moon under a moving mouse
 from 81 to 91% of a processor core to 57 to 58%. Opening a map still has stops of 0.2 to 0.5 seconds, most of them the page itself.
+
+### Levels of detail: which pay, and which do not (30 December 2026)
+
+The levels there were: cities as dots, plain and full drawings (`band` in `dcCities`), rivers by size (`rvTier`), signs from 13, 19
+and 24 pixels a hex (`SG_AT`), the relief soft or crisp (`RLF_VEC`), the Moon's texture, craters and marks. Added: the land by the
+speed of the map (`quick`). A frame of the land takes the chip 9 to 12 ms at 1.4 times the pixels and 5 to 8 ms at one for one (1,920
+by 925); in a window of 2,560 by 1,300 the middle frame of a drag went from 22 to 27 ms to 19 to 22 ms, and that of a zoom from 23 to 26 ms
+to 19 to 22 ms (three rounds, in turns). In a window of 1,536 by 740 a drag kept up with the mouse before as well. Tried and left out, as they won nothing:
+
+- **Towns as small dots far out**: 1 to 2 of 19 ms when the names are worked out, nothing in a frame. It is a matter of looks only.
+- **City drawings and the sheet of signs reused at another size during a zoom**: 560 frames of the same zoom took 1.9 to 3.0 seconds
+  before and 2.0 to 3.1 after. A city's drawing takes 0.3 ms, and most are made while the map rests.
+- **Fewer marks on a plate**: some 120 layers of at most 1 to 5 ms each; no single one is worth leaving out.
 
 ## What was measured
 
