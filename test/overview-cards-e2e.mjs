@@ -79,8 +79,10 @@ check('the hidden words say where each card leads', /Opens Online players/.test(
 await A.setViewportSize({ width: 1440, height: 1000 });
 await sleep(300);
 await A.screenshot({ path: OUT + '/overview-cards.png', fullPage: false });
-const hover = await A.$('.akc-today'); await hover.hover(); await sleep(250);
-check('a card answers the pointer', await A.$eval('.akc-today', e => getComputedStyle(e).transform !== 'none'));
+/* by its name, not by a handle: a figure coming in draws the cards again, and the card in hand is then no longer on the page
+   (CI, 30 Dec 2026: "Element is not attached to the DOM", twice) */
+await A.hover('.akc-today');
+check('a card answers the pointer', await until(async () => A.$eval('.akc-today', e => getComputedStyle(e).transform !== 'none')));
 
 // the train's dialog
 await A.click('.akc-train');
