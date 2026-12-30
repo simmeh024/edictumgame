@@ -37,7 +37,7 @@ Nobody can know yet which divisions the other side has, or where. So the odds ha
 | End | Who defends | The attack |
 |---|---|---|
 | at best | its Home Guard alone: no division of its is in range | it was seen by the border patrols every nation has ([ca-warnings.md](ca-warnings.md), #856). With their number at 0: nobody saw it coming, if this division has not fought since it left its base |
-| at worst | one division with everything the nation's title allows, dug in, of the branch that does best against this attack on this ground, with its models' weaknesses worked away | it was seen |
+| at worst | one division with everything the nation's title allows, dug in, of the branch that does best against this attack on this ground, with its models' weaknesses worked away | it was seen, and the alert was raised there ([ca-plan.md](ca-plan.md), #860): counted for every player's nation alike, as nobody is told whether one stands |
 
 A title is a limit: a Standing Army has under 250 in all (`power.titles`), so no division of its can be stronger, and its Home
 Guard is part of that. The highest title has none, and there the worst end is the lowest chance a battle can have.
@@ -67,10 +67,11 @@ Where the range can be wrong:
 ## The answer
 
 `civic({op: 'caOdds', c, f, d})`: the hex, the nation it belongs to, and up to 40 divisions as `[id, over the sea 0 or 1]`, in
-the order the page lists them. → `{ok, rv, c, f, g, mt, dig, pat, foe, d, best}` (`pat`: the border patrols see it, so it is no
+the order the page lists them. → `{ok, rv, c, f, g, mt, dig, al, pat, foe, d, best}` (`pat`: the border patrols see it, so it is no
 surprise):
 
-- `g`: the ground, `{terrain, forest}`; `mt`: the asker has Mountain Troops; `dig`: what being dug in is worth.
+- `g`: the ground, `{terrain, forest}`; `mt`: the asker has Mountain Troops; `dig`: what being dug in is worth; `al`: what an alert is (#860; 0 for a
+  computer nation, which raises none).
 - `foe`: `t` its title, `top` the limit that sets (null: none), `gs` its Home Guard's strength (null: not known), `gu` its
   units, `hid` classified, `taken` land it took in war, `near` a base of its is in range, `fort` what a base of its on the hex
   adds to whoever defends it (`siege.fort`, [ca-sieges.md](ca-sieges.md)), `seen` the file that counts (`{t, hi}`), when there is one.

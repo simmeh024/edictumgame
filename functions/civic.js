@@ -53,6 +53,7 @@ import { caMarchOp, isMarchOp } from './ca-march.js';
 import { caOddsOp, isOddsOp } from './ca-odds.js';
 import { caSpyOp, isSpyOp, spyNote, spySaves } from './ca-spy.js';
 import { caWarnMeOp, isWarnMeOp } from './ca-warn-tell.js';
+import { caPlanAny, isPlanOp } from './ca-plan.js';
 import { caPhaseAny, isPhaseOp } from './ca-phase.js';
 import { caSectionOp, isSectionOp } from './ca-section.js';
 import { caPowerOp, grownNote, grownRead, isPowerOp } from './ca-power.js';
@@ -1504,7 +1505,7 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   const came = Date.now();
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
-  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isOddsOp(op) && !isSpyOp(op) && !isPowerOp(op) && !isCasusOp(op) && !isCeaseOp(op) && !isPeaceOp(op) && !isMuteOp(op) && !isWarnMeOp(op) && !isSiegeOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isGatewayOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isServerPageOp(op) && !isMarkOp(op) && !isServerStepOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isSymOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isRefitOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
+  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isOddsOp(op) && !isSpyOp(op) && !isPowerOp(op) && !isCasusOp(op) && !isCeaseOp(op) && !isPeaceOp(op) && !isMuteOp(op) && !isWarnMeOp(op) && !isPlanOp(op) && !isSiegeOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isGatewayOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isServerPageOp(op) && !isMarkOp(op) && !isServerStepOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isSymOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isRefitOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
   // its part is off; any other op reads nothing here
   await caGateOp(getFirestore(), req.auth, op);
@@ -1606,6 +1607,8 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
     ...(isMuteOp(op) ? [['cmu:' + uid, 8, 1 / 10]] : []),
     // how warnings reach the player, read or changed in Settings (ca-warn-tell.js, #859): twelve at once, then one every five seconds
     ...(isWarnMeOp(op) ? [['cwm:' + uid, 12, 1 / 5]] : []),
+    // a standing order given, or the alert raised (ca-plan.js, #860): a row of bases set at once; twelve, then one every five seconds
+    ...(isPlanOp(op) ? [['cdp:' + uid, 12, 1 / 5]] : []),
     // units ordered, or an order called off (ca-order.js, #819): a row of bases served at once; twenty, then one every three seconds
     ...(isOrderOp(op) ? [['cor:' + uid, 20, 1 / 3]] : []),
     // battalions refitted, a refit called off, or Keep current set (ca-refit.js, #821): twenty at once, then one every three seconds
@@ -1683,6 +1686,8 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   if (isSpyOp(d.op)) return caSpyOp(db, req.auth, d);
   /* Citadel Ares: how warnings of an attack reach the player (ca-warn-tell.js, #859), gated the same */
   if (isWarnMeOp(d.op)) return caWarnMeOp(db, req.auth, d);
+  /* Citadel Ares: a base's standing order, or the alert (ca-plan.js, #860), gated the same */
+  if (isPlanOp(d.op)) return caPlanAny(db, req.auth, d);
   /* Citadel Ares: a design phase started, or a model named at its finale (ca-phase.js, #814), gated the same */
   if (isPhaseOp(d.op)) return caPhaseAny(db, req.auth, d);
   /* Citadel Ares: a section of a design upgraded (ca-section.js, #815), gated the same */

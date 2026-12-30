@@ -20,12 +20,13 @@
      - won, the division holds the hex (HOLD_COL), and its land passes unless landStays says why not (#831).
    This module works the battle out and writes nothing; the handler writes. What later parts replace:
      - the daily cap on a victim's losses (#849), and a division destroyed (#833);
-     - the Defence Plan's standing orders (Hold, Fall back; #860) and the post bonus (part 1f);
+     - the post bonus (part 1f);
      - fuel, ammunition and cut supply lines (part 2), the popup (#834).
    A hex with a base on it is won, and the base besieged, before it falls: functions/ca-siege-due.js (#832). */
 import { readFileSync } from 'node:fs';
 import crypto from 'node:crypto';
 import { battle, cfgFrom } from './ca-battle.js';
+import { ALERT_CFG } from './ca-plan-core.js';
 import { expOf, moraleOf, strCfg } from './ca-strength.js';
 import { HOLD_COL } from './ca-forces.js';
 import { marchCfg, marchDugIn, marchHolds, marchSupply } from './ca-march-core.js';
@@ -109,10 +110,10 @@ export function gridOf(reg) {
    vals, the config's own, for self-defence and the crews. missing lists the keys with no value yet (digging in, the surprise
    and the ranges never hold a battle up: nothing, and the rules' own, while unset) */
 export function fightCfg(vals) {
-  const get = k => (plain(vals) ? vals[k] : undefined), b = cfgFrom(get), s = strCfg(get), l = lossCfg(get), dig = get(DIG_KEY), sp = get(SURPRISE_KEY);
+  const get = k => (plain(vals) ? vals[k] : undefined), b = cfgFrom(get), s = strCfg(get), l = lossCfg(get), dig = get(DIG_KEY), sp = get(SURPRISE_KEY), al = get(ALERT_CFG.bonus);
   const guard = { share: get('guard.share'), per: get('muster.perBrigade'), mix: get('muster.mix') };
   const gm = GUARD_KEYS.filter(k => get(k) === undefined || get(k) === null);
-  return { cfg: b.cfg, str: s.cfg, dig: fin(dig) && dig > 0 ? dig : 0, surprise: fin(sp) && sp > 0 ? sp : 0, march: marchCfg(get), guard, loss: l.cfg, vals: plain(vals) ? vals : {}, missing: [...new Set([...b.missing, ...s.missing, ...gm, ...l.missing])] };
+  return { cfg: b.cfg, str: s.cfg, dig: fin(dig) && dig > 0 ? dig : 0, surprise: fin(sp) && sp > 0 ? sp : 0, alert: fin(al) && al > 0 ? al : 0, march: marchCfg(get), guard, loss: l.cfg, vals: plain(vals) ? vals : {}, missing: [...new Set([...b.missing, ...s.missing, ...gm, ...l.missing])] };
 }
 
 /* the dice: a number in [0, 1), as the referee rolls today (functions/index.js) */
@@ -177,12 +178,12 @@ export const surprised = (m, seen, C) => (C.surprise > 0 && m.fb !== true && !ma
    other's mix, so the attack's strength changes with who defends). The higher, the lower the attacker's chance */
 const held = r => (r.att > 0 ? r.def / r.att : Infinity);
 
-/* an attack on a hex, as the battle formula reads it: units the division's battalions, sea, mountainTroops, out, surprise, fort
-   and where as fightOut has them. → fight(units, dug, short): its battle against a defence of these units, dug in or not, out of
+/* an attack on a hex, as the battle formula reads it: units the division's battalions, sea, mountainTroops, out, surprise, fort,
+   alert and where as fightOut has them. → fight(units, dug, short): its battle against a defence of these units, dug in or not, out of
    supply (short) or not. The odds shown before a march sets out (functions/ca-odds.js, #826) are this very battle's */
-export function attackOn({ units, where, sea = false, mountainTroops = false, out = false, surprise = 0, fort = 0, C }) {
+export function attackOn({ units, where, sea = false, mountainTroops = false, out = false, surprise = 0, fort = 0, alert = 0, C }) {
   const att = { units, situation: surprise > 0 ? [surprise] : [], support: [], slow: sea ? [SEA_SLOW] : [], mountainTroops: mountainTroops === true, outOfSupply: out === true };
-  return (du, dug, short) => battle(att, { units: du, situation: [], support: [], ground: [...(dug && C.dig > 0 ? [C.dig] : []), ...(fort > 0 ? [fort] : [])], outOfSupply: short === true },
+  return (du, dug, short) => battle(att, { units: du, situation: [], support: [], ground: [...(dug && C.dig > 0 ? [C.dig] : []), ...(fort > 0 ? [fort] : []), ...(alert > 0 ? [alert] : [])], outOfSupply: short === true },
     { sea: false, terrain: where.terrain, forest: where.forest }, C.cfg);
 }
 
@@ -191,7 +192,8 @@ export function attackOn({ units, where, sea = false, mountainTroops = false, ou
      (defendersOf); guard the Home Guard's units (guardUnits); where {terrain, forest}; sea: the march crossed water;
      mountainTroops: the attacker's policy; out: the attacker is out of supply on the hex (#831), as a defender may be
      (cands' out): battle.supply less, once; surprise: surprised's; fort: what the defender's base on the hex adds to whoever
-     defends it, the Home Guard too (ground bucket, #832); C: fightCfg; roll: the dice's number
+     defends it, the Home Guard too (ground bucket, #832); alert: what an alert the defender raised there adds, the same
+     way (#860, functions/ca-plan-core.js alertBonus); C: fightCfg; roll: the dice's number
    Who defends (idea 440): each division that may, weighed against this attack on this hex, dug in if it is; the strongest
    defends (ties: one dug in, then by id). The Home Guard defends instead only where it is stronger still; never both, and
    never on a hex a division holds in the field (hold). With neither, nobody: the attack has its highest chance.
@@ -201,9 +203,9 @@ export function attackOn({ units, where, sea = false, mountainTroops = false, ou
    → {p, roll, win, att, def, who: {div, dug, hg, out} or null, gp: the Home Guard's odds against the attack (null without one),
       units: {att, def}, rate: {att, def}, lost: {att, def}, lc: {att, def}, xp: {att, def}, sides, terrain: the formula's own
       working of both sides and of the ground (functions/ca-battle.js battle), for the report (#834)} */
-export function fightOut({ A, D, div, cands, guard, where, sea, mountainTroops, out = false, surprise = 0, fort = 0, C, roll, carry = {} }) {
+export function fightOut({ A, D, div, cands, guard, where, sea, mountainTroops, out = false, surprise = 0, fort = 0, alert = 0, C, roll, carry = {} }) {
   const au = A && plain(A.divs) && plain(A.divs[div]) ? A.divs[div].units : [];
-  const fight = attackOn({ units: au, where, sea, mountainTroops, out, surprise, fort, C });
+  const fight = attackOn({ units: au, where, sea, mountainTroops, out, surprise, fort, alert, C });
   let best = null;
   for (const c of Array.isArray(cands) ? cands : []) {
     const units = D && plain(D.divs) && plain(D.divs[c.div]) ? D.divs[c.div].units : null;

@@ -19,7 +19,7 @@
                 (functions/ca-warn-core.js, #856), and it is no surprise while they are on;
      at worst   the strongest division its title allows defends, dug in: every unit that nation may have, in one division, of
                 the branch that does best against this attack on this ground, with its models' weaknesses worked away. The
-                attack was seen.
+                attack was seen, and that nation raised the alert there (#860): whether it did, or could, nobody tells the asker.
    A real battle's chance lies between the two (test/ca-odds.test.mjs fights hundreds and checks each), as long as the title is
    up to date. What narrows it, all of it public:
      - the title: a Standing Army is under 250 in all, so no division of its can be stronger, its Home Guard taken off;
@@ -44,7 +44,7 @@ import { attackOn, fightCfg, gridOf, groundAt, guardUnits, BASE_COL, SEA_SLOW } 
 import { marchReady, fought, MARCH_START_WHY } from './ca-march.js';
 import { marchAt, marchDist, marchSupply, MARCH_BRANCHES } from './ca-march-core.js';
 import { MARCH_COL, NATION_FIELDS, foeSaved, savedOf } from './ca-march-due.js';
-import { armyNumber } from './ca-npc-core.js';
+import { armyNumber, isNpc } from './ca-npc-core.js';
 import { rfKept } from './ca-div-core.js';
 import { rfSlow } from './ca-refit-core.js';
 import { LEVELS } from './ca-designs.js';
@@ -124,17 +124,18 @@ function end(p, A, D) {
     d: d ? { f: r3(d.raw), s: r3(d.situation.used), g: r3(d.ground.used), t: r3(D.terrain), u: r3(d.support.used), v: r3(D.def) } : null };
 }
 /* the odds of one division's attack, from its battalions as they fight (armyNow's units), and what is known of the defender
-   (foeKnown). su: what the surprise is worth, where it can be one (0 where it cannot).
+   (foeKnown). su: what the surprise is worth, where it can be one (0 where it cannot); al: what an alert would be, for a nation
+   that can raise one (#860).
    → {lo, hi} (end), and u: each of its battalions [{i, m, mk, n, r, f, up, sl, c: [least, most], s: [least, most]}]: the units,
    one unit's rating, its experience and morale, the ground's help, what slows it, the counter and its strength */
-export function oddsOf({ units, foe, where, sea, mountainTroops, out, su, C }) {
+export function oddsOf({ units, foe, where, sea, mountainTroops, out, su, C, al = C.alert }) {
   const as = { units, where, sea, mountainTroops, out, fort: foe.fort || 0, C }, [min, max] = C.cfg.odds, chance = (a, d) => Math.max(min, Math.min(max, a + d > 0 ? a / (a + d) : 0.5));
   /* at best: its Home Guard, or on land it took in war nobody that is known of */
   const B = attackOn({ ...as, surprise: su })(foe.taken ? [] : foe.guard, false);
   /* at worst: a division of one branch, whichever holds this ground best against this attack. The formula weighs each side by
      the other's mix, evenly, so no mixture of branches does better than the best one alone. Its strength is one tier I unit's
      rating times as many as make it: only the product counts. Its models' self-defence at the highest level (#815) */
-  const fight = attackOn({ ...as, surprise: 0 }), most = Math.min(foe.top - (foe.gs || 0), foe.seen ? foe.seen.hi : Infinity), open = most === Infinity, s = open ? 1 : Math.max(0, most);
+  const fight = attackOn({ ...as, surprise: 0, alert: al }), most = Math.min(foe.top - (foe.gs || 0), foe.seen ? foe.seen.hi : Infinity), open = most === Infinity, s = open ? 1 : Math.max(0, most);
   const of = b => fight([{ branch: b, tier: 1, count: s / C.cfg.tierBase[0], sections: 0, exp: 1, morale: 1, sd: LEVELS }], true, !foe.near);
   const W = (s > 0 ? MARCH_BRANCHES.map(of) : []).concat(foe.guard.length || !(s > 0) ? [fight(foe.guard, false)] : []);
   const A = W.reduce((x, y) => (y.att < x.att ? y : x)), D = open ? null : W.reduce((x, y) => (y.def > x.def ? y : x));
@@ -181,6 +182,8 @@ export async function oddsAnswer(tx, db, { uid, reg, parts, cfg, q, now = Date.n
     seen: spySeen(spied[0] && spied[0].exists && spied[0].get('reg') === reg ? spied[0].get('f') : null, regionMs(reg, (cfg.vals[SPY_CFG.fresh] || 0) * 3600000), now) });
   const A = armyNow(F, C.str, r => rfSlow(cfg.vals, r, now)), bases = new Map(own.docs.filter(s => s.get('reg') === reg).map(s => [s.id, { id: s.id, ...s.data() }]));
   const mt = !!(plain(rec.policies) && rec.policies.mountainTroops), d = {}, list = [];
+  /* a computer nation raises no alert (#860) */
+  const al = isNpc(q.f) ? 0 : C.alert;
   /* the defender's patrols see every attack as it is sent, from a hex the asker holds: what it cannot have is the surprise */
   const pat = warnSees(warnCover({ g: 'oe' }), 1, warnLeft(k => cfg.vals[k]));
   for (const { id, sea } of mine) {
@@ -189,13 +192,13 @@ export async function oddsAnswer(tx, db, { uid, reg, parts, cfg, q, now = Date.n
     if (!units.length || (D.mr && !(m && marchAt(m) >= 0))) continue;
     const R = marchReady(cfg.vals, D, base, rec, reg, now), refit = (Array.isArray(D.s) ? D.s : []).some(sl => sl && rfKept(sl.rf));
     const why = refit ? 'ca_mar_refit' : R.p >= 1 ? '' : 'ca_mar_ready', S = marchSupply(base ? base.c : null, q.c, units, grid.cols, C.march), su = pat || (m && fought(m)) ? 0 : C.surprise;
-    const O = oddsOf({ units, foe, where, sea, mountainTroops: mt, out: !S.ok, su, C });
+    const O = oddsOf({ units, foe, where, sea, mountainTroops: mt, out: !S.ok, su, al, C });
     /* each end rounded outwards, so the range still holds the chance */
     const p = [Math.floor(O.lo.p * 1000 + 1e-6) / 1000, Math.ceil(O.hi.p * 1000 - 1e-6) / 1000];
     d[id] = { p, why, ...(why === 'ca_mar_ready' && R.next ? { next: R.next } : {}), su: r3(su), sea: sea ? SEA_SLOW : 1, out: S.ok ? 0 : C.cfg.supply, sup: { d: base ? S.d : null, r: r3(S.r) }, lo: O.lo, hi: O.hi, u: O.u };
     list.push({ id, why, p });
   }
-  return { ok: true, rv: Number.isInteger(army.rv) ? army.rv : 0, c: q.c, f: q.f, g: where, mt, dig: C.dig, pat,
+  return { ok: true, rv: Number.isInteger(army.rv) ? army.rv : 0, c: q.c, f: q.f, g: where, mt, dig: C.dig, al, pat,
     foe: { t: foe.t, top: foe.top === Infinity ? null : foe.top, gs: foe.gs === null ? null : r3(foe.gs), gu: foe.guard.map(u => ({ m: u.m, n: u.count })), hid: !shown, taken: foe.taken, near: foe.near, fort: r3(foe.fort), ...(foe.seen ? { seen: foe.seen } : {}) }, d, best: bestOf(list) };
 }
 /* a private half of a record (nationx/), or {} */

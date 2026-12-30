@@ -111,4 +111,6 @@ export function ruinAdd(ru, id, b, { at, by, pays }) {
 }
 /* every payment the bases took that lie in ruins: each has paid */
 export const ruinPays = ru => Object.values(plain(ru) ? ru : {}).flatMap(r => (plain(r) && Array.isArray(r.py) ? r.py : []));
+/* every payment the army record itself keeps: the ruins', and those of the alerts it raised (alp: functions/ca-plan.js, #860) */
+export const armyPays = A => [...ruinPays(plain(A) ? A.ru : null), ...(plain(A) && Array.isArray(A.alp) ? A.alp.filter(x => typeof x === 'string') : [])];
 export const ruinDrop = (ru, id) => Object.fromEntries(Object.entries(plain(ru) ? ru : {}).filter(([x]) => x !== id));

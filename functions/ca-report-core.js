@@ -52,7 +52,7 @@ export function diceOf(p, roll, win) {
    the side's strength by, left out where it changed nothing.
      su surprise; gr this ground's help to its battalions; sl what slowed them, wy why (sea, out, refit, ground);
      xp experience and morale; mu the match-up against the enemy, 1 better or -1 worse;
-   and for a defence: te the ground it stood on; fx its works, dug in and the base's own defence together */
+   and for a defence: te the ground it stood on; fx its works: dug in, the base's own defence and an alert together */
 function countsOf(S, { att, sea, out, units, terrain, slows }) {
   const us = list(S && S.units).filter(u => fin(u.s) && u.s > 0), all = us.reduce((t, u) => t + u.s, 0), o = {};
   if (!(all > 0)) return o;
@@ -84,14 +84,16 @@ function secOf(designs, u) {
   return l.some(x => x > 0) ? l : null;
 }
 /* one side of the battle, from fightKeep:
-     {div, n: its number, g: whether it is a Guard division, hg, dug, out, units, lost, k, w (killed, wounded), xg, rd: {p, m} or null, S: its side of the formula, designs: its nation's}
+     {div, n: its number, g: whether it is a Guard division, hg, dug, al (on alert, a defence), out, units, lost, k, w (killed, wounded), xg, rd: {p, m} or null, S: its side of the formula, designs: its nation's}
    as its own nation sees it */
 function mineOf(X, { att, sea, terrain, tierBase, slows }) {
   if (!X.units.length) return { no: true };
   const u = X.units.slice(0, MARKS_MAX * 8).map(x => { const sc = secOf(X.designs, x); return { ...(Number.isInteger(x.i) ? { i: x.i } : {}), m: x.m, mk: x.mk, c: x.count, l: X.hg ? 0 : lostOf(X.lost, x), ...(sc ? { sc } : {}) }; });
   const f = countsOf(X.S, { att, sea: att && sea, out: X.out, units: X.units, terrain, slows });
-  if (X.hg) return { hg: true, u, f };
-  return { d: X.div, n: X.n, ...(X.g ? { g: true } : {}), ty: typeOf(X.units, tierBase), u, k: X.k, w: X.w, xg: X.xg, ...(X.dug ? { dug: true } : {}), ...(alive(X.units, X.lost) ? {} : { gone: true }), ...(X.rd ? { rd: { p: X.rd.p, m: X.rd.m } } : {}), f };
+  /* on alert (#860): its own nation's report alone says so */
+  const al = X.al && X.units.length ? { al: true } : {};
+  if (X.hg) return { hg: true, u, ...al, f };
+  return { d: X.div, n: X.n, ...(X.g ? { g: true } : {}), ty: typeOf(X.units, tierBase), u, k: X.k, w: X.w, xg: X.xg, ...(X.dug ? { dug: true } : {}), ...al, ...(alive(X.units, X.lost) ? {} : { gone: true }), ...(X.rd ? { rd: { p: X.rd.p, m: X.rd.m } } : {}), f };
 }
 /* and as its enemy does */
 function theirsOf(X, { tierBase }) {

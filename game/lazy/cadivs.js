@@ -11,7 +11,7 @@
    G is what the game lends this file (LZ_API.cadivs, game/parts/js/2026-12-19-ca-divisions.js). */
 (window.EdictumLazy || (window.EdictumLazy = {})).cadivs = function (G) {
   'use strict';
-  const { S, CDV, CAB, CAB_LV, esc, render, toast, caCfg, cabMine, cabActs, cabPaid, cabLack, cabCost, fmtWait, pol, maxReady, READY_BASE, RESERVE_READY, rsFxN, regMs, lzMod, CMR, CRP, MAP, placePhrase, cmrDue } = G;
+  const { S, CDV, CAB, CAB_LV, esc, render, toast, caCfg, cabMine, cabActs, cabPaid, cabLack, cabCost, fmtWait, pol, maxReady, READY_BASE, RESERVE_READY, rsFxN, regMs, lzMod, CMR, CRP, MAP, placePhrase, nameOf, cmrDue } = G;
   const K = () => lzMod('cadivcore');
   /* the readiness rules (#802; game/lazy/careadycore.js, written from functions/ca-ready-core.js) */
   const R = () => lzMod('careadycore');
@@ -168,6 +168,8 @@
   function whereText(d, m, now) {
     if (!m) return CMR && CMR.err ? CMR.err : 'Away on a march.';
     const at = F().marchAt(m), to = m.h[m.h.length - 1], left = t => (t > now ? 'in ' + fmtWait(t - now) : 'any moment now');
+    /* it fell back, by its base's standing order (#860) */
+    if (m.fl && (m.st === 'go' || m.st === 'in')) return `Fell back from ${m.fl.nm || 'its base'} to ${m.fl.to || 'another base'} as troops of ${nameOf(m.fl.f)} were coming: ${m.st === 'go' ? `there ${left(m.end)}` : 'it stands there, defends that hex, and waits for your order'}.`;
     if (m.st === 'go') return `${m.k === 'at' ? 'On its way to attack a hex' : 'On its way to a hex'} ${placePhrase(to)}: there ${left(m.end)}.`;
     if (m.st === 'back') return `${m.cb === 'cease' ? 'Called back by a ceasefire. ' : m.cb === 'peace' ? 'Called back by the peace. ' : ''}On its way home: there ${left(m.hm)}.`;
     /* one whose base fell stays where it is until it has one again (#832) */

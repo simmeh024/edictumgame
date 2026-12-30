@@ -162,6 +162,7 @@
         one.push(`${TER[A.g.terrain]}${A.g.forest ? ', in forest' : ''}: ${hi.d.t === 1 ? 'no help to the defender' : `× ${mult(hi.d.t)}${A.mt ? ', half of it taken away by your Mountain Troops' : ''}`}.`);
         if (F.fort > 0) one.push(`It has a military base on this hex: +${pct(F.fort)} for whoever defends it.`);
         if (A.dig > 0) one.push(`At worst a division got there first and dug in: +${pct(A.dig)}.`);
+        if (A.al > 0) one.push(`At worst it is on alert there: +${pct(A.al)}. Nobody can tell you whether it is.`);
       }
       if (k === 'u') one.push('Nothing that you know of.');
       if (k === 'v') one.push(lo.d ? `Forces, with the situation, the ground and the support on top: ${ends(hi.d.v, lo.d.v, n0)}.` : `From ${n0(hi.d.v)}, with no limit that you know of.`);
@@ -171,7 +172,7 @@
   function battleHTML(r, A, o, x) {
     const L = o.lo.d, H = o.hi.d, val = {
       a: { f: ends(o.lo.a.f, o.hi.a.f, n0), s: ends(o.lo.a.s, o.hi.a.s, bonus), g: 'none', u: 'none', v: ends(o.lo.a.v, o.hi.a.v, n0) },
-      d: { f: L ? ends(H.f, L.f, n0) : `${n0(H.f)} or more`, s: 'none', g: (() => { const t = H.t !== 1 ? '× ' + mult(H.t) : ''; const fo = A.foe.fort || 0, cap = caCfg('battle.cap.ground'), most = Math.min(fo + A.dig, cap > 0 ? cap : Infinity); return most > 0 ? `${t ? t + ', ' : ''}${ends(Math.min(fo, most), most, bonus)}` : t || 'none'; })(), u: 'none', v: L ? ends(H.v, L.v, n0) : `${n0(H.v)} or more` },
+      d: { f: L ? ends(H.f, L.f, n0) : `${n0(H.f)} or more`, s: 'none', g: (() => { const t = H.t !== 1 ? '× ' + mult(H.t) : ''; const fo = A.foe.fort || 0, cap = caCfg('battle.cap.ground'), most = Math.min(fo + A.dig + (A.al || 0), cap > 0 ? cap : Infinity); return most > 0 ? `${t ? t + ', ' : ''}${ends(Math.min(fo, most), most, bonus)}` : t || 'none'; })(), u: 'none', v: L ? ends(H.v, L.v, n0) : `${n0(H.v)} or more` },
     };
     const cell = (who, k) => { const id = who + k, on = CSN.part === id; return `<td><button type="button" class="csn-n" data-csn="part" data-k="p-${id}" data-p="${id}" aria-expanded="${on}"${on ? ' aria-controls="csn-part"' : ''} aria-label="${esc(`${who === 'a' ? 'You' : x.n.name}, ${NAMES[k].toLowerCase()}: ${val[who][k]}. Its parts`)}">${esc(val[who][k])}</button></td>`; };
     const open = /^[ad][fsguv]$/.test(CSN.part) ? CSN.part : '';

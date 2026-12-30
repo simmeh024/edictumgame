@@ -407,9 +407,9 @@ test('the stub: follows the army record and the ledger head where ca1 is on, and
   assert.match(part, /Object\.assign\(FRG_APPLY,\{units\(n,x\)\{/, 'a units grant is marked taken');
   /* and the readiness rules (#802), with what a raise and the points need */
   assert.match(part, /LZ_API\.careadycore=\(\)=>\(\{\}\)/);
-  assert.match(part, /LZ_API\.cadivs=\(\)=>\(\{S,CDV,CAB,CAB_LV,esc,render,toast,caCfg,cabMine,cabActs,cabPaid,cabLack,cabCost,fmtWait,pol,maxReady,READY_BASE,RESERVE_READY,rsFxN,regMs,lzMod,CMR,CRP,MAP,placePhrase,cmrDue\}\)/);
+  assert.match(part, /LZ_API\.cadivs=\(\)=>\(\{S,CDV,CAB,CAB_LV,esc,render,toast,caCfg,cabMine,cabActs,cabPaid,cabLack,cabCost,fmtWait,pol,maxReady,READY_BASE,RESERVE_READY,rsFxN,regMs,lzMod,CMR,CRP,MAP,placePhrase,nameOf,cmrDue\}\)/);
   const ui = read('game/lazy/cadivs.js'), used = ui.match(/const \{ ([^}]+) \} = G;/)[1].split(',').map(s => s.trim());
-  assert.deepEqual(used.sort(), ['CAB', 'CAB_LV', 'CDV', 'CMR', 'CRP', 'MAP', 'cmrDue', 'placePhrase', 'S', 'cabActs', 'cabMine', 'caCfg', 'cabPaid', 'cabLack', 'cabCost', 'esc', 'fmtWait', 'lzMod', 'maxReady', 'pol', 'READY_BASE', 'RESERVE_READY', 'regMs', 'render', 'rsFxN', 'toast'].sort(), 'the page uses only what the game lends it');
+  assert.deepEqual(used.sort(), ['CAB', 'CAB_LV', 'CDV', 'CMR', 'CRP', 'MAP', 'cmrDue', 'placePhrase', 'nameOf', 'S', 'cabActs', 'cabMine', 'caCfg', 'cabPaid', 'cabLack', 'cabCost', 'esc', 'fmtWait', 'lzMod', 'maxReady', 'pol', 'READY_BASE', 'RESERVE_READY', 'regMs', 'render', 'rsFxN', 'toast'].sort(), 'the page uses only what the game lends it');
 });
 
 test('the tester tools build only the blueprints’ units', () => {

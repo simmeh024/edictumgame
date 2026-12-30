@@ -18,6 +18,7 @@ alone while `ca1` is off (`functions/ca-gate.js`).
 
 A march is seen when a level covers its target and no more of its way is left than that level sees at. The level that counts
 is the best one covering the target at that moment. A march nobody saw before it arrived is unseen.
+What an army does about one that is seen, with its player there or away, is the Defence Plan's: [ca-plan.md](ca-plan.md) (#860).
 
 | Level | Who | Covers | Sees it with | Tells |
 |---|---|---|---|---|
@@ -127,6 +128,7 @@ division with units is at home with the hex in its base's supply range, and none
 panel says it in words: of the hex chosen where that is the nation's own, else of the whole nation.
 
 - It shows reach, not strength: where a division can come, the battle still takes the Home Guard if that is stronger.
+- A base on Fall back is no defence: its divisions leave when troops are seen ([ca-plan.md](ca-plan.md), #860).
 - It leaves out the short rest after a battle (one a tick), which is over before a player could act on it.
 - It reads nothing: the page has the nation's divisions, bases and marches already, and nobody else sees any of it.
 

@@ -37,8 +37,8 @@ army record with its mark `np`.
   by mark and wounded crew) is a map `{m, x, pk, u: {mark: count}, wc}`, not `[model, count, experience]`.
 - **The army record's other fields** (each base's morale, when its part comes) are kept by every division change: the
   ops write `div`, `rs` and `rv` and leave the rest as they found it. The refits' payments used (`rfp`) and the prices they
-  give back (`rfo`) are two of them (`docs/ca-refits.md`, #821), and the ruins of its fallen bases (`ru`) one more
-  (`docs/ca-sieges.md`, #832). A division whose base fell and found no other has no base: its `b` is `''`.
+  give back (`rfo`) are two of them (`docs/ca-refits.md`, #821), the ruins of its fallen bases (`ru`) one more
+  (`docs/ca-sieges.md`, #832), and its alerts with their payments (`al`, `alp`; `docs/ca-plan.md`, #860) two. A division whose base fell and found no other has no base: its `b` is `''`.
 
 ## One writer for what others see
 
@@ -131,6 +131,9 @@ The summary changes only when a base or a title does: a few writes per nation pe
   seen until it arrives, turns back or is aimed at another nation. The summary does not show it.
 - how warnings reach the player (`functions/ca-warn-tell.js`, #859, `docs/ca-warnings.md`): in `tel`, one document (`me`): the
   player's choices, and when the last messages went. The summary does not show it.
+- a base's standing order, `so` on its document in `bas`, and an alert, `al` and its payments `alp` in the army record
+  (`functions/ca-plan.js`, #860, `docs/ca-plan.md`); and the marches of the divisions that fall back, when the resolver writes the
+  warning (`functions/ca-fall.js`). The summary does not show them.
 - a war channel and its lines (`functions/ca-chan.js`, #847, `docs/ca-channel.md`): in `chn` and `chl`, with whatever it tells of:
   a casus belli, a war, a battle, a siege, a march seen, a ceasefire, the peace. The summary does not show them.
 - a declaration of war the server let through (`functions/ca-power.js`, #839, `docs/ca-power.md`): `{w}`, the declaration's

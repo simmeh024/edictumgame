@@ -1706,6 +1706,55 @@
       "label": "The share of an attack's way left when each warning level sees it, the free border patrols first; 0 sees nothing",
       "issue": 856
     },
+    "alert.hours": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0.25,
+      "max": 24,
+      "unit": "hours",
+      "def": 2,
+      "label": "Hours of the region's own time an alert lasts once it is raised",
+      "issue": 860
+    },
+    "alert.reach": {
+      "part": "ca1",
+      "type": "int",
+      "min": 0,
+      "max": 20,
+      "unit": "hexes",
+      "def": 3,
+      "label": "How far round the hex the troops are coming to an alert covers",
+      "issue": 860
+    },
+    "alert.bonus": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 1,
+      "unit": "ratio",
+      "label": "What an alert adds to every defence in its area (ground bucket); no alert can be raised while unset",
+      "issue": 860
+    },
+    "alert.price.timber": {
+      "part": "ca1",
+      "type": "int",
+      "min": 0,
+      "max": 100000,
+      "unit": "timber",
+      "def": 60,
+      "label": "Timber to raise the alert once",
+      "issue": 860
+    },
+    "alert.price.iron": {
+      "part": "ca1",
+      "type": "int",
+      "min": 0,
+      "max": 100000,
+      "unit": "iron",
+      "def": 40,
+      "label": "Iron to raise the alert once",
+      "issue": 860
+    },
     "spy.week": {
       "part": "ca1",
       "type": "int",
