@@ -27,7 +27,8 @@
 
   const f = v => { const s = String(+(+v).toFixed(6)); return /[.e]/.test(s) ? s : s + '.'; }, list = a => a.map(f).join(','), arr = a => `float[${a.length}](${list(a)})`;
   /* a hex this many device pixels wide or less is drawn at twice the size and shrunk, or the far view would sparkle; so is
-     a map at rest on an ordinary screen (less than DENSE pixels to the CSS pixel), for smooth edges between the hexes. In a drag 1.4 times will do, half the pixels */
+     a map at rest on an ordinary screen (less than DENSE pixels to the CSS pixel), for smooth edges between the hexes. In a drag 1.4 times will do, half the pixels;
+     and pixel for pixel once the map goes faster than an eye can follow a single one (quick) */
   const SOFT = 14, SOFT_MAX = 12e6, SOFT_MOVE = 1.4, DENSE = 1.5;
   /* season codes in the ground table: 1 + the land's key (up to 545), then two of ice and three of a peak's snow */
   const S_ICE = 545, S_CAP = 547, PAL_W = 1024;
@@ -311,6 +312,17 @@ void main(){ if(L<0.){ o0=h; o1=vec4(g.xyz,0.); return; } float d=length(vec2(p.
     gl.disable(gl.BLEND); gl.bindVertexArray(up.va); gl.useProgram(prog[0]); return lakes ? 2 : 1;
   }
 
+  /* The detail of the land in a movement goes by its speed: over QUICK CSS pixels a second (at the side of the map, for a
+     zoom) it is drawn pixel for pixel, until it is under half of that again. A frame then takes the graphics chip about two
+     fifths less, and a map that is held still is drawn in full 150 ms later (MAP_SETTLE), so the coarser land is never one
+     to look at. */
+  const QUICK = 500; let run = null;
+  function quick(view, s, w, moving) {
+    const t = performance.now(), r = run; run = { cx: view.cx, cy: view.cy, s, t, v: 0, on: false }; if (!moving || !r || t - r.t > 100) return false;
+    let dx = view.cx - r.cx; dx -= Math.round(dx / MAP_PW) * MAP_PW; const px = Math.hypot(dx, view.cy - r.cy) * s + Math.abs(Math.log(s / r.s)) * w / 2;
+    run.v = r.v / 2 + px / Math.max(t - r.t, 4) * 500; run.on = run.v > (r.on ? QUICK / 2 : QUICK); return run.on;
+  }
+
   /* ── a frame: the land of this view; false when it could not be drawn (the 2D map then draws it) ──
      kind: which map (the canvas's data-map); it says whose colours, and whether there are seasons. copy: the drawing is not
      put under the map but left on its own canvas, for the caller to copy in the same task (picture()) */
@@ -322,8 +334,8 @@ void main(){ if(L<0.){ o0=h; o1=vec4(g.xyz,0.); return; } float d=length(vec2(p.
     const dk = rlfDark(col), st = mglSeason(kind) ? seaState() : noSeason(), q = s * dpr; /* a frame of a drag: the same land, so its tables are not looked at again */
     if (!(moving && up.T === T && up.st === st && up.pal && up.kind === kind)) { grounds(st, kind); kinds(T, st, kind); holders(T); colours(T, col, st, dk, kind); fields(); up.kind = kind; }
     const F = up.sea, P = sfPal(col), flat = axMapFlat();
-    let k = q * HEX_W < SOFT || (dpr < DENSE && !mapMoving(cv)) ? Math.min(moving ? SOFT_MOVE : 2, Math.sqrt(SOFT_MAX / (PW * PH))) : 1; if (k < 1.3) k = 1; const TW = Math.round(PW * k), TH = Math.round(PH * k);
-    const sg = signs(T, s, q, k, col, st, dk, flat, moving, kind), riv = rivers(view, s, q, w, h, PW, PH, st, kind);
+    let k = q * HEX_W < SOFT || (dpr < DENSE && !mapMoving(cv)) ? Math.min(moving ? SOFT_MOVE : 2, Math.sqrt(SOFT_MAX / (PW * PH))) : 1; if (k < 1.3) k = 1; const kSign = k; if (!copy && quick(view, s, w, moving)) k = 1; const TW = Math.round(PW * k), TH = Math.round(PH * k);
+    const sg = signs(T, s, q, kSign, col, st, dk, flat, moving, kind), riv = rivers(view, s, q, w, h, PW, PH, st, kind);
     if (riv) { /* drawn pixel for pixel, or on a land twice the size; at 1.4 times the size it is smoothed */
       const l = TW % PW || TH % PH ? gl.LINEAR : gl.NEAREST; if (mask.l !== l) { mask.l = l; for (const t of [6, 7]) { gl.activeTexture(gl.TEXTURE0 + t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, l); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, l); } } }
     if (k > 1) {

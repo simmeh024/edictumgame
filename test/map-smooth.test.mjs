@@ -85,3 +85,20 @@ test('a page put back at its place in a late frame leaves an open guide where it
     vm.runInContext(cut('function uxAfter(plan,rewardJump,focus){', '\n}\n') + '\n}\nthis.f=uxAfter;', c); c.f({ y: 0 }); return calls; };
   assert.deepEqual(run(null), ['to 0', 'capture']); assert.deepEqual(run({ el: { isConnected: true } }), ['guide true', 'capture']); assert.deepEqual(run({ el: { isConnected: false } }), ['to 0', 'capture']);
 });
+
+test('the land is coarser only while the map goes faster than the eye: not at rest, not in a slow drag, not in a copy', () => {
+  const src = readFileSync(new URL('../game/lazy/mapgl.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n'), i = src.indexOf('  const QUICK = '), j = src.indexOf('\n  }\n', i); assert.ok(i > 0 && j > i);
+  const c = vm.createContext({ now: 0, performance: { now: () => c.now }, MAP_PW: 1000 }); vm.runInContext(src.slice(i, j + 4) + '\nthis.f=quick;', c); const go = (view, s = 1, moving = true, dt = 16) => { c.now += dt; return c.f(view, s, 1000, moving); };
+  const v = { cx: 500, cy: 300 }; assert.equal(go(v, 1, false), false, 'at rest'); assert.equal(go(v), false);
+  const drag = (px, n = 8) => { let on; for (let k = 0; k < n; k++) { v.cx += px; on = go(v); } return on; };
+  assert.equal(drag(4), false, '250 pixels a second'); assert.equal(drag(12), true, '750'); assert.equal(drag(6), true, 'and back to it only well below that, or it would come and go'); assert.equal(drag(2), false);
+  v.cx += 1000; assert.equal(go(v), false, 'once round the globe is no movement'); let s = 1, on; for (let k = 0; k < 6; k++) on = go(v, s *= 1.03); assert.equal(on, true, 'a zoom moves the sides of the map'); assert.equal(go(v, s, true, 400), false, 'a pause: afresh');
+  drag(12); assert.equal(go(v, 1, false), false);
+  assert.match(src, /const kSign = k; if \(!copy && quick\(view, s, w, moving\)\) k = 1;/); assert.match(src, /signs\(T, s, q, kSign, /, 'the sheet of signs is not drawn again for it');
+});
+
+test('one picture of the map looks a capital’s population up once a nation, and the discoveries once', () => {
+  const cities = cut('function dcCities(', '\n}\n'); assert.equal(cities.split('dcPop(').length, 2, 'in popOf only'); assert.match(cities, /caps\.sort\([^\n]*popOf\(b\[0\]\)-popOf\(a\[0\]\)/);
+  let n = 0; const c = vm.createContext({ SITES: [{ k: 'cove', lost: 1 }, { k: 'cove', lost: 1 }, { k: 'fall' }], SITE_KINDS: { cove: { lv: 2 } }, S: { nation: {} }, discoveries: () => { n++; return new Map([[1, {}]]); }, xuMapsLv: () => 1 }); vm.runInContext(cut('function xpSeen(', '\n\n') + '\nthis.f=xpSeen;', c);
+  const R = new Map([[0, {}]]); assert.equal(c.f(0, null, R), true); assert.equal(c.f(1, null, R), false); assert.equal(n, 0); assert.equal(c.f(1), true, 'and on its own as ever'); assert.equal(n, 1); assert.match(cut('function drawSites(', '\n}\n'), /xpSeen\(si,null,R\)/);
+});

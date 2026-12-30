@@ -218,7 +218,8 @@ function tribePp(si){const st=SITES[si];return st&&st.tribe?tribePpOf(REG.id,st.
   Object.assign(SITE_KINDS,LOST_KINDS,LOST2_KINDS,TRIBE_KINDS,TI_KINDS);
 }
 /* a site the player may see: every ordinary one; a lost place once found by anyone, or when your old maps show its kind */
-function xpSeen(si,n){const st=SITES[si];if(!st)return false;if(!st.lost)return true;if(discoveries().has(si))return true;n=n||S.nation;if(!n)return false;
+/* R: the discoveries, for a caller that goes through many sites (each asking builds their key from every nation's record) */
+function xpSeen(si,n,R){const st=SITES[si];if(!st)return false;if(!st.lost)return true;if((R||discoveries()).has(si))return true;n=n||S.nation;if(!n)return false;
   /* Terra Incognita (the Map Room's tier III): shown by the Atlas Office's own line, not by the old maps */
   const K=SITE_KINDS[st.k];if(K&&K.ti)return typeof mrTiSeen==='function'&&mrTiSeen(n,K);return xuMapsLv(n)>=K.lv;}
 
@@ -739,7 +740,7 @@ function drawSites(g,scr,off,col,s,boxes,kind,known){
   SITES.forEach((st,si)=>{
     const [px,py]=scr(st.c);if(off(px,py))return;const d=R.get(si),found=d&&(at==null||d.t<=at);
     if(!found&&at!=null)return;
-    if(!found&&st.lost){if(!known&&xpSeen(si))xpDiamond(g,px,py,z>=11?9:6.5,col,st.k,z>=11);return;}
+    if(!found&&st.lost){if(!known&&xpSeen(si,null,R))xpDiamond(g,px,py,z>=11?9:6.5,col,st.k,z>=11);return;}
     if(st.tribe&&!tribeOpen(st.c))return;
     if(found&&st.tribe){tribeMark(g,px,py,z,col,st.k);if(z>=11){const nm=siteName(si);g.font='600 11px '+MAP_FONT;const tw=mapTW(g,nm),b={x:px-tw/2-3,y:py+9,w:tw+6,h:14};if(!boxes.some(q=>q.x<b.x+b.w&&b.x<q.x+q.w&&q.y<b.y+b.h&&b.y<q.y+q.h)){boxes.push(b);mfxLabel(g,nm,px,py+16,col,3);}}return;}
     if(found){g.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,r=k%2?2.6:6;g.lineTo(px+Math.cos(a)*r,py+Math.sin(a)*r);}g.closePath();g.fillStyle=col.stamp;g.fill();g.lineWidth=1.4;g.strokeStyle=col.sheet;g.stroke();

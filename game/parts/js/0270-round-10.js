@@ -747,8 +747,11 @@ function dcCities(g,T,scr,off,col,s,boxes){
   dcCur=cv;cv._dc=out;
   const pals=new Map(),pal=(x,role,ct)=>{const L=ct?DC_LOOK.f(x,ct):null,k=role+x.col+(L?'|'+x.id:'');let p=pals.get(k);if(!p)pals.set(k,p=dcPal(col,role,x.col,L));return p;};
   const roleOf=x=>x.me?'me':x.npc?'npc':'pl';
+  /* a capital's population, looked up once a nation: sorting a hundred of them asked for it a thousand times, for each turn
+     of the globe on screen */
+  const pops=new Map(),popOf=x=>{let v=pops.get(x);if(v===undefined)pops.set(x,v=dcPop(x));return v;};
   cpFrame(g,T);const caps=[],cpQ=[];T.list.forEach((x,i)=>{if(!T.count[i])return;const [px,py]=scr(x.cap);if(off(px,py))return;caps.push([x,i,px,py]);});
-  caps.sort((a,b)=>(b[0].me?1:0)-(a[0].me?1:0)||dcPop(b[0])-dcPop(a[0]));
+  caps.sort((a,b)=>(b[0].me?1:0)-(a[0].me?1:0)||popOf(b[0])-popOf(a[0]));
   const dot=(x,px,py,t,ct)=>{const r=2.7+0.32*Math.min(t,5)+(x.me?0.9:0),L=ct?DC_LOOK.f(x,ct):null,q=L&&dcPal(col,roleOf(x),x.col,L);
     if(q&&q.lo){g.beginPath();g.arc(px,py,r+(x.me?5.4:3.4),0,Math.PI*2);g.lineWidth=2.6;g.strokeStyle=q.halo||col.ink;g.stroke();g.lineWidth=1.5;g.strokeStyle=q.lo;g.stroke();}
     g.save();g.shadowColor='rgba(0,0,0,.38)';g.shadowBlur=3;g.shadowOffsetY=1.2;g.beginPath();g.arc(px,py,r+1.8,0,Math.PI*2);g.fillStyle=col.sheet;g.fill();g.restore();
@@ -776,7 +779,7 @@ function dcCities(g,T,scr,off,col,s,boxes){
   };
   /* capitals first: they claim their space before cities and wonders */
   for(const [x,i,px,py] of caps){
-    const t=capTier(dcPop(x)),ct=CS.byCell.get(x.cap)||{c:x.cap,fid:x.id,done:[],prog:[],fi:i,hi:i,cap:true};
+    const t=capTier(popOf(x)),ct=CS.byCell.get(x.cap)||{c:x.cap,fid:x.id,done:[],prog:[],fi:i,hi:i,cap:true};
     if(band===0){dot(x,px,py,t,ct);continue;}
     {const pl=place(ct,x,px,py,t,true);if(!pl)dot(x,px,py,t,ct);else cpQ.push([ct,pl,px]);}
   }
