@@ -68,6 +68,9 @@ for(const region of everyRegion){
   /* the grid the page numbers its hexes on (MAP_COLS × MAP_ROWS): the server measures the gap between military bases on it
      (functions/ca-bases.js, #797), as the game's hexDist does, the map wrapping east to west */
   region.cols=kit.MAP_COLS;region.rows=kit.MAP_ROWS;
+  /* the smaller grid its hexes were numbered on until the frontier (map version 4, before FRONT_AT, 19 Nov 2026): a nation
+     not saved since still has those numbers (functions/map-old.js; the game's frontCell) */
+  if(kit.CHART_COLS!==kit.MAP_COLS)region.chart=[kit.CHART_COLS,kit.CHART_ROWS];
   if(T.length!==region.cols*region.rows)throw new Error('build-civic: the map of '+region.id+' is not cols × rows');
   {const runs=[];let cur=0,k=0;for(let i=0;i<T.length;i++){const v=T[i]>=2?1:0;if(v===cur)k++;else{runs.push(k);k=1;cur=v;}}runs.push(k);baseLand[region.id]=runs.map(x=>x.toString(36)).join(',');}
   {const runs=[];let cur=0,k=0;for(let i=0;i<T.length;i++){const v=T[i]===1?1:0;if(v===cur)k++;else{runs.push(k);k=1;cur=v;}}runs.push(k);marchSea[region.id]=runs.map(x=>x.toString(36)).join(',');}
