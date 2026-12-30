@@ -929,6 +929,8 @@ header.vh:has(.sg-gear)>h1,header.vh:has(.sg-gear)>.eyebrow{padding-right:44px}
 .thread-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding-bottom:10px;border-bottom:1px solid var(--rule)}
 .dm-back{display:none}
 .bubs{list-style:none;margin:0;padding:4px 12px 12px 0;display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow-x:hidden;overflow-y:auto}
+/* a paper with a min-height of its own would be squashed to it in a full list, its text spilling out (VIT-KJ05P) */
+.bubs>*{flex-shrink:0}
 .bub{max-width:82%;align-self:flex-start;padding:10px 13px;border-radius:12px 12px 12px 3px;background:var(--paper);border:1px solid var(--rule)}
 .bub.mine{align-self:flex-end;border-radius:12px 12px 3px 12px;background:var(--accent-soft);border-color:var(--accent)}
 .bub p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.45}

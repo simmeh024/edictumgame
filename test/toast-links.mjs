@@ -56,9 +56,10 @@ for (const [k, id] of Object.entries(sample)) {
   const r = await page.evaluate(async id => { const X = window.__game.UX, T = X.unlockTarget(id); X.unlockShow(id); await new Promise(r => setTimeout(r, 650));
     const el = document.querySelector(T.target) || (T.sec && document.querySelector('#cz-sec-' + T.sec)), b = el && el.getBoundingClientRect();
     return { view: window.__game.S.view, want: T.view, seen: !!b && b.top < innerHeight && b.bottom > 0, exact: !!document.querySelector(T.target) }; }, id);
-  if (r.view !== r.want || !r.seen || (!r.exact && k !== 'emblem')) missed.push(k + ':' + id + ' ' + JSON.stringify(r));
+  /* a card back won by a deed stands in Par Pari's Card Studio, which needs the server: here its link only opens the page (test/mountain-e2e.mjs lands on it) */
+  if (r.view !== r.want || (k !== 'ppback' && (!r.seen || (!r.exact && k !== 'emblem')))) missed.push(k + ':' + id + ' ' + JSON.stringify(r));
 }
-check(`a link of each of the ${Object.keys(sample).length} kinds lands on the thing in Customise, the passport designer or Settings`, missed.length === 0, missed);
+check(`a link of each of the ${Object.keys(sample).length} kinds lands on the thing in Customise, the passport designer or Settings, or opens Par Pari`, missed.length === 0, missed);
 /* Par Pari's Season I crate pieces, none held: each still has its own place in Customise (a locked tile or swatch) */
 const crateMissed = [];
 for (const id of await page.evaluate(() => { const U = window.__game.UX.UNLOCKS; return Object.keys(U).filter(id => U[id].src === 'ppcrate'); })) {
