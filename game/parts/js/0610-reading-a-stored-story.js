@@ -747,6 +747,8 @@ function wndCell(){
 }
 MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
   const c=wndCell();if(c<0)return;const [x,y]=M.scr(c);if(x<-30||y<-40||x>M.w+30||y>M.h+30)return;
+  /* while it is mended, and after (2027-01-03-renovation-page.js) */
+  if(typeof rnoMapDraw==='function'&&rnoMapDraw(M,x,y))return;
   const W=wndState(),g=M.g,k=Math.max(0.25,W.done/WND_N),H=26*k,gold=W.done>=9;
   g.save();g.translate(x,y);g.lineJoin='round';
   g.fillStyle=M.col.sheet;g.strokeStyle=M.col.ink;g.lineWidth=1;g.beginPath();g.rect(-8,-4,16,5);g.fill();g.stroke();

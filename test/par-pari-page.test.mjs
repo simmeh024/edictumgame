@@ -328,6 +328,8 @@ test('the Card Studio: the backs that come with the Shop’s packs, one owned sa
   const D = page({ backs: [{ w: 'mountain', p: '', own: false, pack: 'The Mountain of Faces' }], answers: { ppState: state() } }); D.m.view(); await tick(); D.click('studio'); D.click('cd', { k: 'w', v: 'mountain' });
   h = D.m.view(); assert.match(h, /Carved in Stone is for the ten nations that gave the most to their region’s Mountain of Faces\. <button[^>]*data-v="wonder">See the wonders/); assert.doesNotMatch(h, /See the pack/);
   D.click('cd-save'); await tick(); assert.ok(!D.calls.some(c => c.op === 'ppDesign'));
+  const C2 = page({ backs: [{ w: 'climb', p: 'climb', own: false, pack: 'the Great Renovation' }], answers: { ppState: state() } }); C2.m.view(); await tick(); C2.click('studio'); C2.click('cd', { k: 'w', v: 'climb' });
+  assert.match(C2.m.view(), /Bartholomew’s Climb is for the first three nations of each team at their region’s Great Renovation\./);
   /* no packs on sale and none owned: no row */
   const Q = page({ answers: { ppState: state() } }); Q.m.view(); await tick(); Q.click('studio'); assert.doesNotMatch(Q.m.view(), /Whole backs/);
 });
