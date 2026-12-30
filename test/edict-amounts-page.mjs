@@ -33,7 +33,9 @@ const num = s => +String(s).replace(/,/g, '');
 
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage(), errors = [];
 page.on('pageerror', e => errors.push(e.message));
-await page.addInitScript(() => { window.EDICTUM_PROBE = g => { window.G = g; }; });
+/* no daily desk: it is drawn by the nation's seed, and "Answer 4 edicts" ended with the fourth answer here and paid 5 goods in
+   the same save, so a price of 28 looked like 23 (the browser tests of test/lib.mjs hold it back too) */
+await page.addInitScript(() => { window.EDICTUM_NO_DESK = true; window.EDICTUM_PROBE = g => { window.G = g; }; });
 await page.goto(BASE);
 await page.fill('#d-name', 'Plankmere');
 await page.click('#found-btn');
