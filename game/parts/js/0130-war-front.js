@@ -611,7 +611,7 @@ function c3BusyHint(ct,qfull){
 /* Games bids: raising and withdrawing */
 function c3Stake(b){const o={};for(const r of RES){const v=(BID_COST[r]||0)+((b&&b.r)||0)*(C3_RAISE[r]||0);if(v)o[r]=v;}return o;}
 function c3Back(b){const s=c3Stake(b),o={};for(const r in s){const v=Math.floor(s[r]*C3_WD);if(v)o[r]=v;}return o;}
-function c3Raised(n,b){const r0=(b&&b.r)||0;return clamp(Math.max(b.s-r0*C3_RAISE_PTS,bidStrength(n))+(r0+1)*C3_RAISE_PTS,0,600);}
+function c3Raised(n,b){const r0=(b&&b.r)||0;return clamp(Math.max(b.s-r0*C3_RAISE_PTS,bidStrength(n))+(r0+1)*C3_RAISE_PTS,0,gmBidCap(b.e));}
 function c3MyBid(n,e){return ((n&&n.games&&n.games.bids)||[]).find(b=>b.e===e);}
 function c3Raise(){
   const now=Date.now(),e=edOf(now)+1,n0=S.nation,b0=c3MyBid(n0,e);if(!b0)return;

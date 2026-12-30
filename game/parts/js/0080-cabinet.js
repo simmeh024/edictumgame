@@ -186,6 +186,10 @@ const GAMES_V3=49,GEV_NEW=['marathon','flowers','fire','tug','choir','inventors'
 /* the events week e may draw (and a host may swap in), and how many it draws besides the national sport */
 const gmPool=e=>Object.keys(GAME_EVENTS).filter(k=>k!=='national'&&(e>=GAMES_V3||!GEV_NEW.includes(k)));
 const gmDrawN=e=>e>=GAMES_V3?5:4;
+/* the most a bid to host can count for. It was 600, which nations with some 100 buildings pass (bidStrength: 3 a building,
+   5 a city), so their bids and raises all read 600 (VIT-NUYVO). From GM_BID_V (the week of Mon 4 Jan 2027) it is more than
+   a nation with every city full can reach, and only keeps out a made-up number; earlier weeks keep 600, and their hosts. */
+const GM_BID_V=52,GM_BID_MAX=20000,gmBidCap=e=>e>=GM_BID_V?GM_BID_MAX:600;
 const gmNumW=k=>['no','one','two','three','four','five','six','seven','eight'][k]||String(k);
 const TRAIN_COST={national:{food:30,goods:10},athletics:{food:30,goods:10},olympiad:{goods:20},cookery:{food:40},song:{goods:20},chess:{goods:20},regatta:{timber:20,goods:10},strongman:{food:30,iron:5},architecture:{timber:30,goods:10},debate:{goods:20},tattoo:{food:20,iron:10},marathon:{food:30,goods:10},flowers:{food:20,timber:10},fire:{goods:20,iron:5},tug:{food:30,goods:10},choir:{goods:20},inventors:{goods:10,iron:10},paperwork:{goods:20}};
 const TRAIN_WHAT={national:'kit and meals for the squad',athletics:'kit and meals for the squad',olympiad:'textbooks and laboratory time',cookery:'ingredients to practise with',song:'studio time and costumes',chess:'books, boards and a coach',regatta:'boats and sails',strongman:'meals and iron weights',architecture:'models and timber',debate:'books and speech coaching',tattoo:'drill and brass polish',marathon:'running shoes and a great many bananas',flowers:'seeds, compost and a greenhouse',fire:'hoses, ladders and a practice fire',tug:'a long rope and hearty meals',choir:'sheet music and throat sweets',inventors:'spare parts and a shed to tinker in',paperwork:'forms, carbon paper and sharp pencils'};
@@ -290,6 +294,7 @@ function gamesEnter(n,now){
   /* skill drills, cheers and the week's trick stay with the entry */
   if(typeof g4Keep==='function')g4Keep(cur,en);
   n.games.en=n.games.en.filter(q=>q.e!==e).concat(en).slice(-12);
+  gmBidMend(n,now);
 }
 /* the host of week e when this nation is at war with it (its allies' wars count, as on the map), else null */
 function gmWarHost(e,id,n){
@@ -341,6 +346,11 @@ function placeBid(){
   n.games.bids=n.games.bids.concat({e,t:now,s:bidStrength(n)}).slice(-6);
   n.log.unshift({t:now,k:'bid',a:edName(e)});n.log=n.log.slice(0,60);
   commit(n);S.gamesMsg='';render();toast(`${n.name} has bid to host ${edName(e)}. The committee decides when this week’s Games end.`);
+}
+/* a bid for GM_BID_V that was cut to 600 gets its strength back, raises included, the next time its nation is saved */
+function gmBidMend(n,now){
+  if(edOf(now)+1!==GM_BID_V)return;const b=((n.games&&n.games.bids)||[]).find(q=>q.e===GM_BID_V);
+  if(b&&b.s===600)b.s=clamp(bidStrength(n)+(b.r||0)*C3_RAISE_PTS,600,GM_BID_MAX);
 }
 function bidStrength(n){const x=ctxOf(myId()),T=territory(),i=T.byId[myId()],cities=i===undefined?0:cityState(T).agg[i].cities;return Math.round(n.s.culture+n.s.tour+0.5*n.s.wealth+3*x.dev+5*cities+2*cabFx(n).games);}
 function setFocus(ev){const n=clone(S.nation),now=Date.now();gamesEnter(n,now);const en=entryOf(n,edOf(now));en.f=ev===en.f?'':ev;en.sc=baseScores(n,myId(),en.f||null,en.tr);commit(n);render();}
