@@ -1280,10 +1280,12 @@ for(const [k,v] of Object.entries({'Redecorate':'Redécorer','Sets':'Ensembles',
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.OFE=()=>({OFE,OFC_DEC,OFC_SETS,OFC_PMAX,ofcDecGet,ofcDecClean,ofcDecOf,ofcDefault,ofcView,ofcLk,ofcHasSet,ofeOpen,ofeOut,ofeSave,ofeExit,ofeSwap,ofeSet,ofeAdd,ofeTakeOff,ofeClamp,ofeFits,ofeTurn,ofeRemove,ofeRestore,ofeShuffle,ofcPicSig,ofcTy3,ofcLastWar});}catch(e){}
 
 /* the region's next wonders (gws, further down): their edicts land on the desk here, before the inbox memo (SI_KEEP)
-   below, which has to wrap every other wrapper; gwsDue is read when the desk is caught up, long after it is defined */
+   below, which has to wrap every other wrapper; gwsDue is read when the desk is caught up, long after it is defined. One by
+   which the region decides something before a phase is finished (mv, the Mountain of Faces) lands on a full desk too: it
+   would come too late behind ten others */
 syncInbox=(f=>function(n,now){
   const m=f.apply(this,arguments);let due=[];try{due=gwsDue(m);}catch(e){due=[];}if(!due.length)return m;
-  const out=m===n?clone(m):m;for(const x of due)if(deskN(out.inbox)<EDICT_KEEP)out.inbox.push(x);return out;
+  const out=m===n?clone(m):m;for(const x of due)if(x.mv||deskN(out.inbox)<EDICT_KEEP)out.inbox.push({id:x.id,at:x.at});return out;
 })(syncInbox);
 /* the Bigger Hammer (its section is further down, after Bartholomew's): while the game is open, a toast as each of its
    edicts lands, once a device and only for an edict not long arrived. Here, as every tick wrapper must sit inside the

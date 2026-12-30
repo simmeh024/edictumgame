@@ -1230,10 +1230,13 @@ check('holiday mode can end early', await until(async () => { const n = await lo
 const far = await HM.evaluate(() => { const d = new Date(Date.now() + 40 * 864e5), p = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; });
 await HM.fill('#away-to', far); await HM.click('[data-act="away-start"]');
 check('and lasts up to a month', await until(async () => /lasts up to a month/.test(await text(HM, '#away-box .err'))) && !((await localNation(HM)).away.b > Date.now() + 864e5));
-// the inactivity clock: 260 days since the last save is dormant, unless 27 of them were a holiday
-await edit((n, now) => { n.updatedAt = now - 260 * 864e5; delete n.away; });
-check('260 days without a save: the nation sleeps', !!(await HM.$('#dorm-name')));
-await edit((n, now) => { n.updatedAt = now - 260 * 864e5; n.away = { a: now - 255 * 864e5, b: now - 228 * 864e5 }; });
+// the inactivity clock: 60 days since the last save is dormant (50 is the limit), unless 27 of them were a holiday. The clock
+// starts at FADE.epoch, 30 November 2026, so the test sets that back (read when edit() loads the page again); and the nation
+// was founded well before its last save: one hardly played sleeps after 30 days, holiday or not, from 30 December 2026 on
+await HM.ctx.addInitScript(() => { window.EDICTUM_FADE_EPOCH = Date.UTC(2026, 0, 1); });
+await edit((n, now) => { n.founded = now - 120 * 864e5; n.updatedAt = now - 60 * 864e5; delete n.away; });
+check('60 days without a save: the nation sleeps', !!(await HM.$('#dorm-name')));
+await edit((n, now) => { n.founded = now - 120 * 864e5; n.updatedAt = now - 60 * 864e5; n.away = { a: now - 55 * 864e5, b: now - 28 * 864e5 }; });
 check('but a 27-day holiday in that time keeps it awake', !(await HM.$('#dorm-name')) && !!(await HM.$('.layout')));
 await HM.ctx.close();
 // a nation on holiday: its summary counts the holiday (e), and the regions' counts follow it
