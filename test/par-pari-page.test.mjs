@@ -317,15 +317,19 @@ test('the Card Studio: the backs that come with the Shop’s packs, one owned sa
   const P = page({ backs, answers: { ppState: state(), ppDesign: d => ({ ok: true, cd: d.cd, top: 1 }) } });
   P.m.view(); await tick(); P.click('studio');
   let h = P.m.view();
-  assert.match(h, /<legend>Backs from the Shop<\/legend>/); assert.match(h, /data-v="frost"[^>]*title="First Frost · Winter Pack"/);
+  assert.match(h, /<legend>Whole backs<\/legend>/); assert.match(h, /data-v="frost"[^>]*title="First Frost · Winter Pack"/);
   P.click('cd', { k: 'w', v: 'frost' }); h = P.m.view();
   assert.match(h, /First Frost comes with Winter Pack\. <button[^>]*data-act="shop-open" data-p="winterpack">See the pack/, 'tried here, with the way to its pack');
   P.click('cd-save'); await tick();
   assert.ok(!P.calls.some(c => c.op === 'ppDesign'), 'and not sent to be kept');
   P.click('cd', { k: 'w', v: 'delft' }); P.click('cd-save'); await tick();
   assert.equal(P.calls.find(c => c.op === 'ppDesign').cd.w, 'delft', 'the one owned is kept, before Vellum too');
+  /* one won by a deed, not by this nation: the mountain is named, no pack, and it is not sent */
+  const D = page({ backs: [{ w: 'mountain', p: '', own: false, pack: 'The Mountain of Faces' }], answers: { ppState: state() } }); D.m.view(); await tick(); D.click('studio'); D.click('cd', { k: 'w', v: 'mountain' });
+  h = D.m.view(); assert.match(h, /Carved in Stone is for the ten nations that gave the most to their region’s Mountain of Faces\. <button[^>]*data-v="wonder">See the wonders/); assert.doesNotMatch(h, /See the pack/);
+  D.click('cd-save'); await tick(); assert.ok(!D.calls.some(c => c.op === 'ppDesign'));
   /* no packs on sale and none owned: no row */
-  const Q = page({ answers: { ppState: state() } }); Q.m.view(); await tick(); Q.click('studio'); assert.doesNotMatch(Q.m.view(), /Backs from the Shop/);
+  const Q = page({ answers: { ppState: state() } }); Q.m.view(); await tick(); Q.click('studio'); assert.doesNotMatch(Q.m.view(), /Whole backs/);
 });
 
 test('the Card Studio: what plays when you win, a Club reward, kept once it is open and told why before', async () => {

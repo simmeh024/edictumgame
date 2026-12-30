@@ -187,8 +187,11 @@ function czShow(id){
 const UNLOCK_PP_TAB={ppcol:'c',pptex:'c',ppfoil:'c',pporn:'c',ppemb:'c',ppicon:'c',ppfont:'c',pptint:'g',pppat:'g',ppwm:'g',ppuv:'g',ppshape:'s',ppbord:'s',ppink:'s'};
 const UNLOCK_CZ_SEC={fpat:'e',paper:'l',seal:'l',sign:'l',cunote:'c',cumetal:'c',cushape:'c',custrip:'c',cuface:'c',cupor:'c'};
 const UNLOCK_CU_ROW={pat:'cu-l-pat',strip:'cu-l-st',met:'cu-l-met',shape:'cu-l-sh',por:'cu-l-por',emb:'cu-l-emb'};
+/* the few things chosen on a page of their own say where themselves (the card back of the Mountain of Faces); late: that page is
+   drawn once the server has answered, so the link waits for the thing, a quarter of a second at a time */
+const UNLOCK_AT={};
 function unlockTarget(id){
-  const u=czU(id);if(!u)return null;
+  const u=czU(id);if(!u)return null;if(Object.hasOwn(UNLOCK_AT,id))return UNLOCK_AT[id];
   if(u.k==='accent')return {view:'settings',href:'#settings',target:'#cz-acc-'+id.slice(2)};
   /* a shield opens the arms at its shape; a portrait piece the leader's portrait at its row (PT_SHOP_BY, below) */
   if(u.k==='shield'){const s=Object.keys(CZ_SH_SHOP).find(k=>CZ_SH_SHOP[k]===id);return s?{view:'customise',href:'#customise/arms',sec:'a',target:'#cz-a-s-'+s}:null;}
@@ -204,10 +207,12 @@ function unlockTarget(id){
   let studio=null;if(k==='c')for(const [g,row] of Object.entries(CU_LOCK))for(const [v,uid] of Object.entries(row))if(uid===id&&UNLOCK_CU_ROW[g]){const coin=g==='met'||g==='shape'||g==='emb';studio={mode:coin?'coin':'note',f:(coin?'coin.':'note.')+g,v};target='#cz-sec-c [data-cst="open"]';}
   return {view:'customise',href:'#customise'+(CZ_SLUG[k]?'/'+CZ_SLUG[k]:''),sec:k,target,studio};
 }
+function unlockLate(t,left){setTimeout(()=>{
+  if(left<1||S.view!==t.view||UXP.pulse!==t.target)return;if(document.querySelector(t.target))uxJump(t.target);else unlockLate(t,left-1);},250);}
 function unlockShow(id){
   const t=unlockTarget(id);if(!t||!S.nation)return false;
   S.notifOpen=false;S.openIssue=null;S.result=null;if(t.sec)czTabFor('cz-sec-'+t.sec);
-  UXP.pulse=t.target;uxOpen(t.view,t.setup||null,t.target);
+  UXP.pulse=t.target;uxOpen(t.view,t.setup||null,t.target);if(t.late)unlockLate(t,60);
   if(t.fstudio)setTimeout(()=>{if(S.view!=='customise')return;FS.tab=t.fstudio.tab;fsOpen();const el=document.querySelector('#fg-st '+t.fstudio.sel);if(el){el.scrollIntoView({block:'center'});el.classList.add('cz-pulse');setTimeout(()=>el.classList.remove('cz-pulse'),2600);}},450);
   if(t.studio)setTimeout(()=>{if(S.view!=='customise')return;if(t.studio.mode==='coin')CST.ctab=t.studio.f==='coin.emb'?'faces':'metal';else CST.tab='style';cstOpen(t.studio.mode);
     const el=document.querySelector(`#cu-st [data-f="${t.studio.f}"][data-v="${t.studio.v}"]`);if(el){el.scrollIntoView({block:'center'});el.classList.add('cz-pulse');setTimeout(()=>el.classList.remove('cz-pulse'),2600);}},450);

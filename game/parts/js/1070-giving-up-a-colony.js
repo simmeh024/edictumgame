@@ -611,7 +611,7 @@ async function wacWondersLoad(force){
   try{const qs=await S.db.collection('nations').get(),L=[];
     if(qs.fromCache)throw new Error('Waiting for a connection.');
     for(const d of qs.docs){const raw=d.data();if(!raw||typeof raw!=='object'||!REG_BY_ID[raw.reg])throw new Error('A nation could not be read.');
-      if(!raw.wnd&&!raw.lth&&!raw.dam&&!raw.hal&&!raw.gws)continue;if(S.mod&&S.mod[d.id]&&S.mod[d.id].hidden&&d.id!==S.uid)continue;
+      if(!raw.wnd&&!raw.lth&&!raw.dam&&!raw.hal&&!raw.gws&&!raw.mof)continue;if(S.mod&&S.mod[d.id]&&S.mod[d.id].hidden&&d.id!==S.uid)continue;
       const n=normalize(raw);if(!n)throw new Error('A nation could not be read.');FADE_ID.set(n,d.id);if(isDormant(n))continue;L.push({id:d.id,n,me:d.id===S.uid});}
     X.rows=wacWonderRows(L);X.at=Date.now();
   }catch(e){X.err='The wonder progress could not be loaded. Try again.';}

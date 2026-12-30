@@ -45,7 +45,7 @@ function edBeside(list,dn){
 }
 /* the edicts of a place or a service keep the colour they were asked in: the Office crimson, the Anthem Studio royal blue,
    the Great Dam blue, the Hall purple, a summons laurel green, Mission Control and National Research gold (and framed) */
-function edPlaceOf(is){return is.ofc?'office':is.an?'anthem':is.dam?'dam':is.hal?'hall':is.asj?'summons':is.gws?is.gws:is.isle||is.isd?'isle':is.gru?'rush':is.rsx||is.id==='mc-pre'?'mc':'';}
+function edPlaceOf(is){return is.ofc?'office':is.an?'anthem':is.dam?'dam':is.hal?'hall':is.asj?'summons':is.gws?is.gws:is.mof?'mof':is.isle||is.isd?'isle':is.gru?'rush':is.rsx||is.id==='mc-pre'?'mc':'';}
 function edTc(is,x){return 'tc tc-'+(x&&x.cr?'crisis':edStoryOf(is.id)||edPlaceOf(is)||edictTopic(is)[0]);}
 
 /* ── the switch for the effects under each motion: the setting of Settings › Display (NTR_FX_KEY) ── */

@@ -923,6 +923,13 @@ player's in it is the initials (`ppInitials`: the first letter or number of the 
 is `ppSealSvg(id, size)`. Both are in the rules, so the page, the chat and the server draw and check the same thing.
 After a match that raises `top` to Vellum or above, the result says how many pieces are new, with a way to the studio.
 
+### Backs for a deed
+
+Since 2 January 2027 a back can also be won by something a nation did in the game itself (`PP_DEED_BACKS`): Carved in Stone,
+for the ten nations that gave the most to their region’s Mountain of Faces (docs/mountain-of-faces.md). It stands with the
+whole backs in the Card Studio. The server reads the nation’s own record when it is put on (`ppDeedBacks`) and refuses it to
+anyone else with `pp_deed`.
+
 ## The Season I crates
 
 Season I only, for now (`PP_CRATE_SEASON`). Each group from **Parchment** up has a crate of pieces for Customise, on
