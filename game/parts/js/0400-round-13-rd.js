@@ -992,7 +992,7 @@ function drawMap(cv,P){
   /* the first World map since the page was loaded, over land by WebGL: the page shows with its land, and the borders, marks
      and names come in the frame after it. Everything is worked out for the first time then, a third of a second on a PC and
      more on a phone, and the button that was pressed did nothing meanwhile (30 December 2026) */
-  if(!P&&kind==='main'&&!MAP_AFTER.main){MAP_AFTER.main=true;if(gl===1&&!draft&&!mapMoving(cv)){schedule(cv);return;}}
+  if(!P&&kind==='main'&&!MAP_AFTER.main){const now=draft||mapMoving(cv);if(!now&&gl!==1&&mapAwait())return;MAP_AFTER.main=true;if(!now&&gl===1){schedule(cv);return;}}
   /* once for each turn of the globe on screen (see the globe), the one nearest the view's centre first: it wins
      the room for names, and only it draws the layers fixed to the screen and leaves state for the overlay */
   let boxes=[],first=true,M0=null,nm=null;
@@ -1087,7 +1087,17 @@ function schedule(cv){if(cv._mv)cv._mv=0;else cv._chg=(cv._chg||0)+1;if(pendingD
    nation is the first of all, and makes the terrain, the coasts and everyone's land before it draws them, a third of a
    second on a PC and more on a phone, while the button said "Founding…". So a map asked for while MAP_AFTER.on is drawn
    in the task after the page's first frame; until then its frame shows the sea it stands on. */
-const MAP_AFTER={on:false,main:false};
+const MAP_AFTER={on:false,main:false,till:0,t:0};
+/* the first World map of a visit while the land by WebGL is on its way: the page shows the sea and waits for it,
+   MAP_GL_WAIT at most. A slow phone worked the whole picture out for the canvas then, seconds of it, to draw it again by
+   WebGL a moment later. False when there is nothing to wait for: not coming, in already, or the time is over */
+const MAP_GL_WAIT=2000;
+function mapAwait(){
+  const A=MAP_AFTER,over=()=>!mglSoon()||performance.now()>=A.till;if(!A.till)A.till=performance.now()+MAP_GL_WAIT;if(over())return false;
+  /* its file asks for a drawing when the program is ready, not when it finds that there is no graphics chip */
+  const look=()=>{A.t=0;if(A.main)return;if(!over()){A.t=setTimeout(look,50);return;}const cv=document.querySelector('canvas.map-cv[data-map="main"]');if(cv)schedule(cv);};
+  if(!A.t)A.t=setTimeout(look,50);return true;
+}
 /* A map more than a screen away from the window is drawn when it comes within a screen of it (2026-11-23). On a phone
    the Nation page's map lies some six screens down, and its picture, drawn before the page could first be shown and
    again as its relief, sea and lettering came in, held the page back by half a second and kept it busy for a second

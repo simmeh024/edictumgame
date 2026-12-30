@@ -117,12 +117,19 @@ test('the pictures of the map’s key are made when the key is seen, not when th
 });
 
 test('the first World map since the page was loaded shows its land with the page, and the rest a frame later; once only', () => {
-  const at = game.indexOf("if(!P&&kind==='main'&&!MAP_AFTER.main)"), l = game.slice(at, game.indexOf('\n', at)), ask = [];
-  const f = vm.runInContext(`(function(P,kind,gl,draft,cv){${l}return 'whole';})`, vm.createContext({ MAP_AFTER: { main: false }, mapMoving: cv => !!cv.mv, schedule: cv => ask.push(cv) })), fresh = () => vm.runInContext(`(function(P,kind,gl,draft,cv){${l}return 'whole';})`, vm.createContext({ MAP_AFTER: { main: false }, mapMoving: cv => !!cv.mv, schedule: cv => ask.push(cv) }));
-  const cv = {}; assert.equal(f(null, 'mini', 1, false, cv), 'whole'); assert.equal(f({}, 'main', 1, false, cv), 'whole', 'a plate'); assert.equal(f(null, 'main', 1, false, cv), undefined); assert.deepEqual(ask.splice(0), [cv]); assert.equal(f(null, 'main', 1, false, cv), 'whole'); assert.equal(ask.length, 0);
-  /* without land by WebGL the canvas would show empty: whole at once, and it was the first */
-  const g = fresh(); assert.equal(g(null, 'main', 0, false, cv), 'whole'); assert.equal(g(null, 'main', 1, false, cv), 'whole', 'the land by WebGL comes in under a map that stands'); assert.equal(fresh()(null, 'main', 1, false, { mv: 1 }), 'whole'); assert.equal(ask.length, 0);
-  assert.ok(at > game.indexOf("if(gl===1)g.clearRect(0,0,w,h);"), 'after the land was drawn and the canvas over it cleared');
+  const at = game.indexOf("if(!P&&kind==='main'&&!MAP_AFTER.main)"), l = game.slice(at, game.indexOf('\n', at));
+  /* a visit: soon says whether the land by WebGL is still on its way */
+  const visit = soon => { const c = { t: 0, soon, ask: [], timers: [], performance: { now: () => c.t }, mglSoon: () => c.soon, mapMoving: cv => !!cv.mv, schedule: cv => c.ask.push(cv), setTimeout: (f, ms) => c.timers.push([c.t + ms, f]), document: { querySelector: () => c.on } }; vm.createContext(c);
+    vm.runInContext(cut('const MAP_AFTER={on:false', '/* A map more than a screen away') + `\nthis.f=function(P,kind,gl,draft,cv){${l}return 'whole';};this.A=MAP_AFTER;`, c); c.go = ms => { const to = c.t + ms; for (;;) { const n = c.timers.filter(x => x[0] <= to).sort((a, b) => a[0] - b[0])[0]; if (!n) break; c.timers.splice(c.timers.indexOf(n), 1); c.t = n[0]; n[1](); } c.t = to; return c.ask.splice(0).length; }; return c; };
+  const cv = {}; let v = visit(false); assert.equal(v.f(null, 'mini', 1, false, cv), 'whole'); assert.equal(v.f({}, 'main', 1, false, cv), 'whole', 'a plate'); assert.equal(v.f(null, 'main', 1, false, cv), undefined); assert.equal(v.go(0), 1); assert.equal(v.f(null, 'main', 1, false, cv), 'whole'); assert.equal(v.go(5000), 0);
+  /* where WebGL does not come, whole at once */
+  v = visit(false); assert.equal(v.f(null, 'main', 0, false, cv), 'whole'); assert.equal(v.f(null, 'main', 1, false, cv), 'whole', 'it was the first'); assert.equal(v.go(5000), 0); assert.equal(visit(true).f(null, 'main', 0, false, { mv: 1 }), 'whole', 'a map in movement does not wait');
+  /* on its way: the sea until it is in, then the land, then the rest */
+  v = visit(true); v.on = cv; assert.equal(v.f(null, 'main', 0, false, cv), undefined); assert.equal(v.f(null, 'main', 0, false, cv), undefined, 'asked for again meanwhile'); assert.equal(v.go(600), 0); assert.equal(v.timers.length, 1, 'one look at a time'); v.soon = false; assert.equal(v.go(60), 1); assert.equal(v.f(null, 'main', 1, false, cv), undefined); assert.equal(v.go(0), 1); assert.equal(v.f(null, 'main', 1, false, cv), 'whole');
+  /* or found not to come, or too slow: the canvas draws it, two seconds after the page at the latest */
+  v = visit(true); v.on = cv; v.f(null, 'main', 0, false, cv); v.soon = false; assert.equal(v.go(60), 1); assert.equal(v.f(null, 'main', 0, false, cv), 'whole');
+  v = visit(true); v.on = cv; v.f(null, 'main', 0, false, cv); assert.equal(v.go(1990), 0); assert.equal(v.go(60), 1); assert.equal(v.f(null, 'main', 0, false, cv), 'whole'); assert.equal(v.go(9000), 0, 'and no more looks');
+  assert.ok(at > game.indexOf('if(gl===1)g.clearRect(0,0,w,h);else if(gl)mglCopy(g,w,h);else{g.fillStyle=sfDeep(col);g.fillRect(0,0,w,h);}'), 'after the land was drawn, or the sea');
 });
 
 test('a map that has just come in is given its height before it is drawn, and is not drawn again for it', () => {
