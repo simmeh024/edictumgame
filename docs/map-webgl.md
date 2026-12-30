@@ -203,8 +203,8 @@ from 81 to 91% of a processor core to 57 to 58%. Opening a map still has stops o
 The levels there were: cities as dots, plain and full drawings (`band` in `dcCities`), rivers by size (`rvTier`), signs from 13, 19
 and 24 pixels a hex (`SG_AT`), the relief soft or crisp (`RLF_VEC`), the Moon's texture, craters and marks. Added: the land by the
 speed of the map (`quick`). A frame of the land takes the chip 9 to 12 ms at 1.4 times the pixels and 5 to 8 ms at one for one (1,920
-by 925); in a window of 2,560 by 1,300 the middle frame of a drag went from 25 to 27 ms to 19 to 22 ms. In a smaller window a drag kept
-up with the mouse before as well. Tried and left out, as they won nothing:
+by 925); in a window of 2,560 by 1,300 the middle frame of a drag went from 22 to 27 ms to 19 to 22 ms, and that of a zoom from 23 to 26 ms
+to 19 to 22 ms (three rounds, in turns). In a window of 1,536 by 740 a drag kept up with the mouse before as well. Tried and left out, as they won nothing:
 
 - **Towns as small dots far out**: 1 to 2 of 19 ms when the names are worked out, nothing in a frame. It is a matter of looks only.
 - **City drawings and the sheet of signs reused at another size during a zoom**: 560 frames of the same zoom took 1.9 to 3.0 seconds
