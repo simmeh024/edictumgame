@@ -2,7 +2,8 @@
 // its reach and the menu; a passenger route to a computer nation, paid, flown and closed; a route of one's own; the board,
 // the map (tapped) and the list beside it; a tier II Airport's gates and what its next upgrade brings; the Cities page and
 // How to play; and the page on a phone and in the dark. Since 29 December (part 3) also the nation's own airline, a shared
-// airline put together, a long-haul flight, the layer on the World map, and a storm that delays a flight.
+// airline put together, a long-haul flight, the layer on the World map, and a storm that delays a flight. Since 30 December
+// an Airport's upgrades, ordered from its card: the next one, and all that are left up to gold.
 //   python3 build.py
 //   node test/air-routes-page.mjs
 // It serves public/ itself, so the game runs in its local mode (no emulators). Screenshots go to test/out/.
@@ -171,6 +172,45 @@ try {
     /* the flight of a deal that has ended is closed */
     await edit(new Function('n', 'now', `n.air=[{id:'air-zzzzz',k:'deal',a:n.cities[0].c,b:${cap0},t:now-864e5,reg:n.reg,to:'${L[0].to}',d:window.__oid}];`)); await act('tr-cancel', { id: await S(() => window.__oid) }); await sleep(200);
     await S(() => window.EDICTUM_PROBE.air().airTick(false)); await sleep(300); check('a deal that has ended gives its gate back', !(await air()).length, await air());
+  }
+
+  /* upgrades ordered from the Airport's card (30 December 2026): the next one, and all that are left up to gold */
+  {
+    await go('airroutes'); await port({}); await fill(5000); await sleep(400);
+    const c0 = await S(() => window.__game.S.nation.cities[0].c), c1 = await S(() => window.__game.S.nation.cities.find(c => c.id === 'cair').c);
+    const UP = '#arp-up-' + c0, MAX = '#arp-max-' + c0, card = c => S(c => { const L = [...document.querySelectorAll('.arp-ports li')], e = document.getElementById('arp-up-' + c); return (e ? e.closest('li') : L[0]).textContent.replace(/\s+/g, ' ').trim(); }, c);
+    const kept = id => S(id => { const n = window.__game.S.nation, b = n.cities.find(c => c.id === id).b.find(b => b.k === 'airport'); return { ug: b.ug || 0, uu: b.uu ? b.uu.u : 0, uq: (b.uq || []).map(q => q.u).join(), goods: n.stock.goods }; }, id);
+    const id0 = await S(() => window.__game.S.nation.cities[0].id), pic = n => page.locator('.arp-ports').screenshot({ path: path.join(OUT, 'air-upgrades-' + n + '.png') });
+    r = await card(c0); check('the card offers the next upgrade and all five, each with its price and hours', /Upgrade to grey.* h.*Upgrade to max \(5\).* h/.test(r) && await page.isEnabled(UP) && await page.isEnabled(MAX) && !/yet:/.test(r), r);
+    check('and shows the five blocks, none fitted', (await page.$$('.arp-ports li:first-child .ugb i')).length === 5 && !(await page.$('.arp-ports li:first-child .ugb i.on'))); await pic('all');
+
+    /* materials for three of the five only, and then for none */
+    const three = await S(c => { const n = window.__game.S.nation, U = window.EDICTUM_PROBE.air().mod().portUps(n.cities.find(x => x.c === c), Date.now(), { st: { food: 1e6, timber: 1e6, iron: 1e6, oil: 1e6, goods: 1e6 }, w: 0 }), sum = {}; for (const b of U.all.blocks.slice(0, 3)) for (const r in b.p) sum[r] = (sum[r] || 0) + b.p[r]; return Math.max(...Object.values(sum)); }, c0);
+    await fill(three + 1); await sleep(300); r = await card(c0);
+    check('short of materials, max says how far it goes', /Upgrade 3 of 5/.test(r) && /Not all the way to max yet: you need .+ more\./.test(r) && await page.isEnabled(MAX), { three, r }); await pic('part');
+    await fill(1); await sleep(300); r = await card(c0);
+    check('with nothing, both are grey and it says what is missing', /You need .+ more\./.test(r) && await page.isDisabled(UP) && await page.isDisabled(MAX), r); await pic('none');
+
+    /* the next one: paid, under way, and the rest offered for the queue */
+    await fill(5000); await sleep(300); await page.click(UP); await sleep(500); let q = await kept(id0); r = await card(c0);
+    check('Upgrade to grey starts it and takes its price', q.uu === 1 && q.uq === '' && q.goods < 5000, q);
+    check('then the card says when it is ready, and offers the rest', /Its grey upgrade is ready in .+\. It brings 5 hexes more/.test(r) && /Queue green/.test(r) && /Upgrade to max \(4\)/.test(r) && !!(await page.$('.arp-ports li:first-child .ugb i.wip')), r); await pic('one');
+    check('the button keeps the focus', await S(id => document.activeElement.id === id, UP.slice(1)), await S(() => document.activeElement.outerHTML.slice(0, 200)));
+
+    /* all that are left; and a second Airport, for which the queue has one place left */
+    await page.click(MAX); await sleep(500); q = await kept(id0); r = await txt('.arp-ports li');
+    check('Upgrade to max orders the four that are left', q.uu === 1 && q.uq === '2,3,4,5', q);
+    check('and the card says so, with nothing more to order', /Its grey upgrade is ready in .+, and 4 more wait in the construction queue\. The grey one brings/.test(r) && !(await page.$(UP)) && !(await page.$(MAX)), r);
+    await fill(5000); await sleep(300); r = await card(c1);
+    check('the next Airport gets the queue’s last place: two of its five', /Upgrade 2 of 5/.test(r) && /Not all the way to max yet: the construction ledger has room for 1 more work, not 4\./.test(r), r); await pic('queue');
+    await page.click('#arp-max-' + c1); await sleep(500); q = await kept('cair'); r = await card(c1);
+    check('ordered: one under way, one waiting, and the queue is full', q.uu === 1 && q.uq === '2' && await page.isDisabled('#arp-up-' + c1) && /ledger is full: 5 of 5 works are waiting/.test(r), { q, r }); await pic('full');
+    check('they stand in the construction queue of the Cities page', (await S(() => window.EDICTUM_PROBE.BQ().bqWaiting(window.__game.S.nation, Date.now()).length)) === 5);
+
+    /* tier III: gold bars, one at a time */
+    await edit(n => { for (const c of n.cities) c.b = c.b.map(b => b.k === 'airport' ? { k: 'airport', s: b.s, d: b.d, a: 1 } : b); }); await port({ tr: 3, ln: 'hub' }); await fill(5000); await sleep(400); r = await card(c0);
+    check('at tier III the price has gold bars, and there is no max', /Upgrade to grey/.test(r) && /4 gold/.test(r) && /You need 4 gold more\./.test(r) && !(await page.$(MAX)) && await page.isDisabled(UP), r); await pic('gold');
+    await fill(900); await sleep(200);
   }
 
   /* tier II: an Engineering Base; and tier III */

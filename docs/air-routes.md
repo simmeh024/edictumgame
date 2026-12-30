@@ -209,6 +209,18 @@ Airports with what the next upgrade brings within reach, flights to other region
 airlines ranked, and the nation's airline. Above the map stand the best routes and the destination of the week. The map is a canvas and cannot be read by a screen reader, so a list beside it names every Airport and
 does the same. The planes stand still for players who prefer less motion.
 
+**Upgrades from an Airport's card** (30 December 2026, the owner: "add a upgrade button and upgrade to max as well"). Each card of
+"Your Airports" shows the five blocks and has two orders, with their price and hours (`portUps` and `upgrade` in the page):
+
+- **Upgrade to grey** (blue, green ...) orders the next one. While the city's upgrade crew is at work it reads **Queue grey**.
+- **Upgrade to max (5)** orders all that are left up to gold: the first starts now, the rest wait in the construction queue, paid
+  for. When the materials or the queue's room allow only some of them it says so and offers those: **Upgrade 3 of 5**.
+- Max is the last upgrade of the tier the Airport has. A retool to the next tier is a choice between lines, for good, so that stays
+  on the Cities page. Upgrades of tier III and IV take gold bars, which never wait in the queue: they are ordered one at a time.
+
+Nothing about upgrades is new here: the plan, the price, the queue's five places and the order itself are the construction
+queue's own (`bqUpPlan`, `bqUpQueue`, docs/construction-queue.md), so the server checks them as it does any other.
+
 ## An older page
 
 An older page would take a tier II Airport back to tier I and drop a joint air route's proposal when it saves, so `SAVE_BV`
