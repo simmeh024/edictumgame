@@ -88,6 +88,7 @@ function tutWndGave(n){
   if(gave(n.lth)||gave(n.dam)||gave(n.hal))return true;
   const g=n.gws&&n.gws.w;if(g&&typeof g==='object'&&Object.values(g).some(gave))return true;
   if(n.mof&&gave({p:n.mof.p})||n.mofx&&num0(n.mofx.l)>0)return true;
+  if(n.rno&&gave({p:n.rno.p})||n.rnox&&num0(n.rnox.l)>0)return true;
   const x=n.gwsx;return !!x&&typeof x==='object'&&(num0(x.l)>0||!!(x.k&&typeof x.k==='object'&&Object.keys(x.k).length));
 }
 /* Version 27: designs all through the tutorial. A group's bonus brings designs besides its epithet (bonus.x); Make it

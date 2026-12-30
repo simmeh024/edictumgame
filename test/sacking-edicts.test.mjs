@@ -82,10 +82,11 @@ test('the page builds them all, numbered after every older edict', () => {
      (14 December, willow-street.test.mjs) and the Almanac's holidays and calendar (15 December, almanac-year.test.mjs), then the joint enterprises and
      system edicts (18 December, joint-enterprises.test.mjs) , the Public Works Act (21 December, infra-reach.test.mjs) and
      the economy edicts (22 December, economy-edicts.test.mjs), the Christmas parcel (23 December, christmas-day.test.mjs) the letters from Nobody United (29 December, nobody-united.test.mjs)
-     the airline edicts (30 December, airline-edicts.test.mjs) and the Mountain of Faces' (2 January, mountain-of-faces.test.mjs) */
+     the airline edicts (30 December, airline-edicts.test.mjs), the Mountain of Faces' (2 January, mountain-of-faces.test.mjs), the Great Renovation's (3 January, great-renovation.test.mjs)
+     and those about visitors from other regions (gateway-edicts.test.mjs) */
   const after = ids.slice(k + SK.length + GEN.length);
   assert.deepEqual(ids.slice(k, k + SK.length + GEN.length), SK.concat(GEN).map(i => i.id), 'the sacking edicts, then the generic follow-ups');
-  assert.ok(after.every(id => /^(lnd|wac|gs|pp|crs-tax|pty|sx|arena|mint|exch|ofc|tb|gr|an|asj|sn|bh|cnl|ec|csg|gru|prv-title|mny|ws|aly|jve|sys|ifx|ecn|wrd|xmas|nu|aln|mof|gwy)-/.test(id)), 'then only the colonial, Council, General Staff, place, tax revolt, party, sanctions, next-wonder, Office, lost-tribe, Gerald, Academy of Music, summons, snail, hammer, canal, echo of war, siege, gold rush, title, money story, Almanac, joint enterprise, system and Public Works edicts: ' + after.filter(id => !/^(lnd|wac|gs|pp|crs-tax|pty|sx|arena|mint|exch|ofc|tb|gr|an|asj|sn|bh|cnl|ec|csg|gru|prv-title|mny|ws|aly|jve|sys|ifx|ecn|wrd|xmas|nu|aln|mof|gwy)-/.test(id)).join(', '));
+  assert.ok(after.every(id => /^(lnd|wac|gs|pp|crs-tax|pty|sx|arena|mint|exch|ofc|tb|gr|an|asj|sn|bh|cnl|ec|csg|gru|prv-title|mny|ws|aly|jve|sys|ifx|ecn|wrd|xmas|nu|aln|mof|rno|gwy)-/.test(id)), 'then only the colonial, Council, General Staff, place, tax revolt, party, sanctions, next-wonder, Office, lost-tribe, Gerald, Academy of Music, summons, snail, hammer, canal, echo of war, siege, gold rush, title, money story, Almanac, joint enterprise, system and Public Works edicts: ' + after.filter(id => !/^(lnd|wac|gs|pp|crs-tax|pty|sx|arena|mint|exch|ofc|tb|gr|an|asj|sn|bh|cnl|ec|csg|gru|prv-title|mny|ws|aly|jve|sys|ifx|ecn|wrd|xmas|nu|aln|mof|rno|gwy)-/.test(id)).join(', '));
   assert.equal(run('ISSUES_RANDOM.filter(i=>i.skx).length'), base.length, 'only the base edicts are drawn at random');
 });
 

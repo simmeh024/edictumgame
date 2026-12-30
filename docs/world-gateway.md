@@ -9,7 +9,7 @@ Code:
 - `functions/gateway-rules.js` (the server's rules) and `functions/gateway.js` (the civic ops `gw*`);
 - `game/parts/js/2027-01-02-world-gateway.js` (what the links bring, in the economy; loaded with the game),
   `2027-01-02-gateway-words.js` (what a player does with them; loaded after it), `game/lazy/gateway.js` (the page),
-  `2027-01-03-gateway-edicts.js` (`GWY_ISSUES`) and `2027-01-04-gateway-achievements.js`;
+  `2027-01-04-gateway-edicts.js` (`GWY_ISSUES`) and `2027-01-04-gateway-achievements.js`;
 - tier IV itself: `BTIER.airport[4]`, with the rest of the building's tiers;
 - the Council's lane motion: `functions/council.js` and `game/parts/js/1070-giving-up-a-colony.js`; the Assembly's Regional
   Gateway: `game/parts/js/0210-assembly-round-three.js`.

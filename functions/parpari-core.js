@@ -1057,15 +1057,18 @@ export const PP_PACK_BACKS = Object.freeze({ charter: 'First Charter', holo: 'Mi
   tortoisehare: 'Tortoise and Hare', mothlamp: 'The Moth and the Lamp', peacock: 'The Peacock',
   signature: 'The Flourish', paradehelm: 'The Parade Helmet', turningroom: 'The Turning Room', sphinx: 'The Sphinx' });
 /* the backs a nation has for something it did, in the same place of a design (w) and drawn as whole backs too: Carved in
-   Stone, for the first ten givers to their region's Mountain of Faces (docs/mountain-of-faces.md). Not sold and in no
+   Stone, for the first ten givers to their region's Mountain of Faces (docs/mountain-of-faces.md), and Bartholomew's Climb, for
+   the first three of each team at the Great Renovation (docs/great-renovation.md). Not sold and in no
    finery list: the server asks the nation's own record (ppDeedBacks) */
-export const PP_DEED_BACKS = Object.freeze({ mountain: 'Carved in Stone' });
+export const PP_DEED_BACKS = Object.freeze({ mountain: 'Carved in Stone', climb: 'Bartholomew’s Climb' });
+/* whom such a back is for, in words */
+export const ppDeedWho = w => w === 'climb' ? 'the first three nations of each team at their region’s Great Renovation' : 'the ten nations that gave the most to their region’s Mountain of Faces';
 const deedBack = w => typeof w === 'string' && Object.prototype.hasOwnProperty.call(PP_DEED_BACKS, w);
 export const ppPackBack = w => typeof w === 'string' && Object.prototype.hasOwnProperty.call(PP_PACK_BACKS, w) || deedBack(w);
 export const ppBackName = w => PP_PACK_BACKS[w] || PP_DEED_BACKS[w] || '';
 /* the pieces of PP_DEED_BACKS a nation's record (n) holds: its place at the mountain's opening is kept in mof.k, or in
-   mofx.k once it has moved to another region */
-export const ppDeedBacks = n => { const ten = o => !!o && Number.isInteger(o.k) && o.k >= 1 && o.k <= 10; return n && (ten(n.mof) || ten(n.mofx)) ? ['pb-mountain'] : []; };
+   mofx.k once it has moved to another region; its place in its team at the renovation's in rno.k and rnox.k */
+export const ppDeedBacks = n => { const to = (m, ...L) => L.some(o => !!o && Number.isInteger(o.k) && o.k >= 1 && o.k <= m); return !n ? [] : [...to(10, n.mof, n.mofx) ? ['pb-mountain'] : [], ...to(3, n.rno, n.rnox) ? ['pb-climb'] : []]; };
 /* how a match won ends on the page (docs/par-pari.md › Club rewards at every rank-up): a short scene over the result, one
    of three, each a Club reward of a season's last rank. A design names one in a; its piece is 'pa-' and that id, and like
    a pack's back it must be in the nation's finery. Without one a win ends as it always did */
@@ -1806,6 +1809,17 @@ PB_ART.mountain = () => {
     + head(3.6, 44, 1.12) + head(41.6, 46, 1.12, top) + head(18.4, 27, 1.86, crown)
     + `<path d="${trees}" fill="#22382f"/><g transform="translate(28.6 3.6) scale(.36)" fill="#fbf8f0"><path d="M2 9C2 6.6 3.4 5.6 6 5.7L12.6 5.6L14.6 2.6L13.6 .6L15.2 1.6L16 .2L16.4 2L19 3.4L18.8 4.8L16.6 5.2L16.4 8.2L15.4 10.2L15.8 14.6H14.6L13.8 10.8H6.4L5.4 14.6H4.2V10.6L2.8 9.6L1.4 11Z"/></g>`
     + `<path d="M0 0h60v84H0z${pbRR(1.8, 3.6)}" fill="#4a423a" fill-rule="evenodd"/><path d="${pbRR(1.8, 3.6)}" fill="none" stroke="#cfc3b1" stroke-width="1"/><path d="${pbRR(3.4, 2.6)}" fill="none" stroke="#f2c64f" stroke-width=".5" opacity=".8"/>`;
+};
+/* Bartholomew's Climb: the snail at the top of the Great Statue, on the gold roller of the scroll, in front of the sun */
+PB_ART.climb = () => {
+  const rays = Array.from({ length: 16 }, (_, i) => { const a = i * Math.PI / 8 + .2; return `M${r1(30 + 22 * Math.cos(a))} ${r1(31 + 22 * Math.sin(a))}L${r1(30 + 60 * Math.cos(a - .07))} ${r1(31 + 60 * Math.sin(a - .07))}L${r1(30 + 60 * Math.cos(a + .07))} ${r1(31 + 60 * Math.sin(a + .07))}Z`; }).join('');
+  return pbRect('#23566b') + `<path d="${rays}" fill="#3b7889"/><circle cx="30" cy="31" r="19.5" fill="#f3c84f"/><circle cx="30" cy="31" r="16.6" fill="#f9dc7f"/>`
+    + '<path d="M5 16h9a3 3 0 0 0-1-5.6a4 4 0 0 0-7 1.2A2.6 2.6 0 0 0 5 16ZM46 23h9a2.6 2.6 0 0 0-1-5a3.6 3.6 0 0 0-6.4 1A2.4 2.4 0 0 0 46 23Z" fill="#eef4f3"/>'
+    + '<path d="M13 54H47V84H13Z" fill="#f4eede"/><path d="M13 54H17.5V84H13Z" fill="#d9cfb6"/><path d="M20 61H42M20 65.5H39M20 70H42M20 74.5H37M20 79H41" stroke="#8b6a2c" stroke-width="1.3" stroke-linecap="round"/>'
+    + '<rect x="7" y="48" width="46" height="7" rx="1.6" fill="#c98f22"/><rect x="7" y="48" width="46" height="2.6" rx="1.3" fill="#f7dc86"/><circle cx="6.5" cy="51.5" r="4.2" fill="#e3b03a" stroke="#7d5208" stroke-width=".7"/><circle cx="53.5" cy="51.5" r="4.2" fill="#e3b03a" stroke="#7d5208" stroke-width=".7"/>'
+    + '<path d="M50 48C40 45 27 45.5 20 45.5C16.4 45.5 15.4 42 15.4 37.5C15.4 34 10.8 33.8 10.6 38C10.3 45 13.6 48 21 48Z" fill="#d2b181" stroke="#4b3620" stroke-width="1" stroke-linejoin="round"/><path d="M15 36.5L17.6 28.6M11.4 36L9.4 28.4" stroke="#4b3620" stroke-width="1.1" stroke-linecap="round"/><circle cx="17.8" cy="28" r="1.5" fill="#22180e"/><circle cx="9.2" cy="27.8" r="1.5" fill="#22180e"/><path d="M11.6 41.6q1.6 1.2 3 .2" fill="none" stroke="#4b3620" stroke-width=".8" stroke-linecap="round"/>'
+    + '<circle cx="33.5" cy="35" r="12" fill="#b5562f" stroke="#4b1f0e" stroke-width="1.1"/><path d="M33.5 35a3 3 0 0 1 6 0a6 6 0 0 1-12 0a9 9 0 0 1 15.4-6.3" fill="none" stroke="#f0b98d" stroke-width="1.9" stroke-linecap="round"/>'
+    + `<path d="M0 0h60v84H0z${pbRR(1.8, 3.6)}" fill="#6b4312" fill-rule="evenodd"/><path d="${pbRR(1.8, 3.6)}" fill="none" stroke="#f3cf6b" stroke-width="1"/><path d="${pbRR(3.4, 2.6)}" fill="none" stroke="#f3cf6b" stroke-width=".5" opacity=".7"/>`;
 };
 export function ppPackBackSvg(w) {
   return `<svg viewBox="0 0 60 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ppPackBack(w) ? PB_ART[w]() : pbRect('#4a1d45')}</svg>`;

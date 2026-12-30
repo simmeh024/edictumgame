@@ -83,6 +83,11 @@ told by push. The game picks the smallest city first, then the farthest.
 **Settlements.** At the long sleep, `fc` with `k: 'sleep'` leaves the capital and up to 12 cities as settlements
 (`sl: 1`). Between them they hold 40% of the nation's people.
 
+**Old hex numbers.** A nation that was last saved before the map was widened (19 November 2026, map version 4) still has
+its cities on the old hex numbers. Every page moves them as it reads the record (`remapFront`), and since 30 December 2026
+the server does too (`functions/map-old.js`, `citiesNow`), for revolts and settlements alike. Before that, the first
+nations to sleep left 95 settlements on the wrong hexes, 61 of them at sea (VIT-COLF5, VIT-RJPT6).
+
 ## Coming back
 
 The first save after 25 days or more marks the return (`n.fadeP {a, b}`). Once the free cities and the holds have been

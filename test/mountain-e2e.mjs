@@ -71,10 +71,12 @@ const top = {}; for (const k of K) { await until(async () => { await refresh(P[k
 check('every page places its nation once, one to five', J(Object.values(top).sort()) === '[1,2,3,4,5]' && top.B === 1, J(top));
 check('the first has the legendary paper, the design and the back', J(await B.evaluate(() => window.EDICTUM_PROBE.mof.pieces(window.EDICTUM_PROBE.mof.top(G.S.nation)))) === J(['lp-mof-1', 'fp-cliff', 'pb-mountain']));
 check('the five are carved, and kept in the record of each of them', await until(() => B.evaluate(() => { const c = G.S.nation.mof.cv; return !!c && c.f.length === 5; }), 10000), J(await B.evaluate(() => G.S.nation.mof.cv)));
+/* the wonder after it begins at once: the mountain's own page is a press away */
+const mountain = async p => { await nav(p, 'wonder'); await until(async () => { await refresh(p); if (/Mountain of Faces/.test(await text(p, '.vh h1'))) return true; await p.locator('[data-act="rno-see"][data-v="1"]').first().click({ timeout: 3000 }).catch(() => {}); return false; }, 20000); };
 /* the wall at the foot: five stones on every page, one's own in gold, and kept with the faces */
-for (const k of K) { await nav(P[k], 'wonder'); check(`five stones in the wall, for ${k}`, await until(async () => { await refresh(P[k]); return P[k].evaluate(() => document.querySelectorAll('.mof-wall li svg').length === 5 && document.querySelectorAll('.mof-wall li.me').length === 1); }, 15000), J(await P[k].evaluate(() => window.EDICTUM_PROBE.mof.wall()))); }
+for (const k of K) { await mountain(P[k]); check(`five stones in the wall, for ${k}`, await until(async () => { await refresh(P[k]); return P[k].evaluate(() => document.querySelectorAll('.mof-wall li svg').length === 5 && document.querySelectorAll('.mof-wall li.me').length === 1); }, 15000), J(await P[k].evaluate(() => window.EDICTUM_PROBE.mof.wall()))); }
 check('the stones are kept with the faces', await B.evaluate(() => (G.S.nation.mof.cv.m || []).length === 5), J(await B.evaluate(() => G.S.nation.mof.cv.m)));
-await nav(B, 'wonder'); await refresh(B); check('the page is finished', await until(async () => { await refresh(B); return /Finished/i.test(await text(B, '.mof-cap')) && /gave the most towards it/.test(await text(B, '#main')); }, 15000), await text(B, '.mof-cap'));
+await mountain(B); check('the page is finished', await until(async () => { await refresh(B); return /Finished/i.test(await text(B, '.mof-cap')) && /gave the most towards it/.test(await text(B, '#main')); }, 15000), await text(B, '.mof-cap'));
 await sleep(1500); await B.screenshot({ path: OUT + '/mountain-e2e.png', fullPage: true }).catch(() => {});
 
 /* the card back: the server reads the record. B has won it; a sixth nation that gave nothing has not */

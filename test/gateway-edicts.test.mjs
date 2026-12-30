@@ -8,7 +8,7 @@ import vm from 'node:vm';
 import { gameSource } from '../game/source.mjs';
 
 const source = gameSource();
-const SEC = readFileSync(new URL('../game/parts/js/2027-01-03-gateway-edicts.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n').replace(/^\/\*@[^\n]*\n/, '').trimEnd(); assert.ok(source.includes(SEC), 'the section is in the game');
+const SEC = readFileSync(new URL('../game/parts/js/2027-01-04-gateway-edicts.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n').replace(/^\/\*@[^\n]*\n/, '').trimEnd(); assert.ok(source.includes(SEC), 'the section is in the game');
 const older = source.replace(SEC, '');
 const STATS = JSON.parse(source.match(/const STAT_KEYS = (\[[^\]]+\])/)[1].replace(/'/g, '"'));
 const BUDGET = [...source.slice(source.indexOf('const BUDGET = ['), source.indexOf('];', source.indexOf('const BUDGET = ['))).matchAll(/\['([a-z]+)','/g)].map(m => m[1]);
@@ -31,7 +31,7 @@ test('thirty edicts, numbered after every older one, for a nation with a stamp i
     assert.equal(is.req({ psp: { ashen: 1 } }), true); assert.equal(is.req({ psp: {} }), false); assert.equal(is.req({}), false);
     assert.match(is.id, /^gwy-[a-z0-9-]{2,36}$/); assert.equal(is.o.length, 3, is.id); assert.ok(TOPICS.includes(is.c), `${is.id} stands under a topic there is, not ${is.c}`);
   }
-  const at = source.indexOf('for(const is of GWY_ISSUES){'); assert.ok(at > source.indexOf('for(const is of ALN_ISSUES){'), 'after the airline’s'); assert.equal(source.indexOf('ISSUES.push(', source.indexOf('ISSUES.push(', at) + 5), -1, 'and nothing after them');
+  const at = source.indexOf('for(const is of GWY_ISSUES){'); assert.ok(at > source.indexOf('for(const is of ALN_ISSUES){'), 'after the airline’s'); assert.ok(at > source.indexOf('for(const is of RNO_ISSUES){'), 'and the Great Renovation’s, which were numbered first'); assert.equal(source.indexOf('ISSUES.push(', source.indexOf('ISSUES.push(', at) + 5), -1, 'and nothing after them');
 });
 
 test('every id, title and speaker is new', () => {

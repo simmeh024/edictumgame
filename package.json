@@ -68,6 +68,8 @@
     "test:research-badge": "python3 build.py && node test/research-badge.mjs",
     "test:mountain": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/mountain-e2e.mjs\"",
     "test:mountain-page": "python3 build.py && node test/mountain-page.mjs",
+    "test:renovation": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/renovation-e2e.mjs\"",
+    "test:renovation-page": "python3 build.py && node test/renovation-page.mjs",
     "test:council-page": "python3 build.py && node test/council-page.mjs",
     "test:lazy-regions-page": "python3 build.py && node test/lazy-regions-page.mjs",
     "test:office-page": "python3 build.py && node test/office-page.mjs",
