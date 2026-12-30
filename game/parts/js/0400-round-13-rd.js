@@ -836,6 +836,13 @@ function sfOver(g,col,u,x0,y0,x1,y1){
   for(let l=SF_WL.length;l<SF_LV.length;l++)stroke(l,P.dl,1);
   for(let l=0;l<SF_WL.length;l++)stroke(l,P.wl[l],0);
 }
+/* Where the globe comes round (30 December 2026): every second row lies half a hex to the right, so a turn has room at its
+   start that the last column of the turn before fills, and the other way about at its end. The pictures of the ground hold
+   these hexes too: [how far they are moved, the column]. A turn is then right up to both its ends, and mapGround shows
+   each one just so far. x0, x1: the stretch drawn, in map units */
+function seamCols(x0,x1){const o=[];if(x0<HEX_W)o.push([-MAP_PW,MAP.COLS-1]);if(x1>MAP_PW-HEX_W)o.push([MAP_PW,0]);return o;}
+/* f for the hexes across the seam in the rows r0 to r1, in their place beside this turn */
+function seamCells(g,x0,x1,r0,r1,f){for(const [sx,c] of seamCols(x0,x1)){const L=[];for(let r=r0;r<=r1;r++)L.push(r*MAP.COLS+c);g.translate(sx,0);f(L);g.translate(-sx,0);}}
 /* the zoomed-out terrain picture: at most about 5.4 million pixels, whatever the region's size (phones cap canvases) */
 const TBMP_SCALE=Math.min(0.8,Math.sqrt(5.4e6/(MAP.W*MAP.H)));let tbmp=null,tbmpKey='';
 function terrainBitmap(col){
@@ -845,9 +852,10 @@ function terrainBitmap(col){
   const g=c.getContext('2d');g.setTransform(TBMP_SCALE,0,0,TBMP_SCALE,0,0);
   g.fillStyle=sfDeep(col);g.fillRect(0,0,MAP.W,MAP.H);sfUnder(g,col);
   const byT=[[],[],[],[],[]],byP=PAINT_COL.map(()=>[]);for(let i=0;i<MAP.N;i++){byT[MAP.T[i]].push(i);byP[paintOf(i)].push(i);}
-  byP.forEach((cells,p)=>{if(p===2)sfOver(g,col,1/TBMP_SCALE,0,0,MAP.W,MAP.H);if(!p||!cells.length)return;g.beginPath();for(const i of cells)hexFill(g,i,HEX_R+0.5);g.fillStyle=col[PAINT_COL[p]];g.fill();});
-  g.beginPath();edgeList(g,byT[2].concat(byT[3],byT[4]),(i,j)=>j<0||MAP.T[j]<2);g.strokeStyle=col.coast;g.lineWidth=1.3/TBMP_SCALE;g.stroke();
-  if(!(typeof axMapFlat==='function'&&axMapFlat()))rlfFacetsBaked(g,byP[4],col,TBMP_SCALE);tbmp=c;tbmpKey=key;return c;
+  const seam=f=>seamCells(g,0,MAP.W,0,MAP.ROWS-1,f);
+  byP.forEach((cells,p)=>{if(p===2)sfOver(g,col,1/TBMP_SCALE,0,0,MAP.W,MAP.H);if(!p||!cells.length)return;g.beginPath();for(const i of cells)hexFill(g,i,HEX_R+0.5);seam(L=>{for(const i of L)if(paintOf(i)===p)hexFill(g,i,HEX_R+0.5);});g.fillStyle=col[PAINT_COL[p]];g.fill();});
+  const coast=(i,j)=>j<0||MAP.T[j]<2;g.beginPath();edgeList(g,byT[2].concat(byT[3],byT[4]),coast);seam(L=>edgeList(g,L.filter(i=>MAP.T[i]>1),coast));g.strokeStyle=col.coast;g.lineWidth=1.3/TBMP_SCALE;g.stroke();
+  if(!(typeof axMapFlat==='function'&&axMapFlat())){rlfFacetsBaked(g,byP[4],col,TBMP_SCALE);seam(L=>rlfFacetsBaked(g,L.filter(i=>paintOf(i)===4),col,TBMP_SCALE));}tbmp=c;tbmpKey=key;return c;
 }
 /* Between that picture and the zoom where hexes are drawn one by one, a sharper picture in square tiles
    (0.8 pixels per map unit), made as the view first needs them and kept up to a pixel budget, oldest
@@ -861,9 +869,10 @@ function terrainTile(col,tx,ty){
   const byT=[[],[],[],[],[]],byP=PAINT_COL.map(()=>[]);
   const c0=Math.max(0,Math.floor(X0/HEX_W)-2),c1=Math.min(MAP.COLS-1,Math.ceil((X0+TT_U)/HEX_W)+1),r0=Math.max(0,Math.floor((Y0-HEX_R)/RR)-2),r1=Math.min(MAP.ROWS-1,Math.ceil((Y0+TT_U-HEX_R)/RR)+2);
   for(let r=r0;r<=r1;r++)for(let q=c0,i=r*MAP.COLS+c0;q<=c1;q++,i++){byT[MAP.T[i]].push(i);byP[paintOf(i)].push(i);}
-  byP.forEach((cells,p)=>{if(p===2)sfOver(g,col,1/TT_SCALE,X0,Y0,X0+TT_U,Y0+TT_U);if(!p||!cells.length)return;g.beginPath();for(const i of cells)hexFill(g,i,HEX_R+0.5);g.fillStyle=col[PAINT_COL[p]];g.fill();});
-  g.beginPath();edgeList(g,byT[2].concat(byT[3],byT[4]),(i,j)=>j<0||MAP.T[j]<2);g.strokeStyle=col.coast;g.lineWidth=1.3/TT_SCALE;g.stroke();
-  if(!(typeof axMapFlat==='function'&&axMapFlat()))rlfFacetsBaked(g,byP[4],col,TT_SCALE);return c;
+  const seam=f=>seamCells(g,X0,X0+TT_U,r0,r1,f);
+  byP.forEach((cells,p)=>{if(p===2)sfOver(g,col,1/TT_SCALE,X0,Y0,X0+TT_U,Y0+TT_U);if(!p)return;g.beginPath();for(const i of cells)hexFill(g,i,HEX_R+0.5);seam(L=>{for(const i of L)if(paintOf(i)===p)hexFill(g,i,HEX_R+0.5);});g.fillStyle=col[PAINT_COL[p]];g.fill();});
+  const coast=(i,j)=>j<0||MAP.T[j]<2;g.beginPath();edgeList(g,byT[2].concat(byT[3],byT[4]),coast);seam(L=>edgeList(g,L.filter(i=>MAP.T[i]>1),coast));g.strokeStyle=col.coast;g.lineWidth=1.3/TT_SCALE;g.stroke();
+  if(!(typeof axMapFlat==='function'&&axMapFlat())){rlfFacetsBaked(g,byP[4],col,TT_SCALE);seam(L=>rlfFacetsBaked(g,L.filter(i=>paintOf(i)===4),col,TT_SCALE));}return c;
 }
 /* the tiles under the view, drawn in device pixels at whole-pixel edges so no seams show; false when the
    view needs more tiles than the budget holds (the caller draws hexes instead) */
@@ -887,6 +896,25 @@ function terrainTiles(g,col,s,ox,oy,dpr,x0,x1,y0,y1,cv){
   while(ttPx>TT_BUDGET&&ttCache.size>n){const k0=ttCache.keys().next().value;ttCache.delete(k0);ttPx-=TT_PX*TT_PX;}
   if(lowRes&&cv)setTimeout(()=>schedule(cv),0);
   return true;
+}
+/* The ground of one turn of the globe: the zoomed-out picture, the tiles, or its hexes one by one; true when the tiles
+   were used. With more than one turn on the screen each is shown between its own ends only, at whole pixels, so that they
+   meet without a gap: a tile goes on 231 map units past the end of the globe, and laid that much sea over the turn drawn
+   before it, with its borders and names (30 December 2026) */
+function mapGround(g,f,cv){
+  const {col,s,ox,oy,dpr,w,h}=f,x0=-ox/s-HEX_W,x1=(w-ox)/s+HEX_W,y0=-oy/s-2*HEX_R,y1=(h-oy)/s+2*HEX_R;let tiles=false;g.save();
+  if(f.many){const end=x=>Math.ceil(x*dpr-1e-3),a=end(ox),b=end(ox+MAP_PW*s);g.setTransform(1,0,0,1,0,0);g.beginPath();g.rect(a,0,b-a,Math.ceil(h*dpr));g.clip();}
+  if(f.useBmp){g.setTransform(dpr,0,0,dpr,0,0);g.imageSmoothingEnabled=true;g.drawImage(terrainBitmap(col),ox,oy,MAP.W*s,MAP.H*s);}
+  else if(s*dpr<=TT_MAX&&terrainTiles(g,col,s,ox,oy,dpr,x0,x1,y0,y1,cv))tiles=true;
+  else{
+    g.setTransform(dpr*s,0,0,dpr*s,dpr*ox,dpr*oy);const rr=1.5*HEX_R,byP=PAINT_COL.map(()=>[]);
+    const c0=Math.max(0,Math.floor(x0/HEX_W)-1),c1=Math.min(MAP.COLS-1,Math.ceil(x1/HEX_W)),r0=Math.max(0,Math.floor((y0-HEX_R)/rr)),r1=Math.min(MAP.ROWS-1,Math.ceil((y1-HEX_R)/rr)),seam=u=>{if(f.many)seamCells(g,x0,x1,r0,r1,u);};
+    for(let r=r0;r<=r1;r++)for(let c=c0,i=r*MAP.COLS+c0;c<=c1;c++,i++)byP[f.paintAt(i)].push(i);
+    sfUnder(g,col);
+    byP.forEach((cells,p)=>{if(p===2)sfOver(g,col,1/s,x0,y0,x1,y1);if(!p)return;g.beginPath();for(const i of cells)hexFill(g,i,HEX_R+0.5);seam(L=>{for(const i of L)if(f.paintAt(i)===p)hexFill(g,i,HEX_R+0.5);});g.fillStyle=col[PAINT_COL[p]];g.fill();});
+    if(f.peaks){rlfFacets(g,byP[4],col);seam(L=>rlfFacets(g,L.filter(i=>f.paintAt(i)===4),col));}
+  }
+  g.restore();return tiles;
 }
 /* ── the land, ready drawn (2026-11-20) ──
    Zoomed out on the World map (where the terrain is one picture, terrainBitmap), every held hex was filled in its
@@ -996,10 +1024,14 @@ function drawMap(cv,P){
   /* once for each turn of the globe on screen (see the globe), the one nearest the view's centre first: it wins
      the room for names, and only it draws the layers fixed to the screen and leaves state for the overlay */
   let boxes=[],first=true,M0=null,nm=null;
-  for(const ox of mapTurns(OX,s,w,HEX_W*s)){
+  const turns=mapTurns(OX,s,w,HEX_W*s),useBmp=!gl&&s*dpr<=TBMP_SCALE*1.05,paintAt=kind==='atlas'&&RECL.time.size?i=>(RECL.time.get(i)||0)>atlasCut()?1:paintOf(i):paintOf;
+  /* the ground of every turn before anything on it, so that no turn's sea lies over the land, the borders and the names of
+     the turn beside it */
+  const tiled=gl?[]:turns.map(ox=>mapGround(g,{col,s,ox,oy,dpr,w,h,useBmp,paintAt,many:turns.length>1,peaks:!draft&&!axFlat},P?null:cv));
+  for(const ox of turns){
   g.setTransform(dpr*s,0,0,dpr*s,dpr*ox,dpr*oy);
   const x0=-ox/s-HEX_W,x1=(w-ox)/s+HEX_W,y0=-oy/s-2*HEX_R,y1=(h-oy)/s+2*HEX_R;
-  const T=mapTerr(kind),byT=[[],[],[],[],[]],byP=PAINT_COL.map(()=>[]),useBmp=!gl&&s*dpr<=TBMP_SCALE*1.05;
+  const T=mapTerr(kind),byT=[[],[],[],[],[]],byP=PAINT_COL.map(()=>[]);
   /* zoomed out on the World map, the land's colours and borders come ready drawn (see the land, ready drawn) */
   const tp=useBmp&&kind==='main'?mtpGet(T,kind,s,dpr,ox,oy,TA,!P,PW*PH):null;
   if(!tp&&!useBmp&&!P&&kind==='main'&&MTP.fill)mtpDrop();
@@ -1010,14 +1042,12 @@ function drawMap(cv,P){
   const needCells=()=>{if(cellsDone)return;cellsDone=true;
     for(let r=r0;r<=r1;r++)for(let c=c0,i=r*MAP.COLS+c0;c<=c1;c++,i++){
       const x=MAP.cx[i],y=MAP.cy[i];if(x<x0||x>x1||y<y0||y>y1)continue;
-      byT[MAP.T[i]].push(i);byP[kind==='atlas'&&RECL.time.size&&(RECL.time.get(i)||0)>atlasCut()?1:paintOf(i)].push(i);
+      byT[MAP.T[i]].push(i);byP[paintAt(i)].push(i);
       if(tp||gl)continue;const o=T.owner[i];if(o>=0){let a=byO.get(o);if(!a)byO.set(o,a=[]);a.push(i);}
     }};
   if(!tp&&!gl)needCells();
   const fillCells=(cells,style)=>{if(!cells.length)return;g.beginPath();for(const i of cells)hexFill(g,i,HEX_R+0.5);g.fillStyle=style;g.fill();};
-  const useTiles=!gl&&!useBmp&&s*dpr<=TT_MAX&&terrainTiles(g,col,s,ox,oy,dpr,x0,x1,y0,y1,P?null:cv),baked=gl||useBmp||useTiles;
-  if(useBmp){g.setTransform(dpr,0,0,dpr,0,0);g.imageSmoothingEnabled=true;g.drawImage(terrainBitmap(col),ox,oy,MAP.W*s,MAP.H*s);g.setTransform(dpr*s,0,0,dpr*s,dpr*ox,dpr*oy);}
-  else if(!useTiles&&!gl){sfUnder(g,col);byP.forEach((cells,p)=>{if(p===2)sfOver(g,col,1/s,x0,y0,x1,y1);if(p)fillCells(cells,col[PAINT_COL[p]]);});if(!draft&&!axFlat)rlfFacets(g,byP[4],col);}
+  const baked=gl||useBmp||tiled[turns.indexOf(ox)];
   if(baked&&!gl&&kind==='atlas'&&RECL.time.size){needCells();const fr=byP[1].filter(i=>(RECL.time.get(i)||0)>atlasCut());if(fr.length)fillCells(fr,col.sea2);}
   /* layers marked fixed sit at one place on the screen (the season badge): never on a plate, which moves */
   const M={cv,g,kind,s,ox,oy,w,h,dpr,col,T,x0,x1,y0,y1,get byT(){needCells();return byT;},get byP(){needCells();return byP;},byO,useBmp:baked,gl,draft,fixed:[],first},ML=st=>{for(const L of MAP_LAYERS){if(L.stage!==st||(L.kinds&&!L.kinds.includes(kind))||((P||!first)&&L.fixed))continue;g.save();try{L.draw(M);}catch(e){}g.restore();}};

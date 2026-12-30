@@ -60,12 +60,13 @@ await page.evaluate(() => {
   window.__see = z => { const m = M(), c = m.S.nation.cities[0].c, v = m.viewOf('main', cv()); Object.assign(v, { z, cx: m.MAP.cx[c], cy: m.MAP.cy[c] }); m.redrawMaps(); };
   window.__is = () => { const m = M(), w = cv().parentElement, g = w.querySelector(':scope>canvas.map-gl'); return { pick: m.mglPick(), state: m.mglState(), gl: !!g, drawn: !!cv()._mgl, err: m.MGL_ERR.n + m.MGL_NM.n, names: m.mglNmOn(), sw: !!document.querySelector('[data-mgl]') }; };
   /* what the player sees of the land: the average colour of each square of 40 pixels, all the map's canvases over each other
-     (the moving overlay aside). Without the top left corner: the season's label there is painted over by the 2D map when
-     the globe goes round the screen more than once, and stays with WebGL */
+     (the moving overlay aside) */
   window.__look = () => { const m = M(), c = cv(); m.drawMap(c); const w = c.clientWidth, h = c.clientHeight, o = document.createElement('canvas'); o.width = w; o.height = h; const g = o.getContext('2d', { willReadFrequently: true });
     for (const k of c.parentElement.querySelectorAll(':scope>canvas.map-gl')) g.drawImage(k, 0, 0, w, h); g.drawImage(c, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data, out = [], N = 40;
-    for (let y = 0; y + N <= h; y += N) for (let x = 0; x + N <= w; x += N) { if (y < 40 && x < 200) continue; const s = [0, 0, 0]; for (let b = 0; b < N; b += 2) for (let a = 0; a < N; a += 2) { const j = ((y + b) * w + x + a) * 4; s[0] += d[j]; s[1] += d[j + 1]; s[2] += d[j + 2]; } out.push(s.map(v => v / 400)); } return out; };
+    for (let y = 0; y + N <= h; y += N) for (let x = 0; x + N <= w; x += N) { const s = [0, 0, 0]; for (let b = 0; b < N; b += 2) for (let a = 0; a < N; a += 2) { const j = ((y + b) * w + x + a) * 4; s[0] += d[j]; s[1] += d[j + 1]; s[2] += d[j + 2]; } out.push(s.map(v => v / 400)); } return out; };
   window.__set = v => M().setMapOpt('gl', v);
+  /* an island of the player's nation right across the seam of the globe, eight hexes wide and high, or none; how much of it is land */
+  window.__isle = on => { const S = window.__game.S, A = M().MAP, C = A.COLS, isl = []; if (on) for (let r = 60; r < 68; r++) for (const c of [0, 1, 2, 3, C - 1, C - 2, C - 3, C - 4]) isl.push({ c: r * C + c, t: Date.now() - 1000, i: 1 }); S.nation = { ...S.nation, isl }; M().redrawMaps(); return new Promise(ok => setTimeout(() => ok([64 * C, isl.filter(e => A.T[e.c] === 2).length]), 3000)); };
   /* the room the names of the last full picture have taken, as the marks after them find it. A picture that shows the globe
      more than once is drawn turn by turn, with one list for all: what the layers of a turn add to it (the name of a mountain
      range, say, which lies in the plate and not with these names) is left out, from the last layer's turn to the first's */
@@ -115,6 +116,14 @@ await sleep(4000); // the sea and the relief are worked out in slices after the 
 const Z = [1, 5, 14], flat = []; for (const z of Z) { await see(z); await sleep(300); flat.push(await look()); }
 check('put on, it draws', await on(), await is()); check('its two files are fetched, once', asked.length === 2 && new Set(asked).size === 2, asked);
 for (let k = 0; k < Z.length; k++) { await see(Z[k]); await sleep(300); const d = diff(flat[k], await look()), s = await is(); check(`the land has the 2D map's colours at ${Z[k]} times`, s.gl && s.drawn && d.mean < 3 && d.worst < 24, [d, s]); }
+/* and where the globe comes round, with an island across the seam: the 2D map laid the end of one turn, sea, over the start of the
+   next. By its zoomed-out picture, its tiles and its hexes one by one */
+{
+  const [c, n] = await page.evaluate(() => window.__isle(true)), at = z => page.evaluate(([c, z]) => window.__at(c, z), [c, z]), Q = [3, 9, 14, 30], was = []; check('an island across the seam', n === 64, n);
+  await set(0); await until(async () => !(await is()).gl); for (const z of Q) { await at(z); await sleep(300); was.push(await look()); }
+  await on(); for (let k = 0; k < Q.length; k++) { await at(Q[k]); await sleep(300); const d = diff(was[k], await look()); check(`the same land on both sides of the seam at ${Q[k]} times`, d.mean < 3 && d.worst < 24, d); }
+  await page.evaluate(() => window.__isle(false));
+}
 
 /* 2b. the rivers and the hex signs, pixel by pixel, now and in a hard winter */
 {
