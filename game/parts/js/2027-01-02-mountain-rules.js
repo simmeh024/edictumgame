@@ -348,6 +348,9 @@ Object.assign(UNLOCKS,{'fp-cliff':{k:'fpat',n:'Cliff Face',src:'mof'},'pb-mounta
 const mofPieces=k=>k>=1&&k<=10?[...(k<=5?['lp-mof-'+k]:[]),'fp-cliff','pb-mountain']:[],mofIs=id=>/^(lp-mof-[1-5]|fp-cliff|pb-mountain)$/.test(id);
 UNLOCK_SOURCES.push({earned:n=>mofPieces(mofTop(n)),how:id=>!mofIs(id)?null:id.startsWith('lp-')?`Give the ${['most','second most','third most','fourth most','fifth most'][id.slice(-1)-1]} to your region’s Mountain of Faces by the day it is finished.`:'Be one of the ten nations that gave the most when your region’s Mountain of Faces is finished.'});
 uxUnlockInfo=(f=>function(x){return mofIs(x)?{label:'See the wonders',view:'wonder',target:'.wd-who'}:f.apply(this,arguments);})(uxUnlockInfo);
+/* the card back is chosen in Par Pari's Card Studio, not in Customise: a link to it opens that */
+UNLOCK_AT['pb-mountain']={view:'parpari',href:'#parpari',late:1,target:'.prp-studio [data-k="w"][data-v="mountain"]',
+  setup:()=>{if(PRP.tick)clearTimeout(PRP.tick);Object.assign(PRP,{tick:0,match:null,past:'',tu:null,boards:false,rec:false,studio:true,msg:''});}};
 /* the Cliff Face: rock at the hoist, in the second colour, whose edge is a face looking out over the field; layers of the
    third in the rock, and its light along the profile */
 const MOF_FG={f:'M0,0H104L112,12L109,26L122,40L119,58L128,70L121,76L124,88L153,118L149,127L131,130L133,138L143,144L136,151L142,158L131,166L134,181L118,193L100,200H0Z',

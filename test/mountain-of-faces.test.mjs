@@ -24,7 +24,7 @@ const said=[],toast=m=>said.push(m),render=()=>{},resName=r=>r,ordinal=k=>k+(['t
 const dspClean=(v,m)=>String(v==null?'':v).trim().slice(0,m),ptSnap=n=>({s:'seed:'+n.name,l:n.look||undefined}),ptSnapNorm=p=>p&&typeof p.s==='string'?{s:p.s,...(p.l?{l:p.l}:{})}:null,ptKeep=(n,l)=>l,fkLeaderNm=n=>n.leader||'The Leader of '+n.name;
 const rareAdd=(n,r,k)=>{n._gold=(n._gold||0)+k;},stockNow=n=>({...n.stock}),roundStock=s=>s,issLast=()=>new Map();
 let worldHeardAt=1,wrHeard=()=>true,WORLD=[],allNations=()=>WORLD.map(x=>x.id===S.me?{...x,n:S.nation,me:true}:x),SEVEN={mode:'done',id:'exch',T:{exch:{at:now.t}}},gwsActive=()=>true,gwsPlan=()=>SEVEN;
-let landEarned=n=>0,earnedAt=n=>0,mdCap=n=>MD_CAP,gwsDue=n=>[],gmbOdds=()=>'',uxUnlockInfo=()=>null,pkBacks=()=>[],chWonders=()=>0;
+let landEarned=n=>0,earnedAt=n=>0,mdCap=n=>MD_CAP,gwsDue=n=>[],gmbOdds=()=>'',uxUnlockInfo=()=>null,pkBacks=()=>[],chWonders=()=>0,UNLOCK_AT={};const PRP={tick:0,match:{},studio:false,boards:true};
 const EMBLEMS={none:'',star:'',anchor:'','e-tulip':''},czHas=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k),cz=n=>({a:n.arms||null}),czU=id=>id==='c-lion'?{}:null;
 const achM=()=>0,achDef=()=>{},achYes=()=>({}),aGifts=()=>0,aLth=aGifts,aDam=aGifts,aHal=aGifts,aGws=aGifts;
 function commit(n){for(const f of COMMIT_HOOKS)f(n,S.nation,now.t);COMMITS.push(n);S.nation=n;}
@@ -33,7 +33,7 @@ ${fn(parade, 'gwsHash')}
 ${edicts}
 ${rules}
 Object.assign(globalThis,{MOF_ISSUES,MOF_PH,mofPh,MOF_VOTE,MOF_TOP,mofCost,mofTot,mofTotal,mofIron,mofCapOf,mofShareOf,mofLandAt,mofBlast,mofHandsAt,mofSeams,mofBars,mofTally,mofDecide,mofRaise,mofLand,mofTop,mofPieces,mofState,mofGive,mofPress,mofFace,mofDue,mofMandate,mofFresh,mofWall,mofMark,landEarned,
-  said,S,NORM_HOOKS,LP_X,UNLOCKS,UNLOCK_SOURCES,FG_PAT,PATTERNS,world:L=>{WORLD=L;},heard:v=>{worldHeardAt=v?1:0;},seven:v=>{SEVEN=v;},as:(id)=>{S.me=id;S.nation=WORLD.find(x=>x.id===id).n;},keep:()=>{WORLD=WORLD.map(x=>x.id===S.me?{...x,n:S.nation}:x);},cap:n=>mdCap(n),opt:o=>gmbOdds(o)});`, ctx);
+  said,S,NORM_HOOKS,LP_X,UNLOCKS,UNLOCK_SOURCES,FG_PAT,PATTERNS,world:L=>{WORLD=L;},heard:v=>{worldHeardAt=v?1:0;},seven:v=>{SEVEN=v;},as:(id)=>{S.me=id;S.nation=WORLD.find(x=>x.id===id).n;},keep:()=>{WORLD=WORLD.map(x=>x.id===S.me?{...x,n:S.nation}:x);},cap:n=>mdCap(n),opt:o=>gmbOdds(o),UNLOCK_AT,PRP});`, ctx);
   return ctx;
 }
 const G = load(), J = x => JSON.parse(JSON.stringify(x)), N = 30, DAY = 864e5, T0 = Date.UTC(2027, 1, 1);
@@ -153,6 +153,12 @@ test('one nation gives, presses and wins: the whole way, from its own side', () 
   /* a new leader changes nothing on the rock */
   g.as('u0'); g.S.nation.leader = 'Somebody Else'; g.keep(); g.S.nation = J(g.S.nation); assert.equal(g.mofState().T.cv.f.find(f => f.i === 'u0').l, 'Leader 0');
   g.mofGive('iron', 100); assert.match(g.said.at(-1), /finished/);
+});
+
+test('the link to the card back opens the Card Studio on it, once the page is drawn', () => {
+  const g = load(), t = g.UNLOCK_AT['pb-mountain']; assert.equal(t.view, 'parpari'); assert.equal(t.href, '#parpari'); assert.match(t.target, /data-k="w"\]\[data-v="mountain"/);
+  assert.equal(g.PRP.studio, false); t.setup(); assert.deepEqual([g.PRP.studio, g.PRP.match, g.PRP.boards], [true, null, false]); assert.ok(t.late);
+  assert.deepEqual(Object.keys(g.UNLOCK_AT), ['pb-mountain'], 'the papers and the flag design have their places in Customise');
 });
 
 test('a full desk: the edict by which the region decides lands all the same, an ordinary one waits for room', () => {
