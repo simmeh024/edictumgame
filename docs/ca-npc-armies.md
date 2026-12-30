@@ -110,7 +110,9 @@ Today's Attack button and today's counter-attacks stay beside this until Citadel
   stays as it is while `ca1` is off;
 - `test/ca-npc-war.test.mjs`: marches, battles, sieges, odds and titles against an army that was mustered;
 - `test/ca-send.test.mjs`, `test/ca-power.test.mjs`: the page's list and title;
-- `test/ca-npc-e2e.mjs`: in a browser, in the Forbidden Reach.
+- `test/ca-npc-e2e.mjs`: in a browser, in the Forbidden Reach. Its check that the server's ground is the page's lets a
+  nation trade up to three hexes at its edge for as many others: of two hexes equally far from the capital, the last
+  decimals of a sum decide, and that sum moves with the clock (`grow`).
 
 ## Design choices (signed off by the owner, 29 December 2026)
 

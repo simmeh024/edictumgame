@@ -117,13 +117,19 @@ if (!NPC) { await finish(); process.exit(1); }
 await until(() => O.evaluate(() => window.EDICTUM_PROBE.caSend && window.EDICTUM_PROBE.caBases), 20000);
 const cap = await O.evaluate(() => G.S.nation.loc.r * G.MAP.COLS + G.S.nation.loc.c);
 /* the page's land without the test nation's: near it a computer nation gives way, as to any player */
+/* Of two hexes equally far from its capital, the last decimals of a sum decide which one a nation's land takes in, and that sum
+   moves with its people, so with the clock (grow, 0050): the Reach's Cadastre, Portolan, Graticule and Mappamundi each trade one
+   to three hexes at their edge for as many others and back, all day long (30 Dec 2026: this check failed on two branches that
+   touch no land). A hex traded is nobody's, and the nation holds as many as the server's file gives it; anything else is wrong */
 const seenAll = () => O.evaluate(([land, cap]) => {
-  const T = G.territory(), C = G.CX.cityState(T), { hexDist } = window.EDICTUM_PROBE.FADE(), far = c => hexDist(c, cap) > 25, all = window.EDICTUM_PROBE.caBases.cabAll(), out = { nations: 0, bases: all.length, hexes: 0, wrong: [], none: [] };
+  const T = G.territory(), C = G.CX.cityState(T), { hexDist } = window.EDICTUM_PROBE.FADE(), far = c => hexDist(c, cap) > 25, all = window.EDICTUM_PROBE.caBases.cabAll(), out = { nations: 0, bases: all.length, hexes: 0, wrong: [], none: [], swapped: [] };
+  const swapped = (i, own, gone) => { if (gone.length > 3 || gone.some(c => T.owner[c] !== -1)) return false; let held = 0; for (let c = 0; c < G.MAP.N; c++) if (T.owner[c] === i && G.MAP.T[c] >= 2) held++; return held >= own.length; };
   for (const [id, [at, cities, own]] of Object.entries(land)) {
     const i = T.byId[id], bs = all.filter(b => b.uid === id); out.nations++;
     if (!bs.length) out.none.push(id);
     if (!T.isCap[at] || T.owner[at] !== i) out.wrong.push([id, 'capital', at]);
-    for (const c of own) if (far(c)) { out.hexes++; if (T.owner[c] !== i) out.wrong.push([id, 'land', c, T.owner[c]]); }
+    const gone = own.filter(c => far(c) && T.owner[c] !== i); out.hexes += own.filter(far).length;
+    if (gone.length && swapped(i, own, gone)) out.swapped.push([id, ...gone]); else for (const c of gone) out.wrong.push([id, 'land', c, T.owner[c]]);
     for (const c of cities) if (far(c) && !C.byCell.has(c)) out.wrong.push([id, 'city', c]);
     for (const b of bs) if ((far(b.hex) && T.owner[b.hex] !== i) || T.isCap[b.hex] || C.byCell.has(b.hex)) out.wrong.push([id, 'base', b.hex]);
   }

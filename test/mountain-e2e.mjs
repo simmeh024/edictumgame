@@ -79,9 +79,11 @@ await sleep(1500); await B.screenshot({ path: OUT + '/mountain-e2e.png', fullPag
 
 /* the card back: the server reads the record. B has won it; a sixth nation that gave nothing has not */
 const wear = p => p.evaluate(() => window.EDICTUM_PROBE.mofWear('mountain').then(r => r && r.cd && r.cd.w || 'none', e => (e.details && e.details.code) || e.code || String(e.message)));
-/* its link, as in the toast that tells of it, opens the Card Studio on the back itself, held and not locked */
-check('the link to the card back opens the Card Studio on it', await B.evaluate(() => { const u = G.UX, t = u.unlockTarget('pb-mountain'); location.hash = '#nation'; return !!t && t.view === 'parpari' && u.unlocksOf(G.S.nation).has('pb-mountain') && !!u.unlockShow('pb-mountain'); }) && await until(() => B.evaluate(() => {
-  const el = document.querySelector('.prp-studio [data-k="w"][data-v="mountain"]'), b = el && el.getBoundingClientRect(); return !!b && !el.classList.contains('lock') && b.top >= 0 && b.bottom <= innerHeight && document.activeElement === el; }), 20000), await B.evaluate(() => G.S.view + ' ' + !!document.querySelector('.prp-studio')));
+/* its link, as in the toast that tells of it, opens the Card Studio on the back itself, held and not locked. The focus is noted
+   as it comes to the tile: on a first visit the server's answer then makes the page shorter, and the focus can be gone again
+   20 to 60 ms later, between two looks of until (30 Dec 2026: 5 of 14 first visits on main; twice in a row on CI) */
+check('the link to the card back opens the Card Studio on it', await B.evaluate(() => { const u = G.UX, t = u.unlockTarget('pb-mountain'); location.hash = '#nation'; document.addEventListener('focusin', e => { if (e.target.matches('.prp-studio [data-k="w"][data-v="mountain"]')) window.onTile = true; }); return !!t && t.view === 'parpari' && u.unlocksOf(G.S.nation).has('pb-mountain') && !!u.unlockShow('pb-mountain'); }) && await until(() => B.evaluate(() => {
+  const el = document.querySelector('.prp-studio [data-k="w"][data-v="mountain"]'), b = el && el.getBoundingClientRect(); return !!b && !el.classList.contains('lock') && b.top >= 0 && b.bottom <= innerHeight && !!window.onTile; }), 20000), await B.evaluate(() => G.S.view + ' ' + !!document.querySelector('.prp-studio')));
 check('the server gives the back to one that won it', await until(async () => (await wear(B)) === 'mountain', 25000), await wear(B));
 await join('F', 'Farrow'); check('and refuses it to one that did not', (await wear(P.F)) === 'pp_deed', await wear(P.F));
 await finish();
