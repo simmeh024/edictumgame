@@ -59,7 +59,7 @@ a change in the portal moves no war under way.
 - **It is over from its last moment,** not from when the server got round to it: `x` is that moment, and from then on no
   battle, siege or landing between the two is let through, sealed yet or not (`warPc`).
 - **An offer of peace** left unanswered counts after the wait of the side that owes the answer, by how far it has faded
-  (`peaceWaitMs`).
+  (`peaceWaitMs`). It is made by a card, with terms about the land, and accepted by one: [ca-cards.md](ca-cards.md) (#848).
 - **A nation gone,** fallen, founded again or moved to another region, or the lever closed: the war is `void`, with no peace
   and no truce.
 
@@ -136,7 +136,7 @@ message or a letter when the server ended it, and the attacker when its demands 
 - **The war box**, on the other nation's page, on the map and in the war office: the score as a bar from the middle (left is
   you), who holds the demanded land, the battles won, when the war ends and by which rule, and the button to accept.
 - **The sealed peace**, a card shown once on each device: how it ended, the battles, the demanded land and the truce. Not for
-  a peace the player made itself.
+  a peace the player accepted itself.
 - **The box under a truce:** how the war ended, and until when the truce holds.
 - The bell, the region's news and the Dispatch, for the four ends the server knows first (`held`, `give`, `idle`, `max`).
 

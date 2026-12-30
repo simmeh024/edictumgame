@@ -19,6 +19,7 @@ import { casHexes, casMayWar } from './ca-casus-core.js';
 import { casusList, casusOf, casusSet, isNpc } from './ca-casus-due.js';
 import { warAgreed, warNew, warPc, warSpans } from './ca-war-core.js';
 import { WAR_LEVER, WAR_PART, warDue, warRead, warSet } from './ca-war-due.js';
+import { cardsOf } from './ca-card-core.js';
 import { chanJoin, chanJoining, chanWar } from './ca-chan.js';
 
 const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
@@ -32,7 +33,8 @@ export function warBegin(w, db, { c, t, was, reg, vals, now, add, drop }) {
   const T = warSpans(vals, ms => regionMs(reg, ms));
   if (!T) return null;
   if (was && was.due) drop(was.due);
-  const W = warNew(c, casHexes(c.m || []), Math.max(t, c.at), T), n = warDue(W, W.x, now, add, drop);
+  /* the demands and the counter-offer were cards already (#848) */
+  const W = { ...warNew(c, casHexes(c.m || []), Math.max(t, c.at), T), ...cardsOf(c) }, n = warDue(W, W.x, now, add, drop);
   warSet(w, db, n, now);
   return n;
 }

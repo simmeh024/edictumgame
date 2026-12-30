@@ -14,6 +14,8 @@
 //     is up, sealed for both, with a truce that refuses the next casus belli and the next war; or ended by accepting its
 //     demands while it is on;
 //   - a ceasefire in it (#845): offered, taken, enforced by the referee and carried out by the resolver, ended early with notice;
+//   - peace by a card (#848): refused, replaced, taken twice at once and carried out once, its land handed over by both sides, a
+//     fourth card within the hour refused; the channel muted by its defender alone;
 //   - the scenarios "Send me a casus belli" and "Answer my casus belli"; a real region while ca1 is off: refused, and a war as it is today.
 // Run with the Auth, Firestore and Functions emulators (npm run test:admin).
 import { after, test } from 'node:test';
@@ -192,6 +194,22 @@ test('a ceasefire: offered and taken, no attack or siege while it holds, sieges 
   await reach.doc('caWars/' + e.war.p).update({ 'cf.x': Date.now() - 1000 }); assert.notEqual((await ref(a, { op: 'battle', d: b.uid, c: LAND[0], p: 0.5 })).why, 'cease'); await reach.doc('sieges/cf1').delete();
 });
 
+test('peace by a card: refused, replaced, taken twice at once and carried out once, with land from both sides; the channel muted', async () => {
+  const [a, b] = [await tester(), await tester()]; await nation(reach, a); await nation(reach, b); const { id } = await atWar(a, b, [{ k: 'hex', c: [LAND[0]] }]), say = (u, o, act, more = {}) => call(u, { op: 'caPeace', d: o.uid, a: act, ...more }), acts = u => reach.doc(`caLedger/${u.uid}/p/0`).get().then(s => (s.get('e') || []).filter(e => e.k === 'war'));
+  /* refused, and nothing else changed */
+  const o1 = (await say(b, a, 'offer')).war.po; assert.deepEqual([o1.u, o1.g, o1.k], [b.uid, undefined, undefined]); await assert.rejects(say(b, a, 'take', { t: o1.at }), e => e.code === 'ca_pc_none', 'its own'); const no = await say(a, b, 'off', { t: o1.at }); assert.deepEqual([no.war.po, no.war.pr.u, no.war.st], [undefined, a.uid, 'war']); assert.equal((await say(a, b, 'off', { t: o1.at })).dup, true);
+  /* the demands were its sender's first card: two offers more, and a fourth within the hour waits */
+  await say(a, b, 'offer', { k: [LAND[3]], cv: 1 }); const o2 = (await say(a, b, 'offer', { g: [LAND[1]], k: [LAND[2]], cv: 1 })).war.po; assert.deepEqual([o2.g, o2.k, o2.x - o2.at], [[LAND[1]], [LAND[2]], 24 * HOUR / 4]); await assert.rejects(say(a, b, 'offer', { g: [LAND[1]], cv: 1 }), e => e.code === 'ca_pc_many' && e.details.until > Date.now());
+  const two = await Promise.all([say(b, a, 'take', { t: o2.at }), say(b, a, 'take', { t: o2.at })]); assert.equal(two.filter(r => r.dup).length, 1, 'one of the two did it'); const W = await warDoc(a, b), key = `${a.uid}_${id.toLowerCase()}p`; assert.deepEqual([W.st, W.pc.w, W.pc.by, W.pc.ok, W.pc.l, W.pc.g, W.pc.k], ['peace', 'terms', a.uid, b.uid, key, [LAND[1]], [LAND[2]]]);
+  for (const u of [a, b]) assert.deepEqual((await acts(u)).map(e => [e.v, e.r]), [[5, id]], 'sealed once'); await assert.rejects(say(a, b, 'offer'), e => e.code === 'ca_pc_war');
+  /* its land: both hand theirs over, and then it is noted on the peace */
+  const D = await deal(key); assert.deepEqual([D.st, D.a, D.b, D.ga, D.gb, D.pw, D.reg], ['agreed', a.uid, b.uid, [LAND[1]], [LAND[2]], W.p, 'forbidden']); await assert.rejects(call(a, { op: 'ldCede', id: key }), e => e.code === 'ld_unceded');
+  for (const [u, o, c, done] of [[a, b, LAND[1], false], [b, a, LAND[2], true]]) { await save(u, { bx: [{ c, t: Date.now(), to: o.uid, fr: u.uid }] }); assert.equal((await call(u, { op: 'ldCede', id: key })).done, done); assert.equal((await warDoc(a, b)).pc.lk > 0, done); }
+  /* the channel: each side has a line of every offer; only the side that was attacked can mute it, on its own copy */
+  const L = async u => (await reach.collection(`caForces/${u.uid}/chl`).where('c', '==', id).get()).docs.map(s => s.data()).sort((x, y) => x.at - y.at).map(l => l.k).filter(k => /^pc/.test(k)); for (const u of [a, b]) assert.deepEqual(await L(u), ['pco', 'pcr', 'pco', 'pco']);
+  await assert.rejects(call(a, { op: 'caChanMute', c: id, on: true }), e => e.code === 'ca_mute_side'); assert.deepEqual(await call(b, { op: 'caChanMute', c: id, on: true }), { ok: true, c: id, on: true }); assert.deepEqual([(await reach.doc(`caForces/${b.uid}/chn/${id}`).get()).get('mu'), (await reach.doc(`caForces/${a.uid}/chn/${id}`).get()).get('mu')], [true, undefined]);
+});
+
 test('to a computer nation of the Reach, and one from it: the scenarios', async () => {
   const [a] = [await tester()], [x, y] = REG_NPCS; await nation(reach, a);
   const r = await send(a, x.id, { m: [{ k: 'tribute', n: 7 }] }); assert.deepEqual([r.casus.npc, r.casus.dn], [true, x.name]);
@@ -206,6 +224,8 @@ test('to a computer nation of the Reach, and one from it: the scenarios', async 
   /* in a war the server keeps it offers a ceasefire, and takes every one it is offered (#845) */
   await assert.rejects(call(a, { op: 'frScenario', s: 'cease', npc: x.id }), e => e.code === 'fr_scen_cease', 'no war with that one'); await save(a, { wars: { [z.id]: { t: w.at, by: 1 } } }); const f = await call(a, { op: 'frScenario', s: 'cease', npc: z.id }); assert.deepEqual([f.ok, f.n, f.name], [true, 2, z.name]);
   const cz = await call(a, { op: 'caCease', d: z.id, a: 'offer', n: 1 }); assert.deepEqual([cz.war.cf.by, cz.war.cf.ok, cz.war.cf.n], [a.uid, z.id, 1]);
+  /* and peace, which the tester accepts (#848) */
+  assert.equal((await call(a, { op: 'frScenario', s: 'peace', npc: z.id })).ok, true); const pz = (await warDoc(a, { uid: z.id })).po, tz = await call(a, { op: 'caPeace', d: z.id, a: 'take', t: pz.at }); assert.deepEqual([pz.u, tz.war.st, tz.war.pc.by, tz.war.pc.ok], [z.id, 'peace', z.id, a.uid]); await assert.rejects(call(a, { op: 'frScenario', s: 'peace', npc: z.id }), e => e.code === 'fr_scen_peace');
   /* and one the tester sends as if nobody had played the computer nation */
   const v = await send(a, REG_NPCS[3].id, { m: [{ k: 'sorry' }], nw: true }); assert.deepEqual([v.casus.nw, v.casus.w], [true, v.casus.at]);
 });

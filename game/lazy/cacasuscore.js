@@ -29,6 +29,8 @@ const {} = G;
      what is demanded, less of it, or an apology instead (casLess). The sender takes it ('take'), or begins the war when the
      time has passed. Either way it is settled: what was agreed is carried out, and neither side threatens the other before
      its days are over (a), as a settlement binds both.
+   - Either side may say no (#848, 'no'): to the demands, or to the counter-offer. The first is a word and no more: the time to
+     answer runs on, and the demands can still be met. A counter-offer refused is gone, and there is no second one.
    - A settlement is kept once every hex of it has been handed over, at once where there is none to hand over. Then its sender
      has won without a shot (hon), once in CAS_HONOUR_DAYS a pair, and never inside one alliance. Land that is not handed over
      in CAS_SETTLE breaks it (brk): the casus belli stands again, its war may begin, and there is no second answer.
@@ -50,8 +52,9 @@ const {} = G;
       live               true while st is on, and until a once it is settled: what the whole region follows; open: true until
                          its sender is free again, or its tribute is paid
       due, bt            the due event that ends it, and the first battle of its war
-      o                  the counter-offer {m, at, l, pay}: what is offered, when, its land deal (land/{l}) and the reparations
-                         set aside in it; l and pay only where there are any
+      no                 when the side it was sent to refused the demands
+      o                  the counter-offer {m, at, l, pay, no}: what is offered, when, its land deal (land/{l}) and the reparations
+                         set aside in it; l and pay only where there are any; no: when it was refused
       g                  what was agreed {m, at, o, l, pay, te, h, ok, war, a0, hd}: o true when it was the counter-offer, te when
                          the tribute ends, h true when it can earn the honour, ok when it was kept; war true when it ended
                          their war (#844): a is then its truce's end, a0 what it was before, and hd the hexes of it the
@@ -116,8 +119,8 @@ const CAS_WHY = Object.freeze({
   ca_cas_stale: 'That casus belli has ended already.',
   ca_cas_settled: 'The two of you settled a casus belli. Neither side may threaten the other before its days are over.',
   ca_cas_late: 'The time for a counter-offer has passed. You can still give in, until the war begins.',
-  ca_cas_offered: 'You have made your counter-offer. They can take it, or you can give in.',
-  ca_cas_none: 'There is no counter-offer to take.',
+  ca_cas_offered: 'You have made your one counter-offer. You can still give in, until the war begins.',
+  ca_cas_none: 'There is no counter-offer that stands.',
   ca_cas_less: 'A counter-offer is less than what they demand: fewer hexes, less tribute, or an apology.',
   ca_cas_broke: 'You gave your word on this one before, and the land was not handed over.',
   ca_cas_unpaid: 'The reparations are not set aside in your saved nation yet. Try again in a moment.',
@@ -213,7 +216,7 @@ function casFor(list, t) {
 }
 
 /* ── giving in, and a counter-offer (#842) ── */
-const CAS_ANSWERS = Object.freeze(['give', 'offer', 'take']);
+const CAS_ANSWERS = Object.freeze(['give', 'offer', 'take', 'no']);
 /* the hexes a list of demands hands over: the hexes themselves, and a city's */
 const casHexes = m => [...new Set(m.flatMap(x => (x.k === 'hex' ? x.c : x.k === 'city' ? [x.c] : [])))];
 const casOfKind = (m, k) => m.find(x => x.k === k) || null;
@@ -241,12 +244,12 @@ function casAnswerInput(q) {
 /* why nation uid cannot give answer a to casus belli c now, as a code of CAS_WHY; or ''. W: the war it led to as it is kept
    (functions/ca-war-core.js, #844), or nothing: while that war is on, the side it was sent to can still do all it demands */
 function casAnswerWhy(c, uid, a, now, W) {
-  if (!c || uid !== (a === 'take' ? c.u : c.d)) return 'ca_cas_bad';
+  if (!c || (a === 'no' ? uid !== c.u && uid !== c.d : uid !== (a === 'take' ? c.u : c.d))) return 'ca_cas_bad';
   if (a === 'give' && casAtWar(c, W, now)) return !c.m.length ? 'ca_cas_bad' : c.brk ? 'ca_cas_broke' : '';
   if (c.st !== 'on' || now > c.x) return 'ca_cas_stale';
-  if (a === 'take') return c.o ? '' : 'ca_cas_none';
+  if (a === 'take' || (a === 'no' && uid === c.u)) return c.o && !c.o.no ? '' : 'ca_cas_none';
   if (c.brk) return 'ca_cas_broke';
-  if (a === 'give') return '';
+  if (a === 'give' || a === 'no') return '';
   return c.o ? 'ca_cas_offered' : c.nw || now >= c.w ? 'ca_cas_late' : '';
 }
 /* is war W, which casus belli c led to, still on */

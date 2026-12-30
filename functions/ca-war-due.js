@@ -3,9 +3,9 @@
 
      WAR_DUE, the due event's handler (functions/ca-resolver.js RES_KINDS.war): {u: its attacker, d: {p: the pair}}
        It falls due when the war is over as things stand (warEnd), when an offer of peace takes effect, or at once when one of
-       the two offers peace or surrenders (functions/ca-war.js warSaves). It sees whether another nation took a demanded hex
-       (caHex), and reads what the two records say of the war. Over: the peace is sealed in both armies' ledgers (kind war),
-       the truce begins and both players are told. Not over: it falls due again.
+       the two offers peace or surrenders (functions/ca-war.js warSaves, functions/ca-peace.js). It sees whether another
+       nation took a demanded hex (caHex), and reads what the two records say of the war. Over: the peace is sealed in both
+       armies' ledgers (kind war), the truce begins and both players are told. Not over: it falls due again.
        After the peace it comes back a day later, until the two nations' own games have written the peace down, and once more
        when the truce is over.
        A nation of the two gone, founded again or moved away: the war is void. The same while the Casus belli lever is off
@@ -23,6 +23,7 @@ import { fadeHoldOf } from './forbidden.js';
 import { fadeClock, fadeStage } from './fade-rules.js';
 import { num, peaceWaitMs, warOf } from './war-rules.js';
 import { casPair } from './ca-casus-core.js';
+import { peaceAsks, peaceDealId, peaceFrom, peaceStands } from './ca-peace-core.js';
 import { chanEnd, chanLeave, chanWith } from './ca-chan.js';
 import { WAR_COL, WAR_ENDS, WAR_NEWS, warBroken, warFought, warLost, warPc, warPeace } from './ca-war-core.js';
 
@@ -64,14 +65,23 @@ export function warMoved(W, n, now, add, drop) {
 }
 /* a peace made at t by rule w (WAR_ENDS), in the caller's transaction and after its reads: sealed in the ledgers it has
    (heads: by nation), its truce begun, and looked at again a day later. Whatever the two still have on the way against each other
-   or standing on the other's land goes home (a due event of kind halt, functions/ca-halt-due.js, #845). → the war, not written */
-export function warEnded(tx, W, { t, w, reg, parts, heads, o, now, add, drop }) {
+   or standing on the other's land goes home (a due event of kind halt, functions/ca-halt-due.js, #845). more: what the peace
+   says of itself beside those (functions/ca-peace-core.js peaceFrom). → the war, not written */
+export function warEnded(tx, W, { t, w, more, reg, parts, heads, o, now, add, drop }) {
   for (const [id, x] of [[W.a, W.d], [W.d, W.a]]) {
     const L = heads.get(id);
     if (L) ledgerSeal(tx, L, { reg, parts, o, entries: [{ k: 'war', x: x.slice(0, 40), v: WAR_ENDS[w].v, ...(W.c ? { r: W.c } : {}) }], now });
   }
   add({ k: HALT_KIND, at: now, dep: now, u: W.a, d: { p: W.p, w: 'peace', at: t } });
-  return warDue(warPeace(W, t, w), Math.max(now, t + WAR_NEWS), now, add, drop);
+  return warDue(warPeace(W, t, w, more), Math.max(now, t + WAR_NEWS), now, add, drop);
+}
+/* the same for a peace by the offer that stands on it (#848): taken by nation ok, or by nobody, as it takes effect by itself. The
+   land it hands over goes by one deal of the two (functions/land.js), marked with the war (pw), which their games carry out.
+   f: when each of the two was founded, as far as the caller knows */
+export function peaceMade(tx, db, W, { ok = '', f = {}, now, ...o }) {
+  const po = W.po, g = po.g || [], k = peaceAsks(po) ? po.k : [], l = g.length + k.length ? peaceDealId(W, po) : '', b = po.u === W.a ? W.d : W.a, nm = u => (u === W.a ? W.an : W.dn) || '';
+  if (l) tx.set(db.doc('land/' + l), { reg: W.reg, cv: po.cv || 0, k: 'deal', a: po.u, an: nm(po.u), b, bn: nm(b), ga: g, gb: k, pa: {}, pb: {}, ins: null, ds: '', ro: 0, val: 0, st: 'agreed', t: po.at, at: now, x: now, f, pw: W.p });
+  return warEnded(tx, W, { ...o, now, w: 'terms', more: peaceFrom(po, ok, l) });
 }
 
 /* ── its battles ── */
@@ -169,7 +179,8 @@ export const WAR_DUE = Object.freeze({
     /* a demanded hex a third nation took since */
     let n = W;
     for (const h of lost) n = warLost(n, h.c, h.u, num(h.t));
-    const say = recordsSay(W, mine, them, now, st);
+    /* an offer made by a card counts as one in its side's record does */
+    const P = peaceStands(W, W.a, mine, W.d, them), say = recordsSay(W, P.mine, P.them, now, st);
     if (say.none) { hush('void', now); close({ st: 'void' }); ctx.state.set(overKey(W.p), true); return { st: 'void' }; }
     const own = n.x <= now && !(say.t < n.x), over = own ? { t: n.x, w: n.xw } : say.t ? { t: Math.min(now, Math.max(say.t, W.at)), w: say.w } : null;
     if (!over) {
@@ -177,7 +188,8 @@ export const WAR_DUE = Object.freeze({
       return { st: 'war', x: n.x };
     }
     hush(over.w, over.t);
-    put(warEnded(tx, n, { ...over, reg, parts, heads, o: 'resolver', now, add, drop }));
+    const by = { reg, parts, heads, o: 'resolver', now, add, drop }, f = Object.fromEntries([[W.a, mine], [W.d, them]].filter(([, x]) => x && num(x.founded) > 0).map(([u, x]) => [u, x.founded]));
+    put(over.w === 'terms' && n.po && !peaceAsks(n.po) ? peaceMade(tx, db, n, { ...by, t: over.t, f }) : warEnded(tx, n, { ...over, ...by }));
     ctx.state.set(overKey(W.p), true);
     if (own && ctx.tell) ctx.tell.push({ k: WAR_KIND, W: { a: W.a, an: W.an, d: W.d, dn: W.dn, w: over.w, T: W.T, ...(W.nd ? { nd: true } : {}) } });
     return { st: 'peace', w: over.w };

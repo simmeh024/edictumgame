@@ -4,8 +4,8 @@
      chanOpen    a casus belli is sent (functions/ca-casus.js), or a war is begun without one (functions/ca-undeclared.js)
      chanWar     its war begins
      chanSay     a line: battles, hexes and marches seen (functions/ca-march-due.js, ca-siege-due.js, ca-warn-due.js), sieges
-                 (ca-siege-hold.js), ceasefires (ca-cease.js), counter-offers (ca-casus-settle.js), and today's attacks
-                 (functions/index.js)
+                 (ca-siege-hold.js), ceasefires (ca-cease.js), offers of peace (ca-peace.js), counter-offers and refusals
+                 (ca-casus-settle.js), and today's attacks (functions/index.js)
      chanEnd     peace, or a casus belli that led to no war: read only from then on
      chanBack    a settlement was not kept: the casus belli stands again, and so does the channel
      chanJoining, chanJoin, chanWith, chanLeave
@@ -13,7 +13,7 @@
 
    Everything is written blind, as documents of its own: no read for a line, however long the war, and nothing here can keep a
    battle from being fought: what goes wrong is logged and left (calm). No player's request reaches any of it, so nobody can
-   write in a channel. A nation the game plays has no copy. Refused (ca_off) with the rest of the forces outside the Forbidden
+   write in a channel. All a player can change of one is whether its own copy is muted (functions/ca-chan-mute.js). A nation the game plays has no copy. Refused (ca_off) with the rest of the forces outside the Forbidden
    Reach while ca1 is off. */
 import { Timestamp } from 'firebase-admin/firestore';
 import { CA_FORCES, forceRef, forcesGate, forcesSet } from './ca-forces.js';

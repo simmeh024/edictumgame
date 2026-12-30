@@ -1,0 +1,7 @@
+/* Citadel Ares: the answers on a deal card, the windows of a peace and the muted channel (#848; docs/ca-cards.md) */
+.wch-l .wch-b{gap:8px;margin:0}.wch-l .wch-b .btn{min-height:36px}
+.wch-l .war-msg{margin:0 0 8px}
+.pce-ds{margin:8px 0 12px}.pce-ds .linkish{min-height:24px}
+.rgc-dock .wch-of+.wch-of{margin-left:18px}
+.cas-no{margin:10px 0 0}
+@media (pointer:coarse){.wch-l .wch-b .btn{min-height:44px}}

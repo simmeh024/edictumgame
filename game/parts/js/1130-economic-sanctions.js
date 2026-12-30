@@ -124,7 +124,7 @@ COMMIT_HOOKS.push((n,old,now)=>{
     let war=true;try{war=!!atWar(me,id);}catch(e){}
     if(!war){let k=0;if(sxLiftIn(n,id,null,'sxpeace'))k++;for(const r of RES)if(sxLiftIn(n,id,r,'sxpeace'))k++;const p={...n.ptsx};delete p[id];if(Object.keys(p).length)n.ptsx=p;else delete n.ptsx;
       if(k)out.push(`Peace is made with ${nameOf(id)}, and as you pledged, your sanctions on them are lifted.`);}
-    else if(!(n.peace&&n.peace[id])||now-n.ptsx[id]>14*DAY){const p={...n.ptsx};delete p[id];if(Object.keys(p).length)n.ptsx=p;else delete n.ptsx;}
+    else if(!(n.peace&&n.peace[id]||typeof pceMine==='function'&&pceMine(id))||now-n.ptsx[id]>14*DAY){const p={...n.ptsx};delete p[id];if(Object.keys(p).length)n.ptsx=p;else delete n.ptsx;}
   }
   if(typeof tyOf==='function')for(const id of new Set(Object.keys(n.emb||{}).concat(Object.keys(n.exb||{})))){
     if(!tyOf(me,id,'trade'))continue;let k=0;if(sxLiftIn(n,id,null,'sxtreaty'))k++;for(const r of RES)if(sxLiftIn(n,id,r,'sxtreaty'))k++;

@@ -4,7 +4,7 @@
 //   - every kind of line the server writes is put into words, for each reader (You, your side, the other nation's name);
 //   - what may hold a name a player chose is escaped;
 //   - the line under the title: the time to the first possible attack, the war, a ceasefire, the end;
-//   - a deal that stands is a card, and a line again once it does not;
+//   - a deal that stands is a card, and a line again once it does not; what the card's buttons are, for whom (#848);
 //   - the drawer: a category of its own, a tab for each channel, what is new counted, the last day's alone;
 //   - the war office and the war box; a player who has turned the chat off;
 //   - dark: nothing at all where Citadel Ares 1 is off.
@@ -14,8 +14,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { CHAN_LINES, CHAN_ENDS, CHAN_DAYS, chanLine } from '../functions/ca-chan-core.js';
+import { CHAN_CARDS, CHAN_LINES, CHAN_ENDS, CHAN_DAYS, chanLine } from '../functions/ca-chan-core.js';
 import { SIEGE_ENDS } from '../functions/ca-siege-core.js';
+import { casAnswerWhy } from '../functions/ca-casus-core.js';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const PART = read('game/parts/js/2026-12-31-ca-channel.js'), LAZY = read('game/lazy/cachan.js'), HOUR = 3600000, DAY = 24 * HOUR, NOW = 1_800_000_000_000, C1 = 'cbAAAAAAAAAA';
@@ -29,15 +30,15 @@ function page({ on = true, chat = true, uid = 'me', h = '<header></header><div c
   const box = { S, REG: { id: 'forbidden' }, OBS: null, PV: null, DAY, MAP: { N: 100 }, NEAR_Z: 6, CCB: {}, CRP: { all: [], old: new Map() }, CWN: { all: new Map() }, LZ_API: {}, RGC: { open: true, tab: 'region', dock: null }, RGC_CATS: [['region', 'Region'], ['world', 'World'], ['dip', 'Diplomacy'], ['haps', 'Happenings']], casus: new Map(), wars: new Map(),
     CWR_ENDS: { held: 'Demands met', give: 'Demands accepted', idle: 'Peace with no gains', max: 'Peace of exhaustion', terms: 'Peace by agreement', surr: 'Surrender' },
     caHere: p => { assert.equal(p, 'ca1'); return on; }, esc: s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), list: l => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l.at(-1)), fmtDate: t => 'day ' + Math.floor((t - NOW) / DAY), fmtTime: t => 'T+' + Math.round((t - NOW) / 60000), peaceWhen: t => 'T+' + Math.round((t - NOW) / 60000), placePhrase: c => 'near town ' + c,
-    casName: (id, was) => (nations[id] ? nations[id].n.name : was || 'A nation'), casLeft: t => Math.round((t - clock.t) / 60000) + ' min', casAll: () => box.casus, cwrOf: (a, b) => box.wars.get([a, b].sort().join('~')) || null, ccfOn: (W, t) => (W && W.cf && t < W.cf.x ? W.cf : null), ccfOffer: (W, t) => (W && W.co && t < W.co.x ? W.co : null), findNation: id => nations[id] || null, flagSVG: () => '<svg></svg>',
+    casName: (id, was) => (nations[id] ? nations[id].n.name : was || 'A nation'), casLeft: t => Math.round((t - clock.t) / 60000) + ' min', casAll: () => box.casus, cwrOf: (a, b) => box.wars.get([a, b].sort().join('~')) || null, cwrCas: () => null, PCE: { busy: '' }, CCF: { busy: '', msg: '', id: '' }, NPC_SET: new Set(), hexWord: k => (k === 1 ? 'one hex' : k + ' hexes'), ccfMay: () => !!P.may, pceOffer: (W, t) => (W && W.po && t < (W.po.x || Infinity) ? W.po : null), pceAsks: po => !!(po.k && po.k.length), pceEnds: (W, po) => po.x || po.at + DAY, pceStake: () => P.stake || { g: [], k: [] }, pceHexes: o => (o.u === uid ? [(o.g || []).length, (o.k || []).length] : [(o.k || []).length, (o.g || []).length]), pceTerms: (a, b, nm) => `give ${a}, get ${b} from ${nm}.`, sxHas: () => false, ccfOn: (W, t) => (W && W.cf && t < W.cf.x ? W.cf : null), ccfOffer: (W, t) => (W && W.co && t < W.co.x ? W.co : null), findNation: id => nations[id] || null, flagSVG: () => '<svg></svg>',
     rgcDay: t => String(Math.floor(t / DAY)), rgcDayWords: t => 'Day ' + Math.floor((t - NOW) / DAY), rgcLS: (k, v) => { if (v === undefined) return store[k] ?? null; store[k] = String(v); return null; }, rgcTab: () => box.RGC.tab, rgcOn: () => chat, rgcBadge() {}, rgcPaintFor: k => P.painted.push(k), rgcOpen: (...a) => { box.RGC.open = a[0]; P.aside.push(a); }, rgcFull: v => P.aside.push(['full', v]), navNarrow: () => !!P.narrow, rgcListPut() {}, rgcTabsPaint() {}, stickPin() {}, rgcViewportSoon() {},
     rgcTabs: () => [['region', 'Region'], ['world', 'World'], ['haps', 'Happenings']], rgcCatOf: k => k, rgcTabNew: () => ({ region: 2 }), rgcCount: () => 2, rgcTabLabel: (k, l) => l, rgcSetTab: v => { box.RGC.tab = v; }, rgcPaint: () => P.painted.push('own'), rgcHead: () => P.painted.push('head'), rgcFoot: () => P.painted.push('foot'),
     shell: () => 'page', render: () => { P.drawn++; }, quietRender: () => { P.drawn++; }, go: v => { P.went.push(v); S.view = v; }, toast: t => P.toasts.push(t), centerMain: c => { P.at = c; }, updateMapPanel() {}, redrawMaps() {}, casDraw: () => 'cas', cwrDraw: () => 'war', lzWait: (n, l) => 'Loading ' + l, warOfficeView: () => h, warControls: x => (x.npc ? '' : '<div class="war-box"><p>At war</p></div>'),
     crpOf: id => box.CRP.all.find(r => r.id === id) || box.CRP.old.get(id) || null, crpWell: r => r.reg === 'forbidden' && !!r.me, crpSee: (id, el) => P.seen.push([id, el]), setInterval() {}, document: { hidden: false, addEventListener: (e, f) => (L[e] = L[e] || []).push(f) },
     CSS: { escape: s => s }, window: { EDICTUM_PROBE: function () {} }, Map, Set, Math, Number, Object, Array, JSON, String, Promise, console };
   box.Date = class extends Date { constructor(...a) { super(...(a.length ? a : [clock.t])); } static now() { return clock.t; } };
-  const mods = { cacasuscore: { casList: (m, you) => m.map(d => (d.k === 'hex' ? `${you ? 'hand over' : 'hands over'} ${d.c.length} hexes` : 'apologise in public')).join(', and ') } };
-  box.lzMod = n => (P.lazyOff ? null : mods[n] || (mods[n] = (vm.runInContext(LAZY, box), box.window.EdictumLazy[n](box.LZ_API[n]()))));
+  const mods = { cacasuscore: { casAnswerWhy, casList: (m, you) => m.map(d => (d.k === 'hex' ? `${you ? 'hand over' : 'hands over'} ${d.c.length} hexes` : 'apologise in public')).join(', and ') } };
+  P.fetched = new Set(); box.lzMod = n => (P.lazyOff ? null : n !== 'cachan' && !mods[n] ? (P.fetched.add(n), null) : mods[n] || (mods[n] = (vm.runInContext(LAZY, box), box.window.EdictumLazy[n](box.LZ_API[n]()))));
   vm.createContext(box); vm.runInContext(PART + '\nthis.WCH=WCH;this.wchFollow=wchFollow;this.wchOpen=wchOpen;this.wchShown=wchShown;', box);
   const snap = (q, docs) => q.ok({ docs: docs.map(d => ({ id: d.id || d.c, data: () => J(d) })) }), listen = n => P.listens.filter(q => q.n === n && q.live).at(-1);
   P.heads = (...H) => { box.shell(); snap(listen('ca.channels'), H.map(x => ({ reg: 'forbidden', ...x }))); };
@@ -59,7 +60,7 @@ test('nobody writes in a channel: no box, no form and nothing that is sent, in t
   const P = page(); P.heads(WAR); P.box.RGC.tab = 'war-' + C1;
   const foot = { set innerHTML(v) { P.foot = v; }, hidden: true }; P.box.RGC.dock = { hidden: false, querySelector: q => (q === '#rgc-foot' ? foot : null) }; P.box.rgcFoot();
   assert.equal(foot.hidden, false); assert.equal(text(P.foot), 'The game writes this channel. Nobody can type in it. Open the war office');
-  const all = Object.keys(CHAN_LINES).map((k, i) => ({ ...chanLine(k, { by: 'foe', h: 5, as: 'a', w: k === 'end' ? 'held' : true, b: 'r1', m: 'm1', nm: 'Fort', how: 'fell', n: 2, x: NOW + DAY, who: 'c', s: 'a' }), at: NOW + i }));
+  const all = Object.keys(CHAN_LINES).map((k, i) => ({ ...chanLine(k, { by: 'foe', h: 5, as: 'a', w: k === 'end' ? 'held' : true, b: 'r1', g: 1, q: 2, m: 'm1', nm: 'Fort', how: 'fell', n: 2, x: NOW + DAY, who: 'c', s: 'a' }), at: NOW + i }));
   P.lines(...all); const drawn = P.foot + P.ui().list({ ...WAR, reg: 'forbidden' }) + P.box.warOfficeView() + P.box.warControls({ id: 'foe' }); assert.doesNotMatch(drawn, /<(textarea|input|form|select)|contenteditable/i);
   assert.equal((P.ui().list(WAR).match(/<li class="rgc-l /g) || []).length, all.length, 'every line is there');
 });
@@ -115,12 +116,48 @@ test('a deal that stands is a card where its line would be, and a line again onc
   const P = page({ uid: 'foe' }); P.heads(HEAD); const c = { u: 'me', d: 'foe', st: 'on', at: NOW, w: NOW + 12 * HOUR, x: NOW + 40 * HOUR, m: [{ k: 'hex', c: [1, 2] }, { k: 'sorry' }] };
   const L = [{ k: 'open', by: 'me' }, { k: 'offer', by: 'foe', at: NOW + 5 }], card = () => (P.ui().list(HEAD).match(/<li class="rgc-l rgc-sys wch-l wch-card"[\s\S]*?<\/li>/g) || []).map(x => text(x.replace(/<time[\s\S]*?<\/time>/, '')));
   P.lines(L[0]); assert.deepEqual(card(), [], 'nothing known of it yet: the line alone'); P.box.casus.set(C1, c);
-  assert.deepEqual(card(), ['Demands Ardent demands that you hand over 2 hexes, and apologise in public. They can be met until the war begins. The casus belli runs out T+2400. Answer it in the war office']); assert.doesNotMatch(P.ui().list(HEAD), /sent you a casus belli/);
-  P.lines(L[1]); P.box.casus.set(C1, { ...c, o: { at: NOW + 5, m: [{ k: 'sorry' }] } }); assert.deepEqual(card(), ['Counter-offer You offer to apologise in public instead. It can be taken until T+2400. See it in the war office'], 'the counter-offer takes the place of the demands');
+  assert.deepEqual(card(), ['Demands Ardent demands that you hand over 2 hexes, and apologise in public. They can be met until the war begins. The casus belli runs out T+2400. See it in the war office']); assert.doesNotMatch(P.ui().list(HEAD), /sent you a casus belli/);
+  P.lines(L[1]); P.box.casus.set(C1, { ...c, o: { at: NOW + 5, m: [{ k: 'sorry' }] } }); assert.deepEqual([card().length, card()[0].split(' ')[0], card()[1]], [2, 'Demands', 'Counter-offer You offer to apologise in public instead. It can be taken until T+2400. See it in the war office'], 'the demands stay beside it: they can still be met');
   P.box.casus.set(C1, { ...c, st: 'gave' }); assert.deepEqual(card(), []); assert.match(text(P.ui().list(HEAD)), /Ardent sent you a casus belli\..*You made a counter-offer\./);
   P.box.casus.clear(); P.box.wars.set('foe~me', { c: C1, st: 'war', m: c.m }); assert.match(card()[0], /They can still be met\. That ends the war\./);
-  P.box.wars.set('foe~me', { c: C1, st: 'war', m: [], co: { u: 'me', at: NOW + 9, n: 3, x: NOW + HOUR } }); P.lines({ k: 'cfo', by: 'me', n: 3, at: NOW + 9 }, { k: 'cfo', by: 'me', n: 2, at: NOW + 7 }); assert.deepEqual(card(), ['Ceasefire Ardent offers a ceasefire of 3 days. It can be taken for another 60 min, until T+60. Answer it in the war office'], 'this offer, not the one before it');
-  P.clock.t = NOW + 2 * HOUR; assert.deepEqual(card(), []); assert.doesNotMatch(LAZY, /data-ccf|data-cas="(give|take|offer)/, 'the buttons that answer come with #848');
+  P.box.wars.set('foe~me', { c: C1, st: 'war', m: [], co: { u: 'me', at: NOW + 9, n: 3, x: NOW + HOUR } }); P.lines({ k: 'cfo', by: 'me', n: 3, at: NOW + 9 }, { k: 'cfo', by: 'me', n: 2, at: NOW + 7 }); assert.deepEqual(card(), ['Ceasefire Ardent offers a ceasefire of 3 days. It can be taken for another 60 min, until T+60. See it in the war office'], 'this offer, not the one before it');
+  P.clock.t = NOW + 2 * HOUR; assert.deepEqual(card(), []);
+});
+
+test('the buttons on a card: the side that owes the answer has them, and the side that made an offer of its own can change it', () => {
+  const HX = [{ k: 'hex', c: [1, 2] }, { k: 'sorry' }], c = { id: C1, u: 'me', d: 'foe', st: 'on', at: NOW, w: NOW + 12 * HOUR, x: NOW + 40 * HOUR, m: HX }, wars = { c: C1, a: 'me', d: 'foe', p: 'foe~me', st: 'war', x: NOW + 9 * DAY, m: HX };
+  /* each button of the one card: what it is, and what it says */
+  const see = (uid, line, { cas, war, may = true, busy, ...more } = {}) => { const P = page({ uid }); Object.assign(P, { may }, more); P.heads(war ? WAR : HEAD); if (cas !== null) P.box.casus.set(C1, { ...c, ...cas }); if (war) P.box.wars.set('foe~me', { ...wars, ...war }); if (busy) busy(P.box); P.lines(line); const h = (P.ui().list(war ? WAR : HEAD).match(/<li class="rgc-l rgc-sys wch-l wch-card"[\s\S]*?<\/li>/) || [''])[0];
+    return { P, h, b: [...h.matchAll(/<button [^>]*data-(wch|cas|ccf|pce)="([\w-]+)"([^>]*)>([^<]+)</g)].map(m => [m[1] + ':' + m[2], m[4], ...(/ disabled/.test(m[3]) ? ['off'] : [])]) }; };
+  const office = [['wch:office', 'See it in the war office']], open = { k: 'open', by: 'me' }, offer = { k: 'offer', by: 'foe', at: NOW + 5 }, o = { at: NOW + 5, m: [{ k: 'sorry' }] };
+  /* the demands */
+  let r = see('foe', open); assert.deepEqual(r.b, [['cas:give', 'Accept…'], ['cas:no', 'Refuse'], ['cas:counter', 'Make a counter-offer…']]); assert.match(r.h, new RegExp(`data-cas="give" data-id="${C1}"`)); assert.ok(r.P.fetched.has('cacasus'), 'the page that answers is on its way before the press');
+  assert.deepEqual(see('me', open).b, office, 'who demands waits'); assert.deepEqual(see('foe', open, { may: false }).b, office, 'while its lever is shut, or the page cannot act');
+  r = see('foe', open, { cas: { no: NOW + 1 } }); assert.deepEqual(r.b, [['cas:give', 'Accept…'], ['cas:counter', 'Make a counter-offer…']]); assert.match(text(r.h), /You refused them\. They can be met until the war begins/); assert.match(text(see('me', open, { cas: { no: NOW + 1 } }).h), /Brask &amp; Co refused them\./);
+  assert.deepEqual(see('foe', open, { cas: { nw: true } }).b, [['cas:give', 'Accept…'], ['cas:no', 'Refuse']], 'no time to answer: no counter-offer');
+  assert.deepEqual(see('foe', open, { cas: { st: 'war' }, war: {} }).b, [['cas:give', 'Accept…']], 'in the war they can still be met'); assert.deepEqual(see('me', open, { cas: { st: 'war' }, war: {} }).b, office);
+  /* a counter-offer; once refused it is a line, and the demands stand alone */
+  assert.deepEqual(see('me', offer, { cas: { o } }).b, [['cas:offer', 'Accept…'], ['cas:no', 'Refuse']]); assert.deepEqual(see('foe', offer, { cas: { o } }).b, office); assert.equal(see('me', offer, { cas: { o: { ...o, no: NOW + 9 } } }).h, '');
+  assert.deepEqual(see('foe', open, { cas: { o } }).b, [['cas:give', 'Accept…'], ['cas:no', 'Refuse']], 'one counter-offer to a casus belli');
+  /* a ceasefire: its buttons know the war they are about */
+  const co = { co: { u: 'me', at: NOW + 9, n: 3, x: NOW + HOUR } }, cfo = { k: 'cfo', by: 'me', n: 3, at: NOW + 9 }; r = see('foe', cfo, { war: co }); assert.deepEqual(r.b, [['ccf:take', 'Accept'], ['ccf:off', 'Refuse'], ['ccf:ask-offer', 'Make another offer…']]); assert.match(r.h, /class="row wch-b" data-p="foe~me"/);
+  assert.deepEqual(see('me', cfo, { war: co }).b, [['ccf:ask-offer', 'Change it…'], ['ccf:off', 'Take it back']]); assert.deepEqual(see('foe', cfo, { war: co, may: false }).b, office);
+  r = see('foe', cfo, { war: co, busy: b => { b.CCF.busy = 'take'; b.CCF.msg = 'No <b>.'; b.CCF.id = 'foe~me'; } }); assert.deepEqual(r.b.map(x => x[1] + (x[2] ? ' ' + x[2] : '')), ['Sending… off', 'Refuse off', 'Make another offer… off']); assert.match(r.h, /role="alert">No &lt;b>\.</);
+  /* peace */
+  const po = (more = {}) => ({ po: { u: 'me', at: NOW + 7, ...more } }), pco = { k: 'pco', by: 'me', at: NOW + 7 }; r = see('foe', pco, { war: po() }); assert.deepEqual(r.b, [['pce:take', 'Accept'], ['pce:off', 'Refuse']]); assert.match(text(r.h), /^Peace Ardent offers peace\. give 0, get 0 from Ardent\. Left unanswered, it takes effect by itself in 1440 min, at T\+1440\./); assert.match(r.h, /data-pce="take" data-id="me"/);
+  assert.match(text(see('me', pco, { war: po() }).h), /You offer peace\. .* Your army holds its fire\. Left unanswered/); assert.deepEqual(see('me', pco, { war: po() }).b, [['pce:off', 'Take it back']]);
+  const land = { stake: { g: [3], k: [] } }; assert.deepEqual(see('foe', pco, { war: po(), ...land }).b.at(-1), ['pce:ask', 'Make another offer…']); assert.deepEqual(see('me', pco, { war: po(), ...land }).b[0], ['pce:ask', 'Change it…']);
+  r = see('foe', pco, { war: po({ g: [3], k: [4, 5], x: NOW + HOUR }) }); assert.deepEqual(r.b[0], ['pce:take', 'Accept…'], 'land of its own is asked for: it reads that first'); assert.match(text(r.h), /give 2, get 1 from Ardent\. It can be taken for another 60 min, until T\+60\. Until then the war goes on\./);
+  assert.equal(see('foe', { ...pco, at: NOW + 1 }, { war: po() }).h, '', 'an earlier offer is a line'); assert.equal(see('foe', pco, { war: {} }).h, '');
+  /* nothing is sent from the channel's own code */
+  assert.doesNotMatch(LAZY, /caPeace|caCease|caCasus'/);
+});
+
+test('a channel its defender has muted: cards count as new and nothing else, and its button stands where the words are', () => {
+  const P = page({ uid: 'foe' }), { box } = P; vm.runInContext('wchMuteBtn=H=>`<button data-wcm="${H.mu?0:1}">m</button>`', box); const mine = mu => { P.heads({ ...WAR, mu }); return box.rgcTabNew('region')['war-' + C1]; };
+  const ls = [{ k: 'war' }, { k: 'hex', h: 3 }, { k: 'open' }, { k: 'cfo', n: 1 }, { k: 'pco' }, { k: 'pcr' }]; P.heads(WAR); P.lines(...ls.map(l => ({ by: 'me', ...l }))); assert.deepEqual([mine(false), mine(true), mine(undefined)], [6, 3, 6]); mine(true); assert.deepEqual(J(vm.runInContext('WCH_CARDS', box)), [...CHAN_CARDS]);
+  const foot = { set innerHTML(v) { P.foot = v; }, hidden: true }; box.RGC.tab = 'war-' + C1; box.RGC.dock = { hidden: false, querySelector: q => (q === '#rgc-foot' ? foot : null) }; box.rgcFoot(); assert.match(P.foot, /It is muted: only offers count as new\.<\/p><button data-wcm="0">/); P.heads({ ...WAR, mu: false }); box.rgcFoot(); assert.match(P.foot, /Nobody can type in it\.<\/p><button data-wcm="1">/, 'drawn anew when that changes');
+  assert.match(box.warOfficeView(), /data-wcm="1"/);
 });
 
 test('the drawer: a category of its own, a tab for each channel, and what is new counted', () => {

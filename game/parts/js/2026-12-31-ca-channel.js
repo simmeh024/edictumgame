@@ -2,7 +2,8 @@
    With a casus belli, or an attack without one, a channel opens between the two nations: what happens in their war, line by
    line, and the deals that stand between them. The server writes each nation its own copy (caForces/{uid}/chn, the channels, and
    chl, their lines; functions/ca-chan-core.js), with only what that nation knows. Nobody writes in it: there is no box to type in.
-   Free words between the two come with #889, answering a deal on its card with #848.
+   Free words between the two come with #889. A deal is answered on its card (#848, 2027-01-03-ca-cards.js), and the nation that is
+   attacked can mute the channel: then only its cards count as new.
    It is a tab of the chat drawer, in a category of its own, and a part of the war office's page, until the War Room has its own
    (#861). A channel that is over is read only, and stays among the earlier ones in the war office for 90 days; the drawer keeps
    its tab for a day.
@@ -13,7 +14,10 @@ const WCH_HEADS=20,WCH_LINES=60,WCH_ALL=200;
 /* heads: this nation's channels, by casus belli; lines: of each, by id; got: those read whole, bad: those that could not be;
    open: the earlier one being read in the drawer; here: the one read in the war office, for a player without the chat */
 const WCH={key:'',off:null,loff:null,reads:0,ready:false,heads:new Map(),lines:new Map(),got:new Set(),bad:new Set(),open:'',here:''};
-LZ_API.cachan=()=>({S,WCH,CCB,CWN,MAP,CWR_ENDS,esc,list,fmtDate,fmtTime,peaceWhen,placePhrase,casName,casLeft,casAll,cwrOf,ccfOn,ccfOffer,findNation,flagSVG,lzMod,rgcDay,rgcDayWords,over:wchOver,ended:wchEnd,unread:wchNew});
+/* the kinds of line that are a deal card while it stands (functions/ca-chan-core.js CHAN_CARDS), and the mute button (2027-01-03-ca-cards.js) */
+const WCH_CARDS=['open','offer','cfo','pco'];
+let wchMuteBtn=()=>'';
+LZ_API.cachan=()=>({S,PCE,CCF,NPC_SET,hexWord,ccfMay,pceOffer,pceAsks,pceEnds,pceStake,pceHexes,pceTerms,sxHas,muteBtn:H=>wchMuteBtn(H),WCH,CCB,CWN,MAP,CWR_ENDS,esc,list,fmtDate,fmtTime,peaceWhen,placePhrase,casName,casLeft,casAll,cwrOf,cwrCas,ccfOn,ccfOffer,findNation,flagSVG,lzMod,rgcDay,rgcDayWords,over:wchOver,ended:wchEnd,unread:wchNew});
 const wchHere=()=>caHere('ca1')&&!OBS&&!PV&&!!S.nation&&S.mode==='world';
 /* over, for this nation: the war is, or it left one that it had joined; and since when */
 const wchOver=H=>H.st==='end'||!!H.lf;
@@ -24,8 +28,8 @@ const wchShown=now=>[...WCH.heads.values()].filter(H=>!wchOver(H)||now-wchEnd(H)
 
 /* ── what is new ── */
 const wchKey=c=>'edictum.rgc.war.'+c;
-/* lines not read on this device, of the last day, and not what this nation did itself */
-function wchNew(c){const now=Date.now(),L=WCH.lines.get(c);if(!L||!L.size)return 0;const from=Math.max(Number(rgcLS(wchKey(c)))||0,now-DAY);let k=0;for(const l of L.values())if(l.t>from&&l.by!==S.uid&&l.who!==S.uid)k++;return k;}
+/* lines not read on this device, of the last day, and not what this nation did itself; of a muted channel its cards alone */
+function wchNew(c){const now=Date.now(),L=WCH.lines.get(c);if(!L||!L.size)return 0;const from=Math.max(Number(rgcLS(wchKey(c)))||0,now-DAY),mu=(WCH.heads.get(c)||{}).mu===true;let k=0;for(const l of L.values())if(l.t>from&&l.by!==S.uid&&l.who!==S.uid&&(!mu||WCH_CARDS.includes(l.k)))k++;return k;}
 function wchRead(c){const L=WCH.lines.get(c);if(!L)return;let t=0;for(const l of L.values())t=Math.max(t,l.t);if(t>(Number(rgcLS(wchKey(c)))||0))rgcLS(wchKey(c),t);}
 
 /* ── following them ── */
@@ -96,12 +100,12 @@ rgcSetTab=(f=>function(v){const c=wchOfTab(v);if(c&&WCH.heads.has(c)){WCH.open=c
 function wchPaint(c){
   const d=RGC.dock;if(!d||d.hidden)return;const tab=wchTabId(c),turned=RGC.lastTab!==tab;RGC.lastTab=tab;wchLoad(c);
   const body=d.querySelector('#rgc-body'),list=d.querySelector('#rgc-list');if(!body||!list)return;body.setAttribute('aria-labelledby','rgc-tab-'+tab);
-  const u=wchUI(),H=WCH.heads.get(c),y=RGC.stick||turned?0:body.scrollTop,fe=document.activeElement,was=fe&&list.contains(fe)?[fe.closest('[data-id]')&&fe.closest('.rgc-l')&&fe.closest('.rgc-l').dataset.id,fe.dataset.wch||'',fe.dataset.crp||'']:null;
+  const u=wchUI(),H=WCH.heads.get(c),y=RGC.stick||turned?0:body.scrollTop,fe=document.activeElement,was=fe&&list.contains(fe)?[fe.closest('.rgc-l')&&fe.closest('.rgc-l').dataset.id,['wch','crp','cas','ccf','pce'].map(k=>fe.dataset[k]?`[data-${k}="${CSS.escape(fe.dataset[k])}"]`:'').join('')]:null;
   rgcListPut(list,u&&H?u.list(H):`<li class="rgc-empty">${lzWait('cachan','the war channel')}</li>`,!!RGC.same);list.classList.remove('rgc-old');
   rgcHead();rgcTabsPaint();if(typeof rgcLook==='function')try{rgcLook();}catch(e){}rgcFoot();
   if(RGC.stick||turned)stickPin(body);else body.scrollTop=y;const j=d.querySelector('.rgc-jump');if(j)j.hidden=RGC.stick;
   /* a button of a line that held the focus holds it again */
-  if(was&&was[0]){const b=list.querySelector(`.rgc-l[data-id="${CSS.escape(was[0])}"] ${was[1]?`[data-wch="${CSS.escape(was[1])}"]`:was[2]?`[data-crp="${CSS.escape(was[2])}"]`:'button'}`);if(b&&b!==document.activeElement)b.focus({preventScroll:true});}
+  if(was&&was[0]){const b=list.querySelector(`.rgc-l[data-id="${CSS.escape(was[0])}"] ${was[1]||'button'}`);if(b&&b!==document.activeElement)b.focus({preventScroll:true});}
   if(!document.hidden&&RGC.open)wchRead(c);
 }
 rgcPaint=(f=>function(){let c='';try{c=wchOfTab(rgcTab());}catch(e){}return c?wchPaint(c):f.apply(this,arguments);})(rgcPaint);
@@ -111,8 +115,8 @@ rgcHead=(f=>function(){let c='';try{c=wchOfTab(rgcTab());}catch(e){}if(!c)return
 /* its foot says who writes here: nobody but the game */
 rgcFoot=(f=>function(){let c='';try{c=wchOfTab(rgcTab());}catch(e){}if(!c)return f.apply(this,arguments);
   const ft=RGC.dock&&RGC.dock.querySelector('#rgc-foot');if(!ft)return;if(RGC.open)try{rgcViewportSoon();}catch(e){}ft.hidden=false;
-  const H=WCH.heads.get(c),end=!H||wchOver(H),key='war|'+c+'|'+end;if(RGC.foot===key)return;RGC.foot=key;
-  ft.innerHTML=`<p class="rgc-ro" data-ca="ca1">${end?'This channel is read only. You find it again in the war office, for 90 days after its end.':'The game writes this channel. Nobody can type in it.'}</p><button type="button" class="linkish small wch-of" data-ca="ca1" data-wch="office">Open the war office</button>`;})(rgcFoot);
+  const H=WCH.heads.get(c),end=!H||wchOver(H),mute=H?wchMuteBtn(H):'',key=['war',c,end,!!mute,!!(H&&H.mu)].join('|');if(RGC.foot===key)return;RGC.foot=key;
+  ft.innerHTML=`<p class="rgc-ro" data-ca="ca1">${end?'This channel is read only. You find it again in the war office, for 90 days after its end.':`The game writes this channel. Nobody can type in it.${H.mu&&mute?' It is muted: only offers count as new.':''}`}</p>${mute}<button type="button" class="linkish small wch-of" data-ca="ca1" data-wch="office">Open the war office</button>`;})(rgcFoot);
 setInterval(()=>{try{if(RGC.open&&!document.hidden&&wchOfTab(rgcTab()))rgcPaintFor(rgcTab());}catch(e){}},30000);
 
 /* ── the war office, and the war box of the other nation ── */

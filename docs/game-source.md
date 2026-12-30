@@ -148,7 +148,8 @@ A casus belli (#840, docs/ca-casus.md) is two: `game/lazy/cacasuscore.js`, the r
 war box. A war begun without one (#843, docs/ca-undeclared.md) adds `game/lazy/caundecl.js`, the warning and its countdown.
 The brush of the World map's Claim and Plan tools and of land deals (docs/picking-hexes.md) is `game/lazy/pickmany.js`.
 The war either leads to (#844, docs/ca-wars.md) has `game/lazy/cawar.js`, the score, the end and the peace card.
-A ceasefire in it (#845, docs/ca-ceasefires.md) has `game/lazy/cacease.js`, the box's part and its two forms.
+A ceasefire in it (#845, docs/ca-ceasefires.md) has `game/lazy/cacease.js`, the box's part and its two forms. The two windows of a
+peace offered by a card (#848, docs/ca-cards.md) are `game/lazy/cacards.js`; `game/parts/js/2027-01-03-ca-cards.js` keeps the rest.
 
 ```
 game/lazy/<name>.js                       the page's own code (a lowercase name, digits and single dashes)

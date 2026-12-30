@@ -10,8 +10,9 @@ Citadel Ares 1 goes live: it works in the Forbidden Reach alone while `ca1` is o
 - `game/parts/js/2026-12-31-ca-channel.js`: follows the channels, counts what is new, puts the tabs into the chat drawer.
 - `game/lazy/cachan.js`: draws a channel, and the war office's part.
 
-Not here yet: answering a deal on its card, the limits on cards and muting ([#848](https://github.com/simmeh024/edictumgame/issues/848)),
-free words between the two (#889), a computer nation's own lines (#854), the War Room page (#861).
+A deal is answered on its card: [ca-cards.md](ca-cards.md) (#848), with the limits on cards and the defender's mute.
+
+Not here yet: free words between the two (#889), a computer nation's own lines (#854), the War Room page (#861).
 
 ## Each nation its own copy
 
@@ -29,13 +30,15 @@ and nothing else, each held to what it may be. There is no field for a player's 
 | Line | Who hears it | What it tells |
 |---|---|---|
 | `open` | the two | who sent the casus belli, or began the war without one |
-| `offer`, `broke` | the two | a counter-offer; settled land that was not handed over, so the casus belli stands again |
+| `no` | the two | the demands refused |
+| `offer`, `ofr`, `broke` | the two | a counter-offer; one refused; settled land that was not handed over, so the casus belli stands again |
 | `war` | all | the war begins |
 | `battle` | each of the two its own | won or lost, attacked or held, where, and its own report ([ca-battle-report.md](ca-battle-report.md)) |
 | `hex` | all | who took which hex: the map shows that to the whole region |
 | `siege`, `lift` | the two | a base besieged, and how that ended |
 | `seen` | the nation attacked | troops on their way, as its warning tells it ([ca-warnings.md](ca-warnings.md)) |
 | `cfo`, `cfr` | the two | a ceasefire offered, refused |
+| `pco`, `pcr` | the two | peace offered, with how many hexes it hands over and asks for; refused |
 | `cf`, `cfe` | all | a ceasefire began; one ended early |
 | `join`, `left` | all | a nation joins the war on a side, or leaves it |
 | `end` | all | how it ended |
@@ -44,7 +47,7 @@ and nothing else, each held to what it may be. There is no field for a player's 
 - **A march is a line only for the nation it is coming to, and only once that nation has seen it.** The attacker is not told that it
   was seen. Its own marches are on its map, not in the channel.
 - A computer nation has no copy: it reads nothing.
-- An offer of a ceasefire that is taken back is not told; its card goes.
+- An offer of a ceasefire or of peace that is taken back is not told; its card goes.
 
 ## From its opening to its end
 
@@ -68,9 +71,11 @@ and nothing else, each held to what it may be. There is no field for a player's 
 - **The other nation's war box**: a button that opens it.
 - A player who has turned the chat off in Settings reads it in the war office itself.
 
-A deal that still stands is a card in the place of its line: the demands, a counter-offer, an offer of a ceasefire. It says what is
-offered and until when, and leads to the war office, where it is answered today. A line about a battle opens the battle pop-up; a
-report the page does not follow any more is read when it is asked for.
+A deal that still stands is a card in the place of its line: the demands, a counter-offer, an offer of a ceasefire or of peace. It
+says what is offered and until when, and has the buttons that answer it ([ca-cards.md](ca-cards.md)). For who waits for an answer to
+the demands or a counter-offer it leads to the war office. In a channel its defender has muted (`mu` on its own copy) the cards
+(`CHAN_CARDS`) still count as new, the other lines do not. A line about a battle opens the battle pop-up; a report the page does not
+follow any more is read when it is asked for.
 
 ## What it costs
 
@@ -93,5 +98,5 @@ logged and left out: the war goes on without it.
 - `test/ca-channel-page.test.mjs` (in `test:fx`): nothing to type in, in the code and in what it draws; the words for each reader;
   the cards; the tabs and what is new; the war office; nothing at all where `ca1` is off.
 - `test/ca-channel-e2e.mjs` (`npm run test:ca-channel`), in a real game page in the Reach: opened by a casus belli and by an attack
-  without one, a battle won by a march, a ceasefire, the peace; dark, and at phone width.
+  without one, a battle won by a march, a ceasefire, the cards answered, the peace; dark, and at phone width.
 - `test/ca-forces-rules.test.mjs` (`npm run test:rules`): no other player reads a copy, and nobody writes one.

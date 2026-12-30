@@ -29,6 +29,8 @@
               when there is none. The siege is two minutes long, and the final storm always takes a computer nation's base;
      - cease  "Offer me a ceasefire": the computer nation, at war with the test nation in a war the server keeps (casuswar begins
               one), offers it a ceasefire of two days (#845, docs/ca-ceasefires.md). The tester takes it or refuses on its page;
+     - peace  "Offer me peace": the same computer nation offers peace, each side keeping the land it holds (#848, docs/ca-cards.md).
+              The tester takes it, refuses it or makes an offer of its own, in the war channel or on its page;
      - pact   "Offer me a pact": the computer nation offers a treaty (a non-aggression pact unless another kind is
               chosen): treaties/{id} as a player's offer is (functions/treaties.js), which the tester accepts or
               declines on the Diplomacy page. A computer nation never offers one in the real world, so trAnswer reads
@@ -173,6 +175,14 @@ export const FR_SCENARIOS = Object.freeze({
     async run(tx, db, uid, n, d, now) {
       const x = npcOf(d), [{ ceaseFromNpc }, { vals }, parts] = await Promise.all([import('./ca-cease.js'), caCfgLoad(), caParts(db)]);
       const r = await ceaseFromNpc(tx, db, { x, uid, reg: FR_SCEN_REGION, parts, vals, now });
+      if (r.why) no(r.why, r.say);
+      return { npc: x.id, name: x.name, ...r };
+    },
+  },
+  peace: {
+    async run(tx, db, uid, n, d, now) {
+      const x = npcOf(d), [{ peaceFromNpc }, parts] = await Promise.all([import('./ca-peace.js'), caParts(db)]);
+      const r = await peaceFromNpc(tx, db, { x, uid, reg: FR_SCEN_REGION, parts, now });
       if (r.why) no(r.why, r.say);
       return { npc: x.id, name: x.name, ...r };
     },

@@ -5,7 +5,7 @@
    (game/lazy/cacasus.js). G is what the game lends this file (LZ_API.cawar, game/parts/js/2026-12-24-ca-wars.js). */
 (window.EdictumLazy || (window.EdictumLazy = {})).cawar = function (G) {
   'use strict';
-  const { S, CWR_ENDS, CCB, esc, flagSVG, fmtDate, peaceWhen, findNation, casName, casLeft, casUI, lzMod, can, ccfBox } = G;
+  const { S, CWR_ENDS, CCB, esc, flagSVG, fmtDate, peaceWhen, findNation, casName, casLeft, casUI, lzMod, can, ccfBox, pceHexes, pceTerms } = G;
   const K = () => lzMod('cacasuscore');
   const when = t => esc(peaceWhen(t, Date.now()));
   const span = ms => { const h = Math.round(ms / 360000) / 10; return h === 1 ? 'an hour' : h < 72 ? h + ' hours' : Math.round(h / 2.4) / 10 + ' days'; };
@@ -51,7 +51,13 @@
     return k === 'held' ? (att ? `You held all the land you demanded for ${span(W.T.h)}. Your demands are met, and the land is yours.` : `${nm} held all the land it demanded for ${span(W.T.h)}. Its demands are met, and it keeps that land.`)
       : k === 'give' ? (att ? `${nm} accepts your demands.` : `You accepted the demands of ${nm}.`)
         : k === 'idle' ? (att ? `Your army won no battle against ${nm} for ${span(W.T.i)}. ${W.m.length ? 'Your demands fall, and each' : 'Each'} side keeps the land it holds.` : `${nm} won no battle against you for ${span(W.T.i)}. ${W.m.length ? 'Its demands fall, and each' : 'Each'} side keeps the land it holds.`)
-          : k === 'max' ? `The war lasted ${span(W.T.m)}${W.cf ? ', its ceasefires not counted' : ''}, the longest a war can. Each side keeps the land it holds.` : k === 'surr' ? 'The war ended with a surrender.' : 'The two of you made peace.';
+          : k === 'max' ? `The war lasted ${span(W.T.m)}${W.cf ? ', its ceasefires not counted' : ''}, the longest a war can. Each side keeps the land it holds.` : k === 'surr' ? 'The war ended with a surrender.' : W.pc.by ? agreed(W) : 'The two of you made peace.';
+  }
+  /* a peace that was offered by a card (#848): whose offer it was, and the land that goes with it */
+  function agreed(W) {
+    const { nm } = side(W), P = W.pc, own = P.by === S.uid, [give, get] = pceHexes(P), who = P.ok ? (own ? `${nm} took your offer of peace.` : `You took the peace ${nm} offered.`) : own ? `${nm} did not answer your offer of peace, so it took effect by itself.` : `You did not answer the peace ${nm} offered, so it took effect by itself.`;
+    const land = !give && !get ? '' : W.brk ? ' The land of the peace was not handed over in time, so the truce is over.' : P.lk ? ' The land of the peace has been handed over.' : ' Your games hand it over by themselves, within three days.';
+    return `${who} ${pceTerms(give, get, nm)}${land}`;
   }
   function box(h, W) {
     const cf = W.st === 'war' ? ccfBox(W) : null;

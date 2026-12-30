@@ -163,7 +163,7 @@
     const who = esc(casName(c.d, c.dn)), now = Date.now();
     dialog('cas-pop', 'A counter-offer', `${who} makes you a counter-offer`, `<p>You demanded that it ${esc(K().casList(c.m))}. It offers to:</p>${asks({ m: c.o.m }, false)}
       <p class="lbl-h">If you take it</p>${effects(c, c.o.m, c.o.pay)}<p class="cas-clock">You can take it until ${when(c.x)}${now < c.w ? `, or begin the war from ${when(c.w)}` : ', or begin the war'}.</p><p class="war-msg" id="cas-err" role="alert" hidden></p>
-      <div class="row cas-foot"><button type="button" class="btn" id="cas-take" data-cas="take" data-id="${esc(c.id)}">Take it</button><button type="button" class="btn ghost" id="cas-close" data-cas="close">Not now</button>${writeTo(c.d)}</div>`);
+      <div class="row cas-foot"><button type="button" class="btn" id="cas-take" data-cas="take" data-id="${esc(c.id)}">Take it</button><button type="button" class="btn ghost" data-cas="no" data-id="${esc(c.id)}">Refuse it</button><button type="button" class="btn ghost" id="cas-close" data-cas="close">Not now</button>${writeTo(c.d)}</div>`);
   }
   function popSettled(c) {
     const mine = c.u === S.uid, who = esc(mine ? casName(c.d, c.dn) : casName(c.u, c.un));
@@ -173,7 +173,7 @@
   /* what may be answered to one sent to this nation: giving in until the war, one counter-offer in its time to answer */
   function answers(c) {
     const C = K(), now = Date.now(), may = a => !C.casAnswerWhy(c, S.uid, a, now), b = (a, t, cls) => `<button type="button" class="btn ${cls}" data-cas="${a}" data-id="${esc(c.id)}">${t}</button>`;
-    return c.d === S.uid && can() ? (may('offer') ? b('counter', 'Make a counter-offer…', '') : '') + (may('give') ? b('give', 'Give in…', 'ghost') : '') : '';
+    return c.d === S.uid && can() ? (may('offer') ? b('counter', 'Make a counter-offer…', '') : '') + (may('give') ? b('give', 'Give in…', 'ghost') : '') + (may('no') && !c.no ? b('no', 'Refuse', 'ghost') : '') : '';
   }
   function popSent(c) {
     const now = Date.now(), who = esc(casName(c.u, c.un)), R = K().CAS_REASONS[c.r];
@@ -190,6 +190,7 @@
     const C = K(), now = Date.now(), may = a => !C.casAnswerWhy(c, S.uid, a, now, warOf(c)), L = [], row = (b, t) => L.push(`<li>${b}<span>${t}</span></li>`), id = esc(c.id);
     if (may('offer')) row(`<button type="button" class="btn" data-cas="counter" data-id="${id}">Make a counter-offer…</button>`, 'Offer less than it demands, or an apology.');
     if (may('give')) row(`<button type="button" class="btn ghost" data-cas="give" data-id="${id}">${C.casAtWar(c, warOf(c), now) ? 'Accept the demands…' : 'Give in…'}</button>`, C.casAtWar(c, warOf(c), now) ? 'Do all that it demands, and the war is over at once.' : 'Do all that it demands, and there is no war.');
+    if (may('no') && !c.no) row(`<button type="button" class="btn ghost" data-cas="no" data-id="${id}">Refuse</button>`, 'It is told so. The time to answer runs on, and until the war you can still give in.');
     if (c.st === 'war' && findNation(c.u)) row(`<button type="button" class="btn" data-cas="close" data-act="visit" data-id="${esc(c.u)}">Offer peace…</button>`, 'On its page: peace as things stand, or with your troops withdrawn.');
     for (const R of CAS_READY) if (R.on(c)) row(`<button type="button" class="btn ghost" data-cas="ready" data-k="${esc(R.k)}">${esc(R.n)}</button>`, esc(R.s));
     return L.length ? `<h3 class="lbl-h">What you can do now</h3><ul class="cas-ready">${L.join('')}</ul>` : '';
@@ -292,7 +293,7 @@
   /* one answer sent: its reparations set aside first, and given back when the server says no. → '' or what went wrong */
   async function reply(c, a, m) {
     const key = dealId(c, a), away = 'The server could not be reached. Check your connection and try again.';
-    if (a !== 'take' && !await setAside(c, m, a)) { ldGiveBack([key]); return 'The reparations could not be set aside just now. Try again in a moment.'; }
+    if (a !== 'take' && a !== 'no' && !await setAside(c, m, a)) { ldGiveBack([key]); return 'The reparations could not be set aside just now. Try again in a moment.'; }
     let r = null; const war = a === 'give' && atWar(c);
     try { const api = await window.claude.use('civic'); r = await api.request({ op: 'caCasusAns', id: c.id, a, ...(a === 'offer' ? { m } : {}), cv: MAP_NUM }); }
     catch (e) { const code = e && e.code; if (code === 'unavailable' || code === 'internal' || code === 'deadline-exceeded' || !(e && e.message)) return away; ldGiveBack([key]); return e.message; }
@@ -301,8 +302,8 @@
     /* taken in the same moment, by a computer nation: the line below says so, and no pop-up says it again */
     if (a === 'offer' && n.st === 'gave') casSeen(n.id + 'g', true);
     setTimeout(() => { try { ldStep(); } catch (e) { } }, 400);
-    const who = casName(a === 'take' ? n.d : n.u, a === 'take' ? n.dn : n.un);
-    toast(war ? `You accepted the demands of ${who}. The war is over.` : a === 'give' ? `You gave in to ${who}. There is no war.` : a === 'take' ? `You took the counter-offer. There is no war with ${who}.` : n.st === 'gave' ? `${who} takes your counter-offer. There is no war.` : `Your counter-offer is with ${who}. It can take it until ${peaceWhen(n.x, Date.now())}.`);
+    const mine = n.u === S.uid, who = casName(mine ? n.d : n.u, mine ? n.dn : n.un);
+    toast(a === 'no' ? (mine ? `You refused the counter-offer of ${who}. It can still give in, until the war begins.` : `You refused the demands of ${who}. Until the war begins you can still give in.`) : war ? `You accepted the demands of ${who}. The war is over.` : a === 'give' ? `You gave in to ${who}. There is no war.` : a === 'take' ? `You took the counter-offer. There is no war with ${who}.` : n.st === 'gave' ? `${who} takes your counter-offer. There is no war.` : `Your counter-offer is with ${who}. It can take it until ${peaceWhen(n.x, Date.now())}.`);
     return '';
   }
   async function answer(a) {
@@ -320,6 +321,14 @@
     if (d && document.getElementById('cas-dlg') === d) { casSeen(c.id + 'o', true); casGone(); } casTick(); casDraw();
   }
 
+  /* the demands refused, or a counter-offer: said at once, whatever window it is pressed in */
+  async function refuse(el) {
+    const c = inOf(el.dataset.id), d = document.getElementById('cas-dlg'); if (!c || !can() || CCB.busy || K().casAnswerWhy(c, S.uid, 'no', Date.now(), warOf(c))) return;
+    CCB.busy = true; el.disabled = true; const why = await reply(c, 'no'); CCB.busy = false; el.disabled = false;
+    if (why) { toast(why); return; }
+    if (d && document.getElementById('cas-dlg') === d) { if (d.dataset.id) casSeen(d.dataset.id, true); casGone(); } casTick(); casDraw();
+  }
+
   /* ── the war box ── */
   /* what a settlement still changed hands for: all of it but the hexes taken in the war (g.hd) */
   const agreed = c => { const t = c.g.hd || []; return !t.length ? c.g.m : c.g.m.map(x => x.k === 'hex' ? { ...x, c: x.c.filter(i => !t.includes(i)) } : x).filter(x => x.k === 'hex' ? x.c.length : x.k !== 'city' || !t.includes(x.c)); };
@@ -333,8 +342,8 @@
       return `<div class="war-box calm cas-box" data-ca="ca1"><p class="war-k">Casus belli settled${c.g.o ? ' by a counter-offer' : ''}</p><p>${c.g.o ? `${mine ? `You took what ${nm} offered` : `${nm} took what you offered`}, and there is no war.` : mine ? `${nm} gave in to your demands, and there is no war.` : `You gave in to ${nm}, and there is no war.`}${land ? ' The land is being handed over.' : ''}</p>${effects(c, c.g.m, c.g.pay)}</div>`;
     }
     const brk = c.brk ? `<p>${mine ? `${nm} agreed to hand over land, and did not.` : `You agreed to hand over land, and it was not handed over.`} So this casus belli stands again.</p>` : '';
-    const offer = !c.o ? '' : mine ? `<div class="cas-off"><p><b>${nm} makes you a counter-offer.</b> It offers to ${esc(C.casList(c.o.m))}.</p>${can() ? `<button type="button" class="btn" data-cas="offer" data-id="${esc(c.id)}">See the counter-offer…</button>` : ''}</div>` : `<p class="cas-off"><b>Your counter-offer:</b> to ${esc(C.casList(c.o.m, true))}. ${nm} can take it until ${when(c.x)}.</p>`;
-    const act = mine ? '' : answers(c), row = act ? `<div class="row">${act}</div>` : '';
+    const offer = !c.o ? '' : c.o.no ? `<p class="cas-off">${mine ? `You refused the counter-offer of ${nm}` : `${nm} refused your counter-offer`}: to ${esc(C.casList(c.o.m, !mine))}.</p>` : mine ? `<div class="cas-off"><p><b>${nm} makes you a counter-offer.</b> It offers to ${esc(C.casList(c.o.m))}.</p>${can() ? `<button type="button" class="btn" data-cas="offer" data-id="${esc(c.id)}">See the counter-offer…</button>` : ''}</div>` : `<p class="cas-off"><b>Your counter-offer:</b> to ${esc(C.casList(c.o.m, true))}. ${nm} can take it until ${when(c.x)}.</p>`;
+    const act = mine ? '' : answers(c), row = `${c.no ? `<p class="cas-no">${mine ? `${nm} refused your demands.` : 'You refused its demands.'}</p>` : ''}${act ? `<div class="row">${act}</div>` : ''}`;
     if (p === 'wait' && c.aw && mine) return `<div class="war-box cas-box" data-ca="ca1"><p class="war-k">Casus belli: ${nm} has not seen it yet</p><p>It has <b>${span(c.ws)}</b> to answer from when it next opens the game, and until ${when(c.w)} at the latest. You demand that it:</p>${asks(c, false)}${theirClock(c, nm)}<p class="hint">After that either of you may begin the war, for ${span(c.x - c.w)}. At the latest in ${count(c.w)}.</p></div>`;
     if (p === 'wait') return `<div class="war-box cas-box" data-ca="ca1"><p class="war-k">Casus belli: ${count(c.w)} to answer</p><p>${mine ? `You gave ${nm} until ${when(c.w)}. You demand that it:` : `${nm} gives you until ${when(c.w)}${c.aw ? ' at the latest' : ''}. It demands that you:`}</p>${asks(c, !mine)}${offer}${theirClock(c, nm)}<p class="hint">From then on either of you may begin the war, until ${when(c.x)}.</p>${row}</div>`;
     if (p === 'ready') return `<div class="war-box cas-box" data-ca="ca1"><p class="war-k">Casus belli: the war may begin</p>${brk}<p>${c.nw && !c.brk ? `Nobody had played ${mine ? nm : 'your nation'} for 14 days, so there was no time to answer.` : mine ? `The time you gave ${nm} has passed.` : `The time ${nm} gave you has passed.`} Either of you may begin the war until ${when(c.x)}.</p>${mine ? '' : `<p>It demands that you:</p>${asks(c, true)}`}${offer}${row}</div>`;
@@ -382,6 +391,7 @@
     else if (a === 'giveNow') answer('give');
     else if (a === 'offerNow') answer('offer');
     else if (a === 'take') take(el);
+    else if (a === 'no') refuse(el);
     else if (a === 'offer') { const c = CCB.out.get(el.dataset.id); if (c && c.o && !document.querySelector('[aria-modal="true"]')) { CCB.opener = el; pop(c, 'o'); } }
     else if (a === 'front' && CCB.f) { CCB.f.at = (CCB.f.at + 1) % CCB.f.o.fronts.length; draw(); }
   }

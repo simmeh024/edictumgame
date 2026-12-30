@@ -767,7 +767,7 @@ await until(async () => (await reg(P)) === FR && (await who(P)).nation === 'Test
 check('the banner offers every tester the scenarios', await until(async () => !!(await P.$('.fr-bar [data-act="frs-go"]')), 15000), await bar(P));
 check('whose page the game has not fetched yet', await P.evaluate(() => !(window.EdictumLazy && window.EdictumLazy.frscen)));
 await P.click('.fr-bar [data-act="frs-go"]');
-check('a page of their own, with the nine scenarios, “Answer my casus belli” and “Offer me a ceasefire” among them', await until(async () => (await view(P)) === 'frscen' && (await P.$$('.frs-card')).length === 9 && /Answer my casus belli[\s\S]*Offer me a ceasefire/.test(await text(P, '.frs')), 20000), await text(P, 'main'));
+check('a page of their own, with the ten scenarios, “Answer my casus belli”, “Offer me a ceasefire” and “Offer me peace” among them', await until(async () => (await view(P)) === 'frscen' && (await P.$$('.frs-card')).length === 10 && /Answer my casus belli[\s\S]*Offer me a ceasefire[\s\S]*Offer me peace/.test(await text(P, '.frs')), 20000), await text(P, 'main'));
 check('fetched from a long-cached file of its own', await P.evaluate(() => [...document.scripts].some(s => /\/assets\/lazy-frscen\.[0-9a-f]{10}\.js$/.test(s.src))));
 const npcOpts = await P.$$eval('#frs-npc-war option', os => os.map(o => o.value));
 check('every one of the Reach’s computer nations to choose from', npcOpts.length === 31 && npcOpts.every(v => /^npc-forbidden-/.test(v)), npcOpts.join(' '));

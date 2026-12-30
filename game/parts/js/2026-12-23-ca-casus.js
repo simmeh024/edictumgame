@@ -155,10 +155,12 @@ function casOpen(id){
   if(!casHere()||OBS||PV||!S.nation||S.mode!=='world')return Promise.resolve(false);
   return Promise.all([lzLoad('cacasuscore'),lzLoad('cacasus')]).then(([,u])=>u.open(id),()=>{toast('The form could not be loaded. Check the connection and try again.');return false;});
 }
+/* a press before its pages are in: fetched, and then done. f gets the last of them; more: one beside the casus belli's own */
+const casWith=(f,more)=>Promise.all(['cacasuscore','cacasus',more].filter(Boolean).map(n=>lzLoad(n))).then(m=>f(m[m.length-1]),()=>toast('The form could not be loaded. Check the connection and try again.'));
 /* the pop-up or the form goes, and the focus back to where it was */
 function casGone(){const o=document.getElementById('cas-dlg');if(!o)return;o.remove();CCB.f=null;const b=CCB.opener;CCB.opener=null;if(b&&b.isConnected)try{b.focus();}catch(e){}}
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-cas]');if(!el||!casHere())return;
-  if(el.dataset.cas==='open'){e.preventDefault();CCB.opener=el;casOpen(el.dataset.id);return;}const u=casUI();if(u)u.on(e,el);});
+  if(el.dataset.cas==='open'){e.preventDefault();CCB.opener=el;casOpen(el.dataset.id);return;}const u=casUI();if(u)u.on(e,el);else casWith(m=>m.on(e,el));});
 for(const ev of ['input','change'])document.addEventListener(ev,e=>{const el=e.target.closest&&e.target.closest('#cas-dlg');if(!el||!casHere())return;const u=casUI();if(u)u.edit(e);});
 document.addEventListener('keydown',e=>{const o=document.getElementById('cas-dlg');if(!o)return;const u=casUI();if(u)u.key(e,o);},true);
 
@@ -170,7 +172,7 @@ function casNews(){
   /* one that waits for this player is shown once the server knows they are here, and has said until when they can answer */
   const told=c=>{const s=CCB.see.get(c.id);return !casWaits(c,now)||!!s&&!s.busy;};
   for(const c of CCB.in.values()){if(on(c)&&!c.brk&&!c.o){if(told(c))add(c,'',c.w);}else if(c.st==='war'&&c.wb!==S.uid&&c.a>now&&warWith(c.u).war)add(c,'w',0);else if(set(c)&&c.g.o)add(c,'g',0);}
-  for(const c of CCB.out.values()){if(on(c)&&c.o)add(c,'o',0);else if(set(c)&&!c.g.o&&!c.g.war)add(c,'g',0);}
+  for(const c of CCB.out.values()){if(on(c)&&c.o&&!c.o.no)add(c,'o',0);else if(set(c)&&!c.g.o&&!c.g.war)add(c,'g',0);}
   return out.sort((a,b)=>a.t-b.t)[0]||null;
 }
 setInterval(()=>{try{
@@ -191,11 +193,13 @@ NOTIF_SOURCES.push((n,now)=>{
   for(const c of CCB.in.values()){if(c.st==='void'||c.nd)continue;const who=casName(c.u,c.un);say(c.at,`${who} has sent you a casus belli.${c.st==='gave'?'':c.nw?' Nobody had played your nation for 14 days, so there was no time to answer.':` You have until ${peaceWhen(c.w,now)} to answer its demands.`}`);
     if(c.brk)say(c.brk,`The land you agreed to hand ${who} was not handed over. Its casus belli stands again.`);
     if(c.st==='gave'&&c.g.o)say(c.g.at,`${who} takes your counter-offer. There is no war.`);
+    if(c.st==='on'&&c.o&&c.o.no)say(c.o.no,`${who} refuses your counter-offer. Until the war begins you can still give in.`);
     if(c.st==='on'&&!c.nw&&now>=c.w&&now<=c.x)say(c.w,`The time ${who} gave you has passed. Either of you may begin the war until ${peaceWhen(c.x,now)}.`);}
   for(const c of CCB.out.values()){if(c.nd)continue;const who=casName(c.d,c.dn);
     if(c.brk)say(c.brk,`${who} did not hand over the land it agreed to. Your casus belli stands again.`);
     if(c.st==='on'&&c.ws&&!c.aw&&!c.o&&now<c.w)say(c.w-c.ws,`${who} has until ${peaceWhen(c.w,now)} to answer your casus belli.`);
-    if(c.st==='on'&&c.o)say(c.o.at,`${who} makes you a counter-offer. Take it, or begin the war once its time to answer has passed.`);
+    if(c.st==='on'&&c.no)say(c.no,`${who} refuses your demands${now<c.w?`. The war may begin from ${peaceWhen(c.w,now)}`:''}.`);
+    if(c.st==='on'&&c.o&&!c.o.no)say(c.o.at,`${who} makes you a counter-offer. Take it, or begin the war once its time to answer has passed.`);
     if(c.st==='gave'){if(!c.g.o&&!c.g.war)say(c.g.at,`${who} gives in to your casus belli. There is no war.`);if(c.hon)say(c.g.ok,`You have won without a shot: ${who} met your demands.`);continue;}
     if(c.st==='on'&&(c.nw||now>=c.w)&&now<=c.x)say(c.w,`${c.nw?`Nobody has played ${who} for 14 days, so there is no time to answer.`:`The time you gave ${who} has passed.`} You may begin the war until ${peaceWhen(c.x,now)}.`);
     else if(c.st==='idle')say(c.x,`Your casus belli to ${who} ended without a battle. The region has taken note: it counts against your reputation${casBluff(S.uid)>now?` until ${fmtDate(casBluff(S.uid))}`:''}.`);}

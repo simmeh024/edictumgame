@@ -117,13 +117,13 @@ test('a siege stands still as long as the ceasefire holds, and the same one is n
 });
 
 /* ── offered, answered, ended ── */
-test('offered by either side for so many days, countered, refused, taken back; a side makes one in the time an offer stands', async () => {
+test('offered by either side for so many days, replaced, countered, refused, taken back; once none stands, a side makes one in the time an offer stands', async () => {
   const db = await world(); let r = await act(db, 'nA', 'offer', NOW, { n: 3 }); assert.deepEqual(r.war.co, { u: 'nA', n: 3, at: NOW, x: NOW + S.o }); assert.deepEqual(war(db).cq, { nA: NOW }); assert.equal(dues(db, 'halt').length, 0); assert.deepEqual(seals(db, 'nA'), []);
   r = await act(db, 'nA', 'offer', NOW + 5, { n: 3 }); assert.equal(r.dup, true); assert.equal(war(db).co.at, NOW, 'sent twice');
-  await refused(act(db, 'nA', 'offer', NOW + 5, { n: 2 }), 'ca_cf_soon', d => assert.equal(d.until, NOW + S.o)); await refused(act(db, 'nA', 'take', NOW + 5, { t: NOW }), 'ca_cf_none'); await refused(act(db, 'nB', 'take', NOW + 5, { t: NOW - 1 }), 'ca_cf_none'); await refused(act(db, 'nB', 'end', NOW + 5), 'ca_cf_off');
+  await refused(act(db, 'nA', 'take', NOW + 5, { t: NOW }), 'ca_cf_none'); await refused(act(db, 'nB', 'take', NOW + 5, { t: NOW - 1 }), 'ca_cf_none'); await refused(act(db, 'nB', 'end', NOW + 5), 'ca_cf_off');
   await refused(act(db, 'nB', 'offer', NOW + 5, { n: 6 }), 'ca_cf_days', d => assert.equal(d.max, 5)); await act(db, 'nB', 'offer', NOW + 6, { n: 5 }); assert.deepEqual([war(db).co.u, war(db).co.n], ['nB', 5], 'its own takes the place of the other’s'); await refused(act(db, 'nB', 'take', NOW + 7, { t: NOW }), 'ca_cf_none');
   r = await act(db, 'nA', 'off', NOW + 8, { t: NOW + 6 }); assert.equal(r.own, undefined); assert.equal(war(db).co, undefined); await refused(act(db, 'nA', 'off', NOW + 9, { t: NOW + 6 }), 'ca_cf_none'); assert.deepEqual(war(db).cr, { u: 'nA', t: NOW + 8 }, 'who refused it, until another is offered');
-  r = await act(db, 'nA', 'offer', NOW + S.o, { n: 1 }); r = await act(db, 'nA', 'off', NOW + S.o + 1, { t: NOW + S.o }); assert.equal(r.own, true, 'taken back: nobody is told'); assert.equal(war(db).cr, undefined);
+  await refused(act(db, 'nA', 'offer', NOW + 9, { n: 2 }), 'ca_cf_soon', d => assert.equal(d.until, NOW + S.o)); r = await act(db, 'nA', 'offer', NOW + S.o, { n: 1 }); r = await act(db, 'nA', 'off', NOW + S.o + 1, { t: NOW + S.o }); assert.equal(r.own, true, 'taken back: nobody is told'); assert.equal(war(db).cr, undefined);
   /* too late to take */
   await act(db, 'nB', 'offer', NOW + S.o + 6, { n: 1 }); await refused(act(db, 'nA', 'take', NOW + 2 * S.o + 6, { t: NOW + S.o + 6 }), 'ca_cf_none');
   await refused(db.runTransaction(tx => A.ceaseAct(tx, db, { uid: 'nC', reg: REG, parts: OFF, vals: VALS, q: { d: 'nB', a: 'offer', n: 1 }, now: NOW, dueAdd: R.dueAdd, dueDrop: R.dueDrop })), 'ca_cf_war', null);

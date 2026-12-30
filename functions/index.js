@@ -92,6 +92,7 @@ import { ledgerForget } from './ca-ledger.js';
 import { forcesForget } from './ca-forces.js';
 import { dueAdd, dueDrop, resolveRegion } from './ca-resolver.js';
 import { warBattle, warDone, warGone, warRead } from './ca-war-due.js';
+import { peaceBy } from './ca-peace-core.js';
 import { chanFought } from './ca-chan.js';
 import { ceaseOn } from './ca-cease-core.js';
 import { refereeKey, sealText, sealText2 } from './referee-key.js';
@@ -236,7 +237,7 @@ async function battle(uid, data) {
       const them = record(foe), w = warOf(mine, uid, them, d, now, { foe: fadeStageOf(foe, holdFoe, now) });
       if (!w) return { ok: false, why: 'war' };
       if (w.surr) return { ok: false, why: 'surr' };
-      if (w.g !== 'c' || w.offA) return { ok: false, why: 'war' };
+      if (w.g !== 'c' || w.offA || peaceBy(cw, uid, now)) return { ok: false, why: 'war' };
       if (shielded(them, now)) return { ok: false, why: 'grace' };
       sg = sieges.docs.find(s => { const x = s.data(); return x.st === 'on' && x.c === c && num(x.df) === num(them.founded) && now >= siegeReady(x, callerMs) && siegeStands(x, now, callerMs); }) || null;
       if (!sg) return { ok: false, why: 'siege' };
@@ -362,7 +363,7 @@ async function siege(uid, data) {
     /* the siege stands a day of its region's own time, which is six hours of the Forbidden Reach's (part 0, PR 9a) */
     if (!who.registered && !them.wars?.[uid]) refuse('registration_required', 'A Registered Nation is required for offensive wars against players.');
     const cw = await warRead(tx, db, myReg, uid, d);
-    if (!w || w.surr || w.g !== 'c' || w.offA || warDone(cw, mine, uid, them, d, now)) return { ok: false, why: 'war' };
+    if (!w || w.surr || w.g !== 'c' || w.offA || peaceBy(cw, uid, now) || warDone(cw, mine, uid, them, d, now)) return { ok: false, why: 'war' };
     if (shielded(them, now)) return { ok: false, why: 'grace' };
     const still = ceaseNo(cw, now);
     if (still) return still;
@@ -501,7 +502,7 @@ async function landing(uid, data) {
   const mine = record(P.me), them = record(P.foe), now = Date.now(), w = warOf(mine, uid, them, d, now, { foe: fadeStageOf(P.foe, holdFoe, now) });
   if (!who.registered && !them.wars?.[uid]) refuse('registration_required', 'A Registered Nation is required for offensive wars against players.');
   const cw = await warRead({ get: r => r.get() }, db, P.me.get('reg') || 'meridian', uid, d), still = ceaseNo(cw, now);
-  if (!w || w.surr || w.g !== 'c' || w.offA || warDone(cw, mine, uid, them, d, now)) return { ok: false, why: 'war' };
+  if (!w || w.surr || w.g !== 'c' || w.offA || peaceBy(cw, uid, now) || warDone(cw, mine, uid, them, d, now)) return { ok: false, why: 'war' };
   if (shielded(them, now)) return { ok: false, why: 'grace' };
   if (still) return still;
   const wait = await bareWait(db, db, uid, mine, d, now, them);
