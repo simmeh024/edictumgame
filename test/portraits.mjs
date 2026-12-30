@@ -156,10 +156,15 @@ try {
     for (let i = 0; i < 4; i++) await page.click('#pt-w-n');
     await page.click('#pt-x-n');
     check('the steppers show the choice', await page.evaluate(() => [...document.querySelectorAll('#cz-sec-r .pt-step output')].map(o => o.textContent).join('|').includes('Top hat')));
+    /* the desk's task "Save a design in one of the Studios", first on today's desk (VIT-9N5OM) */
+    await edit((n, now) => { const d = new Date(now), day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); n.dd = { d: day, t: now, q: [['std', 1, 'food', 'timber'], ['iss', 5, 'iron', 'oil'], ['visit', 1, 'food', 'goods']], c: [0, 0, 0], p: [0, 0, 0] }; });
+    const desk = () => page.evaluate(() => { const D = window.__game.S.nation.dd; return [D.q[0][0], D.c[0], D.p[0]].join(); }), deskWas = await desk();
     check('an unsaved draft is marked on the minister', await page.evaluate(() => /Unsaved/.test(document.getElementById('pt-p-fin').textContent)));
     await page.click('#pt-save');
     let n = await nation();
     const finName = await page.evaluate(() => window.__game.PT().cabOf(window.__game.S.nation).fin.nm);
+    const deskNow = await desk();
+    check('the save ends the desk’s task to save a design in one of the Studios', deskWas === 'std,0,0' && deskNow === 'std,1,1', { deskWas, deskNow });
     check('the minister’s look is saved with their name', n.cpt && n.cpt.fin && n.cpt.fin.l.w === 4 && n.cpt.fin.l.x === 1 && n.cpt.fin.n === finName, n.cpt);
     await page.screenshot({ path: OUT + '/portraits-minister-1280.png' });
 

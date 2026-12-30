@@ -57,7 +57,12 @@ await page.locator('#cz-sec-p').screenshot({ path: path.join(OUT, 'customise-pas
 const pick = await page.evaluate(() => { const b = [...document.querySelectorAll('#cz-sec-p [data-act="pp-set"][data-f="c.col"]')].find(x => !x.classList.contains('on') && !x.classList.contains('locked')); return b && b.dataset.v; });
 const disc = await page.evaluate(() => { const r = document.querySelector('#cz-sec-p .pp-tiles-sw .pp-sw')?.getBoundingClientRect(); return r && [Math.round(r.width), Math.round(r.height)]; });
 check('a cover colour is a disc of 40 px', !!disc && disc.join() === '40,40', disc);
+/* the desk's task "Save a design in one of the Studios", first on today's desk (VIT-9N5OM) */
+await page.evaluate(() => { const G = window.__game, n = G.clone(G.S.nation), now = Date.now(), d = new Date(now), day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); n.dd = { d: day, t: now, q: [['std', 1, 'food', 'timber'], ['iss', 5, 'iron', 'oil'], ['visit', 1, 'food', 'goods']], c: [0, 0, 0], p: [0, 0, 0] }; G.commit(n); G.render(); });
+const desk = () => page.evaluate(() => { const D = window.__game.S.nation.dd; return [D.q[0][0], D.c[0], D.p[0]].join(); }), before = await desk();
 await page.click(`#cz-sec-p [data-act="pp-set"][data-f="c.col"][data-v="${pick}"]`); await sleep(400);
+const after = await desk();
+check('and that ends the desk’s task to save a design in one of the Studios', before === 'std,0,0' && after === 'std,1,1', { before, after });
 const saved = await page.evaluate(() => ({ col: window.__game.S.nation.pp && window.__game.S.nation.pp.c.col, view: window.__game.S.view, sec: document.getElementById('cz-dock')?.dataset.sec, on: document.querySelector('#cz-sec-p [data-f="c.col"].on')?.dataset.v }));
 check('choosing a cover colour there saves it, and Customise stays on Passport', saved.col === pick && saved.on === pick && saved.view === 'customise' && saved.sec === 'p', { pick, saved });
 await page.click('#cz-sec-p [data-act="pp-dtab"][data-v="s"]'); await sleep(300);

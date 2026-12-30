@@ -250,7 +250,9 @@ fsPaint=(f=>function(){const r=f.apply(this,arguments);sdrFlagSync();return r;})
 const STU_ALL=[['flag','Flag Studio'],['arms','Arms Studio'],['notes','Note Studio'],['script','Script Studio']];
 /* whether a save brought a Studio's design something new, for the desk's task (ddDelta): what sdrBase says is saved there
    has changed. A Studio in STU_ALL needs its line in sdrBase, or its own answer here (the Anthem Studio's) */
-let stuSaved=(k,n,old)=>sdrBase[k](n)!==sdrBase[k](old);
+let stuSaved=(k,n,old)=>k==='portraits'?ptDesigned(n,old):k==='passport'?ppDesigned(n,old):sdrBase[k](n)!==sdrBase[k](old);
+/* the two cards under Studios that open a page of Customise, not a Studio of their own: saved designs all the same */
+const STU_PAGES=['portraits','passport'];
 /* whether this nation may open a Studio yet (one opened by an edict is not offered before it) */
 let stuHas=k=>true;
 /* its own class: .cst-sw is a colour swatch (22 px square), which squeezed this label over Undo and Redo */
