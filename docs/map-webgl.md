@@ -198,6 +198,24 @@ Before and after, in turns, on a laptop with Intel graphics and 80 nations: the 
 pictures a second to 83 to 87, and the longest stop in a zoom from 170 to 347 ms to 91 to 152 ms; the Moon under a moving mouse
 from 81 to 91% of a processor core to 57 to 58%. Opening a map still has stops of 0.2 to 0.5 seconds, most of them the page itself.
 
+### The first opening of the World map (30 December 2026)
+
+The first time after the page was loaded, the button that opened the map did nothing for over a second. Most of that was not the map:
+
+- **The pictures of the key** (109 of them, in a fold within a fold) were made at every first opening and read back from the graphics
+  chip, half a second together. They are made when the key is seen (`dcLegImg`), and drawn by the processor, as they are read back at
+  once (`willReadFrequently`). A new picture in the key goes through `dcLegImg` too.
+- **Every nation's divisions** were worked out for the first picture. They are made in idle moments after the page has come in
+  (`prvAheadStep`), and `prvState` takes over those that still fit. The search for sea links behind them (`seaLinks`) goes no further
+  than `SEA_NEAR` for a nation whose land is in one piece, as nothing further out can count, and marks hexes in a list, not in Sets.
+- **The map was drawn twice**, as its height was set after the first drawing. `mprSize` now runs before it.
+- **The land comes first.** Everything else is worked out for the first time then, a third of a second on a PC. The first map of a visit
+  therefore shows its page and its land (`MAP_AFTER.main`), and the borders, marks and names in the next frame. Later maps, and maps
+  without WebGL, are whole in their first frame, so that no map flickers or shows empty.
+- **A map opened before WebGL is ready waits for it**, with the sea in its place, two seconds at most (`mapAwait`). A slow device worked
+  the whole picture out for the canvas, and drew it again by WebGL a moment later. A page loaded on the World map itself asks for the
+  drawing as the game starts, so that it seldom has to wait.
+
 ### Levels of detail: which pay, and which do not (30 December 2026)
 
 The levels there were: cities as dots, plain and full drawings (`band` in `dcCities`), rivers by size (`rvTier`), signs from 13, 19

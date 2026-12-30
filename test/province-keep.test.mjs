@@ -73,6 +73,19 @@ test('the state before is left as it was, and a new name shows without new borde
   assert.equal(R.X.prvState(b.T), b, 'and the same land gives the same answer');
 });
 
+test('made ahead in idle moments, a nation at a time, the divisions are those worked out at once, also when the land changes on the way', () => {
+  for (const seed of [21, 777, 5150]) {
+    const R = region(seed), { ctx, built } = R; let T = R.land(), t = 0; ctx.territory = () => T; ctx.performance = { now: () => (t += 10) };
+    /* 10 ms go by at every look at the clock, so 6 ms are over after the first nation */
+    let steps = 0; while (!ctx.prvAheadStep(6)) steps++; assert.deepEqual([steps, built.length], [4, 5], 'five nations have divisions, each made in a step of its own'); built.length = 0;
+    /* a hex changes hands before anyone asks: that nation is made again, the others are taken over */
+    const x = R.list[1], c = [...R.owner].find(([k, id]) => id === x.id && k !== x.cap && !x.n.prov.l.some(q => q.s === k))[0]; R.owner.delete(c); T = R.land();
+    if (seed === 777) { assert.equal(ctx.prvAheadStep(6), true); assert.deepEqual(built.splice(0), [x.id], 'looked over again: only that one'); }
+    const st = R.X.prvState(T); assert.deepEqual(built.splice(0), seed === 777 ? [] : [x.id]); assert.equal(R.see(st), fresh(R, T)); assert.equal(ctx.PRV.ahead, null, 'and nothing is kept twice');
+    built.length = 0; assert.equal(ctx.prvAheadStep(6), true); assert.equal(built.length, 0, 'once a map has asked, there is nothing to do ahead');
+  }
+});
+
 test('nothing is worked out for a map that shows no provinces', () => {
   const R = region(5), T = R.land(); assert.equal(R.X.prvAnyOn(T), true); assert.equal(R.built.length, 0); assert.equal(R.X.prvAnyOn({ list: T.list.filter(x => x.npc) }), false);
   const key = line("MAP_LEGEND.push(()=>{try{return lensKey()!=='prov'"); assert.match(key, /prvAnyOn\(territory\(\)\)/); assert.doesNotMatch(key, /prvState/);

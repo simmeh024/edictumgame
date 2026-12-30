@@ -12,15 +12,19 @@ const game = gameSource(), part = readFileSync(new URL('../game/parts/js/2026-12
 const cut = (a, b) => { const i = game.indexOf(a); assert.ok(i >= 0, a); const j = game.indexOf(b, i); assert.ok(j > i, b); return game.slice(i, j); };
 
 /* the part, with a stand-in page and drawing */
-function page({ gl, m = {}, tilt = false } = {}) {
+function page({ gl, m = {}, tilt = false, hash = '' } = {}) {
   const asked = [], calls = [], on = {}, controls = [], timers = [], maps = [], again = [];
   const mod = { ok: true, bad: '', in: null, start: any => calls.push('start ' + any), ready: () => mod.ok && !mod.bad, why: () => mod.bad, at: () => mod.in, picture: () => 'picture', draw: (...a) => { calls.push('draw'); mod.last = a; if (mod.throws) throw new Error('boom'); if (mod.can === false) return false; if (!a[8]) mod.in = a[0].parentElement; return true; }, hide: () => { calls.push('hide'); mod.in = null; }, time: (f, done) => { mod.timed = (mod.timed || 0) + 1; done(f() ? mod.ms || 1 : -1); }, stop: w => { calls.push('stop ' + w); mod.bad = w; }, ...m };
-  const c = vm.createContext({ LZ: { mods: { mapgl: mod }, bad: {}, ld: {} }, LZ_API: {}, MAPOPT_MEM: gl === undefined ? {} : { gl }, mapOpt: (k, d) => (k in c.MAPOPT_MEM ? c.MAPOPT_MEM[k] : d), setMapOpt: (k, v) => { c.MAPOPT_MEM[k] = v; }, lzMod: n => { asked.push(n); return c.LZ.mods[n] || null; }, SEA: {}, RECL: { sig: '', time: new Map() }, REG: { id: 'r' }, atlasCut: () => 100, schedule: cv => again.push(cv), redrawMaps: () => again.push('all'), mapTerr: k => 'land of ' + k,
+  const c = vm.createContext({ location: { hash }, LZ: { mods: { mapgl: mod }, bad: {}, ld: {} }, LZ_API: {}, MAPOPT_MEM: gl === undefined ? {} : { gl }, mapOpt: (k, d) => (k in c.MAPOPT_MEM ? c.MAPOPT_MEM[k] : d), setMapOpt: (k, v) => { c.MAPOPT_MEM[k] = v; }, lzMod: n => { asked.push(n); return c.LZ.mods[n] || null; }, SEA: {}, RECL: { sig: '', time: new Map() }, REG: { id: 'r' }, atlasCut: () => 100, schedule: cv => again.push(cv), redrawMaps: () => again.push('all'), mapTerr: k => 'land of ' + k,
     mapPlateOk: cv => cv.dataset.map !== 'mini' && !tilt, mfxTilted: cv => tilt && cv.dataset.map === 'main', mapMoving: () => false, performance: { now: () => c.now }, now: 1e4, MAP_CONTROLS: controls, esc: x => x, viewOf: () => ({}), mapScale: () => 1, setTimeout: f => timers.push(f), window: {}, document: { addEventListener: (t, f) => { on[t] = f; }, querySelectorAll: () => maps.filter(x => x.parentElement.isConnected) } });
   vm.runInContext(part + '\nthis.X={mglPick,mglOn,mglLand,mglMove,mglCopy,mglTime,mglCover,mglState,mglSoon,mglSeason,mglUnmade,mglBase,MGL_KEEP,MGL_SLOW,MGL_ERR};', c);
   const map = kind => { const wrap = { isConnected: true, classList: { contains: k => k === 'map-wrap' }, querySelector: () => cv }, cv = { dataset: { map: kind }, _mmcol: {}, parentElement: wrap, isConnected: true, width: 900, height: 500 }; maps.push(cv); return cv; };
   return { ...c.X, c, mod, asked, calls, on, timers, again, map, html: () => controls.map(f => f()).join(''), cv: map('main') };
 }
+
+test('a page loaded on the World map asks for the drawing at once, before anything is drawn', () => {
+  assert.deepEqual(page({ hash: '#map' }).asked, ['mapgl']); assert.deepEqual(page({ hash: '#map/12' }).asked, ['mapgl']); for (const hash of ['', '#nation', '#maps', '#space']) assert.deepEqual(page({ hash }).asked, [], hash); assert.deepEqual(page({ hash: '#map', gl: 0 }).asked, []);
+});
 
 test('on for everyone; whoever puts it off keeps the canvas, and fetches nothing more', () => {
   const P = page(); assert.equal(P.mglPick(), 1); assert.equal(P.mglOn(P.cv), true); assert.equal(P.timers.length, 1, 'asked for once the page has settled'); assert.deepEqual([...new Set(P.asked)], ['mapgl']);
