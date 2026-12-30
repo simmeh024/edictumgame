@@ -157,9 +157,13 @@ function mglState(){
 MAP_CONTROLS.push(()=>{const st=mglState();
   return `<label class="mig-tog mfx-tog mgl-tog" title="Draws the land with the graphics chip of this device, so that the map moves more smoothly. Put it off if a map looks wrong here. Kept on this device only."><input type="checkbox" data-mgl="1"${mglPick()?' checked':''}> Faster map${st&&st!=='on'?` <span class="hint">${esc(st)}</span>`:''}</label>`;});
 document.addEventListener('change',e=>{const el=e.target;if(!el||!el.dataset||el.dataset.mgl==null)return;MGL_ERR.n=MGL_NM.n=SPGL.n=0;MGL_ERR.why='';setMapOpt('gl',el.checked?1:0);});
-/* asked for once the page has settled, so that it is ready when a map is opened; a map on the screen asks for it at once.
+/* asked for once the page has settled, so that it is ready when a map is opened; a map on the screen asks for it at once,
+   and a page loaded on the World map before anything is drawn: that map waits for it (mapAwait).
    Whether it may still come (mglSoon): the warm-up of the maps waits for it (mapNear) */
-if(mglPick())setTimeout(()=>{const go=()=>{try{mglMod();}catch(e){}};if(window.requestIdleCallback)requestIdleCallback(go,{timeout:4000});else go();},1500);
+if(mglPick()){
+  const go=()=>{try{mglMod();}catch(e){}};if(typeof location==='object'&&/^#map(\W|$)/.test(location.hash))go();
+  setTimeout(()=>{if(window.requestIdleCallback)requestIdleCallback(go,{timeout:4000});else go();},1500);
+}
 function mglSoon(){const m=LZ.mods.mapgl;return !!mglPick()&&!LZ.bad.mapgl&&!(m&&(m.ready()||m.why()));}
 /* ── the Moon and Mars (spDraw, part 0290; game/lazy/moongl.js) ──
    A file and a program of their own, asked for when the Space page draws its map; until they are in, and wherever the World

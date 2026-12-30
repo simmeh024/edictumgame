@@ -213,7 +213,8 @@ The first time after the page was loaded, the button that opened the map did not
   therefore shows its page and its land (`MAP_AFTER.main`), and the borders, marks and names in the next frame. Later maps, and maps
   without WebGL, are whole in their first frame, so that no map flickers or shows empty.
 - **A map opened before WebGL is ready waits for it**, with the sea in its place, two seconds at most (`mapAwait`). A slow device worked
-  the whole picture out for the canvas, and drew it again by WebGL a moment later.
+  the whole picture out for the canvas, and drew it again by WebGL a moment later. A page loaded on the World map itself asks for the
+  drawing as the game starts, so that it seldom has to wait.
 
 ### Levels of detail: which pay, and which do not (30 December 2026)
 
