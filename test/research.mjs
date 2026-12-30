@@ -158,7 +158,12 @@ try {
     await t.go('research/tree');
     check('the tree opens on Trade, Foundations, with Tier I to IV and a detail panel', await until(() => page.evaluate(() => document.querySelectorAll('#rs-p-tree .rs-col').length === 4 && document.querySelectorAll('#rs-p-tree .rs-card').length === 20 && !!document.querySelector('.rs-detail .rs-dh'))));
     /* three discoveries with the grant: 2 + 3 + 4 */
+    /* the desk's task for the Lab (VIT-MTXRX): a technology bought outright does it, long before Tier V's studies */
+    await t.edit(n => { n.dd.q[0] = ['rs', 1, 'timber', 'iron']; n.dd.c[0] = 0; n.dd.p[0] = 0; });
+    const deskRs = () => page.evaluate(() => { const D = window.__game.S.nation.dd; return [D.q[0][0], D.c[0], D.p[0]].join(); });
+    check('the Lab’s task waits on the desk', await deskRs() === 'rs,0,0', await deskRs());
     for (const i of [1, 2, 3]) { await page.evaluate(i => window.__game.rs.rsResearch(i), i); }
+    check('and the first discovery, of Tier I, does it', await deskRs() === 'rs,1,1', await deskRs());
     const p3 = await t.R(), known = await page.evaluate(() => { const r = window.__game.rs, b = r.rsBits(window.__game.S.nation.nrp.k); return r.RS.filter(x => r.rsHas(b, x.i)).map(x => x.id); });
     check('the grant pays for the first three discoveries', known.length === 3 && Math.round(p3.re - p3.rs) === 3, { known, re: p3.re, rs: p3.rs });
     const why = await page.evaluate(() => window.__game.rs.rsWhy(window.__game.S.nation, 0));
