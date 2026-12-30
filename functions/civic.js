@@ -42,6 +42,7 @@ import { mentors, isMtOp } from './mentors.js';
 import { supply, isSupplyOp } from './supply.js';
 import { land, isLandOp } from './land.js';
 import { venture, isVentureOp } from './ventures.js';
+import { gateway, isGatewayOp } from './gateway.js';
 import { caBaseOp, caBaseUpOp, isBaseOp } from './ca-bases.js';
 import { caBldOp } from './ca-base-bld.js';
 import { caDivOp, isDivOp } from './ca-divisions.js';
@@ -798,6 +799,8 @@ export function identityOf(L, eng) {
     return t && flag ? { fl: { id: L.bf, nm: text(t.n.name || L.bfn, 40), flag, ...who } } : null;
   }
   if (rd === 'dy') { const m = L.dy && L.dy.m, d = L.dy && L.dy.d; return Number.isInteger(m) && Number.isInteger(d) ? { dy: { m, d, ti: text(L.ti, 60), ...who } } : null; }
+  /* the region's own World Gateway (30 Dec 2026, docs/world-gateway.md): its name; every nation pays in (gateway.js, gwFund) */
+  if (rd === 'gw') { const ti = text(L.ti, 60); return ti ? { gw: { ti, ...who } } : null; }
   /* the region's trunk line (part 3 of the region's ventures, docs/region-ventures.md): the two nations at its ends, by
      id and by name as they were, and its name (the title); the game charts and follows it */
   if (rd === 'tl') {
@@ -829,6 +832,7 @@ function bookEntry(L, V, D) {
 export const debateId = c => 'AsmDebate' + String(c).padStart(11, '0');
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const DECIDE = {
+  reggate: L => `It would have the region build a Gateway of its own, “${L.ti}”: every nation may give materials for it, and once it opens, any nation with a tier II Airport or better can fly to other regions from it.`,
   regmotto: L => `It would make “${L.ti}” the region’s motto.`,
   regbanner: L => `It would make the flag of ${L.bfn || 'a nation of the region'} the region’s banner.`,
   regday: L => L.dy && MONTHS[L.dy.m - 1] ? `It would make ${L.dy.d} ${MONTHS[L.dy.m - 1]} the region’s day, a holiday in every member nation.` : '',
@@ -1500,7 +1504,7 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   const came = Date.now();
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
-  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isOddsOp(op) && !isSpyOp(op) && !isPowerOp(op) && !isCasusOp(op) && !isCeaseOp(op) && !isPeaceOp(op) && !isMuteOp(op) && !isWarnMeOp(op) && !isSiegeOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isServerPageOp(op) && !isMarkOp(op) && !isServerStepOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isSymOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isRefitOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
+  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isOddsOp(op) && !isSpyOp(op) && !isPowerOp(op) && !isCasusOp(op) && !isCeaseOp(op) && !isPeaceOp(op) && !isMuteOp(op) && !isWarnMeOp(op) && !isSiegeOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isGatewayOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isServerPageOp(op) && !isMarkOp(op) && !isServerStepOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isSymOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isRefitOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
   // its part is off; any other op reads nothing here
   await caGateOp(getFirestore(), req.auth, op);
@@ -1544,7 +1548,8 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
     ...(isLandOp(op) ? [['ld:' + uid, 30, 1 / 2]] : []),
     // a joint venture proposed, answered or ended (ventures.js): a nation takes part in five at most and the game asks
     // again for one not yet filed every 20 seconds or slower, so thirty at once, then one every three seconds
-    ...(isVentureOp(op) ? [['jv:' + uid, 30, 1 / 3]] : []), ...(isMarketOp(op) ? [['mk:' + uid, 30, 1 / 3]] : []),
+    ...(isVentureOp(op) ? [['jv:' + uid, 30, 1 / 3]] : []), // a link with another region asked for, answered or told (gateway.js): the same pace
+    ...(isGatewayOp(op) ? [['gw:' + uid, 30, 1 / 3]] : []), ...(isMarketOp(op) ? [['mk:' + uid, 30, 1 / 3]] : []),
     // a guess at the riddle of the week (riddles.js): three count a week (a hex guessed again, or a solved riddle, is
     // answered without counting), so ten at once and then one every five seconds
     ...(isRiddleOp(op) ? [['rd:' + uid, 10, 1 / 5]] : []),
@@ -1707,6 +1712,7 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   if (isSupplyOp(d.op)) return supply(db, who, d);
   if (isLandOp(d.op)) return land(db, who, d);
   if (isVentureOp(d.op)) return venture(db, who, d);
+  if (isGatewayOp(d.op)) return gateway(db, who, d);
   if (isMarketOp(d.op)) return market(db, who, d);
   if (isRiddleOp(d.op)) return riddle(db, who, d);
   /* an address for a page kept on the server (functions/server-pages.js) */

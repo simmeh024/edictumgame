@@ -422,7 +422,7 @@ document.addEventListener('keydown',e=>{
    they reach: the paper, the wax seal and the signature (n.cz lp, ls, lg), unlocked by writing letters, by prestige
    or with the Chancery Club. Kept at the end so these wrappers sit outside the Settings and Customise wiring. */
 COMMIT_HOOKS.push(dmNpcHook);
-connect=(f=>async function(){const r=await f.apply(this,arguments);LT.ready=true;setTimeout(()=>{ltStart();if(S.view==='messages')render();},1500);return r;})(connect);
+connect=(f=>async function(){const r=await f.apply(this,arguments);LT.ready=true;setTimeout(()=>{ltStart();dmHomeOpen();if(S.view==='messages')render();},1500);return r;})(connect);
 SG_TABS.splice(SG_TABS.findIndex(t=>t[0]==='notif')+1,0,['letters','Letters']);
 sgTabOfId=(f=>function(id){return /^#?(set-letters|sl-)/.test(String(id||''))?'letters':f.apply(this,arguments);})(sgTabOfId);
 sgTabSub=(f=>function(k,n){if(k!=='letters')return f.apply(this,arguments);const x=dmx(n),all=Object.keys(OFFICES).length,on=Object.keys(OFFICES).filter(id=>!(x.off||{})[id]).length,b=(x.bl||[]).length;
@@ -456,7 +456,7 @@ async function pushOff(){
   finally{PUSH.busy=false;render();}
 }
 function dmSettingsPane(n){
-  const x=dmx(n),bl=x.bl||[],mu=Object.keys(x.mu||{}),arc=Object.keys(x.arc||{}).length;
+  const x=dmx(n),bl=x.bl||[],mu=Object.keys(x.mu||{}),arc=Object.keys(x.arc||{}).length;for(const id of bl.concat(mu))xnLoad(id);
   if(!PUSH.st){PUSH.st='…';pushCheck();}
   const st=PUSH.st,push=st==='on'?`<p>Notifications are <b>on</b> for this device: a new letter shows even when the game is closed (not while you are playing). They say who wrote, never what.</p><button type="button" class="btn ghost small" data-act="sl-push-off"${PUSH.busy?' disabled':''}>Turn off on this device</button>`
     :st==='unsupported'?'<p class="hint">This browser cannot show notifications for websites. On an iPhone or iPad, add Edictum to the home screen first (Share › Add to Home Screen), then open it from there.</p>'

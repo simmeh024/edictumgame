@@ -508,6 +508,47 @@ test('the newer parts of the game on the desk: what each save adds is counted',(
   for(const k of ['rs','gtr','ld','tb','mk','alc','mcl','std'])assert.ok(D.DD_TASKS[k]&&D.DD_TASKS[k].go&&D.DD_TASKS[k].t(1),k);
 });
 
+// ── the Research Lab's task (VIT-MTXRX): "Start a study at the Research Lab" went to nations below Tier V, where nothing
+// is called a study, though a technology bought outright counted all along ──
+const rsPart=(a,b)=>{const i=source.indexOf(a),j=source.indexOf(b,i);assert.ok(i>=0&&j>i,a);return source.slice(i,j);};
+/* the game's own research code: the catalogue, the bits of a record, what is locked, and the menu badge's check */
+function lab(o={}){
+  const ctx=vm.createContext({roman:v=>String(v),list:a=>a.join(', '),clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),BUILDINGS:{},nationBuilt:()=>true,cityList:()=>Array(50),rsChSet:()=>({has:()=>true}),RS_INST:Array(9).fill(['']),
+    rsActive:()=>o.active!==false,rsBal:n=>n.bal,rsPrice:(n,i)=>ctx.RS[i].cost,stockNow:n=>n.stock,lacking:(c,st)=>Object.keys(c).filter(r=>(st[r]||0)<c[r])});
+  vm.runInContext((rsPart('/* ───────── the National Research Programme (22 November 2026) ─────────','/* ── the record ──')+'\n'+rsPart('const rsOn=','\n')+'\n'+['rsOf','rsReqWhy','rsWhy','rsState','nvxRsOpen'].map(fn).join('\n')).replace(/^(const|let) /gm,'var '),ctx);
+  return ctx;
+}
+const labDesk=(L,over={})=>desk({...Object.fromEntries(['rsOf','rsOn','rsBitsOf','rsHas','RS_N','nvxRsOpen'].map(k=>[k,L[k]])),...over});
+/* a nation with every technology of Trade up to a tier, and so many Research Credits */
+const labNation=(L,tier,bal,over={})=>{const p={i:1,l:0,q:[]},b=L.rsBits('');for(let t=1;t<=tier;t++)for(let s=0;s<5;s++)L.rsPut(b,L.rsIdx(0,t,s));L.rsKeep(p,b);return nation({nrp:p,bal,stock:{food:400,timber:400,oil:400,iron:400,goods:400},...over});};
+
+test('the Research Lab’s task counts a technology bought outright as well as a study begun, and its words say so',()=>{
+  const L=lab(),D=labDesk(L),T=D.DD_TASKS.rs;
+  assert.equal(T.t(1),'Research a technology or start a study');
+  for(const w of [JSON.stringify(T.t(1))+':','['+JSON.stringify(T.t(2).replace('2','{n}'))+','])assert.equal(source.split('\n'+w).length,3,'in French and in Spanish: '+w);
+  assert.equal(L.RS[L.rsIdx(0,2,1)].h,0,'a Tier II technology is bought outright');assert.ok(L.RS[L.rsIdx(0,5,1)].h>0,'one of Tier V is studied for hours');
+  const n=labNation(L,1,50);n.stk={n:1,d:D.ddDay(NOW)};n.dd={d:D.ddDay(NOW),q:[['rs',1,'timber','iron'],['dm',1,'oil','goods'],['visit',1,'timber','goods']],c:[0,0,0],p:[0,0,0]};
+  let [m,old]=next(n,x=>{const b=L.rsBitsOf(x.nrp);L.rsPut(b,L.rsIdx(0,2,1));L.rsKeep(x.nrp,b);});const notes=D.save(m,old);
+  eq(m.dd.p,[1,0,0]);assert.ok(notes.some(t=>/^Desk task done: Research a technology or start a study\./.test(t)),notes.join(' | '));
+  const i5=L.rsIdx(0,5,1),v=labNation(L,4,50);let s=structuredClone(v);s.nrp.q=[[i5,NOW,NOW+H,9,0,1]];assert.equal(D.ddDelta(s,v,'rs'),1,'a study begun');
+  const done=structuredClone(s),b=L.rsBitsOf(done.nrp);L.rsPut(b,i5);L.rsKeep(done.nrp,b);done.nrp.q=[];assert.equal(D.ddDelta(done,s,'rs'),0,'and not again when it ends');
+});
+
+test('the Research Lab’s task is offered only while there is a technology the nation can begin or buy now',()=>{
+  const L=lab(),ok=(n,l=L)=>labDesk(l).DD_TASKS.rs.ok(n);
+  assert.equal(ok(nation()),false,'no programme');assert.equal(ok(labNation(L,1,50,{nrp:{i:0,st:3}})),false,'the laboratory is still being built');
+  assert.equal(ok(labNation(L,1,50)),true,'Tier II, with credits for it');assert.equal(ok(labNation(L,1,0)),false,'no credits for anything');
+  const S=lab({active:false});assert.equal(ok(labNation(S,1,50),S),false,'the laboratory is not at work');
+  /* every track at Tier V, where a technology is studied for hours and asks for materials */
+  const all=labNation(L,4,1e6),b=L.rsBitsOf(all.nrp);for(let k=1;k<6;k++)for(let t=1;t<=4;t++)for(let s=0;s<5;s++)L.rsPut(b,L.rsIdx(k,t,s));L.rsKeep(all.nrp,b);
+  assert.equal(ok(all),true,'every track at Tier V, none under study');
+  assert.equal(ok({...all,stock:{food:0,timber:0,oil:0,iron:0,goods:0}}),false,'credits, but none of the materials');
+  all.nrp.q=[0,1,2,3,4,5].map(k=>[L.rsIdx(k,5,1),NOW,NOW+H,9,0,1]);assert.equal(ok(all),false,'a study under way in every track');
+  /* and so it is on no desk, no swap and not the week's something new */
+  const D=labDesk(L),poor=labNation(L,1,0),rich=labNation(L,1,50),days=Array.from({length:60},(x,i)=>D.ddDay(NOW+i*DAY)),on=n=>days.filter(d=>D.ddRoll(n,d).some(q=>q[0]==='rs')).length;
+  assert.equal(on(poor),0);assert.ok(on(rich)>0,'drawn on some days once it can be done');
+});
+
 test('something new each week: a kind the nation has never done, drawn by seed and week, paid once',()=>{
   const D=desk({...more(true),ddRsOk:()=>false}),W=D.wkKey(NOW);
   const fresh=nation({tly:{iss:5,claim:0}}),k=D.ddNewRoll(fresh,W);assert.ok(k&&D.DD_EVER[k],'a kind with a check');assert.equal(D.DD_EVER[k](fresh),false,'never done');

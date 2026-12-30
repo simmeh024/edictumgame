@@ -98,7 +98,7 @@
     port: () => 'Grounded: your Airport there is gone.', gone: () => 'Grounded: that nation has left the region.', other: q => `Grounded: ${q.r.k === 'own' ? 'your city there has no working Airport' : nameOf(q.r.to) + ' has no Airport there any more'}.`,
     gate: () => 'Grounded: the Airport it starts from has no gate for it.', far: q => `Grounded: ${hexes(q.d - airReach(q.A, q.B))} out of reach.`, war: () => 'Grounded: you are at war.', emb: () => 'Grounded by an embargo.', sky: q => airShutTo(q.r.to, myId()) ? `Grounded: ${nameOf(q.r.to)} has closed its airspace to you.` : `Grounded: your airspace is closed to ${nameOf(q.r.to)}.`,
     wait: () => 'Waits for their answer to your offer', deal: () => 'Grounded: the trade deal has ended.', stop: () => 'Grounded: the trade deal is stopped.',
-    low: () => 'Grounded: long-haul flights need an Airport of tier III.', shut: () => 'Grounded: that region is closed for now.' };
+    low: () => 'Grounded: long-haul flights need an Airport of tier III.', shut: () => 'Grounded: that region is closed for now.', lane: () => 'Grounded: the Council of Regions has closed the lane to that region for now.' };
   /* the storm that delays a route now, in words, or '' */
   function delay(r, now) {
     const o = airStorm(r, now); if (!o) return ''; const ms = airClears(o.c, now);
@@ -128,7 +128,7 @@
     if (k === 'deal') { if (!D) return 'That deal has ended.'; if (L.some(r => r.k === 'deal' && r.d === D.id)) return 'You already send this deal by air.'; const e = airByDeal(T, now).get(D.id); if (e) return `${nameOf(e.by)} already flies this deal.`; }
     if (!own) { if (atWar(me, x.id)) return `You are at war with ${x.n.name}.`; if (sxEmb(me, x.id) || sxEmb(x.id, me)) return 'An embargo stands between you.'; if (airShutTo(x.id, me)) return `${x.n.name} has closed its airspace to you.`; if (airShutTo(me, x.id)) return `Your airspace is closed to ${x.n.name}. Open it under Airspace and landing fees.`; }
     if (L.length >= AIR_RULES.max) return `You keep ${AIR_RULES.max} routes, the most a nation may. Close one first.`;
-    if (W.free <= 0) return `Every gate of the Airport in ${W.A.nm} is taken. Close a route, or ${W.A.t < 3 ? 'retool the Airport for another gate' : 'build another Airport'}.`;
+    if (W.free <= 0) return `Every gate of the Airport in ${W.A.nm} is taken. Close a route, or ${W.A.t < 4 ? 'retool the Airport for another gate' : 'build another Airport'}.`;
     const miss = lacking(airPrice(own ? '' : x.id), stockNow(n, now)); if (miss.length) return `You need ${list(miss)} more.`;
     return '';
   }
@@ -227,13 +227,13 @@
     const L = S.nation.air || [], F = AIR_RULES.far, W = farFrom(T), { rg, to } = AIRP.far;
     if (OBS) return obsWord() + ': nothing can be changed.';
     if (G.OPP()) return 'Nothing can be opened from this tab.';
-    if (!W) return 'Long-haul flights start at an Intercontinental Airport, tier III.';
+    if (!W) return 'Long-haul flights start at an Airport of tier III or IV.';
     if (L.filter(r => r.k === 'far').length >= F.max) return `You keep ${F.max} long-haul routes, the most a nation may. Close one first.`;
     if (!rg || !airFarOpen(rg)) return 'Choose a region.';
     if (L.some(r => r.k === 'far' && r.rg === rg)) return `You already fly to ${REG_BY_ID[rg].name}.`;
     if (!to) return 'Choose a nation to fly to.';
     if (L.length >= AIR_RULES.max) return `You keep ${AIR_RULES.max} routes, the most a nation may. Close one first.`;
-    if (W.free <= 0) return 'Every gate of your tier III Airports is taken. Close a route first.';
+    if (W.free <= 0) return 'Every gate of your Airports of tier III and IV is taken. Close a route first.';
     const miss = lacking(F.fee, stockNow(S.nation, now)); if (miss.length) return `You need ${list(miss)} more.`;
     return '';
   }
@@ -285,7 +285,7 @@
   function portsHTML(T, now) {
     const n = S.nation, hi = mineAt(T), mine = airPorts(T, now).of.get(hi) || [], names = L => list(L.length > 4 ? L.slice(0, 4).concat(`${L.length - 4} more`) : L);
     const cards = mine.map(A => {
-      const rec = cityList(n).find(c => c.c === A.c), b = rec && (rec.b || []).find(b => b.k === 'airport'), e = b ? cxBldExtras(b) : {}, used = gatesUsed(A.c), line = A.t >= 2 ? BTIER.airport[Math.min(3, A.t)].lines[A.ln].n : 'Airport';
+      const rec = cityList(n).find(c => c.c === A.c), b = rec && (rec.b || []).find(b => b.k === 'airport'), e = b ? cxBldExtras(b) : {}, used = gatesUsed(A.c), line = A.t >= 2 ? BTIER.airport[Math.min(4, A.t)].lines[A.ln].n : 'Airport';
       let next = '';
       if (e.tu && e.tu.d > now) next = `It is being retooled, ready in ${fmtDur(e.tu.d - now)}: ${airSay(e.tu.l, e.tu.ln, 0)}.`;
       else if (e.uu && e.uu.d > now && A.t < 3) next = `Its ${CX_UG[e.uu.u - 1].c} upgrade is ready in ${fmtDur(e.uu.d - now)}.`;

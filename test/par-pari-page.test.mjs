@@ -297,6 +297,9 @@ test('the Card Studio before Vellum: open to look at, every piece to try, kept o
   for (const k of ['Back', 'Colours', 'Emblem', 'Frame', 'Seal', 'Finish']) assert.match(h, new RegExp(`<legend>${k}</legend>`));
   assert.equal((h.match(/class="prp-opt on"/g) || []).length, 6, 'the classic piece of each kind chosen');
   assert.ok((h.match(/class="prp-opt lock"/g) || []).length >= 40, 'the rest marked with the group that unlocks them');
+  /* the page is drawn afresh as the Studio opens and when the server answers, and the focus is given back only to what has an id */
+  const opts = h.match(/<button[^>]*data-prp="cd"[^>]*>/g) || [], ids = opts.map(x => (/ id="(prpo-[^"]+)"/.exec(x) || [])[1]); assert.ok(opts.length > 40 && ids.every(Boolean) && new Set(ids).size === ids.length, 'every option has an id of its own');
+  const lz = readFileSync(new URL('../game/lazy/parpari.js', import.meta.url), 'utf8'); assert.equal((lz.match(/data-prp="cd"/g) || []).length, (lz.match(/ id="prpo-/g) || []).length, 'and so have the whole backs and the scenes of a win');
   assert.match(h, /data-v="lattice"[^>]*title="Lattice · Vellum"/);
   /* trying a piece shows it; an unknown one is ignored */
   P.click('cd', { k: 'b', v: 'sunburst' }); P.click('cd', { k: 'x', v: 'foil' }); P.click('cd', { k: 'b', v: 'nope' }); P.click('cd', { k: 'zz', v: 'lattice' }); P.click('cd', { k: '__proto__', v: 'x' });

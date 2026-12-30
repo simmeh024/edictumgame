@@ -17,9 +17,9 @@ const port = (o = {}) => ({ k: 'airport', s: NOW - 9 * DAY, d: NOW - 8 * DAY, ..
 
 test('the server counts by the game’s own numbers, distances and lines', () => {
   assert.deepEqual(plain(AIR), plain({ gates: RULES.gates, oil: RULES.oil, half: RULES.half, land: RULES.land, unit: RULES.unit, far: RULES.far.d }));
-  for (const t of [2, 3]) { const at = RT.indexOf(`\n    ${t}:{`) >= 0 ? RT.indexOf(`\n    ${t}:{`) : RT.indexOf('Object.assign(BTIER,{airport:{'); assert.ok(at > 0); for (const ln of AIR_LINES[t]) assert.match(RT.slice(at), new RegExp(`\\b${ln}:\\{`), ln); }
-  const f = vm.runInNewContext(`const AIR_RULES=R,REG={id:'meridian'},hash=${src.match(/\nfunction hash\(str\)\{[^\n]*\}\n/)[0].trim().replace(/^function hash/, 'function')};${RT.match(/\nfunction airFarD\([^\n]*\n/)[0]}airFarD`, { R: RULES });
-  for (const rg of ['zephyria', 'north', 'x']) assert.equal(farHexes('meridian', rg), f(rg)); assert.equal(farHexes('a', 'b'), farHexes('b', 'a'));
+  for (const t of [2, 3, 4]) { const at = RT.indexOf(`\n    ${t}:{`) >= 0 ? RT.indexOf(`\n    ${t}:{`) : RT.indexOf('Object.assign(BTIER,{airport:{'); assert.ok(at > 0); for (const ln of AIR_LINES[t]) assert.match(RT.slice(at), new RegExp(`\\b${ln}:\\{`), ln); }
+  const f = vm.runInNewContext(`const AIR_RULES=R,REG={id:'meridian'},clamp=(v,a,b)=>Math.max(a,Math.min(b,v));${RT.match(/\nconst WORLD=[^\n]*\n/)[0]}${RT.match(/\nfunction airFarD\([^\n]*\n/)[0]}airFarD`, { R: RULES });
+  for (const rg of ['frostmarch', 'silentmoors', 'rumcays', 'x']) assert.equal(farHexes('meridian', rg), f(rg)); assert.equal(farHexes('ashen', 'terra'), farHexes('terra', 'ashen'));
   const cols = regionGrid('meridian').cols; for (const [a, b] of [[0, 5], [cols - 1, cols], [1234, 45678], [7, 7]]) assert.equal(hexes(a, b, cols), hexDistIn(a, b, cols));
   near(oilFar(60, 1, ''), 1.5); near(oilFar(60, 2, 'eng'), 0.75); near(oilFar(60, 2, 'freight'), 1.5); near(oilFar(60, 3, 'hub'), 0.75); near(oilLoad(100, 1, ''), 4); near(oilLoad(100, 2, 'freight'), 2); near(oilLoad(100, 2, 'passenger'), 4);
 });
@@ -39,7 +39,7 @@ test('the sums: gates, kinds, orders over what land and sea carry, oil for the w
   const b = row('b', { cities: [{ c: 30, b: [port()] }], deals: [{ id: 'big', w: 'a', g: ['oil', 500], r: ['food', 250] }, { id: 'small', w: 'a', g: ['oil', 50], r: ['food', 50] }], air: [route('deal', 30, 0, { d: 'small' })] });
   const gone = row('c', { cities: [{ c: 5, b: [port()] }], air: [route('pax', 5, 6)] }, NOW - 8 * DAY), none = { id: 'd', reg: 'meridian', t: NOW };
   const s = airSummary([a, b, gone, none], NOW);
-  assert.equal(s.of, 3); assert.equal(s.n, 2); assert.equal(s.fly, 2); assert.deepEqual(s.t, [1, 1, 0]); assert.deepEqual(s.ln, { freight: 1 }); assert.deepEqual(s.g, [3, 3]); assert.deepEqual(s.r, { pax: 1, deal: 2, own: 0, far: 0 });
+  assert.equal(s.of, 3); assert.equal(s.n, 2); assert.equal(s.fly, 2); assert.deepEqual(s.t, [1, 1, 0, 0]); assert.deepEqual(s.ln, { freight: 1 }); assert.deepEqual(s.g, [3, 3]); assert.deepEqual(s.r, { pax: 1, deal: 2, own: 0, far: 0 });
   assert.deepEqual(s.ord, [1, 750]); assert.equal(s.u, 850); assert.deepEqual(s.to, [1, 2]); assert.deepEqual(s.fee, { 10: 1 });
   const want = [oilFar(hexes(0, 30, cols), 2, 'freight') + oilFar(hexes(0, 60, cols), 2, 'freight') + oilFar(hexes(30, 0, cols), 1, ''), 750 / 25 / 2 + 100 / 25]; assert.deepEqual(s.oil, want.map(v => Math.round(v * 10) / 10));
   assert.deepEqual(airNight([none], NOW), {}); assert.deepEqual(Object.keys(airNight([a, b], NOW)).sort(), ['fly', 'n', 'of', 'oil', 'ord', 'r', 'to', 'u']);

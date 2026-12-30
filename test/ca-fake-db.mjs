@@ -22,6 +22,7 @@ export function fakeDb(docs = {}) {
           if (op === '<=') return x <= v;
           if (op === '>') return x > v;
           if (op === '>=') return x >= v;
+          if (op === 'array-contains') return Array.isArray(x) && x.includes(v);
           if (op === 'array-contains-any') return Array.isArray(x) && v.some(y => x.includes(y));
           throw new Error('op ' + op);
         };

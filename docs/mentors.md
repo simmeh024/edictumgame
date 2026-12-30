@@ -331,9 +331,8 @@ These are written by the server and turned into letters by the page, from the of
 
 ## Cross-region letters
 
-Mentors and ambassadors may write to any nation in any region. The page opens the "Any region" picker for them
-(admin-only before), and a player's game keeps letters from a mentor or ambassador of another region. The Firestore rules
-already allow letters to any nation. Players may write back.
+Every player may write to every other, in any region, since 30 December 2026 (docs/letters.md); before that only admins,
+mentors and ambassadors could.
 
 ## Pages
 
