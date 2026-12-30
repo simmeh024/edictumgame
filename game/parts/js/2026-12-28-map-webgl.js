@@ -62,9 +62,22 @@ function mglMove(cv,v,s){const k=cv._mgl||(cv._mmf0&&{T:mapTerr(cv.dataset.map),
 const MGL_SLOW=40,MGL_AGAIN=3000;
 function mglTime(cv){
   const m=LZ.mods.mapgl,k=cv._mgl,A=cv.width*cv.height;if(!k||!m||!m.time||mglPick()!==1||A<=1.5*(MGL_ERR.px||0)||performance.now()<(MGL_ERR.wait||0))return;MGL_ERR.px=A;
-  try{const v=viewOf(cv.dataset.map,cv);MGL_ERR.ms=m.time(cv,k.T,v,mapScale(cv,v),cv._mmcol,k.ta,true,cv.dataset.map);
-    if(!(MGL_ERR.ms>MGL_SLOW))MGL_ERR.wait=0;else if(MGL_ERR.wait){m.stop('slow');redrawMaps();}
-    else{MGL_ERR.px=0;MGL_ERR.wait=performance.now()+MGL_AGAIN;setTimeout(()=>{if(cv.isConnected&&!mapMoving(cv))mglTime(cv);},MGL_AGAIN+50);}}catch(e){}
+  try{m.time(()=>{if(!cv.isConnected||mapMoving(cv)||m.at()!==cv.parentElement)return false;const v=viewOf(cv.dataset.map,cv);return m.draw(cv,k.T,v,mapScale(cv,v),cv._mmcol,k.ta,true,cv.dataset.map);},ms=>{
+    if(ms<0){MGL_ERR.px=0;return;}MGL_ERR.ms=ms;if(!(ms>MGL_SLOW))MGL_ERR.wait=0;else if(MGL_ERR.wait){m.stop('slow');redrawMaps();}
+    else{MGL_ERR.px=0;MGL_ERR.wait=performance.now()+MGL_AGAIN;setTimeout(()=>{if(cv.isConnected&&!mapMoving(cv))mglTime(cv);},MGL_AGAIN+50);}});}catch(e){}
+}
+/* How long the chip takes for a frame, without anything waiting for it: a fence after the frame, looked at every few ms.
+   What counts is the last look at which the chip was not done, so a page that is busy itself never makes it look slow; the
+   best of three frames. done(-1): it could not be timed now (the tab went to the back, the map moved). Reading a pixel back
+   instead, as at first, held the page for up to 50 ms just as a map had opened */
+function mglProbe(gl,frame,done){
+  let k=0,best=Infinity;
+  const one=()=>{if(document.hidden||gl.isContextLost()||!frame()){done(-1);return;}
+    const f=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0),t=performance.now();gl.flush();let busy=0;
+    const look=()=>{if(document.hidden||gl.isContextLost()){done(-1);return;}const n=performance.now()-t;
+      if(gl.getSyncParameter(f,gl.SYNC_STATUS)!==gl.SIGNALED&&n<2000){busy=n;setTimeout(look,4);return;}
+      gl.deleteSync(f);best=Math.min(best,busy);if(++k<3&&best>0)one();else done(best);};setTimeout(look,4);};
+  one();
 }
 /* how much of the view a plate covers, 0 to 1. The land is whole without it, so a swipe goes on past the plate's margin,
    and a new one, the stop in a swipe, is drawn only once less than MGL_KEEP of the view has its names and marks */
@@ -84,11 +97,22 @@ function mglNmOn(){return !!mglNm();}
 function mglNmTry(f,no){try{return f(mglNm());}catch(e){MGL_NM.n++;MGL_NM.last=String(e&&e.message||e);if(MGL_NM.n>2){const m=LZ.mods.mapnames;if(m)m.hide();}return no;}}
 /* the names for a picture or plate P (drawMap), kept from before: {boxes, play(g), after(g)}; or null, and drawMap works
    them out and draws them as ever. A plate that is to do without them (P.nm) always has them, made for it if need be; in
-   the middle of a movement those kept will do for as long as MGL_KEEP of the view has them, like the plate itself */
+   the middle of a movement those kept will do for as long as MGL_KEEP of the view has them, like the plate itself. At a new
+   scale (a zoom) working them out is more than half of the plate's frame, so there they come after it, in two steps
+   (mm.nmq, mglNmLate), and those being moved stay up until then */
 function mglNames(cv,P,q){
   const W=cv._wd,moved=!!cv._set&&!cv._chg&&!!W&&W[0]===S.world&&W[1]===HIDN.w;if(!P&&!mapDraftOn){if(!moved&&!(cv._clk&&cv._chg===1))cv._pold=1;cv._set=cv._chg=cv._clk=0;}
   q.dpr=mfxDpr(cv);if(P){const o=P.sh||[0,0];q.view=[P.m+o[0],P.m+o[1],cv.clientWidth,cv.clientHeight];}
-  return mglNmTry(m=>{if(!m)return null;if(!P)m.pen(q.g);if(!P&&!moved&&!mapDraftOn){m.drop();return null;}const L=m.layout(q,!!P&&P.nm,P&&P.nm&&mapMoving(cv)?MGL_KEEP:0);if(!L)return null;if(P&&P.nm)m.load(L.tape);if(!P){cv._dc=L.dc;cv._cp={lines:L.lines,boxes:L.boxes};}return L;},null);
+  return mglNmTry(m=>{if(!m)return null;if(!P)m.pen(q.g);if(!P&&!moved&&!mapDraftOn){m.drop();return null;}const mv=P&&P.nm&&mapMoving(cv)&&cv._mm;if(mv)mv.nmq=null;
+    const L=mv&&m.layout(q,false,MGL_KEEP),R=mv&&!L&&m.room(q,MGL_KEEP);if(R){mv.nmq={q:Object.assign({},q,{g:null}),t:null};return R;}return mglNmHave(cv,P,q,m,L||m.layout(q,!!P&&P.nm,mv?MGL_KEEP:0));},null);
+}
+function mglNmHave(cv,P,q,m,L){
+  if(!L)return null;if(P&&P.nm)m.load(L.tape);if(!P){cv._dc=L.dc;cv._cp={lines:L.lines,boxes:L.boxes};}return L;
+}
+/* the next step of the names a plate is still to have, after a frame of the movement: first where they go, then their pictures */
+function mglNmLate(cv){
+  const mm=cv._mm,N=mm&&mm.nmq;if(!N)return;mm.nmq=null;
+  mapAsDrawn(cv,()=>mglNmTry(m=>{if(!m)return;if(!N.t){if((N.t=m.late(N.q)))mm.nmq=N;}else m.load(N.t);},null));
 }
 /* in an idle moment: those round about the full picture on the canvas, for the next swipe; true when it did a part of that
    and is to be asked again */
@@ -121,7 +145,7 @@ function mglSign(g,i,s,col,T,flat,kind){
   g.save();g.translate(-x,-y);g.lineJoin=g.lineCap='round';mapSigns(g,s,col,byT,byP,T,kind,flat,x,x,y,y);if(mglSeason(kind)&&kind!=='mini')seaSigns({g,s,col,byT,byP,T,kind});g.restore();
 }
 LZ_API.mapgl=()=>({MAP,mglBase,HEX_W,HEX_R,MAP_PW,LAKE_A,PAINT_COL,RLF_H,RLF_RS,RLF_FC,RLF_VEC,SF_WL,SF_WA,SF_DL,SF_LW,SF_LWMAX,SF_SH,SF_RAMP,SEA_ICE,SEA_CAP,SEA_CAPK,SEA_CAPF,
-  paintOf,sfField,sfPal,rlfField,rlfDark,seaState,seaPal,mtpCells,mapTerrCol,lensEdge,lensOn,lensFill,lensColors,axMapFlat,axMapB,mfxDpr,mapMoving,mglSeason,mglSoft,mglUnmade,
+  paintOf,sfField,sfPal,rlfField,rlfDark,seaState,seaPal,mtpCells,mapTerrCol,lensEdge,lensOn,lensFill,lensColors,axMapFlat,axMapB,mfxDpr,mapMoving,mglSeason,mglSoft,mglProbe,mglUnmade,
   rvReady,rvPieces,rvLook,rvCols,rvTier,seaIcePieces,seaLakeIce,SEA_RIVICE,SEA_RIVICE_W,mglFells,mglSignKeys,mglSign,redraw:mglRedraw});
 /* what the switch says beside it */
 function mglState(){
@@ -150,7 +174,7 @@ function spGlMod(){
 }
 function spGl(cv,B,W,v,s,dpr,P,teaser){
   try{const m=spGlMod();if(m&&m.ready()&&!m.why()){const at=m.at(),copy=!!at&&at!==cv.parentElement&&at.isConnected,r=m.draw(cv,B,W,v,s,{dpr,pal:P,ground:teaser?spFaint(P):1,held:teaser?SP_FAINT:1,copy});
-    if(r===2)spSched(cv);if(r){if(!copy)spGlTime(cv,m);return copy?2:1;}}}
+    if(r){if(!copy)spGlTime(cv,m);return copy?2:1;}}}
   catch(e){SPGL.n++;SPGL.last=String(e&&e.message||e);}
   const x=LZ.mods.moongl;if(x&&x.at()===cv.parentElement)x.hide();return 0;
 }
@@ -159,9 +183,11 @@ function spGlCopy(g,w,h){const m=LZ.mods.moongl;g.drawImage(m.picture(),0,0,w,h)
 function spGlTime(cv,m){
   const A=cv.width*cv.height;if(mglPick()!==1||A<=1.5*SPGL.px)return;clearTimeout(SPGL.w);
   SPGL.w=setTimeout(()=>{if(!cv.isConnected||mglPick()!==1||!m.ready()||m.at()!==cv.parentElement)return;SPGL.px=A;
-    try{SPGL.ms=m.time();if(!(SPGL.ms>MGL_SLOW))SPGL.slow=0;else if(SPGL.slow++){m.stop('slow');spRedraw();}else{SPGL.px=0;spGlTime(cv,m);}}catch(e){}},SPGL.slow?MGL_AGAIN:700);
+    try{m.time(()=>cv.isConnected&&!cv._mvg&&m.at()===cv.parentElement&&m.again(),ms=>{if(ms<0){SPGL.px=0;return;}SPGL.ms=ms;if(!(ms>MGL_SLOW))SPGL.slow=0;else if(SPGL.slow++){m.stop('slow');spRedraw();}else{SPGL.px=0;spGlTime(cv,m);}});}catch(e){}},SPGL.slow?MGL_AGAIN:700);
 }
+/* the ready pictures of names, where this map's ground is drawn by it */
+function spGlNames(cv){const m=LZ.mods.moongl;return m&&m.put&&m.at()===cv.parentElement?m:null;}
 /* the page has no such map any more: its canvas is let go */
 function spGlTidy(){const m=LZ.mods.moongl;if(m&&m.at()&&!document.querySelector('canvas.sp-cv'))m.hide();}
-LZ_API.moongl=()=>({HEX_W,HEX_R,SP_CH,spOv,spOw,spOvPaint,spChunk,spNb,spCratersIn,spMoonBasins,spMarsGeo,spFX,spFY,mglSoft,redraw:spRedraw});
+LZ_API.moongl=()=>({HEX_W,HEX_R,SP_CH,spOv,spOw,spNb,spCratersIn,spMoonBasins,spMarsGeo,spFX,spFY,mglSoft,mglProbe,redraw:spRedraw});
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.mgl=()=>({SPGL,spGl,spGlMod,spDraw,spWorld,spViewOf,SPB,moon:LZ.mods.moongl,MGL_ERR,MGL_NM,names:LZ.mods.mapnames,mglNmOn,mglNmAhead,MAP_LAYERS,mglPick,mglOn,mglLand,mglLive,mglTime,mglMod,mapBox,initMaps,spBox,mglState,mglAgain,mod:LZ.mods.mapgl,setMapOpt,redrawMaps,viewOf,mapScale,drawMap,mapMoveStart,schedule,mapTerr,commit,MAP,S,HEX_W,mglSignKeys,mglSign,seaState,rvReady,paintOf,axSet,seaClock:v=>{seaClock=v;}});}catch(e){}

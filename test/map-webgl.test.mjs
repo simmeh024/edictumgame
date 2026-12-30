@@ -14,11 +14,11 @@ const cut = (a, b) => { const i = game.indexOf(a); assert.ok(i >= 0, a); const j
 /* the part, with a stand-in page and drawing */
 function page({ gl, m = {}, tilt = false } = {}) {
   const asked = [], calls = [], on = {}, controls = [], timers = [], maps = [], again = [];
-  const mod = { ok: true, bad: '', in: null, start: any => calls.push('start ' + any), ready: () => mod.ok && !mod.bad, why: () => mod.bad, at: () => mod.in, picture: () => 'picture', draw: (...a) => { calls.push('draw'); mod.last = a; if (mod.throws) throw new Error('boom'); if (mod.can === false) return false; if (!a[8]) mod.in = a[0].parentElement; return true; }, hide: () => { calls.push('hide'); mod.in = null; }, time: () => mod.ms || 1, stop: w => { calls.push('stop ' + w); mod.bad = w; }, ...m };
+  const mod = { ok: true, bad: '', in: null, start: any => calls.push('start ' + any), ready: () => mod.ok && !mod.bad, why: () => mod.bad, at: () => mod.in, picture: () => 'picture', draw: (...a) => { calls.push('draw'); mod.last = a; if (mod.throws) throw new Error('boom'); if (mod.can === false) return false; if (!a[8]) mod.in = a[0].parentElement; return true; }, hide: () => { calls.push('hide'); mod.in = null; }, time: (f, done) => { mod.timed = (mod.timed || 0) + 1; done(f() ? mod.ms || 1 : -1); }, stop: w => { calls.push('stop ' + w); mod.bad = w; }, ...m };
   const c = vm.createContext({ LZ: { mods: { mapgl: mod }, bad: {}, ld: {} }, LZ_API: {}, MAPOPT_MEM: gl === undefined ? {} : { gl }, mapOpt: (k, d) => (k in c.MAPOPT_MEM ? c.MAPOPT_MEM[k] : d), setMapOpt: (k, v) => { c.MAPOPT_MEM[k] = v; }, lzMod: n => { asked.push(n); return c.LZ.mods[n] || null; }, SEA: {}, RECL: { sig: '', time: new Map() }, REG: { id: 'r' }, atlasCut: () => 100, schedule: cv => again.push(cv), redrawMaps: () => again.push('all'), mapTerr: k => 'land of ' + k,
     mapPlateOk: cv => cv.dataset.map !== 'mini' && !tilt, mfxTilted: cv => tilt && cv.dataset.map === 'main', mapMoving: () => false, performance: { now: () => c.now }, now: 1e4, MAP_CONTROLS: controls, esc: x => x, viewOf: () => ({}), mapScale: () => 1, setTimeout: f => timers.push(f), window: {}, document: { addEventListener: (t, f) => { on[t] = f; }, querySelectorAll: () => maps.filter(x => x.parentElement.isConnected) } });
   vm.runInContext(part + '\nthis.X={mglPick,mglOn,mglLand,mglMove,mglCopy,mglTime,mglCover,mglState,mglSoon,mglSeason,mglUnmade,mglBase,MGL_KEEP,MGL_SLOW,MGL_ERR};', c);
-  const map = kind => { const wrap = { isConnected: true, classList: { contains: k => k === 'map-wrap' }, querySelector: () => cv }, cv = { dataset: { map: kind }, _mmcol: {}, parentElement: wrap, width: 900, height: 500 }; maps.push(cv); return cv; };
+  const map = kind => { const wrap = { isConnected: true, classList: { contains: k => k === 'map-wrap' }, querySelector: () => cv }, cv = { dataset: { map: kind }, _mmcol: {}, parentElement: wrap, isConnected: true, width: 900, height: 500 }; maps.push(cv); return cv; };
   return { ...c.X, c, mod, asked, calls, on, timers, again, map, html: () => controls.map(f => f()).join(''), cv: map('main') };
 }
 
@@ -59,13 +59,28 @@ test('the 2D map draws whenever the land cannot be: not ready, no chip, taken aw
 });
 
 test('a chip that is too slow: timed once, and again only on a much larger map; slow twice, the canvas', () => {
-  const P = page(); P.mod.ms = P.MGL_SLOW; P.mglLand(P.cv, {}, {}, 1, {}, 0.5); let n = 0; const time = P.mod.time; P.mod.time = () => { n++; return time(); };
-  P.mglTime(P.cv); P.mglTime(P.cv); assert.equal(n, 1); assert.equal(P.mod.bad, ''); P.cv.width = 1920; P.cv.height = 1080; P.mod.ms = P.MGL_SLOW + 1; P.timers.length = 0; P.cv.isConnected = true; P.mglTime(P.cv); assert.equal(n, 2);
+  const P = page(); P.mod.ms = P.MGL_SLOW; P.mglLand(P.cv, {}, {}, 1, {}, 0.5); let n = 0; const time = P.mod.time; P.mod.time = (...a) => { n++; time(...a); };
+  P.mglTime(P.cv); P.mglTime(P.cv); assert.equal(n, 1); assert.equal(P.mod.bad, ''); P.cv.width = 1920; P.cv.height = 1080; P.mod.ms = P.MGL_SLOW + 1; P.timers.length = 0; P.mglTime(P.cv); assert.equal(n, 2);
   assert.equal(P.mod.bad, '', 'the device can be busy: it is asked again'); P.mglTime(P.cv); assert.equal(n, 2, 'not at once'); assert.equal(P.timers.length, 1); P.c.now += 3050; P.timers[0](); assert.equal(n, 3);
   assert.equal(P.mod.bad, 'slow'); assert.deepEqual(P.again, ['all'], 'the maps are drawn on the canvas'); assert.equal(P.mglLand(P.cv, {}, {}, 1, {}, 0.5), 0); assert.match(P.mglState(), /quicker without it/);
   const T = page({ gl: 2 }); T.mod.ms = 900; T.mglLand(T.cv, {}, {}, 1, {}, 0.5); T.mglTime(T.cv); assert.equal(T.mod.bad, '', 'the tests’ browser has no chip at all');
-  const B = page(); B.cv.isConnected = true; B.mod.ms = 900; B.mglLand(B.cv, {}, {}, 1, {}, 0.5); B.timers.length = 0; B.mglTime(B.cv); B.mod.ms = 5; B.c.now += 3050; B.timers[0](); B.mod.ms = 900; B.cv.width *= 2; B.mglTime(B.cv); assert.equal(B.mod.bad, '', 'busy once is not slow, and is forgotten');
+  const B = page(); B.mod.ms = 900; B.mglLand(B.cv, {}, {}, 1, {}, 0.5); B.timers.length = 0; B.mglTime(B.cv); B.mod.ms = 5; B.c.now += 3050; B.timers[0](); B.mod.ms = 900; B.cv.width *= 2; B.mglTime(B.cv); assert.equal(B.mod.bad, '', 'busy once is not slow, and is forgotten');
   const U = page(); U.mod.ms = 900; U.mglLand(U.cv, {}, {}, 1, {}, 0.5); U.c.MAPOPT_MEM.gl = 0; U.mglTime(U.cv); U.c.now += 9000; U.mglTime(U.cv); assert.equal(U.mod.bad, '', 'put off, but the map is not drawn again yet: nothing is timed');
+});
+
+test('the timing holds nothing up, and a page that is busy itself does not make the chip slow', () => {
+  /* a stand-in chip that is done `ms` after the frame, on a page whose timers come `late` ms late */
+  const run = ({ ms, late = 0, hidden = -1, frame = () => true }) => {
+    const c = vm.createContext({ now: 0, q: [], performance: { now: () => c.now }, document: { get hidden() { return hidden >= 0 && c.now >= hidden; } }, setTimeout: (f, t) => c.q.push([c.now + t + late, f]) }), log = [];
+    const gl = { isContextLost: () => false, flush: () => log.push('flush'), fenceSync: () => ({ at: c.now + ms }), getSyncParameter: f => (c.now >= f.at ? 'yes' : 'no'), SIGNALED: 'yes', deleteSync: () => log.push('done') };
+    vm.runInContext(cut('function mglProbe(gl,frame,done){', '\n}\n') + '\n}\nthis.mglProbe=mglProbe;', c); let out = null; c.mglProbe(gl, frame, r => { out = r; }); if (frame()) assert.equal(out, null, 'nobody waits for it');
+    while (c.q.length && c.now < 60000) { const [t, f] = c.q.shift(); c.now = t; f(); } return { out, log, at: c.now };
+  };
+  let r = run({ ms: 0.5 }); assert.equal(r.out, 0, 'done at the first look: quick'); assert.deepEqual(r.log, ['flush', 'done'], 'and one frame says so');
+  r = run({ ms: 60 }); assert.ok(r.out > 50 && r.out <= 60, String(r.out)); assert.equal(r.log.filter(x => x === 'done').length, 3, 'the best of three');
+  assert.equal(run({ ms: 12, late: 300 }).out, 0, 'a busy page: the chip was done long before the first look');
+  assert.equal(run({ ms: 60, hidden: 30 }).out, -1, 'the tab went to the back'); assert.equal(run({ ms: 5, frame: () => false }).out, -1, 'the map moved, or has gone'); assert.ok(run({ ms: 1e9 }).out >= 1900, 'a chip that never answers is slow, not waited for');
+  const P = page(); P.mglLand(P.cv, {}, {}, 1, {}, 0.5); P.mod.ms = 900; P.c.mapMoving = () => true; P.mglTime(P.cv); assert.equal(P.mod.timed, 1); P.c.mapMoving = () => false; P.mglTime(P.cv); assert.equal(P.mod.timed, 2, 'what could not be timed is timed at the next rest'); assert.equal(P.mod.bad, '');
 });
 
 test('the file starts the drawing as it comes in, without waiting for the map to be drawn again', async () => {

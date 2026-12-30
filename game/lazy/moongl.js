@@ -8,13 +8,13 @@
      G  the colours: the 2D map's own overview (spOv), two texels a tile; far out it is simply shown smaller
      T  the kind of ground, which decides the engraving and the marks
      O  the holder's colour, and which edges are borders; W the same for the far view (spOw)
-   The ground is worked out in chunks of 32 by 32 tiles (spChunk): those in view first, a few each frame, and until a chunk
-   is in its tiles have the colours of the rough preview.
+   The ground is worked out in chunks of 32 by 32 tiles, a few at a time and those in view first (spIdleStep, part 0290),
+   and until a chunk is in its tiles have the colours of the rough preview.
    Every number of the look is the one spPaintCells and its helpers (part 0290) use: one changed there must be changed here.
    The part that asks for this file is game/parts/js/2026-12-28-map-webgl.js (spGl). */
 (window.EdictumLazy || (window.EdictumLazy = {})).moongl = function (G) {
   'use strict';
-  const { HEX_W, HEX_R, SP_CH, spOv, spOw, spOvPaint, spChunk, spNb, spCratersIn, spMoonBasins, spMarsGeo, spFX, spFY, mglSoft, redraw } = G;
+  const { HEX_W, HEX_R, SP_CH, spOv, spOw, spNb, spCratersIn, spMoonBasins, spMarsGeo, spFX, spFY, mglSoft, mglProbe, redraw } = G;
   const f = v => { const s = String(+(+v).toFixed(6)); return /[.e]/.test(s) ? s : s + '.'; };
   /* the tile's size in pixels between which the far view gives way to the tiles themselves */
   const FAR = [2.2, 4.5];
@@ -163,8 +163,8 @@ void main(){ o=vec4(0.); float l=length(p), a=atan(p.y,p.x)/3.14159265; bool dar
       if (n === O.done.length) { t.all = true; t.mip = false; gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GW, GH, gl.RGBA, gl.UNSIGNED_BYTE, O.img.data); } }
     /* the smaller versions, for the far view; and once in any case, as a texture without them has no colours at all */
     if (!t.mip && (wide || !t.had)) { gl.generateMipmap(gl.TEXTURE_2D); t.mip = t.had = true; }
-    /* the kinds of ground */
-    if (t.sent.size !== B.ch.size) { const D = t.kind; let from = B.ROWS, to = 0; for (const [k, K] of B.ch) { if (t.sent.has(k)) continue; t.sent.add(k); for (let o = 0; o < K.id.length; o++) if (K.id[o] >= 0) D[K.id[o]] = K.T[o] + 1; from = Math.min(from, K.cj * SP_CH); to = Math.max(to, Math.min(B.ROWS, (K.cj + 1) * SP_CH)); }
+    /* the kinds of ground; the table is there from the first picture on, before any chunk is */
+    if (!t.made || t.sent.size !== B.ch.size) { const D = t.kind; let from = B.ROWS, to = 0; for (const [k, K] of B.ch) { if (t.sent.has(k)) continue; t.sent.add(k); for (let o = 0; o < K.id.length; o++) if (K.id[o] >= 0) D[K.id[o]] = K.T[o] + 1; from = Math.min(from, K.cj * SP_CH); to = Math.max(to, Math.min(B.ROWS, (K.cj + 1) * SP_CH)); }
       gl.activeTexture(gl.TEXTURE0); if (!t.made) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8UI, B.COLS, B.ROWS, 0, gl.RED_INTEGER, gl.UNSIGNED_BYTE, D); t.made = true; } else if (to > from) gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, from, B.COLS, to - from, gl.RED_INTEGER, gl.UNSIGNED_BYTE, D.subarray(from * B.COLS, to * B.COLS)); }
     /* the colonies; ow.tv counts the changes to each chunk */
     let tv = 0; for (const v of ow.tv) tv += v;
@@ -176,15 +176,12 @@ void main(){ o=vec4(0.); float l=length(p), a=atan(p.y,p.x)/3.14159265; bool dar
 
   /* ── a frame: the ground of body B with the colonies W at the view v, s CSS pixels to the map unit ──
      q: {dpr, pal (spPal), ground, held (how strongly each is drawn: a teaser is faint), copy (as in mapgl.js)}. 0 when it
-     could not be drawn, 1 when it is, 2 when ground in view is still to come and it is to be drawn again */
+     could not be drawn, 1 when it is */
   function draw(cv, B, W, v, s, q) {
     if (!ok || gl.isContextLost()) return 0; if (2 * B.COLS + 1 > maxTex) { why = 'size'; return 0; }
     const wrap = cv.parentElement, w = cv.clientWidth, h = cv.clientHeight, dpr = q.dpr, PW = cv.width, PH = cv.height; if (!wrap || !PW || !PH) return 0;
     if (!q.copy && c.parentElement !== wrap) wrap.prepend(c); if (c.width !== PW || c.height !== PH) { c.width = PW; c.height = PH; }
-    const Q = s * dpr, px = Q * HEX_W, z = Math.max(0, Math.min(1, (px - FAR[0]) / (FAR[1] - FAR[0]))), t = body(B), x0 = v.cx - w / 2 / s, y0 = v.cy - h / 2 / s, x1 = v.cx + w / 2 / s, y1 = v.cy + h / 2 / s; let more = false;
-    if (z > 0) { /* the ground in view, nearest the middle first, for at most 8 ms a frame */
-      const O = spOv(B), L = [], cw = HEX_W * SP_CH, ch = 1.5 * HEX_R * SP_CH, t0 = performance.now(); for (let j = Math.max(0, Math.floor(y0 / ch) - 1); j <= Math.min(B.CY - 1, Math.floor(y1 / ch)); j++) for (let i = Math.max(0, Math.floor(x0 / cw) - 1); i <= Math.min(B.CX - 1, Math.floor(x1 / cw)); i++) if (!O.done[j * B.CX + i]) L.push([Math.hypot((i + 0.5) * cw - v.cx, (j + 0.5) * ch - v.cy), i, j]);
-      L.sort((a, b) => a[0] - b[0]); for (const [, i, j] of L) { if (performance.now() - t0 > 8) { more = true; break; } spOvPaint(B, O, spChunk(B, i, j), q.pal, true); } }
+    const Q = s * dpr, px = Q * HEX_W, z = Math.max(0, Math.min(1, (px - FAR[0]) / (FAR[1] - FAR[0]))), t = body(B), x0 = v.cx - w / 2 / s, y0 = v.cy - h / 2 / s, x1 = v.cx + w / 2 / s, y1 = v.cy + h / 2 / s;
     tables(B, W, t, z < 1);
     const dk = q.pal.dk ? 1 : 0, rgb = k => [1, 3, 5].map(i => parseInt(k.slice(i, i + 2), 16) / 255), hx = w * dpr / 2, hy = h * dpr / 2; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, PW, PH);
     const whole = k => { const { p, u } = P[k]; gl.useProgram(p); gl.uniform2i(u.uGrid, B.COLS, B.ROWS); gl.uniform2f(u.uRes, PW, PH); gl.uniform2f(u.uHalf, hx, hy); gl.uniform2f(u.uC, v.cx, v.cy); gl.uniform4f(u.uA, q.ground, q.held, z * z * (3 - 2 * z), dk ? 0.5 : 0.42); gl.uniform1f(u.uPx, 1 / Q); gl.uniform1f(u.uS, s); gl.uniform1f(u.uLod, Math.log2(Math.max(1, (2 / px + 1 / (Q * 1.5 * HEX_R)) / 2))); gl.uniform1f(u.uMoon, B.id === 'moon' ? 1 : 0); gl.uniform1f(u.uDark, dk); if (u.uSpace) gl.uniform3fv(u.uSpace, rgb(q.pal.space)); if (u.uSeed) gl.uniform1ui(u.uSeed, B.seed); gl.bindVertexArray(quad.va); gl.drawArrays(gl.TRIANGLES, 0, 3); };
@@ -195,14 +192,33 @@ void main(){ o=vec4(0.); float l=length(p), a=atan(p.y,p.x)/3.14159265; bool dar
       if (t.lines) { const u = set(2), moon = B.id === 'moon'; gl.uniform4fv(u.uL, moon ? (dk ? [0, 0, 0, 0.45 * a, 1, 1, 1, 0.07 * a] : [0.157, 0.196, 0.204, 0.35 * a, 1, 1, 1, 0.35 * a]) : dk ? [0.078, 0.039, 0.024, 0.45 * a, 1, 1, 1, 0.07 * a] : [0.471, 0.275, 0.188, 0.35 * a, 1, 1, 1, 0.35 * a]); gl.bindVertexArray(t.lines.va); gl.drawArrays(gl.TRIANGLE_STRIP, 0, t.lines.n); }
       rings(t.big, 0, t.big.n); if (3 * HEX_W * s > 3) { const m = 3.2 * HEX_W, A = row(t.y, y0 - m); rings(t.small, A, row(t.y, y1 + m) - A); } }
     whole(1); gl.disable(gl.BLEND); gl.bindVertexArray(null);
-    draws++; if (!q.copy) last = [cv, B, W, { ...v }, s, q]; return more ? 2 : 1;
+    draws++; if (!q.copy) last = [cv, B, W, { ...v }, s, q]; return 1;
   }
   const row = (y, v) => { let a = 0, b = y.length; while (a < b) { const m = (a + b) >> 1; if (y[m] < v) a = m + 1; else b = m; } return a; };
   /* the picture under its own map again, after one that was copied elsewhere */
-  const again = () => { if (last && c.parentElement && last[0].parentElement === c.parentElement) draw(...last); };
-  function hide() { last = null; if (!c) return; if (c.parentElement) c.remove(); if (c.width > 1) c.width = c.height = 1; }
-  /* as in mapgl.js: the best of three frames, each waited for; and no more of it */
-  function time() { if (!last) return 0; let best = 1e9; const one = new Uint8Array(4), a = last; for (let k = 0; k < 3; k++) { const t = performance.now(); if (!draw(...a)) return 0; gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); best = Math.min(best, performance.now() - t); } return best; }
+  const again = () => (last && c.parentElement && last[0].parentElement === c.parentElement ? draw(...last) : 0);
+  /* ── names and flags as ready pictures ── each lies on one sheet, in rows, and is put at its place while the map moves;
+     painting a name is three strokes of text, and there are some seventy of them. put: whether it has drawn the picture k,
+     w by h with its corner l, t from (x, y); one that is not on the sheet yet is laid there by paint in the next idle
+     moment, all of them together, as a sheet that is written and read in turn is copied each time */
+  const SW = 2048, SH = 1024; let sh = null, want = new Map(), asked = false;
+  function put(g, k, x, y, l, t, w, h, dpr, moving, paint) {
+    if (sh && sh.d !== dpr) wipe(); const q = sh && sh.m.get(k);
+    if (!q) { if (!sh || !sh.full) { want.set(k, [l, t, w, h, dpr, paint]); if (!asked) { asked = true; (window.requestIdleCallback || setTimeout)(lay, window.requestIdleCallback ? { timeout: 300 } : 60); } } return false; }
+    if (!moving) return false; g.drawImage(sh.c, q[0], q[1], q[2], q[3], Math.round((x + l) * dpr) / dpr, Math.round((y + t) * dpr) / dpr, q[2] / dpr, q[3] / dpr); return true;
+  }
+  function lay() {
+    asked = false; if (!sh) { const e = document.createElement('canvas'); e.width = SW; e.height = SH; sh = { c: e, g: e.getContext('2d'), d: 0, x: 0, y: 0, r: 0, m: new Map(), full: false }; } const e = sh.g;
+    for (const [k, [l, t, w, h, d, paint]] of want) { if (!sh.d) sh.d = d; if (d !== sh.d || sh.m.has(k)) continue; const W = Math.ceil(w * d), H = Math.ceil(h * d); if (sh.x + W > SW) { sh.x = 0; sh.y += sh.r + 1; sh.r = 0; } if (W > SW || sh.y + H > SH) { sh.full = true; break; }
+      e.save(); e.setTransform(d, 0, 0, d, sh.x - l * d, sh.y - t * d); paint(e); e.restore(); sh.m.set(k, [sh.x, sh.y, W, H]); sh.x += W + 1; sh.r = Math.max(sh.r, H); }
+    want = new Map();
+  }
+  /* a full sheet starts afresh once the map is left or a typeface has come in */
+  function wipe() { if (sh) sh.c.width = sh.c.height = 1; sh = null; want = new Map(); }
+  try { document.fonts.addEventListener('loadingdone', wipe); } catch (e) {}
+  function hide() { last = null; wipe(); if (!c) return; if (c.parentElement) c.remove(); if (c.width > 1) c.width = c.height = 1; }
+  /* as in mapgl.js; and no more of it */
+  const time = (frame, done) => mglProbe(gl, frame, done);
   const stop = w => { why = w; ok = false; clearTimeout(wait); hide(); };
-  return { start, ready: () => ok, why: () => why, draw, again, time, stop, hide, picture: () => c, at: () => (c ? c.parentElement : null), info: () => ({ ok, why, lost, draws, canvas: c, gl, tab }) };
+  return { start, ready: () => ok, why: () => why, draw, again, put, time, stop, hide, picture: () => c, at: () => (c ? c.parentElement : null), info: () => ({ ok, why, lost, draws, canvas: c, gl, tab }) };
 };

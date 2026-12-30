@@ -584,9 +584,8 @@ document.addEventListener('click',e=>{
   if(a==='bt-move'&&S.btSel){btMove(S.btSel.x);return;}
 });
 document.addEventListener('submit',e=>{const f=e.target.closest('form.bt-ren');if(!f)return;e.preventDefault();const i=f.querySelector('input');btRename(+f.dataset.x,i?i.value:'');});
-/* the page keeps itself fresh: live numbers every two seconds, the map every ten, a new snapshot re-renders */
+/* the page keeps itself fresh: live numbers every two seconds, the map every ten; news of the belt draws the page again (spnDue, asked by the Space page's clock) */
 setInterval(()=>{if(S.view!=='space'||S.spBody!=='belt'||document.hidden)return;const now=Date.now();
-  if(BT.wa!==S.worldAll){const first=BT.wa===undefined;BT.wa=S.worldAll;if(!first){const ae=document.activeElement;if(!(ae&&ae.closest&&ae.closest('form,.bt-ren'))){render();return;}}}
   const n=S.nation;if(n&&n.belt){document.querySelectorAll('[data-live="bt-rp"]').forEach(el=>{el.textContent=Math.floor(btRP(n,now));});document.querySelectorAll('[data-live="bt-left"]').forEach(el=>{el.textContent=Math.ceil((btArr(n.belt)-now)/DAY);});}
   document.querySelectorAll('[data-live="bt-voybar"]').forEach(el=>{const a=+el.dataset.s,b=+el.dataset.d;el.style.width=clamp((now-a)/(b-a)*100,0,100).toFixed(2)+'%';});
   if(now-(BT.lastRd||0)>10000){BT.lastRd=now;btRedraw();}

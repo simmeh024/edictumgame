@@ -22,7 +22,7 @@
   'use strict';
   const { MAP, mglBase, HEX_W, HEX_R, MAP_PW, LAKE_A, PAINT_COL, RLF_H, RLF_RS, RLF_FC, RLF_VEC, SF_WL, SF_WA, SF_DL, SF_LW, SF_LWMAX, SF_SH, SF_RAMP,
     SEA_ICE, SEA_CAP, SEA_CAPK, SEA_CAPF, paintOf, sfField, sfPal, rlfField, rlfDark, seaState, seaPal, mtpCells, mapTerrCol, lensEdge, lensOn, lensFill,
-    lensColors, axMapFlat, axMapB, mfxDpr, mapMoving, mglSeason, mglSoft, mglUnmade,
+    lensColors, axMapFlat, axMapB, mfxDpr, mapMoving, mglSeason, mglSoft, mglProbe, mglUnmade,
     rvReady, rvPieces, rvLook, rvCols, rvTier, seaIcePieces, seaLakeIce, SEA_RIVICE, SEA_RIVICE_W, mglFells, mglSignKeys, mglSign, redraw } = G;
 
   const f = v => { const s = String(+(+v).toFixed(6)); return /[.e]/.test(s) ? s : s + '.'; }, list = a => a.map(f).join(','), arr = a => `float[${a.length}](${list(a)})`;
@@ -351,9 +351,8 @@ void main(){ if(L<0.){ o0=h; o1=vec4(g.xyz,0.); return; } float d=length(vec2(p.
     if (soft && gl && !gl.isContextLost()) { gl.deleteRenderbuffer(soft.rb); gl.deleteFramebuffer(soft.fb); } soft = null;
     if (mask && gl && !gl.isContextLost()) { for (const t of [6, 7]) put(t, gl.RGBA8, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, null); mask.w = mask.h = 0; }
   }
-  /* the time a frame of a movement takes on this device, in ms: the best of three, each waited for (reading a pixel back
-     waits until it is drawn) */
-  function time(...a) { let best = 1e9; const px = new Uint8Array(4); for (let k = 0; k < 3; k++) { const t = performance.now(); if (!draw(...a)) return 0; gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); best = Math.min(best, performance.now() - t); } return best; }
+  /* how long a frame takes here (mglProbe): frame draws one, done has the milliseconds */
+  const time = (frame, done) => mglProbe(gl, frame, done);
   /* too slow here: the 2D map from now on */
   const stop = w => { why = w; ok = false; clearTimeout(wait); hide(); };
   return { start, ready: () => ok, why: () => why, draw, time, stop, hide, picture: () => c, at: () => (c ? c.parentElement : null), info: () => ({ ok, why, lost, draws, canvas: c, gl, up, sheet }), FS };

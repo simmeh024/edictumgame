@@ -509,7 +509,7 @@ function start(data){
   connect();
   /* in a background tab only the title keeps count; the clock's work, and the saves it makes, wait for the
      player's return (quietBack) */
-  setInterval(()=>{if(document.hidden)tabTitle();else tick();},10000);
+  window.setInterval(()=>{if(document.hidden)tabTitle();else tick();},10000);
   window.addEventListener('popstate',()=>{const r=rewardRoute(location.hash);if(r){rewardOpen(r.kind,r.id,false);return;}S.colDetail=null;const h0=(location.hash||'').slice(1),h=uxHashView(h0);if(['nation','visit','issues','map','explore','atlas','cities','diplomacy','war','trade','government','games','census','ranking','stats','region','messages','settings','help','museum','achievements','customise','world','admin-help','admin-sus'].concat(ADM_VIEWS,EXT_PAGES).includes(h)){S.noPush=true;go(h);}});
 }
 /* ───────── the poster: the nation as a decorated map, saved as a picture ─────────

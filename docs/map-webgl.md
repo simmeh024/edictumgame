@@ -157,8 +157,9 @@ the tile under each pixel, in four tables of one texel a tile:
 | holders | the colony's colour, and which edges are borders, on both sides | a colony lands, grows or moves |
 | far holders | the same for the far view (`spOw`) | as above |
 
-- The ground is worked out in pieces of 32 by 32 tiles, those in the middle of the view first, for at most 8 ms a frame; the
-  rough preview's colours show until then. `draw` returns 2 while there is more to come.
+- The ground is worked out in pieces of 32 by 32 tiles, those in the middle of the view first, by `spIdleStep` (part 0290)
+  alone: `SP_IDLE_MS` (7 ms) of a frame, 3 while the map moves. The rough preview's colours show until then, and the map is
+  drawn again for new pieces at most every 80 ms. `draw` makes none itself.
 - Rilles and riverbeds are strips, craters and volcanoes are rings, put on the chip once for each body.
 - **The look is written twice**: `spTexture`, `spLines`, `spCraterRims`, `spGlyphs` and the colours in `spPaintCells` (part 0290) have
   their like in the programs. Change both; `test/moon-map.mjs` compares the colours at five zooms.
@@ -167,6 +168,26 @@ the tile under each pixel, in four tables of one texel a tile:
 map, below 960 pixels the bar at the foot says what is selected, and the wheel zooms without Ctrl. A Moon seen whole opens
 filling the screen, on the player's own colony (`spFsFill`), as it would be a narrow band on a phone held upright, and it is
 whole again afterwards. The asteroid belt has no full screen: it is a drawing of its own (`.bt-cv`).
+
+## Kept smooth
+
+What stops a map is seldom its own drawing. On 30 December 2026 most of what a player felt on a laptop came from around it:
+
+- **The Space page was drawn again at every save of any nation, anywhere**, every two seconds on a busy evening. `spnDue` (part
+  `2026-12-22-map-saves.js`) draws it only when the records say something else of the Moon, Mars or the belt (`SPNW_SEEN`; what
+  follows from the clock, `SPNW_RUN`, waits a minute). A new field of a nation that the Space page shows belongs in that list.
+- **Everything waits while a map moves**, the Moon included: page draws (`mapBusy`), other nations' saves, and every
+  `setInterval` of the game of five seconds or slower, five seconds at most (`clkStill`; the game has a `setInterval` of its own).
+  What waited runs one after the other. A canvas that moves sets `_mm.at`, on the Moon by `spMoved`.
+- **The Daily Dispatch** behind the bell and the map's news pins is a minute old at most (`dspLate`); it was made again at every
+  save of any nation. Whoever reads the paper gets it as it is.
+- **A hover** works out once a frame what is under the mouse, in a pass whose answers serve the next one too (`passKept`); the
+  tooltip is laid out only when its words change (`mapShowTip`), and the Moon's outline is a small canvas that is moved
+  (`spHover`), so the map is not drawn for it.
+- **Names on the Moon** are ready pictures while it moves (`put` in `moongl.js`) and real text at rest, as on the World map.
+- **A zoom's new names come after its new plate**, worked out in one frame and laid on their sheet in the next (`mglNmLate`); those
+  that were up stay until then, and the marks keep clear of them (`room`). In one frame it was a stop of 35 to 66 ms.
+- **The chip is timed by a fence** (`mglProbe`), which nobody waits for. Reading a pixel back held the page for up to 50 ms.
 
 ## What was measured
 
@@ -192,6 +213,8 @@ colours differ by 1 to 2 of 255 on average. Chrome and Firefox were tried; **no 
 - `test/map-names.test.mjs` (quick): the recorder against a plain canvas, when a tape is used again, the sheet, the
   places in a movement, the context lost, and the way back to the 2D map.
 - `test/moon-webgl.test.mjs` (quick): the same for the Moon and Mars, and the way in and out of full screen.
+- `test/map-smooth.test.mjs` (quick): the kept answers and the tooltip of a hover, the portions of the Moon's ground, its stars and
+  names. The clocks that wait and the Space page are in `test/map-saves.test.mjs`.
 - `test/moon-map.mjs` (browser, `npm run test:moon-map`): the Moon in full screen on a desktop and a phone, the ground against the
   canvas's, a colony that grows, and a device without a chip.
 - `test/map-webgl.mjs` (browser, `npm run test:map-webgl`): on by default and the canvas without a chip, put off, the land against the 2D map's on every kind of map, the rivers

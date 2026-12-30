@@ -423,7 +423,18 @@ function passGet(q,k,make){
   if(PASS.n!==S.nation||PASS.w!==S.world||PASS.h!==passHid()){m.clear();PASS.n=S.nation;PASS.w=S.world;PASS.h=passHid();}
   let a=m.get(q);if(!a)m.set(q,a=new Map());if(a.has(k))return a.get(k);const v=make();a.set(k,v);return v;
 }
-function passForget(){if(PASS.m)PASS.m.clear();}
+function passForget(){if(PASS.m)PASS.m.clear();PASS_K.m=null;}
+/* f in a pass whose answers are kept for the next call as well, for as long as the region's records are the same and for
+   PASS_KEEP ms at most: the tooltip under a moving mouse asks who holds what, whose cities are where and who may be
+   attacked for every hex it crosses, and worked all of it out again some ten times a frame (30 December 2026) */
+const PASS_KEEP=1000,PASS_K={m:null,n:null,w:null,h:null,at:0};
+function passKept(f,self,args){
+  if(PASS.d)return f.apply(self,args);
+  const K=PASS_K,now=performance.now(),h=passHid();
+  if(!K.m||K.n!==S.nation||K.w!==S.world||K.h!==h||now-K.at>PASS_KEEP){K.m=new Map();K.n=S.nation;K.w=S.world;K.h=h;K.at=now;}
+  PASS.d=1;PASS.m=K.m;PASS.n=K.n;PASS.w=K.w;PASS.h=h;
+  try{return f.apply(self,args);}finally{if(!--PASS.d)PASS.m=null;}
+}
 const terrCache=new Map();
 var TERR_LAP=null,FADE_LAPM={sig:null,v:null};
 /* the hexes whose turn to lapse has come on a fading nation's record (dormant decay: fadePlan), hex → [{id, t: when}, …],

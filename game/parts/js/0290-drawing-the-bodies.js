@@ -12,8 +12,10 @@ const SP_TFC={l:{frost:'#efe2da',lake:'#6c9dbd',green:'#9db57b',sea:'#4d82a7'},d
 function spDark(){try{const v=getComputedStyle(document.documentElement).getPropertyValue('--paper').trim(),m=/^#([0-9a-f]{6})$/i.exec(v);if(!m)return false;const n=parseInt(m[1],16);return ((n>>16)*0.3+((n>>8)&255)*0.59+(n&255)*0.11)<110;}catch(e){return false;}}
 const spRGB=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
 let SP_PC=null;
+/* held while one picture is drawn (SP_PH, spDraw): some ten parts of it ask */
+let SP_PH=null;
 function spPal(){
-  const dk=spDark();if(SP_PC&&SP_PC.dk===dk)return SP_PC;
+  if(SP_PH)return SP_PH;const dk=spDark();if(SP_PC&&SP_PC.dk===dk)return SP_PC;
   const cs=getComputedStyle(document.documentElement),C=k=>cs.getPropertyValue(k).trim();
   const sh=dk?[0.72,0.86,1,1.14,1.3]:[0.82,0.91,1,1.06,1.12],mk=a=>a.map(h=>{const c=spRGB(h);return sh.map(f=>c.map(v=>Math.max(0,Math.min(255,Math.round(v*f)))));});
   const tf=SP_TFC[dk?'d':'l'],tfr={};for(const k in tf)tfr[k]=sh.map(f=>spRGB(tf[k]).map(v=>Math.max(0,Math.min(255,Math.round(v*f)))));
@@ -31,8 +33,8 @@ function spRGBOf(B,P,K,o,L){const lv=spShLv(K.S[o]),st=B.id==='mars'?spTfState(K
 function spOv(B){
   const P=spPal(),L=B.id==='mars'?Math.round(spTf()*100)/100:0,key=P.dk+'|'+L;
   let O=B.ov;if(O&&O.key===key)return O;
-  if(!O){const cv=document.createElement('canvas');cv.width=2*B.COLS+1;cv.height=B.ROWS;const g=cv.getContext('2d');O=B.ov={cv,g,img:g.createImageData(cv.width,cv.height),done:new Uint8Array(B.CX*B.CY),q:null,key:''};}
-  O.key=key;O.L=L;O.done.fill(0);O.q=null;O.img.data.fill(0);
+  if(!O){const cv=document.createElement('canvas');cv.width=2*B.COLS+1;cv.height=B.ROWS;const g=cv.getContext('2d',{willReadFrequently:true});O=B.ov={cv,g,img:g.createImageData(cv.width,cv.height),done:new Uint8Array(B.CX*B.CY),n:0,key:''};}
+  O.key=key;O.L=L;O.done.fill(0);O.n=0;O.img.data.fill(0);
   /* the preview: maria, lowlands and the poles from the coarse functions, one sample per 8 × 8 tiles, scaled up */
   const pal=P[B.id],Q=8,pw=Math.ceil(B.COLS/Q),ph=Math.ceil(B.ROWS/Q),pv=document.createElement('canvas');pv.width=pw;pv.height=ph;const pg=pv.getContext('2d'),pi=pg.createImageData(pw,ph),pd=pi.data;
   for(let j=0;j<ph;j++)for(let i=0;i<pw;i++){const X=i*Q+Q/2,Y=(j*Q+Q/2)*0.866;let t;
@@ -46,19 +48,25 @@ function spOvPaint(B,O,K,P,put){
   const d=O.img.data,W=O.cv.width;
   for(let o=0;o<SP_CH*SP_CH;o++){const c=K.id[o];if(c<0)continue;const r=(c/B.COLS)|0,q=c-r*B.COLS,rgb=spRGBOf(B,P,K,o,O.L),p=(r*W+2*q+(r&1))*4;
     d[p]=d[p+4]=rgb[0];d[p+1]=d[p+5]=rgb[1];d[p+2]=d[p+6]=rgb[2];d[p+3]=d[p+7]=255;}
-  O.done[K.cj*B.CX+K.ci]=1;
+  const k=K.cj*B.CX+K.ci;if(!O.done[k]){O.done[k]=1;O.n++;}
   if(put)O.g.putImageData(O.img,0,0,2*K.ci*SP_CH,K.cj*SP_CH,2*SP_CH+2,SP_CH);
 }
-/* idle work: chunks for the overview, nearest the view first */
-const SP_IDLE={on:false,cvs:new Set()};
+/* The ground is worked out in chunks, the nearest to the middle of the view first: SP_IDLE_MS of a frame at rest, less while
+   the map moves; and the map is drawn again when a chunk it shows is in, at most every SP_IDLE_DRAW ms, and once at the
+   end. It used to be drawn for every few chunks, by this step and by WebGL's picture (moongl.js), which worked out some
+   more of its own: 30 of the first 40 frames of the Moon took over 20 ms, some 100 (30 December 2026) */
+const SP_IDLE={on:false,cvs:new Set()},SP_IDLE_MS=7,SP_IDLE_MOVE=3,SP_IDLE_DRAW=80;
 function spIdleKick(cv){SP_IDLE.cvs.add(cv);if(SP_IDLE.on)return;SP_IDLE.on=true;requestAnimationFrame(spIdleStep);}
 function spIdleStep(){
   const t0=performance.now();let more=false;
-  for(const cv of [...SP_IDLE.cvs]){if(!cv.isConnected){SP_IDLE.cvs.delete(cv);continue;}const B=SPB[cv.dataset.body],O=spOv(B),P=spPal();
-    if(!O.q){const v=spViewOf(cv),cx=v.cx/(HEX_W*SP_CH),cy=v.cy/(15*SP_CH),q=[];for(let j=0;j<B.CY;j++)for(let i=0;i<B.CX;i++)if(!O.done[j*B.CX+i])q.push([(i+0.5-cx)**2+(j+0.5-cy)**2,i,j]);q.sort((a,b)=>a[0]-b[0]);O.q=q;O.qi=0;}
-    let did=0;while(O.qi<O.q.length&&performance.now()-t0<9){const [,i,j]=O.q[O.qi++];if(O.done[j*B.CX+i])continue;spOvPaint(B,O,spChunk(B,i,j),P,true);did++;}
-    if(O.qi<O.q.length)more=true;
-    if(did)spDraw(cv);
+  for(const cv of [...SP_IDLE.cvs]){if(!cv.isConnected){SP_IDLE.cvs.delete(cv);continue;}const B=SPB[cv.dataset.body],O=spOv(B),P=spPal(),all=B.CX*B.CY,cw=HEX_W*SP_CH,ch=15*SP_CH;
+    if(O.n<all){
+      const v=spViewOf(cv),s=spScale(cv,v),cx=v.cx/cw,cy=v.cy/ch,hw=cv.clientWidth/2/s/cw+0.6,hh=cv.clientHeight/2/s/ch+0.6,q=[],ms=cv._mvg?SP_IDLE_MOVE:SP_IDLE_MS;
+      for(let j=0;j<B.CY;j++)for(let i=0;i<B.CX;i++)if(!O.done[j*B.CX+i])q.push([(i+0.5-cx)**2+(j+0.5-cy)**2,i,j]);q.sort((a,b)=>a[0]-b[0]);
+      for(const [,i,j] of q){if(performance.now()-t0>=ms)break;spOvPaint(B,O,spChunk(B,i,j),P,true);if(Math.abs(i+0.5-cx)<hw&&Math.abs(j+0.5-cy)<hh)cv._chn=1;}
+    }
+    if(O.n<all)more=true;else cv._chn=1;
+    if(O.n>=all){SP_IDLE.cvs.delete(cv);cv._cht=0;spSched(cv);}else if(cv._chn&&t0-(cv._cht||0)>=SP_IDLE_DRAW){cv._chn=0;cv._cht=t0;spSched(cv);}
   }
   if(more&&!document.hidden)requestAnimationFrame(spIdleStep);else if(more)setTimeout(()=>requestAnimationFrame(spIdleStep),400);else SP_IDLE.on=false;
 }
@@ -66,7 +74,7 @@ function spIdleStep(){
 /* the ownership bitmap, kept in step with the shared result */
 function spOw(B,W){
   let O=B.ow;const P=spPal();
-  if(!O){const cv=document.createElement('canvas');cv.width=2*B.COLS+1;cv.height=B.ROWS;const g=cv.getContext('2d');O=B.ow={cv,g,img:g.createImageData(cv.width,cv.height),W:null,dk:null,tv:new Int32Array(B.CX*B.CY)};}
+  if(!O){const cv=document.createElement('canvas');cv.width=2*B.COLS+1;cv.height=B.ROWS;const g=cv.getContext('2d',{willReadFrequently:true});O=B.ow={cv,g,img:g.createImageData(cv.width,cv.height),W:null,dk:null,tv:new Int32Array(B.CX*B.CY)};}
   if(O.W===W&&O.dk===P.dk&&(!W.dirty||!W.dirty.length))return O;
   const d=O.img.data,Wd=O.cv.width,me=W.byId[myId()];
   const put=c=>{const i=W.own[c],r=(c/B.COLS)|0,q=c-r*B.COLS,p=(r*Wd+2*q+(r&1))*4;if(i<0){d[p+3]=d[p+7]=0;return;}const C=W.cols[i],a=C===me?190:118;d[p]=d[p+4]=C.rgb[0];d[p+1]=d[p+5]=C.rgb[1];d[p+2]=d[p+6]=C.rgb[2];d[p+3]=d[p+7]=a;};
@@ -158,14 +166,15 @@ function spDraw(cv){
   const B=SPB[cv.dataset.body],teaser=cv.dataset.mode==='teaser',dpr=Math.min(2,window.devicePixelRatio||1),PW=Math.round(w*dpr),PH=Math.round(h*dpr);
   if(cv.width!==PW||cv.height!==PH){cv.width=PW;cv.height=PH;}
   const g=cv.getContext('2d');if(!g)return;const v=spViewOf(cv);spClampV(cv,v);
-  const s=spScale(cv,v),ox=w/2-v.cx*s,oy=h/2-v.cy*s,sd=s*dpr,P=spPal(),W=spWorld(B),now=Date.now(),L=B.id==='mars'?Math.round(spTf(now)*100)/100:0;
+  SP_PH=null;SP_PH=spPal();try{
+  const s=spScale(cv,v),ox=w/2-v.cx*s,oy=h/2-v.cy*s,sd=s*dpr,P=SP_PH,W=spWorld(B),now=Date.now(),L=B.id==='mars'?Math.round(spTf(now)*100)/100:0;
   /* the ground and the colonies by WebGL, on a canvas under this one (spGl, 2026-12-28-map-webgl.js), where that is on: this
      one is then see-through, with the stars beside the body and what lies over the ground */
   const gl=spGl(cv,B,W,v,s,dpr,P,teaser);g.setTransform(dpr,0,0,dpr,0,0);
-  if(gl){g.clearRect(0,0,w,h);if(gl===2)spGlCopy(g,w,h);g.save();g.beginPath();g.rect(0,0,w,h);g.rect(ox,oy,B.W*s,B.H*s);g.clip('evenodd');spStars(g,w,h,P);g.restore();}
+  if(gl){g.clearRect(0,0,w,h);if(gl===2)spGlCopy(g,w,h);spStars(g,w,h,P,[ox,oy,ox+B.W*s,oy+B.H*s]);}
   else{g.fillStyle=P.space;g.fillRect(0,0,w,h);spStars(g,w,h,P);}
   const O=spOv(B),ow=spOw(B,W);
-  if(O.done.some(v=>!v))spIdleKick(cv);
+  if(O.n<B.CX*B.CY)spIdleKick(cv);
   const x0=-ox/s,x1=(w-ox)/s,y0=-oy/s,y1=(h-oy)/s;
   if(teaser)g.globalAlpha=spFaint(P);
   g.imageSmoothingEnabled=true;
@@ -196,13 +205,14 @@ function spDraw(cv){
   spLabels(cv,g,B,W,P,s,ox,oy,w,h,lod,teaser);
   spMini(cv,B,W,v,s);
   SP_DRAW.last[B.id+(teaser?'t':'')]={ms:performance.now()-t0,lod,z:v.z};const k=B.id+lod;(SP_DRAW.cost[k]||(SP_DRAW.cost[k]=[])).push(performance.now()-t0);
-  cv._sp={s,ox,oy};
+  cv._sp={s,ox,oy};if(cv._hv||+cv.dataset.hover>=0)spHover(cv);
   if(B.id==='mars'&&!teaser)spFxKick(cv);
+  }finally{SP_PH=null;}
 }
 /* a teaser's ground and colonies are fainter */
 const SP_FAINT=0.8,spFaint=P=>P.dk?0.55:0.5;
-/* a few faint stars around the body */
-function spStars(g,w,h,P){g.fillStyle=P.dk?'rgba(225,235,231,.5)':'rgba(240,244,242,.55)';for(let i=0;i<70;i++){const x=spH(i,1,77)*w,y=spH(i,2,77)*h,r=spH(i,3,77)<0.9?0.6:1.1;g.fillRect(x,y,r,r);}}
+/* a few faint stars around the body; none where the body lies (b), which has none under it on a canvas that is see-through */
+function spStars(g,w,h,P,b){if(b&&b[0]<=0&&b[1]<=0&&b[2]>=w&&b[3]>=h)return;g.fillStyle=P.dk?'rgba(225,235,231,.5)':'rgba(240,244,242,.55)';for(let i=0;i<70;i++){const x=spH(i,1,77)*w,y=spH(i,2,77)*h,r=spH(i,3,77)<0.9?0.6:1.1;if(b&&x+r>b[0]&&x<b[2]&&y+r>b[1]&&y<b[3])continue;g.fillRect(x,y,r,r);}}
 /* the lunar day: the Sun crosses the Moon once every 29.5 game days, about four hours */
 function spSunX(B,now){return ((now/SP_LUNAR)%1)*B.W;}
 function spNight(B,c,now){const x=spX(B,c),xs=spSunX(B,now);let d=Math.abs(x-xs)%B.W;d=Math.min(d,B.W-d);return d>B.W/4;}
@@ -258,12 +268,15 @@ function spIcon(g,ic,x,y,u){
 }
 /* the player's own colony, claimable tiles, the selection, buildings and landmarks (map units) */
 function spMarks(cv,g,B,W,P,s,lod,x0,y0,x1,y1){
-  const me=W.byId[myId()],sel=S.spSel&&S.spSel.b===B.id?S.spSel.c:-1,hv=+(cv.dataset.hover||-1),inV=c=>{const x=spX(B,c),y=spY(B,c);return x>=x0-HEX_W&&x<=x1+HEX_W&&y>=y0-20&&y<=y1+20;};
+  const me=W.byId[myId()],sel=S.spSel&&S.spSel.b===B.id?S.spSel.c:-1,inV=c=>{const x=spX(B,c),y=spY(B,c);return x>=x0-HEX_W&&x<=x1+HEX_W&&y>=y0-20&&y<=y1+20;};
   g.lineJoin='round';g.lineCap='round';
   if(me&&me.ok){
-    const set=new Set(me.held);
-    if(cv.dataset.mode!=='mini'&&spPoints(me.colony,0,spNbBonus(B,me))>0){const cl=spClaimable(B,W,me).filter(inV);if(cl.length){const cs=new Set(cl);g.globalAlpha=0.2;g.beginPath();for(const c of cl)spHex(B,g,c,HEX_R);g.fillStyle=P.accent;g.fill();g.globalAlpha=1;if(s*HEX_W>=7){g.beginPath();spEdges(B,g,cl,(c,nb)=>nb<0||!cs.has(nb));g.setLineDash([3/s,2.2/s]);g.strokeStyle=P.accent;g.lineWidth=1.3/s;g.stroke();g.setLineDash([]);}}}
-    g.beginPath();spEdges(B,g,me.held,(c,nb)=>nb<0||!set.has(nb));g.strokeStyle=P.sheet;g.lineWidth=Math.max(4.4,2.2*2)/s;g.globalAlpha=0.7;g.stroke();g.globalAlpha=1;g.strokeStyle=P.ink;g.lineWidth=2.2/s;g.stroke();
+    /* the colony's border and the tiles it may claim, kept as ready paths while nothing about it changes (a minute at most: points grow by the clock) */
+    const kk=W.ver+'|'+me.held.length+'|'+Math.floor(Date.now()/6e4);let K=B.mk;
+    if(!K||K.n!==S.nation||K.W!==W||K.k!==kk){const set=new Set(me.held);K=B.mk={n:S.nation,W,k:kk,own:new Path2D(),cl:null,ce:null};spEdges(B,K.own,me.held,(c,nb)=>nb<0||!set.has(nb));
+      if(spPoints(me.colony,0,spNbBonus(B,me))>0){const cl=spClaimable(B,W,me),cs=new Set(cl);K.cl=new Path2D();for(const c of cl)spHex(B,K.cl,c,HEX_R);K.ce=new Path2D();spEdges(B,K.ce,cl,(c,nb)=>nb<0||!cs.has(nb));}}
+    if(cv.dataset.mode!=='mini'&&K.cl){g.globalAlpha=0.2;g.fillStyle=P.accent;g.fill(K.cl);g.globalAlpha=1;if(s*HEX_W>=7){g.setLineDash([3/s,2.2/s]);g.strokeStyle=P.accent;g.lineWidth=1.3/s;g.stroke(K.ce);g.setLineDash([]);}}
+    g.strokeStyle=P.sheet;g.lineWidth=Math.max(4.4,2.2*2)/s;g.globalAlpha=0.7;g.stroke(K.own);g.globalAlpha=1;g.strokeStyle=P.ink;g.lineWidth=2.2/s;g.stroke(K.own);
   }
   /* buildings, close up */
   if(s*HEX_W>=11){const u=HEX_R*1.05;g.lineWidth=1.15/s;
@@ -280,7 +293,7 @@ function spMarks(cv,g,B,W,P,s,lod,x0,y0,x1,y1){
     g.strokeRect(x-u*0.35,y-u*0.65,u*0.75,u*0.4);}}
   /* colonies and outposts on the move: the road from where they left and the convoy on it */
   spMvMarks(g,B,W,P,s,x0,y0,x1,y1);
-  if(hv>=0&&hv!==sel){g.beginPath();spHex(B,g,hv,HEX_R);g.closePath();g.strokeStyle=P.ink;g.lineWidth=1.6/s;g.stroke();}
+  /* the tile under the mouse has its outline on a canvas of its own (spHover) */
   if(sel>=0){g.beginPath();spHex(B,g,sel,HEX_R-0.6);g.closePath();g.strokeStyle=P.stamp;g.lineWidth=2.8/s;g.stroke();
     if(s*HEX_W<6){g.beginPath();g.arc(spX(B,sel),spY(B,sel),9/s,0,Math.PI*2);g.lineWidth=2/s;g.stroke();}}
 }
@@ -296,17 +309,24 @@ function spFeatures(B){
     for(const b of G.bas)out.push({X:b.X,Y:b.Y,nm:b.nm,sz:b.R,k:'basin'});for(const r of G.reg)out.push({X:r.X,Y:r.Y,nm:r.nm,sz:r.big?90:45,k:'reg'});}
   return B.ft=out;
 }
+/* the width of a name, kept: it was measured anew for every name in every frame. A typeface that comes in later has others */
+const SP_TW=new Map();try{document.fonts.addEventListener('loadingdone',()=>SP_TW.clear());}catch(e){}
+function spTw(g,t,font){const k=font+'|'+t;let w=SP_TW.get(k);if(w===undefined){if(SP_TW.size>3000)SP_TW.clear();g.font=font;SP_TW.set(k,w=g.measureText(t).width);}return w;}
+/* while the map moves, names and flags are ready pictures (NM.put, moongl.js) where they are on its sheet; at rest, and
+   the first time, they are painted stroke by stroke */
 function spLabels(cv,g,B,W,P,s,ox,oy,w,h,lod,teaser){
+  const NM=spGlNames(cv),dpr=Math.min(2,window.devicePixelRatio||1),mv=!!cv._mvg;
   const boxes=[],u=HEX_W*s,fit=(b)=>!(b.x+b.w<0||b.x>w||b.y+b.h<0||b.y>h)&&!boxes.some(q=>q.x<b.x+b.w&&b.x<q.x+q.w&&q.y<b.y+b.h&&b.y<q.y+q.h);
   g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
-  const col={ink:P.ink,sheet:P.sheet},lab=(t,x,y,font,a)=>{g.font=font;const tw=g.measureText(t).width,fs=parseFloat(font.replace(/^[^0-9]*/,''))||12,b={x:x-tw/2-3,y:y-fs/2-2,w:tw+6,h:fs+4};if(!fit(b))return false;boxes.push(b);g.globalAlpha=a==null?1:a;mfxLabel(g,t,x,y,col,2.8);g.globalAlpha=1;return true;};
+  const col={ink:P.ink,sheet:P.sheet},lab=(t,x,y,font,a)=>{const tw=spTw(g,t,font),fs=parseFloat(font.replace(/^[^0-9]*/,''))||12,b={x:x-tw/2-3,y:y-fs/2-2,w:tw+6,h:fs+4};if(!fit(b))return false;boxes.push(b);g.globalAlpha=a==null?1:a;const pw=tw+12,ph=fs*1.5+8;if(!NM||!NM.put(g,'n|'+font+'|'+P.ink+P.sheet+'|'+t,x,y,-pw/2,-ph/2,pw,ph,dpr,mv,q=>{q.font=font;q.textAlign='center';q.textBaseline='middle';mfxLabel(q,t,0,0,col,2.8);})){g.font=font;mfxLabel(g,t,x,y,col,2.8);}g.globalAlpha=1;return true;};
   /* colonies first: the player's own, then the largest */
   if(!teaser||true){const me=W.byId[myId()];if(!W.order||W.orderV!==W.ver){W.order=W.cols.filter(C=>C.ok&&C.held.length).sort((a,b)=>b.held.length-a.held.length);W.orderV=W.ver;}const list=me&&me.ok?[me].concat(W.order.filter(C=>C!==me)):W.order;let n=0,tried=0,dense=0;
     if(lod){let k=0;for(const C of W.order){const x=spX(B,C.c)*s+ox,y=spY(B,C.c)*s+oy;if(x>-20&&x<w+20&&y>-20&&y<h+20&&++k>30)break;}dense=k>30&&u<10;}
     for(const C of list){if(n>=(lod===0?24:70)||tried>(lod===0?90:400))break;const x=spX(B,C.c)*s+ox,y=spY(B,C.c)*s+oy;if(x<-60||x>w+60||y<-30||y>h+30)continue;tried++;
       const big=C===me,fs=Math.round(clamp(10+Math.sqrt(C.held.length)*0.35+(lod?1:0),10.5,15)*(big?1.1:1));
       /* the flag on its pole at the landing tile */
-      const fx=x,fy=y;const placed=lab(C.name,x,y-24,(big?700:600)+' '+fs+'px '+MAP_FONT);if(placed)n++;if((lod&&!dense)||big||placed){g.beginPath();g.moveTo(fx,fy+3);g.lineTo(fx,fy-12);g.strokeStyle=P.ink;g.lineWidth=1.3;g.stroke();const fl=C.fl&&C.fl.length?C.fl:[C.col];for(let k=0;k<fl.length;k++){g.fillStyle=safeColor(fl[k],C.col);g.fillRect(fx,fy-12+k*6/fl.length,9,6/fl.length+0.3);}g.lineWidth=0.8;g.strokeRect(fx,fy-12,9,6);}
+      const fx=x,fy=y;const placed=lab(C.name,x,y-24,(big?700:600)+' '+fs+'px '+MAP_FONT);if(placed)n++;if((lod&&!dense)||big||placed){const fl=C.fl&&C.fl.length?C.fl:[C.col],flag=(g,fx,fy)=>{g.beginPath();g.moveTo(fx,fy+3);g.lineTo(fx,fy-12);g.strokeStyle=P.ink;g.lineWidth=1.3;g.stroke();for(let k=0;k<fl.length;k++){g.fillStyle=safeColor(fl[k],C.col);g.fillRect(fx,fy-12+k*6/fl.length,9,6/fl.length+0.3);}g.lineWidth=0.8;g.strokeRect(fx,fy-12,9,6);};
+        if(!NM||!NM.put(g,'f|'+fl.join()+'|'+C.col+P.ink,fx,fy,-3,-15,15,21,dpr,mv,q=>{q.lineCap='round';flag(q,0,0);}))flag(g,fx,fy);}
 }}
   /* the great features, in spaced italic */
   for(const f of spFeatures(B)){const x=spFX(f.X)*s+ox,y=spFY(f.Y)*s+oy,px=f.sz*u;if(px<(f.k==='mare'||f.k==='reg'||f.k==='basin'?24:f.k==='pole'?60:f.k==='rima'?200:f.k==='mons'?30:60)||px>w*4)continue;
@@ -321,8 +341,9 @@ function spMini(cv,B,W,v,s){
   const dpr=Math.min(2,window.devicePixelRatio||1);if(m.width!==Math.round(mw*dpr)){m.width=Math.round(mw*dpr);m.height=Math.round(mh*dpr);}
   const g=m.getContext('2d'),P=spPal(),k=Math.min(mw/B.W,mh/B.H),ox=(mw-B.W*k)/2,oy=(mh-B.H*k)/2;
   /* the body and its owners, cached at the minimap's size until either changes */
-  const O=spOv(B),ow=spOw(B,W),key=O.key+'|'+O.done.reduce((a,v)=>a+v,0)+'|'+W.ver+'|'+ow.tv[0]+'|'+m.width;
-  if(!B.mc||B.mc.key!==key){const c=B.mc&&B.mc.cv||document.createElement('canvas');c.width=m.width;c.height=m.height;const q=c.getContext('2d');q.setTransform(dpr,0,0,dpr,0,0);q.fillStyle=P.space;q.fillRect(0,0,mw,mh);q.imageSmoothingEnabled=true;q.drawImage(O.cv,ox,oy,B.W*k,B.H*k);q.drawImage(ow.cv,ox,oy,B.W*k,B.H*k);B.mc={cv:c,key};}
+  const O=spOv(B),ow=spOw(B,W),all=O.n>=B.CX*B.CY,key=O.key+'|'+W.ver+'|'+ow.tv[0]+'|'+m.width,now=performance.now();
+  /* while the ground comes in, some three times a second */
+  if(!B.mc||B.mc.key!==key||B.mc.n!==O.n&&(all||now-B.mc.at>300)){const c=B.mc&&B.mc.cv||document.createElement('canvas');c.width=m.width;c.height=m.height;const q=c.getContext('2d');q.setTransform(dpr,0,0,dpr,0,0);q.fillStyle=P.space;q.fillRect(0,0,mw,mh);q.imageSmoothingEnabled=true;q.drawImage(O.cv,ox,oy,B.W*k,B.H*k);q.drawImage(ow.cv,ox,oy,B.W*k,B.H*k);B.mc={cv:c,key,n:O.n,at:now};}
   g.setTransform(1,0,0,1,0,0);g.drawImage(B.mc.cv,0,0);g.setTransform(dpr,0,0,dpr,0,0);
   const me=W.byId[myId()];if(me&&me.ok){g.beginPath();g.arc(ox+spX(B,me.c)*k,oy+spY(B,me.c)*k,3.2,0,Math.PI*2);g.fillStyle=P.stamp;g.fill();g.strokeStyle='#fff';g.lineWidth=1;g.stroke();}
   const hw=cv.clientWidth/2/s,hh=cv.clientHeight/2/s;g.strokeStyle='#fff';g.lineWidth=1.4;g.strokeRect(ox+(v.cx-hw)*k,oy+(v.cy-hh)*k,2*hw*k,2*hh*k);

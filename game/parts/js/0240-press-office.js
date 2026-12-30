@@ -328,7 +328,7 @@ COMMIT_HOOKS.push((n,old,now)=>{
 /* ───── the bell, the Nation page and How to play ───── */
 NOTIF_SOURCES.push((n,now)=>{
   if(!n||!n.name)return [];
-  const today=dspNoOf(now),E=dspEdition(today,now),mine=dspAbout(E,myId()),seen=(n.dsp&&n.dsp.s)||0;
+  const today=dspNoOf(now),E=dspLate(today,now),mine=dspAbout(E,myId()),seen=(n.dsp&&n.dsp.s)||0;
   if(!mine.length&&(today-seen<2||now-(n.founded||0)<2*DAY))return [];
   const t=mine.length?Math.min(...mine.map(s=>s.t)):dspStartOf(today);
   return [{t:Math.max(t,dspStartOf(today)),k:'dispatch',kl:dspTitleShort(),txt:mine.length?`Today’s ${dspTitleShort()} is out. ${mine.length===1?'One story mentions':mine.length+' stories mention'} ${n.name}.`:`Today’s ${dspTitleShort()} is out, with ${E.real} ${E.real===1?'story':'stories'} from ${REG.the}.`,go:'dispatch',read:seen>=today}];

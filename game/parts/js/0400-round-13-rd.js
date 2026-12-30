@@ -1177,7 +1177,7 @@ function mapMoveStart(cv){
   if(!mm.on){mm.on=true;mm.s=0;mfxHold(cv,true);}cv._mv=1;
   mm.at=performance.now();clearTimeout(mm.t);mm.t=setTimeout(()=>mapMoveEnd(cv),MAP_SETTLE);
 }
-function mapMoveEnd(cv){const mm=cv._mm;if(!mm)return;clearTimeout(mm.t);if(!mm.on)return;mm.on=false;cv._set=cv._mv=1;if(cv.isConnected)schedule(cv);else{mm.plate=null;mfxHold(cv,false);}mapRenderFree();}
+function mapMoveEnd(cv){const mm=cv._mm;if(!mm)return;clearTimeout(mm.t);if(!mm.on)return;mm.on=false;mm.nmq=null;cv._set=cv._mv=1;if(cv.isConnected)schedule(cv);else{mm.plate=null;mfxHold(cv,false);}mapRenderFree();}
 /* Page draws held back (the outermost render, at the end of the script): n while found() runs (founding draws one
    page), drag while a finger or the mouse is dragging or pinching a map (cv._drag, set once it has moved). A page
    drawn again then (a timer: an edict arriving, a figure in the menu) replaced the canvas under the pointer and ended
@@ -1185,7 +1185,7 @@ function mapMoveEnd(cv){const mm=cv._mm;if(!mm)return;clearTimeout(mm.t);if(!mm.
    click or a press that has not moved draws at once, as before. A drag that has not moved for 2 s no longer holds
    (a lost pointer-up must not freeze the page), and a held draw is tried again every 2 s. */
 const RENDER_HOLD={n:0,held:false,drag:false,t:0};
-function mapBusy(){const now=performance.now();for(const cv of document.querySelectorAll('canvas.map-cv'))if(cv._drag&&now-(cv._pt||0)<2000)return true;return false;}
+function mapBusy(){const now=performance.now();for(const cv of document.querySelectorAll('canvas.map-cv,canvas.sp-cv'))if(cv._drag&&now-(cv._pt||0)<2000)return true;return false;}
 function mapRenderFree(){if(RENDER_HOLD.drag&&!RENDER_HOLD.n&&!mapBusy()){RENDER_HOLD.drag=false;render();}}
 function mapRenderLater(){RENDER_HOLD.drag=true;if(!RENDER_HOLD.t)RENDER_HOLD.t=setTimeout(()=>{RENDER_HOLD.t=0;mapRenderFree();if(RENDER_HOLD.drag)mapRenderLater();},2000);}
 function mapPlateDpr(cv){const d=mfxDpr(cv);if(d<=1||MAP_PL.slow)return Math.min(d,1);const wrap=cv.parentElement,full=!!(wrap&&wrap.classList.contains('is-full'));return full||cv.clientWidth*cv.clientHeight*d*d>3.5e6?1:d;}
@@ -1283,7 +1283,7 @@ function mapPrewarm(cv){
 function mapMotionFrame(cv){
   /* zooming out: the view is further out than in the last frame of this gesture */
   const mm=cv._mm,s=mapScale(cv,viewOf(cv.dataset.map,cv)),out=s<mm.s*0.999;mm.s=s;
-  if(mapCompose(cv))return;
+  if(mapCompose(cv)){mglNmLate(cv);return;}
   mapAsDrawn(cv,()=>mapPlate(cv,out));if(mapCompose(cv))return;
   mapDraftOn=true;try{drawMap(cv);}finally{mapDraftOn=false;}
 }
@@ -1342,7 +1342,7 @@ function bindMap(cv){
   const hovGo=()=>{hovQ=0;const e=hovE;hovE=null;if(!e||pts.size||!cv.isConnected)return;
     /* not while the map zooms or glides under the mouse: the hex under it changes every frame */
     if(mapMoving(cv)){if((tip=tipOf())&&!tip.hidden)tip.hidden=true;return;}
-    hoverAt(cv,cellFrom(e),e,tip=tipOf());};
+    passKept(hoverAt,null,[cv,cellFrom(e),e,tip=tipOf()]);};
   cv.addEventListener('pointermove',e=>{
     const p=pts.get(e.pointerId);
     if(!p){if(pts.size)return;hovE=e;if(!hovQ)hovQ=requestAnimationFrame(hovGo);return;}
@@ -1377,14 +1377,20 @@ MAP_TIP.push(({kind,cell})=>{if(kind!=='main'||cell<0)return '';const T=mapTerr(
   if(b!=='bg-founder')return '';const no=founderNo(n);return '★ Founding Supporter'+(no?' '+founderNoTxt(no):'');});
 /* a hidden nation's land says why it cannot be had */
 MAP_TIP.push(({kind,cell})=>{if(cell<0)return '';const T=mapTerr(kind),o=T.owner[cell];return o>=0&&T.list[o]&&T.list[o].hid?'Held while the moderators review it':'';});
+/* The tooltip is written and measured only when it says something else, and moved by a transform; the map's place is asked
+   first, while the page is still laid out. Written, measured and put at its left and top for every move of the mouse, it
+   had the whole page laid out twice each time (30 December 2026: a third of what a hover cost) */
 function mapShowTip(cv,e,tip,head,sub){
-  tip.textContent='';const b=document.createElement('b');b.textContent=head;tip.appendChild(b);
-  if(sub){tip.appendChild(document.createElement('br'));tip.appendChild(document.createTextNode(sub));}
-  const r=mapRect(cv);tip.hidden=false;
+  const r=mapRect(cv),k=head+'\n'+(sub||'');let q=tip._tp;
+  if(!q||q.k!==k||!tip.firstChild){
+    tip.textContent='';const b=document.createElement('b');b.textContent=head;tip.appendChild(b);
+    if(sub){tip.appendChild(document.createElement('br'));tip.appendChild(document.createTextNode(sub));}
+    tip.hidden=false;q=tip._tp={k,w:tip.offsetWidth,h:tip.offsetHeight};
+  }else if(tip.hidden)tip.hidden=false;
   let x=e.clientX-r.left+14,y=e.clientY-r.top+14;
-  if(x+tip.offsetWidth>r.width-6)x=e.clientX-r.left-tip.offsetWidth-12;
-  if(y+tip.offsetHeight>r.height-6)y=e.clientY-r.top-tip.offsetHeight-12;
-  tip.style.left=Math.max(4,x)+'px';tip.style.top=Math.max(4,y)+'px';
+  if(x+q.w>r.width-6)x=e.clientX-r.left-q.w-12;
+  if(y+q.h>r.height-6)y=e.clientY-r.top-q.h-12;
+  tip.style.transform=`translate(${Math.round(Math.max(4,x))}px,${Math.round(Math.max(4,y))}px)`;
 }
 function mapClick(cv,cell,ev){
   const kind=cv.dataset.map,tip=cv.parentElement&&cv.parentElement.querySelector('.map-tip');if(tip)tip.hidden=true;

@@ -257,7 +257,7 @@ test('the reminders reach the bell, the Nation page and the other pages', () => 
   assert.match(PART, /NTF_GROUPS\.push\(\['alm','Almanac reminders',\['alm'\]\]\);BELL_ACT\.add\('alm'\);/);
   assert.match(PART, /NATION_SECTIONS\.push\(nvTag\('overview',/);
   assert.match(PART, /mainView=\(f=>function\(v,now\)\{const h=f\.apply\(this,arguments\);/);
-  assert.match(PART, /setInterval\(\(\)=>\{try\{almCheck\(\);\}catch\(e\)\{\}\},30000\);/);
+  assert.match(PART, /setInterval\(\(\)=>\{try\{passRun\(almCheck,null,\[\]\);\}catch\(e\)\{\}\},30000\);/);
   assert.match(PART, /api\.push\('alm',body\)/); assert.match(PART, /api\.push\('cal',\{on\}\)/); assert.match(PART, /api\.push\('alm',\{get:true\}\)/);
   assert.match(PART, /location\.origin\+'\/cal\/'\+ALM\.cal\+'\.ics'/);
   assert.match(PART, /data-act="sl-push-on"/, 'turning on push is the Settings page’s own button');

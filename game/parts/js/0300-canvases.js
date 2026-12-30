@@ -1,35 +1,52 @@
 /* ───────── the canvases: drag, pinch, ctrl + scroll, hover and select ───────── */
 let spRO=null;
 function spInit(){
-  const cvs=document.querySelectorAll('canvas.sp-cv');if(!cvs.length)return;
+  if(S.view==='space')spnDrawn();const cvs=document.querySelectorAll('canvas.sp-cv');if(!cvs.length)return;
   if(!spRO&&window.ResizeObserver)spRO=new ResizeObserver(es=>es.forEach(e=>spSched(e.target)));
   cvs.forEach(cv=>{if(!cv._spb){cv._spb=1;spBind(cv);if(spRO)spRO.observe(cv);}spDraw(cv);});
 }
 initMaps=(f=>function(){const r=f.apply(this,arguments);try{spInit();}catch(e){}return r;})(initMaps);
 function spPos(cv,e){const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
 function spCellFrom(cv,x,y){const B=SPB[cv.dataset.body],v=spViewOf(cv),s=spScale(cv,v);return spCellAt(B,v.cx+(x-cv.clientWidth/2)/s,v.cy+(y-cv.clientHeight/2)/s);}
-function spZoomAt(cv,x,y,f){const v=spViewOf(cv),s=spScale(cv,v),w=cv.clientWidth,h=cv.clientHeight,wx=v.cx+(x-w/2)/s,wy=v.cy+(y-h/2)/s;v.z=clamp(v.z*f,1,SP_MAXZ);const s2=spScale(cv,v);v.cx=wx-(x-w/2)/s2;v.cy=wy-(y-h/2)/s2;spSched(cv);}
+function spZoomAt(cv,x,y,f){const v=spViewOf(cv),s=spScale(cv,v),w=cv.clientWidth,h=cv.clientHeight,wx=v.cx+(x-w/2)/s,wy=v.cy+(y-h/2)/s;v.z=clamp(v.z*f,1,SP_MAXZ);const s2=spScale(cv,v);v.cx=wx-(x-w/2)/s2;v.cy=wy-(y-h/2)/s2;spMoved(cv);}
+/* the map moves: names are ready pictures until MAP_SETTLE after the last movement (spLabels), when it is drawn once more;
+   and page draws and the clock's work wait (mapBusy, mapMoveIn) */
+function spMoved(cv){(cv._mm||(cv._mm={on:false})).at=performance.now();cv._mvg=1;clearTimeout(cv._mvt);cv._mvt=setTimeout(()=>{cv._mvg=0;if(cv.isConnected)spSched(cv);},MAP_SETTLE);spSched(cv);}
+/* The outline of the tile under the mouse, on a small canvas of its own that goes from tile to tile: the map itself is not
+   drawn again for it. Asked for at every move of the mouse to another tile, and at the end of every picture of the map.
+   While the map zooms it is stretched, and painted again when the map rests */
+function spHover(cv){
+  const k=cv._sp,c=+(cv.dataset.hover||-1),B=SPB[cv.dataset.body];let q=cv._hv;
+  if(!k||!(c>=0)||cv.dataset.mode==='teaser'||!mcChartCv(cv)&&S.spSel&&S.spSel.b===B.id&&S.spSel.c===c){if(q)q.hidden=true;return;}
+  if(!q||q.previousElementSibling!==cv){if(q)q.remove();q=cv._hv=document.createElement('canvas');q.className='sp-hv';q.setAttribute('aria-hidden','true');cv.after(q);}
+  const dpr=Math.min(2,window.devicePixelRatio||1),R=HEX_R*k.s,ink=spPal().ink;let W=Math.ceil((HEX_W*k.s+6)*dpr),H=Math.ceil((2*R+6)*dpr),f=1;const key=W+'|'+H+'|'+R+'|'+ink+'|'+dpr;
+  if(q._k!==key&&q._k&&cv._mvg){f=R/q._R;W=q.width*f;H=q.height*f;}
+  else if(q._k!==key){q._k=key;q._R=R;q.width=W;q.height=H;q.style.width=W/dpr+'px';q.style.height=H/dpr+'px';const g=q.getContext('2d');g.setTransform(dpr*k.s,0,0,dpr*k.s,W/2,H/2);g.beginPath();g.moveTo(HCX[0]*HEX_R,HCY[0]*HEX_R);for(let i=1;i<6;i++)g.lineTo(HCX[i]*HEX_R,HCY[i]*HEX_R);g.closePath();g.lineJoin='round';g.lineWidth=1.6/k.s;g.strokeStyle=ink;g.stroke();}
+  const at=(v,n)=>Math.round(v*dpr-n/2)/dpr;q.style.transform=`translate(${at(spX(B,c)*k.s+k.ox,W)}px,${at(spY(B,c)*k.s+k.oy,H)}px)`+(f===1?'':` scale(${f})`);q.hidden=false;
+}
 function spBind(cv){
-  const tip=cv.parentElement.querySelector('.map-tip'),pts=new Map();let moved=0,pinch=0;const teaser=cv.dataset.mode==='teaser';
+  const pts=new Map(),tipOf=()=>cv.parentElement&&cv.parentElement.querySelector('.map-tip');let tip=tipOf(),moved=0,pinch=0;const teaser=cv.dataset.mode==='teaser';
+  /* once a frame, for the last place of the mouse, which reports more often; as on the World map (bindMap) */
+  let hovE=null,hovQ=0;const hovGo=()=>{hovQ=0;const e=hovE;hovE=null;if(!e||pts.size||!cv.isConnected)return;const [x,y]=spPos(cv,e),c=spCellFrom(cv,x,y);if(+cv.dataset.hover!==c){cv.dataset.hover=String(c);spHover(cv);}passKept(spTip,null,[cv,c,e,tip=tipOf()]);};
   const spread=()=>{const a=[...pts.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);};
   cv.addEventListener('pointerdown',e=>{const hn=cv.parentElement.querySelector('.map-hint');if(hn)hn.remove();try{cv.setPointerCapture(e.pointerId);}catch(_){}pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;if(pts.size===2)pinch=spread();cv.classList.add('dragging');});
   cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);
-    if(!p){if(teaser)return;const [x,y]=spPos(cv,e),c=spCellFrom(cv,x,y);if(+cv.dataset.hover!==c){cv.dataset.hover=String(c);spSched(cv);}spTip(cv,c,e,tip);return;}
-    const v=spViewOf(cv);if(pts.size===1){const s=spScale(cv,v),dx=e.clientX-p.x,dy=e.clientY-p.y;moved+=Math.abs(dx)+Math.abs(dy);v.cx-=dx/s;v.cy-=dy/s;p.x=e.clientX;p.y=e.clientY;if(tip&&moved>4)tip.hidden=true;spSched(cv);}
-    else if(pts.size===2){p.x=e.clientX;p.y=e.clientY;const d=spread(),a=[...pts.values()];if(pinch>0){const r=cv.getBoundingClientRect();spZoomAt(cv,(a[0].x+a[1].x)/2-r.left,(a[0].y+a[1].y)/2-r.top,d/pinch);}pinch=d;moved+=10;}});
-  const end=e=>{const had=pts.delete(e.pointerId);if(pts.size<2)pinch=0;if(!pts.size)cv.classList.remove('dragging');if(e.pointerType!=='mouse'){if(tip)tip.hidden=true;cv.dataset.hover='-1';}
-    if(had&&e.type==='pointerup'&&moved<6&&!teaser){const [x,y]=spPos(cv,e);spClick(cv,spCellFrom(cv,x,y));}};
+    if(!p){if(teaser||pts.size)return;hovE=e;if(!hovQ)hovQ=requestAnimationFrame(hovGo);return;}
+    const v=spViewOf(cv);if(pts.size===1){const s=spScale(cv,v),dx=e.clientX-p.x,dy=e.clientY-p.y;moved+=Math.abs(dx)+Math.abs(dy);v.cx-=dx/s;v.cy-=dy/s;p.x=e.clientX;p.y=e.clientY;if(moved>4&&(tip=tipOf()))tip.hidden=true;if(moved>3){cv._drag=1;cv._pt=performance.now();spMoved(cv);}}
+    else if(pts.size===2){cv._drag=1;cv._pt=performance.now();p.x=e.clientX;p.y=e.clientY;const d=spread(),a=[...pts.values()];if(pinch>0){const r=cv.getBoundingClientRect();spZoomAt(cv,(a[0].x+a[1].x)/2-r.left,(a[0].y+a[1].y)/2-r.top,d/pinch);}pinch=d;moved+=10;}});
+  const end=e=>{const had=pts.delete(e.pointerId);if(pts.size<2)pinch=0;if(!pts.size)cv.classList.remove('dragging');if(e.pointerType!=='mouse'){if(tip=tipOf())tip.hidden=true;cv.dataset.hover='-1';spHover(cv);}
+    if(had&&e.type==='pointerup'&&moved<6&&!teaser){const [x,y]=spPos(cv,e);spClick(cv,spCellFrom(cv,x,y));}if(!pts.size){cv._drag=0;mapRenderFree();}};
   cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
-  cv.addEventListener('pointerleave',()=>{if(pts.size)return;cv.dataset.hover='-1';if(tip)tip.hidden=true;spSched(cv);});
+  cv.addEventListener('pointerleave',()=>{if(pts.size)return;hovE=null;cv.dataset.hover='-1';if(tip=tipOf())tip.hidden=true;spHover(cv);});
   /* in full screen there is no page to scroll, so the wheel zooms by itself (a mouse's wheel sends larger steps than a touchpad's pinch) */
   cv.addEventListener('wheel',e=>{const ctrl=e.ctrlKey||e.metaKey;if(!ctrl&&!cv.parentElement.classList.contains('is-full'))return;e.preventDefault();const [x,y]=spPos(cv,e),dy=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1);spZoomAt(cv,x,y,Math.exp(-clamp(dy,-240,240)*(ctrl?0.005:0.0022)));},{passive:false});
   const mini=cv.parentElement.querySelector('canvas.sp-mini');
-  if(mini){let down=false;const mv=e=>{const k=mini._k;if(!k)return;const r=mini.getBoundingClientRect(),v=spViewOf(cv);v.cx=(e.clientX-r.left-k.ox)/k.k;v.cy=(e.clientY-r.top-k.oy)/k.k;spSched(cv);};
+  if(mini){let down=false;const mv=e=>{const k=mini._k;if(!k)return;const r=mini.getBoundingClientRect(),v=spViewOf(cv);v.cx=(e.clientX-r.left-k.ox)/k.k;v.cy=(e.clientY-r.top-k.oy)/k.k;spMoved(cv);};
     mini.addEventListener('pointerdown',e=>{down=true;try{mini.setPointerCapture(e.pointerId);}catch(_){}mv(e);e.stopPropagation();});mini.addEventListener('pointermove',e=>{if(down)mv(e);});mini.addEventListener('pointerup',()=>{down=false;});mini.addEventListener('pointercancel',()=>{down=false;});}
 }
 function spTip(cv,c,e,tip){
   if(!tip)return;if(c<0){tip.hidden=true;return;}const B=SPB[cv.dataset.body],W=spWorld(B),o=W.own[c],O=o>=0?W.cols[o]:null,lm=(spLandmarks(B),B.lmAt.get(c)),now=Date.now();
-  const me=W.byId[myId()],cl=me&&me.ok&&o<0&&spPoints(me.colony,0,spNbBonus(B,me))>0&&[0,1,2,3,4,5].some(d=>{const nb=spNb(B,c,d);return nb>=0&&W.own[nb]===me.i;});
+  const me=W.byId[myId()],cl=me&&me.ok&&o<0&&passGet('sppt',B.id,()=>spPoints(me.colony,0,spNbBonus(B,me)))>0&&[0,1,2,3,4,5].some(d=>{const nb=spNb(B,c,d);return nb>=0&&W.own[nb]===me.i;});
   const head=O?(O.me?(O.op?'Your outpost':'Your colony'):O.name)+(O.op?(O.me?'':' · outpost'):O.colony.nm?' · '+O.colony.nm:''):spTName(B,c);
   const bits=[O?spTName(B,c):null,spWhere(B,c),lm?lm.txt:null,cl?'Claimable':null,B.id==='moon'&&spNight(B,c,now)?'Lunar night':null,B.id==='mars'&&spStormAt(B,c,now)?'Dust storm overhead':null];
   const bl=O&&O.colony.blds.find(b=>b.c===c);if(bl)bits.push(SP_BLDS[B.id][bl.k].n+(bl.d>now?' (building)':''));
@@ -59,7 +76,7 @@ document.addEventListener('input',e=>{if(e.target&&e.target.id==='sp-q'){S.spQ=e
 function spDue(n,now){if(!n||!n.sp)return false;for(const id of ['moon','mars']){const col=spColony(SPB[id],n.sp[id],n.sp.tf);if(!col)continue;if(col.blds.some(b=>(b.d>col.pa&&b.d<=now)||(b.u&&b.u.some(x=>x.d>col.pa&&x.d<=now))))return true;if(col.mv&&col.mv.a>col.pa&&col.mv.a<=now)return true;const P=spPop(col,now);if(SP_MILES.some((x,i)=>P>=x&&!(col.o.ml&&col.o.ml[i])))return true;}return false;}
 tick=(f=>function(){try{const n=S.nation,now=Date.now();if(n&&n.sp&&spDue(n,now)){const done=[];for(const id of ['moon','mars']){const col=spColony(SPB[id],n.sp[id],n.sp.tf);if(col)for(const b of col.blds)if(b.d>col.pa&&b.d<=now)done.push(SP_BLDS[id][b.k].n+' on '+SPB[id].nm);}commit(clone(n));if(done.length)setTimeout(()=>toast('Completed: '+list(done)+'.'),0);if(S.view==='space'){render();return;}}}catch(e){}return f.apply(this,arguments);})(tick);
 setInterval(()=>{if(S.view!=='space'||document.hidden)return;const now=Date.now();
-  if(SP.wa!==S.worldAll){const first=SP.wa===undefined;SP.wa=S.worldAll;if(!first){const ae=document.activeElement;if(!(ae&&ae.id==='sp-ren-in')){render();return;}}}
+  if(spnDue(now)){render();return;}
   document.querySelectorAll('[data-live="sp-pop"]').forEach(el=>{const col=spMyCol(SPB[el.dataset.b]);if(col)el.textContent=spPeople(spPop(col,now));});
   document.querySelectorAll('[data-live="sp-bar"]').forEach(el=>{const a=+el.dataset.s,b=+el.dataset.d;el.style.width=clamp((now-a)/(b-a)*100,0,100).toFixed(1)+'%';});
   if(now-(SP.lastRd||0)>10000){SP.lastRd=now;spRedraw();}

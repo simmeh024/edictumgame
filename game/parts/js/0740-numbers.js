@@ -929,8 +929,7 @@ spDraw=(f=>function(cv){
 })(spDraw);
 spMarks=(f=>function(cv,g,B,W,P,s,lod,x0,y0,x1,y1){
   if(!mcChartCv(cv))return f.apply(this,arguments);
-  const hv=+(cv.dataset.hover||-1),sel=S.mcSec;
-  if(hv>=0){g.beginPath();spHex(B,g,hv,HEX_R);g.closePath();g.strokeStyle=P.ink;g.lineWidth=1.6/s;g.stroke();}
+  const sel=S.mcSec;
   if(Number.isInteger(sel)&&sel>=0){const i=sel%MC_SX,j=Math.floor(sel/MC_SX);g.strokeStyle='#e2b84a';g.lineWidth=2.4/s;g.strokeRect(i*MC_ST*HEX_W,j*MC_ST*1.5*HEX_R,MC_ST*HEX_W,MC_ST*1.5*HEX_R);}
 })(spMarks);
 spLabels=(f=>function(cv,g,B,W,P,s,ox,oy,w,h,lod,teaser){
@@ -967,7 +966,7 @@ setInterval(()=>{if(S.view!=='space'||document.hidden)return;const now=mcNow();
   document.querySelectorAll('[data-live="mc-left"]').forEach(el=>{el.textContent=fmtDur(Math.max(0,+el.dataset.d-now));});
   const n=S.nation,w=mcOf(n);if(!w||!w.a)return;const ae=document.activeElement,typing=ae&&/^mc-/.test(ae.id||'');
   if(Object.values(w.ms).concat(w.dh?[w.dh]:[]).some(m=>m.d<=now&&m.d>now-2100)){if(!typing)render();return;}
-  const wait=document.querySelector('.mc-next button[disabled][data-act^="mc-"]');
+  const wait=mapMoveIn()>0?null:document.querySelector('.mc-next button[disabled][data-act^="mc-"]');
   if(wait&&!typing){const k=wait.dataset.k,t=wait.dataset.t,cost=wait.dataset.act==='mc-start'&&k?mcCost(n,k):wait.dataset.act==='mc-fund'&&MC_TEAMS[t]?MC_TEAMS[t].cost:null;
     if(cost&&!lacking(cost,stockNow(n,now)).length)render();}
 },2000);
