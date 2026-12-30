@@ -926,8 +926,9 @@ After a match that raises `top` to Vellum or above, the result says how many pie
 ### Backs for a deed
 
 Since 2 January 2027 a back can also be won by something a nation did in the game itself (`PP_DEED_BACKS`): Carved in Stone,
-for the ten nations that gave the most to their region’s Mountain of Faces (docs/mountain-of-faces.md). It stands with the
-whole backs in the Card Studio. The server reads the nation’s own record when it is put on (`ppDeedBacks`) and refuses it to
+for the ten nations that gave the most to their region’s Mountain of Faces (docs/mountain-of-faces.md), and Bartholomew’s
+Climb, for the first three of each team at the Great Renovation (docs/great-renovation.md). They stand with the whole backs
+in the Card Studio. The server reads the nation’s own record when one is put on (`ppDeedBacks`) and refuses it to
 anyone else with `pp_deed`.
 
 ## The Season I crates

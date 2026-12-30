@@ -35,6 +35,7 @@
 import { popOf, ppRound } from './people-rules.js';
 import { FADE, DAY as FADE_DAY, fadeClock, revoltsDue, revoltTitle, revoltFlag } from './fade-rules.js';
 import { fadeHoldOf } from './forbidden.js';
+import { citiesNow } from './map-old.js';
 import DATA from './civic-data.json' with { type: 'json' };
 
 export const FC_COURT = 10, FC_COURT_MS = 20 * 3600000, FC_BUY = 40, FC_VOTE = 60, FC_VOTE_MS = 3 * 86400000, FC_VOTE_LOSS = 25;
@@ -173,8 +174,9 @@ async function fadeCity(db, uid, data, reg, now, record, regOf) {
   if (mod.exists && mod.get('hidden') === true) return { ok: false, why: 'hidden' };
   const rec = record(foe), F = fadeClock(rec, lastSave(foe), fadeHoldOf(hold), now);
   if (!F || F.held) return { ok: false, why: 'active' };
-  /* a saved record keeps its capital as its first city (the game's normCities) */
-  const cities = (Array.isArray(rec.cities) ? rec.cities : []).filter(x => x && Number.isInteger(x.c) && x.c >= 0 && x.c <= 1e6), cap = cities.length ? cities[0].c : -1;
+  /* a saved record keeps its capital as its first city (the game's normCities). A nation last saved before the map grew
+     still has its cities on the old numbers: they are read on today's, as every page reads them (functions/map-old.js) */
+  const cities = citiesNow(rec, reg).filter(x => x && Number.isInteger(x.c) && x.c >= 0 && x.c <= 1e6), cap = cities.length ? cities[0].c : -1;
   const prior = (await db.collection('freeCities').where('from', '==', d).get()).docs;
   if (data.k === 'revolt') {
     const c = data.c, due = revoltsDue(F, rec, now);
