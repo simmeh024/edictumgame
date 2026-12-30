@@ -10,14 +10,16 @@
              of a capital or a city (stillDoc). Every division stays where it stands;
      peace   sieges are lifted, every division on a hex of the other's land goes home and the hold on that hex goes with it.
              Land that has passed stays with the nation that holds it, but for what the terms hand over: hexes given in to
-             change hands by their land deal (functions/ca-casus-settle.js), and a nation that offered peace with its
-             withdrawal (pterm 'return' in its record) has given all of it back: its divisions there go home too.
+             change hands by their land deal (functions/ca-casus-settle.js), and so do those an offer of peace named (#848,
+             functions/ca-peace-core.js peaceGives). A nation that offered peace with its withdrawal in its record (pterm
+             'return') has given all of it back. Its divisions there go home too.
 
    Everything is of these two nations alone: a march against a third, or an ally's, goes on. */
 import { HttpsError } from 'firebase-functions/v2/https';
 import { ceaseStill } from './ca-cease-core.js';
 import { holdRef } from './ca-fight.js';
 import { forceRef } from './ca-forces.js';
+import { peaceGives } from './ca-peace-core.js';
 import { nationJSON } from './eligibility.js';
 import { marchAt, marchHolds } from './ca-march-core.js';
 import { MARCH_COL, armyKey, armyLoad, callBack, holdKey, keyOf, turnHome } from './ca-march-due.js';
@@ -71,7 +73,7 @@ export const HALT_DUE = Object.freeze({
     const hold = c => (ctx.state.has(holdKey(c)) ? ctx.state.get(holdKey(c)) : L.holds.get(c)) || null;
     const put = (c, H) => { if (H) tx.set(holdRef(db, reg, c), H); else tx.delete(holdRef(db, reg, c)); ctx.state.set(holdKey(c), H); };
     for (const [u, o] of [[W.a, W.d], [W.d, W.a]]) {
-      const theirs = marOf(o), field = H => H.ps !== true || L.gave.has(u);
+      const theirs = marOf(o), gives = w === 'peace' ? peaceGives(W.pc, u) : [], field = H => H.ps !== true || L.gave.has(u) || gives.includes(H.c);
       for (const m of marOf(u)) {
         if (m.st !== 'go') continue;
         const to = last(m), H = hold(to);

@@ -108,11 +108,11 @@ const answer = (db, a, { uid, m, now = NOW + MIN } = {}) => db.runTransaction(tx
 async function atWar(o) { const db = world(o); await send(db); await declare(db, 'nA', 'nB', AT); return db; }
 
 /* ── what a line may hold, and who hears it ── */
-const ALL = { by: 'nA', who: 'nC', nd: true, b: 'ba1', h: 5, as: 'a', w: true, fs: true, nm: 'Fort A', how: 'fell', m: 'ma1', n: 2, x: NOW, s: 'a', o: true };
+const ALL = { by: 'nA', who: 'nC', nd: true, b: 'ba1', h: 5, as: 'a', w: true, fs: true, nm: 'Fort A', how: 'fell', m: 'ma1', n: 2, x: NOW, s: 'a', o: true, g: 3, q: 0 };
 /* what only the server and one side know, by every name a march, an army or a battle keeps it under */
 const SECRET = { div: 'd1', d: 'd1', units: [{ m: TANK, mk: 7 }], c: 4, cx: 9, end: NOW + 5, hm: 1, rd: { gr: 5 }, p: 0.7, lost: { [TANK]: 3 }, des: 'Mk 9', cmd: 'General', g: 'ooe', wn: { sn: 1 }, u: 'nA', foe: 'nB', spy: 1, i: 'x', f: 'nA', l: 3, t: 4, t2: 5 };
 test('a line holds only the fields its kind lists, whatever the server knew when it wrote it', () => {
-  assert.deepEqual(Object.keys(H.CHAN_LINES), ['open', 'offer', 'broke', 'war', 'battle', 'hex', 'siege', 'lift', 'seen', 'cfo', 'cfr', 'cf', 'cfe', 'join', 'left', 'end']);
+  assert.deepEqual(Object.keys(H.CHAN_LINES), ['open', 'no', 'offer', 'ofr', 'broke', 'war', 'battle', 'hex', 'siege', 'lift', 'seen', 'cfo', 'cfr', 'cf', 'cfe', 'pco', 'pcr', 'join', 'left', 'end']);
   for (const [k, { f }] of Object.entries(H.CHAN_LINES)) {
     const src = { ...ALL, ...(k === 'end' ? { w: 'held' } : {}) }, l = H.chanLine(k, src);
     assert.deepEqual(Object.keys(l), ['k', ...Object.keys(f)], k + ': its own fields and no other');
@@ -277,12 +277,13 @@ test('dark: nothing is written in a real region while ca1 is off, and what goes 
   const was = db.store.size; await all(o); assert.equal(db.store.size, was); assert.ok(warned.length >= 6 && warned.every(x => /ca_off|Citadel|not open/i.test(x)), warned[0]); warned.length = 0;
   await all({ ...o, reg: REG }); clean(); assert.ok(db.store.size > was); const on = world(); await on.runTransaction(async tx => CH.chanOpen(tx, on, c, { ...o, parts: caPartsOf({ parts: { ca1: true } }) })); clean(); assert.equal(head(on, 'nB').reg, REAL);
 });
-test('nobody writes in a channel: no op of a player reaches it, and the rules let no client write', () => {
-  const ops = [...Object.values(CA_OPS).flat(), ...Object.values(CA_GROUPS).flatMap(g => g.ops || [])]; assert.ok(ops.length > 20); assert.deepEqual(ops.filter(o => /chan|chat|msg|say/i.test(o)), []);
+test('nobody writes in a channel: the one op about it only mutes a nation’s own copy (#848), and the rules let no client write', () => {
+  const ops = [...Object.values(CA_OPS).flat(), ...Object.values(CA_GROUPS).flatMap(g => g.ops || [])]; assert.ok(ops.length > 20); assert.deepEqual([...new Set(ops.filter(o => /chan|chat|msg|say/i.test(o)))], ['caChanMute']);
+  const mute = read('functions/ca-chan-mute.js'); assert.equal(mute.split('tx.set(').length - 1, 1); assert.match(mute, /tx\.set\(ref, \{ mu: d\.on, v: 1, t: now, reg \}, \{ merge: true \}\)/, 'and it writes nothing but that'); assert.doesNotMatch(mute, /chanTell|chanLine|LINE_KIND/);
   /* who may write one at all: the parts of the server that make the thing the line is about, and only through ca-chan.js */
   const files = readdirSync(new URL('../functions/', import.meta.url)).filter(f => f.endsWith('.js')), uses = files.filter(f => /from '\.\/ca-chan\.js'/.test(read('functions/' + f))).sort();
-  assert.deepEqual(uses, ['ca-casus-due.js', 'ca-casus-settle.js', 'ca-casus.js', 'ca-cease.js', 'ca-march-due.js', 'ca-siege-hold.js', 'ca-undeclared.js', 'ca-war-due.js', 'ca-war.js', 'ca-warn-due.js', 'index.js']);
-  assert.deepEqual(files.filter(f => !['ca-chan.js', 'ca-chan-core.js', 'ca-forces.js'].includes(f) && /CHAN_KIND|LINE_KIND|'chn'|'chl'|\/ch[nl]\//.test(read('functions/' + f))), []);
+  assert.deepEqual(uses, ['ca-casus-due.js', 'ca-casus-settle.js', 'ca-casus.js', 'ca-cease.js', 'ca-march-due.js', 'ca-peace.js', 'ca-siege-hold.js', 'ca-undeclared.js', 'ca-war-due.js', 'ca-war.js', 'ca-warn-due.js', 'index.js']);
+  assert.deepEqual(files.filter(f => !['ca-chan.js', 'ca-chan-core.js', 'ca-chan-mute.js', 'ca-forces.js'].includes(f) && /CHAN_KIND|LINE_KIND|'chn'|'chl'|\/ch[nl]\//.test(read('functions/' + f))), []);
   assert.ok(/match \/caForces\/\{uid\} \{\s*allow read: if isSelf\(uid\);\s*allow write: if false;\s*match \/\{kind\}\/\{id\} \{\s*allow read: if isSelf\(uid\);\s*allow write: if false;/.test(read('firestore.rules')), 'read by the nation alone, written by the server alone'); assert.deepEqual([FORCE_KINDS.chn, FORCE_KINDS.chl], ['war channels', 'lines of its war channels']);
 });
 test('lines and closed channels are deleted by Firestore, and a channel is read by one index', () => {

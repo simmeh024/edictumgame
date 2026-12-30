@@ -19,8 +19,9 @@ import { LD_RULES, LD_X, LD_DOC, LD_OPEN, ldKey, ldShape, ldPay, ldCovers, ldMin
 
    A casus belli that is settled is carried out by a deal of its own, made by functions/ca-casus-settle.js and marked with
    its id (cas): nobody answers or withdraws that one here, only its giver can say its land is lost, and once it is handed
-   over, or called off, the casus belli is told in the same transaction. */
-const settle = () => import('./ca-casus-settle.js');
+   over, or called off, the casus belli is told in the same transaction. The same for a peace whose terms hand land over
+   (functions/ca-peace.js), whose deal is marked with the pair at war (pw): both sides may have land to give in that one. */
+const settle = () => import('./ca-casus-settle.js'), peace = () => import('./ca-peace.js');
 const isId = v => typeof v === 'string' && /^[\w-]{1,128}$/.test(v);
 const isUid = v => isId(v) && !v.startsWith('npc-');
 const regOf = e => e.n.reg || e.saved.get('reg') || '';
@@ -208,7 +209,7 @@ async function ldCede(db, who, d) {
     const up = { ['c' + side]: now }, ca = side === 'a' ? now : D.ca, cb = side === 'b' ? now : D.cb;
     const done = (!(D.ga || []).length || ca) && (!(D.gb || []).length || cb);
     if (done) { up.st = 'done'; up.dt = now; if (D.ins) { up.pd = 0; up.pt = 0; } }
-    const told = done && D.cas ? await (await settle()).dealKept(tx, db, id, D, now) : null;
+    const told = done && D.cas ? await (await settle()).dealKept(tx, db, id, D, now) : done && D.pw ? await (await peace()).peaceKept(tx, db, id, D, now) : null;
     tx.update(ref, up);
     if (told) told();
     return { ok: true, done: !!done };
@@ -223,12 +224,13 @@ async function ldFail(db, who, d) {
     const { id, ref, D } = await load(tx, db, d), now = Date.now();
     if (!D || D.st !== 'agreed' || (D.a !== who.uid && D.b !== who.uid)) return { ok: true, st: D ? D.st : 'gone' };
     const why = d.why === 'late' ? 'late' : 'lost';
-    if (D.cas && why === 'lost' && D.a !== who.uid) refuse('ld_wait', 'The other side still has time to hand its land over.');
+    /* only who has land to hand over in one can say it is lost */
+    if ((D.cas || D.pw) && why === 'lost' && !(D.a === who.uid ? D.ga || [] : D.gb || []).length) refuse('ld_wait', 'The other side still has time to hand its land over.');
     if (why === 'late') {
       const side = D.a === who.uid ? 'b' : 'a', owes = ((side === 'a' ? D.ga : D.gb) || []).length > 0 && !(side === 'a' ? D.ca : D.cb);
       if (!owes || now - (Number(D.at) || 0) < LD_RULES.settle) refuse('ld_wait', 'The other side still has time to hand its land over.');
     }
-    const told = D.cas ? await (await settle()).dealBroken(tx, db, id, D, now) : null;
+    const told = D.cas ? await (await settle()).dealBroken(tx, db, id, D, now) : D.pw ? await (await peace()).peaceBroken(tx, db, id, D, now) : null;
     tx.update(ref, { st: 'void', why, vt: now, by: who.uid });
     if (told) told();
     return { ok: true, st: 'void' };

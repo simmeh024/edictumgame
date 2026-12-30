@@ -19,7 +19,7 @@ const ccfOn=(W,t)=>ccfLive(W,t)&&W.cf&&t>=W.cf.at&&t<W.cf.x?W.cf:null;
 const ccfOffer=(W,t)=>ccfLive(W,t)&&W.co&&t<W.co.x?W.co:null;
 /* its numbers: k: the notice, o: how long an offer stands, max: the most days. null while one is not set: none can be offered */
 function ccfSpans(){const v=k=>{const x=caCfg('cease.'+k);return typeof x==='number'&&Number.isFinite(x)?x:null;},k=v('notice'),o=v('offer'),max=v('max');return k===null||o===null||!(max>=1)?null:{k:regMs(k*3600000),o:regMs(o*3600000),max:Math.floor(max)};}
-/* until when nation uid has to wait before it offers another, or 0 */
+/* until when nation uid has to wait before it offers another, or 0: once none stands, as one that does can be replaced at once (#848) */
 function ccfSoon(W,uid,now){const s=ccfSpans(),t=s&&W.cq&&typeof W.cq[uid]==='number'?W.cq[uid]+s.o:0;return t>now?t:0;}
 /* cease-rules end */
 /* was there one at t, the latest or one before it */
@@ -50,7 +50,7 @@ async function ccfSend(W,a,n){
   if(CCF.busy||!ccfMay())return 'Try again in a moment.';const foe=W.a===S.uid?W.d:W.a,who=casName(foe,W.a===S.uid?W.dn:W.an),away='The server could not be reached. Check your connection and try again.';let r=null;
   CCF.busy=a;CCF.msg='';CCF.id=W.p;
   try{const api=await window.claude.use('civic');r=await api.request({op:'caCease',d:foe,a,...(a==='offer'?{n}:a==='end'?{}:{t:W.co&&W.co.at})});}
-  catch(e){const c=e&&e.code;CCF.busy='';return c==='unavailable'||c==='internal'||c==='deadline-exceeded'||!(e&&e.message)?away:e.message;}
+  catch(e){const c=e&&e.code;CCF.busy='';return c==='unavailable'||c==='internal'||c==='deadline-exceeded'||!(e&&e.message)?away:e.message+(e.details&&e.details.until&&e.details.code==='ca_cf_many'?` You can send the next one ${peaceWhen(e.details.until,Date.now())}.`:'');}
   CCF.busy='';if(!r||!r.ok||!r.war)return away;
   const w=r.war,now=Date.now(),cf=ccfOn(w,now);(w.a===S.uid?CWR.a:CWR.d).set(w.p,w);if(CWR.live.has(w.p))CWR.live.set(w.p,w);
   toast(a==='offer'?(cf?`${who} takes your ceasefire. It holds until ${peaceWhen(cf.x,now)}.`:`Your offer is with ${who}. It can take it until ${peaceWhen(w.co?w.co.x:now,now)}.`):a==='take'?`The ceasefire holds until ${peaceWhen(cf?cf.x:now,now)}.`:a==='end'?`You gave notice: the ceasefire holds until ${peaceWhen(cf?cf.x:now,now)}.`:W.co&&W.co.u===S.uid?'You took your offer back.':`You refused the ceasefire of ${who}.`);
@@ -58,7 +58,7 @@ async function ccfSend(W,a,n){
 }
 /* a button of the war box or of a form */
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-ccf]');if(!el||!ccfMay())return;e.preventDefault();
-  const u=casUI()&&lzMod('cacease');if(u)u.on(el);});
+  const u=casUI()&&lzMod('cacease');if(u)u.on(el);else casWith(m=>m.on(el),'cacease');});
 document.addEventListener('change',e=>{const el=e.target;if(el&&el.id==='ccf-n'){const u=lzMod('cacease');if(u)u.days(el);}});
 /* what the war box shows of war W: {top: above its score, foot: below all else} (game/lazy/cawar.js) */
 function ccfBox(W){const u=casUI()&&lzMod('cacease');return u?u.box(W):{top:'',foot:''};}

@@ -9,7 +9,7 @@
      max    war.max days have passed since it began
    And it is over at once when
      give   the defender meets the demands after all (functions/ca-casus-settle.js)
-     terms  the two made peace as nations always could: both offered it, or an offer was left unanswered
+     terms  the two made peace: one took the other's offer, or it was left unanswered (functions/ca-peace-core.js, #848)
      surr   one of the two surrendered
    After any of them a truce of war.truce days keeps the two apart. All spans are the region's own time. In a ceasefire of the
    two (#845, functions/ca-cease-core.js) none of these clocks runs (warAfter).
@@ -30,8 +30,11 @@
                              it ends at the latest
       cf, pa                 the latest ceasefire {at, x, …}, and the pauses before it [{a, x}]; co, cq: what is offered
                              (functions/ca-cease-core.js)
-      pc, tu                 the peace {t, w} (when, and which of the above), and until when the truce holds
-      brk                    when the land of a peace by 'give' was not handed over: the truce fell
+      po, pr, cd             the offer of peace that stands, the last one refused, and when each side sent its last cards
+                             (functions/ca-peace-core.js, functions/ca-card-core.js)
+      pc, tu                 the peace {t, w} (when, and which of the above; by terms what was agreed too, peaceFrom), and until
+                             when the truce holds
+      brk                    when the land of a peace by 'give' or 'terms' was not handed over: the truce fell
       live, open             true while it is on and until the two records say peace too; true until the truce is over
       due, dt                the due event that looks at it next, and when} */
 
@@ -109,8 +112,8 @@ export function warLost(W, c, u, t) {
   const h = W.hx[c];
   return W.hex.includes(c) && h && h.u === W.a && u !== W.a && t > h.t ? warSum({ ...W, hx: { ...W.hx, [c]: { u, t } } }) : W;
 }
-/* over at t, by w: the truce runs from then, and a ceasefire offered falls */
-export const warPeace = ({ co: _o, cq: _q, cr: _r, ...W }, t, w) => ({ ...W, st: 'peace', pc: { t, w }, tu: t + W.T.r });
+/* over at t, by w: the truce runs from then, and whatever was offered falls. more: what the peace says beside those two */
+export const warPeace = ({ co: _o, cq: _q, cr: _r, po: _p, pr: _s, cd: _c, ...W }, t, w, more) => ({ ...W, st: 'peace', pc: { t, w, ...(more || {}) }, tu: t + W.T.r });
 /* its peace fell: the land it was made for was not handed over */
 export const warBroken = now => ({ tu: now, brk: now });
 

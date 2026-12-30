@@ -7,7 +7,8 @@
        war is read, the act judged (ceaseWhy) and written on it. One taken, or ended early, is sealed in both armies' ledgers
        (kind cease), the war's own end moves with it, and a due event of kind halt carries it out in the field, which the
        resolver is asked for at once. Then the other side is told: a push, and a letter to a player who takes war letters.
-       An act sent twice is answered with the war as it stands (dup).
+       An act sent twice is answered with the war as it stands (dup). An offer is a card of the war channel (#848): a side sends
+       as many as functions/ca-card-core.js lets it, of all kinds together.
        A computer nation of the Forbidden Reach takes every offer: one can be tried there alone.
 
    It is a ca1 op of the lever group cb (functions/ca-gate.js): refused (ca_off, ca_lever) where either is off. */
@@ -19,6 +20,7 @@ import { ledgerLoad, ledgerSeal } from './ca-ledger.js';
 import { regionMs } from './forbidden.js';
 import { NPC } from './alliances.js';
 import { warSum } from './ca-war-core.js';
+import { CARD_SPAN, cardSent, cardWait } from './ca-card-core.js';
 import { chanSay } from './ca-chan.js';
 import { HALT_KIND, spanWord, warMoved, warRead, warSet } from './ca-war-due.js';
 import { CEASE_SEALS, CEASE_WHY, ceaseInput, ceaseNotice, ceaseOff, ceaseOffer, ceaseOffered, ceaseOn, ceaseSoon, ceaseSpans, ceaseTaken, ceaseWhy } from './ca-cease-core.js';
@@ -43,9 +45,11 @@ export async function ceaseAct(tx, db, { uid, reg, parts, vals, q, now = Date.no
     const cf = W && ceaseOn(W, now);
     throw refuse(why, { ...(why === 'ca_cf_days' ? { max: S.max } : {}), ...(why === 'ca_cf_soon' ? { until: ceaseSoon(W, uid, now, S) } : {}), ...(cf ? { until: cf.x } : {}) });
   }
+  const span = ms(CARD_SPAN), wait = q.a === 'offer' ? cardWait(W, uid, now, span) : 0;
+  if (wait) throw refuse('ca_cf_many', { until: wait });
   const begun = q.a === 'take', field = begun || q.a === 'end';
   const heads = field ? await ledgerLoad(tx, db, [W.a, W.d].filter(x => !isNpc(x))) : new Map();
-  let n = q.a === 'offer' ? ceaseOffered(W, uid, q.n, now, S) : q.a === 'off' ? ceaseOff(W, uid, now) : begun ? ceaseTaken(W, uid, now, ms) : ceaseNotice(W, uid, now, S);
+  let n = q.a === 'offer' ? cardSent(ceaseOffered(W, uid, q.n, now, S), uid, now, span) : q.a === 'off' ? ceaseOff(W, uid, now) : begun ? ceaseTaken(W, uid, now, ms) : ceaseNotice(W, uid, now, S);
   if (field) {
     const add = e => dueAdd(tx, db, { reg, parts, now, ...e }), drop = id => dueDrop(tx, db, id);
     n = warMoved(W, warSum(n), now, add, drop);

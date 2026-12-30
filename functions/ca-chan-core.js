@@ -19,6 +19,7 @@
                           j            who joined it: {uid: {nm, s, t, x?}}, on whose side, since when, and when it left again
                           ed           how it ended: {t, w} (CHAN_ENDS)
                           lf           when this nation itself left a war it had joined: its copy is read only since
+                          mu           true while this nation, the one attacked, has it muted (#848, functions/ca-chan-mute.js)
                           exp          when Firestore deletes it, CHAN_DAYS after its end
      chl/{id}           a line: {c, k, at, …, exp}: the channel, the kind, when it happened, and that kind's fields
 
@@ -31,6 +32,9 @@ export const CHAN_KIND = 'chn', LINE_KIND = 'chl';
 /* how long a line is kept, and a channel after its end: as long as the battle reports its lines open (functions/ca-report-core.js
    REPORT_DAYS) */
 export const CHAN_DAYS = 90;
+
+/* the lines that are a deal card while what they offer stands (#848): a muted channel still counts these */
+export const CHAN_CARDS = Object.freeze(['open', 'offer', 'cfo', 'pco']);
 
 const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const uidOk = u => typeof u === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(u);
@@ -59,8 +63,10 @@ const line = (to, f) => Object.freeze({ to, f: Object.freeze(f) });
 export const CHAN_LINES = Object.freeze({
   /* the channel opens: by sent the casus belli, or began the war without one (nd) */
   open: line('two', { by: 'uid', nd: 'yes' }),
-  /* a counter-offer to the demands */
+  /* the demands refused; a counter-offer to them, and that refused (#848) */
+  no: line('two', { by: 'uid' }),
   offer: line('two', { by: 'uid' }),
+  ofr: line('two', { by: 'uid' }),
   /* what was settled was not handed over by by: the casus belli stands again, and the channel with it */
   broke: line('two', { by: 'uid' }),
   war: line('all', { by: 'uid' }),
@@ -79,6 +85,9 @@ export const CHAN_LINES = Object.freeze({
   cfr: line('two', { by: 'uid' }),
   cf: line('all', { x: 'time' }),
   cfe: line('all', { by: 'uid', x: 'time' }),
+  /* peace offered (#848): g how many hexes by hands over itself, q how many it asks for; and refused */
+  pco: line('two', { by: 'uid', g: 'num', q: 'num' }),
+  pcr: line('two', { by: 'uid' }),
   /* a nation joins the war on side s, or leaves it */
   join: line('all', { who: 'uid', nm: 'name', s: 'side' }),
   left: line('all', { who: 'uid', nm: 'name' }),

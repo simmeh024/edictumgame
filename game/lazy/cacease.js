@@ -22,8 +22,8 @@
       const early = cf.nb ? `<p>${cf.nb === me ? 'You ended it early' : `${nm} ended it early`}. It would have held until ${when(cf.x0)}.</p>` : '';
       return { top: card(`<p class="ccf-h"><b>Ceasefire</b> for another <b data-cas-t="${cf.x}">${esc(casLeft(cf.x))}</b>, until ${when(cf.x)}</p><p>Neither of you can attack the other. Sieges between you and the clocks of the war stand still.</p>${early}${!cf.nb && may && S0 && cf.x - t > S0.k ? `<div class="row">${btn('ask-end', 'End it early…', 'btn ghost')}</div>` : ''}`), foot: '' };
     }
-    if (co && co.u !== me) return { top: card(`<p class="ccf-h"><b>${nm} offers you a ceasefire of ${days(co.n)}</b></p><p>You can take it within <b data-cas-t="${co.x}">${esc(casLeft(co.x))}</b>, until ${when(co.x)}.</p>${S0 ? brings(W, S0) : ''}${may ? `<div class="row">${btn('take', 'Take the ceasefire')}${btn('off', 'Refuse', 'btn ghost')}</div>` : ''}`), foot: '' };
-    if (co) return { top: card(`<p class="ccf-h"><b>You offered a ceasefire of ${days(co.n)}</b></p><p>${nm} can take it until ${when(co.x)}.</p>${may ? `<div class="row">${btn('off', 'Take the offer back', 'btn ghost')}</div>` : ''}`), foot: '' };
+    if (co && co.u !== me) return { top: card(`<p class="ccf-h"><b>${nm} offers you a ceasefire of ${days(co.n)}</b></p><p>You can take it within <b data-cas-t="${co.x}">${esc(casLeft(co.x))}</b>, until ${when(co.x)}.</p>${S0 ? brings(W, S0) : ''}${may ? `<div class="row">${btn('take', 'Take the ceasefire')}${btn('off', 'Refuse', 'btn ghost')}${S0 ? btn('ask-offer', 'Make another offer…', 'btn ghost') : ''}</div>` : ''}`), foot: '' };
+    if (co) return { top: card(`<p class="ccf-h"><b>You offered a ceasefire of ${days(co.n)}</b></p><p>${nm} can take it until ${when(co.x)}.</p>${may ? `<div class="row">${btn('off', 'Take the offer back', 'btn ghost')}${S0 ? btn('ask-offer', 'Change it…', 'btn ghost') : ''}</div>` : ''}`), foot: '' };
     if (!S0 || !may) return { top: '', foot: '' };
     const soon = ccfSoon(W, me, t), no = W.cr && W.cr.u !== me ? `${nm} refused your ceasefire. ` : '';
     return { top: '', foot: card(soon ? `<p class="hint">${no}You can offer ${no ? 'another' : 'a ceasefire again'} at ${when(soon)}.</p>` : `${no ? `<p class="hint">${no}</p>` : ''}<div class="row">${btn('ask-offer', 'Offer a ceasefire…', 'btn ghost')}</div>`) };
@@ -37,7 +37,7 @@
     casUI().dialog('ccf-form', 'War office', `Offer ${nm} a ceasefire`, `<p>A ceasefire pauses the war for as long as you both agree. It is no peace: the war goes on when it is over.</p>
       <label class="cas-pick" for="ccf-n"><span class="lbl">How long</span><select class="input" id="ccf-n">${Array.from({ length: S0.max }, (_, i) => `<option value="${i + 1}"${i + 1 === pick ? ' selected' : ''}>${i ? i + 1 + ' days' : 'One day'}</option>`).join('')}</select></label>
       <p class="hint" id="ccf-u" aria-live="polite">${until(pick)}</p>${brings(W, S0)}
-      <p class="cas-sum">${nm} has ${esc(casLeft(now() + S0.o))} to take it. You can make one offer in that time.</p>${foot('ccf-go', 'offer', 'Offer the ceasefire', '', 'Cancel')}`);
+      <p class="cas-sum">${nm} has ${esc(casLeft(now() + S0.o))} to take it.${ccfOffer(W, now()) ? ' It takes the place of the offer that stands now.' : ''}</p>${foot('ccf-go', 'offer', 'Offer the ceasefire', '', 'Cancel')}`);
   }
   function askEnd(W) {
     const S0 = ccfSpans(), nm = foeOf(W), cf = ccfOn(W, now());
@@ -49,7 +49,7 @@
   /* the war a button is about: the box it stands in, or the open form's */
   const warOf = p => CWR.a.get(p) || CWR.d.get(p) || null;
   async function on(el) {
-    const a = el.dataset.ccf, b = el.closest('.ccf'), W = warOf(b ? b.dataset.p : at); if (!W || el.disabled) return;
+    const a = el.dataset.ccf, b = el.closest('.ccf,.wch-b'), W = warOf(b ? b.dataset.p : at); if (!W || el.disabled) return;
     if (a === 'ask-offer' || a === 'ask-end') {
       if (document.querySelector('[aria-modal="true"]') || !ccfSpans() || (a === 'ask-end' && !ccfOn(W, now()))) return;
       CCB.opener = el; at = W.p; if (a === 'ask-end') askEnd(W); else askOffer(W); return;

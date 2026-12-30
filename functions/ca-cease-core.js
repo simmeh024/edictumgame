@@ -3,7 +3,8 @@
 
    A ceasefire is a pause in a war of two nations, for as many days as they agree on, which the server enforces:
      - one of the two offers it, for 1 to cease.max days; the other takes it or refuses. An offer stands for cease.offer hours,
-       and a side makes one in that time. An offer of the other side's falls when a nation makes its own;
+       and once it was refused or taken back its side makes none before those are over. While one stands either side may put
+       another in its place (#848), as often as functions/ca-card-core.js lets it;
      - while it holds neither may attack the other: no march sets out against it, those under way are called back, no battle,
        siege or landing of today's game is let through. Divisions stay where they stand;
      - a siege between the two stands still: it ends as much later as the ceasefire lasts (ceaseStill). So do the war's own
@@ -32,6 +33,7 @@ export const CEASE_WHY = Object.freeze({
   ca_cf_unset: 'Ceasefires are not ready yet: some of their numbers are not set.',
   ca_cf_days: 'A ceasefire cannot last that long.',
   ca_cf_on: 'There is a ceasefire between the two of you already.',
+  ca_cf_many: 'You sent that nation three offers in the last hour. Wait before you send another.',
   ca_cf_soon: 'You offered that nation a ceasefire a short while ago. Wait before you offer another.',
   ca_cf_none: 'That offer does not stand any more.',
   ca_cf_off: 'There is no ceasefire between the two of you.',
@@ -69,7 +71,7 @@ export function ceaseWhy(W, uid, q, now, S) {
   const cf = ceaseOn(W, now), co = ceaseOffer(W, now);
   if (q.a === 'end') return !cf ? 'ca_cf_off' : !S ? 'ca_cf_unset' : cf.nb || cf.x - now <= S.k ? 'ca_cf_ending' : '';
   if (cf) return 'ca_cf_on';
-  if (q.a === 'offer') return !S ? 'ca_cf_unset' : q.n > S.max ? 'ca_cf_days' : ceaseSoon(W, uid, now, S) ? 'ca_cf_soon' : '';
+  if (q.a === 'offer') return !S ? 'ca_cf_unset' : q.n > S.max ? 'ca_cf_days' : !co && ceaseSoon(W, uid, now, S) ? 'ca_cf_soon' : '';
   return !co || co.at !== q.t || (q.a === 'take' && co.u === uid) ? 'ca_cf_none' : '';
 }
 /* until when nation uid has to wait before it offers another, or 0 */

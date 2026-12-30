@@ -1397,6 +1397,9 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
     there over land (`fr_scen_far`) and while the battle's numbers are not set (`fr_scen_cfg`).
   - **Offer me a ceasefire** (#845, [ca-ceasefires.md](ca-ceasefires.md)): the computer nation offers one of two days, in a war
     the server keeps: *Go to war with me while I was away* begins one. A computer nation takes every ceasefire it is offered.
+  - **Offer me peace** (#848, [ca-cards.md](ca-cards.md)): in such a war the computer nation offers peace, each side keeping the
+    land it holds. The tester answers on the card in the war channel, or in the war box. Refused with no such war
+    (`fr_scen_peace`).
   - **Offer me a pact:** the computer nation offers a treaty (non-aggression by default; trade, research or joint
     training to choose), which waits on the Diplomacy page under Treaties as a player's offer does. Signing it
     (`trAnswer`) puts it in force at once: the computer nation has no record to read, so its side is not checked.

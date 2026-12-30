@@ -96,17 +96,21 @@ sanctions. It is the sender's word. Nobody checks it.
 
 ## Giving in, and a counter-offer
 
-`civic({op: 'caCasusAns', id, a, m?, cv?})`, with `a` one of three:
+`civic({op: 'caCasusAns', id, a, m?, cv?})`, with `a` one of four:
 
 | `a` | Who | Until | What |
 |---|---|---|---|
 | `give` | the side it was sent to | the war, or `x` | it does everything demanded |
 | `offer` | the side it was sent to | `w` | its one counter-offer `m`: less than what is demanded, or an apology instead (`casLess`) |
 | `take` | the sender | the war, or `x` | it takes the counter-offer |
+| `no` | either | the war, or `x` | the side it was sent to refuses the demands (`no`), or the sender the counter-offer (`o.no`) (#848, [ca-cards.md](ca-cards.md)) |
 
 A counter-offer is any of the demands, with fewer of the hexes, a shorter tribute or a smaller share, and an apology can
 always be added or offered instead. It cannot be something that was not demanded, nor all that was. The sender may begin
 the war all the same once the time to answer has passed.
+
+**Refusing** ends nothing. Refused demands stay on the table: the time to answer is what it was, and the side they were sent to can
+still give in. A refused counter-offer is gone, what was set aside for it goes back, and there is no second one.
 
 Giving in and taking settle it (`st: 'gave'`), in one transaction:
 
@@ -137,7 +141,7 @@ any kind as it was settled, and not when either has had it from the other in the
 | Code | When |
 |---|---|
 | `ca_cas_late` | a counter-offer after the time to answer |
-| `ca_cas_offered`, `ca_cas_none` | a second counter-offer; none to take |
+| `ca_cas_offered`, `ca_cas_none` | a second counter-offer; none to take or refuse |
 | `ca_cas_less` | a counter-offer that is not less than what is demanded |
 | `ca_cas_lost`, `ca_cas_moved` | the city is no longer the giver's: said to the giver, and to the sender that takes a counter-offer |
 | `ca_cas_twice` | a hex is in another open land deal of the giver's |

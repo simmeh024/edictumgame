@@ -28,13 +28,14 @@ function ldBehind(D,now){return Math.max(0,ldDue(D,now)-(Number(D&&D.pd)||0));}
 function ldNorm(id,d){
   if(!LD_DOC.test(id)||!d||typeof d!=='object')return null;
   const n=v=>typeof v==='number'&&isFinite(v)?v:0,s=(v,m)=>typeof v==='string'?v.slice(0,m||128):'';
-  const cells=v=>Array.isArray(v)?v.filter(c=>Number.isInteger(c)&&c>=0&&c<MAP.N).slice(0,LD_RULES.hexes):[];
+  /* a peace moves more of them than a deal may (#848; functions/ca-peace-core.js PEACE_HEX_MAX) */
+  const cells=v=>Array.isArray(v)?v.filter(c=>Number.isInteger(c)&&c>=0&&c<MAP.N).slice(0,d.pw?400:LD_RULES.hexes):[];
   const st=['offered','listed','open','agreed','done','default','void','closed'].includes(d.st)?d.st:'';if(!st)return null;
   let ins=null;if(d.ins&&typeof d.ins==='object'&&(d.ins.by==='a'||d.ins.by==='b')&&LD_RULES.days.includes(d.ins.n)){const r=ldPayClean(d.ins.r,LD_RULES.perDay);if(r&&ldTotal(r))ins={by:d.ins.by,r,n:d.ins.n};}
   const bids=Array.isArray(d.bids)?d.bids.filter(b=>b&&typeof b.by==='string'&&Number.isInteger(b.v)).slice(-30).map(b=>({by:s(b.by),bn:s(b.bn,80),v:b.v,t:n(b.t)})):[];
   const f={};if(d.f&&typeof d.f==='object')for(const [u,v] of Object.entries(d.f))if(typeof v==='number'&&isFinite(v))f[u]=v;
   return {id,reg:s(d.reg),cv:n(d.cv),k:['deal','list','auction'].includes(d.k)?d.k:'deal',a:s(d.a),an:s(d.an,80),b:s(d.b),bn:s(d.bn,80),ga:cells(d.ga),gb:cells(d.gb),pa:ldPayClean(d.pa,LD_RULES.max)||{},pb:ldPayClean(d.pb,LD_RULES.max)||{},ins,
-    ds:s(d.ds,40),ro:d.ro===1?1:0,val:n(d.val),st,t:n(d.t),x:n(d.x),end:n(d.end),cur:RES.includes(d.cur)?d.cur:'',res:n(d.res),bids,at:n(d.at),ca:n(d.ca),cb:n(d.cb),dt:n(d.dt),pd:n(d.pd),pt:n(d.pt),vt:n(d.vt),why:s(d.why,16),by:s(d.by),f,cas:s(d.cas,40)};
+    ds:s(d.ds,40),ro:d.ro===1?1:0,val:n(d.val),st,t:n(d.t),x:n(d.x),end:n(d.end),cur:RES.includes(d.cur)?d.cur:'',res:n(d.res),bids,at:n(d.at),ca:n(d.ca),cb:n(d.cb),dt:n(d.dt),pd:n(d.pd),pt:n(d.pt),vt:n(d.vt),why:s(d.why,16),by:s(d.by),f,cas:s(d.cas,40),pw:s(d.pw,260)};
 }
 /* as things stand now: an offer or a listing past its time has lapsed, an auction past its end waits to be closed, and a
    deal drawn on another map's numbers holds no hex of this one */
@@ -191,7 +192,7 @@ function ldSideWords(D,side,me){
   return `${you?'You':esc(ldNm(D,side))} ${you?'give':'gives'} ${parts.join(', then ')}`;
 }
 function ldKindWord(D){
-  if(D.cas)return 'Casus belli settled';
+  if(D.cas)return 'Casus belli settled';if(D.pw)return 'Peace terms';
   if(D.k==='auction')return 'Auction';if(D.k==='list')return 'For sale';if(D.ro)return 'Ransom';
   const la=D.ga.length,lb=D.gb.length,pa=ldTotal(D.pa)>0||(D.ins&&D.ins.by==='a'),pb=ldTotal(D.pb)>0||(D.ins&&D.ins.by==='b');
   if(la&&lb)return 'Swap';if(la)return pb?'Sale':'Gift';return pa?'Purchase':'Gift asked for';
@@ -349,7 +350,9 @@ async function ldStepIn(){
     if(D.st!=='agreed')continue;const side=ldSide(D,me),give=ldGives(D,side),other=ldOther(D,side),key='cede:'+D.id;
     if(give.length&&!(side==='a'?D.ca:D.cb)){
       if(!ldReady(key))continue;
-      if(ldSt(D,now)==='void'||give.some(c=>T.owner[c]!==mi||T.isCap[c])){
+      /* the land of a peace (pw): all of it is written down, as the server asks. What this nation holds no longer, or is a
+         capital, stays as it is on the map (territory), and the rest goes */
+      if(ldSt(D,now)==='void'||!D.pw&&give.some(c=>T.owner[c]!==mi||T.isCap[c])){
         /* handed over already, in a save the server has not read yet: tell it again rather than call it off */
         const bx=S.nation.bx||[],sent=give.every(c=>bx.some(e=>e.c===c&&e.to===other&&e.t>=D.at-120000));
         if(!sent){await ldCall(key,'ldFail',{id:D.id,why:'lost'});return;}
@@ -426,6 +429,7 @@ function ldLogIt(n,D,side,key,now){
   /* what a casus belli that was settled asked: no trade, so it counts for nothing */
   if(D.cas){const did=[gave.length||gotL.length?`handed over ${ldHexWords((gave.length?gave:gotL).length)} ${ldWhere(gave.length?gave:gotL).replace(/<[^>]+>/g,'')}`:'',ldTotal(D.pa)?`paid ${ldPayWords(D.pa)}`:''].filter(Boolean).join(' and ');line(side==='a'?`met ${on}’s demands: ${did}.`:`had its demands met: ${on} ${did}.`);return;}
   const where=cells=>ldWhere(cells).replace(/<[^>]+>/g,'');
+  if(D.pw){line(`${[gave.length?`handed ${ldHexWords(gave.length)} ${where(gave)} back to ${on}`:'',gotL.length?`got ${ldHexWords(gotL.length)} ${where(gotL)} back from ${on}`:''].filter(Boolean).join(' and ')}, as their peace says.`);return;}
   let fx='';
   if(D.k==='auction'&&side==='b'){fx=`won ${on}’s auction for ${ldHexWords(gotL.length)} ${where(gotL)} with a bid of ${ldPayWords(D.pb)}.`;gbBump(n,'ldwin',1,now);}
   else if(D.k==='auction'){fx=`sold ${ldHexWords(gave.length)} ${where(gave)} at auction to ${on} for ${ldPayWords(D.pb)}.`;gbBump(n,'ldauc',1,now);}
@@ -592,7 +596,7 @@ document.addEventListener('input',e=>{
 /* ── the bell, the region's happenings, the history and the Statistics page's land prices ── */
 NOTIF_SOURCES.push((n,now)=>{
   const me=myId(),out=[];if(!LD.docs.size)return out;const k='land',kl='Land deals',go='diplomacy';
-  for(const D of LD.docs.values()){if(D.cas)continue;const s=ldSt(D,now),side=ldSide(D,me);
+  for(const D of LD.docs.values()){if(D.cas||D.pw)continue;const s=ldSt(D,now),side=ldSide(D,me);
     if(s==='offered'&&D.b===me)out.push({t:D.t,k,kl,go,txt:`${ldNm(D,'a')} offers you a land deal (${ldKindWord(D).toLowerCase()}). See it on the Diplomacy page’s Land tab.`});
     if(D.st==='agreed'&&D.a===me&&D.at)out.push({t:D.at,k,kl,go,txt:D.k==='auction'?`${ldNm(D,'b')} won your auction with ${ldPayWords(D.pb)}. The land is being handed over.`:`${ldNm(D,'b')} ${D.k==='list'?'bought your land':'accepted your land deal'}. The land is being handed over.`});
     if(s==='open'&&side!=='a'&&D.bids.some(b=>b.by===me)){const top=D.bids[D.bids.length-1];if(top.by!==me)out.push({t:top.t,k,kl,go,txt:`${top.bn||nameOf(top.by)} outbid you at ${ldNm(D,'a')}’s auction: ${fmt0(top.v)} ${resName(D.cur)}.`});}
@@ -605,6 +609,7 @@ NOTIF_SOURCES.push((n,now)=>{
 function ldHapText(D,nm){
   const on=esc(ldNm(D,'b')),la=D.ga.length,lb=D.gb.length,pay=r=>esc(ldPayWords(r));
   if(D.cas)return `${nm} met ${on}’s demands: it ${[la?`handed over ${ldHexWords(la)} ${ldWhere(D.ga)}`:'',ldTotal(D.pa)?`paid ${pay(D.pa)}`:''].filter(Boolean).join(' and ')}.`;
+  if(D.pw)return `${[la?`${nm} handed ${ldHexWords(la)} ${ldWhere(D.ga)} back to ${on}`:'',lb?`${on} handed ${ldHexWords(lb)} ${ldWhere(D.gb)} back to ${nm}`:''].filter(Boolean).join(', and ')}, as their peace says.`;
   if(D.k==='auction')return `${on} won ${nm}’s auction for ${ldHexWords(la)} ${ldWhere(D.ga)} with a bid of ${pay(D.pb)}.`;
   if(la&&lb)return `${nm} and ${on} swapped land: ${ldHexWords(la)} ${ldWhere(D.ga)} for ${ldHexWords(lb)} ${ldWhere(D.gb)}.`;
   const ins=D.ins?` and ${pay(D.ins.r)} a day for ${D.ins.n} days`:'';
@@ -623,7 +628,7 @@ logLine=(f=>function(l,n,id){return l&&l.k==='land'?`${n.name} ${l.fx||'traded l
 fpStats=(f=>function(tab,body,x,A){if(tab==='landp')return ldPricesTab();return f.apply(this,arguments);})(fpStats);
 function ldPricesTab(){
   if(S.mode!=='world')return `<div class="empty"><p class="empty-h">Land prices</p><p>Land is traded in the online game.</p></div>`;
-  const now=Date.now(),L=[...LD.docs.values()].filter(D=>!D.cas&&(D.st==='done'||D.st==='default')&&now-D.dt<30*DAY).sort((a,b)=>b.dt-a.dt);
+  const now=Date.now(),L=[...LD.docs.values()].filter(D=>!D.cas&&!D.pw&&(D.st==='done'||D.st==='default')&&now-D.dt<30*DAY).sort((a,b)=>b.dt-a.dt);
   const paid=D=>{const la=D.ga.length,lb=D.gb.length;if(la&&!lb)return {h:la,v:ldValue(D.pb)+(D.ins?ldValue(D.ins.r)*D.ins.n:0)-ldValue(D.pa),r:D.pb};if(lb&&!la)return {h:lb,v:ldValue(D.pa)+(D.ins?ldValue(D.ins.r)*D.ins.n:0)-ldValue(D.pb),r:D.pa};return {h:la+lb,v:0,r:{}};};
   const sales=L.map(D=>({D,...paid(D)})).filter(x=>x.v>0),hexes=L.reduce((s,D)=>s+D.ga.length+D.gb.length,0);
   const per=sales.length?sales.reduce((s,x)=>s+x.v,0)/sales.reduce((s,x)=>s+x.h,0):0,M=ldMarket(now),open=[...LD.docs.values()].filter(D=>['listed','open'].includes(ldSt(D,now)));

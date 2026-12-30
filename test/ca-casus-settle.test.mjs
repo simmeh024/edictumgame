@@ -71,7 +71,7 @@ test('a counter-offer is less than what is demanded, or an apology; never someth
   for (const [bad, why] of [[m, 'all of it'], [[{ k: 'hex', c: [LAND[9]] }], 'another hex'], [[{ k: 'city', c: 41 }], 'another city'], [[{ k: 'tribute', n: 30 }], 'more tribute'], [[{ k: 'pay', n: 10 }], 'something not asked for'], [[], 'nothing'], [null, 'nothing at all']]) assert.equal(less(bad), null, why);
   assert.equal(C.casLess(SORRY, SORRY), null); assert.equal(C.casLess([{ k: 'leave', a: 'x' }], [{ k: 'leave', a: 'y' }]), null);
   assert.deepEqual(C.casAnswerInput({ id: ID, a: 'give', m: 'x', z: 1 }), { id: ID, a: 'give' });
-  for (const q of [null, {}, { id: 'x', a: 'give' }, { id: ID, a: 'no' }, { id: ID, a: 'offer' }, { id: ID, a: 'offer', m: [{ k: 'moon' }] }]) assert.equal(C.casAnswerInput(q), null);
+  for (const q of [null, {}, { id: 'x', a: 'give' }, { id: 'x', a: 'no' }, { id: ID, a: 'nope' }, { id: ID, a: 'offer' }, { id: ID, a: 'offer', m: [{ k: 'moon' }] }]) assert.equal(C.casAnswerInput(q), null);
   assert.deepEqual(C.casPay({ food: 1000, timber: 401, iron: 3, oil: -4, goods: 90000, gold: 99 }, 25), { food: 250, timber: 100, goods: C.CAS_PAY_MAX });
 });
 
@@ -347,7 +347,7 @@ test('the page: the notices, the news, the factbook, the clock, and land not han
 test('the page: what the game’s other parts do for it', () => {
   const src = f => read('game/parts/js/' + f), land = src('0850-land-deals.js'), bases = src('2026-12-18-ca-bases.js');
   assert.match(bases, /\{title:String\(x\.title\|\|''\),bases:[^{}]*,bl:n\(x\.bl\),wn:n\(x\.wn\),ag:n\(x\.ag\)\}/, 'the reputation a bluff costs reaches the page');
-  assert.match(land, /f,cas:s\(d\.cas,40\)\};/); assert.match(land, /if\(!D\.cas\|\|D\.at\)|filter\(D=>!D\.cas\|\|D\.at\)/); assert.match(land, /towns&&towns\.has\(c\)\?\{ci:1\}/);
+  assert.match(land, /f,cas:s\(d\.cas,40\),pw:s\(d\.pw,260\)\};/); assert.match(land, /if\(!D\.cas\|\|D\.at\)|filter\(D=>!D\.cas\|\|D\.at\)/); assert.match(land, /towns&&towns\.has\(c\)\?\{ci:1\}/);
   assert.match(src('0100-notifications.js'), /e\.ci===1\?\{ci:1\}/); assert.match(src('0970-how-to-play-rebuilt.js'), /casTribs\(id,now\)/);
   assert.match(src('2026-12-23-ca-casus-honour.js'), /need:\(\)=>caHere\('ca1'\)&&caLvHere\('cb'\)/); assert.equal(C.CAS_TRIB, Number(src('0970-how-to-play-rebuilt.js').match(/TRIB_SHARE=([\d.]+)/)?.[1] ?? 0.15), 'as a surrender’s');
   const P = page({ on: false, answer: () => { throw new Error('asked'); } }); P.put({ st: 'gave', g: { m: SORRY, at: NOW, te: NOW + DAY } }); assert.deepEqual([J(P.X.casTribs('me', NOW + 1)), P.X.casWon('me')], [[], 0], 'dark'); P.press('give', { id: ID }); P.pop(); assert.equal(P.dlg(), null);

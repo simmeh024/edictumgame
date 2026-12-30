@@ -21,12 +21,13 @@ Code:
 |---|---|---|
 | `cease.notice` | 12 hours | how long a ceasefire still holds once a side ends it early |
 | `cease.max` | *set in the portal* | the most days one can last. None can be offered while it is unset |
-| `cease.offer` | *set in the portal* | hours an offer stands; a side makes one in that time. None can be offered while it is unset |
+| `cease.offer` | *set in the portal* | hours an offer stands; once a side's is refused or taken back, it waits that long for its next. None can be offered while it is unset |
 
 All spans are the region's own time, four times shorter in the Forbidden Reach.
 
 - **Offered and taken.** Either side offers one of 1 to `cease.max` days, from the war box. The other takes it or refuses.
-  One offer stands between two nations: a nation's own takes the place of the other's, and it can take its own back.
+  One offer stands between two nations: a nation's own takes the place of the other's, or of the one it made before, at once
+  (#848). It can take its own back. Offers count for the three cards an hour of [ca-cards.md](ca-cards.md) (`ca_cf_many`).
 - **It holds from the moment it is taken.** The next one can be offered once it is over.
 - **Ended early.** Either side can give notice, once: it then holds for `cease.notice` hours more. That is what breaking a
   ceasefire means, and the only way: nothing else gets through while it holds. A notice is not taken back, and there is none
@@ -78,8 +79,8 @@ ceasefire once.
 
 ## What a player sees
 
-- **The war box:** a button to offer one, with a form that says what it brings; the other's offer with what it brings and two
-  buttons; the time left while it holds, and *End it early…*, with a warning first.
+- **The war box:** a button to offer one, with a form that says what it brings; the other's offer with what it brings, to take,
+  refuse or answer with another; its own, to change or take back; the time left while it holds, and *End it early…*, with a warning first.
 - A notice on the first page while an offer waits, a push message or a letter, the bell, the region's news and the Dispatch.
 - Why an attack or a march has to wait, before it is tried: the map's panel of a hex says so, with its button off. A called
   back division's card says what called it back.
@@ -92,7 +93,6 @@ it ([forbidden-reach.md](forbidden-reach.md) › 13).
 
 - The one pause rule (#846) can stop a war's and a siege's clocks the same way: `warAfter` counts any list of pauses, and
   `ceaseStill` moves a siege's end.
-- The war channel and its deal cards (#847, #848) can send `caCease`.
 
 ## Tests
 

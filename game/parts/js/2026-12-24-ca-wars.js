@@ -14,7 +14,7 @@ const CWR={key:'',off:[],reads:0,live:new Map(),a:new Map(),d:new Map(),ph:'',as
 const cwrHere=()=>caHere('ca1');
 /* what each peace is called (functions/ca-war-core.js WAR_ENDS) */
 const CWR_ENDS={held:'Demands met',give:'Demands accepted',idle:'Peace with no gains',max:'Peace of exhaustion',terms:'Peace by agreement',surr:'Surrender'};
-LZ_API.cawar=()=>({S,CWR,CWR_ENDS,CCB,esc,flagSVG,fmtDate,peaceWhen,findNation,casName,casLeft,casUI,casSeen,lzMod,ccfBox:W=>ccfBox(W),can:()=>!OBS&&!PV&&!!S.nation&&S.mode==='world'});
+LZ_API.cawar=()=>({S,CWR,CWR_ENDS,CCB,esc,flagSVG,fmtDate,peaceWhen,findNation,casName,casLeft,casUI,casSeen,lzMod,ccfBox:W=>ccfBox(W),pceHexes,pceTerms,can:()=>!OBS&&!PV&&!!S.nation&&S.mode==='world'});
 const cwrPair=(a,b)=>a<b?a+'~'+b:b+'~'+a;
 /* the latest war of two nations as the server keeps it, or null */
 function cwrOf(a,b){if(!cwrHere())return null;const p=cwrPair(a,b);return CWR.a.get(p)||CWR.d.get(p)||CWR.live.get(p)||null;}
@@ -45,7 +45,9 @@ function cwrTake(){
     const decl=Math.max(at((n0.wars||{})[foe]),NPC_SET.has(foe)?0:at(((them&&them.wars)||{})[S.uid]));
     if(!decl||decl>t||((n0.peace||{})[foe]||0)>decl||((n0.surr||{})[foe]||0)>decl||(n0.founded||0)>W.at)continue;
     const n=clone(n0),name=casName(foe,W.a===foe?W.an:W.dn);CWR.at=now;
-    n.peace={...(n.peace||{}),[foe]:t};applyEffects(n,{happy:2});n.log=[{t,k:'warend',a:foe,b:name,fx:W.pc.w}].concat(n.log||[]).slice(0,60);
+    /* a peace agreed on by a card (#848) goes into the history as one agreed on in the records does: with goodwill for land handed back */
+    const by=W.pc.w==='terms'&&W.pc.by,back=by&&((W.pc.by===S.uid?W.pc.g:W.pc.k)||[]).length>0;if(back)n.gw={...(n.gw||{}),[foe]:clamp(((n.gw||{})[foe]||0)+8,-GW_MAX,GW_MAX)};
+    n.peace={...(n.peace||{}),[foe]:t};applyEffects(n,{happy:2});n.log=[by?{t,k:'peace',a:foe,b:name,fx:back?'return':'keep'}:{t,k:'warend',a:foe,b:name,fx:W.pc.w}].concat(n.log||[]).slice(0,60);
     commit(n);if(S.view==='map'){updateMapPanel();redrawMaps();}return;
   }
 }
@@ -85,7 +87,7 @@ warControls=(f=>function(x){
   const u=cwrUI();return u?u.box(h,W,x):h;
 })(warControls);
 /* the card of a peace the server made, once on each device, for a fortnight: not for one this nation brought about itself */
-function cwrNews(){const now=Date.now();return cwrMine().filter(W=>W.st==='peace'&&now-W.pc.t<14*DAY&&(W.pc.w==='held'||W.pc.w==='idle'||W.pc.w==='max'||W.pc.w==='give'&&W.a===S.uid)&&!casSeen('w:'+W.p+'@'+W.pc.t)).sort((a,b)=>a.pc.t-b.pc.t)[0]||null;}
+function cwrNews(){const now=Date.now();return cwrMine().filter(W=>W.st==='peace'&&now-W.pc.t<14*DAY&&(W.pc.w==='held'||W.pc.w==='idle'||W.pc.w==='max'||W.pc.w==='give'&&W.a===S.uid||W.pc.w==='terms'&&!!W.pc.by&&W.pc.ok!==S.uid)&&!casSeen('w:'+W.p+'@'+W.pc.t)).sort((a,b)=>a.pc.t-b.pc.t)[0]||null;}
 setInterval(()=>{try{
   if(!(CWR.a.size+CWR.d.size)||!cwrHere()||document.hidden||admHere()||OBS||PV||tabPassive||regBlocked()||S.mode!=='world'||S.moving||!S.nation)return;
   cwrTake();const W=cwrNews();if(!W||document.querySelector('[aria-modal="true"],.m50-bg'))return;const u=cwrUI();if(u)u.pop(W);}catch(e){}},1500);

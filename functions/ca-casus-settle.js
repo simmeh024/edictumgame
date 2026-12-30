@@ -2,6 +2,8 @@
    design document). The rules are functions/ca-casus-core.js, which the game runs too.
 
      civic({op: 'caCasusAns', id, a, m?, cv?}) → {ok, casus, dup?}
+       a 'no'     either side refuses what the other asks or offers (#848): the demands, which stands as a word and no more, or
+                  the counter-offer, whose land deal falls with it, so the reparations set aside in it come back.
        a 'give'   the side it was sent to gives in: everything demanded, before the war or while it is on (#844), which
                   ends it at once. Hexes its enemy has taken by then are its enemy's already.
        a 'offer'  the same side makes its one counter-offer m, while its time to answer runs: less than what is demanded
@@ -73,13 +75,15 @@ export async function casusAnswer(tx, db, { uid, reg, parts, q, cv = 0, now = Da
   /* who answers has opened the game, whether its page has said so (civic op caCasusSee, #841) or not: its time runs from now */
   const s = await tx.get(casusRef(db, q.id)), was = s.exists ? { ...s.data(), id: q.id } : null, c = was && uid === was.d ? casOpened(was, now) : was, ms = x => regionMs(reg, x);
   if (!c || c.reg !== reg) throw refuse('ca_cas_stale');
-  const take = q.a === 'take', offer = q.a === 'offer', mine = uid === (take ? c.u : c.d);
+  const take = q.a === 'take', offer = q.a === 'offer', no = q.a === 'no', mine = uid === (take ? c.u : c.d);
+  if (no && (uid === c.d ? c.no : uid === c.u && c.o && c.o.no)) return { ok: true, dup: true, casus: c };
   if (mine && !offer && c.st === 'gave' && (c.g.o === true) === take) return { ok: true, dup: true, casus: c };
   if (mine && offer && c.st === 'on' && c.o && bare(c.o.m) === bare(q.m)) return { ok: true, dup: true, casus: c };
   /* the war it led to, while that is on (#844) */
   const W = c.st !== 'on' && q.a === 'give' ? await warRead(tx, db, reg, c.u, c.d, parts) : null, atWar = casAtWar(c, W, now);
   const why = casAnswerWhy(c, uid, q.a, now, W);
   if (why) throw refuse(why);
+  if (no) return refused(tx, db, { c, was, uid, reg, parts, now, dueAdd, dueDrop });
   const cut = offer ? casLess(c.m, q.m) : take ? c.o.m : c.m;
   if (!cut) throw refuse('ca_cas_less');
   const m = cut.map(x => ({ ...(casOfKind(c.m, x.k) || {}), ...x }));
@@ -140,12 +144,23 @@ export async function casusAnswer(tx, db, { uid, reg, parts, q, cv = 0, now = Da
   return { ok: true, casus: { ...n, v: 1, t: now }, ...(gone ? { gone } : {}) };
 }
 
+/* what the other side asks or offers refused by nation uid, in the same transaction (casusAnswer). → as it answers */
+async function refused(tx, db, { c, was, uid, reg, parts, now, dueAdd, dueDrop }) {
+  const said = uid === c.d, had = !said && c.o.l ? await tx.get(dealRef(db, c.o.l)) : null;
+  const n = said ? { ...casusOpen(tx, db, was, { reg, parts, now, dueAdd, dueDrop }), no: now } : { ...c, o: { ...c.o, no: now } };
+  if (had && had.exists && had.get('st') === 'offered') tx.update(had.ref, { st: 'void', why: 'declined', vt: now });
+  casusSet(tx, db, c.id, n, now);
+  chanSay(tx, db, c, said ? 'no' : 'ofr', { by: uid }, { reg, parts, now });
+  return { ok: true, casus: { ...n, v: 1, t: now } };
+}
+
 /* the other side told at once, best effort: a push, and a letter to a player who takes war letters */
-async function answerTell(db, c, a) {
-  const to = a === 'take' ? c.d : c.u;
+async function answerTell(db, c, a, uid) {
+  const to = uid === c.u ? c.d : c.u;
   if (isNpc(to)) return;
-  const L = casList((a === 'offer' ? c.o : c.g).m), by = a === 'take' ? c.un : c.dn;
-  const say = a === 'give' ? { title: c.g.war ? `${by} accepts your demands` : `${by} gives in to your casus belli`, body: `It will ${L}. ${c.g.war ? 'The war is over.' : 'There is no war.'}` }
+  const L = a === 'no' ? '' : casList((a === 'offer' ? c.o : c.g).m), by = uid === c.u ? c.un : c.dn;
+  const say = a === 'no' ? uid === c.d ? { title: `${by} refuses your demands`, body: 'You may begin the war once its time to answer has passed. It can still accept them until then.' } : { title: `${by} refuses your counter-offer`, body: 'What you set aside for it is yours again. You can still accept its demands, until the war begins.' }
+    : a === 'give' ? { title: c.g.war ? `${by} accepts your demands` : `${by} gives in to your casus belli`, body: `It will ${L}. ${c.g.war ? 'The war is over.' : 'There is no war.'}` }
     : a === 'offer' ? { title: `${by} makes you a counter-offer`, body: `It offers to ${L} instead of what you demand. Take it in the war office, or begin the war once its time to answer has passed.` }
       : { title: `${by} takes your counter-offer`, body: `You ${casList(c.g.m, true)}. There is no war.${c.g.ok ? '' : ' Your game hands the land over by itself: open it within three days.'}` };
   try { const { warWord } = await import('./letters.js'); await warWord(db, to, 'casans', { by, ...say }); } catch (e) { console.warn('ca-casus answer word', c.id, String(e && e.message).slice(0, 200)); }
@@ -163,7 +178,7 @@ export async function casusAnswerOp(db, auth, d, able, now = Date.now()) {
   const { dueAdd, dueDrop } = await import('./ca-resolver.js');
   const o = { reg, parts, cv: d.cv, now, dueAdd, dueDrop };
   let r = await db.runTransaction(async tx => { await able(tx, { linked: false, hidden: true }); return casusAnswer(tx, db, { ...o, uid: auth.uid, q }); });
-  if (!r.dup) { await leaveAfter(db, r.gone); await answerTell(db, r.casus, q.a); }
+  if (!r.dup) { await leaveAfter(db, r.gone); await answerTell(db, r.casus, q.a, auth.uid); }
   /* a computer nation takes it, whatever it is */
   if (q.a === 'offer' && isNpc(r.casus.u) && r.casus.st === 'on') {
     r = await db.runTransaction(tx => casusAnswer(tx, db, { ...o, uid: r.casus.u, q: { id: q.id, a: 'take' } }));
