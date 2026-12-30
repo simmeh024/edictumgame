@@ -102,3 +102,34 @@ test('one picture of the map looks a capital’s population up once a nation, an
   let n = 0; const c = vm.createContext({ SITES: [{ k: 'cove', lost: 1 }, { k: 'cove', lost: 1 }, { k: 'fall' }], SITE_KINDS: { cove: { lv: 2 } }, S: { nation: {} }, discoveries: () => { n++; return new Map([[1, {}]]); }, xuMapsLv: () => 1 }); vm.runInContext(cut('function xpSeen(', '\n\n') + '\nthis.f=xpSeen;', c);
   const R = new Map([[0, {}]]); assert.equal(c.f(0, null, R), true); assert.equal(c.f(1, null, R), false); assert.equal(n, 0); assert.equal(c.f(1), true, 'and on its own as ever'); assert.equal(n, 1); assert.match(cut('function drawSites(', '\n}\n'), /xpSeen\(si,null,R\)/);
 });
+
+test('the pictures of the map’s key are made when the key is seen, not when the map opens', () => {
+  const on = [], made = []; let sheet = [];
+  const c = vm.createContext({ document: { addEventListener: (k, f, cap) => on.push([k, f, cap]), querySelectorAll: q => (assert.equal(q, '.dc-leg[open] img[data-dci]'), sheet) }, dcIconURL: id => (made.push(id), 'data:' + id) });
+  vm.runInContext(cut('let dcLegOn=false;', 'function dcLegend(){') + '\nthis.K={dcLegImg};', c); const img = c.K.dcLegImg, toggle = open => on[0][1]({ target: { open } });
+  assert.deepEqual([on.length, on[0][0], on[0][2]], [1, 'toggle', true], 'a fold says so without bubbling: caught on the way down');
+  assert.equal(img('t0'), '<img data-dci="t0" alt="" width="34" height="22">', 'its room is kept'); assert.equal(made.length, 0);
+  const pic = (id, shut) => ({ dataset: { dci: id }, closest: q => (assert.equal(q, 'details:not([open])'), shut ? {} : null) });
+  sheet = [pic('t0', true), pic('smoke', true)]; toggle(true); assert.equal(made.length, 0, 'open, in a fold that is closed');
+  sheet = [pic('t0'), pic('smoke')]; toggle(false); assert.equal(made.length, 0); toggle(true); assert.deepEqual(sheet.map(x => x.src), ['data:t0', 'data:smoke']);
+  assert.equal(img('t0'), '<img data-dci="t0" src="data:t0" alt="" width="34" height="22">', 'and drawn with the page from then on, as at a change of colours'); made.length = 0; toggle(true); assert.equal(made.length, 0, 'once');
+  assert.equal(cut('function dcLegend(){', '\nMAP_LEGEND.push(dcLegend)').includes('dcIconURL('), false, 'every picture of the key goes this way'); assert.match(cut('function dcIconURL(id){', '\n}\n'), /getContext\('2d',\{willReadFrequently:true\}\)/);
+});
+
+test('the first World map since the page was loaded shows its land with the page, and the rest a frame later; once only', () => {
+  const at = game.indexOf("if(!P&&kind==='main'&&!MAP_AFTER.main)"), l = game.slice(at, game.indexOf('\n', at)), ask = [];
+  const f = vm.runInContext(`(function(P,kind,gl,draft,cv){${l}return 'whole';})`, vm.createContext({ MAP_AFTER: { main: false }, mapMoving: cv => !!cv.mv, schedule: cv => ask.push(cv) })), fresh = () => vm.runInContext(`(function(P,kind,gl,draft,cv){${l}return 'whole';})`, vm.createContext({ MAP_AFTER: { main: false }, mapMoving: cv => !!cv.mv, schedule: cv => ask.push(cv) }));
+  const cv = {}; assert.equal(f(null, 'mini', 1, false, cv), 'whole'); assert.equal(f({}, 'main', 1, false, cv), 'whole', 'a plate'); assert.equal(f(null, 'main', 1, false, cv), undefined); assert.deepEqual(ask.splice(0), [cv]); assert.equal(f(null, 'main', 1, false, cv), 'whole'); assert.equal(ask.length, 0);
+  /* without land by WebGL the canvas would show empty: whole at once, and it was the first */
+  const g = fresh(); assert.equal(g(null, 'main', 0, false, cv), 'whole'); assert.equal(g(null, 'main', 1, false, cv), 'whole', 'the land by WebGL comes in under a map that stands'); assert.equal(fresh()(null, 'main', 1, false, { mv: 1 }), 'whole'); assert.equal(ask.length, 0);
+  assert.ok(at > game.indexOf("if(gl===1)g.clearRect(0,0,w,h);"), 'after the land was drawn and the canvas over it cleared');
+});
+
+test('a map that has just come in is given its height before it is drawn, and is not drawn again for it', () => {
+  const log = [], css = {}, box = { offsetTop: 200, offsetParent: null }, st = { getPropertyValue: k => css[k] || '', setProperty: (k, v) => { css[k] = v; log.push(k + ' ' + v); } };
+  const c = vm.createContext({ on: true, mprOn: () => c.on, document: { querySelector: q => (assert.equal(q, '.mpr.map-layout'), { querySelector: () => box }), getElementById: () => null, documentElement: { style: st } }, window: { innerHeight: 740 }, mapxNarrow: () => false, getComputedStyle: () => ({}), MPR: {}, redrawMaps: () => log.push('all again'), mprMiniDraw: () => log.push('small map'), mprFitBar() {}, drawMap: (cv, P) => { log.push('drawn at ' + css['--mpr-h']); if (!P) cv._sz = '1x1'; } });
+  vm.runInContext(cut('function mprSize(first){', "window.addEventListener('resize',()=>{MPR.sized=0;"), c); const cv = { dataset: { map: 'main' } }, go = (...a) => { c.drawMap(...a); return log.splice(0); };
+  assert.deepEqual(go(cv), ['--mpr-h 524px', 'drawn at 524px']); c.mprAfter(); assert.deepEqual(log.splice(0), ['small map'], 'the look afterwards finds it as it is');
+  box.offsetTop = 260; assert.deepEqual(go(cv), ['drawn at 524px'], 'a map that stands is not measured at every drawing'); c.mprAfter(); assert.deepEqual(log.splice(0), ['--mpr-h 464px', 'all again', 'small map'], 'something came in above it');
+  box.offsetTop = 200; assert.deepEqual(go({ dataset: { map: 'mini' } }), ['drawn at 464px']); assert.deepEqual(go({ dataset: { map: 'main' } }, {}), ['drawn at 464px'], 'nor for a plate'); c.on = false; assert.deepEqual(go({ dataset: { map: 'main' } }), ['drawn at 464px']); c.mprAfter(); assert.equal(log.length, 0);
+});

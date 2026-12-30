@@ -707,10 +707,26 @@ function prvState(T){
   let k='';const sg=new Map();for(let i=0;i<T.list.length;i++){const x=T.list[i];if(!x.npc&&prvOnRec(x.n)){const s=prvSigOf(x.n.prov);sg.set(i,s);k+=x.id+'#'+s+'|';}}
   const M=PRV.memo;if(M.T===T&&M.k===k&&M.v){for(const [i,N] of M.v.nats)prvBind(N,T.list[i].n.prov);return M.v;}
   const pv=new Int16Array(MAP.N).fill(-1),nats=new Map(),all=[],was=new Map();if(M.v)for(const N of M.v.nats.values())was.set(N.id,N);
-  for(const [i,s] of sg){const x=T.list[i],cells=ownCells(T,i),by=REG.id+'|'+RECL.sig+'|'+x.cap+'|'+s+'|'+seaShips(T,i,Date.now()).join(';'),old=was.get(x.id);
-    const N=old&&old.by===by&&prvSame(old.cells,cells)?prvKeep(old,i,x.n.prov,pv,all.length):prvBuild(T,i,x.n.prov,cells.slice(),pv,all.length);
+  const ahead=PRV.ahead;
+  for(const [i,s] of sg){const x=T.list[i],cells=ownCells(T,i),by=prvBy(T,i,s),fits=o=>!!o&&o.by===by&&prvSame(o.cells,cells);
+    const old=fits(was.get(x.id))?was.get(x.id):ahead&&fits(ahead.get(x.id))?ahead.get(x.id):null;
+    const N=old?prvKeep(old,i,x.n.prov,pv,all.length):prvBuild(T,i,x.n.prov,cells.slice(),pv,all.length);
     N.by=by;all.push(...N.prov);nats.set(i,N);}
-  const v={T,pv,all,nats};PRV.memo={T,k,v};return v;
+  const v={T,pv,all,nats};PRV.memo={T,k,v};PRV.ahead=null;return v;
+}
+/* what a nation's divisions are drawn from, besides its hexes */
+function prvBy(T,i,s){return REG.id+'|'+RECL.sig+'|'+T.list[i].cap+'|'+s+'|'+seaShips(T,i,Date.now()).join(';');}
+/* the divisions made ahead of the first map that asks for them, in idle moments (prvAhead): as many nations as go into ms
+   milliseconds, one at the least. True when every nation's are ready, or were asked for meanwhile; prvState takes over
+   those that still fit */
+function prvAheadStep(ms){
+  if(PRV.memo.v){PRV.ahead=null;return true;}
+  const T=territory(),A=PRV.ahead||(PRV.ahead=new Map()),t0=performance.now();let pv=null;
+  for(let i=0;i<T.list.length;i++){const x=T.list[i];if(x.npc||!prvOnRec(x.n))continue;
+    const s=prvSigOf(x.n.prov),cells=ownCells(T,i),by=prvBy(T,i,s),o=A.get(x.id);if(o&&o.by===by&&prvSame(o.cells,cells))continue;
+    if(pv&&performance.now()-t0>ms)return false;
+    const N=prvBuild(T,i,x.n.prov,cells.slice(),pv||(pv=new Int16Array(MAP.N).fill(-1)),0);N.by=by;N.pv=null;A.set(x.id,N);}
+  return true;
 }
 function prvSame(a,b){if(a.length!==b.length)return false;for(let j=0;j<a.length;j++)if(a[j]!==b[j])return false;return true;}
 /* a nation's divisions taken over into a new state: everything prvBuild asks for is the same (by: the region and its
@@ -1550,3 +1566,16 @@ geoAfter=(f=>function(n,opt,ent){const r=f.apply(this,arguments);if(PRV.notes.le
   try{if(opt&&opt.nx&&ent&&n&&!n.npc&&prvUses(opt.nx)){const c=(n.chain||[]).find(c=>c&&c.id===opt.nx),p=c&&prvIssueP(n,ent.id,ent.pv);if(p)c.pv=p.id;}}catch(err){}
   return r;})(geoAfter);
 
+/* ── the divisions, made ahead ──
+   The World map's first picture asks for every nation's divisions, and in a region of a hundred nations they were a third
+   of it (30 December 2026). They are made in the idle moments after the page has come in, a few at a time, and looked over
+   twice more as the region's records keep coming in during the first minute. Nothing waits for them: a map opened sooner
+   makes what is missing itself. */
+(()=>{
+  const idle=f=>window.requestIdleCallback?requestIdleCallback(f):setTimeout(f,150);let rounds=3;
+  const go=()=>{
+    if(PRV.memo.v)return;if(!S.nation||document.hidden||scrollBusy()){setTimeout(()=>idle(go),4000);return;}
+    let all=true;try{all=prvAheadStep(6);}catch(e){return;}
+    if(!all)idle(go);else if(--rounds)setTimeout(()=>idle(go),15000);};
+  setTimeout(()=>idle(go),2500);
+})();

@@ -200,9 +200,9 @@ updateMapPanel=(f=>function(){
   const el=document.getElementById('lc-coach'),box=document.querySelector('.mpr-over .mpr-chips');
   if(!el&&box){let c='';try{c=lcCoachHTML();}catch(e){}if(c){const t=document.createElement('div');t.innerHTML=c;const s=t.firstElementChild;if(s)box.appendChild(s);}}
   return r;})(updateMapPanel);
-/* after drawing: the map as tall as the window, the minimap, and the view remembered */
-function mprAfter(){
-  if(!mprOn())return;const L=document.querySelector('.mpr.map-layout');if(!L)return;
+/* the map as tall as the window. first: before a map that has just come in is drawn, so nothing needs drawing again */
+function mprSize(first){
+  if(!mprOn())return false;const L=document.querySelector('.mpr.map-layout');if(!L)return false;
   /* where the layout sits in the page as laid out, transforms left out: a page just opened slides in (the page column and
      its header moved by its entrance), and measured then, the map came out 18 px short, so the next page drawn found a
      new height and drew the map a second time */
@@ -215,9 +215,14 @@ function mprAfter(){
   const h=Math.max(narrow?300:460,Math.round(window.innerHeight-top-foot));
   /* on the root, not on the layout: a style on the layout made each render find it changed and draw the whole map
      afresh, canvas and all; the maps redraw when it changed */
-  const R=document.documentElement,was=R.style.getPropertyValue('--mpr-h');if(was!==h+'px'){R.style.setProperty('--mpr-h',h+'px');MPR.sized=h;redrawMaps();}
-  mprMiniDraw();mprFitBar();
+  const R=document.documentElement,was=R.style.getPropertyValue('--mpr-h');if(was!==h+'px'){R.style.setProperty('--mpr-h',h+'px');MPR.sized=h;if(!first)redrawMaps();}
+  return true;
 }
+/* the height used to be set after the first drawing only: the first map of a visit was drawn at the height of the style
+   sheet, stretched to its own, and drawn whole a second time (30 December 2026) */
+drawMap=(f=>function(cv,P){if(!P&&!cv._sz&&cv.dataset.map==='main')try{mprSize(true);}catch(e){}return f.apply(this,arguments);})(drawMap);
+/* after drawing: the height again, as what stands above the map can have changed, the minimap, and the view remembered */
+function mprAfter(){if(!mprSize())return;mprMiniDraw();mprFitBar();}
 window.addEventListener('resize',()=>{MPR.sized=0;clearTimeout(MPR.rt);MPR.rt=setTimeout(mprAfter,120);});
 /* the tools on the map cover its top edge (on a phone, its foot): the view may run that far past the edge of the world,
    so a hex in the top or bottom row can be brought out from under them and clicked */
