@@ -99,6 +99,8 @@ adminCfg/efo              the configuration. Shape and limits in section 5. Read
 
 efo/state                 one document, the orchestrator's whole memory:
                           { v, at, mode, modeSince, modeFrom, calm, frontier, frontierBy, frozen,
+                            frontierSet: { reg, at, by },        what an admin designated, or null
+                            frontierWait,                        why it is not the frontier now, or ''
                             trunc, read,                         window truncated, documents read
                             w:  { m1, m5, m15, m60, h24 },       valid foundings a window
                             tw: { m1, m5, m15, m60, h24 },       trusted foundings a window
@@ -113,7 +115,7 @@ efo/state                 one document, the orchestrator's whole memory:
                             hist: [ { t, mode, f5, frontier } ] }  288 points, one a run, 24 hours
                           Read through the admin callable only. The engine never reads it to decide
                           anything except hysteresis, cooldowns and the manual overrides
-                          (`frontierBy`, `prio`, `alloc`, `frozen`), which are explicitly stateful.
+                          (`frontierSet`, `prio`, `alloc`, `frozen`), which are explicitly stateful.
                           `parts` is each scoring factor's share, value and points, which is what
                           lets the dashboard explain a choice (section 9).
 
@@ -571,6 +573,11 @@ rate, time until full, lifecycle state, score, priority and recommendation, and 
 
 **Manual overrides win.** A frontier an admin designated, a priority an admin set and an
 `alloc: 'off'` an admin applied are read by the engine as inputs and are never overwritten by it.
+The designated frontier is kept apart from the frontier of the moment, as `frontierSet` `{reg, at, by}`:
+while its region is closed, full or set aside (`frontierWait` says which) the engine recommends another,
+and goes back to it by itself once it can take nations. Only another designation or `defaults` ends it.
+A run writes the state in a transaction that looks at it again first, and decides once more where an
+admin acted while it was measuring. A run that cannot read `regionStatus` decides nothing.
 `freeze` stops automatic activation while leaving monitoring and allocation running. Each override is
 stored on `efo/state` with the actor and the time, and the dashboard shows which values are an
 admin's rather than the engine's.
@@ -606,7 +613,7 @@ it is why the table below is nearly flat.
 
 | Read | Count |
 | --- | --- |
-| `adminCfg/efo`, `efo/state` | 2 |
+| `adminCfg/efo`, `efo/state` (read again as it is written) | 3 |
 | founding window query | 1 to 3, bounded at 3,000 documents |
 | 24 hour founding count | 1 |
 | region population counts, 2 a region | 54, shared with `runHome` |

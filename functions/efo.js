@@ -129,7 +129,9 @@ export async function efoRun(db, { now = Date.now(), counts = null, dry = false,
     db.doc('efo/state').get(),
     db.collection('foundings').orderBy('at', 'desc').limit(EFO_WINDOW_MAX).select('reg', 'at', 'rg', 'ac', 'via', 'ip0').get().catch(() => ({ docs: [], size: 0 })),
     cnt(db.collection('foundings').where('at', '>', Timestamp.fromMillis(now - DAY))),
-    db.collection('regionStatus').get().catch(() => ({ docs: [] })),
+    /* no run without it: every region marked soon would read as closed, and the frontier an admin designated with it. The
+       front page then has no word of the orchestrator's until the next run (functions/home.js) */
+    db.collection('regionStatus').get(),
     db.getAll(...ids.map(id => db.doc('regionCount/' + id))),
     /* the land on record a region: sum('cl') over its nations, one aggregation each */
     Promise.all(ids.map(id => db.collection('nations').where('reg', '==', id).aggregate({ cl: AggregateField.sum('cl') }).get()
@@ -156,7 +158,7 @@ export async function efoRun(db, { now = Date.now(), counts = null, dry = false,
   }
   const banned = bans.docs.filter(d => d.get('by') === 'system').length;
   const prev = state0.exists ? state0.data() : {};
-  const regions = REGIONS.map((R, i) => {
+  const regionsOf = prev => REGIONS.map((R, i) => {
     const s = st.get(R.id), was = (prev.regions || {})[R.id] || {};
     return {
       id: R.id, name: R.name, order: i, soon: R.soon, cap: R.cap, land: R.land,
@@ -167,43 +169,55 @@ export async function efoRun(db, { now = Date.now(), counts = null, dry = false,
     };
   });
   const found = win.docs.map(d => ({ reg: txt(d.get('reg'), 40), at: ms(d.get('at')), rg: d.get('rg') === 1 ? 1 : 0, ac: txt(d.get('ac'), 16), ip0: txt(d.get('ip0'), 16), via: txt(d.get('via'), 16) }));
-  const out = evaluate({ now, cfg, prev, regions, found, h24, max: EFO_WINDOW_MAX, banned, errShare: all.size ? bad.size / all.size * 100 : 0 });
+  /* the decision on a state: prev as it was read, or as an admin has left it since (the writes, below) */
+  const decide = prev => evaluate({ now, cfg, prev, regions: regionsOf(prev), found, h24, max: EFO_WINDOW_MAX, banned, errShare: all.size ? bad.size / all.size * 100 : 0 });
+  let out = decide(prev);
 
   /* the preparation marks the engine asked for, and what the flags let this run do */
-  const acts = [], frozen = prev.frozen === true;
-  const may = cfg.activate && !frozen && !cfg.dryRun && !dry;
-  for (const id of out.prepare) out.state.regions[id].prep = may ? now : 0;
-  const opened = [];
-  if (may) for (const id of out.activate) {
-    const done = await efoActivate(db, id, now, out.mode).catch(err => { out.log.push({ k: 'TRANSACTION_CONFLICT', reg: id, ti: 'Opening ' + nameOf(id) + ' did not go through', x: txt(err && err.message, 200) }); return false; });
-    if (done) { opened.push(id); out.state.regions[id].prep = 0; }
-    else out.state.regions[id].prep = num(prev.regions?.[id]?.prep) || now;
+  const may = prev => cfg.activate && prev.frozen !== true && !cfg.dryRun && !dry;
+  const opened = [], missed = [];
+  if (may(prev)) for (const id of out.activate) {
+    const done = await efoActivate(db, id, now, out.mode).catch(err => { missed.push({ k: 'TRANSACTION_CONFLICT', reg: id, ti: 'Opening ' + nameOf(id) + ' did not go through', x: txt(err && err.message, 200) }); return false; });
+    if (done) opened.push(id);
   }
-  if (!may) for (const id of out.activate) out.state.regions[id].prep = num(prev.regions?.[id]?.prep) || 0;
-  out.state.last = { ...(prev.last && typeof prev.last === 'object' ? prev.last : {}), run: now, ...(opened.length ? { activation: now } : {}), ...(out.frontier !== txt(prev.frontier, 40) ? { frontierChange: now } : {}) };
-  if (cfg.shadow || cfg.dryRun) out.state.shadow = { ...out.shadow, at: now };
-  out.state.flags = Object.fromEntries(EFO_FLAGS.map(k => [k, cfg[k]]));
+  const settle = (out, prev) => {
+    for (const id of out.prepare) out.state.regions[id].prep = may(prev) ? now : 0;
+    for (const id of out.activate) out.state.regions[id].prep = opened.includes(id) ? 0 : num(prev.regions?.[id]?.prep) || (may(prev) ? now : 0);
+    out.log.push(...missed);
+    out.state.last = { ...(prev.last && typeof prev.last === 'object' ? prev.last : {}), run: now, ...(opened.length ? { activation: now } : {}), ...(out.frontier !== txt(prev.frontier, 40) ? { frontierChange: now } : {}) };
+    if (cfg.shadow || cfg.dryRun) out.state.shadow = { ...out.shadow, at: now };
+    out.state.flags = Object.fromEntries(EFO_FLAGS.map(k => [k, cfg[k]]));
+    return out;
+  };
+  settle(out, prev);
 
   /* the labels players see go out only while the orchestrator is choosing where newcomers are recommended: with
      `allocate` off, home/live carries nothing of EFO's and the founding page says exactly what it says today */
-  const labels = cfg.allocate ? out.labels : {};
-  if (dry || cfg.dryRun) return { ...report(out, now, win, opened), dry: true, labels, state: out.state };
+  const labelsOf = out => cfg.allocate ? out.labels : {};
+  if (dry || cfg.dryRun) return { ...report(out, now, win, opened), dry: true, labels: labelsOf(out), state: out.state };
 
-  /* the writes: the state always, the log only where something changed, and a counter only where it drifted */
-  const b = db.batch();
-  b.set(db.doc('efo/state'), out.state);
-  for (const l of out.log.slice(0, 50)) b.create(db.collection('efoLog').doc(), {
-    t: now, k: l.k, ti: txt(l.ti, 200), x: txt(l.x, 400), ...(l.reg ? { reg: l.reg } : {}), ...(l.from ? { from: l.from } : {}), ...(l.to ? { to: l.to } : {}),
-    by: l.by || 'efo', exp: Timestamp.fromMillis(now + EFO_LOG_KEEP),
-  });
+  /* the writes: the state always, the log only where something changed, and a counter only where it drifted. The state is
+     written whole and only this run and an admin (efoDo) write it, so in the same transaction it is looked at again: where
+     an admin acted while this run was measuring, the decision is made once more on what they left. Until 30 December 2026
+     it was written as it had been read, and a frontier designated in those seconds was gone */
+  const ref = db.doc('efo/state');
   let resynced = 0;
-  for (const R of regions) {
-    const d = cnts.get(R.id), n = Math.max(0, num(d && d.get('n'))), pend = Math.max(0, num(d && d.get('pend')));
-    if (n === R.active && !pend && d && d.exists) continue;
-    b.set(db.doc('regionCount/' + R.id), { n: R.active, pend: 0, at: now }, { merge: true });
-    resynced++;
-  }
-  await b.commit();
+  await db.runTransaction(async tx => {
+    const cur = await tx.get(ref);
+    if (cur.exists && !(state0.exists && cur.updateTime.isEqual(state0.updateTime))) out = settle(decide(cur.data()), cur.data());
+    tx.set(ref, out.state);
+    for (const l of out.log.slice(0, 50)) tx.create(db.collection('efoLog').doc(), {
+      t: now, k: l.k, ti: txt(l.ti, 200), x: txt(l.x, 400), ...(l.reg ? { reg: l.reg } : {}), ...(l.from ? { from: l.from } : {}), ...(l.to ? { to: l.to } : {}),
+      by: l.by || 'efo', exp: Timestamp.fromMillis(now + EFO_LOG_KEEP),
+    });
+    resynced = 0;
+    for (const { id } of REGIONS) {
+      const d = cnts.get(id), n = Math.max(0, num(d && d.get('n'))), pend = Math.max(0, num(d && d.get('pend'))), active = Math.max(0, num(room[id]));
+      if (n === active && !pend && d && d.exists) continue;
+      tx.set(db.doc('regionCount/' + id), { n: active, pend: 0, at: now }, { merge: true });
+      resynced++;
+    }
+  });
   /* the staff alerts, each filed once an hour by id (the same create-once as the alerts job) */
   const filed = [];
   if (out.warn === 'critical') filed.push(await alert(db, 'efo~cap~' + hourKey(now), 'alert', 'Every region is fully settled', out.state.world.active + ' active nations, room for ' + out.state.world.cap + '. No dormant region is left to open.', now));
@@ -212,7 +226,7 @@ export async function efoRun(db, { now = Date.now(), counts = null, dry = false,
   /* the post every game already listens to, when a region opens and the flag is on */
   const announced = [];
   if (cfg.announce && opened.length) for (const id of opened) if (await efoAnnounce(db, id, now).catch(() => false)) announced.push(id);
-  return { ...report(out, now, win, opened), resynced, filed: filed.filter(Boolean).length, announced, labels };
+  return { ...report(out, now, win, opened), resynced, filed: filed.filter(Boolean).length, announced, labels: labelsOf(out) };
 }
 const report = (out, now, win, opened) => ({
   at: new Date(now).toISOString(), mode: out.mode, frontier: out.frontier, read: win.size || win.docs.length,
@@ -321,12 +335,12 @@ async function efoDo(db, actor, data) {
     const s = await tx.get(ref);
     const d = s.exists ? s.data() : {};
     const regions = { ...(d.regions || {}) }, mine = { ...(regions[reg] || {}) };
-    if (act === 'frontier') { before.frontier = txt(d.frontier, 40); tx.set(ref, { frontier: reg, frontierBy: 'admin', frontierAt: now, frontierActor: actor }, { merge: true }); }
+    if (act === 'frontier') { before.frontier = txt(d.frontier, 40); tx.set(ref, { frontier: reg, frontierBy: 'admin', frontierSet: { reg, at: now, by: actor }, frontierWait: '' }, { merge: true }); }
     else if (act === 'prepare') { before.prep = num(mine.prep); mine.prep = now; regions[reg] = mine; tx.set(ref, { regions }, { merge: true }); }
     else if (act === 'allocOff' || act === 'allocOn') { before.alloc = mine.alloc || 'on'; mine.alloc = act === 'allocOff' ? 'off' : 'on'; regions[reg] = mine; tx.set(ref, { regions }, { merge: true }); }
     else if (act === 'priority') { before.prio = num(mine.prio); mine.prio = n; regions[reg] = mine; tx.set(ref, { regions }, { merge: true }); }
     else if (act === 'freeze' || act === 'unfreeze') { before.frozen = d.frozen === true; tx.set(ref, { frozen: act === 'freeze', frozenAt: now, frozenBy: actor }, { merge: true }); }
-    else if (act === 'defaults') { before.frontierBy = txt(d.frontierBy, 20); tx.set(ref, { frontierBy: 'efo', frozen: false, regions: Object.fromEntries(Object.entries(regions).map(([k, v]) => [k, { ...v, alloc: 'on', prio: 0 }])) }, { merge: true }); }
+    else if (act === 'defaults') { before.frontierBy = txt(d.frontierBy, 20); tx.set(ref, { frontierBy: 'efo', frontierSet: null, frontierWait: '', frozen: false, regions: Object.fromEntries(Object.entries(regions).map(([k, v]) => [k, { ...v, alloc: 'on', prio: 0 }])) }, { merge: true }); }
     else if (act === 'recount') { before.note = 'the next run recounts'; tx.set(ref, { recountAt: now }, { merge: true }); }
     tx.create(event, { actor, action: 'efo_' + act, target: reg || 'efo', reason, before: JSON.stringify(before).slice(0, 300), ...(act === 'priority' ? { after: n } : {}), operation: event.id, outcome: 'completed', at: FieldValue.serverTimestamp() });
   });

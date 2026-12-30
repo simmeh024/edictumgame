@@ -830,6 +830,12 @@ function efoChart(){
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="140" preserveAspectRatio="none" role="img" aria-label="Foundings every five minutes over the last day, highest ${max}, now in ${esc(EFO_MODE[last.mode]||'Normal')}">${out}</svg>
     <div class="row" style="justify-content:space-between;margin-top:4px"><span class="hint" style="margin:0">${esc(efoClock(first.t))}</span><span class="hint" style="margin:0">${esc(efoClock(last.t))}</span></div>`;
 }
+/* what is saved, under the list the frontier is chosen from: the list itself only shows what is picked in it */
+function efoFrontNow(st){
+  const now=st.frontier?`<b>${esc(regName(st.frontier))}</b>`:'no region',set=st.frontierSet&&st.frontierSet.reg;
+  return st.frontierBy==='admin'?`Now: ${now}, designated by an admin.`
+    :set?`Designated: <b>${esc(regName(set))}</b>, which ${esc(st.frontierWait||'cannot take newcomers')}. Until that changes: ${now}, the orchestrator’s choice.`:`Now: ${now}, the orchestrator’s choice.`;
+}
 function efoKpis(){
   const st=EFO.d.state,f=EFO.d.cfg,mins=st.modeSince?Math.max(0,Math.round((Date.now()-st.modeSince)/60000)):0;
   const auto=!f.monitor?'Off':f.dryRun?'Dry run':f.activate&&!st.frozen?'Autonomous':f.allocate?'Allocating':f.shadow?'Shadow':'Monitoring';
@@ -896,7 +902,8 @@ function efoControls(){
       <p class="hint" style="margin:6px 0 12px">An override set here is an input the engine reads and never overwrites. Write why first: it goes to the audit log.</p>
       <div class="field"><label for="efo-why">Why this change</label><input class="input" id="efo-why" maxlength="300" value="${esc(EFO.why)}" placeholder="For example: opening Terra early for the weekend"></div>
       <p class="eyebrow" style="margin-top:14px">Designate the frontier</p>
-      <div class="row" style="margin:6px 0 14px">${pick('frontier',open,st.frontier)}<button class="btn small" data-act="efo-do" data-v="frontier">Designate</button></div>
+      <div class="row" style="margin:6px 0 4px">${pick('frontier',open,st.frontier)}<button class="btn small" data-act="efo-do" data-v="frontier">Designate</button></div>
+      <p class="hint" id="efo-front-now" style="margin:0 0 14px">${efoFrontNow(st)}</p>
       <p class="eyebrow">Open a dormant region</p>
       <div class="row" style="margin:6px 0 14px">${dorm.length?pick('activate',dorm,dorm[0]&&dorm[0].id)+'<button class="btn small" data-act="efo-do" data-v="activate">Open</button><button class="btn small ghost" data-act="efo-do" data-v="prepare">Prepare</button>':'<span class="hint" style="margin:0">Every region is open. Nothing is left to prepare.</span>'}</div>
       <p class="eyebrow">Automatic allocation</p>
