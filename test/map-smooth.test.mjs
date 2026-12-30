@@ -74,3 +74,8 @@ test('the outline of the tile under the mouse: painted once for a scale, moved f
   cv._mvg = 1; cv._sp = { s: 3, ox: 0, oy: 50 }; at(); assert.equal(painted, 1); assert.match(q.style.transform, /scale\(1\.5\)$/); assert.equal(q.width, 40); cv._mvg = 0; at(); assert.deepEqual([painted, q.width], [2, 57]); assert.ok(!q.style.transform.includes('scale'), 'as sharp as ever at rest');
   c.S.spSel = { b: 'moon', c: 4 }; at(); assert.equal(q.hidden, true, 'the selected tile has its own'); cv.dataset.hover = '-1'; c.S.spSel = null; at(); assert.equal(q.hidden, true);
 });
+
+test('going to a tile draws the map, also where the page has nothing new to show', () => {
+  let n = 0; const c = vm.createContext({ S: {}, spX: (b, c) => c, spY: () => 7, spRedraw: () => { n++; } }); vm.runInContext(cut('function spGoto(', '\n') + '\nthis.f=spGoto;', c);
+  c.f({ id: 'moon' }, 5, 10); assert.deepEqual([c.S.spV.moon.z, c.S.spV.moon.cx, c.S.spV.moon.cy, n], [10, 5, 7, 1]);
+});

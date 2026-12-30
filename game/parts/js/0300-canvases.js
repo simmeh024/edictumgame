@@ -54,7 +54,8 @@ function spTip(cv,c,e,tip){
 }
 function spClick(cv,c){const B=SPB[cv.dataset.body];S.spSel=c>=0?{b:B.id,c}:null;S.spMsg='';spRefreshPanel();spSched(cv);
   if(!S.mapFs&&window.innerWidth<=1100&&window.innerWidth>=960&&c>=0){const pn=document.getElementById('sp-tile')||document.getElementById('sp-panel');if(pn){const r=pn.getBoundingClientRect();if(r.top>window.innerHeight*0.72)window.scrollBy({top:r.top-window.innerHeight*0.45,behavior:'smooth'});}}}
-function spGoto(B,c,z){if(!S.spV)S.spV={};S.spV[B.id]={z:z||14,cx:spX(B,c),cy:spY(B,c)};}
+/* the map is drawn for it here: a page draw that changes nothing on the page leaves the maps as they are */
+function spGoto(B,c,z){if(!S.spV)S.spV={};S.spV[B.id]={z:z||14,cx:spX(B,c),cy:spY(B,c)};spRedraw();}
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;if(!/^sp-/.test(a))return;const B=spBodyNow(),cv=document.querySelector('canvas.sp-cv:not([data-mode])');
   if(a==='sp-tab'){S.spBody=el.dataset.b;S.spSel=null;S.spMsg='';render();return;}
