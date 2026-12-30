@@ -109,7 +109,7 @@ test('drawMap leaves out what lies in the land, and a poster never does', () => 
   const dm = cut('function drawMap(cv,P){', '\nconst pendingDraw=new Set();');
   assert.ok(dm.includes('gl=P?(P.gl?1:0):mglLand(cv,mapTerr(kind),v,s,col,TA);')); assert.match(dm, /if\(gl===1\)g\.clearRect\(0,0,w,h\);else if\(gl\)mglCopy\(g,w,h\);else\{g\.fillStyle=sfDeep\(col\);g\.fillRect\(0,0,w,h\);\}/);
   assert.equal([...game.matchAll(/P\.gl=(?!=)/g)].length, 1, 'only a drag’s plate asks for it');
-  for (const s of ['useBmp=!gl&&', 'const useTiles=!gl&&', 'else if(!useTiles&&!gl){sfUnder', 'else if(!gl){g.globalAlpha=TA;', 'if(!axFlat&&!gl)rlfShade(', 'if(s*HEX_W>=13&&!draft&&!gl){needCells();mapSigns(', 'else if(!gl)for(const [o,cells] of byO){g.beginPath();edgeList(', 'baked=gl||useBmp||useTiles;']) assert.ok(dm.includes(s), s);
+  for (const s of ['useBmp=!gl&&', 'const tiled=gl?[]:turns.map(ox=>mapGround(', 'else if(!gl){g.globalAlpha=TA;', 'if(!axFlat&&!gl)rlfShade(', 'if(s*HEX_W>=13&&!draft&&!gl){needCells();mapSigns(', 'else if(!gl)for(const [o,cells] of byO){g.beginPath();edgeList(', 'const baked=gl||useBmp||tiled[turns.indexOf(ox)];']) assert.ok(dm.includes(s), s);
 });
 
 test('every layer under the nations’ colours leaves its drawing to the land (M.gl), on every map but a poster', () => {

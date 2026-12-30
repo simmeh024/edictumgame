@@ -229,6 +229,19 @@ to 19 to 22 ms (three rounds, in turns). In a window of 1,536 by 740 a drag kept
   before and 2.0 to 3.1 after. A city's drawing takes 0.3 ms, and most are made while the map rests.
 - **Fewer marks on a plate**: some 120 layers of at most 1 to 5 ms each; no single one is worth leaving out.
 
+## The seam on the canvas map
+
+The globe goes on past the end of the map, so a view near it shows two turns or more. WebGL draws them in one go; the canvas map
+(`drawMap`, part 0400) draws them one after the other, the one nearest the middle first. Until 30 December 2026 a turn was drawn whole,
+ground and names, before the next, and the last tile of the ready-drawn land goes on 231 map units past the end: a strip of sea lay
+over the coast and the names of the turn beside it, at zooms of about 6 to 18. Now:
+
+- `mapGround` draws the ground of every turn first (the zoomed-out picture, the tiles, or the hexes one by one), each between its own
+  ends, at whole pixels. Whatever is drawn over the ground comes after all of them. A new layer of the ground belongs in `mapGround`.
+- Every second row lies half a hex to the right, so a turn has half a hex of room at its start that belongs to the last column. The
+  pictures of the ground hold those hexes too (`seamCells`). No region has land on both sides of the seam, but a player
+  may build an island across it.
+
 ## What was measured
 
 On 29 December, on a PC with Intel graphics, 60 nations, one browser window of 1440 by 860; the same swipe on the
@@ -252,6 +265,7 @@ colours differ by 1 to 2 of 255 on average. Chrome and Firefox were tried; **no 
   pieces of the rivers and their ice.
 - `test/map-names.test.mjs` (quick): the recorder against a plain canvas, when a tape is used again, the sheet, the
   places in a movement, the context lost, and the way back to the 2D map.
+- `test/map-seam.test.mjs` (quick): the turns of the globe on the canvas map, their ends and the hexes across the seam.
 - `test/moon-webgl.test.mjs` (quick): the same for the Moon and Mars, and the way in and out of full screen.
 - `test/map-smooth.test.mjs` (quick): the kept answers and the tooltip of a hover, the portions of the Moon's ground, its stars and
   names. The clocks that wait and the Space page are in `test/map-saves.test.mjs`.
