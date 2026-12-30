@@ -5,12 +5,24 @@ through", with "fake islands" that look real in the blank spaces; for the region
 as bright as the rest ("Keep every region the same brightness"); and for a layout that looks random: mixed, matched and
 turned.
 
-Code: `game/lazy/greatmap.js` (the page and the drawing, a lazy page), `game/parts/js/2027-01-02-great-map.js` (menu, flights,
+Code: `game/lazy/greatmap.js` (the page and the drawing, a lazy page), `game/parts/js/2027-01-02-great-map.js` (its tabs on other pages, flights,
 How to play), `WORLD` and `WORLD_AT` in `game/parts/js/2026-12-28-air-routes.js` and, the same table, in
 `functions/gateway-rules.js`. Tests: `test/great-map.test.mjs`, `test/great-map-page.mjs`.
 
 The page is called **The Great Map** (`#greatmap`), because "World map" is a map of your own region and "World" the list of
 regions.
+
+## Where a player finds it
+
+It is not in the menu (the owner, 30 December 2026: "remove the nav link of the great map, add a tab on the following pages").
+
+- The **World**, **Trade** and **Air routes** pages each have a row of two tabs under their title: the page itself and The Great Map
+  (`wmRow`). On Trade it stands above the Board of Trade's own tabs.
+- On the **map** page it stands between World map and Expeditions, in the row that Expeditions and the Atlas share (`mapTabs`).
+- The Great Map draws the row of the page it was opened from (`WMP.from`), so the way back is where the player left it, and the menu
+  marks that page. Opened by its address or from the World Gateway page, it has the World page's row.
+- The search (Ctrl or Cmd + K) still finds it. A menu a player had arranged with it simply leaves it out.
+- A visitor or observer of another region has no Great Map, and so no tab to it.
 
 ## What a player sees
 

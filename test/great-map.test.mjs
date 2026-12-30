@@ -57,3 +57,33 @@ test('how far a flight goes follows from the map', () => {
 test('it is worked out in the background, and lends the page no more than it needs', () => {
   assert.match(LAZY, /new Worker\(/); assert.match(LAZY, /WMP\.want/); assert.match(PART, /LZ_API\.greatmap=/); assert.match(read('docs/great-map.md'), /WORLD_AT/);
 });
+
+/* the part's own lines about where the map is found, run beside stand-ins for the game's */
+const found = (over = {}) => {
+  const a = PART.indexOf('const WM_ROW='), b = PART.indexOf('/* ── the flights ── */'); assert.ok(a > 0 && b > a, 'the lines are there');
+  const page = v => () => `<header class="vh"><h1>${v}</h1></header><p>${v}</p>`;
+  const c = vm.createContext({ OBS: false, S: { view: 'nation' }, WMP: { from: 'world' }, NAV_LABELS: { greatmap: 'The Great Map' }, NAV_WORDS: { greatmap: 'globe' }, NAV_PARENT: { explore: 'map' }, UX_SETTINGS: [], VIEWS_EXT: { world: page('world'), airroutes: page('airroutes') }, tradeView: page('trade'),
+    navGroups: () => [{ k: 'abroad', l: 'Abroad', items: [['trade', 'Trade'], ['world', 'The World'], ['greatmap', 'The Great Map']] }, { k: 'mine', l: 'Mine', items: [['greatmap', 'The Great Map']] }], go(v) { c.S.view = v; }, ...over });
+  vm.runInContext(PART.slice(a, b) + '\n;this.X={wmRow,wmWithRow};', c); return c;
+};
+const tabs = h => [...h.matchAll(/aria-selected="(true|false)" data-act="go" data-v="(\w+)">([^<]+)</g)].map(m => [m[2], m[3], m[1] === 'true']);
+
+test('it is not in the menu, whatever menu a player made, and the search still finds it', () => {
+  const c = found(); assert.equal(JSON.stringify(c.navGroups()), JSON.stringify([{ k: 'abroad', l: 'Abroad', items: [['trade', 'Trade'], ['world', 'The World']] }])); assert.ok(!/NAV_GROUPS/.test(PART));
+  assert.equal(c.UX_SETTINGS.length, 1); assert.equal(c.UX_SETTINGS[0].view, 'greatmap'); assert.equal(c.UX_SETTINGS[0].when(), true); assert.equal(found({ OBS: true }).UX_SETTINGS[0].when(), false);
+});
+
+test('World, Trade and Air routes have it as their second tab, under the title', () => {
+  const c = found(), P = { world: ['The World', c.VIEWS_EXT.world()], trade: ['Trade', c.tradeView()], airroutes: ['Air routes', c.VIEWS_EXT.airroutes()] };
+  for (const k in P) { assert.deepEqual(tabs(P[k][1]), [[k, P[k][0], true], ['greatmap', 'The Great Map', false]]); assert.match(P[k][1], /<\/header><div class="stabs map-tabs"[^]*<\/div><p>/); }
+  const o = found({ OBS: true }); assert.deepEqual(tabs(o.VIEWS_EXT.world()), [], 'a visitor of another region has no Great Map to go to'); assert.equal(c.X.wmWithRow('no title', 'row'), 'no title');
+});
+
+test('on the map page it stands between World map and Expeditions', () => {
+  const src = read('game/parts/js/0120-migration.js'); assert.match(src, /\[\['map','World map'\],\['greatmap','The Great Map'\],\['explore','Expeditions'\],\['atlas','Atlas'\]\]/);
+});
+
+test('it keeps the row of the page it was opened from, and the menu marks that page', () => {
+  const c = found(); for (const [from, want] of [['trade', 'trade'], ['airroutes', 'airroutes'], ['map', 'map'], ['atlas', 'map'], ['explore', 'map'], ['world', 'world'], ['gateway', 'world']]) { c.S.view = from; c.go('greatmap'); assert.equal(c.WMP.from, want, from); assert.equal(c.NAV_PARENT.greatmap, want); c.go('greatmap'); assert.equal(c.WMP.from, want, 'opened again from itself'); }
+  assert.match(PART, /WMP\.from==='map'\?mapTabs\('greatmap'\):wmRow\(WMP\.from,'greatmap'\)/);
+});

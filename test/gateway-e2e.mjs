@@ -52,7 +52,7 @@ check('a page cannot write a link or the state of the world', await denied('regi
 const inPage = await B.evaluate(async lid => { const r = {}; for (const [k, d] of [['link', 'regionLinks/' + lid], ['world', 'gatewayState/world']]) try { await G.S.db.doc(d).update({ st: 'over' }); r[k] = 'written'; } catch (e) { r[k] = 'refused'; } return r; }, lid).catch(e => String(e)); check('not with a player’s own sign-in either', inPage && inPage.link === 'refused' && inPage.world === 'refused', JSON.stringify(inPage));
 
 /* ── the Great Map draws it ── */
-await nav(A, 'greatmap'); check('the Great Map draws the flight', await until(() => A.evaluate(id => window.EDICTUM_PROBE.greatmap().wmFlights(Date.now()).some(f => f.id === 'l:' + id && f.mine), lid), 20000));
+await nav(A, 'world'); await A.click('.map-tabs [data-v="greatmap"]'); check('the Great Map draws the flight', await until(() => A.evaluate(id => window.EDICTUM_PROBE.greatmap().wmFlights(Date.now()).some(f => f.id === 'l:' + id && f.mine), lid), 20000));
 
 /* ── letters between the two regions (docs/letters.md) ── */
 const writes = (p, x) => p.fill('#dm-text', x).then(() => p.click('#dm-form button[type="submit"]')), letters = () => restListAdmin('letters');

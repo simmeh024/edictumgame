@@ -1,6 +1,5 @@
 /* ───────── the World Gateway outside its own page (30 December 2026; docs/world-gateway.md) ─────────
    The best connected regions on the World page, and the Museum's hall of exports. */
-.wgt-go{align-items:center;gap:8px 14px;margin:0 0 18px}.wgt-go .hint{margin:0}
 .wgt{margin:0 0 26px}.wgt-l{max-width:460px;margin:0 0 10px;padding:0;list-style:none;counter-reset:w}.wgt-l li{display:flex;gap:12px;align-items:baseline;padding:8px 2px;border-top:1px solid var(--rule);counter-increment:w}.wgt-l li::before{content:counter(w);min-width:18px;color:var(--ink-2);font-family:var(--f-mono)}.wgt-l li b{flex:1}
 .wgx{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:12px;margin:14px 0 0;padding:0;list-style:none}
 .wgx li{padding:13px 14px;border:1px dashed var(--rule-2);border-radius:5px;color:var(--ink-2)}.wgx li.on{border:1px solid var(--rule);background:var(--sheet);color:var(--ink)}.wgx b{display:block}.wgx-r{display:block;color:var(--ink-2);font-size:12.5px}.wgx p{margin:7px 0 0;font-size:13.5px}
