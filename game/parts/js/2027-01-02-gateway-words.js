@@ -191,13 +191,13 @@ NOTIF_SOURCES.push((n,now)=>{
 });
 {const g=typeof NTF_GROUPS!=='undefined'&&NTF_GROUPS.find(x=>x[0]==='build');if(g&&!g[2].includes('gwy'))g[2].push('gwy');if(typeof BELL_ACT!=='undefined')BELL_ACT.add('gwo');}
 
-/* ── the World page: the Great Map, the best connected regions and the World Fair ── */
+/* ── the World page: the best connected regions and the World Fair ── */
 function wgTableHTML(now){
   if(!WG.st)return '';const L=wgTable(WG.st.n).slice(0,5),fair=wgFair(now);if(!L.length&&!fair)return '';
   return `<section class="section wgt"><h2 class="h2">Best connected regions</h2>${fair?`<p><b>The World Fair is in ${esc(wgReg(fair))}</b> until Monday: flights there earn double.</p>`:''}${L.length?`<ol class="wgt-l">${L.map(([r,n])=>`<li><b>${esc(wgReg(r))}</b> <span class="num">${n} ${n===1?'link':'links'}</span></li>`).join('')}</ol><p class="hint">Every link between nations of two regions counts for both. The region at the top on Monday 00:00 UTC holds the World Fair that week.</p>`:''}<div class="row"><button type="button" class="btn ghost small-btn" data-wg="go" data-v="regions">See every region’s links</button></div></section>`;
 }
 VIEWS_EXT.world=(f=>function(now){
-  const h=f.apply(this,arguments);if(typeof h!=='string')return h;const i=h.indexOf('<div class="wr-grid"'),x=(()=>{try{return `<div class="row wgt-go"><button type="button" class="btn" data-act="go" data-v="greatmap">Open the Great Map</button><span class="hint">Every region on one map, with your flights.</span></div>${wgTableHTML(now||Date.now())}`;}catch(e){return '';}})();return i<0?h+x:h.slice(0,i)+x+h.slice(i);
+  const h=f.apply(this,arguments);if(typeof h!=='string')return h;const i=h.indexOf('<div class="wr-grid"'),x=(()=>{try{return wgTableHTML(now||Date.now());}catch(e){return '';}})();return i<0?h+x:h.slice(0,i)+x+h.slice(i);
 })(VIEWS_EXT.world);
 /* from the Great Map: a nation, or a region, on the World Gateway page */
 function wgToMap(rg){if(typeof WMP!=='undefined')WMP.want=rg||'';go('greatmap');}

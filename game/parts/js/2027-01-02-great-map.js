@@ -1,15 +1,34 @@
 /* ───────── the Great Map: every region on one map (30 December 2026; docs/great-map.md) ─────────
    The owner: "generate one giant map that people can scroll through, fill in blank spaces with fake islands that look
-   real", every region at the same brightness. This part gives the page its place in the menu and hands it what it draws:
+   real", every region at the same brightness. This part gives the page its tabs on other pages and hands it what it draws:
    the flights between regions and what a tap on one tells. The map itself, its pictures and its hands are
    game/lazy/greatmap.js; where each region lies is WORLD_AT (2026-12-28-air-routes.js). */
 /* v the view {x, y, z}, sel what was tapped {k: reg, isle, npc, nat or fly, id}, air and names the two switches, full the
-   whole screen, list the table under it open, want a region to show once the page is there */
-const WMP={v:null,sel:null,air:true,names:true,full:false,list:false,want:''};
+   whole screen, list the table under it open, want a region to show once the page is there, from the page it was opened
+   from (WM_FROM) */
+const WMP={v:null,sel:null,air:true,names:true,full:false,list:false,want:'',from:'world'};
 HELP_FOR.greatmap='greatmap';HELP_T.greatmap='The Great Map';EXT_PAGES.push('greatmap');NAV_LABELS.greatmap='The Great Map';
 NAV_WORDS.greatmap='great map world globe all regions atlas islands ocean sea flights air bridge scroll zoom';
 NAV_ICONS.greatmap=NAV_SVG('<path d="M3.5 6.4 9 4l6 2.4L20.5 4v13.6L15 20l-6-2.4L3.5 20Z"/><path d="M9 4v13.6M15 6.4V20"/><path d="M11.2 9.2c1.2-.7 1.9.3 1.5 1.3-.3.8-1.4.9-1.3 2"/>');
-(()=>{const g=NAV_GROUPS.find(x=>x.k==='abroad');if(!g||g.v.includes('greatmap'))return;const i=g.v.indexOf('world');g.v.splice(i>=0?i+1:g.v.length,0,'greatmap');})();
+/* ── where it is found (the owner, 30 December 2026) ──
+   Never in the menu itself. It is the second tab of the World, Trade and Air routes pages, and stands between World map
+   and Expeditions in the map page's row (mapTabs). The Great Map draws the row of the page it was opened from, so the way
+   back stays where it was, and the menu marks that page (NAV_PARENT). An observer has no Great Map (OBS_VIEWS), and no
+   tab to it. */
+const WM_ROW={world:'The World',trade:'Trade',airroutes:'Air routes'},WM_FROM={world:'world',trade:'trade',airroutes:'airroutes',map:'map',explore:'map',atlas:'map'};
+navGroups=(f=>function(){return f.apply(this,arguments).map(g=>({...g,items:g.items.filter(([v])=>v!=='greatmap')})).filter(g=>g.items.length);})(navGroups);
+Object.defineProperty(NAV_PARENT,'greatmap',{enumerable:true,get:()=>WMP.from});
+go=(f=>function(v){if(v==='greatmap'&&S.view!=='greatmap')WMP.from=WM_FROM[S.view]||'world';return f.apply(this,arguments);})(go);
+/* the search (Ctrl or Cmd + K) finds it by name still */
+UX_SETTINGS.push({v:'focus:greatmap',l:NAV_LABELS.greatmap,g:'Abroad',words:NAV_WORDS.greatmap,view:'greatmap',target:'#wmp-cv',when:()=>!OBS});
+function wmRow(k,on){
+  if(OBS||!WM_ROW[k])return '';
+  return `<div class="stabs map-tabs" role="tablist" aria-label="${WM_ROW[k]}">${[[k,WM_ROW[k]],['greatmap',NAV_LABELS.greatmap]].map(([v,l])=>`<button role="tab" class="stab${v===on?' on':''}" aria-selected="${v===on}" data-act="go" data-v="${v}">${l}</button>`).join('')}</div>`;
+}
+/* a page with its row under its header, as Expeditions and the Atlas have theirs */
+const wmWithRow=(h,row)=>{const i=typeof h==='string'&&row?h.indexOf('</header>'):-1;return i<0?h:h.slice(0,i+9)+row+h.slice(i+9);};
+for(const k of ['world','airroutes'])VIEWS_EXT[k]=(f=>function(){return wmWithRow(f.apply(this,arguments),wmRow(k,k));})(VIEWS_EXT[k]);
+tradeView=(f=>function(){return wmWithRow(f.apply(this,arguments),wmRow('trade','trade'));})(tradeView);
 
 /* ── the flights ── */
 /* every link of the world that flies: one question for all, at most once in ten minutes, and only while the map is open */
@@ -53,10 +72,10 @@ function wmTo(a,id){
 const wmDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);};
 LZ_API.greatmap=()=>({S,WMP,REG,REGIONS,REG_BY_ID,WORLD_AT,WORLD,regGrid,regnOf,regxLoad,regClimate,regDisabled,regLabel,regCount,regStatsSoon,obsRegionBtn,OBS,MAP,esc,fmt0,clamp,hash,flagSVG,natColor:nationColor,territory,myId,render,go,
   flights:wmFlights,airPlaneAt,airlineOf,regDist:airFarD,toRegion:wmTo,dark:wmDark,still:()=>mfxRM()||document.hidden,gwLine:wmLine,laneShut:wgShut,bridgeOn:wgBridge,fair:wgFair});
-VIEWS_EXT.greatmap=now=>{const u=lzMod('greatmap');return u?u.view(now||Date.now()):`<header class="vh"><p class="eyebrow">Every region on one map</p><h1>The Great Map</h1></header>${lzWait('greatmap','the Great Map')}`;};
+VIEWS_EXT.greatmap=now=>{const u=lzMod('greatmap');return wmWithRow(u?u.view(now||Date.now()):`<header class="vh"><p class="eyebrow">Every region on one map</p><h1>The Great Map</h1></header>${lzWait('greatmap','the Great Map')}`,WMP.from==='map'?mapTabs('greatmap'):wmRow(WMP.from,'greatmap'));};
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-wm]');if(!el||S.view!=='greatmap')return;const u=lzMod('greatmap');if(u)u.on(el.dataset.wm,el);});
 document.addEventListener('change',e=>{const el=e.target;if(!el||!el.dataset||!el.dataset.wmf||S.view!=='greatmap')return;const u=lzMod('greatmap');if(u)u.field(el);});
-HELP_EXT.push({k:'greatmap',t:'The Great Map',body:()=>`<p>The Great Map shows every region at once, where it lies in the world. Drag it to look round, and scroll, pinch or use the buttons to zoom. The world is round: go far enough east and you come back from the west.</p>
+HELP_EXT.push({k:'greatmap',t:'The Great Map',body:()=>`<p>The Great Map shows every region at once, where it lies in the world. It is the second tab of the World, Trade and Air routes pages, and stands beside World map on the Map page. Drag it to look round, and scroll, pinch or use the buttons to zoom. The world is round: go far enough east and you come back from the west.</p>
   <p>Close by you see each region’s coasts, mountains and rivers, the capitals of its computer nations, and in your own region every nation’s land. Tap a region, a nation, an island or an aircraft to read about it. The table under the map lists the regions, for those who would rather read.</p>
   <p>The islands between the regions are uncharted: nobody can settle there. Regions that are not open yet are on the map too, and say so.</p>
   <p>How far a long-haul flight has to go, and so the oil it burns, follows from where the two regions lie: ${fmt0(AIR_RULES.far.d[0])} hexes to the nearest neighbour, ${fmt0(AIR_RULES.far.d[1])} to the other end of the world.</p>`});

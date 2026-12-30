@@ -132,8 +132,8 @@ function drawAtlasCities(g,T,scr,off,col){
   T.list.forEach(x=>{if(x.npc||!Array.isArray(x.n.cities))return;for(const c of x.n.cities){if(c.c===x.cap||(c.t||0)>at)continue;const [px,py]=scr(c.c);if(off(px,py))continue;g.beginPath();g.rect(px-3.4,py-3.4,6.8,6.8);g.fillStyle=col.ink;g.fill();g.lineWidth=1.5;g.strokeStyle=col.sheet;g.stroke();}});
 }
 
-/* the map page's own tabs: the world map, expeditions and the atlas */
-function mapTabs(on){return `<div class="stabs map-tabs" role="tablist" aria-label="Cartographer’s office">${[['map','World map'],['explore','Expeditions'],['atlas','Atlas']].map(([k,l])=>`<button role="tab" class="stab${k===on?' on':''}" aria-selected="${k===on}" data-act="go" data-v="${k}">${l}${k==='explore'&&expBack(S.nation)?' <span class="badge" aria-label="An expedition is back">1</span>':''}</button>`).join('')}</div>`;}
+/* the map page's own tabs: the world map, the Great Map (2027-01-02-great-map.js), expeditions and the atlas */
+function mapTabs(on){return `<div class="stabs map-tabs" role="tablist" aria-label="Cartographer’s office">${[['map','World map'],['greatmap','The Great Map'],['explore','Expeditions'],['atlas','Atlas']].map(([k,l])=>`<button role="tab" class="stab${k===on?' on':''}" aria-selected="${k===on}" data-act="go" data-v="${k}">${l}${k==='explore'&&expBack(S.nation)?' <span class="badge" aria-label="An expedition is back">1</span>':''}</button>`).join('')}</div>`;}
 
 function normalizeWorld(d){
   const n=normalizeGeo(d);if(!n)return n;
