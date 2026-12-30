@@ -43,8 +43,6 @@ function mtrRoleOf(id){if(!id)return '';if(isStaff(id)&&!isModId(id))return 'adm
 const MT_ROLE_W={admin:'Edictum staff',mod:'Edictum Moderator',amb:'Edictum Ambassador',mentor:'Edictum Mentor'};
 /* who someone is, in a line a player reads: ', an ambassador,' */
 const mtrRoleAs=r=>r==='amb'?', an ambassador,':r==='mod'?', a moderator,':r==='admin'?', of the team,':', a mentor,';
-/* a letter from another region is kept when a mentor or ambassador wrote it, or when the reader is one */
-function mtrFar(id){return mtrMay()||isMentorId(id)||isAmbId(id);}
 function mtrName(id,fb){if(!id)return fb||'A nation';const x=typeof dmFind==='function'?dmFind(id):findNation(id);if(x&&x.n&&x.n.name)return x.n.name;const m=MTR.mentors.get(id);if(m&&m.nm)return m.nm;try{xnLoad(id);}catch(e){}return fb||'A nation';}
 function mtrLangs(l){return (Array.isArray(l)?l:[]).filter(k=>MT_LANGS.some(x=>x[0]===k));}
 const mtrLangW=l=>mtrLangs(l).map(k=>k==='fr'?'Français':'English').join(' · ');

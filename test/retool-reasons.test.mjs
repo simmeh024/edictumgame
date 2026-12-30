@@ -9,7 +9,7 @@ const cut=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i);assert.ok(i>=0&&j>i)
 function game(problem,stock,open=true){
   const n={},ct={id:'c1',nm:'Ashford'},b={k:'factory'},S={nation:n,tierPick:open?'c1:factory':null,cityMsg:''};let renders=0;
   const ctx=vm.createContext({S,CX_UG_MAX:5,TIER_ROMAN:['','I','II'],BUILDINGS:{factory:{n:'Factory'}},
-    bTierNext:()=>2,cxTier:()=>({t:1}),cxUps:()=>5,bTier:()=>({n:'Industrial Works',lines:{steel:{n:'Steelworks',d:'Makes steel.'}}}),
+    bTierNext:()=>2,bTierFrom:()=>5,cxTier:()=>({t:1}),cxUps:()=>5,bTier:()=>({n:'Industrial Works',lines:{steel:{n:'Steelworks',d:'Makes steel.'}}}),
     tierQuote:()=>({cost:{iron:10,goods:5},hours:24}),stockNow:()=>stock,tierProblem:()=>problem,lacking:(cost,st)=>Object.keys(cost).filter(k=>cost[k]>(st[k]||0)).map(k=>(cost[k]-(st[k]||0))+' '+k),list:a=>a.join(' and '),
     tierUgWords:()=> 'each twice as much',tierA:s=>'a '+s,costText:()=> '10 iron and 5 goods',esc:String,
     cxHeld:()=>ct,render:()=>{renders++;},Date});

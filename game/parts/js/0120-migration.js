@@ -180,7 +180,6 @@ document.addEventListener('input',e=>{
   if(b==='migmap'){S.mapMig=el.checked;migSave(el.checked);redrawMaps();return;}
   if(b==='atlas'){const D=atlasData();S.atlasT=D.start+(+el.value)/1000*(D.end-D.start);if(+el.value>=1000)S.atlasT=D.end;S.atlasPlay=false;const pb=document.querySelector('[data-act="atlas-play"]');if(pb){pb.textContent='Play';pb.setAttribute('aria-pressed','false');}const c=document.getElementById('atlas-cap');if(c)c.textContent=atlasCaption();const sd=document.getElementById('atlas-side');if(sd)sd.innerHTML=atlasSide();redrawMaps();return;}
 });
-document.addEventListener('submit',e=>{if(e.target.id==='dm-xn-form'){e.preventDefault();const i=document.getElementById('dm-xn');xnFind(i?i.value:'');}});
 document.addEventListener('submit',e=>{if(e.target.id==='site-form'){e.preventDefault();const i=document.getElementById('site-name');nameSite(+e.target.dataset.s,i?i.value:S.siteName);}});
 function expTick(now){
   document.querySelectorAll('[data-live="exp"]').forEach(el=>{el.textContent=fmtDur(+el.dataset.t-now);});

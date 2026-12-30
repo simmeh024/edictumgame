@@ -7,7 +7,7 @@
    (motto, banner, day: regionIdentity/<region>, asmIdent); and what the whole rulebook gives a member (asmBookTotalHTML). */
 
 /* the minister each subject belongs to (PORTFOLIOS) */
-const ASM_PF={env:'wrk',trade:'fin',rights:'int',tax:'fin',sci:'hea',decency:'cul',borders:'for',arms:'def',animals:'wrk',digital:'int',ai:'hea',social:'cul',culture:'cul',holiday:'cul',metric:'hea',health:'hea',healthcoop:'hea',sciex:'hea',standards:'fin',natcon:'wrk',resfund:'fin',nuclear:'def',armsctl:'def',commend:'for',condemn:'for',regmotto:'cul',regbanner:'cul',regday:'cul'};
+const ASM_PF={env:'wrk',trade:'fin',rights:'int',tax:'fin',sci:'hea',decency:'cul',borders:'for',arms:'def',animals:'wrk',digital:'int',ai:'hea',social:'cul',culture:'cul',holiday:'cul',metric:'hea',health:'hea',healthcoop:'hea',sciex:'hea',standards:'fin',natcon:'wrk',resfund:'fin',nuclear:'def',armsctl:'def',commend:'for',condemn:'for',regmotto:'cul',regbanner:'cul',regday:'cul',reggate:'for'};
 
 /* perks every member has while a resolution is in the rulebook: [kind, mild, strong, what brings it]. m: mood in each of
    its cities; t: computer nations ask that share less in trade; r: research credits come that share faster. In all at
@@ -83,6 +83,7 @@ function asmIdent(now){
     if(rd==='mo')o.mo=Object.assign({x:L.ti},who);
     else if(rd==='dy'&&asmDyOk(L.dy))o.dy=Object.assign({m:L.dy.m,d:L.dy.d,ti:L.ti},who);
     else if(rd==='fl'){const r=st.recs.find(x=>x.id===L.bf);if(r&&r.n.flag)o.fl=Object.assign({id:L.bf,nm:r.n.name,flag:r.n.flag},who);}
+    else if(rd==='gw')o.gw=Object.assign({ti:L.ti},who);
     else if(rd==='tl'&&L.ta&&L.tb&&L.ta!==L.tb)o.tl=Object.assign({a:L.ta,b:L.tb,na:L.tan||'',nb:L.tbn||'',ti:L.ti},who);}}catch(e){}
   return o;
 }
@@ -101,6 +102,7 @@ function asmIdentHTML(now,full){
   const txt=[];
   if(I.mo&&I.mo.x)txt.push(`<p class="asm-id-mo">“${esc(I.mo.x)}”</p>`);
   if(I.dy&&asmDyOk(I.dy))txt.push(`<p class="hint">${asmDayToday(now)?`<b>Today is ${esc(I.dy.ti||'the region’s day')}</b>: every member’s cities have +${ASM_DAY_MOOD} mood.`:`The region’s day: ${esc(I.dy.ti||'a holiday')}, ${esc(asmDyWords(I.dy))}${full?`. On it, every member’s cities have +${ASM_DAY_MOOD} mood`:''}.`}</p>`);
+  if(I.gw)txt.push(`<p class="hint">${esc(I.gw.ti||'A Regional Gateway')}: every member with an Airport of tier II may fly to other regions from it, once the region has paid for it (World Gateway page).</p>`);
   if(!bits.length&&!txt.length)return full?`<p class="hint asm-id-none">The region has no motto, banner or day yet. Any member can propose one: choose “Decide for the region” when tabling a proposal.</p>`:'';
   return `<div class="asm-id">${bits.join('')}<div class="asm-id-t">${txt.join('')}${full?'<p class="hint">Chosen by the Assembly; any member can propose a change.</p>':''}</div></div>`;
 }
@@ -272,11 +274,11 @@ function asmBookTotalHTML(bk,who){
 }
 
 /* ── decisions for the region (motto, banner, day): what passing one does, in words (plain text; asmRdWhatH for a page) ── */
-function asmRdWhat(L){const rd=asmRd(L&&L.cat);if(rd==='mo')return `“${L.ti}” becomes the region’s motto`;if(rd==='fl')return `the flag of ${L.bfn||'a nation of the region'} becomes the region’s banner`;if(rd==='dy')return `${asmDyWords(L.dy)||'a day of the year'} becomes the region’s day, “${L.ti}”`;if(rd==='tl')return `the region charters “${L.ti}”, a railway from ${L.tan||'one nation'} to ${L.tbn||'another'}, built stretch by stretch by the nations along it`;return '';}
+function asmRdWhat(L){const rd=asmRd(L&&L.cat);if(rd==='mo')return `“${L.ti}” becomes the region’s motto`;if(rd==='fl')return `the flag of ${L.bfn||'a nation of the region'} becomes the region’s banner`;if(rd==='dy')return `${asmDyWords(L.dy)||'a day of the year'} becomes the region’s day, “${L.ti}”`;if(rd==='tl')return `the region charters “${L.ti}”, a railway from ${L.tan||'one nation'} to ${L.tbn||'another'}, built stretch by stretch by the nations along it`;if(rd==='gw')return `the region builds a Gateway of its own, “${L.ti}”`;return '';}
 const asmRdWhatH=L=>esc(asmRdWhat(L));
 function asmRdFx(L,lead){
   const rd=asmRd(L.cat),r=rd==='fl'&&L.bf?asmRecs().find(x=>x.id===L.bf):null;
-  return `<div class="asm-fxbox asm-rdfx"><p class="lbl">${lead||'If it passes'}</p>${r&&r.n.flag?`<p class="asm-id-flag">${flagSVG(r.n.flag,'Flag of '+r.n.name)}</p>`:''}<p>${cap1(asmRdWhatH(L))}.${rd==='dy'?` Each year on that day, every member’s cities have +${ASM_DAY_MOOD} mood.`:''}${rd==='tl'?' '+esc(tlFxText(L)):''}</p><p class="hint">It asks nothing else of the members and never enters the rulebook. A later decision of the same kind replaces it.</p></div>`;
+  return `<div class="asm-fxbox asm-rdfx"><p class="lbl">${lead||'If it passes'}</p>${r&&r.n.flag?`<p class="asm-id-flag">${flagSVG(r.n.flag,'Flag of '+r.n.name)}</p>`:''}<p>${cap1(asmRdWhatH(L))}.${rd==='dy'?` Each year on that day, every member’s cities have +${ASM_DAY_MOOD} mood.`:''}${rd==='tl'?' '+esc(tlFxText(L)):''}${rd==='gw'?' Every nation may give materials for it on the World Gateway page, and once it is paid for, any nation with a tier II Airport or better can fly to other regions from it.':''}</p><p class="hint">It asks nothing else of the members and never enters the rulebook. A later decision of the same kind replaces it.</p></div>`;
 }
 /* the draft as a resolution, for the preview */
 function asmRdDraftL(d){const r=d.bf?asmRecs().find(x=>x.id===d.bf):null;return Object.assign({cat:d.cat,ti:asmClean(d.ti,ASM_TI)||'…',bf:d.bf||'',bfn:r?r.n.name:d.bfn||'',dy:{m:+d.dm||0,d:+d.dd||0}},asmRd(d.cat)==='tl'?tlDraftEnds(d):{});}

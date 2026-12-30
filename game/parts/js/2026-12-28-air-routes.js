@@ -44,7 +44,15 @@ Object.assign(BTIER,{airport:{
     hub:{n:'Air Freight Hub',s:`goods +36 a day, ${AIR_RULES.hubs} more trade deal slots, and ${Math.round(AIR_RULES.hub*100)}% more of every deal it flies`,
       d:`Goods +36 a day, ${AIR_RULES.hubs} more trade deal slots and city mood +2. Best for trade: a deal sent by air from here delivers ${Math.round(AIR_RULES.hub*100)}% more. Passenger and long-haul routes earn half as much again. Its flights reach the whole region, and other regions, and burn half the oil. Uses 3 oil a day, however many upgrades it has.`,res:{goods:[0,36]},up:{oil:3},mood:2,once:{tour:2},ow:'Tourism +2'},
     grand:{n:'Grand Terminal',s:`goods +32 a day, city mood +4, Tourism +5 on opening, and ${AIR_RULES.grand===2?'twice':AIR_RULES.grand+' times'} as much from its passenger routes`,
-      d:`Goods +32 a day, one more trade deal slot and city mood +4; Tourism +5 on opening. Best for visitors: passenger and long-haul routes from here earn ${AIR_RULES.grand===2?'double':AIR_RULES.grand+' times as much'}, and a deal sent by air delivers ${Math.round(AIR_RULES.cargo*100)}% more. Its flights reach the whole region, and other regions, and burn half the oil. Uses 3 oil a day, however many upgrades it has.`,res:{goods:[0,32]},up:{oil:3},mood:4,once:{tour:5},ow:'Tourism +5'}}}
+      d:`Goods +32 a day, one more trade deal slot and city mood +4; Tourism +5 on opening. Best for visitors: passenger and long-haul routes from here earn ${AIR_RULES.grand===2?'double':AIR_RULES.grand+' times as much'}, and a deal sent by air delivers ${Math.round(AIR_RULES.cargo*100)}% more. Its flights reach the whole region, and other regions, and burn half the oil. Uses 3 oil a day, however many upgrades it has.`,res:{goods:[0,32]},up:{oil:3},mood:4,once:{tour:5},ow:'Tourism +5'}}},
+  /* the World Gateway (30 December 2026, docs/world-gateway.md): one per nation, open to an Airport of tier III with two of its
+     upgrades. Its lines keep the keys of tier III, as each goes on doing what that one does (airTop); what it adds is links
+     with nations of other regions (2027-01-02-world-gateway.js) */
+  4:{n:'World Gateway',one:1,from:2,cost:{food:2500,goods:2000,oil:1200,iron:800},fix:1,gold:20,h:48,ug:4,uh:2.5,ugg:[6,12,20,32,48],lines:{
+    hub:{n:'Trade Gateway',s:'goods +72 a day, and three trades with nations of other regions, for half the oil',
+      d:'Goods +72 a day and city mood +2. Best for trade: three trades with nations of other regions instead of two, and their cargo burns half the oil. It does everything an Air Freight Hub does. One World Gateway per nation. Uses 4 oil a day, however many upgrades it has.',res:{goods:[0,72]},up:{oil:4},mood:2,once:{tour:3},ow:'Tourism +3'},
+    grand:{n:'Grand Gateway',s:'goods +64 a day, city mood +5, Tourism +6 on opening, and flights to other regions that earn double',
+      d:'Goods +64 a day and city mood +5; Tourism +6 on opening. Best for visitors: flights to nations of other regions earn double. It does everything a Grand Terminal does. One World Gateway per nation. Uses 4 oil a day, however many upgrades it has.',res:{goods:[0,64]},up:{oil:4},mood:5,once:{tour:6},ow:'Tourism +6'}}}
 }});
 
 const AIR_KINDS=['own','pax','deal','far'],AIR_ID=/^air-[a-z0-9]{4,24}$/;
@@ -91,14 +99,14 @@ function airlineOf(n){
 NORM_HOOKS.push((n,d)=>{const L=airClean(d&&d.air,n.reg),a=airlineClean(d&&d.aln),t=d&&d.airt;if(L.length)n.air=L;else delete n.air;if(a)n.aln=a;else delete n.aln;if(typeof t==='number'&&t>0&&t<=AIR_RULES.tour.max)n.airt=t;else delete n.airt;});
 
 /* ── the Airports of the region ── */
-const airGates=t=>AIR_RULES.gates[clamp(t|0,1,3)];
+const airGates=t=>AIR_RULES.gates[clamp(t|0,1,4)];
 function airRange(t,ln,u){return t>=3?Infinity:AIR_RULES.range[t]+AIR_RULES.step[t]*clamp(u|0,0,CX_UG_MAX)+(ln==='eng'?AIR_RULES.eng:0);}
 /* does this Airport do the work of a line: tier III does all three's */
 const airIs=(p,ln)=>!!p&&(p.t>=3||p.t===2&&p.ln===ln);
 /* and is it this specialisation of tier III */
 const airTop=(p,ln)=>!!p&&p.t>=3&&p.ln===ln;
 /* a record's finished Airport in city c: {t, ln, u}, or null */
-function airBld(c,now){const b=(c&&Array.isArray(c.b)?c.b:[]).find(b=>b&&b.k==='airport'&&b.d<=now);if(!b)return null;const q=cxTier(b,now);return {t:q.t,ln:q.t>=2?bTierLineKey('airport',Math.min(3,q.t),q.ln):'',u:cxUps(b,now),d:b.d};}
+function airBld(c,now){const b=(c&&Array.isArray(c.b)?c.b:[]).find(b=>b&&b.k==='airport'&&b.d<=now);if(!b)return null;const q=cxTier(b,now);return {t:q.t,ln:q.t>=2?bTierLineKey('airport',Math.min(4,q.t),q.ln):'',u:cxUps(b,now),d:b.d};}
 /* every working Airport, from the records and the map alone: a city's mood asks while cityState is still working the
    cities out. at: hex → {c, nm, fi (whose record), hi (who holds it), t, ln, u, range, gates, npc, d (since when it stands)}; of: nation → its
    Airports. Kept for the minute, and until your nation or the others' change. */
@@ -136,7 +144,7 @@ const airOil=(d,A)=>(AIR_RULES.oil[0]+d/AIR_RULES.oil[1])*(airIs(A,'eng')?AIR_RU
    port the Airport it starts from is gone · gone the other nation is · other the Airport there is · gate more routes
    than gates · far out of reach · war · emb an embargo · sky one's airspace is closed to the other · deal the trade deal has ended · stop the deal is stopped · low
    a long-haul flight from an Airport that is not of tier III · shut the region it flies to is closed · wait the offer it
-   opened with has not been answered. A long-haul flight
+   opened with has not been answered · lane the Council of Regions has closed the way there (airLane). A long-haul flight
    has no B, and its j is the nation itself. rd {n, by}: the hexes it flies round closed airspace, part of its oil, and whose
    (0050, AIR_RULES.shut), or null.
    deals: whether trade deals are looked at (never while cityState is at work, which they may ask for). */
@@ -147,7 +155,7 @@ function airList(T,hi,now=Date.now(),deals=true){
     for(const r of (Array.isArray(x.n.air)?x.n.air:[]).slice(0,AIR_RULES.max).sort((p,q)=>p.t-q.t||(p.id<q.id?-1:1))){
       if(!r||r.reg!==REG.id||!(r.a<MAP.N))continue;
       if(r.k==='far'){const A=P.at.get(r.a),g=(used.get(r.a)|0)+1,d=airFarD(r.rg);used.set(r.a,g);
-        L.push({r,A,B:null,j:hi,d,st:!A||A.hi!==hi?'port':g>A.gates?'gate':A.t<3?'low':airFarOpen(r.rg)?'':'shut',oil:A?airOil(d,A):0});continue;}
+        L.push({r,A,B:null,j:hi,d,st:!A||A.hi!==hi?'port':g>A.gates?'gate':A.t<3?'low':!airFarOpen(r.rg)?'shut':airLane(r.rg,now).shut?'lane':'',oil:A?airOil(d,A)*airLane(r.rg,now).oil:0});continue;}
       if(!(r.b<MAP.N))continue;
       const A=P.at.get(r.a),B=P.at.get(r.b),j=r.k==='own'?hi:T.byId[r.to],g=(used.get(r.a)|0)+1,d=hexDist(r.a,r.b);used.set(r.a,g);
       let st='';
@@ -201,11 +209,20 @@ function airWxDay(c,now){
 function airLate(r,now=Date.now()){try{const A=airWxDay(r.a,now),B=r.b===undefined?A:airWxDay(r.b,now);let n=0;for(let i=0;i<A.length;i++)if(A[i]||B[i])n++;return n/A.length;}catch(e){return 0;}}
 
 /* ── long-haul flights: other regions that are open, and how far each is ── */
+/* the way to region rg now: shut by the Council of Regions, the share of its oil a flight burns (an air bridge halves it), and
+   how many times it earns (the World Fair). wgLane has the answer (2027-01-02-world-gateway.js) */
+const airLane=(rg,now)=>{try{return wgLane(rg,now);}catch(e){return {shut:0,oil:1,x:1};}};
 const airFarOpen=rg=>!!REG_BY_ID[rg]&&REGIONS.some(R=>R.id===rg)&&!regDisabled(rg);
-function airFarD(rg,from=REG.id){const [a,b]=AIR_RULES.far.d;return a+hash('far:'+[from,rg].sort().join(':'))%(b-a+1);}
+/* The Great Map (30 December 2026, docs/great-map.md): where every region lies in the one world they share, [x, y, degrees
+   turned], in hexes, on a sheet WORLD.W wide, which goes round, and WORLD.H high. Laid out once and never moved, as flights
+   are as long as the map says: near and far are the closest pair and the furthest. The page is game/lazy/greatmap.js; the
+   server has the same table (functions/gateway-rules.js), and test/great-map.test.mjs holds the two to each other */
+const WORLD={W:4400,H:2760,near:390,far:2995},WORLD_AT={northernpale:[1413,255,-29],frostmarch:[3477,338,-29],stormwrack:[1925,434,20],sunkenkingdoms:[852,312,-30],driftlands:[3183,856,68],ashen:[1503,1138,23],cedarshore:[1073,716,-3],ambershallows:[2490,307,-111],greywater:[409,568,-27],silentmoors:[2968,203,4],inlandseas:[3634,716,-111],thornwood:[2461,1186,-157],ironsteppe:[2664,808,-164],scatteredcrown:[1603,744,20],highcrags:[2080,924,6],meridian:[3387,1336,0],wildwood:[29,868,102],longvalley:[2841,1421,29],gilded:[680,972,-104],mistral:[3849,1599,13],turquoise:[1994,1373,-26],jadeterraces:[960,1811,25],hollow:[1284,1505,29],cypressbayou:[3915,1179,102],cloudspine:[4360,1353,118],lanterncoast:[367,1608,17],rumcays:[2884,1875,-153],saffron:[1992,2109,68],obsidianrim:[3402,2182,-28],jaguarhighlands:[2324,2528,-86],emberisles:[281,2039,12],terra:[4045,2450,-6],coralreach:[1574,2474,-161],verdantbasin:[756,2248,98],acaciaplains:[3900,2048,-37],condorheights:[4252,1791,36],redoutback:[1580,1995,-106],windward:[2667,2199,20],australice:[2369,1746,23]};
+/* how many hexes a flight to region rg takes: AIR_RULES.far.d[0] to the closest neighbour, d[1] to the other end of the world */
+function airFarD(rg,from=REG.id){const [a,b]=AIR_RULES.far.d,p=WORLD_AT[from],q=WORLD_AT[rg];if(!p||!q)return (a+b)/2;const x=Math.abs(p[0]-q[0]),dx=Math.min(x,WORLD.W-x),dy=p[1]-q[1];return a+Math.round((b-a)*clamp((Math.sqrt(dx*dx+dy*dy)-WORLD.near)/(WORLD.far-WORLD.near),0,1));}
 /* its goods a day: visitors from afar come for the nation's own Tourism */
 function airFar(T,q,hi,now){const x=T.list[hi],t=x&&x.n&&x.n.s&&typeof x.n.s.tour==='number'?clamp(x.n.s.tour,0,100):40;
-  return (AIR_RULES.pax[0]+t/AIR_RULES.pax[1])*AIR_RULES.far.x*airTerm(q.A)*(1-airLate(q.r,now));}
+  return (AIR_RULES.pax[0]+t/AIR_RULES.pax[1])*AIR_RULES.far.x*airTerm(q.A)*airLane(q.r.rg,now).x*(1-airLate(q.r,now));}
 
 /* ── what they give ── */
 /* what this Airport makes of a passenger route */

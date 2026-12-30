@@ -763,6 +763,10 @@ service cloud.firestore {
     // joint ventures between two nations (functions/ventures.js): written only by the server, read by everyone, as every
     // nation's map draws the region's border roads, railways and toll bridges
     match /ventures/{vid} { allow read: if frIn() && (true); }
+    // links between nations of two regions, and the state of the world they make (functions/gateway.js): written only by the
+    // server, read by everyone, as every game shows what flies to and from its region
+    match /regionLinks/{lid} { allow read: if frIn() && (true); }
+    match /gatewayState/{doc} { allow read: if frIn() && (true); }
     // the venture board (functions/ventures.js jvCall; venture-rules.js JV_CALL): one call for partners a nation, read by
     // every signed-in player, written only by the server
     match /jvcalls/{uid} { allow read: if frIn() && (signedIn()); }

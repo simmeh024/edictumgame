@@ -55,7 +55,10 @@ const ASM_CATS={
   regday:{n:'A region day',m:{},s:{},rd:'dy'},
   /* the region's trunk line (17 Dec 2026, docs/region-ventures.md part 3): ta and tb, the two nations at its ends
      (tan, tbn their names); passed, it is charted (regionIdentity/<region> tl) and built stretch by stretch */
-  regtrunk:{n:'A regional trunk line',m:{},s:{},rd:'tl'}
+  regtrunk:{n:'A regional trunk line',m:{},s:{},rd:'tl'},
+  /* the region's own World Gateway (30 Dec 2026, docs/world-gateway.md): the title is its name; passed, every nation may
+     give materials for it (regionIdentity/<region> gw, functions/gateway.js gwFund) */
+  reggate:{n:'A Regional Gateway',m:{},s:{},rd:'gw'}
 };
 const asmRd=cat=>{const C=ASM_CATS[cat];return C&&C.rd||'';};
 /* a region day as words: 12 April */
@@ -257,6 +260,8 @@ function asmNpcScore(x,R,c){
 }
 /* now and then (one cycle in ASM_NPC_RD) a computer nation tables a decision for the region instead: a motto or a day */
 const ASM_NPC_RD=9;
+/* names for a Regional Gateway to borrow: kept apart, as the computer nations draw their own proposals from the list below */
+const ASM_RD_GW=[['Gateway of the Four Winds','One great airport for all of us, so that no nation has to build its own to see the rest of the world.'],['The Long Runway','It will be the longest runway in the region, and nobody will be allowed to park on it.'],['Commonwealth International','Every nation gives a little, every nation gets a gate, and the coffee will cost the same for everyone.'],['Lanternfield','The lamps along the runway will be lit by schoolchildren, once, and by electricity after that.']].map(([ti,tx])=>({c:'reggate',ti,tx}));
 const ASM_RD_RES=[
   {c:'regmotto',ti:'Steady as the Hills',tx:'A motto for the whole region, to be carved over every town hall door and quietly ignored by every committee.'},
   {c:'regmotto',ti:'Many Flags, One Weather',tx:'Whatever divides us, it rains on all of us equally. Let the motto say so.'},

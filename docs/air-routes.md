@@ -95,7 +95,7 @@ works out from the saved records which routes fly, as it does for roads and trad
 - **Long haul** (`{id, k: 'far', a, t, reg, rg, to}`, no `b`): from a tier III Airport to a computer nation `to` of another open
   region `rg`. 120 goods and 60 oil to open, at most three, each to another region. It earns twice a passenger route's goods by
   the nation's **own** Tourism, as nobody in the other region is involved: nothing is written there and nobody there gains.
-  Two regions are 400 to 600 hexes apart, always the same for a pair (`airFarD`); there is no map that holds both.
+  Two regions are 400 to 600 hexes apart, by where they lie on the Great Map (`airFarD`, docs/great-map.md).
 
 ## Weather
 

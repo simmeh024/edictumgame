@@ -76,6 +76,8 @@ Operation Initium Maxima, idea 10 (11 December 2026). Each listener the game kee
 | land.grants | land | Land-credit grants for the player | engage | account |
 | frontier.ventures | frontier | Frontier ventures | engage | region |
 | frontier.calls | frontier | The venture board: the region's calls for partners | engage | region |
+| gateway.links | gateway | World Gateway: the links nations of this region have with other regions | engage | region |
+| gateway.world | gateway | World Gateway: links between regions, closed lanes, the World Fair, calls for help | engage | region |
 | war.sieges | war | Sieges | engage | region |
 | war.citysieges | war | City sieges | engage, after war.sieges | region |
 | market.open | market | Open offers on the nation market | engage | region |

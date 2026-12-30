@@ -552,7 +552,7 @@ function cxUpRows(n,now){
       if(e.tu&&e.tu.d>now)continue;
       const P=bqUpPlan(n,ct,ct.rec,k,now,1,held);
       if(P.top<CX_UG_MAX&&P.blocks.length){const x=P.blocks[0];rows.push({id:ct.id+':'+k,kind:'up',ct,ci,k,b,e,g,tq,u:x.u,cost:x.p,gold:x.g||0,h:x.h,wait:x.s>now,busy:busy||x.s>now,s:x.s,why:P.why||'',short:!!P.short,full:!!P.full,left:CX_UG_MAX-P.top,top:P.top,tot:Object.values(x.p||{}).reduce((s,v)=>s+v,0)});}
-      else if(g>=CX_UG_MAX&&bTierNext(k,tq.t)&&P.top>=CX_UG_MAX){const to=bTierNext(k,tq.t),q=tierQuote(n,ct,k,to),p=tierProblem(n,ct,k,st,now);rows.push({id:ct.id+':'+k+':t',kind:'tier',ct,ci,k,b,e,g,tq,to,cost:q.cost,gold:q.gold||0,h:q.hours,busy,why:p||'',short:!!(p&&/^You need/.test(p)),tot:Object.values(q.cost||{}).reduce((s,v)=>s+v,0)});}
+      if(bTierNext(k,tq.t)&&g>=bTierFrom(k,bTierNext(k,tq.t))&&P.top===g){const to=bTierNext(k,tq.t),q=tierQuote(n,ct,k,to),p=tierProblem(n,ct,k,st,now);rows.push({id:ct.id+':'+k+':t',kind:'tier',ct,ci,k,b,e,g,tq,to,cost:q.cost,gold:q.gold||0,h:q.hours,busy,why:p||'',short:!!(p&&/^You need/.test(p)),tot:Object.values(q.cost||{}).reduce((s,v)=>s+v,0)});}
     }});
   /* a crew raising an economy level starts no upgrade now (cxUpProblem says so too) */
   for(const r of rows){const eb=r.kind==='up'&&!r.why&&!r.wait?elBusy(r.ct.rec,now):null;if(eb)r.why=`The builders are raising the ${BUILDINGS[eb.k].n} first.`;}
@@ -566,7 +566,7 @@ const CXU_H=[4,8,12,24,48],CXU_F0={st:'all',c:'all',b:'all',k:'all',col:[],t:0,h
 function cxUpFilt(){
   if(S.cxUpF)return S.cxUpF;
   const p=cxvPrefs().uf||{},F=Object.assign({},CXU_F0),one=(k,L)=>{if(L.includes(p[k]))F[k]=p[k];};
-  one('st',CXU_ST.map(x=>x[0]));one('s',CXU_SORT.map(x=>x[0]));one('k',['up','tier']);one('t',[1,2,3]);one('h',CXU_H);F.a=p.a===true;
+  one('st',CXU_ST.map(x=>x[0]));one('s',CXU_SORT.map(x=>x[0]));one('k',['up','tier']);one('t',[1,2,3,4]);one('h',CXU_H);F.a=p.a===true;
   if(Array.isArray(p.col))F.col=CX_UG.map((u,i)=>i+1).filter(u=>p.col.includes(u));
   return S.cxUpF=F;
 }
@@ -589,7 +589,7 @@ function cxUpBar(all,R0,N,F){
   /* a city or building chosen stays in its list, also once nothing of it is left to upgrade */
   const cs=all.filter(c=>c.id===F.c||R0.some(r=>r.ct.id===c.id)),ks=new Set(R0.map(r=>r.k));if(BUILDINGS[F.b])ks.add(F.b);
   const gs=BLD_CATS.map(([c,l])=>[c,l,[...ks].filter(k=>BUILDINGS[k].c===c).sort((a,b)=>BUILDINGS[a].n.localeCompare(BUILDINGS[b].n))]).filter(x=>x[2].length||F.b==='g:'+x[0]);
-  const ts=[1,2,3].filter(t=>t===F.t||R0.some(r=>r.tq.t===t)),more=[F.c!=='all',F.b!=='all',F.k!=='all',F.k!=='tier'&&F.col.length>0,F.t>0,F.h>0,F.a].filter(Boolean).length;
+  const ts=[1,2,3,4].filter(t=>t===F.t||R0.some(r=>r.tq.t===t)),more=[F.c!=='all',F.b!=='all',F.k!=='all',F.k!=='tier'&&F.col.length>0,F.t>0,F.h>0,F.a].filter(Boolean).length;
   return `<div class="cx-ust" role="group" aria-label="Show">${CXU_ST.map(([k,l])=>chip('st',k,F.st===k,`<span>${l}</span> <span class="cx-ust-n">${N[k]}</span>`)).join('')}<button type="button" class="chip-btn cx-umore" id="cx-uf-more" data-act="cx-uf" data-f="more" aria-expanded="${!!S.cxUpMore}" aria-controls="cx-ufs"><span>More filters</span>${more?` <span class="cx-ust-n">${more}</span>`:''}</button></div>
     <div class="cx-ubar${S.cxUpMore?' open':''}" id="cx-ufs" role="group" aria-label="More filters">${sel('c','City',opt('all','All cities',F.c==='all')+cs.map(c=>opt(c.id,c.nm,F.c===c.id)).join(''))}${sel('b','Building',opt('all','All buildings',F.b==='all')+gs.map(([c,l,L])=>`<optgroup label="${esc(l)}">${opt('g:'+c,'All of '+l,F.b==='g:'+c)}${L.map(k=>opt(k,BUILDINGS[k].n,F.b===k)).join('')}</optgroup>`).join(''))}
       ${ts.length>1?sel('t','Tier',opt(0,'Any tier',!F.t)+ts.map(t=>opt(t,'Tier '+TIER_ROMAN[t],F.t===t)).join('')):''}${sel('h','Work time',opt(0,'Any length',!F.h)+CXU_H.map(h=>opt(h,`Up to ${h} hours`,F.h===h)).join(''))}

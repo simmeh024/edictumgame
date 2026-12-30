@@ -5,8 +5,15 @@ sets up once.
 
 ## What players get
 
-- **Conversations** with any nation of the region, computer-run nations, the region's offices, groups of up to 12
-  nations, and their alliance (every player member, automatically).
+- **Conversations** with any player, in any region (30 December 2026), the region's computer-run nations and offices,
+  groups of up to 12 nations, and their alliance (every player member, automatically).
+- **Players of other regions** are found by the first letters of their name in the same box, "New letter to": two letters
+  or more, matches of the own region first, then "In every region" with the region of each. They show their initial instead
+  of a flag and their letters are on plain paper, since only their name and region are read. A trade offer, a peace and an
+  invitation cannot be attached to such a letter. A group may hold them once they have been found or have written. "Send a
+  message" stands on the page of a nation in another region (the tab goes home first), and "Write to them" on a link of
+  the World Gateway. The limits are the same as at home: 150 letters a day, ten in a row without an answer, and a block
+  stops everything.
 - **Letters**: up to 2,500 characters, as a plain letter or a formal note (Congratulation, Protest, Condolence,
   Friendship, Ultimatum, Treaty). A letter can answer another (it quotes a few words of it) and carry one
   attachment: a trade offer, a peace offer, an alliance invitation, a city or an achievement. The reader's card
@@ -61,6 +68,9 @@ who a player writes to stays on their admin page (op `letters`), behind a reason
   `dm`, `seenDm`, `dmx`), which nobody else reads.
 - `src/shim.js` `letters` API: `send`/`sendGroup`, `listen` (only letters newer than those this browser already
   holds), `older`, read receipts, blocks, `remove`, `notify`, `push`.
+- Other regions: `XN` keeps the far nations known here (`xnLoad` by id, one read of `summaries/<uid>`); the picker asks
+  `summaries` by the first letters of the name (`xnAsk`, `xnFetch`: once the typing pauses, as typed and in the usual
+  capitals, ten of each, kept for ten minutes). `dmOpen(id)` opens a conversation where only the id is known.
 - Firestore (rules in `firestore.rules`):
   - `letters/<by>~<to>~<t>`: one letter to one reader (a group letter is one per member); deleted by Firestore's
     TTL policy on `exp`, a year on.
