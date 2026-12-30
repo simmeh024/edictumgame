@@ -87,6 +87,15 @@ try {
   const cards = await page.locator('.cx-cards .cx-card:not(.cx-card-add)').count();
   check('a card for every city, each with its scene, its blocks and its three crews', cards === N && await page.locator('.cx-card canvas[data-cx-sky]').count() === N && await page.locator('.cx-card .cx-crews .cx-crew').count() === 3 * N, `${cards} of ${N}`);
   check('the scenes on the cards are drawn', await until(() => page.evaluate(() => [...document.querySelectorAll('.cx-card canvas[data-cx-sky]')].every(c => c.width > 50))));
+  /* a redraw of the page keeps the pictures, and only the one whose city changed is drawn again (30 December 2026) */
+  const pics = () => page.evaluate(() => [...document.querySelectorAll('.cx-card canvas[data-cx-sky]')].map(c => [c.dataset.cxSky.split('|')[1], c.__kept === 1, c.toDataURL()]));
+  await page.evaluate(() => { document.querySelectorAll('.cx-card canvas[data-cx-sky]').forEach(c => { c.__kept = 1; }); }); const line = await txt('.cx-ss');
+  await edit((n, now) => { n.stock = { ...n.stock, food: 210 }; n.stockAt = now; n._stockSet = true; }); const p0 = await pics();
+  check('a redraw for something else, here less food, leaves the scenes where they are', await txt('.cx-ss') !== line && p0.length === N && p0.every(p => p[1]), p0.filter(p => !p[1]).length + ' replaced');
+  const wall = (await nat()).cities[1].id; await page.evaluate(id => { const G = window.__game, n = G.clone(G.S.nation), c = n.cities.find(c => c.id === id); window.__wl = c.wl; c.wl = 2; G.commit(n); G.render(); }, wall); const p1 = await pics();
+  check('a city with new walls has its scene drawn again, the others as they were', p1.length === N && p1.every((p, i) => p[0] === p0[i][0] && (p[2] !== p0[i][2]) === (p[0] === wall)), p1.filter((p, i) => p[2] !== p0[i][2]).map(p => p[0]).join() + ' for ' + wall);
+  await page.evaluate(id => { const G = window.__game, n = G.clone(G.S.nation), c = n.cities.find(c => c.id === id); if (window.__wl) c.wl = window.__wl; else delete c.wl; G.commit(n); G.render(); }, wall);
+  check('and with the walls gone, the picture it had', (await pics()).every((p, i) => p[2] === p0[i][2])); await edit((n, now) => { n.stock = { ...n.stock, food: 390 }; n.stockAt = now; n._stockSet = true; });
   await page.click('.cx-needs [data-act="cx-cf"][data-v="mayor"]'); await sleep(300);
   const noMy = await page.locator('.cx-cards .cx-card:not(.cx-card-add)').count();
   check('a chip filters the cards: no mayor leaves out the city that has one', noMy === N - 1 && (await page.getAttribute('.cx-needs [data-act="cx-cf"][data-v="mayor"]', 'aria-pressed')) === 'true', noMy);

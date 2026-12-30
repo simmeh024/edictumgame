@@ -62,6 +62,23 @@ stays where it was, for the player and for visitors. Before the first entry `k` 
 "Let the councils decide all" (`cxCouncilAll`) asks first. It then writes each waiting matter's council answer (the
 free answer that does least, as after two days) into the city's chronicle, and the nation's own matter too, in one save.
 
+## Speed
+
+Measured on 30 December 2026 with 24 cities (207 buildings) and with 42 (645); what keeps the page quick:
+
+- **City pictures** (`cxSkyPaint`, `cxSkyDraw`): a redraw keeps the canvases (`rpAttrsSame`, `RP_SKY`), and each is drawn
+  again only when the string of all it is made from changes (`CX_SKY`: size, colours, land, buildings, colours of
+  upgrades, wonders, walls, flag). Whatever is added to a picture belongs in that string too. The frames' sizes are asked
+  for all pictures before the first is drawn, so the page is laid out once.
+- **Upgrades** (`cxUpRows`): the stockpile and the works waiting are worked out once and handed to every `bqUpPlan`
+  (`held`), not once a building. Outside a drawing nothing remembers them: "Choose all shown" took 1.5 s with 645 buildings.
+- **Crests** (`ccDef`): the list of free charges is made once a pass (`passGet`).
+- **Game words** (`glossIn`): only a row with a word that is not marked yet is gone through text by text.
+- **Styles**: a rule with `+` or `~` has a class, id or attribute on its left side, or one line put in at the top of the
+  page restyles all of it (`test/sibling-rules.test.mjs`).
+- Not done, on purpose: `content-visibility` on the rows of Upgrades. It halves the time to open the page, but the rows
+  differ in height, and on a phone an upgrade or a return to the page then left the reader far from where they were.
+
 ## Tests
 
 - `test/cities-redesign-page.mjs` (`npm run test:cities-redesign`, a CI browser suite): the three views, tiles, drawers, keys,

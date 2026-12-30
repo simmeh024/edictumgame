@@ -74,7 +74,7 @@
 .asm-sc-t{display:flex;flex-wrap:wrap;gap:4px}
 .asm-sc .chip.asm-sc-d{color:var(--stamp);border-color:var(--stamp)}
 .asm-sc-v{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
-.asm-sc>*+*{margin-top:6px!important}
+.asm-sc>:not(:first-child){margin-top:6px!important}
 .asm-sc q{display:block;font-style:italic;color:var(--ink-2);overflow-wrap:anywhere}
 .asm-sc:not(.pin) button{display:none}
 @keyframes asm-sc-in{from{opacity:0;transform:translate(-50%,calc(-100% - 2px))}to{opacity:1;transform:translate(-50%,calc(-100% - 8px))}}

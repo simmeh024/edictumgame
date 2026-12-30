@@ -546,10 +546,11 @@ function cxUpRows(n,now){
   if(CXU.n===n&&CXU.t===Math.floor(now/30000)&&CXU.rows)return CXU.rows;
   const rows=[];let T;try{T=territory();}catch(e){return [];}
   const {mine}=myCityStates(),own=cxJoinSorted(mine),st=stockNow(n,now);
+  const held={st,w:bqWaiting(n,now).length};
   own.forEach((ct,ci)=>{if(!cxOk(ct,T)||!ct.rec)return;const busy=!!cxUpBusy(ct.rec,now);
     for(const k of ct.done){if(!cxUpgradable(k))continue;const b=ct.rec.b.find(x=>x.k===k);if(!b||!(b.d<=now))continue;const e=cxBldExtras(b,now),g=cxUps(b,now),tq=cxTier(b,now);
       if(e.tu&&e.tu.d>now)continue;
-      const P=bqUpPlan(n,ct,ct.rec,k,now,1);
+      const P=bqUpPlan(n,ct,ct.rec,k,now,1,held);
       if(P.top<CX_UG_MAX&&P.blocks.length){const x=P.blocks[0];rows.push({id:ct.id+':'+k,kind:'up',ct,ci,k,b,e,g,tq,u:x.u,cost:x.p,gold:x.g||0,h:x.h,wait:x.s>now,busy:busy||x.s>now,s:x.s,why:P.why||'',short:!!P.short,full:!!P.full,left:CX_UG_MAX-P.top,top:P.top,tot:Object.values(x.p||{}).reduce((s,v)=>s+v,0)});}
       else if(g>=CX_UG_MAX&&bTierNext(k,tq.t)&&P.top>=CX_UG_MAX){const to=bTierNext(k,tq.t),q=tierQuote(n,ct,k,to),p=tierProblem(n,ct,k,st,now);rows.push({id:ct.id+':'+k+':t',kind:'tier',ct,ci,k,b,e,g,tq,to,cost:q.cost,gold:q.gold||0,h:q.hours,busy,why:p||'',short:!!(p&&/^You need/.test(p)),tot:Object.values(q.cost||{}).reduce((s,v)=>s+v,0)});}
     }});
@@ -810,13 +811,6 @@ render=(f=>function(){const r=f.apply(this,arguments);try{cxTopSet();}catch(e){}
 {let t=0;window.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>{try{cxTopSet();}catch(e){}},120);});}
 /* the game's search over a drawer: the drawer gives way (it is modal, and the search is drawn beneath it) */
 navQjOpen=(f=>function(){if(S.view==='cities'&&(S.cxBp||S.cityOpen)&&document.getElementById('cx-drw')){S.cxBp=null;S.cityOpen=null;S.cxMenu=null;render();}return f.apply(this,arguments);})(navQjOpen);
-/* the scenes on the cards are drawn once each, and again only when the card's size, the theme or the city changes */
-cxSkyDraw=(f=>function(cv,ct,T){
-  const w=cv.parentElement;if(!w)return;const sig=[w.clientWidth,w.clientHeight,getComputedStyle(document.documentElement).getPropertyValue('--sheet').trim(),ct.done.length,ct.prog.length,ct.active?1:0,Math.floor(Date.now()/600000)].join('|');
-  const dpr=Math.min(2,window.devicePixelRatio||1);
-  if(cv.closest('.cx-card')&&cv.dataset.sig===sig&&cv.width===Math.round(w.clientWidth*dpr))return;
-  const r=f.apply(this,arguments);cv.dataset.sig=sig;return r;
-})(cxSkyDraw);
 /* every key in one list: the Cities page's own */
 keysHTML=(f=>function(){const h=f.apply(this,arguments),K=s=>`<kbd>${s}</kbd>`,row=(k,t)=>`<tr><th scope="row">${k}</th><td>${t}</td></tr>`;
   return h.replace('<table class="keys-t"><caption>A map',`<table class="keys-t"><caption>The Cities page</caption><tbody>${row(K('F'),'Find a building, a city or a colour')}${row(K('U'),'Upgrades in every city')}${row(K('[')+' '+K(']'),'The city before or after')}${row(K('B'),'Build in the open city')}${row(K('1')+'–'+K('4'),'Buildings, People, Defence, More')}${row(K('Esc'),'Close a building’s panel or the plans')}</tbody></table><table class="keys-t"><caption>A map`);})(keysHTML);

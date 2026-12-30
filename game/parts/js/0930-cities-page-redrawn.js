@@ -160,19 +160,26 @@ function cxSkyLand(ct){
   return o;
 }
 const CX_UG_HEX={grey:['#8a9693','#a3aeab'],green:['#2e9a52','#5cc882'],blue:['#2f6fd0','#6aa5f0'],purple:['#8a4cd0','#b38cf2'],gold:['#cf9a12','#f0c445']};
-function cxSkyDraw(cv,ct,T){
-  const wrap=cv.parentElement;if(!wrap||!wrap.clientWidth)return;
-  const W=Math.round(wrap.clientWidth),H=Math.round(wrap.clientHeight)||110,dpr=Math.min(2,window.devicePixelRatio||1);
-  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
-  cv.style.width=W+'px';cv.style.height=H+'px';
-  const g=cv.getContext('2d');if(!g)return;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
-  const col=cxSkyCols(),dk=rlfDark(col),now=Date.now(),r=rng(hash(ct.fid+':sky:'+ct.c)),gy=Math.round(H*0.82),L=cxSkyLand(ct);
+/* What each canvas shows, in one string: everything the picture is made from. A canvas the redraw of the page kept
+   (rpAttrsSame) is drawn again only when that string changes; the ten minutes in it draw each afresh now and then.
+   at: the frame's size, the screen's density and the colours, asked for all pictures before the first is drawn */
+const CX_SKY=new WeakMap();
+function cxSkyDraw(cv,ct,T,at){
+  const {W,H,dpr,col}=at,g=cv.getContext('2d');if(!g)return;
+  const dk=rlfDark(col),now=Date.now(),r=rng(hash(ct.fid+':sky:'+ct.c)),gy=Math.round(H*0.82),L=cxSkyLand(ct);
   /* the city and its wonders, laid out first so the land can leave room for them */
   const x=ct.hi>=0&&T.list[ct.hi]?T.list[ct.hi]:{n:ct.fn,me:false},tier=ct.active?cityTier(ct,T):0,row=dcRowOf(ct,null,now);
   const wl=ct.rec?cxWallLv(ct.rec,now):0,wu=ct.rec&&cxCityExtras(ct.rec).wu;
   if(wl||(wu&&wu.d>now&&wu.s<=now))row.push({ic:'walls',p:wl?1:Math.round(dcProg(wu,now)*10)/10});
-  const city=dcSceneCity(dcCitySpec(ct,x,tier,!!ct.cap||DC_LOOK.two(ct),row)),scenes=[{sc:city,city:1}];
-  const won=ct.done.filter(k=>BUILDINGS[k]&&BUILDINGS[k].w).map(k=>({k,p:1})).concat(ct.prog.filter(b=>BUILDINGS[b.k]&&BUILDINGS[b.k].w&&b.s<=now).map(b=>({k:b.k,p:Math.round(dcProg(b,now)*10)/10})));
+  const sp=dcCitySpec(ct,x,tier,!!ct.cap||DC_LOOK.two(ct),row),won=ct.done.filter(k=>BUILDINGS[k]&&BUILDINGS[k].w).map(k=>({k,p:1})).concat(ct.prog.filter(b=>BUILDINGS[b.k]&&BUILDINGS[b.k].w&&b.s<=now).map(b=>({k:b.k,p:Math.round(dcProg(b,now)*10)/10})));
+  const role=x.me?'me':'other',fl=x.n&&x.n.flag&&x.n.flag.c&&x.n.flag.c[0],pal=dcPal(col,role,fl,x.n?DC_LOOK.f(x,ct):null),foot=it=>ct.tr&&ct.tr[it.k]?5:ct.ug[it.k]|0;
+  const sig=JSON.stringify([W,H,dpr,col,L,sp.key,won,ct.ug?row.map(foot):0,pal.key,ct.fid,ct.c,Math.floor(now/600000)]);if(CX_SKY.get(cv)===sig)return;CX_SKY.set(cv,sig);
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
+  cv.style.width=W+'px';cv.style.height=H+'px';g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  /* round line ends for ridges, waves and trees in the wide picture over a city, plain ones on the small cards: said
+     here, since a canvas keeps what dcRender set the time before */
+  {const wide=!cv.closest('.cx-card');g.lineJoin=wide?'round':'miter';g.lineCap=wide?'round':'butt';}
+  const city=dcSceneCity(sp),scenes=[{sc:city,city:1}];
   won.forEach((w,i)=>{const s={sc:dcSceneWonder(w.k,w.p,false)};if(i%2)scenes.unshift(s);else scenes.push(s);});
   const gap=1.4,wu2=scenes.reduce((s,o)=>s+o.sc.b[2]-o.sc.b[0],0)+gap*(scenes.length-1),hu=Math.max(...scenes.map(o=>o.sc.b[3]-o.sc.b[1]));
   const u=Math.min((W*0.84)/wu2,(gy-8)/hu,W<480?7:9.5),cw=wu2*u,c0=(W-cw)/2,c1=c0+cw;
@@ -196,14 +203,14 @@ function cxSkyDraw(cv,ct,T){
   if(L.forest>0.15)side(px=>{const h=10+r()*12;g.fillStyle=col.forest;g.strokeStyle=col.ink;g.globalAlpha=0.9;g.beginPath();g.ellipse(px,gy-h*0.62,h*0.34,h*0.4,0,0,Math.PI*2);g.fill();g.globalAlpha=0.4;g.lineWidth=0.8;g.stroke();g.beginPath();g.moveTo(px,gy);g.lineTo(px,gy-h*0.3);g.stroke();g.globalAlpha=1;},Math.round(6+L.forest*18));
   if(L.marsh>0.15)side(px=>{g.strokeStyle=dcMix(col.marsh,col.ink,0.45)||col.ink;g.lineWidth=1;g.beginPath();for(let j=0;j<4;j++){const xx=px+j*2.2-3;g.moveTo(xx,gy);g.lineTo(xx+(j-1.5)*0.8,gy-5-r()*5);}g.stroke();},Math.round(5+L.marsh*14));
   /* the city, its wonders beside it, standing on the ground line */
-  const role=x.me?'me':'other',fl=x.n&&x.n.flag&&x.n.flag.c&&x.n.flag.c[0],D=Object.assign({},dcPal(col,role,fl,x.n?DC_LOOK.f(x,ct):null),{px:1/u});
+  const D=Object.assign({},pal,{px:1/u});
   let cur=c0;
   for(const o of scenes){const [x0,,x1,y1]=o.sc.b,ox=cur-x0*u,oy=gy-y1*u+(o.city?0:0.5);
     g.setTransform(dpr*u,0,0,dpr*u,dpr*ox,dpr*oy);dcRender(g,o.sc,D,'hi');
     if(o.city&&ct.ug){/* coloured footings: each upgraded building's colour under it */
       const items=row.filter(it=>it.ic!=='walls'),rk=[1,1,1.08,1.22,1.36,1.5,1.5][Math.max(0,tier)]||1;
       let xx=-(items.reduce((s,it)=>s+DC_GLYPH[it.ic].w*rk,0)+(items.length-1)*0.4)/2;
-      for(const it of items){const w=DC_GLYPH[it.ic].w*rk,gd=ct.tr&&ct.tr[it.k]?5:ct.ug[it.k]|0;
+      for(const it of items){const w=DC_GLYPH[it.ic].w*rk,gd=foot(it);
         if(gd>0&&it.p>=1){const c=CX_UG_HEX[CX_UG[gd-1].c][dk?1:0];g.fillStyle=c;if(gd>=5){g.shadowColor=c;g.shadowBlur=6*dpr;}g.fillRect(xx+0.15,DC_ROWY+0.02,w-0.3,0.5);g.shadowBlur=0;}
         xx+=w+0.4;}}
     g.setTransform(dpr,0,0,dpr,0,0);cur+=(x1-x0)*u+gap*u;}
@@ -211,7 +218,9 @@ function cxSkyDraw(cv,ct,T){
 function cxSkyPaint(){
   if(S.view!=='cities')return;const cvs=document.querySelectorAll('canvas[data-cx-sky]');if(!cvs.length)return;
   let T,CS;try{T=territory();CS=cityState(T);}catch(e){return;}
-  for(const cv of cvs){const [fid,id]=cv.dataset.cxSky.split('|'),ct=CS.all.find(c=>c.fid===fid&&c.id===id);if(ct)try{cxSkyDraw(cv,ct,T);}catch(e){}}
+  /* every frame's size is asked before the first canvas is set, so the page is laid out once and not once a picture */
+  const col=cxSkyCols(),dpr=Math.min(2,window.devicePixelRatio||1),at=[...cvs].map(cv=>{const w=cv.parentElement,W=w?w.clientWidth:0;return W?{W:Math.round(W),H:Math.round(w.clientHeight)||110,dpr,col}:null;});
+  cvs.forEach((cv,i)=>{const [fid,id]=cv.dataset.cxSky.split('|'),ct=at[i]&&CS.all.find(c=>c.fid===fid&&c.id===id);if(ct)try{cxSkyDraw(cv,ct,T,at[i]);}catch(e){CX_SKY.delete(cv);}});
 }
 render=(f=>function(){const r=f.apply(this,arguments);try{cxSkyPaint();}catch(e){}return r;})(render);
 {let t=0;window.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(cxSkyPaint,120);});

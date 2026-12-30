@@ -34,6 +34,18 @@ test('the titles the game shows before the guide is in are the guide’s own', (
   for (const k of Object.keys(T)) assert.ok(want.has(k) && !own.has(k), 'HELP_T.' + k + ' is not needed');
 });
 
+/* glossIn (30 December 2026) looks at the whole text of a row before it goes through it: right for words of plain letters
+   only, since a word end, a start or a look around means something else in the middle of a longer text */
+test('the game words are plain letters, so a row passed over holds none of them', () => {
+  const words = [...cut('const GLOSS=[', '\n];').matchAll(/^\s*\['((?:[^'\\]|\\.)*)'/gm)].map(m => m[1]);
+  assert.ok(words.length >= 23, words.length + ' words'); for (const w of words) assert.match(w, /^[A-Za-z |?]*(?:\((?:\?:)?[a-z|]+\)\??[A-Za-z |?]*)*$/, w);
+  const fn = cut('function glossIn(', '\n}\n') + '\n}', walked = [], box = t => ({ textContent: t, closest: () => null });
+  const ctx = { GLOSS: words.map(w => [w]), glossRe: () => 0, document: { createElement: () => ({ dataset: {}, setAttribute() {} }) },
+    helpWrap: (b, re, make, pick) => { walked.push(b.textContent); const i = words.findIndex(w => new RegExp('\\b(' + w + ')\\b', 'i').test(b.textContent)); if (i >= 0) { const m = []; m[i + 1] = 'x'; pick(m); } } };
+  vm.runInNewContext(fn + ';glossIn', ctx)({ querySelectorAll: () => ['Iron 20', 'A Truce for a week', 'Another truce', 'Crises and a truce', 'Oil 5'].map(box) });
+  assert.deepEqual(walked, ['A Truce for a week', 'Crises and a truce'], 'only rows with a word not marked yet');
+});
+
 /* helpReady, helpTitle and helpLater as written, with a stand-in for the loader */
 function kit() {
   const loads = [], ctx = { S: { view: 'trade', nation: {} }, HLP: {}, LZ: { mods: {}, ld: {}, bad: {} }, HELP_SECS: [['war', 'War']], HELP_T: { shop: 'The Shop' }, helpSecList: () => [['war', 'War'], ['shop', 'The Shop'], ['late', 'A late one']],
