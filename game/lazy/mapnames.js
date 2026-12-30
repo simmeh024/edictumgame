@@ -104,10 +104,10 @@
   }
   /* the plate q of a movement at another scale, for which there is no tape yet: the names that are being moved stay for a
      frame or two more (move puts them in place at any scale), and the room they take there will do for the marks. Null when
-     they hold less than part of the view. The plate's own names follow, a step a frame: late(q), and then load */
-  function room(q, part) {
-    const t = set; if (!t || t.T !== q.T || t.kind !== q.kind || t.dpr !== q.dpr || Date.now() - t.at > OLD) return null;
-    const k = q.s / t.s, f = Math.min(k, 1), P = MAP_PW * q.s, dy = q.oy - t.oy * k; let dx = q.ox - t.ox * k; dx += Math.round((q.view[0] + q.view[2] / 2 - dx - t.w * k / 2) / P) * P; if (held(q, dx, dy, t.w * k, t.h * k) < part) return null;
+     none are up. The plate's own names follow, a step a frame: late(q), and then load */
+  function room(q) {
+    const t = set; if (!t || t.T !== q.T || t.kind !== q.kind || t.dpr !== q.dpr) return null;
+    const k = q.s / t.s, f = Math.min(k, 1), P = MAP_PW * q.s, dy = q.oy - t.oy * k; let dx = q.ox - t.ox * k; dx += Math.round((q.view[0] + q.view[2] / 2 - dx - t.w * k / 2) / P) * P;
     stat.room++; return { boxes: t.boxes.map(b => ({ x: (b.x + b.w / 2) * k + dx - b.w * f / 2, y: (b.y + b.h / 2) * k + dy - b.h * f / 2, w: b.w * f, h: b.h * f })), play() {}, after: g => { for (const n of NAMES) if (g[n] !== t.pen[n]) g[n] = t.pen[n]; } };
   }
   /* the paints of a tape in a part of it; each has its box worked out the first time */

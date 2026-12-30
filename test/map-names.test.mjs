@@ -127,9 +127,9 @@ test('a plate at a new scale in the middle of a zoom has its names after it, a s
 });
 
 test('the names in motion hold their room at another scale, and the plate’s own come after', () => {
-  const P = mod(), { m, q } = P, at = (s, cx = 150, cy = 100, more = {}) => q(cx, cy, { s, ox: 150 - cx * s, oy: 100 - cy * s, view: [0, 0, 300, 200], ...more }); assert.equal(m.room(at(2), 0.35), null, 'none are up'); m.layout(q(), true); m.load(m.info().tape);
-  const near = at(2), R = m.room(near, 0.35), n = world.n; assert.deepEqual(plain(R.boxes[0]), { x: 100 * 2 + near.ox - 20, y: 78 * 2 + near.oy - 8, w: 40, h: 16 }, 'zoomed in a name keeps its size, round its place'); const g = paper(); R.play(g); assert.equal(g.log.length, 0); R.after(g); assert.equal(g.lineJoin, 'bevel');
-  const far = m.room(at(0.7), 0.35); assert.ok(Math.abs(far.boxes[0].w - 28) < 1e-9, 'zoomed out it is smaller, as it is drawn'); assert.equal(m.room(at(0.7, 900), 0.35), null, 'too little of the view'); assert.equal(m.room(at(2, 150, 100, { T: {} }), 0.35), null); assert.equal(m.room(at(2, 150, 100, { dpr: 2 }), 0.35), null); assert.equal(world.n, n);
+  const P = mod(), { m, q } = P, at = (s, cx = 150, cy = 100, more = {}) => q(cx, cy, { s, ox: 150 - cx * s, oy: 100 - cy * s, view: [0, 0, 300, 200], ...more }); assert.equal(m.room(at(2)), null, 'none are up'); m.layout(q(), true); m.load(m.info().tape);
+  const near = at(2), R = m.room(near), n = world.n; assert.deepEqual(plain(R.boxes[0]), { x: 100 * 2 + near.ox - 20, y: 78 * 2 + near.oy - 8, w: 40, h: 16 }, 'zoomed in a name keeps its size, round its place'); const g = paper(); R.play(g); assert.equal(g.log.length, 0); R.after(g); assert.equal(g.lineJoin, 'bevel');
+  const far = m.room(at(0.7)); assert.ok(Math.abs(far.boxes[0].w - 28) < 1e-9, 'zoomed out it is smaller, as it is drawn'); assert.ok(m.room(at(0.05)), 'however far out'); assert.equal(m.room(at(2, 150, 100, { T: {} })), null); assert.equal(m.room(at(2, 150, 100, { dpr: 2 })), null); assert.equal(world.n, n);
   const t = m.late(near); assert.ok(t); assert.equal(m.info().set === t, false, 'worked out, and not up yet'); assert.ok(P.move(150, 100, 2)); m.load(t); assert.equal(m.info().set, t); assert.ok(m.layout(near, false, 0.35), 'and there for the next plate');
 });
 

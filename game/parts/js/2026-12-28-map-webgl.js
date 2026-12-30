@@ -98,13 +98,13 @@ function mglNmTry(f,no){try{return f(mglNm());}catch(e){MGL_NM.n++;MGL_NM.last=S
 /* the names for a picture or plate P (drawMap), kept from before: {boxes, play(g), after(g)}; or null, and drawMap works
    them out and draws them as ever. A plate that is to do without them (P.nm) always has them, made for it if need be; in
    the middle of a movement those kept will do for as long as MGL_KEEP of the view has them, like the plate itself. At a new
-   scale (a zoom) working them out is more than half of the plate's frame, so there they come after it, in two steps
-   (mm.nmq, mglNmLate), and those being moved stay up until then */
+   scale (a zoom) or far from them working them out is more than half of the plate's frame, so there they come after it, in
+   two steps (mm.nmq, mglNmLate), and those being moved stay up until then, however few of them are still in view */
 function mglNames(cv,P,q){
   const W=cv._wd,moved=!!cv._set&&!cv._chg&&!!W&&W[0]===S.world&&W[1]===HIDN.w;if(!P&&!mapDraftOn){if(!moved&&!(cv._clk&&cv._chg===1))cv._pold=1;cv._set=cv._chg=cv._clk=0;}
   q.dpr=mfxDpr(cv);if(P){const o=P.sh||[0,0];q.view=[P.m+o[0],P.m+o[1],cv.clientWidth,cv.clientHeight];}
   return mglNmTry(m=>{if(!m)return null;if(!P)m.pen(q.g);if(!P&&!moved&&!mapDraftOn){m.drop();return null;}const mv=P&&P.nm&&mapMoving(cv)&&cv._mm;if(mv)mv.nmq=null;
-    const L=mv&&m.layout(q,false,MGL_KEEP),R=mv&&!L&&m.room(q,MGL_KEEP);if(R){mv.nmq={q:Object.assign({},q,{g:null}),t:null};return R;}return mglNmHave(cv,P,q,m,L||m.layout(q,!!P&&P.nm,mv?MGL_KEEP:0));},null);
+    const L=mv&&m.layout(q,false,MGL_KEEP),R=mv&&!L&&m.room(q);if(R){mv.nmq={q:Object.assign({},q,{g:null}),t:null};return R;}return mglNmHave(cv,P,q,m,L||m.layout(q,!!P&&P.nm,mv?MGL_KEEP:0));},null);
 }
 function mglNmHave(cv,P,q,m,L){
   if(!L)return null;if(P&&P.nm)m.load(L.tape);if(!P){cv._dc=L.dc;cv._cp={lines:L.lines,boxes:L.boxes};}return L;
