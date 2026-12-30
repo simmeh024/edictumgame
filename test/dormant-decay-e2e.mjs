@@ -42,7 +42,7 @@ async function foundAt(p, name, args, spot) {
 }
 /* a nation's last save moved back by ms: the record's own time, the document's and the server's (ts); its happiness and
    civil rights set to the middle, so its cities break away on day 35 (FADE.unrest) */
-async function backdate(uid, ms) {
+async function backdate(uid, ms, edit) {
   const r = await restGet('nations/' + uid), f = r.body.fields, rec = JSON.parse(fieldsText(f)), t = Date.now() - ms;
   /* every time in the record moves back by the same amount, as if it had been played that long ago: its founding,
      its claims and cities (a claim dated after the save that carries it would not count), its clocks */
@@ -50,7 +50,7 @@ async function backdate(uid, ms) {
   const move = v => { if (Array.isArray(v)) return v.map(move); if (v && typeof v === 'object') { for (const k of Object.keys(v)) v[k] = move(v[k]); return v; } return typeof v === 'number' && v > 1.7e12 && v < now + DAY ? v - shift : v; };
   move(rec); rec.updatedAt = t;
   /* played over more than three days, or it would sleep at thirty as a nation founded and left (FADE.played) */
-  rec.founded = Math.min(Number(rec.founded) || t, t - 10 * DAY); rec.s = { ...(rec.s || {}), happy: 50, civil: 50 }; delete rec.fadeP;
+  rec.founded = Math.min(Number(rec.founded) || t, t - 10 * DAY); rec.s = { ...(rec.s || {}), happy: 50, civil: 50 }; delete rec.fadeP; if (edit) edit(rec);
   const fields = { ts: { timestampValue: new Date(t).toISOString() }, updatedAt: f.updatedAt && 'doubleValue' in f.updatedAt ? { doubleValue: t } : { integerValue: String(t) } };
   if (f.z) fields.z = { bytesValue: deflateRawSync(Buffer.from(JSON.stringify(rec))).toString('base64') }; else fields.j = { stringValue: JSON.stringify(rec) };
   const mask = Object.keys(fields).map(k => 'updateMask.fieldPaths=' + k).join('&');
@@ -210,7 +210,9 @@ check('N\'s half price stands too: the two hexes still cost one credit', credits
 /* 51 days: F sleeps, and its cities stay behind as settlements */
 await F2.close();
 const fLand = await N.evaluate(id => { const T = G.territory(), fi = T.byId[id], o = []; for (let c = 0; c < G.MAP.N; c++) if (T.owner[c] === fi && !T.isCap[c]) o.push(c); return { cells: o, founded: G.S.world[id].founded || 0 }; }, uf);
-check('F\'s record is moved back fifty-one days', (await backdate(uf, 51 * DAY)) === 200);
+/* and one of its hexes was sold to N an hour before its last save: on F's own record, as every hand-over is */
+const soldHex = fLand.cells[fLand.cells.length - 1];
+check('F\'s record is moved back fifty-one days', (await backdate(uf, 51 * DAY, rec => { rec.bx = [...(rec.bx || []), { c: soldHex, t: rec.updatedAt - 36e5, to: un, fr: uf }]; })) === 200);
 await until(() => N.evaluate(id => !G.S.world[id], uf), 15000);
 await N.evaluate(() => window.EDICTUM_PROBE.FADE().tickNow());
 const st = await N.evaluate(async id => {
@@ -218,6 +220,8 @@ const st = await N.evaluate(async id => {
   return { n: 0 };
 }, uf);
 check('F sleeps, and its capital is left behind as a settlement', st.n >= 1 && st.sl, st);
+const sold = await until(() => N.evaluate(c => { const T = G.territory(); return T.owner[c] === T.byId[G.myId()] && T.occ[c] === 0; }, soldHex), 15000);
+check('land F had sold to N stays N\'s when F sleeps', sold, { soldHex });
 /* land N had won from F in a war before then stays N's, as land taken in war (30 Dec 2026: it went blank). The conquest is
    put in N's record as this page holds it, not saved, and read at once, before its seal is looked at */
 const won = await N.evaluate(([id, land]) => {
