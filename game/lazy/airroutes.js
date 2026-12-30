@@ -5,7 +5,8 @@
      - the air map: the nation's Airports with a ring as far as each reaches, the routes as arcs with a plane on each, and
        every other Airport of the region: lit while one could be flown to, faint while it is out of reach. A tap on one,
        or on its name in the list beside the map, chooses it, and what can be flown there is offered under it;
-     - the nation's Airports, with their gates and what the next upgrade brings within reach.
+     - the nation's Airports, with their gates and what the next upgrade brings within reach, and since 30 December 2026
+       the two orders for it: the next upgrade, or all that are left at once (portUps).
    Since 29 December 2026 (part 3) also: a shared airline put together from the Airports chosen, long-haul flights to
    other regions, the nation's own airline (designed in the Airline Studio, airstudio.js), and the storms that delay a flight.
    Which routes fly and what they give is the game's (2026-12-28-air-routes.js); this file draws it, opens and closes
@@ -20,7 +21,8 @@
     lacking, costText, atWar, sxEmb, cxBldExtras, cityList, cityLabel, popNow, bldUnlockAt, jvList, jvLive, jvWaiting, jvState, jvName, jvGives, jvGivesV,
     jvStatusLine, jvOther, jvSite, jvWhyNot, jvPropose, jvCostHTML, jvHeld, obsWord,
     REGIONS, REG_BY_ID, airStorm, airLate, airFar, airFarD, airFarOpen, airLineSite, airlineOf, airLogo, airNameOk, flightNo, airPlaneAt, regnOf, wxAbout, airClears, wxPhrase, jvLineWhyNot, jvIsLine, jvNowLine, jvcOpen,
-    TY_RULES, airPrice, airSkies, airShutTo, airShutPair, airRound, airDest, airWeekNo, airWeekAt, airToDest, airToll, airCrowd, airPaxOf, airCityMakes, airShare, airOilDays, airLowSay, airRank, cityState, tyList, tyLive, tyA } = G;
+    TY_RULES, airPrice, airSkies, airShutTo, airShutPair, airRound, airDest, airWeekNo, airWeekAt, airToDest, airToll, airCrowd, airPaxOf, airCityMakes, airShare, airOilDays, airLowSay, airRank, cityState, tyList, tyLive, tyA,
+    cxHeld, bqUpPlan, bqUpQueue, bqWaiting, elBusy, BUILDINGS, cxUgBar, cxCostIco, xu3GoldTag, c3When } = G;
   const pct = v => Math.round(v * 100), hexes = d => `${fmt0(d)} ${d === 1 ? 'hex' : 'hexes'}`;
   const NAMES = { own: 'Your own route', pax: 'Passengers', deal: 'Trade by air', air: 'Joint air route', far: 'Long haul', fleet: 'Shared airline' };
 
@@ -60,6 +62,8 @@
 .arp-opts p{margin:0;font-size:14px}.arp-opts .btn{align-self:flex-start;margin-top:auto}.arp-opts .hint{font-size:12.5px}
 .arp-ports{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin:0;padding:0;list-style:none}
 .arp-ports li{padding:14px 16px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet)}.arp-ports h3{margin:0 0 6px;font-size:17px}.arp-ports p{margin:0 0 6px;font-size:14px}
+.arp-ports li{display:flex;flex-direction:column;align-items:flex-start}.arp-ports li>.btn{margin-top:auto}.arp-ports .ugb{margin:0 0 8px}
+.arp-up{align-self:stretch;margin:4px 0 12px}.arp-up>div{display:flex;flex-wrap:wrap;gap:5px 10px;align-items:center;margin:0 0 11px}.arp-up .cx-cost{flex:1 0 100%}.arp-up small{font-size:12.5px;color:var(--ink-2)}.arp-up .ugb-dot{margin:0;box-shadow:0 0 0 1.5px var(--sheet)}.arp-up p{margin:0}
 .arp-form{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end;margin:12px 0}.arp-form label{display:block;font-size:13px;color:var(--ink-2)}.arp-form .input{display:block;box-sizing:border-box;height:44px;margin-top:4px;min-width:200px;max-width:100%}
 .arp-st{margin:12px 0;padding:0;list-style:none;border-top:1px solid var(--rule)}.arp-st li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule);font-size:14px}.arp-st b{flex:1;min-width:140px}.arp-st .mflag{flex:none;width:26px}
 .arp-go{margin-top:14px}#arp-fleet-why{margin:14px 0 0}
@@ -282,19 +286,47 @@
   }
 
   /* ── the nation's Airports ── */
+  /* what an Airport's crew can be given from its card, by the rules of the construction queue (0720): one, the next upgrade;
+     all, every one left up to gold; and max, as many of those as the materials and the queue's room allow (two or more). An
+     upgrade that takes gold bars (tier III) never waits, so it is ordered alone. held: the stockpile and the works waiting,
+     worked out once for all the cards. Null when there is nothing to order: a retool under way, or all five ordered. */
+  function portUps(rec, now, held) {
+    const n = S.nation, ct = rec && !G.OPP() ? cxHeld(rec.id) : null, plan = k => bqUpPlan(n, ct, ct.rec, 'airport', now, k, held), one = ct && ct.rec ? plan(1) : null; if (!one || !one.blocks.length) return null;
+    const left = CX_UG_MAX - one.top, raise = one.blocks[0].s <= now ? elBusy(ct.rec, now) : null; if (raise) one.why = `The builders are raising the ${BUILDINGS[raise.k].n} first.`;
+    const all = left > 1 && !(one.gold > 0) ? plan(left) : null; let max = null; if (all && !one.why) for (let k = left; k > 1 && !max; k--) { const P = k === left ? all : plan(k); if (!P.why) max = P; }
+    return { id: rec.id, one, left, all, max };
+  }
+  const heldNow = now => ({ st: stockNow(S.nation, now), w: bqWaiting(S.nation, now).length });
+  function upsHTML(U, c, held) {
+    const dot = u => `<i class="ugb-dot ugb-${CX_UG[u - 1].c}" aria-hidden="true"></i>`, price = P => `<small>${fmtDur(P.blocks.reduce((a, x) => a + x.d - x.s, 0))}</small>${P.gold > 0 ? xu3GoldTag(P.gold) : ''}${cxCostIco(P.cost, held.st)}`;
+    const x = U.one.blocks[0], M = U.max || U.all, part = U.max && U.max.blocks.length < U.left, rest = U.one.why ? '' : part || U.all && !U.max ? U.all.why : '', why = (U.one.why || rest).split('. ')[0].replace(/\.$/, '');
+    const btn = (k, P, off, t) => `<div><button type="button" class="btn small-btn${k === 'up' ? '' : ' ghost'}" id="arp-${k}-${c}" data-air="${k}" data-id="${esc(U.id)}" data-n="${P.blocks.length}"${off ? ' disabled' : ''}>${t}</button>${price(P)}</div>`;
+    return `<div class="arp-up">${btn('up', U.one, U.one.why, `${dot(x.u)}${U.one.wait ? 'Queue' : 'Upgrade to'} ${CX_UG[x.u - 1].c}`)}${M ? btn('max', M, !U.max, part ? `Upgrade ${U.max.blocks.length} of ${U.left}` : `Upgrade to max (${U.left})`) : ''}${why ? `<p class="hint">${esc(`${rest ? 'Not all the way to max yet: ' + why.charAt(0).toLowerCase() + why.slice(1) : why}.`)}</p>` : ''}</div>`;
+  }
+  /* the order itself is the construction queue's own (bqUpQueue): it pays, plans and tells. What can no longer be done is
+     said in a word here, as the page's message stands far above the cards */
+  function upgrade(id, max, count) {
+    const now = Date.now(), rec = cityList(S.nation).find(c => c.id === id), U = portUps(rec, now, heldNow(now)), P = U && (max ? U.max : U.one);
+    if (!P || P.why) { render(); toast(U ? (U.one.why || U.all && U.all.why || 'Nothing could be ordered.') : 'There is no upgrade to order here now.'); return; }
+    /* never more than the button said: the stockpile grows while the page stands open */
+    bqUpQueue(id, 'airport', Math.min(P.blocks.length, count || 1));
+  }
   function portsHTML(T, now) {
-    const n = S.nation, hi = mineAt(T), mine = airPorts(T, now).of.get(hi) || [], names = L => list(L.length > 4 ? L.slice(0, 4).concat(`${L.length - 4} more`) : L);
+    const n = S.nation, hi = mineAt(T), mine = airPorts(T, now).of.get(hi) || [], held = heldNow(now), names = L => list(L.length > 4 ? L.slice(0, 4).concat(`${L.length - 4} more`) : L);
     const cards = mine.map(A => {
       const rec = cityList(n).find(c => c.c === A.c), b = rec && (rec.b || []).find(b => b.k === 'airport'), e = b ? cxBldExtras(b) : {}, used = gatesUsed(A.c), line = A.t >= 2 ? BTIER.airport[Math.min(4, A.t)].lines[A.ln].n : 'Airport';
       let next = '';
       if (e.tu && e.tu.d > now) next = `It is being retooled, ready in ${fmtDur(e.tu.d - now)}: ${airSay(e.tu.l, e.tu.ln, 0)}.`;
-      else if (e.uu && e.uu.d > now && A.t < 3) next = `Its ${CX_UG[e.uu.u - 1].c} upgrade is ready in ${fmtDur(e.uu.d - now)}.`;
+      const wip = !next && e.uu && e.uu.d > now ? e.uu : null, uq = next ? [] : (e.uq || []).filter(q => q.s > now), more = uq.length;
+      if (wip) next = `Its ${CX_UG[wip.u - 1].c} upgrade is ready in ${fmtDur(wip.d - now)}${more ? `, and ${more} more ${more === 1 ? 'waits' : 'wait'} in the construction queue` : ''}.`;
+      else if (more) next = `Its ${CX_UG[uq[0].u - 1].c} upgrade ${more > 1 ? `and ${more - 1} more wait` : 'waits'} in the construction queue: work starts ${c3When(uq[0].s)}.`;
       if (!(e.tu && e.tu.d > now) && A.t < 3) {
-        const up = A.u < CX_UG_MAX, r1 = up ? airRange(A.t, A.ln, A.u + 1) : airRange(A.t + 1, '', 0), L = airNewIn(T, hi, A.c, A.range, r1), what = up ? 'The next upgrade' : `A retool to tier ${TIER_ROMAN[A.t + 1]}`;
+        const up = A.u < CX_UG_MAX, r1 = up ? airRange(A.t, A.ln, A.u + 1) : airRange(A.t + 1, '', 0), L = airNewIn(T, hi, A.c, A.range, r1), what = up ? wip ? more ? `The ${CX_UG[wip.u - 1].c} one` : 'It' : 'The next upgrade' : `A retool to tier ${TIER_ROMAN[A.t + 1]}`;
         next += `${next ? ' ' : ''}${what} brings ${r1 === Infinity ? 'every nation of the region' : `${hexes(r1 - A.range)} more`}${L.length ? `: ${names(L)} ${L.length === 1 ? 'comes' : 'come'} within reach` : r1 === Infinity ? ' within reach' : ', but no new nation within reach yet'}.`;
       }
       const wait = delay({ a: A.c }, now); if (wait) next = `${wait.replace('Delayed by', 'Nothing can fly here now:')}.${next ? ' ' + next : ''}`;
-      return `<li><h3>${esc(A.nm)}</h3><p><b>${esc(line)}</b>, tier ${TIER_ROMAN[A.t]}${A.u ? `, ${A.u} of ${CX_UG_MAX} upgrades` : ''}</p><p>Reaches ${A.range === Infinity ? 'the whole region' : esc(hexes(A.range))}. ${used} of ${A.gates} ${A.gates === 1 ? 'gate' : 'gates'} taken <span class="arp-gates" aria-hidden="true">${Array.from({ length: A.gates }, (_, i) => `<i${i < used ? ' class="on"' : ''}></i>`).join('')}</span></p>${next ? `<p class="hint">${esc(next)}</p>` : ''}${rec && !G.OPP() && A.fi === A.hi ? `<button type="button" class="btn ghost small-btn" data-act="tier-city" data-id="${esc(rec.id)}" data-k="airport">Open in Cities</button>` : ''}</li>`;
+      const own = rec && !G.OPP() && A.fi === A.hi, U = own ? portUps(rec, now, held) : null;
+      return `<li><h3>${esc(A.nm)}</h3><p><b>${esc(line)}</b>, tier ${TIER_ROMAN[A.t]}${A.u ? `, ${A.u} of ${CX_UG_MAX} upgrades` : ''}</p>${cxUgBar(A.u, wip ? wip.u : 0)}<p>Reaches ${A.range === Infinity ? 'the whole region' : esc(hexes(A.range))}. ${used} of ${A.gates} ${A.gates === 1 ? 'gate' : 'gates'} taken <span class="arp-gates" aria-hidden="true">${Array.from({ length: A.gates }, (_, i) => `<i${i < used ? ' class="on"' : ''}></i>`).join('')}</span></p>${next ? `<p class="hint">${esc(next)}</p>` : ''}${U ? upsHTML(U, A.c, held) : ''}${own ? `<button type="button" class="btn ghost small-btn" data-act="tier-city" data-id="${esc(rec.id)}" data-k="airport">Open in Cities</button>` : ''}</li>`;
     });
     for (const c of cityList(n)) for (const b of c.b || []) if (b && b.k === 'airport' && b.d > now) cards.push(`<li><h3>${esc(cityLabel(n, c))}</h3><p>An Airport is being built here, ready in ${esc(fmtDur(b.d - now))}. It will reach ${esc(hexes(AIR_RULES.range[1]))}.</p></li>`);
     return cards.length ? `<section class="section"><h2 class="h2">Your Airports</h2><ul class="arp-ports">${cards.join('')}</ul></section>` : '';
@@ -569,6 +601,7 @@
     if (a === 'pick') { const c = Number(el.dataset.c); if (Number.isInteger(c)) choose(c); return; }
     if (a === 'map') { const b = el.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; let hit = null, bd = 18; for (const s of spots) { const d = Math.hypot(s.x - x, s.y - y) + (s.on ? 0 : 4); if (d < bd) { bd = d; hit = s; } } if (hit) choose(hit.c); return; }
     if (a === 'open') { open(el.dataset.k, el.dataset.id || ''); return; }
+    if (a === 'up' || a === 'max') { upgrade(el.dataset.id, a === 'max', Number(el.dataset.n)); return; }
     if (a === 'joint') { const T = territory(), B = airPorts(T).at.get(AIRP.to); if (!B || JV.busy) return; const W = from(T, B); if (!W) return; JV.k = 'air'; JV.to = T.list[B.hi].id; JV.air = { a: W.A.c, b: B.c }; const C = G.myCall(); JV.call = !!C && jvcOpen(C, Date.now()) && C.k === 'air' && C.ans.some(a => a.u === JV.to); jvPropose(); return; }
     if (a === 'ask') { AIRP.end = el.dataset.id; render(); return; }
     if (a === 'keep') { AIRP.end = ''; render(); return; }
@@ -594,5 +627,5 @@
     if (a === 'trade') { G.toTrade(); return; }
   }
   if (typeof window !== 'undefined' && window.addEventListener) { window.addEventListener('resize', draw); document.addEventListener('visibilitychange', draw); }
-  return { view, on, field, rows, others, from, whyNot, best, three, setShut, setToll, shutWhy, open, openFar, farWhyNot, close, flightNo, spots: () => spots };
+  return { view, on, field, portUps, upgrade, rows, others, from, whyNot, best, three, setShut, setToll, shutWhy, open, openFar, farWhyNot, close, flightNo, spots: () => spots };
 };
