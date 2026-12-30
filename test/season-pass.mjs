@@ -39,6 +39,10 @@ async function run(theme, viewport, tag) {
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|favicon|ERR_/.test(m.text())) errors.push('console: ' + m.text().slice(0, 300)); });
   const G = (f, x) => page.evaluate(f, x), shot = async n => { await G(() => document.querySelectorAll('.toast').forEach(t => t.remove())); await page.screenshot({ path: path.join(OUT, `season-pass-${tag}-${n}.png`) }); };
   const text = q => G(q => { const e = document.querySelector(q); return e ? e.innerText.replace(/\s+/g, ' ') : ''; }, q), press = async (q, ms = 250) => { await G(q => { const b = document.querySelector(q); if (!b) throw new Error('nothing to press: ' + q); b.click(); }, q); await sleep(ms); };
+  /* the text of a part of a long page: it is empty while the browser skips drawing what is off the screen, and a page still
+     settling can move it off again, so every look scrolls to it first. What stays empty comes back empty, for the check to say */
+  const seen = async q => { let v = ''; await until(async () => { await G(q => document.querySelector(q)?.scrollIntoView({ block: 'center' }), q); return v = await text(q); }); return v; };
+  const where = q => G(q => { const e = document.querySelector(q); return e ? { there: e.textContent.slice(0, 200), top: Math.round(e.getBoundingClientRect().top), y: Math.round(scrollY) } : 'not on the page'; }, q);
   await page.clock.setFixedTime(S1 - 6 * DAY);
   await page.addInitScript(() => { window.EDICTUM_PROBE = g => { window.__game = g; }; });
   await page.goto(BASE);
@@ -82,7 +86,7 @@ async function run(theme, viewport, tag) {
 
   /* ── in the season: nine ranks won without it ── */
   const T = S1 + 9 * DAY; await at(T, { rr: [6, 9, 0], pp: 1 }); await page.waitForSelector('.crm-sw'); await press('[data-prp="club"][data-k="side"][data-v="1"]', 400);
-  const R1 = await text('.crm-road'); check(`${tag}: the Club’s room offers both ways, the Club first`, /Unlock all nine/.test(R1) && /Only here for Par Pari\? Unlock all nine with the Season Pass €2\.49 once, for Season I alone/.test(R1), R1.slice(0, 900));
+  const R1 = await seen('.crm-road'); check(`${tag}: the Club’s room offers both ways, the Club first`, /Unlock all nine/.test(R1) && /Only here for Par Pari\? Unlock all nine with the Season Pass €2\.49 once, for Season I alone/.test(R1), R1.slice(0, 900) || await where('.crm-road'));
   check(`${tag}: nothing wider than the screen`, (await G(() => document.documentElement.scrollWidth - innerWidth)) <= 0); await G(() => document.querySelector('.crm-or').scrollIntoView({ block: 'center' })); await sleep(200); await shot('room');
   /* the page live, the price not set yet: nobody is offered it anywhere */
   await G(() => { delete window.H.cfg.prices.pppass; window.__game.render(); }); await sleep(250); const none = { room: !!(await page.$('.crm-or')), on: await G(() => window.EDICTUM_PROBE.ssp.on(1)) };
@@ -93,8 +97,8 @@ async function run(theme, viewport, tag) {
   check(`${tag}: from there to its page: nine are waiting`, /You have won nine already/i.test(p2) && /Unlock all nine now/.test(p2), p2.slice(0, 700)); await G(() => document.querySelector('.ssp-dr .crm-buy').scrollIntoView({ block: 'center' })); await sleep(200); await shot('nine');
 
   /* ── bought in the season: the server opened the nine (functions/shop.js, settle) ── */
-  await at(T + 36e5, { rr: [6, 9, 0], rc: [0, 9, 0], doc: { owns: {}, pass: { 1: T + 1e6 } }, pp: 1 }); await sleep(500); const R2 = await text('.crm-road');
-  check(`${tag}: the room of who holds it: nine unlocked, said once, and no more buying`, /Your Season Pass is in/i.test(R2) && !/Only here for Par Pari/.test(R2) && !(await page.$('.crm-road [data-act="ssp-open"]')) && (await G(() => document.querySelectorAll('.crm-road .crm-n.wait').length)) === 0, R2.slice(0, 900)); await shot('open');
+  await at(T + 36e5, { rr: [6, 9, 0], rc: [0, 9, 0], doc: { owns: {}, pass: { 1: T + 1e6 } }, pp: 1 }); await sleep(500); const R2 = await seen('.crm-road');
+  check(`${tag}: the room of who holds it: nine unlocked, said once, and no more buying`, /Your Season Pass is in/i.test(R2) && !/Only here for Par Pari/.test(R2) && !(await page.$('.crm-road [data-act="ssp-open"]')) && (await G(() => document.querySelectorAll('.crm-road .crm-n.wait').length)) === 0, R2.slice(0, 900) || await where('.crm-road')); await shot('open');
   /* the next rank-up: both halves are theirs */
   await G(() => { const G = window.__game, X = window.EDICTUM_PROBE, R = X.parpari().PRP; Object.assign(R.st.me, { s: 1000, hi: 1000, gn: 'Bronze III', rr: [6, 10, 0], rc: [0, 10, 0] }); R.rk = X.pru.pruSync([6, 10, 0]); X.pcl.enumShop(); G.render(); });
   const popped = await page.waitForSelector('#prc-dlg', { timeout: 6000 }).catch(() => null); await sleep(1500); const pop = await text('#prc-dlg');
@@ -108,8 +112,8 @@ async function run(theme, viewport, tag) {
 
   /* ── the same days in Par Pari: who holds this season's is told of the next one's ── */
   await at(S2 - 3 * DAY, { rr: [6, 9, 0], rc: [0, 9, 0], doc: { owns: {}, pass: { 1: T } }, pp: 1 }); await page.waitForSelector('.crm-next', { state: 'attached', timeout: 15000 }).catch(() => {});
-  await G(() => document.querySelector('.crm-next')?.scrollIntoView({ block: 'center' })); await until(async () => !!(await text('.crm-next'))); const nx = await text('.crm-next'); /* its text is empty while the browser skips drawing what is off the screen */
-  check(`${tag}: in the season’s last days its room names the next one’s pass`, /^Season II starts on 28 February\. See its Season Pass$/.test(nx), nx);
+  const nx = await seen('.crm-next');
+  check(`${tag}: in the season’s last days its room names the next one’s pass`, /^Season II starts on 28 February\. See its Season Pass$/.test(nx), nx || await where('.crm-next'));
 
   /* ── a season's last five days: two of them ── */
   await at(S2 - 3 * DAY, { rr: [6, 9, 0] }); await shop('packs'); await page.waitForSelector('.ssp-cd'); const c2 = await text('.ssp-cd'); check(`${tag}: the season’s own, with the days it has left`, /Season I:/.test(c2) && /days? left/i.test(c2), c2);
