@@ -1,0 +1,18 @@
+/* Citadel Ares: the Defence Plan (#860; game/lazy/caplan.js): the section on the Cities page, the alert in a warning's card and
+   on the map's panel, and the map key's picture. The hexes on alert are drawn on the map's canvas */
+.cdp-rec{border:1px solid var(--rule-2);border-left:4px solid var(--accent);border-radius:4px;padding:10px 12px;margin:10px 0;background:var(--sheet-2)}
+.cdp-rec p{margin:0 0 6px}.cdp-rec p:last-child{margin-bottom:0}
+.cdp-list{list-style:none;margin:0;padding:0}
+.cdp-base{border-top:1px solid var(--rule);padding:12px 0}
+.cdp-base:first-child{border-top:0}
+.cdp-base p{margin:6px 0 0}
+.cdp-hd{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.cdp-seg{margin-left:auto}
+.mpr-alert.cdp{border-color:var(--accent);border-left-width:4px;background:var(--sheet-2)}
+.mpr-alert.cdp .lbl-h{margin-top:0}
+.cwn-list .cdp-raise,.cwn-list .cdp-on{margin:6px 0 0}
+.cdp-raise .hint{display:block;margin-top:6px}
+.lg-ico.cdp-ico{width:24px;height:15px;vertical-align:-3px;margin-right:4px}
+#cdp-key[hidden]{display:none}
+.cdp-ico path{fill:none;stroke:var(--accent);stroke-width:2.2;stroke-dasharray:4 2.4}
+@media (max-width:560px){.cdp-seg{margin-left:0;flex-basis:auto}}

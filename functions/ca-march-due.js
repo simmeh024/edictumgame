@@ -42,7 +42,7 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { Timestamp } from 'firebase-admin/firestore';
 import { forceRef, forcesRef, forcesSet } from './ca-forces.js';
-import { GROUND_MAX, groundChange, groundOwners, marchAgain, marchAt, marchHolds, marchHome, marchOwned, marchStopAt, marchSupply, MARCH_WHY } from './ca-march-core.js';
+import { GROUND_MAX, groundChange, groundOwners, marchAgain, marchAt, marchDist, marchHolds, marchHome, marchOwned, marchStopAt, marchSupply, MARCH_WHY } from './ca-march-core.js';
 import { armyNow, forcesLoad, lossesSeal } from './ca-strength.js';
 import { rfSlow } from './ca-refit-core.js';
 import { ledgerShare } from './ca-ledger.js';
@@ -64,6 +64,7 @@ import { peaceLay } from './ca-war-core.js';
 import { ceaseOn } from './ca-cease-core.js';
 import { undeclHold } from './ca-undeclared-hold.js';
 import { siegeFort } from './ca-siege-core.js';
+import { alertBonus } from './ca-plan-core.js';
 import { basesNow, siegeBases, siegeBegin, siegeLift, siegeTag } from './ca-siege-hold.js';
 import { warnNow, warnOver, warnSet, warnShift } from './ca-warnings.js';
 import { num, warOf } from './war-rules.js';
@@ -189,10 +190,10 @@ const plays = u => !u.startsWith('npc-');
    the battle kept, and its casus belli and war told. An attack's at arrival, and the final storm of a siege (#832,
    functions/ca-siege-due.js). r: fightOut's; u, div, x: the attacker, its division and its march; ls: why the land stays the
    other's when won ('' when it passes); hb: the attacking division's base; bases: the defender's; mine, them: the two saved
-   records; bs: the name of the defender's base on the hex, if any; more: what else the battle's document says.
+   records; bs: the name of the defender's base on the hex, if any; al: what its alert added (#860); more: what else the battle's document says.
    Each player's nation gets its own report of it too (#834, functions/ca-report-core.js): what the pop-up shows it.
    → {id, cost: what the attacker's page says of it} */
-export function fightKeep(tx, ctx, { u, foe, div, x, to, at, r, C, conf, FA, FD, hb, bases, mt, sea, out, su = 0, nd, where, ls = '', mine = null, them = null, bs = '', more = {} }) {
+export function fightKeep(tx, ctx, { u, foe, div, x, to, at, r, C, conf, FA, FD, hb, bases, mt, sea, out, su = 0, al = 0, nd, where, ls = '', mine = null, them = null, bs = '', more = {} }) {
   const who = r.who, dd = who && !who.hg ? who.div : '';
   const id = ctx.db.collection(BATTLE_COL).doc().id, seal = (n, Fx, lost) => {
     if (!lost.length) return [];
@@ -220,13 +221,13 @@ export function fightKeep(tx, ctx, { u, foe, div, x, to, at, r, C, conf, FA, FD,
   tx.create(ctx.db.collection(BATTLE_COL).doc(id), {
     reg: ctx.reg, t: at, at: ctx.now, by: ctx.by, c: to, a: u, d: foe, x, ad: div, dd, dug: !!(who && who.dug), hg: !!(who && who.hg),
     gp: r.gp, nd, p: r.p, roll: r.roll, win: r.win, sa: r.att, sd: r.def, g: where, sea: sea === true, mt: mt === true, cv: conf.v ?? null,
-    ua: brief(r.units.att), ud: brief(r.units.def), lost: { a: la, d: ld }, men: { a: { k: ta.k, w: ta.w }, d: { k: td.k, w: td.w } }, xp: { a: r.xp.att, d: r.xp.def }, oa: out, od: !!(who && who.out), ...(su ? { su } : {}), ...(r.win ? { ls } : {}), ...more,
+    ua: brief(r.units.att), ud: brief(r.units.def), lost: { a: la, d: ld }, men: { a: { k: ta.k, w: ta.w }, d: { k: td.k, w: td.w } }, xp: { a: r.xp.att, d: r.xp.def }, oa: out, od: !!(who && who.out), ...(su ? { su } : {}), ...(al ? { al } : {}), ...(r.win ? { ls } : {}), ...more,
   });
   /* what each side may know of it, in a document of its own */
   const divOf = (F, d) => (d && F.army && plain(F.army.div) && plain(F.army.div[d]) ? F.army.div[d] : null), DA = divOf(FA, div), DD = divOf(FD, dd), num1 = D => (D && Number.isInteger(D.n) ? D.n : 0);
   const B = { c: to, at, win: r.win, p: r.p, roll: r.roll, where, sea, ls, storm: !!more.fs, bs, terrain: r.terrain, tierBase: C.str.tierBase, slows: { sea: SEA_SLOW, out: 1 - C.cfg.supply },
     a: { div, n: num1(DA), g: !!(DA && DA.g === true), hg: false, dug: false, out, units: r.units.att, lost: la, k: ta.k, w: ta.w, xg: r.xp.att, rd: pointsAt(C.vals, ctx.reg, DA, hb, mine, at), S: r.sides.att, designs: FA.designs },
-    d: { div: dd, n: num1(DD), g: !!(DD && DD.g === true), hg: !!(who && who.hg), dug: !!(who && who.dug), out: !!(who && who.out), units: r.units.def, lost: ld, k: td.k, w: td.w, xg: r.xp.def, rd: pointsAt(C.vals, ctx.reg, DD, bases.find(b => DD && b.id === DD.b), them, at), S: r.sides.def, designs: FD.designs } };
+    d: { div: dd, n: num1(DD), g: !!(DD && DD.g === true), hg: !!(who && who.hg), dug: !!(who && who.dug), al: al > 0, out: !!(who && who.out), units: r.units.def, lost: ld, k: td.k, w: td.w, xg: r.xp.def, rd: pointsAt(C.vals, ctx.reg, DD, bases.find(b => DD && b.id === DD.b), them, at), S: r.sides.def, designs: FD.designs } };
   for (const [s, me, o] of [['a', u, foe], ['d', foe, u]])
     if (plays(me)) forcesSet(tx, ctx.db, me, { reg: ctx.reg, parts: ctx.parts, kind: REPORT_KIND, id, data: { ...reportOf(s, o, B), exp: Timestamp.fromMillis(at + REPORT_DAYS * 86400000) }, now: ctx.now });
   /* a line in their war channel, as each side may know the battle, and the hex when its land passes (#847) */
@@ -283,7 +284,9 @@ function fightAt(tx, ev, m, L, ctx, foe, H) {
   const W = warnNow(ctx, ev.u, ev.x, ev.d), sn = W.u === foe ? W.sn : undefined, su = surprised(sn ? { ...m, sn } : m, { cands, there: moves.some(x => marchAt(x) === to), at: ev.at }, C);
   /* the base its enemy has on the hex, as this run left it, adds its own defence (#832) */
   const BS = basesNow(ctx, foe), fort = F.bases.map(b => (BS && BS.bases.has(b.id) ? { ...BS.bases.get(b.id), id: b.id } : BS ? null : b)).find(b => b && b.c === to) || null;
-  const r = fightOut({ A, D, div: m.div, cands, out, surprise: su, guard: guardUnits(F.na, C.guard, C.str), where, sea: m.sea === true, mountainTroops: F.mt, C, fort: fort ? siegeFort(C.vals, fort.lv) : 0,
+  /* and an alert its enemy raised near the hex (#860) */
+  const al = alertBonus(FD.army, to, ev.at, cols, { marchDist });
+  const r = fightOut({ A, D, div: m.div, cands, out, surprise: su, guard: guardUnits(F.na, C.guard, C.str), where, sea: m.sea === true, mountainTroops: F.mt, C, fort: fort ? siegeFort(C.vals, fort.lv) : 0, alert: al,
     roll: ctx.dice ? ctx.dice() : dice(), carry: { att: owed(FA.army, m.div), def: Object.fromEntries(cands.map(c => [c.div, owed(FD.army, c.div)])) } });
   /* won: whose land it was, and whether it passes (#831). A division that held the hex in the field gives way to the
      winner's; the land follows only when it was that nation's: passed to it, or its own all along. A hex its owner's base
@@ -296,7 +299,7 @@ function fightAt(tx, ev, m, L, ctx, foe, H) {
     if (land !== ev.u && land !== foe) lo = land;
     ls = land === ev.u ? 'own' : land !== foe ? (siege ? 'base' : 'field') : fort ? 'base' : landStays({ mine: F.mine, them: F.them, uid: ev.u, foe, to, cols, now: ctx.now });
   }
-  const { id, cost } = fightKeep(tx, ctx, { u: ev.u, foe, div: m.div, x: ev.x, to, at: ev.at, r, C, conf: F.conf, FA, FD, hb: F.hb, bases: F.bases, mt: F.mt, sea: m.sea, out, su, nd: cands.length, where, ls, mine: F.mine, them: F.them, bs: fort && fort.nm ? fort.nm : '', more: sn ? { sn } : {} });
+  const { id, cost } = fightKeep(tx, ctx, { u: ev.u, foe, div: m.div, x: ev.x, to, at: ev.at, r, C, conf: F.conf, FA, FD, hb: F.hb, bases: F.bases, mt: F.mt, sea: m.sea, out, su, al, nd: cands.length, where, ls, mine: F.mine, them: F.them, bs: fort && fort.nm ? fort.nm : '', more: sn ? { sn } : {} });
   if (r.win) {
     /* a siege the loser had there is over (#832): the winner drove it off the hex. Then every division of the loser on the hex
        turns home, the way it came */

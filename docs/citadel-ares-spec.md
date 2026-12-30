@@ -168,6 +168,11 @@ Each number of the config once, by part and key, with what it is and its issue.
 
 | Number | What it is | Value | Issue |
 | --- | --- | --- | ---: |
+| `alert.bonus` | What an alert adds to every defence in its area (ground bucket); no alert can be raised while unset | *set in the portal* | #860 |
+| `alert.hours` | Hours of the region's own time an alert lasts once it is raised | 2 hours | #860 |
+| `alert.price.iron` | Iron to raise the alert once | 40 iron | #860 |
+| `alert.price.timber` | Timber to raise the alert once | 60 timber | #860 |
+| `alert.reach` | How far round the hex the troops are coming to an alert covers | 3 hexes | #860 |
 | `bases.gap` | Hexes a military base keeps from every other base, foreign ones too | 3 hexes | #797 |
 | `bases.level.divisions` | Divisions a military base holds at each level: Outpost, Camp, Fort, Garrison, Command Base | 1, 2, 3, 4, 6 divisions | #798 |
 | `bases.level.slots` | Building slots a military base has at each level, Outpost to Command Base (an Outpost's first factory is free) | 5, 6, 7, 8, 9 slots | #798 |

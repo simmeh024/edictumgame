@@ -240,7 +240,8 @@ seconds.
 - **What you can do now:** both pop-ups list what the nation can do at once, each with a button: a counter-offer, giving in,
   its divisions (move battalions, raise readiness, order home), refits when a division at home has a battalion behind the
   current mark (#821, `docs/ca-refits.md`), and in a war an offer of peace or accepting the
-  demands. A part that brings another adds it to `CAS_READY`: bases on Hold (#860) are still to come.
+  demands; and its defence plan: which bases hold and which fall back (#860, [ca-plan.md](ca-plan.md)). A part that brings another adds
+  it to `CAS_READY`.
 - **The sender** gets a pop-up for a counter-offer, where it takes it, and one when its demands are met; its other side one
   when its counter-offer is taken. Each comes with a notice, a push message and a letter (`casans`).
 - **Everyone:** a countdown at both capitals on the map ("Up to 24 hours" until the other side has opened the game), the demanded hexes outlined, a line in the region's news, and
@@ -252,10 +253,6 @@ To do before Citadel Ares 1 is switched on in the real regions (the run book of 
 
 - **The privacy page** (`src/privacy.html` and `src/privacidad.html`) has to say that a player who sends a casus belli sees
   what time it is where the other player lives, unless that player hides when they are online.
-
-## Not in it
-
-Bases on Hold from the pop-up (#860).
 
 ## Tests
 

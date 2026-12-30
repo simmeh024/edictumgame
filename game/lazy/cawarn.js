@@ -3,7 +3,7 @@
    that asks for this file, and when, is game/parts/js/2026-12-27-ca-warnings.js; G is what it lends this file. */
 (window.EdictumLazy || (window.EdictumLazy = {})).cawarn = function (G) {
   'use strict';
-  const { CWN, CDV, CMR, CAB, MAP, HEX_W, HEX_R, hexPath, hexFill, edgeList, esc, lzMod, caCfg, fmtDur, peaceWhen, placePhrase, nameOf, warWith, territory, myId, guard, MAP_FONT, mapTW, clamp, bold, big, PUSH, pushLook, reach, zone, ask } = G;
+  const { CWN, CDV, CMR, CAB, MAP, HEX_W, HEX_R, hexPath, hexFill, edgeList, esc, lzMod, caCfg, fmtDur, peaceWhen, placePhrase, nameOf, warWith, territory, myId, guard, MAP_FONT, mapTW, clamp, bold, big, PUSH, pushLook, reach, zone, ask, alert, falls, plan } = G;
   const n0 = v => v.toLocaleString('en-US');
   const inView = M => c => MAP.cx[c] >= M.x0 - HEX_W && MAP.cx[c] <= M.x1 + HEX_W && MAP.cy[c] >= M.y0 - HEX_W && MAP.cy[c] <= M.y1 + HEX_W;
   /* what the last full picture drew, for the tests */
@@ -124,23 +124,23 @@
   const MOST = 6;
   function panel() {
     const now = Date.now(), l = all(); if (!l.length) return '';
-    const row = w => `<li><span><b>${esc(nameOf(w.f))}</b> is coming to your hex ${esc(placePhrase(w.c))}: there ${esc(when(w, now))}${w.end > now ? `, in ${esc(fmtDur(w.end - now))}` : ''}.</span> <button type="button" class="linkish small" data-act="cwn-show" data-c="${w.c}" aria-label="${esc(`Show the hex ${placePhrase(w.c)} on the map`)}">Show</button></li>`;
+    const row = w => `<li><span><b>${esc(nameOf(w.f))}</b> is coming to your hex ${esc(placePhrase(w.c))}: there ${esc(when(w, now))}${w.end > now ? `, in ${esc(fmtDur(w.end - now))}` : ''}.</span> <button type="button" class="linkish small" data-act="cwn-show" data-c="${w.c}" aria-label="${esc(`Show the hex ${placePhrase(w.c)} on the map`)}">Show</button>${alert(w)}</li>`;
     return `<section class="mpr-alert cwn" data-ca="ca1" aria-labelledby="cwn-h"><h3 class="lbl-h" id="cwn-h">Troops are coming</h3><ul class="cwn-list">${l.slice(0, MOST).map(row).join('')}</ul>${l.length > MOST ? `<p class="hint">And ${l.length - MOST} more.</p>` : ''}<p class="hint">Your border patrols have seen them. They cannot tell what is coming, or how much of it.</p></section>`;
   }
 
   /* ── the Home Guard layer ── */
   /* which of the nation's own hexes no division of its defends, as the battle picks who does (functions/ca-fight.js
-     defendersOf): one at home whose base has the hex in its supply range; or one that holds the hex in the field, or moved
-     there. → {open: the hexes with the Home Guard alone, own: how many hexes the nation has} */
+     defendersOf): one at home whose base has the hex in its supply range, and does not fall back when troops come (#860); or one
+     that holds the hex in the field, or moved there. → {open: the hexes with the Home Guard alone, own: how many hexes the nation has} */
   let memo = null;
   function cover(T) {
-    const mi = T.byId[myId()], key = [T, mi, CDV.army, CDV.head, CAB.mine, CMR.all];
+    const mi = T.byId[myId()], key = [T, mi, CDV.army, CDV.head, CAB.mine, CMR.all, plan()];
     if (memo && memo.key.every((v, i) => v === key[i])) return memo.v;
     const C = lzMod('camarchcore'), U = lzMod('cadivs'), cfg = C.marchCfg(k => caCfg(k)), from = new Map(), held = new Set(), open = new Set();
     for (const d of Object.values(U.layout().divs)) {
       const units = C.marchUnits(d.s, C.CAT); if (!units.some(u => u.count > 0)) continue;
       if (d.mr) { const m = CMR.all.get(d.mr), c = m ? C.marchAt(m) : -1; if (c >= 0 && (C.marchHolds(m, c) || (m.k === 'mv' && m.st === 'in'))) held.add(c); continue; }
-      const b = U.baseOf(d); if (b) from.set(b.c, Math.max(from.has(b.c) ? from.get(b.c) : -1, C.marchRange(units, cfg)));
+      const b = U.baseOf(d); if (b && !falls(b, d)) from.set(b.c, Math.max(from.has(b.c) ? from.get(b.c) : -1, C.marchRange(units, cfg)));
     }
     let own = 0;
     if (mi !== undefined) for (let c = 0; c < MAP.N; c++) if (T.owner[c] === mi) { own++; if (!held.has(c) && ![...from].some(([b, r]) => C.marchDist(b, c, MAP.COLS) <= r)) open.add(c); }

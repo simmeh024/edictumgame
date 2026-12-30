@@ -127,7 +127,7 @@ test('a base on the attacked hex counts by its public level alone; one that is n
 /* a small seeded generator, so a failure can be made again */
 const rnd = seed => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 test('the range is honest: 600 battles against armies made at random, each inside it', () => {
-  const r = rnd(826), cfg = conf({ ...WEAK, 'siege.fort': [0.1, 0.2, 0.3, 0.4, 0.5] }), C = FT.fightCfg(cfg.vals), S = strCfg(k => cfg.vals[k]).cfg, pick = l => l[Math.floor(r() * l.length)], models = [RIFLE, TANK, GUN];
+  const r = rnd(826), cfg = conf({ ...WEAK, 'siege.fort': [0.1, 0.2, 0.3, 0.4, 0.5], 'alert.bonus': 0.25 }), C = FT.fightCfg(cfg.vals), S = strCfg(k => cfg.vals[k]).cfg, pick = l => l[Math.floor(r() * l.length)], models = [RIFLE, TANK, GUN];
   /* designs with every section and self-defence at a level drawn, so weaknesses are worked away too */
   const design = () => Object.fromEntries(models.map(m => [m, { br: BR[m], tier: pick([1, 1, 2, 3]), mk: { 1: { sb: r() * 0.3, sec: [0, 0, 0, 0, 0, Math.floor(r() * 6)] } } }]));
   const army = (n, most) => Object.fromEntries(Array(n).fill(0).map((_, i) => ['e' + i, division(i + 1, Array(1 + Math.floor(r() * 4)).fill(0).map(() => slot(pick(models), 1 + Math.floor(r() * most), r() * 4)))]));
@@ -145,10 +145,12 @@ test('the range is honest: 600 battles against armies made at random, each insid
     const rec = { div: Object.fromEntries(Object.entries(bDivs).map(([k, d]) => [k, k === first ? { ...d, mr: 'x' } : d])) };
     const cands = FT.defendersOf({ D, army: rec, bases: [{ id: 'b1', c: home }], to, cols: M.cols, atk, moves, at: NOW, rest: 1, mcfg: C.march });
     const su = FT.surprised(spent ? { fb: true } : {}, { cands, there: false, at: NOW }, C);
-    const b = FT.fightOut({ A, D, div: 'e0', cands, guard: FT.guardUnits(na, C.guard, S), where, sea, mountainTroops: mt, out, surprise: su, fort, C, roll: 1 });
+    /* every fourth one on alert (#860), which nobody told the attacker */
+    const al = i % 4 === 1 ? C.alert : 0;
+    const b = FT.fightOut({ A, D, div: 'e0', cands, guard: FT.guardUnits(na, C.guard, S), where, sea, mountainTroops: mt, out, surprise: su, fort, alert: al, C, roll: 1 });
     assert.equal(foe.fort, fort); if (on) { forts++; if (b.who && !b.who.hg) held++; }
     assert.ok(b.p >= odds.lo.p - 1e-9 && b.p <= odds.hi.p + 1e-9, `battle ${i}: ${b.p} in ${odds.lo.p} to ${odds.hi.p}, ${title}, ${JSON.stringify(b.who)}`);
-    if (b.who && b.who.hg) { guard++; if (su === (spent ? 0 : C.surprise)) assert.ok(Math.abs(b.p - odds.hi.p) < 1e-9, 'the Home Guard alone, and nothing seen: the best end itself'); }
+    if (b.who && b.who.hg) { guard++; if (su === (spent ? 0 : C.surprise) && !al) assert.ok(Math.abs(b.p - odds.hi.p) < 1e-9, 'the Home Guard alone, and nothing seen: the best end itself'); }
     if (b.who && b.who.dug) dug++;
     inside++; tops.add(title); widest = Math.max(widest, odds.hi.p - odds.lo.p);
   }

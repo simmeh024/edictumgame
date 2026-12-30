@@ -126,6 +126,8 @@ a nation with a division looks at a hex another player holds, or one of its own.
 Warnings and the Home Guard layer (#856, docs/ca-warnings.md) are `game/lazy/cawarn.js`, asked for with a nation's first warning or when
 the layer is ticked in the map key, and with it the red arrows, the bell's notices and the card in Settings (#859);
 `game/parts/js/2026-12-27-ca-warnings.js` follows the warnings and keeps the hooks of the map, the bell and Settings.
+The Defence Plan (#860, docs/ca-plan.md) is `game/lazy/caplan.js`, asked for with the Cities page of a nation with a base, a warning or an
+alert, and its rules `game/lazy/caplancore.js`, written from the server's `functions/ca-plan-core.js` by `node tools/ca-plan-lazy.mjs`.
 The battle pop-up (#834, docs/ca-battle-report.md) is `game/lazy/careport.js`, asked for with a nation's first battle, beside the
 kits that draw its units; `game/parts/js/2026-12-26-ca-battle-popup.js` says when it opens.
 The war channel (#847, docs/ca-channel.md) is `game/lazy/cachan.js`, asked for when a channel is opened or the war office is

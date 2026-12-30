@@ -232,6 +232,7 @@ online:
    - Mountain Troops halve the defender's terrain advantage, as today;
    - an attack that crossed water fights with 25% less strength, today's sea crossing until the navy comes (`SEA_SLOW`);
    - a defender dug in adds `battle.dig` to its ground bucket (*set in the portal*; nothing while it is unset);
+   - an alert the defender's nation raised near the hex adds `alert.bonus` to it, for whoever defends ([ca-plan.md](ca-plan.md), #860);
    - an attack nobody saw coming, in its division's first battle since it left its base, adds `battle.surprise` to its
      situation bucket (#843, [docs/ca-undeclared.md](ca-undeclared.md); *set in the portal*; nothing while it is unset). The
      free border patrols see nearly every one ([docs/ca-warnings.md](ca-warnings.md), #856);
@@ -268,8 +269,9 @@ fight it exactly once.
 **On a base's hex** the base adds its own defence (`siege.fort`), and an attack that wins begins a siege: [ca-sieges.md](ca-sieges.md).
 
 **Left for later:** the report of battles while away
-(#835); the Defence Plan's standing orders, Hold and Fall back (#860), and the post bonus (part 1f). Which hexes only the
-Home Guard defends is a layer on the map ([docs/ca-warnings.md](ca-warnings.md) › The Home Guard layer, #856).
+(#835), and the post bonus (part 1f). Which hexes only the
+Home Guard defends is a layer on the map ([docs/ca-warnings.md](ca-warnings.md) › The Home Guard layer, #856). A base on Fall back
+lets its divisions go when an attack is seen, so they are not there to defend: [ca-plan.md](ca-plan.md) (#860).
 
 ## Holding the hex
 

@@ -6,7 +6,8 @@
      - whom it would be fought with now, as at its arrival: the nation whose division holds the target, or whose land it is;
      - a war between the two: with none, nobody is warned (a march with no war ends without a battle);
      - the best level covering the target. Seen, the nation attacked gets a warning, holding what that level tells; not seen,
-       nothing is written there, and the march is looked at again when the next level may see it.
+       nothing is written there, and the march is looked at again when the next level may see it;
+     - the first time a nation sees it, the divisions of its bases on Fall back leave (functions/ca-fall.js, #860).
 
    Once seen by a nation it stays seen by it. A march nobody has seen when it arrives is a surprise (functions/ca-fight.js
    marchSeen): what was seen, and by whom, is on the arrival's due event, where no player reads it. */
@@ -16,7 +17,9 @@ import { aimNow, aimOf, marchRefOf, warAt } from './ca-march-due.js';
 import { warNow, warOverNow } from './ca-war-due.js';
 import { chanRun } from './ca-chan.js';
 import { warnCover, warnLeft, warnOf, warnSees } from './ca-warn-core.js';
+import { isNpc } from './ca-npc-core.js';
 import { TELL_KIND } from './ca-tell-core.js';
+import { fallLoad, fallRun } from './ca-fall.js';
 import { warnClear, warnKeep, warnNow, warnPlan, warnSet } from './ca-warnings.js';
 
 const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
@@ -29,7 +32,9 @@ export const WARN_DUE = Object.freeze({
     const a = await tx.get(ctx.db.doc('caDue/' + m.due)), L = { m, arr: a.exists ? { id: a.id, d: a.get('d') } : null, ...(await aimOf(tx, ctx, ev, m)), war: false };
     if (L.foe && L.foe !== ev.u) L.war = (await warAt(tx, ctx, ev, m, L.foe)).war;
     const conf = ctx.conf || await caCfgLoad(ctx.now);
-    return Object.assign(L, { left: warnLeft(k => conf.vals[k]) });
+    /* what its enemy's standing orders ask, should it be seen (#860) */
+    const fall = L.war && !isNpc(L.foe) ? await fallLoad(tx, ctx, L.foe, { conf }) : null;
+    return Object.assign(L, { left: warnLeft(k => conf.vals[k]), fall });
   },
   run(tx, ev, L, ctx) {
     const { db, reg, parts, now } = ctx, { u, x } = ev;
@@ -58,6 +63,8 @@ export const WARN_DUE = Object.freeze({
     keep(W2);
     /* and it is told to that nation's player once this run is done (functions/ca-warn-tell.js, #859) */
     if (ctx.tell) ctx.tell.push({ k: TELL_KIND, u: A.foe, x });
-    return { seen: l };
+    /* the divisions of its bases on Fall back leave now, before the attack is there (functions/ca-fall.js, #860) */
+    const fell = fallRun(tx, ctx, A.foe, L.fall, { c: tells.c, f: u, at: ev.at });
+    return { seen: l, ...(fell.length ? { fell: fell.reduce((n, y) => n + y.d.length, 0) } : {}) };
   },
 });

@@ -16,8 +16,10 @@
    The drawing and the words are a lazy page, cawarn, asked for with the first warning or when the layer is turned on.
    Dark: only where Citadel Ares 1 is on (caHere('ca1')): the Forbidden Reach while the switch is off. */
 const CWN={all:new Map(),off:null,key:'',err:'',reads:0,asked:0,t:0,me:null,say:'',busy:false,zs:''};
+/* alert, falls, plan: the alert beside a warning, and the divisions of a base on Fall back (#860, 2027-01-04-ca-plan.js) */
 LZ_API.cawarn=()=>({CWN,CDV,CMR,CAB,MAP,HEX_W,HEX_R,hexPath,hexFill,edgeList,esc,lzMod,caCfg,fmtDur,peaceWhen,placePhrase,nameOf,warWith,territory,myId,guard:()=>cwnGuard(),MAP_FONT,mapTW,clamp,bold:()=>typeof axMapB==='function'?axMapB():1,big:()=>typeof axMapL==='function'?axMapL():1,
-  PUSH,pushLook:()=>cwnPush(),reach:()=>REG.id==='forbidden',zone:cwnZone,ask:cwnAsk});
+  PUSH,pushLook:()=>cwnPush(),reach:()=>REG.id==='forbidden',zone:cwnZone,ask:cwnAsk,
+  alert:w=>typeof cdpRow==='function'?cdpRow(w):'',falls:(b,d)=>typeof cdpFalls==='function'&&cdpFalls(b,d),plan:()=>typeof cdpMod==='function'&&cabMine().some(b=>b.so==='f')?cdpMod():null});
 const cwnHere=()=>caHere('ca1')&&!OBS&&!PV&&!!S.nation;
 const cwnGuard=()=>cwnHere()&&cellOf(S.nation.loc)>=0&&mapOpt('mp-guard',false);
 /* the page once it is here; the layer waits for the march and division rules, and for the nation's army, bases and marches */

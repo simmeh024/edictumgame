@@ -69,7 +69,7 @@ import { foundedSf, powerOf } from './ca-power.js';
 import { designsLoad } from './ca-designs.js';
 import { STARTER_CFG, STARTER_MODELS, starterOf } from './ca-starter.js';
 import { BASE_TOP, BASE_UP_KIND, BASE_LEVELS, LEVEL_CFG, UP_RES, basesAllowed, basesCounted, basePays, baseUpPrice, baseUpHours, homesOf, publicBase } from './ca-base-levels.js';
-import { ruinDrop, ruinPays, ruinPrice } from './ca-siege-core.js';
+import { armyPays, ruinDrop, ruinPrice } from './ca-siege-core.js';
 import { dueAdd } from './ca-resolver.js';
 import { regionMs } from './forbidden.js';
 import { nationText } from './nationtext.js';
@@ -253,7 +253,7 @@ export async function baseFound(tx, db, { uid, reg, parts, cfg, gap, grid, land,
   if (why) throw refuse(why);
   const nth = counted + 1, whole = basePrice(cfg.vals, nth), p = ruin ? ruinPrice(whole, cfg.vals) : whole, id = db.collection(BASE_REG).doc().id;
   /* the price, set aside in the saved record by the page, once */
-  if (own.some(b => basePays(b).includes(pay)) || ruinPays(ruins).includes(pay)) throw refuse('ca_base_spent');
+  if (own.some(b => basePays(b).includes(pay)) || armyPays(A0).includes(pay)) throw refuse('ca_base_spent');
   if (!basePaid(N[BASE_ESC], pay, p)) throw refuse('ca_base_unpaid', { price: p });
   /* a base raised again keeps the payments of the one that fell: none of them pays twice */
   const old = ruin && ruins[ruin.id] && Array.isArray(ruins[ruin.id].py) ? ruins[ruin.id].py : [];
@@ -324,7 +324,7 @@ export async function caBaseUpOp(db, auth, d, now = Date.now()) {
     if (lv >= BASE_TOP) throw refuse('ca_base_top');
     const to = lv + 1, p = baseUpPrice(cfg.vals, to), hours = baseUpHours(cfg.vals, to);
     if (!p || !(hours > 0)) throw refuse('ca_base_bad');
-    if (mine.docs.some(s => basePays(s.data()).includes(pay)) || ruinPays(army.exists ? army.get('ru') : null).includes(pay)) throw refuse('ca_base_spent');
+    if (mine.docs.some(s => basePays(s.data()).includes(pay)) || armyPays(army.exists ? army.data() : null).includes(pay)) throw refuse('ca_base_spent');
     if (!basePaid(savedOf(nat)[BASE_ESC], pay, p)) throw refuse('ca_base_unpaid', { price: p });
     /* hours of the region's own time: four times as fast in the Forbidden Reach. The stamps stay real time */
     const up = { lv: to, at: now, end: now + regionMs(reg, Math.round(hours * 3600000)), p, pay, cv: cfg.v };

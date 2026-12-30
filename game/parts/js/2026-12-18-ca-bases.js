@@ -356,7 +356,7 @@ async function cabPaid(price,ask,say,fail){
   try{const api=await window.claude.use('civic');r=await ask(d=>api.request(Object.assign(d,{pay})));}
   catch(e){CAB.busy=false;if(e&&e.details&&e.details.code)cabPayDo('rel',pay);else cabSettleSoon();say((e&&e.message)||fail);return null;}
   CAB.busy=false;
-  if(!r||!r.ok||!(r.base||r.rd)){cabSettleSoon();say(fail);return null;}
+  if(!r||!r.ok||!(r.base||r.rd||r.al)){cabSettleSoon();say(fail);return null;}
   cabPayDo('drop',pay);return r;
 }
 /* raising a base a level: its price set aside and saved, then the server starts the upgrade (op caBaseUp), and the

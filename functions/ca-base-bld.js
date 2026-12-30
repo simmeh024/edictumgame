@@ -25,7 +25,7 @@ import { caCfgLoad, caCfgGet } from './ca-config.js';
 import { ledgerSeal } from './ca-ledger.js';
 import { forcesGate, forcesRef, forcesSet } from './ca-forces.js';
 import { BASE_UP_DUE, basePays } from './ca-base-levels.js';
-import { ruinPays } from './ca-siege-core.js';
+import { armyPays } from './ca-siege-core.js';
 import { regionMs } from './forbidden.js';
 import { nationText } from './nationtext.js';
 import { ordersLoad, ordersLines } from './ca-order.js';
@@ -79,7 +79,7 @@ export async function caBldOp(db, auth, d, now = Date.now()) {
     /* the price, set aside in the saved record by the page, once; a base's first factory asks none */
     if (!next.free) {
       if (!q.pay) throw refuse('ca_bld_unpaid', { price: next.p });
-      if (all.some(x => basePays(x).includes(q.pay)) || ruinPays(army.exists ? army.get('ru') : null).includes(q.pay)) throw refuse('ca_bld_spent');
+      if (all.some(x => basePays(x).includes(q.pay)) || armyPays(army.exists ? army.data() : null).includes(q.pay)) throw refuse('ca_bld_spent');
       if (!bldPaid(savedOf(nat)[ESC], q.pay, next.p)) throw refuse('ca_bld_unpaid', { price: next.p });
     }
     /* hours of the region's own time: four times as fast in the Forbidden Reach. The stamps stay real time */

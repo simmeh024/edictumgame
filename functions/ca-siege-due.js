@@ -31,10 +31,11 @@ import { divLimits } from './ca-divisions.js';
 import { BASE_COL, DUG_READ_MAX, FIGHT_LATER, dice, fightCfg, fightOut, gridOf, groundAt, guardUnits, holdRef, landStays } from './ca-fight.js';
 import { TITLE_CFG, forceRef, forcesRef, forcesSet, publicSet } from './ca-forces.js';
 import { ledgerCounts, ledgerSeal } from './ca-ledger.js';
-import { marchHolds, marchSupply } from './ca-march-core.js';
+import { marchDist, marchHolds, marchSupply } from './ca-march-core.js';
 import { MARCH_COL, NATION_FIELDS, armyKey, fightKeep, foeSaved, forcesFor, forcesNow, holdKey, keyOf, owed, savedOf, turnHome } from './ca-march-due.js';
 import { ordersFall, ordersLoad } from './ca-order.js';
 import { rfOff, rfSlow } from './ca-refit-core.js';
+import { alertBonus } from './ca-plan-core.js';
 import { baseGone, nearFirst, ruinAdd, siegeFort, siegeRest } from './ca-siege-core.js';
 import { basesNow, siegeBases, siegeClear, siegeLift, siegeSay, siegeWait } from './ca-siege-hold.js';
 import { peaceLay } from './ca-war-core.js';
@@ -153,16 +154,16 @@ export const SIEGE_DUE = Object.freeze({
        siegeOfNpc) falls for sure, and its land stays */
     const sure = b.scn === true;
     const where = groundAt(reg, c), grid = gridOf(reg), cols = grid ? grid.cols : 0, roll = sure ? 0 : ctx.dice ? ctx.dice() : dice(), def = Object.fromEntries(cands.map(x => [x.div, owed(FD.army, x.div)]));
-    const guard = sure ? [] : guardUnits(L.na, C.guard, C.str), fort = siegeFort(C.vals, b.lv), homes = ctx.state.has('bases:' + u) ? basesOf(ctx, u) : L.own;
+    const guard = sure ? [] : guardUnits(L.na, C.guard, C.str), fort = siegeFort(C.vals, b.lv), al = sure ? 0 : alertBonus(FD.army, c, at, cols, { marchDist }), homes = ctx.state.has('bases:' + u) ? basesOf(ctx, u) : L.own;
     const tries = there.filter(x => strong(units(A, x.div))).map(x => {
       const R = FA.army && plain(FA.army.div) ? FA.army.div[x.div] : null, hb = homes.find(y => R && y.id === R.b) || null;
       const out = !marchSupply(hb ? hb.c : null, c, units(A, x.div), cols, C.march).ok;
-      return { x, hb, out, r: fightOut({ A, D, div: x.div, cands, out, guard, where, sea: false, mountainTroops: L.mt, C, fort, roll, carry: { att: owed(FA.army, x.div), def } }) };
+      return { x, hb, out, r: fightOut({ A, D, div: x.div, cands, out, guard, where, sea: false, mountainTroops: L.mt, C, fort, alert: al, roll, carry: { att: owed(FA.army, x.div), def } }) };
     }).sort((p, q) => q.r.p - p.r.p || (p.x.id < q.x.id ? -1 : 1));
     /* nobody left there who can fight */
     if (!tries.length) { const gone = turnHome(tx, ctx, u, there, c, at, siegeLift(tx, ctx, H, { how: 'held', at })); put(null); return { c, over: 'held', gone }; }
     const { x, hb, out, r } = tries[0], ls = !r.win ? '' : sure ? 'field' : landStays({ mine: L.saved, them: L.them, uid: u, foe: o, to: c, cols, now: ctx.now });
-    const { id, cost } = fightKeep(tx, ctx, { u, foe: o, div: x.div, x: x.id, to: c, at, r, C, conf, FA, FD, hb, bases: basesOf(ctx, o), mt: L.mt, sea: false, out, nd: cands.length, where, ls, mine: L.saved, them: L.them, bs: b.nm || '', more: { fs: ev.x } });
+    const { id, cost } = fightKeep(tx, ctx, { u, foe: o, div: x.div, x: x.id, to: c, at, r, C, conf, FA, FD, hb, bases: basesOf(ctx, o), mt: L.mt, sea: false, out, al, nd: cands.length, where, ls, mine: L.saved, them: L.them, bs: b.nm || '', more: { fs: ev.x } });
     const say = { bt: id, p: r.p, w: r.win, ...cost };
     if (!r.win) {
       const gone = turnHome(tx, ctx, u, there, c, at, siegeLift(tx, ctx, H, { how: 'held', at }));
