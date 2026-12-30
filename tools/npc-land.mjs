@@ -27,7 +27,7 @@ export function npcGround(src, { cols, rows, M, npcs, tribes }) {
     'const CITY_MIN_DIST=' + Number((src.match(/[ ,]CITY_MIN_DIST=(\d+)/) || [])[1]) + ';',
     'MAP.nbrFlat=MAP.nbr.slice();\n' + cut(src, '(()=>{const C=MAP.COLS,R=MAP.ROWS,nb=MAP.nbr,', '\n/* the shortest way across x'),
     'function tribeBlk(){const a=new Uint8Array(MAP.N);for(const c of TRIBES){a[c]=1;for(let d=0;d<6;d++){const j=MAP.nbr[c*6+d];if(j>=0)a[j]=1;}}return TRIBES.length?a:null;}',
-    cut(src, 'function grow(list,over){', '\n/* The land after war and hand-overs'),
+    cut(src, 'function grow(list,over,shut){', '\n/* The land after war and hand-overs'),
     cut(src, 'const NPC_CITY_DEF={', '\nconst CITY_ROOTS='), 'for(const x of NPCS)if(x.cities)NPC_CITY_DEF[x.id]=x.cities;',
     'const NPC_NATIONS=NPCS.map(d=>({id:d.id,npc:true,capital:d.capital||"",pop:d.pop*NPC_POP,...(Number.isInteger(d.land)&&d.land>0?{land:d.land}:{})}));',
     cut(src, 'const ringMemo=new Map();', '\nfunction cityList(n)'),

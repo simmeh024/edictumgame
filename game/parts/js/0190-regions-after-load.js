@@ -547,7 +547,8 @@ function foundRegionBox(){
    flag on another player's record, so every viewer works it out from the same records and the clock.
    - Other players: the shared snapshot leaves dormant records out of S.world and S.worldAll (dormSift),
      so the map, the region, rankings, the census, wars, trade, alliances and every extension page forget
-     the nation and its land is free. The records stay in DORM.w for what must survive: old letters, board
+     the nation and its land is free (land taken from it in war stays with the nation that took it: sleptWins in
+     territory()). The records stay in DORM.w for what must survive: old letters, board
      posts, a visit page that says the nation sleeps, and the happenings. A viewer's next save drops its
      own wars, deals and alliance with a sleeper, with a calm note, and a war declared before a nation's
      last wake no longer counts (wakeFence in pairWar).

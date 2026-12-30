@@ -16,7 +16,7 @@ const LAKES = cut('/* ── lakes ──', '\nconst BIOME=');
 const WRAP = cut('MAP.nbrFlat=MAP.nbr.slice();', '/* the shortest way across x');
 const line = k => { const i = src.indexOf('\n' + k) + 1; assert.ok(i > 0, `source has ${k}`); return src.slice(i, src.indexOf('\n', i)); };
 const HEAP = ['const hlt=', 'function hpush(', 'function hpop('].map(line).join('\n');
-const GROW = cut('function grow(list,over){', '/* when a nation\'s capital took its place');
+const GROW = cut('function grow(list,over,shut){', '/* when a nation\'s capital took its place');
 const FILL = cut('function hexFill(g,i,rad){', 'function edgeList(');
 const TERRC = cut('function terrCount(cells){', '/* the map key:');
 const vars = s => s.replace(/^const /gm, 'var ').replace(/^let /gm, 'var ');

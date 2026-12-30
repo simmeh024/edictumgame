@@ -61,7 +61,7 @@ test('the constants: a day\'s siege, an assault for two more, the server keeps t
 /* the game's pairWar and warCovers over a few records */
 function wars(recs, now) {
   const ctx = vm.createContext({ TRUCE_MS: 72 * H, PEACE_AUTO_MS, SURR_TRUCE: 14 * DAY, NPC_SET: new Set(['npc-1']), DAY, peaceWaitMs,
-    docOf: id => recs[id], hidDoc: () => null, wrFellOf: () => null, wakeFence: () => 0, npcPeaceWait: () => 24 * H,
+    docOf: id => recs[id], hidDoc: () => null, dormRec: () => undefined, wrFellOf: () => null, wakeFence: () => 0, npcPeaceWait: () => 24 * H,
     fadeStage: rec => (rec && rec.stage) || 'active', Date: { now: () => now } });
   vm.runInContext(vars(GOALS.replace('${BORDER_CAP}', '12')) + '\n' + fn('truceMs') + '\n' + fn('pairWar') + '\n' + fn('warCovers'), ctx);
   return ctx;
@@ -111,7 +111,7 @@ test('the server reads the war as the game does (functions/war-rules.js)', () =>
 });
 
 /* the game's helpers for falls, spoils and shields */
-const helpers = (recs = {}) => { const c = vm.createContext({ S: { mode: 'world' }, WR: { docs: new Map(), rev: 0 }, NPC_SET: new Set(), docOf: id => recs[id] || null, hidDoc: () => null });
+const helpers = (recs = {}) => { const c = vm.createContext({ S: { mode: 'world' }, WR: { docs: new Map(), rev: 0 }, NPC_SET: new Set(), docOf: id => recs[id] || null, hidDoc: () => null, dormRec: () => undefined });
   vm.runInContext(['wrFellOf', 'wrSpoilOf', 'wrSpoilWar', 'wrShielded', 'warCovers'].map(fn).join('\n'), c); return c; };
 test('a fall belongs to the nation as it was founded; its spoils are what its enemies took before it fell', () => {
   const G = helpers({ me: {}, v: {}, ally: {}, helper: {}, stranger: {} }), F = { id: 'x', a: 'me', d: 'v', ft: 5000, df: 100, foes: ['me', 'ally'], c: 7 };
@@ -155,7 +155,7 @@ test('a nation that declared war on the fallen one keeps what it took, by its ow
 
 /* territory() on a small map, as war-cut-off.test.mjs runs it, with the falls given */
 const TERR = [line('const STEP='), line('const hlt='), line('function hpush('), line('function hpop('), line('function hexDist('),
-  line('const CORE_HEXES='), cut('function grow(list,over){', '\n/* armies and military policies */')].join('\n');
+  line('const CORE_HEXES='), cut('function grow(list,over,shut){', '\n/* armies and military policies */')].join('\n');
 function makeMap(COLS, ROWS, land) {
   const N = COLS * ROWS, T = new Uint8Array(N), nbr = new Int32Array(N * 6).fill(-1), cx = new Float64Array(N), cy = new Float64Array(N);
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
@@ -174,7 +174,7 @@ function run(MAP, nations, events, falls, wars) {
     budgetOf: p => Math.floor(p), weightOf: () => 1, npcLand: p => Math.floor(p), npcWeight: () => 1, nationColor: n => n.col || '#888',
     collectConquests: () => ({ list: events, sig: events.length + ':' + JSON.stringify(events) }), capWrong: () => new Map(),
     claimLand: c => MAP.T[c] >= 2, inReach: () => true, warCovers: () => true, wrFallsAt: () => falls || [], wrEndsAt: () => (falls || []).filter(F => !F.ni),
-    docOf: id => { const x = nations.find(y => y.id === id); return x ? x.n : null; }, hidDoc: () => null,
+    docOf: id => { const x = nations.find(y => y.id === id); return x ? x.n : null; }, hidDoc: () => null, dormRec: () => undefined,
   });
   vm.runInContext(vars(TERR) + '\n' + ['wrFellOf', 'wrSpoilOf', 'wrSpoilWar', 'wrShielded'].concat(wars ? ['warCovers'] : []).map(fn).join('\n'), ctx);
   return ctx.territory();
