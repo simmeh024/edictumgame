@@ -7,6 +7,7 @@
 // and maxPrep limits, every suspicion signal, and the brief's eight scenarios.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import DATA from '../functions/civic-data.json' with { type: 'json' };
 import {
   MIN, HOUR, MODES, EFO_DEFAULTS, EFO_WINDOW_MAX, efoConfig, windows, rates, regRates, modeOf, modeStep, bandLowOf,
@@ -274,6 +275,47 @@ test('a frontier an admin designated is never overwritten while it can take nati
   const full = evaluate({ now: NOW, cfg: CFG, prev, regions: regionsOf({ stormwrack: { active: 250 } }), found: [], h24: 0 });
   assert.notEqual(full.frontier, 'stormwrack');
   assert.equal(full.state.frontierBy, 'efo');
+});
+/* 30 Dec 2026: the designation of Condor Heights was gone for good after one run in which it could not be the frontier */
+test('a designated frontier comes back by itself once its region can take nations again', () => {
+  const run = (prev, over) => evaluate({ now: NOW, cfg: CFG, prev, regions: regionsOf({ mistral: { active: 120 }, ...over }), found: [], h24: 0 });
+  const set = { reg: 'condorheights', at: NOW - 5 * MIN, by: 'someone' }, open = { condorheights: { enabled: true, mode: 'enabled' } };
+  let out = run({ frontier: 'condorheights', frontierBy: 'admin', frontierSet: set }, open);
+  assert.equal(out.frontier, 'condorheights');
+  assert.deepEqual(out.state.frontierSet, set, 'who chose it and when stay on the state');
+  /* closed, full or set aside: the engine recommends another, says so, and keeps what the admin asked for */
+  for (const [why, over] of Object.entries({ closed: {}, full: { condorheights: { enabled: true, active: 250 } }, aside: { condorheights: { enabled: true, alloc: 'off' } } })) {
+    out = run({ frontier: 'condorheights', frontierBy: 'admin', frontierSet: set }, over);
+    assert.notEqual(out.frontier, 'condorheights', why);
+    assert.equal(out.state.frontierBy, 'efo', why);
+    assert.deepEqual(out.state.frontierSet, set, why);
+    out = run(out.state, open);
+    assert.equal(out.frontier, 'condorheights', why + ', then back');
+    assert.equal(out.state.frontierBy, 'admin', why);
+    assert.equal(out.labels.condorheights, 'frontier', why);
+  }
+  /* a state written before frontierSet: the designation it holds is kept the same way */
+  out = run({ frontier: 'condorheights', frontierBy: 'admin' }, {});
+  assert.equal(out.state.frontierSet.reg, 'condorheights');
+  assert.equal(run(out.state, open).frontier, 'condorheights');
+  /* and nothing is held where nobody designated anything */
+  out = run({ frontier: 'condorheights', frontierBy: 'efo' }, open);
+  assert.equal(out.frontier, 'mistral'); assert.equal(out.state.frontierSet, null);
+});
+test('the portal says which frontier is saved, and what a designated one is waiting for', () => {
+  const src = readFileSync(new URL('../game/parts/js/0510-statistics.js', import.meta.url), 'utf8');
+  const fn = /function efoFrontNow\(st\)\{[\s\S]*?\n\}/.exec(src);
+  assert.ok(fn, 'efoFrontNow is in the part');
+  const say = st => new Function('esc', 'regName', fn[0] + ';return efoFrontNow;')(x => x, id => id)(st).replace(/<\/?b>/g, '');
+  const set = { reg: 'condorheights', at: NOW, by: 'someone' };
+  assert.equal(say({ frontier: 'mistral', frontierBy: 'efo', frontierSet: null }), 'Now: mistral, the orchestrator’s choice.');
+  assert.equal(say({ frontier: 'condorheights', frontierBy: 'admin', frontierSet: set }), 'Now: condorheights, designated by an admin.');
+  assert.equal(say({ frontier: 'mistral', frontierBy: 'efo', frontierSet: set, frontierWait: 'is full' }), 'Designated: condorheights, which is full. Until that changes: mistral, the orchestrator’s choice.');
+  for (const [over, why] of [[{}, 'is closed'], [{ enabled: true, active: 250 }, 'is full'], [{ enabled: true, alloc: 'off' }, 'is set aside from automatic allocation']]) {
+    const st = evaluate({ now: NOW, cfg: CFG, prev: { frontierSet: set }, regions: regionsOf({ mistral: { active: 120 }, condorheights: over }), found: [], h24: 0 });
+    assert.equal(st.state.frontierWait, why);
+    assert.match(st.log.find(l => l.k === 'FRONTIER_CHANGED').x, new RegExp('^Condor Heights, which an admin designated, ' + why + '\\. '), 'and the decision log says it');
+  }
 });
 /* 29 Dec 2026: Condor Heights was enabled in Region control and the orchestrator went on calling it dormant, so it was
    missing from the frontier list and a frontier designated there was dropped at the next run */

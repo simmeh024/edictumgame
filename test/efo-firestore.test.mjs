@@ -215,11 +215,12 @@ test('a manual action needs a reason, and an override an admin sets is kept on t
   await assert.rejects(efoAdmin(db, ADMIN, { op: 'efoAct', action: 'burn-it-down', reg: 'mistral', reason: 'x' }), /action/i);
   await efoAdmin(db, ADMIN, { op: 'efoAct', action: 'frontier', reg: 'stormwrack', reason: 'a quieter region for the weekend' });
   let st = (await db.doc('efo/state').get()).data();
-  assert.equal(st.frontier, 'stormwrack'); assert.equal(st.frontierBy, 'admin'); assert.equal(st.frontierActor, ADMIN);
+  assert.equal(st.frontier, 'stormwrack'); assert.equal(st.frontierBy, 'admin'); assert.equal(st.frontierSet.by, ADMIN);
   /* and the next run leaves it alone */
   await efoRun(db, { counts: counts({ mistral: 40 }) });
   st = (await db.doc('efo/state').get()).data();
   assert.equal(st.frontier, 'stormwrack', 'the engine reads an admin’s choice as an input');
+  assert.equal(st.frontierSet.by, ADMIN, 'and whose choice it was stays with it');
   await efoAdmin(db, ADMIN, { op: 'efoAct', action: 'allocOff', reg: 'mistral', reason: 'resting it' });
   await efoAdmin(db, ADMIN, { op: 'efoAct', action: 'priority', reg: 'stormwrack', n: 4, reason: 'filling it first' });
   await efoAdmin(db, ADMIN, { op: 'efoAct', action: 'freeze', reason: 'watching a surge by hand' });
@@ -241,6 +242,49 @@ test('a manual action needs a reason, and an override an admin sets is kept on t
   assert.equal(st.frozen, false);
   const actions = (await db.collection('adminAudit').get()).docs.map(d => d.get('action'));
   for (const a of ['efo_frontier', 'efo_allocOff', 'efo_priority', 'efo_freeze', 'efo_defaults']) assert.ok(actions.includes(a), a + ' is audited');
+});
+
+/* 30 Dec 2026: a run reads the state, measures for some seconds and writes the state whole, so what an admin did in
+   those seconds was gone. `during` runs once the evaluation has read the state and before it writes */
+const busyDb = (during, fail) => new Proxy(db, { get(t, k) {
+  const v = t[k];
+  if (k !== 'collection') return typeof v === 'function' ? v.bind(t) : v;
+  return name => {
+    if (fail === name) return { get: async () => { throw new Error('unavailable'); } };
+    if (name !== 'bans' || !during) return t.collection(name);
+    return { where: () => ({ select: () => ({ get: async () => { await new Promise(r => setTimeout(r, 400)); await during(); return { docs: [] }; } }) }) };
+  };
+} });
+test('what an admin does while a run is measuring is kept, and that run already follows it', async () => {
+  await cfgSet({ allocate: true });
+  const act = (action, reg, n) => efoAdmin(db, ADMIN, { op: 'efoAct', action, reg, n, reason: 'during a run' });
+  await efoRun(db, { counts: counts({ mistral: 40 }) });
+  const r = await efoRun(busyDb(async () => {
+    await act('frontier', 'stormwrack'); await act('allocOff', 'gilded'); await act('priority', 'saffron', 3); await act('freeze');
+  }), { counts: counts({ mistral: 40 }) });
+  let st = (await db.doc('efo/state').get()).data();
+  assert.equal(st.frontier, 'stormwrack'); assert.equal(st.frontierBy, 'admin');
+  assert.equal(st.frontierSet.reg, 'stormwrack'); assert.equal(st.frontierSet.by, ADMIN);
+  assert.equal(st.regions.gilded.alloc, 'off'); assert.equal(st.regions.saffron.prio, 3); assert.equal(st.frozen, true);
+  assert.equal(r.labels.stormwrack, 'frontier', 'the front page has it from this run on');
+  /* and taking everything back during a run is kept too */
+  await efoRun(busyDb(() => act('defaults')), { counts: counts({ mistral: 40 }) });
+  st = (await db.doc('efo/state').get()).data();
+  assert.notEqual(st.frontier, 'stormwrack'); assert.equal(st.frontierBy, 'efo'); assert.equal(st.frontierSet, null);
+  assert.equal(st.regions.gilded.alloc, 'on'); assert.equal(st.regions.saffron.prio, 0); assert.equal(st.frozen, false);
+});
+test('a run that cannot read which regions are open decides nothing', async () => {
+  await cfgSet({ allocate: true });
+  const ref = db.doc('regionStatus/condorheights');
+  try {
+    await ref.set({ enabled: true, mode: 'enabled' });
+    await efoRun(db, { counts: counts({ mistral: 40 }) });
+    await efoAdmin(db, ADMIN, { op: 'efoAct', action: 'frontier', reg: 'condorheights', reason: 'the new region first' });
+    await efoRun(db, { counts: counts({ mistral: 40 }) });
+    const before = JSON.stringify((await db.doc('efo/state').get()).data());
+    await assert.rejects(efoRun(busyDb(null, 'regionStatus'), { counts: counts({ mistral: 40 }) }), /unavailable/);
+    assert.equal(JSON.stringify((await db.doc('efo/state').get()).data()), before, 'Condor Heights is not taken for a closed region');
+  } finally { await ref.delete(); }
 });
 
 /* 29 Dec 2026: Condor Heights, marked soon in the game's data, was opened in Region control and could not be the frontier */

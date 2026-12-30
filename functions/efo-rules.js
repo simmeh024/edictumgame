@@ -273,10 +273,13 @@ export function evaluate(snap) {
     const ttc = ttcOf(f, rr.eff);
     rows.push({ R, f, rr, score, parts, ttc });
   }
-  /* the frontier an admin designated is an input, never overwritten: it holds while that region can still take nations */
+  /* the frontier an admin designated is an input, never overwritten (frontierSet; a state from before it, 30 December
+     2026, has only frontierBy): it holds while that region can take nations. While it cannot, the engine recommends
+     another and keeps the designation, so the region is the frontier again by itself once it can */
   const pick = rows.filter(x => eligible(x, cfg));
   const ordered = pick.slice().sort((a, b) => tierOf(a, cfg) - tierOf(b, cfg) || num(b.R.prio) - num(a.R.prio) || b.score - a.score || b.f.active - a.f.active || a.R.order - b.R.order);
-  const held = txt(prev.frontierBy, 20) === 'admin' && txt(prev.frontier, 40) && pick.some(x => x.R.id === prev.frontier) ? txt(prev.frontier, 40) : '';
+  const set = designated(prev), held = set && pick.some(x => x.R.id === set.reg) ? set.reg : '';
+  const wait = set && !held ? waitOf(byId(rows, set.reg)) : '';
   const frontier = held || (ordered[0] ? ordered[0].R.id : '');
   const frontierBy = held ? 'admin' : frontier ? 'efo' : '';
 
@@ -314,7 +317,7 @@ export function evaluate(snap) {
   for (const id of activate) log.push({ k: 'REGION_ACTIVATED', reg: id, ti: nameOf(rows, id) + ' opens', x: 'Prepared ' + Math.round((now - num(byId(rows, id).R.prep)) / MIN) + ' minutes ago.' });
 
   /* the frontier moving, the capacity warning and suspicion */
-  if (frontier !== txt(prev.frontier, 40)) log.push({ k: 'FRONTIER_CHANGED', reg: frontier, from: txt(prev.frontier, 40), to: frontier, ti: 'The frontier is ' + (frontier ? nameOf(rows, frontier) : 'nowhere'), x: frontier ? (held ? 'An admin designated it.' : scoreLine(byId(ordered, frontier))) : 'No region can take a new nation.' });
+  if (frontier !== txt(prev.frontier, 40)) log.push({ k: 'FRONTIER_CHANGED', reg: frontier, from: txt(prev.frontier, 40), to: frontier, ti: 'The frontier is ' + (frontier ? nameOf(rows, frontier) : 'nowhere'), x: frontier ? (held ? 'An admin designated it.' : (set ? nameOf(rows, set.reg) + ', which an admin designated, ' + wait + '. ' : '') + scoreLine(byId(ordered, frontier))) : 'No region can take a new nation.' });
   const warn = critical && !plan.opened && !prepare.length ? 'critical' : plan.short > 0 ? 'short' : '';
   if (warn === 'critical') log.push({ k: 'CAPACITY_WARNING', ti: 'Every region is fully settled', x: worldActive + ' active nations in ' + openRooms.length + ' open regions, room for ' + worldCap + '. No dormant region is left to open.' });
   else if (warn === 'short') log.push({ k: 'CAPACITY_WARNING', ti: 'Growth is outrunning the room left', x: 'The next ' + (cfg.leadTime + cfg.horizon) + ' minutes want about ' + plan.demand + ' places and ' + Math.round(available) + ' are left. ' + plan.short + ' more region' + (plan.short === 1 ? '' : 's') + ' would be needed than can be opened.' });
@@ -338,7 +341,7 @@ export function evaluate(snap) {
   const hist = (Array.isArray(prev.hist) ? prev.hist.filter(h => h && num(h.t) > now - DAY && num(h.t) < now) : []).concat(point).slice(-EFO_HIST);
   const state = {
     v: EFO_V, at: now, mode, modeSince: step.modeSince || now, modeFrom: step.modeFrom || txt(prev.modeFrom, 20) || '', calm: step.calm,
-    frontier, frontierBy, frozen: prev.frozen === true, trunc: W.trunc, read: W.read,
+    frontier, frontierBy, frontierSet: set, frontierWait: wait, frozen: prev.frozen === true, trunc: W.trunc, read: W.read,
     w: { ...W.w, h24: Math.max(0, num(snap.h24)) }, tw: { ...T.w }, v5: r2(V.r5), v15: r2(V.r15), v60: r2(V.r60), tv5: r2(TV.r5), acc: r2(V.acc),
     world: { active: worldActive, cap: worldCap, available, open: openRooms.length, dormant: dormant.length, eff: r2(TV.r5), demand: plan.demand, needed: plan.needed, opened: plan.opened, short: plan.short, critical },
     susp: { score: susp.score, n: susp.n, rg: susp.rg, flagged: susp.flagged.size, why: susp.why.slice(0, 8), parts: susp.parts },
@@ -355,6 +358,10 @@ export function evaluate(snap) {
 const dormantOf = R => R.enabled === true ? false : R.enabled === false ? R.mode === 'coming_soon' : !!R.soon;
 /* the gate applied before scoring: closed, suspended, full, dormant or set aside by an admin takes a region out */
 const eligible = (x, cfg) => !dormantOf(x.R) && x.R.enabled !== false && x.f.active < x.f.cap && x.R.alloc !== 'off';
+/* what an admin designated: {reg, at, by}, or null; and why that region cannot be the frontier now */
+const designated = p => { const s = p.frontierSet; return s && txt(s.reg, 40) ? { reg: txt(s.reg, 40), at: num(s.at), by: txt(s.by, 128) }
+  : txt(p.frontierBy, 20) === 'admin' && txt(p.frontier, 40) ? { reg: txt(p.frontier, 40), at: num(p.frontierAt), by: txt(p.frontierActor, 128) } : null; };
+const waitOf = x => !x || dormantOf(x.R) || x.R.enabled === false ? 'is closed' : x.f.active >= x.f.cap ? 'is full' : 'is set aside from automatic allocation';
 /* a region at or above redirectAt is chosen only when no roomier one is eligible: automatic allocation is reduced
    there, not switched off, and nothing changes for the nations already in it */
 const tierOf = (x, cfg) => x.f.occ * 100 >= cfg.redirectAt ? 1 : 0;
