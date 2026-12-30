@@ -488,7 +488,9 @@ const DD_TASKS={
   covc:{t:k=>`Pull off ${k} covert operations without being exposed`,go:['intel','Open Intelligence'],r:[5,6],legend:1,ok:n=>cvDeskOk(n)},
   /* desk round two (2026-11-23): the newer parts of the game. What leaves no trace in the record (a land deal proposed,
      a trade offer posted, a motion, a line in the alliance's chat) is counted in a tally of its own by ddPing. */
-  rs:{t:k=>k>1?`Start ${k} studies at the Research Lab`:'Start a study at the Research Lab',go:['research','Open the Research Lab'],r:[1,1],ok:n=>ddRsOk(n)},
+  /* any technology counts: one bought outright (Tiers I to IV) as well as a study begun (from Tier V), and it says so
+     (VIT-MTXRX: "Start a study" could not be done before Tier V, by its words) */
+  rs:{t:k=>k>1?`Research or study ${k} technologies`:'Research a technology or start a study',go:['research','Open the Research Lab'],r:[1,1],ok:n=>ddRsOk(n)},
   gtr:{t:k=>k>1?`Train ${k} times for the Meridian Games`:'Train for the Meridian Games',go:['games','Open the Games'],r:[1,1],ok:n=>ddTrainOk(n)},
   ld:{t:k=>k>1?`Propose ${k} land deals`:'Propose a land deal to a neighbour',go:['diplomacy','Open land deals'],r:[1,1],ok:n=>ddLandOk(n)},
   tb:{t:k=>k>1?`Post ${k} trade offers on the Community Board`:'Post a trade offer on the Community Board',go:['community','Open the Board'],r:[1,1],ok:()=>ddCivic()},
@@ -499,7 +501,8 @@ const DD_TASKS={
 };
 /* whether each of them can be done today */
 function ddCivic(){try{return S.mode==='world'&&!!S.db&&civicRegistered();}catch(e){return false;}}
-function ddRsOk(n){try{return rsOn(n);}catch(e){return false;}}
+/* the laboratory is open and has a technology the nation can begin or buy now, as the menu's badge counts it */
+function ddRsOk(n){try{return rsOn(n)&&nvxRsOpen(n,Date.now());}catch(e){return false;}}
 function ddTrainOk(n){try{const now=Date.now(),e=edOf(now),cur=entryOf(n,e);if(e<0||cur&&cur.bo&&gamesHost(e).id!==myId())return false;const u=gmTrUsed(cur&&cur.tr);return u<TRAIN_MAX&&edEvents(e).some(ev=>!lacking(gmTrCost(ev,u),stockNow(n,now)).length);}catch(e){return false;}}
 function ddLandOk(n){try{return ddCivic()&&cellOf(n.loc)>=0&&jvNeighbours(territory()).some(x=>!x.npc&&!x.hid);}catch(e){return false;}}
 function ddMkOk(n){try{const now=Date.now();if(!ddCivic()||!asmMemberAt(n,now))return false;const m=asmQueue(asmState(now)).mine,a=asmA(n)||{};return !(m&&['queue','vote','moot'].includes(m.status))&&!(a.pw&&now-a.pw<ASM_REDRAFT);}catch(e){return false;}}
