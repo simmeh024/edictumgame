@@ -1487,6 +1487,13 @@ function anHallOpen(){
 
 /* ── the Studios: its card, and its place among the others ── */
 {const at=STU_ALL.findIndex(x=>x[0]==='script');STU_ALL.splice(at>=0?at:STU_ALL.length,0,['anthem','Anthem Studio']);}STU_NAME.anthem='Anthem Studio';
+/* saved there: a draft that is new or changed, or an anthem adopted or changed (its lyrics too). A draft thrown away and an
+   anthem retired are not, nor are the times (t, and at, which the server stamps) */
+function anSaved(n,old){
+  const key=x=>JSON.stringify(Object.assign({},x,{at:0,t:0})),had=new Set(anDrafts(old).map(key)),of=m=>key(anOf(m))+(m.anthL||'');
+  return anDrafts(n).some(x=>!had.has(key(x)))||!!anOf(n)&&of(n)!==of(old);
+}
+stuSaved=(f=>function(k,n,old){return k==='anthem'?anSaved(n,old):f.apply(this,arguments);})(stuSaved);
 /* the other Studios' bars offer it once the edict has opened it */
 stuHas=(f=>function(k){if(k==='anthem'){try{return anOpen(S.nation);}catch(e){return false;}}return f.apply(this,arguments);})(stuHas);
 stuClose=(f=>function(k){if(k==='anthem'){try{anStClose();}catch(e){}return;}return f.apply(this,arguments);})(stuClose);

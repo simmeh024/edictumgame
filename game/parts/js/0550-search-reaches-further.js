@@ -535,7 +535,7 @@ const DD_EVER={
   tb:n=>tallyOf(n,'cbof')>0,
   mk:n=>tallyOf(n,'asm:mk')+tallyOf(n,'asm:prs')+tallyOf(n,'asm:reb')>0,
   alc:n=>tallyOf(n,'alch')>0,
-  std:n=>tallyOf(n,'log:flag')>0||(n.fgH||[]).length>0||!!n.scr||!!(n.cz&&n.cz.a)||!!n.cur
+  std:n=>tallyOf(n,'log:flag')>0||(n.fgH||[]).length>0||!!n.scr||!!(n.cz&&n.cz.a)||!!n.cur||!!n.anth||(n.anthD||[]).length>0||!!n.aln
 };
 function ddNewRoll(n,W){
   const r=rng(hash(String(n.seed)+':new:'+W)),ks=Object.keys(DD_EVER).filter(k=>{try{return !!DD_TASKS[k]&&!DD_EVER[k](n)&&!!DD_TASKS[k].ok(n);}catch(e){return false;}});
@@ -694,7 +694,8 @@ function ddDelta(n,old,k,o){
   if(k==='mk')return tl('asm:mk');
   if(k==='alc')return tl('alch');
   if(k==='mcl'){try{const a=mcOf(n),b=mcOf(old);return a?a.c.slice(b?b.c.length:0).filter(r=>r.o>=0).length:0;}catch(e){return 0;}}
-  if(k==='std'){try{return ['flag','arms','script','notes'].filter(x=>sdrBase[x](n)!==sdrBase[x](old)).length;}catch(e){return 0;}}
+  /* every Studio in the list, so that one added later counts from its first day (VIT-9N5OM: the airline's did not) */
+  if(k==='std'){try{return STU_ALL.filter(x=>stuSaved(x[0],n,old)).length;}catch(e){return 0;}}
   return 0;
 }
 /* a task's move for one save, from the same nation's last record (base): below zero only for work called off (DD_BACK) */
