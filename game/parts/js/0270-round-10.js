@@ -974,13 +974,14 @@ MAP_PANEL.push(ctx=>{
   else if(mi!==undefined&&S.mapClaim==null&&S.mapTarget==null)h=dcPanelFor(T,mi,now);
   return h?`<div class="dc-panel">${h}</div>`:'';
 });
-/* legend pictures come from the same drawings, cached per theme */
+/* legend pictures come from the same drawings, cached per theme. They are read back at once, so they are drawn by the
+   processor: from the graphics chip, busy with the map just then, one of them could take 0.4 s (30 December 2026) */
 const DC_ICO=new Map();
 function dcIconURL(id){
   const cs=getComputedStyle(document.documentElement),C=k=>cs.getPropertyValue(k).trim(),col={ink:C('--ink'),sheet:C('--sheet'),accent:C('--accent'),down:C('--down'),stamp:C('--stamp'),land:C('--land')};
   const key=id+'|'+col.ink+col.sheet+col.accent;let v=DC_ICO.get(key);if(v)return v;
   try{
-    const D=Object.assign(dcPal(col,'pl',dcMix(col.stamp,col.sheet,0.1)),{}),c=document.createElement('canvas'),W=68,H=44;c.width=W;c.height=H;const g=c.getContext('2d');
+    const D=Object.assign(dcPal(col,'pl',dcMix(col.stamp,col.sheet,0.1)),{}),c=document.createElement('canvas'),W=68,H=44;c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});
     if(id==='wall'||id==='smoke'){const u=2;g.setTransform(u,0,0,u,0,0);g.lineJoin='round';
       if(id==='wall'){const P=[[2,15],[8,11],[14,15],[20,11],[26,15],[32,11]];g.lineWidth=4.2;g.strokeStyle=D.ink;g.beginPath();P.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();g.lineWidth=2.6;g.strokeStyle=D.back;g.stroke();
         g.fillStyle=D.back;g.strokeStyle=D.ink;g.lineWidth=0.7;for(const [x,y] of [P[0],P[2],P[4]]){g.beginPath();g.arc(x,y,2.3,0,Math.PI*2);g.fill();g.stroke();}}
@@ -995,18 +996,25 @@ function dcIconURL(id){
   }catch(e){v='';}
   DC_ICO.set(key,v);return v;
 }
+/* the key's pictures are made when the key is seen: some fifty of them, in a fold within a fold, held up every first
+   opening of the map (30 December 2026) */
+let dcLegOn=false;
+const dcLegImg=id=>`<img data-dci="${id}"${dcLegOn?` src="${dcIconURL(id)}"`:''} alt="" width="34" height="22">`;
+document.addEventListener('toggle',e=>{
+  if(dcLegOn||!e.target||!e.target.open)return;const im=[...document.querySelectorAll('.dc-leg[open] img[data-dci]')].filter(x=>!x.closest('details:not([open])'));
+  if(im.length){dcLegOn=true;for(const x of im)x.src=dcIconURL(x.dataset.dci);}},true);
 function dcLegend(){
   let open=false;try{open=localStorage.getItem('statehood.mapopt.dcLeg')==='1';}catch(e){}
-  const tiers=CAP_TIERS.map((x,t)=>`<span class="dc-lg"><img src="${dcIconURL('t'+t)}" alt="" width="34" height="22"><span><b>${esc(cap1(x.n))}</b><small>${t?esc(fmtPopShort(x.p))+' and over':'under '+fmtPopShort(CAP_TIERS[1].p)}</small></span></span>`).join('');
+  const tiers=CAP_TIERS.map((x,t)=>`<span class="dc-lg">${dcLegImg('t'+t)}<span><b>${esc(cap1(x.n))}</b><small>${t?esc(fmtPopShort(x.p))+' and over':'under '+fmtPopShort(CAP_TIERS[1].p)}</small></span></span>`).join('');
   const seen=new Set(),blds=Object.keys(BUILDINGS).filter(k=>!BUILDINGS[k].w).map(k=>{const ic=dcIcon(k);return [ic,BUILDINGS[k].n];}).filter(([ic,n])=>{const k=ic+n;if(seen.has(k))return false;seen.add(k);return true;});
   const won=Object.keys(BUILDINGS).filter(k=>BUILDINGS[k].w);
   return `<details class="dc-leg"${open?' open':''}><summary>Cities, buildings and wonders</summary>
     <p class="dc-lg-note">Every city grows with its own population, and the capital is always the largest. Close up, every building stands by its city, and scaffolding means work in progress.</p>
     <div class="dc-lg-row">${tiers}</div>
     <p class="dc-lg-h">Buildings</p>
-    <div class="dc-lg-grid">${blds.map(([ic,n])=>`<span class="dc-lg"><img src="${dcIconURL('g:'+ic)}" alt="" width="34" height="22">${esc(n)}</span>`).join('')}<span class="dc-lg"><img src="${dcIconURL('smoke')}" alt="" width="34" height="22">Smoke: industry at work</span></div>
+    <div class="dc-lg-grid">${blds.map(([ic,n])=>`<span class="dc-lg">${dcLegImg('g:'+ic)}${esc(n)}</span>`).join('')}<span class="dc-lg">${dcLegImg('smoke')}Smoke: industry at work</span></div>
     <p class="dc-lg-h">Wonders</p>
-    <div class="dc-lg-grid">${won.map(k=>`<span class="dc-lg"><img src="${dcIconURL(k==='wall'?'wall':'w:'+k)}" alt="" width="34" height="22">${esc(BUILDINGS[k].n)}</span>`).join('')}</div></details>`;
+    <div class="dc-lg-grid">${won.map(k=>`<span class="dc-lg">${dcLegImg(k==='wall'?'wall':'w:'+k)}${esc(BUILDINGS[k].n)}</span>`).join('')}</div></details>`;
 }
 MAP_LEGEND.push(dcLegend);
 document.addEventListener('toggle',e=>{const el=e.target;if(el&&el.classList&&el.classList.contains('dc-leg'))try{localStorage.setItem('statehood.mapopt.dcLeg',el.open?'1':'0');}catch(_){}},true);

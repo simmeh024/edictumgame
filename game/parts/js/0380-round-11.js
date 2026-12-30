@@ -603,16 +603,22 @@ function seaShips(T,i,now){
   return out;
 }
 function seaMemo(T,i){let m=SEA_MEMO.get(T);if(!m)SEA_MEMO.set(T,m=new Map());let e=m.get(i);if(!e)m.set(i,e={});return e;}
-/* cell → Set of the nation's own land hexes it touches across water */
+/* cell → Set of the nation's own land hexes it touches across water. Two lists of marks, one number for each hex looked from,
+   in place of a Set for each: a hundred nations' links took 0.2 s of the first opening of the World map (30 December 2026) */
+const SEA_MARK={N:0,k:0,wet:null,met:null};
 function seaLinks(T,i){
   const ships=seaShips(T,i,Date.now()),k=RECL.sig+'|'+ships.join(';'),e=seaMemo(T,i);if(e.lk===k&&e.links)return e.links;
   const pid=landPatches(T,i),m=new Map(),add=(a,b)=>{if(a===b)return;let s=m.get(a);if(!s)m.set(a,s=new Set());s.add(b);};
+  /* land in one piece has nothing to find past SEA_NEAR */
+  let far=SEA_NEAR;for(const p of pid.values())if(p>0){far=SEA_LINK;break;}
+  if(SEA_MARK.N!==MAP.N)Object.assign(SEA_MARK,{N:MAP.N,k:0,wet:new Int32Array(MAP.N),met:new Int32Array(MAP.N)});
+  const {wet,met}=SEA_MARK,nbr=MAP.nbr,q=[];
   for(const c of ownCells(T,i)){
-    if(MAP.T[c]<2)continue;let wet=false;for(let d=0;d<6&&!wet;d++){const v=MAP.nbr[c*6+d];if(v>=0&&MAP.T[v]<2)wet=true;}if(!wet)continue;
-    const seen=new Set([c]);let fr=[c];
-    for(let step=0;step<SEA_LINK&&fr.length;step++){
-      const nx=[];for(const a of fr)for(let d=0;d<6;d++){const v=MAP.nbr[a*6+d];if(v<0||seen.has(v)||MAP.T[v]>=2)continue;seen.add(v);nx.push(v);}fr=nx;
-      for(const w of fr)for(let d=0;d<6;d++){const v=MAP.nbr[w*6+d];if(v>=0&&v!==c&&MAP.T[v]>=2&&T.owner[v]===i&&(step<SEA_NEAR||pid.get(c)!==pid.get(v))){add(c,v);add(v,c);}}
+    if(MAP.T[c]<2)continue;const k=++SEA_MARK.k,pc=pid.get(c);met[c]=k;q[0]=c;let h=0,n=1;
+    for(let step=0;step<far;step++){
+      const e=n;for(;h<e;h++)for(let d=0;d<6;d++){const v=nbr[q[h]*6+d];if(v<0||wet[v]===k||MAP.T[v]>=2)continue;wet[v]=k;q[n++]=v;}
+      if(n===e)break;
+      for(let j=e;j<n;j++)for(let d=0;d<6;d++){const v=nbr[q[j]*6+d];if(v<0||met[v]===k||MAP.T[v]<2||T.owner[v]!==i)continue;met[v]=k;if(step<SEA_NEAR||pc!==pid.get(v)){add(c,v);add(v,c);}}
     }
   }
   for(const [a,b] of ships){add(a,b);add(b,a);}
@@ -678,13 +684,13 @@ function prvSplit(T,i,P,cells,pv,base){
 function prvBuild(T,i,P,cells,pv,base){
   const S0=prvSplit(T,i,P,cells,pv,base),{prov}=S0,cap=T.list[i].cap;
   for(const c of cells){const p=prov[pv[c]-base];if(p)p.cells.push(c);}
-  const seg=[],adj=prov.map(()=>new Set());
+  const seg=[],K=prov.length,near=new Uint8Array(K*K),meet=(a,b)=>{near[a*K+b]=near[b*K+a]=1;};
   for(const c of cells){const a=pv[c],x=MAP.cx[c],y=MAP.cy[c];for(let d=0;d<3;d++){const nb=MAP.nbr[c*6+d];if(nb<0||T.owner[nb]!==i)continue;const b=pv[nb];if(b===a||b<0)continue;const k=(d+1)%6;
-    seg.push(x+HCX[d]*HEX_R,y+HCY[d]*HEX_R,x+HCX[k]*HEX_R,y+HCY[k]*HEX_R);adj[a-base].add(b-base);adj[b-base].add(a-base);}}
+    seg.push(x+HCX[d]*HEX_R,y+HCY[d]*HEX_R,x+HCX[k]*HEX_R,y+HCY[k]*HEX_R);meet(a-base,b-base);}}
   /* divisions facing each other across a strait are neighbours too (no border line, but never the same tint) */
-  try{for(const [c,ls] of seaLinks(T,i)){const a=pv[c];if(a<base||a>=base+prov.length)continue;for(const v of ls){const b=pv[v];if(b<base||b>=base+prov.length||b===a)continue;adj[a-base].add(b-base);adj[b-base].add(a-base);}}}catch(e){}
+  if(K>1)try{for(const [c,ls] of seaLinks(T,i)){const a=pv[c];if(a<base||a>=base+prov.length)continue;for(const v of ls){const b=pv[v];if(b<base||b>=base+prov.length||b===a)continue;meet(a-base,b-base);}}}catch(e){}
   for(const p of prov){
-    p.adj=[...adj[p.gi-base]].sort((a,b)=>a-b);p.cap=p.cells.includes(cap);
+    const r=(p.gi-base)*K;p.adj=[];for(let b=0;b<K;b++)if(near[r+b])p.adj.push(b);p.cap=p.cells.includes(cap);
     let sx=0,sy=0;for(const c of p.cells){sx+=MAP.cx[c];sy+=MAP.cy[c];}const n=p.cells.length;
     p.label=-1;if(n){let bd=Infinity;sx/=n;sy/=n;for(const c of p.cells){const d=(MAP.cx[c]-sx)**2+(MAP.cy[c]-sy)**2;if(d<bd){bd=d;p.label=c;}}}
   }

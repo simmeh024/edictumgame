@@ -86,3 +86,29 @@ test('a finished shipping connection between two cities links them, an unfinishe
   n.cities[0].b[0].d = NOW + 5;                                   // the harbour is not finished, so the route does not work
   assert.ok(!ctx.prvTouch(T, 0, at(e0, 4), west));
 });
+
+/* the search as it was first written, a Set for every hex looked from: the quick one must give the same links in the same order */
+function plain(ctx, T, i) {
+  const { MAP } = ctx, pid = ctx.landPatches(T, i), m = new Map(), add = (a, b) => { if (a === b) return; let s = m.get(a); if (!s) m.set(a, s = new Set()); s.add(b); };
+  for (const c of ctx.ownCells(T, i)) {
+    if (MAP.T[c] < 2) continue; const seen = new Set([c]); let fr = [c];
+    for (let step = 0; step < S && fr.length; step++) {
+      const nx = []; for (const a of fr) for (let d = 0; d < 6; d++) { const v = MAP.nbr[a * 6 + d]; if (v < 0 || seen.has(v) || MAP.T[v] >= 2) continue; seen.add(v); nx.push(v); } fr = nx;
+      for (const w of fr) for (let d = 0; d < 6; d++) { const v = MAP.nbr[w * 6 + d]; if (v >= 0 && v !== c && MAP.T[v] >= 2 && T.owner[v] === i && (step < 2 || pid.get(c) !== pid.get(v))) { add(c, v); add(v, c); } }
+    }
+  }
+  return m;
+}
+const listed = m => JSON.stringify([...m].map(([c, s]) => [c, [...s]]));
+
+test('on 400 maps made at random the links are those of the plain search, in the same order', () => {
+  let seed = 77, one = 0, isles = 0, links = 0; const rnd = k => (seed = seed * 48271 % 2147483647) % k;
+  for (let k = 0; k < 400; k++) {
+    /* a few lumps of land, some of them another nation's, with lakes and bays where they do not meet */
+    const land = new Set(), mine = new Set(), lumps = 1 + rnd(5);
+    for (let j = 0; j < lumps; j++) { const q0 = rnd(W), r0 = rnd(H), own = j === 0 || rnd(4) > 0; let c = at(q0, r0); for (let n = 6 + rnd(40); n > 0; n--) { land.add(c); if (own) mine.add(c); const q = c % W, r = (c - q) / W, [dq, dr] = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]][rnd(6)]; if (q + dq >= 0 && q + dq < W && r + dr >= 0 && r + dr < H) c = at(q + dq, r + dr); } }
+    const { ctx, T } = world([...land], [...mine]), L = ctx.seaLinks(T, 0), P = plain(ctx, T, 0); assert.equal(listed(L), listed(P), 'map ' + k);
+    if (new Set(ctx.landPatches(T, 0).values()).size > 1) isles++; else one++; links += P.size;
+  }
+  assert.ok(one > 60 && isles > 60 && links > 4000, `${one} in one piece, ${isles} with islands, ${links} hexes linked`);
+});
