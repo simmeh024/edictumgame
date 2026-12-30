@@ -673,7 +673,7 @@
       : `<p class="prp-st-lock">The Card Studio opens when your nation reaches <b>${esc(gName(P.PP_STUDIO_AT))}</b>${toVellum ? `: ${toVellum} Seals to go` : ''}. Try any piece here now; you can keep a design once you have reached the group that unlocks its pieces.</p>`;
     const why = check.code === 'pp_locked' ? (P.PP_WON_BY[check.need] ? esc(P.ppWonBy(check.need)) : check.need >= P.PP_VICTOR ? 'Only a Season I Victor keeps the Victor’s pieces.' : `Reach ${esc(gName(check.need))} to keep this design.`)
       : check.code === 'pp_club' ? `${esc(clubWhat(P, check))} is a Club reward for your rank in Par Pari. <button type="button" class="linkish" data-act="pcl-room" data-id="${esc(check.a ? 'pa-' + check.a : 'pb-' + check.w)}">See the Club’s room</button>`
-      : check.code === 'pp_deed' ? `${esc(P.ppBackName(check.w))} is for the ten nations that gave the most to their region’s Mountain of Faces. <button type="button" class="linkish" data-act="go" data-v="wonder">See the wonders</button>`
+      : check.code === 'pp_deed' ? `${esc(P.ppBackName(check.w))} is for ${esc(P.ppDeedWho(check.w))}. <button type="button" class="linkish" data-act="go" data-v="wonder">See the wonders</button>`
       : check.code === 'pp_pack' ? `${esc(P.ppBackName(check.w))} comes with ${esc(back ? back.pack : 'a pack from the Shop')}. <button type="button" class="linkish" data-act="shop-open" data-p="${esc(back ? back.p : '')}">See the pack</button>` : '';
     return `<section class="prp-studio" aria-label="Card Studio"><div class="prp-st-head"><h2>Card Studio</h2><button type="button" class="btn ghost small" data-prp="studio">Back to Par Pari</button></div>${note}
       <div class="prp-st-grid"><div class="prp-st-pv" aria-label="Your cards with this design" role="img"><div class="prp-st-back prp-fx-${draft.x}">${backOf(P, draft, nm)}</div>${face}<span class="prp-st-seal">${P.ppSealSvg(draft.s, 40)}</span></div>
@@ -690,7 +690,7 @@
     if (!P || !st || !st.me || PRP.busy) return;
     const lv = P.ppStudioLv(st.me), draft = { ...P.ppCd(st.me.cd, lv), ...(PRP.cdd || {}) }, chk = P.ppCdCheck(P.ppCdClean(draft) || {}, lv, ownFin());
     if (chk.code === 'pp_club') { PRP.msg = `${clubWhat(P, chk)} is a Club reward for your rank in Par Pari: members of The Chancery Club unlock it.`; render(); return; }
-    if (chk.code === 'pp_deed') { PRP.msg = `${P.ppBackName(chk.w)} is for the ten nations that gave the most to their region’s Mountain of Faces.`; render(); return; }
+    if (chk.code === 'pp_deed') { PRP.msg = `${P.ppBackName(chk.w)} is for ${P.ppDeedWho(chk.w)}.`; render(); return; }
     if (chk.code === 'pp_pack') { const b = G.packBacks().find(x => x.w === chk.w); PRP.msg = `${P.ppBackName(chk.w)} comes with ${b ? b.pack : 'a pack from the Shop'}.`; render(); return; }
     if (chk.code === 'pp_locked') { PRP.msg = P.PP_WON_BY[chk.need] ? P.ppWonBy(chk.need) : chk.need >= P.PP_VICTOR ? 'The Victor’s pieces are kept by the nations that reached Porphyry in Season I.' : `Reach ${P.PP_GROUP_NAME[P.PP_GROUPS[chk.need]]} to keep this design: the pieces marked with a group unlock there.`; render(); return; }
     PRP.busy = 'design'; PRP.msg = ''; render();

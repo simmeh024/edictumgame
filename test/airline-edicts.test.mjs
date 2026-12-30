@@ -34,8 +34,9 @@ test('fifty edicts, numbered after every older one, drawn at random for a nation
   }
   const at = source.indexOf('for(const is of ALN_ISSUES){'); assert.ok(at > source.indexOf('for(const is of XD_ISSUES){'), 'after the Christmas parcel');
   const mof = source.indexOf('ISSUES.push(', source.indexOf('for(const is of MOF_ISSUES){'));
-  assert.equal(source.indexOf('ISSUES.push(', source.indexOf('ISSUES.push(', at) + 5), mof, 'then only the Mountain of Faces’ (mountain-of-faces.test.mjs)');
-  assert.equal(source.indexOf('ISSUES.push(', mof + 5), -1, 'and none after them, so no edict’s number moves');
+  assert.equal(source.indexOf('ISSUES.push(', source.indexOf('ISSUES.push(', at) + 5), mof, 'then the Mountain of Faces’ (mountain-of-faces.test.mjs)');
+  const rno = source.indexOf('ISSUES.push(', source.indexOf('for(const is of RNO_ISSUES){')); assert.equal(source.indexOf('ISSUES.push(', mof + 5), rno, 'and the Great Renovation’s (great-renovation.test.mjs)');
+  assert.equal(source.indexOf('ISSUES.push(', rno + 5), -1, 'and none after them, so no edict’s number moves');
 });
 
 test('every id, title and speaker is new', () => {
