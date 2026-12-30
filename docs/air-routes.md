@@ -160,6 +160,7 @@ nation with an Airport, finished or being built; free of charge. Its place in th
 
 - The Emblem tab shows the emblems by kind and finds them by a word.
 - A draft is kept on the device like the other Studios' (`sdrKeep`), and the card in Customise says that one waits.
+- A save counts for the desk's task "Save a design in one of the Studios", as every Studio in `STU_ALL` does (`stuSaved`).
 - The badge and its emblem never have one colour (`airLogoClean` refuses it): choosing the other's colour makes them trade.
 - The logo stands on both boards, the aircraft on the maps, and both on the nation page (Honours) for its visitors.
 

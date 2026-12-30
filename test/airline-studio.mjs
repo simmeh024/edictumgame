@@ -91,8 +91,12 @@ try {
 
   /* closed with changes: kept on the device; saved */
   await page.keyboard.press('Escape'); await sleep(500); check('Escape closes it, and Customise says a draft waits', await S(() => document.getElementById('al-st').hidden) && /Draft waiting/.test(await txt('.cz-stc-airline')), await txt('.cz-stc-airline'));
+  /* the desk's task "Save a design in one of the Studios", first on today's desk (VIT-9N5OM) */
+  await edit((n, now, G) => { const d = new Date(now), day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); n.dd = { d: day, t: now, q: [['std', 1, 'food', 'timber'], ['iss', 5, 'iron', 'oil'], ['visit', 1, 'food', 'goods']], c: [0, 0, 0], p: [0, 0, 0] }; });
+  const desk = () => S(() => { const D = window.__game.S.nation.dd; return [D.q[0][0], D.c[0], D.p[0]]; }), before = await desk();
   await open(); check('the draft is back', (await d()).n === 'Blue Heron' && (await d()).lg.m === 'c-lion'); await page.click('#al-st [data-als="save"]'); await sleep(700);
   const aln = await S(() => window.__game.S.nation.aln); check('saved on the nation', aln && aln.n === 'Blue Heron' && aln.c === 20 && aln.p === 5 && aln.lg.m === 'c-lion' && aln.lg.w === 5, aln); check('closed, the focus back on its card, no draft left', await S(() => document.getElementById('al-st').hidden && !!document.activeElement.closest('.cz-stc-airline')) && !/Draft waiting/.test(await txt('.cz-stc-airline')));
+  const after = await desk(); check('the save ends the desk’s task to save a design in one of the Studios', before.join() === 'std,0,0' && after.join() === 'std,1,1', { before, after });
 
   /* where it is seen */
   await go('nation/honours'); await until(() => S(() => !!document.querySelector('#airline-card svg.alf'))); check('on the nation page: logo, name and aircraft', /Blue Heron/.test(await txt('#airline-card')) && !!(await page.$('#airline-card svg.alg')));

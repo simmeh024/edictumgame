@@ -508,6 +508,40 @@ test('the newer parts of the game on the desk: what each save adds is counted',(
   for(const k of ['rs','gtr','ld','tb','mk','alc','mcl','std'])assert.ok(D.DD_TASKS[k]&&D.DD_TASKS[k].go&&D.DD_TASKS[k].t(1),k);
 });
 
+// ── "Save a design in one of the Studios" (VIT-9N5OM): the count had a list of its own, of four Studios, so the Airline Studio
+// and the Anthem Studio never moved it. It now asks every Studio in the game's one list (STU_ALL). The Studios' own lines are
+// cut from the source, so a Studio added without a way to tell that it saved something fails here ──
+function studios(){
+  const line=(from,to='\n')=>{const a=source.indexOf(from);assert.ok(a>=0&&source.indexOf(from,a+1)<0,'once in the source: '+from);return source.slice(a,source.indexOf(to,a)+1);};
+  const L=vm.runInNewContext('(()=>{'+["const cz=n=>n.cz||{},fgKey=f=>JSON.stringify(f||null),STU_NAME={},AN_STY=['march'];",line('const SDR_FB='),line('const sdrBase='),line('const STU_ALL='),line('let stuSaved='),
+    line('const anOf='),line('const anDrafts='),line("{const at=STU_ALL.findIndex(x=>x[0]==='script')"),fn('anSaved'),line('stuSaved=(f=>'),line('sdrBase.airline='),line("STU_ALL.push(['airline'")].join('\n')+'\nreturn {STU_ALL,stuSaved};})()');
+  /* every place in the source that adds a Studio to the list is one of the two above */
+  assert.equal(source.split(/STU_ALL\.(?:push|splice|unshift)\(/).length-1,2,'a new Studio: add its lines here');
+  return L;
+}
+test('a design saved in any of the Studios counts for the desk, the Airline and the Anthem Studio too (VIT-9N5OM)',()=>{
+  const L=studios(),D=desk({...more(),...L}),old=nation({flag:{p:'plain',c:['#fff']}});
+  const saves={flag:n=>{n.flag.c=['#000'];},arms:n=>{n.cz={a:{c:'lion'}};},notes:n=>{n.cur={d:1};},script:n=>{n.scr={k:1};},anthem:n=>{n.anth={st:'march',nm:'Song',at:1};},airline:n=>{n.aln={n:'Blue Heron',c:20,b:11,p:5};}};
+  eq(L.STU_ALL.map(x=>x[0]).sort(),Object.keys(saves).sort(),'every Studio in the list is tried');
+  for(const [k,f] of Object.entries(saves)){const n=structuredClone(old);f(n);
+    assert.equal(D.ddDelta(n,old,'std'),1,k+' saved');assert.equal(D.ddDelta(structuredClone(n),n,'std'),0,k+': the next save does not count it again');}
+  const two=structuredClone(old);saves.flag(two);saves.airline(two);assert.equal(D.ddDelta(two,old,'std'),2,'two Studios in one save');
+  const other=structuredClone(old);other.tly.iss=9;other.air=[{k:'r'}];assert.equal(D.ddDelta(other,old,'std'),0,'a route opened is not a design');
+  /* and never having used a Studio (the week's something new) knows them too */
+  for(const k of ['anthem','airline']){const n=structuredClone(old);saves[k](n);assert.equal(D.DD_EVER.std(old),false);assert.equal(D.DD_EVER.std(n),true,k);}
+});
+test('the Anthem Studio: a draft saved or changed and an anthem adopted count; a draft thrown away, an anthem retired and the server’s time do not',()=>{
+  const D=desk({...more(),...studios()}),old=nation({anth:{st:'march',nm:'Song',at:5},anthL:'La',anthD:[{st:'march',nm:'One',t:1},{st:'march',nm:'Two',t:2}]}),after=f=>{const n=structuredClone(old);f(n);return D.ddDelta(n,old,'std');};
+  assert.equal(after(n=>{n.anthD.push({st:'march',nm:'Three',t:3});}),1,'a new draft');assert.equal(after(n=>{n.anthD[0].k=4;}),1,'a draft changed');
+  assert.equal(after(n=>{n.anth.k=4;}),1,'adopted again, changed');assert.equal(after(n=>{n.anthL='La la';}),1,'its lyrics');
+  assert.equal(after(n=>{n.anthD.shift();}),0,'thrown away');assert.equal(after(n=>{delete n.anth;delete n.anthL;}),0,'retired');assert.equal(after(n=>{n.anth.at=9;}),0,'the time the server stamps');
+});
+test('the airline’s new logo ends the desk’s task and pays it',()=>{
+  const D=desk({...more(),...studios(),pgAvailable:()=>true});let n=nation();n.dd={d:D.ddDay(NOW),q:[['std',1,'timber','iron'],['iss',3,'oil','goods'],['visit',1,'timber','goods']],c:[0,0,0],p:[0,0,0]};n.stk={n:1,d:D.ddDay(NOW)};
+  const [m,old]=next(n,x=>{x.aln={n:'Blue Heron',c:20,b:11,p:5};}),notes=D.save(m,old);
+  eq(m.dd.p,[1,0,0]);assert.ok(notes.some(x=>/^Desk task done: Save a design in one of the Studios\./.test(x)),notes);
+});
+
 // ── the Research Lab's task (VIT-MTXRX): "Start a study at the Research Lab" went to nations below Tier V, where nothing
 // is called a study, though a technology bought outright counted all along ──
 const rsPart=(a,b)=>{const i=source.indexOf(a),j=source.indexOf(b,i);assert.ok(i>=0&&j>i,a);return source.slice(i,j);};
