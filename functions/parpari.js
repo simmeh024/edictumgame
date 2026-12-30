@@ -1,7 +1,7 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { Timestamp, FieldValue, FieldPath, AggregateField } from 'firebase-admin/firestore';
 import { eligibility, refuse, nationJSON, regionClosed } from './eligibility.js';
-import { PP, PP_PLACE, PP_GROUPS, ppWeek, ppWeekStart, ppSeason, ppSeasonStart, ppSeasonEnd, ppRoll, ppCd, ppCdClean, ppCdCheck, PP_GROUP_NAME, ppAuto, ppPicks, ppResolve, ppGroup, ppGroupOf, ppToNext, ppRecord, ppToday, ppTickets, ppMoreText, ppSettle, ppCashIn, ppHonours, ppCanMeet, ppMeetWhy, PP_MEET_WHY, ppRevengeWhy, PP_REVENGE_WHY, ppFriends, ppFriendsOut, ppFriendsPut, PP_STD, ppRankPlaces, ppAward, ppAwardPlaces, ppChallenge, ppLineId, ppStudioLv, PP_VICTOR, PP_LV_G, ppWonBy, ppFirstGate, ppOliveCrown, ppRungs, ppLapisUp, ppStatGroups, ppClubRise, ppClubIds, ppClubOld, ppClubGold, PP_TOP, ppDay, ppCupTable, ppShuffle, ppDrawTurn, ppSwapsLeft,
+import { PP, PP_PLACE, PP_GROUPS, ppWeek, ppWeekStart, ppSeason, ppSeasonStart, ppSeasonEnd, ppRoll, ppCd, ppCdClean, ppCdCheck, ppDeedBacks, PP_DEED_BACKS, PP_GROUP_NAME, ppAuto, ppPicks, ppResolve, ppGroup, ppGroupOf, ppToNext, ppRecord, ppToday, ppTickets, ppMoreText, ppSettle, ppCashIn, ppHonours, ppCanMeet, ppMeetWhy, PP_MEET_WHY, ppRevengeWhy, PP_REVENGE_WHY, ppFriends, ppFriendsOut, ppFriendsPut, PP_STD, ppRankPlaces, ppAward, ppAwardPlaces, ppChallenge, ppLineId, ppStudioLv, PP_VICTOR, PP_LV_G, ppWonBy, ppFirstGate, ppOliveCrown, ppRungs, ppLapisUp, ppStatGroups, ppClubRise, ppClubIds, ppClubOld, ppClubGold, PP_TOP, ppDay, ppCupTable, ppShuffle, ppDrawTurn, ppSwapsLeft,
   PP_THEME, PP_THEMES, ppCard, ppVal, ppStats, ppNums, PP_FIGS, ppOffer, ppDayTheme, ppCupTheme, ppThemeCards, ppThemeTk, ppThemeIn, ppDayStat, ppStatAdd, ppGroupSeals, ppOff, ppAverage } from './parpari-core.js';
 import { RC_KEEP, rcFlagOf, rcFlagKey, rcFlagPut, rcFlagSeen } from './regionchat.js';
 import { ppNpcStats } from './parpari-npcs.js';
@@ -293,11 +293,14 @@ async function ppDesign(db, who, d) {
     /* a Shop pack's back (cd.w), or a Club reward (one of its backs, a win's scene cd.a): only one the nation's finery lists, which settle (functions/shop.js) writes from what was
        paid for; read in the same transaction, so one refunded meanwhile is not kept */
     const w = d.cd && typeof d.cd === 'object' ? d.cd.w || d.cd.a : '', fin = w ? await tx.get(db.doc('finery/' + who.uid)) : null;
-    const s = await tx.get(ref), R = ppRoll(ladderOf(s), ppSeason(now)), lv = ppStudioLv(R), why = ppCdCheck(d.cd, lv, fin && fin.exists ? fin.get('c') : []);
+    const s = await tx.get(ref), R = ppRoll(ladderOf(s), ppSeason(now)), lv = ppStudioLv(R), own = fin && fin.exists && Array.isArray(fin.get('c')) ? fin.get('c') : [];
+    /* a back for a deed (Carved in Stone) is in no finery list: the nation's own record says whether it has it */
+    const deed = w && Object.prototype.hasOwnProperty.call(PP_DEED_BACKS, w) ? await tx.get(db.doc('nations/' + who.uid)) : null, why = ppCdCheck(d.cd, lv, deed && deed.exists ? own.concat(ppDeedBacks(nationJSON(deed))) : own);
     if (why.code === 'pp_design') refuse('pp_design', 'That is not a piece of the Card Studio.');
     if (why.code === 'pp_locked') throw new HttpsError('failed-precondition', why.need === PP_VICTOR ? 'That piece is the Victor’s: it is won by reaching Porphyry in Season I.'
       : ppWonBy(why.need) || `That piece is unlocked by reaching ${PP_GROUP_NAME[PP_GROUPS[why.need]]}.`, { code: 'pp_locked', need: why.need });
     if (why.code === 'pp_club') throw new HttpsError('failed-precondition', 'That is a Club reward: it opens with The Chancery Club, for the rank that won it.', { code: 'pp_club' });
+    if (why.code === 'pp_deed') throw new HttpsError('failed-precondition', 'That back is for the ten nations that gave the most to their region’s Mountain of Faces.', { code: 'pp_deed' });
     if (why.code === 'pp_pack') throw new HttpsError('failed-precondition', 'That back comes with a pack from the Shop.', { code: 'pp_pack' });
     const cd = ppCdClean(d.cd);
     /* a nation not on the ladder can only keep the classic look, which needs no record */

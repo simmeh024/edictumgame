@@ -66,6 +66,8 @@
  {"suite":"dam","name":"Great Dam after the lighthouse","script":"test:dam","secs":74},
  {"suite":"hall","name":"Hall of Edicts after the dam","script":"test:hall","secs":67},
  {"suite":"wonders","name":"The next wonders after the Hall: vote, build, second vote, the last with no vote","script":"test:wonders","secs":73},
+ {"suite":"mountain","name":"The Mountain of Faces: gifts, the vote that changes the work, the plunger, the five carved, the card back","script":"test:mountain","secs":120},
+ {"suite":"mountain-page","name":"The Mountain of Faces' page: every stage, each vote, the blast, the map, the Dispatch, a phone","script":"test:mountain-page","secs":45},
  {"suite":"notices","name":"Notices, the bell and map layers","script":"test:notices","secs":25},
  {"suite":"flag-designs","name":"Flag designs and the Community Board","script":"test:flag-designs","secs":27},
  {"suite":"icons","name":"New icons and shields","script":"test:icons","secs":38},
