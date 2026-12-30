@@ -129,6 +129,6 @@ async function wchMute(c,on){
   toast(on?'This war channel is muted. Offers in it still reach you.':'You hear of this war channel again.');RGC.foot='';wchDraw();
 }
 /* its button, in the drawer's foot and in the war office */
-wchMuteBtn=H=>wchMayMute(H)?`<button type="button" class="linkish small wch-of" data-ca="ca1" data-wcm="${H.mu?'0':'1'}" data-id="${esc(H.c)}" aria-pressed="${H.mu===true}">${H.mu?'Unmute this channel':'Mute this channel'}</button>`:'';
+wchMuteBtn=H=>wchMayMute(H)?`<button type="button" class="linkish small wch-of" data-ca="ca1" data-wcm="${H.mu?'0':'1'}" data-id="${esc(H.c)}">${H.mu?'Unmute this channel':'Mute this channel'}</button>`:'';
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-wcm]');if(!el||!wchHere())return;e.preventDefault();wchMute(el.dataset.id,el.dataset.wcm==='1');});
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.caCards={PCE,pceWar,pceOffer,pceAsks,pceEnds,pceStake,pceSend,pceTake,pceTerms,pceHexes,pceTick,wchMute,offerPeace:(id,t)=>offerPeace(id,t),withdrawPeace:id=>withdrawPeace(id),peaceButtons:(x,w)=>peaceButtons(x,w,false),pairWar:(a,b)=>pairWar(a,b),warNotice:()=>warNotice(),ccfBox:W=>ccfBox(W)};}catch(e){}

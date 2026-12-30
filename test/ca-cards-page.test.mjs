@@ -157,7 +157,7 @@ test('demands refused, and a counter-offer refused: said once, to the side it co
 });
 
 test('the mute: the defender’s alone, kept by the server, and shown at once', async () => {
-  const P = page({ answer: async q => ({ ok: true, c: q.c, on: q.on }) }), H = { c: ID, a: 'foe', d: 'me', st: 'war' }, btn = h => vm.runInContext('wchMuteBtn', P.box)(h); P.box.WCH.heads.set(ID, H); assert.match(btn(H), /data-wcm="1"[^>]*aria-pressed="false">Mute this channel</); assert.match(btn({ ...H, mu: true }), /data-wcm="0"[^>]*aria-pressed="true">Unmute this channel</);
+  const P = page({ answer: async q => ({ ok: true, c: q.c, on: q.on }) }), H = { c: ID, a: 'foe', d: 'me', st: 'war' }, btn = h => vm.runInContext('wchMuteBtn', P.box)(h); P.box.WCH.heads.set(ID, H); assert.match(btn(H), /data-wcm="1"[^>]*>Mute this channel</); assert.match(btn({ ...H, mu: true }), /data-wcm="0"[^>]*>Unmute this channel</);
   assert.equal(btn({ ...H, a: 'me', d: 'foe' }), ''); assert.equal(btn({ ...H, st: 'end' }), ''); const b = { dataset: { wcm: '1', id: ID } }; b.closest = q => (q === '[data-wcm]' ? b : null); P.fire('click', b); await settle(); assert.deepEqual(P.asked, [{ op: 'caChanMute', c: ID, on: true }]); assert.equal(P.box.WCH.heads.get(ID).mu, true); assert.match(P.toasts.at(-1), /muted\. Offers in it still reach you\./);
   const N = page({ answer: async () => { throw Object.assign(new Error('Only the nation that is attacked can mute its war channel.'), { code: 'failed-precondition' }); } }); N.box.WCH.heads.set(ID, H); await N.XP.wchMute(ID, true); assert.equal(N.toasts.at(-1), 'Only the nation that is attacked can mute its war channel.'); assert.equal(N.box.WCH.heads.get(ID).mu, undefined);
 });
