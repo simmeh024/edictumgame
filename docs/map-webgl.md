@@ -189,6 +189,10 @@ What stops a map is seldom its own drawing. On 30 December 2026 most of what a p
   that were up stay until then, and the marks keep clear of them (`room`). In one frame it was a stop of 35 to 66 ms.
 - **The chip is timed by a fence** (`mglProbe`), which nobody waits for. Reading a pixel back held the page for up to 50 ms.
 
+Before and after, in turns, on a laptop with Intel graphics and 80 nations: the World map under a moving mouse went from 31 to 44
+pictures a second to 83 to 87, and the longest stop in a zoom from 170 to 347 ms to 91 to 152 ms; the Moon under a moving mouse
+from 81 to 91% of a processor core to 57 to 58%. Opening a map still has stops of 0.2 to 0.5 seconds, most of them the page itself.
+
 ## What was measured
 
 On 29 December, on a PC with Intel graphics, 60 nations, one browser window of 1440 by 860; the same swipe on the
