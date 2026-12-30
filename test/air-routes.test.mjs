@@ -61,19 +61,20 @@ function load(w = {}) {
   return { c, T, run, i: id => T.byId[id], st: id => J2(run(`airList(T,${T.byId[id]}).map(q=>[q.r.id.slice(4),q.st])`)) };
 }
 
-test('three tiers: 40 hexes and one gate, 90 and two in one of three lines, then the whole region and three', () => {
+test('four tiers: 40 hexes and one gate, 90 and two in one of three lines, the whole region and three, then the World Gateway and four', () => {
   const { run } = load();
   assert.deepEqual([0, 1, 2, 3, 4, 5].map(u => run(`airRange(1,'',${u})`)), [40, 45, 50, 55, 60, 65]);
   assert.deepEqual([0, 5].map(u => run(`airRange(2,'freight',${u})`)), [90, 140]);
   assert.deepEqual([0, 5].map(u => run(`airRange(2,'eng',${u})`)), [115, 165], 'an Engineering Base reaches 25 further');
-  assert.equal(run(`airRange(3,'hub',0)`), Infinity);
-  assert.deepEqual([1, 2, 3].map(t => run(`airGates(${t})`)), [1, 2, 3]);
+  assert.equal(run(`airRange(3,'hub',0)`), Infinity); assert.equal(run(`airRange(4,'grand',0)`), Infinity);
+  assert.deepEqual([1, 2, 3, 4].map(t => run(`airGates(${t})`)), [1, 2, 3, 4]);
   const B = J2(run('BTIER.airport'));
-  assert.deepEqual(Object.keys(B), ['2', '3']); assert.deepEqual(Object.keys(B[2].lines), ['freight', 'passenger', 'eng']); assert.deepEqual(Object.keys(B[3].lines), ['hub', 'grand']);
+  assert.deepEqual(Object.keys(B), ['2', '3', '4']); assert.deepEqual(Object.keys(B[2].lines), ['freight', 'passenger', 'eng']); assert.deepEqual(Object.keys(B[3].lines), ['hub', 'grand']);
   /* each tier II line starts at about what gold tier I gives: 20 goods for 2 oil; no line's upkeep grows with its upgrades */
   for (const L of Object.values(B[2].lines)) { assert.ok(L.res.goods[1] >= 18 && L.res.goods[1] <= 24, L.n); assert.deepEqual(L.up, { oil: 2 }); assert.ok(L.n && L.s && L.d); }
   assert.ok(B[3].gold > 0 && B[3].ugg.length === 5 && B[3].fix, 'tier III takes gold bars, as the Harbour’s does');
-  for (const ln of ['freight', 'passenger', 'eng']) assert.equal(run(`airIs({t:3,ln:''},'${ln}')`), true, 'tier III does the work of all three');
+  assert.deepEqual(Object.keys(B[4].lines), ['hub', 'grand']); assert.equal(B[4].gold, 20); assert.equal(B[4].from, 2, 'the World Gateway opens after the second upgrade of tier III'); assert.ok(B[4].ugg.length === 5 && B[4].fix); for (const r in B[3].cost) assert.ok(B[4].cost[r] >= B[3].cost[r], r);
+  for (const ln of ['freight', 'passenger', 'eng']) assert.equal(run(`airIs({t:3,ln:''},'${ln}')`) && run(`airIs({t:4,ln:'hub'},'${ln}')`), true, 'tiers III and IV do the work of all three');
 });
 
 test('tier III has two specialisations: a hub for freight, a terminal for passengers; an Airport of before is a hub', () => {

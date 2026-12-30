@@ -25,6 +25,7 @@ import { bdDrop } from './borders.js';
 import { ldDrop } from './land.js';
 import { scForget } from './supply.js';
 import { jvDrop } from './ventures.js';
+import { gwDrop } from './gateway.js';
 import { rdForget } from './riddles.js';
 import { rmbForget, cbForget } from './board.js';
 import { rcForget, rcHeldForget } from './regionchat.js';
@@ -203,6 +204,8 @@ export const accounts = onCall({ region: 'europe-west1', minInstances: WARM, max
     await scForget(db, uid);
     // the joint ventures it took part in (functions/ventures.js)
     await jvDrop(db, uid);
+    // and its links with other regions (functions/gateway.js)
+    await gwDrop(db, uid);
     // its guesses at the riddles of the week, and its name among their first solvers (functions/riddles.js)
     await rdForget(db, uid);
     // the @mentions waiting in its bell (functions/board.js)

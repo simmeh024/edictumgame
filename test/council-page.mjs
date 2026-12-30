@@ -140,6 +140,14 @@ async function run(theme, viewport, tag) {
   check(`${tag}: no sideways scrolling on the motions`, !await wide());
   await page.screenshot({ path: path.join(OUT, `council-motions-${tag}.png`), fullPage: true });
 
+  /* an air lane between two regions (30 December 2026, docs/world-gateway.md) */
+  await page.click('.wac-form [data-act="wac-mk"][data-v=""]'); await page.click('[data-act="wac-mk"][data-v="lane"]');
+  check(`${tag}: the lane form: two different regions, close or open, and why`, !!await until(() => page.evaluate(() => { const v = id => (document.querySelector(id) || {}).value; return !!v('#wac-la') && !!v('#wac-lb') && v('#wac-la') !== v('#wac-lb') && v('#wac-lc') === '1' && !!document.querySelector('#wac-mo-x') && document.activeElement.id === 'wac-la'; })));
+  await page.selectOption('#wac-lc', '0'); await page.fill('#wac-mo-x', 'The reindeer want their post.'); await page.evaluate(() => window.__game.render());
+  check(`${tag}: what is chosen there stays after a redraw`, await page.evaluate(() => document.querySelector('#wac-lc').value === '0' && document.querySelector('#wac-mo-x').value === 'The reindeer want their post.'));
+  check(`${tag}: no sideways scrolling on the lane form`, !await wide());
+  await page.screenshot({ path: path.join(OUT, `council-lane-${tag}.png`), fullPage: true });
+
   const other = await page.evaluate(() => window.EDICTUM_PROBE.wac.order().find(r => r !== window.EDICTUM_PROBE.wac.reg()));
   await page.evaluate(([reg, other]) => { const W = window.EDICTUM_PROBE.wac;
     W.wonders.rows = W.wonderRows([{ id: 'builder', n: { name: 'Builder', reg, wnd: { r: reg, ph: 10, c: {}, t: 1 }, lth: { r: reg, ph: 0, p: { 0: { timber: 100 } }, t: 2 } } },

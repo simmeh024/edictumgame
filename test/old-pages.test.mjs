@@ -25,7 +25,8 @@ const between = (s, a, b) => { const i = s.indexOf(a); assert.ok(i >= 0, a); con
 const KNOWS = { 1: '101 kinds 5c94, 7000 claims',
   2: '101 kinds 5c94, 7000 claims', // and captured hexes without their signatures (ok; docs/nation-size.md)
   3: '101 kinds 5c94, 7000 claims', // and the Airport's tiers II and III, and joint air routes in n.jvp (docs/air-routes.md)
-  4: '101 kinds 5c94, 7000 claims' }; // and tier III's two lines, long-haul flights in n.air, and shared airlines in n.jvp
+  4: '101 kinds 5c94, 7000 claims', // and tier III's two lines, long-haul flights in n.air, and shared airlines in n.jvp
+  5: '101 kinds 5c94, 7000 claims' }; // and the Airport's tier IV, and what is paid for links with other regions in n.gwq (docs/world-gateway.md)
 test('a new kind of building, or room for more claims, raises SAVE_BV', () => {
   const kinds = Object.keys(BQ_B).sort(), max = Number(src.match(/\nconst CLAIM_MAX=(\d+);/)[1]);
   const now = `${kinds.length} kinds ${crypto.createHash('sha256').update(kinds.join()).digest('hex').slice(0, 4)}, ${max} claims`;

@@ -33,6 +33,33 @@ test('a delivered computer-nation letter appears in its thread and respects bloc
   c.S.nation.dmx={bl:['npc-cloudspine-saaveri']};assert.equal(c.dmThreads(200).size,0);
 });
 
+test('a letter from a player of another region is kept, whoever wrote it, and asked for by name', () => {
+  /* the owner, 30 December 2026: "allow players to message anyone anywhere"; before, only staff's and mentors' */
+  const asked = [], l = (id, by, o = {}) => ({ id, by, t: 100, x: 'From ' + by, ...o });
+  const c = vm.createContext({ Map, Set, Date, S: { uid: 'me', nation: {}, mod: { hid: { hidden: true } } }, LT: { list: [l('1', 'near'), l('2', 'far'), l('3', 'hid'), l('4', 'npc-old-region'), l('5', 'far', { g: { id: 'gr:x-3', m: ['me', 'far', 'near'], nm: 'Three' } }), l('6', 'bad')], older: {}, groups: {} },
+    NPC_SET: new Set(), DM_SOURCES: [], myId: () => 'me', dmx: n => n.dmx || {}, allNations: () => [{ id: 'near', n: {} }], findNation: id => id === 'near' ? { id, n: {} } : null, ltStart() {}, isOffice: () => false, dmOff: () => false, xnLoad: id => asked.push(id) });
+  c.S.nation.dmx = { bl: ['bad'] }; vm.runInContext(fn('dmThreads'), c); const th = c.dmThreads(200);
+  assert.deepEqual([...th.keys()].sort(), ['far', 'gr:x-3', 'near'], 'not one an admin hid, one blocked, or a computer nation left behind');
+  assert.equal(th.get('gr:x-3')[0].from, 'far'); assert.deepEqual([...new Set(asked)], ['far']);
+});
+
+test('a player of any region is found by the first letters of the name', async () => {
+  const names = { f1: ['Selenia', 'frostmarch'], f2: ['selby', 'coral'], f3: ['New Selwick', 'coral'], f4: ['Selhid', 'coral'], f5: ['Selblock', 'coral'], near: ['Selnear', 'meridian'], me: ['Selme', 'meridian'] }, asked = [];
+  const query = w => ({ where: (f, op, v) => query({ ...w, [op]: v }), orderBy: () => query(w), limit: k => ({ get: async () => { asked.push(w['>=']); return { docs: Object.entries(names).filter(([, [n]]) => n >= w['>='] && n <= w['<=']).slice(0, k).map(([id, [name, reg]]) => ({ id, data: () => ({ name, reg }) })) }; } }) });
+  const c = vm.createContext({ Map, Set, Date, Promise, setTimeout, clearTimeout, S: { mode: 'world', dmQ: '', mod: { f4: { hidden: true } }, db: { collection: n => { assert.equal(n, 'summaries'); return query({}); } } }, OBS: '', XN: new Map(), painted: 0, last: {},
+    myId: () => 'me', findNation: id => id === 'near' ? { id, n: { name: 'Selnear' } } : null, dmBlocked: id => id === 'f5', dmOthers: () => [{ id: 'near', n: { name: 'Selnear' } }], dmLastTimes: () => c.last, onlSeen: () => false, dmPickPaint: () => { c.painted++; } });
+  const at = src.indexOf('const XNS='), to = src.indexOf('function dmPickRows(){'); assert.ok(at > 0 && to > at);
+  vm.runInContext(line('function xnKeep(') + '\n' + src.slice(at, to) + 'Object.assign(this,{XNS,xnWords,xnKnown,xnFetch,xnAsk,dmPickList});', c);
+  assert.deepEqual(plain(c.xnWords('new selwick')), ['new selwick', 'New selwick', 'New Selwick', 'NEW SELWICK']); assert.deepEqual(plain(c.xnWords('Sel')), ['Sel', 'sel', 'SEL']);
+  c.S.dmQ = 'sel'; assert.deepEqual(plain(c.dmPickList().map(o => o.y.id)), ['near'], 'the own region is there at once');
+  await c.xnFetch('sel'); assert.deepEqual(plain(c.dmPickList().map(o => [o.y.id, o.g])), [['near', ''], ['f2', 'In every region'], ['f1', 'In every region']], 'then the others: not one blocked, one an admin hid, or this nation');
+  const k = asked.length; assert.equal(k, 3); await c.xnFetch('seleni'); c.S.dmQ = 'seleni'; assert.deepEqual(plain(c.dmPickList().map(o => o.y.id)), ['f1']); assert.equal(asked.length, k, 'a longer word is answered from a whole answer');
+  await c.xnFetch('new s'); c.S.dmQ = 'New S'; assert.deepEqual(plain(c.dmPickList().map(o => o.y.id)), ['f3']);
+  c.last = { f1: 5 }; c.S.dmQ = ''; assert.deepEqual(plain(c.dmPickList().map(o => [o.y.id, o.g])), [['f1', 'Written to lately'], ['near', 'Player nations']], 'one written to lately is there without a search');
+  c.S.dmQ = 'sel'; assert.deepEqual(plain(c.dmPickList().map(o => o.y.id)), ['near', 'f1', 'f2'], 'and once only in a search');
+  c.S.mode = 'local'; const n = asked.length; await c.xnFetch('zed'); assert.equal(asked.length, n, 'nothing is asked without the online game');
+});
+
 test('the unread count holds only letters the list shows, so opening them always clears it',()=>{
   /* the owner, 6 December 2026: "it shows I have an unread message but I do not, all is read" */
   const th=new Map([

@@ -70,7 +70,7 @@ test('the quotes: the cabinet\'s discount on the materials, never on the gold; t
 });
 
 test('a tier III building keeps the tier II line it came from (l2), and the cleaner keeps it only at tier III',()=>{
-  const ctx={Math,Object,Number,Array,JSON,DAY:864e5,CX_UG_MAX:5,paidClean:()=>null,cxUpList:()=>({}),cxUpGoldList:()=>0,bTierList:()=>({}),bTierGold:()=>2,
+  const ctx={Math,Object,Number,Array,JSON,DAY:864e5,CX_UG_MAX:5,paidClean:()=>null,cxUpList:()=>({}),cxUpGoldList:()=>0,bTierList:()=>({}),bTierGold:()=>2,bTierFrom:()=>5,
     regMs:x=>x,BUILDINGS:{maproom:{}},BQ_UQ_MAX:4};
   vm.createContext(ctx);vm.runInContext(vars([cut('function cxBldExtras(','\nfunction cxUps('),line('function tierSettle(')].join('\n')),ctx);
   const b={k:'maproom',ug:5,tr:2,ln:'survey',tu:{l:3,ln:'terra',s:1000,d:2000,g:2}};

@@ -36,6 +36,8 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { RC_KEEP, RC_TEXT, RC_WAC } from './regionchat.js';
 import { perDb } from './db.js';
+import { gwLane, gwStateRef, gwRegion } from './gateway.js';
+import { gwShut } from './gateway-rules.js';
 import DATA from './civic-data.json' with { type: 'json' };
 
 export const WAC_OPS = ['wacState', 'wacVote', 'wacStatement', 'wacAddress', 'wacPost', 'wacReply', 'wacPin', 'wacClose', 'wacReact',
@@ -379,10 +381,19 @@ async function wacReact(db, who, d, ctx) {
   });
 }
 
-/* motions: a council resolution or an edict idea */
+/* motions: a council resolution, an edict idea, or (30 Dec 2026, docs/world-gateway.md) a lane: the air route between two
+   regions closed for GW.lane, or opened again before that (cl 1 or 0); its title is written here */
+const regName = r => (DATA.regions.find(x => x.id === r) || { name: r }).name;
 function motionIn(d) {
-  const k = d.k === 'edict' ? 'edict' : d.k === 'res' ? 'res' : '';
-  if (!k) throw new HttpsError('invalid-argument', 'Choose a resolution or an edict idea.');
+  const k = ['edict', 'res', 'lane'].includes(d.k) ? d.k : '';
+  if (!k) throw new HttpsError('invalid-argument', 'Choose a resolution, an edict idea or a lane.');
+  if (k === 'lane') {
+    const x = para(d.x, WAC_TEXT.moX), [ra, rb] = [d.ra, d.rb].sort();
+    if (!gwRegion(ra) || !gwRegion(rb) || ra === rb) throw new HttpsError('invalid-argument', 'Choose two different regions.');
+    if (x.length < 20) throw new HttpsError('invalid-argument', 'Say why: at least 20 characters.');
+    const cl = d.cl === false ? 0 : 1;
+    return { k, ra, rb, cl, x, ti: `${cl ? 'Close' : 'Open'} the lane between ${regName(ra)} and ${regName(rb)}` };
+  }
   const ti = line(d.ti, WAC_TEXT.moTi);
   if (ti.length < 6) throw new HttpsError('invalid-argument', 'Give it a title of at least 6 characters.');
   if (k === 'res') {
@@ -400,12 +411,13 @@ function motionIn(d) {
 }
 /* a vote that brings a motion to a majority passes it at once (in the same transaction): a resolution joins the public
    record, an edict idea goes to the admins */
-function motionPass(tx, db, S, ref, M, seatCount, now) {
+function motionPass(tx, db, S, ref, M, seatCount, now, gs) {
   const T = wacTally(M.v);
   M.st = 'passed'; M.f = now; Object.assign(M, T, { s: seatCount });
   if (M.k === 'edict') M.ad = { st: 'waiting', t: now };
   const pub = { id: ref.id, ti: M.ti, by: M.by, bn: M.bn, reg: M.reg, t: now, y: T.y, n: T.n };
-  if (M.k === 'res') S.res = [{ ...pub, x: M.x }].concat((S.res || []).filter(r => r.id !== ref.id)).slice(0, WAC_KEEP.res);
+  if (M.k === 'lane') gwLane(tx, db, gs, M.ra, M.rb, !!M.cl, now);
+  if (M.k === 'res' || M.k === 'lane') S.res = [{ ...pub, x: M.x }].concat((S.res || []).filter(r => r.id !== ref.id)).slice(0, WAC_KEEP.res);
   else S.ideas = [{ ...pub, st: 'waiting' }].concat((S.ideas || []).filter(r => r.id !== ref.id)).slice(0, WAC_KEEP.ideas);
   tx.set(stateRef(db), S);
 }
@@ -413,14 +425,15 @@ async function wacMotion(db, who, d, ctx) {
   const M0 = motionIn(d), now = Date.now();
   const me = await seatOf(db, who, ctx.eligibility, ctx.delegateOf), S0 = await fresh(db, ctx, me), seatCount = Object.keys(S0.seats).length;
   return db.runTransaction(async tx => {
-    const pr = db.doc('councilPace/' + who.uid), [ps, st] = await tx.getAll(pr, stateRef(db)), open = await tx.get(db.collection('councilMotions').where('st', '==', 'open'));
+    const pr = db.doc('councilPace/' + who.uid), [ps, st, gs] = await tx.getAll(pr, stateRef(db), gwStateRef(db)), open = await tx.get(db.collection('councilMotions').where('st', '==', 'open'));
     const live = open.docs.filter(s => (Number(s.get('u')) || 0) > now);
     if (live.length >= WAC_OPEN_MAX) refuse('wac_busy', `${WAC_OPEN_MAX} motions are open already. Wait for one to be decided.`);
-    if (live.some(s => s.get('reg') === me.reg && s.get('k') === M0.k)) refuse('wac_one', M0.k === 'edict' ? 'Your seat has an edict idea open already.' : 'Your seat has a resolution open already.');
+    if (live.some(s => s.get('reg') === me.reg && s.get('k') === M0.k)) refuse('wac_one', M0.k === 'edict' ? 'Your seat has an edict idea open already.' : M0.k === 'lane' ? 'Your seat has a motion on a lane open already.' : 'Your seat has a resolution open already.');
+    if (M0.k === 'lane' && !!M0.cl === gwShut(gs.data(), M0.ra, M0.rb, now)) refuse('wac_lane', M0.cl ? 'That lane is closed already.' : 'That lane is open already.');
     const m = pace(ps.data() || {}, 'm', now), ref = db.collection('councilMotions').doc();
     const M = { ...M0, by: who.uid, bn: me.nm, reg: me.reg, t: now, u: now + WAC_MOTION_MS, v: { [me.reg]: { v: 1, id: who.uid, nm: me.nm, t: now } }, st: 'open' };
     tx.set(pr, { m }, { merge: true });
-    if (wacPasses(M.v, seatCount)) motionPass(tx, db, stateOf(st), ref, M, seatCount, now);
+    if (wacPasses(M.v, seatCount)) motionPass(tx, db, stateOf(st), ref, M, seatCount, now, gs);
     tx.create(ref, M);
     return { ok: true, id: ref.id, st: M.st };
   });
@@ -430,12 +443,12 @@ async function wacMotionVote(db, who, d, ctx) {
   if (!id || v === null) throw new HttpsError('invalid-argument', 'Choose a motion and For, Against or Abstain.');
   const me = await seatOf(db, who, ctx.eligibility, ctx.delegateOf), S0 = await fresh(db, ctx, me), seatCount = Object.keys(S0.seats).length;
   return db.runTransaction(async tx => {
-    const ref = db.doc('councilMotions/' + id), [s, st] = await tx.getAll(ref, stateRef(db));
+    const ref = db.doc('councilMotions/' + id), [s, st, gs] = await tx.getAll(ref, stateRef(db), gwStateRef(db));
     if (!s.exists) refuse('wac_gone', 'That motion is no longer before the Council.');
     const M = s.data();
     if (M.st !== 'open' || M.u <= now) refuse('wac_decided', 'That motion has been decided.');
     M.v = { ...(M.v || {}), [me.reg]: { v, id: who.uid, nm: me.nm, t: now } };
-    if (wacPasses(M.v, seatCount)) motionPass(tx, db, stateOf(st), ref, M, seatCount, now);
+    if (wacPasses(M.v, seatCount)) motionPass(tx, db, stateOf(st), ref, M, seatCount, now, gs);
     tx.set(ref, M);
     return { ok: true, st: M.st };
   });

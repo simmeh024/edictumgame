@@ -23,6 +23,7 @@ import { faAdmin, faModDelete, faForget } from './diplomacy.js';
 import { trDrop } from './treaties.js';
 import { bdDrop } from './borders.js';
 import { jvDrop } from './ventures.js';
+import { gwDrop } from './gateway.js';
 import { rdForget } from './riddles.js';
 import { fcForget } from './flagcomp-forget.js';
 import { ctForget } from './certamen.js';
@@ -791,6 +792,7 @@ async function mutate(db, actor, data, role = '') {
       await trDrop(db, target);
       await bdDrop(db, target);
       await jvDrop(db, target);
+      await gwDrop(db, target);
       await rdForget(db, target);
       const chat = await db.collectionGroup('chat').where('a', '==', target).get();
       if (!chat.empty) { const w = db.bulkWriter(); await Promise.all([Promise.all(chat.docs.map(d => w.delete(d.ref))), w.close()]); }

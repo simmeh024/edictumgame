@@ -320,8 +320,8 @@ function cxBldExtras(b,at){
     o.uu={u:u.u,s:u.s,d:u.d};const p=paidClean(u.p,ol?cxUpList(b.k,0,b.lu.l===3?2.5:1.5):cxUpList(b.k,u.u,0,tr));if(p)o.uu.p=p;
     /* g: the gold bars a block with gold on its price took, no more than its list price */
     if(!ol&&Number.isInteger(u.g)&&u.g>0)try{const m=cxUpGoldList(b.k,u.u,tr);if(m)o.uu.g=Math.min(u.g,m);}catch(e){}}
-  /* tu {l,ln,s,d,p}: a retool to tier l under way, only from all five blocks of the tier below */
-  const tu=b.tu;if(tu&&typeof tu==='object'&&tu.l===(tr||1)+1&&g===5&&!o.uu&&lnOk(tu.ln)&&Number.isFinite(tu.s)&&Number.isFinite(tu.d)&&tu.d>tu.s&&tu.d-tu.s<=7*DAY){
+  /* tu {l,ln,s,d,p}: a retool to tier l under way, only from all five blocks of the tier below, or as many as it asks (bTierFrom) */
+  const tu=b.tu;if(tu&&typeof tu==='object'&&tu.l===(tr||1)+1&&g>=bTierFrom(b.k,tu.l)&&!o.uu&&lnOk(tu.ln)&&Number.isFinite(tu.s)&&Number.isFinite(tu.d)&&tu.d>tu.s&&tu.d-tu.s<=7*DAY){
     o.tu={l:tu.l,ln:tu.ln,s:tu.s,d:tu.d};try{const p=paidClean(tu.p,bTierList(b.k,tu.l));if(p)o.tu.p=p;}catch(e){}
     if(Number.isInteger(tu.g)&&tu.g>0)try{const m=bTierGold(b.k,tu.l);if(m)o.tu.g=Math.min(tu.g,m);}catch(e){}}
   /* uq: upgrades waiting in the construction queue after uu (the construction queue, below). Asked for the record (at

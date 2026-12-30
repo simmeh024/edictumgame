@@ -130,7 +130,7 @@ try {
   check('short of oil: the page warns when more is used than made', low ? low.days < 3 && /at this rate/.test(r) && /Buy oil on the Trade page/.test(r) : r === '', { low, r });
 
   /* achievements */
-  const ach = await S(() => window.__game.UXP2().ACH.filter(a => a.c === 'air').map(a => [a.id, a.t])); check('ten achievements in a category of their own', ach.length === 10, ach);
+  const ach = await S(() => window.__game.UXP2().ACH.filter(a => a.c === 'air' && a.id.startsWith('air-')).map(a => [a.id, a.t])); check('ten achievements in a category of their own', ach.length === 10, ach);
 
   /* a phone, and the dark */
   await fill(900); await page.setViewportSize({ width: 390, height: 844 }); await sleep(700);
