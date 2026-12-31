@@ -156,6 +156,10 @@ const RC_SHARED_NAME = { [RC_WORLD]: 'the world chat', [RC_FR]: 'the French chat
 const chatOf = (d, regions) => typeof d.reg === 'string' && (regions.has(d.reg) || rcShared(d.reg)) ? d.reg : '';
 export const RC_TEXT = 300, RC_GAP = 1500, RC_MINUTE = 12, RC_HOUR = 150, RC_GUEST_HOUR = 20, RC_SAME = 120000, RC_KEEP = 30 * 86400000;
 const id20 = v => typeof v === 'string' && /^[A-Za-z0-9]{20}$/.test(v) ? v : '';
+/* any line's id: Firestore's own, or a system line's that is written once under a name (ws3-<uid>, sym-<id>-o,
+   wac-count-<month>), which players react to and staff remove as they do any other. Letters, digits, - and _ from a letter
+   or digit on: never a path, nor a name Firestore keeps for itself */
+export const rcLineId = v => typeof v === 'string' && /^[A-Za-z0-9][\w-]{0,139}$/.test(v) ? v : '';
 const line = (x, max) => typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '';
 /* the same words, however they are spaced or capitalised, for the repeat check */
 const sameKey = x => line(x, RC_TEXT).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
@@ -454,7 +458,7 @@ async function rcPost(db, who, d, regions) {
 
 /* a reaction: the same one again takes it back; another replaces it */
 async function rcReact(db, who, d, regions) {
-  const reg = chatOf(d, regions), id = id20(d.id), kind = RC_REACT.includes(d.k) ? d.k : '';
+  const reg = chatOf(d, regions), id = rcLineId(d.id), kind = RC_REACT.includes(d.k) ? d.k : '';
   if (!reg || !id || !kind) throw new HttpsError('invalid-argument', 'Choose a line and a reaction.');
   return db.runTransaction(async tx => {
     const e = await eligibility(tx, who, { linked: false });
@@ -481,7 +485,7 @@ export async function rcForget(db, uid, regs) {
 
 /* the author deletes their own line; staff delete anyone's, which the audit log keeps (with the words) */
 export async function rcDelete(db, who, d, regions) {
-  const reg = chatOf(d, regions), id = id20(d.id);
+  const reg = chatOf(d, regions), id = rcLineId(d.id);
   if (!reg || !id) throw new HttpsError('invalid-argument', 'Choose a line.');
   const ref = db.doc('rchat/' + reg + '/chat/' + id), s = await ref.get();
   if (!s.exists) return { ok: true };

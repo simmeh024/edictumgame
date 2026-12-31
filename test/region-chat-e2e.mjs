@@ -618,4 +618,17 @@ check('the audit log keeps both, with the words', await until(async () => { cons
   return a.some(d => d.fields.action?.stringValue === 'chat_broadcast' && d.fields.x?.stringValue === castWords) && a.some(d => d.fields.action?.stringValue === 'chat_broadcast_delete' && d.fields.line?.stringValue === cast?.id); }));
 await A.click('.adm-return'); await ready(A);
 
+/* ── 16. a system card with an id of its own (Letters from Willow Street, ws3-<uid>): reacted to and deleted from its menu,
+   as any line is; the server took neither until 31 December 2026 (rcLineId) ── */
+const card = 'ws3-' + uidB, wli = `#rgc-list .rgc-l[data-id="${card}"]`;
+await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/rchat/${reg}/chat/${card}`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' },
+  body: JSON.stringify({ fields: { a: { stringValue: uidB }, nm: { stringValue: 'Chatterly' }, x: { stringValue: 'Chatterly has read the last letter from Willow Street.' }, t: { integerValue: String(Date.now()) },
+    exp: { timestampValue: new Date(Date.now() + 86400000).toISOString() }, sys: { stringValue: 'ws3' }, ans: { integerValue: '22' }, k: { integerValue: '1' } } }) });
+await openChat(B); await openChat(C);
+check('a Willow Street card shows in both drawers', await until(async () => !!(await B.$(`${wli}.ws3-chat`)) && !!(await C.$(`${wli}.ws3-chat`)), 15000));
+await C.click(`${wli} .rgc-more`); await C.click(`${wli} .rgc-menu [data-k="bravo"]`);
+check('a reaction to it is kept and shown to everyone', await until(async () => /1/.test(await text(B, `${wli} .rgc-rx[data-k="bravo"]`)) && (await restListAdmin(`rchat/${reg}/chat`)).find(d => d.id === card)?.fields.rv?.mapValue?.fields?.[uidC]?.stringValue === 'bravo', 15000));
+await B.click(`${wli} .rgc-more`); await B.click(`${wli} .rgc-menu [data-rgc="del-ask"]`); await B.click(`${wli} .rgc-ask [data-rgc="del"]`);
+check('its nation deletes it, for everyone', await until(async () => !(await restListAdmin(`rchat/${reg}/chat`)).some(d => d.id === card) && !(await B.$(wli)) && !(await C.$(wli)), 15000));
+
 await finish();

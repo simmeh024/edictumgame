@@ -1918,6 +1918,30 @@ test('Region chat, the first route to another region: the first nation of a regi
   const x=await player(false,false,reg);await db.doc('bans/'+x.uid).set({t:Date.now()});await rejects(civic(x,{op:'rcRoute',rg:'mistral'}),'banned');
 });
 
+test('Region chat, system cards with an id of their own: a Willow Street card, a count of the Council and a region’s vote take reactions; its nation or staff remove it, nobody else, and it does not come back',async()=>{
+  const g=await player(),o=await player(),staff=await player(true);await auth.setCustomUserClaims(staff.uid,{admin:true});
+  await record(g,{wsf:Date.now()-60000,wsm:1});const {id}=await civic(g,{op:'rcWillow'}),ref=db.doc('rchat/meridian/chat/'+id);assert.equal(id,'ws3-'+g.uid);
+  // a reaction, another in its place, and the same one again takes it back
+  assert.deepEqual(await civic(o,{op:'rcReact',reg:'meridian',id,k:'bravo'}),{ok:true,k:'bravo'});
+  assert.deepEqual(await civic(o,{op:'rcReact',reg:'meridian',id,k:'hear'}),{ok:true,k:'hear'});assert.deepEqual((await ref.get()).get('rv'),{[o.uid]:'hear'});
+  assert.deepEqual(await civic(o,{op:'rcReact',reg:'meridian',id,k:'hear'}),{ok:true,k:''});assert.deepEqual((await ref.get()).get('rv'),{});
+  // removed by the nation it names, not by another, and never written again
+  await assert.rejects(civic(o,{op:'rcDelete',reg:'meridian',id}),e=>e.status==='PERMISSION_DENIED');assert.equal((await ref.get()).exists,true);
+  assert.deepEqual(await civic(g,{op:'rcDelete',reg:'meridian',id}),{ok:true});assert.equal((await ref.get()).exists,false);
+  assert.deepEqual(await civic(g,{op:'rcWillow'}),{ok:true,skip:'done'});assert.equal((await ref.get()).exists,false);
+  await rejects(civic(o,{op:'rcReact',reg:'meridian',id,k:'hear'}),'rc_gone');
+  // the other system lines written under an id of their own: staff remove them, with an entry in the audit log
+  for(const [reg,lid] of [['meridian','sym-abcDEF123-o'],['wac','wac-count-2026-12'],['meridian','greywater-vanishing-tide-v1-day-01']]){
+    const r=db.doc('rchat/'+reg+'/chat/'+lid);await r.set({a:'edictum',nm:'Edictum',x:'A system line',t:Date.now(),exp:new Date(Date.now()+DAY),st:'admin',tm:true});
+    assert.deepEqual(await civic(staff,{op:'rcReact',reg,id:lid,k:'bravo'}),{ok:true,k:'bravo'},lid);
+    assert.deepEqual(await civic(staff,{op:'rcDelete',reg,id:lid}),{ok:true},lid);assert.equal((await r.get()).exists,false,lid);
+    assert.equal((await db.collection('adminAudit').where('line','==',lid).get()).docs.filter(d=>d.get('action')==='chat_delete'&&d.get('actor')===staff.uid).length,1,lid);
+  }
+  // an id is one name in the chat's own collection, never a path or a name Firestore keeps for itself
+  for(const bad of ['ws3-'+g.uid+'/x/y','__name__',null])for(const d of [{op:'rcReact',k:'hear'},{op:'rcDelete'}])
+    await assert.rejects(civic(staff,{...d,reg:'meridian',id:bad}),e=>e.status==='INVALID_ARGUMENT',JSON.stringify(bad));
+});
+
 test('Region chat questions: a nation in its first week asks the region, three a day; an answer counts on it; one unanswered for 15 minutes goes up to the world chat once, with a pointer for the ambassadors',async()=>{
   const n=await player(),v=await player(true,true),w=await player(true,true),far=await player(true,true,'frostmarch');
   const nap=()=>new Promise(r=>setTimeout(r,1700)),L=async(reg,id)=>(await db.doc(`rchat/${reg}/chat/${id}`).get()).data();

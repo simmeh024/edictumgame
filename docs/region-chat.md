@@ -415,6 +415,9 @@ opens its category's list first. The probe's `G.CHAT()` gives `cats`, `flat` and
     writes `chat_broadcast_delete` `{line, x, removed}`; answers `{ok, removed}`.
   - `rcDelete {reg, id, report?}`: the author deletes their own line; staff (admin or mod claim) any line, which
     writes an `adminAudit` entry `chat_delete` with the words and closes the report if one is named.
+  - `rcReact` and `rcDelete` take any line's id (`rcLineId`): Firestore's own 20 characters, or the name of a system line
+    written once, such as `ws3-<uid>`, `sym-<id>-o` and `wac-count-<month>` (until 31 December 2026 those were refused).
+    Answers, pins, duels and holding a line for a moderator still take the 20 characters alone.
 - `functions/admin.js` `delete_post` takes `rc:<region>:<line>` from the Reports queue.
 - The lines are a `chat` collection with the author in `a`, as the alliance channels are, so deleting an account
   (`functions/accounts.js`) or an admin removing or banning a nation (`functions/admin.js`) deletes them too;

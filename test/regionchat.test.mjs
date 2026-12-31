@@ -2,7 +2,7 @@
    RC_MINUTE lines in any minute and RC_HOUR in any hour, counted from the times kept in rcPace/<uid>. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rcWait, RC_GAP, RC_MINUTE, RC_HOUR, RC_GUEST_HOUR, isRegionChatOp, rcSilence, RC_MUTE_HOURS, rcPicData, rcPicIn, RC_THUMB_MAX, RC_PIC_MAX } from '../functions/regionchat.js';
+import { rcWait, RC_GAP, RC_MINUTE, RC_HOUR, RC_GUEST_HOUR, isRegionChatOp, rcSilence, RC_MUTE_HOURS, rcPicData, rcPicIn, RC_THUMB_MAX, RC_PIC_MAX, rcLineId } from '../functions/regionchat.js';
 
 const NOW = 1_800_000_000_000, SEC = 1000;
 
@@ -125,4 +125,9 @@ test('a quick-command card keeps only its own fields, in range', async () => {
   for (const c of [null, [], { k: 'gold' }, { k: 'stock', v: [1, 2, 3], r: [1, 2, 3] }, { k: 'stock', v: [1, 2, 3, 4, 'x'], r: [0, 0, 0, 0, 0] },
     { k: 'rank', i: -1, p: 0, n: 0 }, { k: 'rank', i: 1.5, p: 0, n: 0 }, { k: 'nation', id: 'a/b', pop: 1, ci: 1, hx: 1, i: 0 }, { k: 'nation', id: 'abc', pop: 1, ci: 1, hx: 1 },
     { k: 'help' }, { k: 'help', s: 'War' }, { k: 'help', s: 'a/b' }, { k: 'help', s: 'x'.repeat(41) }]) refused(c);
+});
+
+test('a line is named by its own id or a system line’s, never by a path or a name Firestore keeps for itself', () => {
+  for (const id of ['QxbCXNzq6apemCVH07x9', 'ws3-3PwfT49At6z4EYGCOqQSoeRKT4h2', 'sym-abcDEF123-o', 'wac-moved', 'wac-count-2026-12', 'certamen000000000012', 'greywater-vanishing-tide-v1-day-01', 'ws3-' + 'u'.repeat(128)]) assert.equal(rcLineId(id), id);
+  for (const id of ['', '.', '..', '../nations', 'ws3-a/b', 'ws3-a/x/y', '__name__', '_x', '-ws3-x', 'ws3 x', 'ws3.x', 'ws3-x\n', 'u'.repeat(141), 7, null, undefined, {}, ['ws3-x']]) assert.equal(rcLineId(id), '', JSON.stringify(id));
 });
