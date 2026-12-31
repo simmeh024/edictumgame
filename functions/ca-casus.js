@@ -40,6 +40,7 @@ import { capOf } from './ca-muster-day.js';
 import { DECLARE_CODE, POWER_PART, judged, sidesRead, warDeclared, warNote } from './ca-power.js';
 import { savedOf } from './ca-march-due.js';
 import { NPC, warWithNpc } from './alliances.js';
+import { npcFell } from './npc-falls.js';
 import { TR_PEACE, trId, trLive, trVoid } from './treaty-rules.js';
 import { rcPactUntil } from './recruit-rules.js';
 import { csgCityAt, num, shielded, warOf } from './war-rules.js';
@@ -211,7 +212,7 @@ export async function caCasusOp(db, auth, d, able, now = Date.now()) {
   forcesGate(reg, parts);
   if (see) return casusSeeOp(db, uid, d, reg, parts, able, now);
   const npc = isNpc(q.d) ? NPC.get(q.d) : null;
-  if (isNpc(q.d) && (!npc || npc.reg !== reg || reg !== CA_REG)) throw refuse('ca_cas_gone');
+  if (isNpc(q.d) && (!npc || npc.reg !== reg || reg !== CA_REG || await npcFell({ get: r => r.get() }, db, reg, q.d))) throw refuse('ca_cas_gone');
   const cfg = await caCfgLoad();
   for (const k of Object.values(CAS_CFG)) caCfgGet(cfg, k);
   /* the resolver imports this feature's handler, so its dueAdd is fetched when first needed */

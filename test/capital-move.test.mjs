@@ -49,7 +49,7 @@ test('the final assault: a move marks the siege fallen with the new capital, a l
   /* a siege: a capital it lost before is no bar to another, and only the same capital's siege stands for it */
   assert.match(ref, /if \(x\.st === 'fell'\) \{ if \(typeof x\.ni !== 'string'\) return \{ ok: false, why: 'gone' \};/);
   assert.match(ref, /if \(x\.a === uid && x\.st === 'on' && x\.c === c && siegeStands\(x, now, callerMs\)\)/);
-  assert.match(ref, /const cn = str\(\(moved && moved\.nn\) \|\| them\.capital\);/, 'named after the city it moved to');
+  assert.match(ref, /const cn = str\(\(moved && moved\.nn\) \|\| \(npc \? data\.cn : them\.capital\)\);/, 'named after the city it moved to');
 });
 test('the letter: the capital has fallen, the government moved, the war goes on', () => {
   const L = warLetter({ site: 'https://x', from: 'a@x' }, { to: 'p@x', kind: 'moved', by: 'Axe', nation: 'Vesad', capital: 'Adler', nn: 'Brill', tok: 't' });
@@ -129,7 +129,7 @@ test('only a nation’s last capital ends it: the map, its wars, its fallen scre
   for (const k of ['const FL=wrEndsAt(TERR_AT),FM=wrFallsAt(TERR_AT).filter(F=>F.ni),MV=new Map(', 'const FL=wrEndsAt(null).slice().reverse().slice(0,8);', "const f=wrEndsAt(null).find(x=>x.d===MON_FIRST.id)", 'const FL=wrEndsAt(null);if(monMemo.FL===FL'])
     assert.ok(src.includes(k), k);
   /* a siege stands for the capital its nation has now */
-  assert.match(fn('wrSiege'), /const cap=cellOf\(D\.loc\);/);assert.match(fn('wrSiege'), /if\(cap>=0&&x\.c!==cap\)continue;/);
+  assert.match(fn('wrSiege'), /const cap=D\.npc\?num0\(MAP\.npcLoc\[d\]===undefined\?-1:MAP\.npcLoc\[d\]\):cellOf\(D\.loc\);/);assert.match(fn('wrSiege'), /if\(cap>=0&&x\.c!==cap\)continue;/);
 });
 
 /* ── captured cities: their edicts ── */
@@ -194,7 +194,8 @@ test('a computer nation’s city: kept with what it drew, and gone from that nat
   assert.match(src, /if\(x\.npc\)\{for\(const c of npcCities\(x\.id\)\)\{if\(typeof npcGone==='function'&&npcGone\(x\.id,c\)\)continue;all\.push\(/, 'cityState');
   assert.equal(src.split("npcCities(x.id).filter(c=>!(typeof npcGone==='function'&&npcGone(x.id,c)))").length, 3, 'the harbours and the trade ports');
   assert.match(src, /if\(!x\.npc&&Array\.isArray\(x\.n\.czr\)\)h=Math\.imul\(h\^\(x\.n\.czr\.length\+7919\),16777619\);/, 'the cities are read again when one is razed');
-  assert.match(src, /if\(x\.npc\)return 'Computer nations’ capitals cannot be besieged\.';/, 'a computer nation’s capital is never taken');
+  /* its capital too, once its other cities are gone (31 December 2026, test/npc-falls.test.mjs) */
+  assert.ok(!src.includes('Computer nations’ capitals cannot'));
 });
 test('a nation that fell before the fate of its cities was decided: they still wait on the taker’s desk', () => {
   const D = { name: 'Vesad', founded: 77, loc: 'L11', cities: [{ id: 'cap', c: 11, nm: 'Adler' }, { id: 'c1', c: 45, nm: 'Brill', b: [{ k: 'farm', d: 1 }] }, { id: 'c3', c: 46, nm: 'Dunn' }, { id: 'c4', c: 47, nm: 'Elm' }] };

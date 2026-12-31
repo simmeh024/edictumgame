@@ -72,9 +72,11 @@ function mapAhead(d){return !!d&&typeof d==='object'&&(typeof d.cv==='number'&&d
    10 (31 December 2026): the Materials Laboratory (docs/materials-centre.md), which an older page would drop.
    11 (31 December 2026): tiers III and IV of the Production and Society buildings (docs/city-tiers.md), whose gold on a retool or
    an upgrade under way an older page would forget.
+   12 (31 December 2026): computer nations fall (docs/npc-falls.md). An older page keeps the fallen one standing, so claims on
+   the land it left are refused there.
    RAISE IT BY ONE with every new kind of building, a higher CLAIM_MAX, or anything else an older page would leave out of
    a field it knows: test/old-pages.test.mjs says when. Never lower it, not even to take a change back. */
-const SAVE_BV=11;
+const SAVE_BV=12;
 /* the SAVE_BV of the page that wrote record d, 0 for one from before it: a page that does not know the field keeps the
    number it read, but lists it among the fields it does not know */
 const buildOf=d=>d&&Number.isInteger(d.bv)&&d.bv>0&&!(Array.isArray(d._fk)&&d._fk.includes('bv'))?d.bv:0;
@@ -523,9 +525,9 @@ function foundRegionBrowser(){
    so this costs no reads), how many were founded this week or were active lately, and a row of their flags,
    topped up with the computer-run nations' */
 function foundLifeHTML(){
-  const now=Date.now(),npc=NPC_NATIONS.length,live=S.mode!=='local'&&!!S.worldAll;
+  const now=Date.now(),npc=npcsUp(null).length,live=S.mode!=='local'&&!!S.worldAll;
   const ps=live?Object.keys(S.world||{}).filter(id=>id!==S.uid).map(id=>S.world[id]).filter(n=>n&&n.name&&n.flag).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)):[];
-  const flags=ps.slice(0,9).concat(NPC_NATIONS.slice().sort((a,b)=>b.pop-a.pop).slice(0,Math.max(0,9-ps.length)));
+  const flags=ps.slice(0,9).concat(npcsUp(null).slice().sort((a,b)=>b.pop-a.pop).slice(0,Math.max(0,9-ps.length)));
   const c=live?regCount(REG.id):0,wk=ps.filter(n=>now-(n.founded||0)<7*DAY).length,on=ps.filter(n=>now-(n.updatedAt||0)<15*6e4).length;
   let t;
   if(!live)t=`${npc} computer-run nations live here.`;

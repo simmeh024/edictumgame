@@ -71,6 +71,7 @@ import { STARTER_CFG, STARTER_MODELS, starterOf } from './ca-starter.js';
 import { BASE_TOP, BASE_UP_KIND, BASE_LEVELS, LEVEL_CFG, UP_RES, basesAllowed, basesCounted, basePays, baseUpPrice, baseUpHours, homesOf, publicBase } from './ca-base-levels.js';
 import { armyPays, ruinDrop, ruinPrice } from './ca-siege-core.js';
 import { dueAdd } from './ca-resolver.js';
+import { moraleBegin } from './ca-upkeep.js';
 import { regionMs } from './forbidden.js';
 import { nationText } from './nationtext.js';
 import DATA from './civic-data.json' with { type: 'json' };
@@ -264,9 +265,11 @@ export async function baseFound(tx, db, { uid, reg, parts, cfg, gap, grid, land,
   const H = homesOf({ army: A1, counts: ledgerCounts(L.head), bases, vals: cfg.vals }), A = H || A1;
   const F = ruin ? null : starterOf({ b: id, bases, head: L.head, army: A, designs, id: db.collection(CA_FORCES).doc().id, vals: cfg.vals, now });
   forcesSet(tx, db, uid, { reg, parts, kind: BASE_KIND_COL, id, data: base, now });
-  if (F) forcesSet(tx, db, uid, { reg, parts, data: F.data, now });
-  else if (H) forcesSet(tx, db, uid, { reg, parts, data: H, now });
-  else if (ruin) { const { v: _v, t: _t, reg: _r, rv, ...rest } = A1; forcesSet(tx, db, uid, { reg, parts, data: { ...rest, rv: (Number.isInteger(rv) ? rv : 0) + 1 }, now }); }
+  /* and with its first base the days of its bases' morale begin (#804) */
+  const mo = moraleBegin(tx, db, { uid, reg, parts, army: A1, now, dueAdd });
+  if (F) forcesSet(tx, db, uid, { reg, parts, data: { ...F.data, ...mo }, now });
+  else if (H) forcesSet(tx, db, uid, { reg, parts, data: { ...H, ...mo }, now });
+  else if (ruin || mo.mo) { const { v: _v, t: _t, reg: _r, rv, ...rest } = A1; forcesSet(tx, db, uid, { reg, parts, data: { ...rest, ...mo, rv: (Number.isInteger(rv) ? rv : 0) + 1 }, now }); }
   ledgerSeal(tx, L, { reg, parts, o: ruin ? 'caRebuild' : 'caBase', entries: [{ k: 'base', x: id, v: 1 }, ...(F ? F.entries : [])], now });
   /* the summary is written whole: the bases with the new one, and the title of its army as it is now (L.head is the
      ledger just sealed), or the one it had while a number of strength is not set. With its first base, a new nation's

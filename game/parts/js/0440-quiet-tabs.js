@@ -498,9 +498,21 @@ go=(f=>function(){const r=f.apply(this,arguments);
   return r;})(go);
 function trBusy(){const a=document.activeElement;return unkeptNow()||(window.__edictum&&window.__edictum.keepPage&&window.__edictum.keepPage())||!!(a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))||!!(NWE.dirty||NWE.busy)||OBS;}
 
+/* the computer nations of the region that have fallen by time at (null: now), by id; and those standing then. NPC_NATIONS,
+   NPC_SET and NPC_BY_ID keep the whole roster: history still names them */
+const NPC_NONE=new Set();let npcDnMemo={v:null,s:NPC_NONE},npcUpMemo={s:null,k:'',l:null};
+function npcDown(at){
+  const v=typeof WR==='undefined'?[]:wrEndsAt(at);if(!v.length)return NPC_NONE;if(npcDnMemo.v===v)return npcDnMemo.s;
+  const l=v.filter(F=>NPC_SET.has(F.d)).map(F=>F.d),s=l.length?new Set(l):NPC_NONE;npcDnMemo={v,s};return s;
+}
+function npcFell(id,at){return typeof id==='string'&&npcDown(at===undefined?TERR_AT:at).has(id);}
+function npcsUp(at){
+  const s=npcDown(at===undefined?TERR_AT:at);if(!s.size)return NPC_NATIONS;
+  const k=NPC_NATIONS.map(x=>x.id).join();if(npcUpMemo.s!==s||npcUpMemo.k!==k)npcUpMemo={s,k,l:NPC_NATIONS.filter(x=>!s.has(x.id))};return npcUpMemo.l;
+}
 function allNations(){
   npcLive();
-  const out=NPC_NATIONS.map(n=>({id:n.id,n,npc:true}));
+  const out=npcsUp().map(n=>({id:n.id,n,npc:true}));
   if(S.mode!=='local')for(const id of Object.keys(S.world)){if(id!==S.uid)out.push({id,n:S.world[id]});}
   /* observing, the stand-in is nobody's nation */
   if(S.nation&&!OBS)out.push({id:S.uid||'me',n:S.nation,me:true});
@@ -508,7 +520,7 @@ function allNations(){
 }
 function findNation(id){
   /* in a pass (see passRun) every nation by its id once, not the whole list built and searched for each question */
-  if(PASS.m)return passGet('nat','',()=>{const m=new Map();for(const x of allNations())if(!m.has(x.id))m.set(x.id,x);return m;}).get(id);
+  if(PASS.m)return passGet('nat',TERR_AT==null?'':String(TERR_AT),()=>{const m=new Map();for(const x of allNations())if(!m.has(x.id))m.set(x.id,x);return m;}).get(id);
   return allNations().find(x=>x.id===id);
 }
 

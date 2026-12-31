@@ -79,6 +79,7 @@ import { bqSettle, bqClubAt, BQ_BASE } from './build-rules.js';
 import { anSettle, anNeedsClub, anNeedsPiece, anRecSettle } from './anthem-rules.js';
 import { efoCfg, efoRoom, efoFound, efoRefuseFull, efoSalt } from './efo.js';
 import { caGateOp, caHoldSave, caParts } from './ca-gate.js';
+import { fallList, npcFallsRef } from './npc-falls.js';
 import { frCredit, callerNow, callerMs } from './forbidden.js';
 import { frGiven } from './forbidden-tools.js';
 
@@ -741,9 +742,10 @@ function civicRecord(reg, saved, account, actor, standing, hidden, linked) {
    last twelve cycles. tx: an action's transaction, or a read-only one (regionBase) */
 async function regionRecords(tx, db, reg) {
   const root = db.doc('assemblyRegions/' + reg);
-  const [meta, nations, actors, cycles] = await Promise.all([
+  const [meta, nations, actors, cycles, fell] = await Promise.all([
     tx.get(root), tx.get(db.collection('nations').where('reg', '==', reg)),
-    tx.get(root.collection('actors')), tx.get(root.collection('cycles').orderBy('c', 'desc').limit(12))
+    tx.get(root.collection('actors')), tx.get(root.collection('cycles').orderBy('c', 'desc').limit(12)),
+    tx.get(npcFallsRef(db, reg))
   ]);
   // Fresh provider data prevents an unlinked/disabled identity retaining political power through a cache: actions
   // and the closing of a cycle read it here, in their transaction; only the read-only view (regionBase) is kept.
@@ -757,19 +759,19 @@ async function regionRecords(tx, db, reg) {
     const u = auth.get(saved.id), standing = !!(u && !u.disabled && !ban.exists && !mod.get('hidden') && !(mod.get('removed') >= generation));
     records.push(civicRecord(reg, saved, account, byId.get(saved.id), standing, !!mod.get('hidden'), !!u && registered(u)));
   }
-  return { root, meta, records, actors: byId, locks: cycles.docs.map(s => s.data()), worldNations: nations.docs, haalesh: reg === 'cloudspine' ? meta.get('haalesh') || null : null };
+  return { root, meta, records, actors: byId, locks: cycles.docs.map(s => s.data()), worldNations: nations.docs, haalesh: reg === 'cloudspine' ? meta.get('haalesh') || null : null, falls: fallList(fell) };
 }
 
 async function regionState(tx, db, reg, now) {
   const base = await regionRecords(tx, db, reg);
-  return { ...base, dh: base.meta.get('dh'), ...regionDue(reg, base.root, base.records, base.locks, now, base.haalesh, base.meta.get('dh')) };
+  return { ...base, dh: base.meta.get('dh'), ...regionDue(reg, base.root, base.records, base.locks, now, base.haalesh, base.meta.get('dh'), base.falls) };
 }
 
 /* what the Assembly owes at `now`: cycles past their close to finalise and cycles to lock, as writes (pending),
    also added to locks. Cycles close in order, each keeping the rulebook as it leaves it (bk, bx) and its page in the
    Book of Resolutions (book: asmBook/{c}); the cycle locked now opens its debate on the Community Board (debate) */
-function regionDue(reg, root, records, locks, now, haalesh, dh) {
-  const opts = { dh: Array.isArray(dh) ? dh : [] }, engine = assemblyEngine(reg, records, locks, haalesh, opts), c = engine.cycle(now);
+function regionDue(reg, root, records, locks, now, haalesh, dh, falls) {
+  const opts = { dh: Array.isArray(dh) ? dh : [], falls: falls || [] }, engine = assemblyEngine(reg, records, locks, haalesh, opts), c = engine.cycle(now);
   const pending = [], book = [], ident = {};
   let debate = null;
   const close = (L, eng) => {
@@ -938,7 +940,7 @@ function regionBase(db, reg, key) {
    kept region view as the Assembly page's (one read of its root within the minute) */
 async function councilDelegate(db, reg) {
   const meta = await db.doc('assemblyRegions/' + reg).get(), base = await regionBase(db, reg, rootKey(meta));
-  const now = Date.now(), eng = assemblyEngine(reg, base.records, base.locks, base.haalesh, { dh: meta.get('dh') || [] }), D = eng.delegate(base.records, now).D;
+  const now = Date.now(), eng = assemblyEngine(reg, base.records, base.locks, base.haalesh, { dh: meta.get('dh') || [], falls: base.falls }), D = eng.delegate(base.records, now).D;
   if (!D) return null;
   const r = base.records.find(x => x.id === D.id), ev = eng.cabinet(now, D).e, er = ev && base.records.find(x => x.id === ev);
   return { id: D.id, nm: r ? text(r.n.name, 80) : '', k: D.k || 0, env: er ? { id: er.id, nm: text(er.n.name, 80) } : null };
@@ -947,7 +949,7 @@ async function councilDelegate(db, reg) {
    Delegate, and the Vice-Delegate standing in for one who is away; from the same kept region view. The clock asks too */
 export async function regionSeats(db, reg) {
   const meta = await db.doc('assemblyRegions/' + reg).get(), base = await regionBase(db, reg, rootKey(meta));
-  const now = Date.now(), eng = assemblyEngine(reg, base.records, base.locks, base.haalesh, { dh: meta.get('dh') || [] }), D = eng.delegate(base.records, now).D;
+  const now = Date.now(), eng = assemblyEngine(reg, base.records, base.locks, base.haalesh, { dh: meta.get('dh') || [], falls: base.falls }), D = eng.delegate(base.records, now).D;
   const seat = n => !!n.civicAt && n.civicAt <= now && (!n.asm.o || n.asm.j > n.asm.o), nm = r => text(r.n.name, 80) || 'A nation';
   const v = D && eng.away(D, now) ? (eng.cabinet(now, D) || {}).v || '' : '';
   return { D: D ? { id: D.id, nm: nm(D.r) } : null, stand: v, members: base.records.filter(x => seat(x.n)).map(x => ({ id: x.id, nm: nm(x) })) };
@@ -956,7 +958,7 @@ export async function regionSeats(db, reg) {
    Envoy, the Herald) as the Assembly has them now, from the same kept region view */
 async function regionOfficers(db, reg) {
   const meta = await db.doc('assemblyRegions/' + reg).get(), base = await regionBase(db, reg, rootKey(meta));
-  const now = Date.now(), eng = assemblyEngine(reg, base.records, base.locks, base.haalesh, { dh: meta.get('dh') || [] }), D = eng.delegate(base.records, now).D;
+  const now = Date.now(), eng = assemblyEngine(reg, base.records, base.locks, base.haalesh, { dh: meta.get('dh') || [], falls: base.falls }), D = eng.delegate(base.records, now).D;
   if (!D) return [];
   const c = eng.cabinet(now, D) || {};
   return [D.id, c.v, c.e, c.h].filter(x => typeof x === 'string' && x);
@@ -988,7 +990,7 @@ async function regionView(db, who, waited) {
   const mine = civicRecord(reg, e.saved, e.account, base.actors.get(uid), !e.moderated, !!e.mod.get('hidden'), who.registered);
   const records = base.records.filter(r => r.id !== uid), at = records.findIndex(r => r.id > uid);
   records.splice(at < 0 ? records.length : at, 0, mine);  // in the query's order, by document id
-  const locks = base.locks.map(L => ({ ...L })), due = regionDue(reg, base.root, records, locks, now, base.haalesh, meta.get('dh'));
+  const locks = base.locks.map(L => ({ ...L })), due = regionDue(reg, base.root, records, locks, now, base.haalesh, meta.get('dh'), base.falls);
   const chair = delegateNext(meta.get('dh'), due.engine.state(now).D?.id || '', now);
   if (!due.pending.length && !chair) return output({ records, locks, engine: due.engine, dh: meta.get('dh') }, uid, now, e);
   // a cycle to close or lock: one transaction per region at a time here, and the rest read what it wrote
@@ -1013,7 +1015,7 @@ async function observeView(db, who, reg) {
   await mayObserve(db, who);
   const now = Date.now(), meta = await db.doc('assemblyRegions/' + reg).get();
   const base = await regionBase(db, reg, rootKey(meta));
-  const records = base.records.slice(), locks = base.locks.map(L => ({ ...L })), due = regionDue(reg, base.root, records, locks, now, base.haalesh, meta.get('dh'));
+  const records = base.records.slice(), locks = base.locks.map(L => ({ ...L })), due = regionDue(reg, base.root, records, locks, now, base.haalesh, meta.get('dh'), base.falls);
   return output({ records, locks, engine: due.engine, dh: meta.get('dh') }, '', now, { n: { reg }, kind: 'observer', readyAt: 0, moderated: false });
 }
 
@@ -1331,7 +1333,7 @@ async function assemblyTx(db, who, d, systemNow, fresh) {
       tx.set(db.doc('worldEvents/' + DH_ASM_EVENT), { respondedAt: now, passed: !!closingMotion.ok }, { merge: true });
       tx.create(db.doc('adminAudit/' + DH_ASM_EVENT + '-reply'), { action: 'dhaluun_condemnation_reply', actor: 'assembly', outcome: 'completed', at: FieldValue.serverTimestamp(), cycle: closingMotion.c, passed: !!closingMotion.ok });
     }
-    if(exileOutcome){writeExileOutcome(tx,db,ctx,exileOutcome,now);ctx.engine=assemblyEngine(reg,ctx.records,ctx.locks,ctx.haalesh,{dh:ctx.dh||[]});}
+    if(exileOutcome){writeExileOutcome(tx,db,ctx,exileOutcome,now);ctx.engine=assemblyEngine(reg,ctx.records,ctx.locks,ctx.haalesh,{dh:ctx.dh||[],falls:ctx.falls});}
     if (cbMeta) tx.set(cbMeta.ref, cbCounted(cbMeta, now, { n: ctx.debate ? 1 : 0, r: (replyOnBoard ? 1 : 0)+(exileOutcome?.replyOnBoard ? 1 : 0) }));
     if (paper) tx.set(paper.ref, paper.doc, { merge: true });
     if (action && dRec && dMine) {
@@ -1347,7 +1349,7 @@ async function assemblyTx(db, who, d, systemNow, fresh) {
         const p = a.p || previousProposal;
         if (p) tx.set(ctx.root.collection('proposals').doc(ctx.engine.key(who.uid,p)), { uid: who.uid, ...p, status: op === 'withdraw' ? 'withdrawn' : 'queued', at: now });
       }
-      ctx.engine = assemblyEngine(reg, ctx.records, ctx.locks, ctx.haalesh, { dh: ctx.dh || [] });
+      ctx.engine = assemblyEngine(reg, ctx.records, ctx.locks, ctx.haalesh, { dh: ctx.dh || [], falls: ctx.falls });
     }
     // Avoid a write on every read when nothing changed; boundary creation still owns a revision.
     const D = ctx.engine.state(now).D, dh = delegateNext(ctx.meta.get('dh'), D?.id || '', now), writes = action || ctx.pending.length || exileOutcome || dh;
@@ -1663,7 +1665,7 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
     return chatDelegates(db, d.ids, regions, region => keptChair(chairs(db), region, async reg => {
       const now = Date.now(), meta = await db.doc('assemblyRegions/' + reg).get();
       const base = await regionBase(db, reg, rootKey(meta));
-      return assemblyEngine(reg, base.records, base.locks, base.haalesh, { dh: meta.get('dh') || [] }).delegate(base.records, now).D?.id || '';
+      return assemblyEngine(reg, base.records, base.locks, base.haalesh, { dh: meta.get('dh') || [], falls: base.falls }).delegate(base.records, now).D?.id || '';
     }));
   }
   if (d.op === 'authorizeSave') return frKept(await permit(db, who, d, { ip: ipOf(req) }), req);

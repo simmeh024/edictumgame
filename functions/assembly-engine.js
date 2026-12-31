@@ -162,6 +162,13 @@ const ASM_MARK=7*DAY,ASM_MK_NEW=14*DAY,ASM_NPC_LAUD=6;
 const ASM_SANC=14*DAY,asmMarkLen=m=>m==='s'?ASM_SANC:ASM_MARK;
 const asmTg=cat=>{const C=ASM_CATS[cat];return C&&C.tg||'';};
 const asmNpcOf=id=>NPC_NATIONS.find(x=>x.id===id)||null;
+/* the computer nations of the region that fell (functions/npc-falls.js): [{d, t, a, an, dn, cd}], oldest first; a took its
+   capital at t, and cd are the others that condemned it. The server's engine has the list (tools/build-civic.mjs), the
+   game's reads the region's sieges (set below). One that fell has no seat from that moment: it backs nobody, tables
+   nothing, and is not counted in a vote that had not closed */
+const asmFalls=()=>Array.isArray(OPTS.falls)?OPTS.falls:[];
+/* the computer nations with a seat at T: settled by the start of its cycle, and standing */
+function asmNpcs(T){const F=asmFalls(),t0=asmT0(asmCyc(T));return NPC_NATIONS.filter(x=>!(x.founded&&x.founded>t0)&&!F.some(f=>f.d===x.id&&f.t<=T));}
 /* the marks in force at T, from the finished counts */
 function asmMarks(L,T){
   const out=[];
@@ -170,12 +177,12 @@ function asmMarks(L,T){
   return out.sort((p,q)=>p.a-q.a||asmCmp(p.k,q.k));
 }
 /* the nation named, as a record: a computer nation of the region, or a player nation in it */
-function asmTgRec(id,recs){const x=asmNpcOf(id);if(x)return {id,n:x,npc:true};return recs.find(r=>r.id===id)||null;}
+function asmTgRec(id,recs,T){const x=asmNpcOf(id);if(x)return T&&asmFalls().some(f=>f.d===id&&f.t<=T)?null:{id,n:x,npc:true};return recs.find(r=>r.id===id)||null;}
 /* why a resolution may not name nation id for mark m at time T (by: its proposer); '' when it may */
 function asmTgWhy(id,m,recs,T,by,L){
   if(!asmIdOk(id))return 'Choose the nation the resolution names.';
   if(id===by)return 'A resolution cannot name the nation that proposes it.';
-  const r=asmTgRec(id,recs);if(!r||r.hidden)return 'That nation is not in the region.';
+  const r=asmTgRec(id,recs,T);if(!r||r.hidden)return 'That nation is not in the region.';
   const nm=r.n.name||'That nation';
   if((m==='x'||m==='s')&&!r.npc){
     if(T-(r.n.founded||0)<ASM_MK_NEW)return `${nm} is in its first fortnight, so it cannot be ${m==='s'?'sanctioned':'condemned'} yet.`;
@@ -192,14 +199,34 @@ const ASM_LAUD=[
   ['Laurels for {N}','{B} proposes that {N} be crowned with the Assembly’s laurel, on the grounds that nobody has complained about it all month.']
 ];
 function asmNpcLaud(c,recs){
-  if(!recs||!NPC_NATIONS.length||hash(REG.id+':asmlaud:'+c)%ASM_NPC_LAUD)return null;
-  const t0=asmT0(c),mem=recs.filter(r=>!r.hidden&&asmMemberAt(r.n,t0)&&!asmAbsentAt(r.n,t0));if(!mem.length)return null;
+  const t0=asmT0(c),np=asmNpcs(t0);if(!recs||!np.length||hash(REG.id+':asmlaud:'+c)%ASM_NPC_LAUD)return null;
+  const mem=recs.filter(r=>!r.hidden&&asmMemberAt(r.n,t0)&&!asmAbsentAt(r.n,t0));if(!mem.length)return null;
   const L=asmLocks(recs);let best=null;
-  for(const x of NPC_NATIONS){if(x.founded&&x.founded>t0)continue;const b=asmNpcBacks(x,mem,c);if(!b.r||asmTgWhy(b.r.id,'c',recs,t0,x.id,L))continue;
+  for(const x of np){const b=asmNpcBacks(x,mem,c);if(!b.r||asmTgWhy(b.r.id,'c',recs,t0,x.id,L))continue;
     if(!best||b.a>best.a||(b.a===best.a&&asmCmp(x.id,best.x.id)<0))best=b;}
   if(!best)return null;
   const T=ASM_LAUD[hash(REG.id+':laudt:'+c)%ASM_LAUD.length],N=best.r.n.name,put=s=>s.split('{N}').join(N).split('{B}').join(best.x.name);
   return {c,k:'npc~'+REG.id+'~'+c,ti:asmClean(put(T[0]),ASM_TI),tx:asmClean(put(T[1]),ASM_TX),cat:'commend',g:0,by:best.x.id,bn:best.x.name,w:'n',lt:0,tg:best.r.id,tn:asmClean(N,40)};
+}
+
+/* A motion to condemn the nation that ended a computer nation, from those of the others that rolled to condemn it (31
+   December 2026): the first of them still standing proposes it, the rest support it, and all of them vote for it
+   (asmNpcVote). It waits for the vote among the members' proposals, and lapses as they do. T: when it is looked for */
+const ASM_FALL_RES=[
+  ['For the Fall of {D}','{B} moves that the Assembly condemn {N}, whose army stormed the capital of {D} and took a whole nation off the map.'],
+  ['An Empty Seat in the Chamber','{D} sat among us, voted among us and was late with its papers among us. {B} asks the Assembly to condemn {N}, which ended it.'],
+  ['Who Is Next?','{B} would like it noted that {D} had a flag, an anthem and a table booked for spring, and moves that {N} be condemned for taking all three.']
+];
+const asmFallKey=F=>'npcx~'+F.d+'~'+F.t.toString(36);
+const asmFallOf=k=>typeof k==='string'&&k.startsWith('npcx~')&&asmFalls().find(F=>asmFallKey(F)===k)||null;
+function asmFallMotions(recs,T){
+  const out=[];
+  for(const F of asmFalls()){
+    if(!(F.t<T)||!F.cd||!F.cd.length)continue;const up=asmNpcs(T).filter(x=>F.cd.includes(x.id));if(!up.length)continue;
+    const k=asmFallKey(F),r=recs.find(x=>x.id===F.a),N=(r&&r.n.name)||F.an||'a nation',R=ASM_FALL_RES[hash(k)%ASM_FALL_RES.length],put=s=>s.split('{N}').join(N).split('{B}').join(up[0].name).split('{D}').join(F.dn||'a neighbour');
+    out.push({r:{id:up[0].id,n:up[0]},p:{t:F.t,ti:asmClean(put(R[0]),ASM_TI),tx:asmClean(put(R[1]),ASM_TX),c:'condemn',g:0,tg:F.a,tn:asmClean(N,40)},k,np:up.slice(1).map(x=>x.id)});
+  }
+  return out;
 }
 
 /* ── the records of the region ── */
@@ -226,7 +253,7 @@ function asmDelegateAt(recs,T){
   const info=new Map(mem.map(r=>[r.id,{r,k:0,by:[],np:[],reach:0,ab:asmAbsentAt(r.n,T)}]));
   for(const r of here){const a=asmA(r.n);if(!a||!a.e)continue;const seen=new Set();
     for(const e of a.e){if(e.i===r.id||seen.has(e.i)||!info.has(e.i)||e.t>T||(e.w&&e.w<=T))continue;seen.add(e.i);const o=info.get(e.i);o.k++;o.by.push(r.id);o.reach=Math.max(o.reach,e.t);}}
-  const npc=NPC_NATIONS.filter(x=>!x.founded||x.founded<=asmT0(c)).map(x=>asmNpcBacks(x,here.filter(r=>!r.n.gu),c));
+  const npc=asmNpcs(T).map(x=>asmNpcBacks(x,here.filter(r=>!r.n.gu),c));
   for(const b of npc)if(b.r){const o=info.get(b.r.id);o.k++;o.np.push(b.x.id);o.reach=Math.max(o.reach,asmT0(c));}
   for(const o of info.values()){o.by.sort(asmCmp);o.np.sort(asmCmp);}
   let best=null;
@@ -279,17 +306,17 @@ const ASM_RD_RES=[
   {c:'regday',ti:'Lantern Night',dy:{m:12,d:1},tx:'On the first night of December every member lights a lantern in its capital, and the region looks lovely from the moon.'}
 ];
 function asmNpcRd(c){
-  if(!NPC_NATIONS.length||hash(REG.id+':asmrd:'+c)%ASM_NPC_RD)return null;
-  const R=ASM_RD_RES[hash(REG.id+':asmrdk:'+c)%ASM_RD_RES.length],pool=NPC_NATIONS.filter(x=>!(x.founded&&x.founded>asmT0(c)));if(!pool.length)return null;
+  const pool=asmNpcs(asmT0(c));if(!pool.length||hash(REG.id+':asmrd:'+c)%ASM_NPC_RD)return null;
+  const R=ASM_RD_RES[hash(REG.id+':asmrdk:'+c)%ASM_RD_RES.length];
   const by=pool[hash(REG.id+':asmrdby:'+c)%pool.length];
   return Object.assign({c,k:'npc~'+REG.id+'~'+c,ti:R.ti,tx:R.tx,cat:R.c,g:0,by:by.id,bn:by.name,w:'n',lt:0},R.dy?{dy:{m:R.dy.m,d:R.dy.d}}:{});
 }
 function asmNpcRes(c,recs){
-  const L=ASM_RES.length;if(!L||!NPC_NATIONS.length)return null;
+  const L=ASM_RES.length,np=asmNpcs(asmT0(c));if(!L||!np.length)return null;
   const lau=asmNpcLaud(c,recs);if(lau)return lau;
   const rd=asmNpcRd(c);if(rd)return rd;
   const b=Math.floor(c/L),R=ASM_RES[asmPerm(L,hash(REG.id+':asmres:'+b))[c-b*L]];
-  let by=NPC_NATIONS[0],bs=-Infinity;for(const x of NPC_NATIONS){if(x.founded&&x.founded>asmT0(c))continue;const s=asmNpcScore(x,R,c);if(s>bs){bs=s;by=x;}}
+  let by=np[0],bs=-Infinity;for(const x of np){const s=asmNpcScore(x,R,c);if(s>bs){bs=s;by=x;}}
   return {c,k:'npc~'+REG.id+'~'+c,ti:R.ti,tx:R.tx,cat:R.c,g:R.g,by:by.id,bn:by.name,w:'n',lt:0};
 }
 /* the resolution that goes to the vote in cycle c, computed from the records as they stood at its start */
@@ -302,13 +329,14 @@ function asmPickRaw(c,recs,ex){
     /* nor one naming a nation it may no longer name: gone from the region, or already wearing that mark */
     if(asmTg(p.c)&&asmTgWhy(p.tg,asmTg(p.c),recs,t0,r.id,asmLocks(recs)))continue;
     cands.push({r,p,k});}
+  for(const x of asmFallMotions(recs,t0)){const cp=asmCyc(x.p.t);if(cp<c-ASM_LAPSE||cp>=c||ex.has(x.k)||emk.has(x.k)||asmTgWhy(x.p.tg,'x',recs,t0,x.r.id,asmLocks(recs)))continue;cands.push(x);}
   const res=(x,w)=>Object.assign({c,k:x.k,ti:x.p.ti,tx:x.p.tx,cat:x.p.c,g:x.p.g,by:x.r.id,bn:x.r.n.name,w,lt:0},x.p.rp?{rp:x.p.rp,rt:x.p.rt||''}:{},x.p.tg?{tg:x.p.tg,tn:x.p.tn||''}:{},
     x.p.bf&&asmRdBf(asmRd(x.p.c))?{bf:x.p.bf,bfn:x.p.bfn||''}:{},asmRd(x.p.c)==='dy'&&asmDyOk(x.p.dy)?{dy:{m:x.p.dy.m,d:x.p.dy.d}}:{},
     x.p.ta&&x.p.tb&&asmRd(x.p.c)==='tl'?{ta:x.p.ta,tb:x.p.tb,tan:x.p.tan||'',tbn:x.p.tbn||''}:{});
   if(!cands.length)return asmNpcRes(c,recs);
   const D=asmDel(recs,t0),ag=D&&asmA(D.r.n)&&asmA(D.r.n).a;
   if(ag&&ag.c===c&&ag.t<t0){const hit=cands.find(x=>x.k===ag.k);if(hit)return res(hit,'d');}
-  for(const x of cands)x.sup=asmSupAt(recs,x.k,x.r.id,t0).length;
+  for(const x of cands)x.sup=x.np?x.np.length:asmSupAt(recs,x.k,x.r.id,t0).length;
   cands.sort((a,b)=>b.sup-a.sup||a.p.t-b.p.t||asmCmp(a.r.id,b.r.id));
   return res(cands[0],'s');
 }
@@ -326,6 +354,7 @@ function asmNpcVote(x,L,c){
   const a0=L.et0>0?L.et0:asmT0(c),span=L.et0>0&&L.et1>L.et0?L.et1-L.et0:ASM_P;
   const r=rng(hash(x.id+':asmv:'+L.k)),at=a0+3600e3+Math.floor(r()*span*0.8);
   if(L.by===x.id)return {v:1,t:a0+600e3,sc:9};
+  {const F=asmFallOf(L.k);if(F&&F.cd.includes(x.id))return {v:1,t:a0+600e3,sc:9};}
   if(L.tg===x.id&&asmTg(L.cat)){const v=asmTg(L.cat)==='c'?1:-1;return {v,t:a0+600e3,sc:9*v};}
   const sc=asmNpcScore(x,L,c)+(r()*2-1)*0.8;
   return {v:sc>=0.6?1:sc<=-0.6?-1:0,t:at,sc};
@@ -338,7 +367,7 @@ function asmSways(recs,L,c){const m=new Map();for(const r of recs){const w=r.n&&
 /* the computer nations a sway at time T can reach: up to k (two, or three with Honorary Consuls at gold III) that have
    not voted yet and would not vote that way, those nearest to it first */
 function asmSwayPick(L,c,T,v,k){
-  return NPC_NATIONS.filter(x=>x.id!==L.by).map(x=>({x,nv:asmNpcVote(x,L,c)})).filter(o=>o.nv.t>T&&o.nv.v!==v)
+  return asmNpcs(T).filter(x=>x.id!==L.by).map(x=>({x,nv:asmNpcVote(x,L,c)})).filter(o=>o.nv.t>T&&o.nv.v!==v)
     .sort((a,b)=>v*(b.nv.sc-a.nv.sc)||(a.x.id<b.x.id?-1:1)).slice(0,k===3?3:2).map(o=>o.x.id);
 }
 /* ── a seat that votes without its member (Assembly round three, 29 Nov 2026) ──
@@ -370,7 +399,7 @@ function asmTally(L,c,recs,T,D){
     const del=!!(D&&D.id===r.id),w=del?asmDW(D.k):1,row={id:r.id,n:r.n,me:!!r.me,v:v?v.v:0,t:v?v.t:0,w,del};if(v&&v.x)row.x=asmClean(v.x,ASM_WHY);
     if(v&&v.vb){row.vb=v.vb;if(v.pf)row.pf=v.pf;}
     rows.push(row);if(v){if(v.v>0)y+=w;else if(v.v<0)no+=w;}}
-  for(const x of NPC_NATIONS){if(x.founded&&x.founded>t0)continue;let nv=asmNpcVote(x,L,c);const s=sw.get(x.id);if(s&&s.t<nv.t)nv={...nv,v:s.v};const on=nv.t<=T;if(on)shown++;rows.push({id:x.id,n:x,npc:true,v:on?nv.v:null,t:nv.t,w:ASM_NPC_W,...(s&&s.ex&&s.t<nv.t?{sw:s.by}:{})});if(on){if(nv.v>0)y+=ASM_NPC_W;else if(nv.v<0)no+=ASM_NPC_W;}}
+  for(const x of asmNpcs(Tm)){let nv=asmNpcVote(x,L,c);const s=sw.get(x.id);if(s&&s.t<nv.t)nv={...nv,v:s.v};const on=nv.t<=T;if(on)shown++;rows.push({id:x.id,n:x,npc:true,v:on?nv.v:null,t:nv.t,w:ASM_NPC_W,...(s&&s.ex&&s.t<nv.t?{sw:s.by}:{})});if(on){if(nv.v>0)y+=ASM_NPC_W;else if(nv.v<0)no+=ASM_NPC_W;}}
   y=Math.round(y*100)/100;no=Math.round(no*100)/100;
   /* a condemnation, and a resolution the Delegate has vetoed, needs two votes for every one against. On a tie the
      Delegate's vote decides: For carries it (the casting vote) */

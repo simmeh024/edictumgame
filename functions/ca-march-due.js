@@ -66,6 +66,7 @@ import { peaceLay } from './ca-war-core.js';
 import { ceaseOn } from './ca-cease-core.js';
 import { undeclHold } from './ca-undeclared-hold.js';
 import { siegeFort } from './ca-siege-core.js';
+import { moFelt } from './ca-upkeep-core.js';
 import { alertBonus } from './ca-plan-core.js';
 import { basesNow, siegeBases, siegeBegin, siegeLift, siegeTag } from './ca-siege-hold.js';
 import { warnNow, warnOver, warnSet, warnShift } from './ca-warnings.js';
@@ -215,11 +216,14 @@ export function fightKeep(tx, ctx, { u, foe, div, x, to, at, r, C, conf, FA, FD,
   const td = dd ? tollOf(r.units.def, S.gone, { vals: C.vals, L: LC, save: bldEffects(C.vals, bases.find(b => AB && b.id === AB.b)).save }) : { by: {}, c: 0, k: 0, w: 0 };
   for (const x of S.bat) if (td.by[x.i]) td.by[x.i].b = (td.by[x.i].b || 0) + x.c;
   const fought = (T, lc, gain) => D0 => divAfter(D0, T, { lc, gain, at, heal }), dead = (n, k) => (k ? { kd: deadAdd((ctx.state.get(armyKey(n)) || {}).kd, k, at, refill) } : {});
+  /* a victory or a defeat is felt at the base of the division that fought it (#804). A computer nation's bases have no morale of
+     their own to win back day by day, so they feel none */
+  const felt = (n, d, won) => (plays(n) ? moFelt(C.vals, ctx.state.get(armyKey(n)), d, won) : {});
   /* each army record one revision up; the winner's commander banks the victory's merit; the defending division has fought
      its battle of this tick (df) */
   const after = (f, won, id) => D0 => (won ? victory(conf.vals, id)(f(D0)) : f(D0));
-  armyChange(tx, ctx, u, div, after(fought(ta, r.lc.att, r.xp.att), r.win, div), dead(u, ta.k));
-  if (dd) armyChange(tx, ctx, foe, dd, D0 => ({ ...after(fought(td, r.lc.def, r.xp.def), !r.win, dd)(D0), df: at }), dead(foe, td.k));
+  armyChange(tx, ctx, u, div, after(fought(ta, r.lc.att, r.xp.att), r.win, div), { ...dead(u, ta.k), ...felt(u, div, r.win) });
+  if (dd) armyChange(tx, ctx, foe, dd, D0 => ({ ...after(fought(td, r.lc.def, r.xp.def), !r.win, dd)(D0), df: at }), { ...dead(foe, td.k), ...felt(foe, dd, !r.win) });
   FA.army = ctx.state.get(armyKey(u)); FD.army = ctx.state.get(armyKey(foe));
   /* what the attacker's page says of it: units lost, soldiers killed and wounded, experience gained, and the surprise */
   const cost = { lu: ta.c, lk: ta.k, lw: ta.w, xg: r.xp.att, ...(su ? { su } : {}) };

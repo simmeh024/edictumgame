@@ -31,6 +31,8 @@ const C = await import('../functions/ca-config.js');
 const V = await import('../functions/ca-base-levels.js');
 const R = await import('../functions/ca-resolver.js');
 const db = DB.defaultDb(), reach = DB.frDb();
+/* a base's days of morale (#804, test/ca-upkeep-store.test.mjs) fall due between what these tests wait for: left out */
+const own = l => (l || []).filter(e => e.k !== 'morale');
 
 const post = (url, body, h = { 'content-type': 'application/json' }) => fetch(url, { method: 'POST', headers: h, body: JSON.stringify(body) });
 async function user(claims = null) {
@@ -91,14 +93,14 @@ test('the first factory is free: written on the base, due at its end, and finish
   const end = now + Math.round(K.bldHours(cfg.vals, 1) * 3600000) / 4;
   assert.deepEqual(r.base.bu, { k: 'motor', lv: 1, at: now, end, p: {}, cv: cfg.v, free: true });
   assert.equal(r.name, 'Motor Pool'); assert.equal(r.level, 'I');
-  const due = (await db.collection(R.CA_DUE).get()).docs.map(s => s.data());
+  const due = own((await db.collection(R.CA_DUE).get()).docs.map(s => s.data()));
   assert.deepEqual(due.map(d => [d.k, d.at, d.u, d.x, d.d.k, d.d.lv, d.reg]), [['bldUp', end, 'cbbA', b.id, 'motor', 1, 'forbidden']]);
   /* one build at a time at a base */
   await assert.rejects(build('cbbA', b.id, 'depot', now + 1), refused('ca_bld_busy'));
-  assert.equal((await R.resolveRegion(db, 'forbidden', { now: end - 1 })).n, 0, 'not due a moment before');
+  assert.equal(own((await R.resolveRegion(db, 'forbidden', { now: end - 1 })).ev).length, 0, 'not due a moment before');
   assert.equal((await doc('cbbA', b.id)).bb, undefined);
   const res = await R.resolveRegion(db, 'forbidden', { now: end });
-  assert.deepEqual(res.ev.map(e => [e.k, e.ok]), [['bldUp', true]]);
+  assert.deepEqual(own(res.ev).map(e => [e.k, e.ok]), [['bldUp', true]]);
   const d = await doc('cbbA', b.id);
   assert.deepEqual(d.bb, { motor: { lv: 1, at: now, done: end, p: {}, cv: cfg.v, pays: [], free: true } });
   assert.equal(d.bu, undefined, 'the build is over');
@@ -107,7 +109,7 @@ test('the first factory is free: written on the base, due at its end, and finish
   const E = await L.ledgerEntries(db, 'cbbA');
   assert.deepEqual(E.entries.filter(e => e.k === 'base' || e.k === 'bld').map(e => [e.k, e.x, e.v, e.o]), [['base', b.id, 1, 'caBase'], ['bld', K.bldSubject(b.id, 'motor'), 1, 'bldUp']]);
   assert.deepEqual(L.ledgerVerify(E.head, E.entries), { ok: true }, 'the chain holds');
-  assert.equal((await db.collection(R.CA_DUE).get()).size, 0, 'handled once');
+  assert.equal(own((await db.collection(R.CA_DUE).get()).docs.map(s => s.data())).length, 0, 'handled once');
   /* the second factory is paid */
   await assert.rejects(O.caBldOp(db, { uid: 'cbbA' }, { id: b.id, k: 'armoury' }, end + 1), refused('ca_bld_unpaid'));
 });
@@ -140,7 +142,7 @@ test('no higher than the base, one building a slot, one Staff HQ a nation; a bas
   for (const k of five) {
     await build('cbbA', b.id, k, now, k === 'motor' ? null : K.bldPrice(cfg.vals, 1));
     const { res, end } = await finish('cbbA', b.id);
-    assert.deepEqual(res.ev.map(e => [e.k, e.ok]), [['bldUp', true]], k);
+    assert.deepEqual(own(res.ev).map(e => [e.k, e.ok]), [['bldUp', true]], k);
     now = end + 1000;
   }
   assert.deepEqual(Object.keys((await doc('cbbA', b.id)).bb).sort(), [...five].sort());
@@ -158,7 +160,7 @@ test('no higher than the base, one building a slot, one Staff HQ a nation; a bas
   assert.equal((await doc('cbbA', b2.id)).bu.end, up.base.up.end, 'due together');
   /* a second base of the nation finishing with the first's upgrade: one load for both */
   const res = await R.resolveRegion(db, 'forbidden', { now: up.base.up.end });
-  assert.deepEqual(res.ev.map(e => [e.k, e.ok]).sort(), [['baseUp', true], ['bldUp', true]]);
+  assert.deepEqual(own(res.ev).map(e => [e.k, e.ok]).sort(), [['baseUp', true], ['bldUp', true]]);
   assert.equal((await doc('cbbA', b.id)).lv, 2, 'a Camp');
   assert.equal((await doc('cbbA', b2.id)).bb.motor.lv, 1);
   assert.equal((await doc('cbbA', b2.id)).bb.staff.lv, 1, 'what stood before is kept');
@@ -182,7 +184,7 @@ test('the same base’s upgrade and building due together: both kept', async () 
   const d0 = await doc('cbbA', b.id);
   assert.ok(d0.up && d0.bu, 'both under way at once');
   const res = await R.resolveRegion(db, 'forbidden', { now: up.base.up.end });
-  assert.deepEqual(res.ev.map(e => [e.k, e.ok]).sort(), [['baseUp', true], ['bldUp', true]]);
+  assert.deepEqual(own(res.ev).map(e => [e.k, e.ok]).sort(), [['baseUp', true], ['bldUp', true]]);
   const d = await doc('cbbA', b.id);
   assert.equal(d.lv, 2); assert.equal(d.up, undefined);
   assert.equal(d.bb.motor.lv, 1); assert.equal(d.bu, undefined);

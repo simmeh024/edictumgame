@@ -23,7 +23,7 @@ function load(account = { kind: 'guest' }) {
   const issueFoot = '<article class="paper edict"><h1>x</h1><div class="issue-foot"><button class="btn ghost" data-act="dismiss" data-id="asj-summons">Veto</button><span class="hint">usual</span></div></article>';
   const ctx = vm.createContext({
     DAY, OBS: null, PV: null, console, ISSUES: [], ISSUE_BY_ID: {}, NORM_HOOKS: [], ADME_EXTRA: {}, ASM_BOOK: 5, ASMX: { tab: 'vote' },
-    REG: { id: 'meridian', name: 'Meridian' }, NPC_NATIONS: [{ id: 'npc-1' }, { id: 'npc-2' }],
+    REG: { id: 'meridian', name: 'Meridian' }, NPC_NATIONS: [{ id: 'npc-1' }, { id: 'npc-2' }], npcsUp: () => [{ id: 'npc-1' }, { id: 'npc-2' }],
     S: { mode: 'world', nation: null, view: 'issues', openIssue: null, result: null, civic: null },
     ACCOUNT: account, accountInfo: () => ctx.ACCOUNT,
     clone: o => JSON.parse(JSON.stringify(o)), decisions: n => n.dec || 0, myId: () => 'me',

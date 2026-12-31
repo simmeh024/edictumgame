@@ -121,6 +121,7 @@ The emulator runs no schedules, so the tests call `resTick` and `frTick` directl
 | `orderUp` | a batch of an order for units is done: the units come in (`x` the order) | #819, `ORDER_UP_DUE` in `functions/ca-order.js` (`docs/ca-orders.md` › A batch is done) |
 | `refitUp` | a battalion's refit is done: its units get their new mark (`x` the refit) | #821, `REFIT_UP_DUE` in `functions/ca-refit.js` (`docs/ca-refits.md` › A refit is done) |
 | `drillUp` | a division's drill is done: its battalions below Veteran gain the drill's experience (`x` the division) | #805, `DRILL_UP_DUE` in `functions/ca-drill.js` (`docs/ca-drills.md` › A drill is done) |
+| `morale` | a day of a nation's base morale: each base moves a step, units may desert, and the next day is put down | #804, `MORALE_DUE` in `functions/ca-upkeep.js` (`docs/ca-upkeep.md` › The server's day) |
 | `casus` | a casus belli's last day passes, or its sender is free again: it ends, and one without a battle costs its sender's reputation (`x` the casus belli) | #840, `CASUS_DUE` in `functions/ca-casus-due.js` (`docs/ca-casus.md` › What ends one) |
 | `war` | a war is over as things stand, an offer of peace takes effect, or its truce ends (`d.p` the two nations) | #844, `WAR_DUE` in `functions/ca-war-due.js` (`docs/ca-wars.md`) |
 | `halt` | a ceasefire or a peace takes effect in the field: marches called back, sieges stopped or lifted, divisions home (`d.p` the two nations, `d.w` `cease` or `peace`) | #845, `HALT_DUE` in `functions/ca-halt-due.js` (`docs/ca-ceasefires.md`) |

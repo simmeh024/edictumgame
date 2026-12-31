@@ -21,6 +21,9 @@ if(h0<0||h1<h0||!code.includes('let asmBookPlus=c=>false;'))throw new Error('the
 /* the region's Delegates one after another (dh on assemblyRegions/<reg>), for the sitting Delegate's hold on the chair */
 if(!code.includes('let asmDh=()=>[];'))throw new Error('asmDh is missing from game/edictum.html');
 code=code.replace('let asmDh=()=>[];','const asmDh=()=>Array.isArray(OPTS.dh)?OPTS.dh:[];');
+/* and the computer nations that fell (npcFalls/<reg>, functions/npc-falls.js) */
+if(!code.includes('let asmFalls=()=>[];'))throw new Error('asmFalls is missing from game/edictum.html');
+code=code.replace('let asmFalls=()=>[];','const asmFalls=()=>Array.isArray(OPTS.falls)?OPTS.falls:[];');
 code=code.replace('let asmBookPlus=c=>false;',src.slice(h0,h1)+`const HALL_AT=(()=>{try{return halTally(records.filter(r=>r&&r.n&&r.n.hal&&typeof r.n.hal==='object'&&r.n.hal.r===region)).at||0;}catch(e){return 0;}})();
 const asmBookPlus=c=>HALL_AT>0&&HALL_AT<asmT0(c+1);`);
 const helpers=src.match(/function hash\(str\)[^\n]+/)[0]+'\n'+src.match(/function rng\(seed\)[^\n]+/)[0];

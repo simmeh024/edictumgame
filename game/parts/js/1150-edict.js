@@ -159,7 +159,7 @@ function asjMark(k){
 /* ── the ceremony ── */
 function asjCerSeats(n,now){
   let recs=[];try{recs=asmRecs();}catch(e){recs=[];}
-  const me=myId(),np=NPC_NATIONS.length,seated=recs.filter(r=>r.id!==me&&r.n&&r.n.civicAt).length,total=Math.max(np+seated+1,np+recs.length,2);
+  const me=myId(),np=npcsUp(null).length,seated=recs.filter(r=>r.id!==me&&r.n&&r.n.civicAt).length,total=Math.max(np+seated+1,np+recs.length,2);
   return {seat:np+seated+1,total};
 }
 function asjCerHTML(n){
