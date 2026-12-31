@@ -139,7 +139,8 @@ const next = await until(pick, 10000), full = await attack(next.cell); check('th
 await goTo(O, 'war'); await until(async () => (await view(O)) === 'war' && !!(await O.$('#cwm-losses')), 25000);
 check('the hexes lost of the 28, by the server’s own count, with who took them', await until(async () => /Hexes lost 26 of 28 Brask: 26\. The most you can lose in 21 hours, to all your enemies together\. A hex you win back does not count\./.test(await flat('#cwm-losses')), 20000), await flat('#cwm-losses'));
 check('and what more can be destroyed: a quarter of 90 left and 20 lost, rounded up, less those 20', /In your defence 8 more units can be destroyed for now\. Beyond that yours are battered, not lost\./.test(await flat('#cwm-losses')), await flat('#cwm-losses'));
-check('the refits due name the battered units', /Refits due 2 battalions In 2 divisions, with 13 battered units\. Refit your divisions/i.test(await flat('#cwm-muster')), await flat('#cwm-muster'));
+/* the designs come after the page (ca.refit-designs), so a fast machine sees the muster without them first */
+check('the refits due name the battered units', await until(async () => /Refits due 2 battalions In 2 divisions, with 13 battered units\. Refit your divisions/i.test(await flat('#cwm-muster')), 20000), await flat('#cwm-muster'));
 await shot('#cwm-losses', 'war-room');
 await day(me, { h: hexes(28, FOE), u: [{ t: t0 - 60000, c: 30 }] });
 check('more lost: it is there with no reload, with when the next hex can be taken', await until(async () => /Hexes lost 28 of 28 Brask: 28\. That is the most you can lose in 21 hours, to all your enemies together\. The next hex can be taken in (19|20) h/.test(await flat('#cwm-losses')) && /You have lost as many units in your defence as a day can cost you\./.test(await flat('#cwm-losses')), 15000), await flat('#cwm-losses'));
