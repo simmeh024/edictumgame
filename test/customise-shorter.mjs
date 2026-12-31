@@ -84,6 +84,13 @@ const size = p => p.evaluate(() => { const s = [...document.querySelectorAll('.c
   await page.evaluate(() => document.querySelector('#cz-sec-k .cz-ci.lk [data-act="cz-show"]').click());
   check('a locked piece there can be tried on where it is worn', await until(() => page.evaluate(() => !!document.querySelector('#cz-pk .cz-g-bd') && document.getElementById('cz-dock').dataset.sec === 'b')));
   await page.keyboard.press('Escape'); await sleep(150);
+  /* a link opens the picker under a resting mouse: the line tells of the piece the link was about, until the mouse moves */
+  const say = () => page.evaluate(() => (document.getElementById('cz-pk-say') || {}).textContent || ''), link = async () => { await go(page, 'epithet'); await page.evaluate(() => window.__game.UX.unlockShow('m-lintel')); await page.waitForSelector('#cz-pk [data-czid="m-lintel"]'); await sleep(700); };
+  await link(); const under = await page.evaluate(() => { const c = [...document.querySelectorAll('#cz-pk [data-czid]')].filter(b => b.dataset.czid !== 'm-lintel').map(b => [b.dataset.czid, b.getBoundingClientRect()]).find(([, r]) => { const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e && e.closest('.cz-tile') && e.closest('.cz-tile').dataset.czid !== 'm-lintel'; }); return c && { id: c[0], x: c[1].left + c[1].width / 2, y: c[1].top + c[1].height / 2 }; });
+  await page.keyboard.press('Escape'); await page.mouse.move(under.x, under.y); await link(); const told = await say();
+  await page.mouse.move(under.x + 5, under.y); await sleep(100); const near = await say(); await page.mouse.move(under.x + 14, under.y + 4, { steps: 3 });
+  const moved = await until(async () => { const t = await say(); return !/Mind the Step/.test(t) && t; });
+  check('a link under a resting mouse tells of its own piece, and pointing works once the mouse moves', /Mind the Step/.test(told) && near === told && !!moved, { under, told, near, moved }); await page.keyboard.press('Escape');
   /* a Studio that was shut is no open window any more: until 31 December 2026 it kept Ctrl+K from opening */
   await go(page, 'arms'); await page.click('#cz-sec-a [data-ars="open"]'); await until(() => page.evaluate(() => { const e = document.getElementById('ar-st'); return e && !e.hidden && e.getAttribute('aria-modal') === 'true' && !!document.getElementById('as-close'); }));
   await page.keyboard.press('Control+k'); await sleep(150); const over = !!(await page.$('#qj-in'));

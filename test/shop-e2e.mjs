@@ -361,10 +361,11 @@ await shot(A, '.hero.id-sec', 'shop-hero-seal.png');
 await B.evaluate(id => { location.hash = 'visit/' + id; }, aUid);await sleep(900);
 check('and on the neighbour’s view of it', !!(await until(() => B.evaluate(() => { G.render(); return !!document.querySelector('.hero .club-seal[data-seal="member"]'); }), 10000)));
 /* presets */
-await go(A, 'customise');await czSection(A, 'e');
+/* the presets are folded under Saved looks; opened once, they stay open while the page is drawn again */
+await go(A, 'customise');await czSection(A, 'e');await click(A, '#cz-club>summary');
 await click(A, '[data-act="pre-save"][data-k="1"]');
 check('a preset saved while a member', !!(await until(() => A.evaluate(() => !!(G.SHOP.PRE.doc && G.SHOP.PRE.doc[1])), 6000)));
-await czSection(A, 'b');await A.evaluate(() => document.getElementById('cz-p-p-guilloche').click());await sleep(500);await czSection(A, 'e');
+await czPicker(A, 'b', 'p');await A.evaluate(() => document.getElementById('cz-p-p-guilloche').click());await sleep(500);await closePicker(A);await czSection(A, 'e');
 await click(A, '[data-act="pre-load"][data-k="1"]');
 check('loading it puts the saved look back on', (await A.evaluate(() => G.SHOP.cz(G.S.nation).p)) === 'p-firsted');
 /* presets saved on another device since this page read them are kept (a save here once wrote its old copy over them) */

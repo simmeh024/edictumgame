@@ -349,11 +349,15 @@ document.addEventListener('keydown',e=>{
     const j=e.key==='Home'?0:e.key==='End'?L-1:(i+(e.key==='ArrowRight'?1:-1)+L)%L;czSetTab(CZ_TABS[j][0],true);}
   else if(t.id==='cz-q'&&e.key==='Escape'&&t.value){e.preventDefault();CZ.q='';t.value='';czFilterPaint();}
 });
-/* pointing at a tile puts it on the preview for as long as the pointer stays */
-document.addEventListener('pointerover',e=>{
-  if(e.pointerType!=='mouse'||S.view!=='customise'||!S.nation)return;const el=e.target.closest&&e.target.closest('#main [data-czid]'),id=el?el.dataset.czid:'',cur=CZ.hov?CZ.hov.id:'';
+/* pointing at a tile puts it on the preview for as long as the pointer stays. A picker that opens under a resting mouse
+   (CZ.still) waits until the mouse has moved a little: the tile that happens to lie there was not pointed at */
+function czHover(e){
+  if(e.pointerType!=='mouse'||S.view!=='customise'||!S.nation)return;const s=CZ.still;
+  if(s){if(s===true){CZ.still=[e.clientX,e.clientY];return;}if(Math.hypot(e.clientX-s[0],e.clientY-s[1])<8)return;CZ.still=null;}
+  const el=e.target.closest&&e.target.closest('#main [data-czid]'),id=el?el.dataset.czid:'',cur=CZ.hov?CZ.hov.id:'';
   if(id===cur)return;const k=id?czTryK(id):'';CZ.hov=k?{k,id}:null;if((CZ.hov?CZ.hov.id:'')!==cur)czLivePaint();
-});
+}
+document.addEventListener('pointerover',czHover);document.addEventListener('pointermove',e=>{if(CZ.still)czHover(e);},{passive:true});
 
 /* ── the Expanded National Chronicle ──
    chron/<uid>/m/<YYYY-MM> {d: {<time>_<edict>: {i, t, o, ti, fx}}, s: {<YYYY-MM-DD>: {p, c, s}}}: a decision under a

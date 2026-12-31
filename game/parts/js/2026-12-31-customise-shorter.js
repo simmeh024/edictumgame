@@ -7,8 +7,9 @@
    notes what it was asked for (CZ.kit), and czShort turns each grid of notes into a row. So a tile another part adds to a
    grid joins the picker, and nothing is drawn that is not shown.
    CZ.kg: the kinds of the open section by their grid's own class (cz-g-bd: bd). CZ.pk: the one whose picker is open. CZ.pkAt:
-   a piece a link jumped to, which the picker then always shows. CZ.pkQ: its search. CZ.pkF: the tile that has the focus. */
-Object.assign(CZ,{kit:null,kg:new Map(),pk:'',pkAt:'',pkQ:'',pkF:'',ck:'',cf:'all',cp:0,toCk:false});
+   a piece a link jumped to, which the picker then always shows. CZ.pkQ: its search. CZ.pkF: the tile that has the focus.
+   CZ.still: it opened under a resting mouse, which points at nothing until it moves (czHover). */
+Object.assign(CZ,{kit:null,kg:new Map(),pk:'',pkAt:'',pkQ:'',pkF:'',still:null,ck:'',cf:'all',cp:0,toCk:false});
 CZ_SECS.push(['k','Collection','collection everything locked held progress unlock earn all']);CZ_TABS.push(['col','Everything',['k']]);
 CZ_SLUG.k='collection';CZ_SEC_SUB.k='Everything there is to earn';
 /* where a kind is seen: the preview its picker shows. A kind without one is shown as itself, large */
@@ -106,10 +107,10 @@ function czPkSay(n){
 function czPkSaid(){const el=document.getElementById('cz-pk-say');if(!el||!S.nation)return;const h=czPkSay(S.nation);if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h;}}
 /* opened from a row, or another kind from inside it: nothing stays tried on from the last one */
 function czPkOpen(g){
-  if(SHOP.tryOn){SHOP.tryOn=null;czVer++;}Object.assign(CZ,{pk:g,pkAt:'',pkQ:'',pkF:'',hov:null});render();
+  if(SHOP.tryOn){SHOP.tryOn=null;czVer++;}Object.assign(CZ,{pk:g,pkAt:'',pkQ:'',pkF:'',hov:null,still:true});render();
   const w=document.getElementById('cz-pk'),b=w&&(w.querySelector('.cz-pk-b .cz-tile.on')||w.querySelector('.cz-pk-x'));if(b)b.focus({preventScroll:true});const l=document.getElementById('cz-pk-b');if(l)l.scrollTop=0;
 }
-function czPkClose(){const g=CZ.pk;if(SHOP.tryOn){SHOP.tryOn=null;czVer++;}Object.assign(CZ,{pk:'',pkAt:'',pkQ:'',pkF:'',hov:null});render();const b=document.getElementById('cz-kr-'+g);if(b)b.focus({preventScroll:true});}
+function czPkClose(){const g=CZ.pk;if(SHOP.tryOn){SHOP.tryOn=null;czVer++;}Object.assign(CZ,{pk:'',pkAt:'',pkQ:'',pkF:'',hov:null,still:null});render();const b=document.getElementById('cz-kr-'+g);if(b)b.focus({preventScroll:true});}
 /* the page behind stands still while a picker is open; one left open does not wait on the way back */
 navAfter=(f=>function(){const r=f.apply(this,arguments);if(S.view!=='customise')CZ.pk=CZ.pkAt='';document.documentElement.classList.toggle('cz-pk-on',!!document.getElementById('cz-pk'));return r;})(navAfter);
 czSetSec=(f=>function(k){CZ.pk=CZ.pkAt='';if(!CZ.toCk)CZ.ck='';CZ.toCk=false;return f.apply(this,arguments);})(czSetSec);
@@ -117,7 +118,7 @@ czSetSec=(f=>function(k){CZ.pk=CZ.pkAt='';if(!CZ.toCk)CZ.ck='';CZ.toCk=false;ret
 /* ── links to a piece ── */
 /* a jump to a piece ([data-czid]) or to a kind's tiles (.cz-g-te) opens the picker they are in */
 uxOpen=(f=>function(view,setup,target){
-  if(view==='customise'){const t=String(target||''),m=/\[data-czid="([^"]+)"\]/.exec(t),g=/\.cz-g-([\w-]+)/.exec(t);Object.assign(CZ,{pk:g?g[1]:'',pkAt:m?m[1]:'',pkQ:'',pkF:''});}
+  if(view==='customise'){const t=String(target||''),m=/\[data-czid="([^"]+)"\]/.exec(t),g=/\.cz-g-([\w-]+)/.exec(t);Object.assign(CZ,{pk:g?g[1]:'',pkAt:m?m[1]:'',pkQ:'',pkF:'',hov:null,still:g||m?true:null});}
   return f.apply(this,arguments);})(uxOpen);
 uxJump=(f=>function(target){
   const el=typeof target==='string'?document.querySelector(target):target;if(!el||!el.closest||!el.closest('.cz-pk'))return f.apply(this,arguments);

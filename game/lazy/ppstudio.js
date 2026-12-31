@@ -169,7 +169,9 @@
       const [p, f] = t.split('.'), v = czText(e.target.value, f === 't1' ? 24 : 20).toUpperCase(); step(d => { d[p][f] = v || (f === 't2' ? 'ADMITTED' : f === 'word' ? 'PASSPORT' : ''); }, f); live();
     });
     document.addEventListener('keydown', e => {
-      const el = PPS.on && PPS.d && document.getElementById('pp-stu'); if (!el) return; const c = (e.ctrlKey || e.metaKey) && !e.altKey ? e.key.toLowerCase() : '';
+      const el = PPS.on && PPS.d && document.getElementById('pp-stu'); if (!el) return;
+      /* a window that came up over the Studio (a rank-up, a battle) has the keys */
+      const w = e.target.closest && e.target.closest('[aria-modal="true"]'); if (w && w !== el) return; const c = (e.ctrlKey || e.metaKey) && !e.altKey ? e.key.toLowerCase() : '';
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (e.target.id === 'pps-q' && e.target.value) { PPS.q = ''; paint(); } else if (PPS.tr) { PPS.tr = null; paint(); } else close(); return; }
       if ((c === 'z' || c === 'y') && !(e.target.tagName === 'INPUT' && e.target.id === 'pps-q')) { e.preventDefault(); if (c === 'y' || e.shiftKey) back(PPS.fut, PPS.hist); else back(PPS.hist, PPS.fut); return; }
       if (e.target.getAttribute && e.target.getAttribute('role') === 'tab' && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) { e.preventDefault(); const i = TABS.findIndex(t => t[0] === PPS.tab), N = TABS.length; Object.assign(PPS, { tab: TABS[e.key === 'Home' ? 0 : e.key === 'End' ? N - 1 : (i + (e.key === 'ArrowRight' ? 1 : N - 1)) % N][0], g: '', kd: '', q: '', at: '' }); paint(); document.getElementById('pps-t-' + PPS.tab).focus(); return; }

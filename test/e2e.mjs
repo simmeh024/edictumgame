@@ -636,14 +636,15 @@ await B.keyboard.press('Escape');
 check('Esc closes it', await until(async () => !(await B.$('#pp-view'))));
 // A designs the passport and moves a stamp
 await passStudio(A, 'c', 'col');
-await A.click('#pp-stu [data-pps="set"][data-f="c.col"][data-v="pc-green"]');
+// Aldoria starts with a green one, and only a change counts as designing the cover
+await A.click('#pp-stu [data-pps="set"][data-f="c.col"][data-v="pc-navy"]');
 await A.click('#pp-stu .pp-tile.locked[data-v="pc-purple"]');
 check('a locked choice is marked, is tried on and says how to earn it', await until(async () => /Trying on Tyrian purple, which is not saved\. Earn/.test(await text(A, '#pp-stu .pps-say'))), await text(A, '#pp-stu .pps-tools'));
 await passStudio(A, 's', 'sh');
 await A.click('#pp-stu [data-pps="set"][data-f="s.sh"][data-v="ps-ticket"]');
 await passStudio(A, 's', 't1');
 await A.fill('#pps-t2', 'Salve amice'); await savePassStudio(A);
-check('the design is saved with the nation', await until(async () => { const r = await nationDoc(uidA); const p = r && r.rec.pp; return !!p && p.c.col === 'pc-green' && p.s.sh === 'ps-ticket' && p.s.t2 === 'SALVE AMICE' && (p.ds & 5) === 5; }, 15000));
+check('the design is saved with the nation', await until(async () => { const r = await nationDoc(uidA); const p = r && r.rec.pp; return !!p && p.c.col === 'pc-navy' && p.s.sh === 'ps-ticket' && p.s.t2 === 'SALVE AMICE' && (p.ds & 5) === 5; }, 15000));
 await nav(A, 'passport');
 await A.click('[data-act="pp-tab"][data-v="arrange"]');
 await until(() => A.$(`.pp-arr .pp-st[data-id="${uidB}"]`)); await A.click(`.pp-arr .pp-st[data-id="${uidB}"]`);
