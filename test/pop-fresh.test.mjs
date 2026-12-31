@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { heldPop, SKEW_MS, popFrom, countsFrom, LATE_MS } from '../functions/civic.js';
+import { heldPop, pastSkew, SKEW_MS, popFrom, countsFrom, LATE_MS } from '../functions/civic.js';
 import { gameSource } from '../game/source.mjs';
 
 const DAY = 864e5, MIN = 60000;
@@ -55,10 +55,30 @@ test('heldPop: above that, within an hour of clock difference, held to the most 
   assert.equal(Math.round(h * 1e4) / 1e4, h, 'to four places, as the shim rounds a headline');
   assert.ok(heldPop(10.37, 10, at, now) < 10.37, 'the most an hour ahead explains');
 });
-test('heldPop: beyond what an hour of clock difference explains, sent as it is, for the rules to refuse', () => {
-  const at = T0, now = T0 + 30 * MIN, edge = rules(10, at, now + SKEW_MS);
-  assert.equal(heldPop(edge + 0.01, 10, at, now), edge + 0.01);
-  assert.equal(heldPop(100, 10, at, now), 100, 'a tenfold jump');
+test('heldPop: beyond what an hour of clock difference explains, held to the same most, however far beyond', () => {
+  const at = T0, now = T0 + 30 * MIN, edge = rules(10, at, now + SKEW_MS), most = heldPop(10.2, 10, at, now);
+  for (const p of [edge + 0.01, 100, 1e9]) { assert.equal(heldPop(p, 10, at, now), most, String(p)); assert.ok(pastSkew(p, 10, at, now)); }
+  for (const p of [9.5, 10, 10.2, edge - 0.01]) assert.ok(!pastSkew(p, 10, at, now), String(p));
+  assert.ok(most <= rules(10, at, now));
+});
+
+/* 31 Dec 2026, a Double under way: a nation of 50 million growing at the top rate (RATE_TOP), counting in 12.7 million
+   people from new land over two days, with migrants besides. After a night away its saves were refused, and for as long as
+   its people were ahead of the limit, two days and more */
+test('a nation counting in people while its growth is at the top saves after a night away, at the most the rules allow', () => {
+  const at = T0, HR = 60 * MIN, n = { pop: 50.7, popAt: at, pk: 4750, pr: 0.29, mig: { i: 0.9, o: 0 } };
+  const ramp = t => 12.7 * (t - at) / (50 * HR), page = t => G.popNow(n, t) + ramp(t);
+  let had = 50.3, ts = at;
+  for (const h of [8.8, 8.9, 9.5, 12, 20, 33]) {
+    const t = at + h * HR, p = page(t), kept = heldPop(p, had, ts, t);
+    assert.ok(p > rules(had, ts, t), h + ' h: ahead of the limit');
+    assert.ok(kept <= rules(had, ts, t) && kept >= rules(had, ts, t) - 0.0003, h + ' h: saved, at the most');
+    assert.ok(kept > had, h + ' h: and it grows'); had = kept; ts = t;
+  }
+  assert.ok(pastSkew(page(at + 8.8 * HR), 50.3, at, at + 8.8 * HR), 'more than a clock an hour ahead explains: refused until 31 Dec');
+  /* once the people are in and the rate is back to its own, the limit catches up and nothing is held */
+  const after = { ...n, pop: page(ts), popAt: ts, pr: 0.16 }, later = ts + 3 * DAY;
+  assert.equal(heldPop(G.popNow(after, later), had, ts, later), G.popNow(after, later));
 });
 
 test('the 13 Nov saves, replayed: with popFresh and heldPop the headline matches the record', () => {
@@ -80,11 +100,11 @@ const HOUR = 60 * MIN, limit = (pop, at, t) => rules(pop, at, t) - 0.0001;
 const YOUNG = { p0: 16.6065, t0: Date.UTC(2026, 11, 25, 3, 32, 0, 780), pop: 16.7816, popAt: Date.UTC(2026, 11, 25, 4, 21, 52, 827), ts: Date.UTC(2026, 11, 25, 15, 45, 10, 747), pk: 3173.59, pr: 0.2282 };
 const youngAt = t => G.popNow({ pop: YOUNG.pop, popAt: YOUNG.popAt, pk: YOUNG.pk, pr: YOUNG.pr, mig: null }, t);
 
-test('a late save, replayed: counted from when it landed the next saves are refused for hours, counted from its population’s moment they land', () => {
+test('a late save, replayed: counted from when it landed the next saves are held for hours, counted from its population’s moment they are not', () => {
   const next = YOUNG.ts + 8000, pop = youngAt(next);
   assert.ok(Math.abs(pop - 18.69) < 0.02, String(pop));
-  /* before: beyond an hour's allowance, so sent as it is and refused (serverSave: result.pop > most), for over nine hours */
-  for (const h of [0, 3, 6, 9]) { const t = next + h * HOUR, p = youngAt(t); assert.ok(heldPop(p, YOUNG.pop, YOUNG.ts, t) > limit(YOUNG.pop, YOUNG.ts, t), h + ' h later'); }
+  /* counted from when it landed: beyond an hour's allowance for over nine hours (refused then, held since 31 Dec) */
+  for (const h of [0, 3, 6, 9]) { const t = next + h * HOUR, p = youngAt(t); assert.ok(pastSkew(p, YOUNG.pop, YOUNG.ts, t) && heldPop(p, YOUNG.pop, YOUNG.ts, t) < p, h + ' h later'); }
   /* now: the save names its population's moment, which the record keeps, and nothing is held or refused */
   const from = popFrom(YOUNG.pop, YOUNG.popAt, YOUNG.p0, YOUNG.t0, YOUNG.ts);
   assert.equal(from, YOUNG.popAt);

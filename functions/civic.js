@@ -128,14 +128,22 @@ const FOUND_POP = 20, HW_STEP = 1.05, HW_EVERY = 6 * 3600000, CARRY_MS = 7 * DAY
 const grown = (pop, at, now) => { const days = Math.max(0, (callerNow(now) - callerNow(at)) / DAY); return pop * Math.pow(1.35, days) + 3 * days; };
 /* An update's headline population, for a client that asks (d.cap): held to what the rules (grows) will allow by the
    server's clock since the last save, which only grows by the time the save lands. The game counts growth by the
-   device's clock: one running ahead of the last device's sends a population "from the future". Held only within what
-   a clock up to an hour ahead explains; beyond, sent as it is, for the rules to refuse (a forged jump). The record
-   (j) keeps the game's number, and every game holds it to this one (auditNation). */
+   device's clock: one running ahead of the last device's sends a population "from the future". And a nation can
+   honestly outgrow the rules: its natural growth stays under them (RATE_TOP), but the people it is counting in from new
+   land (n.ppr) and its migrants come on top. Until 31 Dec 2026 a population past what a clock an hour ahead explains was
+   left as it was, for the save to be refused as a forged jump: during a Double (natural growth at its top for everyone)
+   such a nation, a few hours away, had every save refused for a day or two. Now it is held however far beyond it is.
+   Nobody gains by it: a page may always declare the most the rules allow, and more than that is never kept. */
 export const SKEW_MS = 3600000;
 export function heldPop(pop, saved, at, now) {
-  if (!(pop > grown(saved, at, now) + 1e-4) || pop > grown(saved, at, now + SKEW_MS) + 1e-4) return pop;
+  if (!(pop > grown(saved, at, now) + 1e-4)) return pop;
   return Math.max(saved, Math.floor(grown(saved, at, now) * 1e4) / 1e4);
 }
+/* Within that hour the record (j) keeps the game's number, and every game holds it to the headline (auditNation). Beyond
+   it a game would list the nation as one whose record claims more than its save declared: the record then says the
+   held number too, as of this moment. The player's own page keeps its number, and is held again until the limit has
+   caught up with it. */
+export const pastSkew = (pop, saved, at, now) => pop > grown(saved, at, now + SKEW_MS) + 1e-4;
 /* The moment a save's population counts from, for the next save's allowance. A save can land long after its page worked
    the population out (a computer asleep with the save on its way; seen on 25 Dec 2026, 11 hours and more).
    Counted from when it landed, the next save, which brings all of those hours' growth, was refused as a forged jump,
@@ -407,7 +415,10 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
   } else if (typeof e.saved.get('pop') === 'number' && e.saved.get('ts')?.toMillis) {
     const sp = e.saved.get('pop'), st = extra && extra.at || e.saved.get('ts').toMillis();
     most = grown(sp, st, now) + 1e-4;
-    if (d.cap === 1) pop = heldPop(p.pop, sp, st, now);
+    if (d.cap === 1) {
+      pop = heldPop(p.pop, sp, st, now);
+      if (pastSkew(p.pop, sp, st, now)) { n.pop = pop; n.popAt = now; }
+    }
     if (extra) from = popFrom(pop, Number(n.popAt), sp, st, now);
   }
   /* the missions kept with other players (functions/embassy-rules.js): no further than their age by this clock allows, since

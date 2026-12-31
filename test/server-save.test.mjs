@@ -165,13 +165,48 @@ test('one save a second, as the rules held it', async () => {
   assert.equal((await civic(p, saveOf(p, {}, { rev: 1 }))).rev, 2);
 });
 
+/* what a save of pop, over one of had counted from h hours ago, may be kept at: the rules' most (grows) */
+const mostOf = (had, h) => had * Math.pow(1.35, h / 24) + 3 * h / 24;
+/* saved, at the most the rules allow, in every document that says it, and the record says it as of now */
+async function heldAt(p, rev, had, h) {
+  const n = await get('nations/' + p.uid), rec = JSON.parse(nationText(n)), pop = n.get('pop'), most = mostOf(had, h);
+  assert.equal(n.get('rev'), rev); assert.ok(pop >= had && pop <= most + 0.002 && pop > most - 0.002, `${pop} of ${most}`);
+  assert.equal(rec.pop, pop, 'the record says the same, or every game lists the nation (auditNation)');
+  assert.ok(Math.abs(rec.popAt - n.get('ts').toMillis()) < 5000, 'as of this save');
+  assert.equal((await get('summaries/' + p.uid)).get('pop'), pop); assert.equal(n.get('pf'), undefined);
+  return pop;
+}
+
 test('the population grows no faster than the rules allow; army and land stay within its bounds', async () => {
   const p = await guest();
   await civic(p, saveOf(p, {}));
   await sleep(1100);
-  await rejects(civic(p, saveOf(p, { pop: 900 }, { rev: 1 })), 'permission-denied');
-  await rejects(civic(p, saveOf(p, {}, { rev: 1, record: { army: 1e6 } })), 'permission-denied');
+  assert.equal((await civic(p, saveOf(p, { pop: 900, popAt: Date.now() }, { rev: 1 }))).rev, 2, 'a jump lands, and brings nobody');
+  await heldAt(p, 2, 5, 0);
+  await sleep(1100);
+  await rejects(civic(p, saveOf(p, { pop: 900 }, { rev: 2, cap: 0 })), 'permission-denied');
+  await rejects(civic(p, saveOf(p, {}, { rev: 2, record: { army: 1e6 } })), 'permission-denied');
   assert.ok(headlineOk(5, 1, 0) && !headlineOk(5, 1e6, 0) && !headlineOk(-1, 0, 0) && !headlineOk(5, 1, 1.5));
+});
+
+/* 31 Dec 2026: a nation counting in people from new land while the Double had its growth at the top was ahead of the
+   limit after a night away, and every save of it was refused */
+test('a nation ahead of the limit after hours away saves, held to it, with all else it did; and the next save counts from there', async () => {
+  const p = await guest(), H = 3600000;
+  await civic(p, saveOf(p, { pop: 18, popAt: Date.now() }));
+  await db.doc('nations/' + p.uid).update({ ts: new Date(Date.now() - 9 * H) });
+  assert.equal((await civic(p, saveOf(p, { pop: 23, popAt: Date.now(), motto: 'Back again' }, { rev: 1 }))).rev, 2);
+  const pop = await heldAt(p, 2, 18, 9);
+  assert.equal(JSON.parse(nationText(await get('nations/' + p.uid))).motto, 'Back again');
+  await sleep(1100);
+  assert.equal((await civic(p, saveOf(p, { pop: 23.01, popAt: Date.now(), motto: 'Playing on' }, { rev: 2 }))).rev, 3, 'still ahead, still saved');
+  await heldAt(p, 3, pop, 0);
+  /* a clock a little ahead: held too, and the record keeps the game's own number, as before */
+  await db.doc('nations/' + p.uid).update({ ts: new Date(Date.now() - 1 * H) });
+  const had = (await get('nations/' + p.uid)).get('pop'), ahead = Math.round((mostOf(had, 1) + 0.05) * 1e4) / 1e4;
+  assert.equal((await civic(p, saveOf(p, { pop: ahead, popAt: Date.now() }, { rev: 3 }))).rev, 4);
+  const n = await get('nations/' + p.uid);
+  assert.ok(n.get('pop') < ahead); assert.equal(JSON.parse(nationText(n)).pop, ahead);
 });
 
 /* 25 Dec 2026: a save that landed 11 hours after its population was worked out, then every save refused */
@@ -185,13 +220,16 @@ test('a save landing hours late lets the growth of those hours in at the next on
   const late = await get('nations/' + p.uid);
   assert.equal(late.get('pf'), popAt); assert.equal(late.get('pop'), 16.78); assert.ok(Date.now() - late.get('ts').toMillis() < 60000);
   await sleep(1100);
-  await rejects(civic(p, saveOf(p, { pop: 24, popAt: Date.now() }, { rev: 2 })), 'permission-denied');
-  await rejects(civic(p, saveOf(p, { pop: 24, popAt: Date.now() - 48 * H }, { rev: 2 })), 'permission-denied');
+  /* a page that does not ask to be held (no cap) is refused past it, whatever moment it names */
+  await rejects(civic(p, saveOf(p, { pop: 24, popAt: Date.now() }, { rev: 2, cap: 0 })), 'permission-denied');
+  await rejects(civic(p, saveOf(p, { pop: 24, popAt: Date.now() - 48 * H }, { rev: 2, cap: 0 })), 'permission-denied');
   assert.equal((await civic(p, saveOf(p, { pop: 18.69, popAt: Date.now() }, { rev: 2 }))).rev, 3);
   const n = await get('nations/' + p.uid);
   assert.equal(n.get('pop'), 18.69); assert.equal(n.get('pf'), undefined, 'counted from itself again'); assert.equal((await get('summaries/' + p.uid)).get('pop'), 18.69);
   await sleep(1100);
-  await rejects(civic(p, saveOf(p, { pop: 20.5, popAt: Date.now() - 11 * H }, { rev: 3 })), 'permission-denied');
+  await rejects(civic(p, saveOf(p, { pop: 20.5, popAt: Date.now() - 11 * H }, { rev: 3, cap: 0 })), 'permission-denied');
+  assert.equal((await civic(p, saveOf(p, { pop: 20.5, popAt: Date.now() - 11 * H }, { rev: 3 }))).rev, 4);
+  await heldAt(p, 4, 18.69, 0);
 });
 
 test('race stamps: only the claims and finds this save carries first', async () => {

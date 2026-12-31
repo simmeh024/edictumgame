@@ -13,7 +13,7 @@ import { gameSource } from '../game/source.mjs';
 const DAY = 864e5, HOUR = 36e5, MIN = 6e4, src = gameSource();
 const piece = (from, to) => { const i = src.indexOf(from), j = src.indexOf(to, i + from.length); assert.ok(i > 0 && j > i, from); return src.slice(i, j); };
 const KEPT = piece('const UNSAVED_KEEP=', 'function useSavedNation('), USE = piece('function copyLanded()', 'if(window.__edictum)window.__edictum.reviseOwn=');
-/* whether the server would take pop over a save of had, counted from at: heldPop leaves alone what it takes, and what it refuses */
+/* whether the server would take pop as it is over a save of had, counted from at: heldPop leaves alone what it takes, and holds the rest */
 const takes = (pop, had, at, now) => heldPop(pop, had, at, now) === pop && !(pop > had * Math.pow(1.35, (now - at) / DAY) + 3 * (now - at) / DAY + 1e-4);
 
 const NOW = Date.UTC(2026, 11, 26, 16), clone = o => JSON.parse(JSON.stringify(o));
@@ -42,7 +42,7 @@ const older = () => ({ at: 5, nation: { motto: 'An older copy' } });
 
 test('the copy as it stands is more than the server takes over the older save; put back, it starts with as many people as it takes', async () => {
   const P = page({ cloud: cloud(), here: { _rev: 7, motto: 'The older save' }, copies: [copy()] }), was = 21.8791 + 6.6 * 13.5 / 24;
-  assert.equal(takes(was, 24.1975, NOW - 26 * MIN, NOW), false, 'refused before');
+  assert.equal(takes(was, 24.1975, NOW - 26 * MIN, NOW), false, 'more than it takes');
   const r = await P.use();
   assert.equal(P.S.nation.motto, 'The copy');
   assert.equal(P.S.nation._rev, 7, 'the next revision of the record there is');
