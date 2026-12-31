@@ -76,6 +76,8 @@ check('and nobody else’s borders moved', Object.keys(before).every(id => id ==
 const gw = await A.evaluate(() => ({ ...(G.S.nation.gw || {}) }));
 check('the two that condemned it think 10 less of A, the others the same', CD.every(id => (gw[id] || 0) - (gw0[id] || 0) === -10) && Object.keys(gw).every(id => id === ID || CD.includes(id) || gw[id] === (gw0[id] || 0)), JSON.stringify([gw0, gw]));
 const nm = await A.evaluate(L => L.map(id => G.allNations().find(x => x.id === id).n.name), CD);
+const hon = () => A.evaluate(() => Object.keys(G.S.nation.ach || {}).filter(k => /npx/.test(k)).sort());
+check('A earns Hostile Takeover for it, and nothing the dice or its size did not give', await until(async () => (await hon()).includes('npx-one'), 10000) && (await hon()).every(k => ['npx-one', 'npx-loud', 'npx-quiet'].includes(k)), JSON.stringify(await hon()));
 check('and are named', nm.every(n => msg.includes(n)) && /condemn the attack, and will ask the Assembly/.test(msg), msg);
 
 /* the Assembly, as the server and the page count it */
@@ -101,6 +103,13 @@ check('the referee fights it no more', (await A.evaluate(async ([d, c]) => (awai
 await A.evaluate(() => { G.S.openIssue = null; location.hash = '#map'; }); await until(() => A.evaluate(() => G.S.view === 'map'), 8000);
 await A.evaluate(c => { G.MD.centerMain(c, 5); G.render(); }, cap); await sleep(900);
 await A.locator('canvas[data-map="main"]').screenshot({ path: OUT + '/npc-fall-map.png' }).catch(() => {});
+/* the honours on the Achievements page: Hostile Takeover earned, the secret ones hidden */
+await nav(A, 'achievements'); await sleep(500);
+await A.evaluate(() => window.dispatchEvent(new Event('beforeprint'))); await sleep(300);
+for (let i = 0; i < 3; i++) { await A.evaluate(() => { const c = document.getElementById('ach-npx-one'); if (c) c.scrollIntoView({ block: 'center' }); }); await sleep(250); }
+const cards = await A.evaluate(() => Object.fromEntries(['npx-one', 'npx-three', 'npx-let', 'obs-npx'].map(id => [id, (document.getElementById('ach-' + id) || {}).textContent || ''])));
+check('the Achievements page has them, and keeps the last a secret', /Hostile Takeover/.test(cards['npx-one']) && /Domino Theory/.test(cards['npx-three']) && /Motion Denied/.test(cards['npx-let']) && !/Last Flag/.test(cards['obs-npx']), JSON.stringify(cards).slice(0, 600));
+await A.screenshot({ path: OUT + '/npc-fall-honours.png' }).catch(() => {});
 /* kept over a reload */
 await B.reload(); await ready(B); await B.waitForSelector('.layout');
 check('B, after a reload: still gone', await until(async () => { const h = await has(B, ID); return !h.list && !h.map; }, 20000), await has(B, ID));
