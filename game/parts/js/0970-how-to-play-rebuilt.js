@@ -653,12 +653,16 @@ function wrConnect(){if(hmQuiet())return;
   if(WR.reg!==reg){WR.docs=wrKept(reg);WR.rev++;}
   WR.reg=reg;WR.ready=false;WR.live=false;WR.at=0;
   try{WR.unsub=S.db.collection('sieges').where('reg','==',reg).as('war.sieges').onSnapshot(qs=>{
-    const m=new Map();for(const d of qs.docs){try{const x=wrNorm(d.id,d.data()||{});if(x)m.set(d.id,x);}catch(e){}}
-    WR.docs=m;WR.rev++;WR.ready=true;WR.err='';if(!WR.at)WR.at=Date.now();if(!(qs.metadata&&qs.metadata.fromCache)){WR.live=true;wrKeep(reg,m);}
+    /* nothing in the list changed: it counts once, when the server confirms the copy this browser had kept */
+    if(qs.same&&WR.ready){if(WR.live||qs.fromCache)return;WR.live=true;wrKeep(reg,WR.docs);}
+    else{
+      const m=new Map();for(const d of qs.docs){try{const x=wrNorm(d.id,d.data()||{});if(x)m.set(d.id,x);}catch(e){}}
+      WR.docs=m;WR.rev++;WR.ready=true;WR.err='';if(!WR.at)WR.at=Date.now();if(!qs.fromCache){WR.live=true;wrKeep(reg,m);}
+    }
     /* a capital moved: the records as every page reads them, and this nation's own (the capital moves, below) */
     try{wrWorldSync();wrMoveSync();}catch(e){console.warn('capital moves',e);}
     try{if(S.view==='map')mapNews();else if(!alTyping())quietRender();}catch(e){}
-  },e=>{WR.err=(e&&e.message)||'unavailable';WR.ready=true;});}catch(e){WR.ready=true;}
+  },e=>{WR.err=(e&&e.message)||'unavailable';WR.ready=true;},{sure:true});}catch(e){WR.ready=true;}
 }
 connect=(f=>async function(){const r=await f.apply(this,arguments);try{wrConnect();}catch(e){}return r;})(connect);
 function wrPut(id,d){const x=wrNorm(id,d);if(!x)return;WR.docs=new Map(WR.docs);WR.docs.set(id,x);WR.rev++;try{wrWorldSync();}catch(e){}}
@@ -679,7 +683,7 @@ function wrEndsAt(at){const v=wrFallsAt(at);if(wrEndMemo.v!==v)wrEndMemo={v,e:v.
    Isles, 4 Dec 2026: a save made while the page loaded took Aquila, Vesad's capital until 2 Dec, for Vesad's, took its
    queued upgrade out and dropped the anchor that kept its people there). Saves that judge which cities are held wait for
    it. A first answer from this browser's own copy can lack a fall made elsewhere since: it is trusted once the server has
-   answered, or WR_SETTLE after it came */
+   answered, or WR_SETTLE after it came. (Until 31 December 2026 wrConnect took that copy for the server's answer) */
 const WR_SETTLE=20000;
 function wrHeard(){return S.mode!=='world'||!!worldHeardAt&&WR.ready&&!WR.err&&(!!WR.live||WR.at>0&&Date.now()-WR.at>=WR_SETTLE);}
 function wrFellOf(id,n,FL){FL=FL||wrEndsAt(null);const f=(n&&n.founded)||0;for(const F of FL)if(!F.ni&&F.d===id&&(F.df?F.df===f:f<=F.ft))return F;return null;}

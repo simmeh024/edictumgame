@@ -147,11 +147,58 @@ test('the sieges listener: the kept falls first, kept again from each answer of 
   ctx.wrConnect();
   assert.deepEqual([...WR.docs.keys()], ['k1'], 'the region\'s kept falls stand for it until the listener answers');
   assert.equal(WR.ready, false, 'and are not taken for its answer (settling, claiming and saves still wait: wrHeard)');
-  const qs = (fromCache, ids) => ({ metadata: { fromCache }, docs: ids.map(id => ({ id, data: () => ({ st: 'fell' }) })) });
+  /* as the page's own adapter hands a list out (src/shim.js qsOf): fromCache on the list itself, no metadata */
+  const qs = (fromCache, ids) => ({ fromCache, docs: ids.map(id => ({ id, data: () => ({ st: 'fell' }) })) });
   next(qs(true, ['c1'])); assert.deepEqual([...WR.docs.keys()], ['c1']); assert.equal(kept.length, 0, 'this browser\'s own copy is not kept again');
   next(qs(false, ['c1', 'c2'])); assert.deepEqual(kept, [['meridian', ['c1', 'c2']]]);
   WR.docs = new Map([['live', {}]]); WR.unsub = null; ctx.wrConnect();
   assert.deepEqual([...WR.docs.keys()], ['live'], 'connecting again in the same region keeps what it has');
+});
+
+/* 31 December 2026: wrConnect asked a list for metadata.fromCache, which the page's adapter never gave, so the copy this
+   browser kept passed for the server's answer and nothing ever waited for the sieges. Here with the adapter itself, over a
+   database that speaks as the SDK does (measured: Firebase 12.19 with its copy on, after a reload): the stored list
+   first; then the server's, which it leaves out when nothing in it changed unless it was asked for that (metadata) */
+function sieges() {
+  const shim = readFileSync(new URL('../src/shim.js', import.meta.url), 'utf8');
+  const q0 = shim.indexOf('  function queryApi(q, t, nm) {'), q1 = shim.indexOf('\n  }\n', q0) + 5; assert.ok(q0 > 0 && q1 > q0, 'the adapter');
+  const T = { now: 1e12 }, kept = [], drawn = { n: 0 }; let on = null, was = null, stops = 0;
+  const q = { where: () => q, onSnapshot(...a) { const all = typeof a[0] === 'object' && a[0].includeMetadataChanges === true, f = all ? a[1] : a[0], e = all ? a[2] : a[1]; on = { all, f, e }; was = null; return () => { stops++; }; } };
+  /* the database has a list for the page: told, or left out as the SDK leaves it out */
+  const say = (fromCache, L) => {
+    const key = JSON.stringify(L), n = was && was.key === key ? 0 : L.length, first = !was; if (!first && !n && !(on.all && was.fromCache !== fromCache)) return false;
+    was = { key, fromCache };
+    on.f({ size: L.length, empty: !L.length, docs: L.map(([id, st]) => ({ id, data: () => ({ st, ft: 1 }) })), metadata: { fromCache, hasPendingWrites: false }, docChanges: () => Array(n).fill({}) }); return true;
+  };
+  const c = src.indexOf('function wrConnect('), d = src.indexOf('\n}\n', c) + 3, w = src.indexOf('const WR_SETTLE='), x = src.indexOf('\n', src.indexOf('function wrHeard(', w));
+  const ctx = vm.createContext({ console, Map, Object, Array, String, Date: { now: () => T.now }, WeakMap,
+    lstOpen: (nm, t, attach) => attach(() => {}, () => {}), snapOf: s => s, mapError: e => e, isObj: v => !!v && typeof v === 'object' && !Array.isArray(v), CURSOR: new WeakMap(),
+    S: { mode: 'world', view: 'nation' }, WR: { docs: new Map(), rev: 0, reg: '', unsub: null, ready: false }, OBS: null, REG: { id: 'meridian' }, worldHeardAt: 1, hmQuiet: () => false,
+    wrKept: () => new Map(), wrKeep: (reg, m) => kept.push([...m.keys()].join()), wrNorm: (id, v) => ({ id, ...v }), wrWorldSync() {}, wrMoveSync() {}, alTyping: () => false, quietRender() { drawn.n++; } });
+  vm.runInContext(shim.slice(q0, q1) + '\n' + src.slice(c, d) + src.slice(w, x), ctx);
+  ctx.S.db = { collection: n => ctx.queryApi(q, n) };
+  ctx.wrConnect(); assert.ok(on, 'it listens');
+  return { ctx, T, say, kept, drawn, heard: () => ctx.wrHeard(), ids: () => [...ctx.WR.docs.keys()].join() };
+}
+test('the copy this browser kept is not the server\'s answer: what judges who holds a city waits', () => {
+  const W = sieges(); assert.equal(W.heard(), false, 'nothing in yet');
+  W.say(true, [['s1', 'fell']]);
+  assert.equal(W.ids(), 's1', 'the stored list is shown'); assert.equal(W.heard(), false, 'but not judged by'); assert.deepEqual(W.kept, [], 'nor kept as the server\'s');
+  W.say(false, [['s1', 'fell'], ['s2', 'fell']]);
+  assert.equal(W.ids(), 's1,s2', 'the fall made elsewhere since'); assert.equal(W.heard(), true); assert.deepEqual(W.kept, ['s1,s2']);
+});
+test('a stored list the server only confirms counts at once, not after WR_SETTLE, and is drawn again once', () => {
+  const W = sieges(); W.say(true, [['s1', 'fell']]); const rev = W.ctx.WR.rev, n = W.drawn.n; assert.equal(W.heard(), false);
+  assert.equal(W.say(false, [['s1', 'fell']]), true, 'the page asked to be told');
+  assert.equal(W.heard(), true, 'the same second'); assert.deepEqual(W.kept, ['s1']);
+  assert.equal(W.ctx.WR.rev, rev, 'the same sieges: nothing on the map is worked out again'); assert.equal(W.drawn.n, n + 1, 'what waited is drawn');
+  W.say(true, [['s1', 'fell']]); W.say(false, [['s1', 'fell']]);
+  assert.equal(W.heard(), true, 'the connection gone and back changes nothing'); assert.equal(W.drawn.n, n + 1); assert.deepEqual(W.kept, ['s1']);
+});
+test('a region without a siege: an empty stored list waits too, and offline it is trusted after WR_SETTLE', () => {
+  const W = sieges(); W.say(true, []); assert.equal(W.heard(), false); W.say(false, []); assert.equal(W.heard(), true, 'confirmed empty');
+  const O = sieges(); O.say(true, [['s1', 'fell']]); O.T.now += 19999; assert.equal(O.heard(), false); O.T.now += 1; assert.equal(O.heard(), true, 'no server for 20 seconds'); assert.deepEqual(O.kept, []);
+  const N = sieges(); N.say(false, [['s1', 'fell']]); assert.equal(N.heard(), true, 'a first visit: the server\'s list at once');
 });
 
 test('connect starts the sieges listener before the region\'s nations', () => {
