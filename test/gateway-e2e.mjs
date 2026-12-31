@@ -1,7 +1,8 @@
 // The World Gateway (30 December 2026; docs/world-gateway.md) with two players in two regions, against the emulators: a flight
 // is offered on the World Gateway page and paid for, the other region's player hears of it and accepts, both games work out
 // what it brings, a line goes in the guest book, a trade is declined and its price comes back, and ending the flight reaches
-// the other side. Nobody but the server writes a link. The rules are in test/gateway-rules.test.mjs and gateway.test.mjs.
+// the other side. The region’s chat names the first nation to open a route to another region. Nobody but the server writes
+// a link. The rules are in test/gateway-rules.test.mjs and gateway.test.mjs.
 //   npm run test:gateway-e2e
 import { player, open, ready, found, nav, text, until, check, finish, sleep, restList, restListAdmin, restPatch, nationDoc, clearEmulators, ownSave, OUT } from './lib.mjs';
 import path from 'node:path';
@@ -45,6 +46,16 @@ await page(A); await A.click('#wgp-t-arrivals'); check('and stands in the arriva
 await A.click('[data-wg="kind"][data-v="deal"]'); await A.selectOption('[data-wgf="rg"]', 'frostmarch'); await until(() => A.evaluate(id => !!document.querySelector(`[data-wgf="to"] option[value="${id}"]`), uidB), 20000); await A.selectOption('[data-wgf="to"]', uidB); await until(() => A.evaluate(() => { const b = document.querySelector('[data-wg="start"]'); return b && !b.disabled; }), 15000); const t0 = await stock(A); await A.click('[data-wg="start"]');
 check('a trade is offered', await settled(A, async () => (await mineOf(B, 'deal')).length === 1)); const t1 = await stock(A); await page(B); await B.locator('.wgp-card.ask [data-wg="no"]').first().click(); check('declined, all of its price comes back', await settled(A, async () => { const s = await stock(A); return t0.goods - t1.goods > 110 && s.goods >= t0.goods - 2 && s.oil >= t0.oil - 3 && !(await A.evaluate(() => (G.S.nation.gwq || []).length)); }), JSON.stringify([t0, t1, await stock(A)]));
 check('and the offer is cleared away', await until(async () => (await links()).length === 1, 15000), (await links()).length);
+
+/* ── the region is told who opened the first route to another region (docs/region-chat.md, rcRoute) ── */
+const told = async reg => (await restListAdmin('rchat/' + reg + '/chat')).filter(d => d.fields.sys?.stringValue === 'rt').map(d => d.fields.x?.stringValue);
+check('the region’s chat names the one that flew it first', await until(async () => { await A.evaluate(() => G.PG.saveSoon()); return (await told('meridian')).length === 1; }, 45000, 1500) && (await told('meridian'))[0] === 'Annland is the first nation in this region to open a route to Frostmarch.', JSON.stringify(await told('meridian')));
+check('not in the region it flew to: that nation opened nothing', !(await told('frostmarch')).length, JSON.stringify(await told('frostmarch')));
+await A.evaluate(() => { const n = G.clone(G.S.nation), now = Date.now(); n.air = (n.air || []).concat({ id: 'air-firstroute', k: 'far', a: n.cities[0].c, t: now, reg: n.reg, rg: 'wildwood', to: 'npc-x' }); G.commit(n); G.PG.saveSoon(); });
+check('nor is a long-haul flight forgotten', await until(async () => (await told('meridian')).includes('Annland is the first nation in this region to open a route to the Wildwood.'), 45000, 1500), JSON.stringify(await told('meridian')));
+await A.click('.rgc-btn'); await A.waitForSelector('#rgc-dock:not([hidden])'); const cards = () => A.$$eval('#rgc-list .rgc-cast', l => l.map(x => x.innerText.replace(/\s+/g, ' ')));
+check('and both are drawn as cards from the system', await until(async () => (await cards()).filter(x => /System · Air routes/i.test(x) && /Annland is the first nation in this region to open a route to (Frostmarch|the Wildwood)\./.test(x)).length === 2, 15000), JSON.stringify(await cards()));
+await A.screenshot({ path: path.join(OUT, 'first-route-chat.png') }); await A.click('#rgc-dock [data-rgc="close"]');
 
 /* ── nobody but the server writes them ── */
 const lid = (await links())[0].id, denied = async (doc, f) => await restPatch(doc, f) === 403;

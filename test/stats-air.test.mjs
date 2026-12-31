@@ -21,7 +21,7 @@ test('the server counts by the game’s own numbers, distances and lines', () =>
   const f = vm.runInNewContext(`const AIR_RULES=R,REG={id:'meridian'},clamp=(v,a,b)=>Math.max(a,Math.min(b,v));${RT.match(/\nconst WORLD=[^\n]*\n/)[0]}${RT.match(/\nfunction airFarD\([^\n]*\n/)[0]}airFarD`, { R: RULES });
   for (const rg of ['frostmarch', 'silentmoors', 'rumcays', 'x']) assert.equal(farHexes('meridian', rg), f(rg)); assert.equal(farHexes('ashen', 'terra'), farHexes('terra', 'ashen'));
   const cols = regionGrid('meridian').cols; for (const [a, b] of [[0, 5], [cols - 1, cols], [1234, 45678], [7, 7]]) assert.equal(hexes(a, b, cols), hexDistIn(a, b, cols));
-  near(oilFar(60, 1, ''), 1.5); near(oilFar(60, 2, 'eng'), 0.75); near(oilFar(60, 2, 'freight'), 1.5); near(oilFar(60, 3, 'hub'), 0.75); near(oilLoad(100, 1, ''), 4); near(oilLoad(100, 2, 'freight'), 2); near(oilLoad(100, 2, 'passenger'), 4);
+  near(oilFar(60, 1, ''), 2.25); near(oilFar(60, 2, 'eng'), 1.125); near(oilFar(60, 2, 'freight'), 2.25); near(oilFar(60, 3, 'hub'), 1.125); near(oilLoad(100, 1, ''), 4); near(oilLoad(100, 2, 'freight'), 2); near(oilLoad(100, 2, 'passenger'), 4);
 });
 
 test('a record’s Airports, flights and offers are read; a retool counts once it is done', () => {
