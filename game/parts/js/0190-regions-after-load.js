@@ -547,8 +547,8 @@ function foundRegionBox(){
    flag on another player's record, so every viewer works it out from the same records and the clock.
    - Other players: the shared snapshot leaves dormant records out of S.world and S.worldAll (dormSift),
      so the map, the region, rankings, the census, wars, trade, alliances and every extension page forget
-     the nation and its land is free (land taken from it in war stays with the nation that took it: sleptWins in
-     territory()). The records stay in DORM.w for what must survive: old letters, board
+     the nation and its land is free (land taken from it in war, sold or handed over stays with the nation that
+     has it: sleptWins in territory()). The records stay in DORM.w for what must survive: old letters, board
      posts, a visit page that says the nation sleeps, and the happenings. A viewer's next save drops its
      own wars, deals and alliance with a sleeper, with a calm note, and a war declared before a nation's
      last wake no longer counts (wakeFence in pairWar).
@@ -705,7 +705,9 @@ function dormWake(){
   n.lt=Math.min(now,(typeof n0.lt==='number'?n0.lt:(n0.founded||last))+gap);n.rsk=Math.floor(now/RESIGN_SLOT);
   /* the land, as in moveTo: no land credits lost (n.mvl) and no move wait (n.mvAt) */
   if(P.cap){const o=clone(P.cap);delete o.c;n.mvCap=o;}else delete n.mvCap;
-  n.cities=[];n.loc=null;n.claims=[];n.conq=[];n.bx=[];n.rec=[];n.isl=[];n.isx=[];delete n.isw;n.cv=MAP_VER;
+  /* what others won or got from it stays theirs: that needs what its record says of that land (sleptWins) */
+  let kept={bx:[],w:[]};try{kept=sleptKeep(n0,myId());}catch(e){}
+  n.cities=[];n.loc=null;n.claims=[];n.conq=[];n.bx=kept.bx;n.rec=[];n.isl=[];n.isx=[];delete n.isw;n.cv=MAP_VER;
   for(const id of Object.keys(n.wars||{}))if(n.wars[id]&&n.wars[id].t)n.wh=(n.wh||[]).concat({w:id,a:n.wars[id].t,b:(n.peace&&n.peace[id]>n.wars[id].t)?n.peace[id]:last}).slice(-40);
   n.wars={};n.peace={};delete n.pterm;
   if(n.alli){n.log.unshift({t:now,k:'aldisband',a:myId(),b:n.alli.name});delete n.alli;}
@@ -714,7 +716,7 @@ function dormWake(){
   n.chain=(n.chain||[]).filter(c=>!c.nb);n.inbox=(n.inbox||[]).filter(e=>!e.nb&&!e.sh);
   delete n.alNpc;delete n.wck;delete n.mig;delete n.geo;
   n.discArc=(n.discArc||[]).concat((n.disc||[]).map(e=>({t:e.t,o:e.o,f:e.f?1:0,k:SITES[e.s]?SITES[e.s].k:'',nm:e.f?(e.nm||(SITES[e.s]?siteDefault(e.s):'')):'',reg:REG.id}))).slice(-200);n.disc=[];
-  n.dorm=(Array.isArray(n0.dorm)?n0.dorm:[]).concat(oldCap>=0?{a:last,b:now,c:oldCap}:{a:last,b:now}).slice(-DORM_KEEP);
+  n.dorm=(Array.isArray(n0.dorm)?n0.dorm:[]).concat({a:last,b:now,...(oldCap>=0?{c:oldCap}:{}),z:Math.min(now,Math.round(dozeAt(n0))),...(kept.w.length?{w:kept.w}:{})}).slice(-DORM_KEEP);
   n.log.unshift({t:now,k:'wake',a:String(days)});n.log=n.log.slice(0,60);
   DORM.waking=true;try{commit(n);}finally{DORM.waking=false;}
   if(isDormant(S.nation))return false;
@@ -793,12 +795,16 @@ mapPanel=(f=>function(){
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='dorm-name'){DORM.draft=e.target.value;}});
 document.addEventListener('submit',e=>{if(e.target&&e.target.id==='dorm-form'){e.preventDefault();const i=document.getElementById('dorm-name');dormTry(i?i.value:DORM.draft);}});
 
-/* what a record keeps: its dormant periods, a = last activity before the sleep, b = woken, c = the old capital's hex */
+/* what a record keeps: its dormant periods, a = last activity before the sleep, b = woken, c = the old capital's hex, z = when
+   it fell asleep, w = what it had held of the land others won or got from it (sleptKeep) */
 NORM_HOOKS.push((n,d)=>{
   if(!Array.isArray(d.dorm))return;const lim=Date.now()+6e4,out=[];
   for(const e of d.dorm.slice(-DORM_KEEP*2)){if(!e||typeof e!=='object')continue;const a=e.a,b=e.b;
     if(typeof a!=='number'||typeof b!=='number'||!isFinite(a)||!isFinite(b)||a<=0||b<a||b>lim)continue;
-    const o={a:Math.round(a),b:Math.round(b)};if(Number.isInteger(e.c)&&e.c>=0&&e.c<1e6)o.c=e.c;out.push(o);}
+    const o={a:Math.round(a),b:Math.round(b)};if(Number.isInteger(e.c)&&e.c>=0&&e.c<1e6)o.c=e.c;
+    if(typeof e.z==='number'&&e.z>=a&&e.z<=b)o.z=Math.round(e.z);
+    if(Array.isArray(e.w)){const w=e.w.filter(q=>Array.isArray(q)&&q.length>1&&q.length<=8&&q.every(v=>Number.isInteger(v)&&v>=0)&&q[0]<1e6).slice(-SLEPT_KEEP);if(w.length)o.w=w;}
+    out.push(o);}
   if(out.length)n.dorm=out.slice(-DORM_KEEP);
 });
 
