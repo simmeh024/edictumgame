@@ -262,17 +262,18 @@ function dspNpcStories(all,C,out){
 function dspGames(C,out){
   const e=edOf(C.from),di=Math.round((C.from-edStart(e))/DAY);
   if(di===0&&e>=1){
+    if(gwkWait(e-1,'r',Date.now()))return;
     const R=gamesResults(e-1),tab=new Map();if(!R||!R.evs)return;
     for(const ev of R.evs)(R.res[ev]||[]).slice(0,3).forEach((r,i)=>{const id=r.p.id,m=tab.get(id)||{id,n:r.p.n,npc:!!r.p.npc,g:0,s:0,b:0};m['gsb'[i]]++;tab.set(id,m);});
     const rows=[...tab.values()].sort((a,b)=>b.g-a.g||b.s-a.s||b.b-a.b||(a.id<b.id?-1:1));if(!rows.length)return;
     const top=rows[0],G=edName(e-1),golds=R.evs.map(ev=>{const w=(R.res[ev]||[])[0];return w?`${evName(ev,R.host)}, ${dspClean(w.p.n.name,40)}`:null;}).filter(Boolean);
-    const v={W:dspClean(top.n.name,40),G,HOST:dspClean(R.host.n.name,40)};
+    const v={W:dspClean(top.n.name,40),G,HOST:dspClean(gmHostNm(R.host),90)};
     out.push({k:'g:'+(e-1),t:C.from,sec:'sport',kick:'The Games',w:rows.some(m=>!m.npc&&(m.g||m.s||m.b))?8:5,h:dspT(dspPick(['{W} tops the medal table at {G}','Gold rush for {W} at {G}','{G}: {W} takes the honours'],C.no,'gh'),v),
       b:`${cap1(G)}, hosted by ${v.HOST}, are over. Gold medals: ${golds.join('; ')}. ${v.W} finished top with ${medalWords(top)}.`,who:rows.slice(0,6).map(m=>m.id),go:'games',place:dspPlace(R.host.n)});
   }else if(e>=0){
     const host=gamesHost(e),evs=edEvents(e).map(ev=>evName(ev,host));let k=0;
     for(const x of allNations()){if(x.npc)continue;const en=entryOf(x.n,e);if(en&&en.t<C.to&&en.t<=C.now)k++;}
-    const v={G:edName(e),CAP:dspClean(host.n.capital,40),HOST:dspClean(host.n.name,40)};
+    const v={G:edName(e),CAP:dspClean(host.n.capital,40),HOST:dspClean(gmHostNm(host),90)};
     out.push({k:'gp:'+e+':'+di,t:C.from,sec:'sport',kick:'The Games',w:3,h:dspT(di===6?'Final day of {G} in {CAP}':'{G} under way in {CAP}',v),b:`Day ${di+1} of 7, hosted by ${v.HOST}. This week’s events: ${list(evs)}. ${k?k+(k===1?' player team has':' player teams have'):'No player teams have'} entered so far, along with every computer nation. Results next Monday.`,who:[host.id],go:'games',place:v.CAP.toUpperCase()});
   }
 }

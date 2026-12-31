@@ -72,8 +72,9 @@ const toWeek = async (page, e) => {
   const newIn = sw.ins.find(k => sw.fresh.includes(k));
   ok(sw.out.length === 5 && sw.out.every(k => sw.d.includes(k)) && sw.ins.length === 12 && sw.ins.every(k => !sw.d.includes(k)), `the swap offers next week's five drawn events out and the twelve others in (${sw.ins.length})`);
   ok(!!newIn, `a new event can be swapped in (${newIn})`);
-  await page.selectOption('#gm-sw-o', sw.out[0]); await page.selectOption('#gm-sw-i', newIn);
-  await page.click('#main [data-act="g-swap"]');
+  /* chosen and set in one go: on a slow machine the page's one late redraw after a start (its lazy code, the menu's
+     markers) fell between the two and took the choice with it */
+  await page.evaluate(([o, i]) => { for (const [id, v] of [['gm-sw-o', o], ['gm-sw-i', i]]) { const s = document.getElementById(id); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); } document.querySelector('#main [data-act="g-swap"]').click(); }, [sw.out[0], newIn]);
   const bid = await game(page, () => { const G = window.__game, M = G.GM2(), b = M.c3MyBid(G.S.nation, M.edOf(Date.now()) + 1); return { sw: b.sw, note: (document.querySelector('#main .gm-bsw') || {}).textContent || '' }; });
   ok(bid.sw === sw.out[0] + '>' + newIn && /would swap/.test(bid.note), `the bid asks for it (${bid.sw})`);
 
