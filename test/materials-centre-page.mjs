@@ -98,6 +98,9 @@ try {
 
   /* finished: the Research page's section */
   await edit((n, now) => { const d = 864e5; n.cities[0].b.push({ k: 'matlab', s: now - 41 * d, d: now - 40 * d, a: 1 }); });
+  await go('cities'); await S(() => window.__game.S.nation.cities[0].id).then(id => act('cx-sel', { id })); await sleep(500);
+  const tile = await S(() => ([...document.querySelectorAll('.cx-tile')].map(e => e.textContent.replace(/\s+/g, ' ')).find(t => /Materials Laboratory/.test(t)) || ''));
+  check('its first upgrade costs twice the usual rule, unlocking after 50 million people, and 2 gold', /672 timber, 816 iron, 384 oil, 576 goods.*2 gold/.test(tile), tile);
   await go('research'); await until(() => page.$('#rs-mtc'));
   let s = await text('#rs-mtc');
   check('the Research page has its section, with no order yet', /Materials Laboratory/.test(s) && /No order yet/.test(s) && /400 for a credit/.test(s), s);

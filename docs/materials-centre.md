@@ -26,7 +26,7 @@ city's Build tab. Its order and its switch are on the Research page, under *Avai
 | Running costs a day | 60 goods, 40 oil | 150 goods, 100 oil, 150 food | 400 goods, 300 oil, 300 food |
 | With five upgrades | 90 goods, 60 oil | 225 goods, 150 oil, 225 food | 600 goods, 450 oil, 450 food |
 
-The whole climb takes 297 gold bars. The upgrades' materials follow the usual rule (`CX_UG`, [building-prices.md](building-prices.md)).
+The whole climb takes 297 gold bars. The upgrades' materials cost twice the usual rule (`CX_UG`), as for every building that unlocks from 50 million people (`UP_DEAR`, [building-prices.md](building-prices.md)): 30,600, 45,896 and 61,192 for the five steps of tier I, II and III. The last step of tier II and of tier III needs a Warehouse at tier 5, its last.
 
 **One credit** takes 400 timber, 300 food, 200 iron, 150 goods or 100 oil at tier I. Tier II asks 20% less and tier III
 40% less. **Bulk Works** makes timber and food a quarter cheaper still, **Fine Works** iron, oil and goods; tier III keeps
