@@ -36,7 +36,7 @@ Code:
   destroyed in its defence. It is a share of what it has now and what it lost so in that time together, rounded up, so the last
   few units of a small army can fall too.
 - **In its defence** is every battle in which it defends, a base's last stand, and the reserve of a base that falls. What it loses
-  as the attacker neither counts nor is capped. Desertion and defection do not exist yet, and will not count.
+  as the attacker neither counts nor is capped. Desertion (#804, [docs/ca-upkeep.md](ca-upkeep.md)) does not count, and defection, which does not exist yet, will not.
 - Beyond that a loss is **a battered unit**. It stays with its battalion, and its crew is not hurt. It fights `caps.weak` (20%) less
   well, and its battalion does so by its share of battered units. A division's own strength and the nation's index stay whole, so
   a beating makes nobody a target that was none.

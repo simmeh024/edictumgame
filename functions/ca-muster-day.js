@@ -236,6 +236,8 @@ export async function musterRegionPlan(db, reg, vals, now = Date.now()) {
 export async function musterNation(db, uid, { reg, row, vals, cv, now = Date.now() }) {
   const parts = MUSTER_PARTS;
   forcesGate(reg, parts);
+  /* fetched when first needed: the resolver's modules import this one's */
+  const [{ dueAdd }, { moraleBegin }] = await Promise.all([import('./ca-resolver.js'), import('./ca-upkeep.js')]);
   return db.runTransaction(async tx => {
     const L = (await ledgerLoad(tx, db, [uid])).get(uid);
     const lockRef = db.doc(BASE_REG + '/' + reg);
@@ -256,7 +258,8 @@ export async function musterNation(db, uid, { reg, row, vals, cv, now = Date.now
     }
     const ids = [0, 1].map(() => db.collection('caForces').doc().id);
     const { data, entries } = musterRecord({ army, M, rd, home, base, ids, now, cv });
-    forcesSet(tx, db, uid, { reg, parts, data, now });
+    /* with a base, the days of its morale begin (#804) */
+    forcesSet(tx, db, uid, { reg, parts, data: home ? { ...data, ...moraleBegin(tx, db, { uid, reg, parts, army, now, dueAdd }) } : data, now });
     ledgerSeal(tx, L, { reg, parts, o: MUSTER_O, entries, now });
     /* its Military Power title from this day on (#839), with its base in the summary: L.head is the ledger just sealed */
     const P = powerOf({ L, army: data, designs: designsOf({}, Object.keys(L.head.u)) }, nat.get('army'), vals), kept = publicKeep(pubSnap);

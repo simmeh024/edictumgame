@@ -314,6 +314,9 @@
   OWN_KEYS.anthD = OWN_KEYS.anthP = 1;
   /* the order in which materials go to the nation's missions abroad, and which are left out (emq, game/parts/js/0870-embassies.js) */
   OWN_KEYS.emq = 1;
+  /* what the nation's army uses a day (cup, game/parts/js/2027-01-07-ca-upkeep.js, #804): it tells how large the army is, which
+     nobody else may know. The server reads it here (functions/ca-upkeep.js) */
+  OWN_KEYS.cup = 1;
   /* the recordings made for this nation that its player took off (anthRX, game/edictum.html "recorded anthems"): the
      player's own business. The recording itself (anthR) stays shared, so the region can play it */
   NX_KEYS.anthRX = 1;

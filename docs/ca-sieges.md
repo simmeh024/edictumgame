@@ -37,6 +37,7 @@ A division that wins the hex an enemy's base stands on, at war with its nation, 
 - More divisions of the besieger may march to the hex and join it. They take no more places in the cap.
 - The base works on as before: orders, refits, buildings and upgrades go on, and its divisions may march out. Only Muster
   Day's free move is refused (`ca_mv_siege`).
+- Nobody deserts the base while it is under siege, however low its morale (#804, [docs/ca-upkeep.md](ca-upkeep.md)).
 - The hex is defended as any held hex is ([ca-marches.md](ca-marches.md) › Holding the hex): by the divisions on it.
 
 ## What ends it

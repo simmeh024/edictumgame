@@ -268,6 +268,18 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `march.speed.artillery` | Hexes an hour artillery marches at tier I, V and X (the tiers between on a straight line) | 2, 5, 10 hexes an hour | #825 |
 | `march.speed.infantry` | Hexes an hour infantry marches at tier I, V and X (tiers between on a line); a division goes at its slowest unit's pace | 2, 4, 8 hexes an hour | #825 |
 | `march.speed.tanks` | Hexes an hour tanks march at tier I, V and X (the tiers between on a straight line) | 3, 6, 12 hexes an hour | #825 |
+| `morale.battle` | Morale a base gains at once from a battle its division lost, and from one it won | -8, 6 points | #804 |
+| `morale.desert` | Morale under which units desert a base | 25 points | #804 |
+| `morale.food` | Morale from food: with none of the army's food there, and with all of it | -30, 5 points | #804 |
+| `morale.furlough` | Morale from furlough, in peacetime | 5 points | #804 |
+| `morale.loss` | The share of a base's units that desert it a day | 2% | #804 |
+| `morale.paid` | The defence budget that pays the soldiers in full | 8 % of the budget | #804 |
+| `morale.pay` | Morale from pay: with no defence budget, and with twice what pays the soldiers in full | -20, 10 points | #804 |
+| `morale.played` | Hours since a nation was last played within which its units may desert (real time) | 48 h | #804 |
+| `morale.room` | Morale from room: with no Barracks blocks, and with room for every soldier | -10, 5 points | #804 |
+| `morale.start` | Morale a new base starts at, before what its life adds or takes away | 60 points | #804 |
+| `morale.step` | The most a base's morale moves in a day | 5 points | #804 |
+| `morale.weary` | Morale at full war weariness | -25 points | #804 |
 | `muster.divisions` | Muster Day: divisions the units are dealt out between (each nation gets at least one unit for each) | 2 divisions | #807 |
 | `muster.exp` | Muster Day: the experience band mustered units start in (0 Green to 4 Legendary) | Green | #807 |
 | `muster.grade` | Muster Day: the readiness grade each mustered division starts at (1 to 5, grade I to V) | grade V | #807 |
@@ -338,6 +350,11 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `undecl.blame` | Days a war begun without a casus belli counts against its attacker's reputation; nothing while unset | *set in the portal* | #843 |
 | `undecl.wait` | Hours before the first attack may set out in a war begun without a casus belli | 12 hours | #843 |
 | `undecl.weary` | How much faster a war begun without a casus belli wears its attacker down | 1.5 times | #843 |
+| `upkeep.food` | Food an army eats a day for every 1,000 soldiers | 0.25 food | #804 |
+| `upkeep.iron` | Iron a unit wears out a day, by its tier (the last value for any tier after it) | 0.02, 0.05, 0.1 iron | #804 |
+| `upkeep.large` | Units an army may have before every unit costs more upkeep (by the square root of its size) | 300 units | #804 |
+| `upkeep.oil` | Oil a tank burns a day, by its tier (the last value for any tier after it) | 0.08, 0.2, 0.4 oil | #804 |
+| `upkeep.reserve` | The share of its upkeep a unit in reserve costs | 25% | #804 |
 | `war.hold` | Hours the attacker must hold all the land it demands before the war ends with its demands met | 24 hours | #844 |
 | `war.idle` | Days without a battle won by the attacker after which a war ends | 7 days | #844 |
 | `war.max` | Days a war lasts at the most | 21 days | #844 |

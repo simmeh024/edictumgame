@@ -45,7 +45,7 @@ export const LEDGER_PART = 'ca1';
 const MAX_COUNT = 1e6, MAX_MARK = 999, MAX_LEVEL = 1e6;
 
 /* the unit counters, and how each moves a count */
-export const LEDGER_COUNTERS = Object.freeze({ b: 1, y: 1, g: 1, ri: 1, l: -1, s: -1, a: -1, d: -1, ro: -1 });
+export const LEDGER_COUNTERS = Object.freeze({ b: 1, y: 1, g: 1, ri: 1, l: -1, e: -1, s: -1, a: -1, d: -1, ro: -1 });
 /* the kinds of entry. A kind's key is stored in every entry of it: a kind is added, never renamed.
      unit    the units of one model and mark: {m, mk, c}, c units, moving counter `ctr`
      refit   c units of a model refitted from mark mk to mark to: {m, mk, to, c}
@@ -56,6 +56,8 @@ export const LEDGER_KINDS = Object.freeze({
   buy: Object.freeze({ type: 'unit', ctr: 'y', n: 'bought', ref: true }),
   get: Object.freeze({ type: 'unit', ctr: 'g', n: 'received as aid', ref: true }),
   lose: Object.freeze({ type: 'unit', ctr: 'l', n: 'lost' }),
+  /* units that deserted a base whose morale was too low (functions/ca-upkeep.js, #804): gone, but no loss in battle */
+  desert: Object.freeze({ type: 'unit', ctr: 'e', n: 'deserted' }),
   sell: Object.freeze({ type: 'unit', ctr: 's', n: 'sold', ref: true }),
   give: Object.freeze({ type: 'unit', ctr: 'a', n: 'given as aid', ref: true }),
   disband: Object.freeze({ type: 'unit', ctr: 'd', n: 'disbanded' }),
