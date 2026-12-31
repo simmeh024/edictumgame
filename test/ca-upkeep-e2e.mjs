@@ -88,8 +88,8 @@ await until(async () => { const d = await getDoc('nations/' + uid); return !!d &
 /* ── 3. the army, and what it uses ── */
 const t0 = Date.now(), cap = await O.evaluate(() => G.S.nation.loc.r * G.MAP.COLS + G.S.nation.loc.c);
 const bat = (m, c, x) => ({ m, x, pk: c, u: { 1: c }, wc: 0 }), V = k => ENTRIES[k].def;
-await put('caLedger/' + uid, { ...ledgerNext(ledgerEmpty(), [{ k: 'build', m: 'landship', mk: 1, c: 5 }, { k: 'build', m: 'boltRifle', mk: 1, c: 10 }], { now: t0, o: 'e2e' }).head, reg: FR });
-await put('caForces/' + uid, { v: 1, t: t0, reg: FR, rv: 1, rs: {}, div: { D1: { b: 'b1', n: 1, at: t0, rd: { gr: 5, p: 8, t: t0 }, s: [bat('boltRifle', 10, 1), bat('landship', 5, 1)] } } });
+await put('caLedger/' + uid, { ...ledgerNext(ledgerEmpty(), [{ k: 'build', m: 'landship', mk: 1, c: 2 }, { k: 'build', m: 'boltRifle', mk: 1, c: 4 }], { now: t0, o: 'e2e' }).head, reg: FR });
+await put('caForces/' + uid, { v: 1, t: t0, reg: FR, rv: 1, rs: {}, div: { D1: { b: 'b1', n: 1, at: t0, rd: { gr: 5, p: 8, t: t0 }, s: [bat('boltRifle', 4, 1), bat('landship', 2, 1)] } } });
 await put(`caForces/${uid}/bas/b1`, { v: 1, t: t0, reg: FR, c: cap, lv: 5, at: t0, k: 'fort', w: 'Ardent', nm: 'Fort Ardent', bb: { staff: { lv: 1, at: t0 } } });
 await O.reload(); await ready(O);
 await goTo(O, 'cities');
@@ -99,10 +99,10 @@ const own = async () => { const d = await getDoc('nationp/' + uid); return d ? (
 const near = (a, b, by = 0.06) => Math.abs(a - b) <= by, r2 = x => Math.round(x * 100) / 100;
 const need = (rif, tank, rRif = 0) => { const e = rif + rRif / 4; return { food: r2((e * V('crew.infantry')[0] + tank * V('crew.tanks')[0]) / 1000 * V('upkeep.food')), oil: r2(tank * V('upkeep.oil')[0]), iron: r2((e + tank) * V('upkeep.iron')[0]) }; };
 const bill = (c, w) => !!c && ['food', 'oil', 'iron'].every(r => near(c[r], w[r], 0.011));
-/* an army a new nation can feed on the Reach’s clock */
-const N1 = need(10, 5);
+/* an army a new nation can feed on the Reach’s clock wherever it starts (it gains 8 to 11 food a day) */
+const N1 = need(4, 2);
 check('the page works the bill out and saves it by itself', await until(async () => bill((await look()).cup, N1), 45000), JSON.stringify([await look(), N1]));
-check('the section says it, a real day: four of the Reach’s', await until(async () => /Upkeep[\s\S]*a day for 15 units\./.test(await sec()), 15000) && (await sec()).includes(`${Math.round(N1.food * 40) / 10} food`), (await sec()).slice(0, 700));
+check('the section says it, a real day: four of the Reach’s', await until(async () => /Upkeep[\s\S]*a day for 6 units\./.test(await sec()), 15000) && (await sec()).includes(`${Math.round(N1.food * 40) / 10} food`), (await sec()).slice(0, 700));
 const l1 = await look();
 check('the stock gains that much less, and never less than nothing', l1.clock === 4 && ['food', 'oil', 'iron'].every(r => near(l1.stock[r], Math.max(0, l1.rate[r] - 4 * N1[r]))) && near(l1.stock.timber, l1.rate.timber), JSON.stringify(l1));
 check('and there is food to charge it to', l1.rate.food > 4 * N1.food, JSON.stringify(l1.rate));
@@ -118,20 +118,20 @@ await shot('section');
 const D = '.cdv-div[data-id="D1"]', RS = '.cdv-rs', probe = () => O.evaluate(() => { const { CDV } = window.EDICTUM_PROBE.caDivs; return { msg: CDV.msg, busy: CDV.busy, rv: CDV.army && CDV.army.rv }; });
 await until(() => O.$(`${D} .cdv-bat [data-cdv="mv"]`), 20000);
 await O.click(`${D} .cdv-bat [data-cdv="mv"]`); await until(() => O.$('#cdv-n'), 8000);
-await O.fill('#cdv-n', '5'); await O.click('[data-cdv="mv-go"]');
+await O.fill('#cdv-n', '2'); await O.click('[data-cdv="mv-go"]');
 let A = null;
-check('half the rifles go into the reserve; the division keeps its readiness', await until(async () => { A = await army(); return A.rs && A.rs.b1 && A.rs.b1[0].u[1] === 5; }, 25000) && A.div.D1.rd.p === 8, JSON.stringify([A, await probe()]).slice(0, 900));
-const N2 = need(5, 5, 5);
+check('half the rifles go into the reserve; the division keeps its readiness', await until(async () => { A = await army(); return A.rs && A.rs.b1 && A.rs.b1[0].u[1] === 2; }, 25000) && A.div.D1.rd.p === 8, JSON.stringify([A, await probe()]).slice(0, 900));
+const N2 = need(2, 2, 2);
 check('for a quarter of the upkeep, saved by itself', await until(async () => bill((await look()).cup, N2) && bill(await own(), N2), 45000), JSON.stringify([await look(), N2]));
-check('the section counts them, and the reserve’s own heading says it', /for 15 units, 5 of them in reserve\./.test(await sec()) && /Reserve 25% of the upkeep, no readiness/.test((await text(O, '#cdv-sec')).replace(/\s+/g, ' ')), (await sec()).slice(0, 500));
+check('the section counts them, and the reserve’s own heading says it', /for 6 units, 2 of them in reserve\./.test(await sec()) && /Reserve 25% of the upkeep, no readiness/.test((await text(O, '#cdv-sec')).replace(/\s+/g, ' ')), (await sec()).slice(0, 500));
 const due = (await listDocs('caDue')).map(d => ({ ...doc(d), id: d.name.split('/').pop() })).filter(d => d.k === 'morale');
 check('the change began the base’s days of morale', due.length === 1 && A.mo && A.mo.due === due[0].id && A.mo.nx === due[0].at && A.mo.nx - Date.now() < DAY / 4, JSON.stringify([A.mo, due]));
 await until(() => O.$(`${RS} [data-cdv="mv"]`), 15000); await O.click(`${RS} [data-cdv="mv"]`); await until(() => O.$('#cdv-to'), 8000);
 const join = () => text(O, '#cdv-join').catch(() => '');
 check('calling them up says what is left of the division’s readiness first', /Units from the reserve have no readiness: the 1st Division goes from 8 points to 5, and gains them back in time\./.test(await join()), await join());
-await O.fill('#cdv-n', '1'); check('and follows the number', await until(async () => /from 8 points to 7,/.test(await join()), 5000), await join());
-await shot('call-up', '.cdv-form'); await O.fill('#cdv-n', '5'); await O.click('[data-cdv="mv-go"]');
-check('called up, and the readiness is shared out over them all', await until(async () => { A = await army(); return A.div.D1.s[0].u[1] === 10; }, 25000) && A.div.D1.rd.p === 5 && A.div.D1.rd.gr === 5, JSON.stringify([A.div, await probe()]).slice(0, 700));
+await O.fill('#cdv-n', '1'); check('and follows the number', await until(async () => /from 8 points to 6,/.test(await join()), 5000), await join());
+await shot('call-up', '.cdv-form'); await O.fill('#cdv-n', '2'); await O.click('[data-cdv="mv-go"]');
+check('called up, and the readiness is shared out over them all', await until(async () => { A = await army(); return A.div.D1.s[0].u[1] === 4; }, 25000) && A.div.D1.rd.p === 5 && A.div.D1.rd.gr === 5, JSON.stringify([A.div, await probe()]).slice(0, 700));
 check('the whole upkeep again', await until(async () => bill((await look()).cup, N1), 45000), JSON.stringify(await look()));
 
 /* ── 5. a day of morale, by the resolver ── */
