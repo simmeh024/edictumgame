@@ -1685,7 +1685,7 @@ for current figures; at the time of writing:
   records saved since the last run), some 80,000 reads a day, about €1 a month beyond the free quota. Cloud
   Scheduler's first three jobs per billing account are free; this is the first.
 - **The Games' settling** (`gamesSettle`, `docs/games.md`) runs every five minutes on Mondays only. A run with nothing to
-  do reads two small documents a region, some 21,000 reads a Monday for 37 regions. Settling reads the nation records of
+  do reads two small documents a region, some 22,500 reads a Monday for 39 regions. Settling reads the nation records of
   each region with players once a week.
 
 - **The currency job** reads each region's nation records once a day and writes one document per region
