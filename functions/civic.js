@@ -417,7 +417,7 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
     most = grown(sp, st, now) + 1e-4;
     if (d.cap === 1) {
       pop = heldPop(p.pop, sp, st, now);
-      if (pastSkew(p.pop, sp, st, now)) { n.pop = pop; n.popAt = now; }
+      if (pastSkew(p.pop, sp, st, now)) { n.pop = pop; n.popAt = now; console.warn('pop-held', who.uid, p.reg, p.pop, pop); }
     }
     if (extra) from = popFrom(pop, Number(n.popAt), sp, st, now);
   }
