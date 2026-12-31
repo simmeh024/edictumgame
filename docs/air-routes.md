@@ -75,8 +75,9 @@ cut off is not counted, and comes when there is room. The Tourism an Airport bri
 ## The routes
 
 A route is an entry in the nation's own record, `n.air`: `{id, k, a, b, t, reg, to?, d?, w?}`, from the Airport on hex `a` to
-the one on hex `b`. `k` is `own`, `pax` (passengers) or `deal` (a trade deal, `d` its id). A nation keeps twelve at most,
-and an Airport as many as it has gates. Opening one costs 40 goods. Nothing is written in anyone else's record: every page
+the one on hex `b`. `k` is `own`, `pax` (passengers) or `deal` (a trade deal, `d` its id). A nation keeps 224 at most
+(`AIR_RULES.max`; twelve until 31 December 2026, when the owner raised it), and an Airport as many as it has gates, so in
+practice the gates are the limit. Opening one costs 40 goods. Nothing is written in anyone else's record: every page
 works out from the saved records which routes fly, as it does for roads and trade.
 
 - **Own route:** both cities make 5% more (once, however many routes meet there), and a city linked by air to the capital
@@ -84,7 +85,8 @@ works out from the saved records which routes fly, as it does for roads and trad
   land, and a flight would make it free to scatter cities.
 - **Passenger route:** no trade deal needed. The one who flies earns 1 to 6 goods a day by the other's Tourism, the host half
   of that by its guest's, and the opener gains 5 goodwill, taken back when it closes the route. A host earns from its twelve
-  best arrivals, so a hundred small nations cannot make one rich. Its visitors bring Tourism too, see below.
+  best arrivals (`AIR_RULES.guests`, which stayed when the limit on routes went up), so a hundred small nations cannot make
+  one rich. Its visitors bring Tourism too, see below.
 - **Trade by air:** the deal passes every navy. Whoever opens the route pays the oil. Sanctions and customs still apply. See
   "Orders by air".
 - **Oil:** 0.5 a day and 1 more for every 60 hexes, and for trade 1 more for every 25 units on board.
@@ -234,3 +236,4 @@ queue's own (`bqUpPlan`, `bqUpQueue`, docs/construction-queue.md), so the server
 
 An older page would take a tier II Airport back to tier I and drop a joint air route's proposal when it saves, so `SAVE_BV`
 went to 3 (docs/old-pages.md). Part 3 made it 4: an older page would drop a long-haul flight and a shared airline's name.
+The limit of 224 routes made it 8: an older page would keep twelve of them.

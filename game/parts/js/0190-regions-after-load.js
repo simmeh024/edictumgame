@@ -64,9 +64,10 @@ function mapAhead(d){return !!d&&typeof d==='object'&&(typeof d.cv==='number'&&d
    airline in n.jvp (docs/air-routes.md, part 3), which an older page would leave out.
    5 (30 December 2026): the Airport's tier IV and the links with other regions that are paid for (n.gwq, n.gwt, n.psp;
    docs/world-gateway.md): an older page would take the Airport back to tier III and lose what was paid.
+   8 (31 December 2026): up to 224 air routes in n.air (docs/air-routes.md), of which an older page would keep twelve.
    RAISE IT BY ONE with every new kind of building, a higher CLAIM_MAX, or anything else an older page would leave out of
    a field it knows: test/old-pages.test.mjs says when. Never lower it, not even to take a change back. */
-const SAVE_BV=5;
+const SAVE_BV=8;
 /* the SAVE_BV of the page that wrote record d, 0 for one from before it: a page that does not know the field keeps the
    number it read, but lists it among the fields it does not know */
 const buildOf=d=>d&&Number.isInteger(d.bv)&&d.bv>0&&!(Array.isArray(d._fk)&&d._fk.includes('bv'))?d.bv:0;

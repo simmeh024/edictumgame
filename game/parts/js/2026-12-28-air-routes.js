@@ -229,10 +229,10 @@ function airFar(T,q,hi,now){const x=T.list[hi],t=x&&x.n&&x.n.s&&typeof x.n.s.tou
 const airTerm=p=>airTop(p,'grand')?AIR_RULES.grand:airIs(p,'passenger')?AIR_RULES.term:1;
 /* a passenger route's goods a day, of nation hi: for itself, which flies it (fly), or for the one it flies to */
 function airPax(T,q,hi,fly,now){return airPaxOf(T,q,hi,now)[fly?'fly':'host'];}
-/* the passenger routes others fly to nation hi, the best AIR_RULES.max of them: [{q, i, g}] */
+/* the passenger routes others fly to nation hi, the best AIR_RULES.guests of them: [{q, i, g}] */
 function airIncoming(T,hi,now=Date.now()){
   const out=[];T.list.forEach((x,i)=>{if(i===hi||x.npc||!Array.isArray(x.n.air))return;for(const q of airList(T,i,now,false))if(q.r.k==='pax'&&!q.st&&q.j===hi)out.push({q,i,g:airPax(T,q,i,false,now)});});
-  return out.sort((a,b)=>b.g-a.g||a.i-b.i).slice(0,AIR_RULES.max);
+  return out.sort((a,b)=>b.g-a.g||a.i-b.i).slice(0,AIR_RULES.guests);
 }
 /* the oil every flight burns, and the goods its passengers bring (rsEcon, before trade is shared out). a.air keeps what
    each nation's came to, for the stockpile's breakdown */
@@ -242,7 +242,7 @@ function airEcon(T,prod,dem,now=Date.now()){
     if(x.npc||!Array.isArray(x.n.air)||!x.n.air.length)return;
     for(const q of airList(T,i,now)){if(q.st)continue;A[i].oil+=q.oil;if(q.r.k==='far')A[i].goods+=airFar(T,q,i,now);else if(q.r.k==='pax'){A[i].goods+=airPax(T,q,i,true,now);inn[q.j].push(airPax(T,q,i,false,now));}}
   });
-  inn.forEach((L,i)=>{for(const g of L.sort((a,b)=>b-a).slice(0,AIR_RULES.max))A[i].goods+=g;});
+  inn.forEach((L,i)=>{for(const g of L.sort((a,b)=>b-a).slice(0,AIR_RULES.guests))A[i].goods+=g;});
   if([...JV.docs.values()].some(V=>V.k==='air'))T.list.forEach((x,i)=>{for(const o of airJoint(T,x.id,now))A[i].oil+=o.oil;});
   A.forEach((v,i)=>{prod.goods[i]+=v.goods;dem.oil[i]+=v.oil;if(agg[i])agg[i].air=v.oil||v.goods?v:null;});
 }

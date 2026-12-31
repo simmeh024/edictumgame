@@ -88,13 +88,14 @@ test('tier III has two specialisations: a hub for freight, a terminal for passen
   assert.deepEqual(['hub', 'grand'].map(ln => run(`airTop({t:3,ln:'${ln}'},'grand')`)), [false, true]); assert.equal(run(`airTop({t:2,ln:'grand'},'grand')`), false);
 });
 
-test('the routes a record keeps are cleaned: twelve at most, of this region, each whole and once', () => {
+test('the routes a record keeps are cleaned: 224 at most, of this region, each whole and once', () => {
   const { c, run } = load(), C = v => { c.V = v; return J2(vm.runInContext(`airClean(V,'meridian')`, c)); };
   assert.deepEqual(C([route('aaaa', 'own', 1, 2, { junk: 1 })]), [{ id: 'air-aaaa', k: 'own', a: 1, b: 2, t: NOW - DAY, reg: 'meridian' }]);
   assert.deepEqual(C([route('aaaa', 'pax', 1, 2, { to: 'x' }), route('aaaa', 'pax', 3, 4, { to: 'y' })]).length, 1, 'an id once');
   for (const bad of [null, 5, {}, route('aaaa', 'fly', 1, 2), route('aaaa', 'own', 1, 1), route('aaaa', 'own', -1, 2), route('aaaa', 'own', 1.5, 2), route('aaaa', 'pax', 1, 2), route('aaaa', 'deal', 1, 2, { to: 'x' }),
     route('aaaa', 'own', 1, 2, { reg: 'zephyria' }), route('aaaa', 'own', 1, 2, { t: '5' }), { ...route('aaaa', 'own', 1, 2), id: 'x"><b>' }]) assert.deepEqual(C([bad]), [], JSON.stringify(bad));
-  assert.equal(C(Array.from({ length: 30 }, (_, i) => route('aaa' + String.fromCharCode(97 + i % 26) + i, 'own', 1, 2 + i))).length, RULES.max);
+  assert.equal(RULES.max, 224); const many = n => Array.from({ length: n }, (_, i) => route('aaaa' + i, 'own', 1, 2 + i));
+  for (const [n, m] of [[13, 13], [224, 224], [300, 224]]) assert.equal(C(many(n)).length, m, `${n} routes`);
   /* long-haul flights: no hex b, a region each, never the nation's own, AIR_RULES.far.max at most */
   const far = (id, rg, o = {}) => ({ id: 'air-' + id, k: 'far', a: 1, t: NOW - DAY, reg: 'meridian', rg, to: 'npc-' + rg, ...o });
   assert.deepEqual(C([far('aaaa', 'north', { b: 5, junk: 1 })]), [{ id: 'air-aaaa', k: 'far', a: 1, t: NOW - DAY, reg: 'meridian', rg: 'north', to: 'npc-north' }]);
@@ -144,7 +145,7 @@ test('a Passenger Terminal earns half as much again at its own end, and a host c
   near(g(two({}, {}), true), 3.5); near(g(two({ tr: 2, ln: 'passenger' }, {}), true), 5.25); near(g(two({ tr: 2, ln: 'passenger' }, {}), false), 1.75); near(g(two({}, { tr: 2, ln: 'passenger' }), false), 2.625); near(g(two({ tr: 2, ln: 'freight' }, {}), true), 3.5);
   const nations = { me: nation('Me', [city('A', 0)]) }; for (let i = 0; i < 20; i++) nations['n' + i] = nation('N' + i, [city('B' + i, i + 1)], { s: { tour: i * 5 }, air: [route('r' + i + 'xx', 'pax', i + 1, 0, { to: 'me' })] });
   const q = load({ nations }), L = J2(q.run(`airIncoming(T,${q.i('me')}).map(o=>o.g)`));
-  assert.equal(L.length, RULES.max); assert.deepEqual(L, [...L].sort((a, b) => b - a)); near(L[0], (1 + 95 / 20) / 2);
+  assert.equal(RULES.guests, 12, 'the limit on routes went up, this one did not'); assert.equal(L.length, 12); assert.deepEqual(L, [...L].sort((a, b) => b - a)); near(L[0], (1 + 95 / 20) / 2);
 });
 
 test('a route of one’s own adds 5% to both cities once, and links them to the capital by air and by road beyond', () => {
@@ -406,7 +407,7 @@ function honours(w, me) {
 test('the airline’s achievements: ten, in a category of their own, none of them secret or obsidian', () => {
   const { A, run } = honours({ nations: { me: nation('Me', [city('A', 0)]) } });
   assert.equal(Object.keys(A).length, 10); for (const [id, a] of Object.entries(A)) { assert.equal(a.c, 'air', id); assert.match(a.t, /^[bsgp]$/, id); assert.ok(a.goal >= 1, id); assert.doesNotMatch(a.d, /undefined|NaN/, id); }
-  assert.deepEqual(J2(run('ACH_CATS')).map(c => c[0]), ['nat', 'air', 'odd'], 'before Odd and secret'); assert.equal(A['air-all'].goal, RULES.max); assert.equal(A['air-regions'].goal, 4, 'the four other regions that are open');
+  assert.deepEqual(J2(run('ACH_CATS')).map(c => c[0]), ['nat', 'air', 'odd'], 'before Odd and secret'); assert.equal(A['air-all'].goal, 12); assert.equal(A['air-regions'].goal, 4, 'the four other regions that are open');
 });
 
 test('what a commit counts: open routes only, an offer that waits is none yet', () => {
