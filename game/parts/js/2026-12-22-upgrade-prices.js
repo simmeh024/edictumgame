@@ -39,6 +39,17 @@ function upPriced(k,to,tr){const T=Object.hasOwn(UP_PRICE,k)?UP_PRICE[k][tr>=2?t
 /* what the nation pays of a list price: the cabinet and the provinces, then research */
 function upCut(n){return cabFx(n).cost*(1-(n?rsFxN(n).cost||0:0));}
 function upPriceOf(P,f){const c={};RES.forEach((r,i)=>{if(P[i])c[r]=Math.max(1,Math.ceil(P[i]*f-1e-9));});return c;}
+/* ── twice as dear from 50 million people (31 December 2026, the owner: "make upgrading buildings twice as expensive, only
+   the buildings unlocked from 50m pop") ── the five steps of every building that unlocks at UP_DEAR_AT million people or
+   later (bldUnlockAt, so a later building joins by itself) and the Stock Exchange's economy levels cost UP_DEAR times the
+   rule's price, at every tier. Hours, retools and the buildings' own prices stay. A step with a price of its own
+   (UP_PRICE) is asked as typed: it is put in place after this. m: a raise to an old level keeps its old rule. */
+const UP_DEAR_AT=50,UP_DEAR=2;
+function upDear(k,c){if(!c||bldUnlockAt(k)<UP_DEAR_AT)return c;const o={};for(const r in c)o[r]=c[r]*UP_DEAR;return o;}
+cxUpQuote=(f=>function(n,ct,k){const q=f.apply(this,arguments);return {...q,cost:upDear(k,q.cost)};})(cxUpQuote);
+cxUpList=(f=>function(k,to,m){const c=f.apply(this,arguments);return m?c:upDear(k,c);})(cxUpList);
+elQuote=(f=>function(n,ct,k){const q=f.apply(this,arguments);return {...q,cost:upDear(k,q.cost)};})(elQuote);
+elList=(f=>function(k){return upDear(k,f.apply(this,arguments));})(elList);
 cxUpQuote=(f=>function(n,ct,k,to,tr){const q=f.apply(this,arguments),P=upPriced(k,to,tr);return P?{...q,cost:upPriceOf(P,upCut(n))}:q;})(cxUpQuote);
 /* m: a raise to an old level, still under way when the five steps came, keeps its old rule */
 cxUpList=(f=>function(k,to,m,tr){const P=m?null:upPriced(k,to,tr);return P?upPriceOf(P,1):f.apply(this,arguments);})(cxUpList);
