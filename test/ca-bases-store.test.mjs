@@ -154,7 +154,7 @@ test('the price: set aside in the saved record under the payment’s id, coverin
   assert.deepEqual(L.ledgerCounts(L.ledgerHead((await L.ledgerRef(db, 'cabA').get()).data())), { boltRifle: { 1: 40 }, landship: { 1: 20 } });
 });
 
-test('on land: never at sea, unless the nation made the land; never on a free city or a settlement', async () => {
+test('on land: never at sea, unless the nation made the land; never on a free city', async () => {
   const K = block(12, 1);
   assert.ok(SEA >= 0, 'the Reach has water');
   await assert.rejects(found('cabA', { c: SEA, k: 'camp', w: 'Marrow' }), refused('ca_base_sea'));
@@ -166,10 +166,8 @@ test('on land: never at sea, unless the nation made the land; never on a free ci
   }
   await clean(); await nation(db, 'cabA');
   await assert.rejects(found('cabA', { c: SEA, k: 'camp', w: 'Marrow', pay: await setAside(db, 'cabA', RICH, { rec: [{ c: SEA + 1, t: 1 }] }) }), refused('ca_base_sea'));
-  for (const st of ['free', 'settle']) {
-    await db.doc(`freeCities/forbidden_${K.c(0, 0)}`).set({ reg: 'forbidden', c: K.c(0, 0), st, nm: 'Freeport' });
-    await assert.rejects(found('cabA', { c: K.c(0, 0), k: 'camp', w: 'Marrow' }), refused('ca_base_free'), st);
-  }
+  await db.doc(`freeCities/forbidden_${K.c(0, 0)}`).set({ reg: 'forbidden', c: K.c(0, 0), st: 'free', nm: 'Freeport' });
+  await assert.rejects(found('cabA', { c: K.c(0, 0), k: 'camp', w: 'Marrow' }), refused('ca_base_free'));
   await db.doc(`freeCities/forbidden_${K.c(0, 0)}`).set({ reg: 'forbidden', c: K.c(0, 0), st: 'annexed', nm: 'Freeport' });
   assert.equal((await found('cabA', { c: K.c(0, 0), k: 'camp', w: 'Marrow' })).ok, true, 'held by a nation again: the game judges whose');
 });

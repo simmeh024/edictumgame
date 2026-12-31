@@ -1,5 +1,5 @@
 // What a player could lose while everything seemed to work (28 December 2026): a prize whose request a replay dropped, a
-// lost Games bid settled as won, a settlement asked for before the save was in, an answer lost on the way, a study
+// lost Games bid settled as won, a free city whose answer was lost on the way, a study
 // hurried and finished between two saves, a payment for a deal that is gone. Each test runs the game's own functions.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -79,13 +79,13 @@ test('a lost bid waits for the region, and is not settled as won from an empty o
   assert.match(src, /const gn=gamesSure\(now\)\?claimGames\(n,now\):\[\];/); assert.match(src, /if\(gamesPending\(S\.nation,now\)&&gamesSure\(now,true\)\)\{commit/);
 });
 
-/* ── settlements and free cities ── */
+/* ── free cities ── */
 function cityPage({ doc, lose = () => false }) {
   const db = new Map(), clock = { t: Date.UTC(2026, 11, 29, 12) }, said = [], asked = [], id = 'meridian_777';
   const snap = p => ({ exists: db.has(p), id: p.split('/')[1], data: () => structuredClone(db.get(p)), get: k => (db.get(p) || {})[k] });
   const D = { doc: p => ({ id: p.split('/')[1], p, get: async () => snap(p) }), runTransaction: f => f({ get: async r => snap(r.p), set: (r, v) => db.set(r.p, structuredClone(v)) }) };
   db.set('nations/me', { reg: 'meridian', claims: [] });
-  db.set('freeCities/' + id, { reg: 'meridian', c: 777, nm: 'Oldport', n0: 'Oldport', f: 'gone', fn: 'Lost Land', pop: 12.5, at: clock.t, t: clock.t - DAY, k: 'left', st: 'settle', by: '', gw: { me: 100 }, gt: {}, rf: {}, ...doc });
+  db.set('freeCities/' + id, { reg: 'meridian', c: 777, nm: 'Oldport', n0: 'Oldport', f: 'gone', fn: 'Lost Land', pop: 12.5, at: clock.t, t: clock.t - DAY, k: 'break', st: 'free', by: '', gw: { me: 100 }, gt: {}, rf: {}, ...doc });
   const c = vm.createContext({ console, said, clock, J, ask: async d => {
     const r = await freeCity(D, 'me', d, { record: x => x.data(), regOf: x => x.get('reg'), now: clock.t, rand: () => 0 });
     asked.push([d.k, r.ok || r.why]); if (lose(d.k)) throw Object.assign(new Error('lost'), { code: 'unavailable' }); return J(r); } });
@@ -99,37 +99,26 @@ function cityPage({ doc, lose = () => false }) {
     ${cut('function fcPrice(', '/* the free city')}
     ${cut('function fcPay(', '/* a city joins this nation')}
     ${cut('function fcJoin(', 'async function fcAct(')}
-    ${cut('async function fcClaimNow(', '/* a settlement left a week rises')}
+    ${cut('const FC_LOST_MS=', '/* on the map: free cities')}
     function commit(n){const old=S.nation;delete n._stockSet;n._dirty=true;for(const h of COMMIT_HOOKS)h(n,old,clock.t);S.nation=n;}
-    this.X={S,FC,fcPut,fcAsk,commit:n=>commit(n),tick:()=>timers.forEach(f=>f()),rest:()=>rest};`, c);
+    this.X={S,FC,T0,fcPut,fcAsk,commit:n=>commit(n),tick:()=>timers.forEach(f=>f()),rest:()=>rest};`, c);
   const X = c.X; X.fcPut(id, db.get('freeCities/' + id));
-  return { X, db, clock, said, asked, id, hear: () => X.fcPut(id, db.get('freeCities/' + id)), claim() { const n = J(X.S.nation); n.claims.push({ c: 777, t: clock.t }); X.commit(n); },
+  return { X, db, clock, said, asked, id, hear: () => X.fcPut(id, db.get('freeCities/' + id)),
     land() { db.set('nations/me', { reg: 'meridian', claims: J(X.S.nation.claims) }); X.S.nation._dirty = false; }, async tick(ms) { clock.t += ms; X.tick(); await settled(); await settled(); } };
 }
-test('a claimed settlement is asked for once the claim is saved, however long that takes, and its people come once', async () => {
-  const p = cityPage({}); p.claim(); await p.tick(3e3); await p.tick(60e3);
-  assert.deepEqual(p.asked, [], 'not before the referee can see the claim');
-  p.land(); await p.tick(3e3);
-  assert.deepEqual(p.asked, [['claim', true]]); assert.equal(Math.round(p.X.S.nation.people * 10), 125); assert.equal(p.X.S.nation.cities.length, 2); assert.equal(p.db.get('freeCities/' + p.id).st, 'settled');
-  p.land(); for (let i = 0; i < 5; i++) await p.tick(61e3); assert.equal(p.asked.length, 1); assert.equal(Math.round(p.X.S.nation.people * 10), 125, 'once');
-});
-test('a settlement on land claimed long ago is asked for too, and again when the referee did not see the land yet', async () => {
-  const p = cityPage({}); p.X.S.nation.claims = [{ c: 777, t: 5 }]; p.X.S.nation._dirty = false;
-  await p.tick(3e3); assert.deepEqual(p.asked, [['claim', 'held']]); p.db.set('nations/me', { reg: 'meridian', claims: [{ c: 777 }] });
-  await p.tick(30e3); assert.equal(p.asked.length, 1, 'a minute between'); await p.tick(31e3); assert.equal(p.asked.length, 2); assert.equal(p.X.S.nation.cities.length, 2);
-});
-test('what the referee gave while its answer was lost is taken up from its record: a settlement, and a city bought, at its price', async () => {
-  const p = cityPage({ lose: k => k === 'claim' }); p.claim(); p.land(); await p.tick(3e3); assert.equal(p.db.get('freeCities/' + p.id).st, 'settled'); assert.equal(p.X.S.nation.people, undefined);
-  p.hear(); await p.tick(60e3); assert.equal(p.X.S.nation.people, undefined, 'an answer still on its way comes first'); await p.tick(121e3);
-  assert.ok(p.X.S.nation.people > 12); assert.equal(p.X.S.nation.log[0].k, 'ppsettle'); const was = p.X.S.nation.people; p.land(); await p.tick(61e3); assert.equal(p.X.S.nation.people, was, 'once');
-  const b = cityPage({ doc: { st: 'free', k: 'break' }, lose: k => k === 'buy' }); b.X.S.nation._dirty = false; await b.X.fcAsk('buy', { id: b.id }); b.hear(); await b.tick(125e3);
-  assert.equal(b.X.S.nation.cities.length, 2); assert.equal(b.X.S.nation.stock.goods, 5000 - Math.min(1500, Math.round(60 + 40 * 12.5))); assert.equal(b.X.S.nation.stock.iron, 5000 - Math.round(20 + 10 * 12.5));
+test('what the referee gave while its answer was lost is taken up from its record: a city bought, at its price, once', async () => {
+  const b = cityPage({ lose: k => k === 'buy' }); b.X.S.nation._dirty = false; await b.X.fcAsk('buy', { id: b.id }); assert.equal(b.db.get('freeCities/' + b.id).st, 'annexed'); assert.equal(b.X.S.nation.people, undefined);
+  b.hear(); await b.tick(60e3); assert.equal(b.X.S.nation.people, undefined, 'an answer still on its way comes first'); await b.tick(65e3);
+  assert.ok(b.X.S.nation.people > 12); assert.equal(b.X.S.nation.log[0].k, 'ppjoin'); assert.equal(b.X.S.nation.cities.length, 2);
+  assert.equal(b.X.S.nation.stock.goods, 5000 - Math.min(1500, Math.round(60 + 40 * 12.5))); assert.equal(b.X.S.nation.stock.iron, 5000 - Math.round(20 + 10 * 12.5));
+  const was = b.X.S.nation.people; b.land(); await b.tick(61e3); assert.equal(b.X.S.nation.people, was, 'once');
 });
 test('nothing is taken up twice, for another nation, from before this one, or after a week', async () => {
-  const gone = { st: 'settled', by: 'me' }, at = Date.UTC(2026, 11, 29, 12);
-  for (const [why, doc, f] of [['another’s', { ...gone, by: 'you', bt: at - HOUR }], ['a week old', { ...gone, bt: at - 8 * DAY }], ['before a move', { ...gone, bt: at - HOUR }, n => { n.mvAt = at - 60e3; }], ['in the nation already', { ...gone, bt: at - HOUR }, n => { n.prt = { 777: { f: 'gone' } }; }], ['land since lost', { ...gone, bt: at - HOUR }, n => { n.claims = []; }]]) {
-    const p = cityPage({ doc }); p.X.S.nation.claims = [{ c: 777, t: 5 }]; p.X.S.nation._dirty = false; if (f) f(p.X.S.nation);
+  const mine = { st: 'annexed', by: 'me', hw: 'vote' }, at = Date.UTC(2026, 11, 29, 12);
+  for (const [why, doc, f] of [['another’s', { ...mine, by: 'you', bt: at - HOUR }], ['a week old', { ...mine, bt: at - 8 * DAY }], ['before a move', { ...mine, bt: at - HOUR }, p => { p.X.S.nation.mvAt = at - 60e3; }], ['in the nation already', { ...mine, bt: at - HOUR }, p => { p.X.S.nation.prt = { 777: { f: 'gone' } }; }], ['land since lost', { ...mine, bt: at - HOUR }, p => { p.X.T0.owner = { 777: -1 }; }]]) {
+    const p = cityPage({ doc }); p.X.S.nation._dirty = false; if (f) f(p);
     await p.tick(3e3); assert.equal(p.X.S.nation.people, undefined, why); assert.deepEqual(p.asked, [], why); }
+  const p = cityPage({ doc: { ...mine, bt: at - HOUR } }); p.X.S.nation._dirty = false; await p.tick(3e3); assert.ok(p.X.S.nation.people > 12, 'and this nation’s own is');
 });
 
 /* ── the recruit's founding bonus ── */

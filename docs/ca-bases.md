@@ -34,7 +34,7 @@ The server checks again, in the transaction that founds the base, what it can re
   `tools/build-civic.mjs` makes from the game's own map generator (CI's `build-civic --check` keeps it current). A hex
   the nation's saved record has reclaimed from the sea or raised as an island (`n.rec`, `n.isl`, `n.isx`) is land too,
   as the game counts it.
-- part of rule 4: no free city or settlement stands on the hex (`freeCities/{reg}_{c}` with `st` `free` or `settle`,
+- part of rule 4: no free city stands on the hex (`freeCities/{reg}_{c}` with `st` `free`,
   which only the server writes).
 - rule 6, and the count (rule 7), from the people and the General Staff of the nation's saved record. The server holds
   every base of the region. Two nations founding side by side at the
@@ -197,7 +197,7 @@ Through the civic callable: `civic({op: 'caBase', c, k, w, pay})`
 | `ca_base_nation` | the caller has no nation in the region |
 | `ca_base_map` | the hex is off the region's map (`civic-data.json`, `cols` × `rows` from `tools/build-civic.mjs`) |
 | `ca_base_sea` | the hex is water, and not land the nation made |
-| `ca_base_free` | a free city or a settlement stands on the hex |
+| `ca_base_free` | a free city stands on the hex |
 | `ca_base_taken` | a base stands on the hex |
 | `ca_base_near` | a base stands closer than `bases.gap` |
 | `ca_base_name` | one of the nation's bases has the name |
