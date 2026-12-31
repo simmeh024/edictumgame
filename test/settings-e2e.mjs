@@ -212,6 +212,8 @@ check('arrow keys move between tabs', await tab(A) === 'nav' && await A.evaluate
 await A.keyboard.press('ArrowUp');
 check('and on to the one before', await tab(A) === 'sound' && await A.evaluate(() => document.activeElement?.id) === 'sg-tab-sound');
 await A.keyboard.press('ArrowUp');
+check('and to Numbers and units', await tab(A) === 'numbers' && await A.evaluate(() => document.activeElement?.id) === 'sg-tab-numbers');
+await A.keyboard.press('ArrowUp');
 check('and the one before that', await tab(A) === 'access' && await A.evaluate(() => document.activeElement?.id) === 'sg-tab-access');
 await A.keyboard.press('ArrowUp');
 check('and on to Display', await tab(A) === 'display' && await A.evaluate(() => document.activeElement?.id) === 'sg-tab-display');
