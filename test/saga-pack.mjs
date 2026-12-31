@@ -72,7 +72,7 @@ async function run(theme, viewport, tag) {
     o.arms = safe(() => W.arms({ s: 'linden', d: 'plain', t: ['azure', 'gules'], c: 'c-raven', ct: 'argent', m: 0, on: 1 })); o.flag = safe(() => W.flag({ ...n.flag, p: 'ravenbanner', e: 'e-raven' })); o.framed = safe(() => W.framed('f-stave', W.flag(n.flag)));
     o.land = safe(() => W.land(n, { big: 1, te: 'te-birch', tb: 'tb-shields' })); o.stamp = safe(() => W.stamp('s-thing', n)); o.letter = safe(() => W.letter(n, 'Our ships carry your grain.')); o.coin = safe(() => W.coin(n, { met: 'hacksilver', shape: 'halfcut' })); o.note = safe(() => W.note(n)); o.med = safe(() => W.med(n, { x: 31 }));
     return o; });
-  check(`${tag}: all thirty pieces draw, small and large, with nothing undefined`, art.ids.length === 30 && !art.bad.length, art.bad);
+  check(`${tag}: all thirty-two pieces draw, small and large, with nothing undefined`, art.ids.length === 32 && !art.bad.length, art.bad);
   const parts = Object.entries(art).filter(([, v]) => typeof v === 'string');
   check(`${tag}: and so do the arms, the flag, its frame, the land, the stamp, a letter and the money`, parts.length === 9 && parts.every(([, v]) => v.length > 400 && !/^ERR |undefined|NaN/.test(v)), parts.map(([k, v]) => [k, v.length, v.slice(0, 60)]));
   check(`${tag}: their names`, JSON.stringify(art.names) === JSON.stringify({ sh: 'Lindenwood', pat: 'Raven Banner', cu: 'Interlace', met: 'Hacksilver', shape: 'Half-cut', emb: 'Raven', x31: 'Wolf-fur cloak', look: 'Runestone' }), art.names);
@@ -91,7 +91,7 @@ async function run(theme, viewport, tag) {
       bad: tiles.filter(x => { const a = x.querySelector('.shp-a'); return !a || !a.children.length || /undefined|NaN/.test(a.innerHTML); }).map(x => x.dataset.id),
       small: tiles.filter(x => { const r = x.querySelector('.shp-a').firstElementChild?.getBoundingClientRect(), b = x.getBoundingClientRect(); return !r || r.width < 14 || r.height < 6 || r.right > b.right + 3 || r.left < b.left - 3; }).map(x => x.dataset.id),
       chips: [...d.querySelectorAll('.shp-chip')].map(c => c.textContent), buy: d.querySelectorAll('[data-act="shop-buy"][data-p="sagapack"]').length }; });
-  check(`${tag}: its page: thirty pictures, names and lines, each inside its tile`, pg.n === 30 && pg.names === 30 && pg.words === 30 && !pg.bad.length && !pg.small.length && pg.cut <= 0 && pg.buy === 1, pg);
+  check(`${tag}: its page: thirty-two pictures, names and lines, each inside its tile`, pg.n === 32 && pg.names === 32 && pg.words === 32 && !pg.bad.length && !pg.small.length && pg.cut <= 0 && pg.buy === 1, pg);
   /* one by one in the large picture: inside it, and none empty */
   const big = [];
   for (const id of CAT.grants) {

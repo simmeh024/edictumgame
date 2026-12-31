@@ -108,10 +108,12 @@ function cvBust(seed){
   x+=L('M18 87Q30 78.5 44 77.6M17 92Q31 83 46 82.4M19 97Q33 88.2 49 87.6',.55,.2);
   const o={d,h,x};CV_BUSTS.set(key,o);return o;
 }
+/* where the bust sits in the medallion (7% smaller and a little higher since 31 December 2026: the ring cut most of the clothes off) */
+const CV_FIT='translate(1.2 -2.6)';
 /* the medallion. o: seed, cls, ink (a css colour), lead, vac, plot, old */
 function cvMed(o){
   cvMasks();
-  return `<span class="cv-med${o.cls?' '+o.cls:''}${o.vac?' vac':''}"${o.ink?` style="--pc:${o.ink}"`:''} aria-hidden="true">${o.vac?'<i class="cv-b"></i>':(b=>`<span class="cv-bw"><svg viewBox="13.6 13.6 72.8 72.8" focusable="false"><g transform="matrix(1.08 0 0 1.08 -4 -4.64)"><path d="${b.d}"/>${o.old?`<path class="g" d="${b.h}"/>`:''}${b.x}</g></svg></span>`)(cvBust(o.seed))}${o.plot?CV_SEAL:''}</span>`;
+  return `<span class="cv-med${o.cls?' '+o.cls:''}${o.vac?' vac':''}"${o.ink||o.pi?` style="--pc:${o.ink||o.pi}"`:''} aria-hidden="true">${o.vac?'<i class="cv-b"></i>':(b=>`<span class="cv-bw"><svg viewBox="13.6 13.6 72.8 72.8" focusable="false"><g transform="${CV_FIT}"><path d="${b.d}"/>${o.old?`<path class="g" d="${b.h}"/>`:''}${b.x}</g></svg></span>`)(cvBust(o.seed))}${o.plot?CV_SEAL:''}</span>`;
 }
 const CV_SEAL=(()=>{let d='';for(let i=0;i<24;i++){const a=i/24*6.28319-1.5708,r=i%2?8.4:10;d+=(i?'L':'M')+cvF(10+r*Math.cos(a))+' '+cvF(10+r*Math.sin(a));}
   return `<span class="cv-seal"><svg viewBox="0 0 20 20" focusable="false"><path d="${d}Z"/><circle cx="10" cy="10" r="5.9" fill="none" class="cv-sl-r"/><rect x="9.1" y="5.6" width="1.8" height="5.6" rx=".9" class="cv-sl-m"/><circle cx="10" cy="13.4" r="1.05" class="cv-sl-m"/></svg></span>`;})();
@@ -246,7 +248,7 @@ function cvCost(n,pf,m){
 function cvCol(pf,x,j,cur,now){
   const isNow=j==='now',uid=pf+'-'+(isNow?'n':'c'+j),age=isNow?cvMinAge(x,now):x.ag;
   return `<div class="${isNow?'cv-now':'cand'} cv-col" role="group" aria-labelledby="cv-cn-${uid}">
-    <div class="cv-ch">${cvMed(isNow?ptMin(S.nation,pf,x,now,{cls:'cv-med-s',small:1,plot:x.lo<20}):ptCand(S.nation,x,age,{cls:'cv-med-s',small:1,plot:x.lo<20}))}<div class="cv-cid"><p class="cv-ck">${isNow?'In office':'Candidate '+(j+1)}</p><p class="cv-cn" id="cv-cn-${uid}">${esc(x.nm)}</p><p class="cv-age">Age ${age}</p></div></div>
+    <div class="cv-ch">${cvMed(isNow?ptMin(S.nation,pf,x,now,{cls:'cv-med-s',small:1,plot:x.lo<20}):ptCand(S.nation,x,age,{cls:'cv-med-s',small:1,plot:x.lo<20,pi:`var(--cv-${pf})`}))}<div class="cv-cid"><p class="cv-ck">${isNow?'In office':'Candidate '+(j+1)}</p><p class="cv-cn" id="cv-cn-${uid}">${esc(x.nm)}</p><p class="cv-age">Age ${age}</p></div></div>
     ${cvSkill(x.sk,!isNow&&cur?x.sk-cur.sk:0)}
     ${cvTraits(x.tr,uid)}
     ${cvLedger(cvFxRows(minFx(pf,x),false),'No effect either way.')}
@@ -333,7 +335,7 @@ function muMedal(name,size,o){
 const MU_SKILL=['Novice','Capable','Able','Distinguished','Exceptional'];
 /* a sitter's medallion: the Government page's own (Round 13, CV) when it is there, else the museum's */
 function muSitter(o){
-  if(typeof cvMed==='function')try{return cvMed({seed:o.seed,cls:'mu-cvm',lead:o.lead?1:0,vac:o.vac?1:0,old:!!o.old,ink:o.ink||(o.pf?`var(--cv-${o.pf})`:null),look:o.look,ring:o.ring});}catch(e){}
+  if(typeof cvMed==='function')try{return cvMed({seed:o.seed,cls:'mu-cvm',lead:o.lead?1:0,vac:o.vac?1:0,old:!!o.old,ink:o.ink||(o.pf?`var(--cv-${o.pf})`:null),look:o.look,ring:o.ring,fl:o.fl,mp:o.mp,pi:o.pi,age:o.age,yr:o.yr});}catch(e){}
   return muMedal(o.vac?'':o.seed,o.size,{ink:o.pf?MU_PF_INK[o.pf]:'#6b531c',head:!!o.lead,vacant:!!o.vac});
 }
 

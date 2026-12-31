@@ -177,14 +177,14 @@ function shopMayaWorn(n,c){let k={};try{k=cuOf(n);}catch(e){}const out=SHOP_IDS.
   return [...new Set([...out,...shopPtWorn(n)])];}
 /* the Shop's portrait pieces in the nation's portraits: the leader's look, ring and ink, and the ministers' looks */
 function shopPtWorn(n){const r=(n&&n.rpt)||{},out=[],looks=[r.l||{},...Object.values((n&&n.cpt)||{}).map(x=>(x&&x.l)||{})];
-  for(const L of looks)for(const key of Object.keys(L)){const u=PT_SHOP[key+L[key]];if(u)out.push(u);}
+  for(const L of looks)for(const key of Object.keys(L)){const u=PT_SHOP[ptIdOf(key,L[key])];if(u)out.push(u);}
   if(r.r&&PT_SHOP['r'+r.r])out.push(PT_SHOP['r'+r.r]);if(r.i&&PT_SHOP['i'+r.i])out.push(PT_SHOP['i'+r.i]);return [...new Set(out)];}
 /* a pack's portrait pieces in its drawer: the player's own head of government wearing each one, on their saved look, and
    the way to try them on (the Founder's Package shows the Identity Card Pack's two as well, as it includes them) */
 function shopPtLooks(n,p){
   const ids=(SHOP_IDS[p]||[]).concat(p==='founder'?SHOP_IDS.idpack:[]).filter(id=>UNLOCKS[id].k==='portrait'&&PT_SHOP_BY[id]);
   const r=n.rpt||{},base=ptKeep(n,r.l||{}),ink=ptInk(n),ring=ptRingOk(n,r.r)?r.r:0;let age=50;try{age=leaderAge(n);}catch(e){}
-  return ids.map(id=>{const pc=PT_SHOP_BY[id],k=pc[0],v=pc.slice(1),o=Object.assign({seed:ptLeadSeed(n),look:Object.assign({},base),cls:'cv-med-l'},ptNat(n));
+  return ids.map(id=>{const pc=PT_SHOP_BY[id],k=pc[0],v=pc.slice(1),o=Object.assign({seed:ptLeadSeed(n),look:Object.assign({},base),cls:'cv-med-l',pi:'var(--cv-lead)'},ptNat(n));
     if(k==='r'){o.ring=+v;if(ink)o.ink=ink;}else if(k==='i'){o.ink=(PT_INKS.find(x=>x[0]===v)||[])[2];if(ring)o.ring=ring;}else{o.look[k]=+v;if(ink)o.ink=ink;if(ring)o.ring=ring;}
     o.old=ptOld(o.look,age);return {id,o};});}
 /* the Central Bank Pack: the nation's own currency in the pack's designs, then the card, stamp, marker and paper */

@@ -25,8 +25,8 @@ army record with its mark `np`.
   `docs/ca-designs.md`), `mar` (marches), `bas` (military bases, `docs/ca-bases.md`, #797), `dph` (the builds of
   new models in their five design phases, `docs/ca-phases.md`, #814), `dec` (the declarations of war the server let
   through, `docs/ca-power.md`, #839) and `ord` (the orders for
-  units, `docs/ca-orders.md`, #819) `spy` (what its agents know of other nations, `docs/ca-spies.md`, #853) and `rep` (what it
-  may know of its battles, `docs/ca-battle-report.md`, #834) today.
+  units, `docs/ca-orders.md`, #819) `spy` (what its agents know of other nations, `docs/ca-spies.md`, #853) `rep` (what it
+  may know of its battles, `docs/ca-battle-report.md`, #834) and `cap` (what it lost in a day, `docs/ca-caps.md`, #849) today.
   - The Defence Plan, charges, decoys and side rooms (idea 433) get their own kinds as their parts come.
   - The rule covers every collection under `caForces/{uid}`, so a new kind needs no new rule.
   - A kind is added, never renamed.

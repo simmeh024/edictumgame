@@ -286,6 +286,7 @@
   /* what became of it, in a sentence or two */
   function endOf(r) {
     const mine = cap1(who(r.me, 'your')), foe = esc(him(r)), b = esc(r.bs || 'the base'), it = esc(his(r)), at = r.s === 'a', stay = { raid: `A war to raid takes no land, so the hex stays ${at ? foe + '’s' : 'yours'}.`, border: `A border war may take no more hexes, so the land stays ${at ? foe + '’s' : 'yours'}.`, cap: `A capital does not pass with its hex: the land stays ${at ? foe + '’s' : 'yours'}.`,
+      full: `${at ? foe + ' has' : 'You have'} lost as much land as ${at ? 'it' : 'you'} can in 21 hours, so the land stays ${at ? foe + '’s' : 'yours'}.`,
       city: `A city does not pass with its hex: the land stays ${at ? foe + '’s' : 'yours'}.`, field: `The land under it is ${at ? 'another nation’s' : 'not yours'}.`, war: `The land stays ${at ? foe + '’s' : 'yours'}.` }[r.ls] || '';
     if (r.k === 'storm') {
       if (at) return r.w ? `${mine} led the final storm, and ${b} has fallen. ${stay || 'Its hex is yours.'}` : `${b} made its last stand and held. The siege is over, and your divisions there are on their way home.`;
@@ -316,15 +317,15 @@
   function mineHTML(r) {
     const m = r.me;
     if (m.no) return '<p>No division of yours was in range, and you have no Home Guard yet.</p>';
-    const rows = m.u.map(u => `<li><span>${esc(name(u.m))} Mk ${u.mk}</span><span class="${u.l ? 'x' : 'z'}">${m.hg ? `${u.c.toLocaleString('en-US')} stood` : u.l ? `lost ${u.l.toLocaleString('en-US')} of ${u.c.toLocaleString('en-US')}` : `none of ${u.c.toLocaleString('en-US')} lost`}</span></li>`).join('');
+    const rows = m.u.map(u => `<li><span>${esc(name(u.m))} Mk ${u.mk}</span><span class="${u.l ? 'x' : 'z'}">${m.hg ? `${u.c.toLocaleString('en-US')} stood` : u.l ? `lost ${u.l.toLocaleString('en-US')} of ${u.c.toLocaleString('en-US')}` : `none of ${u.c.toLocaleString('en-US')} lost`}${u.b ? `, ${u.b.toLocaleString('en-US')} battered` : ''}</span></li>`).join(''), bat = m.u.reduce((t, u) => t + (u.b || 0), 0);
     if (m.hg) return `<ul class="crp-ls">${rows}</ul><p class="crp-note">Your Home Guard loses no units. It stands wherever none of your divisions can.</p>`;
     const men = [m.k ? `${m.k.toLocaleString('en-US')} killed` : '', m.w ? `${m.w.toLocaleString('en-US')} wounded` : ''].filter(Boolean).join(', '), xp = Math.round((m.xg || 0) * 100);
-    return `<ul class="crp-ls">${rows}<li><span>Soldiers</span><span class="${men ? 'x' : 'z'}">${men || 'no one hurt'}</span></li><li><span>Experience</span><span>${xp > 0 ? `+${xp}% of a band` : 'none'}</span></li>${m.rd ? `<li><span>Readiness left</span><span>${m.rd.p} of ${plural(m.rd.m, 'point', 'points')}</span></li>` : ''}</ul>`;
+    return `<ul class="crp-ls">${rows}<li><span>Soldiers</span><span class="${men ? 'x' : 'z'}">${men || 'no one hurt'}</span></li><li><span>Experience</span><span>${xp > 0 ? `+${xp}% of a band` : 'none'}</span></li>${m.rd ? `<li><span>Readiness left</span><span>${m.rd.p} of ${plural(m.rd.m, 'point', 'points')}</span></li>` : ''}</ul>${bat ? `<p class="crp-note" data-bat>${plural(bat, 'unit was', 'units were')} battered, not destroyed: you had lost as many units as a day of defence can cost you. A battered unit fights less well until its battalion is refitted.</p>` : ''}`;
   }
   function theirsHTML(r) {
     const h = r.him;
     if (h.no) return `<p>${esc(him(r))} had nobody there to defend the hex.</p>`;
-    return `<ul class="crp-ls">${h.u.map(u => `<li><span>${BR[u.b] || esc(u.b)}</span><span class="${u.lo ? 'x' : 'z'}">${h.hg ? 'stood their ground' : ranged(u)}</span></li>`).join('')}</ul><p class="crp-note">${h.hg ? 'A Home Guard loses no units.' : 'What the enemy lost is an estimate. Its soldiers, marks and experience stay its own secret.'}</p>`;
+    return `<ul class="crp-ls">${h.u.map(u => `<li><span>${BR[u.b] || esc(u.b)}</span><span class="${u.lo ? 'x' : 'z'}">${h.hg ? 'stood their ground' : ranged(u)}</span></li>`).join('')}</ul><p class="crp-note">${h.hg ? 'A Home Guard loses no units.' : `What the enemy lost is an estimate. Its soldiers, marks and experience stay its own secret.${h.hc ? ' It had lost as many units as a day of defence can cost it, so the others were battered, not destroyed.' : ''}`}</p>`;
   }
   function resultHTML(r) {
     const gone = r.me.gone ? `<p class="crp-gone">${esc(cap1(who(r.me, 'your')))} was wiped out.</p>` : r.him.gone ? `<p class="crp-gone">${esc(cap1(his(r)))} was wiped out.</p>` : '';
@@ -333,7 +334,7 @@
   /* what counted for this side, each with what it changed its strength by */
   const sg = x => `${x > 0 ? '+' : '−'}${Math.round(Math.abs(x) * 100)}%`;
   function countsHTML(r) {
-    const f = r.me.f || {}, W = { sea: 'the sea crossing', out: 'being out of supply', refit: 'a battalion in refit', ground: 'the ground' }, g = r.g || {}, where = `${{ hills: 'the hills', mountains: 'the mountains' }[g.terrain] || 'open ground'}${g.forest ? ' and forest' : ''}`, rows = [];
+    const f = r.me.f || {}, W = { sea: 'the sea crossing', out: 'being out of supply', refit: 'a battalion in refit', bat: 'battered units', ground: 'the ground' }, g = r.g || {}, where = `${{ hills: 'the hills', mountains: 'the mountains' }[g.terrain] || 'open ground'}${g.forest ? ' and forest' : ''}`, rows = [];
     const add = (n, x, t) => rows.push(`<li><span><b>${n}</b><br><small>${t}</small></span><span class="${x < 0 ? 'x' : ''}">${typeof x === 'number' ? sg(x) : x}</span></li>`);
     if (f.su) add('Surprise', f.su, 'Nobody saw it coming.');
     /* dug in, the base's own works and an alert (#860) are one figure: under the ground bucket's cap they are not told apart */

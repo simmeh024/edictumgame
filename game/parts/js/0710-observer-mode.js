@@ -342,7 +342,7 @@ function elExtras(b){
 function cxUgPut(b,e){delete b.lv;delete b.lu;delete b.ug;delete b.uu;if(e.ug)b.ug=e.ug;if(e.uu)b.uu=e.uu;if('uq' in e){if(e.uq&&e.uq.length)b.uq=e.uq;else delete b.uq;}}
 /* a mayor's portrait (Customise › Portraits): the look's parts as small whole numbers, checked without the portrait
    tables, which are set up later than the cities are first read */
-function cxMyLook(v){if(!v||typeof v!=='object'||Array.isArray(v))return null;const o={};for(const k of Object.keys(v))if(/^[a-z]$/.test(k)&&Number.isInteger(v[k])&&v[k]>=0&&v[k]<64)o[k]=v[k];return Object.keys(o).length?o:null;}
+function cxMyLook(v){if(!v||typeof v!=='object'||Array.isArray(v))return null;const o={};for(const k of Object.keys(v))if(/^[a-z]$/.test(k)&&Number.isInteger(v[k])&&v[k]>=0&&v[k]<256)o[k]=v[k];return Object.keys(o).length?o:null;}
 function cxCityExtras(c,at){
   const o={};if(!c||typeof c!=='object')return o;
   const m=c.my;if(m&&typeof m==='object'&&typeof m.nm==='string'&&Object.hasOwn(CX_TRAITS,m.tr)&&Number.isFinite(m.t)){o.my={nm:c3CleanName(m.nm,40),tr:m.tr,t:m.t};const l=cxMyLook(m.l);if(l)o.my.l=l;}

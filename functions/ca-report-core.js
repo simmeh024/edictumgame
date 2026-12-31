@@ -7,10 +7,11 @@
      - the battle: where, when, on what ground, whether it was a base's final storm, who won, the attack's chance and the dice,
        and, once the attack won, what became of the land;
      - its own side, whole: its division, every battalion by model and mark with its losses, its wounded and dead, the
-       experience, the readiness left, and what counted for and against it;
+       experience, the readiness left, and what counted for and against it; of a defence, how many units were battered and not
+       lost, because it had lost as many as a day may cost it (#849: functions/ca-cap-core.js);
      - of the enemy, what is seen on a battlefield: its nation, its division's number and type (they are on its flag), or its
        Home Guard, or nobody; which models came; whether it stood dug in; whether the division was wiped out; and how many units
-       it lost, by branch, as a range (HURT).
+       it lost, by branch, as a range (HURT), and whether that limit kept them down.
    Never: how many units the enemy had, their marks and sections, its soldiers, experience, readiness, strength or supply. The
    rough size of a division fought is #883's. Every field below is made here by name: nothing of the battle is copied whole. */
 import { MARKS_MAX, divType } from './ca-div-core.js';
@@ -50,7 +51,8 @@ export function diceOf(p, roll, win) {
 
 /* what counted for a side, from the formula's own working (functions/ca-battle.js battle's sides): each the share it changed
    the side's strength by, left out where it changed nothing.
-     su surprise; gr this ground's help to its battalions; sl what slowed them, wy why (sea, out, refit, ground);
+     su surprise; gr this ground's help to its battalions; sl what slowed them, wy why (sea, out, refit, bat: battered units,
+     ground);
      xp experience and morale; mu the match-up against the enemy, 1 better or -1 worse;
    and for a defence: te the ground it stood on; fx its works: dug in, the base's own defence and an alert together */
 function countsOf(S, { att, sea, out, units, terrain, slows }) {
@@ -63,8 +65,9 @@ function countsOf(S, { att, sea, out, units, terrain, slows }) {
   put('gr', by(u => u.up)); put('xp', by(u => u.f)); put('sl', by(u => u.slow));
   if (o.sl) {
     /* the ground, where a battalion is slower than the rest of it explains */
+    const batOf = u => { const x = list(units)[u.i] || {}; return x.bt > 0 && slows.bat ? slows.bat(x.bt, list(units).reduce((t, y) => t + (y.i === x.i ? y.count : 0), 0)) : 1; };
     const own = u => list((list(units)[u.i] || {}).slow).filter(x => x > 0 && x < 1).reduce((t, x) => t * x, 1), known = (sea ? slows.sea : 1) * (out ? slows.out : 1);
-    o.wy = [sea && 'sea', out && 'out', us.some(u => own(u) < 1) && 'refit', us.some(u => u.slow < known * own(u) - 1e-9) && 'ground'].filter(Boolean);
+    o.wy = [sea && 'sea', out && 'out', us.some(u => own(u) < batOf(u) - 1e-9) && 'refit', us.some(u => batOf(u) < 1) && 'bat', us.some(u => u.slow < known * own(u) - 1e-9) && 'ground'].filter(Boolean);
   }
   const m = by(u => u.c);
   if (Math.abs(m) >= MATCH_AT) o.mu = m > 0 ? 1 : -1;
@@ -84,11 +87,12 @@ function secOf(designs, u) {
   return l.some(x => x > 0) ? l : null;
 }
 /* one side of the battle, from fightKeep:
-     {div, n: its number, g: whether it is a Guard division, hg, dug, al (on alert, a defence), out, units, lost, k, w (killed, wounded), xg, rd: {p, m} or null, S: its side of the formula, designs: its nation's}
+     {div, n: its number, g: whether it is a Guard division, hg, dug, al (on alert, a defence), out, units, lost, bat (those
+     battered instead, a defence), k, w (killed, wounded), xg, rd: {p, m} or null, S: its side of the formula, designs: its nation's}
    as its own nation sees it */
 function mineOf(X, { att, sea, terrain, tierBase, slows }) {
   if (!X.units.length) return { no: true };
-  const u = X.units.slice(0, MARKS_MAX * 8).map(x => { const sc = secOf(X.designs, x); return { ...(Number.isInteger(x.i) ? { i: x.i } : {}), m: x.m, mk: x.mk, c: x.count, l: X.hg ? 0 : lostOf(X.lost, x), ...(sc ? { sc } : {}) }; });
+  const u = X.units.slice(0, MARKS_MAX * 8).map(x => { const sc = secOf(X.designs, x); return { ...(Number.isInteger(x.i) ? { i: x.i } : {}), m: x.m, mk: x.mk, c: x.count, l: X.hg ? 0 : lostOf(X.lost, x), ...(lostOf(X.bat, x) ? { b: lostOf(X.bat, x) } : {}), ...(sc ? { sc } : {}) }; });
   const f = countsOf(X.S, { att, sea: att && sea, out: X.out, units: X.units, terrain, slows });
   /* on alert (#860): its own nation's report alone says so */
   const al = X.al && X.units.length ? { al: true } : {};
@@ -105,12 +109,12 @@ function theirsOf(X, { tierBase }) {
   }
   const u = [...by].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([b, x]) => ({ b, m: [...x.m].sort().slice(0, 8), ...(X.hg ? {} : hurtOf(x.l)) }));
   if (X.hg) return { hg: true, u };
-  return { n: X.n, ty: typeOf(X.units, tierBase), u, ...(X.dug ? { dug: true } : {}), ...(alive(X.units, X.lost) ? {} : { gone: true }) };
+  return { n: X.n, ty: typeOf(X.units, tierBase), u, ...(list(X.bat).length ? { hc: true } : {}), ...(X.dug ? { dug: true } : {}), ...(alive(X.units, X.lost) ? {} : { gone: true }) };
 }
 
 /* the battle as one side knows it. s: 'a' the attacker's, 'd' the defender's; o: the other nation; B: {c, at, win, p, roll,
-   where, sea, ls, storm, bs (the name of the base on the hex, which everyone knows), terrain, tierBase, slows: {sea, out}, what a
-   crossing and being out of supply leave of a battalion's strength, a, d: the two sides above} */
+   where, sea, ls, storm, bs (the name of the base on the hex, which everyone knows), terrain, tierBase, slows: {sea, out, bat(bt, n)}, what a
+   crossing, being out of supply and battered units leave of a battalion's strength, a, d: the two sides above} */
 export function reportOf(s, o, B) {
   const att = s === 'a', me = att ? B.a : B.d, him = att ? B.d : B.a, x = { sea: B.sea === true, terrain: B.terrain, tierBase: B.tierBase, slows: B.slows };
   return {

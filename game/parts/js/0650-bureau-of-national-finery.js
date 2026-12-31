@@ -170,6 +170,30 @@ const SHOP_NONE=new Set();
     ['embpack',[['np-airmail','plate','Airmail Edge'],['mo-embassy','dome','The First Embassy'],['pb-letter','ppback','Sealed Letter']]],
     ['bfpack',[['np-pricetag','plate','Price Label'],['mo-shop','dome','The Night Shop'],['pb-barcode','ppback','Bar Code']]],
     ['valpack',[['np-ribbon','plate','Satin Ribbon'],['mo-rose','dome','The Rose'],['pb-hearts','ppback','Paper Hearts']]]])for(const [id,k,n] of list)add(id,k,n,p);
+  /* two more in every pack (31 December 2026), the Bestiary and Valentine's Packs among them, which had none. Which part each
+     is: PT2_SHOP (2027-01-04-portraits-two.js); drawn in game/lazy/ptlook.js */
+  for(const [p,a,b] of [['founder',['rp-muralcrown','Mural crown'],['rp-frockcoat','Frock coat']],
+    ['idpack',['rp-customscap','Customs officer’s cap'],['rp-passport','Passport in the pocket']],
+    ['bfpack',['rp-shoppingbag','Shopping bag'],['rp-sleepingbag','Sleeping bag']],
+    ['orpack',['rp-lionhood','Lion-skin hood'],['rp-cuirass','Bronze cuirass']],
+    ['sailpack',['rp-souwester','Sou’wester'],['rp-spyglass','Spyglass']],
+    ['cbpack',['rp-eyeshade','Green eyeshade'],['rp-pinstripes','Banker’s pinstripes']],
+    ['tulippack',['rp-tulipcrown','Tulip crown'],['rp-lacecollar','Lace collar']],
+    ['cartopack',['rp-explorer','Explorer’s jacket'],['rp-loupe','Watchmaker’s loupe']],
+    ['embpack',['rp-cockedhat','Ambassador’s cocked hat'],['rp-commander','Commander’s cross']],
+    ['mayapack',['rp-maize','Maize headdress'],['rp-mirror','Obsidian mirror']],
+    ['afripack',['rp-kente','Kente cloth'],['rp-goldhoops','Twisted gold earrings']],
+    ['beastpack',['rp-dragonhelm','Dragon helm'],['rp-griffin','Griffin on the shoulder']],
+    ['winterpack',['rp-bobblehat','Bobble hat'],['rp-earmuffs','Earmuffs']],
+    ['sparpack',['rp-linencuirass','Linen cuirass'],['rp-roundshield','Round shield']],
+    ['sagapack',['rp-eyeguard','Eye-guard helm'],['rp-raven','Raven on the shoulder']],
+    ['retropack',['rp-sweatband','Sweatband'],['rp-butterfly','Butterfly collar']],
+    ['medpack',['rp-jester','Jester’s cap'],['rp-tabard','Herald’s tabard']],
+    ['floatpack',['rp-kimono','Wave kimono'],['rp-hairpins','Wisteria hairpins']],
+    ['banqpack',['rp-chefwhites','Chef’s whites'],['rp-spoon','Spoon on the nose']],
+    ['glasspack',['rp-glassmitre','Glass mitre'],['rp-cope','Stained-glass cope']],
+    ['valpack',['rp-rosecrown','Crown of roses'],['rp-rose','Rose between the teeth']],
+    ['signpack',['rp-smoking','Smoking jacket'],['rp-giltspecs','Gilt spectacles']]])for(const [id,n] of [a,b])add(id,'portrait',n,p);
   for(const [id,n] of [['cd-ledger','Diplomatic Ledger'],['cd-atlas','Atlas Edition'],['cd-civic','Civic Modern'],['cd-embassy','Embassy Vellum'],['cd-telegram','Telegram'],['cd-holo','Holographic Seal'],['cd-starlit','Starlit Charter']])add(id,'card',n,'idpack');
   /* the pack's two letter papers (drawn by LP_X with the others) */
   for(const [id,n] of [['lp-i-embassy','Embassy Letterhead'],['lp-i-telegram','Telegram Form']])add(id,'paper',n,'idpack');

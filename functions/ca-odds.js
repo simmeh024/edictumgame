@@ -46,7 +46,7 @@ import { marchAt, marchDist, marchSupply, MARCH_BRANCHES } from './ca-march-core
 import { MARCH_COL, NATION_FIELDS, foeSaved, savedOf } from './ca-march-due.js';
 import { armyNumber, isNpc } from './ca-npc-core.js';
 import { rfKept } from './ca-div-core.js';
-import { rfSlow } from './ca-refit-core.js';
+import { weakOf } from './ca-cap.js';
 import { LEVELS } from './ca-designs.js';
 import { siegeFort } from './ca-siege-core.js';
 import { caParts, caRegionOf } from './ca-gate.js';
@@ -180,7 +180,7 @@ export async function oddsAnswer(tx, db, { uid, reg, parts, cfg, q, now = Date.n
   const shown = !hid || armyRead(halfOf(half[0]), q.f, now), where = groundAt(reg, q.c);
   const foe = foeKnown({ rec: foeRec, na: armyNumber(q.f, them, now), shown, sum: sum.exists && sum.get('reg') === reg ? sum.data() : null, to: q.c, cols: grid.cols, C, titles: cfg.vals[TITLE_CFG],
     seen: spySeen(spied[0] && spied[0].exists && spied[0].get('reg') === reg ? spied[0].get('f') : null, regionMs(reg, (cfg.vals[SPY_CFG.fresh] || 0) * 3600000), now) });
-  const A = armyNow(F, C.str, r => rfSlow(cfg.vals, r, now)), bases = new Map(own.docs.filter(s => s.get('reg') === reg).map(s => [s.id, { id: s.id, ...s.data() }]));
+  const A = armyNow(F, C.str, weakOf(cfg.vals, now)), bases = new Map(own.docs.filter(s => s.get('reg') === reg).map(s => [s.id, { id: s.id, ...s.data() }]));
   const mt = !!(plain(rec.policies) && rec.policies.mountainTroops), d = {}, list = [];
   /* a computer nation raises no alert (#860) */
   const al = isNpc(q.f) ? 0 : C.alert;

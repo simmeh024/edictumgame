@@ -101,12 +101,16 @@
         "lg-id-triplicate",
         "rp-lanyard",
         "cx-thread",
-        "of-visahall"
+        "of-visahall",
+        "rp-muralcrown",
+        "rp-frockcoat",
+        "rp-customscap",
+        "rp-passport"
       ],
       "includes": [
         "idpack"
       ],
-      "grantsV": 9,
+      "grantsV": 10,
       "certificate": true,
       "giftable": true
     },
@@ -149,9 +153,11 @@
         "lg-id-triplicate",
         "rp-lanyard",
         "cx-thread",
-        "of-visahall"
+        "of-visahall",
+        "rp-customscap",
+        "rp-passport"
       ],
-      "grantsV": 9,
+      "grantsV": 10,
       "giftable": true
     },
     "vip": {
@@ -294,11 +300,13 @@
         "rp-pricetag",
         "np-pricetag",
         "mo-shop",
-        "pb-barcode"
+        "pb-barcode",
+        "rp-shoppingbag",
+        "rp-sleepingbag"
       ],
       "giftable": true,
       "optional": true,
-      "grantsV": 7
+      "grantsV": 10
     },
     "orpack": {
       "name": "Old Republic Pack",
@@ -320,11 +328,13 @@
         "rp-tyrian",
         "np-marble",
         "mo-rotunda",
-        "pb-aquila"
+        "pb-aquila",
+        "rp-lionhood",
+        "rp-cuirass"
       ],
       "giftable": true,
       "optional": true,
-      "grantsV": 7
+      "grantsV": 10
     },
     "sailpack": {
       "name": "Age of Sail Pack",
@@ -346,11 +356,13 @@
         "rp-captain",
         "np-rope",
         "mo-bottle",
-        "pb-compass"
+        "pb-compass",
+        "rp-souwester",
+        "rp-spyglass"
       ],
       "giftable": true,
       "optional": true,
-      "grantsV": 7
+      "grantsV": 10
     },
     "cbpack": {
       "name": "Central Bank Pack",
@@ -372,11 +384,13 @@
         "rp-waistcoat",
         "np-banknote",
         "mo-vault",
-        "pb-rosette"
+        "pb-rosette",
+        "rp-eyeshade",
+        "rp-pinstripes"
       ],
       "giftable": true,
       "optional": true,
-      "grantsV": 7
+      "grantsV": 10
     },
     "tulippack": {
       "name": "Tulip Mania Pack",
@@ -399,11 +413,13 @@
         "rp-tulip",
         "np-delft",
         "mo-windmill",
-        "pb-delft"
+        "pb-delft",
+        "rp-tulipcrown",
+        "rp-lacecollar"
       ],
       "giftable": true,
       "optional": true,
-      "grantsV": 7
+      "grantsV": 10
     },
     "cartopack": {
       "name": "Cartographer’s Pack",
@@ -428,11 +444,13 @@
         "rp-pencil",
         "np-cartouche",
         "mo-globe",
-        "pb-terra"
+        "pb-terra",
+        "rp-explorer",
+        "rp-loupe"
       ],
       "giftable": true,
       "optional": true,
-      "grantsV": 7
+      "grantsV": 10
     },
     "embpack": {
       "name": "Embassy Stationery",
@@ -455,18 +473,20 @@
         "rp-lapelpin",
         "np-airmail",
         "mo-embassy",
-        "pb-letter"
+        "pb-letter",
+        "rp-cockedhat",
+        "rp-commander"
       ],
       "giftable": true,
       "optional": true,
-      "grantsV": 7
+      "grantsV": 10
     },
     "mayapack": {
       "name": "Mayan Pack",
       "kind": "once",
       "added": "2026-11-14",
       "amount": 199,
-      "grantsV": 7,
+      "grantsV": 10,
       "grants": [
         "rp-quetzal",
         "rp-jaguar",
@@ -485,7 +505,9 @@
         "cn-numerals",
         "np-jade",
         "mo-pyramid",
-        "pb-longcount"
+        "pb-longcount",
+        "rp-maize",
+        "rp-mirror"
       ],
       "giftable": true,
       "optional": true
@@ -495,7 +517,7 @@
       "kind": "once",
       "added": "2026-11-16",
       "amount": 199,
-      "grantsV": 7,
+      "grantsV": 10,
       "grants": [
         "p-kente",
         "p-mudcloth",
@@ -514,7 +536,9 @@
         "rp-gele",
         "np-kente",
         "mo-baobab",
-        "pb-kente"
+        "pb-kente",
+        "rp-kente",
+        "rp-goldhoops"
       ],
       "giftable": true,
       "optional": true
@@ -524,7 +548,7 @@
       "kind": "once",
       "added": "2026-11-30",
       "amount": 199,
-      "grantsV": 7,
+      "grantsV": 10,
       "grants": [
         "c-dragon",
         "e-dragon",
@@ -556,7 +580,9 @@
         "t-dragontamer",
         "np-scales",
         "mo-dragon",
-        "pb-serpent"
+        "pb-serpent",
+        "rp-dragonhelm",
+        "rp-griffin"
       ],
       "giftable": true,
       "optional": true
@@ -568,7 +594,7 @@
       "amount": 199,
       "from": "2026-12-01T00:00:00Z",
       "until": "2026-12-31T00:00:00Z",
-      "grantsV": 7,
+      "grantsV": 10,
       "grants": [
         "t-evergreen",
         "e-reindeer",
@@ -592,7 +618,9 @@
         "a-glacier",
         "np-icicle",
         "mo-snowglobe",
-        "pb-frost"
+        "pb-frost",
+        "rp-bobblehat",
+        "rp-earmuffs"
       ],
       "giftable": true,
       "optional": true
@@ -602,7 +630,7 @@
       "kind": "once",
       "added": "2026-12-03",
       "amount": 149,
-      "grantsV": 8,
+      "grantsV": 10,
       "grants": [
         "sh-hoplon",
         "c-lambda",
@@ -636,7 +664,9 @@
         "t-laconic",
         "np-meander",
         "mo-hoplite",
-        "pb-shieldwall"
+        "pb-shieldwall",
+        "rp-linencuirass",
+        "rp-roundshield"
       ],
       "giftable": true,
       "optional": true
@@ -676,10 +706,13 @@
         "mo-worldtree",
         "pb-ravens",
         "of-meadhall",
-        "an-skald"
+        "an-skald",
+        "rp-eyeguard",
+        "rp-raven"
       ],
       "giftable": true,
-      "optional": true
+      "optional": true,
+      "grantsV": 10
     },
     "retropack": {
       "name": "Retro Pack",
@@ -721,10 +754,13 @@
         "pb-album",
         "pb-mirror",
         "pb-flower",
-        "pb-lava"
+        "pb-lava",
+        "rp-sweatband",
+        "rp-butterfly"
       ],
       "giftable": true,
-      "optional": true
+      "optional": true,
+      "grantsV": 10
     },
     "medpack": {
       "name": "Medieval Pack",
@@ -763,10 +799,13 @@
         "mo-cathedral",
         "pb-drummer",
         "of-scriptorium",
-        "an-macabre"
+        "an-macabre",
+        "rp-jester",
+        "rp-tabard"
       ],
       "giftable": true,
-      "optional": true
+      "optional": true,
+      "grantsV": 10
     },
     "floatpack": {
       "name": "Floating World Pack",
@@ -805,10 +844,13 @@
         "mo-moonrabbits",
         "pb-twocarp",
         "of-teahouse",
-        "an-matsuri"
+        "an-matsuri",
+        "rp-kimono",
+        "rp-hairpins"
       ],
       "giftable": true,
-      "optional": true
+      "optional": true,
+      "grantsV": 10
     },
     "banqpack": {
       "name": "State Banquet Pack",
@@ -847,10 +889,13 @@
         "mo-cheesemine",
         "pb-lobsterking",
         "of-kitchen",
-        "an-tablemusic"
+        "an-tablemusic",
+        "rp-chefwhites",
+        "rp-spoon"
       ],
       "giftable": true,
-      "optional": true
+      "optional": true,
+      "grantsV": 10
     },
     "glasspack": {
       "name": "Stained Glass Pack",
@@ -892,10 +937,13 @@
         "pb-tortoisehare",
         "pb-mothlamp",
         "pb-peacock",
-        "of-chapel"
+        "of-chapel",
+        "rp-glassmitre",
+        "rp-cope"
       ],
       "giftable": true,
-      "optional": true
+      "optional": true,
+      "grantsV": 10
     },
     "valpack": {
       "name": "Valentine’s Pack",
@@ -904,7 +952,7 @@
       "amount": 99,
       "from": "2027-02-01T00:00:00Z",
       "until": "2027-02-15T00:00:00Z",
-      "grantsV": 7,
+      "grantsV": 10,
       "grants": [
         "sh-heart",
         "c-lovebirds",
@@ -920,7 +968,9 @@
         "a-rosered",
         "np-ribbon",
         "mo-rose",
-        "pb-hearts"
+        "pb-hearts",
+        "rp-rosecrown",
+        "rp-rose"
       ],
       "giftable": true,
       "optional": true
@@ -945,14 +995,17 @@
         "ls-ns-nib",
         "lg-ns-paraph",
         "rp-penpocket",
-        "pb-signature"
+        "pb-signature",
+        "rp-smoking",
+        "rp-giltspecs"
       ],
       "includes": [
         "idpack"
       ],
       "choose": 2,
       "giftable": true,
-      "optional": true
+      "optional": true,
+      "grantsV": 10
     },
     "pppass": {
       "name": "Par Pari Season Pass",

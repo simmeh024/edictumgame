@@ -239,7 +239,7 @@ function cxMoodParts(parts){
 }
 /* a mayor's face: the Government page's medallion, in the cabinet's dress code under the mayor's own look (chosen in
    Customise › Portraits, x.l), of an age fixed by the name */
-function cxMayorMed(ct,x,cls){try{const age=38+hash(ct.id+':'+x.nm)%30,o=ptCand(ct.fn||S.nation,{nm:x.nm},age,{cls,small:1,ink:'var(--accent)'}),l=x.l&&ptLookNorm(x.l);
+function cxMayorMed(ct,x,cls){try{const age=38+hash(ct.id+':'+x.nm)%30,o=ptCand(ct.fn||S.nation,{nm:x.nm},age,{cls,small:1,ink:'var(--accent)',...ptTerm(x.t)}),l=x.l&&ptLookNorm(x.l);
   if(l){o.look=Object.assign({},o.look,l);o.old=ptOld(o.look,age);}return cvMed(o);}catch(e){return '';}}
 
 /* ── the Defence tab: the city's defence in all, and its walls as rings ── */

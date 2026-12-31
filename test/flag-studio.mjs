@@ -213,16 +213,41 @@ await F('[data-fst="pick"][data-k="emb"]');
 { const ew = await page.evaluate(() => +document.querySelector('#fg-st .cst-ov [data-fpart="emb"]').getAttribute('width'));
   check('the emblem box holds a whole row of charges', ew > 200, String(ew)); }
 // 5: fixes on the check
-await setDraft({ p: 'tri-v', c: ['#C8102E', '#FFFFFF', '#152450'], e: 'star', ec: '#C8102E', tx: 'Hello', layers: [{ k: 'disc', x: 20, y: 20, w: 10, h: 10, r: 0, c: '#1B7F3B' }, { k: 'disc', x: 80, y: 80, w: 10, h: 10, r: 0, c: '#1D8240' }, { k: 'disc', x: 50, y: 80, w: 10, h: 10, r: 0, c: '#E86A10' }] });
-{ const ch = await chips();
+await setDraft({ p: 'tri-v', c: ['#C8102E', '#FFFFFF', '#152450'], e: 'star', ec: '#FFFFFF', tx: 'Hello', layers: [{ k: 'disc', x: 20, y: 20, w: 10, h: 10, r: 0, c: '#1B7F3B' }, { k: 'disc', x: 80, y: 80, w: 10, h: 10, r: 0, c: '#1D8240' }, { k: 'disc', x: 50, y: 80, w: 10, h: 10, r: 0, c: '#E86A10' }] });
+{ await until(async () => /barely shows/.test(await chips())); const ch = await chips();
   check('the check offers fixes', /6 colours/.test(ch) && await page.locator('#fg-st [data-fst="fix"][data-v="merge"]').count() === 1 && await page.locator('#fg-st [data-fst="fix"][data-v="emb"]').count() === 1 && await page.locator('#fg-st [data-fst="fix"][data-v="words"]').count() === 1, ch); }
 await F('[data-fst="fix"][data-v="merge"]');
 check('Merge the two closest makes the two greens one', await until(async () => /5 colours/.test(await chips()) && (await fdraft()).layers[0].c === (await fdraft()).layers[1].c), await chips());
 await F('[data-fst="fix"][data-v="emb"]');
-check('A colour that shows changes the emblem colour', await until(async () => !/barely shows/.test(await chips()) && (await fdraft()).ec !== '#C8102E'), await chips());
+check('A colour that shows changes the emblem colour', await until(async () => !/barely shows/.test(await chips()) && (await fdraft()).ec !== '#FFFFFF'), await chips());
 await F('[data-fst="fix"][data-v="words"]');
 check('Remove them takes the words off', !(await fdraft()).tx);
 await F('[data-fst="undo"]'); check('a fix is one Undo step', (await fdraft()).tx === 'Hello');
+// 5b: the emblem is held against what is really round it, wherever it stands, not against the flag's first colour
+{ const RED = '#C8102E', WHITE = '#FFFFFF', NAVY = '#152450', tri = { p: 'tri-v', c: [RED, WHITE, NAVY], e: 'star', ec: RED };
+  const says = async (f, want) => { await setDraft(f); await sleep(700); const got = /barely shows/.test(await chips()); return got === want; };
+  const cases = [
+    ['a red star on the white of a red, white and navy flag', tri, false],
+    ['a white star on that same white', { ...tri, ec: WHITE }, true],
+    ['the red star moved to the red', { ...tri, ex: 17, ey: 50 }, true],
+    ['a navy star moved to the navy', { ...tri, ec: NAVY, ex: 83, ey: 50 }, true],
+    ['a red star on a white canton', { p: 'canton', c: [RED, NAVY, WHITE], e: 'star', ec: RED }, false],
+    ['a red star half on red, half on white', { p: 'bi-v', c: [RED, WHITE, NAVY], e: 'star', ec: RED }, true],
+    ['a red star with only its tips on the red', { p: 'tri-h', c: [RED, WHITE, RED], e: 'star', ec: RED }, false],
+    ['a red star on a white disc of its own', { p: 'plain', c: [RED, WHITE, NAVY], e: 'star', ec: RED, eo: 3, c4: WHITE }, false],
+    ['a red star with a white outline on red', { p: 'plain', c: [RED, WHITE, NAVY], e: 'star', ec: RED, eo: 1, c4: WHITE }, false],
+    ['a red star on red', { p: 'plain', c: [RED, WHITE, NAVY], e: 'star', ec: RED }, true]];
+  const wrong = []; for (const [nm, f, want] of cases) if (!await says(f, want)) wrong.push(`${nm}: ${want ? 'should warn' : 'should not warn'}`);
+  check('the emblem is judged by what is round it: stripes, a canton, a disc or outline of its own', !wrong.length, wrong.join(' | '));
+  await setDraft({ ...tri, ea: 'row', ek: 7 }); await until(async () => /barely shows/.test(await chips())); await sleep(400);
+  const row = await chips(); if (/barely shows/.test(row)) await F('[data-fst="fix"][data-v="emb"]');
+  check('for a row over three colours the fix picks one that shows on all of them', await until(async () => !/barely shows/.test(await chips())), `${row} → ${(await fdraft()).ec}`);
+}
+// 5c: the check's notes never lie over the flag, on a small laptop either
+{ const over = () => page.evaluate(() => { const b = s => document.querySelector('#fg-st ' + s).getBoundingClientRect(), f = b('.fs-flag>svg'), p = b('.cst-proof'), c = b('#fs-cv'); return { notes: Math.round(p.height), clear: p.top >= f.bottom - 1 || p.left >= f.right, whole: f.top >= c.top - 1 && f.bottom <= c.bottom + 1, flag: `${Math.round(f.width)}x${Math.round(f.height)}`, canvas: Math.round(c.height) }; });
+  const seen = []; for (const [w, h] of [[1280, 900], [1366, 650], [1280, 600], [1920, 1000], [820, 1100], [390, 844]]) { await page.setViewportSize({ width: w, height: h }); await sleep(250); const o = await over(); seen.push([w, h, o]); }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  check('the check’s notes stand beside the flag, which stays whole, on every screen', seen.every(([, , o]) => o.clear && o.whole && o.notes > 10), JSON.stringify(seen)); }
 // 6: one colour everywhere, and a colour picked off the flag
 await setDraft({ p: 'tri-v', c: ['#C8102E', '#FFFFFF', '#152450'], e: 'none', ec: '#F2C230', layers: [{ k: 'disc', x: 20, y: 20, w: 10, h: 10, r: 0, c: '#C8102E' }] });
 await F('[data-fst="tab"][data-v="colour"]');

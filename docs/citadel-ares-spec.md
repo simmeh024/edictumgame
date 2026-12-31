@@ -223,6 +223,10 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `bb.room` | Soldiers the Barracks blocks of a base house, level I to V | 20,000, 40,000, 70,000, 110,000, 160,000 soldiers | #799 |
 | `bb.save` | Share fewer dead in battle for divisions of a base with a Field Hospital, level I to V | 20%, 22%, 24%, 27%, 30% | #799 |
 | `bb.xp` | Share more experience from drills at a base with a Training Range, level I to V | 10%, 15%, 20%, 25%, 30% | #799 |
+| `caps.gang` | How much faster a war wears its attacker down for each other nation that attacks the same one | 25% | #849 |
+| `caps.land` | The most hexes a nation loses in 21 hours, to all its attackers together | 28 hexes | #849 |
+| `caps.units` | The most of its units a nation has destroyed in its defence in 24 hours; beyond it they are battered | 25% | #849 |
+| `caps.weak` | How much less a battered unit fights at, until its battalion is refitted | 20% | #849 |
 | `casus.again` | Days before a nation can send the same nation another casus belli; the receiver may send one once it has run out | 14 days | #840 |
 | `casus.blame` | Days a casus belli that ended without a battle counts against its sender's reputation | 30 days | #840 |
 | `casus.stand` | Days a casus belli stands after that: a war with the other side may begin until then | 3 days | #840 |
@@ -345,7 +349,8 @@ runs (seed 795). It runs in CI with stand-in numbers (`node tools/ca-balance.mjs
 numbers are set in the portal and are not in this repository: CI catches a change to the formula that breaks a
 promise. The portal runs it on the game's own numbers whenever one is saved, and refuses a set that breaks a promise.
 The tools read the thresholds here from `specData().balance`. It also fights a full-cap campaign for every pair of
-typical nations (#830, idea 465; `functions/ca-loss-core.js`); #837 adds battles between divisions, sieges and the caps.
+typical nations (#830, idea 465; `functions/ca-loss-core.js`), and two nations that attack a third in one day, under the caps on what it can
+lose (#849, idea 451; `functions/ca-cap-core.js`); #837 adds battles between divisions and sieges.
 
 **The typical nations** are the economy sheet's five sizes (figures of 2026-12-14). Each has the army today's game
 gives its median people at middle settings (military and science at 50, the budget in equal shares, no laws and no drills),
@@ -373,6 +378,7 @@ planes, and one in ten is fought at sea.
 9. A fresh model of the next tier beats a fully upgraded model of the tier below, one on one in equal numbers on open ground, in every branch, attacking or defending (the tier promise, idea 464).
 10. A fresh model of the next tier wins 55% to 80% of the time, one on one in equal numbers on open ground, against a fresh model of the tier below.
 11. A full-cap campaign (28 hexes won in open country) against a quit nation no larger than the attacker, which only its Home Guard defends, costs the attacking division at most 15% of its units, and 10% on average.
+12. Two nations that attack a third together, 60 times each in one day, take no more land from it than a day may cost it (`caps.land`), destroy no more of its units than that (`caps.units`), and leave it the others, at worst all of them battered (`caps.weak`).
 
 ## 8. Signed off
 

@@ -10,6 +10,8 @@
      Pack's wide sunglasses, 33: the Nation Identity Card Pack's lanyard and pass, 34: the
      Floating World Pack's fox mask, 35: the State Banquet Pack's napkin, 36: the
      Stained Glass Pack's rose-tinted spectacles) and dress d26-35 in every ink;
+   - the sixty-four of portraits of state, round two (31 December 2026): hair h36-40, headwear w50-71, details x37-55 (37: the Signature Set's pen in the pocket) and dress
+     d36-54, drawn in scripts/office-leader-pieces-two.mjs;
    - the clothes of the ten new inks (vermilion ... silver): every clothes colour of the older ink files is a straight
      line of the ink's own colour (OFC_INKS) in each of red, green and blue, so the older dress of a new ink is the gold
      file's with each of its colours worked out from the ten older inks; the skin colours are worked out the same way
@@ -18,6 +20,7 @@
      node scripts/office-leader-pieces.mjs            (writes src/office/leader-*.json)
      node scripts/office-leader-pieces.mjs --check    (fails if the files are not what it would write) */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import drawTwo, { TWO } from './office-leader-pieces-two.mjs';
 const DIR = new URL('../src/office/', import.meta.url);
 const CHECK = process.argv.includes('--check');
 /* the ink's clothes colour: the older ten as in OFC_INKS, the new ten as their ink (--pti-*) */
@@ -288,6 +291,10 @@ NEW_SKIN.forEach((c, q) => core.s.push(skin(c).replace(/\bol\d+\b/g, m => 'olq' 
 for (const [hc, c] of Object.entries(HC)) { for (let i = 26; i < 36; i++) core.h[hc].push(hair(i, c)); for (let i = 10; i < 20; i++) core.e[hc].push(beard(i, c)); }
 for (let i = 26; i < 50; i++) core.w.push(hat(i));
 for (let i = 19; i < 37; i++) core.x.push(detail(i));
+/* round two: the ids are numbered apart, so nothing drawn before them changes */
+const two = drawTwo({ sh, str, P, C, E, f1, spiral, rng, inE, dots, clip, TORSO, dressBase }), upTo = ([a, b], f) => { const g = gid; gid = 5000; for (let i = a; i < b; i++) f(i); gid = g; };
+for (const [hc, c] of Object.entries(HC)) upTo(TWO.h, i => core.h[hc].push(two.hair(i, c)));
+upTo(TWO.w, i => core.w.push(two.hat(i))); { const g = gid; gid = 6000; for (let i = TWO.x[0]; i < TWO.x[1]; i++) core.x.push(two.detail(i)); gid = g; }
 /* the older dress in a new ink, dress by dress; the plain suit's colours (d0) for the new dress */
 const owns = Object.values(OLD_INKS), oldD = [];
 for (let i = 0; i < BASE.d; i++) oldD.push(family(Object.keys(OLD_INKS).map(k => inks[k].d[i]), owns));
@@ -295,7 +302,7 @@ const d0 = Object.keys(OLD_INKS).map(k => inks[k].d[0].match(RE)), slot = j => l
 const PAL = { hi: slot(0), lo: slot(1), hi2: slot(2), m: slot(3), ed: slot(4), st: slot(5), ln: slot(7) };
 const pal = own => Object.fromEntries(Object.entries(PAL).map(([k, f]) => [k, f(own)]));
 for (const [k, own] of Object.entries(NEW_INKS)) inks[k] = { d: oldD.map(f => f(own)) };
-for (const [k, own] of Object.entries({ ...OLD_INKS, ...NEW_INKS })) { const p = pal(own); for (let i = 26; i < 36; i++) inks[k].d.push(dress(i, p)); }
+for (const [k, own] of Object.entries({ ...OLD_INKS, ...NEW_INKS })) { const p = pal(own); for (let i = 26; i < 36; i++) inks[k].d.push(dress(i, p)); { const g = gid; gid = 7000; for (let i = TWO.d[0]; i < TWO.d[1]; i++) inks[k].d.push(two.dress(i, p)); gid = g; } }
 
 /* ── written as the first drawings were: one line of JSON ── */
 let stale = 0;

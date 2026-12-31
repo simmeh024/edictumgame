@@ -22,6 +22,8 @@ Code:
 - **What**: the units of a battalion older than the mark their model has now (`markNow`, `docs/ca-designs.md`). They all go
   to that mark, however many marks behind. If the design goes up again meanwhile, the refit still ends at the mark it was
   paid for.
+- **Battered units** ([ca-caps.md](ca-caps.md), #849) are refitted too, those at the current mark as well, and are whole when it is done. Each
+  costs one mark's price more. Units battered after the refit was placed stay so.
 - **Where**: at their base alone. A division has to be at home, and the base needs the factory that builds the model: the
   Motor Pool for tanks, the Armoury for small arms (`RF_FAC`). A battalion of the base's reserve can be refitted too.
 - **The price** of a unit is `refit.step` (1%) of its tier's price (`price.<office>.*`, as an order's) for each mark it is
@@ -66,6 +68,7 @@ A refit stands on its battalion, in the army record `caForces/{uid}` (`docs/ca-d
 |---|---|
 | `id` | its payment's id and its place in it: `cf…_0`, `cf…_1` |
 | `to`, `u` | the mark its units go to, and the units paid for, by the mark they had |
+| `bt` | the battered units it makes whole, when there are any |
 | `n`, `s`, `ms` | its bay, when it starts there, and how long it takes, in real milliseconds |
 | `p`, `at`, `cv` | the price paid for this battalion, when it was placed, and the config's version |
 | `due` | the due event that ends it |
