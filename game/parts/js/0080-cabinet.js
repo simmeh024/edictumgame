@@ -222,7 +222,9 @@ function gamesBids(e){
   return L.sort((a,b)=>b.s-a.s||a.t-b.t);
 }
 /* the computer-run nation that hosts week e when nobody bids: one of this region's own (NPC_HOSTS is refilled per region) */
-function npcHost(e){const L=NPC_HOSTS.length;return L?NPC_HOSTS[((e%L)+L)%L]:null;}
+function npcHost(e){
+  /* one that had fallen by the start of the week hosts nothing; with none left, their old grounds are used */
+  const dn=npcDown(edStart(e)),up=dn.size?NPC_HOSTS.filter(id=>!dn.has(id)):NPC_HOSTS,H=up.length?up:NPC_HOSTS,L=H.length;return L?H[((e%L)+L)%L]:null;}
 /* week e's host: as the server settled it (2027-01-05-games-settled.js), else worked out from the bids. co: the ally it hosts
    together with, {id, n}, or none */
 function gamesHost(e){

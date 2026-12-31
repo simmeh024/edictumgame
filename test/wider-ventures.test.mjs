@@ -151,7 +151,7 @@ function load(wars = [], at) {
   const bordersOf = (T, i) => { const s = new Set(); for (let c = 0; c < N; c++) { if (T.owner[c] !== i) continue; for (let d = 0; d < 6; d++) { const nb = MAP.nbr[c * 6 + d]; if (nb >= 0 && T.owner[nb] >= 0 && T.owner[nb] !== i) s.add(T.owner[nb]); } } return [...s]; };
   const ctx = vm.createContext({
     JV, JV_RULES: constOf('JV_RULES'), REG: { id: 'meridian', name: 'Meridian Reach' }, MAP, DAY, bordersOf, myId: () => 'a',
-    docOf: () => null, atWar: war, warWith: id => ({ war: war('a', id) }), cityList: n => n.cities || [], npcCities: id => id === 'e' ? [{ id: 'cap', c: city.e }] : [],
+    docOf: () => null, npcFell: () => false, atWar: war, warWith: id => ({ war: war('a', id) }), cityList: n => n.cities || [], npcCities: id => id === 'e' ? [{ id: 'cap', c: city.e }] : [],
     cityState: () => ({ all: cities() }), territory: () => T, RES: ['food', 'timber', 'iron', 'oil', 'goods'], CELL_RES: {}, RES_POL: {},
     nameOf: id => names[id] || id, cap1: s => s.charAt(0).toUpperCase() + s.slice(1), resName: r => r, terrName: () => 'plains',
     list: a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1], numWord: n => ['no', 'one', 'two', 'three', 'four', 'five', 'six'][n] || String(n),

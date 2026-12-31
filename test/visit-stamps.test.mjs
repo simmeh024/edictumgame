@@ -29,7 +29,7 @@ function tab(ls, { OBS = '', word = 'Visiting', nations = {}, nation = null, mod
   const T = { toasts: [], commits: [] };
   const ctx = vm.createContext({
     OBS, PV: null, tabPassive: false, localStorage: ls, LS_KEY: 'statehood.nation.v1', PP_PAGES: 2, PP_SLOTS: 3, PP_MAX: 6, DAY: 864e5,
-    PP_STATS: new Map(), NPC_NATIONS: [], S: { uid: 'u1', obsOn: !!OBS, mode, ownIn, nation }, PP: { tried: new Set() },
+    PP_STATS: new Map(), NPC_NATIONS: [], npcsUp: () => [], S: { uid: 'u1', obsOn: !!OBS, mode, ownIn, nation }, PP: { tried: new Set() },
     REG_BY_ID: { meridian: { name: 'Meridian Reach' }, frostmarch: { name: 'Frostmarch' } }, REG: { id: OBS || 'frostmarch' },
     NATIONS: nations, WORD: word, T,
     window: { addEventListener: () => {} }, setTimeout: f => f()

@@ -145,7 +145,7 @@ function tlFxText(L){
   return s;
 }
 function tlFieldsHTML(d,ed){
-  const st=asmState(Date.now()),pl=st.recs.slice().sort((a,b)=>String(a.n.name).localeCompare(String(b.n.name))),np=NPC_NATIONS.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  const st=asmState(Date.now()),pl=st.recs.slice().sort((a,b)=>String(a.n.name).localeCompare(String(b.n.name))),np=npcsUp(null).slice().sort((a,b)=>a.name.localeCompare(b.name));
   const sel=(f,lab)=>{const v=d[f]||'',o=(id,nm)=>`<option value="${esc(id)}"${id===v?' selected':''}>${esc(nm)}</option>`;
     return `<div class="field"><label for="asm-${f}">${lab}</label><select class="input" id="asm-${f}" data-asm="${f}"${ed?' disabled':''}><option value="">Choose a nation…</option>${pl.length?`<optgroup label="Players">${pl.map(r=>o(r.id,r.n.name+(r.me?' (you)':''))).join('')}</optgroup>`:''}${np.length?`<optgroup label="Computer nations">${np.map(x=>o(x.id,x.name)).join('')}</optgroup>`:''}</select></div>`;};
   return `<div class="tl-ends">${sel('ta','One end: its capital')}${sel('tb','The other end: its capital')}</div><p class="hint">A trunk line joins two capitals at least ${JV_TRUNK.min} hexes apart. The region has one at a time.</p>`;

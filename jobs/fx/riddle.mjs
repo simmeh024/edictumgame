@@ -161,7 +161,9 @@ export async function publish(db, { now = Date.now(), regions, src = gameSource(
       }
       if (last.exists && lastKey.exists && !Number.isInteger(last.get('a'))) { await last.ref.update({ a: lastC }); rep.revealed = prev; }
       if (cur.exists) { rep.skipped = 'already set'; reports.push(rep); continue; }
-      const geo = regionGeo(src, R.id), Q = makeRiddle(geo, R.npcs || [], rng);
+      const geo = regionGeo(src, R.id), fell = await db.doc('npcFalls/' + R.id).get(), dn = fell.exists && fell.get('f') || {}, all = R.npcs || [], up = all.filter(x => !dn[x.id]);
+      /* the capital of a computer nation still standing (functions/npc-falls.js), or with none left of one that stood */
+      const Q = makeRiddle(geo, up.length ? up : all, rng);
       if (!Q) throw new Error('no riddle could be made');
       const b = db.batch(), d = new Date(wk);
       b.create(db.doc('riddles/' + id), { reg: R.id, wk: d.toISOString().slice(0, 10), t: wk, x: wk + RD_WEEK, q: Q.lines, cap: Q.cap, n: 0, top: [], tu: [], tries: RD_TRIES, v: 1 });

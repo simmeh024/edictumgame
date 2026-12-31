@@ -124,5 +124,6 @@ Today's Attack button and today's counter-attacks stay beside this until Citadel
 6. Bases: one, and one more for each step of people a player needs for one; only as high as its divisions need.
 7. Reinforcement: 5% of the army every 6 hours; old models replaced at the same pace; a lost base back after 3 days.
 8. A siege of a computer nation's base uses real dice and the land passes, except the scenario's Camp Ember.
-9. Its capital and cities cannot be taken by a division, as with a player's.
+9. Its capital and cities cannot be taken by a division, as with a player's. Its capital falls to a siege and a final assault,
+   and the nation with it ([npc-falls.md](npc-falls.md)): its army is then gone, and the job musters it no more.
 10. The Reach's reset gives every computer nation a fresh army.

@@ -624,6 +624,8 @@ function wrNorm(id,d){
   if(!d||typeof d.a!=='string'||typeof d.d!=='string'||!Number.isInteger(d.c))return null;
   const x={id,a:d.a,d:d.d,c:d.c,t:+d.t||0,st:d.st==='fell'?'fell':'on',ft:+d.ft||0,an:String(d.an||'').slice(0,40),dn:String(d.dn||'').slice(0,40),df:+d.df||0,
     cn:String(d.cn||'').slice(0,40),reg:String(d.reg||''),foes:Array.isArray(d.foes)?d.foes.filter(x=>typeof x==='string').slice(0,40):[],m:monNorm(d.m)};
+  /* a computer nation that fell (functions/npc-falls.js): the others that condemned it */
+  if(Array.isArray(d.cd)&&d.cd.length)x.cd=d.cd.filter(id=>typeof id==='string'&&id.startsWith('npc-')).slice(0,20);
   /* laid by a computer nation: a Reach scenario's alone (fr-scenario.js; #776), which makes no final assault */
   if(d.npc===true)x.npc=true;
   if(Number.isInteger(d.ed)&&d.ed>0)x.ed=Math.min(3,d.ed);wrStill(x,d);
@@ -727,7 +729,8 @@ function wrSiegeEnd(s){return (s.t||0)+regMs(SIEGE_MAX)+(s.pz||0);}
 function wrSiege(a,d,now){
   now=now||Date.now();if(S.mode!=='world'||!WR.docs.size)return null;const D=docOf(d);if(!D)return null;
   /* of the capital d has now: a siege of a capital it lost since, its government gone elsewhere, has nothing to take */
-  const cap=cellOf(D.loc);
+  const cap=D.npc?num0(MAP.npcLoc[d]===undefined?-1:MAP.npcLoc[d]):cellOf(D.loc);
+  if(D.npc&&npcFell(d,null))return null;
   let best=null;for(const x of WR.docs.values()){if(x.a!==a||x.d!==d||x.st!=='on')continue;if(x.df&&x.df!==(D.founded||0))continue;if(cap>=0&&x.c!==cap)continue;if(now>wrSiegeEnd(x)||x.t>now+60000)continue;if(!best||x.t>best.t)best=x;}
   if(!best)return null;
   /* the war still on: a siege never outlasts its war, since it ends SIEGE_MAX after it began and a truce lasts as long */
@@ -765,7 +768,6 @@ function wrCapReach(T,ei){
 /* why this nation may not lay siege to id's capital now, or '' */
 function wrSiegeWhy(T,id,now){
   now=now||Date.now();const x=findNation(id);if(!x)return 'That nation is gone.';
-  if(x.npc)return 'Computer nations’ capitals cannot be besieged.';
   if(S.mode!=='world')return 'Sieges need the online game.';
   if(iAmHidden())return HID_WAR;
   const w=warWith(id);if(!w.war||!w.direct)return 'Only a war of your own, not an ally’s, can end in a siege.';
@@ -774,6 +776,8 @@ function wrSiegeWhy(T,id,now){
   const su=wrSafeUntil(x.n,now);if(su)return `${x.n.name} cannot be attacked until ${fmtTime(su)}${dayTail(su,now)}.`;
   if(wrSiege(myId(),id,now))return '';
   const ei=T.byId[id];if(ei===undefined)return `${x.n.name} has no land on the map.`;
+  /* a computer nation's government goes nowhere, so its capital is the last of its cities to fall (functions/npc-falls.js) */
+  if(x.npc){const L=npcCities(id).filter(c=>!c.cap&&T.owner[c.c]===ei&&!npcGone(id,c));if(L.length)return `${x.n.capital||'Their capital'} can be besieged once ${x.n.name} has lost its other ${L.length===1?'city':'cities'}: it still holds ${list(L.map(c=>c.nm))}.`;}
   if(!wrCapExposed(T,ei))return `${x.n.capital||'Their capital'} can be besieged once it is all the land ${x.n.name} has left, or every hex around it is held by you or your allies.`;
   if(!wrCapReach(T,ei))return `Your army cannot reach ${x.n.capital||'their capital'} yet.`;
   return '';
@@ -781,7 +785,7 @@ function wrSiegeWhy(T,id,now){
 function wrRefresh(){try{if(S.view==='map'){updateMapPanel();redrawMaps();}else render();}catch(e){}}
 const WR_WHY={coming_soon:()=>COMING_SOON,maintenance:()=>MAINTENANCE,banned:()=>'This account is banned, so its army cannot fight.',hidden:()=>'A moderator has hidden one of the two nations.',
   nation:()=>'Your nation has not reached the region yet. Try again in a moment.',gone:nm=>`${nm} is no longer in your region.`,war:nm=>`The referee finds no war of conquest with ${nm}.`,
-  grace:nm=>`${nm} cannot be attacked just now.`,npc:()=>'Computer nations’ capitals cannot be besieged.',siege:nm=>`There is no siege of ${nm}’s capital that has stood a day.`,surr:nm=>`${nm} has surrendered.`,
+  grace:nm=>`${nm} cannot be attacked just now.`,capital:nm=>`The referee knows another capital of ${nm}. Reload the page and try again.`,siege:nm=>`There is no siege of ${nm}’s capital that has stood a day.`,surr:nm=>`${nm} has surrendered.`,
   pact:()=>'A pact binds the two sides.',ready:()=>'Your army is not ready: the referee counts no readiness left.'};
 function wrWhyText(why,nm){const f=WR_WHY[why];return f?f(nm):'The referee could not be reached. Try again in a moment.';}
 async function wrSiegeStart(id){
@@ -791,13 +795,13 @@ async function wrSiegeStart(id){
   if(wrSiege(myId(),id,now))return;
   const ei=T.byId[id],cap=T.list[ei].cap;
   WR.busy='siege';wrRefresh();
-  let res;try{const api=await window.claude.use('referee');res=api&&api.siege?await api.siege({d:id,c:cap}):{ok:false,why:'none'};}catch(e){res={ok:false,why:(e&&e.code)||'unavailable'};}
+  let res;try{const api=await window.claude.use('referee');res=api&&api.siege?await api.siege({d:id,c:cap,...(x.npc?{cn:x.n.capital||''}:{})}):{ok:false,why:'none'};}catch(e){res={ok:false,why:(e&&e.code)||'unavailable'};}
   WR.busy='';
   if(!S.nation)return;
   if(!res||!res.ok){S.warMsg=wrWhyText(res&&res.why,x.n.name);toast(S.warMsg);wrRefresh();return;}
   if(res.id&&res.doc)wrPut(res.id,res.doc);
   const t=+res.t||now,n=clone(S.nation);n.log.unshift({t,k:'siege',a:id,b:x.n.name,fx:x.n.capital||''});n.log=n.log.slice(0,60);commit(n);
-  S.warMsg=`Your army has laid siege to ${x.n.capital}, the capital of ${x.n.name}. The final assault can go in from ${peaceWhen(wrSiegeReady(res.doc||{t}),now)} until ${peaceWhen(t+SIEGE_MAX,now)}. ${x.n.name} has been sent word: it may surrender, or hold out and fight.`;
+  S.warMsg=`Your army has laid siege to ${x.n.capital}, the capital of ${x.n.name}. The final assault can go in from ${peaceWhen(wrSiegeReady(res.doc||{t}),now)} until ${peaceWhen(t+SIEGE_MAX,now)}. ${x.npc?`If it succeeds, ${x.n.name} falls for good, and other computer nations may condemn you.`:`${x.n.name} has been sent word: it may surrender, or hold out and fight.`}`;
   toast(`The siege of ${x.n.capital} has begun.`);wrRefresh();
 }
 
@@ -1144,27 +1148,29 @@ function wrNotice(){
   return bits.join('');
 }
 warNotice=(f=>function(){let h='';try{h=wrNotice();}catch(e){}return h+f.apply(this,arguments);})(warNotice);
+/* who condemned the fall of a computer nation, in words after the news of it */
+function wrCondSay(F){return F&&F.cd&&F.cd.length?` ${list(F.cd.map(nameOf))} ${F.cd.length===1?'condemns':'condemn'} ${F.a===myId()?'you':F.an||'the attacker'} for it.`:'';}
 NOTIF_SOURCES.push((n,now)=>{
   const out=[];if(!n||S.mode!=='world')return out;const me=myId();
   for(const s of wrSiegesOn(me,now))out.push({t:s.t,k:'war',kl:'War office',txt:`${s.an||nameOf(s.a)} has laid siege to ${n.capital}. ${s.npc?wrNpcLift(s,now):`The final assault can come from ${peaceWhen(wrSiegeReady(s),now)}.`}`,go:'map'});
   for(const F of wrFallsAt(null))if(F.a===me&&now-F.ft<7*DAY)out.push(F.ni?{t:F.ft,k:'war',kl:'War office',txt:`${F.cn||'The capital'} has fallen to your army. The government of ${F.dn} has fled to ${F.nn||'another city'}, and the war goes on.`,go:'map'}
-    :{t:F.ft,k:'war',kl:'War office',txt:`${F.cn||'The capital'} has fallen to your army, and ${F.dn} is no more.`,go:'region'});
+    :{t:F.ft,k:'war',kl:'War office',txt:`${F.cn||'The capital'} has fallen to your army, and ${F.dn} is no more.${wrCondSay(F)}`,go:'region'});
   return out;
 });
 
 /* ── the war box: the aim of a war, sieges, surrender ── */
 function wrGoalPicker(x){
   const g=WAR_GOALS[S.warGoal]?S.warGoal:'b';
-  return `<fieldset class="wr-goals"><legend>What is this war for?</legend>${Object.entries(WAR_GOALS).map(([k,G])=>`<label class="wr-goal${g===k?' on':''}"><input type="radio" name="wr-goal" data-act="wr-goal" data-g="${k}"${g===k?' checked':''}> <b>${esc(G.n)}</b><span class="hint">${esc(k==='c'&&x.npc?'Take as much as your army can. Computer nations’ capitals cannot fall.':G.d)}</span></label>`).join('')}</fieldset>`;
+  return `<fieldset class="wr-goals"><legend>What is this war for?</legend>${Object.entries(WAR_GOALS).map(([k,G])=>`<label class="wr-goal${g===k?' on':''}"><input type="radio" name="wr-goal" data-act="wr-goal" data-g="${k}"${g===k?' checked':''}> <b>${esc(G.n)}</b><span class="hint">${esc(k==='c'&&x.npc?'Take as much as your army can. Once its other cities are yours you may besiege its capital, and if that falls the nation is gone for good.':G.d)}</span></label>`).join('')}</fieldset>`;
 }
 /* the siege part of the war box on an enemy's page or the map panel. A computer nation lays no siege but in a Forbidden
-   Reach scenario (functions/fr-scenario.js, part 0 PR 13): its page shows that one, and nothing else of sieges */
+   Reach scenario (functions/fr-scenario.js, part 0 PR 13); its own capital can be besieged like any other */
 function wrSiegeBox(x){
   if(S.mode!=='world')return '';const me=myId(),now=Date.now(),ws=warWith(x.id);if(!ws.war||!ws.direct)return '';
-  const mine=x.npc?null:wrSiege(me,x.id,now),theirs=wrSiege(x.id,me,now),parts=[];
+  const mine=wrSiege(me,x.id,now),theirs=wrSiege(x.id,me,now),parts=[];
   if(mine){const at=wrSiegeReady(mine);parts.push(`<p class="wr-sg"><b>Your army besieges ${esc(x.n.capital)}.</b> ${now<at?`The final assault can go in from ${esc(peaceWhen(at,now))}`:'The final assault can go in now: select the capital on the map'}, until ${esc(peaceWhen(mine.t+SIEGE_MAX,now))}.</p>`);}
-  else if(!x.npc&&ws.g==='c'&&!ws.iOffered){const T=territory(),why=wrSiegeWhy(T,x.id,now);
-    parts.push(why?`<p class="hint wr-sg">${esc(why)}</p>`:`<p class="wr-sg">${esc(x.n.capital)} stands alone. Lay siege to it: after a day your army may make the final assault, and if it falls, ${esc(wrFallWords(T,x))}.</p><div class="row"><button class="btn danger" data-act="wr-siege" data-id="${esc(x.id)}"${WR.busy?' disabled':''}>${WR.busy==='siege'?'Laying siege…':'Lay siege to '+esc(x.n.capital)}</button></div>`);}
+  else if(ws.g==='c'&&!ws.iOffered){const T=territory(),why=wrSiegeWhy(T,x.id,now);
+    parts.push(why?`<p class="hint wr-sg">${esc(why)}</p>`:`<p class="wr-sg">${esc(x.n.capital)} stands alone. Lay siege to it: after a day your army may make the final assault, and if it falls, ${esc(wrFallWords(T,x))}.${x.npc?' It will not rise again, and each of the region’s other computer nations may condemn you for it.':''}</p><div class="row"><button class="btn danger" data-act="wr-siege" data-id="${esc(x.id)}"${WR.busy?' disabled':''}>${WR.busy==='siege'?'Laying siege…':'Lay siege to '+esc(x.n.capital)}</button></div>`);}
   if(theirs){const at=wrSiegeReady(theirs);
     parts.push(`<p class="wr-sg"><b>${esc(x.n.name)} besieges ${esc(S.nation.capital)}.</b> ${now<at?`Its final assault can come from ${esc(peaceWhen(at,now))}.`:'Its final assault can come at any moment.'} Fortify the capital, win back land, call your allies, or surrender.</p>`);
     if(x.npc)parts.push(`<p class="hint wr-sg">A computer nation makes no final assault: the siege lifts when its time is up, with a peace, or with a surrender.</p>`);
@@ -1252,7 +1258,7 @@ dspThawSt=(f=>function(s){
   return {...r,sec:'world',kick:'War',h:`${m[1]} takes the capital of ${m[3]}`,b:`${m[1]} has taken the capital of ${m[3]} after a siege, and ${m[3]} has fallen.`,go:'map'};
 })(dspThawSt);
 HAP_REGION_SOURCES.push(now=>{
-  const out=[];for(const F of wrFallsAt(null)){if(now-F.ft>30*DAY)continue;if(F.ni){out.push({t:F.ft,txt:`The army of ${F.an} took ${F.cn||'the capital'} of ${F.dn} after a siege. Its government fled to ${F.nn||'another city'}, and the war goes on.`});continue;}out.push({t:F.ft,txt:monIsFirst(F)?`${F.dn}, the nation of Edictum’s first player, fell: the army of ${F.an} took its capital, ${F.cn||'its capital'}, after a siege. The First Flame burns where it stood.`:`${F.dn} fell: the army of ${F.an} took its capital, ${F.cn||'its capital'}, after a siege. A monument stands where it stood.`});}
+  const out=[];for(const F of wrFallsAt(null)){if(now-F.ft>30*DAY)continue;if(F.ni){out.push({t:F.ft,txt:`The army of ${F.an} took ${F.cn||'the capital'} of ${F.dn} after a siege. Its government fled to ${F.nn||'another city'}, and the war goes on.`});continue;}out.push({t:F.ft,txt:monIsFirst(F)?`${F.dn}, the nation of Edictum’s first player, fell: the army of ${F.an} took its capital, ${F.cn||'its capital'}, after a siege. The First Flame burns where it stood.`:`${F.dn} fell: the army of ${F.an} took its capital, ${F.cn||'its capital'}, after a siege. A monument stands where it stood.${wrCondSay(F)}`});}
   return out;
 });
 /* the region page: the fallen nations */
@@ -1267,7 +1273,7 @@ DISPATCH_SOURCES.push(ctx=>{
   for(const F of wrFallsAt(null)){if(!(F.ft>=ctx.from&&F.ft<ctx.to))continue;
     if(F.ni){out.push({t:F.ft,sec:'front',h:`${F.cn||'The capital'} falls, ${F.dn} fights on`,b:`After a day under siege, the army of ${F.an} stormed ${F.cn||'the capital'} of ${F.dn}. Its government got out in time and has set up in ${F.nn||'another city'}, the new capital, and the war goes on.`,who:[F.a],w:8,k:'fall:'+F.id});continue;}
     if(monIsFirst(F)){out.push({t:F.ft,sec:'front',h:`The first nation has fallen: ${F.dn}`,b:`After a day under siege, the army of ${F.an} stormed ${F.cn||'the capital'}, and ${F.dn}, the nation of Edictum’s first player, founded before any border was drawn, is no more. Where its capital stood, a column of white stone now carries a flame that is never to go out: the First Flame, the only monument of its kind in the world.`,who:[F.a],w:10,k:'fall:'+F.id});continue;}
-    out.push({t:F.ft,sec:'front',h:`The fall of ${F.dn}`,b:`After a day under siege, the army of ${F.an} stormed ${F.cn||'the capital'} and the government of ${F.dn} is no more. Its land taken in war now flies the flag of its conquerors. Survivors are said to be gathering, and talk of rising again.`,who:[F.a],w:9,k:'fall:'+F.id});}
+    out.push({t:F.ft,sec:'front',h:`The fall of ${F.dn}`,b:`After a day under siege, the army of ${F.an} stormed ${F.cn||'the capital'} and the government of ${F.dn} is no more. Its land taken in war now flies the flag of its conquerors. ${NPC_SET.has(F.d)?`Its seat in the Assembly is empty.${F.cd&&F.cd.length?` ${list(F.cd.map(nameOf))} ${F.cd.length===1?'has':'have'} condemned the attack and will put it to the Assembly.`:' Its neighbours have said nothing, at some length.'}`:'Survivors are said to be gathering, and talk of rising again.'}`,who:[F.a],w:9,k:'fall:'+F.id});}
   return out;
 });
 /* the history card: a nation risen from the fall of another */
@@ -1285,7 +1291,7 @@ achDef('war','war-hold','s','The Walls Held','Fortify a hex in wartime.',1,x=>x.
 targetPanel=(f=>function(T,cell,reach){
   let h=f.apply(this,arguments);
   try{const bi=T.owner[cell],x=T.list[bi],bits=[];
-    if(x&&T.isCap[cell]){const nc=x.npc?null:wrNextCap(T,x);bits.push(nc?`<b>The final assault.</b> If ${esc(x.n.capital||'the capital')} falls, the government of ${esc(x.n.name)} moves to ${esc(cityLabel(x.n,nc))}, its biggest city, and the war goes on. You decide the fate of the city you take.`:`<b>The final assault.</b> If ${esc(x.n.capital||'the capital')} falls, ${esc(x.n.name)} falls with it: its government is gone and it leaves the map.`);h=h.replace('data-act="attack"','data-act="attack" data-cap="1"').replace(/(data-cap="1"[^>]*>)Attack</,'$1Storm the capital<');}
+    if(x&&T.isCap[cell]){const nc=x.npc?null:wrNextCap(T,x);bits.push(nc?`<b>The final assault.</b> If ${esc(x.n.capital||'the capital')} falls, the government of ${esc(x.n.name)} moves to ${esc(cityLabel(x.n,nc))}, its biggest city, and the war goes on. You decide the fate of the city you take.`:`<b>The final assault.</b> If ${esc(x.n.capital||'the capital')} falls, ${esc(x.n.name)} falls with it: its government is gone and it leaves the map.${x.npc?' It will not rise again, and each of the region’s other computer nations may condemn you for it.':''}`);h=h.replace('data-act="attack"','data-act="attack" data-cap="1"').replace(/(data-cap="1"[^>]*>)Attack</,'$1Storm the capital<');}
     if(x&&wrRaidOn(x))bits.push('<b>A raid.</b> Victory takes no land: your raiders bring back materials, and the hex yields nothing for them for a day.');
     if(x){const w=warWith(x.id);if(w.war&&w.direct&&w.byMe&&w.g==='b')bits.push(`<b>A border war:</b> ${wrTakenIn(S.nation,x.id,w.since)} of the ${BORDER_CAP} hexes it may take.`);}
     /* after the figures, above what counts: the panel has no one paragraph to inject into any more */

@@ -481,7 +481,7 @@ let wrFlMemo={w:null,r:-1,u:null,me:null,ids:new Set()};
 function wrFlIds(){
   const M=wrFlMemo;if(M.w===S.world&&M.r===WR.rev&&M.u===S.uid&&M.me===S.nation)return M.ids;
   const ids=new Set();
-  try{if(WR.docs&&WR.docs.size&&wrEndsAt(null).length){for(const id of Object.keys(S.world||{}))if(wrFrozenOf(S.world[id]))ids.add(id);if(S.nation&&!OBS&&myFall())ids.add(myId());}}catch(e){}
+  try{if(WR.docs&&WR.docs.size&&wrEndsAt(null).length){for(const id of Object.keys(S.world||{}))if(wrFrozenOf(S.world[id]))ids.add(id);if(S.nation&&!OBS&&myFall())ids.add(myId());for(const id of npcDown(null))ids.add(id);}}catch(e){}
   wrFlMemo={w:S.world,r:WR.rev,u:S.uid,me:S.nation,ids};return ids;
 }
 function wrFlMark(h){

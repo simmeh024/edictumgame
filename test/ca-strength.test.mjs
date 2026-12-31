@@ -219,6 +219,6 @@ test('refused outside the Forbidden Reach while ca1 is off; the referee’s batt
   /* the referee: today's army formula, its odds held to the record's army, untouched by this part */
   const idx = read('functions/index.js');
   assert.match(idx, /let att = army\(me\);/);
-  assert.match(idx, /let def = npc \? 0 : army\(foe\);/);
+  assert.match(idx, /let def = !npc \? army\(foe\) : sg \? npcDefence\(d, now\) : 0;/);
   assert.doesNotMatch(idx, /ca-strength/, 'battles do not use it yet: the resolver will (1d-04)');
 });

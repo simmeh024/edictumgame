@@ -39,7 +39,7 @@ function part({ inReach = true, nation = { name: 'Testland', capital: 'Teston', 
   const S = { frIn: inReach, nation, mode: 'world', uid: 'u1' };
   const NPCS = [{ id: 'npc-forbidden-zed', name: 'Zed' }, { id: 'npc-forbidden-errata', name: 'Errata' }, { id: 'npc-forbidden-nullmark', name: 'Nullmark' }, { id: 'npc-forbidden-abacus', name: 'Abacus' }];
   const ctx = vm.createContext({
-    window, document, S, FR_IN: inReach, OBS: false, PV: false, NPC_NATIONS: NPCS, NPC_SET: new Set(NPCS.map(x => x.id)),
+    window, document, S, FR_IN: inReach, OBS: false, PV: false, npcsUp: () => NPCS, NPC_NATIONS: NPCS, NPC_SET: new Set(NPCS.map(x => x.id)),
     myId: () => 'u1', geoProfile: () => ({ nb: [{ id: 'npc-forbidden-zed', e: 1 }, { id: 'npc-forbidden-nullmark', e: 1 }, { id: 'npc-forbidden-abacus', e: 0 }] }),
     warIn: (n, id) => !!(n.wars && n.wars[id] && !((n.peace && n.peace[id]) > n.wars[id].t)), tyPeace: (a, b) => b === 'npc-forbidden-errata' ? { k: 'nap' } : null,
     cellOf: l => l && Number.isInteger(l.c) ? l.c : -1, nameOf: id => (NPCS.find(x => x.id === id) || {}).name || '',
@@ -80,7 +80,7 @@ test('civic routes the op, paces it, and trAnswer signs a computer nation’s of
   const ans = tr.slice(tr.indexOf('async function trAnswer('), tr.indexOf('async function trCancel('));
   assert.match(ans, /const npc = T\.npc === true \? NPC\.get\(T\.a\) : null;/);
   assert.ok(ans.indexOf('if (npc) {') < ans.indexOf("db.doc('nations/' + T.a)"), 'a computer nation’s offer reads no record');
-  assert.match(ans, /warWithNpc\(e\.n, T\.a\)\) \{ tx\.delete\(ref\); return \{ ok: false, why: 'gone' \}; \}/);
+  assert.match(ans, /warWithNpc\(e\.n, T\.a\) \|\| await npcFell\(tx, db, npc\.reg, T\.a\)\) \{ tx\.delete\(ref\); return \{ ok: false, why: 'gone' \}; \}/);
 });
 
 test('the war’s grant: the computer nation declares war as npcWarTick does, once, and only a computer nation', () => {
@@ -215,7 +215,7 @@ function siegeBox({ npc, theirs }) {
   const ctx = vm.createContext({
     S: { mode: 'world', nation: { name: 'Testland', capital: 'Teston' }, wrSurr: '' }, myId: () => 'u1', esc, peaceWhen: () => 'in 2 hours', SIEGE_MAX: 72 * 36e5, TRIB_SHARE: 0.1, WR: { busy: '' },
     warWith: () => ({ war: true, direct: true, g: 'c' }), wrSiege: (a, d) => theirs && a === 'x' && d === 'u1' ? { t: 1, c: 7 } : null, wrSiegeReady: () => Date.now() + 36e5,
-    territory: () => ({}), wrSiegeWhy: () => 'Computer nations’ capitals cannot be besieged.', wrFallWords: () => '',
+    territory: () => ({}), wrSiegeWhy: () => 'Zedgrad can be besieged once it stands alone.', wrFallWords: () => '',
   });
   vm.runInContext(fn('wrSiegeBox') + ';this.box=wrSiegeBox;', ctx);
   return ctx.box({ id: 'x', npc, n: { name: 'Zed', capital: 'Zedgrad' } });
@@ -226,8 +226,7 @@ test('a computer nation’s siege on its page, saying it makes no final assault;
   assert.match(h, /<b>Zed besieges Teston\.<\/b>/);
   assert.match(h, /data-act="wr-surr-ask" data-id="x">Surrender…/);
   assert.match(h, /A computer nation makes no final assault: the siege lifts when its time is up, with a peace, or with a surrender\./);
-  assert.doesNotMatch(h, /cannot be besieged/, 'nothing of laying a siege to a computer nation');
-  assert.equal(siegeBox({ npc: true, theirs: false }), '', 'without one (every real region): nothing, as before');
+  assert.equal(siegeBox({ npc: true, theirs: false }), '<div class="wr-siege"><p class="hint wr-sg">Zedgrad can be besieged once it stands alone.</p></div>', 'without one: when its own capital may be besieged, as a player’s');
   const p = siegeBox({ npc: false, theirs: true });
   assert.match(p, /<b>Zed besieges Teston\.<\/b>/);
   assert.doesNotMatch(p, /makes no final assault/, 'a player’s siege as before');

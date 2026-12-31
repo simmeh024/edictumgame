@@ -29,7 +29,7 @@ const frsMay=()=>!!(FR_IN&&S.frIn&&S.nation&&!OBS&&!PV&&S.mode==='world');
 function frsNpcs(){
   const me=myId(),n=S.nation;let nb=new Set();
   try{const P=geoProfile(me);nb=new Set(((P&&P.nb)||[]).filter(b=>b.e).map(b=>b.id));}catch(e){}
-  return NPC_NATIONS.map(x=>({id:x.id,name:x.name,nb:nb.has(x.id),war:!!(n&&warIn(n,x.id)),pact:(()=>{try{const T=tyPeace(me,x.id);return T?T.k:'';}catch(e){return '';}})()}))
+  return npcsUp(null).map(x=>({id:x.id,name:x.name,nb:nb.has(x.id),war:!!(n&&warIn(n,x.id)),pact:(()=>{try{const T=tyPeace(me,x.id);return T?T.k:'';}catch(e){return '';}})()}))
     .sort((a,b)=>(b.nb-a.nb)||a.name.localeCompare(b.name));
 }
 /* the computer nation chosen for scenario k: the one picked, or the first neighbour */

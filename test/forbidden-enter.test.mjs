@@ -48,8 +48,8 @@ test('the computer nations are the caller’s own world: a real caller never lea
   assert.equal(NPC.has(theirs[0]), false);
   assert.equal(NPC.has(ours[0]), true);
   /* the referee asks that table, so its answer is the caller's too (it used to walk DATA.regions itself) */
-  assert.equal((referee.match(/NPC\.has\(d\)/g) || []).length, 2, 'the battle and the siege');
-  assert.equal((referee.match(/NPC\.get\(d\)\.reg !== myReg/g) || []).length, 2, 'each only in the caller’s own region');
+  assert.equal((referee.match(/NPC\.has\(d\)/g) || []).length, 3, 'the battle, the siege and a city’s siege');
+  assert.equal((referee.match(/NPC\.get\(d\)\.reg !== myReg/g) || []).length, 3, 'each only in the caller’s own region');
   assert.doesNotMatch(referee, /r\.npcs\.some/, 'and no list of its own is left');
 });
 

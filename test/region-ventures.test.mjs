@@ -50,7 +50,7 @@ function load() {
   const cities = () => T.list.map((x, hi) => ({ id: 'cap', c: city[x.id], nm: x.n.capital, fid: x.id, hi, active: true, npc: !!x.npc, dist: [], buildOutput: { food: 100, timber: 100, iron: 100, oil: 0, goods: 100 } }));
   const ctx = vm.createContext({
     JV, JV_RULES: constOf('JV_RULES'), REG: { id: 'meridian', name: 'Meridian Reach', the: 'the Meridian Reach' }, MAP, MAP_COLS: W, HEX_W: 17.3, HEX_R: 10, DAY,
-    docOf: () => null, atWar: () => false, cityList: n => n.cities || [], npcCities: id => id === 'e' ? [{ id: 'cap', c: city.e }] : [],
+    docOf: () => null, npcFell: () => false, atWar: () => false, cityList: n => n.cities || [], npcCities: id => id === 'e' ? [{ id: 'cap', c: city.e }] : [],
     cityState: () => ({ all: cities() }), territory: () => T, RES: ['food', 'timber', 'iron', 'oil', 'goods'], CELL_RES: {}, RES_POL: {},
     nameOf: id => names[id] || id, cap1: s => s.charAt(0).toUpperCase() + s.slice(1), list: a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1],
     esc: s => String(s), fmtDate: t => new Date(t).toISOString().slice(0, 10), jvName: V => `the ${names[V.a]}–${names[V.b]} ${V.k === 'rail' ? 'railway' : V.k}`,
