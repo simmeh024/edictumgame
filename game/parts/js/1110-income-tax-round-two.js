@@ -528,8 +528,8 @@ if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.WFZ=()=>({W
    - Unrest (35 days, up to 7 sooner or later by its happiness and civil rights at the last save): a city breaks away
      every 5 days, smallest and farthest first, as a free city with a title and flag of its own (the referee's fc
      'revolt', asked by the first game in the region to see one is due); the capital never does.
-   - Dormant (50 days, 30 for a nation played on fewer than 3 days): as before, it leaves the map; what is left of its
-     cities stays behind as settlements (fc 'sleep').
+   - Dormant (50 days, 30 for a nation played on fewer than 3 days): as before, it leaves the map, and what is left of
+     its cities goes with it (until 31 December 2026 they stayed behind as settlements).
    At every stage a peace offer it leaves unanswered takes effect sooner than the 24 hours a nation still being played
    is given: 16 hours quiet, 8 neglected, 1 in unrest, none dormant (PEACE_WAIT_H and peaceWaitMs, read by pairWar for
    the side that owes the answer; functions/war-rules.js and jobs/fx/engine.mjs hold the same figures).
@@ -673,7 +673,7 @@ async function fadeTake(c){
   redrawMaps();updateMapPanel();
 }
 
-/* ── cities break away, and settlements stay behind ── */
+/* ── cities break away ── */
 function fadeShift(n){const s=n&&n.s||{},h=Number.isFinite(+s.happy)?+s.happy:50,c=Number.isFinite(+s.civil)?+s.civil:50;return Math.round(clamp((h-50+c-50)/100,-1,1)*FADE.shift);}
 /* when its first city breaks away, and how many should have by now (functions/fade-rules.js revoltsDue) */
 function fadeRevoltAt(n,k){return k?k.at(FADE.unrest+fadeShift(n)):0;}
@@ -695,19 +695,13 @@ async function fadeTick(){
     const r=await fcAsk('revolt',{d:x.id,c:ct.c,nm:String(ct.nm||'').slice(0,30),n0:O.n0,f:O.f,fn:O.fn,pp:ppN(ct.population||0)});
     if(r&&r.ok){try{passForget();redrawMaps();}catch(e){}}return;
   }
-  for(const {id,n} of dormList()){
-    const z=dozeAt(n);if(!(z<=now)||now-z>60*DAY||!(Array.isArray(n.cities)&&n.cities.length||cellOf(n.loc)>=0))continue;
-    let done=false;for(const x of FC.docs.values())if(x.from===id&&x.k==='left'&&x.t>=z-DAY){done=true;break;}if(done)continue;
-    await fcAsk('sleep',{d:id});return;
-  }
 }
-/* the free cities' records keep a breakaway's kind, title, flag, and a settlement left by a sleeper */
+/* the free cities' records keep a breakaway's kind, title and flag */
 fcNorm=(f=>function(id,d){
   const x=f.apply(this,arguments);if(!x||!d)return x;
   if(d.k==='revolt')x.k='revolt';
   if(typeof d.ti==='string'&&d.ti.trim())x.ti=d.ti.trim().slice(0,30);
   if(d.fl&&typeof d.fl==='object'&&!Array.isArray(d.fl))try{x.fl=flagNorm(d.fl);}catch(e){}
-  if(d.sl===1)x.sl=1;
   return x;
 })(fcNorm);
 connect=(f=>async function(){const r=await f.apply(this,arguments);try{fadeHoldConnect();}catch(e){}return r;})(connect);
@@ -957,7 +951,7 @@ HELP_EXT.push({k:'fading',t:'Fading nations',body:()=>`<p>A nation nobody plays 
   <ul><li><b>Quiet</b>, after ${FADE.quiet} days: its coasts take peaceful landings.</li>
   <li><b>Neglected</b>, after ${FADE.neglect} days: its outer land lapses a little every day, its farthest province first. A lapsed hex is no man’s land: for ${FADE.dibs} days only the nations whose land touches the fading nation may claim it, then anyone. Every second hex of no man’s land you claim costs nothing, and some of the people who lived there come with it. A hex it still holds, beside your land, can be taken over without a war for a land credit, within the daily limit. Its wars end, its trade deals lapse, it leaves its alliances, and nobody may declare war on it.</li>
   <li><b>Unrest</b>, after ${FADE.unrest} days (up to ${FADE.shift} days later for a happy nation with civil rights, or sooner for a harsh one): a city breaks away every ${FADE.revoltGap} days, the smallest first, and becomes a free city with a name and flag of its own. The capital never does.</li>
-  <li><b>Dormant</b>, after ${FADE.dormant} days (${FADE.driveBy} for a nation played on fewer than ${FADE.played} days): it leaves the map, and its cities stay behind as settlements anyone may claim.</li></ul>
+  <li><b>Dormant</b>, after ${FADE.dormant} days (${FADE.driveBy} for a nation played on fewer than ${FADE.played} days): it leaves the map, and its cities with it. Its land is open to anyone.</li></ul>
   <p>A founder who comes back before then keeps everything that has not lapsed, and finds a page saying what happened. For ${FADE.reclaim} days every second hex of its own lapsed land it claims back costs nothing, and its old cities remember it kindly. Founders who take letters by post are written to at ${list(FADE.warn.map(String))} days.</p>`});
 
 /* ── Admin portal › Fading nations: every region's, and a hold on the clock ── */

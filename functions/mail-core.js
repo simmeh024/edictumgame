@@ -388,7 +388,7 @@ export function fadeLetter(cfg, { to, nation, days, stage, at, tok }) {
     { title: `${nm} is losing its borders`, lead: `${days} days without a word`, kicker: 'Your land is lapsing',
       items: [['&#x1F3DA;&#xFE0F;', 'Its farthest hexes have started to lapse, a little every day, and the neighbours are claiming them.'], ['&#x1F3F4;', `From ${when || 'about day ' + FADE.unrest}, its cities will start to break away and go their own way.`]] },
     { title: `${nm} is about to fall silent for good`, lead: `${days} days without a word`, kicker: 'Last call',
-      items: [['&#x1F4A4;', `On ${when || 'day ' + FADE.dormant} it goes dormant: it leaves the map, and its cities are left behind for others to settle.`], ['&#x1F511;', 'One visit before then keeps everything that is still yours.']] }
+      items: [['&#x1F4A4;', `On ${when || 'day ' + FADE.dormant} it goes dormant: it leaves the map, and its cities with it.`], ['&#x1F511;', 'One visit before then keeps everything that is still yours.']] }
   ][FADE.warn.indexOf(stage)] || null;
   if (!W) return null;
   const ws = FADE.warn.slice(0, -1).join(', ') + ' and ' + FADE.warn[FADE.warn.length - 1];

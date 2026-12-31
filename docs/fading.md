@@ -22,7 +22,7 @@ holiday (`n.away`) does not count, and an admin's hold (`fadeHold/{uid}.u`) coun
 | Quiet | 14 days | Its coasts take peaceful landings (landing parties, as before). A peace offer it leaves unanswered takes effect in 16 hours, not 24. |
 | Neglected | 25 days | Its outer land lapses. Neighbours may take over its border hexes without a war. Its wars end, its trade deals lapse, it leaves its alliances, and nobody may declare war on it. |
 | Unrest | 35 days, ±7 | A city breaks away every 5 days. A happy nation with civil rights holds out up to 7 days longer, a harsh one up to 7 days less, so the first city goes between day 28 and day 42: never before Neglected, always before Dormant. |
-| Dormant | 50 days (30 for a nation played on fewer than 3 days) | It leaves the map, as before, and its cities stay behind as settlements. |
+| Dormant | 50 days (30 for a nation played on fewer than 3 days) | It leaves the map, as before, and its cities with it. |
 
 **Soft start.** The clock began on `FADE.epoch`, 30 November 2026, for everyone. A nation already idle then counts from
 that day, so nothing was lost overnight when the rules came in. The old 250 days still apply where they come sooner.
@@ -80,12 +80,14 @@ capital go (the record's first city). It writes a free city with `k: 'revolt'`, 
 of"), its old nation's flag with the colours turned round (`fl`), and 30 goodwill towards that nation. The sleeper is
 told by push. The game picks the smallest city first, then the farthest.
 
-**Settlements.** At the long sleep, `fc` with `k: 'sleep'` leaves the capital and up to 12 cities as settlements
-(`sl: 1`). Between them they hold 40% of the nation's people.
+**At the long sleep its cities go with it.** Until 31 December 2026 the capital and up to 12 cities stayed behind as
+settlements, which landed on whoever claimed the hex or had won it in war. Players complained that they kept getting
+the cities of nations long gone, and the owner had them stopped ([people.md](people.md)). Only the land is left, open to
+anyone. A nation that wakes begins its land anew, with a new capital (`dormWake`).
 
 **Old hex numbers.** A nation that was last saved before the map was widened (19 November 2026, map version 4) still has
 its cities on the old hex numbers. Every page moves them as it reads the record (`remapFront`), and since 30 December 2026
-the server does too (`functions/map-old.js`, `citiesNow`), for revolts and settlements alike. Before that, the first
+the server does too (`functions/map-old.js`, `citiesNow`), for revolts. Before that, the first
 nations to sleep left 95 settlements on the wrong hexes, 61 of them at sea (VIT-COLF5, VIT-RJPT6).
 
 **Land taken from a sleeper.** Land another nation took from it in war before it slept stays with that nation, as land
