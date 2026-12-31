@@ -10,7 +10,7 @@ const region=cut('function regionHaps(all,now){','\nfunction regionView(');
 const fallSource=cut('HAP_REGION_SOURCES.push(now=>{\n  const out=[];for(const F of wrFallsAt(null))','\n/* the region page:');
 const DAY=86400000, now=100*DAY;
 function feed(falls,all){
-  const ctx=vm.createContext({HAP_SOURCES:[],HAP_REGION_SOURCES:[],DAY,wrFallsAt:()=>falls,monIsFirst:()=>false,
+  const ctx=vm.createContext({HAP_SOURCES:[],HAP_REGION_SOURCES:[],DAY,wrFallsAt:()=>falls,monIsFirst:()=>false,wrCondSay:()=>'',
     runHooks:(hooks,...args)=>hooks.flatMap(h=>h(...args)),nationLink:(_id,name)=>name,esc:String,REGION:'Reach'});
   vm.runInContext(region+'\n'+fallSource,ctx);
   return ctx.regionHaps(all,now);

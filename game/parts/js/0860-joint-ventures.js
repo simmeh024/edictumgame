@@ -59,8 +59,9 @@ function jvNorm(id,d){
 }
 function jvLive(V,now){return !!V&&(V.st==='active'||(V.st==='ending'&&now<V.end));}
 function jvWaiting(V,now){return !!V&&V.st==='offered'&&now<V.x;}
-/* a nation founded again since it joined is not bound (the server's jvVoid) */
-function jvVoid(V){for(const id of Object.keys(V.f||{})){const f=V.f[id],d=f?docOf(id):null,b=d?Number(d.founded):0;if(b>0&&b!==f)return true;}return false;}
+/* one with a computer nation that fell is over (functions/npc-sweep.js ends it); a nation founded again since it joined is
+   not bound (the server's jvVoid) */
+function jvVoid(V){if(jvNowLine(V,Date.now()).m.some(id=>npcFell(id,null)))return true;for(const id of Object.keys(V.f||{})){const f=V.f[id],d=f?docOf(id):null,b=d?Number(d.founded):0;if(b>0&&b!==f)return true;}return false;}
 /* ── wider ventures (17 December 2026, docs/region-ventures.md part 2): the server's helpers (functions/venture-rules.js),
    the same here. A line's members in order and their stations, its line as it stands now (a station at either end whose
    notice ran out has left), the level and since when, an upgrade waiting, the nations crossed that grant right of way ── */

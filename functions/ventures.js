@@ -2,6 +2,7 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { Timestamp, FieldValue } from 'firebase-admin/firestore';
 import { eligibility, refuse, nationJSON } from './eligibility.js';
 import { NPC, npcAffinity } from './alliances.js';
+import { npcFell } from './npc-falls.js';
 import { JV_KINDS, JV_HOURS, JV_ANSWER, JV_NOTICE, JV_KEEP, JV_OLD, JV_NPC_MIN, JV_ID, JV_DOC, jvLive, jvWaiting, jvHolds, jvVoid, jvRoute, jvBores, JV_BORE, jvMaxOf, jvAirport, JV_LAND, jvLineName,
   JV_LV_MAX, JV_LV_AGE, JV_LINE, JV_WAY, JV_ANSWER_WIDE, jvMembers, jvIsLine, jvLevel, jvLevelSince, jvUpWaiting, jvBuildHours, jvNowLine, jvHoldsFor, jvWays,
   jvComplete, jvLineRoute, jvLeave, JV_CALL, jvCallOpen } from './venture-rules.js';
@@ -105,7 +106,7 @@ async function jvOffer(db, who, d) {
     if (others.some(x => !isId(x) || x === who.uid || (!NPC.get(x) && !isUid(x)))) refuse('jv_target', 'Choose a nation of your region.');
     const npcs = others.filter(x => NPC.get(x)), players = others.filter(x => !NPC.get(x));
     const { recs: R, regs } = await recsOf(tx, db, [...players, ...cr]), recs = { [who.uid]: e.n, ...R };
-    for (const x of npcs) if (NPC.get(x).reg !== reg) refuse('jv_target', 'That nation is not in your region.');
+    for (const x of npcs) if (NPC.get(x).reg !== reg || await npcFell(tx, db, reg, x)) refuse('jv_target', 'That nation is not in your region.');
     for (const x of players) if (!recs[x] || regs[x] !== reg) refuse('jv_target', line ? `${label(recs, x)} is not a nation of your region.` : 'That nation is not in your region.');
     for (const x of cr) if (!recs[x] || regs[x] !== reg) refuse('jv_target', 'A nation the route crosses is not in your region.');
     if (!path) {
@@ -354,7 +355,7 @@ async function jvCall(db, who, d) {
     if (cs.exists && jvCallOpen(cs.data(), now)) refuse('jv_call_open', 'You already have a call on the board. Close it first.');
     if ((k === 'air' || k === 'lair') && !jvAirport(e.n, c, now)) refuse('jv_air', 'A call for partners by air starts at a finished Airport, and your saved nation has none in that city.');
     let tn = '';
-    if (to && NPC.get(to)) { if (NPC.get(to).reg !== reg) refuse('jv_target', 'That nation is not in your region.'); tn = NPC.get(to).name; }
+    if (to && NPC.get(to)) { if (NPC.get(to).reg !== reg || await npcFell(tx, db, reg, to)) refuse('jv_target', 'That nation is not in your region.'); tn = NPC.get(to).name; }
     else if (to) { const { recs, regs } = await recsOf(tx, db, [to]); if (!recs[to] || regs[to] !== reg) refuse('jv_target', 'That nation is not in your region.'); tn = nameOf(recs[to]); }
     const own = (Array.isArray(e.n.cities) ? e.n.cities : []).find(q => q && q.c === c), cn = text((own && own.nm) || e.n.capital || '', 40) || 'its capital';
     const C = { a: who.uid, reg, nm: nameOf(e.n), k, c, cn, to, tn: text(tn, 80), dir: to ? '' : dir, x, t: now, ex: now + JV_CALL.days * DAY, ans: [], au: [], st: 'open' };

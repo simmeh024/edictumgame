@@ -13,6 +13,7 @@ import { inFr } from './db.js';
 import { faTypeRead, faTypeApply, faGone, faOfficer } from './diplomacy.js';
 import { FR_DATA, fadeHoldOf } from './forbidden.js';
 import { FADE, fadeClock } from './fade-rules.js';
+import { npcFell } from './npc-falls.js';
 import { AL_TYPES, AL_ACCESS, AL_RES, AL_PROJECTS, AL_LEVELS, AL_XP, AL_ALLY_MIN, AL_FOUND_POP, AL_REL_MAX, AL_REL_NOTICE, alLevel, alPlaces, alRelLive,
   AL_TY_PJ, alSeats, AL_SEAT_POP, AL_CLASH, AL_VOTE, AL_TYPE_WAIT, AL_XP_TY, AL_STUDIES, AL_STUDY_DAYS, AL_CT_LEVELS,
   AL_OFFICES, alOfficeSeats, AL_DUTY, AL_TY_DUTY, AL_SECOND_ACTS, AL_OFFICE_NAME, alRank, AL_GRANT, AL_GRANT_KINDS, AL_ASK_WHY,
@@ -205,6 +206,20 @@ export function npcAffinity(id, rec) {
   return Math.round(clamp(100 - d + cabinetAffinity(rec) + clamp(Number(rec.gw?.[id]) || 0, -20, 20), 0, 100));
 }
 /* a war between a record and a computer nation: declared later than any peace either side made */
+/* a computer nation that fell (functions/npc-falls.js) leaves every alliance it had joined */
+export async function alNpcGone(db, id, now = Date.now()) {
+  return db.runTransaction(async tx => {
+    const S = await seats(tx, db, id);
+    for (const aid of held(S)) {
+      const A = S.docs.get(aid);
+      if (!A || !A.npc || !A.npc[id]) continue;
+      const B = { ...A, npc: { ...A.npc } }; delete B.npc[id];
+      logged(B, { k: 'npcleft', a: id, b: NPC.get(id)?.name || id, x: 'fell', t: now });
+      tx.update(db.doc('alliances/' + aid), { npc: B.npc, log: B.log });
+    }
+    if (S.had) tx.delete(S.ref);
+  });
+}
 export function warWithNpc(rec, id) { const w = rec.wars?.[id]?.t || 0, p = rec.peace?.[id] || 0; return w > 0 && w > p; }
 
 /* the alliance being acted on, read in the action's transaction */
@@ -606,6 +621,7 @@ async function alInvite(db, who, d) {
     if (NPC.has(id)) {
       const npc = NPC.get(id);
       if (npc.reg !== A.reg) refuse('al_region', 'That nation is in another region.');
+      if (await npcFell(tx, db, npc.reg, id)) refuse('al_gone', 'That nation has fallen.');
       if (BLOC.has(id)) refuse('al_bloc', 'That computer nation belongs to an alliance of its own.');
       if (id === 'npc-cloudspine-haalesh') {
         const story = await tx.get(db.doc('assemblyRegions/cloudspine')), h = story.get('haalesh');
@@ -1413,7 +1429,7 @@ async function alPlan(db, who, d) {
     if (!Number.isInteger(h) || h < 1 || h > AL_PLAN.hours) throw new HttpsError('invalid-argument', `The march lasts 1 to ${AL_PLAN.hours} hours.`);
     const [cur, ts] = await Promise.all([tx.get(pref), NPC.has(tg) ? null : tx.get(db.doc('nations/' + tg))]);
     let tn = '';
-    if (NPC.has(tg)) { if (NPC.get(tg).reg !== A.reg) refuse('al_region', 'That nation is in another region.'); tn = NPC.get(tg).name || tg; }
+    if (NPC.has(tg)) { if (NPC.get(tg).reg !== A.reg || await npcFell(tx, db, A.reg, tg)) refuse('al_region', 'That nation is not in this region.'); tn = NPC.get(tg).name || tg; }
     else { if (!ts.exists || (ts.get('reg') || '') !== A.reg) refuse('al_region', 'That nation is not in this region.'); tn = nameOf(ts); }
     const keep = cur.exists && cur.get('tg') === tg && cur.get('p') && typeof cur.get('p') === 'object' ? cur.get('p') : {};
     tx.set(pref, { tg, tn, at, end: at + h * 3600000, by: who.uid, t: now, nt: line(d.nt, AL_PLAN.note), p: keep });

@@ -1006,7 +1006,7 @@ function ppStats(n,id){
   const pp=n.pp||{},v=pp.v||{},ids=Object.keys(v),days={};let day=0;
   for(const k of ids){const d=Math.floor((v[k][2]||0)/DAY);days[d]=(days[d]||0)+1;if(days[d]>day)day=days[d];}
   const out={n:ids.length,full:(pp.p||[]).filter(r=>Array.isArray(r)&&r.filter(Boolean).length===PP_SLOTS).length,pl:ids.filter(k=>!/^npc-/.test(k)).length,
-    reg:new Set(ids.map(k=>v[k][1]).filter(Boolean)).size,here:NPC_NATIONS.filter(o=>v[o.id]).length,titles:(pp.l||[]).filter(Boolean).length,ds:pp.ds||0,day,
+    reg:new Set(ids.map(k=>v[k][1]).filter(Boolean)).size,here:npcsUp(null).filter(o=>v[o.id]).length,titles:(pp.l||[]).filter(Boolean).length,ds:pp.ds||0,day,
     /* the different days on which a stamp was collected */
     dd:Object.keys(days).filter(d=>+d>0).length};
   PP_STATS.set(n,{pp:n.pp,v:out});return out;
@@ -1101,7 +1101,7 @@ ACH_CATS.splice(ACH_CATS.length-1,0,['pass','Passport & travel']);ACH_CAT.pass='
   P('pass-page5','s','Five Full Pages','Fill five pages of your passport.',5,x=>ppStats(x.n).full,'pt-lilac');
   P('pass-pl10','s','Among Equals','Collect the stamps of 10 nations run by players.',10,x=>ppStats(x.n).pl,'pe-temple');
   P('pass-pl50','g','The Senate Floor','Collect the stamps of 50 nations run by players.',50,x=>ppStats(x.n).pl,'po-laurel');
-  P('pass-npc','s','Know the Neighbourhood','Collect the stamp of every computer nation in your region.',x=>NPC_NATIONS.length,x=>ppStats(x.n).here,'pg-columns');
+  P('pass-npc','s','Know the Neighbourhood','Collect the stamp of every computer nation in your region.',x=>Math.max(1,npcsUp(null).length),x=>ppStats(x.n).here,'pg-columns');
   P('pass-reg2','s','Border Crossings','Carry stamps from two regions: visit another from the World page and open a nation’s page there.',2,x=>ppStats(x.n).reg,'pg-map');
   P('pass-reg5','g','Cosmopolitan','Carry stamps from five regions.',5,x=>ppStats(x.n).reg,'pf-rose');
   P('pass-day','b','Whistle-stop Tour','Collect five stamps in one day.',5,x=>ppStats(x.n).day,'pb-twin');

@@ -70,6 +70,8 @@ import {EXILE_ID,refreshExileNPC} from './exile-npc.js';
    regions' for every real caller, the Forbidden Reach's own for one of its test accounts, whose battles are fought in
    that region's database. A real caller is never told of the Reach's. */
 import { NPC, syncNPCTable } from './alliances.js';
+import { condemners, npcCapital, npcDefence, npcFallPut, npcFallsOf, npcFallsRef, npcMemorial } from './npc-falls.js';
+import { npcSweep } from './npc-sweep.js';
 import { worldRegions, fadeHoldOf, callerMs } from './forbidden.js';
 export { discordDispatch } from './discord-dispatch.js';
 import { identity, eligibility, refuse, regionClosed } from './eligibility.js';
@@ -153,7 +155,8 @@ async function battle(uid, data) {
   const c = data.c, d = data.d, w = isId(data.w) ? data.w : '';
   if (!Number.isInteger(c) || c < 0 || c > 1e6 || !isId(d) || d === uid || typeof data.p !== 'number' || !isFinite(data.p))
     throw new HttpsError('invalid-argument', 'A battle needs a hex, a nation and the odds.');
-  if(d===EXILE_ID&&await refreshExileNPC())syncNPCTable();
+  /* (the final assault on a computer nation: the others that may condemn it, the exiles of Haalesh among them) */
+  if((d===EXILE_ID||(data.cap===1&&d.startsWith('npc-')))&&await refreshExileNPC())syncNPCTable();
   const npc = NPC.has(d);
   const help = [...new Set(Array.isArray(data.h) ? data.h.filter(isId) : [])].filter(id => id !== uid && id !== d && !id.startsWith('npc-')).slice(0, 8);
   /* k: the attack's own id (game/edictum.html, attack), its log entry's: asked again after the answer was lost on the way,
@@ -169,7 +172,7 @@ async function battle(uid, data) {
     /* the attacker's private half, for its spy reports: a master spy's gift (spyGifts below) */
     const px = await tx.get(db.doc('nationx/' + uid));
     /* the final assault on a capital: this nation's sieges of d */
-    const sieges = data.cap === 1 && !npc ? await tx.get(db.collection('sieges').where('a', '==', uid).where('d', '==', d)) : null;
+    const sieges = data.cap === 1 ? await tx.get(db.collection('sieges').where('a', '==', uid).where('d', '==', d)) : null;
     /* and every siege of d by anyone: the capitals it lost before, which its next capital cannot be */
     const besieged = data.cap === 1 && !npc ? await tx.get(db.collection('sieges').where('d', '==', d)) : null;
     /* city sieges (functions/war-rules.js): a battle for a city but a capital (ct: 1, the game's word, or a city the
@@ -183,6 +186,8 @@ async function battle(uid, data) {
       db.doc('recruits/' + uid), db.doc('recruits/' + (npc ? '-' : d)));
     /* the attacker's own pacts of joint training, which ready its army sooner */
     const mineTr = await tx.get(db.collection('treaties').where('p', 'array-contains', uid));
+    /* the computer nations of the region that have fallen (functions/npc-falls.js) */
+    const falls = npc ? npcFallsOf(await tx.get(npcFallsRef(db, NPC.get(d).reg))) : {};
     if (ban.exists) return { ok: false, why: 'banned' };
     if (!me.exists) return { ok: false, why: 'nation' };
     /* the same attack asked again (k): the battle its log holds, with no readiness spent and no dice rolled; its seals made
@@ -211,8 +216,10 @@ async function battle(uid, data) {
     /* the defender is a nation of the attacker's own region: one of its computer nations, or a player whose nation
        is saved there (an id made up, or one from elsewhere, would have no army to hold the odds to) */
     const myReg = me.get('reg') || 'meridian';
-    if (npc ? NPC.get(d).reg !== myReg : !foe.exists || (foe.get('reg') || 'meridian') !== myReg)
+    if (npc ? NPC.get(d).reg !== myReg || falls[d] : !foe.exists || (foe.get('reg') || 'meridian') !== myReg)
       return { ok: false, why: 'gone' };
+    /* a computer nation's capital goes in the final assault alone, whatever the page calls the hex */
+    if (npc && data.cap !== 1 && c === npcCapital(d)) return { ok: false, why: 'siege' };
     const regions = [...new Set([me.get('reg'), foe?.get('reg')].filter(Boolean))];
     const availability = regions.length ? await tx.getAll(...regions.map(r => db.doc('regionStatus/' + r))) : [];
     const unavailable = availability.find(r => regionClosed(r, r.id));
@@ -235,8 +242,8 @@ async function battle(uid, data) {
     if (wait) return { ok: false, why: 'wait', next: wait - now };
     let sg = null;
     if (data.cap === 1) {
-      if (npc) return { ok: false, why: 'npc' };
-      const them = record(foe), w = warOf(mine, uid, them, d, now, { foe: fadeStageOf(foe, holdFoe, now) });
+      /* a computer nation has no record: the war stands in the attacker's own, and it has no grace */
+      const them = npc ? {} : record(foe), w = warOf(mine, uid, them, d, now, npc ? undefined : { foe: fadeStageOf(foe, holdFoe, now) });
       if (!w) return { ok: false, why: 'war' };
       if (w.surr) return { ok: false, why: 'surr' };
       if (w.g !== 'c' || w.offA || peaceBy(cw, uid, now)) return { ok: false, why: 'war' };
@@ -285,7 +292,7 @@ async function battle(uid, data) {
     let att = army(me);
     rest.forEach((s, i) => { if (al && (alliances[i + 1] || allianceOf(help[i], record(s))) === al) att += 0.5 * army(s); });
     /* joint training broken in the last month: the side that was let down fights the breaker 10% the stronger */
-    let def = npc ? 0 : army(foe);
+    let def = !npc ? army(foe) : sg ? npcDefence(d, now) : 0;
     const DB = drill.exists ? drill.data() : null;
     if (DB && DB.st === 'broken' && now - (Number(DB.bt) || 0) < TR_RECORD && !trVoid(DB, recs)) {
       if (DB.by === d) att *= 1 + TR_FX.drill.edge; else if (DB.by === uid) def *= 1 + TR_FX.drill.edge;
@@ -302,7 +309,14 @@ async function battle(uid, data) {
     const out = { ok: true, win, t: now, w, d, p: Math.round(pe * 1e4) / 1e4, r: rd.r - 1, roll: Math.round(roll * 1e4) / 1e4 };
     const sign = text => crypto.sign('sha256', Buffer.from(text), { key, dsaEncoding: 'ieee-p1363' }).toString('base64url');
     if (win) { out.s = sign(sealText(uid, c, now, w)); out.s2 = sign(sealText2(uid, c, now, w, d)); }
-    if (win && sg) {
+    if (win && sg && npc) {
+      /* a computer nation falls with its capital, for good (functions/npc-falls.js): its government goes nowhere. Each of the
+         others in the region rolls the dice on whether to condemn it */
+      const dn = str(NPC.get(d).name), cd = condemners(myReg, d, falls), doc = { ...sg.data(), st: 'fell', ft: now, foes: [uid], m: npcMemorial(d, now), cd };
+      npcFallPut(tx, db, myReg, falls, d, { t: now, by: uid, an: str(mine.name), dn, id: sg.id, cd });
+      tx.set(sg.ref, doc);
+      Object.assign(out, { fell: true, id: sg.id, doc });
+    } else if (win && sg) {
       const them = record(foe), df = num(them.founded);
       /* the capitals it lost before (moves of this nation as founded now), oldest first */
       const prior = besieged.docs.map(s => s.data()).filter(x => x.st === 'fell' && typeof x.ni === 'string' && num(x.df) === df).sort((a, b) => num(a.ft) - num(b.ft));
@@ -346,35 +360,40 @@ async function battle(uid, data) {
   });
 }
 
-/* lay siege to a player's capital (war, round two): see the top of this file */
+/* lay siege to a capital (war, round two): see the top of this file. A computer nation's too since 31 December 2026
+   (functions/npc-falls.js): it has no record, so the page names its capital, and nobody is told */
 async function siege(uid, data) {
   const db = getFirestore();
   const who = await identity(uid);
   const d = data.d, c = data.c;
-  if (!isId(d) || d === uid || d.startsWith('npc-') || !Number.isInteger(c) || c < 0 || c > 1e6)
+  if (d === EXILE_ID && await refreshExileNPC()) syncNPCTable();
+  const npc = isId(d) && NPC.has(d), other = npc ? uid : d;
+  if (!isId(d) || d === uid || (d.startsWith('npc-') && !npc) || !Number.isInteger(c) || c < 0 || c > 1e6)
     throw new HttpsError('invalid-argument', 'A siege needs a nation and its capital.');
   const r = await db.runTransaction(async tx => {
-    const [me, foe, ban, modMe, modFoe, holdFoe] = await tx.getAll(db.doc('nations/' + uid), db.doc('nations/' + d), db.doc('bans/' + uid), db.doc('mod/' + uid), db.doc('mod/' + d), db.doc('fadeHold/' + d));
+    const [me, foe, ban, modMe, modFoe, holdFoe] = await tx.getAll(db.doc('nations/' + uid), db.doc('nations/' + other), db.doc('bans/' + uid), db.doc('mod/' + uid), db.doc('mod/' + other), db.doc('fadeHold/' + other));
     /* every siege of d, by anyone: a fall that ended it, the capitals it moved to since, and this nation's own siege */
     const q = await tx.get(db.collection('sieges').where('d', '==', d));
+    const falls = npc ? npcFallsOf(await tx.get(npcFallsRef(db, NPC.get(d).reg))) : {};
     if (ban.exists) return { ok: false, why: 'banned' };
     if (!me.exists) return { ok: false, why: 'nation' };
-    if (modMe.get('hidden') === true || modFoe.get('hidden') === true) return { ok: false, why: 'hidden' };
+    if (modMe.get('hidden') === true || (!npc && modFoe.get('hidden') === true)) return { ok: false, why: 'hidden' };
     const myReg = me.get('reg') || 'meridian';
-    if (!foe.exists || (foe.get('reg') || 'meridian') !== myReg) return { ok: false, why: 'gone' };
+    if (npc ? NPC.get(d).reg !== myReg || falls[d] : !foe.exists || (foe.get('reg') || 'meridian') !== myReg) return { ok: false, why: 'gone' };
+    if (npc && ![null, c].includes(npcCapital(d))) return { ok: false, why: 'capital' };
     const rs = await tx.get(db.doc('regionStatus/' + myReg));
     if (regionClosed(rs, myReg)) return { ok: false, why: !rs.exists || rs.get('mode') === 'coming_soon' ? 'coming_soon' : 'maintenance' };
-    if (fadeOff(foe, holdFoe, Date.now())) return { ok: false, why: 'fade' };
+    if (!npc && fadeOff(foe, holdFoe, Date.now())) return { ok: false, why: 'fade' };
     await eligibility(tx, who, { linked: false });
-    const mine = record(me), them = record(foe), now = Date.now(), w = warOf(mine, uid, them, d, now, { foe: fadeStageOf(foe, holdFoe, now) });
+    const mine = record(me), them = npc ? {} : record(foe), now = Date.now(), w = warOf(mine, uid, them, d, now, npc ? undefined : { foe: fadeStageOf(foe, holdFoe, now) });
     /* the siege stands a day of its region's own time, which is six hours of the Forbidden Reach's (part 0, PR 9a) */
-    if (!who.registered && !them.wars?.[uid]) refuse('registration_required', 'A Registered Nation is required for offensive wars against players.');
+    if (!npc && !who.registered && !them.wars?.[uid]) refuse('registration_required', 'A Registered Nation is required for offensive wars against players.');
     const cw = await warRead(tx, db, myReg, uid, d);
     if (!w || w.surr || w.g !== 'c' || w.offA || peaceBy(cw, uid, now) || warDone(cw, mine, uid, them, d, now)) return { ok: false, why: 'war' };
     if (shielded(them, now)) return { ok: false, why: 'grace' };
     const still = ceaseNo(cw, now);
     if (still) return still;
-    const wait = await bareWait(tx, db, uid, mine, d, now, them);
+    const wait = npc ? 0 : await bareWait(tx, db, uid, mine, d, now, them);
     if (wait) return { ok: false, why: 'wait', next: wait - now };
     const df = num(them.founded);
     let moved = null;
@@ -387,9 +406,10 @@ async function siege(uid, data) {
       if (x.a === uid && x.st === 'on' && x.c === c && siegeStands(x, now, callerMs)) return { ok: true, t: x.t, id: s.id, doc: x, again: true };
     }
     /* the capital's name: the city the government last moved to, while its record still names the old one */
-    const cn = str((moved && moved.nn) || them.capital);
-    const id = `${uid}_${d}_${now}`, doc = { reg: myReg, a: uid, d, c, t: now, st: 'on', an: str(mine.name), dn: str(them.name), df, cn, ed: siegeDefence(them, c, now, callerMs) };
+    const cn = str((moved && moved.nn) || (npc ? data.cn : them.capital));
+    const id = `${uid}_${d}_${now}`, doc = { reg: myReg, a: uid, d, c, t: now, st: 'on', an: str(mine.name), dn: str(npc ? NPC.get(d).name : them.name), df, cn, ed: siegeDefence(them, c, now, callerMs) };
     tx.set(db.doc('sieges/' + id), doc);
+    if (npc) return { ok: true, t: now, id, doc };
     return { ok: true, t: now, id, doc, _word: { to: d, by: doc.an, nation: doc.dn, capital: doc.cn, at: siegeReady(doc, callerMs) } };
   });
   if (r && r._word) { const w = r._word; delete r._word; try { await warWord(db, w.to, 'siege', w); } catch (e) { /* the game shows it anyway */ } }
@@ -416,11 +436,12 @@ async function csiege(uid, data) {
     const [me, ban, modMe, foe, modFoe, holdFoe] = await tx.getAll(db.doc('nations/' + uid), db.doc('bans/' + uid), db.doc('mod/' + uid),
       db.doc('nations/' + other), db.doc('mod/' + other), db.doc('fadeHold/' + other));
     const q = await tx.get(db.collection('csieges').where('a', '==', uid));
+    const falls = npc ? npcFallsOf(await tx.get(npcFallsRef(db, NPC.get(d).reg))) : {};
     if (ban.exists) return { ok: false, why: 'banned' };
     if (!me.exists) return { ok: false, why: 'nation' };
     if (modMe.get('hidden') === true || (!npc && modFoe.get('hidden') === true)) return { ok: false, why: 'hidden' };
     const myReg = me.get('reg') || 'meridian';
-    if (npc ? NPC.get(d).reg !== myReg : !foe.exists || (foe.get('reg') || 'meridian') !== myReg)
+    if (npc ? NPC.get(d).reg !== myReg || falls[d] : !foe.exists || (foe.get('reg') || 'meridian') !== myReg)
       return { ok: false, why: 'gone' };
     const rs = await tx.get(db.doc('regionStatus/' + myReg));
     if (regionClosed(rs, myReg)) return { ok: false, why: !rs.exists || rs.get('mode') === 'coming_soon' ? 'coming_soon' : 'maintenance' };
@@ -584,6 +605,8 @@ export const referee = onCall({ region: REGION, minInstances: WARM, maxInstances
     pace([['rb:' + uid, 60, 1], ...ipRule(req, 'ri', 300, 10)]);
     const r = await battle(uid, data);
     if (r && r._word) { const w = r._word; delete r._word; try { await warWord(db, w.to, w.kind || 'fell', w); } catch (e) { /* told in the game anyway */ } }
+    /* a computer nation has just fallen: what was still running with it ends (functions/npc-sweep.js) */
+    if (r && r.fell && !r.again && NPC.has(data.d)) await npcSweep(db, data.d);
     return r;
   }
   if (data.op === 'siege') { pace([['rs:' + uid, 10, 1 / 60]]); return siege(uid, data); }

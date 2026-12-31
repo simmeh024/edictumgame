@@ -38,7 +38,7 @@ test('the referee keeps what the nation was with its fall: short strings, counts
 });
 
 function ctxWith(falls, world = {}) {
-  const ctx = vm.createContext({ DAY, Math, JSON, Number, String, isFinite, Map, Set, Array, Object, wrFallsAt: () => falls, wrEndsAt: () => falls, myId: () => 'me', S: { nation: null, world, worldAll: {} }, DORM: { w: {}, all: {} }, REG: { id: 'meridian' },
+  const ctx = vm.createContext({ DAY, Math, JSON, Number, String, isFinite, Map, Set, Array, Object, wrFallsAt: () => falls, wrEndsAt: () => falls, myId: () => 'me', S: { nation: null, world, worldAll: {} }, DORM: { w: {}, all: {} }, REG: { id: 'meridian' }, NPC_BY_ID: { 'npc-ost': { id: 'npc-ost', pretitle: 'Duchy', motto: 'Salt', animal: 'heron', flag: { p: 'tri-h', c: ['#111111', '#222222', '#333333'] } } }, npcCities: () => [{}, {}],
     MAP_LAYERS: [], MAP_TIP: [], MAP_PANEL: [], MAP_LEGEND: [], fmtDate: t => new Date(t).toISOString().slice(0, 10), fmtPop: p => p.toFixed(2) + ' million', plural: w => w + 's', regName: r => 'Region ' + r,
     esc: s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), safeColor: (c, d) => typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c) ? c : d, mapColor: f => f.c[0],
     flagSVG: (f, l) => `<svg data-p="${f.p}" aria-label="${l}"></svg>`, flagNorm: f => f, cityList: n => n.cities || [], achEarnedIds: n => Object.keys(n.ach || {}), decisions: n => n.dec || 0 });
@@ -70,6 +70,9 @@ test('the card tells of the nation: kept with its fall, or read from its record 
   const F = fall('t', 'toc', 5, t, { dn: 'Tocantins', an: 'The Wandering Isles', cn: 'Port Alder', df: t - 8 * DAY, m: kept });
   const ctx = ctxWith([F]), h = ctx.MAP_PANEL[0]({ cell: 5 });
   assert.match(h, /A monument to a fallen nation/);assert.match(h, /data-p="diag3"/, 'its flag');
+  /* a computer nation's (31 December 2026): from the game itself, with its people and cities as the fall kept them */
+  const o = ctxWith([fall('o', 'npc-ost', 6, t, { dn: 'Ostmark', df: 0, m: { npc: 1, pop: 48.5, ct: 6 } })]).MAP_PANEL[0]({ cell: 6 });
+  assert.match(o, /The Duchy of Ostmark/);assert.match(o, /data-p="tri-h"/);assert.match(o, /48\.50 million/);assert.match(o, /Salt/);
   assert.match(h, /The People’s Republic of Tocantins/);
   assert.match(h, /Here stood Port Alder, capital of Tocantins for 8 days, until the army of The Wandering Isles took it after a siege on 2026-11-22\./);
   for (const [k, v] of [['Founded', '2026-11-14'], ['Fell', '2026-11-22, to The Wandering Isles'], ['Lasted', '8 days'], ['Leader', 'Supreme Leader'], ['Motto', '“Strength &lt;b>Through&lt;/b> Paperwork”'], ['People', '5.00 million'], ['Cities', '1'], ['Achievements', '12'], ['Edicts decided', '30'], ['Its people', 'Tocantinians']])

@@ -314,7 +314,7 @@ function asmHookVote(a,O,c,st){const own=(a.v||[]).find(v=>v.c===c&&v.k===O.k);i
 function asmView(now){
   now=now||Date.now();const n=S.nation;if(!n)return '';
   const st=asmState(now);asmDrawn=st.sig;
-  const pl=st.recs.length,np=NPC_NATIONS.length,t=ASMX.tab,me=myId(),bk=asmBookAt(st.c,st.L),Q=asmQueue(st),mem=asmMemberAt(n,now);
+  const pl=st.recs.length,np=npcsUp().length,t=ASMX.tab,me=myId(),bk=asmBookAt(st.c,st.L),Q=asmQueue(st),mem=asmMemberAt(n,now);
   const mine=st.V&&st.V.rows.find(r=>r.me),owe=mem&&st.cur&&!(mine&&mine.t);
   const emOwe=mem&&st.E&&now<st.E.et1&&!(st.EV&&st.EV.rows.some(r=>r.me&&r.t));
   const badge={vote:owe||emOwe?'<span class="gv-dot" title="You have not voted yet"></span>':'',chair:(asmMeD(st)||asmStandIn(st))&&!asmOrderCur(st)?'<span class="gv-dot" title="No order of the day yet"></span>':'',prop:Q.q.length?`<span class="asmx-n">${Q.q.length}</span>`:'',book:`<span class="asmx-n">${bk.length}</span>`};
@@ -535,6 +535,9 @@ asmState=function(now){
 };
 /* the sitting Delegate, from the Assembly's list of the region's Delegates (asmIncAt) */
 asmDh=()=>S.civic&&S.civic.reg===REG.id&&Array.isArray(S.civic.dh)?S.civic.dh:[];
+/* the computer nations that fell, as functions/npc-falls.js fallList gives them to the server's engine */
+let asmFallsMemo={v:null,l:[]};
+asmFalls=()=>{const v=wrEndsAt(null);if(asmFallsMemo.v!==v)asmFallsMemo={v,l:v.filter(F=>NPC_SET.has(F.d)).map(F=>({d:F.d,t:F.ft,a:F.a,an:F.an,dn:F.dn,id:F.id,cd:F.cd||[]}))};return asmFallsMemo.l;};
 /* max as the local version takes it: none asked (Past resolutions) is the usual ASM_HMAX, not none at all */
 asmHistory=function(st,max){return [...st.L.values()].filter(L=>L.f&&L.c<st.c).sort((a,b)=>b.c-a.c).slice(0,max>0?max|0:ASM_HMAX);};
 /* due only for what the save hook above would record: the same window of cycles (the last ASM_BACK, closed after

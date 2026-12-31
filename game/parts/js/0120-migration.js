@@ -527,7 +527,7 @@ function retireTick(n,now){
 /* computer members leave a player's alliance when their values drift too far apart */
 function allyTick(n,now){
   const A=allianceOf(myId()),cur=A&&!A.npc?A.members.filter(m=>NPC_SET.has(m)):[],prev=n.alNpc;
-  if(prev&&A&&!A.npc&&prev.a===A.id)for(const id of prev.m)if(!cur.includes(id))n.log.unshift({t:now,k:'npcleft',a:id,b:nameOf(id),fx:A.name});
+  if(prev&&A&&!A.npc&&prev.a===A.id)for(const id of prev.m)if(!cur.includes(id)&&!npcFell(id,null))n.log.unshift({t:now,k:'npcleft',a:id,b:nameOf(id),fx:A.name});
   if(A&&!A.npc)n.alNpc={a:A.id,m:cur};else delete n.alNpc;
 }
 

@@ -118,12 +118,12 @@ test('it wraps every other wrapper (it comes after the last), and the 10-second 
 });
 
 test('the alliances are looked up from the same records without building their key again', () => {
-  const ctx = { S: { nation: { updatedAt: 5 }, world: {}, mode: 'world' }, AL: { docs: {}, rev: 1 }, TY: { rev: 1 }, JV: { rev: 1 }, npcRev: 0 };
+  const ctx = { S: { nation: { updatedAt: 5 }, world: {}, mode: 'world' }, AL: { docs: {}, rev: 1 }, TY: { rev: 1 }, JV: { rev: 1 }, npcRev: 0, TERR_AT: null, npcDown: () => ctx.down, down: new Set() };
   vm.createContext(ctx); vm.runInContext(POL.replace(/function politics\(\)\{[\s\S]*$/, ''), ctx);
   const f = ctx.polFast();
   assert.equal(ctx.polSame(f), true);
   for (const [what, change] of [['own record', () => { ctx.S.nation = { updatedAt: 5 }; }], ['own record saved in place', () => { ctx.S.nation.updatedAt = 6; }],
-    ['region', () => { ctx.S.world = {}; }], ['alliances', () => { ctx.AL.rev++; }], ['alliance docs', () => { ctx.AL.docs = {}; }], ['treaties', () => { ctx.TY.rev++; }],
+    ['region', () => { ctx.S.world = {}; }], ['a computer nation fell', () => { ctx.down = new Set(['npc-ost']); }], ['alliances', () => { ctx.AL.rev++; }], ['alliance docs', () => { ctx.AL.docs = {}; }], ['treaties', () => { ctx.TY.rev++; }],
     ['ventures', () => { ctx.JV.rev++; }], ['computer nations', () => { ctx.npcRev++; }], ['mode', () => { ctx.S.mode = 'local'; }]]) {
     const g = ctx.polFast(); change(); assert.equal(ctx.polSame(g), false, what);
   }

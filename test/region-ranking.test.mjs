@@ -61,7 +61,7 @@ function load() {
   const list = ids.map((id, i) => ({ id, npc: id === 'npc', hid: id === 'hid', cap: cap(i), n: { name: id, cities: [{ id: 'cap', c: cap(i) }] } }));
   const T = { owner, byId: Object.fromEntries(ids.map((id, i) => [id, i])), list }, JV = { docs: new Map(), rev: 0, reg: '', ready: false };
   const ctx = vm.createContext({ JV, REG: { id: 'meridian', name: 'Meridian Reach', the: 'the Meridian Reach' }, MAP: { N, nbr }, MAP_COLS: W, CHART_COLS: W, FRONT_AT: 0, frontCell: c => c, DAY,
-    docOf: () => null, atWar: () => false, cityList: n => n.cities || [], npcCities: () => [{ id: 'cap', c: cap(2) }], territory: () => T, Date: class extends Date { static now() { return NOW; } },
+    docOf: () => null, npcFell: () => false, atWar: () => false, cityList: n => n.cities || [], npcCities: () => [{ id: 'cap', c: cap(2) }], territory: () => T, Date: class extends Date { static now() { return NOW; } },
     REG_BY_ID: { meridian: { name: 'Meridian Reach' }, saffron: { name: 'Saffron' }, tiny: { name: 'Tiny <i>Isle</i>' } }, WRL: { tab: 'regions' }, OBS: false,
     esc: s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'), fmt0: String, wrlWhen: t => 'Monday ' + new Date(t).toISOString().slice(0, 10) });
   vm.runInContext([html.match(/\nconst JV_RULES=[\s\S]*?\}\};\n/)[0], line('JV_NET'),
