@@ -242,7 +242,7 @@ test('the server’s part of the placement: the map’s bounds, land, free citie
   assert.equal(P(SPOT, [], 3, { land: sea, made: new Set([SPOT]) }), '', 'land the nation reclaimed or raised');
   assert.equal(P(SPOT, [], 3, { land: sea, made: new Set([SPOT + 1]) }), 'ca_base_sea');
   assert.equal(P(SPOT, [], 3, { free: 'free' }), 'ca_base_free', 'a free city');
-  assert.equal(P(SPOT, [], 3, { free: 'settle' }), 'ca_base_free', 'a settlement no nation holds');
+  assert.equal(P(SPOT, [], 3, { free: 'settle' }), '', 'a city whose nation is gone is no longer there');
   for (const st of ['settled', 'annexed', '', undefined]) assert.equal(P(SPOT, [], 3, { free: st }), '', 'held by a nation again: the game’s to judge (' + st + ')');
   assert.equal(P(SPOT, [{ hex: SPOT }], 3, { land: sea }), 'ca_base_sea', 'land before bases');
   assert.equal(P(SPOT, [{ hex: SPOT }]), 'ca_base_taken');

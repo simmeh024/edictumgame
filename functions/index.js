@@ -44,7 +44,7 @@
    Since 28 November 2026 a battle that takes a player's hex also takes its people (game/edictum.html, "people of the
    place"): pp, the people the attacker's game counted there, held to what the defender's record allows
    (functions/people-rules.js, ppHeld) and sealed as s3 over "edictum-people-1|<uid>|<c>|<t>|<d>|<pp, four decimals>".
-   referee({op: 'fc', k, ...}): free cities and settlements (functions/free-cities.js).
+   referee({op: 'fc', k, ...}): free cities (functions/free-cities.js).
    The seals: ECDSA P-256 with SHA-256 (64 bytes, base64url) over "edictum-battle-1|<uid>|<c>|<t>|<w>" (s) and
    "edictum-battle-2|<uid>|<c>|<t>|<w>|<d>" (s2). The first names no defender, so the odds held to one nation's army
    could be spent on another's hex; since SEAL2_AT (game/edictum.html) a conquest counts only with s2, and only
@@ -603,7 +603,7 @@ export const referee = onCall({ region: REGION, minInstances: WARM, maxInstances
        that one is near, or that another nation was warned */
     return { ok: true, n: r.ev.filter(e => e.k !== 'warn' && e.k !== 'tell').length, runs: r.runs, more: r.more };
   }
-  /* free cities and settlements (functions/free-cities.js) */
+  /* free cities (functions/free-cities.js) */
   if (data.op === 'fc') {
     pace([['rc:' + uid, 20, 1 / 30]]);
     const r = await freeCity(db, uid, data, { record, regOf: s => s.get('reg') || 'meridian' });
