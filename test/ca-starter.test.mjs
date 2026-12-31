@@ -159,7 +159,7 @@ test('a base raised a level brings none; nor does a founding when the config giv
   const x = await R.resolveRun(db, REG, { now: T0 + 1000, by: 'test', parts: OFF, conf: { v: 7, vals: VALS } });
   assert.deepEqual(x.ev.map(e => [e.k, e.ok]), [['baseUp', true]]); assert.deepEqual(entries(db).slice(n).map(e => e.k), ['base']); assert.equal(count(db, RIFLE), 20);
   const none = world(), y = await found(none, { vals: { ...VALS, 'starter.units': [0, 0] } });
-  assert.equal(y.starter, undefined); assert.equal(army(none), undefined, 'no army record written'); assert.deepEqual(entries(none).map(e => e.k), ['base']);
+  assert.equal(y.starter, undefined); assert.deepEqual(Object.keys(army(none)).sort(), ['mo', 'reg', 'rv', 't', 'v'], 'no units and no division: only the days of its base’s morale begin (#804)'); assert.deepEqual(entries(none).map(e => e.k), ['base']);
   const rifles = world(), z = await found(rifles, { vals: { ...VALS, 'starter.units': [15, 0] } }); assert.deepEqual(z.starter.units, [{ m: RIFLE, mk: 1, c: 15 }]); whole(rifles);
 });
 

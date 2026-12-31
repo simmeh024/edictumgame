@@ -77,8 +77,8 @@ The sum is kept from 0 to 100, whatever the numbers in the portal.
 **A battle is felt at once** at the base of the division that fought it: `morale.battle`, −8 for a defeat and +6 for a victory, for
 the attacker and the defender alike.
 
-**How well an army is fed** is `q` of the saved bill, times how much of today's need that bill covers (`upFed`): the server works out the
-need itself, from its own ledger. That is for a nation somebody played in the last `morale.played` hours. While nobody plays, `q` alone
+**How well an army is fed** is `q` of the saved bill (`upFed`). The server works out today's need itself, from its own ledger: a bill for
+half of it or more counts in full, a smaller one by twice its share, and an army with no bill is not fed at all. That is for a nation somebody played in the last `morale.played` hours. While nobody plays, `q` alone
 counts, and a nation whose save has no bill yet counts as fed: an army mustered or built since then is not held against it.
 
 ## Desertion
