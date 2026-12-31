@@ -330,6 +330,9 @@ service cloud.firestore {
     // the World Ranking (jobs/stats/world-rank.mjs, counted every Monday): public to read, like the front page's figures;
     // only the job writes it. It names no uid (a nation is marked by a hash of its id).
     match /rankWorld/{doc} { allow read: if true; allow write: if false; }
+    // each region's week of the Meridian Games, settled once by the server (functions/games-settle.js, docs/games.md):
+    // hosts, events and results, from the nations' own public records. Everyone reads them; only the server writes them.
+    match /gamesWk/{week} { allow read: if true; allow write: if false; }
     // the admin portal's: engagement scores for Player search (functions/stats.js), the watchlist, staff alerts with
     // their thresholds and the alerts job's memory (functions/alerts.js), and the pings kept for the Live feed
     // (jobs/mail, functions/feed.js). Only the server reads and writes them.
