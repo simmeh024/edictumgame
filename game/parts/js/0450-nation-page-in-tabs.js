@@ -219,7 +219,7 @@ function issueView(v){
   return `<div class="edict-top ${edTc(is,x)}"><button class="back" data-act="close-issue">${edChev(1)}All edicts</button>${edictNavHTML(v,id)}${edictPinButton(x,n,true)}</div>
   <article class="paper edict">${edPic(id)}
     <div class="ed-ttl"><p class="form-code">Edictum ${roman(is.no)} · ${esc(chamberOf(n).house)} of ${esc(n.name)} · ${annoOf(n)}${x.cr?' · Crisis':''}${x.ch?' · Follow-up':''}${x.sh?' · Raised by '+esc(nbFill('NB',x)):''}${cvIssueTag(x)}</p>
-    <h1 class="h1">${esc(fill(is.t,n,x))}</h1>
+    ${scrPlate(n,fill(is.t,n,x),'edict')}<h1 class="h1">${esc(fill(is.t,n,x))}</h1>
     <div class="edict-reading-tools">${edictTopicBadge(is)}</div></div>
     ${x.cr?crsBar(n,x,Date.now()):''}${edictRecap(n,x,true)}
     <h2 class="lbl-h">${esc(chamberOf(n).matter)}</h2>
@@ -405,7 +405,7 @@ function resultView(){
   <article class="paper result edict">${edPic(r.id,'ed-pic-done')}
     ${czStamp(n)}
     <p class="form-code">Edictum ${roman(is.no)} · ${esc(chamberOf(n).form)} · ${annoOf(n,r.t)}, ${fmtTime(r.t)}</p>
-    <h1 class="h1">${esc(fill(is.t,n,r.ctx))}</h1>
+    ${scrPlate(n,fill(is.t,n,r.ctx),'edict')}<h1 class="h1">${esc(fill(is.t,n,r.ctx))}</h1>
     ${r.gm?gmbBox(r.gm):''}${r.crs?crsResultNote(r.crs):''}
     <p class="result-fx"><span class="ed-by">${esc(chamberOf(n).decree(n.name))},</span> <span class="ed-law ed-law-${long}">${law}.</span></p>${r.k?edcDone(r,is):''}
     ${r.catBefore!==r.catAfter?`<p class="reclass">${esc(n.name)} has been reclassified from <b>${esc(r.catBefore)}</b> to <b>${esc(r.catAfter)}</b>.</p>`:''}

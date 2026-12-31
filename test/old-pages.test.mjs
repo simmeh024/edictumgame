@@ -29,7 +29,8 @@ const KNOWS = { 1: '101 kinds 5c94, 7000 claims',
   5: '101 kinds 5c94, 7000 claims', // and the Airport's tier IV, and what is paid for links with other regions in n.gwq (docs/world-gateway.md)
   6: '101 kinds 5c94, 7000 claims', // and a portrait's new keys and pieces in n.rpt, n.cpt and n.cdc
   8: '101 kinds 5c94, 7000 claims', // and up to 224 air routes in n.air, not twelve (docs/air-routes.md)
-  11: '101 kinds 5c94, 7000 claims' }; // and tiers III and IV of the Production and Society buildings, and the gold on their works (docs/city-tiers.md); 9 and 10 are other branches'
+  9: '101 kinds 5c94, 7000 claims', // and a script's finer pen, new families and locked letters (n.scr), and the script on the flag (docs/script-studio.md)
+  11: '101 kinds 5c94, 7000 claims' }; // and tiers III and IV of the Production and Society buildings, and the gold on their works (docs/city-tiers.md); 10 is the Materials Laboratory's, a branch open that day
 test('a new kind of building, or room for more claims, raises SAVE_BV', () => {
   const kinds = Object.keys(BQ_B).sort(), max = Number(src.match(/\nconst CLAIM_MAX=(\d+);/)[1]);
   const now = `${kinds.length} kinds ${crypto.createHash('sha256').update(kinds.join()).digest('hex').slice(0, 4)}, ${max} claims`;

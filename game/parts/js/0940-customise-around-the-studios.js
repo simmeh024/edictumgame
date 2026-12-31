@@ -238,8 +238,6 @@ czDom=(f=>function(){
 /* ── Studio drafts: each Studio's unsaved work is kept on this device until it is saved or thrown away ── */
 asOpen=(f=>function(){const s=sdrValid('arms'),r=f.apply(this,arguments);if(s&&s.d&&typeof s.d==='object'){AS.d=s.d;try{asPaint();}catch(e){}toast('Your unsaved arms are back where you left them.');}return r;})(asOpen);
 asPaint=(f=>function(){const r=f.apply(this,arguments);try{if(AS.on&&S.nation){if(asDirty())sdrKeep('arms',AS.d,sdrBase.arms(S.nation));else sdrDrop('arms');}}catch(e){}return r;})(asPaint);
-scsOpen=(f=>function(){const s=sdrValid('script'),r=f.apply(this,arguments);if(s&&s.d&&typeof s.d==='object'){SCS.d=s.d;try{scsPaint();}catch(e){}toast('Your unsaved script is back where you left it.');}return r;})(scsOpen);
-scsPaint=(f=>function(){const r=f.apply(this,arguments);try{if(SCS.on&&S.nation){if(scsDirty())sdrKeep('script',SCS.d,sdrBase.script(S.nation));else sdrDrop('script');}}catch(e){}return r;})(scsPaint);
 cstOpen=(f=>function(){if(S.nation&&!CU.d){const s=sdrValid('notes');if(s&&s.d&&typeof s.d==='object')CU.d=s.d;}return f.apply(this,arguments);})(cstOpen);
 cstPaint=(f=>function(){const r=f.apply(this,arguments);try{if(CST.on&&S.nation){if(czCuDirty())sdrKeep('notes',CU.d,sdrBase.notes(S.nation));else sdrDrop('notes');}}catch(e){}return r;})(cstPaint);
 fsOpen=(f=>function(){sdrFlagRestore();return f.apply(this,arguments);})(fsOpen);
@@ -260,7 +258,6 @@ const stuBar=(cur,h)=>typeof h==='string'?h.replace('</h2>','</h2>'+stuSwitch(cu
 fsBar=(f=>function(){return stuBar('flag',f.apply(this,arguments));})(fsBar);
 asBar=(f=>function(){return stuBar('arms',f.apply(this,arguments));})(asBar);
 cstBar=(f=>function(){return stuBar('notes',f.apply(this,arguments));})(cstBar);
-scsBar=(f=>function(){return stuBar('script',f.apply(this,arguments));})(scsBar);
 function stuClose(k){try{if(k==='flag')fsClose();else if(k==='arms')asClose();else if(k==='notes')cstClose();else if(k==='script')scsClose();else if(k==='passport')ppStudioShut();}catch(e){}}
 function stuOpen(k){try{if(k==='flag')fsOpen();else if(k==='arms')asOpen();else if(k==='notes')cstOpen('note');else if(k==='script')scsOpen();else if(k==='passport')ppStudio();}catch(e){}}
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.stSw||!t.value||!S.nation)return;const from=t.dataset.stSw,to=t.value;
@@ -291,6 +288,8 @@ function stuFinds(q){
   for(const [k,v] of Object.entries(CZ_DIVS))if(k!=='plain')add('arms','Division',v,'shield','#as-d-'+k);
   for(const [k,v] of Object.entries(CZ_TINCT))add('arms','Tincture',v[0],'tinct',`[data-ars="set"][data-f="t0"][data-v="${k}"]`);
   for(const [k,v] of Object.entries(SCR_FAM))add('script','Script family',v,'style',`[data-scs="set"][data-f="f"][data-v="${k}"]`);
+  for(const [k,v] of Object.entries(SCR_NM))add('script','Numerals',v,'pen',`[data-scs="set"][data-f="nm"][data-v="${k}"]`);
+  for(const [k,v] of Object.entries(SCR_FX))add('script','Ink effect',v,'pen',`[data-scs="set"][data-f="fx"][data-v="${k}"]`);
   for(const [k,v] of Object.entries(CU_PATS))add('notes','Engraving',v,'style',`[data-f="note.pat"][data-v="${k}"]`);
   for(const [k,v] of Object.entries(CU_FXS))add('notes','Note effect',v,'fx','');
   for(const [k,v] of Object.entries(CU_BKS))add('notes','Back of the note',v,'back',`[data-v="${k}"]`);
@@ -312,7 +311,7 @@ function stuFindGo(x){
   if(!x)return;const pulse=root=>{if(!x.sel)return;setTimeout(()=>{const el=document.querySelector(root+' '+x.sel);if(el){el.scrollIntoView({block:'center'});el.classList.add('cz-pulse');setTimeout(()=>el.classList.remove('cz-pulse'),2400);}},60);};
   if(x.st==='flag'){FS.tab=x.tab;fsOpen();pulse('#fg-st');}
   else if(x.st==='arms'){AS.tab=x.tab;asOpen();pulse('#ar-st');}
-  else if(x.st==='script'){SCS.tab=x.tab;scsOpen();pulse('#sc-st');}
+  else if(x.st==='script'){SCS.tab=x.tab;scsOpen().then(()=>pulse('#sc-st'));}
   else if(x.st==='notes'){if(x.coin)CST.ctab=x.tab;else CST.tab=x.tab;cstOpen(x.coin?'coin':'note');pulse('#cu-st');}
 }
 

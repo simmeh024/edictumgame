@@ -16,13 +16,13 @@ const DAY=864e5,NOW=1_800_000_000_000,sum=a=>a.reduce((x,y)=>x+y,0);
 function load(){
   const ctx={Math,Object,Number,Array,JSON,DAY,YEAR_MS:2*DAY,RES:['food','timber','iron','oil','goods'],COMMIT_HOOKS:[],NORM_HOOKS:[],UNLOCKS:{},CZ_CHB:{},ACH:[],ACH_BY_ID:{},ACH_BY_U:{},EXP_MODS:[],window:{},
     clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),cap1:s=>s?s[0].toUpperCase()+s.slice(1):s,esc:String,cellOf:l=>l,myId:()=>'me',cityLabel:(n,c)=>c.nm,hexDist:(a,b)=>Math.abs(a-b),
-    list:a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1],cabFx:()=>({cost:ctx.cut||1,build:1}),rsFxN:()=>({cost:0}),cxBuildK:()=>1,
+    list:a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1],cabFx:()=>({cost:ctx.cut||1,build:1}),rsFxN:()=>({cost:0}),cxBuildK:()=>1,elQuote:()=>({cost:{}}),elList:()=>({}),
     LND_RULES:{max:70,adm:{cap:2,h:2,hHex:3,beach:4,fast:0.8,def:1.25,near:6,bat:8}},DS_BLOCK_R:4,DS_TR:[13,15],rareNow:(n,r)=>r==='gold'?(n&&n.au)||0:0,
     CX_MOOD_B:{theatre:10,hospital:6,market:4,housing:4,factory:-5},applyEffects:()=>{},c3CleanName:s=>s,CX_TRAITS:{},cityList:n=>(n&&n.cities)||[],mrRoom:n=>n.room||null,
     wrPopFx:()=>({l:0.01}),cxMood:()=>({v:60,parts:[]}),nbUgLine:()=>'',czCharge:k=>k,czPatSVG:p=>p,tierHelp:()=>'Help.'};
   vm.createContext(ctx);
   const own=source.slice(source.indexOf('/* ───────── tiers III and IV for Production and Society'),source.indexOf("if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.T34="));
-  vm.runInContext([line('function hash('),line('function bMaterialCost('),line('function bCost('),line('function bHours('),line('function paidClean('),
+  vm.runInContext([cut('const MILESTONES=[','\n];')+'\n];',line('function bldUnlockAt('),line('function hash('),line('function bMaterialCost('),line('function bCost('),line('function bHours('),line('function paidClean('),
     cut('const BUILDINGS={','/* ── building tiers (2026-11-16)'),
     /* the Map Room joins the buildings in another part */
     "Object.assign(BUILDINGS,{maproom:{n:'Map Room',c:'soc',h:5,cost:{timber:20,iron:5,goods:25},res:{goods:[0,1]}}});",cut('/* ── building tiers (2026-11-16)','const NEED_TXT='),
@@ -61,6 +61,11 @@ test('the cabinet lowers the materials, never the gold; what was paid is kept up
   const full=G.cxUpQuote({},{},'factory',5,4);G.cut=0.8;const q=G.cxUpQuote({},{},'factory',5,4),r=G.tierQuote({},{},'factory',4);G.cut=1;
   assert.equal(q.gold,48);assert.equal(r.gold,20);assert.ok(mats(q.cost)<mats(full.cost));assert.equal(r.cost.iron,1400);
   assert.deepEqual({...G.cxUpList('factory',5,0,4)},{...full.cost});
+});
+
+test('none of these is a building of 50 million people, whose upgrades cost twice the rule; one that were would still ask its own prices',()=>{
+  for(const k of FOUR)assert.ok(G.bldUnlockAt(k)<G.UP_DEAR_AT,k+' unlocks at '+G.bldUnlockAt(k));
+  const own=G.cxUpQuote({},{},'factory',1,3).cost,at=G.bldUnlockAt;G.bldUnlockAt=()=>75;assert.deepEqual({...G.cxUpQuote({},{},'factory',1,3).cost},{...own});G.bldUnlockAt=at;
 });
 
 test('a retool never takes back what gold at the tier below gave, and each tier doubles',()=>{

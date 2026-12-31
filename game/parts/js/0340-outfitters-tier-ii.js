@@ -807,6 +807,7 @@ function cpCapLines(g,T,q,Rp,boxes,col,mini){
     const t=(ct.nm?(DC_LOOK.star&&DC_LOOK.star(ct)?'★ ':'')+ct.nm+' · ':'')+cpFmt(pop);g.font='italic 500 '+fs+'px '+MAP_FONT;
     const tw=mapTW(g,t),y=pl.b.y+pl.b.h-1,b={x:px-tw/2-2,y,w:tw+4,h:fs+3};
     if(dcHit(b,boxes))continue;boxes.push(b);cpRec(g,b,t,boxes);g.globalAlpha=0.85;mfxLabel(g,t,px,y+fs,col,2.6);g.globalAlpha=1;
+    try{scrMapCap(g,ct,px,y+fs+1,fs,boxes,col);}catch(e){}
   }
   g.restore();
 }

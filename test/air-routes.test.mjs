@@ -129,8 +129,9 @@ test('a route is grounded, and says why, and flies again when that is over', () 
 });
 
 test('oil by the distance, half from an Engineering Base; grounded routes burn none', () => {
+  assert.deepEqual(J2(RULES.oil), [0.75, 40], 'half as much again as until 31 December 2026');
   const g = load();
-  near(g.run('airOil(60,{t:1})'), RULES.oil[0] + 1); near(g.run('airOil(60,{t:2,ln:"eng"})'), (RULES.oil[0] + 1) / 2); near(g.run('airOil(120,{t:3})'), (RULES.oil[0] + 2) / 2);
+  near(g.run('airOil(60,{t:1})'), 2.25); near(g.run('airOil(60,{t:2,ln:"eng"})'), 1.125); near(g.run('airOil(120,{t:3})'), 1.875);
   const world = war => ({ war, nations: { me: nation('Me', [city('A', 0)], { air: [route('r', 'pax', 0, 30, { to: 'you' })] }), you: nation('You', [city('B', 30)], { s: { tour: 80 } }) } });
   const econ = w => { const q = load(w); q.c.prod = Object.fromEntries(RES.map(r => [r, [0, 0]])); q.c.dem = Object.fromEntries(RES.map(r => [r, [0, 0]])); q.run('rsEcon(T,prod,dem)'); return { p: J2(q.c.prod.goods), o: J2(q.c.dem.oil), i: q.i, a: J2(q.run('AGG.map(a=>a.air)')) }; };
   const on = econ(world([])), me = on.i('me'), you = on.i('you');
@@ -139,13 +140,13 @@ test('oil by the distance, half from an Engineering Base; grounded routes burn n
   assert.deepEqual(econ(world([['me', 'you']])).p, [0, 0]); assert.deepEqual(econ(world([['me', 'you']])).o, [0, 0]);
 });
 
-test('a Passenger Terminal earns half as much again at its own end, and a host counts its twelve best arrivals', () => {
+test('a Passenger Terminal earns half as much again at its own end, and a host counts its 36 best arrivals', () => {
   const two = (a, b) => load({ nations: { me: nation('Me', [city('A', 0, [port(a)])], { air: [route('r', 'pax', 0, 30, { to: 'you' })] }), you: nation('You', [city('B', 30, [port(b)])]) } });
   const g = (q, fly) => q.run(`(()=>{const L=airList(T,${q.i('me')});return airPax(T,L[0],${q.i('me')},${fly});})()`);
   near(g(two({}, {}), true), 3.5); near(g(two({ tr: 2, ln: 'passenger' }, {}), true), 5.25); near(g(two({ tr: 2, ln: 'passenger' }, {}), false), 1.75); near(g(two({}, { tr: 2, ln: 'passenger' }), false), 2.625); near(g(two({ tr: 2, ln: 'freight' }, {}), true), 3.5);
-  const nations = { me: nation('Me', [city('A', 0)]) }; for (let i = 0; i < 20; i++) nations['n' + i] = nation('N' + i, [city('B' + i, i + 1)], { s: { tour: i * 5 }, air: [route('r' + i + 'xx', 'pax', i + 1, 0, { to: 'me' })] });
+  const nations = { me: nation('Me', [city('A', 0)]) }; for (let i = 0; i < 40; i++) nations['n' + i] = nation('N' + i, [city('B' + i, i + 1)], { s: { tour: i * 2.5 }, air: [route('r' + i + 'xx', 'pax', i + 1, 0, { to: 'me' })] });
   const q = load({ nations }), L = J2(q.run(`airIncoming(T,${q.i('me')}).map(o=>o.g)`));
-  assert.equal(RULES.guests, 12, 'the limit on routes went up, this one did not'); assert.equal(L.length, 12); assert.deepEqual(L, [...L].sort((a, b) => b - a)); near(L[0], (1 + 95 / 20) / 2);
+  assert.equal(RULES.guests, 36); assert.equal(L.length, 36); assert.deepEqual(L, [...L].sort((a, b) => b - a)); near(L[0], (1 + 97.5 / 20) / 2);
 });
 
 test('a route of one’s own adds 5% to both cities once, and links them to the capital by air and by road beyond', () => {
@@ -227,7 +228,7 @@ test('passengers bring Tourism while they fly: +2 a route, +3 from a terminal fo
   assert.equal(t(mk({})), 2); assert.equal(t(mk({}), 'you'), 1); assert.equal(t(mk({ tr: 2, ln: 'passenger' })), 3); assert.equal(t(mk({ tr: 2, ln: 'freight' })), 2); assert.equal(t(mk({ tr: 3, ln: 'hub' })), 3); assert.equal(t(mk({}, { war: [['me', 'you']] })), 0, 'grounded');
   const far = load({ nations: { me: nation('Me', [city('A', 0, [port({ tr: 3, ln: 'grand' })])], { air: [{ ...route('f', 'far', 0), rg: 'north', to: 'x' }] }) } }); assert.equal(t(far), 3, 'long haul too');
   const many = load({ nations: { you: nation('You', [city('B', 30)]), ...Object.fromEntries(Array.from({ length: 20 }, (_, i) => ['n' + i, nation('N' + i, [city('C' + i, 40 + i)], { air: [route('r' + String.fromCharCode(97 + i), 'pax', 40 + i, 30, { to: 'you' })] })])) } });
-  assert.equal(t(many, 'you'), 12, 'the twelve best arrivals, as with their goods');
+  assert.equal(t(many, 'you'), 15, 'twenty arrivals: all of them count since 31 December 2026, up to the limit of fifteen');
   /* n.airt keeps what the figure has of it, so that it comes and goes and never twice */
   const q = mk({}), sync = (n, w) => { q.c.n = n; q.c.w = w; const r = q.run('airTourSync(n,w)'); return [r, q.c.n.s.tour, q.c.n.airt]; };
   const n = { s: { tour: 50 } }; assert.deepEqual(sync(n, 5), [true, 55, 5]); assert.deepEqual(sync(n, 5), [false, 55, 5]); assert.deepEqual(sync(n, 2), [true, 52, 2]); assert.deepEqual(sync(n, 0), [true, 50, undefined]);

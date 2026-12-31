@@ -136,7 +136,8 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
 /* the five upgrade blocks: fx is what the block adds (a share of the building's base effect), cost and h scale the
    building's own cost and build time. The costs were 0.4, 0.6, 0.9, 1.3 and 1.8 until 2026-11-16, when the owner made
    building upgrades 20% dearer (the Warehouse's tiers, WH_UP_K, and the economy levels, EL_COST, with them). Since
-   2026-12-22 some buildings' steps have prices of their own instead (UP_PRICE). */
+   2026-12-22 some buildings' steps have prices of their own instead (UP_PRICE), and since 2026-12-31 those of
+   the buildings that unlock from 50 million people cost twice the rule's (UP_DEAR, the same part). */
 const CX_UG=[
   {c:'grey',r:'common',fx:0.10,cost:0.48,h:0.5},
   {c:'green',r:'uncommon',fx:0.15,cost:0.72,h:0.8},

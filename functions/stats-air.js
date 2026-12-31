@@ -10,7 +10,7 @@
 import DATA from './civic-data.json' with { type: 'json' };
 import { farHexes as farOnMap } from './gateway-rules.js';
 const DAY = 86400000;
-export const AIR = { gates: [0, 1, 2, 3, 4], oil: [0.5, 60], half: 0.5, land: 100, unit: 25, far: [400, 600] };
+export const AIR = { gates: [0, 1, 2, 3, 4], oil: [0.75, 40], half: 0.5, land: 100, unit: 25, far: [400, 600] };
 export const AIR_KINDS = ['pax', 'deal', 'own', 'far'];
 export const AIR_LINES = { 2: ['freight', 'passenger', 'eng'], 3: ['hub', 'grand'], 4: ['hub', 'grand'] };
 const arr = v => Array.isArray(v) ? v : [], obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};

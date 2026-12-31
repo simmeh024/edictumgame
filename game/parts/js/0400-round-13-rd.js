@@ -524,7 +524,7 @@ function muLeaders(x,now,vis){
   const cab=cabOf(n),gone=(n.log||[]).filter(l=>l.k==='sack'||l.k==='resign'||(l.k==='retire'&&MU_PF_TITLES.has(l.a)));
   const GT={sack:l=>`${esc(l.b)} was sacked as ${esc(l.a)}.`,resign:l=>`${esc(l.b)} resigned as ${esc(l.a)}, and ${esc(l.fx)} took over.`,retire:l=>`${esc(l.b)} retired as ${esc(l.a)}, and ${esc(l.fx)} took over.`};
   const C=[['Ministers sacked',tallyOf(n,'log:sack')],['Resignations',tallyOf(n,'log:resign')],['Retirements',tallyOf(n,'log:retire')],['New leaders',tallyOf(n,'log:leader')]];
-  return `${head}${ptFormerHTML(x)}${cuPastHTML(x)}${typeof fsHistHTML==='function'?fsHistHTML(x):''}${ptyMuHTML(x)}
+  return `${head}${ptFormerHTML(x)}${cuPastHTML(x)}${typeof fsHistHTML==='function'?fsHistHTML(x):''}${scrHistHTML(x)}${ptyMuHTML(x)}
   <section class="section"><h2 class="h2">The cabinet</h2><div class="mu-gallery">${PF_KEYS.map(pf=>{const m=cab[pf];
     if(!m)return `<article class="mu-sitter vacant" style="--pc:var(--cv-${pf})">${muSitter({vac:1,pf,size:72})}<div><p class="lbl">${esc(PF[pf][2])}</p><p class="mu-sitter-n">Vacant</p><p class="mu-sitter-m">The post is waiting for a minister.</p></div></article>`;
     const sk=Math.max(1,Math.min(5,m.sk|0)),ag=typeof cvMinAge==='function'?cvMinAge(m,now):0;
