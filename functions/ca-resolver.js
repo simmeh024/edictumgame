@@ -39,6 +39,7 @@ import { PHASE_UP_DUE } from './ca-phase.js';
 import { powerTitles } from './ca-power.js';
 import { ORDER_UP_DUE } from './ca-order.js';
 import { REFIT_UP_DUE } from './ca-refit.js';
+import { DRILL_UP_DUE } from './ca-drill.js';
 import { CASUS_DUE } from './ca-casus-due.js';
 import { WAR_DUE, warTell } from './ca-war-due.js';
 import { WARN_DUE } from './ca-warn-due.js';
@@ -66,6 +67,7 @@ export const RES_KINDS = Object.freeze({
   phaseUp: PHASE_UP_DUE,                               /* 1c-02: a design phase is done (functions/ca-phase.js) */
   orderUp: ORDER_UP_DUE,                               /* 1c-07: a batch of units is built (functions/ca-order.js) */
   refitUp: REFIT_UP_DUE,                               /* 1c-09: a battalion's refit is done (functions/ca-refit.js) */
+  drillUp: DRILL_UP_DUE,                               /* #805: a division's drill is done (functions/ca-drill.js) */
   casus: CASUS_DUE,                                    /* 1e-01: a casus belli runs out (functions/ca-casus-due.js) */
   war: WAR_DUE,                                        /* 1e-06: a war is looked at, and ends (functions/ca-war-due.js) */
   halt: HALT_DUE,                                      /* 1e-07: a ceasefire or a peace takes effect in the field (functions/ca-halt-due.js) */

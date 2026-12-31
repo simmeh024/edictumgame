@@ -157,6 +157,7 @@ land is marched on like a player's ([ca-npc-armies.md](ca-npc-armies.md), #810);
   `functions/ca-div-core.js`).
 - **A division with a battalion in refit**, or waiting for a refit bay, cannot set out (`ca_mar_refit`, #821,
   `docs/ca-refits.md`). Its owner can call the refit off.
+- **A division in a drill** cannot set out until it is over (`ca_mar_drill`, #805, `docs/ca-drills.md`).
 - A request drawn from an older revision of the army is refused (`ca_mar_stale`).
 
 **Recall** (`caMarchBack`):

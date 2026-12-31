@@ -20,7 +20,7 @@
      - every battalion that fought gains experience, both sides: exp.battle bands at even odds, up to twice that against the
        odds and next to nothing in a sure win; the loser exp.lost of it, and against the Home Guard exp.guard of it. Losing
        half of its peak count costs a battalion a band (idea 8), and each half of that again another. Only battles take
-       experience beyond Veteran (idea 485; drills are #805).
+       experience beyond Veteran (idea 485; drills, functions/ca-drill-core.js, stop there).
    The most a nation loses in a day, and the units battered instead, are functions/ca-cap-core.js (#849): the resolver splits a
    defender's losses by it, and what is left of them comes here.
    Not here: a division destroyed (#833), and the people

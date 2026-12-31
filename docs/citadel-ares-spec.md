@@ -242,7 +242,10 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `crew.infantry` | Soldiers one unit of small arms (an infantry squad) stands for, its crew, tier I, II, III and on (idea 479: 150 to 800) | 800, 700, 600 soldiers | #803 |
 | `crew.tanks` | Soldiers one tank stands for, its crew, tier I, II, III and on (idea 479: 150 to 800) | 200, 175, 150 soldiers | #803 |
 | `div.slots` | Battalion slots a new division has (division upgrades take it further, up to 8) | 4 slots | #800 |
+| `drill.food` | Food a drill takes for every 1,000 soldiers who take part | 1 food | #805 |
 | `drill.minutes` | How long a drill takes | 10 minutes | #805 |
+| `drill.rest` | Hours of the region's own time from the start of a division's drill to the start of its next | 21 hours | #805 |
+| `drill.xp` | The bands of experience a drill gives each battalion below Veteran; none beyond Veteran | 0.05 bands | #805 |
 | `exp.battle` | The bands of experience a battle won at even odds gives; up to twice that against the odds, next to none in a sure win | 0.1 bands | #830 |
 | `exp.guard` | The share of a battle's experience a battle against the Home Guard gives | 25% | #830 |
 | `exp.lost` | The share of a battle's experience the loser gains | 50% | #830 |

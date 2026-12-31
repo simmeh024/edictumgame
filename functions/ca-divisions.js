@@ -34,6 +34,8 @@ import { MODELS } from './ca-models.js';
 import { DIV_WHY, DIV_BRANCHES, divInput, layoutOf, layoutRecord, divForm, divMove, divDisband, divFit } from './ca-div-core.js';
 import { cmdNew, cmdNames } from './ca-cmd-core.js';
 import { homesIn } from './ca-siege-core.js';
+import { drLeft, drRestMs } from './ca-drill-core.js';
+import { regionMs } from './forbidden.js';
 
 export const DIV_PART = 'ca1';
 export const DIV_OPS = Object.freeze(['caDivNew', 'caDivMove', 'caDivDisband']);
@@ -83,10 +85,13 @@ export async function caDivOp(db, auth, op, d, now = Date.now()) {
     const bases = mine.docs.map(s => ({ id: s.id, ...s.data() })).filter(b => b.reg === reg);
     const lim = divLimits(cfg.vals, bases), was = divFit(layoutOf(ledgerCounts(L.head), army, bases), lim);
     let next, id, m = '';
+    /* the wait between two drills outlives a division that is disbanded: the next one formed takes it over (#805) */
+    let dlx = drLeft(army, op === 'caDivDisband' ? was.divs[req.d] : null);
+    if (dlx && dlx + regionMs(reg, drRestMs(cfg.vals)) <= now) dlx = null;
     try {
       if (op === 'caDivNew') {
         id = db.collection('caForces').doc().id;
-        next = divForm(was, { b: req.b, take: req.take, id, at: now, c: cmdNew(id, now, cmdNames(was.divs)) }, lim);
+        next = divForm(was, { b: req.b, take: req.take, id, at: now, c: cmdNew(id, now, cmdNames(was.divs)), ...(dlx ? { dl: { t: dlx } } : {}) }, lim);
       } else if (op === 'caDivMove') {
         const src = req.from.d !== undefined ? (was.divs[req.from.d] || { s: [] }).s[req.from.i] : (was.rs[req.from.b] || [])[req.from.i];
         m = src ? src.m : '';
@@ -99,9 +104,9 @@ export async function caDivOp(db, auth, op, d, now = Date.now()) {
       }
     } catch (e) { throw asHttps(e); }
     /* the record written whole: its other fields kept (each base's morale…), the divisions and reserves as held now */
-    const { v: _v, t: _t, reg: _r, div: _d, rs: _s, rv: _rv, ...keep } = army;
+    const { v: _v, t: _t, reg: _r, div: _d, rs: _s, rv: _rv, dlx: _x, ...keep } = army;
     const rec = layoutRecord(next);
-    forcesSet(tx, db, uid, { reg, parts, data: { ...keep, ...rec, rv: rv + 1 }, now });
+    forcesSet(tx, db, uid, { reg, parts, data: { ...keep, ...(dlx ? { dlx } : {}), ...rec, rv: rv + 1 }, now });
     ledgerSeal(tx, L, { reg, parts, o: op, entries: [{ k: 'div', x: id, v: SEAL[op], ...(m ? { m } : {}) }], now });
     return { ok: true, rv: rv + 1, id, army: rec, sealed: L.head.n };
   });

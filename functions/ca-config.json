@@ -684,6 +684,36 @@
       "label": "How long a drill takes",
       "issue": 805
     },
+    "drill.food": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0.01,
+      "max": 100,
+      "unit": "food",
+      "def": 1,
+      "label": "Food a drill takes for every 1,000 soldiers who take part",
+      "issue": 805
+    },
+    "drill.xp": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0.001,
+      "max": 1,
+      "unit": "bands",
+      "def": 0.05,
+      "label": "The bands of experience a drill gives each battalion below Veteran; none beyond Veteran",
+      "issue": 805
+    },
+    "drill.rest": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 168,
+      "unit": "hours",
+      "def": 21,
+      "label": "Hours of the region's own time from the start of a division's drill to the start of its next",
+      "issue": 805
+    },
     "price.tanks.iron": {
       "part": "ca1",
       "type": "nums",

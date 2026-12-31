@@ -73,7 +73,7 @@ function planWay({ b, bases, to = -1, cols, rows, ground, p, cfg, scale, K }) {
   return null;
 }
 /* the divisions of base b that leave when troops come to hex `to`: at home, with units, in supply range of it (whoever would be
-   asked to defend it), and with no battalion in refit (kept(D): it cannot march). divs: the army record's; cat: {model: {branch,
+   asked to defend it), and with no battalion in refit and in no drill (kept(D): it cannot march). divs: the army record's; cat: {model: {branch,
    tier}}. By number */
 function planLeave({ b, divs, to, cols, cfg, cat, kept, K }) {
   const D = plain(divs) ? divs : {};

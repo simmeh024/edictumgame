@@ -24,7 +24,8 @@ of part 2.
 - **What it answers to** is the server's own sighting of an attack, in a war: the moment a warning is written
   (`functions/ca-warn-due.js`), and nothing a page says. An attack nobody saw finds the divisions at home, and they defend.
 - **Who leaves** (`planLeave`): the divisions of the base that would be asked to defend that hex: at home, with units, and with the
-  hex in supply range. So it is not only an attack on the base itself. One with a battalion in refit cannot march, and holds.
+  hex in supply range. So it is not only an attack on the base itself. One with a battalion in refit cannot march, and holds;
+  so does one in a drill (#805, `docs/ca-drills.md`).
 - **Where to** (`planWay`): the nearest other base a march can reach. Not one that is besieged, nor the one the troops are coming
   to. With no such base they hold. A besieged base's divisions stay too: they are its last stand ([ca-sieges.md](ca-sieges.md)).
 - **How**: as a move like any other (`caForces/{uid}/mar/{id}`, `k: 'mv'`), at each division's own pace, seen on the map and in the

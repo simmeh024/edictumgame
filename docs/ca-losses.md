@@ -62,6 +62,8 @@ Healed and filled places are worked out from the clock when they are read. Nothi
 - The five bands are Green (OR-1), Trained (OR-3), Veteran (OR-5), Elite (OR-7) and Legendary (OR-9). Battles go past
   Veteran, to Legendary at most.
 - **Replacements** average it by count, as built in #800 ([docs/ca-divisions.md](ca-divisions.md)).
+- **Peacetime training stops at Veteran.** A drill gives a little experience to battalions below it (#805,
+  [docs/ca-drills.md](ca-drills.md)); beyond Veteran only battles do.
 - **Heavy losses cost experience.** When a battle takes a battalion below half of the most units it has held (`pk`), it
   loses a band; at a quarter another, and so on. The battle's own gain comes on top.
 
