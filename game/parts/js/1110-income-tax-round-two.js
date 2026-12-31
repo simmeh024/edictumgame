@@ -744,17 +744,34 @@ function fadeBack(n,prev,now){
   FADE_UI.back={t:now};setTimeout(()=>{if(S.nation&&!OBS)go('fadeback');},600);
 }
 /* the first save after coming back marks when the nation had last been heard from (n.fadeP {a, b}); what it lost is
-   worked out a moment later (fadeBackDue), once the free cities and the admins' holds have been read */
+   worked out a moment later (fadeBackDue), once the server has said what broke away and whether an admin holds the clock */
 commit=(f=>function(n){
   try{if(n&&!n.npc&&!n.fadeP&&!DORM.waking&&!OBS&&!PV&&S.mode==='world'&&S.nation&&n!==S.nation){const now=Date.now(),k=fadeClock(S.nation,now);
     if(k&&!k.held&&k.d>=FADE.neglect&&now<k.dz)n.fadeP={a:Math.round(dormLast(S.nation)),b:now};}}catch(e){console.warn('fade back',e);}
   return f.apply(this,arguments);
 })(commit);
+/* which of nation n's cities broke away, and an admin's hold of its clock, as the server has them this moment: {u, L}, or
+   null while it is asked. The page's own lists will not do (31 December 2026): the first one it gets may be the copy this
+   browser kept from before the nation went quiet, or an empty one when the server is slow to answer, and what was lost is
+   worked out once, so a city that had broken away stayed on the record for good. Only a city on the record can break
+   away, and never the capital (functions/free-cities.js revoltCity), so each is asked for by its own document */
+const FADE_SRV={key:'',got:null,next:0,busy:false};
+function fadeServer(n){
+  const o=FADE_SRV,me=S.uid,reg=REG.id,key=me+':'+reg+':'+n.fadeP.b;if(o.key!==key)Object.assign(o,{key,got:null,next:0,busy:false});
+  if(o.got)return o.got;if(o.busy||Date.now()<o.next)return null;o.busy=true;
+  const cap=cellOf(n.loc),ids=(Array.isArray(n.cities)?n.cities:[]).filter(x=>x&&Number.isInteger(x.c)&&x.c!==cap).map(x=>reg+'_'+x.c),ask=p=>S.db.doc(p).server();
+  Promise.resolve().then(()=>Promise.all([ask('fadeHold/'+me),...ids.map(id=>ask('freeCities/'+id))])).then(([h,...L])=>{
+    if(o.key===key)o.got={u:h.exists&&+(h.data()||{}).u||0,L:L.map((d,i)=>d.exists?[ids[i],d.data()||{}]:null).filter(Boolean)};
+  }).catch(()=>{if(o.key===key)o.next=Date.now()+3e4;}).then(()=>{if(o.key!==key)return;o.busy=false;if(o.got)fadeBackDue();});
+  return null;
+}
 function fadeBackDue(){
   const n0=S.nation;if(!n0||!n0.fadeP||OBS||PV||S.mode!=='world'||FADE_UI.backing)return;
   if(S.db&&(!FH.ready||!FC.ready))return;
+  const A=S.db?fadeServer(n0):null;if(S.db&&!A)return;
   FADE_UI.backing=true;
-  try{const P=n0.fadeP,prev={...n0,updatedAt:P.a};delete prev.fadeP;FADE_ID.set(prev,S.uid);
+  try{if(A){if(A.u>0)FH.u[S.uid]=A.u;else delete FH.u[S.uid];for(const [id,d] of A.L)fcPut(id,d);}
+    const P=n0.fadeP,prev={...n0,updatedAt:P.a};delete prev.fadeP;FADE_ID.set(prev,S.uid);
     const n=clone(n0);delete n.fadeP;fadeBack(n,prev,P.b);commit(n);}
   catch(e){console.warn('fade back',e);}finally{FADE_UI.backing=false;}
 }
@@ -993,5 +1010,5 @@ document.addEventListener('change',e=>{if(e.target&&e.target.id==='fadm-days')FA
 ADM_VIEWS.push('admin-fading');
 shell=(f=>function(){if(S.view==='admin-fading'&&portalOk('admin-fading'))return fadeAdmView();return f.apply(this,arguments);})(shell);
 go=(f=>function(v){if(v==='admin-fading'&&S.view!=='admin-fading')Object.assign(FADE_UI,{adm:null,admErr:'',admAsk:''});return f.apply(this,arguments);})(go);
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.FADE=()=>({FADE,FH,fadeClock,fadeStage,fadePlan,fadeOrder,fadeDibs,fadeNbrs,fadeNmlFor,fadeLpOk,fadeHalfOf,fadeTakeWhy,fadeRevoltsDue,fadeShift,fadeNextCity,fadeBack,fadeBackDue,fadeReclaim,fadeTick,fadeTake,tickNow:()=>{fadeTickAt=0;return fadeTick();},fc:()=>[...FC.docs.values()],hexDist,writeClaims:(...a)=>writeClaims(...a),landCredits:n=>landCredits(n),declareWar:id=>declareWar(id),commit:n=>commit(n),dormSince,isDormant,dozeAt,UI:FADE_UI});}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.FADE=()=>({FADE,FH,fadeClock,fadeStage,fadePlan,fadeOrder,fadeDibs,fadeNbrs,fadeNmlFor,fadeLpOk,fadeHalfOf,fadeTakeWhy,fadeRevoltsDue,fadeShift,fadeNextCity,fadeBack,fadeBackDue,fadeReclaim,fadeTick,fadeTake,tickNow:()=>{fadeTickAt=0;return fadeTick();},fc:()=>[...FC.docs.values()],fcReady:()=>FC.ready,hexDist,writeClaims:(...a)=>writeClaims(...a),landCredits:n=>landCredits(n),declareWar:id=>declareWar(id),commit:n=>commit(n),dormSince,isDormant,dozeAt,UI:FADE_UI});}catch(e){}
 

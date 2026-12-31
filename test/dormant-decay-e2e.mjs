@@ -187,9 +187,17 @@ check('F\'s city breaks away as a free city, with a title, a flag and goodwill t
 /* F comes back */
 /* its own browser kept the copy from before its save times were moved back: as a returning player's would hold its last save */
 await F.ctx.addInitScript(() => { try { localStorage.removeItem('statehood.nation.v1'); } catch (e) {} });
+/* and what the page's first list of free cities holds, the moment it counts as read */
+await F.ctx.addInitScript(id => { const t0 = Date.now(), h = setInterval(() => { try { const X = window.EDICTUM_PROBE.FADE(), n = X.fc().filter(x => x.from === id && x.k === 'revolt').length, L = window.fcFirst || (window.fcFirst = {}); if (!X.fcReady()) return; if (!('n' in L)) Object.assign(L, { ms: Date.now() - t0, n }); if (n) { L.seen = Date.now() - t0; clearInterval(h); } } catch (e) {} }, 5); }, uf);
 const F2 = await F.ctx.newPage(); await open(F2);
 /* the first save after coming back (any action; a visit alone saves within the minute) */
 await until(() => F2.evaluate(() => !!G.S.nation && !!G.S.nation.name), 15000);
+/* its page's own list of free cities as it can be when it opens: the copy its browser kept, from before the city broke
+   away. The city leaves the record all the same, for the server is asked (31 December 2026: it stayed) */
+const fcSeen = () => F2.evaluate(id => window.EDICTUM_PROBE.FADE().fc().filter(x => x.from === id && x.k === 'revolt').length, uf);
+await until(async () => await fcSeen() === 1, 20000);
+await F2.evaluate(id => { for (const x of window.EDICTUM_PROBE.FADE().fc()) if (x.from === id && x.k === 'revolt') x.k = 'break'; }, uf);
+check('F\'s page has an old list, without its lost city', await fcSeen() === 0, { first: await F2.evaluate(() => window.fcFirst) });
 await F2.evaluate(() => { const n = G.clone(G.S.nation); n.motto = 'Back at the desk'; window.EDICTUM_PROBE.FADE().commit(n); });
 const marked = await F2.evaluate(() => !!G.S.nation.fadeP || (Array.isArray(G.S.nation.fade) && G.S.nation.fade.length > 0));
 check("F’s first save marks its return", marked, marked ? '' : await F2.evaluate(() => { const X = window.EDICTUM_PROBE.FADE(), n = G.S.nation; return { mode: G.S.mode, has: !!n, upd: n && n.updatedAt, now: Date.now(), stage: n && X.fadeStage(n), clock: n && X.fadeClock(n), fadeP: n && n.fadeP, epoch: X.FADE.epoch, uid: G.S.uid }; }));

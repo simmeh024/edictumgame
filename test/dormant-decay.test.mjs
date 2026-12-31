@@ -239,3 +239,37 @@ test('the referee and the servers use the same rules: take-over, battles, revolt
   assert.match(code,/if\(fadeTk\.size\)\{const F=fadeTk\.get\(e\.c\);if\(F&&F\.o!==e\.o&&e\.t>F\.t\)continue;\}/,'territory: a claim made after a take-over does not count');
   assert.match(code,/else if\(e\.t>=FIX_EPOCH&&cur<0&&e\.w==='~fade'&&fadeTk\.size/,'territory: a take-over stands after its old holder lets the hex lapse');
 });
+
+/* 31 December 2026: a returning founder's page can open on this browser's own old lists (the free cities, the admins'
+   holds), and what the nation lost is worked out once: so the server is asked for both first (fadeBackDue) */
+async function comeBack({old=[],server={},fail=0}){
+  const now=at(42),seen=at(0),cap=20*40+10,lost=20*40+20,kept=20*40+30,asked=[];let fails=fail;
+  const doc={reg:'meridian',c:lost,nm:'Gone',pop:1,k:'revolt',st:'free',from:'me',t:at(36),at:at(36)};
+  const {ctx,X}=load(now,{fcPut:(id,d)=>{const x=ctx.fcNorm(id,d);if(x)ctx.FC.docs.set(id,x);}});
+  const all={['freeCities/meridian_'+lost]:doc,...server};
+  ctx.S.db={doc:p=>({server:async()=>{asked.push(p);if(fails>0){fails--;throw new Error('no connection');}const d=all[p];return {exists:!!d,data:()=>d};}})};
+  ctx.commit=n=>{ctx.S.nation=n;ctx.commits=(ctx.commits||0)+1;};
+  vm.runInContext('commit=globalThis.commit',ctx);
+  ctx.FC.docs=new Map(old.map(id=>[id,{id,...doc}]));ctx.FC.ready=true;X.FH.ready=true;
+  ctx.S.nation={id:'me',name:'F',pop:50,founded:EPOCH-90*DAY,updatedAt:now,loc:{r:20,c:10},claims:[],conq:[],log:[],s:{happy:50,civil:50},
+    cities:[{id:'cap',c:cap,nm:'Seat',t:1},{id:'c1',c:lost,nm:'Gone',t:1},{id:'c2',c:kept,nm:'Stays',t:1}],fadeP:{a:seen,b:now}};
+  const turn=async()=>{ctx.fadeBackDue();for(let i=0;i<20;i++)await Promise.resolve();await new Promise(r=>setImmediate(r));};
+  return {ctx,X,asked,turn,lost,kept,cap};
+}
+test('a founder who comes back on an old list of free cities still loses the city that broke away, once',async()=>{
+  const W=await comeBack({});await W.turn();
+  const n=W.ctx.S.nation;assert.deepEqual(J(n.cities.map(c=>c.nm)),['Seat','Stays']);assert.equal(n.fadeP,undefined);assert.equal(n.fade.length,1);assert.equal(n.fade[0].r,1);
+  assert.ok(W.asked.includes('freeCities/meridian_'+W.lost)&&W.asked.includes('freeCities/meridian_'+W.kept)&&W.asked.includes('fadeHold/me'),'each city but the capital, and the hold: '+W.asked);
+  assert.ok(!W.asked.includes('freeCities/meridian_'+W.cap),'a capital never breaks away');
+  await W.turn();assert.equal(W.ctx.S.nation.fade.length,1);assert.equal(W.ctx.commits,1,'worked out once');
+});
+test('nothing is decided while the server cannot be asked, and it is asked again later',async()=>{
+  const W=await comeBack({fail:1});await W.turn();
+  assert.equal(W.ctx.S.nation.fadeP.b,at(42),'it still waits');assert.equal(W.ctx.S.nation.cities.length,3);const k=W.asked.length;
+  await W.turn();assert.equal(W.asked.length,k,'not asked again at once');
+  W.ctx.FADE_SRV.next=0;await W.turn();assert.deepEqual(J(W.ctx.S.nation.cities.map(c=>c.nm)),['Seat','Stays']);assert.equal(W.ctx.S.nation.fade[0].r,1);
+});
+test('a hold an admin put on the clock counts, though the page’s own list does not have it yet',async()=>{
+  const W=await comeBack({server:{'fadeHold/me':{u:at(60),reg:'meridian'}}});await W.turn();
+  assert.equal(W.ctx.S.nation.fadeP,undefined);assert.equal(W.ctx.S.nation.fade,undefined,'it lost nothing');assert.equal(W.ctx.S.nation.cities.length,3);
+});

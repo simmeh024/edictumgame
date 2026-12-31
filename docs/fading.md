@@ -112,8 +112,12 @@ any more, and goes blank.
 
 ## Coming back
 
-The first save after 25 days or more marks the return (`n.fadeP {a, b}`). Once the free cities and the holds have been
-read, `fadeBackDue` works out what happened as of the return:
+The first save after 25 days or more marks the return (`n.fadeP {a, b}`). `fadeBackDue` then works out, once, what
+happened as of the return. It first asks the server itself which of the nation's cities broke away and whether an admin
+holds its clock (`fadeServer`: one small document for each city but the capital, and the hold); without an answer it
+waits and asks again after half a minute. Until 31 December 2026 it went by the lists on the page, and the first of
+those can be the copy the browser kept from before the nation went quiet: a city that had broken away then stayed on the
+record. What happens:
 
 - claims and conquests that lapsed, or that a neighbour took over, leave the record, and so do the cities that broke
   away. A hex it had lost before it went quiet stays on the record (`fadeLost`): the nation that took or bought it holds
