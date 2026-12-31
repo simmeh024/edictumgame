@@ -21,10 +21,13 @@
        odds and next to nothing in a sure win; the loser exp.lost of it, and against the Home Guard exp.guard of it. Losing
        half of its peak count costs a battalion a band (idea 8), and each half of that again another. Only battles take
        experience beyond Veteran (idea 485; drills are #805).
-   Not here: the daily cap on a victim's losses and its battered units (#849), a division destroyed (#833), and the people
+   The most a nation loses in a day, and the units battered instead, are functions/ca-cap-core.js (#849): the resolver splits a
+   defender's losses by it, and what is left of them comes here.
+   Not here: a division destroyed (#833), and the people
    lost with the crews (the server does not write into a saved nation). */
 import { sdRate } from './ca-section-core.js';
 import { crewOf, woundedAt } from './ca-crew-core.js';
+import { battered, batteredAfter } from './ca-cap-core.js';
 
 /* the config's numbers this module reads, all with a default */
 export const LOSS_CFG = Object.freeze({
@@ -115,12 +118,12 @@ export const xpGain = (L, p, won, hg = false) => r3(L.xp * 2 * (1 - clamp(p, 0, 
 /* the times a battalion of n units has been halved from its peak */
 const halved = (pk, n) => (n > 0 && pk > n ? Math.floor(Math.log2(pk / n) + 1e-9) : 0);
 /* a battalion's slot after the battle: its experience a band down for each half of its peak it lost in it, and gain up;
-   its wounded, those still lying with the new ones, until heal ms from the battle at at. t: tollOf's for it; the slot's
-   units are already cut (lossesSeal) */
+   its wounded, those still lying with the new ones, until heal ms from the battle at at; its battered units (#849). t: tollOf's
+   for it, b how many more are battered; the slot's units are already cut (lossesSeal) */
 export function slotAfter(sl, t, { gain = 0, at, heal }) {
   const pk = Math.max(t.n, Number.isInteger(sl.pk) && sl.pk > 0 ? sl.pk : 0), drop = t.c ? halved(pk, t.n - t.c) - halved(pk, t.n) : 0;
-  const { wh, ...rest } = sl, wc = woundedAt(sl, at) + t.w;
-  return { ...rest, pk, x: r3(clamp((fin(sl.x) ? sl.x : 0) - drop + gain, 0, XP_TOP)), wc, ...(wc ? { wh: t.w ? at + heal : wh } : {}) };
+  const { wh, bt: _b, ...rest } = sl, wc = woundedAt(sl, at) + t.w, bt = batteredAfter(battered(sl, t.n), { n: t.n, c: t.c, b: t.b || 0 });
+  return { ...rest, pk, x: r3(clamp((fin(sl.x) ? sl.x : 0) - drop + gain, 0, XP_TOP)), wc, ...(wc ? { wh: t.w ? at + heal : wh } : {}), ...(bt ? { bt } : {}) };
 }
 /* a division's record after a battle: every battalion that fought, and what it carries to its next */
 export const divAfter = (D, T, { lc, gain, at, heal }) => ({ ...D, lc, s: (Array.isArray(D.s) ? D.s : []).map((sl, i) => (sl && T.by[i] ? slotAfter(sl, T.by[i], { gain, at, heal }) : sl)) });

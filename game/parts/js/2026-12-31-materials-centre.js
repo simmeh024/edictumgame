@@ -356,10 +356,10 @@ ALM_SOURCES.push((n,now)=>{
   /* a time told already keeps its place while it moves by less than a day: every save works it out afresh */
   const add=(k,at,t,l,o)=>{at=Math.floor(at/36e5)*36e5;const f=ALM.fired.find(x=>x.k===k&&Math.abs(x.a-at)<DAY);if(f)at=f.a;if(at>now)out.push(almE(k,at,'nation','research',t,l,Object.assign({ic:'research'},o)));};
   if(m.off&&m.on>now)add('mtc:on',m.on,`The ${nm} is running again`,'',{kd:'works'});
-  if(A.low){const q=list(Object.keys(mtcNeed(...mtcLU(n,now))).map(r=>resName(r)));
+  if(A.low){const u=A.low-now<=regMs(MTC.warn)?1:0,q=list(Object.keys(mtcNeed(...mtcLU(n,now))).map(r=>resName(r)));
     add('mtc:warn',A.low-regMs(MTC.warn),`The ${nm} has running costs for 3 more days`,`Put ${q} in store before they run out`,{kd:'run'});
-    add('mtc:low',A.low,`The ${nm} cannot pay its running costs`,`It goes to half speed, and turns itself off after ${mtcFor(regMs(MTC.slow))}`,{kd:'run',u:1});
-    add('mtc:off',A.off,`The ${nm} turns itself off`,`Put ${q} in store before then`,{kd:'run',u:1});}
+    add('mtc:low',A.low,`The ${nm} cannot pay its running costs`,`It goes to half speed, and turns itself off after ${mtcFor(regMs(MTC.slow))}`,{kd:'run',u});
+    add('mtc:off',A.off,`The ${nm} turns itself off`,`Put ${q} in store before then`,{kd:'run',u});}
   return out;
 });
 document.addEventListener('input',e=>{

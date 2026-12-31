@@ -704,7 +704,7 @@ function fsOpen(){
   let el=document.getElementById('fg-st');if(!el){el=document.createElement('div');el.id='fg-st';el.className='cst fst';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Flag Studio');document.body.appendChild(el);}
   el.hidden=false;document.documentElement.classList.add('cst-on');fsPaint();requestAnimationFrame(()=>{const b=document.getElementById('fs-close');if(b)b.focus({preventScroll:true});});
 }
-function fsClose(){FS.on=false;const el=document.getElementById('fg-st');if(el){el.hidden=true;el.innerHTML='';}if(fsAl){S.czFlag=fsAl.stash.f;S.czFlagBase=fsAl.stash.b;fsAl=null;}if(fsPv){S.czFlag=fsPv.stash.f;S.czFlagBase=fsPv.stash.b;fsPv=null;}document.documentElement.classList.remove('cst-on');render();const o=FS.opener;if(o&&o.isConnected)o.focus({preventScroll:true});}
+function fsClose(){FS.on=false;const el=document.getElementById('fg-st');if(el){el.hidden=true;el.innerHTML='';}FSR.key='';FSR.by=null;if(fsAl){S.czFlag=fsAl.stash.f;S.czFlagBase=fsAl.stash.b;fsAl=null;}if(fsPv){S.czFlag=fsPv.stash.f;S.czFlagBase=fsPv.stash.b;fsPv=null;}document.documentElement.classList.remove('cst-on');render();const o=FS.opener;if(o&&o.isConnected)o.focus({preventScroll:true});}
 const fsLay=()=>!!fsAl||!!(S.nation&&pgAvailable(S.nation,'charter'));
 /* an emblem the designer may use: held by the nation, or open at the alliance's level for its banner */
 const fsEmbOk=e=>fsAl?alEmbOk(e,fsAl.lv):(!czU(e)||fgHeld(e));
@@ -731,7 +731,7 @@ function fsCheck(f){
   out.push(cols.length<=4?{ok:1,t:`${cols.length} colour${cols.length===1?'':'s'}: easy to remember`}:{t:`${cols.length} colours: good flags use three or four`,fx:'merge',fl:'Merge the two closest'});
   const ctr=fsCtr;
   if((PATTERNS[f.p]||[])[1]>=2&&!(f.sn>=2)&&!f.q4&&ctr(f.c[0],f.c[1])<1.5)out.push({t:'The first two colours are too alike to tell apart',fx:'contrast',fl:'Set them apart'});
-  if(f.e!=='none'&&!f.ar&&ctr(safeColor(f.ec,'#F2C230'),f.c[0])<1.6)out.push({t:'The emblem barely shows on the field',fx:'emb',fl:'A colour that shows'});
+  if(fsEmbLost(f))out.push({t:'The emblem barely shows on the field',fx:'emb',fl:'A colour that shows'});
   const lt=h=>fsLum(h)>.55;if(lt(f.c[0])&&lt(f.c[1])&&f.c[0]!==f.c[1])out.push({t:'Light beside light: the rule of tincture puts a dark colour between',fx:'tinct',fl:'Darken the second'});
   const parts=(f.layers||[]).filter(l=>!l.hd&&!['stripe','tri','corner','border','cross','saltire','chevron','rays'].includes(l.k)).length+(f.cn?1:0)+(f.bd?1:0)+(f.e!=='none'?1:0);out.push(parts<=4?{ok:1,t:'Simple enough to draw from memory'}:{t:'Many parts: simpler flags are easier to remember'});
   if(f.tx)out.push({t:'Words are hard to read from afar',fx:'words',fl:'Remove them'});
@@ -842,9 +842,9 @@ function fsOverlay(f){
 }
 function fsStage(n,f){
   const U=fsUses(f),chk=FS.check?fsCheck(f):[],V=Array.isArray(n.fgV)?n.fgV:[],cv=FS.cmp>=0&&V[FS.cmp]?{nm:V[FS.cmp].nm,f:V[FS.cmp].f}:FS.cmpN,z=FS.zoom||1,pole=FS.see==='pole';
-  const main=pole?`<div class="fs-flagrow"${z>1?` style="width:calc(min(560px, 92%) * ${z})"`:''}><div class="fs-pole" aria-hidden="true"></div><div class="cst-pap fs-flag" data-pr="${esc(f.pr||'')}">${flagSVG(f,'Your flag')}${fsOverlay(f)}</div></div>`:`<div class="fs-see">${U[FS.see]||''}</div>`;
-  return `<div class="cst-cv${z>1&&pole?' fs-zoomed':''}${FS.drop?' fs-dropping':''}" id="fs-cv" tabindex="0" aria-label="The flag: arrow keys move the chosen part; hold Shift for larger steps">${main}${cv?`<figure class="cst-fig fs-cmp"><div class="cst-pap fs-flag">${flagSVG(flagNorm(cv.f,n),'')}</div><figcaption>“${esc(cv.nm)}”</figcaption></figure>`:''}
-    ${chk.length?`<ul class="cst-proof" aria-label="Vexillology check">${chk.map(p=>`<li class="${p.ok?'ok':'w'}">${p.ok?'✓':'!'} ${esc(p.t)}${p.fx?` <button type="button" class="fs-fix" data-fst="fix" data-v="${esc(p.fx)}">${esc(p.fl||'Fix it')}</button>`:''}</li>`).join('')}</ul>`:''}</div>
+  const main=pole?`<div class="fs-flagrow"${z>1?` style="width:calc(var(--fw) * ${z})"`:''}><div class="fs-pole" aria-hidden="true"></div><div class="cst-pap fs-flag" data-pr="${esc(f.pr||'')}">${flagSVG(f,'Your flag')}${fsOverlay(f)}</div></div>`:`<div class="fs-see">${U[FS.see]||''}</div>`;
+  return `<div class="cst-cv${z>1&&pole?' fs-zoomed':''}${FS.drop?' fs-dropping':''}" id="fs-cv" tabindex="0" aria-label="The flag: arrow keys move the chosen part; hold Shift for larger steps">${main}${cv?`<figure class="cst-fig fs-cmp"><div class="cst-pap fs-flag">${flagSVG(flagNorm(cv.f,n),'')}</div><figcaption>“${esc(cv.nm)}”</figcaption></figure>`:''}</div>
+  ${chk.length?`<ul class="cst-proof" aria-label="Vexillology check">${chk.map(p=>`<li class="${p.ok?'ok':'w'}">${p.ok?'✓':'!'} ${esc(p.t)}${p.fx?` <button type="button" class="fs-fix" data-fst="fix" data-v="${esc(p.fx)}">${esc(p.fl||'Fix it')}</button>`:''}</li>`).join('')}</ul>`:''}
   ${pole?`<div class="fs-tools" role="group" aria-label="View"><button type="button" class="cst-b" id="fs-zout" data-fst="zout" aria-label="Zoom out"${z<=1?' disabled':''}>−</button><button type="button" class="cst-b fs-zv" id="fs-z0" data-fst="z0" title="Back to 100%">${Math.round(z*100)}%</button><button type="button" class="cst-b" id="fs-zin" data-fst="zin" aria-label="Zoom in"${z>=4?' disabled':''}>+</button><span class="fs-tsep"></span><button type="button" class="cst-b${FS.drop?' on':''}" id="fs-drop" data-fst="drop" aria-pressed="${FS.drop}" title="Click a part of the flag to pick its colour (I)">⌖ Pick a colour</button>${FS.drop?'<span class="hint">Click the flag where the colour is.</span>':''}</div>`:''}
   <div class="cst-hist" aria-label="History"><span class="hint">History</span>${FS.hist.length?FS.hist.map((h,i)=>`<button type="button" class="cst-b" data-fst="jump" data-i="${i}">${esc(h.l)}</button>`).join(''):'<span class="hint">Your changes will be listed here; click one to go back to before it.</span>'}</div>${FS.keys?fsKeysHTML():''}`;
 }
@@ -922,12 +922,12 @@ function fsRight(n,f){
 function fsPaint(only){
   const el=document.getElementById('fg-st');if(!el||!FS.on)return;const n=fsN();if(!n){fsClose();return;}const f=fsDraft();fgCanon(f);
   const live=()=>{if(fsAl||fsPv)return;try{FLAG_SCOPES.c.live(f);}catch(e){}};
-  if(only==='stage'){const s=document.getElementById('fs-stage'),fm=document.getElementById('fs-film'),l=document.getElementById('fs-left'),bar=document.getElementById('fs-bar');const cv0=document.getElementById('fs-cv'),sl=cv0?[cv0.scrollLeft,cv0.scrollTop]:null;if(s)s.innerHTML=fsStage(n,f);const cv1=document.getElementById('fs-cv');if(cv1&&sl){cv1.scrollLeft=sl[0];cv1.scrollTop=sl[1];}if(fm)fm.innerHTML=fsFilm(n,f);if(l&&!l.contains(document.activeElement))l.innerHTML=fsLeft(n,f);if(bar&&!bar.contains(document.activeElement))bar.innerHTML=fsBar(n,f);live();fsAlikeSoon();return;}
+  if(only==='stage'){const s=document.getElementById('fs-stage'),fm=document.getElementById('fs-film'),l=document.getElementById('fs-left'),bar=document.getElementById('fs-bar');const cv0=document.getElementById('fs-cv'),sl=cv0?[cv0.scrollLeft,cv0.scrollTop]:null;if(s)s.innerHTML=fsStage(n,f);const cv1=document.getElementById('fs-cv');if(cv1&&sl){cv1.scrollLeft=sl[0];cv1.scrollTop=sl[1];}if(fm)fm.innerHTML=fsFilm(n,f);if(l&&!l.contains(document.activeElement))l.innerHTML=fsLeft(n,f);if(bar&&!bar.contains(document.activeElement))bar.innerHTML=fsBar(n,f);live();fsAlikeSoon();fsAroundSoon();return;}
   const foc=document.activeElement&&el.contains(document.activeElement)?document.activeElement.id:'';
   const cv0=document.getElementById('fs-cv'),sl=cv0?[cv0.scrollLeft,cv0.scrollTop]:null;
   el.innerHTML=`<div id="fs-bar">${fsBar(n,f)}</div><div class="cst-main"><aside class="cst-pane" id="fs-left">${fsLeft(n,f)}</aside><section class="cst-pane cst-stage" id="fs-stage">${fsStage(n,f)}</section><aside class="cst-pane" id="fs-right">${fsRight(n,f)}</aside></div><div class="cst-film" id="fs-film">${fsFilm(n,f)}</div>`;
   const cv1=document.getElementById('fs-cv');if(cv1&&sl){cv1.scrollLeft=sl[0];cv1.scrollTop=sl[1];}
-  if(foc){const x=document.getElementById(foc);if(x)x.focus({preventScroll:true});}live();fsAlikeSoon();
+  if(foc){const x=document.getElementById(foc);if(x)x.focus({preventScroll:true});}live();fsAlikeSoon();fsAroundSoon();
 }
 /* ── the actions ── */
 function fsSet(k,v,label){
@@ -1190,22 +1190,54 @@ function fsFix(v){
       for(let i=0;i<C.length;i++)for(let j=i+1;j<C.length;j++){const a=rgb(C[i].c),b=rgb(C[j].c),d=(a[0]-b[0])**2*2+(a[1]-b[1])**2*4+(a[2]-b[2])**2*3;if(!best||d<best[0])best=[d,C[i],C[j]];}
       if(best){const [,a,b]=best,keep=a.n>=b.n?a:b,drop=keep===a?b:a;fsSwap(g,drop.c,keep.c);}}
     else if(v==='contrast'||v==='tinct'){const dark=v==='tinct'||fsLum(g.c[0])>.35;let c=g.c[1];for(let t=.2;t<=1&&fsCtr(g.c[0],c)<(v==='tinct'?3:2.5);t+=.15)c=fsMix(g.c[1],dark?'#000000':'#FFFFFF',Math.min(1,t));g.c[1]=c;}
-    else if(v==='emb'){const C=[g.c[1],g.c[2],'#FFFFFF','#111111','#F2C230'].map(c=>safeColor(c,'#FFFFFF'));g.ec=C.reduce((a,b)=>fsCtr(b,g.c[0])>fsCtr(a,g.c[0])?b:a).toUpperCase();}
+    else if(v==='emb'){
+      /* the colour that is lost along the least of the emblem's edge and, among those, stands out most */
+      const by=FSR.by||[[g.c[0],1]],T=by.reduce((t,q)=>t+q[1],0)||1,C=[g.c[1],g.c[2],'#FFFFFF','#111111','#F2C230','#C8102E','#1D4E9E'].map(c=>safeColor(c,'#FFFFFF')).map(c=>({c,l:fsLostTo(by,c),m:by.reduce((t,q)=>t+fsCtr(c,q[0])*q[1],0)/T}));
+      g.ec=C.reduce((a,b)=>b.l<a.l-.02||(b.l<=a.l+.02&&b.m>a.m)?b:a).c.toUpperCase();}
     else if(v==='words'){for(const q of ['tx','tp','tc','tf'])delete g[q];}
     else if(v==='tiny'){if(g.es==='s')delete g.es;if((g.esc||1)<.6)delete g.esc;if(g.ea&&(g.ek||6)>12)g.ek=8;}
   });
   fsPaint();
+}
+/* a flag drawn at w by h, as its pixels (null where the browser will not) */
+function fsPix(f,w,h){return new Promise(res=>{
+  let svg='';try{svg=flagSVG(f,'').replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" ');}catch(e){res(null);return;}
+  const img=new Image();img.onload=()=>{try{const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');x.drawImage(img,0,0,w,h);res(x.getImageData(0,0,w,h).data);}catch(e){res(null);}};
+  img.onerror=()=>res(null);img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);});
+}
+/* ── what stands round the emblem. The check used to take the flag's first colour for it, wherever the emblem stood: a red star on
+   the white of a red, white and red flag "barely showed". Now the flag is drawn with its emblem in two colours: the pixels that
+   differ are the emblem, and the first others beside them are what it has to stand out from, be that a stripe, a canton, a
+   layer, or a disc or outline of its own. FSR.by keeps those colours with how much of the edge each takes; they hold whatever
+   colour the emblem has, so changing only that is judged at once. ── */
+const FSR={key:'',tm:0,run:0,by:null},FS_LOST=.35;
+const fsLostTo=(by,c)=>{let n=0,t=0;for(const [b,k] of by){t+=k;if(fsCtr(c,b)<1.6)n+=k;}return t?n/t:0;};
+const fsEmbLost=f=>f.e!=='none'&&!f.ar&&!!FSR.by&&fsLostTo(FSR.by,safeColor(f.ec,'#F2C230'))>=FS_LOST;
+async function fsAround(f){
+  if(f.e==='none'||f.ar)return null;
+  const g=clone(f),W=300,H=200;for(const k of ['tx','tp','tc','tf','fb','esh'])delete g[k];
+  const [a,b]=await Promise.all(['#FF00FF','#00FF00'].map(ec=>fsPix(Object.assign({},g,{ec}),W,H)));if(!a||!b)return null;
+  const own=i=>Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]),by=new Map();
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    if(own((y*W+x)*4)<450)continue;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])for(let s=1;s<=3;s++){
+      const X=x+dx*s,Y=y+dy*s;if(X<0||Y<0||X>=W||Y>=H)break;const j=(Y*W+X)*4,o=own(j);if(o>=450||a[j+3]<250)break;if(o>30)continue;
+      const c='#'+[0,1,2].map(q=>Math.min(255,(a[j+q]>>3)*8+4).toString(16).padStart(2,'0')).join('');by.set(c,(by.get(c)||0)+1);break;}}
+  return by.size?[...by]:null;
+}
+function fsAroundSoon(){
+  if(!FS.on||!S.czFlag)return;const k=fsAlikeKey(Object.assign({},S.czFlag,{ec:'',tx:'',fb:'',esh:''}));if(k===FSR.key)return;FSR.key=k;clearTimeout(FSR.tm);
+  FSR.tm=setTimeout(async()=>{
+    const run=++FSR.run,by=await fsAround(S.czFlag||{e:'none'});if(run!==FSR.run||!FS.on||!S.czFlag||!FSR.key)return;
+    const was=fsEmbLost(S.czFlag);FSR.by=by;if(was!==fsEmbLost(S.czFlag))fsPaint('stage');
+  },120);
 }
 /* ── the look-alike: the draft against the region's flags, drawn small and compared pixel by pixel ── */
 const FSA={sig:new Map(),tm:0,key:'',run:0};
 const fsAlikeKey=f=>{try{return JSON.stringify(f);}catch(e){return '';}};
 function fsSig(f){
   const k=fsAlikeKey(f);if(FSA.sig.has(k))return Promise.resolve(FSA.sig.get(k));
-  return new Promise(res=>{
-    const done=v=>{if(FSA.sig.size>300)FSA.sig.delete(FSA.sig.keys().next().value);FSA.sig.set(k,v);res(v);};
-    let svg='';try{svg=flagSVG(f,'').replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200" ');}catch(e){done(null);return;}
-    const img=new Image();img.onload=()=>{try{const cv=document.createElement('canvas');cv.width=30;cv.height=20;const x=cv.getContext('2d');x.drawImage(img,0,0,30,20);done(x.getImageData(0,0,30,20).data);}catch(e){done(null);}};
-    img.onerror=()=>done(null);img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);});
+  return fsPix(f,30,20).then(v=>{if(FSA.sig.size>300)FSA.sig.delete(FSA.sig.keys().next().value);FSA.sig.set(k,v);return v;});
 }
 /* the share of pixels of about the same colour */
 function fsSame(a,b){if(!a||!b||a.length!==b.length)return 0;let n=0,t=0;for(let i=0;i<a.length;i+=4){t++;if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])<=60)n++;}return t?n/t:0;}
@@ -1253,7 +1285,7 @@ function fsZoomTo(z){
   FS.zoom=Math.round(clamp(z,1,4)*100)/100;
   const row=document.querySelector('#fg-st .fs-flagrow');
   if(!cv||!row){fsPaint('stage');return;}
-  row.style.width=FS.zoom>1?`calc(min(560px, 92%) * ${FS.zoom})`:'';cv.classList.toggle('fs-zoomed',FS.zoom>1);
+  row.style.width=FS.zoom>1?`calc(var(--fw) * ${FS.zoom})`:'';cv.classList.toggle('fs-zoomed',FS.zoom>1);
   const zv=document.getElementById('fs-z0');if(zv)zv.textContent=Math.round(FS.zoom*100)+'%';
   const zo=document.getElementById('fs-zout'),zi=document.getElementById('fs-zin');if(zo)zo.disabled=FS.zoom<=1;if(zi)zi.disabled=FS.zoom>=4;
   cv.scrollLeft=rx*cv.scrollWidth-cv.clientWidth/2;cv.scrollTop=ry*cv.scrollHeight-cv.clientHeight/2;

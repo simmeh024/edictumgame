@@ -241,7 +241,7 @@ test('the lazy page is lent every name it asks for, and nothing it does not', ()
 
 test('the small heads have the stone of the big ones', () => {
   const css = file('game/lazy/mountain.js').match(/const MOF_CSS='([^']+)'/)[1];
-  assert.ok(file('game/parts/css/2027-01-02-mountain.css').includes(css.replace(/\.st /g, '.mof-st ')));
+  assert.ok(file('game/parts/css/2027-01-02-mountain.css').includes(css.replace(/\.st(?=[ {])/g, '.mof-st')));
 });
 
 test('the card back is the ten’s alone: the server reads it from the nation’s record', async () => {

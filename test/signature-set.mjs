@@ -62,7 +62,7 @@ async function run(theme, viewport, tag) {
 
   /* ── the card across the Shop ── */
   const card = await G(() => { const c = document.querySelector('.nss-cd'), g = document.querySelector('.shop-grid').getBoundingClientRect(), r = c.getBoundingClientRect(); return { first: document.querySelector('.shop-grid').firstElementChild === c, full: Math.abs(r.width - g.width) < 3, text: c.textContent.replace(/\s+/g, ' '), name: c.querySelector('.nsc-satin b').textContent, over: document.documentElement.scrollWidth - innerWidth }; });
-  check(`${tag}: the set has the first place and the whole width, with what is in it and its price`, card.first && card.full && card.over <= 0 && /14 pieces/.test(card.text) && /The Card Pack/.test(card.text) && /Two packs you choose/.test(card.text) && /€4\.99/.test(card.text) && card.name === nation, card);
+  check(`${tag}: the set has the first place and the whole width, with what is in it and its price`, card.first && card.full && card.over <= 0 && /16 pieces/.test(card.text) && /The Card Pack/.test(card.text) && /Two packs you choose/.test(card.text) && /€4\.99/.test(card.text) && card.name === nation, card);
   await G(() => document.querySelector('.nss-cd').scrollIntoView({ block: 'center' })); await sleep(300); await shot('shop');
   /* the page live, the price not set yet: nobody is offered it */
   const none = await G(async () => { const H = window.H, wait = () => new Promise(r => setTimeout(r, 300)); delete H.cfg.prices.signpack; window.__game.render(); await wait(); const o = { card: !!document.querySelector('.nss-cd'), others: document.querySelectorAll('.shop-grid .shop-cd').length }; H.dr = 'signpack'; window.__game.render(); await wait(); o.buy = !!document.querySelector('[data-act="shop-buy"][data-p="signpack"],[data-act="shop-bag"][data-p="signpack"]'); H.dr = ''; H.cfg.prices.signpack = 'pri_signpack'; window.__game.render(); return o; });
@@ -71,7 +71,7 @@ async function run(theme, viewport, tag) {
   /* ── its page: the case, the packs laid in it, the pieces ── */
   await page.click('.nss-cd .shop-cd-open'); await page.waitForSelector('.shop-dr .nss-pv .nsc'); await sleep(400); await shot('page');
   const offer = await G(() => ({ packs: [...document.querySelectorAll('.shop-dr .nss-pk')].map(b => b.dataset.p), tiles: document.querySelectorAll('.shop-dr .shp-tile').length, text: document.querySelector('.shop-dr').textContent.replace(/\s+/g, ' ') }));
-  check(`${tag}: every pack on sale can be chosen, but not the Card Pack inside it or the set itself`, offer.packs.length === SOLD.filter(p => !['signpack', 'idpack'].includes(p)).length && !offer.packs.includes('idpack') && !offer.packs.includes('signpack') && offer.tiles === 15, { n: offer.packs.length, tiles: offer.tiles });
+  check(`${tag}: every pack on sale can be chosen, but not the Card Pack inside it or the set itself`, offer.packs.length === SOLD.filter(p => !['signpack', 'idpack'].includes(p)).length && !offer.packs.includes('idpack') && !offer.packs.includes('signpack') && offer.tiles === offer.packs.length, { n: offer.packs.length, tiles: offer.tiles });
   check(`${tag}: the page says what it costs and what comes with it, and promises no saving`, /€4\.99/.test(offer.text) && /The whole Nation Identity Card Pack/.test(offer.text) && !/worth|save/i.test(offer.text.replace(/saved for later|Save it for later/gi, '')), offer.text.slice(0, 600));
   const pick = async p => { await page.click(`[data-act="ns-pick"][data-p="${p}"]`); await sleep(120); };
   await pick('sagapack'); await pick('glasspack');

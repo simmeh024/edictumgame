@@ -427,7 +427,7 @@ test('in a bay a battalion defends at 20% less; waiting for one, or done, at its
   const fight = t => battle(foe, { units: at(t).units, situation: [], support: [], ground: [] }, { sea: false, terrain: 'lowland', forest: false }, bc).def;
   assert.ok(Math.abs(fight(1200) / fight(999) - 0.9) < 1e-9, String(fight(1200) / fight(999)));
   /* the battle at arrival hands it over, at the battle's own time */
-  assert.match(read('functions/ca-march-due.js'), /weak = r => rfSlow\(F\.conf\.vals, r, ev\.at\), A = armyNow\(FA, C\.str, weak\), D = armyNow\(FD, C\.str, weak\);/);
+  assert.match(read('functions/ca-march-due.js'), /weak = weakOf\(F\.conf\.vals, ev\.at\), A = armyNow\(FA, C\.str, weak\), D = armyNow\(FD, C\.str, weak\);/);
 });
 
 /* ── the game: its two parts, the lazy pages and the server's own ops together, on one fake Firestore ── */

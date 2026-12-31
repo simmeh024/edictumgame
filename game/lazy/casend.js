@@ -263,7 +263,11 @@
       if (!(rv() > a.rv)) CDV.army = { ...A, div, rv: a.rv };
       Object.assign(CSN, { div: '', part: '' }); cmrDue();
       toast(`The ${name} is on its way${a.k === 'at' ? (foe ? ' to attack' : ' to attack: an enemy division stands there') : ''}. It is there at ${peaceWhen(a.end, Date.now())}.`);
-    } catch (err) { if (CSN.c === c) CSN.msg = (err && err.message) || `The ${name} could not set out just now.`; else toast((err && err.message) || `The ${name} could not set out just now.`); }
+    } catch (err) {
+      /* a nation that cannot lose more land now (#849): the server says until when */
+      const D = (err && err.details) || {}, m = ((err && err.message) || `The ${name} could not set out just now.`) + (D.code === 'ca_mar_full' && D.until > 0 ? ` An attack can set out again ${D.until > Date.now() ? 'at ' + peaceWhen(D.until, Date.now()) : 'now'}.` : '');
+      if (CSN.c === c) CSN.msg = m; else toast(m);
+    }
     CSN.busy = '';
     if (S.view === 'map') { again('d-' + id); redrawMaps(); }
   }

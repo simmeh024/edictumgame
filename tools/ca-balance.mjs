@@ -98,8 +98,8 @@ export async function build({ check = false, values = STAND_IN, source = gameSou
   const get = numbersWith(values), { cfg, missing } = balanceCfg(get);
   const problems = cfgProblems(cfgFrom(get).cfg);
   /* the thresholds, from the specification */
-  const { battles, seed, tierStep, campaign } = specData().balance;
-  return { typical: t, current, problems, missing, result: missing.length ? null : balanceRun(cfg, { nations: t.nations, battles, seed, tierStep, campaign }) };
+  const { battles, seed, tierStep, campaign, two } = specData().balance;
+  return { typical: t, current, problems, missing, result: missing.length ? null : balanceRun(cfg, { nations: t.nations, battles, seed, tierStep, campaign, two }) };
 }
 
 export function report(r, what) {
@@ -115,6 +115,8 @@ export function report(r, what) {
   for (const a of names) L.push([a, ...names.map(d => `${Math.round((r.result.pairs[`${a}→${d}`] ?? NaN) * 100)}%`)].map(s => String(s).padEnd(12)).join(''));
   L.push('', 'A full-cap campaign against a quit nation (#830): the units the attacking division loses, and its attacks:');
   for (const c of r.result.campaigns) L.push(`${c.a.padEnd(12)} takes from ${c.d.padEnd(12)} ${c.lost} of ${c.units} units (${Math.round(c.cost * 1000) / 10}%) in ${c.attacks} attacks`);
+  L.push('', 'Two nations against a third in one day (#849): what it loses, and the strength it still has:');
+  for (const c of r.result.two.filter(x => x.a === x.b)) L.push(`${c.a.padEnd(12)} twice against ${c.d.padEnd(12)} ${c.hexes} hexes, ${c.lost} of ${c.units} units, ${c.bat} battered, ${Math.round(c.left * 100)}% left, after ${c.fought} battles`);
   return L.join('\n');
 }
 export const passed = r => r.current && !r.problems.length && !r.missing.length && r.result.checks.every(c => c.ok);

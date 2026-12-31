@@ -7,7 +7,8 @@
 //     is refused, so the game's own numbers cannot drift from them.
 // Its thresholds are BALANCE. The specification prints them (docs/citadel-ares-spec.md section 7), and the tools read
 // them through specData(). Since #830 it also fights whole campaigns against a quit nation, with their losses
-// (functions/ca-loss-core.js); #837 extends this to battles between divisions, sieges and the caps.
+// (functions/ca-loss-core.js), and since #849 two attackers on one nation, under the caps on what it can lose in a day
+// (functions/ca-cap-core.js); #837 extends this to battles between divisions and sieges.
 //
 // The typical nations (ca-typical.json) are written by node tools/ca-balance.mjs from the economy sheet's figures and
 // the game's own army formula, so the server has them without the game's source.
@@ -16,12 +17,14 @@ import { battle, cfgFrom, cfgGaps, BRANCHES, FIGHTS, TERRAINS, TERRAIN_DEF, TIER
 import { guardCounts, musterCfg, musterOf, MUSTER_SHOPS } from './ca-muster.js';
 import { lossCfg, lossRates, lossesOf } from './ca-loss-core.js';
 import { SEC_CFG, SEC_LEVELS, secBonus } from './ca-section-core.js';
+import { CAP_CFG, LAND_MS, UNITS_MS, batteredAfter, batteredSlow, landFull, landLost, landPass, lossSplit, unitsLeft, unitsTold } from './ca-cap-core.js';
 
 /* the thresholds. tierStep: the odds of a fresh model of the next tier, one on one in equal numbers on open ground,
    against a fresh model of the tier below: at least the first, at most the second. campaign (#830, idea 465): the hexes of
    a full conquest cap (functions/war-rules.js CONQ_BASE: a test keeps them the same), and the share of its units the
-   attacking division may lose taking them from a quit nation, on average and in the worst case */
-export const BALANCE = Object.freeze({ battles: 1000, seed: 795, tierStep: Object.freeze([0.55, 0.8]), campaign: Object.freeze({ hexes: 28, mean: 0.1, most: 0.15 }) });
+   attacking division may lose taking them from a quit nation, on average and in the worst case. two (#849, idea 451): the attacks each
+   of two nations makes on a third in one day */
+export const BALANCE = Object.freeze({ battles: 1000, seed: 795, tierStep: Object.freeze([0.55, 0.8]), campaign: Object.freeze({ hexes: 28, mean: 0.1, most: 0.15 }), two: Object.freeze({ attacks: 60 }) });
 export const TYPICAL_NATIONS = TYPICAL;
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 const EPS = 1e-9;
@@ -31,6 +34,7 @@ const r2 = x => Math.round(x * 100) / 100;
 
 /* the promises, in the order the specification lists them: k, and the promise in words */
 const stepText = ([lo, hi]) => `a fresh model of the next tier wins ${pc(lo)} to ${pc(hi)} of the time, one on one in equal numbers on open ground, against a fresh model of the tier below`;
+const twoText = T => `two nations that attack a third together, ${T.attacks} times each in one day, take no more land from it than a day may cost it (\`caps.land\`), destroy no more of its units than that (\`caps.units\`), and leave it the others, at worst all of them battered (\`caps.weak\`)`;
 const campaignText = C => `a full-cap campaign (${C.hexes} hexes won in open country) against a quit nation no larger than the attacker, which only its Home Guard defends, costs the attacking division at most ${pc(C.most)} of its units, and ${pc(C.mean)} on average`;
 export const PROMISES = Object.freeze([
   ['odds', 'every battle’s odds stay between the lowest and the highest chance (`battle.odds.min`, `battle.odds.max`)'],
@@ -44,18 +48,19 @@ export const PROMISES = Object.freeze([
   ['tierFull', 'a fresh model of the next tier beats a fully upgraded model of the tier below, one on one in equal numbers on open ground, in every branch, attacking or defending (the tier promise, idea 464)'],
   ['tierStep', stepText(BALANCE.tierStep)],
   ['campaign', campaignText(BALANCE.campaign)],
+  ['two', twoText(BALANCE.two)],
 ].map(([k, text]) => Object.freeze({ k, text })));
 export const BALANCE_KEYS = Object.freeze(PROMISES.map(p => p.k));
 
 /* the numbers the simulation reads, as get(key) gives each: the formula's, Muster Day's and strength's. missing: the
    keys with no value yet (then there is nothing to check) */
 export function balanceCfg(get) {
-  const B = cfgFrom(get), M = musterCfg(get), O = lossCfg(get), exp = get('strength.exp'), morale = get('strength.morale');
-  const missing = [...B.missing, ...M.missing, ...O.missing];
+  const B = cfgFrom(get), M = musterCfg(get), O = lossCfg(get), exp = get('strength.exp'), morale = get('strength.morale'), caps = Object.fromEntries(Object.values(CAP_CFG).map(k => [k, get(k)]));
+  const missing = [...B.missing, ...M.missing, ...O.missing, ...Object.keys(caps).filter(k => caps[k] === undefined || caps[k] === null)];
   if (!B.missing.length) missing.push(...cfgGaps(B.cfg));
   if (!Array.isArray(exp)) missing.push('strength.exp');
   if (!Array.isArray(morale)) missing.push('strength.morale');
-  return { cfg: { battle: B.cfg, muster: M.cfg, loss: O.cfg, exp, morale }, missing: [...new Set(missing)] };
+  return { cfg: { battle: B.cfg, muster: M.cfg, loss: O.cfg, exp, morale, caps }, missing: [...new Set(missing)] };
 }
 
 /* a seeded random number generator (mulberry32): the same seed, the same battles */
@@ -121,10 +126,41 @@ export function campaignOf(A, D, C, { hexes, fight = battle }) {
   return { units, lost, cost: units ? lost / units : 0, attacks, won: got >= hexes - EPS };
 }
 
+/* two nations attack a third in one day (#849, idea 451): A and B, each with its first mustered division, take turns against D,
+   attacks times each. D defends with whichever of its mustered divisions is stronger then, or its Home Guard where that is stronger
+   still, as in the resolver (functions/ca-fight.js fightOut). The dice are rng's. An attack that would take land D cannot lose any
+   more is not fought (functions/ca-march-due.js landShut). The attackers' own losses are left out, so they attack as hard as they
+   can all day. → {units: D's, lost: destroyed, bat: battered, hexes, fought, left: the share of its strength it still has} */
+export function twoOnOne(A, B, D, C, { attacks, fight = battle, seed = 849 }) {
+  const branch = { arms: 'infantry', tanks: 'tanks' }, R = rng(seed), H = LAND_MS / (attacks * 2 + 1);
+  const side = counts => MUSTER_SHOPS.map((w, i) => ({ i, m: w, mk: 1, branch: branch[w], tier: 1, count: counts[i], sections: 0, exp: C.exp[C.muster.exp], morale: 1, role: 1, bt: 0 })).filter(u => u.count > 0);
+  const own = n => musterOf(n.brigades, C.muster).divisions.map(d => side(Object.values(d.units))), guard = side(guardCounts(D.brigades, C.muster)).map(u => ({ ...u, exp: C.exp[0] }));
+  const atts = [own(A)[0], own(B)[0]], divs = own(D), all = () => divs.flat().reduce((t, u) => t + u.count, 0), units = all(), lc = divs.map(() => undefined), where = { sea: false, terrain: 'lowland', forest: false };
+  const now = us => us.filter(u => u.count > 0).map(u => { const s = batteredSlow(C.caps, u.bt, u.count); return { ...u, slow: s < 1 ? [s] : [] }; });
+  const strength = us => us.reduce((t, u) => t + u.count * batteredSlow(C.caps, u.bt, u.count), 0), full = strength(divs.flat());
+  let day = null, hexes = 0, bat = 0, fought = 0;
+  for (let i = 0; i < attacks * 2; i++) {
+    const at = 1e12 + i * H, au = { units: atts[i % 2] };
+    if (landFull(day, C.caps, at)) continue;
+    /* who defends: the strongest against this attack */
+    const tries = divs.map((us, k) => ({ k, us: now(us) })).filter(x => x.us.length).concat(guard.length ? [{ k: -1, us: guard }] : []).map(x => ({ ...x, r: fight(au, { units: x.us }, where, C.battle) }));
+    const best = tries.reduce((a, x) => (!a || x.r.p < a.r.p - EPS ? x : a), null), p = best ? best.r.p : C.battle.odds[1], win = R() < p;
+    fought++;
+    if (best && best.k >= 0) {
+      const L = lossesOf(best.us, lossRates(C.loss, p, win).def, { lc: lc[best.k], keep: !win }), S = lossSplit(L.lost, unitsLeft(day, C.caps, { have: all(), t: at, win: UNITS_MS })), c = S.gone.reduce((t, x) => t + x.c, 0);
+      lc[best.k] = L.lc; bat += S.n;
+      for (const u of divs[best.k]) { const of = l => l.filter(x => x.i === u.i).reduce((t, x) => t + x.c, 0), g = of(S.gone); u.bt = batteredAfter(u.bt, { n: u.count, c: g, b: of(S.bat) }); u.count -= g; }
+      if (c) day = unitsTold(day, { c, t: at, win: UNITS_MS });
+    }
+    if (win) { day = landPass(day, null, { c: hexes++, t: at, u: String(i % 2) }, at).from; }
+  }
+  return { units, lost: units - all(), bat, hexes, held: landLost(day, 1e12 + attacks * 2 * H), fought, left: full ? strength(divs.flat()) / full : 1 };
+}
+
 /* every promise checked over the battles: {battles, checks: [{k, ok, text, line, bad, first}], pairs} with pairs the
    attacker's mean odds for each pair of typical nations (for the report). Nothing to check while a number is missing
    (missing lists them). opt: {battle} another formula to fight with (the tests break one on purpose), {nations}, and
-   the thresholds {battles, seed, tierStep, campaign} (the tools hand in the specification's: specData().balance) */
+   the thresholds {battles, seed, tierStep, campaign, two} (the tools hand in the specification's: specData().balance) */
 export function balanceRun(cfg, opt = {}) {
   const C = cfg, fight = opt.battle || battle, nations = (opt.nations || TYPICAL.nations).filter(n => Number.isInteger(n.brigades) && n.brigades > 0);
   const N = opt.battles || BALANCE.battles, R = rng(opt.seed ?? BALANCE.seed);
@@ -197,13 +233,22 @@ export function balanceRun(cfg, opt = {}) {
   const avg = runs.reduce((t, r) => t + r.cost, 0) / runs.length;
   check('campaign', avg <= K.mean + EPS, () => `the campaigns cost ${pc(avg)} on average`);
 
+  /* two on one (#849): every pair of typical nations against each that neither is too large to attack */
+  const T = opt.two || BALANCE.two, pairs2 = [];
+  nations.forEach((A, i) => nations.slice(i).forEach((E, j) => { for (const D of nations) {
+    const r = twoOnOne(A, E, D, C, { attacks: T.attacks, fight, seed: 849 + i * 100 + j * 10 }), what = `${A.name} and ${E.name} against ${D.name}`, most = Math.ceil(C.caps[CAP_CFG.units] * r.units - EPS);
+    pairs2.push({ a: A.name, b: E.name, d: D.name, ...r });
+    check('two', r.hexes <= C.caps[CAP_CFG.land] && r.lost <= most && r.left >= (1 - most / r.units) * (1 - C.caps[CAP_CFG.weak]) - EPS,
+      () => `${what}: it lost ${r.hexes} hexes and ${r.lost} of its ${r.units} units, and kept ${pc(r.left)} of its strength`);
+  } }));
+
   const checks = PROMISES.map(({ k, text: t }) => {
-    const s = st[k], ok = s.bad === 0, text = k === 'tierStep' ? stepText(step0) : k === 'campaign' ? campaignText(K) : t;
+    const s = st[k], ok = s.bad === 0, text = k === 'tierStep' ? stepText(step0) : k === 'campaign' ? campaignText(K) : k === 'two' ? twoText(T) : t;
     const line = ok ? `${text} (${s.n.toLocaleString('en-GB')} times)` : `${text}: ${s.first}${s.bad > 1 ? ` (and ${(s.bad - 1).toLocaleString('en-GB')} more)` : ''}`;
     return { k, ok, text, line, n: s.n, bad: s.bad, first: s.first };
   });
   const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
-  return { battles: N, checks, campaigns: runs, pairs: Object.fromEntries(Object.entries(pairs).map(([k, a]) => [k, r2(mean(a))])) };
+  return { battles: N, checks, campaigns: runs, two: pairs2, pairs: Object.fromEntries(Object.entries(pairs).map(([k, a]) => [k, r2(mean(a))])) };
 }
 
 /* the promises a set of numbers breaks, one line each, for the portal: none while a number is missing */

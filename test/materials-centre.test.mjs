@@ -280,6 +280,7 @@ test('the warning: three days ahead in the bell, and in the Almanac for a push w
   assert.equal(pins(n, NOW + 13 * DAY).length, 0); const told = c.NOTIF_SOURCES[0](n, NOW + 13 * DAY); assert.equal(told.length, 1); assert.ok(near(told[0].t, NOW + 12 * DAY, 5) && /turned itself off/.test(told[0].txt));
   assert.equal(c.NOTIF_SOURCES[0](nation(lab(), { off: NOW - DAY }), NOW).length, 0, 'turned off by the player: no news');
   const ev = copy(c.almEvents(n, NOW)); assert.deepEqual(ev.map(x => [x.k, Math.round((x.at - NOW) / DAY), x.kd, x.go]), [['mtc:warn', 7, 'run', 'research'], ['mtc:low', 10, 'run', 'research'], ['mtc:off', 12, 'run', 'research']]);
+  assert.ok(ev.every(x => !x.u) && copy(c.almEvents(n, NOW + 8 * DAY)).filter(x => x.u).length === 2, 'urgent from three days ahead');
   assert.ok(ev.every(x => x.t.length <= 140 && x.l.length <= 160)); assert.deepEqual(copy(c.ALM_KINDS[0]).slice(2), ['nation', 1], 'on unless the player turns it off');
   c.ALM.fired.push({ k: 'mtc:warn', a: ev[0].at }); assert.equal(c.almEvents(at(605), NOW)[0].at, ev[0].at, 'told once: a small change does not ring again'); assert.ok(c.almEvents(at(900), NOW)[0].at > ev[0].at + DAY);
   assert.deepEqual(copy(c.almEvents(nation(lab(), { o: { timber: 3 }, s: 1, off: NOW - DAY, on: NOW + 2 * DAY }), NOW)).map(x => x.k), ['mtc:on']);

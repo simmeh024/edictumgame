@@ -136,5 +136,5 @@ lifted: [ca-ceasefires.md](ca-ceasefires.md) (#845).
 ## Not here
 
 - The reserve that joins a last stand (#804), allies' support and relief (#930), posts
-  (#858), artillery (#874), a cap on what a nation can lose (#849).
+  (#858), artillery (#874). What a siege can cost at most: [ca-caps.md](ca-caps.md) (#849).
 - The push message and the letter. The pop-up of a final storm is in [ca-battle-report.md](ca-battle-report.md) (#834). Sieges in the balance simulation (#837).

@@ -58,13 +58,13 @@ PT_NICKS.push(
 for(const x of PT_NICKS)PT_NICK_BY[x[0]]=x;
 
 /* ── the drawings: a lazy page ── */
-LZ_API.ptmore=()=>({ptQ,ptLeaf,ptTp,ptCuts,ptCut,ptK,ptL,ptM,ptN,ptC,ptInP,ptBraid,ptSeg,ptPt,ptR2,cvF,cvSmooth,rng,hash,PT_RT,PT10});
+LZ_API.ptmore=()=>({ptQ,ptLeaf,ptTp,ptCuts,ptCut,ptK,ptL,ptM,ptN,ptC,ptInP,ptBraid,ptSeg,ptPt,ptR2,ptT,cvF,cvSmooth,rng,hash,PT_RT,PT10});
 let pt10On=false,pt10Wait=false;
 /* the drawings, once they are here (and the first time: the hook in, every bust drawn again, the rings' masks); while
    they load, the hook goes in as they arrive, before the page is drawn again (lzLoad's render) */
 function pt10Mod(){
   const m=lzMod('ptmore');
-  if(m&&!pt10On){pt10On=true;ptHook=m.draw;PT_BUSTS.clear();}
+  if(m&&!pt10On){pt10On=true;ptHookAdd(m.draw,1);PT_BUSTS.clear();}
   if(m)try{m.masks();}catch(e){}
   else if(!pt10Wait&&LZ.ld.ptmore){pt10Wait=true;LZ.ld.ptmore.then(()=>{pt10Wait=false;pt10Mod();},()=>{pt10Wait=false;});}
   return m;

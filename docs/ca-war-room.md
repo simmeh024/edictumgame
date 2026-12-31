@@ -37,13 +37,14 @@ way are counted on the World map's entry, where they are drawn.
 | The regular army | the old war office's cards: the strip, where one may attack, war weariness, the ground, the cities, the reports | as before |
 
 - **A day** is the one the limit on hexes taken goes by (`gsWin`): the last 21 hours.
-- **Losses are what was lost, not a limit on it.** No limit on the units or the hexes a nation can lose in a day exists yet
-  (#849), so the page names none. The part that adds one shows it here, beside what was lost.
+- **What it can still lose** ([ca-caps.md](ca-caps.md), #849) stands beside what was lost, by the server's own count: the hexes of the 28,
+  until when no more can be taken, and how many more units can be destroyed in its defence before the rest are only battered.
 - The Home Guard's losses are not the army's: its battles count, its soldiers count, its units do not.
 - **The older battles of a busy day.** The page follows the last eight reports. When all eight are of the last day it reads the
   others of that day once, and again only when more than eight came since, after ten minutes at the soonest (200 at most). It is
   the only read of its own.
-- The designs (`ca.refit-designs`) are followed while the page is open, for the refits due.
+- The designs (`ca.refit-designs`) are followed while the page is open, for the refits due, and the nation's count of what it lost
+  (`ca.cap-day`), for the limits.
 
 ## Drawing it again
 

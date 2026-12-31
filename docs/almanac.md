@@ -58,6 +58,8 @@ alone.
   - builds and the building queue
   - studies, and the Research Lab's works and new wing
   - embassy stages
+  - the Materials Laboratory's running costs: three days before they run out, when they do, when it turns itself off, and
+    its restart ([materials-centre.md](materials-centre.md))
   - Intelligence training
   - the next parade
   - when taxes may go up or down again
@@ -104,7 +106,8 @@ alone.
 
 - **A bell on any row** (also on the strip and the page's cards). Pressing it again silences it.
 - **"Always remind me of"** sets bells for whole kinds:
-  - crises; builds, studies and embassies; Assembly votes; alliance votes, loans and festivals are on by default
+  - crises; builds, studies and embassies; Assembly votes; alliance votes, loans and festivals; a
+    building short of its running costs are on by default
   - Games results, Certamen entries and shop items leaving are off by default
 
   A row of a kind that is on can still be silenced on its own.

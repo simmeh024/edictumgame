@@ -87,7 +87,7 @@ function divsOf(army) {
       const ok = sl && typeof sl === 'object' && idOk(sl.m);
       const u = ok && sl.u && typeof sl.u === 'object' && !Array.isArray(sl.u)
         ? Object.keys(sl.u).filter(k => markOk(k) && countOk(sl.u[k])).sort((a, b) => a - b).slice(0, MAX_MARKS).map(k => [Number(k), sl.u[k]]) : [];
-      return ok ? { m: sl.m, x: sl.x, u, ...(sl.rf ? { rf: sl.rf } : {}) } : null;
+      return ok ? { m: sl.m, x: sl.x, u, ...(sl.rf ? { rf: sl.rf } : {}), ...(countOk(sl.bt) ? { bt: sl.bt } : {}) } : null;
     });
     return { id, b: idOk(d.b) ? d.b : '', s };
   });
@@ -108,7 +108,7 @@ export function heldOf(head, army) {
   };
   const divs = divsOf(army).map(d => ({
     id: d.id, b: d.b,
-    s: d.s.map((sl, i) => sl && { m: sl.m, x: sl.x, ...(sl.rf ? { rf: sl.rf } : {}), u: sl.u.map(([mk, want]) => { const got = take(sl.m, mk, want); if (got < want) over.push({ div: d.id, i, m: sl.m, mk, want, held: got }); return [mk, got]; }) }),
+    s: d.s.map((sl, i) => sl && { m: sl.m, x: sl.x, ...(sl.rf ? { rf: sl.rf } : {}), ...(sl.bt ? { bt: sl.bt } : {}), u: sl.u.map(([mk, want]) => { const got = take(sl.m, mk, want); if (got < want) over.push({ div: d.id, i, m: sl.m, mk, want, held: got }); return [mk, got]; }) }),
   }));
   const reserve = {};
   for (const [m, marks] of Object.entries(head && head.u && typeof head.u === 'object' ? head.u : {})) {
@@ -144,8 +144,9 @@ export function unitStrength(u, cfg) {
       mark has one (#815: the formula shrinks its weaknesses by it, and functions/ca-section-core.js sdRate its losses),
       s a division's strength, total the
       divisions' together; over and skip say what was claimed and ignored (beyond the ledger; no design for it).
-      weak: in a battle, the factor a battalion in refit fights at then (#821: its refit, rf, → 1 or less), kept on its units
-      as a slowdown (slow); a division's own strength (s) stays its whole one */
+      weak: in a battle, the factors a battalion fights at then: weak(rf, bt, n), its refit (#821) and how many of its n units are
+      battered (#849) → a factor or several, 1 or less, kept on its units as slowdowns (slow), bt with them; a division's own
+      strength (s) stays its whole one */
 export function armyOf(head, designs, army, cfg, weak = null) {
   need(cfg);
   const H = heldOf(head, army), bm = army && army.bm && typeof army.bm === 'object' ? army.bm : {};
@@ -155,12 +156,12 @@ export function armyOf(head, designs, army, cfg, weak = null) {
     const morale = moraleOf(d.b && has(bm, d.b) ? bm[d.b] : undefined, cfg), units = [];
     d.s.forEach((sl, i) => {
       if (!sl) { skip.push({ div: d.id, i, why: 'not a slot' }); return; }
-      const exp = expOf(sl.x, cfg), slow = sl.rf && weak ? weak(sl.rf) : 1;
+      const exp = expOf(sl.x, cfg), n = sl.u.reduce((t, [, c]) => t + c, 0), bt = weak && sl.bt ? Math.min(sl.bt, n) : 0, slow = weak && (sl.rf || bt) ? [weak(sl.rf, bt, n)].flat().filter(x => x < 1) : [];
       for (const [mk, count] of sl.u) {
         if (!count) continue;
         const sp = specOf(designs, sl.m, mk);
         if (sp.why) { skip.push({ div: d.id, i, m: sl.m, mk, why: sp.why }); continue; }
-        units.push({ branch: sp.branch, tier: sp.tier, count, sections: sp.sections, exp, morale, i, m: sl.m, mk, ...(sp.sd ? { sd: sp.sd } : {}), ...(slow < 1 ? { slow: [slow] } : {}) });
+        units.push({ branch: sp.branch, tier: sp.tier, count, sections: sp.sections, exp, morale, i, m: sl.m, mk, ...(sp.sd ? { sd: sp.sd } : {}), ...(slow.length ? { slow } : {}), ...(bt ? { bt } : {}) });
       }
     });
     const s = units.reduce((t, u) => t + unitStrength(u, cfg), 0);

@@ -24,10 +24,13 @@ const KINDS = { 'sh-linden': 'shield', 'c-raven': 'charge', 'e-raven': 'emblem',
   'rp-wolf': 'portrait', 'cn-interlace': 'cunote', 'cm-hacksilver': 'cumetal', 'cs-halfcut': 'cushape', 'np-runestone': 'plate', 'mo-worldtree': 'dome', 'pb-ravens': 'ppback',
   'of-meadhall': 'office', 'an-skald': 'anthem' };
 
-test('the catalogue: €1.99 once, giftable, thirty pieces of thirty kinds, no window of its own', () => {
+/* the two portrait pieces of 31 December 2026 (test/portraits-two.test.mjs) */
+const LATER = ['rp-eyeguard', 'rp-raven'];
+
+test('the catalogue: €1.99 once, giftable, thirty pieces of thirty kinds and two more for the portrait, no window of its own', () => {
   assert.equal(P.name, 'Saga Pack'); assert.equal(P.kind, 'once'); assert.equal(P.amount, 199);
   assert.ok(P.giftable && P.optional, 'giftable, and offered once its Paddle price is set'); assert.ok(!P.from && !P.until, 'it stays in the Shop');
-  assert.deepEqual(P.grants, Object.keys(KINDS)); assert.equal(new Set(Object.values(KINDS)).size, 30, 'one piece for each kind');
+  assert.deepEqual(P.grants, [...Object.keys(KINDS), ...LATER]); assert.equal(new Set(Object.values(KINDS)).size, 30, 'one piece for each kind');
   for (const [p, Q] of Object.entries(C)) if (p !== 'sagapack') for (const id of [...(Q.grants || []), ...(Q.collection || []), ...(Q.drops || []).flatMap(d => d.ids)]) assert.ok(!KINDS[id], `${id} is new, not ${p}’s`);
 });
 

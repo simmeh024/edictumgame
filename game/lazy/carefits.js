@@ -76,14 +76,14 @@
       return h + (off ? offHTML(L, at, now) : ` <button type="button" class="linkish small" data-crf="off" data-at="${attr(at)}">Call off…</button>`);
     }
     const to = markOf(sl.m), n = C.rfBehind(sl, to);
-    if (!n) return '';
-    const h = ` <span class="${n >= C.RF_WARN ? 'chip crf-old' : 'hint'}">${plural(n, 'mark', 'marks')} behind</span>`;
+    if (!n && !C.rfBat(sl)) return '';
+    const h = n ? ` <span class="${n >= C.RF_WARN ? 'chip crf-old' : 'hint'}">${plural(n, 'mark', 'marks')} behind</span>` : '';
     if (!acts || away) return h;
     const link = `<button type="button" class="linkish small" data-crf="one" data-at="${attr(at)}"${here ? ' aria-expanded="true"' : ''}>Refit…</button>`;
     if (!here) return h + ' ' + link;
     const P = C.rfPlan(facts(L), at, now), x = P.list[0];
     return h + ` ${link}<div class="cdv-form crf-form" role="group" aria-label="Refit this battalion">`
-      + (x ? `<p>${plural(x.c, 'unit', 'units')} of ${esc(nameOf(sl.m))} to Mk ${x.to}: ${priceHTML(P, now)}</p><p class="hint">${hold(at)}</p>` : `<p class="hint">${esc(C.RF_WHY[P.why])}</p>`) + said(at)
+      + (x ? `<p>${x.c ? `${plural(x.c, 'unit', 'units')} of ${esc(nameOf(sl.m))} to Mk ${x.to}${x.bt ? `, and ${plural(x.bt, 'battered unit', 'battered units')} made whole` : ''}` : `${plural(x.bt, 'battered unit', 'battered units')} of ${esc(nameOf(sl.m))} made whole`}: ${priceHTML(P, now)}</p><p class="hint">${hold(at)}</p>` : `<p class="hint">${esc(C.RF_WHY[P.why])}</p>`) + said(at)
       + `<div class="row">${x ? btn('go', at, 'Refit', CDV.busy || lackOf(P.p, have(now)).length) + ' ' : ''}<button type="button" class="btn ghost small" data-crf="cancel">${x ? 'Cancel' : 'Close'}</button></div></div>`;
   }
   /* calling off: what comes back */
@@ -101,18 +101,20 @@
     let h = '';
     if (P.list.length) {
       const why = [...new Set(P.left.filter(x => /_(motor|armoury)$/.test(x.why)).map(x => x.why))];
-      h += `<p class="crf-all"><b>Refit</b> ${plural(P.list.length, 'battalion', 'battalions')} to the current mark: ${priceHTML(P, now)}</p>`
+      h += `<p class="crf-all"><b>Refit</b> ${plural(P.list.length, 'battalion', 'battalions')} ${P.list.some(x => x.c) ? `to the current mark${P.list.some(x => x.bt) ? ', battered units made whole' : ''}` : 'to make battered units whole'}: ${priceHTML(P, now)}</p>`
         + why.map(w => `<p class="hint">${esc(C.RF_WHY[w])}</p>`).join('');
       if (acts) h += `<p>${btn('go', at, CDV.busy && CDV.ui.rfgo === d.id ? 'Refitting…' : 'Refit all', CDV.busy || lackOf(P.p, have(now)).length)} <span class="hint">${hold(at)}</span></p>`;
     } else if (going.length) {
       const end = Math.max(...going.map(sl => C.rfEnd(sl.rf)));
       h += `<p class="crf-all"><b>In refit</b> ${plural(going.length, 'battalion', 'battalions')}, ${going.length > 1 ? 'all ' : ''}done ${esc(when(end, now))}. <span class="hint">Until then the division cannot march or disband.</span></p>`;
-    } else if (d.s.some(sl => C.rfBehind(sl, markOf(sl.m)))) h += `<p class="hint">${esc(C.RF_WHY[P.why] || '')}</p>`;
+    } else if (d.s.some(sl => C.rfBehind(sl, markOf(sl.m)) || C.rfBat(sl))) h += `<p class="hint">${esc(C.RF_WHY[P.why] || '')}</p>`;
     else h += '<p class="hint">Every unit has the current mark.</p>';
+    const bt = d.s.reduce((t, sl) => t + C.rfBat(sl), 0), weak = caCfg('caps.weak');
+    if (bt) h += `<p class="hint" data-bat>${plural(bt, 'unit is', 'units are')} battered${weak > 0 ? `: ${bt === 1 ? 'it fights' : 'they fight'} ${Math.round(weak * 100)}% less well until a refit makes ${bt === 1 ? 'it' : 'them'} whole` : ''}.</p>`;
     /* more than one: called off together. One alone has its own link on its line */
     if (acts && going.length > 1) h += CDV.ui.rfoff && same(CDV.ui.rfoff, at) ? offHTML(L, at, now) : `<p><button type="button" class="linkish small" data-crf="off" data-at="${attr(at)}">Call off all ${going.length} refits…</button></p>`;
     h += said(at) + leftHTML();
-    if (acts || d.kc) h += `<p class="crf-keep"><label><input type="checkbox" data-crf="keep" data-d="${esc(d.id)}"${d.kc ? ' checked' : ''}${!acts || CDV.busy ? ' disabled' : ''}> Keep current</label> <span class="hint">Refits a battalion that is behind as soon as a refit bay is free and your stock pays for it. Your game has to be open.</span></p>`;
+    if (acts || d.kc) h += `<p class="crf-keep"><label><input type="checkbox" data-crf="keep" data-d="${esc(d.id)}"${d.kc ? ' checked' : ''}${!acts || CDV.busy ? ' disabled' : ''}> Keep current</label> <span class="hint">Refits a battalion that is behind or has battered units as soon as a refit bay is free and your stock pays for it. Your game has to be open.</span></p>`;
     return `<div class="crf-sec" data-ca="ca1">${h}</div>`;
   }
   const leftHTML = () => { const e = left(); return e && e.id === CRF.kept && !CDV.busy ? `<p class="hint crf-left">${esc(corCost(e.r))} ${Object.keys(e.r).length === 1 ? 'is' : 'are'} set aside for a refit that did not go through. It goes to the next one, or <button type="button" class="linkish" data-crf="back">give it back</button>.</p>` : ''; };
@@ -180,7 +182,7 @@
     if (!r || !r.ok || !r.army) { CRF.kept = ''; done(FAIL); settle(); return false; }
     took(r); end('drop', id); CDV.ui = auto ? CDV.ui : {}; done(''); crfDue();
     const what = at.d !== undefined ? `the ${divSay(L, at.d)}` : 'the reserve', one = P.list[0];
-    toast(r.dup ? 'That refit was started already.' : `${auto ? 'Keep current: ' : ''}${P.list.length > 1 ? `${P.list.length} battalions` : `${n0(one.c)} × ${nameOf(one.m)}`} of ${what} in for refit, for ${costSay(price)}: ${P.list.length > 1 ? 'all ' : ''}done ${when(P.end, Date.now())}.`);
+    toast(r.dup ? 'That refit was started already.' : `${auto ? 'Keep current: ' : ''}${P.list.length > 1 ? `${P.list.length} battalions` : `${n0(one.c || one.bt)} × ${nameOf(one.m)}`} of ${what} in for refit, for ${costSay(price)}: ${P.list.length > 1 ? 'all ' : ''}done ${when(P.end, Date.now())}.`);
     return true;
   }
   /* refits called off, or Keep current set: the record's revision goes with it */
