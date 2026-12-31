@@ -823,7 +823,7 @@ function uxPersist(){if(!UXP.scope)return;try{UXP.data=uxCleanData(UXP.data);ses
 function uxSnapshot(){
   const fields={};for(const k of UX_FIELDS[S.view]||[])if(S[k]!==undefined)try{fields[k]=clone(S[k]);}catch(e){}
   const h=cvMeasure();
-  return {route:uxKey(),view:S.view,y:Math.max(0,window.scrollY||0),fields,...(h?{h}:{}),...(S.view==='passport'?{pp:{tab:PP.tab,dtab:PP.dtab,at:PP.at}}:{})};
+  return {route:uxKey(),view:S.view,y:Math.max(0,window.scrollY||0),fields,...(h?{h}:{}),...(S.view==='passport'?{pp:{tab:PP.tab,at:PP.at}}:{})};
 }
 function uxCapture(){
   if(!S.nation||uxScope()!==UXP.scope||!UXP.route||UXP.restoring)return;
@@ -1061,7 +1061,7 @@ function uxUnlockInfo(id){
 }
 function uxAddUnlocks(){
   for(const el of document.querySelectorAll('#main [data-ux-unlock],#main .locked[data-id],#main .locked[data-v]')){
-    const id=el.dataset.uxUnlock||el.dataset.id||el.dataset.v;if(!id||!UNLOCKS[id]||!czLocked(id)||el.parentElement?.classList.contains('ux-unlock-wrap'))continue;
+    const id=el.dataset.uxUnlock||el.dataset.id||el.dataset.v;if(!id||!UNLOCKS[id]||!czLocked(id)||el.parentElement?.classList.contains('ux-unlock-wrap')||el.closest('.cz-pk,.cz-col'))continue;/* Customise's picker and Collection say it themselves */
     const info=uxUnlockInfo(id),b=document.createElement('button');b.type='button';b.className='linkish small ux-unlock-link';b.dataset.act='ux-unlock';b.dataset.id=id;b.textContent=info.label;b.setAttribute('aria-label',info.label+' for '+UNLOCKS[id].n);
     if(el.tagName==='BUTTON'||el.getAttribute('role')==='img'){const wrap=document.createElement('span');wrap.className='ux-unlock-wrap';el.before(wrap);wrap.append(el,b);}else if(!el.querySelector('.ux-unlock-link'))el.appendChild(b);
   }

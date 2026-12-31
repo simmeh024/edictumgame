@@ -496,8 +496,9 @@ function woStrip(now){
   if(wr3Reserve(n))out.push(woCell('Veterans’ reserve','<span class="wo-v sm">One more point</span>',`Until ${esc(fmtDate(n.vet.u))}`));
   return `<div class="wo-strip">${out.join('')}</div>`;
 }
-/* one card for each front: the figures, the war box the map and the nation page already show, and the running bill */
-function woFront(x,T,now){
+/* one card for each front: the figures, the war box the map and the nation page already show, and the running bill. F: as
+   one that folds, with its key k, whether it is open, and a line for its head (the War Room, 2027-01-05-ca-war-room.js) */
+function woFront(x,T,now,F){
   const me=myId(),ws=warWith(x.id),mi=T.byId[me],ei=T.byId[x.id],chips=[];
   chips.push(`<span class="chip war">${ws.direct?'At war':'Alliance war'}</span>`);
   if(ws.direct&&ws.theyOffered&&!ws.iOffered)chips.push('<span class="chip ok">Offers peace</span>');
@@ -512,12 +513,12 @@ function woFront(x,T,now){
   if(s){const mt=RES.filter(r=>s.m&&s.m[r]>=1).map(r=>`<b>${fmt0(s.m[r])} ${r}</b>`);
     if(mt.length)bill.push(`Spent so far: ${list(mt)}`);
     if(s.p>0)bill.push(`People lost: <b>${esc(fmtPopShort(s.p))}</b>`);}
-  return `<article class="front"><div class="front-h"><span class="mflag">${flagSVG(x.n.flag,'Flag of '+x.n.name)}</span>
-    <span class="front-nm"><b>${esc(x.n.name)}</b><span class="front-meta">${meta}</span></span><span class="front-chips">${chips.join('')}</span></div>
+  return `${F?`<details class="front" data-uxk="${esc(F.k)}"${F.open?' open':''}><summary class="front-h">`:'<article class="front"><div class="front-h">'}<span class="mflag">${flagSVG(x.n.flag,'Flag of '+x.n.name)}</span>
+    <span class="front-nm"><b>${esc(x.n.name)}</b><span class="front-meta">${meta}</span></span><span class="front-chips">${chips.join('')}</span>${F?F.line+'</summary>':'</div>'}
     <div class="front-b"><dl class="wr3-dl">${figs.map(f=>`<div><dt>${esc(f.k)}</dt><dd${f.down?' class="down"':''}>${f.v}</dd></div>`).join('')}</dl>
     ${warControls(x)}
     <div class="row" style="margin-top:12px"><button class="btn ghost" data-act="map-open" data-id="${esc(x.id)}">Open the front on the map</button></div>
-    ${bill.length?`<p class="bill">${bill.map(t=>`<span>${t}</span>`).join('')}</p>`:''}</div></article>`;
+    ${bill.length?`<p class="bill">${bill.map(t=>`<span>${t}</span>`).join('')}</p>`:''}</div>${F?'</details>':'</article>'}`;
 }
 /* an ally's war this nation has not joined: the list, the wording and the control come from the Wars tab's
    own helpers (allyWars), so the two pages cannot drift apart */
@@ -571,7 +572,7 @@ function woTargetCard(T,now){
     <p class="hint" style="margin-top:12px">${rest?`${rest} more ${rest===1?'hex is':'hexes are'} within reach. `:''}${conqCap(S.nation)?esc(conqCap(S.nation)):rd.r<1?`Your army is not ready. The next readiness point arrives in ${esc(fmtDur(rd.next))}.`:`An attack uses 1 readiness point. You have ${rd.r} of ${rd.max}.`}</p>${gsMeter(S.nation)}<p class="hint">Captured cities: <b>${cqHeld(S.nation)} of ${cqCap(S.nation)}</b>.${cqFull(S.nation)?' There is no room to keep another.':''}</p></section>`;
 }
 /* what the war layer draws, in words, so it reads with the layer off and by a screen reader */
-function woGround(T,now){
+function woGroundItems(T,now){
   const me=myId(),mi=T.byId[me],n=S.nation,items=[];
   try{for(const s of wrSiegesOn(me,now)){const at=wrSiegeReady(s);items.push(['siege',`<b>Your capital is under siege.</b> ${esc(s.an||nameOf(s.a))}’s final assault can come ${now<at?`from ${esc(peaceWhen(at,now))}`:'at any moment'}.`]);}}catch(e){}
   try{if(S.mode==='world')for(const x of WR.docs.values()){
@@ -586,6 +587,9 @@ function woGround(T,now){
   if(raided)items.push(['raid',`<b>${raided} of your ${raided===1?'hexes was':'hexes were'} raided</b> and ${raided===1?'yields':'yield'} nothing until tomorrow.`]);
   if(forts)items.push(['fort',`<b>${forts} of your hexes ${forts===1?'is':'are'} fortified.</b>`]);
   if(mem)items.push(['mem',`<b>${mem} war ${mem===1?'memorial stands':'memorials stand'}</b> in your capital.`]);
+  return items;
+}
+function woGround(T,now,items=woGroundItems(T,now)){
   if(!items.length)return '';
   return `<section class="st-card wo-card"><h3 class="st-h">On the ground</h3><ul class="wo-g">${items.map(([k,t])=>`<li><i class="lg-wr3 lg-wr3-${k}"></i><span>${t}</span></li>`).join('')}</ul>
     <div class="row" style="margin-top:12px"><button class="btn ghost sm" data-act="war-front">Open the war map</button></div></section>`;

@@ -7,6 +7,7 @@
 // (test/new-year-gift.mjs) opens the boxes in the game and wears what they hold.
 // Run with: node --test test/new-year-gift.test.mjs
 import {readFileSync,existsSync} from 'node:fs';
+import fs from 'node:fs';
 import vm from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -101,7 +102,7 @@ test('the passport’s UV mark is a kind of its own: the Rosette for everyone, k
   has("uv:K(g.uv,'ppuv')}",'the record keeps it');has("num:'roman',uv:'pu-rosette'}",'everyone starts with the Rosette');
   has("uv:pick(rg,'uv','ppuv')||D.g.uv}",'only one the nation holds');
   has("art=PP_UVART[n?ppDesign(n).g.uv:''];",'the UV page draws the nation’s');
-  has("grp('Under the UV lamp',`<div class=\"pp-tiles\">${ppKinds('ppuv').map(id=>ppTile('g.uv',id,d.g.uv,ppMini(ppUvTile(n,id),'tall'))).join('')}</div>`");
+  {const lazy=fs.readFileSync(new URL('../game/lazy/ppstudio.js',import.meta.url),'utf8');assert.ok(lazy.includes("{ f: 'uv', k: 'ppuv', t: 'Under the UV lamp' }")&&lazy.includes("if (f === 'uv') return mini(ppUvTile(n, id), 'tall');"),'chosen in the Passport Studio');}
   has("ppuv:'g'",'its tab');has("ppuv:`the ${U.n} UV mark for the passport`",'what an unlock says');has("ppuv:'passport UV mark'");
 });
 

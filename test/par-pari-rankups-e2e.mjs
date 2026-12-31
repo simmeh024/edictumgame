@@ -71,7 +71,7 @@ async function look([theme, viewport, tag]) {
     for (const id of X.PRU_IDS) { const T = UX.unlockTarget(id); if (!T) { out.push(id + ': no place'); continue; } UX.unlockShow(id); let ok = false; for (let i = 0; i < 12 && !ok; i++) { await new Promise(r => setTimeout(r, 60)); ok = !!document.querySelector(T.target); } if (!ok) out.push(id + ': ' + T.target); }
     return out; });
   check(`${tag}: every piece’s link lands on it in Customise`, !lost.length, lost);
-  await page.evaluate(() => { for (const id of ['cst-close', 'fs-close']) { const b = document.getElementById(id); if (b) b.click(); } }); await sleep(200);
+  await page.evaluate(() => { for (const b of document.querySelectorAll('.cst:not([hidden]) [data-cst="close"],.cst:not([hidden]) [data-fst="close"],.cst:not([hidden]) [data-ars="close"],.cst:not([hidden]) [data-scs="close"],.cst:not([hidden]) [data-pps="close"]')) b.click(); }); await sleep(200);
 
   /* worn: every slot keeps its piece through a save */
   const worn = await page.evaluate(() => {

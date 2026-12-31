@@ -488,8 +488,6 @@
 @media (max-width:959px){.cz-subs{padding-right:24px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 24px),transparent)}}
 /* finding */
 .cz-tools{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;margin:0 0 22px}
-.cz-find{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;flex:1 1 420px;min-width:0}
-.cz-find .input{flex:1 1 220px;min-width:0}
 .cz-fil .seg-b{min-height:40px}
 .cz-tools .cz-count{flex:0 1 230px}
 .cz-disp-moved{flex-basis:100%;margin:0}
@@ -538,7 +536,6 @@
 .cz-pulse{animation:czPulse 2.4s ease-out}
 @keyframes czPulse{0%,30%{box-shadow:0 0 0 4px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
 @media (prefers-reduced-motion:reduce){.cz-pulse{animation:none;outline:3px solid var(--accent);outline-offset:2px}}
-.cz-seeall{display:none}
 .cz-sec{scroll-margin-top:calc(var(--cz-top,0px) + var(--cz-dock-h,0px) + 16px)}
 .cz-arms-fig{top:calc(var(--cz-top,0px) + var(--cz-dock-h,0px) + 12px)}
 @media (max-width:420px){.cz-tab-n{display:none}}
@@ -549,11 +546,6 @@
   .cz-ctx .seg-b{min-height:32px;padding-inline:8px;font-size:12px}
   .cz-tab{padding:0 11px;font-size:14px}
   .cz-tabs{margin-inline:-6px}
-  .cz-scroll:not(.cz-all){display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;overscroll-behavior-x:contain}
-  .cz-scroll:not(.cz-all)>*{flex:0 0 42%;scroll-snap-align:start}
-  .cz-mgrid.cz-scroll:not(.cz-all)>*{flex-basis:26%}
-  .cz-g-t.cz-scroll:not(.cz-all)>*{flex-basis:72%}
-  .cz-seeall{display:inline-block;margin-top:6px}
   .cz-near-l>li{grid-template-columns:56px minmax(0,1fr)}
   .cz-near-b{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px}
   .fs-l .cz-sec-tl{margin-left:0;padding-left:0;flex-basis:100%;margin-top:6px}

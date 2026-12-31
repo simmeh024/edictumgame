@@ -3,7 +3,7 @@
 //   - the war box of a player's nation has a second button. It warns first: this declares war without a cause, and what that
 //     costs. Cancelled, nothing is declared; the casus belli is one press away;
 //   - going on declares the war by itself: saved with its mark, as a public document, sealed, and noted for its marches; the
-//     box, the war office and the map count down to the first attack, and the weariness card and the reputation say so;
+//     box, the War Room and the map count down to the first attack, and the weariness card and the reputation say so;
 //   - today's attacks wait: said in words before they are tried, and held by the referee. Its time passed, they do not;
 //   - the server refuses one on a protected nation, and the page takes that war back out of its record;
 //   - the scenario "Declare war on me without a cause": the pop-up of the nation attacked, once, with what it can do now;
@@ -148,7 +148,7 @@ const strike = () => O.evaluate(id => window.claude.use('referee').then(a => a.b
 check('and the referee holds one all the same', held && held.ok === false && held.why === 'wait' && held.next > 2.9 * 3600000, JSON.stringify(held));
 const ww = await U(id => { const P = window.EDICTUM_PROBE.caUndecl; return { t: P.cundTimes(id), w: P.weary && P.weary() }; }, EVEN); check('it wears its people down 1.5 times as fast', ww.t === 1.5, JSON.stringify(ww));
 await goTo(O, 'war');
-check('the war office has it, with the weariness it brings', await until(async () => (await view(O)) === 'war' && /Fronts[\s\S]*Your first attack in 3 h/.test(await text(O, 'main')) && /Begun without a casus belli/.test(await text(O, 'main')), 20000), await text(O, 'main'));
+check('the War Room has it, with the weariness it brings', await until(async () => (await view(O)) === 'war' && /Wars and demands[\s\S]*Your first attack in 3 h/.test(await text(O, 'main')) && /Begun without a casus belli/.test(await text(O, 'main')), 20000), await text(O, 'main'));
 await sleep(600); await O.screenshot({ path: `${OUT}/ca-undeclared-office.png`, fullPage: true });
 await goTo(O, 'map');
 check('both capitals carry the countdown on the map', await until(() => U(() => window.EDICTUM_PROBE.caCasus.drawn() > 0), 20000));

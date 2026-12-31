@@ -133,7 +133,7 @@ message or a letter when the server ended it, and the attacker when its demands 
 
 ## What a player sees
 
-- **The war box**, on the other nation's page, on the map and in the war office: the score as a bar from the middle (left is
+- **The war box**, on the other nation's page, on the map and in the War Room: the score as a bar from the middle (left is
   you), who holds the demanded land, the battles won, when the war ends and by which rule, and the button to accept.
 - **The sealed peace**, a card shown once on each device: how it ended, the battles, the demanded land and the truce. Not for
   a peace the player accepted itself.
