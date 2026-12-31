@@ -115,6 +115,7 @@
  {"suite":"factory-tiers","name":"Factory tier II, the retool and its three lines","script":"test:factory-tiers-page","secs":14},
  {"suite":"civic-tiers","name":"Tier II of Farm Estates, Hospital, Housing Estates and Theatre","script":"test:civic-tiers-page","secs":14},
  {"suite":"map-room-tiers","name":"Map Room tiers II and III","script":"test:map-room-tiers-page","secs":16},
+ {"suite":"city-tiers","name":"Tiers III and IV of the Production and Society buildings","script":"test:city-tiers-page","secs":14},
  {"suite":"harbour-tier3","name":"Harbour tier III: the Sovereign Port and its two lines","script":"test:harbour-tier3-page","secs":11},
  {"suite":"air-routes","name":"Air routes: the Airport's range, the board, the air map and a passenger route","script":"test:air-routes-page","secs":20},
  {"suite":"air-skies","name":"Air routes: best routes, the week's destination, landing fees and closed airspace","script":"test:air-skies-page","secs":20},

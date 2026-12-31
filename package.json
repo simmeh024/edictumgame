@@ -244,6 +244,7 @@
     "test:expeditions": "python3 build.py && node test/expeditions-page.mjs",
     "test:release-hold": "python3 build.py && node test/release-hold.mjs",
     "test:deep-sea": "python3 build.py && node test/deep-sea-page.mjs",
+    "test:city-tiers-page": "python3 build.py && node test/city-tiers-page.mjs",
     "test:harbour-tier3-page": "python3 build.py && node test/harbour-tier3-page.mjs",
     "test:airline-studio": "python3 build.py && node test/airline-studio.mjs",
     "test:air-routes-page": "python3 build.py && node test/air-routes-page.mjs",

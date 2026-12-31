@@ -91,7 +91,7 @@ test('the rates read the nation’s own records: the Housing Co-operative, the N
   assert.equal(G.ct2WarCut(nation([[t2('hospital','military')]]),NOW),0.25);
   assert.equal(G.ct2WarCut(nation([[t2('hospital','military')],[t2('hospital','military')],[t2('hospital','military')]]),NOW),0.5,'half at most');
   const q=(tr,ug)=>{const o={phi:0,stores:0};G.ct2Cap({tr,ug:ug||{}},o);return o;};
-  deq(q({farm:{t:2,ln:'stores'}}),{phi:0,stores:1},'a Grain Reserve softens a famine');deq(q({farm:{t:2,ln:'grain'}}),{phi:0,stores:0});
+  deq(q({farm:{t:2,ln:'stores'}}),{phi:0,stores:0.25},'a Grain Reserve softens a famine: a quarter of the room at most, not half');deq(q({farm:{t:2,ln:'grain'}}),{phi:0,stores:0});
   deq(q({hospital:{t:2,ln:'institute'}}),{phi:0.5,stores:0});deq(q({hospital:{t:2,ln:'institute'}},{hospital:5}),{phi:1,stores:0},'Public Health counts twice as much at gold II');
   G.myN=nation([[t2('hospital','military')]]);
   assert.equal(G.wrPopFx(G.myN).l,0.0075,'a quarter fewer people lost to war');
@@ -170,13 +170,13 @@ test('Master of Works: its original retoolable buildings at tier II, a title, a 
 test('the rest of the game reads the new lines',()=>{
   assert.match(line('function rateOf('),/s\.tax-50-\(typeof ct2TaxFree==='function'\?ct2TaxFree\(n,now\):0\)/);
   const cap=cut('function capacityOf(','function growthSnap(');
-  assert.match(cap,/if\(ct\.tr&&typeof ct2Cap==='function'\)ct2Cap\(ct,q\);/);assert.match(cap,/q\.stores\?0\.75\+0\.25\*food:0\.5\+0\.5\*food/);assert.match(cap,/s\.health\/500\*\(1\+q\.phi\)/);
+  assert.match(cap,/if\(ct\.tr&&typeof ct2Cap==='function'\)ct2Cap\(ct,q\);/);assert.match(cap,/q\.stores\?1-q\.stores\+q\.stores\*food:0\.5\+0\.5\*food/);assert.match(cap,/s\.health\/500\*\(1\+q\.phi\)/);
   const war=cut('function wrCityMood(','cxMood=(f=>');
   assert.match(war,/ct2LineOf\(ct,'farm'\)==='stores'\?'food':''/);assert.match(war,/ww\/\(hf\?10:5\)/);
   assert.match(source,/v=wl>0\?v\+dt\*WW_DAY\*wl\*\(1-\(typeof ct2Cinema==='function'\?ct2Cinema\(n,now\):0\)\):v-dt\*WW_PEACE;/);
   assert.match(cut('function wwState(','function wwMeter('),/rate=at\?WW_DAY\*mult\*\(1-slow\)/);
-  assert.match(line('function bldRoom('),/B\.room\*\(B\.xl&&B\.xl\.room&&ct\.ug&&ct\.ug\[k\]\?CX_LV\[ct\.ug\[k\]\]:1\)/);
-  assert.match(source,/if\(B\.xl\)\{if\(B\.xl\.room&&lm>1\)a\.room=/);
+  assert.match(line('function bldRoom('),/B\.room\*\(B\.xl&&B\.xl\.room\?tq\.t>=3&&typeof tierSp==='function'\?tierSp\(tq\.t,ct\.ug&&ct\.ug\[k\]\):ct\.ug&&ct\.ug\[k\]\?CX_LV\[ct\.ug\[k\]\]:1:1\)/);
+  assert.match(source,/sm=tq\.t>=3&&typeof tierSp==='function'\?tierSp\(tq\.t,ct\.ug&&ct\.ug\[key\]\):lm;if\(B\.xl\.room&&sm>1\)a\.room=/);
   assert.match(source,/ntr:c\.cap&&typeof npcTr==='function'\?npcTr\(x\.id,c\.b\):null/);
   assert.match(cut('function cxTile(','\n}\n'),/tq=rec\?cxTier\(rec,now\):\(ct\.npc&&ct\.ntr&&ct\.ntr\[k\]\)\|\|\{t:1,ln:''\}/);
   assert.match(source,/const rw=hide\?'':achUs\(a\)\.filter\(u=>UNLOCKS\[u\]\)/);

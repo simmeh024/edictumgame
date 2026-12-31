@@ -621,8 +621,8 @@ function blkMs(ct,doc,now){
   if(t0>0){const y=Math.max(0,(now-t0)/YEAR_MS),g=BLK_AGE.filter(a=>y>=a).length;o.age={g,have:y,nx:g<BLK_AGE.length?t0+BLK_AGE[g]*YEAR_MS:null};}
   const ug=ct.ug||{},done=ct.done||[],gold=done.filter(k=>ug[k]>=5||!!(ct.tr&&ct.tr[k])).length,gg=Math.min(BLK_GOLD_MAX,Math.floor(gold/BLK_GOLD));
   o.gold={g:gg,have:gold,nx:gg<BLK_GOLD_MAX?(gg+1)*BLK_GOLD:null};
-  const hs=done.includes('housing'),hq=!!(ct.tr&&ct.tr.housing),tw=hq&&typeof ct2LineOf==='function'&&ct2LineOf(ct,'housing')==='tower'?1:0;
-  o.high={g:hs&&(hq||ug.housing>=5)?1+(tw?(ug.housing>=5?2:1):0):0,have:hs?(hq?5:ug.housing||0):-1};if(tw){o.high.tw=1;o.high.g2=ug.housing||0;}
+  const hs=done.includes('housing'),hq=!!(ct.tr&&ct.tr.housing),tw=hq&&typeof ct2LineOf==='function'&&ct2LineOf(ct,'housing')==='tower'?Math.max(1,(ct.tr.housing.t|0)-1):0;
+  o.high={g:hs&&(hq||ug.housing>=5)?1+(tw?tw+(ug.housing>=5?1:0):0):0,have:hs?(hq?5:ug.housing||0):-1};if(tw){o.high.tw=tw;o.high.g2=ug.housing||0;}
   const ti=blkTi(ct.rec);o.ti={g:blkTiB(ti),have:ti,nx:ti<BLK_TI.length?BLK_TI[ti]:null};
   if(ct.cap){const d=doc?decisions(doc):0,g=BLK_DEC.filter(a=>d>=a).length;o.dec={g,have:d,nx:g<BLK_DEC.length?BLK_DEC[g]:null};}
   for(const k of ['age','gold','high','ti','dec'])if(o[k])o.v+=o[k].g;
@@ -644,7 +644,7 @@ function blkMsRows(ct,ms){
   const rows=[],nm=ct.nm,n=v=>v===1?'one':String(v);
   if(ms.age){const a=ms.age,y=Math.floor(a.have);rows.push([`Age: +1 at ${list(BLK_AGE.map(String))} years (${list(BLK_AGE.map(v=>String(blkYrDays(v))))} days). ${nm} is ${y} ${y===1?'year':'years'} old${a.nx?`; the next block comes on ${fmtDate(a.nx)}`:''}.`,a.g,BLK_AGE.length]);}
   if(ms.gold){const g=ms.gold;rows.push([`Buildings in gold: +1 for every ${BLK_GOLD} upgraded to gold, up to +${BLK_GOLD_MAX}. ${g.have?`${cap1(n(g.have))} so far`:'None yet'}${g.nx?`; the next block comes at ${g.nx} in gold`:''}.`,g.g,BLK_GOLD_MAX]);}
-  if(ms.high){const h=ms.high;rows.push(h.tw?[`High-rise flats and towers: +1 for the Housing Estates upgraded to gold, +1 for the Tower Estate, and +1 more when it reaches gold II. ${h.g>=3?'Done.':`${h.g2} of 5 tier II upgrades so far.`}`,h.g,3]:[`High-rise flats: +1 while the Housing Estates here are upgraded to gold. ${h.have<0?'No Housing Estates yet.':h.g?'Done.':`${h.have?`${h.have} of 5 upgrades so far`:'Not upgraded yet'}.`}`,h.g,1]);}
+  if(ms.high){const h=ms.high;rows.push(h.tw>1?[`High-rise flats and towers: +1 for the Housing Estates upgraded to gold, +1 for each tier of the towers past the first, and +1 more when they reach gold ${TIER_ROMAN[h.tw+1]}. ${h.g>=h.tw+2?'Done.':`${h.g2} of 5 tier ${TIER_ROMAN[h.tw+1]} upgrades so far.`}`,h.g,h.tw+2]:h.tw?[`High-rise flats and towers: +1 for the Housing Estates upgraded to gold, +1 for the Tower Estate, and +1 more when it reaches gold II. ${h.g>=3?'Done.':`${h.g2} of 5 tier II upgrades so far.`}`,h.g,3]:[`High-rise flats: +1 while the Housing Estates here are upgraded to gold. ${h.have<0?'No Housing Estates yet.':h.g?'Done.':`${h.have?`${h.have} of 5 upgrades so far`:'Not upgraded yet'}.`}`,h.g,1]);}
   if(ms.ti){const t=ms.ti,L=BLK_TI[BLK_TI.length-1];rows.push([`Titles: ${list(BLK_TI.map(q=>q.n))}, +1 each but ${L.n}, which needs all ${BLK_MAX} blocks built. A city earns the next when a finished building stands on every block, with at least ${list(BLK_TI.map(q=>String(q.at)))} buildings. ${t.have?`${nm} is a ${BLK_TI[t.have-1].n}. `:''}${t.nx?`Next: ${t.nx.n}, with at least ${t.nx.at} buildings.`:`${nm} holds every title.`}`,t.g,blkTiB(BLK_TI.length)]);}
   if(ms.dec){const d=ms.dec;rows.push([`Edicts decided, for the capital: +1 at ${list(BLK_DEC.map(v=>fmt0(v)))}. ${fmt0(d.have)} so far.`,d.g,BLK_DEC.length]);}
   return rows;

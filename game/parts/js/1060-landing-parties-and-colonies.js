@@ -73,7 +73,7 @@ function lndCostClean(p){if(!p||typeof p!=='object'||Array.isArray(p))return nul
 function lndCleanV(e){
   if(!e||typeof e!=='object'||typeof e.id!=='string'||!/^[\w-]{1,24}$/.test(e.id)||!lndCell(e.c)||!lndCell(e.h)||!(e.s>0)||!(e.a>=e.s)||e.a-e.s>3*DAY)return null;
   /* adm: sent from an Admiralty, whose landings take more hexes (and sail past the limit: d up to LND_RULES.adm.cap more a block) */
-  const k=e.k==='h'?'h':'p',adm=e.adm===1,A=LND_RULES.adm,o={id:e.id,k,c:e.c,h:e.h,d:clamp(Math.round(+e.d)||1,1,LND_RULES.max+A.cap*5+5),s:e.s,a:e.a,st:['sea','ok','fail','back'].includes(e.st)?e.st:'sea',cl:Array.isArray(e.cl)?[...new Set(e.cl.filter(lndCell))].slice(0,adm?A.beach:LND_RULES.beach):[]};
+  const k=e.k==='h'?'h':'p',adm=e.adm===1,A=LND_RULES.adm,o={id:e.id,k,c:e.c,h:e.h,d:clamp(Math.round(+e.d)||1,1,LND_RULES.max+A.cap*10+5),s:e.s,a:e.a,st:['sea','ok','fail','back'].includes(e.st)?e.st:'sea',cl:Array.isArray(e.cl)?[...new Set(e.cl.filter(lndCell))].slice(0,adm?A.beach:LND_RULES.beach):[]};
   if(adm)o.adm=1;
   const p=lndCostClean(e.p);if(p)o.p=p;
   if(k==='p'){o.ty=LND_TY[e.ty]?e.ty:'t';o.nm=lndStr(e.nm,30);if(lndId(e.ab))o.ab=e.ab;}
@@ -86,7 +86,7 @@ function lndCleanV(e){
    its type was last changed; gw: a Garrison made so at rt, whose troops arrive then */
 function lndCleanC(e){
   if(!e||typeof e!=='object'||typeof e.id!=='string'||!/^[\w-]{1,24}$/.test(e.id)||!lndCell(e.c)||!(e.t>0))return null;
-  const o={id:e.id,c:e.c,t:e.t,ty:LND_TY[e.ty]?e.ty:'t',h:lndCell(e.h)?e.h:e.c,d:clamp(Math.round(+e.d)||1,1,LND_RULES.max+LND_RULES.adm.cap*5+5),nm:lndStr(e.nm,30)};
+  const o={id:e.id,c:e.c,t:e.t,ty:LND_TY[e.ty]?e.ty:'t',h:lndCell(e.h)?e.h:e.c,d:clamp(Math.round(+e.d)||1,1,LND_RULES.max+LND_RULES.adm.cap*10+5),nm:lndStr(e.nm,30)};
   if(e.sh>0)o.sh=e.sh;if(Number.isInteger(e.rl)&&e.rl>0)o.rl=Math.min(e.rl,999);if(e.pv===1)o.pv=1;if(e.hs===1)o.hs=1;
   if(Number.isFinite(e.rt)&&e.rt>=e.t){o.rt=e.rt;if(o.ty==='g'&&Number.isFinite(e.gw)&&e.gw>=e.rt&&e.gw-e.rt<=LND_RULES.re.wait+60000)o.gw=e.gw;}
   return o;

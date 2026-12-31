@@ -91,6 +91,8 @@ Object.assign(BTIER,{
 });
 const TS_TYPES={tslodge:'Forest',tsoasis:'Desert',tsbeacon:'Coastal',tsobserv:'Mountain',tsmason:'Hills',tsgrain:'Plains'};
 function tsLine(ct,k){const t=ct&&ct.tr&&ct.tr[k];return ct&&ct.done&&ct.done.includes(k)&&t&&t.t>=2?bTierLineKey(k,t.t,t.ln):'';}
+/* what a specialty's line does beside its output counts once at tier II, twice at tier III and three times at tier IV */
+function tsStep(ct,k){const t=ct&&ct.tr&&ct.tr[k];return t&&t.t>=2?t.t-1:0;}
 const TIER_ROMAN=['','I','II','III','IV','V'];
 function bTier(k,t){const T=Object.hasOwn(BTIER,k)?BTIER[k]:null;return T&&Object.hasOwn(T,t)?T[t]:null;}
 /* a tier's line: the one named, or else the tier's first */
@@ -228,7 +230,7 @@ function cityState(T){
       const tq=ct.tr&&ct.tr[key],B=tq?bEff(key,tq.t,tq.ln):BUILDINGS[key];a.dev++;if(B.w)a.wonders.push(B.n);if(bldAgg(a,B,key,T.list[ct.hi]))continue;
       const lm=ct.ug&&ct.ug[key]?CX_LV[ct.ug[key]]:1,om=lm*(ct.mk||1);
       /* tier II lines (2026-12-05): a Garden Suburb's room grows with its blocks; a Newcomers’ Quarter's immigration, the best one */
-      if(B.xl){if(B.xl.room&&lm>1)a.room=(a.room||0)+B.xl.room*(lm-1);if(B.xl.mig){const v=B.xl.mig*lm;if(v>(a.t2mig||0)){a.mig=(a.mig||0)+v-(a.t2mig||0);a.t2mig=v;}}}
+      if(B.xl){const sm=tq.t>=3&&typeof tierSp==='function'?tierSp(tq.t,ct.ug&&ct.ug[key]):lm;if(B.xl.room&&sm>1)a.room=(a.room||0)+B.xl.room*(sm-1);if(B.xl.mig){const v=B.xl.mig*sm;if(v>(a.t2mig||0)){a.mig=(a.mig||0)+v-(a.t2mig||0);a.t2mig=v;}}}
       if(B.res)for(const r in B.res){const [m,f]=B.res[r];a.add[r]+=(m*yieldOf(r)+f)*om;}
       /* a Harbour's fishing grounds and its purple or gold goods (fsHarbour), flat */
       if(key==='harbour'){const x=fsHarbour(ct);a.add.food+=x.food;a.add.goods+=x.goods;}
@@ -238,9 +240,9 @@ function cityState(T){
       if(B.up)for(const r in B.up){if(free&&r==='oil')continue;a.up[r]+=B.up[r]*(B.upFlat?1:lm);}
       if(B.prosper){if(B.w)a.xp=(a.xp||0)+B.prosper;else a.prosper+=B.prosper*lm;}if(B.army)a.army+=B.army*lm;if(B.growth)a.growth+=B.growth*lm;
       if(B.fort)a.forts.push(ct.c);if(B.wall)a.wall=true;
-      if(key==='tsoasis'&&tsLine(ct,key)==='solar')a.tsOilCut=(a.tsOilCut||0)+0.02;
-      if(key==='tsgrain'&&tsLine(ct,key)==='harvest')a.tsFoodCut=(a.tsFoodCut||0)+0.02;
-      if(key==='tsbeacon'&&tsLine(ct,key)==='fishery')a.add.food+=fsNear(ct.c).f.length;
+      if(key==='tsoasis'&&tsLine(ct,key)==='solar')a.tsOilCut=(a.tsOilCut||0)+0.02*tsStep(ct,key);
+      if(key==='tsgrain'&&tsLine(ct,key)==='harvest')a.tsFoodCut=(a.tsFoodCut||0)+0.02*tsStep(ct,key);
+      if(key==='tsbeacon'&&tsLine(ct,key)==='fishery')a.add.food+=fsNear(ct.c).f.length*tsStep(ct,key);
 
     }
     nbCity(a,ct,T.list[ct.hi],yieldOf);cxCityAgg(a,ct);a.el=(a.el||0)+elCityAdd(ct,T.list[ct.hi]);
