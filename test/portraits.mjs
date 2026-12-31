@@ -459,9 +459,11 @@ try {
     check('and the button goes to the ring in the editor', !!(await until(() => page.evaluate(() => /customise/.test(location.hash) && document.activeElement && document.activeElement.id === 'pt-r-22'))), await page.evaluate(() => location.hash + ' ' + (document.activeElement || {}).id));
     const seen = () => page.evaluate(() => { const t = document.getElementById('pt-r-22'), o = document.getElementById('pte-o'); if (!t || !o) return false; const a = t.getBoundingClientRect(), b = o.getBoundingClientRect(); return a.top >= Math.max(0, b.top) - 1 && a.bottom <= Math.min(innerHeight, b.bottom) + 1; });
     check('and the ring is in view, in the list and on the screen', !!(await until(seen)), await page.evaluate(() => (document.getElementById('pte-o') || {}).scrollTop));
-    /* the page drawn anew, as when a drawing that loads later arrives: the list is another one, at the same place */
-    const place = await page.evaluate(async () => { const o = document.getElementById('pte-o'), y = o.scrollTop, m = document.getElementById('main'); m.innerHTML = ''; window.__game.render(); await new Promise(r => setTimeout(r, 400)); const q = document.getElementById('pte-o'); return { y, now: q && q.scrollTop, other: q !== o }; });
-    check('a new list takes up the place of the last one', place.y > 100 && place.other && Math.abs(place.now - place.y) < 3, place);
+    /* the page drawn anew, as when a drawing that loads later arrives: the list is another one, at the same place. With #app
+       empty the page is always drawn in full; render() leaves a page alone that would come out as it is */
+    const y0 = await page.evaluate(() => { const o = window.__ptOld = document.getElementById('pte-o'), y = o.scrollTop; document.getElementById('app').innerHTML = ''; window.__game.render(); return y; });
+    const place = () => page.evaluate(() => { const q = document.getElementById('pte-o'); return { now: q && q.scrollTop, other: !!q && q !== window.__ptOld }; });
+    check('a new list takes up the place of the last one', y0 > 100 && !!(await until(async () => { const p = await place(); return p.other && Math.abs(p.now - y0) < 3; })), { y0, ...await place() });
     check('no script errors', !t.errors.length, t.errors); await t.ctx.close();
   }
 
