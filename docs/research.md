@@ -67,6 +67,8 @@ save to); `functions/civic.js` (the save permit calls `rsSettle`); `functions/al
    (`game/parts/js/2026-12-11-hex-cap.js`: `rsCapRate`, `rsLandPer`, `landCapHTML`). The limit's rate needs a record that
    shows at least `RS_RULES.lzMin` (6,000) hexes, its core, claims and conquests (`rsRecHexes`), as the server checks;
    a nation that holds its land without it on record (bought from others) gets the usual 25.
+   **The Materials Laboratory** (from 100 million people; [materials-centre.md](materials-centre.md)) turns materials
+   and gold into credits, on top of the laboratory's own: no boost raises them and the running costs do not cut them.
 4. **The research tree.** Six tracks (Trade, Growth and War, and since 22 December 2026 Exploration, Culture and
    Statecraft: *The six tracks*, below), each 24 tiers in six eras (Foundations I–IV,
    Industrialisation V–VIII, Modernisation IX–XII, National Excellence XIII–XVI, International Leadership XVII–XX,
@@ -420,6 +422,8 @@ server's clock before it signs the save:
 - Field Notes (the outfitters' Field naturalists refitted at tier II, 2026-11-23): each first find a save adds to
   `disc` (at most `RS_FN_MAX`, 3) may add as many credits as the line's tier II blocks (`xl.nat` `notes`, `x2.nat`
   1 to 5), once the saved record's laboratory is open (`rsFieldNotes`);
+- the Materials Laboratory's credits come on top, at most its daily limit for the time since the save before (`mtcLimit`)
+  and one Grand Experiment a week (`mtcSettle`): [materials-centre.md](materials-centre.md);
 - land credits signed over (`lx`) never fall and never pass `rsLandMax` for the record's population (the game's
   `budgetOf` and `popMarkCredits`, plus `RS_LC_FREE`, 4,000, for milestones, cities, achievements, provinces, riddles,
   the outfitters and the bureau); what is new buys credits earned at `RS_LC_PER` (25) land credits to one. Land credits

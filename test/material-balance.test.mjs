@@ -78,7 +78,7 @@ function income(count=1,npc=false){
     fmt0:String,fmtAmt:String,gbPopGoods:()=>0,whEntries:()=>[],whCapFrom:()=>400});
   vm.runInContext(vars.get('CITY_BASE_INCOME')+'\n'+vars.get('START_STOCK')+'\n'+vars.get('GB')+'\nconst GB_MIN={};',c);
   const begin=source.indexOf('stockRates=(f=>function(n){',source.indexOf('const GB=')),end=source.indexOf('})(stockRates);',begin)+15;
-  vm.runInContext(source.slice(begin,end)+'\n'+fns.get('whAccrue')+'\n'+fns.get('stockNow')+'\n'+fns.get('rbdParts'),c);
+  vm.runInContext(source.slice(begin,end)+'\n'+fns.get('whAccrue')+'\n'+fns.get('stockNow')+'\n'+fns.get('rbdParts')+'\nfunction stockFlow(n){return stockRates(n);}',c); // no Materials Laboratory here
   return {c,n,a,E};
 }
 test('each held active city adds the full daily income after food spoilage, including cities with no buildings',()=>{

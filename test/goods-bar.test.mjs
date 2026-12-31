@@ -14,7 +14,7 @@ const fnBody=name=>cut(`function ${name}(`,'\n}\n');
 const RES=['food','timber','iron','oil','goods'];
 function load({stock={food:120,timber:30,iron:4,oil:400,goods:9.7},rates={food:3.25,timber:0,iron:1,oil:2,goods:0.5},cap=400,rate}={}){
   const ctx={RES,RES_INFO:{food:['Food'],timber:['Timber'],iron:['Iron'],oil:['Oil'],goods:['Goods']},
-    cellOf:l=>l==null?-1:l,STK_ICON:Object.fromEntries(RES.map(r=>[r,'<svg/>'])),stockNow:()=>({...stock}),stockRates:()=>({...rates}),stockCap:()=>cap,
+    cellOf:l=>l==null?-1:l,STK_ICON:Object.fromEntries(RES.map(r=>[r,'<svg/>'])),stockNow:()=>({...stock}),stockRates:()=>({...rates}),stockFlow:()=>({...rates}),stockCap:()=>cap,
     fmtStock:v=>String(Math.floor(v+1e-6)),fmtAmt:x=>{const v=Math.round(x*10)/10;return Number.isInteger(v)?String(v):v.toFixed(1);},
     esc:s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')};
   if(rate!==undefined)ctx.CZ={disp:{rate}};
@@ -68,7 +68,7 @@ test('each resource shows its gain an hour, a day or both, as Settings › Displ
   assert.deepEqual(cx(load({rate:'h'}).stkGain(1588.5)),['+66.2 an hour']);
   assert.deepEqual(cx(load({rate:'d'}).stkGain(1588.5)),['+1588.5 a day']);
   assert.equal(G.stkGain(48),'<span class="cx-g">+48<span class="cx-ul"> a day</span><span class="cx-us">/day</span></span><span class="cx-g">+2<span class="cx-ul"> an hour</span><span class="cx-us">/h</span></span>','short units for phones, which CSS picks');
-  assert(/rt\[r\]>0\.05\?stkGain\(rt\[r\]\):'Not growing'/.test(fnBody('cxStock')),'the Cities stockpile shows it the same way');
+  assert(/rt\[r\]>0\.05\?stkGain\(rt\[r\]\):rt\[r\]<-0\.05\?`−\$\{fmtAmt\(-rt\[r\]\)\}[^`]*`:'Not growing'/.test(fnBody('cxStock')),'the Cities stockpile shows it the same way');
   assert(/stkRate\(\)==='h'\?`<b>\$\{stkHr\(P\.tot\)\}<\/b> an hour`/.test(fnBody('rbdHTML')),'so does the breakdown a resource opens');
 });
 

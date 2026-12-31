@@ -80,20 +80,27 @@ Object.assign(BTIER,{
     festival:{n:'Festival Park',s:'the city’s mood +15, Tourism +6 when it opens, and a festival one day a week that lifts every city of yours within 5 hexes by 10',d:'The city’s mood +15, and Tourism +6 when it opens. One day a week it holds a festival: that day every city of yours within 5 hexes, this one too, is in a better mood, +10.',mood:15,once:{tour:6},ow:'Tourism +6',fest:1}}}}
 });
 const CT2_WW_MAX=0.35,CT2_WAR_MAX=0.5,CT2_FEST_R=5,CT2_FEST_MOOD=10;
+/* the share of its room for people a nation's land loses in a full famine, by the Grain Reserve's tier (half without one) */
+const CT2_STORES={2:0.25,3:0.15,4:0.05};
 /* a city's line for building k at tier II or more ('' for none), from cityState's tr */
 function ct2LineOf(ct,k){const q=ct&&ct.tr&&ct.tr[k];return q&&q.t>=2?bTierLineKey(k,q.t,q.ln):'';}
-/* CX_LV of each finished building of kind k a nation's records hold at tier II or more in line ln, largest first */
+/* what a line does beside its output, times: 1 to 2 with its blocks at tier II (CX_LV), 2 to 3 at tier III and 3 to 4 at
+   tier IV (31 December 2026), so a retool never takes back what the tier below gave */
+function tierSp(t,u){u=clamp(u|0,0,CX_UG_MAX);return t>=3?Math.round((t-1+u/CX_UG_MAX)*100)/100:CX_LV[u];}
+/* tierSp of each finished building of kind k a nation's records hold at tier II or more in line ln, largest first */
 function ct2Lms(n,k,ln,now){
   const out=[];if(!n||n.npc||!Array.isArray(n.cities))return out;now=now||Date.now();
-  for(const c of n.cities)for(const b of (c&&c.b)||[]){if(!b||b.k!==k||!(b.d<=now))continue;const t=cxTier(b,now);if(t.t<2||bTierLineKey(k,t.t,t.ln)!==ln)continue;out.push(CX_LV[clamp(cxUps(b,now)|0,0,CX_UG_MAX)]);}
+  for(const c of n.cities)for(const b of (c&&c.b)||[]){if(!b||b.k!==k||!(b.d<=now))continue;const t=cxTier(b,now);if(t.t<2||bTierLineKey(k,t.t,t.ln)!==ln)continue;out.push(tierSp(t.t,cxUps(b,now)));}
   return out.sort((a,b)=>b-a);
 }
+/* the highest tier the nation has of building k in line ln, 0 without one */
+function ct2Top(n,k,ln,now){let m=0;now=now||Date.now();for(const c of (n&&Array.isArray(n.cities)?n.cities:[]))for(const b of (c&&c.b)||[]){if(!b||b.k!==k||!(b.d<=now))continue;const t=cxTier(b,now);if(t.t>m&&t.t>=2&&bTierLineKey(k,t.t,t.ln)===ln)m=t.t;}return m;}
 function ct2TaxFree(n,now){const l=ct2Lms(n,'housing','coop',now);return l.length?Math.round(BTIER.housing[2].lines.coop.taxfree*l[0]*10)/10:0;}
-function ct2Cinema(n,now){const w=BTIER.theatre[2].lines.cinema.ww,l=ct2Lms(n,'theatre','cinema',now).slice(0,2);return Math.min(CT2_WW_MAX,Math.round(l.reduce((s,v)=>s+w*v,0)*1000)/1000);}
+function ct2Cinema(n,now){const w=BTIER.theatre[2].lines.cinema.ww,l=ct2Lms(n,'theatre','cinema',now).slice(0,2);return Math.min(CT2_WW_MAX+0.075*Math.max(0,l.length?ct2Top(n,'theatre','cinema',now)-2:0),Math.round(l.reduce((s,v)=>s+w*v,0)*1000)/1000);}
 /* capacityOf, for each city of the nation: a Grain Reserve softens a famine (q.stores); a Public Health Institute makes
    Public Health count for more, the best one (q.phi) */
-function ct2Cap(ct,q){if(ct2LineOf(ct,'farm')==='stores')q.stores=1;if(ct2LineOf(ct,'hospital')==='institute')q.phi=Math.max(q.phi,BTIER.hospital[2].lines.institute.phi*CX_LV[clamp((ct.ug&&ct.ug.hospital)|0,0,CX_UG_MAX)]);}
-function ct2WarCut(n,now){return Math.min(CT2_WAR_MAX,BTIER.hospital[2].lines.military.warcut*ct2Lms(n,'hospital','military',now).length);}
+function ct2Cap(ct,q){if(ct2LineOf(ct,'farm')==='stores')q.stores=Math.min(q.stores||1,CT2_STORES[Math.min(4,ct.tr.farm.t)]);if(ct2LineOf(ct,'hospital')==='institute')q.phi=Math.max(q.phi,BTIER.hospital[2].lines.institute.phi*tierSp(ct.tr.hospital.t,ct.ug&&ct.ug.hospital));}
+function ct2WarCut(n,now){return Math.min(CT2_WAR_MAX,BTIER.hospital[2].lines.military.warcut*ct2Lms(n,'hospital','military',now).length*(ct2Top(n,'hospital','military',now)>=4?2:1));}
 /* Veterans' Hospitals: fewer people lost to war (after the Military Hospital's cut) */
 wrPopFx=(f=>function(n){const x=f.apply(this,arguments);try{const c=x&&x.l>0?ct2WarCut(n):0;if(c>0)return Object.assign({},x,{l:Math.round(x.l*(1-c)*1e5)/1e5});}catch(e){}return x;})(wrPopFx);
 /* Festival Parks: the ones a nation holds whose festival is today, kept for the day and the territory */
@@ -103,18 +110,18 @@ function ct2Fests(fid,n,T,now){
   if(!n||n.npc||!Array.isArray(n.cities))return [];const d=Math.floor(now/DAY),m=ct2FestMemo.get(n);if(m&&m.d===d&&m.T===T)return m.v;
   const v=[],me=T?T.byId[fid]:undefined;
   for(const c of n.cities){const b=((c&&c.b)||[]).find(x=>x&&x.k==='theatre');if(!b||!(b.d<=now))continue;const t=cxTier(b,now);if(t.t<2||bTierLineKey('theatre',t.t,t.ln)!=='festival')continue;
-    if(T&&me!==undefined&&T.owner[c.c]!==me)continue;if(ct2FestDay(fid,c.id,now))v.push({c:c.c,nm:cityLabel(n,c)});}
+    if(T&&me!==undefined&&T.owner[c.c]!==me)continue;if(ct2FestDay(fid,c.id,now))v.push({c:c.c,nm:cityLabel(n,c),...(t.t>=3?{r:CT2_FEST_R+2*(t.t-2),m:CT2_FEST_MOOD+3*(t.t-2)}:{})});}
   ct2FestMemo.set(n,{d,T,v});return v;
 }
 cxMood=(f=>function(ct,now){
   const m=f.apply(this,arguments);
   try{if(!ct||ct.npc||!ct.fn)return m;now=now||Date.now();const T=ct.tT;if(T&&T.owner[ct.c]!==T.byId[ct.fid])return m;
-    const F=ct2Fests(ct.fid,ct.fn,T,now).filter(x=>hexDist(x.c,ct.c)<=CT2_FEST_R);if(!F.length)return m;
-    m.parts.push([CT2_FEST_MOOD,`Festival day at ${F[0].nm}`]);let v=55;for(const [d] of m.parts)v+=d;m.v=clamp(Math.round(v),0,100);}catch(e){}
+    const F=ct2Fests(ct.fid,ct.fn,T,now).filter(x=>hexDist(x.c,ct.c)<=(x.r||CT2_FEST_R)).sort((a,b)=>(b.m||0)-(a.m||0));if(!F.length)return m;
+    m.parts.push([F[0].m||CT2_FEST_MOOD,`Festival day at ${F[0].nm}`]);let v=55;for(const [d] of m.parts)v+=d;m.v=clamp(Math.round(v),0,100);}catch(e){}
   return m;
 })(cxMood);
 /* the Housing Estates' blocks, in words, for a building with all five upgrades */
-function ct2HsWords(ct,b,now){const t=cxTier(b,now);if(t.t>=2&&bTierLineKey('housing',t.t,t.ln)==='tower')return ', and with its towers it gives the city three more blocks';return ', and its high-rise flats give the city one more block';}
+function ct2HsWords(ct,b,now){const t=cxTier(b,now);if(t.t>=2&&bTierLineKey('housing',t.t,t.ln)==='tower')return `, and with its towers it gives the city ${['three','four','five'][Math.min(4,t.t)-2]} more blocks`;return ', and its high-rise flats give the city one more block';}
 /* the Theatre's upgrades, in words */
 nbUgLine=(f=>function(k,g,pol){if(k==='theatre'){g=clamp(g|0,0,CX_UG_MAX);return `the city’s mood +${g}${g?', and Tourism +1 for each new one':''}`;}return f.apply(this,arguments);})(nbUgLine);
 /* a computer-run nation's capital, at tier II: the line each shows (the first eight nations' own; any other by its id) */
@@ -286,7 +293,7 @@ RARE_FN.gold={now:goldNow,rate:goldRate,help:'gold',bd:goldBd};
 NEED_TXT.gold=`Needs a gold deposit within ${GD_REACH} hexes of the city, on land you hold.`;
 Object.assign(BUILDINGS,{
   /* the owner's prices: 500 goods, 1,000 timber and 2,000 food, after the 20% that bMaterialCost adds to timber and food */
-  goldmine:{n:'Gold Mine',c:'prod',ugx:1,need:'gold',icon:'goldmine',d:`Gold bars from a gold deposit within ${GD_REACH} hexes of the city, on land you hold: 1 a day, one more for each upgrade, 6 at gold. Each upgrade costs twice the one before. A deposit runs out after a few weeks; the mine then stands idle, to be dismantled. Gold is kept for tier III buildings and can be traded at the nation market.`,
+  goldmine:{n:'Gold Mine',c:'prod',ugx:1,need:'gold',icon:'goldmine',d:`Gold bars from a gold deposit within ${GD_REACH} hexes of the city, on land you hold: 1 a day, one more for each upgrade, 6 at gold. Each upgrade costs twice the one before. A deposit runs out after a few weeks; the mine then stands idle, to be dismantled. Gold pays for tier III buildings and the Materials Laboratory, and can be traded at the nation market.`,
     q:'Lanterns down the shaft at dawn, a scale that weighs to the grain, and a foreman who counts every bar twice before it goes up.',cost:{goods:500,timber:833,food:1666},h:12}
 });
 /* an upgrade costs twice the one before: the building's price × 2, 4, 8, 16, 32, all of it in the same materials (no

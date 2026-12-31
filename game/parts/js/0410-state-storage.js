@@ -38,7 +38,7 @@ function normCities(d){
     const id=typeof c.id==='string'&&c.id?c.id.slice(0,16):'c'+out.length;if(ids.has(id))continue;
     seen.add(c.c);ids.add(id);
     const bs=[],bk=new Set();
-    for(const b of Array.isArray(c.b)?c.b:[]){if(!b||!BUILDINGS[b.k]||bk.has(b.k))continue;bk.add(b.k);const o={k:b.k,s:nm(b.s,0),d:nm(b.d,0)};if(b.a)o.a=1;if(b.q===1)o.q=1;if(o.d>Date.now()){const p=paidClean(b.p,bCost(null,b.k));if(p)o.p=p;}Object.assign(o,whExtras(b),cxBldExtras(b,true),elExtras(b));bs.push(o);if(bs.length>=25)break;}
+    for(const b of Array.isArray(c.b)?c.b:[]){if(!b||!BUILDINGS[b.k]||bk.has(b.k))continue;bk.add(b.k);const o={k:b.k,s:nm(b.s,0),d:nm(b.d,0)};if(b.a)o.a=1;if(b.q===1)o.q=1;if(o.d>Date.now()){const p=paidClean(b.p,bCost(null,b.k)),g=bGold(b.k);if(p)o.p=p;if(g&&Number.isInteger(b.g)&&b.g>0)o.g=Math.min(b.g,g);}Object.assign(o,whExtras(b),cxBldExtras(b,true),elExtras(b));bs.push(o);if(bs.length>=25)break;}
     const cq=typeof c.cq==='string'&&c.cq.trim()?c.cq.trim().slice(0,40):'';
     /* a captured city (the capital taken, cq: the nation it was taken from) counts for nothing against MAX_CITIES; cut at
        CQ_HARD, not at what the nation may hold now (cqCap), so one that lost its Hall of Keys keeps the cities it has */

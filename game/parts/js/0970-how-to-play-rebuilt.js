@@ -294,7 +294,7 @@ function helpForYou(n,k){
     add('Captured cities',()=>`${cqHeld(n)} of ${cqCap(n)} you may hold`);
     add('Your Hall of Keys',()=>typeof ckHelpHall==='function'?esc(ckHelpHall(n)):'');
   }else if(k==='trade'){
-    const st=stockNow(n),rt=stockRates(n),cap=stockCap(n);
+    const st=stockNow(n),rt=stockFlow(n),cap=stockCap(n);
     for(const r of RES)add(cap1(resName(r)),()=>`${fmtStock(st[r]||0)} of ${fmt0(cap)}, ${(rt[r]||0)>=0?'+':'−'}${fmtAmt(Math.abs(rt[r]||0))} a day`);
     if(onMap)add('Your land eats',()=>{const E=economy(),ei=E.byDoc.get(n);return ei===undefined?null:fmtAmt(E.eat[ei])+' food a day';});
   }else if(k==='issues'){

@@ -240,7 +240,7 @@ function capacityOf(id,n){
   const q={phi:0,stores:0};let cities=0,blds=0;try{for(const ct of cityState(T).all){if(!ct.active||ct.hi!==i)continue;cities++;blds+=ct.done.length+bldRoom(ct,T);if(ct.tr&&typeof ct2Cap==='function')ct2Cap(ct,q);}}catch(e){}
   const s=n.s,tech=0.8+s.sci/250+s.health/500*(1+q.phi);
   let food=1;try{const E=economy(),j=E.T.byId[id];if(j!==undefined)food=Math.min(1,E.ratio.food[j]);}catch(e){}
-  return Math.round(Math.max(10,(k+cities*6+blds)*tech*(q.stores?0.75+0.25*food:0.5+0.5*food)*densOf(n,Date.now()))*100)/100;
+  return Math.round(Math.max(10,(k+cities*6+blds)*tech*(q.stores?1-q.stores+q.stores*food:0.5+0.5*food)*densOf(n,Date.now()))*100)/100;
 }
 function growthSnap(n){if(!n||n.npc)return;gcAdvance(n,Date.now());try{const e=econOf(n);if(e)n.gm=Math.round(e.growth*1000)/1000;}catch(err){}n.pk=cellOf(n.loc)>=0?capacityOf(myId(),n):Math.max(50,n.pop*1.5);n.pr=Math.round(rateOf(n)*1e5)/1e5;n.peak=Math.max(n.peak||0,n.pop||0);}
 

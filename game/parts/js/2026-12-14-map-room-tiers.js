@@ -41,8 +41,8 @@ function mrRoom(n,now){
 }
 /* the blocks of tier II line ln (-1 without it): its own at tier II, all five kept at tier III */
 function mrT2(n,ln,now){const R=mrRoom(n,now);if(!R)return -1;if(R.t===2&&bTierLineKey('maproom',2,R.ln)===ln)return R.ug;if(R.t>=3&&R.l2===ln)return 5;return -1;}
-/* the blocks of tier III line ln (-1 without it) */
-function mrT3(n,ln,now){const R=mrRoom(n,now);return R&&R.t>=3&&bTierLineKey('maproom',3,R.ln)===ln?R.ug:-1;}
+/* the blocks of tier III line ln (-1 without it): at tier IV the line goes on, its new blocks on top of tier III's five */
+function mrT3(n,ln,now){const R=mrRoom(n,now);return R&&R.t>=3&&bTierLineKey('maproom',3,R.ln)===ln?R.ug+(R.t>=4?5:0):-1;}
 
 /* ── the Cartographers' Office: charted routes, +1 from grey II, +2 from blue II, +3 at gold II ── */
 function mrRollBonus(n,now){const b=mrT2(n,'carto',now);return b>=5?3:b>=3?2:b>=1?1:0;}
@@ -157,7 +157,7 @@ Object.assign(XP_IC,{
 /* whether the nation's maps show kind K of Terra Incognita */
 function mrTiSeen(n,K){const b=mrT3(n,'terra');return b>=0&&(K.tl|0)<=b;}
 /* the chance of a gold bar at a first find there: 20%, 8% more for each block (0 without the line) */
-function mrTiChance(n,now){const b=mrT3(n,'terra',now);return b<0?0:Math.round((0.2+0.08*b)*100)/100;}
+function mrTiChance(n,now){const b=mrT3(n,'terra',now);return b<0?0:Math.min(1,Math.round((0.2+0.08*b)*100)/100);}
 /* a find at a place of Terra Incognita, the nation's first there (n.xtg: the places it has had its chance at, kept as
    long as the nation stays in the region): a gold bar on the line's chance (from the expedition's own seed, so a reload
    cannot roll it again), two from a remarkable find */

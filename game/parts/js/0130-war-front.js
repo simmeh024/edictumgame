@@ -511,14 +511,14 @@ function c3Rename(cid,raw){
 /* what abandoning would do: the materials that come back, and where the city’s hex would go */
 function c3AbandonPlan(cid,now){
   const n=S.nation,c=(n.cities||[]).find(x=>x.id===cid);if(!c)return null;
-  const back={},lost=[],stop=[],queue=[];
-  for(const b of c.b||[]){const B=BUILDINGS[b.k];if(!B)continue;if(b.d<=now){lost.push(B.n);continue;}const cost=bPaid(n,b),q=b.s>now;(q?queue:stop).push(B.n);for(const r of RES){const v=q?(cost[r]||0):Math.floor((cost[r]||0)/2);if(v)back[r]=(back[r]||0)+v;}}
+  const back={},lost=[],stop=[],queue=[];let gold=0;
+  for(const b of c.b||[]){const B=BUILDINGS[b.k];if(!B)continue;if(b.d<=now){lost.push(B.n);continue;}const cost=bPaid(n,b),q=b.s>now;(q?queue:stop).push(B.n);gold+=b.g|0;for(const r of RES){const v=q?(cost[r]||0):Math.floor((cost[r]||0)/2);if(v)back[r]=(back[r]||0)+v;}}
   /* upgrades and walls waiting in the construction queue: all of what they cost */
   if(typeof bqWorks==='function')for(const w of bqWorks(n,now).filter(w=>w.cid===cid&&w.wait&&w.w!=='b')){queue.push(w.w==='u'?`${CX_UG[w.u-1].c} upgrade of the ${BUILDINGS[w.k].n}`:`walls, level ${w.l}`);for(const r in w.p||{})back[r]=(back[r]||0)+w.p[r];}
   let hex=null;
   try{const T=territory(),mi=T.byId[myId()],sim=Object.assign({},n,{cities:n.cities.filter(x=>x.id!==cid)});let T2;const save=S.nation;try{S.nation=sim;T2=territory();}finally{S.nation=save;}
     const i2=T2.byId[myId()],o2=T2.owner[c.c];hex={keep:o2===i2&&i2!==undefined,to:o2>=0&&o2!==i2?T2.list[o2].n.name:'',before:mi===undefined?0:T.count[mi],after:i2===undefined?0:T2.count[i2]};}catch(e){hex=null;}
-  return {c,back,lost,stop,queue,hex};
+  return {c,back,gold,lost,stop,queue,hex};
 }
 /* city cid of the player's record n0 abandoned in n, a copy of it about to be saved: what its work under way and its
    queue cost comes back, its one-off bonuses are marked, its queue goes, the city goes and the record says so. The plan
@@ -528,7 +528,7 @@ function c3AbandonInto(n,n0,cid,now){
   const c0=(n0.cities||[]).find(x=>x.id===cid);if(!c0)return null;
   const nm=cityLabel(n0,c0),P=c3AbandonPlan(cid,now),st=n.stockAt===now&&n._stockSet?{...n.stock}:stockNow(n0,now);
   for(const r of RES)st[r]=stockLimit(n,r,st[r]+(P.back[r]||0),st[r]);
-  n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
+  n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;if(P.gold>0)rareAdd(n,'gold',P.gold);
   /* one-off bonuses already paid stay paid; a marker stops the same building paying them again in a new city */
   n.bonce=(n.bonce||[]).map(k=>{const p=k.split(':');return p.length===2&&p[0]===cid&&BUILDINGS[p[1]]&&!BUILDINGS[p[1]].w?'x:'+k:k;});
   if(typeof bqWorks==='function'){const g=bqWorks(n0,now).filter(w=>w.cid===cid&&w.wait);if(g.length){n._bqGone=(Array.isArray(n._bqGone)?n._bqGone:[]).concat(g.map(w=>w.id));bqStat(n,'c',g.length);}}
@@ -544,7 +544,7 @@ function c3Abandon(cid){
   if(enemies().length){S.cityMsg='Cities cannot be abandoned in wartime.';S.c3Ab=null;render();return;}
   const n=ensureCities(clone(n0)),P=c3AbandonInto(n,n0,cid,now);if(!P)return;
   commit(n);S.c3Ab=null;if(S.cityOpen===cid)S.cityOpen=null;S.confirmDemo=null;S.cityMsg='';render();
-  const got=costText(P.back);toast(`${nm} has been abandoned.${got?' '+cap1(got)+' came back to your stockpile.':''}`);
+  const got=[costText(P.back),P.gold?P.gold+' gold bars':''].filter(Boolean).join(' and ');toast(`${nm} has been abandoned.${got?' '+cap1(got)+' came back to your stockpile.':''}`);
 }
 /* a building that completes in a new city takes up a marker left by an abandoned one instead of paying its bonus again */
 function c3UseMarker(n,k,key){const i=(n.bonce||[]).findIndex(x=>x.slice(0,2)==='x:'&&x.endsWith(':'+k));if(i<0)return false;n.bonce=n.bonce.slice();n.bonce[i]=key;return true;}
@@ -565,7 +565,7 @@ function c3Panel(ct,ok){
     const h=P.hex,pts=[];
     pts.push(P.lost.length?`Its ${P.lost.length===1?'building':P.lost.length+' buildings'} (${esc(list(P.lost))}) will be lost. One-off bonuses already received stay, but building the same again in another city will not pay them twice.`:'It has no buildings yet.');
     if(P.stop.length||P.queue.length){const the=a=>esc(list(a.map(x=>'the '+x))),bits=[];if(P.stop.length)bits.push(`work on ${the(P.stop)} stops`);if(P.queue.length)bits.push(`${the(P.queue)} ${P.queue.length===1?'leaves':'leave'} the queue`);
-      pts.push(`${cap1(bits.join(' and '))}. You get back ${esc(costText(P.back))}: ${P.stop.length&&P.queue.length?'half the materials for the work under way and all of them for the queue':P.stop.length?'half the materials for the work under way':'all the materials, as work had not started'}.`);}
+      pts.push(`${cap1(bits.join(' and '))}. You get back ${esc(costText(P.back))}: ${P.stop.length&&P.queue.length?'half the materials for the work under way and all of them for the queue':P.stop.length?'half the materials for the work under way':'all the materials, as work had not started'}${P.gold?`, and the ${P.gold} gold bars in the price`:''}.`);}
     if(h)pts.push(h.keep?`Its hex stays yours as ordinary land.${h.after!==h.before?` Your borders shift slightly: ${h.after} hexes instead of ${h.before}.`:''}`:`Its hex is no longer held for you${h.to?` and passes to ${esc(h.to)}`:' and falls empty'}. You would hold ${h.after} hexes instead of ${h.before}.`);
     pts.push(`The cost of founding it (${costText(CITY_COST)}) is not returned, and the city disappears from the Atlas’s record of the past.`);
     return `<div class="war-box"><p class="war-k">Abandon ${esc(ct.nm)}?</p><ul class="c3-ab">${pts.map(t=>`<li>${t}</li>`).join('')}</ul><div class="row"><button class="btn danger solid" data-act="c3-ab-yes" data-id="${esc(ct.id)}">Abandon ${esc(ct.nm)}</button><button class="btn ghost" data-act="c3-ab-no">Keep it</button></div></div>`;
@@ -679,9 +679,9 @@ function stkGain(d,s){
 }
 function c3Strip(n,now,o){
   if(!n||cellOf(n.loc)<0)return '';
-  o=o||{};now=now||Date.now();const st=stockNow(n,now),rt=stockRates(n),cap=stockCap(n),need=o.need||{},h=o.h||'Stockpile';
+  o=o||{};now=now||Date.now();const st=stockNow(n,now),rt=stockFlow(n,now),cap=stockCap(n),need=o.need||{},h=o.h||'Stockpile';
   return `<div class="stk-strip${o.compact?' stk-c':''}" role="group" aria-label="${esc(h)}"><div class="stk-top"><span class="stk-strip-h">${esc(h)}</span>${o.compact?'':'<button class="linkish small stk-go" data-act="go" data-v="cities">Open Cities</button>'}</div><div class="stk-row">${RES.map(r=>{const sh=need[r]>0&&st[r]+1e-6<need[r],full=st[r]>=cap,over=st[r]>=cap+1,grow=rt[r]>0.05,pc=cap>0?Math.min(100,st[r]/cap*100):0;
-    return `<button type="button" class="stk-i stk-${r}${sh?' stk-short':''}${full?' stk-full':''}" data-act="res-bd" data-r="${r}" aria-haspopup="dialog" title="See where it comes from"><span class="stk-ic" aria-hidden="true">${STK_ICON[r]}</span><span class="stk-tx"><span class="stk-l">${RES_INFO[r][0]}</span><b data-live="stk3" data-r="${r}">${fmtStock(st[r])}</b><span class="stk-rt${grow&&!sh&&!full?' up':''}"${over&&!sh?` title="Over the storage limit of ${cap}: nothing more comes in until you use some, or a Warehouse makes room"`:''}>${sh?`Need ${need[r]}`:over?'Over storage':full?'Full':grow?stkGain(rt[r],1):'<span class="stk-nl">Not growing</span><span class="stk-ns">+0</span>'}</span></span><span class="stk-fill" title="${Math.round(pc)}% of storage"><i data-live="stk3f" data-r="${r}" style="width:${pc.toFixed(1)}%"></i></span></button>`;}).join('')}</div></div>`;
+    return `<button type="button" class="stk-i stk-${r}${sh?' stk-short':''}${full?' stk-full':''}" data-act="res-bd" data-r="${r}" aria-haspopup="dialog" title="See where it comes from"><span class="stk-ic" aria-hidden="true">${STK_ICON[r]}</span><span class="stk-tx"><span class="stk-l">${RES_INFO[r][0]}</span><b data-live="stk3" data-r="${r}">${fmtStock(st[r])}</b><span class="stk-rt${grow&&!sh&&!full?' up':''}"${over&&!sh?` title="Over the storage limit of ${cap}: nothing more comes in until you use some, or a Warehouse makes room"`:''}>${sh?`Need ${need[r]}`:over?'Over storage':full?'Full':grow?stkGain(rt[r],1):rt[r]<-0.05?`<span>−${fmtAmt(-rt[r])} a day</span>`:'<span class="stk-nl">Not growing</span><span class="stk-ns">+0</span>'}</span></span><span class="stk-fill" title="${Math.round(pc)}% of storage"><i data-live="stk3f" data-r="${r}" style="width:${pc.toFixed(1)}%"></i></span></button>`;}).join('')}</div></div>`;
 }
 
 /* computer nations freeze deals while they regard you as Hostile */

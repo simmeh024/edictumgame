@@ -156,12 +156,13 @@ function dsHbLine(ct){const tq=ct&&ct.tr&&ct.tr.harbour;return tq&&tq.t>=2?bTier
 /* at tier III (t3, 13 December 2026) an Admiralty (adm) hauls as a Grand Port; an Abyssal Yard (ab) hauls ×3 rising to
    ×3.5, sails as far as a gold Salvage Port and DS_BLOCK_R more a block, and reaches the trench (band 3) */
 function dsHbInfo(ct,navy){
-  const u=Math.min(CX_UG_MAX,Math.max(0,(ct.ug&&ct.ug.harbour)|0)),tq=ct.tr&&ct.tr.harbour,t2=!!(tq&&tq.t>=2),t3=!!(tq&&tq.t>=3),ln=t2?bTierLineKey('harbour',tq.t,tq.ln):'',sv=ln==='salvage',ab=t3&&ln==='abyssal',adm=t3&&ln==='admiralty';
-  return {c:ct.c,nm:ct.nm,u,t2,t3,ln,sv,ab,adm,fast:typeof tsLine==='function'&&tsLine(ct,'tsbeacon')==='harbour',hl:ab?9:adm?8:sv?7:t2?6:u,hm:Math.round((ab?3+0.1*u:sv?2.5+0.1*u:t2?2:CX_LV[u])*100),
+  /* at tier IV (31 December 2026) its five new blocks count on top of tier III's five */
+  const tq=ct.tr&&ct.tr.harbour,u=Math.min(CX_UG_MAX,Math.max(0,(ct.ug&&ct.ug.harbour)|0))+(tq&&tq.t>=4?CX_UG_MAX:0),t2=!!(tq&&tq.t>=2),t3=!!(tq&&tq.t>=3),t4=!!(tq&&tq.t>=4),ln=t2?bTierLineKey('harbour',tq.t,tq.ln):'',sv=ln==='salvage',ab=t3&&ln==='abyssal',adm=t3&&ln==='admiralty';
+  return {c:ct.c,nm:ct.nm,u,t2,t3,...(t4?{t4}:{}),ln,sv,ab,adm,fast:typeof tsLine==='function'&&tsLine(ct,'tsbeacon')==='harbour'?typeof tsStep==='function'?tsStep(ct,'tsbeacon'):1:0,hl:ab?9:adm?8:sv?7:t2?6:u,hm:Math.round((ab?3+0.1*u:sv?2.5+0.1*u:t2?2:CX_LV[u])*100),
     reach:DS_REACH+(ab?(DS_BLOCK_R+3)*CX_UG_MAX+DS_BLOCK_R*u:t2?DS_BLOCK_R*CX_UG_MAX+(sv?3*u:0):DS_BLOCK_R*u)+(navy?DS_NAVY_R:0),roll:t2||u>=5?2:u>=3?1:0,band:ab?3:t2||u>=5?2:u>=3?1:0};
 }
 /* “blue Harbour”, “Grand Port”, “Salvage Port”, “Abyssal Yard”; and with the city, “Portwick’s blue Harbour” */
-function dsHbWord(H){return H.ab?'Abyssal Yard':H.adm?'Admiralty':H.sv?'Salvage Port':H.t2?'Grand Port':H.u?CX_UG[H.u-1].c+' Harbour':'Harbour';}
+function dsHbWord(H){return H.ab?H.t4?'Abyssal Institute':'Abyssal Yard':H.adm?H.t4?'High Admiralty':'Admiralty':H.sv?'Salvage Port':H.t2?'Grand Port':H.u?CX_UG[H.u-1].c+' Harbour':'Harbour';}
 function dsHbName(H){return `${H.nm}’s ${dsHbWord(H)}`;}
 function dsHbCity(c){try{const ct=cityState(territory()).all.find(x=>x.c===c);return ct?ct.nm:'';}catch(e){return '';}}
 function dsDock(n){try{const T=territory(),mi=T.byId[myId()];return cityState(T).all.some(ct=>ct.hi===mi&&ct.active&&ct.done.includes('dockyard'));}catch(e){return false;}}
@@ -206,7 +207,7 @@ function dsFreeAt(n,t){if(dsFreeShips(n,t).length)return 0;const B=dsVoyages(n).
    how the port is chosen when no home port can go (r: h the best haul, f the fastest voyage, c the cheapest) */
 const DS_RULES=[['h','the best haul'],['f','the fastest voyage'],['c','the cheapest voyage']];
 function dsPrefs(n){const d=n&&n.shp&&typeof n.shp==='object'?n.shp:{},p=Array.isArray(d.p)?d.p:[];return {p:[0,1,2].map(i=>Number.isInteger(p[i])&&p[i]>=0?p[i]:null),r:DS_RULES.some(x=>x[0]===d.r)?d.r:'h'};}
-const dsMins=o=>Math.max(1,Math.round(Math.max(12,Math.min(90,15+75*Math.min(1,o.d/Math.max(1,o.reach))))*(o.fast?0.95:1)));
+const dsMins=o=>Math.max(1,Math.round(Math.max(12,Math.min(90,15+75*Math.min(1,o.d/Math.max(1,o.reach))))*(o.fast?1-0.05*o.fast:1)));
 const dsCostSum=o=>{const c=flCost(o.d);return RES.reduce((a,r)=>a+(c[r]||0),0);};
 /* the harbours that can go, the rule's choice first; any that would arrive after the find is gone come last */
 function dsByRule(fit,r,s,t){
