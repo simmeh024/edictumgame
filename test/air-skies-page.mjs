@@ -94,12 +94,12 @@ try {
   await page.click('[data-air="toll"][data-p="20"]'); await sleep(400); r = await txt('#arp-toll'); check('set: 20%, and not again for a day', (await S(() => window.__game.S.nation.airtl.p)) === 20 && /You can change it again in/.test(r) && await page.isDisabled('[data-air="toll"][data-p="10"]'), r);
   r = await txt('.arp-board'); check('the arrivals say what part of it is the fee', /Aldermoor/.test(r) && /of it your landing fee/.test(r), r);
   /* the fee of another, before the route is opened */
-  const alde = await S(() => window.__game.S.world['u-al'].cities[0].c); await page.click(`.arp-list [data-c="${alde}"]`); await sleep(400); r = await txt('#arp-pick'); check('a passenger route to Aldermoor tells its fee', /by their landing fee of 20%, already off your part/.test(r), r);
+  const alde = await S(() => window.__game.S.world['u-al'].cities[0].c); await page.click(`.arp-list [data-c="${alde}"]`); await sleep(400); r = await txt('#arp-bar'); check('a passenger route to Aldermoor tells its fee', /by their landing fee of 20%, already off your part/.test(r), r);
 
   /* closed airspace, both ways */
   const brask = await S(() => window.__game.S.world['u-br'].cities[0].c); await S(() => { const G = window.__game, W = G.S.world, br = G.clone(W['u-br']); br.airsh = { me: { t: Date.now() - 36e5 } }; br.updatedAt++; G.S.world = { ...W, 'u-br': br }; G.S.worldAll = G.S.world; G.render(); }); await sleep(400);
   check('the list marks a nation that shut its airspace', /Closed/.test(await txt(`.arp-list [data-c="${brask}"]`)), await txt(`.arp-list [data-c="${brask}"]`));
-  await page.click(`.arp-list [data-c="${brask}"]`); await sleep(400); r = await txt('#arp-pick'); check('and nothing can be opened to it', /Brask has closed its airspace to you\./.test(r) && await page.isDisabled('#arp-pick [data-air="open"][data-k="pax"]'), r);
+  await page.click(`.arp-list [data-c="${brask}"]`); await sleep(400); r = await txt('#arp-bar'); check('and nothing can be opened to it', /Brask has closed its airspace to you\./.test(r) && await page.isDisabled('#arp-bar [data-air="open"][data-k="pax"]'), r);
   await page.selectOption('#arp-shut-to', 'u-co'); await sleep(300); const gw0 = await S(() => (window.__game.S.nation.gw || {})['u-co'] || 0); await page.click('[data-air="shut"]'); await sleep(500);
   const sh = await S(() => ({ sh: window.__game.S.nation.airsh, gw: (window.__game.S.nation.gw || {})['u-co'] || 0 })); check('closed to Corvane, for goodwill', sh.sh && sh.sh['u-co'] && gw0 - sh.gw === 5, { sh, gw0 });
   r = await txt('#arp-shut'); check('it stands in the list and opens again after a day', /Corvane/.test(r) && /Open again in/.test(r) && await page.isDisabled('[data-air="reopen"]') && !(await page.$('#arp-shut-to option[value="u-co"]')), r);
@@ -112,9 +112,9 @@ try {
 
   /* open skies with Aldermoor */
   await S(() => { const TY = window.EDICTUM_PROBE.airmore().TY, id = 'skies_me_u-al'; TY.docs.set(id, { id, k: 'skies', reg: window.__game.S.nation.reg, p: ['me', 'u-al'], f: {}, a: 'me', b: 'u-al', st: 'active', t: Date.now() - 1e6, at: Date.now() - 1e6 }); TY.rev++; window.__game.render(); }); await sleep(400);
-  await S(c => { const A = window.EDICTUM_PROBE.air(); A.AIRP.to = c; window.__game.render(); }, alde); await sleep(300); r = await txt('#arp-pick'); check('open skies: half the price and no fee', /Open for 20 goods/.test(r) && !/landing fee/.test(r) && /halves the price/.test(r), r);
+  await S(c => { const A = window.EDICTUM_PROBE.air(); A.AIRP.to = c; window.__game.render(); }, alde); await sleep(300); r = await txt('#arp-bar'); check('open skies: half the price and no fee', /Open the passenger route for 20 goods/.test(r) && !/landing fee/.test(r) && /halves the price/.test(r), r);
   r = await txt('#arp-open'); check('the treaty stands on the page', /Aldermoor/.test(r) && /You have 1 of 4/.test(r), r); check('and its nation cannot be shut out', !(await page.$('#arp-shut-to option[value="u-al"]')));
-  const g1 = await S(() => window.__game.S.nation.stock.goods); await page.click('#arp-pick [data-air="open"][data-k="pax"]'); await sleep(600); const g2 = await S(() => window.__game.S.nation.stock.goods); check('and that half is what is paid', g1 - g2 > 19 && g1 - g2 < 25, [g1, g2]);
+  const g1 = await S(() => window.__game.S.nation.stock.goods); await page.click('#arp-bar [data-air="open"][data-k="pax"]'); await sleep(600); const g2 = await S(() => window.__game.S.nation.stock.goods); check('and that half is what is paid', g1 - g2 > 19 && g1 - g2 < 25, [g1, g2]);
   await shot('players', true);
 
   /* the ranking */

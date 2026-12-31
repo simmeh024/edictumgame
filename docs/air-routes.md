@@ -75,8 +75,9 @@ cut off is not counted, and comes when there is room. The Tourism an Airport bri
 ## The routes
 
 A route is an entry in the nation's own record, `n.air`: `{id, k, a, b, t, reg, to?, d?, w?}`, from the Airport on hex `a` to
-the one on hex `b`. `k` is `own`, `pax` (passengers) or `deal` (a trade deal, `d` its id). A nation keeps twelve at most,
-and an Airport as many as it has gates. Opening one costs 40 goods. Nothing is written in anyone else's record: every page
+the one on hex `b`. `k` is `own`, `pax` (passengers) or `deal` (a trade deal, `d` its id). A nation keeps 224 at most
+(`AIR_RULES.max`; twelve until 31 December 2026, when the owner raised it), and an Airport as many as it has gates, so in
+practice the gates are the limit. Opening one costs 40 goods. Nothing is written in anyone else's record: every page
 works out from the saved records which routes fly, as it does for roads and trade.
 
 - **Own route:** both cities make 5% more (once, however many routes meet there), and a city linked by air to the capital
@@ -84,7 +85,8 @@ works out from the saved records which routes fly, as it does for roads and trad
   land, and a flight would make it free to scatter cities.
 - **Passenger route:** no trade deal needed. The one who flies earns 1 to 6 goods a day by the other's Tourism, the host half
   of that by its guest's, and the opener gains 5 goodwill, taken back when it closes the route. A host earns from its twelve
-  best arrivals, so a hundred small nations cannot make one rich. Its visitors bring Tourism too, see below.
+  best arrivals (`AIR_RULES.guests`, which stayed when the limit on routes went up), so a hundred small nations cannot make
+  one rich. Its visitors bring Tourism too, see below.
 - **Trade by air:** the deal passes every navy. Whoever opens the route pays the oil. Sanctions and customs still apply. See
   "Orders by air".
 - **Oil:** 0.5 a day and 1 more for every 60 hexes, and for trade 1 more for every 25 units on board.
@@ -179,6 +181,30 @@ colours with an aircraft on it: the nation's own and those that end with it firs
 which at most 90 aircraft fly at once. Dashed: delayed by a storm, or long haul, which leaves the map by a short arc. The list
 is worked out once a minute, and nothing is worked out while the layer is off.
 
+## Making a route (31 December 2026)
+
+The owner: "I click one city and it switches automatically over to another one, I just want a route from that city". Until then
+the page knew only where a flight goes (`AIRP.to`) and picked the start itself, so a city of one's own that was clicked became
+the destination. Now, in `game/lazy/airroutes.js`:
+
+- **The start is chosen** (`AIRP.fr`): the first of one's own cities that is tapped, on the map or in the list, is where the
+  route starts, and it stays so until another is chosen in the bar. The next Airport is where it flies. It also stays when a
+  route has been opened, for the next one from there. With one Airport there is nothing to choose.
+- **Without one the page chooses** (`auto`) and says so: within reach, with a gate free, not flying there yet; of those the
+  Airport that leaves the most after its oil (`leaves`), then the nearest. Until then it was the one with the most range to
+  spare, however far it stood. The day's weather is left out.
+- **The bar** (`barHTML`, `route`) holds From, To, the distance, what the route brings and burns, the gates of the start and
+  the button. To another nation it is a passenger route, or the deal the page was opened for, or, once passengers fly there, a
+  deal nobody flies; the other ways stand under the map (`pickHTML`).
+- **Nothing changes by itself**: a start that is full or out of reach stays, the bar says why, and `otherStart` offers the
+  same route from its other end, or another city that could fly it.
+- **Gates** are taken where a route starts; landing takes none. They are shown free (open) or taken (filled) in the bar, in
+  the list (cities with one free first), on the cards and on the map, where the ring round each city has a part for every
+  gate. A city without a gate free is grey. Cities too close together for rings are dots until the map is zoomed in.
+- **The list and the map go together** (`tabOf`, `viewOf`): Your cities shows them close by, Other nations as far as the start
+  reaches. The map is dragged with a mouse, or with a finger once it is zoomed in, and zoomed with its buttons, two fingers,
+  or Ctrl and the wheel (`AIRP.cam`).
+
 ## Airspace, landing fees and the destination of the week (30 December 2026)
 
 Part 4, ten ideas the owner picked. The rules are in `game/parts/js/2026-12-30-air-skies.js` (eager), the numbers in `AIR_RULES`
@@ -234,3 +260,4 @@ queue's own (`bqUpPlan`, `bqUpQueue`, docs/construction-queue.md), so the server
 
 An older page would take a tier II Airport back to tier I and drop a joint air route's proposal when it saves, so `SAVE_BV`
 went to 3 (docs/old-pages.md). Part 3 made it 4: an older page would drop a long-haul flight and a shared airline's name.
+The limit of 224 routes made it 8: an older page would keep twelve of them.
