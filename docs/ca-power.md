@@ -47,7 +47,7 @@ A nation may not declare war on a player's nation, nor march on it, when:
 - A nation that has quit (Quiet: 14 days without a save, [fading.md](fading.md)) may be attacked whatever the gap. The
   10 million rule still holds for it.
 - While there is no index only the people are compared.
-- It compares two nations. An alliance's combined size, and everyone at war together, is #849.
+- Whoever attacks a nation already is added to the next attacker (`peopleAll`, `powerAll`): [ca-caps.md](ca-caps.md) (#849).
 - Computer nations are not part of it. They have a title like any nation, once they have an army
   ([ca-npc-armies.md](ca-npc-armies.md), #810).
 

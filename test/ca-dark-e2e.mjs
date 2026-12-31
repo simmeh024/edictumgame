@@ -167,6 +167,10 @@ check('nor fetched the battle formula, which it cannot ask for here', !bat0.mod 
 const roomRead = p => p.evaluate(() => ({ menu: !!document.querySelector('.nav [data-act="go"][data-v="war"]'), view: G.S.view, h1: (document.querySelector('main h1, .vh h1') || {}).textContent || '', room: !!document.querySelector('.cwm'), file: [...document.scripts].some(s => /\/lazy-cawarroom\./.test(s.src)), mod: !!(window.EdictumLazy && window.EdictumLazy.cawarroom) }));
 await view(P, 'war'); const room0 = await roomRead(P);
 check('nor has the War Room: no entry in the menu, and its address shows the war office as it was', !room0.menu && room0.view === 'war' && room0.h1 === 'The war office' && !room0.room && !room0.file && !room0.mod, JSON.stringify(room0));
+/* what a nation can lose at most (#849; game/parts/js/2027-01-06-ca-caps.js), on that same page: its count is not followed, its rules are
+   not fetched, and no war wears it down faster */
+const caps0 = await P.evaluate(() => { const C = window.EDICTUM_PROBE.caCaps; return { key: C.CPS.key, reads: C.CPS.reads, on: !!C.CPS.off, gang: C.gang('nobody'), file: [...document.scripts].some(s => /\/lazy-cacapcore\./.test(s.src)), mod: !!(window.EdictumLazy && window.EdictumLazy.cacapcore) }; });
+check('nor followed what it lost in a day, or fetched the rules of its limits', caps0.key === '' && caps0.reads === 0 && !caps0.on && caps0.gang === 1 && !caps0.file && !caps0.mod, JSON.stringify(caps0));
 await P.evaluate(() => { const b = document.querySelector('.nav [data-act="go"][data-v="nation"]'); if (b) b.click(); });
 await sleep(2500); /* the last save goes (the test's save gap is 1.5 s); a cold emulator may take longer to keep it */
 await until(async () => !!(await savedRec(uid)), 15000);

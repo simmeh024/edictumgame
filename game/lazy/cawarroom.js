@@ -7,7 +7,7 @@
    The part that asks for this file is game/parts/js/2027-01-05-ca-war-room.js; G is what it lends this file. */
 (window.EdictumLazy || (window.EdictumLazy = {})).cawarroom = function (G) {
   'use strict';
-  const { S, CDV, CMR, CRF, COR, CWN, esc, lzMod, lzWait, regMs, fmtWait, fmtDate, peaceWhen, placePhrase, nameOf, enemies, territory, myId, cellOf, cabMine, sieged, sieging, siegeLeft, siegeStill, warnings, alertRow, refitNow, casus, channels, warOf, warBrief, dayMs, dayMeter, strip, front, joins, targets, groundItems, ground, cities, weary, reports, battles, battleList, open } = G;
+  const { S, CDV, CMR, CRF, COR, CWN, esc, lzMod, lzWait, regMs, fmtWait, fmtDate, peaceWhen, placePhrase, nameOf, enemies, territory, myId, cellOf, cabMine, sieged, sieging, siegeLeft, siegeStill, warnings, alertRow, refitNow, casus, channels, warOf, warBrief, dayMs, dayMeter, strip, front, joins, targets, groundItems, ground, cities, weary, reports, battles, battleList, caps, open } = G;
   const C = () => lzMod('cadivcore'), D = () => lzMod('cadivs'), R = () => lzMod('careadycore');
   const plural = (n, one, many) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
   const map = c => `<button type="button" class="linkish small" data-act="cab-show" data-c="${c}">Show on the map</button>`;
@@ -67,13 +67,15 @@
       + (low.length ? `<ul>${low.slice(0, SHOW).map(({ d, v }) => `<li>${esc(C().divName(d))}: ${v.p} of ${v.max}${v.next ? `, the next ${esc(left(v.next, now))}` : ''}</li>`).join('')}</ul>${low.length > SHOW ? `<p class="hint">And ${plural(low.length - SHOW, 'more division', 'more divisions')} not at full readiness.</p>` : ''}`
         : `<p>${all.length === 1 ? 'Your division is' : `All ${all.length} divisions are`} at full readiness.</p>`);
   }
-  /* battalions with a unit behind the current mark of its model, and those being brought up to it now */
+  /* battalions with a unit behind the current mark of its model (old), or with battered ones (bat: how many such units, #849), and those
+     being refitted now */
   function refits() {
-    const des = CRF.des || COR.des, out = { known: !!des, n: 0, d: 0, busy: 0 };
+    const des = CRF.des || COR.des, out = { known: !!des, n: 0, d: 0, busy: 0, old: 0, bat: 0 };
     for (const d of Object.values((CDV.army && CDV.army.div) || {})) {
       let n = 0;
       for (const sl of (d && d.s) || []) { if (!sl) continue; if (sl.rf) { out.busy++; continue; }
-        const r = des && Object.prototype.hasOwnProperty.call(des, sl.m) ? des[sl.m] : null; if (r && Object.entries(sl.u || {}).some(([k, c]) => c > 0 && Number(k) < r.mark)) n++; }
+        const r = des && Object.prototype.hasOwnProperty.call(des, sl.m) ? des[sl.m] : null, old = !!r && Object.entries(sl.u || {}).some(([k, c]) => c > 0 && Number(k) < r.mark), bt = sl.bt > 0 ? sl.bt : 0;
+        if (old) out.old++; out.bat += bt; if (old || bt) n++; }
       if (n) { out.n += n; out.d++; }
     }
     return out;
@@ -82,7 +84,7 @@
     const r = refits(), busy = r.busy ? `<p class="hint">${plural(r.busy, 'battalion is', 'battalions are')} in refit now.</p>` : '';
     if (!r.known) return `<p class="hint">${CRF.key ? 'Your designs are being read…' : 'You have no design to refit to yet.'}</p>${busy}`;
     if (!r.n) return `<p class="cwm-v">None</p><p>Every battalion ${r.busy ? 'not in refit ' : ''}is at the current mark of its model.</p>${busy}`;
-    return `<p class="cwm-v">${plural(r.n, 'battalion', 'battalions')}</p><p>In ${plural(r.d, 'division', 'divisions')}, behind the current mark of ${r.n === 1 ? 'its model' : 'their models'}.</p>`
+    return `<p class="cwm-v">${plural(r.n, 'battalion', 'battalions')}</p><p>In ${plural(r.d, 'division', 'divisions')}${r.old ? `, ${r.old < r.n ? `${r.old} of them ` : ''}behind the current mark of ${r.old === 1 ? 'its model' : 'their models'}` : ''}${r.bat ? `${r.old ? ', and' : ','} with ${plural(r.bat, 'battered unit', 'battered units')}` : ''}.</p>`
       + (refitNow() ? '<p><button type="button" class="btn small" data-act="cwm-refit">Refit your divisions</button></p>' : '<p class="hint">A division is refitted at home, in a base with the factory for its units.</p>') + busy;
   }
   /* divisions that left their base as troops came, by its standing order (#860), and wait to be ordered home */
@@ -151,10 +153,16 @@
   function lossesHTML(T, now) {
     const h = Math.round(dayMs(now) / 3600000), U = CDV.head ? lost(now) : null, H = landLost(T, now), had = U ? U.n + U.have : 0, name = m => (C().CAT[m] || { name: m }).name;
     const won = U ? U.L.filter(r => r.w).length : 0;
+    /* what it can still lose in a day (#849), by the server's own count and rules once they are here */
+    const X = caps(), lo = X ? X.M.landOf(X.day, now) : null, ln = lo ? Object.keys(lo).length : H.n, most = X ? X.M.landMost(X.V) : Infinity, shut = X ? X.M.landFull(X.day, X.V, now) : 0;
+    const by = lo ? [...Object.values(lo).reduce((m, x) => m.set(x.u, (m.get(x.u) || 0) + 1), new Map())].sort((a, b) => b[1] - a[1]) : H.by;
+    const more = X && U && U.have ? X.M.unitsLeft(X.day, X.V, { have: U.have, t: now, win: X.win }) : Infinity;
+    const units = more === Infinity ? '' : `<p class="hint" id="cwm-more">${more > 0 ? `In your defence ${more === 1 ? 'one more unit' : `${more.toLocaleString('en-US')} more units`} can be destroyed for now. Beyond that yours are battered, not lost.` : 'You have lost as many units in your defence as a day can cost you. Until some of that time is over yours are battered, not lost.'}</p>`;
     return `<section id="cwm-losses" aria-labelledby="cwm-l-h"><h2 class="h2" id="cwm-l-h">Today’s losses</h2><p class="hint">In the last ${h} hours.</p>
       ${U ? `<p class="cwm-n"><span>Units lost</span><b>${U.n ? `${U.n.toLocaleString('en-US')} of ${had.toLocaleString('en-US')}` : 'None'}</b></p>${U.n ? meter(U.n, had, true) : ''}
-      <p class="hint">${U.L.length ? `${plural(U.L.length, 'battle', 'battles')}, ${won} won.` : 'No battle of yours.'}${U.n ? ` ${esc(U.by.slice(0, 3).map(([m, c]) => `${name(m)}: ${c}`).join(', '))}${U.by.length > 3 ? ' and others' : ''}.` : ''}${U.k || U.w ? ` ${U.k.toLocaleString('en-US')} soldiers killed, ${U.w.toLocaleString('en-US')} wounded.` : ''}</p>` : '<p class="hint">Your army is being read…</p>'}
-      <p class="cwm-n"><span>Hexes lost</span><b>${H.n || 'None'}</b></p>${H.n ? `<p class="hint">${esc(H.by.slice(0, 3).map(([id, c]) => `${nameOf(id)}: ${c}`).join(', '))}${H.by.length > 3 ? ' and others' : ''}.</p>` : ''}
+      <p class="hint">${U.L.length ? `${plural(U.L.length, 'battle', 'battles')}, ${won} won.` : 'No battle of yours.'}${U.n ? ` ${esc(U.by.slice(0, 3).map(([m, c]) => `${name(m)}: ${c}`).join(', '))}${U.by.length > 3 ? ' and others' : ''}.` : ''}${U.k || U.w ? ` ${U.k.toLocaleString('en-US')} soldiers killed, ${U.w.toLocaleString('en-US')} wounded.` : ''}</p>${units}` : '<p class="hint">Your army is being read…</p>'}
+      <p class="cwm-n"><span>Hexes lost</span><b>${most < Infinity ? `${ln} of ${most}` : ln || 'None'}</b></p>${ln && most < Infinity ? meter(ln, most, true) : ''}${ln ? `<p class="hint">${esc(by.slice(0, 3).map(([id, c]) => `${nameOf(id)}: ${c}`).join(', '))}${by.length > 3 ? ' and others' : ''}.</p>` : ''}
+      ${most < Infinity ? `<p class="hint" id="cwm-shut">${shut ? `That is the most you can lose in ${h} hours, to all your enemies together. The next hex can be taken ${shut > now ? `in ${esc(fmtWait(shut - now))}` : 'now'}.` : `The most you can lose in ${h} hours, to all your enemies together. A hex you win back does not count.`}</p>` : ''}
       ${dayMeter(S.nation, now)}
       ${U && U.L.length ? `<details class="cwm-f" data-uxk="fights"${open('fights') ? ' open' : ''}><summary>The battles (${U.L.length})</summary>${battleList(U.L.slice(0, LIST)) || lzWait('careport', 'your battles')}${U.L.length > LIST ? `<p class="hint">These are the ${LIST} latest.</p>` : ''}</details>` : ''}</section>`;
   }
