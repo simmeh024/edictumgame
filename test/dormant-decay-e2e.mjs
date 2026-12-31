@@ -219,7 +219,7 @@ const fLand = await N.evaluate(id => { const T = G.territory(), fi = T.byId[id],
 const soldHex = fLand.cells[fLand.cells.length - 1];
 check('F\'s record is moved back fifty-one days', (await backdate(uf, 51 * DAY, rec => { rec.bx = [...(rec.bx || []), { c: soldHex, t: rec.updatedAt - 36e5, to: un, fr: uf }]; })) === 200);
 await until(() => N.evaluate(id => !G.S.world[id], uf), 15000);
-const REST = `http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents`, region = await N.evaluate(() => G.REG.id), S = v => ({ stringValue: v }), I = v => ({ integerValue: String(v) });
+const REST = `http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents`, region = await N.evaluate(id => window.EDICTUM_PROBE.FADE().fc().find(x => x.from === id).reg, uf), S = v => ({ stringValue: v }), I = v => ({ integerValue: String(v) });
 const had = await N.evaluate(() => (G.S.nation.cities || []).length);
 const old = await fetch(`${REST}/freeCities/${region}_${take.c}`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: {
   reg: S(region), c: I(take.c), nm: S('Wold'), n0: S('Wold'), f: S(uf), fn: S('F'), pop: { doubleValue: 9 }, at: I(Date.now()), t: I(Date.now() - DAY), k: S('left'), st: S('settle'), by: S(''), bt: I(0), from: S(uf), sl: I(1) } }) });
