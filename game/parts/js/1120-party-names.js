@@ -697,8 +697,8 @@ function cxTile(ct,k,b,ok,now,st,T){
     if(ok&&to)act=`<button type="button" class="cx-ta tier-choose" data-act="cx-bp" data-retool="1" data-id="${esc(ct.id)}" data-k="${k}" aria-label="Choose tier ${TIER_ROMAN[to]} retool for ${esc(BN.n)}">Choose tier ${TIER_ROMAN[to]} retool →</button>`;}
   else if(upg){const P=bqUpPlan(S.nation,ct,ct.rec,k,now,1);
     if(P.top>=CX_UG_MAX)stt=`${e.uq&&e.uq.length?e.uq.length+' queued, ':''}up to gold`;
-    else{const x=P.blocks[0],U=CX_UG[P.top];stt=`Next: ${U.c} ${x?cxCostIco(x.p,st):''}`;
-      if(ok&&x){const q=x.s>now,lab=q?`Queue ${U.c}`:`Upgrade to ${U.c}`,say=`${lab}: the ${BN.n} in ${ct.nm}, ${costText(x.p)}, ${x.h} h${P.why?'. '+P.why:''}`;
+    else{const x=P.blocks[0],U=CX_UG[P.top];stt=`Next: ${U.c} ${x?cxCostIco(x.p,st)+(x.g>0?xu3GoldTag(x.g):''):''}`;
+      if(ok&&x){const q=x.s>now,lab=q?`Queue ${U.c}`:`Upgrade to ${U.c}`,say=`${lab}: the ${BN.n} in ${ct.nm}, ${costText(x.p)}${x.g>0?`, ${x.g} gold`:''}, ${x.h} h${P.why?'. '+P.why:''}`;
         act=`<button type="button" class="cx-ta" data-act="${q?'bq-up-add':'cx-up'}" data-id="${esc(ct.id)}" data-k="${k}" data-n="1"${P.why?' disabled':''} title="${esc(say)}" aria-label="${esc(say)}"><i class="ugb-dot ugb-${U.c}" aria-hidden="true"></i>${q?'+ Queue':'↑ Upgrade'}</button>`;}}}
   else if(k==='warehouse'&&typeof whRecord==='function'){const wr=whRecord(ct);
     if(wr&&!(wr.d>now)){const lv=whLevel(wr,now),u=whBusy(ct,now),q=lv<4?whQuote(S.nation,lv+1):null;

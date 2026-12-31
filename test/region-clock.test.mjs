@@ -160,7 +160,7 @@ test('the game\'s growth counts the region\'s own days: six real hours are a day
 test('the game\'s works, desk and roads ask their region for every length', () => {
   /* each site that writes a length: PR 9b's work, listed so it cannot quietly go back to the wall clock */
   for (const re of [
-    /c\.b\.push\(\{k:key,s:now,d:now\+regMs\(ms\),p:cost\}\)/,                       // a city building
+    /c\.b\.push\(\{k:key,s:now,d:now\+regMs\(ms\),p:cost,\.\.\.\(gold\?/,                       // a city building
     /c\.b\.push\(\{k:key,s,d:s\+regMs\(ms\),p:cost\}\)/,                           // and one joining the queue
     /n\.buw=\{k,u:L\+1,s:now,d:now\+regMs\(h\*3600e3\),p:cost\}/,                     // the bureau
     /n\.xuw=\{k,u:L\+1,s:now,d:now\+regMs\(h\*3600e3\),p:cost\}/,                     // the outfitters

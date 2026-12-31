@@ -11,7 +11,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), PUB = process.env.PUB_DIR || path.join(ROOT, 'public');
+const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url))), PUB = process.env.PUB_DIR ? path.resolve(process.env.PUB_DIR) : path.join(ROOT, 'public');
 const OUT = process.env.TEST_OUT || path.join(ROOT, 'test', 'out');
 if (!fs.existsSync(path.join(PUB, 'index.html'))) throw new Error('build the site first: python3 build.py');
 fs.mkdirSync(OUT, { recursive: true });
