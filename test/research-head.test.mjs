@@ -20,7 +20,7 @@ function game(o = {}) {
     rsOf: n => n.p, rsPlaced: n => n.placed !== false, rsBitsOf: p => p, rsDone: p => p.d, rsCount: p => p.d.flat().reduce((a, b) => a + b, 0),
     rsTopTier: (d, k) => { let t = 0; while (t < 24 && d[k][t + 1] >= 5) t++; return t; }, rsBest: d => d.map((_, k) => ctx.rsTopTier(d, k)).sort((a, b) => b - a).slice(0, 3),
     rsHas: () => false, stockNow: () => ({}), rsState: (n, i) => (n.st || {})[i]?.[0] || 'locked', rsPrice: (n, i) => n.st[i][1], rsMat: i => i, lacking: i => o.lack?.[i] || [],
-    rsBal: n => n.bal || 0, rsRate: n => n.rate ?? 24, rsRateParts: n => ({ v: n.rate ?? 24 }), rsIdleShort: () => '', rsBuildState: n => n.B || null, rsLabState: n => n.L || { st: 5, f: 0, xf: 0 },
+    rsBal: n => n.bal || 0, rsRate: n => n.rate ?? 24, mtcDay: n => n.mtcDay || 0, rsRateParts: n => ({ v: n.rate ?? 24 }), rsIdleShort: () => '', rsBuildState: n => n.B || null, rsLabState: n => n.L || { st: 5, f: 0, xf: 0 },
     rsInstName: () => 'the Institute', rsIco: (k, w) => `[${k}${w}]`, esc: String, cap1: s => s[0].toUpperCase() + s.slice(1), list: a => a.join(' and '), roman: v => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][v] || String(v),
     clamp: (v, a, b) => Math.max(a, Math.min(b, v)), fmtAmt: String, fmtDur: ms => Math.round(ms / 36e5 * 10) / 10 + ' h', rsArt: id => (o.art || []).includes(id) ? `<img ${id}>` : '' };
   vm.createContext(ctx); vm.runInContext(HEAD.replace(/^const /gm, 'var '), ctx); return ctx;
@@ -41,6 +41,12 @@ test('the bar has a part for each category, in its colour and filled to its shar
   const h = game().rsFigs(nation([60, 0, 120, 1, 0, 0]), 0), parts = [...h.matchAll(/<span class="rsk-(\w)"><i class="rs-six-b">(?:<i style="width:([\d.]+)%"><\/i>)?<\/i>/g)].map(m => [m[1], m[2]]);
   assert.deepEqual(parts, [['t', '50.0'], ['g', undefined], ['w', '100.0'], ['x', '0.8'], ['c', undefined], ['s', undefined]]);
   assert.match(h, /role="img" aria-label="Trade 60 of 120, Growth 0 of 120, War 120 of 120, /);
+});
+
+test('the Materials Laboratory adds what it makes a day, to the figure and to the wait', () => {
+  const day = o => text(game().rsFigs(nation(OWN, o), 0));
+  assert.match(day({}), /\+24 RC/); assert.match(day({ mtcDay: 6 }), /\+30 RC/);
+  assert.equal(text(game().rsNextHTML(nation(OWN, { st: { 361: ['poor', 31] }, bal: 1, mtcDay: 6 }), 0)), 'Tech 361, 31 RC: in 24 h');
 });
 
 test('the credits say what they go towards: what can be had now, else the cheapest to save for, else what is short', () => {

@@ -18,6 +18,10 @@ provinces and research still change what it pays.
 
 Hours follow the building's hours in both cases, and gold bars stay on the tier (`ugg`).
 
+The Materials Laboratory is the only building with gold on its own price (`gold` and `ugg` in `BUILDINGS`, read by `bGold`
+and `cxUpGoldList`): [materials-centre.md](materials-centre.md). Gold never waits in the construction queue, so it is
+built only while its city builds nothing else.
+
 `cxUpQuote` (what a nation pays) and `cxUpList` (the most a kept price may be, for refunds) both read `UP_PRICE`.
 
 ## What else changed
@@ -55,6 +59,7 @@ Mostly food for upgrades that took none, so food keeps its worth in a large nati
 The owner: "make upgrading buildings twice as expensive, only the buildings unlocked from 50m pop". The five steps of
 every building that unlocks at 50 million people or later cost twice the rule's price, at tier I and tier II. Today:
 Hall of Keys (50M); Power Station, Tunnelling Works, Customs House, Counting House, Assay Office and Savings Bank (75M);
+Materials Laboratory (100M, all three tiers);
 Vertical Farms (500M); Fusion Plant (1.5 billion); Hyperloop Terminal (5 billion). The Stock Exchange (50M) has no steps:
 its economy levels cost twice as much.
 

@@ -150,7 +150,7 @@ function cleForm(G,now){
   if(P.credits)F.push(`${P.credits===1?'One land credit comes':P.credits+' land credits come'} back, for land claimed in the last ${cleHrs()}.`);
   if(P.spent)F.push(`The land ${P.spent===1?'credit':'credits'} of ${hx(P.spent)} claimed before then ${P.spent===1?'is':'are'} spent, and ${P.spent===1?'does':'do'} not come back.`);
   for(const ct of P.cities){const Q=ct.P;let t=`The city of ${esc(ct.nm)} is abandoned`;
-    if(Q){t+=Q.lost.length?`: ${Q.lost.length===1?'its building':'its '+Q.lost.length+' buildings'} (${esc(list(Q.lost))}) ${Q.lost.length===1?'is':'are'} lost`:': it has no buildings yet';const b=costText(Q.back);if(b)t+=`, and ${esc(b)} come back from work under way or waiting`;}
+    if(Q){t+=Q.lost.length?`: ${Q.lost.length===1?'its building':'its '+Q.lost.length+' buildings'} (${esc(list(Q.lost))}) ${Q.lost.length===1?'is':'are'} lost`:': it has no buildings yet';const b=[costText(Q.back),Q.gold?Q.gold+' gold bars':''].filter(Boolean).join(' and ');if(b)t+=`, and ${esc(b)} come back from work under way or waiting`;}
     F.push(t+'.');}
   if(P.routes.length){const b=costText(P.routeBack);F.push(`${P.routes.length===1?`The ${esc(P.routes[0].nm.toLowerCase())} that touches its land is`:P.routes.length+' roads, railways and links that touch its land are'} taken up${b?`, and half of what the unfinished work cost comes back: ${esc(b)}`:''}.`);}
   const s=costText(P.stores);if(s)F.push(`The colonists sail home with ${esc(s)}, a quarter of what the landing cost.`);
