@@ -1,6 +1,6 @@
 /* ───────── Citadel Ares: the war channel as it is drawn (#847; docs/ca-channel.md; a lazy page) ─────────
    status: the line under the channel's name: the time to the first possible attack, or how the war stands. list: its lines in the
-   chat drawer, below the nations on both sides. office: the war office's part: the channels that are open, with their last lines,
+   chat drawer, below the nations on both sides. office: the War Room's part: the channels that are open, with their last lines,
    and the earlier ones. A deal that still stands is a card in the place of its line (card): what is offered, until when, and the
    buttons that answer it, or change it or take it back (#848, docs/ca-cards.md). They are those of the pages the deals are from
    (data-cas cacasus, data-ccf cacease, data-pce cacards); nothing is sent from here.
@@ -108,7 +108,7 @@
       b: !may ? '' : own ? (land ? b('ask', 'Change it…') : '') + b('off', 'Take it back') : b('take', asks || sxHas(S.uid, foe) ? 'Accept…' : 'Accept', '') + b('off', 'Refuse') + (land ? b('ask', 'Make another offer…') : '') };
   }
   const card = (l, H, d) => `<li class="rgc-l rgc-sys wch-l wch-card" data-id="${esc(l.id)}" data-k="${l.k}">${icon(l)}<div class="wch-x"><p class="wch-ct">${d.t}</p><p class="rgc-x">${d.x}</p><p class="wch-cf">${d.f}</p>${d.m ? `<p class="war-msg" role="alert">${esc(d.m)}</p>` : ''}
-    <div class="row wch-b"${d.p ? ` data-p="${esc(d.p)}"` : ''}>${d.b || `<button type="button" class="btn ghost small" data-wch="office">See it in the war office</button>`}</div></div>${time(l)}</li>`;
+    <div class="row wch-b"${d.p ? ` data-p="${esc(d.p)}"` : ''}>${d.b || `<button type="button" class="btn ghost small" data-wch="office">See it in the War Room</button>`}</div></div>${time(l)}</li>`;
   const row = (l, H) => `<li class="rgc-l rgc-sys wch-l${tone(l, H) ? ' wch-' + tone(l, H) : ''}" data-id="${esc(l.id)}" data-k="${l.k}">${icon(l)}<p class="rgc-x wch-x">${SAY[l.k](l, H)}${more(l)}</p>${time(l)}</li>`;
   /* in the order things happened; what one run of the server wrote for one moment, in the order it reads best */
   const RANK = ['open', 'no', 'offer', 'ofr', 'broke', 'war', 'seen', 'battle', 'lift', 'hex', 'siege', 'cfo', 'cfr', 'cf', 'cfe', 'pco', 'pcr', 'join', 'left', 'end'];
@@ -130,7 +130,7 @@
   }
   const listHTML = H => `<li class="rgc-intro wch-in" data-ca="ca1">${sides(H)}<p>${note(H)}</p></li>${body(H)}`;
 
-  /* ── the war office ── */
+  /* ── the War Room ── */
   const LAST = 3, EARLIER = 12;
   const pair = H => `<span data-no-tr="">${esc(casName(H.a, H.an))} ⇄ ${esc(casName(H.d, H.dn))}</span>`;
   const button = (H, label) => `<button type="button" class="btn ghost small" data-wch="open" data-id="${esc(H.c)}">${WCH.here === H.c ? 'Show less' : label}<span class="sr">: ${pair(H)}</span></button>`;

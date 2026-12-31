@@ -2,7 +2,7 @@
 // colour), Camouflage (flag pattern), the cat on the banknotes, the carved lintel round the motto and the robot vacuum over
 // the capital. Before the answer each is locked and names its edict; another answer gives nothing; the right answer opens
 // it where its kind is chosen, and it shows.
-import { OUT, check, finish, until, player, open, found, czSection, flagStudio, closeFlagStudio, sleep } from './lib.mjs';
+import { OUT, check, finish, until, player, open, found, czSection, flagStudio, closeFlagStudio, sleep, czPicker, closePicker, armsStudio, armsSet, closeArmsStudio } from './lib.mjs';
 const A = await player('edesigns', { recovery: true });
 await open(A); await found(A, 'Designia');
 /* the recovery dialog opens a few seconds after founding and takes the keys: wait for it and put it away */
@@ -19,12 +19,14 @@ const noteStudio = async () => { await czSection(A, 'c'); await A.click('#cz-sec
 const closeNote = async () => { await A.keyboard.press('Escape'); await A.waitForSelector('#cu-st[hidden]', { state: 'attached' }); await sleep(200); };
 
 // before: each is locked, and says which edict brings it
-await czSection(A, 'a');
-check('Past Green is a locked tincture, naming its edict', await A.evaluate(() => { const b = document.querySelector('#cz-a-t0-pgreen'); return !!b && b.classList.contains('locked') && /Somewhere Past Green/.test(b.title); }));
-await czSection(A, 'b');
-check('the carved lintel is locked under Banner, naming its edict', await A.evaluate(() => { const m = document.querySelector('#cz-sec-b [data-id="m-lintel"].locked'); return !!m && /Mind the Step/.test(m.textContent) && !document.querySelector('#cz-m-m-lintel'); }));
-await czSection(A, 'g');
-check('the robot vacuum is locked under Map, naming its edict', await A.evaluate(() => { const p = document.querySelector('#cz-sec-g [data-id="pn-vacuum"].locked'); return !!p && /Clean Getaway/.test(p.textContent) && !document.querySelector('#cz-pn-pn-vacuum'); }));
+// (a link to a piece opens the picker of its kind on it, and the line under the preview says how it is earned)
+const locked = async (id, re) => { await A.evaluate(id => G.UX.unlockShow(id), id); return !!(await until(() => A.evaluate(([id, re]) => { const b = document.querySelector(`#cz-pk .cz-tile.locked[data-id="${id}"]`); return !!b && document.activeElement === b && new RegExp(re).test(document.getElementById('cz-pk-say').textContent); }, [id, re]))); };
+await armsStudio(A, 'tinct');
+check('Past Green is a locked tincture, naming its edict', await A.evaluate(() => { const b = document.querySelector('#ar-st [data-f="t0"][data-v="pgreen"]'); return !!b && b.dataset.ars === 'locked' && /Somewhere Past Green/.test(b.title); }));
+await closeArmsStudio(A);
+check('the carved lintel is locked under Banner, naming its edict', await locked('m-lintel', 'Mind the Step'));
+check('the robot vacuum is locked under Map, naming its edict', await locked('pn-vacuum', 'Clean Getaway'));
+await closePicker(A);
 await flagStudio(A, 'style');
 check('Camouflage is a locked flag pattern, naming its edict', await A.evaluate(() => { const t = document.querySelector('#fg-st [data-ux-unlock="fp-camo"]'); return !!t && /Patriotic Pattern/.test(t.title) && !document.querySelector('#c-p-camo'); }));
 await closeFlagStudio(A);
@@ -51,8 +53,7 @@ check('each result names what it gave and where to choose it', [
 ].every(([id, re]) => (notes[id] || []).some(t => re.test(t))), JSON.stringify(notes));
 
 // Past Green on the arms, with its shimmer, and as the accent colour
-await czSection(A, 'a');
-await A.evaluate(() => document.querySelector('button#cz-a-t0-pgreen').click());
+await armsSet(A, 'tinct', 't0', 'pgreen'); await closeArmsStudio(A);
 check('Past Green can be chosen for the field, and is painted with its own gradient', await until(() => A.evaluate(() => G.S.nation.cz && G.S.nation.cz.a && G.S.nation.cz.a.t[0] === 'pgreen'
   && !!document.querySelector('#cz-sec-a svg.cz-arms linearGradient[id$="pg"]'))));
 const armsSel = await A.evaluate(() => { const s = [...document.querySelectorAll('#cz-sec-a svg.cz-arms')].sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0]; if (s) s.id = 'ed-arms'; return !!s; });
@@ -78,14 +79,14 @@ await A.click('#cu-st [data-cst="save"]'); await sleep(400); await closeNote();
 check('the cat can be put on the banknotes, and the record lists it for other players', await until(() => A.evaluate(() => { const n = G.S.nation; return n.cur && n.cur.note && n.cur.note.por === 'cat' && n.cz && (n.cz.u || []).includes('cv-cat'); })));
 
 // the carved lintel and the robot vacuum
-await czSection(A, 'b');
+await czPicker(A, 'b', 'm');
 await A.evaluate(() => document.querySelector('button#cz-m-m-lintel').click());
 check('the carved lintel can be chosen for the motto', await until(() => A.evaluate(() => G.S.nation.cz && G.S.nation.cz.m === 'm-lintel')));
-await czSection(A, 'g');
+await czPicker(A, 'g', 'pn');
 await A.evaluate(() => document.querySelector('button#cz-pn-pn-vacuum').click());
 check('the robot vacuum can be chosen for the capital', await until(() => A.evaluate(() => G.S.nation.cz && G.S.nation.cz.pn === 'pn-vacuum')));
-await czSection(A, 'g');
 await A.locator('#cz-pn-pn-vacuum .cz-tv').screenshot({ path: OUT + '/edict-designs-pin.png' });
+await closePicker(A);
 await A.evaluate(() => { G.S.view = 'nation'; G.render(); });
 check('the motto shows on the nation page in its lintel', await until(() => A.evaluate(() => { const m = document.querySelector('.hero-motto.mf-lintel'); return !!m && getComputedStyle(m, '::after').content !== 'none'; })));
 await A.locator('.hero-motto.mf-lintel').first().screenshot({ path: OUT + '/edict-designs-motto.png' });

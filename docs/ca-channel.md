@@ -8,7 +8,7 @@ Citadel Ares 1 goes live: it works in the Forbidden Reach alone while `ca1` is o
 - `functions/ca-chan-core.js`: the kinds of line, who hears each, and what a copy of a channel holds. Pure.
 - `functions/ca-chan.js`: the writer. Whatever happens in a war calls it, in the same transaction.
 - `game/parts/js/2026-12-31-ca-channel.js`: follows the channels, counts what is new, puts the tabs into the chat drawer.
-- `game/lazy/cachan.js`: draws a channel, and the war office's part.
+- `game/lazy/cachan.js`: draws a channel, and the War Room's part.
 
 A deal is answered on its card: [ca-cards.md](ca-cards.md) (#848), with the limits on cards and the defender's mute.
 
@@ -61,19 +61,19 @@ and nothing else, each held to what it may be. There is no field for a player's 
 4. **It ends** with the peace; or, when no war comes of it, when the demands are met or the casus belli runs out. Settled land that
    is not handed over opens it again.
 5. **It is read only from then on**, and stays with the reports of the war's battles: 90 days (`CHAN_DAYS`), the same as they are
-   kept. The drawer keeps its tab for a day; the war office lists it among the earlier channels.
+   kept. The drawer keeps its tab for a day; the War Room lists it among the earlier channels.
 
 ## Where it is
 
 - **The chat drawer**: a category War, with a tab for each channel. What is new counts on the tab and on the Chat button: lines of
   the last day that have not been read on this device, not what the nation did itself.
-- **The war office**: War channels, each with its last three lines, and the earlier ones.
+- **The War Room** (#861, [ca-war-room.md](ca-war-room.md)): War channels, each with its last three lines, and the earlier ones.
 - **The other nation's war box**: a button that opens it.
-- A player who has turned the chat off in Settings reads it in the war office itself.
+- A player who has turned the chat off in Settings reads it in the War Room itself.
 
 A deal that still stands is a card in the place of its line: the demands, a counter-offer, an offer of a ceasefire or of peace. It
 says what is offered and until when, and has the buttons that answer it ([ca-cards.md](ca-cards.md)). For who waits for an answer to
-the demands or a counter-offer it leads to the war office. In a channel its defender has muted (`mu` on its own copy) the cards
+the demands or a counter-offer it leads to the War Room. In a channel its defender has muted (`mu` on its own copy) the cards
 (`CHAN_CARDS`) still count as new, the other lines do not. A line about a battle opens the battle pop-up; a report the page does not
 follow any more is read when it is asked for.
 
@@ -96,7 +96,7 @@ logged and left out: the war goes on without it.
   without one, battles, sieges, a march seen, ceasefires, joining and leaving, and every way it ends; that neither side's documents
   ever hold what only the other knows; that a computer nation has none.
 - `test/ca-channel-page.test.mjs` (in `test:fx`): nothing to type in, in the code and in what it draws; the words for each reader;
-  the cards; the tabs and what is new; the war office; nothing at all where `ca1` is off.
+  the cards; the tabs and what is new; the War Room; nothing at all where `ca1` is off.
 - `test/ca-channel-e2e.mjs` (`npm run test:ca-channel`), in a real game page in the Reach: opened by a casus belli and by an attack
   without one, a battle won by a march, a ceasefire, the cards answered, the peace; dark, and at phone width.
 - `test/ca-forces-rules.test.mjs` (`npm run test:rules`): no other player reads a copy, and nobody writes one.

@@ -11,7 +11,7 @@
 import path from 'node:path';
 import {
   BASE, OUT, register, check, finish, sleep, until, player, open, ready, found, establish, nav, czSection, text, sideName, localNation,
-  restGet, restList, restListAdmin, accountExists, restPatch, nationDoc, clearEmulators, setClaims, googlePopup, openAccount, errors, FS_HOST, PROJECT, regionTab, fieldsText, clickPast } from './lib.mjs';
+  restGet, restList, restListAdmin, accountExists, restPatch, nationDoc, clearEmulators, setClaims, googlePopup, openAccount, errors, FS_HOST, PROJECT, regionTab, fieldsText, clickPast, passStudio, savePassStudio, closePassStudio } from './lib.mjs';
 import { traceInit, hitDiag } from './hit-diag.mjs';
 
 await clearEmulators();
@@ -635,25 +635,27 @@ check('the last page carries the observations, under the seal of state', await u
 await B.keyboard.press('Escape');
 check('Esc closes it', await until(async () => !(await B.$('#pp-view'))));
 // A designs the passport and moves a stamp
+await passStudio(A, 'c', 'col');
+// Aldoria starts with a green one, and only a change counts as designing the cover
+await A.click('#pp-stu [data-pps="set"][data-f="c.col"][data-v="pc-navy"]');
+await A.click('#pp-stu .pp-tile.locked[data-v="pc-purple"]');
+check('a locked choice is marked, is tried on and says how to earn it', await until(async () => /Trying on Tyrian purple, which is not saved\. Earn/.test(await text(A, '#pp-stu .pps-say'))), await text(A, '#pp-stu .pps-tools'));
+await passStudio(A, 's', 'sh');
+await A.click('#pp-stu [data-pps="set"][data-f="s.sh"][data-v="ps-ticket"]');
+await passStudio(A, 's', 't1');
+await A.fill('#pps-t2', 'Salve amice'); await savePassStudio(A);
+check('the design is saved with the nation', await until(async () => { const r = await nationDoc(uidA); const p = r && r.rec.pp; return !!p && p.c.col === 'pc-navy' && p.s.sh === 'ps-ticket' && p.s.t2 === 'SALVE AMICE' && (p.ds & 5) === 5; }, 15000));
 await nav(A, 'passport');
-await A.click('[data-act="pp-tab"][data-v="design"]');
-await until(() => A.$('[data-act="pp-set"][data-f="c.col"][data-v="pc-green"]')); await A.click('[data-act="pp-set"][data-f="c.col"][data-v="pc-green"]');
-await A.click('[data-act="pp-set"][data-f="c.col"][data-v="pc-purple"]');
-check('a locked choice is marked, says how to earn it, and is not applied', !!(await A.$('.pp-tile.locked[data-v="pc-purple"]')) && await until(async () => /Locked\. Earn/.test(await toasts(A)), 40000) && (await localNation(A)).pp.c.col === 'pc-green');
-await A.click('[data-act="pp-dtab"][data-v="s"]');
-await until(() => A.$('[data-act="pp-set"][data-f="s.sh"][data-v="ps-ticket"]')); await A.click('[data-act="pp-set"][data-f="s.sh"][data-v="ps-ticket"]');
-await A.fill('#pp-t2', 'Salve amice'); await A.press('#pp-t2', 'Tab');
-check('the design is saved with the nation', await until(async () => { const r = await nationDoc(uidA); const p = r && r.rec.pp; return !!p && p.c.col === 'pc-green' && p.s.sh === 'ps-ticket' && p.s.t2 === 'SALVE AMICE' && (p.ds & 5) === 5; }, 15000));
 await A.click('[data-act="pp-tab"][data-v="arrange"]');
 await until(() => A.$(`.pp-arr .pp-st[data-id="${uidB}"]`)); await A.click(`.pp-arr .pp-st[data-id="${uidB}"]`);
 await A.selectOption('#pp-move', '4');
 check('the editor moves a stamp to another page', await until(async () => { const p = (await localNation(A)).pp.p; return p[4].includes(uidB) && !p[0].includes(uidB); }));
 await A.fill('.pp-arr-t[data-pp-title="4"]', 'Old friends'); await A.press('.pp-arr-t[data-pp-title="4"]', 'Tab');
 check('and titles pages', await until(async () => (await localNation(A)).pp.l[4] === 'Old friends'));
-await A.click('[data-act="pp-tab"][data-v="design"]'); await A.click('[data-act="pp-dtab"][data-v="g"]');
-const holder1 = await until(() => A.$eval('.pp-grp .hint b', e => e.textContent).catch(() => ''));
-await A.click('[data-act="pp-holder"]');
-check('the owner can issue the passport to another citizen', await until(async () => { const h = await A.$eval('.pp-grp .hint b', e => e.textContent).catch(() => ''); return !!h && h !== holder1 && Number.isInteger((await localNation(A)).pp.hs); }));
+await passStudio(A, 'g', 'hs');
+const holderNow = () => A.$eval('#pp-stu .pps-k[data-g="hs"] b', e => e.textContent).catch(() => ''), holder1 = await until(holderNow);
+await A.click('#pp-stu [data-pps="holder"]'); const holder2 = await holderNow(); await savePassStudio(A);
+check('the owner can issue the passport to another citizen', !!holder2 && holder2 !== holder1 && await until(async () => Number.isInteger((await localNation(A)).pp.hs)), { holder1, holder2 });
 check('the tutorial counts a first stamp and a passport design, a land credit each', await until(async () => { const t = ((await nationDoc(uidA)) || { rec: {} }).rec.tut || {}; return Array.isArray(t.lc) && t.lc.includes('stamp') && t.lc.includes('ppdes'); }, 15000));
 
 /* ── 6. Firebase blocked: browser-only mode ─────────────────────────────── */
@@ -686,19 +688,23 @@ await nav(C, 'cities'); await until(() => C.$('[data-act="ct-open"]')); await C.
 check('a city can build a Diplomata, one per nation', await until(async () => { const t = await text(C, '#app'); return /Diplomata/.test(t) && /Immigration \+3%, up to \+6% with its upgrades\. One per nation\./.test(t); }));
 await C.evaluate(() => { const k = 'statehood.nation.v1', n = JSON.parse(localStorage.getItem(k)); n.cities[0].b = (n.cities[0].b || []).concat([{ k: 'diplo', s: 1, d: 2, a: 1 }]); localStorage.setItem(k, JSON.stringify(n)); });
 await C.reload(); await ready(C);
-await nav(C, 'passport'); await C.click('[data-act="pp-tab"][data-v="design"]');
-check('a finished Diplomata unlocks its typefaces and devices', await until(async () => (await C.$$('.pp-tiles-font .pp-tile')).length === 7 && !(await C.$('.pp-tiles-font .pp-tile.locked')) && !(await C.$('[data-f="c.emb"][data-v="pk-globe"].locked'))));
+await passStudio(C, 'c', 'fn');
+const fonts7 = await until(async () => (await C.$$('#pp-stu .pp-tiles-font .pp-tile')).length === 7 && !(await C.$('#pp-stu .pp-tiles-font .pp-tile.locked'))); await passStudio(C, 'c', 'emb');
+check('a finished Diplomata unlocks its typefaces and devices', fonts7 && await until(async () => !!(await C.$('#pp-stu [data-f="c.emb"][data-v="pk-globe"]:not(.locked)'))));
 // a passport edict: its first answer unlocks a design no other way can (here, ultraviolet ink)
-await C.click('[data-act="pp-dtab"][data-v="s"]');
-check('a design that comes with an edict says which one', await until(async () => /Ink You Cannot See/.test(await text(C, '[data-f="s.ink"][data-v="pi-uv"]')) && !!(await C.$('[data-f="s.ink"][data-v="pi-uv"].locked'))));
+const allInks = async () => { await passStudio(C, 's', 'ink'); await C.evaluate(() => { const b = document.querySelector('#pp-stu [data-pps="all"]'); if (b) b.click(); }); await sleep(150); };
+await allInks();
+check('a design that comes with an edict says which one', await until(async () => /Ink You Cannot See/.test(await C.getAttribute('#pp-stu [data-f="s.ink"][data-v="pi-uv"].locked', 'title'))));
+await closePassStudio(C);
 await C.evaluate(() => { const k = 'statehood.nation.v1', n = JSON.parse(localStorage.getItem(k)); n.inbox = [{ id: 'pp-uv-ink', at: Date.now() }].concat(n.inbox || []).slice(0, 5); localStorage.setItem(k, JSON.stringify(n)); });
 await C.reload(); await ready(C);
 await nav(C, 'issues');
 await until(() => C.$('.issue-card[data-id="pp-uv-ink"]')); await C.click('.issue-card[data-id="pp-uv-ink"]');
 await C.waitForSelector('.edict [data-act="answer"]'); await C.click('.edict [data-act="answer"][data-o="0"]');
 check('answering it that way unlocks the design, and the result says so', await until(async () => /Passport office/.test(await text(C, '.result')) && /Ultraviolet ink/.test(await text(C, '.result')) && ((await localNation(C)).ppx || []).includes('pi-uv')));
-await nav(C, 'passport'); await C.click('[data-act="pp-tab"][data-v="design"]'); await C.click('[data-act="pp-dtab"][data-v="s"]');
-check('and the editor offers it', await until(async () => !!(await C.$('[data-f="s.ink"][data-v="pi-uv"]')) && !(await C.$('[data-f="s.ink"][data-v="pi-uv"].locked'))));
+await allInks();
+check('and the Studio offers it', await until(async () => !!(await C.$('#pp-stu [data-f="s.ink"][data-v="pi-uv"]:not(.locked)'))));
+await closePassStudio(C);
 
 /* ── 7. no injected config: init.json and the local emulators are found on their own ── */
 const D0 = await player('D0', { inject: false });

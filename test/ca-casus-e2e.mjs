@@ -2,7 +2,7 @@
 //   - a computer nation is sent one from its page: the form asks for a reason and demands, its hexes picked on the map of
 //     the border; the server keeps it, the box counts down, both capitals carry the countdown on the map, the region's
 //     newspaper has the headline;
-//   - the scenario "Send me a casus belli": the pop-up with the demands, once, the notice and the war office;
+//   - the scenario "Send me a casus belli": the pop-up with the demands, once, the notice and the War Room;
 //   - a player's nation: no war without one. The declaration opens the form, and a war put in the record all the same is
 //     refused by the server and taken back out; once the time to answer has passed the war begins from its box, is saved,
 //     and the casus belli is spent; a nation too small to attack is sent none;
@@ -143,7 +143,7 @@ const told = await casus(scen.id); check('its time to answer runs from when the 
 check('it lists what can be done at once', /What you can do now[\s\S]*Make a counter-offer[\s\S]*Give in/i.test(await dlg()) && !/Go to your divisions/.test(await dlg()), await dlg());
 await shot('#cas-dlg .cas', 'popup');
 await O.click('#cas-dlg [data-cas="war"]');
-check('it leads to the war office, which has both', await until(async () => (await view(O)) === 'war' && (await O.$$('.cas-office .cas-box')).length === 2, 15000), await text(O, 'main'));
+check('it leads to the War Room, which has both', await until(async () => (await view(O)) === 'war' && (await O.$$('.cas-office .cas-box')).length === 2, 15000), await text(O, 'main'));
 await O.reload(); await ready(O); await until(async () => (await mine()).in.length === 1, 20000); await sleep(4000);
 check('and it does not come back', !(await O.$('#cas-dlg')));
 check('the bell has it', (await O.evaluate(() => window.EDICTUM_PROBE.caCasus.notes())).some(x => /has sent you a casus belli/.test(x.txt)));

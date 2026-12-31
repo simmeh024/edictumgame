@@ -110,8 +110,10 @@ function czSecIn(g,present){
   const l=CZ.last[g];if(l&&ok(l))return l;if(g==='id'&&ok('e'))return 'e';return ks.find(ok)||ks[0];
 }
 function czHash(){if(S.view!=='customise')return;const h='#customise/'+CZ_SLUG[CZ.sec];try{if(location.hash!==h)history.replaceState(history.state,'',h);}catch(e){}}
+/* the preview a section opens with: where its pieces are seen */
+const CZ_SEC_CTX={g:'map',s:'decree',l:'letter',c:'note'};
 function czSecSet(k){
-  if(!CZ_SLUG[k])return;CZ.sec=k;CZ.tab=czTabOf(k);CZ.last[CZ.tab]=k;
+  if(!CZ_SLUG[k])return;if(k!==CZ.sec)CZ.ctx=CZ_SEC_CTX[k]||'card';CZ.sec=k;CZ.tab=czTabOf(k);CZ.last[CZ.tab]=k;
   czLs('statehood.cz.sec',k);czLs('statehood.cz.tab',CZ.tab);czLs('statehood.cz.last',JSON.stringify(CZ.last));czHash();
 }
 /* the page as it is drawn, brought up to date without a redraw (a jump only flips attributes) */
@@ -663,7 +665,7 @@ function czStationery(n){
   const c=cz(n),mine=czMine(),has=id=>UNLOCKS[id].src==='free'||mine.has(id),fr=CZ.fresh;
   const U=k=>{const ids=Object.keys(UNLOCKS).filter(id=>UNLOCKS[id].k===k);return ids.filter(has).concat(ids.filter(id=>!has(id)));};
   const t=(k,id,label)=>czTile(k,id,c[k],!id||has(id),fr.has(id),()=>id?czArt(id,n):'<span class="dm-wax none"></span>',label);
-  return czPart('l',()=>`<section class="cz-sec" id="cz-sec-l"><h2 class="fs-l"><span class="fs-n">IV</span>Stationery</h2><p class="hint fs-hint">How your letters look to the nations you write to: the paper, a wax seal and your signature. Choose “Letter” at the top to see it.</p>
+  return czPart('l',()=>`<section class="cz-sec" id="cz-sec-l"><h2 class="fs-l"><span class="fs-n">IV</span>Stationery</h2><p class="hint fs-hint">How your letters look to the nations you write to: the paper, a wax seal and your signature.</p>
     <h3 class="sub-h">Paper</h3><div class="cz-grid cz-g-lp">${U('paper').filter(id=>UNLOCKS[id].src!=='gov').map(id=>t('lp',id,UNLOCKS[id].n)).join('')}</div>
     <h3 class="sub-h">Papers of your government</h3><p class="hint fs-hint">One for each classification of the Bureau. Your nation earns a paper the first time it is classed that way, and keeps it whatever it becomes later. ${(()=>{const k=govCatsHeld(n).size;return `${esc(n.name)} has been ${k===1?'one classification':k+' of the 27'} so far.`;})()}</p>
     <div class="cz-grid cz-g-lp cz-g-lpg">${U('paper').filter(id=>UNLOCKS[id].src==='gov').map(id=>t('lp',id,UNLOCKS[id].n)).join('')}</div>

@@ -1,7 +1,8 @@
-// Customise › Passport: the passport's cover, pages and entry stamp are designed in Customise as well as on the Passport
-// page. The section sits in Presentation after Community Board, opens at #customise/passport, saves a pick and stays
-// put, counts what is held the same whether drawn or not, hides the other sections (Community Board's own view too),
-// is found by the search, and fits a phone. A passport unlock's link lands on its tile there.
+// Customise › Passport: the passport as it is, and the way into the Passport Studio, where its cover, pages and entry stamp
+// are designed (docs/customise.md). The section sits in Presentation after Community Board, opens at #customise/passport,
+// counts what is held the same whether drawn or not, hides the other sections (Community Board's own view too), is found
+// by the search, and fits a phone. The Studio saves a pick, Undo takes it back, a locked piece is only tried on, a draft is
+// kept, and a passport unlock's link opens it on its tile.
 //   python3 build.py
 //   node test/customise-passport.mjs
 // It serves public/ itself, so the game runs in its local mode (no emulators). Screenshots go to test/out/.
@@ -45,30 +46,48 @@ const shown = page => page.evaluate(() => [...document.querySelectorAll('.cz-sec
 const { page, errors } = await start({ width: 1366, height: 900 });
 await go(page, '#customise/passport');
 const at = await page.evaluate(() => ({ view: window.__game.S.view, sec: document.getElementById('cz-dock')?.dataset.sec, rail: [...document.querySelectorAll('.cz-go .cz-go-l')].map(e => e.textContent),
-  tabs: [...document.querySelectorAll('#cz-sec-p [data-act="pp-dtab"]')].map(b => b.textContent), title: document.querySelector('#cz-sec-p h2')?.textContent }));
+  tabs: [...document.querySelectorAll('#cz-sec-p .pp-look-b')].map(b => b.textContent.replace(/.*(?=(Cover|Pages|Entry stamp)$)/s, '')), title: document.querySelector('#cz-sec-p h2')?.textContent }));
 check('#customise/passport opens Customise on the Passport section', at.view === 'customise' && at.sec === 'p' && /^IV\s*Passport/.test(at.title || ''), at);
 check('it is listed in Your pages, after Community Board', at.rail.indexOf('Passport') === at.rail.indexOf('Community Board') + 1, at.rail);
-check('with the cover, the pages and the entry stamp to design', at.tabs.join() === 'Cover,Pages,Entry stamp', at.tabs);
+check('with the cover, the pages and the entry stamp as they are', at.tabs.join() === 'Cover,Pages,Entry stamp', at.tabs);
 check('and only the Passport section is drawn and shown', JSON.stringify(await shown(page)) === '["cz-sec-p"]', await shown(page));
 const openCount = await page.evaluate(() => document.querySelector('[data-czn="p"]')?.textContent);
 await page.locator('#cz-sec-p').screenshot({ path: path.join(OUT, 'customise-passport.png'), clip: undefined }).catch(() => {});
 
-/* a pick saves, and the page stays where it is */
-const pick = await page.evaluate(() => { const b = [...document.querySelectorAll('#cz-sec-p [data-act="pp-set"][data-f="c.col"]')].find(x => !x.classList.contains('on') && !x.classList.contains('locked')); return b && b.dataset.v; });
-const disc = await page.evaluate(() => { const r = document.querySelector('#cz-sec-p .pp-tiles-sw .pp-sw')?.getBoundingClientRect(); return r && [Math.round(r.width), Math.round(r.height)]; });
+/* the Studio: a pick shows at once, Save keeps it, and the page stays where it is */
+const openStudio = async (p, tab) => { await p.click(`#cz-sec-p .pp-look-b[data-v="${tab}"]`); await p.waitForSelector('#pp-stu:not([hidden]) .pps-tabs', { timeout: 15000 }); await sleep(200); };
+await openStudio(page, 'c');
+const pick = await page.evaluate(() => { const b = [...document.querySelectorAll('#pp-stu [data-pps="set"][data-f="c.col"]')].find(x => !x.classList.contains('on')); return b && b.dataset.v; });
+const disc = await page.evaluate(() => { const r = document.querySelector('#pp-stu .pp-tiles-sw .pp-sw')?.getBoundingClientRect(); return r && [Math.round(r.width), Math.round(r.height)]; });
 check('a cover colour is a disc of 40 px', !!disc && disc.join() === '40,40', disc);
+const fits = await page.evaluate(() => { const e = document.getElementById('pp-stu'); return [e.scrollHeight <= e.clientHeight + 1, e.scrollWidth <= innerWidth + 1, document.querySelectorAll('#pp-stu .pps-k').length].join(); });
+check('the Studio fits one screen, one kind at a time', fits === 'true,true,1', fits);
 /* the desk's task "Save a design in one of the Studios", first on today's desk (VIT-9N5OM) */
 await page.evaluate(() => { const G = window.__game, n = G.clone(G.S.nation), now = Date.now(), d = new Date(now), day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); n.dd = { d: day, t: now, q: [['std', 1, 'food', 'timber'], ['iss', 5, 'iron', 'oil'], ['visit', 1, 'food', 'goods']], c: [0, 0, 0], p: [0, 0, 0] }; G.commit(n); G.render(); });
 const desk = () => page.evaluate(() => { const D = window.__game.S.nation.dd; return [D.q[0][0], D.c[0], D.p[0]].join(); }), before = await desk();
-await page.click(`#cz-sec-p [data-act="pp-set"][data-f="c.col"][data-v="${pick}"]`); await sleep(400);
+const cover = () => page.evaluate(() => document.querySelector('#pps-stage .pps-fig svg').outerHTML.includes('PASSPORT') && document.querySelector('#pp-stu [data-f="c.col"].on').dataset.v), was = await cover();
+await page.click(`#pp-stu [data-pps="set"][data-f="c.col"][data-v="${pick}"]`); await sleep(200); const drawn = await cover();
+await page.keyboard.press('Control+z'); await sleep(200); const undone = await cover(); await page.click('#pp-stu [data-pps="redo"]'); await sleep(200);
+check('a pick is on the passport at once, Undo takes it back and Redo puts it on again', drawn === pick && undone === was && await cover() === pick, { was, drawn, undone });
+await page.click('#pp-stu .pp-tile.locked'); await sleep(200);
+const lock = await page.evaluate(() => { return { say: document.querySelector('#pp-stu .pps-say')?.textContent || '', focus: document.activeElement.classList.contains('locked') }; });
+check('a locked piece is tried on, says how it is earned, and keeps the focus', /^Trying on .+, which is not saved\. .+/.test(lock.say) && lock.focus, lock);
+await page.click('#pp-stu [data-pps="untry"]'); await sleep(150);
+await page.keyboard.press('Escape'); await sleep(400);
+check('closed with changes, nothing is saved, and the card says a draft waits', !(await page.evaluate(() => window.__game.S.nation.pp?.c?.col)) && await page.evaluate(() => !!document.querySelector('.cz-stc.draft [data-pps], .cz-stc.draft[data-pps]')));
+await openStudio(page, 'c'); check('opened again, the draft is back', await cover() === pick, await cover());
+await page.click('#pp-stu [data-pps="save"]'); await sleep(500);
 const after = await desk();
 check('and that ends the desk’s task to save a design in one of the Studios', before === 'std,0,0' && after === 'std,1,1', { before, after });
-const saved = await page.evaluate(() => ({ col: window.__game.S.nation.pp && window.__game.S.nation.pp.c.col, view: window.__game.S.view, sec: document.getElementById('cz-dock')?.dataset.sec, on: document.querySelector('#cz-sec-p [data-f="c.col"].on')?.dataset.v }));
+const saved = await page.evaluate(() => ({ col: window.__game.S.nation.pp && window.__game.S.nation.pp.c.col, view: window.__game.S.view, sec: document.getElementById('cz-dock')?.dataset.sec, shut: document.getElementById('pp-stu').hidden, on: ((window.EDICTUM_PROBE.passport || (() => null))() || { ppDesign: n => n.pp }).ppDesign(window.__game.S.nation).c.col }));
 check('choosing a cover colour there saves it, and Customise stays on Passport', saved.col === pick && saved.on === pick && saved.view === 'customise' && saved.sec === 'p', { pick, saved });
-await page.click('#cz-sec-p [data-act="pp-dtab"][data-v="s"]'); await sleep(300);
-const stamp = await page.evaluate(() => ({ shapes: document.querySelectorAll('#cz-sec-p [data-act="pp-set"][data-f="s.sh"]').length, big: !!document.querySelector('#cz-sec-p .pp-stamp-big svg') }));
-check('the Entry stamp tab shows every shape and the stamp itself', stamp.shapes >= 17 && stamp.big, stamp);
+await openStudio(page, 's');
+const stamp = await page.evaluate(() => ({ shapes: document.querySelectorAll('#pp-stu [data-f="s.sh"]').length, more: +(/Show (\d+) more/.exec(document.querySelector('#pps-body').textContent) || [])[1] || 0, big: !!document.querySelector('#pps-stage .pps-fig.s.on svg') }));
+check('the Entry stamp tab shows the shapes held and the four closest, the rest a press away, and the stamp itself', stamp.shapes < 12 && stamp.shapes + stamp.more >= 17 && stamp.big, stamp);
+await page.click('#pp-stu [data-pps="all"]'); await sleep(200);
+check('that press shows them all', await page.evaluate(() => document.querySelectorAll('#pp-stu [data-f="s.sh"]').length) === stamp.shapes + stamp.more);
 await page.screenshot({ path: path.join(OUT, 'customise-passport-stamp.png') });
+await page.keyboard.press('Escape'); await sleep(400);
 const afterTab = await page.evaluate(() => document.querySelector('[data-czn="p"]')?.textContent);
 
 /* the count is the same whether the section is drawn or only its heading (the cover colour picked above earned Cover
@@ -89,21 +108,27 @@ check('Open your passport goes to the Passport page', await page.evaluate(() => 
 await page.click('[data-act="pp-tab"][data-v="arrange"]'); await sleep(300);
 const bar = await page.evaluate(() => { const b = document.querySelector('.pp-bar'), p = b && b.querySelector('p'); if (!p) return null; const r = b.getBoundingClientRect(), q = p.getBoundingClientRect(); return { h: Math.round(r.height), all: q.top >= r.top && q.bottom <= r.bottom, pos: getComputedStyle(b).position }; });
 check('Arrange: the bar shows the whole of its sentence', !!bar && bar.h > 30 && bar.all && bar.pos === 'sticky', bar);
-await page.keyboard.press('Control+k'); await sleep(200); await page.keyboard.type('passport designer'); await sleep(300);
+await page.keyboard.press('Control+k'); await sleep(200); await page.keyboard.type('passport studio'); await page.waitForSelector('[data-v="focus:passport"]', { timeout: 5000 }).catch(() => {});
 const hit = await page.evaluate(() => [...document.querySelectorAll('[data-v="focus:passport"]')].length);
 if (hit) { await page.click('[data-v="focus:passport"]'); await sleep(900); }
-check('the search’s Passport designer opens Customise › Passport', hit > 0 && await page.evaluate(() => window.__game.S.view === 'customise' && document.getElementById('cz-dock')?.dataset.sec === 'p'), hit);
-const link = await page.evaluate(async () => { const X = window.__game.UX, T = X.unlockTarget('ps-laurel'); X.unlockShow('ps-laurel'); await new Promise(r => setTimeout(r, 900));
-  const el = document.querySelector(T.target), b = el && el.getBoundingClientRect(); return { view: window.__game.S.view, sec: document.getElementById('cz-dock')?.dataset.sec, seen: !!b && b.top < innerHeight && b.bottom > 0 }; });
-check('a passport unlock’s link lands on its tile in Customise › Passport, on the Entry stamp tab', link.view === 'customise' && link.sec === 'p' && link.seen, link);
+check('the search’s Passport Studio opens Customise › Passport', hit > 0 && await page.evaluate(() => window.__game.S.view === 'customise' && document.getElementById('cz-dock')?.dataset.sec === 'p'), hit);
+await page.evaluate(() => window.__game.UX.unlockShow('ps-laurel')); await page.waitForSelector('#pp-stu .pp-tile[data-v="ps-laurel"]', { timeout: 8000 }).catch(() => {}); await sleep(200);
+const link = await page.evaluate(() => { const el = document.querySelector('#pp-stu .pp-tile[data-v="ps-laurel"]'), b = el && el.getBoundingClientRect(); return { view: window.__game.S.view, sec: document.getElementById('cz-dock')?.dataset.sec, tab: document.querySelector('#pp-stu [role="tab"][aria-selected="true"]')?.dataset.v, seen: !!b && b.top < innerHeight && b.bottom > 0, focus: document.activeElement === el }; });
+check('a passport unlock’s link opens the Passport Studio on its tile, on the Entry stamp tab', link.view === 'customise' && link.sec === 'p' && link.tab === 's' && link.seen && link.focus, link);
+await page.keyboard.press('Escape'); await sleep(200);
 check('no script errors on a desktop', errors.length === 0, errors.slice(0, 5));
 await page.close();
 
-/* a phone: the passport above its tiles, nothing wider than the screen */
+/* a phone: nothing wider than the screen; in the Studio the passport stays above the tools, a sideways row per kind */
 const ph = await start({ width: 390, height: 844 });
 await go(ph.page, '#customise/passport');
-const fit = await ph.page.evaluate(() => ({ over: document.documentElement.scrollWidth > innerWidth + 1, has: !!document.querySelector('#cz-sec-p .pp-des'), prevFirst: (() => { const p = document.querySelector('#cz-sec-p .pp-prev'), c = document.querySelector('#cz-sec-p .pp-ctl'); return p && c && p.getBoundingClientRect().top < c.getBoundingClientRect().top; })() }));
-check('on a phone the passport shows above its tiles, and nothing is wider than the screen', fit.has && fit.prevFirst && !fit.over, fit);
+const fit = await ph.page.evaluate(() => ({ over: document.documentElement.scrollWidth > innerWidth + 1, tall: document.getElementById('cz-sec-p').getBoundingClientRect().height / innerHeight }));
+check('on a phone the section is about a screen, not a list, and nothing is wider than the screen', !fit.over && fit.tall < 1.3, fit);
+await openStudio(ph.page, 'c');
+const seen = await ph.page.evaluate(() => [...document.querySelectorAll('#pp-stu .pps-k .pp-tiles')].filter(w => { const o = w.querySelector('.pp-tile.on'); if (!o) return false; const r = o.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth; }).map(w => w.closest('.pps-k').dataset.g));
+check('each row there begins where what is on now can be seen', !seen.length, seen);
+const pfit = await ph.page.evaluate(() => { const st = document.getElementById('pp-stu'); st.scrollTop = 600; const g = document.getElementById('pps-stage').getBoundingClientRect(), r = document.querySelector('#pp-stu .pp-tiles'); return { over: st.scrollWidth > innerWidth + 1, top: Math.round(g.top), rows: document.querySelectorAll('#pp-stu .pps-k').length, side: r.scrollWidth > r.clientWidth }; });
+check('there the Studio keeps the passport in sight over a sideways row for each kind', !pfit.over && pfit.top >= 0 && pfit.top < 60 && pfit.rows === 8 && pfit.side, pfit);
 await ph.page.screenshot({ path: path.join(OUT, 'customise-passport-phone.png') });
 check('no script errors on a phone', ph.errors.length === 0, ph.errors.slice(0, 5));
 
