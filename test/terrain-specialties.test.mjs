@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import { gameSource } from '../game/source.mjs';
 const src=gameSource();
 const between=(a,b)=>{const i=src.indexOf(a),j=src.indexOf(b,i);assert.ok(i>=0&&j>i,a);return src.slice(i,j);};
-const context=vm.createContext({Object,Number,Math,Set,Map,Array,JSON,console,MAP:{T:[2,3,4,2,2]},BIOME:[2,5,6,4,1],isCoastal:c=>c===0,territory:()=>({list:[]}),myId:()=>'me',popNow:n=>n.pop,bldUnlockAt:()=>10,bTierLineKey:(k,t,ln)=>ln,bldUnlocked:(n,k)=>n.pop>=10,bldProblemX:()=>null,nationHas:()=>false,blkProblem:()=>null,lacking:()=>[],bCost:()=>({}),RES:[],IRON_DEP:[],CELL_RES:{oil:[]},depOf:()=>({}),pgAvailable:()=>true,fmtPopShort:p=>p+' million',cityState:T=>({agg:T.agg}),CX_UG_MAX:5,GRANARY_LEFT:[.6,.5,.4,.3,.2,0],FOOD_SPOIL:.1});
+const context=vm.createContext({Object,Number,Math,Set,Map,Array,JSON,console,MAP:{T:[2,3,4,2,2]},BIOME:[2,5,6,4,1],isCoastal:c=>c===0,territory:()=>({list:[]}),myId:()=>'me',popNow:n=>n.pop,bldUnlockAt:()=>10,bTierLineKey:(k,t,ln)=>ln,bldUnlocked:(n,k)=>n.pop>=10,bldProblemX:()=>null,nationHas:()=>false,blkProblem:()=>null,lacking:()=>[],bCost:()=>({}),bGold:()=>0,bShort:()=>[],RES:[],IRON_DEP:[],CELL_RES:{oil:[]},depOf:()=>({}),pgAvailable:()=>true,fmtPopShort:p=>p+' million',cityState:T=>({agg:T.agg}),CX_UG_MAX:5,GRANARY_LEFT:[.6,.5,.4,.3,.2,0],FOOD_SPOIL:.1});
 vm.runInContext(between('const BUILDINGS={','/* ── building tiers'),context);
 vm.runInContext(between('const BTIER={','const TIER_ROMAN='),context);
 vm.runInContext(between('function cxTerrain(ct){','function cxTerrainHTML(ct){'),context);

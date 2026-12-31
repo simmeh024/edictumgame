@@ -79,7 +79,9 @@ try {
   /* a laboratory at work, on the capital's own land */
   await edit((n, now) => { const d = 864e5; n.nrp = { v: 1, a: now - 90 * d, o: 0, c: n.cities[0].c, st: 5, i: now - 60 * d, l: 2, k: '', re: 400, rs: 100, ra: now, q: [], gr: 'f' }; });
   await sleep(400); c = await card();
-  check('its price: the materials and 10 gold', /1,?000/.test(c) && /10 gold/i.test(c), c);
+  /* a new nation's cabinet and government may take something off the materials, all alike, and never off the gold */
+  const ask = Object.fromEntries([...c.matchAll(/(Timber|Iron|Oil|Goods|Gold) [\d.,]+\/(\d+)/g)].map(m => [m[1], +m[2]])), off = ask.Timber / 1000;
+  check('its price: 1,000 timber, 600 iron, 400 oil and 600 goods, less any discount, and 10 gold', off > 0.6 && off <= 1.3 && near(ask.Iron, 600 * off, 1) && near(ask.Oil, 400 * off, 1) && near(ask.Goods, 600 * off, 1) && ask.Gold === 10, { ask, c });
   check('and it asks for the gold that is missing', /10 gold more|Trade for gold/.test(c), c);
   await shot('materials-build-nogold', '#bk-matlab');
 
