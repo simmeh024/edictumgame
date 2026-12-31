@@ -100,7 +100,9 @@ try {
   await edit((n, now) => { const d = 864e5; n.cities[0].b.push({ k: 'matlab', s: now - 41 * d, d: now - 40 * d, a: 1 }); });
   await go('cities'); await S(() => window.__game.S.nation.cities[0].id).then(id => act('cx-sel', { id })); await sleep(500);
   const tile = await S(() => ([...document.querySelectorAll('.cx-tile')].map(e => e.textContent.replace(/\s+/g, ' ')).find(t => /Materials Laboratory/.test(t)) || ''));
-  check('its first upgrade costs twice the usual rule, unlocking after 50 million people, and 2 gold', /672 timber, 816 iron, 384 oil, 576 goods.*2 gold/.test(tile), tile);
+  /* the usual rule asks 336, 408, 192 and 288; a new nation may have a few percent off, never half */
+  const up = (tile.match(/(\d+) timber, (\d+) iron, (\d+) oil, (\d+) goods/) || []).slice(1).map(Number), part = up.map((v, i) => v / [672, 816, 384, 576][i]);
+  check('its first upgrade costs twice the usual rule, less any discount, and 2 gold', up.length === 4 && part.every(k => k > 0.75 && k <= 1 && near(k, part[0], 0.01)) && /goods.*2 gold/.test(tile), tile);
   await go('research'); await until(() => page.$('#rs-mtc'));
   let s = await text('#rs-mtc');
   check('the Research page has its section, with no order yet', /Materials Laboratory/.test(s) && /No order yet/.test(s) && /400 for a credit/.test(s), s);
