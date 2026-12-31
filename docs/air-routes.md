@@ -67,7 +67,7 @@ Read as: a daily deal has two levels. The one-time Nation market is something el
 ## What passengers bring
 
 While it flies, a passenger or long-haul route brings the one who flies it Tourism +2, or +3 from a Passenger Terminal or a
-tier III Airport, and a passenger route brings its host +1 (twelve arrivals at most). A nation has at most +15 of it
+tier III Airport, and a passenger route brings its host +1 (its 36 best arrivals, so fifteen fill the limit). A nation has at most +15 of it
 (`AIR_RULES.tour`, `airTourOf`). It is part of the Tourism figure itself, so it counts wherever Tourism does; `n.airt` says how
 much of the figure it is, and `airTourSync` adds or takes back the difference. Grounded or closed, it goes; what the limit of 100
 cut off is not counted, and comes when there is room. The Tourism an Airport brings on opening is separate, and stays.
@@ -84,12 +84,14 @@ works out from the saved records which routes fly, as it does for roads and trad
   gets the mood of a linked city. It does **not** end the cost of cut-off land (docs/cut-off-land.md): that rule is about
   land, and a flight would make it free to scatter cities.
 - **Passenger route:** no trade deal needed. The one who flies earns 1 to 6 goods a day by the other's Tourism, the host half
-  of that by its guest's, and the opener gains 5 goodwill, taken back when it closes the route. A host earns from its twelve
-  best arrivals (`AIR_RULES.guests`, which stayed when the limit on routes went up), so a hundred small nations cannot make
-  one rich. Its visitors bring Tourism too, see below.
+  of that by its guest's, and the opener gains 5 goodwill, taken back when it closes the route. A host earns from its 36
+  best arrivals (`AIR_RULES.guests`; twelve until 31 December 2026), so a hundred small nations cannot make one rich. Its visitors bring Tourism too, see below.
 - **Trade by air:** the deal passes every navy. Whoever opens the route pays the oil. Sanctions and customs still apply. See
   "Orders by air".
-- **Oil:** 0.5 a day and 1 more for every 60 hexes, and for trade 1 more for every 25 units on board.
+- **Oil:** 0.75 a day and 1 more for every 40 hexes (`AIR_RULES.oil`), and for trade 1 more for every 25 units on board. It was
+  0.5 and 1 for every 60 until 31 December 2026, when a host came to earn from three times as many arrivals. The owner first
+  thought of three times the oil, but then only 35% of ordinary passenger routes would earn more than they burn, and 88% do at
+  half as much again (98% before). The cargo's part stayed.
 - **Grounded** when an Airport at either end is gone or being lost, out of range or without a gate, in a war or under an
   embargo between the two, or when the deal has ended or is stopped. A grounded route burns nothing, gives nothing, keeps
   its gate and flies again by itself.
