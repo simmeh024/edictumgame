@@ -41,7 +41,7 @@ same, `SCR_APART` what a new drawing must reach.
 
 **Cyrillic and Greek** names are written with the letters they sound like (`SCR_FOLD`, `scrChars`).
 
-A family, a field or a value that an older page would leave out of a field it knows raises `SAVE_BV` (0190); version 7 is
+A family, a field or a value that an older page would leave out of a field it knows raises `SAVE_BV` (0190); version 9 is
 this one.
 
 ## The places
