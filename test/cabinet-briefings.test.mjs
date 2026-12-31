@@ -168,7 +168,10 @@ test('the briefing changes are laid over every other rule for the stockpile’s 
   /* one exception: a fallen nation stands still (29 Nov 2026) asks every rule, the briefings included, about the moment
      of the fall instead of now, and changes no amount itself */
   const fall = 'stockNow=(f=>function(n,now){\n  if(!n||n.npc||!wrFrozenOf(n))return f.apply(this,arguments);';
-  const later = [...html.matchAll(/\n(stockRates|stockNow)=/g)].filter(m => m.index > at && !html.startsWith(fall, m.index + 1));
+  /* and another: the Materials Laboratory (31 Dec 2026) takes what it used off the stockpile as every rule left it, the
+     briefings included, and works from the day's flow with them in it */
+  const works = 'stockNow=(f=>function(n,now){\n  const o=f.apply(this,arguments);if(!mtcOn(n))return o;';
+  const later = [...html.matchAll(/\n(stockRates|stockNow)=/g)].filter(m => m.index > at && ![fall, works].some(x => html.startsWith(x, m.index + 1)));
   assert.equal(later.length, 0, 'nothing wraps the stockpile after them: ' + later.map(m => m[1]).join(','));
   assert.ok(/add\('Cabinet briefings'/.test(html), 'the day line by line names them');
 });

@@ -476,8 +476,8 @@ function cxNeedsLine(T,mine,n,now,canFound,cards){
   return `<div class="cx-needs" role="group" aria-labelledby="cx-needs-h"><span class="lbl-h" id="cx-needs-h">${L.length?'Needs you':'Nothing needs you'}</span>${L.join('')||'<span class="hint">Every crew is busy and every matter answered.</span>'}</div>`;
 }
 function cxStockSlim(n,now){
-  const st=stockNow(n,now),rt=stockRates(n),cap=stockCap(n);
-  return `<div class="cx-ss" role="group" aria-label="Stockpile">${RES.map(r=>{const full=st[r]>=cap;return `<button type="button" class="cx-ss-r stk-${r}${full?' full':''}" data-act="res-bd" data-r="${r}" aria-haspopup="dialog" title="${esc(RES_INFO[r][0])}: ${fmtStock(st[r])} of ${cap}. See where it comes from">${resIco(r,'s')}<span class="u-sr">${esc(RES_INFO[r][0])} </span><b data-live="stock" data-r="${r}">${fmtStock(st[r])}</b><small>${full?'full':rt[r]>0.05?'+'+fmtAmt(rt[r])+'/day':'not growing'}</small></button>`;}).join('')}<span class="cx-ss-c hint">of ${cap} each</span></div>`;
+  const st=stockNow(n,now),rt=stockFlow(n,now),cap=stockCap(n);
+  return `<div class="cx-ss" role="group" aria-label="Stockpile">${RES.map(r=>{const full=st[r]>=cap;return `<button type="button" class="cx-ss-r stk-${r}${full?' full':''}" data-act="res-bd" data-r="${r}" aria-haspopup="dialog" title="${esc(RES_INFO[r][0])}: ${fmtStock(st[r])} of ${cap}. See where it comes from">${resIco(r,'s')}<span class="u-sr">${esc(RES_INFO[r][0])} </span><b data-live="stock" data-r="${r}">${fmtStock(st[r])}</b><small>${full?'full':rt[r]>0.05?'+'+fmtAmt(rt[r])+'/day':rt[r]<-0.05?'−'+fmtAmt(-rt[r])+'/day':'not growing'}</small></button>`;}).join('')}<span class="cx-ss-c hint">of ${cap} each</span></div>`;
 }
 function cxQLine(n,now){
   if(typeof bqPanel!=='function')return '';
@@ -722,7 +722,7 @@ function cxBpHTML(ct,T,ok,now){
 /* the best three for this city: ready, affordable, and the most they would make here */
 function cxBestHere(ct,n,st,T){
   const out=[],now=Date.now(),full=ct.done.length+ct.prog.length>=slotsOf(ct),busy=ct.prog.length>0;if(full||busy&&bqWaiting(n,now).length>=bqCap(now))return '';
-  for(const [cat] of BLD_CATS)for(const k of bldCatKeys(cat,n,ct)){if(out.some(o=>o.k===k)||ct.done.includes(k)||ct.prog.some(b=>b.k===k))continue;const p=buildProblem(n,ct,k,st);if(p&&p.k!=='busy')continue;if(lacking(bCost(n,k),st).length)continue;
+  for(const [cat] of BLD_CATS)for(const k of bldCatKeys(cat,n,ct)){if(out.some(o=>o.k===k)||ct.done.includes(k)||ct.prog.some(b=>b.k===k))continue;const p=buildProblem(n,ct,k,st);if(p&&p.k!=='busy')continue;if(bShort(n,k,st).length)continue;
     let v=0,G=null;try{G=bldGain(ct,k,T);}catch(e){}if(G&&!G.dorm)for(const q of G.res||[])if(q.v>0)v+=q.v;out.push({k,v,G});}
   out.sort((a,b)=>b.v-a.v);const L=out.filter(o=>o.v>0).slice(0,3);if(!L.length)return '';
   return `<section class="cx-best" aria-labelledby="cx-best-h"><h4 class="lbl-h" id="cx-best-h">Best here</h4><ul class="cx-best-l">${L.map(o=>{const B=BUILDINGS[o.k],gi={};for(const q of o.G.res||[])if(q.v>0)gi[q.r]=(gi[q.r]||0)+q.v;

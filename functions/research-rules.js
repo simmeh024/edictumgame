@@ -15,6 +15,9 @@
      q   studies under way [[index, start, end, paid, halved]], one per track, for technologies of tier V and above
      ap  credits pledged to an alliance's research project [{t, a, q}]
      gr  the one-off grants received ('f': the Founding Research Grant)
+   The Materials Laboratory (docs/materials-centre.md; n.mtc) turns materials into credits, on top of the laboratory's own
+   and not raised by any boost: at most its daily limit (mtcLimit), none while the saved record has it off (mtcFrom), and
+   MTC_XRC at once for a Grand Experiment, one in MTC_XMS (mtcSettle).
    Field Notes (the outfitters' Field naturalists refitted at tier II, 2026-11-23) add credits for each first find a save
    adds (rsFieldNotes), as many as the line's tier II blocks.
    functions/civic.js (permit) calls rsSettle on every save before it approves it, by the server's clock:
@@ -242,6 +245,43 @@ export function rsWar(rec) {
   return { rcut: Math.round(c * 1000) / 1000, extra: x };
 }
 
+/* ── the Materials Laboratory (game/parts/js/2026-12-31-materials-centre.js keeps the same figures as MTC; the test
+   materials-centre.test.mjs checks they agree) ── */
+/* credits a day at most by tier, [the tier's own, more for each upgrade], and tier III's Perpetual Works on top; a Grand
+   Experiment's credits and how often one may be held; how long it takes to start again once off */
+export const MTC_KEY = 'matlab', MTC_CAP = { 1: [3, 0.6], 2: [8, 1.2], 3: [18, 2.4] }, MTC_PERP = 10, MTC_XRC = 100, MTC_XMS = 7 * DAY, MTC_ON = 3 * DAY;
+const isRec = v => !!v && typeof v === 'object' && !Array.isArray(v);
+/* what a record's one is by time t: {cap credits a day, grand: tier III with that line}, the best if it has more; an
+   upgrade or a retool finished by then counts, as in the game */
+export function mtcLimit(rec, t) {
+  const out = { cap: 0, grand: false };
+  for (const c of Array.isArray(rec && rec.cities) ? rec.cities : []) for (const b of Array.isArray(c && c.b) ? c.b : []) {
+    if (!isRec(b) || b.k !== MTC_KEY || !(num(b.d) <= t + RS_SKEW)) continue;
+    let l = Math.max(1, Math.min(3, num(b.tr) | 0)), u = Math.max(0, Math.min(5, num(b.ug) | 0)), ln = b.ln;
+    for (const q of [b.uu, ...(Array.isArray(b.uq) ? b.uq : [])]) if (isRec(q) && num(q.d) > 0 && q.d <= t + RS_SKEW) u = Math.max(u, Math.min(5, num(q.u) | 0));
+    if (isRec(b.tu) && b.tu.l === l + 1 && l < 3 && num(b.tu.d) > 0 && b.tu.d <= t + RS_SKEW) { l = b.tu.l; u = 0; ln = b.tu.ln; }
+    out.cap = Math.max(out.cap, MTC_CAP[l][0] + MTC_CAP[l][1] * u + (l === 3 && ln === 'perpetual' ? MTC_PERP : 0));
+    if (l === 3 && ln === 'grand') out.grand = true;
+  }
+  return out;
+}
+/* the save's switch and Grand Experiment held to the rules, n.mtc changed in place: once off it runs again no sooner than
+   MTC_ON after the save that had it off, and a Grand Experiment (x, when it was held) counts once a week, at a time since
+   the saved record. Returns {from: when it can have run from, grant: credits made at once, ok} */
+export function mtcSettle(n, before, now, t0, span = ms => ms) {
+  const M = isRec(n && n.mtc) ? n.mtc : null, B = isRec(before && before.mtc) ? before.mtc : {}, off = num(B.off), on = off ? num(B.on) : 0;
+  let ok = true, grant = 0;
+  if (M && off) {
+    const least = on || t0 + span(MTC_ON);
+    if (!num(M.off) ? now < least - RS_SKEW : num(M.on) > 0 && M.on < least - RS_SKEW) { M.off = num(M.off) || off; M.on = Math.round(least); }
+  }
+  const xB = num(B.x), x = M ? num(M.x) : 0;
+  if (M && x !== xB) {
+    if (x > xB && x <= now + RS_SKEW && x >= t0 - RS_SKEW && (!xB || x - xB >= span(MTC_XMS) - RS_SKEW) && mtcLimit(n, now).grand) grant = MTC_XRC;
+    else { if (xB) M.x = xB; else delete M.x; ok = false; }
+  }
+  return { from: off ? on || now : 0, grant, ok };
+}
 /* a record's research as the rules read it: well formed, or null */
 export function rsClean(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
@@ -371,11 +411,15 @@ export function rsSettle(n, before, now, savedAt, span = ms => ms, clock = t => 
   if (lz > lzB && (!open || rsRecordHexes(n) < RS_LZ_MIN)) { lz = lzB; ok = false; }
   if (lx + lz > landMost) { ok = false; lz = Math.max(lzB, landMost - lx); if (lx + lz > landMost) lx = Math.max(lxB, landMost - lz); }
   grant += (lx - lxB) / RS_LC_PER + (lz - lzB) / RS_LZ_PER;
+  /* the Materials Laboratory: its Grand Experiment, and below its daily limit, beside the laboratory's own rate */
+  const mt = mtcSettle(n, same ? before : null, now, t0, span), mtCap = open ? Math.max(mtcLimit(n, now).cap, same ? mtcLimit(before, now).cap : 0) : 0;
+  if (open) grant += mt.grant;
+  if (!mt.ok) ok = false;
   let i0 = B && B.i > 0 ? B.i : N.i > 0 ? Math.max(N.i, t0 - RS_SKEW) : 0;
   if (i0 > now + RS_SKEW) i0 = 0;
   const ra = Math.min(Math.max(N.ra, B ? B.ra : 0), now + RS_SKEW);
   const from = B && B.ra > 0 && B.i > 0 ? B.ra : i0;
-  const most = (B ? B.re : 0) + grant + (i0 > 0 ? cap * Math.max(0, clock(Math.min(ra, now)) - clock(Math.min(from, now))) / DAY : 0) + RS_EPS;
+  const most = (B ? B.re : 0) + grant + (i0 > 0 ? cap * Math.max(0, clock(Math.min(ra, now)) - clock(Math.min(from, now))) / DAY + mtCap * Math.max(0, clock(Math.min(ra, now)) - clock(Math.min(Math.max(from, mt.from), now))) / DAY : 0) + RS_EPS;
   let re = Math.max(N.re + (told ? 0 : got), B ? B.re : 0);
   if (got && !told) ok = false;
   if (re > most) { re = Math.max(B ? B.re : 0, most - RS_EPS); ok = false; }

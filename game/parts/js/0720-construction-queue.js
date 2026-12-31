@@ -184,7 +184,7 @@ function bqUpPlan(n,ct,rec,k,now,count,held){
      never waits in the queue, so no waiting work has bars to give back */
   const gold=typeof cxUpGoldList==='function'&&cxUpGoldList(k,top+1,tier)>0;if(gold)count=1;out.gold=0;
   for(let i=0;i<count;i++){const u=top+1+i,q=cxUpQuote(n,ct,k,u,tier),ms=regMs(q.hours*3600e3);out.blocks.push({u,s:t,d:t+ms,p:q.cost,h:q.hours,g:q.gold||0});if(t>now)out.wait++;t+=ms;bqCostAdd(out.cost,q.cost);out.gold+=q.gold||0;}
-  if(gold&&out.wait){out.why=`Tier ${TIER_ROMAN[tier]} upgrades take gold bars, so they do not wait in the construction queue: order this one when the upgrade crew is free, in ${fmtDur(out.blocks[0].s-now)}.`;out.later=1;return out;}
+  if(gold&&out.wait){out.why=`${tier>=2?`Tier ${TIER_ROMAN[tier]} upgrades`:`The ${BUILDINGS[k].n}’s upgrades`} take gold bars, so they do not wait in the construction queue: order this one when the upgrade crew is free, in ${fmtDur(out.blocks[0].s-now)}.`;out.later=1;return out;}
   const room=bqRoomWhy(n,now,out.wait,held);if(room){out.why=room;out.full=1;return out;}
   const miss=lacking(out.cost,held?held.st:stockNow(n,now)),gs=out.gold>0?tierGoldShort(n,out.gold,now):0;if(gs)miss.push(gs+' gold');if(miss.length){out.why='You need '+list(miss)+' more.';out.short=1;}
   return out;
@@ -481,8 +481,8 @@ function cxCatBar(n,ct){
   return `<div class="cx-cats">${cxMiniStock(n)}<div class="cx-chips" role="group" aria-label="Filter the building plans">${[['all','All']].concat(BLD_CATS).map(([k,l])=>`<button class="chip-btn${cur===k?' on':''}" data-act="cx-cat" data-k="${k}" aria-pressed="${cur===k}">${l}</button>`).join('')}</div></div><label class="cx-afford"><input type="checkbox" data-act="cx-afford"${S.cxAfford?' checked':''}> Only what I can build now</label>`;
 }
 function cxStock(n,now){
-  const st=stockNow(n,now),rt=stockRates(n),cap=stockCap(n);
-  return `<section class="cx-stock" aria-label="Stockpile">${RES.map(r=>`<button type="button" class="cx-stk stk-${r}" data-act="res-bd" data-r="${r}" aria-haspopup="dialog" title="See where it comes from"><span class="cx-stk-l">${resIco(r,'s')}<span class="cx-stk-n">${RES_INFO[r][0]}</span></span><span class="cx-stk-v"><span data-live="stock" data-r="${r}">${fmtStock(st[r])}</span><small> / ${cap}</small></span><span class="bar"><i data-live="stockbar" data-r="${r}" style="width:${Math.min(100,st[r]/cap*100).toFixed(1)}%"></i></span><span class="cx-stk-r">${st[r]>=cap?'Full':rt[r]>0.05?stkGain(rt[r]):'Not growing'}</span></button>`).join('')}</section>`;
+  const st=stockNow(n,now),rt=stockFlow(n,now),cap=stockCap(n);
+  return `<section class="cx-stock" aria-label="Stockpile">${RES.map(r=>`<button type="button" class="cx-stk stk-${r}" data-act="res-bd" data-r="${r}" aria-haspopup="dialog" title="See where it comes from"><span class="cx-stk-l">${resIco(r,'s')}<span class="cx-stk-n">${RES_INFO[r][0]}</span></span><span class="cx-stk-v"><span data-live="stock" data-r="${r}">${fmtStock(st[r])}</span><small> / ${cap}</small></span><span class="bar"><i data-live="stockbar" data-r="${r}" style="width:${Math.min(100,st[r]/cap*100).toFixed(1)}%"></i></span><span class="cx-stk-r">${st[r]>=cap?'Full':rt[r]>0.05?stkGain(rt[r]):rt[r]<-0.05?`−${fmtAmt(-rt[r])} a day`:'Not growing'}</span></button>`).join('')}</section>`;
 }
 /* what needs the player in their cities, as [text, tab, city id, kind, the city, the matter / the empty blocks / the
    cities without a mayor]: the Cities page lists it, and the bell (section CA) tells it */

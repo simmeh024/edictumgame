@@ -609,7 +609,7 @@ function rbdParts(n,r){
   if(!n.npc&&a&&CITY_BASE_INCOME[r])add(`City base income (${a.cities} active ${a.cities===1?'city':'cities'})`,a.cities*CITY_BASE_INCOME[r]);
   /* the cabinet briefings' rises and cuts (n.bfx), laid on last: what the rate is with them, less what it is without */
   try{const a=stockRates(n)[r];let b=a;bfOff++;try{b=stockRates(n)[r];}finally{bfOff--;}add('Cabinet briefings',a-b);}catch(e){}
-  const tot=stockRates(n)[r];add('Other effects',tot-got);
+  const all=stockRates(n)[r],tot=n===S.nation?stockFlow(n)[r]:all;add('Other effects',all-got);if(all-tot>=0.05)add(`${mtcName(n)}: turned into Research Credits`,tot-all);
   return {made,used,trade,stock,prod:E.prod[r][i],left,tot};
 }
 const rbdNum=v=>`<span class="${v<-0.04?'rbd-neg':''}">${v<-0.04?'−':'+'}${fmtAmt(Math.abs(v))}</span>`;

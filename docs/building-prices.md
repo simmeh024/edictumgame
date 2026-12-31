@@ -18,6 +18,10 @@ provinces and research still change what it pays.
 
 Hours follow the building's hours in both cases, and gold bars stay on the tier (`ugg`).
 
+The Materials Laboratory is the only building with gold on its own price (`gold` and `ugg` in `BUILDINGS`, read by `bGold`
+and `cxUpGoldList`): [materials-centre.md](materials-centre.md). Gold never waits in the construction queue, so it is
+built only while its city builds nothing else.
+
 `cxUpQuote` (what a nation pays) and `cxUpList` (the most a kept price may be, for refunds) both read `UP_PRICE`.
 
 ## What else changed
