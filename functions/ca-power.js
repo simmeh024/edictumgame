@@ -20,7 +20,9 @@
                     founding);
      people, power  the other one has protect.people times its people, or protect.power times its index, or more (3 and 3).
                     Not for a nation that has quit: from Quiet (14 days without a save, functions/fade-rules.js) it may be
-                    attacked whatever the gap.
+                    attacked whatever the gap;
+     peopleAll, powerAll  the same of the other one together with every player's nation that attacks this one already
+                    (attackersOf, #849). Those it attacked itself do not count: attacking first gives up the protection.
    Where it is asked:
      - at the declaration: when a casus belli is sent (functions/ca-casus.js, #840), and where that is switched off at
        every save that starts a war with a player (functions/civic.js settleSave, warDeclared). A war let through is noted for the attacker, caForces/{uid}/dec/{foe} {w, ho?}: w the declaration's own time (t is when
@@ -50,6 +52,7 @@ import { BASE_POP_SLACK, LEVEL_CFG } from './ca-base-levels.js';
 import { fadeHoldOf, regionMs } from './forbidden.js';
 import { DAY, fadeClock, fadeStage } from './fade-rules.js';
 import { popOf } from './people-rules.js';
+import { WAR_COL } from './ca-war-core.js';
 import { warMine, warOf } from './war-rules.js';
 
 export const POWER_PART = 'ca1';
@@ -67,6 +70,8 @@ export const PROTECT_WHY = Object.freeze({
   new: nm => `${nm} is a new nation: it stays out of wars with players for now.`,
   people: (nm, N) => `${nm} is too small to attack: you have ${N.people} times its people, or more.`,
   power: (nm, N) => `${nm} is too small to attack: your armed forces are ${N.power} times as strong as its own, or more.`,
+  peopleAll: (nm, N) => `${nm} is under attack already: with you, its attackers would have ${N.people} times its people together, or more.`,
+  powerAll: (nm, N) => `${nm} is under attack already: with yours, the armed forces against it would be ${N.power} times as strong as its own, or more.`,
 });
 /* and as the other one reads it: nm is the nation that cannot attack it */
 export const PROTECT_THEM = Object.freeze({
@@ -76,9 +81,11 @@ export const PROTECT_THEM = Object.freeze({
   new: nm => `${nm} cannot attack you: your nation is new.`,
   people: (nm, N) => `${nm} cannot attack you: it has ${N.people} times your people, or more.`,
   power: (nm, N) => `${nm} cannot attack you: its armed forces are ${N.power} times as strong as yours, or more.`,
+  peopleAll: (nm, N) => `${nm} cannot attack you now: with it, your attackers would have ${N.people} times your people together, or more.`,
+  powerAll: (nm, N) => `${nm} cannot attack you now: with its own, the armed forces against you would be ${N.power} times as strong as yours, or more.`,
 });
 /* the codes a refused declaration answers with, by those (the page undoes the war: game/parts/js/0410-state-storage.js) */
-export const DECLARE_CODE = Object.freeze({ openMe: 'ca_war_new', newMe: 'ca_war_new', open: 'ca_war_new', new: 'ca_war_new', people: 'ca_war_small', power: 'ca_war_small' });
+export const DECLARE_CODE = Object.freeze({ openMe: 'ca_war_new', newMe: 'ca_war_new', open: 'ca_war_new', new: 'ca_war_new', people: 'ca_war_small', power: 'ca_war_small', peopleAll: 'ca_war_small', powerAll: 'ca_war_small' });
 
 const fin = x => typeof x === 'number' && Number.isFinite(x);
 const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
@@ -146,6 +153,13 @@ export function protectWhy(a, b, C, now) {
   if (b.sf > now) return 'new';
   return gapWhy(a, b, C);
 }
+/* the same with the nations that attack b already (list: their sides), each added to a (#849): '' or a code of PROTECT_WHY */
+export function protectAll(a, b, list, C, now) {
+  const why = protectWhy(a, b, C, now);
+  if (why || !list.length) return why;
+  const all = [a, ...list], sum = k => (all.some(x => !fin(x[k])) ? null : all.reduce((t, x) => t + x[k], 0)), w = gapWhy({ pop: sum('pop'), power: sum('power') }, b, C);
+  return w && w + 'All';
+}
 /* the power gap alone: is nation b too small for a. One that has quit is not. A spy's hostile missions follow it too
    (functions/ca-spy.js, #853). → '', 'people' or 'power' */
 export function gapWhy(a, b, C) {
@@ -184,13 +198,23 @@ export async function sidesPower(tx, db, S, vals) {
   for (const x of list) { const P = powerOf(M.get(x.uid), x.na, vals); x.power = P ? P.power : null; }
   return S;
 }
+/* the players' nations that attack nation d now: the attackers of its wars the server keeps (functions/ca-war.js), without `not`;
+   ATTACKERS_MAX of them at most. A war it began itself is none of these */
+export const ATTACKERS_MAX = 12;
+export async function attackersOf(tx, db, { d, not, reg, now }) {
+  const qs = await tx.get(db.collection(WAR_COL).where('d', '==', d).where('st', '==', 'war').limit(ATTACKERS_MAX));
+  return [...new Set(qs.docs.map(s => s.data()).filter(W => W.reg === reg && W.npc !== true && W.x > now && W.a !== not && !isNpc(W.a)).map(W => W.a))].sort();
+}
 /* why uid may not start a war with d, reading the indexes only when the answer needs them. S: their sides, when they are
    read already. → {why, until?, say?} ('' when it may) */
 export async function judged(tx, db, { uid, d, reg, vals, now, S }) {
   const M = S || await sidesRead(tx, db, [uid, d], { reg, now }), a = M.get(uid), b = M.get(d), C = protectCfg(vals);
   if (!a || !b) return { why: '' };
   let why = protectWhy(a, b, C, now);
-  if (!why && b.stage === 'active' && C.power < Infinity) { await sidesPower(tx, db, new Map([[uid, a], [d, b]]), vals); why = protectWhy(a, b, C, now); }
+  /* and whoever attacks it already, together with this one */
+  const more = why || b.stage !== 'active' ? [] : await attackersOf(tx, db, { d, not: uid, reg, now }), them = more.length ? [...(await sidesRead(tx, db, more, { reg, now })).values()].filter(Boolean) : [];
+  why = why || protectAll(a, b, them, C, now);
+  if (!why && b.stage === 'active' && C.power < Infinity) { await sidesPower(tx, db, new Map([a, b, ...them].map(x => [x.uid, x])), vals); why = protectAll(a, b, them, C, now); }
   return verdict(why, a, b, PROTECT_WHY, b.nm, vals);
 }
 
@@ -304,10 +328,14 @@ export async function powerAnswer(tx, db, { uid, foe, reg, parts, vals, now = Da
   const S = await sidesRead(tx, db, foe ? [uid, foe] : [uid], { reg, now }), a = S.get(uid), b = foe ? S.get(foe) : null;
   if (!a) throw new HttpsError('failed-precondition', 'Found your nation first.', { code: 'ca_pow_nation' });
   if (foe && !b) throw new HttpsError('failed-precondition', 'That nation is not in your region.', { code: 'ca_pow_gone' });
-  await sidesPower(tx, db, S, vals);
+  /* each side's attackers now, the other one left out (#849) */
+  const list = async (d, not) => { const L = b ? await attackersOf(tx, db, { d, not, reg, now }) : []; return L.length ? [...(await sidesRead(tx, db, L, { reg, now })).values()].filter(Boolean) : []; };
+  const [onB, onA] = b ? await Promise.all([list(foe, uid), list(uid, foe)]) : [[], []];
+  await sidesPower(tx, db, new Map([...S.values(), ...onB, ...onA].filter(Boolean).map(x => [x.uid, x])), vals);
+  for (const x of [...onB, ...onA]) if (x.uid === uid || x.uid === foe) x.power = S.get(x.uid).power;
   const title = titleKeep(tx, db, a, { reg, parts, vals, now }), C = protectCfg(vals), small = b ? gapWhy(a, b, C) : '';
   return { ok: true, power: a.power, title, sf: a.sf > now ? a.sf : 0,
-    ...(b ? { vs: { out: verdict(protectWhy(a, b, C, now), a, b, PROTECT_WHY, b.nm, vals), in: verdict(protectWhy(b, a, C, now), b, a, PROTECT_THEM, b.nm, vals), spy: verdict(small, a, b, SPY_SMALL, b.nm, vals) } } : {}) };
+    ...(b ? { vs: { out: verdict(protectAll(a, b, onB, C, now), a, b, PROTECT_WHY, b.nm, vals), in: verdict(protectAll(b, a, onA, C, now), b, a, PROTECT_THEM, b.nm, vals), spy: verdict(small, a, b, SPY_SMALL, b.nm, vals) } } : {}) };
 }
 /* civic({op: 'caPower', d?}) (above). auth is the caller's (a test account's region is the Reach) */
 export async function caPowerOp(db, auth, d, now = Date.now()) {

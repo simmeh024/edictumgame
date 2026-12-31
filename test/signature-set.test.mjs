@@ -19,10 +19,13 @@ const J = x => JSON.parse(JSON.stringify(x));
 const KINDS = { 'bg-signet': 'badge', 'cd-signature': 'card', 'np-signature': 'plate', 'c-goldnib': 'charge', 'e-goldnib': 'emblem', 'f-signature': 'frame', 'p-paraph': 'pattern', 's-firsthand': 'stamp', 't-signatory': 'title', 'lp-i-signature': 'paper', 'ls-ns-nib': 'seal', 'lg-ns-paraph': 'sign', 'rp-penpocket': 'portrait', 'pb-signature': 'ppback' };
 const T0 = Date.UTC(2027, 1, 2);
 
+/* the two portrait pieces of 31 December 2026 (test/portraits-two.test.mjs) */
+const LATER = ['rp-smoking', 'rp-giltspecs'];
+
 test('the catalogue: €4.99 once, since 28 December 2026, with the Card Pack and two packs of choice', () => {
   assert.equal(P.name, 'Signature Set'); assert.equal(P.kind, 'once'); assert.equal(P.amount, 499); assert.ok(P.giftable && P.optional); assert.equal(P.choose, 2); assert.deepEqual(P.includes, ['idpack']);
   assert.equal(Date.parse(P.from), Date.UTC(2026, 11, 28)); assert.ok(!P.until); assert.equal(P.added, P.from.slice(0, 10), 'new from its first day');
-  assert.deepEqual([...P.grants].sort(), Object.keys(KINDS).sort()); assert.equal(SET, 'signpack');
+  assert.deepEqual([...P.grants].sort(), [...Object.keys(KINDS), ...LATER].sort()); assert.equal(SET, 'signpack');
   for (const [p, Q] of Object.entries(C)) if (p !== 'signpack') for (const id of [...(Q.grants || []), ...(Q.collection || []), ...(Q.drops || []).flatMap(d => d.ids)]) assert.ok(!KINDS[id], `${id} is new, not ${p}’s`);
   assert.ok(BASKETABLE.includes('signpack') && GIFTABLE.includes('signpack')); assert.ok(GRANTABLE.includes('signpack'), 'the owner can give it from the portal');
 });

@@ -27,6 +27,7 @@ Each battalion, in a division or a reserve, is a map (Firestore keeps no array i
 | `wc` | wounded crew, who came with the battles (#830, [docs/ca-losses.md](ca-losses.md)) |
 | `wh` | until when the wounded lie, in ms; none without wounded. After it they are healed and count no more |
 | `rf` | its refit to the current mark, while it has one (#821, [docs/ca-refits.md](ca-refits.md)) |
+| `bt` | how many of its units are battered, while any are (#849, [docs/ca-caps.md](ca-caps.md)) |
 
 - **Experience joins by count.** 30 Veterans (2) joined by 10 Green (0) make 40 at 1.5.
 - **Leaving keeps the band.** Units that leave a battalion take its experience with them. In a reserve they join the
@@ -35,6 +36,7 @@ Each battalion, in a division or a reserve, is a map (Firestore keeps no array i
 - **Peaks.** When units leave, the battalion's peak drops by as many (it never drops below what it holds), so a
   battalion that gave units away is not "below half". Units lost in battle leave the peak where it was.
 - **The wounded** go with a battalion only when it moves whole.
+- **Battered units** go along with the units that leave, by their share, rounded up.
 - **The newest marks go first** when the page picks which units of a battalion move.
 
 ## The army record

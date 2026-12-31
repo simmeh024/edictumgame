@@ -1505,6 +1505,46 @@
       "label": "Hexes a march's route may have at most, from its base to its target",
       "issue": 825
     },
+    "caps.land": {
+      "part": "ca1",
+      "type": "int",
+      "min": 1,
+      "max": 200,
+      "unit": "hexes",
+      "def": 28,
+      "label": "The most hexes a nation loses in 21 hours, to all its attackers together",
+      "issue": 849
+    },
+    "caps.units": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0.05,
+      "max": 1,
+      "unit": "share",
+      "def": 0.25,
+      "label": "The most of its units a nation has destroyed in its defence in 24 hours; beyond it they are battered",
+      "issue": 849
+    },
+    "caps.weak": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 0.9,
+      "unit": "share",
+      "def": 0.2,
+      "label": "How much less a battered unit fights at, until its battalion is refitted",
+      "issue": 849
+    },
+    "caps.gang": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 2,
+      "unit": "share",
+      "def": 0.25,
+      "label": "How much faster a war wears its attacker down for each other nation that attacks the same one",
+      "issue": 849
+    },
     "casus.window": {
       "part": "ca1",
       "type": "num",

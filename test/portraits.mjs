@@ -51,6 +51,12 @@ async function start(theme, viewport) {
   await edit(n => { delete n.onb; n.ruler = 'Aurelia Montague'; });
   return { ctx, page, errors, edit, nation, go };
 }
+/* one choice in the editor (game/lazy/ptedit.js): the row's tab, then its tile, swatch or chip */
+const TAB = { s: 'face', p: 'face', z: 'face', n: 'face', c: 'face', b: 'face', l: 'face', m: 'face', xf: 'face', xe: 'face', a: 'hair', h: 'hair', e: 'hair', g: 'hair', t: 'clothes', d: 'clothes', u: 'clothes', w: 'clothes', xc: 'clothes', i: 'frame', y: 'frame', r: 'frame', k: 'frame' };
+const tab = async (page, t) => { await page.waitForSelector('#pte-t-' + t); await page.click('#pte-t-' + t); };
+const pick = async (page, k, v) => { await tab(page, TAB[k]); await page.click(`#pt-${k}-${v}`); };
+/* the tiles of one row: [number, name, badge] */
+const tiles = async (page, k) => { await tab(page, TAB[k]); return page.evaluate(k => [...document.querySelectorAll(`#pte-o [data-row="${k}"] .pte-t`)].map(b => [+b.dataset.v, b.querySelector('.pte-tn').textContent, (b.querySelector('.pte-tg') || {}).textContent || '']), k); };
 const toasts = page => page.evaluate(() => (window.__toasts || []).join(' | '));
 const canon = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(k => [k, x[k]])) : x);
 
@@ -61,20 +67,21 @@ try {
     const P = () => page.evaluate(() => Object.keys(window.__game.PT()));
     check('the probe has the portraits', (await P()).includes('ptBust'));
 
-    /* a face without a look is the face the name drew before */
+    /* a face without a look is the face the name drew before: the same outline, and every line of the ear, the collar and
+       the coat. Only the strands of the hair were cut anew (31 December 2026, R2) */
     const same = await page.evaluate(() => {
       const X = window.__game.PT(), out = [];
       for (const seed of ['Rosalind Pemberton', 'ruler:Aurelia Montague', 'leader:abc', 'Hiroshi Lindqvist', 'Juniper Castellano'])
         for (const old of [false, true]) {
           const a = X.cvBust(seed), b = X.ptBust(seed, {}, old), joined = b.lay;
-          out.push(b.d === a.d && joined.includes(a.x) && (!old || joined.includes(`d="${a.h}"`)));
+          out.push([b.d === a.d, (a.x.match(/ d="[^"]+"/g) || []).filter(d => !joined.includes(d)), old && !joined.includes(`d="${a.h}"`) ? "hair" : ""]);
         }
       return out;
     });
-    check('an empty look draws the same bust, hair and details as before', same.every(Boolean), same);
+    check('an empty look draws the same bust and details as before', same.every(x => x[0] && !x[1].length && !x[2]), same);
     const medSame = await page.evaluate(() => { const X = window.__game.PT(), a = X.cvMed({ seed: 'Noor Delacroix', cls: 'cv-med-s' }), b = X.cvMed({ seed: 'Noor Delacroix', cls: 'cv-med-s', look: {} });
-      const d = s => (s.match(/ d="[^"]+"/g) || []).join('');return d(a) === d(b); });
-    check('the medallion without a look has the same paths', medSame);
+      const d = s => s.match(/ d="[^"]+"/g) || [];return d(a).filter(x => !d(b).includes(x)); });
+    check('the medallion without a look has the same paths', !medSame.length, medSame);
 
     /* the 25 pieces of 15 November 2026: each draws in the medallion (engraved, with a skin, facing left, grey), on a
        banknote and as a silhouette, changes the bust, and is open to all */
@@ -107,7 +114,7 @@ try {
       T.pt10Mod(); for (let i = 0; i < 100 && !T.ptHook(); i++) await new Promise(r => setTimeout(r, 100));
       if (!T.ptHook()) return { bad: ['the drawings never arrived'] };
       const rows = Object.fromEntries(T.PT_ROWS.map(r => [r[0], r[2]]));
-      for (const k of ['h', 'e', 'w', 'd', 'x', 's']) if (rows[k].length !== P[k] + 10 + ({ w: 9, x: 7 }[k] || 0) /* the Stained Glass Pack's halo and spectacles, the Club's three helmets and wreaths, the State Banquet Pack's chef's hat and napkin, the Floating World Pack's sedge hat and fox mask, the Medieval Pack's coif and crown, the Saga Pack's cloak, the Retro Pack's headphones and sunglasses, the Nation Identity Card Pack's lanyard, the Signature Set's pen in the pocket */ || rows[k].slice(P[k], P[k] + 10).join() !== N[k].join()) bad.push(k + ': ten new names after the older ' + P[k]);
+      for (const k of ['h', 'e', 'w', 'd', 'x', 's']) if (rows[k].length !== P[k] + 10 + ({ h: 5, w: 31, d: 19, x: 25, s: 1 }[k] || 0) /* the Stained Glass Pack's halo and spectacles, the Club's three helmets and wreaths, the State Banquet Pack's chef's hat and napkin, the Floating World Pack's sedge hat and fox mask, the Medieval Pack's coif and crown, the Saga Pack's cloak, the Retro Pack's headphones and sunglasses, the Nation Identity Card Pack's lanyard, the Signature Set's pen in the pocket; and round two of 31 December: twenty free and forty-four of the Shop's packs */ || rows[k].slice(P[k], P[k] + 10).join() !== N[k].join()) bad.push(k + ': ten new names after the older ' + P[k]);
       const seed = 'Ottoline Varga', b0 = T.ptBust(seed, { h: 0 }, false), b0s = T.ptBust(seed, { h: 0, s: 3 }, false);
       for (const k of ['h', 'e', 'w', 'd', 'x', 's']) for (let v = P[k]; v < P[k] + 10; v++) {
         const L = k === 's' ? { h: 0, s: v } : k === 'h' ? { [k]: v } : { h: 0, [k]: v }, b = T.ptBust(seed, L, false);
@@ -130,7 +137,7 @@ try {
       if (K.ink !== 'turquoise') bad.push('office ink ' + K.ink);
       const core = await (await fetch('/office/leader-core.json')).json(), tq = await (await fetch('/office/leader-turquoise.json')).json();
       if (!core.s[look.s] || !core.h.dark[look.h] || !core.e.grey[look.e] || !core.w[look.w] || !core.x[look.x] || !tq.d[look.d]) bad.push('office pictures');
-      if ([core.s.length, core.h.early.length, core.e.dark.length, core.w.length, core.x.length, tq.d.length].join() !== [P.s + 10, P.h + 10, P.e + 10, P.w + 19, P.x + 16, P.d + 10].join()) bad.push('office rows');
+      if ([core.s.length, core.h.early.length, core.e.dark.length, core.w.length, core.x.length, tq.d.length].join() !== [P.s + 10, P.h + 15, P.e + 10, P.w + 41, P.x + 35, P.d + 29].join()) bad.push('office rows');
       return { n: 60, bad };
     });
     check('ten more of everything (19 Dec): each piece draws once its drawings arrive, with the rings, inks and nicknames, open to all and worn in the Office', p10.bad.length === 0, p10);
@@ -153,9 +160,10 @@ try {
     await page.click('#pt-edit-fin');
     check('it opens Customise › Portraits on that minister', await until(() => page.evaluate(() => location.hash === '#customise/portraits' && !!document.querySelector('#cz-sec-r .pt-p.on#pt-p-fin'))));
     /* a minister's own look: a top hat and a monocle */
-    for (let i = 0; i < 4; i++) await page.click('#pt-w-n');
-    await page.click('#pt-x-n');
-    check('the steppers show the choice', await page.evaluate(() => [...document.querySelectorAll('#cz-sec-r .pt-step output')].map(o => o.textContent).join('|').includes('Top hat')));
+    await page.waitForSelector('#pte-o');
+    await pick(page, 'xf', 1); await pick(page, 'w', 4);
+    check('the tile chosen is marked, and it alone', await page.evaluate(() => [...document.querySelectorAll('#pte-o [data-row="w"] .pte-t[aria-pressed="true"] .pte-tn')].map(o => o.textContent).join('|') === 'Top hat'));
+    check('each tile has its picture', await until(() => page.evaluate(() => { const t = [...document.querySelectorAll('#pte-o .pte-t')]; return t.length > 60 && t.every(b => b.querySelector('.pte-ar svg')); })));
     /* the desk's task "Save a design in one of the Studios", first on today's desk (VIT-9N5OM) */
     await edit((n, now) => { const d = new Date(now), day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); n.dd = { d: day, t: now, q: [['std', 1, 'food', 'timber'], ['iss', 5, 'iron', 'oil'], ['visit', 1, 'food', 'goods']], c: [0, 0, 0], p: [0, 0, 0] }; });
     const desk = () => page.evaluate(() => { const D = window.__game.S.nation.dd; return [D.q[0][0], D.c[0], D.p[0]].join(); }), deskWas = await desk();
@@ -179,9 +187,9 @@ try {
 
     /* the head of government: a crown can be tried on, but only saved once earned */
     await page.click('#pt-p-lead');
-    for (let i = 0; i < 2; i++) await page.click('#pt-w-n');
-    check('the crown is marked as earned in play', await page.evaluate(() => /Crown.*Earned/.test(document.querySelector('#cz-sec-r .pt-rows').textContent)));
-    check('a piece not yet earned cannot be saved', await page.evaluate(() => document.getElementById('pt-save').disabled && /Not yet earned/.test(document.querySelector('#cz-sec-r .pt-prev').textContent)));
+    await pick(page, 'w', 2);
+    check('the crown is marked as earned in play', await page.evaluate(() => /Crown.*To earn/.test(document.getElementById('pt-w-2').textContent)));
+    check('a piece not yet earned cannot be saved', await page.evaluate(() => document.getElementById('pt-save').disabled && /Not yet earned/.test(document.getElementById('pte-l').textContent)));
     await edit(n => { n.lt = Date.now() - 31 * 86400000; });
     n = await nation();
     check('thirty days in office earn the crown, for good', (n.ptu || []).includes('w2'), n.ptu);
@@ -189,7 +197,7 @@ try {
     check('a toast says so, with a link to Portraits', msg.some(m => /the Crown/.test(m.m) && m.links.some(l => l.kind === 'portrait' && l.id === 'w2')), msg);
     await page.evaluate(() => window.__game.render());
     check('now it can be saved', await page.evaluate(() => !document.getElementById('pt-save').disabled));
-    await page.click('#pt-e-n'); await page.click('#pt-i-navy'); await page.click('#pt-r-n');
+    await pick(page, 'e', 1); await pick(page, 'i', 'navy'); await pick(page, 'r', 1);
     await page.click('#pt-save');
     n = await nation();
     check('the leader’s look, ink and ring are saved', n.rpt && n.rpt.l && n.rpt.l.w === 2 && n.rpt.l.e === 1 && n.rpt.i === 'navy' && n.rpt.r === 1 && !!n.rpt.b, n.rpt);
@@ -218,7 +226,7 @@ try {
     check('twenty-five buildings in office earn “the Builder”', n.ptz && n.ptz.k.includes('builder'), n.ptz);
     await go('customise/portraits');
     await page.click('#pt-p-lead');
-    await page.click('#pt-k-builder');
+    await pick(page, 'k', 'builder');
     await page.click('#pt-save');
     n = await nation();
     check('the nickname is saved', n.rpt.k === 'builder');
@@ -254,16 +262,21 @@ try {
     /* more hair and dress, and a skin colour, all open from the start; picked from the list or the swatches */
     await go('customise/portraits');
     await page.click('#pt-p-lead');
-    const open = await page.evaluate(() => ({ h: document.querySelectorAll('#pt-h-s option').length, d: document.querySelectorAll('#pt-d-s option').length, s: document.querySelectorAll('#cz-sec-r .pt-skin').length,
-      shut: [...document.querySelectorAll('#pt-h-s option, #pt-d-s option')].filter(o => +o.value >= (o.parentNode.id === 'pt-h-s' ? 10 : 9) && /earned/.test(o.textContent)).length }));
-    check('thirty-four kinds of hair, twenty-nine of dress and nineteen skins (the engraving and eighteen colours; ten of each since 19 Dec), the new ones open', open.h === 34 && open.d === 29 && open.s === 19 && open.shut === 0, open);
-    await page.selectOption('#pt-h-s', '11');
-    check('picking from the list sets the part', await until(() => page.evaluate(() => /^Curly/.test(document.querySelector('#pt-h-s').closest('.pt-o').querySelector('output').textContent))));
-    await page.click('#pt-s-3');
+    const H = await tiles(page, 'h'), D = await tiles(page, 'd'); await tab(page, 'face');
+    const open = { h: H.length, d: D.length, s: await page.evaluate(() => document.querySelectorAll('#cz-sec-r [data-row="s"] .pt-ink').length), shut: H.filter(o => o[0] >= 10 && o[2] === 'To earn').length + D.filter(o => o[0] >= 9 && o[2] === 'To earn').length };
+    check('thirty-nine kinds of hair, thirty-four of dress and twenty skins (the silhouette, engraved in line and eighteen colours), the new ones open', open.h === 39 && open.d === 34 && open.s === 20 && open.shut === 0, open);
+    await pick(page, 'h', 11);
+    check('a tile sets the part', await page.evaluate(() => window.__game.PT().PT.dr.lead.l.h === 11));
+    await page.fill('#pt-find-h', 'curl');
+    check('the find box narrows the tiles', await page.evaluate(() => { const t = [...document.querySelectorAll('#pte-o [data-row="h"] .pte-tn')].map(x => x.textContent); return t.length > 0 && t.length < 6 && t.every(x => /curl/i.test(x)); }));
+    await page.fill('#pt-find-h', '');
+    await pick(page, 's', 3);
     check('a skin swatch is chosen', await page.evaluate(() => document.getElementById('pt-s-3').getAttribute('aria-pressed') === 'true' && /Light/.test(document.getElementById('pt-l-s').parentNode.textContent)));
-    await page.click('#pt-rand');
-    check('Draw again keeps the skin colour', await page.evaluate(() => window.__game.PT().PT.dr.lead.l.s === 3));
-    await page.selectOption('#pt-h-s', '16'); await page.selectOption('#pt-d-s', '12');
+    await page.click('#pt-rand'); await page.click('#pt-8-0');
+    check('Eight new faces keeps the face, and so the skin colour', await page.evaluate(() => document.querySelectorAll('.pte-8 button').length === 8 && window.__game.PT().PT.dr.lead.l.s === 3));
+    await page.click('#pt-step');
+    check('Undo takes the face off again', await page.evaluate(() => window.__game.PT().PT.dr.lead.l.h === 11));
+    await pick(page, 'h', 16); await pick(page, 'd', 12);
     await page.click('#pt-save');
     n = await nation();
     check('the skin, the hair and the dress are saved', n.rpt.l.s === 3 && n.rpt.l.h === 16 && n.rpt.l.d === 12, n.rpt.l);
@@ -278,64 +291,32 @@ try {
     check('every kind of hair and dress draws, engraved and in a skin colour', all);
     await page.screenshot({ path: OUT + '/portraits-skin-1280.png' });
 
-    /* a change keeps the control that made it where it was on the screen. On the owner's screen (15 Nov 2026) every
-       change slid the page down by 107 px, which could not be made to happen here; it is copied by growing the
-       section's heading, above the editor, once the change has been drawn, with the browser's own scroll anchoring off */
-    await go('customise/portraits');
-    const keep = async (sel, act) => {
-      /* the change before still holds its control for 900 ms after its click (ptStay), and this one starts 700 ms in: once
-         its last fix had scrolled the page back 143 px, the skin swatch sat under the sticky #cz-dock and the click went to
-         the preview (19 Dec 2026, CI: {"t0":277,"t1":354}; the 77 px is the heading's growth over its own margin) */
-      await until(() => page.evaluate(() => !window.__game.PT().PT.keep), 3000);
-      await page.evaluate(() => { const h = document.querySelector('#cz-sec-r > h2'); if (h) h.style.marginTop = ''; });
-      await page.evaluate(s => { const e = document.querySelector(s), d = document.getElementById('cz-dock'); scrollBy(0, e.getBoundingClientRect().top - 420); const b = d ? d.getBoundingClientRect().bottom : 0; if (b > 380) scrollBy(0, -(b - 380)); }, sel);
-      await sleep(300);
-      const t0 = await page.evaluate(s => {
-        document.documentElement.style.overflowAnchor = 'none';
-        /* armed by the change itself (the click, or the pick from a list), so a late redraw from an earlier step cannot
-           grow the heading before the control is pressed: on CI (27 Nov 2026) one did, the stepper slid 77 px and the
-           mouse clicked the empty page above it */
-        let armed = false; const arm = () => { armed = true; };
-        for (const t of ['click', 'input', 'change']) addEventListener(t, arm, { capture: true, once: true });
-        const o = new MutationObserver(() => { if (!armed) return; o.disconnect(); const h = document.querySelector('#cz-sec-r > h2'); if (h) h.style.marginTop = '107px'; });
-        o.observe(document.getElementById('app'), { childList: true, subtree: true, attributes: true });
-        return document.querySelector(s).getBoundingClientRect().top;
-      }, sel);
-      await act(sel); await sleep(700);
-      const t1 = await page.evaluate(s => { document.documentElement.style.overflowAnchor = ''; return document.querySelector(s).getBoundingClientRect().top; }, sel);
-      return { t0: Math.round(t0), t1: Math.round(t1), grew: await page.evaluate(() => (document.querySelector('#cz-sec-r > h2') || {}).style?.marginTop) };
-    };
-    const at = async s => page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, s);
-    const h0 = await page.evaluate(() => document.getElementById('pt-h-s').value);
-    let k = await keep('#pt-h-n', async s => { const [x, y] = await at(s); await page.mouse.click(x, y); });
-    check('a stepper keeps its arrow under the pointer when the page above it grows', k.grew === '107px' && Math.abs(k.t1 - k.t0) <= 2, k);
-    check('and the step is taken', await page.evaluate(h => document.getElementById('pt-h-s').value !== h, h0));
-    k = await keep('#pt-s-5', async s => { const [x, y] = await at(s); await page.mouse.click(x, y); });
-    check('so does a skin swatch', Math.abs(k.t1 - k.t0) <= 2, k);
-    k = await keep('#pt-d-s', s => page.selectOption(s, '5'));
-    check('and a part picked from the list', Math.abs(k.t1 - k.t0) <= 2, k);
-    /* the reader's own scrolling right after a change is left alone */
-    await page.evaluate(() => { const h = document.querySelector('#cz-sec-r > h2'); if (h) h.style.marginTop = ''; });
-    await page.evaluate(() => { const e = document.querySelector('#pt-n-n'); scrollBy(0, e.getBoundingClientRect().top - 420); });
-    await sleep(300);
-    const [nx, ny] = await at('#pt-n-n');
-    await page.mouse.click(nx, ny); await page.mouse.wheel(0, 300); await sleep(700);
-    const ny1 = (await at('#pt-n-n'))[1];
-    check('scrolling away straight after a change is not undone', ny - ny1 >= 250, { before: Math.round(ny), after: Math.round(ny1) });
+    /* a choice draws the portrait and the marks, not the page: the page and the list of tiles stay where they were, and the
+       game's own redraw (the clock, another tab's save) changes nothing the reader sees */
+    await go('customise/portraits'); await tab(page, 'hair');
+    const spot = () => page.evaluate(() => [Math.round(scrollY), document.getElementById('pte-o').scrollTop, Math.round(document.getElementById('pt-h-24').getBoundingClientRect().top), document.activeElement.id].join());
+    await page.evaluate(() => { document.getElementById('pt-h-24').scrollIntoView({ block: 'center' }); document.getElementById('pt-h-24').focus({ preventScroll: true }); });
+    const at0 = await spot(); await page.evaluate(() => document.getElementById('pt-h-24').click()); await sleep(300); const at1 = await spot();
+    check('a tile keeps its place, the page its scroll and the tile the focus', at0 === at1, [at0, at1]);
+    await page.evaluate(() => { window.__game.S.dirtyTest = 1; window.__game.render(); }); await sleep(300); const at2 = await spot();
+    check('and so after the game draws the page again', at0 === at2 && await page.evaluate(() => document.getElementById('pt-h-24').getAttribute('aria-pressed') === 'true' && !!document.querySelector('#pt-h-24 .pte-ar svg')), [at0, at2]);
+    await page.click('#pt-undo');
 
     /* the Mayan Pack's pieces: left out while the pack is not on sale, tried on while it is, saved once held, and shown on
        another nation's portrait only while the Shop says that nation holds them */
     await go('customise/portraits'); await page.click('#pt-p-lead');
-    const hid = await page.evaluate(() => ({ h: [...document.querySelectorAll('#pt-h-s option')].some(o => [20, 21].includes(+o.value)), w: [...document.querySelectorAll('#pt-w-s option')].some(o => [11, 12, 13].includes(+o.value)), ink: !!document.getElementById('pt-i-jade') }));
-    check('the Mayan Pack’s pieces stay out of the lists while the pack is not on sale', !hid.h && !hid.w && !hid.ink, hid);
+    const has = async (k, L) => (await tiles(page, k)).filter(([v, , b]) => L.includes(v) && (!b || b === 'Shop' || b === 'New')).map(([v]) => v);
+    const hid = { h: await has('h', [20, 21]), w: await has('w', [11, 12, 13]) }; await tab(page, 'frame'); hid.ink = await page.evaluate(() => !!document.getElementById('pt-i-jade'));
+    check('the Mayan Pack’s pieces stay out of the lists while the pack is not on sale', !hid.h.length && !hid.w.length && !hid.ink, hid);
     await page.evaluate(() => { window.__game.SHOP.SHOP.cfg = { on: true, env: 'live', token: '', prices: { mayapack: 'pri_x' }, now: Date.now(), until: Date.UTC(2027, 1, 2) }; window.__game.render(); });
     await sleep(300);
-    const offer = await page.evaluate(() => ({ w: [...document.querySelectorAll('#pt-w-s option')].filter(o => /\(Mayan Pack\)/.test(o.textContent)).map(o => +o.value), h: [...document.querySelectorAll('#pt-h-s option')].filter(o => /\(Mayan Pack\)/.test(o.textContent)).map(o => +o.value), ink: !!document.querySelector('#pt-i-jade.pt-ink-s') }));
-    check('on sale, they join the lists to be tried on: three headdresses, two hairstyles, the jade ink', canon(offer.w) === canon([11, 12, 13]) && canon(offer.h) === canon([20, 21]) && offer.ink, offer);
-    await page.selectOption('#pt-w-s', '11'); await sleep(200); await page.click('#pt-i-jade'); await sleep(200);
-    const tryOn = await page.evaluate(() => ({ save: document.getElementById('pt-save').disabled, shop: !!document.querySelector('.pt-warn-s #pt-shop'), ring: !!document.querySelector('.pt-prev .cv-med') }));
+    const shopOf = async k => (await tiles(page, k)).filter(t => t[2] === 'Shop').map(t => t[0]), offer = { w: await shopOf('w'), h: await shopOf('h'), x: await shopOf('xc') }; await tab(page, 'frame'); offer.ink = await page.evaluate(() => !!document.querySelector('#pt-i-jade.pt-ink-s'));
+    check('on sale, they join the lists to be tried on: four headdresses, two hairstyles, the mirror, the jade ink', canon(offer.w) === canon([11, 12, 13, 64]) && canon(offer.h) === canon([20, 21]) && offer.x.includes(46) && offer.ink, offer);
+    check('a Shop piece’s tile says which pack it is from', (await tab(page, 'clothes'), await page.evaluate(() => /Mayan Pack/.test(document.getElementById('pt-w-11').title))));
+    await pick(page, 'w', 11); await pick(page, 'i', 'jade'); await sleep(200);
+    const tryOn = await page.evaluate(() => ({ save: document.getElementById('pt-save').disabled, shop: !!document.querySelector('.pt-warn-s #pt-shop') }));
     check('tried on, the quetzal headdress and the jade ink cannot be saved yet, and the pack is a click away', tryOn.save && tryOn.shop, tryOn);
-    await edit(n => { const c = n.cz || {}; n.cz = Object.assign({}, c, { u: [...new Set([...(c.u || []), 'rp-quetzal', 'rp-jaguar', 'rp-headband', 'rp-crest', 'rp-jadetail', 'rp-collar', 'rp-cape', 'rp-mantle', 'rp-spools', 'rp-nosebead', 'rp-fretring', 'rp-jade', 'te-fret', 'cd-stela', 'cn-numerals'])] }); });
+    await edit(n => { const c = n.cz || {}; n.cz = Object.assign({}, c, { u: [...new Set([...(c.u || []), 'rp-quetzal', 'rp-jaguar', 'rp-headband', 'rp-crest', 'rp-jadetail', 'rp-collar', 'rp-cape', 'rp-mantle', 'rp-spools', 'rp-nosebead', 'rp-fretring', 'rp-jade', 'rp-maize', 'rp-mirror', 'te-fret', 'cd-stela', 'cn-numerals'])] }); });
     await sleep(300);
     check('once the pack is held, the same look can be saved', await until(() => page.evaluate(() => !document.getElementById('pt-save').disabled && !document.querySelector('.pt-warn-s'))));
     await page.click('#pt-save');
@@ -348,21 +329,21 @@ try {
        Founder's Package brings the Identity Card Pack's two */
     await page.evaluate(() => { window.__game.SHOP.SHOP.cfg = { on: true, env: 'live', token: '', prices: { orpack: 'pri_o', cartopack: 'pri_c' }, now: Date.now(), until: Date.UTC(2027, 1, 2) }; window.__game.render(); });
     await sleep(300);
-    const other = await page.evaluate(() => { const o = s => [...document.querySelectorAll(s + ' option')].map(x => [+x.value, x.textContent]);
-      return { w: o('#pt-w-s').filter(([v]) => v >= 14 && v <= 17), x: o('#pt-x-s').filter(([v]) => v >= 9 && v <= 13), tyr: !!document.querySelector('#pt-i-tyrian.pt-ink-s'), holo: !!document.getElementById('pt-i-holo') }; });
-    check('on sale, the Old Republic Pack offers its helmet and Tyrian ink, the Cartographer’s Pack its pencil; packs not on sale offer nothing',
-      canon(other.w) === canon([[15, 'Legionary helmet (Old Republic Pack)']]) && canon(other.x) === canon([[12, 'Pencil behind the ear (Cartographer’s Pack)']]) && other.tyr && !other.holo, other);
-    const rings = []; for (let i = 0; i < 12; i++) { await page.click('#pt-r-n'); await sleep(60); rings.push(await page.textContent('#pt-l-r + .pt-step output')); }
-    check('the ring steps through the Compass ring but not the Keystone, Microprint or Acanthus rings', rings.some(r => /^Compass/.test(r)) && !rings.some(r => /^(Keystone|Microprint|Acanthus)/.test(r)), rings);
-    await page.selectOption('#pt-w-s', '15'); await sleep(200);
+    const other = { w: (await tiles(page, 'w')).filter(t => t[2] === 'Shop').map(t => t.slice(0, 2)), x: (await tiles(page, 'xe')).filter(t => t[2] === 'Shop').map(t => t.slice(0, 2)) }; await tab(page, 'frame');
+    Object.assign(other, await page.evaluate(() => ({ tyr: !!document.querySelector('#pt-i-tyrian.pt-ink-s'), holo: !!document.getElementById('pt-i-holo') })));
+    check('on sale, the Old Republic Pack offers its helmet, lion’s hood and Tyrian ink, the Cartographer’s Pack its pencil; packs not on sale offer nothing',
+      canon(other.w) === canon([[15, 'Legionary helmet'], [59, 'Lion-skin hood']]) && canon(other.x) === canon([[12, 'Pencil behind the ear']]) && other.tyr && !other.holo, other);
+    const rings = (await tiles(page, 'r')).map(t => t[1]);
+    check('the rings offer the Compass ring but not the Keystone, Microprint or Acanthus rings', rings.includes('Compass') && !rings.some(r => /^(Keystone|Microprint|Acanthus)/.test(r)), rings);
+    await pick(page, 'w', 15); await sleep(200);
     const warn = await page.evaluate(() => { const w = document.querySelector('.pt-warn-s'); return { t: w && w.textContent, p: w && [...w.querySelectorAll('[data-act="pt-shop"]')].map(b => b.dataset.p), save: document.getElementById('pt-save').disabled }; });
     check('tried on, the helmet names its own pack and the button goes there', /Old Republic Pack/.test(warn.t || '') && canon(warn.p) === canon(['orpack']) && warn.save, warn);
     await page.click('#pt-shop'); await sleep(300);
-    check('which opens the Old Republic Pack in the Shop, showing the helmet on the leader', await until(() => page.evaluate(() => document.querySelectorAll('.shop-dr .shop-orpack .shp-tiles .shp-a[data-k="portrait"] .cv-med').length === 2)));
+    check('which opens the Old Republic Pack in the Shop, showing the helmet on the leader', await until(() => page.evaluate(() => document.querySelectorAll('.shop-dr .shop-orpack .shp-tiles .shp-a[data-k="portrait"] .cv-med').length === 4)));
     await go('customise/portraits'); await page.click('#pt-p-lead'); if (await page.$('#pt-undo')) await page.click('#pt-undo');
     await page.evaluate(() => { window.__game.SHOP.SHOP.cfg = { on: true, env: 'live', token: '', prices: { founder: 'pri_f' }, now: Date.now(), until: Date.UTC(2027, 1, 2) }; window.__game.render(); });
     await sleep(300);
-    const fnd = await page.evaluate(() => ({ holo: !!document.querySelector('#pt-i-holo.pt-ink-s'), x9: [...document.querySelectorAll('#pt-x-s option')].some(o => o.value === '9' && /Founder’s Package/.test(o.textContent)) }));
+    await tab(page, 'frame'); const fnd = { holo: await page.evaluate(() => !!document.querySelector('#pt-i-holo.pt-ink-s')) }; await tab(page, 'clothes'); fnd.x9 = await page.evaluate(() => /Founder’s Package/.test((document.getElementById('pt-xc-9') || {}).title || ''));
     check('the Founder’s Package on sale offers its rosette, and the card pack’s Hologram ink with it', fnd.holo && fnd.x9, fnd);
     await page.evaluate(() => { window.__game.SHOP.SHOP.cfg = null; });
 
@@ -393,9 +374,10 @@ try {
     const med0 = await mayorMed(cid);
     await page.click('#pt-p-my-' + cid);
     const sheet = await page.evaluate(() => ({ pf: document.querySelector('#cz-sec-r .pt-pf').textContent, nm: document.querySelector('#cz-sec-r .pt-nm').textContent, cp: document.querySelector('#cz-sec-r .pt-cp').textContent,
-      lead: !!document.querySelector('#cz-sec-r [data-act="pt-ink"], #cz-sec-r [data-act="pt-ring"], #cz-sec-r .pt-nicks') }));
-    check('the sheet names the mayor, the city and the trait, without the leader’s ink, ring and nickname', /^Mayor of ./.test(sheet.pf) && sheet.nm === 'Ottoline Brack' && /Master builder · in office since/.test(sheet.cp) && !sheet.lead, sheet);
-    await page.selectOption('#pt-h-s', '12'); await page.selectOption('#pt-e-s', '1');
+      }));
+    await tab(page, 'frame'); sheet.lead = await page.evaluate(() => !!document.querySelector('#pte-o [data-row="i"], #pte-o [data-row="nick"]')); sheet.ring = await page.evaluate(() => !!document.querySelector('#pte-o [data-row="r"]'));
+    check('the sheet names the mayor, the city and the trait, with a ring but without the leader’s ink and nickname', sheet.ring && /^Mayor of ./.test(sheet.pf) && sheet.nm === 'Ottoline Brack' && /Master builder · in office since/.test(sheet.cp) && !sheet.lead, sheet);
+    await pick(page, 'h', 12); await pick(page, 'e', 1);
     check('the mayor’s draft is marked in the row', await page.evaluate(id => /Unsaved/.test(document.getElementById('pt-p-my-' + id).textContent), cid));
     await page.click('#pt-save');
     const n = await nation();
@@ -406,7 +388,7 @@ try {
     check('the city’s page draws the mayor in that look', plainIds(med0) !== plainIds(await mayorMed(cid)));
     await page.evaluate(() => document.querySelector('#cz-sec-r .pt-who').scrollIntoView());
     await page.screenshot({ path: OUT + '/portraits-mayor-1280.png' });
-    const kept = await page.evaluate(() => window.__game.PT().cxCityExtras({ id: 'c1', my: { nm: 'Ada Brack', tr: 'builder', t: 5, l: { h: 3, e: 1.5, w: 99, Q: 2, x: -1, zz: 1 } } }).my);
+    const kept = await page.evaluate(() => window.__game.PT().cxCityExtras({ id: 'c1', my: { nm: 'Ada Brack', tr: 'builder', t: 5, l: { h: 3, e: 1.5, w: 999, Q: 2, x: -1, zz: 1 } } }).my);
     check('a look survives the city record’s checks, and nothing else in it does', JSON.stringify(kept.l) === '{"h":3}', kept);
     await go('cities');
     await page.evaluate(id => { const G = window.__game; G.S.cxSel = id; G.S.cxTab = 'ppl'; G.S.cityOpen = null; G.render(); }, cid);
@@ -457,15 +439,47 @@ try {
     check('comparing six: no page errors', t.errors.length === 0, t.errors);
     await t.ctx.close();
   }
+  /* ── the seven rings that are earned (31 December 2026): five with an achievement, two with the first Airport ── */
+  {
+    const t = await start('dark', { width: 1280, height: 900 }), { page, edit, nation, go } = t, seven = async () => (await tiles(page, 'r')).filter(x => x[0] >= 22);
+    await go('customise/portraits');
+    check('the seven rings are there to try on, marked as still to earn', (await seven()).length === 7 && (await seven()).every(x => x[2] === 'To earn'), await seven());
+    await pick(page, 'r', 27);
+    check('the Runway cannot be saved before an Airport stands', await page.evaluate(() => document.getElementById('pt-save').disabled && /Airport/.test(document.getElementById('pte-l').textContent)));
+    await edit((n, now, G) => { const M = G.MAP, T = G.territory(); let c = 0; while (c < M.N && !(T.owner[c] === -1 && M.T[c] >= 2)) c++; n.loc = G.locOf(c); n.capAt = now - 60000; n.cities = [{ id: 'cap', c, nm: 'Port Alder', t: now - 9e7, b: [{ k: 'airport', d: now + 9e7 }] }]; });
+    check('nor while it is being built', !((await nation()).ptu || []).includes('r27'));
+    await edit((n, now) => { n.cities[0].b[0].d = now - 1000; });
+    check('once it has opened, the Runway and the Flight path are held', canon(((await nation()).ptu || []).sort()) === canon(['r27', 'r28']), (await nation()).ptu);
+    await page.click('#pt-save'); check('and saved on the leader', (await nation()).rpt?.r === 27, (await nation()).rpt);
+    await edit((n, now) => { n.ach = Object.assign({}, n.ach, { 'bld-harb3': now }); });
+    await go('achievements'); await page.evaluate(() => window.dispatchEvent(new Event('beforeprint'))); await sleep(400);
+    const cards = await page.evaluate(() => ['bld-harb3', 'exp-peak', 'cov-10', 'mus-fl3', 'mc-chart'].map(a => (document.querySelector('#ach-' + a + ' .ach-rw') || {}).textContent || a));
+    check('the five achievements name their rings', cards.every((x, i) => x.includes(`the ${['Anchor', 'Mountain range', 'Morse code', 'Colonnade', 'Phases of the Moon'][i]} ring for your portraits`)), cards);
+    await page.evaluate(() => document.querySelector('#ach-bld-harb3 .ach-rw button').click());
+    check('and the button goes to the ring in the editor', !!(await until(() => page.evaluate(() => /customise/.test(location.hash) && document.activeElement && document.activeElement.id === 'pt-r-22'))), await page.evaluate(() => location.hash + ' ' + (document.activeElement || {}).id));
+    const seen = () => page.evaluate(() => { const t = document.getElementById('pt-r-22'), o = document.getElementById('pte-o'); if (!t || !o) return false; const a = t.getBoundingClientRect(), b = o.getBoundingClientRect(); return a.top >= Math.max(0, b.top) - 1 && a.bottom <= Math.min(innerHeight, b.bottom) + 1; });
+    check('and the ring is in view, in the list and on the screen', !!(await until(seen)), await page.evaluate(() => (document.getElementById('pte-o') || {}).scrollTop));
+    /* the page drawn anew, as when a drawing that loads later arrives: the list is another one, at the same place. With #app
+       empty the page is always drawn in full; render() leaves a page alone that would come out as it is */
+    const y0 = await page.evaluate(() => { const o = window.__ptOld = document.getElementById('pte-o'), y = o.scrollTop; document.getElementById('app').innerHTML = ''; window.__game.render(); return y; });
+    const place = () => page.evaluate(() => { const q = document.getElementById('pte-o'); return { now: q && q.scrollTop, other: !!q && q !== window.__ptOld }; });
+    check('a new list takes up the place of the last one', y0 > 100 && !!(await until(async () => { const p = await place(); return p.other && Math.abs(p.now - y0) < 3; })), { y0, ...await place() });
+    check('no script errors', !t.errors.length, t.errors); await t.ctx.close();
+  }
+
   /* ── a phone, light and dark: the section fits and works ── */
   for (const theme of ['light', 'dark']) {
     const t = await start(theme, { width: 375, height: 812 }), { page, go } = t;
     await go('customise/portraits');
-    check(`phone ${theme}: the section is open`, await until(() => page.evaluate(() => !!document.querySelector('#cz-sec-r .pt-rows'))));
-    await page.click('#pt-e-n'); await page.click('#pt-w-n');
+    check(`phone ${theme}: the section is open`, await until(() => page.evaluate(() => !!document.querySelector('#cz-sec-r #pte-o'))));
+    await pick(page, 'e', 1); await pick(page, 'w', 4);
     check(`phone ${theme}: no sideways scroll`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]));
-    await page.evaluate(() => document.querySelector('#cz-sec-r .pt-sheet').scrollIntoView());
+    await page.evaluate(() => document.querySelector('#cz-sec-r .pte').scrollIntoView());
     await page.screenshot({ path: OUT + `/portraits-375-${theme}.png` });
+    /* a link to a ring: below the portrait, which stays in view on a phone */
+    await page.evaluate(() => window.__game.UX.unlockShow('rr-anchor'));
+    const free = () => page.evaluate(() => { const t = document.getElementById('pt-r-22'), h = document.querySelector('.pte-top'); if (!t || !h) return null; const a = t.getBoundingClientRect(), b = h.getBoundingClientRect(); return { top: Math.round(a.top), low: Math.round(b.bottom), ok: a.top >= b.bottom && a.bottom <= innerHeight }; });
+    check(`phone ${theme}: a link to a ring lands below the portrait`, !!(await until(async () => (await free()).ok)), await free());
     check(`phone ${theme}: no page errors`, t.errors.length === 0, t.errors);
     await t.ctx.close();
   }

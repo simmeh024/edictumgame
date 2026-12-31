@@ -84,7 +84,7 @@ async function run(theme, viewport, tag) {
       for (const [x, y, k] of X.czChargeSpots(a)) { least = Math.min(least, k); if (![[0, -1], [1, 0], [0, 1], [-1, 0], [.78, .78], [-.78, .78], [.78, -.78], [-.78, -.78]].every(([u, v]) => { const p = new DOMPoint(x + u * 46 * k, y + v * 46 * k); return inner.isPointInFill(p) && !(d === 'bordure' && bd.isPointInFill(p)); })) { out.push([d, cn, ca, +x.toFixed(1), +y.toFixed(1), +k.toFixed(3)]); break; } } }
     h.remove(); return { out, least: +least.toFixed(3) }; });
   check(`${tag}: two to eight charges stand on the fan's paper, and off its bordure`, !rim.out.length && rim.least > .06, rim);
-  check(`${tag}: all thirty-two pieces draw, small and large, with nothing undefined`, art.ids.length === 32 && !art.bad.length, art.bad);
+  check(`${tag}: all thirty-four pieces draw, small and large, with nothing undefined`, art.ids.length === 34 && !art.bad.length, art.bad);
   const parts = Object.entries(art).filter(([, v]) => typeof v === 'string');
   check(`${tag}: and so do the arms, the flag, its frame, the land, the stamp, a letter and the money`, parts.length === 9 && parts.every(([, v]) => v.length > 400 && !/^ERR |undefined|NaN/.test(v)), parts.map(([k, v]) => [k, v.length, v.slice(0, 60)]));
   check(`${tag}: their names`, JSON.stringify(art.names) === JSON.stringify({ sh: 'Paper fan', ch: 'a tanuki rampant, a leaf upon its head, holding a stamp and a ledger', pat: 'Great Wave', cu: 'Thousand Cranes', met: 'Kintsugi', shape: 'Koban', emb: 'Paper Crane', w44: 'Sedge hat', x34: 'Fox mask', look: 'Thirty-Six Views' }), art.names);
@@ -110,7 +110,7 @@ async function run(theme, viewport, tag) {
       bad: tiles.filter(x => { const a = x.querySelector('.shp-a'); return !a || !a.children.length || /undefined|NaN/.test(a.innerHTML); }).map(x => x.dataset.id),
       small: tiles.filter(x => { const r = x.querySelector('.shp-a').firstElementChild?.getBoundingClientRect(), b = x.getBoundingClientRect(); return !r || r.width < 14 || r.height < 6 || r.right > b.right + 3 || r.left < b.left - 3; }).map(x => x.dataset.id),
       chips: [...d.querySelectorAll('.shp-chip')].map(c => c.textContent), buy: d.querySelectorAll('[data-act="shop-buy"][data-p="floatpack"]').length }; });
-  check(`${tag}: its page: thirty-two pictures, names and lines, each inside its tile`, pg.n === 32 && pg.names === 32 && pg.words === 32 && !pg.bad.length && !pg.small.length && pg.cut <= 0 && pg.buy === 1, pg);
+  check(`${tag}: its page: thirty-four pictures, names and lines, each inside its tile`, pg.n === 34 && pg.names === 34 && pg.words === 34 && !pg.bad.length && !pg.small.length && pg.cut <= 0 && pg.buy === 1, pg);
   /* one by one in the large picture: inside it, and none empty */
   const big = [];
   for (const id of CAT.grants) {

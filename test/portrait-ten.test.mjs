@@ -64,7 +64,8 @@ test('the Office: every new piece in the leader from above, the new inks with cl
   const look = source.slice(source.indexOf('function ofcLook(n){'), source.indexOf('\n}', source.indexOf('function ofcLook(n){')));
   const lim = Object.fromEntries([...look.matchAll(/(\w):num\(L\.\w,[^,]+,(\d+)\)/g)].map(m => [m[1], +m[2]]));
   assert.deepEqual(lim, { s: core.s.length, h: core.h.dark.length, e: core.e.dark.length, w: core.w.length, d: office('leader-gold.json').d.length, x: core.x.length }, 'ofcLook takes every piece there is a picture of');
-  assert.deepEqual(lim, { s: PT10.s + 10, h: PT10.h + 10, e: PT10.e + 10, w: PT10.w + 10 + 9 /* the Stained Glass Pack's halo, the Club's three for Porphyry in Par Pari, the State Banquet Pack's chef's hat, the Retro Pack's headphones, the Medieval Pack's coif and oak-leaf crown, the Floating World Pack's sedge hat */, d: PT10.d + 10, x: PT10.x + 10 + 6 /* the Stained Glass Pack's spectacles, the State Banquet Pack's napkin, the Floating World Pack's fox mask, the Saga Pack's wolf-fur cloak, the Retro Pack's sunglasses, the Nation Identity Card Pack's lanyard */ });
+  /* and round two of 31 December 2026: five hairstyles, twenty-two hats, nineteen kinds of dress, eighteen details */
+  assert.deepEqual(lim, { s: PT10.s + 10, h: PT10.h + 10 + 5, e: PT10.e + 10, w: PT10.w + 10 + 9 /* the Stained Glass Pack's halo, the Club's three for Porphyry in Par Pari, the State Banquet Pack's chef's hat, the Retro Pack's headphones, the Medieval Pack's coif and oak-leaf crown, the Floating World Pack's sedge hat */ + 22, d: PT10.d + 10 + 19, x: PT10.x + 10 + 6 /* the Stained Glass Pack's spectacles, the State Banquet Pack's napkin, the Floating World Pack's fox mask, the Saga Pack's wolf-fur cloak, the Retro Pack's sunglasses, the Nation Identity Card Pack's lanyard */ + 1 /* the Signature Set's pen in the pocket */ + 18 });
   assert.ok(+(source.match(/OFC_V='(\d+)'/) || [])[1] >= 4, 'a new version, so open games fetch the new pictures');
   const ids = s => new Set([...s.matchAll(/ id="([^"]+)"/g)].map(m => m[1]));
   const pics = [...core.s, ...core.w, ...core.x, ...Object.values(core.h).flat(), ...Object.values(core.e).flat()];
@@ -72,14 +73,14 @@ test('the Office: every new piece in the leader from above, the new inks with cl
   const coreIds = new Set(pics.flatMap(p => [...ids(p)]));
   for (const i of Object.keys(INKS)) {
     const f = 'leader-' + i + '.json'; assert.ok(existsSync(new URL('../src/office/' + f, import.meta.url)), f);
-    const d = office(f).d; assert.equal(d.length, PT10.d + 10, f);
+    const d = office(f).d; assert.equal(d.length, PT10.d + 10 + 19, f);
     for (const p of d) { assert.ok(!/NaN|undefined|Infinity/.test(p), f); for (const k of ids(p)) assert.ok(!coreIds.has(k), `${f}: ${k} is its own`); }
   }
   for (const k of ['w', 'x']) for (let v = 26; v < core[k].length; v++) if (k === 'w' || v >= 19) assert.ok(core[k][v].length > 40, `${k}${v} has a picture`);
 });
 
 test('the help page counts the kinds open without a Shop pack, and the older words it replaces are still there', () => {
-  assert.match(source, /twenty-four kinds of hair, nose, chin and brow/); assert.match(source, /nineteen kinds of dress and one detail/);
+  assert.match(source, /twenty-four kinds of hair and its colour/); assert.match(source, /nineteen kinds of dress, headwear/);
   const W = vm.runInNewContext('(' + own.match(/const pt10Words=(.+?);\n/)[1] + ')');
   assert.equal(W(36), 'thirty-six'); assert.equal(W(40), 'forty'); assert.equal(W(21), 'twenty-one');
   assert.match(own, /const pt10Open=k=>PT_ROW_BY\[k\]\[2\]\.length-Object\.keys\(PT_SHOP\)/, 'the open kinds: the row less what the Shop sells');

@@ -74,6 +74,8 @@ for (const m of src.matchAll(/\['([a-z]{1,3}(?:-[a-z]{1,2})?-[a-z0-9]+)','([a-z]
 for (const m of src.matchAll(/'([a-z]{1,3}(?:-[a-z]{1,2})?-[a-z0-9]+)':\{k:'([a-z]+)'/g)) if (!KIND.has(m[1])) KIND.set(m[1], m[2]);
 for (const m of src.matchAll(/\['(cd-[a-z]+)','[^']+'\]/g)) if (!KIND.has(m[1])) KIND.set(m[1], 'card');
 for (const m of src.matchAll(/\['(lp-i-[a-z]+)','[^']+'\]/g)) if (!KIND.has(m[1])) KIND.set(m[1], 'paper');
+/* the two portrait pieces every pack gained on 31 December 2026, registered from one table (0650) */
+for (const m of src.matchAll(/\['(rp-[a-z]+)','([^']+)'\]/g)) if (!KIND.has(m[1])) { KIND.set(m[1], 'portrait'); NAME.set(m[1], m[2]); }
 const SEAL_INFO = (src.match(/const SEAL_INFO=\{([\s\S]*?)\};/) || ['', ''])[1];
 
 /* everything a product hands over: [piece, where in the product] */

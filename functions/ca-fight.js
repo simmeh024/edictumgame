@@ -19,7 +19,7 @@
      - the battle kept for the admins with the config's version it was fought with (caBattles/{id});
      - won, the division holds the hex (HOLD_COL), and its land passes unless landStays says why not (#831).
    This module works the battle out and writes nothing; the handler writes. What later parts replace:
-     - the daily cap on a victim's losses (#849), and a division destroyed (#833);
+     - a division destroyed (#833);
      - the post bonus (part 1f);
      - fuel, ammunition and cut supply lines (part 2), the popup (#834).
    A hex with a base on it is won, and the base besieged, before it falls: functions/ca-siege-due.js (#832). */
@@ -230,7 +230,8 @@ export function fightOut({ A, D, div, cands, guard, where, sea, mountainTroops, 
 /* why a hex won in battle stays its owner's land though the division holds it (#831), or '' when the land passes to the
    winner, as a conquest does today: 'raid' (a war to raid takes no land), 'border' (a border war it declared has taken the
    hexes it may), 'cap' (the owner's capital: it falls only after a siege) or 'city' (a city: it falls only after its
-   siege). A hex with a base passes only once the base has fallen ('base', functions/ca-march-due.js, #832). mine, them: the two saved records; uid, foe their nations; to the hex, cols the grid's
+   siege). A hex with a base passes only once the base has fallen ('base', functions/ca-march-due.js, #832), and not while its
+   owner has lost all the land a day may cost it ('full', functions/ca-siege-due.js, #849). mine, them: the two saved records; uid, foe their nations; to the hex, cols the grid's
    width */
 export function landStays({ mine, them, uid, foe, to, cols, now }) {
   const w = warOf(mine, uid, them, foe, now), l = plain(them) && plain(them.loc) ? them.loc : null;

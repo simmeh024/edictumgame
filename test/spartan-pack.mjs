@@ -124,7 +124,7 @@ for (const [theme, viewport, tag] of [['light', { width: 1280, height: 900 }, 'd
       krater: cs('.shop-cm.cd-blackfig'), skytale: cs('.cz-lv-letter .bub.lp-i-skytale'), ostrakon: cs('.cz-lv-letter .bub.lp-i-ostrakon'), acc,
       when: (box.querySelector('.shop-deadline') || {}).textContent || '', price: (box.querySelector('#shop-sparpack-price') || {}).textContent || '', wide: document.documentElement.scrollWidth - innerWidth };
   }, art);
-  check(`${tag}: the drawer shows the pieces, lists all thirty-three, and all three portrait pieces on the leader`, look.figs === 33 && look.items === 33 && look.pt === 3, look);
+  check(`${tag}: the drawer shows the pieces, lists all thirty-five, and all five portrait pieces on the leader`, look.figs === 35 && look.items === 35 && look.pt === 5, look);
   check(`${tag}: the krater on the card and both papers are drawn`, /data:image\/svg\+xml/.test(look.krater) && /data:image\/svg\+xml/.test(look.skytale) && /data:image\/svg\+xml/.test(look.ostrakon),
     { krater: look.krater.slice(0, 50), skytale: look.skytale.slice(0, 50), ostrakon: look.ostrakon.slice(0, 50) });
   check(`${tag}: Laconian Crimson`, look.acc === LACONIAN, look.acc);

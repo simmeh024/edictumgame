@@ -1,5 +1,6 @@
 /* Base sieges: the rules (#832; docs/ca-sieges.md; ideas 48, 474, 471 and 457 in the private design document). Pure: it reads
-   and writes nothing, and imports nothing but the march rules' distance.
+   and writes nothing, and imports nothing but the march rules' distance and how many battalions a
+   base's reserve holds.
 
    A siege is kept in three places, all written by the server:
      - on the hold of the base's hex (functions/ca-fight.js HOLD_COL), sg: {o, b, nm, lv, t, end, due}: the base's nation, the
@@ -14,6 +15,7 @@
    stood, its kind, word, name and level, when it fell and to whom, Muster Day's mark, and the payments it took (each pays
    once, a ruin's too). */
 import { marchDist } from './ca-march-core.js';
+import { RESERVE_MAX } from './ca-div-core.js';
 
 /* the numbers (functions/ca-config.json): how long a siege is by the base's level; what the base adds to the defence of its
    hex; how long the last stand's survivors have no readiness; the share of a new base's price a ruin costs */
@@ -69,7 +71,7 @@ function rooms(divs, ids, lim) {
        was inside the base has no readiness, and counts it again from `at` + rest (real milliseconds);
      - the battalions in its reserve fall with it.
    → {L: the new layout, moved: [{d, b}], fell: [{m, mk, c}]} */
-export function baseGone(L0, { b, near, lim, at, rest = 0 }) {
+export function baseGone(L0, { b, near, lim, at, rest = 0, left = Infinity }) {
   const divs = {}, moved = [], bases = L0.bases.filter(x => x !== b), room = rooms(L0.divs, bases, lim), sum = new Map();
   for (const id of inOrder(L0.divs)) {
     const d = L0.divs[id];
@@ -80,9 +82,23 @@ export function baseGone(L0, { b, near, lim, at, rest = 0 }) {
     moved.push({ d: id, b: to });
   }
   const rs = Object.fromEntries(Object.entries(L0.rs).filter(([x]) => x !== b));
-  for (const sl of L0.rs[b] || []) for (const [mk, c] of Object.entries(sl.u)) { const k = sl.m + '\n' + mk; sum.set(k, (sum.get(k) || 0) + c); }
+  /* the reserve falls as far as the day's losses may go (#849: left units); what is over reaches the nearest base's reserve,
+     battered. With no room there, or no other base, it waits for one, as units no battalion names do */
+  let more = left, saved = 0;
+  for (const sl of L0.rs[b] || []) {
+    const kept = {};
+    for (const [mk, c] of Object.entries(sl.u)) {
+      const k = sl.m + '\n' + mk, gone = Math.min(c, more);
+      if (gone > 0) sum.set(k, (sum.get(k) || 0) + gone);
+      if (c > gone) kept[mk] = c - gone;
+      more -= gone;
+    }
+    const n = Object.values(kept).reduce((t, c) => t + c, 0), to = near.find(x => (rs[x] || []).length < RESERVE_MAX);
+    saved += n;
+    if (n && to) { const { rf: _rf, ...rest } = sl; rs[to] = [...(rs[to] || []), { ...rest, u: kept, wc: 0, bt: n }]; }
+  }
   const fell = [...sum].filter(([, c]) => c > 0).map(([k, c]) => { const [m, mk] = k.split('\n'); return { m, mk: Number(mk), c }; });
-  return { L: { ...L0, divs, rs, bases, home: bases[0] || '' }, moved, fell };
+  return { L: { ...L0, divs, rs, bases, home: bases[0] || '' }, moved, fell, saved };
 }
 /* the divisions with no base, once one of the nation's bases has room for them (a base founded or raised a level, a ruin raised
    again, a division disbanded): by number, to the first base with room. Its readiness stays as it is.

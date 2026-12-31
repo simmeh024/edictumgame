@@ -177,6 +177,8 @@
     /* a siege of the base on the hex (#832; game/parts/js/2026-12-26-ca-sieges.js) */
     if (m.hd && m.sg) return `Besieges ${m.sg.nm}, ${placePhrase(at)}: the final storm comes ${left(m.sg.end)}.${m.sg.cp && m.sg.cp.x > now ? ' A ceasefire holds it up.' : ''} It defends the hex until then.`;
     if (m.hd) return `Holds a hex ${placePhrase(at)}${m.ls && m.ls !== 'own' ? ', which stays its owner’s land' : ''}. It defends it, and ${on}.`;
+    /* the land it was to take is of a nation that had lost all a day may cost it (#849) */
+    if (m.st === 'stop' && m.fu) return `Stopped on a hex ${placePhrase(at)}: ${nameOf(m.fo)} had lost as much land as it can in 21 hours${m.fu > now ? `, and can lose more in ${fmtWait(m.fu - now)}` : ''}. The attack cost no readiness. It ${on}.`;
     return `${m.st === 'stop' ? 'Stopped on a hex' : 'Stands on a hex'} ${placePhrase(at)}. It ${on}.`;
   }
   /* a division's supply (idea 468): where it stands, or where it is going; none on its way home, or with no unit */
@@ -239,7 +241,7 @@
     const over = cap && n > cap ? ' <span class="chip">mustered over the limit</span>' : '';
     /* in refit, it stays as it is (ca_div_refit) */
     const X = RX(), btn = cabActs() && !CDV.busy && !away && !sl.rf ? ` <button type="button" class="linkish small" data-cdv="mv" data-pos="${esc(JSON.stringify(pos))}"${here ? ' aria-expanded="true"' : ''}>Move…</button>` : '';
-    return `<li class="cdv-bat"><span class="cdv-m"><b>${esc(M.name)}</b> <span class="hint">tier ${M.tier || 1}</span></span> <span>${esc(size)}</span>${over} <span class="hint">${esc(band(sl.x) + toNext(sl.x))} · ${esc(marks(sl))}${hurt ? ` · ${esc(soldiers(hurt))} wounded` : ''}</span>${X ? X.bat(L, sl, pos, away) : ''}${btn}${here ? moveHTML(pos) : ''}</li>`;
+    return `<li class="cdv-bat"><span class="cdv-m"><b>${esc(M.name)}</b> <span class="hint">tier ${M.tier || 1}</span></span> <span>${esc(size)}</span>${over} <span class="hint">${esc(band(sl.x) + toNext(sl.x))} · ${esc(marks(sl))}${hurt ? ` · ${esc(soldiers(hurt))} wounded` : ''}</span>${sl.bt > 0 ? ` <span class="chip crf-old">${sl.bt} battered</span>` : ''}${X ? X.bat(L, sl, pos, away) : ''}${btn}${here ? moveHTML(pos) : ''}</li>`;
   }
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   /* where units of a battalion may go: [{to, t, room}], room the most that fit (Infinity for the reserve) */
