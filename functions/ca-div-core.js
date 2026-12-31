@@ -21,8 +21,8 @@
      div  {[id]: {b, n, at, rd?, c?, lc?, kc?, s: [slot…]}}: each division's base, its number (its name: 1st Division), when it
           was formed, its readiness (#802: {gr, p, t}, functions/ca-ready-core.js; none until its grade is first raised),
           its commanding officer (#801: {nm, r, t, m}, functions/ca-cmd-core.js; none reads as a Colonel),
-          the part of a unit its battles still owe (#830), whether it keeps its units at the current mark (#821) and its
-          battalions, in slot order
+          the part of a unit its battles still owe (#830), whether it keeps its units at the current mark (#821),
+          its drill (dl, #805: functions/ca-drill-core.js) and its battalions, in slot order
      rs   {[base]: [slot…]}: each base's reserve, the battalions in no division (idea 478)
      rv   the record's revision, one up with every change: an op names the revision it was drawn from, so a page that
           has not seen the last change is refused rather than moving the wrong battalion
@@ -82,6 +82,7 @@ export const DIV_WHY = Object.freeze({
   ca_div_empty: 'A division is formed from at least one battalion of the base’s reserve.',
   ca_div_away: 'That division is away on a march: it can be changed once it is home.',
   ca_div_refit: 'That battalion is in refit: call the refit off, or wait until it is done.',
+  ca_div_drill: 'That division is in a drill: it can be changed once that is over.',
 });
 
 const has = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
@@ -160,6 +161,14 @@ export const mrKept = x => (idOk(x) ? x : null);
 export const dfKept = x => (fin(x) && x > 0 ? x : null);
 /* the part of a unit its last battle left it owing (#830: losses are whole units), kept as the resolver wrote it */
 export const lcKept = x => (fin(x) && x >= 0 && x < 1 ? x : null);
+/* a division's drill (#805; functions/ca-drill-core.js reads and writes it): when the last one began, and while one is under
+   way when it ends, the experience it gives, the config's version and its due event. A division in a drill is not changed,
+   disbanded or sent on a march until it is over */
+export function dlKept(l) {
+  if (!plain(l) || !fin(l.t) || !(l.t > 0)) return null;
+  return idOk(l.due) && fin(l.end) && l.end >= l.t && fin(l.xp) && l.xp >= 0 && l.xp <= EXP_BANDS.length - 1 ? { t: l.t, end: l.end, xp: l.xp, cv: Number.isInteger(l.cv) ? l.cv : 0, due: l.due } : { t: l.t };
+}
+export const inDrill = d => !!(d && d.dl && d.dl.due);
 /* the rank of a division's commander: its record's, or RANK_FIRST without one */
 export const rankOf = d => { const c = plain(d) ? cmdKept(d.c) : null; return c ? c.r : RANK_FIRST; };
 export function layoutOf(counts, army, bases) {
@@ -178,9 +187,9 @@ export function layoutOf(counts, army, bases) {
   const ids = list.map(b => b.id), home = ids[0] || '';
   const divs = {};
   for (const id of Object.keys(D).filter(idOk).sort().slice(0, DIVS_MAX)) {
-    const d = plain(D[id]) ? D[id] : {}, rd = rdKept(d.rd), c = cmdKept(d.c), mr = mrKept(d.mr), df = dfKept(d.df), lc = lcKept(d.lc);
+    const d = plain(D[id]) ? D[id] : {}, rd = rdKept(d.rd), c = cmdKept(d.c), mr = mrKept(d.mr), df = dfKept(d.df), lc = lcKept(d.lc), dl = dlKept(d.dl);
     divs[id] = {
-      b: idOk(d.b) ? d.b : '', n: Number.isInteger(d.n) && d.n > 0 ? d.n : 1, at: fin(d.at) ? d.at : 0, ...(d.g === true ? { g: true } : {}), ...(rd ? { rd } : {}), ...(c ? { c } : {}), ...(mr ? { mr } : {}), ...(df ? { df } : {}), ...(lc !== null ? { lc } : {}), ...(d.kc === true ? { kc: true } : {}),
+      b: idOk(d.b) ? d.b : '', n: Number.isInteger(d.n) && d.n > 0 ? d.n : 1, at: fin(d.at) ? d.at : 0, ...(d.g === true ? { g: true } : {}), ...(rd ? { rd } : {}), ...(c ? { c } : {}), ...(mr ? { mr } : {}), ...(df ? { df } : {}), ...(lc !== null ? { lc } : {}), ...(d.kc === true ? { kc: true } : {}), ...(dl ? { dl } : {}),
       s: (Array.isArray(d.s) ? d.s : []).slice(0, 40).map(hold).filter(Boolean),
     };
   }
@@ -203,11 +212,11 @@ export function layoutOf(counts, army, bases) {
 /* the record's fields a layout writes back: div and rs, as Firestore keeps them (maps, no nested arrays) */
 export function layoutRecord(L) {
   const div = {}, rs = {};
-  for (const [id, d] of Object.entries(L.divs)) div[id] = { b: d.b, n: d.n, at: d.at, ...(d.g ? { g: true } : {}), ...(d.rd ? { rd: { ...d.rd } } : {}), ...(d.c ? { c: { ...d.c } } : {}), ...(d.mr ? { mr: d.mr } : {}), ...(d.df ? { df: d.df } : {}), ...(lcKept(d.lc) !== null ? { lc: d.lc } : {}), ...(d.kc ? { kc: true } : {}), s: d.s.map(s => ({ m: s.m, x: s.x, pk: s.pk, u: { ...s.u }, ...hurtOf(s), ...batOf(s, slotCount(s)), ...inRefit(s) })) };
+  for (const [id, d] of Object.entries(L.divs)) div[id] = { b: d.b, n: d.n, at: d.at, ...(d.g ? { g: true } : {}), ...(d.rd ? { rd: { ...d.rd } } : {}), ...(d.c ? { c: { ...d.c } } : {}), ...(d.mr ? { mr: d.mr } : {}), ...(d.df ? { df: d.df } : {}), ...(lcKept(d.lc) !== null ? { lc: d.lc } : {}), ...(d.kc ? { kc: true } : {}), ...(d.dl ? { dl: { ...d.dl } } : {}), s: d.s.map(s => ({ m: s.m, x: s.x, pk: s.pk, u: { ...s.u }, ...hurtOf(s), ...batOf(s, slotCount(s)), ...inRefit(s) })) };
   for (const [b, list] of Object.entries(L.rs)) if (list.length) rs[b] = list.map(s => ({ m: s.m, x: s.x, pk: s.pk, u: { ...s.u }, ...hurtOf(s), ...batOf(s, slotCount(s)), ...inRefit(s) }));
   return { div, rs };
 }
-const copy = L => ({ divs: Object.fromEntries(Object.entries(L.divs).map(([id, d]) => [id, { ...d, ...(d.rd ? { rd: { ...d.rd } } : {}), ...(d.c ? { c: { ...d.c } } : {}), s: d.s.map(s => ({ ...s, u: { ...s.u } })) }])),
+const copy = L => ({ divs: Object.fromEntries(Object.entries(L.divs).map(([id, d]) => [id, { ...d, ...(d.rd ? { rd: { ...d.rd } } : {}), ...(d.c ? { c: { ...d.c } } : {}), ...(d.dl ? { dl: { ...d.dl } } : {}), s: d.s.map(s => ({ ...s, u: { ...s.u } })) }])),
   rs: Object.fromEntries(Object.entries(L.rs).map(([b, l]) => [b, l.map(s => ({ ...s, u: { ...s.u } }))])), loose: L.loose, home: L.home, bases: L.bases.slice() });
 /* the divisions at a base, in number order */
 export const divsAt = (L, b) => Object.entries(L.divs).filter(([, d]) => d.b === b).sort((x, y) => x[1].n - y[1].n || (x[0] < y[0] ? -1 : 1)).map(([id, d]) => ({ id, ...d }));
@@ -257,6 +266,7 @@ function at(L, p) {
     const d = has(L.divs, p.d) ? L.divs[p.d] : null;
     if (!d) no('ca_div_none');
     if (d.mr) no('ca_div_away');
+    if (inDrill(d)) no('ca_div_drill');
     if (!Number.isInteger(p.i) || !d.s[p.i]) no('ca_div_slot');
     return { list: d.s, s: d.s[p.i], b: d.b };
   }
@@ -269,9 +279,10 @@ function at(L, p) {
 /* ── the three changes, on a layout: each returns a new layout and changes nothing it was given ── */
 /* form a division at base b from battalions of its reserve: take [{i, u}], each reserve battalion i once, the units u of
    it becoming one slot. id, n (one above the nation's highest), at: the server's; c, its commander (#801: the server's
-   cmdNew, functions/ca-cmd-core.js), kept when well formed */
-export function divForm(L0, { b, take, id, at: when, c }, lim) {
-  const L = copy(L0), cmd = cmdKept(c);
+   cmdNew, functions/ca-cmd-core.js), kept when well formed; dl {t}: the last drill of a division disbanded before it, whose wait
+   it takes over (#805) */
+export function divForm(L0, { b, take, id, at: when, c, dl }, lim) {
+  const L = copy(L0), cmd = cmdKept(c), last = dlKept(dl);
   if (!L.bases.includes(b)) no('ca_div_base');
   if (Object.keys(L.divs).length >= DIVS_MAX) no('ca_div_many');
   if (divsAt(L, b).length >= (Number.isInteger(lim.divs && lim.divs[b]) ? lim.divs[b] : 0)) no('ca_div_room');
@@ -297,7 +308,7 @@ export function divForm(L0, { b, take, id, at: when, c }, lim) {
   if (!L.rs[b].length) delete L.rs[b];
   const n = Object.values(L.divs).reduce((m, d) => Math.max(m, d.n), 0) + 1;
   if (!idOk(id) || has(L.divs, id)) no('ca_div_bad');
-  L.divs[id] = { b, n, at: fin(when) ? when : 0, ...(cmd ? { c: cmd } : {}), s };
+  L.divs[id] = { b, n, at: fin(when) ? when : 0, ...(cmd ? { c: cmd } : {}), ...(last ? { dl: { t: last.t } } : {}), s };
   return L;
 }
 /* move units between a battalion and another, at the same base: from {d, i} or {b, i}; to {d, i} (a battalion of the
@@ -307,6 +318,7 @@ export function divMove(L0, { from, to, u }, lim) {
   const toRes = to && !has(to, 'd'), tb = toRes ? to.b : (has(L.divs, to && to.d) ? L.divs[to.d].b : null);
   if (!toRes && tb === null) no('ca_div_none');
   if (!toRes && L.divs[to.d].mr) no('ca_div_away');
+  if (!toRes && inDrill(L.divs[to.d])) no('ca_div_drill');
   if (toRes && !L.bases.includes(tb)) no('ca_div_base');
   if (tb !== F.b) no('ca_div_far');
   if (toRes && !has(from, 'd')) no('ca_div_same');
@@ -370,6 +382,7 @@ export function divDisband(L0, { d }) {
   const L = copy(L0), D = has(L.divs, d) ? L.divs[d] : null;
   if (!D) no('ca_div_none');
   if (D.mr) no('ca_div_away');
+  if (inDrill(D)) no('ca_div_drill');
   if (!L.bases.includes(D.b)) no('ca_div_base');
   if (D.s.some(s => s.rf)) no('ca_div_refit');
   for (const s of D.s) toReserve(L, D.b, s);

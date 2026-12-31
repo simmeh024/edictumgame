@@ -25,9 +25,9 @@
       case 'motor': return `${v} production line${v === 1 ? '' : 's'} for tanks; replaces lost tanks.`;
       case 'armoury': return `${v} production line${v === 1 ? '' : 's'} for small arms.`;
       case 'depot': return `Stores ${v} loads of fuel and ${v} of ammunition for war.`;
-      case 'range': return `Drills give ${pc(v)}% more experience. At a Fort, it opens readiness grade IV.`;
+      case 'range': return `Divisions can drill here, and gain ${pc(v)}% more experience from it. At a Fort, it opens readiness grade IV.`;
       case 'hospital': return `${pc(v)}% fewer dead in battle.`;
-      case 'drill': return `Readiness comes back ${pc(v)}% sooner, and it opens readiness grade III.`;
+      case 'drill': return `Divisions can drill here. Readiness comes back ${pc(v)}% sooner, and it opens readiness grade III.`;
       case 'staff': return `Army strength +${pc(v)}%, and it opens readiness grade V. The General Staff moves here. One per nation.`;
     }
     return '';

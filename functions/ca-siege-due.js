@@ -39,6 +39,7 @@ import { marchDist, marchHolds, marchSupply } from './ca-march-core.js';
 import { MARCH_COL, NATION_FIELDS, armyKey, fightKeep, foeSaved, forcesFor, forcesNow, holdKey, keyOf, landGoes, landHeld, owed, savedOf, turnHome } from './ca-march-due.js';
 import { ordersFall, ordersLoad } from './ca-order.js';
 import { rfOff } from './ca-refit-core.js';
+import { drBroken, drOn } from './ca-drill-core.js';
 import { unitsLeft, unitsTold } from './ca-cap-core.js';
 import { capHave, capLoad, capNow, capSet, capWin, weakOf } from './ca-cap.js';
 import { alertBonus } from './ca-plan-core.js';
@@ -73,6 +74,8 @@ export function baseFall(tx, ctx, { u, o, id, at, r, away }) {
     delete x.sl.rf;
     if (Object.keys(x.p).length) rfo.push({ id: x.r.id, r: x.p, t: now });
   }
+  /* its divisions' drills are broken off, with nothing learned (#805) */
+  for (const [x, d] of Object.entries(L0.divs)) if (d.b === id && drOn(d)) { ctx.drop(tx, db, d.dl.due); L0.divs[x] = drBroken(d); }
   const day = capNow(ctx, o), win = capWin(reg);
   const G = baseGone(L0, { left: unitsLeft(day, vals, { have: capHave(S.L.head), t: at, win }), b: id, near: nearFirst(all.filter(x => x.id !== id), b.c, grid ? grid.cols : 0), lim, at, rest: regionMs(reg, Math.round(siegeRest(vals) * 3600000)) });
   const fell = G.fell.reduce((t, x) => t + x.c, 0), orders = ordersFall(tx, ctx, o, id);

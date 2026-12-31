@@ -65,6 +65,7 @@ import { warSaves, warSavesNote } from './ca-war.js';
 import { undeclTell } from './ca-undeclared.js';
 import { caOrderAny, isOrderOp } from './ca-order.js';
 import { caRefitAny, isRefitOp } from './ca-refit.js';
+import { caDrillOp, isDrillOp } from './ca-drill.js';
 import { caSiegeOp, isSiegeOp } from './ca-siege.js';
 import { market, isMarketOp } from './market.js';
 import { riddle, isRiddleOp } from './riddles.js';
@@ -1532,7 +1533,7 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   const came = Date.now();
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
-  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isOddsOp(op) && !isSpyOp(op) && !isPowerOp(op) && !isCasusOp(op) && !isCeaseOp(op) && !isPeaceOp(op) && !isMuteOp(op) && !isWarnMeOp(op) && !isPlanOp(op) && !isSiegeOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isGatewayOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isServerPageOp(op) && !isMarkOp(op) && !isServerStepOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isSymOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isRefitOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
+  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isOddsOp(op) && !isSpyOp(op) && !isPowerOp(op) && !isCasusOp(op) && !isCeaseOp(op) && !isPeaceOp(op) && !isMuteOp(op) && !isWarnMeOp(op) && !isPlanOp(op) && !isSiegeOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isGatewayOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isServerPageOp(op) && !isMarkOp(op) && !isServerStepOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isSymOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isRefitOp(op) && !isDrillOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
   // its part is off; any other op reads nothing here
   await caGateOp(getFirestore(), req.auth, op);
@@ -1639,7 +1640,9 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
     // units ordered, or an order called off (ca-order.js, #819): a row of bases served at once; twenty, then one every three seconds
     ...(isOrderOp(op) ? [['cor:' + uid, 20, 1 / 3]] : []),
     // battalions refitted, a refit called off, or Keep current set (ca-refit.js, #821): twenty at once, then one every three seconds
-    ...(isRefitOp(op) ? [['crf:' + uid, 20, 1 / 3]] : [])]);
+    ...(isRefitOp(op) ? [['crf:' + uid, 20, 1 / 3]] : []),
+    // a division's drill begun (ca-drill.js, #805): one press for each division; twelve at once, then one every five seconds
+    ...(isDrillOp(op) ? [['cdr:' + uid, 12, 1 / 5]] : [])]);
   /* the server's time, for the Christmas calendar's countdown and its answers (game/edictum.html, xmSync) */
   if (op === 'xmClock') return { now: xmNowMs() };
   /* read-only and public (the green dot on the Region page), so asked before the account is looked up */
@@ -1729,6 +1732,8 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   if (isOrderOp(d.op)) return caOrderAny(db, req.auth, d);
   /* Citadel Ares: battalions refitted at their base, a refit called off, Keep current (ca-refit.js, #821), gated the same */
   if (isRefitOp(d.op)) return caRefitAny(db, req.auth, d);
+  /* Citadel Ares: a division's drill begun (ca-drill.js, #805), gated the same */
+  if (isDrillOp(d.op)) return caDrillOp(db, req.auth, d);
   /* Citadel Ares: a fallen base's ruin raised again (ca-siege.js, #832), gated the same */
   if (isSiegeOp(d.op)) return caSiegeOp(db, req.auth, d);
   if (isBorderOp(d.op)) return border(db, who, d);

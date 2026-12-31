@@ -140,7 +140,8 @@ Orders for units (#819, docs/ca-orders.md) are two: `game/lazy/caordercore.js`, 
 `functions/ca-order-core.js` by `node tools/ca-order-lazy.mjs`, and `game/lazy/caorders.js`, the section on the Cities page.
 Refits (#821, docs/ca-refits.md) are two as well: `game/lazy/carefitcore.js`, the rules, written from
 `functions/ca-refit-core.js` by `node tools/ca-refit-lazy.mjs`, and `game/lazy/carefits.js`, what the divisions' cards show
-of them.
+of them. The drill (#805, docs/ca-drills.md) has its rules in `game/lazy/cadrillcore.js`, written from
+`functions/ca-drill-core.js` by `node tools/ca-drill-lazy.mjs`; `cadivs.js` draws it.
 The pictures of the Research Lab and of the embassies are `game/lazy/labart.js` (docs/research.md) and
 `game/lazy/embart.js` (docs/embassies.md), which draws with the first one's pieces and so asks for it too.
 A region's symbols (docs/region-symbols.md) are `game/lazy/regsym.js`: 64 drawings, the ballot, the suggestions and the

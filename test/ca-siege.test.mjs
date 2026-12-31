@@ -310,6 +310,15 @@ test('its open orders are called off and give back what is not built; its refits
   assert.deepEqual([...db.store.keys()].filter(k => k.startsWith('caDue/')).filter(k => /oDue|oTwo|due_/.test(k)).sort(), ['caDue/due_rc_0', 'caDue/oTwo']);
 });
 
+test('a drill under way there is broken off: nothing learned, its event gone, the wait kept; another base’s goes on (#805)', async () => {
+  const dl = due => ({ t: NOW - 5, end: NOW * 2, xp: 0.05, cv: 9, due }), ev = x => ({ reg: REG, k: 'drillUp', at: NOW * 2, dep: 0, t: 0, u: 'nB', x });
+  const { db, g } = await besieged({ lv: 2, bDivs: { d1: division(1, [slot(RIFLE, 20)], { dl: dl('drA') }), d2: division(2, [slot(RIFLE, 10)], { dl: { t: NOW - 9 } }), d4: division(4, [slot(RIFLE, 5)], { b: 'b3', dl: dl('drB') }) },
+    more: { 'caForces/nB/bas/b3': base(L[12], 2, { nm: 'Camp Flint', at: 1, pay: 'cbEEEEEEEEEE' }), 'caDue/drA': ev('d1'), 'caDue/drB': ev('d4') } });
+  assert.equal(army(db).div.d1.dl.due, 'drA', 'the battle before the siege leaves it be');
+  assert.equal(over(await run(db, g.end)).over, 'fell'); const A = army(db);
+  assert.deepEqual([A.div.d1.dl, A.div.d2.dl, A.div.d4.dl], [{ t: NOW - 5 }, { t: NOW - 9 }, dl('drB')]); assert.deepEqual([get(db, 'caDue/drA'), !!get(db, 'caDue/drB')], [undefined, true]);
+});
+
 test('in a raid the base falls all the same, and its land stays its owner’s', async () => {
   const { db, id, g } = await besieged({ a: { wars: { nB: { t: T0, g: 'r' }, nC: { t: T0, g: 'c' } } } });
   assert.equal(over(await run(db, g.end)).land, 'raid'); const m = mar(db, id);

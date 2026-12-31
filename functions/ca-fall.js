@@ -15,6 +15,7 @@ import { BASE_COL } from './ca-fight.js';
 import { MARCH_COL, NATION_FIELDS, armyKey, armyLoad, keyOf, savedOf } from './ca-march-due.js';
 import { basesNow } from './ca-siege-hold.js';
 import { rfKept } from './ca-div-core.js';
+import { drOn } from './ca-drill-core.js';
 import { regionMs } from './forbidden.js';
 import * as K from './ca-march-core.js';
 import { planGround, planLeave, planOf, planWay } from './ca-plan-core.js';
@@ -47,7 +48,7 @@ export function fallRun(tx, ctx, u, F, { c, f, at, only = null }) {
   /* its bases as this run left them */
   const BS = basesNow(ctx, u), bases = F.bases.filter(b => !BS || BS.bases.has(b.id)).map(b => (BS ? { ...BS.bases.get(b.id), id: b.id } : b));
   const cfg = K.marchCfg(k => F.conf.vals[k]), army = ctx.state.get(armyKey(u)), divs = army && plain(army.div) ? army.div : {}, gone = {}, out = [];
-  const kept = d => (Array.isArray(d.s) ? d.s : []).some(sl => sl && rfKept(sl.rf)), ground = planGround({ land, shallow, made: F.made, tunnels: F.tunnels, not: c });
+  const kept = d => !!drOn(d) || (Array.isArray(d.s) ? d.s : []).some(sl => sl && rfKept(sl.rf)), ground = planGround({ land, shallow, made: F.made, tunnels: F.tunnels, not: c });
   for (const b of bases) {
     if (planOf(b) !== 'f' || plain(b.sg) || !Number.isInteger(b.c) || (only && !only.has(b.id))) continue;
     const ids = planLeave({ b, divs, to: c, cols, cfg, cat: F.cat, kept, K }), pace = id => K.marchPace(divs[id].s, F.cat, cfg, F.rapid);

@@ -38,7 +38,8 @@ army record with its mark `np`.
 - **The army record's other fields** (each base's morale, when its part comes) are kept by every division change: the
   ops write `div`, `rs` and `rv` and leave the rest as they found it. The refits' payments used (`rfp`) and the prices they
   give back (`rfo`) are two of them (`docs/ca-refits.md`, #821), the ruins of its fallen bases (`ru`) one more
-  (`docs/ca-sieges.md`, #832), and its alerts with their payments (`al`, `alp`; `docs/ca-plan.md`, #860) two. A division whose base fell and found no other has no base: its `b` is `''`.
+  (`docs/ca-sieges.md`, #832), and its alerts with their payments (`al`, `alp`; `docs/ca-plan.md`, #860) two, and the wait before the next drill that a disbanded division leaves (`dlx`,
+  `docs/ca-drills.md`, #805) one. A division whose base fell and found no other has no base: its `b` is `''`.
 
 ## One writer for what others see
 
@@ -145,6 +146,8 @@ The summary changes only when a base or a title does: a few writes per nation pe
 - a refit (`functions/ca-refit.js`, #821, `docs/ca-refits.md`): it stands on its battalion in the army record (`rf`), when it
   is placed (`caRefit`), called off (`caRefitOff`) or moves up; the resolver takes it off when it is done. A division's Keep
   current (`kc`, `caRefitKeep`) is there too. The summary does not show them.
+- a drill (`functions/ca-drill.js`, #805, `docs/ca-drills.md`): it stands on its division in the army record (`dl`), when it
+  begins (`caDrill`); the resolver ends it, and a base that falls breaks it off. The summary does not show it.
 
 ## Tests
 

@@ -69,6 +69,7 @@ All in one transaction (`baseFall`), whether its owner is online or not:
 - **The battalions in its reserve** are lost, sealed in the ledger as `lose`. Nobody's crew is counted as killed for them.
 - **Its open orders and refits** are called off. An order gives back what is not built, a refit what was paid for the units
   still there.
+- **Its divisions' drills** are broken off, with nothing learned and no food back (#805, [docs/ca-drills.md](ca-drills.md)).
 - **The base**, its buildings, its morale and an upgrade under way are gone, and so is its line in the public summary.
 - **The land** passes to the winner where any hex won would (`landStays`): not in a raid, nor beyond a border war's hexes.
 - **A ruin** is left in the owner's army record.

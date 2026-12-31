@@ -84,6 +84,8 @@
   /* a division's readiness now, as its card shows it */
   function ready(d, now) { const Q = R(), V = U().rdVals(); return Q.rdView(V, d, U().rdModsNow(), Q.rdFast(V, U().baseOf(d)), ms => regMs(ms), now); }
   const refit = d => d.s.some(sl => sl.rf);
+  /* in a drill (#805) it stays at its base for those few minutes */
+  const drill = d => (K().inDrill(d) ? d.dl.end : 0);
 
   /* ── the odds, asked of the server ── */
   /* the answer for these divisions against hex c of nation x: {r, err, busy, t}. Asked again when it is a minute old, or what it
@@ -197,6 +199,7 @@
   /* why one division cannot set out now, or '' */
   function divSay(r, v, now) {
     if (refit(r.d)) return 'A battalion of it is in refit: call the refit off, or wait until it is done.';
+    if (drill(r.d)) return `It is in a drill${drill(r.d) > now ? `: done in ${fmtWait(drill(r.d) - now)}` : ''}.`;
     return v.p >= 1 ? '' : `It has no readiness point to spend${v.next > now ? `: the next one comes in ${fmtWait(v.next - now)}` : ''}.`;
   }
 
@@ -235,9 +238,9 @@
     const now = Date.now(), b = `<button type="button" class="btn ghost small" data-csn="mv" data-k="mv" aria-expanded="${CSN.mv}">Send a division here…</button>`;
     if (!CSN.mv) return wrap(`<h3 class="u-sr" id="csn-h">Move a division</h3>${b}`);
     const Z = choices(T, c, ''), rest = [Z.away ? `${plural(Z.away, 'division is', 'divisions are')} on the way somewhere.` : '', Z.far ? `${plural(Z.far, 'division has', 'divisions have')} no way here.` : ''].filter(Boolean).join(' ');
-    const rows = Z.rows.map(r => { const name = K().divName(r.d), stop = refit(r.d);
+    const rows = Z.rows.map(r => { const name = K().divName(r.d), rf = refit(r.d), stop = rf || drill(r.d) > 0;
       return `<li class="csn-div" data-id="${esc(r.id)}"><p class="csn-nm"><b>${esc(name)}</b> <button type="button" class="btn small" data-csn="send" data-k="s-${esc(r.id)}" data-id="${esc(r.id)}"${stop || CSN.busy ? ' disabled' : ''} aria-label="Send the ${esc(name)} here">${CSN.busy === r.id ? 'Sending…' : 'Send'}</button></p>
-        <p class="csn-w">${esc(wayText(r, now))} · ${r.sup.ok ? 'in supply here' : 'out of supply here'}${stop ? ' · in refit, so it stays where it is' : ''}</p></li>`; }).join('');
+        <p class="csn-w">${esc(wayText(r, now))} · ${r.sup.ok ? 'in supply here' : 'out of supply here'}${stop ? ` · in ${rf ? 'refit' : 'a drill'}, so it stays where it is` : ''}</p></li>`; }).join('');
     return wrap(`<h3 class="lbl-h" id="csn-h">Move a division</h3>${b}${rows ? `<ul class="csn-list">${rows}</ul><p class="hint">A move costs no readiness. The division stands here and defends this hex until you send it on or order it home.</p>` : '<p class="hint">No other division of yours can come here now.</p>'}${rest ? `<p class="hint">${rest}</p>` : ''}${msgHTML()}`);
   }
   function panel(T, c) {

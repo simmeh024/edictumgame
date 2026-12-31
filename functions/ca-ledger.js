@@ -76,6 +76,9 @@ export const LEDGER_KINDS = Object.freeze({
   ready: Object.freeze({ type: 'record', n: 'readiness grade' }),
   /* a division's commander promoted (functions/ca-cmd.js, #801): {x: the division, v: the new rank's officer code, 6 to 9} */
   cmd: Object.freeze({ type: 'record', n: 'commander promoted' }),
+  /* a division's drill done (functions/ca-drill.js, #805): {x: the division, v: the experience each battalion below Veteran
+     gained, in thousandths of a band} */
+  drill: Object.freeze({ type: 'record', n: 'drill' }),
   /* an order for units placed, or called off (functions/ca-order.js, #819): {x: the order, v: its units, m: the model};
      called off, v is the units not built, below zero. Its units come in as build entries, r the order */
   order: Object.freeze({ type: 'record', n: 'unit order' }),

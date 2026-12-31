@@ -53,6 +53,7 @@ import { caParts, caRegionOf } from './ca-gate.js';
 import { caCfgLoad } from './ca-config.js';
 import { nationText } from './nationtext.js';
 import { regionMs } from './forbidden.js';
+import { drOn } from './ca-drill-core.js';
 import { SPY_CFG, spySeen } from './ca-spy-core.js';
 import { warnCover, warnLeft, warnSees } from './ca-warn-core.js';
 
@@ -191,7 +192,7 @@ export async function oddsAnswer(tx, db, { uid, reg, parts, cfg, q, now = Date.n
     /* one on its way somewhere cannot be sent, and one with no unit fights nothing: neither has odds */
     if (!units.length || (D.mr && !(m && marchAt(m) >= 0))) continue;
     const R = marchReady(cfg.vals, D, base, rec, reg, now), refit = (Array.isArray(D.s) ? D.s : []).some(sl => sl && rfKept(sl.rf));
-    const why = refit ? 'ca_mar_refit' : R.p >= 1 ? '' : 'ca_mar_ready', S = marchSupply(base ? base.c : null, q.c, units, grid.cols, C.march), su = pat || (m && fought(m)) ? 0 : C.surprise;
+    const why = refit ? 'ca_mar_refit' : drOn(D) ? 'ca_mar_drill' : R.p >= 1 ? '' : 'ca_mar_ready', S = marchSupply(base ? base.c : null, q.c, units, grid.cols, C.march), su = pat || (m && fought(m)) ? 0 : C.surprise;
     const O = oddsOf({ units, foe, where, sea, mountainTroops: mt, out: !S.ok, su, al, C });
     /* each end rounded outwards, so the range still holds the chance */
     const p = [Math.floor(O.lo.p * 1000 + 1e-6) / 1000, Math.ceil(O.hi.p * 1000 - 1e-6) / 1000];

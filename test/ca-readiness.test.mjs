@@ -122,7 +122,7 @@ test('a raise’s payment is spent: kept on its base, on the server and on the p
   const pagePays = vm.runInNewContext('(' + m[0] + ')');
   for (const x of [b, many, {}, null, { rdp: 'cbRAISE00001' }]) assert.deepEqual(J(pagePays(x)), J(V.basePays(x)), JSON.stringify(x));
   /* and the page's payment flow takes a raise's answer as done */
-  assert.match(src, /if\(!r\|\|!r\.ok\|\|!\(r\.base\|\|r\.rd\|\|r\.al\)\)\{cabSettleSoon\(\);say\(fail\);return null;\}/);
+  assert.match(src, /if\(!r\|\|!r\.ok\|\|!\(r\.base\|\|r\.rd\|\|r\.al\|\|r\.dl\)\)\{cabSettleSoon\(\);say\(fail\);return null;\}/);
 });
 
 test('the requests are checked before anything is read', () => {

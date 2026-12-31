@@ -23,10 +23,10 @@ so a key is added, never renamed.
 | `barracks` | Barracks blocks | houses soldiers: 20,000 / 40,000 / 70,000 / 110,000 / 160,000 | `bb.room` | divisions' manpower (#802) |
 | `motor` | Motor Pool | builds the tanks ordered at its base (#819, [docs/ca-orders.md](ca-orders.md)); production lines, and replaces lost tanks: 1 / 1 / 2 / 2 / 3 | `bb.lines` | orders since #819, its lines since #820, as many refit bays since #821 ([docs/ca-refits.md](ca-refits.md)) |
 | `armoury` | Armoury | builds the small arms ordered at its base (#819); production lines: 1 / 1 / 2 / 2 / 3 | `bb.lines` | orders since #819, its lines since #820 |
-| `depot` | Depot | stores loads of fuel and of ammunition for war: 100 / 200 / 350 / 550 / 800 | `bb.hold` | supply (#805) |
-| `range` | Training Range | more experience from drills: 10 / 15 / 20 / 25 / 30 %; at a Fort, readiness grade IV | `bb.xp` | drills (1c-08) |
+| `depot` | Depot | stores loads of fuel and of ammunition for war: 100 / 200 / 350 / 550 / 800 | `bb.hold` | supply (#804) |
+| `range` | Training Range | more experience from drills: 10 / 15 / 20 / 25 / 30 %; at a Fort, readiness grade IV | `bb.xp` | drills since #805 ([docs/ca-drills.md](ca-drills.md)) |
 | `hospital` | Field Hospital | fewer dead in battle: 20 / 22 / 24 / 27 / 30 % | `bb.save` | works since #830 ([docs/ca-losses.md](ca-losses.md)) |
-| `drill` | Drill Ground | readiness back sooner: 20 / 22 / 24 / 27 / 30 %; readiness grade III | `bb.fast` | readiness (#802, docs/ca-readiness.md) |
+| `drill` | Drill Ground | readiness back sooner: 20 / 22 / 24 / 27 / 30 %; readiness grade III | `bb.fast` | readiness (#802, docs/ca-readiness.md); divisions can drill here too (#805) |
 | `staff` | Staff HQ | army strength +2.5 / 3 / 3.5 / 4 / 5 %; readiness grade V; the General Staff moves here | `bb.army` | Muster Day (#808) |
 
 The Gun Foundry, the Radar Station and Air Defence come in later parts. The page names them but never offers them.

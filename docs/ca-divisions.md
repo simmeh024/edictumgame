@@ -32,7 +32,8 @@ Each battalion, in a division or a reserve, is a map (Firestore keeps no array i
 - **Experience joins by count.** 30 Veterans (2) joined by 10 Green (0) make 40 at 1.5.
 - **Leaving keeps the band.** Units that leave a battalion take its experience with them. In a reserve they join the
   battalion of the same model and the same experience, or start one of their own, so Veterans never melt into Green.
-- **Battles give it, and heavy losses take a band** (#830, [docs/ca-losses.md](ca-losses.md)).
+- **Battles give it, and heavy losses take a band** (#830, [docs/ca-losses.md](ca-losses.md)). Drills give a little, up to
+  Veteran (#805, [docs/ca-drills.md](ca-drills.md)).
 - **Peaks.** When units leave, the battalion's peak drops by as many (it never drops below what it holds), so a
   battalion that gave units away is not "below half". Units lost in battle leave the peak where it was.
 - **The wounded** go with a battalion only when it moves whole.
@@ -97,6 +98,10 @@ disbanded (`ca_div_away`), and the slot rule does not send its battalions to the
 
 A battalion in refit, or waiting for a refit bay (`rf`, #821, [docs/ca-refits.md](ca-refits.md)), takes and gives no units,
 and its division cannot be disbanded (`ca_div_refit`). A division that keeps current has `kc`.
+
+A division in a drill (`dl`, #805, [docs/ca-drills.md](ca-drills.md)) takes and gives no units and is not disbanded until the
+drill is over (`ca_div_drill`). One disbanded later leaves the wait before the next drill to the next division formed (`dlx`).
+
    No unit is made or lost, so the counts never change.
 
 It answers `{ok, rv, id, army: {div, rs}}`. The page uses the answer until the record is read again. Paced per
