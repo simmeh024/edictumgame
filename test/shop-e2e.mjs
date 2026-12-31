@@ -289,7 +289,7 @@ await click(B, '[data-act="cz-try"][data-id="f-engraver"]');
 check('tried on, it shows on the nation in Customise', await B.evaluate(() => G.SHOP.cz(G.S.nation).f === 'f-engraver') && /Trying on/.test(await txt(B, '#cz-pk-say')));
 check('and nothing is saved', await B.evaluate(() => !(G.S.nation.cz && G.S.nation.cz.f === 'f-engraver')));
 await shot(B, '.cz-pk-w', 'shop-tryon.png');
-await click(B, '[data-act="cz-try-off"]');
+await click(B, '#cz-pk-say [data-act="cz-try-off"]');
 check('taken off with one click', await B.evaluate(() => G.SHOP.cz(G.S.nation).f !== 'f-engraver' && !/Trying on/.test(document.getElementById('cz-pk-say').textContent)));
 await click(B, '[data-act="cz-try"][data-id="f-engraver"]');
 await go(B, 'nation');
