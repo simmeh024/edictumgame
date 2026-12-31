@@ -1,6 +1,7 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { eligibility, refuse, nationJSON } from './eligibility.js';
 import { NPC, npcAffinity, warWithNpc } from './alliances.js';
+import { npcFell } from './npc-falls.js';
 import { TR_KINDS, TR_MAX, TR_NOTICE, TR_RECORD, TR_REOFFER, TR_NPC_MIN, trId, trLive, trVoid } from './treaty-rules.js';
 import { REP_NAME, REP_NEED, repOf } from './reputation-rules.js';
 import { caOn, caParts } from './ca-gate.js';
@@ -56,7 +57,7 @@ async function trOffer(db, who, d) {
     const npc = NPC.get(id);
     if (!npc && !isUid(id)) throw new HttpsError('invalid-argument', 'Choose a nation of your region.');
     const other = npc ? null : await tx.get(db.doc('nations/' + id));
-    if (npc ? npc.reg !== reg : !other.exists || (other.get('reg') || '') !== reg) refuse('tr_region', 'That nation is not in your region.');
+    if (npc ? npc.reg !== reg || await npcFell(tx, db, reg, id) : !other.exists || (other.get('reg') || '') !== reg) refuse('tr_region', 'That nation is not in your region.');
     const [cur, mine, theirs] = await Promise.all([tx.get(ref), partyTo(tx, db, who.uid), npc ? Promise.resolve([]) : partyTo(tx, db, id)]);
     const O = npc ? null : nationJSON(other), recs = { [who.uid]: e.n, ...(O ? { [id]: O } : {}) };
     let T = cur.exists ? cur.data() : null;
@@ -110,7 +111,7 @@ async function trAnswer(db, who, d) {
        nation has no record to read; it signs nothing while at war, as when a player offers it one */
     const npc = T.npc === true ? NPC.get(T.a) : null;
     if (npc) {
-      if (npc.reg !== regOf(e) || warWithNpc(e.n, T.a)) { tx.delete(ref); return { ok: false, why: 'gone' }; }
+      if (npc.reg !== regOf(e) || warWithNpc(e.n, T.a) || await npcFell(tx, db, npc.reg, T.a)) { tx.delete(ref); return { ok: false, why: 'gone' }; }
       const mine = await partyTo(tx, db, who.uid);
       full(mine, who.uid, T.k, now, tid);
       tx.update(ref, { st: 'active', at: now, f: founded(e.n) ? { [who.uid]: founded(e.n) } : {} });

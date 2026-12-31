@@ -99,6 +99,8 @@ function cqBuildings(F,now){
   /* a capital its nation moved away from (the capital moves): the referee kept what stood in it, since the nation's
      record no longer holds the city */
   if(F.ni)return (F.cb||[]).filter((k,i,a)=>BUILDINGS[k]&&!BUILDINGS[k].w&&a.indexOf(k)===i).slice(0,CITY_SLOTS).map(k=>({k,s:now,d:now}));
+  /* a computer nation's, as drawn */
+  if(NPC_SET.has(F.d))return ((npcCities(F.d).find(c=>c.cap)||{}).b||[]).filter((k,i,a)=>BUILDINGS[k]&&!BUILDINGS[k].w&&a.indexOf(k)===i).slice(0,CITY_SLOTS).map(k=>({k,s:now,d:now}));
   const D=docOf(F.d);if(!D||(F.df&&(D.founded||0)!==F.df))return [];
   const city=(Array.isArray(D.cities)?D.cities:[]).find(c=>c&&c.c===F.c)||(Array.isArray(D.cities)?D.cities[0]:null);
   return ((city&&city.b)||[]).filter(b=>b&&BUILDINGS[b.k]&&!BUILDINGS[b.k].w&&+b.d<=now).slice(0,CITY_SLOTS).map(b=>({k:b.k,s:now,d:now}));
@@ -171,7 +173,10 @@ function monRec(F){
 }
 /* what the nation was: kept with its fall, or read from its record */
 function monInfo(F){
-  if(!F)return null;if(F.m)return F.m;const n=monRec(F);if(!n)return null;
+  if(!F)return null;
+  /* a computer nation: what it was is in the game itself, its people and cities at the fall with the fall */
+  const x=NPC_BY_ID[F.d];if(x)return {pre:x.pretitle||'',ld:x.leader||'',ru:x.ruler||'',mo:x.motto||'',dem:x.demonym||'',cur:x.currency||'',ani:x.animal||'',fl:x.flag||null,mc:x.mapc||'',pop:(F.m&&F.m.pop)||0,ct:(F.m&&F.m.ct)||npcCities(F.d).length,ach:0,dec:0};
+  if(F.m)return F.m;const n=monRec(F);if(!n)return null;
   return {pre:n.pretitle||'',ld:n.leader||'',ru:n.ruler||'',mo:n.motto||'',dem:n.demonym||'',cur:n.currency||'',ani:n.animal||'',fl:n.flag||null,mc:n.mapc||'',
     pop:+n.pop||0,ct:cityList(n).length,ach:achEarnedIds(n).length,dec:decisions(n)};
 }
@@ -292,7 +297,7 @@ MAP_LEGEND.push(()=>{
    Captured cities. A city of another nation on land this nation holds as taken in war (T.occ) brings an edict about its
    fate (CC_ISSUES, one for each city, arriving when its hex was taken, stable as the capital-taken ones are). Since
    30 November 2026 a computer nation's city does too (the owner: "it was against a npc, can you allow cities to be
-   taken over but capitals not?"; a computer nation's capital can never be besieged, so never taken), and a city whose
+   taken over but capitals not?"; its capital too since 31 December 2026, docs/npc-falls.md), and a city whose
    nation fell before its fate was decided still waits on the taker's desk (the cities of a fallen nation, below):
    keep it as a captured city of this nation (ccc 'keep' or 'new', ccb its finished buildings; it counts for nothing
    against the cities a nation may found, as a captured capital does), raze it (ccr), sack it and hold it under
@@ -472,11 +477,11 @@ function ccFallenOpen(n,T,mi,done){
   const out=[];if(!T||!T.spoil||!Array.isArray(T.falls))return out;
   for(const F of T.falls){
     if(!F||typeof F.d!=='string'||F.d===myId())continue;
-    const D=docOf(F.d);if(!D||D.npc||(F.df&&(+D.founded||0)!==F.df))continue;const cap=cellOf(D.loc);
-    for(const c of cityList(D)){
+    const D=docOf(F.d);if(!D||(F.df&&(+D.founded||0)!==F.df))continue;const cap=D.npc?F.c:cellOf(D.loc);
+    for(const c of D.npc?npcCities(F.d).filter(c=>!npcGone(F.d,c)):cityList(D)){
       if(!c||typeof c.id!=='string'||!c.id||c.c===F.c||c.c===cap||T.owner[c.c]!==mi||T.spoil.get(c.c)!==F.d)continue;
       const key=F.d+':'+c.id,at=ccTakenAt(n,c.c,F.d)||Math.floor(+F.ft||0);if(done.has(key)||!at)continue;
-      out.push({key,c:c.c,fid:F.d,id:c.id,nm:cityLabel(D,c),fn:String(F.dn||D.name||nameOf(F.d)),at,fl:1});
+      out.push({key,c:c.c,fid:F.d,id:c.id,nm:D.npc?c.nm:cityLabel(D,c),fn:String(F.dn||D.name||nameOf(F.d)),at,fl:1,...(D.npc?{npc:1}:{})});
     }
   }
   return out;

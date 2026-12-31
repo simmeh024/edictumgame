@@ -187,7 +187,7 @@ function collectDeals(){
       continue;}
     {const tg=by.get(x.w);if(tg&&x.t<(tg.founded||0))continue;}
     seen.add(x.id);
-    if(NPC_SET.has(x.w)){active.push({id:x.id,a:id,b:x.w,ag:x.g,bg:x.r,t:x.t,e:x.e||0,npc:true});continue;}
+    if(NPC_SET.has(x.w)){if(!npcFell(x.w,null))active.push({id:x.id,a:id,b:x.w,ag:x.g,bg:x.r,t:x.t,e:x.e||0,npc:true});continue;}
     const pd=by.get(x.w),m=pd&&(pd.deals||[]).find(y=>y.id===x.id&&y.a&&y.w===id&&mirrored(x,y));
     if(m)active.push({id:x.id,a:id,b:x.w,ag:x.g,bg:x.r,t:Math.max(x.t,m.t),e:x.e||0,...(x.o?{open:1}:{})});
     else if(!(Date.now()-x.t>TR_OFFER_MS))pending.push({id:x.id,from:id,to:x.w,g:x.g,r:x.r,t:x.t,e:x.e||0,nu:x.nu||0,declined:!!(pd&&(pd.dealNo||[]).includes(x.id))});

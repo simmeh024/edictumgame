@@ -70,7 +70,7 @@ function load({ wars = [], def = { a: 'a', b: 'd', na: 'Avel', nb: 'Dun', ti: 'T
   const IDENT = { tl: def };
   const ctx = vm.createContext({
     JV, JV_RULES: constOf('JV_RULES'), REG: { id: 'meridian', name: 'Meridian Reach' }, MAP, DAY, bordersOf, myId: () => 'a', S: { mode: 'world', nation: T.list[0].n },
-    docOf: () => null, atWar: war, warWith: id => ({ war: war('a', id) }), cityList: n => n.cities || [], npcCities: id => id === 'e' ? [{ id: 'cap', c: city.e, nm: 'Ember City' }] : [],
+    docOf: () => null, npcFell: () => false, atWar: war, warWith: id => ({ war: war('a', id) }), cityList: n => n.cities || [], npcCities: id => id === 'e' ? [{ id: 'cap', c: city.e, nm: 'Ember City' }] : [],
     cityState: () => ({ all: cities() }), territory: () => T, RES: ['food', 'timber', 'iron', 'oil', 'goods'], CELL_RES: {}, RES_POL: {}, cityLabel: (n, c) => c.nm || n.capital,
     nameOf: id => names[id] || id, cap1: s => s.charAt(0).toUpperCase() + s.slice(1), resName: r => r, terrName: () => 'the plains', esc: s => String(s),
     list: a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1], numWord: n => ['no', 'one', 'two', 'three', 'four', 'five', 'six'][n] || String(n),

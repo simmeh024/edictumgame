@@ -59,13 +59,14 @@ test('a treaty has one id whichever side offered it, binds while signed or under
 test('the game works out the same: the same ids, in force, and void', () => {
   const ctx = vm.createContext({ recs: {}, docOf(id) { return this.recs[id] || null; } });
   ctx.docOf = id => ctx.recs[id] || null;
-  vm.runInContext(fnOf('tyId') + fnOf('tyLive') + fnOf('tyVoid'), ctx);
+  vm.runInContext(fnOf('tyId') + fnOf('tyLive') + fnOf('tyVoid'), Object.assign(ctx, { npcFell: id => id === 'npc-gone' }));
   for (const [k, a, b] of [['nap', 'x', 'y'], ['trade', 'npc-vellmark', 'Qz9'], ['research', 'b', 'a']]) assert.equal(ctx.tyId(k, a, b), T.trId(k, a, b));
   const now = 1e12;
   for (const d of [{ st: 'offered' }, { st: 'active' }, { st: 'ending', end: now + 1 }, { st: 'ending', end: now - 1 }, { st: 'broken' }])
     assert.equal(ctx.tyLive(d, now), T.trLive(d, now), JSON.stringify(d));
   ctx.recs = { a: { founded: 5 }, b: { founded: 9 } };
-  for (const f of [{ a: 5 }, { a: 6 }, { a: 5, b: 9 }, { a: 5, b: 8 }, {}]) assert.equal(ctx.tyVoid({ f }), T.trVoid({ f }, ctx.recs), JSON.stringify(f));
+  for (const f of [{ a: 5 }, { a: 6 }, { a: 5, b: 9 }, { a: 5, b: 8 }, {}]) assert.equal(ctx.tyVoid({ p: ['a', 'b'], f }), T.trVoid({ f }, ctx.recs), JSON.stringify(f));
+  assert.equal(ctx.tyVoid({ p: ['a', 'npc-gone'], f: { a: 5 } }), true, 'over with a computer nation that fell');
 });
 
 test('a pact bars war, the referee refuses its battles, and computer nations under one never attack', () => {

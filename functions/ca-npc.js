@@ -34,6 +34,7 @@ import { powerOf } from './ca-power.js';
 import { publicBase } from './ca-base-levels.js';
 import { BASE_KIND_COL, BASE_REG, BASE_WORDS, baseName, regionGrid } from './ca-bases.js';
 import { MUSTER_KIND, MUSTER_PARTS, capOf, citiesOf, claimsOf, musterRegions, musterWord, savedOf } from './ca-muster-day.js';
+import { npcFallsOf, npcFallsRef } from './npc-falls.js';
 import { NPC_CFG, NPC_KEYS, medianTier, npcArmy, npcGround, npcGrow, npcRoster, npcSpot, npcsOf } from './ca-npc-core.js';
 
 export const NPC_COL = 'caNpc';
@@ -152,7 +153,10 @@ export async function npcRegion(db, reg, { parts, conf, now = Date.now() } = {})
   const median = reg === CA_REG ? 1 : fresh ? st.mt : await playersTier(db, reg);
   let shut = null;
   const shutOf = () => (shut = shut || npcShut(db, reg));
+  /* one that fell has no army any more (functions/npc-falls.js) */
+  const falls = npcFallsOf(await npcFallsRef(db, reg).get());
   for (const x of npcsOf(reg)) {
+    if (falls[x.id]) continue;
     try {
       const r = await npcTurn(db, x, { reg, parts, cfg, since, median, shutOf, now });
       if (r.already) out.already++; else { out.n++; out.units += r.u; if (r.muster) out.muster++; }
@@ -205,7 +209,8 @@ export async function npcReseed(db, { reg = CA_REG, parts = MUSTER_PARTS, conf, 
 export async function npcDry(db, { conf, now = Date.now() } = {}) {
   const { cfg, missing } = await cfgOf({ read: true, conf }), out = { missing, n: 0, already: 0, units: 0, mix: {}, divs: 0, bases: 0, none: [] };
   if (missing.length) return out;
-  const list = musterRegions('world').flatMap(reg => npcsOf(reg)), have = new Set();
+  const regs = musterRegions('world'), fell = new Map((await db.getAll(...regs.map(reg => npcFallsRef(db, reg)))).map(s => [s.id, npcFallsOf(s)]));
+  const list = regs.flatMap(reg => npcsOf(reg).filter(x => !(fell.get(reg) || {})[x.id])), have = new Set();
   for (let i = 0; i < list.length; i += 100) for (const s of await db.getAll(...list.slice(i, i + 100).map(x => forcesRef(db, x.id)), { fieldMask: ['np'] })) if (s.exists && plain(s.get('np'))) have.add(s.id);
   for (const x of list) {
     if (have.has(x.id)) { out.already++; continue; }

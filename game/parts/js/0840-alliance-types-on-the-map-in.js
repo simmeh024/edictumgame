@@ -104,8 +104,8 @@ function tyId(k,a,b){return k+'_'+(a<b?a+'_'+b:b+'_'+a);}
 /* a treaty of a kind, with its article: “a research pact”, “a joint military training pact” */
 function tyA(k,up){const s=k==='drill'?'a joint military training pact':(k==='skies'?'an ':'a ')+TY_K[k][0].toLowerCase();return up?'A'+s.slice(1):s;}
 function tyLive(T,now){return !!T&&(T.st==='active'||(T.st==='ending'&&now<T.end));}
-/* a nation founded again since it signed is not bound (the server's trVoid): f holds each player's nation as it signed */
-function tyVoid(T){for(const id of Object.keys(T.f||{})){const f=T.f[id],d=f?docOf(id):null,b=d?Number(d.founded):0;if(b>0&&b!==f)return true;}return false;}
+/* one with a computer nation that fell is over (functions/npc-sweep.js ends it); a nation founded again since it signed is not bound (the server's trVoid): f holds each player's nation as it signed */
+function tyVoid(T){if(T.p.some(id=>npcFell(id,null)))return true;for(const id of Object.keys(T.f||{})){const f=T.f[id],d=f?docOf(id):null,b=d?Number(d.founded):0;if(b>0&&b!==f)return true;}return false;}
 function tyOf(a,b,k){if(!a||!b||a===b||!TY.docs.size)return null;const T=TY.docs.get(tyId(k,a,b));return T&&tyLive(T,Date.now())&&!tyVoid(T)?T:null;}
 function tyList(id){const out=[];for(const T of TY.docs.values())if(T.p.includes(id)&&!tyVoid(T))out.push(T);return out;}
 function tyIncoming(){const me=myId();return tyList(me).filter(T=>T.st==='offered'&&T.b===me);}

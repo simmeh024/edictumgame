@@ -87,7 +87,7 @@ test('a route is read as written: a bridge is two hexes, a road or railway two t
 test('the game works out the same: in force, waiting, and void', () => {
   const ctx = vm.createContext({ recs: {} });
   ctx.docOf = id => ctx.recs[id] || null;
-  vm.runInContext(fnOf('jvLive') + fnOf('jvWaiting') + fnOf('jvVoid'), ctx);
+  vm.runInContext(fnOf('jvLive') + fnOf('jvWaiting') + fnOf('jvVoid') + fnOf('jvIsLine') + fnOf('jvMembers') + fnOf('jvStops') + html.slice(html.indexOf('\nfunction jvNowLine('), html.indexOf('\n}\n', html.indexOf('\nfunction jvNowLine(')) + 3), Object.assign(ctx, { npcFell: id => id === 'npc-gone' }));
   const now = 1e12;
   for (const V of [{ st: 'active' }, { st: 'ending', end: now + 1 }, { st: 'ending', end: now }, { st: 'offered', x: now + 1 }, { st: 'offered', x: now - 1 }, { st: 'declined' }]) {
     assert.equal(ctx.jvLive(V, now), J.jvLive(V, now), JSON.stringify(V));
@@ -95,6 +95,8 @@ test('the game works out the same: in force, waiting, and void', () => {
   }
   ctx.recs = { a: { founded: 6 } };
   assert.equal(ctx.jvVoid({ f: { a: 5 } }), true);
+  assert.equal(ctx.jvVoid({ a: 'a', b: 'npc-gone', f: {} }), true, 'over with a computer nation that fell');
+  const line = { m: ['npc-gone', 'b', 'c'], c: [1, 2, 3], path: [1, 2, 3], f: {} }; assert.equal(ctx.jvVoid(line), true); assert.equal(ctx.jvVoid({ ...line, out: { 'npc-gone': 1 } }), false, 'a line goes on once it has left');
   ctx.recs = { a: { founded: 5 } };
   assert.equal(ctx.jvVoid({ f: { a: 5 } }), false);
 });

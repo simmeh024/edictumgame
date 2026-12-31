@@ -136,6 +136,7 @@ test('taken over as a city: on the capital\'s hex, its name or New {CAP}, its fi
   const old = { founded: 100, cities: [{ c: 7, b: [{ k: 'farm', d: now - DAY }, { k: 'cathedral', d: now - DAY }, { k: 'market', d: now + DAY }, { k: 'theatre', d: now - DAY }, { k: 'hospital', d: 1 }, { k: 'housing', d: 2 }, { k: 'school', d: 3 }] }] };
   let owner = 0;
   const ctx = vm.createContext({ CITY_SLOTS: 4, CQ_MAX: 2, Date, nationHas: (n, k) => (n.cities || []).some(c => (c.b || []).some(b => b.k === k)), BUILDINGS: { farm: {}, cathedral: { w: 1 }, market: {}, theatre: {}, hospital: {}, housing: {} },
+    NPC_SET: new Set(['npc-x']), npcCities: () => [{ id: 'cap', c: 7, cap: true, b: ['farm', 'cathedral', 'theatre'] }, { id: 'n0', c: 9, b: ['school'] }],
     myId: () => 'me', docOf: id => id === 'v' ? old : null, territory: () => ({ byId: { me: 0 }, owner: { 7: owner } }), cityList: n => n.cities || [], cityLabel: (n, c) => c.nm, landName: () => 'the plains' });
   vm.runInContext(['cqBuildings', 'cqTake', 'cqHeld', 'cqCap', 'cqFull', 'cqKeeps'].map(fn).join('\n'), ctx);
   const n = { name: 'Axetere', capital: 'Port Alder', cities: [{ id: 'cap', c: 1, nm: '' }], log: [] };
@@ -143,6 +144,7 @@ test('taken over as a city: on the capital\'s hex, its name or New {CAP}, its fi
   const c = n.cities[1];
   assert.deepEqual(J({ c: c.c, nm: c.nm, cq: c.cq, b: c.b.map(b => b.k) }), { c: 7, nm: 'Adler', cq: 'Vesad', b: ['farm', 'theatre', 'hospital', 'housing'] }, 'finished, no wonder, as many as a city has room for');
   assert.equal(n.log[0].k, 'city');
+  assert.deepEqual(J(ctx.cqBuildings({ ...F, d: 'npc-x', df: 0 }, now).map(b => b.k)), ['farm', 'theatre'], 'a computer nation’s capital: what the game drew in it, no wonder');
   assert.equal(ctx.cqTake(n, F, 'keep', true, now), '', 'once only');assert.equal(n.cities.length, 2);
   const m = { name: 'Axetere', capital: 'Port Alder', cities: [], log: [] };ctx.cqTake(m, F, 'new', false, now);
   assert.deepEqual(J({ nm: m.cities[0].nm, b: m.cities[0].b }), { nm: 'New Port Alder', b: [] }, 'renamed after our capital, rebuilt from nothing');

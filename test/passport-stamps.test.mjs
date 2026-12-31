@@ -54,7 +54,7 @@ test('the perforated and scalloped edges close, with one bite or bump each step'
 });
 
 test('the counters behind the new achievements: stamping days and endorsed stamps',()=>{
-  const ctx=vm.createContext({DAY:864e5,PP_SLOTS:10,NPC_NATIONS:[{id:'npc-a'}]});
+  const ctx=vm.createContext({DAY:864e5,PP_SLOTS:10,NPC_NATIONS:[{id:'npc-a'}],npcsUp:()=>[{id:'npc-a'}]});
   const a=source.indexOf('const PP_STATS=new WeakMap();'),e=source.indexOf('function ppEndo(');assert.ok(a>0&&e>a);
   vm.runInContext(source.slice(a,source.indexOf('/* how many nations of this region carry',a))+'\n'+source.slice(e,source.indexOf('return o;}',e)+10)+';this.T={ppStats,ppEndo};',ctx);
   const D=864e5,st=(t,b)=>{const e=['N','meridian',t,'ps-circle','pb-single','pi-violet','','','',''];if(b!=null)e[10]=b;return e;};
