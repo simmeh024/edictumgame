@@ -752,8 +752,8 @@ function factbook(n,now,live,id){
     ['Army',go(brig(n),'data-act="st-open" data-id="'+esc(id)+'" data-k="military" title="Military statistics"')],
     ['Alliance',go(esc(allianceName(id)),'data-act="dp-tab" data-v="alliance" title="Alliances on the Diplomacy page"')],
     ['Trade deals',go(String(dealsOf(id).filter(d=>!d.sus).length),'data-act="go" data-v="trade" title="Open Trade"')],
-    ['Average income',go(fmt0(avgIncome(n,id))+' '+esc(plural(n.currency)),'data-act="st-open" data-id="'+esc(id)+'" data-k="economy" title="Economy statistics"')+tr('inc')],
-    ['Economic output',go(fmtBig(gdp(n,now))+' '+esc(plural(n.currency)),'data-act="st-open" data-id="'+esc(id)+'" data-k="economy" title="Economy statistics"')+tr('gdp')],
+    ['Average income',go(fmt0(avgIncome(n,id))+' '+esc(curPl(n)),'data-act="st-open" data-id="'+esc(id)+'" data-k="economy" title="Economy statistics"')+tr('inc')],
+    ['Economic output',go(fmtBig(gdp(n,now))+' '+esc(curPl(n)),'data-act="st-open" data-id="'+esc(id)+'" data-k="economy" title="Economy statistics"')+tr('gdp')],
     ['Income tax',go(Math.round(n.s.tax)+'%','data-act="go" data-v="government" data-dl="tax" title="What your income tax does, and how to bring it down"')+tr('tax')],
     ['Largest industry',esc(industry(n))],
     ['Growth',go(growthText(n),'data-act="st-open" data-id="'+esc(id)+'" data-k="population" title="Population statistics"')]

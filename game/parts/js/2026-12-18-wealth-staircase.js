@@ -55,7 +55,7 @@ function stairCard(x,A){
   const g=giniOf(n.s),sig=stairSig(n.s),sh=stairShares(n.s),R=stairRegion(x.id,g),ratio=sh[4]/Math.max(1e-6,sh[0]);
   const now=Date.now(),t0=STAIR_AT.get(x.id);if(t0===undefined)STAIR_AT.set(x.id,now);
   const el=t0===undefined?0:now-t0,anim=el<1100&&!fpRM()?String(-el):'';
-  const cur=plural(n.currency),inc=A&&isFinite(A.income0)?A.income0:null;
+  const cur=curPl(n),inc=A&&isFinite(A.income0)?A.income0:null;
   const rows=sh.map((v,k)=>`<li data-wst-k="${k}"><span>${STAIR_FIFTHS[k]}</span>${inc!=null?`<span class="wst-inc">${fmt0(inc*v*5)} ${esc(cur)}</span>`:''}<b>${stairPct(v)}</b></li>`).join('');
   const rd=ratio>=1.05?`The richest fifth earns <b>${ratio>=10?fmt0(ratio):ratio.toFixed(1)}</b> times as much as the poorest fifth.`:`The richest fifth and the poorest earn about the same.`;
   let cmp='';

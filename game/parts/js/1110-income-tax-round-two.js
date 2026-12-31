@@ -185,7 +185,7 @@ function txEffects(n,now){
   return out;
 }
 function txExplainSec(n,now){
-  const t=gvTaxNow(n,now),g=gdp(n,now),cur=esc(plural(n.currency)),people=Math.max(1,popNow(n,now)*1e6);
+  const t=gvTaxNow(n,now),g=gdp(n,now),cur=esc(curPl(n)),people=Math.max(1,popNow(n,now)*1e6);
   const rows=txEffects(n,now).map(([l,s,c,w])=>`<li class="tx-e${c?' tx-'+c:''}"><span class="tx-e-l">${esc(l)}</span><b class="tx-e-s">${esc(s)}</b><span class="tx-e-w">${esc(w)}</span></li>`).join('');
   return `<section class="section tx-w" id="gv-txw" aria-labelledby="gv-txw-h"><h2 class="h2" id="gv-txw-h">What your income tax does</h2>
     <p class="tx-lead">Income tax is the share of ${esc(n.name)}’s output the state takes in and spends: <b>${esc(pctS(t))}</b>, or ${esc(fmtBig(g*t/100))} ${cur} a year (${esc(fmt0(g*t/100/people))} ${cur} a citizen). The budget below decides how it is shared out; the rate decides how much there is to share. ${/^[aeiou]/.test(txGovSize(t))?'An':'A'} ${esc(txGovSize(t))} government.</p>

@@ -423,7 +423,7 @@ function sbChart(ser,k1,k2,o){
   const x0=pts[0].t,x1=pts[pts.length-1].t,X=t=>P.l+(t-x0)/(x1-x0||1)*(W-P.l-P.r);
   const scale=k=>{const v=pts.map(q=>sbVal(q,k)).filter(v=>v!=null);let lo=Math.min(...v),hi=Math.max(...v);if(k!=='pop'&&o.fixed!==false){lo=Math.max(0,Math.floor(lo/10)*10-0);hi=Math.min(100,Math.ceil(hi/10)*10);}if(hi-lo<1e-6){hi+=1;lo-=1;}return {lo,hi,Y:v=>P.t+(1-(v-lo)/(hi-lo))*(H-P.t-P.b)};};
   const line=(k,S,cls)=>`<path class="${cls}" d="${pts.filter(q=>sbVal(q,k)!=null).map((q,i)=>(i?'L':'M')+X(q.t).toFixed(1)+','+S.Y(sbVal(q,k)).toFixed(1)).join('')}"/>`;
-  const A=scale(k1),B=k2?scale(k2):null,ax=(S,k,x,anchor)=>[S.lo,(S.lo+S.hi)/2,S.hi].map(v=>`<text class="sb-at" x="${x}" y="${(S.Y(v)+3).toFixed(1)}" text-anchor="${anchor}">${esc(k==='pop'?(v>=1000?fmt1(v/1000)+'bn':(v>=100?Math.round(v):fmt1(v))+'m'):Math.round(v))}</text>`).join('');
+  const A=scale(k1),B=k2?scale(k2):null,ax=(S,k,x,anchor)=>[S.lo,(S.lo+S.hi)/2,S.hi].map(v=>`<text class="sb-at" x="${x}" y="${(S.Y(v)+3).toFixed(1)}" text-anchor="${anchor}">${esc(k==='pop'?(v>=1000?fmt1(v/1000)+'B':(v>=100?Math.round(v):fmt1(v))+'M'):Math.round(v))}</text>`).join('');
   const grid=[A.lo,(A.lo+A.hi)/2,A.hi].map(v=>`<line class="sb-g" x1="${P.l}" x2="${W-P.r}" y1="${A.Y(v).toFixed(1)}" y2="${A.Y(v).toFixed(1)}"/>`).join('');
   const d0=new Date(x0),d1=new Date(x1),lab=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
   return `<svg class="sb-chart${o.mini?' mini':''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(sbName(k1))}${k2?' and '+esc(sbName(k2)):''}, ${esc(lab(d0))} to ${esc(lab(d1))}: ${esc(sbFmt(k1,sbVal(pts[0],k1)))} to ${esc(sbFmt(k1,sbVal(pts[pts.length-1],k1)))}">
@@ -643,7 +643,7 @@ function sbTimeline(x,ser){
     const line=pts.map((q,i)=>(i?'L':'M')+X(q.t).toFixed(1)+','+Y(sbVal(q,k)).toFixed(1)).join('');
     const marks=ev.filter(e=>e.t>=x0).map(e=>{const xx=X(e.t).toFixed(1),q=sbAt(pts,e.t)||pts[0],yy=Y(sbVal(q,k)).toFixed(1),G=SB_TL_KIND[e.k]||['•',''];
       return `<g class="sb-tl-m k-${e.k}"><line x1="${xx}" x2="${xx}" y1="${P.t}" y2="${Hh-P.b+4}"/><circle cx="${xx}" cy="${yy}" r="4"/><text x="${xx}" y="${Hh-P.b+16}" text-anchor="middle">${G[0]}</text><title>${esc(new Date(e.t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})+': '+e.txt)}</title></g>`;}).join('');
-    const lab=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'}),fv=q=>k==='pop'?(q>=1000?fmt1(q/1000)+'bn':(q>=100?Math.round(q):fmt1(q))+'m'):Math.round(q);
+    const lab=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'}),fv=q=>k==='pop'?(q>=1000?fmt1(q/1000)+'B':(q>=100?Math.round(q):fmt1(q))+'M'):Math.round(q);
     svg=`<svg class="sb-chart sb-tl" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${esc(sbName(k))} from ${esc(lab(x0))} to ${esc(lab(x1))}, with ${ev.length} events marked">
       ${[lo,hi].map(q=>`<line class="sb-g" x1="${P.l}" x2="${W-P.r}" y1="${Y(q).toFixed(1)}" y2="${Y(q).toFixed(1)}"/><text class="sb-at" x="${P.l-6}" y="${(Y(q)+3).toFixed(1)}" text-anchor="end">${esc(String(fv(q)))}</text>`).join('')}
       <path class="sb-l1" d="${line}"/>${marks}<text class="sb-at" x="${P.l}" y="${Hh-4}">${esc(lab(x0))}</text><text class="sb-at" x="${W-P.r}" y="${Hh-4}" text-anchor="end">${esc(lab(x1))}</text></svg>`;}

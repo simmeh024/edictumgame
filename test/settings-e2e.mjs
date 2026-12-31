@@ -1,4 +1,4 @@
-// Settings in fourteen tabs and five groups: Your nation is a draft with a live preview and Save; Edicts applies at once;
+// Settings in fifteen tabs and five groups: Your nation is a draft with a live preview and Save; Edicts applies at once;
 // the open tab is in the address; a jump from elsewhere opens the right tab; leaving with unsaved changes asks first; the
 // search, badges, Undo, Reset, Privacy and the page gears; a phone opens on the list of tabs (emulators).
 import { OUT, check, finish, sleep, until, player, open, found, nav, text, localNation, nationDoc, errors, clearEmulators } from './lib.mjs';
@@ -21,7 +21,7 @@ await A.waitForSelector('#ed-recovery-code', { timeout: 25000 }); await A.click(
 
 // the page: six tabs, one pane at a time, Your nation first
 await nav(A, 'settings'); await A.waitForSelector('#sg');
-check('Settings has fourteen tabs in five groups', JSON.stringify(await A.$$eval('.sg-tab .sg-tl', b => b.map(x => x.textContent))) === JSON.stringify(['Your nation', 'Edicts', 'Land', 'Map', 'Pages', 'Notifications', 'Letters', 'Chat', 'Privacy', 'Display', 'Accessibility', 'Sound', 'Navigation', 'Account'])
+check('Settings has fifteen tabs in five groups', JSON.stringify(await A.$$eval('.sg-tab .sg-tl', b => b.map(x => x.textContent))) === JSON.stringify(['Your nation', 'Edicts', 'Land', 'Map', 'Pages', 'Notifications', 'Letters', 'Chat', 'Privacy', 'Display', 'Accessibility', 'Numbers and units', 'Sound', 'Navigation', 'Account'])
   && JSON.stringify(await A.$$eval('.sg-gh', g => g.map(x => x.textContent))) === JSON.stringify(['Your nation', 'Play', 'Contact and privacy', 'Look and feel', 'Account']));
 check('it opens on Your nation, with the other panes hidden', await tab(A) === 'nation' && await shown(A, '#s-motto') && !await shown(A, '#s-freq') && !await shown(A, '#set-notif') && !await shown(A, '#set-appearance'));
 check('on a wide screen the tabs are a list down the side', await A.$eval('.sg-rail', e => getComputedStyle(e).flexDirection) === 'column');
@@ -249,10 +249,10 @@ await A.uncheck('#set-ntf-grid [data-ntf-mute="build"]');
 check('a change shows a toast with Undo', await until(() => A.evaluate(() => /Undo/.test(document.getElementById('toast')?.textContent || '')), 15000));
 await A.click('#toast [data-act="sg-undo"]');
 check('and Undo puts it back', await until(() => A.isChecked('#set-ntf-grid [data-ntf-mute="build"]')));
-await A.click('#sg-tab-display'); await A.click('#fmt-n-s');
+await A.click('#sg-tab-numbers'); await A.click('#fmt-n-s');
 check('short numbers are kept on this device', await until(() => A.evaluate(() => JSON.parse(localStorage.getItem('statehood.fmt') || '{}').n === 's')));
-await A.click('#sg-p-display [data-act="sg-reset"]');
-check('Reset this tab puts Display back', await until(() => A.evaluate(() => JSON.parse(localStorage.getItem('statehood.fmt') || '{}').n === 'w')));
+await A.click('#sg-p-numbers [data-act="sg-reset"]');
+check('Reset this tab puts Numbers and units back', await until(() => A.evaluate(() => JSON.parse(localStorage.getItem('statehood.fmt') || '{}').n === 'w')));
 await A.click('#sg-tab-privacy');
 check('Privacy has who can reach me, online status, read receipts and blocking', await shown(A, '#set-reach') && await shown(A, '[data-act="sg-online"]') && await shown(A, '#set-letters-rr') && await shown(A, '#set-letters-bl'));
 await A.selectOption('#rch-s', 'n');

@@ -293,6 +293,7 @@
     "test:gold-town-page": "python3 build.py && node test/gold-town-page.mjs",
     "test:gold-sinks-page": "python3 build.py && node test/gold-sinks-page.mjs",
     "test:materials-centre-page": "python3 build.py && node test/materials-centre-page.mjs",
+    "test:numbers-units-page": "python3 build.py && node test/numbers-units-page.mjs",
     "test:city-buildings-page": "python3 build.py && node test/city-buildings-page.mjs",
     "test:unread-letters-page": "python3 build.py && node test/unread-letters-page.mjs",
     "test:build-queue": "python3 build.py && node test/build-queue-page.mjs",
