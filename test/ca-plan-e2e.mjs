@@ -145,7 +145,7 @@ check('with where its division would go, and how long that takes', /Its division
 await O.click('.cdp-base[data-base="b2"] [data-o="f"]'); check('one base alone, with one press', await until(async () => (await base('b2')).so === 'f', 10000)); await O.click('.cdp-base[data-base="b2"] [data-o="h"]'); check('and back', await until(async () => (await base('b2')).so === 'h' && JSON.stringify(await pressed()) === '{"b1":"f","b2":"h"}', 10000), JSON.stringify(await pressed()));
 /* the price of an alert, from the tester's tools */
 await goTo(O, 'frtools'); await until(async () => (await view(O)) === 'frtools' && !!(await O.$('#frt-timber')), 15000); for (const r of ['timber', 'iron']) await O.fill('#frt-' + r, '300'); await O.click('[data-act="frt-mat"]');
-const stock = () => O.evaluate(() => { const s = G.stockNow ? G.stockNow(G.S.nation, Date.now()) : G.S.nation.stock; return { timber: s.timber, iron: s.iron, esc: !!G.S.nation.cbe }; });
+const stock = () => O.evaluate(() => { const s = G.stockNow ? G.stockNow(G.S.nation, Date.now()) : G.S.nation.stock; return { timber: s.timber, iron: s.iron, goods: s.goods, esc: !!G.S.nation.cbe }; });
 check('there is timber and iron', await until(async () => { const s = await stock(); return s.timber >= 200 && s.iron >= 200; }, 25000), JSON.stringify(await stock()));
 
 /* ── 4. an attack is seen ── */
@@ -173,7 +173,8 @@ await O.locator('#map-panel .cwn').scrollIntoViewIfNeeded(); await O.locator('#m
 const s0 = await stock(); await O.click('[data-cdp="alert"]');
 check('raised: it is in the army record, for half an hour in the Reach', await until(async () => ((await army()).al || []).length === 1, 25000), await card()); const A1 = (await army()).al[0], s1 = await stock();
 check('round the hex the troops are coming to', A1.c === hex && A1.r === 3 && A1.b === 0.25 && A1.end - A1.t === 30 * MIN, JSON.stringify(A1));
-check('paid once: sixty timber and forty iron less, and nothing set aside any more', await until(async () => !(await stock()).esc, 10000) && Math.abs(s0.timber - s1.timber - 60) < 5 && Math.abs(s0.iron - s1.iron - 40) < 5, JSON.stringify([s0, s1, await stock()]));
+/* a new rank's gift may come in at that very moment: as many goods as iron (RANK_GIFT), so iron is held against goods */
+check('paid once: sixty timber and forty iron less, and nothing set aside any more', await until(async () => !(await stock()).esc, 10000) && Math.abs(s0.timber - s1.timber - 60) < 5 && Math.abs((s0.iron - s0.goods) - (s1.iron - s1.goods) - 40) < 5, JSON.stringify([s0, s1, await stock()]));
 const till = await clock(A1.end); check('the card says until when', await until(async () => new RegExp(`On alert until ${till}: your defence here is 25% stronger\\.`).test(await card()) && !(await O.$('[data-cdp="alert"]')), 10000), await card());
 check('and there is one that stays when the warning goes', new RegExp(`On alert Your hex .+, until ${till}: whoever defends for you within 3 hexes`, 'i').test(await text('#map-panel .mpr-alert.cdp')), await text('#map-panel .mpr-alert.cdp'));
 const ownNear = (await O.evaluate(() => { const T = G.territory(), my = T.byId[G.S.uid], out = []; for (let c = 0; c < G.MAP.N; c++) if (T.owner[c] === my) out.push(c); return out; })).filter(c => marchDist(hex, c, place.cols) <= 3).sort((a, b) => a - b);
