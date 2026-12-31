@@ -2,8 +2,9 @@
    Where Citadel Ares 1 is on, the war office (#war) is the War Room: one page for everything to do with war, with the daily muster
    first, and a place of its own in the menu. This part keeps the hooks: the menu, the page that asks for its lazy pages, what is
    folded, and drawing it again as news comes in. The page itself is cawarroom; it is drawn from what the game follows already
-   (the wars, demands, channels, marches, warnings, sieges, divisions and battles), so it opens no listener of its own. Two reads
-   belong to it: the designs, while it is open (ca.refit-designs, 2026-12-23-ca-refits.js), and, on a day of more battles than the
+   (the wars, demands, channels, marches, warnings, sieges, divisions and battles), so it opens no listener of its own. Three reads
+   belong to it: the designs and what the nation lost of late, while it is open (ca.refit-designs, 2026-12-23-ca-refits.js;
+   ca.cap-day, 2027-01-06-ca-caps.js), and, on a day of more battles than the
    last eight the page follows, the older ones of that day, once.
    Dark: only where Citadel Ares 1 is on (caHere('ca1')): the Forbidden Reach while the switch is off. Elsewhere the war office is
    as it was. */
@@ -43,7 +44,7 @@ const cwmBrief=W=>{const now=Date.now(),cf=ccfOn(W,now);return cwrUI().brief(W)+
 const cwmList=l=>{const u=crpPage();return u?u.listHTML(l):'';};
 LZ_API.cawarroom=()=>({S,CDV,CMR,CRF,COR,CWN,esc,lzMod,lzWait,regMs,fmtWait,fmtDate,peaceWhen,placePhrase,nameOf,enemies,territory,myId,cellOf,cabMine,
   sieged:cbgOn,sieging:cbgMine,siegeLeft:cbgLeft,siegeStill:cbgStill,open:cwmOpen,refitNow:crfOld,warnings:cwmWarns,alertRow:cdpRow,casus:cwmCasus,channels:cwmChans,
-  warOf:cwmWar,warBrief:cwmBrief,dayMs:gsWin,dayMeter:gsMeter,battles:cwmBattles,battleList:cwmList,
+  warOf:cwmWar,warBrief:cwmBrief,dayMs:gsWin,dayMeter:gsMeter,caps:cpsNow,battles:cwmBattles,battleList:cwmList,
   strip:(...a)=>woStrip(...a),front:(...a)=>woFront(...a),joins:(...a)=>woJoins(...a),targets:(...a)=>woTargetCard(...a),groundItems:(...a)=>woGroundItems(...a),ground:(...a)=>woGround(...a),
   cities:(...a)=>woCities(...a),weary:(...a)=>wwCard(...a),reports:(...a)=>woReports(...a)});
 

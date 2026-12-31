@@ -62,13 +62,13 @@ function crfStop(){for(const f of CRF.off)try{f();}catch(e){}clearTimeout(CRF.k)
 const crfThreat=()=>casHere()&&cabMine().length>0&&[...CCB.in.values()].some(c=>c&&c.open===true&&(c.st==='on'||c.st==='war'));
 /* the factory that refits the models of an office (RF_FAC, functions/ca-refit-core.js), here before the lazy page is */
 const CRF_FAC={tanks:'motor',arms:'armoury'};
-/* would Refit all have something to do: a division at home with a battalion behind its model's mark, not in refit, and the
+/* would Refit all have something to do: a division at home with a battalion behind its model's mark or with battered units (#849), not in refit, and the
    factory for it at the base. False while the designs are not known */
 function crfOld(){
   const D=CRF.des||COR.des;if(!D||!crfMine())return false;const B=new Map(cabMine().map(b=>[b.id,b]));
   return Object.values(CDV.army.div||{}).some(d=>!!d&&!d.mr&&Array.isArray(d.s)&&d.s.some(sl=>{
     const r=sl&&!sl.rf&&Object.prototype.hasOwnProperty.call(D,sl.m)?D[sl.m]:null,b=r&&B.get(d.b),f=b&&b.bb&&b.bb[CRF_FAC[r.ws]];
-    return !!f&&f.lv>0&&Object.entries(sl.u||{}).some(([k,c])=>c>0&&Number(k)<r.mark);}));
+    return !!f&&f.lv>0&&(sl.bt>0||Object.entries(sl.u||{}).some(([k,c])=>c>0&&Number(k)<r.mark));}));
 }
 /* to Refit all: the divisions on the Cities page, once their lazy pages have drawn them */
 function crfGo(){go('cities');let k=0;const f=()=>{if(S.view!=='cities')return;if(document.getElementById('cdv-sec')||++k>50){tutGo('cities','',k>50?'cab-sec':'cdv-sec');return;}setTimeout(f,100);};f();}

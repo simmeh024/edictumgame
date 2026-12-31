@@ -79,7 +79,9 @@ import { RD_KEYS, rdFast, rdMax, rdNow, rdOf, rdStep } from './ca-ready-core.js'
 import { GROUND_MAX, MARCH_WHY, groundChange, groundOwners, MARCH_HOLD, marchAt, marchCfg, marchCheck, marchHolds, marchHome, marchPace, marchRefund, marchRules, marchShare, marchTimes, marchSea } from './ca-march-core.js';
 import { MARCH_COL, MARCH_DUE_WHY, NATION_FIELDS, foeSaved, savedOf } from './ca-march-due.js';
 import { isNpc, npcOf } from './ca-npc-core.js';
-import { DUG_READ_MAX, holdRef } from './ca-fight.js';
+import { BASE_COL, DUG_READ_MAX, gridOf, holdRef, landStays } from './ca-fight.js';
+import { landFull, landOf } from './ca-cap-core.js';
+import { capRead } from './ca-cap.js';
 import { warRead } from './ca-war-due.js';
 import { peaceLay } from './ca-war-core.js';
 import { ceaseOn } from './ca-cease-core.js';
@@ -102,6 +104,7 @@ export const MARCH_START_WHY = Object.freeze({
   ca_mar_refit: 'That division has a battalion in refit: call the refit off, or wait until it is done.',
   ca_mar_ready: 'That division has no readiness point to spend: the next one comes soon.',
   ca_mar_cap: 'Your army has as many hexes taken and attacks on their way as the conquest cap allows in 21 hours.',
+  ca_mar_full: 'That nation has lost as much land as it can lose in 21 hours, to all its enemies together. No attack for its land sets out until some of that time is over.',
   ca_mar_war: 'You are not at war with the nation that land belongs to.',
   ca_mar_grace: 'That nation cannot be attacked yet: it is in its days of grace.',
   ca_mar_bare: 'You declared this war without a casus belli, so your first attack cannot set out yet.',
@@ -311,7 +314,7 @@ export async function marchDepart(tx, db, { uid, reg, parts, cfg, q, now = Date.
   /* nor on a nation too small to attack, or new (#839, functions/ca-power.js), unless the war started legally: the server
      let its declaration through, or the other side declared it. An enemy on its own land is always fought */
   const B = await marchBarred(tx, db, { uid, reg, vals: cfg.vals, mine: rec, now, foes: R.foes.map((f, i) => [f, seen[i].them]).filter(([f]) => !(ow && f === R.fo)) });
-  if (B) throw new HttpsError('failed-precondition', B.say, { code: B.why === 'people' || B.why === 'power' ? 'ca_mar_small' : 'ca_mar_new', d: B.d, by: B.why, ...(B.until ? { until: B.until } : {}) });
+  if (B) throw new HttpsError('failed-precondition', B.say, { code: /^(people|power)/.test(B.why) ? 'ca_mar_small' : 'ca_mar_new', d: B.d, by: B.why, ...(B.until ? { until: B.until } : {}) });
   /* an attack spends a readiness point, at its base's speed on the region's clock, and takes a place in the conquest cap */
   let rd = null;
   if (attack) {
@@ -324,6 +327,11 @@ export async function marchDepart(tx, db, { uid, reg, parts, cfg, q, now = Date.
     const saved = new Set((Array.isArray(rec.conq) ? rec.conq : []).filter(e => plain(e) && !e.n).map(e => e.c + ':' + e.t));
     const on = held.docs.filter(mine2).length + won.docs.filter(s => mine2(s) && s.get('cs') !== true && !saved.has(s.get('to') + ':' + s.get('cw'))).length;
     if (!ow && conqIn(rec, now) + on >= cap) throw refuse('ca_mar_cap', { cap });
+    /* nor for land its owner cannot lose any more now (#849): only where a win would take it, and never for what this nation lost
+       itself in that time */
+    const [lost, own] = ow ? [] : await capRead(tx, db, [R.fo, uid], reg), until = ow || has(landOf(own, now), R.to) ? 0 : landFull(lost, cfg.vals, now), i = R.foes.indexOf(R.fo), grid = gridOf(reg);
+    /* a base on the hex is besieged first, and that takes no land */
+    if (until && !(await tx.get(forcesRef(db, R.fo).collection(BASE_COL).where('c', '==', R.to).limit(1))).size && !landStays({ mine: seen[i].mine, them: seen[i].them, uid, foe: R.fo, to: R.to, cols: grid ? grid.cols : 0, now })) throw refuse('ca_mar_full', { d: R.fo, until });
   }
   const pol = plain(rec.policies) ? rec.policies : {};
   const M = marchStart(tx, db, {

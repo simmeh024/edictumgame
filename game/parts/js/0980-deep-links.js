@@ -369,12 +369,12 @@ function woCell(k,v,sub,cls){return `<div class="wo-cell${cls?' '+cls:''}"><span
    (so wars together cost more than they do apart), and falls WW_PEACE a day at peace. A hex lost adds a point.
    Everything the strip cell and the card below say is read off this one function. */
 const WW_POW=1.3,WW_WARN=75;
-/* a war begun without a casus belli climbs faster (k, cundTimes), for its share of the weight of all of them: 1 for none */
+/* a war begun without a casus belli climbs faster (cundTimes), and one on a nation others attack too (m, cpsGang): k both, for its share of the weight of all of them: 1 for none */
 function wwBare(wars){const s=wars.reduce((a,x)=>a+x.w,0);return s>0?wars.reduce((a,x)=>a+x.w*(x.k||1),0)/s:1;}
 function wwState(n,now){
   n=n||S.nation;now=now||Date.now();
   const v=wrWeary(n),wars=[];
-  try{for(const w of wrWarsOf(myId())){const G=WAR_GOALS[w.g]||WAR_GOALS.c;wars.push({id:w.id,gn:G.n,w:G.w,k:typeof cundTimes==='function'?cundTimes(w.id):1});}}catch(e){}
+  try{for(const w of wrWarsOf(myId())){const G=WAR_GOALS[w.g]||WAR_GOALS.c;const m=typeof cpsGang==='function'?cpsGang(w.id):1;wars.push({id:w.id,gn:G.n,w:G.w,m,k:(typeof cundTimes==='function'?cundTimes(w.id):1)*m});}}catch(e){}
   wars.sort((a,b)=>b.w-a.w);
   const s=wars.reduce((a,x)=>a+x.w,0),at=s>0,mult=at?Math.pow(s,WW_POW)*wwBare(wars):0,slow=at&&typeof ct2Cinema==='function'?ct2Cinema(n,now):0,rate=at?WW_DAY*mult*(1-slow):-WW_PEACE;
   /* while an overrule holds, the ceiling is coming down to meet the number as the number climbs towards it */
@@ -449,7 +449,7 @@ function wwCard(now){
   /* why it climbs: each war with the weight its aim carries, then what they come to together */
   let why='';
   if(W.at){
-    const rows=W.wars.map(w=>`<li><span class="n">${esc(w.gn)} with ${esc(nameOf(w.id))}</span><span class="v">${fmt1(w.w)}</span></li>`+(w.k>1?`<li><span class="n">Begun without a casus belli</span><span class="v">×${fmt1(w.k)}</span></li>`:''));
+    const rows=W.wars.map(w=>`<li><span class="n">${esc(w.gn)} with ${esc(nameOf(w.id))}</span><span class="v">${fmt1(w.w)}</span></li>`+(w.k>w.m?`<li><span class="n">Begun without a casus belli</span><span class="v">×${fmt1(w.k/w.m)}</span></li>`:'')+(w.m>1?`<li><span class="n">Others attack it too</span><span class="v">×${w.m.toFixed(2).replace(/0$/,'')}</span></li>`:''));
     if(k>1)rows.push(`<li class="sum"><span class="n">${k} wars at once</span><span class="v">×${fmt1(W.mult)}</span></li>`);
     rows.push(`<li class="sum"><span class="n">What that comes to</span><span class="v">${fmt1(W.rate)} a day</span></li>`);
     if(W.lost)rows.push(`<li><span class="n">Every hex they take adds a point. ${W.lost===1?'One lost':W.lost+' lost'} so far</span><span class="v">+${W.lost}</span></li>`);
