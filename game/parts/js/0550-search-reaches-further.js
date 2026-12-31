@@ -503,7 +503,7 @@ const DD_TASKS={
 function ddCivic(){try{return S.mode==='world'&&!!S.db&&civicRegistered();}catch(e){return false;}}
 /* the laboratory is open and has a technology the nation can begin or buy now, as the menu's badge counts it */
 function ddRsOk(n){try{return rsOn(n)&&nvxRsOpen(n,Date.now());}catch(e){return false;}}
-function ddTrainOk(n){try{const now=Date.now(),e=edOf(now),cur=entryOf(n,e);if(e<0||cur&&cur.bo&&gamesHost(e).id!==myId())return false;const u=gmTrUsed(cur&&cur.tr);return u<TRAIN_MAX&&edEvents(e).some(ev=>!lacking(gmTrCost(ev,u),stockNow(n,now)).length);}catch(e){return false;}}
+function ddTrainOk(n){try{const now=Date.now(),e=edOf(now),cur=entryOf(n,e);if(e<0||cur&&cur.bo&&!gmIsHost(gamesHost(e),myId()))return false;const u=gmTrUsed(cur&&cur.tr);return u<TRAIN_MAX&&edEvents(e).some(ev=>!lacking(gmTrCost(ev,u),stockNow(n,now)).length);}catch(e){return false;}}
 function ddLandOk(n){try{return ddCivic()&&cellOf(n.loc)>=0&&jvNeighbours(territory()).some(x=>!x.npc&&!x.hid);}catch(e){return false;}}
 function ddMkOk(n){try{const now=Date.now();if(!ddCivic()||!asmMemberAt(n,now))return false;const m=asmQueue(asmState(now)).mine,a=asmA(n)||{};return !(m&&['queue','vote','moot'].includes(m.status))&&!(a.pw&&now-a.pw<ASM_REDRAFT);}catch(e){return false;}}
 function ddAlcOk(){try{return ddCivic()&&!!alChatA();}catch(e){return false;}}

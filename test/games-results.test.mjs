@@ -29,6 +29,8 @@ function games(nations, now, score = (n, id, stats) => ({ run: (stats || n.s).sp
     const baseScores=(n,id,focus,tr,stats)=>score(n,id,stats);
     ${fn('gamesStatsAt')}
     let gamesMemo={k:'',v:null};
+    ${fn('gmIsHost')}
+    ${fn('gmHomePts')}
     ${fn('gamesResults')}
     this.results=e=>gamesResults(e).res.run.map(r=>[r.p.id,r.v]);`, ctx);
   return ctx;
