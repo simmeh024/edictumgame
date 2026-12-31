@@ -103,7 +103,7 @@ try {
   check('it stands on the board, on time or delayed by the weather', /Passengers/.test(r) && told(r, await wx()) && /goods a day/.test(r), r);
   check('its gate is taken, and a second route has none', /1 of 1 gate taken/.test(await txt('.arp-ports')) && /Every gate of the Airport/.test(await S(() => { const u = window.EDICTUM_PROBE.air(), m = u.mod(), T = u.territory(), o = m.others(T, Date.now()).filter(o => o.in && !o.own)[1]; return o ? m.whyNot(T, 'pax', m.from(T, o.B), o.B, null, Date.now()) : 'Every gate of the Airport (only one within reach)'; })));
   const e1 = await S(() => { const A = window.EDICTUM_PROBE.air(), T = A.territory(), i = T.byId[Object.keys(T.byId).find(k => T.list[T.byId[k]].n === window.__game.S.nation)]; return A.cityState(T).agg[i].air || null; });
-  check('it earns goods and burns oil', e1 && e1.goods >= 1 && e1.oil > 0.5, e1);
+  check('it earns goods and burns oil', e1 && e1.goods >= 1 && e1.oil > 0.75, e1);
   await shot('board', true);
 
   /* closing it, asked first */
@@ -238,7 +238,7 @@ try {
   const before = await S(() => ({ ...window.__game.S.nation.stock })); await page.click('[data-air="far-go"]'); await sleep(500); L = await air();
   const after = await S(() => ({ ...window.__game.S.nation.stock })); check('opened and paid', L.length === 1 && L[0].k === 'far' && L[0].rg === rgs[0] && L[0].to === tos[0] && L[0].b === undefined && before.goods - after.goods > 118 && before.oil - after.oil > 58, { L, before, after });
   r = await txt('.arp-board'); check('it stands on the board', /Long haul/.test(r) && told(r, await wx()), r); await shot('far', true);
-  const e2 = await S(() => { const A = window.EDICTUM_PROBE.air(), T = A.territory(), i = T.list.findIndex(x => x.n === window.__game.S.nation); return A.cityState(T).agg[i].air || null; }); check('it earns goods and burns oil', e2 && e2.goods >= 1 && e2.oil > 3.5 && e2.oil < 5.5, e2); // half of 0.5 and 1 for every 60 of its 400 to 600 hexes
+  const e2 = await S(() => { const A = window.EDICTUM_PROBE.air(), T = A.territory(), i = T.list.findIndex(x => x.n === window.__game.S.nation); return A.cityState(T).agg[i].air || null; }); check('it earns goods and burns oil', e2 && e2.goods >= 1 && e2.oil > 5.3 && e2.oil < 7.9, e2); // half of 0.75 and 1 for every 40 of its 400 to 600 hexes
   await page.selectOption('#arp-far-rg', rgs[0]); await sleep(300); check('one route to each region', /You already fly to/.test(await txt('#arp-far')), await txt('#arp-far'));
 
   /* the nation's own airline */
