@@ -7,6 +7,8 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import CONFIG from '../functions/ca-config.json' with { type: 'json' };
 
+import * as CAP from '../functions/ca-cap-core.js';
+
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const VALS = Object.fromEntries(Object.entries(CONFIG.entries).map(([k, x]) => [k, x.def]));
 const MIN = 60000, HOUR = 60 * MIN, NOW = Date.now(), RIFLE = 'boltRifle', TANK = 'landship';
@@ -17,7 +19,7 @@ const text = h => h.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]*>/g, 
 const part = (h, id) => { const i = h.indexOf(`<section`, h.lastIndexOf('<', h.indexOf(`id="${id}"`))), l = ['cwm-wars', 'cwm-side', 'cwm-sieges', 'cwm-losses'].map(x => h.indexOf(`id="${x}"`)).filter(x => x > i + 60), j = Math.min(...l, h.includes('cwm-old') ? h.indexOf('<section class="cwm-old"') : h.length); return h.slice(i, h.lastIndexOf('<', j)); };
 
 /* the page with its part and the real pages of the divisions beside it; what the game has is stood in for */
-function page({ on = true, phone = false, divs = { e1: { b: 'b1', n: 1, s: [slot(RIFLE, 40)] }, e2: { b: 'b1', n: 2, s: [slot(TANK, 30)] } }, marches = [], warns = {}, foes = [], wars = {}, des = null, reps = [], conq = {}, bases = [{ id: 'b1', c: 5, nm: 'Camp Vigil', lv: 1 }], sieging = [], ground = [], units = { [RIFLE]: { 1: { b: 100 } }, [TANK]: { 1: { b: 50 } } }, acts = true, refit = false, folds = {}, now = NOW } = {}) {
+function page({ on = true, phone = false, divs = { e1: { b: 'b1', n: 1, s: [slot(RIFLE, 40)] }, e2: { b: 'b1', n: 2, s: [slot(TANK, 30)] } }, marches = [], warns = {}, foes = [], wars = {}, des = null, reps = [], conq = {}, bases = [{ id: 'b1', c: 5, nm: 'Camp Vigil', lv: 1 }], sieging = [], ground = [], units = { [RIFLE]: { 1: { b: 100 } }, [TANK]: { 1: { b: 50 } } }, day = null, acts = true, refit = false, folds = {}, now = NOW } = {}) {
   const N = { me: { name: 'Valoria', loc: 1, conq: [], ...(conq.me ? { conq: conq.me } : {}) }, foe: { name: 'Brask & <Co>', conq: conq.foe || [] }, old: { name: 'Orrin', conq: conq.old || [] } };
   const P = { drawn: 0, listeners: [], went: [], asked: [], fights: [], now, ticks: [], els: {} }, on_ = {};
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -31,7 +33,7 @@ function page({ on = true, phone = false, divs = { e1: { b: 'b1', n: 1, s: [slot
     diplomacyView: () => '<button data-act="go" data-v="war">Open the war office</button>', NAV_WHEN: [], NAV_WORDS: {}, NAV_ICONS: {}, NAV_SVG: p => `<svg>${p}</svg>`, NAV_PARENT: { war: 'diplomacy' }, NAV_GROUPS: [{ k: 'abroad', v: ['region', 'diplomacy', 'trade'] }],
     CDV: { army: { rv: 1, div: Object.fromEntries(Object.entries(divs).map(([k, d]) => [k, { at: 0, rd: { gr: 1, p: 3, t: now }, ...d }])) }, head: { u: units }, reads: 1, err: '', ui: {}, msg: '', busy: false }, CMR: { all: new Map(marches.map(m => [m.id, m])), reads: 1, err: '' }, CWN: { all: new Map(Object.entries(warns)), reads: 1, err: '' },
     CRP: { key: 'me|forbidden', all: reps, old: new Map(), reads: 1 }, CRF: { des, key: 'k', reads: 1 }, COR: { des: null, reads: 0 }, CAB: { ver: 1 }, CRP_KEPT: 8, crpWell: r => !!r && !!r.me, crpPage: () => ({ listHTML: l => `<ul>${l.map(r => `<li>${r.id}</li>`).join('')}</ul>` }),
-    CCB: { in: new Map(), out: new Map() }, WCH: { heads: new Map() }, casHere: () => on, wchHere: () => on, cwrHere: () => on, casUI: () => ({ office: () => '<section class="section cas-office"><h2 class="h2" id="cas-o-h">Casus belli</h2></section>' }), wchUI: () => ({ office: () => '<section class="section wch-office">War channels</section>' }),
+    CCB: { in: new Map(), out: new Map() }, WCH: { heads: new Map() }, cpsNow: () => (day ? { M: CAP, V: VALS, day, win: 6 * HOUR } : null), casHere: () => on, wchHere: () => on, cwrHere: () => on, casUI: () => ({ office: () => '<section class="section cas-office"><h2 class="h2" id="cas-o-h">Casus belli</h2></section>' }), wchUI: () => ({ office: () => '<section class="section wch-office">War channels</section>' }),
     cwrOf: (a, b) => wars[b] || null, cwrUI: () => ({ brief: W => `<span>Score ${W.sc}</span>` }), ccfOn: W => W.cf || null, regMs: x => x / 4, fmtWait: ms => Math.round(ms / MIN) + ' min', fmtDate: () => '31 Dec 2026', peaceWhen: t => 'T+' + Math.round((t - now) / MIN), placePhrase: c => 'on hex ' + c, nameOf: id => (N[id] ? N[id].name : id),
     enemies: () => foes.map(id => ({ id, n: N[id] })), territory: () => T, myId: () => 'me', cellOf: l => (l === undefined || l === null ? -1 : l), cabMine: () => bases, cabActs: () => acts, cbgOn: () => bases.filter(b => b.sg), cbgMine: () => sieging, cbgLeft: (end, t) => (end > t ? 'in ' + Math.round((end - t) / MIN) + ' min' : 'any moment now'), cbgStill: () => '',
     cwnMod: () => null, cdpRow: x => `<b>alert ${x.id}</b>`, crfOld: () => refit, crfGo: () => { P.went.push('refit'); }, tutGo: (...a) => { P.went.push(a); }, gsWin: () => 21 * HOUR, gsMeter: () => '<div class="gs-meter">Hexes taken: 3 of 28</div>',
@@ -107,7 +109,23 @@ test('today’s losses: units of the battles of the last 21 hours, against the a
   assert.match(t, /Today’s losses In the last 21 hours\. Units lost 10 of 160 3 battles, 2 won\. Bolt-action rifle: 10\. 10 soldiers killed, 20 wounded\./);
   assert.match(t, /Hexes lost 2 Brask & &lt;Co&gt;: 1, Orrin: 1\. Hexes taken: 3 of 28 The battles \(3\) r1 r4 r2/);
   assert.match(page().load().t('cwm-losses'), /Units lost None No battle of yours\. Hexes lost None Hexes taken/);
-  assert.doesNotMatch(t, /cap|limit|at most/i, 'no limit on losses is promised while none is kept (#849)');
+  assert.doesNotMatch(t, /cap|limit|at most|battered/i, 'no limit is named before the nation’s own count is here');
+});
+
+test('what a day can still cost (#849): by the server’s own count and rules, for the hexes and for the units', () => {
+  const hexes = (n, t) => Object.fromEntries(Array.from({ length: n }, (_, i) => [i, { t: t + i, u: i % 3 ? 'foe' : 'old' }]));
+  const P = page({ reps: [rep('r1', NOW - HOUR, 10, { s: 'd' })], day: { h: hexes(5, NOW - HOUR), u: [{ t: NOW - HOUR, c: 10 }] } }).load(), t = P.t('cwm-losses');
+  assert.match(t, /Units lost 10 of 160 1 battle, 1 won\. .* In your defence 30 more units can be destroyed for now\. Beyond that yours are battered, not lost\. Hexes lost 5 of 28 Brask & &lt;Co&gt;: 3, Orrin: 2\. The most you can lose in 21 hours, to all your enemies together\. A hex you win back does not count\./);
+  assert.match(page({ day: { u: [{ t: NOW - HOUR, c: 49 }] } }).load().t('cwm-losses'), /In your defence one more unit can be destroyed for now\./);
+  assert.match(page({ day: { u: [{ t: NOW - HOUR, c: 50 }] } }).load().t('cwm-losses'), /You have lost as many units in your defence as a day can cost you\. Until some of that time is over yours are battered, not lost\./);
+  const F = page({ day: { h: hexes(28, NOW - 20 * HOUR) } }).load().t('cwm-losses'); assert.match(F, /Hexes lost 28 of 28 .* That is the most you can lose in 21 hours, to all your enemies together\. The next hex can be taken in 60 min\./);
+  assert.match(page({ day: {} }).load().t('cwm-losses'), /Hexes lost 0 of 28 The most you can lose/);
+});
+
+test('battered units among the refits due (#849)', () => {
+  const sl = (m, c, bt, mk = 1) => slot(m, c, mk, bt ? { bt } : {}), P = (divs, des = { [RIFLE]: { mark: 1 }, [TANK]: { mark: 1 } }) => page({ divs, des, refit: true }).load().t('cwm-muster');
+  assert.match(P({ e1: { b: 'b1', n: 1, s: [sl(RIFLE, 40, 6)] }, e2: { b: 'b1', n: 2, s: [sl(TANK, 30, 0)] } }), /Refits due 1 battalion In 1 division, with 6 battered units\. Refit your divisions/);
+  assert.match(P({ e1: { b: 'b1', n: 1, s: [sl(RIFLE, 40, 1), sl(TANK, 5, 0)] } }, { [RIFLE]: { mark: 1 }, [TANK]: { mark: 3 } }), /Refits due 2 battalions In 1 division, 1 of them behind the current mark of its model, and with 1 battered unit\./);
 });
 
 test('a day of more battles than the page follows: the older ones are read once, for that day alone', async () => {

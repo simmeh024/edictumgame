@@ -46,6 +46,18 @@ x12); Embassy Stationery `rp-courtcoat` (Embroidered court coat, d19) and `rp-la
 nation's own flag). Those nine products went to `grantsV` 6 (one above the highest before, the Black Friday Pack’s 5), so owners who bought before are settled again and other
 players see the new pieces on their portraits.
 
+**Two more portrait pieces in every pack (31 December 2026).** All twenty-two packs grant two more, at the same price;
+`PT2_SHOP` in `game/parts/js/2027-01-04-portraits-two.js` maps each part to its id, and `grantsV` 10 settles the owners from
+before. Founder's Package: Mural crown, Frock coat. Identity Card Pack: Customs officer's cap, Passport in the pocket. Black Friday:
+Shopping bag, Sleeping bag. Old Republic: Lion-skin hood, Bronze cuirass. Age of Sail: Sou'wester, Spyglass. Central Bank:
+Green eyeshade, Banker's pinstripes. Tulip Mania: Tulip crown, Lace collar. Cartographer's: Explorer's jacket, Watchmaker's loupe.
+Embassy Stationery: Ambassador's cocked hat, Commander's cross. Mayan: Maize headdress, Obsidian mirror. African Kingdoms:
+Kente cloth, Twisted gold earrings. Bestiary: Dragon helm, Griffin on the shoulder. Winter: Bobble hat, Earmuffs. Spartan: Linen cuirass,
+Round shield. Saga: Eye-guard helm, Raven on the shoulder. Retro: Sweatband, Butterfly collar. Medieval: Jester's cap, Herald's tabard.
+Floating World: Wave kimono, Wisteria hairpins. State Banquet: Chef's whites, Spoon on the nose. Stained Glass: Glass
+mitre, Stained-glass cope. Valentine's: Crown of roses, Rose between the teeth. Signature Set: Smoking jacket, Gilt
+spectacles. They are looks like all the others, drawn by `game/lazy/ptlook.js`.
+
 **Optional products.** The shop opens with the first three. `vipyear`, `vipq` and `giftvip` are offered only once their Paddle price is
 set (`set-paddle.mjs` asks for them and accepts an empty answer), so adding them never closes the shop.
 

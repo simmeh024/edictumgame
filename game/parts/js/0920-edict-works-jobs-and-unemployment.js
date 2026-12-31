@@ -373,7 +373,7 @@ const PT_SHOP={h20:'rp-crest',h21:'rp-jadetail',w11:'rp-quetzal',w12:'rp-jaguar'
 const PT_SHOP_BY=Object.fromEntries(Object.entries(PT_SHOP).map(([k,v])=>[v,k]));
 /* the pack a Shop piece comes in, its name, and whether it is on sale now (the Identity Card Pack's pieces also come with
    the Founder's Package; the Black Friday Pack and the Founder's Package sell until their dates) */
-const PT_PACK_N={signpack:'Signature Set',glasspack:'Stained Glass Pack',banqpack:'State Banquet Pack',floatpack:'Floating World Pack',medpack:'Medieval Pack',retropack:'Retro Pack',sagapack:'Saga Pack',winterpack:'Winter Pack',founder:'Founder’s Package',idpack:'Identity Card Pack',bfpack:'Black Friday Pack',orpack:'Old Republic Pack',sailpack:'Age of Sail Pack',cbpack:'Central Bank Pack',tulippack:'Tulip Mania Pack',cartopack:'Cartographer’s Pack',embpack:'Embassy Stationery',mayapack:'Mayan Pack',afripack:'African Kingdoms Pack',sparpack:'Spartan Pack',valpack:'Valentine’s Pack'};
+const PT_PACK_N={signpack:'Signature Set',glasspack:'Stained Glass Pack',banqpack:'State Banquet Pack',floatpack:'Floating World Pack',medpack:'Medieval Pack',retropack:'Retro Pack',sagapack:'Saga Pack',winterpack:'Winter Pack',founder:'Founder’s Package',idpack:'Identity Card Pack',bfpack:'Black Friday Pack',orpack:'Old Republic Pack',sailpack:'Age of Sail Pack',cbpack:'Central Bank Pack',tulippack:'Tulip Mania Pack',cartopack:'Cartographer’s Pack',embpack:'Embassy Stationery',mayapack:'Mayan Pack',afripack:'African Kingdoms Pack',sparpack:'Spartan Pack',beastpack:'Bestiary Pack',valpack:'Valentine’s Pack'};
 const ptPackOf=id=>{const u=PT_SHOP[id]&&UNLOCKS[PT_SHOP[id]];return (u&&u.src)||'';};
 const ptPackFrom=p=>(typeof SHOP_FROM==='object'&&SHOP_FROM[p])||('the '+(PT_PACK_N[p]||'Shop'));
 function ptPackSells(p){if(typeof shopSells!=='function'||!p)return false;if(p==='bfpack')return shopSells(p)&&shopNow()<shopBfUntil();if(p==='founder')return shopSells(p)&&shopNow()<shopUntil();
@@ -397,8 +397,10 @@ const ptPieceName=id=>{const k=id[0],i=+id.slice(1);if(k==='i'){const v=PT_INKS.
 const ptHas=(n,id)=>PT_SHOP[id]?!!n&&typeof czHolds==='function'&&czHolds(n,PT_SHOP[id],n.cz):!PT_LOCK[id]||(Array.isArray(n&&n.ptu)&&n.ptu.includes(id));
 /* a piece is in the lists while it is held, or while its pack is on sale (else it is left out, as if it were not there) */
 const ptOffered=(n,id)=>!PT_SHOP[id]||ptHas(n,id)||ptPackSells(ptPackOf(id));
+/* a piece's id in the lists: a detail is an x wherever it sits (x, j at the ear, q on the chest), a minister's ring (o) is a ring */
+const ptIdOf=(k,v)=>(PT_ID_K[k]||k)+v,PT_ID_K={j:'x',q:'x',o:'r'};
 /* what another player's record may show: Shop pieces only while held (the look without them, otherwise) */
-function ptKeep(n,L){if(!L||typeof L!=='object')return L;let o=null;for(const k of Object.keys(L)){const id=k+L[k];if(PT_SHOP[id]&&!ptHas(n,id)){o=o||Object.assign({},L);delete o[k];}}return o||L;}
+function ptKeep(n,L){if(!L||typeof L!=='object')return L;let o=null;for(const k of Object.keys(L)){const id=ptIdOf(k,L[k]);if(PT_SHOP[id]&&!ptHas(n,id)){o=o||Object.assign({},L);delete o[k];}}return o||L;}
 const ptRingOk=(n,r)=>!!r&&(!PT_SHOP['r'+r]||ptHas(n,'r'+r));
 /* the cabinet's dress codes: [id, name, the look every minister wears under their own choices, words] */
 const PT_CODES=[['court','Court',{h:6,d:5},'Powdered wigs and lace at the throat.'],['military','Military',{d:3,w:5},'High collars, epaulettes and peaked caps.'],
@@ -454,9 +456,43 @@ const ptCuts=(list,w,o)=>list.map(a=>ptTp(a[0],a[1],a[2],a[3],a[4],a[5],a[6]||w,
 const ptCut=(list,w,op,o)=>`<path class="f" d="${ptCuts(list,w,o)}"${op?` fill-opacity="${op}"`:''}/>`;
 const PT_RT={root:1};
 const PT_BUSTS=new Map();
+/* a drawing in the bust's list is one tag an item: the banknotes, the Office and the Mountain of Faces read them one by one */
+const ptPush=(lay,...a)=>{for(const s of a)for(const m of String(s||'').match(/<[^>]+>/g)||[])lay.push(m);};
+/* a piece made larger about a point (and moved): the transform sits on each path. data-t: a colour of its own where the
+   portrait is in colour (.cv-bw .tc in the styles), au gold, st steel... */
+const ptBig=(k,x,y,s,dx,dy)=>s.replace(/<path (class="\w+")?/g,(m,c)=>`<path ${c||''} transform="translate(${ptR2(x*(1-k)+(dx||0))} ${ptR2(y*(1-k)+(dy||0))}) scale(${k})"`);
+const ptT=(t,s)=>s.replace(/(<path class="\w+")/g,'$1 data-t="'+t+'"');
+/* a coil of t turns, from radius r0 in */
+const ptSpi=(x,y,r0,t,a0,sq)=>{let d='';const N=Math.round(t*14);for(let i=0;i<=N;i++){const u=i/N,a=(a0||0)+u*t*6.2832,r=r0*(1-u*.84);d+=(i?'L':'M')+cvF(x+r*Math.cos(a))+' '+cvF(y+r*(sq||1)*Math.sin(a));}return d;};
+/* the strands of the plain hair (31 December 2026: these ten were one flat patch, so Neat, Full, Cropped and Swept
+   looked alike). bk: the back of the head, crown: its points */
+const PT_COMB=()=>ptCut([[59.4,28.8,47,23.6,37,35],[57.6,33,45.4,29.4,36.2,44],[54.6,40.6,45,36.6,36.6,50]],.36,.62);
+const ptDash=(P,sd,st,ln)=>{const R=rng(hash(sd));let o='',r=0;for(let y=20;y<62;y+=st,r++)for(let x=30+(r%2)*st/2;x<63;x+=st){const a=x+(R()-.5)*st*.5,b=y+(R()-.5)*st*.5,g=Math.atan2(b-46,a-50)+1.5708+(R()-.5)*.3,dx=ln*Math.cos(g),dy=ln*Math.sin(g);
+  if(ptInP(P,a,b)&&ptInP(P,a+dx,b+dy)&&ptInP(P,a-dx,b-dy))o+=`M${cvF(a-dx)} ${cvF(b-dy)}L${cvF(a+dx)} ${cvF(b+dy)}`;}return o;};
+const PT_STR={
+  0:()=>[ptCut([[59.2,28.2,49.4,23.6,39.6,30.2],[58.2,31.4,48,26.8,37.2,35.4],[55.8,35.2,47,30.8,36.2,41.4],[53,40,45,35.4,36.4,47.2]],.34,.6),ptCut([[43.8,46,42,52,40.6,57.6],[41,48.6,39.6,53,39,57.8]],.28,.45)],
+  1:bk=>[ptCut([[59.6,28.8,48.6,24.2,39.2,30.2],[58,33,47.8,28.6,39,32.4],[54.8,40.4,46.4,34.6,38.8,34.4],[43.8,53,39.6,45,37.4,37]],.36,.62),ptL(ptSpi(35.2+bk,32.4,3.9,1.7,.6),.5,.75),ptL(`M${cvF(38.6+bk*.6)} 28.8Q40.4 32 ${cvF(38.6+bk*.6)} 35.6`,.9,.9)],
+  2:()=>[ptCut([[53.6,25.4,39.6,33,36.2,69],[57.4,28,45,36,40.6,66.6],[58.8,31.4,49.6,40,45.4,62],[46,24.8,35.6,35,33.2,66]],.4,.62),ptCut([[60.2,29,51,24.4,41.6,28.2]],.3,.5)],
+  3:()=>[ptL('M40 28.2Q49 21.8 60 28.4M36.6 34.6C42 28 50 27.4 58 32.4M35 41.4C38.6 34.2 46.6 32 55.4 37M36 48.4C37.4 42.6 41 40.4 44.6 41.4M38.4 55Q38.6 49.6 42.8 47.4',.62,.62)],
+  4:(bk,crown)=>[ptL(ptDash([[39,60],[35.8+bk,54.6],[33.8+bk,45],...crown,[59.6,31.4],[55.2,37.6],[54.2,42.8],[50.2,39.8],[47,40],[45.2,43.6],[44.8,49],[43,54.6],[40.6,59.4]],'crop',2.5,.62),.42,.6)],
+  5:()=>[ptCut([[62,27.2,50.6,19.6,39.2,27.2],[61.6,29.8,49.6,23.4,36.8,32.6],[59,32,48,27.4,35.8,38.6],[55.4,37.4,46.4,32.4,35.8,45.2],[53.4,42,45,37.6,36.8,50.6]],.44,.66)],
+  7:()=>[PT_COMB()],19:()=>[PT_COMB()],21:()=>[PT_COMB()],
+  15:()=>[ptCut([[51,28.8,43.6,26.6,37.6,33],[50.8,33,43.6,31,36.2,39.6],[52.6,38.2,45,35.4,36.2,46]],.36,.62),ptCut([[43.8,46,42,52,40.6,57.6]],.28,.45)]};
+/* details (and a moustache) too small to see at the medallion's size, made larger about their middle: [scale, x, y, moved by] */
+const PT_XBIG={3:[1.35,48.4,50.2],4:[1.2,57.5,45.6],5:[1.5,49.8,77],6:[1.45,54.6,72.4,-2,.6],13:[1.7,54.6,72.6],16:[1.45,54.8,77.6],17:[1.5,51.8,75.4,-4.2,1],24:[1.5,61,52.4],26:[1.5,56.9,45.6],27:[1.5,51.9,76.6]};
+const PT_EBIG={3:[1.24,63,49.2],11:[1.2,64,50],13:[1.5,63.6,55]};
+const ptGrow=(lay,at,z)=>{if(z)for(let i=at;i<lay.length;i++)lay[i]=ptBig(z[0],z[1],z[2],lay[i],z[3],z[4]);};
+/* the clothes that hang over the whole coat, drawn from their own outline; dress that draws its own folds */
+const PT_COAT='M2 101L8 85.4C13 80.6 18.6 77.4 24.4 75.4C30 73.6 34.6 72 37.4 69.6Q47 72.8 60 71.6C63 73.8 67.8 75.2 72.6 77C80 79.4 86.4 81.6 90 85.6L98 101Z';
+const PT_OWNF=D=>D===4||D===5||D===13||D===28||D===34||D>=36;
+/* where the bust sits in the medallion: 7% smaller and a little higher since 31 December 2026, so the ring cuts less of the
+   clothes; tall headwear still shrinks it (ptFit), less than it did, as there is more room */
+const ptFit=s=>ptR2(1-(1-(s||1))*.8);
 /* the pieces drawn in a lazy page (game/lazy/ptmore.js, 19 December 2026): ptBust calls it at each layer (h the hair,
    e the facial hair, d the dress, x the details, w the headwear) with what it knows of the bust, once it has arrived */
 let ptHook=null;
+/* two lazy pages draw at it: ptmore (first), and ptlook, which also mends what is there */
+function ptHookAdd(f,first){const was=ptHook;ptHook=!was?f:first?(k,X)=>{f(k,X);was(k,X);}:(k,X)=>{was(k,X);f(k,X);};}
 /* a stretch of cvSmooth's outline, from point i0 to point i1 (going round), drawn exactly as the whole outline draws it */
 function ptSeg(P,i0,i1){const n=P.length,q=i=>P[((i%n)+n)%n];let s='';
   for(let i=i0,k=0;((i%n)+n)%n!==i1&&k<n;i++,k++){const a=q(i-1),b=q(i),c=q(i+1),e=q(i+2);
@@ -547,7 +583,7 @@ function ptBust(seed,look,old){
        the clothes (the outline below the neckline, drawn exactly as the bust draws it) and the hair in the ink */
     /* a turtleneck rises to the throat; a gown's neckline is low */
     const fi=back.length+crown.length,fr=D===2||D===12||D===24?fi+13:D===20?fi+10:fi+11,end=ptPt(PP[fr]);
-    const neck=D===2?`Q52 86 ${end}`:D===12?`Q46 73 62 79.6L${end}`:D===24?`Q50 89 ${end}`:D===20?`L${cvF(38.6+nk*.3)} 63.2Q48 65.2 ${end}`:`Q47 72.8 ${end}`;
+    const nk0=hair>=36&&PP[1][1]>72?'L37.4 69.6':'',neck=D===2?`Q52 86 ${end}`:D===12?`Q46 73 62 79.6L${end}`:D===24?`Q50 89 ${end}`:D===20?`L${cvF(38.6+nk*.3)} 63.2Q48 65.2 ${end}`:`Q47 72.8 ${end}`;
     const ink=SK[1],br=brow*.4;
     lay.push(`<path class="s" d="${d}" fill="${SK[0]}"/>`,
       ptM(`M57.8 38.9Q60.2 37.5 ${cvF(62.6+br)} 38.4`,ink,.8,.9),
@@ -555,14 +591,17 @@ function ptBust(seed,look,old){
       ptM('M58.9 41.5Q60.5 40.2 62 41.1',ink,.62,.95),ptM('M59.3 42Q60.5 42.6 61.7 41.8',ink,.35,.5),ptM('M63.1 46.3Q63.8 47.3 64.9 46.7',ink,.45,.75),ptM('M61.3 51.5Q62.6 51.7 63.9 51.1',ink,.55,.85),
       ptM('M47.4 51.8Q51.4 57.6 57.6 60.5',ink,.45,.35),ptM('M44.8 56.8Q46.4 62 46.2 67.6',ink,.4,.3),
       /* the jade collar is worn on the bare chest */
-      D===14?'':`<path class="c" d="M${end}${ptSeg(PP,fr,1)}${neck}Z"/>`);
+      D===14?'':`<path class="c cl" d="${D>=36?PT_COAT:`M${end}${ptSeg(PP,fr,1)}${nk0}${neck}Z`}"/>`);
     /* cropped hair is only the back in silver; in the skin colour it covers the crown */
     const hs=ch===4?cvSmooth([[38.8,61],[35.6+bk,55],[33.4+bk,45],...crown,[60,31.2],[57.4,33.6],[55.4,37.6],[54.6,43.4],[52.8,42.4],[50.2,40.2],[47.2,40.4],[45.6,43.6],[45.2,49],[43.4,54.8],[40.8,59.8]]):h;
-    lay.push(grey?ptG(hs):`<path class="c" d="${hs}"/>`);
+    lay.push(grey?ptG(hs):`<path class="c hr" d="${hs}"/>`);
   }
   else if(grey)lay.push(ptG(h));
+  /* mk: where each layer begins in the list, for the medallion's own colours (game/lazy/ptlook.js) */
+  const mk={ear:lay.length};if(px)px.mk=mk;
   /* the ear, unless the hair covers it */
   if(earOn)lay.push(SK?ptM('M47.6 42.6c2.6-1 3.6 1 3.4 3.4-.2 2.2-1.6 3-3 3.2',SK[1],.85,.85)+ptM('M48.7 44.4c1.1-.1 1.5.8 1.3 1.7',SK[1],.45,.6):ptL('M47.6 42.6c2.6-1 3.6 1 3.4 3.4-.2 2.2-1.6 3-3 3.2',.9));
+  mk.hair=lay.length;
   /* hair: the powdered wig's side curls and combing, a tied queue, a topknot, a braid over the crown */
   if(wig){
     const spi=(x,y)=>`M${x} ${y}m-1.5 0a1.5 1.5 0 1 1 1.5 1.5a.9.9 0 1 1 .2-1.2`;
@@ -577,7 +616,8 @@ function ptBust(seed,look,old){
     const x1=cvF(bx+1),bow=`M${x1} ${by}C${cvF(bx-2.6)} ${cvF(by-3.6)} ${cvF(bx-6.4)} ${cvF(by-3.4)} ${cvF(bx-6)} ${cvF(by-.6)}C${cvF(bx-5.6)} ${cvF(by+1.8)} ${cvF(bx-2.6)} ${cvF(by+1.6)} ${x1} ${by}ZM${x1} ${by}C${cvF(bx-2.4)} ${cvF(by+1.8)} ${cvF(bx-5.4)} ${by+5} ${cvF(bx-4.2)} ${cvF(by+6.6)}C${cvF(bx-3)} ${cvF(by+7.8)} ${cvF(bx-.6)} ${cvF(by+4.4)} ${x1} ${by}Z`;
     lay.push(ptK(bow),ptL(bow,.5,.85),ptK(ptC(+x1,by,1.4)),ptL(ptC(+x1,by,1.4),.45,.85));
   }
-  if(hair===8)lay.push(HR(ptC(48,20.8,3.9)),ptL('M44.4 23Q48 24.4 51.6 22.8',.75,.9),ptL('M45.6 19.4Q48 17.6 50.6 18.8',.4,.5));
+  if(hair===8)lay.push(HR(ptC(48,21.5,4.3)),ptL('M44.4 24.4Q48 26.2 51.8 24.2',1.1,.95),ptL(ptSpi(48,21.3,3.1,1.3,2.6),.45,.7),ptCut([[59,31.4,54.6,27.8,50.6,25.6],[54.8,39.6,51,32,49,25.8],[43.8,52,41.4,36,46,25.8],[35.6,47.6,37.2,33,44.4,25.6]],.36,.62));
+  if(PT_STR[hair])lay.push(...PT_STR[hair](bk,crown));
   if(hair===9){
     const P=ptQ([37.4+bk*.5,38.4],[46.6,28.6],[59.4,30.6],15);let e1='',e2='',pl='';
     P.forEach((p,i)=>{const nx=-p.ty,ny=p.tx;e1+=(i?'L':'M')+cvF(p.x+nx*1.35)+' '+cvF(p.y+ny*1.35);e2+=(i?'L':'M')+cvF(p.x-nx*1.35)+' '+cvF(p.y-ny*1.35);
@@ -648,6 +688,7 @@ function ptBust(seed,look,old){
         sp+=`L${ptR2(tx)} ${ptR2(ty)}`;cuts.push([mx-nx*.6,my-ny*.6,mx+nx*hh*.5-p.tx*.5,my+ny*hh*.5-p.ty*.5,tx,ty]);}});
     lay.push(HR(sp+'L'+inn.slice().reverse().join('L')+'Z'),ptCut(cuts,.3,.6,PT_RT),ptL('M'+inn.join('L'),.3,.4));}
   if(px)ptHook('h',px);
+  mk.beard=lay.length;
   /* facial hair: a shaped mass with a lobed edge, and tapered strands cut into it */
   const mous='M60.6 48.2C62.4 47 65.6 46.9 67.4 48.4C68.2 49.6 67.8 51.2 66.8 52.2C65.8 51 64.2 50.6 62.4 50.8C61.4 50.6 60.8 49.6 60.6 48.2Z';
   if(E===1)lay.push(HR('M52 40C53 44.4 55.6 48.4 59.4 50.2L61.4 51.2C62.8 51.8 64.2 52 65.2 52.6C66.8 53.4 67.6 55.4 67.2 57.4C67.8 59 67.4 61 66.2 62.2C66.2 64 64.6 65.8 62.6 66.4C61.2 67.8 59 68.2 57.6 67.4C56.4 66.6 55.8 65.2 55.6 63.8C53.6 62.4 52 59.6 51.4 56.4C50.8 53 50.8 49.6 51 46.4C51.2 44 51.4 42 52 40Z'),
@@ -674,30 +715,27 @@ function ptBust(seed,look,old){
   if(E===4||E===7)lay.push(HR('M61 48C63.4 47.5 65.6 47.9 66.4 48.9C67.8 48.5 69 47.2 69.3 45.2C70.3 47.2 69.8 49.6 67.9 50.6C66.4 51.3 64.6 50.9 63 50.5Z'),
     ptCut([[62.4,48.3,63.4,49.3,63.9,50.3],[64.6,48.3,65.5,49.2,66.2,49.8]],.28,0,PT_RT),ptCut([[67.4,49.7,69,48.8,69.3,46.4]],.16,.8),ptCut([[61.2,48.1,63.4,47.5,65.6,47.9]],.2,.5));
   if(px)ptHook('e',px);
+  ptGrow(lay,mk.beard,PT_EBIG[E]);
+  mk.dress=lay.length;
   /* dress: the three collars the name draws (with the engraved contours on the shoulders), then the rest */
   const contours=ptL('M18 87Q30 78.5 44 77.6M17 92Q31 83 46 82.4M19 97Q33 88.2 49 87.6',.55,.2);
   if(D===0||D===8||D===9)lay.push('<path class="f" d="M56.6 65.6L61.6 72.2 58 73.6 54.8 67Z"/>',ptL('M58.4 73.8Q62.6 79 64 86',.9));
   if(D===1)lay.push(ptL('M37.6 68.4Q47 72.8 57.2 66.4',2.2));
   if(D===2)lay.push(SK?ptL('M37.8 71.4Q52 87.8 72 78.6',.9,.7):ptL('M30 76.2Q45 84.4 63.4 73.8',1.2));
-  lay.push(contours);
+  if(!PT_OWNF(D))lay.push(contours);
   if(D===3){
-    lay.push(ptK('M38.6 63.4Q48 62.6 58.4 61.2L58.8 67.6Q48 69.6 38.2 70.6Z'),ptL('M38.6 63.4Q48 62.6 58.4 61.2',.8,.9),ptL('M38.2 70.6Q48 69.6 58.8 67.6',1,.9),ptL('M38.5 66.9Q48 65.9 58.6 64.3',.45,.6),
+    lay.push(ptK('M38.6 63.4Q48 62.6 58.4 61.2L58.8 67.6L60 71.8Q47 75 37 71.4L38.2 70.6Z'),ptL('M38.6 63.4Q48 62.6 58.4 61.2',.8,.9),ptL('M38.2 70.6Q48 69.6 58.8 67.6',1,.9),ptL('M38.5 66.9Q48 65.9 58.6 64.3',.45,.6),
       ptL('M58.8 67.6Q60.6 72.4 62.2 78Q63 81 63.4 84',.8,.8),`<path class="F" d="${ptC(60.2,71.2,.8)+ptC(61.2,74.8,.8)+ptC(62,78.4,.8)}"/>`);
     const ep='M33 74.6C35.4 71.8 43.6 71 48.6 72.4C49.6 73.6 48.4 75.4 46.8 76C42 77 36.4 77 33 74.6Z';
     lay.push(ptK(ep),ptL(ep,.7,.9),ptCut([0,1,2,3,4,5].map(i=>{const x=35+i*2.2;return [x,76.4+(i===0||i===5?0:.5),x+.2,78.8,x+.1,81.4];}),.48,.9,PT_RT),ptL('M47 75.6Q52.6 80.2 59.4 74.6M47.4 74.4Q52.8 77.8 59 72.6',.5,.85));
   }
-  if(D===4){
-    const cx=47.6,cy=64.2,rot=-.1,RX=15.4,RY=6.4,P=(x,y)=>[cx+x*Math.cos(rot)-y*Math.sin(rot),cy+x*Math.sin(rot)+y*Math.cos(rot)];
-    let rf='',in2='';const N=104,LB=13;
-    for(let i=0;i<=N;i++){const t=i/N*Math.PI*2,k=1+.085*Math.abs(Math.sin(t*LB)),[x,y]=P(RX*k*Math.cos(t),RY*k*Math.sin(t));rf+=(i?'L':'M')+ptR2(x)+' '+ptR2(y);
-      const k2=.74+.06*Math.abs(Math.sin(t*LB+.8)),[x2,y2]=P(RX*k2*Math.cos(t),RY*k2*Math.sin(t));in2+=(i?'L':'M')+ptR2(x2)+' '+ptR2(y2);}
-    const pl=[];for(let j=0;j<LB*2;j++){const t=j/(LB*2)*Math.PI*2,[a,b]=P(RX*.5*Math.cos(t),RY*.5*Math.sin(t)),[c,dd]=P(RX*.8*Math.cos(t+.05),RY*.8*Math.sin(t+.05)),[e,f]=P(RX*1.02*Math.cos(t),RY*1.02*Math.sin(t));pl.push([a,b,c,dd,e,f]);}
-    lay.push(ptK(rf+'Z'),ptL(rf+'Z',.55,.85),ptL(in2+'Z',.4,.55),ptCut(pl,.34,.75));
-  }
-  if(D===5){
-    const jb='M55.8 63.4C59.6 63 62.6 64.4 62 66.6C64.8 67.2 65.8 69.6 64.2 71C66.8 71.8 67.4 74.6 65.2 75.8C62.6 77 59.8 75.6 58.6 73.2C57.4 70.2 56.4 66.8 55.8 63.4Z';
-    lay.push(ptL('M38 66.8Q47 68.8 56.8 64.4',1.4,.62),ptK(jb),ptL(jb,.6,.85),ptCut([[56.6,65.4,59.6,65,61.6,66.8],[57.4,68.8,61,68.4,63.8,70.6],[58.4,72.2,61.8,72,64.6,74.6]],.44,.85),ptCut([[58,64.4,58.6,66.6,58.2,68.4],[59.2,69.6,59.8,71.4,59.6,73]],.24,.6));
-  }
+  if(D===4){const cx=47.6,cy=65,ro=-.1,P=(r,ry,t)=>{const x=r*Math.cos(t),y=ry*Math.sin(t);return [cx+x*Math.cos(ro)-y*Math.sin(ro),cy+x*Math.sin(ro)+y*Math.cos(ro)];};
+    const N=168,LB=21;let rf='',sh='',ra='';for(let i=0;i<=N;i++){const t=i/N*6.28319,k=1+.05*Math.sin(t*LB),[x,y]=P(17.4*k,7.1*k,t);rf+=(i?'L':'M')+ptR2(x)+' '+ptR2(y);sh+=(i?'L':'M')+ptR2(x+.2)+' '+ptR2(y+1.9);}
+    for(let j=0;j<LB*2;j++){const t=(j+.5)/(LB*2)*6.28319,[a,b]=P(9.2,3.3,t),[c,e]=P(j%2?16.4:15,j%2?6.6:6,t);ra+=`M${ptR2(a)} ${ptR2(b)}L${ptR2(c)} ${ptR2(e)}`;}
+    lay.push(ptK(sh+'Z'),`<path class="F" d="${rf}Z"/>`,ptN(rf+'Z',.55),ptN(ra,.42,.8),'<path class="k" d="M38 64.4a9.4 3.3 0 1 1 18.8 0a9.4 3.3 0 1 1 -18.8 0Z" fill-opacity=".28"/>');}
+  if(D===5){const F=d=>`<path class="F" d="${d}"/>`,bd='M38.2 64.4Q47.8 68.6 57 62.6L58.8 67.2Q48 73.4 37.4 69.8Z',j1='M57.6 70.6C61.6 69.8 65.6 72.4 65.4 75.4C68 77.2 69.4 81 67.6 83.6C64.6 85.4 60.6 84 58.8 80.4C57.4 77.4 56.8 73.4 57.6 70.6Z',j2='M56.8 65.6C61 64.6 64.8 66.6 64.6 69.4C66.8 71 67.2 73.8 65.4 75C62.6 76.4 59.2 75.2 57.8 72.4C56.8 70.2 56.2 67.6 56.8 65.6Z';
+    lay.push(F(bd),ptN(bd,.5,.95),ptN('M39 67.4Q48 71.4 57.8 65',.35,.6),F(j1),ptN(j1,.5,.95),ptN('M59.4 73Q61.8 78 62.4 83.4M61.6 72.6Q64.8 77 65.4 82.8M58.8 75.6Q59.6 79.4 60.8 81.8',.38,.7),
+      F(j2),ptN(j2,.5,.95),ptN('M58.4 67Q60.6 70 61.4 74.2M60.6 66.6Q63.2 69.6 64 73.6',.38,.7),ptT('au',F(ptC(57.8,66.6,1.3))),ptN(ptC(57.8,66.6,1.3),.4));}
   if(D===6)lay.push(ptL('M38.8 68.8Q48 70.4 57 66.8',.8,.8),ptCut([[33.4,73,46,75.8,58.8,69.6],[30.6,77.6,46,81.8,61.2,74.8],[30.4,82.2,46,86.4,62.8,79.8],[40,70.6,44.6,75.4,44.4,82.6,.4]],.62,.8),`<path class="f" d="${ptC(36.8,74.4,1.8)}"/>`,ptK(ptC(36.8,74.4,.8)));
   if(D===7){
     let sp='';[[34.8,78.6],[41,75.2],[47.4,78],[53.6,74.6],[59.8,77.2],[39.6,81.6],[52.4,81.6],[65.4,78.6],[46.4,73.4]].forEach(([x,y])=>{sp+=`M${x} ${y}c.7 1 .8 2.4.1 3.4c-.7-.6-.9-2-.1-3.4Z`+ptC(x-.9,y-.5,.42)+ptC(x+.1,y-1.1,.42)+ptC(x+1,y-.5,.42);});
@@ -723,10 +761,9 @@ function ptBust(seed,look,old){
     lay.push(`<path class="F" d="${fk}"/>`);}
   if(D===12){const bd='M37.4 69.6Q46 73 62 79.6L72.6 77L74.6 80.2L62.8 83.8Q45 76.8 36.4 73.4Z';
     lay.push(`<path class="f" d="${bd}"/>`,ptL('M36.9 71.5Q45.6 74.9 62.4 81.7L73.6 78.6',.45,.7),ptL('M36.4 73.4Q45 76.8 62.8 83.8L74.6 80.2',.7,.9));}
-  if(D===13){const gg='M38.6 64.6Q48 66.2 57.4 63.2L59.8 69.2Q48 73.6 37.8 71.6Z';
-    lay.push(ptK(gg),ptL('M38.6 64.6Q48 66.2 57.4 63.2',.7,.9),ptL('M37.8 71.6Q48 73.6 59.8 69.2',.9,.95),ptL('M38.2 68.2Q48 70 58.6 66.2',.4,.6),
-      ptL('M23.6 79.4Q33 72.6 45.4 73.8M22.2 84.6Q33 77.6 47.2 78.8M21.4 89.8Q33.4 82.6 48.8 83.8',.8,.85),ptCut([[61.4,74.4,68.6,80.6,73.4,93]],.75,.75),ptCut([[64.2,76.6,69.6,82.2,71.8,90]],.3,.5));
-    let rv='';[[40.6,70.4],[46,71.6],[51.6,71],[56.8,69],[28.4,76.6],[35,74.6],[41.6,74.4],[27.4,81.8],[34.6,79.6],[42,79.4]].forEach(([x,y])=>{rv+=ptC(x,y,.55);});lay.push(`<path class="F" d="${rv}"/>`);}
+  if(D===13){const F=(d,w)=>[ptT('st',`<path class="F" d="${d}"/>`),ptN(d,w,.95)],S=(d,a)=>`<path class="k" d="${d}" fill-opacity="${a}"/>`,gg='M38 63.6Q48 65.8 57.4 62.2L61.4 69.4Q48.4 74.8 36.6 72Z',pl='M29.6 76C36 73.2 42 75.8 48.6 75.4C55 75 60.4 72 65 74.8C71.6 80 73 90 72 101L27 101C25 92 25.4 82 29.6 76Z',pd='M9 92C10 82.6 18 75.6 28 75C33.6 76.6 36.4 82.4 35.4 89.6Q22 86 9 92Z';
+    lay.push(...F(pl,.8),S('M29.6 76C33 74.6 36.4 74.6 39.8 75C35.4 82 35 92 37 101L27 101C25 92 25.4 82 29.6 76Z',.34),S('M57.6 75.4C62 73.4 64 74.2 65 74.8C71.6 80 73 90 72 101L62 101C64 90 62.4 81 57.6 75.4Z',.2),...F(pd,.8),S('M9 92C10 82.6 18 75.6 28 75C20 78.6 15.4 84 14.6 90Z',.34),...F(gg,.8),S('M38 63.6L45 64.8L44 73.2L36.6 72Z',.3),
+      ptN('M37.4 69.4Q48.4 72 60 66.8M12.6 86.4Q24 81.4 34.8 84.6M17.4 81Q26.4 77.8 33.6 80M57.6 75.4Q58.8 86 57.4 101',.42,.75),ptN('M66 78.4Q69.6 86 69.4 95M31 79.4Q28.6 86 29 94',.8,.3),ptK([[40.4,71],[45.6,71.8],[51,71.2],[56.2,69.4],[31.6,85.8],[25.6,84.6]].map(([x,y])=>ptC(x,y,.55)).join('')));}
   /* the Mayan Pack's dress: a broad collar of jade beads with a pectoral, a jaguar pelt cape, a mantle of feathers. What is
      strewn over the chest stays on the bust (inB: inside its outline, a margin m in from the edge) */
   const inB=(x,y,m)=>{const at=(px,py)=>{let c=false;for(let i=0,j=PP.length-1;i<PP.length;j=i++){const [xi,yi]=PP[i],[xj,yj]=PP[j];if((yi>py)!==(yj>py)&&px<(xj-xi)*(py-yi)/(yj-yi)+xi)c=!c;}return c;};
@@ -745,7 +782,7 @@ function ptBust(seed,look,old){
   if(D===15){const ex=y=>y<86?57.6+(y-67.4)*.312:63.4+(y-86)*.3,ros=(x,y,r,k)=>{let s='';for(let j=0;j<4;j++){const a=j*1.5708+k,b=a+1.05;s+=`M${cvF(x+r*Math.cos(a))} ${cvF(y+r*Math.sin(a))}A${r} ${r} 0 0 1 ${cvF(x+r*Math.cos(b))} ${cvF(y+r*Math.sin(b))}`;}return s;};
     let rs='',dt='';const R=rng(hash('jaguar-cape'));
     for(let y=66.6,row=0;y<96;y+=4.3,row++)for(let x=14+(row%2)*2.4;x<74;x+=4.8){const jx=x+(R()-.5)*1.4,jy=y+(R()-.5)*1.2,r=1.25+R()*.35;
-      if(jx>ex(jy)-r-1||jx>43&&jy<70.4||!inB(jx,jy,r+.6))continue;rs+=ros(jx,jy,r,R()*1.5);dt+=ptC(jx,jy,.36);}
+      if(jx>ex(jy)-r-1||jx>43&&jy<70.4||jx>35.6&&jx<58&&jy<72.8||!inB(jx,jy,r+.6))continue;rs+=ros(jx,jy,r,R()*1.5);dt+=ptC(jx,jy,.36);}
     lay.push(ptL(rs,.55,.85),`<path class="F" d="${dt}"/>`,ptL('M57.6 67.4Q59.4 76 63.4 86Q64.6 90 65.2 98',.9,.95),`<path class="F" d="${ptC(58.4,69,1.35)}"/>`,ptK(ptC(58.4,69,.55)),ptL('M58.9 70.2Q60.6 73 60 75.6M58.2 70.3Q58 73.4 56.6 75.2',.55,.85));}
   if(D===16){let sc='',qu='',fl='';
     [[[31,73.4],[44,66.2],[57.6,68.4]],[[25,78.2],[42,70.4],[60.8,73.4]],[[20.6,83.2],[40,75.2],[66,78.8]],[[18.4,88.2],[40,80],[72,84.2]],[[17,93.4],[40,85],[78,89.6]]].forEach(([a,c,b],row)=>{
@@ -759,7 +796,7 @@ function ptBust(seed,look,old){
   if(D===17){
     const vest='M57.8 68.8Q59.6 71.4 61.2 72.4Q66 75.4 70.8 77.8Q66.4 80.4 63 86Q58.6 78 57.8 68.8Z',stock='M38.6 64.6Q48 66.6 56.8 63.8L57.8 67.6Q48 70.6 38.2 68.6Z';
     const lap='M57.8 68.8Q58.6 78 63 86M56.4 67.4Q54.8 70.6 56.6 72.8Q56.4 79.4 59.4 86';
-    lay.push(`<path class="F" d="${vest}"/>`,`<path class="F" d="${stock}"/>`,ptL('M38.4 66.8Q48 68.8 57.2 65.8',.3,.5),ptL(lap,.75,.95),ptL('M57 68.2Q55.8 70.8 57.4 72.8Q57.4 79 60.6 86',.3,.75),
+    lay.push(ptK('M37.4 68Q48 70 57.6 67L59.4 71.8Q47 75.4 36.8 71.2Z'),`<path class="F" d="${vest}"/>`,`<path class="F" d="${stock}"/>`,ptL('M38.4 66.8Q48 68.8 57.2 65.8',.3,.5),ptL(lap,.75,.95),ptL('M57 68.2Q55.8 70.8 57.4 72.8Q57.4 79 60.6 86',.3,.75),
       `<path class="F" d="${ptC(57.9,74.6,.62)+ptC(58.7,78.2,.62)+ptC(60,81.6,.62)}"/>`,ptK(ptC(62.6,76.2,.48)+ptC(63.6,79.4,.48)+ptC(64.8,82.4,.48)),
       ptL('M37.4 68.4Q47 72.8 56.6 67.4',.7,.9),ptL('M36.8 71.2Q47 75.8 56.4 70.2',.4,.7));
     const ep='M32.4 74.4C35 71.2 44 70.4 49.2 72C50.4 73.4 49 75.6 47.2 76.2C42 77.4 35.8 77.2 32.4 74.4Z';
@@ -813,14 +850,17 @@ function ptBust(seed,look,old){
         if(!inB(x,y,r*.7))continue;if(dk)b+=ptC(x,y,r);else a+=ptC(x,y,r);}}
     lay.push(`<path class="F" d="${a}"/>`,ptN(a,.28,SK?.75:.45),ptK(b),ptN(b,.25,.6));}
   if(px)ptHook('d',px);
+  if(mk.long==null)mk.long=lay.length;
   /* the long beard, over the dress, its moustache with it */
   if(E===8)lay.push(HR('M52 40C53 44.4 55.6 48.4 59.4 50.2L61.4 51.2C62.8 51.8 64.2 52 65.2 52.6C66.8 53.4 67.6 55.4 67.2 57.4C67.8 59.4 67.6 61.4 67 63.6C67.6 66.8 66.8 70.2 65.4 73.2C64.6 76.6 62.8 79.8 60 82.2C58.6 79.4 57.2 76.6 55.4 74.2C53.6 71.4 52.6 68 52 64.6C51 61 50.8 57 51 53C51 48.6 51.2 44 52 40Z'),
     ptCut([[52.7,43.4,52.3,48.8,53.6,54.6],[55,48.2,54.4,56,56.4,64],[57.8,51.2,56.8,60,58.6,70],[60.9,53.2,59.8,62,60.8,74],[63.5,54.6,63.4,63,62.6,72.6],[65.5,56.2,66.2,62,64.4,69,.36]],.46,0,PT_RT),
     ptCut([[54.6,60,55.4,66,57.6,71.4],[57.4,66,58.4,72.4,59.6,78.6],[61.2,70.4,61.8,75,60.8,79.2],[63.8,66.4,64.4,70.4,63.4,74.8]],.3,.8,PT_RT),ptCut([[52.2,40.8,53.6,45.8,58.8,49.9]],.22,.45),
     HR(mous),ptCut([[62.2,48.2,62.9,49.4,63.4,50.4],[64.2,47.8,65,49.2,65.3,50.5],[66.1,48.2,66.9,49.5,66.7,51]],.32,0,PT_RT),ptCut([[60.8,48.1,62.4,47.3,64.3,47.5]],.2,.5),ptCut([[61.6,51.5,63.6,51.7,65.9,52.5]],.26,.85));
+  mk.det=lay.length;
   /* details */
   if(X===1){if(SK)lay.push(ptN(ptC(60.3,40.9,2.5),.75),ptN('M59.4 43.3Q55 52 57.4 62',.35,.75));else lay.push(ptL(ptC(60.3,40.9,2.5),.8,.95),ptCut([[58.5,40.4,58.7,39.1,59.8,38.7]],.32,.9),ptL('M59.4 43.3Q55 52 57.4 62',.4,.7));}
-  if(X===2){if(SK)lay.push(ptN('M61.4 39.1a1.5 2.1 0 1 0 .01 0Z',.65),ptN('M60 40.6L50.6 42.2',.5));else lay.push('<path class="l" d="M61.4 39.1a1.5 2.1 0 1 0 .01 0Z" stroke-width=".7" stroke-opacity=".95"/>',ptL('M60 40.6L50.6 42.2',.55,.9));}
+  if(X===2){const c='M58.1 41.3a2.6 2.8 0 1 1 5.2 0a2.6 2.8 0 1 1 -5.2 0Z',arm='M58.1 40.9L49.8 42.6';lay.push(`<path d="${c}" fill="var(--sheet)" fill-opacity=".34"/>`);
+    if(SK)lay.push(ptN(c,.85),ptN(arm,.75),ptN('M63.3 40.9Q64.2 40.3 64.6 40.8',.6));else lay.push(ptL(c+arm,.85,.95));}
   if(X===3&&earOn){if(SK)lay.push(ptN(ptC(48.4,50.4,.8),.5),`<path class="c" d="${ptC(48.4,52.6,1.15)}"/>`);else lay.push(ptL(ptC(48.4,50.4,.8),.5,.95),`<path class="F" d="${ptC(48.4,52.6,1.15)}"/>`);}
   if(X===4){if(SK)lay.push(ptM('M55.4 42.6L59.6 48.8',SK[1],.7,.95),ptM('M56.2 44.8l1.5-1M57.2 46.3l1.5-1M58.2 47.8l1.5-1',SK[1],.4,.85));else lay.push(ptL('M55.4 42.6L59.6 48.8',.7,.95),ptL('M56.2 44.8l1.5-1M57.2 46.3l1.5-1M58.2 47.8l1.5-1',.4,.85));}
   if(X===5){let s='';for(let i=0;i<16;i++){const a=i/16*Math.PI*2-Math.PI/2,r=i%2?1.4:3.6;s+=(i?'L':'M')+cvF(50.4+r*Math.cos(a))+' '+cvF(75.8+r*Math.sin(a));}
@@ -830,7 +870,8 @@ function ptBust(seed,look,old){
      bead below the nose */
   if(X===7&&earOn)lay.push(`<path class="F" d="${ptC(48.7,47.6,2.35)}"/>`,ptN(ptC(48.7,47.6,2.35),.35,SK?.85:.4),ptN(ptC(48.7,47.6,1.5),.35,.75),ptK(ptC(48.7,47.6,.75)),
     ptN('M48.5 49.95L48.3 51.1',.35,.8),`<path class="F" d="${ptC(48.2,52,.8)}"/>`,ptN(ptC(48.2,52,.8),.3,.7));
-  if(X===8){const tx=63.8+nose*.35,ty=47.2+tipY*.5;lay.push(ptN(`M${cvF(tx)} ${cvF(ty)}Q${cvF(tx+.9)} ${cvF(ty+.2)} ${cvF(tx+1.2)} ${cvF(ty+1)}`,.4,.85),`<path class="F" d="${ptC(tx+1.35,ty+1.95,1.08)}"/>`,ptN(ptC(tx+1.35,ty+1.95,1.08),.32,.8));}
+  /* (a ring through the nose with the bead on it: the bead alone could not be seen) */
+  if(X===8){const rx=64.3+nose*.35,ry=48.4+tipY*.5,rg=`M${cvF(rx-1.3)} ${cvF(ry-.2)}a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0`,b=ptC(rx+.2,ry+1.5,.8);lay.push(ptT('au',ptN(rg,.7,1)),`<path class="F" d="${b}"/>`,ptN(b,.3,.85));}
   /* the other packs' details: the Founder's rosette (a pleated ribbon cockade with two tails), a price tag on a string, a
      flamed tulip in the buttonhole, a pencil tucked behind the ear, and a lapel pin in the nation's own flag (ptMedHTML
      prints the flag over it where it knows the nation) */
@@ -871,6 +912,8 @@ function ptBust(seed,look,old){
   if(X===18){let fk='';for(const [x,y,r] of [[57.4,44.6,.34],[58.6,45.8,.3],[59.8,44.4,.32],[60.6,46.2,.28],[57.8,46.8,.26],[59.2,47.4,.3],[61.6,45,.26],[62.6,43.4,.28],[63.4,44.6,.26],[56.6,45.6,.24],[61,47.8,.24],[58.2,43.4,.22]])fk+=ptC(x,y,r);
     lay.push(SK?`<path d="${fk}" fill="${SK[1]}" fill-opacity=".6"/>`:`<path class="f" d="${fk}" fill-opacity=".7"/>`);}
   if(px)ptHook('x',px);
+  ptGrow(lay,mk.det,PT_XBIG[X]);
+  mk.hat=lay.length;
   /* headwear, over everything */
   const hat=(sil,lines)=>lay.push(ptK(sil),...lines);
   if(H===1){
@@ -905,8 +948,8 @@ function ptBust(seed,look,old){
     hat('M25.4 35.8Q28 31.4 36 31.2L60 28.4Q68 27.4 73 29.6Q69 32.2 60.4 32L36.4 34.4Q29 35.6 25.4 35.8ZM38.8 31.6Q38 20 47.6 18.6Q57.4 18 58.4 29Z',
       [ptL('M38.8 29Q48 27.4 58.4 26.6',.7,.85),ptL('M25.4 35.8Q29 35.6 36.4 34.4L60.4 32Q69 32.2 73 29.6',.85,.95),ptL('M38.8 31.6Q39 30.6 39 29.4',.6,.8)]);
   }
-  if(H===9)hat('M35.6 37.6C34.2 28 36.8 19.6 43.6 15.6C49.6 12.4 57.8 13.4 62.6 18.2C66.4 22 68.4 27.6 67.4 33.4C65.8 30.8 63.6 29.8 61.6 30.6L61.8 32.6Q48 34.8 35.6 37.6Z',
-    [ptL('M35.8 34.4Q48 31.6 61.4 29.6',.7,.85),ptL('M35.6 37.6Q48 34.6 61.6 32.4',.9,.95),ptL('M56.4 16.2C61.6 18.6 64.8 23.4 65.6 29.6',.55,.75),ptL(ptC(41,31.4,1.9),.6,.9),`<path class="f" d="${ptC(41,31.4,.7)}"/>`]);
+  if(H===9)hat('M34.4 38.4C32.6 28.6 36.6 19 45.4 15C53.8 11.4 63.4 13 68.4 18.8C72 23 71.4 28.6 67.6 29.6C64.6 30.2 62.6 27.8 63.4 25.2C61.8 23.6 59.6 24.8 60 27.4L62 31.4Q48 33.8 34.4 38.4Z',
+    [ptCut([[37.4,33,40.6,21,54,15.6],[43,31.8,46.4,22.6,58.6,17.4],[50,30,53.4,23.4,63.4,18.8]],.5,.62),ptL('M34.4 38.4Q48 33.8 62 31.4',1.2,.95),ptL('M63.4 25.2C64.8 22.8 67 22.6 69 24',.5,.7),`<path class="F" d="${ptC(42.6,32.6,2.5)}"/>`,ptK(ptC(42.6,32.6,1.6)),`<path class="F" d="${ptC(42.6,32.6,.7)}"/>`]);
   if(H===10){
     hat('M36.4 35.8C35.6 29.2 38 25.2 41.4 24L59 22.4C61 24.6 61.6 28.6 61.2 32Q48 33.4 36.4 35.8ZM33 23.2L48.6 19.4L67 21.2L51.6 25.6Z',[ptL('M36.4 35.8Q48 33.4 61.2 32',.9,.95),ptL('M33 23.2L51.6 25.6L67 21.2',.6,.85)]);
     lay.push(`<path class="k" d="${ptTp(51,22.2,59.6,22.4,63.6,23.8,.38)+ptTp(63.7,23.4,63.8,27.4,63.6,31,.36)}"/>`,ptK('M62.4 30.6h2.4l.4 3.6h-3.2Z'));
@@ -1016,8 +1059,9 @@ function ptBust(seed,look,old){
        ptL('M55 5.4C60.6 4.6 64.4 7.4 64 11.6M64 11.6C67.8 12.2 69.4 15.6 67.6 18.8',.45,.85),ptL('M33.2 44C40 42 45.6 38.6 50.4 36C54.4 34 58.6 32.4 63 31.6',.8,.95)]);
   }
   if(px)ptHook('w',px);
-  const o={lay:lay.join(''),s:PT_HAT_S[H]||1,f:L.f===1?1:0,d,h,list:lay};
-  if(PT_BUSTS.size>600)PT_BUSTS.clear();
+  mk.end=lay.length;
+  const o={lay:lay.join(''),s:PT_HAT_S[H]||1,f:L.f===1?1:0,d,h,list:lay,mk,cx:{L,bk,nk,hair,D,H,E,SK,grey,PP,crown,back,earOn,nose,chin,brow,tipY}};
+  if(PT_BUSTS.size>900)PT_BUSTS.clear();
   PT_BUSTS.set(key,o);return o;
 }
 
@@ -1029,16 +1073,21 @@ const ptMotion=()=>{try{return !window.matchMedia('(prefers-reduced-motion: redu
 function ptPinFlag(f,mir){let s='';try{s=flagSVG(f,'');}catch(e){return '';}if(!s)return '';
   s=s.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ');
   const g=`<image x="52.4" y="70.6" width="5.4" height="3.6" preserveAspectRatio="none" href="data:image/svg+xml,${encodeURIComponent(s)}"/><path class="n" d="M52.4 70.6h5.4v3.6h-5.4Z" stroke-width=".34" stroke-opacity=".95" fill="none"/>`;
-  return mir?`<g transform="matrix(-1 0 0 1 110.2 0)">${g}</g>`:g;}
+  return `<g transform="matrix(${mir?-1.7:1.7} 0 0 1.7 ${mir?149.12:-38.22} -50.82)">${g}</g>`;}
 function ptMicro(name){const id='ptm'+(++ptSeq),w=String(name||'').replace(/\s+/g,' ').trim().toUpperCase().slice(0,40)||'EDICTUM';let s='';while(s.length<118)s+=w+' · ';
   return `<svg class="pt-mp" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><defs><path id="${id}" d="M50 8.5a41.5 41.5 0 1 1 -.01 0"/></defs><text font-size="3.2" font-family="Inter,system-ui,sans-serif" font-weight="600"><textPath href="#${id}" textLength="259" lengthAdjust="spacingAndGlyphs">${esc(s)}</textPath></text></svg>`;}
+/* the bust in the medallion: {body: its drawing, f: facing, s: the headwear's scale, tc: whether pieces keep colours of their
+   own}. The layered drawing with the player's own colours takes its place (2027-01-04-portraits-two.js) */
+function ptBody(o){const L=o.look||{},b=ptBust(o.seed,o.look,!!o.old);return {body:b.lay+(L.x===13&&o.fl?ptPinFlag(o.fl,b.f):''),f:b.f,s:b.s,tc:L.s>0&&L.s!==19};}
+/* o.pi: the ink of someone who chose none (their department's), set on the medallion itself: in the dark theme it is white
+   paper, so its inks are the light theme's; o.bg: what is behind the sitter; o.over: what is laid over the ring */
 function ptMedHTML(o){
   cvMasks();ptMasks();
-  const b=ptBust(o.seed,o.look,!!o.old),L=o.look||{},lay=b.lay+(L.x===13&&o.fl?ptPinFlag(o.fl,b.f):''),body=b.s!==1?`<g transform="translate(50 92) scale(${b.s}) translate(-50 -92)">${lay}</g>`:lay;
+  const b=ptBody(o),body=b.s!==1?`<g transform="translate(50 92) scale(${ptFit(b.s)}) translate(-50 -92)">${b.body}</g>`:b.body,ik=o.ink||o.pi;
   const holo=typeof o.ink==='string'&&o.ink.includes('--pti-holo');let defs='',sty='';
   if(holo){const id='pth'+(++ptSeq);sty=` style="--hg:url(#${id})"`;
     defs=`<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="18" y1="18" x2="82" y2="86" spreadMethod="reflect">${['1','2','3','4','1'].map((v,i)=>`<stop offset="${i/4}" style="stop-color:var(--pth${v})"/>`).join('')}${ptMotion()?'<animateTransform attributeName="gradientTransform" type="translate" values="0 0;32 34;0 0" dur="10s" repeatCount="indefinite"/>':''}</linearGradient></defs>`;}
-  return `<span class="cv-med${o.cls?' '+o.cls:''}${o.ring?' cv-rg'+o.ring:''}${holo?' pt-holo':''}"${o.ink?` style="--pc:${o.ink};color:${o.ink}"`:''} aria-hidden="true"><span class="cv-bw"><svg viewBox="13.6 13.6 72.8 72.8" focusable="false"${sty}>${defs}${b.f?'<g transform="matrix(-1 0 0 1 100 0)">':''}<g transform="matrix(1.08 0 0 1.08 -4 -4.64)">${body}</g>${b.f?'</g>':''}</svg></span>${o.ring===7?ptMicro(o.mp):''}${o.plot?CV_SEAL:''}</span>`;
+  return `<span class="cv-med${o.cls?' '+o.cls:''}${o.ring?' cv-rg'+o.ring:''}${holo?' pt-holo':''}${o.bg?' pt-bg':''}"${ik?` style="--pc:${ik};color:${ik}"`:''} aria-hidden="true"><span class="cv-bw"><svg viewBox="13.6 13.6 72.8 72.8" focusable="false"${sty}>${defs}${o.bg||''}${b.f?'<g transform="matrix(-1 0 0 1 100 0)">':''}<g transform="${CV_FIT}"${b.tc?' class="tc"':''}>${body}</g>${b.f?'</g>':''}</svg></span>${o.ring===7?ptMicro(o.mp):''}${o.over||''}${o.plot?CV_SEAL:''}</span>`;
 }
 cvMed=(f=>function(o){return o&&!o.vac&&o.look?ptMedHTML(o):f.apply(this,arguments);})(cvMed);
 function ptWave(m,R,a,N){let d='';for(const ph of [0,2.0944,4.1888]){for(let i=0;i<=N;i++){const t=i/N*6.28319,r=R+a*Math.sin(m*t+ph);d+=(i?'L':'M')+cvF(50+r*Math.cos(t))+' '+cvF(50+r*Math.sin(t));}d+='Z';}return d;}
@@ -1088,10 +1137,10 @@ function ptInk(n,i,tryOn){i=i===undefined?n&&n.rpt&&n.rpt.i:i;if(!i||i==='gold')
 /* o: cvMed's own options; o.big shows the leader's chosen ring (the small medallions keep their small ring) */
 function ptLead(n,o){
   o=o||{};const r=(n&&n.rpt)||{},L=ptKeep(n,r.l||{});let age=50;try{if(n&&!n.npc)age=leaderAge(n);}catch(e){}
-  const x=Object.assign({seed:ptLeadSeed(n),look:L,old:ptOld(L,age)},ptNat(n),o),ink=ptInk(n);if(ink&&!o.ink)x.ink=ink;if(o.big&&ptRingOk(n,r.r))x.ring=r.r;delete x.big;return x;
+  const x=Object.assign({seed:ptLeadSeed(n),look:L,old:ptOld(L,age),pi:'var(--cv-lead)'},ptNat(n),o),ink=ptInk(n);if(ink&&!o.ink)x.ink=ink;if(o.big&&ptRingOk(n,r.r))x.ring=r.r;delete x.big;return x;
 }
 function ptMinLook(n,pf,m){const c=n&&n.cpt&&n.cpt[pf],own=c&&m&&c.n===m.nm?c.l:null,code=ptCodeOf(n);return ptKeep(n,Object.assign({},code?code[2]:{},own||{}));}
-function ptMin(n,pf,m,now,o){const L=ptMinLook(n,pf,m);let age=45;try{age=cvMinAge(m,now||Date.now());}catch(e){}return Object.assign({seed:m.nm,look:L,old:ptOld(L,age)},ptNat(n),o||{});}
+function ptMin(n,pf,m,now,o){const L=ptMinLook(n,pf,m);let age=45;try{age=cvMinAge(m,now||Date.now());}catch(e){}return Object.assign({seed:m.nm,look:L,old:ptOld(L,age),pi:'var(--cv-'+pf+')'},ptNat(n),o||{});}
 /* a candidate for a post wears the dress code */
 function ptCand(n,x,age,o){const code=ptCodeOf(n),L=code?Object.assign({},code[2]):{};return Object.assign({seed:x.nm,look:L,old:ptOld(L,age)},ptNat(n),o||{});}
 const ptNick=n=>{const k=n&&!n.npc&&n.rpt&&n.rpt.k;return k&&PT_NICK_BY[k]?PT_NICK_BY[k][1]:'';};
@@ -1117,7 +1166,7 @@ function ptSnapNorm(p){
 function ptFormerHTML(x){
   const n=x&&x.n,past=n&&!n.npc&&Array.isArray(n.cuS)?n.cuS:[];if(!past.length)return '';
   return `<section class="section"><h2 class="h2">Former leaders</h2><p class="hint">As they looked on their last day in office.</p><div class="pt-former">${past.slice().reverse().map(e=>{
-    const p=ptSnapNorm(e.p),nk=p&&p.k&&PT_NICK_BY[p.k]?PT_NICK_BY[p.k][1]:'',ink=p?ptInk(n,p.i):null,o={seed:p?p.s:e.r?'ruler:'+e.r:'leader:'+(n.seed||n.name),look:ptKeep(n,(p&&p.l)||{}),old:!!(p&&p.o),cls:'cv-med-l',...ptNat(n)};
+    const p=ptSnapNorm(e.p),nk=p&&p.k&&PT_NICK_BY[p.k]?PT_NICK_BY[p.k][1]:'',ink=p?ptInk(n,p.i):null,o={seed:p?p.s:e.r?'ruler:'+e.r:'leader:'+(n.seed||n.name),look:ptKeep(n,(p&&p.l)||{}),old:!!(p&&p.o),age:p&&p.a,yr:p&&p.y||new Date(e.a).getFullYear(),cls:'cv-med-l',pi:'var(--cv-lead)',...ptNat(n)};
     if(ink)o.ink=ink;if(p&&ptRingOk(n,p.r))o.ring=p.r;
     return `<figure style="--pc:${ink||'var(--cv-lead)'}">${cvMed(o)}<figcaption><b>${esc([e.l,e.r].filter(Boolean).join(' ')||'A leader whose name is not on record')}${nk?` <i>${esc(nk)}</i>`:''}</b>${muDateS(e.a)} – ${muDateS(e.b)}</figcaption></figure>`;}).join('')}</div></section>`;
 }
@@ -1189,7 +1238,9 @@ function ptCommit(n,old,now){
   /* pieces earned in play */
   const got=Object.keys(PT_LOCK).filter(id=>!ptHas(n,id)&&(()=>{try{return PT_LOCK[id][1](n);}catch(e){return false;}})());
   if(got.length){n.ptu=[...new Set([...(n.ptu||[]),...got])];
-    out.push({m:`New for your portraits: ${list(got.map(ptPieceName).map(s=>'the '+s))}. ${got.length===1?'It is':'They are'} ready to wear in Customise › Portraits.`,links:got.slice(0,3).map(id=>({kind:'portrait',id}))});}
+    /* a ring that came with an achievement earned just now is in that achievement's own message */
+    const say=got.filter(id=>{const a=PT_LOCK[id][2];return !a||!!(old&&old.ach&&old.ach[a]);});
+    if(say.length)out.push({m:`New for your portraits: ${list(say.map(ptPieceName).map(s=>'the '+s))}. ${say.length===1?'It is':'They are'} ready to wear in Customise › Portraits.`,links:say.slice(0,3).map(id=>({kind:'portrait',id}))});}
   /* the leader's term, and the nicknames it has earned */
   const t=ptTermStart(n);let z=n.ptz;
   if(!z||z.t!==t)z={t,b:tallyOf(n,'build'),c:tallyOf(n,'conq'),p:tallyOf(n,'log:peace'),s:tallyOf(n,'log:sack'),x:tallyOf(n,'exp'),w:tallyOf(n,'log:war'),g:ptGolds(n),k:[]};
@@ -1244,72 +1295,26 @@ const ptCur=(n,who)=>PT.dr[who]||ptSaved(n,who);
 function ptSitter(n,who){if(ptIsMy(who)){const q=ptMyOf(n,who);if(q)return {seed:q.my.nm,age:ptMyAge(q.c,q.my),my:q.my,c:q.c};}const m=who==='lead'||ptIsMy(who)?null:cabOf(n)[who];return m?{seed:m.nm,age:cvMinAge(m,Date.now()),m}:{seed:ptLeadSeed(n),age:(()=>{try{return leaderAge(n);}catch(e){return 50;}})()};}
 /* the look as shown: the dress code under a minister's own choices */
 function ptShown(n,who,cur){if(who==='lead')return cur.l;const code=ptCodeOf(n);return Object.assign({},code?code[2]:{},cur.l);}
-function ptLockedIn(n,who,cur){const L=ptShown(n,who,cur),ids=Object.keys(L).map(k=>k+L[k]).filter(id=>(PT_LOCK[id]||PT_SHOP[id])&&!ptHas(n,id));if(who==='lead'&&cur.r&&!ptHas(n,'r'+cur.r))ids.push('r'+cur.r);
+/* the pieces shown that are not held; what the dress code brings is the code's business, not the minister's */
+function ptLockedIn(n,who,cur){const L=ptShown(n,who,cur),code=who==='lead'?null:ptCodeOf(n),ids=[...new Set(Object.keys(L).filter(k=>!code||cur.l[k]===L[k]).map(k=>ptIdOf(k,L[k])))].filter(id=>(PT_LOCK[id]||PT_SHOP[id])&&!ptHas(n,id));if(who==='lead'&&cur.r&&!ptHas(n,'r'+cur.r))ids.push('r'+cur.r);
   if(who==='lead'&&cur.i&&PT_SHOP['i'+cur.i]&&!ptHas(n,'i'+cur.i))ids.push('i'+cur.i);
-  /* what the dress code brings is the code's business, not the minister's */
-  if(who!=='lead'){const code=ptCodeOf(n);if(code)return ids.filter(id=>cur.l[id[0]]!=null&&cur.l[id[0]]===+id.slice(1));}return ids;}
-function ptMed(n,who,cur,cls,big){
-  const s=ptSitter(n,who),L=ptShown(n,who,cur),o={seed:s.seed,look:L,old:ptOld(L,s.age),cls,...ptNat(n)};
+  return ids;}
+function ptOpts(n,who,cur,cls,big){
+  const s=ptSitter(n,who),L=ptShown(n,who,cur),o={seed:s.seed,look:L,old:ptOld(L,s.age),cls,pi:'var(--cv-'+(who==='lead'?'lead':who)+')',...ptNat(n),...ptTerm(who==='lead'?ptTermStart(n):(s.my||s.m||{}).t)};
   if(who==='lead'){const ink=ptInk(n,cur.i,1);if(ink)o.ink=ink;if(big&&cur.r)o.ring=cur.r;}
   else if(ptIsMy(who))o.ink='var(--accent)';
-  return cvMed(o);
+  return o;
 }
 /* the hair that covers the ear (and so an earring): long, the powdered wig, the bob, long waves */
 const PT_EAR_HID=[2,6,13,17];
 function ptLockWords(id){const l=PT_LOCK[id];return l?l[0]:PT_SHOP[id]?'Part of '+ptPackFrom(ptPackOf(id))+' in the Shop':'';}
-/* Shop pieces being tried on, by pack: "the Tricorne (from the Age of Sail Pack)" and a button to each pack */
-function ptShopWarn(ids){const by=new Map();for(const id of ids){const p=ptPackOf(id);if(!by.has(p))by.set(p,[]);by.get(p).push(id);}
-  const one=by.size===1,[p0]=by.keys(),what=list([...by].map(([p,a])=>list(a.map(id=>'the '+ptPieceName(id)))+(one?'':' (from '+ptPackFrom(p)+')')));
-  return `<p class="pt-warn pt-warn-s">${one?'From '+esc(ptPackFrom(p0))+' in the Shop':'From the Shop'}: ${esc(what)}. You are trying ${ids.length===1?'it':'them'} on; saving needs ${one?'the pack':'the packs'}. ${[...by.keys()].map((p,i)=>`<button type="button" class="linkish small"${i?'':' id="pt-shop"'} data-act="pt-shop" data-p="${p}">See ${esc(ptPackFrom(p))}</button>`).join(' ')}</p>`;}
 /* the next piece in a row the player is offered, going d (1 or -1) from v */
 function ptStepTo(n,k,v,d){const m=k==='r'?PT_RING_N.length:PT_ROW_BY[k][2].length;let x=v;for(let i=0;i<m;i++){x=(x+d+m)%m;if(ptOffered(n,k+x))return x;}return v;}
-const ptLc=s=>s.charAt(0).toLowerCase()+s.slice(1);
+/* the section's own page, game/lazy/ptedit.js, is fetched when the section is opened; the other sections keep only its heading */
 function ptCzSec(n){
   if(CZ.sec!=='r')return czShell('r','pt-czsec','VI','Portraits');
-  const cab=cabOf(n),who=PT.who=PT.who==='lead'||(!ptIsMy(PT.who)&&cab[PT.who])||ptMyOf(n,PT.who)?PT.who:'lead',cur=ptCur(n,who),s=ptSitter(n,who),L=ptShown(n,who,cur),base=ptBase(s.seed),code=ptCodeOf(n),dirty=!!PT.dr[who];
-  const people=[['lead',n.leader||'Leader']].concat(PF_KEYS.map(pf=>[pf,cvDept(pf)]));
-  const whoRow=`<div class="pt-who" role="group" aria-label="Whose portrait">${people.map(([k,l])=>{const m=k==='lead'?null:cab[k];if(k!=='lead'&&!m)return `<button type="button" class="pt-p" disabled style="--pc:var(--cv-${k})">${cvMed({cls:'cv-med-s',vac:1})}<span>${esc(l)}</span><small>Vacant</small></button>`;
-    const c=ptCur(n,k);return `<button type="button" class="pt-p${k===who?' on':''}" id="pt-p-${k}" data-act="pt-who" data-v="${k}" aria-pressed="${k===who}" style="--pc:${k==='lead'?ptInk(n,c.i)||'var(--cv-lead)':'var(--cv-'+k+')'}">${ptMed(n,k,c,'cv-med-s')}<span>${esc(l)}</span>${PT.dr[k]?'<small class="pt-dot">Unsaved</small>':''}</button>`;}).join('')}</div>`;
-  const my=ptIsMy(who)?s.my:null,mys=ptMyList(n);
-  const myRow=mys.length?`<div class="pt-who pt-who-my" role="group" aria-label="Mayors"><span class="pt-who-h">Mayors</span>${mys.map(k=>{const q=ptMyOf(n,k),c=ptCur(n,k);
-    return `<button type="button" class="pt-p${k===who?' on':''}" id="pt-p-${k}" data-act="pt-who" data-v="${k}" aria-pressed="${k===who}" style="--pc:var(--accent)">${ptMed(n,k,c,'cv-med-s')}<span>${esc(cityLabel(n,q.c))}</span>${PT.dr[k]?'<small class="pt-dot">Unsaved</small>':''}</button>`;}).join('')}</div>`
-    :`<p class="hint pt-my-none">Your cities’ mayors sit here too, once a city has one. Appoint them on a city’s People tab.</p>`;
-  const nm=who==='lead'?`${esc(n.leader||'Leader')}${n.ruler?' '+esc(n.ruler):''}`:esc((my||s.m).nm),nick=who==='lead'&&cur.k&&PT_NICK_BY[cur.k]?PT_NICK_BY[cur.k][1]:'';
-  const pc=who==='lead'?ptInk(n,cur.i,1)||'var(--cv-lead)':my?'var(--accent)':'var(--cv-'+who+')',locked=ptLockedIn(n,who,cur),lkE=locked.filter(id=>!PT_SHOP[id]),lkS=locked.filter(id=>PT_SHOP[id]);
-  const prev=`<div class="pt-prev" style="--pc:${pc}">${ptMed(n,who,cur,who==='lead'?'cv-med-l pt-big':'pt-big',1)}
-    <p class="pt-pf">${who==='lead'?'Head of government':my?'Mayor of '+esc(cityLabel(n,s.c)):esc(PF[who][2])}</p><p class="pt-nm">${nm}${nick?` <em class="pt-nk">${esc(nick)}</em>`:''}</p>
-    <p class="pt-cp">${who==='lead'?esc(ptCaption(n)):my?`Age ${s.age} · ${esc(CX_TRAITS[my.tr][0])} · in office since ${esc(cvDay(my.t))}`:`Age ${s.age}${s.m.t?' · in office since '+esc(cvDay(s.m.t)):''}`}</p>
-    <div class="pt-sizes" aria-hidden="true">${ptMed(n,who,cur,'cv-med-m')}${ptMed(n,who,cur,'cv-med-s')}</div>
-    ${lkE.length?`<p class="pt-warn">Not yet earned: ${esc(list(lkE.map(id=>'the '+ptPieceName(id)+' ('+ptLc(ptLockWords(id))+')')))}. You can try ${lkE.length===1?'it':'them'} on, and save once earned.</p>`:''}
-    ${lkS.length?ptShopWarn(lkS):''}
-    <div class="pt-acts"><button type="button" class="btn ghost small-btn" id="pt-rand" data-act="pt-rand">Draw again</button><button type="button" class="btn ghost small-btn" id="pt-reset" data-act="pt-reset">Back to original</button></div>
-    <div class="pt-acts"><button type="button" class="btn" id="pt-save" data-act="pt-save"${!dirty||locked.length?' disabled':''}>Save portrait</button>${dirty?'<button type="button" class="linkish small" id="pt-undo" data-act="pt-undo">Discard changes</button>':''}</div></div>`;
-  const rows=PT_ROWS.map(([k,label,names])=>{
-    if(k==='s'){const v=L.s||0;
-      return `<div class="pt-row"><span class="pt-rl" id="pt-l-s">${esc(label)}</span><div class="pt-sw" role="group" aria-labelledby="pt-l-s">${names.map((nm,i)=>`<button type="button" class="pt-ink pt-skin${i?'':' pt-eng'}" id="pt-s-${i}" data-act="pt-skin" data-v="${i}" aria-pressed="${v===i}" title="${esc(nm)}" aria-label="${esc(nm)}" style="--sw:${i?PT_SKIN[i][0]:pc}"></button>`).join('')}</div><p class="pt-note">${esc(names[v])}${v?'. Banknotes stay engraved in one ink.':': in one ink, like an engraving.'}</p></div>`;}
-    const own=cur.l[k]!=null,byCode=!own&&who!=='lead'&&code&&code[2][k]!=null,v=L[k]!=null?L[k]:k==='h'?base.hair:k==='d'?base.col:0,drawn=!own&&!byCode&&(k==='h'||k==='d');
-    const id=k+v,lock=PT_LOCK[id]&&!ptHas(n,id),shop=PT_SHOP[id]&&!ptHas(n,id);
-    let note=lock?'Earned: '+ptLockWords(id)+'.':shop?ptLockWords(id)+': try it on here.':'';
-    if(k==='g'){const on=[s.age>=62,s.age>=50,true,false][v];note=(note?note+' ':'')+`Age ${s.age}: ${on?'grey':'not grey'} with this setting.`;}
-    if(k==='x'&&(v===3||v===7)){const hh=L.h!=null?L.h:base.hair;if(PT_EAR_HID.includes(hh))note='Hidden: the hair covers the ear.';}
-    const shown=names.map((nm,i)=>i).filter(i=>i===v||ptOffered(n,k+i));
-    const opts=shown.map(i=>`<option value="${i}"${i===v?' selected':''}>${esc(names[i])}${PT_LOCK[k+i]&&!ptHas(n,k+i)?' (earned in play)':PT_SHOP[k+i]&&!ptHas(n,k+i)?' ('+(PT_PACK_N[ptPackOf(k+i)]||'Shop')+')':''}</option>`).join('');
-    return `<div class="pt-row"><span class="pt-rl" id="pt-l-${k}">${esc(label)}</span><div class="pt-step"><button type="button" class="pt-arw" id="pt-${k}-p" data-act="pt-step" data-k="${k}" data-d="-1" aria-label="Previous: ${esc(label.toLowerCase())}">‹</button><span class="pt-o"><output aria-labelledby="pt-l-${k}" aria-live="polite">${esc(names[v])}${drawn?'<span class="pt-tag">as drawn</span>':byCode?'<span class="pt-tag">dress code</span>':''}${lock?'<span class="pt-tag pt-earn">Earned</span>':shop?'<span class="pt-tag pt-earn">Shop</span>':''}</output><select class="pt-sel" id="pt-${k}-s" data-k="${k}" aria-label="${esc(label)}: all ${shown.length}">${opts}</select></span><button type="button" class="pt-arw" id="pt-${k}-n" data-act="pt-step" data-k="${k}" data-d="1" aria-label="Next: ${esc(label.toLowerCase())}">›</button></div>${note?`<p class="pt-note">${esc(note)}</p>`:''}</div>`;}).join('');
-  let lead='';
-  if(who==='lead'){
-    const inkN=(PT_INKS.find(x=>x[0]===cur.i)||PT_INKS[0])[1],inkS=PT_SHOP['i'+cur.i]&&!ptHas(n,'i'+cur.i),rl=PT_LOCK['r'+cur.r]&&!ptHas(n,'r'+cur.r),rs=PT_SHOP['r'+cur.r]&&!ptHas(n,'r'+cur.r),z=n.ptz||{k:[]},earned=PT_NICKS.filter(x=>z.k.includes(x[0])),todo=PT_NICKS.filter(x=>!z.k.includes(x[0]));
-    lead=`<div class="pt-row"><span class="pt-rl">Ink</span><div class="pt-sw" role="group" aria-label="Ink">${PT_INKS.filter(([k])=>k===cur.i||ptOffered(n,'i'+k)).map(([k,l,c])=>{const sl=PT_SHOP['i'+k]&&!ptHas(n,'i'+k),t=sl?l+', from '+ptPackFrom(ptPackOf('i'+k))+' in the Shop: try it on':l;return `<button type="button" class="pt-ink${k==='flag'?' pt-flag':''}${sl?' pt-ink-s':''}" id="pt-i-${k}" data-act="pt-ink" data-v="${k}" aria-pressed="${cur.i===k}" title="${esc(t)}" aria-label="${esc(t)}" style="--sw:${k==='flag'?ptFlagInk(n):c}"></button>`;}).join('')}</div><p class="pt-note">${esc(inkN)}${inkS?', from '+esc(ptPackFrom(ptPackOf('i'+cur.i)))+' in the Shop':''}. Ministers keep their department colours, which tell you the department.</p></div>
-      <div class="pt-row"><span class="pt-rl" id="pt-l-r">Ring</span><div class="pt-step"><button type="button" class="pt-arw" id="pt-r-p" data-act="pt-ring" data-d="-1" aria-label="Previous ring">‹</button><output aria-labelledby="pt-l-r" aria-live="polite">${esc(PT_RING_N[cur.r])}${rl?'<span class="pt-tag pt-earn">Earned</span>':rs?'<span class="pt-tag pt-earn">Shop</span>':''}</output><button type="button" class="pt-arw" id="pt-r-n" data-act="pt-ring" data-d="1" aria-label="Next ring">›</button></div>${rl?`<p class="pt-note">Earned: ${esc(ptLockWords('r'+cur.r))}.</p>`:rs?`<p class="pt-note">${esc(ptLockWords('r'+cur.r))}: try it on here.</p>`:''}</div>
-      <div class="pt-row pt-nicks"><span class="pt-rl">Nickname</span><div class="pt-nk-l" role="group" aria-label="Nickname"><button type="button" class="pt-nkb" id="pt-k-" data-act="pt-nick" data-v="" aria-pressed="${!cur.k}">None</button>${earned.map(([k,w])=>`<button type="button" class="pt-nkb" id="pt-k-${k}" data-act="pt-nick" data-v="${k}" aria-pressed="${cur.k===k}">${esc(w)}</button>`).join('')}</div>
-        <p class="pt-note">${earned.length?'Earned by this leader in office.':'This leader has not earned a nickname yet.'}</p>${todo.length?`<details class="pt-note pt-todo"><summary>How nicknames are earned (${todo.length} still to earn)</summary><ul>${todo.map(([k,w,how])=>`<li><i>${esc(w)}</i>: ${esc(how.charAt(0).toLowerCase()+how.slice(1))}</li>`).join('')}</ul></details>`:''}</div>`;
-  }
-  const codes=`<div class="pt-code"><h3 class="pt-h3">Cabinet dress code</h3><p class="hint">One choice dresses every minister and mayor, and new ones arrive dressed to it. Their own choices still win. The head of government dresses apart.</p>
-    <div class="pt-codes" role="group" aria-label="Dress code"><button type="button" class="pt-cd" id="pt-c-none" data-act="pt-code" data-v="" aria-pressed="${!code}">As drawn</button>${PT_CODES.map(([k,l,set])=>{const lk=ptCodeLocks(n,set);return `<button type="button" class="pt-cd" id="pt-c-${k}" data-act="pt-code" data-v="${k}" aria-pressed="${code&&code[0]===k}"${lk.length?` disabled aria-describedby="pt-c-${k}-w"`:''}>${esc(l)}</button>`;}).join('')}</div>
-    <p class="pt-note">${code?esc(code[3]):'Every minister keeps the look drawn from their name.'}</p>
-    ${PT_CODES.map(([k,l,set])=>{const lk=ptCodeLocks(n,set);return lk.length?`<p class="pt-note pt-cl" id="pt-c-${k}-w">${esc(l)} needs ${esc(list(lk.map(id=>'the '+ptPieceName(id)+' ('+ptLc(ptLockWords(id))+')')))}.</p>`:'';}).join('')}</div>`;
-  return `<section class="cz-sec pt-czsec" id="cz-sec-r"><h2 class="fs-l"><span class="fs-n">VI</span>Portraits</h2>
-    <p class="hint fs-hint">The faces of your government, as they hang on the Government page, in the Museum and on your banknotes, and your cities’ mayors, as they appear on each city’s page; visitors see them too. Everything stays in the engraved style, in one ink or with a skin colour; some pieces are earned in play. Click a part’s name to pick from the whole list.</p>
-    ${whoRow}${myRow}<div class="pt-sheet">${prev}<div class="pt-rows">${rows}${lead}</div></div>${codes}</section>`;
+  PT.who=PT.who==='lead'||(!ptIsMy(PT.who)&&cabOf(n)[PT.who])||ptMyOf(n,PT.who)?PT.who:'lead';
+  const m=lzMod('ptedit');return m?m.section():`<section class="cz-sec pt-czsec" id="cz-sec-r"><h2 class="fs-l"><span class="fs-n">VI</span>Portraits</h2>${lzWait('ptedit','the portraits')}</section>`;
 }
 CZ_SECS.push(['r','Portraits','portraits portrait face faces skin colour color hair hairstyle beard moustache hat crown wig dress leader minister cabinet mayor mayors city dress code nickname ink ring']);CZ_TABS.find(t=>t[0]==='id')[2].push('r');
 CZ_SLUG.r='portraits';CZ_SEC_SUB.r='Faces of the leader, cabinet and mayors';
@@ -1344,58 +1349,11 @@ function ptDesigned(n,old){
   const was=new Map((old.cities||[]).map(c=>[c.id,c.my]));
   return (n.cities||[]).some(c=>{const m=c.my,o=was.get(c.id);return !!m&&!!o&&m.nm===o.nm&&m.t===o.t&&J(m.l)!==J(o.l);});
 }
-function ptSetPart(n,who,k,v){
-  const row=PT_ROW_BY[k];if(!row||!Number.isInteger(v)||v<0||v>=row[2].length)return;
-  const d=ptDraft(n,who),base=ptBase(ptSitter(n,who).seed);d.l[k]=v;
-  if(who==='lead'&&!d.l[k]&&k!=='h'&&k!=='d')delete d.l[k];
-  if(who==='lead'&&(k==='h'&&d.l.h===base.hair||k==='d'&&d.l.d===base.col))delete d.l[k];
-  /* no dress code sets the skin, so "Engraved" is simply no choice */
-  if(k==='s'&&!v)delete d.l.s;
-  ptTidy(n,who);render();
-}
-function ptRandom(n,who){
-  const r=Math.random,pick=k=>{const ok=PT_ROW_BY[k][2].map((_,i)=>i).filter(i=>ptHas(n,k+i));return ok[Math.floor(r()*ok.length)];};
-  const L={h:pick('h'),d:pick('d')};if(r()<.5)L.n=1+Math.floor(r()*4);if(r()<.4)L.c=1+Math.floor(r()*3);if(r()<.3)L.b=1+Math.floor(r()*3);if(r()<.2)L.f=1;
-  if(r()<.45)L.e=pick('e')||0;if(r()<.5)L.w=pick('w')||0;if(r()<.35)L.x=pick('x')||0;
-  for(const k of Object.keys(L))if(!L[k]&&k!=='h'&&k!=='d')delete L[k];return L;
-}
-/* a change in the editor keeps what was pressed where it was on the screen. render() holds the scroll still, yet on
-   the owner's screen (15 Nov 2026) every change slid the page down by 107 px, which no test browser repeated. So the
-   control (or the section, when the control is gone or rides in the sticky preview column, which scrolling does not
-   move) is put back where it was once the change is drawn, and again while late layout settles, until the reader
-   scrolls or types */
-function ptStay(el){
-  const pinned=e=>{for(let p=e;p&&p!==document.body;p=p.parentElement){const s=getComputedStyle(p).position;if(s==='sticky'||s==='fixed')return true;}return false;};
-  const at=[];for(const e of [el.id?el:el.closest('[id]'),document.getElementById('cz-sec-r')])if(e&&e.id&&!pinned(e))at.push([e.id,e.getBoundingClientRect().top]);
-  if(!at.length)return;
-  const tk={},EV=['wheel','touchmove','keydown'],off=()=>{if(PT.keep===tk)PT.keep=null;for(const t of EV)removeEventListener(t,off,true);};
-  PT.keep=tk;for(const t of EV)addEventListener(t,off,{capture:true,passive:true});
-  const fix=()=>{if(PT.keep!==tk)return;for(const [id,t0] of at){const e=document.getElementById(id);if(!e)continue;const d=e.getBoundingClientRect().top-t0;
-    if(Math.abs(d)>1){window.scrollBy({top:d,left:0,behavior:'instant'});if(Math.abs(e.getBoundingClientRect().top-t0-d)<1)off();}return;}};
-  queueMicrotask(fix);requestAnimationFrame(fix);setTimeout(fix,150);setTimeout(fix,400);setTimeout(()=>{fix();off();},900);
-}
+/* what is pressed outside the editor, or leaves it; the editor's own controls are data-pt, in game/lazy/ptedit.js */
 document.addEventListener('click',e=>{
-  const el=e.target.closest&&e.target.closest('[data-act^="pt-"]');if(!el||!S.nation||el.disabled)return;const a=el.dataset.act,n=S.nation,who=PT.who;
-  if(a!=='pt-edit'&&a!=='pt-shop')ptStay(el);
-  if(a==='pt-edit'){PT.who=el.dataset.v||'lead';czSecSet('r');if(S.view==='customise'){render();czSecTop();}else go('customise');return;}
-  if(a==='pt-who'){PT.who=el.dataset.v;render();return;}
-  if(a==='pt-step'){const k=el.dataset.k,row=PT_ROW_BY[k];if(!row)return;const s=ptSitter(n,who),base=ptBase(s.seed),L=ptShown(n,who,ptCur(n,who));
-    const v=L[k]!=null?L[k]:k==='h'?base.hair:k==='d'?base.col:0;ptSetPart(n,who,k,ptStepTo(n,k,v,+el.dataset.d));return;}
-  if(a==='pt-skin'){ptSetPart(n,who,'s',+el.dataset.v);return;}
-  if(a==='pt-ink'){ptDraft(n,who).i=el.dataset.v;ptTidy(n,who);render();return;}
-  if(a==='pt-ring'){const d=ptDraft(n,who);d.r=ptStepTo(n,'r',d.r,+el.dataset.d);ptTidy(n,who);render();return;}
-  if(a==='pt-shop'){e.preventDefault();SHOP.dr=PT_PACK_N[el.dataset.p]?el.dataset.p:'mayapack';SHOP.drNew=true;go('shop');return;}
-  if(a==='pt-nick'){ptDraft(n,who).k=el.dataset.v;ptTidy(n,who);render();return;}
-  if(a==='pt-rand'){const d=ptDraft(n,who),sk=d.l.s;d.l=ptRandom(n,who);if(sk)d.l.s=sk;ptTidy(n,who);render();return;}
-  if(a==='pt-reset'){ptDraft(n,who).l={};ptTidy(n,who);render();return;}
-  if(a==='pt-undo'){delete PT.dr[who];render();return;}
-  if(a==='pt-save'){ptSave();return;}
-  if(a==='pt-code'){const v=el.dataset.v,c=v?PT_CODES.find(x=>x[0]===v):null;if(c&&ptCodeLocks(n,c[2]).length)return;const x=clone(n);if(c)x.cdc=v;else delete x.cdc;commit(x);render();
-    toast(c?`The cabinet now dresses ${c[1].toLowerCase()} style.`:'Every minister is back to the look drawn from their name.');return;}
-});
-document.addEventListener('change',e=>{
-  const el=e.target;if(!el||!el.classList||!el.classList.contains('pt-sel')||!S.nation)return;
-  ptStay(el);ptSetPart(S.nation,PT.who,el.dataset.k,+el.value);
+  const el=e.target.closest&&e.target.closest('[data-act^="pt-"]');if(!el||!S.nation||el.disabled)return;const a=el.dataset.act;
+  if(a==='pt-edit'){PT.who=el.dataset.v||'lead';PT.fresh=1;czSecSet('r');if(S.view==='customise'){render();czSecTop();}else go('customise');return;}
+  if(a==='pt-shop'){e.preventDefault();SHOP.dr=PT_PACK_N[el.dataset.p]?el.dataset.p:'mayapack';SHOP.drNew=true;go('shop');}
 });
 /* the help page's word on the Shop's portrait pieces: the packs on sale or held, and what each adds */
 function ptHelpShop(){
@@ -1403,9 +1361,9 @@ function ptHelpShop(){
   const ps=Object.keys(PT_PACK_N).filter(p=>by[p]&&(ptPackSells(p)||shopOwns(p)||(p==='idpack'&&shopOwns('founder'))));if(!ps.length)return '';
   const maya=ps.includes('mayapack'),rest=ps.filter(p=>p!=='mayapack');
   return `<p>Packs in the Shop add pieces too.${maya?' The <b>Mayan Pack</b> adds three headdresses, two hairstyles, three kinds of dress, jade ear spools, a nose bead, a stepped-fret ring and a jade ink.':''}${rest.length?' '+(maya?'The others add a few. ':'')+rest.map(p=>`<b>${esc(PT_PACK_N[p])}</b>: ${esc(list(by[p]))}`).join('; ')+'.':''} You can try them on here; saving needs the pack. Other players see them on your portraits once the pack is yours.</p>`;}
-HELP_EXT.push({k:'portraits',t:'Portraits of the government',body:n=>`<p>The head of government and every minister has a portrait: a bust in profile, engraved in one ink. It is drawn from their name, and you can change it in <b>Customise › Portraits</b>, or with <b>Edit portrait</b> on a cabinet card: a skin colour (or the one ink of an engraving), twenty-four kinds of hair, nose, chin and brow, which way they face, grey hair, a beard, moustache or stubble, a hat, nineteen kinds of dress and one detail. Pick a part with the arrows, or click its name for the whole list, and save. Banknotes stay engraved in one ink.</p>
-<p>The head of government also has an ink, a ring and a nickname. Nicknames are earned in office, such as “the Builder” for 25 buildings finished or “the Wise” for 100 edicts decided. A new leader starts without one. A leader who is renamed keeps their face, and a minister who takes over brings theirs.</p>
-<p>The <b>cabinet dress code</b> dresses every minister at once, and new ministers arrive dressed to it. A few pieces are earned in play: the crown and the ermine robe by keeping a leader in office, the laurel wreath with a gold medal at the Meridian Games, the bicorne by taking land in a war, and more. You can try any of them on before you have them.</p>
+HELP_EXT.push({k:'portraits',t:'Portraits of the government',body:n=>`<p>The head of government and every minister has a portrait: a bust in profile, engraved in one ink. It is drawn from their name, and you can change it in <b>Customise › Portraits</b>, or with <b>Edit portrait</b> on a cabinet card. The editor has four tabs:</p><ul><li><b>Face</b>: the skin (or the one ink of an engraving), the shape of the head, the expression, nose, chin, brow, eyes and lips, and a detail on the face and one at the ear.</li><li><b>Hair</b>: twenty-four kinds of hair and its colour, grey hair, and a beard, moustache or stubble.</li><li><b>Clothes</b>: nineteen kinds of dress, headwear, a colour for each, and a detail on the chest or the medals your nation has really won.</li><li><b>Frame</b>: the background, the ring, the engraver’s shading and which way they face.</li></ul><p>Every tile shows your own sitter with that piece on. Choose one and save; Undo goes back a step. <b>Eight new faces</b> draws eight at once and keeps the parts you lock, each person has three <b>outfits</b> to change between, and <b>Save as a picture</b> downloads the portrait. A face grows older in office unless you switch that off. Banknotes stay engraved in one ink.</p>
+<p>The head of government also has an ink and a nickname; ministers and mayors can have a ring too. Nicknames are earned in office, such as “the Builder” for 25 buildings finished or “the Wise” for 100 edicts decided. A new leader starts without one. A leader who is renamed keeps their face, and a minister who takes over brings theirs.</p>
+<p>The <b>cabinet dress code</b> dresses every minister at once, and new ministers arrive dressed to it. A few pieces are earned in play: the crown and the ermine robe by keeping a leader in office, the laurel wreath with a gold medal at the Meridian Games, the bicorne by taking land in a war, and more. Five rings come with an achievement, whose card names the ring, and two more, Runway and Flight path, when your first Airport opens. You can try any of them on before you have them.</p>
 ${ptHelpShop()}
 <p>Portraits show on the Government page, in the Museum (where past leaders hang as they looked on their last day), on visits and on your banknotes.</p>`});
 

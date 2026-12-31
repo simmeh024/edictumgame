@@ -79,7 +79,7 @@ What a link brings is worked out by the game (`wgFx`, `wgEcon`), for every natio
 numbers and the game's are held to each other by a test: change both.
 
 What is in the save, in the half that the server and the region read (`gwl` is something else: gifts given): `gwq` (paid, not settled), `gwt` (aid flights unloaded), `gwno` (no guests), `gwtr` (Tourism that is there because of
-links), `gwr` (the region the links are of), `psp` (stamps), `gwx` (products). `SAVE_BV` is 5 since tier IV.
+links), `gwr` (the region the links are of), `psp` (stamps), `gwx` (products). `SAVE_BV` went to 5 with tier IV.
 
 ## What it will not do
 

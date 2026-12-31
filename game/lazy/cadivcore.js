@@ -10,7 +10,7 @@ const {} = G;
    tools/ca-div-lazy.mjs), so a page never shows a division the server would make differently.
 
    A battalion is a slot record (idea 473), the same in a division and in a base's reserve:
-     {m, x, pk, u, wc, wh?, rf?}
+     {m, x, pk, u, wc, wh?, bt?, rf?}
        m   the model, by its catalogue id (functions/ca-models.json)
        x   its experience band, 0 Green to 4 Legendary (the enlisted ranks OR-1, OR-3, OR-5, OR-7 and OR-9); between two
            bands once units join it, because experience is averaged by count
@@ -18,9 +18,10 @@ const {} = G;
            band)
        u   {[mark]: count}: its units by the mark each was built at (idea 129)
        wc  its wounded crew (#803 counts them), from battles alone (#830, functions/ca-loss-core.js); wh: until when they lie
+       bt  how many of its units are battered (#849, functions/ca-cap-core.js): they fight less well until a refit
        rf  its refit to a newer mark while it is in one or waits for a bay (#821, functions/ca-refit-core.js): until then
            no unit is moved out of it or into it, and its division is not disbanded. Units built still join it
-   There is no damaged state: losses are whole units.
+   Losses are whole units.
 
    A nation's army record (caForces/{uid}, functions/ca-forces.js) holds:
      div  {[id]: {b, n, at, rd?, c?, lc?, kc?, s: [slot…]}}: each division's base, its number (its name: 1st Division), when it
@@ -112,12 +113,22 @@ function unitsOf(u) {
 }
 /* a battalion's wounded crew, and until when they lie (#830: functions/ca-loss-core.js): {wc, wh}, wh only with some */
 const hurtOf = sl => { const wc = Number.isInteger(sl.wc) && sl.wc > 0 ? sl.wc : 0; return { wc, ...(wc && fin(sl.wh) && sl.wh > 0 ? { wh: sl.wh } : {}) }; };
+/* a battalion's battered units (#849), never more than its n: {bt}, or nothing with none */
+const batOf = (sl, n) => (Number.isInteger(sl.bt) && sl.bt > 0 && n > 0 ? { bt: Math.min(sl.bt, n) } : {});
+/* of c units that leave battalion s, which has n: how many of its battered ones go along, their share of them rounded up, so
+   that moving units about makes none whole again. They are taken off s */
+function batGo(s, n, c) {
+  const bt = batOf(s, n).bt || 0, k = Math.min(bt, Math.ceil(bt * c / n - 1e-9));
+  if (bt > k) s.bt = bt - k; else delete s.bt;
+  return k ? { bt: k } : {};
+}
 /* a battalion's refit (#821: functions/ca-refit-core.js reads and writes it), kept as it is while well formed; anything else
    is dropped, and the battalion is not in refit */
 function rfKept(r) {
   if (!plain(r) || !idOk(r.id) || !markOk(r.to) || !Number.isInteger(r.to) || !Number.isInteger(r.n) || r.n < 0 || r.n > 99 || !fin(r.s) || !fin(r.ms) || !(r.ms > 0) || !fin(r.at)) return null;
   const u = unitsOf(r.u), p = Object.fromEntries(Object.entries(plain(r.p) ? r.p : {}).filter(([k, c]) => /^[a-z]{1,12}$/.test(k) && countOk(c)));
-  return Object.keys(u).length ? { id: r.id, to: r.to, u, n: r.n, s: r.s, ms: r.ms, p, at: r.at, cv: Number.isInteger(r.cv) ? r.cv : 0, due: idOk(r.due) ? r.due : '' } : null;
+  const bt = countOk(r.bt) ? { bt: r.bt } : {};
+  return Object.keys(u).length || bt.bt ? { id: r.id, to: r.to, u, ...bt, n: r.n, s: r.s, ms: r.ms, p, at: r.at, cv: Number.isInteger(r.cv) ? r.cv : 0, due: idOk(r.due) ? r.due : '' } : null;
 }
 const inRefit = sl => { const r = rfKept(sl.rf); return r ? { rf: r } : {}; };
 /* a battalion made whole: what is missing or wrong is read as nothing (an empty u, Green, no wounded); null when it is
@@ -125,7 +136,7 @@ const inRefit = sl => { const r = rfKept(sl.rf); return r ? { rf: r } : {}; };
 function slotOf(sl) {
   if (!plain(sl) || !idOk(sl.m)) return null;
   const u = unitsOf(sl.u), n = slotCount({ u });
-  return { m: sl.m, x: r3(clamp(fin(sl.x) ? sl.x : 0, 0, EXP_BANDS.length - 1)), pk: Math.max(n, Number.isInteger(sl.pk) && sl.pk > 0 ? sl.pk : 0), u, ...hurtOf(sl), ...inRefit(sl) };
+  return { m: sl.m, x: r3(clamp(fin(sl.x) ? sl.x : 0, 0, EXP_BANDS.length - 1)), pk: Math.max(n, Number.isInteger(sl.pk) && sl.pk > 0 ? sl.pk : 0), u, ...hurtOf(sl), ...batOf(sl, n), ...inRefit(sl) };
 }
 /* a division's name: 1st Division, 2nd Division… (the Guard, which Muster Day makes, says so) */
 function ordinal(n) {
@@ -166,7 +177,7 @@ function layoutOf(counts, army, bases) {
     if (!s) return null;
     const u = {};
     for (const [mk, c] of Object.entries(s.u)) { const got = take(s.m, Number(mk), c); if (got) u[mk] = got; }
-    return Object.keys(u).length ? { ...s, u } : null;
+    return Object.keys(u).length ? { ...s, u, ...batOf(s, slotCount({ u })) } : null;
   };
   const A = plain(army) ? army : {}, D = plain(A.div) ? A.div : {}, R = plain(A.rs) ? A.rs : {};
   const list = (Array.isArray(bases) ? bases : []).filter(b => b && idOk(b.id)).sort((a, b) => (fin(a.at) ? a.at : 0) - (fin(b.at) ? b.at : 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
@@ -198,8 +209,8 @@ function layoutOf(counts, army, bases) {
 /* the record's fields a layout writes back: div and rs, as Firestore keeps them (maps, no nested arrays) */
 function layoutRecord(L) {
   const div = {}, rs = {};
-  for (const [id, d] of Object.entries(L.divs)) div[id] = { b: d.b, n: d.n, at: d.at, ...(d.g ? { g: true } : {}), ...(d.rd ? { rd: { ...d.rd } } : {}), ...(d.c ? { c: { ...d.c } } : {}), ...(d.mr ? { mr: d.mr } : {}), ...(d.df ? { df: d.df } : {}), ...(lcKept(d.lc) !== null ? { lc: d.lc } : {}), ...(d.kc ? { kc: true } : {}), s: d.s.map(s => ({ m: s.m, x: s.x, pk: s.pk, u: { ...s.u }, ...hurtOf(s), ...inRefit(s) })) };
-  for (const [b, list] of Object.entries(L.rs)) if (list.length) rs[b] = list.map(s => ({ m: s.m, x: s.x, pk: s.pk, u: { ...s.u }, ...hurtOf(s), ...inRefit(s) }));
+  for (const [id, d] of Object.entries(L.divs)) div[id] = { b: d.b, n: d.n, at: d.at, ...(d.g ? { g: true } : {}), ...(d.rd ? { rd: { ...d.rd } } : {}), ...(d.c ? { c: { ...d.c } } : {}), ...(d.mr ? { mr: d.mr } : {}), ...(d.df ? { df: d.df } : {}), ...(lcKept(d.lc) !== null ? { lc: d.lc } : {}), ...(d.kc ? { kc: true } : {}), s: d.s.map(s => ({ m: s.m, x: s.x, pk: s.pk, u: { ...s.u }, ...hurtOf(s), ...batOf(s, slotCount(s)), ...inRefit(s) })) };
+  for (const [b, list] of Object.entries(L.rs)) if (list.length) rs[b] = list.map(s => ({ m: s.m, x: s.x, pk: s.pk, u: { ...s.u }, ...hurtOf(s), ...batOf(s, slotCount(s)), ...inRefit(s) }));
   return { div, rs };
 }
 const copy = L => ({ divs: Object.fromEntries(Object.entries(L.divs).map(([id, d]) => [id, { ...d, ...(d.rd ? { rd: { ...d.rd } } : {}), ...(d.c ? { c: { ...d.c } } : {}), s: d.s.map(s => ({ ...s, u: { ...s.u } })) }])),
@@ -229,20 +240,21 @@ function takeFrom(s, u) {
   return want;
 }
 /* units joining a battalion: their experience averaged in, the peak raised, any wounded who came with them added (h:
-   {wc, wh}), all of them lying until the last is healed */
+   {wc, wh}), all of them lying until the last is healed, and the battered among them (bt) */
 function join(t, u, x, h) {
   const n = slotCount(t), c = Object.values(u).reduce((a, b) => a + b, 0);
   t.x = joinExp(n, t.x, c, x);
   for (const [mk, k] of Object.entries(u)) t.u[mk] = (t.u[mk] || 0) + k;
   t.u = unitsOf(t.u); t.pk = Math.max(t.pk, n + c);
   if (h && h.wc) { const wh = Math.max(t.wc && t.wh || 0, h.wh || 0); t.wc += h.wc; if (wh) t.wh = wh; }
+  if (h && h.bt) t.bt = (t.bt || 0) + h.bt;
 }
 /* the battalion of a reserve that one coming into it joins: the same model and experience, neither in refit (#821) */
 const twin = (r, s) => (s.rf ? undefined : r.find(x => !x.rf && x.m === s.m && Math.abs(x.x - s.x) < 1e-9));
 /* a battalion going into a base's reserve: into one of the same model and experience there, or a new one */
 function toReserve(L, b, s) {
   const r = L.rs[b] || (L.rs[b] = []), same = twin(r, s);
-  if (same) join(same, s.u, s.x, hurtOf(s));
+  if (same) join(same, s.u, s.x, { ...hurtOf(s), ...batOf(s, slotCount(s)) });
   else { if (r.length >= RESERVE_MAX) no('ca_div_reserve'); r.push({ ...s, u: { ...s.u } }); }
 }
 /* where a battalion is: {d, i} a division's slot, {b, i} a base's reserve → {list, s, b} */
@@ -278,12 +290,12 @@ function divForm(L0, { b, take, id, at: when, c }, lim) {
     const src = Number.isInteger(t && t.i) ? r[t.i] : null;
     if (!src) no('ca_div_slot');
     if (src.rf) no('ca_div_refit');
-    const u = takeFrom(src, t.u), c = Object.values(u).reduce((a, k) => a + k, 0), cap = capOf(lim, src.m);
+    const had = slotCount(src), u = takeFrom(src, t.u), c = Object.values(u).reduce((a, k) => a + k, 0), cap = capOf(lim, src.m);
     if (!cap) no('ca_div_model');
     if (c > cap) no('ca_div_full', { cap });
     /* the wounded stay with what is left of the reserve battalion, or come along when all of it does */
-    const all = !slotCount(src);
-    s.push({ m: src.m, x: src.x, pk: c, u, ...(all ? hurtOf(src) : { wc: 0 }) });
+    const all = !slotCount(src), bt = batGo(src, had, c);
+    s.push({ m: src.m, x: src.x, pk: c, u, ...(all ? hurtOf(src) : { wc: 0 }), ...bt });
     if (all) src.wc = 0;
     src.pk = Math.max(slotCount(src), src.pk - c);
   }
@@ -306,8 +318,8 @@ function divMove(L0, { from, to, u }, lim) {
   if (toRes && !has(from, 'd')) no('ca_div_same');
   if (!toRes && has(from, 'd') && from.d === to.d && from.i === to.i) no('ca_div_same');
   if (F.s.rf) no('ca_div_refit');
-  const s = F.s, moved = takeFrom(s, u), c = Object.values(moved).reduce((a, k) => a + k, 0), all = !slotCount(s);
-  const hurt = all ? hurtOf(s) : { wc: 0 };
+  const s = F.s, had = slotCount(s), moved = takeFrom(s, u), c = Object.values(moved).reduce((a, k) => a + k, 0), all = !slotCount(s);
+  const hurt = { ...(all ? hurtOf(s) : { wc: 0 }), ...batGo(s, had, c) };
   if (all) s.wc = 0;
   /* what is left keeps its band; its peak drops by what went, never below what it still holds */
   s.pk = Math.max(slotCount(s), s.pk - c);
@@ -385,7 +397,7 @@ function divFit(L0, lim) {
     for (const s of d.s.slice(room)) {
       const r = L.rs[d.b] || [], same = twin(r, s);
       if (!same && r.length >= RESERVE_MAX) { keep.push(s); continue; }
-      if (same) join(same, s.u, s.x, hurtOf(s)); else { r.push({ ...s, u: { ...s.u } }); L.rs[d.b] = r; }
+      if (same) join(same, s.u, s.x, { ...hurtOf(s), ...batOf(s, slotCount(s)) }); else { r.push({ ...s, u: { ...s.u } }); L.rs[d.b] = r; }
       fit.push({ d: id, b: d.b, m: s.m, x: s.x, c: slotCount(s) });
     }
     d.s = keep;

@@ -89,6 +89,7 @@ import { freeCity } from './free-cities.js';
 import { FADE, fadeClock, fadeStage } from './fade-rules.js';
 import { caGateOp } from './ca-gate.js';
 import { caParts, caRegionOf } from './ca-gate.js';
+import { capAttack, capTook } from './ca-cap.js';
 import { ledgerForget } from './ca-ledger.js';
 import { forcesForget } from './ca-forces.js';
 import { dueAdd, dueDrop, resolveRegion } from './ca-resolver.js';
@@ -259,6 +260,10 @@ async function battle(uid, data) {
        attacker's record allows, counted from this log (q) with CONQ_SLACK to spare, never stricter than the game */
     const lim = conqCapOf(mine, now), day = await tx.get(armyRef.collection('log').where('t', '>=', now - CONQ_WIN));
     if (day.docs.filter(s => s.get('q') === 1).length >= lim + CONQ_SLACK) return { ok: false, why: 'cap', cap: lim };
+    /* what the defender can lose in a day, to all its attackers together (functions/ca-cap.js, #849): nothing where Citadel Ares 1
+       is off, nor for a raid, which takes no land */
+    const land = !npc && raidOf(mine, uid, record(foe), d, now, { foe: fadeStageOf(foe, holdFoe, now) }) ? null : await capAttack(tx, db, { u: uid, o: d, c, reg: myReg, parts: cwParts, now });
+    if (land && land.until) return { ok: false, why: 'full', next: land.until - now };
     /* the odds: the attacker's own, within the game's bounds, and no better than its army, with its allies'
        help, could make them against the defender's, both as their last saves declared */
     /* an alliance is the server's (allyOf/, functions/alliances.js); one not yet moved there, its founder's record's */
@@ -321,6 +326,7 @@ async function battle(uid, data) {
     tx.set(armyRef, { r: rd.r - 1, at: rd.r >= rd.max ? now : rd.at + rd.g * rd.ms, n: (prev.n || 0) + 1, w: (prev.w || 0) + (win ? 1 : 0), last: now, ...(gf.gt ? { gt: gf.gt } : {}) });
     /* q: a battle won that took land (not a raid), for the day's count above */
     const took = win && (npc || !raidOf(mine, uid, recs[d], d, now, { foe: fadeStageOf(foe, holdFoe, now) }));
+    if (took && land) capTook(tx, db, land, { u: uid, o: d, c, now });
     /* the city taken: its siege is over */
     if (took && cs) tx.set(cs.ref, { ...cs.data(), st: 'took', tt: now });
     /* people of the place (functions/people-rules.js): the people living on a player's hex go with it, as many as the

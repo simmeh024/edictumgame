@@ -521,6 +521,13 @@ flag lapel pin prints the nation's flag and the Microprint ring its name (`ptNat
   liberty cap and mortarboard (Civil Rights or Education at 80), toga (a wonder), ermine robe (60 days), chain of
   office (10 cities), order star (100 achievements), medal (any Games medal) and the laurel ring (the court
   painter's edict). Anyone can try them on; saving waits until they are earned. No shop pack.
+- *Round two (31 December 2026).* `game/parts/js/2027-01-04-portraits-two.js` holds the names, the rules and what a look
+  keeps; the drawings are in `game/lazy/ptlook.js` and the editor (four tabs of tiles, eight faces at once, three outfits
+  each, a picture to save) in `game/lazy/ptedit.js`, both fetched when needed. New in a look: hair, coat and hat colours
+  (`a`, `t`, `u`), background (`y`), head shape (`p`), expression (`z`), eyes and lips (`l`, `m`), a ring for ministers and
+  mayors (`o`), a detail at the ear and on the chest beside the one on the face (`j`, `q`), medals really won (`v`) and
+  the switches for shading, ageing and lashes (`k`). Banknotes keep none of these. Seven rings are earned: five with an
+  achievement (`UNLOCKS` `src:'ach'`) and two when a city's first Airport opens (`PT2_AIR`).
 - *The court painter.* `PT_ISSUES` (one edict, after the crises and gambles): as they are, in the manner of the
   old emperors (laurel, ermine and a laurel ring, earned at once) or the whole cabinet; the Dispatch reports it.
 - *The tutorial.* "Customise your leader" (tutorial key `portrait`, in Make the nation your own) pays 10 land

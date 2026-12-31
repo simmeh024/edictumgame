@@ -48,11 +48,12 @@ test('twenty-six kinds of hair, twenty-six of dress and eight skin colours, the 
   assert(/function ptSilhouette\(sub,fill,op\)\{\n  const L=ptPrint\(/.test(source),'and so do their silhouettes');
 });
 
-test('the Mayan Pack’s twelve portrait pieces: each a real part, sold in the Shop, never earned, and shown to others only while held',()=>{
+test('the Mayan Pack’s fourteen portrait pieces: each a real part, sold in the Shop, never earned, and shown to others only while held',()=>{
   const cat=JSON.parse(readFileSync(new URL('../functions/shop-catalogue.json',import.meta.url),'utf8')).products.mayapack;
   const PS=vm.runInNewContext('('+source.match(/const PT_SHOP=(\{[^}]+\});/)[1]+')');
   const rp=cat.grants.filter(id=>id.startsWith('rp-'));
-  assert.equal(rp.length,12);assert.deepEqual(Object.values(PS).filter(id=>rp.includes(id)).sort(),rp.slice().sort(),'PT_SHOP names every portrait piece the pack grants, once');
+  /* the maize headdress and the obsidian mirror of 31 December 2026 are in PT2_SHOP (test/portraits-two.test.mjs) */
+  assert.equal(rp.length,14);const late=['rp-maize','rp-mirror'];assert.deepEqual(Object.values(PS).filter(id=>rp.includes(id)).sort(),rp.filter(id=>!late.includes(id)).sort(),'PT_SHOP names every other portrait piece the pack grants, once');
   const i=source.indexOf('const PT_ROWS=['),rows=vm.runInNewContext(source.slice(i+'const PT_ROWS='.length,source.indexOf(';',i))),by=Object.fromEntries(rows.map(r=>[r[0],r[2]]));
   const rings=vm.runInNewContext(source.match(/const PT_RING_N=(\[[^\]]+\]);/)[1]),inks=source.match(/const PT_INKS=(\[.*\]);/)[1];
   for(const [p,id] of Object.entries(PS).filter(([,id])=>rp.includes(id))){const k=p[0],v=p.slice(1);
@@ -85,7 +86,7 @@ test('two portrait pieces in every other pack, at the same price: real parts, in
     for(const [part,nm] of Object.entries(parts)){const id=PS[part];assert.ok(id,part+' is sold');assert.equal(name(part),nm,part);
       assert.ok(new RegExp(`\\['${pk}',\\[[^\\n]*\\['${id}','portrait','`).test(source),id+' is registered in '+pk);
       assert.ok(C[pk].grants.includes(id),pk+' grants '+id);if(pk==='idpack')assert.ok(C.founder.grants.includes(id),'the Founder’s Package grants '+id+' too');}
-    assert.equal(C[pk].grants.filter(id=>id.startsWith('rp-')).length,pk==='founder'?5:pk==='idpack'?3:2,pk+': two portrait pieces'+(pk==='founder'?', and the card pack’s three':pk==='idpack'?', and since 25 December 2026 the lanyard':''));}
+    assert.equal(C[pk].grants.filter(id=>id.startsWith('rp-')).length,pk==='founder'?9:pk==='idpack'?5:4,pk+': two portrait pieces, two more since 31 December 2026'+(pk==='founder'?', and the card pack’s five':pk==='idpack'?', and since 25 December 2026 the lanyard':''));}
   assert.equal(Object.keys(PS).length,33,'twelve in the Mayan Pack, three in the African Kingdoms Pack and eighteen in the others');
   assert.equal(vm.runInNewContext(source.match(/const PT_HAT_S=(\[[^\]]+\]);/)[1]).length,by.w.length,'every hat has its scale');
   /* on offer while its own pack sells, not the Mayan Pack's */
@@ -94,7 +95,7 @@ test('two portrait pieces in every other pack, at the same price: real parts, in
   /* the ring masks, the Microprint ring's name and the flag lapel pin's flag */
   for(const r of [6,7,8,9])assert(new RegExp('\\n    '+r+':C\\(48\\.7').test(source),'ring '+r+' has its mask');
   assert(source.includes("o.ring===7?ptMicro(o.mp):''")&&source.includes('L.x===13&&o.fl?ptPinFlag(o.fl,b.f)'),'the Microprint ring and the flag lapel pin read the nation');
-  for(const f of ['function ptLead(n,o)','function ptMin(','function ptCand(','function ptFormerHTML(','function ptMed(']){const a=source.indexOf(f);assert(source.slice(a,a+900).includes('ptNat(n)'),f+' passes the nation’s flag and name');}
+  for(const f of ['function ptLead(n,o)','function ptMin(','function ptCand(','function ptFormerHTML(','function ptOpts(']){const a=source.indexOf(f);assert(source.slice(a,a+900).includes('ptNat(n)'),f+' passes the nation’s flag and name');}
 });
 
 test('the portraits section: its record keys, its private fields, and the wrappers it relies on',()=>{
