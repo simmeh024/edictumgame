@@ -211,17 +211,28 @@ function edEvents(e){const d=edDrawn(e);try{const s=gmSwapOf(e);if(s){const i=d.
 /* a swap the winning bid asked for ('out>in'), set before its week began */
 const gmEvOk=k=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(GAME_EVENTS,k);
 function gmSwapParse(sw){if(typeof sw!=='string')return null;const p=sw.split('>');return p.length===2&&p[0]!==p[1]&&gmEvOk(p[0])&&gmEvOk(p[1])&&p[0]!=='national'&&p[1]!=='national'?p:null;}
-function gmSwapOf(e){if(e<GAMES_V2)return null;const b=gamesBids(e)[0],p=b&&b.sw&&b.st<edStart(e)?gmSwapParse(b.sw):null;return gmSwapFits(e,p)?p:null;}
+function gmSwapOf(e){if(e<GAMES_V2)return null;const W=typeof gwkSwap==='function'?gwkSwap(e):undefined;if(W!==undefined)return W;const b=gamesBids(e)[0],p=b&&b.sw&&b.st<edStart(e)?gmSwapParse(b.sw):null;return gmSwapFits(e,p)?p:null;}
 /* a swap that week e can hold: drops one of its drawn events for one it may draw and has not */
 function gmSwapFits(e,p){if(!p)return false;const d=edDrawn(e);return d.indexOf(p[0])>0&&!d.includes(p[1])&&gmPool(e).includes(p[1]);}
 function gamesBids(e){
   const out=[];
-  for(const x of allNations()){if(x.npc)continue;const bs=(x.n.games&&x.n.games.bids)||[];const b=bs.find(q=>q.e===e&&q.t<edStart(e));if(b)out.push({id:x.id,n:x.n,s:b.s,t:b.t,me:!!x.me,sw:b.sw||'',st:b.st||0,ms:b.ms||'',mn:b.mn||''});}
-  return out.sort((a,b)=>b.s-a.s||a.t-b.t);
+  for(const x of allNations()){if(x.npc)continue;const bs=(x.n.games&&x.n.games.bids)||[];const b=bs.find(q=>q.e===e&&q.t<edStart(e));if(b)out.push({id:x.id,n:x.n,s:b.s,t:b.t,me:!!x.me,sw:b.sw||'',st:b.st||0,ms:b.ms||'',mn:b.mn||'',co:b.ct<edStart(e)&&b.co||''});}
+  /* two allies who bid together count as one bid (2027-01-05-games-together.js): co is then the other, {id, n, s, me} */
+  const L=typeof g5Pairs==='function'?g5Pairs(e,out):out.map(b=>({...b,co:null}));
+  return L.sort((a,b)=>b.s-a.s||a.t-b.t);
 }
 /* the computer-run nation that hosts week e when nobody bids: one of this region's own (NPC_HOSTS is refilled per region) */
 function npcHost(e){const L=NPC_HOSTS.length;return L?NPC_HOSTS[((e%L)+L)%L]:null;}
-function gamesHost(e){const b=gamesBids(e);if(b.length)return {id:b[0].id,n:b[0].n,player:true};const id=npcHost(e);return {id,n:NPC_BY_ID[id],player:false};}
+/* week e's host: as the server settled it (2027-01-05-games-settled.js), else worked out from the bids. co: the ally it hosts
+   together with, {id, n}, or none */
+function gamesHost(e){
+  const W=typeof gwkHost==='function'?gwkHost(e):null;if(W)return W;
+  const b=gamesBids(e);if(b.length)return {id:b[0].id,n:b[0].n,player:true,co:b[0].co?{id:b[0].co.id,n:b[0].co.n}:null};const id=npcHost(e);return {id,n:NPC_BY_ID[id],player:false,co:null};
+}
+/* a nation that hosts, alone or as one of two; the hosts' names; and the points a host's own crowd is worth, shared by two */
+function gmIsHost(h,id){return !!h&&(h.id===id||!!(h.co&&h.co.id===id));}
+function gmHostNm(h){return h&&h.n?h.n.name+(h.co&&h.co.n?' and '+h.co.n.name:''):'';}
+function gmHomePts(h,id){return !gmIsHost(h,id)?0:h.co?HOST_BONUS/2:HOST_BONUS;}
 function evName(ev,host){if(ev!=='national')return GAME_EVENTS[ev].n;const s=host.player?(host.n.sport||'football'):NPC_SPORT[host.id];return cap1(s);}
 function ctxOf(id){
   const z={coast:0,dev:0,forts:0,barracks:0,cities:0,farm:0,hospital:0,halls:0,works:0,univ:0};
@@ -259,15 +270,17 @@ function gamesStatsAt(n,t){
 }
 let gamesMemo={k:'',v:null};
 function gamesResults(e){
+  /* a week the server has settled stays as it was settled */
+  const W=typeof gwkResults==='function'?gwkResults(e):null;if(W)return W;
   const past=e<edOf(b1Now()),end=edStart(e+1);
-  const docs=allNations().filter(x=>!x.npc).map(x=>x.id+':'+((entryOf(x.n,e)||{}).t||0)+':'+(x.n.updatedAt||0)).join('|'),k=e+(past?'p':'c')+'#'+Math.floor(Date.now()/60000)+'#'+docs+'#'+gamesBids(e).map(b=>b.id+(b.sw||'')+(b.st<edStart(e)?'':'?')).join(',');
+  const docs=allNations().filter(x=>!x.npc).map(x=>x.id+':'+((entryOf(x.n,e)||{}).t||0)+':'+(x.n.updatedAt||0)).join('|'),k=e+(past?'p':'c')+'#'+Math.floor(Date.now()/60000)+'#'+docs+'#'+gamesBids(e).map(b=>b.id+(b.co?'+'+b.co.id:'')+(b.sw||'')+(b.st<edStart(e)?'':'?')).join(',')+(typeof gwkRev==='function'?'#'+gwkRev():'');
   if(gamesMemo.k===k)return gamesMemo.v;
   const host=gamesHost(e),evs=edEvents(e),parts=[],boy=[];
   for(const x of allNations()){
     if(x.npc){parts.push({id:x.id,n:x.n,npc:true,sc:baseScores(npcAt(x.id,GAMES_EPOCH+e*GAMES_WEEK)||x.n,x.id,null),dq:false});continue;}
     const en=entryOf(x.n,e);if(!en)continue;
     /* a team that stays home (a boycott) is in no event, and is listed apart */
-    if(en.bo&&x.id!==host.id){boy.push({id:x.id,n:x.n,me:!!x.me,bo:en.bo,bt:en.bt||en.t});continue;}
+    if(en.bo&&!gmIsHost(host,x.id)){boy.push({id:x.id,n:x.n,me:!!x.me,bo:en.bo,bt:en.bt||en.t});continue;}
     {const st=past?gamesStatsAt(x.n,end):null,mx=baseScores(x.n,x.id,en.f||null,en.tr,st),sc={};for(const k of Object.keys(en.sc))sc[k]=Math.min(en.sc[k],(mx[k]||0)+3);parts.push({id:x.id,n:x.n,me:!!x.me,sc,f:en.f,m:en.m||null,tr:en.tr||null,dq:!!en.es&&dqOf(x.id,e),en});}
   }
   /* the Games, round four (2026-12-11-games-fun.js): what skill drills, cheers and, once the Games are over, dirty tricks
@@ -275,13 +288,13 @@ function gamesResults(e){
   const X=typeof g4Mods==='function'?g4Mods(e,parts,host,past):null;
   /* b: the score before the day itself (what the page shows during the week); d: the roll on the day, once it is over */
   const res={};
-  for(const ev of evs)res[ev]=parts.filter(p=>!p.dq).map(p=>{const x=X?g4ModOf(X,p.id,ev):null,b=Math.max(0,(p.sc[ev]||0)+(p.id===host.id?HOST_BONUS:0)+formOf(p.id,e,ev)+(x?x.v:0)),d=past?gmDay(p.id,e,ev,p.m&&p.m[ev]||''):0;return {p,v:Math.round(Math.max(0,b+d)*10)/10,b:Math.round(b*10)/10,d:Math.round(d*10)/10,x};}).sort((a,b)=>b.v-a.v||(a.p.id<b.p.id?-1:1));
-  const v={e,host,evs,parts,res,boy,X,nov:typeof g4NovRes==='function'?g4NovRes(e,parts,host,past,end):null};gamesMemo={k,v};return v;
+  for(const ev of evs)res[ev]=parts.filter(p=>!p.dq).map(p=>{const x=X?g4ModOf(X,p.id,ev):null,b=Math.max(0,(p.sc[ev]||0)+gmHomePts(host,p.id)+formOf(p.id,e,ev)+(x?x.v:0)),d=past?gmDay(p.id,e,ev,p.m&&p.m[ev]||''):0;return {p,v:Math.round(Math.max(0,b+d)*10)/10,b:Math.round(b*10)/10,d:Math.round(d*10)/10,x};}).sort((a,b)=>b.v-a.v||(a.p.id<b.p.id?-1:1));
+  const v={e,host,evs,parts,res,boy,X,nov:typeof g4NovRes==='function'?g4NovRes(e,parts,host,past,end):null,ud:typeof g5Underdog==='function'?g5Underdog(e,parts,res,evs,past?end:Date.now()):null};gamesMemo={k,v};return v;
 }
 function medalsIn(R,id){const m={g:0,s:0,b:0,list:[]};for(const ev of R.evs){const i=R.res[ev].findIndex(r=>r.p.id===id);if(i===0)m.g++;else if(i===1)m.s++;else if(i===2)m.b++;if(i>=0&&i<3)m.list.push([ev,i]);}return m;}
 function medalWords(m){return list([m.g?m.g+' gold':'',m.s?m.s+' silver':'',m.b?m.b+' bronze':''].filter(Boolean));}
 function gamesMedals(n){const m=n&&n.games&&n.games.med;return m?m.g+m.s+m.b:0;}
-function gamesHosting(n){const e=edOf(b1Now());if(gamesHost(e).id===myId())return true;const b=gamesBids(e+1);return !!(b.length&&b[0].me);}
+function gamesHosting(n){const e=edOf(b1Now());if(gmIsHost(gamesHost(e),myId()))return true;const b=gamesBids(e+1);return !!(b.length&&(b[0].me||b[0].co&&b[0].co.me));}
 function gamesEnter(n,now){
   const e=edOf(now);if(e<0)return;
   n.games=n.games||{en:[],bids:[],ref:[],cl:[],hc:[],med:{g:0,s:0,b:0}};
@@ -298,11 +311,11 @@ function gamesEnter(n,now){
 }
 /* the host of week e when this nation is at war with it (its allies' wars count, as on the map), else null */
 function gmWarHost(e,id,n){
-  try{const h=gamesHost(e);if(!h||!h.id||h.id===id||!h.n)return null;return atWar(id,h.id)?h:null;}catch(x){return null;}
+  try{const h=gamesHost(e);if(!h||!h.id||gmIsHost(h,id)||!h.n)return null;return atWar(id,h.id)||h.co&&atWar(id,h.co.id)?h:null;}catch(x){return null;}
 }
 function gamesPending(n,now){
-  const g=n&&n.games;if(!g)return false;const cur=edOf(now);
-  return g.en.some(q=>q.e<cur&&!g.cl.includes(q.e))||g.bids.some(b=>(b.e<=cur&&!g.ref.includes(b.e))||(b.e<cur&&!g.hc.includes(b.e)));
+  const g=n&&n.games;if(!g)return false;const cur=edOf(now),W=(e,w)=>typeof gwkWait==='function'&&gwkWait(e,w,now);
+  return g.en.some(q=>q.e<cur&&!g.cl.includes(q.e)&&!W(q.e,'r'))||g.bids.some(b=>(b.e<=cur&&!g.ref.includes(b.e)&&!W(b.e,'o'))||(b.e<cur&&!g.hc.includes(b.e)&&!W(b.e,'r')));
 }
 /* a week is settled from the region as the server has it once that week began, a minute later for the saves made in its
    last seconds (regionSince); ask: from the clock, which has something waiting */
@@ -311,17 +324,22 @@ function gamesSure(now,ask){return regionSince(edStart(edOf(now))+60e3,ask);}
 function claimGames(n,now){
   const g=n.games;if(!g)return [];
   const cur=edOf(now),id=myId(),notes=[];
+  /* a week the server settles waits for it: its host (o) from the week's start, its results (r) once it is over */
+  const W=(e,w)=>typeof gwkWait==='function'&&gwkWait(e,w,now);
   for(const b of g.bids){
-    if(b.e<=cur&&!g.ref.includes(b.e)){g.ref.push(b.e);if(gamesHost(b.e).id!==id){for(const r of RES)n.stock[r]=stockLimit(n,r,(n.stock[r]||0)+(c3Stake(b)[r]||0));notes.push(`Your bid to host ${edName(b.e)} lost, and the materials were returned.`);}else{n.log.unshift({t:edStart(b.e),k:'hostwin',a:edName(b.e)});notes.push(`${n.name} will host ${edName(b.e)}.`);}}
-    if(b.e<cur&&!g.hc.includes(b.e)){g.hc.push(b.e);if(gamesHost(b.e).id===id){
-      /* every nation that stayed away costs the host a point of the tourism it brings, up to BOY_TOUR */
+    if(b.e<=cur&&!g.ref.includes(b.e)&&!W(b.e,'o')){g.ref.push(b.e);const h=gamesHost(b.e),back=p=>{for(const r of RES)n.stock[r]=stockLimit(n,r,(n.stock[r]||0)+Math.floor((c3Stake(b)[r]||0)*p));};
+      if(!gmIsHost(h,id)){back(1);notes.push(`Your bid to host ${edName(b.e)} lost, and the materials were returned.`);}
+      /* two hosts share the cost: half of each stake comes back */
+      else{if(h.co)back(.5);n.log.unshift({t:edStart(b.e),k:'hostwin',a:edName(b.e)});notes.push(h.co?`${gmHostNm(h)} will host ${edName(b.e)} together, and half your stake was returned.`:`${n.name} will host ${edName(b.e)}.`);}}
+    if(b.e<cur&&!g.hc.includes(b.e)&&!W(b.e,'r')){g.hc.push(b.e);const h=gamesHost(b.e);if(gmIsHost(h,id)){
+      /* every nation that stayed away costs the host a point of the tourism it brings, up to BOY_TOUR; two hosts share it all */
       let k=0;try{k=(gamesResults(b.e).boy||[]).length;}catch(x){}
-      applyEffects(n,{tour:5-Math.min(BOY_TOUR,k),culture:2,happy:2,wealth:-1});n.log.unshift({t:edStart(b.e+1),k:'host',a:edName(b.e)});
+      const p=h.co?.5:1;applyEffects(n,{tour:p*(5-Math.min(BOY_TOUR,k)),culture:p*2,happy:p*2,wealth:-p});n.log.unshift({t:edStart(b.e+1),k:'host',a:edName(b.e)});
       notes.push(`Hosting ${edName(b.e)} brought crowds of visitors${k?`, though ${k===1?'one nation':k+' nations'} stayed away`:''}.`);}}
   }
   for(const en of g.en){
-    if(en.e>=cur||g.cl.includes(en.e))continue;g.cl.push(en.e);
-    if(en.bo&&gamesHost(en.e).id!==id){notes.push(en.bo===2?`Your team stayed home from ${edName(en.e)}: you were at war with its host.`:`Your team boycotted ${edName(en.e)} and stayed home.`);continue;}
+    if(en.e>=cur||g.cl.includes(en.e)||W(en.e,'r'))continue;g.cl.push(en.e);
+    if(en.bo&&!gmIsHost(gamesHost(en.e),id)){notes.push(en.bo===2?`Your team stayed home from ${edName(en.e)}: you were at war with its host.`:`Your team boycotted ${edName(en.e)} and stayed home.`);continue;}
     const R=gamesResults(en.e),m=medalsIn(R,id);
     if(en.es&&dqOf(id,en.e)){notes.push(`Your team was disqualified from ${edName(en.e)} for doping.`);applyEffects(n,{happy:-1});continue;}
     g.med.g+=m.g;g.med.s+=m.s;g.med.b+=m.b;
@@ -329,6 +347,8 @@ function claimGames(n,now){
     if(!(m.g+m.s+m.b))n.log.unshift({t:edStart(en.e+1),k:'gres',a:edName(en.e)});
     /* wooden spoons, the Novelty Cup and how the nation's own trick went */
     if(typeof g4Claim==='function')try{g4Claim(n,en,R,id,notes);}catch(x){}
+    /* personal bests and the Underdog medal */
+    if(typeof g5Claim==='function')try{g5Claim(n,en,R,id,notes);}catch(x){}
     notes.push(`The results of ${edName(en.e)} are in. See how your team did on the Games page.`);
   }
   for(const k of ['ref','cl','hc'])g[k]=g[k].slice(-20);
@@ -359,54 +379,56 @@ function podium(R,ev){
   return `<ol class="pod">${rows.map((r,i)=>`<li class="pod-${i}"><span class="medal m${i}" aria-label="${['Gold','Silver','Bronze'][i]}">${i+1}</span><span class="pod-n">${r.p.me?'<b>'+esc(r.p.n.name)+'</b>':esc(r.p.n.name)}</span><span class="pod-v">${r.v.toFixed(1)}</span></li>`).join('')}</ol>`;
 }
 function medalTable(cur){
-  const eds=new Set();for(const x of allNations())if(!x.npc)for(const q of (x.n.games&&x.n.games.en)||[])if(q.e<cur)eds.add(q.e);
+  const eds=new Set();for(const x of allNations())if(!x.npc)for(const q of (x.n.games&&x.n.games.en)||[])if(q.e<cur&&!(typeof gwkWait==='function'&&gwkWait(q.e,'r',Date.now())))eds.add(q.e);
   const tab=new Map();
   for(const e of eds){const R=gamesResults(e);for(const ev of R.evs)R.res[ev].slice(0,3).forEach((r,i)=>{const t=tab.get(r.p.id)||{id:r.p.id,n:r.p.n,me:!!r.p.me,m:[0,0,0]};t.m[i]++;tab.set(r.p.id,t);});}
   const rows=[...tab.values()].sort((a,b)=>b.m[0]-a.m[0]||b.m[1]-a.m[1]||b.m[2]-a.m[2]);
   return {rows,eds:eds.size};
 }
 function gamesView(){
-  const n=S.nation,now=Date.now(),e=edOf(now),host=gamesHost(e),evs=edEvents(e),en=entryOf(n,e),id=myId(),v2=e>=GAMES_V2,away=!!(en&&en.bo&&host.id!==id);
+  const n=S.nation,now=Date.now(),e=edOf(now),host=gamesHost(e),evs=edEvents(e),en=entryOf(n,e),id=myId(),v2=e>=GAMES_V2,home=gmHomePts(host,id),away=!!(en&&en.bo&&!home);
   const msg=S.gamesMsg?`<p class="war-msg">${esc(S.gamesMsg)}</p>`:'';
   const head=`<header class="vh"><p class="eyebrow">Meridian Games Committee</p><h1>The Meridian Games</h1><p>Every week the nations of ${REGION} send teams to ${gmNumW(evs.length)} events. Your scores come from your census figures, your Minister of Culture and Sport, your buildings, the training you pay for and a dash of luck on the day. Your team enters automatically whenever you make a decision during the week, and its scores are updated each time. Medals lift your people’s spirits, and hosting brings the crowds.</p></header>`;
   const live=gamesResults(e),mine=en?en.sc:baseScores(n,id,null),st=stockNow(n,now),used=gmTrUsed(en&&en.tr);
   const evRows=evs.map(ev=>{
     const rows=live.res[ev],myRank=rows.findIndex(r=>r.p.id===id),focus=en&&en.f===ev;
-    const proj=Math.max(0,(mine[ev]||0)+(host.id===id?HOST_BONUS:0)+formOf(id,e,ev)+(typeof g4Mine==='function'?g4Mine(live,ev,id):0));
-    const W0=gevWhy(n,id,e,ev,en?en.f:null,host.id,en&&en.tr),W=typeof g4WhyAdd==='function'?g4WhyAdd(W0,live,ev,id):W0;
-    return `<li class="gev${focus?' focus':''}"><div class="gev-h"><b>${esc(evName(ev,host))}</b>${typeof gspEvTag==='function'?gspEvTag(e,ev):''}<span class="hint">${esc(EV_HINT[ev])}</span></div>
+    const proj=Math.max(0,(mine[ev]||0)+home+formOf(id,e,ev)+(typeof g4Mine==='function'?g4Mine(live,ev,id):0));
+    const W0=gevWhy(n,id,e,ev,en?en.f:null,host.id,en&&en.tr,home),W=typeof g4WhyAdd==='function'?g4WhyAdd(W0,live,ev,id):W0;
+    return `<li class="gev${focus?' focus':''}"><div class="gev-h"><b>${esc(evName(ev,host))}</b>${typeof gspEvTag==='function'?gspEvTag(e,ev):''}<span class="hint">${esc(EV_HINT[ev])}</span>${typeof g5BestTag==='function'?g5BestTag(n,ev):''}</div>
       <div class="gev-me"><span class="lbl">Your team</span><span class="gev-v">${en&&!away?proj.toFixed(1):'—'}</span><span class="gev-r">${away?'Staying home':en?(myRank>=0?ordinal(myRank+1)+' of '+rows.length+' so far':'Disqualified'):'Not entered'}</span></div>
       <div class="gev-lead"><span class="lbl">Leading</span>${rows.slice(0,3).map((r,i)=>`<span class="gl"><span class="medal m${i}">${i+1}</span>${r.p.me?'<b>'+esc(r.p.n.name)+'</b>':esc(r.p.n.name)}</span>`).join('')}</div>
       ${OBS||away?'':`<button class="btn${focus?'':' ghost'} small-btn" data-act="g-focus" data-ev="${ev}" aria-pressed="${!!focus}">${focus?'Training focus':'Focus training here'}</button>
       ${gmEvTools(e,ev,en,st,used,v2)}${typeof g4SkillHTML==='function'?g4SkillHTML(e,ev,en,away):''}${gevWhyHTML(W,en?proj:null,v2?(GTAC[(en&&en.m&&en.m[ev])||'']).d:0)}`}</li>`;
   }).join('');
-  const last=e-1>=0?gamesResults(e-1):null,lastMine=last?medalsIn(last,id):null,lastEntered=last&&entryOf(n,e-1);
+  /* last week waits for the server to settle it, a few minutes after it ends */
+  const wait=e-1>=0&&typeof gwkWait==='function'&&gwkWait(e-1,'r',now),last=e-1>=0&&!wait?gamesResults(e-1):null,lastMine=last?medalsIn(last,id):null,lastEntered=last&&entryOf(n,e-1);
   /* until the ceremony is watched, last week stays out of the medal table and the records */
   const hideLast=!!(last&&lastEntered&&!gcerSeen(e-1)),mt=medalTable(hideLast?e-1:e);
   const nextBids=gamesBids(e+1),myBid=(n.games&&n.games.bids||[]).find(b=>b.e===e+1),miss=lacking(BID_COST,st);
   const sw=gmSwapOf(e),boy=live.boy||[];
   return `${head}${msg}${c3Strip(n,now,{need:!myBid&&canFeature(n,'host')?BID_COST:null})}
   ${gmOpeningHTML(e,host)}${typeof gspNowHTML==='function'?gspNowHTML(e):''}
-  <section class="games-now"><div class="gn-h"><div><p class="eyebrow">This week</p><h2 class="gn-t">${esc(cap1(edName(e)))}</h2><p class="muted">Hosted by ${host.id===id?'<b>'+esc(host.n.name)+'</b> (you)':esc(host.n.name)} in ${esc(host.n.capital)}. Results in <b data-live="gclose" data-t="${edStart(e+1)}">${fmtWait(edStart(e+1)-now)}</b>.</p>
+  <section class="games-now"><div class="gn-h"><div><p class="eyebrow">This week</p><h2 class="gn-t">${esc(cap1(edName(e)))}</h2><p class="muted">Hosted by ${host.co&&host.co.n?[host,host.co].map(h=>h.id===id?'<b>'+esc(h.n.name)+'</b> (you)':esc(h.n.name)).join(' and '):host.id===id?'<b>'+esc(host.n.name)+'</b> (you)':esc(host.n.name)} in ${esc(host.n.capital)}. Results in <b data-live="gclose" data-t="${edStart(e+1)}">${fmtWait(edStart(e+1)-now)}</b>.</p>
     ${sw?`<p class="hint">The host swapped the ${esc(evName(sw[0],host))} for the ${esc(evName(sw[1],host))}.</p>`:''}${boy.length?`<p class="hint gm-away">Staying away: ${boy.map(b=>(b.me?'<b>'+esc(b.n.name)+'</b>':esc(b.n.name))+(b.bo===2?' (at war with the host)':'')).join(', ')}.</p>`:''}</div>
     <div>${OBS?'':away?`<span class="pill">Staying home</span>`:en?`<span class="pill up">Your team is entered</span>`:`<button class="btn" data-act="g-enter">Send your team</button>`}</div></div>
     ${OBS?'':gmBoyHTML(e,host,en)}
     ${pol(n).enhancedSport?`<p class="hint">Enhanced Sport is legal in your nation: your scores are ${lawPct(1+.1*lawX(n,'enhancedSport'))}% higher, but one Games in four your team is disqualified.</p>`:''}
     <p class="hint">Pick one event to focus your training on for ${FOCUS_BONUS} more points, and book up to ${TRAIN_MAX} extra training sessions a week at +${TRAIN_PTS} each, paid for in materials, each dearer than the last${en&&!away?` (${Math.max(0,TRAIN_MAX-used)} left this week)`:''}.${v2?` On the day each event adds a roll nobody sees until the Games end: choose ${esc(GTAC.s.n.toLowerCase())} (±${GTAC.s.d}), ${esc(GTAC[''].n.toLowerCase())} (±${GTAC[''].d}) or ${esc(GTAC.b.n.toLowerCase())} (±${GTAC.b.d}).`:''} Scores shown include this week’s form${v2?', but not the day itself':''}.</p>
     <ul class="gevs">${evRows}</ul></section>
-  ${typeof g4NowHTML==='function'?g4NowHTML(e,host,en,live,away):''}
-  ${last?(lastEntered&&!gcerSeen(e-1)?`<section class="section g-call" id="g-cer-call"><p class="eyebrow">The results are in</p><h2 class="h2">Last week: ${esc(cap1(edName(e-1)))}</h2><p class="muted">Hosted by ${esc(last.host.n.name)}. The medals have been decided: see how your team did on the podium.</p><div class="row" style="margin-top:12px"><button class="btn" data-act="g-cer" data-e="${e-1}">See the results</button></div></section>`
-    :`<section class="section"><h2 class="h2">Last week: ${esc(cap1(edName(e-1)))}</h2><p class="muted" style="margin-bottom:14px">Hosted by ${esc(last.host.n.name)}. ${lastEntered?(lastMine.g+lastMine.s+lastMine.b?`Your team won ${esc(medalWords(lastMine))}.`:'Your team came home without a medal.'):'Your team did not take part.'}${lastEntered?` <button class="linkish" data-act="g-cer" data-e="${e-1}">Watch the medal ceremony</button>`:''}</p>
-    <div class="pods">${last.evs.map(ev=>`<div class="podc"><p class="lbl-h">${esc(evName(ev,last.host))}</p>${podium(last,ev)}${typeof g4SpoonHTML==='function'?g4SpoonHTML(last,ev,id):''}</div>`).join('')}${typeof g4LastNovHTML==='function'?g4LastNovHTML(last,id):''}</div></section>`):''}
+  ${typeof g4NowHTML==='function'?g4NowHTML(e,host,en,live,away):''}${typeof g5UdHTML==='function'?g5UdHTML(live,id,away):''}
+  ${wait?`<section class="section" id="g-wait"><h2 class="h2">Last week: ${esc(cap1(edName(e-1)))}</h2><p class="muted">The judges are adding up the scores. The results appear here within the hour.</p></section>`:''}${last?(lastEntered&&!gcerSeen(e-1)?`<section class="section g-call" id="g-cer-call"><p class="eyebrow">The results are in</p><h2 class="h2">Last week: ${esc(cap1(edName(e-1)))}</h2><p class="muted">Hosted by ${esc(gmHostNm(last.host))}. The medals have been decided: see how your team did on the podium.</p><div class="row" style="margin-top:12px"><button class="btn" data-act="g-cer" data-e="${e-1}">See the results</button></div></section>`
+    :`<section class="section"><h2 class="h2">Last week: ${esc(cap1(edName(e-1)))}</h2><p class="muted" style="margin-bottom:14px">Hosted by ${esc(gmHostNm(last.host))}. ${lastEntered?(lastMine.g+lastMine.s+lastMine.b?`Your team won ${esc(medalWords(lastMine))}.`:'Your team came home without a medal.'):'Your team did not take part.'}${lastEntered?` <button class="linkish" data-act="g-cer" data-e="${e-1}">Watch the medal ceremony</button>`:''}</p>
+    <div class="pods">${last.evs.map(ev=>`<div class="podc"><p class="lbl-h">${esc(evName(ev,last.host))}</p>${podium(last,ev)}${typeof g4SpoonHTML==='function'?g4SpoonHTML(last,ev,id):''}</div>`).join('')}${typeof g4LastNovHTML==='function'?g4LastNovHTML(last,id):''}${typeof g5LastHTML==='function'?g5LastHTML(last,id):''}</div></section>`):''}
   <section class="section"><h2 class="h2">Medal table</h2>${mt.rows.length?`<p class="hint" style="margin-bottom:10px">All Games since players joined: ${mt.eds} so far.</p><div class="tbl-wrap"><table class="tbl mtab"><thead><tr><th>Nation</th><th class="c-pop">Gold</th><th class="c-pop">Silver</th><th class="c-pop">Bronze</th></tr></thead><tbody>${mt.rows.map(r=>`<tr class="${r.me?'me':''}"><td>${nationLink(r.id,r.n.name,r.me)}</td><td class="c-pop">${r.m[0]}</td><td class="c-pop">${r.m[1]}</td><td class="c-pop">${r.m[2]}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty"><p class="empty-h">No medals yet</p><p>The table fills up once the first Games with players in them are over.</p></div>`}</section>
-  ${gamesRecordsHTML(hideLast?e-1:e)}${OBS?'':gamesCabinetHTML(n)}
+  ${gamesRecordsHTML(hideLast?e-1:e)}${OBS?'':(typeof g5BestsHTML==='function'?g5BestsHTML(n,hideLast?e-1:-1):'')+gamesCabinetHTML(n)}
   ${typeof gspNextHTML==='function'?gspNextHTML(e):''}
   <section class="section"><h2 class="h2">Host ${esc(edName(e+1))}</h2>
-    <p class="muted">Hosting adds ${HOST_BONUS} points to every event for your team, and brings tourism, culture and happiness once the Games are over, at a small cost to incomes. A bid costs ${costText(BID_COST)}, all returned if you lose. Until this week’s Games end you can raise your bid, or withdraw it and get three quarters of your stake back. The strongest bid wins: culture, tourism, wealth, cities and buildings all count.</p>
-    ${nextBids.length?`<ul class="bids">${nextBids.map((b,i)=>{const p0=gmSwapParse(b.sw),p=gmSwapFits(e+1,p0)?p0:null;return `<li><span>${i===0?'<span class="pill up">Leading</span> ':''}${b.me?'<b>'+esc(b.n.name)+'</b>':esc(b.n.name)}${p?`<span class="hint gm-bsw"> · would swap the ${esc(evName(p[0],{player:true,n:b.n}))} for the ${esc(evName(p[1],{player:true,n:b.n}))}</span>`:''}</span><span class="num">Bid strength ${b.s}</span></li>`;}).join('')}</ul>`:`<p class="hint" style="margin-top:10px">No bids yet.${NPC_BY_ID[npcHost(e+1)]?` Without one, ${esc(NPC_BY_ID[npcHost(e+1)].name)} hosts.`:''}</p>`}
+    <p class="muted">Hosting adds ${HOST_BONUS} points to every event for your team, and brings tourism, culture and happiness once the Games are over, at a small cost to incomes. A bid costs ${costText(BID_COST)}, all returned if you lose. Until this week’s Games end you can raise your bid, or withdraw it and get three quarters of your stake back. The strongest bid wins: culture, tourism, wealth, cities and buildings all count.${typeof g5On==='function'&&g5On(e+1)?' Two allies can also bid together: their strengths are added, and they share the home points, the crowds and the cost.':''}</p>
+    ${nextBids.length?`<ul class="bids">${nextBids.map((b,i)=>{const p0=gmSwapParse(b.sw),p=gmSwapFits(e+1,p0)?p0:null;return `<li><span>${i===0?'<span class="pill up">Leading</span> ':''}${b.me?'<b>'+esc(b.n.name)+'</b>':esc(b.n.name)}${b.co?' and '+(b.co.me?'<b>'+esc(b.co.n.name)+'</b>':esc(b.co.n.name)):''}${p?`<span class="hint gm-bsw"> · would swap the ${esc(evName(p[0],{player:true,n:b.n}))} for the ${esc(evName(p[1],{player:true,n:b.n}))}</span>`:''}</span><span class="num">Bid strength ${b.s}</span></li>`;}).join('')}</ul>`:`<p class="hint" style="margin-top:10px">No bids yet.${NPC_BY_ID[npcHost(e+1)]?` Without one, ${esc(NPC_BY_ID[npcHost(e+1)].name)} hosts.`:''}</p>`}
     <p class="hint gm-draw">Next week’s draw: the host’s national sport, ${esc(list(edDrawn(e+1).slice(1).map(k=>GAME_EVENTS[k].n)))}. The winning host may swap one of those ${gmNumW(gmDrawN(e+1))} for another event.</p>
     <div class="row" style="margin-top:14px"${OBS?' hidden':''}>${myBid?c3BidTools(n,myBid,st):!canFeature(n,'host')?`<span class="pill">Unlocks at ${fmtPopShort(featureAt('host'))} people</span>`:`<button class="btn" data-act="g-bid"${miss.length?' disabled':''}>Bid to host (strength ${bidStrength(n)})</button>`}</div>
-    ${!OBS&&myBid?c3BidNote(n,myBid,st)+gmSwapHTML(e+1,myBid)+`<div class="gm-bidm"><p class="lbl">If you win: your mascot</p>${gmPickHTML(e+1,myBid,{player:true,id,n})}</div>`:''}${!OBS&&!myBid&&miss.length?`<p class="hint" style="margin-top:8px">You need ${esc(list(miss))} more in your stockpile.</p>`:''}
+    ${!OBS&&typeof g5CoHTML==='function'?g5CoHTML(n,e+1,myBid,nextBids,st):''}
+    ${!OBS&&myBid?c3BidNote(n,myBid,st)+(typeof g5Led==='function'&&g5Led(nextBids)?'':gmSwapHTML(e+1,myBid)+`<div class="gm-bidm"><p class="lbl">If you win: your mascot</p>${gmPickHTML(e+1,myBid,{player:true,id,n})}</div>`):''}${!OBS&&!myBid&&miss.length?`<p class="hint" style="margin-top:8px">You need ${esc(list(miss))} more in your stockpile.</p>`:''}
   </section>`;
 }
 
@@ -443,7 +465,7 @@ function gevPart(k,w,s,x){
   return [`${Math.round(w*100)}% of ${STATS[k]?STATS[k].n:k} (${Math.round(s[k]||0)})`,w*(s[k]||0)];
 }
 /* rows of [words, points] and the total, which is the score shown for the event */
-function gevWhy(n,id,e,ev,focus,hostId,tr){
+function gevWhy(n,id,e,ev,focus,hostId,tr,home){
   const x=ctxOf(id),p=pol(n),rows=(GEV_PARTS[ev]||[]).map(([k,w])=>gevPart(k,w,n.s,x));
   const g=cabFx(n).games;if(g)rows.push(['Your Minister of Culture and Sport',g]);
   if(GAME_EVENTS[ev].sport&&p.sportsAcademy)rows.push(['Sports academies',8*lawX(n,'sportsAcademy')]);
@@ -451,7 +473,7 @@ function gevWhy(n,id,e,ev,focus,hostId,tr){
   const tp=gmTrPts(tr,ev);if(tp)rows.push([`Training sessions (${tp/TRAIN_PTS})`,tp]);
   let sum=Math.max(0,rows.reduce((a,r)=>a+r[1],0));
   if(p.enhancedSport){const es=.1*lawX(n,'enhancedSport');rows.push([`Enhanced Sport (+${lawPct(1+es)}%)`,sum*es]);sum*=1+es;}
-  if(hostId===id){rows.push(['Home crowd: you host these Games',HOST_BONUS]);sum+=HOST_BONUS;}
+  const hp=home!==undefined?home:hostId===id?HOST_BONUS:0;if(hp){rows.push([hp<HOST_BONUS?'Home crowd: you host these Games with an ally':'Home crowd: you host these Games',hp]);sum+=hp;}
   const luck=formOf(id,e,ev);rows.push([luck>=0?'Form on the day (luck)':'Form on the day (bad luck)',luck]);sum+=luck;
   return {rows,total:Math.max(0,sum)};
 }
@@ -465,12 +487,12 @@ function gevWhyHTML(W,shown,day){
 /* ── records: the best score ever in each event, who holds the most golds in it, and this nation's best Games ── */
 let gamesRecMemo={k:'',v:null};
 function gamesRecords(cur){
-  const set=new Set();for(const x of allNations())if(!x.npc)for(const q of (x.n.games&&x.n.games.en)||[])if(q.e<cur)set.add(q.e);
+  const set=new Set();for(const x of allNations())if(!x.npc)for(const q of (x.n.games&&x.n.games.en)||[])if(q.e<cur&&!(typeof gwkWait==='function'&&gwkWait(q.e,'r',Date.now())))set.add(q.e);
   const eds=[...set].sort((a,b)=>a-b);
-  const k=cur+'#'+eds.join(',')+'#'+allNations().filter(x=>!x.npc).map(x=>x.id+':'+(((x.n.games&&x.n.games.en)||[]).map(q=>q.e+'.'+q.t).join('.'))).join('|');
+  const k=cur+'#'+eds.join(',')+'#'+allNations().filter(x=>!x.npc).map(x=>x.id+':'+(((x.n.games&&x.n.games.en)||[]).map(q=>q.e+'.'+q.t).join('.'))).join('|')+(typeof gwkRev==='function'?'#'+gwkRev():'');
   if(gamesRecMemo.k===k)return gamesRecMemo.v;
   const best={},golds={},mine=[],me=myId();
-  for(const e of eds){const R=gamesResults(e),m=medalsIn(R,me);if(m.g+m.s+m.b)mine.push({e,m,host:R.host.n.name});
+  for(const e of eds){const R=gamesResults(e),m=medalsIn(R,me);if(m.g+m.s+m.b)mine.push({e,m,host:gmHostNm(R.host)});
     for(const ev of R.evs){const top=R.res[ev][0];if(!top)continue;
       if(!best[ev]||top.v>best[ev].v)best[ev]={v:top.v,id:top.p.id,n:top.p.n,e,name:evName(ev,R.host)};
       const G=golds[ev]||(golds[ev]=new Map());const t=G.get(top.p.id)||{id:top.p.id,n:top.p.n,c:0};t.c++;G.set(top.p.id,t);}}
@@ -494,7 +516,7 @@ function gamesCabinetHTML(n){
   const items=GAMES_KEEP.map(([id,w,t])=>{const u=UNLOCKS[id],have=gamesCount(n,w),ok=have>=t,kind=u.k==='accent'?'accent colour':'title';
     return `<li class="gcab${ok?' on':''}"><span class="gcab-m ${u.k==='accent'?'gcab-a" data-a="'+id.slice(2):'gcab-t'}" aria-hidden="true"></span><div class="gcab-x"><b>${esc(u.k==='title'?n.name+' '+u.n:u.n)}</b><span class="hint">${esc(cap1(kind))} · ${t} ${typeof g4KeepWord==='function'?g4KeepWord(w,t):(w==='g'?'gold':'medal')+(t===1?'':'s')}</span></div>
       ${ok?`<button class="btn ghost small-btn" data-act="cz-show" data-id="${id}">Use it</button>`:`<span class="gcab-p"><span class="gcab-bar" role="img" aria-label="${have} of ${t}"><i style="width:${Math.round(100*Math.min(1,have/t))}%"></i></span><span class="hint num">${have}/${t}</span></span>`}</li>`;}).join('');
-  return `<section class="section" id="g-cabinet"><h2 class="h2">Medal cabinet</h2><p class="hint" style="margin-bottom:10px">Medals earn keepsakes for ${esc(n.name)}: accent colours for your screen and titles after your nation’s name.</p><ul class="gcabs">${items}</ul></section>`;
+  return `<section class="section" id="g-cabinet"><h2 class="h2">Medal cabinet</h2><p class="hint" style="margin-bottom:10px">Medals earn keepsakes for ${esc(n.name)}: accent colours for your screen and titles after your nation’s name.</p><ul class="gcabs">${items}</ul>${typeof g5CabHTML==='function'?g5CabHTML(n):''}</section>`;
 }
 
 /* ── the medal ceremony: opened from last week's results (the bell's notice of them leads to the button) ── */
@@ -506,7 +528,7 @@ function gamesCeremony(e){
   if(!(e>=0)||!S.nation)return;const R=gamesResults(e),me=myId(),m=medalsIn(R,me),entered=entryOf(S.nation,e);
   const step=(r,i)=>r?`<li class="gc-s gc-s${i}"><span class="gc-f">${gcerFlag(r.p.n)}</span><span class="gc-n">${r.p.id===me?'<b>'+esc(r.p.n.name)+'</b>':esc(r.p.n.name)}</span><span class="gc-v num">${r.v.toFixed(1)}</span><span class="gc-b"><span class="medal m${i}">${i+1}</span></span></li>`:'';
   const evs=R.evs.map((ev,k)=>{const rows=R.res[ev];return `<section class="gc-ev" style="--d:${k}"><h3>${esc(evName(ev,R.host))}</h3><ol class="gc-pod">${step(rows[1],1)}${step(rows[0],0)}${step(rows[2],2)}</ol>${typeof g4SpoonHTML==='function'?g4SpoonHTML(R,ev,me):''}</section>`;}).join('');
-  const home=!!(entered&&entered.bo&&R.host.id!==me);
+  const home=!!(entered&&entered.bo&&!gmIsHost(R.host,me));
   const sum=!entered?'Your team did not enter these Games.':home?(entered.bo===2?'Your team stayed home: you were at war with the host.':'Your team stayed home: you boycotted these Games.'):(m.g+m.s+m.b)?`Your team won ${esc(medalWords(m))}.`:'Your team came home without a medal this time.';
   /* the day itself, revealed: what each of the team's events gained or lost on the day, and how it was played */
   let day='';if(entered&&!home&&e>=GAMES_V2){const f=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(1);
@@ -514,8 +536,8 @@ function gamesCeremony(e){
     if(li)day=`<div class="gc-day" style="--d:${R.evs.length}"><p class="lbl">On the day</p><ul>${li}</ul></div>`;}
   let d=document.getElementById('g-cer');if(d)d.remove();
   d=document.createElement('dialog');d.id='g-cer';d.className='g-cer';d.setAttribute('aria-labelledby','g-cer-h');
-  d.innerHTML=`<div class="gc-in"><p class="eyebrow">Medal ceremony · hosted by ${esc(R.host.n.name)}</p><h2 id="g-cer-h" tabindex="-1" autofocus>${esc(cap1(edName(e)))}</h2><div class="gc-evs">${evs}</div>
-    <p class="gc-sum${m.g+m.s+m.b?' won':''}" style="--d:${R.evs.length}">${sum}</p>${day}${typeof g4CerHTML==='function'?g4CerHTML(R,e,me,entered,home,R.evs.length+1):''}<div class="row gc-act"><button class="btn" data-act="g-cer-close">Close</button></div></div>`;
+  d.innerHTML=`<div class="gc-in"><p class="eyebrow">Medal ceremony · hosted by ${esc(gmHostNm(R.host))}</p><h2 id="g-cer-h" tabindex="-1" autofocus>${esc(cap1(edName(e)))}</h2><div class="gc-evs">${evs}</div>
+    <p class="gc-sum${m.g+m.s+m.b?' won':''}" style="--d:${R.evs.length}">${sum}</p>${day}${typeof g4CerHTML==='function'?g4CerHTML(R,e,me,entered,home,R.evs.length+1):''}${typeof g5CerHTML==='function'?g5CerHTML(R,e,me,S.nation,home||!entered,R.evs.length+2):''}<div class="row gc-act"><button class="btn" data-act="g-cer-close">Close</button></div></div>`;
   document.body.appendChild(d);d.addEventListener('close',()=>d.remove(),{once:true});
   d.addEventListener('click',ev=>{if(ev.target===d||(ev.target.closest&&ev.target.closest('[data-act="g-cer-close"]')))d.close();});
   d.showModal();d.scrollTop=0;try{d.querySelector('#g-cer-h').focus({preventScroll:true});}catch(x){}gcerMark(e);const c=document.getElementById('g-cer-call');if(c)c.classList.add('seen');
@@ -541,7 +563,7 @@ function gmDish(n){return typeof (n&&n.dish)==='string'&&n.dish.trim()?n.dish.tr
 /* week e's mascot; b: the bid to read (else the winning bid, when a player hosts) */
 function gmMascOf(e,host,b){
   const ks=gmMsPool(e),nms=gmMnPool(e),h=hash(String(host&&host.id||'')+':masc:'+e);
-  if(b===undefined&&host&&host.player){const w=gamesBids(e)[0];b=w&&w.id===host.id?w:null;}
+  if(b===undefined&&host&&host.player){const w=gamesBids(e).find(q=>q.id===host.id);b=w||null;}
   const k=b&&gmMsOk(b.ms)?b.ms:ks[h%ks.length],nm=b&&GM_NAMES.includes(b.mn)?b.mn:nms[Math.floor(h/ks.length)%nms.length];
   return {k,nm,label:k==='bowl'?`${nm}, a bowl of ${gmDish(host&&host.n)}`:`${nm} the ${GM_MASC[k].n}`};
 }
@@ -583,12 +605,12 @@ function gmMascotSVG(k,c1,c2,label){
 /* the opening ceremony that heads the Games page all week: the host's flag, motto and mascot; the host changes the mascot here */
 function gmOpeningHTML(e,host){
   if(!host||!host.n)return '';
-  const hn=host.n,mine=host.id===myId(),M=gmMascOf(e,host),[c1,c2]=gmCols(hn),motto=typeof hn.motto==='string'?hn.motto.trim().slice(0,90):'';
+  const hn=host.n,cn=host.co&&host.co.n,mine=host.id===myId(),M=gmMascOf(e,host),[c1,c2]=gmCols(hn),motto=typeof hn.motto==='string'?hn.motto.trim().slice(0,90):'';
   let fl='';try{fl=flagSVG(hn.flag,'Flag of '+hn.name);}catch(x){}
   const myb=mine&&!OBS?c3MyBid(S.nation,e):null;
-  return `<section class="gm-open" aria-labelledby="gm-open-h"><div class="gm-fl">${fl}</div>
+  return `<section class="gm-open" aria-labelledby="gm-open-h"><div class="gm-fl${cn?' g5-fl2':''}">${fl}${cn?gcerFlag(cn):''}</div>
     <div class="gm-ox"><p class="eyebrow">Opening ceremony</p><h2 class="gm-ot" id="gm-open-h">${esc(cap1(edName(e)))} open in ${esc(hn.capital)}</h2>
-      <p class="muted">Hosted by ${mine?'<b>'+esc(hn.name)+'</b> (you)':esc(hn.name)}${motto?`, under the motto <q class="gm-motto">${esc(motto)}</q>`:''}.</p></div>
+      <p class="muted">Hosted by ${mine?'<b>'+esc(hn.name)+'</b> (you)':esc(hn.name)}${host.co&&host.co.n?` together with ${host.co.id===myId()?'<b>'+esc(host.co.n.name)+'</b> (you)':esc(host.co.n.name)}`:''}${motto?`, under the motto <q class="gm-motto">${esc(motto)}</q>`:''}.</p></div>
     <figure class="gm-masc">${gmMascotSVG(M.k,c1,c2,M.label)}<figcaption><b>${esc(M.label)}</b><span class="hint">Official mascot</span></figcaption></figure>
     ${myb?`<div class="gm-host">${gmPickHTML(e,myb,host)}</div>`:''}</section>`;
 }
@@ -607,9 +629,9 @@ function gmEvTools(e,ev,en,st,used,v2){
 }
 /* staying home: at war with the host, or a boycott */
 function gmBoyHTML(e,host,en){
-  if(!host||!host.n||host.id===myId())return '';
-  const H=esc(host.n.name),C=esc(host.n.capital),npc=NPC_SET.has(host.id);
-  if(en&&en.bo===2)return `<div class="war-box calm gm-boy"><p><b>Your team is staying home.</b> You are at war with ${H}, so your athletes will not travel to ${C}. They go again if there is peace before these Games end.</p></div>`;
+  if(!host||!host.n||gmIsHost(host,myId()))return '';
+  const H=esc(gmHostNm(host)),C=esc(host.n.capital),npc=NPC_SET.has(host.id);
+  if(en&&en.bo===2)return `<div class="war-box calm gm-boy"><p><b>Your team is staying home.</b> You are at war with ${host.co&&host.co.n?esc(atWar(myId(),host.id)?host.n.name:host.co.n.name):H}, so your athletes will not travel to ${C}. They go again if there is peace before these Games end.</p></div>`;
   if(en&&en.bo===1)return `<div class="war-box calm gm-boy"><p><b>You are boycotting these Games.</b> Your team stays home: no events and no medals this week. Every nation that stays away costs ${H} part of the tourism hosting brings.</p><div class="row"><button class="btn ghost" data-act="g-unboy">Send the team after all</button></div></div>`;
   if(S.gmBoyAsk)return `<div class="war-box calm gm-boy" role="group" aria-labelledby="gm-boy-h"><p id="gm-boy-h"><b>Boycott ${esc(edName(e))} in ${C}?</b> Your team stays home this week: it competes in nothing and wins no medals. Each nation that stays away costs the host 1 tourism of what hosting brings (up to ${BOY_TOUR}), and the whole region hears of it.${npc?` ${H} will think less of you (−${BOY_GW} goodwill).`:''} You can change your mind until the Games end.</p><div class="row"><button class="btn danger" data-act="g-boy">Boycott the Games</button><button class="btn ghost" data-act="g-boy-no">Keep competing</button></div></div>`;
   return `<p class="gm-boy-l"><button type="button" class="linkish small" data-act="g-boy-ask">Boycott these Games…</button></p>`;
@@ -639,13 +661,13 @@ function gmTrain(ev){
 }
 function gmSetTac(ev,t){
   const now=Date.now(),e=edOf(now);if(e<GAMES_V2||!(t===''||t==='s'||t==='b')||!gmEvOk(ev)||!edEvents(e).includes(ev))return;
-  const n=clone(S.nation);gamesEnter(n,now);const en=entryOf(n,e);if(en.bo&&gamesHost(e).id!==myId())return;
+  const n=clone(S.nation);gamesEnter(n,now);const en=entryOf(n,e);if(en.bo&&!gmIsHost(gamesHost(e),myId()))return;
   const m=Object.assign({},en.m||{});if(t)m[ev]=t;else delete m[ev];if(Object.keys(m).length)en.m=m;else delete en.m;
   commit(n);render();
   const f=document.querySelector(`#main [data-act="g-tac"][data-ev="${ev}"][data-t="${t}"]`);if(f)try{f.focus({preventScroll:true});}catch(x){}
 }
 function gmBoycott(on){
-  const now=Date.now(),e=edOf(now),host=gamesHost(e),id=myId();if(e<0||!host||!host.n||host.id===id)return;
+  const now=Date.now(),e=edOf(now),host=gamesHost(e),id=myId();if(e<0||!host||!host.n||gmIsHost(host,id))return;
   const n=clone(S.nation);gamesEnter(n,now);const en=entryOf(n,e);
   if(on){if(en.bo)return;en.bo=1;en.bt=now;
     if(NPC_SET.has(host.id)&&!en.bg){n.gw={...(n.gw||{})};n.gw[host.id]=clamp((n.gw[host.id]||0)-BOY_GW,-GW_MAX,GW_MAX);en.bg=1;}}
@@ -691,12 +713,12 @@ document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.dataset||!t.
 let gmChatMemo={k:'',v:[]},gmRecMemo=new Map();
 function gmChatLines(now){
   const e=edOf(now);if(e<0)return [];
-  const k=e+'#'+Math.floor(now/60000)+'#'+dspSig();if(gmChatMemo.k===k)return gmChatMemo.v;
+  const k=e+'#'+Math.floor(now/60000)+'#'+dspSig()+(typeof gwkRev==='function'?'#'+gwkRev():'');if(gmChatMemo.k===k)return gmChatMemo.v;
   const out=[];
   for(const q of [e-1,e]){if(q<0)continue;const t0=edStart(q),h=gamesHost(q);
     out.push({id:'gm-open-'+q,t:t0+1000,sys:'games',gk:'open',e:q});
-    for(const x of allNations()){if(x.npc||x.id===h.id)continue;const en=entryOf(x.n,q);if(en&&en.bo&&en.bt)out.push({id:'gm-boy-'+q+'-'+x.id,t:Math.max(t0+2000,en.bt),sys:'games',gk:'boy',e:q,a:x.id,bo:en.bo});}}
-  if(e>=1)out.push({id:'gm-res-'+(e-1),t:edStart(e),sys:'games',gk:'res',e:e-1});
+    for(const x of allNations()){if(x.npc||gmIsHost(h,x.id))continue;const en=entryOf(x.n,q);if(en&&en.bo&&en.bt)out.push({id:'gm-boy-'+q+'-'+x.id,t:Math.max(t0+2000,en.bt),sys:'games',gk:'boy',e:q,a:x.id,bo:en.bo});}}
+  if(e>=1&&!(typeof gwkWait==='function'&&gwkWait(e-1,'r',now)))out.push({id:'gm-res-'+(e-1),t:edStart(e),sys:'games',gk:'res',e:e-1});
   /* cheers and tricks found out (the Games, round four) */
   if(typeof g4ChatLines==='function')try{g4ChatLines(e,out);}catch(x){}
   const v=out.filter(m=>m.t<=now&&now-m.t<8*DAY).sort((a,b)=>a.t-b.t);gmChatMemo={k,v};return v;
@@ -720,15 +742,15 @@ function gmChatLine(m){
   const who=(id,nm)=>id===me?`<b>${esc(nm)}</b>`:`<button type="button" class="linkish rgc-nm" data-act="visit" data-id="${esc(id)}">${esc(nm)}</button>`;
   let lab='The Games',fl='',x='';
   if(m.gk==='open'){if(!hn)return '';const M=gmMascOf(m.e,host),[c1,c2]=gmCols(hn);lab='The Games · Opening ceremony';fl=gmMascotSVG(M.k,c1,c2,M.label);
-    x=`${esc(cap1(edName(m.e)))} open in <b>${esc(hn.capital)}</b>, hosted by ${host.player?who(host.id,hn.name):esc(hn.name)}. The mascot is ${esc(M.label)}. <a href="#games" data-act="go" data-v="games">Open the Games</a>`;}
+    x=`${esc(cap1(edName(m.e)))} open in <b>${esc(hn.capital)}</b>, hosted by ${host.player?who(host.id,hn.name):esc(hn.name)}${host.co&&host.co.n?' and '+who(host.co.id,host.co.n.name):''}. The mascot is ${esc(M.label)}. <a href="#games" data-act="go" data-v="games">Open the Games</a>`;}
   else if(m.gk==='boy'){const X=findNation(m.a),nm=X?X.n.name:'A nation';lab='The Games · Boycott';try{fl=X?flagSVG(X.n.flag,'Flag of '+nm):'';}catch(e){}
-    x=m.bo===2?`${who(m.a,nm)} stays away from ${esc(edName(m.e))}: it is at war with ${esc(hn?hn.name:'the host')}.`:`${who(m.a,nm)} is boycotting ${esc(edName(m.e))} in ${esc(hn?hn.capital:'the host’s capital')}.`;}
+    x=m.bo===2?`${who(m.a,nm)} stays away from ${esc(edName(m.e))}: it is at war with ${host&&host.co?'one of its hosts':esc(hn?hn.name:'the host')}.`:`${who(m.a,nm)} is boycotting ${esc(edName(m.e))} in ${esc(hn?hn.capital:'the host’s capital')}.`;}
   else if(m.gk==='cheer'||m.gk==='scandal'){const o=typeof g4ChatBits==='function'?g4ChatBits(m,who):null;if(!o)return '';lab=o.lab;fl=o.fl;x=o.x;}
   else{lab='The Games · Results';fl=GM_MEDAL_SVG;
-    const en=S.nation&&entryOf(S.nation,m.e),gate=!!(en&&!(en.bo&&host.id!==me)&&!gcerSeen(m.e));
+    const en=S.nation&&entryOf(S.nation,m.e),gate=!!(en&&!(en.bo&&!gmIsHost(host,me))&&!gcerSeen(m.e));
     if(gate)x=`The results of ${esc(edName(m.e))} are in. <button type="button" class="linkish" data-act="g-cer" data-e="${m.e}">See the results</button>`;
     else{const R=gamesResults(m.e),golds=R.evs.map(ev=>{const w=(R.res[ev]||[])[0];return w?`${esc(evName(ev,R.host))}, ${esc(w.p.n.name)}`:'';}).filter(Boolean),rec=gmRecordsBroken(m.e);
-      x=`The results of ${esc(edName(m.e))} are in. ${golds.length?'Gold medals: '+golds.join('; ')+'.':'No medals were won.'}${rec.map(r=>` New record, ${esc(r.name)}: ${esc(r.n)} with ${r.v.toFixed(1)}.`).join('')}${typeof g4ChatRes==='function'?g4ChatRes(R):''} <a href="#games" data-act="go" data-v="games">Open the Games</a>`;}}
+      x=`The results of ${esc(edName(m.e))} are in. ${golds.length?'Gold medals: '+golds.join('; ')+'.':'No medals were won.'}${rec.map(r=>` New record, ${esc(r.name)}: ${esc(r.n)} with ${r.v.toFixed(1)}.`).join('')}${typeof g4ChatRes==='function'?g4ChatRes(R):''}${typeof g5ChatRes==='function'?g5ChatRes(R):''} <a href="#games" data-act="go" data-v="games">Open the Games</a>`;}}
   return `<li class="rgc-l rgc-sys gm-chat gm-chat-${m.gk}${RGC.goto===m.id?' flash':''}" data-id="${esc(m.id)}"><p class="rgc-sh"><span>${esc(lab)}</span><time datetime="${new Date(m.t).toISOString()}" title="${esc(when)}">${esc(fmtTime(m.t))}</time></p><div class="rgc-sw"><span class="mflag sm gm-chat-fl${m.gk==='boy'||m.gk==='cheer'?'':' gm-chat-ic'}">${fl}</span><p class="rgc-x rgc-sx">${x}</p></div></li>`;
 }
 
@@ -738,11 +760,11 @@ function dspGames2(C,out){
   const e=edOf(C.from),di=Math.round((C.from-edStart(e))/DAY);if(e<0)return;
   const host=gamesHost(e),hn=host&&host.n;
   if(di===0&&hn){
-    const M=gmMascOf(e,host),sw=gmSwapOf(e),motto=dspClean(hn.motto,80),v={G:edName(e),CAP:dspClean(hn.capital,40),HOST:dspClean(hn.name,40)};
+    const M=gmMascOf(e,host),sw=gmSwapOf(e),motto=dspClean(hn.motto,80),v={G:edName(e),CAP:dspClean(hn.capital,40),HOST:dspClean(gmHostNm(host),90)};
     out.push({k:'go:'+e,t:C.from,sec:'sport',kick:'The Games',w:5,h:dspT(dspPick(['{G} open in {CAP}','Flags up in {CAP} as {G} begin','{CAP} welcomes {G}'],C.no,'goh'),v),
       b:`${v.HOST} welcomed the teams of ${REG.the} to ${v.CAP}${motto?`, under the motto “${motto}”`:''}. The official mascot, ${dspClean(M.label,80)}, ${dspPick(['led the parade','lit the flame, carefully','fell over twice and was cheered both times','signed autographs until its pen ran dry','waved at everyone, including the opposition'],C.no,'gom')}.${sw?` The host has swapped the ${GAME_EVENTS[sw[0]].n} for the ${GAME_EVENTS[sw[1]].n}.`:''} This week’s events: ${list(edEvents(e).map(ev=>dspClean(evName(ev,host),40)))}.`,who:[host.id],go:'games',place:v.CAP.toUpperCase()});
   }
-  if(di===0&&e>=1){
+  if(di===0&&e>=1&&!(typeof gwkWait==='function'&&gwkWait(e-1,'r',Date.now()))){
     const q=e-1,R=gamesResults(q),G=edName(q);
     for(const r of gmRecordsBroken(q).slice(0,2)){const N=dspClean(r.n,40),EV=dspClean(r.name,40);
       out.push({k:'gr:'+q+':'+r.ev,t:C.from,sec:'sport',kick:'Records',w:6,h:`Record: ${N} scores ${r.v.toFixed(1)} in the ${EV}`,b:`${N} set a new record in the ${EV} at ${G}: ${r.v.toFixed(1)} points, beating the old mark of ${r.old.toFixed(1)}. The scoreboard has been photographed from several angles.`,who:[r.id],go:'games'});}
@@ -751,12 +773,13 @@ function dspGames2(C,out){
       for(const ev of R.evs){const rows=R.res[ev]||[];if(rows.length<3)continue;const w=rows[0],byB=rows.slice().sort((a,b)=>b.b-a.b||(a.p.id<b.p.id?-1:1)),rk=byB.indexOf(w);if(rk>=2&&(!best||rk>best.rk))best={ev,w,rk,lead:byB[0]};}
       if(best){const N=dspClean(best.w.p.n.name,40),EV=dspClean(evName(best.ev,R.host),40),L=dspClean(best.lead.p.n.name,40),broke=!!(best.w.p.m&&best.w.p.m[best.ev]==='b');
         out.push({k:'gu:'+q,t:C.from,sec:'sport',kick:'The Games',w:7,h:`Upset in the ${EV}: ${N} snatches gold`,b:`${N} went into the final day ${ordinal(best.rk+1)} in the ${EV}${broke?' and went for broke':''}, and came home with the gold. ${L}, who had led all week, is said to be studying the replay.`,who:[best.w.p.id,best.lead.p.id],go:'games'});}}
+    if(typeof g5Dsp==='function')try{g5Dsp(C,out,q,R,G);}catch(x){}
     for(const p of R.parts){if(p.npc||!p.dq)continue;const N=dspClean(p.n.name,40),D=dspClean(p.n.demonym,40)||demonymOf(N);
       out.push({k:'gd:'+q+':'+p.id,t:C.from,sec:'sport',kick:'Scandal',w:7,h:`Doping scandal: ${D} team sent home from ${G}`,b:`The ${D} team has been disqualified from ${G} after tests found what its doctor calls “a vitamin”. Enhanced Sport is still legal in ${N}, and its athletes still glow faintly in the dark.`,who:[p.id],go:'games'});}
   }
   for(const q of [e-1,e]){if(q<0)continue;const hq=gamesHost(q);if(!hq||!hq.n)continue;
-    for(const x of allNations()){if(x.npc||x.id===hq.id)continue;const en=entryOf(x.n,q);if(!en||!en.bo||!dspIn(C,en.bt))continue;
-      const N=dspClean(x.n.name,40),H=dspClean(hq.n.name,40),HC=dspClean(hq.n.capital,40),G=edName(q);
+    for(const x of allNations()){if(x.npc||gmIsHost(hq,x.id))continue;const en=entryOf(x.n,q);if(!en||!en.bo||!dspIn(C,en.bt))continue;
+      const N=dspClean(x.n.name,40),H=dspClean(gmHostNm(hq),90),HC=dspClean(hq.n.capital,40),G=edName(q);
       out.push({k:'gb:'+q+':'+x.id,t:en.bt,sec:'world',kick:'The Games',w:en.bo===2?4:6,h:en.bo===2?`${N} team stays home from ${G}`:`${N} boycotts ${G}`,
         b:en.bo===2?`With ${N} at war with ${H}, its athletes will not travel to ${HC}. The empty seats have been offered to the public.`:`${N} will not send a team to ${G} in ${HC}. ${H} says the athletes of ${N} “will be missed, a little”.`,who:[x.id,hq.id],go:'games',place:dspPlace(x.n)});}}
   /* the Novelty Cup and scandals (the Games, round four) */

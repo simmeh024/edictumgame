@@ -13,7 +13,7 @@
      - the hex is on the region's map, and it is land: the map's own land (ca-base-land.json, which tools/build-civic.mjs
        makes from the game's own map generator) or a hex the nation's saved record has reclaimed from the sea or raised as
        an island (n.rec, n.isl, n.isx, which the game counts as land);
-     - no free city or settlement stands on it (freeCities/{reg}_{c}, written only by the server);
+     - no free city stands on it (freeCities/{reg}_{c}, written only by the server);
      - no base stands on it, and none is closer than the gap: the server holds every base of the region, so two nations
        founding side by side at the same moment cannot both have the spot.
    Whose land a hex is, and what of a nation's (its cities, its gold towns) stands on it, the game works out from every
@@ -210,7 +210,7 @@ export function baseSpotProblem({ c, cols, rows, land, made, free, bases, gap })
   if (!Number.isInteger(c) || !Number.isInteger(cols) || !Number.isInteger(rows) || c < 0 || c >= cols * rows) return 'ca_base_map';
   if (!land || land.length !== cols * rows) return 'ca_base_map';
   if (!land[c] && !(made && made.has(c))) return 'ca_base_sea';
-  if (free === 'free' || free === 'settle') return 'ca_base_free';
+  if (free === 'free') return 'ca_base_free';
   for (const b of bases || []) {
     if (!b || !Number.isInteger(b.hex)) continue;
     const d = hexDistIn(c, b.hex, cols);

@@ -61,7 +61,7 @@ Loyalty (0–100) feeds the city's mood:
 - A city below 15 for three days breaks away as a free city.
 - A nation's armies fight 10% harder to take back a city it founded.
 
-## Free cities and settlements
+## Free cities
 
 `freeCities/{reg}_{cell}` is written only by the referee (`op: 'fc'`).
 
@@ -72,14 +72,13 @@ Loyalty (0–100) feeds the city's mood:
   - At 40 it can be bought.
   - At 60 a referendum can be held. A lost referendum costs 25 goodwill and three days.
   - A nation that razed or sacked a city in the last month is refused.
-- A dissolved nation's cities become **settlements**. Whoever claims the hex inherits its people. A settlement left
-  unclaimed for a week rises as a free city.
-- A nation that falls asleep leaves every city its record still names, also those others took from it after its last
-  save. Such a settlement stands on its captor's land, where nobody can claim it, so since 31 December 2026 it joins the
-  captor by itself (`fcOwed` asks for hexes held by conquest too). The city the captor has there keeps its name, its
-  roots and its past, and grows. The referee takes off the people who came with the conquest itself (`tp`), because the
-  sleeper never took them off its own count, and gives none for a city its captor razed (`rz`). `n.fcj` remembers what
-  was taken in. A settlement on land held in another way (a new capital's own land, land handed over) stays as it is.
+- **A nation that is gone leaves no city behind** (31 December 2026, the owner). When a nation is dissolved or falls
+  asleep for good, its cities go with it and only its land is left. Until then they stayed as **settlements**
+  (`k: 'left'`, `st: 'settle'`): whoever claimed the hex got the city and its people, on land won in war they joined the
+  captor by themselves, and one left a week rose as a free city. The referee writes none any more, and gives none out to
+  a page from before (`leave`, `sleep`, `claim`, `rise`). Those still on record stay in the database, but the referee
+  (`goneCity`) and the page (`fcNorm`) pass over them: they are on no map and keep no hex. What a nation had taken in
+  before is its own city, which it can abandon like any other. Tested in `test/gone-cities.test.mjs`.
 
 ## Seen
 

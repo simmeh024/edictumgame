@@ -228,7 +228,7 @@ test('the referee and the servers use the same rules: take-over, battles, revolt
   const idx=read('index.js');
   assert.match(idx,/const fade = data\.k === 'fade', w = fade \? LND_FADE : LND_AB/,'abandon seals ~fade for a neglected nation');
   assert.equal((idx.match(/fadeOff\(/g)||[]).length,5,'battles, sieges, city sieges and hostile landings refuse a neglected nation (and the helper)');
-  assert.match(read('free-cities.js'),/if \(k === 'revolt' \|\| k === 'sleep'\) return fadeCity/);
+  assert.match(read('free-cities.js'),/if \(k === 'revolt'\) return revoltCity/);
   assert.match(read('alliances.js'),/logged\(A, \{ k: 'leave', a: id, x: 'quiet' \}\)/);
   assert.match(read('admin.js'),/if \(d\.op === 'fading'\) return fadingList\(db\);/);
   assert.match(read('home.js'),/const since = dormSince\(now\);/);

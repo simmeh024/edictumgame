@@ -8,7 +8,8 @@
 const CQ_UNSETTLED=14*DAY,CQ_MOOD=-10;
 /* the cities that count against the cap: those founded, not captured (cityCount counts them all) */
 function cityFounded(n){return cityList(n).filter(c=>!c.cq).length;}
-/* The captured cities a nation holds (free cities, settlements and tribes that joined it count too: all carry cq), how
+/* The captured cities a nation holds (free cities and tribes that joined it count too, and the settlements
+   nations took in until 31 December 2026: all carry cq), how
    many it may hold, and why it can take no more ('' while there is room). CQ_MAX was 10 until 24 December 2026; the
    Hall of Keys (2026-12-24-hall-of-keys.js) raises cqCap and adds its advice to cqFull. A nation over its limit keeps
    every city it has. */

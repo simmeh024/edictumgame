@@ -1055,7 +1055,7 @@ the commands it shows; GitHub does the deploying. Your site's first address is
    these roles: **Firebase Admin**, **API Keys Viewer** and **Service Usage Consumer**, and for the
    referee **Cloud Functions Admin**, **Service Account User** and **Artifact Registry
    Reader**, and for the scheduled functions (the front page's five-minute figures `homeLive`, 9c2d; the
-   every-minute clock `haaleshExileClock`; the Citadel Ares resolver tick `caResolveTick`,
+   every-minute clock `haaleshExileClock`; the weekly settling of the Games `gamesSettle`, `docs/games.md`; the Citadel Ares resolver tick `caResolveTick`,
    `docs/ca-resolver.md`) **Cloud Scheduler Admin** and **Cloud Run Admin**. Save. Also switch on the Cloud
    Scheduler API once:
    <https://console.cloud.google.com/apis/library/cloudscheduler.googleapis.com> → **Enable**. Until
@@ -1691,6 +1691,9 @@ for current figures; at the time of writing:
   about 250–300 documents (the summaries of the past day and week, the week's treaties, a count per region, the
   records saved since the last run), some 80,000 reads a day, about €1 a month beyond the free quota. Cloud
   Scheduler's first three jobs per billing account are free; this is the first.
+- **The Games' settling** (`gamesSettle`, `docs/games.md`) runs every five minutes on Mondays only. A run with nothing to
+  do reads two small documents a region, some 22,500 reads a Monday for 39 regions. Settling reads the nation records of
+  each region with players once a week.
 
 - **The currency job** reads each region's nation records once a day and writes one document per region
   plus one history entry per currency: for 26 regions of 250 nations, about 6,600 reads and 6,600 writes a

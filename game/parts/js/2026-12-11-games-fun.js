@@ -104,7 +104,7 @@ function g4Mods(e,parts,host,past){
 const g4ModOf=(X,id,ev)=>{const a=X&&X.get(id);return a&&a[ev]?a[ev]:null;};
 /* the tricks played at edition e, found out or not: [{id, n, d, caught}] (past editions only) */
 function g4TricksAt(e){
-  if(!(e>=GAMES_V4)||e>=edOf(b1Now()))return [];
+  if(!(e>=GAMES_V4)||e>=edOf(b1Now())||typeof gwkWait==='function'&&gwkWait(e,'r',Date.now()))return [];
   const R=gamesResults(e),out=[];
   for(const p of R.parts){if(p.npc||!p.en)continue;const d=g4DtClean(p.en.dt);if(!d||d.id===p.id||!R.parts.some(q=>q.id===d.id)||!R.evs.includes(d.ev))continue;out.push({id:p.id,n:p.n,d,caught:g4Caught(e,p.id,d,R.parts)});}
   return out;
@@ -122,7 +122,7 @@ function g4NovVotes(E){
   for(const x of allNations()){if(x.npc)continue;const v=(g4VtClean(x.n&&x.n.games&&x.n.games.vt)||[]).find(q=>q.e===E);if(!v||!sh.includes(v.k)||!(v.t<edStart(E)))continue;c[v.k]++;by[x.id]=v.k;}
   return {sh,c,by};
 }
-function g4Novelty(E){if(!(E>=GAMES_V4))return null;const V=g4NovVotes(E);let best=V.sh[0];for(const k of V.sh)if(V.c[k]>V.c[best])best=k;return best;}
+function g4Novelty(E){if(!(E>=GAMES_V4))return null;const W=typeof gwkNov==='function'?gwkNov(E):'';if(W)return W;const V=g4NovVotes(E);let best=V.sh[0];for(const k of V.sh)if(V.c[k]>V.c[best])best=k;return best;}
 /* the novelty's standings: every team in the Games (not the disqualified), scored from its census figures then (past)
    or now, its drill and a little form */
 function g4NovRes(e,parts,host,past,end){
@@ -233,7 +233,7 @@ function g4CerHTML(R,e,me,entered,home,k){
 }
 
 /* ── the actions ── */
-function g4NowEntry(){const now=Date.now(),e=edOf(now);if(!g4On(e)||!S.nation||OBS)return null;const host=gamesHost(e),cur=entryOf(S.nation,e);if(cur&&cur.bo&&host.id!==myId()){S.gamesMsg='Your team is staying home this week.';render();return null;}return {now,e,host};}
+function g4NowEntry(){const now=Date.now(),e=edOf(now);if(!g4On(e)||!S.nation||OBS)return null;const host=gamesHost(e),cur=entryOf(S.nation,e);if(cur&&cur.bo&&!gmIsHost(host,myId())){S.gamesMsg='Your team is staying home this week.';render();return null;}return {now,e,host};}
 function g4Cheer(){
   const c=g4NowEntry();if(!c)return;const id=myId(),t=(document.getElementById('g4-ch-t')||{}).value||'',ev=(document.getElementById('g4-ch-e')||{}).value||'';
   const live=gamesResults(c.e);if(!t||t===id||!live.parts.some(p=>p.id===t)||!gmEvOk(ev)||!live.evs.includes(ev))return;
@@ -547,7 +547,7 @@ function g4ChatRes(R){return R&&R.nov&&R.nov.rows[0]?` The Novelty Cup (${esc(R.
 
 /* ── the Dispatch: the novelty winner and the scandals on the day the results are in ── */
 function g4Dsp(C,out,e,di){
-  if(di!==0||!g4On(e-1))return;const q=e-1,R=gamesResults(q),G=edName(q);
+  if(di!==0||!g4On(e-1)||typeof gwkWait==='function'&&gwkWait(e-1,'r',Date.now()))return;const q=e-1,R=gamesResults(q),G=edName(q);
   if(R.nov&&R.nov.rows[0]){const w=R.nov.rows[0],N=dspClean(w.p.n.name,40),EV=dspClean(R.nov.n,40);
     out.push({k:'gnv:'+q,t:C.from,sec:'sport',kick:'Novelty Cup',w:5,h:dspPick([`${N} wins the ${EV}`,`${EV}: the cup goes to ${N}`,`${N} lift the Novelty Cup`],C.no,'gnv'),
       b:`${N} won the ${EV} at ${G}, ${dspPick(['to polite applause','to the bafflement of the foreign press','in front of a crowd of several hundred and one dog','after a steward’s inquiry lasting most of the afternoon'],C.no,'gnvb')}. The Novelty Cup counts for no medals, which nobody in ${N} has mentioned.`,who:[w.p.id],go:'games'});}

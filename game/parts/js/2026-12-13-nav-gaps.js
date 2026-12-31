@@ -69,8 +69,8 @@ nvxCompute=(f=>function(n,now){const out=f.apply(this,arguments),me=myId(),each=
   each(()=>{const k=ibCaptives(n,now).filter(c=>c.open).length;add('intel',k,k===1?'an agent in your cells to decide on':k+' agents in your cells to decide on','#ib-tab-def');});
   each(()=>{const k=nvxRansoms(n,now).length;add('intel',k,k===1?'a ransom asked for your agent':k+' ransoms asked for your agents','#ib-roster-h');});
   /* 6-8: Games */
-  each(()=>{if(!pgAvailable(n,'games',now))return;const e=edOf(now);if(!(e>=0))return;const en=entryOf(n,e),away=!!(en&&en.bo&&gamesHost(e).id!==me);
-    const le=e>=1?entryOf(n,e-1):null;if(le&&!(le.bo&&gamesHost(e-1).id!==me)&&!gcerSeen(e-1))add('games',1,'last week’s medal ceremony to watch','#g-cer-call .h2');
+  each(()=>{if(!pgAvailable(n,'games',now))return;const e=edOf(now);if(!(e>=0))return;const en=entryOf(n,e),away=!!(en&&en.bo&&!gmIsHost(gamesHost(e),me));
+    const le=e>=1?entryOf(n,e-1):null;if(le&&!(le.bo&&!gmIsHost(gamesHost(e-1),me))&&!gcerSeen(e-1)&&!gwkWait(e-1,'r',now))add('games',1,'last week’s medal ceremony to watch','#g-cer-call .h2');
     if(!away&&!(en&&en.f))add('games',1,'no training focus chosen this week','.games-now .gn-t');
     if(g4On(e+1)&&!(g4VtClean(n.games&&n.games.vt)||[]).some(v=>v.e===e+1))add('games',1,'next week’s novelty event to vote for','#g4-vote .h2');});
   /* 11: Museum */

@@ -99,6 +99,8 @@ function results(nations, now, host) {
     const baseScores=(n,id,f,tr)=>({chess:(n.s.x||0)+gmTrPts(tr,'chess')});
     ${fn('gamesStatsAt')}
     let gamesMemo={k:'',v:null};
+    ${fn('gmIsHost')}
+    ${fn('gmHomePts')}
     ${fn('gamesResults')}
     this.R=gamesResults;`, { NOW: now, NATIONS: nations, HOST: host || { id: 'nobody' } });
   return C.R;
@@ -212,5 +214,5 @@ test('the page, the chat and the Dispatch are wired in', () => {
   assert.match(html, /if\(!vis0\.length&&!P\.length\)h\+=`<li class="rgc-empty">/, 'with only drawn lines, the chat still asks for a hello');
   assert.match(html, /try\{dspGames2\(C,st\);\}catch\(e\)\{\}/, 'the Dispatch reads them');
   assert.match(html, /\$\{gmOpeningHTML\(e,host\)\}/, 'the opening ceremony heads the Games page');
-  assert.match(html, /if\(\(entryOf\(n,e\)\|\|\{\}\)\.bo&&gamesHost\(e\)\.id!==myId\(\)\)continue;/, 'a Games stayed home from does not count as taking part');
+  assert.match(html, /if\(\(entryOf\(n,e\)\|\|\{\}\)\.bo&&!gmIsHost\(gamesHost\(e\),myId\(\)\)\)continue;/, 'a Games stayed home from does not count as taking part');
 });

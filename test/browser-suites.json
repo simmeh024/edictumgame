@@ -102,6 +102,7 @@
  {"suite":"gold-page","name":"Gold deposits and the Gold Mine","script":"test:gold-page","secs":16},
  {"suite":"games-round3","name":"Games round three: seven more events, six a week from GAMES_V3, the swap, the ceremony","script":"test:games-round3","secs":8},
  {"suite":"games-round4","name":"Games round four: skill drills, cheers, dirty tricks, the wooden spoon, the novelty event and its vote","script":"test:games-round4","secs":57},
+ {"suite":"games-round5","name":"Games round five: allies host together, the Underdog medal, personal bests, weeks the server settles","script":"test:games-round5","secs":30},
  {"suite":"museum-plus","name":"Museum floors, cases, takings and loans","script":"test:museum-plus","secs":6},
  {"suite":"field-digs","name":"Field digs rotation, lengths, spares and joint digs","script":"test:field-digs","secs":8},
  {"suite":"works-done","name":"Works done in the bell, what is missing, Stop asks first, seized hexes","script":"test:works-done","secs":21},

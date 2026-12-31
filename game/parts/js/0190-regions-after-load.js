@@ -568,7 +568,7 @@ function foundRegionBox(){
    come sooner. An admin may hold the clock (fadeHold/{uid}: FH.u). The rest of it is in "dormant decay" near the end
    of the script. */
 const FADE={epoch:(typeof window!=='undefined'&&Number(window.EDICTUM_FADE_EPOCH))||Date.UTC(2026,10,30),quiet:14,neglect:25,unrest:35,dormant:50,old:250,driveBy:30,played:3,
-  warn:[21,30,45],rate:0.015,ring:2,revoltGap:5,shift:7,dibs:2,reclaim:7,gw:30,revoltMax:12,settleMax:12};
+  warn:[21,30,45],rate:0.015,ring:2,revoltGap:5,shift:7,dibs:2,reclaim:7,gw:30,revoltMax:12};
 const DORMANT_DAYS=FADE.dormant,DORM_MS=DORMANT_DAYS*DAY,DORM_KEEP=12,DORM_LS='statehood.wake.v1';
 const DORM={w:{},all:{},waking:false,boot:Date.now(),tries:null,msg:'',draft:'',help:false,rs:0,letters:0,offered:false};
 /* the admins' holds on the clock: uid → until (fadeHold, read by everyone) */
