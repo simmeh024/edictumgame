@@ -88,6 +88,7 @@ try {
   const spot = await S(async () => { const u = window.EDICTUM_PROBE.air().mod(); return u.spots().find(s => s.on && s.c !== window.__game.S.nation.cities[0].c) || null; });
   if (spot) { await page.locator('#arp-cv').click({ position: { x: spot.x, y: spot.y } }); await sleep(400); }
   check('a tap on the map chooses the Airport there', !!spot && !!(await page.$('#arp-pick')), spot);
+  { const p = await S(() => { const c = window.__game.S.nation.cities[0].c; return window.EDICTUM_PROBE.air().mod().spots().find(s => s.c === c); }), was = await txt('#arp-bar'); await page.locator('#arp-cv').click({ position: { x: p.x, y: p.y } }); await sleep(300); check('a tap on one\'s only Airport changes nothing: it is the start as it is', !!was && (await txt('#arp-bar')) === was, [was, await txt('#arp-bar')]); }
 
   /* a passenger route */
   const g0 = await S(() => window.__game.S.nation.stock.goods), t0 = await S(() => window.__game.S.nation.s.tour), tourOf = () => S(() => [window.__game.S.nation.s.tour, window.__game.S.nation.airt || 0]);

@@ -780,8 +780,9 @@
     /* the page is drawn again: the button of the list keeps the focus it had */
     const ae = document.activeElement, kept = ae && ae.dataset && ae.dataset.air === 'pick', T = territory(), mine = minePorts(T);
     AIRP.m = ''; JV.msg = '';
-    if (c === AIRP.fr) { render(); return; }
-    if (AIRP.to === c) AIRP.to = null; else if (AIRP.fr == null && mine.length > 1 && mine.some(A => A.c === c)) { AIRP.fr = c; AIRP.tab = 'out'; } else AIRP.to = c;
+    /* the start tapped again stays the start, as after a double click; a nation's only Airport is the start as it is */
+    if (c === AIRP.fr || mine.length === 1 && mine[0].c === c) { render(); return; }
+    if (AIRP.to === c) AIRP.to = null; else if (AIRP.fr == null && mine.some(A => A.c === c)) { AIRP.fr = c; AIRP.tab = 'out'; } else AIRP.to = c;
     if (!onMap && AIRP.cam && !inSight(c)) AIRP.cam = null;
     render();
     if (kept) { const b = document.querySelector(`[data-air="pick"][data-c="${c}"]`) || document.querySelector('.arp-tabs [aria-pressed="true"]'); if (b) b.focus({ preventScroll: true }); }
