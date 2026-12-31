@@ -16,7 +16,7 @@
    giver's land in two. Nations at war deal in nothing but ransoms: land taken in war going back to its nation. */
 const LD_RULES={hexes:40,open:8,auctions:2,offer:604800000,list:1209600000,hours:[24,48],snipe:600000,raise:0.05,settle:259200000,duty:0.1,max:5000,perDay:500,days:[7,14,30],grace:2,keep:2592000000};
 const LD_DOC=/^[\w-]{1,128}_[a-z0-9]{8,16}$/,LD_KEY=/^[\w-]{1,128}_[a-z0-9]{8,16}(~\d{1,2})?$/,LD_OPEN_ST=['offered','listed','open'];
-const LD={docs:new Map(),rev:0,reg:'',unsub:null,ready:false,err:'',busy:'',msg:'',ed:null,view:'',ask:{},tries:{},stepBusy:false,said:new Set()};
+const LD={docs:new Map(),rev:0,reg:'',unsub:null,ready:false,live:false,err:'',busy:'',msg:'',ed:null,view:'',ask:{},tries:{},stepBusy:false,said:new Set()};
 const ldKey=(id,k)=>k?id+'~'+k:id;
 function ldPayClean(r,max){if(r==null)return {};if(typeof r!=='object'||Array.isArray(r))return null;const o={};for(const [k,v] of Object.entries(r)){if(!RES.includes(k)||!Number.isInteger(v)||v<0||v>max)return null;if(v)o[k]=v;}return o;}
 const ldTotal=r=>Object.values(r||{}).reduce((s,v)=>s+(Number(v)||0),0);
@@ -56,15 +56,20 @@ function ldConnect(){if(hmQuiet())return;
   if(!S.db||S.mode!=='world'&&!(OBS&&S.obsOn))return;
   const reg=REG.id;if(LD.reg===reg&&LD.unsub)return;
   if(LD.unsub)try{LD.unsub();}catch(e){}
-  LD.reg=reg;LD.ready=false;ldIdx=null;
+  LD.reg=reg;LD.ready=false;LD.live=false;ldIdx=null;
   try{LD.unsub=S.db.collection('land').where('reg','==',reg).as('land.deals').onSnapshot(qs=>{
+    /* live: the list is the server's, not the copy this browser had kept, which it may only confirm (qs.same). What is
+       settled once (ldStep) waits for it: an old copy lacks a deal agreed on another device, or has it still on offer, and
+       the payment set aside for it went back into the stock while the other side was paid as well */
+    if(qs.same&&LD.ready){if(qs.fromCache||LD.live)return;LD.live=true;setTimeout(()=>{try{ldStep();}catch(e){}},0);return;}
+    if(!qs.fromCache)LD.live=true;
     const m=new Map();for(const d of qs.docs){try{const D=ldNorm(d.id,d.data()||{});if(D)m.set(d.id,D);}catch(e){}}
     LD.docs=m;LD.rev++;LD.ready=true;LD.err='';ldIdx=null;NVX.ver++;
     setTimeout(()=>{try{ldStep();}catch(e){}},0);
     /* the map key's Land for sale switch is drawn with the page: when land comes up for sale (or the last of it goes) after
        the map page was drawn, draw the page again so the switch is there (land-e2e, 29 Nov 2026); otherwise only the map */
     if(['diplomacy','visit','stats'].includes(S.view)&&!alTyping())quietRender();else if(S.view==='map'){if((ldIndex().size>0)!==!!LD.saleShown&&!alTyping())quietRender();else mapNews();}
-  },e=>{LD.err=(e&&e.message)||'unavailable';LD.ready=true;});}catch(e){LD.ready=true;}
+  },e=>{LD.err=(e&&e.message)||'unavailable';LD.ready=true;LD.live=false;},{sure:true});}catch(e){LD.ready=true;}
 }
 connect=(f=>async function(){const r=await f.apply(this,arguments);try{ldConnect();}catch(e){}return r;})(connect);
 const ldEscOf=n=>Array.isArray(n&&n.lne)?n.lne:[];
@@ -339,7 +344,7 @@ async function ldCall(key,op,d){
   try{const r=await alReq(Object.assign({op},d));LD.tries[key]=0;return r||{};}catch(e){return {err:e,code:e&&e.details&&e.details.code||''};}
 }
 async function ldStep(){
-  if(!ldCan()||LD.stepBusy||!LD.ready||cellOf(S.nation.loc)<0)return;LD.stepBusy=true;
+  if(!ldCan()||LD.stepBusy||!LD.live||cellOf(S.nation.loc)<0)return;LD.stepBusy=true;
   try{await ldStepIn();}catch(e){console.warn('ldStep',e);}finally{LD.stepBusy=false;}
 }
 async function ldStepIn(){
@@ -355,8 +360,13 @@ async function ldStepIn(){
       if(ldSt(D,now)==='void'||!D.pw&&give.some(c=>T.owner[c]!==mi||T.isCap[c])){
         /* handed over already, in a save the server has not read yet: tell it again rather than call it off */
         const bx=S.nation.bx||[],sent=give.every(c=>bx.some(e=>e.c===c&&e.to===other&&e.t>=D.at-120000));
-        if(!sent){await ldCall(key,'ldFail',{id:D.id,why:'lost'});return;}
-      }
+        if(!sent){
+          /* the server takes this page's word for it, and it is for good: only on its own wars and free cities, and on its
+             nations read again since the land was first seen missing (sureOf). A deal of another map's numbers needs none */
+          if(ldSt(D,now)!=='void'&&!(wrHeard()&&FC.live&&sureOf(key,true,now)))continue;
+          await ldCall(key,'ldFail',{id:D.id,why:'lost'});return;
+        }
+      }else sureOf(key,false,now);
       const bx=S.nation.bx||[],need=give.filter(c=>!bx.some(e=>e.c===c&&e.to===other&&e.t>=D.at-120000));
       if(need.length){const n=clone(S.nation),t0=Math.max(now,D.at+1);const towns=D.cas?ldCityCells(n):null;n.bx=(n.bx||[]).concat(need.map((c,k)=>({c,t:t0+k,to:other,fr:me,...(towns&&towns.has(c)?{ci:1}:{})})));commit(n);redrawMaps();}
       try{saveSoon();await flushNow();}catch(e){}if(remoteDirty||remoteBusy||saveFailed){ldWait(key,20000);return;}

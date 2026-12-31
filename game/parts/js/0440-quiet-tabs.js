@@ -316,6 +316,16 @@ function regionSince(t,ask){
   if(ask&&typeof landKick==='function'){if(now-sinceAsk>SINCE_AGAIN*3)sinceAsk=now-SINCE_AGAIN+SINCE_WAIT;else if(now-sinceAsk>=SINCE_AGAIN){sinceAsk=now;landKick();}}
   return false;
 }
+/* What ends something for good because of the other nations' records (a capital taken off the map, a land deal called off)
+   is judged twice: only when it still holds on a list of them the server gave after it was first seen. A page opens on this
+   browser's copy of the region, and a tab comes back to its own: on 31 December 2026 a claim its nation had long given up,
+   on the map for 1.4 seconds, was enough to call a good land deal off. The list is asked for at once. */
+const SURE={};
+function sureOf(key,on,now){
+  if(!on){delete SURE[key];return false;}
+  if(!SURE[key]){SURE[key]=now;if(S.mode==='world'&&typeof landKick==='function'&&now-sinceAsk>=SINCE_AGAIN){sinceAsk=now;landKick();}}
+  return regionSince(SURE[key],true);
+}
 async function ownCheck(){
   if(S.mode!=='world'||!S.db||!S.uid||!S.nation||document.hidden||QUIET.off||ownSyncBusy||remoteBusy||remoteDirty||conflictPending)return;
   const now=Date.now();if(now-ownCheckAt<OWN_CHECK||now-regionHeardAt<OWN_CHECK)return;
@@ -400,13 +410,14 @@ function landQueued(){
    building come back, and every land credit spent is free to spend again), and asks the player, in plain words,
    to settle again: free, as settling always is. n.rsx keeps who and when until the capital stands again.
    Only once the region's falls are in as well (wrHeard, 19 Dec 2026): before, a nation whose capital fell still stands
-   on the map with its claims, and a capital since moved onto land it had claimed would read as standing on it. */
+   on the map with its claims, and a capital since moved onto land it had claimed would read as standing on it. And only
+   when the server's own list of nations says so too (sureOf): this browser's copy may still have a claim long given up. */
 let capLiftAt=0;
 function capLift(){
   const n0=S.nation;if(!n0||n0.npc||OBS||PV||tabPassive||S.moving||S.mode!=='world'||!worldHeardAt||!wrHeard()||regBlocked())return false;
   if(cellOf(n0.loc)<0)return false;
-  const T=territory(),y=T.wrong&&T.wrong.get(myId());if(!y)return false;
-  const now=Date.now();if(now-capLiftAt<10000)return false;capLiftAt=now;
+  const T=territory(),y=T.wrong&&T.wrong.get(myId()),now=Date.now();
+  if(!sureOf('cap',!!y,now)||now-capLiftAt<10000)return false;capLiftAt=now;
   let P;try{P=movePlan(n0);}catch(e){P={back:{},cap:null};}
   const n=clone(n0),st=stockNow(n0,now);
   for(const r of RES)st[r]=stockLimit(n0,r,(st[r]||0)+(P.back[r]||0),st[r]);

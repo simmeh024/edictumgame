@@ -7,9 +7,10 @@
 //      gives this computer the live site's rule;
 //   3. a guest sign-in that failed is tried again, and once it works the page reloads into the region (src/shim.js);
 //   4. a page frozen by its own drawing waits its own time for the sign-in, and starts in the region (src/shim.js).
+//   5. what is settled for good (a land deal called off, a capital taken off the map) waits for the server's own lists.
 // Run with: npm run test:offline-land
 // (that is: python3 build.py && firebase emulators:exec --only auth,firestore,functions,hosting "node test/offline-land-e2e.mjs")
-import { BASE, OUT, check, finish, until, sleep, player, open, ready, found, settle, nav, text, clearEmulators, nationDoc, localNation, czPicker, closePicker } from './lib.mjs';
+import { BASE, OUT, check, finish, until, sleep, player, open, ready, found, settle, nav, text, clearEmulators, nationDoc, localNation, czPicker, closePicker, restGet, FS_HOST, PROJECT } from './lib.mjs';
 
 /* the hexes a player's map gives a nation */
 const landOf = (p, id) => p.evaluate(id => {
@@ -133,5 +134,42 @@ await until(async () => { const f = await files(); return f.came >= 6 && !f.wait
 check('opened in the picker, the packs’ art is drawn in together, not a whole page for each', f.came >= 6 && f.draws - f0.draws <= f.came / 2, JSON.stringify(f));
 await closePicker(A);
 check('and the page did not load itself again', loads === 1, loads + ' loads');
+/* ── 5: what is settled for good waits for the server's lists ──
+   Eastmere claimed a hex under Highmoor's capital and one that Southfen holds, and gave both up while their players were
+   away. Their pages open on this browser's copy, which still has the claims: on 31 December 2026 1.4 seconds of that called
+   Southfen's land deal off as lost, for good, and Highmoor's capital could be taken off the map (docs/land.md) */
+await A.evaluate(() => { location.hash = '#nation'; });
+const pick = await A.evaluate(() => { const T = G.territory(), dist = window.EDICTUM_PROBE.FADE().hexDist, me = T.byId[G.S.uid], mine = []; for (let c = 0; c < G.MAP.N; c++) if (T.owner[c] === me) mine.push(c);
+  const fr = [...G.LK.claimFrontier(T)].filter(c => G.MAP.T[c] >= 2), free = []; for (let c = 0; c < G.MAP.N; c++) if (G.MAP.T[c] >= 2 && T.owner[c] < 0 && dist(c, mine[0]) < 14) free.push(c);
+  for (const hex of fr) for (const home of free) if (dist(home, hex) === 2 && mine.every(m => dist(home, m) >= 3)) for (const cap of fr) if (dist(cap, home) >= 5 && dist(cap, hex) >= 3) return { hex, home, cap };
+  return null; });
+check('two places beside Eastmere', !!pick, JSON.stringify(pick));
+const both = [pick.hex, pick.cap], claimsOf = async u => ((await nationDoc(u))?.rec.claims || []).filter(e => both.includes(e.c));
+await A.evaluate(cs => { const n = G.clone(G.S.nation), t = Date.now(); n.claims = (n.claims || []).concat(cs.map((c, k) => ({ c, t: t + k }))); G.commit(n); }, both);
+check('Eastmere claims both', !!(await until(async () => (await claimsOf(uidA)).length === 2, 20000)));
+const old = await claimsOf(uidA), H = await player('H'), F = await player('F');
+await Promise.all([open(H).then(() => found(H, 'Highmoor')), open(F).then(() => found(F, 'Southfen'))]);
+const [uidH, uidF] = await Promise.all([H, F].map(p => p.evaluate(() => G.S.uid)));
+const move = (p, c, claim) => p.evaluate(([c, claim]) => { G.S.moving = 'a test'; const n = G.clone(G.S.nation); n.loc = G.locOf(c); n.cities = n.cities.map((x, k) => k ? x : { ...x, c }); if (claim) n.claims = (n.claims || []).concat({ c: claim, t: Date.now() }); G.commit(n); }, [c, claim]);
+await Promise.all([move(H, pick.cap, 0), move(F, pick.home, pick.hex)]);
+check('Highmoor stands on one, and Southfen claims the other as well', !!(await until(async () => { const f = await nationDoc(uidF), h = await nationDoc(uidH); return f && h && f.rec.claims.some(e => e.c === pick.hex) && JSON.stringify(h.rec.loc) === JSON.stringify(await H.evaluate(c => G.locOf(c), pick.cap)); }, 20000)));
+/* a land deal agreed by which Southfen gives that hex to Highmoor; its page cannot reach the server for it meanwhile */
+await F.ctx.route(/:5001\//, r => r.abort());
+const dealId = uidF + '_oldlists12', S = v => ({ stringValue: v }), I = v => ({ integerValue: String(v) }), t0 = Date.now(), dealOf = async () => (await restGet('land/' + dealId)).body?.fields || {};
+await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/land/${dealId}`, { method: 'PATCH', headers: { authorization: 'Bearer owner', 'content-type': 'application/json' }, body: JSON.stringify({ fields: { reg: S(await F.evaluate(() => G.S.nation.reg || G.REG.id)), k: S('deal'), a: S(uidF), an: S('Southfen'), b: S(uidH), bn: S('Highmoor'), ga: { arrayValue: { values: [I(pick.hex)] } }, gb: { arrayValue: {} }, pa: { mapValue: {} }, pb: { mapValue: {} }, st: S('agreed'), t: I(t0), x: I(t0 + 6e8), at: I(t0) } }) });
+const has = p => p.evaluate(([u, l]) => { const n = G.S.world[u]; return !!n && l.every(c => n.claims.some(e => e.c === c)); }, [uidA, both]);
+check('both pages have seen the claims, and Southfen’s the deal', !!(await until(async () => await has(H) && await has(F) && await F.evaluate(id => G.LDX().LD.docs.has(id), dealId), 20000)));
+await sleep(1500); await Promise.all([H.close(), F.close()]);
+await A.evaluate(l => { const n = G.clone(G.S.nation); n.claims = n.claims.filter(e => !l.includes(e.c)); G.commit(n); }, both);
+check('Eastmere gives both up', !!(await until(async () => (await claimsOf(uidA)).length === 0, 20000)));
+check('so both stand by right, on a page that is up to date', !!(await until(async () => (await landOf(A, uidH) || []).includes(pick.cap) && (await landOf(A, uidF) || []).includes(pick.hex), 20000)));
+await F.ctx.unroute(/:5001\//);
+/* the pages again, watched from their first moment. A claim's server time is kept on the device from its second day on
+   (RACE.c), so it is there at once, and the page's own step may fall at any moment: it is taken at every one */
+const watch = ({ u, l, cap }) => { const seen = window.__old = { claim: 0, steps: 0 }; setInterval(() => { try { const L = G.LAND(), n = G.S.world && G.S.world[u]; for (const e of l) L.RACE.c.set('c' + e.c + ':' + u, [e.t, e.t, Date.now() + 8 * 864e5]); if (n && n.claims.some(e => e.c === cap)) seen.claim++; if (G.S.nation) { seen.steps++; L.capLift(); } } catch (e) {} }, 15); };
+const again2 = await Promise.all([H, F].map(async x => { await x.ctx.addInitScript(watch, { u: uidA, l: old, cap: pick.cap }); const p = await x.ctx.newPage(); await open(p); return p; }));
+check('Southfen’s land deal is carried out, not called off as lost', await until(async () => { const D = await dealOf(); return D.st && D.st.stringValue !== 'agreed'; }, 60000) && (await dealOf()).st.stringValue === 'done', JSON.stringify(await dealOf()).slice(0, 300));
+const seen = await Promise.all(again2.map(p => p.evaluate(() => window.__old))); check('though both pages opened on the old claims', seen.every(s => s.claim > 0 && s.steps > 0), JSON.stringify(seen));
+const h2 = await nationDoc(uidH); check('and Highmoor’s capital is still on the map', !!h2.rec.loc && !h2.rec.rsx && await again2[0].evaluate(() => !!G.S.nation.loc && !G.S.nation.rsx), JSON.stringify({ loc: h2.rec.loc, rsx: h2.rec.rsx }));
 await sleep(300);
 await finish();

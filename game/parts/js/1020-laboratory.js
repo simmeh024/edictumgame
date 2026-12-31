@@ -197,8 +197,9 @@ function rsLicFor(id,i,now){if(id!==myId())return null;for(const L of RSL.docs.v
 function rsLicPaid(){
   const n0=S.nation;if(!n0||!rsOf(n0))return;const me=myId(),done=new Set((n0.nrx&&n0.nrx.lr)||[]);
   const due=[...RSL.docs.values()].filter(L=>L.f===me&&L.st==='active'&&!done.has(L.id));if(!due.length)return;
-  const n=clone(n0),now=Date.now(),st=stockNow(n0,now);let cap=Infinity;try{cap=stockCap(n0);}catch(e){}
-  for(const L of due){for(const r of RES){const v=num0(L.fee[r]);if(v>0)st[r]=Math.min(cap,num0(st[r])+v);}rsLog(n,'lc',L.i,`${RS[L.i].n} licensed to ${nameOf(L.to)}, for ${costText(L.fee)}`,now);}
+  const n=clone(n0),now=Date.now(),st=stockNow(n0,now);
+  /* a stock above its limit already (a Par Pari award, a returned order) stays as it is: stockLimit */
+  for(const L of due){for(const r of RES){const v=num0(L.fee[r]);if(v>0)st[r]=stockLimit(n0,r,num0(st[r])+v,st[r]);}rsLog(n,'lc',L.i,`${RS[L.i].n} licensed to ${nameOf(L.to)}, for ${costText(L.fee)}`,now);}
   n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;n.nrx=rsCleanX(n.nrx)||{h:[]};n.nrx.lr=[...done,...due.map(L=>L.id)].slice(-200);
   commit(n);toast(`${due.length===1?'A licence':due.length+' licences'} taken up: ${list(due.map(L=>RS[L.i].n))}. The fees are in your stock.`);
 }
@@ -598,8 +599,8 @@ function rsRaze(id){
   const n0=S.nation;if(!n0||OBS||PV)return;const T=territory(),x=T.list.find(e=>e.id===id),p=x&&rsOf(x.n);if(!p||!rsPlaced(x.n))return;
   if(T.owner[p.c]!==T.byId[myId()]){toast('Your troops do not hold that hex.');return;}
   if((n0.rsd||[]).some(e=>e.d===id&&e.c===p.c&&e.t>(p.ft||0))){toast('It has been destroyed already.');return;}
-  const n=clone(n0),now=Date.now(),st=stockNow(n0,now),sal=rsRazeSalvage(p);let cap=Infinity;try{cap=stockCap(n0);}catch(e){}
-  for(const [r,v] of Object.entries(sal))st[r]=Math.min(cap,num0(st[r])+v);n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
+  const n=clone(n0),now=Date.now(),st=stockNow(n0,now),sal=rsRazeSalvage(p);
+  for(const [r,v] of Object.entries(sal))st[r]=stockLimit(n0,r,num0(st[r])+v,st[r]);n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
   n.rsd=(Array.isArray(n.rsd)?n.rsd:[]).concat({d:id,c:p.c,t:now}).slice(-10);
   n.gw={...(n.gw||{}),[id]:clamp(((n.gw||{})[id]||0)-10,-GW_MAX,GW_MAX)};
   n.log=n.log||[];n.log.unshift({t:now,k:'rsraze',a:id,b:x.n.name,fx:landName(p.c),c:p.c});n.log=n.log.slice(0,60);
