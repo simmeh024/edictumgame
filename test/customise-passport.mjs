@@ -125,6 +125,8 @@ await go(ph.page, '#customise/passport');
 const fit = await ph.page.evaluate(() => ({ over: document.documentElement.scrollWidth > innerWidth + 1, tall: document.getElementById('cz-sec-p').getBoundingClientRect().height / innerHeight }));
 check('on a phone the section is about a screen, not a list, and nothing is wider than the screen', !fit.over && fit.tall < 1.3, fit);
 await openStudio(ph.page, 'c');
+const seen = await ph.page.evaluate(() => [...document.querySelectorAll('#pp-stu .pps-k .pp-tiles')].filter(w => { const o = w.querySelector('.pp-tile.on'); if (!o) return false; const r = o.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth; }).map(w => w.closest('.pps-k').dataset.g));
+check('each row there begins where what is on now can be seen', !seen.length, seen);
 const pfit = await ph.page.evaluate(() => { const st = document.getElementById('pp-stu'); st.scrollTop = 600; const g = document.getElementById('pps-stage').getBoundingClientRect(), r = document.querySelector('#pp-stu .pp-tiles'); return { over: st.scrollWidth > innerWidth + 1, top: Math.round(g.top), rows: document.querySelectorAll('#pp-stu .pps-k').length, side: r.scrollWidth > r.clientWidth }; });
 check('there the Studio keeps the passport in sight over a sideways row for each kind', !pfit.over && pfit.top >= 0 && pfit.top < 60 && pfit.rows === 8 && pfit.side, pfit);
 await ph.page.screenshot({ path: path.join(OUT, 'customise-passport-phone.png') });
