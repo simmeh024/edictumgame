@@ -955,7 +955,7 @@ function remapFront(d){
   for(const k of ['claims','conq','bx','rec','isl','isx'])if(Array.isArray(d[k]))o[k]=d[k].map(e=>e&&typeof e==='object'?{...e,c:m(e.c)}:e);
   if(Array.isArray(d.cities))o.cities=d.cities.map(c=>c&&typeof c==='object'?{...c,c:m(c.c)}:c);
   if(Array.isArray(d.intel))o.intel=d.intel.map(r=>r&&typeof r==='object'&&Number.isInteger(r.c)&&r.c>=0?{...r,c:m(r.c)}:r);
-  if(Array.isArray(d.dorm))o.dorm=d.dorm.map(e=>e&&typeof e==='object'&&Number.isInteger(e.c)?{...e,c:m(e.c)}:e);
+  if(Array.isArray(d.dorm))o.dorm=d.dorm.map(e=>e&&typeof e==='object'&&Number.isInteger(e.c)?{...e,c:m(e.c),...(Array.isArray(e.w)?{w:e.w.map(q=>[m(q[0]),...q.slice(1)])}:{})}:e);
   /* roads, bridges and sea routes: every hex of the way, or the route is no longer a way and is dropped on load */
   if(Array.isArray(d.infra))o.infra=d.infra.map(r=>r&&typeof r==='object'?{...r,a:m(r.a),b:m(r.b),
     path:Array.isArray(r.path)?r.path.map(m):r.path}:r);

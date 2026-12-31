@@ -214,7 +214,9 @@ check('F\'s record names a city on the hex N took over', (await backdate(uf, 0, 
 /* 51 days: F sleeps, and its cities stay behind as settlements */
 await F2.close();
 const fLand = await N.evaluate(id => { const T = G.territory(), fi = T.byId[id], o = []; for (let c = 0; c < G.MAP.N; c++) if (T.owner[c] === fi && !T.isCap[c]) o.push(c); return { cells: o, founded: G.S.world[id].founded || 0 }; }, uf);
-check('F\'s record is moved back fifty-one days', (await backdate(uf, 51 * DAY)) === 200);
+/* and one of its hexes was sold to N an hour before its last save: on F's own record, as every hand-over is */
+const soldHex = fLand.cells[fLand.cells.length - 1];
+check('F\'s record is moved back fifty-one days', (await backdate(uf, 51 * DAY, rec => { rec.bx = [...(rec.bx || []), { c: soldHex, t: rec.updatedAt - 36e5, to: un, fr: uf }]; })) === 200);
 await until(() => N.evaluate(id => !G.S.world[id], uf), 15000);
 await N.evaluate(() => window.EDICTUM_PROBE.FADE().tickNow());
 const st = await N.evaluate(async id => {
@@ -222,6 +224,8 @@ const st = await N.evaluate(async id => {
   return { n: 0 };
 }, uf);
 check('F sleeps, and its capital is left behind as a settlement', st.n >= 1 && st.sl, st);
+const sold = await until(() => N.evaluate(c => { const T = G.territory(); return T.owner[c] === T.byId[G.myId()] && T.occ[c] === 0; }, soldHex), 15000);
+check('land F had sold to N stays N\'s when F sleeps', sold, { soldHex });
 /* land N had won from F in a war before then stays N's, as land taken in war (30 Dec 2026: it went blank). The conquest is
    put in N's record as this page holds it, not saved, and read at once, before its seal is looked at */
 const won = await N.evaluate(([id, land]) => {

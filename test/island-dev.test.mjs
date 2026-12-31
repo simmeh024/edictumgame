@@ -298,7 +298,7 @@ test('the land bridge and the new land rise as land from the sea (n.isx), named,
 
 test('the record keeps them, here and on another region’s page; a move clears them; a city on its own island survives a load', () => {
   assert.match(code, /const MAP_KEEP=\[[^\]]*'isl','isx','isw'[^\]]*\];/);
-  assert.equal(code.split('n.bx=[];n.rec=[];n.isl=[];n.isx=[];delete n.isw;n.cv=MAP_VER;').length, 4, 'moving, settling again and waking clear them');
+  assert.equal(code.split('n.rec=[];n.isl=[];n.isx=[];delete n.isw;n.cv=MAP_VER;').length, 4, 'moving, settling again and waking clear them');
   assert.ok(cut('function remapFront(d){', '\nfunction remapLate(').includes("['claims','conq','bx','rec','isl','isx']"), 'the frontier moves them');
   assert.ok(functions.get('normCities').includes('(MAP.T[c.c]<2&&MAP_T0[c.c]!==1&&!isdHexOf(d,c.c))'), 'a city on the record’s own island is kept before the island is replayed');
   const H = vm.runInNewContext(functions.get('isdHexOf') + ';isdHexOf');
