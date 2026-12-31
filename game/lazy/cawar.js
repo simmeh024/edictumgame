@@ -19,6 +19,11 @@
     return `<div class="cwr-score"><div class="cwr-h"><span>You</span><b>${say}</b><span>${nm}</span></div>
       <div class="cwr-bar" role="img" aria-label="War score: ${say.toLowerCase()}, out of 100"><i class="${sc >= 0 ? 'up' : 'down'}" style="width:${n / 2}%"></i></div></div>`;
   }
+  /* the score and the end in one line, for a war that is folded (the War Room, #861) */
+  function brief(W) {
+    const { sc, att } = side(W), n = Math.abs(sc), of = W.hex.length;
+    return `<span class="cwr-bar" aria-hidden="true"><i class="${sc >= 0 ? 'up' : 'down'}" style="width:${n / 2}%"></i></span><span>${sc ? `Score ${n} ${sc > 0 ? 'in your favour' : 'against you'}` : 'Score even'}${of ? ` · ${W.hn || 0} of ${of} demanded ${of === 1 ? 'hex' : 'hexes'} ${att ? 'yours' : 'theirs'}` : ''}${Date.now() < W.x ? ` · ends in ${esc(casLeft(W.x))}` : ' · over'}</span>`;
+  }
   /* the demanded land and the battles, in one line each */
   function facts(W) {
     const { att, nm, won, lost } = side(W), of = W.hex.length, n = W.hn, L = [];
@@ -80,5 +85,5 @@
       <div class="row cas-foot"><button type="button" class="btn" id="cas-close" data-cas="close">Close</button>${U.writeTo(att ? W.d : W.a)}</div>`);
     const d = document.getElementById('cas-dlg'); if (d) d.dataset.id = 'w:' + W.p + '@' + W.pc.t;
   }
-  return { box, pop, bar, why };
+  return { box, pop, bar, brief, why };
 };

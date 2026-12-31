@@ -77,10 +77,11 @@ function crfPop(){
   const o=document.getElementById('cas-dlg'),u=casUI();if(!o||!u||!o.querySelector('.cas-pop')||o.querySelector('[data-k="refit"]')||!crfOld())return;
   for(const c of CCB.in.values())for(const k of ['','w'])if(o.dataset.id===c.id+k){o.remove();u.pop(c,k);return;}
 }
-/* the designs, while a division keeps current or the nation is threatened; and what a new army record brings */
+/* the designs, while a division keeps current, the nation is threatened, or its War Room is open (#861: the muster says which
+   refits are due); and what a new army record brings */
 let crfSeen=null;
 function crfFollow(){
-  const on=!!(S.db&&REG&&crfMine()&&(crfKeeps()||crfThreat())),key=on?S.uid+'|'+REG.id:'';
+  const on=!!(S.db&&REG&&crfMine()&&(crfKeeps()||crfThreat()||S.view==='war')),key=on?S.uid+'|'+REG.id:'';
   if(key!==CRF.key){crfStop();if(on){CRF.key=key;
     CRF.off.push(S.db.collection('caForces/'+S.uid+'/des').limit(300).as('ca.refit-designs').onSnapshot(qs=>{CRF.reads++;if(CRF.key!==key)return;const d={};for(const s of qs.docs)d[s.id]=s.data()||{};CRF.des=d;CRF.auto=0;crfKeep();crfPop();},()=>{}));}}
   if(CDV.army!==crfSeen){crfSeen=CDV.army;crfDue();const u=crfEsc(S.nation)?lzMod('carefits'):null;if(u)u.settle();}

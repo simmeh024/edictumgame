@@ -112,25 +112,25 @@ function page() {
     localStorage: { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) },
     document: { hidden: false, addEventListener() {}, getElementById: () => null, querySelector: () => g.modal || null }, window: {}, modal: null, OBS: false, PV: null, tabPassive: false, admHere: () => false, regBlocked: () => false, toast: t => shown.push('toast ' + t), render() {},
     CMR: {}, shell: () => '', cabCitiesHTML: () => '<section>bases</section>', axPane: () => '<section id="set-ax-motion">motion</section><section>next</section>', sgDefaults: () => [], lzWait: n => 'wait ' + n, lzLoad: () => Promise.resolve(), caHere: () => g.on };
-  const ui = { box: () => null, open: (r, o) => shown.push(r.id + '+' + o.more), shut() {}, wait() {}, listHTML: l => l.map(r => r.id).join() };
+  const ui = { box: () => g.up || null, now: () => g.up || null, open: (r, o) => { shown.push([r.id + '+' + o.more, ...o.rest.map(x => x.id)].join()); }, join: l => shown.push('join ' + l.map(x => x.id)), shut() {}, wait: n => shown.push('wait ' + n), listHTML: l => l.map(r => r.id).join() };
   g.lzMod = n => (n === 'careport' ? ui : {}); g.window.EDICTUM_PROBE = () => {}; Object.assign(g, box);
   vm.runInNewContext(read('game/parts/js/2026-12-26-ca-battle-popup.js') + ';this.x={CRP,crpTake,crpFollow,crpClose};this.cities=()=>cabCitiesHTML();this.pane=()=>axPane();', g);
   const docs = (...l) => l.map(([id, t, o]) => ({ id, data: () => ({ reg: 'forbidden', s: 'a', o: 'foe', c: 5, at: t, t, me: {}, him: {}, ...o }) }));
   return { g, shown, docs, ui, ...g.x };
 }
 
-test('what was fought before the page was open opens nothing; each new battle does, once, oldest first', () => {
+test('what was fought before the page was open opens nothing; each new battle does, once, the nations one after the other', () => {
   const p = page();
   p.crpTake(p.docs(['a', 10]), true); p.g.tick();
   assert.equal(p.CRP.seen, null, 'this browser’s own copy is not the server’s word');
   p.crpTake(p.docs(['b', 20], ['a', 10]), false); p.g.tick();
   assert.deepEqual(p.shown, []);
-  p.crpTake(p.docs(['d', 40], ['c', 30], ['b', 20], ['a', 10]), false); p.g.tick();
+  p.crpTake(p.docs(['d', 40, { o: 'twin' }], ['c', 30], ['b', 20], ['a', 10]), false); p.g.tick();
   assert.deepEqual(p.shown, ['c+1']);
   p.g.tick(); assert.deepEqual(p.shown, ['c+1', 'd+0']);
   assert.equal(p.g.CMR.told([{ t: 30 }]), true, 'its hex is told by the pop-up, not by a notice before it');
   assert.equal(p.g.CMR.told([{ t: 15 }, { t: 30 }]), false, 'one won before the page was open has only the notice');
-  p.crpTake(p.docs(['d', 40], ['c', 30], ['b', 20], ['a', 10]), false); p.g.tick(); assert.equal(p.shown.length, 2);
+  p.crpTake(p.docs(['d', 40, { o: 'twin' }], ['c', 30], ['b', 20], ['a', 10]), false); p.g.tick(); assert.equal(p.shown.length, 2);
   /* an old one that comes back in view, as one above it was deleted, is no news */
   p.crpTake(p.docs(['b', 20], ['0', 5]), false); p.g.tick(); assert.equal(p.shown.length, 2);
 });
@@ -146,10 +146,29 @@ test('it waits: a hidden page, another dialog, a player who types, a tab that ga
 
 test('closed with more behind it, those stay in the list; a report of another region or not whole is not shown', () => {
   const p = page();
-  p.crpTake(p.docs(), false); p.crpTake(p.docs(['a', 10], ['b', 20], ['c', 30, { reg: 'meridian' }], ['d', 40, { him: null }], ['e', 50, { c: 100 }]), false);
+  p.crpTake(p.docs(), false); p.crpTake(p.docs(['a', 10], ['b', 20, { o: 'twin' }], ['c', 30, { reg: 'meridian' }], ['d', 40, { him: null }], ['e', 50, { c: 100 }]), false);
   p.g.tick(); p.crpClose(p.ui); p.g.tick();
   assert.deepEqual(p.shown, ['a+1', 'toast 1 more battle is in the list on the Cities page.']);
   assert.match(p.g.cities(), /Your last battles<\/h3>b,a<\/section>$/);
+});
+
+test('battles against one nation that wait together are one pop-up, the latest first; one more joins it while it is open', () => {
+  const p = page();
+  p.crpTake(p.docs(), false); p.crpTake(p.docs(['a', 10], ['x', 15, { o: 'twin' }], ['b', 20], ['c', 30]), false); p.g.tick();
+  assert.deepEqual(p.shown, ['c+1,b,a'], 'three against the one, and one of the other’s behind it'); assert.deepEqual([...p.CRP.queue], ['x']);
+  p.g.up = { r: { o: 'foe' } }; p.crpTake(p.docs(['a', 10], ['x', 15, { o: 'twin' }], ['b', 20], ['c', 30], ['d', 40], ['y', 50, { o: 'twin' }]), false);
+  assert.deepEqual(p.shown.slice(1), ['join d', 'wait 2']); p.g.up = null; p.g.tick(); assert.deepEqual(p.shown.slice(3), ['y+0,x'], 'each is shown once');
+});
+
+test('the pop-up of several: how they went together, and each to choose; one alone has no such list', () => {
+  const els = {}, dlg = { firstElementChild: {}, contains: () => false, querySelector: () => null, remove() { delete els['crp-dlg']; } }; let html = '';
+  const w = {}, doc = { activeElement: null, getElementById: id => els[id] || null, head: { appendChild() {} }, body: { appendChild: o => { els['crp-dlg'] = Object.assign(dlg, o); html = o.innerHTML; for (const id of ['crp-h', 'crp-rest', 'crp-live']) els[id] = { focus() {} }; } }, createElement: () => ({ dataset: {} }) };
+  vm.runInNewContext(read('game/lazy/careport.js'), { window: w, document: doc, console, setTimeout, clearTimeout });
+  const V = w.EdictumLazy.careport({ S: { uid: 'me' }, CRP: { anim: () => false, quiet: () => false }, DIE_SVG: '', esc, list: l => l.join(', '), cap1: x => x, lzMod: m => mods[m], flagSVG: () => '<svg></svg>', nationColor: () => '#57A6DE', findNation: id => (N[id] ? { id, n: N[id] } : null), casName: id => N[id].name, placePhrase: () => 'here', fmtDate: () => '', peaceWhen: t => 'T' + t, safeColor: c => c });
+  const all = [R, { ...R, id: 'y', at: 2, w: false, me: { ...R.me, u: [{ m: 'landship', mk: 1, c: 9, l: 3 }] } }, { ...R, id: 'z', at: 3, me: { hg: true, u: [{ i: 0, m: 'boltRifle', mk: 1, c: 50, l: 4 }], f: {} } }], tx = () => els['crp-rest'].innerHTML.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+  V.open(all[2], { more: 1, rest: [all[1], all[0]] }); assert.ok(html); assert.match(tx(), /3 battles against Brask &lt;b&gt; 2 won, 1 lost\. They cost you 9 units in all\./); assert.deepEqual([...els['crp-rest'].innerHTML.matchAll(/data-crp="pick" data-id="(\w)"/g)].map(m => m[1]), ['y', 'x']); assert.match(tx(), /Next battle \(1 more\)/);
+  assert.equal(V.on({ dataset: { crp: 'pick', id: 'x' } }), ''); assert.equal(V.now().r.id, 'x'); assert.deepEqual([...els['crp-rest'].innerHTML.matchAll(/data-crp="pick" data-id="(\w)"/g)].map(m => m[1]), ['z', 'y']); assert.match(tx(), /Next battle \(1 more\)/);
+  V.open(R, {}); assert.doesNotMatch(els['crp-rest'].innerHTML, /battles against|data-crp="pick"/);
 });
 
 test('dark: nothing followed, listed or offered where Citadel Ares 1 is off', () => {

@@ -130,7 +130,7 @@ The Defence Plan (#860, docs/ca-plan.md) is `game/lazy/caplan.js`, asked for wit
 alert, and its rules `game/lazy/caplancore.js`, written from the server's `functions/ca-plan-core.js` by `node tools/ca-plan-lazy.mjs`.
 The battle pop-up (#834, docs/ca-battle-report.md) is `game/lazy/careport.js`, asked for with a nation's first battle, beside the
 kits that draw its units; `game/parts/js/2026-12-26-ca-battle-popup.js` says when it opens.
-The war channel (#847, docs/ca-channel.md) is `game/lazy/cachan.js`, asked for when a channel is opened or the war office is
+The war channel (#847, docs/ca-channel.md) is `game/lazy/cachan.js`, asked for when a channel is opened or the War Room is
 shown with one; `game/parts/js/2026-12-31-ca-channel.js` follows the channels and puts their tabs into the chat drawer.
 Spies in the fog of war (#853, docs/ca-spies.md) are a part alone, `game/parts/js/2026-12-26-ca-spies.js`: the limit on hostile
 missions and the server's file on the Intelligence page.
@@ -152,6 +152,10 @@ The brush of the World map's Claim and Plan tools and of land deals (docs/pickin
 The war either leads to (#844, docs/ca-wars.md) has `game/lazy/cawar.js`, the score, the end and the peace card.
 A ceasefire in it (#845, docs/ca-ceasefires.md) has `game/lazy/cacease.js`, the box's part and its two forms. The two windows of a
 peace offered by a card (#848, docs/ca-cards.md) are `game/lazy/cacards.js`; `game/parts/js/2027-01-03-ca-cards.js` keeps the rest.
+
+The War Room (#861, docs/ca-war-room.md) is `game/lazy/cawarroom.js`, asked for when the page at `#war` is opened where Citadel Ares 1 is on,
+with the pages of the divisions beside it. A page that is in the menu only while a test holds goes on `NAV_WHEN`
+(`game/parts/js/0380-round-11.js`): `NAV_WHEN.push([view, label, test])`, with its icon, its words and its group.
 
 ```
 game/lazy/<name>.js                       the page's own code (a lowercase name, digits and single dashes)

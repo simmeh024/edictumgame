@@ -1,7 +1,8 @@
 /* ───────── Round 11 (U): the navigation, grouped ─────────
    NAV keeps its order and labels; navGroups() files every page of NAV and EXT_PAGES (and SOC_PAGE.id) under
    NAV_GROUPS at render time. A page the table does not know lands in “Other”, so a later module never
-   vanishes; NAV_LABELS {id: 'Label'} names an EXT_PAGES page that is not in NAV.
+   vanishes; NAV_LABELS {id: 'Label'} names an EXT_PAGES page that is not in NAV. NAV_WHEN [[id, 'Label', () => …], …]:
+   a page with an address of its own that is in the menu only while its test holds.
    Wide screens (960 px and up): the side bar lists the groups; each folds, remembered on this device
    (localStorage statehood.navShut), and a folded group still shows the current page and a dot for its badges.
    Narrow screens: a tab bar (Nation, Issues, Map, Region, More), a More sheet (a dialog with every page) and
@@ -17,7 +18,7 @@ const NAV_GROUPS=[
   {k:'coll',l:'Collection',v:['museum','achievements','passport']},
   {k:'other',l:'Other pages',v:[]},
   {k:'opts',l:'Options',v:['customise','settings','help']}];
-const NAV_LABELS={},NAV_PARENT={visit:'region',explore:'map',atlas:'map',war:'diplomacy'},NAV_TABS=['nation','issues','map','region'];
+const NAV_WHEN=[],NAV_LABELS={},NAV_PARENT={visit:'region',explore:'map',atlas:'map',war:'diplomacy'},NAV_TABS=['nation','issues','map','region'];
 const NAV_WORDS={nation:'overview home flag factbook',issues:'issues decisions desk cabinet office',government:'cabinet ministers budget laws policies treasury parliament seats parties senate mandate decree briefing approval',
   cities:'buildings towns blocks works',stats:'statistics figures economy bureau',census:'rankings scales prestige honours ranks borders',map:'land territory claims credits expeditions atlas',
   space:'moon mars asteroid belt colony starport',region:'nations neighbours visit',diplomacy:'alliances allies wars peace',trade:'resources deals goods food timber iron oil',
@@ -81,6 +82,7 @@ function navGroups(){return passGet('navGroups','',navGroupsMade).map(g=>({...g,
 function navGroupsMade(){
   const lab=Object.create(null),order=[],soc=navSoc();
   for(const [k,l] of NAV)if(!(k in lab)){lab[k]=l;order.push(k);}
+  for(const [k,l,on] of NAV_WHEN)if(!(k in lab)&&on()){lab[k]=l;order.push(k);}
   for(const k of EXT_PAGES)if(typeof k==='string'&&k&&!(k in lab)){lab[k]=NAV_LABELS[k]||(soc&&soc.id===k&&soc.name)||k.charAt(0).toUpperCase()+k.slice(1);order.push(k);}
   const gOf=Object.create(null);for(const g of NAV_GROUPS)for(const v of g.v)gOf[v]=g.k;
   if(soc&&!gOf[soc.id])gOf[soc.id]='news';
