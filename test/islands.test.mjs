@@ -230,7 +230,7 @@ test('the record keeps the islands apart from the reclaimed land, and the names,
   assert.match(code, /const MAP_KEEP=\[[^\]]*'rec','isl'[^\]]*\];/, 'a record read on another region’s page keeps its islands as they were');
   assert.ok(cut('function remapFront(d){', '\nfunction remapLate(').includes("for(const k of ['claims','conq','bx','rec','isl','isx'])if(Array.isArray(d[k]))o[k]=d[k].map(e=>e&&typeof e==='object'?{...e,c:m(e.c)}:e);"),
     'the frontier moves them with the rest of the land');
-  assert.equal(code.split('n.bx=[];n.rec=[];n.isl=[];n.isx=[];delete n.isw;n.cv=MAP_VER;').length, 4, 'moving, settling again and waking clear them with the reclaimed land');
+  assert.equal(code.split('n.rec=[];n.isl=[];n.isx=[];delete n.isw;n.cv=MAP_VER;').length, 4, 'moving, settling again and waking clear them with the reclaimed land');
   const hooks = [], ctx = vm.createContext({ NORM_HOOKS: hooks, MAP: { N: 100 }, MAP_T0: Uint8Array.from({ length: 100 }, (_, i) => i < 60 ? (i % 2) : 2), MAP_VER: 5 });
   const tail = '\n  if(o.length)n.isl=o;});';
   vm.runInContext(functions.get('islClean') + '\n' + cut('NORM_HOOKS.push((n,d)=>{const s=d&&d.isn;', '\n') + '\n' + cut('NORM_HOOKS.push((n,d)=>{const a=d&&d.isl;', tail) + tail, ctx);

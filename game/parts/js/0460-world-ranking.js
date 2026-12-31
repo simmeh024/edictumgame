@@ -494,7 +494,7 @@ function visitView(now){
   ${hnLine(x,now)}
   ${vlNav(B.nav,x,now)}
   <div class="nation-grid vs-top">
-    <article class="overview"><h2 class="h2">Overview</h2>${vlOverview(x,describe(n),now).map(p=>`<p>${p}</p>`).join('')}${scrCard(x)}</article>
+    <article class="overview"><h2 class="h2">Overview</h2>${vlOverview(x,describe(n,x),now).map(p=>`<p>${p}</p>`).join('')}${scrCard(x)}</article>
     ${vlFactbook(x,factbook(n,now,false,x.id),now)}
   </div>
   ${B.html}

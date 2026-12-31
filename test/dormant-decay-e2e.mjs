@@ -42,7 +42,7 @@ async function foundAt(p, name, args, spot) {
 }
 /* a nation's last save moved back by ms: the record's own time, the document's and the server's (ts); its happiness and
    civil rights set to the middle, so its cities break away on day 35 (FADE.unrest) */
-async function backdate(uid, ms) {
+async function backdate(uid, ms, edit) {
   const r = await restGet('nations/' + uid), f = r.body.fields, rec = JSON.parse(fieldsText(f)), t = Date.now() - ms;
   /* every time in the record moves back by the same amount, as if it had been played that long ago: its founding,
      its claims and cities (a claim dated after the save that carries it would not count), its clocks */
@@ -50,7 +50,7 @@ async function backdate(uid, ms) {
   const move = v => { if (Array.isArray(v)) return v.map(move); if (v && typeof v === 'object') { for (const k of Object.keys(v)) v[k] = move(v[k]); return v; } return typeof v === 'number' && v > 1.7e12 && v < now + DAY ? v - shift : v; };
   move(rec); rec.updatedAt = t;
   /* played over more than three days, or it would sleep at thirty as a nation founded and left (FADE.played) */
-  rec.founded = Math.min(Number(rec.founded) || t, t - 10 * DAY); rec.s = { ...(rec.s || {}), happy: 50, civil: 50 }; delete rec.fadeP;
+  rec.founded = Math.min(Number(rec.founded) || t, t - 10 * DAY); rec.s = { ...(rec.s || {}), happy: 50, civil: 50 }; delete rec.fadeP; if (edit) edit(rec);
   const fields = { ts: { timestampValue: new Date(t).toISOString() }, updatedAt: f.updatedAt && 'doubleValue' in f.updatedAt ? { doubleValue: t } : { integerValue: String(t) } };
   if (f.z) fields.z = { bytesValue: deflateRawSync(Buffer.from(JSON.stringify(rec))).toString('base64') }; else fields.j = { stringValue: JSON.stringify(rec) };
   const mask = Object.keys(fields).map(k => 'updateMask.fieldPaths=' + k).join('&');
@@ -207,10 +207,16 @@ check('N\'s claims and its take-over stand once F is back', nAfter);
 const credits = await N.evaluate(() => window.EDICTUM_PROBE.FADE().landCredits(G.S.nation));
 check('N\'s half price stands too: the two hexes still cost one credit', credits === before - 1 - 1, { before, credits });
 
+/* F's record still names a city on the hex N took over, as that of a nation that never saved after losing one does */
+await F2.close();
+check('F\'s record names a city on the hex N took over', (await backdate(uf, 0, rec => { rec.cities = [...(rec.cities || []), { id: 'cw', c: take.c, nm: 'Wold', t: rec.updatedAt - 36e5, b: [] }]; })) === 200);
+
 /* 51 days: F sleeps, and its cities stay behind as settlements */
 await F2.close();
 const fLand = await N.evaluate(id => { const T = G.territory(), fi = T.byId[id], o = []; for (let c = 0; c < G.MAP.N; c++) if (T.owner[c] === fi && !T.isCap[c]) o.push(c); return { cells: o, founded: G.S.world[id].founded || 0 }; }, uf);
-check('F\'s record is moved back fifty-one days', (await backdate(uf, 51 * DAY)) === 200);
+/* and one of its hexes was sold to N an hour before its last save: on F's own record, as every hand-over is */
+const soldHex = fLand.cells[fLand.cells.length - 1];
+check('F\'s record is moved back fifty-one days', (await backdate(uf, 51 * DAY, rec => { rec.bx = [...(rec.bx || []), { c: soldHex, t: rec.updatedAt - 36e5, to: un, fr: uf }]; })) === 200);
 await until(() => N.evaluate(id => !G.S.world[id], uf), 15000);
 await N.evaluate(() => window.EDICTUM_PROBE.FADE().tickNow());
 const st = await N.evaluate(async id => {
@@ -218,6 +224,8 @@ const st = await N.evaluate(async id => {
   return { n: 0 };
 }, uf);
 check('F sleeps, and its capital is left behind as a settlement', st.n >= 1 && st.sl, st);
+const sold = await until(() => N.evaluate(c => { const T = G.territory(); return T.owner[c] === T.byId[G.myId()] && T.occ[c] === 0; }, soldHex), 15000);
+check('land F had sold to N stays N\'s when F sleeps', sold, { soldHex });
 /* land N had won from F in a war before then stays N's, as land taken in war (30 Dec 2026: it went blank). The conquest is
    put in N's record as this page holds it, not saved, and read at once, before its seal is looked at */
 const won = await N.evaluate(([id, land]) => {
@@ -227,4 +235,8 @@ const won = await N.evaluate(([id, land]) => {
   return { asleep: !G.S.world[id], none: has([]), won: has([{ c, t: at, d: id, w: id, s2: 'x' }]), late: has([{ c, t: at + 72e5, d: id, w: id, s2: 'x' }]) };
 }, [uf, fLand]);
 check('land won from F in war stays N\'s when F sleeps, and no other land of F\'s does', won.asleep && '' + won.none === '0,0' && '' + won.won === '2,0' && '' + won.late === '0,0', won);
+/* the settlement of that city stands on N's land, where nobody can claim it: it joins N by itself, through the referee */
+const joined = await until(() => N.evaluate(([id, c, me]) => { const d = window.EDICTUM_PROBE.FADE().fc().find(x => x.c === c && x.from === id && x.k === 'left'), n = G.S.nation; return !!d && d.st === 'settled' && d.by === me && (n.fcj || []).includes(c + '|' + d.bt); }, [uf, take.c, un]), 30000);
+const wold = await N.evaluate(c => { const n = G.S.nation, x = (n.cities || []).find(q => q.c === c), T = G.territory(); return { city: x && x.nm, cq: x && x.cq, log: (n.log || []).some(l => l.k === 'ppheld' && l.c === c), anchor: !!(n.ppa && n.ppa[c]), mine: T.owner[c] === T.byId[G.myId()], shown: G.MD.cityState(T).byCell.has(c) }; }, take.c);
+check('a settlement on land N had taken from F joins N by itself, as a city with its people', joined && wold.city === 'Wold' && wold.log && wold.anchor && wold.mine && wold.shown, { joined, ...wold, doc: joined ? '' : await N.evaluate(c => window.EDICTUM_PROBE.FADE().fc().find(x => x.c === c) || null, take.c) });
 await finish();

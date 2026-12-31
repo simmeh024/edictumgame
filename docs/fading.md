@@ -97,6 +97,17 @@ over, because the nation it was taken from was no longer on the map, and the lan
 nations on the first day nations slept (reported by The Wandering Isles). Claims those nations made meanwhile on their
 own captured hexes stand and cost no land credit (`T.again`). Tested in `test/slept-land.test.mjs`.
 
+**Land it had sold or handed over.** A hand-over is on the giver's record alone (`n.bx`), so land bought or received
+from a sleeper went blank in the same way. Since 31 December 2026 `readConquests()` also reads what the nations asleep
+now had given away, and `sleptWins` judges it like a conquest: by the sleeper's own record. When the nation wakes,
+`dormWake()` keeps two things of the land it had: its hand-overs, and in the entry of that sleep (`n.dorm`: `z` when it
+fell asleep, `w` a short list of the hexes others won or got, with when it had first claimed or won them). Without those
+the land would go blank again on waking. Land others had handed to it before it slept does not come back with it.
+
+**A nation that leaves the region.** When a nation moves to another region or is deleted, no record of it is left here.
+A sealed conquest from it still stands while nobody else holds the hex (`leftHere`). Land it had sold cannot be known
+any more, and goes blank.
+
 ## Coming back
 
 The first save after 25 days or more marks the return (`n.fadeP {a, b}`). Once the free cities and the holds have been
