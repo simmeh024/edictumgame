@@ -704,7 +704,7 @@ function fsOpen(){
   let el=document.getElementById('fg-st');if(!el){el=document.createElement('div');el.id='fg-st';el.className='cst fst';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Flag Studio');document.body.appendChild(el);}
   el.hidden=false;document.documentElement.classList.add('cst-on');fsPaint();requestAnimationFrame(()=>{const b=document.getElementById('fs-close');if(b)b.focus({preventScroll:true});});
 }
-function fsClose(){FS.on=false;FSR.key='';FSR.by=null;const el=document.getElementById('fg-st');if(el){el.hidden=true;el.innerHTML='';}if(fsAl){S.czFlag=fsAl.stash.f;S.czFlagBase=fsAl.stash.b;fsAl=null;}if(fsPv){S.czFlag=fsPv.stash.f;S.czFlagBase=fsPv.stash.b;fsPv=null;}document.documentElement.classList.remove('cst-on');render();const o=FS.opener;if(o&&o.isConnected)o.focus({preventScroll:true});}
+function fsClose(){FS.on=false;const el=document.getElementById('fg-st');if(el){el.hidden=true;el.innerHTML='';}FSR.key='';FSR.by=null;if(fsAl){S.czFlag=fsAl.stash.f;S.czFlagBase=fsAl.stash.b;fsAl=null;}if(fsPv){S.czFlag=fsPv.stash.f;S.czFlagBase=fsPv.stash.b;fsPv=null;}document.documentElement.classList.remove('cst-on');render();const o=FS.opener;if(o&&o.isConnected)o.focus({preventScroll:true});}
 const fsLay=()=>!!fsAl||!!(S.nation&&pgAvailable(S.nation,'charter'));
 /* an emblem the designer may use: held by the nation, or open at the alliance's level for its banner */
 const fsEmbOk=e=>fsAl?alEmbOk(e,fsAl.lv):(!czU(e)||fgHeld(e));
