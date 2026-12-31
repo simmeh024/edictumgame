@@ -146,6 +146,14 @@ other text in its record.
 their own: a player chooses among what is in the game. An emblem is one of the airline's own drawings, a region symbol, a
 charge the nation holds for its arms (`c-…`, docs/shared-emblems.md), its flag or its initials.
 
+**In the nation's summary** (31 December 2026, the owner: "if a nation has a national airline include a small paragraph in the
+nations summary"). The Overview of a nation with an Airport, finished or being built, has a paragraph on its airline above the
+one on its currency (`alOverview`): its name, its livery (its own or the flag's), its home Airport (the highest tier) and how
+many others there are, the nations and regions it flies to now, and a word about life on board. The facts are the record's
+and the phrases a pick seeded on the nation, so it reads the same for everyone and changes only when the routes do. Grounded
+flights are not named. A visitor is not told the city while cities are classified, nor the flights of trade deals while
+trade is. Computer nations have no airline.
+
 ## The Airline Studio
 
 One of the Studios (Customise, the other Studios' bars, Settings search, the Air routes page, the nation page), open to a
