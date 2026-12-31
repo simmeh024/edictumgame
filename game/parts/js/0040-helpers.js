@@ -121,6 +121,14 @@ function fill(t,n,x){
     .replace(/\{(HUE2?|NBCAP|NBD|NBL|NB|LAND|SITE|N|D|Cs|C|L|CAP|As|A|SPORT|DISH|LANG|FIN|DEF|FOR|INT|WRK|HEA|CUL|TN?:\w+)\}/g,(m,k)=>val(k)).replace(/(?:[Tt]he )?Meridian Reach/g,regText).replace(/\b([Tt])he (whole |entire )?Reach\b/g,b1Reach);
 }
 function fmtPop(p){if(p>=999500)return numFmt(p/1e6,'en-US',2,2)+' trillion';if(p>=999.5){const b=p/1000;return (b<9.995?b.toFixed(2):b<99.95?b.toFixed(1):Math.round(b))+' billion';}return (p<9.995?p.toFixed(2):p<99.95?p.toFixed(1):Math.round(p))+' million';}
+/* a population to reach and the one now, side by side: written alike ("at 1.17 billion people · 1.17 billion now", for
+   1,175 and 1,170 million; VIT-52A0C) they get as many more decimals as it takes to tell them apart */
+function fmtPopTwo(to,now){
+  const a=fmtPop(to),b=fmtPop(now);if(a!==b||!(to>now)||!(now>0))return [a,b];
+  const s=NUMP.n==='s',[u,w]=now>=999500?[1e6,s?'T':' trillion']:now>=999.5?[1e3,s?'B':' billion']:[1,s?'M':' million'];
+  for(let d=3;d<7;d++){const x=numFmt(to/u,'en-US',d,d),y=numFmt(now/u,'en-US',d,d);if(x!==y)return [x+w,y+w];}
+  return [a,b];
+}
 function fmtBig(x){if(x>=999.95e12)return numFmt(x/1e15,'en-US',2,2)+' quadrillion';if(x>=999.95e9)return numFmt(x/1e12,'en-US',2,2)+' trillion';if(x>=999.95e6)return (x/1e9).toFixed(1)+' billion';if(x>=1e6)return (x/1e6).toFixed(1)+' million';return Math.round(x).toLocaleString('en-US');}
 /* A date or time in words, by a formatter made once and kept. toLocaleDateString and toLocaleTimeString make a new one at
    every call: 60 chat lines spent half of each redraw on that (24 Dec 2026). Kept by k (which words), the portal's own time

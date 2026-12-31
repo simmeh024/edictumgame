@@ -4,11 +4,13 @@
    whoever holds the city hex: its founder, or whoever took it in battle. Computer nations have fixed
    cities generated from the map, so the world starts developed and conquest has prizes. */
 /* City thresholds are in millions. Keep the early game; later cities have their own schedule so saved
-   growth milestone indices, ranks, building unlocks and land credits keep their existing meaning. */
+   growth milestone indices, ranks, building unlocks and land credits keep their existing meaning. After 900 million the
+   steps go on in billions, from 1 billion to 1,000 (a trillion). They stood in trillions until 31 December 2026, so a
+   nation of 1.17 billion was told its next city came at 1 trillion people (VIT-52A0C). */
 const CITY_POP_AT=[
   7,8.5,12.5,25,50,75,
   100,110,115,125,150,200,225,250,275,300,325,350,400,450,500,550,600,650,700,800,900,
-  ...[1,1.25,1.5,2,2.5,3,4,5,6,7,8,9,10,12,14,16,18,20,25,30,40,50,100,200,300,500,1000].map(t=>t*1e6)
+  ...[1,1.25,1.5,2,2.5,3,4,5,6,7,8,9,10,12,14,16,18,20,25,30,40,50,100,200,300,500,1000].map(b=>b*1e3)
 ];
 /* Nineteen land unlocks and the first-building and gold-upgrade bonuses remain available, and one more for each colony
    a nation holds across the sea, up to COL_CITIES (lndCityCols, 6 December 2026; as many as LND_RULES.slots). */

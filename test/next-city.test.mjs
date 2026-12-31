@@ -48,7 +48,7 @@ test('the short form for the city list button', () => {
 
 test('each requested threshold opens exactly one city, with the early thresholds preserved', () => {
   const expected=[7,8.5,12.5,25,50,75,100,110,115,125,150,200,225,250,275,300,325,350,400,450,500,550,600,650,700,800,900,
-    ...[1,1.25,1.5,2,2.5,3,4,5,6,7,8,9,10,12,14,16,18,20,25,30,40,50,100,200,300,500,1000].map(t=>t*1e6)];
+    ...[1,1.25,1.5,2,2.5,3,4,5,6,7,8,9,10,12,14,16,18,20,25,30,40,50,100,200,300,500,1000].map(b=>b*1e3)];
   assert.deepEqual(Array.from(ctx.schedule),expected);
   assert.equal(ctx.allow({pop:5}),1);
   for(const [i,p] of expected.entries()){
@@ -57,9 +57,12 @@ test('each requested threshold opens exactly one city, with the early thresholds
     assert.equal(ctx.allow({pop:p}),i+2,`unlocked at ${p} million`);
     assert.equal(ctx.next({pop:p}),expected[i+1]??null,`next step after ${p} million`);
   }
-  assert.equal(ctx.next({pop:900}),1e6,'the next step is 1 trillion, as requested');
-  assert.equal(ctx.when({pop:1e6},150*M,true),'1.25 trillion people');
-  assert.equal(ctx.when({pop:500e6},150*M,true),'1000 trillion people');
+  assert.equal(ctx.next({pop:900}),1000,'after 900 million comes a billion, not a trillion (VIT-52A0C)');
+  assert.equal(ctx.when({pop:1000},150*M,true),'1.25 billion people');
+  assert.equal(ctx.when({pop:1170},150*M,true),'1.25 billion people','the nation of the report, 1.17 billion people');
+  assert.equal(ctx.when({pop:500e3},150*M,true),'1 trillion people','the last step');
+  /* a step is never far away: at most two and a half times the one before */
+  for(let i=1;i<expected.length;i++)assert.ok(expected[i]/expected[i-1]<=2.5,`${expected[i-1]} to ${expected[i]} million`);
 });
 
 test('all city unlocks fit alongside the existing land and building bonuses', () => {
@@ -78,7 +81,7 @@ test('growth displays city-only steps without changing saved reward milestone in
   assert.equal(ctx.milestones[12].t,'Superpower');
   assert.equal(ctx.milestones[12].c,10);
   assert.equal(ctx.milestones[13].c,12);
-  assert.ok(display.includes(110)&&display.includes(1250000)&&display.includes(1e9));
+  assert.ok(display.includes(110)&&display.includes(1250)&&display.includes(1e6)&&!display.includes(1e9));
   assert.deepEqual(display,Array.from(new Set(display)).sort((a,b)=>a-b));
   assert.deepEqual(Array.from(ctx.milestones,m=>m.p),original,'display does not mutate saved indices');
 });
