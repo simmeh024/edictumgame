@@ -763,7 +763,9 @@ const JV_RULES={kinds:['road','rail','bridge','tunnel','air'],cost:{road:{iron:1
   lv:{max:3,age:{2:7*86400000,3:14*86400000},cost:{2:1.5,3:2.5},add:{tunnel:{2:{food:700},3:{food:1500}}},hours:{2:2,3:3},fx:{1:1,2:1.5,3:2}},line:{min:3,max:6,kinds:['road','rail','air'],stop:0.01,nm:[3,24]},land:['road','rail'],way:2,wayToll:{road:{goods:5},rail:{goods:8,iron:3}},answerWide:3*86400000,call:{days:7,note:140,kinds:['road','rail','bridge','tunnel','lroad','lrail','air','lair'],dirs:['','n','e','s','w'],answers:40,built:86400000}};
 /* air routes (28 December 2026, docs/air-routes.md; the game's own, 2026-12-28-air-routes.js). An Airport's reach is
    range[tier] hexes and step[tier] more for each upgrade block, eng more as an Engineering Base; from tier III on, the
-   whole region. gates: the routes that may start from it at each tier, max: the routes one nation may keep. fee: opening
+   whole region. gates: the routes that may start from it at each tier, max: the routes one nation may keep (12 until 31 December 2026, 224
+   since, the owner's number), guests: the arrivals a host earns from, its best, so that a crowd of small nations makes
+   nobody rich. fee: opening
    one. own: a share more output in the city at each end of a route of one's own. A flight burns oil[0] a day and one more
    for every oil[1] hexes; half is what an Engineering Base's flights burn of it. pax: a passenger route's goods a day,
    pax[0] and one more for every pax[1] of the other nation's Tourism; host is the share of that the nation flown to
@@ -774,7 +776,7 @@ const JV_RULES={kinds:['road','rail','bridge','tunnel','air'],cost:{road:{iron:1
    at most max and one a region, for fee; d[0] to d[1] hexes long, earning x times a passenger route by the nation's own
    Tourism. nm: how long an airline's name may be. The owner picked what each does; the numbers are mine: tune them
    freely. */
-const AIR_RULES={gates:[0,1,2,3,4],max:12,range:[0,40,90],step:[0,5,10],eng:25,fee:{goods:40},own:0.05,oil:[0.5,60],half:0.5,pax:[1,20],host:0.5,term:1.5,gw:5,cargo:0.05,
+const AIR_RULES={gates:[0,1,2,3,4],max:224,guests:12,range:[0,40,90],step:[0,5,10],eng:25,fee:{goods:40},own:0.05,oil:[0.5,60],half:0.5,pax:[1,20],host:0.5,term:1.5,gw:5,cargo:0.05,
   hub:0.1,hubs:2,grand:2,wx:{step:1800e3,n:48,near:10},far:{max:3,fee:{goods:120,oil:60},x:2,d:[400,600]},nm:[3,24],
   /* an order by air (29 December 2026): order at most of each side a day, where land and sea carry land; 1 oil a day for every
      unit units it carries. tour: Tourism while a passenger route flies, for the one who flies it (top from a terminal for

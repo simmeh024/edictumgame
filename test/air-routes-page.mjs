@@ -112,6 +112,12 @@ try {
   await page.click('.arp-board [data-air="close"]'); await sleep(400);
   check('closed: the gate is free, the goodwill gone', !(await air()).length && !(await S(id => (window.__game.S.nation.gw || {})[id], L[0].to)) && /0 of 1 gate taken/.test(await txt('.arp-ports')));
   { const [t1, k1] = await tourOf(); check('and their Tourism with it', Math.abs(t1 - t0) < 0.01 && !k1, { t0, t1, k1 }); }
+  /* the most routes a nation keeps: 224 since 31 December 2026, twelve before. They stand on hexes without an Airport, so that they take no gate here */
+  { const why = [];
+    for (const k of [12, 223, 224]) { await edit(new Function('n', 'now', `n.air=Array.from({length:${k}},(_,i)=>({id:'air-limit'+i,k:'own',a:i+1,b:i+2,t:now,reg:n.reg}));`));
+      why.push(await S(() => { const u = window.EDICTUM_PROBE.air(), m = u.mod(), T = u.territory(), o = m.others(T, Date.now()).find(o => o.in && !o.own); return [(window.__game.S.nation.air || []).length, m.whyNot(T, 'pax', m.from(T, o.B), o.B, null, Date.now())]; })); }
+    check('a nation keeps 224 routes, and is told so at the last', JSON.stringify(why) === JSON.stringify([[12, ''], [223, ''], [224, 'You keep 224 routes, the most a nation may. Close one first.']]), why);
+    await edit(n => { delete n.air; }); check('and none is left of them', !(await air()).length); }
 
   /* a trade deal sent by air, from the Trade page */
   await edit(new Function('n', 'now', `n.deals=(n.deals||[]).concat([{id:'dair1',w:'${L[0].to}',g:['food',1],r:['timber',1],t:now-864e5}]);`));
