@@ -4,7 +4,7 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--gws-mof:#b4bbc6;--mof-au:#e8c25a}}
 :root[data-theme="dark"]{--gws-mof:#b4bbc6;--mof-au:#e8c25a}
 .edict-mof{background:var(--gws-mof)}
-.mof-st .k{fill:#77716a}.mof-st .s,.mof-st .c{fill:#aaa399}.mof-st .F{fill:#bdb6ab}.mof-st .g{fill:#958e85}.mof-st .l{fill:none;stroke:#c4bdb2}.mof-st .f{fill:none;stroke:#c4bdb2}.mof-st path.f{fill:#c4bdb2;stroke:none}.mof-st .m{fill:none;stroke:#5f5850;stroke-linecap:round}.mof-st .n{fill:none;stroke:#5a544d}.mof-st [fill="#f3dccb"],.mof-st [fill="#f7f0e6"]{fill:#c0b9ae}.mof-st [fill="#a3705a"]{fill:#6d655d}
+.mof-st{color:#aaa399}.mof-st .k{fill:#77716a}.mof-st .s,.mof-st .c{fill:#aaa399}.mof-st .F{fill:#bdb6ab}.mof-st .g{fill:#958e85}.mof-st .l{fill:none;stroke:#c4bdb2}.mof-st .f{fill:none;stroke:#c4bdb2}.mof-st path.f{fill:#c4bdb2;stroke:none}.mof-st .m{fill:none;stroke:#5f5850;stroke-linecap:round}.mof-st .n{fill:none;stroke:#5a544d}.mof-st [fill="#f3dccb"],.mof-st [fill="#f7f0e6"]{fill:#c0b9ae}.mof-st [fill="#a3705a"]{fill:#6d655d}
 /* and for the newspaper, in black and white (mofPrint) */
 .mof-pr .s,.mof-pr .c{fill:#fff}.mof-pr .F{fill:#fff;stroke:#000;stroke-width:2}.mof-pr .k{fill:#222}.mof-pr .g{fill:#888}.mof-pr .l{fill:none;stroke:#000;stroke-width:1.2}.mof-pr :is(.f,.m,.n){fill:none;stroke:#000;stroke-width:2.3;stroke-linecap:round}.mof-pr path.f{fill:#000;stroke:#000;stroke-width:.8}
 /* the picture */

@@ -21,10 +21,13 @@ const KINDS = { 'sh-quatrelight': 'shield', 'c-saintpending': 'charge', 'e-windo
   'rp-rosespecs': 'portrait', 'rp-halo': 'portrait', 'cn-rosace': 'cunote', 'cx-glassthread': 'custrip', 'cv-patron': 'cupor', 'cm-goldruby': 'cumetal', 'cs-lancet': 'cushape', 'np-leadlight': 'plate',
   'mo-earthlight': 'dome', 'pb-tortoisehare': 'ppback', 'pb-mothlamp': 'ppback', 'pb-peacock': 'ppback', 'of-chapel': 'office' };
 
-test('the catalogue: €1.99 once, giftable, thirty-five pieces, no window of its own', () => {
+/* the two portrait pieces of 31 December 2026 (test/portraits-two.test.mjs) */
+const LATER = ['rp-glassmitre', 'rp-cope'];
+
+test('the catalogue: €1.99 once, giftable, thirty-seven pieces, no window of its own', () => {
   assert.equal(P.name, 'Stained Glass Pack'); assert.equal(P.kind, 'once'); assert.equal(P.amount, 199);
   assert.ok(P.giftable && P.optional, 'giftable, and offered once its Paddle price is set'); assert.ok(!P.from && !P.until, 'it stays in the Shop');
-  assert.deepEqual([...P.grants].sort(), Object.keys(KINDS).sort()); assert.equal(P.grants.length, 35); assert.equal(new Set(Object.values(KINDS)).size, 32, 'a piece for every kind but the anthem, two for the portrait and three backs');
+  assert.deepEqual([...P.grants].sort(), [...Object.keys(KINDS), ...LATER].sort()); assert.equal(P.grants.length, 37); assert.equal(new Set(Object.values(KINDS)).size, 32, 'a piece for every kind but the anthem, two for the portrait and three backs');
   for (const [p, Q] of Object.entries(C)) if (p !== 'glasspack') for (const id of [...(Q.grants || []), ...(Q.collection || []), ...(Q.drops || []).flatMap(d => d.ids)]) assert.ok(!KINDS[id], `${id} is new, not ${p}’s`);
 });
 

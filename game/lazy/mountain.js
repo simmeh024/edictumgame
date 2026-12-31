@@ -56,7 +56,7 @@
   }
   /* how a head stands in the picture: made larger, or cut off at the chin, by the region's second vote */
   function mofPlace(i,W){let [x,y,k]=MOF_AT[i];if(mofW(W,1)===0){y-=60*k*.1;k*=1.1;}return [x,y,k];}
-  const MOF_CSS='.st .k{fill:#77716a}.st .s,.st .c{fill:#aaa399}.st .F{fill:#bdb6ab}.st .g{fill:#958e85}.st .l{fill:none;stroke:#c4bdb2}.st .f{fill:none;stroke:#c4bdb2}.st path.f{fill:#c4bdb2;stroke:none}.st .m{fill:none;stroke:#5f5850;stroke-linecap:round}.st .n{fill:none;stroke:#5a544d}.st [fill="#f3dccb"],.st [fill="#f7f0e6"]{fill:#c0b9ae}.st [fill="#a3705a"]{fill:#6d655d}';
+  const MOF_CSS='.st{color:#aaa399}.st .k{fill:#77716a}.st .s,.st .c{fill:#aaa399}.st .F{fill:#bdb6ab}.st .g{fill:#958e85}.st .l{fill:none;stroke:#c4bdb2}.st .f{fill:none;stroke:#c4bdb2}.st path.f{fill:#c4bdb2;stroke:none}.st .m{fill:none;stroke:#5f5850;stroke-linecap:round}.st .n{fill:none;stroke:#5a544d}.st [fill="#f3dccb"],.st [fill="#f7f0e6"]{fill:#c0b9ae}.st [fill="#a3705a"]{fill:#6d655d}';
   /* the goat, the size of a goat at 1 */
   const MOF_GOAT='<path d="M2 9C2 6.6 3.4 5.6 6 5.7L12.6 5.6L14.6 2.6L13.6 .6L15.2 1.6L16 .2L16.4 2L19 3.4L18.8 4.8L16.6 5.2L16.4 8.2L15.4 10.2L15.8 14.6H14.6L13.8 10.8H6.4L5.4 14.6H4.2L4.2 10.6L2.8 9.6L1.4 11Z"/><path d="M17 5.2L16.8 7.2L16 5.4Z"/>';
   function mofScene(o){

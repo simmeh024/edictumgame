@@ -106,7 +106,8 @@ test('the game lends each lazy file what it uses, and has a file for every page 
 /* a lazy file is a script of its own: a name of the game's that it does not take from G is "not defined" on the player's
    page, and only once the line that reads it runs (VIT-50A96: MOD_PILL, at the first reply by a moderator) */
 const BROWSER = new Set(['window', 'document', 'localStorage', 'sessionStorage', 'navigator', 'location', 'history', 'CSS', 'Path2D', 'Image', 'ImageData', 'Worker', 'MutationObserver',
-  'ResizeObserver', 'IntersectionObserver', 'FileReader', 'getComputedStyle', 'matchMedia', 'requestAnimationFrame', 'cancelAnimationFrame', 'confirm', 'prompt', 'alert']);
+  'ResizeObserver', 'IntersectionObserver', 'FileReader', 'getComputedStyle', 'matchMedia', 'requestAnimationFrame', 'cancelAnimationFrame', 'confirm', 'prompt', 'alert',
+  'DOMParser', 'XMLSerializer', 'innerHeight']);
 test('a lazy file uses no name that is neither its own, nor lent to it, nor the browser’s', () => {
   assert.deepEqual(freeNames('const { a } = G; function f(b, { c = d } = {}) { return a + b + c + e.x + typeof g; } var h = f;'), ['G', 'd', 'e', 'g'], 'what the check reads as missing');
   for (const name of LAZY) {

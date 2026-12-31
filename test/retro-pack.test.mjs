@@ -25,10 +25,13 @@ const KINDS = { 'sh-plectrum': 'shield', 'c-skate': 'charge', 'e-skate': 'emblem
   'of-lounge': 'office', 'an-rink': 'anthem', 'pb-album': 'ppback', 'pb-mirror': 'ppback', 'pb-flower': 'ppback', 'pb-lava': 'ppback' };
 const BACKS = { album: 'Double Album', mirror: 'Mirror Ball', flower: 'Flower Power', lava: 'Lava Lamp' };
 
-test('the catalogue: €1.99 once, giftable, thirty-five pieces, no window of its own', () => {
+/* the two portrait pieces of 31 December 2026 (test/portraits-two.test.mjs) */
+const LATER = ['rp-sweatband', 'rp-butterfly'];
+
+test('the catalogue: €1.99 once, giftable, thirty-seven pieces, no window of its own', () => {
   assert.equal(P.name, 'Retro Pack'); assert.equal(P.kind, 'once'); assert.equal(P.amount, 199);
   assert.ok(P.giftable && P.optional, 'giftable, and offered once its Paddle price is set'); assert.ok(!P.from && !P.until, 'it stays in the Shop');
-  assert.deepEqual(P.grants, Object.keys(KINDS)); assert.equal(P.grants.length, 35); assert.equal(new Set(Object.values(KINDS)).size, 31, 'a piece for every kind, two for the portrait and four for the cards');
+  assert.deepEqual(P.grants, [...Object.keys(KINDS), ...LATER]); assert.equal(P.grants.length, 37); assert.equal(new Set(Object.values(KINDS)).size, 31, 'a piece for every kind, two for the portrait and four for the cards');
   for (const [p, Q] of Object.entries(C)) if (p !== 'retropack') for (const id of [...(Q.grants || []), ...(Q.collection || []), ...(Q.drops || []).flatMap(d => d.ids)]) assert.ok(!KINDS[id], `${id} is new, not ${p}’s`);
 });
 
