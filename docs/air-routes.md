@@ -96,6 +96,8 @@ works out from the saved records which routes fly, as it does for roads and trad
   region `rg`. 120 goods and 60 oil to open, at most three, each to another region. It earns twice a passenger route's goods by
   the nation's **own** Tourism, as nobody in the other region is involved: nothing is written there and nobody there gains.
   Two regions are 400 to 600 hexes apart, by where they lie on the Great Map (`airFarD`, docs/great-map.md).
+  The first nation of a region to open a route to another region is named in its region's chat (`rcRoute`,
+  docs/region-chat.md).
 
 ## Weather
 
