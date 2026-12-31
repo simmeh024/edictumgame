@@ -14,11 +14,13 @@ NAV_ICONS.airroutes=NAV_SVG('<path d="M12 3c.8 0 1.3.7 1.3 1.6v4.9l7.2 4.2v1.8l-
 (()=>{const g=NAV_GROUPS.find(x=>x.k==='abroad');if(!g||g.v.includes('airroutes'))return;const i=g.v.indexOf('trade');g.v.splice(i>=0?i+1:g.v.length,0,'airroutes');})();
 /* in the menu once the nation has an Airport, finished or not; its address and the links on other pages always open it */
 {const base=navGroups;navGroups=function(){const g=base.apply(this,arguments);if(airMine())return g;return g.map(x=>({...x,items:x.items.filter(([v])=>v!=='airroutes')})).filter(x=>x.items.length);};}
-/* what the page shows chosen: v the map's view (reach, all), to the Airport tapped (its hex), d the deal it was opened for,
+/* what the page shows chosen: v the map's view (reach, all), fr the Airport a new route starts from, once the player chose
+   one (else the page does), to the one it flies to (their hexes), tab the list beside the map (own, out; '' as it comes),
+   cam where the map was dragged or zoomed to, d the deal it was opened for,
    m what the last action said, end a route asked to be closed; al the shared airline being put together (hub, its
    stations st, its name nm), far the region rg and nation to of a long-haul flight, busy while the server is asked about
    a name */
-const AIRP={v:'reach',sort:'near',full:false,to:null,d:'',m:'',end:'',al:{hub:null,st:[],nm:''},far:{rg:'',to:''},busy:false,
+const AIRP={v:'reach',sort:'near',full:false,fr:null,to:null,tab:'',cam:null,d:'',m:'',end:'',al:{hub:null,st:[],nm:''},far:{rg:'',to:''},busy:false,
   /* part 4: first the first flight was opened on this page just now, firstOff its card is hidden, shut the nation chosen to close the airspace to */
   first:0,firstOff:0,shut:''};
 /* the Ventures tab, where a joint air route is answered, raised and ended */
@@ -43,7 +45,7 @@ function airFromCall(C,uid){
   const T=territory(),L=(airPorts(T).of.get(T.byId[uid])||[]).filter(B=>B.fi===B.hi).sort((p,q)=>hexDist(p.c,C.c)-hexDist(q.c,C.c)),B=L[0];
   JV.msg='';AIRP.m=B?'':`${nameOf(uid)} has no finished Airport now.`;
   if(B&&C.k==='lair'){const al=AIRP.al;if(al.hub!==C.c){al.hub=C.c;al.st=[];}if(!al.st.includes(B.c)&&al.st.length<JV_RULES.line.max-1)al.st=al.st.concat(B.c);}
-  else if(B)AIRP.to=B.c;
+  else if(B){AIRP.fr=null;AIRP.to=B.c;AIRP.tab='';}
   go('airroutes');
 }
 /* the Diplomacy page with its form on open skies, for the Air routes page */
@@ -58,7 +60,7 @@ VIEWS_EXT.airroutes=now=>{const u=lzMod('airroutes');return u?u.view(now||Date.n
 document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-air]');if(!el)return;const a=el.dataset.air;
   /* from the Trade page: this deal, on the Air routes page */
-  if(a==='deal'){const D=economy().active.find(d=>d.id===el.dataset.id);AIRP.d=el.dataset.id;AIRP.m='';AIRP.to=null;
+  if(a==='deal'){const D=economy().active.find(d=>d.id===el.dataset.id);AIRP.d=el.dataset.id;AIRP.m='';AIRP.fr=AIRP.to=null;AIRP.tab='';
     if(D){const T=territory(),j=T.byId[D.a===myId()?D.b:D.a],L=(airPorts(T).of.get(j)||[]).slice(),mine=airPorts(T).of.get(T.byId[myId()])||[];
       const far=B=>Math.min(1e9,...mine.map(A=>hexDist(A.c,B.c)-airReach(A,B)));L.sort((p,q)=>far(p)-far(q));if(L.length)AIRP.to=L[0].c;}
     go('airroutes');return;}
@@ -178,7 +180,7 @@ NOTIF_SOURCES.push((n,now)=>{
 /* ── How to play ── */
 HELP_EXT.push({k:'airroutes',t:'Airports and air routes',body:()=>`<p>An <b>Airport</b> opens at ${fmtPopShort(bldUnlockAt('airport'))} people and flies to other Airports within its range: ${AIR_RULES.range[1]} hexes, and ${AIR_RULES.step[1]} more with every upgrade. The longer range of the two Airports counts, so a nation with a small Airport can be reached from a large one. Every computer nation has an Airport in its capital. On the Air routes page the card of each of your Airports orders its next upgrade, or all that are left up to gold.</p>
   <ul><li><b>Tier II, the International Airport</b>, reaches ${AIR_RULES.range[2]} hexes, ${AIR_RULES.step[2]} more with every upgrade, in one of three lines: ${Object.values(BTIER.airport[2].lines).map(L=>`the <b>${esc(L.n)}</b> (${esc(L.s)})`).join('; ')}.</li><li><b>Tier III, the ${esc(BTIER.airport[3].n)}</b>, reaches every nation of the region and does the work of all three, in one of two specialisations: ${Object.values(BTIER.airport[3].lines).map(L=>`the <b>${esc(L.n)}</b> (${esc(L.s)})`).join('; ')}.</li></ul>
-  <p>A route takes one of the <b>gates</b> of the Airport it starts from: ${AIR_RULES.gates[1]} at tier I, ${AIR_RULES.gates[2]} at tier II, ${AIR_RULES.gates[3]} at tier III and ${AIR_RULES.gates[4]} at tier IV, the <b>${esc(BTIER.airport[4].n)}</b>, which links you with nations of other regions; and a nation keeps at most ${AIR_RULES.max}. Opening one costs ${esc(costText(AIR_RULES.fee))}, and flying it burns oil every day: ${AIR_RULES.oil[0]}, and 1 more for every ${AIR_RULES.oil[1]} hexes. On the <b>Air routes</b> page you open:</p>
+  <p>A route takes one of the <b>gates</b> of the Airport it starts from: ${AIR_RULES.gates[1]} at tier I, ${AIR_RULES.gates[2]} at tier II, ${AIR_RULES.gates[3]} at tier III and ${AIR_RULES.gates[4]} at tier IV, the <b>${esc(BTIER.airport[4].n)}</b>, which links you with nations of other regions; and a nation keeps at most ${AIR_RULES.max}. Opening one costs ${esc(costText(AIR_RULES.fee))}, and flying it burns oil every day: ${AIR_RULES.oil[0]}, and 1 more for every ${AIR_RULES.oil[1]} hexes. On the <b>Air routes</b> page you choose the city a route starts from and then where it flies: landing takes no gate. You can open:</p>
   <ul><li><b>A route of your own</b>, between Airports in two of your cities, over sea and foreign land: +${Math.round(AIR_RULES.own*100)}% output in both, and a city linked by air to the capital is happier, as one linked by road is. Land cut off from the capital still costs what it did.</li>
   <li><b>A passenger route</b> to another nation. No trade deal is needed: you earn ${fmtAmt(AIR_RULES.pax[0])} to ${fmtAmt(AIR_RULES.pax[0]+100/AIR_RULES.pax[1])} goods a day by their Tourism, they earn half of that by yours, and you gain ${AIR_RULES.gw} goodwill with them. Visitors bring <b>Tourism</b> while they fly: +${AIR_RULES.tour.out} for you (+${AIR_RULES.tour.top} from a Passenger Terminal or a tier III Airport) and +${AIR_RULES.tour.in} for them, at most +${AIR_RULES.tour.max} for a nation’s passenger and long-haul routes together.</li>
   <li><b>Trade by air</b>, freight on another level. By land and sea a deal carries at most ${AIR_RULES.land} a day of each side and costs nothing to send. By air an order carries up to ${fmt0(AIR_RULES.order)} a day of each, no navy can blockade it, and the nation that flies it burns 1 oil a day for every ${AIR_RULES.unit} units on board, both ways together (half from a Freight Terminal, an Engineering Base or a tier III Airport). Choose <b>By air</b> as you propose the deal on the Trade page; a deal you already have can be sent by air later. An order over ${AIR_RULES.land} that no aircraft carries drops to ${AIR_RULES.land} a day until one flies again.</li>

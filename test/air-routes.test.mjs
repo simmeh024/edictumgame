@@ -427,3 +427,69 @@ test('regions, the full hold and the destination of the week are counted once ea
   const dest = b => { const q = honours({ nations: { me: nation('Me', [city('A', 0)], { air: [route('p', 'pax', 0, b, { to: b === 30 ? 'you' : 'other' })] }), you: nation('You', [old('B', 30)]), other: nation('Other', [old('C', 20)]) } }); q.save(); return q; };
   const at = dest(30).run('airDest(T,undefined,NOW).c'); assert.ok(at === 20 || at === 30, 'one’s own is too young to be drawn'); for (const b of [20, 30]) assert.equal(dest(b).val('air-dest'), b === at ? 1 : 0, `${b}, the destination is ${at}`);
 });
+
+/* ── where a route starts (31 December 2026; the owner: "I click one city and it switches automatically over to another
+   one, I just want a route from that city") ── the page itself (game/lazy/airroutes.js) over the rules above. o: what is
+   chosen on it (AIRP); makes: what the city on a hex makes a day, in goods */
+const PAGE = fs.readFileSync(new URL('../game/lazy/airroutes.js', import.meta.url), 'utf8');
+function page(w, o = {}, makes = {}) {
+  const q = load(w); q.c.window = {}; vm.runInContext(PAGE, q.c, { filename: 'airroutes.js' }); q.c.CT = Object.entries(makes).map(([c, v]) => [+c, { dist: [], buildOutput: { goods: v } }]);
+  q.run(`cityState=()=>({agg:AGG,byCell:new Map(CT)});
+    var AIRP={v:'reach',fr:null,to:null,tab:'',cam:null,d:'',m:'',al:{hub:null,st:[]},...${JSON.stringify(o)}},JVX=JV,u=window.EdictumLazy.airroutes({S,AIRP,AIR_RULES,JV:JVX,OBS:null,OPP:()=>false,num0,fmt0,fmtAmt:v=>String(Math.round(v*10)/10),esc:s=>s,list,myId,nameOf,hexDist,wrapDx,atWar,sxEmb,stockNow,lacking,cityState,
+      airPorts,airReach,airOil,airIs,airRound,airPaxOf,airCityMakes,airShare,airCargo,airByDeal,airDeals,airShutTo,airPrice,airSkies});
+    var at=c=>airPorts(T).at.get(c),st=W=>W&&{a:W.A.c,d:W.d,free:W.free,in:W.in};`);
+  return { ...q, from: c => J2(q.run(`st(u.from(T,at(${c})))`)), auto: c => J2(q.run(`st(u.auto(T,at(${c})))`)), other: () => J2(q.run('u.otherStart(T,u.route(T,NOW),NOW)||null')) };
+}
+const big = (tr, ln) => [port({ tr, ln })], rich = { stock: { food: 900, timber: 900, iron: 900, oil: 900, goods: 900 } };
+
+test('the city chosen as the start is where the route starts, whatever else could fly it', () => {
+  const w = { nations: { me: nation('Me', [city('A', 0), city('B', 10), city('C', 20, big(3, 'grand'))], rich), you: nation('You', [city('D', 22)]) } };
+  for (const fr of [0, 10, 20]) for (const to of [0, 10, 20, 22]) if (fr !== to) assert.equal(page(w, { fr }).from(to).a, fr, `${fr} to ${to}`);
+  /* also when it cannot: out of reach, or without a gate free. It says so, and does not change */
+  const far = { nations: { me: nation('Me', [city('A', 0), city('B', 60)], { ...rich, air: [route('r', 'own', 0, 60)] }), you: nation('You', [city('D', 90)]) } };
+  assert.deepEqual(page(far, { fr: 0 }).from(90), { a: 0, d: 90, free: 0, in: false }); assert.equal(page(far).from(90).a, 60);
+  /* a start that is gone is no start */
+  assert.equal(page(w, { fr: 7 }).from(22).a, page(w).auto(22).a);
+});
+
+test('without one, the start is the Airport that leaves the most after oil, not the one with the most reach to spare', () => {
+  /* a Freight Terminal 50 hexes off with 40 to spare, and a small Airport next door with 35: until 31 December the first was
+     taken, though it earns the same by visitors and burns more */
+  const near = { nations: { me: nation('Me', [city('A', 130, big(2, 'freight')), city('B', 175)], rich), you: nation('You', [city('D', 180)]) } };
+  assert.equal(page(near).auto(180).a, 175);
+  /* a Passenger Terminal earns more by its visitors, and is worth a few hexes; not any number of them */
+  const term = d => ({ nations: { me: nation('Me', [city('A', 100 - d, big(2, 'passenger')), city('B', 105)], rich), you: nation('You', [city('D', 100)]) } });
+  const left = (q, a) => q.run(`(()=>{const A=at(${a}),B=at(100),d=hexDist(A.c,B.c);return airPaxOf(T,{A,B,j:B.hi,r:{k:'pax'}},T.byId.me).fly-airOil(d,A);})()`);
+  for (const d of [8, 85]) { const q = page(term(d)); assert.equal(q.auto(100).a, left(q, 100 - d) > left(q, 105) ? 100 - d : 105, `${d} hexes`); } assert.equal(page(term(8)).auto(100).a, 92);
+});
+
+test('it passes over an Airport without a gate free, one out of reach, and a pair that is flown already', () => {
+  const me = air => nation('Me', [city('A', 0), city('B', 10), city('C', 25)], { ...rich, air }), w = air => ({ nations: { me: me(air), you: nation('You', [city('D', 30)]) } });
+  assert.equal(page(w([])).auto(30).a, 25); assert.equal(page(w([route('r', 'own', 25, 0)])).auto(30).a, 10, 'the gate of C is taken');
+  assert.deepEqual(page(w([route('r', 'own', 25, 0), route('s', 'own', 10, 0), route('t', 'own', 0, 25)])).auto(30).free, 0, 'all are taken: one is still named, and the page says that it is full');
+  /* between one's own cities: B to A flies already, so A is reached from C */
+  assert.equal(page(w([route('r', 'own', 0, 10)]), {}, { 0: 50, 10: 50, 25: 50 }).auto(0).a, 25);
+  assert.equal(page({ nations: { me: nation('Me', [city('A', 0)], rich) } }).auto(0), null, 'no other Airport');
+});
+
+test('a start that is full is not changed: its other end, or another city, is offered', () => {
+  const w = air => ({ nations: { me: nation('Me', [city('A', 0), city('B', 10), city('C', 25)], { ...rich, air }), you: nation('You', [city('D', 30)]) } });
+  const full = page(w([route('r', 'own', 0, 25)]), { fr: 0, to: 10 }), o = full.other();
+  assert.deepEqual([o.fr, o.to, o.b], [10, 0, 'Start in B']); assert.match(o.t, /^B has 1 of 1 gate free/); assert.deepEqual(J2(full.run('[AIRP.fr,AIRP.to]')), [0, 10], 'only offered');
+  const abroad = page(w([route('r', 'own', 0, 25)]), { fr: 0, to: 30 }).other(); assert.deepEqual([abroad.fr, abroad.to], [25, 30]);
+  /* the same without a start chosen: every city but the end itself is full */
+  assert.deepEqual((o => [o.fr, o.to])(page(w([route('r', 'own', 0, 25), route('s', 'own', 25, 0)]), { to: 10 }).other()), [10, 0]);
+  /* the pair is flown already: from a third city it can be reached */
+  assert.equal(page(w([route('r', 'own', 0, 10)]), { fr: 0, to: 10 }).other().fr, 25);
+  /* nothing to offer: a gate is free as it is, or every city is full */
+  assert.equal(page(w([]), { fr: 0, to: 10 }).other(), null); assert.equal(page(w([route('r', 'own', 0, 25), route('s', 'own', 10, 25), route('t', 'own', 25, 10)]), { fr: 0, to: 10 }).other(), null);
+});
+
+test('the bar offers passengers, the deal it was opened for, or a deal nobody flies once passengers fly', () => {
+  const D = { id: 'd1', a: 'me', b: 'you', ag: ['food', 10], bg: ['timber', 10] }, w = air => ({ nations: { me: nation('Me', [city('A', 0, big(2, 'freight')), city('B', 5)], { ...rich, air }), you: nation('You', [city('D', 30)]) }, deals: [D] });
+  const k = (air, o) => J2(page(w(air), { to: 30, ...o }).run('(Q=>[Q.k,Q.D&&Q.D.id,Q.own])(u.route(T,NOW))'));
+  assert.deepEqual(k([]), ['pax', null, false]); assert.deepEqual(k([], { d: 'd1' }), ['deal', 'd1', false]); assert.deepEqual(k([route('p', 'pax', 5, 30, { to: 'you' })]), ['deal', 'd1', false]);
+  assert.deepEqual(k([], { to: 5 }), ['own', null, true]);
+  /* the start of a deal is chosen by what its cargo burns: a Freight Terminal halves that */
+  assert.equal(page(w([]), { to: 30, d: 'd1' }).run('u.route(T,NOW).W.A.c'), 0);
+});
