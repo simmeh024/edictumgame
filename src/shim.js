@@ -870,9 +870,14 @@
       get: function () {
         return q.get().then(function (qs) { var out = qsOf(qs); out.docs.forEach(function (d, i) { CURSOR.set(d, qs.docs[i]); }); return out; }, function (e) { throw mapError(e); });
       },
-      onSnapshot: function (next, error) {
+      /* o.sure: also told when the server confirms the list this browser had kept, or the connection goes, and nothing in
+         the list changed (same: true). The SDK leaves that out by itself, so a page that waits for the server's word
+         (fromCache false) would wait for good (31 December 2026) */
+      onSnapshot: function (next, error, o) {
+        var sure = isObj(o) && o.sure === true;
         return lstOpen(nm, t, function (seen, failed) {
-          return q.onSnapshot(function (qs) { seen(); next(qsOf(qs)); }, function (e) { failed(); if (typeof error === 'function') error(mapError(e)); });
+          var on = function (qs) { seen(); var l = qsOf(qs); if (sure) l.same = !qs.docChanges().length; next(l); }, no = function (e) { failed(); if (typeof error === 'function') error(mapError(e)); };
+          return sure ? q.onSnapshot({ includeMetadataChanges: true }, on, no) : q.onSnapshot(on, no);
         });
       }
     };

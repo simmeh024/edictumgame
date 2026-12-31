@@ -299,6 +299,9 @@ check('D sees the fallen screen', await until(async () => /Dornia has fallen/.te
 check('A’s browser keeps the region’s falls, Dornia’s among them', await until(() => A.evaluate(id => Object.keys(localStorage).some(k => k.startsWith('edictum.falls.') && (JSON.parse(localStorage.getItem(k)) || []).some(F => F.d === id && !F.ni)), ud), 15000));
 await A.addInitScript(id => {
   const seen = window.__wfSeen = [], t0 = Date.now();
+  /* and what stands behind the list of sieges: this browser's own copy first, then the server's word */
+  const sg = window.__wfSieges = {}, look = () => { try { const w = window.G.WR2().WR; if (w.ready && !w.live && !sg.stored) sg.stored = Date.now() - t0; if (w.ready && w.live && !sg.server) sg.server = Date.now() - t0; } catch (e) {} if (!sg.server && Date.now() - t0 < 60000) setTimeout(look, 5); };
+  look();
   const tick = () => { try { const g = window.G; if (g && g.S && g.S.world && g.S.world[id]) { const W = g.WR2(), T = W.territory(); seen.push({ stood: T.byId[id] !== undefined, ready: !!W.WR.ready }); } } catch (e) {} if (Date.now() - t0 < 30000) setTimeout(tick, 20); };
   tick();
 }, ud);
@@ -308,5 +311,9 @@ const wfSeen = await A.evaluate(() => window.__wfSeen || []);
 check('A reloads: the sieges listener starts before the region’s nations', await A.evaluate(() => { const L = window.__edictum.listeners, v = typeof L === 'function' ? L() : L, at = k => (v.list.find(x => x.name === k) || {}).since; return at('war.sieges') > 0 && at('war.sieges') <= at('region.nations'); }));
 check('and Dornia never stands on A’s map, not even before the sieges are in', wfSeen.length > 0 && !wfSeen.some(x => x.stood),
   JSON.stringify({ samples: wfSeen.length, beforeSieges: wfSeen.filter(x => !x.ready).length, stood: wfSeen.filter(x => x.stood).length }));
+/* 31 Dec 2026: nothing in the list changed since A's last visit, which the SDK does not tell by itself: without asking for
+   it, what judges who holds a city would wait the whole WR_SETTLE of 20 seconds on every visit */
+const wfLive = await until(() => A.evaluate(() => { const w = G.WR2().WR; return w.live && window.__wfSieges.server ? { ...window.__wfSieges, sieges: w.docs.size, told: (window.__edictum.listeners().list.find(x => x.name === 'war.sieges') || {}).snaps } : null; }), 30000);
+check('the server confirms A’s list of sieges soon after, though no siege changed', !!wfLive && (!wfLive.stored || wfLive.server - wfLive.stored < 10000), JSON.stringify(wfLive));
 check('no page errors', !errors.length, errors.slice(0, 5).join(' | '));
 await finish();
