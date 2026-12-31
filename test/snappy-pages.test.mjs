@@ -51,8 +51,8 @@ test('a new record during the pass, a new pass, or no pass at all: worked out ag
 test('the menu\'s groups are worked out once a pass, and every asker may filter its own copy', () => {
   let made = 0;
   const ctx = vm.createContext({ S: { nation: {}, world: {} }, HIDN: { w: {} }, Map, Set, Object,
-    NAV: [['nation', 'Nation'], ['region', 'Region'], ['map', 'Map']], EXT_PAGES: ['museum'], NAV_LABELS: { museum: 'Museum' },
-    NAV_GROUPS: [{ k: 'you', l: 'Your nation', v: ['nation'] }, { k: 'abroad', l: 'Abroad', v: ['region', 'map'] }, { k: 'other', l: 'Other', v: [] }],
+    NAV: [['nation', 'Nation'], ['region', 'Region'], ['map', 'Map']], EXT_PAGES: ['museum'], NAV_LABELS: { museum: 'Museum' }, NAV_WHEN: [['war', 'War Room', () => ctx.on]], on: false,
+    NAV_GROUPS: [{ k: 'you', l: 'Your nation', v: ['nation'] }, { k: 'abroad', l: 'Abroad', v: ['region', 'war', 'map'] }, { k: 'other', l: 'Other', v: [] }],
     navSoc: () => null, navLayout: g => { made++; return g; } });
   vm.runInContext(PASS + '\n' + NAV, ctx);
   const [a, b] = ctx.passRun(() => [ctx.navGroups(), ctx.navGroups()], null, []);
@@ -60,6 +60,8 @@ test('the menu\'s groups are worked out once a pass, and every asker may filter 
   a[1].items = a[1].items.filter(([v]) => v !== 'map'); a[0].items.push(['x', 'X']);
   assert.deepEqual(JSON.parse(JSON.stringify(b.map(g => g.items.map(([v]) => v)))), [['nation'], ['region', 'map'], ['museum']]);
   ctx.navGroups(); ctx.navGroups(); assert.equal(made, 3, 'outside a pass, each time');
+  /* a page with a test of its own (NAV_WHEN, the War Room #861) is in its place only while the test holds */
+  ctx.on = true; assert.deepEqual(JSON.parse(JSON.stringify(ctx.navGroups()[1].items)), [['region', 'Region'], ['war', 'War Room'], ['map', 'Map']]);
 });
 
 test('escaping is the same as before, text with nothing to escape coming back as it is', () => {

@@ -77,7 +77,7 @@ An enemy division that stands on the nation's own land may still be fought. The 
 ## War weariness
 
 The war counts `undecl.weary` times in the attacker's daily climb. With other wars it counts so for its own share of their
-weight (`wwBare`). The nation attacked wears down as in any war. The war office names it in the weariness card.
+weight (`wwBare`). The nation attacked wears down as in any war. The War Room names it in the weariness card.
 
 ## The surprise
 
@@ -99,7 +99,7 @@ alone (`d.wn`); `fightAt` hands it to `marchSeen` as `sn`.
 ## On the page
 
 - **The warning**, as above. `cundAsk(id)` is the one way in; the map uses it too, from the list of divisions for a hex ([ca-odds.md](ca-odds.md), #826).
-- **The war box and the war office** count down to the first attack, on both sides.
+- **The war box and the War Room** count down to the first attack, on both sides.
 - **The nation attacked** gets a pop-up once on each device, with what it can do at once; a notice, a push message, and a
   letter if its player takes war letters (`undecl`).
 - **Everyone:** the countdown at both capitals on the map, a line in the region's news, and a headline in the Dispatch.

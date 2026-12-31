@@ -2,7 +2,8 @@
    When a battle of this nation is over, the server writes each side's own report of it (caForces/{uid}/rep/{battle},
    functions/ca-report-core.js): what that side may know, and nothing else. This part follows the last ones (listener
    ca.battles) and opens a pop-up for each new one while the page is open: five seconds of the battle, which Skip ends, then
-   the result. Several wait behind each other. One fought before the page was open is in the list on the Cities page; what
+   the result. Battles against one nation that wait together are one pop-up (#861, idea 491): the latest, with the others in it
+   to choose from; those against another nation wait behind it. One fought before the page was open is in the list on the Cities page; what
    happened while the player was away is #835's.
    It waits while the page is hidden, another dialog is open or the player is typing, and one tab shows it, not two.
    The pop-up, the list and everything drawn are a lazy page, careport, which draws the units with the kits (cakit).
@@ -31,7 +32,9 @@ function crpTake(docs,cached){
   /* the first answer of the server is what was already there: this browser's own copy may be older */
   if(!CRP.seen){if(cached)return;CRP.seen=new Set(L.map(r=>r.id));CRP.from=L.reduce((t,r)=>Math.max(t,r.t||0),0);return;}
   for(const r of L.slice().reverse())if(!CRP.seen.has(r.id)){CRP.seen.add(r.id);if((r.t||0)>=CRP.from&&!crpShown(r.id))CRP.queue.push(r.id);}
-  if(CRP.queue.length){const u=crpUI();if(u&&u.box())u.wait(CRP.queue.length);}
+  if(CRP.queue.length){const u=crpUI();if(u&&u.box()){
+    /* one more against the nation of the pop-up that is open joins it */
+    const c=u.now(),J=c?crpGroup(c.r.o):[];if(J.length)u.join(J);u.wait(CRP.queue.length);}}
 }
 function crpStop(){if(CRP.off)try{CRP.off();}catch(e){}const u=document.getElementById('crp-dlg')&&crpPage();if(u)u.shut();Object.assign(CRP,{key:'',off:null,all:null,old:new Map(),seen:null,from:0,queue:[]});}
 function crpFollow(){
@@ -47,8 +50,14 @@ CMR.told=took=>!!CRP.seen&&took.every(q=>q.t>CRP.from);
 
 /* ── the pop-ups, one after the other ── */
 const crpOf=id=>(CRP.all||[]).find(r=>r.id===id)||CRP.old.get(id)||null;
+/* the waiting battles against nation o, latest first: taken off the queue, and shown */
+function crpGroup(o){
+  const G=CRP.queue.map(crpOf).filter(r=>r&&r.o===o&&!crpShown(r.id)).sort((a,b)=>b.at-a.at),ids=new Set(G.map(r=>r.id));
+  CRP.queue=CRP.queue.filter(id=>!ids.has(id));for(const r of G)crpShown(r.id,true);return G;
+}
 function crpNext(u){
-  while(CRP.queue.length){const id=CRP.queue.shift(),r=crpOf(id);if(!r||crpShown(id))continue;crpShown(id,true);u.open(r,{more:CRP.queue.length});return true;}
+  while(CRP.queue.length){const r=crpOf(CRP.queue[0]);if(!r||crpShown(r.id)){CRP.queue.shift();continue;}
+    const [r0,...rest]=crpGroup(r.o);u.open(r0,{more:CRP.queue.length,rest});return true;}
   return false;
 }
 /* closed: the ones that waited stay in the list */

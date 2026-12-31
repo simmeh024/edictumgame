@@ -203,11 +203,16 @@
     if (d.mr) {
       h = `<p class="cdv-where"><b>In the field</b> <span>${esc(whereText(d, m, now))}</span></p>`
         + (m && m.bt && Number.isInteger(m.lu) ? `<p class="cdv-cost"><b>Last battle</b> <span>${esc(battleText(m))}</span>${CRP && (CRP.all || []).some(r => r.id === m.bt) ? ` <button type="button" class="linkish small" data-crp="see" data-id="${esc(m.bt)}">See the battle</button>` : ''}</p>` : '') + h;
-      if (m && m.st !== 'back' && !(m.st === 'go' && m.end <= now) && cabActs()) h += CDV.ui.home === d.id
-        ? `<p class="cdv-ask">${m.hd ? `It gives up ${m.sg ? 'its part in the siege' : 'the hex it holds'} and goes` : 'It goes'} the whole way back to ${baseOf(d) ? 'its base' : 'the capital'}. <button type="button" class="btn small" data-cdv="home-go" data-id="${esc(d.id)}"${CDV.busy ? ' disabled' : ''}>Order the ${esc(K().divName(d))} home</button> <button type="button" class="btn ghost small" data-cdv="cancel">Leave it there</button></p>`
-        : `<p class="cdv-home"><button type="button" class="btn small" data-cdv="home" data-id="${esc(d.id)}"${CDV.busy ? ' disabled' : ''}>Order home</button></p>`;
+      h += homeHTML(d, m, now);
     }
     return h;
+  }
+  /* Order home, and the question it asks first (the War Room's too, #861) */
+  function homeHTML(d, m, now) {
+    if (!m || m.st === 'back' || (m.st === 'go' && m.end <= now) || !cabActs()) return '';
+    return CDV.ui.home === d.id
+      ? `<p class="cdv-ask">${m.hd ? `It gives up ${m.sg ? 'its part in the siege' : 'the hex it holds'} and goes` : 'It goes'} the whole way back to ${baseOf(d) ? 'its base' : 'the capital'}. <button type="button" class="btn small" data-cdv="home-go" data-id="${esc(d.id)}"${CDV.busy ? ' disabled' : ''}>Order the ${esc(K().divName(d))} home</button> <button type="button" class="btn ghost small" data-cdv="cancel">Leave it there</button></p>`
+      : `<p class="cdv-home"><button type="button" class="btn small" data-cdv="home" data-id="${esc(d.id)}"${CDV.busy ? ' disabled' : ''}>Order home</button></p>`;
   }
   /* ordered home (op caMarchBack): from the hex it holds, or turned back on its way */
   async function orderHome(id) {
@@ -390,5 +395,5 @@
     }
   }
 
-  return { section, on, counts, layout, limits, tables, targets, baseOf, rdVals, rdHTML, rdModsNow, raise, cmdHTML, promote, fieldHTML, orderHome };
+  return { section, on, counts, layout, limits, tables, targets, baseOf, rdVals, rdHTML, rdModsNow, raise, cmdHTML, promote, fieldHTML, orderHome, whereText, marchOf, homeHTML };
 };

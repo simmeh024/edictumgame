@@ -1,6 +1,6 @@
 // The war channel (#847; docs/ca-channel.md), in a real game page on the emulators, in the Forbidden Reach at 4x:
 //   - no channel, no tab and nothing of it in a real region;
-//   - a casus belli sent to a player's nation opens one: in the chat drawer, the war office and the war box, with the time to the
+//   - a casus belli sent to a player's nation opens one: in the chat drawer, the War Room and the war box, with the time to the
 //     first possible attack; nowhere to type, and the database takes no line from the page;
 //   - the demands as a card; the war begun; a ceasefire offered, as a card, and taken back; the neighbour's own offers of a
 //     ceasefire and of peace refused on their cards (#848);
@@ -9,7 +9,7 @@
 //     back by the game itself, no fourth offer within the hour; the channel read only, and among the earlier ones;
 //   - a computer nation's casus belli and its war without one: channels too, counted on the Chat button; the demands refused on
 //     their card, peace accepted on its card, and a channel muted;
-//   - in the dark theme and at a phone's width, with nothing wider than the screen; without the chat, in the war office itself.
+//   - in the dark theme and at a phone's width, with nothing wider than the screen; without the chat, in the War Room itself.
 // What every line says and who hears it is test/ca-channel.test.mjs's, the page's words test/ca-channel-page.test.mjs's.
 //   npm run test:ca-channel
 import { readFileSync } from 'node:fs';
@@ -168,7 +168,7 @@ check('its own act is no news on the Chat button', await O.evaluate(c => window.
 await visit(EVEN); check('the war box leads to it', await until(async () => /War channel/.test(await text(O, '.rel-card [data-wch="open"]')), 25000), await box()); await shot('.rel-card', 'box');
 await O.click('.rel-card [data-wch="open"]'); await O.waitForSelector('#rgc-list .wch-card', { timeout: 20000 }).catch(() => {});
 check('open: the two names, and the time to the first possible attack', await title() === 'Ownerland ⇄ Corvin' && /^First attack possible in (at most )?\d+ (h|min)/.test(await sub()) && !!(await O.$('#rgc-sub [data-cas-t]')) && /War channel/i.test(await seen('.rgc-ht .eyebrow')), JSON.stringify([await title(), await sub()]));
-check('the demands are a card', await until(async () => /Demands You demand that Corvin (hands? over|cedes?|gives?)[\s\S]*apologise in public[\s\S]*See it in the war office/i.test((await cards()).join()), 15000), JSON.stringify([await cards(), await list()]));
+check('the demands are a card', await until(async () => /Demands You demand that Corvin (hands? over|cedes?|gives?)[\s\S]*apologise in public[\s\S]*See it in the War Room/i.test((await cards()).join()), 15000), JSON.stringify([await cards(), await list()]));
 const boxes = () => O.evaluate(() => [...document.querySelectorAll('#rgc-dock textarea, #rgc-dock input, #rgc-dock form, #rgc-dock select, #rgc-dock [contenteditable]')].filter(e => e.offsetParent).map(e => e.outerHTML.slice(0, 80)));
 check('nowhere to type', (await boxes()).length === 0 && /The game writes this channel\. Nobody can type in it\./.test(await seen('#rgc-foot')), JSON.stringify([await boxes(), await seen('#rgc-foot')]));
 check('its tab is in a category of its own', (await seen('#rgc-tabs')).includes('Corvin') && (await O.evaluate(() => document.querySelector('#rgc-dock').dataset.ch)) === 'war-' + cb && !!(await O.$('#rgc-tab-war-' + cb + '[aria-selected="true"]')), await seen('#rgc-tabs'));
@@ -224,8 +224,8 @@ await O.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark
 await O.setViewportSize({ width: 375, height: 812 }); await sleep(600); if (!(await O.$('#rgc-dock:not([hidden]) #rgc-list'))) await O.evaluate(() => document.querySelector('[data-rgc="toggle"]').click()); await until(async () => !!(await list()), 8000);
 let w = await wide('#rgc-body'); check('at phone width nothing of it is wider than the screen', w.n > 20 && !w.over.length, JSON.stringify(w)); await sleep(400); await O.screenshot({ path: `${OUT}/ca-channel-phone-dark.png` });
 await O.evaluate(() => document.documentElement.removeAttribute('data-theme')); await sleep(400); await O.screenshot({ path: `${OUT}/ca-channel-phone.png` });
-await O.click('#rgc-foot [data-wch="office"]'); check('the way to the war office: the drawer steps aside', await until(async () => (await view(O)) === 'war' && !(await O.$('#rgc-dock:not([hidden]) #rgc-list')) && /War channels/.test(await text(O, '.wch-office')), 15000), await text(O, 'main'));
-w = await wide('.wch-office'); check('nor is any of the war office’s part', w.n > 10 && !w.over.length, JSON.stringify(w)); await shot('.wch-office', 'office-phone'); await O.setViewportSize({ width: 1280, height: 900 }); await sleep(400);
+await O.click('#rgc-foot [data-wch="office"]'); check('the way to the War Room: the drawer steps aside', await until(async () => (await view(O)) === 'war' && !(await O.$('#rgc-dock:not([hidden]) #rgc-list')) && /War channels/.test(await text(O, '.wch-office')), 15000), await text(O, 'main'));
+w = await wide('.wch-office'); check('nor is any of the War Room’s part', w.n > 10 && !w.over.length, JSON.stringify(w)); await shot('.wch-office', 'office-phone'); await O.setViewportSize({ width: 1280, height: 900 }); await sleep(400);
 check('there it has the last lines', /Ownerland ⇄ Corvin[\s\S]*At war since[\s\S]*Open the channel/.test(await text(O, '.wch-office')) && (await O.$$('.wch-office .wch-l')).length === 3, await text(O, '.wch-office'));
 
 /* -- 8. peace offered and accepted; read only after it -- */
@@ -242,7 +242,7 @@ const third = await corvin({ op: 'caPeace', d: me, a: 'take', t: at1 }); check('
 check('the peace is told as a sealed card', await until(async () => /Sealed peace[\s\S]*Peace by agreement[\s\S]*Corvin took your offer of peace\./i.test(await dlg()), 25000), await dlg()); await shot('#cas-dlg [role="dialog"]', 'peace-sealed'); await O.click('#cas-close').catch(() => {});
 if (won) { check('the hex goes back by itself, and the peace notes it', await until(async () => !!(await war(EVEN)).pc.lk && await O.evaluate(([c, id]) => { const T = G.territory(); return T.owner[c] === T.byId[id]; }, [to, EVEN]), 60000), JSON.stringify([(await war(EVEN)).pc, doc(await frGet(`land/${me}_${cb.toLowerCase()}p`))]).slice(0, 700)); }
 await goTo(O, 'war'); await until(async () => (await view(O)) === 'war', 10000);
-check('the war office has it among the earlier channels', await until(async () => /No war channel of yours is open\.[\s\S]*Earlier channels[\s\S]*Ownerland ⇄ Corvin[\s\S]*Peace by agreement · .* · read only[\s\S]*Read it/.test(await text(O, '.wch-office')), 20000), await text(O, '.wch-office')); await shot('.wch-office', 'office-after');
+check('the War Room has it among the earlier channels', await until(async () => /No war channel of yours is open\.[\s\S]*Earlier channels[\s\S]*Ownerland ⇄ Corvin[\s\S]*Peace by agreement · .* · read only[\s\S]*Read it/.test(await text(O, '.wch-office')), 20000), await text(O, '.wch-office')); await shot('.wch-office', 'office-after');
 await O.click('.wch-office [data-wch="open"]');
 check('it can be read, with its end, and is read only', await until(async () => /The two sides made peace\. The war is over\./.test(await list()) && /read only$/.test(await sub()) && /This channel is read only\./.test(await seen('#rgc-foot')) && (await boxes()).length === 0 && !(await cards()).length, 20000), JSON.stringify([await sub(), await seen('#rgc-foot'), await list()]));
 check('both copies are closed, and delete themselves in 90 days', [doc(await frGet(`caForces/${me}/chn/${cb}`)), doc(await frGet(`caForces/${EVEN}/chn/${cb}`))].every(x => x.st === 'end' && x.ed.w === 'terms'), '');
