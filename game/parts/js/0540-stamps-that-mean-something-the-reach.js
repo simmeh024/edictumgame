@@ -985,7 +985,7 @@ function uxHold(el,sel){
 const UX_SETTINGS=[
   {v:'focus:currency',l:'Currency designer',g:'Design',words:'money banknote coin notes currency symbol code',view:'customise',target:'#cz-sec-c'},
   {v:'focus:flag',l:'Flag Studio: layers and design',g:'Design',words:'flag emblem stripes border layers rotate canton studio',view:'customise',target:'#cz-sec-e [data-fst="open"]'},
-  {v:'focus:script',l:'Script Studio: your nation’s letters',g:'Design',words:'script alphabet letters writing runes glyphs signs language calligraphy studio',view:'customise',target:'#cz-sec-y [data-scs="open"]'},
+  {v:'focus:script',l:'Script Studio: your nation’s letters',g:'Design',words:'script alphabet letters writing runes glyphs signs language calligraphy studio numerals ink pen cyrillic greek',view:'customise',target:'#cz-sec-y [data-scs="open"]'},
   {v:'focus:passport',l:'Passport designer',g:'Design',words:'passport cover pages stamp visas',view:'customise',target:'#cz-sec-p'},
   {v:'focus:appearance',l:'Game appearance',g:'Settings',words:'theme accent colour color density font text size motion',view:'settings',target:'#set-appearance'},
   {v:'focus:sound',l:'Sound effects',g:'Settings',words:'sound sounds audio mute quiet silent volume seal stamp dice vibrate buzz',view:'settings',target:'#set-sound'},

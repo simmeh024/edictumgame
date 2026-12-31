@@ -1531,7 +1531,7 @@ ${motto?scrNoteMotto(n,motto.slice(0,48),X,51,5.6,92,ink)||`<text x="${X}" y="49
 <text x="${M(20)}" y="36" text-anchor="${S('start')}" font-family="${VF}" font-weight="700" font-size="${den>=1000?16:den>=100?19:23}" fill="${cuInkFill(N,id,ink,false,mini)}"${cuInkAttr(N,id,mini)}>${denS}</text>
 ${PT('t',flR?M(304)+22:M(304)-22,140,`<text x="${M(304)}" y="147" text-anchor="${S('end')}" font-family="${VF}" font-weight="700" font-size="${den>=1000?18:den>=100?22:26}" fill="${cuInkFill(N,id,ink,shift,mini)}"${cuInkAttr(N,id,mini)}>${denS}</text>`)}
 ${cuSerial(n,den,M(304),24,S('end'),ink,T.red,N)}${N.ser==='two'&&!mini?cuSerial(n,den+1,M(20),130,S('start'),T.red,ink,N):''}
-<text x="${M(20)}" y="146" text-anchor="${S('start')}" font-family="${F.m}" font-size="5.6" fill="${ink}" opacity=".85">${esc(code)} ${denS}</text>
+${mini?'':scrNoteVal(n,denS,M(20),140.6,8,S('start')==='end',ink)}<text x="${M(20)}" y="146" text-anchor="${S('start')}" font-family="${F.m}" font-size="5.6" fill="${ink}" opacity=".85">${esc(code)} ${denS}</text>
 ${lite?'':cuSigs(n,Object.assign({sg:N.sg},o),X,106,ink)}
 <text x="${X}" y="128" text-anchor="middle" font-family="${F.t}" font-size="5" letter-spacing="${cuR2(.6+LS*.5)}" fill="${ink}"${SC}${cuFit(words,5,.8,92)}>${esc(words)}</text>
 <text x="${X}" y="136" text-anchor="middle" font-family="${F.t}" font-size="3.2" letter-spacing=".5" fill="${ink}" opacity=".8">${esc(series)}</text>`;
@@ -1606,7 +1606,7 @@ ${motto?scrNoteMotto(n,motto.slice(0,48),80,188.5,5.2,136,ink)||`<text x="80" y=
 <text x="${flR?146:14}" y="40" text-anchor="${flR?'end':'start'}" font-family="${VF}" font-weight="700" font-size="${den>=1000?11:13}" fill="${cuInkFill(N,id,ink,false,mini)}"${cuInkAttr(N,id,mini)}>${denS}</text>
 ${cuSerial(n,den,flR?14:146,40,flR?'start':'end',ink,T.red,N)}${N.ser==='two'&&!mini?cuSerial(n,den+1,12,296,'start',T.red,ink,N):''}
 ${PT('t',122,295,`<text x="146" y="306" text-anchor="end" font-family="${VF}" font-weight="700" font-size="${den>=1000?20:den>=100?24:28}" fill="${cuInkFill(N,id,ink,shift,mini)}"${cuInkAttr(N,id,mini)}>${denS}</text>`)}
-<text x="12" y="306" font-family="${F.m}" font-size="5" fill="${ink}" opacity=".85">${esc(code)}</text>
+${mini?'':scrNoteVal(n,denS,12,300.4,8,false,ink)}<text x="12" y="306" font-family="${F.m}" font-size="5" fill="${ink}" opacity=".85">${esc(code)}</text>
 ${lite?'':cuSigs(n,Object.assign({sg:N.sg},o),80,254,ink)}
 <text x="80" y="272" text-anchor="middle" font-family="${F.t}" font-size="4.4" letter-spacing="${cuR2(.5+LS*.5)}" fill="${ink}"${SC}${cuFit(words,4.4,.8,136)}>${esc(words)}</text>
 <text x="80" y="279" text-anchor="middle" font-family="${F.t}" font-size="3" letter-spacing=".5" fill="${ink}" opacity=".8">${esc(series)}</text>`;
@@ -1846,13 +1846,21 @@ function cuCoinSVG0(n,c,o){
   const pv=K.pv&&!o.mini?cuPrivy(K.pv,87,77,deep):'',mm=K.mm&&!o.mini?`<text x="33" y="79" text-anchor="middle" font-family="${CU_F.m}" font-size="5" fill="${deep}">${esc(K.mm.charAt(0).toUpperCase())}</text>`:'';
   const cm=o.comm?(o.comm.ev||'').toUpperCase().slice(0,22):'';
   const leg=cm?cm+(yr?' · '+yr:''):K.lo?K.lo.toUpperCase()+(yr?' · '+yr:''):yr;
+  /* the nation's name in its own script round the foot, with the year split either side of it, as dates often are on coins;
+     a commemorative coin keeps its words */
+  const own=!cm&&!o.mini?cuCoinScript(n,yr,deep,K.met==='bi'?44:39.6):'';
   return `<svg class="cu-coin${o.cls?' '+o.cls:''}" viewBox="0 0 120 120" role="img" aria-label="${esc(o.label||`A ${den} ${unit} coin of ${n.name}, ${CU_METALS[K.met]?CU_METALS[K.met][0].toLowerCase():'bimetallic'}`)}"><defs>${B.defs}
 <path id="${id}a" d="M24 60a36 36 0 0 1 72 0"/><path id="${id}b" d="M20 62a40 40 0 0 0 80 0"/></defs>
 ${B.disc}${cuCoinField(K.fld,String(n.seed||n.name||''),deep,o.mini)}${emb&&B.devA?`<g${B.devA}>${emb}</g>`:emb}${pv}${mm}<text font-family="${CU_F.t}" font-size="${ins.length>16?6.2:7.4}" letter-spacing="1" fill="${deep}"><textPath href="#${id}a" startOffset="50%" text-anchor="middle">${esc(ins)}</textPath></text>
 <text x="60" y="${hole?85:82}" text-anchor="middle" font-family="${CU_F.d}" font-weight="700" font-size="${hole?14:17}" fill="${deep}">${den}</text>
 <text x="60" y="${hole?93:91}" text-anchor="middle" font-family="${CU_F.t}" font-size="5.6" letter-spacing=".6" fill="${deep}">${esc(String(unit).toUpperCase().slice(0,16))}</text>
-${leg?`<text font-family="${CU_F.m}" font-size="${leg.length>20?4.6:6}" fill="${deep}"><textPath href="#${id}b" startOffset="50%" text-anchor="middle">${esc(leg)}</textPath></text>`:''}
+${own||(leg?`<text font-family="${CU_F.m}" font-size="${leg.length>20?4.6:6}" fill="${deep}"><textPath href="#${id}b" startOffset="50%" text-anchor="middle">${esc(leg)}</textPath></text>`:'')}
 ${o.mini?'':B.over}</svg>`;
+}
+/* R: the middle of the band it stands in, inside the rim, or on the ring of a coin of two metals */
+function cuCoinScript(n,yr,ink,R){
+  const sp=scrFor(n,'coin');if(!sp)return '';const at=a=>[60+R*Math.cos(a*Math.PI/180),60+R*Math.sin(a*Math.PI/180)],y=String(yr||''),half=y.length===4?[y.slice(0,2),y.slice(2)]:null,q=(t,a)=>{const [x,v]=at(a);return `<text x="${cuR2(x)}" y="${cuR2(v)}" dy="1.7" text-anchor="middle" transform="rotate(${a-90} ${cuR2(x)} ${cuR2(v)})" font-family="${CU_F.m}" font-size="5" fill="${ink}">${t}</text>`;};
+  const art=scrCurve({...sp,fx:''},n.name,u=>at(half?146-112*u:158-136*u),R>42?6.6:5.5,R*(half?1.75:2.2),ink);return art?`<g><title>${esc(n.name)}</title>${art}${half?q(half[0],156)+q(half[1],24):''}</g>`:'';
 }
 /* the coin's other face (reverse, coin.rev): the value large, in a wreath, under the star of state, the arms or the
    national animal, with the currency's name round the top */

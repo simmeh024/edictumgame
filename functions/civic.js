@@ -707,6 +707,12 @@ export function swayExtra(sx) {
 /* one nation's Assembly record. standing: an account that is not banned, disabled, hidden or removed; linked: a
    Registered Nation (a linked sign-in). A member is a Registered Nation in good standing, or a guest in good standing
    that has answered the Assembly's summons (asjAt) */
+/* a nation's own script (n.scr, docs/script-studio.md) as the region may take it over; the page cleans what it draws */
+const SCRIPT_MAX = 12000;
+/* with k, what the numbers a nation never chose follow from (scrDef in the game: its seed, else its name) */
+export const scriptOf = n => { const s = n && n.scr; if (!s || typeof s !== 'object' || Array.isArray(s) || !Object.keys(s).length || JSON.stringify(s).length > SCRIPT_MAX) return null; return { ...s, k: text(s.k || n.seed || n.name, 80) }; };
+/* the page has every nation's script already (its own record), so the answer leaves it out */
+const noScript = r => { if (!r.n.scr) return r; const { scr, ...n } = r.n; return { ...r, n }; };
 function civicRecord(reg, saved, account, actor, standing, hidden, linked) {
   const generation = saved.createTime.toMillis(), born = account.get('nationGeneration') === generation ? account.get('nationAt') : generation;
   const a = actor?.get('generation') === generation ? actor.get('record') : { r: reg, e: [], s: [], v: [] };
@@ -715,7 +721,7 @@ function civicRecord(reg, saved, account, actor, standing, hidden, linked) {
   // Never import political decisions from a legacy, player-writable JSON record. lastSave, the server's time of its
   // last save, tells an absent member (game/edictum.html asmAbsentAt). hal, the nation's gifts to the region's Hall of
   // Edicts, only tells the engine whether the hall is open (one more resolution in the rulebook, asmBookMax)
-  return { id: saved.id, sx: swayBureau(n, Date.now()), n: { name: saved.get('name'), reg, founded: born, s: savedStats(n), flag: n.flag || {}, civicAffinity: cabinetAffinity(n), gw: n.gw || {}, civicAt: valid ? Math.max(born + DAY, joined) : 0, ...(valid && !linked ? { gu: 1 } : {}), lastSave, asm: a, ...(n.hal && typeof n.hal === 'object' ? { hal: n.hal } : {}), ...awayOf(n) }, generation, hidden };
+  return { id: saved.id, sx: swayBureau(n, Date.now()), n: { name: saved.get('name'), reg, founded: born, s: savedStats(n), flag: n.flag || {}, ...(scriptOf(n) ? { scr: scriptOf(n) } : {}), civicAffinity: cabinetAffinity(n), gw: n.gw || {}, civicAt: valid ? Math.max(born + DAY, joined) : 0, ...(valid && !linked ? { gu: 1 } : {}), lastSave, asm: a, ...(n.hal && typeof n.hal === 'object' ? { hal: n.hal } : {}), ...awayOf(n) }, generation, hidden };
 }
 
 /* the region's records as stored: every nation in it (dormant ones too: their endorsements and the computer
@@ -790,6 +796,7 @@ function regionDue(reg, root, records, locks, now, haalesh, dh) {
 
 /* A passed decision for the region (Assembly round three, 29 Nov 2026) sets part of its identity:
    regionIdentity/<region> {mo: {x, c, by, bn, t}, fl: {id, nm, flag, c, by, bn, t}, dy: {m, d, ti, c, by, bn, t},
+   sc: {id, nm, scr, c, by, bn, t} (a nation's script, as it was),
    tl: {a, b, na, nb, ti, c, by, bn, t}}, public to read, written only here. The banner keeps the flag as it was when the count closed. */
 export function identityOf(L, eng) {
   const C = eng.cats[L.cat], rd = C && C.rd, at = eng.t0(L.c + 1), who = { c: L.c, by: text(L.by, 128), bn: text(L.bn, 40), t: at };
@@ -798,6 +805,10 @@ export function identityOf(L, eng) {
     const t = typeof L.bf === 'string' ? eng.target(L.bf) : null;
     const flag = t && t.n && t.n.flag && typeof t.n.flag === 'object' ? JSON.parse(JSON.stringify(t.n.flag)) : null;
     return t && flag ? { fl: { id: L.bf, nm: text(t.n.name || L.bfn, 40), flag, ...who } } : null;
+  }
+  if (rd === 'sc') {
+    const t = typeof L.bf === 'string' ? eng.target(L.bf) : null, scr = t && scriptOf(t.n);
+    return scr ? { sc: { id: L.bf, nm: text(t.n.name || L.bfn, 40), scr: JSON.parse(JSON.stringify(scr)), ...who } } : null;
   }
   if (rd === 'dy') { const m = L.dy && L.dy.m, d = L.dy && L.dy.d; return Number.isInteger(m) && Number.isInteger(d) ? { dy: { m, d, ti: text(L.ti, 60), ...who } } : null; }
   /* the region's own World Gateway (30 Dec 2026, docs/world-gateway.md): its name; every nation pays in (gateway.js, gwFund) */
@@ -836,6 +847,7 @@ const DECIDE = {
   reggate: L => `It would have the region build a Gateway of its own, “${L.ti}”: every nation may give materials for it, and once it opens, any nation with a tier II Airport or better can fly to other regions from it.`,
   regmotto: L => `It would make “${L.ti}” the region’s motto.`,
   regbanner: L => `It would make the flag of ${L.bfn || 'a nation of the region'} the region’s banner.`,
+  regscript: L => `It would have the region write its name and its motto in the script of ${L.bfn || 'a nation of the region'}.`,
   regday: L => L.dy && MONTHS[L.dy.m - 1] ? `It would make ${L.dy.d} ${MONTHS[L.dy.m - 1]} the region’s day, a holiday in every member nation.` : '',
   regtrunk: L => `It would charter the region’s trunk line, a railway from ${L.tan || 'one nation'} to ${L.tbn || 'another'}, built stretch by stretch by the nations along it. Once it runs from end to end, every station city on it works 5% more, and every nation of the region trades 2% more with every other.`
 };
@@ -882,7 +894,7 @@ function output(ctx, uid, now, e) {
   /* the emergency session of the cycle and its count, the order of the day, the cabinet and whether the Delegate is away
      (game/edictum.html asmEmOf, asmOrderAt, asmCabinetAt, asmDelAway) */
   return { c: st.c, t0: st.t0, t1: st.t1, now, reg: e.n.reg, cur: st.cur, D: simpleD(st.D),
-    recs: ctx.records.filter(r=>!r.hidden||r.id===uid), locks, V: st.V ? { ...st.V, rows: st.V.rows.map(({ n, ...row }) => row) } : null,
+    recs: ctx.records.filter(r=>!r.hidden||r.id===uid).map(noScript), locks, V: st.V ? { ...st.V, rows: st.V.rows.map(({ n, ...row }) => row) } : null,
     E: st.E || null, EV: st.EV ? { ...st.EV, rows: st.EV.rows.map(({ n, ...row }) => row) } : null, od: st.od || null, cab: st.cab, away: st.away ? 1 : 0,
     info: [...st.DD.info].map(([id, v]) => [id, { k: v.k, by: v.by, np: v.np, reach: v.reach, ...(v.ab ? { ab: 1 } : {}) }]),
     npc: st.DD.npc.map(b => ({ id: b.x.id, player: b.r?.id || '', a: b.a })),
@@ -1123,6 +1135,10 @@ async function assemblyTx(db, who, d, systemNow, fresh) {
         if (rd === 'fl') {
           const target = typeof d.banner === 'string' ? d.banner : '', t = target ? ctx.engine.target(target) : null;
           if (!t || !t.n || !t.n.flag) refuse('invalid_target', 'Choose a nation of the region whose flag the region should fly.');
+          decided = { bf: target, bfn: text(t.n.name, 40) };
+        } else if (rd === 'sc') {
+          const target = typeof d.banner === 'string' ? d.banner : '', t = target ? ctx.engine.target(target) : null;
+          if (!t || !t.n || !scriptOf(t.n)) refuse('invalid_target', 'Choose a nation of the region that has designed its own script.');
           decided = { bf: target, bfn: text(t.n.name, 40) };
         } else if (rd === 'tl') {
           /* the trunk line: two different nations of the region at its ends. How far apart their capitals lie, and

@@ -424,6 +424,8 @@ async function idCard(n,x){
       if(lw+12+g.measureText(title).width<=MW)g.fillText(title,X+lw+12,y);else{y+=Math.min(30,fit.s*.52)+6;g.fillText(idWrap(g,title,MW,1)[0],X,y);}}
     y+=14;
     if(n.motto){g.font=`italic 400 19px ${FD}`;g.fillStyle=P.ink2;for(const l of idWrap(g,'“'+n.motto+'”',MW,2)){y+=24;g.fillText(l,X,y);}}
+    /* the nation's name in its own script, where the nation chose it */
+    try{const sp=scrFor(n,'pass');if(sp&&y<262&&scrCanvas(g,n,sp,n.name,X,y+38,24,MW,scrInk(sp)&&!dark?scrInk(sp):P.ink,{left:1}))y+=38;}catch(e){}
     /* the register */
     const rows=[[capsN(n)>1?'Capitals':'Capital',capsOf(n)],['Leader',n.leader+(n.ruler?' '+n.ruler:'')],['Population',fmtPop(popNow(n,now))],['Founded',n.founded>0?fmtDate(n.founded):'Before records began'],['Category',classify(n.s)]];
     if(typeof achPoints==='function'&&!n.npc){const p=achPoints(n);rows.push(['Prestige',fmt0(p)+' · '+achRankOf(n,p).name]);}else rows.push(['Currency',plural(n.currency)]);
