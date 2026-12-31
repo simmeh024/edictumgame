@@ -43,7 +43,9 @@ function load(W = {}) {
     costText: q => RES.filter(r => q[r]).map(r => q[r] + ' ' + r).join(', '), list: a => a.join(' and '), tierA: s => 'a ' + s,
     cxPay(n, st, cost, now) { for (const r of RES) st[r] -= cost[r] || 0; n.stock = st; n.stockAt = now; n._stockSet = true; },
     wrFzAt: (n, t) => W.fell ? Math.min(W.fell, t) : t, bGold: k => c.BUILDINGS[k].gold || 0, buildProblem() {}, startBuild() {}, cancelBuild() {}, territory() {}, myId: () => 'me',
-    toast(s) { c.said = s; }, render() {}, go() {}, said: ''
+    toast(s) { c.said = s; }, render() {}, go() {}, said: '',
+    NOTIF_K: {}, NOTIF_SOURCES: [], notifItems: () => ({ pin: [], ev: [] }), ALM: { fired: [] }, ALM_KINDS: [], ALM_SOURCES: [], almE: (k, at, sc, go, t, l, o) => Object.assign({ k, at, sc, go, t, l: l || '' }, o || {}),
+    fmt0: v => String(Math.round(v)), resName: r => r, fmtDate: t => new Date(t).toISOString().slice(0, 10), fmtTime: t => new Date(t).toISOString().slice(11, 16)
   };
   /* a save, as commit() makes one: the stockpile as it is now, then the hooks (this part's comes first), then the gold's */
   c.commit = (n, now = Date.now()) => {
@@ -56,7 +58,7 @@ function load(W = {}) {
   vm.createContext(c);
   vm.runInContext(SRC, c, { filename: PART });
   /* the part's constants, which a script's const keeps off the context; what it wraps is on the context already */
-  const P = c.window.EDICTUM_PROBE.MTC(); for (const k of ['MTC', 'MTC_K', 'mtcCap', 'mtcPrice']) c[k] = P[k];
+  const P = c.window.EDICTUM_PROBE.MTC(); for (const k of ['MTC', 'MTC_K', 'mtcCap', 'mtcPrice', 'almEvents']) c[k] = P[k];
   return c;
 }
 /* a nation with one, built long ago, last saved `ago` days before NOW */
@@ -96,7 +98,7 @@ test('a credit\'s price by tier and line, and the daily limit', () => {
 
 test('the order runs from the last save: credits made, materials and gold used', () => {
   const c = load({ rates: each(1000) }), n = nation(lab(), { o: { timber: 2, oil: 1 } }), r = c.mtcRun(n, n.stockAt, NOW);
-  assert.ok(near(r.c, 6) && near(r.g, 0.3) && near(r.use.timber, 1600) && near(r.use.oil, 200) && near(r.use.food, 0), JSON.stringify(r));
+  assert.ok(near(r.c, 6) && near(r.g, 0.3) && near(r.use.timber, 1600) && near(r.use.oil, 200 + 80) && near(r.use.goods, 120) && near(r.use.food, 0), JSON.stringify(r));
   assert.ok(near(r.rate, 3) && near(r.day.timber, 800) && r.why === '');
   assert.ok(near(c.stockNow(n, NOW).timber, 10000 + 2000 - 1600)); assert.ok(near(c.goldNow(n, NOW), 99.7));
   assert.equal(c.stockFlow(n, NOW).timber, 200);
@@ -121,7 +123,7 @@ test('a full store: what would have been lost at the storage limit goes in first
   const c = load({ rates: each(900), cap: 10000 }), n = nation(lab(), { o: { goods: 3 } }), r = c.mtcRun(n, n.stockAt, NOW);
   assert.ok(near(r.c, 6) && near(r.use.goods, 0), '450 a day out of 900 that had no room'); assert.ok(near(c.stockNow(n, NOW).goods, 10000));
   const over = nation(lab(), { o: { goods: 3 } }, { stock: each(12000) });
-  assert.ok(near(c.stockNow(over, NOW).goods, 11100), 'above the limit nothing comes in, and the works draw it down');
+  assert.ok(near(c.stockNow(over, NOW).goods, 12000 - 2 * 510), 'above the limit nothing comes in, and the works draw it down, 450 for the order and 60 to run');
 });
 
 test('out of gold it stops, or works as fast as gold comes in', () => {
@@ -193,13 +195,100 @@ test('the Grand Experiment: 100 credits for 10 bars and the order\'s mix, once a
 });
 
 test('the record\'s field is cleaned as it loads', () => {
-  const c = load(), n = {}; c.NORM_HOOKS[0](n, { mtc: { o: { timber: 2.34, gold: 4, iron: -1, oil: 'x' }, k: { food: 12.6 }, on: 5, x: 9, f: 0.004, t: 12.345, z: 1 } });
-  assert.deepEqual(copy(n.mtc), { o: { timber: 2.3 }, k: { food: 13 }, x: 9, f: 0.004, t: 12.35 });
+  const c = load(), n = {}; c.NORM_HOOKS[0](n, { mtc: { o: { timber: 2.34, gold: 4, iron: -1, oil: 'x' }, k: { food: 12.6 }, on: 5, au: 1, a: 1, s: 7, w: 8, x: 9, f: 0.004, t: 12.345, z: 1 } });
+  assert.deepEqual(copy(n.mtc), { o: { timber: 2.34 }, k: { food: 13 }, a: 1, s: 7, w: 8, x: 9, f: 0.004, t: 12.35 });
+  c.NORM_HOOKS[0](n, { mtc: { a: 1, s: 7, off: 9, on: 'x', au: 1, w: 8 } }); assert.deepEqual(copy(n.mtc), { s: 7, off: 9, au: 1 }, 'the whole limit needs an order, and nothing is short while it is off');
   for (const bad of [null, [], 'x', {}]) { const m = {}; c.NORM_HOOKS[0](m, { mtc: bad }); assert.ok(!('mtc' in m)); }
 });
 
+/* ── the running costs (R1, R2, R3, R6, R9, R11 and R13 of the owner's list) ── */
+const T0 = NOW - 2 * DAY;
+test('what it costs a day to run, by tier, and a tenth more with each upgrade', () => {
+  const c = load(), need = c.window.EDICTUM_PROBE.MTC().mtcNeed;
+  assert.deepEqual([need(1, 0), need(2, 0), need(3, 0)].map(copy), [{ goods: 60, oil: 40 }, { goods: 150, oil: 100, food: 150 }, { goods: 400, oil: 300, food: 300 }]);
+  assert.deepEqual([need(1, 1), need(1, 5), need(2, 5), need(3, 5)].map(copy), [{ goods: 66, oil: 44 }, { goods: 90, oil: 60 }, { goods: 225, oil: 150, food: 225 }, { goods: 600, oil: 450, food: 450 }]);
+  assert.match(c.BUILDINGS.matlab.d, /Running it takes 60 goods and 40 oil a day, 10% more with each upgrade, as long as it is on\./);
+  for (const t of [2, 3]) for (const L of Object.values(c.BTIER.matlab[t].lines)) assert.match(L.d, t === 2 ? /Running it takes 150 goods and 100 oil and 150 food a day/ : /Running it takes 400 goods and 300 oil and 300 food a day/);
+});
+
+test('they are paid with an empty order too, from the first order on, and not while it is off', () => {
+  const c = load(), use = m => { const n = nation(lab(), m), r = c.mtcRun(n, n.stockAt, NOW); return [r.use.goods || 0, r.use.oil || 0, r.c]; };
+  assert.deepEqual(use(undefined), [0, 0, 0], 'never given an order: it waits, and costs nothing'); assert.deepEqual(use({ s: T0 }), [120, 80, 0], 'an empty order');
+  assert.deepEqual(use({ s: T0, off: T0 }), [0, 0, 0]); assert.deepEqual(use({ s: T0, off: T0 - 2 * DAY, on: NOW - DAY / 2 }), [30, 20, 0], 'from the restart on');
+  const n = nation(lab(), { s: T0 }); assert.equal(c.stockNow(n, NOW).goods, 9880); assert.equal(c.stockFlow(n, NOW).goods, -60);
+  assert.equal(c.mtcRun(nation(lab({ d: NOW - DAY }), { s: T0 }), T0, NOW).use.goods, 60, 'and only once it stands');
+});
+
+test('they come before the order, and out of what is always kept', () => {
+  let c = load({ rates: { ...each(0), goods: 100 } }), n = nation(lab(), { o: { goods: 3 }, k: { goods: 10000 }, s: T0 }), r = c.mtcRun(n, T0, NOW);
+  assert.ok(near(r.pay.goods, 60) && near(r.day.goods, 100) && near(r.c, 2 * 40 / 150), 'of 100 a day that come in, 60 run it and 40 go into the order: ' + JSON.stringify(r));
+  c = load(); n = nation(lab(), { o: { goods: 3 }, k: { goods: 10000 }, s: T0 }); r = c.mtcRun(n, T0, NOW); assert.ok(near(r.c, 0) && near(r.use.goods, 120), 'the least kept holds back the order, not the running costs');
+});
+
+test('not enough in store: half speed for two days, then it turns itself off', () => {
+  const at = days => { const c = load(), n = nation(lab(), { o: { timber: 3 }, s: T0 }, { stock: { ...each(10000), goods: 30 } }); return c.mtcRun(n, T0, T0 + days * DAY); };
+  let r = at(0.4); assert.ok(near(r.c, 1.2) && r.w === 0 && r.why === '');
+  r = at(2); assert.ok(near(r.c, 1.5 + 1.5 * 1.5) && near(r.rate, 1.5) && r.why === 'short' && near(r.w, T0 + DAY / 2, 2) && !r.off, JSON.stringify(r)); assert.deepEqual(copy(r.lk), ['goods']); assert.ok(near(r.use.goods, 30) && near(r.use.oil, 80), 'what there is, is still paid');
+  r = at(9); assert.ok(near(r.off, T0 + 2.5 * DAY, 2) && r.why === 'off' && r.rate === 0 && near(r.c, 1.5 + 2 * 1.5) && near(r.use.oil, 100, 0.01), JSON.stringify(r));
+  const c = load({ rates: { ...each(0), goods: 50 } }), m = nation(lab(), { o: { timber: 3 }, s: T0 }, { stock: { ...each(10000), goods: 5 } }); r = c.mtcRun(m, T0, T0 + 4 * DAY);
+  assert.ok(near(r.off, T0 + 2.5 * DAY, 2) && near(r.use.goods, 30 + 100, 0.01) && near(c.stockNow(m, T0 + 4 * DAY).goods, 75, 0.01), 'off, what comes in stays in store again');
+});
+
+test('income that covers them never runs it short, however little is in store', () => {
+  const c = load({ rates: { ...each(0), goods: 60, oil: 40 } }), n = nation(lab(), { o: { timber: 3 }, s: T0 }, { stock: { ...each(0), timber: 9000 } }), r = c.mtcRun(n, T0, NOW); assert.ok(near(r.c, 6) && !r.w && !r.off);
+});
+
+test('a handful does not start the two days over; a day\'s worth does', () => {
+  const w = T0 - DAY, run = goods => { const c = load(), n = nation(lab(), { o: { timber: 3 }, s: T0 - 9 * DAY, w }, { stock: { ...each(10000), goods } }); return c.mtcRun(n, T0, T0 + DAY / 2); };
+  let r = run(59); assert.ok(r.w === w && near(r.c, 0.75), JSON.stringify(r)); r = run(60); assert.ok(r.w === 0 && near(r.c, 1.5), JSON.stringify(r));
+});
+
+test('the save writes it down: since when it is short, that it turned itself off, and the restart three days after the press', () => {
+  const c = load(); c.S.nation = nation(lab(), { o: { timber: 3 }, s: T0 }, { stock: { ...each(10000), goods: 30 } });
+  c.commit(copy(c.S.nation), T0 + DAY); assert.ok(near(c.S.nation.mtc.w, T0 + DAY / 2, 2)); assert.equal(c.S.nation.mtc.off, undefined);
+  const short = copy(c.S.nation); c.commit(copy(short), T0 + 6 * DAY); let m = c.S.nation.mtc; assert.ok(near(m.off, T0 + 2.5 * DAY, 2) && m.au === 1 && !m.w && !m.on && /turned itself off/.test(c.notes.join())); assert.equal(c.stockNow(c.S.nation, T0 + 9 * DAY).oil, c.S.nation.stock.oil);
+  /* pressed before any save told of it */
+  const d = load(); d.S.nation = nation(lab(), { o: { timber: 3 }, s: NOW - 9 * DAY }, { stock: { ...each(10000), goods: 0 }, stockAt: NOW - 5 * DAY });
+  assert.equal(vm.runInContext('mtcNow', d)(d.S.nation, NOW), 'off'); d.mtcTurn('on'); m = d.S.nation.mtc; assert.ok(near(m.off, NOW - 3 * DAY, 5000) && near(m.on, Date.now() + 3 * DAY, 5000) && m.au === 1, JSON.stringify(m));
+  /* a restart and another stop inside one absence */
+  const e = load(); e.S.nation = nation(lab(), { o: { timber: 3 }, s: 1, off: NOW - 20 * DAY, on: NOW - 8 * DAY, au: 1 }, { stock: { ...each(10000), goods: 0 }, stockAt: NOW - 9 * DAY });
+  e.commit(copy(e.S.nation), NOW); m = e.S.nation.mtc; assert.ok(m.s === NOW - 8 * DAY && near(m.off, NOW - 6 * DAY, 2) && m.au === 1 && !m.on, JSON.stringify(m)); assert.ok(near(e.S.nation.nrp.re, 53, 0.011), 'two days at half speed'); assert.equal(e.notes.length, 1);
+});
+
+test('short or not, many small saves come to the same as one', () => {
+  const run = k => { const c = load({ rates: { ...each(20), goods: 10 } }); c.S.nation = nation(lab({ ug: 2 }), { o: { timber: 2.4, iron: 1.1 }, s: T0 }, { stock: { ...each(4000), goods: 40 } }); for (let j = 1; j <= k; j++) c.commit(copy(c.S.nation), T0 + 4 * DAY * j / k); return c.S.nation; };
+  const a = run(1), b = run(613); assert.ok(near(a.nrp.re, b.nrp.re, 0.011) && near(a.mtc.off, b.mtc.off, 6e4) && near(a.stock.oil, b.stock.oil, 0.5) && near(a.stock.timber, b.stock.timber, 0.5), JSON.stringify([a.mtc, b.mtc, a.stock, b.stock]));
+});
+
+test('the long run: 2% a full week up to 10%, lost by a stop; an order for the whole limit grows with it', () => {
+  const c = load(), P = c.window.EDICTUM_PROBE.MTC(), b = lab({ ug: 5 }), wk = (s, o) => P.mtcWeeks(b, { s, ...o }, NOW), lim = s => P.mtcLim(b, { s }, NOW);
+  assert.deepEqual([6.9, 7, 20.9, 35, 80].map(d => wk(NOW - d * DAY)), [0, 1, 2, 5, 5]); assert.deepEqual([0, 7, 35].map(d => lim(NOW - d * DAY)), [6, 6.12, 6.6]);
+  assert.equal(wk(NOW - 80 * DAY, { off: NOW - DAY }), 0); assert.equal(wk(NOW - 80 * DAY, { off: NOW - 20 * DAY, on: NOW - 8 * DAY }), 1); assert.equal(P.mtcWeeks(lab({ d: NOW - 8 * DAY }), { s: 1 }, NOW), 1, 'no longer than it has stood');
+  /* a week full in the middle of an absence counts from then */
+  const s = NOW - 8 * DAY, run = m => { const n = nation(b, { s, ...m }, { stock: each(1e5) }); return c.mtcRun(n, T0, NOW).c; };
+  assert.ok(near(run({ o: { timber: 6 }, a: 1 }), 6 + 6.12)); assert.ok(near(run({ o: { timber: 6 } }), 12), 'an order below the limit stays what it is'); assert.ok(near(run({ o: { timber: 4, oil: 1.9 }, a: 1 }), 12.12));
+  c.S.nation = nation(b, { s: NOW - 80 * DAY }); P.MTU.o = { timber: '6.6' }; c.mtcSave(); assert.equal(c.S.nation.mtc.a, 1); assert.equal(c.S.nation.mtc.s, NOW - 80 * DAY, 'an order does not start it over');
+  P.MTU.o = { timber: '5' }; c.mtcSave(); assert.equal(c.S.nation.mtc.a, undefined); P.MTU.o = { timber: '6.61' }; c.mtcSave(); assert.match(P.MTU.err, /makes 6\.6 at most/);
+  c.mtcTurn('off'); c.mtcTurn('on'); const on = c.S.nation.mtc.on; c.commit(copy(c.S.nation), on + DAY); assert.equal(c.S.nation.mtc.s, on, 'after a stop it counts from the restart');
+  const d = load(); d.S.nation = nation(b, undefined); d.window.EDICTUM_PROBE.MTC().MTU.o = { oil: '2' }; d.mtcSave(); assert.ok(near(d.S.nation.mtc.s, Date.now(), 5000), 'the first order starts it');
+});
+
+test('the warning: three days ahead in the bell, and in the Almanac for a push when the game is closed', () => {
+  const c = load(), P = c.window.EDICTUM_PROBE.MTC(), at = goods => nation(lab(), { o: { timber: 3 }, s: T0 }, { stock: { ...each(50000), goods }, stockAt: NOW }), pins = (n, t = NOW) => { c.S.nation = n; return P.notifItems(t).pin.map(x => x.txt); };
+  const n = at(600), A = copy(P.mtcAhead(n, NOW)); assert.ok(near(A.low, NOW + 10 * DAY, 5) && near(A.off, NOW + 12 * DAY, 5), JSON.stringify(A)); assert.deepEqual(copy(P.mtcAhead(at(50000), NOW)), { low: 0, off: 0 }, 'more than a month: nothing to say');
+  assert.equal(pins(n).length, 0); assert.match(pins(n, NOW + 7.1 * DAY).join(), /can pay its running costs until .* Put goods and oil in store/); assert.match(pins(n, NOW + 10.5 * DAY).join(), /short of goods .* half speed and turns itself off on/);
+  assert.equal(pins(n, NOW + 13 * DAY).length, 0); const told = c.NOTIF_SOURCES[0](n, NOW + 13 * DAY); assert.equal(told.length, 1); assert.ok(near(told[0].t, NOW + 12 * DAY, 5) && /turned itself off/.test(told[0].txt));
+  assert.equal(c.NOTIF_SOURCES[0](nation(lab(), { off: NOW - DAY }), NOW).length, 0, 'turned off by the player: no news');
+  const ev = copy(c.almEvents(n, NOW)); assert.deepEqual(ev.map(x => [x.k, Math.round((x.at - NOW) / DAY), x.kd, x.go]), [['mtc:warn', 7, 'run', 'research'], ['mtc:low', 10, 'run', 'research'], ['mtc:off', 12, 'run', 'research']]);
+  assert.ok(ev.every(x => x.t.length <= 140 && x.l.length <= 160)); assert.deepEqual(copy(c.ALM_KINDS[0]).slice(2), ['nation', 1], 'on unless the player turns it off');
+  c.ALM.fired.push({ k: 'mtc:warn', a: ev[0].at }); assert.equal(c.almEvents(at(605), NOW)[0].at, ev[0].at, 'told once: a small change does not ring again'); assert.ok(c.almEvents(at(900), NOW)[0].at > ev[0].at + DAY);
+  assert.deepEqual(copy(c.almEvents(nation(lab(), { o: { timber: 3 }, s: 1, off: NOW - DAY, on: NOW + 2 * DAY }), NOW)).map(x => x.k), ['mtc:on']);
+});
+
 test('the server keeps the same figures', () => {
-  const c = load();
+  const c = load(), P = c.window.EDICTUM_PROBE.MTC();
+  for (const d of [0, 6, 7, 13, 14, 34, 35, 90]) for (const off of [0, 1]) { const b = lab({ tr: 3, ln: 'grand', ug: 3 }), m = { s: NOW - d * DAY, ...(off ? { off: NOW } : {}) }, sv = R.mtcLimit(nation(b, m), NOW).cap; assert.ok(sv >= P.mtcLim(b, m, NOW) - 1e-9 && near(sv, P.mtcLim(b, m, NOW), 0.011), `${d} days, off ${off}: ${sv}`); }
+  assert.deepEqual([R.MTC_WK, R.MTC_GAIN, R.MTC_GMAX], [c.MTC.wk, c.MTC.gain, c.MTC.gmax]);
   for (const l of [1, 2, 3]) for (let u = 0; u <= 5; u++) for (const ln of l === 3 ? ['perpetual', 'grand'] : ['bulk']) {
     const rec = nation(lab(l > 1 ? { tr: l, ln, ug: u } : { ug: u })); assert.ok(near(R.mtcLimit(rec, NOW).cap, c.mtcCap(l, u, ln)), `tier ${l}, ${u}, ${ln}`); assert.equal(R.mtcLimit(rec, NOW).grand, ln === 'grand');
   }
@@ -207,7 +296,7 @@ test('the server keeps the same figures', () => {
   assert.deepEqual([R.MTC_KEY, R.MTC_PERP, R.MTC_XRC, R.MTC_XMS, R.MTC_ON], [c.MTC_K, c.MTC.perp, c.MTC.xrc, c.MTC.xms, c.MTC.on]);
 });
 
-/* a saved record and the save after it, a day later: re more credits, and what else changed */
+/* what a save lets in: a saved record and the save after it, a day later: re more credits, and what else changed */
 function settle(b, mtc, add, mtc2 = mtc, days = 1) {
   const T0 = NOW - days * DAY, before = { founded: 1, s: { sci: 0 }, cities: [{ id: 'a', c: 7, b: [b] }], nrp: { i: T0 - 9 * DAY, ra: T0, re: 100, rs: 0, l: 0, k: 'A'.repeat(60), q: [], gr: 'f' }, mtc };
   const n = copy(before); n.nrp.re += add; n.nrp.ra = NOW; n.mtc = mtc2 && copy(mtc2); if (!mtc2) delete n.mtc;
@@ -226,6 +315,13 @@ test('the server gives nothing for a time it was off, and holds the three days',
   assert.ok(settle(top, { off }, 0, { off, on: NOW }).m.on >= NOW + 2 * DAY - 2); assert.equal(settle(top, { off }, 0, { off, on: NOW + 3 * DAY }).m.on, NOW + 3 * DAY);
   assert.deepEqual(settle(top, { off }, 0, {}, 4).m, {}, 'saved four days ago: it can be running again');
 });
+test('the server holds the long run: never longer than the saved record, and over again after a stop', () => {
+  const own = settle(lab({ d: NOW + DAY }), undefined, 1e6).got, b = lab({ ug: 5 }), long = NOW - 80 * DAY, got = (m, m2) => { const k = settle(b, m, 1e6, m2); return [Math.round((k.got - own) * 100) / 100, k.m.s]; };
+  assert.deepEqual(got({ s: long }), [6.6, long]); const first = got({}, { o: { oil: 1 }, s: long }); assert.equal(first[0], 6); assert.ok(near(first[1], NOW - DAY, 130000), 'a first order counts from the save before');
+  assert.deepEqual(got({ s: NOW - 3 * DAY }, { s: long }), [6, NOW - 3 * DAY]);
+  const on = NOW - DAY / 2, back = got({ s: long, off: NOW - 9 * DAY, on }, { s: long }); assert.equal(back[0], 3); assert.equal(back[1], Math.round(on), 'a restart starts it over');
+  assert.equal(settle(b, { s: long }, own + 6.6, { s: long, off: NOW }).ok, true, 'turned off in this save: what it made until then keeps the bonus');
+});
 test('the server lets in one Grand Experiment a week, and only from that line', () => {
   const own = settle(lab({ d: NOW + DAY }), undefined, 1e6).got, g = lab({ tr: 3, ln: 'grand' }), x = NOW - 1000;
   assert.ok(near(settle(g, {}, 1e6, { x }).got, own + 18 + 100, 0.02)); assert.ok(near(settle(g, { x: NOW - 8 * DAY }, 1e6, { x }).got, own + 118, 0.02));
@@ -239,5 +335,6 @@ test('it is wired into the game: gold on a new building, its return, and the fig
   assert.match(GAME, /const miss=bShort\(n,key,st\);/); assert.match(GAME, /if\(gold\)rareAdd\(n,'gold',-gold\);/); assert.match(GAME, /const gold=b\.g\|0;if\(gold>0\)rareAdd\(n,'gold',gold\);/);
   assert.match(GAME, /if\(P\.gold>0\)rareAdd\(n,'gold',P\.gold\);/, 'and back when its city is given up while it is being built');
   assert.match(GAME, /if\(g&&Number\.isInteger\(b\.g\)&&b\.g>0\)o\.g=Math\.min\(b\.g,g\);/, 'kept on the record while it is built');
+  assert.match(GAME, /add\(`\$\{mtcName\(n\)\}: running costs`,-pay\);add\(`\$\{mtcName\(n\)\}: turned into Research Credits`,pay-\(all-tot\)\);/, 'the two uses told apart in the breakdown of a material');
   assert.match(GAME, /\$\{mtcHTML\(n,now\)\}/); assert.ok(!/data-act="mtc-[a-z]+"[^>]*onclick/.test(GAME));
 });
