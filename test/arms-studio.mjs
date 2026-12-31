@@ -91,7 +91,7 @@ await page.screenshot({ path: path.join(OUT, 'arms-studio-phone.png') });
 await page.setViewportSize({ width: 1280, height: 900 });
 await page.keyboard.press('Escape');
 check('Escape closes it', await until(() => page.evaluate(() => document.getElementById('ar-st').hidden)));
-check('the Customise arms designer is still there, with the full arms in its preview', await until(() => page.evaluate(() => !!document.querySelector('#cz-a-s-heater, [id^="cz-a-s-"]') && !!document.querySelector('[data-ars="open"]') && +document.querySelector('.cz-arms-big').getAttribute('viewBox').split(' ')[2] > 200)));
+check('Customise shows the full arms and the way into the Studio, and has no designer of its own', await until(() => page.evaluate(() => !document.querySelector('[data-act="cz-arm"][data-f="c"]') && !!document.querySelector('#cz-sec-a [data-ars="open"]') && +document.querySelector('.cz-arms-big').getAttribute('viewBox').split(' ')[2] > 200)));
 await page.screenshot({ path: path.join(OUT, 'arms-customise.png') });
 check('no page errors', errors.length === 0, errors.join(' | '));
 await browser.close(); server.close();

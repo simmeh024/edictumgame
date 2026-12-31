@@ -123,6 +123,7 @@ for (const [theme, viewport, tag] of [['light', { width: 1280, height: 860 }, 'd
   /* the pattern in Customise › Banner */
   await page.evaluate(() => { location.hash = '#customise'; }); await sleep(900);
   await page.evaluate(() => { const b = document.querySelector('[data-act="cz-sec"][data-v="b"]'); if (b) b.click(); }); await sleep(700);
+  await page.evaluate(() => document.getElementById('cz-kr-p').click()); await sleep(400); /* its picker (docs/customise.md) */
   const ban = await page.evaluate(() => { const p = document.getElementById('cz-p-p-multitudo'); return { p: p ? !p.classList.contains('locked') && !!p.querySelector('svg.czp circle') : null }; });
   check(`${tag}: Multitudo usable in Customise › Banner`, !!ban.p, ban);
   if (ban.p) { await page.click('#cz-p-p-multitudo'); await sleep(400); }

@@ -6,7 +6,7 @@
 // attachment filter, and the admin portal's Letter statistics.
 //   npm run test:letters
 import path from 'node:path';
-import { player, open, found, until, check, finish, nav, text, restListAdmin, clearEmulators, sleep, OUT, FS_HOST, PROJECT, czSection, nationDoc, setClaims, ready } from './lib.mjs';
+import { player, open, found, until, check, finish, nav, text, restListAdmin, clearEmulators, sleep, OUT, FS_HOST, PROJECT, czSection, nationDoc, setClaims, ready, czPicker, closePicker } from './lib.mjs';
 await clearEmulators();
 const A = await player('A'), B = await player('B'), C = await player('C');
 const uidA = await open(A); await found(A, 'Inkwell');
@@ -48,11 +48,17 @@ check('and has read receipts, notices, notifications and blocking', (await A.$$(
 await nav(A, 'messages'); await A.click('.dm-head-b [data-act="dm-cz"]');
 check('Customise opens on Stationery', await until(async () => (await A.evaluate(() => location.hash)) === '#customise/stationery' && await A.isVisible('#cz-sec-l')));
 check('Stationery is in the side list of sections', !!(await A.$('#cz-go-l')) || !!(await A.$('#cz-sub-l')));
-check('with papers, seals and signatures, some to be earned', (await A.$$('#cz-sec-l .cz-g-lp .cz-tile')).length >= 9 && (await A.$$('#cz-sec-l .cz-g-ls .cz-tile.locked')).length >= 3);
-check('five papers come with achievements', (await A.$$('#cz-sec-l .cz-g-lp:not(.cz-g-lpg) .cz-tile[data-id^="lp-a-"]')).length === 5);
-check('and the government has a paper for each of its 27 classifications, the nation’s own one already held',
-  (await A.$$('#cz-sec-l .cz-g-lpg .cz-tile')).length === 27 && (await A.$$('#cz-sec-l .cz-g-lpg .cz-tile:not(.locked)')).length >= 1 && /classed that way/.test(await text(A, '#cz-sec-l')));
-await A.click('#cz-lp-lp-cream'); await sleep(300); await A.click('#cz-ls-ls-red'); await sleep(300); await A.click('#cz-lg-lg-name'); await sleep(300);
+const heldOf = async g => (/(\d+) of (\d+) held/.exec(await text(A, `#cz-kr-${g} .cz-kr-s`)) || []).slice(1).map(Number), papers = await heldOf('lp'), gov = await heldOf('lpg');
+check('and the government has a paper for each of its 27 classifications, the nation’s own one already held', gov[1] === 27 && gov[0] >= 1, gov);
+await czPicker(A, 'l', 'ls');
+check('with papers, seals and signatures, some to be earned', papers[1] >= 9 && (await A.$$('#cz-pk .cz-g-ls .cz-tile.locked')).length >= 3, papers);
+await A.click('#cz-ls-ls-red'); await sleep(300);
+await czPicker(A, 'l', 'lpg'); await A.focus('#cz-pk .cz-tile.locked');
+check('and each says the nation must be classed that way', await until(async () => /classed that way/.test(await text(A, '#cz-pk'))), await text(A, '#cz-pk-say'));
+await czPicker(A, 'l', 'lp'); await A.fill('#cz-pk-q', 'achievement'); await sleep(200);
+check('five papers come with achievements', (await A.$$('#cz-pk .cz-tile[data-id^="lp-a-"]')).length === 5, await text(A, '#cz-pk-l'));
+await A.fill('#cz-pk-q', ''); await sleep(200);
+await A.click('#cz-lp-lp-cream'); await sleep(300); await czPicker(A, 'l', 'lg'); await A.click('#cz-lg-lg-name'); await sleep(300); await closePicker(A);
 check('choosing paper, seal and signature saves them', await until(async () => { const c = await A.evaluate(() => G.S.nation.cz || {}); return c.lp === 'lp-cream' && c.ls === 'ls-red' && c.lg === 'lg-name'; }));
 if (await A.$('[data-act="cz-ctx"][data-v="letter"]')) await A.click('[data-act="cz-ctx"][data-v="letter"]');
 check('the preview shows a letter on that paper, sealed and signed', await until(async () => !!(await A.$('.cz-lv-letter .bub.lp-cream .dm-wax.ls-red')) && !!(await A.$('.cz-lv-letter .dm-sig'))));
