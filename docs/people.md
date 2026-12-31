@@ -74,6 +74,12 @@ Loyalty (0–100) feeds the city's mood:
   - A nation that razed or sacked a city in the last month is refused.
 - A dissolved nation's cities become **settlements**. Whoever claims the hex inherits its people. A settlement left
   unclaimed for a week rises as a free city.
+- A nation that falls asleep leaves every city its record still names, also those others took from it after its last
+  save. Such a settlement stands on its captor's land, where nobody can claim it, so since 31 December 2026 it joins the
+  captor by itself (`fcOwed` asks for hexes held by conquest too). The city the captor has there keeps its name, its
+  roots and its past, and grows. The referee takes off the people who came with the conquest itself (`tp`), because the
+  sleeper never took them off its own count, and gives none for a city its captor razed (`rz`). `n.fcj` remembers what
+  was taken in. A settlement on land held in another way (a new capital's own land, land handed over) stays as it is.
 
 ## Seen
 
