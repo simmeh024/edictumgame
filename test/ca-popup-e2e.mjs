@@ -188,14 +188,20 @@ check('two more battles wait while another dialog is open', await until(() => O.
 await O.evaluate(() => { document.getElementById('e2e-other').remove(); window.EDICTUM_PROBE.caPopup.CRP.typed = Date.now() + 2000; });
 await sleep(2500);
 check('and while the player types', !(await openNow()));
-check('then the first opens, with the other behind it', await until(async () => (await openNow()) && /Next battle \(1 more\)/.test(await pop()), 15000) && /Brask attacks you/.test(await pop()), await pop());
+/* two against one nation are one pop-up (#861): the latest in full, the other in its list */
+check('then one pop-up opens for both: the latest, with the other in its list', await until(async () => (await openNow()) && /The storm of Fort Brask/.test(await pop()), 15000), await pop());
 await O.click('#crp-dlg [data-crp="skip"]');
+check('how the two went together, and nothing left behind them', await until(async () => /2 battles against Brask 1 won, 1 lost\./.test(await pop()) && !(await O.$('#crp-dlg [data-crp="next"]')) && (await O.$$('#crp-dlg [data-crp="pick"]')).length === 1, 5000), await pop());
+check('it says so above the result, and leads to the list', /One of 2 battles against Brask: 1 won, 1 lost\. See them all/.test(await pop())); await O.click('#crp-dlg [data-crp="all"]');
+check('which has the focus, in sight', await O.evaluate(() => { const h = document.getElementById('crp-g-h'), r = h.getBoundingClientRect(); return document.activeElement === h && r.top >= 0 && r.bottom < innerHeight; })); await O.screenshot({ path: OUT + '/ca-popup-group.png' });
+await O.click('#crp-dlg [data-crp="pick"]'); check('the other one, chosen there', await until(async () => /Brask attacks you/.test(await pop()), 5000), await pop());
+if (await O.$('#crp-dlg [data-crp="skip"]')) await O.click('#crp-dlg [data-crp="skip"]');
 const t2 = await pop();
 check('a defence lost, told from this side', /Defeat\. Brask’s 4th Division beat your 2nd Division, and Fort Secret is under siege\./.test(t2) && /Their chance was 60%/.test(t2) && /Infantry 25 to 49 lost Tanks 1 to 4 lost/.test(t2), t2.slice(0, 900));
 await O.screenshot({ path: OUT + '/ca-popup-defence.png' });
 await O.uncheck('#crp-dlg [data-crp="anim"]');
-await O.click('#crp-dlg [data-crp="next"]');
-check('Next battle, with the animation turned off: its last picture and the result at once', await until(async () => /The storm of Fort Brask/.test(await pop()), 5000) && !(await playing()) && /Victory\. Your 1st Division led the final storm, and Fort Brask has fallen\./.test(await pop()), (await pop()).slice(0, 500));
+await O.click('#crp-dlg [data-crp="pick"]');
+check('back to the latest, with the animation turned off: its last picture and the result at once', await until(async () => /The storm of Fort Brask/.test(await pop()), 5000) && !(await playing()) && /Victory\. Your 1st Division led the final storm, and Fort Brask has fallen\./.test(await pop()), (await pop()).slice(0, 500));
 await O.screenshot({ path: OUT + '/ca-popup-storm.png' });
 await O.click('#crp-dlg [data-crp="map"]');
 check('Show on the map closes it and goes there', await until(async () => !(await openNow()) && (await view(O)) === 'map' && (await O.evaluate(() => G.S.mapCell)) === to, 10000), String(await O.evaluate(() => G.S.mapCell)));

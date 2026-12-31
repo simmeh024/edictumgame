@@ -172,5 +172,5 @@ test('the Customise page knows the new kind of unlock', () => {
   assert.match(html, /const CZ_KW=\{[^}]*tinct:'Tincture'/);
   assert.match(html, /tinct:`\$\{nm\}, a tincture for the arms`/, 'achievement and toast wording');
   assert.match(html, /case 'tinct':\{const t=czTnKey\(id\)/, 'a picture of it');
-  assert.ok(html.includes('data-czid="${u}"'), 'the field row carries the unlock id the links look for');
+  assert.ok(html.includes('{tab:\'tinct\',sel:`[data-f="t0"][data-v="${czTnKey(id)}"]`}'), 'its link opens the Arms Studio on the field’s tinctures');
 });

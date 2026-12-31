@@ -9,7 +9,7 @@
 //   4. a page frozen by its own drawing waits its own time for the sign-in, and starts in the region (src/shim.js).
 // Run with: npm run test:offline-land
 // (that is: python3 build.py && firebase emulators:exec --only auth,firestore,functions,hosting "node test/offline-land-e2e.mjs")
-import { BASE, OUT, check, finish, until, sleep, player, open, ready, found, settle, nav, text, clearEmulators, nationDoc, localNation } from './lib.mjs';
+import { BASE, OUT, check, finish, until, sleep, player, open, ready, found, settle, nav, text, clearEmulators, nationDoc, localNation, czPicker, closePicker } from './lib.mjs';
 
 /* the hexes a player's map gives a nation */
 const landOf = (p, id) => p.evaluate(id => {
@@ -126,8 +126,12 @@ check('a refresh on Customise › Banner starts online', uidA2 === uidA && await
 check('with its region', !!(await until(() => A.evaluate(() => G.S.mode === 'world' && G.LAND().worldHeardAt() > 0), 30000)));
 /* the lists of files and redraws the loader keeps (game/parts/js/1250-lazy-pages.js, LZ) */
 const files = () => A.evaluate(() => { const { LZ } = window.EDICTUM_PROBE.lazy(); return { came: Object.keys(LZ.mods).filter(k => /art$/.test(k)).length, wait: Object.keys(LZ.ld).length, draws: LZ.n }; });
+/* since 31 December 2026 Banner shows a row per kind, so none of that art is asked for until a kind's picker is opened */
+const f0 = await files(); check('Banner itself asks for none of the packs’ art', f0.came === 0 && !f0.wait, JSON.stringify(f0));
+await czPicker(A, 'b', 'cd');
 await until(async () => { const f = await files(); return f.came >= 6 && !f.wait; }, 30000); const f = await files();
-check('the packs’ art is drawn in together, not a whole page for each', f.came >= 6 && f.draws <= f.came / 2, JSON.stringify(f));
+check('opened in the picker, the packs’ art is drawn in together, not a whole page for each', f.came >= 6 && f.draws - f0.draws <= f.came / 2, JSON.stringify(f));
+await closePicker(A);
 check('and the page did not load itself again', loads === 1, loads + ' loads');
 await sleep(300);
 await finish();

@@ -267,7 +267,7 @@ const server = P => q => { const c = P.box.CCB[q.a === 'take' ? 'out' : 'in'].ge
 const world2 = (o = {}) => { let P; P = page({ stock: STOCK, answer: q => (o.answer || server(P))(q), ...o }); return P; };
 
 test('the page: giving in, told line by line before the press; then settled, and both held', async () => {
-  const P = world2(), c = P.put({ m: ASK }, false); P.pop(); const h = P.dlg().innerHTML; assert.match(h, /Make a counter-offer…[\s\S]*Give in…[\s\S]*Write to them[\s\S]*Open the war office/); assert.match(h, /What you can do now<\/h3>[\s\S]*Offer less than it demands, or an apology\.[\s\S]*Do all that it demands, and there is no war\./);
+  const P = world2(), c = P.put({ m: ASK }, false); P.pop(); const h = P.dlg().innerHTML; assert.match(h, /Make a counter-offer…[\s\S]*Give in…[\s\S]*Write to them[\s\S]*Open the War Room/); assert.match(h, /What you can do now<\/h3>[\s\S]*Offer less than it demands, or an apology\.[\s\S]*Do all that it demands, and there is no war\./);
   P.press('give', { id: ID }); const g = P.dlg().innerHTML; assert.match(g, /Give in to Brask &amp; Co<\/h2>/); assert.deepEqual(P.asked, [], 'nothing done yet');
   for (const r of [/3 hexes at 37 go to Brask &amp; Co\. Your game hands them over by itself, within three days\./, /You pay Brask &amp; Co 15% of your spare materials every day, for 14 days\./, /You pay 250 food, 100 timber in reparations, 25% of your stockpile\./, /Neither of you can send the other a casus belli before T\+5040\./, /id="cas-give" data-cas="giveNow">Give in</, /data-cas="counter" data-id="cbAAAAAAAAAA">Make a counter-offer…/]) assert.match(g, r);
   P.press('giveNow'); P.press('giveNow'); await settle(); assert.deepEqual(P.asked, [{ op: 'caCasusAns', id: ID, a: 'give', cv: 7 }], 'one press');
