@@ -408,15 +408,13 @@ CZ_SLUG.w='board';CZ_SEC_SUB.w='Your signature under posts';
   const sec=cbSigSec(S.nation),j=h.indexOf('<section class="cz-sec" id="cz-sec-c"');return j>=0?h.slice(0,j)+sec+h.slice(j):h+sec;};}
 UX_SETTINGS.push({v:'focus:cz-sec-w',l:'Community Board: your signature',g:'Design',words:'community board forum signature posts motto line',view:'customise',target:'#cz-sec-w'});
 
-/* ── Customise › Passport: the cover, the pages and the entry stamp, with the same designer as the Passport page's
-   Design tab (ppDesignHTML, whose tiles save through ppSet wherever they are drawn, and whose tab is PP.dtab). The
-   Passport page keeps it too, beside turning the pages and arranging the stamps. */
+/* ── Customise › Passport: the cover, a page and the entry stamp as they are (ppLookHTML, which the Passport page's Design
+   tab shows too), each a way into the Passport Studio, and the inscription (czRearrange puts it here) */
 function ppCzSec(n){
   if(CZ.sec!=='p')return czShell('p','pp-czsec','VII','Passport');
   return `<section class="cz-sec pp-czsec" id="cz-sec-p"><h2 class="fs-l"><span class="fs-n">VII</span>Passport</h2>
-    <p class="hint fs-hint">The cover and pages of ${esc(theName(n))}’s passport, and the entry stamp other nations collect when they open your page. Richer colours, materials, shapes and inks come with the Passport &amp; travel achievements.</p>
-    <div class="row pp-cz-top"><button type="button" class="btn ghost small" data-act="go" data-v="passport">Open your passport</button></div>
-    ${ppDesignHTML(n)}</section>`;
+    <p class="hint fs-hint">The cover and pages of ${esc(theName(n))}’s passport, and the entry stamp other nations collect when they open your page.</p>
+    ${ppLookHTML(n)}</section>`;
 }
 CZ_SECS.push(['p','Passport','passport cover pages entry stamp colour material foil ornament emblem tint pattern watermark shape border ink device lettering wording visa']);CZ_TABS.find(t=>t[0]==='look')[2].push('p');
 CZ_SLUG.p='passport';CZ_SEC_SUB.p='Cover, pages and entry stamp';
