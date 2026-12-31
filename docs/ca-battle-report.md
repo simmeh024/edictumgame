@@ -48,7 +48,7 @@ others.
 It opens for each battle whose report arrives while the page is open (listener `ca.battles`: the last eight). What was fought
 before is in the list on the Cities page; what happened while the player was away is #835's. It waits while the page is hidden,
 another dialog is open or the player is typing. Battles against one nation that wait together are one pop-up (#861): the latest
-in full, and a list of all of them with how they went and what they cost, each to choose; a battle against the same nation
+in full, a line above its result that says there are more, and a list of all of them, each to choose; a battle against the same nation
 that comes while the pop-up is open joins its list. Those against another nation wait behind it, and closing one leaves the
 rest in the list. Campaigns do not exist yet; when they do, one pop-up tells the battles of one campaign. One tab shows a
 battle, not two (`statehood.crp.seen`).
