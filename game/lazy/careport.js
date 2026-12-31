@@ -81,6 +81,7 @@
 .crp-gone{padding:8px 12px;border-left:3px solid var(--down);background:var(--down-soft);margin:0 0 12px!important}
 .crp-ft{position:sticky;bottom:0;z-index:3;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-top:10px;padding:10px 18px 12px;background:var(--sheet);border-top:1px solid var(--rule-2)}.crp-ft label{display:flex;gap:8px;align-items:center;min-height:40px;margin-left:auto;font-size:14px;cursor:pointer}
 .crp-list{list-style:none;margin:8px 0 0;padding:0}.crp-list li{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule-2)}
+.crp-of{margin:0;padding:10px 18px 0}.crp-grp{padding:4px 18px 8px}.crp-grp .h3{margin:8px 0 2px}.crp-grp p{margin:0}
 .crp-list .crp-flag{width:44px}.crp-list p{flex:1 1 240px;margin:0;min-width:0}.crp-list p small{display:block;font-size:13px;color:var(--ink-2)}.crp-list .won b{color:var(--up)}.crp-list .lost b{color:var(--down)}
 @media (max-width:560px){.crp-bg{padding:12px 6px 6px}.crp-hd{padding:12px 14px 8px}.crp-vs{padding:0 14px 10px;gap:6px;align-items:start}.crp-vs>i{align-self:center}.crp-side{flex-direction:column;align-items:flex-start;gap:6px}.crp-side.r{flex-direction:column;align-items:flex-end}.crp-side b{font-size:16px}.crp-flag{width:66px}
 .crp-st{aspect-ratio:1.8}.crp-in{position:absolute;inset:0 -9.4% 0 -9.4%}.crp-ban{padding:9px 10px 22px}.crp-ban b{font-size:28px}.crp-ban span{margin-top:3px;font-size:13px}.crp-body{padding:12px 14px 4px}.crp-tabs{padding:0 6px}.crp-ft{padding:8px 12px 10px;gap:6px 8px}.crp-ft .btn{flex:1 1 auto;padding-left:8px;padding-right:8px;font-size:14px}.crp-ft label{margin:0;flex-basis:100%;min-height:32px}.crp-dice .die{width:54px;height:54px}}
@@ -358,9 +359,9 @@
     const d = mine ? r.me : r.him, n = nationOf(mine ? S.uid : r.o), nm = mine ? (n && n.name) || 'You' : him(r), sub = d.no ? 'Nobody there' : d.hg ? 'Home Guard' : `${d.n ? ord(d.n) : 'Division'}${d.g ? ' (Guard)' : ''}${d.gone ? ', wiped out' : ''}`;
     return `<div class="crp-side${right ? ' r' : ''}"><span class="crp-flag">${divFlag(n && n.flag, d, `Flag of ${nm}${d.no ? '' : ', ' + sub}`)}</span><div><b>${esc(nm)}</b><small>${esc(sub)}</small></div></div>`;
   }
-  /* r: the report; more: how many wait behind it; o.play: false for its last picture at once */
-  function open(r, { more = 0, play = true } = {}) {
-    style(); shut(false); cur = { r, more };
+  /* r: the report; more: how many wait behind it; rest: the others against the same nation that opened with it; o.play: false for its last picture at once */
+  function open(r, { more = 0, rest = [], play = true } = {}) {
+    style(); shut(false); cur = { r, more, rest };
     if (!CRP.opener) CRP.opener = document.activeElement;
     const go = play && CRP.anim() && !still(), o = document.createElement('div'); o.id = 'crp-dlg'; o.className = 'm50-bg crp-bg'; o.dataset.ca = 'ca1';
     const kick = r.k === 'storm' ? 'A final storm' : r.s === 'a' ? 'Your attack' : 'Your land is attacked';
@@ -374,6 +375,25 @@
     return true;
   }
   const firstBtn = n => (n ? `<button type="button" class="btn" data-crp="next">Next battle (${n} more)</button>` : '<button type="button" class="btn" data-crp="close">Close</button>');
+  /* above the result, so that nobody closes it without knowing there were more */
+  function ofHTML() {
+    const { r, rest } = cur; if (!rest.length) return ''; const all = [r, ...rest], won = all.filter(x => x.w).length;
+    return `<p class="crp-of"><b>One of ${all.length} battles against ${esc(him(r))}</b>: ${won} won, ${all.length - won} lost. <button type="button" class="linkish" data-crp="all">See them all</button></p>`;
+  }
+  /* the battles that opened as one: how they went together, and each to choose, the latest first */
+  function groupHTML() {
+    const { r, rest } = cur; if (!rest.length) return '';
+    const all = [r, ...rest].sort((a, b) => b.at - a.at), won = all.filter(x => x.w).length, lost = all.reduce((t, x) => t + (x.me.hg ? 0 : (x.me.u || []).reduce((n, u) => n + (u.l || 0), 0)), 0);
+    return `<section class="crp-grp" aria-labelledby="crp-g-h"><h3 class="h3" id="crp-g-h" tabindex="-1">${all.length} battles against ${esc(him(r))}</h3><p>${won} won, ${all.length - won} lost. ${lost ? `They cost you ${lost.toLocaleString('en-US')} ${lost === 1 ? 'unit' : 'units'} in all.` : 'They cost you no units.'}</p>
+      <ul class="crp-list">${all.map(x => { const t = `${x.w ? 'Won' : 'Lost'}: ${lower(headOf(x))}`, w = peaceWhen(x.at, Date.now()); return `<li class="${x.w ? 'won' : 'lost'}"><p><b>${esc(t)}</b><small>${esc(titleOf(x))}, ${esc(w)}</small></p>${x.id === r.id ? '<span class="chip">Shown above</span>' : `<button type="button" class="btn ghost small" data-crp="pick" data-id="${esc(x.id)}" aria-label="${esc(`Show this battle: ${titleOf(x)}, ${w}`)}">Show it</button>`}</li>`; }).join('')}</ul></section>`;
+  }
+  /* more against the same nation came while this one is open */
+  function join(L) {
+    if (!cur) return; cur.rest = L.concat(cur.rest); const g = document.getElementById('crp-grp'); if (!g) return;
+    const f = document.getElementById('crp-of'), top = f.contains(document.activeElement); f.innerHTML = ofHTML(); if (top) f.querySelector('button').focus({ preventScroll: true });
+    const had = g.contains(document.activeElement) ? document.activeElement.dataset.id : ''; g.innerHTML = groupHTML(); if (had) { const b = [...g.querySelectorAll('[data-crp="pick"]')].find(x => x.dataset.id === had); if (b) b.focus({ preventScroll: true }); }
+    document.getElementById('crp-live').textContent = `${L.length === 1 ? 'Another battle' : L.length + ' more battles'} against ${him(cur.r)}.`;
+  }
   /* another battle came while this one is open */
   function wait(n) {
     const b = cur && box() && box().querySelector('.crp-ft .btn'); if (!b) return;
@@ -387,8 +407,8 @@
   function done(at) {
     clearTimeout(timer); timer = 0; const o = box(); if (!o || !cur) return;
     const st = o.querySelector('.crp-st'), had = o.contains(document.activeElement) ? document.activeElement : null, on = had && had.dataset ? had.dataset.crp : ''; if (st) st.classList.remove('crp-go');
-    document.getElementById('crp-rest').innerHTML = `<div class="crp-tabs" role="tablist" aria-label="The battle">${[['res', 'Result'], ['det', 'Details']].map(([k0, n], i) => `<button type="button" role="tab" id="crp-t-${k0}" data-crp="tab" data-k="${k0}" aria-controls="crp-p-${k0}" aria-selected="${!i}"${i ? ' tabindex="-1"' : ''}>${n}</button>`).join('')}</div>
-      <div class="crp-body" id="crp-p-res" role="tabpanel" aria-labelledby="crp-t-res">${resultHTML(cur.r)}</div><div class="crp-body" id="crp-p-det" role="tabpanel" aria-labelledby="crp-t-det" hidden>${detailsHTML(cur.r)}</div>${footHTML(false)}`;
+    document.getElementById('crp-rest').innerHTML = `<div id="crp-of">${ofHTML()}</div><div class="crp-tabs" role="tablist" aria-label="The battle">${[['res', 'Result'], ['det', 'Details']].map(([k0, n], i) => `<button type="button" role="tab" id="crp-t-${k0}" data-crp="tab" data-k="${k0}" aria-controls="crp-p-${k0}" aria-selected="${!i}"${i ? ' tabindex="-1"' : ''}>${n}</button>`).join('')}</div>
+      <div class="crp-body" id="crp-p-res" role="tabpanel" aria-labelledby="crp-t-res">${resultHTML(cur.r)}</div><div class="crp-body" id="crp-p-det" role="tabpanel" aria-labelledby="crp-t-det" hidden>${detailsHTML(cur.r)}</div><div id="crp-grp">${groupHTML()}</div>${footHTML(false)}`;
     document.getElementById('crp-live').textContent = `${cur.r.w ? 'Victory' : 'Defeat'}. ${headOf(cur.r)}.`;
     if (at !== true && had && !had.isConnected || on === 'skip') { const b = o.querySelector(on === 'skip' ? '#crp-t-res' : `[data-crp="${on}"]`) || o.querySelector('#crp-t-res'); if (b) b.focus({ preventScroll: true }); }
   }
@@ -406,6 +426,8 @@
     const a = el.dataset.crp;
     if (a === 'skip') done();
     else if (a === 'tab') tab(el.dataset.k);
+    else if (a === 'all') { const h = document.getElementById('crp-g-h'); if (h) { h.scrollIntoView({ block: 'start' }); h.focus({ preventScroll: true }); } }
+    else if (a === 'pick' && cur) { const { more } = cur, all = [cur.r, ...cur.rest], r = all.find(x => x.id === el.dataset.id); if (r) open(r, { more, rest: all.filter(x => x !== r) }); }
     else if (a === 'again' && cur) { const { r } = cur, sc = document.getElementById('crp-scene'); sc.innerHTML = scene(r, { quiet: CRP.quiet() }); clearTimeout(timer); timer = setTimeout(() => { timer = 0; const s = sc.querySelector('.crp-st'); if (s) s.classList.remove('crp-go'); }, PLAY); box().firstElementChild.scrollTop = 0; }
     else return a;
     return '';
@@ -427,5 +449,5 @@
       return `<li class="${r.w ? 'won' : 'lost'}"><span class="crp-flag">${divFlag(n && n.flag, r.him, `Flag of ${him(r)}`)}</span><p><b>${esc(t)}</b><small>${esc(titleOf(r))} ${esc(placePhrase(r.c))}, ${esc(peaceWhen(r.at, Date.now()))}</small></p><button type="button" class="btn ghost small" data-crp="see" data-id="${esc(r.id)}" aria-label="${esc(`See the battle: ${titleOf(r)}, ${peaceWhen(r.at, Date.now())}`)}">See the battle</button></li>`; }).join('')}</ul>`;
   }
   const lower = s => (/^(You|Your|The)\b/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
-  return { PLAY, scene, soldier, paints, divFlag, open, shut, wait, done, on, key, listHTML, resultHTML, detailsHTML, headOf, endOf, titleOf, box, now: () => cur };
+  return { PLAY, scene, soldier, paints, divFlag, open, shut, wait, join, done, on, key, listHTML, resultHTML, detailsHTML, headOf, endOf, titleOf, box, now: () => cur };
 };

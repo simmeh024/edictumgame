@@ -189,9 +189,10 @@ for (const [tag, vp, theme] of [['desktop', { width: 1280, height: 860 }, 'dark'
   await p.waitForFunction(() => window.__game.S.view === 'customise' && document.querySelector('[data-act="cz-sec"][data-v="t"]'));
   const cus = {};
   for (const [sec, k, id] of [['t', 'np', 'np-scales'], ['g', 'mo', 'mo-dragon']]) {
-    await act(p, `[data-act="cz-sec"][data-v="${sec}"]`); const at = `#cz-sec-${sec} #cz-${k}-${id}`, there = await until(() => p.evaluate(q => !!document.querySelector(q)?.offsetParent, at));
+    await act(p, `[data-act="cz-sec"][data-v="${sec}"]`); await until(() => p.evaluate(k => !!document.getElementById('cz-kr-' + k), k)); await act(p, '#cz-kr-' + k); const at = `#cz-pk #cz-${k}-${id}`, there = await until(() => p.evaluate(q => !!document.querySelector(q)?.offsetParent, at));
     if (there) { await p.evaluate(q => document.querySelector(q).scrollIntoView({ block: 'center' }), at); await sleep(150); await p.screenshot({ path: path.join(OUT, `shop-pages-${tag}-customise-${k}.png`) }); await act(p, at); await sleep(200); }
-    cus[k] = { there: !!there, of: await p.evaluate(q => document.querySelectorAll(q).length, `#cz-sec-${sec} .cz-g-${k} .cz-tile`), worn: await p.evaluate(k => (window.__game.S.nation.cz || {})[k] || '', k) };
+    cus[k] = { there: !!there, of: await p.evaluate(() => +/of (\d+) held/.exec(document.querySelector('.cz-pk-hd .hint').textContent)[1]), worn: await p.evaluate(k => (window.__game.S.nation.cz || {})[k] || '', k) };
+    await act(p, '[data-act="cz-pk-x"]');
   }
   check(`${tag}: Customise has a row of nameplates and one of landmarks, and wears the one chosen`, cus.np.there && cus.mo.there && cus.np.worn === 'np-scales' && cus.mo.worn === 'mo-dragon' && cus.np.of >= 16 && cus.mo.of >= 16, cus);
   /* every nameplate is readable: its ink against what is behind it, measured on the picture */

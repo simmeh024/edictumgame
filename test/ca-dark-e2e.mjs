@@ -162,6 +162,11 @@ await P.evaluate(() => { location.hash = '#nation'; }); await until(() => P.eval
 const battleRead = p => p.evaluate(() => ({ mod: !!window.EDICTUM_PROBE.caBattle.caBattle(), file: [...document.scripts].some(s => /\/lazy-cabattle\./.test(s.src)), fetched: !!(window.EdictumLazy && window.EdictumLazy.cabattle) }));
 const bat0 = await battleRead(P);
 check('nor fetched the battle formula, which it cannot ask for here', !bat0.mod && !bat0.file && !bat0.fetched, JSON.stringify(bat0));
+/* the War Room (#861; game/parts/js/2027-01-05-ca-war-room.js): no entry in the menu, its address still shows the old war
+   office, and its lazy page is never asked for */
+const roomRead = p => p.evaluate(() => ({ menu: !!document.querySelector('.nav [data-act="go"][data-v="war"]'), view: G.S.view, h1: (document.querySelector('main h1, .vh h1') || {}).textContent || '', room: !!document.querySelector('.cwm'), file: [...document.scripts].some(s => /\/lazy-cawarroom\./.test(s.src)), mod: !!(window.EdictumLazy && window.EdictumLazy.cawarroom) }));
+await view(P, 'war'); const room0 = await roomRead(P);
+check('nor has the War Room: no entry in the menu, and its address shows the war office as it was', !room0.menu && room0.view === 'war' && room0.h1 === 'The war office' && !room0.room && !room0.file && !room0.mod, JSON.stringify(room0));
 await P.evaluate(() => { const b = document.querySelector('.nav [data-act="go"][data-v="nation"]'); if (b) b.click(); });
 await sleep(2500); /* the last save goes (the test's save gap is 1.5 s); a cold emulator may take longer to keep it */
 await until(async () => !!(await savedRec(uid)), 15000);

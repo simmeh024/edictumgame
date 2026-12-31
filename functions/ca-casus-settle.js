@@ -161,7 +161,7 @@ async function answerTell(db, c, a, uid) {
   const L = a === 'no' ? '' : casList((a === 'offer' ? c.o : c.g).m), by = uid === c.u ? c.un : c.dn;
   const say = a === 'no' ? uid === c.d ? { title: `${by} refuses your demands`, body: 'You may begin the war once its time to answer has passed. It can still accept them until then.' } : { title: `${by} refuses your counter-offer`, body: 'What you set aside for it is yours again. You can still accept its demands, until the war begins.' }
     : a === 'give' ? { title: c.g.war ? `${by} accepts your demands` : `${by} gives in to your casus belli`, body: `It will ${L}. ${c.g.war ? 'The war is over.' : 'There is no war.'}` }
-    : a === 'offer' ? { title: `${by} makes you a counter-offer`, body: `It offers to ${L} instead of what you demand. Take it in the war office, or begin the war once its time to answer has passed.` }
+    : a === 'offer' ? { title: `${by} makes you a counter-offer`, body: `It offers to ${L} instead of what you demand. Take it in the War Room, or begin the war once its time to answer has passed.` }
       : { title: `${by} takes your counter-offer`, body: `You ${casList(c.g.m, true)}. There is no war.${c.g.ok ? '' : ' Your game hands the land over by itself: open it within three days.'}` };
   try { const { warWord } = await import('./letters.js'); await warWord(db, to, 'casans', { by, ...say }); } catch (e) { console.warn('ca-casus answer word', c.id, String(e && e.message).slice(0, 200)); }
 }

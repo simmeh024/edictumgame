@@ -51,21 +51,29 @@ const closeOne = () => page.evaluate(() => { document.querySelector('#toast:not(
 const sample = await page.evaluate(() => { const U = window.__game.UX.UNLOCKS, by = {}; for (const id of Object.keys(U)) if (!by[U[id].k]) by[U[id].k] = id; return by; });
 const noPlace = await page.evaluate(() => { const X = window.__game.UX; return Object.keys(X.UNLOCKS).filter(id => !X.unlockTarget(id)); });
 check('every unlock in the game has a place its link opens', noPlace.length === 0, noPlace.slice(0, 10));
+async function until(f, ms = 8000) { const t = Date.now(); for (;;) { let v; try { v = await f(); } catch (e) { v = false; } if (v || Date.now() - t > ms) return v; await sleep(120); } }
+/* where a link lands: the piece itself in its picker, or in the Arms or the Passport Studio, which opens a moment later
+   (docs/customise.md). Then whatever opened is shut again */
+const landed = async (id, k) => {
+  const at = () => page.evaluate(id => { const X = window.__game.UX, T = X.unlockTarget(id), sel = T.astudio ? '#ar-st ' + T.astudio.sel : T.pstudio ? `#pp-stu .pp-tile[data-v="${id}"]` : T.target, x = document.querySelector(sel), el = x || (T.sec && document.querySelector('#cz-sec-' + T.sec)), b = el && el.getBoundingClientRect();
+    return { view: window.__game.S.view, want: T.view, seen: !!b && b.width > 0 && b.top < innerHeight && b.bottom > 0, exact: !!x }; }, id);
+  await page.evaluate(id => window.__game.UX.unlockShow(id), id); await sleep(k === 'ppback' ? 650 : 250);
+  await until(async () => { const r = await at(); return r.view === r.want && r.exact && r.seen; }, k === 'emblem' || k === 'ppback' ? 700 : 5000); const r = await at();
+  await page.evaluate(() => { for (const s of ['#ar-st:not([hidden]) [data-ars="close"]', '#pp-stu:not([hidden]) [data-pps="close"]', '#fg-st:not([hidden]) [data-fst="close"]', '[data-act="cz-pk-x"]']) { const b = document.querySelector(s); if (b) b.click(); } });
+  return r;
+};
 const missed = [];
 for (const [k, id] of Object.entries(sample)) {
-  const r = await page.evaluate(async id => { const X = window.__game.UX, T = X.unlockTarget(id); X.unlockShow(id); await new Promise(r => setTimeout(r, 650));
-    const el = document.querySelector(T.target) || (T.sec && document.querySelector('#cz-sec-' + T.sec)), b = el && el.getBoundingClientRect();
-    return { view: window.__game.S.view, want: T.view, seen: !!b && b.top < innerHeight && b.bottom > 0, exact: !!document.querySelector(T.target) }; }, id);
+  const r = await landed(id, k);
   /* a card back won by a deed stands in Par Pari's Card Studio, which needs the server: here its link only opens the page (test/mountain-e2e.mjs lands on it) */
   if (r.view !== r.want || (k !== 'ppback' && (!r.seen || (!r.exact && k !== 'emblem')))) missed.push(k + ':' + id + ' ' + JSON.stringify(r));
 }
-check(`a link of each of the ${Object.keys(sample).length} kinds lands on the thing in Customise, the passport designer or Settings, or opens Par Pari`, missed.length === 0, missed);
+check(`a link of each of the ${Object.keys(sample).length} kinds lands on the thing in Customise, the Arms or the Passport Studio or Settings, or opens Par Pari`, missed.length === 0, missed);
 /* Par Pari's Season I crate pieces, none held: each still has its own place in Customise (a locked tile or swatch) */
 const crateMissed = [];
 for (const id of await page.evaluate(() => { const U = window.__game.UX.UNLOCKS; return Object.keys(U).filter(id => U[id].src === 'ppcrate'); })) {
-  const r = await page.evaluate(async id => { const X = window.__game.UX, T = X.unlockTarget(id); if (!T) return { none: 1 }; X.unlockShow(id); await new Promise(r => setTimeout(r, 650));
-    return { k: X.UNLOCKS[id].k, exact: !!document.querySelector(T.target) }; }, id);
-  if (!r.exact && r.k !== 'emblem') crateMissed.push(id + ' ' + JSON.stringify(r));
+  const k = await page.evaluate(id => window.__game.UX.UNLOCKS[id].k, id), r = await page.evaluate(id => !!window.__game.UX.unlockTarget(id), id) ? await landed(id, k) : { none: 1 };
+  if (!r.exact && k !== 'emblem') crateMissed.push(id + ' ' + JSON.stringify(r));
 }
 check('every piece of Par Pari’s Season I crates has its place in Customise, held or not', crateMissed.length === 0, crateMissed);
 
@@ -79,8 +87,8 @@ await page.locator('#toast').screenshot({ path: path.join(OUT, 'toast-links-toas
 await page.evaluate(u => { window.__lastU = u; }, pick.u);
 await page.click(`#toast a[data-kind="unlock"][data-id="${pick.u}"]`);
 await sleep(800);
-const landed = await page.evaluate(() => { const el = document.activeElement; return { view: window.__game.S.view, focus: el && el.dataset ? el.dataset.czid : '', pulse: !!(el && el.classList.contains('cz-pulse')), hash: location.hash }; });
-check('the link opens Customise on that frame, focused and pulsing', landed.view === 'customise' && landed.focus === pick.u && landed.pulse && /^#customise\//.test(landed.hash), landed);
+const put = await page.evaluate(() => { const el = document.activeElement; return { view: window.__game.S.view, focus: el && el.dataset ? el.dataset.czid : '', pulse: !!(el && el.classList.contains('cz-pulse')), hash: location.hash }; });
+check('the link opens Customise on that frame, focused and pulsing', put.view === 'customise' && put.focus === pick.u && put.pulse && /^#customise\//.test(put.hash), put);
 check('and the toast closes as it goes', await page.evaluate(() => { const T = document.querySelector('#toast'); return !T || T.hidden || !T.querySelector('a[data-kind="unlock"][data-id="' + window.__lastU + '"]'); }));
 await page.screenshot({ path: path.join(OUT, 'toast-links-landed.png') });
 

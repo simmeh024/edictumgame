@@ -177,5 +177,5 @@
         : `Your divisions can defend ${n0(V.own - V.open.size)} of your ${n0(V.own)} hexes. On the ${V.open.size === 1 ? 'other one' : `other ${n0(V.open.size)}`}, hatched on the map, your Home Guard is alone.`;
     return say ? `<section class="cwn-guard" data-ca="ca1" aria-label="Home Guard"><h3 class="lbl-h">Who can defend it</h3><p class="hint">${say}</p></section>` : '';
   }
-  return { rings, arrows, times, pins, card, tip, panel, cover, hatch, guardTip, guardPanel, drawn: () => last };
+  return { all, when, rings, arrows, times, pins, card, tip, panel, cover, hatch, guardTip, guardPanel, drawn: () => last };
 };

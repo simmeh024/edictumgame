@@ -224,7 +224,7 @@ seconds.
 
 ## On the page
 
-- **The war box** (a nation's page, the map, the war office) has "Send a casus belli…" where "Declare war…" was. While it
+- **The war box** (a nation's page, the map, the War Room) has "Send a casus belli…" where "Declare war…" was. While it
   waits, the box shows the demands and counts down; then "Begin the war…". Any other button that declares a war on a
   player opens the form.
 - **The form:** the reason, the demands, and what follows. The hexes are picked on a small map of the border, one stretch

@@ -1,7 +1,6 @@
 /* ───────── Customise: tabs, a preview that stays in view, search, what is new and what is close ─────────
-   The page is three tabs. Every section is drawn, and CSS hides the other tabs' sections (.cz-dock[data-tab] ~
-   .cz-sec), so a jump from anywhere only has to switch the tab (czTabFor). A search or a filter shows matching
-   cosmetics from every tab in one list (#cz-res), built from UNLOCKS rather than copied from the page. Pointing at a
+   The page shows one section at a time (0810). A search shows matching cosmetics from every section in one list
+   (#cz-res), eight of a kind until more are asked for, built from UNLOCKS rather than copied from the page. Pointing at a
    tile shows it on the preview (CZ.hov), clicking a locked one tries it on (SHOP.tryOn); neither is ever saved. Undo
    steps back through this visit's changes (CZ.undo, filled by czSave and the flag's Save). */
 const CZ_TABS=[['id','Identity',['t','e','a','y','v']],['look','Presentation',['b','s','z']],['money','Money',['c']]];
@@ -15,7 +14,7 @@ const CZ_CTX=[['card','Card'],['side','Sidebar'],['region','Region'],['map','Map
 const CZ_RESET={t:['t'],a:['a'],y:['sy'],b:['bd','f','p','m','pn'],s:['st','ds'],z:['bg','cd','ins','te','np','mo']};
 const czLs=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}return null;};
 Object.assign(CZ,{tab:CZ_TABS.some(t=>t[0]===czLs('statehood.cz.tab'))?czLs('statehood.cz.tab'):'id',ctx:CZ_CTX.some(c=>c[0]===czLs('statehood.cz.ctx'))?czLs('statehood.cz.ctx'):'card',
-  pv:czLs('statehood.cz.pv')==='1'?true:czLs('statehood.cz.pv')==='0'?false:null,q:'',f:'all',more:new Set(),undo:[],hov:null,leave:null,leaveOK:false,symOk:''});
+  pv:czLs('statehood.cz.pv')==='1'?true:czLs('statehood.cz.pv')==='0'?false:null,q:'',f:'all',undo:[],hov:null,leave:null,leaveOK:false,symOk:'',resAll:new Set()});
 const czTabOf=k=>(CZ_TABS.find(t=>t[2].includes(k))||CZ_TABS[0])[0];
 const czSecName=k=>(CZ_SECS.find(s=>s[0]===k)||[k,k])[1];
 const czPvOn=()=>CZ.pv==null?!navNarrow():CZ.pv;
@@ -40,16 +39,18 @@ function czArt(id,n){
 }
 
 /* ── the dock: the preview and the tabs, kept in view at the top ── */
+/* the sections that show what they change themselves: no preview over them */
+const CZ_OWN=['e','a','c','y','v','r','n','w','p','k'];
 function czDock(n){
-  const pv=czPvOn(),t=CZ.tab,u=CZ.undo[CZ.undo.length-1],fil=!!CZ.q.trim()||CZ.f!=='all';
+  const none=CZ_OWN.includes(CZ.sec),pv=czPvOn()&&!none,t=CZ.tab,u=CZ.undo[CZ.undo.length-1],fil=!!CZ.q.trim(),bare=none&&!u&&!SHOP.tryOn;
   const tabs=CZ_TABS.map(([k,l])=>`<button type="button" role="tab" id="cz-tab-${k}" class="cz-tab${k===t&&!fil?' on':''}" data-act="cz-tab" data-v="${k}" aria-selected="${k===t&&!fil}" tabindex="${k===t?0:-1}">${l}<span class="cz-tab-n" data-tab="${k}"></span></button>`).join('');
-  return `<div class="cz-dock${fil?' cz-filtering':''}" id="cz-dock" data-tab="${t}" data-sec="${CZ.sec}">${czLeaveNote()}
-    <div class="cz-live${pv?'':' shut'}">
+  return `<div class="cz-dock${fil?' cz-filtering':''}${bare?' bare':''}" id="cz-dock" data-tab="${t}" data-sec="${CZ.sec}">${czLeaveNote()}
+    ${bare?'':`<div class="cz-live${pv?'':' shut'}">
       <div class="cz-lv-bar">${pv?`<div class="seg cz-ctx" role="group" aria-label="Preview as">${CZ_CTX.map(([k,l])=>`<button type="button" class="seg-b${CZ.ctx===k?' on':''}" data-act="cz-ctx" data-v="${k}" aria-pressed="${CZ.ctx===k}">${l}</button>`).join('')}</div>`
         :`<span class="cz-lv-mini"><span class="mflag">${flagSVG(n.flag,'')}</span><b>${esc(n.name)}</b>${czEpiRow(n)}</span>`}
-        <span class="cz-lv-acts">${u?`<button type="button" class="btn ghost sm" data-act="cz-undo" title="Undo the change to ${esc(u.lb)}">Undo<span class="cz-sr"> the change to ${esc(u.lb)}</span></button>`:''}<button type="button" class="linkish small" data-act="cz-pv" aria-expanded="${pv}">${pv?'Hide preview':'Show preview'}</button></span></div>
+        <span class="cz-lv-acts">${u?`<button type="button" class="btn ghost sm" data-act="cz-undo" title="Undo the change to ${esc(u.lb)}">Undo<span class="cz-sr"> the change to ${esc(u.lb)}</span></button>`:''}${none?'':`<button type="button" class="linkish small" data-act="cz-pv" aria-expanded="${pv}">${pv?'Hide preview':'Show preview'}</button>`}</span></div>
       ${czTryLine()}${pv?`<div class="cz-lv-body" id="cz-lv-body" aria-hidden="true" inert>${czLiveBody(n)}</div><button type="button" class="btn small cz-lv-studio" data-cst="open"${CZ.ctx==='note'?'':' hidden'}>Design in Studio</button>`:''}
-    </div>
+    </div>`}
     <div class="cz-tabs" role="tablist" aria-label="Customise">${tabs}</div><!--cz-subs--></div>`;
 }
 function czTryLine(){
@@ -68,22 +69,19 @@ function czLiveBody(n){
   return h+(auto&&auto!==CZ.ctx?`<p class="cz-lv-why">${esc(CZ_KW[u.k])}: shown where it is seen</p>`:'');
 }
 let czLiveRaf=0;
-function czLivePaint(){cancelAnimationFrame(czLiveRaf);czLiveRaf=requestAnimationFrame(()=>{const b=document.getElementById('cz-lv-body');if(!b||!S.nation)return;b.innerHTML=czLiveBody(S.nation);b.querySelectorAll('canvas.guill').forEach(drawGuill);czFitCard();});}
+/* the picker's own preview, while it is open, else the page's */
+function czLivePaint(){cancelAnimationFrame(czLiveRaf);czLiveRaf=requestAnimationFrame(()=>{const k=document.getElementById('cz-pk-lv'),b=k||document.getElementById('cz-lv-body');if(!b||!S.nation)return;b.innerHTML=k?czPkLive(S.nation):czLiveBody(S.nation);b.querySelectorAll('canvas.guill').forEach(drawGuill);czFitCard();if(k)czPkSaid();});}
 /* the nation card is drawn at a desktop width and scaled to fit the preview */
-function czFitCard(){const b=document.getElementById('cz-lv-body'),c=b&&b.querySelector('.cz-lv-card');if(!c)return;const w=b.clientWidth-20,h=b.clientHeight-20;c.style.setProperty('--cz-s',Math.min(w/c.offsetWidth,h/c.offsetHeight,1).toFixed(3));}
+function czFitCard(){for(const b of document.querySelectorAll('.cz-lv-body')){const c=b.querySelector('.cz-lv-card');if(!c)continue;const w=b.clientWidth-20,h=b.clientHeight-20;c.style.setProperty('--cz-s',Math.min(w/c.offsetWidth,h/c.offsetHeight,1).toFixed(3));}}
 
 /* ── finding: search, filters, and the cosmetics new since the last visit or closest to being earned ── */
 function czTools(n,got,total){
-  const F=[['all','All'],['own','Owned'],['locked','Locked'],['new','New']];
-  return `<div class="cz-tools"><div class="cz-find"><label class="cz-sr" for="cz-q">Search cosmetics and sections</label><input class="input" id="cz-q" type="search" placeholder="Search: eagle, gold, border, holiday…" value="${esc(CZ.q)}" autocomplete="off" enterkeyhint="search">
-      <div class="seg cz-fil" role="group" aria-label="Show">${F.map(([k,l])=>`<button type="button" class="seg-b${CZ.f===k?' on':''}" data-act="cz-fil" data-v="${k}" aria-pressed="${CZ.f===k}">${l}</button>`).join('')}</div></div>
-    <div class="cz-count"><span class="lbl">Cosmetics held</span><span class="cz-cn"><b>${got}</b> of ${total}</span><span class="bar" aria-hidden="true"><i style="width:${(got/total*100).toFixed(1)}%"></i></span></div>
-    <p class="hint cz-disp-moved">Theme, accent colour, text size and motion are in <button type="button" class="linkish" data-act="cz-show-disp">Settings, under Display</button>.</p></div>
-  <div class="cz-res" id="cz-res" aria-live="polite"></div>`;
+  return `<div class="cz-tools"><label class="cz-sr" for="cz-q">Search cosmetics and sections</label><input class="input" id="cz-q" type="search" placeholder="Search: eagle, gold, border, holiday…" value="${esc(CZ.q)}" autocomplete="off" enterkeyhint="search">
+    <button type="button" class="cz-count" data-act="cz-col" data-v=""><span class="cz-cn"><b>${fmt0(got)}</b> of ${fmt0(total)} held</span><span class="bar" aria-hidden="true"><i style="width:${(got/total*100).toFixed(1)}%"></i></span><span class="cz-count-l">Collection</span></button></div>`;
 }
 function czFilterPaint(){
   const dock=document.getElementById('cz-dock'),box=document.getElementById('cz-res'),n=S.nation;if(!dock||!box||!n)return;
-  const q=CZ.q.trim().toLowerCase(),f=CZ.f,on=!!q||f!=='all';dock.classList.toggle('cz-filtering',on);
+  const q=CZ.q.trim().toLowerCase(),f=CZ.f,on=!!q;dock.classList.toggle('cz-filtering',on);
   for(const b of dock.querySelectorAll('.cz-tab')){const k=b.dataset.v===CZ.tab&&!on;b.classList.toggle('on',k);b.setAttribute('aria-selected',k);}
   for(const b of document.querySelectorAll('.cz-go,.cz-sub')){const k=b.dataset.v===CZ.sec&&!on;b.classList.toggle('on',k);if(b.classList.contains('cz-go')){if(k)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');}else b.setAttribute('aria-selected',k);}
   if(!on){if(box.innerHTML)box.innerHTML='';return;}
@@ -98,15 +96,15 @@ function czFilterPaint(){
   const tileOf=id=>{const u=UNLOCKS[id],lk=czLocked(id),on=!lk&&czIsOn(id,n),tk=czTryK(id),tr=SHOP.tryOn&&SHOP.tryOn.id===id;
     const act=lk?(tk?`data-act="cz-try" data-k="${tk}" data-id="${esc(id)}"`:`data-act="cz-show" data-id="${esc(id)}"`):czEquip(id);
     return `<button type="button" class="cz-tile${lk?' locked':''}${on||tr?' on':''}" ${act} data-czid="${esc(id)}" aria-pressed="${!!(on||tr)}"><span class="cz-tv" aria-hidden="true">${czArt(id,n)}</span><span class="cz-tn">${lk?CZ_LOCK:''}<span>${esc(cap1(u.n))}</span>${CZ.fresh.has(id)?'<span class="cz-new">New</span>':''}${on?CZ_TICK:''}</span>${lk?`<span class="cz-how">${tr?'<b>Trying it on.</b> ':''}${esc(unlockHow(id))}</span>`:''}</button>`;};
-  box.innerHTML=`<div class="cz-res-hd"><p><b>${total}</b> ${total===1?'cosmetic':'cosmetics'}${q?` match “${esc(CZ.q.trim())}”`:''}${f!=='all'?` · ${{own:'owned',locked:'locked',new:'new'}[f]}`:''}</p><button type="button" class="linkish small" data-act="cz-fil-clear">Clear the search</button></div>`
+  box.innerHTML=`<div class="cz-res-hd"><p><b>${total}</b> ${total===1?'cosmetic':'cosmetics'} match “${esc(CZ.q.trim())}”</p><div class="seg cz-fil" role="group" aria-label="Show">${[['all','All'],['own','Held'],['locked','Locked'],['new','New']].map(([k,l])=>`<button type="button" class="seg-b${f===k?' on':''}" data-act="cz-fil" data-v="${k}" aria-pressed="${f===k}">${l}</button>`).join('')}</div><button type="button" class="linkish small" data-act="cz-fil-clear">Clear the search</button></div>`
     +(secs.length||disp?`<p class="cz-res-secs"><span class="lbl">Sections</span>${secs.map(([k,l])=>`<button type="button" class="chip-btn" data-act="cz-open" data-id="cz-sec-${k}">${esc(l)}</button>`).join('')}${disp?'<button type="button" class="chip-btn" data-act="cz-show-disp">Display, in Settings</button>':''}</p>`:'')
-    +[...groups].map(([k,list])=>`<div class="cz-res-g"><h3 class="sub-h">${esc(CZ_KW[k])} <span class="hint">${list.length}</span></h3><div class="cz-grid cz-res-grid">${list.map(tileOf).join('')}</div></div>`).join('')
+    +[...groups].map(([k,list])=>`<div class="cz-res-g"><h3 class="sub-h">${esc(CZ_KW[k])} <span class="hint">${list.length}</span></h3><div class="cz-grid cz-res-grid">${list.slice(0,CZ.resAll.has(k)?60:8).map(tileOf).join('')}</div>${list.length>8&&!CZ.resAll.has(k)?`<button type="button" class="linkish small cz-res-m" data-act="cz-res-all" data-v="${k}">Show all ${list.length}</button>`:list.length>60?`<p class="hint">${list.length-60} more: add a word to narrow the search.</p>`:''}</div>`).join('')
     +(!total&&!secs.length&&!disp?'<p class="cz-res-none">Nothing matches. Try another word, or clear the search.</p>':'');
 }
 function czNewStrip(n){
   const ids=[...CZ.fresh].filter(id=>czU(id));if(!ids.length)return '';
-  return `<section class="cz-nw" aria-labelledby="cz-nw-h"><div class="cz-nw-hd"><h2 class="lbl-h" id="cz-nw-h">New since your last visit</h2><button type="button" class="linkish small" data-act="cz-nw-off">Dismiss</button></div>
-    <ul class="cz-nw-l">${ids.map(id=>{const u=UNLOCKS[id],on=czIsOn(id,n);return `<li><button type="button" class="cz-nw-b${on?' on':''}" ${czEquip(id)} data-czid="${esc(id)}" aria-pressed="${on}"><span class="cz-nw-v" aria-hidden="true">${czArt(id,n)}</span><span class="cz-nw-n">${esc(cap1(u.n))}<span class="hint">${esc(CZ_KW[u.k]||'')}</span></span><span class="cz-nw-do">${on?'In use':u.k==='emblem'?'Open the designer':'Use it'}</span></button><button type="button" class="linkish small" data-act="cz-show" data-id="${esc(id)}">Show where</button></li>`;}).join('')}</ul></section>`;
+  return `<details class="cz-near cz-nw" id="cz-nw"><summary class="cz-near-s"><span class="lbl-h">New since your last visit</span><span class="cz-near-peek">${esc(cap1(UNLOCKS[ids[0]].n))}${ids.length>1?` · ${ids.length-1} more`:''}</span></summary>
+    <ul class="cz-nw-l">${ids.map(id=>{const u=UNLOCKS[id],on=czIsOn(id,n);return `<li><button type="button" class="cz-nw-b${on?' on':''}" ${czEquip(id)} data-czid="${esc(id)}" aria-pressed="${on}"><span class="cz-nw-v" aria-hidden="true">${czArt(id,n)}</span><span class="cz-nw-n">${esc(cap1(u.n))}<span class="hint">${esc(CZ_KW[u.k]||'')}</span></span><span class="cz-nw-do">${on?'In use':u.k==='emblem'?'Open the designer':'Use it'}</span></button><button type="button" class="linkish small" data-act="cz-show" data-id="${esc(id)}">Show where</button></li>`;}).join('')}</ul><p><button type="button" class="linkish small" data-act="cz-nw-off">Dismiss</button></p></details>`;
 }
 /* how far along an earned cosmetic is: f from 0 to 1 and a line saying it, or null where nothing can be measured */
 function czProg(id,n,rows){
@@ -118,10 +116,17 @@ function czProg(id,n,rows){
   {const M=STK_MILES.find(x=>x.u===id);if(M){const d=stkDays(n);return {f:Math.min(1,d/M.d),txt:`${d} of ${M.d} days of presence`};}}
   return null;
 }
+/* how far along every locked piece is that can be measured: id → {f, txt}, worked out once for a nation as it is saved and
+   kept for twenty seconds (the lines at the top, each section's nearest, the picker and the Collection all ask) */
+const CZP={n:null,v:-1,t:0,m:null};
+function czProgMap(n){
+  const now=Date.now();if(CZP.m&&CZP.n===n&&CZP.v===czVer&&now-CZP.t<20000)return CZP.m;
+  const mine=czMine(),out=new Map();let m=null;const rows=()=>m||(m=new Map(achState({id:myId(),n,me:true}).rows.map(q=>[q.a.id,q])));
+  for(const id of Object.keys(UNLOCKS)){if(UNLOCKS[id].src==='free'||mine.has(id)||shopIs(id))continue;let p=null;try{p=czProg(id,n,rows);}catch(e){p=null;}if(p)out.set(id,p);}
+  Object.assign(CZP,{n,v:czVer,t:now,m:out});return out;
+}
 function czNearList(n){
-  const mine=czMine(),out=[];let m=null;const rows=()=>m||(m=new Map(achState({id:myId(),n,me:true}).rows.map(q=>[q.a.id,q])));
-  for(const id of Object.keys(UNLOCKS)){const u=UNLOCKS[id];if(u.src==='free'||mine.has(id)||shopIs(id)||!CZ_SEC_OF[u.k])continue;
-    let p=null;try{p=czProg(id,n,rows);}catch(e){p=null;}if(p&&p.f>0&&p.f<1)out.push({id,...p});}
+  const out=[];for(const [id,p] of czProgMap(n))if(CZ_SEC_OF[UNLOCKS[id].k]&&p.f>0&&p.f<1)out.push({id,...p});
   /* the three nearest, of three different kinds where there are */
   out.sort((a,b)=>b.f-a.f);const pick=[],kinds=new Set();
   for(const x of out)if(pick.length<3&&!kinds.has(UNLOCKS[x.id].k)){pick.push(x);kinds.add(UNLOCKS[x.id].k);}
@@ -137,21 +142,19 @@ function czNear(n){
       <span class="cz-near-b">${k?`<button type="button" class="btn ghost sm" data-act="cz-try" data-k="${k}" data-id="${esc(id)}" data-czid="${esc(id)}" aria-pressed="${!!tr}">${tr?'Take it off':'Try it on'}</button>`:''}<button type="button" class="linkish small" data-act="ux-unlock" data-id="${esc(id)}">${esc(uxUnlockInfo(id).label)}</button></span></li>`;}).join('')}</ul></details>`;
 }
 
-/* ── after the page is drawn: tile ids, how much of each section is held, Back to default, See all on phones ── */
+/* ── after the page is drawn: tile ids, how much of each section is held, Back to default ── */
 function czDom(){
   if(S.view!=='customise')return;czHash();const dock=document.getElementById('cz-dock'),main=document.getElementById('main');if(!dock||!main)return;
   for(const el of main.querySelectorAll('.cz-sec [data-act="cz-pick"],.cz-sec [data-act="cz-try"],.cz-sec [data-act="cz-arm"][data-f="c"],.cz-sec [data-ux-unlock]')){const id=el.dataset.uxUnlock||el.dataset.id||el.dataset.v;if(id&&UNLOCKS[id])el.dataset.czid=id;}
   const tabN={};
   for(const s of main.querySelectorAll('.cz-sec')){
     const k=s.id.replace('cz-sec-',''),h=s.querySelector(':scope>h2');if(!h)continue;
-    /* the passport designer draws one of its three tabs at a time, so its count is every passport cosmetic, whichever is open */
-    const T=k==='p'?Object.keys(UNLOCKS).filter(id=>UNLOCK_PP_TAB[UNLOCKS[id].k]):s.dataset.lazy?(CZ.lazyIds&&CZ.lazyIds[k])||[]:[...new Set([...s.querySelectorAll('[data-czid]')].map(e=>e.dataset.czid))],own=T.filter(id=>!czLocked(id)).length;
+    /* everything chosen in this section, whatever of it is on the page (czSecIds, 2026-12-31-customise-shorter.js) */
+    const T=czSecIds(k),own=T.filter(id=>!czLocked(id)).length;
     let tl=h.querySelector('.cz-sec-tl');if(!tl){tl=document.createElement('span');tl.className='cz-sec-tl';h.appendChild(tl);}
     tl.innerHTML=(T.length?`<span class="cz-prog" title="${own} of ${T.length} held"><span class="cz-sr">Held: </span><b>${own}</b>/${T.length}</span>`:'')+(CZ_RESET[k]&&czResetDirty(k)?`<button type="button" class="linkish small" data-act="cz-reset" data-v="${k}">${k==='y'?'Clear all':'Back to default'}</button>`:'');
     const o=tabN[czTabOf(k)]||(tabN[czTabOf(k)]=[0,0]);o[0]+=own;o[1]+=T.length;
-    for(const el of document.querySelectorAll(`[data-czn="${k}"]`))el.textContent=T.length?`${own} of ${T.length} held`:(CZ_SEC_SUB[k]||'');
-    [...s.querySelectorAll('.cz-grid,.cz-mgrid')].forEach((g,i)=>{const c=g.children.length;if(c<5)return;const key=s.id+':'+i,open=CZ.more.has(key);g.classList.add('cz-scroll');g.classList.toggle('cz-all',open);
-      const b=document.createElement('button');b.type='button';b.className='linkish small cz-seeall';b.dataset.act='cz-seeall';b.dataset.g=key;b.setAttribute('aria-expanded',String(open));b.textContent=open?'Show fewer':`See all ${c}`;g.after(b);});
+    for(const el of document.querySelectorAll(`[data-czn="${k}"]`)){el.textContent=T.length?`${fmt0(own)} of ${fmt0(T.length)} held`:(CZ_SEC_SUB[k]||'');el.dataset.s=T.length?`${fmt0(own)}/${fmt0(T.length)}`:'';}
   }
   for(const el of dock.querySelectorAll('.cz-tab-n')){const o=tabN[el.dataset.tab];el.textContent=o&&o[1]?`${o[0]}/${o[1]}`:'';}
   czFilterPaint();czDockH();czFitCard();
@@ -176,13 +179,13 @@ function czOpenSec(id){const s=/^cz-sec-(\w)$/.exec(id||'');if(!s)return;czTabFo
 function czShow(id){
   const u=czU(id);if(!u||!S.nation)return;
   if(u.k==='accent'){uxOpen('settings',null,'#cz-acc-'+id.slice(2));return;}
-  if(UNLOCK_PP_TAB[u.k]){unlockShow(id);return;}
-  const k=CZ_SEC_OF[u.k];if(!k)return;czTabFor('cz-sec-'+k);
+  const k=CZ_SEC_OF[u.k];if(!k||k==='a'){unlockShow(id);return;}czTabFor('cz-sec-'+k);
   uxOpen('customise',null,u.k==='emblem'?'#cz-sec-e':`#cz-sec-${k} [data-czid="${id}"]`);
 }
 /* ── where an unlocked thing is chosen, for the links in toasts and the bell (rewardInfo, kind 'unlock') ──
-   A Customise tile in its own section (data-czid), a flag emblem in the flag designer, a design in the currency
-   designer, a tile in Customise › Passport (on its cover, pages or stamp tab), or an accent colour in Settings. The jump lands on the thing itself
+   A Customise tile in its kind's picker (data-czid), a flag emblem in the flag designer, a design in the currency
+   designer, a charge, tincture or shield in the Arms Studio, a passport piece in the Passport Studio, or an accent colour
+   in Settings. The jump lands on the thing itself
    and makes it pulse. */
 const UNLOCK_PP_TAB={ppcol:'c',pptex:'c',ppfoil:'c',pporn:'c',ppemb:'c',ppicon:'c',ppfont:'c',pptint:'g',pppat:'g',ppwm:'g',ppuv:'g',ppshape:'s',ppbord:'s',ppink:'s'};
 const UNLOCK_CZ_SEC={fpat:'e',paper:'l',seal:'l',sign:'l',cunote:'c',cumetal:'c',cushape:'c',custrip:'c',cuface:'c',cupor:'c'};
@@ -194,10 +197,11 @@ function unlockTarget(id){
   const u=czU(id);if(!u)return null;if(Object.hasOwn(UNLOCK_AT,id))return UNLOCK_AT[id];
   if(u.k==='accent')return {view:'settings',href:'#settings',target:'#cz-acc-'+id.slice(2)};
   /* a shield opens the arms at its shape; a portrait piece the leader's portrait at its row (PT_SHOP_BY, below) */
-  if(u.k==='shield'){const s=Object.keys(CZ_SH_SHOP).find(k=>CZ_SH_SHOP[k]===id);return s?{view:'customise',href:'#customise/arms',sec:'a',target:'#cz-a-s-'+s}:null;}
+  if(u.k==='shield'){const s=Object.keys(CZ_SH_SHOP).find(k=>CZ_SH_SHOP[k]===id);return s?{view:'customise',href:'#customise/arms',sec:'a',target:'#cz-sec-a [data-ars="open"]',astudio:{tab:'shield',sel:'#as-s-'+s}}:null;}
+  if(u.k==='charge'||u.k==='tinct')return {view:'customise',href:'#customise/arms',sec:'a',target:'#cz-sec-a [data-ars="open"]',astudio:u.k==='charge'?{tab:'charges',sel:'#as-c-'+id}:{tab:'tinct',sel:`[data-f="t0"][data-v="${czTnKey(id)}"]`}};
   if(u.k==='portrait'){const p=PT_SHOP_BY[id]||'',k=p[0];return {view:'customise',href:'#customise/portraits',sec:'r',setup:()=>{PT.who='lead';},target:k==='i'?'#pt-i-'+p.slice(1):'#pt-l-'+k};}
   const pt=UNLOCK_PP_TAB[u.k];
-  if(pt)return {view:'customise',href:'#customise/passport',sec:'p',setup:()=>{PP.dtab=pt;},target:`#cz-sec-p [data-act="pp-set"][data-f^="${pt}."][data-v="${id}"]`};
+  if(pt)return {view:'customise',href:'#customise/passport',sec:'p',target:'#cz-sec-p [data-pps="open"]',pstudio:{tab:pt,id}};
   const k=CZ_SEC_OF[u.k]||UNLOCK_CZ_SEC[u.k];if(!k)return null;
   let target=u.k==='emblem'?`#cz-sec-e [data-act="flag"][data-f="e"][data-val="${id}"]`:`#cz-sec-${k} [data-czid="${id}"]`;
   /* a flag pattern or emblem opens the Flag Studio at the tab that offers it */
@@ -213,11 +217,16 @@ function unlockShow(id){
   const t=unlockTarget(id);if(!t||!S.nation)return false;
   S.notifOpen=false;S.openIssue=null;S.result=null;if(t.sec)czTabFor('cz-sec-'+t.sec);
   UXP.pulse=t.target;uxOpen(t.view,t.setup||null,t.target);if(t.late)unlockLate(t,60);
-  if(t.fstudio)setTimeout(()=>{if(S.view!=='customise')return;FS.tab=t.fstudio.tab;fsOpen();const el=document.querySelector('#fg-st '+t.fstudio.sel);if(el){el.scrollIntoView({block:'center'});el.classList.add('cz-pulse');setTimeout(()=>el.classList.remove('cz-pulse'),2600);}},450);
-  if(t.studio)setTimeout(()=>{if(S.view!=='customise')return;if(t.studio.mode==='coin')CST.ctab=t.studio.f==='coin.emb'?'faces':'metal';else CST.tab='style';cstOpen(t.studio.mode);
+  /* what follows a moment later is dropped when the player has gone on by then: to another page, section or link, or out of
+     the picker the link opened */
+  const lk=CZ.lk=(CZ.lk||0)+1,pk=CZ.pkAt,here=()=>CZ.lk===lk&&S.view===t.view&&(!t.sec||CZ.sec===t.sec)&&(!pk||CZ.pkAt===pk);
+  if(t.fstudio)setTimeout(()=>{if(!here())return;FS.tab=t.fstudio.tab;fsOpen();const el=document.querySelector('#fg-st '+t.fstudio.sel);if(el){el.scrollIntoView({block:'center'});el.classList.add('cz-pulse');setTimeout(()=>el.classList.remove('cz-pulse'),2600);}},450);
+  if(t.astudio)setTimeout(()=>{if(!here())return;AS.tab=t.astudio.tab;AS.kd=AS.q='';AS.mine=false;asOpen();const el=document.querySelector('#ar-st '+t.astudio.sel);if(el){el.scrollIntoView({block:'center'});el.classList.add('cz-pulse');setTimeout(()=>el.classList.remove('cz-pulse'),2600);}},450);
+  if(t.pstudio)setTimeout(()=>{if(here())ppStudio(t.pstudio);},450);
+  if(t.studio)setTimeout(()=>{if(!here())return;if(t.studio.mode==='coin')CST.ctab=t.studio.f==='coin.emb'?'faces':'metal';else CST.tab='style';cstOpen(t.studio.mode);
     const el=document.querySelector(`#cu-st [data-f="${t.studio.f}"][data-v="${t.studio.v}"]`);if(el){el.scrollIntoView({block:'center'});el.classList.add('cz-pulse');setTimeout(()=>el.classList.remove('cz-pulse'),2600);}},450);
   /* a thing not drawn where it was expected (a designer folded away) still lands in its section, not at the top */
-  setTimeout(()=>{if(S.view===t.view&&!document.querySelector(t.target)){const s=t.sec?'#cz-sec-'+t.sec:t.view==='passport'?'.pp-tabs':null;if(s)uxJump(s);}},400);
+  setTimeout(()=>{if(here()&&!document.querySelector(t.target)){const s=t.sec?'#cz-sec-'+t.sec:null;if(s)uxJump(s);}},400);
   return true;
 }
 /* the thing a link jumped to pulses, wherever it is (Customise tiles already do) */
@@ -324,31 +333,34 @@ document.addEventListener('click',e=>{
   else if(a==='cz-ctx'){if(!CZ_CTX.some(c=>c[0]===v))return;CZ.ctx=v;czLs('statehood.cz.ctx',v);for(const b of document.querySelectorAll('[data-act="cz-ctx"]')){b.classList.toggle('on',b.dataset.v===v);b.setAttribute('aria-pressed',b.dataset.v===v);}{const sb=document.querySelector('.cz-lv-studio');if(sb)sb.hidden=v!=='note';}czLivePaint();}
   else if(a==='cz-pv'){CZ.pv=!czPvOn();czLs('statehood.cz.pv',CZ.pv?'1':'0');render();}
   else if(a==='cz-undo')czUndo();
-  else if(a==='cz-fil'){CZ.f=['own','locked','new'].includes(v)?v:'all';for(const b of document.querySelectorAll('[data-act="cz-fil"]')){b.classList.toggle('on',b.dataset.v===CZ.f);b.setAttribute('aria-pressed',b.dataset.v===CZ.f);}czFilterPaint();}
-  else if(a==='cz-fil-clear'){CZ.q='';CZ.f='all';const i=document.getElementById('cz-q');if(i){i.value='';i.focus({preventScroll:true});}for(const b of document.querySelectorAll('[data-act="cz-fil"]')){b.classList.toggle('on',b.dataset.v==='all');b.setAttribute('aria-pressed',b.dataset.v==='all');}czFilterPaint();}
+  else if(a==='cz-fil'){CZ.f=['own','locked','new'].includes(v)?v:'all';czFilterPaint();const b=document.querySelector(`[data-act="cz-fil"][data-v="${CZ.f}"]`);if(b)b.focus({preventScroll:true});}
+  else if(a==='cz-res-all'){CZ.resAll.add(v);czFilterPaint();}
+  else if(a==='cz-fil-clear'){CZ.q='';CZ.f='all';const i=document.getElementById('cz-q');if(i){i.value='';i.focus({preventScroll:true});}czFilterPaint();}
   else if(a==='cz-open')czOpenSec(el.dataset.id);
   else if(a==='cz-show')czShow(el.dataset.id);
   else if(a==='cz-show-disp')uxOpen('settings',null,'#set-appearance');
   else if(a==='cz-nw-off'){CZ.fresh=new Set();render();}
   else if(a==='cz-reset')czReset(v);
-  else if(a==='cz-seeall'){const k=el.dataset.g,g=document.querySelector(`[data-act="cz-seeall"][data-g="${CSS.escape(k)}"]`)?.previousElementSibling,open=!CZ.more.has(k);if(open)CZ.more.add(k);else CZ.more.delete(k);
-    if(g)g.classList.toggle('cz-all',open);el.setAttribute('aria-expanded',String(open));el.textContent=open?'Show fewer':`See all ${g?g.children.length:''}`;}
   else if(a==='cz-leave-go'){const t=CZ.leave&&CZ.leave.v;CZ.leave=null;if(t){CZ.leaveOK=true;go(t);}}
   else if(a==='cz-leave-save'){const t=CZ.leave&&CZ.leave.v;CZ.leave=null;if(cuSave()&&t)go(t);else render();}
   else if(a==='cz-leave-stay'){CZ.leave=null;czTabFor('cz-sec-c');render();uxJump('#cz-sec-c');}
 });
-document.addEventListener('input',e=>{if(e.target&&e.target.id==='cz-q'){CZ.q=e.target.value.slice(0,60);czFilterPaint();}});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='cz-q'){CZ.q=e.target.value.slice(0,60);CZ.f='all';CZ.resAll.clear();czFilterPaint();}});
 document.addEventListener('keydown',e=>{
   const t=e.target;if(!t||!t.classList)return;
   if(t.classList.contains('cz-tab')&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const i=CZ_TABS.findIndex(x=>x[0]===t.dataset.v),L=CZ_TABS.length;
     const j=e.key==='Home'?0:e.key==='End'?L-1:(i+(e.key==='ArrowRight'?1:-1)+L)%L;czSetTab(CZ_TABS[j][0],true);}
   else if(t.id==='cz-q'&&e.key==='Escape'&&t.value){e.preventDefault();CZ.q='';t.value='';czFilterPaint();}
 });
-/* pointing at a tile puts it on the preview for as long as the pointer stays */
-document.addEventListener('pointerover',e=>{
-  if(e.pointerType!=='mouse'||S.view!=='customise'||!S.nation)return;const el=e.target.closest&&!e.target.closest('#cz-sec-p')&&e.target.closest('#main [data-czid]'),id=el?el.dataset.czid:'',cur=CZ.hov?CZ.hov.id:'';
+/* pointing at a tile puts it on the preview for as long as the pointer stays. A picker that opens under a resting mouse
+   (CZ.still) waits until the mouse has moved a little: the tile that happens to lie there was not pointed at */
+function czHover(e){
+  if(e.pointerType!=='mouse'||S.view!=='customise'||!S.nation)return;const s=CZ.still;
+  if(s){if(s===true){CZ.still=[e.clientX,e.clientY];return;}if(Math.hypot(e.clientX-s[0],e.clientY-s[1])<8)return;CZ.still=null;}
+  const el=e.target.closest&&e.target.closest('#main [data-czid]'),id=el?el.dataset.czid:'',cur=CZ.hov?CZ.hov.id:'';
   if(id===cur)return;const k=id?czTryK(id):'';CZ.hov=k?{k,id}:null;if((CZ.hov?CZ.hov.id:'')!==cur)czLivePaint();
-});
+}
+document.addEventListener('pointerover',czHover);document.addEventListener('pointermove',e=>{if(CZ.still)czHover(e);},{passive:true});
 
 /* ── the Expanded National Chronicle ──
    chron/<uid>/m/<YYYY-MM> {d: {<time>_<edict>: {i, t, o, ti, fx}}, s: {<YYYY-MM-DD>: {p, c, s}}}: a decision under a

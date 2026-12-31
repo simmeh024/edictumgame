@@ -85,7 +85,7 @@ The attacks, landings and sieges of today's wars are not changed.
 - **Nation page › Overview › Military power:** the title, the index and how far the next title is, until when a new
   nation is protected, or the 10M lock. Drawn by the lazy page `capower`.
 - **Every player's nation page:** the title, a line of the factbook under Army.
-- **The war box** (the nation's page, the map, the war office): the page asks `caPower {d}` once in five minutes and
+- **The war box** (the nation's page, the map, the War Room): the page asks `caPower {d}` once in five minutes and
   shows the server's own sentence, "Brask is too small to attack…", instead of the button; and "Brask cannot attack
   you…" where it could not. Declaring war on such a nation warns that it gives that up.
 - **Declaring** waits for the server's word. Should the save still be refused, the war is taken back out of the record
