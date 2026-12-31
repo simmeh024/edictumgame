@@ -148,7 +148,7 @@ test('refused: unpaid, short, spent already, an old page, and every reason of th
   assert.deepEqual(J([...db.store.entries()].filter(([p]) => p !== 'nations/nA')), before);
   await refused(drill(world({ base: { bb: {} } })), 'ca_dr_bld'); await refused(drill(world({ div: { mr: 'm1' } })), 'ca_dr_away'); await refused(drill(world({ div: { b: '' } })), 'ca_dr_base');
   await refused(drill(world({ slots: [bat(RIF, 60, 2)] })), 'ca_dr_top'); await refused(drill(world({ slots: [] })), 'ca_dr_empty'); await refused(drill(fakeDb({}), { pay: null, rv: 0 }), 'ca_dr_nation');
-  await drill(db, { id }); await refused(drill(db), 'ca_dr_on'); 
+  await drill(db, { id }); await refused(drill(db), 'ca_dr_on');
   /* one payment, one drill: the same id again, for another division */
   const two = world({ divs: { D2: { b: 'b1', n: 2, at: 1, s: [bat(RIF, 30)] } } }); await drill(two, { id }); await refused(drill(two, { id, d: 'D2' }), 'ca_dr_spent'); assert.equal((await drill(two, { d: 'D2' })).ok, true); assert.equal(bas(two).rdp.length, 2);
 });
@@ -216,25 +216,25 @@ test('the page’s copy of the rules is the server’s own, and the price shown 
   for (let i = 0; i < 30; i++) {
     const slots = Array.from({ length: 1 + Math.floor(rnd() * 4) }, () => { const t = rnd() < 0.5; return bat(t ? LAND : RIF, 1 + Math.floor(rnd() * (t ? 40 : 60)), Math.floor(rnd() * 3500) / 1000); }), db = world({ slots, base: BASE(Math.floor(rnd() * 6), 1) }), g = page(db, { stock: { food: 1e6 } });
     if (slots.every(s => s.x >= 2)) { assert.match(g.see(), /Every battalion is Veteran or better/); continue; }
-    const shown = g.see(), food = Number(shown.match(/Start a drill (\d+) food/)[1]), gain = Number(shown.match(/gains ([\d.]+)% of a band/)[1]);
+    const shown = g.see(), food = Number(shown.match(/Start a drill (\d+) food/)[1]), gain = Number(shown.match(/gains ([\d.]+)% of the way/)[1]);
     await g.press({ cdv: 'drill', id: 'D1' }); assert.deepEqual(g.paid, [{ food }]); assert.equal(g.sent.length, 1); const dl = army(db).div.D1.dl; assert.ok(dl && dl.due, g.CDV.msg); assert.equal(Math.round(dl.xp * 1000) / 10, gain);
   }
 });
 
 test('the card at every moment: the offer, no building, no food, under way, resting, all Veteran; nothing where it does not belong', async () => {
   const db = world(), g = page(db), t = g.see();
-  assert.match(t, /Drill 2\.5 min of training\. Every battalion below Veteran gains 5\.5% of a band of experience, the Training Range’s 10% extra included\. 1 battalion stands aside: only battles teach it more\. Start a drill 56 food/);
+  assert.match(t, /Drill Training takes 2\.5 min\. Every battalion below Veteran gains 5\.5% of the way to its next rank, the Training Range’s 10% extra included\. 1 battalion stands aside: only battles teach it more\. Start a drill 56 food/);
   assert.match(g.html(), /<button type="button" class="btn small" data-cdv="drill" data-id="D1">Start a drill<\/button>/); assert.match(g.html(), /data-cdv="dis"/);
   await g.press({ cdv: 'drill', id: 'D1' });
   assert.deepEqual(g.toasts, ['The 1st Division is in a drill: done in 2.5 min.']); assert.equal(g.CDV.army.rv, 4); assert.equal(g.CDV.busy || g.CAB.busy, false);
   /* under way: the card says so, before the record is read again and after */
-  for (const s of [() => {}, g.sync]) { s(); assert.match(g.see(), /Drill Under way Done in 2\.5 min\. Every battalion below Veteran gains 5\.5% of a band of experience\. Until then the division cannot march or change its battalions\. It defends as usual\./); const h = g.html(); assert.doesNotMatch(h, /Start a drill/); assert.doesNotMatch(h, /data-cdv="dis"/, 'no Disband'); assert.equal((h.match(/data-cdv="mv"/g) || []).length, 1, 'Move for the reserve alone'); }
+  for (const s of [() => {}, g.sync]) { s(); assert.match(g.see(), /Drill Under way Done in 2\.5 min\. Every battalion below Veteran gains 5\.5% of the way to its next rank\. Until then the division cannot march or change its battalions\. It defends as usual\./); const h = g.html(); assert.doesNotMatch(h, /Start a drill/); assert.doesNotMatch(h, /data-cdv="dis"/, 'no Disband'); assert.equal((h.match(/data-cdv="mv"/g) || []).length, 1, 'Move for the reserve alone'); }
   g.CDV.ui = { mv: { b: 'b1', i: 0 } }; assert.doesNotMatch(g.see(), /Into the 1st Division|Join the 1st Division/); g.CDV.ui = {};
   g.T = nMin(3); assert.match(g.see(), /Drill Finishing… Every battalion/);
   await run(db, g.T); g.sync(); assert.match(g.see(), /Start a drill 56 food|Start a drill 48 food/); assert.match(g.see(), /It has drilled already\. The next drill can start in 312 min\./); assert.match(g.html(), /data-cdv="drill" data-id="D1" disabled/); assert.match(g.html(), /data-cdv="dis"/, 'free again');
   g.sent.length = 0; await g.press({ cdv: 'drill', id: 'D1' }); assert.deepEqual([g.sent.length, g.CDV.msg], [0, C.DR_WHY.ca_dr_rest]);
   const see = (w, o) => page(world(w), o).see();
-  assert.match(see({ base: { bb: {} } }), /Start a drill 56 food A drill needs a Training Range or a Drill Ground at the division’s base\./); assert.match(see({ base: { bb: { drill: { lv: 1 } } } }), /gains 5% of a band of experience\. 1 battalion/);
+  assert.match(see({ base: { bb: {} } }), /Start a drill 56 food A drill needs a Training Range or a Drill Ground at the division’s base\./); assert.match(see({ base: { bb: { drill: { lv: 1 } } } }), /gains 5% of the way to its next rank\. 1 battalion/);
   assert.match(see({}, { stock: { food: 50 } }), /Start a drill 56 food You need 6 food more\./); assert.match(see({ slots: [bat(RIF, 60, 2)] }), /Drill Every battalion is Veteran or better: only real battles teach it more\./);
   for (const [w, o] of [[{ div: { mr: 'm' } }, {}], [{}, { acts: false }], [{}, { cfg: { 'drill.xp': null } }], [{}, { bare: true }]]) assert.doesNotMatch(see(w, { ...o, }), /Start a drill/);
   /* the server refused: its words, and nothing kept */

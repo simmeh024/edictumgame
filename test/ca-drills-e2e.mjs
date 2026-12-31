@@ -107,7 +107,7 @@ const go = card('D1') + ' [data-cdv="drill"]', can = () => O.$eval(go, b => !b.d
 
 /* ── 4. the card, and a drill begun ── */
 const FOOD = Math.ceil(40 * ENTRIES['crew.infantry'].def[0] / 1000), XP = 0.055;
-check('the card has the time, what it teaches and the price, and says who stands aside', await until(async () => new RegExp(`Drill[\\s\\S]*of training\\. Every battalion below Veteran gains 5\\.5% of a band of experience, the Training Range’s 10% extra included\\. 1 battalion stands aside: only battles teach it more\\.[\\s\\S]*Start a drill\\s*${FOOD} food`).test(await sec()) && await can(), 30000), (await sec()).slice(0, 1500));
+check('the card has the time, what it teaches and the price, and says who stands aside', await until(async () => new RegExp(`Drill\\s*Training takes [^.]*\\. Every battalion below Veteran gains 5\\.5% of the way to its next rank, the Training Range’s 10% extra included\\. 1 battalion stands aside: only battles teach it more\\.[\\s\\S]*Start a drill\\s*${FOOD} food`).test(await sec()) && await can(), 30000), (await sec()).slice(0, 1500));
 check('a division of Veterans has nothing to drill for', /Every battalion is Veteran or better: only real battles teach it more\./.test(await sec('D2')) && !(await O.$(card('D2') + ' [data-cdv="drill"]')), (await sec('D2')).slice(0, 900));
 await shot('card');
 const s1 = await stock();

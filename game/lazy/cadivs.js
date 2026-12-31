@@ -132,13 +132,13 @@
     const X = DR();
     if (!X || !CW() || !d.s.length) return '';
     const V = drVals(), now = Date.now(), run = X.drOn(d);
-    if (run) return `<p class="cdv-rd cdv-dr"><b>Drill</b> <span class="chip">${run.end > now ? 'Under way' : 'Finishing…'}</span> <span class="hint">${run.end > now ? `Done in ${esc(fmtWait(run.end - now))}. ` : ''}Every battalion below Veteran gains ${share(run.xp)} of a band of experience. Until then the division cannot march or change its battalions. It defends as usual.</span></p>`;
+    if (run) return `<p class="cdv-rd cdv-dr"><b>Drill</b> <span class="chip">${run.end > now ? 'Under way' : 'Finishing…'}</span> <span class="hint">${run.end > now ? `Done in ${esc(fmtWait(run.end - now))}. ` : ''}Every battalion below Veteran gains ${share(run.xp)} of the way to its next rank. Until then the division cannot march or change its battalions. It defends as usual.</span></p>`;
     if (!cabActs() || d.mr) return '';
     const base = baseOf(d), why = X.drWhy(V, d, base, now, drRest(V)), head = t => `<p class="cdv-rd cdv-dr"><b>Drill</b> <span class="hint">${t}</span></p>`;
     if (why === 'ca_dr_cfg' || why === 'ca_dr_base' || why === 'ca_dr_empty') return '';
     if (why === 'ca_dr_top') return head(esc(X.DR_WHY[why]));
     const price = drPriceOf(V, d), miss = why ? [] : cabLack(price, now), more = X.drMore(V, base), aside = d.s.length - X.drTakes(d).length;
-    return head(`${esc(fmtWait(regMs(X.drMs(V))))} of training. Every battalion below Veteran gains ${share(X.drGain(V, base))} of a band of experience${more ? `, the Training Range’s ${share(more)} extra included` : ''}.${aside ? ` ${plural(aside, 'battalion stands', 'battalions stand')} aside: only battles teach ${aside === 1 ? 'it' : 'them'} more.` : ''}`)
+    return head(`Training takes ${esc(fmtWait(regMs(X.drMs(V))))}. Every battalion below Veteran gains ${share(X.drGain(V, base))} of the way to its next rank${more ? `, the Training Range’s ${share(more)} extra included` : ''}.${aside ? ` ${plural(aside, 'battalion stands', 'battalions stand')} aside: only battles teach ${aside === 1 ? 'it' : 'them'} more.` : ''}`)
       + `<p class="cdv-rd-up"><button type="button" class="btn small" data-cdv="drill" data-id="${esc(d.id)}"${why || miss.length || CDV.busy || CAB.busy ? ' disabled' : ''}>Start a drill</button> <span class="hint">${esc(cabCost(price))}</span>`
       + (why === 'ca_dr_rest' ? ` <span class="hint">It has drilled already. The next drill can start in ${esc(fmtWait(X.drNext(d, drRest(V)) - now))}.</span>` : why ? ` <span class="hint">${esc(X.DR_WHY[why])}</span>` : miss.length ? ` <span class="hint">You need ${esc(andList(miss))} more.</span>` : '') + `</p>`;
   }
