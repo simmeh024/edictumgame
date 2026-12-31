@@ -1,5 +1,6 @@
 // The owner's price workbooks of 22 and 26 December 2026: fifteen buildings whose every upgrade step has a price of its own
 // (UP_PRICE, game/parts/js/2026-12-22-upgrade-prices.js), and the new build, retool and hour figures of the others.
+// Since 31 December 2026 the buildings that unlock from 50 million people pay twice the rule's price (UP_DEAR, the same part).
 // Prices here are the ones the game shows (food, timber and oil with their 20%). The real tables and price functions,
 // the wrapped ones included, evaluated together. Run with: node --test test/upgrade-prices.test.mjs
 import {readFileSync} from 'node:fs';
@@ -19,12 +20,15 @@ const bld=k=>lit(new RegExp(`[\\n{,] *${k}:\\{n:'(?:(?!\\{n:')[\\s\\S])*?cost:(\
 const tier=n=>lit(new RegExp(`\\d:\\{n:'${n}',cost:(\\{[^}]*\\}),(?:fix:1,gold:\\d+,)?h:([\\d.]+)`));
 
 const KEYS=['farm','sawmill','factory','harbour','tslodge','tsmason','rail','granary','mine','tsbeacon','maproom','diplo','aqueduct','dockyard','milhosp'],RES=['food','timber','iron','oil','goods'];
+/* the population, in millions, some buildings unlock at (the game's own is bldUnlockAt); any other: from the start */
+const AT={observ:49.9,keyhall:50,exchange:50,power:75,customs:75,vfarm:500};
 function load({cost=1,research=0}={}){
   const c=vm.createContext({Math,Object,RES,cxBuildK:()=>1,bHours:()=>4,cabFx:n=>({cost:n?cost:1,build:1}),rsFxN:()=>({cost:research}),
-    LND_RULES:{max:70,adm:{cap:2,h:2,hHex:3,beach:4,fast:0.8,def:1.25,near:6,bat:8}},DS_BLOCK_R:4,DS_TR:[13,15],BUILDINGS:{}});
-  for(const k of [...KEYS,'market'])c.BUILDINGS[k]={n:k,...bld(k)};
+    LND_RULES:{max:70,adm:{cap:2,h:2,hHex:3,beach:4,fast:0.8,def:1.25,near:6,bat:8}},DS_BLOCK_R:4,DS_TR:[13,15],BUILDINGS:{},bldUnlockAt:k=>AT[k]||5,upCut:n=>(n?cost:1)*(1-research)});
+  for(const k of [...KEYS,'market',...Object.keys(AT)])c.BUILDINGS[k]={n:k,...bld(k)};
   vm.runInContext([line('function bMaterialCost('),line('function bCost('),cut('const CX_UG=[','\nconst CX_WALL='),cut('const BTIER={','\nconst TIER_ROMAN='),
     cut('function bTier(k,t){','/* what a building does at its tier'),line('function cxUpList('),line('function cxUpQuote('),line('const tierUgWords='),
+    cut('const EL_FX=','\nfunction elLv('),
     cut('Object.assign(BTIER,{\n  farm:{2:','\n/* ').replace(/\n(?:function|const)[\s\S]*$/,''),cut('Object.assign(BTIER.harbour,{3:','\n\n/* ── the Museum'),
     cut('Object.assign(BTIER,{maproom:','/* ── the nation\'s Map Room'),PART,
     'this.UP_PRICE=UP_PRICE;this.BTIER=BTIER;this.tierUgWords=tierUgWords;'].join('\n'),c);
@@ -85,6 +89,29 @@ test('the cabinet and research still change what a nation pays, rounded up',()=>
   eq(load({cost:0.9}).cxUpQuote({},{},'factory',5,2).cost,{food:315,timber:360,iron:170,oil:45,goods:36});
   eq(load({cost:0.9,research:0.1}).cxUpQuote({},{},'factory',5,2).cost,{food:284,timber:324,iron:153,oil:41,goods:33});
   eq(load({cost:0.9,research:0.1}).cxUpList('factory',5,0,2),{food:350,timber:400,iron:188,oil:50,goods:40},'the list price has no discount');
+});
+
+test('upgrades of a building that unlocks from 50 million people cost twice the rule’s price, at every tier',()=>{
+  const c=load(),q=(k,to,t)=>plain(c.cxUpQuote({},{},k,to,t).cost),x2=o=>Object.fromEntries(Object.entries(o).map(([r,v])=>[r,v*2]));
+  assert.deepEqual(vm.runInContext('[UP_DEAR_AT,UP_DEAR]',c).join(),'50,2');
+  eq(q('keyhall',1,1),{timber:48,iron:58,goods:58});eq(q('keyhall',5,1),{timber:220,iron:252,goods:260});eq(q('customs',5,1),{timber:148,iron:96,goods:130});
+  eq(q('power',5,1),{timber:76,iron:200,oil:54});eq(q('vfarm',5,1),{food:214,timber:666,iron:886,oil:106,goods:304});
+  /* the same building, unlocked just below 50 million: half of it, and the same hours */
+  const at=AT.keyhall,dear=[1,2,3,4,5].map(u=>c.cxUpQuote({},{},'keyhall',u,2));
+  try{AT.keyhall=49.9;[1,2,3,4,5].forEach(u=>{const o=c.cxUpQuote({},{},'keyhall',u,2);eq(dear[u-1].cost,x2(plain(o.cost)));assert.equal(dear[u-1].hours,o.hours);});}finally{AT.keyhall=at;}
+  eq(q('market',5,1),{timber:22,iron:8,goods:26},'a building from the start pays what it did');
+  /* the refund's limit follows, and a raise to an old level keeps its old rule */
+  for(const k of ['keyhall','power','customs','vfarm'])for(let u=1;u<=5;u++)eq(c.cxUpList(k,u,0,1),q(k,u,1),k+' '+u);
+  eq(c.cxUpList('keyhall',0,1.5),{timber:76,iron:87,goods:90});
+  /* a step with a price of its own is asked as typed, whenever its building unlocks */
+  try{AT.farm=50;eq(q('farm',1,1),{timber:8,iron:4,goods:3});eq(c.cxUpList('farm',1,0,1),{timber:8,iron:4,goods:3});}finally{delete AT.farm;}
+});
+
+test('the Stock Exchange’s economy levels cost twice as much; the Market Hall’s do not',()=>{
+  const c=load(),q=(k,l)=>c.elQuote({},{},k,l);
+  eq(q('exchange',1).cost,{timber:88,iron:54,goods:162});eq(q('exchange',2).cost,{timber:114,iron:72,goods:212});
+  eq(q('market',1).cost,{food:30,timber:27,goods:22});
+  for(const k of ['exchange','market'])for(let l=1;l<=12;l++)eq(c.elList(k,l),plain(q(k,l).cost),k+' '+l);
 });
 
 test('the retool’s words: dearer than before, where the steps are not simply twice the first ones',()=>{

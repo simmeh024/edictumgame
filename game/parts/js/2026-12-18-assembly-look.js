@@ -74,7 +74,7 @@ function asmLkRostrum(d,tab){
 function asmLkHead(now){
   let I={};try{I=asmIdent(now)||{};}catch(e){}
   const bn=I.fl&&I.fl.flag?`<span class="asm-ch-bn">${flagSVG(I.fl.flag,'The banner of '+REG.name)}</span>`:ASMLK_EMB;
-  return `<figcaption class="asm-ch-h">${bn}<span class="asm-ch-ht"><span class="asm-ch-reg">The ${esc(REG.name)} Assembly <span class="asm-ch-on">in session</span></span>${I.mo&&I.mo.x?`<span class="asm-ch-mo">“${esc(I.mo.x)}”</span>`:''}</span></figcaption>`;
+  return `<figcaption class="asm-ch-h">${bn}<span class="asm-ch-ht"><span class="asm-ch-reg">The ${esc(REG.name)} Assembly <span class="asm-ch-on">in session</span></span>${I.sc?`<span class="asm-ch-scr">${asmScrLine(I,REG.name)}</span>`:''}${I.mo&&I.mo.x?`<span class="asm-ch-mo">“${esc(I.mo.x)}”</span>`:''}</span></figcaption>`;
 }
 /* the key: each group with its count, a button that shows it alone; then what a ring and a square mean */
 function asmLkKey(all){

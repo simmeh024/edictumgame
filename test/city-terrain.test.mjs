@@ -29,5 +29,5 @@ test('the labels are readable in city navigation, overview cards and details',()
   assert.equal((context.cxTerrainHTML({c:1}).match(/<svg/g)||[]).length,1);
   assert.match(html,/function cxItem\([\s\S]*?\$\{cxTerrainHTML\(ct\)\}/);
   assert.match(html,/function cxCardHTML\([\s\S]*?\$\{cxTerrainHTML\(ct\)\}/);
-  assert.match(html,/<div class="cx-terrain-title"><h3 class="city-n">\$\{esc\(ct\.nm\)\}<\/h3>\$\{cxTerrainHTML\(ct\)\}/);
+  assert.match(html,/<div class="cx-terrain-title"><h3 class="city-n">\$\{esc\(ct\.nm\)\}<\/h3>\$\{[^}]*scrPlate\([^}]*\}\$\{cxTerrainHTML\(ct\)\}/); // with the name in the nation's script between them, where it has one
 });

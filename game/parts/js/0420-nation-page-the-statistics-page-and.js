@@ -904,7 +904,7 @@ function fsRight(n,f){
     ${Array.isArray(f.q4)?`<div class="cst-row"><span class="cst-lab">The quarters</span><div class="cst-sws">${f.q4.map((c,i)=>`<input type="color" id="fs-q-${i}" data-fst-q="${i}" value="${c.toLowerCase()}" aria-label="Quarter ${i+1}">`).join('')}</div></div>`:''}
     <p class="hint">Your own stripes or quarters take the place of the pattern; the canton, emblem, border and layers stay on top.</p>`;}
   else if(tab==='words')b=`<div class="cst-row"><label class="cst-lab" for="fs-t-tx">Words on the flag</label><input class="input" id="fs-t-tx" data-fst-txt="tx" maxlength="30" value="${esc(f.tx||'')}" placeholder="${esc(n.motto||'A motto, or your nation’s name')}"></div>
-    ${f.tx?`${fsSeg('Where','tp',[['','Along the foot'],['top','Along the top'],['centre','In the middle'],['band','On a band']],f.tp||'')}${fsSeg('Typeface','tf',[['','Roman capitals'],['sans','Plain'],['script','Script'],['mono','Typewriter']],f.tf||'')}
+    ${f.tx?`${fsSeg('Where','tp',[['','Along the foot'],['top','Along the top'],['centre','In the middle'],['band','On a band']],f.tp||'')}${fsSeg('Typeface','tf',[['','Roman capitals'],['sans','Plain'],['script','Handwriting'],['mono','Typewriter'],['scr','Your script']],f.tf||'')}
       <div class="cst-row"><label class="cst-lab" for="fs-c-tc">Colour</label><input type="color" id="fs-c-tc" data-fst-col="tc" value="${safeColor(f.tc,'#FFFFFF').toLowerCase()}"></div>`:'<p class="hint">Up to thirty letters. Vexillologists warn that words are hard to read from afar; the check says so too.</p>'}`;
   else if(tab==='hist'){const H=Array.isArray(n.fgH)?n.fgH:[],V=Array.isArray(n.fgV)?n.fgV:[];b=`<div class="cst-row"><span class="cst-lab">Saved versions <span class="fs-opt">${V.length} / ${FSV_MAX}</span></span><button type="button" class="cst-b cst-pri" id="fs-vsave" data-fst="vsave">Save this as a version</button>${V.length>=FSV_MAX?'<span class="hint">The oldest makes room for it.</span>':''}</div>
     ${V.length?`<div class="fs-hist fs-vers">${V.map((v,i)=>`<figure class="fs-hfig fs-vf${FS.cmp===i?' on':''}">${flagSVG(flagNorm(v.f,n),v.nm)}<figcaption><b>${esc(v.nm)}</b>${v.t?' · '+esc(fmtDate(v.t)):''}<br><button type="button" class="linkish small" data-fst="vload" data-v="${i}">Open</button> · <button type="button" class="linkish small" data-fst="vcmp" data-v="${i}" aria-pressed="${FS.cmp===i}">${FS.cmp===i?'Stop comparing':'Compare'}</button> · <button type="button" class="linkish small" data-fst="vdel" data-v="${i}" aria-label="Delete ${esc(v.nm)}">Delete</button></figcaption></figure>`).join('')}</div>`:'<p class="hint">Keep up to six designs to come back to, or to compare beside the flag.</p>'}
@@ -947,7 +947,7 @@ function fsSet(k,v,label){
     else if(k==='snon'){if(v==='1'){f.sn=f.sn||3;}else for(const q of ['sn','so','sw','scs','sv'])delete f[q];}
     else if(k==='q4on'){if(v==='1')f.q4=[f.c[0],f.c[1],f.c[1],f.c[0]];else delete f.q4;}
     else if(k==='esh'){if(v)f.esh=1;else delete f.esh;}
-    else if(['cp','cs','so','sv','tp','tf','fb'].includes(k)){if(v)f[k]=v;else delete f[k];}
+    else if(['cp','cs','so','sv','tp','tf','fb'].includes(k)){if(v)f[k]=v;else delete f[k];if(k==='tf'){if(v==='scr'){const q=scrForFlag(scrOf(S.nation),f.tx||'');if(q)f.ts=q;else delete f.tf;}else delete f.ts;}}
   });
   fsPaint();
 }
@@ -1125,7 +1125,7 @@ document.addEventListener('input',e=>{
     fsPaint('stage');return;}
   if(t.dataset&&t.dataset.fstMn){const key=t.dataset.fstMn,x=String(t.value).replace(/[<>"`\\{}]/g,'').slice(0,80);
     fsDo('What the flag means',f=>{const m=Object.assign({},f.mn||{});if(x.trim())m[key]=x;else delete m[key];if(Object.keys(m).length)f.mn=m;else delete f.mn;});return;}
-  if(t.dataset&&t.dataset.fstTxt==='tx'){const had=!!S.czFlag.tx;fsDo('Words on the flag',f=>{const x=String(t.value).trim();if(x)f.tx=x;else{for(const q of ['tx','tp','tc','tf'])delete f[q];}});
+  if(t.dataset&&t.dataset.fstTxt==='tx'){const had=!!S.czFlag.tx;fsDo('Words on the flag',f=>{const x=String(t.value).trim();if(x){f.tx=x;if(f.tf==='scr'){const q=scrForFlag(scrOf(S.nation),x);if(q)f.ts=q;}}else{for(const q of ['tx','tp','tc','tf','ts'])delete f[q];}});
     if(had!==!!S.czFlag.tx){const pos=t.selectionStart;fsPaint();const x=document.getElementById('fs-t-tx');if(x){x.focus();try{x.setSelectionRange(pos,pos);}catch(e){}}}else fsPaint('stage');return;}
   if(t.dataset&&t.dataset.fstEvery){const from=t.dataset.fstEvery,to=String(t.value).toUpperCase();if(from===to)return;fsDo('Changed a colour everywhere',f=>fsSwap(f,from,to));t.dataset.fstEvery=to;FS.pickC=to;fsPaint('stage');return;}
   if(t.dataset&&t.dataset.fstMc){const h=String(t.value).toUpperCase(),ix=fsSelIdx(S.czFlag);fsDo('Colour of '+ix.length+' layers',f=>{for(const i of ix)if(f.layers[i])f.layers[i].c=h;});fsPaint('stage');return;}
@@ -1194,7 +1194,7 @@ function fsFix(v){
       /* the colour that is lost along the least of the emblem's edge and, among those, stands out most */
       const by=FSR.by||[[g.c[0],1]],T=by.reduce((t,q)=>t+q[1],0)||1,C=[g.c[1],g.c[2],'#FFFFFF','#111111','#F2C230','#C8102E','#1D4E9E'].map(c=>safeColor(c,'#FFFFFF')).map(c=>({c,l:fsLostTo(by,c),m:by.reduce((t,q)=>t+fsCtr(c,q[0])*q[1],0)/T}));
       g.ec=C.reduce((a,b)=>b.l<a.l-.02||(b.l<=a.l+.02&&b.m>a.m)?b:a).c.toUpperCase();}
-    else if(v==='words'){for(const q of ['tx','tp','tc','tf'])delete g[q];}
+    else if(v==='words'){for(const q of ['tx','tp','tc','tf','ts'])delete g[q];}
     else if(v==='tiny'){if(g.es==='s')delete g.es;if((g.esc||1)<.6)delete g.esc;if(g.ea&&(g.ek||6)>12)g.ek=8;}
   });
   fsPaint();
