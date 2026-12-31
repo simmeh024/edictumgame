@@ -58,7 +58,10 @@ await until(() => O.evaluate(() => G.S.isOwner === true), 15000);
 const ask = (api, q) => O.evaluate(([api, q]) => window.claude.use(api).then(a => a.request(q)).then(r => r, e => ({ err: String((e && e.message) || e), code: e && e.details && e.details.code })), [api, q]);
 const page0 = await ask('admin', { op: 'caCfg' });
 check('the portal has the numbers of upkeep and morale', page0 && page0.vals && page0.vals['upkeep.food'] === ENTRIES['upkeep.food'].def && page0.vals['upkeep.reserve'] === 0.25 && page0.vals['morale.start'] === 60 && page0.vals['morale.played'] === 48, JSON.stringify(page0 && (page0.err || Object.entries(page0.vals || {}).filter(([k]) => /^(upkeep|morale)/.test(k)))));
-const home = await reg(O), dark = await O.evaluate(() => { const U = window.EDICTUM_PROBE.caUpkeep, a = JSON.stringify(U.stock()); G.S.nation.cup = { food: 50, oil: 5, iron: 5, q: 1 }; const b = JSON.stringify(U.stock()), h = U.held(); delete G.S.nation.cup; return { same: a === b, h, sec: !!document.getElementById('cup-sec') }; });
+const home = await reg(O), dark = await O.evaluate(() => { /* what a nation makes moves with the clock, so it stands still between the two */
+  const U = window.EDICTUM_PROBE.caUpkeep, real = Date.now, t = real(); Date.now = () => t;
+  try { const a = JSON.stringify(U.stock()); G.S.nation.cup = { food: 50, oil: 5, iron: 5, q: 1 }; const b = JSON.stringify(U.stock()), h = U.held(); return { same: a === b, a, b, h, sec: !!document.getElementById('cup-sec') }; }
+  finally { Date.now = real; delete G.S.nation.cup; } });
 check('in a real region nothing is charged, whatever the save says', home !== FR && dark.same && dark.h === null && !dark.sec, JSON.stringify([home, dark]));
 
 /* ── 2. their own test nation in the Reach: one base, one division and a reserve ── */
@@ -140,11 +143,12 @@ const today = async more => { A = await army(); const now = Date.now(); await pu
 const base = () => text(O, '.cab-card[data-id="b1"], .cab-card').then(t => t.replace(/\s+/g, ' ')).catch(() => '');
 check('a new base’s morale is on its card, before its first day', await until(async () => /Morale 60 of 100/.test(await base()) && /worked out for the first time in/.test(await base()), 15000), (await base()).slice(0, 700));
 await today();
-check('a day of it moves the morale a step', await until(async () => { A = await army(); return A.bm && A.bm.b1 !== undefined && A.mo.b; }, 45000) && Math.abs(A.bm.b1 - 60) <= 5 && A.mo.nx - A.mo.t === DAY / 4, JSON.stringify([A.bm, A.mo]));
+/* the next day counts from when this one was due, so the seconds the server took to get to it are off */
+check('a day of it moves the morale a step', await until(async () => { A = await army(); return A.bm && A.bm.b1 !== undefined && A.mo.b; }, 45000) && Math.abs(A.bm.b1 - 60) <= 5 && A.mo.nx - A.mo.t <= DAY / 4 && A.mo.nx - A.mo.t > DAY / 4 - 60000, JSON.stringify([A.bm, A.mo]));
 const M = A.mo.b.b1;
 check('from what is true of it: fed, nowhere to sleep, at peace', M.p.food === 5 && M.p.room === -10 && M.p.furlough === 5 && M.p.weary === 0 && M.g === Math.round(60 + M.p.food + M.p.pay + M.p.room + M.p.furlough), JSON.stringify(M));
 await O.click('.cup-why summary').catch(() => {});
-check('the card says where it goes, and what makes it', await until(async () => { const t = await base(); return t.includes(`Morale ${A.bm.b1} of 100`) && /What makes its morale It starts from 60 Food \+5 fully fed Pay [\s\S]*Room −10 [\s\S]*Furlough \+5 [\s\S]*War weariness \+0 none/.test(t); }, 20000), (await base()).slice(0, 1200));
+check('the card says where it goes, and what makes it', await until(async () => { const t = await base(); return t.includes(`Morale ${A.bm.b1} of 100`) && /What makes its morale\s*It starts from 60\s*Food \+5 fully fed\s*Pay [\s\S]*Room −10 [\s\S]*Furlough \+5 [\s\S]*War weariness \+0 none/.test(t); }, 20000), (await base()).slice(0, 1200));
 await shot('morale', '.cab-card');
 
 /* ── 6. very low: units desert ── */
