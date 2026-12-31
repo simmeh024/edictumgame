@@ -147,7 +147,8 @@ try {
   await put((n, now) => { n.stock.goods = 0; n.stockAt = now - 864e5; n.nrp.ra = now; }); await sleep(300); s = await text('#rs-mtc');
   check('nothing left: half speed, and when it turns itself off', /short of goods\. It works at half speed and turns itself off on/.test(s) && /Making now ?0\.5 a day/.test(s), s); await shot('materials-short', '#rs-mtc');
   await put((n, now) => { n.stock.goods = 0; n.stockAt = now - 3 * 864e5; n.nrp.ra = now; delete n.mtc.w; }); await go('research'); await until(() => page.$('#rs-mtc')); await sleep(300); s = await text('#rs-mtc');
-  check('two days later it is off by itself, before any save', /It turned itself off on .* could not pay its running costs/.test(s) && !!(await page.$('#rs-mtc [data-act="mtc-sw"][data-v="on"]')) && (await now()).day === 0, s); await shot('materials-off-itself', '#rs-mtc');
+  check('two days later it is off by itself, before any save', /It turned itself off on .* could not pay its running costs/.test(s) && !!(await page.$('#rs-mtc [data-act="mtc-sw"][data-v="on"]')) && (await now()).day === 0, s);
+  check('its long run is over, and there is nothing to pay', /Daily limit ?40Gold/.test(s) && /Nothing to pay while it is off/.test(s) && await S(() => document.querySelectorAll('#rs-mtc .mtc-bad').length) === 1, s); await shot('materials-off-itself', '#rs-mtc');
   await edit(() => {}); n = await nation(); check('and the save writes it down', n.mtc.au === 1 && near(n.mtc.off, Date.now() - DAY, 6e4) && !n.mtc.w, n.mtc);
   await page.click('#rs-mtc [data-act="mtc-sw"][data-v="on"]'); await sleep(300); n = await nation(); check('starting it again takes the same three days', near(n.mtc.on - Date.now(), 3 * DAY, 6e4) && /starting up again/.test(await text('#rs-mtc')), n.mtc);
   await edit((n, now) => { const b = n.cities[0].b.find(b => b.k === 'matlab'); delete b.tr; delete b.ln; delete b.l2; n.mtc = { o: { timber: 2, oil: 1 }, k: { timber: 500 }, s: now }; });
