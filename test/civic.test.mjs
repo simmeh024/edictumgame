@@ -206,6 +206,8 @@ test('Assembly round three: standing instructions, a lent vote, endorsing at onc
   assert.deepEqual(out.own.p.dy,{m:3,d:21});assert.equal(out.own.p.g,0,'a decision for the region has no strength');
   out=await civic(b,{op:'propose',title:'Under One Banner',body:'One flag for the region.',category:'regbanner',strength:0,banner:a.uid});
   assert.equal(out.own.p.bf,a.uid);assert.equal(out.own.p.bfn,a.uid);
+  /* the region's script (docs/script-studio.md) is one that a nation of the region designed: none has here */
+  await rejects(civic(c,{op:'propose',title:'One Region, One Hand',body:'One script for the region.',category:'regscript',strength:0,banner:a.uid}),'invalid_target');
   /* the region's trunk line (docs/region-ventures.md part 3): two different nations of the region at its ends, kept with
      their names as the server reads them; never a nation of another region, the same one twice, or one end alone */
   const iron={op:'propose',title:'The Iron Road',body:'One railway across the region.',category:'regtrunk',strength:1};
@@ -216,12 +218,19 @@ test('Assembly round three: standing instructions, a lent vote, endorsing at onc
      The cycle before it passed a trunk line, whose charter is set the same way */
   const root=db.doc('assemblyRegions/'+reg),prev=st.c-1,t0=st.t0-3*DAY,L={c:prev,k:'motto-test',ti:'Steady as the Hills',tx:'A motto for the region.',cat:'regmotto',g:0,by:a.uid,bn:'A',w:'s',lt:t0+1000};
   const TL={...L,c:prev-1,k:'trunk-test',ti:'The Mistral Trunk Line',tx:'A railway for the region.',cat:'regtrunk',lt:t0-3*DAY+1000,ta:a.uid,tb:b.uid,tan:'A',tbn:'B'};
-  await db.doc(root.path+'/cycles/'+prev).set(L);await db.doc(root.path+'/cycles/'+(prev-1)).set(TL);
-  for(const p of [a,b,c]){const ref=db.doc(root.path+'/actors/'+p.uid),rec=(await ref.get()).get('record');await ref.update({record:{...rec,v:[...(rec.v||[]),{c:prev-1,k:TL.k,v:1,t:t0-2*DAY},{c:prev,k:L.k,v:1,t:t0+DAY}]}});}
+  /* and the one before that the region's script: the nation's own by then, kept as it was when the count closed */
+  const SC={...L,c:prev-2,k:'script-test',ti:'One Region, One Hand',tx:'One script for the region.',cat:'regscript',lt:t0-6*DAY+1000,bf:a.uid,bfn:'A'},an=JSON.parse((await db.doc('nations/'+a.uid).get()).get('j'));
+  await db.doc('nations/'+a.uid).update({j:JSON.stringify({...an,seed:'tern',scr:{s:77,f:'cord',ink:'#3a6b2f'}})});
+  await db.doc(root.path+'/cycles/'+prev).set(L);await db.doc(root.path+'/cycles/'+(prev-1)).set(TL);await db.doc(root.path+'/cycles/'+(prev-2)).set(SC);
+  for(const p of [a,b,c]){const ref=db.doc(root.path+'/actors/'+p.uid),rec=(await ref.get()).get('record');await ref.update({record:{...rec,v:[...(rec.v||[]),{c:prev-2,k:SC.k,v:1,t:t0-5*DAY},{c:prev-1,k:TL.k,v:1,t:t0-2*DAY},{c:prev,k:L.k,v:1,t:t0+DAY}]}});}
   await root.set({rev:st.c+5000},{merge:true});
   const closed=await civic(a,{op:'state'}),fin=closed.locks.find(x=>x.k==='motto-test');assert.ok(fin.f);assert.equal(fin.ok,1);
   const id=(await db.doc('regionIdentity/'+reg).get()).data();assert.equal(id.mo.x,'Steady as the Hills');assert.equal(id.mo.c,prev);assert.equal(id.mo.by,a.uid);
   assert.deepEqual(id.tl,{a:a.uid,b:b.uid,na:'A',nb:'B',ti:'The Mistral Trunk Line',c:prev-1,by:a.uid,bn:'A',t:t0},'the charter, in force from the close of its count');
+  assert.deepEqual(id.sc,{id:a.uid,nm:a.uid,scr:{s:77,f:'cord',ink:'#3a6b2f',k:'tern'},c:prev-2,by:a.uid,bn:'A',t:t0-3*DAY},'the script, with the seed its other numbers follow from');
+  assert.ok(closed.recs.every(r=>!r.n.scr),'the answer leaves the scripts out: the page has them');
+  const d=await player(true,true,reg);await age(d,10*DAY);out=await civic(d,{op:'propose',title:'One Region, One Hand',body:'One script for the region.',category:'regscript',strength:1,banner:a.uid});
+  assert.equal(out.own.p.bf,a.uid);assert.equal(out.own.p.bfn,a.uid);assert.equal(out.own.p.g,0);
   const book=(await db.doc(root.path+'/asmBook/'+prev).get()).data();assert.deepEqual(book.bk,undefined);assert.equal(book.vm[a.uid],1);
 });
 

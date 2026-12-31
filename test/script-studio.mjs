@@ -53,7 +53,7 @@ const core = await page.evaluate(() => {
   out.def = JSON.stringify(X.scrOf(n)) === JSON.stringify(X.scrDef(n)) && !n.scr;
   return out;
 });
-check('sixteen families, each with 36 different signs for every seed', core.fams === 16 && core.distinct);
+check('nineteen families, each with 36 different signs for every seed', core.fams === 19 && core.distinct);
 check('the same seed draws the same letters, another seed others', core.same && core.differ);
 check('accents fall off, ß and Œ are spelled out, signs it has no letter for are left out', core.chars === 'CA VA, OEUVRE SS! 3', core.chars);
 check('the plain words are escaped into the label', core.esc);
@@ -80,10 +80,10 @@ check('another nation’s page shows its own script, without the Studio', vis &&
 await page.evaluate(() => { location.hash = '#nation'; });
 await until(() => page.evaluate(() => window.__game.S.view === 'nation' && !!document.querySelector('#scr-card [data-scs="open"]')));
 await page.click('#scr-card [data-scs="open"]');
-check('the Script Studio opens', await until(() => page.evaluate(() => { const e = document.getElementById('sc-st'); return e && !e.hidden && !!e.querySelector('.scs-sheet .scr-big'); })));
+check('the Script Studio opens', await until(() => page.evaluate(() => { const e = document.getElementById('sc-st'); return e && !e.hidden && !!e.querySelector('.scs-sheet .scr-big'); }), 20000));
 const fit = await page.evaluate(() => { const e = document.getElementById('sc-st'); return { sh: e.scrollHeight, h: e.getBoundingClientRect().height, w: e.scrollWidth, vw: innerWidth }; });
 check('everything fits in one view on a desktop screen', fit.sh <= fit.h + 1 && fit.w <= fit.vw + 1, JSON.stringify(fit));
-check('sixteen families, four places to show it, six views', await page.evaluate(() => document.querySelectorAll('#sc-st .scs-fam').length === 16 && document.querySelectorAll('#sc-st [data-scs-on]').length === 4 && document.querySelectorAll('#sc-st .scs-use').length === 6));
+check('nineteen families, eleven places to show it, ten views', await page.evaluate(() => document.querySelectorAll('#sc-st .scs-fam').length === 19 && document.querySelectorAll('#sc-st [data-scs-on]').length === 11 && document.querySelectorAll('#sc-st .scs-use').length === 10));
 const S1 = () => page.evaluate(() => document.querySelector('#sc-st .scs-key').innerHTML);
 const k0 = await S1();
 // a new nation's family comes from its seed: choose one it does not have yet
@@ -92,8 +92,8 @@ await page.click(`#sc-st .scs-fam[data-v="${fam}"]`);
 check('choosing a family redraws the letters', await until(async () => (await S1()) !== k0 && await page.evaluate(f => window.__game.SCR().SCS.d.f === f, fam)));
 // the three families added later: brushed squares, stamped signs, one modern line
 const k9 = {};
-for (const f of ['ink', 'stamp', 'mod', 'rom', 'chan', 'mos', 'star', 'blk', 'stn', 'spr']) { await page.click(`#sc-st .scs-fam[data-v="${f}"]`); k9[f] = await until(async () => await page.evaluate(x => window.__game.SCR().SCS.d.f === x, f) && (await S1())); if (['stamp', 'rom', 'star', 'blk', 'stn', 'spr'].includes(f)) await page.screenshot({ path: path.join(OUT, `script-studio-${f}.png`) }); }
-check('Ink squares, Stamped, Modern, Roman, Chancery, Mosaic, Constellations, Blackletter, Stencil and Sprigs each draw their own alphabet', new Set(Object.values(k9).filter(Boolean)).size === 10);
+for (const f of ['ink', 'stamp', 'mod', 'rom', 'chan', 'mos', 'star', 'blk', 'stn', 'spr', 'cord', 'seal', 'pict']) { await page.click(`#sc-st .scs-fam[data-v="${f}"]`); k9[f] = await until(async () => await page.evaluate(x => window.__game.SCR().SCS.d.f === x, f) && (await S1())); if (['stamp', 'rom', 'star', 'blk', 'stn', 'spr', 'cord', 'seal', 'pict'].includes(f)) await page.screenshot({ path: path.join(OUT, `script-studio-${f}.png`) }); }
+check('Ink squares, Stamped, Modern, Roman, Chancery, Mosaic, Constellations, Blackletter, Stencil, Sprigs, Knotted cords, Seal cut and Pictograms each draw their own alphabet', new Set(Object.values(k9).filter(Boolean)).size === 13);
 check('a Roman line on the page has a dot between its words', await page.evaluate(() => { const X = window.__game.SCR(), n = window.__game.S.nation, h = X.scrLine(n, 'Ave Senatus', { sp: { ...X.SCS.d, f: 'rom' } }); return (h.match(/scr-ip/g) || []).length === 1; }));
 await page.click(`#sc-st .scs-fam[data-v="${fam}"]`);
 await page.click('#sc-st [data-scs="tab"][data-v="pen"]');

@@ -1,5 +1,5 @@
 /* ───────── the nation's script: an alphabet of its own (Script Studio) ─────────
-   Every nation writes in letters of its own: 36 signs (A–Z, then 0–9) drawn from a seed in one of six families. The
+   Every nation writes in letters of its own: 36 signs (A–Z, then 0–9) drawn from a seed in one of nineteen families. The
    script is a skin over ordinary words. The record keeps and sends the words as they are typed; the script is only how
    some of them are drawn: under the Overview on the nation page (always), and where the nation turns it on, its name
    under the title, the motto on the arms' scroll and on the banknotes, a line under the signature of its letters, and
@@ -7,21 +7,26 @@
    tooltip, and a moderator reads the letter as it was written. n.scr {s seed, f family, w weight 1–3, sl slant in
    degrees, tm ends, ink, on [where]}; without it a nation has the script its seed gives it. Drawn as SVG paths, so
    nothing is downloaded. */
-const SCR_FAM={ang:'Angular',brush:'Brush',wedge:'Wedge',loop:'Loops',dot:'Dots and bars',knot:'Knotwork',ink:'Ink squares',stamp:'Stamped',mod:'Modern',rom:'Roman',chan:'Chancery',mos:'Mosaic',star:'Constellations',blk:'Blackletter',stn:'Stencil',spr:'Sprigs'};
+const SCR_FAM={ang:'Angular',brush:'Brush',wedge:'Wedge',loop:'Loops',dot:'Dots and bars',knot:'Knotwork',ink:'Ink squares',stamp:'Stamped',mod:'Modern',rom:'Roman',chan:'Chancery',mos:'Mosaic',star:'Constellations',blk:'Blackletter',stn:'Stencil',spr:'Sprigs',cord:'Knotted cords',seal:'Seal cut',pict:'Pictograms'};
 /* a nation that never chose draws its family from the first six, so families added later never change its script */
 const SCR_FAM0=['ang','brush','wedge','loop','dot','knot'];
 /* the families drawn with a brush (tapered, filled strokes: no ends to choose) */
-const SCR_BRF=new Set(['brush','ink','rom','chan','mos','star','blk','stn']);
-const SCR_FAM_H={ang:'Straight cuts on a stave, as if carved in wood or stone',brush:'Strokes of a brush, thick in the middle and fine at the ends',wedge:'Wedges pressed into wet clay',loop:'Rings, hooks and curls',dot:'Bars and dots hanging from a line',knot:'Bands that loop and cross, mirrored left and right',ink:'Brush strokes pressed and lifted inside a square, after the ink-brush calligraphy of East Asia. Every sign is invented: none is a real character',stamp:'Bold rings, diamonds, bars and dots, as if pressed onto cloth with a carved stamp, after the stamped and woven cloth of West Africa. Every sign is invented',mod:'One even line, right angles and rounded corners, as on a modern sign or logo',rom:'Capitals as if cut in stone, after the inscriptions of Rome: thick and thin from a chisel-edged brush, serifs, and a dot between the words. Most signs carry a mark of their own: they are signs of your script, not Latin letters',chan:'A flowing hand for decrees and letters: each sign runs into the next, written with a broad nib held at an angle, so the downstrokes swell and the joins are hairlines',mos:'Small square tiles, each laid a little askew, as in the lettering of a Roman mosaic floor',star:'Stars of three sizes joined by fine lines, as on a chart of the night sky: each sign is a small constellation of its own, its brightest star a four-pointed spark',blk:'A dense, upright book hand for charters and decrees, after the black letter of medieval Europe: narrow strokes from a broad nib, broken into diamonds at the head and the foot. Every sign carries a mark of its own: they are signs of your script, not Latin letters',stn:'Heavy strokes cut through a stencil, as on crates and road signs: wherever two strokes meet or a shape closes, a narrow bridge of bare paper holds the stencil together, or its middle would fall out',spr:'A fine stem with leaves, buds and tendrils, as in the margins of an old herbal. The stem is only a stalk: the leaves are what you read, by how many there are, which side they grow on and how high'};
+const SCR_BRF=new Set(['brush','ink','rom','chan','mos','star','blk','stn','seal','pict']);
+/* the families whose strokes keep their own turns (the pen's roundness does nothing to them) */
+const SCR_NRD=new Set(['mos','star','stn','cord','seal','pict']);
 const SCR_TM={round:'Round',flat:'Flat',serif:'Serifs',dot:'Dots'};
 const SCR_INK={iron:['Iron gall','#2B2622'],sepia:['Sepia','#6B4423'],oxblood:['Oxblood','#7A1F1F'],royal:['Royal blue','#1F3A7A'],verdigris:['Verdigris','#1F6B5C'],gold:['Gold','#A07818']};
-const SCR_ON={title:'Under your name on your nation page',arms:'On the motto scroll of your arms',note:'The motto on your banknotes',sign:'Under your signature in letters'};
+const SCR_ON={title:'Under your name on your nation page',arms:'On the motto scroll of your arms',note:'The motto on your banknotes',sign:'Under your signature in letters',
+  val:'The value on your banknotes, beside the plain number',coin:'Your name round the foot of your coins',pass:'Your name on your identity card',map:'Your capital’s name on the map, close up',city:'The name plates of your cities',air:'The name of your airline',edict:'Over the edicts you decide'};
+/* the finer pen: how round the strokes turn (rd), how much thick differs from thin (ct); numerals of their own (nm);
+   first letters (cp); what joins the letters of a word (jn); what the ink does (fx) */
+const SCR_RD={0:'As drawn',1:'Cut',2:'Soft',3:'Round'},SCR_CT={0:'Even',1:'A little',2:'Clear',3:'Strong'},SCR_NM={tally:'Tally marks',bars:'Dots and bars',rods:'Counting rods'},SCR_CP={0:'All the same',1:'Larger first letters',2:'A framed first letter'},SCR_JN={link:'Linked',foot:'A line at the foot',head:'A line at the head'},SCR_FX={gold:'Gold leaf',bleed:'Bleeding ink',aged:'Aged'};
+const SCR_GP=[-2,8],SCR_HT=[80,130];
 const SCR_W=[0,.8,1.25,1.75],SCR_H=14,SCR_SL=14;
 const SCR_ABC='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 /* which way the words run (dr). Columns need room: the nation page and the Studio set them; a scroll, a banknote, a
    letter or the title keep a line, read from left to right */
 const SCR_DIR={ltr:'Left to right',rtl:'Right to left',ttb:'In columns',bou:'Ox-turning'};
-const SCR_DIR_H={ltr:'The line starts at the left, as this one does.',rtl:'The line starts at the right; the letters keep their shape.',ttb:'Each word stands in a column, read from the top, and the columns run from right to left. Your nation page and the Studio set your words in columns; the arms, banknotes, letters and the title under your name keep a line.',bou:'Every other word runs back the other way with its letters mirrored, as an ox turns the plough at the end of a furrow.'};
 /* signs drawn by hand (cg): on a grid of 5 × 8 points (scrNode), each stroke a run of points, one character a point
    (SCR_B); "~" makes a stroke a curve, a stroke that ends where it began is a closed shape, ".x" is a dot */
 const SCR_B='0123456789abcdefghijklmnopqrstuvwxyzABCD',SCR_MAX={st:10,pt:20,dt:6,len:480,all:9000};
@@ -40,7 +45,10 @@ function scrClean(r){
   if([1,2,3].includes(r.w))o.w=r.w;
   if(Number.isInteger(r.sl)&&Math.abs(r.sl)<=SCR_SL&&r.sl)o.sl=r.sl;
   if(Object.prototype.hasOwnProperty.call(SCR_TM,r.tm))o.tm=r.tm;
-  if(Object.prototype.hasOwnProperty.call(SCR_INK,r.ink))o.ink=r.ink;
+  if(Object.prototype.hasOwnProperty.call(SCR_INK,r.ink)||/^#[0-9a-f]{6}$/.test(r.ink))o.ink=r.ink;
+  const has=(t,v)=>typeof v!=='object'&&!!v&&Object.prototype.hasOwnProperty.call(t,v),num=(k,a,b)=>{if(Number.isInteger(r[k])&&r[k]>=a&&r[k]<=b&&r[k])o[k]=r[k];};
+  num('gp',...SCR_GP);num('rd',1,3);num('ct',1,3);num('cp',1,2);if(Number.isInteger(r.ht)&&r.ht>=SCR_HT[0]&&r.ht<=SCR_HT[1]&&r.ht%5===0&&r.ht!==100)o.ht=r.ht;
+  if(has(SCR_NM,r.nm))o.nm=r.nm;if(has(SCR_JN,r.jn))o.jn=r.jn;if(has(SCR_FX,r.fx))o.fx=r.fx;
   const on=Array.isArray(r.on)?[...new Set(r.on.filter(k=>Object.prototype.hasOwnProperty.call(SCR_ON,k)))]:[];if(on.length)o.on=on;
   /* direction; a second family blended in (mx) for a share of the letters (mp); a family for single letters (lf);
      signs drawn by hand (cg) */
@@ -49,11 +57,14 @@ function scrClean(r){
   if(Number.isInteger(r.mp)&&r.mp>=10&&r.mp<=90&&r.mp%10===0)o.mp=r.mp;
   const per=(x,ok)=>{if(!x||typeof x!=='object'||Array.isArray(x))return null;const q={};for(const [k,v] of Object.entries(x))if(k.length===1&&SCR_ABC.includes(k)&&ok(v))q[k]=v;return Object.keys(q).length?q:null;};
   const lf=per(r.lf,v=>Object.prototype.hasOwnProperty.call(SCR_FAM,v));if(lf)o.lf=lf;
+  /* a letter drawn again (rr: how many times), a letter that is locked (pn: the seed, the family and the drawing it has) */
+  const rr=per(r.rr,v=>Number.isInteger(v)&&v>0&&v<1000);if(rr)o.rr=rr;const pn=per(r.pn,scrPinOk);if(pn)o.pn=pn;
   const cg=per(r.cg,scrCodeOk);if(cg){let tot=0;for(const k of Object.keys(cg)){tot+=cg[k].length;if(tot>SCR_MAX.all)delete cg[k];}if(Object.keys(cg).length)o.cg=cg;}
   return Object.keys(o).length?o:null;
 }
 /* the script a nation writes in: its own choice over what its seed gives it */
-function scrDef(n){const k=String(n&&(n.seed||n.name)||'x'),fk=SCR_FAM0;return {s:hash('scr:'+k),f:fk[hash('scrf:'+k)%fk.length],w:2,sl:0,tm:'round',ink:'',on:[],dr:'ltr',mx:'',mp:30,lf:{},cg:{}};}
+const scrPinOk=v=>{const q=typeof v==='string'?/^([0-9a-z]{1,7})\.([a-z]+)\.(\d{1,3})$/.exec(v):null;return !!q&&parseInt(q[1],36)<4294967296&&Object.prototype.hasOwnProperty.call(SCR_FAM,q[2]);};
+function scrDef(n){const k=String(n&&(n.seed||n.name)||'x'),fk=SCR_FAM0;return {s:hash('scr:'+k),f:fk[hash('scrf:'+k)%fk.length],w:2,sl:0,tm:'round',ink:'',on:[],dr:'ltr',mx:'',mp:30,lf:{},cg:{},rr:{},pn:{},gp:0,ht:100,rd:0,ct:0,nm:'',cp:0,jn:'',fx:''};}
 function scrOf(n){return Object.assign(scrDef(n),scrClean(n&&n.scr)||{});}
 
 /* ── the letters: each is strokes (points, smooth or not, closed or not), filled shapes and dots, on a 10 × 14 box ── */
@@ -418,8 +429,59 @@ const SCR_GEN={
       S.push({p:[p,[c[0],c[1]-.8],[c[0]+o[0]*1.1,c[1]+.4],[c[0],c[1]+1.1],[c[0]-o[0]*.5,c[1]+.2]].map(v=>scrP(v[0],v[1])),sm:1});}
     else if(x<.36)for(const f of [.16,.24]){const {p,d}=scrAlong(SP,f),q=f<.2?1:-1,o=[-d[1]*q,d[0]*q];S.push({p:[p,[p[0]+o[0]*1.5-d[0]*.9,p[1]+o[1]*1.5-d[1]*.9]].map(v=>scrP(v[0],v[1]))});}
     return {S,D};
-  }
+  },
+  /* knotted cords: one to three cords hanging from the rope (scrJoin draws it over the word), each with one to three
+     knots at four heights: a single knot, a long one, a loop; now and then a side cord with a knot at its end */
+  cord(r){
+    const S=[],D=[],n=[1,2,2,3][Math.floor(r()*4)],side=r()<.28?Math.floor(r()*n):-1;
+    for(let i=0;i<n;i++){
+      const x=1+i*4.3,L=[8.6,11.2,13.6][Math.floor(r()*3)],b=(r()-.5)*1.3,p=[[x,.6],[x+b,L*.5],[x+b*.2,L]];S.push({p:p.map(q=>scrP(q[0],q[1])),sm:1});
+      const C=scrSample(p,10),at=y=>scrAlong(C,(y-.6)/(L-.6)).p,slot=[3.4,6,8.6,11.2].filter(y=>y<L-.4),m=Math.min(slot.length,1+Math.floor(r()*3));
+      for(let j=slot.length-1;j>0;j--){const q=Math.floor(r()*(j+1));[slot[j],slot[q]]=[slot[q],slot[j]];}
+      for(const y of slot.slice(0,m)){const [a,c]=at(y),t=r();
+        if(t<.5)D.push([scrP(a,c),1.12]);else if(t<.76)D.push([scrP(a,c-.95),.82],[scrP(a,c),.82],[scrP(a,c+.95),.82]);
+        else S.push({p:[0,1,2,3,4,5].map(q=>scrP(a+Math.cos(q*Math.PI/3)*1.25,c+Math.sin(q*Math.PI/3)*1.25)),sm:1,z:1});}
+      if(i===side){const [a,c]=at(4.7);S.push({p:[scrP(a,c),scrP(a+1.5,c+1.1),scrP(a+1.8,c+3.4)],sm:1});D.push([scrP(a+1.8,c+3.6),.85]);}
+    }
+    return {S,D,hl:1};
+  },
+  /* seal cut: two to four lines, level or upright, between the points of a grid of 3 × 4, cut out of a solid block. C
+     holds the cells that are cut (a lattice of 7 × 9: a wall, a point, a wall…), F what is left of the block (scrCut) */
+  seal(r){
+    const C=new Set(),n=2+Math.floor(r()*2.7),cut=(a,b)=>C.add(a+','+b),row=(y,a,b)=>{for(let x=2*a+1;x<=2*b+1;x++)cut(x,2*y+1);},col=(x,a,b)=>{for(let y=2*a+1;y<=2*b+1;y++)cut(2*x+1,y);};
+    const used=new Set();
+    for(let t=0;used.size<n&&t<20;t++){
+      const v=r()<.5,i=Math.floor(r()*(v?3:4)),k=(v?'v':'h')+i;if(used.has(k))continue;used.add(k);
+      if(v){const a=Math.floor(r()*2),b=a+2+Math.floor(r()*(2-a));col(i,a,b);}else{const w=r()<.6?2:1,a=Math.floor(r()*(3-w));row(i,a,a+w);}
+    }
+    if(r()<.45){const x=Math.floor(r()*3),y=Math.floor(r()*4);cut(2*x+1,2*y+1);}
+    const c=[...C].sort();return {S:[],C:c,F:scrCut(c,2)};
+  },
+  /* pictograms: one of the pictures below (SCR_PIC) */
+  pict(r){return scrPic(Math.floor(r()*SCR_PIC.length));}
 };
+/* a seal's block with its cells cut out, as few level bars; the heavier the pen, the thicker the walls */
+function scrCut(C,w){
+  const a=[0,1,1.3,1.62][w]||1.3,c=(10-4*a)/3,e=(14-5*a)/4,X=[0],Y=[0],cut=new Set(C),out=[];let open=[];
+  for(let i=0;i<7;i++)X.push(X[i]+(i%2?c:a));for(let i=0;i<9;i++)Y.push(Y[i]+(i%2?e:a));
+  for(let y=0;y<=9;y++){const runs=[];if(y<9)for(let x=0;x<7;x++)if(!cut.has(x+','+y)){let b=x;while(b<6&&!cut.has((b+1)+','+y))b++;runs.push([x,b]);x=b;}
+    const keep=[];for(const o of open){const j=runs.findIndex(q=>q[0]===o[0]&&q[1]===o[1]);if(j>=0){runs.splice(j,1);keep.push(o);}
+      else out.push([[X[o[0]],Y[o[2]]],[X[o[1]+1],Y[o[2]]],[X[o[1]+1],Y[y]+(y<9?.05:0)],[X[o[0]],Y[y]+(y<9?.05:0)]].map(q=>scrP(q[0],q[1])));}
+    open=keep.concat(runs.map(q=>[q[0],q[1],y]));}
+  return out;
+}
+/* the pictures, in half units (scrH: one character across, 0–k, one down, 0–s): l a line, c a curve, z and o the same
+   closed, p a filled shape, q a filled round shape, d a dot (its size 1–6, its place) */
+const SCR_PIC='qeedhai7h6e7baadb la3a7 lalap l0e3e lheke l3759 lh7f9 l3l5j lhlfj|qe3652e6nep9k8e98|o1e68c9fecj6k pfek7kl d25d|c0753a7fbk7 c0f5baffjkf c0n5janfrkn|z0p84dffckp p845c7b9dbb|p0da3kd z3dhdhp3p p8p8icicp|qh9feag5e3954a2f4 laeaq l5qfq|pa1ga4a pa7jl1l lalar|o0e59a7f9kefjal5j d6ae|of6eaab6a5662a1e2 labaq lakfk laqgq|pa2dakbeggpak4p6g0b7a|p0ikigp4p laia2 pb3ifbf p969f3f|p0l075da4fdk7kl l0pkp|oa2h9gham4h39 la7ar ladda lah7e|qa2eahieoaq6o3i6a|qb1g9ihfoaq5o2h5a8d|p23i3gbbg9g4b lagap l4pgp|l626r p74g1k8gf7c|pa2f6ggkl0l4g56 d3ap|lara6 pa1g949 lam5r lamfr|okehlao3l0e37a4h7 la4ao l0eke l37hl lh73l|q0d36a3h6kdae p7edefq5q|cf48348bcghbn2o d3h5|zap0d35a3h5kd lapa3 lap47 lapg7|p72d2c6fccneq6q8n5c86 c8425296c cc4i5i9ec|l414r lg1gr l47g7 l4ege l4lgl|za3kp0p pacep6p la3a0|p2262658582c2c5e5e2i2i9fcgq4q5c29|qi1944c5kchha l9d1r|qa8e4j6jdap1d1664|z54f4kbap0b l0bkb lap6b lapeb|z33h33php pagfp5p p68e8ae|q3h0d4994e6gakdhh l5k3p lak8p lfkdp|qa9f7jchlcqap8q3l1c57 la9a4 pb5h1g6|p1b55f5jb la5a1 q3dhdgkar4k|z1378d8j3jhdo7o1h d26e d2ee l8jcj|ohefkam5k3e58a6f8 d5a3 d318 d3j8 d32m d3im za9eeaj6e|qhhflam5l3h5dacfd c4d0833 cgdk8h3 l3366 lh3e6 l4k0o lgkko l7l5q ldlfq|od4c6a7867482a1c2 la7aq l5bfb c1g4naqgnjg|pa0c4ci8i84 l3jhj lajaq d3ar|z13j3jeaq1e p13a3ad1d padjdjeaq|p55f5gi4i l0kkk|p52d2dfkjkn5n l5qkq|z58f8hl3l l2pip c58a1f8 qaadgaj7g|oj6g8a9481644a3g4 l161m lj6jm c1m5paqfpjm l1a6nabenja|c0955acf5k9 c4k7hamdhgk|q4986cck9gi9k4f p09575b l9k9r ldjdr|p5dgdgldq8q5l l6d65 l9d92 lcdc3 lfdf6 l6k1e|p23f3j7fb2b l9b9r|p09k9kniniigfefcicn8n8i6f4f2i2n0n l05k5 l4549 la5a9 lg5g9|l313r p42j2e8je4e|z05a8k5kmap0m la8ap l3b7c ldchb l3g7h ldhhg|p6cecep6p qa1d6aa76 l1qjq|d5a3 d5g7 d5ee d56e d547 lacar paphjgp|lara2 la954 la9f4 laf49 lafg9 lal4f lalgf|p04k4kb0b l1b1o l6b6o labao lebeo ljbjo|caeddch7h5ba6h9iibo2l|pa1cckecgar8g0e8c|la2aq l4qgq l36h6 l363f lh6hf p0f6f3k pefkfhk|pa1h5kd0d35 cadandqgm|p79d9fr5r p72d2d777 l0143 l0846 lg3k1 lg6k8|p7dddgr4r l22ii li22i|p81c1cq8q l8h2h29 lceiei5|ojchhcj7h5c77c5h7 c183l9oko l1803 l1844 ccce9999f|q9d23094e1m8j qbdi3k9gejmcj la9an la973 la9d3|l12j2 l36h6 l565m la6am lf6fm l1qjq|la6ar c373c6gaheghch7 pa0d777 p326808 ph2k8e8'.split('|');
+const SCR_PICM=new Map();
+function scrPic(i){
+  let g=SCR_PICM.get(i);if(!g){const S=[],F=[],D=[];
+    for(const t of SCR_PIC[i].split(' ')){const k=t[0],P=[];if(k==='d'){D.push([[scrH(t[2]),scrH(t[3])],+t[1]*.42]);continue;}
+      for(let j=1;j+1<t.length;j+=2)P.push([scrH(t[j]),scrH(t[j+1])]);
+      if(k==='p')F.push(P);else if(k==='q')F.push(scrSampleZ(P,5,1).slice(0,-1).map(q=>scrP(q[0],q[1])));else S.push(Object.assign({p:P,sm:k==='c'||k==='o'?1:0},k==='z'||k==='o'?{z:1}:{}));}
+    g={S,F,D};SCR_PICM.set(i,g);}
+  return {S:g.S,F:g.F,D:g.D};
+}
 /* a polyline of right angles with each corner turned on a quarter circle of radius rad */
 function scrRound(P,rad){
   const out=[scrP(P[0][0],P[0][1])];
@@ -442,13 +504,54 @@ const SCR_PUNCT={'.':{D:[[[1,13],1.1]],w:2.2},',':{S:[{p:[[1.6,12],[.6,15]]}],w:
 /* the glyph's own outline, for telling two letters apart */
 const scrGSig=g=>JSON.stringify([g.S||[],g.F||[],g.D||[],g.T||[]]);
 const SCR_MEMO=new Map();
+/* the drawn shape of a glyph as points about half a unit apart, for telling two letters apart by eye and for the link
+   between two letters */
+const SCR_PTS=new WeakMap();
+function scrPts(g){
+  let v=SCR_PTS.get(g);if(v)return v;v=[];
+  for(const t of g.S||[])if(t.p.length>1)v.push(...scrDense(t.z?scrSampleZ(t.p,6,t.sm):t.sm||g.br&&!g.nib?scrSample(t.p,6):t.p,.6));
+  for(const q of g.F||[])v.push(...scrDense(q.concat([q[0]]),.6));
+  for(const [c,r] of g.D||[])v.push(c,[c[0]-r,c[1]],[c[0]+r,c[1]],[c[0],c[1]-r],[c[0],c[1]+r]);for(const [c] of g.T||[])v.push(c);
+  if(!v.length)v.push([g.x0||0,7]);SCR_PTS.set(g,v);return v;
+}
+/* two letters look alike when every point of each lies this close to the other, each set on its own middle; a letter drawn
+   again is to be further than SCR_APART from every other. First by a coarse picture of each, a row of bits a step high
+   (m), against the other's a step wider all round (w): almost every pair is told apart there, and only the rest are
+   measured point by point */
+const SCR_ALIKE=.8,SCR_APART=1.3,SCR_BITS=new WeakMap();
+function scrBits(g){
+  let v=SCR_BITS.get(g);if(v)return v;const c=(g.x0||0)+g.w/2,m=new Int32Array(24),w=new Int32Array(24),P=(g.C?g.C.map(k=>k.split(',').map((q,i)=>q*1.5+(i?.7:.5))):scrPts(g)).map(p=>[p[0]-c,p[1]]);
+  for(const p of P)m[Math.max(1,Math.min(22,Math.floor(p[1]/SCR_APART)+4))]|=1<<Math.max(1,Math.min(29,Math.floor(p[0]/SCR_APART)+15));
+  for(let i=1;i<23;i++){const b=m[i-1]|m[i]|m[i+1];w[i]=b|b<<1|b>>1;}
+  v={P,m,w};SCR_BITS.set(g,v);return v;
+}
+function scrAlike(a,b,far){
+  if(a===b)return true;const A=scrBits(a),B=scrBits(b);for(let i=1;i<23;i++)if(A.m[i]&~B.w[i]||B.m[i]&~A.w[i])return false;
+  const T=(far||SCR_ALIKE)**2,near=(P,Q)=>P.every(p=>Q.some(q=>{const x=p[0]-q[0],y=p[1]-q[1];return x*x+y*y<=T;}));return near(A.P,B.P)&&near(B.P,A.P);
+}
+const scrSet1=g=>{scrBox(g);if(g.jn){g.x0=0;g.w=10;}return g;};
+/* one letter drawn again: the k-th drawing of this letter in this alphabet, unlike the others (G) */
+function scrAgain(s,f,i,k,G){
+  const r=rng(hash('scr-r:'+s+':'+f+':'+i+':'+k)),gen=SCR_GEN[f]||SCR_GEN.ang;let g=null;
+  for(let t=0;t<60;t++){g=scrSet1(gen(r));if(!G.some((o,j)=>o&&j!==i&&scrAlike(g,o,t<45?SCR_APART:0)))break;}
+  return g;
+}
+const SCR_RR=new Map();
+function scrDraw(s,f,i,k){
+  const G=scrGlyphs(s,f);if(!k)return G[i];const key=s+':'+f+':'+i+':'+k;let g=SCR_RR.get(key);
+  if(!g){g=scrAgain(s,f,i,k,G);SCR_RR.set(key,g);if(SCR_RR.size>200)SCR_RR.delete(SCR_RR.keys().next().value);}
+  return g;
+}
 function scrGlyphs(s,f){
   const key=s+':'+f;let v=SCR_MEMO.get(key);if(v)return v;
   const r=rng(hash('scr-g:'+key)),gen=SCR_GEN[f]||SCR_GEN.ang,seen=new Set();v=[];
   for(let i=0;i<SCR_ABC.length;i++){
     let g=null;for(let t=0;t<40;t++){g=gen(r);const k=scrGSig(g);if(!seen.has(k)){seen.add(k);break;}}
-    scrBox(g);if(g.jn){g.x0=0;g.w=10;}v.push(g);
+    v.push(scrSet1(g));
   }
+  /* a letter that came out like one before it (until 31 December 2026 some alphabets had such pairs) is drawn again, from
+     numbers of its own, so every other letter of the alphabet stays as it was */
+  for(let i=1;i<v.length;i++)if(v.some((o,j)=>j<i&&scrAlike(o,v[i])))v[i]=scrAgain(s,f,i,0,v);
   SCR_MEMO.set(key,v);if(SCR_MEMO.size>40)SCR_MEMO.delete(SCR_MEMO.keys().next().value);
   return v;
 }
@@ -496,18 +599,68 @@ function scrEdParse(code){
   return {st,dt};
 }
 function scrEdCode(m){return m.st.filter(t=>t.p.length>=2).map(t=>'@'+t.c+t.b+t.w+t.p.map(q=>scrHc(q[0])+scrHc(q[1])).join('')).concat(m.dt.map(t=>':'+t.z+scrHc(t.p[0])+scrHc(t.p[1]))).join(',');}
-/* the family a letter is drawn from: its own (lf), else the blended family for its share of the letters, else the
-   alphabet's; 'own' for a sign drawn by hand */
+/* the family a letter is drawn from: the one it is locked with (pn), its own (lf), else the blended family for its share
+   of the letters, else the alphabet's; 'own' for a sign drawn by hand, 'num' for a numeral of its own kind (nm) */
 function scrFamOf(sp,c){
-  if(sp.cg&&sp.cg[c])return 'own';if(sp.lf&&SCR_FAM[sp.lf[c]])return sp.lf[c];
+  if(sp.cg&&sp.cg[c])return 'own';if(sp.pn&&sp.pn[c])return sp.pn[c].split('.')[1];if(sp.lf&&SCR_FAM[sp.lf[c]])return sp.lf[c];if(sp.nm&&SCR_NM[sp.nm]&&c>='0'&&c<='9')return 'num';
   const mx=sp.mx&&sp.mx!==sp.f&&SCR_FAM[sp.mx]?sp.mx:'';return mx&&hash('scr-mix:'+sp.s+':'+c)%100<(sp.mp||30)?mx:sp.f;
 }
 /* the 36 signs as this nation writes them */
 const SCR_SET=new Map();
 function scrSet(sp){
-  const key=JSON.stringify([sp.s,sp.f,sp.mx&&sp.mx!==sp.f?sp.mx:'',sp.mp||30,sp.lf||{},sp.cg||{}]);let v=SCR_SET.get(key);if(v)return v;
-  v=[...SCR_ABC].map((c,i)=>{const f=scrFamOf(sp,c);return f==='own'?scrCustom(sp.cg[c]):scrGlyphs(sp.s,f)[i];});
+  const mx=sp.mx&&sp.mx!==sp.f?sp.mx:'',key=JSON.stringify([sp.s,sp.f,mx,sp.mp||30,sp.lf||{},sp.cg||{},sp.rr||{},sp.pn||{},sp.nm||'',sp.rd||0,sp.ht||100,sp.w||2]);let v=SCR_SET.get(key);if(v)return v;
+  const F=[...SCR_ABC].map(c=>scrFamOf(sp,c)),rr=sp.rr||{},pn=sp.pn||{},lf=sp.lf||{};
+  v=[...SCR_ABC].map((c,i)=>{const f=F[i];if(f==='own')return scrCustom(sp.cg[c]);if(f==='num')return scrNum(sp.nm,i-26);
+    if(pn[c]){const q=pn[c].split('.');return scrDraw(parseInt(q[0],36),q[1],i,+q[2]);}return scrDraw(sp.s,f,i,rr[c]||0);});
+  /* letters of several families in one alphabet: one that happens to look like another is drawn again, unless the nation
+     chose it itself (then the Studio says so) */
+  if(F.some(f=>f!==sp.f))for(let i=0;i<v.length;i++){const c=SCR_ABC[i];if(F[i]==='own'||F[i]==='num'||pn[c]||lf[c]||rr[c])continue;if(v.some((o,j)=>j!==i&&scrAlike(o,v[i])))v[i]=scrAgain(sp.s,F[i],i,-1,v);}
+  v=v.map((g,i)=>scrShape(g,sp,F[i]));
   SCR_SET.set(key,v);if(SCR_SET.size>60)SCR_SET.delete(SCR_SET.keys().next().value);return v;
+}
+/* a glyph with every point moved: X and Y the new places, kx how much wider, k the size of its tiles and dots */
+function scrMove(g,X,Y,kx,k){
+  const P=q=>scrP(X(q[0]),Y(q[1]));
+  return Object.assign({},g,{S:(g.S||[]).map(t=>Object.assign({},t,{p:t.p.map(P)})),F:(g.F||[]).map(q=>q.map(P)),D:(g.D||[]).map(([c,r])=>[P(c),r*k]),T:(g.T||[]).map(([c,a])=>[P(c),a]),x0:X(g.x0||0),w:g.w*kx,k:(g.k||1)*k});
+}
+/* the finer pen's shapes: the walls of a seal, the turns of the strokes (rd: cut straight, corners eased, every stroke
+   bowed), and the letter's height against its width (ht), drawn as narrower or wider letters so a line keeps its height */
+function scrShape(g,sp,f){
+  let o=g;if(g.C&&(sp.w||2)!==2)o=Object.assign({},g,{F:scrCut(g.C,sp.w)});
+  if(sp.rd&&!SCR_NRD.has(f)&&f!=='num')o=Object.assign({},o,{S:(o.S||[]).map(t=>scrTurn(t,sp.rd))});
+  const k=100/(sp.ht||100);if(k!==1){const a=o.x0||0;o=scrMove(o,x=>a+(x-a)*k,y=>y,k,1);if(k<1)o.k=k;}
+  return o;
+}
+function scrTurn(t,rd){
+  const p=t.p,n=p.length,ln=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+  if(rd===1)return t.sm||t.pf!=null?Object.assign({},t,{sm:0,sh:1}):t;if(t.sm)return t;
+  if(rd===2){if(n<3)return t;const out=[],z=t.z?1:0;
+    for(let i=0;i<n;i++){if(!z&&(i===0||i===n-1)){out.push(p[i]);continue;}const b=p[i],a=p[(i+n-1)%n],c=p[(i+1)%n],u=Math.min(.42,1.9/(ln(a,b)||1)),v=Math.min(.42,1.9/(ln(b,c)||1)),A=[b[0]+(a[0]-b[0])*u,b[1]+(a[1]-b[1])*u],B=[b[0]+(c[0]-b[0])*v,b[1]+(c[1]-b[1])*v];
+      for(let j=0;j<=4;j++){const s=j/4;out.push(scrP((1-s)*(1-s)*A[0]+2*(1-s)*s*b[0]+s*s*B[0],(1-s)*(1-s)*A[1]+2*(1-s)*s*b[1]+s*s*B[1]));}}
+    return Object.assign({},t,{p:out,sh:1});}
+  if(n>2)return Object.assign({},t,{sm:1});const L=ln(p[0],p[1]);if(L<4)return t;const dx=(p[1][0]-p[0][0])/L,dy=(p[1][1]-p[0][1])/L,h=L*.085*((Math.round(p[0][0]*2+p[1][1]*2)&1)?-1:1);
+  return Object.assign({},t,{p:[p[0],scrP((p[0][0]+p[1][0])/2-dy*h,(p[0][1]+p[1][1])/2+dx*h),p[1]],sm:1});
+}
+/* numerals of their own (nm): tally marks (five are four crossed through), a bar for five and a dot for one, or counting
+   rods (a level rod for five over upright ones); nought is a small ring */
+function scrNum(k,d){
+  const S=[],D=[],v=(x,a,b)=>S.push({p:[scrP(x,a),scrP(x,b)]}),one=d%5,five=d>=5;
+  if(!d)S.push({p:[0,1,2,3,4,5,6,7].map(i=>scrP(3+Math.cos(i*Math.PI/4)*2.6,(k==='bars'?9:7)+Math.sin(i*Math.PI/4)*3.4)),sm:1,z:1});
+  else if(k==='tally'){let x=0;if(five){for(let i=0;i<4;i++)v(i*1.9,1,13);S.push({p:[scrP(-1.1,10.6),scrP(6.8,3.4)]});x=8.7;}for(let i=0;i<one;i++)v(x+i*1.9,1,13);}
+  else if(k==='bars'){if(five)S.push({p:[scrP(0,10.5),scrP(9,10.5)]});for(let i=0;i<one;i++)D.push([scrP(4.5+(i-(one-1)/2)*2.6,five?6.6:9),1.15]);}
+  else{if(five)S.push({p:[scrP(0,1.4),scrP(8,1.4)]});const n=five?one:d,w=Math.min(8,(n-1)*2.4);for(let i=0;i<n;i++)v(4+(n>1?i*w/(n-1)-w/2:0),five?1.4:1,13);if(five&&!one)S.push({p:[scrP(0,5),scrP(8,5)]});}
+  /* room either side: marks side by side would run into the next figure's */
+  const g=scrBox({S,D});g.x0-=1.4;g.w+=2.8;return g;
+}
+/* first letters (cp 1): the letters after the first are drawn smaller, their feet on the line (from the rope, or round
+   the join of a flowing hand); cp 2: the first letter of a line in a frame with a diamond at each corner */
+const SCR_SML=new WeakMap(),SCR_INI=new WeakMap();
+function scrSmall(g){let m=SCR_SML.get(g);if(!m){const k=.76,a=g.x0||0,b=g.hl?1:g.jn?10:14;m=scrMove(g,x=>a+(x-a)*k,y=>b+(y-b)*k,k,k);SCR_SML.set(g,m);}return m;}
+function scrInitial(g){
+  let m=SCR_INI.get(g);if(m)return m;const k=.7,a=g.x0||0,W=Math.max(11,g.w*k+4.4),o=(W-g.w*k)/2;m=scrMove(g,x=>o+(x-a)*k,y=>7+(y-7)*k,k,k);
+  const box=(l,t,e,b)=>[[l,t],[e,t],[e,b],[l,b]],dia=(x,y)=>[[x,y-1.15],[x+1.15,y],[x,y+1.15],[x-1.15,y]];
+  m.F=m.F.concat([box(0,0,W,14),box(.8,.8,W-.8,13.2).reverse(),dia(0,0),dia(W,0),dia(W,14),dia(0,14)]);
+  m.x0=-.6;m.w=W+1.2;m.jn=0;m.ini=1;SCR_INI.set(g,m);return m;
 }
 /* a glyph turned left for right, within its own width (the ox-turning words) */
 const SCR_MIR=new WeakMap();
@@ -516,9 +669,14 @@ function scrMirror(g){
   m=Object.assign({},g,{S:(g.S||[]).map(t=>Object.assign({},t,{p:t.p.map(P)})),F:(g.F||[]).map(q=>q.map(P)),D:(g.D||[]).map(([c,r])=>[P(c),r]),T:(g.T||[]).map(([c,a])=>[P(c),-a])});SCR_MIR.set(g,m);return m;
 }
 /* the words as letters of the script: accents fall off, case is one, letters it has no sign for are left out */
-const SCR_FOLD={'ß':'SS','Æ':'AE','Œ':'OE','Ø':'O','Ł':'L','Đ':'D','Þ':'TH','Ð':'D','Ħ':'H','Ŋ':'NG'};
+const SCR_FOLD={'ß':'SS','Æ':'AE','Œ':'OE','Ø':'O','Ł':'L','Đ':'D','Þ':'TH','Ð':'D','Ħ':'H','Ŋ':'NG','ı':'I'};
+/* Cyrillic and Greek words are written by their sound: each letter, then the letters that stand for it (none for the
+   hard and the soft sign) */
+for(const q of 'АA БB ВV ГG ДD ЕE ЁYO ЖZH ЗZ ИI ЙY КK ЛL МM НN ОO ПP РR СS ТT УU ФF ХKH ЦTS ЧCH ШSH ЩSHCH Ъ ЫY Ь ЭE ЮYU ЯYA ҐG ЄYE ІI ЇYI ЎU ЈJ ЉLJ ЊNJ ЂDJ ЋC ЏDZ ЃGJ ЌKJ ЅDZ ΑA ΒV ΓG ΔD ΕE ΖZ ΗI ΘTH ΙI ΚK ΛL ΜM ΝN ΞX ΟO ΠP ΡR ΣS ΤT ΥY ΦF ΧCH ΨPS ΩO'.split(' '))SCR_FOLD[q[0]]=q.slice(1);
+const SCR_FOLDR=/[ßÆŒØŁĐÞÐĦŊıЀ-ґΑ-Ω]/g;
 function scrChars(t){
-  const s=String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[ßÆŒØŁĐÞÐĦŊ]/g,c=>SCR_FOLD[c]||c);
+  const up=String(t||'').normalize('NFC').replace(/[ЁёЙйЇїЎўЃѓЌќ]/g,c=>SCR_FOLD[c.toUpperCase()]);
+  const s=up.normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(SCR_FOLDR,c=>SCR_FOLD[c]!=null?SCR_FOLD[c]:c);
   const out=[];for(const c of s){if(/\s/.test(c)){if(out.length&&out[out.length-1]!==' ')out.push(' ');}else if(SCR_ABC.includes(c)||SCR_PUNCT[c])out.push(c);}
   while(out[out.length-1]===' ')out.pop();return out;
 }
@@ -526,10 +684,11 @@ function scrChars(t){
    o.v: columns are allowed here (else writing in columns keeps a line, left to right); o.wi: the number of the first
    word, so ox-turning alternates when a line is drawn a word at a time */
 function scrLay(sp,t,o){
-  o=o||{};const G=scrSet(sp),dr=sp.dr==='ttb'&&!o.v?'ltr':(sp.dr||'ltr'),wt=SCR_W[sp.w||2],gap=sp.f==='dot'?1.6:2.4+wt*.6,sw=sp.f==='dot'?4:6,words=[],items=[];let word=[];
+  o=o||{};const G=scrSet(sp),dr=sp.dr==='ttb'&&!o.v?'ltr':(sp.dr||'ltr'),wt=SCR_W[sp.w||2],hg=sp.f==='dot',gp=(sp.gp||0)*.6,gap=(hg?1.6:sp.f==='seal'?1.1:2.4+wt*.6)+gp,sw=(hg?4:6)+Math.max(gp*1.5,0),words=[],items=[];let word=[];
   for(const c of scrChars(t)){
     if(c===' '){if(word.length){words.push(word);word=[];}continue;}
-    word.push({g:SCR_PUNCT[c]?Object.assign({x0:0},SCR_PUNCT[c]):G[SCR_ABC.indexOf(c)],c,x:0,y:0});
+    let g=SCR_PUNCT[c]?Object.assign({x0:0,pt:1},SCR_PUNCT[c]):G[SCR_ABC.indexOf(c)];if(sp.cp&&!g.pt)g=word.length?sp.cp===1?scrSmall(g):g:sp.cp===2&&!words.length&&!o.wi?scrInitial(g):g;
+    word.push({g,c,x:0,y:0});
   }
   if(word.length)words.push(word);
   if(dr==='ttb'){
@@ -542,7 +701,22 @@ function scrLay(sp,t,o){
   words.forEach((w,wi)=>{const back=dr==='bou'&&(wi+(o.wi||0))%2===1;let pv=null;for(const it of back?w.slice().reverse():w){if(back)it.g=scrMirror(it.g);if(pv&&pv.g.jn&&it.g.jn)x-=gap;it.x=x-(it.g.x0||0);items.push(it);x+=it.g.w+gap;pv=it;}x+=sw-gap;});
   const W=Math.max(0,x-sw);
   if(dr==='rtl')for(const it of items){const l=it.x+(it.g.x0||0);it.x=W-(l+it.g.w)-(it.g.x0||0);}
+  if(sp.jn||sp.f==='cord')scrJoin(sp,words,gap);
   return {items,words,w:W,h:SCR_H,v:0};
+}
+/* what joins the letters of a word, as path data on each letter (it.j), so it bends with them on a scroll: the rope the
+   cords hang from (two strands that cross), a line at the foot or the head, or a link from the right edge of a letter to
+   the left edge of the next */
+function scrJoin(sp,words,gap){
+  const f=v=>Math.round(v*100)/100;
+  for(const w of words){const W=w.slice().sort((a,b)=>a.x+(a.g.x0||0)-b.x-(b.g.x0||0));
+    W.forEach((it,i)=>{const l=it.x+(it.g.x0||0),a=i?l-gap/2:l-.8,nx=W[i+1],b=nx?l+it.g.w+gap/2:l+it.g.w+.8;let d='';
+      if(sp.f==='cord'){const n=Math.max(4,Math.ceil((b-a)/.55));for(const s of [1,-1])for(let k=0;k<=n;k++){const x=a+(b-a)*k/n;d+=(k?'L':'M')+f(x)+' '+f(.5+s*.95*Math.sin(x*1.45));}}
+      if(sp.jn==='foot'||sp.jn==='head'&&sp.f!=='dot'&&sp.f!=='cord')d+=`M${f(a)} ${sp.jn==='foot'?14:0}H${f(b)}`;
+      else if(sp.jn==='link'&&nx&&!it.g.pt&&!nx.g.pt&&!(it.g.jn&&nx.g.jn)){
+        let e=null,s=null;for(const q of scrPts(it.g))if(!e||q[0]+q[1]*.12>e[0]+e[1]*.12)e=q;for(const q of scrPts(nx.g))if(!s||q[0]-q[1]*.12<s[0]-s[1]*.12)s=q;
+        const x1=e[0]+it.x,x2=s[0]+nx.x,h=Math.max(.8,(x2-x1)/2);d+=`M${f(x1)} ${f(e[1])}C${f(x1+h)} ${f(e[1]+1)} ${f(x2-h)} ${f(s[1]+1)} ${f(x2)} ${f(s[1])}`;}
+      it.j=d;});}
 }
 /* Catmull-Rom through the points, as cubic Béziers */
 function scrSmooth(p,z){
@@ -564,19 +738,22 @@ function scrSampleZ(p,k,sm){
   for(let i=0;i<n;i++){const a=P(i-1),b=P(i),c=P(i+1),e=P(i+2);for(let j=0;j<k;j++){const t=j/k;if(!sm){out.push([b[0]+(c[0]-b[0])*t,b[1]+(c[1]-b[1])*t]);continue;}const t2=t*t,t3=t2*t;out.push([0,1].map(q=>.5*((2*b[q])+(-a[q]+c[q])*t+(2*a[q]-5*b[q]+4*c[q]-e[q])*t2+(-a[q]+3*b[q]-3*c[q]+e[q])*t3)));}}
   out.push(out[0]);return out;
 }
+/* how thin a pen's thinnest stroke is, by its contrast (ct) */
+const SCR_CTL=[1,.5,.3,.16];
 /* one glyph as path data at x0: strokes (drawn with the pen) and fills (wedge heads, dots, brush strokes, end dots) */
 function scrPaths(g,ox,sp){
   const f=v=>Math.round(v*100)/100,X=x=>f(x+ox),w=SCR_W[sp.w||2];let st='',fl='';
   const dot=(x,y,r)=>`M${f(x-r)} ${f(y)}a${f(r)} ${f(r)} 0 1 0 ${f(2*r)} 0a${f(r)} ${f(r)} 0 1 0 ${f(-2*r)} 0Z`;
   for(const s of g.S||[]){
     const p=s.p.map(q=>[q[0]+ox,q[1]]);
-    if(g.br||s.br){const pts=s.z?scrSampleZ(p,8,s.sm):s.sm||g.br&&!g.nib?scrSample(p,8):scrSampleL(p,8),n=pts.length,L=[],R=[],pf=s.pf||0,k=g.br?(g.nk||(s.pf?.8:.75)):(.42+.18*w)/w*(s.wm||1),D=[];
-      for(let i=0;i<n;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(n-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,t=i/(n-1),h=w*k*(g.nib?.16+.84*Math.abs(Math.sin(Math.atan2(dy,dx)+g.nib)):SCR_PF[pf](t));D.push([dx/l,dy/l,h]);L.push([pts[i][0]-dy/l*h,pts[i][1]+dx/l*h]);R.push([pts[i][0]+dy/l*h,pts[i][1]-dx/l*h]);}
+    const pc=!g.br&&!s.br&&sp.ct?sp.ct:0;
+    if(g.br||s.br||pc){const pts=s.z?scrSampleZ(p,8,s.sm):(s.sm||g.br&&!g.nib)&&!s.sh?scrSample(p,8):scrSampleL(p,8),n=pts.length,L=[],R=[],pf=s.pf||0,k=pc?.5+.1*pc:g.br?(g.nk||(s.pf?.8:.75)):(.42+.18*w)/w*(s.wm||1),nib=g.nib||(pc?.62:0),lo=pc?SCR_CTL[pc]:sp.ct?.16-.04*sp.ct:.16,ex=1+(pc?0:(sp.ct||0)*.3),D=[];
+      for(let i=0;i<n;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(n-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,t=i/(n-1),h=w*k*(nib?lo+(1-lo)*Math.pow(Math.abs(Math.sin(Math.atan2(dy,dx)+nib)),ex):Math.pow(SCR_PF[pf](t),ex));D.push([dx/l,dy/l,h]);L.push([pts[i][0]-dy/l*h,pts[i][1]+dx/l*h]);R.push([pts[i][0]+dy/l*h,pts[i][1]-dx/l*h]);}
       /* an even brush ends round: half a circle from one side to the other, out past the end */
       const cap=(c,dx,dy,h)=>{const o=[];for(let a=1;a<8;a++){const th=a/8*Math.PI,cs=Math.cos(th),sn=Math.sin(th);o.push([c[0]+h*(-dy*cs+dx*sn),c[1]+h*(dx*cs+dy*sn)]);}return o;};
       const rd=!s.z&&pf===4&&!g.br,e1=rd?cap(pts[n-1],D[n-1][0],D[n-1][1],D[n-1][2]):[],e0=rd?cap(pts[0],-D[0][0],-D[0][1],D[0][2]):[];
-      fl+='M'+L.concat(e1,R.reverse(),e0).map(q=>f(q[0])+' '+f(q[1])).join('L')+'Z';continue;}
-    st+=s.sm?scrSmooth(p,s.z):'M'+p.map(q=>f(q[0])+' '+f(q[1])).join('L')+(s.z?'Z':'');
+      fl+='M'+L.concat(e1,R.reverse(),e0).map(q=>f(q[0])+' '+f(q[1])).join('L')+'Z';if(!pc)continue;}
+    else st+=s.sm?scrSmooth(p,s.z):'M'+p.map(q=>f(q[0])+' '+f(q[1])).join('L')+(s.z?'Z':'');
     if(!s.z&&(sp.tm==='serif'||sp.tm==='dot'))for(const [a,b] of [[p[0],p[1]],[p[p.length-1],p[p.length-2]]]){
       if(sp.tm==='dot'){fl+=dot(a[0],a[1],w*.85);continue;}
       const dx=a[0]-b[0],dy=a[1]-b[1],l=Math.hypot(dx,dy)||1,k=.8+w*.25;st+=`M${f(a[0]-dy/l*k)} ${f(a[1]+dx/l*k)}L${f(a[0]+dy/l*k)} ${f(a[1]-dx/l*k)}`;
@@ -584,19 +761,28 @@ function scrPaths(g,ox,sp){
   }
   for(const q of g.F||[])fl+='M'+q.map(v=>X(v[0])+' '+f(v[1])).join('L')+'Z';
   for(const [c,r] of g.D||[])fl+=dot(c[0]+ox,c[1],r*(.7+w*.25));
-  for(const [c,a] of g.T||[]){const hs=.78+.2*w,th=a*Math.PI/180,cs=Math.cos(th)*hs,sn=Math.sin(th)*hs,x=c[0]+ox,y=c[1];fl+=`M${f(x-cs+sn)} ${f(y-sn-cs)}L${f(x+cs+sn)} ${f(y+sn-cs)}L${f(x+cs-sn)} ${f(y+sn+cs)}L${f(x-cs-sn)} ${f(y-sn+cs)}Z`;}
+  for(const [c,a] of g.T||[]){const hs=(.78+.2*w)*(g.k||1),th=a*Math.PI/180,cs=Math.cos(th)*hs,sn=Math.sin(th)*hs,x=c[0]+ox,y=c[1];fl+=`M${f(x-cs+sn)} ${f(y-sn-cs)}L${f(x+cs+sn)} ${f(y+sn-cs)}L${f(x+cs-sn)} ${f(y+sn+cs)}L${f(x-cs-sn)} ${f(y-sn+cs)}Z`;}
   return {st,fl};
 }
 /* the Roman dot between words: a small diamond at mid-height */
 function scrPoint(x,sp){const h=.55+.18*SCR_W[sp.w||2],r=v=>Math.round(v*100)/100;return `M${r(x)} ${r(7-h)}L${r(x+h)} 7L${r(x)} ${r(7+h)}L${r(x-h)} 7Z`;}
 /* the slant as a shift of the top of the line, in glyph units */
 const scrSk=sp=>Math.round(Math.tan((sp.sl||0)*Math.PI/180)*SCR_H*100)/100;
+/* the ink on the paper: a path for the pen, a path for what is filled; gold leaf raised a little (a dark and a light edge
+   under it), ink that has run into the paper, ink that has cracked and faded. No ids, so it can be drawn anywhere */
+function scrInkP(sp,st,fl){
+  const w=SCR_W[sp.w||2],lay=(c,a,b,at)=>`${st?`<path d="${st}"${c?` stroke="${c}"`:''}${a||''}${at||''}/>`:''}${fl?`<path d="${fl}" fill="${c||'currentColor'}" stroke="${b?c||'currentColor':'none'}"${b||''}${at||''}/>`:''}`;
+  if(sp.fx==='gold')return lay('#7A5312','','',' transform="translate(.38 .42)"')+lay('#FFF2BF','','',' transform="translate(-.3 -.32)"')+lay('#D8A321');
+  if(sp.fx==='bleed')return lay('',` stroke-width="${Math.round((w+1.9)*100)/100}"`,' stroke-width="1.9"',' opacity=".16"')+lay('',` stroke-width="${Math.round((w+.8)*100)/100}"`,' stroke-width=".8"',' opacity=".3"')+lay('');
+  if(sp.fx==='aged')return lay('','','',' opacity=".62"')+(st?`<path d="${st}" stroke-dasharray="4.7 .5 1.9 .3 6.3 .8 2.6 .4" stroke-linecap="butt"/>`:'')+(fl?`<path d="${fl}" stroke-width=".4" stroke-dasharray="3.1 1.3 1.2 .8 5 1.9"/>`:'');
+  return lay('');
+}
 /* the letters of a laid-out line as one group: a path for the pen, a path for what is filled; the dot family's
    headline runs over each word. In columns each letter is its own group, so the slant leans the letter, not the column */
 function scrInner(sp,L){
-  const r=v=>Math.round(v*100)/100,sk=scrSk(sp),att=`stroke="currentColor" fill="none" stroke-width="${SCR_W[sp.w||2]}" stroke-linecap="${sp.tm==='flat'?'butt':'round'}" stroke-linejoin="round"`,P=(st,fl)=>`${st?`<path d="${st}"/>`:''}${fl?`<path d="${fl}" fill="currentColor" stroke="none"/>`:''}`;
+  const r=v=>Math.round(v*100)/100,sk=scrSk(sp),att=`stroke="currentColor" fill="none" stroke-width="${SCR_W[sp.w||2]}" stroke-linecap="${sp.tm==='flat'?'butt':'round'}" stroke-linejoin="round"`,P=(st,fl)=>scrInkP(sp,st,fl);
   if(L.v)return `<g ${att}>${L.items.map(it=>{const p=scrPaths(it.g,it.x,sp);return `<g transform="translate(${sk} ${r(it.y)})${sk?` skewX(${-sp.sl})`:''}">${P(p.st,p.fl)}</g>`;}).join('')}</g>`;
-  let st='',fl='';for(const it of L.items){const p=scrPaths(it.g,it.x,sp);st+=p.st;fl+=p.fl;}
+  let st='',fl='';for(const it of L.items){const p=scrPaths(it.g,it.x,sp);st+=p.st+(it.j||'');fl+=p.fl;}
   if(sp.f==='dot')for(const w of L.words){let a=1e9,b=-1e9;for(const it of w){const l=it.x+(it.g.x0||0);a=Math.min(a,l);b=Math.max(b,l+it.g.w);}st+=`M${r(a-.8)} 1H${r(b+.8)}`;}
   if(sp.f==='rom'&&L.words.length>1){const ex=L.words.map(w=>{let a=1e9,b=-1e9;for(const it of w){const l=it.x+(it.g.x0||0);a=Math.min(a,l);b=Math.max(b,l+it.g.w);}return [a,b];}).sort((p,q)=>p[0]-q[0]);
     for(let k=0;k+1<ex.length;k++)fl+=scrPoint((ex[k][1]+ex[k+1][0])/2,sp);}
@@ -615,16 +801,17 @@ function scrRow(sp,t,cx,base,h,mw,ink){
   const L=scrLay(sp,t);if(!L.items.length)return '';const sk=scrSk(sp),tw=L.w+Math.abs(sk),r=v=>Math.round(v*1000)/1000;let k=h/SCR_H;if(tw*k>mw)k=mw/tw;
   return `<g class="scr-in" transform="translate(${r(cx-(Math.min(0,sk)+tw/2)*k)} ${r(base-SCR_H*k)}) scale(${r(k)})"${ink?` style="color:${ink}"`:''} aria-hidden="true">${scrInner(sp,L)}</g>`;
 }
-/* the script along a curve (the arms' motto scroll): P is a quadratic Bézier through the middle of the band */
+/* the script along a curve: P is the three points of a quadratic Bézier through the middle of the band (the arms' motto
+   scroll), or a function from 0–1 to a point (round a coin) */
 function scrCurve(sp,t,P,h,mw,ink){
   const L=scrLay(sp,t);if(!L.items.length)return '';
-  const B=u=>[0,1].map(i=>(1-u)*(1-u)*P[0][i]+2*(1-u)*u*P[1][i]+u*u*P[2][i]),N=64,pts=[B(0)],len=[0];
+  const B=typeof P==='function'?P:u=>[0,1].map(i=>(1-u)*(1-u)*P[0][i]+2*(1-u)*u*P[1][i]+u*u*P[2][i]),N=64,pts=[B(0)],len=[0];
   for(let i=1;i<=N;i++){pts.push(B(i/N));len.push(len[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));}
   let k=h/SCR_H;if(L.w*k>mw)k=mw/L.w;const s0=(len[N]-L.w*k)/2,r=v=>Math.round(v*100)/100;
   const at=s=>{let i=1;while(i<N&&len[i]<s)i++;const f=(s-len[i-1])/((len[i]-len[i-1])||1),a=pts[i-1],b=pts[i];return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI];};
   let out='';
   for(const it of L.items){const c=it.x+(it.g.x0||0)+it.g.w/2,[x,y,a]=at(s0+c*k),p=scrPaths(it.g,it.x,sp);
-    out+=`<g transform="translate(${r(x)} ${r(y)}) rotate(${r(a)}) scale(${Math.round(k*1000)/1000})${sp.sl?` skewX(${-sp.sl})`:''} translate(${r(-c)} ${-SCR_H/2})">${p.st?`<path d="${p.st}"/>`:''}${p.fl?`<path d="${p.fl}" fill="currentColor" stroke="none"/>`:''}</g>`;}
+    out+=`<g transform="translate(${r(x)} ${r(y)}) rotate(${r(a)}) scale(${Math.round(k*1000)/1000})${sp.sl?` skewX(${-sp.sl})`:''} translate(${r(-c)} ${-SCR_H/2})">${scrInkP(sp,p.st+(it.j||''),p.fl)}</g>`;}
   return `<g class="scr-cv" aria-hidden="true"${ink?` style="color:${ink}"`:''} stroke="currentColor" fill="none" stroke-width="${SCR_W[sp.w||2]}" stroke-linecap="${sp.tm==='flat'?'butt':'round'}" stroke-linejoin="round">${out}</g>`;
 }
 /* the Script Studio draws its previews with the draft: while SCR_OVR is set, that nation writes in it everywhere */
@@ -632,7 +819,7 @@ let SCR_OVR=null;
 function scrWith(n,sp,f){const was=SCR_OVR;SCR_OVR={n,sp};try{return f();}finally{SCR_OVR=was;}}
 /* the nation's script where it has it turned on (k), or null */
 function scrFor(n,k){try{if(!n||n.npc&&k!=='page')return null;const sp=SCR_OVR&&SCR_OVR.n===n?SCR_OVR.sp:scrOf(n);return k==='page'||sp.on.includes(k)?sp:null;}catch(e){return null;}}
-const scrInk=sp=>sp&&SCR_INK[sp.ink]?SCR_INK[sp.ink][1]:'';
+const scrInk=sp=>!sp?'':SCR_INK[sp.ink]?SCR_INK[sp.ink][1]:/^#[0-9a-f]{6}$/.test(sp.ink||'')?sp.ink:'';
 /* a line of the script on the page, a word to an SVG so a long line wraps; the plain words for screen readers and as a
    tooltip (o.notitle: none) */
 function scrLine(n,t,o){
@@ -644,14 +831,13 @@ function scrLine(n,t,o){
     return `<span class="scr-l${dir}${o.cls?' '+o.cls:''}${ink?' scr-ink':''}" role="img" aria-label="${esc(lab)}"${o.notitle?'':` title="${esc(t)}"`}${ink?` style="--scr-ink:${ink}"`:''}>${W.join('')}</span>`;
   }catch(e){return '';}
 }
-/* the key: every sign over its letter; in the Studio (ed) each is a button that opens the letter */
-function scrKey(sp,cls,ed){
+/* the key: every sign over its letter (the Studio has its own, whose letters open) */
+function scrKey(sp,cls){
   const ink=scrInk(sp);
-  return `<div class="scr-keys${cls?' '+cls:''}${ink?' scr-ink':''}"${ink?` style="--scr-ink:${ink}"`:''}>${[...SCR_ABC].map(c=>{const g=scrSVG(sp,c,{label:''}),f=scrFamOf(sp,c),mk=f==='own'?' own':f!==sp.f?' fam':'';
-    return ed?`<button type="button" class="scr-k${mk}${SCS.ed&&SCS.ed.c===c?' on':''}" data-scs="ed" data-v="${c}" aria-label="${c}, ${f==='own'?'drawn by hand':'from '+SCR_FAM[f]}: change it">${g}<b>${c}</b></button>`:`<span class="scr-k${mk}">${g}<b>${c}</b></span>`;}).join('')}</div>`;
+  return `<div class="scr-keys${cls?' '+cls:''}${ink?' scr-ink':''}"${ink?` style="--scr-ink:${ink}"`:''}>${[...SCR_ABC].map(c=>{const f=scrFamOf(sp,c);return `<span class="scr-k${f==='own'?' own':f!==sp.f?' fam':''}">${scrSVG(sp,c,{label:''})}<b>${c}</b></span>`;}).join('')}</div>`;
 }
-const scrFamLine=sp=>{const own=Object.keys(sp.cg||{}).length,lf=Object.keys(sp.lf||{}).length,mx=sp.mx&&sp.mx!==sp.f?`, with ${sp.mp||30}% ${SCR_FAM[sp.mx]}`:'';
-  return `${SCR_FAM[sp.f]}${mx}${sp.w===1?', fine':sp.w===3?', bold':''}${sp.sl>0?', leaning forward':sp.sl<0?', leaning back':''}${sp.dr&&sp.dr!=='ltr'?', '+SCR_DIR[sp.dr].toLowerCase():''}${lf?`, ${lf} ${lf===1?'letter':'letters'} from other families`:''}${own?`, ${own} drawn by hand`:''}`;};
+const scrFamLine=sp=>{const own=Object.keys(sp.cg||{}).length,lf=Object.keys(sp.lf||{}).filter(c=>!(sp.pn||{})[c]).length,mx=sp.mx&&sp.mx!==sp.f?`, with ${sp.mp||30}% ${SCR_FAM[sp.mx]}`:'';
+  return `${SCR_FAM[sp.f]}${mx}${sp.w===1?', fine':sp.w===3?', bold':''}${sp.sl>0?', leaning forward':sp.sl<0?', leaning back':''}${sp.dr&&sp.dr!=='ltr'?', '+SCR_DIR[sp.dr].toLowerCase():''}${sp.fx&&SCR_FX[sp.fx]?', '+(sp.fx==='gold'?'in gold leaf':sp.fx==='bleed'?'in ink that runs':'in aged ink'):''}${lf?`, ${lf} ${lf===1?'letter':'letters'} from other families`:''}${own?`, ${own} drawn by hand`:''}`;};
 
 /* ── where it is seen ── */
 /* the nation page, under the Overview (every nation; your own with the way into the Studio) */
@@ -659,11 +845,11 @@ function scrCard(x){
   try{
     const n=x&&x.n;if(!n)return '';const sp=scrFor(n,'page'),me=!!x.me;if(!sp)return '';
     return `<div class="scr-card" id="scr-card"><h3 class="scr-h">${me?'Our script':'The script of '+esc(n.name)}</h3>
-      <p class="scr-row">${scrLine(n,n.name,{sp,cls:'scr-big',v:1})}<span class="scr-pl">${esc(n.name)}</span></p>
-      ${n.motto?`<p class="scr-row">${scrLine(n,n.motto,{sp,v:1})}<span class="scr-pl">“${esc(n.motto)}”</span></p>`:''}
+      <p class="scr-row" data-scw="${esc(n.name)}">${scrLine(n,n.name,{sp,cls:'scr-big',v:1})}<span class="scr-pl">${esc(n.name)}</span></p>
+      ${n.motto?`<p class="scr-row" data-scw="${esc(n.motto)}">${scrLine(n,n.motto,{sp,v:1})}<span class="scr-pl">“${esc(n.motto)}”</span></p>`:''}
       <details class="scr-keyd"${S.scrKey?' open':''}><summary>${me?'The key to our letters':'The key to their letters'}</summary>${S.scrKey?scrKey(sp):''}</details>
       <p class="hint scr-fam">${esc(scrFamLine(sp))}. ${me?(n.scr?'Designed in the Script Studio.':'Drawn from your nation’s seed: make it yours in the Script Studio.'):'Each nation writes in letters of its own.'}</p>
-      ${me?`<div class="row scr-acts"><button type="button" class="btn ghost small" data-scs="open">Design in the Script Studio</button><button type="button" class="btn ghost small" data-scs="open" data-v="charter">Charter card</button></div>`:''}</div>`;
+      <div class="row scr-acts">${me?'<button type="button" class="btn ghost small" data-scs="open">Design in the Script Studio</button><button type="button" class="btn ghost small" data-scs="open" data-v="charter">Charter card</button>':''}${mfxRM()?'':`<button type="button" class="btn ghost small" data-scr-play="${me?'':esc(x.id||'')}">Watch it written</button>`}${!me&&!x.prev&&!OBS&&S.nation?`<button type="button" class="btn ghost small" data-cbk="open" data-id="${esc(x.id||'')}">${cbkDone(x.id)?'Their cipher is broken':'Break their cipher'}</button>`:''}</div></div>`;
   }catch(e){return '';}
 }
 /* the key (36 letters, each a drawing) is drawn only once it is opened (Nation page speed, 30 Nov 2026): folded, it was
@@ -673,6 +859,8 @@ document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.cla
 function scrHero(n){const sp=scrFor(n,'title');return sp?`<p class="hero-scr">${scrLine(n,n.name,{sp,label:n.name+', in its own script'})}</p>`:'';}
 /* the motto on a banknote, where it would be printed (x, foot, height, width, the note's ink) */
 function scrNoteMotto(n,t,x,y,h,mw,ink){const sp=scrFor(n,'note');if(!sp)return '';try{return `<g><title>${esc('“'+t+'”')}</title>${scrRow(sp,t,x,y,h,mw,ink)}</g>`;}catch(e){return '';}}
+/* the value of a banknote in the nation's own numerals, over its code: x is the line's start, or its end (at) */
+function scrNoteVal(n,t,x,y,h,at,ink){const sp=scrFor(n,'val');if(!sp)return '';try{const p={...sp,cp:0,fx:''},L=scrLay(p,t),w=(L.w+Math.abs(scrSk(p)))*Math.min(h/SCR_H,60/(L.w||1));return L.items.length?`<g opacity=".9">${scrRow(p,t,at?x-w/2:x+w/2,y,h,60,ink)}</g>`:'';}catch(e){return '';}}
 /* a line under the signature of every letter the nation sends; with no written signature (Customise › Stationery)
    above it, the name follows in plain letters, so a reader on a phone (no tooltips) can read it too */
 function scrSig(id){
@@ -683,7 +871,7 @@ function scrSig(id){
 /* Customise › National symbols: the way into the Studio */
 function scrCzBox(n){
   let s='';try{s=scrLine(n,n.name,{cls:'scr-cz'});}catch(e){}
-  return `<div class="cu-st-open cz-st-top scr-cz-top"><button type="button" class="btn" data-scs="open">Design your script in the Script Studio</button>${s}<span class="hint">An alphabet of your own for your name, your motto and your letters: six families of signs, the pen, the ink, and where it is shown. Your words stay as you write them; only how they are drawn changes.</span></div>`;
+  return `<div class="cu-st-open cz-st-top scr-cz-top"><button type="button" class="btn" data-scs="open">Design your script in the Script Studio</button>${s}<span class="hint">An alphabet of your own for your name, your motto and your letters: nineteen families of signs, the pen, the ink, and where it is shown. Your words stay as you write them; only how they are drawn changes.</span></div>`;
 }
 
 /* ── lines of a letter or of a chat line in the script: [[words]] ──
@@ -717,314 +905,6 @@ document.addEventListener('click',e=>{
   if(open)SCR_TR.add(k);else SCR_TR.delete(k);b.setAttribute('aria-expanded',String(open));b.textContent=open?'Hide':'Translate';if(x)x.hidden=!open;
 });
 
-/* ── the charter card: the nation's letters on one sheet, to keep or share ── */
-function scrCharterSVG(n,sp){
-  const ink=scrInk(sp)||'#2B2622',br='#6B4423',dk='#2B1F10',W=1080,H=1350,name=String(n.name||''),fz=Math.min(50,Math.round(1700/Math.max(12,name.length+14))),motto=String(n.motto||'');
-  let flag='';try{flag=cuNest(flagSVG(n.flag,''),450,64,180,120);}catch(e){}
-  const keys=[...SCR_ABC].map((c,i)=>{const cx=100+(i%9)*110,y=760+Math.floor(i/9)*122;return `<rect x="${cx-46}" y="${y-8}" width="92" height="106" rx="8" fill="#FBF4E2" stroke="#D9C69C"/>${scrRow(sp,c,cx,y+64,52,74,ink)}<text x="${cx}" y="${y+90}" text-anchor="middle" font-family="Georgia,serif" font-size="20" style="font-variant-numeric:lining-nums" fill="${br}">${c}</text>`;}).join('');
-  let when='';try{when=`${annoOf(n)} · ${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})}`;}catch(e){}
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="scr-charter" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc('The charter of letters of '+name)}">
-<rect width="${W}" height="${H}" fill="#F3E7C9"/><rect x="28" y="28" width="${W-56}" height="${H-56}" fill="none" stroke="${br}" stroke-width="4"/><rect x="42" y="42" width="${W-84}" height="${H-84}" fill="none" stroke="${br}" stroke-width="1.5"/>
-${[[42,42],[W-42,42],[42,H-42],[W-42,H-42]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9" fill="${br}"/>`).join('')}
-${flag}<text x="${W/2}" y="250" text-anchor="middle" font-family="Georgia,serif" font-size="22" letter-spacing="7" fill="${br}">CHARTER OF LETTERS</text>
-<text x="${W/2}" y="${300+fz*.2}" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="${fz}" fill="${dk}">${esc('The script of '+name)}</text>
-${scrRow(sp,name,W/2,440,72,900,ink)}
-${motto?`${scrRow(sp,motto,W/2,545,42,900,ink)}<text x="${W/2}" y="598" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="26" fill="${dk}">${esc('“'+motto.slice(0,70)+'”')}</text>`:''}
-<path d="M140 650H${W-140}" stroke="${br}" stroke-width="1.5"/><text x="${W/2}" y="712" text-anchor="middle" font-family="Georgia,serif" font-size="20" letter-spacing="6" fill="${br}">THE KEY</text>
-${keys}
-<text x="${W/2}" y="1262" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="24" fill="${dk}">${esc('Given at '+(n.capital||name)+(when?', '+when:''))}</text>
-<text x="${W/2}" y="1300" text-anchor="middle" font-family="Georgia,serif" font-size="15" letter-spacing="4" fill="${br}">${esc(SCR_FAM[sp.f].toUpperCase())} · EDICTUMGAME.COM</text></svg>`;
-}
-const scrSlug=n=>String(n&&n.name||'nation').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'nation';
-function scrCharterBlob(n,sp){
-  return new Promise(ok=>{
-    const svg=scrCharterSVG(n,sp),img=new Image(),u=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
-    img.onload=()=>{try{const cv=document.createElement('canvas');cv.width=1080;cv.height=1350;cv.getContext('2d').drawImage(img,0,0);URL.revokeObjectURL(u);cv.toBlob(b=>ok(b),'image/png');}catch(e){ok(null);}};
-    img.onerror=()=>{URL.revokeObjectURL(u);ok(null);};img.src=u;
-  });
-}
-async function scrCharterOut(share){
-  const n=S.nation;if(!n)return;const sp=SCS.on&&SCS.d?SCS.d:scrOf(n),b=await scrCharterBlob(n,sp);
-  if(!b){toast('The picture could not be made in this browser.');return;}
-  const file=scrSlug(n)+'-script-charter.png';
-  if(share){try{const f=new File([b],file,{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'The script of '+n.name,text:n.name+' writes in letters of its own · edictumgame.com'});return;}}catch(e){if(e&&e.name==='AbortError')return;}
-    toast('This browser cannot share pictures, so the charter is saved instead.');}
-  cstDown(b,file);toast('The charter card is saved as a picture.');
-}
-
-/* ── the Script Studio: the script on one screen, over the page ── */
-const SCS={on:false,d:null,hist:[],fut:[],tab:'style',see:'key',try:'',opener:null,ed:null};
-const SCS_SEE={key:'The key',title:'Nation page',arms:'Arms',note:'Banknote',letter:'Letter',charter:'Charter card'};
-const SCS_TABS={style:'Alphabet',pen:'Pen and ink',one:'One letter'};
-const scsN=()=>S.nation;
-const scsDraft=n=>JSON.parse(JSON.stringify(scrOf(n)));
-function scsDirty(){const n=scsN();return !!(SCS.d&&n&&JSON.stringify(scrClean(SCS.d))!==JSON.stringify(scrClean(scrOf(n))));}
-function scsOpen(see){
-  const n=scsN();if(!n)return;Object.assign(SCS,{on:true,d:scsDraft(n),hist:[],fut:[],see:SCS_SEE[see]?see:'key',opener:document.activeElement,ed:null});
-  let el=document.getElementById('sc-st');if(!el){el=document.createElement('div');el.id='sc-st';el.className='cst scst';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Script Studio');document.body.appendChild(el);}
-  el.hidden=false;document.documentElement.classList.add('cst-on');scsPaint();requestAnimationFrame(()=>{const b=document.getElementById('scs-close');if(b)b.focus({preventScroll:true});});
-}
-function scsClose(){const lost=scsDirty();SCS.on=false;const el=document.getElementById('sc-st');if(el){el.hidden=true;el.innerHTML='';}document.documentElement.classList.remove('cst-on');render();if(lost)toast('Closed. Your unsaved script is kept on this device: open the Script Studio to go on.');const o=SCS.opener;if(o&&o.isConnected)o.focus({preventScroll:true});}
-function scsDo(label,f){SCS.hist.push({l:label,d:JSON.stringify(SCS.d)});if(SCS.hist.length>40)SCS.hist.shift();SCS.fut=[];f(SCS.d);}
-function scsUndo(){const h=SCS.hist.pop();if(!h)return;SCS.fut.push({l:h.l,d:JSON.stringify(SCS.d)});SCS.d=JSON.parse(h.d);scsPaint();}
-function scsRedo(){const h=SCS.fut.pop();if(!h)return;SCS.hist.push({l:h.l,d:JSON.stringify(SCS.d)});SCS.d=JSON.parse(h.d);scsPaint();}
-function scsSave(){
-  const n=scsN(),v=scrClean(SCS.d);if(!n||!v)return;if(!scsDirty()&&n.scr){toast('Your script is already saved as it is here.');return;}
-  const m=clone(n);m.scr=v;commit(m);if(!S.nation||JSON.stringify(S.nation.scr)!==JSON.stringify(v)){toast('Your script could not be saved here.');return;}SCS.hist=[];SCS.fut=[];toast('Your script is saved.');scsPaint();
-}
-function scsBar(){
-  const b=(k,l,t,dis,id)=>`<button type="button" class="cst-b"${id?` id="${id}"`:''} data-scs="${k}"${t?` title="${esc(t)}"`:''}${dis?' disabled':''}>${l}</button>`;
-  return `<div class="cst-bar"><h2 class="cst-h">Script Studio</h2>
-  <div class="cst-g">${b('undo','↶ Undo','Undo (Ctrl+Z)',!SCS.hist.length)}${b('redo','↷ Redo','Redo (Ctrl+Y)',!SCS.fut.length)}</div>
-  <div class="cst-g">${b('new','🎲 New letters','Draw a new alphabet in the same family')}</div><span class="cst-sp"></span>
-  <div class="cst-g">${b('png','Charter card','Save the charter card as a picture')}</div>
-  <div class="cst-g">${b('discard','Discard','',!scsDirty())}<button type="button" class="cst-b cst-pri" id="scs-save" data-scs="save">Save script</button><button type="button" class="cst-b" id="scs-close" data-scs="close" aria-label="Close the Script Studio">✕</button></div></div>`;
-}
-function scsLeft(n,d){
-  return `<div class="cst-ph">Where it shows</div><div class="scs-on">
-    <p class="scs-al">${CZ_TICK||'✓'} Your nation page, under the Overview: always</p>
-    ${Object.entries(SCR_ON).map(([k,l])=>`<label class="scs-ck"><input type="checkbox" data-scs-on="${k}"${d.on.includes(k)?' checked':''}> ${esc(l)}</label>`).join('')}
-    <p class="hint">Letters and chat lines you write can also hold words in your script: choose them and press the script button beside the box (in the chat it may be in the + menu), or put them between [[ and ]].</p>
-    <p class="hint">Click a letter in the key to give it a sign from another family, or to draw it yourself.</p></div>
-    <div class="cst-ph">Try a line</div><div class="cst-insp"><input class="input" id="scs-try" data-scs-in="try" maxlength="60" value="${esc(SCS.try)}" placeholder="Type anything" autocomplete="off"></div>`;
-}
-function scsNote(n,d){try{const c=cuOf(n);return scrWith(n,{...d,on:Object.keys(SCR_ON)},()=>cuNoteSVG(n,Object.assign({},c,{mo:c.mo||n.motto||'Our motto'}),{nocache:1,cls:'scs-note'}));}catch(e){return '';}}
-function scsArms(n,d){try{const a=Object.assign({},cz(n).a||czDefaultArms(n,1),{m:1});return czArmsSVG(a,{full:1,motto:a.mt||n.motto||'Our motto',label:'Coat of arms of '+n.name,cls:'scs-arms',scr:{...d,on:['arms']}});}catch(e){return '';}}
-function scsLetter(n,d){
-  let P={lp:'',ls:'',lg:''};try{const c=cz(n);P={lp:c.lp&&c.lp!=='lp-plain'?c.lp:'',ls:c.ls||'',lg:c.lg||''};}catch(e){}
-  const who=String(n.ruler||'').trim()||n.name,sig=scrLine(n,who,{sp:d,label:who});
-  return `<div class="scs-letter"><div class="bub mine ${lpClass(P.lp)}"${lpGlyph(P.lp)}><p>To our neighbours, greetings. We write with news of the harvest, and one line in our own hand:</p><p>${scrLine(n,'Long may our friendship last',{sp:d,cls:'scr-seal-l'})}</p>${dmSignN(n,P.lg)}<span class="dm-scr-sig">${sig}</span>${dmWaxN(n,P.ls)}<span class="bub-t">just now</span></div></div>`;
-}
-function scsStage(n,d){
-  const see=SCS.see;let main='';
-  if(see==='key')main=`<div class="scs-sheet">${scrLine(n,n.name,{sp:d,cls:'scr-big',v:1})}<span class="scr-pl">${esc(n.name)}</span>${n.motto?`${scrLine(n,n.motto,{sp:d,v:1})}<span class="scr-pl">“${esc(n.motto)}”</span>`:''}${SCS.try.trim()?`${scrLine(n,SCS.try,{sp:d,v:1})}<span class="scr-pl">${esc(SCS.try)}</span>`:''}${scrKey(d,'scs-key',1)}<p class="hint">Click a letter to change it.</p></div>`;
-  else if(see==='edit'&&SCS.ed)main=scsGrid(n,d);
-  else if(see==='title')main=`<div class="scs-sheet scs-hero"><p class="hero-pre">The ${esc(n.pretitle||'Nation')} of</p><p class="hero-name">${esc(n.name)}</p><p class="hero-scr">${scrLine(n,n.name,{sp:d})}</p>${n.motto?`<p class="hero-motto">“${esc(n.motto)}”</p>`:''}</div>`;
-  else if(see==='arms')main=`<div class="scs-fig">${scsArms(n,d)}</div>`;
-  else if(see==='note')main=`<div class="scs-fig scs-fig-w">${scsNote(n,d)}</div>`;
-  else if(see==='letter')main=scsLetter(n,d);
-  else main=`<div class="scs-fig scs-fig-c">${scrCharterSVG(n,d)}</div><div class="row scs-ch-acts"><button type="button" class="btn" data-scs="png">Save picture</button><button type="button" class="btn ghost" data-scs="share">Share…</button></div>`;
-  return `<div class="cst-cv scs-cv" id="scs-cv" data-scs-see="${see}">${main}</div><p class="scs-line"><span class="hint">Script</span> ${esc(scrFamLine(d))}${scsDirty()?' · <i class="cst-ovr">not saved yet</i>':''}</p>
-  <div class="cst-hist" aria-label="History"><span class="hint">History</span>${SCS.hist.length?SCS.hist.map((h,i)=>`<button type="button" class="cst-b" data-scs="jump" data-i="${i}">${esc(h.l)}</button>`).join(''):'<span class="hint">Your changes will be listed here; click one to go back to before it.</span>'}</div>`;
-}
-function scsRight(n,d){
-  const tab=SCS.tab,sample=(String(n.name||'').replace(/[^A-Za-z]/g,'')+'ABC').slice(0,4);let b='';
-  if(tab==='style')b=`<div class="scs-fams">${Object.keys(SCR_FAM).map(f=>`<button type="button" class="scs-fam${d.f===f?' on':''}" data-scs="set" data-f="f" data-v="${f}" aria-pressed="${d.f===f}" title="${esc(SCR_FAM_H[f])}">${scrSVG({...d,f},sample,{label:''})}<span>${esc(SCR_FAM[f])}</span></button>`).join('')}</div>
-    <p class="hint">${esc(SCR_FAM_H[d.f])}. 🎲 New letters draws another alphabet in this family; your words stay the same, and so do letters you drew yourself.</p>
-    ${scsBlend(d)}
-    <div class="cst-row"><span class="cst-lab">Direction <b>${esc(SCR_DIR[d.dr||'ltr'])}</b></span><div class="cst-seg">${Object.entries(SCR_DIR).map(([k,l])=>`<button type="button" class="cst-b${(d.dr||'ltr')===k?' on':''}" data-scs="set" data-f="dr" data-v="${k}" aria-pressed="${(d.dr||'ltr')===k}">${esc(l)}</button>`).join('')}</div></div>
-    <p class="hint">${esc(SCR_DIR_H[d.dr||'ltr'])}</p>`;
-  else if(tab==='one')b=scsOne(n,d);
-  else{const seg=(lab,f,opts)=>`<div class="cst-row"><span class="cst-lab">${lab}</span><div class="cst-seg">${opts.map(([v,l])=>`<button type="button" class="cst-b${String(d[f])===String(v)?' on':''}" data-scs="set" data-f="${f}" data-v="${v}" aria-pressed="${String(d[f])===String(v)}">${esc(l)}</button>`).join('')}</div></div>`;
-    b=`${seg('Weight','w',[[1,'Fine'],[2,'Medium'],[3,'Bold']])}
-    <div class="cst-row"><label class="cst-lab" for="scs-sl">Slant <b>${d.sl?Math.abs(d.sl)+'° '+(d.sl>0?'forward':'back'):'upright'}</b></label><input type="range" id="scs-sl" data-scs-in="sl" min="${-SCR_SL}" max="${SCR_SL}" step="1" value="${d.sl||0}"></div>
-    ${SCR_BRF.has(d.f)?'<p class="hint">This family makes its own ends (the brush, the chisel, the nib, the tiles, the stars or the stencil): there are none to choose.</p>':seg('Ends of the strokes','tm',Object.entries(SCR_TM))}
-    <div class="cst-row"><span class="cst-lab">Ink <b>${esc(d.ink&&SCR_INK[d.ink]?SCR_INK[d.ink][0]:'The page’s own')}</b></span><div class="cst-sws"><button type="button" class="cst-sw scs-sw0${d.ink?'':' on'}" data-scs="set" data-f="ink" data-v="" aria-pressed="${!d.ink}" title="The page’s own ink" aria-label="The page’s own ink"></button>${Object.entries(SCR_INK).map(([k,[l,c]])=>`<button type="button" class="cst-sw${d.ink===k?' on':''}" style="background:${c}" data-scs="set" data-f="ink" data-v="${k}" aria-pressed="${d.ink===k}" title="${esc(l)}" aria-label="${esc(l)}"></button>`).join('')}</div></div>
-    <p class="hint">The ink is lightened on a dark screen so the letters stay readable; the charter card prints it as chosen.</p>`;}
-  return `<div class="cst-tabs" role="tablist">${Object.entries(SCS_TABS).map(([k,l])=>`<button type="button" role="tab" class="cst-tab${k===tab?' on':''}" data-scs="tab" data-v="${k}" aria-selected="${k===tab}">${l}</button>`).join('')}</div><div class="cst-tp">${b}</div>`;
-}
-function scsFilm(n,d){
-  const sm=t=>scrSVG(d,t,{label:''}),card={key:sm('ABC'),title:sm(String(n.name||'').split(/\s+/)[0]||'Name'),arms:'<span class="scs-fi" aria-hidden="true">⛨</span>',note:'<span class="scs-fi" aria-hidden="true">▭</span>',letter:'<span class="scs-fi" aria-hidden="true">✉</span>',charter:'<span class="scs-fi" aria-hidden="true">📜</span>'};
-  return `<span class="cst-film-l">See it</span>${Object.entries(SCS_SEE).map(([k,l])=>`<button type="button" class="cst-card scs-use${SCS.see===k?' on':''}${scrInk(d)?' scr-ink':''}"${scrInk(d)?` style="--scr-ink:${scrInk(d)}"`:''} data-scs="see" data-v="${k}" aria-pressed="${SCS.see===k}">${card[k]}<span>${esc(l)}</span></button>`).join('')}`;
-}
-/* the Alphabet tab: a second family for a share of the letters */
-function scsBlend(d){
-  const mx=d.mx&&d.mx!==d.f?d.mx:'';
-  return `<div class="cst-row"><span class="cst-lab">Blend in a second family <b>${esc(mx?SCR_FAM[mx]:'none')}</b></span><div class="cst-seg">${[['','None'],...Object.entries(SCR_FAM).filter(([k])=>k!==d.f)].map(([k,l])=>`<button type="button" class="cst-b${mx===k?' on':''}" data-scs="set" data-f="mx" data-v="${k}" aria-pressed="${mx===k}">${esc(l)}</button>`).join('')}</div></div>
-  ${mx?`<div class="cst-row"><label class="cst-lab" for="scs-mp">Its share of the letters <b>${d.mp||30}%</b></label><input type="range" id="scs-mp" data-scs-in="mp" min="10" max="90" step="10" value="${d.mp||30}"></div>`:''}`;
-}
-/* the One letter tab: where the letter's sign comes from, and the tools to draw it. The stroke settings change the stroke
-   chosen on the grid, or, with none chosen, the next one drawn */
-const SCS_GD={coarse:[2.5,2,'Coarse'],fine:[1,1,'Fine'],finer:[.5,.5,'Finest']};
-const SCS_TF={sans:"'Hiragino Sans','Yu Gothic','Noto Sans CJK JP','Noto Sans JP','Microsoft YaHei','Malgun Gothic',sans-serif",serif:"'Hiragino Mincho ProN','Yu Mincho','Noto Serif CJK JP','Noto Serif JP','SimSun','Batang',serif"};
-const scsEdNew=(c,E)=>({c,tool:E?E.tool:'draw',cur:null,sel:null,gd:E?E.gd:'fine',kx:E?E.kx:5,ky:E?E.ky:7,pen:E?E.pen:{c:'c',b:'1',w:'2',dz:'2'},tr:E?E.tr:'',tf:E?E.tf:'sans'});
-function scsOne(n,d){
-  const E=SCS.ed;if(!E)return '<p class="hint">Click a letter in the key to give it a sign from another family, or to draw it yourself.</p>';
-  const c=E.c,i=SCR_ABC.indexOf(c),from=scrFamOf(d,c),pick=(d.cg||{})[c]?'own':(d.lf||{})[c]||'',G=scrSet(d),sig=scrGSig(G[i]),dup=[...SCR_ABC].filter((x,j)=>j!==i&&scrGSig(G[j])===sig);
-  const nx=k=>SCR_ABC[(i+k+36)%36],m=scsModel(),sel=E.sel&&m.st[E.sel.s]?m.st[E.sel.s]:null,st=E.cur||sel||E.pen;
-  const opt=(k,l,g)=>`<button type="button" class="scs-lf${pick===k?' on':''}" data-scs="lfam" data-v="${k}" aria-pressed="${pick===k}">${g}<span>${esc(l)}</span></button>`;
-  const seg=(a,cur,opts,dis)=>`<div class="cst-seg">${opts.map(([v,l])=>`<button type="button" class="cst-b${String(cur)===String(v)?' on':''}" data-scs="${a}" data-v="${v}" aria-pressed="${String(cur)===String(v)}"${dis?' disabled':''}>${esc(l)}</button>`).join('')}</div>`;
-  const which=E.cur?'The stroke being drawn':sel?`Stroke ${E.sel.s+1} of ${m.st.length}, chosen on the grid`:'The next stroke';
-  return `<div class="scs-lh"><button type="button" class="cst-b" data-scs="step" data-d="-1" aria-label="The letter before, ${nx(-1)}">← ${nx(-1)}</button><span class="scs-lc">${c}</span><button type="button" class="cst-b" data-scs="step" data-d="1" aria-label="The next letter, ${nx(1)}">${nx(1)} →</button></div>
-    <p class="hint scs-lfrom">${from==='own'?'Drawn by hand.':`From ${esc(SCR_FAM[from])}${pick?'':from===d.f?', as the alphabet draws it':', the blended family'}.`}</p>
-    <div class="cst-row"><span class="cst-lab">Take its sign from</span><div class="scs-lfs">${opt('','The alphabet’s',scrSVG({...d,cg:{},lf:{}},c,{label:''}))}${Object.keys(SCR_FAM).map(f=>opt(f,SCR_FAM[f],scrSVG({...d,cg:{},lf:{[c]:f}},c,{label:''}))).join('')}</div></div>
-    <div class="cst-row"><span class="cst-lab">Draw it yourself <b>${m.st.length} of ${SCR_MAX.st} strokes · ${m.dt.length} of ${SCR_MAX.dt} dots</b></span>${seg('tool',E.tool,[['draw','Strokes'],['dot','Dots']])}</div>
-    <div class="cst-row"><span class="cst-lab">Grid</span>${seg('gd',E.gd,Object.entries(SCS_GD).map(([k,v])=>[k,v[2]]))}</div>
-    ${E.tool==='dot'?`<div class="cst-row"><span class="cst-lab">Size of the next dot</span>${seg('pz',E.pen.dz,[['1','Small'],['2','Medium'],['3','Large']])}</div><p class="hint">Click a point to put a dot there, or click a dot to take it off.</p>`
-    :`<div class="scs-stroke"><p class="cst-lab scs-which">${which}</p>
-      <div class="cst-row"><span class="cst-lab">Shape</span>${seg('pc',st.c,[['s','Straight'],['c','Curve']])}</div>
-      <div class="cst-row"><span class="cst-lab">Brush</span>${seg('pb',st.b,Object.entries(SCR_BRUSH))}</div>
-      <div class="cst-row"><span class="cst-lab">Width${st.b==='0'?' <b>the pen follows the script’s weight</b>':''}</span>${seg('pw',st.w,[['1','Thin'],['2','Normal'],['3','Thick']],st.b==='0')}</div>
-      ${sel&&!E.cur?`<div class="cst-seg"><button type="button" class="cst-b cst-out" data-scs="rev">Reverse it</button><button type="button" class="cst-b cst-out" data-scs="del">${E.sel.p!=null?'Delete the point':'Delete the stroke'}</button><button type="button" class="cst-b cst-out" data-scs="desel">Done with it</button></div>`:''}</div>
-    <div class="cst-seg"><button type="button" class="cst-b cst-out" data-scs="end"${E.cur&&E.cur.p.length>=2?'':' disabled'}>Finish the stroke</button><button type="button" class="cst-b cst-out" data-scs="back"${E.cur||m.st.length||m.dt.length?'':' disabled'}>Take a point back</button><button type="button" class="cst-b cst-out" data-scs="clear"${m.st.length||m.dt.length?'':' disabled'}>Clear</button></div>
-    <p class="hint">Click the grid to place points; click the last point again, or press Enter, to finish the stroke, and click its first point to close a shape. Drag any point to move it; Shift-click begins a new stroke even on another stroke’s point. Click a stroke to choose it and change its shape, brush or width; the brush runs the way the stroke was drawn. Keys: arrows move (a chosen point moves with them), Space adds a point, Enter finishes, Backspace takes back, Escape lets go.</p>`}
-    <div class="cst-row"><label class="cst-lab" for="scs-tr">Trace a character <b>not saved</b></label><div class="scs-trrow"><input class="input" id="scs-tr" data-scs-in="tr" maxlength="2" value="${esc(E.tr)}" placeholder="あ" autocomplete="off" lang="ja">${seg('tf',E.tf,[['sans','Gothic'],['serif','Mincho']])}</div></div>
-    <p class="hint">A character from your device’s own fonts, shown faintly behind the grid to draw over.</p>
-    ${dup.length?`<p class="cst-chip w">${c} looks the same as ${esc(dup.join(', '))}: readers cannot tell them apart.</p>`:''}
-    <div class="cst-seg"><button type="button" class="cst-b cst-out" data-scs="done">Back to the key</button></div>`;
-}
-/* the drawing grid on the stage: the grid's points, a character to trace, the sign as it will look (faint while it is
-   not drawn by hand), each stroke's line and points (the chosen one stronger), the stroke being drawn and the
-   keyboard's cursor; beside it, the letter at size and in a word */
-const scsNear=(a,b)=>Math.abs(a[0]-b[0])<.01&&Math.abs(a[1]-b[1])<.01;
-const scsClosed=t=>t.p.length>2&&scsNear(t.p[0],t.p[t.p.length-1]);
-function scsModel(){return scrEdParse(((SCS.d&&SCS.d.cg)||{})[SCS.ed.c]);}
-function scsSetModel(m,label){const c=SCS.ed.c,code=scrEdCode(m);scsDo(label,d=>scrPut(d,c,code?code.split(','):[]));}
-function scsSkel(t){const r=v=>Math.round(v*100)/100,z=scsClosed(t),P=z?t.p.slice(0,-1):t.p;if(t.p.length<2)return '';return t.c==='c'&&P.length>2?scrSmooth(P,z?1:0):'M'+t.p.map(q=>r(q[0])+' '+r(q[1])).join('L');}
-function scsGrid(n,d){
-  const E=SCS.ed,c=E.c,i=SCR_ABC.indexOf(c),own=!!(d.cg||{})[c],g=scrSet(d)[i],r=v=>Math.round(v*100)/100,m=scsModel(),[sx,sy]=SCS_GD[E.gd]||SCS_GD.fine,look=scrPaths(g,0,{...d,sl:0}),ink=scrInk(d);
-  let pts='';for(let y=0;y<=14.001;y+=sy)for(let x=0;x<=10.001;x+=sx)pts+=`<circle cx="${r(x)}" cy="${r(y)}" r="${E.gd==='finer'?.08:.15}" class="scs-nd"/>`;
-  let sk='',hd='';
-  m.st.forEach((t,si)=>{const on=!!E.sel&&E.sel.s===si;sk+=`<path d="${scsSkel(t)}" class="scs-sk${on?' on':''}"/>`;
-    (scsClosed(t)?t.p.slice(0,-1):t.p).forEach((q,pi)=>{hd+=`<circle cx="${r(q[0])}" cy="${r(q[1])}" r="${on?.36:.24}" class="scs-hd${on?' on':''}${on&&E.sel.p===pi?' sel':''}${pi===0?' first':''}"/>`;});});
-  const cur=E.cur&&E.cur.p.length?`<path d="${E.cur.p.length>1?scsSkel(E.cur):''}" class="scs-cur"/>${E.cur.p.map((q,pi)=>`<circle cx="${r(q[0])}" cy="${r(q[1])}" r="${pi===0?.4:.3}" class="scs-nd on"/>`).join('')}`:'';
-  const tr=E.tr?`<text x="5" y="12.3" text-anchor="middle" font-size="13" class="scs-tr" font-family="${SCS_TF[E.tf]||SCS_TF.sans}" aria-hidden="true">${esc(E.tr)}</text>`:'';
-  const word=String(n.name||'').toUpperCase().normalize('NFD').includes(c)?n.name:`${n.name} ${c}`;
-  return `<div class="scs-edit"><svg class="scs-grid${E.cur?' drawing':''}${E.tool==='dot'?' dots':''}" id="scs-grid" viewBox="-1.2 -1.2 12.4 16.4" tabindex="0" role="application" aria-label="Drawing grid for ${c}: arrows move, Space adds a point, Enter finishes the stroke, Backspace takes back">${tr}<rect x="0" y="0" width="10" height="14" class="scs-box"/><path d="M0 7H10M5 0V14" class="scs-box"/>${pts}
-    <g class="${own?'scs-own':'scs-ghost'}${ink?' scr-ink':''}"${ink?` style="--scr-ink:${ink}"`:''} stroke="currentColor" fill="none" stroke-width="${SCR_W[d.w||2]}" stroke-linecap="${d.tm==='flat'?'butt':'round'}" stroke-linejoin="round">${look.st?`<path d="${look.st}"/>`:''}${look.fl?`<path d="${look.fl}" fill="currentColor" stroke="none"/>`:''}</g>
-    ${sk}${hd}${cur}<circle cx="${r(E.kx)}" cy="${r(E.ky)}" r=".65" class="scs-kc"/></svg>
-    <div class="scs-edit-side${ink?' scr-ink':''}"${ink?` style="--scr-ink:${ink}"`:''}><div class="scs-big">${scrSVG(d,c,{label:''})}</div><p class="scs-lc">${c}</p>${scrLine(n,word,{sp:d})}<span class="scr-pl">${esc(word)}</span><p class="hint${own?' scs-hold':''}">The faint sign is the one it has now. Draw on the grid to make your own.</p></div></div>`;
-}
-/* drawing: where a click falls on the grid, snapped to its points */
-const scrParts=(d,c)=>String((d.cg||{})[c]||'').split(',').filter(Boolean);
-function scrPut(d,c,q){d.cg=Object.assign({},d.cg);if(q.length)d.cg[c]=q.join(',');else delete d.cg[c];if(d.lf&&d.lf[c]){d.lf=Object.assign({},d.lf);delete d.lf[c];}}
-function scsSnap(x,y){const [sx,sy]=SCS_GD[SCS.ed.gd]||SCS_GD.fine,h=v=>Math.round(v*2)/2;return [h(Math.min(10,Math.max(0,Math.round(x/sx)*sx))),h(Math.min(14,Math.max(0,Math.round(y/sy)*sy)))];}
-function scsAt(svg,ev){const M=svg.getScreenCTM();if(!M)return null;const q=new DOMPoint(ev.clientX,ev.clientY).matrixTransform(M.inverse());return [q.x,q.y];}
-/* what is under a point of the grid: a stroke's point (the chosen stroke first), else a stroke's line */
-function scsHit(m,q){
-  const E=SCS.ed,d2=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);let best=null;
-  m.st.forEach((t,si)=>(scsClosed(t)?t.p.slice(0,-1):t.p).forEach((pt,pi)=>{const k=d2(pt,q)-(E.sel&&E.sel.s===si?.2:0);if(k<.7&&(!best||k<best.k))best={s:si,p:pi,k};}));
-  if(best)return {s:best.s,p:best.p};
-  let bs=null;m.st.forEach((t,si)=>{const P=t.c==='c'&&t.p.length>2?(scsClosed(t)?scrSampleZ(t.p.slice(0,-1),8,1):scrSample(t.p,8)):t.p;
-    for(let j=0;j+1<P.length;j++){const a=P[j],b=P[j+1],dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy||1,u=Math.max(0,Math.min(1,((q[0]-a[0])*dx+(q[1]-a[1])*dy)/L)),k=Math.hypot(a[0]+dx*u-q[0],a[1]+dy*u-q[1]);if(k<.6&&(!bs||k<bs.k))bs={s:si,k};}});
-  return bs?{s:bs.s,p:null}:null;
-}
-/* a click (or Space) at a point of the grid: a dot on or off; the next point of the stroke being drawn (its last point
-   again finishes it, its first closes it); a point or a stroke chosen; or, with nothing chosen (or force: Shift), a new
-   stroke begun */
-function scsTap(q,raw,force){
-  const E=SCS.ed;if(!E)return;const c=E.c,m=scsModel();SCS.see='edit';E.kx=q[0];E.ky=q[1];
-  if(E.tool==='dot'){const j=m.dt.findIndex(t=>scsNear(t.p,q));if(j<0&&m.dt.length>=SCR_MAX.dt){toast(`A sign holds up to ${SCR_MAX.dt} dots.`);return;}
-    if(j<0)m.dt.push({z:E.pen.dz||'2',p:q});else m.dt.splice(j,1);scsSetModel(m,j<0?`A dot on ${c}`:`A dot off ${c}`);scsPaint();return;}
-  if(E.cur){const P=E.cur.p;
-    if(P.length&&scsNear(q,P[P.length-1])){scsEnd();return;}
-    if(P.length>=2&&scsNear(q,P[0])){P.push(P[0].slice());scsEnd();return;}
-    if(P.length>=SCR_MAX.pt){toast(`A stroke holds up to ${SCR_MAX.pt} points: finish it first.`);return;}
-    P.push(q);scsPaint();return;}
-  const hit=force?null:scsHit(m,raw||q);
-  if(hit){E.sel=hit;scsPaint();return hit;}
-  if(E.sel&&!force){E.sel=null;scsPaint();return;}
-  if(m.st.length>=SCR_MAX.st){toast(`A sign holds up to ${SCR_MAX.st} strokes. Delete one first.`);return;}
-  E.cur={c:E.pen.c,b:E.pen.b,w:E.pen.w,p:[q]};scsPaint();
-}
-function scsEnd(){
-  const E=SCS.ed;if(!E||!E.cur)return;const t=E.cur;E.cur=null;if(t.p.length<2){scsPaint();return;}
-  const m=scsModel();m.st.push(t);scsSetModel(m,`A ${scsClosed(t)?'closed shape':t.c==='c'?'curve':'stroke'} on ${E.c}`);E.sel=null;scsPaint();
-}
-/* Backspace: a point of the stroke being drawn, the chosen point or stroke, else the last stroke (or dot) */
-function scsBack(){
-  const E=SCS.ed;if(!E)return;if(E.cur){E.cur.p.pop();if(!E.cur.p.length)E.cur=null;scsPaint();return;}
-  const m=scsModel(),c=E.c;
-  if(E.sel&&m.st[E.sel.s]){scsDel();return;}
-  if(m.st.length){m.st.pop();scsSetModel(m,`Took a stroke off ${c}`);}else if(m.dt.length){m.dt.pop();scsSetModel(m,`Took a dot off ${c}`);}else return;scsPaint();
-}
-function scsDel(){
-  const E=SCS.ed,m=scsModel(),t=E&&E.sel&&m.st[E.sel.s];if(!t)return;
-  if(E.sel.p!=null){const z=scsClosed(t),P=z?t.p.slice(0,-1):t.p;P.splice(E.sel.p,1);t.p=z&&P.length>2?P.concat([P[0].slice()]):P;if(t.p.length<2)m.st.splice(E.sel.s,1);E.sel=t.p.length<2?null:{s:E.sel.s,p:null};scsSetModel(m,`Took a point off ${E.c}`);}
-  else{m.st.splice(E.sel.s,1);E.sel=null;scsSetModel(m,`Deleted a stroke of ${E.c}`);}
-  scsPaint();
-}
-/* a setting of the stroke: the chosen stroke's, else the next stroke's (and the one being drawn) */
-function scsPen(k,v){
-  const E=SCS.ed;if(!E)return;
-  if(k==='dz'){E.pen.dz=v;scsPaint();return;}
-  const m=scsModel(),t=!E.cur&&E.sel&&m.st[E.sel.s];
-  if(t){if(t[k]===v)return;t[k]=v;scsSetModel(m,`Stroke ${E.sel.s+1} of ${E.c}: ${k==='c'?(v==='c'?'curve':'straight'):k==='b'?SCR_BRUSH[v].toLowerCase():['thin','normal','thick'][+v-1]}`);}
-  else{E.pen[k]=v;if(E.cur)E.cur[k]=v;}
-  scsPaint();
-}
-/* moving a point: by dragging it, or with the arrow keys once it is chosen */
-function scsMove(si,pi,q,label,first){
-  const E=SCS.ed,m=scsModel(),t=m.st[si];if(!t)return false;const z=scsClosed(t),cur=t.p[pi];if(!cur||scsNear(cur,q))return false;
-  t.p[pi]=q;if(z&&pi===0)t.p[t.p.length-1]=q.slice();
-  const c=E.c,code=scrEdCode(m);if(first)scsDo(label,d=>scrPut(d,c,code.split(',')));else scrPut(SCS.d,c,code.split(','));return true;
-}
-let SCS_DRAG=null;
-document.addEventListener('pointerdown',e=>{
-  const g=e.target.closest&&e.target.closest('#scs-grid');if(!g||!SCS.on||!SCS.ed||e.button>0)return;e.preventDefault();g.focus({preventScroll:true});
-  const raw=scsAt(g,e);if(!raw)return;const q=scsSnap(raw[0],raw[1]),hit=scsTap(q,raw,e.shiftKey);
-  if(hit&&hit.p!=null)SCS_DRAG={s:hit.s,p:hit.p,moved:false};
-});
-document.addEventListener('pointermove',e=>{
-  const D=SCS_DRAG;if(!D||!SCS.on||!SCS.ed)return;const g=document.getElementById('scs-grid'),raw=g&&scsAt(g,e);if(!raw)return;
-  const q=scsSnap(raw[0],raw[1]);if(scsMove(D.s,D.p,q,`Moved a point of ${SCS.ed.c}`,!D.moved)){D.moved=true;SCS.ed.kx=q[0];SCS.ed.ky=q[1];scsPaint('stage');}
-});
-document.addEventListener('pointerup',()=>{const D=SCS_DRAG;SCS_DRAG=null;if(D&&D.moved&&SCS.on)scsPaint();});
-function scsPaint(only){
-  const el=document.getElementById('sc-st');if(!el||!SCS.on)return;const n=scsN();if(!n){scsClose();return;}const d=SCS.d;
-  /* a redraw keeps the stage scrolled where it was while it shows the same view: a point clicked low on the grid stays in sight */
-  const cv0=document.getElementById('scs-cv'),top=cv0&&cv0.dataset.scsSee===SCS.see?cv0.scrollTop:0,keep=()=>{const cv=top&&document.getElementById('scs-cv');if(cv)cv.scrollTop=top;};
-  if(only==='stage'){const s=document.getElementById('scs-stage'),f=document.getElementById('scs-film'),bar=document.getElementById('scs-bar'),fid=s&&s.contains(document.activeElement)?document.activeElement.id:'';if(s)s.innerHTML=scsStage(n,d);keep();if(f)f.innerHTML=scsFilm(n,d);if(bar)bar.innerHTML=scsBar();if(fid){const x=document.getElementById(fid);if(x)x.focus({preventScroll:true});}return;}
-  const foc=document.activeElement&&el.contains(document.activeElement)?document.activeElement.id:'';
-  el.innerHTML=`<div id="scs-bar">${scsBar()}</div><div class="cst-main"><aside class="cst-pane" id="scs-left">${scsLeft(n,d)}</aside><section class="cst-pane cst-stage" id="scs-stage">${scsStage(n,d)}</section><aside class="cst-pane" id="scs-right">${scsRight(n,d)}</aside></div><div class="cst-film" id="scs-film">${scsFilm(n,d)}</div>`;keep();
-  if(foc){const x=document.getElementById(foc);if(x)x.focus({preventScroll:true});}
-}
-const SCS_LAB={f:'Alphabet',w:'Weight',tm:'Ends',ink:'Ink',mx:'Blended in',dr:'Direction'};
-document.addEventListener('click',e=>{
-  const el=e.target.closest&&e.target.closest('[data-scs]');if(!el||!S.nation)return;const a=el.dataset.scs,v=el.dataset.v;
-  if(a==='open'){e.preventDefault();e.stopPropagation();scsOpen(v);return;}if(!SCS.on)return;
-  switch(a){
-    case 'close':scsClose();break;case 'undo':scsUndo();break;case 'redo':scsRedo();break;case 'jump':{const i=+el.dataset.i;while(SCS.hist.length>i)scsUndo();break;}
-    case 'tab':SCS.tab=SCS_TABS[v]?v:'style';scsPaint();break;
-    case 'see':SCS.see=SCS_SEE[v]?v:'key';scsPaint('stage');break;
-    case 'save':scsSave();break;
-    case 'discard':SCS.d=scsDraft(S.nation);SCS.hist=[];SCS.fut=[];scsPaint();toast('Back to your saved script.');break;
-    case 'new':scsDo('New letters',d=>{d.s=hash(String(d.s)+':'+Date.now()+':'+Math.random())>>>0;});scsPaint();break;
-    case 'png':scrCharterOut(false);break;case 'share':scrCharterOut(true);break;
-    case 'set':{const f=el.dataset.f;if(!SCS_LAB[f])break;const val=f==='w'?+v:v;if(SCS.d[f]===val)break;
-      scsDo(`${SCS_LAB[f]}: ${f==='f'?SCR_FAM[v]:f==='mx'?(SCR_FAM[v]||'none'):f==='dr'?SCR_DIR[v]:(el.getAttribute('title')||el.textContent).trim()||'the page’s own'}`,d=>{d[f]=val;});scsPaint();break;}
-    /* one letter: open it, take its sign from a family, draw it */
-    case 'ed':if(SCR_ABC.includes(v)&&v.length===1){SCS.ed=scsEdNew(v,SCS.ed);SCS.tab='one';SCS.see='edit';scsPaint();}break;
-    case 'step':if(SCS.ed){const i=(SCR_ABC.indexOf(SCS.ed.c)+(+el.dataset.d)+36)%36;SCS.ed=scsEdNew(SCR_ABC[i],SCS.ed);SCS.see='edit';scsPaint();}break;
-    case 'done':if(SCS.ed){SCS.ed.cur=null;SCS.ed.sel=null;}SCS.see='key';scsPaint();break;
-    case 'lfam':{const c=SCS.ed&&SCS.ed.c;if(!c||v&&!SCR_FAM[v])break;scsDo(v?`${c}: from ${SCR_FAM[v]}`:`${c}: the alphabet’s own`,d=>{d.lf=Object.assign({},d.lf);d.cg=Object.assign({},d.cg);delete d.cg[c];if(v)d.lf[c]=v;else delete d.lf[c];});SCS.ed.cur=null;SCS.ed.sel=null;scsPaint();break;}
-    case 'tool':if(SCS.ed){SCS.ed.tool=v==='dot'?'dot':'draw';SCS.ed.cur=null;SCS.ed.sel=null;SCS.see='edit';scsPaint();}break;
-    case 'gd':if(SCS.ed&&SCS_GD[v]){SCS.ed.gd=v;[SCS.ed.kx,SCS.ed.ky]=scsSnap(SCS.ed.kx,SCS.ed.ky);SCS.see='edit';scsPaint();}break;
-    case 'pc':if(v==='s'||v==='c')scsPen('c',v);break;case 'pb':if(SCR_BRUSH[v])scsPen('b',v);break;case 'pw':if(['1','2','3'].includes(v))scsPen('w',v);break;case 'pz':if(['1','2','3'].includes(v))scsPen('dz',v);break;
-    case 'tf':if(SCS.ed&&SCS_TF[v]){SCS.ed.tf=v;SCS.see='edit';scsPaint();}break;
-    case 'rev':if(SCS.ed&&SCS.ed.sel){const m=scsModel(),t=m.st[SCS.ed.sel.s];if(t){t.p.reverse();SCS.ed.sel.p=null;scsSetModel(m,`Reversed a stroke of ${SCS.ed.c}`);scsPaint();}}break;
-    case 'del':scsDel();break;case 'desel':if(SCS.ed){SCS.ed.sel=null;scsPaint();}break;
-    case 'end':scsEnd();break;case 'back':scsBack();break;
-    case 'clear':if(SCS.ed&&scrParts(SCS.d,SCS.ed.c).length){const c=SCS.ed.c;SCS.ed.cur=null;SCS.ed.sel=null;scsDo(`Cleared ${c}`,d=>scrPut(d,c,[]));scsPaint();}break;
-  }
-});
-document.addEventListener('change',e=>{
-  if(!SCS.on)return;const t=e.target,k=t.dataset&&t.dataset.scsOn;if(!k||!SCR_ON[k])return;
-  scsDo(`${t.checked?'Shown':'Hidden'}: ${SCR_ON[k].toLowerCase()}`,d=>{d.on=t.checked?[...new Set(d.on.concat(k))]:d.on.filter(x=>x!==k);});
-  if(k==='title'||k==='sign')SCS.see=k==='title'?'title':'letter';else SCS.see=k;scsPaint('stage');
-});
-document.addEventListener('input',e=>{
-  if(!SCS.on)return;const t=e.target,k=t.dataset&&t.dataset.scsIn;if(!k)return;
-  if(k==='try'){SCS.try=String(t.value).slice(0,60);if(SCS.see!=='key')SCS.see='key';scsPaint('stage');return;}
-  if(k==='tr'){if(SCS.ed){SCS.ed.tr=[...String(t.value)].slice(0,2).join('');SCS.see='edit';scsPaint('stage');}return;}
-  if(k==='mp'){const v=Math.max(10,Math.min(90,Math.round(+t.value/10)*10||30));const h=SCS.hist[SCS.hist.length-1];if(h&&h.l==='Share of the blend')SCS.d.mp=v;else scsDo('Share of the blend',d=>{d.mp=v;});
-    const lab=t.closest('.cst-row')&&t.closest('.cst-row').querySelector('b');if(lab)lab.textContent=v+'%';if(SCS.see!=='key')SCS.see='key';scsPaint('stage');return;}
-  if(k==='sl'){const v=Math.max(-SCR_SL,Math.min(SCR_SL,Math.round(+t.value)||0));const h=SCS.hist[SCS.hist.length-1];if(h&&h.l==='Slant')SCS.d.sl=v;else scsDo('Slant',d=>{d.sl=v;});
-    const lab=t.closest('.cst-row')&&t.closest('.cst-row').querySelector('b');if(lab)lab.textContent=v?Math.abs(v)+'° '+(v>0?'forward':'back'):'upright';scsPaint('stage');}
-});
-document.addEventListener('keydown',e=>{
-  if(!SCS.on)return;const tg=e.target,typing=tg&&/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)&&tg.type!=='range'&&tg.type!=='checkbox';
-  if(tg&&tg.id==='scs-grid'&&SCS.ed){const E=SCS.ed,k=e.key,[sx,sy]=SCS_GD[E.gd]||SCS_GD.fine,mv={ArrowLeft:[-sx,0],ArrowRight:[sx,0],ArrowUp:[0,-sy],ArrowDown:[0,sy]}[k];
-    if(mv){e.preventDefault();
-      if(E.sel&&E.sel.p!=null&&!E.cur){const t=scsModel().st[E.sel.s],pt=t&&t.p[E.sel.p];if(pt){const q=scsSnap(pt[0]+mv[0],pt[1]+mv[1]);if(scsMove(E.sel.s,E.sel.p,q,`Moved a point of ${E.c}`,true)){E.kx=q[0];E.ky=q[1];scsPaint();}}return;}
-      [E.kx,E.ky]=scsSnap(E.kx+mv[0],E.ky+mv[1]);scsPaint('stage');return;}
-    if(k===' '){e.preventDefault();scsTap([E.kx,E.ky]);return;}if(k==='Enter'){e.preventDefault();scsEnd();return;}
-    if(k==='Backspace'||k==='Delete'){e.preventDefault();scsBack();return;}}
-  if(e.key==='Escape'){e.preventDefault();if(SCS.ed&&SCS.ed.cur){SCS.ed.cur=null;scsPaint();return;}if(SCS.ed&&SCS.ed.sel){SCS.ed.sel=null;scsPaint();return;}scsClose();return;}
-  if((e.ctrlKey||e.metaKey)&&!typing){const k=e.key.toLowerCase();if(k==='z'&&!e.shiftKey){e.preventDefault();scsUndo();}else if(k==='y'||k==='z'&&e.shiftKey){e.preventDefault();scsRedo();}}
-  if(e.key==='Tab'){const el=document.getElementById('sc-st');const f=el?[...el.querySelectorAll('button:not([disabled]),input,[tabindex="0"],summary')].filter(x=>x.offsetParent!==null):[];if(!f.length)return;const i=f.indexOf(document.activeElement);
-    if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus();}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus();}}
-});
 NORM_HOOKS.push((n,d)=>{const v=scrClean(d&&d.scr);if(v)n.scr=v;else delete n.scr;});
 /* ── hooks ── */
 EXT_PAGES.push('exchange');NAV_LABELS.exchange='Exchange Bureau';

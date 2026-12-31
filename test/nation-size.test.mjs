@@ -106,7 +106,10 @@ const seal = () => crypto.randomBytes(64).toString('base64url'), T0 = Date.UTC(2
 function largest(cap, signed = false) {
   const claims = num(/\nconst CLAIM_MAX=(\d+);/), blocks = num(/const BLK_MAX=(\d+)/), routes = num(/MP_NET_MAX=(\d+)/) * 2, cities = 80 + num(/CQ_MAX=(\d+)/) + 12 * num(/CQ_LV=(\d+)/);
   const kinds = Array.from({ length: 60 }, (_, i) => 'building' + i), ids = Array.from({ length: 40 }, () => crypto.randomBytes(21).toString('base64url'));
+  /* the alphabets a nation keeps and those it wrote in before share one limit (SCR_ROOM, docs/script-studio.md) */
+  const script = num(/SCR_ROOM=(\d+)/), ciphers = num(/CBK_KEEP=(\d+)/);
   return { name: 'Valdoria', reg: 'meridian', bulk: crypto.randomBytes(60000).toString('base64url'),
+    scrV: [{ nm: 'Alphabet', t: when(), c: crypto.randomBytes(Math.floor(script * .74)).toString('base64url') }], cb: { n: 99999, l: Array.from({ length: ciphers }, () => crypto.randomBytes(5).toString('hex').slice(0, 7)) },
     claims: Array.from({ length: claims }, (_, i) => ({ c: i * 3 + rnd(3), t: when() })),
     conq: Array.from({ length: cap }, () => ({ c: rnd(220000), t: when(), d: ids[rnd(40)], pp: rnd(30000) / 1e4, ...(signed ? { s2: seal(), s3: seal() } : { ok: 1 }) })),
     cities: Array.from({ length: cities }, (_, i) => ({ id: 'c' + i, c: rnd(40000), nm: 'City ' + crypto.randomBytes(5).toString('hex'), t: when(), b: Array.from({ length: blocks }, () => ({ k: kinds[rnd(60)], s: when(), d: when(), l: rnd(4) })) })),

@@ -268,6 +268,9 @@ const ASM_CATS={
   regmotto:{n:'A region motto',m:{},s:{},rd:'mo'},
   regbanner:{n:'A region banner',m:{},s:{},rd:'fl'},
   regday:{n:'A region day',m:{},s:{},rd:'dy'},
+  /* the region's script (31 Dec 2026, docs/script-studio.md): bf is the nation of the region whose signs it writes in;
+     passed, they are kept as they were (regionIdentity/<region> sc) */
+  regscript:{n:'A region script',m:{},s:{},rd:'sc'},
   /* the region's trunk line (17 Dec 2026, docs/region-ventures.md part 3): ta and tb, the two nations at its ends
      (tan, tbn their names); passed, it is charted (regionIdentity/<region> tl) and built stretch by stretch */
   regtrunk:{n:'A regional trunk line',m:{},s:{},rd:'tl'},
@@ -276,6 +279,8 @@ const ASM_CATS={
   reggate:{n:'A Regional Gateway',m:{},s:{},rd:'gw'}
 };
 const asmRd=cat=>{const C=ASM_CATS[cat];return C&&C.rd||'';};
+/* a decision for the region that names one of its nations: the banner is its flag, the script its signs */
+const asmRdBf=rd=>rd==='fl'||rd==='sc';
 /* a region day as words: 12 April */
 const ASM_MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const asmDyOk=dy=>!!(dy&&Number.isInteger(dy.m)&&Number.isInteger(dy.d)&&dy.m>=1&&dy.m<=12&&dy.d>=1&&new Date(Date.UTC(2027,dy.m-1,dy.d)).getUTCMonth()===dy.m-1);
@@ -467,7 +472,7 @@ function asmNpcScore(x,R,c){
   if(C.tg){if(R.tg===x.id)return C.tg==='c'?9:-9;const t=asmNpcOf(R.tg)||(S.world&&S.world[R.tg]);if(!t||!t.s)return 0;
     let a=70;try{a=affinity(src,t);}catch(err){a=70;}return C.tg==='c'?(a-70)/8:(62-a)/8;}
   /* a decision for the region: by how much this one likes the nation behind it (the banner's nation, or the proposer) */
-  if(C.rd){if(C.rd==='tl'&&(R.ta===x.id||R.tb===x.id))return 9;const id=C.rd==='fl'?R.bf:R.by;if(id===x.id)return 9;const t=asmNpcOf(id)||(S.world&&S.world[id]);if(!t||!t.s)return 0;
+  if(C.rd){if(C.rd==='tl'&&(R.ta===x.id||R.tb===x.id))return 9;const id=asmRdBf(C.rd)?R.bf:R.by;if(id===x.id)return 9;const t=asmNpcOf(id)||(S.world&&S.world[id]);if(!t||!t.s)return 0;
     let a=70;try{a=affinity(src,t);}catch(err){a=70;}return (a-66)/8;}
   for(const k of Object.keys(e)){if(k==='b'||!(k in src.s))continue;const w=(src.s[k]-50)/50;sc+=e[k]*(k==='tax'?w*0.5:w);}
   if(R.g&&C.p){const pl=B?B.pol:Object.keys(x.policies||{});if(pl.includes(C.p))sc+=1.5;else if(conflictsOf(C.p).some(q=>pl.includes(q)))sc-=2.5;}
@@ -514,7 +519,7 @@ function asmPickRaw(c,recs,ex){
     if(asmTg(p.c)&&asmTgWhy(p.tg,asmTg(p.c),recs,t0,r.id,asmLocks(recs)))continue;
     cands.push({r,p,k});}
   const res=(x,w)=>Object.assign({c,k:x.k,ti:x.p.ti,tx:x.p.tx,cat:x.p.c,g:x.p.g,by:x.r.id,bn:x.r.n.name,w,lt:0},x.p.rp?{rp:x.p.rp,rt:x.p.rt||''}:{},x.p.tg?{tg:x.p.tg,tn:x.p.tn||''}:{},
-    x.p.bf&&asmRd(x.p.c)==='fl'?{bf:x.p.bf,bfn:x.p.bfn||''}:{},asmRd(x.p.c)==='dy'&&asmDyOk(x.p.dy)?{dy:{m:x.p.dy.m,d:x.p.dy.d}}:{},
+    x.p.bf&&asmRdBf(asmRd(x.p.c))?{bf:x.p.bf,bfn:x.p.bfn||''}:{},asmRd(x.p.c)==='dy'&&asmDyOk(x.p.dy)?{dy:{m:x.p.dy.m,d:x.p.dy.d}}:{},
     x.p.ta&&x.p.tb&&asmRd(x.p.c)==='tl'?{ta:x.p.ta,tb:x.p.tb,tan:x.p.tan||'',tbn:x.p.tbn||''}:{});
   if(!cands.length)return asmNpcRes(c,recs);
   const D=asmDel(recs,t0),ag=D&&asmA(D.r.n)&&asmA(D.r.n).a;
@@ -919,7 +924,7 @@ function asmVote(v){
 }
 function asmDraftProblem(d){
   if(!d.rp&&!ASM_CATS[d.cat])return 'Choose a category.';
-  if(!d.rp&&!S.asmEdit&&asmRd(d.cat)==='fl'&&!d.bf)return 'Choose the nation whose flag the region should fly.';
+  if(!d.rp&&!S.asmEdit&&asmRdBf(asmRd(d.cat))&&!d.bf)return asmRd(d.cat)==='sc'?'Choose the nation whose script the region should write in.':'Choose the nation whose flag the region should fly.';
   if(!d.rp&&!S.asmEdit&&asmRd(d.cat)==='dy'&&!asmDyOk({m:+d.dm,d:+d.dd}))return 'Choose a day of the year: a day and a month.';
   if(!d.rp&&!S.asmEdit&&asmRd(d.cat)==='tl'){const why=tlDraftWhy(d.ta,d.tb,Date.now());if(why)return why;}
   if(!d.rp&&asmTg(d.cat)&&!S.asmEdit){if(!d.tg)return 'Choose the nation the resolution names.';const st=asmState(),why=asmTgWhy(d.tg,asmTg(d.cat),st.recs,Date.now(),myId(),st.L);if(why)return why;}
@@ -931,7 +936,7 @@ function asmDraftProblem(d){
 function asmSubmit(){
   const d=S.asmDraft||{},problem=asmDraftProblem(d);if(problem){S.asmErr=problem;render();return;}
   const mk=!d.rp&&asmTg(d.cat),rd=!d.rp&&asmRd(d.cat);
-  return civicAction(Object.assign({op:'propose',title:d.ti,body:d.tx,category:d.cat,strength:d.g&&!mk&&!rd?1:0,edit:!!S.asmEdit},d.rp&&!S.asmEdit?{repeal:d.rp}:{},mk&&!S.asmEdit?{target:d.tg}:{},rd==='fl'&&!S.asmEdit?{banner:d.bf}:{},rd==='dy'&&!S.asmEdit?{month:+d.dm,day:+d.dd}:{},rd==='tl'&&!S.asmEdit?{ends:[d.ta,d.tb]}:{})).then(ok=>{if(ok){S.asmDraft=null;S.asmEdit=false;S.asmErr='';render();}});
+  return civicAction(Object.assign({op:'propose',title:d.ti,body:d.tx,category:d.cat,strength:d.g&&!mk&&!rd?1:0,edit:!!S.asmEdit},d.rp&&!S.asmEdit?{repeal:d.rp}:{},mk&&!S.asmEdit?{target:d.tg}:{},asmRdBf(rd)&&!S.asmEdit?{banner:d.bf}:{},rd==='dy'&&!S.asmEdit?{month:+d.dm,day:+d.dd}:{},rd==='tl'&&!S.asmEdit?{ends:[d.ta,d.tb]}:{})).then(ok=>{if(ok){S.asmDraft=null;S.asmEdit=false;S.asmErr='';render();}});
 }
 function asmWithdraw(){return civicAction({op:'withdraw'});}
 function asmAgenda(k){return civicAction({op:'agenda',key:k});}
@@ -959,9 +964,9 @@ document.addEventListener('click',e=>{
   if(act==='asm-idea'&&asmRd(asmDraftNow().cat)==='tl'){const d=asmDraftNow(),R=tlIdea(d);if(!R){S.asmErr='Choose the two ends first, then borrow an idea.';render();return;}
     Object.assign(d,{ti:asmClean(R[0],ASM_TI),tx:asmClean(R[1],ASM_TX),g:0});S.asmErr='';render();return;}
   if(act==='asm-idea'&&asmRd(asmDraftNow().cat)){const d=asmDraftNow(),rd=asmRd(d.cat);
-    if(rd==='fl'){const r=d.bf&&asmRecs().find(x=>x.id===d.bf);if(!r){S.asmErr='Choose the nation first, then borrow an idea.';render();return;}
-      const i=(ASM_RD_FL.findIndex(x=>asmClean(x[0].split('{N}').join(r.n.name),ASM_TI)===d.ti)+1)%ASM_RD_FL.length,put=x=>x.split('{N}').join(r.n.name);
-      Object.assign(d,{ti:asmClean(put(ASM_RD_FL[i][0]),ASM_TI),tx:asmClean(put(ASM_RD_FL[i][1]),ASM_TX),g:0});S.asmErr='';render();return;}
+    if(asmRdBf(rd)){const r=d.bf&&asmRecs().find(x=>x.id===d.bf),P=rd==='sc'?ASM_RD_SC:ASM_RD_FL;if(!r){S.asmErr='Choose the nation first, then borrow an idea.';render();return;}
+      const i=(P.findIndex(x=>asmClean(x[0].split('{N}').join(r.n.name),ASM_TI)===d.ti)+1)%P.length,put=x=>x.split('{N}').join(r.n.name);
+      Object.assign(d,{ti:asmClean(put(P[i][0]),ASM_TI),tx:asmClean(put(P[i][1]),ASM_TX),g:0});S.asmErr='';render();return;}
     const pool=rd==='gw'?ASM_RD_GW:ASM_RD_RES.filter(r=>r.c===d.cat),i=(pool.findIndex(r=>r.ti===d.ti)+1)%Math.max(1,pool.length),R=pool[i];
     if(R)Object.assign(d,{ti:R.ti,tx:R.tx,g:0},R.dy?{dm:R.dy.m,dd:R.dy.d}:{});S.asmErr='';render();return;}
   if(act==='asm-idea'&&asmTg(asmDraftNow().cat)){const d=asmDraftNow(),m=asmTg(d.cat),st=asmState(),t=d.tg&&asmTgRec(d.tg,st.recs);
@@ -1179,7 +1184,7 @@ function asmDraftForm(a,now,st){
   return `<form id="asm-form" class="asm-form" novalidate><p class="lbl-h">${ed?'Edit your proposal':'Table a proposal'}</p>
     <div class="fields"><div class="field"><label for="asm-cat">Category</label><select class="input" id="asm-cat" data-asm="cat"${ed?' disabled':''}><optgroup label="A law for every member">${ks.filter(k=>!asmTg(k)&&!asmRd(k)).map(catOpt).join('')}</optgroup><optgroup label="Name one nation">${ks.filter(k=>asmTg(k)).map(catOpt).join('')}</optgroup><optgroup label="Decide for the region">${ks.filter(k=>asmRd(k)).map(catOpt).join('')}</optgroup></select></div>
       ${asmRd(d.cat)?asmRdFields(d,st,now):mk?`<div class="field"><label for="asm-tg">${asmMkWord(mk,'The nation to commend','The nation to condemn','The nation to sanction')}</label><select class="input" id="asm-tg" data-asm="tg"${ed?' disabled':''}>${asmTgOptions(d,st,now)}</select></div>`:`<div class="field"><span class="flabel" id="asm-g-l">Strength</span><div class="seg" role="group" aria-labelledby="asm-g-l">${[0,1].map(g=>`<button type="button" class="seg-b${(d.g?1:0)===g?' on':''}" data-act="asm-g" data-g="${g}" aria-pressed="${(d.g?1:0)===g}"${ed?' disabled':''}>${asmG(g)}</button>`).join('')}</div></div>`}
-      <div class="field full"><label for="asm-ti">${asmRd(d.cat)==='mo'?'The motto':asmRd(d.cat)==='gw'?'The Gateway’s name':'Title'}</label><input class="input" id="asm-ti" data-asm="ti" maxlength="${ASM_TI}" value="${esc(d.ti)}" placeholder="${asmRd(d.cat)==='mo'?'Steady as the Hills':asmRd(d.cat)==='dy'?'Founders’ Day':asmRd(d.cat)==='fl'?'Under One Banner':asmRd(d.cat)==='gw'?'Gateway of the Four Winds':mk==='c'?'A Vote of Thanks':mk==='x'?'A Strongly Worded Letter':'The Polite Chimney Accord'}" autocomplete="off"></div>
+      <div class="field full"><label for="asm-ti">${asmRd(d.cat)==='mo'?'The motto':asmRd(d.cat)==='gw'?'The Gateway’s name':'Title'}</label><input class="input" id="asm-ti" data-asm="ti" maxlength="${ASM_TI}" value="${esc(d.ti)}" placeholder="${asmRd(d.cat)==='mo'?'Steady as the Hills':asmRd(d.cat)==='dy'?'Founders’ Day':asmRd(d.cat)==='fl'?'Under One Banner':asmRd(d.cat)==='sc'?'One Region, One Hand':asmRd(d.cat)==='gw'?'Gateway of the Four Winds':mk==='c'?'A Vote of Thanks':mk==='x'?'A Strongly Worded Letter':'The Polite Chimney Accord'}" autocomplete="off"></div>
       <div class="field full"><label for="asm-tx">${mk||asmRd(d.cat)?'Why':'What it does'}</label><textarea class="input" id="asm-tx" data-asm="tx" maxlength="${ASM_TX}" rows="3" placeholder="${mk==='c'?'For keeping the peace, paying its dues and lending us its snowploughs.':mk==='x'?'For annexing a lighthouse on the grounds that it looked lonely.':mk==='s'?'For blockading the cheese trade and refusing every summit.':'Factory chimneys may emit only clean, well-mannered smoke.'}">${esc(d.tx)}</textarea><span class="hint" id="asm-tx-n">${String(d.tx||'').length} / ${ASM_TX}</span></div></div>
     ${asmRd(d.cat)?`<div id="asm-fx-prev">${asmRdFx(asmRdDraftL(d))}</div>`:mk?`<div class="asm-fxbox asm-mkfx ${mk}"><p class="lbl">If it passes, the nation named</p><div id="asm-fx-prev">${asmMarkPrev(d)}</div></div>`:`<div class="asm-fxbox"><p class="lbl">${ed?'Its effects stay as they are':'If it passes, it enters the rulebook, and every member'}</p><div id="asm-fx-prev">${asmFxList(d.cat,d.g)}</div>${asmBookAt(st.c,st.L).some(e=>e.cat===d.cat)?`<p class="hint" id="asm-fx-rep">The rulebook already holds a resolution on this subject: this one would replace it.</p>`:'<p class="hint" id="asm-fx-rep" hidden></p>'}</div>`}
     ${S.asmErr?`<p class="err" role="alert">${esc(S.asmErr)}</p>`:''}

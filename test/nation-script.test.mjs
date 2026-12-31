@@ -1,5 +1,5 @@
 // The nation's script (game/edictum.html, 18 November 2026): every nation writes in an alphabet of its own, 36 signs
-// drawn from a seed in one of six families (scrGlyphs), set in a row (scrLay) and drawn as SVG (scrSVG). It is a skin
+// drawn from a seed in one of nineteen families (scrGlyphs), set in a row (scrLay) and drawn as SVG (scrSVG). It is a skin
 // over the words: the record keeps them as typed, n.scr only says how they are drawn (scrClean). Letters mark words
 // for the script with [[ and ]] (scrFmt puts the marks on and takes them off). The code runs here as written.
 //   node --test test/nation-script.test.mjs
@@ -18,12 +18,13 @@ vm.runInContext([
   grab(/function hash\(str\)\{.*\}/), grab(/function rng\(seed\)\{.*\}/), grab(/const esc = .*;/),
   slice('const SCR_FAM={', '/* the script inside another drawing'),
   grab(/function scrFmt\(v,a,b\)\{[\s\S]*?\n\}/),
-  'this.X={scrPoint,scrInner,scrEdParse,scrEdCode,scrPaths,hash,SCR_FAM0,SCR_FAM,SCR_ABC,SCR_ON,SCR_B,scrClean,scrDef,scrOf,scrGlyphs,scrChars,scrLay,scrSVG,scrFmt,scrCodeOk,scrCustom,scrNode,scrSet,scrFamOf,scrMirror};'
+  grab(/const scrInk=.*;/),
+  'this.X={scrPoint,scrInner,scrEdParse,scrEdCode,scrPaths,hash,SCR_FAM0,SCR_FAM,SCR_ABC,SCR_ON,SCR_B,scrClean,scrDef,scrOf,scrGlyphs,scrChars,scrLay,scrSVG,scrFmt,scrCodeOk,scrCustom,scrNode,scrSet,scrFamOf,scrMirror,scrAlike,scrDraw,scrInk,scrNum,SCR_NM,SCR_JN,SCR_FX};'
 ].join('\n'), ctx);
 const X = ctx.X, plain = v => JSON.parse(JSON.stringify(v));
 
-test('sixteen families, 36 different signs each, for any seed', () => {
-  assert.deepEqual(Object.keys(X.SCR_FAM), ['ang', 'brush', 'wedge', 'loop', 'dot', 'knot', 'ink', 'stamp', 'mod', 'rom', 'chan', 'mos', 'star', 'blk', 'stn', 'spr']);
+test('nineteen families, 36 different signs each, for any seed', () => {
+  assert.deepEqual(Object.keys(X.SCR_FAM), ['ang', 'brush', 'wedge', 'loop', 'dot', 'knot', 'ink', 'stamp', 'mod', 'rom', 'chan', 'mos', 'star', 'blk', 'stn', 'spr', 'cord', 'seal', 'pict']);
   assert.equal(X.SCR_ABC.length, 36);
   for (const f of Object.keys(X.SCR_FAM)) for (const s of [0, 7, 4242, 99991, 4294967295]) {
     const G = X.scrGlyphs(s, f);
@@ -96,13 +97,13 @@ test('the new families: brushed squares, stamped signs, one modern line', () => 
 
 test('the stored choice is cleaned: only what is understood is kept', () => {
   assert.deepEqual(plain(X.scrClean({ s: 12, f: 'knot', w: 3, sl: -6, tm: 'serif', ink: 'royal', on: ['arms', 'arms', 'x'], z: 1 })), { s: 12, f: 'knot', w: 3, sl: -6, tm: 'serif', ink: 'royal', on: ['arms'] });
-  assert.equal(X.scrClean({ s: -1, f: 'runes', w: 4, sl: 30, tm: 'x', ink: '#123456', on: 'title' }), null);
+  assert.equal(X.scrClean({ s: -1, f: 'runes', w: 4, sl: 30, tm: 'x', ink: '#12345', on: 'title', rd: 4, ct: -1, cp: 3, nm: 'x', jn: 'constructor', fx: 'toString', gp: 99, ht: 101, rr: { A: 0 }, pn: { A: 'x' } }), null);
   assert.equal(X.scrClean({ s: 1.5, sl: 0 }), null);
   assert.deepEqual(plain(X.scrClean({ dr: 'ttb', mx: 'loop', mp: 50, lf: { B: 'wedge', b: 'loop', AB: 'loop', C: 'runes' }, cg: { A: '0z,~4mD,2hf2,.c', Q: 'zz,', R: '.E' } })), { dr: 'ttb', mx: 'loop', mp: 50, lf: { B: 'wedge' }, cg: { A: '0z,~4mD,2hf2,.c' } });
   assert.equal(X.scrClean({ dr: 'ltr', mx: 'x', mp: 55, lf: [], cg: 'A' }), null);
   assert.equal(X.scrClean(null), null);
   assert.equal(X.scrClean([1]), null);
-  assert.deepEqual(Object.keys(X.SCR_ON), ['title', 'arms', 'note', 'sign']);
+  assert.deepEqual(Object.keys(X.SCR_ON), ['title', 'arms', 'note', 'sign', 'val', 'coin', 'pass', 'map', 'city', 'air', 'edict']);
 });
 
 test('letters it has no sign for are left out; accents fall off', () => {
@@ -288,4 +289,48 @@ test('Constellations and Blackletter: stars on hairlines, a broad nib broken int
   assert.deepEqual(plain(X.scrClean({ f: 'star', mx: 'blk', lf: { A: 'star', B: 'blk' } })), { f: 'star', mx: 'blk', lf: { A: 'star', B: 'blk' } });
   assert.ok(!X.SCR_FAM0.includes('star') && !X.SCR_FAM0.includes('blk'), 'a nation that never chose keeps its script');
   assert.notEqual(X.scrSVG({ s: 7, f: 'star', w: 2 }, 'Lavyria'), X.scrSVG({ s: 7, f: 'blk', w: 2 }, 'Lavyria'));
+});
+
+// 31 December 2026 (docs/script-studio.md): the finer pen, single letters drawn again or locked, no two letters alike.
+test('no two letters of an alphabet look alike, in any family', () => {
+  for (const f of Object.keys(X.SCR_FAM)) for (const s of [3, 5150, 888888]) {
+    const G = X.scrGlyphs(s, f), twins = [];
+    for (let i = 0; i < 36; i++) for (let j = i + 1; j < 36; j++) if (X.scrAlike(G[i], G[j])) twins.push(X.SCR_ABC[i] + X.SCR_ABC[j]);
+    assert.deepEqual(twins, [], `${f} ${s}`);
+  }
+});
+
+test('the finer pen is kept as chosen, within its limits', () => {
+  const all = { s: 9, f: 'cord', ink: '#3a6b2f', gp: 4, rd: 2, ct: 3, cp: 2, ht: 115, nm: 'rods', jn: 'link', fx: 'gold', on: ['coin', 'map'], rr: { A: 2 }, pn: { B: '4.ang.0' } };
+  assert.deepEqual(plain(X.scrClean(all)), all);
+  assert.equal(X.scrInk(X.scrClean(all)), '#3a6b2f');
+  assert.equal(X.scrInk({ ink: 'url(x)' }), '', 'nothing but a colour becomes an ink');
+  assert.deepEqual(plain(X.scrClean({ s: 1, ink: '"><script>', pn: { A: '4.runes.0', B: '4.ang.0', AB: '4.ang.0' }, rr: { A: 1.5, B: 3 } })), { s: 1, pn: { B: '4.ang.0' }, rr: { B: 3 } });
+});
+
+test('one letter is drawn again, the other 35 stay; a locked letter outlives new letters and another family', () => {
+  const sp = { ...plain(X.scrDef({ seed: 'abc' })), s: 4242, f: 'ang' }, i = c => X.SCR_ABC.indexOf(c), a = X.scrSet(sp), b = X.scrSet({ ...sp, rr: { K: 1 } }), sig = g => JSON.stringify([g.S, g.F, g.D, g.T]);
+  assert.notEqual(sig(a[i('K')]), sig(b[i('K')]));
+  for (const c of X.SCR_ABC) if (c !== 'K') assert.equal(sig(a[i(c)]), sig(b[i(c)]), c);
+  const pin = { K: (4242).toString(36) + '.ang.0' }, d = X.scrSet({ ...sp, s: 77, f: 'loop', pn: pin });
+  assert.equal(sig(d[i('K')]), sig(a[i('K')]), 'the locked letter is the one it was');
+  assert.notEqual(sig(d[i('L')]), sig(a[i('L')]));
+});
+
+test('Cyrillic and Greek names are written with the letters they sound like', () => {
+  for (const t of ['Светлана', 'Київ', 'Ελευθερία', 'Щука']) {
+    const c = X.scrChars(t).join('');
+    assert.match(c, /^[A-Z]+$/, t + ' ' + c); assert.ok(c.length >= 4);
+  }
+  assert.equal(X.scrChars('Москва').join(''), 'MOSKVA');
+});
+
+test('numerals, first letters, joins and ink effects each change the drawing and stay valid SVG', () => {
+  const sp = { ...plain(X.scrDef({ seed: 'abc' })), s: 31, f: 'ang' }, t = 'Port Alder 1987', base = X.scrSVG(sp, t);
+  const seen = new Set([base]);
+  for (const o of [...Object.keys(X.SCR_NM).map(nm => ({ nm })), ...Object.keys(X.SCR_JN).map(jn => ({ jn })), ...Object.keys(X.SCR_FX).map(fx => ({ fx, ink: 'gold' })), { cp: 1 }, { cp: 2 }, { rd: 3 }, { ct: 3 }, { gp: 6 }, { ht: 120 }]) {
+    const v = X.scrSVG({ ...sp, ...o }, t);
+    assert.ok(!seen.has(v), JSON.stringify(o)); seen.add(v);
+    assert.ok(!/NaN|undefined|Infinity/.test(v), JSON.stringify(o));
+  }
 });

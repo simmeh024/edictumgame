@@ -967,8 +967,8 @@ function fgStripes(f,c){
 function fgArms(f,x,y,sc){const svg=typeof czArmsSVG==='function'?czArmsSVG(f.arm,f.ar==='full'?{full:1}:{shield:1}):'';if(!svg)return '';const h=(f.ar==='full'?112:96)*sc,w=h*(f.ar==='full'?1.1:.84);
   return svg.replace(/^<svg\b([^>]*)>/,(m,a)=>`<svg x="${fgF(x-w/2)}" y="${fgF(y-h/2)}" width="${fgF(w)}" height="${fgF(h)}"${a.replace(/\s(class|role|aria-label|aria-hidden)="[^"]*"/g,'')} aria-hidden="true">`);}
 /* words on the flag: along the top or bottom, in the middle, or on a band of their own */
-function fgWords(f,c){const t=String(f.tx).toUpperCase(),col=safeColor(f.tc,'#FFFFFF'),fam=f.tf==='sans'?'Inter,Arial,sans-serif':f.tf==='script'?"'Great Vibes',cursive":f.tf==='mono'?"'IBM Plex Mono',monospace":'Cinzel,Georgia,serif',fs=Math.max(10,Math.min(26,520/(t.length+4)));
-  const T=(y,extra)=>`<text x="150" y="${y}" text-anchor="middle" font-family="${fam}" font-weight="700" font-size="${fgF(fs)}" letter-spacing="${f.tf==='script'?0:2}" fill="${col}"${extra||''}>${esc(f.tf==='script'?String(f.tx):t)}</text>`;
+function fgWords(f,c){const t=String(f.tx).toUpperCase(),col=safeColor(f.tc,'#FFFFFF'),scr=f.tf==='scr'&&f.ts,fam=f.tf==='sans'?'Inter,Arial,sans-serif':f.tf==='script'?"'Great Vibes',cursive":f.tf==='mono'?"'IBM Plex Mono',monospace":'Cinzel,Georgia,serif',fs=Math.max(10,Math.min(26,520/(t.length+4)));
+  const T=(y,extra)=>scr?fgScr(f.ts,f.tx,+y,fs*.86,f.tp==='band'?280:270,col):`<text x="150" y="${y}" text-anchor="middle" font-family="${fam}" font-weight="700" font-size="${fgF(fs)}" letter-spacing="${f.tf==='script'?0:2}" fill="${col}"${extra||''}>${esc(f.tf==='script'?String(f.tx):t)}</text>`;
   if(f.tp==='top')return T(10+fs);if(f.tp==='centre')return T(100+fs*.35);
   if(f.tp==='band')return `<rect x="0" y="${fgF(160-fs)}" width="300" height="${fgF(fs+18)}" fill="${c[2]}" opacity=".92"/>`+T(fgF(160+fs*.35));
   return T(192);}
@@ -1052,7 +1052,7 @@ function fgOpt(fl){
   if(o.cn&&(fl.cp==='fly'||fl.cp==='both'))o.cp=fl.cp;
   if(o.cn&&Object.hasOwn(FG_CS,fl.cs)&&fl.cs)o.cs=fl.cs;
   if(typeof fl.er==='number'&&Number.isFinite(fl.er)&&Math.round(fl.er)%360!==0)o.er=Math.round(clamp(fl.er,-180,180));if(fl.esh===1)o.esh=1;
-  if(typeof fl.tx==='string'){const t=fl.tx.replace(/[<>"`\\{}]/g,'').replace(/\s+/g,' ').trim().slice(0,30);if(t){o.tx=t;if(['top','bottom','centre','band'].includes(fl.tp))o.tp=fl.tp;const tc=safeColor(fl.tc,'');if(tc)o.tc=tc;if(['sans','script','mono'].includes(fl.tf))o.tf=fl.tf;}}
+  if(typeof fl.tx==='string'){const t=fl.tx.replace(/[<>"`\\{}]/g,'').replace(/\s+/g,' ').trim().slice(0,30);if(t){o.tx=t;if(['top','bottom','centre','band'].includes(fl.tp))o.tp=fl.tp;const tc=safeColor(fl.tc,'');if(tc)o.tc=tc;if(['sans','script','mono'].includes(fl.tf))o.tf=fl.tf;else if(fl.tf==='scr'){const q=scrClean(fl.ts);if(q&&JSON.stringify(q).length<=SCR_FTS+100){o.tf='scr';o.ts=q;}}}}
   if(['woven','seams','silk'].includes(fl.fb))o.fb=fl.fb;
   if(typeof fl.rx==='string'){const rx=fl.rx.replace(/[<>"`\\{}]/g,'').trim().slice(0,40);if(rx)o.rx=rx;}
   /* Flag Studio, round five: what the flag means (mn), a line of words for each part, keyed by its colour (#RRGGBB), an

@@ -59,11 +59,13 @@ test('the Delegate’s weight goes with its seat’s vote however it is cast, an
 });
 test('decisions for the region never enter the rulebook, and carry the banner or the day to the vote',()=>{
  const e=assemblyEngine('meridian',[]);
- for(const cat of ['regmotto','regbanner','regday']){const s=e.bookStep([],{c:1,k:'k',ti:'Steady as the Hills',cat,g:0,f:1,ok:1,by:'x'});assert.deepEqual(s.bk,[]);}
- assert.equal(e.cats.regmotto.rd,'mo');assert.equal(e.cats.regbanner.rd,'fl');assert.equal(e.cats.regday.rd,'dy');
+ for(const cat of ['regmotto','regbanner','regday','regscript']){const s=e.bookStep([],{c:1,k:'k',ti:'Steady as the Hills',cat,g:0,f:1,ok:1,by:'x'});assert.deepEqual(s.bk,[]);}
+ assert.equal(e.cats.regmotto.rd,'mo');assert.equal(e.cats.regbanner.rd,'fl');assert.equal(e.cats.regday.rd,'dy');assert.equal(e.cats.regscript.rd,'sc');
  const a=record('a'),b=record('b'),c=e.cycle(now)+1;
  a.n.asm.p={t:now-1000,ti:'Under One Banner',tx:'One flag for the region.',c:'regbanner',g:0,bf:'b',bfn:'b'};
  let L=assemblyEngine('meridian',[a,b]).pick(c,new Set());assert.equal(L.cat,'regbanner');assert.equal(L.bf,'b');
+ a.n.asm.p={t:now-1000,ti:'One Region, One Hand',tx:'One script for the region.',c:'regscript',g:0,bf:'b',bfn:'b'};
+ L=assemblyEngine('meridian',[a,b]).pick(c,new Set());assert.equal(L.cat,'regscript');assert.equal(L.bf,'b');assert.equal(L.bfn,'b');
  a.n.asm.p={t:now-1000,ti:'Founders’ Day',tx:'A day for the region.',c:'regday',g:0,dy:{m:3,d:21}};
  L=assemblyEngine('meridian',[a,b]).pick(c,new Set());assert.deepEqual(L.dy,{m:3,d:21});
  a.n.asm.p={t:now-1000,ti:'Founders’ Day',tx:'A day for the region.',c:'regday',g:0,dy:{m:2,d:30}};

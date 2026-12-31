@@ -23,7 +23,7 @@
     esc, list, cap1, fmtAmt, fmt0, fmtDur, fmtPopShort, render, clone, commit, saveSoon, toast, myId, territory, findNation, nameOf, nationLink, flagSVG, resName, stockNow, roundStock,
     lacking, costText, atWar, sxEmb, cxBldExtras, cityList, cityLabel, popNow, bldUnlockAt, jvList, jvLive, jvWaiting, jvState, jvName, jvGives, jvGivesV,
     jvStatusLine, jvOther, jvSite, jvWhyNot, jvPropose, jvCostHTML, jvHeld, obsWord,
-    REGIONS, REG_BY_ID, airStorm, airLate, airFar, airFarD, airFarOpen, airLineSite, airlineOf, airLogo, airNameOk, flightNo, airPlaneAt, regnOf, wxAbout, airClears, wxPhrase, jvLineWhyNot, jvIsLine, jvNowLine, jvcOpen,
+    REGIONS, REG_BY_ID, scrPlate, airStorm, airLate, airFar, airFarD, airFarOpen, airLineSite, airlineOf, airLogo, airNameOk, flightNo, airPlaneAt, regnOf, wxAbout, airClears, wxPhrase, jvLineWhyNot, jvIsLine, jvNowLine, jvcOpen,
     TY_RULES, airPrice, airSkies, airShutTo, airShutPair, airRound, airDest, airWeekNo, airWeekAt, airToDest, airToll, airCrowd, airPaxOf, airCityMakes, airShare, airOilDays, airLowSay, airRank, cityState, tyList, tyLive, tyA,
     cxHeld, bqUpPlan, bqUpQueue, bqWaiting, elBusy, BUILDINGS, cxUgBar, cxCostIco, xu3GoldTag, c3When } = G;
   const pct = v => Math.round(v * 100), hexes = d => `${fmt0(d)} ${d === 1 ? 'hex' : 'hexes'}`;
@@ -373,7 +373,7 @@
   function brandHTML(T, now) {
     if (!(airPorts(T, now).of.get(mineAt(T)) || []).length && !(S.nation.air || []).length) return '';
     const n = S.nation, L = airlineOf(n), A = G.art(), F = G.field();
-    return `<section class="section" id="arp-brand"><h2 class="h2">Your airline</h2><div class="arp-brand">${airLogo(n, 116, 'ab', A ? A.say(L, n) : `An aircraft of ${L.n}`)}<div><h3>${A ? A.word(L, n, 27) : esc(L.n)}</h3><p class="hint">${n.aln ? 'Its logo and aircraft are' : 'It flies in the colours of your flag. Its logo and aircraft are'} on your board, on the boards of the nations you fly to, on your nation page and on the World map’s Air routes layer.</p>${G.OPP() ? '' : `<button type="button" class="btn small-btn" data-als="open">${n.aln ? 'Open the Airline Studio' : 'Design it in the Airline Studio'}</button>`}</div>${F ? `<div class="arp-sky">${F.scene(L, n, 480, 'as', `An aircraft of ${L.n} at its gate`)}</div>` : ''}</div></section>`;
+    return `<section class="section" id="arp-brand"><h2 class="h2">Your airline</h2><div class="arp-brand">${airLogo(n, 116, 'ab', A ? A.say(L, n) : `An aircraft of ${L.n}`)}<div><h3>${A ? A.word(L, n, 27) : esc(L.n)}</h3>${scrPlate(n, L.n, 'air')}<p class="hint">${n.aln ? 'Its logo and aircraft are' : 'It flies in the colours of your flag. Its logo and aircraft are'} on your board, on the boards of the nations you fly to, on your nation page and on the World map’s Air routes layer.</p>${G.OPP() ? '' : `<button type="button" class="btn small-btn" data-als="open">${n.aln ? 'Open the Airline Studio' : 'Design it in the Airline Studio'}</button>`}</div>${F ? `<div class="arp-sky">${F.scene(L, n, 480, 'as', `An aircraft of ${L.n} at its gate`)}</div>` : ''}</div></section>`;
   }
 
   /* ── the list beside the map, and what the map shows with it ── */
