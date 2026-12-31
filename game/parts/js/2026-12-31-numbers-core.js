@@ -202,7 +202,7 @@ const fmuRaw=x=>{if(!x||x.nodeType!==3)return '';const s=FMUS.get(x);return s&&s
 /* ── the page ── */
 /* each text as the game (or the French) wrote it, and as it was rewritten */
 const FMUS=new WeakMap();
-const FMU_NO=FR_NO+',.fmu-no,code,pre,kbd,.issue-q,.issue-title,.issue-lede,.opt-b>p:not([class]),.edc-q,.ws-letter,.rgc-x,.al-msg-x,.al-pin-x,.dm-x,.dm-subject,.bub>p:not([class]),.cb-x,.cb-sig,.post-x,.fk-x,.hero-motto,.gm-motto,.cz-mf,.scr-pl,.rgn-pk-m,svg.cu-note,svg.cu-coin';
+const FMU_NO=FR_NO+',.fmu-no,code,pre,kbd,.issue-q,.issue-title,.issue-lede,.opt-b>p:not([class]),.edc-q,.ws-letter,.rgc-x,.al-msg-x,.al-pin-x,.dm-x,.dm-subject,.bub>p:not([class]),.cb-x,.cb-sig,.post-x,.fk-x,[class*="motto"],.cz-mf,.scr-pl,.rgn-pk-m,.hm-pv-mot,svg.cu-note,svg.cu-coin';
 function fmuNode(x,again){
   const v=x.nodeValue;if(!v)return;const was=FMUS.get(x);if(was&&was.out===v&&!again)return;
   const raw=was&&was.out===v?was.raw:v,p=x.parentNode,timed=NUMP.w!=='d',lead=timed&&FMU_LEAD.test(raw);

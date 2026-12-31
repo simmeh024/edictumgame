@@ -63,5 +63,5 @@ and anything marked `data-no-tr` or `.fmu-no`. Map labels drawn on a canvas keep
 
 ## Tests
 
-`test/numbers-units.test.mjs` runs the engine. `npm run test:numbers-units-page` drives the tab in a browser, with the pages
+`test/numbers-units.test.mjs` runs the engine. `npm run test:numbers-units-page` drives the tab in a browser, with every page
 of the game, French, Spanish, dark and a phone.

@@ -100,7 +100,7 @@
  {"suite":"games-round2","name":"Games training, tactics, boycotts, host's swap, mascot, chat lines","script":"test:games-round2","secs":9},
  {"suite":"gold-sinks","name":"Gold sinks: sponsoring the Games, gold pledges, the gilded banner, hall and vault","script":"test:gold-sinks-page","secs":5},
  {"suite":"materials-centre","name":"The Materials Laboratory: gold on the price, the order, the switch, the Grand Experiment","script":"test:materials-centre-page","secs":30},
- {"suite":"numbers-units","name":"Settings, Numbers and units: names, separators, dates, clock, measures, French and Spanish","script":"test:numbers-units-page","secs":40},
+ {"suite":"numbers-units","name":"Settings, Numbers and units: names, separators, dates, clock, measures, French and Spanish","script":"test:numbers-units-page","secs":70},
  {"suite":"gold-town","name":"Gold towns","script":"test:gold-town-page","secs":11},
  {"suite":"gold-page","name":"Gold deposits and the Gold Mine","script":"test:gold-page","secs":16},
  {"suite":"games-round3","name":"Games round three: seven more events, six a week from GAMES_V3, the swap, the ceremony","script":"test:games-round3","secs":8},

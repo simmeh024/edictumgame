@@ -28,7 +28,7 @@ const BASE = `http://127.0.0.1:${server.address().port}/`;
 const pw = await import(process.env.PLAYWRIGHT_MODULE ? pathToFileURL(process.env.PLAYWRIGHT_MODULE).href : 'playwright');
 const browser = await pw.chromium.launch();
 const errors = [];
-/* three pages at once: the English one, and one each for French and Spanish with the same nation */
+/* four pages at once: the English one, one each for French and Spanish, and one that visits the whole game, with the same nation */
 async function open(storageState) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'light', locale: 'en-US', ...(storageState ? { storageState } : {}) }), page = await ctx.newPage();
   page.on('pageerror', e => errors.push(e.message));
@@ -73,6 +73,23 @@ async function language(l, state) {
   await shot('numbers-units-' + l);
   await page.click('#sg-p-numbers [data-act="sg-reset"]'); await sleep(300);
   check(`${l}: Reset gives the language’s own numbers back, everywhere`, JSON.stringify((await vals()).slice(0, 7)) === JSON.stringify(a.slice(0, 7)), await vals());
+  await ctx.close();
+}
+
+const VIEWS = ['nation', 'issues', 'map', 'cities', 'diplomacy', 'intel', 'trade', 'government', 'games', 'museum', 'achievements', 'passport', 'census', 'stats', 'region', 'dispatch', 'assembly', 'world', 'space', 'messages', 'customise', 'help'];
+/* every page of the game with everything written another way */
+async function everywhere(state) {
+  const { ctx, page } = await open(state), { S, go } = tools(page);
+  await page.addInitScript(o => localStorage.setItem('statehood.fmt', JSON.stringify(o)), { nm: 'eu', sp: 'ch', d: 'iso', c: '12', u: 'mi', t: 'f', r: 'in' });
+  await page.goto(BASE); await page.waitForFunction(() => window.__game && window.__game.S.nation && window.__game.S.view); await sleep(1500);
+  const bad = {};
+  for (const v of VIEWS) {
+    await go(v); await sleep(500);
+    const t = await S(() => { const N = window.EDICTUM_PROBE.fmu(), out = []; const w = document.createTreeWalker(document.getElementById('app') || document.body, NodeFilter.SHOW_TEXT);
+      for (let n = w.nextNode(); n; n = w.nextNode()) { if (!n.parentElement || !n.parentElement.checkVisibility()) continue; const s = n.nodeValue; if (/sheep/.test(s)) continue; if (/\d{1,3}(,\d{3})+(?!\d)/.test(s) || /\d[ \u00a0](trillion|quadrillion)|\d[ \u00a0]km\b|\d[ \u00a0]?°C|\b\d{1,2} (Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4}|\b(1[3-9]|2[0-3]):\d\d UTC/.test(s)) if (!n.parentElement.closest('[data-no-tr],.edc-q,.issue-lede,.issue-q,.issue-title,.opt-b,.ws-letter,.fmu-no,svg.cu-note,svg.cu-coin')) out.push(s.trim().slice(0, 90)); } return out; });
+    if (t.length) bad[v] = t.slice(0, 6);
+  }
+  check('no American amount, date, kilometre or 24-hour UTC time is left on any page of the game', !Object.keys(bad).length, bad);
   await ctx.close();
 }
 
@@ -124,14 +141,6 @@ async function english() {
 
   /* ── the pages of the game, and what is left alone ── */
   await page.click('#fmu-pre-eu'); await sleep(200);
-  const bad = {};
-  for (const v of ['nation', 'cities', 'stats', 'map', 'edicts', 'help']) {
-    await go(v); await sleep(600);
-    const t = await S(() => { const N = window.EDICTUM_PROBE.fmu(), out = []; const w = document.createTreeWalker(document.getElementById('app') || document.body, NodeFilter.SHOW_TEXT);
-      for (let n = w.nextNode(); n; n = w.nextNode()) { if (!n.parentElement || !n.parentElement.offsetParent) continue; const s = n.nodeValue; if (/\d{1,3}(,\d{3})+(?!\d)/.test(s) || /\d ?(trillion|quadrillion)/.test(s)) if (!n.parentElement.closest('[data-no-tr],.hero-motto,.edc-q,.issue-lede,.issue-q,.opt-b,.fmu-no')) out.push(s.trim().slice(0, 90)); } return out; });
-    if (t.length) bad[v] = t.slice(0, 6);
-  }
-  check('no American amount is left on the Nation, Cities, Statistics, Map, Edicts and Help pages', !Object.keys(bad).length, bad);
   await go('nation');
   const own = await S(() => { const out = [], w = document.createTreeWalker(document.getElementById('app') || document.body, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) if (/sheep/.test(n.nodeValue)) out.push(n.nodeValue.trim()); return out; });
   check('the motto keeps the player’s own words, wherever the page shows it', own.length > 1 && own.every(t => /1,234\.5 sheep on 31 Dec 2026/.test(t)), own);
@@ -182,7 +191,7 @@ try {
   await put((n, now) => { n.pop = 1169.4; n.popAt = now; n.founded = Date.UTC(2026, 9, 27, 12); n.motto = 'We counted 1,234.5 sheep on 31 Dec 2026'; n.stock = { food: 6000, timber: 6000, iron: 6000, oil: 6000, goods: 6000 }; n.stockAt = now; });
 
   const state = await ctx.storageState({ indexedDB: true });
-  await Promise.all([english(), language('fr', state), language('es', state)]);
+  await Promise.all([english(), language('fr', state), language('es', state), everywhere(state)]);
   check('no errors on the page', !errors.length, errors.slice(0, 5));
 } catch (e) { console.log('FAIL stopped: ' + (e.stack || e)); failed++; await shot('numbers-units-stopped'); }
 await browser.close(); server.close();
