@@ -50,6 +50,20 @@ Mostly food for upgrades that took none, so food keeps its worth in a large nati
 - **Sea tunnel ventures:** each member's part takes 700 food more at level II and 1,500 at level III (`JV_RULES.lv.add` in the
   game, `JV_LV_ADD` on the server). A part paid before this gives back no food (`jvPartBack`; `fd` marks a part that paid it).
 
+## 31 December 2026: twice as dear from 50 million people
+
+The owner: "make upgrading buildings twice as expensive, only the buildings unlocked from 50m pop". The five steps of
+every building that unlocks at 50 million people or later cost twice the rule's price, at tier I and tier II. Today:
+Hall of Keys (50M); Power Station, Tunnelling Works, Customs House, Counting House, Assay Office and Savings Bank (75M);
+Vertical Farms (500M); Fusion Plant (1.5 billion); Hyperloop Terminal (5 billion). The Stock Exchange (50M) has no steps:
+its economy levels cost twice as much.
+
+- It goes by the population the building unlocks at (`UP_DEAR_AT` and `UP_DEAR` in
+  `game/parts/js/2026-12-22-upgrade-prices.js`), so a later building at 50M or more joins by itself. One that gets
+  prices of its own in `UP_PRICE` is asked those, not twice those.
+- Build prices, retools, hours and what an upgrade gives stay as they were. So do all buildings that unlock earlier.
+- An upgrade or level already under way keeps what was paid for it.
+
 ## Stores
 
 A nation with no Warehouse holds 400 of each resource. These now ask for more than that: the 500-food retools, the
@@ -58,6 +72,8 @@ High Command (1,000 food, and its last two steps), the Imperial Atlas Office (2,
 Since 26 December also: the last Sawmill II step (700 food), the last Forester's Lodge I step (600), the last Map Room II
 step (432), the last three Map Room III steps (486, 702 and 972), Market Hall levels from the eighth (450 and up) and a
 member's part of a sea tunnel at level II and III.
+Since 31 December also: the last Hall of Keys II step (438 timber, 502 iron and 520 goods), the last three Vertical Farms
+steps, the Fusion Plant's and the Hyperloop Terminal's from the second, and the Stock Exchange's levels from the fifth.
 
 ## How to play
 

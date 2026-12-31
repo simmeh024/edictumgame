@@ -6,7 +6,8 @@
    One upgrade or level at a time in each city. On the building's record: el (levels done) and eu {l,s,d,p}, the level
    under way and what was paid for it. EL_COST was 1.5 until building upgrades went 20% dearer (2026-11-16). Since
    2026-12-26 the Market Hall's levels take food as well (EL_FOOD, the owner's prices for the first ten, as the game
-   shows them; each later level × EL_GROW_C again). */
+   shows them; each later level × EL_GROW_C again), and since 2026-12-31 the Stock Exchange's cost twice this
+   (UP_DEAR, 2026-12-22-upgrade-prices.js). */
 const EL_FX=0.02,EL_COST=1.8,EL_GROW_C=1.3,EL_H=1.2,EL_GROW_H=1.12,EL_H_MAX=96;
 const EL_BLD={market:5,exchange:0,cbank:5};
 const EL_FOOD={market:[30,60,90,120,250,300,400,450,600,800]};
