@@ -81,8 +81,14 @@
   const rowKey = (c, r) => { const l = Object.assign({}, c.L); if (r.k[0] === 'x') { const o = slots(l); o[r.k] = 0; putSlots(l, o); if (r.k === 'xc') l.v = 0; } else if (r.k === 'r') l.o = 0; else delete l[r.k]; if (r.k === 'h') { delete l.w; delete l.u; } l.k = (l.k | 0) & ~1;
     return JSON.stringify([c.s.seed, l, c.cur.i, r.k === 'r' ? 0 : r.vb === 'ring' ? c.cur.r : 0, look() ? 1 : 0]); };
   const ART = new Map(), tid = (c, r, v) => c.who + '|' + r.k + '|' + v;
+  /* the list scrolls by itself: a redraw that changed the page brings a new list, which takes up the place of the last one */
+  function keepPlace(box) {
+    const at = () => PT.who + '|' + PT.tab + '|' + (U.eight ? 1 : 0); if (U.box === box) return; const p = U.place; U.box = box;
+    if (p && p.at === at() && !box.scrollTop) box.scrollTop = p.y;
+    box.addEventListener('scroll', () => { if (box.isConnected) U.place = { at: at(), y: box.scrollTop }; }, { passive: true });
+  }
   function fill(c0) {
-    const my = ++U.job, box = document.getElementById('pte-o'); if (!box) return; const c = c0 || ctx(), KEY = {}, h = innerHeight;
+    const my = ++U.job, box = document.getElementById('pte-o'); if (!box) return; keepPlace(box); const c = c0 || ctx(), KEY = {}, h = innerHeight;
     const L = []; for (const e of box.querySelectorAll('.pte-t')) { const r = rowOf(e.dataset.k); if (!r) continue; const k = KEY[r.k] || (KEY[r.k] = rowKey(c, r)), a = ART.get(tid(c, r, e.dataset.v)); if (a && a.k === k && e.firstElementChild.firstChild) continue; const q = e.getBoundingClientRect(); L.push([e, r, k, q.bottom > 0 && q.top < h ? 0 : 1]); }
     if (!L.length) return; L.sort((a, b) => a[3] - b[3]);
     const step = () => { if (my !== U.job) return; const t = performance.now(); while (L.length && performance.now() - t < 9) { const [e, r, k] = L.shift(), v = +e.dataset.v; let a = ''; try { a = art(c, r, v); } catch (x) { console.warn('portrait tile', r.k, v, x); } ART.set(tid(c, r, v), { k, a }); if (e.isConnected) e.firstElementChild.innerHTML = a; } if (ART.size > 900) ART.clear(); if (L.length) requestAnimationFrame(step); };
@@ -182,7 +188,7 @@
   }
   const tabsHTML = () => `<div class="pte-tabs" role="tablist" aria-label="Parts of the portrait">${Object.entries(TABS).map(([k, [n]]) => { const on = k === PT.tab && !U.eight; return `<button type="button" role="tab" id="pte-t-${k}" data-pt="tab" data-v="${k}" aria-selected="${on}" aria-controls="pte-o" tabindex="${k === PT.tab ? 0 : -1}">${n}</button>`; }).join('')}</div>`;
   function section() {
-    if (PT.fresh || U.at !== PT.who) { U.eight = null; if (PT.fresh) U.find = {}; delete PT.fresh; U.at = PT.who; } if (!TABS[PT.tab]) PT.tab = 'hair';
+    if (PT.fresh || U.at !== PT.who) { U.eight = null; if (PT.fresh) { U.find = {}; U.place = null; } delete PT.fresh; U.at = PT.who; } if (!TABS[PT.tab]) PT.tab = 'hair';
     const c = ctx(); requestAnimationFrame(() => fill());
     return `<section class="cz-sec pt-czsec" id="cz-sec-r"><h2 class="fs-l"><span class="fs-n">VI</span>Portraits</h2>
       <p class="hint fs-hint">The faces of your government and your mayors, as every player sees them. Some pieces are earned in play or come from the Shop; you can try any of them on.</p>

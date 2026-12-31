@@ -128,13 +128,17 @@ const ptTabOf=k=>({s:'face',n:'face',c:'face',b:'face',xf:'face',xe:'face',h:'ha
 czShow=(f=>function(id){const u=UNLOCKS[id];return u&&u.k==='portrait'?unlockShow(id):f.apply(this,arguments);})(czShow);
 /* beside the portrait the choices scroll in a list of their own: a jump to a tile stops the page at that list, and the list at the tile */
 const ptListOf=el=>{const o=el&&el.closest&&el.closest('.pte-o');return o&&o!==el&&o.scrollHeight>o.clientHeight+1?o:null;};
-uxJumpY=(f=>function(el){const o=ptListOf(el);return f.call(this,o?o.previousElementSibling||o:el);})(uxJumpY);
+uxJumpY=(f=>function(el){
+  const o=ptListOf(el),y=f.call(this,o?o.previousElementSibling||o:el);if(o||!el||!el.closest||!el.closest('.pte-o'))return y;
+  /* on a phone the portrait stays in view over the choices: the jump leaves room for it */
+  const h=document.querySelector('.pte-top');return h&&getComputedStyle(h).position==='sticky'?Math.max(0,y-h.offsetHeight-8):y;})(uxJumpY);
 uxJump=(f=>function(target){
   const r=f.apply(this,arguments),el=r&&(typeof target==='string'?document.querySelector(target):target),o=ptListOf(el);
-  if(o)o.scrollTop+=el.getBoundingClientRect().top-o.getBoundingClientRect().top-(o.clientHeight-el.offsetHeight)/2;return r;})(uxJump);
+  if(o)o.scrollTop+=el.getBoundingClientRect().top-o.getBoundingClientRect().top-(/^pt-l-/.test(el.id)?8:(o.clientHeight-el.offsetHeight)/2);return r;})(uxJump);
+/* a piece the editor does not show this nation (the Paper Crown out of season) has no tile: the link goes to its row */
 unlockTarget=(f=>function(id){
   const t=f.apply(this,arguments),p=t&&t.sec==='r'&&PT_SHOP_BY[id];if(!p)return t;const k=ptRowOf(p);
-  return Object.assign(t,{late:1,target:'#pt-'+k+'-'+p.slice(1),setup:()=>{PT.who='lead';PT.tab=ptTabOf(k);PT.fresh=1;}});})(unlockTarget);
+  return Object.assign(t,{late:1,target:S.nation&&!ptOffered(S.nation,p)?'#pt-l-'+k:'#pt-'+k+'-'+p.slice(1),setup:()=>{PT.who='lead';PT.tab=ptTabOf(k);PT.fresh=1;}});})(unlockTarget);
 
 /* ── the Office (1130): the coat in the colour chosen for it, which is that ink's clothes, and the hair in its own colour, worked
    out from the dark hair's drawing. What covers the hair is worn over it cropped, as on the portrait ── */

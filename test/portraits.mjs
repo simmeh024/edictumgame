@@ -459,6 +459,9 @@ try {
     check('and the button goes to the ring in the editor', !!(await until(() => page.evaluate(() => /customise/.test(location.hash) && document.activeElement && document.activeElement.id === 'pt-r-22'))), await page.evaluate(() => location.hash + ' ' + (document.activeElement || {}).id));
     const seen = () => page.evaluate(() => { const t = document.getElementById('pt-r-22'), o = document.getElementById('pte-o'); if (!t || !o) return false; const a = t.getBoundingClientRect(), b = o.getBoundingClientRect(); return a.top >= Math.max(0, b.top) - 1 && a.bottom <= Math.min(innerHeight, b.bottom) + 1; });
     check('and the ring is in view, in the list and on the screen', !!(await until(seen)), await page.evaluate(() => (document.getElementById('pte-o') || {}).scrollTop));
+    /* the page drawn anew, as when a drawing that loads later arrives: the list is another one, at the same place */
+    const place = await page.evaluate(async () => { const o = document.getElementById('pte-o'), y = o.scrollTop, m = document.getElementById('main'); m.innerHTML = ''; window.__game.render(); await new Promise(r => setTimeout(r, 400)); const q = document.getElementById('pte-o'); return { y, now: q && q.scrollTop, other: q !== o }; });
+    check('a new list takes up the place of the last one', place.y > 100 && place.other && Math.abs(place.now - place.y) < 3, place);
     check('no script errors', !t.errors.length, t.errors); await t.ctx.close();
   }
 
@@ -471,6 +474,10 @@ try {
     check(`phone ${theme}: no sideways scroll`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]));
     await page.evaluate(() => document.querySelector('#cz-sec-r .pte').scrollIntoView());
     await page.screenshot({ path: OUT + `/portraits-375-${theme}.png` });
+    /* a link to a ring: below the portrait, which stays in view on a phone */
+    await page.evaluate(() => window.__game.UX.unlockShow('rr-anchor'));
+    const free = () => page.evaluate(() => { const t = document.getElementById('pt-r-22'), h = document.querySelector('.pte-top'); if (!t || !h) return null; const a = t.getBoundingClientRect(), b = h.getBoundingClientRect(); return { top: Math.round(a.top), low: Math.round(b.bottom), ok: a.top >= b.bottom && a.bottom <= innerHeight }; });
+    check(`phone ${theme}: a link to a ring lands below the portrait`, !!(await until(async () => (await free()).ok)), await free());
     check(`phone ${theme}: no page errors`, t.errors.length === 0, t.errors);
     await t.ctx.close();
   }
