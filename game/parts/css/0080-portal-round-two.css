@@ -662,21 +662,11 @@ html.tab-yielded,html.tab-yielded body{overflow:hidden}
 .pp-sheet-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 14px}
 .pp-sheet-h .h2{margin:2px 0 0}
 html.pp-lock,html.pp-lock body{overflow:hidden}
-.pp-des{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:30px;align-items:start}
-.pp-prev{position:sticky;top:20px;display:grid;justify-items:center;gap:14px}
-.pp-prev .pp-leaf{width:min(100%,280px)}
-.pp-stamp-big{width:min(100%,280px);padding:24px 10px;border-radius:6px;background:#f6f0df}
-.pp-stamp-big svg{display:block;width:100%;height:auto}
-.pp-grp{margin:0 0 24px}
-.pp-grp-h{margin:0 0 10px;font:700 12px/1 var(--f-roman);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-2)}
 .pp-sub{margin:12px 0 8px;font-size:13px;color:var(--ink-2)}
 .pp-lbl{display:block;margin:10px 0 4px;font-size:13px;color:var(--ink-2)}
-.pp-ctl .input{width:100%;max-width:360px;box-sizing:border-box}
 .pp-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
 /* the passport designer in Customise › Passport: its preview keeps clear of the dock, and it stacks sooner, the rail taking room */
 .pp-czsec .pp-cz-top{margin:0 0 14px}
-.pp-czsec .pp-prev{top:calc(var(--cz-dock-h,0px) + 16px)}
-@media (max-width:1240px){.pp-czsec .pp-des{grid-template-columns:1fr}.pp-czsec .pp-prev{position:static;order:-1}}
 .pp-tiles-sw{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
 .pp-tile{position:relative;overflow:hidden;display:grid;align-content:start;justify-items:center;gap:6px;padding:9px 6px 8px;border:1px solid var(--rule-2);border-radius:6px;background:var(--sheet);color:var(--ink);font:500 12.5px/1.25 var(--f-body);text-align:center;cursor:pointer}
 .pp-tile:hover{border-color:var(--accent)}
@@ -716,7 +706,6 @@ html.pp-lock,html.pp-lock body{overflow:hidden}
 .pp-visit-st svg{display:block;width:120px;height:auto}
 .pp-visit-n{margin:2px 0 0;font:600 18px/1.25 var(--f-display);color:var(--ink)}
 .pp-visit .hint{margin:4px 0 0}
-@media (max-width:959px){.pp-des{grid-template-columns:1fr}.pp-prev{position:static;order:-1}}
 @media (max-width:640px){.pp-visit{grid-template-columns:96px minmax(0,1fr)}.pp-visit .row{grid-column:1/-1}.pp-visit-st svg{width:96px}.pp-sheet{padding:14px 12px 18px}.pp-info{grid-template-columns:72px minmax(0,1fr)}.pp-info-st svg{width:72px}.pp-info .btn{grid-column:1/-1}}
 /* the Foreign Exchange Bureau and national currencies: value in the ministry's green, prestige in the seal's violet */
 .cu-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px}
