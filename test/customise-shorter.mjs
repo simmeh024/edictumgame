@@ -84,6 +84,11 @@ const size = p => p.evaluate(() => { const s = [...document.querySelectorAll('.c
   await page.evaluate(() => document.querySelector('#cz-sec-k .cz-ci.lk [data-act="cz-show"]').click());
   check('a locked piece there can be tried on where it is worn', await until(() => page.evaluate(() => !!document.querySelector('#cz-pk .cz-g-bd') && document.getElementById('cz-dock').dataset.sec === 'b')));
   await page.keyboard.press('Escape'); await sleep(150);
+  /* a Studio that was shut is no open window any more: until 31 December 2026 it kept Ctrl+K from opening */
+  await go(page, 'arms'); await page.click('#cz-sec-a [data-ars="open"]'); await until(() => page.evaluate(() => { const e = document.getElementById('ar-st'); return e && !e.hidden && e.getAttribute('aria-modal') === 'true' && !!document.getElementById('as-close'); }));
+  await page.keyboard.press('Control+k'); await sleep(150); const over = !!(await page.$('#qj-in'));
+  await page.click('#as-close'); await until(() => page.evaluate(() => document.getElementById('ar-st').hidden)); await page.keyboard.press('Control+k');
+  check('the search opens again once a Studio is shut, and not over an open one', !over && await until(() => page.$('#qj-in')), { over }); await page.keyboard.press('Escape');
   check('no page errors on a laptop', !errors.length, errors.slice(0, 5)); await page.close();
 }
 

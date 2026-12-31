@@ -19,6 +19,10 @@ function ppStudio(at){
 }
 function ppStudioShut(){const u=PPS.on&&lzMod('ppstudio');if(u)u.close();}
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-pps="open"]');if(el){e.preventDefault();ppStudio(el.dataset.v?{tab:el.dataset.v}:null);}});
-/* what is waiting to be saved, on the page's own pictures of the passport */
+/* A Studio that is shut stays on the page, hidden. It was still marked as an open window then, and whatever waits for a page
+   without one (Ctrl+K, the keyboard's shortcuts, the notices of war) waited until the game was loaded again. Every Studio
+   opens and shuts with html.cst-on, so that is when the marks are set right */
+if(typeof MutationObserver==='function')new MutationObserver(()=>{for(const e of document.querySelectorAll('.cst[role="dialog"]'))if(e.hidden)e.removeAttribute('aria-modal');else e.setAttribute('aria-modal','true');}).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+/* what the search finds it by */
 {const x=UX_SETTINGS.find(x=>x.v==='focus:passport');if(x)Object.assign(x,{l:'Passport Studio: cover, pages and entry stamp',words:x.words+' designer design',target:'#cz-sec-p [data-pps="open"]'});}
 if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.passport=()=>({PPS,ppStudio,ppStudioShut,ppDesign,mod:()=>lzMod('ppstudio')});}catch(e){}

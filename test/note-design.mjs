@@ -36,9 +36,9 @@ await page.goto(BASE);
 await page.fill('#d-name', 'Studiomark');
 await page.click('#found-btn');
 await page.waitForFunction(() => window.__game && window.__game.S.nation && window.__game.S.view, null, { timeout: 30000 });
-await page.evaluate(() => { location.hash = '#customise'; });
+await page.evaluate(() => { location.hash = '#customise/banner'; });
 await until(() => page.evaluate(() => window.__game.S.view === 'customise'));
-/* the Banknote preview at the top of Customise has its own way into the Studio */
+/* the Banknote preview over the sections that have one (Currency shows its own note) has its own way into the Studio */
 await page.evaluate(() => { const b = document.querySelector('[data-act="cz-ctx"][data-v="note"]'); if (b) b.click(); else { const x = document.createElement('button'); x.dataset.act = 'cz-ctx'; x.dataset.v = 'note'; document.body.appendChild(x); x.click(); x.remove(); } });
 check('the Banknote preview shows a Design in Studio button', await until(() => page.evaluate(() => !!document.querySelector('.cz-live .cz-lv-studio[data-cst="open"]'))));
 const hid = await page.evaluate(() => { const b = document.querySelector('[data-act="cz-ctx"][data-v="card"]'); if (!b) return 'no-tabs'; b.click(); const h = document.querySelector('.cz-lv-studio').hidden; document.querySelector('[data-act="cz-ctx"][data-v="note"]').click(); return h && !document.querySelector('.cz-lv-studio').hidden; });
