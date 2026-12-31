@@ -125,14 +125,6 @@
 .cv-bw .s{stroke:currentColor;stroke-width:.7;stroke-linejoin:round}
 .cv-bw .m{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .cv-bw .n{fill:none;stroke:currentColor;stroke-linecap:round}
-.pt-o{position:relative;flex:1;min-width:0}
-.pt-o output{display:block;font-weight:500}
-.pt-o output::after{content:"\25BE";margin-left:6px;color:var(--ink-3);font-size:11px}
-.pt-o:hover output{color:var(--accent)}
-.pt-sel{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;border:0}
-.pt-o:has(.pt-sel:focus-visible){outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
-.pt-skin.pt-eng{background:repeating-linear-gradient(-45deg,var(--sw) 0 2px,var(--sheet) 2px 4px)}
-.cv-med.pt-big{width:168px;height:168px}
 .pt-nk{font-style:italic;font-weight:500;color:var(--ink-2)}
 .pt-cap{margin-top:6px;font-size:13.5px;color:var(--ink-2)}
 .cv-lead .pt-edit{margin-top:8px}
@@ -149,29 +141,16 @@
 .pt-my-none{margin:-8px 0 14px}
 .cx-my-id .pt-edit-my{margin-top:4px}
 .pt-p .pt-dot{color:var(--stamp)}
-.pt-sheet{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:28px;align-items:start}
-.pt-prev{display:flex;flex-direction:column;align-items:center;text-align:center;gap:5px;min-width:0;position:sticky;top:calc(var(--cz-dock-h,0px) + 12px)}
 .pt-pf{margin:6px 0 0;font:600 10.5px/1.3 var(--f-body);letter-spacing:.15em;text-transform:uppercase;color:var(--pc)}
 .pt-nm{margin:0;font:600 21px/1.2 var(--f-display);font-variation-settings:"opsz" 48}
 .pt-cp{margin:0;font-size:12.5px;color:var(--ink-3);max-width:34ch}
 .pt-sizes{display:flex;align-items:flex-end;gap:12px;margin:8px 0 2px}
 .pt-warn{margin:6px 0 0;padding:8px 10px;border-radius:4px;background:var(--accent-soft);color:var(--ink-2);font-size:12.5px;text-align:left}
-.pt-acts{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin-top:8px}
-.pt-rows{display:grid;min-width:0}
-.pt-row{display:grid;grid-template-columns:minmax(0,120px) minmax(0,1fr);align-items:center;gap:4px 14px;padding:8px 0;border-bottom:1px solid var(--rule)}
-.pt-row:last-child{border-bottom:0}
-.pt-rl{font-weight:600;font-size:13.5px}
-.pt-step{display:flex;align-items:center;gap:10px;min-width:0}
-.pt-step>output{flex:1;min-width:0;font-weight:500}
-.pt-arw{flex:none;width:32px;height:32px;border:1px solid var(--rule-2);border-radius:50%;background:var(--sheet);cursor:pointer;font:600 17px/1 var(--f-body);color:var(--ink-2)}
-.pt-arw:hover{border-color:var(--accent);color:var(--accent)}
 .pt-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;background:var(--sheet-2);color:var(--ink-3);font:600 10.5px/1.5 var(--f-body);letter-spacing:.03em;vertical-align:1px;white-space:nowrap}
-.pt-tag.pt-earn{background:var(--accent-soft);color:var(--accent)}
-.pt-note{grid-column:2;margin:0;font-size:12.5px;color:var(--ink-3)}
+.pt-note{margin:0;font-size:12.5px;color:var(--ink-3)}
 .pt-sw{display:flex;flex-wrap:wrap;gap:6px}
 .pt-ink{width:30px;height:30px;padding:0;border-radius:50%;border:2px solid var(--sheet);background:var(--sw);box-shadow:0 0 0 1px var(--rule-2);cursor:pointer}
 .pt-ink[aria-pressed="true"]{box-shadow:0 0 0 2px var(--ink)}
-.pt-nicks{align-items:start}
 .pt-nk-l{display:flex;flex-wrap:wrap;gap:6px}
 .pt-nkb,.pt-cd{padding:5px 11px;border-radius:15px;border:1px solid var(--rule-2);background:var(--sheet);cursor:pointer;font-size:13px;font-weight:500;color:var(--ink-2)}
 .pt-nkb{font:italic 600 14px/1.3 var(--f-display)}
@@ -192,13 +171,6 @@
 .pt-former figcaption{font-size:12px;line-height:1.35;color:var(--ink-3)}
 .pt-former figcaption b{display:block;font:600 14px/1.25 var(--f-display);color:var(--ink)}
 .pt-former figcaption i{font-family:var(--f-display)}
-@media (max-width:760px){
-  .pt-sheet{grid-template-columns:minmax(0,1fr);gap:16px}
-  .pt-prev{position:static}
-  .cv-med.pt-big{width:140px;height:140px}
-  .pt-row{grid-template-columns:minmax(0,1fr);gap:6px}
-  .pt-note{grid-column:1}
-}
 /* edict works, jobs and unemployment: the adviser's forecast on the result page, and the works in a city card */
 .edw-fc{margin:0 0 26px;padding:12px 16px;border-left:3px solid var(--accent);background:var(--sheet-2);border-radius:3px}
 .edw-fc-h{margin:0 0 6px;font-size:14px}

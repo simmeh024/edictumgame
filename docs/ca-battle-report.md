@@ -28,8 +28,8 @@ Firestore deletes it 90 days later (`REPORT_DAYS`, the TTL on `exp` in `firestor
 | `p`, `q` | the attack's chance and the dice, whole numbers out of 100: the attack wins on a roll under its chance. Rounding never contradicts who won (`diceOf`) |
 | `ls` | once the attack won, what became of the land, as in [ca-marches.md](ca-marches.md) |
 | `bs` | the name of the base on the hex |
-| `me` | this side, whole: its division `d`, its number `n` and type `ty`, or `hg` the Home Guard, or `no` nobody; each battalion `u` by model, mark and sections with how many went in (`c`) and were lost (`l`); its killed `k` and wounded `w`; the experience `xg`; the readiness left `rd`; `dug` in; `al` when it defended on alert ([ca-plan.md](ca-plan.md), #860; the enemy's report never says so); `gone` when it was wiped out; and `f`, what counted |
-| `him` | the enemy: its division's number `n` and type `ty`, or `hg`, or `no`; by branch `b` which models `m` came and how many units it lost, as a range (`lo`, `hi`; `hi` null is "or more"); `dug` in; `gone` |
+| `me` | this side, whole: its division `d`, its number `n` and type `ty`, or `hg` the Home Guard, or `no` nobody; each battalion `u` by model, mark and sections with how many went in (`c`), were lost (`l`) and were battered instead (`b`, [ca-caps.md](ca-caps.md), #849); its killed `k` and wounded `w`; the experience `xg`; the readiness left `rd`; `dug` in; `al` when it defended on alert ([ca-plan.md](ca-plan.md), #860; the enemy's report never says so); `gone` when it was wiped out; and `f`, what counted |
+| `him` | the enemy: its division's number `n` and type `ty`, or `hg`, or `no`; by branch `b` which models `m` came and how many units it lost, as a range (`lo`, `hi`; `hi` null is "or more"); `dug` in; `gone`; `hc` when the day's limit held its losses down, without a number |
 
 **What is seen of the enemy** is what a battlefield shows. Its losses are told as nothing, 1 to 4, 5 to 9, 10 to 24, 25 to 49,
 50 to 99, 100 to 249, 250 to 499, 500 to 999, or 1,000 and more (`HURT`): the same steps for every battle. Never in a report:

@@ -24,10 +24,13 @@ const KINDS = { 'sh-platter': 'shield', 'c-headcook': 'charge', 'e-cloche': 'emb
   'rp-chefhat': 'portrait', 'rp-napkin': 'portrait', 'cn-pretzel': 'cunote', 'cm-chocfoil': 'cumetal', 'cs-bitten': 'cushape', 'np-eclair': 'plate', 'mo-cheesemine': 'dome',
   'pb-lobsterking': 'ppback', 'of-kitchen': 'office', 'an-tablemusic': 'anthem' };
 
-test('the catalogue: €1.99 once, giftable, thirty-two pieces, no window of its own', () => {
+/* the two portrait pieces of 31 December 2026 (test/portraits-two.test.mjs) */
+const LATER = ['rp-chefwhites', 'rp-spoon'];
+
+test('the catalogue: €1.99 once, giftable, thirty-four pieces, no window of its own', () => {
   assert.equal(P.name, 'State Banquet Pack'); assert.equal(P.kind, 'once'); assert.equal(P.amount, 199);
   assert.ok(P.giftable && P.optional, 'giftable, and offered once its Paddle price is set'); assert.ok(!P.from && !P.until, 'it stays in the Shop');
-  assert.deepEqual([...P.grants].sort(), Object.keys(KINDS).sort()); assert.equal(P.grants.length, 32); assert.equal(new Set(Object.values(KINDS)).size, 31, 'a piece for every kind, and two for the portrait');
+  assert.deepEqual([...P.grants].sort(), [...Object.keys(KINDS), ...LATER].sort()); assert.equal(P.grants.length, 34); assert.equal(new Set(Object.values(KINDS)).size, 31, 'a piece for every kind, and two for the portrait');
   for (const [p, Q] of Object.entries(C)) if (p !== 'banqpack') for (const id of [...(Q.grants || []), ...(Q.collection || []), ...(Q.drops || []).flatMap(d => d.ids)]) assert.ok(!KINDS[id], `${id} is new, not ${p}’s`);
 });
 

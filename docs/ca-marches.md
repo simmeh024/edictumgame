@@ -126,6 +126,8 @@ From #827 (ideas 144, 145, 458, 466, 467 and 470).
 - the land of a nation you are at war with (`e`). The page names the nation of every enemy hex (`e: {hex: nation}`), at
   most 6 nations. The server reads each one's record and checks the war (`warOf`: declared by either side, not ended by
   peace both sides offered, by an offer left unanswered, or by a surrender);
+- not land whose owner has lost as much as a day may cost it: `ca_mar_full`, with until when ([ca-caps.md](ca-caps.md), #849). Land won back,
+  a raid and an attack on a base set out all the same;
 - not a nation too small to attack, or new, in a war the server never let start: `ca_mar_small` and `ca_mar_new` (#839,
   [ca-power.md](ca-power.md)). A war that started legally, or that the other side declared, is marched on whatever the
   two nations become;
@@ -401,7 +403,8 @@ A march's fields:
 | `k`, `to`, `fo` | `at` an attack or `mv` a move; its target; the target's nation (an attack's) |
 | `pt`, `cs`, `gv` | the readiness points it spent; it holds a place in the conquest cap; the points given back |
 | `bt`, `w`, `p`, `cw` | its battle (`caBattles/{bt}`); it won; its chance; when it won land (its conquest in the cap for 21 hours) |
-| `hd`, `cq`, `ls`, `lh` | it holds its target in the field; the conquest the referee sealed (`{c, t, d, s, s2}`); why the land stayed its owner's; when it lost the hex (#831) |
+| `hd`, `cq`, `ls`, `lh` | it holds its target in the field; the conquest the referee sealed (`{c, t, d, s, s2}`); why the land stayed its owner's (`full`: its owner had lost all a day may cost it); when it lost the hex (#831) |
+| `fu` | it stopped because its target's owner could lose no more land: until when ([ca-caps.md](ca-caps.md), #849) |
 | `hb`, `ow` | the way home before this march's first hex, for one that set out from the field; an attack on its own land (#831) |
 | `cv`, `rt` | the config's version it set out with; how many times the ground has retimed it |
 | `v`, `t`, `reg` | the forces' own (`functions/ca-forces.js`) |

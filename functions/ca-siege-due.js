@@ -18,7 +18,11 @@
    (functions/ca-siege.js raises it again).
 
    Not here yet, and where it belongs: the support of allies on the hex (#930) in `cands` and `tries`; heavy artillery that shortens
-   a siege (#874) in siegeBegin's mult; a cap on what a nation can lose (#849) in baseFall's `fell`. */
+   a siege (#874) in siegeBegin's mult.
+
+   What a nation can lose in a day (#849, functions/ca-cap-core.js) holds here too: the last stand's losses and the reserve that falls
+   count, and what is over reaches the nearest base battered; a base falls, but its hex stays its owner's while that nation has
+   lost all the land a day may cost it. */
 import { HttpsError } from 'firebase-functions/v2/https';
 import { regionMs } from './forbidden.js';
 import { refereeKey, sealConquest } from './referee-key.js';
@@ -32,9 +36,11 @@ import { BASE_COL, DUG_READ_MAX, FIGHT_LATER, dice, fightCfg, fightOut, gridOf, 
 import { TITLE_CFG, forceRef, forcesRef, forcesSet, publicSet } from './ca-forces.js';
 import { ledgerCounts, ledgerSeal } from './ca-ledger.js';
 import { marchDist, marchHolds, marchSupply } from './ca-march-core.js';
-import { MARCH_COL, NATION_FIELDS, armyKey, fightKeep, foeSaved, forcesFor, forcesNow, holdKey, keyOf, owed, savedOf, turnHome } from './ca-march-due.js';
+import { MARCH_COL, NATION_FIELDS, armyKey, fightKeep, foeSaved, forcesFor, forcesNow, holdKey, keyOf, landGoes, landHeld, owed, savedOf, turnHome } from './ca-march-due.js';
 import { ordersFall, ordersLoad } from './ca-order.js';
-import { rfOff, rfSlow } from './ca-refit-core.js';
+import { rfOff } from './ca-refit-core.js';
+import { unitsLeft, unitsTold } from './ca-cap-core.js';
+import { capHave, capLoad, capNow, capSet, capWin, weakOf } from './ca-cap.js';
 import { alertBonus } from './ca-plan-core.js';
 import { baseGone, nearFirst, ruinAdd, siegeFort, siegeRest } from './ca-siege-core.js';
 import { basesNow, siegeBases, siegeClear, siegeLift, siegeSay, siegeWait } from './ca-siege-hold.js';
@@ -55,7 +61,7 @@ const basesOf = (ctx, o) => [...basesNow(ctx, o).bases].map(([id, x]) => ({ ...x
 
 /* base `id` of nation o falls to nation u at time `at`; r: the battle that took it. Its reads: load, below. away: the marches
    its divisions are away on. → {d: how many divisions had to move, cap: how many of them have no base now, fell: how many
-   units of the reserve went with it, od: orders called off, rf: refits called off} */
+   units of the reserve went with it, sv: how many of it were saved, od: orders called off, rf: refits called off} */
 export function baseFall(tx, ctx, { u, o, id, at, r, away }) {
   const { db, reg, parts, now } = ctx, S = basesNow(ctx, o), b = S.bases.get(id), vals = ctx.state.get('cfg').vals, all = basesOf(ctx, o);
   const army = ctx.state.get(armyKey(o)) || {}, lim = divLimits(vals, all), L0 = divFit(layoutOf(ledgerCounts(S.L.head), army, all), lim), grid = gridOf(reg);
@@ -67,8 +73,10 @@ export function baseFall(tx, ctx, { u, o, id, at, r, away }) {
     delete x.sl.rf;
     if (Object.keys(x.p).length) rfo.push({ id: x.r.id, r: x.p, t: now });
   }
-  const G = baseGone(L0, { b: id, near: nearFirst(all.filter(x => x.id !== id), b.c, grid ? grid.cols : 0), lim, at, rest: regionMs(reg, Math.round(siegeRest(vals) * 3600000)) });
-  const orders = ordersFall(tx, ctx, o, id);
+  const day = capNow(ctx, o), win = capWin(reg);
+  const G = baseGone(L0, { left: unitsLeft(day, vals, { have: capHave(S.L.head), t: at, win }), b: id, near: nearFirst(all.filter(x => x.id !== id), b.c, grid ? grid.cols : 0), lim, at, rest: regionMs(reg, Math.round(siegeRest(vals) * 3600000)) });
+  const fell = G.fell.reduce((t, x) => t + x.c, 0), orders = ordersFall(tx, ctx, o, id);
+  if (fell) capSet(tx, ctx, o, unitsTold(day, { c: fell, t: at, win }));
   /* the army record, one revision up: the new layout, the refits' refunds, the ruin, and no morale of a base that is gone */
   const { v: _v, t: _t, reg: _r, div: _d, rs: _s, rv, bm, ...keep } = army, bm2 = plain(bm) ? Object.fromEntries(Object.entries(bm).filter(([x]) => x !== id)) : null;
   const data = { ...keep, ...layoutRecord(G.L), ...(bm2 ? { bm: bm2 } : {}), ...(rfo.length ? { rfo: [...(Array.isArray(army.rfo) ? army.rfo : []), ...rfo] } : {}),
@@ -88,7 +96,7 @@ export function baseFall(tx, ctx, { u, o, id, at, r, away }) {
   tx.delete(forceRef(db, o, BASE_COL, id));
   S.bases.delete(id);
   publicSet(tx, db, o, { reg, parts, src: { ...S.kept, bases: [...S.bases].map(([x, y]) => publicBase(x, y)) }, titles: vals[TITLE_CFG], now });
-  return { d: G.moved.length, cap: G.moved.filter(x => !x.b).length, fell: G.fell.reduce((t, x) => t + x.c, 0), od: orders.n, rf: refits.length };
+  return { d: G.moved.length, cap: G.moved.filter(x => !x.b).length, fell, ...(G.saved ? { sv: G.saved } : {}), od: orders.n, rf: refits.length };
 }
 
 export const SIEGE_DUE = Object.freeze({
@@ -114,6 +122,7 @@ export const SIEGE_DUE = Object.freeze({
       Object.assign(L, { war: !!w && !w.surr, saved: mine, them });
     }
     await forcesFor(tx, ctx, [u, o]);
+    await capLoad(tx, ctx, [u, o]);
     await casusLoad(tx, ctx, u, o);
     await ordersLoad(tx, ctx, o);
     /* the marches the nation's divisions are away on: one that another base's fall in this run sends to this one is among them */
@@ -146,7 +155,7 @@ export const SIEGE_DUE = Object.freeze({
     const conf = ctx.state.get('cfg'), C = fightCfg(conf.vals);
     /* a battle's numbers are not all set yet: the storm waits an hour, as an attack does */
     if (C.missing.length) { put({ ...H, sg: siegeWait(tx, ctx, H, ctx.now + FIGHT_LATER) }); return { c, off: true, miss: C.missing.slice(0, 5) }; }
-    const FA = forcesNow(ctx, u), FD = forcesNow(ctx, o), weak = r => rfSlow(conf.vals, r, at), A = armyNow(FA, C.str, weak), D = armyNow(FD, C.str, weak);
+    const FA = forcesNow(ctx, u), FD = forcesNow(ctx, o), weak = weakOf(conf.vals, at), A = armyNow(FA, C.str, weak), D = armyNow(FD, C.str, weak);
     const units = (X, id) => (X && plain(X.divs) && plain(X.divs[id]) && Array.isArray(X.divs[id].units) ? X.divs[id].units : []), strong = us => us.some(x => x.count > 0);
     /* the last stand: whoever is in the base, dug in */
     const rec = FD.army && plain(FD.army.div) ? FD.army.div : {}, cands = Object.keys(rec).sort().filter(x => plain(rec[x]) && rec[x].b === ev.x && !rec[x].mr && strong(units(D, x))).map(x => ({ div: x, dug: true, out: false, hold: false }));
@@ -162,7 +171,7 @@ export const SIEGE_DUE = Object.freeze({
     }).sort((p, q) => q.r.p - p.r.p || (p.x.id < q.x.id ? -1 : 1));
     /* nobody left there who can fight */
     if (!tries.length) { const gone = turnHome(tx, ctx, u, there, c, at, siegeLift(tx, ctx, H, { how: 'held', at })); put(null); return { c, over: 'held', gone }; }
-    const { x, hb, out, r } = tries[0], ls = !r.win ? '' : sure ? 'field' : landStays({ mine: L.saved, them: L.them, uid: u, foe: o, to: c, cols, now: ctx.now });
+    const { x, hb, out, r } = tries[0], ls = !r.win ? '' : sure ? 'field' : landStays({ mine: L.saved, them: L.them, uid: u, foe: o, to: c, cols, now: ctx.now }) || (landHeld(ctx, C.vals, { u, o, c, at }) ? 'full' : '');
     const { id, cost } = fightKeep(tx, ctx, { u, foe: o, div: x.div, x: x.id, to: c, at, r, C, conf, FA, FD, hb, bases: basesOf(ctx, o), mt: L.mt, sea: false, out, al, nd: cands.length, where, ls, mine: L.saved, them: L.them, bs: b.nm || '', more: { fs: ev.x } });
     const say = { bt: id, p: r.p, w: r.win, ...cost };
     if (!r.win) {
@@ -175,7 +184,7 @@ export const SIEGE_DUE = Object.freeze({
     siegeSay(tx, ctx, H, 'fell', at);
     for (const y of there) tell(y, y.id === x.id ? { ...over, ...say, ...(ls ? { ls } : { ls: null, cw: at, cq: sealConquest(L.key, { uid: u, c, t: at, d: o }) }) } : over);
     put({ reg, c, u, d: o, m: x.id, t: at, ps: !ls, sg: null });
-    if (!ls) ctx.add(tx, { k: 'ground', at: ctx.now, dep: at, d: { w: { [c]: u } } });
+    if (!ls) { landGoes(tx, ctx, { from: o, to: u, c, at }); ctx.add(tx, { k: 'ground', at: ctx.now, dep: at, d: { w: { [c]: u } } }); }
     return { c, over: 'fell', bt: id, p: r.p, land: ls || 'passed', ...fall };
   },
 });

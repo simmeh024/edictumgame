@@ -167,7 +167,7 @@ achDef('cab','cab-ptcode','b','Dress Code','Choose a dress code for your cabinet
 achDef('cab','cab-ptnick','s','Known to the People','Give your head of government a nickname they earned in office.',1,x=>achYes(!x.npc&&!!ptNick(x.n)),{fm:'bool'});
 achDef('cab','cab-ptsit','b','Sitting for the Painter','Answer the court painter’s edict, whatever you ask to have painted.',1,x=>aAns(x,a=>a.o>=0&&a.id===PT_ISSUES[0].id));
 achDef('cab','cab-ptlock5','s','Earned Finery','Earn 5 of the portrait pieces that only deeds unlock: hats, dress, rings and details.',5,aPtLocks);
-achDef('cab','cab-ptlock','g','The Painter’s Favourite',`Earn every one of the ${PT_LOCK_N} portrait pieces that deeds unlock.`,PT_LOCK_N,aPtLocks);
+achDef('cab','cab-ptlock','g','The Painter’s Favourite',`Earn ${PT_LOCK_N} of the portrait pieces that deeds unlock.`,PT_LOCK_N,aPtLocks);
 /* Mars, as the Moon's honours read the Moon */
 const achMars=x=>achM(x,'sp:mars',()=>{const o=!x.npc&&x.n.sp&&x.n.sp.mars;return o?spColony(SPB.mars,o,x.n.sp.tf):null;});
 const achMarsC=x=>achM(x,'sp:marsC',()=>{if(!achMars(x))return null;const C=spWorld(SPB.mars).byId[x.me?myId():x.id];return C&&C.ok?C:null;});

@@ -24,14 +24,16 @@ const {} = G;
      move up: none is ever later than it was (rfDeal).
    - A battalion in refit, or waiting for a bay, stays where it is: its division cannot march or disband, and no unit is
      moved out of it or into it. While it is in a bay it defends at refit.weak less (rfSlow).
+   - It makes a battalion's battered units whole too (#849, functions/ca-cap-core.js: bt), those of the current mark as well.
+     Each costs refit.step more, as one mark does.
    - A refit that is done raises the units that are still there: those a battle took meanwhile are gone, and what was paid
      for them with them. One called off before it is done gives back what was paid for the units still there (rfBack).
 
    A refit stands on its battalion (rf, in the army record caForces/{uid}: a battalion of functions/ca-div-core.js):
-     {id, to, u, n, s, ms, p, at, cv, due}
+     {id, to, u, bt?, n, s, ms, p, at, cv, due}
        id   its payment's id and its place in it: cf… _0, _1…
        to   the mark its units go to: the model's when it was placed
-       u    {[mark]: count}: the units paid for, by the mark they had
+       u    {[mark]: count}: the units paid for, by the mark they had; bt: the battered units paid for
        n    its bay at that factory, from 0; s when it starts there, ms how long it takes (real time): it ends at s + ms
        p    the price paid for this battalion; at: when it was placed; cv: the config's version
        due  the due event that ends it */
@@ -87,17 +89,19 @@ function rfOld(sl, to) {
 }
 /* how many marks a battalion's oldest unit is behind `to`: 0 when none is */
 const rfBehind = (sl, to) => Object.keys(rfOld(sl, to)).reduce((t, mk) => Math.max(t, to - Number(mk)), 0);
+/* how many of a battalion's units are battered (#849) */
+const rfBat = sl => (plain(sl) && pos(sl.bt) ? Math.min(sl.bt, Object.values(plain(sl.u) ? sl.u : {}).reduce((t, c) => t + (pos(c) ? c : 0), 0)) : 0);
 /* the share of its price a unit pays to be refitted from `behind` marks behind: null while the config has none */
 function rfShare(vals, behind) {
   const share = vals[RF_CFG.share], step = vals[RF_CFG.step];
   return fin(share) && fin(step) && share >= 0 && step >= 0 ? share + step * behind : null;
 }
 /* the price of a battalion's refit to mark `to`: u {[mark]: count} all its units, unit {material: a unit's price}
-   (functions/ca-order-core.js ordUnit); null while the config has none. For each material: what the marks above Mk 1 of all
+   (functions/ca-order-core.js ordUnit), bt how many of them are battered, each a mark's price more; null while the config has none. For each material: what the marks above Mk 1 of all
    its units are worth after the refit, rounded up, less what they are worth before it, rounded up. So the same battalion
    pays as much for many small refits as for one big one, with nothing to remember between them. Of its main material (the
    one a unit takes most of) a refit always takes at least 1: none is free, unless the portal has both numbers at 0 */
-function rfPrice(vals, u, to, unit) {
+function rfPrice(vals, u, to, unit, bt = 0) {
   if (!plain(unit) || rfShare(vals, 0) === null) return null;
   const share = vals[RF_CFG.share], step = vals[RF_CFG.step], up = x => Math.ceil(x - 1e-6), out = {};
   /* whole numbers: the marks above Mk 1 of all its units together, before and after, and the units raised */
@@ -108,10 +112,10 @@ function rfPrice(vals, u, to, unit) {
     was += n * (mk - 1); then += n * (Math.max(mk, to) - 1);
     if (mk < to) c += n;
   }
-  if (!c || share + step <= 0) return out;
+  if ((!c && !bt) || share + step <= 0) return out;
   const main = Object.keys(unit).reduce((a, r) => (a && unit[a] >= unit[r] ? a : r), '');
   for (const [r, x] of Object.entries(unit)) {
-    const p = Math.max(up(then * x * step + c * x * share) - up(was * x * step), r === main ? 1 : 0);
+    const p = Math.max(up((then + bt) * x * step + c * x * share) - up(was * x * step), r === main ? 1 : 0);
     if (p > 0) out[r] = p;
   }
   return out;
@@ -171,7 +175,7 @@ function slWhy(X, sl, b) {
   const M = X.of(sl.m), f = M && own(RF_FAC, M.ws) ? RF_FAC[M.ws] : '', B = own(X.bases, b) ? X.bases[b] : null;
   if (!f) return 'ca_rf_model';
   if (sl.rf) return 'ca_rf_busy';
-  if (!pos(M.to) || !rfBehind(sl, M.to)) return 'ca_rf_new';
+  if (!pos(M.to) || (!rfBehind(sl, M.to) && !rfBat(sl))) return 'ca_rf_new';
   return own(B.bb, f) && plain(B.bb[f]) && pos(B.bb[f].lv) ? '' : 'ca_rf_' + f;
 }
 /* the battalions a request names: at is {d} a whole division, {d, i} one battalion of it, or {b, i} one of a base's
@@ -186,9 +190,9 @@ function rfNamed(L, at) {
   const l = own(L.rs, at.b) ? L.rs[at.b] : [];
   return l[at.i] ? { b: at.b, away: false, list: [{ at: { b: at.b, i: at.i }, sl: l[at.i] }] } : { why: 'ca_rf_slot' };
 }
-/* the refit of what `at` names, as it would be placed now: every battalion of it that is behind, and can be refitted
+/* the refit of what `at` names, as it would be placed now: every battalion of it that is behind or battered, and can be refitted
    there. The page shows it, the server keeps and charges it. → {why: '' or a code, b, list: [{at, m, f, to, u, c: its units,
-   behind, p, n, s, ms}], left: [{at, m, why}] the battalions behind it leaves out, p: the price of all, end: when the last
+   bt: those battered, behind, p, n, s, ms}], left: [{at, m, why}] the battalions behind it leaves out, p: the price of all, end: when the last
    is done} */
 function rfPlan(X, at, now) {
   const N = rfNamed(X.L, at), none = why => ({ why, b: N.b || '', list: [], left: [], p: {}, end: 0 });
@@ -199,19 +203,19 @@ function rfPlan(X, at, now) {
   for (const x of N.list) {
     const why = slWhy(X, x.sl, N.b);
     if (why) { left.push({ at: x.at, m: x.sl.m, why }); continue; }
-    const M = X.of(x.sl.m), f = RF_FAC[M.ws], u = rfOld(x.sl, M.to), behind = rfBehind(x.sl, M.to), p = rfPrice(X.vals, x.sl.u, M.to, M.u), min = rfMinutes(X.vals, behind), bays = X.lines(X.bases[N.b], f);
+    const M = X.of(x.sl.m), f = RF_FAC[M.ws], u = rfOld(x.sl, M.to), behind = rfBehind(x.sl, M.to), bt = rfBat(x.sl), p = rfPrice(X.vals, x.sl.u, M.to, M.u, bt), min = rfMinutes(X.vals, behind), bays = X.lines(X.bases[N.b], f);
     if (!p || min === null || !pos(bays)) return none('ca_rf_unset');
     if (!free[f]) free[f] = rfDeal(rfAt(X.L, N.b, f, m => (X.of(m) || {}).ws).map(y => y.r), bays, now).free;
     const n = rfFirst(free[f]), ms = Math.max(1, Math.round(X.ms(min * 60000))), s = free[f][n];
     free[f][n] += ms;
-    list.push({ at: x.at, m: x.sl.m, f, to: M.to, u, c: Object.values(u).reduce((a, k) => a + k, 0), behind, p, n, s, ms });
+    list.push({ at: x.at, m: x.sl.m, f, to: M.to, u, c: Object.values(u).reduce((a, k) => a + k, 0), ...(bt ? { bt } : {}), behind, p, n, s, ms });
   }
   /* nothing to do: a missing factory says more than a battalion that is new already or in refit */
   if (!list.length) return { ...none((left.find(x => /_(motor|armoury)$/.test(x.why)) || left.find(x => x.why === 'ca_rf_busy') || left[0] || { why: 'ca_rf_new' }).why), left };
   return { why: '', b: N.b, list, left: left.filter(x => x.why !== 'ca_rf_new'), p: rfSum(list.map(x => x.p)), end: Math.max(...list.map(rfEnd)) };
 }
 /* the refit a planned battalion gets: its payment, its place in it, the config's version */
-const rfMade = (x, i, { pay, now, cv, due }) => ({ id: pay + '_' + i, to: x.to, u: { ...x.u }, n: x.n, s: x.s, ms: x.ms, p: { ...x.p }, at: now, cv: pos(cv) ? cv : 0, due });
+const rfMade = (x, i, { pay, now, cv, due }) => ({ id: pay + '_' + i, to: x.to, u: { ...x.u }, ...(x.bt ? { bt: x.bt } : {}), n: x.n, s: x.s, ms: x.ms, p: { ...x.p }, at: now, cv: pos(cv) ? cv : 0, due });
 
 /* ── calling off, and the end ── */
 /* what a refit called off gives back: what was paid for the units that are still there, as at its end (rfDone). Those a
@@ -224,6 +228,8 @@ function rfBack(vals, sl) {
     const k = Math.min(c, own(sl.u, mk) ? sl.u[mk] : 0), w = rfShare(vals, Math.max(0, r.to - Number(mk))) || 1;
     all += c * w; still += k * w; lost += c - k;
   }
+  /* the battered units weigh a mark each */
+  if (r.bt) { const k = Math.min(r.bt, rfBat(sl)), w = vals[RF_CFG.step] || 1; all += r.bt * w; still += k * w; lost = Math.max(lost, r.bt - k); }
   if (!lost) return { p: { ...r.p }, lost };
   const p = {};
   for (const [m, x] of Object.entries(r.p)) { const y = Math.floor(x * still / all + 1e-6); if (y > 0) p[m] = y; }
@@ -237,10 +243,10 @@ function rfOff(vals, L, at, now) {
   const list = N.list.filter(x => x.sl.rf && rfState(x.sl.rf, now) !== 'done').map(x => ({ ...x, r: x.sl.rf, ...rfBack(vals, x.sl) }));
   return { why: list.length ? '' : 'ca_rf_none', b: N.b, list, p: rfSum(list.map(x => x.p)), lost: list.reduce((t, x) => t + x.lost, 0) };
 }
-/* a battalion whose refit is done: {sl: it with the units that are still there at their new mark, and no refit; c: how many;
+/* a battalion whose refit is done: {sl: it with the units that are still there at their new mark, those paid for battered no more, and no refit; c: how many;
    entries: what the army ledger seals (kind refit, one a mark, r the refit)} */
 function rfDone(sl) {
-  const { rf, ...rest } = sl, u = { ...sl.u }, entries = [];
+  const { rf, bt: _b, ...rest } = sl, u = { ...sl.u }, entries = [], bt = Math.max(0, rfBat(sl) - (rf.bt || 0));
   let c = 0;
   for (const [mk, paid] of Object.entries(rf.u)) {
     const k = Math.min(paid, u[mk] || 0);
@@ -249,7 +255,7 @@ function rfDone(sl) {
     u[rf.to] = (u[rf.to] || 0) + k; c += k;
     entries.push({ k: 'refit', m: sl.m, mk: Number(mk), to: rf.to, c: k, r: rf.id });
   }
-  return { sl: { ...rest, u }, c, entries };
+  return { sl: { ...rest, u, ...(bt ? { bt } : {}) }, c, entries };
 }
 
 /* ── Keep current (a division's kc) ── */
@@ -282,5 +288,5 @@ function rfInput(d) {
 function rfOffInput(d) { const at = plain(d) ? placeOf(d.at) : null; return at && rvOk(d.rv) ? { rv: d.rv, at } : null; }
 /* Keep current on or off: {rv, d, on} */
 const rfKeepInput = d => (plain(d) && rfIdOk(d.d) && rvOk(d.rv) && typeof d.on === 'boolean' ? { rv: d.rv, d: d.d, on: d.on } : null);
-return Object.freeze({RF_FAC, RF_CFG, RF_KEYS, RF_PAY, rfPayOf, RF_WARN, RF_PAID, RF_WHY, rfOld, rfBehind, rfShare, rfPrice, rfSum, rfMinutes, rfEnd, rfState, rfSlow, rfAt, rfDeal, rfFirst, rfNamed, rfPlan, rfMade, rfBack, rfOff, rfDone, rfKeep, rfInput, rfOffInput, rfKeepInput, RF_ID, RF_BACK});
+return Object.freeze({RF_FAC, RF_CFG, RF_KEYS, RF_PAY, rfPayOf, RF_WARN, RF_PAID, RF_WHY, rfOld, rfBehind, rfBat, rfShare, rfPrice, rfSum, rfMinutes, rfEnd, rfState, rfSlow, rfAt, rfDeal, rfFirst, rfNamed, rfPlan, rfMade, rfBack, rfOff, rfDone, rfKeep, rfInput, rfOffInput, rfKeepInput, RF_ID, RF_BACK});
 };

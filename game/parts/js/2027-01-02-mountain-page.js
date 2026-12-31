@@ -4,7 +4,7 @@
    2027-01-02-mountain-rules.js. */
 /* a portrait drawn by run, with f told where each of its layers begins (its name) and ends (the name and a 2) */
 function mofLayers(f,run){const was=ptHook;ptHook=(k,X)=>{f(k,X.lay.length);if(was)was(k,X);f(k+'2',X.lay.length);};try{return run();}finally{ptHook=was;}}
-LZ_API.mountain=()=>({S,OBS:!!OBS,reg:()=>REG,esc,ptBust,mofLayers,more:()=>pt10On?1:0,mofW,mofSeams,mofSnap,mofState,mofGave,mofCost,mofTot,mofTotal,mofIron,mofCapOf,mofShareOf,mofLandAt,mofHandsAt,mofLive,mofRewarded,mofLandOf,mofName,allNations,shopDark,gwsHash,
+LZ_API.mountain=()=>({S,OBS:!!OBS,reg:()=>REG,esc,ptBust,mofLayers,more:()=>(pt10On?1:0)+(pt2On?2:0),mofW,mofSeams,mofSnap,mofState,mofGave,mofCost,mofTot,mofTotal,mofIron,mofCapOf,mofShareOf,mofLandAt,mofHandsAt,mofLive,mofRewarded,mofLandOf,mofName,allNations,shopDark,gwsHash,
   N:MOF_N,PH:MOF_PH,mofPh,VOTE:MOF_VOTE,ISSUES:MOF_ISSUES,TOP:MOF_TOP,RAR:MOF_RAR,XPR:MOF_XPR,DAY:MOF_DAY,MD:MOF_MD,RES:MOF_RES,HANDS:MOF_HANDS,c3Strip,stockNow,costText,resName,fmt0,fmtAmt,fmtTime,dayTail,fmtDate,cap1,list,ordinal,nationLink,obsWord,
   pastAll:gwsPastAll,mofWall,emblemSVG,czCharge,syncInbox,backSvg:pkBackSvg,flagSVG,LP_X,sound:()=>[SND.k.stamp?sfxCtx():null,SND.v/100]});
 VIEWS_EXT.wonder=(f=>now=>{if(!S.nation||!mofActive())return f(now);const m=lzMod('mountain');return m?m.view(now):lzWait('mountain','the Mountain of Faces');})(VIEWS_EXT.wonder);

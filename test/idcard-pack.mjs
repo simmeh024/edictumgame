@@ -62,7 +62,7 @@ async function run(theme, viewport, tag) {
     o.arms = safe(() => W.arms({ s: 'heater', d: 'plain', t: ['azure', 'argent'], c: 'c-finger', ct: 'argent', m: 0, on: 1 })); o.flag = safe(() => W.flag({ ...n.flag, e: 'e-finger' })); o.framed = safe(() => W.framed('f-corners', W.flag(n.flag), n)); o.pat = safe(() => W.pat('p-codelines', 3, n));
     o.land = safe(() => W.land(n, { big: 1, te: 'te-security', tb: 'tb-perf' })); o.stamp = safe(() => W.stamp('s-certified', n)); o.letter = safe(() => W.letter(n, 'We would be glad of an answer by the next post.')); o.note = safe(() => W.note(n, {})); o.back = safe(() => W.back(n, {})); o.med = safe(() => W.med(n, { x: 33 })); o.poster = safe(() => W.poster(n));
     return o; }, NEW);
-  check(`${tag}: all twenty draw, small and large, with nothing undefined`, art.ids.length === 34 && NEW.length === 20 && NEW.every(id => art.ids.includes(id)) && !art.bad.length, art.bad);
+  check(`${tag}: all twenty draw, small and large, with nothing undefined`, art.ids.length === 36 && NEW.length === 20 && NEW.every(id => art.ids.includes(id)) && !art.bad.length, art.bad);
   const parts = Object.entries(art).filter(([, v]) => typeof v === 'string');
   check(`${tag}: and so do the arms, the flag, its frame, the banner, the land, the stamp, a letter, both sides of the money, a portrait and the poster`, parts.length === 11 && parts.every(([, v]) => v.length > 400 && !/^ERR |undefined|NaN/.test(v)), parts.map(([k, v]) => [k, v.length, v.slice(0, 60)]));
   check(`${tag}: their names`, JSON.stringify(art.names) === JSON.stringify({ pat: 'Code Lines', emb: 'Fingerprint', strip: 'Hologram Thread', x33: 'Lanyard and pass', look: 'Data Page' }), art.names);
@@ -98,7 +98,7 @@ async function run(theme, viewport, tag) {
       bad: tiles.filter(x => { const a = x.querySelector('.shp-a'); return !a || !a.children.length || /undefined|NaN/.test(a.innerHTML); }).map(x => x.dataset.id),
       small: tiles.filter(x => { const r = x.querySelector('.shp-a').firstElementChild?.getBoundingClientRect(), b = x.getBoundingClientRect(); return !r || r.width < 14 || r.height < 6 || r.right > b.right + 3 || r.left < b.left - 3; }).map(x => x.dataset.id), buy: d.querySelectorAll('[data-act="shop-buy"][data-p="idpack"]').length }; });
   /* the older pieces have checks of their own (test/shop-pages.mjs); a nameplate is as long as the name on it */
-  check(`${tag}: its page: thirty-four pictures and lines, each inside its tile`, pg.n === 34 && pg.words === 34 && !pg.bad.length && !pg.small.filter(id => id !== 'np-holo').length && pg.cut <= 0 && pg.buy === 1, pg);
+  check(`${tag}: its page: thirty-six pictures and lines, each inside its tile`, pg.n === 36 && pg.words === 36 && !pg.bad.length && !pg.small.filter(id => id !== 'np-holo').length && pg.cut <= 0 && pg.buy === 1, pg);
   await shot('page');
   /* one by one in the large picture: inside it, and none empty */
   const big = [];

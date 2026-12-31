@@ -64,6 +64,8 @@ function mapAhead(d){return !!d&&typeof d==='object'&&(typeof d.cv==='number'&&d
    airline in n.jvp (docs/air-routes.md, part 3), which an older page would leave out.
    5 (30 December 2026): the Airport's tier IV and the links with other regions that are paid for (n.gwq, n.gwt, n.psp;
    docs/world-gateway.md): an older page would take the Airport back to tier III and lose what was paid.
+   6 (31 December 2026): a portrait's new keys and pieces in n.rpt, n.cpt and n.cdc (hair, coat and hat colours, a background,
+   medals and the rest), which an older page would strip from every face.
    8 (31 December 2026): up to 224 air routes in n.air (docs/air-routes.md), of which an older page would keep twelve.
    RAISE IT BY ONE with every new kind of building, a higher CLAIM_MAX, or anything else an older page would leave out of
    a field it knows: test/old-pages.test.mjs says when. Never lower it, not even to take a change back. */

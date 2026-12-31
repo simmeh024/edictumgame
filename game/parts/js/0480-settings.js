@@ -312,7 +312,7 @@ const RENDER_LAST={k:null,app:null,skips:0,tr:0};
    only its loose pieces of text. Not needed, and not done, on a page that is not translated. */
 function pageTranslated(){const c=document.documentElement.classList;return c.contains('translated-ltr')||c.contains('translated-rtl');}
 function dismantle(root){const st=[root];while(st.length){const n=st.pop();let c=n.lastChild;while(c){const p=c.previousSibling;n.removeChild(c);if(c.firstChild)st.push(c);c=p;}}}
-const renderKey=h=>h.replace(/\b(crt|cu[bcn]|cz[afps]|fgo|cm|fp|id[fs]|pp[a-z]{1,2}|shl|wd)\d+/g,'$1');
+const renderKey=h=>h.replace(/\b(crt|cu[bcn]|cz[afps]|fgo|cm|fp|id[fs]|pp[a-z]{1,2}|shl|wd|pi|pt[a-z]{0,2})\d+/g,'$1');
 /* ── drawing the same page again in place ──
    A page drawn again (a click, a timer, a snapshot from the server) used to replace all of #app, so the browser
    rebuilt, restyled and laid out every element (half a second on a phone for some pages) even when one number had
