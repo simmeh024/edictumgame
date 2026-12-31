@@ -260,6 +260,11 @@ test('short or not, many small saves come to the same as one', () => {
   const a = run(1), b = run(613); assert.ok(near(a.nrp.re, b.nrp.re, 0.011) && near(a.mtc.off, b.mtc.off, 6e4) && near(a.stock.oil, b.stock.oil, 0.5) && near(a.stock.timber, b.stock.timber, 0.5), JSON.stringify([a.mtc, b.mtc, a.stock, b.stock]));
 });
 
+test('out of gold, many saves squeeze nothing more out of it', () => {
+  const c = load({ dig: 0.05 }); c.S.nation = nation(lab({ ug: 5 }), { o: { timber: 6 }, s: T0 }, { stock: each(1e5), au: { v: 0.1, t: T0 } }); for (let j = 1; j <= 700; j++) c.commit(copy(c.S.nation), T0 + 2 * DAY * j / 700);
+  assert.ok(near(c.S.nation.nrp.re - 50, 20 * (0.1 + 2 * 0.05), 0.02), String(c.S.nation.nrp.re));
+});
+
 test('the long run: 2% a full week up to 10%, lost by a stop; an order for the whole limit grows with it', () => {
   const c = load(), P = c.window.EDICTUM_PROBE.MTC(), b = lab({ ug: 5 }), wk = (s, o) => P.mtcWeeks(b, { s, ...o }, NOW), lim = s => P.mtcLim(b, { s }, NOW);
   assert.deepEqual([6.9, 7, 20.9, 35, 80].map(d => wk(NOW - d * DAY)), [0, 1, 2, 5, 5]); assert.deepEqual([0, 7, 35].map(d => lim(NOW - d * DAY)), [6, 6.12, 6.6]);

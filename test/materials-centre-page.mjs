@@ -1,7 +1,8 @@
 // The Materials Laboratory (31 December 2026; docs/materials-centre.md), driven in a browser: its card on the Build tab
 // with gold on the price, refused while there is no laboratory, no gold or other work in the city; built and stopped with
 // every bar back; its section on the Research page: the order, the least kept, the whole limit, an order too large; what
-// it makes and uses shown and saved; the switch and its three days; the retool to the Materials Institute; the National
+// it makes and uses shown and saved; the switch and its three days; the running costs, told three days ahead, half speed when they
+// cannot be paid, and off by itself after two days; the long run; the retool to the Materials Institute; the National
 // Materials Centre's Grand Experiment; in light and dark, on a desktop and a phone.
 //   python3 build.py
 //   node test/materials-centre-page.mjs
@@ -100,13 +101,14 @@ try {
   await go('research'); await until(() => page.$('#rs-mtc'));
   let s = await text('#rs-mtc');
   check('the Research page has its section, with no order yet', /Materials Laboratory/.test(s) && /No order yet/.test(s) && /400 for a credit/.test(s), s);
+  check('it says what it costs to run, from the first order on, and has nothing to turn off yet', /60 goods and 40 oil a day, and 10% more with each upgrade/.test(s) && /They start with your first order/.test(s) && !(await page.$('#rs-mtc [data-act="mtc-sw"]')), s);
   const fill = (k, r, v) => page.fill(`#rs-mtc [data-mtc="${k}"][data-r="${r}"]`, String(v));
   await fill('o', 'timber', 2); await fill('o', 'oil', 5);
   check('the sum follows as one types', /7 credits a day is over the limit of 3/.test(await text('#rs-mtc [data-mtc-sum]')), await text('#rs-mtc [data-mtc-sum]'));
   await page.click('#rs-mtc [data-act="mtc-save"]'); await sleep(200);
   check('an order over the limit is refused, and what was typed stays', /That is 7 Research Credits a day\. The Materials Laboratory makes 3 at most\./.test(await text('#rs-mtc')) && await page.inputValue('#rs-mtc [data-mtc="o"][data-r="oil"]') === '5');
   await fill('o', 'oil', 1); await fill('k', 'timber', 500); await page.click('#rs-mtc [data-act="mtc-save"]'); await sleep(300);
-  let n = await nation(); check('the order is on the record', JSON.stringify(n.mtc) === JSON.stringify({ o: { timber: 2, oil: 1 }, k: { timber: 500 } }), n.mtc);
+  let n = await nation(); check('the order is on the record, for the whole limit, and starts the long run', JSON.stringify([n.mtc.o, n.mtc.k, n.mtc.a]) === JSON.stringify([{ timber: 2, oil: 1 }, { timber: 500 }, 1]) && near(n.mtc.s, Date.now(), 6e4), n.mtc);
   s = await text('#rs-mtc'); check('it makes 3 a day', /Making now ?3 a day/.test(s) && !/No order yet/.test(s), s);
   await shot('materials-order-light', '#rs-mtc'); await shot('materials-research-light');
 
@@ -114,7 +116,7 @@ try {
   const rate = await S(() => { const G = window.__game; return window.EDICTUM_PROBE.MTC().mtcDay(G.S.nation, Date.now()); }); check('3 credits a day', rate === 3, rate);
   await put((n, now) => { const d = 864e5; n.stock = { food: 5000, timber: 5000, iron: 5000, oil: 5000, goods: 5000 }; n.stockAt = now - 2 * d; n.nrp.ra = now; });
   const away = await S(() => { const G = window.__game, P = window.EDICTUM_PROBE.MTC(), n = G.S.nation, R = P.mtcSince(n, Date.now()); return { c: R.c, g: R.g, use: R.use, re: n.nrp.re, bal: P.rsBal(n, Date.now()), st: P.stockNow(n, Date.now()), t: n.mtc.t || 0 }; });
-  check('two days away: 6 credits, 0.3 gold, 1,600 timber and 200 oil', near(away.c, 6, 0.01) && near(away.g, 0.3, 0.001) && near(away.use.timber, 1600, 2) && near(away.use.oil, 200, 1), away);
+  check('two days away: 6 credits, 0.3 gold, 1,600 timber, and 280 oil and 120 goods with the running costs', near(away.c, 6, 0.01) && near(away.g, 0.3, 0.001) && near(away.use.timber, 1600, 2) && near(away.use.oil, 280, 1) && near(away.use.goods, 120, 1), away);
   await edit(() => {}); n = await nation(); const after = await now();
   check('the save counts them once', near(n.nrp.re - away.re, 6, 0.1) && near(after.rc, away.bal, 0.1) && near(n.mtc.t - away.t, 6, 0.02) && near(after.st.timber, away.st.timber, 3), { re: n.nrp.re, was: away.re, after, away });
   await edit(() => {}); check('and the next adds nothing', near((await nation()).nrp.re, n.nrp.re, 0.02));
@@ -132,6 +134,24 @@ try {
   await put((n, now) => { n.mtc.off = now - 4 * 864e5; n.mtc.on = now - 864e5; }); check('three days on, it runs', (await now()).day === 3);
   await edit(() => {}); n = await nation(); check('and the save clears the switch', !n.mtc.off && !n.mtc.on, n.mtc);
 
+  /* the running costs: a warning three days ahead, half speed when they cannot be paid, and off by itself two days later */
+  const flat = await S(() => { const n = window.__game.S.nation, a = window.EDICTUM_PROBE.MTC(), st = a.stockFlow(n, Date.now()), R = a.mtcSince(n, Date.now()); return { goods: st.goods + R.day.goods, oil: st.oil + R.day.oil }; });
+  /* five upgrades and tier III ask more than this nation's income brings, whatever its industry */
+  await edit((n, now) => { const b = n.cities[0].b.find(b => b.k === 'matlab'); Object.assign(b, { tr: 3, ln: 'perpetual', l2: 'bulk', ug: 5 }); n.mtc = { o: { timber: 1 }, s: now - 15 * 864e5 }; });
+  const need = await S(() => { const P = window.EDICTUM_PROBE.MTC(); return P.mtcNeed(3, 5); }); check('a National Materials Centre with every upgrade: 600 goods, 450 oil and 450 food a day', need.goods === 600 && need.oil === 450 && need.food === 450 && flat.goods < 500, { need, flat });
+  const store = goods => put((n, now, goods) => { n.stock = { food: 9000, timber: 9000, iron: 9000, oil: 9000, goods }; n.stockAt = now; }, goods);
+  await store(1200); await sleep(300); s = await text('#rs-mtc');
+  check('two weeks without a stop: 4% more', /Daily limit ?41\.6 ?\+4%/.test(s) && /It has run for 2 full weeks without a stop, which raises its daily limit by 4%\. Another 2% comes in/.test(s), s);
+  check('with less than three days in store it warns, on the page and in the bell', /covers them until .*: put goods, oil and food in store before then/.test(s) && await S(() => window.EDICTUM_PROBE.MTC().notifItems(Date.now()).pin.some(x => x.k === 'mtc' && /can pay its running costs until/.test(x.txt))), s); await shot('materials-warning', '#rs-mtc');
+  const alm = await S(() => window.EDICTUM_PROBE.MTC().almEvents(window.__game.S.nation, Date.now()).map(x => x.k)); check('the Almanac has the times', alm.includes('mtc:low') && alm.includes('mtc:off'), alm);
+  await put((n, now) => { n.stock.goods = 0; n.stockAt = now - 864e5; n.nrp.ra = now; }); await sleep(300); s = await text('#rs-mtc');
+  check('nothing left: half speed, and when it turns itself off', /short of goods\. It works at half speed and turns itself off on/.test(s) && /Making now ?0\.5 a day/.test(s), s); await shot('materials-short', '#rs-mtc');
+  await put((n, now) => { n.stock.goods = 0; n.stockAt = now - 3 * 864e5; n.nrp.ra = now; }); await go('research'); await until(() => page.$('#rs-mtc')); await sleep(300); s = await text('#rs-mtc');
+  check('two days later it is off by itself, before any save', /It turned itself off on .* could not pay its running costs/.test(s) && !!(await page.$('#rs-mtc [data-act="mtc-sw"][data-v="on"]')) && (await now()).day === 0, s); await shot('materials-off-itself', '#rs-mtc');
+  await edit(() => {}); n = await nation(); check('and the save writes it down', n.mtc.au === 1 && near(n.mtc.off, Date.now() - DAY, 6e4) && !n.mtc.w, n.mtc);
+  await page.click('#rs-mtc [data-act="mtc-sw"][data-v="on"]'); await sleep(300); n = await nation(); check('starting it again takes the same three days', near(n.mtc.on - Date.now(), 3 * DAY, 6e4) && /starting up again/.test(await text('#rs-mtc')), n.mtc);
+  await edit((n, now) => { const b = n.cities[0].b.find(b => b.k === 'matlab'); delete b.tr; delete b.ln; delete b.l2; n.mtc = { o: { timber: 2, oil: 1 }, k: { timber: 500 }, s: now }; });
+
   /* its city: the building's note, and tier II */
   await edit((n, now) => { const b = n.cities[0].b.find(b => b.k === 'matlab'); b.ug = 5; n.stock = { food: 6000, timber: 6000, iron: 6000, oil: 6000, goods: 6000 }; n.stockAt = now; n._stockSet = true; });
   await openBuild();
@@ -140,7 +160,7 @@ try {
   if (choose) { await choose.click(); await sleep(500); s = await text('#cx-drw'); check('the building says what it makes, and where its order is', /Making 3 Research Credits a day\./.test(s) && !!(await page.$('#cx-drw [data-act="mtc-open"]')), s.slice(0, 400)); check('the Materials Institute, Bulk Works or Fine Works, 20 gold', /Materials Institute/.test(s) && /Bulk Works/.test(s) && /Fine Works/.test(s) && /20 gold/.test(s), s.slice(0, 900)); await shot('materials-tier2', '#cx-drw'); }
 
   /* the National Materials Centre: the Grand Experiment */
-  await edit((n, now) => { const b = n.cities[0].b.find(b => b.k === 'matlab'); Object.assign(b, { tr: 3, ln: 'grand', l2: 'fine', ug: 2 }); n.mtc = { o: { timber: 6, iron: 6, goods: 10 }, k: { food: 200 } };
+  await edit((n, now) => { const b = n.cities[0].b.find(b => b.k === 'matlab'); Object.assign(b, { tr: 3, ln: 'grand', l2: 'fine', ug: 2 }); n.mtc = { o: { timber: 6, iron: 6, goods: 10 }, k: { food: 200 }, s: now };
     n.cities[0].b.find(b => b.k === 'warehouse').wl = 5; n.stock = { food: 9000, timber: 9000, iron: 9000, oil: 9000, goods: 9000 }; n.stockAt = now; n._stockSet = true; n._rare = { gold: 40 }; });
   await go('research'); await until(() => page.$('#rs-mtc')); await sleep(300); s = await text('#rs-mtc');
   check('the National Materials Centre, 22.8 a day, and its Grand Experiment', /National Materials Centre/.test(s) && /Daily limit ?22\.8/.test(s) && /Grand Experiment/.test(s) && !/undefined|NaN/.test(s), s);

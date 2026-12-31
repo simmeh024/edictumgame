@@ -112,7 +112,8 @@ function mtcWork(n,t0,t1){
   if(!(sum>0||m&&m.s)){out.why='order';return out;}
   t0=Math.min(t0||t1,t1);const from=Math.min(t1,Math.max(t0,W.b.d,rsOf(n).i||0,m.off&&m.on||0)),st=n.stock||START_STOCK,rt=stockRates(n),cap=stockCap(n,t1),eps=1e-6,lim=regMs(MTC.slow);
   const grow=(s,i,d)=>s<cap?Math.min(cap,s+i*d):s,X=RES.map(r=>{const i=Math.max(0,num0(rt[r])),s=grow(num0(st[r]),i,(from-t0)/DAY);return {r,i,s,b:s,k:Math.max(0,num0(m.k&&m.k[r])),w:0,p:1,o:0,c:0,n:0,q:0};});
-  let G=Math.max(0,mtcGold0(n,from)),w=m.off?0:num0(m.w),end=0;const y=t1>from?Math.max(0,(mtcGold0(n,t1)-G)/((t1-from)/DAY)):goldRate(n,t1);
+  /* the gold less what the uncounted part of a credit (f) still has to burn */
+  const g0=mtcGold0(n,from);let G=Math.max(0,g0-num0(m.f)/MTC.fuel),w=m.off?0:num0(m.w),end=0;const y=t1>from?Math.max(0,(mtcGold0(n,t1)-g0)/((t1-from)/DAY)):goldRate(n,t1);
   const inc=x=>x.s>cap+eps?0:x.i,poor=x=>x.n>0&&x.i<x.n-eps&&x.s<x.n-eps;
   /* the running costs come first: all of them while there is any in store, else what comes in. Out of one that does not come
      in fast enough, it is short; it is over that once a day's worth is there, so a handful of goods does not start the days over */
