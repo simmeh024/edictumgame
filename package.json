@@ -265,6 +265,7 @@
     "test:games-round2": "python3 build.py && node test/games-round2.mjs",
     "test:games-round3": "python3 build.py && node test/games-round3.mjs",
     "test:games-round4": "python3 build.py && node test/games-round4.mjs",
+    "test:games-round5": "python3 build.py && node test/games-round5.mjs",
     "test:npc-letters": "python3 build.py && node test/npc-letters.mjs",
     "test:museum-plus": "python3 build.py && node test/museum-plus.mjs",
     "test:field-digs": "python3 build.py && node test/field-digs.mjs",

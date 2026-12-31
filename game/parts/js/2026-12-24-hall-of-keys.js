@@ -151,7 +151,7 @@ bldGain=(f=>function(ct,k,T){
 function ckHelpHall(n){const w=ckMine(n);return !w?'None yet':w.l>=2?BTIER.keyhall[2].lines[w.ln].n+(w.u?`, upgrade ${w.u} of ${CX_UG_MAX}`:''):`Tier I, ${w.u?`upgrade ${w.u} of ${CX_UG_MAX}`:'no upgrades'}`;}
 function ckHelp(){
   const B=BUILDINGS[CK_K],L=BTIER.keyhall[2].lines;
-  return `<p>Every nation may hold up to <b>${CQ_MAX} captured cities</b>, on top of the cities it may found. Capitals and cities you took in war and kept count, and so do free cities, settlements and tribes that joined you. A city you only occupy does not count, nor does one of your own that you win back.</p>
+  return `<p>Every nation may hold up to <b>${CQ_MAX} captured cities</b>, on top of the cities it may found. Capitals and cities you took in war and kept count, and so do free cities and tribes that joined you. A city you only occupy does not count, nor does one of your own that you win back.</p>
       <h3 class="help-h3">Raising the limit: the ${esc(B.n)}</h3>
       <p>The ${esc(B.n)} is a Defence building that unlocks at ${esc(fmtPopShort(CK_POP))} people. A nation can have only one.</p>
       <ul class="help-ul"><li><b>${esc(B.n)}:</b> room for ${CQ_LV} more when it opens and ${CQ_LV} more with each of its five upgrades. That makes ${ckAt(1,'',0)}, ${[1,2,3,4].map(u=>ckAt(1,'',u)).join(', ')}, and ${ckAt(1,'',5)} at gold.</li>

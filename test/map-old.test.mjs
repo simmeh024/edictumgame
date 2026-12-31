@@ -1,6 +1,6 @@
 // Hex numbers from before the frontier (30 December 2026, VIT-COLF5 and VIT-RJPT6; functions/map-old.js): a nation last
-// saved before the map was widened still has its cities on the old numbers, and the settlements and breakaway cities it
-// left behind were written on them, most of them out at sea. The server now reads them as every page does.
+// saved before the map was widened still has its cities on the old numbers, and the breakaway cities (and the settlements
+// nations left behind until 31 December) were written on them, most of them out at sea. The server now reads them as every page does.
 // Run with: npm run test:fx
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -40,7 +40,7 @@ test('only a record on map version 4 is moved, by the test the game uses, and th
   assert.deepEqual(citiesNow({ cv: 4 }, 'saffron'), []);assert.deepEqual(citiesNow(null, 'saffron'), []);
 });
 
-/* ── the settlements and breakaway cities themselves ── */
+/* ── the breakaway cities themselves ── */
 const LAST = Date.UTC(2026, 10, 18), old = (more = {}) => ({ name: 'Gwyshet', capital: 'Curoconum', pop: 40, popAt: LAST, founded: LAST - 10 * DAY, cv: 4,
   loc: { c: 165, r: 20, m: 4 }, s: { happy: 50, civil: 50 }, cities: [{ id: 'cap', c: 7445, nm: '' }, { id: 'b', c: 33274, nm: 'Hillfort' }], ...more });
 function world(rec) {
@@ -54,28 +54,17 @@ function world(rec) {
 }
 const land = regionLand('saffron');
 
-test('a nation asleep since before the frontier leaves its settlements where its cities stood, on land', async () => {
-  const w = world(old());
-  assert.deepEqual(await w.ask({ k: 'sleep', d: 'z' }, FADE.epoch + (FADE.dormant + 1) * DAY), { ok: true, n: 2 });
-  assert.deepEqual(w.left(), ['freeCities/saffron_9185', 'freeCities/saffron_41191'], 'Gwyshet’s capital and its other city on today’s numbers');
-  const cap = w.store.get('freeCities/saffron_9185'), b = w.store.get('freeCities/saffron_41191');
-  assert.equal(cap.c, 9185);assert.equal(cap.nm, 'Curoconum', 'the capital is still known as the capital');assert.equal(b.c, 41191);assert.equal(b.nm, 'Hillfort');
-  assert.ok(Math.abs(cap.pop / b.pop - 2) < 0.01, 'with twice the people of another city');
-  for (const c of [9185, 41191]) assert.ok(land[c], c + ' is land');
-  assert.ok(!land[7445], 'its old number is open sea today');
-  assert.deepEqual(await w.ask({ k: 'sleep', d: 'z' }, FADE.epoch + (FADE.dormant + 1) * DAY), { ok: true, n: 0 }, 'once');
-});
-
 test('a city of such a nation breaks away by today’s number, never the capital', async () => {
   const w = world(old()), t = FADE.epoch + (FADE.unrest + 1) * DAY;
   assert.equal((await w.ask({ k: 'revolt', d: 'z', c: 9185 }, t)).why, 'hex', 'the capital holds');
   assert.equal((await w.ask({ k: 'revolt', d: 'z', c: 33274 }, t)).why, 'held', 'the old number is no city of its');
   const r = await w.ask({ k: 'revolt', d: 'z', c: 41191, pp: 5 }, t);
   assert.ok(r.ok);assert.equal(r.doc.c, 41191);assert.equal(r.doc.nm, 'Hillfort');assert.deepEqual(w.left(), ['freeCities/saffron_41191']);
+  assert.ok(land[41191], 'on land');assert.ok(!land[7445], 'its capital’s old number is open sea today');
 });
 
 test('a nation saved since keeps its numbers', async () => {
-  const w = world(old({ cv: 6, loc: { c: 165, r: 20, m: 6 }, cities: [{ id: 'cap', c: 9185, nm: '' }] }));
-  assert.deepEqual(await w.ask({ k: 'sleep', d: 'z' }, FADE.epoch + (FADE.dormant + 1) * DAY), { ok: true, n: 1 });
-  assert.deepEqual(w.left(), ['freeCities/saffron_9185']);
+  const w = world(old({ cv: 6, loc: { c: 165, r: 20, m: 6 }, cities: [{ id: 'cap', c: 9185, nm: '' }, { id: 'b', c: 41191, nm: 'Hillfort' }] }));
+  const r = await w.ask({ k: 'revolt', d: 'z', c: 41191, pp: 5 }, FADE.epoch + (FADE.unrest + 1) * DAY);
+  assert.ok(r.ok);assert.deepEqual(w.left(), ['freeCities/saffron_41191']);
 });

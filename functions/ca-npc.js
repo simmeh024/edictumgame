@@ -68,7 +68,7 @@ export async function playersTier(db, reg) {
 export async function npcShut(db, reg) {
   const grid = regionGrid(reg), [nq, fq, hq] = await Promise.all([db.collection('nations').where('reg', '==', reg).select('j', 'z').get(),
     db.collection('freeCities').where('reg', '==', reg).select('c', 'st').get(), db.collection(HOLD_COL).where('reg', '==', reg).select('c').get()]);
-  const shut = new Set([...fq.docs.filter(s => ['free', 'settle'].includes(s.get('st'))), ...hq.docs].map(s => s.get('c')).filter(Number.isInteger)), caps = [];
+  const shut = new Set([...fq.docs.filter(s => s.get('st') === 'free'), ...hq.docs].map(s => s.get('c')).filter(Number.isInteger)), caps = [];
   for (const s of nq.docs) {
     const rec = savedOf(s), cap = capOf(rec, grid.cols, grid.rows);
     if (cap >= 0) caps.push(cap);

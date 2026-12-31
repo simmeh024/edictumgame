@@ -186,12 +186,13 @@ HELP_EXT.push({k:'people',t:'People of the place',body:()=>`<p>Your people live 
 <li><b>Limits.</b> No nation loses more than ${Math.round(PP_DAYCAP*100)}% of its people a day this way, or falls below half a million. While a capital is besieged, up to ${Math.round(PP_FLEE*100)}% of its people flee to the rest of the nation.</li>
 <li><b>Roots and loyalty.</b> A captured city remembers who founded it. Its people born elsewhere count as yours over a few weeks, and its loyalty, shown beside its name, counts in its mood. Sacking or renaming it costs loyalty; a charter, a garrison or time win it back. A city below ${PP_BREAK_AT} for three days breaks away as a free city.</li>
 <li><b>Lost lands.</b> The cities you founded and lost are listed on your Nation page, and your armies fight ${Math.round((PP_LOST_ATT-1)*100)}% harder to take one back. A city that comes home is glad of it.</li>
-<li><b>Free cities and settlements.</b> A free city belongs to no nation: court it with envoys, trade with it, buy it, or win it in a referendum. A dissolved nation leaves its cities as settlements; claim the hex and their people are yours. If you had won that land in war, they join you by themselves.</li></ul>
+<li><b>Free cities.</b> A free city belongs to no nation: court it with envoys, trade with it, buy it, or win it in a referendum. A nation that is gone, dissolved or asleep for good, leaves no cities behind: only its land is left.</li></ul>
 <p>The attack panel says how many people live on a hex and what taking it would bring; the People lens on the map shades every hex by its people, and Statistics › People › Great cities ranks the region’s cities.</p>`});
 {const c=HELP_CH.find(x=>x[0]==='land');if(c&&!c[2].includes('people')){const i=c[2].indexOf('pop');c[2].splice(i<0?c[2].length:i+1,0,'people');}}
 HELP_SUM.people='Cities keep their people when they change hands; captured cities have roots and loyalty; free cities belong to no nation.';
 
-/* ── 20. the Dispatch: breakaways, free cities joining, settlements, homecomings, and a capital emptying under siege ── */
+/* ── 20. the Dispatch: breakaways, free cities joining, homecomings, and a capital emptying under siege (ppsettle and
+   ppheld: settlements, until 31 December 2026) ── */
 Object.assign(DSP_LOG,{
   ppbreak:{sec:'world',w:7,kick:'Free cities',go:'map',h:['{A1} breaks away from {N}','{A1} declares itself a free city','{N} loses {A1}'],b:'The city of {A1} no longer answers to {N}. Its council has raised a flag of its own and declared {A1} a free city, belonging to no nation.'},
   pplet:{sec:'world',w:6,kick:'Free cities',go:'map',h:['{N} lets {A1} go','{A1} goes its own way, with {N}’s blessing'],b:'{N} has let {A1} go. The city is free now, and its neighbours are already sending envoys.'},

@@ -193,10 +193,10 @@ for(const is of GS_ISSUES){is.fo=1;ISSUES.push(is);is.no=ISSUES.length;ISSUE_BY_
    panel says how many people live on the hex. The captured-city edicts move people: a city razed sends most of its
    people home as refugees, one sacked a quarter, one resettled half.
 
-   Free cities and settlements (13-15; functions/free-cities.js): a city that broke away, or one its holder let go,
-   is a free city, a small state of its own on the map that nobody holds; a dissolved nation leaves its cities behind as
-   settlements, and whoever claims one inherits its people; one left a week rises as a free city. Nations court free
-   cities with envoys, trade with them, buy them or win them in a referendum.
+   Free cities (13-15; functions/free-cities.js): a city that broke away, or one its holder let go, is a free city, a
+   small state of its own on the map that nobody holds. Nations court free cities with envoys, trade with them, buy them
+   or win them in a referendum. A nation that is gone, dissolved or fallen dormant, leaves no city behind: its cities go
+   with it (31 December 2026; until then they stayed as settlements, and their people went to whoever held the land).
 
    Seen (19-22): a People lens with every hex's people, a census on every city, the region's great cities on the
    Statistics page, and edicts about places. */
@@ -461,7 +461,6 @@ NORM_HOOKS.push((n,d)=>{
       if(Object.keys(x).length){o[c]=x;k++;}}
     if(k)n.prt=o;}
   if(d.pbr&&typeof d.pbr==='object'&&!Array.isArray(d.pbr)){const o={};for(const [c,t] of Object.entries(d.pbr).slice(0,40))if(/^\d{1,7}$/.test(c)&&T(t))o[c]=T(t);if(Object.keys(o).length)n.pbr=o;}
-  if(Array.isArray(d.fcj)){const L=d.fcj.filter(k=>typeof k==='string'&&/^\d{1,7}\|\d{1,15}$/.test(k)).slice(-FCJ_KEEP);if(L.length)n.fcj=L;}
   if(Array.isArray(d.ppd)){const L=d.ppd.filter(k=>typeof k==='string'&&k.length<=80).slice(-60);if(L.length)n.ppd=L;}
   if(d.fct&&typeof d.fct==='object'&&!Array.isArray(d.fct)){const o={};for(const [k,t] of Object.entries(d.fct).slice(0,40))if(typeof k==='string'&&k.length<=160&&T(t))o[k]=T(t);if(Object.keys(o).length)n.fct=o;}
 });
@@ -571,14 +570,16 @@ logLine=(f=>function(l,n){
 })(logLine);
 Object.assign(ST_LOG,{ppbreak:['war','{a} broke away as a free city'],pplet:['war','Let {a} go as a free city'],ppjoin:['land','{a} joined the nation'],ppsettle:['land','Settled {a}'],ppheld:['land','{a} counted in']});
 
-/* ── free cities and settlements (functions/free-cities.js) ── */
+/* ── free cities (functions/free-cities.js) ── */
 const FC={docs:new Map(),rev:0,reg:'',unsub:null,ready:false,busy:'',msg:'',free:new Set(),sig:''};
-const FC_COURT=10,FC_COURT_MS=20*3600000,FC_BUY=40,FC_VOTE=60,FC_VOTE_MS=3*DAY,FC_RISE_MS=7*DAY,FC_TRADE_MS=20*3600000,FC_HARSH_MS=30*DAY;
+const FC_COURT=10,FC_COURT_MS=20*3600000,FC_BUY=40,FC_VOTE=60,FC_VOTE_MS=3*DAY,FC_TRADE_MS=20*3600000,FC_HARSH_MS=30*DAY;
+/* a city left behind by a nation that is gone (k 'left') is no longer there, unless it joined another as a free city
+   (functions/free-cities.js goneCity) */
 function fcNorm(id,d){
-  if(!d||!Number.isInteger(d.c)||d.c<0||typeof d.reg!=='string')return null;
-  const st=['free','settle','settled','annexed'].includes(d.st)?d.st:'free',o={};for(const k of ['gw','gt','rf'])if(d[k]&&typeof d[k]==='object')for(const [u,v] of Object.entries(d[k]))if(ppIdOk(u)&&Number.isFinite(+v))(o[k]=o[k]||{})[u]=+v;
+  if(!d||!Number.isInteger(d.c)||d.c<0||typeof d.reg!=='string'||d.k==='left'&&d.st!=='annexed')return null;
+  const st=d.st==='annexed'?'annexed':'free',o={};for(const k of ['gw','gt','rf'])if(d[k]&&typeof d[k]==='object')for(const [u,v] of Object.entries(d[k]))if(ppIdOk(u)&&Number.isFinite(+v))(o[k]=o[k]||{})[u]=+v;
   return {id,reg:d.reg,c:d.c,nm:String(d.nm||'A free city').slice(0,30),n0:String(d.n0||d.nm||'').slice(0,30),f:ppIdOk(d.f)?d.f:'',fn:String(d.fn||'').slice(0,40),
-    pop:Math.max(0,+d.pop||0),at:+d.at||0,t:+d.t||0,k:d.k==='left'?'left':'break',st,by:ppIdOk(d.by)?d.by:'',bt:+d.bt||0,hw:['buy','vote','storm'].includes(d.hw)?d.hw:'',...(Number.isFinite(d.tp)&&d.tp>=0?{tp:d.tp}:{}),...(d.rz===1?{rz:1}:{}),gw:o.gw||{},gt:o.gt||{},rf:o.rf||{},from:ppIdOk(d.from)?d.from:''};
+    pop:Math.max(0,+d.pop||0),at:+d.at||0,t:+d.t||0,k:d.k==='left'?'left':'break',st,by:ppIdOk(d.by)?d.by:'',bt:+d.bt||0,hw:['buy','vote','storm'].includes(d.hw)?d.hw:'',gw:o.gw||{},gt:o.gt||{},rf:o.rf||{},from:ppIdOk(d.from)?d.from:''};
 }
 function fcIndex(){const free=new Set();let h=FC.docs.size;for(const x of FC.docs.values()){if(x.st==='free')free.add(x.c);h=Math.imul(h^hash(x.c+':'+x.st+':'+x.by+':'+x.t),16777619);}FC.free=free;FC.sig='fc'+(h>>>0);}
 function fcPut(id,d){const x=fcNorm(id,d);if(!x)return;FC.docs=new Map(FC.docs);FC.docs.set(id,x);fcIndex();FC.rev++;try{passForget();}catch(e){}}
@@ -613,7 +614,7 @@ function fcApplyT(res){
 }
 /* a free city's people now: 1% more a day, half again at most (functions/free-cities.js fcPop) */
 function fcPop(x,now){return ppN(x.pop*Math.min(1.5,1+0.01*Math.max(0,(now||Date.now())-x.at)/DAY));}
-function fcAt(c){for(const x of FC.docs.values())if(x.c===c&&(x.st==='free'||x.st==='settle'))return x;return null;}
+function fcAt(c){for(const x of FC.docs.values())if(x.c===c&&x.st==='free')return x;return null;}
 /* how near this nation's land comes to hex c */
 function fcNear(T,c){const mi=T.byId[myId()];if(mi===undefined)return Infinity;let best=Infinity;for(let i=0;i<MAP.N;i++)if(T.owner[i]===mi){const d=hexDist(i,c);if(d<best)best=d;}return best;}
 const fcHarshMe=n=>(Array.isArray(n&&n.log)?n.log:[]).some(l=>l&&(l.k==='czraze'||l.k==='cloot'||l.k==='tbstorm')&&Date.now()-(+l.t||0)<FC_HARSH_MS);
@@ -621,21 +622,13 @@ function fcPrice(x,now){const p=fcPop(x,now);return {goods:Math.min(1500,Math.ro
 /* the free city's own product, from its hex: what it sells for goods */
 function fcGood(c){let best='food',v=-1;for(const r of ['food','timber','iron','oil']){const y=(CELL_RES[r]&&CELL_RES[r][c])||0;if(y>v){v=y;best=r;}}return best;}
 function fcPay(n,cost,now){const st=stockNow(n,now);for(const [r,v] of Object.entries(cost))if(num0(st[r])<v)return `You need ${v} ${r} (you have ${Math.floor(num0(st[r]))}).`;for(const [r,v] of Object.entries(cost))st[r]=num0(st[r])-v;n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;return '';}
-/* what a nation is told when a settlement's people are its own */
-const fcSaid=(n,x,p)=>x.tp===undefined?`You settled ${x.nm}: its ${cpFmt(p)} people are yours, though they remember ${x.fn||'the nation that left them'}.`
-  :p>0?`${x.fn||'Its old nation'} is gone, and ${x.nm} stands on land you won: ${cpFmt(p)} people there are yours now.`:'';
-/* a city joins this nation: kept as a captured city would be, its people counted in. A settlement on land it had won (x.tp:
-   the people who came with that conquest): the city it has there keeps its name and its past and grows by those who join */
-const FCJ_KEEP=60,fcjKey=x=>x.c+'|'+x.bt;
+/* a city joins this nation: kept as a captured city would be, its people counted in */
 function fcJoin(n,x,how,now){
-  const p=fcPop(x,now),won=x.tp!==undefined;n.cities=(Array.isArray(n.cities)?n.cities:cityList(n)).slice();
-  let was=won?x.tp:0,own=n.cities.some(c=>c.c===x.c);
-  if(won)try{const T=territory(),ct=cityState(T).byCell.get(x.c);if(ct&&ct.hi===T.byId[myId()]){own=true;was=cpPop(ct,T);}}catch(e){}
-  if(!own&&!cqFull(n))n.cities.push({id:'f'+now.toString(36),c:x.c,nm:x.nm,t:now,b:[],cq:(how==='settle'?'a settlement':x.k==='tribe'?'a lost tribe':'a free city'),cf:x.f||'free',cfi:''});
-  ppRampAdd(n,p,now,how==='settle'?'s':'f',x.c,x.f||'');if(was+p>0)n.ppa={...(n.ppa||{}),[x.c]:[ppN(was+p),now,ppN(popNow(n,now)+ppRampLeft(n,now))]};
-  if(won){if(x.bt)n.fcj=(Array.isArray(n.fcj)?n.fcj:[]).concat(fcjKey(x)).slice(-FCJ_KEEP);}
-  if(!won||!own&&!(n.prt&&n.prt[x.c]))n.prt={...(n.prt||{}),[x.c]:{f:x.f||'free',fn:x.k==='tribe'?tribeTitle(x):x.fn||'a former nation',n0:x.n0||x.nm,h:x.from&&x.from!==myId()?[[x.from,nameOf(x.from),x.t]]:[],fb:how==='settle'||how==='storm'?1:x.f===myId()?0:0.6,ft:now,...(x.f===myId()?{hm:now}:{})}};
-  n.log=Array.isArray(n.log)?n.log:[];n.log.unshift({t:now,k:won?'ppheld':how==='settle'?'ppsettle':how==='storm'?'tbstorm':'ppjoin',a:x.nm,c:x.c,fx:how==='vote'?(x.k==='tribe'?'by its elders’ word':'by a referendum'):how==='buy'?(x.k==='tribe'?'for gifts to its elders':'for a price'):''});n.log=n.log.slice(0,60);
+  const p=fcPop(x,now);n.cities=(Array.isArray(n.cities)?n.cities:cityList(n)).slice();
+  if(!n.cities.some(c=>c.c===x.c)&&!cqFull(n))n.cities.push({id:'f'+now.toString(36),c:x.c,nm:x.nm,t:now,b:[],cq:(x.k==='tribe'?'a lost tribe':'a free city'),cf:x.f||'free',cfi:''});
+  ppRampAdd(n,p,now,'f',x.c,x.f||'');if(p>0)n.ppa={...(n.ppa||{}),[x.c]:[p,now,ppN(popNow(n,now)+ppRampLeft(n,now))]};
+  n.prt={...(n.prt||{}),[x.c]:{f:x.f||'free',fn:x.k==='tribe'?tribeTitle(x):x.fn||'a former nation',n0:x.n0||x.nm,h:x.from&&x.from!==myId()?[[x.from,nameOf(x.from),x.t]]:[],fb:how==='storm'?1:x.f===myId()?0:0.6,ft:now,...(x.f===myId()?{hm:now}:{})}};
+  n.log=Array.isArray(n.log)?n.log:[];n.log.unshift({t:now,k:how==='storm'?'tbstorm':'ppjoin',a:x.nm,c:x.c,fx:how==='vote'?(x.k==='tribe'?'by its elders’ word':'by a referendum'):how==='buy'?(x.k==='tribe'?'for gifts to its elders':'for a price'):''});n.log=n.log.slice(0,60);
   return p;
 }
 async function fcAsk(k,data){
@@ -643,11 +636,11 @@ async function fcAsk(k,data){
   let r=null;try{const api=await window.claude.use('referee');r=api&&api.fc?await api.fc({k,...data}):null;}catch(e){r={ok:false,why:(e&&e.code)||'unavailable'};}
   FC.busy='';if(r&&r.doc&&(r.id||data.id))fcPut(r.id||data.id,r.doc);return r;
 }
-const FC_WHY={soon:'Not yet: try again later.',goodwill:'Not enough goodwill there yet.',harsh:'A nation that razed or sacked a city in the last month is not welcome.',held:'The referee does not see that land in your record yet. Save, and try again.',gone:'That city is no longer there.',free:'It is a free city already.',annexed:'It has joined another nation.',settled:'Someone has settled it already.',nation:'Found a nation first.',unavailable:'The referee could not be reached.'};
+const FC_WHY={soon:'Not yet: try again later.',goodwill:'Not enough goodwill there yet.',harsh:'A nation that razed or sacked a city in the last month is not welcome.',held:'The referee does not see that land in your record yet. Save, and try again.',gone:'That city is no longer there.',free:'It is a free city already.',annexed:'It has joined another nation.',nation:'Found a nation first.',unavailable:'The referee could not be reached.'};
 const fcWhy=r=>(r&&FC_WHY[r.why])||'The referee said no.';
 async function fcAct(k,id){
   const x=FC.docs.get(id);if(!x||!S.nation)return;const now=Date.now();let T;try{T=territory();}catch(e){return;}
-  if(k!=='claim'&&fcNear(T,x.c)>PP_NEAR){FC.msg=`Your land must come within ${PP_NEAR} hexes of ${x.nm}.`;updateMapPanel();return;}
+  if(fcNear(T,x.c)>PP_NEAR){FC.msg=`Your land must come within ${PP_NEAR} hexes of ${x.nm}.`;updateMapPanel();return;}
   /* a city that joins counts as a captured one: say there is no room before anything is paid or put to the vote */
   if(k==='buy'||k==='vote'){const full=cqFull(S.nation);if(full){FC.msg=full;updateMapPanel();return;}}
   if(k==='trade'){const n=clone(S.nation),last=(n.fct||{})[id]||0;if(now-last<FC_TRADE_MS){FC.msg=`${x.nm} trades with you again in ${fmtDur(last+FC_TRADE_MS-now)}.`;updateMapPanel();return;}
@@ -664,84 +657,41 @@ async function fcAct(k,id){
   if(k==='vote'){const r=await fcAsk('vote',{id});if(!r||!r.ok){FC.msg=fcWhy(r);updateMapPanel();return;}
     if(!r.win){FC.msg=`The people of ${x.nm} voted to stay free (${Math.round((1-(r.roll||0))*100)}% against). Your goodwill there fell, and a new vote may be held in three days.`;updateMapPanel();return;}
     const m=clone(S.nation),t=Date.now();const p=fcJoin(m,{...x,...fcNorm(id,r.doc)},'vote',t);commit(m);toast(`${x.nm} voted to join ${m.name}: its ${cpFmt(p)} people are yours.`);FC.msg='';updateMapPanel();redrawMaps();return;}
-  if(k==='claim')return fcClaimNow(id);
 }
-async function fcClaimNow(id){
-  const x=FC.docs.get(id);if(!x||x.st!=='settle'||!S.nation)return;
-  const r=await fcAsk('claim',{id});if(!r||!r.ok){if(r&&r.why!=='held')FC.msg=fcWhy(r);return;}
-  const m=clone(S.nation),t=Date.now();const y={...x,...fcNorm(id,r.doc)};
-  if(y.rz){updateMapPanel();redrawMaps();return;}
-  const p=fcJoin(m,y,'settle',t);commit(m);const s=fcSaid(m,y,p);if(s)toast(s);
-}
-/* A claim on a settlement's hex inherits it, once the referee sees the claim in this nation's record. So it is asked for
-   when the save has landed, and again every minute while it is not given. Until 28 December 2026 it was asked once, a
-   second and a half after the claim: when another save had just gone, the referee did not see the land yet, and the
-   people never came (three of the ten settlements waiting that day stood on land a nation had claimed).
-   What the referee gave while its answer was lost on the way (a settlement, or a free city bought, won in a vote or
-   taken) is taken up from its record as well: this nation's, for a week, and not in the nation yet (its roots, n.prt).
-   A settlement on land this nation holds by conquest is its own to ask for too (31 December 2026): a sleeper leaves every
-   city its record still names, and those won from it since stood on their captor's land, which nobody can claim. Its city
-   there may have had roots before, so what it took in is remembered by name (n.fcj). */
-const FC_AGAIN=60e3,FC_LOST_MS=7*DAY,FC_LOST_WAIT=2*60e3,FC_ASKED=new Map();
+/* What the referee gave while its answer was lost on the way (a free city bought, won in a vote or taken) is taken up from
+   its record: this nation's, for a week, and not in the nation yet (its roots, n.prt). */
+const FC_LOST_MS=7*DAY,FC_LOST_WAIT=2*60e3;
 function fcOwed(n,now){
-  let T=null,mi;const me=myId(),mine=new Set((Array.isArray(n.claims)?n.claims:[]).map(e=>e&&e.c)),won=new Set((Array.isArray(n.conq)?n.conq:[]).map(e=>e&&!e.n?e.c:-1)),since=Math.max(+n.founded||0,+n.mvAt||0);
+  let T=null,mi;const me=myId(),since=Math.max(+n.founded||0,+n.mvAt||0);
   const held=c=>{try{T=T||territory();mi=T.byId[me];return mi!==undefined&&T.owner[c]===mi;}catch(e){return false;}};
-  for(const x of FC.docs.values()){
-    if(x.st==='settle'){if((mine.has(x.c)||won.has(x.c))&&now-(FC_ASKED.get(x.id)||0)>=FC_AGAIN&&held(x.c))return x;}
-    else if((x.st==='annexed'||x.st==='settled'&&!x.rz&&(mine.has(x.c)||x.tp!==undefined&&won.has(x.c)))&&x.by===me&&x.bt>since&&now-x.bt>FC_LOST_WAIT&&now-x.bt<FC_LOST_MS&&!(x.tp!==undefined?Array.isArray(n.fcj)&&n.fcj.includes(fcjKey(x)):n.prt&&n.prt[x.c])&&held(x.c))return x;}
+  for(const x of FC.docs.values())if(x.st==='annexed'&&x.by===me&&x.bt>since&&now-x.bt>FC_LOST_WAIT&&now-x.bt<FC_LOST_MS&&!(n.prt&&n.prt[x.c])&&held(x.c))return x;
   return null;
 }
 function fcOwedTick(){
   const n=S.nation,now=Date.now();
   if(!n||n.npc||OBS||PV||S.mode!=='world'||!S.db||tabPassive||S.moving||FC.busy||!FC.docs.size||!saveChecked||n._dirty||remoteDirty||remoteBusy||conflictPending)return;
   const x=fcOwed(n,now);if(!x)return;
-  if(x.st==='settle'){FC_ASKED.set(x.id,now);fcClaimNow(x.id);return;}
-  const m=clone(n),how=x.st==='settled'?'settle':x.hw||'vote';
+  const m=clone(n),how=x.hw||'vote';
   if(how==='buy'){const pr=fcPrice(x,x.bt),st=stockNow(m,now);for(const r in pr)pr[r]=Math.max(0,Math.min(pr[r],Math.floor(num0(st[r]))));fcPay(m,pr,now);}
   if(how==='storm')spendReady(m,x.bt);
-  const p=fcJoin(m,x,how,now);commit(m);const s=x.tp===undefined?`${x.nm} is yours, and its ${cpFmt(p)} people with it.`:fcSaid(m,x,p);if(s)toast(s);updateMapPanel();redrawMaps();
+  const p=fcJoin(m,x,how,now);commit(m);toast(`${x.nm} is yours, and its ${cpFmt(p)} people with it.`);updateMapPanel();redrawMaps();
 }
 setInterval(fcOwedTick,3000);
-/* a settlement left a week rises as a free city: the first game to notice asks */
-let fcTickAt=0;
-async function fcTick(){
-  const now=Date.now();if(!S.db||OBS||PV||S.mode!=='world'||now-fcTickAt<10*60000||FC.busy)return;fcTickAt=now;let T;try{T=territory();}catch(e){return;}
-  for(const x of FC.docs.values())if(x.st==='settle'&&now-x.t>=FC_RISE_MS&&T.owner[x.c]<0){await fcAsk('rise',{id:x.id});break;}
-}
-/* a nation dissolved leaves its cities behind as settlements */
-dissolve=(f=>async function(){
-  try{if(S.mode==='world'&&S.db&&S.nation&&!OBS&&!PV&&!myFall()){const T=territory(),mi=T.byId[myId()];if(mi!==undefined){
-    const cs=[];for(const ct of cityState(T).all)if(ct.active&&ct.hi===mi&&ct.fid===myId())cs.push({c:ct.c,nm:String(ct.nm||'').slice(0,30),p:ppN(cpPop(ct,T))});
-    const share=cs.reduce((s,q)=>s+q.p,0),P=T.list[mi].pop||0;
-    /* the countryside's people go with the cities they lived around */
-    if(cs.length&&share>0&&P>share)for(const q of cs)q.p=ppN(q.p*P/share*0.6);
-    if(cs.length){const api=await window.claude.use('referee');if(api&&api.fc)await Promise.race([api.fc({k:'leave',cs:cs.slice(0,12)}),new Promise(r=>setTimeout(r,4000))]);}}}}catch(e){}
-  return f.apply(this,arguments);
-})(dissolve);
-
-/* on the map: free cities and settlements */
+/* on the map: free cities */
 MAP_LAYERS.push({stage:'top',kinds:['main','visit'],draw:M=>{
   if(!FC.docs.size)return;const g=M.g,hw=M.s*HEX_W,col=M.col;
   for(const x of FC.docs.values()){
-    if(x.st!=='free'&&x.st!=='settle'||x.k==='tribe')continue;const [px,py]=M.scr(x.c);if(M.off(px,py))continue;
+    if(x.st!=='free'||x.k==='tribe')continue;const [px,py]=M.scr(x.c);if(M.off(px,py))continue;
     const r=clamp(3+hw*0.16,4,9);g.beginPath();g.arc(px,py,r,0,Math.PI*2);
-    if(x.st==='free'){g.fillStyle=col.sheet;g.fill();g.lineWidth=2;g.strokeStyle=col.ink;g.stroke();g.beginPath();g.arc(px,py,r*0.45,0,Math.PI*2);g.fillStyle=col.stamp;g.fill();}
-    else{g.setLineDash([2.5,2]);g.lineWidth=1.6;g.strokeStyle=col.ink;g.stroke();g.setLineDash([]);}
-    if(hw>=9){g.font=`600 ${clamp(8.5+hw*0.05,9,11.5).toFixed(1)}px ${MAP_FONT}`;g.textAlign='center';g.textBaseline='alphabetic';mfxLabel(g,(x.st==='free'?(x.ti?x.ti+' ':'Free city of '):'')+x.nm,px,py+r+12,col,2.4);}
+    g.fillStyle=col.sheet;g.fill();g.lineWidth=2;g.strokeStyle=col.ink;g.stroke();g.beginPath();g.arc(px,py,r*0.45,0,Math.PI*2);g.fillStyle=col.stamp;g.fill();
+    if(hw>=9){g.font=`600 ${clamp(8.5+hw*0.05,9,11.5).toFixed(1)}px ${MAP_FONT}`;g.textAlign='center';g.textBaseline='alphabetic';mfxLabel(g,(x.ti?x.ti+' ':'Free city of ')+x.nm,px,py+r+12,col,2.4);}
   }
 }});
-/* whose a settlement on a nation's land is, in words; '' on free land */
-function fcHeir(T,x){
-  const o=T?T.list[T.owner[x.c]]:null;if(!o)return '';const has=k=>(Array.isArray(o.n&&o.n[k])?o.n[k]:[]).some(e=>e&&!e.n&&e.c===x.c);
-  if(!has('claims')&&!has('conq'))return `It stands on ${o.me?'your':`${esc(o.n.name)}’s`} land.`;
-  return o.me?'You hold this land: they join you within a few minutes.':`${esc(o.n.name)} holds this land: they join it when it next plays.`;
-}
 MAP_PANEL.push(ctx=>{
   const c=ctx.cell;if(c==null||S.mode!=='world')return '';const x=fcAt(c);if(!x)return '';if(x.k==='tribe')return tribePanel(x,c);const now=Date.now(),me=myId(),p=fcPop(x,now);
   let T=null;try{T=territory();}catch(e){}const near=T?fcNear(T,c):Infinity,gw=Math.round(num0(x.gw[me]));
-  const head=x.st==='settle'?`<p class="eyebrow">Settlement</p><h3 class="mp-h">${esc(x.nm)}</h3><p class="muted">${cpFmt(p)} people, left behind when ${esc(x.fn||'its nation')} ${x.sl?'fell silent for good':'was dissolved'}. ${fcHeir(T,x)||`Claim this hex and they are yours, with all they remember. Left unclaimed for a week, it rises as a free city${x.t+FC_RISE_MS>now?` (${fmtDate(x.t+FC_RISE_MS)})`:''}.`}</p>`
-    :`<p class="eyebrow">Free city</p>${x.fl?`<div class="flag-frame fade-fcf">${flagSVG(x.fl,'Flag of the '+(x.ti?x.ti+' ':'')+x.nm)}</div>`:''}<h3 class="mp-h">${esc(x.ti?x.ti+' '+x.nm:x.nm)}</h3><p class="muted">${cpFmt(p)} people, a city of no nation${(x.k==='break'||x.k==='revolt')&&x.from?` since it ${x.k==='revolt'?'broke away from':'left'} ${esc(nameOf(x.from))}`:''}. Founded by ${esc(x.fn||'a former nation')}${x.n0&&x.n0!==x.nm?` as ${esc(x.n0)}`:''}.</p>`;
-  if(x.st==='settle'||OBS||!S.nation)return `<div class="pp-fc">${head}</div>`;
+  const head=`<p class="eyebrow">Free city</p>${x.fl?`<div class="flag-frame fade-fcf">${flagSVG(x.fl,'Flag of the '+(x.ti?x.ti+' ':'')+x.nm)}</div>`:''}<h3 class="mp-h">${esc(x.ti?x.ti+' '+x.nm:x.nm)}</h3><p class="muted">${cpFmt(p)} people, a city of no nation${(x.k==='break'||x.k==='revolt')&&x.from?` since it ${x.k==='revolt'?'broke away from':'left'} ${esc(nameOf(x.from))}`:''}. Founded by ${esc(x.fn||'a former nation')}${x.n0&&x.n0!==x.nm?` as ${esc(x.n0)}`:''}.</p>`;
+  if(OBS||!S.nation)return `<div class="pp-fc">${head}</div>`;
   const pr=fcPrice(x,now),dis=k=>FC.busy||near>PP_NEAR?' disabled':'',tr=(S.nation.fct||{})[x.id]||0;
   const rows=[`<div><dt>Your goodwill</dt><dd>${gw} of 100</dd></div>`,`<div><dt>Nearest land of yours</dt><dd>${near===Infinity?'none':near+' hexes'}</dd></div>`];
   return `<div class="pp-fc">${head}<dl class="mp-dl">${rows.join('')}</dl>
@@ -864,11 +814,9 @@ resolveExp=(f=>function(n,e,now){
 hearReport=(f=>function(){const r=f.apply(this,arguments);try{const rep=S.expShow;if(rep&&rep.tb>=0&&!tribeDoc(rep.tb)&&S.mode==='world')setTimeout(()=>tribeMeet(rep.tb),1200);}catch(e){}return r;})(hearReport);
 async function tribeMeet(c){if(!S.db||OBS||PV||tribeDoc(c))return;await fcAsk('meet',{c});try{redrawMaps();updateMapPanel();}catch(e){}}
 /* a tribe found whose meeting the referee never heard of (the first game closed too soon): the next game to notice asks */
-fcTick=(f=>async function(){
-  const r=await f.apply(this,arguments);
+async function fcTick(){
   try{if(S.db&&!OBS&&!PV&&S.mode==='world'&&FC.ready&&!FC.busy){const R=discoveries();for(const si of tribeSites())if(R.has(si)&&!tribeDoc(SITES[si].c)){await tribeMeet(SITES[si].c);break;}}}catch(e){}
-  return r;
-})(fcTick);
+}
 /* the first edict of each kind of tribe (first contact, as a first find of a site brings its own) */
 const TB_ISSUES=[
 {id:'tb-reed',c:'culture',site:'reed',t:'The Floating Villages',q:'Our explorers found {SITE} by following a village. It was floating: they live on islands of woven reed and move them with the floods. Their elders were not surprised to see strangers, only that it had taken us so long.',o:[

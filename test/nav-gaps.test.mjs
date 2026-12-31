@@ -24,7 +24,7 @@ function load(over = {}) {
     nvxCompute: () => ({}),
     LD: { docs: new Map() }, ldSt: D => D.s,
     ibCaptives: () => [], agRoster: () => [], agCaught: () => null, ibDecision: () => null, cvKey: () => 'k',
-    pgAvailable: () => true, edOf: () => 50, entryOf: () => null, gamesHost: () => ({ id: 'host' }), gcerSeen: () => true, g4On: () => false, g4VtClean: v => v || null,
+    pgAvailable: () => true, edOf: () => 50, entryOf: () => null, gamesHost: () => ({ id: 'host' }), gmIsHost: (h, id) => h.id === id, gwkWait: () => false, gcerSeen: () => true, g4On: () => false, g4VtClean: v => v || null,
     mwCanCollect: () => false, mwTakings: () => ({ goods: 0 }),
     rsOf: () => null, rsPlaced: () => false, rsLabHeld: () => true, rsBuildState: () => null, rsNeed: (m, g) => { const o = {}; for (const r in m) if ((m[r] || 0) > (g[r] || 0)) o[r] = m[r] - (g[r] || 0); return o; },
     rsNeedNone: o => !Object.keys(o).length, RS_CH: { accel: {} }, rsChStage: () => ({ m: { iron: 10 } }), rsActive: () => false, rsBitsOf: () => new Uint8Array(90), rsBal: () => 0,
@@ -108,6 +108,9 @@ test('6-8: Games: the ceremony, the training focus and the novelty vote', () => 
   const G3 = load({ g4On: () => false, gcerSeen: () => false, entryOf: (n, e) => n.games.en.find(q => q.e === e) || null });
   o = G3.nvxCompute({ games: { en: [{ e: 49, bo: 1 }, { e: 50, bo: 1 }] } }, G3.now);
   assert.ok(!o.games, JSON.stringify(o.games));
+  /* a week the server has not settled yet has no ceremony to watch */
+  const G5 = load({ g4On: () => false, gwkWait: (e, w) => e === 49 && w === 'r', gcerSeen: () => false, entryOf: (n, e) => n.games.en.find(q => q.e === e) || null });
+  assert.ok(!G5.nvxCompute({ games: { en: [{ e: 49 }, { e: 50, f: 'row' }] } }, G5.now).games);
   /* the page not open to the player yet */
   const G4 = load({ pgAvailable: (n, k) => k !== 'games', g4On: () => true });
   assert.ok(!G4.nvxCompute({}, G4.now).games);

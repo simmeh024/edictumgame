@@ -9,7 +9,7 @@
 //            towards F;
 //   F comes back: its first save marks the return, then drops the lapsed land and the city, keeps the rest, and opens the
 //            "While you were away" page; N's claims and take-over stand;
-//   51 days: F sleeps, and N's game leaves its cities behind as settlements.
+//   51 days: F sleeps, its cities gone with it, and a settlement on record from before gives N nothing.
 // Run with: npm run test:dormant (CI's bash passes EDICTUM_FADE_EPOCH; locally in Git Bash, as the script does)
 import { deflateRawSync } from 'node:zlib';
 import { check as check0, finish, until, player, clearEmulators, sleep, nav, establish, open, restGet, fieldsText, FS_HOST, PROJECT } from './lib.mjs';
@@ -211,19 +211,22 @@ check('N\'s half price stands too: the two hexes still cost one credit', credits
 await F2.close();
 check('F\'s record names a city on the hex N took over', (await backdate(uf, 0, rec => { rec.cities = [...(rec.cities || []), { id: 'cw', c: take.c, nm: 'Wold', t: rec.updatedAt - 36e5, b: [] }]; })) === 200);
 
-/* 51 days: F sleeps, and its cities stay behind as settlements */
+/* 51 days: F sleeps, and its cities go with it (until 31 December 2026 they stayed as settlements). Such a settlement, on
+   record from before, stands on the hex N took over */
 await F2.close();
 const fLand = await N.evaluate(id => { const T = G.territory(), fi = T.byId[id], o = []; for (let c = 0; c < G.MAP.N; c++) if (T.owner[c] === fi && !T.isCap[c]) o.push(c); return { cells: o, founded: G.S.world[id].founded || 0 }; }, uf);
 /* and one of its hexes was sold to N an hour before its last save: on F's own record, as every hand-over is */
 const soldHex = fLand.cells[fLand.cells.length - 1];
 check('F\'s record is moved back fifty-one days', (await backdate(uf, 51 * DAY, rec => { rec.bx = [...(rec.bx || []), { c: soldHex, t: rec.updatedAt - 36e5, to: un, fr: uf }]; })) === 200);
 await until(() => N.evaluate(id => !G.S.world[id], uf), 15000);
-await N.evaluate(() => window.EDICTUM_PROBE.FADE().tickNow());
-const st = await N.evaluate(async id => {
-  for (let i = 0; i < 40; i++) { const L = window.EDICTUM_PROBE.FADE().fc().filter(x => x.from === id && x.k === 'left' && x.st === 'settle'); if (L.length) return { n: L.length, sl: L.every(x => x.sl === 1) }; await new Promise(r => setTimeout(r, 500)); }
-  return { n: 0 };
-}, uf);
-check('F sleeps, and its capital is left behind as a settlement', st.n >= 1 && st.sl, st);
+const REST = `http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents`, region = await N.evaluate(id => window.EDICTUM_PROBE.FADE().fc().find(x => x.from === id).reg, uf), S = v => ({ stringValue: v }), I = v => ({ integerValue: String(v) });
+const had = await N.evaluate(() => (G.S.nation.cities || []).length);
+const old = await fetch(`${REST}/freeCities/${region}_${take.c}`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: {
+  reg: S(region), c: I(take.c), nm: S('Wold'), n0: S('Wold'), f: S(uf), fn: S('F'), pop: { doubleValue: 9 }, at: I(Date.now()), t: I(Date.now() - DAY), k: S('left'), st: S('settle'), by: S(''), bt: I(0), from: S(uf), sl: I(1) } }) });
+check('a settlement from before is put on record', old.status === 200, { status: old.status });
+await N.evaluate(() => window.EDICTUM_PROBE.FADE().tickNow());await sleep(9000);
+const left = (await (await fetch(REST + '/freeCities?pageSize=300', { headers: { authorization: 'Bearer owner' } })).json()).documents.filter(d => d.fields.from.stringValue === uf && d.fields.k.stringValue === 'left').map(d => [+d.fields.c.integerValue, d.fields.st.stringValue]);
+check('F sleeps, and leaves no city behind', '' + left === take.c + ',settle', { left });
 const sold = await until(() => N.evaluate(c => { const T = G.territory(); return T.owner[c] === T.byId[G.myId()] && T.occ[c] === 0; }, soldHex), 15000);
 check('land F had sold to N stays N\'s when F sleeps', sold, { soldHex });
 /* land N had won from F in a war before then stays N's, as land taken in war (30 Dec 2026: it went blank). The conquest is
@@ -235,8 +238,7 @@ const won = await N.evaluate(([id, land]) => {
   return { asleep: !G.S.world[id], none: has([]), won: has([{ c, t: at, d: id, w: id, s2: 'x' }]), late: has([{ c, t: at + 72e5, d: id, w: id, s2: 'x' }]) };
 }, [uf, fLand]);
 check('land won from F in war stays N\'s when F sleeps, and no other land of F\'s does', won.asleep && '' + won.none === '0,0' && '' + won.won === '2,0' && '' + won.late === '0,0', won);
-/* the settlement of that city stands on N's land, where nobody can claim it: it joins N by itself, through the referee */
-const joined = await until(() => N.evaluate(([id, c, me]) => { const d = window.EDICTUM_PROBE.FADE().fc().find(x => x.c === c && x.from === id && x.k === 'left'), n = G.S.nation; return !!d && d.st === 'settled' && d.by === me && (n.fcj || []).includes(c + '|' + d.bt); }, [uf, take.c, un]), 30000);
-const wold = await N.evaluate(c => { const n = G.S.nation, x = (n.cities || []).find(q => q.c === c), T = G.territory(); return { city: x && x.nm, cq: x && x.cq, log: (n.log || []).some(l => l.k === 'ppheld' && l.c === c), anchor: !!(n.ppa && n.ppa[c]), mine: T.owner[c] === T.byId[G.myId()], shown: G.MD.cityState(T).byCell.has(c) }; }, take.c);
-check('a settlement on land N had taken from F joins N by itself, as a city with its people', joined && wold.city === 'Wold' && wold.log && wold.anchor && wold.mine && wold.shown, { joined, ...wold, doc: joined ? '' : await N.evaluate(c => window.EDICTUM_PROBE.FADE().fc().find(x => x.c === c) || null, take.c) });
+/* the hex N took over is N's land and nothing more: the settlement there is on no map, and joins nobody */
+const wold = await N.evaluate(([c, id]) => { const n = G.S.nation, T = G.territory(); return { mine: T.owner[c] === T.byId[G.myId()], city: G.MD.cityState(T).byCell.has(c), seen: window.EDICTUM_PROBE.FADE().fc().some(x => x.c === c || x.from === id && x.k === 'left'), n: (n.cities || []).length, log: (n.log || []).some(l => l.k === 'ppheld' || l.k === 'ppsettle') }; }, [take.c, uf]);
+check('a settlement on N\'s land is no city of N\'s, nor on the map', wold.mine && !wold.city && !wold.seen && wold.n === had && !wold.log, { ...wold, had });
 await finish();

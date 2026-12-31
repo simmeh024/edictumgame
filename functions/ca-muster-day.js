@@ -197,7 +197,7 @@ async function regionRead(db, reg) {
   for (let i = 0; i < ids.length; i += 100) forces.push(...await db.getAll(...ids.slice(i, i + 100).map(u => forcesRef(db, u)), { fieldMask: ['mu'] }));
   const mu = new Map(forces.map(s => [s.id, s.exists && plain(s.get('mu'))]));
   const pub = new Map(pq.docs.map(s => [s.id, Array.isArray(s.get('bases')) ? s.get('bases') : []]));
-  const free = new Set(fq.docs.filter(s => ['free', 'settle'].includes(s.get('st'))).map(s => s.get('c')).filter(Number.isInteger));
+  const free = new Set(fq.docs.filter(s => s.get('st') === 'free').map(s => s.get('c')).filter(Number.isInteger));
   const nations = nq.docs.filter(d => uidOk(d.id)).map(d => {
     const rec = savedOf(d);
     return { uid: d.id, name: text(d.get('name'), 80) || text(rec.name, 80), army: d.get('army'), rec, founded: fin(rec.founded) ? rec.founded : 0, mustered: !!mu.get(d.id) };

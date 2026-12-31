@@ -16,8 +16,8 @@ what the House of Concord does) was put to the owner by the PR-merge session, wh
 
 ## The limit
 
-Every nation may hold 50 captured cities (10 before). Captured capitals and cities count, and so do free cities,
-settlements and tribes that joined: every city record with `cq`. A city only occupied does not count.
+Every nation may hold 50 captured cities (10 before). Captured capitals and cities count, and so do free cities
+and tribes that joined, and the settlements taken in until 31 December 2026: every city record with `cq`. A city only occupied does not count.
 
 | | Room in all |
 |---|---|
@@ -52,8 +52,7 @@ page, in peacetime, as any city but the capital. That is why a record is cut at 
 - Before this, the edict was spent, the city stayed under occupation for good and its fate could not be decided again.
   Such a city comes back to the desk once, at the player's next save with room (`ckAgain`, `n.ckr`). A captured
   **capital** refused this way does not: the record cannot tell it from one left in ruins on purpose.
-- Buying a free city, its referendum and storming a tribe's village say there is no room before anything is paid. Settling
-  an abandoned settlement does not check.
+- Buying a free city, its referendum and storming a tribe's village say there is no room before anything is paid.
 
 ## Where a player reads it
 

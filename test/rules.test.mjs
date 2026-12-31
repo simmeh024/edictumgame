@@ -136,6 +136,18 @@ test('the front page’s figures and maps are public to read and the server’s 
     await assertFails(db.doc('homeState/main').set({}));
   }
 });
+test('a settled week of the Games is everyone’s to read and the server’s alone to write', async () => {
+  await env.withSecurityRulesDisabled(async ctx => {
+    await ctx.firestore().doc('gamesWk/meridian_53').set({ v: 1, reg: 'meridian', e: 53, at: 1, o: '{}' });
+  });
+  await assertSucceeds(anon().doc('gamesWk/meridian_53').get());
+  await assertSucceeds(as('alice').doc('gamesWk/meridian_54').get());
+  for (const db of [anon(), as('alice'), as('mod', { admin: true })]) {
+    await assertFails(db.doc('gamesWk/meridian_53').update({ r: '{}', ra: 2 }));
+    await assertFails(db.doc('gamesWk/meridian_54').set({ v: 1, reg: 'meridian', e: 54, o: '{}' }));
+    await assertFails(db.doc('gamesWk/meridian_53').delete());
+  }
+});
 test('the World Ranking is public to read and the weekly job’s alone to write', async () => {
   await env.withSecurityRulesDisabled(async ctx => {
     await ctx.firestore().doc('rankWorld/meta').set({ v: 1, at: 1, n: 1, per: 50, pages: 1, h: ['abc'], p: [9] });
