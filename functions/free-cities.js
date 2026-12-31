@@ -14,7 +14,9 @@
    referee({op: 'fc', k, ...}) (functions/index.js):
      k 'free'  {c, nm, n0, f, fn, pp}: a city of this nation's goes its own way (it broke away, or was let go)
      k 'leave' {cs: [{c, nm, p}]}: this nation is about to be dissolved; its cities stay behind as settlements
-     k 'claim' {id}: this nation claimed a settlement's hex, and inherits its people
+     k 'claim' {id}: this nation claimed a settlement's hex, and inherits its people. So does one that holds the hex by
+               conquest (tp on the document): less the people it took in with that conquest (tp), whom a nation that slept
+               ever since never took off its own count, and none where it razed the city (rz)
      k 'court' {id}: envoys to a free city: +FC_COURT goodwill, once every FC_COURT_MS
      k 'buy'   {id}: buy a free city's freedom with goodwill of FC_BUY or more (the price is paid in the game)
      k 'vote'  {id}: a referendum on joining, with goodwill of FC_VOTE or more; lost, it costs FC_VOTE_LOSS goodwill and
@@ -57,6 +59,15 @@ export function fcHarsh(rec, now) {
   return (Array.isArray(rec && rec.log) ? rec.log : []).some(l => l && (l.k === 'czraze' || l.k === 'cloot' || l.k === 'tbstorm') && now - num(l.t) < FC_HARSH_MS);
 }
 const holds = (rec, c) => ['cities', 'claims', 'conq'].some(k => Array.isArray(rec[k]) && rec[k].some(e => e && e.c === c && !e.n));
+
+/* the people this nation took in when it won the settlement's hex, from a nation that has not been seen since (sv; for a
+   settlement from before 31 December 2026 the 30 days of silence every sleeper has behind it); Infinity: it razed the city */
+function tookIn(rec, d) {
+  if (!d.sl) return 0;
+  const since = num(d.sv) || num(d.t) - FADE.driveBy * FADE_DAY;
+  const own = k => (Array.isArray(rec[k]) ? rec[k] : []).filter(e => e && !e.n && e.c === d.c && num(e.t) > since);
+  return own('czr').length ? Infinity : own('conq').reduce((s, e) => Math.max(s, num(e.pp)), 0);
+}
 
 /* one request; record(snapshot) reads a nation's record, regOf(snapshot) its region */
 export async function freeCity(db, uid, data, { record, regOf, now = Date.now(), rand = Math.random, tribes = tribesOf }) {
@@ -119,7 +130,8 @@ export async function freeCity(db, uid, data, { record, regOf, now = Date.now(),
     if (k === 'claim') {
       if (d.st !== 'settle') return { ok: false, why: d.st || 'gone' };
       if (!holds(rec, d.c)) return { ok: false, why: 'held' };
-      const doc = { ...d, st: 'settled', by: uid, bt: now, pop: fcPop(d, now), at: now };
+      const won = Array.isArray(rec.conq) && rec.conq.some(e => e && e.c === d.c && !e.n), tp = won ? tookIn(rec, d) : 0, rz = tp === Infinity;
+      const doc = { ...d, st: 'settled', by: uid, bt: now, pop: rz ? 0 : ppRound(Math.max(0, fcPop(d, now) - tp)), at: now, ...(won ? { tp: rz ? 0 : ppRound(tp) } : {}), ...(rz ? { rz: 1 } : {}) };
       tx.set(ref, doc);return { ok: true, doc, pop: doc.pop };
     }
     if (k === 'rise') {
@@ -205,7 +217,7 @@ async function fadeCity(db, uid, data, reg, now, record, regOf) {
     cs.forEach((x, i) => {
       if (ss[i].exists && ['free', 'settle', 'annexed'].includes(ss[i].get('st'))) return;
       const nm = str(x.nm, 30).trim() || (x.c === cap ? str(rec.capital, 30) : '') || 'A settlement';
-      tx.set(refs[i], { reg, c: x.c, nm, n0: nm, f: d, fn: str(rec.name), pop: ppRound(P * w[i] / sum), at: now, t: now, k: 'left', st: 'settle', by: '', bt: 0, gw: {}, gt: {}, rf: {}, from: d, sl: 1 });
+      tx.set(refs[i], { reg, c: x.c, nm, n0: nm, f: d, fn: str(rec.name), pop: ppRound(P * w[i] / sum), at: now, t: now, k: 'left', st: 'settle', by: '', bt: 0, gw: {}, gt: {}, rf: {}, from: d, sl: 1, sv: F.seen });
       n++;
     });
     return { ok: true, n };
