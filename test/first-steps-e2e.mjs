@@ -2,7 +2,7 @@
 //   python3 build.py
 //   npx firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting "node test/first-steps-e2e.mjs"
 import path from 'node:path';
-import { OUT, check, finish, sleep, until, player, open, found, nav, settle, czSection } from './lib.mjs';
+import { OUT, check, finish, sleep, until, player, open, found, nav, settle, czSection, czPicker, closePicker } from './lib.mjs';
 
 const A = await player('First-Steps', { vp: { width: 1280, height: 1000 } });
 await open(A);await found(A, 'Firstonia');await settle(A);
@@ -18,9 +18,9 @@ check('opening pages earns Finding Your Way, Census Taker, Map Reader and Hall o
 /* a change in Customise */
 await A.evaluate(() => { const n = G.clone(G.S.nation); n.tly = Object.assign({}, n.tly); G.commit(n); });
 await nav(A, 'customise');await sleep(600);
-await czSection(A, 'b');
+await czPicker(A, 'b', 'p');
 const clicked = await A.evaluate(() => { const b = document.getElementById('cz-p-p-waves') || document.getElementById('cz-p-p-guilloche'); if (!b) return false; b.click(); return true; });
-await sleep(600);
+await sleep(600); await closePicker(A);
 check('changing the look in Customise earns A Touch of Style', clicked && !!(await until(async () => (await earned()).includes('fs-style'), 6000)), JSON.stringify(await earned()));
 const saved = await A.evaluate(() => Object.keys(G.S.nation.ach || {}).length);
 check('a new player earns a handful of achievements in the first minutes', saved >= 8, String(saved));

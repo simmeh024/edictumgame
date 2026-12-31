@@ -2,7 +2,7 @@
 // a nation is walked up the ladder by recording achievements, and at every rank the card on the Nation page
 // must wear that rank's border and nameplate. Customise may choose an earlier border, never a later one.
 // Screenshots of every rank land in test/out (rank-NN-<look>.png).
-import {OUT,PROJECT,check,finish,until,player,open,found,nav,czSection,sleep} from './lib.mjs';
+import {OUT,PROJECT,check,finish,until,player,open,found,nav,czSection,sleep, czPicker, closePicker } from './lib.mjs';
 import path from 'node:path';
 if(!PROJECT.startsWith('demo-'))throw Error('This suite requires demo emulators');
 
@@ -133,15 +133,15 @@ check('the Census page’s Hall of Honours shows the nation in its border and ra
 await shot('.id-hon','rank-census.png');
 
 /* Customise: an earlier border can be chosen; the card keeps it, and Follow my rank brings the rank's back */
-await nav(A,'customise');await czSection(A,'b');
-check('Customise offers every border, the rank’s own first',await A.locator('.cz-g-bd .cz-tile').count()===info.borders+1);
+await nav(A,'customise');await czPicker(A,'b','bd');
+check('Customise offers every border, the rank’s own first',await A.evaluate(()=>+/of (\d+) held/.exec(document.querySelector('.cz-pk-hd .hint').textContent)[1])===info.borders&&await A.evaluate(()=>document.querySelector('#cz-pk .cz-g-bd .cz-tile').id)==='cz-bd-none');
 await shot('.cz-g-bd','rank-customise.png');
 await A.click('#cz-bd-b-silver');
-await until(()=>A.evaluate(()=>document.querySelector('.cz-prev .hero')?.className.includes('id-rk-silver')));
+await until(()=>A.evaluate(()=>document.querySelector('#cz-pk-lv .hero')?.className.includes('id-rk-silver')));await closePicker(A);
 await nav(A,'nation');
 check('a chosen earlier border replaces the rank’s on the card',(await card()).cls.includes('id-rk-silver'));
 check('the nameplate still names the rank actually held',(await card()).plate===await A.evaluate(()=>G.RK.ACH_RANKS.at(-1)[1]));
-await nav(A,'customise');await czSection(A,'b');await A.click('#cz-bd-none');await nav(A,'nation');
+await nav(A,'customise');await czPicker(A,'b','bd');await A.click('#cz-bd-none');await closePicker(A);await nav(A,'nation');
 check('Follows your rank brings the rank’s border back',(await card()).cls.includes(topLook));
 
 /* a border above the rank held cannot be worn, whatever the record says; a computer nation keeps a plain card */

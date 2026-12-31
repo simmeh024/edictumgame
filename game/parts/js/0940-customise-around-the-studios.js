@@ -1,11 +1,12 @@
 /* ───────── Customise around the Studios (19 November 2026) ─────────
    The page opens on a row of Studio cards (Flag, Arms, Notes and coins, Script, Portraits, Passport), each with the
-   nation's design as it is now and a note when a draft waits, and Match my flag. The sections sit in four groups by what
+   nation's design as it is now and a note when a draft waits, and Match my flag. Since 31 December 2026 the row is slim, and
+   a section shows what is on now, a picker opening over it (2026-12-31-customise-shorter.js, docs/customise.md). The sections sit in four groups by what
    they decorate (CZ_TABS): Symbols of state · Places and people · Your pages · Paperwork. A new Map section holds the map
    colour (from Settings), the capital marker (from Banner) and the land's finish and border; the rest of Finery went where
    each piece is seen (the badge to Epithet, the card design to Banner, the inscription to Passport), and the Chancery
-   Club's saved looks and seals sit under the Studio cards. The arms section keeps quick picks; division, second tincture
-   and the charge's tincture are the Arms Studio's. Below 1180px Customise opens on the list of sections with a picture and
+   Club's saved looks and seals fold under the search. The arms section shows the arms; all of them is designed
+   in the Arms Studio. Below 1180px Customise opens on the list of sections with a picture and
    a line of what is on now (CZ.home); a section opens under "All of Customise" and Back returns. Each Studio's unsaved work
    is kept on the device (stDraft*), every Studio's bar can open the others, the own nation's page has pencils on the
    flag, arms, banner and motto, and Customise's search also finds what the Studios offer. All of it is rearranged as text
@@ -77,8 +78,9 @@ function czRearrange(h,n){
   /* each section's numeral counts within its new group */
   const num={};for(const [,,ks] of CZ_TABS){let i=0;for(const k of ks)if(new RegExp(`id="cz-sec-${k}"`).test(h))num[k]=roman(++i);}
   h=h.replace(/(<section class="cz-sec[^"]*" id="cz-sec-(\w)"[^>]*><h2 class="fs-l"><span class="fs-n">)(\w+)(<\/span>)/g,(m,a,k,v,b)=>a+(num[k]||v)+b);
-  /* the Studio cards, above the dock */
-  const i=h.indexOf('<div class="cz-dock');if(i>=0)h=h.slice(0,i)+czStudios(n,club)+h.slice(i);
+  /* the Studios in one row above the search, and the Club's saved looks folded beside what is new and what is close */
+  h=h.replace('<!--cz-top-->',()=>czStudios(n));
+  if(club)h=h.replace('<!--cz-club-->',()=>`<details class="cz-near cz-club" id="cz-club"><summary class="cz-near-s"><span class="lbl-h">Saved looks</span><span class="cz-near-peek">The Chancery Club’s presets and seals</span></summary>${club}</details>`);
   return h;
 }
 
@@ -90,15 +92,15 @@ function sdrDrop(k){try{localStorage.removeItem(SDR_KEY(k));}catch(e){}}
 /* a flag draft is kept with the flag it started from (not the one flying when it was kept), marked SDR_FB: a draft kept
    before 15 December 2026 could be an older design kept as a draft of a newer flag (VIT-XAQ9R), so it no longer counts */
 const SDR_FB='f2:';
-const sdrBase={flag:n=>SDR_FB+fgKey(n.flag,1),arms:n=>JSON.stringify(cz(n).a||null),script:n=>JSON.stringify(n.scr||null),notes:n=>JSON.stringify([n.cur||null,n.currency||''])};
+const sdrBase={flag:n=>SDR_FB+fgKey(n.flag,1),arms:n=>JSON.stringify(cz(n).a||null),script:n=>JSON.stringify(n.scr||null),notes:n=>JSON.stringify([n.cur||null,n.currency||'']),passport:n=>{const d=ppDesign(n);return JSON.stringify([d.c,d.g,d.s,n.pp&&n.pp.hs||0]);}};
 /* a draft on this device only counts while the design it started from is still the saved one */
 function sdrValid(k){const n=S.nation,s=n&&sdrLoad(k);if(!s)return null;try{if(s.b===sdrBase[k](n))return s;}catch(e){}sdrDrop(k);return null;}
 function sdrWaiting(k){
-  try{if(k==='flag')return !!(!fsAl&&!fsPv&&S.czFlag&&czFlagDirty())||!!sdrValid('flag');if(k==='arms')return !!sdrValid('arms');if(k==='script')return !!sdrValid('script');if(k==='notes')return czCuDirty()||!!sdrValid('notes');}catch(e){}return false;
+  try{if(k==='flag')return !!(!fsAl&&!fsPv&&S.czFlag&&czFlagDirty())||!!sdrValid('flag');if(k==='arms')return !!sdrValid('arms');if(k==='script')return !!sdrValid('script');if(k==='notes')return czCuDirty()||!!sdrValid('notes');if(k==='passport')return !!sdrValid('passport');}catch(e){}return false;
 }
 function sdrFlagRestore(){const n=S.nation;if(!n)return;czFlagFollow();if(S.czFlag)return;const s=sdrValid('flag');if(s&&s.d&&typeof s.d==='object'){S.czFlag=s.d;S.czFlagBase=JSON.stringify(n.flag);czFlagFollow();}}
 function sdrFlagSync(){const n=S.nation;if(!n||fsAl||fsPv)return;try{if(S.czFlag&&czFlagDirty()){let b=n.flag;try{if(S.czFlagBase)b=JSON.parse(S.czFlagBase);}catch(e){}sdrKeep('flag',S.czFlag,SDR_FB+fgKey(b,1));}else sdrDrop('flag');}catch(e){}}
-function czStudios(n,club){
+function czStudios(n){
   let note='',arms='',scr='',pt='',pp='';
   try{note=cuNoteSVG(n,cuOf(n),{mini:1});}catch(e){}
   try{arms=czArmsSVG(cz(n).a||czDefaultArms(n,1),{shield:1});}catch(e){}
@@ -106,15 +108,15 @@ function czStudios(n,club){
   try{pt=cvMed(ptLead(n,{cls:'cv-med-s'}));}catch(e){}
   try{pp=ppCoverSVG(n,ppDesign(n).c,{cls:'cz-stc-pp'});}catch(e){}
   const card=(k,attrs,v,name,sub)=>{const w=sdrWaiting(k);return `<button type="button" class="cz-stc cz-stc-${k}${w?' draft':''}" ${attrs}><span class="cz-stc-v" aria-hidden="true">${v}</span><span class="cz-stc-t"><span class="cz-stc-n">${name}</span><span class="cz-stc-s">${w?'<b>Draft waiting</b>':sub}</span></span></button>`;};
-  return `<section class="cz-studios" id="cz-studios" aria-labelledby="cz-st-h"><div class="cz-st-hd"><h2 class="cz-st-h" id="cz-st-h">Studios</h2><p class="hint">Each part of your nation’s look, designed on one screen.</p><button type="button" class="btn ghost small cz-match" data-act="cz-match">Match my flag</button></div>
+  return `<section class="cz-studios" id="cz-studios" aria-labelledby="cz-st-h"><div class="cz-st-hd"><h2 class="cz-st-h" id="cz-st-h">Studios</h2><button type="button" class="linkish small cz-match" data-act="cz-match">Match my flag</button></div>
     <div class="cz-st-row">
       ${card('flag','data-fst="open"',flagSVG(n.flag,''),'Flag Studio','Pattern, colours, emblem, layers')}
       ${card('arms','data-ars="open"',arms,'Arms Studio','Shield, charges, the full achievement')}
       ${card('notes','data-cst="open"',note,'Note Studio','Banknotes and coins')}
       ${card('script','data-scs="open"',`<span class="cz-stc-scr">${scr}</span>`,'Script Studio','Your nation’s own letters')}
       ${card('portraits','data-act="pt-edit" data-v="lead"',pt,'Portraits','The leader, the cabinet, the mayors')}
-      ${card('passport','data-act="cz-sec" data-v="p"',`<span class="cz-stc-ppw">${pp}</span>`,'Passport','Cover, pages and entry stamp')}
-    </div>${club?`<div class="cz-club">${club}</div>`:''}</section>`;
+      ${card('passport','data-pps="open"',`<span class="cz-stc-ppw">${pp}</span>`,'Passport Studio','Cover, pages and entry stamp')}
+    </div></section>`;
 }
 
 /* ── Match my flag: the flag's colours carried to the arms, the banknotes, the passport and the wax seal, as one change ── */
@@ -220,10 +222,7 @@ extView=(f=>function(v){
 
 /* ── each section: what in it is closest to being earned ── */
 function czNearIn(k,n){
-  const mine=czMine();let best=null,m=null;const rows=()=>m||(m=new Map(achState({id:myId(),n,me:true}).rows.map(q=>[q.a.id,q])));
-  for(const id of Object.keys(UNLOCKS)){const u=UNLOCKS[id];if(u.src==='free'||mine.has(id)||shopIs(id))continue;
-    const sec=CZ_SEC_OF[u.k]||(UNLOCK_PP_TAB[u.k]?'p':'');if(sec!==k)continue;
-    let p=null;try{p=czProg(id,n,rows);}catch(e){p=null;}if(p&&p.f>0&&p.f<1&&(!best||p.f>best.f))best={id,...p};}
+  let best=null;for(const [id,p] of czProgMap(n)){const u=UNLOCKS[id];if((CZ_SEC_OF[u.k]||(UNLOCK_PP_TAB[u.k]?'p':''))===k&&p.f>0&&p.f<1&&(!best||p.f>best.f))best={id,...p};}
   return best;
 }
 czDom=(f=>function(){
@@ -247,12 +246,12 @@ fsOpen=(f=>function(){sdrFlagRestore();return f.apply(this,arguments);})(fsOpen)
 fsPaint=(f=>function(){const r=f.apply(this,arguments);sdrFlagSync();return r;})(fsPaint);
 
 /* ── every Studio's bar can open the others ── */
-const STU_ALL=[['flag','Flag Studio'],['arms','Arms Studio'],['notes','Note Studio'],['script','Script Studio']];
+const STU_ALL=[['flag','Flag Studio'],['arms','Arms Studio'],['notes','Note Studio'],['script','Script Studio'],['passport','Passport Studio']];
 /* whether a save brought a Studio's design something new, for the desk's task (ddDelta): what sdrBase says is saved there
    has changed. A Studio in STU_ALL needs its line in sdrBase, or its own answer here (the Anthem Studio's) */
 let stuSaved=(k,n,old)=>k==='portraits'?ptDesigned(n,old):k==='passport'?ppDesigned(n,old):sdrBase[k](n)!==sdrBase[k](old);
-/* the two cards under Studios that open a page of Customise, not a Studio of their own: saved designs all the same */
-const STU_PAGES=['portraits','passport'];
+/* the card under Studios that opens a page of Customise, not a Studio of its own: saved designs all the same */
+const STU_PAGES=['portraits'];
 /* whether this nation may open a Studio yet (one opened by an edict is not offered before it) */
 let stuHas=k=>true;
 /* its own class: .cst-sw is a colour swatch (22 px square), which squeezed this label over Undo and Redo */
@@ -262,8 +261,8 @@ fsBar=(f=>function(){return stuBar('flag',f.apply(this,arguments));})(fsBar);
 asBar=(f=>function(){return stuBar('arms',f.apply(this,arguments));})(asBar);
 cstBar=(f=>function(){return stuBar('notes',f.apply(this,arguments));})(cstBar);
 scsBar=(f=>function(){return stuBar('script',f.apply(this,arguments));})(scsBar);
-function stuClose(k){try{if(k==='flag')fsClose();else if(k==='arms')asClose();else if(k==='notes')cstClose();else if(k==='script')scsClose();}catch(e){}}
-function stuOpen(k){try{if(k==='flag')fsOpen();else if(k==='arms')asOpen();else if(k==='notes')cstOpen('note');else if(k==='script')scsOpen();}catch(e){}}
+function stuClose(k){try{if(k==='flag')fsClose();else if(k==='arms')asClose();else if(k==='notes')cstClose();else if(k==='script')scsClose();else if(k==='passport')ppStudioShut();}catch(e){}}
+function stuOpen(k){try{if(k==='flag')fsOpen();else if(k==='arms')asOpen();else if(k==='notes')cstOpen('note');else if(k==='script')scsOpen();else if(k==='passport')ppStudio();}catch(e){}}
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.stSw||!t.value||!S.nation)return;const from=t.dataset.stSw,to=t.value;
   if(!STU_ALL.some(s=>s[0]===to)||!stuHas(to))return;stuClose(from);setTimeout(()=>stuOpen(to),0);});
 
@@ -300,7 +299,7 @@ function stuFinds(q){
   for(const [k,v] of Object.entries(CU_SHAPES))add('notes','Coin shape',v,'metal',`[data-f="coin.shape"][data-v="${k}"]`,{coin:1});
   return out;
 }
-const STU_NAME={flag:'Flag Studio',arms:'Arms Studio',notes:'Note Studio',script:'Script Studio'};
+const STU_NAME={flag:'Flag Studio',arms:'Arms Studio',notes:'Note Studio',script:'Script Studio',passport:'Passport Studio'};
 czFilterPaint=(f=>function(){
   const r=f.apply(this,arguments);const box=document.getElementById('cz-res');if(!box||!CZ.q.trim())return r;
   const F=stuFinds(CZ.q.trim());if(!F.length)return r;

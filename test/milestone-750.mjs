@@ -121,7 +121,9 @@ for (const [theme, viewport, tag] of [['light', { width: 1280, height: 900 }, 'd
 
   /* Customise: the frame and the epithet; the map colours in the Map section, one of them worn */
   await page.evaluate(() => { location.hash = '#customise'; }); await sleep(900);
-  const pick = (sec, id) => page.evaluate(([sec, id]) => { const b = document.querySelector(`[data-act="cz-sec"][data-v="${sec}"]`); if (b) b.click(); return new Promise(r => setTimeout(() => { const e = document.getElementById(id); if (e && !e.classList.contains('locked')) { e.click(); r(true); } else r(false); }, 600)); }, [sec, id]);
+  /* a piece is chosen in the picker of its kind (docs/customise.md) */
+  const pick = (sec, id) => page.evaluate(async ([sec, id]) => { const z = ms => new Promise(r => setTimeout(r, ms)), on = s => { const b = document.querySelector(s); if (b) b.click(); }; on(`[data-act="cz-sec"][data-v="${sec}"]`); await z(600); on('#cz-kr-' + id.split('-')[1]); await z(300);
+    const e = document.getElementById(id), ok = !!e && !e.classList.contains('locked'); if (ok) e.click(); await z(200); on('[data-act="cz-pk-x"]'); return ok; }, [sec, id]);
   const pk = { f: await pick('b', 'cz-f-f-diamond') }; await sleep(400);
   pk.t = await pick('t', 'cz-t-t-dccl'); await sleep(400);
   const cz = await page.evaluate(() => { const c = window.__game.S.nation.cz || {}; return { f: c.f, t: c.t }; });

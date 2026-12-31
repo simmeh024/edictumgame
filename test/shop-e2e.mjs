@@ -5,7 +5,7 @@
 // a desk of ten, a pick, a seal beside the name (seen by the neighbour), presets and a Chronicle, and when it ends the ten
 // edicts stay and the seal comes down; a full desk outside the Club says so once. Screenshots land in test/out (shop-*.png).
 //   npm run test:shop-e2e
-import { BASE, OUT, PROJECT, FN_HOST, check, finish, until, player, open, ownSave, found, nav, czSection, sleep, register, restGet } from './lib.mjs';
+import { BASE, OUT, PROJECT, FN_HOST, check, finish, until, player, open, ownSave, found, nav, czSection, sleep, register, restGet, czPicker, closePicker } from './lib.mjs';
 import { signature, CATALOGUE, saleOff as saleOffAt, checkoutDiscount, bundleLines } from '../functions/shop-core.js';
 import http from 'node:http';
 /* a sale in the catalogue (CATALOGUE.sale) while the test runs: the page takes it off each price it shows, and strikes the
@@ -202,11 +202,11 @@ await go(A, 'customise');
 /* only the open section is on the page: banner (b), decrees (s), map (g), epithet (t), passport (p) */
 const CZ_SEC_FOR = { p: 'b', f: 'b', pn: 'g', st: 's', bg: 't', ins: 'p', te: 'g' };
 for (const id of ['cz-p-p-firsted', 'cz-f-f-engraver', 'cz-st-s-firsted', 'cz-pn-pn-founder', 'cz-ins-in-founder', 'cz-te-te-gilt']) {
-  await czSection(A, CZ_SEC_FOR[id.split('-')[1]]);
+  const kind = id.split('-')[1]; await czPicker(A, CZ_SEC_FOR[kind], kind === 'st' ? 's' : kind);
   const ok = await until(() => A.evaluate(id => { const b = document.getElementById(id); if (!b) return false; if (b.getAttribute('aria-pressed') !== 'true') b.click(); return document.getElementById(id)?.getAttribute('aria-pressed') === 'true'; }, id), 6000);
   if (!ok) check('equipped in Customise: ' + id, false);
 }
-await czSection(A, 't');
+await closePicker(A);await czSection(A, 't');
 check('Customise says the badge is always worn, with nothing to choose', /Always shown beside your nation’s name/.test(await txt(A, '#cz-sec-t .cz-fixed')) && !(await A.$('#cz-bg-bg-founder')));
 const worn = await A.evaluate(() => G.SHOP.cz(G.S.nation));
 check('all seven founder pieces equipped in Customise', worn.p === 'p-firsted' && worn.f === 'f-engraver' && worn.st === 's-firsted' && worn.pn === 'pn-founder' && worn.bg === 'bg-founder' && worn.ins === 'in-founder' && worn.te === 'te-gilt', JSON.stringify(worn));
@@ -281,16 +281,16 @@ check('nor to its own player’s game', await C.evaluate(() => { const c = G.SHO
 
 /* ── trying finery on in Customise: the neighbour tries the Engraver's frame on, and nothing is saved ── */
 await go(B, 'customise');
-await czSection(B, 'b');
+await czPicker(B, 'b', 'f');
 await B.waitForSelector('[data-act="cz-try"][data-id="f-engraver"]', { timeout: 15000 });
-check('the Shop’s pieces are in Customise, to try on', /Try it on/.test(await txt(B, '[data-act="cz-try"][data-id="f-engraver"]')) && !!(await B.$('[data-act="cz-try"][data-id="f-ribbon"]')));
+check('the Shop’s pieces are in Customise, to try on', /In the Shop/.test(await txt(B, '#cz-pk-l')) && !!(await B.$('[data-act="cz-try"][data-id="f-ribbon"]')));
 if (drops.some(d => d.ids.includes('f-marquetry') && d.from > Date.now())) check('a piece of a later month is not offered yet', !(await B.$('[data-act="cz-try"][data-id="f-marquetry"]')));
 await click(B, '[data-act="cz-try"][data-id="f-engraver"]');
-check('tried on, it shows on the nation in Customise', await B.evaluate(() => G.SHOP.cz(G.S.nation).f === 'f-engraver') && /Trying on/.test(await txt(B, '.cz-lv-try')));
+check('tried on, it shows on the nation in Customise', await B.evaluate(() => G.SHOP.cz(G.S.nation).f === 'f-engraver') && /Trying on/.test(await txt(B, '#cz-pk-say')));
 check('and nothing is saved', await B.evaluate(() => !(G.S.nation.cz && G.S.nation.cz.f === 'f-engraver')));
-await shot(B, '.cz-live', 'shop-tryon.png');
-await click(B, '[data-act="cz-try-off"]');
-check('taken off with one click', await B.evaluate(() => G.SHOP.cz(G.S.nation).f !== 'f-engraver' && !document.querySelector('.cz-lv-try')));
+await shot(B, '.cz-pk-w', 'shop-tryon.png');
+await click(B, '#cz-pk-say [data-act="cz-try-off"]');
+check('taken off with one click', await B.evaluate(() => G.SHOP.cz(G.S.nation).f !== 'f-engraver' && !/Trying on/.test(document.getElementById('cz-pk-say').textContent)));
 await click(B, '[data-act="cz-try"][data-id="f-engraver"]');
 await go(B, 'nation');
 check('leaving Customise takes it off', await B.evaluate(() => G.SHOP.cz(G.S.nation).f !== 'f-engraver' && !G.SHOP.SHOP.tryOn));
@@ -361,10 +361,11 @@ await shot(A, '.hero.id-sec', 'shop-hero-seal.png');
 await B.evaluate(id => { location.hash = 'visit/' + id; }, aUid);await sleep(900);
 check('and on the neighbour’s view of it', !!(await until(() => B.evaluate(() => { G.render(); return !!document.querySelector('.hero .club-seal[data-seal="member"]'); }), 10000)));
 /* presets */
-await go(A, 'customise');await czSection(A, 'e');
+/* the presets are folded under Saved looks; opened once, they stay open while the page is drawn again */
+await go(A, 'customise');await czSection(A, 'e');await click(A, '#cz-club>summary');
 await click(A, '[data-act="pre-save"][data-k="1"]');
 check('a preset saved while a member', !!(await until(() => A.evaluate(() => !!(G.SHOP.PRE.doc && G.SHOP.PRE.doc[1])), 6000)));
-await czSection(A, 'b');await A.evaluate(() => document.getElementById('cz-p-p-guilloche').click());await sleep(500);await czSection(A, 'e');
+await czPicker(A, 'b', 'p');await A.evaluate(() => document.getElementById('cz-p-p-guilloche').click());await sleep(500);await closePicker(A);await czSection(A, 'e');
 await click(A, '[data-act="pre-load"][data-k="1"]');
 check('loading it puts the saved look back on', (await A.evaluate(() => G.SHOP.cz(G.S.nation).p)) === 'p-firsted');
 /* presets saved on another device since this page read them are kept (a save here once wrote its old copy over them) */
