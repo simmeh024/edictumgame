@@ -1239,7 +1239,7 @@ PT_HAT_S[26]=.96;PT_SHOP.w26='rp-papercrown';PT_SHOP_BY['rp-papercrown']='w26';
 ptBust=(f=>function(seed,look,old){
   const L=look||{};if(L.w!==26)return f.apply(this,arguments);
   const o=f.call(this,seed,{...L,w:0},old),c='M35 38.4Q48 35.2 61.4 32L61.6 26.2L57.8 29.4L55.4 22.2L51.4 28.2L48.4 20.6L45 28.4L41.2 23.2L39.2 30.2L35.4 26.4Z';
-  const crown=`<path class="F" d="${c}"/>`+ptL(c,.55,.9)+ptL('M35.6 34.6Q48.2 31.6 61.5 28.6',.4,.7)+`<path class="f" d="${ptC(42.4,33.4,.55)+ptC(48.6,32,.55)+ptC(54.8,30.6,.55)}"/>`;
+  const crown=`<path class="F" d="${c}"/>`+ptN(c,.7,.95)+ptN('M35.6 34.6Q48.2 31.6 61.5 28.6',.4,.7)+ptK(ptC(42.4,33.4,.55)+ptC(48.6,32,.55)+ptC(54.8,30.6,.55));
   return {...o,lay:o.lay+crown,list:[...o.list,crown],s:.96};
 })(ptBust);
 ptLockWords=(f=>function(id){return id==='w26'?unlockHow('rp-papercrown'):f.apply(this,arguments);})(ptLockWords);

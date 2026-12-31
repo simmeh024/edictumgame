@@ -18,9 +18,12 @@ const KINDS = { 'cd-passport': 'card', 'cd-lamp': 'card', 'cd-boarding': 'card',
   'tb-perf': 'boundary', 'pl-datapage': 'poster', 't-documented': 'title', 's-certified': 'stamp', 'ps-visa': 'ppshape', 'ls-id-dry': 'seal', 'lg-id-triplicate': 'sign', 'rp-lanyard': 'portrait', 'cx-thread': 'custrip', 'of-visahall': 'office' };
 const NEW = Object.keys(KINDS);
 
-test('the catalogue: €2.49, the fourteen pieces it had and twenty more, the Founder’s Package’s too, settled again for who has them', () => {
+/* the two portrait pieces of 31 December 2026 (test/portraits-two.test.mjs) */
+const LATER = ['rp-customscap', 'rp-passport'];
+
+test('the catalogue: €2.49, the fourteen pieces it had, twenty more and two for the portrait, the Founder’s Package’s too, settled again for who has them', () => {
   assert.equal(P.amount, 249); assert.ok(P.giftable && P.kind === 'once' && !P.optional && !P.until);
-  assert.equal(P.grants.length, 34); assert.deepEqual(P.grants.slice(14), NEW); assert.ok(P.grants.slice(0, 14).every(id => !KINDS[id]) && P.grants.includes('cd-holo'), 'nothing taken out');
+  assert.equal(P.grants.length, 36); assert.deepEqual(P.grants.slice(14), [...NEW, ...LATER]); assert.ok(P.grants.slice(0, 14).every(id => !KINDS[id]) && P.grants.includes('cd-holo'), 'nothing taken out');
   for (const id of P.grants) assert.ok(F.grants.includes(id), `${id}: the Founder’s Package has it`); assert.equal(F.amount, 999); assert.deepEqual(F.includes, ['idpack']);
   const top = Math.max(...Object.values(CAT).map(p => p.grantsV || 1)); assert.equal(P.grantsV, top, 'accounts settled before are settled again'); assert.equal(F.grantsV, top);
   for (const [p, Q] of Object.entries(CAT)) if (p !== 'idpack' && p !== 'founder') for (const id of [...(Q.grants || []), ...(Q.collection || []), ...(Q.drops || []).flatMap(d => d.ids)]) assert.ok(!KINDS[id], `${id} is new, not ${p}’s`);

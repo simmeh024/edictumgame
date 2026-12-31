@@ -17,11 +17,14 @@ const KINDS = { 'sh-heart': 'shield', 'c-lovebirds': 'charge', 'e-lovebirds': 'e
   'np-ribbon': 'plate', 'mo-rose': 'dome', 'pb-hearts': 'ppback' };
 const cut = (from, to) => { const i = src.indexOf(from); assert.ok(i >= 0, from); const j = src.indexOf(to, i); assert.ok(j > i, to); return src.slice(i, j + to.length); };
 
-test('the catalogue: €0.99 once, giftable, fifteen pieces, on sale 1 February 00:00 UTC until 15 February 00:00 UTC', () => {
+/* the two portrait pieces of 31 December 2026 (test/portraits-two.test.mjs) */
+const LATER = ['rp-rosecrown', 'rp-rose'];
+
+test('the catalogue: €0.99 once, giftable, seventeen pieces, on sale 1 February 00:00 UTC until 15 February 00:00 UTC', () => {
   assert.equal(V.name, 'Valentine’s Pack'); assert.equal(V.kind, 'once'); assert.equal(V.amount, 99);
   assert.equal(V.from, '2027-02-01T00:00:00Z'); assert.equal(V.until, '2027-02-15T00:00:00Z');
   assert.ok(V.giftable && V.optional, 'giftable, and offered once its Paddle price is set');
-  assert.deepEqual([...V.grants].sort(), Object.keys(KINDS).sort());
+  assert.deepEqual([...V.grants].sort(), [...Object.keys(KINDS), ...LATER].sort());
   for (const [p, P] of Object.entries(C)) if (p !== 'valpack') for (const id of P.grants || []) assert.ok(!V.grants.includes(id), id + ' is new, not ' + p + '’s');
 });
 

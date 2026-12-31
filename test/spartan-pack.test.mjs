@@ -21,12 +21,15 @@ const KINDS = { 'sh-hoplon': 'shield', 'c-lambda': 'charge', 'c-corinth': 'charg
   /* for the newer parts of the game (22 December 2026) */
   'np-meander': 'plate', 'mo-hoplite': 'dome', 'pb-shieldwall': 'ppback' };
 
-test('the catalogue: €1.49 once, giftable, thirty-three pieces, and no window of its own', () => {
+/* the two portrait pieces of 31 December 2026 (test/portraits-two.test.mjs) */
+const LATER = ['rp-linencuirass', 'rp-roundshield'];
+
+test('the catalogue: €1.49 once, giftable, thirty-five pieces, and no window of its own', () => {
   assert.equal(P.name, 'Spartan Pack'); assert.equal(P.kind, 'once'); assert.equal(P.amount, 149);
   assert.ok(P.giftable && P.optional, 'giftable, and offered once its Paddle price is set');
   assert.ok(!P.from && !P.until, 'it stays in the Shop: only the discount has a week');
   assert.equal(Object.keys(KINDS).length, 33);
-  assert.deepEqual([...P.grants].sort(), Object.keys(KINDS).sort());
+  assert.deepEqual([...P.grants].sort(), [...Object.keys(KINDS), ...LATER].sort());
   for (const [p, Q] of Object.entries(C)) if (p !== 'sparpack') for (const id of Q.grants || []) assert.ok(!P.grants.includes(id), id + ' is new, not ' + p + '’s');
 });
 

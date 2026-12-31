@@ -18,11 +18,14 @@ const KINDS = { 't-evergreen': 'title', 'e-reindeer': 'emblem', 'fp-aurora': 'fp
   /* for the newer parts of the game (22 December 2026) */
   'np-icicle': 'plate', 'mo-snowglobe': 'dome', 'pb-frost': 'ppback' };
 
-test('the catalogue: €1.99 once, giftable, twenty-three pieces, on sale 1 December 00:00 UTC until 31 December 00:00 UTC', () => {
+/* the two portrait pieces of 31 December 2026 (test/portraits-two.test.mjs) */
+const LATER = ['rp-bobblehat', 'rp-earmuffs'];
+
+test('the catalogue: €1.99 once, giftable, twenty-five pieces, on sale 1 December 00:00 UTC until 31 December 00:00 UTC', () => {
   assert.equal(W.name, 'Winter Pack'); assert.equal(W.kind, 'once'); assert.equal(W.amount, 199);
   assert.equal(W.from, '2026-12-01T00:00:00Z'); assert.equal(W.until, '2026-12-31T00:00:00Z');
   assert.ok(W.giftable && W.optional, 'giftable, and offered once its Paddle price is set');
-  assert.deepEqual([...W.grants].sort(), Object.keys(KINDS).sort());
+  assert.deepEqual([...W.grants].sort(), [...Object.keys(KINDS), ...LATER].sort());
   for (const [p, P] of Object.entries(C)) if (p !== 'winterpack') for (const id of P.grants || []) assert.ok(!W.grants.includes(id), id + ' is new, not ' + p + '’s');
 });
 

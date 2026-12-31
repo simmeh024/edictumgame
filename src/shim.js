@@ -266,6 +266,8 @@
   /* the portraits' pieces earned in play (ptu) and the current leader's term (ptz, for the nicknames): the looks
      themselves (rpt, cpt, cdc) stay shared, since visitors see the cabinet */
   NX_KEYS.ptu = NX_KEYS.ptz = 1;
+  /* the outfits kept for each sitter in Customise › Portraits */
+  NX_KEYS.ptf = 1;
   /* the page a new nation's player last left from (game/edictum.html, lpvKeep), for the admins' funnel */
   NX_KEYS.lpv = 1;
   /* the tier II openings paid for and the Theatre upgrades counted (n.bt2): nobody else needs them */
