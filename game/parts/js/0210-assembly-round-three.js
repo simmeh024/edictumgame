@@ -83,6 +83,7 @@ function asmIdent(now){
     if(rd==='mo')o.mo=Object.assign({x:L.ti},who);
     else if(rd==='dy'&&asmDyOk(L.dy))o.dy=Object.assign({m:L.dy.m,d:L.dy.d,ti:L.ti},who);
     else if(rd==='fl'){const r=st.recs.find(x=>x.id===L.bf);if(r&&r.n.flag)o.fl=Object.assign({id:L.bf,nm:r.n.name,flag:r.n.flag},who);}
+    else if(rd==='sc'){const r=st.recs.find(x=>x.id===L.bf),q=r&&asmScrOf(r.n);if(q)o.sc=Object.assign({id:L.bf,nm:r.n.name,scr:q},who);}
     else if(rd==='gw')o.gw=Object.assign({ti:L.ti},who);
     else if(rd==='tl'&&L.ta&&L.tb&&L.ta!==L.tb)o.tl=Object.assign({a:L.ta,b:L.tb,na:L.tan||'',nb:L.tbn||'',ti:L.ti},who);}}catch(e){}
   return o;
@@ -95,15 +96,22 @@ function asmDayToday(now){
   asmDayMemo={k,v};return v;
 }
 function asmDayMood(id,now){now=now||Date.now();if(!asmDayToday(now))return 0;try{return asmMoodMember(id,now)?ASM_DAY_MOOD:0;}catch(e){return 0;}}
+/* a nation's script as the region would keep it: the whole recipe, so it stays as it was when the nation changes its own
+   (the numbers a nation never chose follow from its name, scrDef) */
+function asmScrOf(n){try{return n&&n.name?Object.assign({},scrOf(n),{on:[],k:String(n.seed||n.name)}):null;}catch(e){return null;}}
+/* the region's script, or null; words of the region written in it */
+function asmScr(I){const q=I&&I.sc&&scrClean(I.sc.scr);return q?Object.assign(scrDef({seed:I.sc.scr.k,name:String(I.sc.nm||'')}),q,{on:[]}):null;}
+function asmScrLine(I,t,cls){const sp=asmScr(I);return sp?scrLine({name:REG.name},t,{sp,cls:cls||''}):'';}
 /* the identity as a card: on the Region page and the Assembly's Rulebook tab */
 function asmIdentHTML(now,full){
   const I=asmIdent(now),bits=[];
   if(I.fl&&I.fl.flag)bits.push(`<div class="asm-id-fl"><span class="asm-id-flag">${flagSVG(I.fl.flag,'The banner of '+REG.name)}</span><span class="hint">The banner: the flag of ${esc(I.fl.nm||'a member')}</span></div>`);
-  const txt=[];
+  const txt=[],sc=asmScrLine(I,REG.name,'scr-big');
+  if(sc)txt.push(`<div class="asm-id-scr">${sc}${I.mo&&I.mo.x?asmScrLine(I,I.mo.x):''}<span class="hint">The region’s script: the signs of ${esc(I.sc.nm||'a member')}</span></div>`);
   if(I.mo&&I.mo.x)txt.push(`<p class="asm-id-mo">“${esc(I.mo.x)}”</p>`);
   if(I.dy&&asmDyOk(I.dy))txt.push(`<p class="hint">${asmDayToday(now)?`<b>Today is ${esc(I.dy.ti||'the region’s day')}</b>: every member’s cities have +${ASM_DAY_MOOD} mood.`:`The region’s day: ${esc(I.dy.ti||'a holiday')}, ${esc(asmDyWords(I.dy))}${full?`. On it, every member’s cities have +${ASM_DAY_MOOD} mood`:''}.`}</p>`);
   if(I.gw)txt.push(`<p class="hint">${esc(I.gw.ti||'A Regional Gateway')}: every member with an Airport of tier II may fly to other regions from it, once the region has paid for it (World Gateway page).</p>`);
-  if(!bits.length&&!txt.length)return full?`<p class="hint asm-id-none">The region has no motto, banner or day yet. Any member can propose one: choose “Decide for the region” when tabling a proposal.</p>`:'';
+  if(!bits.length&&!txt.length)return full?`<p class="hint asm-id-none">The region has no motto, banner, day or script yet. Any member can propose one: choose “Decide for the region” when tabling a proposal.</p>`:'';
   return `<div class="asm-id">${bits.join('')}<div class="asm-id-t">${txt.join('')}${full?'<p class="hint">Chosen by the Assembly; any member can propose a change.</p>':''}</div></div>`;
 }
 
@@ -148,8 +156,8 @@ function asmAdvice(n,L){
     if(L.tg===me){sc=C.tg==='c'?9:-9;why=C.tg==='c'?'It honours us. Accept graciously.':'It is aimed at us. We vote against it, loudly.';}
     else{const a=aff(L.tg);if(a===null)why='We know too little of them to say.';else{sc=C.tg==='c'?(a-62)/8:(58-a)/8;why=a>=70?`We get on well with ${nm(L.tg)} (affinity ${a}).`:a<=50?`We have little love for ${nm(L.tg)} (affinity ${a}).`:`We have no strong feelings about ${nm(L.tg)} (affinity ${a}).`;}}
   }else if(C.rd){
-    const id=C.rd==='fl'?L.bf:L.by;
-    if(id===me){sc=9;why=C.rd==='fl'?'Our own flag over the whole region. Vote for it.':'It is our own proposal.';}
+    const id=asmRdBf(C.rd)?L.bf:L.by;
+    if(id===me){sc=9;why=C.rd==='fl'?'Our own flag over the whole region. Vote for it.':C.rd==='sc'?'The whole region writing in our signs. Vote for it.':'It is our own proposal.';}
     else{const a=aff(id);if(a===null)why='A matter of taste, and the taste is yours.';else{sc=(a-62)/8;why=a>=70?`A matter of taste, but we get on well with ${nm(id)}.`:a<=50?`A matter of taste, and ${nm(id)} is no friend of ours.`:'A matter of taste. Vote as you like.';}}
   }else{
     const e=asmFx(cat,L.g),terms=[];
@@ -274,11 +282,11 @@ function asmBookTotalHTML(bk,who){
 }
 
 /* ── decisions for the region (motto, banner, day): what passing one does, in words (plain text; asmRdWhatH for a page) ── */
-function asmRdWhat(L){const rd=asmRd(L&&L.cat);if(rd==='mo')return `“${L.ti}” becomes the region’s motto`;if(rd==='fl')return `the flag of ${L.bfn||'a nation of the region'} becomes the region’s banner`;if(rd==='dy')return `${asmDyWords(L.dy)||'a day of the year'} becomes the region’s day, “${L.ti}”`;if(rd==='tl')return `the region charters “${L.ti}”, a railway from ${L.tan||'one nation'} to ${L.tbn||'another'}, built stretch by stretch by the nations along it`;if(rd==='gw')return `the region builds a Gateway of its own, “${L.ti}”`;return '';}
+function asmRdWhat(L){const rd=asmRd(L&&L.cat);if(rd==='mo')return `“${L.ti}” becomes the region’s motto`;if(rd==='fl')return `the flag of ${L.bfn||'a nation of the region'} becomes the region’s banner`;if(rd==='sc')return `the script of ${L.bfn||'a nation of the region'} becomes the region’s script`;if(rd==='dy')return `${asmDyWords(L.dy)||'a day of the year'} becomes the region’s day, “${L.ti}”`;if(rd==='tl')return `the region charters “${L.ti}”, a railway from ${L.tan||'one nation'} to ${L.tbn||'another'}, built stretch by stretch by the nations along it`;if(rd==='gw')return `the region builds a Gateway of its own, “${L.ti}”`;return '';}
 const asmRdWhatH=L=>esc(asmRdWhat(L));
 function asmRdFx(L,lead){
-  const rd=asmRd(L.cat),r=rd==='fl'&&L.bf?asmRecs().find(x=>x.id===L.bf):null;
-  return `<div class="asm-fxbox asm-rdfx"><p class="lbl">${lead||'If it passes'}</p>${r&&r.n.flag?`<p class="asm-id-flag">${flagSVG(r.n.flag,'Flag of '+r.n.name)}</p>`:''}<p>${cap1(asmRdWhatH(L))}.${rd==='dy'?` Each year on that day, every member’s cities have +${ASM_DAY_MOOD} mood.`:''}${rd==='tl'?' '+esc(tlFxText(L)):''}${rd==='gw'?' Every nation may give materials for it on the World Gateway page, and once it is paid for, any nation with a tier II Airport or better can fly to other regions from it.':''}</p><p class="hint">It asks nothing else of the members and never enters the rulebook. A later decision of the same kind replaces it.</p></div>`;
+  const rd=asmRd(L.cat),r=asmRdBf(rd)&&L.bf?asmRecs().find(x=>x.id===L.bf):null,sc=rd==='sc'&&r?asmScrLine({sc:{nm:r.n.name,scr:asmScrOf(r.n)}},REG.name,'scr-big'):'';
+  return `<div class="asm-fxbox asm-rdfx"><p class="lbl">${lead||'If it passes'}</p>${sc?`<p class="asm-id-scr">${sc}</p>`:''}${rd==='fl'&&r&&r.n.flag?`<p class="asm-id-flag">${flagSVG(r.n.flag,'Flag of '+r.n.name)}</p>`:''}<p>${cap1(asmRdWhatH(L))}.${rd==='dy'?` Each year on that day, every member’s cities have +${ASM_DAY_MOOD} mood.`:''}${rd==='tl'?' '+esc(tlFxText(L)):''}${rd==='gw'?' Every nation may give materials for it on the World Gateway page, and once it is paid for, any nation with a tier II Airport or better can fly to other regions from it.':''}</p><p class="hint">It asks nothing else of the members and never enters the rulebook. A later decision of the same kind replaces it.</p></div>`;
 }
 /* the draft as a resolution, for the preview */
 function asmRdDraftL(d){const r=d.bf?asmRecs().find(x=>x.id===d.bf):null;return Object.assign({cat:d.cat,ti:asmClean(d.ti,ASM_TI)||'…',bf:d.bf||'',bfn:r?r.n.name:d.bfn||'',dy:{m:+d.dm||0,d:+d.dd||0}},asmRd(d.cat)==='tl'?tlDraftEnds(d):{});}
@@ -287,6 +295,8 @@ function asmRdFields(d,st,now){
   const rd=asmRd(d.cat),ed=!!S.asmEdit;
   if(rd==='fl'){const mem=st.recs.filter(r=>asmMemberAt(r.n,now)&&r.n.flag).sort((x,y)=>String(x.n.name).localeCompare(String(y.n.name)));
     return `<div class="field"><label for="asm-bf">The nation whose flag the region flies</label><select class="input" id="asm-bf" data-asm="bf"${ed?' disabled':''}><option value="">Choose a member…</option>${mem.map(r=>`<option value="${esc(r.id)}"${r.id===d.bf?' selected':''}>${esc(r.n.name)}${r.me?' (you)':''}</option>`).join('')}</select></div>`;}
+  if(rd==='sc'){const mem=st.recs.filter(r=>asmMemberAt(r.n,now)&&r.n.scr).sort((x,y)=>String(x.n.name).localeCompare(String(y.n.name)));
+    return `<div class="field"><label for="asm-bf">The nation whose script the region writes in</label><select class="input" id="asm-bf" data-asm="bf"${ed?' disabled':''}><option value="">Choose a member…</option>${mem.map(r=>`<option value="${esc(r.id)}"${r.id===d.bf?' selected':''}>${esc(r.n.name)}${r.me?' (you)':''}</option>`).join('')}</select><p class="hint">Members that have designed a script in the Script Studio.</p></div>`;}
   if(rd==='tl')return tlFieldsHTML(d,ed);
   if(rd==='dy')return `<div class="field asm-dy"><span class="flabel" id="asm-dy-l">The day</span><div class="name-row" role="group" aria-labelledby="asm-dy-l"><input class="input" id="asm-dd" data-asm="dd" type="number" min="1" max="31" inputmode="numeric" value="${esc(String(d.dd||''))}" placeholder="21" aria-label="Day of the month"${ed?' disabled':''}><select class="input" id="asm-dm" data-asm="dm" aria-label="Month"${ed?' disabled':''}><option value="">Month…</option>${ASM_MONTHS.map((m,i)=>`<option value="${i+1}"${+d.dm===i+1?' selected':''}>${m}</option>`).join('')}</select></div></div>`;
   return `<div class="field"><span class="flabel">A motto</span><p class="hint">The title is the motto: up to ${ASM_TI} characters.</p></div>`;
@@ -294,6 +304,9 @@ function asmRdFields(d,st,now){
 /* ready-made banner proposals ({N}: the nation named) */
 const ASM_RD_FL=[['Under One Banner','Let the whole region fly the flag of {N} at its borders, its Games and its Assembly. It is the handsomest flag we have, and {N} has promised to share.'],
   ['The Flag of {N} for All','One flag for the region, so the maps stop looking like a quilt. {N}’s will do nicely.']];
+/* and for the region's script */
+const ASM_RD_SC=[['One Region, One Hand','Let the region write its name in the script of {N}. It is handsome, it is legible, and nobody else can forge it by accident.'],
+  ['The Signs of {N} for All','Our signposts disagree about the alphabet. Let them all be painted in the signs of {N}, and let the painters be paid by the letter.']];
 /* the rulebook's total on a nation page, for a member of this region */
 function asmRecTotal(x){try{const now=Date.now(),st=asmState(now),r=st.recs.find(y=>y.id===x.id);if(!r||!asmMemberAt(r.n,now))return '';return asmBookTotalHTML(asmBookAt(st.c,st.L),x.me?'you':esc(x.n.name));}catch(e){return '';}}
 /* a past count's own vote: the member's own, else how its seat voted without it (vb) */
