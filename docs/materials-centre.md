@@ -84,7 +84,7 @@ It cannot see whether the running costs were paid either, so half speed and turn
 
 This is why the building has a daily limit. Without one, a forged save could claim any number of credits.
 
-`SAVE_BV` is 7 since this building: an older page would drop it ([old-pages.md](old-pages.md)).
+`SAVE_BV` is 10 since this building: an older page would drop it ([old-pages.md](old-pages.md)).
 
 ## Tests
 

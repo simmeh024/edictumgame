@@ -32,6 +32,7 @@ achDef('air','air-skies','s','Open Skies','Have an open skies treaty in force.',
 achDef('air','air-order','s','A Full Hold',`Fly an order of ${fmt0(AIR_RULES.order)} a day by air.`,1,x=>achYes(aT(x,'air:big')),{fm:'bool'});
 achDef('air','air-far','s','Beyond the Map’s Edge','Open a long-haul flight to another region.',1,x=>Math.min(1,aKeys(x,'airreg:')));
 achDef('air','air-days30','s','On Time, Every Time','Fly for 30 days without cancelling a flight.',30,x=>airStreak(x.n,x.now));
-achDef('air','air-all','g','Every Gate Lit',`Keep ${AIR_RULES.max} air routes at once, as many as a nation may.`,AIR_RULES.max,x=>airUp(x.n).length);
+/* twelve was the most a nation might keep until 31 December 2026: the goal stayed when the limit went up */
+achDef('air','air-all','g','Every Gate Lit','Keep 12 air routes at once.',12,x=>airUp(x.n).length);
 achDef('air','air-days100','p','The Hundred Days','Fly for 100 days without cancelling a flight.',100,x=>airStreak(x.n,x.now));
 achDef('air','air-regions','p','Round the Known World','Open a long-haul flight to every other open region, not all at once.',Math.max(1,AIR_REGS()),x=>aKeys(x,'airreg:'));
