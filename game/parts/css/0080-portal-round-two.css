@@ -155,7 +155,7 @@ svg.cu-note.cu-note-v{width:28%!important;min-width:56px;height:auto!important;m
 .cu-uvl,.cu-uvm{opacity:0}.cst-cv[data-see="uv"] .cu-uvl,.cst-cv[data-see="uv"] .cu-uvm{opacity:1}
 .cu-heat{transition:opacity 1.6s ease}.cu-note:hover .cu-heat{opacity:.12}
 @media (prefers-reduced-motion:reduce){.cu-heat{transition:none}}
-.fs-flagrow{display:flex;align-items:flex-start;gap:0;width:min(560px,92%)}.fs-pole{flex:0 0 9px;align-self:stretch;min-height:240px;background:linear-gradient(90deg,#8a8f94,#d9dde0,#7a7f84);border-radius:4px;margin-top:-8px}
+.fs-flagrow{--fw:min(560px,92%);display:flex;align-items:flex-start;gap:0;width:var(--fw)}.fs-pole{flex:0 0 9px;align-self:stretch;min-height:240px;background:linear-gradient(90deg,#8a8f94,#d9dde0,#7a7f84);border-radius:4px;margin-top:-8px}
 .fs-flag{flex:1;min-width:0;line-height:0}.fs-flag>svg:first-child{width:100%;height:auto;display:block;aspect-ratio:3/2;filter:drop-shadow(0 4px 10px rgba(0,0,0,.2))}
 .fs-flag[data-pr="r12"]>svg:first-child{aspect-ratio:2/1}.fs-flag[data-pr="r35"]>svg:first-child{aspect-ratio:5/3}.fs-flag[data-pr="r11"]>svg:first-child{aspect-ratio:1/1;width:66%}
 .fs-flag .cst-ov{width:100%;height:100%}.fs-see{width:min(520px,92%)}.fs-see svg{width:100%;height:auto;display:block;border-radius:8px}
@@ -210,7 +210,10 @@ svg.cu-note.cu-note-v{width:28%!important;min-width:56px;height:auto!important;m
   .fst .fs-ess,.fst .fs-save{position:fixed;bottom:0;z-index:6;background:var(--sheet);padding:8px 10px calc(8px + env(safe-area-inset-bottom));margin:0;border:0;border-top:1px solid var(--rule);box-shadow:0 -4px 12px rgba(0,0,0,.08);max-width:none}
   .fst .fs-ess{left:0;right:50%}.fst .fs-save{right:0;left:50%;justify-content:flex-end}.fst{padding-bottom:64px}
   .fst .fs-bar .cst-h{font-size:15px}.fst .cst-stsw{margin-left:4px}.fst .cst-stsw select{max-width:118px}.fst .fs-bar{row-gap:6px}}
-@media (max-width:1000px){.fst .cst-proof{position:static;max-width:none;margin:8px 0 0;display:flex;flex-wrap:wrap;gap:4px}}
+/* the check's notes stand on a row of their own between the flag and its tools, never over the flag */
+.fst .cst-proof{position:static;max-width:none;display:flex;flex-wrap:wrap;gap:4px;padding:5px 8px;border-top:1px solid var(--rule)}
+/* on a low screen the flag and the other views shrink to the canvas, whole, rather than lose their foot */
+@media (min-width:1001px){.fst .cst-cv{container-type:size}.fst .fs-flagrow{--fw:min(560px,92%,calc((100cqh - 24px) * 1.5 + 9px))}.fst .fs-see{width:min(520px,92%,calc((100cqh - 16px) * 1.2))}}
 .fs-ud{display:flex;gap:0}.fs-stripes{display:grid;gap:4px}.fs-sr{display:grid;grid-template-columns:22px 40px 1fr;gap:6px;align-items:center}.fs-sr input[type=color]{width:40px;height:24px;padding:0;border:1px solid var(--rule);border-radius:4px}.fs-sr input[type=range]{width:100%;accent-color:var(--accent)}
 .fs-hist{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}.fs-hfig{margin:0;display:grid;gap:4px}.fs-hfig>svg{width:100%;height:auto;aspect-ratio:3/2;box-shadow:0 1px 4px rgba(0,0,0,.2)}.fs-hfig figcaption{font-size:11.5px;color:var(--ink-2)}.fs-hist-m{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}.fs-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:5px}.fs-tiles .tile{padding:2px;min-height:0;height:auto;aspect-ratio:3/2;width:100%}.fs-tiles .tile svg{width:100%;height:100%;display:block}.fst .cst-lay{grid-template-columns:22px 1fr 50px 44px 22px!important}.fst .cst-lay.fs-hid .cst-lnm{opacity:.45;text-decoration:line-through}.fst .fs-split{display:grid;gap:6px}.fst .fs-split .hint{margin:0}.cst-ov .fs-rot{cursor:grab}
 .as-pap{position:relative;width:min(440px,92%);line-height:0}.as-pap .as-big{width:100%;height:auto;display:block}.as-pap .cst-ov{position:absolute;inset:0;width:100%;height:100%}
