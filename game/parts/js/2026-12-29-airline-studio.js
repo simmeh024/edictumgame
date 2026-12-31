@@ -66,6 +66,36 @@ function alCard(x,now){
 }
 NATION_SECTIONS.push(nvTag('honours',alCard));vsAdd('air',alCard);
 
+/* ── the Overview: a paragraph on the airline of a nation with an Airport (31 December 2026, the owner: "if a nation has a
+   national airline include a small paragraph in the nations summary"), above the one on its currency ──
+   Where its aircraft are at home, where they fly, and what it is like on board: the record's own facts, phrased by a pick
+   seeded on the nation, so that it reads the same for everyone and does not change by itself. x is the nation as a visitor
+   sees it (0460; left out on the nation's own page): a city or a trade deal its government keeps classified is not told to
+   them. Plain words, escaped once at the end. '' without an airline: a computer nation, or one without an Airport */
+function alOverview(n,x,now=Date.now()){
+  if(!n||n.npc||!airMine(n))return '';
+  const T=territory(),hi=T.list.findIndex(z=>z.n===n||!!x&&z.id===x.id);if(hi<0)return '';
+  const hid=k=>!!x&&clsHide(x,k,now),L=airlineOf(n),seed=hash(String(n.seed||n.name)+'|airline-story'),pick=(a,s=0)=>a[(seed>>>s)%a.length];
+  const P=(airPorts(T,now).of.get(hi)||[]).slice().sort((a,b)=>b.t-a.t||b.u-a.u||a.c-b.c),A=P[0],R=airList(T,hi,now),J=airJoint(T,T.list[hi].id,now);
+  const paint=n.aln?'a livery of its own design':'the colours of the flag',more=P.length-1;
+  if(!P.length&&!R.length){
+    const c=cityList(n).find(c=>(c.b||[]).some(b=>b&&b.k==='airport'&&b.d>now));
+    return c?esc(`The national airline, ${L.n}, has painted its first aircraft in ${paint} and waits only for the runway${hid('cit')?'':` at ${cityLabel(n,c)}`} to be finished.`):'';
+  }
+  const at=A&&!hid('cit')?`the ${A.t>=2?BTIER.airport[Math.min(4,A.t)].lines[A.ln].n:'Airport'} ${A.t>=2?'at':'of'} ${A.nm}${more?` and ${more===1?'one other Airport':more+' other Airports'}`:''}`:'';
+  const s1=at?pick([`${L.n}, the national airline, flies from ${at}, its aircraft painted in ${paint}.`,`The aircraft of ${L.n}, the national airline, are painted in ${paint} and call ${at} home.`,`Visitors often arrive with ${L.n}, the national airline, which flies in ${paint} from ${at}.`]):`${L.n} is the national airline, its aircraft painted in ${paint}.`;
+  /* where it flies now: a trade deal's flight counts for a visitor only while trade is no secret */
+  const U=a=>[...new Set(a)],few=a=>list(a.length>4?a.slice(0,3).concat(`${a.length-3} more nations`):a),up=R.filter(q=>!q.st),own=up.filter(q=>q.r.k==='own').length;
+  const to=U(up.filter(q=>q.r.k==='pax'||q.r.k==='deal'&&!hid('trd')).map(q=>q.j).concat(J.flatMap(o=>o.i===hi?[o.j]:o.j===hi?[o.i]:[]))).filter(i=>i!==hi).map(i=>T.list[i].n.name);
+  const far=U(up.filter(q=>q.r.k==='far').map(q=>(REG_BY_ID[q.r.rg]||{}).name)).filter(Boolean);
+  const s2=to.length||far.length?`It flies ${to.length?`to ${few(to)}`:''}${to.length&&far.length?', and ':''}${far.length?`as far as ${far.length>2?`${far.length} other regions`:list(far)}`:''}${own?`, and between ${poss(n.name)} own cities`:''}.`
+    :own?`Its flights link ${poss(n.name)} own cities, and foreign routes are said to be under study.`
+    :up.length||R.length&&hid('trd')?'':R.length?'All of its flights are grounded for now, which the departures board calls a short delay.':pick(['It has yet to open its first route, and its pilots have become very good at cards.','It flies nowhere yet, though the duty-free shop is doing well.'],6);
+  const s3=A&&(to.length||far.length||own)?pick([n.dish&&`Every passenger is served ${n.dish}, whether they asked for it or not.`,n.animal&&`Its safety film stars the ${n.animal}, and is the most watched film in the nation.`,n.anthem&&`The national anthem is played on landing, and passengers are expected to know the words.`,'Its timetable is regarded by regular passengers as a work of fiction.'].filter(Boolean),12):'';
+  return [s1,s2,s3].filter(Boolean).map(esc).join(' ');
+}
+describe=(f=>function(n,x){const P=f.apply(this,arguments);let t='';try{t=alOverview(n,x);}catch(e){}if(t)P.splice(P.length-1,0,t);return P;})(describe);
+
 /* ── How to play ── */
 {const h=HELP_EXT.find(x=>x.k==='airroutes');if(h)h.body=(f=>()=>f().replace('</p>\n  <p>A route is grounded','</p>\n  <p>In the <b>Airline Studio</b>, on the Air routes page and in Customise, you design its logo: an emblem on a badge, the lettering of its name, and the aircraft it is painted on. It costs nothing, and you may change it as often as you like.</p>\n  <p>A route is grounded'))(h.body);}
-if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.airline=()=>({ALST,airLogo,airlineOf,airlineClean,alStudio,alCard,alSyms,mod:()=>lzMod('airstudio'),art:()=>lzMod('airlogo'),field:alField});}catch(e){}
+if(typeof window.EDICTUM_PROBE==='function')try{window.EDICTUM_PROBE.airline=()=>({ALST,airLogo,airlineOf,airlineClean,alStudio,alCard,alOverview,alSyms,mod:()=>lzMod('airstudio'),art:()=>lzMod('airlogo'),field:alField});}catch(e){}
