@@ -84,8 +84,10 @@ test('switched off, the functions firebase-tools finds have no schedule and need
     assert.equal(off.endpoints.haaleshExileClock,undefined,'off: no exile server clock');
     assert.ok(on.endpoints.caResolveTick?.scheduleTrigger, 'on: the Citadel Ares resolver tick is scheduled');
     assert.equal(off.endpoints.caResolveTick, undefined, 'off: no resolver tick');
+    assert.ok(on.endpoints.gamesSettle?.scheduleTrigger, 'on: the Games’ weekly settling is scheduled');
+    assert.equal(off.endpoints.gamesSettle, undefined, 'off: no settling');
     assert.ok(!apis(off).includes(API), 'and firebase-tools has no Cloud Scheduler API to switch on');
-    assert.deepEqual(Object.keys(off.endpoints).sort(), Object.keys(on.endpoints).filter(k => !['homeLive','haaleshExileClock','caResolveTick'].includes(k)).sort(), 'every other function still goes out');
+    assert.deepEqual(Object.keys(off.endpoints).sort(), Object.keys(on.endpoints).filter(k => !['homeLive','haaleshExileClock','caResolveTick','gamesSettle'].includes(k)).sort(), 'every other function still goes out');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

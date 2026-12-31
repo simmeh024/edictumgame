@@ -140,7 +140,7 @@ const GLOSS=[
   ['veto(?:es|ed)?','Veto','Dismisses an edict and leaves your nation as it was.','issues'],
   ['crisis|crises','Crisis','An edict with a twelve-hour clock. When the clock runs out, the minister it names decides in your name.','issues'],
   ['renown','Renown','An alliance’s standing, earned by its members playing, trading and fighting together. It raises the alliance’s level.','alli'],
-  ['captured cit(?:y|ies)','Captured city',()=>`A city taken in war, or a free city, settlement or tribe that joined you. Each nation may hold ${CQ_MAX}, more with a Hall of Keys.`,'captured'],
+  ['captured cit(?:y|ies)','Captured city',()=>`A city taken in war, or a free city or tribe that joined you. Each nation may hold ${CQ_MAX}, more with a Hall of Keys.`,'captured'],
   ['truce','Truce','After peace, a time in which neither side may declare war again.','war'],
   ['Registered Nations?','Registered Nation','A nation linked to a Google, Discord, Microsoft or email sign-in. It can do everything, on every device.','account-types'],
   ['Guest Nations?','Guest Nation','A nation not yet linked to a sign-in. It plays on this device, and a few things wait until you link one.','account-types'],

@@ -6,8 +6,8 @@
                 its wars, deals and alliance seats end; nobody may start a new war with it
      Unrest     35 days (up to 7 later for a happy, free nation, up to 7 sooner for a harsh one, so never before
                 Neglected nor after Dormant): its cities break away as free cities, one every five days
-     Dormant    50 days (30 for a nation played on fewer than 3 days): what is left goes, its cities stay behind as
-                settlements, and the old wake screen asks for its name
+     Dormant    50 days (30 for a nation played on fewer than 3 days): what is left goes, its cities with it, and the
+                old wake screen asks for its name
 
    Until 8 December 2026 the stages came at 30, 50 and 100 days (the shift was 15, the letters went at 21, 45 and 90);
    the owner halved the long sleep to 50 days and the stages before it moved up with it.
@@ -22,7 +22,7 @@
 const TEST_EPOCH = typeof process !== 'undefined' && process.env ? Number(process.env.EDICTUM_FADE_EPOCH) || 0 : 0;
 export const FADE = {
   epoch: TEST_EPOCH || Date.UTC(2026, 10, 30), quiet: 14, neglect: 25, unrest: 35, dormant: 50, old: 250, driveBy: 30, played: 3,
-  warn: [21, 30, 45], rate: 0.015, ring: 2, revoltGap: 5, shift: 7, dibs: 2, reclaim: 7, gw: 30, revoltMax: 12, settleMax: 12
+  warn: [21, 30, 45], rate: 0.015, ring: 2, revoltGap: 5, shift: 7, dibs: 2, reclaim: 7, gw: 30, revoltMax: 12
 };
 export const DAY = 86400000;
 const num = v => typeof v === 'number' && isFinite(v) ? v : 0;
