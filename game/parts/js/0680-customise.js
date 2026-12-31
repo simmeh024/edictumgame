@@ -217,13 +217,16 @@ function unlockShow(id){
   const t=unlockTarget(id);if(!t||!S.nation)return false;
   S.notifOpen=false;S.openIssue=null;S.result=null;if(t.sec)czTabFor('cz-sec-'+t.sec);
   UXP.pulse=t.target;uxOpen(t.view,t.setup||null,t.target);if(t.late)unlockLate(t,60);
-  if(t.fstudio)setTimeout(()=>{if(S.view!=='customise')return;FS.tab=t.fstudio.tab;fsOpen();const el=document.querySelector('#fg-st '+t.fstudio.sel);if(el){el.scrollIntoView({block:'center'});el.classList.add('cz-pulse');setTimeout(()=>el.classList.remove('cz-pulse'),2600);}},450);
-  if(t.astudio)setTimeout(()=>{if(S.view!=='customise')return;AS.tab=t.astudio.tab;AS.kd=AS.q='';AS.mine=false;asOpen();const el=document.querySelector('#ar-st '+t.astudio.sel);if(el){el.scrollIntoView({block:'center'});el.classList.add('cz-pulse');setTimeout(()=>el.classList.remove('cz-pulse'),2600);}},450);
-  if(t.pstudio)setTimeout(()=>{if(S.view==='customise')ppStudio(t.pstudio);},450);
-  if(t.studio)setTimeout(()=>{if(S.view!=='customise')return;if(t.studio.mode==='coin')CST.ctab=t.studio.f==='coin.emb'?'faces':'metal';else CST.tab='style';cstOpen(t.studio.mode);
+  /* what follows a moment later is dropped when the player has gone on by then: to another page, section or link, or out of
+     the picker the link opened */
+  const lk=CZ.lk=(CZ.lk||0)+1,pk=CZ.pkAt,here=()=>CZ.lk===lk&&S.view===t.view&&(!t.sec||CZ.sec===t.sec)&&(!pk||CZ.pkAt===pk);
+  if(t.fstudio)setTimeout(()=>{if(!here())return;FS.tab=t.fstudio.tab;fsOpen();const el=document.querySelector('#fg-st '+t.fstudio.sel);if(el){el.scrollIntoView({block:'center'});el.classList.add('cz-pulse');setTimeout(()=>el.classList.remove('cz-pulse'),2600);}},450);
+  if(t.astudio)setTimeout(()=>{if(!here())return;AS.tab=t.astudio.tab;AS.kd=AS.q='';AS.mine=false;asOpen();const el=document.querySelector('#ar-st '+t.astudio.sel);if(el){el.scrollIntoView({block:'center'});el.classList.add('cz-pulse');setTimeout(()=>el.classList.remove('cz-pulse'),2600);}},450);
+  if(t.pstudio)setTimeout(()=>{if(here())ppStudio(t.pstudio);},450);
+  if(t.studio)setTimeout(()=>{if(!here())return;if(t.studio.mode==='coin')CST.ctab=t.studio.f==='coin.emb'?'faces':'metal';else CST.tab='style';cstOpen(t.studio.mode);
     const el=document.querySelector(`#cu-st [data-f="${t.studio.f}"][data-v="${t.studio.v}"]`);if(el){el.scrollIntoView({block:'center'});el.classList.add('cz-pulse');setTimeout(()=>el.classList.remove('cz-pulse'),2600);}},450);
   /* a thing not drawn where it was expected (a designer folded away) still lands in its section, not at the top */
-  setTimeout(()=>{if(S.view===t.view&&!document.querySelector(t.target)){const s=t.sec?'#cz-sec-'+t.sec:null;if(s)uxJump(s);}},400);
+  setTimeout(()=>{if(here()&&!document.querySelector(t.target)){const s=t.sec?'#cz-sec-'+t.sec:null;if(s)uxJump(s);}},400);
   return true;
 }
 /* the thing a link jumped to pulses, wherever it is (Customise tiles already do) */

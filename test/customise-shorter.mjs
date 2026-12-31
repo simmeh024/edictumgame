@@ -91,6 +91,11 @@ const size = p => p.evaluate(() => { const s = [...document.querySelectorAll('.c
   await page.mouse.move(under.x + 5, under.y); await sleep(100); const near = await say(); await page.mouse.move(under.x + 14, under.y + 4, { steps: 3 });
   const moved = await until(async () => { const t = await say(); return !/Mind the Step/.test(t) && t; });
   check('a link under a resting mouse tells of its own piece, and pointing works once the mouse moves', /Mind the Step/.test(told) && near === told && !!moved, { under, told, near, moved }); await page.keyboard.press('Escape');
+  /* a link lets go once the player has gone on: it neither pulls the page back to its section nor opens its Studio there */
+  const on = (id, slug) => page.evaluate(async ([id, slug]) => { window.__game.UX.unlockShow(id); await new Promise(r => setTimeout(r, 120)); const x = document.querySelector('[data-act="cz-pk-x"]'), had = !!x; if (x) x.click(); location.hash = '#customise/' + slug; await new Promise(r => setTimeout(r, 900));
+    return { had, hash: location.hash, sec: [...document.querySelectorAll('.cz-sec')].filter(e => e.offsetParent).map(e => e.id).join(), studio: [...document.querySelectorAll('.cst:not([hidden])')].map(e => e.id).join() }; }, [id, slug]);
+  const l1 = await on('pn-vacuum', 'flag'), l2 = await on('fp-camo', 'map');
+  check('a link lets go once the player has gone on to another section', l1.had && l1.sec === 'cz-sec-e' && l2.sec === 'cz-sec-g' && !l1.studio && !l2.studio, { l1, l2 });
   /* a Studio that was shut is no open window any more: until 31 December 2026 it kept Ctrl+K from opening */
   await go(page, 'arms'); await page.click('#cz-sec-a [data-ars="open"]'); await until(() => page.evaluate(() => { const e = document.getElementById('ar-st'); return e && !e.hidden && e.getAttribute('aria-modal') === 'true' && !!document.getElementById('as-close'); }));
   await page.keyboard.press('Control+k'); await sleep(150); const over = !!(await page.$('#qj-in'));
