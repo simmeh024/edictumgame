@@ -30,7 +30,8 @@ const KNOWS = { 1: '101 kinds 5c94, 7000 claims',
   6: '101 kinds 5c94, 7000 claims', // and a portrait's new keys and pieces in n.rpt, n.cpt and n.cdc
   8: '101 kinds 5c94, 7000 claims', // and up to 224 air routes in n.air, not twelve (docs/air-routes.md)
   9: '101 kinds 5c94, 7000 claims', // and a script's finer pen, new families and locked letters (n.scr), and the script on the flag (docs/script-studio.md)
-  10: '102 kinds d079, 7000 claims' }; // the Materials Laboratory (docs/materials-centre.md)
+  10: '102 kinds d079, 7000 claims', // the Materials Laboratory (docs/materials-centre.md)
+  11: '102 kinds d079, 7000 claims' }; // and tiers III and IV of the Production and Society buildings, and the gold on their works (docs/city-tiers.md)
 test('a new kind of building, or room for more claims, raises SAVE_BV', () => {
   const kinds = Object.keys(BQ_B).sort(), max = Number(src.match(/\nconst CLAIM_MAX=(\d+);/)[1]);
   const now = `${kinds.length} kinds ${crypto.createHash('sha256').update(kinds.join()).digest('hex').slice(0, 4)}, ${max} claims`;

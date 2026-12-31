@@ -70,7 +70,7 @@ test('a voyage and a colony as the game keeps them: bad ones dropped, fields bou
   assert.equal(h.k,'h');assert.deepEqual(J(h.cl),[10,11],'a hostile landing makes for two hexes');assert.equal(h.won,2);assert.equal(h.ty,undefined);
   assert.equal(X.lndCleanV({...v,k:'h'}),null,'a hostile landing names its enemy');
   const C=X.lndCleanC({id:'labc',c:10,t:NOW,ty:'x',h:3,d:99,nm:'Fort',sh:NOW,rl:2,pv:1,hs:1});
-  assert.deepEqual(J(C),{id:'labc',c:10,t:NOW,ty:'t',h:3,d:85,nm:'Fort',sh:NOW,rl:2,pv:1,hs:1});
+  assert.deepEqual(J(C),{id:'labc',c:10,t:NOW,ty:'t',h:3,d:95,nm:'Fort',sh:NOW,rl:2,pv:1,hs:1});
   const n={},d={lnd:[v,{id:'x'}],cln:[C],bdf:{labc:{lv:2,t:NOW},old:{lv:1,t:NOW-9*DAY},bad:{lv:7,t:NOW}},lnr:['l1','no way']};
   for(const f of ctx.NORM_HOOKS)f(n,d);
   assert.equal(n.lnd.length,1);assert.equal(n.cln.length,1);assert.deepEqual(J(n.bdf),{labc:{lv:2,t:NOW}});assert.deepEqual(J(n.lnr),['l1']);
@@ -217,7 +217,7 @@ test('an Admiralty\'s landing party: four hexes of coast, a fifth quicker, and t
   assert.equal(X.lndCleanV(v).cl.length,4,'kept by every viewer');
   const plain={...v};delete plain.adm;assert.equal(X.lndCleanV(plain).cl.length,3,'a plain Harbour\'s record: three hexes at most');
   const h=X.lndCleanV({...v,k:'h',w:'uid-2',wn:'Foeland',cl:[10,11,12,13],won:9});assert.deepEqual(J(h.cl),[10,11,12],'an Admiralty\'s hostile landing: three hexes');assert.equal(h.won,3);
-  assert.equal(X.lndCleanV({...v,d:99}).d,85,'past the limit by up to 10, and a little room');
+  assert.equal(X.lndCleanV({...v,d:99}).d,95,'past the limit by up to 20 (a High Admiralty at gold IV), and a little room');
   const {X:X2,T:T2}=south(true);assert.equal(X2.lndPlan(T2,isle,'t').ms,60*60000,'a plain Harbour: an hour');assert.equal(X2.lndPlan(T2,shore,'t').cells.length,3);
 });
 

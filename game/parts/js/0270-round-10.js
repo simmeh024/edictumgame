@@ -171,7 +171,7 @@ function bldAgg(a,B,key,x){
   return false;
 }
 /* extra capacity units from a city: room from working buildings, and dormant ones stop counting */
-function bldRoom(ct,T){const x=T.list[ct.hi],g=x?ldrWork(x.n):[];let r=0;for(const k of ct.done){const tq=ct.tr&&ct.tr[k],B=tq?bEff(k,tq.t,tq.ln):BUILDINGS[k];if(!B)continue;if(B.lead&&!g.includes(B.lead))r-=1;else if(B.room)r+=B.room*(B.xl&&B.xl.room&&ct.ug&&ct.ug[k]?CX_LV[ct.ug[k]]:1);}return r;}
+function bldRoom(ct,T){const x=T.list[ct.hi],g=x?ldrWork(x.n):[];let r=0;for(const k of ct.done){const tq=ct.tr&&ct.tr[k],B=tq?bEff(k,tq.t,tq.ln):BUILDINGS[k];if(!B)continue;if(B.lead&&!g.includes(B.lead))r-=1;else if(B.room)r+=B.room*(B.xl&&B.xl.room?tq.t>=3&&typeof tierSp==='function'?tierSp(tq.t,ct.ug&&ct.ug[k]):ct.ug&&ct.ug[k]?CX_LV[ct.ug[k]]:1:1);}return r;}
 let bfxBusy=false,BFX_HAND=null;const BFX_MEMO=new WeakMap();
 /* a nation's city aggregate, reused while cityState has not been recomputed (and for a second at most);
    economy() hands over the ones it has (BFX_HAND, with the cityState they came from) */

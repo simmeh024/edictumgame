@@ -390,8 +390,8 @@ function cxMood(ct,now){
   const rec=ct.rec,parts=[];let v=55;const add=(d,t)=>{if(d){v+=d;parts.push([d,t]);}};
   if(ct.cap)add(5,'Seat of government');
   for(const k of ct.done){const tq=ct.tr&&ct.tr[k],B=tq?bEff(k,tq.t,tq.ln):BUILDINGS[k];if(!B)continue;let d=B.mood??CX_MOOD_B[k]??(B.w?5:B.c==='soc'?3:0);const u=ct.ug&&ct.ug[k];if(d>0&&u)d+=u;add(d,B.n+(u?` (${u} ${u===1?'upgrade':'upgrades'})`:''));}
-  const oasis=tsLine(ct,'tsoasis'),bonus=ct.done.includes('tsoasis')?(oasis==='garden'?2:oasis?0:1):0;
-  const more=(tsLine(ct,'tslodge')==='sanctuary'?2:0)+(tsLine(ct,'tsobserv')==='institute'?1:0)+(tsLine(ct,'tsgrain')==='market'?1:0);
+  const oasis=tsLine(ct,'tsoasis'),bonus=ct.done.includes('tsoasis')?(oasis==='garden'?2*tsStep(ct,'tsoasis'):oasis?0:1):0;
+  const more=(tsLine(ct,'tslodge')==='sanctuary'?2*tsStep(ct,'tslodge'):0)+(tsLine(ct,'tsobserv')==='institute'?tsStep(ct,'tsobserv'):0)+(tsLine(ct,'tsgrain')==='market'?tsStep(ct,'tsgrain'):0);
   if(bonus||more)add(bonus+more,'Terrain specialty');
   const my=rec&&cxCityExtras(rec).my;if(my){add(3,'Has a mayor');if(my.tr==='populist')add(12,'A crowd-pleasing mayor');}
   if(cxRoadAt(ct.fn,ct.c,now,ct.tT))add(5,'On a road or other route');
@@ -410,14 +410,14 @@ function cxCityAgg(a,ct){const my=ct.rec&&cxCityExtras(ct.rec).my;if(!my)return;
 function cxBuildK(ct){if(!ct)return 1;const my=ct.rec&&cxCityExtras(ct.rec).my;let k=1;if(my&&my.tr==='builder')k*=0.85;if(cxRoadAt(ct.fn,ct.c,Date.now(),ct.tT))k*=0.9;
   /* an answer to one of its matters (round two): ±10% for a while */
   try{const b=ct.rec&&!ct.npc?cxRipples(ct,Date.now()).fx.bld:0;if(b)k*=1-clamp(b,-20,20)/100;}catch(e){}return k;}
-function cxHours(n,ct,key){const m=ct&&ct.done&&ct.done.includes('tsmason')?(tsLine(ct,'tsmason')==='masons'?0.9:tsLine(ct,'tsmason')?1:0.95):1;return Math.round(bHours(n,key)*cxBuildK(ct)*m*10)/10;}
+function cxHours(n,ct,key){const m=ct&&ct.done&&ct.done.includes('tsmason')?(tsLine(ct,'tsmason')==='masons'?0.95-0.05*tsStep(ct,'tsmason'):tsLine(ct,'tsmason')?1:0.95):1;return Math.round(bHours(n,key)*cxBuildK(ct)*m*10)/10;}
 
 /* defence: walls, an old soldier, and a restless city */
 function cxDefAt(T,bi,cell){
   const CS=cityState(T),now=Date.now(),notes=[];let m=1;
   const ct=CS.byCell.get(cell);
   if(ct&&ct.hi===bi){
-    if(tsLine(ct,'tsobserv')==='redoubt'){m*=1.05;notes.push('Mountain Redoubt, +5%');}
+    if(tsLine(ct,'tsobserv')==='redoubt'){const q=ct.tr.tsobserv,p=5*tsStep(ct,'tsobserv');m*=1+p/100;notes.push(`${bTierLine('tsobserv',q.t,q.ln).n}, +${p}%`);}
     const w=cxWallLv(ct.rec,now);if(w){m*=1+CX_WALL_CITY*w;notes.push(`walls at level ${w}, +${Math.round(CX_WALL_CITY*w*100)}%`);}
     const my=ct.rec&&cxCityExtras(ct.rec).my;if(my&&my.tr==='marshal'){m*=1.15;notes.push('an old soldier as mayor, +15%');}
     {let d=0;try{d=ct.rec&&!ct.npc?cxRipples(ct,now).fx.def:0;}catch(e){}if(d){m*=1+d/100;notes.push(`how a matter was answered, ${d>0?'+':'−'}${Math.abs(d)}%`);}}
@@ -467,7 +467,7 @@ function cxRefund(n,st,cost,now){for(const r of RES)st[r]=stockLimit(n,r,st[r]+M
    kept on cxUpList's line so the tests that lift that line get it too */
 function cxUpList(k,to,m,tr){const U=CX_UG[to-1];m=m||(U&&U.cost);if(!BUILDINGS[k]||!m)return null;const T=tr>=2?bTier(k,tr):null,base=bCost(null,k,true),c={};for(const r in base)c[r]=Math.max(1,Math.ceil(base[r]*m*(T?T.ug:1)-1e-9));return bMaterialCost(ugIron(c));}function ugIron(c){const t=c.timber||0;if(t<2)return c;const x=Math.round(t*0.3);c.timber=t-x;c.iron=(c.iron||0)+x;return c;}
 function cxWallList(to){const W=CX_WALL[to];if(!W)return null;const c={};for(const r in W.cost)c[r]=Math.max(1,Math.round(W.cost[r]));return bMaterialCost(c);}
-function tsUpgradeK(ct){return tsLine(ct,'tslodge')==='managed'||tsLine(ct,'tsmason')==='workshops'?0.95:1;}
+function tsUpgradeK(ct){const k=tsLine(ct,'tslodge')==='managed'?'tslodge':tsLine(ct,'tsmason')==='workshops'?'tsmason':'';return k?Math.round((1-0.05*tsStep(ct,k))*100)/100:1;}
 function cxUpQuote(n,ct,k,to,tr){const U=CX_UG[to-1],T=tr>=2?bTier(k,tr):null,base=bCost(n,k,true),c={};for(const r in base)c[r]=Math.max(1,Math.ceil(base[r]*U.cost*(T?T.ug:1)-1e-9));return {cost:bMaterialCost(ugIron(c)),hours:Math.max(0.1,Math.round(bHours(n,k)*U.h*(T?T.uh:1)*cxBuildK(ct)*(typeof tsUpgradeK==='function'?tsUpgradeK(ct):1)*10)/10),...(typeof cxUpGoldList==='function'&&cxUpGoldList(k,to,tr)>0?{gold:cxUpGoldList(k,to,tr)}:{})};}
 function cxBusyLeft(b,now){const e=cxBldExtras(b,now),d=e.tu&&e.tu.d>now?e.tu.d:e.uu?e.uu.d:now;return fmtDur(Math.max(0,d-now));}
 function cxUpBusy(rec,now){return ((rec&&rec.b)||[]).find(b=>{if(!b||!cxUpgradable(b.k))return false;const e=cxBldExtras(b,now);return e.uu&&e.uu.d>now||e.tu&&e.tu.d>now;})||null;}
