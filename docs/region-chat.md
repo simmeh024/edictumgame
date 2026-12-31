@@ -396,6 +396,17 @@ opens its category's list first. The probe's `G.CHAT()` gives `cats`, `flat` and
     (`rcHello/~{reg} {w: [{t, k}]}`); never for a silenced account. Otherwise it answers `{ok: true, skip}`
     (`done`, `old`, `again`, `busy`, `silenced`) and writes nothing. `rcHello/` is server-only and goes with the
     account. No new Cloud Function: it is a `civic` op like the others.
+  - `rcRoute {rg}` (31 December 2026): "Eternia is the first nation in this region to open a route to Mistral Sea." The game
+    asks it after a save, once for each route the nation has opened to another region
+    (`game/parts/js/2026-12-31-first-route.js`, `localStorage` `edictum.rgc.rt.<uid>.<region>`). A route is a long-haul
+    flight in the saved record (docs/air-routes.md), or a World Gateway flight or trade this nation asked for and the other
+    accepted (docs/world-gateway.md); a twin city, a consulate, a world airline and an aid flight are not. The server
+    writes `{a, nm, x, t, exp, sys: 'rt', to: rg, fk?}` in the region's chat, drawn as a card from the system.
+    `rcHello/~rt~{reg} {region: when}` keeps which regions have been reached, so each is named once for each region,
+    also when the route is closed or the line removed. Nothing kept yet: the region's records and links are read once for
+    an earlier route, as routes were flown before this line existed. A route from before `RC_ROUTE_FROM` or more than a
+    week old is kept without a line. Skips: `done`, `later` (another was first), `old`, `silenced`, `none` (no such
+    route in the saved record), `region`.
   - `rcCast {x}` (admin claim only): `rchat/{reg}/chat/{id} {a, nm: 'Edictum team', x, t, exp, st: 'admin', tm: true,
     sys: 'all'}` in every region, all under one `id`, in one transaction with the admin's `rcPace` (the same gap and
     repeat check as `rcPost`, so a double click sends it once: `rc_same`), and an `adminAudit` entry `chat_broadcast`

@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import {runCondemnation} from '../tools/admin/dhaluun-assembly.mjs';
 import {DH_ASM_EVENT, DH_ASM_REPLY, dhaluunMotion} from '../functions/dhaluun-assembly.js';
-import {rcWillowText,RC_WS3_FROM} from '../functions/regionchat.js';
+import {rcWillowText,RC_WS3_FROM,rcRouteText,RC_ROUTE_FROM} from '../functions/regionchat.js';
 const require = createRequire(new URL('../functions/package.json', import.meta.url));
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore, FieldValue } = require('firebase-admin/firestore');
@@ -1859,6 +1859,54 @@ test('Region chat, Letters from Willow Street: a nation that finished the story 
   // a nation is needed, and a banned one gets nothing
   const none=await sign('signUp',{});await rejects(civic(none,{op:'rcWillow'}),'nation_required');
   const b=await player();await record(b,{wsf:now-60000,wsm:1});await db.doc('bans/'+b.uid).set({t:Date.now()});await rejects(civic(b,{op:'rcWillow'}),'banned');
+});
+
+test('Region chat, the first route to another region: the first nation of a region to open one is named once in its region’s chat, by a long-haul flight or a World Gateway link',async()=>{
+  const now=Date.now(),reg='greywater',book=db.doc('rcHello/~rt~'+reg);
+  const old={cities:[{c:5,nm:'Port',b:[{k:'airport',d:now-9*DAY,tr:3,ln:'hub'}]}]},far=(rg,t,more={})=>({id:'air-'+crypto.randomUUID().slice(0,8),k:'far',a:5,t,reg,rg,to:'npc-x',...more});
+  const lines=async rg=>(await db.collection(`rchat/${reg}/chat`).where('to','==',rg).get()).docs.map(s=>s.data()),kept=async rg=>(await book.get()).get(rg);
+  const link=(a,rb,v={})=>db.doc('regionLinks/'+a+'_'+crypto.randomUUID().replace(/-/g,'').slice(0,10)).set({k:'fly',a,an:a,ra:reg,b:'elsewhere',bn:'Elsewhere',rb,p:[a,'elsewhere'],r:[reg,rb],st:'active',t:now-120000,at:now-60000,x:now+DAY,...v});
+  // no route in the saved record, or one the record cannot fly: nothing, and nothing kept
+  const a=await player(false,false,reg);assert.deepEqual(await civic(a,{op:'rcRoute',rg:'mistral'}),{ok:true,skip:'none'});
+  await record(a,{...old,air:[far('mistral',now-60000,{a:6})]});assert.deepEqual(await civic(a,{op:'rcRoute',rg:'mistral'}),{ok:true,skip:'none'},'no Airport there');
+  await record(a,{air:[far('mistral',now-60000,{reg:'meridian'})]});assert.deepEqual(await civic(a,{op:'rcRoute',rg:'mistral'}),{ok:true,skip:'none'},'a route of the region it left');
+  assert.equal(await kept('mistral'),undefined);
+  // the first: a card in its own region's chat, in the server's words
+  await record(a,{air:[far('mistral',now-60000)],flag:{c:['#123456','#fedcba'],p:'v2'}});
+  const h=await civic(a,{op:'rcRoute',rg:'mistral',reg:'meridian',nm:'Forged',x:'Forged words'});assert.equal(h.ok,true);assert.equal(h.reg,reg);assert.ok(h.id);
+  const L=await lines('mistral');assert.equal(L.length,1);const [line]=L;
+  assert.equal(line.a,a.uid);assert.equal(line.nm,a.uid);assert.equal(line.sys,'rt');assert.equal(line.x,a.uid+' is the first nation in this region to open a route to Mistral Sea.');assert.equal(line.x,rcRouteText(a.uid,'mistral'));
+  assert.deepEqual(await lineFlag(line),{c:['#123456','#fedcba'],p:'v2'});assert.ok(line.exp.toMillis()>Date.now()+29*DAY);assert.equal(line.st,undefined);assert.equal(line.tm,undefined);
+  assert.equal(await kept('mistral'),now-60000);assert.equal((await db.doc('rcPace/'+a.uid).get()).exists,false,'no line of the player’s own');
+  // once: asked again, by the next nation, and after the first closed its route
+  assert.deepEqual(await civic(a,{op:'rcRoute',rg:'mistral'}),{ok:true,skip:'done'});
+  const b=await player(false,false,reg);await record(b,{...old,air:[far('mistral',now-30000)]});await record(a,{air:[]});
+  assert.deepEqual(await civic(b,{op:'rcRoute',rg:'mistral'}),{ok:true,skip:'done'});assert.equal((await lines('mistral')).length,1);
+  // another nation was earlier and has not been named yet: the later one waits for nothing, the earlier one is named
+  await record(a,{air:[far('terra',now-50000)]});await record(b,{air:[far('terra',now-40000)]});
+  assert.deepEqual(await civic(b,{op:'rcRoute',rg:'terra'}),{ok:true,skip:'later'});assert.equal(await kept('terra'),undefined);
+  assert.ok((await civic(a,{op:'rcRoute',rg:'terra'})).id);assert.equal((await lines('terra'))[0].a,a.uid);
+  // an earlier route from before the line existed is kept without a line, and so is one's own
+  await record(a,{air:[far('ashen',RC_ROUTE_FROM-DAY),far('hollow',RC_ROUTE_FROM-DAY)]});await record(b,{air:[far('ashen',now-40000)]});
+  assert.deepEqual(await civic(b,{op:'rcRoute',rg:'ashen'}),{ok:true,skip:'later'});assert.equal(await kept('ashen'),RC_ROUTE_FROM-DAY);
+  assert.deepEqual(await civic(a,{op:'rcRoute',rg:'hollow'}),{ok:true,skip:'old'});assert.equal(await kept('hollow'),RC_ROUTE_FROM-DAY);
+  assert.equal((await lines('ashen')).length+(await lines('hollow')).length,0);
+  // by a World Gateway: a flight or a trade by air that was accepted, for the one who asked; an offer, a consulate and the
+  // nation at the other end are no route
+  await link(b.uid,'saffron',{st:'offered',at:0});await link(b.uid,'saffron',{k:'cons'});assert.deepEqual(await civic(b,{op:'rcRoute',rg:'saffron'}),{ok:true,skip:'none'});
+  await link(b.uid,'saffron',{k:'deal'});assert.ok((await civic(b,{op:'rcRoute',rg:'saffron'})).id);
+  assert.equal((await lines('saffron'))[0].x,b.uid+' is the first nation in this region to open a route to Saffron Coast.');
+  const far2=await player(false,false,'gilded');await db.doc('regionLinks/'+far2.uid+'_aaaaaaaaaa').set({k:'fly',a:far2.uid,an:'x',ra:'gilded',b:b.uid,bn:'y',rb:reg,p:[far2.uid,b.uid],r:['gilded',reg],st:'active',t:now-9000,at:now-8000,x:now+DAY});
+  assert.deepEqual(await civic(b,{op:'rcRoute',rg:'gilded'}),{ok:true,skip:'none'},'it was asked, and opened nothing itself');
+  assert.equal((await civic(far2,{op:'rcRoute',rg:reg})).reg,'gilded');
+  // silenced: no line, and still the first
+  await db.doc('rcMute/'+b.uid).set({until:Date.now()+3600000,why:'spam',by:'x',t:Date.now()});await record(b,{air:[far('jadeterraces',now-40000)]});
+  assert.deepEqual(await civic(b,{op:'rcRoute',rg:'jadeterraces'}),{ok:true,skip:'silenced'});assert.equal(await kept('jadeterraces'),now-40000);
+  // its own region, one that does not exist, no nation, banned
+  assert.deepEqual(await civic(a,{op:'rcRoute',rg:reg}),{ok:true,skip:'region'});
+  await assert.rejects(civic(a,{op:'rcRoute',rg:'atlantis'}),e=>e.status==='INVALID_ARGUMENT');await assert.rejects(civic(a,{op:'rcRoute',rg:'constructor'}),e=>e.status==='INVALID_ARGUMENT');
+  const none=await sign('signUp',{});await rejects(civic(none,{op:'rcRoute',rg:'mistral'}),'nation_required');
+  const x=await player(false,false,reg);await db.doc('bans/'+x.uid).set({t:Date.now()});await rejects(civic(x,{op:'rcRoute',rg:'mistral'}),'banned');
 });
 
 test('Region chat questions: a nation in its first week asks the region, three a day; an answer counts on it; one unanswered for 15 minutes goes up to the world chat once, with a pointer for the ambassadors',async()=>{

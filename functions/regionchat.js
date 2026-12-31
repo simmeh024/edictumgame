@@ -2,12 +2,13 @@ import { createHash } from 'node:crypto';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { FieldValue, FieldPath, Timestamp } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
-import { eligibility, refuse } from './eligibility.js';
+import { eligibility, refuse, nationJSON } from './eligibility.js';
 import { pushChatMention } from './letters.js';
 import { MT_HELP_RE, MT_OPEN_STATES, mtRole, mtStat, mtAnswered, mtChatSolved, mtWrite, mtDeskStale } from './mentors.js';
 import DATA from './civic-data.json' with { type: 'json' };
 import { gifIn, gifShown } from './gifs.js';
 import { almCardIn } from './almanac-core.js';
+import { WORLD_AT, gwPorts } from './gateway-rules.js';
 
 /* Region chat: one live channel per region, where the region's nations talk in short lines. Written only here (civic
    ops rcPost, rcDelete), so every line carries the author the server knows; read only by the region's own nations and
@@ -45,6 +46,7 @@ import { almCardIn } from './almanac-core.js';
    A nation founded a moment ago is welcomed in its region's chat (rcHello, which its game asks once the new record is
    saved): a line {a: the new nation's uid, nm, x, t, exp, sys: 'found'} that the game draws as an announcement with a
    Welcome button (see rcHello for when it is written).
+   The first nation of a region to open a route to another region is named in its region's chat too (rcRoute, sys 'rt').
    An admin's line may carry a picture (rcPost pic, see rcPicIn): the line keeps a small copy for the chat to show,
    im {s, w, h, fw, fh, k}, and the picture itself is rcimg/{reg}/chat/{id} {a, d, k, t, exp} under the line's id, read
    only when a reader opens it. rcimg's collection is a 'chat' collection too, with the author in `a` and the same `exp`,
@@ -158,7 +160,7 @@ const line = (x, max) => typeof x === 'string' ? x.replace(/[\u0000-\u001f\u007f
 /* the same words, however they are spaced or capitalised, for the repeat check */
 const sameKey = x => line(x, RC_TEXT).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
-export const RC_OPS = ['rcPost', 'rcDelete', 'rcMute', 'rcUnmute', 'rcReact', 'rcHello', 'rcCast', 'rcUncast', 'rcAskUp', 'rcWillow', 'rcHold', 'rcRelease', 'rcPin', 'rcDuel'];
+export const RC_OPS = ['rcPost', 'rcDelete', 'rcMute', 'rcUnmute', 'rcReact', 'rcHello', 'rcCast', 'rcUncast', 'rcAskUp', 'rcWillow', 'rcRoute', 'rcHold', 'rcRelease', 'rcPin', 'rcDuel'];
 /* questions from nations in their first week (see the header) */
 export const RC_ASK_AGE = 7 * 86400000, RC_ASK_DAY = 3, RC_ASK_WAIT = 15 * 60000, RC_ASK_UP_MAX = 86400000;
 export const RC_MN = 5, RC_REACT = ['hear', 'ha', 'bravo', 'shame', 'fire', 'love', 'wow', 'hmm', 'sad', 'angry', 'hundred', 'thanks', 'eyes', 'salute'], RC_RV_MAX = 300;
@@ -657,6 +659,62 @@ async function rcWillow(db, who, d, regions) {
   return out;
 }
 
+/* "X is the first nation in this region to open a route to Mistral Sea.": a card from the system (sys 'rt', to: the region
+   flown to), once for each region a region's nations reach (31 Dec 2026). A route is a long-haul flight (n.air, k far,
+   from an Airport of tier III or IV) or, by a World Gateway, a flight or a trade by air that this nation asked for and the
+   other accepted (regionLinks, docs/world-gateway.md). The game asks once such a route is saved; the server reads the
+   saved record and the links, never what the page says. rcHello/~rt~{reg} {region: when its first route opened} keeps
+   which regions have been reached, so a route closed, a nation gone or a line removed brings no second "first".
+   A region with nothing kept yet is looked up in the records of the nations here, as routes were flown before this line
+   existed: one opened before RC_ROUTE_FROM, or more than RC_ROUTE_AGE ago, is kept without a line. An earlier route
+   whose own nation can still be named is left to it. A nation silenced in the chat is not named, and stays the first. */
+export const RC_ROUTE_FROM = Date.UTC(2026, 11, 31), RC_ROUTE_AGE = 7 * 86400000;
+export const rcRouteText = (nm, rg) => `${nm} is the first nation in this region to open a route to ${rcRegIn(rg)}.`;
+const soonest = (L, now) => L.reduce((a, t) => typeof t === 'number' && t > 0 && t <= now && (!a || t < a) ? t : a, 0);
+/* when nation record n opened its long-haul flight from region reg to region rg, or 0; ports: only from one of these Airports */
+export const rcFarAt = (n, reg, rg, now, ports = null) => soonest((Array.isArray(n && n.air) ? n.air : [])
+  .filter(r => r && r.k === 'far' && r.reg === reg && r.rg === rg && (!ports || ports.some(p => p.c === r.a && p.t >= 3))).map(r => r.t), now);
+/* the same for the links of a region: those asked for by a nation `by` says yes to */
+export const rcLinkAt = (links, reg, rg, now, by) => soonest(links.filter(V => V && (V.k === 'fly' || V.k === 'deal') && V.ra === reg && V.rb === rg && by(V.a)).map(V => V.at), now);
+async function rcRoute(db, who, d, regions) {
+  const rg = typeof d.rg === 'string' && regions.has(d.rg) && Object.hasOwn(WORLD_AT, d.rg) ? d.rg : '';
+  if (!rg) throw new HttpsError('invalid-argument', 'Choose a region.');
+  const home = await db.doc('nations/' + who.uid).get(), reg = home.exists ? String(home.get('reg') || '') : '';
+  const book = db.doc('rcHello/~rt~' + (regions.has(reg) ? reg : 'none'));
+  /* the other nations' routes, read once and outside the transaction: a whole region is too much to hold */
+  let others = [], links = [];
+  if (regions.has(reg) && reg !== rg && !(await book.get()).get(rg)) {
+    const [ns, ls] = await Promise.all([db.collection('nations').where('reg', '==', reg).select('j', 'z').get(), db.collection('regionLinks').where('r', 'array-contains', reg).get()]);
+    links = ls.docs.map(s => s.data());
+    others = ns.docs.filter(s => s.id !== who.uid).map(s => rcFarAt(nationJSON(s), reg, rg, Date.now()));
+  }
+  const flagsPut = [];
+  const out = await db.runTransaction(async tx => {
+    flagsPut.length = 0;
+    const e = await eligibility(tx, who, { linked: false }), now = Date.now(), nm = line(e.saved.get('name'), 80);
+    if (!regions.has(reg) || reg === rg || (e.n.reg || e.saved.get('reg')) !== reg || !nm) return { ok: true, skip: 'region' };
+    const [bs, ms] = await tx.getAll(book, db.doc('rcMute/' + who.uid));
+    if (bs.exists && bs.get(rg)) return { ok: true, skip: 'done' };
+    /* the flight's time is the player's clock, which may run up to an hour ahead */
+    const mine = Math.min(now, soonest([rcFarAt(e.n, reg, rg, now + 3600000, gwPorts(e.n, now)), rcLinkAt(links, reg, rg, now, a => a === who.uid)], now + 3600000));
+    if (!mine) return { ok: true, skip: 'none' };
+    const old = t => t < RC_ROUTE_FROM || now - t > RC_ROUTE_AGE, other = soonest([...others, rcLinkAt(links, reg, rg, now, a => a !== who.uid)], now);
+    if (other && other < mine) {
+      if (old(other)) tx.set(book, { [rg]: other }, { merge: true });
+      return { ok: true, skip: 'later' };
+    }
+    tx.set(book, { [rg]: mine }, { merge: true });
+    if (old(mine)) return { ok: true, skip: 'old' };
+    if (rcSilence(ms.exists ? ms.data() : null, now)) return { ok: true, skip: 'silenced' };
+    const ref = db.collection('rchat/' + reg + '/chat').doc(), fl = rcFlagOf(e.n), fk = rcFlagKey(fl);
+    rcFlagPut(tx, db, fl, flagsPut);
+    tx.create(ref, { a: who.uid, nm, x: rcRouteText(nm, rg), t: now, exp: Timestamp.fromMillis(now + RC_KEEP), sys: 'rt', to: rg, ...(fk ? { fk } : {}) });
+    return { ok: true, id: ref.id, reg, t: now };
+  });
+  rcFlagSeen(flagsPut);
+  return out;
+}
+
 /* a newcomer's question no one has answered in RC_ASK_WAIT goes up to the world chat: any nation of its region may ask
    for it (the asker's game does, and the others' a little later, in case the asker has gone); the first does it, the
    rest are told it is done. Not for a question answered, gone, older than RC_ASK_UP_MAX, or whose asker is silenced */
@@ -998,7 +1056,7 @@ async function rcDuel(db, who, d, regions) {
   });
 }
 
-const OPS = { rcPost, rcDelete, rcMute, rcUnmute, rcReact, rcHello, rcCast, rcUncast, rcAskUp, rcWillow, rcHold, rcRelease, rcPin, rcDuel };
+const OPS = { rcPost, rcDelete, rcMute, rcUnmute, rcReact, rcHello, rcCast, rcUncast, rcAskUp, rcWillow, rcRoute, rcHold, rcRelease, rcPin, rcDuel };
 /* ctx: what the civic callable lends, {delegateOf(reg)}: the region's Delegate now ({id, nm} or null), for rcPin */
 export async function regionChat(db, who, d, regions, ctx) {
   return OPS[d.op](db, await withSeat(db, who, d), d, regions, ctx);
