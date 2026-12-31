@@ -54,7 +54,9 @@ A raise (`rdRaise`) first counts the points at the grade it had, then keeps them
 time, and it does not fill the division: the new grade holds more, and the rest comes back at the new grade's speed.
 
 A new division always starts at grade I with no points, so disbanding a spent division and forming it again refills
-nothing. A division keeps its readiness when battalions move in or out.
+nothing. A division keeps its readiness when battalions move out. Those that move in bring what they have: the points of the division
+they leave, or none from a reserve. The division's points are shared out over all of its units, rounded down, and never go up by it
+(`rdShare`, #804, [docs/ca-upkeep.md](ca-upkeep.md) › The reserve).
 
 ## The op: `caReadyUp`
 

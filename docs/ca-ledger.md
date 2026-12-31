@@ -14,6 +14,7 @@ Players cannot write it.
 | `buy` | `m`, `mk`, `c`, `r` | bought on the market; `r` is the sale, sealed from the seller's ledger |
 | `get` | `m`, `mk`, `c`, `r` | received as aid; `r` is the shipment |
 | `lose` | `m`, `mk`, `c` | lost: in battle, to a siege, to sabotage |
+| `desert` | `m`, `mk`, `c` | deserted a base whose morale is very low (#804, [docs/ca-upkeep.md](ca-upkeep.md)); counted apart from what is lost |
 | `sell` | `m`, `mk`, `c`, `r` | sold; `r` is the sale |
 | `give` | `m`, `mk`, `c`, `r` | given as aid; `r` is the shipment |
 | `disband` | `m`, `mk`, `c` | disbanded |
@@ -47,9 +48,9 @@ Players cannot write it.
 
 For each model and mark:
 
-    count = built + bought + received − lost − sold − given − disbanded + refitted in − refitted out
+    count = built + bought + received − lost − deserted − sold − given − disbanded + refitted in − refitted out
 
-An entry that takes away more units than there are (`lose`, `sell`, `give`, `disband`, or a `refit` from that mark) is
+An entry that takes away more units than there are (`lose`, `desert`, `sell`, `give`, `disband`, or a `refit` from that mark) is
 refused with `ca_ledger_short`. Nothing in the same seal is written. A count never goes below zero.
 
 - `ledgerCount(head, model, mark)`: one count.

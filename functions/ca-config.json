@@ -1864,6 +1864,188 @@
       "secret": true,
       "label": "How long a spy's file narrows the odds of an attack; not at all while unset",
       "issue": 853
+    },
+    "upkeep.food": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 100,
+      "unit": "food",
+      "def": 0.25,
+      "label": "Food an army eats a day for every 1,000 soldiers",
+      "issue": 804
+    },
+    "upkeep.oil": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 0,
+      "max": 1000,
+      "len": [1, 10],
+      "rising": true,
+      "unit": "oil",
+      "def": [0.08, 0.2, 0.4],
+      "label": "Oil a tank burns a day, by its tier (the last value for any tier after it)",
+      "issue": 804
+    },
+    "upkeep.iron": {
+      "part": "ca1",
+      "type": "nums",
+      "min": 0,
+      "max": 1000,
+      "len": [1, 10],
+      "rising": true,
+      "unit": "iron",
+      "def": [0.02, 0.05, 0.1],
+      "label": "Iron a unit wears out a day, by its tier (the last value for any tier after it)",
+      "issue": 804
+    },
+    "upkeep.large": {
+      "part": "ca1",
+      "type": "int",
+      "min": 1,
+      "max": 1000000,
+      "unit": "units",
+      "def": 300,
+      "label": "Units an army may have before every unit costs more upkeep (by the square root of its size)",
+      "issue": 804
+    },
+    "upkeep.reserve": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 1,
+      "unit": "share",
+      "def": 0.25,
+      "label": "The share of its upkeep a unit in reserve costs",
+      "issue": 804
+    },
+    "morale.start": {
+      "part": "ca1",
+      "type": "int",
+      "min": 0,
+      "max": 100,
+      "unit": "points",
+      "def": 60,
+      "label": "Morale a new base starts at, before what its life adds or takes away",
+      "issue": 804
+    },
+    "morale.step": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0.1,
+      "max": 100,
+      "unit": "points",
+      "def": 5,
+      "label": "The most a base's morale moves in a day",
+      "issue": 804
+    },
+    "morale.food": {
+      "part": "ca1",
+      "type": "nums",
+      "min": -100,
+      "max": 100,
+      "len": [2, 2],
+      "rising": true,
+      "unit": "points",
+      "def": [-30, 5],
+      "label": "Morale from food: with none of the army's food there, and with all of it",
+      "issue": 804
+    },
+    "morale.pay": {
+      "part": "ca1",
+      "type": "nums",
+      "min": -100,
+      "max": 100,
+      "len": [2, 2],
+      "rising": true,
+      "unit": "points",
+      "def": [-20, 10],
+      "label": "Morale from pay: with no defence budget, and with twice what pays the soldiers in full",
+      "issue": 804
+    },
+    "morale.paid": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0.1,
+      "max": 100,
+      "unit": "% of the budget",
+      "def": 8,
+      "label": "The defence budget that pays the soldiers in full",
+      "issue": 804
+    },
+    "morale.room": {
+      "part": "ca1",
+      "type": "nums",
+      "min": -100,
+      "max": 100,
+      "len": [2, 2],
+      "rising": true,
+      "unit": "points",
+      "def": [-10, 5],
+      "label": "Morale from room: with no Barracks blocks, and with room for every soldier",
+      "issue": 804
+    },
+    "morale.furlough": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 100,
+      "unit": "points",
+      "def": 5,
+      "label": "Morale from furlough, in peacetime",
+      "issue": 804
+    },
+    "morale.weary": {
+      "part": "ca1",
+      "type": "num",
+      "min": -100,
+      "max": 0,
+      "unit": "points",
+      "def": -25,
+      "label": "Morale at full war weariness",
+      "issue": 804
+    },
+    "morale.battle": {
+      "part": "ca1",
+      "type": "nums",
+      "min": -100,
+      "max": 100,
+      "len": [2, 2],
+      "rising": true,
+      "unit": "points",
+      "def": [-8, 6],
+      "label": "Morale a base gains at once from a battle its division lost, and from one it won",
+      "issue": 804
+    },
+    "morale.desert": {
+      "part": "ca1",
+      "type": "int",
+      "min": 0,
+      "max": 100,
+      "unit": "points",
+      "def": 25,
+      "label": "Morale under which units desert a base",
+      "issue": 804
+    },
+    "morale.loss": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 1,
+      "unit": "share",
+      "def": 0.02,
+      "label": "The share of a base's units that desert it a day",
+      "issue": 804
+    },
+    "morale.played": {
+      "part": "ca1",
+      "type": "int",
+      "min": 1,
+      "max": 8760,
+      "unit": "h",
+      "def": 48,
+      "label": "Hours since a nation was last played within which its units may desert (real time)",
+      "issue": 804
     }
   }
 }

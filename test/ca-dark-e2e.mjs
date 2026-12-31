@@ -122,9 +122,12 @@ check('nor has the Design Bureau: no menu entry, its address opens the nation’
 /* soldiers, manpower and crews (#803; game/parts/js/2026-12-20-ca-manpower.js): no section, no soldiers on a card, and
    their lazy pages never asked for */
 const crewRead = p => p.evaluate(() => { const Z = window.EdictumLazy || {}; return { sec: !!document.getElementById('cmp-sec') || !!document.querySelector('section[aria-label="Soldiers and manpower"], .cab-men'),
-  files: [...document.scripts].filter(s => /\/lazy-cacrew/.test(s.src)).length, mods: !!(Z.cacrewcore || Z.cacrews), warn: window.EDICTUM_PROBE.caCrews.cmpOrderWarn({ boltRifle: 500 }) }; });
+  files: [...document.scripts].filter(s => /\/lazy-ca(crew|upkeep)/.test(s.src)).length, mods: !!(Z.cacrewcore || Z.cacrews || Z.caupkeepcore || Z.caupkeep),
+  up: (U => [!!document.getElementById('cup-sec') || !!document.querySelector('section[aria-label="Upkeep"], .cup-mo'), U.CUP.key, U.held(), 'cup' in G.S.nation, JSON.stringify(U.stock()) === JSON.stringify(U.rate())])(window.EDICTUM_PROBE.caUpkeep), warn: window.EDICTUM_PROBE.caCrews.cmpOrderWarn({ boltRifle: 500 }) }; });
 const crew0 = await crewRead(P);
 check('nor counted a soldier, or fetched their pages', !crew0.sec && !crew0.files && !crew0.mods && crew0.warn === '', JSON.stringify(crew0));
+/* upkeep and base morale (#804; game/parts/js/2027-01-07-ca-upkeep.js): nothing shown, nothing taken off the stock */
+check('nor charged any upkeep: no section, no morale, no bill in the save, the stock as it was', JSON.stringify(crew0.up) === '[false,"",null,false,true]', JSON.stringify(crew0.up));
 /* Military Power (#839; game/parts/js/2026-12-22-ca-power.js): no card, no title in the factbook, the server never
    asked, and its lazy page never fetched */
 const powRead = p => p.evaluate(() => { const C = window.EDICTUM_PROBE.caPower.CPW; return { card: !!document.querySelector('.cpw, .cpw-fb, section[aria-label="Military power"]'), asks: C.asks, key: C.key,

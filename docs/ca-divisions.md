@@ -50,7 +50,7 @@ Each battalion, in a division or a reserve, is a map (Firestore keeps no array i
 | `rs` | `{[base]: [slot]}`: each base's reserve |
 | `rv` | the revision, one up at every change |
 
-Other fields (each base's morale, when it comes) are kept as they are. A division's name is its number:
+Other fields (each base's morale and its days, #804, [docs/ca-upkeep.md](ca-upkeep.md)) are kept as they are. A division's name is its number:
 "1st Division", "2nd Division (Guard)". A new division takes one more than the nation's highest number now, so a
 number freed by disbanding the highest division is given again.
 
@@ -101,6 +101,9 @@ and its division cannot be disbanded (`ca_div_refit`). A division that keeps cur
 
 A division in a drill (`dl`, #805, [docs/ca-drills.md](ca-drills.md)) takes and gives no units and is not disbanded until the
 drill is over (`ca_div_drill`). One disbanded later leaves the wait before the next drill to the next division formed (`dlx`).
+
+Units in the reserve cost a quarter of the upkeep and have no readiness. Moved into a division, they share its points out over more units
+(`rdShare`, #804, [docs/ca-upkeep.md](ca-upkeep.md) › The reserve).
 
    No unit is made or lost, so the counts never change.
 

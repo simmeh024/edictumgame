@@ -374,7 +374,7 @@ test('the page: forming a division from the reserve, and disbanding one', async 
   /* disbanding asks first */
   const X = page({ army: { rv: 2, div: { D1: { b: 'B1', n: 1, s: [slot('landship', 40)] } } } });
   X.click({ cdv: 'dis', id: 'D1' });
-  assert.match(X.ui.section(), /Its battalions go back to the reserve\. <button type="button" class="btn small danger" data-cdv="dis-go" data-id="D1">Disband the 1st Division<\/button>/);
+  assert.match(X.ui.section(), /Its battalions go back to the reserve, with no readiness\. <button type="button" class="btn small danger" data-cdv="dis-go" data-id="D1">Disband the 1st Division<\/button>/);
   X.click({ cdv: 'dis-go', id: 'D1' }); await settle(); await settle();
   assert.deepEqual(X.sent, [{ op: 'caDivDisband', rv: 2, d: 'D1' }]);
   /* a page that only looks offers nothing */

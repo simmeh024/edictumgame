@@ -96,7 +96,7 @@ The screen shows the pool only as a warning (idea 478), and nothing is ever refu
 
 ## For the parts after it
 
-- **#804 (upkeep, reserve and base morale)** counts soldiers with `armySoldiers(vals, cat, layout)`: in all, at each base
+- **#804 (upkeep, reserve and base morale, [docs/ca-upkeep.md](ca-upkeep.md))** counts soldiers with `armySoldiers(vals, cat, layout)`: in all, at each base
   and waiting, with the wounded apart. The server builds the catalogue as `DIV_CAT` (`functions/ca-divisions.js`) and the
   layout with `layoutOf`. A base's room is `bldEffects(vals, base).room` (`functions/ca-bld-core.js`).
 - **#819 (orders)** shows `cmpOrderWarn(units, onOrder)` with the order's price and time, and warns when the base's soldiers, its

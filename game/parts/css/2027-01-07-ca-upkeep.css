@@ -1,0 +1,6 @@
+/* Citadel Ares: upkeep and base morale (#804; game/lazy/caupkeep.js). The warnings are the manpower's (.cmp-warn) */
+.cup-mo{margin:2px 0}
+.cup-bill{margin:8px 0;font-size:15px}
+.cup-why{margin:4px 0 6px;font-size:13px}
+.cup-why summary{cursor:pointer}
+.cup-why ul{margin:6px 0;padding-left:18px}
