@@ -1,14 +1,14 @@
 // People of the place (28 November 2026; game/edictum.html, "people of the place"; functions/people-rules.js and
 // functions/free-cities.js). A city's people stay with it when it changes hands: the referee seals how many go with a
 // hex taken in battle, the defender's record loses them, the attacker's census counts them in over hours; cities carry
-// roots and loyalty; free cities and settlements hold people that belong to no nation.
+// roots and loyalty; free cities hold people that belong to no nation.
 // Checked with the game's own code, cut from its source. Run with: npm run test:fx
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ppText, ppHeld, popOf, ppRound, PP_CITY, PP_HEX_MIN } from '../functions/people-rules.js';
-import { freeCity, fcPop as fcPopS, fcVoteChance, fcHarsh, FC_COURT, FC_BUY, FC_VOTE, FC_RISE_MS } from '../functions/free-cities.js';
+import { freeCity, fcPop as fcPopS, fcVoteChance, fcHarsh, FC_COURT, FC_BUY, FC_VOTE } from '../functions/free-cities.js';
 import { gameSource } from '../game/source.mjs';
 
 const src = gameSource();
@@ -123,9 +123,9 @@ test('the map: a free city is nobody’s hex, an annexed one its new holder’s 
   const g = vm.createContext({ MAP: { N: 10 }, TERR_AT: null, FC: { docs: new Map() } });
   vm.runInContext(fn('fcApplyT'), g);
   const res = () => ({ owner: Int16Array.from([0, 0, 1, 1, 1, -1, 0, 0, 0, 0]), count: Int32Array.from([6, 3]), isCap: new Uint8Array(10), byId: { a: 0, b: 1 }, tk: new Float64Array(10) });
-  g.FC.docs = new Map([['r_1', { c: 1, st: 'free', t: 5 }], ['r_2', { c: 2, st: 'annexed', by: 'a', bt: 50, t: 5 }], ['r_3', { c: 3, st: 'settle', t: 5 }]]);
+  g.FC.docs = new Map([['r_1', { c: 1, st: 'free', t: 5 }], ['r_2', { c: 2, st: 'annexed', by: 'a', bt: 50, t: 5 }]]);
   let r = res();g.fcApplyT(r);
-  assert.equal(r.owner[1], -1);assert.equal(r.owner[2], 0);assert.equal(r.owner[3], 1, 'a settlement is ordinary land');assert.deepEqual([...r.count], [6, 2]);
+  assert.equal(r.owner[1], -1);assert.equal(r.owner[2], 0);assert.deepEqual([...r.count], [6, 2]);
   r = res();r.tk[2] = 60;g.fcApplyT(r);assert.equal(r.owner[2], 1, 'taken since it joined');
   r = res();r.isCap[1] = 1;g.fcApplyT(r);assert.equal(r.owner[1], 0, 'never a capital');
   g.TERR_AT = 3;r = res();g.fcApplyT(r);assert.equal(r.owner[1], 0, 'the atlas, before it was free');
@@ -168,7 +168,7 @@ function fakeDb(docs) {
   return db;
 }
 const record = s => s.data().rec, regOf = s => s.get('reg') || 'meridian';
-test('free cities: a city breaks away, is courted, bought or voted in; a settlement is claimed or rises', async () => {
+test('free cities: a city breaks away, is courted, bought or voted in', async () => {
   const now = 3e12, rec = { name: 'Avaria', pop: 100, popAt: now, cities: [{ c: 5 }, { c: 6 }], claims: [{ c: 9 }], log: [] };
   const db = fakeDb({ 'nations/a': { reg: 'r', rec }, 'nations/b': { reg: 'r', rec: { name: 'Borland', pop: 50, popAt: now, claims: [{ c: 6 }], log: [] } }, 'nations/x': { reg: 'other', rec: { pop: 5 } } });
   const ask = (uid, data, t = now, roll = 0) => freeCity(db, uid, data, { record, regOf, now: t, rand: () => roll });
@@ -191,15 +191,7 @@ test('free cities: a city breaks away, is courted, bought or voted in; a settlem
   /* a nation that sacked a city this month is turned away */
   db.store.get('nations/b').rec.log = [{ k: 'cloot', t: t }];await ask('a', { k: 'free', c: 6, pp: 1 }, t);
   db.store.get('freeCities/r_6').gw = { b: 100 };assert.equal((await ask('b', { k: 'vote', id: 'r_6' }, t)).why, 'harsh');
-  /* a dissolved nation's cities: settlements, claimed or risen */
-  const l = await ask('a', { k: 'leave', cs: [{ c: 6, nm: 'Ostra', p: 30 }, { c: 9, nm: 'Vell', p: 90 }, { c: 77, p: 5 }] }, t);
-  assert.equal(l.n, 1, 'not over a free city, nor a hex it does not hold');
-  assert.equal(db.store.get('freeCities/r_9').st, 'settle');assert.ok(db.store.get('freeCities/r_9').pop <= 1.05 * popOf(rec, t) + 1e-9);
-  assert.equal((await ask('a', { k: 'rise', id: 'r_9' }, t + DAY)).why, 'soon');
-  assert.equal((await ask('b', { k: 'claim', id: 'r_9' }, t)).why, 'held', 'only a nation that claimed the hex');
-  db.store.get('nations/b').rec.claims.push({ c: 9 });const cl = await ask('b', { k: 'claim', id: 'r_9' }, t);assert.ok(cl.ok);assert.equal(cl.doc.st, 'settled');
-  assert.equal((await ask('b', { k: 'rise', id: 'r_9' }, t + FC_RISE_MS)).why, 'settled');
-  assert.equal((await ask('a', { k: 'nonsense', id: 'r_9' })).why, 'request');
+  assert.equal((await ask('a', { k: 'nonsense', id: 'r_6' })).why, 'request');
 });
 test('free cities grow slowly, and the odds of a referendum follow goodwill', () => {
   assert.equal(fcPopS({ pop: 10, at: 0 }, 10 * DAY), 11);assert.equal(fcPopS({ pop: 10, at: 0 }, 400 * DAY), 15, 'half again at most');
