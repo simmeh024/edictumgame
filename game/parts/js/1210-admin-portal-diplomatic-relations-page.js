@@ -293,7 +293,7 @@ RARE_FN.gold={now:goldNow,rate:goldRate,help:'gold',bd:goldBd};
 NEED_TXT.gold=`Needs a gold deposit within ${GD_REACH} hexes of the city, on land you hold.`;
 Object.assign(BUILDINGS,{
   /* the owner's prices: 500 goods, 1,000 timber and 2,000 food, after the 20% that bMaterialCost adds to timber and food */
-  goldmine:{n:'Gold Mine',c:'prod',ugx:1,need:'gold',icon:'goldmine',d:`Gold bars from a gold deposit within ${GD_REACH} hexes of the city, on land you hold: 1 a day, one more for each upgrade, 6 at gold. Each upgrade costs twice the one before. A deposit runs out after a few weeks; the mine then stands idle, to be dismantled. Gold is kept for tier III buildings and can be traded at the nation market.`,
+  goldmine:{n:'Gold Mine',c:'prod',ugx:1,need:'gold',icon:'goldmine',d:`Gold bars from a gold deposit within ${GD_REACH} hexes of the city, on land you hold: 1 a day, one more for each upgrade, 6 at gold. Each upgrade costs twice the one before. A deposit runs out after a few weeks; the mine then stands idle, to be dismantled. Gold pays for tier III buildings and the Materials Laboratory, and can be traded at the nation market.`,
     q:'Lanterns down the shaft at dawn, a scale that weighs to the grain, and a foreman who counts every bar twice before it goes up.',cost:{goods:500,timber:833,food:1666},h:12}
 });
 /* an upgrade costs twice the one before: the building's price × 2, 4, 8, 16, 32, all of it in the same materials (no

@@ -1,0 +1,24 @@
+/* the Materials Laboratory on the Research page (2026-12-31-materials-centre.js): its figures, the standing order (a row for
+   each material), the Grand Experiment and the switch */
+.mtc-figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 16px;margin:10px 0 14px}
+.mtc-figs div{border-top:1px solid var(--rule);padding-top:8px}
+.mtc-figs dt{color:var(--ink-2);font-size:13px}
+.mtc-figs dd{margin:0;font-size:22px;font-weight:600}
+.mtc-figs dd span{font-size:13px;font-weight:400;color:var(--ink-2)}
+.mtc-st{border-left:4px solid var(--accent);background:var(--sheet-2);padding:8px 12px;margin:0 0 12px}
+/* short of its running costs, or soon */
+.mtc-bad{border-left-color:var(--down);background:var(--down-soft)}
+.mtc-l{list-style:none;margin:0 0 8px;padding:0}
+.mtc-row{display:grid;grid-template-columns:minmax(150px,1.4fr) minmax(90px,1fr) minmax(90px,1fr) minmax(110px,1fr);gap:8px 14px;align-items:end;padding:10px 0;border-top:1px solid var(--rule)}
+.mtc-r{display:flex;align-items:center;gap:10px;align-self:center}
+.mtc-r .hint,.mtc-f .hint,.mtc-u .hint{display:block;margin:0}
+.mtc-f .input{width:100%;box-sizing:border-box;margin-top:4px}
+.mtc-u b{display:block;font-size:17px}
+.mtc-x,.mtc-sw{border-top:1px solid var(--rule);margin-top:14px;padding-top:12px}
+.mtc-x p{margin:6px 0 10px}.mtc-x .mtc-st{margin:0 0 12px}.mtc-sw p{margin:0 0 10px}
+@media (max-width:640px){
+  .mtc-figs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mtc-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mtc-u{text-align:right;align-self:center}
+  .mtc-r{order:-2}.mtc-u{order:-1}
+}

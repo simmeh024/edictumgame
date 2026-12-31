@@ -93,12 +93,12 @@ test('an upgrade being fitted and walls going up keep their price, capped at the
   assert.deepEqual(copy(wu.p), { timber: 15, iron: 7 });
 });
 test('the build, queue and quick-first-building paths keep the price, and the save keeps it while work is unfinished', () => {
-  assert.match(fn('startBuild'), /c\.b\.push\(\{k:key,s:now,d:now\+regMs\(ms\),p:cost\}\)/);
+  assert.match(fn('startBuild'), /c\.b\.push\(\{k:key,s:now,d:now\+regMs\(ms\),p:cost,\.\.\.\(gold\?\{g:gold\}:\{\}\)\}\)/); // the Materials Laboratory's gold too
   assert.match(fn('c3Queue'), /c\.b\.push\(\{k:key,s,d:s\+regMs\(ms\),p:cost\}\)/);
   assert.match(fn('ffbStart'), /c\.b\.push\(\{k:key,s:now,d:now\+regMs\(FFB_MS\),p:cost\}\)/);
   assert.match(fn('cxUpgrade'), /p:q\.cost,\.\.\.\(q\.gold>0\?\{g:q\.gold\}:\{\}\)\}/);
   assert.match(fn('cxWall'), /p:q\.cost\}/);
-  assert.match(html, /if\(o\.d>Date\.now\(\)\)\{const p=paidClean\(b\.p,bCost\(null,b\.k\)\);if\(p\)o\.p=p;\}/);
+  assert.match(html, /if\(o\.d>Date\.now\(\)\)\{const p=paidClean\(b\.p,bCost\(null,b\.k\)\),g=bGold\(b\.k\);if\(p\)o\.p=p;if\(g&&Number\.isInteger\(b\.g\)&&b\.g>0\)o\.g=Math\.min\(b\.g,g\);\}/);
   assert.match(fn('c3AbandonPlan'), /bPaid\(n,b\)/);
   assert.match(fn('cxUpCancel'), /e\.uu\.p\|\|/);
   assert.match(fn('cxWallCancel'), /e\.wu\.p\|\|/);

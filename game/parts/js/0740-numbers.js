@@ -686,7 +686,7 @@ function mcBuildSpot(n,k){
 }
 function mcBuildLink(n,k){
   const s=mcBuildSpot(n,k),B=BUILDINGS[k];
-  return s.ct?`<button type="button" class="btn small-btn" data-act="mc-build" data-k="${k}" data-c="${esc(s.ct.id)}">Build ${esc(B.n)} in ${esc(s.ct.nm)}</button><span class="hint"> ${esc(costText(bCost(n,k)))}, ${bHours(n,k)} h</span>`
+  return s.ct?`<button type="button" class="btn small-btn" data-act="mc-build" data-k="${k}" data-c="${esc(s.ct.id)}">Build ${esc(B.n)} in ${esc(s.ct.nm)}</button><span class="hint"> ${esc(bCostText(n,k))}, ${bHours(n,k)} h</span>`
     :`<span class="hint">${esc(s.why)}</span> <button type="button" class="linkish small" data-act="go" data-v="cities">Open Cities</button>`;
 }
 /* what the next step costs, beside its button: the resources the stockpile is short of in red, and why it waits */

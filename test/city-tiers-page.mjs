@@ -88,6 +88,13 @@ try {
   await edit((n, now) => { const f = n.cities[0].b.find(x => x.k === 'factory'); f.tu = { l: 3, ln: 'steel', s: now - 2e6, d: now - 1e6, g: 5 }; }); await sleep(200);
   b = await fac(); check('finished: tier III, the line kept, its upgrades back to none', b.tr === 3 && b.ln === 'steel' && !b.tu && !b.ug, b);
 
+  /* a city tile names the gold of the next upgrade (31 December 2026, the Materials Laboratory's change): once, at the tier it stands at */
+  const tile = async (t, u) => { await setB([{ k: 'factory', tr: t, ln: 'steel', ug: u }, WH]); await openCity(); return S(() => { const e = document.querySelector('.cx-tile[id$="-factory"]'), a = e.querySelector('.cx-ta'); return { g: [...e.querySelectorAll('.xu-gold')].map(x => x.textContent.trim()), s: e.querySelector('.cx-ts').textContent.replace(/\s+/g, ' '), say: a ? a.getAttribute('aria-label') : '' }; }); };
+  for (const [t, u, g] of [[3, 0, 4], [3, 4, 38], [4, 0, 6], [4, 4, 48]]) { const x = await tile(t, u), say = x.say.match(/\d+ gold\b/g) || [];
+    check(`the tile of a tier ${t} Factory with ${u} upgrades asks for ${g} gold, once`, x.g.join() === g + ' gold' && say.join() === g + ' gold', x); }
+  await page.locator('.cx-tile[id$="-factory"]').screenshot({ path: path.join(OUT, 'city-tiers-tile.png') });
+  await setB([{ k: 'factory', tr: 3, ln: 'steel' }, WH]);
+
   /* a tier III upgrade, in gold */
   await openCity(); await page.click('.cx-tile .cx-tl[data-k="factory"]'); await sleep(400);
   r = await drw(); check('the first tier III upgrade names its 4 gold', /1 of 5, [^·]*· [^·]*· 4 gold · /.test(r) && !/Plan all/.test(r), r.slice(0, 500));

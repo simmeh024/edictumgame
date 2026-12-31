@@ -106,18 +106,23 @@ function bTierFrom(k,l){try{const T=bTier(k,l);return T&&T.from||5;}catch(e){ret
 /* the list price of a retool (no cabinet bonus): the most a kept price can be */
 function bTierList(k,l){const T=bTier(k,l);if(!T)return null;const c={};for(const r in T.cost)c[r]=Math.max(1,Math.round(T.cost[r]));return T.fix?c:bMaterialCost(c);}
 /* gold on a tier's price (13 December 2026, the Harbour's tier III first): gold, the bars a retool to tier l takes, and
-   ugg, the bars each of that tier's five blocks takes (u 1-5, at tier tr). No cabinet bonus touches gold. */
+   ugg, the bars each of that tier's five blocks takes (u 1-5, at tier tr). No cabinet bonus touches gold. A building may
+   ask for gold from the start (31 December 2026, the Materials Laboratory first): gold and ugg on the building itself. */
 function bTierGold(k,l){const T=bTier(k,l);return T&&T.gold>0?T.gold|0:0;}
-function cxUpGoldList(k,u,tr){const T=tr>=2?bTier(k,tr):null;return T&&Array.isArray(T.ugg)&&T.ugg[u-1]>0?T.ugg[u-1]|0:0;}
+function cxUpGoldList(k,u,tr){const T=tr>=2?bTier(k,tr):BUILDINGS[k];return T&&Array.isArray(T.ugg)&&T.ugg[u-1]>0?T.ugg[u-1]|0:0;}
 /* how many gold bars short of g the nation is (0 when it has them) */
 function tierGoldShort(n,g,now){if(!(g>0))return 0;let h=0;try{h=rareNow(n,'gold',now);}catch(e){h=0;}return h+1e-9<g?Math.ceil(g-h):0;}
+/* the bars a new building takes, what it is short of (materials and gold), and its price in words */
+function bGold(k){const B=BUILDINGS[k];return B&&B.gold>0?B.gold|0:0;}
+function bShort(n,k,st){const m=lacking(bCost(n,k),st),g=tierGoldShort(n,bGold(k));if(g)m.push(g+' gold');return m;}
+function bCostText(n,k){const g=bGold(k);return costText(bCost(n,k))+(g?`, ${g} gold ${g===1?'bar':'bars'}`:'');}
 /* what a building does at its tier: the building itself at tier I, its line laid over it above that (kept: cityState
    asks for every building in every city) */
 const bEffMemo=new Map();
 function bEff(k,t,ln){
   const B=BUILDINGS[k];if(!B||!(t>=2))return B;const L=bTierLine(k,t,ln);if(!L)return B;
   const key=k+'|'+t+'|'+ln;let v=bEffMemo.get(key);
-  if(!v){v=Object.assign({},B,{n:L.n,d:L.d,res:L.res||null,up:L.up||null,army:L.army||0,prosper:L.prosper||0,slots:L.slots||0,mood:L.mood,growth:L.growth!=null?L.growth:(B.growth||0),room:L.room!=null?L.room:(B.room||0),xl:L,upFlat:1,tier:t,line:bTierLineKey(k,t,ln),base:B.n});bEffMemo.set(key,v);}
+  if(!v){v=Object.assign({},B,{n:L.full||L.n,d:L.d,res:L.res||null,up:L.up||null,army:L.army||0,prosper:L.prosper||0,slots:L.slots||0,mood:L.mood,growth:L.growth!=null?L.growth:(B.growth||0),room:L.room!=null?L.room:(B.room||0),xl:L,upFlat:1,tier:t,line:bTierLineKey(k,t,ln),base:B.n});bEffMemo.set(key,v);}
   return v;
 }
 const NEED_TXT={flat:'For cities with no hills nearby: where there are hills, build an Iron Mine.',hills:'Needs hills, mountains or an iron deposit near the city.',oil:'Needs an oil deposit near the city.',coast:'Coastal cities only.',sci:'Needs Science & Technology of 60 or more.'};
@@ -342,7 +347,8 @@ function buildProblem(n,ct,key,st){
   if(B.need==='flat'&&ct.dist.some(c=>MAP.T[c]>=3))return {k:'need',t:NEED_TXT.flat};
   if(B.need==='oil'&&!ct.dist.some(c=>CELL_RES.oil[c]>0)&&!depOf(n,ct).oil)return {k:'need',t:NEED_TXT.oil};
   if(B.need==='sci'&&n.s.sci<60)return {k:'need',t:NEED_TXT.sci};{const q=blkProblem(ct);if(q)return q;}
-  const miss=lacking(bCost(n,key),st);
+  if(bGold(key)&&ct.prog.length)return {k:'busy',t:'Its price has gold in it, and gold never waits in the construction queue: start it once nothing else is being built in this city.'};
+  const miss=bShort(n,key,st);
   if(miss.length)return {k:'cost',t:'You need '+list(miss)+' more.'};
   return null;
 }
@@ -487,12 +493,12 @@ function startBuild(cid,key){
   const now=Date.now(),st=stockNow(S.nation,now),p=buildProblem(S.nation,ct,key,st);
   if(p){S.cityMsg=p.t;render();return;}
   const n=ensureCities(clone(S.nation)),c=n.cities.find(x=>x.id===cid);if(!c)return;
-  const cost=bCost(S.nation,key),quick=qbMs(S.nation,key),nth=qbNth(S.nation),ms=quick||cxHours(S.nation,ct,key)*3600e3;
+  const cost=bCost(S.nation,key),gold=bGold(key),quick=qbMs(S.nation,key),nth=qbNth(S.nation),ms=quick||cxHours(S.nation,ct,key)*3600e3;
   for(const r of RES)st[r]-=cost[r]||0;
-  n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
-  c.b.push({k:key,s:now,d:now+regMs(ms),p:cost});if(quick)n.qb=nth-1;
+  n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;if(gold)rareAdd(n,'gold',-gold);
+  c.b.push({k:key,s:now,d:now+regMs(ms),p:cost,...(gold?{g:gold}:{})});if(quick)n.qb=nth-1;
   commit(n);S.cityMsg='';render();
-  toast(`Work has started on ${B.w?'the ':'a '}${B.n} in ${ct.nm}. It will be ready in ${fmtDur(ms)}${quick?`, as your ${QB_ORD[nth-2]} building`:''}.`);
+  toast(`Work has started on ${B.w?'the ':'a '}${B.n} in ${ct.nm}.${gold?` It took ${gold} gold ${gold===1?'bar':'bars'}.`:''} It will be ready in ${fmtDur(ms)}${quick?`, as your ${QB_ORD[nth-2]} building`:''}.`);
 }
 function cancelBuild(cid,key){
   const now=Date.now(),n=ensureCities(clone(S.nation)),c=n.cities.find(x=>x.id===cid);if(!c)return;
@@ -502,10 +508,11 @@ function cancelBuild(cid,key){
   if(deps.length&&b.s>now){bqDrop(cid+':'+key,false);return;}
   const q=b.s>now,st=stockNow(S.nation,now),cost=bPaid(S.nation,b);for(const r of RES)st[r]=stockLimit(n,r,st[r]+(q?(cost[r]||0):Math.floor((cost[r]||0)/2)),st[r]);
   const dback={};for(const w of deps)for(const r in w.p||{})dback[r]=(dback[r]||0)+w.p[r];for(const r of RES)if(dback[r])st[r]=stockLimit(n,r,st[r]+dback[r],st[r]);
+  const gold=b.g|0;if(gold>0)rareAdd(n,'gold',gold);
   n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;c.b=c.b.filter(x=>x!==b);c3Chain(c,now);
   if(typeof bqChain==='function'){bqChain(c,now,'u');bqStat(n,'c',(q?1:0)+deps.length);n._bqGone=[cid+':'+key].concat(deps.map(w=>w.id));}
   const dn=deps.length?` The ${deps.length===1?'upgrade':deps.length+' upgrades'} queued for it came out of the queue, with all ${deps.length===1?'its':'their'} materials back.`:'';
-  commit(n);S.cityMsg='';render();toast(q?`The ${B.n} has been taken out of the queue in ${cityLabel(n,c)}. All the materials were returned.`:`Work on the ${B.n} has stopped. Half the materials were saved.${c.b.some(x=>x.d>now)?' The builders move on to the next building in the queue.':''}${dn}`);
+  commit(n);S.cityMsg='';render();toast(q?`The ${B.n} has been taken out of the queue in ${cityLabel(n,c)}. All the materials were returned.`:`Work on the ${B.n} has stopped. Half the materials were saved${gold>0?`, and all ${gold} gold ${gold===1?'bar':'bars'}`:''}.${c.b.some(x=>x.d>now)?' The builders move on to the next building in the queue.':''}${dn}`);
 }
 function demolish(cid,key){
   const n=ensureCities(clone(S.nation)),c=n.cities.find(x=>x.id===cid);if(!c)return;
@@ -602,13 +609,13 @@ function catalog(ct,n,st){
   const G={ready:[],cost:[],later:[],have:[]};
   for(const [cat] of BLD_CATS.filter(([cat])=>!S.cxCat||S.cxCat==='all'||S.cxCat===cat))for(const k of bldCatKeys(cat,n,ct)){
     const p=buildProblem(n,ct,k,st),city=p&&(p.k==='room'||p.k==='busy'||p.k==='occ'),here=ct.done.includes(k)||ct.prog.some(b=>b.k===k);
-    G[here||p&&p.k==='have'?'have':!p||city?(lacking(bCost(n,k),st).length?'cost':'ready'):p.k==='cost'?'cost':'later'].push([k,p]);
+    G[here||p&&p.k==='have'?'have':!p||city?(bShort(n,k,st).length?'cost':'ready'):p.k==='cost'?'cost':'later'].push([k,p]);
   }
   if(S.cxPs){const T0=ct.tT||territory(),sc=k=>{if(S.cxPs==='time')return qbMs(n,k)?qbMs(n,k)/36e5:cxHours(n,ct,k);if(S.cxPs==='cost')return Object.values(bCost(n,k)).reduce((a,v)=>a+v,0);let v=0;try{const g=bldGain(ct,k,T0);if(g&&!g.dorm)for(const q of g.res||[])if(q.v>0)v+=q.v;}catch(e){}return -v;};
     for(const L of [G.ready,G.cost])L.sort((x,y)=>sc(x[0])-sc(y[0]));}
   const card=([k,p])=>{
     const B=BUILDINGS[k],blocked=full||qfull||!!p,bc=bCost(n,k);
-    const cost=p?.k==='have'?esc(costText(bc)):uxCostRequirements(bc,st),art=typeof bldArt==='function'?bldArt(k):'';
+    const cost=p?.k==='have'?esc(bCostText(n,k)):uxCostRequirements(bc,st,bGold(k),n),art=typeof bldArt==='function'?bldArt(k):'';
     return `<li class="opt${p&&p.k!=='cost'?' off':''}${art?' has-art':''}" id="bk-${k}"><div class="opt-h">${bldIco(k)}<span class="opt-hn"><b>${esc(B.n)}</b>${bldTag(k)}</span><span class="opt-t">${qbMs(n,k)?esc(fmtDur(qbMs(n,k))):cxHours(n,ct,k)+' h'}</span></div>${bldTop(k,n)}<p class="opt-d">${esc(B.d)}</p>${(h=>h?`<p class="opt-d opt-gain">${h}</p>`:'')(bldGainHtml(ct,k,ct.tT,'In '+ct.nm))}${(q=>q?`<p class="opt-d xp-bnote">${esc(q)}</p>`:"")(xpBldNote(k))}${B.need&&!(p&&p.k==='need')?`<p class="opt-need">${esc(NEED_TXT[B.need])}</p>`:''}<div class="opt-c">${cost}</div>${uxBuildRequirements(ct,B,p||(full?{k:'room'}:null),k)}${p&&p.k!=='room'?`<p class="opt-why">${esc(p.t)}</p>`:''}<button class="btn${blocked?' ghost':''}" data-act="ct-build" data-id="${esc(ct.id)}" data-k="${k}"${blocked?' disabled':''}>${p&&p.k==='have'?(ct.done.includes(k)?'Built':'Planned'):p&&(p.k==='lock'||p.k==='lead')?'Locked':busy?'Add to queue':'Build now'}</button>${art}</li>`;
   };
   const line=([k,p])=>{const B=BUILDINGS[k],here=ct.done.includes(k)||ct.prog.some(b=>b.k===k),have=here||p&&p.k==='have';

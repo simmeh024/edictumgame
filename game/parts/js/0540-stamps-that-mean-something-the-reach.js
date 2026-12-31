@@ -1066,8 +1066,8 @@ function uxAddUnlocks(){
     if(el.tagName==='BUTTON'||el.getAttribute('role')==='img'){const wrap=document.createElement('span');wrap.className='ux-unlock-wrap';el.before(wrap);wrap.append(el,b);}else if(!el.querySelector('.ux-unlock-link'))el.appendChild(b);
   }
 }
-function uxCostRequirements(cost,stock){
-  return `<ul class="ux-requirements" aria-label="Required materials">${RES.filter(r=>cost[r]>0).map(r=>{const met=num0(stock[r])+1e-6>=cost[r],need=Math.max(0,Math.ceil(cost[r]-num0(stock[r])));return `<li class="${met?'met':'missing'}"><span class="ux-req-mark" aria-label="${met?'Available':'Missing'}">${met?'✓':'○'}</span><span>${esc(RES_INFO[r][0])} <b>${fmtStock(stock[r])}/${cost[r]}</b></span>${met?'':`<button type="button" class="linkish small" data-act="ux-resource" data-r="${r}" data-need="${need}">Trade for ${esc(resName(r))}</button>`}</li>`;}).join('')}</ul>`;
+function uxCostRequirements(cost,stock,gold,n){
+  return `<ul class="ux-requirements" aria-label="Required materials">${RES.filter(r=>cost[r]>0).map(r=>{const met=num0(stock[r])+1e-6>=cost[r],need=Math.max(0,Math.ceil(cost[r]-num0(stock[r])));return `<li class="${met?'met':'missing'}"><span class="ux-req-mark" aria-label="${met?'Available':'Missing'}">${met?'✓':'○'}</span><span>${esc(RES_INFO[r][0])} <b>${fmtStock(stock[r])}/${cost[r]}</b></span>${met?'':`<button type="button" class="linkish small" data-act="ux-resource" data-r="${r}" data-need="${need}">Trade for ${esc(resName(r))}</button>`}</li>`;}).join('')}${gold>0?(s=>`<li class="${s?'missing':'met'}"><span class="ux-req-mark" aria-label="${s?'Missing':'Available'}">${s?'○':'✓'}</span><span>Gold <b>${Math.floor(rareNow(n,'gold',Date.now())+1e-6)}/${gold}</b></span>${s?'<button type="button" class="linkish small" data-act="rare-mk" data-r="gold">Trade for gold</button>':''}</li>`)(tierGoldShort(n,gold)):''}</ul>`;
 }
 function uxBuildRequirements(ct,B,p,k){
   /* a research building is not waiting on people: send the player to the Research Lab, not to the milestones */
