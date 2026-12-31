@@ -1714,7 +1714,8 @@ Data above. What is left for later, as numbers grow:
   regions fill with abandoned nations, listen only to active ones and fetch the rest on demand.
 - **Fair play.** Each browser still writes its own nation, so the defences are layered:
   - *The rules* bound three headline numbers saved beside the record: population may grow no faster
-    than ×1.35 a day since the last save (plus 3 million a day of migrants), and army strength and land
+    than ×1.35 a day since the last save (plus 3 million a day of migrants; the server saves a nation past
+    that at the most it allows, `heldPop` in `functions/civic.js`), and army strength and land
     claimed stay within what that population allows. A record that has them keeps them.
   - *Every game checks the others* (`auditNation`): the record is held to those numbers (no more people,
     army or claims), nothing may be dated after the save that carries it (the server's time, ten

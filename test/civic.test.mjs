@@ -281,7 +281,9 @@ test('A save that asks (cap) has its headline population held to what the rules 
   assert.equal(await permitPop(held),held.pop,'the permit names the held number, the one the rules compare');
   assert.equal(JSON.parse(held.j).pop,10.2,'the record keeps the game’s number');
   assert.equal((await save(10.05,{cap:1})).pop,10.05,'within the allowance: as sent');
-  assert.equal((await save(100,{cap:1})).pop,100,'beyond an hour of clock difference: as sent, for the rules to refuse');
+  const jump=await save(100,{cap:1});
+  assert.ok(jump.pop>=most(30/1440)-0.0002&&jump.pop<=most((Date.now()-at)/864e5)+0.0001,'beyond an hour of clock difference: held to the same most, '+jump.pop);
+  assert.equal(JSON.parse(jump.j).pop,jump.pop,'and the record says the held number too');
   const old=await save(10.2);assert.equal(old.pop,10.2,'a page from before (no cap): as sent');assert.equal(await permitPop(old),10.2);
 });
 

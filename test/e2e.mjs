@@ -891,10 +891,15 @@ await A.evaluate(n => { n._rev = G.S.nation._rev; n.updatedAt = Date.now(); G.S.
 await nav(A, 'nation');
 
 /* ── 7d. fair play ──────────────────────────────────────────────────────── */
-// the rules refuse a save that grows a nation tenfold since its last
+// a save that grows a nation tenfold since its last brings nobody: the server keeps it at the most the rules allow since then
+// (functions/civic.js, heldPop; refused until 31 Dec 2026), and the record says the same
+const popOfB = async () => { const f = (await restGet('nations/' + uidB)).body.fields; return { pop: Number(f.pop.doubleValue ?? f.pop.integerValue), ts: Date.parse(f.ts.timestampValue), rev: +f.rev.integerValue, rec: JSON.parse(fieldsText(f)).pop }; };
+const beforeForged = await popOfB();
 const forged = await B.evaluate(async uid => { const db = await window.claude.use('db'); const r = (await db.doc('nations/' + uid).get()).data(); r.pop = r.pop * 10; r.updatedAt = Date.now();
   try { await db.doc('nations/' + uid).set(r); return 'saved'; } catch (e) { return (e && e.code) || String(e); } }, uidB);
-check('a save that grows a nation tenfold since its last is refused', forged !== 'saved', forged);
+const afterForged = await popOfB(), forgedDays = (afterForged.ts - beforeForged.ts) / 864e5, forgedMost = beforeForged.pop * Math.pow(1.35, forgedDays) + 3 * forgedDays + 0.001;
+check('a save that grows a nation tenfold since its last is held to what the rules allow, in the record too', forged === 'saved' && afterForged.rev > beforeForged.rev && afterForged.pop <= forgedMost
+  && afterForged.pop < beforeForged.pop * 1.5 && afterForged.rec === afterForged.pop, JSON.stringify({ forged, beforeForged, afterForged, forgedMost }));
 // a record written past the game: every game holds it to its save's figures, and the admin portal lists it
 const cheatRec = JSON.parse(fieldsText((await restGet('nations/' + uidB)).body.fields));
 Object.assign(cheatRec, { name: 'Cheatonia', pop: 900, popAt: Date.now(), founded: Date.now() - 2 * 864e5, updatedAt: Date.now(), stock: { food: 60, timber: 9999, iron: 25, oil: 10, goods: 40 } });
