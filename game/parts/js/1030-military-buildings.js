@@ -171,13 +171,13 @@ allNations=(f=>function(){return f.apply(this,arguments).map(x=>x.id===DH_HAALES
 if(typeof npcAt==='function')npcAt=(f=>function(id,t){return dhaluunHaaleshForm(f.apply(this,arguments),t);})(npcAt);
 /* Reserve the annexed land before natural cores grow. Explicit player claims, cities,
    capitals and later conquests still use the normal territory rules. */
-grow=(f=>function(list,over){
+grow=(f=>function(list,over,shut){
   const d=dhaluunActive(TERR_AT),i=list.findIndex(x=>x.id===DHALUUN.by);
   if(!d||i<0)return f.apply(this,arguments);
   const reserved=new Map(over||[]),caps=new Set(list.map(x=>x.cap));
   const north=!DHALUUN.layout&&dhaluunNorthActive(TERR_AT);
   for(const c of d.land.concat(north?north.land:[]))if(!reserved.has(c)&&!caps.has(c))reserved.set(c,i);
-  return f.call(this,list,reserved);
+  return f.call(this,list,reserved,shut);
 })(grow);
 collectConquests=(f=>function(at){const r=f.apply(this,arguments),d=dhaluunActive(at),n=dhaluunNorthActive(at),s=d&&d.saaveri&&(at==null?Date.now():at)>=d.saaveri.t?d.saaveri:null,h=d&&d.haaleshExpansion&&(at==null?Date.now():at)>=d.haaleshExpansion.t?d.haaleshExpansion:null;if(!d)return r;const list=s||h?r.list.concat(s?s.land.map(c=>({c,t:s.t,o:'npc-cloudspine-saaveri',src:'npc-cloudspine-saaveri',fr:s.fr,saaveriReturn:true})):[],h?h.land.map(c=>({c,t:h.t,o:DH_HAALESH.id,src:DH_HAALESH.id,haaleshGrant:true})):[]).sort((a,b)=>a.t-b.t||(a.src<b.src?-1:a.src>b.src?1:0)||a.c-b.c):r.list;return {...r,list,sig:r.sig+'|dhaluun:'+d.t+(n?'|dhaluun-north:'+n.t:'')+(s?'|saaveri:'+s.t:'')+(h?'|haalesh-expansion:'+h.t:'')};})(collectConquests);
 cvIndex=(f=>function(){
@@ -316,9 +316,9 @@ function heInstall(raw){
 allNations=(f=>function(){return f.apply(this,arguments).filter(x=>x.id!==DH_EXILE_SPEC.id||!!heActive(TERR_AT));})(allNations);
 npcAt=(f=>function(id,t){return id===DH_EXILE_SPEC.id&&!heActive(t)?null:f.apply(this,arguments);})(npcAt);
 npcPop=(f=>function(n,now){const a=n&&n.id===DH_EXILE_SPEC.id&&heActive(now);if(!a)return f.apply(this,arguments);const p=DH_EXILE_SPEC.pop,k=p*DH_EXILE_SPEC.room,t=Math.max(0,(now||Date.now())-a.t)/DAY;return k/(1+(k-p)/p*Math.exp(-0.012*t));})(npcPop);
-grow=(f=>function(list,over){const a=heActive(TERR_AT),i=list.findIndex(x=>x.id===DH_EXILE_SPEC.id);if(!a||i<0)return f.apply(this,arguments);
+grow=(f=>function(list,over,shut){const a=heActive(TERR_AT),i=list.findIndex(x=>x.id===DH_EXILE_SPEC.id);if(!a||i<0)return f.apply(this,arguments);
   const reserved=new Map(over||[]),caps=new Set(list.filter((_,j)=>j!==i).map(x=>x.cap));for(const c of a.land)if(!reserved.has(c)&&!caps.has(c))reserved.set(c,i);
-  return f.call(this,list.map((x,j)=>j===i?{...x,budget:0}:x),reserved);
+  return f.call(this,list.map((x,j)=>j===i?{...x,budget:0}:x),reserved,shut);
 })(grow);
 collectConquests=(f=>function(at){const r=f.apply(this,arguments),a=heActive(at);return a?{...r,sig:r.sig+'|free-haalesh:'+a.t}:r;})(collectConquests);
 npcCities=(f=>function(id){const a=heActive(TERR_AT);if(id===DH_EXILE_SPEC.id)return a?[{id:'cap',c:a.cap,nm:DH_EXILE_SPEC.capital,cap:true,b:['farm','market','library']}]:[];

@@ -107,7 +107,7 @@ ALM_SOURCES.push((n,now,me)=>{
   return out;
 });
 ALM_SOURCES.push((n,now)=>{
-  const out=[],e=edOf(now),a=edStart(e),b=edStart(e+1),h=gamesHost(e),hn=h&&h.n&&h.n.name,inn=!!entryOf(n,e);
+  const out=[],e=edOf(now),a=edStart(e),b=edStart(e+1),h=gamesHost(e),hn=gmHostNm(h),inn=!!entryOf(n,e);
   out.push(almE('gm:'+e,b,'region','games','Results of '+edName(e),inn?'Your team is entered':'Your team is not entered',{kd:'games',ic:'games'}));
   out.push(almE('gmn:'+(e+1),b,'region','games',cap1(edName(e+1))+' begin','Bids to host and the vote on the novelty event close',{ic:'games'}));
   out.push({span:true,k:'gmspan:'+e,a,b,sc:'region',go:'games',t:cap1(edName(e)),l:hn?'hosted by '+hn:'',ic:'games'});

@@ -98,7 +98,9 @@ const nextQ = page => page.click('#sv-dlg [data-act="sv-next"]');
   check('nor on the War page', !(await state()).dlg);
   await S(page, () => { const G = window.__game;G.S.isOwner = true; });
   check('never for staff', await S(page, () => !window.EDICTUM_PROBE.sv.svMayAsk()));
-  await S(page, () => { window.__game.S.isOwner = false; });
+  /* the first minute starts again: the page asks by itself every five seconds, and the ticks above had opened the way for it,
+     so it could fetch the survey before the steps below looked */
+  await S(page, () => { window.__game.S.isOwner = false;window.EDICTUM_PROBE.sv.SV.born = Date.now(); });
   await go('nation');
   check('the survey\'s own file is not downloaded until it opens', files.length === 0, files);
   /* a line that drops it: nothing on the screen, no error, and the survey waits for a later page */

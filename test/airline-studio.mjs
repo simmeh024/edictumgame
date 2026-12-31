@@ -100,6 +100,11 @@ try {
 
   /* where it is seen */
   await go('nation/honours'); await until(() => S(() => !!document.querySelector('#airline-card svg.alf'))); check('on the nation page: logo, name and aircraft', /Blue Heron/.test(await txt('#airline-card')) && !!(await page.$('#airline-card svg.alg')));
+  /* and in words, in the nation's summary (31 December 2026) */
+  await go('nation/overview'); const sum = () => S(() => [...document.querySelectorAll('.overview > p')].map(p => p.textContent.trim())); let P = await until(async () => { const L = await sum(); return L.length > 4 && L; }) || await sum();
+  check('the nation’s summary has a paragraph on the airline, above the one on its currency', P.filter(p => /Blue Heron/.test(p) && /national airline/.test(p)).length === 1 && /Blue Heron/.test(P[P.length - 2]) && /a livery of its own design/.test(P[P.length - 2]) && /the Airport of /.test(P[P.length - 2]), P); await page.locator('.overview').screenshot({ path: path.join(OUT, 'airline-studio-summary.png') });
+  await port({ s: Date.now() - 1000, d: Date.now() + 36e5 }); await sleep(400); P = await sum(); check('while the Airport is being built it waits for its runway', /Blue Heron, has painted its first aircraft .* waits only for the runway at /.test(P[P.length - 2]), P[P.length - 2]);
+  await edit(n => { for (const c of n.cities) c.b = c.b.filter(b => b.k !== 'airport'); }); await sleep(400); P = await sum(); check('and without an Airport the summary says nothing of an airline', !P.some(p => /airline/.test(p)), P); await port({}); await sleep(300);
   await go('airroutes'); await until(() => S(() => !!document.querySelector('#arp-brand svg.alf'))); check('on the Air routes page, with a way into the Studio', /Blue Heron/i.test(await txt('#arp-brand')) && !!(await page.$('#arp-brand [data-als="open"]')));
 
   /* the other way: the airline's emblems and the region symbols on the shield */

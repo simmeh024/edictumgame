@@ -284,7 +284,7 @@ function refFlag(id){
    RACE.rev counts each batch). While none of these has changed, the last reading of them still holds, so
    territory() no longer gathers, sorts and hashes every claim in the region each time it is asked. */
 let recRev=0;
-const recStamp=at=>[S.nation,S.world,HIDN.w,recRev,S.mode,S.uid,!!S.db,REF.ok.size,RACE.rev,RACE.t.size,at];
+const recStamp=at=>[S.nation,S.world,HIDN.w,dormNow(),recRev,S.mode,S.uid,!!S.db,REF.ok.size,RACE.rev,RACE.t.size,at];
 const sameStamp=(a,b)=>!!a&&a.length===b.length&&a.every((v,i)=>v===b[i]);
 const ccMemo=[null,null];
 function collectConquests(at){
@@ -293,17 +293,20 @@ function collectConquests(at){
   const v=readConquests(at);ccMemo[slot]={st:recStamp(at),v};return v;
 }
 function readConquests(at){
-  const out=[];
-  const add=(id,n)=>{if(!n)return;if(Array.isArray(n.conq))for(const e of n.conq)if(e.n||sealed(id,e,n))out.push({c:e.c,t:e.t,o:e.n||id,src:id,npc:!!e.n,w:e.w,d:e.d});if(Array.isArray(n.claims))for(const e of n.claims)out.push({c:e.c,t:e.t,o:id,src:id,claim:true});if(Array.isArray(n.bx))for(const e of n.bx)out.push({c:e.c,t:e.t,o:e.to,src:id,bx:true,fr:e.fr,wr:e.wr===1,ci:e.ci===1});};
+  const out=[],given=(id,n)=>{if(n&&Array.isArray(n.bx))for(const e of n.bx)out.push({c:e.c,t:e.t,o:e.to,src:id,bx:true,fr:e.fr,wr:e.wr===1,ci:e.ci===1});};
+  const add=(id,n)=>{if(!n)return;if(Array.isArray(n.conq))for(const e of n.conq)if(e.n||sealed(id,e,n))out.push({c:e.c,t:e.t,o:e.n||id,src:id,npc:!!e.n,w:e.w,d:e.d});if(Array.isArray(n.claims))for(const e of n.claims)out.push({c:e.c,t:e.t,o:id,src:id,claim:true});given(id,n);};
   if(S.nation)add(myId(),S.nation);
   if(S.mode!=='local')for(const id of Object.keys(S.world))if(id!==S.uid)add(id,S.world[id]);
   if(S.mode!=='local')for(const id of Object.keys(HIDN.w))if(id!==S.uid&&!S.world[id])add(id,HIDN.w[id]);
+  /* land a nation asleep now had sold or handed over is on its own record alone (sleptWins) */
+  if(S.mode!=='local'){const w=dormNow();for(const id in w)if(id!==S.uid)given(id,w[id]);}
   if(at!=null){const keep=out.filter(e=>e.t<=at);out.length=0;out.push(...keep);}
   /* a hex claimed by two nations: the server's times decide (raceT) */
   const by=new Map(),two=new Set();for(const e of out)if(e.claim){const z=by.get(e.c);if(z===undefined)by.set(e.c,e.src);else if(z!==e.src)two.add(e.c);}
   if(two.size)for(const e of out)if(e.claim&&two.has(e.c))e.t=raceT(e.src,raceCK(e),e.t,e.src===myId()?S.nation:S.world[e.src]||hidDoc(e.src));
   out.sort((a,b)=>a.t-b.t||(a.src<b.src?-1:a.src>b.src?1:0)||a.c-b.c);
-  return {list:out,sig:out.length+'/'+landSig(out)};
+  /* rd: the reading itself, which a copy made for a region's story (collectConquests, later on) still names */
+  const v={list:out,sig:out.length+'/'+landSig(out)};v.rd=v;return v;
 }
 /* a number for the land entries in their order: whose, which hex, when, a claim or not. Every step can be undone, so one
    time, hex or holder changed always gives another number. A text was built and hashed for each entry before, at every
@@ -458,52 +461,76 @@ function capsNear(list){
     for(let a=-2;a<=2;a++)for(let b=-3;b<=3;b++){const c=(r+a)*C+((q+b)%C+C)%C;if(c<0||c>=N||hexDist(c,x.cap)>2)continue;const l=m.get(c);if(!l)m.set(c,[j]);else if(!l.includes(j))l.push(j);}});
   return m;
 }
-/* Land taken in war from a nation that has gone to sleep since (30 December 2026, the day the first nations slept). A
+/* Land a nation asleep now had lost or given away before it slept (30 December 2026, the day the first nations slept). A
    sleeper leaves the map with all it held (dormSift), so a conquest from it found nobody to take the hex from and was
    passed over: the land went blank under the nation that had won it (bug report, The Wandering Isles: 366 hexes; some
-   1,980 of 29 nations in all). Such a conquest is judged by the sleeper's own record now, and stays land taken in war.
-   sleptRec: the record of nation id if it has slept since moment t (asleep now, or woken since, its land begun anew) */
+   1,980 of 29 nations in all). The same went for land it had sold or handed over (31 December), which is on its own
+   record alone (n.bx: readConquests). Both are judged by the sleeper's own record now, and stay with whoever has them.
+   sleptRec: the record of nation id (n) if it has slept since moment t: asleep now (z null), or woken since, its land begun
+   anew: z is then what its record keeps of that sleep and of the land before it (dormWake) */
+function dormNow(){try{return DORM.w;}catch(e){return null;}}/* the records of the nations asleep now */
 function sleptRec(id,t){
-  const z=DORM.w[id],n=z||(id===myId()?S.nation:S.world&&S.world[id]);if(!n||(n.founded||0)>t)return null;
-  if(z)return n;const d=Array.isArray(n.dorm)&&n.dorm.length?n.dorm[n.dorm.length-1]:null;return d&&d.b>t?n:null;
+  const w=(dormNow()||{})[id],n=w||(id===myId()?S.nation:S.world&&S.world[id]);if(!n||(n.founded||0)>t)return null;
+  let z=null;if(Array.isArray(n.dorm))for(const e of n.dorm)if(e&&e.b>t&&(!z||e.b<z.b))z=e;
+  return z||w?{n,z}:null;
 }
-/* the conquests of ev that were made from such nations, in a war on record or without one where none was needed. at: by
-   hex; of: by conquest, {e, on: all that happened to the hex, ct: the first time the sleeper is known to have held it
-   (Infinity: never, as with its core), cq: the last time it got it from another nation before then (0: never), cap: its
-   capital, z: when it fell asleep (0: it has woken since)}. One the sleeper had back before it slept, won or handed over, is left out: the hex went with it */
+/* the conquests of ev made from such nations, in a war on record or without one where none was needed, and the hexes they
+   gave to others. at: by hex; of: by event, {e, d: the sleeper, on: all that happened to the hex, ct: the first time the
+   sleeper is known to have held it (Infinity: never, as with its core), cq: the last time it got it from another nation
+   before then (0: never), cap: its capital, a and b: when that life of its land began and ended, z: when it fell asleep}.
+   One the sleeper had back before it slept, won or handed over, is left out: the hex went with it. Kept for as long as the
+   records are the same (ev.rd), a copy of the entries made for a region's story included */
 const SLEPT0={at:new Map(),of:new Map(),sig:''},sleptMemo=new WeakMap(),SLEPT_CORE=6;
 function sleptWins(ev){
-  let w;try{w=DORM.w;}catch(e){return SLEPT0;}
-  const m=sleptMemo.get(ev);if(m&&m.w===w)return m.v;
+  const w=dormNow();if(!w)return SLEPT0;
+  const key=ev.rd||ev,m=sleptMemo.get(key);if(m&&m.w===w&&m.sig===ev.sig)return m.v;
   const at=new Map(),of=new Map(),recs=new Map();let h=0;
-  const land=D=>{let r=recs.get(D);if(!r){r={cl:new Map(),cq:new Map()};recs.set(D,r);
-    for(const q of Array.isArray(D.claims)?D.claims:[])if(q&&!(r.cl.get(q.c)<=q.t))r.cl.set(q.c,q.t);
-    for(const q of Array.isArray(D.conq)?D.conq:[])if(q&&!q.n){const l=r.cq.get(q.c);if(l)l.push(q);else r.cq.set(q.c,[q]);}}return r;};
+  /* what the sleeper's record says of its land: when it first claimed each hex, and when it took it in war */
+  const land=(D,id)=>{let r=recs.get(D.z||D.n);if(!r){r={cl:new Map(),cq:new Map()};recs.set(D.z||D.n,r);
+    if(D.z){for(const q of Array.isArray(D.z.w)?D.z.w:[]){if(q[1])r.cl.set(q[0],q[1]);if(q.length>2)r.cq.set(q[0],q.slice(2));}return r;}
+    for(const q of Array.isArray(D.n.claims)?D.n.claims:[])if(q&&!(r.cl.get(q.c)<=q.t))r.cl.set(q.c,q.t);
+    for(const q of Array.isArray(D.n.conq)?D.n.conq:[])if(q&&!q.n){const l=r.cq.get(q.c);if(l)l.push(q);else r.cq.set(q.c,[q]);}}return r;};
   for(const e of ev.list){
-    if(e.claim||e.bx||e.npc||e.saaveriReturn||e.haaleshGrant||typeof e.d!=='string'||!(e.t>=FIX_EPOCH))continue;
-    const D=sleptRec(e.d,e.t);if(!D||wrShielded(D,e.t))continue;
-    if(e.w!=='~abandoned'&&e.w!=='~fade'&&!warCovers(e.src,e.d,e.t)&&!(e.w&&(warCovers(e.src,e.w,e.t)||warCovers(e.w,e.d,e.t))))continue;
-    const r=land(D),ct=r.cl.get(e.c),z=w[e.d]?null:D.dorm[D.dorm.length-1];
-    const x={e,on:[],ct:ct<=e.t?ct:Infinity,cq:0,cap:z?(Number.isInteger(z.c)?z.c:-1):cellOf(D.loc),b:z?z.b:Infinity,z:z?0:dozeAt(D),got:(r.cq.get(e.c)||[]).filter(q=>q.t<(z?z.b:Infinity)&&sealed(e.d,q,D)).map(q=>q.t)};
+    if(e.claim||e.npc||e.saaveriReturn||e.haaleshGrant)continue;
+    const d=e.bx?(e.fr===e.src&&e.o!==e.src?e.fr:null):e.d;if(typeof d!=='string'||!e.bx&&!(e.t>=FIX_EPOCH))continue;
+    const D=sleptRec(d,e.t);if(!D)continue;const n=D.n,z=D.z;
+    if(!e.bx){if(wrShielded(n,e.t))continue;
+      if(e.w!=='~abandoned'&&e.w!=='~fade'&&!warCovers(e.src,d,e.t)&&!(e.w&&(warCovers(e.src,e.w,e.t)||warCovers(e.w,d,e.t))))continue;}
+    const r=land(D,d),ct=r.cl.get(e.c),b=z?z.b:Infinity;let a=0;if(Array.isArray(n.dorm))for(const q of n.dorm)if(q&&q.b<=e.t&&q.b>a)a=q.b;
+    const got=z?r.cq.get(e.c)||[]:(r.cq.get(e.c)||[]).filter(q=>sealed(d,q,n)).map(q=>q.t);
+    const x={e,d,on:[],ct:ct<=e.t?ct:Infinity,cq:0,cap:z?(Number.isInteger(z.c)?z.c:-1):cellOf(n.loc),a,b,z:z?z.z||Math.min(z.b,z.a+FADE.dormant*DAY):dozeAt(n),got:got.filter(t=>t>a&&t<b)};
     const l=at.get(e.c);if(l)l.push(x);else at.set(e.c,[x]);
   }
-  if(at.size)for(const e of ev.list){const l=at.get(e.c);if(l)for(const x of l){x.on.push(e);if(e.bx&&e.o===x.e.d&&e.t<x.b)x.got.push(e.t);}}
+  if(at.size)for(const e of ev.list){const l=at.get(e.c);if(l)for(const x of l){x.on.push(e);if(e.bx&&e.o===x.d&&e.t>x.a&&e.t<x.b)x.got.push(e.t);}}
   for(const [c,l] of at){
     const k=l.filter(x=>!x.got.some(t=>t>x.e.t));if(k.length)at.set(c,k);else at.delete(c);
     for(const x of k){for(const t of x.got){if(t<x.ct)x.ct=t;if(t>x.cq)x.cq=t;}of.set(x.e,x);h=(Math.imul(h,31)+c*7+x.e.t%1e9)|0;}
   }
-  const v=of.size?{at,of,sig:of.size+'.'+h}:SLEPT0;sleptMemo.set(ev,{w,v});return v;
+  const v=of.size?{at,of,sig:of.size+'.'+h}:SLEPT0;sleptMemo.set(key,{w,sig:ev.sig,v});return v;
 }
-/* a claim (q) made on the hex of conquest x while a nation held it, the sleeper or whoever took it, up to the sleep: it
-   never counted, and does not start to. Nor does one by the nation that took it, which had to win the hex all the same
-   (beside the sleeper's capital), unless the sleeper had got the hex from another nation */
-const sleptDead=(x,q)=>q.t>x.e.t?q.t<x.z:x.ct<q.t||q.o===x.e.o&&!x.cq;
+/* what a nation that wakes keeps of the land it had (dormWake), so that what others won or got from it stays theirs: the
+   hexes it had given away (bx), and for each hex it lost [hex, when it first claimed it (0: never), when it took it in war…] */
+const SLEPT_KEEP=4000;
+function sleptKeep(n,id){
+  const bx=(Array.isArray(n.bx)?n.bx:[]).filter(e=>e&&e.fr===id&&e.to!==id),hex=new Set(bx.map(e=>e.c)),cl=new Map(),cq=new Map(),w=[];
+  for(const o of [S.world,dormNow()])for(const k in o||{})if(k!==id&&o[k]&&Array.isArray(o[k].conq))for(const e of o[k].conq)if(e&&e.d===id)hex.add(e.c);
+  if(!hex.size)return {bx,w};
+  for(const e of Array.isArray(n.claims)?n.claims:[])if(e&&hex.has(e.c)&&!(cl.get(e.c)<=e.t))cl.set(e.c,e.t);
+  for(const e of Array.isArray(n.conq)?n.conq:[])if(e&&!e.n&&hex.has(e.c)&&sealed(id,e,n)){const l=cq.get(e.c);if(l)l.push(e.t);else cq.set(e.c,[e.t]);}
+  for(const c of hex)if(cl.has(c)||cq.has(c))w.push([c,cl.get(c)||0,...(cq.get(c)||[]).slice(-6)]);
+  return {bx,w:w.slice(-SLEPT_KEEP)};
+}
+/* a claim (q) made on the hex of event x while a nation held it, the sleeper or whoever had it from the sleeper, up to the
+   sleep: it never counted, and does not start to. Nor does one by the nation that took it, which had to win or be given the
+   hex all the same (beside the sleeper's capital), unless the sleeper had got the hex from another nation. op: when a hex
+   given away lapsed from the nation it went to, and lay open (0: never; territory) */
+const sleptDead=(x,q)=>q.t>x.e.t?q.t<x.z&&!(x.op&&q.t>=x.op-6e4):x.ct<q.t||q.o===x.e.o&&!x.cq;
 /* a claim made once the hex had gone blank, by a nation that had won it or been handed it before: its own already */
 const sleptMine=(x,q)=>x.on.some(f=>!f.claim&&f.o===q.o&&f.t>=x.e.t&&f.t<q.t);
 /* the sleeper's record says it could hold the hex of conquest x: by a claim, by an event, or as its core. The referee knows no
    land map, so a conquest alone does not say so */
 const sleptHad=x=>x.ct<Infinity||x.cq>0||x.cap>=0&&hexDist(x.e.c,x.cap)<=SLEPT_CORE;
-/* whether a sleeper held the hex of conquest x when it was taken, though nation X holds it here, by the records: 1, the
+/* whether a sleeper held the hex of event x when it was taken or given, though nation X holds it here, by the records: 1, the
    sleeper had got it from X before; 2, X's core has grown over it since the sleeper left the map; 0, it did not, or X has
    claimed it since it lay open */
 function sleptHeld(x,X){
@@ -564,6 +591,10 @@ function territory(extra){
      more (sleptMine): those claims cost no land credit */
   const again=new Set();
   const letGo=(c,l)=>{if(!again.has(c))used[cityOver.get(c)]--;cityOver.delete(c);how.delete(c);nat.delete(c);fell.set(c,l);};
+  if(slept.sig)for(const [c,l] of slept.at)for(const x of l){const L=x.e.bx&&lap.size?lapOf(lap.get(c),x.e.o):null;x.op=L&&L.t>x.e.t?L.t:0;}
+  /* a conquest from a nation this region has no record of any more (it moved to another region, after a sleep or not, or it
+     was deleted): the referee's seal names it, so the hex was won, and it stays won while nobody else holds it */
+  const leftHere=e=>!!S.db&&S.mode==='world'&&e.t>=SEAL2_AT&&typeof e.d==='string'&&byId[e.d]===undefined&&!e.d.startsWith('npc-')&&!docOf(e.d)&&!hidDoc(e.d)&&!dormRec(e.d);
   const claimFits=(oi,e)=>(inReach(list[oi],e.c)||capReached(list[oi],e.c,e.t))&&!(near.get(e.c)||[]).some(j=>{const y=list[j];return j!==oi&&e.t>Math.max(capSince(y.n),y.falls?y.falls[y.falls.length-1].ft:0);});
   for(const e of ev.list){
     if(!e.claim)continue;const oi=byId[e.o];if(oi===undefined||!list[oi].cm)continue;
@@ -605,16 +636,25 @@ function territory(extra){
       tk[c]=0;fell.set(c,l);moved=true;
     }
   };
+  /* when each nation last woke from a sleep: its land began anew then, without what it had been handed before */
+  const woke=list.map(x=>Array.isArray(x.n.dorm)&&x.n.dorm.length?x.n.dorm[x.n.dorm.length-1].b||0:0);
   for(const e of ev.list){
     if(e.claim&&!lapLate.has(e)||spoilEv.has(e))continue;
     if(!(e.c>=0&&e.c<N)||isCap[e.c]||MAP.T[e.c]<2&&!e.claim)continue;
-    const oi=byId[e.o];if(oi===undefined)continue;
+    const oi=byId[e.o];if(oi===undefined||e.bx&&woke[oi]>e.t)continue;
     if(lapWar.has(e.c))lapse(e.c,e.claim?e.t+6e4:e.t);
     const cur=over.has(e.c)?over.get(e.c):base.owner[e.c];
     if(e.claim){if(cur<0&&claimLand(e.c)&&claimFits(oi,e)){over.set(e.c,oi);how.set(e.c,1);nat.set(e.c,oi);used[oi]++;moved=true;}continue;}
     if(e.saaveriReturn){if(cur!==byId[e.fr])continue;over.set(e.c,oi);how.set(e.c,1);nat.set(e.c,oi);moved=true;continue;}
     if(e.haaleshGrant){if(cur!==-1)continue;over.set(e.c,oi);how.set(e.c,1);nat.set(e.c,oi);moved=true;continue;}
-    if(e.bx){const fi=byId[e.fr];if(fi===undefined||cur!==fi||!(e.fr===e.src||(e.o===e.src&&NPC_SET.has(e.fr))))continue;over.set(e.c,oi);moved=true;
+    if(e.bx){
+      /* from a nation asleep (z): by its own record, as a conquest from it is; nobody gives what it never had */
+      const z=slept.of.get(e);let fi=byId[e.fr];
+      if(z){if(cur===oi?e.wr||e.ci:cur<0?!sleptHad(z):!sleptHeld(z,list[cur]))continue;fi=-1;}
+      else if(fi===undefined||cur!==fi||!(e.fr===e.src||(e.o===e.src&&NPC_SET.has(e.fr))))continue;
+      over.set(e.c,oi);moved=true;
+      /* land the sleeper had taken in war and handed on: taken in war still, from the nation that had it before */
+      if(z&&e.wr&&z.cq&&how.get(e.c)!==2){how.set(e.c,2);if(!nat.has(e.c))nat.set(e.c,cur>=0?cur:-1);tk[e.c]=e.t;continue;}
       /* a hex taken in war and handed to another nation (wr, warGive) stays land taken in war: still counted as lost by
          the nation it was taken from, and the new holder may hand it on or give it back in its turn */
       if(e.wr&&how.get(e.c)===2)continue;
@@ -630,8 +670,9 @@ function territory(extra){
     else if(e.t>=FIX_EPOCH){
       const z=slept.of.get(e);
       if(z){if(cur===oi)continue;const k=cur<0?1:sleptHeld(z,list[cur]);if(!k)continue;if(k===2)nat.set(e.c,-1);}
+      else if(cur<0){if(!leftHere(e))continue;}
       else{
-      if(cur<0||cur===oi||(list[cur].n.founded||0)>e.t)continue;
+      if(cur===oi||(list[cur].n.founded||0)>e.t)continue;
       const vid=list[cur].id;if(S.db&&e.t>=SEAL2_AT&&e.d!==vid)continue;/* the seal's defender held the hex */
       /* a landing on a coast its nation had left unplayed (landing parties: the referee sealed it as w '~abandoned'
          only after checking the time of that nation's last save) is taken without a war, from that nation alone */

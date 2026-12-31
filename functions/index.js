@@ -63,6 +63,7 @@ export { paddle } from './shop.js';
 export { homeLive } from './home-live.js';
 export {haaleshExileClock} from './haalesh-exile-clock.js';
 export { trainBell } from './train-bell.js';
+export { gamesSettle } from './games-settle.js';
 export { caResolveTick } from './ca-tick.js';
 import {EXILE_ID,refreshExileNPC} from './exile-npc.js';
 /* The computer nations of the caller's world (functions/alliances.js; docs/forbidden-reach.md, part 0, PR 6): the real
