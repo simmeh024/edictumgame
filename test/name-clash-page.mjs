@@ -42,16 +42,17 @@ async function until(f, ms = 8000) { const t = Date.now(); for (;;) { let v; try
 
 /* the passport number, punched through each page: the last four figures in a 3 × 5 dot face, 7 to 13 dots a figure */
 await go('#customise/passport');
-await page.click('#cz-sec-p [data-act="pp-dtab"][data-v="g"]'); await sleep(400);
-const pp = await page.evaluate(() => [...document.querySelectorAll('#cz-sec-p .pp-leaf > svg.pp-page')].map(s => ({
+await page.click('#cz-sec-p .pp-look-b[data-v="g"]'); await until(() => page.evaluate(() => !!document.querySelector('#pp-stu .pps-stage svg.pp-page'))); await sleep(200);
+const pp = await page.evaluate(() => [...document.querySelectorAll('#pp-stu .pps-stage svg.pp-page')].map(s => ({
   cls: s.getAttribute('class'),
   dots: s.querySelectorAll('g[stroke-width=".3"] > circle[r=".85"]').length,
   stray: [...s.childNodes].filter(c => c.nodeType === 3 && c.textContent.trim()).map(c => c.textContent.trim().slice(0, 40)),
 })));
-check('Customise › Passport › Pages shows a visa page and the identity page', pp.length === 2, pp);
+check('the Passport Studio shows a visa page and the identity page', pp.length === 2, pp);
 check('both carry the punched passport number, the same on each', pp.length === 2 && pp.every(p => p.dots >= 28 && p.dots <= 52) && pp[0].dots === pp[1].dots, pp);
 check('and no stray outline text in either page', pp.every(p => !p.stray.length), pp);
-await page.locator('#cz-sec-p .pp-leaf').first().screenshot({ path: path.join(OUT, 'name-clash-passport-page.png') }).catch(() => {});
+await page.locator('#pp-stu .pps-stage svg.pp-page').first().screenshot({ path: path.join(OUT, 'name-clash-passport-page.png') }).catch(() => {});
+await page.evaluate(() => document.querySelector('#pp-stu [data-pps="close"]').click()); await sleep(200);
 
 /* Space › The Belt with a ship on its way: the side panel is the belt's own. The capital settled, the Space page open
    (its prelude answered, its tour seen: test/space-gate.mjs), a Lunar Colony built, and the expedition launched (the

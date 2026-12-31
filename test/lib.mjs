@@ -209,6 +209,32 @@ export async function czSection(p, k) {
   await p.evaluate(h => { if (location.hash !== h) location.hash = h; else window.dispatchEvent(new PopStateEvent('popstate')); }, '#customise/' + CZ_SLUGS[k]);
   await p.waitForSelector('#cz-sec-' + k, { state: 'visible', timeout: 15000 }); await sleep(150);
 }
+/* the tiles of a kind are in its picker (docs/customise.md): opened from its row in the section, by its grid's class (bd f p m
+   cd, t bg np, pn te tb mo, s, lp lpg ls lg lm, ins). It lists what is held, the four locked closest and the Shop's */
+export async function czPicker(p, sec, g) {
+  await closePicker(p); await czSection(p, sec);
+  await p.waitForSelector('#cz-kr-' + g, { state: 'attached', timeout: 15000 }); await p.evaluate(g => document.getElementById('cz-kr-' + g).click(), g);
+  await p.waitForSelector('#cz-pk .cz-tile', { timeout: 15000 }); await sleep(120);
+}
+export async function closePicker(p) { await p.evaluate(() => { const b = document.querySelector('[data-act="cz-pk-x"]'); if (b) b.click(); }); await sleep(80); }
+/* the arms are designed only in the Arms Studio: open it at a tab (shield tinct charges ach), choose there, save */
+export async function armsStudio(p, tab) {
+  if (!(await p.$('#ar-st:not([hidden]) .cst-bar'))) { await czSection(p, 'a'); await p.evaluate(() => document.querySelector('#cz-sec-a [data-ars="open"]').click()); await p.waitForSelector('#ar-st:not([hidden]) .cst-bar', { timeout: 15000 }); }
+  if (tab) await p.evaluate(t => document.querySelector(`#ar-st [data-ars="tab"][data-v="${t}"]`).click(), tab);
+  await sleep(150);
+}
+export async function armsSet(p, tab, f, v) { await armsStudio(p, tab); await p.evaluate(([f, v]) => { document.querySelector(`#ar-st [data-ars="set"][data-f="${f}"][data-v="${v}"]`).click(); document.getElementById('as-save').click(); }, [f, v]); await sleep(150); }
+export async function closeArmsStudio(p) { await p.evaluate(() => { const b = document.querySelector('#ar-st [data-ars="close"]'); if (b) b.click(); }); await sleep(150); }
+/* the passport is designed only in the Passport Studio: open it at a tab (c g s) and a kind (col tex foil orn emb word fn lay,
+   tint pat wm uv hs num, sh bd ink ic fn t1), choose there, save (which closes it) */
+export async function passStudio(p, tab = 'c', kind) {
+  if (!(await p.$('#pp-stu:not([hidden]) .pps-tabs'))) { await czSection(p, 'p'); await p.evaluate(() => document.querySelector('#cz-sec-p [data-pps="open"]').click()); await p.waitForSelector('#pp-stu:not([hidden]) .pps-tabs', { timeout: 15000 }); }
+  await p.evaluate(t => document.querySelector(`#pp-stu .pps-tabs [data-v="${t}"]`).click(), tab);
+  if (kind) await p.evaluate(k => document.querySelector(`#pp-stu .pps-ks [data-v="${k}"]`).click(), kind);
+  await sleep(150);
+}
+export async function savePassStudio(p) { await p.evaluate(() => document.querySelector('#pp-stu [data-pps="save"]').click()); await sleep(200); }
+export async function closePassStudio(p) { await p.evaluate(() => { const b = document.querySelector('#pp-stu [data-pps="close"]'); if (b) b.click(); }); await sleep(150); }
 /* the flag is designed only in the Flag Studio: open it from Customise › Flag, at a tab (style colour charges var share) */
 export async function flagStudio(p, tab) {
   await czSection(p, 'e');
