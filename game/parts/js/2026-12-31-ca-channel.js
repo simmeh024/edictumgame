@@ -4,15 +4,14 @@
    chl, their lines; functions/ca-chan-core.js), with only what that nation knows. Nobody writes in it: there is no box to type in.
    Free words between the two come with #889. A deal is answered on its card (#848, 2027-01-03-ca-cards.js), and the nation that is
    attacked can mute the channel: then only its cards count as new.
-   It is a tab of the chat drawer, in a category of its own, and a part of the war office's page, until the War Room has its own
-   (#861). A channel that is over is read only, and stays among the earlier ones in the war office for 90 days; the drawer keeps
-   its tab for a day.
+   It is a tab of the chat drawer, in a category of its own, and a part of the War Room (#861). A channel that is over is read
+   only, and stays among the earlier ones there for 90 days; the drawer keeps its tab for a day.
    This part follows the channels (listener ca.channels) and, while one is open, their last lines (ca.channel-lines; the rest of a
    channel is read when it is opened), counts what is new, and puts the tabs into the drawer. What is drawn is a lazy page, cachan.
    Dark: only where Citadel Ares 1 is on (caHere('ca1')): the Forbidden Reach while the switch is off. */
 const WCH_HEADS=20,WCH_LINES=60,WCH_ALL=200;
 /* heads: this nation's channels, by casus belli; lines: of each, by id; got: those read whole, bad: those that could not be;
-   open: the earlier one being read in the drawer; here: the one read in the war office, for a player without the chat */
+   open: the earlier one being read in the drawer; here: the one read in the War Room, for a player without the chat */
 const WCH={key:'',off:null,loff:null,reads:0,ready:false,heads:new Map(),lines:new Map(),got:new Set(),bad:new Set(),open:'',here:''};
 /* the kinds of line that are a deal card while it stands (functions/ca-chan-core.js CHAN_CARDS), and the mute button (2027-01-03-ca-cards.js) */
 const WCH_CARDS=['open','offer','cfo','pco'];
@@ -34,7 +33,7 @@ function wchRead(c){const L=WCH.lines.get(c);if(!L)return;let t=0;for(const l of
 
 /* ── following them ── */
 const wchTabId=c=>'war-'+c,wchOfTab=k=>/^war-/.test(k||'')?k.slice(4):'';
-/* the drawer and the war office, drawn again with what has changed */
+/* the drawer and the War Room, drawn again with what has changed */
 function wchDraw(){
   try{if(RGC.open){const t=rgcTab();if(wchOfTab(t))rgcPaintFor(t);}rgcBadge();}catch(e){}
   if(S.view==='war'||S.view==='visit')quietRender();
@@ -65,7 +64,7 @@ function wchLoad(c,anew){
 casDraw=(f=>function(){const r=f.apply(this,arguments);try{if(WCH.heads.size)wchDraw();}catch(e){}return r;})(casDraw);
 cwrDraw=(f=>function(){const r=f.apply(this,arguments);try{if(WCH.heads.size)wchDraw();}catch(e){}return r;})(cwrDraw);
 
-/* ── opened: in the drawer, or in the war office itself for a player who has turned the chat off ── */
+/* ── opened: in the drawer, or in the War Room itself for a player who has turned the chat off ── */
 function wchOpen(c,el){
   if(!wchHere()||!WCH.heads.has(c))return;wchLoad(c,true);
   if(!rgcOn()){WCH.here=WCH.here===c?'':c;wchRead(c);if(S.view==='war')render();else go('war');return;}
@@ -116,7 +115,7 @@ rgcHead=(f=>function(){let c='';try{c=wchOfTab(rgcTab());}catch(e){}if(!c)return
 rgcFoot=(f=>function(){let c='';try{c=wchOfTab(rgcTab());}catch(e){}if(!c)return f.apply(this,arguments);
   const ft=RGC.dock&&RGC.dock.querySelector('#rgc-foot');if(!ft)return;if(RGC.open)try{rgcViewportSoon();}catch(e){}ft.hidden=false;
   const H=WCH.heads.get(c),end=!H||wchOver(H),mute=H?wchMuteBtn(H):'',key=['war',c,end,!!mute,!!(H&&H.mu)].join('|');if(RGC.foot===key)return;RGC.foot=key;
-  ft.innerHTML=`<p class="rgc-ro" data-ca="ca1">${end?'This channel is read only. You find it again in the war office, for 90 days after its end.':`The game writes this channel. Nobody can type in it.${H.mu&&mute?' It is muted: only offers count as new.':''}`}</p>${mute}<button type="button" class="linkish small wch-of" data-ca="ca1" data-wch="office">Open the war office</button>`;})(rgcFoot);
+  ft.innerHTML=`<p class="rgc-ro" data-ca="ca1">${end?'This channel is read only. You find it again in the War Room, for 90 days after its end.':`The game writes this channel. Nobody can type in it.${H.mu&&mute?' It is muted: only offers count as new.':''}`}</p>${mute}<button type="button" class="linkish small wch-of" data-ca="ca1" data-wch="office">Open the War Room</button>`;})(rgcFoot);
 setInterval(()=>{try{if(RGC.open&&!document.hidden&&wchOfTab(rgcTab()))rgcPaintFor(rgcTab());}catch(e){}},30000);
 
 /* ── the war office, and the war box of the other nation ── */

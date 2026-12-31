@@ -32,7 +32,7 @@ const czShown=p=>p.evaluate(()=>{const secs=[...document.querySelectorAll('.cz-s
   return {sh,view:window.G?.S.view,route:window.G?.UX?.UXP.route,secs:secs.length,lay:L?{home:L.dataset.home||'',cls:L.className}:null,dock:d?{sec:d.dataset.sec,tab:d.dataset.tab,cls:d.className}:null,
     c:c?{lazy:c.dataset.lazy||'',cls:c.className}:null,hidden:hid,html:document.documentElement.className.slice(0,120),y:Math.round(scrollY)};});
 {const st=await czShown(A),cur=await A.locator('#cz-go-c').getAttribute('aria-current');check('Customise shows one section at a time, the search result’s own',st.sh==='cz-sec-c'&&cur==='true',JSON.stringify({shown:st.sh,current:cur,...(st.sh==='cz-sec-c'?{}:{page:st})}));}
-check('a list down the side names the sections under their groups, with how much of each is held',await A.$$eval('.cz-go',b=>b.length>=6&&b.every(x=>document.getElementById('cz-sec-'+x.dataset.v)))&&JSON.stringify(await A.$$eval('.cz-rail-g',g=>g.map(x=>x.textContent)))===JSON.stringify(['Symbols of state','Places and people','Your pages','Paperwork'])&&/held/.test(await A.locator('#cz-go-b .cz-go-n').textContent())&&!await A.locator('#cz-tab-look').isVisible());
+check('a list down the side names the sections under their groups, with how much of each is held',await A.$$eval('.cz-go',b=>b.length>=6&&b.every(x=>document.getElementById('cz-sec-'+x.dataset.v)))&&JSON.stringify(await A.$$eval('.cz-rail-g',g=>g.map(x=>x.textContent)))===JSON.stringify(['Symbols of state','Places and people','Your pages','Paperwork','Everything'])&&/held/.test(await A.locator('#cz-go-b .cz-go-n').textContent())&&!await A.locator('#cz-tab-look').isVisible());
 await A.click('#cz-go-b');check('a click in the list shows that section alone, and the address says so',await shownSecs(A)==='cz-sec-b'&&await A.evaluate(()=>location.hash)==='#customise/banner');
 await A.focus('#cz-go-b');await A.keyboard.press('ArrowDown');check('arrow keys move down the list',await shownSecs(A)==='cz-sec-n'&&await A.evaluate(()=>document.activeElement?.id)==='cz-go-n');await A.click('#cz-go-b');
 await move(A,'nation');await move(A,'customise');check('the section is remembered when returning',await A.locator('#cz-sec-b').isVisible());
@@ -70,7 +70,7 @@ const need=await tradeLink.getAttribute('data-need');await tradeLink.click();awa
 check('a missing material opens a contextual trade shortcut',(await A.locator('.ux-resource-notice').textContent()).includes('iron')&&(await A.locator('.ux-resource-notice').textContent()).includes(need));
 await A.click('[data-act="ux-material-back"]');await view(A,'cities');
 check('returning from requirements keeps the selected city and spends nothing',await A.locator(`#city-${city.id} .cat-wrap`).isVisible()&&(await localNation(A)).cities[0].b.length===0);
-await move(A,'customise');await A.click('#cz-go-t');const locked=A.locator('#cz-sec-t .ux-unlock-link[aria-label^="View achievement"]').first(),unlockId=await locked.getAttribute('data-id');
+await move(A,'customise');await A.click('.cz-count');await A.click('#cz-ck-title');await A.click('#cz-cf-locked');const locked=A.locator('#cz-sec-k .cz-ci [data-act="ux-unlock"]:text-is("View achievement")').first(),unlockId=await locked.getAttribute('data-id');
 const unlockTarget=await A.evaluate(id=>G.UX.uxUnlockInfo(id).target,unlockId),flagBefore=JSON.stringify((await localNation(A)).flag);await locked.click();await view(A,'achievements');
 check('locked designs link to the exact unearned achievement',await A.locator(unlockTarget).isVisible()&&await A.evaluate(()=>G.S.achF==='all'));
 check('viewing a requirement does not apply the locked design',JSON.stringify((await localNation(A)).flag)===flagBefore&&await A.locator('button button').count()===0);
@@ -81,13 +81,13 @@ check('Customise opens with a card for each Studio, each showing the design as i
 /* the Anthem Studio's card (5 Dec 2026, anthem-page.mjs) is locked until its edict, and the other Studios' bars do not offer it yet */
 check('the Anthem Studio waits, locked, for its edict',await A.locator('#cz-studios .cz-stc-anthem.lk').count()===1);
 check('Finery is gone and Map is a section of its own',!(await A.$('#cz-sec-z'))&&!!(await A.$('#cz-go-g')));
-await A.click('#cz-go-g');check('Map holds the colour of the land, the capital marker and the land',await A.locator('#cz-sec-g .cz-mapc').isVisible()&&!!(await A.$('#cz-sec-g .cz-g-pn'))&&!(await A.$('#cz-sec-b .cz-g-pn')));
+await A.click('#cz-go-g');check('Map holds the colour of the land, the capital marker and the land',await A.locator('#cz-sec-g .cz-mapc').isVisible()&&!!(await A.$('#cz-sec-g #cz-kr-pn'))&&!(await A.$('#cz-sec-b #cz-kr-pn')));
 await A.click('#cz-sec-g .cz-mapc [data-act="mlk-mc"][data-val="#D1495B"]');check('a map colour is worn at once',await until(async()=>(await localNation(A)).mapc==='#D1495B'));
 await A.click('[data-act="cz-undo"]');check('and Undo takes it back',await until(async()=>!(await localNation(A)).mapc));
 await A.click('[data-act="cz-match"]');check('Match my flag gives the arms and the passport the flag’s colours',await until(async()=>{const n=await localNation(A);return !!(n.cz&&n.cz.a&&Array.isArray(n.cz.a.t)&&n.pp&&n.pp.c&&n.pp.c.col);}));
 await A.fill('#cz-q','cross');check('the search finds what the Studios offer',await until(async()=>(await A.locator('.cz-res-stl [data-act="st-find"]').count())>0));
 await A.locator('.cz-res-stl [data-act="st-find"]').first().click();check('and opens that Studio there',await until(()=>A.locator('#fg-st').isVisible()));
-check('every Studio’s bar can open the others',await A.locator('#fg-st .cst-swsel option').count()===4&&await A.locator('#fg-st .cst-swsel option[value="anthem"]').count()===0);
+check('every Studio’s bar can open the others',await A.locator('#fg-st .cst-swsel option').count()===5&&await A.locator('#fg-st .cst-swsel option[value="anthem"]').count()===0);
 await A.selectOption('#fg-st .cst-swsel','arms');check('the switch closes one Studio and opens the other',await until(async()=>await A.locator('#ar-st').isVisible()&&!(await A.locator('#fg-st').isVisible())));
 await A.evaluate(()=>{const b=[...document.querySelectorAll('#ar-st [id^="as-s-"]')].find(x=>x.localName==='button'&&!x.classList.contains('on')&&!x.classList.contains('locked'));if(b)b.click();});await sleep(300);
 await A.click('#as-close');await A.fill('#cz-q','');await sleep(300);

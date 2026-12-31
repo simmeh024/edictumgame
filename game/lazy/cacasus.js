@@ -2,7 +2,7 @@
    open: the form for nation id: a reason, one to three demands of different kinds, and what follows. Its hexes are picked
    on a small map of the border, stretch by stretch. A press sends it (civic op caCasus) under the form's own id, so a
    request sent twice makes one. pop: the pop-up of one sent to this nation. box: the war box of another nation, where one
-   is sent, counts down, and its war begins. office: this nation's own, on the war office's page.
+   is sent, counts down, and its war begins. office: this nation's own, on the War Room.
    giveIn: what giving in to one means, line by line, before the press that does it (#842). counter: the counter-offer: fewer
    of its hexes, less of the rest, or an apology. pop also shows a counter-offer to its sender, who takes it there, and
    a settlement to the side that waited for it. Each is one press of civic op caCasusAns; reparations are set aside from
@@ -179,8 +179,8 @@
     const now = Date.now(), who = esc(casName(c.u, c.un)), R = K().CAS_REASONS[c.r];
     dialog('cas-pop', 'An ultimatum', `${who} has sent you a casus belli`, `<p>${R ? esc(R.s) : ''} So says ${who}, and it demands that you:</p>${asks(c, true)}
       <p class="cas-clock">${c.nw ? `Nobody had played your nation for 14 days, so there was no time to answer. Either of you may begin the war until ${when(c.x)}.` : c.aw && now < c.w ? `You have ${span(c.ws)} to answer from the moment your game reaches the server, and until ${when(c.w)} at the latest. Then either of you may begin the war.` : now < c.w ? `You have ${count(c.w)}, until ${when(c.w)}. From then on either of you may begin the war.` : `Your time to answer has passed. Either of you may begin the war until ${when(c.x)}.`}</p>
-      ${ready(c)}<p class="hint">You can answer later too, in the war office. And tell your allies: they fight beside you.</p>
-      <div class="row cas-foot">${writeTo(c.u)}<button type="button" class="btn ghost" id="cas-close" data-cas="war">Open the war office</button><button type="button" class="btn ghost" data-cas="close">Close</button></div>`);
+      ${ready(c)}<p class="hint">You can answer later too, in the War Room. And tell your allies: they fight beside you.</p>
+      <div class="row cas-foot">${writeTo(c.u)}<button type="button" class="btn ghost" id="cas-close" data-cas="war">Open the War Room</button><button type="button" class="btn ghost" data-cas="close">Close</button></div>`);
   }
 
   /* what this nation can do now, each with its button: its answers while there is no war, an offer of peace once there is,
@@ -200,9 +200,9 @@
     const who = esc(casName(c.u, c.un)), R = K().CAS_REASONS[c.r], away = c.nw || c.aw;
     /* or one begun without a casus belli (#843): no reason, no demands, and its first attack still to come */
     if (c.nd) { dialog('cas-pop', 'War', `${who} is at war with you`, `<p>${who} declared war on ${esc(fmtDate(c.wt))} without a casus belli: it gave no reason, and no time to answer.</p>${Date.now() < c.w ? `<p class="cas-clock">Its first attack can set out in ${count(c.w)}, at ${when(c.w)}. You can attack it now.</p>` : ''}
-      ${ready(c)}<div class="row cas-foot">${writeTo(c.u)}<button type="button" class="btn ghost" id="cas-close" data-cas="war">Open the war office</button><button type="button" class="btn ghost" data-cas="close">Close</button></div>`); return; }
+      ${ready(c)}<div class="row cas-foot">${writeTo(c.u)}<button type="button" class="btn ghost" id="cas-close" data-cas="war">Open the War Room</button><button type="button" class="btn ghost" data-cas="close">Close</button></div>`); return; }
     dialog('cas-pop', 'War', `${who} is at war with you`, `<p>${away ? 'It came while you were away. ' : ''}${who} began the war on ${esc(fmtDate(c.wt))}${c.nw ? ', with no time to answer, as nobody had played your nation for 14 days' : ''}. ${R ? esc(R.s) + ' So it says, and it' : 'It'} demanded that you:</p>${asks(c, true)}
-      ${ready(c)}<div class="row cas-foot">${writeTo(c.u)}<button type="button" class="btn ghost" id="cas-close" data-cas="war">Open the war office</button><button type="button" class="btn ghost" data-cas="close">Close</button></div>`);
+      ${ready(c)}<div class="row cas-foot">${writeTo(c.u)}<button type="button" class="btn ghost" id="cas-close" data-cas="war">Open the War Room</button><button type="button" class="btn ghost" data-cas="close">Close</button></div>`);
   }
 
   /* ── giving in, and a counter-offer (#842) ── */
