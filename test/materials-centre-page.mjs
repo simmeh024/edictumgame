@@ -97,7 +97,7 @@ try {
   a1 = await now(); check('stopped: every bar back', near(a1.g, b0.g, 0.05) && !(await nation()).cities[0].b.some(b => b.k === 'matlab'), a1);
 
   /* finished: the Research page's section */
-  await edit((n, now) => { const d = 864e5; n.cities[0].b.push({ k: 'matlab', s: now - 9 * d, d: now - 8 * d, a: 1 }); });
+  await edit((n, now) => { const d = 864e5; n.cities[0].b.push({ k: 'matlab', s: now - 41 * d, d: now - 40 * d, a: 1 }); });
   await go('research'); await until(() => page.$('#rs-mtc'));
   let s = await text('#rs-mtc');
   check('the Research page has its section, with no order yet', /Materials Laboratory/.test(s) && /No order yet/.test(s) && /400 for a credit/.test(s), s);
@@ -142,11 +142,11 @@ try {
   const store = goods => put((n, now, goods) => { n.stock = { food: 9000, timber: 9000, iron: 9000, oil: 9000, goods }; n.stockAt = now; }, goods);
   await store(1200); await sleep(300); s = await text('#rs-mtc');
   check('two weeks without a stop: 4% more', /Daily limit ?41\.6 ?\+4%/.test(s) && /It has run for 2 full weeks without a stop, which raises its daily limit by 4%\. Another 2% comes in/.test(s), s);
-  check('with less than three days in store it warns, on the page and in the bell', /covers them until .*: put goods, oil and food in store before then/.test(s) && await S(() => window.EDICTUM_PROBE.MTC().notifItems(Date.now()).pin.some(x => x.k === 'mtc' && /can pay its running costs until/.test(x.txt))), s); await shot('materials-warning', '#rs-mtc');
+  check('with less than three days in store it warns, on the page and in the bell', /600 goods, 450 oil,? and 450 food a day, which includes 50% more for its 5 upgrades/.test(s) && /covers them until .*: put goods in store before then/.test(s) && await S(() => window.EDICTUM_PROBE.MTC().notifItems(Date.now()).pin.some(x => x.k === 'mtc' && /can pay its running costs until/.test(x.txt))), s); await shot('materials-warning', '#rs-mtc');
   const alm = await S(() => window.EDICTUM_PROBE.MTC().almEvents(window.__game.S.nation, Date.now()).map(x => x.k)); check('the Almanac has the times', alm.includes('mtc:low') && alm.includes('mtc:off'), alm);
   await put((n, now) => { n.stock.goods = 0; n.stockAt = now - 864e5; n.nrp.ra = now; }); await sleep(300); s = await text('#rs-mtc');
   check('nothing left: half speed, and when it turns itself off', /short of goods\. It works at half speed and turns itself off on/.test(s) && /Making now ?0\.5 a day/.test(s), s); await shot('materials-short', '#rs-mtc');
-  await put((n, now) => { n.stock.goods = 0; n.stockAt = now - 3 * 864e5; n.nrp.ra = now; }); await go('research'); await until(() => page.$('#rs-mtc')); await sleep(300); s = await text('#rs-mtc');
+  await put((n, now) => { n.stock.goods = 0; n.stockAt = now - 3 * 864e5; n.nrp.ra = now; delete n.mtc.w; }); await go('research'); await until(() => page.$('#rs-mtc')); await sleep(300); s = await text('#rs-mtc');
   check('two days later it is off by itself, before any save', /It turned itself off on .* could not pay its running costs/.test(s) && !!(await page.$('#rs-mtc [data-act="mtc-sw"][data-v="on"]')) && (await now()).day === 0, s); await shot('materials-off-itself', '#rs-mtc');
   await edit(() => {}); n = await nation(); check('and the save writes it down', n.mtc.au === 1 && near(n.mtc.off, Date.now() - DAY, 6e4) && !n.mtc.w, n.mtc);
   await page.click('#rs-mtc [data-act="mtc-sw"][data-v="on"]'); await sleep(300); n = await nation(); check('starting it again takes the same three days', near(n.mtc.on - Date.now(), 3 * DAY, 6e4) && /starting up again/.test(await text('#rs-mtc')), n.mtc);

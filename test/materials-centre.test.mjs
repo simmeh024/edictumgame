@@ -280,8 +280,8 @@ test('the long run: 2% a full week up to 10%, lost by a stop; an order for the w
 
 test('the warning: three days ahead in the bell, and in the Almanac for a push when the game is closed', () => {
   const c = load(), P = c.window.EDICTUM_PROBE.MTC(), at = goods => nation(lab(), { o: { timber: 3 }, s: T0 }, { stock: { ...each(50000), goods }, stockAt: NOW }), pins = (n, t = NOW) => { c.S.nation = n; return P.notifItems(t).pin.map(x => x.txt); };
-  const n = at(600), A = copy(P.mtcAhead(n, NOW)); assert.ok(near(A.low, NOW + 10 * DAY, 5) && near(A.off, NOW + 12 * DAY, 5), JSON.stringify(A)); assert.deepEqual(copy(P.mtcAhead(at(50000), NOW)), { low: 0, off: 0 }, 'more than a month: nothing to say');
-  assert.equal(pins(n).length, 0); assert.match(pins(n, NOW + 7.1 * DAY).join(), /can pay its running costs until .* Put goods and oil in store/); assert.match(pins(n, NOW + 10.5 * DAY).join(), /short of goods .* half speed and turns itself off on/);
+  const n = at(600), A = copy(P.mtcAhead(n, NOW)); assert.ok(near(A.low, NOW + 10 * DAY, 5) && near(A.off, NOW + 12 * DAY, 5), JSON.stringify(A)); assert.deepEqual([copy(A.lk), copy(P.mtcAhead(at(50000), NOW))], [['goods'], { low: 0, off: 0, lk: [] }], 'more than a month: nothing to say');
+  assert.equal(pins(n).length, 0); assert.match(pins(n, NOW + 7.1 * DAY).join(), /can pay its running costs until .* Put goods in store/); assert.match(pins(n, NOW + 10.5 * DAY).join(), /short of goods .* half speed and turns itself off on/);
   assert.equal(pins(n, NOW + 13 * DAY).length, 0); const told = c.NOTIF_SOURCES[0](n, NOW + 13 * DAY); assert.equal(told.length, 1); assert.ok(near(told[0].t, NOW + 12 * DAY, 5) && /turned itself off/.test(told[0].txt));
   assert.equal(c.NOTIF_SOURCES[0](nation(lab(), { off: NOW - DAY }), NOW).length, 0, 'turned off by the player: no news');
   const ev = copy(c.almEvents(n, NOW)); assert.deepEqual(ev.map(x => [x.k, Math.round((x.at - NOW) / DAY), x.kd, x.go]), [['mtc:warn', 7, 'run', 'research'], ['mtc:low', 10, 'run', 'research'], ['mtc:off', 12, 'run', 'research']]);

@@ -154,12 +154,12 @@ const mtcOn=n=>!!(n&&!n.npc&&n.mtc&&(n.mtc.s||n.mtc.o&&mtcSum(n.mtc.o)>0)&&mtcSw
 function mtcSince(n,now){const t=now||Date.now();return mtcRun(n,Math.min(num0(n.stockAt)||t,t),t);}
 /* on, off or wait at this moment, counting that it may have turned itself off since the last save */
 function mtcNow(n,now){const w=mtcSwitch(n&&n.mtc,now);return w==='on'&&mtcOn(n)&&mtcSince(n,now).off?'off':w;}
-/* what is to come if nothing changes: {low: when it can no longer pay its running costs, off: when it turns itself off then}, 0
-   for not within a month. Worked out from the record as it was saved, so the times stay the same until the next save */
+/* what is to come if nothing changes: {low: when it can no longer pay its running costs, off: when it turns itself off then, lk:
+   what it is short of}, 0 for not within a month. Worked out from the record as it was saved, so the times stay the same until the next save */
 let mtcFwd={n:null,h:0,v:null};
 function mtcAhead(n,now){
-  if(!mtcOn(n))return {low:0,off:0};const h=Math.floor(now/DAY)+31;if(mtcFwd.n===n&&mtcFwd.m===n.mtc&&mtcFwd.h===h)return mtcFwd.v;
-  const v={low:0,off:0};try{const a=Math.min(num0(n.stockAt)||now,now),R=mtcWork(n,a,Math.max(a,wrFzAt(n,h*DAY))),lim=regMs(MTC.slow);if(R.off){v.off=R.off;v.low=R.off-lim;}else if(R.w){v.low=R.w;v.off=R.w+lim;}}catch(e){console.warn('materials',e);}
+  if(!mtcOn(n))return {low:0,off:0,lk:[]};const h=Math.floor(now/DAY)+31;if(mtcFwd.n===n&&mtcFwd.m===n.mtc&&mtcFwd.h===h)return mtcFwd.v;
+  const v={low:0,off:0,lk:[]};try{const a=Math.min(num0(n.stockAt)||now,now),R=mtcWork(n,a,Math.max(a,wrFzAt(n,h*DAY))),lim=regMs(MTC.slow);v.lk=R.lk;if(R.off){v.off=R.off;v.low=R.off-lim;}else if(R.w){v.low=R.w;v.off=R.w+lim;}}catch(e){console.warn('materials',e);}
   mtcFwd={n,m:n.mtc,h,v};return v;
 }
 /* the materials and the gold as they go */
@@ -289,10 +289,10 @@ function mtcState(n,now,R,sw){
 function mtcRunHTML(n,now,W,s,R,sw){
   const m=n.mtc||{},A=mtcAhead(n,now),wk=mtcWeeks(W.b,m,now),pc=v=>Math.round(v*MTC.gain*100)+'%',st=Math.max(num0(m.off?m.on:m.s),W.b.d),next=st+regMs(MTC.wk)*(wk+1)-now;
   const pay=sw==='off'?'Nothing to pay while it is off.':!m.s&&!(mtcSum(m.o)>0)?'They start with your first order, and go on when the order is empty. Only turning it off stops them.'
-    :R.w?'':A.low?`Your stockpile covers them until ${mtcAt(A.low)}${A.low-now<=regMs(MTC.warn)?`: put ${list(Object.keys(mtcNeed(s.l,s.u)).map(r=>resName(r)))} in store before then, or it goes to half speed`:''}.`:'Your income and your stockpile cover them for the coming month.';
+    :R.w?'':A.low?`Your stockpile covers them until ${mtcAt(A.low)}${A.low-now<=regMs(MTC.warn)?`: put ${mtcLack(A)} in store before then, or it goes to half speed`:''}.`:'Your income and your stockpile cover them for the coming month.';
   const run=sw!=='on'||!(m.s>0)?`Each full week it runs without a stop raises its daily limit by ${pc(1)}, up to ${pc(MTC.gmax)}.`:wk>=MTC.gmax?`It has run for ${MTC.gmax} weeks or more without a stop, which raises its daily limit by ${pc(wk)}, the most there is.`
     :wk?`It has run for ${wk} full ${wk===1?'week':'weeks'} without a stop, which raises its daily limit by ${pc(wk)}. Another ${pc(1)} comes in ${mtcFor(next)}.`:`Each full week it runs without a stop raises its daily limit by ${pc(1)}, up to ${pc(MTC.gmax)}. The first comes in ${mtcFor(next)}.`;
-  return `<div class="mtc-x mtc-run"><h3 class="lbl-h">Running costs</h3><p><b>${esc(mtcCost(mtcNeed(s.l,s.u)))}</b> a day, and ${Math.round(MTC.wear*100)}% more with each upgrade. They leave your stockpile before the order takes its share, also below what you always keep.</p>${pay?`<p class="${A.low&&!R.w&&A.low-now<=regMs(MTC.warn)?'mtc-st mtc-slow':'hint'}">${esc(pay)}</p>`:''}<p class="hint">${esc(run)}</p></div>`;
+  return `<div class="mtc-x mtc-run"><h3 class="lbl-h">Running costs</h3><p><b>${esc(mtcCost(mtcNeed(s.l,s.u)))}</b> a day${s.u?`, which includes ${Math.round(s.u*MTC.wear*100)}% more for its ${s.u===1?'upgrade':s.u+' upgrades'}`:`, and ${Math.round(MTC.wear*100)}% more with each upgrade`}. They leave your stockpile before the order takes its share, also below what you always keep.</p>${pay?`<p class="${A.low&&!R.w&&A.low-now<=regMs(MTC.warn)?'mtc-st mtc-bad':'hint'}">${esc(pay)}</p>`:''}<p class="hint">${esc(run)}</p></div>`;
 }
 /* the section on the Research page, under what is available now */
 function mtcHTML(n,now){
@@ -311,7 +311,7 @@ function mtcHTML(n,now){
   return `<section class="section rs-box mtc" id="rs-mtc"><h2 class="h2">${esc(nm)}</h2>
     <p class="hint">Turns materials into Research Credits, in ${esc(city)}. <button type="button" class="linkish small" data-act="mtc-city" data-id="${esc(W.c.id)}">Open the city</button></p>
     <dl class="mtc-figs"><div><dt>Making now</dt><dd class="num">${mtcNum(R.rate)} <span>a day</span></dd></div><div><dt>Daily limit</dt><dd class="num">${mtcNum(cap)}${sw==='on'&&wk?` <span>+${Math.round(wk*MTC.gain*100)}%</span>`:''}</dd></div><div><dt>Gold it burns</dt><dd class="num">${(Math.round(R.gd*100)/100)} <span>a day</span></dd></div><div><dt>Made in all</dt><dd class="num">${fmt0(num0(m.t))}</dd></div></dl>
-    ${state?`<p class="mtc-st mtc-${sw==='on'?R.why==='slow'||R.why==='short'?'slow':'stop':sw}">${esc(state)}</p>`:''}
+    ${state?`<p class="mtc-st mtc-${R.w||sw==='off'&&(R.off||m.au)?'bad':sw==='on'?R.why==='slow'?'slow':'stop':sw}">${esc(state)}</p>`:''}
     <ul class="mtc-l">${RES.map(row).join('')}</ul>
     <p class="hint" data-mtc-sum>${mtcSumText(sum,cap)}</p>${MTU.err?`<p class="err" role="alert">${esc(MTU.err)}</p>`:''}
     ${own?`<div class="row"><button type="button" class="btn sm" data-act="mtc-save">Set the order</button><button type="button" class="btn ghost sm" data-act="mtc-fill">Use the whole limit</button>${MTU.o||MTU.k?'<button type="button" class="linkish small" data-act="mtc-undo">Undo changes</button>':''}</div>`:''}
@@ -343,10 +343,9 @@ notifItems=(f=>function(now){
   const r=f.apply(this,arguments);
   try{const n=S.nation,t=now||Date.now();if(!n||OBS||!mtcOn(n))return r;const R=mtcSince(n,t),nm=mtcName(n,t);
     if(R.w)r.pin.push({k:'mtc',txt:`The ${nm} is short of ${mtcLack(R)} for its running costs. It works at half speed and turns itself off on ${mtcAt(R.w+regMs(MTC.slow))}.`,go:'research'});
-    else if(!R.off&&mtcSwitch(n.mtc,t)==='on'){const A=mtcAhead(n,t);if(A.low>t&&A.low-t<=regMs(MTC.warn))r.pin.push({k:'mtc',txt:`The ${nm} can pay its running costs until ${mtcAt(A.low)}. Put ${list(Object.keys(mtcNeed(...mtcLU(n,t))).map(x=>resName(x)))} in store before then.`,go:'research'});}
+    else if(!R.off&&mtcSwitch(n.mtc,t)==='on'){const A=mtcAhead(n,t);if(A.low>t&&A.low-t<=regMs(MTC.warn))r.pin.push({k:'mtc',txt:`The ${nm} can pay its running costs until ${mtcAt(A.low)}. Put ${mtcLack(A)} in store before then.`,go:'research'});}
   }catch(e){}return r;
 })(notifItems);
-const mtcLU=(n,t)=>{const s=mtcSpec(mtcOf(n,t).b,t);return [s.l,s.u];};
 NOTIF_SOURCES.push((n,now)=>{
   if(!n||n.npc||!n.mtc)return [];const m=n.mtc,t=m.off?m.au?m.off:0:mtcOn(n)?mtcSince(n,now).off:0;
   return t>0&&t<=now&&now-t<14*DAY?[{t,k:'mtc',go:'research',txt:`The ${mtcName(n,now)} turned itself off: it could not pay its running costs. Starting it again takes ${mtcFor(regMs(MTC.on))}.`}]:[];
@@ -357,7 +356,7 @@ ALM_SOURCES.push((n,now)=>{
   /* a time told already keeps its place while it moves by less than a day: every save works it out afresh */
   const add=(k,at,t,l,o)=>{at=Math.floor(at/36e5)*36e5;const f=ALM.fired.find(x=>x.k===k&&Math.abs(x.a-at)<DAY);if(f)at=f.a;if(at>now)out.push(almE(k,at,'nation','research',t,l,Object.assign({ic:'research'},o)));};
   if(m.off&&m.on>now)add('mtc:on',m.on,`The ${nm} is running again`,'',{kd:'works'});
-  if(A.low){const u=A.low-now<=regMs(MTC.warn)?1:0,q=list(Object.keys(mtcNeed(...mtcLU(n,now))).map(r=>resName(r)));
+  if(A.low){const u=A.low-now<=regMs(MTC.warn)?1:0,q=mtcLack(A);
     add('mtc:warn',A.low-regMs(MTC.warn),`The ${nm} has running costs for 3 more days`,`Put ${q} in store before they run out`,{kd:'run'});
     add('mtc:low',A.low,`The ${nm} cannot pay its running costs`,`It goes to half speed, and turns itself off after ${mtcFor(regMs(MTC.slow))}`,{kd:'run',u});
     add('mtc:off',A.off,`The ${nm} turns itself off`,`Put ${q} in store before then`,{kd:'run',u});}
