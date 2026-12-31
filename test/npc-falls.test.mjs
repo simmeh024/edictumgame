@@ -126,6 +126,7 @@ test('what the server keeps of a fall', async () => {
   assert.equal(await npcFell(tx, db, 'meridian', IDS[0]), false);
   npcFallPut(tx, db, 'meridian', {}, IDS[0], { t: 5, by: 'a', an: 'West', dn: 'Ost', id: 's', cd: [IDS[1]] });
   npcFallPut(tx, db, 'meridian', npcFallsOf(await tx.get(db.doc('npcFalls/meridian'))), IDS[2], { t: 3, by: 'b', an: 'East', dn: 'Zee', id: 'z', cd: [] });
+  assert.deepEqual(kept['assemblyRegions/meridian'], { npcf: 3 }, 'the Assembly’s view is read again at once');
   assert.equal(await npcFell(tx, db, 'meridian', IDS[0]), true); assert.equal(await npcFell(tx, db, 'meridian', IDS[1]), false);
   assert.deepEqual(fallList(await tx.get(db.doc('npcFalls/meridian'))), [{ d: IDS[2], t: 3, a: 'b', an: 'East', dn: 'Zee', id: 'z', cd: [] }, { d: IDS[0], t: 5, a: 'a', an: 'West', dn: 'Ost', id: 's', cd: [IDS[1]] }]);
   for (const x of R.npcs) { assert.ok(Number.isInteger(npcCapital(x.id)), x.id); assert.ok(npcDefence(x.id, Date.now()) > 0); const m = npcMemorial(x.id, Date.now()); assert.equal(m.npc, 1); assert.ok(m.pop > 0 && m.ct >= 1); }

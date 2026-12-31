@@ -47,5 +47,9 @@ export function condemners(reg, d, falls, roll = () => crypto.randomInt(0, 1e6) 
 }
 /* what it was, for its monument (war-rules.js memorial): its people. The game has its flag, its leader and the rest */
 export function npcMemorial(id, now) { const x = npcOf(id), g = x ? npcGround(id) : null; return { npc: 1, pop: x ? Math.round(npcPopAt(x, now) * 100) / 100 : 0, ct: g ? g.cities.length + 1 : 1 }; }
-/* the fall as the server keeps it, in transaction tx beside its siege: falls, the region's as read in tx */
-export function npcFallPut(tx, db, reg, falls, d, F) { tx.set(npcFallsRef(db, reg), { reg, f: { ...falls, [d]: F } }); }
+/* the fall as the server keeps it, in transaction tx beside its siege: falls, the region's as read in tx. The mark on the
+   Assembly's own document has its view read again at once, not when the minute it is kept for is over (civic.js regionBase) */
+export function npcFallPut(tx, db, reg, falls, d, F) {
+  tx.set(npcFallsRef(db, reg), { reg, f: { ...falls, [d]: F } });
+  tx.set(db.doc('assemblyRegions/' + reg), { npcf: F.t }, { merge: true });
+}

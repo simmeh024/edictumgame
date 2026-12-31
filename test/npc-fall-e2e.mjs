@@ -1,10 +1,11 @@
 // A computer nation falls (emulators; docs/npc-falls.md): player A, at war of conquest with the smallest of them, takes the hexes
 // round its capital, lays siege from the war box and storms it a day later with the game's own attack. The nation is then gone
 // for A and for B: off the map and the list of nations, out of the Assembly, its seat empty and its land open to claim. The others
-// that condemned it (the dice are the referee's) are named and think 10 less of A.
+// that condemned it are named, think 10 less of A and put it to the Assembly. The dice are the referee's: whatever it rolled is
+// checked to be among the others, and then written over with two of them, so this path is walked in every run.
 import { check, finish, until, player, open, ready, found, nav, clearEmulators, restListAdmin, register, OUT, sleep, FS_HOST, PROJECT } from './lib.mjs';
 import { npcGround } from '../functions/ca-npc-core.js';
-const ID = 'npc-ilsund', land = npcGround(ID).land, cap = npcGround(ID).cap, ring = land.slice(1, 7), H = 3600000;
+const ID = 'npc-ilsund', CD = ['npc-vellmark', 'npc-tarrow'], land = npcGround(ID).land, cap = npcGround(ID).cap, ring = land.slice(1, 7), H = 3600000;
 const docs = `http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents`, own = { 'content-type': 'application/json', authorization: 'Bearer owner' };
 const rested = uid => fetch(`${docs}/armies/${uid}`, { method: 'DELETE', headers: own });
 const plain = h => String(h || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
@@ -13,6 +14,8 @@ const vp = { width: 1366, height: 900 }, A = await player('nf-a', { vp }), B = a
 const ua = await open(A); await found(A, 'Axetere');
 await open(B); await found(B, 'Bevton');
 await register(A, { old: true });
+/* out of its first fortnight, in which no motion may condemn a nation (its first day as the server keeps it) */
+await fetch(`${docs}/accountIdentity/${ua}?updateMask.fieldPaths=nationAt`, { method: 'PATCH', headers: own, body: JSON.stringify({ fields: { nationAt: { integerValue: String(Date.now() - 30 * 24 * H) } } }) });
 const has = (p, id) => p.evaluate(id => ({ list: G.allNations().some(x => x.id === id), map: G.WR2().territory().byId[id] !== undefined }), id);
 const box = () => A.evaluate(id => { const x = G.allNations().find(y => y.id === id); return x ? G.WR2().warControls(x) : ''; }, ID).then(plain);
 const name = await A.evaluate(id => G.allNations().find(x => x.id === id).n.name, ID);
@@ -41,7 +44,12 @@ check('with its capital’s hex and name', !!S && Number(S.fields.c.integerValue
 await fetch(`${docs}/sieges/${S.id}?updateMask.fieldPaths=t`, { method: 'PATCH', headers: own, body: JSON.stringify({ fields: { t: { integerValue: String(Date.now() - 25 * H) } } }) });
 await until(() => A.evaluate(id => { const s = G.WR2().wrSiege(G.S.uid, id); return !!s && Date.now() - s.t > 24 * 3600000; }, ID), 15000);
 
-/* the final assault, with the game's own attack */
+/* the final assault, with the game's own attack; the dice of a fall are taken down and written over (CD) */
+let rolled = null;
+await A.route('**/europe-west1/referee', async route => {
+  const r = await route.fetch(), j = await r.json().catch(() => null), x = j && j.result;
+  if (x && x.fell) { rolled = x.doc.cd; x.doc.cd = CD; await route.fulfill({ response: r, json: j }); } else await route.fulfill({ response: r });
+});
 const gw0 = await A.evaluate(() => ({ ...(G.S.nation.gw || {}) }));
 for (let i = 0; i < 14 && (await has(A, ID)).list; i++) {
   await rested(ua);
@@ -50,18 +58,25 @@ for (let i = 0; i < 14 && (await has(A, ID)).list; i++) {
 }
 const msg = await A.evaluate(() => G.S.warMsg);
 check('it falls to the final assault', !(await has(A, ID)).list && /has fallen, and with it/.test(msg), msg);
-const F = (await restListAdmin('sieges')).find(d => d.id === S.id).fields, cd = (F.cd.arrayValue.values || []).map(v => v.stringValue);
-check('the referee kept the fall, with the dice', F.st.stringValue === 'fell' && cd.every(x => /^npc-/.test(x) && x !== ID), cd);
+const F = (await restListAdmin('sieges')).find(d => d.id === S.id).fields, kept = (F.cd.arrayValue.values || []).map(v => v.stringValue);
+check('the referee kept the fall, with the dice', F.st.stringValue === 'fell' && JSON.stringify(kept) === JSON.stringify(rolled) && kept.every(x => /^npc-/.test(x) && x !== ID), JSON.stringify([kept, rolled]));
+const list2 = { arrayValue: { values: CD.map(stringValue => ({ stringValue })) } }, falls = (await restListAdmin('npcFalls')).find(d => d.fields.f).fields;
+falls.f.mapValue.fields[ID].mapValue.fields.cd = list2;
+check('(the dice are written over)', (await fetch(`${docs}/sieges/${S.id}?updateMask.fieldPaths=cd`, { method: 'PATCH', headers: own, body: JSON.stringify({ fields: { cd: list2 } }) })).ok
+  && (await fetch(`${docs}/npcFalls/meridian`, { method: 'PATCH', headers: own, body: JSON.stringify({ fields: falls }) })).ok);
 
 /* gone, for both */
-for (const [p, w] of [[A, 'A'], [B, 'B']]) check(`${w}: gone from the list and the map`, await until(async () => { const h = await has(p, ID); return !h.list && !h.map; }, 20000), await has(p, ID));
-const after = await A.evaluate(([cap, ring, rest]) => { const T = G.WR2().territory(), me = T.byId[G.S.uid]; return { mine: [cap, ...ring].every(c => T.owner[c] === me && !T.occ[c]), free: rest.every(c => T.owner[c] === -1), n: Object.fromEntries(T.list.map((x, i) => [x.id, T.count[i]])) }; }, [cap, ring, land.slice(7)]);
-check('its capital and the hexes taken from it are A’s own', after.mine, after);
-check('the rest of its land is open', after.free, after);
+for (const [p, w] of [[A, 'A'], [B, 'B']]) check(`${w}: gone from the list and the map`, await until(async () => { const h = await has(p, ID); return !h.list && !h.map; }, 20000), JSON.stringify(await has(p, ID)));
+/* (an assault that failed first may have cost A a hex it had taken: the computer nation's again when it fell, so open now) */
+const back = await A.evaluate(([ring, id]) => ring.filter(c => { const L = G.S.nation.conq.filter(e => e.c === c).sort((a, b) => a.t - b.t); return L.length && L[L.length - 1].n === id; }), [ring, ID]);
+const after = await A.evaluate(([cap, ring, rest]) => { const T = G.WR2().territory(), me = T.byId[G.S.uid]; return { mine: [cap, ...ring].every(c => T.owner[c] === me && !T.occ[c]), at: [cap, ...ring].map(c => [c, T.owner[c] === me, T.occ[c]]), free: rest.every(c => T.owner[c] === -1), n: Object.fromEntries(T.list.map((x, i) => [x.id, T.count[i]])) }; }, [cap, ring.filter(c => !back.includes(c)), [...land.slice(7), ...back]]);
+check('its capital and the hexes taken from it are A’s own', after.mine, JSON.stringify([after.at, back]));
+check('the rest of its land is open', after.free);
 check('and nobody else’s borders moved', Object.keys(before).every(id => id === ID || id === ua || before[id] === after.n[id]), JSON.stringify([before, after.n]));
 const gw = await A.evaluate(() => ({ ...(G.S.nation.gw || {}) }));
-check(`the ${cd.length} that condemned it think 10 less of A, the others the same`, Object.keys({ ...gw0, ...gw }).every(id => (gw[id] || 0) - (gw0[id] || 0) === (cd.includes(id) ? -10 : 0)) && cd.every(id => gw[id] !== undefined), JSON.stringify([cd, gw0, gw]));
-check('and are named', !cd.length || /condemn/.test(msg), msg);
+check('the two that condemned it think 10 less of A, the others the same', CD.every(id => (gw[id] || 0) - (gw0[id] || 0) === -10) && Object.keys(gw).every(id => id === ID || CD.includes(id) || gw[id] === (gw0[id] || 0)), JSON.stringify([gw0, gw]));
+const nm = await A.evaluate(L => L.map(id => G.allNations().find(x => x.id === id).n.name), CD);
+check('and are named', nm.every(n => msg.includes(n)) && /condemn the attack, and will ask the Assembly/.test(msg), msg);
 
 /* the Assembly, as the server and the page count it */
 for (const [p, w] of [[A, 'A'], [B, 'B']]) {
@@ -70,8 +85,14 @@ for (const [p, w] of [[A, 'A'], [B, 'B']]) {
   const seats = () => p.evaluate(() => { const c = G.S.civic; return c && c.V && c.V.rows ? c.V.rows.filter(r => r.npc).map(r => r.id) : null; });
   check(`${w}: no seat for it in the Assembly, and one for each of the others`, await until(async () => { const s = await seats(); return !!s && s.length > 0 && !s.includes(ID); }, 30000), await seats());
 }
-await A.evaluate(() => { const b = document.querySelector('#asmx-tab-prop'); if (b) b.click(); }); await sleep(500);
-await A.screenshot({ path: OUT + '/npc-fall-assembly.png', fullPage: true }).catch(() => {});
+/* their motion waits among the proposals, for A and for B */
+for (const [p, w] of [[B, 'B'], [A, 'A']]) {
+  await p.evaluate(() => { const b = document.querySelector('#asmx-tab-prop'); if (b) b.click(); });
+  const q = () => p.evaluate(() => document.querySelector('.asm-qs')?.textContent || '').then(plain);
+  check(`${w}: the motion to condemn Axetere waits among the proposals, from the two together`, await until(async () => { const t = await q(); return /condemn/i.test(t) && t.includes('Axetere') && t.includes(name) && t.includes(nm[0]); }, 20000), await q());
+}
+await sleep(400);
+await B.locator('.asm-qs').screenshot({ path: OUT + '/npc-fall-assembly.png' }).catch(() => {});
 
 /* what everyone reads of it */
 check('B reads of the fall in the region', await until(async () => plain(await B.evaluate(() => G.WR2().wrFallenCard())).includes(`${name} fell to Axetere`), 10000), plain(await B.evaluate(() => G.WR2().wrFallenCard())));

@@ -34,7 +34,8 @@ It is gone for good, for everyone in the region:
   none of it from that moment, and the server ends the documents (`functions/npc-sweep.js`). A railway line goes on without
   it where it stood at an end.
 - **The Assembly.** It has no seat: it does not vote, back a Delegate, table or support anything, and cannot be named in a
-  motion. A vote that was open when it fell is counted without it. Votes that closed before keep their result.
+  motion. A vote that was open when it fell is counted without it. Votes that closed before keep their result. The fall marks the
+  Assembly's own document (`npcf`), so its view is read again at once and not when the minute it is kept for is over.
 - **The currency exchange** and the daily jobs leave it out. Its past rates are kept.
 
 ## The dice
@@ -76,5 +77,5 @@ shown. **New code that lists or draws from the computer nations uses `npcsUp()`.
 ## Tests
 
 `test/npc-falls.test.mjs` (the map, the siege's rule, the dice, the Assembly), `test/referee.test.mjs` (the siege, the final assault,
-the fall and what ends with it, on the emulators), and lines in `capital-move`, `war-capital`, `treaties`, `ventures` and
+the fall and what ends with it, on the emulators), `test/npc-fall-e2e.mjs` (from the war box to the Assembly, with a second player), and lines in `capital-move`, `war-capital`, `treaties`, `ventures` and
 `old-pages`.
