@@ -610,8 +610,9 @@ cleaners of a save drop a piece they do not know; everything that does not have 
 - **The music**: the Midnight Galop (docs/anthem.md).
 - **The portrait**: headwear 72 (the bonnet) and 73 (the hood) and detail 56 (the nose), from the side in the lazy page and from
   above in `scripts/office-leader-pieces.mjs`.
-- **On sale**: as the Medieval Pack was: `set-paddle.mjs --add-price talepack=…` after the pull request is live, and not before
-  7 January 2027, the last day a pack on sale can be taken as the Christmas present.
+- **On sale**: as the Medieval Pack was: `set-paddle.mjs --add-price talepack=…` after the pull request is live. The pull request
+  itself goes live after 8 January 2027, 12:00 UTC (`xmasGift.until`): the Christmas present may be any pack in the catalogue, with a
+  price or without one, so from the moment it is live until then the new pack could be had for nothing.
 
 ## The Stained Glass Pack (30 December 2026)
 
