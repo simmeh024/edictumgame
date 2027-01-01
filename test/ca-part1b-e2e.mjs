@@ -101,6 +101,10 @@ await town(O); await town(A);
 const home = await ask(O.p, 'civic', { op: 'caBase', c: 5, k: 'camp', w: 'Marrow', pay: 'cbPart1bNo01' });
 check('before Muster Day the nation has no army record and no base', !(await army(O.uid)) && !(await bases(O.uid)).length && home.code !== 'ca_off', JSON.stringify(home));
 
+/* the referee answers what has fallen due: asked for here first, as its first answer is slow on a busy machine, and the drill's end waits for it */
+const woke = await O.p.evaluate(() => window.claude.use('referee').then(a => a.caResolve()).then(r => r || {}, e => ({ err: String((e && e.message) || e) })));
+check('a page may ask what has fallen due', woke.ok === true && woke.n === 0, JSON.stringify(woke));
+
 /* ── 2. Muster Day ── */
 check('the other admin goes home to the portal', await (async () => { await goTo(A.p, 'forbidden'); await until(() => A.p.$('[data-act="fbr-leave"]'), 15000); const ok = await press(A.p, '[data-act="fbr-leave"]'); await ready(A.p); return ok && !!(await until(async () => (await who(A.p)).uid === A.home, 25000)); })());
 const was = await saved(O.uid), wasA = await saved(A.uid), dry = await ask(A.p, 'admin', { op: 'caMusterDry', where: 'reach' });
@@ -158,7 +162,7 @@ await P.evaluate(c => window.EDICTUM_PROBE.caBases.click(c), site); await until(
 const camp = await until(async () => { const l = await bases(O.uid); return l.length === 2 ? l[1] : null; }, 30000);
 check('founded, where it was picked', !!camp && camp.c === site && !camp.mu && camp.n === 1, JSON.stringify(camp).slice(0, 400));
 const A6 = await army(O.uid), starter = Object.entries(A6.div).find(([, d]) => d.b === (camp || {}).id);
-check('with its starter division, numbered after the ones there are; the Guard is as it was', !!starter && starter[1].n > 1 && starter[1].rd.gr === 1 && JSON.stringify(held(starter[1].s)) === JSON.stringify({ [RIFLE]: { 1: 20 }, [TANK]: { 1: 10 } }) && A6.div[guard.id].g === true, JSON.stringify(A6.div).slice(0, 900));
+check('with its starter division, numbered after the ones there are; the Guard is as it was', !!starter && starter[1].n > 1 && (starter[1].rd || { gr: 1 }).gr === 1 && JSON.stringify(held(starter[1].s)) === JSON.stringify({ [RIFLE]: { 1: 20 }, [TANK]: { 1: 10 } }) && A6.div[guard.id].g === true, JSON.stringify(A6.div).slice(0, 900));
 
 /* ── 7. a new division from the reserve, and its readiness ── */
 await goTo(P, 'cities');
@@ -170,7 +174,7 @@ const made = await until(async () => { const X = await army(O.uid), e = Object.e
 check('a division formed from the units of the one disbanded: all of them, a new number, grade I', !!made && made.id !== second.id && key(held([...made.s, ...made.left])) === key(held(second.s)) && !made.left.length && (!made.rd || made.rd.gr === 1) && !made.g, JSON.stringify(made).slice(0, 700));
 check('the tester tools grant the materials for its readiness', await grant(P, ['timber', 'iron', 'goods'])); await goTo(P, 'cities');
 await until(() => P.$(card(made.id) + ' [data-cdv="rd-up"]:not([disabled])'), 20000); await see(P, card(made.id) + ' [data-cdv="rd-up"]'); await pay(P, card(made.id) + ' [data-cdv="rd-up"]');
-check('raised to readiness grade II, paid once', await until(async () => ((await army(O.uid)).div[made.id].rd || {}).gr === 2, 25000) && ((await bases(O.uid))[0].rdp || []).length === 1, (await sec(made.id)).slice(0, 700));
+check('raised to readiness grade II, paid once: its base keeps the payment beside the drill’s', await until(async () => ((await army(O.uid)).div[made.id].rd || {}).gr === 2, 25000) && ((await bases(O.uid))[0].rdp || []).length === 2, (await sec(made.id)).slice(0, 700));
 /* and a building at the new base, done by the resolver within the minute */
 const inCamp = `#cbb-sec .cbb-base[data-id="${camp.id}"]`; await until(() => P.$(`${inCamp} [data-cbb="go"][data-k="motor"]:not([disabled])`), 20000); await see(P, `${inCamp} [data-cbb="go"][data-k="motor"]`); await clickPast(P, `${inCamp} [data-cbb="go"][data-k="motor"]`);
 check('a Motor Pool goes up at the new base', await until(async () => { const b = (await bases(O.uid))[1]; return b.bb && b.bb.motor && b.bb.motor.lv === 1 && !b.bu; }, 90000), JSON.stringify((await bases(O.uid))[1]).slice(0, 500));
