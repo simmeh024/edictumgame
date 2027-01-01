@@ -9,24 +9,26 @@
    The words and the drawing are the lazy page caupkeep: a base's morale on its own card, the section Upkeep on the Cities page.
    Dark: nothing is charged, drawn or saved where Citadel Ares 1 is off (caHere('ca1')): only in the Forbidden Reach while the switch
    is off. */
-const CUP={off:0,key:'',t:0};
+const CUP={off:0,key:'',t:0,at:0};
 LZ_API.caupkeepcore=()=>({});
-LZ_API.caupkeep=()=>({S,CDV,CAB,CUP,esc,caCfg,cabMine,lzMod,regMs,DAY,fmtAmt,fmtWait,fmtDate,fmtTime,pol,cupRate,cupClock});
+LZ_API.caupkeep=()=>({S,CDV,CAB,CUP,esc,caCfg,cabMine,lzMod,regMs,DAY,fmtAmt,fmtWait,fmtDate,fmtTime,pol,cupRate,cupClock,onLeave:()=>lveOn(Date.now())});
 /* the bill the nation's save holds, where it is charged; null for anybody else's nation, which has none */
 const cupHeld=n=>n&&!n.npc&&n.cup&&typeof n.cup==='object'&&caHere('ca1')?n.cup:null;
+/* the bill that counts at a moment, CUP.at (now when that is 0): leave has one of its own (2027-01-11-ca-leave.js) */
+let cupAt=n=>cupHeld(n);
 /* how many days of the region's own time a real day has: 4 in the Forbidden Reach */
 const cupClock=()=>DAY/regMs(DAY);
-STOCK_ADDS.push(n=>{const c=CUP.off?null:cupHeld(n);if(!c)return null;const k=cupClock(),o={};for(const r of ['food','oil','iron'])if(c[r]>0)o[r]=-c[r]*k;return o;});
+STOCK_ADDS.push(n=>{const c=CUP.off?null:cupAt(n);if(!c)return null;const k=cupClock(),o={};for(const r of ['food','oil','iron'])if(c[r]>0)o[r]=-c[r]*k;return o;});
 /* what the stock would gain of each material a real day without the army */
 function cupRate(n){CUP.off++;try{return stockRates(n);}finally{CUP.off--;}}
 /* the stockpile's day, line by line: the army on a line of its own, taken out of "Other effects" */
 rbdParts=(f=>function(n,r){
-  const P=f.apply(this,arguments);try{const c=P&&cupHeld(n);if(!c||!(c[r]>0))return P;const v=stockRates(n)[r]-cupRate(n)[r];if(!(v<=-0.05))return P;
+  const P=f.apply(this,arguments);try{const c=P&&cupAt(n);if(!c||!(c[r]>0))return P;const v=stockRates(n)[r]-cupRate(n)[r];if(!(v<=-0.05))return P;
     const o=P.stock.find(x=>x[0]==='Other effects');if(o){o[1]-=v;if(Math.abs(o[1])<0.05)P.stock.splice(P.stock.indexOf(o),1);}else P.stock.push(['Other effects',-v]);
     P.stock.push(['Your army: upkeep',v]);const z=P.stock.find(x=>x[0]==='Other effects');if(z&&Math.abs(z[1])<0.05)P.stock.splice(P.stock.indexOf(z),1);}catch(e){}return P;})(rbdParts);
 /* the bill now, with q: undefined while a page or the army is not in yet, null for a nation with no units */
 function cupNow(n){
-  if(!CDV.army||!CDV.head||CAB.mine===null)return undefined;const U=lzMod('caupkeep');if(!U)return undefined;const b=U.bill();if(b===undefined)return undefined;
+  if(!CDV.army||!CDV.head||CAB.mine===null)return undefined;const U=lzMod('caupkeep');if(!U)return undefined;const b=U.bill(false);if(b===undefined)return undefined;
   if(!b||!b.units)return null;const K=lzMod('caupkeepcore'),r=num0(cupRate(n).food)/cupClock();return K.cupOf({...b,q:b.food>0?r/b.food:1});
 }
 NORM_HOOKS.push((n,d)=>{const c=d&&d.cup;delete n.cup;if(!c||typeof c!=='object')return;const o={};

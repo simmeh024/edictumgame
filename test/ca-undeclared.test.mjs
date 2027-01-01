@@ -300,7 +300,7 @@ test('its reputation: Aggressor, above a Warmonger, 10 more affinity asked, unti
   assert.equal(Rep.repOf(wars, [], 'nA', NOW, NOW + 1, NOW + 1), 'aggr'); assert.equal(Rep.repOf(wars, [], 'nA', NOW, NOW + 1, 0), 'war'); assert.deepEqual([Rep.REP_NAME.aggr, Rep.REP_NEED.aggr], ['Aggressor', 10]);
   assert.match(read('functions/treaties.js'), /ag = pub \? Number\(pub\.get\('ag'\)\) \|\| 0 : 0;/);
   assert.match(SRC, /typeof cundBlame==='function'\?cundBlame\(id\):0\)/); assert.match(SRC, /ag:n\(x\.ag\)/, 'read with the public summaries');
-  assert.deepEqual([...F.CA_VIEWS.public.fields], ['bases', 'title', 'sf', 'bl', 'wn', 'ag', 'mb']); assert.equal(F.publicKeep({ exists: true, get: k => (k === 'ag' ? 7 : undefined) }).ag, 7, 'kept when the summary is written anew');
+  assert.deepEqual([...F.CA_VIEWS.public.fields], ['bases', 'title', 'sf', 'bl', 'wn', 'ag', 'mb', 'lv']); assert.equal(F.publicKeep({ exists: true, get: k => (k === 'ag' ? 7 : undefined) }).ag, 7, 'kept when the summary is written anew');
 });
 
 /* ── told ── */

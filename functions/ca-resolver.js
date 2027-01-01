@@ -46,6 +46,7 @@ import { DRILL_UP_DUE } from './ca-drill.js';
 import { MORALE_DUE } from './ca-upkeep.js';
 import { CASUS_DUE } from './ca-casus-due.js';
 import { WAR_DUE, warTell } from './ca-war-due.js';
+import { LEAVE_DUE, LEAVE_KIND, leaveTell } from './ca-leave.js';
 import { WARN_DUE } from './ca-warn-due.js';
 import { TELL_KIND } from './ca-tell-core.js';
 import { TELL_DUE, warnTell } from './ca-warn-tell.js';
@@ -79,6 +80,7 @@ export const RES_KINDS = Object.freeze({
   war: WAR_DUE,                                        /* 1e-06: a war is looked at, and ends (functions/ca-war-due.js) */
   halt: HALT_DUE,                                      /* 1e-07: a ceasefire or a peace takes effect in the field (functions/ca-halt-due.js) */
   pause: PAUSE_DUE,                                    /* #846: the region's wars are paused, or that pause ends sooner or later (functions/ca-pause-due.js) */
+  leave: LEAVE_DUE,                                    /* #852: a leave begins or ends (functions/ca-leave.js) */
 });
 
 const has = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
@@ -195,8 +197,9 @@ export async function resolveRegion(db, reg, { now = Date.now(), by = 'tick', pa
   /* their titles last, and never in the way: one not written now is written the next time */
   if (pw.size) await powerTitles(db, [...pw], { reg, parts: P, now, ...(conf ? { vals: conf.vals } : {}) }).catch(e => console.warn('ca-power titles', reg, String(e && e.message).slice(0, 200)));
   /* a warning first: its player may have minutes */
-  const warns = tell.filter(t => t.k === TELL_KIND), wars = tell.filter(t => t.k !== TELL_KIND);
+  const warns = tell.filter(t => t.k === TELL_KIND), wars = tell.filter(t => t.k !== TELL_KIND && t.k !== LEAVE_KIND), leaves = tell.filter(t => t.k === LEAVE_KIND);
   if (warns.length) await warnTell(db, warns, { reg, parts: P, now, add: (w, o) => dueAdd(w, db, { reg, parts: P, now, ...o }) }).catch(e => console.warn('ca-warn tell', reg, String(e && e.message).slice(0, 200)));
   if (wars.length) await warTell(db, wars).catch(e => console.warn('ca-war tell', reg, String(e && e.message).slice(0, 200)));
+  if (leaves.length) await leaveTell(db, leaves).catch(e => console.warn('ca-leave tell', reg, String(e && e.message).slice(0, 200)));
   return { n: ev.length, runs: i, more, ev };
 }

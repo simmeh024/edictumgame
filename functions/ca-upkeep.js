@@ -43,6 +43,7 @@ import { WAR_COL } from './ca-war-core.js';
 import { quitAt, quitNote, quitShare, quitSlept } from './ca-quit-core.js';
 import { quitLoad } from './ca-quit.js';
 import { leaveLoad, leaveRun } from './ca-quit-leave.js';
+import { lvOf, lvOn } from './ca-leave-core.js';
 import { MO_CFG, cupOf, moDesert, moNow, moParts, moReady, moStep, moTarget, payShare, upBill, upFed, upReady } from './ca-upkeep-core.js';
 
 /* the due event's kind, and the ledger's origin for what it seals */
@@ -131,8 +132,8 @@ export const MORALE_DUE = Object.freeze({
       return { left: leaveRun(tx, ctx, ev.u, { S, L, before, days: () => moraleBegin(tx, db, { uid: ev.u, reg, parts, army: null, now, dueAdd: (w, _db, e) => ctx.add(w, e) }) }) };
     }
     const day = moraleDay(reg), nx = Math.max(ev.at + day, now + Math.round(day / 2)), next = { t: now, nx, due: ctx.add(tx, { k: MORALE_KIND, at: nx, dep: now, u: ev.u }) };
-    /* a number not set yet: the day passes, and nothing changes */
-    if (!moReady(vals)) { write({ ...keep, mo: { ...mo, ...next } }); return { off: true }; }
+    /* a number not set yet, or the nation is on leave (#852): the day passes, and nothing changes */
+    if (!moReady(vals) || lvOn(lvOf(A), now)) { write({ ...keep, mo: { ...mo, ...next } }); return { off: true }; }
     const L0 = divFit(layoutOf(ledgerCounts(S.L.head), A, bases), divLimits(vals, bases));
     const D = moraleDayOf({ vals, A, L: L0, bases, rec, cup, war, played: now - last <= vals[MO_CFG.played] * HOUR, quit, now });
     const entries = Object.values(D.gone).flat().map(x => ({ k: 'desert', ...x }));

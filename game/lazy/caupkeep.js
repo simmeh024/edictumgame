@@ -7,7 +7,7 @@
    G is what the game lends this file (LZ_API.caupkeep). */
 (window.EdictumLazy || (window.EdictumLazy = {})).caupkeep = function (G) {
   'use strict';
-  const { S, CDV, CAB, esc, caCfg, cabMine, lzMod, regMs, fmtAmt, fmtWait, fmtDate, cupRate, cupClock } = G;
+  const { S, CDV, CAB, esc, caCfg, cabMine, lzMod, regMs, fmtAmt, fmtWait, fmtDate, cupRate, cupClock, onLeave } = G;
   const K = () => lzMod('caupkeepcore'), W = () => lzMod('cacrewcore'), DC = () => lzMod('cadivcore'), DU = () => lzMod('cadivs'), CR = () => lzMod('cacrews');
   const NAMES = { food: 'food', oil: 'oil', iron: 'iron' };
   const n0 = v => Math.round(v).toLocaleString('en-GB');
@@ -21,11 +21,11 @@
   const ready = () => { const l = [K(), W(), DC(), DU()]; return l.every(Boolean); };
 
   /* the army's bill a day of the region's own time ({food, oil, iron, units, rest, size, k}), null while a number is not set, or
-     undefined while a page or the army is not in yet */
-  function bill() {
+     undefined while a page or the army is not in yet. all: as if the whole army were in reserve, as while on leave (#852) */
+  function bill(all = onLeave()) {
     if (!ready() || !CDV.army || !CDV.head || CAB.mine === null) return undefined;
     const V = vals();
-    return K().upBill(V, DC().CAT, M => W().crewOf(V, M), DU().layout());
+    return K().upBill(V, DC().CAT, M => W().crewOf(V, M), DU().layout(), all);
   }
   const amounts = (B, k) => andList(K().UP_RES.filter(r => B[r] * k >= 0.05).map(r => `${fmtAmt(B[r] * k)} ${NAMES[r]}`)) || 'next to nothing';
 
@@ -38,6 +38,7 @@
     const V = vals(), k = cupClock(), C = K().UP_CFG;
     h += `<p class="hint">Soldiers eat, tanks burn oil and everything wears out a little iron. It comes off what your stock gains each day, and never out of the stock itself. A unit in reserve, in no division, costs ${esc(pc(V[C.reserve]))} of it and has no readiness.</p>`;
     if (!B.units) return h + '<p class="muted">You have no units, so nothing to keep up.</p></section>';
+    if (onLeave()) h += `<p class="hint">You are on leave, so your whole army costs what units in reserve cost.</p>`;
     h += `<p class="cup-bill"><b>${esc(amounts(B, k))} a day</b> for ${esc(plural(B.units, 'unit', 'units'))}${B.rest ? `, ${esc(B.rest === B.units ? (B.units === 1 ? 'in reserve' : 'all in reserve') : n0(B.rest) + ' of them in reserve')}` : ''}.</p>`;
     if (B.k > 1.0005) h += `<p class="hint cup-large">An army of more than ${esc(n0(V[C.large]))} units costs more a unit: yours costs ${esc(pc(B.k - 1))} more. Units in reserve count for ${esc(pc(V[C.reserve]))} of a unit here too.</p>`;
     const R = cupRate(S.nation), short = K().UP_RES.filter(r => B[r] * k >= 0.05 && R[r] < B[r] * k - 0.05);

@@ -273,8 +273,9 @@ test('the list of raw clock reads left in the timers only shrinks', () => {
      the same day: the half minute before the server is asked again what a returning nation lost (fadeServer), pacing. 330 since 1 Jan
      2027: until when Muster Day's question stands (#809), a moment the server set in the region's own time (functions/ca-stand.js),
      and before it is asked the pause for a player who types and the minute after a failure, pacing. 331 the same
-     day: until a pause of the wars is over (#846), which runs on the real calendar in every region alike */
-  assert.equal(Object.values(LIST.files).reduce((a, b) => a + b, 0), 331, 'the whole list, which PR 9c takes down further');
+     day: until a pause of the wars is over (#846), which runs on the real calendar in every region alike, and 332 whether a
+     leave is still to end (#852), a moment the server set in the region's own time (functions/ca-leave.js) */
+  assert.equal(Object.values(LIST.files).reduce((a, b) => a + b, 0), 332, 'the whole list, which PR 9c takes down further');
   /* the families already across keep their scaler, and the list of those still waiting only shrinks */
   for (const [family, proofs] of Object.entries(LIST.done))
     for (const [file, needle] of proofs)
