@@ -187,7 +187,7 @@ function czShow(id){
    designer, a charge, tincture or shield in the Arms Studio, a passport piece in the Passport Studio, or an accent colour
    in Settings. The jump lands on the thing itself
    and makes it pulse. */
-const UNLOCK_PP_TAB={ppcol:'c',pptex:'c',ppfoil:'c',pporn:'c',ppemb:'c',ppicon:'c',ppfont:'c',pptint:'g',pppat:'g',ppwm:'g',ppuv:'g',ppshape:'s',ppbord:'s',ppink:'s'};
+const UNLOCK_PP_TAB={ppcol:'c',pptex:'c',ppfoil:'c',pporn:'c',ppemb:'c',ppicon:'c',ppfont:'c',ppmix:'c',pptint:'g',pppat:'g',ppwm:'g',ppuv:'g',ppshape:'s',ppbord:'s',ppink:'s'};
 const UNLOCK_CZ_SEC={fpat:'e',paper:'l',seal:'l',sign:'l',cunote:'c',cumetal:'c',cushape:'c',custrip:'c',cuface:'c',cupor:'c'};
 const UNLOCK_CU_ROW={pat:'cu-l-pat',strip:'cu-l-st',met:'cu-l-met',shape:'cu-l-sh',por:'cu-l-por',emb:'cu-l-emb'};
 /* the few things chosen on a page of their own say where themselves (the card back of the Mountain of Faces); late: that page is

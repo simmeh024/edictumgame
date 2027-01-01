@@ -257,7 +257,7 @@ try{if(JSON.parse(localStorage.getItem(CZ_DKEY)||'{}').acc==='a-amethyst')CZ.dis
 const vtHeld=ink=>vtPart(ink==='#fff6e4'?'heldn':'held','')+vtWord('held1',ink,8,38,.4333)+vtWord('held2',ink,8,74,.4333);
 ppObsSVG=(f=>function(n,d){
   const h=f.apply(this,arguments);let ins='';try{ins=n?cz(n).ins:'';}catch(e){}if(ins!=='in-heldup')return h;
-  const dark=d&&d.g&&d.g.tint==='pt-night',[bg]=PP_TINT[d&&d.g&&d.g.tint]||PP_TINT['pt-cream'],[rul,ink]=dark?['#ffd45e','#fff6e4']:['#6b2fa3','#241a33'];
+  const dark=d&&d.g&&d.g.tint==='pt-night',[bg]=d&&d.g&&d.g.tc?ppTintOf(d.g.tc):PP_TINT[d&&d.g&&d.g.tint]||PP_TINT['pt-cream'],[rul,ink]=dark?['#ffd45e','#fff6e4']:['#6b2fa3','#241a33'];
   return h.replace(/(<svg x="168" y="300")/,()=>`<g class="pp-ins"><rect x="22" y="128" width="256" height="66" rx="2" fill="${bg}" fill-opacity=".96" stroke="${ink}" stroke-width="1"/><path d="M22,133.5H278M22,188.5H278" stroke="${rul}" stroke-width="1.6"/><g transform="translate(30.4 139.4) scale(.46)">${vtHeld(ink)}</g></g><svg x="168" y="300"`);
 })(ppObsSVG);
 const vtInsMini=()=>`<span class="shop-ins-mini vt"><svg viewBox="0 0 520 92" aria-hidden="true">${vtHeld('currentColor')}</svg></span>`;

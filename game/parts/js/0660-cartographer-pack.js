@@ -384,7 +384,7 @@ function ctgPosterMini(n){
 /* the passport's last page carries the inscription in brass, inside an engraved border; the page's text stays as it was */
 ppObsSVG=(f=>function(n,d){
   const h=f.apply(this,arguments);let ins='';try{ins=n?cz(n).ins:'';}catch(e){}if(ins!=='in-founder')return h;
-  const dark=d&&d.g&&d.g.tint==='pt-night',[bg]=PP_TINT[d&&d.g&&d.g.tint]||PP_TINT['pt-cream'],br=dark?'#e2c27a':'#7a5a17',lt=dark?'#a8894a':'#b8933f',txt=dark?'#d6dbea':'#4d4a40';
+  const dark=d&&d.g&&d.g.tint==='pt-night',[bg]=d&&d.g&&d.g.tc?ppTintOf(d.g.tc):PP_TINT[d&&d.g&&d.g.tint]||PP_TINT['pt-cream'],br=dark?'#e2c27a':'#7a5a17',lt=dark?'#a8894a':'#b8933f',txt=dark?'#d6dbea':'#4d4a40';
   const box=`<g class="pp-ins"><rect x="22" y="128" width="256" height="66" rx="3" fill="${bg}" fill-opacity=".94" stroke="${br}" stroke-width="1.6"/><rect x="26.5" y="132.5" width="247" height="57" rx="1.5" fill="none" stroke="${lt}" stroke-width=".6" stroke-dasharray="1 1.5"/>
 <text x="150" y="153" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="700" font-size="7.6" letter-spacing=".9" fill="${br}">FOUNDING SUPPORTER · FIRST EDITION</text><path d="M96,162H140M160,162H204" stroke="${lt}" stroke-width=".6"/><path d="${czStarPts(150,162,8,3.6,1.5)}" fill="${br}"/>
 <text x="150" y="178" text-anchor="middle" font-family="'Cormorant Garamond',Georgia,serif" font-style="italic" font-size="11" fill="${txt}">${founderNo(n)?'Founder '+founderNoTxt(founderNo(n))+', among the first to write Edictum.':'Among the first to help write the world of Edictum.'}</text></g>`;

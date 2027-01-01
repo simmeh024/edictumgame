@@ -360,20 +360,23 @@ document.addEventListener('click',e=>{
 
 /*@lazy-end*/
 /* ───────── the passport ─────────
-   Every nation carries a passport: a cover, an identity page and twenty visa pages of ten entry stamps.
-   Opening another nation's page stamps that nation's entry stamp into yours, up to 200 (a full book).
+   Every nation carries a passport: a cover, an identity page and forty visa pages of ten entry stamps.
+   Opening another nation's page stamps that nation's entry stamp into yours, up to 400 (a full book; 200
+   until 1 January 2027: pages XXI to XL are the second book, 2027-01-01-passport-pages.js).
    The owner designs the cover (colour, material, foil, ornament, emblem, wording, layout), the pages
    (tint, security print, watermark, numerals) and the entry stamp other nations collect (shape, border,
    ink, device, wording). The richer choices unlock with the passport achievements and the Passport
    Office set in the museum, through UNLOCKS like the rest of Customise. An editor sets which page and
    place each stamp has, and titles the pages.
    Stored on the nation as n.pp = {c, g, s, ds, v:{<nation id>:[name, region, time, shape, border, ink,
-   device, top text, bottom text]}, p:[20 × 10 ids or 0], l:[20 page titles]}; ds marks which parts were
+   device, top text, bottom text]}, p:[40 × 10 ids or 0], l:[40 page titles]}; ds marks which parts were
    designed (1 cover, 2 pages, 4 stamp). A stamp keeps the other nation's design as it was when stamped,
    so a passport reads the same wherever it is opened. Computer nations carry the stamps of their
    region's other computer nations. Other regions cannot be visited, so a book fills with the stamps of
    the region a nation lives in, and of the regions it moved through. */
-const PP_PAGES=20,PP_SLOTS=10,PP_MAX=PP_PAGES*PP_SLOTS,PP_SEQ=PP_PAGES+4;
+const PP_PAGES=40,PP_SLOTS=10,PP_MAX=PP_PAGES*PP_SLOTS,PP_SEQ=PP_PAGES+4;
+/* the first book: the pages there were until 2027. Its stamps earn land, and its achievements ask for these */
+const PP_BOOK=20,PP_FIRST=PP_BOOK*PP_SLOTS;
 Object.assign(UNLOCKS,{
   /* cover colours */
   'pc-burgundy':{k:'ppcol',n:'Burgundy',src:'free',v:'#6b1d2a'},'pc-navy':{k:'ppcol',n:'Navy',src:'free',v:'#1b2a4a'},'pc-green':{k:'ppcol',n:'Bottle green',src:'free',v:'#1f4d3a'},
@@ -408,7 +411,7 @@ Object.assign(UNLOCKS,{
   'pi-violet':{k:'ppink',n:'Violet',src:'free'},'pi-red':{k:'ppink',n:'Red',src:'free'},'pi-blue':{k:'ppink',n:'Blue',src:'free'},'pi-green':{k:'ppink',n:'Green',src:'free'},'pi-black':{k:'ppink',n:'Black',src:'free'},
   'pi-teal':{k:'ppink',n:'Teal',src:'ach'},'pi-orange':{k:'ppink',n:'Orange',src:'ach'},'pi-gold':{k:'ppink',n:'Gold',src:'ach'},'pi-brown':{k:'ppink',n:'Sepia',src:'set'},'pi-magenta':{k:'ppink',n:'Magenta',src:'set'}
 });
-const PP_CREDIT_EVERY=20,PP_CREDITS=PP_MAX/PP_CREDIT_EVERY;
+const PP_CREDIT_EVERY=20,PP_CREDITS=PP_FIRST/PP_CREDIT_EVERY,PP_STEPS=PP_MAX/PP_CREDIT_EVERY;
 const PP_KIND={col:'ppcol',tex:'pptex',foil:'ppfoil',orn:'pporn',tint:'pptint',pat:'pppat',uv:'ppuv',sh:'ppshape',bd:'ppbord',ink:'ppink',fn:'ppfont'};
 /* what the pages show under the UV lamp (g.uv, kind ppuv): the Rosette (fibres, a rosette and the initial) for everyone; PP_UVART
    draws the others (the New Year gift's Fireworks), each given the nation, the page (1 the photo page, then the visa pages) and its random numbers */
@@ -417,7 +420,7 @@ const PP_UVART=Object.create(null);
 const PP_LAYS={classic:'Classic',low:'Emblem above',framed:'Cartouche'},PP_WM={emblem:'Emblem',initial:'Initial',none:'None'},PP_NUM={roman:'Roman',arabic:'Arabic'};
 const PP_WORDS=['PASSPORT','PASSEPORT','PASAPORTE','REISEPASS','PASSAPORTO','PASPOORT','LAISSEZ-PASSER','DIPLOMATIC PASSPORT'];
 const PP_T2=['ADMITTED','ENTRY','ARRIVAL','WELCOME','SALVE','BIENVENUE','VISITED','FRIEND OF THE STATE'];
-const PP={tried:new Set(),tab:'book',at:0,sel:null,info:null,ask:null,turn:0,from:null,uv:false,seenAt:0,just:null};
+const PP={tried:new Set(),tab:'book',at:0,arr:null,sel:null,info:null,ask:null,turn:0,from:null,uv:false,seenAt:0,just:null};
 const PPV={id:null,at:0,info:null,opener:null,turn:0,from:null,uv:false};
 function ppU(id,k){const u=czU(id);return !!u&&u.k===k;}
 function ppIcon(id){return typeof id==='string'&&!!czU(id)&&(UNLOCKS[id].k==='charge'||UNLOCKS[id].k==='ppicon');}
@@ -500,11 +503,14 @@ const PP_Q=v=>(+v).toFixed(1);
 /* foil on the cover: [defs, paint] */
 function ppFoil(f,id){
   const G=(stops,x2,y2)=>`<linearGradient id="${id}" x1="0" y1="0" x2="${x2||1}" y2="${y2||1}">${stops.map((c,i)=>`<stop offset="${(i/(stops.length-1)).toFixed(2)}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+  /* a foil of the nation's own colour (2026-12-31-passport-layers.js) */
+  if(f&&f[0]==='#')return [G([ppMix(f,'#ffffff',.74),f,ppMix(f,'#ffffff',.52),ppMix(f,'#000000',.36),ppMix(f,'#ffffff',.24)]),`url(#${id})`];
   switch(f){
     case 'pf-silver':return [G(['#f7f9fb','#a9b2ba','#eef2f5','#8e979f','#e3e8ec']),`url(#${id})`];
     case 'pf-copper':return [G(['#f8cfb0','#b1633a','#f1b48b','#8f4a27','#e4a07a']),`url(#${id})`];
     case 'pf-rose':return [G(['#ffe1e7','#cf7f8b','#f8c3cc','#b1606d','#f2b3bd']),`url(#${id})`];
     case 'pf-holo':return [G(['#f5d6ff','#bfefff','#fff5b5','#ffc6dd','#c6ffd9','#d9d0ff'],1,.6),`url(#${id})`];
+    case 'pf-verdigris':return [G(['#d3f3e6','#4f9c86','#a6dcc9','#2f7564','#84c7b2']),`url(#${id})`];
     case 'pf-obsidian':return [G(['#6a6a6a','#0b0b0b','#9a9a9a','#050505','#3a3a3a']),`url(#${id})`];
     case 'pf-blind':return ['','rgba(0,0,0,.3)'];
     default:return [G(['#fff1bd','#c99a2e','#f8df8f','#9d7219','#ecc86a']),`url(#${id})`];
@@ -592,25 +598,29 @@ const PP_VIG=[
 /* the cover: d is a cover design. Its lettering, ornament and emblem are pressed in (a shadow below, a
    highlight above), struck in foil, and a glint that follows the pointer runs over the foil */
 function ppCoverSVG(n,d,o){
-  o=o||{};const id='ppc'+(++ppSeq),col=(UNLOCKS[d.col]||{}).v||'#6b1d2a',[fd,paint]=ppFoil(d.foil,id+'f'),[td,tex]=ppTexture(d.tex,id,col),blind=d.foil==='pf-blind';
+  o=o||{};const id='ppc'+(++ppSeq),col=d.cc||(UNLOCKS[d.col]||{}).v||'#6b1d2a',[fd,paint]=ppFoil(d.fc||d.foil,id+'f'),[td,tex]=ppTexture(d.tex,id,col),blind=!d.fc&&d.foil==='pf-blind';
+  /* a cover its nation laid out: its pieces, each in the cover's foil or one of its own */
+  const L=d.L?pplRead(d.L,'c'):null,PF={};let fds='';if(L)for(const l of L){const f=l.f==='own'?d.fc:l.f;if(f&&!PF[l.f]){const [a,b]=ppFoil(f,id+'f'+Object.keys(PF).length);fds+=a;PF[l.f]=b;}}
   const fo=ppFont(d.fn,'pfn-cinzel'),z=fo.sz||1,[pre0,nm0]=ppNameLines(n),pre=fo.uc?pre0:ppTitle(pre0),nm=fo.uc?nm0:ppTitle(nm0),fsN=Math.max(15,Math.min(34,250/(Math.max(4,nm.length)*.78))),fsP=Math.max(8,Math.min(13,250/(Math.max(6,pre.length)*.7))),word=fo.uc?d.word||'PASSPORT':ppTitle(d.word||'PASSPORT');
   let k=0;
   const B=(p,sil)=>{const T=(y,fs,t,ls)=>`<text x="150" y="${y}" text-anchor="middle" font-family="${fo.f}" font-weight="700" font-size="${PP_Q(fs*z)}" letter-spacing="${fo.ls?ls||1.5:0}" fill="${p}">${esc(t)}</text>`;let body='';
+    if(L)return ppOrnament(d.orn,p)+pplDraw(L,pplCover(n,d,{sil,id:id+'l'+(++k),ink:l=>p===paint&&PF[l.f]||p}));
     if(d.lay==='low')body=ppEmblem(d.emb,n,p,150,150,118,sil)+(pre?T(262,fsP,pre,2.2):'')+T(298,fsN,nm)+T(352,15,word,5)+(d.chip?ppChip(p,150,382):'');
     else if(d.lay==='framed'){const pid=id+'a'+(++k);body=`<defs><path id="${pid}" d="M72,212A78,89 0 1,1 228,212"/></defs><ellipse cx="150" cy="212" rx="98" ry="108" fill="none" stroke="${p}" stroke-width="1.4"/><ellipse cx="150" cy="212" rx="92" ry="102" fill="none" stroke="${p}" stroke-width=".6"/>
 <text font-family="${fo.f}" font-weight="700" font-size="${PP_Q(Math.min(14,fsN*.55)*z)}" letter-spacing="${fo.ls?2:0}" fill="${p}" text-anchor="middle"><textPath href="#${pid}" startOffset="50%">${esc(nm)}</textPath></text>`+ppEmblem(d.emb,n,p,150,222,104,sil)+(pre?T(68,fsP,pre,2.2):'')+T(362,15,word,5)+(d.chip?ppChip(p,150,392):'');}
     else body=(pre?T(64,fsP,pre,2.2):'')+T(64+(pre?fsN+8:fsN*.6),fsN,nm)+ppEmblem(d.emb,n,p,150,214,122,sil)+T(330,15,word,5)+(d.chip?ppChip(p,150,368):'');
     return ppOrnament(d.orn,p)+body;};
-  const glint=d.foil==='pf-holo'?`<linearGradient id="${id}g" x1="0" y1="0" x2="1" y2=".35"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#ffd1f5" stop-opacity=".7"/><stop offset=".5" stop-color="#c6f6ff" stop-opacity=".9"/><stop offset=".7" stop-color="#fff9c4" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`
+  const glint=d.foil==='pf-holo'&&!d.fc?`<linearGradient id="${id}g" x1="0" y1="0" x2="1" y2=".35"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#ffd1f5" stop-opacity=".7"/><stop offset=".5" stop-color="#c6f6ff" stop-opacity=".9"/><stop offset=".7" stop-color="#fff9c4" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`
     :`<linearGradient id="${id}g" x1="0" y1="0" x2="1" y2=".35"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`;
   const hinge=`<linearGradient id="${id}h" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".38"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>`;
-  return `<svg class="pp-cover${o.cls?' '+o.cls:''}" viewBox="0 0 300 420" ${o.label?`role="img" aria-label="${esc(o.label)}"`:'aria-hidden="true"'}><defs>${fd}${td}${glint}${hinge}${blind?'':`<mask id="${id}k" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="420">${B('#fff',1)}</mask>`}</defs>
-<rect width="300" height="420" rx="10" fill="${col}"/>${tex}<rect width="24" height="420" fill="url(#${id}h)"/><path d="M19,8V412" stroke="rgba(0,0,0,.3)" stroke-width="1.2"/><path d="M20.5,8V412" stroke="rgba(255,255,255,.1)"/>
-<g transform="translate(.5,1.3)" opacity=".7">${B('rgba(0,0,0,.55)',1)}</g><g transform="translate(-.4,-.8)" opacity="${blind?.8:.55}">${B('rgba(255,255,255,.3)',1)}</g>${B(paint)}
+  return `<svg class="pp-cover${o.cls?' '+o.cls:''}" viewBox="0 0 300 420" ${o.label?`role="img" aria-label="${esc(o.label)}"`:'aria-hidden="true"'}><defs><clipPath id="${id}r"><rect width="300" height="420" rx="10"/></clipPath>${fd}${fds}${td}${glint}${hinge}${blind?'':`<mask id="${id}k" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="420">${B('#fff',1)}</mask>`}</defs>
+<g clip-path="url(#${id}r)"><rect width="300" height="420" rx="10" fill="${col}"/>${tex}<rect width="24" height="420" fill="url(#${id}h)"/><path d="M19,8V412" stroke="rgba(0,0,0,.3)" stroke-width="1.2"/><path d="M20.5,8V412" stroke="rgba(255,255,255,.1)"/>
+<g transform="translate(.5,1.3)" opacity=".7">${B('rgba(0,0,0,.55)',1)}</g><g transform="translate(-.4,-.8)" opacity="${blind?.8:.55}">${B('rgba(255,255,255,.3)',1)}</g>${B(paint)}</g>
 <rect x=".75" y=".75" width="298.5" height="418.5" rx="9.5" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/></svg>${blind?'':`<svg class="pp-gl" viewBox="0 0 300 420" aria-hidden="true"><g mask="url(#${id}k)"><rect class="pp-glint" x="0" y="0" width="150" height="420" fill="url(#${id}g)"/></g></svg>`}`;
 }
 /* the security print behind a page */
 function ppPagePattern(g,ink){
+  if(g&&/^\d/.test(g))return ppOwnPrint(g,ink);
   if(g==='pg-chart')return ppChartPrint(ink);
   if(UNLOCKS[g]&&UNLOCKS[g].src==='bld')return ppPrintBld(g,ink);
   const S=d=>`<path d="${d}" fill="none" stroke="${ink}" stroke-width=".55"/>`;let o='';
@@ -625,22 +635,24 @@ function ppPagePattern(g,ink){
   }
 }
 const PP_TINT={'pt-cream':['#f6f0df','#c9b98a'],'pt-mint':['#e6f2ea','#94bfa3'],'pt-sky':['#e5eef7','#93afd0'],'pt-rose':['#f8e8ea','#d29aa3'],'pt-lilac':['#efe7f6','#ab93c9'],'pt-sand':['#f3e6d3','#c9a274'],'pt-night':['#1d2433','#55617d']};
+/* whether a page is a dark one: light text, brighter inks */
+const ppDark=g=>g.tint==='pt-night'||g.tint==='pt-dusk';
 /* where the ten stamps of a page sit: two columns of five, nudged and turned a little, the same way every time */
 function ppSlots(seed){const r=rng(seed),o=[];for(let i=0;i<PP_SLOTS;i++){const c=i%2,rw=Math.floor(i/2);o.push({x:22+c*134+(r()-.5)*12,y:52+rw*68+(r()-.5)*8,a:(r()-.5)*24});}return o;}
-/* a visa page: k is 0–19, ids the ten slots (nation ids or 0), v the collection. Rainbow print in the
+/* a visa page: k is 0–39, ids the ten slots (nation ids or 0), v the collection. Rainbow print in the
    nation's own colours, microtext rules, an engraved scene, the perforated number, and the stamps */
 function ppPageSVG(n,d,k,ids,v,o){
-  o=o||{};const g=d.g,[bg,ink]=PP_TINT[g.tint]||PP_TINT['pt-cream'],dark=g.tint==='pt-night',txt=dark?'#d6dbea':'#4d4a40';
+  o=o||{};const g=d.g,[bg,ink]=g.tc?ppTintOf(g.tc):PP_TINT[g.tint]||PP_TINT['pt-cream'],dark=ppDark(g),txt=dark?'#d6dbea':'#4d4a40';
   const num=g.num==='arabic'?String(k+1):roman(k+1),seed=hash(String((n&&(n.id||n.name))||'')+':pp:'+k),sl=ppSlots(seed),label=d.l&&d.l[k]?d.l[k]:'';
   const ini=esc(String((n&&n.name)||'E').trim().charAt(0).toUpperCase()||'E'),id='ppg'+(++ppSeq),[f1,f2]=ppFlagCols(n),m=dark?.2:.12;
   const rb=[bg,ppMix(bg,f1,m),bg,ppMix(bg,f2,m),bg];
   const wm=/^pw-/.test(g.wm)?ppWmBld(g.wm,n,ink):g.wm==='none'?'':g.wm==='initial'?`<text x="150" y="268" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="700" font-size="190" fill="${ink}" opacity=".13">${ini}</text>`:`<g opacity=".12">${ppEmblem(d.c.emb==='pe-flag'||d.c.emb==='pe-arms'?'pe-laurel':d.c.emb,n,ink,150,215,170)}</g>`;
   const act=o.edit?'pp-slot':'pp-st',ctx=o.ctx?` data-ctx="${o.ctx}"`:'';
   let st='';(ids||[]).forEach((sid,i)=>{if(!sid||!v[sid])return;const s=sl[i],on=o.sel&&o.sel.k===k&&o.sel.i===i,fr=o.fresh&&v[sid][2]>o.fresh;
-    st+=`<g class="pp-st${on?' on':''}${fr?' fresh':''}" data-act="${act}"${ctx} data-id="${esc(sid)}" data-k="${k}" data-i="${i}" transform="translate(${PP_Q(s.x)},${PP_Q(s.y)}) rotate(${PP_Q(s.a)} 61 33)"${o.tab?' tabindex="0" role="button"':''} aria-label="${esc(v[sid][0])}${o.edit?`, place ${i+1}`:''}">${ppStampBody(ppSnap(v[sid]),v[sid][2],'pps'+(++ppSeq),dark)}</g>`;});
+    st+=`<g class="pp-st${on?' on':''}${fr?' fresh':''}" data-act="${act}"${ctx} data-id="${esc(sid)}" data-k="${k}" data-i="${i}" transform="translate(${PP_Q(s.x)},${PP_Q(s.y)}) rotate(${PP_Q(s.a)} 61 33)"${o.tab||o.edit?' tabindex="0" role="button"':''} aria-label="${esc(v[sid][0])}${o.edit?`, place ${i+1}`:''}">${ppStampBody(ppSnap(v[sid]),v[sid][2],'pps'+(++ppSeq),dark)}</g>`;});
   const slots=o.edit?sl.map((s,i)=>(ids&&ids[i]&&v[ids[i]])?'':`<rect class="pp-slot${o.sel&&o.sel.k===k&&o.sel.i===i?' on':''}" data-act="pp-slot" data-k="${k}" data-i="${i}" tabindex="0" role="button" aria-label="Empty place ${i+1} on page ${k+1}" x="${PP_Q(s.x-2)}" y="${PP_Q(s.y-2)}" width="126" height="70" rx="6" transform="rotate(${PP_Q(s.a)} ${PP_Q(s.x+61)} ${PP_Q(s.y+33)})"/>`).join(''):'';
-  return `<svg class="pp-page${dark?' dark':''}${o.cls?' '+o.cls:''}" viewBox="0 0 300 420" ${o.label?`role="img" aria-label="${esc(o.label)}"`:'aria-hidden="true"'}><defs><linearGradient id="${id}r" x1="0" y1="0" x2=".3" y2="1">${rb.map((c,i)=>`<stop offset="${i/4}" stop-color="${c}"/>`).join('')}</linearGradient></defs>
-<rect width="300" height="420" fill="url(#${id}r)"/><g opacity=".55">${ppPagePattern(g.pat,ink)}</g><g transform="translate(90,322)" fill="none" stroke="${ink}" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="${dark?.5:.38}"><path d="${PP_VIG[k%PP_VIG.length]}"/></g>${wm}${ppNoPerf(ppNo(n),k%2?12:288,150,dark)}
+  return `<svg class="pp-page${dark?' dark':''}${o.cls?' '+o.cls:''}" viewBox="0 0 300 420" ${o.label?`role="${o.edit?'group':'img'}" aria-label="${esc(o.label)}"`:'aria-hidden="true"'}><defs><linearGradient id="${id}r" x1="0" y1="0" x2=".3" y2="1">${rb.map((c,i)=>`<stop offset="${i/4}" stop-color="${c}"/>`).join('')}</linearGradient></defs>
+<rect width="300" height="420" fill="url(#${id}r)"/><g opacity=".55">${ppPagePattern(g.gp||g.pat,ink)}</g><g transform="translate(90,322)" fill="none" stroke="${ink}" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="${dark?.5:.38}"><path d="${(k<PP_BOOK?PP_VIG:PP_VIG2)[k%PP_VIG.length]}"/></g>${wm}${ppNoPerf(ppNo(n),k%2?12:288,150,dark)}
 <text x="150" y="30" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="600" font-size="9.5" letter-spacing="3" fill="${txt}">${label?esc(label.toUpperCase()):'VISAS · ENTRIES'}</text>${ppMicro(n,30,39,240,txt)}${ppMicro(n,30,396,240,txt)}
 ${slots}${st}<text x="150" y="411" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="600" font-size="11" fill="${txt}">${num}</text></svg>`;
 }
@@ -677,12 +689,17 @@ function ppWings(cx,cy){
   for(const m of [0,1])for(const [a,b,tx,ty] of F){const X=x=>PP_Q(m?2*cx-x:x),rx=y=>cx-Math.sqrt(Math.max(0,28*28-y*y))+1.5;
     o+=`<path d="M${X(rx(a))},${PP_Q(cy+a)}Q${X((rx(a)+tx)/2)},${PP_Q(cy+a-6+(tx-3)/5)} ${X(tx)},${PP_Q(ty)}Q${X((rx(b)+tx)/2+3)},${PP_Q((cy+b+ty)/2+1)} ${X(rx(b))},${PP_Q(cy+b)}" fill="none" stroke-width="1.05" stroke-linejoin="round"/>`;}
   return o;}
+/* shapes that came later: id → (cx, cy) => {outline, inner, extra, arc, ar, w}, w the room there is for the name on a straight line */
+const PP_SHX=Object.create(null);
 /* a stamp's drawing on a page (122 × 66 box); t is when it was stamped. Ink bleeds a little, pressure is
    uneven, and now and then the clerk struck twice; the same stamp always looks the same */
+const PP_WEAR={0:[1.45,'0 1'],1:[1,'-2.4 2.15'],2:[.85,'-3.3 2.3'],3:[.45,'-2.4 1.8']};
 function ppStampBody(s,t,id,dark){
-  const ink=(dark&&s.ink==='pi-black')?'#e6e6e6':PP_INK[s.ink]||PP_INK['pi-violet'],cx=61,cy=33;
-  const r=rng(hash(String(s.nm||s.t1||'')+':'+Math.floor((t||0)/DAY))),ang=Math.floor(r()*360),lo=.38+r()*.3,ghost=r()<.16,gx=PP_Q((r()-.5)*3.4),gy=PP_Q((r()-.5)*2.4);
-  let outline='',inner='',arc=false,ar=22,extra='';
+  const ink=s.kc?ppInkIs(s.kc,dark):(dark&&s.ink==='pi-black')?'#e6e6e6':PP_INK[s.ink]||PP_INK['pi-violet'],cx=61,cy=33;
+  const r=rng(hash(String(s.nm||s.t1||'')+':'+Math.floor((t||0)/DAY))),ang=Math.floor(r()*360),
+    /* how worn it is (s.wr): how pale its weak side is, whether it was struck twice, and how much of the ink the paper did not take */
+    wr=PP_WEAR[s.wr]||PP_WEAR[1],lo=(.38+r()*.3)*wr[0],ghost=r()<.16&&s.wr!=='0',gx=PP_Q((r()-.5)*3.4),gy=PP_Q((r()-.5)*2.4);
+  let outline='',inner='',arc=false,ar=22,extra='',wide=0;
   switch(s.sh){
     case 'ps-oval':outline=czEll(cx,cy,56,31,0);inner=czEll(cx,cy,49,24.5,0);arc=true;break;
     case 'ps-rect':outline='M5,3H117V63H5Z';inner='M10,8H112V58H10Z';break;
@@ -733,21 +750,27 @@ function ppStampBody(s,t,id,dark){
     case 'ps-midnight':outline=czCirc(cx,cy+1,27.5)+'M57.6,5.6V2.4H64.4V5.6';inner=czCirc(cx,cy+1,24.2);arc=true;ar=19.6;extra=ppMidnightRim(cx,cy+1);break;
     /* Gerald's (the story of Gerald, the cloud): a puffy cloud round a box, the text inside it */
     case 'ps-cloud':outline=grBumpy(9,8,113,59,6);inner=grBumpy(15,13,107,55,3.4);break;
-    default:outline=czCirc(cx,cy,31);inner=czCirc(cx,cy,25.5);arc=true;
+    default:{const q=PP_SHX[s.sh];if(q)({outline,inner='',arc=false,ar=22,extra='',w:wide=0}=q(cx,cy));else{outline=czCirc(cx,cy,31);inner=czCirc(cx,cy,25.5);arc=true;}}
   }
-  const W={'pb-thick':3.4,'pb-double':1.6,'pb-dashed':2,'pb-dots':2.6}[s.bd]||2,
+  if(s.ask)return {arc,ar};   /* what the Studio lays a stamp of the nation's own out from (pplFrom) */
+  const W={'pb-thick':3.4,'pb-double':1.6,'pb-dashed':2,'pb-dots':2.6,'pb-track':1.2}[s.bd]||2,
     dash=s.bd==='pb-dashed'?' stroke-dasharray="5 2.6"':s.bd==='pb-dots'?' stroke-dasharray=".1 4.2" stroke-linecap="round"':'';
   let g=`<path d="${outline}" fill="none" stroke-width="${W}"${dash}/>`;
   if(s.bd==='pb-double'||s.bd==='pb-twin')g+=`<path d="${inner}" fill="none" stroke-width="${s.bd==='pb-twin'?.8:1.2}"/>`;
+  /* a railway line as a map draws it: one line, the sleepers across it */
+  if(s.bd==='pb-track')g+=`<path d="${outline}" fill="none" stroke-width="4.6" stroke-dasharray="1.1 4.4"/>`;
   g+=extra;
   const fo=ppFont(s.fn,'pfn-plex'),cs=v=>fo.uc?String(v).toUpperCase():ppTitle(v);
   const t1=esc(cs(String(s.t1||s.nm||'')).slice(0,24)),t2=esc(cs(String(s.t2||'ADMITTED')).slice(0,20)),date=esc(ppStampDate(t));
   /* on a round stamp the device sits under the name; a smaller ring of text (ar) takes a smaller device, placed to match */
   const k=ar/22,icon=s.ic&&/^(c|pk)-/.test(s.ic)?`<g transform="translate(${arc?(k===1?cx-12:PP_Q(cx-12*k)):12},${arc?(k===1?cy-23:PP_Q(cy-23*k)):20}) scale(${arc?(k===1?.24:+(.24*k).toFixed(3)):.26})">${ppDevice(s.ic,ink)}</g>`:'';
   let defs='';
-  if(arc){const rx=s.sh==='ps-oval'?43:ar,ry=s.sh==='ps-oval'?19:ar,fs=Math.max(4.6,Math.min(7.4,(s.sh==='ps-oval'?118:62*ar/22)/(t1.length*.62+1)));
+  if(s.L&&ppMakes(s.sh))g+=pplStamp(s,t,id,fo,ink,dark);
+  else if(arc){const rx=s.sh==='ps-oval'?43:ar,ry=s.sh==='ps-oval'?19:ar,
+      /* a long name goes closer together and smaller: what does not fit on its half of the ring is not drawn at all */
+      ls=t1.length>19?.3:.6,fs=Math.min((s.sh==='ps-oval'?101:3.05*ar)/(t1.length*.6)-ls/.6,Math.max(4.6,Math.min(7.4,(s.sh==='ps-oval'?118:62*ar/22)/(t1.length*.62+1))));
     defs=`<path id="${id}a" d="M${cx-rx},${cy}A${rx},${ry} 0 0,1 ${cx+rx},${cy}"/><path id="${id}b" d="M${cx-rx-3},${cy+2}A${rx+3},${ry+3} 0 0,0 ${cx+rx+3},${cy+2}"/>`;
-    g+=`<text font-size="${PP_Q(fs)}" font-weight="700" letter-spacing=".6" stroke="none" text-anchor="middle"><textPath href="#${id}a" startOffset="50%">${t1}</textPath></text>`+
+    g+=`<text font-size="${PP_Q(fs)}" font-weight="700" letter-spacing="${ls}" stroke="none" text-anchor="middle"><textPath href="#${id}a" startOffset="50%">${t1}</textPath></text>`+
       `<text font-size="6" font-weight="700" letter-spacing="1.2" stroke="none" text-anchor="middle"><textPath href="#${id}b" startOffset="50%">${t2}</textPath></text>`+
       icon+`<text x="${cx}" y="${cy+5}" text-anchor="middle" font-size="7.2" font-weight="700" stroke="none">${date}</text><path d="M${cx-17},${cy-3}H${cx+17}M${cx-17},${cy+8}H${cx+17}" stroke-width=".7"/>`;}
   else if(s.sh==='ps-longship'){const w=(t,x)=>PP_Q(Math.max(2.6,Math.min(x[0],x[1]/(t.length*.62+.4)))),one=(t,y,f,ls)=>`<text x="${cx}" y="${y}" text-anchor="middle" font-size="${f}" font-weight="700" letter-spacing="${ls}" stroke="none">${t}</text>`;
@@ -767,10 +790,11 @@ function ppStampBody(s,t,id,dark){
     const low=t2.toUpperCase()==='ADMITTED'?date:t2+' · '+date,on=(p,t,f)=>`<text font-size="${PP_Q(f)}" font-weight="700" letter-spacing="${PP_Q(f*.08)}" stroke="none" text-anchor="middle"><textPath href="#${id}${p}" startOffset="50%">${t}</textPath></text>`;
     defs=`<path id="${id}a" d="M43.4,33a17.6,17.6 0 0 1 35.2,0"/><path id="${id}b" d="M39.1,33a21.9,21.9 0 0 0 43.8,0"/>`;
     g=`<g transform="rotate(-9 61 33)">${g+on('a',t1,Math.min(7.2,51/(t1.length*.8)))+on('b',low,Math.min(5.6,64/(low.length*.8)))+(icon?`<circle cx="61" cy="33" r="9.4" fill="#fff" fill-opacity=".001" stroke="none"/><g transform="translate(54.8 26.8) scale(.124)">${ppDevice(s.ic,ink)}</g>`:'')}</g>`;}
-  else{const fs=Math.max(5,Math.min(8.2,96/(t1.length*.64+1)));
-    g+=`<text x="${cx+(icon?8:0)}" y="${s.sh==='ps-diamond'?24:21}" text-anchor="middle" font-size="${PP_Q(fs)}" font-weight="700" letter-spacing=".5" stroke="none">${t1}</text><text x="${cx+(icon?8:0)}" y="${cy+5}" text-anchor="middle" font-size="7.6" font-weight="700" stroke="none">${date}</text><text x="${cx}" y="${s.sh==='ps-diamond'?49:52}" text-anchor="middle" font-size="6" font-weight="700" letter-spacing="1.3" stroke="none">${t2}</text>`+icon;}
+  else{/* a shape that says what room it has keeps the name clear of the device and of its edge */
+    const room=wide&&icon?wide-30:wide,x=cx+(!icon?0:wide?12.6:8),fs=room?Math.min(8.2,(room/t1.length-.5)/.6):Math.max(5,Math.min(8.2,96/(t1.length*.64+1)));
+    g+=`<text x="${x}" y="${s.sh==='ps-diamond'?24:21}" text-anchor="middle" font-size="${PP_Q(fs)}" font-weight="700" letter-spacing=".5" stroke="none">${t1}</text><text x="${x}" y="${cy+5}" text-anchor="middle" font-size="7.6" font-weight="700" stroke="none">${date}</text><text x="${cx}" y="${s.sh==='ps-diamond'?49:52}" text-anchor="middle" font-size="6" font-weight="700" letter-spacing="1.3" stroke="none">${t2}</text>`+icon;}
   if(fo.sz!==1||!fo.ls)g=g.replace(/font-size="([\d.]+)"/g,(m,v)=>`font-size="${PP_Q(v*fo.sz)}"`).replace(/letter-spacing="([\d.]+)"/g,(m,v)=>`letter-spacing="${fo.ls?v:0}"`);
-  return `<defs>${defs}<filter id="${id}f" x="-6%" y="-6%" width="112%" height="112%"><feGaussianBlur in="SourceGraphic" stdDeviation=".32" result="b"/><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="${ang%97}" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -2.4 2.15" result="m"/><feComposite in="b" in2="m" operator="in"/></filter>
+  return `<defs>${defs}<filter id="${id}f" x="-6%" y="-6%" width="112%" height="112%"><feGaussianBlur in="SourceGraphic" stdDeviation=".32" result="b"/><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="${ang%97}" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 ${wr[1]}" result="m"/><feComposite in="b" in2="m" operator="in"/></filter>
 <linearGradient id="${id}p" gradientTransform="rotate(${ang} .5 .5)"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#fff" stop-opacity=".92"/><stop offset="1" stop-color="#fff" stop-opacity="${lo.toFixed(2)}"/></linearGradient><mask id="${id}q" maskUnits="userSpaceOnUse" x="-8" y="-8" width="138" height="82"><rect x="-8" y="-8" width="138" height="82" fill="url(#${id}p)"/></mask></defs>
 <g mask="url(#${id}q)"><g filter="url(#${id}f)" fill="${ink}" stroke="${ink}" font-family="${fo.f}" opacity=".92">${ghost?`<g transform="translate(${gx},${gy})" opacity=".26">${g}</g>`:''}${g}</g></g>`;
 }
@@ -781,10 +805,7 @@ function ppCode(n){const w=String((n&&n.name)||'XXX').toUpperCase().replace(/[^A
 function ppNo(n){return String(hash(String((n&&(n.id||n.name))||'')+':pp')%1e9).padStart(9,'0');}
 /* ── the holder: every passport is issued to a citizen of the nation, drawn from its seed (or the
    owner's choice, pp.hs). A name in the nation's own naming tradition, a date and place of birth, and a
-   passport photograph. Looks are drawn from the whole range, whatever the nation. ── */
-const PP_SKIN=['#f6d5bf','#efc4a4','#e3ad86','#d39a70','#bf8257','#a26a44','#855433','#6a4027','#4f2f1d'];
-const PP_HAIR=['#16110e','#2b1d14','#4a2f1e','#6b4426','#8e5a2d','#b07a3c','#d6b06c','#e9d7a8','#7b2e1b','#16110e','#2b1d14'];
-const PP_CLOTH=['#1d2b45','#2e2e33','#4b4f56','#6b1d2a','#1f4d3a','#5a4632','#7a6a58','#3b5a7a','#24343b','#5c2e4f'];
+   passport photograph (game/lazy/ppphoto.js). Looks are drawn from the whole range, whatever the nation. ── */
 function ppHolder(n){
   const seed=n&&n.pp&&Number.isInteger(n.pp.hs)?n.pp.hs:hash(String((n&&(n.seed||n.name))||'x')+':holder'),r=rng(seed),pk=a=>a[Math.floor(r()*a.length)];
   let P=null;try{P=FK_NAMES[fkFam(n||{})];}catch(e){P=null;}
@@ -793,45 +814,15 @@ function ppHolder(n){
   const cities=[n&&n.capital].concat(((n&&n.cities)||[]).map(c=>c&&c.nm)).filter(Boolean);
   return {seed,given:second&&second!==given?given+' '+second:given,sur,dob,age,place:cities.length?cities[Math.floor(r()*cities.length)]:'',r:rng(seed^0x5bd1e995)};
 }
-/* a passport photograph, 80 × 100, from the holder's seed: plain light background, shoulders, face */
+/* a passport photograph, 80 × 100, from the holder's seed. game/lazy/ppphoto.js draws it, fetched with the first identity page;
+   until it is in, a grey figure stands there, and ppPhotoIn puts the photograph in its place wherever that page is shown */
+let ppPhotoAt=0;
 function ppPortraitSVG(h,o){
-  o=o||{};const r=rng(h.seed^0x27d4eb2f),pk=a=>a[Math.floor(r()*a.length)],id='ppf'+(++ppSeq);
-  const skin=pk(PP_SKIN),old=h.age>=58,hairC=old&&r()<0.75?pk(['#9a9a98','#c9c9c4','#e4e4df']):pk(PP_HAIR),cloth=pk(PP_CLOTH),shade=ppMix(skin,'#000000',.22),lite=ppMix(skin,'#ffffff',.18);
-  const fw=14.5+r()*3.5,fh=18.5+r()*3,cy=44,jaw=r(),style=pk(['crop','crop','side','long','long','bun','curly','bald','wavy','bob']),beard=r()<0.18,mous=!beard&&r()<0.12,glasses=r()<0.22,hat=r()<0.06;
-  const face=`M${40-fw},${cy-2}C${40-fw},${cy-fh-2} ${40+fw},${cy-fh-2} ${40+fw},${cy-2}C${40+fw},${cy+fh*(.55+.2*jaw)} ${40+fw*.45},${cy+fh} 40,${cy+fh}C${40-fw*.45},${cy+fh} ${40-fw},${cy+fh*(.55+.2*jaw)} ${40-fw},${cy-2}Z`;
-  const top=cy-fh-3;
-  let back='',front='';
-  if(style==='long')back=`<path d="M${40-fw-4},${cy-6}C${40-fw-6},${top} ${40+fw+6},${top} ${40+fw+4},${cy-6}L${40+fw+5},${cy+fh+12}H${40-fw-5}Z" fill="${hairC}"/>`;
-  if(style==='bob')back=`<path d="M${40-fw-3},${cy-6}C${40-fw-5},${top} ${40+fw+5},${top} ${40+fw+3},${cy-6}L${40+fw+3},${cy+fh*.55}H${40-fw-3}Z" fill="${hairC}"/>`;
-  if(style==='bun')back=`<circle cx="40" cy="${top-1}" r="7" fill="${hairC}"/>`;
-  if(style==='curly'){for(let i=0;i<11;i++){const a=Math.PI*(1.05+i*0.09),rr=fw+3;back+=`<circle cx="${PP_Q(40+rr*Math.cos(a))}" cy="${PP_Q(cy-3+(fh+2)*Math.sin(a))}" r="${PP_Q(4.2+r()*1.4)}" fill="${hairC}"/>`;}}
-  const cap=`M${40-fw-1},${cy-4}C${40-fw-2},${top-2} ${40+fw+2},${top-2} ${40+fw+1},${cy-4}`;
-  if(style==='crop'||style==='curly'||style==='bun')front=`<path d="${cap}C${40+fw-2},${cy-fh+5} ${40-fw+2},${cy-fh+5} ${40-fw-1},${cy-4}Z" fill="${hairC}"/>`;
-  else if(style==='side')front=`<path d="${cap}C${40+fw-3},${cy-fh+3} ${40-2},${cy-fh+8} ${40-fw-1},${cy-1}Z" fill="${hairC}"/>`;
-  else if(style==='long'||style==='bob'||style==='wavy')front=`<path d="${cap}C${40+fw-1},${cy-fh+6} ${40+3},${cy-fh+3} 40,${cy-fh+1}C${40-3},${cy-fh+3} ${40-fw+1},${cy-fh+6} ${40-fw-1},${cy-4}Z" fill="${hairC}"/>`;
-  if(style==='wavy')back=`<path d="M${40-fw-4},${cy-6}C${40-fw-7},${top} ${40+fw+7},${top} ${40+fw+4},${cy-6}Q${40+fw+8},${cy+6} ${40+fw+3},${cy+12}Q${40+fw+7},${cy+20} ${40+fw+2},${cy+24}H${40-fw-2}Q${40-fw-7},${cy+20} ${40-fw-3},${cy+12}Q${40-fw-8},${cy+6} ${40-fw-4},${cy-6}Z" fill="${hairC}"/>`;
-  if(style==='bald'&&r()<0.6)front=`<path d="M${40-fw-.5},${cy-2}Q${40-fw-1},${cy-9} ${40-fw+3},${cy-11}M${40+fw+.5},${cy-2}Q${40+fw+1},${cy-9} ${40+fw-3},${cy-11}" fill="none" stroke="${hairC}" stroke-width="2.4" stroke-linecap="round"/>`;
-  const ex=fw*.42+r()*1.2,ey=cy-1+r()*1.5,brow=ppMix(hairC,'#000000',.15);
-  const eyes=[-1,1].map(s=>`<ellipse cx="${PP_Q(40+s*ex)}" cy="${PP_Q(ey)}" rx="2.1" ry="1.25" fill="#fbfbf8"/><circle cx="${PP_Q(40+s*ex)}" cy="${PP_Q(ey)}" r="1.05" fill="${pk(['#2a1a10','#3b2a1a','#264b6b','#3c5a3a','#1b1b1b'])}"/><circle cx="${PP_Q(40+s*ex+.35)}" cy="${PP_Q(ey-.35)}" r=".3" fill="#fff"/><path d="M${PP_Q(40+s*ex-2.6)},${PP_Q(ey-3.4+(r()-.5))}Q${PP_Q(40+s*ex)},${PP_Q(ey-4.6)} ${PP_Q(40+s*ex+2.6)},${PP_Q(ey-3.6)}" fill="none" stroke="${brow}" stroke-width="${PP_Q(.9+r()*.7)}" stroke-linecap="round"/>`).join('');
-  const nose=`<path d="M40,${PP_Q(ey+1)}Q${PP_Q(40+1.6+r())},${PP_Q(ey+7)} 40.6,${PP_Q(ey+8.4)}Q39,${PP_Q(ey+9)} ${PP_Q(38.3-r()*.6)},${PP_Q(ey+8)}" fill="none" stroke="${shade}" stroke-width=".8" stroke-linecap="round"/>`;
-  const my=ey+12.5+r()*1.5,mw=3.6+r()*1.6,mouth=`<path d="M${PP_Q(40-mw)},${PP_Q(my)}Q40,${PP_Q(my+.7)} ${PP_Q(40+mw)},${PP_Q(my)}" fill="none" stroke="${ppMix(skin,'#5a2420',.55)}" stroke-width="1.1" stroke-linecap="round"/>`;
-  const hairF=beard?`<path d="M${40-fw+1},${cy+3}C${40-fw+1},${cy+fh+1} ${40+fw-1},${cy+fh+1} ${40+fw-1},${cy+3}C${40+fw-4},${my+3} ${40-fw+4},${my+3} ${40-fw+1},${cy+3}Z" fill="${hairC}" opacity=".88"/><path d="M${PP_Q(40-mw-1)},${PP_Q(my-1.8)}Q40,${PP_Q(my-3.4)} ${PP_Q(40+mw+1)},${PP_Q(my-1.8)}" fill="none" stroke="${hairC}" stroke-width="2"/>`
-    :mous?`<path d="M${PP_Q(40-mw-1)},${PP_Q(my-1.6)}Q40,${PP_Q(my-3.6)} ${PP_Q(40+mw+1)},${PP_Q(my-1.6)}" fill="none" stroke="${hairC}" stroke-width="2.2" stroke-linecap="round"/>`:'';
-  const lines=old?`<path d="M${PP_Q(40-mw-2.5)},${PP_Q(my-4)}q-1,2.5 .3,4.5M${PP_Q(40+mw+2.5)},${PP_Q(my-4)}q1,2.5 -.3,4.5M${PP_Q(40-ex-3.6)},${PP_Q(ey+.4)}l-1.4,.8M${PP_Q(40+ex+3.6)},${PP_Q(ey+.4)}l1.4,.8" fill="none" stroke="${shade}" stroke-width=".55" stroke-linecap="round" opacity=".8"/>`:'';
-  const specs=glasses?`<g fill="none" stroke="${pk(['#1b1b1b','#5a3b22','#8a8a8a','#7a2a2a'])}" stroke-width=".9">${[-1,1].map(s=>`<rect x="${PP_Q(40+s*ex-4.2)}" y="${PP_Q(ey-3)}" width="8.4" height="6" rx="2"/>`).join('')}<path d="M${PP_Q(40-ex+4.2)},${PP_Q(ey-.4)}Q40,${PP_Q(ey-1.6)} ${PP_Q(40+ex-4.2)},${PP_Q(ey-.4)}"/></g>`:'';
-  const topH=hat?`<path d="M${40-fw-4},${top+7}Q40,${top-6} ${40+fw+4},${top+7}Q40,${top+3} ${40-fw-4},${top+7}Z" fill="${ppMix(cloth,'#000000',.15)}"/>`:'';
-  const neck=`<path d="M${40-fw*.45},${cy+fh-6}V${cy+fh+8}Q40,${cy+fh+12} ${40+fw*.45},${cy+fh+8}V${cy+fh-6}Z" fill="${shade}"/>`;
-  const sh=cy+fh+9,collar=pk(['tie','tie','open','round','round','turtle']);
-  const body=`<path d="M2,100C4,${sh+6} 18,${sh} 40,${sh}C62,${sh} 76,${sh+6} 78,100Z" fill="${cloth}"/>`+
-    (collar==='tie'?`<path d="M33,${sh}L40,${sh+14}L47,${sh}Z" fill="#f4f4f1"/><path d="M38.6,${sh+3}H41.4L42.4,${sh+16}L40,${sh+19}L37.6,${sh+16}Z" fill="${pk(['#7a1f2b','#1f3a6b','#2f5a3a','#5a4a2a','#3a3a3a'])}"/>`
-    :collar==='open'?`<path d="M34,${sh}L40,${sh+10}L46,${sh}Z" fill="${shade}"/><path d="M31,${sh-1}L40,${sh+10}M49,${sh-1}L40,${sh+10}" stroke="#f4f4f1" stroke-width="2.4"/>`
-    :collar==='turtle'?`<path d="M${40-fw*.62},${sh-3}H${40+fw*.62}V${sh+3}Q40,${sh+6} ${40-fw*.62},${sh+3}Z" fill="${ppMix(cloth,'#ffffff',.1)}"/>`
-    :`<path d="M33,${sh}Q40,${sh+6} 47,${sh}" fill="none" stroke="${ppMix(cloth,'#ffffff',.25)}" stroke-width="1.2"/>`);
-  const ears=[-1,1].map(s=>`<ellipse cx="${PP_Q(40+s*(fw+.6))}" cy="${PP_Q(ey+2)}" rx="2.2" ry="3.6" fill="${skin}"/>`).join('');
-  const art=`<defs><linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef2f4"/><stop offset="1" stop-color="#d9e0e4"/></linearGradient><radialGradient id="${id}s" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="${lite}"/><stop offset=".65" stop-color="${skin}"/><stop offset="1" stop-color="${shade}"/></radialGradient>${o.ghost?`<filter id="${id}g"><feColorMatrix type="saturate" values="0"/></filter>`:''}</defs>
-<g${o.ghost?` filter="url(#${id}g)"`:''}><rect width="80" height="100" fill="url(#${id}b)"/>${back}${neck}${body}${ears}<path d="${face}" fill="url(#${id}s)"/>${lines}${eyes}${nose}${mouth}${hairF}${front}${specs}${topH}</g>`;
-  return `<svg x="${o.x||0}" y="${o.y||0}" width="${o.w||80}" height="${o.h||100}" viewBox="0 0 80 100" preserveAspectRatio="xMidYMid slice"${o.op?` opacity="${o.op}"`:''}>${art}</svg>`;
+  o=o||{};if(LZ.bad.ppphoto&&performance.now()-ppPhotoAt>6e4)delete LZ.bad.ppphoto;
+  const M=lzMod('ppphoto');if(!M&&LZ.ld.ppphoto){ppPhotoAt=performance.now();LZ.ld.ppphoto.then(ppPhotoIn,()=>{});}
+  return `<svg x="${o.x||0}" y="${o.y||0}" width="${o.w||80}" height="${o.h||100}" viewBox="0 0 80 100" preserveAspectRatio="xMidYMid slice"${o.op?` opacity="${o.op}"`:''}${M?'':` data-ppf="${h.seed},${h.age},${o.ghost?1:0}"`}>${M?M.art(h,o.ghost,'ppf'+(++ppSeq)):'<path d="M0,0H80V100H0Z" fill="#dfe5e8"/><path d="M40,18C52,18 58,28 57,40C56,54 49,64 40,64C31,64 24,54 23,40C22,28 28,18 40,18ZM4,100C6,80 20,74 40,74C60,74 74,80 76,100Z" fill="#a9b4b9"/>'}</svg>`;
 }
+function ppPhotoIn(M){document.querySelectorAll('svg[data-ppf]').forEach(el=>{const [seed,age,g]=el.dataset.ppf.split(',').map(Number);el.removeAttribute('data-ppf');el.innerHTML=M.art({seed,age},g,'ppf'+(++ppSeq));});}
 /* the machine-readable zone of the holder's passport (ICAO 9303 layout, with the nation's own check digits) */
 function ppMrz(n){
   const h=ppHolder(n),code=ppCode(n),no=ppNo(n),A=s=>String(s||'').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Z]+/g,'<');
@@ -843,7 +834,7 @@ function ppMrz(n){
   return [l1,(body+cd(no+cd(no)+b+cd(b)+e+cd(e))).padEnd(44,'<').slice(0,44)];
 }
 function ppBioSVG(n,d,o){
-  o=o||{};const [bg,ink]=PP_TINT[d.g.tint]||PP_TINT['pt-cream'],dark=d.g.tint==='pt-night',txt=dark?'#e3e7f2':'#2b2a25',lab=dark?'#9aa4bd':'#6d685a',id='ppb'+(++ppSeq),[f1,f2]=ppFlagCols(n),h=ppHolder(n);
+  o=o||{};const [bg,ink]=d.g.tc?ppTintOf(d.g.tc):PP_TINT[d.g.tint]||PP_TINT['pt-cream'],dark=ppDark(d.g),txt=dark?'#e3e7f2':'#2b2a25',lab=dark?'#9aa4bd':'#6d685a',id='ppb'+(++ppSeq),[f1,f2]=ppFlagCols(n),h=ppHolder(n);
   const F=(x,y,l,v,w)=>`<text x="${x}" y="${y}" font-family="'IBM Plex Mono',monospace" font-size="5.6" letter-spacing=".5" fill="${lab}">${esc(l)}</text><text x="${x}" y="${y+9.5}" font-family="'Public Sans',sans-serif" font-weight="600" font-size="${w||8.6}" fill="${txt}">${esc(v)}</text>`;
   const [l1,l2]=ppMrz(n),iss=(n&&n.founded)||Date.now(),dem=n&&n.demonym?String(n.demonym):n?n.name:'';
   const flag=n?`<svg x="246" y="62" width="36" height="24" viewBox="0 0 300 200" preserveAspectRatio="none">${flagSVG(n.flag).replace(/^<svg[^>]*>|<\/svg>$/g,'')}</svg><rect x="246" y="62" width="36" height="24" fill="none" stroke="${lab}" stroke-width=".6"/>`:'';
@@ -851,7 +842,7 @@ function ppBioSVG(n,d,o){
 <pattern id="${id}p" width="30" height="30" patternUnits="userSpaceOnUse"><circle cx="15" cy="15" r="11" fill="none" stroke="#fff" stroke-width=".6"/><circle cx="15" cy="15" r="6" fill="none" stroke="#fff" stroke-width=".5"/><path d="M0,15H30M15,0V30" stroke="#fff" stroke-width=".25"/></pattern>
 <mask id="${id}m" maskUnits="userSpaceOnUse" x="0" y="50" width="300" height="200"><rect x="0" y="50" width="300" height="200" fill="url(#${id}p)"/></mask>`;
   return `<svg class="pp-page pp-bio${dark?' dark':''}" viewBox="0 0 300 420" ${o.label?`role="img" aria-label="${esc(o.label)}"`:'aria-hidden="true"'}><defs>${holo}<linearGradient id="${id}r" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="${bg}"/><stop offset=".35" stop-color="${ppMix(bg,f1,dark?.2:.1)}"/><stop offset=".7" stop-color="${ppMix(bg,f2,dark?.2:.1)}"/><stop offset="1" stop-color="${bg}"/></linearGradient></defs>
-<rect width="300" height="420" fill="url(#${id}r)"/><g opacity=".5">${ppPagePattern(d.g.pat,ink)}</g>
+<rect width="300" height="420" fill="url(#${id}r)"/><g opacity=".5">${ppPagePattern(d.g.gp||d.g.pat,ink)}</g>
 <text x="150" y="30" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="700" font-size="11" letter-spacing="2.5" fill="${txt}">${esc(String((n&&fullName(n))||'').toUpperCase().slice(0,40))}</text><text x="150" y="46" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-size="8" letter-spacing="3" fill="${lab}">${esc(d.c.word||'PASSPORT')}</text>${ppMicro(n,20,54,260,lab)}
 ${ppPortraitSVG(h,{x:18,y:62,w:84,h:108})}<rect x="18" y="62" width="84" height="108" fill="none" stroke="${lab}" stroke-width=".7"/>${flag}
 ${F(112,70,'TYPE','P')}${F(140,70,'CODE',ppCode(n))}${F(176,70,'PASSPORT NO.',ppNo(n))}
@@ -860,18 +851,18 @@ ${F(112,174,'DATE OF BIRTH',fmtDate(h.dob))}${F(112,200,'PLACE OF BIRTH',String(
 ${F(18,186,'DATE OF ISSUE',fmtDate(iss))}${F(18,212,'DATE OF EXPIRY',fmtDate(iss+10*365.25*DAY))}${F(18,238,'AUTHORITY',(chamberOf(n||{}).house+' of '+String((n&&n.name)||'')).slice(0,44))}
 ${ppPortraitSVG(h,{x:236,y:176,w:44,h:56,ghost:1,op:dark?.35:.3})}
 <g mask="url(#${id}m)" opacity="${dark?.5:.42}" style="mix-blend-mode:${dark?'screen':'multiply'}"><rect class="pp-holo" x="0" y="50" width="900" height="200" fill="url(#${id}h)"/></g>
-<g transform="translate(166,250) rotate(-6 61 33)">${ppStampBody({sh:d.s.sh,bd:d.s.bd,ink:d.s.ink,ic:d.s.ic,t1:d.s.t1||(n&&n.name),t2:d.s.t2,nm:n&&n.name,fn:d.s.fn},n&&n.founded,'ppb'+(++ppSeq),dark).replace('opacity=".92"','opacity=".72"')}</g>
+<g transform="translate(166,250) rotate(-6 61 33)">${ppStampBody(Object.assign({},d.s,{t1:d.s.t1||(n&&n.name),nm:n&&n.name}),n&&n.founded,'ppb'+(++ppSeq),dark).replace('opacity=".92"','opacity=".72"')}</g>
 <text x="18" y="282" font-family="'IBM Plex Mono',monospace" font-size="5.6" letter-spacing=".5" fill="${lab}">HOLDER’S SIGNATURE</text><text x="20" y="312" font-family="'Great Vibes',cursive" font-size="21" fill="${dark?'#c9d4ff':'#23305e'}" transform="rotate(-4 20 312)">${esc((h.given.split(' ')[0]+' '+h.sur).slice(0,26))}</text>${ppNoPerf(ppNo(n),12,150,dark)}
 <rect x="0" y="352" width="300" height="68" fill="${dark?'#141a26':'#fff'}" fill-opacity=".55"/><text x="12" y="376" font-family="'IBM Plex Mono',monospace" font-size="9.4" letter-spacing=".25" fill="${txt}">${esc(l1)}</text><text x="12" y="398" font-family="'IBM Plex Mono',monospace" font-size="9.4" letter-spacing=".25" fill="${txt}">${esc(l2)}</text></svg>`;
 }
 /* the last page: observations, and the issuing government's endorsement under the Seal of state */
 function ppObsSVG(n,d){
-  const [bg,ink]=PP_TINT[d.g.tint]||PP_TINT['pt-cream'],dark=d.g.tint==='pt-night',txt=dark?'#d6dbea':'#4d4a40',ch=chamberOf(n||{}),nm=String((n&&n.name)||'');
+  const [bg,ink]=d.g.tc?ppTintOf(d.g.tc):PP_TINT[d.g.tint]||PP_TINT['pt-cream'],dark=ppDark(d.g),txt=dark?'#d6dbea':'#4d4a40',ch=chamberOf(n||{}),nm=String((n&&n.name)||'');
   let lines='';for(let y=78;y<=300;y+=18)lines+=`<path d="M24,${y}H276" stroke="${txt}" stroke-opacity=".22" stroke-width=".6"/>`;
   const seal=czStampArt('s-senate',n).replace(/^<svg viewBox="0 0 124 124"/,'<svg x="168" y="300" width="88" height="88" viewBox="0 0 124 124"');
-  return `<svg class="pp-page${dark?' dark':''}" viewBox="0 0 300 420" aria-hidden="true"><rect width="300" height="420" fill="${bg}"/><g opacity=".45">${ppPagePattern(d.g.pat,ink)}</g>
+  return `<svg class="pp-page${dark?' dark':''}" viewBox="0 0 300 420" aria-hidden="true"><rect width="300" height="420" fill="${bg}"/><g opacity=".45">${ppPagePattern(d.g.gp||d.g.pat,ink)}</g>
 <text x="150" y="30" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="600" font-size="9.5" letter-spacing="3" fill="${txt}">OBSERVATIONS</text>${ppMicro(n,30,39,240,txt)}${lines}
-<text x="26" y="74" font-family="'Public Sans',sans-serif" font-size="8.4" fill="${txt}">${esc(('The holder is a citizen of '+nm+'.').slice(0,58))}</text><text x="26" y="92" font-family="'Public Sans',sans-serif" font-size="8.4" fill="${txt}">This passport contains ${PP_PAGES} visa pages.</text>
+<text x="26" y="74" font-family="'Public Sans',sans-serif" font-size="8.4" fill="${txt}">${esc(('The holder is a citizen of '+nm+'.').slice(0,58))}</text><text x="26" y="92" font-family="'Public Sans',sans-serif" font-size="8.4" fill="${txt}">This passport contains ${PP_PAGES} visa pages, I to ${roman(PP_PAGES)}.</text>
 <text x="26" y="110" font-family="'Public Sans',sans-serif" font-size="8.4" fill="${txt}">${esc(('Issued by the '+ch.house+' of '+nm+', '+annoOf(n)+'.').slice(0,58))}</text>
 ${seal}<path d="M30,360C48,344 58,366 76,350S104,356 120,346" fill="none" stroke="${txt}" stroke-width="1.1" stroke-linecap="round"/><text x="30" y="378" font-family="'IBM Plex Mono',monospace" font-size="6" fill="${txt}" opacity=".8">${esc(ch.form.toUpperCase())}</text>${ppMicro(n,30,396,240,txt)}</svg>`;
 }
@@ -884,13 +875,13 @@ function ppUVSVG(n,i,bk){
   const mark=i===1?`<text x="68" y="104" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="700" font-size="40" fill="none" stroke="#ff6ad5" stroke-width="1">${ini}</text><circle cx="68" cy="98" r="30" fill="none" stroke="#c6ff5c" stroke-width=".8" stroke-dasharray="2 2"/>`
     :`<text x="150" y="268" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="700" font-size="150" fill="none" stroke="#ff6ad5" stroke-width="1.2">${ini}</text><text x="150" y="411" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="700" font-size="11" fill="#c6ff5c">${i===PP_SEQ-2?'·':roman(i-1)}</text>`;
   let uvs='';if(bk&&i>=2&&i<PP_SEQ-2){const k=i-2,ids=bk.p[k]||[],sl=ppSlots(hash(String((n&&(n.id||n.name))||'')+':pp:'+k));
-    ids.forEach((sid,j)=>{const e=sid&&bk.v[sid];if(!e||e[5]!=='pi-uv')return;const s2=sl[j];uvs+=`<g transform="translate(${PP_Q(s2.x)},${PP_Q(s2.y)}) rotate(${PP_Q(s2.a)} 61 33)">${ppStampBody(Object.assign(ppSnap(e),{ink:'pi-uvglow'}),e[2],'ppuv'+(++ppSeq),true)}</g>`;});}
+    ids.forEach((sid,j)=>{const e=sid&&bk.v[sid];if(!e||e[5]!=='pi-uv')return;const s2=sl[j];uvs+=`<g transform="translate(${PP_Q(s2.x)},${PP_Q(s2.y)}) rotate(${PP_Q(s2.a)} 61 33)">${ppStampBody(Object.assign(ppSnap(e),{ink:'pi-uvglow',kc:'',i2:''}),e[2],'ppuv'+(++ppSeq),true)}</g>`;});}
   return `<svg class="pp-uvl" viewBox="0 0 300 420" aria-hidden="true"><defs><filter id="${id}" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="1.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g filter="url(#${id})"><g fill="none" stroke-width=".8" stroke-linecap="round" opacity=".9">${f}</g>${art?art(n,i,r):`<g fill="none" stroke="#59e0ff" stroke-width=".45" opacity=".42">${ro}</g>${mark}`}${uvs}</g></svg>`;
 }
 function ppBackSVG(n,d){
-  const id='ppk'+(++ppSeq),col=(UNLOCKS[d.c.col]||{}).v||'#6b1d2a',[fd,paint]=ppFoil(d.c.foil,id+'f'),[td,tex]=ppTexture(d.c.tex,id,col);
+  const id='ppk'+(++ppSeq),col=d.c.cc||(UNLOCKS[d.c.col]||{}).v||'#6b1d2a',[fd,paint]=ppFoil(d.c.fc||d.c.foil,id+'f'),[td,tex]=ppTexture(d.c.tex,id,col);
   const t=`This passport remains the property of ${chamberOf(n||{}).owner(String((n&&n.name)||'').slice(0,40))}`;
-  return `<svg class="pp-cover pp-back" viewBox="0 0 300 420" aria-hidden="true"><defs>${fd}${td}<linearGradient id="${id}h" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".38"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient></defs><rect width="300" height="420" rx="10" fill="${col}"/>${tex}<rect x="276" width="24" height="420" fill="url(#${id}h)"/><path d="M281,8V412" stroke="rgba(0,0,0,.3)" stroke-width="1.2"/>
+  return `<svg class="pp-cover pp-back" viewBox="0 0 300 420" aria-hidden="true"><defs><clipPath id="${id}r"><rect width="300" height="420" rx="10"/></clipPath>${fd}${td}<linearGradient id="${id}h" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".38"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient></defs><rect width="300" height="420" rx="10" fill="${col}"/><g clip-path="url(#${id}r)">${tex}<rect x="276" width="24" height="420" fill="url(#${id}h)"/></g><path d="M281,8V412" stroke="rgba(0,0,0,.3)" stroke-width="1.2"/>
 <text x="150" y="373" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-size="7.5" letter-spacing="1" fill="rgba(0,0,0,.45)">${esc(t.toUpperCase().slice(0,62))}</text><text x="150" y="372" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-size="7.5" letter-spacing="1" fill="${paint}">${esc(t.toUpperCase().slice(0,62))}</text>${ppChip(paint,150,392)}<rect x=".75" y=".75" width="298.5" height="418.5" rx="9.5" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/></svg>`;
 }
 /* ── designs that come only with one answer to a passport edict (option effect ppu); n.ppx keeps them ── */
@@ -944,7 +935,7 @@ function ppClean(d){
   if(d.s&&typeof d.s==='object'){const s=d.s;o.s={sh:K(s.sh,'ppshape'),bd:K(s.bd,'ppbord'),ink:K(s.ink,'ppink'),ic:s.ic==='none'||ppIcon(s.ic)?s.ic:'',t1:czText(s.t1,24),t2:czText(s.t2,20),fn:K(s.fn,'ppfont')};}
   o.ds=Number.isInteger(d.ds)?d.ds&7:0;
   if(Number.isInteger(d.hs))o.hs=Math.abs(d.hs|0);
-  o.cr=Number.isInteger(d.cr)?clamp(d.cr,0,PP_CREDITS):0;
+  o.cr=Number.isInteger(d.cr)?clamp(d.cr,0,PP_STEPS):0;
   const v={};let k=0;
   if(d.v&&typeof d.v==='object'&&!Array.isArray(d.v))for(const id of Object.keys(d.v)){
     if(k>=PP_MAX)break;const e=d.v[id];if(!/^[\w:.-]{1,80}$/.test(id)||!Array.isArray(e))continue;
@@ -988,12 +979,14 @@ function ppDesign(n){
   if(n&&typeof n==='object')PP_MEMO.set(n,{k:key,v});
   return v;
 }
+/* every page of a book, those a record does not have yet left empty */
+function ppRows(p){return Array.isArray(p)&&p.length===PP_PAGES?p:Array.from({length:PP_PAGES},(_,k)=>Array.isArray(p)&&Array.isArray(p[k])?p[k]:Array(PP_SLOTS).fill(0));}
 /* the stamps a nation carries: its own collection, or for a computer nation those of its region's others */
 function ppBook(x){
-  const n=x&&x.n;if(!n)return {v:{},p:Array.from({length:PP_PAGES},()=>Array(PP_SLOTS).fill(0))};
-  if(!n.npc){const pp=n.pp||{};return {v:pp.v||{},p:Array.isArray(pp.p)&&pp.p.length===PP_PAGES?pp.p:Array.from({length:PP_PAGES},()=>Array(PP_SLOTS).fill(0))};}
+  const n=x&&x.n;if(!n)return {v:{},p:ppRows()};
+  if(!n.npc){const pp=n.pp||{};return {v:pp.v||{},p:ppRows(pp.p)};}
   const r=rng(hash(String(x.id)+':npcpp')),others=NPC_NATIONS.filter(o=>o.id!==x.id).map(o=>[r(),o]).sort((a,b)=>a[0]-b[0]).map(e=>e[1]);
-  const take=others.slice(0,Math.min(others.length,4+Math.floor(r()*9))),v={},p=Array.from({length:PP_PAGES},()=>Array(PP_SLOTS).fill(0)),base=Date.UTC(2026,0,1);
+  const take=others.slice(0,Math.min(others.length,4+Math.floor(r()*9))),v={},p=ppRows(),base=Date.UTC(2026,0,1);
   take.forEach((o,i)=>{const s=ppDesign(o).s;v[o.id]=[o.name,REG.id,base+Math.floor(r()*280)*DAY,s.sh,s.bd,s.ink,s.ic,s.t1,s.t2,s.fn];p[Math.floor(i/PP_SLOTS)][i%PP_SLOTS]=o.id;});
   return {v,p};
 }
@@ -1022,14 +1015,19 @@ NORM_HOOKS.push((n,d)=>{const dv=d&&d.pp&&d.pp.v,a=dv&&typeof dv==='object'?Obje
   :Array.isArray(d&&d.pph)?d.pph.filter(h=>typeof h==='string'&&/^[0-9a-z]{1,5}$/.test(h)).slice(0,PP_MAX):[];if(a.length)n.pph=a;else delete n.pph;});
 COMMIT_HOOKS.push(n=>{if(!n||n.npc)return;const a=Object.keys((n.pp&&n.pp.v)||{}).map(ppHash);if(a.length)n.pph=a;else delete n.pph;});
 
-/* ── land: every 20 stamps earn a land credit, ten for a full book. pp.cr keeps the most ever paid, so a stamp
-   taken out and collected again does not pay twice. They add to landEarned like the tutorial's credits. ── */
-function ppCredits(n){return n&&n.pp&&Number.isInteger(n.pp.cr)?n.pp.cr:0;}
+/* ── every 20 stamps pay: a land credit on the first twenty pages, ten in all, and on pages XXI to XL a design for the
+   passport each time, ten more (PP_GIFTS, 2027-01-01-passport-pages.js). pp.cr keeps how many were ever paid, so a stamp
+   taken out and collected again does not pay twice. The credits add to landEarned like the tutorial's. ── */
+function ppSteps(n){return n&&n.pp&&Number.isInteger(n.pp.cr)?n.pp.cr:0;}
+function ppCredits(n){return Math.min(PP_CREDITS,ppSteps(n));}
 landEarned=(f=>function(n){return f.apply(this,arguments)+ppCredits(n);})(landEarned);
 earnedAt=(f=>function(n){return f.apply(this,arguments)+ppCredits(n);})(earnedAt);
 COMMIT_HOOKS.push(n=>{
-  if(!n||n.npc||!n.pp)return;const had=ppCredits(n),due=Math.min(PP_CREDITS,Math.floor(ppCount(n)/PP_CREDIT_EVERY));if(due<=had)return;
-  n.pp.cr=due;const k=due-had;return [`${due*PP_CREDIT_EVERY} stamps in your passport: ${k===1?'a land credit':k+' land credits'} for the map.${due>=PP_CREDITS?' The book is full, and so is its reward.':''}`];
+  if(!n||n.npc||!n.pp)return;const had=ppSteps(n),due=Math.min(PP_STEPS,Math.floor(ppCount(n)/PP_CREDIT_EVERY));if(due<=had)return;
+  n.pp.cr=due;const land=Math.min(due,PP_CREDITS)-Math.min(had,PP_CREDITS),got=PP_GIFTS.slice(Math.max(0,had-PP_CREDITS),Math.max(0,due-PP_CREDITS)),out=[],n0=Math.min(due,PP_CREDITS)*PP_CREDIT_EVERY;
+  if(land)out.push(`${n0} stamps in your passport: ${land===1?'a land credit':land+' land credits'} for the map.${n0===PP_FIRST?' The first twenty pages have paid all their land. On the next twenty, every '+PP_CREDIT_EVERY+' stamps bring a design for your passport.':''}`);
+  if(got.length)out.push(`${due*PP_CREDIT_EVERY} stamps in your passport: ${list(got.map(achUnlockWords))} ${got.length===1?'is':'are'} yours, in the Passport Studio.${due>=PP_STEPS?' Not a page is left: the book is full.':''}`);
+  return out;
 });
 
 /* ── collecting: opening another nation's page stamps its entry stamp into your passport ── */
@@ -1042,7 +1040,7 @@ function ppCollect(id){
   if(ppCount(me)>=PP_MAX){toast(`Your passport is full. Make room under Passport, Arrange, to collect the stamp of ${x.n.name}.`);return;}
   const m=clone(me);m.pp=ppClean(m.pp)||ppClean({});
   const s=ppDesign(x.n).s,at=ppFree(m.pp.p);if(!at)return;
-  m.pp.v[id]=[czText(x.n.name,60),REG_BY_ID[x.n.reg]?x.n.reg:REG.id,Date.now(),s.sh,s.bd,s.ink,s.ic,s.t1,s.t2,s.fn];m.pp.p[at[0]][at[1]]=id;
+  m.pp.v[id]=ppEntry(czText(x.n.name,60),REG_BY_ID[x.n.reg]?x.n.reg:REG.id,Date.now(),s);m.pp.p[at[0]][at[1]]=id;
   PP.just=id;commit(m);render();
   toast(`Stamped: the entry stamp of ${x.n.name} is on page ${roman(at[0]+1)} of your passport.`);
 }
@@ -1064,7 +1062,7 @@ function ppvNote(id){
   PP.tried.add(id);
   const q=ppvRead(),h=ppvHeld();if(id===S.uid||h.ids.has(id)||q.some(e=>e[0]===id))return;
   if(h.n+q.length>=PP_MAX){toast(`Your passport is full. Make room under Passport, Arrange, at home to collect the stamp of ${x.n.name}.`);return;}
-  const s=ppDesign(x.n).s;q.push([id,[czText(x.n.name,60),REG_BY_ID[x.n.reg]?x.n.reg:REG.id,Date.now(),s.sh,s.bd,s.ink,s.ic,s.t1,s.t2,s.fn]]);
+  const s=ppDesign(x.n).s;q.push([id,ppEntry(czText(x.n.name,60),REG_BY_ID[x.n.reg]?x.n.reg:REG.id,Date.now(),s)]);
   try{localStorage.setItem(ppvKey(),JSON.stringify(q));}catch(e){return;}
   toast(`Stamped at the border: the entry stamp of ${x.n.name} goes into your passport when you return to your nation.`);
 }
@@ -1094,9 +1092,9 @@ ACH_CATS.splice(ACH_CATS.length-1,0,['pass','Passport & travel']);ACH_CAT.pass='
   P('pass-25','s','Grand Tour','Collect 25 entry stamps.',25,N,'ps-hex');
   P('pass-50','s','Diplomatic Courier','Collect 50 entry stamps.',50,N,'pf-copper');
   P('pass-75','s','Seasoned Envoy','Collect 75 entry stamps.',75,N,'po-guilloche');
-  P('pass-100','g','Ambassador at Large','Collect 100 entry stamps.',100,N,'px-marble');
+  P('pass-100','g','Ambassador at Large','Collect 100 entry stamps.',100,N,'px-marble',{us:['pp-mix']});
   P('pass-150','g','Well Thumbed','Collect 150 entry stamps.',150,N,'pc-purple');
-  P('pass-200','p','Not a Page to Spare','Fill your passport: 200 entry stamps.',200,N,'pf-holo');
+  P('pass-200','p','Not a Page to Spare','Collect 200 entry stamps, enough for twenty pages.',PP_FIRST,N,'pf-holo');
   P('pass-page','b','A Full Page','Fill one page of your passport with ten stamps.',1,x=>ppStats(x.n).full,'po-greek');
   P('pass-page5','s','Five Full Pages','Fill five pages of your passport.',5,x=>ppStats(x.n).full,'pt-lilac');
   P('pass-pl10','s','Among Equals','Collect the stamps of 10 nations run by players.',10,x=>ppStats(x.n).pl,'pe-temple');
@@ -1134,7 +1132,7 @@ achUnlockWords=(f=>u=>{const U=UNLOCKS[u];if(!U)return '';const w={ppfont:`the $
     ['pp-trunk','A Steamer Trunk','case','#7A5230','u','Labels from twenty-five nations, and one sock.','Collect 25 entry stamps.',rule('n',25)],
     ['pp-compass','The Envoy’s Compass','compass','#335C4A','r','It points to the next embassy, whichever way you hold it.','Carry stamps from three regions.',rule('reg',3)],
     ['pp-ledger','The Consular Ledger','book','#6B4B1F','r','Every crossing, entered in a clerk’s best hand.','Collect 100 entry stamps.',rule('n',100)],
-    ['pp-book','The Full Passport','crown','#A7801F','l','Two hundred stamps, and a polite request for a new book.','Fill all twenty pages.',rule('n',200)]]};
+    ['pp-book','The Full Passport','crown','#A7801F','l','Two hundred stamps, and a polite request for a new book, which was granted.','Collect 200 entry stamps.',rule('n',PP_FIRST)]]};
   COL_SETS.push(s);COL_SET_BY_ID[s.id]=s;s.items=s.items.map(([id,n,g,c,r,l,h,q])=>{const a={id,set:s.id,n,g,c,r,l,h,q};COL_ITEMS.push(a);COL_BY_ID[id]=a;return a;});}
 
 /* ── the book: shared by the Passport page and the viewer opened from a nation's page ── */
@@ -1142,6 +1140,8 @@ function ppWide(){try{return window.matchMedia('(min-width:760px)').matches;}cat
 function ppSpread(at,wide){if(!wide)return [at];if(at<=0)return [0];if(at>=PP_SEQ-1)return [PP_SEQ-1];const l=at%2?at:at-1;return [l,l+1];}
 function ppStep(at,dir,wide){if(!wide)return clamp(at+dir,0,PP_SEQ-1);const l=ppSpread(at,true)[0];return dir>0?(l===0?1:l>=PP_SEQ-3?PP_SEQ-1:l+2):(l===PP_SEQ-1?PP_SEQ-3:l<=1?0:l-2);}
 function ppLabel(i){return i===0?'Cover':i===1?'Identity page':i===PP_SEQ-2?'Observations':i===PP_SEQ-1?'Back cover':'Page '+roman(i-1);}
+/* the two books of twenty pages, as the Arrange tab and the list of pages name them */
+const ppBookNm=b=>`Pages ${roman(b*PP_BOOK+1)} to ${roman((b+1)*PP_BOOK)}`,ppHalf=k=>k<PP_BOOK?0:1;
 function ppLeaf(x,d,bk,i,ctx,fresh){
   const n=x.n;
   if(i===0)return ppCoverSVG(n,d.c,{label:`Cover of the passport of ${fullName(n)}`});
@@ -1156,7 +1156,7 @@ const PP_FIN={};
 /* the book: the cover's colour frames the open pages like a hardcover, the page block shows on either
    side (thicker where more pages are), and pages turn in 3D around the spine */
 function ppBookHTML(x,st,ctx){
-  const d=ppDesign(x.n),bk=ppBook(x),wide=ppWide(),sp=ppSpread(st.at,wide),cnt=Object.keys(bk.v).length,col=(UNLOCKS[d.c.col]||{}).v||'#6b1d2a';
+  const d=ppDesign(x.n),bk=ppBook(x),wide=ppWide(),sp=ppSpread(st.at,wide),cnt=Object.keys(bk.v).length,col=d.c.cc||(UNLOCKS[d.c.col]||{}).v||'#6b1d2a';
   const turn=st.turn,from=st.from;st.turn=0;st.from=null;
   const fresh=ctx==='p'?PP.seenAt:0,uv=!!st.uv;
   const L=i=>`<div class="pp-leaf${i===0?' is-cover':''}${i===PP_SEQ-1?' is-back':''}">${ppLeaf(x,d,bk,i,ctx,fresh)}${uv&&i>0&&i<PP_SEQ-1?ppUVSVG(x.n,i,bk):''}</div>`;
@@ -1175,12 +1175,13 @@ function ppBookHTML(x,st,ctx){
     if(flip)PP_FIN[ctx]=sp.map(L).join('');
   }
   const f=closed?0:clamp((sp[0]-1)/(PP_SEQ-3),0,1),eL=wide&&!closed?1+Math.round(7*f):0,eR=closed?(sp[0]===0?5:0):1+Math.round(7*(1-f));
-  const opts=Array.from({length:PP_SEQ},(_,i)=>{const s=i>=2&&i<PP_SEQ-2?(bk.p[i-2]||[]).filter(Boolean).length:-1;return `<option value="${i}"${sp[0]===i?' selected':''}>${ppLabel(i)}${s>=0?` · ${s} ${s===1?'stamp':'stamps'}`:''}</option>`;}).join('');
+  const opts=Array.from({length:PP_SEQ},(_,i)=>{const s=i>=2&&i<PP_SEQ-2?(bk.p[i-2]||[]).filter(Boolean).length:-1;return `<option value="${i}"${sp[0]===i?' selected':''}>${ppLabel(i)}${s>=0?` · ${s} ${s===1?'stamp':'stamps'}`:''}</option>`;}),grp=(l,a,b)=>`<optgroup label="${l}">${opts.slice(a,b).join('')}</optgroup>`,
+    jump=opts.slice(0,2).join('')+grp(ppBookNm(0),2,2+PP_BOOK)+grp(ppBookNm(1),2+PP_BOOK,PP_SEQ-2)+opts.slice(PP_SEQ-2).join('');
   const e=st.info&&bk.v[st.info],fn=e&&findNation(st.info);
   const info=e?`<div class="pp-info" role="status"><span class="pp-info-st">${ppStampSVG(ppSnap(e),e[2])}</span><div><p class="pp-info-n">${esc(e[0])}</p><p class="hint">${e[1]?esc(regName(e[1]))+' · ':''}stamped ${esc(fmtDate(e[2]))}</p></div>${fn&&!fn.me?`<button type="button" class="btn ghost small" data-act="pp-visit" data-id="${esc(st.info)}">Visit</button>`:''}</div>`:'';
   return `<div class="pp-book${sp.length>1?' two':''}${uv?' uv':''}" data-ctx="${ctx}">
     <div class="pp-stage${closed?' closed':''}${one?' one':''}${simple}" data-ctx="${ctx}" style="--pp-board:${col}">${eL?`<span class="pp-edge l" style="width:${eL}px"></span>`:''}<div class="pp-spread">${inner}${flip}</div>${eR?`<span class="pp-edge r${closed?' cl':''}" style="width:${eR}px"></span>`:''}</div>
-    <div class="pp-nav"><button type="button" class="btn ghost small" data-act="pp-turn" data-ctx="${ctx}" data-d="-1"${sp[0]<=0?' disabled':''} aria-label="Previous page">←</button><select class="input pp-jump" data-pp-jump="${ctx}" aria-label="Go to a page">${opts}</select><button type="button" class="btn ghost small" data-act="pp-turn" data-ctx="${ctx}" data-d="1"${sp[sp.length-1]>=PP_SEQ-1?' disabled':''} aria-label="Next page">→</button><button type="button" class="btn ghost small pp-uvb${uv?' on':''}" data-act="pp-uv" data-ctx="${ctx}" aria-pressed="${uv}" title="Shine an ultraviolet lamp on the pages">UV lamp</button></div>
+    <div class="pp-nav"><button type="button" class="btn ghost small" data-act="pp-turn" data-ctx="${ctx}" data-d="-1"${sp[0]<=0?' disabled':''} aria-label="Previous page">←</button><select class="input pp-jump" data-pp-jump="${ctx}" aria-label="Go to a page">${jump}</select><button type="button" class="btn ghost small" data-act="pp-turn" data-ctx="${ctx}" data-d="1"${sp[sp.length-1]>=PP_SEQ-1?' disabled':''} aria-label="Next page">→</button><button type="button" class="btn ghost small pp-uvb${uv?' on':''}" data-act="pp-uv" data-ctx="${ctx}" aria-pressed="${uv}" title="Shine an ultraviolet lamp on the pages">UV lamp</button></div>
     <p class="hint pp-count">${cnt} of ${PP_MAX} stamps${cnt?' · choose a stamp to see where it came from':''}</p>${info}</div>`;
 }
 function ppState(ctx){return ctx==='m'?PPV:PP;}
@@ -1233,17 +1234,21 @@ function ppLookHTML(n){
     <p class="hint">Richer colours, materials, shapes and inks come with the Passport &amp; travel achievements, and typefaces and devices with a Diplomata.</p>`;
 }
 function ppArrangeHTML(n){
-  const pp=n.pp||{},v=pp.v||{},p=pp.p||Array.from({length:PP_PAGES},()=>Array(PP_SLOTS).fill(0)),d=ppDesign(n),sel=PP.sel,cnt=Object.keys(v).length;
+  const pp=n.pp||{},v=pp.v||{},p=ppRows(pp.p),d=ppDesign(n),sel=PP.sel,cnt=Object.keys(v).length;
   const sv=sel&&p[sel.k]&&p[sel.k][sel.i],se=sv&&v[sv];
   const bar=se?`<div class="pp-bar" role="status"><p><b>${esc(se[0])}</b> · page ${roman(sel.k+1)}, place ${sel.i+1}. Choose another place to move it there; a stamp already there swaps with it.</p>
       <div class="row"><label class="pp-lbl" for="pp-move">Move to page</label><select class="input" id="pp-move" data-pp-move="1">${Array.from({length:PP_PAGES},(_,k)=>`<option value="${k}"${k===sel.k?' selected':''}>${roman(k+1)} · ${p[k].filter(Boolean).length}/10</option>`).join('')}</select>
       <button type="button" class="btn ghost small adm-danger" data-act="pp-rm">Remove</button><button type="button" class="btn ghost small" data-act="pp-unsel">Done</button></div>
       ${PP.ask===sv?`<div class="adm-ask"><p>Take the stamp of <b>${esc(se[0])}</b> out of your passport? Opening its page again stamps it anew, with today’s date.</p><div class="row"><button type="button" class="btn danger small" data-act="pp-rm-yes">Yes, remove</button><button type="button" class="btn ghost small" data-act="pp-rm-no">Keep it</button></div></div>`:''}</div>`
     :`<div class="pp-bar"><p class="hint">${cnt?'Choose a stamp, then the place where it should go. Give pages a title to group them.':'No stamps yet. Open another nation’s page to collect its entry stamp.'}</p>${cnt?`<div class="row"><span class="pp-lbl">Arrange all</span><button type="button" class="btn ghost small" data-act="pp-sort" data-v="reg">By region</button><button type="button" class="btn ghost small" data-act="pp-sort" data-v="t">By date</button><button type="button" class="btn ghost small" data-act="pp-sort" data-v="nm">By name</button><button type="button" class="btn ghost small" data-act="pp-sort" data-v="gap">Close the gaps</button></div>`:''}</div>`;
-  return `${bar}<div class="pp-arr">${Array.from({length:PP_PAGES},(_,k)=>`<div class="pp-arr-p"><div class="pp-arr-h"><span class="pp-arr-no">${roman(k+1)}</span><input class="input pp-arr-t" data-pp-title="${k}" maxlength="30" value="${esc((pp.l||[])[k]||'')}" placeholder="Page title" aria-label="Title of page ${k+1}"><span class="hint">${p[k].filter(Boolean).length}/10</span></div>${ppPageSVG(n,d,k,p[k],v,{edit:1,sel,label:`Page ${k+1}`})}</div>`).join('')}</div>`;
+  /* twenty pages at a time: with the stamps on them they are the heaviest thing the page draws. A stamp picked up stays in the
+     hand while the other book is opened */
+  const b=PP.arr==null?PP.arr=ppHalf(Math.max(0,p.findIndex(r=>r.some(x=>!x)))):PP.arr,n0=q=>p.slice(q*PP_BOOK,(q+1)*PP_BOOK).flat().filter(Boolean).length;
+  return `${bar}<div class="pp-tabs pp-halves" role="group" aria-label="Which pages">${[0,1].map(q=>`<button type="button" class="pp-tab${q===b?' on':''}" data-act="pp-half" data-v="${q}" aria-pressed="${q===b}">${ppBookNm(q)} · ${n0(q)}/${PP_FIRST}</button>`).join('')}</div>
+    <div class="pp-arr">${Array.from({length:PP_BOOK},(_,i)=>b*PP_BOOK+i).map(k=>`<div class="pp-arr-p"><div class="pp-arr-h"><span class="pp-arr-no">${roman(k+1)}</span><input class="input pp-arr-t" data-pp-title="${k}" maxlength="30" value="${esc((pp.l||[])[k]||'')}" placeholder="Page title" aria-label="Title of page ${k+1}"><span class="hint">${p[k].filter(Boolean).length}/10</span></div>${ppPageSVG(n,d,k,p[k],v,{edit:1,sel,label:`Page ${k+1}`})}</div>`).join('')}</div>`;
 }
 function ppSlotClick(k,i){
-  const n=S.nation;if(!n)return;const p=(n.pp&&n.pp.p)||[];const here=p[k]&&p[k][i];
+  const n=S.nation;if(!n)return;const p=ppRows(n.pp&&n.pp.p);const here=p[k]&&p[k][i];
   if(!PP.sel){if(here){PP.sel={k,i};PP.ask=null;render();}return;}
   if(PP.sel.k===k&&PP.sel.i===i){PP.sel=null;PP.ask=null;render();return;}
   const a=PP.sel;PP.sel=null;PP.ask=null;
@@ -1259,11 +1264,14 @@ function ppSort(how){
     pp.p=Array.from({length:PP_PAGES},(_,k)=>Array.from({length:PP_SLOTS},(_,i)=>ids[k*PP_SLOTS+i]||0));
   });
 }
+/* what the stamps have paid, and what the next twenty bring */
+function ppNextHTML(n){const k=ppSteps(n),at=(k+1)*PP_CREDIT_EVERY,g=PP_GIFTS[k-PP_CREDITS];
+  return k<PP_CREDITS?`${k} of ${PP_CREDITS} land credits earned (the next at ${at} stamps)`:`all ${PP_CREDITS} land credits earned · ${k-PP_CREDITS} of ${PP_GIFTS.length} designs from the new pages${g?` (at ${at} stamps ${esc(achUnlockWords(g))})`:''}`;}
 VIEWS_EXT.passport=now=>{
   const n=S.nation;if(!n)return '';const st=ppStats(n),me={id:myId(),n,me:true},t=PP.tab;
   const tabs=[['book','Book'],['design','Design'],['arrange','Arrange']].map(([k,l])=>`<button type="button" class="pp-tab${t===k?' on':''}" data-act="pp-tab" data-v="${k}" aria-pressed="${t===k}">${l}</button>`).join('');
   return `<header class="vh"><p class="eyebrow">Passport office of ${esc(n.name)}</p><h1>Your passport</h1>
-    <p>${st.n} of ${PP_MAX} stamps${st.full?` · ${st.full} full ${st.full===1?'page':'pages'}`:''} · ${ppCredits(n)} of ${PP_CREDITS} land credits earned${ppCredits(n)<PP_CREDITS?` (the next at ${(ppCredits(n)+1)*PP_CREDIT_EVERY} stamps)`:''}. Open another nation’s page to collect its entry stamp: it goes in the first free place, and you choose where it stays. Richer covers, inks and prints unlock with the Passport achievements, the Passport Office in the museum and a Diplomata in one of your cities.</p></header>
+    <p>${st.n} of ${PP_MAX} stamps${st.full?` · ${st.full} full ${st.full===1?'page':'pages'}`:''} · ${ppNextHTML(n)}. Open another nation’s page to collect its entry stamp: it goes in the first free place, and you choose where it stays. Richer covers, inks and prints unlock with the Passport achievements, the Passport Office in the museum and a Diplomata in one of your cities.</p></header>
     <div class="pp-tabs">${tabs}</div>
     ${t==='design'?ppLookHTML(n):t==='arrange'?ppArrangeHTML(n):ppBookHTML(me,PP,'p')}`;
 };
@@ -1281,8 +1289,8 @@ vsAdd('pp',(x,now)=>{
     <div><p class="eyebrow">Passport</p><p class="pp-visit-n">Entry stamp of ${esc(n.name)}</p><p class="hint">${mine?`In your passport since ${esc(fmtDate(mine[2]))}${where}.`:!S.nation||OBS?'':ppCount(S.nation)>=PP_MAX?'Your passport is full: make room to collect it.':'Stamping your passport…'} Their passport holds ${k} ${k===1?'stamp':'stamps'}.</p></div>
     <div class="row"><button type="button" class="btn ghost" data-act="pp-view" data-id="${esc(x.id)}">View passport</button></div></section>`;
 });
-HELP_EXT.push({k:'passport',t:'The passport',body:()=>`<p>Every nation has a passport: a cover, an identity page and twenty pages for entry stamps, ten to a page. Opening another nation’s page stamps that nation’s entry stamp into yours, with the date, up to ${PP_MAX} stamps. Every ${PP_CREDIT_EVERY} stamps earn a land credit for the map, ${PP_CREDITS} for a full book. Other regions cannot be visited, so a passport fills with the nations of your region, and of the regions you move through.</p>
-  <p>On the Passport page you can turn the pages and choose which page and place each stamp has. The cover, the pages and the entry stamp other nations collect from you are designed in the <b>Passport Studio</b>, which opens from that page and from Customise. Richer colours, materials, foils, prints, shapes and inks unlock with the Passport & travel achievements and the Passport Office set in the museum, and a Diplomata in one of your cities adds five typefaces, eight devices, five page prints and five watermarks (and 3% more immigrants). Every nation’s page has <b>View passport</b>.</p>${`<p><button class="btn ghost" data-act="go" data-v="passport">Open your passport</button></p>`}`});
+HELP_EXT.push({k:'passport',t:'The passport',body:()=>`<p>Every nation has a passport: a cover, an identity page and forty pages for entry stamps, ten to a page. Opening another nation’s page stamps that nation’s entry stamp into yours, with the date, up to ${PP_MAX} stamps. On the first twenty pages every ${PP_CREDIT_EVERY} stamps earn a land credit for the map, ${PP_CREDITS} in all; on pages XXI to XL every ${PP_CREDIT_EVERY} stamps bring a design for the passport, ${PP_GIFTS.length} in all. The nations of your region fill the first pages. For more, visit another region from the World page and open its nations’ pages.</p>
+  <p>On the Passport page you can turn the pages and choose which page and place each stamp has. The cover, the pages and the entry stamp other nations collect from you are designed in the <b>Passport Studio</b>, which opens from that page and from Customise. Press a piece of the cover or of the stamp there to move it, size it or turn it, up to twelve on a cover and nine on a stamp, each in its own foil or in a second ink; draw the pages’ security print with sliders; and keep up to six versions, beside the last six designs you issued. Colours of your own come with 100 entry stamps. A nation that has your stamp keeps it as it was: a new design is for who comes next. Richer colours, materials, foils, prints, shapes and inks unlock with the Passport & travel achievements and the Passport Office set in the museum, and a Diplomata in one of your cities adds five typefaces, eight devices, five page prints and five watermarks (and 3% more immigrants). Every nation’s page has <b>View passport</b>.</p>${`<p><button class="btn ghost" data-act="go" data-v="passport">Open your passport</button></p>`}`});
 
 /* ── input ── */
 document.addEventListener('click',e=>{
@@ -1291,6 +1299,7 @@ document.addEventListener('click',e=>{
   if(a==='pp-close'){ppViewClose();return;}
   if(a==='pp-design'){ppStudio();return;}
   if(a==='pp-tab'){PP.tab=el.dataset.v;PP.sel=null;PP.ask=null;render();return;}
+  if(a==='pp-half'){PP.arr=+el.dataset.v?1:0;PP.ask=null;render();return;}
   if(a==='pp-turn'){const st=ppState(el.dataset.ctx),d=+el.dataset.d;st.from=st.at;st.at=ppStep(st.at,d,ppWide());st.turn=d;st.info=null;if(el.dataset.ctx==='m')ppViewDraw();else render();return;}
   if(a==='pp-uv'){const st=ppState(el.dataset.ctx);st.uv=!st.uv;if(el.dataset.ctx==='m')ppViewDraw();else render();return;}
   if(a==='pp-st'){const st=ppState(el.dataset.ctx);st.info=st.info===el.dataset.id?null:el.dataset.id;if(el.dataset.ctx==='m')ppViewDraw();else render();return;}
@@ -1307,7 +1316,7 @@ document.addEventListener('change',e=>{
   if(t.dataset.ppJump){const st=ppState(t.dataset.ppJump),to=+t.value;st.turn=to>st.at?1:-1;st.from=st.at;st.at=to;st.info=null;if(t.dataset.ppJump==='m')ppViewDraw();else render();return;}
   if(t.dataset.ppTitle!==undefined&&t.dataset.ppTitle!==''){const k=+t.dataset.ppTitle;ppSave(pp=>{pp.l[k]=czText(t.value,30);});return;}
   if(t.dataset.ppMove){const s=PP.sel,k=+t.value;if(!s||!S.nation||k===s.k)return;const p=S.nation.pp.p,at=p[k].findIndex(x=>!x);
-    if(at<0){toast(`Page ${roman(k+1)} is full: choose a stamp there to swap with.`);return;}PP.sel=null;PP.ask=null;ppSave(pp=>{pp.p[k][at]=pp.p[s.k][s.i];pp.p[s.k][s.i]=0;});return;}
+    if(at<0){toast(`Page ${roman(k+1)} is full: choose a stamp there to swap with.`);return;}PP.sel=null;PP.ask=null;PP.arr=ppHalf(k);ppSave(pp=>{pp.p[k][at]=pp.p[s.k][s.i];pp.p[s.k][s.i]=0;});return;}
 });
 document.addEventListener('keydown',e=>{
   const m=document.getElementById('pp-view');

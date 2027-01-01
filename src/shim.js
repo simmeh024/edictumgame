@@ -248,7 +248,7 @@
      tallies, intelligence, lore, the passport's stamps), or another player on opening that nation's
      museum, achievements, statistics or passport. Everything else stays in nations/, which the region
      reads at every save. The passport's design stays shared: visitors collect its entry stamp. */
-  var NX_KEYS = {}, NX_PP = { v: 1, p: 1, l: 1 };
+  var NX_KEYS = {}, NX_PP = { v: 1, p: 1, l: 1, dv: 1, dh: 1 };
   ['asmLocal', 'onb', 'mapPlan', 'inbox', 'chain', 'issueClock', 'issueSeq', 'freq', 'topics', 'iseen', 'isd', 'bonce', 'dec', 'shDone', 'seen',
     'bellSeen', 'mileAck', 'tut', 'autoLand', 'rpAt', 'rsk', 'mlk', 'lcb', 'whLc', 'lcgT', 'xph', 'lcfx', 'mvl', 'regs', 'mvN', 'mvFrom',
     'mvCap', 'discArc', 'wck', 'drAt', 'alNpc', 'spy', 'intel', 'cvIn', 'cvEx', 'cvJ', 'mh', 'ifl', 'cuJournal', 'exp', 'exp2', 'exp3', 'mgc', 'mgAt', 'cabSeq', 'cabAt',
