@@ -210,7 +210,7 @@ It is sealed in the sender's ledger as the record `casus` with `v` 0 (`v` 1 when
 ## The document
 
 `caCasus/{id}`, read by everyone of the region's database and written by the server alone: `{v, t, reg, p, u, un, d, dn,
-r, m, at, w, x, a, st, live, open, cv, due, aw?, ws?, nw?, bt?, wt?, wb?, npc?, o?, g?, hon?, brk?, nd?}`. `nd` is true for a war begun without one (#843): no reason, no demands, and `w`
+r, m, at, w, x, a, st, live, open, cv, due, aw?, ws?, nw?, bt?, wt?, wb?, npc?, o?, g?, hon?, brk?, nd?, al?, aln?}`. `al` and `aln` are the ally and its name of a war joined beside it ([ca-pacts.md](ca-pacts.md), #850). `nd` is true for a war begun without one (#843): no reason, no demands, and `w`
 is when its attacker's first attack may set out.  `o` is the counter-offer `{m, at, l?,
 pay?}` and `g` what was agreed `{m, at, o?, l?, pay?, te?, h?, ok?}`: `l` the land deal, `te` the end of the tribute, `h`
 that it can earn the honour, `ok` when it was kept. `p` is the pair, `u` the sender and `d` the other side,

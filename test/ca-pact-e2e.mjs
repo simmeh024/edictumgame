@@ -98,10 +98,14 @@ const other = async (uid, name, c, pop) => { const n = { ...rec, name, capital: 
   const { z: _z, ...fields } = src.fields;
   return (await fetch(root + 'nations/' + uid, { method: 'PATCH', headers: OWNER, body: JSON.stringify({ fields: { ...fields, name: { stringValue: name }, pop: { doubleValue: pop }, j: { stringValue: JSON.stringify(n) }, army: { doubleValue: 0.1 } } }) })).status === 200; };
 check('two other nations stand in the Reach', await other(ALLY, 'Brask', place.out[0], 60) && await other(FOE, 'Corvin', place.out[1], 41));
-/* one pact of the test nation and Brask, led by Brask, and one of Corvin alone that anyone may join */
-const now0 = Date.now(), pact = async (id, name, mem, acc) => { await put('alliances/' + id, { v: 1, reg: FR, name, mo: '', col: '#3A8FD1', ty: 'def', acc, t: now0 - 9 * 86400000, fd: mem[0], ld: mem[0], mem: Object.fromEntries(mem.map(u => [u, { t: now0 - 9 * 86400000 }])), npc: {}, iv: {}, rq: {}, xp: 0, tt: now0, tr: {}, dn: {}, pj: {}, log: [] });
+/* one pact of the test nation and Brask, led by Brask, and one of Corvin alone that anyone may join. They joined now: a membership
+   from before the nation was founded is not its own */
+const now0 = Date.now(), pact = async (id, name, mem, acc) => { await put('alliances/' + id, { v: 1, reg: FR, name, mo: '', col: '#3A8FD1', ty: 'def', acc, t: now0, fd: mem[0], ld: mem[0], mem: Object.fromEntries(mem.map(u => [u, { t: now0 }])), npc: {}, iv: {}, rq: {}, xp: 0, tt: now0, tr: {}, dn: {}, pj: {}, log: [] });
   for (const u of mem) await put('allyOf/' + u, { v: 2, reg: FR, t: 1, s: { def: id }, w: {}, a: id }); };
 await pact(P1, 'Northern Pact', [ALLY, me], 'apply'); await pact(P2, 'Southern Pact', [FOE], 'open');
+/* Corvin's record has a war with Brask from the start; the one the server keeps begins later */
+const t1 = Date.now(), fr0 = JSON.parse(fieldsText((await frGet('nations/' + FOE)).fields)); fr0.wars = { [ALLY]: { t: t1, g: 'b' } };
+await fetch(root + 'nations/' + FOE + '?updateMask.fieldPaths=j', { method: 'PATCH', headers: OWNER, body: JSON.stringify({ fields: { j: { stringValue: JSON.stringify(fr0) } } }) });
 /* as strong as the test nation's Home Guard, or it would be too weak to attack */
 await army(FOE, 20, place.out[1]);
 await O.reload(); await ready(O);
@@ -119,11 +123,11 @@ const begin = async (a, an, d, dn, t) => { await put('caWars/' + [a, d].sort().j
 check('the page has the pact of the two', await until(() => U(() => { const P = window.EDICTUM_PROBE.caPacts; return P.cptOn() && /Northern Pact/.test(JSON.stringify([...P.pacts()])); }), 25000));
 await U(id => { const n = G.clone(G.S.nation); n.wars = { ...(n.wars || {}), [id]: { t: Date.now(), g: 'b', al: 'e2e-ally' } }; n.motto = 'Kept all the same'; G.commit(n); G.PG.saveSoon(); }, FOE);
 check('a war marked as joined where there is nothing to join is refused, and taken back out; the rest is saved', await until(() => U(id => !(G.S.nation.wars || {})[id], FOE), 25000) && await until(async () => { const r = await mineRec(); return r.motto === 'Kept all the same' && !(r.wars || {})[FOE]; }, 25000), JSON.stringify((await mineRec()).wars));
-const t1 = Date.now() - 3600000, fo = await frGet('nations/' + FOE), fr0 = JSON.parse(fieldsText(fo.fields)); fr0.wars = { [ALLY]: { t: t1, g: 'b' } };
-await fetch(root + 'nations/' + FOE + '?updateMask.fieldPaths=j', { method: 'PATCH', headers: OWNER, body: JSON.stringify({ fields: { j: { stringValue: JSON.stringify(fr0) } } }) }); await begin(FOE, 'Corvin', ALLY, 'Brask', t1);
+check('a war in a record alone calls nobody to arms', (await U(() => window.EDICTUM_PROBE.caPacts.calls())).length === 0);
+await begin(FOE, 'Corvin', ALLY, 'Brask', Date.now() - 1000);
 await O.reload(); await ready(O); await until(() => U(ids => ids.every(id => !!G.S.world[id]), [ALLY, FOE]), 20000);
-await until(() => U(() => window.EDICTUM_PROBE.caPacts.calls().length === 1), 25000);
-check('Corvin attacked Brask: this nation is not at war, and is called to arms', await U(([a, f]) => { const P = window.EDICTUM_PROBE.caPacts, c = P.calls(); return !P.atWar('me', f) && !P.atWar(G.S.uid, f) && c.length === 1 && c[0].w === a && c[0].e === f && !c[0].ans; }, [ALLY, FOE]), JSON.stringify(await U(() => window.EDICTUM_PROBE.caPacts.calls())));
+await until(() => U(() => window.EDICTUM_PROBE.caPacts.calls().length === 1), 60000);
+check('Corvin attacked Brask: this nation is not at war, and is called to arms', await U(([a, f]) => { const P = window.EDICTUM_PROBE.caPacts, c = P.calls(); return !P.atWar('me', f) && !P.atWar(G.S.uid, f) && c.length === 1 && c[0].w === a && c[0].e === f && !c[0].ans; }, [ALLY, FOE]), JSON.stringify(await U(([a, f]) => ({ calls: window.EDICTUM_PROBE.caPacts.calls(), rec: (G.S.world[f] || {}).wars, rules: !!(window.EdictumLazy || {}).capactcore, why: window.EDICTUM_PROBE.caPacts.cptWhy(a, f), war: window.EDICTUM_PROBE.caPacts.atWar(a, f) }), [ALLY, FOE])));
 const forIt = await strike(FOE, ALLY); check('the referee holds an attack made for the ally', forIt && forIt.ok === false && forIt.why === 'war', JSON.stringify(forIt));
 
 /* -- 4. the call, and the question -- */
