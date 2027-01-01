@@ -27,7 +27,7 @@
   /* the demanded land and the battles, in one line each */
   function facts(W) {
     const { att, nm, won, lost } = side(W), of = W.hex.length, n = W.hn, L = [];
-    if (!of) L.push(W.m.length ? (att ? `You demand that ${nm} ${esc(K().casList(W.m))}.` : `${nm} demands that you ${esc(K().casList(W.m, true))}.`) : att ? 'You began this war without a casus belli, so you demand nothing.' : `${nm} began this war without a casus belli, and demands nothing.`);
+    if (!of) L.push(W.m.length ? (att ? `You demand that ${nm} ${esc(K().casList(W.m))}.` : `${nm} demands that you ${esc(K().casList(W.m, true))}.`) : W.al ? (att ? `You joined this war beside ${esc(casName(W.al, W.aln))}, and demand nothing.` : `${nm} joined this war beside ${esc(casName(W.al, W.aln))}, and demands nothing.`) : att ? 'You began this war without a casus belli, so you demand nothing.' : `${nm} began this war without a casus belli, and demands nothing.`);
     else if (of === 1) L.push(att ? `You ${n ? 'hold' : 'do not hold'} the hex you demand${n ? '' : ' yet'}.` : `${nm} ${n ? 'holds' : 'does not hold'} the hex it demands of you${n ? '' : ' yet'}.`);
     else L.push(att ? `You hold ${n || 'none'} of the ${of} hexes you demand.` : `${nm} holds ${n || 'none'} of the ${of} hexes it demands of you.`);
     L.push(!won && !lost ? 'No battle has been decided yet.' : `You have won ${won ? battles(won) : 'no battle'}, ${nm} ${lost ? battles(lost) : 'none'}.`);

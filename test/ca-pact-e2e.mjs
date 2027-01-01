@@ -151,7 +151,7 @@ check('a public document: a war begun beside Brask, with no demand and no wait',
 const W1 = await warDoc(me, FOE), W2 = await warDoc(FOE, ALLY); check('a war with a score and an end of its own, and Brask’s war says who joined it', !!W1 && W1.al === ALLY && W1.a === me && W1.st === 'war' && W1.x > Date.now() && !!W2.jn && !!W2.jn[me] && W2.jn[me].s === 'd', JSON.stringify([W1, W2]));
 check('nothing counts against its reputation', !((doc(await frGet('caPublic/' + me)) || {}).ag > 0) && !((doc(await frGet('caPublic/' + me)) || {}).bl > 0), JSON.stringify(doc(await frGet('caPublic/' + me))));
 const hit = await strike(FOE); check('its first attack waits for nothing', !!hit && hit.why !== 'wait' && hit.why !== 'war', JSON.stringify(hit));
-check('the box has the war, and the call no more', await until(async () => !/Call to arms/.test(await box()) && /No battle has been decided yet\./.test(await box()), 20000) && await U(f => window.EDICTUM_PROBE.caPacts.atWar(G.S.uid, f), FOE), await box()); await shot('.rel-card', 'joined');
+check('the box has the war, and the call no more', await until(async () => !/Call to arms/.test(await box()) && /You joined this war beside Brask, and demand nothing\./.test(await box()), 20000) && await U(f => window.EDICTUM_PROBE.caPacts.atWar(G.S.uid, f), FOE), await box()); await shot('.rel-card', 'joined');
 check('its history and the bell have it', await U(() => G.S.nation.log.some(l => l.k === 'cta')) && await until(async () => (await U(() => window.EDICTUM_PROBE.caPacts.calls().every(c => c.ans))), 10000));
 
 /* -- 6. leaving the pact while at war -- */
