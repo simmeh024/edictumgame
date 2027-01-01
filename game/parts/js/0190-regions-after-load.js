@@ -321,6 +321,16 @@ function caLvLive(){caLive();return CA_SEEN.l||caLvOf(null);}
 function caLvHere(group){return caLvOpen(REG&&REG.id,group);}
 /* whether a part is on for the nation on this page (an observed region's, in observing and the player view) */
 function caHere(part){return caOn(REG&&REG.id,part);}
+/* pause-rules: the pause of region reg's wars that holds at t, or null, from the same document (#846; functions/ca-pause-core.js:
+   pausesOf, pauseOn, pauseClock; test/ca-pause-page.test.mjs keeps them the same) */
+const CA_PZ_WHY=Object.freeze({admin:'The wars of this region are paused',live:'The wars of this region are paused while the new armies take their posts',truce:'The wars of this region are paused for the holidays'});
+function caPzOf(data,reg,t){const z=data&&typeof data==='object'&&data.pz,p=z&&typeof z==='object'&&!Array.isArray(z)&&caHas(z,reg)?z[reg]:null;
+  return p&&typeof p==='object'&&typeof p.i==='string'&&/^[A-Za-z0-9]{4,20}$/.test(p.i)&&Number.isFinite(p.a)&&Number.isFinite(p.x)&&p.x>=p.a&&caHas(CA_PZ_WHY,p.w)&&t>=p.a&&t<p.x?p:null;}
+/* where a march that a pause holds up is at t: from the pause's start to its end, where it will be at the end */
+const caPzClock=(pu,t)=>pu&&Number.isFinite(pu.f)&&Number.isFinite(pu.n)&&t>=pu.f&&t<pu.f+pu.n?pu.f+pu.n:t;
+/* pause-rules end */
+function caPzOn(t){return caHere('ca1')&&REG?caPzOf(typeof RCTRL==='object'&&RCTRL.states?RCTRL.states[CA_DOC]:null,REG.id,t===undefined?Date.now():t):null;}
+function caPzSay(){const p=caPzOn(),now=Date.now();return `${CA_PZ_WHY[p?p.w:'admin']}${p?` until ${peaceWhen(p.x,now)}`:''}. No march sets out, no war begins and no battle is fought before that is over.`;}
 /* whether an edict may come up for the nation on this page: an edict of the update names its part (ca) and may name its
    lever (lv), and comes up only where both let it (regionIssueOk asks, for every pool) */
 function caIssueOn(i){return !i||!i.ca||(caHere(i.ca)&&(!i.lv||caLvHere(i.lv)));}

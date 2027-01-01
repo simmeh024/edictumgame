@@ -277,7 +277,7 @@ function card({ mr, m, s = [slot(RIFLE, 60)], supply = 0.25, base = 5000, acts =
   const core = lazyOf('cadivcore')({}), march = lazyOf('camarchcore')({}), sent = [], toasts = [];
   const CDV = { army: { rv: 3, div: { D1: { b: 'B1', n: 1, at: 0, s, ...(mr ? { mr } : {}) } } }, head: { u: Object.fromEntries(s.map(x => [x.m, { 1: { b: x.u[1] } }])) }, off: [], err: '', busy: false, msg: '', ui: {} };
   const CMR = { all: new Map(m ? [[m.id, m]] : []), err: '' }, W = { CDV, CMR, sent, toasts, due: 0, renders: 0 };
-  const G = { S: { nation: {} }, CDV, CAB: {}, CAB_LV: ['', 'Outpost'], CMR, MAP: { COLS: 100 }, esc: x => String(x), render: () => { W.renders++; }, toast: t => toasts.push(t), placePhrase: c => 'in the hills, hex ' + c, cmrDue: () => { W.due++; },
+  const G = { caPzOn: () => null, S: { nation: {} }, CDV, CAB: {}, CAB_LV: ['', 'Outpost'], CMR, MAP: { COLS: 100 }, esc: x => String(x), render: () => { W.renders++; }, toast: t => toasts.push(t), placePhrase: c => 'in the hills, hex ' + c, cmrDue: () => { W.due++; },
     caCfg: k => (k === 'battle.supply' ? supply : VALS[k] === undefined ? null : VALS[k]), cabMine: () => [{ id: 'B1', at: 1, lv: 1, nm: 'Fort Ardent', c: base }], cabActs: () => acts, fmtWait: ms => Math.round(ms / 60000) + ' min',
     lzMod: n => (n === 'cadivcore' ? core : n === 'camarchcore' ? march : null) };
   const w = { claude: { use: async () => ({ request: async d => { sent.push(J(d)); return answer ? answer(d) : { ok: true, hm: Date.now() + 600000, gv: 0 }; } }) } }, box = { window: w, document: { getElementById: () => null } };

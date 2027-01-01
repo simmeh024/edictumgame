@@ -311,7 +311,7 @@ function page({ army = {}, units = { boltRifle: 130, landship: 45 }, mine = [{ i
   const CDV = { army, head: head(units), key: 'k', off: [], reads: 2, err: '', busy: false, msg: '', ui: {} };
   const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
   const box = { window: { claude: { use: async () => ({ request: async d => { sent.push(J(d)); return W.answer ? W.answer(d) : { ok: true, rv: 1, id: 'D9', army: { div: { D9: { b: 'B1', n: 1, s: [] } }, rs: {} } }; } }) } }, document: { getElementById: id => W.el[id] || null } };
-  const G = { S: { view: 'cities' }, CDV, CAB_LV: ['', 'Outpost', 'Camp', 'Fort', 'Garrison', 'Command Base'], esc, render: () => { W.renders++; }, toast: t => toasts.push(t),
+  const G = { caPzOn: () => null, S: { view: 'cities' }, CDV, CAB_LV: ['', 'Outpost', 'Camp', 'Fort', 'Garrison', 'Command Base'], esc, render: () => { W.renders++; }, toast: t => toasts.push(t),
     caCfg: k => cfgv[k], cabMine: () => mine, cabActs: () => acts, lzMod: n => (n === 'cadivcore' ? K : null) };
   vm.createContext(box);
   vm.runInContext(read('game/lazy/cadivs.js'), box);
@@ -409,7 +409,8 @@ test('the stub: follows the army record and the ledger head where ca1 is on, and
   assert.match(part, /LZ_API\.careadycore=\(\)=>\(\{\}\)/);
   assert.match(part, /LZ_API\.cadivs=\(\)=>\(\{S,CDV,CAB,CAB_LV,esc,render,toast,caCfg,cabMine,cabActs,cabPaid,cabLack,cabCost,fmtWait,pol,maxReady,READY_BASE,RESERVE_READY,rsFxN,regMs,lzMod,CMR,CRP,MAP,placePhrase,nameOf,cmrDue\}\)/);
   const ui = read('game/lazy/cadivs.js'), used = ui.match(/const \{ ([^}]+) \} = G;/)[1].split(',').map(s => s.trim());
-  assert.deepEqual(used.sort(), ['CAB', 'CAB_LV', 'CDV', 'CMR', 'CRP', 'MAP', 'cmrDue', 'placePhrase', 'nameOf', 'S', 'cabActs', 'cabMine', 'caCfg', 'cabPaid', 'cabLack', 'cabCost', 'esc', 'fmtWait', 'lzMod', 'maxReady', 'pol', 'READY_BASE', 'RESERVE_READY', 'regMs', 'render', 'rsFxN', 'toast'].sort(), 'the page uses only what the game lends it');
+  assert.deepEqual(used.sort(), ['CAB', 'CAB_LV', 'CDV', 'CMR', 'CRP', 'MAP', 'caPzOn', 'cmrDue', 'placePhrase', 'nameOf', 'S', 'cabActs', 'cabMine', 'caCfg', 'cabPaid', 'cabLack', 'cabCost', 'esc', 'fmtWait', 'lzMod', 'maxReady', 'pol', 'READY_BASE', 'RESERVE_READY', 'regMs', 'render', 'rsFxN', 'toast'].sort(), 'the page uses only what the game lends it');
+  assert.match(read('game/parts/js/2027-01-11-ca-pause.js'), /for\(const k of \['cadivs','casend','camarchmap'\]\)LZ_API\[k\]=/, 'caPzOn is lent by the pause’s own part (#846)');
 });
 
 test('the tester tools build only the blueprints’ units', () => {

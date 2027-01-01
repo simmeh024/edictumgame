@@ -30,8 +30,8 @@ function ccfWar(id){if(!cwrHere()||!S.nation)return null;const w=warWith(id);ret
 function ccfHold(id,now){const cf=ccfOn(ccfWar(id),now===undefined?Date.now():now);return cf?cf.x:0;}
 function ccfWaitSay(id){const now=Date.now(),W=ccfWar(id),t=ccfHold(id,now),mine=!W||W.a===myId()||W.d===myId();
   return `A ceasefire holds between ${mine?'the two of you':`${casName(W.a,W.an)} and ${casName(W.d,W.dn)}`}${t?` until ${peaceWhen(t,now)}`:''}. Nobody may attack in that war before it is over.`;}
-/* may this player offer or answer one now */
-const ccfMay=()=>casHere()&&!OBS&&!PV&&!!S.nation&&S.mode==='world';
+/* may this player offer or answer one now: in a pause of the region's wars nobody may (#846) */
+const ccfMay=()=>casHere()&&!OBS&&!PV&&!!S.nation&&S.mode==='world'&&!caPzOn();
 
 /* ── what waits while one holds ── */
 wrAttackWhy=(f=>function(en){const why=f.apply(this,arguments);return why||!en||!ccfHold(en.id)?why:ccfWaitSay(en.id);})(wrAttackWhy);
