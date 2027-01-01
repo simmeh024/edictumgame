@@ -151,7 +151,7 @@ export async function leaveSave(tx, db, { uid, reg, before, n, ids, parts, now =
   if (!moved && !begun.length) return null;
   if (!caOn(reg, LEAVE_PART, parts || null) && (parts || !caOn(reg, LEAVE_PART, await caParts(db)))) return null;
   const s = await tx.get(forcesRef(db, uid)), V = lvOf(s.exists && s.get('reg') === reg ? s.data() : null);
-  if (begun.length && lvOn(V, now)) throw new HttpsError('failed-precondition', 'Your nation is on leave, so it begins no war. End your leave first.', { code: 'ca_cas_leave', d: begun[0], until: V.b });
+  if (begun.length && lvOn(V, now)) throw new HttpsError('failed-precondition', 'Your nation is on leave, so it begins no war. End your leave first.', { code: 'ca_cas_away', d: begun[0], until: V.b });
   if (!moved) return null;
   const w = lvAway(n.away, was.away, V, now);
   if (same(w, n.away)) return null;

@@ -58,7 +58,7 @@ Buildings, upgrades, research and orders go on. So do readiness and trade.
 ## The refusals
 
 `ca_lv_bad`, `ca_lv_nation`, `ca_lv_unset`, `ca_lv_days`, `ca_lv_on`, `ca_lv_asked`, `ca_lv_full`, `ca_lv_room`, `ca_lv_war`, `ca_lv_casus`,
-`ca_lv_none`: the words are in `LV_WHY`. A war refused for leave, on either side, is `ca_cas_leave`, and the page takes it back.
+`ca_lv_none`: the words are in `LV_WHY`. A war refused for leave, on either side, is `ca_cas_away`, and the page takes it back.
 
 ## What the player sees
 

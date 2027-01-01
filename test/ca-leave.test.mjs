@@ -141,12 +141,12 @@ test('ended sooner: open to war at once, and what it had of it counts', async ()
 const vs = (db, a, b, now) => db.runTransaction(async tx => { const S = await PW.sidesRead(tx, db, [a, b], { reg: REG, now }); return PW.judged(tx, db, { uid: a, d: b, reg: REG, vals: VALS, now, S }); });
 test('while it is on nobody begins a war with it, and it begins none; before and after as ever', async () => {
   const { db } = await gone(), t = A0 + HOUR; const x = await vs(db, 'nB', 'nA', t), y = await vs(db, 'nA', 'nB', t); assert.deepEqual([x.why, x.until], ['leave', B0]); assert.match(x.say, /Ardent is on leave/); assert.deepEqual([y.why, y.until], ['leaveMe', B0]); assert.match(y.say, /Your nation is on leave/);
-  for (const k of ['leave', 'leaveMe']) assert.equal(PW.DECLARE_CODE[k], 'ca_cas_leave'); assert.notEqual((await vs(db, 'nB', 'nA', B0)).why, 'leave'); const before = world(); await op(before, { a: 'ask', n: 8 }); assert.notEqual((await vs(before, 'nB', 'nA', A0 - 1)).why, 'leave', 'asked for is not on leave');
+  for (const k of ['leave', 'leaveMe']) assert.equal(PW.DECLARE_CODE[k], 'ca_cas_away'); assert.notEqual((await vs(db, 'nB', 'nA', B0)).why, 'leave'); const before = world(); await op(before, { a: 'ask', n: 8 }); assert.notEqual((await vs(before, 'nB', 'nA', A0 - 1)).why, 'leave', 'asked for is not on leave');
   const ans = await db.runTransaction(tx => PW.powerAnswer(tx, db, { uid: 'nB', foe: 'nA', reg: REG, parts: OFF, vals: VALS, now: t })); assert.deepEqual([ans.vs.out.why, ans.vs.in.why], ['leave', 'leaveMe']); assert.match(ans.vs.in.say, /Ardent is on leave, so it begins no war/);
   /* a casus belli: to it, from it, to a computer nation, and from one */
   const send = (u, d, more = {}) => db.runTransaction(tx => CS.casusSend(tx, db, { uid: u, reg: REG, parts: OFF, cfg: conf(), q: { id: 'cbTESTTEST0' + u, d, r: 'border', m: [{ k: 'sorry' }] }, now: t, dueAdd: R.dueAdd, ...more }));
-  await assert.rejects(send('nB', 'nA'), e => code(e) === 'ca_cas_leave'); await assert.rejects(send('nA', 'nB'), e => code(e) === 'ca_cas_leave');
-  const npc = { id: 'npc-x', name: 'Abacus' }; await assert.rejects(send('nA', 'npc-x', { npc }), e => code(e) === 'ca_cas_leave'); await assert.rejects(db.runTransaction(tx => CS.casusFromNpc(tx, db, { x: npc, uid: 'nA', name: 'Ardent', reg: REG, parts: OFF, cfg: conf(), now: t, dueAdd: R.dueAdd })), e => code(e) === 'ca_cas_leave');
+  await assert.rejects(send('nB', 'nA'), e => code(e) === 'ca_cas_away'); await assert.rejects(send('nA', 'nB'), e => code(e) === 'ca_cas_away');
+  const npc = { id: 'npc-x', name: 'Abacus' }; await assert.rejects(send('nA', 'npc-x', { npc }), e => code(e) === 'ca_cas_away'); await assert.rejects(db.runTransaction(tx => CS.casusFromNpc(tx, db, { x: npc, uid: 'nA', name: 'Ardent', reg: REG, parts: OFF, cfg: conf(), now: t, dueAdd: R.dueAdd })), e => code(e) === 'ca_cas_away');
 });
 test('no division of it sets out', async () => {
   const { db } = await gone(), go = now => db.runTransaction(tx => MS.marchDepart(tx, db, { uid: 'nA', reg: REG, parts: OFF, cfg: conf(), now, q: MS.marchInput({ rv: 1, d: 'd1', h: LINE.slice(0, 2), g: 'oo' }) }));
@@ -161,11 +161,16 @@ test('a save: no holiday but the leave, no war while it is on; where the part is
   const save = (db, before, n, { reg = REG, parts = OFF, now = NOW, ids = [] } = {}) => db.runTransaction(tx => L.leaveSave(tx, db, { uid: 'nA', reg, before, n, ids, parts, now })).then(() => n.away);
   const db = world(), w = { a: NOW, b: NOW + 3 * DAY }; assert.equal(await save(db, {}, { away: w }), undefined, 'a holiday of its own is not kept'); await op(db, { a: 'ask', n: 8 }); assert.deepEqual(await save(db, {}, { away: { a: A0, b: B0 } }), { a: A0, b: B0 });
   assert.deepEqual(await save(db, {}, { away: w }, { reg: REAL }), w, 'holiday mode, in a real region while ca1 is off'); assert.equal(await save(db, {}, { away: w }, { reg: REAL, parts: ON }), undefined);
-  await run(db, A0); const wars = { nB: { t: A0 + HOUR, g: 'c' } }, t = A0 + HOUR; await assert.rejects(save(db, { wars: {} }, { wars }, { now: t, ids: ['nB'] }), e => code(e) === 'ca_cas_leave' && e.details.d === 'nB'); await save(db, { wars }, { wars: {} }, { now: t, ids: ['nB'] }); await save(db, { wars: {} }, { wars }, { now: B0, ids: ['nB'] });
+  await run(db, A0); const wars = { nB: { t: A0 + HOUR, g: 'c' } }, t = A0 + HOUR; await assert.rejects(save(db, { wars: {} }, { wars }, { now: t, ids: ['nB'] }), e => code(e) === 'ca_cas_away' && e.details.d === 'nB'); await save(db, { wars }, { wars: {} }, { now: t, ids: ['nB'] }); await save(db, { wars: {} }, { wars }, { now: B0, ids: ['nB'] });
   const sealed = world(); sealed.runTransaction = f => f(new Proxy({}, { get() { throw new Error('read'); } })); await save(sealed, { away: w }, { away: { ...w } });
 });
 test('the gate: in a real region nothing of it while ca1 is off, and everything once it is on', async () => {
   const db = world({ reg: REAL }), was = J([...db.store]); await assert.rejects(op(db, { a: 'ask', n: 3 }, { reg: REAL }), e => code(e) === 'ca_off'); await assert.rejects(op(db, { a: 'end' }, { reg: REAL }), e => code(e) === 'ca_off'); assert.deepEqual(J([...db.store]), was);
   const r = await op(db, { a: 'ask', n: 3 }, { reg: REAL, parts: ON }); assert.deepEqual(r.away, { a: NOW + DAY, b: NOW + 4 * DAY }); await run(db, NOW + DAY, { reg: REAL, parts: ON }); assert.equal(pub(db).lv, NOW + 4 * DAY);
   await assert.rejects(op(world(), { a: 'ask', n: 3 }, { reg: REAL, parts: ON }), e => code(e) === 'ca_lv_nation'); assert.deepEqual(F.viewOf('public', { lv: 'x', bases: [] }), { bases: [] });
+});
+test('no refusal is named twice in a file of rules: the last one of a name is the only one a player would read', async () => {
+  const { readdirSync } = await import('node:fs'), dir = new URL('../functions/', import.meta.url), twice = [];
+  for (const f of readdirSync(dir).filter(f => /^ca-.*\.js$/.test(f))) { const seen = new Set(); for (const [, k] of readFileSync(new URL(f, dir), 'utf8').matchAll(/^\s+(ca_\w+): ['"`]/gm)) { if (seen.has(k)) twice.push(`${f} ${k}`); seen.add(k); } }
+  assert.deepEqual(twice, []); const { CAS_WHY } = await import('../functions/ca-casus-core.js'); assert.match(CAS_WHY.ca_cas_away, /^Your nation is on leave/); assert.match(CAS_WHY.ca_cas_leave, /alliance/);
 });

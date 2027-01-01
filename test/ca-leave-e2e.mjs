@@ -36,8 +36,10 @@ async function press(p, sel) { for (let i = 0; i < 2; i++) { const load = p.wait
 
 /* ── 1. a player, first in a real region, then in the Reach ── */
 const O = await player('owner'), uidO = await open(O); await found(O, 'Ownerland');
-const edicts = async () => { await goTo(O, 'settings/edicts'); await until(() => O.$('#sg-tab-edicts'), 15000); await O.click('#sg-tab-edicts'); return until(() => O.evaluate(() => { const e = document.getElementById('away-box'); return !!e && e.offsetParent !== null; }), 15000); };
-check('a real region has Holiday mode as it was', await edicts() && /^Holiday mode Going away\?/.test(await txt(O, '#away-box')) && !(await O.$('#away-box [data-lve]')), await txt(O, '#away-box'));
+/* the card, without the word every part of Settings has that says who it is for */
+const card = async () => (await txt(O, '#away-box')).replace(/ all your devices/i, '');
+const edicts = async () => { const up = () => O.evaluate(() => { const e = document.getElementById('away-box'); return !!e && e.offsetParent !== null; }); await goTo(O, 'settings/edicts'); if (await until(up, 8000)) return true; await O.click('#sg-tab-edicts', { timeout: 8000 }).catch(() => {}); return until(up, 8000); };
+check('a real region has Holiday mode as it was', await edicts() && /^Holiday mode Going away\?/.test(await card()) && !(await O.$('#away-box [data-lve]')), await card());
 const A = await player('admin'), uidA = await open(A); await found(A, 'Adminland'); await setClaims(uidA, { admin: true, dc: 'e2e-admin', dcn: 'Admin' }); await A.reload(); await ready(A);
 await until(async () => !(await ask(A, 'admin', { op: 'caCfg' })).err, 20000); await setClaims(uidO, { dc: 'e2e-owner', dcn: 'Owner' });
 const role = await ask(A, 'admin', { op: 'setFr', uid: uidO, on: true }); check('the player gets the Forbidden Reach role', role.fr === true, JSON.stringify(role));
@@ -64,7 +66,7 @@ const src = await raw('nations/' + me), rec = JSON.parse(fieldsText(src.fields))
 for (const k of ['grc', 'shd', 'capAt', 'bx', 'frgd', 'frrs', 'away']) delete other[k]; const { z: _z, ...fields } = src.fields;
 check('another nation stands in the Reach', (await fetch(base(FR) + 'nations/' + FOE, { method: 'PATCH', headers: OWNER, body: JSON.stringify({ fields: { ...fields, name: { stringValue: 'Brask' }, j: { stringValue: JSON.stringify(other) }, army: { doubleValue: 0.1 } } }) })).status === 200);
 const TILL = t0 + 30 * HOUR; for (const [u, f] of [[me, { title: 'militia', bases: BASES }], [FOE, { bases: [], lv: TILL }]]) await putSummary(u, { v: 1, t: t0, reg: FR, ...f });
-await O.reload(); await ready(O); const card = () => txt(O, '#away-box'), lv = async () => ((await doc('caForces/' + me)) || {}).lv || {}, away = async () => (await mineRec()).away || null, near = (x, y, d = 5000) => Math.abs(x - y) < d;
+await O.reload(); await ready(O); const lv = async () => ((await doc('caForces/' + me)) || {}).lv || {}, away = async () => (await mineRec()).away || null, near = (x, y, d = 5000) => Math.abs(x - y) < d;
 
 /* ── 3. asked for, and called off ── */
 check('the Reach has Leave in place of it, with the days there are and its wait', await edicts() && await until(async () => /^Leave Going away\? Ask for leave, for 14 days at the most, and no more than 21 days in any 60\./.test(await card()), 20000) && (await O.$$('#lve-n option')).length === 14 && /It begins .+, in 6 h/.test(await card()), await card());
@@ -80,9 +82,9 @@ await put('caForces/' + me, { lv: { ...X, a: a1, b: b1 } }, true); await put('ca
 check('it begins', await until(async () => (await lv()).on === true, 30000), JSON.stringify([await lv(), res])); const M2 = await doc(`caForces/${me}/mar/M2`), B1 = await doc(`caForces/${me}/bas/b1`), P = await doc('caPublic/' + me), MP = ((await doc('caBaseMap/' + FR)) || {}).n || {};
 check('its division comes home and its base is on Hold', (!M2 || M2.st === 'back') && B1.so === 'h', JSON.stringify([M2 && M2.st, B1.so])); check('everybody can read until when, and the base stays on the map', P.lv === b1 && MP[me].lv === b1 && P.bases.length === 1 && P.title === 'militia', JSON.stringify([P, MP[me]]));
 check('the card says until when, with no reload', await until(async () => /^Leave On leave until .+ Nobody can begin a war with you/.test(await card()), 20000), await card()); await O.locator('#away-box').screenshot({ path: `${OUT}/ca-leave-on.png` });
-for (const v of ['nation', 'war', 'army']) { await goTo(O, v); check(`and the page ${v}`, await until(async () => /Nobody can begin a war with you until .+ Your divisions stay home\./.test(await txt(O, '.lve-n')), 20000), await txt(O, '.lve-n')); } await O.screenshot({ path: `${OUT}/ca-leave-army.png` });
+for (const v of ['nation', 'war', 'army']) { await goTo(O, v); check(`and the page ${v}`, await until(async () => /Nobody can begin a war with you until .+ Your divisions stay home\./.test(await txt(O, '.lve-n')), 20000), await txt(O, '.lve-n')); } await sleep(900); await O.screenshot({ path: `${OUT}/ca-leave-army.png` });
 const npc = await O.evaluate(() => window.EDICTUM_PROBE.frScen().frsNpcs()[0].id), no = [await ask(O, 'civic', { op: 'caMarch', rv: (await doc('caForces/' + me)).rv, d: 'D1', h: [way.cap, way.own], g: 'oo' }), await ask(O, 'civic', { op: 'caCasus', id: 'cbE2Eleave01', d: npc, r: 'land', m: [{ k: 'sorry' }] })];
-check('the server refuses a march and a casus belli', no.map(x => x.code).join() === 'ca_mar_leave,ca_cas_leave', JSON.stringify(no));
+check('the server refuses a march and a casus belli', no.map(x => x.code).join() === 'ca_mar_leave,ca_cas_away' && no.every(x => /^Your nation is on leave/.test(x.err)), JSON.stringify(no));
 await O.evaluate(() => { const n = G.clone(G.S.nation); G.commit(n); G.PG.saveSoon(); }); const cost = () => O.evaluate(() => { const P = window.EDICTUM_PROBE; return { held: P.caUpkeep.held(), bill: P.caLeave.bill(), on: P.caLeave.on() }; }); check('its army costs what a reserve costs', await until(async () => { const c = await cost(); return c.on && c.held && c.held.lv && c.held.food > 0 && c.bill.food > 0 && c.bill.food < c.held.food / 2; }, 25000), JSON.stringify(await cost()));
 
 /* ── 5. another nation on leave ── */
@@ -93,7 +95,7 @@ await until(() => O.evaluate(id => !!G.S.world[id], FOE), 20000); await visit(FO
 await edicts(); await O.click('[data-lve="sure"]'); check('ending it asks first', await until(async () => /You can be attacked again at once/.test(await card()), 5000), await card()); await O.click('[data-lve="end"]');
 check('ended: what it had counts, and the saved record has its end', await until(async () => { const v = await lv(), w = await away(); return !v.a && v.l && v.l.length === 1 && w && w.a === a1 && w.b === v.l[0].b; }, 30000), JSON.stringify([await lv(), await away()])); check('nobody reads it any more', (await doc('caPublic/' + me)).lv === undefined && ((await doc('caBaseMap/' + FR)).n[me] || {}).lv === undefined);
 const after = await ask(O, 'civic', { op: 'caMarch', rv: (await doc('caForces/' + me)).rv, d: 'D1', h: [way.cap, way.own], g: 'oo' }); check('a division may set out again', after.ok === true, JSON.stringify(after));
-await visit(FOE); check('and the other nation still cannot be attacked, with the reason', await until(async () => /Brask is on leave\. Nobody can begin a war with it until it is back\./.test(await txt(O, '.rel-card')), 25000) && !(await O.$('.rel-card [data-act="war-ask"]:not([disabled])')), await txt(O, '.rel-card')); await O.screenshot({ path: `${OUT}/ca-leave-foe.png` });
+await visit(FOE); check('and the other nation still cannot be attacked, with the reason', await until(async () => /Brask is on leave\. Nobody can begin a war with it until it is back\./.test(await txt(O, '.rel-card')), 25000) && !(await O.$('.rel-card [data-act="war-ask"]:not([disabled])')), await txt(O, '.rel-card')); await O.locator('.rel-card').first().screenshot({ path: `${OUT}/ca-leave-foe.png` });
 
 /* ── 7. a phone, in the dark ── */
 await O.setViewportSize({ width: 375, height: 812 }); await O.emulateMedia({ colorScheme: 'dark' }); await goTo(O, 'nation'); const seen = () => O.evaluate(() => { const e = document.querySelector('.lve-go'); return !!e && e.offsetParent !== null; });

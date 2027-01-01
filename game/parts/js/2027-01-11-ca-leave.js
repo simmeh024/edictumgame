@@ -41,7 +41,9 @@ function lveSync(){
   /* once for each: a save the server puts right is not sent again and again */
   const k=JSON.stringify([S.uid,w]);if(LVE.tried===k)return;LVE.tried=k;lvePut(w);
 }
-shell=(f=>function(){try{if(!LVE.t&&!LVE.busy&&lveHere()&&CDV.army&&lveAway(S.nation)!==undefined)LVE.t=setTimeout(lveSync,1200);}catch(e){}return f.apply(this,arguments);})(shell);
+/* what the server said of a war with another nation was said of a nation that was not on leave, or was: asked again once that changes */
+function lveTurn(){const on=lveOn(Date.now());if(on!==LVE.was){if(LVE.was!==undefined)CPW.vs.clear();LVE.was=on;}}
+shell=(f=>function(){try{lveTurn();if(!LVE.t&&!LVE.busy&&lveHere()&&CDV.army&&lveAway(S.nation)!==undefined)LVE.t=setTimeout(lveSync,1200);}catch(e){}return f.apply(this,arguments);})(shell);
 /* ── what its army costs while it is on: all of it in reserve ── */
 /* the spans of leave until now [[a,b]…]: by the army record once it is read, by the saved bill before */
 function lveSpans(n){
@@ -64,8 +66,9 @@ NORM_HOOKS.push((n,d)=>{const l=d&&d.cup&&d.cup.lv;if(!n.cup||!l||typeof l!=='ob
 
 /* ── asking for it ── */
 async function lveCall(q){
-  if(LVE.busy||!lveHere())return;LVE.busy=true;LVE.say='';render();
-  try{const api=await window.claude.use('civic'),r=await api.request({op:'caLeave',...q}),was=lveRaw();
+  /* the leave it is about, noted before asking: the army's own word may be here before the answer is */
+  if(LVE.busy||!lveHere())return;const was=lveRaw();LVE.busy=true;LVE.say='';render();
+  try{const api=await window.claude.use('civic'),r=await api.request({op:'caLeave',...q});
     CDV.army={...(CDV.army||{}),lv:r.lv};LVE.ask='';LVE.busy=false;
     /* the record follows at once: the army's own word comes a moment later */
     LVE.tried=JSON.stringify([S.uid,r.away||null]);lvePut(r.away||(S.nation.away&&was&&S.nation.away.a===was.a?null:S.nation.away)||null);

@@ -1,6 +1,6 @@
 /* Citadel Ares: leave (#852; game/lazy/caleave.js and game/parts/js/2027-01-11-ca-leave.js) */
 .lve .lve-what{margin:8px 0 12px;padding-left:18px}.lve .lve-what li{margin:3px 0}
-.lve .row{margin-top:12px}.lve .lve-sure{margin:10px 0 0;font-weight:600}
+.lve .row{margin-top:12px}.lve .fields+.hint{margin-top:8px}.lve .lve-sure{margin:10px 0 0;font-weight:600}
 /* the question before going away is for phones */
 .lve-go{display:none}
 @media(max-width:700px){.lve-go{display:flex;flex-wrap:wrap}.lve-go-b{display:flex;gap:16px;flex-basis:100%}.lve-go-b .linkish{min-height:32px}}

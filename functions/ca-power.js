@@ -86,7 +86,7 @@ export const PROTECT_THEM = Object.freeze({
   powerAll: (nm, N) => `${nm} cannot attack you now: with its own, the armed forces against you would be ${N.power} times as strong as yours, or more.`,
 });
 /* the codes a refused declaration answers with, by those (the page undoes the war: game/parts/js/0410-state-storage.js) */
-export const DECLARE_CODE = Object.freeze({ openMe: 'ca_war_new', newMe: 'ca_war_new', open: 'ca_war_new', new: 'ca_war_new', people: 'ca_war_small', power: 'ca_war_small', peopleAll: 'ca_war_small', powerAll: 'ca_war_small', leaveMe: 'ca_cas_leave', leave: 'ca_cas_leave' });
+export const DECLARE_CODE = Object.freeze({ openMe: 'ca_war_new', newMe: 'ca_war_new', open: 'ca_war_new', new: 'ca_war_new', people: 'ca_war_small', power: 'ca_war_small', peopleAll: 'ca_war_small', powerAll: 'ca_war_small', leaveMe: 'ca_cas_away', leave: 'ca_cas_away' });
 
 const fin = x => typeof x === 'number' && Number.isFinite(x);
 const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);

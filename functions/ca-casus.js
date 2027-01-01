@@ -119,7 +119,7 @@ export async function casusSend(tx, db, { uid, reg, parts, cfg, q, npc = null, n
   if (!npc && shielded(them, now)) throw refuse('ca_cas_shield');
   if (!npc && CAS_LOST.includes(b.stage)) throw refuse('ca_cas_fade');
   /* nobody on leave sends one, to a computer nation either (#852); between players judged says so, below */
-  if (npc && leaveOf(a, now)) throw refuse('ca_cas_leave', { until: leaveOf(a, now) });
+  if (npc && leaveOf(a, now)) throw refuse('ca_cas_away', { until: leaveOf(a, now) });
   /* its own holds it for its days; one that stands holds both */
   const open = casHeld(casusList(held).filter(c => c.reg === reg), uid, now);
   if (open) throw refuse(open.c.st === 'gave' ? 'ca_cas_settled' : 'ca_cas_again', { until: open.until, d: q.d });
@@ -154,7 +154,7 @@ export async function casusFromNpc(tx, db, { x, uid, name, reg, parts, cfg, war 
   if (was && was.st === 'peace' && was.tu > now) throw refuse('ca_cas_truce', { until: was.tu });
   /* on leave nobody begins a war with it, a computer nation neither (#852) */
   const pub = await tx.get(publicRef(db, uid)), until = lvUntil(pub.exists ? pub.get('lv') : 0, now);
-  if (until) throw refuse('ca_cas_leave', { until });
+  if (until) throw refuse('ca_cas_away', { until });
   const ms = t => regionMs(reg, t), T = bare ? casNdTimes(cfg.vals, now, ms) : casTimes(cfg.vals, now, ms, war ? 'gone' : 'away'), id = casusId();
   if (!T) throw refuse(bare ? 'ca_und_unset' : 'ca_cas_unset');
   const c = { reg, p: casPair(uid, x.id), u: x.id, un: text(x.name), d: uid, dn: text(name), ...(bare ? { nd: true, r: '', m: [] } : { r: 'border', m: [{ k: 'tribute', n: 14 }, { k: 'pay', n: 10 }, { k: 'sorry' }] }), at: now, ...T,
