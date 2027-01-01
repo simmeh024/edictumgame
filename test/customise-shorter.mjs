@@ -46,7 +46,7 @@ const size = p => p.evaluate(() => { const s = [...document.querySelectorAll('.c
   for (const v of ['flag', 'arms', 'epithet', 'symbols', 'map', 'provinces', 'banner', 'passport', 'decrees', 'stationery', 'currency']) { await go(page, v); const s = await size(page); if (s.tall > 1.5 || s.at > .9 || s.wide) tall.push([v, s]); }
   check('no section is a long list: each at most a screen and a half, and it begins on the first screen', !tall.length, tall);
   /* the Studios stay one row, no name over the edge of its card, down to the narrowest window that shows them as a grid */
-  const rows = []; for (const [w, ls] of [[1180, ''], [1220, ''], [1279, ''], [1280, ''], [1440, ''], [1280, '.35px'], [1440, '.35px']]) { await page.setViewportSize({ width: w, height: 900 });   /* .35px: the letters of a machine that draws them a little wider */
+  const rows = []; for (const [w, ls] of [[1180, ''], [1220, ''], [1279, ''], [1280, ''], [1440, ''], [1180, '.9px'], [1280, '.35px'], [1280, '.9px'], [1440, '.9px']]) { await page.setViewportSize({ width: w, height: 900 });   /* the letters of a machine that draws them wider */
     await page.evaluate(ls => document.querySelectorAll('#cz-studios .cz-stc-n').forEach(e => { e.style.letterSpacing = ls; }), ls); await sleep(150);
     const r = await page.evaluate(() => { const B = [...document.querySelectorAll('#cz-studios .cz-stc')], R = document.createRange(); return { n: B.length, rows: new Set(B.map(b => b.offsetTop)).size, over: B.filter(b => { R.selectNodeContents(b.querySelector('.cz-stc-n')); const t = R.getBoundingClientRect(), c = b.getBoundingClientRect(); return t.left < c.left || t.right > c.right; }).map(b => b.className) }; });
     if (r.n !== 9 || r.rows !== 1 || r.over.length) rows.push([w, ls, r]); }
