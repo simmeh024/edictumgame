@@ -42,7 +42,8 @@ const code = e => (e && e.details && e.details.code) || (e && e.code);
 const COLS = B.regionGrid(REG).cols, land = B.regionLand(REG), LAND = [...land.keys()].filter(c => land[c]), UIDS = ['lveA', 'lveB'], CAPS = [LAND[100], LAND[Math.floor(LAND.length / 2)]];
 const army = async (u, d = reach) => (await F.forcesRef(d, u).get()).data(), pub = async (u, d = reach) => (await F.publicRef(d, u).get()).data(), face = async u => ((await Mp.mapRef(reach, REG).get()).get('n') || {})[u];
 async function wipe(d, u) { await F.forcesForget(d, u); await L.ledgerForget(d, u); await d.doc('nations/' + u).delete(); await F.publicRef(d, u).delete(); for (const s of (await d.collection(R.CA_DUE).where('u', '==', u).get()).docs) await s.ref.delete(); }
-async function clean() { for (const u of UIDS) { await wipe(reach, u); await wipe(db, u); } await Mp.mapRef(reach, REG).delete(); await db.doc(G.CA_DOC).delete(); G.caForget(); C.caCfgForget(); }
+/* every due event of the Reach goes, not only these nations': the tests here move the clock on, and would run what an earlier suite left */
+async function clean() { for (const u of UIDS) { await wipe(reach, u); await wipe(db, u); } for (const s of (await reach.collection(R.CA_DUE).get()).docs) await s.ref.delete(); await Mp.mapRef(reach, REG).delete(); await db.doc(G.CA_DOC).delete(); G.caForget(); C.caCfgForget(); }
 async function nation(uid, i, more = {}) {
   const c = CAPS[i], j = { name: 'Nation ' + uid, reg: REG, pop: 40, loc: { r: Math.floor(c / COLS), c: c % COLS }, cities: [], founded: 100, wars: {}, ...more }, now = Date.now();
   await reach.doc('nations/' + uid).set({ reg: REG, name: j.name, army: 1, ts: DB.defaultDb ? new Date(now) : now, j: JSON.stringify(j) });
