@@ -60,7 +60,7 @@ try {
     check('the front page\'s list of regions counts a lazy region\'s computer nations', !!await until(() => page.evaluate(() => {
       const b = document.querySelector('.hm-br-b[data-id="australice"]'); return !!b && /5 computer nations/.test(b.textContent)
         && document.querySelectorAll('.hm-br-b').length === 45; })));
-    check('the region for roleplay says so in the list, and no other does', await page.evaluate(() => { const t = [...document.querySelectorAll('.hm-br-b')].filter(b => [...b.querySelectorAll('.chip')].some(c => c.textContent === 'Roleplay')); return t.length === 1 && t[0].dataset.id === 'storiedrealms'; }));
+    check('the region for roleplay says so in the list, and no other does', await page.evaluate(() => { const t = [...document.querySelectorAll('.hm-br-b')].filter(b => b.textContent.includes('The Crownlands [RP]')); return t.length === 1 && t[0].dataset.id === 'storiedrealms'; }));
     await page.click('[data-act="hm-custom"]');
     check('"Customize first" opens the founding page', !!await until(() => page.$('#found-form')));
     check('the founding page\'s other regions count a lazy region\'s computer nations', await page.evaluate(() => {

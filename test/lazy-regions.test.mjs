@@ -66,7 +66,7 @@ test('the regions are whole in the source, the twelve and then the six last, and
 test('game.js keeps what any page shows of a lazy region; its own file holds the rest', () => {
   for (const id of LAZY) {
     const L = slim(id), D = detail(id), R = whole(id), terra = id === 'terra';
-    assert.deepEqual(Object.keys(L).sort(), ['cap', 'geo', 'id', 'lz', 'name', 'nn', 'rp', 'short', 'soon', 'the'].filter(k => k === 'cap' || k === 'soon' || k === 'rp' ? k in R : true), id);
+    assert.deepEqual(Object.keys(L).sort(), ['cap', 'geo', 'id', 'lz', 'name', 'nn', 'short', 'soon', 'the'].filter(k => k === 'cap' || k === 'soon' ? k in R : true), id);
     assert.equal(L.lz, terra ? 2 : 1);
     assert.deepEqual(L.nn, R.npcs.map(n => n.name), id + ': its computer nations’ names, for counts and name checks');
     assert.deepEqual(Object.keys(D).sort(), ['blocs', 'desc', 'frontier', 'lands', 'npcs', 'south'].filter(k => !terra || k !== 'frontier' && k !== 'south'));

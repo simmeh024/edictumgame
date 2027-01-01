@@ -359,7 +359,7 @@ game/parts/js/0020-forbidden-reach.js   regxFill(REG): merges the region's file 
   of a lazy region shows its summary and "Loading its computer-run nations…" until `regxLoad` has its file, then
   draws it again with the description, alliances and nations. `regGrid` reads `lz` 1 as "has a frontier and Southern
   Reaches" and 2 as "has neither"; `split-regions.mjs` refuses a region with one of the two. A field it does not know stops the build, so add
-  a new region field to its `LEAN` or `LAZY` list (`rp`, the mark of a region for roleplay, is a lean one: `regRpChip`).
+  a new region field to its `LEAN` or `LAZY` list.
 - **What two pages show of every region's nations** (the Moon's and Mars's landmarks, and the flags of the computer
   nations Par Pari meets) comes from `regnOf(R)`: the region's own list when it is whole, else the nations in brief,
   `regn.<hash>.js` (8 KB brotli), fetched the first time either page asks. It is null until the file is in; the page is

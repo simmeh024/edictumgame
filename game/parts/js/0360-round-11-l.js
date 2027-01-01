@@ -620,7 +620,6 @@ const FR_UI={};
 "Monsoon palaces, tea slopes, kites and crowded trains":"Palais de mousson, coteaux de thé, cerfs-volants et trains bondés",
 "Vanilla, baobabs, lemurs and retired pirates":"Vanille, baobabs, lémuriens et pirates à la retraite",
 "Green fern hills, geysers, sheep and birds that cannot fly":"Vertes collines de fougères, geysers, moutons et oiseaux qui ne volent pas",
-"Roleplay":"Jeu de rôle",
 "Salt flats, llamas and silver mines above the clouds":"Salars, lamas et mines d’argent au-dessus des nuages",
 "The coldest land in the known world: a white continent of ice shelves, nunataks and blue glaciers, ringed by pack ice and lit all winter by auroras. Its nations began as research stations that tired of waiting for the relief ship and declared independence by radio. Scientists, krill trawlers and two hundred million voting penguins now share it, mostly amicably.":"La terre la plus froide du monde connu, un continent blanc de barrières de glace, de nunataks et de glaciers bleus, cerné par la banquise et éclairé tout l’hiver par les aurores. Ses nations sont nées de stations de recherche lassées d’attendre le navire de relève, qui ont proclamé leur indépendance par radio. Scientifiques, chalutiers à krill et deux cents millions de manchots électeurs se la partagent désormais, plutôt à l’amiable.",
 "Tiled domes, fine carpets, slow caravans and rose water":"Coupoles de faïence, tapis fins, caravanes lentes et eau de rose",

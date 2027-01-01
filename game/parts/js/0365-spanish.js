@@ -798,7 +798,6 @@
 "Monsoon palaces, tea slopes, kites and crowded trains":"Palacios del monzón, laderas de té, cometas y trenes abarrotados",
 "Vanilla, baobabs, lemurs and retired pirates":"Vainilla, baobabs, lémures y piratas jubilados",
 "Green fern hills, geysers, sheep and birds that cannot fly":"Verdes colinas de helechos, géiseres, ovejas y aves que no vuelan",
-"Roleplay":"Rol",
 "Salt flats, llamas and silver mines above the clouds":"Salares, llamas y minas de plata por encima de las nubes",
 "Tiled domes, fine carpets, slow caravans and rose water":"Cúpulas de azulejos, alfombras finas, caravanas lentas y agua de rosas",
 "Turquoise lagoons, sugar, cricket and hurricanes":"Lagunas turquesa, azúcar, críquet y huracanes",

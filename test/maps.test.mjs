@@ -76,11 +76,11 @@ test('all the regions together stay a small download',()=>{
   const js=Buffer.from(mapsScript(data)),br=brotliCompressSync(js,{params:{[constants.BROTLI_PARAM_QUALITY]:11}}).length;
   assert.ok(br<280*1024,`${br} bytes with brotli`);
 });
-/* geo.big (1 Jan 2027): the Storied Realms, the region for roleplay, have several great continents with many islands
+/* geo.big (1 Jan 2027): the Crownlands, the region for roleplay, have several great continents with many islands
    between them, where a region without it grows one that holds most of its land */
 test('the region for roleplay has several large continents and many islands, and no one of them rules the map',()=>{
   const kit=mapKit(src,'storiedrealms'),M=mapOf(src,'storiedrealms'),C=M.comps.filter(c=>M.chart[c.cells[0]]>=0).map(c=>c.size),land=C.reduce((a,b)=>a+b,0);
-  assert.ok(kit.REG.rp&&kit.REG.soon);assert.deepEqual([...kit.REG.geo.big],[5,0.16]);
+  assert.equal(kit.REG.name,'The Crownlands [RP]');assert.ok(kit.REG.soon);assert.deepEqual([...kit.REG.geo.big],[5,0.16]);
   assert.ok(C.filter(n=>n>=4000).length>=4,C.slice(0,6).join());assert.ok(C[0]<land*0.3,`${C[0]} of ${land}`);
   assert.ok(C.filter(n=>n>=6&&n<1000).length>=35,'islands');
   /* without it, the same region is another map: only a region that asks for it is drawn with it */

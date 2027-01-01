@@ -3347,8 +3347,9 @@ const REGIONS_EXTRA=/*REGX*/[
  }
 ,
 /* Six more regions (1 January 2027), for the six desks set between the twelve in the Council chamber’s back row, north to south:
-   the Birchlands, the Storied Realms, the Sardine Coast, the Peacock Hills, the Vanilla Coast and the Fernlands. Closed
-   (soon) until an admin opens them. rp: a region for roleplay, which its card says (regRpChip); no rule of the game differs there.
+   the Birchlands, the Crownlands, the Sardine Coast, the Peacock Hills, the Vanilla Coast and the Fernlands. Closed
+   (soon) until an admin opens them. The Crownlands are for roleplay, as the [RP] in their name says; no rule of the game
+   differs there. Their id, storiedrealms, is the name they had first: the id seeds the map, so it stays.
    A region added later goes after these, inside the marks. */
  {
   id:'birchlands',
@@ -3427,9 +3428,9 @@ const REGIONS_EXTRA=/*REGX*/[
  },
  {
   id:'storiedrealms',
-  name:'Storied Realms',
-  the:'the Storied Realms',
-  soon:true, rp:true,
+  name:'The Crownlands [RP]',
+  the:'the Crownlands',
+  soon:true,
   short:'A region for roleplay: great continents and long island chains',
   desc:'A region for roleplay, where players write as the leaders of their nations, keep to their own history and let a good quarrel run for months. Great continents face each other across wide seas, with island chains strung between them for smugglers, monks and exiles. Each of its computer nations holds a loose thread of the story and would like somebody to pull it.',
   geo:{land:0.3, cores:24, size:0.035, big:[5,0.16], isles:0.9, relief:0.55, wet:0.1, forest:0.5, lat:[62,26]},

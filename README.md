@@ -162,9 +162,9 @@ and the player counts follow from that. Twelve regions came on 19 December 2026 
 opens them: the Cedar Shore, the Inland Seas, the Thornwood Marches, the Turquoise Plateau, the Cypress Bayou, the Rum
 Cays, the Jaguar Highlands, the Acacia Plains, the Condor Heights, the Red Outback, the Windward Pampas and the Austral
 Ice, most of them south of the equator, where the world had almost nothing. Six more came on 1 January 2027 (45 in
-all), `soon` too: the Birchlands, the Storied Realms, the Sardine Coast, the Peacock Hills, the Vanilla Coast and the
-Fernlands. The Storied Realms are a region for roleplay (`rp:true`): the lists of regions show a Roleplay mark beside
-its name, its computer nations hold the threads of a story, and no rule of the game differs there. Its `geo` has
+all), `soon` too: the Birchlands, the Crownlands, the Sardine Coast, the Peacock Hills, the Vanilla Coast and the
+Fernlands. The Crownlands (shown as "The Crownlands [RP]", id `storiedrealms`) are a region for roleplay: its computer
+nations hold the threads of a story, and no rule of the game differs there. Its `geo` has
 `big:[5,0.16]`, five large landmasses set down before the small ones, for great continents with island chains between.
 
 **Moderation.** Players report a nation (its page) or a post (the region board), choosing a reason
