@@ -14,8 +14,14 @@ const vp = { width: 1366, height: 900 }, A = await player('nf-a', { vp }), B = a
 const ua = await open(A); await found(A, 'Axetere');
 await open(B); await found(B, 'Bevton');
 await register(A, { old: true });
-/* out of its first fortnight, in which no motion may condemn a nation (its first day as the server keeps it) */
-await fetch(`${docs}/accountIdentity/${ua}?updateMask.fieldPaths=nationAt`, { method: 'PATCH', headers: own, body: JSON.stringify({ fields: { nationAt: { integerValue: String(Date.now() - 30 * 24 * H) } } }) });
+/* out of its first fortnight, in which no motion may condemn a nation (its first day as the server keeps it). Written until it is
+   read back: a single write can lose to a call of the server's that holds the record at that moment */
+const idDoc = `${docs}/accountIdentity/${ua}`, first = Date.now() - 30 * 24 * H;
+const firstDay = async () => { const r = await fetch(idDoc, { headers: own }).catch(() => null), v = r && r.ok && (await r.json()).fields?.nationAt; return v ? Number(v.integerValue ?? v.doubleValue) : 0; };
+check('A is a month old, as the server keeps it', await until(async () => {
+  await fetch(`${idDoc}?updateMask.fieldPaths=nationAt`, { method: 'PATCH', headers: own, body: JSON.stringify({ fields: { nationAt: { integerValue: String(first) } } }) }).catch(() => null);
+  return await firstDay() === first;
+}, 20000, 500), await firstDay());
 const has = (p, id) => p.evaluate(id => ({ list: G.allNations().some(x => x.id === id), map: G.WR2().territory().byId[id] !== undefined }), id);
 const box = () => A.evaluate(id => { const x = G.allNations().find(y => y.id === id); return x ? G.WR2().warControls(x) : ''; }, ID).then(plain);
 const name = await A.evaluate(id => G.allNations().find(x => x.id === id).n.name, ID);
@@ -76,6 +82,8 @@ check('and nobody else’s borders moved', Object.keys(before).every(id => id ==
 const gw = await A.evaluate(() => ({ ...(G.S.nation.gw || {}) }));
 check('the two that condemned it think 10 less of A, the others the same', CD.every(id => (gw[id] || 0) - (gw0[id] || 0) === -10) && Object.keys(gw).every(id => id === ID || CD.includes(id) || gw[id] === (gw0[id] || 0)), JSON.stringify([gw0, gw]));
 const nm = await A.evaluate(L => L.map(id => G.allNations().find(x => x.id === id).n.name), CD);
+const hon = () => A.evaluate(() => Object.keys(G.S.nation.ach || {}).filter(k => /npx/.test(k)).sort());
+check('A earns Hostile Takeover for it, and nothing the dice or its size did not give', await until(async () => (await hon()).includes('npx-one'), 10000) && (await hon()).every(k => ['npx-one', 'npx-loud', 'npx-quiet'].includes(k)), JSON.stringify(await hon()));
 check('and are named', nm.every(n => msg.includes(n)) && /condemn the attack, and will ask the Assembly/.test(msg), msg);
 
 /* the Assembly, as the server and the page count it */
@@ -89,7 +97,7 @@ for (const [p, w] of [[A, 'A'], [B, 'B']]) {
 for (const [p, w] of [[B, 'B'], [A, 'A']]) {
   await p.evaluate(() => { const b = document.querySelector('#asmx-tab-prop'); if (b) b.click(); });
   const q = () => p.evaluate(() => document.querySelector('.asm-qs')?.textContent || '').then(plain);
-  check(`${w}: the motion to condemn Axetere waits among the proposals, from the two together`, await until(async () => { const t = await q(); return /condemn/i.test(t) && t.includes('Axetere') && t.includes(name) && t.includes(nm[0]); }, 20000), await q());
+  check(`${w}: the motion to condemn Axetere waits among the proposals, from the two together`, await until(async () => { const t = await q(); return /condemn/i.test(t) && t.includes('Axetere') && t.includes(name) && t.includes(nm[0]); }, 45000), JSON.stringify([await q(), 'first day now ' + await firstDay() + ', set to ' + first, await p.evaluate(id => (G.S.civic && G.S.civic.recs || []).filter(r => r.id === id).map(r => r.n.founded), ua)]));
 }
 await sleep(400);
 await B.locator('.asm-qs').screenshot({ path: OUT + '/npc-fall-assembly.png' }).catch(() => {});
@@ -101,6 +109,13 @@ check('the referee fights it no more', (await A.evaluate(async ([d, c]) => (awai
 await A.evaluate(() => { G.S.openIssue = null; location.hash = '#map'; }); await until(() => A.evaluate(() => G.S.view === 'map'), 8000);
 await A.evaluate(c => { G.MD.centerMain(c, 5); G.render(); }, cap); await sleep(900);
 await A.locator('canvas[data-map="main"]').screenshot({ path: OUT + '/npc-fall-map.png' }).catch(() => {});
+/* the honours on the Achievements page: Hostile Takeover earned, the secret ones hidden */
+await nav(A, 'achievements'); await sleep(500);
+await A.evaluate(() => window.dispatchEvent(new Event('beforeprint'))); await sleep(300);
+for (let i = 0; i < 3; i++) { await A.evaluate(() => { const c = document.getElementById('ach-npx-one'); if (c) c.scrollIntoView({ block: 'center' }); }); await sleep(250); }
+const cards = await A.evaluate(() => Object.fromEntries(['npx-one', 'npx-three', 'npx-let', 'obs-npx'].map(id => [id, (document.getElementById('ach-' + id) || {}).textContent || ''])));
+check('the Achievements page has them, and keeps the last a secret', /Hostile Takeover/.test(cards['npx-one']) && /Domino Theory/.test(cards['npx-three']) && /Motion Denied/.test(cards['npx-let']) && !/Last Flag/.test(cards['obs-npx']), JSON.stringify(cards).slice(0, 600));
+await A.screenshot({ path: OUT + '/npc-fall-honours.png' }).catch(() => {});
 /* kept over a reload */
 await B.reload(); await ready(B); await B.waitForSelector('.layout');
 check('B, after a reload: still gone', await until(async () => { const h = await has(B, ID); return !h.list && !h.map; }, 20000), await has(B, ID));
