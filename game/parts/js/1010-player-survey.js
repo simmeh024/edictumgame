@@ -1881,7 +1881,7 @@ const RS_BLD_RC={techcol:1,datacen:3,scipark:6};
 function rsBldRc(n){let s=0;try{for(const [k,v] of Object.entries(RS_BLD_RC))if(nbWorks(n,k))s+=v;}catch(e){}return s;}
 const rsKnows=(n,id)=>{const p=rsOf(n),r=RS_BY[id];return !!(p&&r&&rsHas(rsBitsOf(p),r.i));};
 bldUnlocked=(f=>function(n,key){if(RS_BLD[key])return rsKnows(n,RS_BLD[key])||cvBlueOk(n,key);return f.apply(this,arguments);})(bldUnlocked);
-buildProblem=(f=>function(n,ct,key,st){const r=f.apply(this,arguments);if(RS_BLD[key]&&r&&r.k==='lock'){const T=RS_BY[RS_BLD[key]];r.t=`Unlocked by research: ${T.n} (${RS_TRACKS[T.k].n}, Tier ${roman(T.t)}).`;}return r;})(buildProblem);
+buildProblem=(f=>function(n,ct,key,st){const r=f.apply(this,arguments);if(RS_BLD[key]&&r&&r.k==='lock'){const T=RS_BY[RS_BLD[key]];r.t=`Unlocked by research: ${T.n} (${RS_TRACKS[T.k].n}, Tier ${roman(T.t)}).`;r.to=T.id;}return r;})(buildProblem);
 Object.assign(DC_GLYPH,{
   techcol:{w:5.6,h:3.6,f:(q,x)=>{q.box('face',x,4.2,2.2,{win:1});dcRoof(q,{x,w:4.2,h:2.2,roof:'hip'});q.rect('cut',x+1.8,-0.9,0.6,0.9);q.ln('ink',0.18,[[x+4.8,0],[x+4.8,-3.4]]);q.poly('back',[[x+4.4,-3.4],[x+5.4,-3.4],[x+5.6,-2.9],[x+4.2,-2.9]],{ol:1});}},
   teachh:{w:5.4,h:3.4,f:(q,x)=>{q.box('face',x,3.4,2.8,{win:1});q.rect('roof',x-0.1,-2.95,3.6,0.2);q.rect('sheet',x+1.2,-2.5,1,1,{ol:1});q.rect('red',x+1.6,-2.4,0.2,0.8);q.rect('red',x+1.3,-2.1,0.8,0.2);q.box('face',x+3.4,1.8,1.9,{win:1});q.rect('cut',x+1.4,-0.8,0.6,0.8);}},
@@ -2123,7 +2123,7 @@ function rsDetailHTML(n,i,now){
     <dl class="rs-dl">${rows.map(([a,v])=>`<div><dt>${a}</dt><dd>${v}</dd></div>`).join('')}<div><dt>Effect</dt><dd class="rs-fx">${fx.length?fx.map(x=>`<span>${esc(x)}</span>`).join(''):'—'}</dd></div></dl>
     ${D.parts.length&&st!=='done'?`<p class="rs-disc"><b>${D.v<0?`Dearer by ${Math.round(-D.v*100)}%`:`Discounts ${Math.round(D.v*100)}%`}</b>: ${esc(list(D.parts.map(([l,v])=>`${l} ${v<0?'+'+Math.round(-v*100)+'% dearer':Math.round(v*100)+'%'}`)))}${D.parts.reduce((s,x)=>s+Math.max(0,x[1]),0)>RS_RULES.discMax+1e-9?' (at most 25% off in all)':''}.</p>`:''}
     ${why.length&&st==='locked'?`<div class="rs-why"><p class="lbl">Why it is locked</p><ul>${why.map(w=>`<li>${rsIco('lock',13)} ${esc(w)}</li>`).join('')}</ul></div>`:''}
-    ${btn}</aside>`;
+    ${btn}${st==='done'?'':`<p class="rs-more"><a href="#help/${r.id}">What it takes</a> · <button type="button" class="linkish" data-act="rs-goal" data-v="${rsGoalOf(n)===i?-1:i}">${rsGoalOf(n)===i?'Take off as goal':'Make it my goal'}</button></p>`}</aside>`;
 }
 /* the next institution, and how far the research is towards it */
 function rsMilestoneHTML(n,now){

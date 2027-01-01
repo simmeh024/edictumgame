@@ -843,6 +843,12 @@ def main():
         if f.endswith('.webp'):
             write(os.path.join(out, 'rsart', f), read(os.path.join(SRC, 'rsart', f), 'rb'))
 
+    # the pictures of How to play (helpShot; docs/help.md), taken in the game by tools/help-shots.mjs: /help/<name>-dark.webp
+    # and -light.webp, fetched only for a picture in view and only for the theme shown
+    for f in sorted(os.listdir(os.path.join(SRC, 'help'))):
+        if f.endswith('.webp'):
+            write(os.path.join(out, 'help', f), read(os.path.join(SRC, 'help', f), 'rb'))
+
     # the drawings made for the edicts themselves (edArt; docs/edict-pictures.md), /edart/<name>-dark.webp and -light.webp,
     # fetched only for an edict in view and only for the theme shown; the folder comes with the first of them
     if os.path.isdir(os.path.join(SRC, 'edart')):

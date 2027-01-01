@@ -40,6 +40,8 @@
                             paces them.
      bugs/<id>              a player's bug report and the team's verdict, bugImg/<id> its screenshot;
                             blimits/<uid> {b} paces them.
+     helpUse/<uid>          {t, v: {topic: 1 | -1}, q: [searches]}: what the player said of the guide's topics, and their
+                            searches that found nothing (game/parts/js/2027-01-09-help-votes.js); admins read them.
    A nation save writes nations, summaries and (when needed) nationx and space in one transaction; the rules
    check that they agree. Battles go to the referee, a Cloud Function (functions/index.js), through
    window.claude.use('referee'). */
@@ -192,8 +194,8 @@
     if (col === 'presence') return { t: serverTime() };
     /* mentorDuty/<uid> {on,t}: a mentor's on-duty switch and heartbeat, always at the server's time (the rules insist) */
     if (col === 'mentorDuty') return { on: !!(data && data.on), t: serverTime() };
-    /* papers/<region>_<edition>: filed at the server's time (the rules insist) */
-    if (col === 'papers') return Object.assign(JSON.parse(JSON.stringify(data == null ? {} : data)), { t: serverTime() });
+    /* papers/<region>_<edition>: filed at the server's time (the rules insist); helpUse/<uid> as well */
+    if (col === 'papers' || col === 'helpUse') return Object.assign(JSON.parse(JSON.stringify(data == null ? {} : data)), { t: serverTime() });
     /* frRole/<uid>: the holder's one write, "I understand" under the Ministry's letter, at the server's time (the rules
        insist), whatever the game passes */
     if (col === 'frRole') return { ok: serverTime() };
@@ -3477,7 +3479,7 @@
     /* the data is gone; now the account, with its links. The server ends it (a browser may only just after a
        sign-in); failing that the browser tries, and failing that the sign-in simply ends, and the empty
        account holds nothing of the game's */
-    L.set(LS_SUP, null); L.set(LS_SUP_SEEN, null); L.set(LS_SUP_TOLD, null); L.set(LS_SUP_NEW, null); L.set(LS_BUG, null); L.set(LS_BUG_SEEN, null); L.set('edictum.unsaved.' + u.uid, null); L.set('edictum.emailLinked.' + u.uid, null); clearRecovery(u.uid);
+    L.set(LS_SUP, null); L.set(LS_SUP_SEEN, null); L.set(LS_SUP_TOLD, null); L.set(LS_SUP_NEW, null); L.set(LS_BUG, null); L.set(LS_BUG_SEEN, null); L.set('edictum.unsaved.' + u.uid, null); L.set('edictum.emailLinked.' + u.uid, null); L.set('edictum.help.use', null); clearRecovery(u.uid);
     try { await call('accounts', { op: 'close' }); await A.auth.signOut(); }
     catch (e) { try { await u.delete(); } catch (e2) { try { await A.auth.signOut(); } catch (e3) {} } }
     /* and the copy in this browser's database, had its storage been full (game: spillForget); should that fail, the next page tries again */

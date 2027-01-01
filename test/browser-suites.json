@@ -218,7 +218,7 @@
  {"suite":"cut-off-land","name":"Land cut off from the capital: its yields, the map and the explanation","script":"test:cut-off-land","secs":12},
  {"suite":"edict-amounts","name":"An edict pays what its card says","script":"test:edict-amounts"},
  {"suite":"pick-many","name":"Picking many hexes at once: the brush in Claim, Plan and a land deal, holes, undo, on a phone","script":"test:pick-many","secs":30},
- {"suite":"help-page","name":"How to play: chapters, folding, search, links, game words","script":"test:help-page","secs":16},
+ {"suite":"help-page","name":"How to play: a page per topic, technology and building, the tree, the search, the checks, the panel","script":"test:help-page","secs":60},
  {"suite":"npc-fall","name":"A computer nation besieged, stormed and gone, for the conqueror and for another player","script":"test:npc-fall","secs":60},
  {"suite":"war-fall","name":"Sieges, surrender, the fall and rising again","script":"test:war-fall","secs":78},
  {"suite":"war-aims","name":"War aims: raids and border wars","script":"test:war-aims","secs":6},

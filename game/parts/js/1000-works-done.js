@@ -521,7 +521,7 @@ function mpRailUp(id){
   commit(n);saveSoon();const A=CS.byCell.get(p.a),B=CS.byCell.get(p.b);
   S.mpMsg=`The road from ${A?A.nm:'the city'} to ${B?B.nm:terrName(p.b)} is being relaid as a railway, ready in ${fmtDur(p.ms)}.`;render();
 }
-{const h=HELP_EXT.find(h=>h.k==='map-development');if(h&&typeof h.body==='function'){const b=h.body;h.body=function(){return b.apply(this,arguments)+`<p>Railways cost timber for their sleepers as well as iron for their rails (${esc(costText(MP_TYPES.rail.cost))} a hex), and every hex of working track takes ${fmtAmt(MP_RAIL_IRON)} iron a day to keep up, shown on its own line in the iron stockpile’s breakdown. A finished road from a city with a Railway Station can be relaid as a railway from its row under Transport, for ${esc(costText(MP_RAIL_UP))} a hex: the road closes while the rails go down.</p>`;};}}
+{const h=HELP_EXT.find(h=>h.k==='map-development');if(h&&typeof h.body==='function'){const b=h.body;h.body=function(){return b.apply(this,arguments)+`<!--part:rails--><p>Railways cost timber for their sleepers as well as iron for their rails (${esc(costText(MP_TYPES.rail.cost))} a hex), and every hex of working track takes ${fmtAmt(MP_RAIL_IRON)} iron a day to keep up, shown on its own line in the iron stockpile’s breakdown. A finished road from a city with a Railway Station can be relaid as a railway from its row under Transport, for ${esc(costText(MP_RAIL_UP))} a hex: the road closes while the rails go down.</p>`;};}}
 
 /* ── achievements ── */
 achDef('war','war-rations3','s','Marching on Its Stomach','Have three issues of field rations in hand at once.',1,x=>achYes(ratSteps(x.n,x.now||Date.now())>=RAT.max),{fm:'bool'});

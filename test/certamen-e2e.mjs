@@ -3,7 +3,7 @@
 // votes in the anonymous gallery; then the podium, the goods, the winner's Club weeks and laurel, the achievements,
 // the Hall of Champions, the calendar and the staff's page. Certamen's clock is moved by ctTest/clock (emulators only).
 //   npm run test:certamen-e2e        CT_SHOTS=<folder> keeps a picture of every category's entry and gallery
-import { player, open, ready, ownSave, found, register, until, check, finish, text, nav, chatTab, clearEmulators, sleep, restListAdmin, setClaims, nationDoc, FS_HOST, PROJECT } from './lib.mjs';
+import { player, open, ready, ownSave, found, register, until, check, finish, text, helpAt, nav, chatTab, clearEmulators, sleep, restListAdmin, setClaims, nationDoc, FS_HOST, PROJECT } from './lib.mjs';
 import { CT, ctTimes } from '../functions/certamen-core.js';
 await clearEmulators();
 const doc = path => `http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/${path}`;
@@ -216,6 +216,6 @@ check('and the plan of the seasons', /The plan of the seasons/.test(await text(C
 await shot(C, 'ct-10-staff');
 await setClaims(uids[2], {});
 
-await nav(A, 'help');
+await helpAt(A, 'certamen');
 check('How to play explains Certamen', /Certamen/.test(await text(A, '#help-certamen')) && /300 goods/.test(await text(A, '#help-certamen')));
 await finish();
