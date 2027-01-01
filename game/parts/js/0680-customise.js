@@ -422,6 +422,7 @@ document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act^="chr-"]');if(!el)return;const a=el.dataset.act;
   if(a==='chr-month'){CHR.month=el.dataset.m;render();}else if(a==='chr-reload')chrLoad(true);else if(a==='chr-print')chrPrint();else if(a.startsWith('chr-x-'))chrExport(a.slice(6));
 });
+/*@lazy-page pages*/
 function chrView(now){
   const n=S.nation;if(!n)return '';
   const v=shopVip(),member=shopMember(),head=`<header class="vh"><p class="eyebrow">The Chancery Club · private to you</p><h1>National Chronicle</h1><p>Twelve months of the decisions of ${esc(theName(n))}, and a snapshot of the nation for each day you govern. Only you can read it.</p></header>`;

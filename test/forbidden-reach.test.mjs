@@ -25,10 +25,10 @@ function page({frRole=false,isOwner=false,pv=null,obs='',view='nation',lang='en'
   const calls=[],toasts=[],snaps=[],merges=[],timers=[],went=[];
   const S={uid:'me',view,frRole,isOwner,frIn,frAdmin,nation:{name:'Testland'},msgPeer:null};
   /* the region itself (PR 5): REG_BY_ID alone knows it, and the admin page's "The region" section reads it */
-  const FR_R={id:'forbidden',name:'the Forbidden Reach',short:'A region that appears on no map',geo:{lat:[34,-22]},npcs:[{name:'Nullmark'},{name:'Errata'}]};
+  const FR_R={id:'forbidden',name:'the Forbidden Reach',short:'A region that appears on no map',geo:{lat:[34,-22]},lz:2,nn:['Nullmark','Errata']};/* as the build leaves it in every page outside the Reach: names only */
   /* FR_IN: this tab is in the Reach itself, as the holder's test account (PR 6) */
   const ctx={S,PV:pv,OBS:obs,FR_IN:frIn,esc,regName:id=>({greywater:'Greywater',terra:'Terra'})[id]||'a distant region',adminTime:t=>'T'+t,fmtDate:t=>'D'+t,
-    REG_BY_ID:{forbidden:FR_R},regClimate:()=>'Warm to subtropical',regCap:()=>350,fmt0:v=>String(v),cap1:x=>String(x).charAt(0).toUpperCase()+String(x).slice(1),obsEnter:()=>{},
+    REG_BY_ID:{forbidden:FR_R},regNpcNames:R=>R.nn,regClimate:()=>'Warm to subtropical',regCap:()=>350,fmt0:v=>String(v),cap1:x=>String(x).charAt(0).toUpperCase()+String(x).slice(1),obsEnter:()=>{},
     uiLang:()=>lang,FR_UI:{},OFFICES:{},DM_SOURCES:[],dmSeal:(b,i,p)=>`<svg data-b="${b}">${p}</svg>`,dmSetPeer:id=>{S.msgPeer=id;},
     messagesView:()=>'<ol class="bubs">letters</ol><p class="hint dm-note">Offices write…</p>',
     adminMentorRole:()=>'<div class="adp-role">Mentor</div>',ADMX:{player},

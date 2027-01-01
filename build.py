@@ -1071,7 +1071,7 @@ def main():
     # installs it anew.
     write(os.path.join(out, 'push-sw.js'), service_worker(out, build, sw_cache,
           [fb_url] + ([content_url] if content_url else []) + ([late_urls['main']] if 'main' in late_urls else []) +
-          ([lazy_urls['after']] if 'after' in lazy_urls else []) +
+          [lazy_urls[x] for x in ('after', 'pages') if x in lazy_urls] +
           [js_url, shim_url, css_url] + preload))
     write(os.path.join(out, '404.html'), with_csp(NOT_FOUND))
     size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(out) for f in fs)

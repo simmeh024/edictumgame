@@ -91,6 +91,7 @@
     "test:arms-studio": "python3 build.py && node test/arms-studio.mjs",
     "test:help-page": "python3 build.py && node test/help-page.mjs",
     "test:players-game": "python3 build.py && node test/players-game.mjs",
+    "test:pages-after-start": "python3 build.py && node test/pages-after-start.mjs",
     "test:script-studio": "python3 build.py && node test/script-studio.mjs && node test/script-studio-2.mjs",
     "test:milestone-750": "python3 build.py && node test/milestone-750.mjs",
     "test:milestone-gifts": "python3 build.py && node test/milestone-gifts.mjs",
