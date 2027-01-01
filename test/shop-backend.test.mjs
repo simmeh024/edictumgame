@@ -303,6 +303,44 @@ test('the monthly pick: one per paid month, from the collection, kept after the 
   assert.equal(s.vip, undefined); assert.deepEqual(Object.values(s.picks), ['p-moire']); assert.deepEqual((await finery(p.uid)).c, ['p-moire']);
 });
 
+/* a pack every paid month (docs/shop.md; the rules by themselves: test/club-pack.test.mjs) */
+test('the Club’s monthly pack: one permanent pack a paid month, chosen once, kept after leaving, gone with a refund; none for free days', async () => {
+  const p = await player(), q = await player(), t0 = Date.now() - H, m1 = t0 + 30 * DAY, sub = rid('sub'), wait = () => new Promise(r => setTimeout(r, 2100));
+  await rejects(call(q, { step: 'cpack', p: 'medpack' }), 'vip_required');
+  const c = await call(p, { step: 'checkout', product: 'vip' });
+  await hook('transaction.completed', pay(c.txn, { sub, period: { s: t0, e: m1 } }));
+  const per = (await shop(p.uid)).vip.per; assert.equal(per.at(-1).k, c.txn, 'the month is called by its payment');
+  for (const x of ['founder', 'signpack', 'winterpack', 'vip', 'pppass', 'nothing', '']) await assert.rejects(call(p, { step: 'cpack', p: x }), e => e.status === 'INVALID_ARGUMENT', x);
+  const r = await call(p, { step: 'cpack', p: 'medpack' }); assert.equal(r.p, 'medpack'); assert.equal(r.month, c.txn);
+  let s = await shop(p.uid); assert.ok(s.owns.medpack > t0); assert.equal(s.packs[c.txn].p, 'medpack'); const pub = new Set((await finery(p.uid)).c);
+  assert.ok(CATALOGUE.products.medpack.grants.some(id => pub.has(id)), 'its pieces are on the public list');
+  assert.ok((await db.doc('shopPerkUse/' + p.uid).get()).get('pack') > 0, 'counted as a use');
+  /* the answer lost on the way: asked again, answered again. Another: not this month */
+  await wait(); assert.equal((await call(p, { step: 'cpack', p: 'medpack' })).month, c.txn); await wait(); await rejects(call(p, { step: 'cpack', p: 'orpack' }), 'cpack_chosen');
+  /* the next month: another choice; what it has already is refused, by purchase, by choice, or inside something owned */
+  const own = await call(p, { step: 'checkout', product: 'orpack' }); await hook('transaction.completed', pay(own.txn));
+  const r2 = rid('txn'); await hook('transaction.completed', { ...pay(c.txn, { sub, period: { s: m1, e: m1 + 30 * DAY } }), id: r2, origin: 'subscription_recurring', created_at: new Date().toISOString() });
+  s = await shop(p.uid); assert.ok(s.packs[c.txn], 'kept at every settling');
+  await wait(); await rejects(call(p, { step: 'cpack', p: 'retropack' }), 'cpack_chosen'); /* paid ahead: its choice opens with the month */
+  /* refunded: the month goes, and its pack with it; the bought one stays */
+  await hook('adjustment.created', { id: rid('adj'), action: 'refund', type: 'full', status: 'approved', transaction_id: c.txn });
+  s = await shop(p.uid); assert.equal(s.owns.medpack, undefined); assert.ok(s.owns.orpack);
+  /* a membership an admin gives: the Club, and no pack */
+  await db.doc('shopComp/' + q.uid).set({ at: t0, until: t0 + 30 * DAY });
+  const qb = await call(q, { step: 'checkout', product: 'cbpack' }); await hook('transaction.completed', pay(qb.txn)); /* settles the account */
+  assert.equal((await shop(q.uid)).vip.plan, 'comp'); await wait(); await rejects(call(q, { step: 'cpack', p: 'medpack' }), 'cpack_paid');
+});
+
+test('what stands in the seal: the arms, or the quill the player prefers, published with the seal', async () => {
+  const p = await player(), t0 = Date.now() - H, c = await call(p, { step: 'checkout', product: 'vip' });
+  await hook('transaction.completed', pay(c.txn, { sub: rid('sub'), period: { s: t0, e: t0 + 30 * DAY } }));
+  assert.ok((await finery(p.uid)).cl && !('q' in (await finery(p.uid)).cl));
+  assert.deepEqual(await call(p, { step: 'seal', q: true }), { ok: true, q: true }); assert.equal((await finery(p.uid)).cl.q, 1); assert.equal((await shop(p.uid)).sealq, true);
+  await new Promise(r => setTimeout(r, 2100)); await call(p, { step: 'seal', id: '' }); assert.equal((await finery(p.uid))?.cl ?? null, null, 'no seal shown'); assert.equal((await shop(p.uid)).sealq, true, 'the choice is kept');
+  await new Promise(r => setTimeout(r, 2100)); await call(p, { step: 'seal', id: 'auto' }); assert.equal((await finery(p.uid)).cl.q, 1);
+  await new Promise(r => setTimeout(r, 2100)); await call(p, { step: 'seal', q: false }); assert.ok(!('q' in (await finery(p.uid)).cl)); assert.ok(!('sealq' in (await shop(p.uid))));
+});
+
 test('the collection grows on its day, a month’s choice stays open five weeks, and a missed one can still be made', async () => {
   const drop = CATALOGUE.products.vip.drops[0], first = Date.parse(drop.from), now0 = first - DAY;
   await config({ skew: now0 - Date.now() });

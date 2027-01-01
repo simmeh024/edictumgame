@@ -7,7 +7,7 @@
    later.
      The Founder's Package       seven founder cosmetics and a certificate, on sale until 1 February 2027, 23:59:59 UTC
      The Identity Card Pack      three designs for the nation card, rank borders kept
-     The Chancery Club (monthly) ten waiting edicts instead of five (edictCapAt), one cosmetic a paid month from its
+     The Chancery Club (monthly) ten waiting edicts instead of five (edictCapAt), one pack and one cosmetic a paid month, the cosmetic from its
                                  collection (kept for good), five design presets, the Expanded National Chronicle;
                                  two new pieces join the collection at the start of each month (the catalogue's drops),
                                  a month's choice stays open five weeks after it ends, and a Chancery seal may show
@@ -233,11 +233,20 @@ function clubSealHeld(id,v,t){const sl=clubSeals();if(!v||!SEAL_INFO[id]||!Objec
 function clubSealBest(v,t){const sl=clubSeals();let best='',most=-1;for(const id of Object.keys(sl))if(sl[id]>most&&clubSealHeld(id,v,t)){best=id;most=sl[id];}return best;}
 /* the player's own choice: an id, none (''), or not made (the best held) */
 function clubSealAuto(d){const c=d&&d.seal;return !(c===''||typeof c==='string'&&SEAL_INFO[c]);}
-function clubSealSVG(id){
+/* what stands in the wax: the nation's own arms when it shows any (q: its player prefers the Chancery's quill). In one ink,
+   and large, to be read at the 15 pixels of a chat line: the main charge alone, or the divided shield of arms without one */
+function clubSealArms(n,q){if(q||!n||typeof n!=='object')return null;let a=null;try{a=cz(n).a;}catch(e){}return a&&a.on?a:null;}
+function clubSealDevice(a,hi,ink,grand){
+  const k=grand?.104:.136,at=(x,y)=>`<g transform="translate(${(12-50*k+x).toFixed(2)},${(12-50*k+y).toFixed(2)}) scale(${k})">`,ch=a.c&&czU(a.c)?czCharge(a.c.slice(2),ink,hi,1):'';
+  if(ch)return at(0,0)+ch+'</g>';
+  const sp=czShieldPath(a.s),id='csa'+(++czSeq),z=grand?.092:.108;
+  return `<g transform="translate(${12-50*z},${12-58*z}) scale(${z})"><clipPath id="${id}"><path d="${sp}"/></clipPath><path d="${sp}" fill="${ink}"/><g clip-path="url(#${id})">${czDivBody(a.d,hi,sp)}${a.or&&CZ_ORD[a.or]?czDivBody(a.or,hi,sp):''}</g></g>`;
+}
+function clubSealSVG(id,a){
   const i=SEAL_INFO[id]||SEAL_INFO['csl-member'],[hi,lo,ink]=i.c,g='csl'+(++czSeq);let edge='';
   for(let k=0;k<16;k++){const a=k*Math.PI/8;edge+=`<circle cx="${(12+9.4*Math.cos(a)).toFixed(2)}" cy="${(12+9.4*Math.sin(a)).toFixed(2)}" r="2.3"/>`;}
   const laurel=i.grand?`<path d="M6.3,16.2C5.2,13 5.6,9.6 7.8,7.2M17.7,16.2C18.8,13 18.4,9.6 16.2,7.2" fill="none" stroke="${ink}" stroke-width=".9" stroke-linecap="round" stroke-dasharray="1.2 .9"/>`:'';
-  return `<svg viewBox="0 0 24 24" aria-hidden="true"><defs><radialGradient id="${g}" cx=".36" cy=".3" r=".82"><stop offset="0" stop-color="${hi}"/><stop offset="1" stop-color="${lo}"/></radialGradient></defs><g fill="url(#${g})">${edge}<circle cx="12" cy="12" r="9.4"/></g><circle cx="12" cy="12" r="7.2" fill="none" stroke="${ink}" stroke-opacity=".5" stroke-width=".7"/>${laurel}<path d="M9.6,17C10.2,13.2 12,9.8 15.6,6.8C15.2,10.2 13.4,13.4 10.4,16Z" fill="${ink}" fill-opacity=".88"/><path d="M9.6,17L13.4,10.4" stroke="${hi}" stroke-width=".5"/></svg>`;
+  return `<svg viewBox="0 0 24 24" aria-hidden="true"><defs><radialGradient id="${g}" cx=".36" cy=".3" r=".82"><stop offset="0" stop-color="${hi}"/><stop offset="1" stop-color="${lo}"/></radialGradient></defs><g fill="url(#${g})">${edge}<circle cx="12" cy="12" r="9.4"/></g>${a?laurel+clubSealDevice(a,hi,ink,i.grand):`<circle cx="12" cy="12" r="7.2" fill="none" stroke="${ink}" stroke-opacity=".5" stroke-width=".7"/>${laurel}<path d="M9.6,17C10.2,13.2 12,9.8 15.6,6.8C15.2,10.2 13.4,13.4 10.4,16Z" fill="${ink}" fill-opacity=".88"/><path d="M9.6,17L13.4,10.4" stroke="${hi}" stroke-width=".5"/>`}</svg>`;
 }
 NORM_HOOKS.push((n,d)=>{if(d&&d.iqv===1||Array.isArray(n.inbox)&&deskN(n.inbox)>CAP_BASE)n.iqv=1;});
 
@@ -433,7 +442,7 @@ function shopConnect(){if(hmQuiet())return;
   try{SHOP.unsub=S.db.doc('shop/'+S.uid).as('shop.own').onSnapshot(s=>shopTake(s.exists?s.data():{},false),()=>{});}catch(e){}
   try{SHOP.finUnsub=S.db.collection('finery').where('reg','==',REG.id).as('shop.finery').onSnapshot(qs=>{
     const m=new Map(),cm=new Map(),bx=new Map(),fn=new Map();for(const d of qs.docs){const x=d.data()||{},c=x.c;if(Number.isInteger(x.fno)&&x.fno>0)fn.set(d.id,x.fno);if(Array.isArray(c))m.set(d.id,new Set(c.filter(id=>typeof id==='string'&&shopIs(id))));
-      const cl=x.cl;if(cl&&typeof cl==='object'&&typeof cl.s==='string')cm.set(d.id,{s:cl.s,u:+cl.u||0,m:+cl.m||0,f:Array.isArray(cl.f)?cl.f.filter(v=>typeof v==='number'):[],d:cl.d===1});
+      const cl=x.cl;if(cl&&typeof cl==='object'&&typeof cl.s==='string')cm.set(d.id,{s:cl.s,u:+cl.u||0,m:+cl.m||0,f:Array.isArray(cl.f)?cl.f.filter(v=>typeof v==='number'):[],d:cl.d===1,q:cl.q===1});
       /* boxed newspaper advertisements: until when the server vouches for them (functions/shop.js, adbox) */
       if(typeof x.bx==='number'&&isFinite(x.bx)&&x.bx>0)bx.set(d.id,x.bx);}
     const sig=JSON.stringify([[...m].map(([k,v])=>[k,[...v].sort()]),[...cm],[...bx],[...fn]]);SHOP.fin=m;SHOP.cl=cm;SHOP.bx=bx;SHOP.fno=fn;if(sig===SHOP.finSig)return;SHOP.finSig=sig;shopBump();},()=>{});}catch(e){}
@@ -606,6 +615,11 @@ async function shopSeal(id){
   if(SHOP.busy||id&&id!=='auto'&&!SEAL_INFO[id])return;SHOP.busy='seal';SHOP.err='';render();
   try{await shopReq({step:'seal',id});toast(id==='auto'?'The best seal you hold shows beside your nation’s name, and moves up as your months add up.':id?`The ${SEAL_INFO[id].n} now shows beside your nation’s name.`:'No seal shows beside your nation’s name now.');}catch(e){SHOP.err=shopErr(e);}finally{SHOP.busy='';render();}
 }
+/* what stands in the seal: the nation's arms, or the quill (q) */
+async function shopSealQ(q){
+  if(SHOP.busy)return;SHOP.busy='seal';SHOP.err='';render();
+  try{await shopReq({step:'seal',q});toast(q?'Your seal shows the Chancery’s quill now.':'Your seal shows your own arms now.');}catch(e){SHOP.err=shopErr(e);}finally{SHOP.busy='';render();}
+}
 async function shopPick(id){
   if(SHOP.busy||!SHOP_IDS.vip.includes(id))return;SHOP.busy='pick';SHOP.err='';render();
   try{await shopReq({step:'pick',key:id});toast({m:`${cap1(UNLOCKS[id].n)} is yours to keep. Find it in Customise.`,links:[{kind:'unlock',id}]});}catch(e){SHOP.err=shopErr(e);}finally{SHOP.busy='';render();}
@@ -629,6 +643,7 @@ document.addEventListener('click',e=>{
   else if(a==='shop-resume')shopResume();
   else if(a==='shop-pick')shopPick(el.dataset.id);
   else if(a==='shop-seal')shopSeal(el.dataset.id||'');
+  else if(a==='shop-seal-q')shopSealQ(el.dataset.q==='1');
   else if(a==='shop-dismiss'){SHOP.err='';render();}
   else if(a==='shop-spot-try')spotTry(el.dataset.id,el.dataset.k);
   else if(a==='shop-spot-pack')spotPack(el.dataset.p);
@@ -667,15 +682,15 @@ asmWho=(f=>function(id){const h=f.apply(this,arguments);let x=null;try{x=asmRecs
 function clubSealOf(n){
   if(!n||typeof n!=='object'||n.npc)return null;const t=shopNow();
   if(shopMine(n)){const d=SHOP.doc;if(!d||!d.vip)return null;const id=clubSealAuto(d)?clubSealBest(d.vip,t):d.seal;
-    return id&&clubSealHeld(id,d.vip,t)?{id,m:clubTenure(d.vip,t)}:null;}
+    return id&&clubSealHeld(id,d.vip,t)?{id,m:clubTenure(d.vip,t),a:clubSealArms(n,d.sealq)}:null;}
   const uid=flIdOf(n),cl=uid?SHOP.cl.get(uid):null;if(!cl)return null;const v={until:cl.u,m:cl.m,f:cl.f},id=cl.d?clubSealBest(v,t):cl.s;
-  return id&&clubSealHeld(id,v,t)?{id,m:clubTenure(v,t)}:null;
+  return id&&clubSealHeld(id,v,t)?{id,m:clubTenure(v,t),a:clubSealArms(n,cl.q)}:null;
 }
 function clubSealPill(x,sm){
   const i=SEAL_INFO[x.id];if(!i)return '';const need=clubSeals()[x.id]||0;
   const tip=need?`${i.n}: ${need>=24?'two years':need+' months'} or more in the Chancery Club`:'A member of the Chancery Club';
   const lbl=need?`Chancery Club · ${need>=24?'two years':need+' months'}`:'Chancery Club';
-  return `<span class="club-seal${sm?' sm':''}" data-seal="${esc(x.id.slice(4))}" title="${esc(tip)}">${clubSealSVG(x.id)}<span class="${sm?'founder-sr':'club-seal-l'}">${esc(sm?tip:lbl)}</span></span>`;
+  return `<span class="club-seal${sm?' sm':''}" data-seal="${esc(x.id.slice(4))}" title="${esc(tip)}">${clubSealSVG(x.id,x.a)}<span class="${sm?'founder-sr':'club-seal-l'}">${esc(sm?tip:lbl)}</span></span>`;
 }
 shopBadge=(f=>function(n,sm){const b=f.apply(this,arguments);let x=null;try{x=clubSealOf(n);}catch(e){}return x?b+clubSealPill(x,sm):b;})(shopBadge);
 /* the small marks beside a nation known only by its id (a treaty's other side): none for a computer nation */

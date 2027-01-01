@@ -344,6 +344,11 @@ check('the Edicts page counts to ten', /10 of 10 on your desk/.test(await txt(A,
 /* the monthly pick */
 await go(A, 'shop');await openClub(A);await click(A, '[data-act="shop-pick"][data-id="p-moire"]');
 check('the monthly pick is kept on the public list', !!(await until(async () => { const r = await restGet('finery/' + aUid); return r.status === 200 && JSON.stringify(r.body).includes('p-moire'); }, 8000)));
+/* the month's pack (docs/shop.md › A pack every paid month): chosen on the same page, owned by the server's word; the refund of the month, further down, takes it back */
+await sleep(2100);await click(A, '.cpk [data-act="cpk-pick"][data-p="mayapack"]');await click(A, '.cpk-take [data-act="cpk-take"]');
+check('a pack of the player’s choice for the paid month, owned once the server has it', !!(await until(() => A.evaluate(ids => { const d = G.SHOP.SHOP.doc; return !!(d && d.owns && d.owns.mayapack && Object.values(d.packs || {}).some(x => x.p === 'mayapack')) && ids.every(id => G.SHOP.held().includes(id)); }, CATALOGUE.products.mayapack.grants), 8000)));
+check('and the page says which it was, with no second one to choose', !!(await until(async () => /For this month you chose the Mayan Pack/.test(await txt(A, '.cpk')) && !(await A.$('[data-act="cpk-pick"]')), 6000)), await txt(A, '.cpk'));
+await sleep(2100);
 await shot(A, '.shop-vip', 'shop-vip-member.png');
 /* the Chancery seal: the best held shown from the start, hidden and shown again in the Shop, then beside the name for
    the player and for the neighbour */
@@ -355,11 +360,15 @@ check('Show no seal takes it down', !!(await until(async () => !(await sealPub()
 await sleep(2100);
 await click(A, '[data-act="shop-seal"][data-id="auto"]');
 check('and showing the best held puts it back', !!(await until(async () => await sealPub() && /Shown/.test(await txt(A, '.club-sl.on')) && /the best seal you hold/.test(await txt(A, '.shop-vip')), 8000)));
+/* the seal carries the nation's arms, drawn by every game from the nation's own record */
+await A.evaluate(() => { const n = G.clone(G.S.nation); n.cz = { ...(n.cz || {}), a: { s: 'heater', d: 'plain', t: ['azure', 'or'], c: 'c-lion', ct: 'or', m: 0, on: 1 } }; G.commit(n); G.PG.saveSoon(); G.render(); });
+const QUILL = 'M9.6,17C10.2,13.2', armsIn = p => p.evaluate(q => { G.render(); const s = document.querySelector('.hero .club-seal[data-seal="member"]'); return !!s && !s.innerHTML.includes(q) && s.querySelectorAll('path').length > 3; }, QUILL);
 await go(A, 'nation');await A.evaluate(() => scrollTo(0, 0));
 check('beside the name on the player’s own nation card', !!(await until(() => A.evaluate(() => !!document.querySelector('.hero .club-seal[data-seal="member"]')), 6000)));
 await shot(A, '.hero.id-sec', 'shop-hero-seal.png');
 await B.evaluate(id => { location.hash = 'visit/' + id; }, aUid);await sleep(900);
 check('and on the neighbour’s view of it', !!(await until(() => B.evaluate(() => { G.render(); return !!document.querySelector('.hero .club-seal[data-seal="member"]'); }), 10000)));
+check('with the nation’s own arms in it, for the player and for the neighbour', await armsIn(A) && !!(await until(() => armsIn(B), 20000)));
 /* presets */
 /* the presets are folded under Saved looks; opened once, they stay open while the page is drawn again */
 await go(A, 'customise');await czSection(A, 'e');await click(A, '#cz-club>summary');
@@ -387,7 +396,7 @@ await A.evaluate(() => { G.SHOP.PRE.failAt = 0; G.render(); });
 check('and they load again', !!(await until(() => A.evaluate(() => !!document.querySelector('[data-act="pre-load"][data-k="2"]') && !!G.SHOP.PRE.doc && Object.keys(G.SHOP.PRE.doc).length === 4), 8000)));
 /* Club idea 4: the first week, on the main page; idea 7: Chancery Cases (while a month's case is open) */
 await go(A, 'nation');await A.evaluate(() => scrollTo(0, 0));
-check('a new member’s first week on the main page, the pick and the preset ticked off', !!(await until(async () => /Your first week in the Chancery Club/.test(await txt(A, '.cr4-week')) && /[2-5] of 5/.test(await txt(A, '.cr4-week-hd .chip')), 6000)), await txt(A, '.cr4-week'));
+check('a new member’s first week on the main page, the pack, the pick and the preset ticked off', !!(await until(async () => /Your first week in the Chancery Club/.test(await txt(A, '.cr4-week')) && /[3-6] of 6/.test(await txt(A, '.cr4-week-hd .chip')), 6000)), await txt(A, '.cr4-week'));
 await A.evaluate(() => { location.hash = 'cases'; });
 check('the Chancery Cases page', !!(await until(() => A.evaluate(() => !!document.querySelector('.cr4-cases')), 8000)));
 if (await until(() => A.evaluate(() => !!document.querySelector('[data-act="cr4-ans"][data-ch="0"]')), 4000)) {
@@ -453,6 +462,7 @@ await go(A, 'issues');
 check('the Edicts page says why nothing new arrives', /membership has ended\. All 10 waiting edicts stay/.test(await txt(A, '.vh')));
 await A.reload();await A.waitForFunction(() => window.G && G.S && G.S.nation);await sleep(1500);
 check('and after a reload, still ten', (await A.evaluate(() => G.S.nation.inbox.length)) === 10);
+check('the pack of a month that was refunded goes back', !!(await until(() => A.evaluate(() => { const d = G.SHOP.SHOP.doc; return !!d && !G.SHOP.SHOP.cached && !(d.owns || {}).mayapack; }), 10000)));
 check('the pick stays after the membership', (await A.evaluate(() => G.SHOP.held())).includes('p-moire'));
 await B.evaluate(() => { location.hash = 'map'; });await sleep(300);await B.evaluate(id => { location.hash = 'visit/' + id; }, aUid);
 check('the wax seal ends with the membership, for the neighbour too', !!(await until(() => B.evaluate(() => { G.render(); return !!document.querySelector('.hero') && !document.querySelector('.hero .club-seal'); }), 10000)));

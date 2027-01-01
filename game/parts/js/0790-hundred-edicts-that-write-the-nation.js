@@ -768,7 +768,7 @@ async function pstArt(n,L,k){
     const a=czArmsOn(n)?cz(n).a:null,out={},z=Math.max(1,(k||3)/3);
     if(a)out.arms=await pstImg(czArmsSVG(a).replace('class="cz-ol"',`stroke="${L.ol}"`),Math.round(318*z),Math.round(378*z));
     out.flag=await pstImg(flagSVG(n.flag,'Flag'),Math.round(468*z),Math.round(312*z));
-    if(L.seal)out.seal=await pstImg(clubSealSVG(pstSealId()),Math.round(150*z),Math.round(150*z));
+    if(L.seal)out.seal=await pstImg(clubSealSVG(pstSealId(),clubSealArms(n,SHOP.doc&&SHOP.doc.sealq)),Math.round(150*z),Math.round(150*z));
     /* a browser that will not let a canvas be read back after such a picture gets the poster without them */
     const im=out.flag||out.arms;
     if(im){const t=document.createElement('canvas');t.width=t.height=2;const q=t.getContext('2d');q.drawImage(im,0,0,2,2);q.getImageData(0,0,1,1);}

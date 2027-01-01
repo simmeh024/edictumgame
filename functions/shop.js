@@ -30,6 +30,10 @@
      perk {k}              a member used a Club perk today (Club idea 17, PERKS), counted once a day each
      pick {key}            the Chancery Club's monthly pick: one cosmetic from its collection per paid month, from the
                              pieces released by then; a month's choice stays open until PICK_GRACE after it ends
+     cpack {p}             the pack a paid month of the Club brings: one permanent pack on sale that the nation does not
+                             own, for the earliest paid month with none chosen yet (shop-core.js, packPeriod)
+     seal {q}              what stands in the wax of the nation's seal: its own arms (q false, as before any choice) or the
+                             Chancery's quill (true)
      seal {id}             the Chancery seal the player shows beside the nation's name ('' for none, 'auto' for the
                              best held, as before any choice): the plain one while a member, the others after so many
                              months of membership (shop-core.js, SEALS)
@@ -53,10 +57,12 @@
                             (tools/admin/set-paddle.mjs). Nobody reads it but this code.
      shop/{uid}             what the player owns, which only they read: {owns: {founder?, idpack?}, vip?: {until,
                             from, runs, per, status, cancelAt, renews, n, m, f, pauseAt?, resumeAt?}, picks: {periodStart: id},
-                            cases?: {'YYYY-MM': [answers]}, seal?, sv, adbox?, fg?, xg?, pw?, ag?, agl?, set?, pass?, passb?, prc?, cr?, pend, notes, reg}
+                            cases?: {'YYYY-MM': [answers]}, packs?: {month: {p, t}}, seal?, sealq?, sv, adbox?, fg?, xg?, pw?, ag?, agl?, set?, pass?, passb?, prc?, cr?, pend, notes, reg}
                             (set {n, p}: how many packs the Signature Set brings, and the ones chosen; pass {season: when
                             paid}: Par Pari Season Passes, passb: the ranks whose Club reward was open before each)
                             (seal: the player's own choice, '' for none, absent until chosen; sv: SEAL_V when worked out)
+                            (packs: the pack chosen for each paid month of the Club (step cpack); sealq: true for the
+                            quill in the seal's wax instead of the nation's arms)
                             (fg: the pack chosen as the founders' thank-you gift, whether or not it counts now; xg: the pack
                             chosen as the Christmas present; pw: how many free packs won in the game are still to be
                             chosen (step prize); ag {p: when}:
@@ -64,9 +70,9 @@
                             agl [{p, on, t}]: each pack an admin gave (on) or took back, of which the Edictum Team writes
                             the player a letter in the game, oldest first)
      finery/{uid}           {c: [cosmetic ids], reg, cl?, bx?}: the shop cosmetics every other player's game checks before it
-                            shows them (a nation's own record cannot vouch for them); cl {s, u, m, f, d?}: the Chancery seal
+                            shows them (a nation's own record cannot vouch for them); cl {s, u, m, f, d?, q?}: the Chancery seal
                             shown (the one chosen, or with d the best held, unless none was chosen), and the membership's end
-                            and months that decide it;
+                            and months that decide it (q: the quill stands in it, not the arms);
                             bx, only once they box their newspaper advertisements (adbox): the membership's end
      shopMail/{uid}         {e, at}: the email address a guest gave to buy or to take the Christmas present, so the team can
                             find the purchase again if the guest nation is lost; deleted with the account
@@ -116,7 +122,7 @@ import { almCalPath, almCalServe } from './almanac.js';
 import { MAIL_IN_PATH, mailInHook } from './mail-in.js';
 import { validEmail } from './mail-core.js';
 import { ppRecord, ppLapisUp, ppRungs, ppClubIds, ppClubOld, ppClubRise, ppSeasonEnd } from './parpari-core.js';
-import { CATALOGUE, PRODUCTS, CLUB, GIFTABLE, GRANTABLE, REQUIRED, FOUNDER_CUTOFF, FOUNDER_DAYS, RENEWING, FOUNDER_GIFT, XMAS_GIFT, xmasPacks, CLUB_IDS, SEALS, BASKET, BASKET_MAX, BASKETABLE, clubReleased, sealHeld, sealBest, SEAL_V, saleKey, saleDiscount, checkoutDiscount, verifySignature, txFacts, txUnits, subFacts, adjFacts, refundState, entitlement, pickPeriod, addMonths, CASES, caseOpens, caseCloses, caseAnswers, caseDone, PERKS, SET, setPicks, setPacks, PASS, passSeasons, passNext, passFrom, clubRuns } from './shop-core.js';
+import { CATALOGUE, PRODUCTS, CLUB, GIFTABLE, GRANTABLE, REQUIRED, FOUNDER_CUTOFF, FOUNDER_DAYS, RENEWING, FOUNDER_GIFT, XMAS_GIFT, xmasPacks, clubPacks, packPeriod, CLUB_IDS, SEALS, BASKET, BASKET_MAX, BASKETABLE, clubReleased, sealHeld, sealBest, SEAL_V, saleKey, saleDiscount, checkoutDiscount, verifySignature, txFacts, txUnits, subFacts, adjFacts, refundState, entitlement, pickPeriod, addMonths, CASES, caseOpens, caseCloses, caseAnswers, caseDone, PERKS, SET, setPicks, setPacks, PASS, passSeasons, passNext, passFrom, clubRuns } from './shop-core.js';
 /* the version of what each product grants (the catalogue's grantsV): an account settled under an older one is settled again */
 const P0until = p => { const u = CATALOGUE.products[p] && CATALOGUE.products[p].until; const t = u ? Date.parse(u) : NaN; return isFinite(t) ? t : 0; };
 /* a product sold from a day on (the catalogue's from, as the Winter Pack from 1 December): no checkout opens before it */
@@ -310,7 +316,7 @@ async function settle(cfg, uid) {
     const xgift = xgDoc.exists ? { p: xgDoc.get('p'), at: Number(xgDoc.get('at')) || 0 } : null;
     const grants = grantDoc.exists ? Object.fromEntries(Object.entries(grantDoc.get('p') || {}).map(([p, g]) => [p, Number(g && g.at) || 0])) : {};
     const set = setDoc.exists ? setDoc.get('p') || {} : {};
-    const now = clock(cfg), picks = shop.get('picks') || {}, cases = shop.get('cases') || {}, facts = { txs, adjs, subs: subMap, picks, cases, now, comp, prizes, shortPrizes, fivePrizes, weekPrizes, fgift, xgift, set, grants, won };
+    const now = clock(cfg), picks = shop.get('picks') || {}, cases = shop.get('cases') || {}, packs = shop.get('packs') || {}, facts = { txs, adjs, subs: subMap, picks, packs, cases, now, comp, prizes, shortPrizes, fivePrizes, weekPrizes, fgift, xgift, set, grants, won };
     /* One Month at the Chancery: the Founder's Package's thirty days, given once per founder (shopPrize fd: when; fdr: 1 for
        a founder who bought before they were part of it) once an admin has switched them on (shopMeta/fdays on, Admin ›
        Shop: functions/admin.js founderDays, with its dry run). Kept by the key, so a webhook retried or a settle run twice
@@ -330,6 +336,8 @@ async function settle(cfg, uid) {
     const doc = { v: 1, owns: e.owns, picks, pend, notes: e.notes.slice(-10), reg, at: now, gv: GRANTS_V };
     /* Chancery Cases decided (step case): kept like the picks */
     if (cases && typeof cases === 'object' && Object.keys(cases).length) doc.cases = cases;
+    /* the packs chosen for paid months of the Club (step cpack) */
+    if (packs && typeof packs === 'object' && Object.keys(packs).length) doc.packs = packs;
     /* the Club's rewards at Par Pari's rank-ups (docs/par-pari.md › Club rewards at every rank-up): prc the ranks opened, which
        only grow, a season at a time (joining opens every rank already reached), and cr when the account was a member who
        opens them. Their pieces are in the finery like a pack's */
@@ -364,7 +372,9 @@ async function settle(cfg, uid) {
     const seal = picked ? chosen : e.vip ? sealBest(e.vip, now) : '';
     if (picked) doc.seal = chosen;
     doc.sv = SEAL_V;
-    const cl = seal && e.vip ? { s: seal, u: e.vip.until, m: e.vip.m, f: e.vip.f, ...(picked ? {} : { d: 1 }) } : null;
+    /* the nation's own arms stand in the wax (the games draw them from its record), unless the player prefers the quill */
+    if (shop.get('sealq') === true) doc.sealq = true;
+    const cl = seal && e.vip ? { s: seal, u: e.vip.until, m: e.vip.m, f: e.vip.f, ...(picked ? {} : { d: 1 }), ...(doc.sealq ? { q: 1 } : {}) } : null;
     /* boxed classified advertisements in the region's newspaper, a Club perk: once the player chooses them (step adbox),
        finery bx says until when the membership runs, and the games box their advertisements placed before then */
     if (shop.get('adbox') === true) doc.adbox = true;
@@ -746,10 +756,47 @@ async function pick(cfg, uid, d) {
   });
 }
 
+/* the pack a paid month of the Club brings (shop-core.js, packPeriod): one on sale for good that the nation does not own. A
+   choice stands: the same pack sent again (its answer was lost on the way) is answered as before. */
+async function clubPack(cfg, uid, d) {
+  const p = typeof d.p === 'string' ? d.p : '', now = clock(cfg), name = k => (CATALOGUE.products[k] && CATALOGUE.products[k].name) || 'pack';
+  if (!clubPacks(now, k => !!cfg.prices[k]).includes(p)) throw new HttpsError('invalid-argument', 'Choose one of the packs on sale.');
+  await pace(uid, 's', 2000);
+  const db = getFirestore(), ref = db.doc('shop/' + uid), first = await ref.get();
+  /* a record from before paid months were named (vip.per k) is worked out again first */
+  if (first.get('vip') && (Number(first.get('sv')) || 1) < SEAL_V) await settle(cfg, uid);
+  const month = await db.runTransaction(async tx => {
+    const [s, use] = await tx.getAll(ref, db.doc('shopPerkUse/' + uid)), packs = { ...((s.exists && s.get('packs')) || {}) }, vip = s.get('vip'), owns = (s.exists && s.get('owns')) || {}, per = packPeriod(vip, now, packs);
+    const had = Object.keys(packs).find(k => packs[k] && packs[k].p === p);
+    if (had && owns[p]) return had;
+    if (!per) {
+      const cur = (vip && Array.isArray(vip.per) ? vip.per : []).find(x => x.k && x.s <= now && now < x.e);
+      if (cur && packs[cur.k]) refuse('cpack_chosen', `You have already chosen this month’s pack: the ${name(packs[cur.k].p)}. The next choice comes with your next paid month.`);
+      if (vip && now < vip.until) refuse('cpack_paid', 'A pack comes with each paid month of The Chancery Club, not with free days of it.');
+      refuse('vip_required', 'A pack each month is for members of The Chancery Club.');
+    }
+    if (owns[p] || includedIn(p, owns)) refuse('owned', `You already own the ${name(p)}. Choose another pack.`);
+    packs[per.k] = { p, t: now };
+    tx.update(ref, { packs, at: now });
+    perkTx(tx, uid, 'pack', now, use.exists ? Number(use.get('pack')) || 0 : 0);
+    return per.k;
+  });
+  await settle(cfg, uid);
+  return { ok: true, p, month };
+}
+
 /* the Chancery seal shown beside the nation's name, or none (''), or 'auto': the best held, as before any choice.
    Choosing one needs it to be held now; the games then show it while it is held, by the figures settle() publishes with
    it (finery cl). */
 async function seal(cfg, uid, d) {
+  /* what stands in it: the nation's arms, or the quill */
+  if (typeof d.q === 'boolean') {
+    await pace(uid, 's', 2000);
+    await getFirestore().doc('shop/' + uid).set({ sealq: d.q ? true : FieldValue.delete() }, { merge: true });
+    await settle(cfg, uid);
+    await perkUse(uid, 'seal').catch(() => {});
+    return { ok: true, q: d.q };
+  }
   const auto = d.id === 'auto', id = !auto && typeof d.id === 'string' ? d.id : '';
   if (id && !Object.hasOwn(SEALS, id)) throw new HttpsError('invalid-argument', 'Choose one of the Chancery seals.');
   await pace(uid, 's', 2000);
@@ -1133,7 +1180,7 @@ async function perkUse(uid, k, now = Date.now()) {
   });
 }
 async function perk(cfg, uid, d) {
-  const k = PERKS.includes(d.k) && !['pick', 'seal', 'adbox', 'case'].includes(d.k) ? d.k : '';
+  const k = PERKS.includes(d.k) && !['pick', 'pack', 'seal', 'adbox', 'case'].includes(d.k) ? d.k : '';
   if (!k) throw new HttpsError('invalid-argument', 'Unknown perk.');
   const db = getFirestore(), now = clock(cfg), vip = (await db.doc('shop/' + uid).get()).get('vip');
   /* a preview of the Club (idea 15) is counted for anyone; the perks only for members */
@@ -1203,7 +1250,8 @@ export async function shopStep(uid, d) {
     const moved = shop.exists && nation.exists && shop.get('reg') !== nation.get('reg'), uncounted = shop.exists && !!shop.get('vip') && shop.get('vip').m == null;
     /* a pack that has grown since this account's finery was worked out (the catalogue's grantsV): its new pieces, now */
     const grown = shop.exists && Object.keys(shop.get('owns') || {}).length > 0 && (shop.get('gv') || 1) < GRANTS_V;
-    /* a membership worked out before members showed their best seal by default (SEAL_V): published now, once */
+    /* a membership worked out before members showed their best seal by default, or before its paid months
+       were named for their packs (SEAL_V): worked out now, once */
     const sealOld = shop.exists && !!shop.get('vip') && (Number(shop.get('sv')) || 1) < SEAL_V;
     /* Club rewards of Gold or above kept before Lapis came between: the ones of Lapis' ranks come with them, once (ppClubOld),
        a member still or not */
@@ -1228,6 +1276,7 @@ export async function shopStep(uid, d) {
   if (d.step === 'pause') return pause(cfg, uid, d);
   if (d.step === 'case') return chanceryCase(cfg, uid, d);
   if (d.step === 'pick') return pick(cfg, uid, d);
+  if (d.step === 'cpack') return clubPack(cfg, uid, d);
   if (d.step === 'seal') return seal(cfg, uid, d);
   if (d.step === 'adbox') return adbox(cfg, uid, d);
   if (d.step === 'fgift') return founderGift(cfg, uid, d);

@@ -209,8 +209,11 @@ function shpClubStrip(t){
   const v=shopVip(),mem=shopMember(),picks=SHOP.doc&&SHOP.doc.picks||{},last=clubDrops().filter(d=>d.from<=t).pop(),now=new Date(t),m=last&&new Date(last.from);
   const mon=now.toLocaleDateString('en-GB',{month:'long',timeZone:'UTC'}),fresh=last&&m.getUTCMonth()===now.getUTCMonth()&&m.getUTCFullYear()===now.getUTCFullYear()?last.ids.length:0;
   let a='The Chancery Club',b='';
-  if(mem&&clubPerOpen(v,picks,t).length){a=`Your ${mon} piece is waiting`;b='Choose one from the collection, yours for good';}
+  const pk=cpkOpen(v,t),pc=mem&&clubPerOpen(v,picks,t).length;
+  if(pk.length&&cpkAvail().length){a=`Your ${cpkMon(pk[0])} pack${pc?' and piece are':' is'} waiting`;b=`Choose one of ${cpkAvail().length} packs, yours for good`;}
+  else if(pc){a=`Your ${mon} piece is waiting`;b='Choose one from the collection, yours for good';}
   else if(mem)b=v.renews&&!v.cancelAt&&!v.pauseAt?'Member, renews on '+shopDate(v.renews):'Member until '+shopDate(v.until);
+  else if(cpkAvail().length)b=`${shopPay('vip')} a month, with a pack of your choice each time`;
   else b=`${shopPay('vip')} a month${fresh?`, ${shopNumW(fresh)} new piece${fresh===1?'':'s'} in ${mon}`:''}`;
   return `<button type="button" class="shp-strip club" data-act="shop-tab" data-v="club">${clubSealSVG('csl-member')}<span><b>${esc(a)}</b> <span>${esc(b)}</span></span>${shpIc(SHP_I.go)}</button>`;
 }
@@ -243,7 +246,7 @@ const shopBySet=p=>{const s=SHOP.doc&&SHOP.doc.set;return !!s&&Array.isArray(s.p
 function shpMine(n,t,cards){
   const own=cards.filter(c=>c.own),kept=cards.filter(c=>!c.own&&c.sell&&SHOP.wish.has(c.p)),pic=(p,k)=>`<span class="shp-th" aria-hidden="true" ${shpBg(p)}>${shpScene(p)}${shpArt(shpPk(p).m[0],n,p)}</span>`;
   const row=c=>{const p=c.p,D=SHOP.doc||{},at=D.owns&&D.owns[p],g=SHOP.gr[p],thump=g&&Date.now()-g<4000,from=shopGiftFrom(p);
-    const how=!shopOwns(p)?'Comes with '+shopWith(p):shopBySet(p)?'Chosen with your Signature Set':D.fg===p?'Founder’s gift':from?'A gift from '+from:at?'Yours since '+shopDate(at):'Yours for good';
+    const how=!shopOwns(p)?'Comes with '+shopWith(p):shopBySet(p)?'Chosen with your Signature Set':cpkOf(p)?'Chosen with the Chancery Club':D.fg===p?'Founder’s gift':from?'A gift from '+from:at?'Yours since '+shopDate(at):'Yours for good';
     return `<li class="shp-row${g?' granted':''}${thump?' thump':''}" data-p="${p}"><button type="button" class="shop-cd-open" data-act="shop-open" data-p="${p}">${pic(p)}<span class="shp-rt"><b>${esc(c.name)}</b> <span class="shop-cd-own">${shopPieces(p)} pieces · ${esc(how)}</span></span></button>
       <span class="shp-ra">${shopWearBtn(p)}<button type="button" class="btn ghost" data-act="go" data-v="customise">Customise</button></span>${g?'<span class="shop-granted" aria-hidden="true">Granted</span>':''}</li>`;};
   const save=c=>`<li class="shp-row"><button type="button" class="shop-cd-open" data-act="shop-open" data-p="${c.p}">${c.gift?`<span class="shp-th" aria-hidden="true" style="--bg:#3b2f14">${clubSealSVG('csl-member')}</span>`:pic(c.p)}<span class="shp-rt"><b>${esc(c.name)}</b> <span class="shop-tag">${shopWas(c.p,true)}${esc(shopPay(c.p))}</span></span>${shpIc(SHP_I.go)}</button></li>`;
@@ -305,7 +308,7 @@ function shpPack(c,n,t){
   const words=`<details class="shp-words" id="shp-words"${SHOP.words?' open':''}><summary>${p==='founder'?'These':'All'} ${N} pieces in words</summary><ul class="shop-list">${ids.map(id=>`<li><b>${esc(shpName(id))}</b>: ${esc(shpSay(id))}.</li>`).join('')}</ul></details>`;
   let state='';
   if(own){const at=SHOP.doc&&SHOP.doc.owns&&SHOP.doc.owns[p],from=shopGiftFrom(p),X=[p==='founder'?'<button type="button" class="linkish" data-act="shop-cert">See your certificate</button>':'',p==='embpack'?'<button type="button" class="linkish" data-act="go" data-v="messages">Write a letter</button>':'',p==='cartopack'?'<button type="button" class="linkish" data-act="ctg-mc-set">Map colours in Customise</button>':'',ids.some(id=>UNLOCKS[id].k==='ppback')?'<button type="button" class="linkish" data-act="shop-studio">The card back, in Par Pari</button>':''].filter(Boolean);
-    state=`<p class="shop-owned"><span class="chip ok">${shopOwns(p)?'Owned':'Included'}</span> ${shopOwns(p)?(at?`since ${esc(shopDate(at))}.`:'')+(from?` A gift from ${esc(from)}.`:'')+(SHOP.doc&&SHOP.doc.fg===p?' Your founder’s thank-you gift.':'')+(SHOP.doc&&SHOP.doc.xg===p?' Your Christmas present.':''):`It comes with ${esc(shopWith(p))}.`}${shopBySet(p)?' Chosen with your Signature Set.':''}${shopWorn(p)}${SHOP.cached?' <span class="hint">(as this device last saw it)</span>':''}</p>${X.length?`<p class="shp-x">${X.join('')}</p>`:''}`;}
+    state=`<p class="shop-owned"><span class="chip ok">${shopOwns(p)?'Owned':'Included'}</span> ${shopOwns(p)?(at?`since ${esc(shopDate(at))}.`:'')+(from?` A gift from ${esc(from)}.`:'')+(SHOP.doc&&SHOP.doc.fg===p?' Your founder’s thank-you gift.':'')+(SHOP.doc&&SHOP.doc.xg===p?' Your Christmas present.':''):`It comes with ${esc(shopWith(p))}.`}${shopBySet(p)?' Chosen with your Signature Set.':cpkOf(p)?' Chosen with the Chancery Club.':''}${shopWorn(p)}${SHOP.cached?' <span class="hint">(as this device last saw it)</span>':''}</p>${X.length?`<p class="shp-x">${X.join('')}</p>`:''}`;}
   const price=`<p class="shop-price" id="shop-${p}-price">${shopWas(p,true)}<b>${esc(shopPay(p))}</b><span>once</span></p>`;
   const bar=own?`${shopWearBtn(p)}<button type="button" class="btn ghost" data-act="go" data-v="customise">Customise</button>`:c.sell?price+`<span class="shp-buy">${shopCta(p,'Buy',1)}</span>`:'<p class="hint">No longer on sale.</p>';
   return `<section class="shop-item shp-pk shop-${p}" aria-labelledby="shp-h"><div class="shp-sc" data-sk="sc:${p}">
@@ -313,7 +316,7 @@ function shpPack(c,n,t){
     <div class="shp-bd" data-sk="bd:${p}"><h2 id="shp-h">${esc(c.name)}</h2>${shopNotice(n)}<p class="shp-line">${esc(P.say)}</p><p class="shp-meta">${N+(p==='founder'?SHOP_IDS.idpack.length:0)} pieces. One payment, yours for good.${deal?` <span class="shop-deal">${esc(cap1(deal))}.</span>`:''}</p>
       ${shpDue(c,t)}${state}<div class="shp-chips" role="group" aria-label="What it changes" data-sk="pc:${p}">${chips}</div><div class="shp-tiles" role="group" aria-label="The pieces">${tiles}</div>
       ${S.view==='map'?mlkGallery(n,p):''}${more}${words}${c.sell||shopSells(p)?shopGiftHTML(p):''}</div></div>
-    <div class="shp-bar">${bar}</div></section>`;
+    <div class="shp-bar">${own?'':cpkBar(c,t)}${bar}</div></section>`;
 }
 /* a pack's page by itself as a buyer sees it, whatever the day and whoever owns it: the browser tests' windows (EDICTUM_PROBE) */
 /*@lazy-view*/
@@ -321,7 +324,7 @@ function shpPackView(p,n,t){const P=shopCatP(p);return P?shpPack({p,name:P.name,
 function shpGift(n){
   if(!SHOP.gift||SHOP.gift.p!=='giftvip')SHOP.gift={p:'giftvip',to:SHOP.gift&&SHOP.gift.to||''};
   return `<section class="shop-item shop-giftvip" aria-labelledby="shp-h">${shopNotice(n)}<span class="shp-seal">${clubSealSVG('csl-member')}</span><h2 id="shp-h">A month of the Club, as a gift</h2><p class="shop-price" id="shop-giftvip-price"><b>${esc(shopPay('giftvip'))}</b><span>once</span></p>
-    <p>For another player’s nation: ten waiting edicts, a piece of the collection to keep and the wax seal while it lasts. It does not renew.</p>${shopGiftHTML('giftvip')}</section>`;
+    <p>For another player’s nation: ten waiting edicts, a pack and a piece of the collection to choose and keep, and the wax seal while it lasts. It does not renew.</p>${shopGiftHTML('giftvip')}</section>`;
 }
 
 /* ── the basket ── */
@@ -351,8 +354,8 @@ function shpClubState(v,t){
   const line=comp?`Granted by the Edictum team until ${shopDate(v.until)}. It does not renew.`:fdp?`One Month at the Chancery, with your Founder’s Package, until ${shopDate(v.until)}. It does not renew, and nothing is charged.`
     :gift?`Paid until ${shopDate(v.until)}. A gift${shopGiftFrom('giftvip')?' from '+shopGiftFrom('giftvip'):''}: it does not renew, and you can join yourself once it ends.`:v.pauseAt?`Paid until ${shopDate(v.until)}. It pauses then${v.resumeAt?' until '+shopDate(v.resumeAt):''}, with nothing charged meanwhile.`
     :v.cancelAt?`Paid until ${shopDate(v.until)}. Your membership ends then: you cancelled it.`:v.renews?`Renews on ${shopDate(v.renews)} at ${shopPay(rp.p)} ${rp.per}.`:`Paid until ${shopDate(v.until)}.`;
-  let seal='csl-member';try{const x=clubSealOf(S.nation);if(x)seal=x.id;}catch(e){}
-  return `<div class="shp-mem">${clubSealSVG(seal)}<div><p><b>Member${v.from?' since '+esc(shpMonth(v.from)):''}</b></p><p class="hint">${esc(line)}${st==='past_due'?' <b>Your last payment did not go through.</b> Update the payment method to carry on.':''}${SHOP.cached?' (As this device last saw it.)':''}</p></div></div>
+  let seal='csl-member',arms=null;try{const x=clubSealOf(S.nation);if(x){seal=x.id;arms=x.a;}}catch(e){}
+  return `<div class="shp-mem">${clubSealSVG(seal,arms)}<div><p><b>Member${v.from?' since '+esc(shpMonth(v.from)):''}</b></p><p class="hint">${esc(line)}${st==='past_due'?' <b>Your last payment did not go through.</b> Update the payment method to carry on.':''}${SHOP.cached?' (As this device last saw it.)':''}</p></div></div>
     ${fdp?`<div class="row shop-row">${shopCta(PL.p,'Stay a member · '+shopPay(PL.p)+' '+PL.per)}</div><p class="hint">Join while your days run and the days you have left are added to your first paid month, so no day is paid for twice.</p>`:''}
     <div class="row shop-row">${gift?'':`<button type="button" class="btn ghost" data-act="shop-portal"${!on||S.mode!=='world'?' disabled':''}>Manage subscription</button>`}${v.cancelAt&&on?`<button type="button" class="btn ghost" data-act="shop-resume"${SHOP.busy?' disabled':''}>Keep my membership</button>`:''}</div>${cr4PauseHTML(v,on)}${typeof fdOf==='function'&&fdOf()&&fdOf().bank?`<p class="hint">${esc(fdLine(fdOf(),t))}</p>${fdUseHTML(fdOf())}`:''}`;
 }
@@ -381,18 +384,20 @@ function shpPicks(n,t,v,member){
 }
 function shpClub(n,t){
   const v=shopVip(),member=shopMember(),on=!!(SHOP.cfg&&SHOP.cfg.on),paused=!member&&v&&v.status==='paused',PL=CR4_PLAN[cr4Plan()],due=v&&v.status==='past_due',g=SHOP.gr.vip,can=member&&v&&on&&S.mode==='world'&&clubPerOpen(v,SHOP.doc&&SHOP.doc.picks||{},t).length>0;
-  const perk=(a,b)=>`<li><b>${a}</b><span>${b}</span></li>`,join=`${shpPlans()}<div class="shp-join">${shopCta(PL.p,(v&&!paused?'Join again for ':'Join for ')+shopPay(PL.p)+' '+PL.per)}</div>${cr4TrustHTML(PL.p)}`;
+  const perk=(a,b)=>`<li><b>${a}</b><span>${b}</span></li>`,join=`${shpPlans()}${cpkWorth()}<div class="shp-join">${shopCta(PL.p,(v&&!paused?'Join again for ':'Join for ')+shopPay(PL.p)+' '+PL.per)}</div>${cr4TrustHTML(PL.p)}`;
+  const perks=`<ul class="shp-perks">${cpkAvail().length?perk(1,'pack of your choice each paid month, yours for good'):''}${perk(CAP_VIP,`edicts can wait on your desk, instead of ${CAP_BASE}`)}${perk(5,'design presets: save whole looks and switch between them')}${perk(1,'piece of the collection each month, yours for good')}</ul>`;
   /* a nation that is no member sees itself in gold first, with the plans under it (2026-12-30-par-pari-club.js, pclPage) */
   const gold=member||paused||due?'':pclPage(),ended=v&&!paused&&gold?`<p class="shop-owned"><span class="chip">Ended</span> Your membership ended on ${esc(shopDate(v.until))}. Your picks, presets, seals, Club rewards and Chronicle are kept.</p>`:'';
   const top=member?shpClubState(v,t)+pclLine():gold?`${ended}${gold}<div class="shp-ch crm-also">${clubSealSVG('csl-member')}<h2 class="shp-h2">Also in the Club</h2></div>
-    <ul class="shp-perks">${perk(CAP_VIP,`edicts can wait on your desk, instead of ${CAP_BASE}`)}${perk(5,'design presets: save whole looks and switch between them')}${perk(1,'piece of the collection each month, yours for good')}</ul>`:`<div class="shp-ch">${clubSealSVG('csl-member')}<h2 class="shp-h2" id="shop-v-h">Room for a busy desk, and a new piece every month</h2></div>
-    <ul class="shp-perks">${perk(CAP_VIP,`edicts can wait on your desk, instead of ${CAP_BASE}`)}${perk(5,'design presets: save whole looks and switch between them')}${perk(1,'piece of the collection each month, yours for good')}</ul>
+    ${perks}`:`<div class="shp-ch">${clubSealSVG('csl-member')}<h2 class="shp-h2" id="shop-v-h">${cpkAvail().length?'A pack of your choice every month, and room for a busy desk':'Room for a busy desk, and a new piece every month'}</h2></div>
+    ${perks}
     ${paused?cr4PausedHTML(v,on):v?`<p class="shop-owned"><span class="chip">Ended</span> Your membership ended on ${esc(shopDate(v.until))}. Your picks, presets, seals and Chronicle are kept.${due?' Your last payment did not go through: update the payment method to rejoin without a gap.':''}</p>${due?`<div class="row shop-row"><button type="button" class="btn" data-act="shop-portal"${!on?' disabled':''}>Update payment method</button></div>`:join}`:join}`;
   const all=`<details class="shop-more shp-all"><summary>Everything the Club includes</summary>${clubCompare()}<ul class="shop-list">
       <li><b>Ten waiting edicts instead of five.</b> The same pace of arrival for everyone: your desk just holds more while you are away.</li>
       <li><b>A second reward at every rank-up in Par Pari,</b> twenty-one a season: joining unlocks those of the ranks you already reached this season, and what is unlocked stays yours for good. Free days of the Club show them without unlocking them.</li>
+      <li><b>A pack of your choice each paid month,</b> from every pack that is always on sale, yours to keep for good, also when you leave. A month’s choice stays open until five weeks after the month ends. Free days of the Club bring none.</li>
       <li><b>One cosmetic each paid month</b> from the Club’s collection, yours to keep for good. A month’s choice stays open until five weeks after the month ends.</li>
-      <li><b>A Chancery seal beside your nation’s name</b> in chat, on the board, in the Assembly and on your treaties, unless you choose to hide it: wax while you are a member, then brass at three months, silver at six, gold at twelve and the Grand seal at two years, kept for good.</li>
+      <li><b>A Chancery seal with your own arms beside your nation’s name</b> in chat, on the board, in the Assembly and on your treaties, unless you choose to hide it: wax while you are a member, then brass at three months, silver at six, gold at twelve and the Grand seal at two years, kept for good.</li>
       <li><b>Five design presets</b> in Customise: save whole looks and switch between them. Presets only hold cosmetics you own.</li>
       <li><b>The Bureau of Statistics:</b> a dashboard of your own, charts over a year, records and streaks, a weekly report card, where you stand in the region, projections and an export of every figure.</li>
       <li><b>The Expanded National Chronicle:</b> twelve months of your decisions and a daily snapshot of your nation, private to you, to read, export or print. <button type="button" class="linkish" data-act="go" data-v="chronicle">Open it</button></li>
@@ -401,8 +406,8 @@ function shpClub(n,t){
       <li><b>Your layout:</b> the Overview of your nation in your own order, and a compact layout that fits more on the screen. In Settings › Display.</li>
       <li><b>Club stationery for your letters:</b> Chancery crest paper and a gold seal; your letters open with the seal breaking.</li>
       <li><b>Three Club looks for the poster of your nation</b> (World map › Poster), and a print size at 300 dots to the inch.</li></ul></details>`;
-  const picks=shpPicks(n,t,v,member),seals=clubSealHTML(n,t);
-  return `<section class="shop-vip shp-club${g&&Date.now()-g<4000?' thump':''}"${member?' aria-label="The Chancery Club"':' aria-labelledby="shop-v-h"'}>${can?picks+top:top+picks}${member?seals:''}${member?'':cr4PreviewHTML(n,t)}${all}${shopGiftHTML('giftvip')}${g?'<span class="shop-granted" aria-hidden="true">Granted</span>':''}</section>`;
+  const picks=shpPicks(n,t,v,member),seals=clubSealHTML(n,t),packs=cpkHTML(n,t,v,member),pick=on&&S.mode==='world'&&cpkOpen(v,t).length>0&&cpkAvail().length>0;
+  return `<section class="shop-vip shp-club${g&&Date.now()-g<4000?' thump':''}"${member?' aria-label="The Chancery Club"':' aria-labelledby="shop-v-h"'}>${pick?packs:''}${can?picks+top:top}${pick?'':packs}${can?'':picks}${member?seals:''}${member?'':cr4PreviewHTML(n,t)}${all}${shopGiftHTML('giftvip')}${g?'<span class="shop-granted" aria-hidden="true">Granted</span>':''}</section>`;
 }
 
 /* ── the buttons of these pages (0650 has the buying and the basket) ── */

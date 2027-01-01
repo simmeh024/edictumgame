@@ -359,7 +359,7 @@ test('the Chancery Club yearly: a paid year, picked from month by month without 
   assert.equal(e.vip.per.length, 12, 'every month of the year is kept for picking');
   const m6 = Array.from({ length: 6 }).reduce(addMonth, t0);
   const picked = Object.fromEntries(Array.from({ length: 6 }, (_, i) => [Array.from({ length: i }).reduce(addMonth, t0), 'p-moire']));
-  assert.deepEqual(pickPeriod(e.vip, m6 + DAY, picked), { s: m6, e: addMonth(m6) }, 'the seventh month is a pick of its own');
+  assert.deepEqual(pickPeriod(e.vip, m6 + DAY, picked), { s: m6, e: addMonth(m6), k: 'txn_y_6' }, 'the seventh month is a pick of its own');
   const open = e.vip.per.find(p => m6 + DAY < p.e + PICK_GRACE);
   assert.equal(open.s, Array.from({ length: 4 }).reduce(addMonth, t0), 'the fifth month ended under five weeks ago');
   assert.equal(pickPeriod(e.vip, m6 + DAY).s, open.s, 'the earliest month not chosen for whose choice is still open comes first');

@@ -223,7 +223,7 @@
           ]
         }
       ],
-      "pickGraceDays": 35,
+      "pickGraceDays": 35, "packFrom": "2027-01-02T00:00:00Z",
       "seals": {
         "csl-member": 0,
         "csl-brass": 3,

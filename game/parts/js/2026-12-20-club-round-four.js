@@ -19,7 +19,7 @@ function cr4LsSet(k,v){try{localStorage.setItem('edictum.club4.'+k+'.'+(S.uid||'
 
 /* ── 17: a perk used, once a day each. The server counts the monthly pick, the seal, boxed advertisements and Chancery
    Cases itself; the first week's checklist (4) ticks off what it lists ── */
-const CR4_WEEK=['pick','seal','preset','bureau','chronicle'],CR4_SERVER=['pick','seal','adbox','case'];
+const CR4_WEEK=['pick','seal','preset','bureau','chronicle'],CR4_SERVER=['pick','pack','seal','adbox','case'];
 function cr4Today(k){return cr4Ls('perk',{})[k]===new Date().toISOString().slice(0,10);}
 function cr4Perk(k){
   if(!S.uid||S.mode!=='world'||OBS||PV||!S.nation)return;
@@ -49,7 +49,7 @@ function cr4Plan(){const q=shopSells('vipq'),y=shopSells('vipyear');return SHOP.
 const CR4_PLAN={month:{p:'vip',per:'a month',billed:'monthly',len:'month'},quarter:{p:'vipq',per:'every three months',billed:'every three months',len:'three months'},year:{p:'vipyear',per:'a year',billed:'yearly',len:'year'}};
 function cr4TrustHTML(cp){
   const l=SHOP.local&&SHOP.local.p&&SHOP.local.p[cp];
-  return `<p class="hint cr4-trust">Cancel or pause it any time, here in the Shop · what you choose from the collection stays yours${l?` · ${esc(l)} ${CR4_PLAN[cr4Plan()].per} in your currency`:''}. Paddle shows the exact amount before you pay.</p>`;
+  return `<p class="hint cr4-trust">Cancel or pause it any time, here in the Shop · what you choose stays yours${l?` · ${esc(l)} ${CR4_PLAN[cr4Plan()].per} in your currency`:''}. Paddle shows the exact amount before you pay.</p>`;
 }
 
 /* ── 15: the Club on the player's own nation, before joining ── */
@@ -60,9 +60,9 @@ function cr4PreviewHTML(n,t){
   const held=new Set(Object.values(SHOP.doc&&SHOP.doc.picks||{})),pcs=clubOpenIds(t).filter(id=>!held.has(id)&&UNLOCKS[id]).slice(-4).map(id=>cap1(UNLOCKS[id].n));
   let flag='';try{flag=flagSVG(n.flag,'');}catch(e){flag='';}
   return `<div class="cr4-pv" role="region" aria-label="Preview: your nation as a member of the Chancery Club"><p class="eyebrow">A preview · nothing changes until you join</p>
-    <p class="cr4-pv-name"><span class="cr4-pv-flag" aria-hidden="true">${flag}</span><b>${esc(fullName(n))}</b><span class="cr4-pv-seal" title="Chancery seal">${clubSealSVG('csl-member')}</span></p>
+    <p class="cr4-pv-name"><span class="cr4-pv-flag" aria-hidden="true">${flag}</span><b>${esc(fullName(n))}</b><span class="cr4-pv-seal" title="Chancery seal">${clubSealSVG('csl-member',clubSealArms(n))}</span></p>
     <div class="cr4-pv-letter bub ${lpClass('lp-crest')}"${lpGlyph('lp-crest')}>${dmWaxN(n,'ls-gold')}<div class="dm-letter-from"><span>From the office of ${esc(n.name)}</span></div><p>Your letters on the Chancery’s crest paper, closed with its gold seal.</p></div>
-    <ul class="cr4-pv-l"><li><b>${CAP_VIP}</b> edicts may wait on your desk (${CAP_BASE} now), arriving at the same pace</li><li><b>5</b> design presets: save whole looks and switch between them</li>${pcs.length?`<li>To choose from this month: ${esc(list(pcs))}</li>`:''}</ul>
+    <ul class="cr4-pv-l">${cpkAvail().length?'<li>A pack of your choice each paid month, yours for good</li>':''}<li><b>${CAP_VIP}</b> edicts may wait on your desk (${CAP_BASE} now), arriving at the same pace</li><li><b>5</b> design presets: save whole looks and switch between them</li>${pcs.length?`<li>To choose from this month: ${esc(list(pcs))}</li>`:''}</ul>
     <div class="row shop-row">${btn}</div></div>`;
 }
 
@@ -98,7 +98,7 @@ function cr4FdEndHTML(n,t){
   <div id="cr4l-d" class="fd-letter-b"><p>The days of Chancery Club membership that came with your Founder’s Package end in ${days===1?'a day':days+' days'}.</p>
   <p><b>Yours to keep:</b> ${picks.length?esc(list(picks))+' from the collection, ':''}your saved presets (they still load), your National Chronicle to read, and every edict waiting on your desk.</p>
   <p><b>What rests when they end:</b> room for ${CAP_VIP} waiting edicts (${CAP_BASE} again, and nothing already waiting is lost), the Bureau’s dashboard of your own, a new piece each month, Club stationery, Chancery Cases and the seal beside your name.</p>
-  <p>To stay a member, join before then: the days you have left are added to your first paid month, so no day is paid for twice.</p>
+  <p>To stay a member, join before then: the days you have left are added to your first paid month, so no day is paid for twice. ${cpkAvail().length?'Each paid month also brings a pack of your choice from the Shop, yours for good.':''}</p>
   <p class="fd-sign">With gratitude,<br><b>The Chancery</b></p></div>
   <div class="row fgf-row"><button type="button" class="btn" id="cr4l-go">Stay a member</button><button type="button" class="btn ghost" id="cr4l-close">Not now</button></div></div>`;
 }
@@ -110,6 +110,7 @@ function cr4WbHTML(n,t){
   <div id="cr4l-d" class="fd-letter-b"><p>A month has passed since your membership of the Chancery Club ended on ${esc(shopDate(v.until))}.</p>
   <p><b>Still yours:</b> ${picks.length?esc(list(picks))+' from the collection, ':''}${best&&best!=='csl-member'&&SEAL_INFO[best]?'your '+esc(SEAL_INFO[best].n)+', ':''}your saved presets and your National Chronicle.</p>
   ${since.length?`<p><b>New in the collection since:</b> ${esc(list(since))}.</p>`:''}
+  ${cpkAvail().length?'<p><b>New for members:</b> a pack of your choice from the Shop with each paid month, yours for good.</p>':''}
   ${T?`<p><b>This month’s Chancery Case:</b> “${esc(T.t)}”, a story in four chapters that members decide.</p>`:''}
   <p>Should you wish to return, your months so far still count towards your seals.</p>
   <p class="fd-sign">With our regards,<br><b>The Chancery</b></p></div>
@@ -144,7 +145,7 @@ function cr4WeekHTML(now){
   const v=shopVip();if(!v||!v.from||now-v.from>=7*DAY)return '';
   const w=cr4Ls('week',{});if(w.hide)return '';
   const picks=SHOP.doc&&SHOP.doc.picks||{};
-  const it=[['Choose this month’s piece from the Club’s collection',Object.keys(picks).length>0,'data-act="cr4-go-club"'],
+  const it=[...(cpkFirst(v)?[['Choose your first pack',Object.keys(SHOP.doc&&SHOP.doc.packs||{}).length>0,'data-act="cr4-go-club"']]:[]),['Choose this month’s piece from the Club’s collection',Object.keys(picks).length>0,'data-act="cr4-go-club"'],
     ['Choose how your Chancery seal shows',!!w.seal||!!(SHOP.doc&&typeof SHOP.doc.seal==='string'),'data-act="cr4-go-club"'],
     ['Save a design preset in Customise',!!w.preset,'data-act="go" data-v="customise"'],
     ['Open your own dashboard in the Bureau of Statistics',!!w.bureau,`data-act="st-open" data-id="${esc(myId())}" data-k="bureau"`],
