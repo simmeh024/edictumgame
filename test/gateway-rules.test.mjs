@@ -34,7 +34,7 @@ test('the numbers the server checks are the game’s', () => {
   assert.deepEqual(plain(G.WG_K), GW_KINDS); assert.deepEqual(RES, GW_RES); assert.deepEqual(plain(G.WORLD), WORLD); assert.deepEqual(plain(G.WORLD_AT), plain(WORLD_AT));
   for (const [a, b] of [['meridian', 'frostmarch'], ['silentmoors', 'verdantbasin'], ['rumcays', 'windward']]) { assert.equal(G.airFarD(a, b), farHexes(a, b)); assert.equal(farHexes(a, b), farHexes(b, a)); assert.equal(G.wgPair(b, a), pairOf(a, b)); }
   for (const t of [NOW, Date.UTC(2027, 0, 3, 23, 59), Date.UTC(2027, 0, 4)]) assert.equal(G.wgWeek(t), gwWeek(t)); assert.equal(gwWeek(Date.UTC(2027, 0, 4)) - gwWeek(Date.UTC(2027, 0, 3, 23, 59)), 1, 'a week begins on Monday 00:00 UTC');
-  assert.equal(Object.keys(WORLD_AT).length, 39); assert.ok(!WORLD_AT.reach);
+  assert.equal(Object.keys(WORLD_AT).length, 45); assert.ok(!WORLD_AT.reach);
 });
 
 test('a way out: a Gateway of one’s own, the region’s, or a neighbour’s that takes guests', () => {

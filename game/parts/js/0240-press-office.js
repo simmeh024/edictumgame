@@ -400,7 +400,8 @@ const RV_FAM={meridian:'en',sunkenkingdoms:'en',longvalley:'en',greywater:'en',s
   frostmarch:'no',northernpale:'ru',wildwood:'de',highcrags:'de',ambershallows:'nl',emberisles:'fr',gilded:'it',mistral:'it',obsidianrim:'gr',
   saffron:'ar',hollow:'west',ashen:'vol',ironsteppe:'mo',verdantbasin:'tu',coralreach:'po',lanterncoast:'sea',jadeterraces:'sea',cloudspine:'ti',
   cedarshore:'en',inlandseas:'en',thornwood:'ru',turquoise:'ar',cypressbayou:'fr',rumcays:'en',jaguarhighlands:'tu',acaciaplains:'sea',condorheights:'tu',
-  redoutback:'west',windward:'tu',australice:'en'};
+  redoutback:'west',windward:'tu',australice:'en',
+  birchlands:'ru',storiedrealms:'en',sardinecoast:'tu',peacockhills:'sea',vanillacoast:'fr',fernlands:'en'};
 /* name patterns: % is the root; a leading - glues a suffix to it */
 const RV_PAT={
   en:{r:['the River %','the %','the %','the % Water'],l:['Lake %','% Mere','% Water'],x:['the Saltwater','the Blackwater','the Stillwater','the Whitewater','the Swale','the Coldwater']},

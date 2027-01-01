@@ -660,7 +660,7 @@ function genTerrain(G,g,seed,mask){
   const ASP=W/H,cores=[];
   /* earth style (Terra): each continent is a chain of overlapping cores along a bent line, so the land comes out
      long and ragged instead of round */
-  if(g.style!=='earth')for(let t=1;cores.length<g.cores&&t<6000;t++){const x=0.07+0.86*lat(t,S0,11),y=0.1+0.8*lat(S0,t,13),r=g.size*(0.6+0.8*lat(t,t+S0,17));if(mask&&mask.box&&x>mask.box[0]&&x<mask.box[2]&&y>mask.box[1]&&y<mask.box[3])continue;if(cores.every(c=>Math.hypot((c.x-x)*ASP,c.y-y)>c.r+r+0.02))cores.push({x,y,r});}
+  if(g.style!=='earth')for(let t=1;cores.length<g.cores&&t<6000;t++){const x=0.07+0.86*lat(t,S0,11),y=0.1+0.8*lat(S0,t,13),r=g.big&&cores.length<g.big[0]?g.big[1]*(0.85+0.3*lat(t,t+S0,17)):g.size*(0.6+0.8*lat(t,t+S0,17));if(mask&&mask.box&&x>mask.box[0]&&x<mask.box[2]&&y>mask.box[1]&&y<mask.box[3])continue;if(cores.every(c=>Math.hypot((c.x-x)*ASP,c.y-y)>c.r+r+0.02))cores.push({x,y,r});}
   const h=new Float32Array(N),isl=0.7+1.4*g.isles,iT=0.66-0.08*g.isles;
   for(let i=0;i<N;i++){
     const nx=cx[i]/W,ny=cy[i]/H;
@@ -799,7 +799,7 @@ function embedFrontier(R,ch){
   const f=i=>dist[i]<M+2?9:Math.max(edge(i),0.5*(1-(dist[i]-M-2)/taper));
   let ok=0;for(let i=0;i<N;i++)if(f(i)<5)ok++;
   const land=Math.max(0.06,Math.min(0.65,target/Math.max(1,ok)));
-  const outer=genTerrain(G,{...R.geo,cores,size,isles,land},R.id+'-outer',{box:[-10/COLS,-10/ROWS,(oc+10)/COLS,(or+10)/ROWS],f});
+  const outer=genTerrain(G,{...R.geo,big:0,cores,size,isles,land},R.id+'-outer',{box:[-10/COLS,-10/ROWS,(oc+10)/COLS,(or+10)/ROWS],f});
   const T=new Uint8Array(N);
   for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const i=r*COLS+c;
     T[i]=chart[i]>=0?ch.T[chart[i]]:(c<oc+M&&r<or+M)?0:outer[i];}
@@ -824,7 +824,7 @@ function embedSouth(R,F){
   let ok=0;for(let i=old;i<N;i++)if(f(i)<5)ok++;
   const land=Math.max(0.06,Math.min(0.65,target/Math.max(1,ok)));
   const yt=(top+0.3*(ROWS-top))/ROWS;
-  const outer=genTerrain(G,{...R.geo,cores,size,isles:Math.min(0.3,R.geo.isles),land},R.id+'-south',{box:[-1,-1,2,yt],f});
+  const outer=genTerrain(G,{...R.geo,big:0,cores,size,isles:Math.min(0.3,R.geo.isles),land},R.id+'-south',{box:[-1,-1,2,yt],f});
   const T=new Uint8Array(N);T.set(F.T);for(let i=old;i<N;i++)T[i]=outer[i];
   const C=genComps(G,T,comps=>{let k=0;const nm=R.south||[];for(const c of comps){const i0=c.cells[0];
     if(i0<old){const o=F.comp[i0];c.name=o>=0?F.comps[o].name:'';}

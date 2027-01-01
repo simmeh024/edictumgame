@@ -14,7 +14,9 @@ const WG_EXP={meridian:['Harbour brass','A ship’s bell, polished on Tuesdays a
   greywater:['Grey pearl','The oysters were in no mood for colour.'],scatteredcrown:['Crown fragment','One of forty. Every island says that its own is the front.'],terra:['Old globe','Shows countries that nobody can find.'],cedarshore:['Cedar chest','Keeps moths out and secrets in.'],
   inlandseas:['Salt block','From a sea that has never met the others.'],thornwood:['Thorn walking stick','Walks slightly ahead of its owner.'],turquoise:['Turquoise tile','Blue on one side of the street, green on the other.'],cypressbayou:['Bayou accordion','Slightly damp. Better for it.'],
   rumcays:['Barrel of rum','Forty litres on the label, thirty-eight on arrival.'],jaguarhighlands:['Cocoa mask','Carved from chocolate. Do not smile in it.'],acaciaplains:['Beaded collar','Every bead is a cow, and the cows know it.'],condorheights:['Reed pipe','Heard in the next valley, and answered.'],
-  redoutback:['Red ochre','Gets into everything, starting with the parcel.'],windward:['Plaited lasso','Has caught a bull, a train and a tax inspector.'],australice:['Bottled ice core','Eight hundred thousand years old. Drink by Friday.']};
+  redoutback:['Red ochre','Gets into everything, starting with the parcel.'],windward:['Plaited lasso','Has caught a bull, a train and a tax inspector.'],australice:['Bottled ice core','Eight hundred thousand years old. Drink by Friday.'],
+  birchlands:['Birch-bark box','Holds mushrooms, and will not say from where.'],storiedrealms:['Sealed letter','Do not open it before the third chapter.'],sardinecoast:['Painted tin','Eleven sardines inside, each with opinions about the twelfth.'],
+  peacockhills:['Peacock feather fan','It looks at you. It has found a few things to improve.'],vanillacoast:['Vanilla pod','Signed by the planter, the guard and the guard’s guard.'],fernlands:['Woollen jumper','Knitted for a cold day, which is most of them.']};
 
 /* ── the page's place ── */
 /* tab links, arrivals, regions, passport; k what is being asked for, rg and to the region and the nation it is for, f the form's

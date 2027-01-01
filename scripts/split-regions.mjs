@@ -20,7 +20,7 @@ import vm from 'node:vm';
 const A = '/*REGX*/', B = '/*REGX_END*/', FA = '/*FRX*/', FB = '/*FRX_END*/';
 // what stays in the game's script, and what goes into the region's own file; a field in neither stops the build, so a
 // new field is never dropped unseen
-const LEAN = ['id', 'name', 'the', 'short', 'geo', 'soon', 'cap'];
+const LEAN = ['id', 'name', 'the', 'short', 'geo', 'soon', 'cap', 'rp'];
 const LAZY = ['desc', 'blocs', 'lands', 'frontier', 'south', 'npcs'];
 
 export function splitRegions(src) {

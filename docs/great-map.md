@@ -26,7 +26,7 @@ It is not in the menu (the owner, 30 December 2026: "remove the nav link of the 
 
 ## What a player sees
 
-- All 39 regions, each with its own coasts, mountains, rivers and lakes as its players know them, on one round world: go far
+- All 45 regions, each with its own coasts, mountains, rivers and lakes as its players know them, on one round world: go far
   enough east and you come back from the west. Regions that are not open yet look like the others and say "Not open yet".
 - Between them some hundreds of uncharted islands, single ones, chains and atolls, with invented names. Nobody can settle there,
   and the page says so.

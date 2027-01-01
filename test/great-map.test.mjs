@@ -20,7 +20,7 @@ const axes = r => [[r.c, r.s], [-r.s, r.c]], ext = (r, u) => { const A = axes(r)
 const apart = (a, b) => Math.max(...[...axes(a), ...axes(b)].map(u => Math.abs(wrap(b.x - a.x) * u[0] + (b.y - a.y) * u[1]) - ext(a, u) - ext(b, u)));
 
 test('every region of the game is on the map, open or not, and the hidden one is not', () => {
-  assert.deepEqual(plain(R.map(r => r.id)).sort(), REGIONS.map(r => r.id).sort()); assert.equal(R.length, 39); assert.ok(REGIONS.some(r => r.soon)); assert.ok(!('reach' in WORLD_AT) && !('forbidden' in WORLD_AT)); assert.ok(!/reach'|forbidden/i.test(LAZY.replace(/meridianreach/gi, '')), 'nor named in it');
+  assert.deepEqual(plain(R.map(r => r.id)).sort(), REGIONS.map(r => r.id).sort()); assert.equal(R.length, 45); assert.ok(REGIONS.some(r => r.soon)); assert.ok(!('reach' in WORLD_AT) && !('forbidden' in WORLD_AT)); assert.ok(!/reach'|forbidden/i.test(LAZY.replace(/meridianreach/gi, '')), 'nor named in it');
 });
 
 test('scattered and turned, not in rows: no two overlap, and all lie on the map', () => {

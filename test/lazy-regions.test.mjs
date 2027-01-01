@@ -25,6 +25,7 @@ const read = p => readFileSync(path.join(ROOT, p), 'utf8');
 const src = gameSource();
 const NEW = ['cedarshore', 'inlandseas', 'thornwood', 'turquoise', 'cypressbayou', 'rumcays', 'jaguarhighlands', 'acaciaplains',
   'condorheights', 'redoutback', 'windward', 'australice'];
+const SIX = ['birchlands', 'storiedrealms', 'sardinecoast', 'peacockhills', 'vanillacoast', 'fernlands'];
 const cut = (s, a, b) => { const i = s.indexOf(a); assert.ok(i >= 0, a); const j = s.indexOf(b, i); assert.ok(j > i, b); return s.slice(i, j); };
 const extra = s => vm.runInNewContext(cut(s, 'const REGIONS_EXTRA=', 'const REGION_MER=').replace('const REGIONS_EXTRA=', '').trim().replace(/;$/, ''));
 function fn(s, name) {
@@ -47,9 +48,9 @@ const detail = id => { const t = SPLIT.files[id]; return JSON.parse(t.slice(t.in
 
 /* every lazy region: all but Meridian Reach */
 const LAZY = WHOLE.map(R => R.id), OLD = LAZY.slice(0, 26);
-test('the regions are whole in the source, the twelve last, and the build splits every one but Meridian', () => {
-  assert.deepEqual(WHOLE.slice(-12).map(R => R.id), NEW);
-  assert.equal(WHOLE.length, 38, 'Meridian and 38 more: 39 regions');
+test('the regions are whole in the source, the twelve and then the six last, and the build splits every one but Meridian', () => {
+  assert.deepEqual(WHOLE.slice(-18).map(R => R.id), NEW.concat(SIX));
+  assert.equal(WHOLE.length, 44, 'Meridian and 44 more: 45 regions');
   assert.deepEqual(Object.keys(SPLIT.files).sort(), LAZY.concat('forbidden').sort(), 'and the Forbidden Reach, which is in no list');
   assert.deepEqual(SLIM.map(R => R.id), LAZY, 'in the same order');
   assert.deepEqual(SLIM.filter(R => R.lz === 2).map(R => R.id), ['terra'], 'Terra alone has neither a frontier nor Southern Reaches');
@@ -65,7 +66,7 @@ test('the regions are whole in the source, the twelve last, and the build splits
 test('game.js keeps what any page shows of a lazy region; its own file holds the rest', () => {
   for (const id of LAZY) {
     const L = slim(id), D = detail(id), R = whole(id), terra = id === 'terra';
-    assert.deepEqual(Object.keys(L).sort(), ['cap', 'geo', 'id', 'lz', 'name', 'nn', 'short', 'soon', 'the'].filter(k => k === 'cap' || k === 'soon' ? k in R : true), id);
+    assert.deepEqual(Object.keys(L).sort(), ['cap', 'geo', 'id', 'lz', 'name', 'nn', 'rp', 'short', 'soon', 'the'].filter(k => k === 'cap' || k === 'soon' || k === 'rp' ? k in R : true), id);
     assert.equal(L.lz, terra ? 2 : 1);
     assert.deepEqual(L.nn, R.npcs.map(n => n.name), id + ': its computer nations’ names, for counts and name checks');
     assert.deepEqual(Object.keys(D).sort(), ['blocs', 'desc', 'frontier', 'lands', 'npcs', 'south'].filter(k => !terra || k !== 'frontier' && k !== 'south'));
@@ -255,15 +256,16 @@ test('the twelve are closed until an admin opens them, in the rules and on the s
   assert.equal(new Set(Object.values(colours)).size, Object.keys(colours).length, 'every region a colour of its own');
 });
 
-test('the Council chamber: the first 27 regions keep their desks, the twelve take the back row north to south', () => {
+test('the Council chamber: the first 27 regions keep their desks, the twelve take the back row north to south, and the six sit between them', () => {
   const code = cut(src, 'const REGIONS_EXTRA=', 'const REGION_FR=') + cut(src, 'const REGION_FR=', 'const REGIONS=[REGION_MER]')
     + '\nconst REGIONS=[REGION_MER].concat(REGIONS_EXTRA);\n' + fn(src, 'wacLat') + fn(src, 'wacOrder') + '\nreturn wacOrder().map(r=>r.id);';
   const order = new Function(code)();
   const was = JSON.parse(read('test/region-ids.json')).council;
-  assert.equal(order.length, 39);
+  assert.equal(order.length, 45);
   assert.deepEqual(order.slice(0, 27), was.slice(0, 27), 'the first 27 desks as they were');
-  assert.deepEqual(order.slice(27), NEW, 'the back row, north (left) to south (right)');
-  for (let i = 28; i < 39; i++) assert.ok(whole(order[i - 1]).geo.lat[0] + whole(order[i - 1]).geo.lat[1] >= whole(order[i]).geo.lat[0] + whole(order[i]).geo.lat[1], order[i]);
+  assert.deepEqual(order.slice(27, 39), NEW, 'the back row, north (left) to south (right)');
+  assert.deepEqual(order.slice(39), SIX, 'and the six between them, north to south');
+  for (let i = 28; i < 45; i++) if (i !== 39) assert.ok(whole(order[i - 1]).geo.lat[0] + whole(order[i - 1]).geo.lat[1] >= whole(order[i]).geo.lat[0] + whole(order[i]).geo.lat[1], order[i]);
 });
 
 test('a region south of the equator reads its climate as its mirror in the north does; the old labels are unchanged', () => {
