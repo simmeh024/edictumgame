@@ -492,7 +492,8 @@ For the builder of a part's go-live issue (1f-18 for `ca1`, pa-20, pa-29, di-16 
    - `run()` may write. It must be safe to run again, because a press that failed half-way is pressed again after a new
      dry run. It should finish within a couple of minutes. Longer work goes in batches, or in a job of its own that the
      step starts.
-   - A step never writes `regionStatus/_ca`. The switch turns the part on after its last step.
+   - A step never writes `regionStatus/_ca`. The switch turns the part on after its last step. What a step has for that document
+     beside the switch (the regions' pauses, #846) it returns as `ca: {pz}`, and it is written with the switch.
 3. **Add its turn-back steps**, if turning it back must do anything (#778). They go in `back`, in the same shape:
 
    ```js
@@ -1258,7 +1259,8 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
   - **And the resolver** (#793, `docs/ca-resolver.md` › The tick): what has fallen due in the Reach (a march arriving,
     a siege ending) is resolved every 75 seconds, in its own database. One read when nothing is due.
   - **What it will run.** `FR_TICK_JOBS` is the list. The computer nations' own turns (idea 351) are one of its
-    jobs: their armies (`functions/ca-npc.js`, docs/ca-npc-armies.md, #810). Whatever a later trigger would have done in the
+    jobs: their armies (`functions/ca-npc.js`, docs/ca-npc-armies.md, #810). So is the region's base map
+    (`functions/ca-base-map.js`, docs/ca-base-map.md, #1200). Whatever a later trigger would have done in the
     Reach joins it too.
 - **Every job, and the Reach.** Each of the server's jobs either runs the Reach at its rate or skips it:
 
@@ -1267,6 +1269,7 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
   | Certamen (`ctTick`) | `homeLive`, 5 min | runs, every 75 s | a test session's entries and votes are in the Reach's database |
   | Citadel Ares resolver (`resTick`, #793) | `caResolveTick`, 5 min | runs, every 75 s | the Reach's marches and sieges fall due in its own database; the real tick does nothing while `ca1` is off |
   | Computer nations' armies (`npcTick`, #810) | `caResolveTick`, 5 min | runs, every 75 s | the Reach's are mustered and reinforced in its own database, at its rate; the real tick does nothing while `ca1` is off |
+  | Base map (`mapTick`, #1200) | `caResolveTick`, once an hour | runs, every 75 s | the Reach's document is in its own database; one read while its daily check is not due. The real tick does nothing while `ca1` is off |
   | Colloquium (`ccTick`) | `homeLive` | skips | staff hold a session from their own accounts, so it is always in `(default)` |
   | Citizens (`citizensTick`) | `homeLive` | skips | the gamewide count leaves test nations out (PR 8c) |
   | New-edict reminders (`edictPushTick`) | `homeLive` | skips | a phone reminder for new players; a tester sees the edicts in the game |
@@ -1655,7 +1658,7 @@ one that keeps everyone's progress.
 
 **Left to other issues.**
 - The old army fields are removed a week after go-live, in a PR of their own (section 16).
-- Wars running at go-live pause for 12 hours: 1e-08, the one pause rule, which registers it as a go-live step of `ca1`.
+- Wars running at go-live pause for 12 hours: 1e-08, the one pause rule ([ca-pause.md](ca-pause.md)), registered as the last go-live step of `ca1`.
 - What turning `ca1` back must do for the old system (the freed city slots kept for 48 hours, idea 441): its turn-back
   steps, in `ca1`'s go-live issue (1f-18), once the systems that free them exist.
 - What each part does to the nations at go-live (Muster Day and so on): each part's own go-live issue.

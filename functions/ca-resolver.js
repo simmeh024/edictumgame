@@ -14,7 +14,7 @@
      caDue/{id}              a due event: {reg, k, at, dep, t, u?, x?, d?}: its region, kind, when it falls due and when
                              it set off (ms, the server's clock), when it was added; whose it is, what it is about and a
                              small payload for its handler. Indexed by region and time (DUE_INDEX, firestore.indexes.json)
-     caRes/{reg}             the region's run record: {n, t, c, by, last: {at, dep, id}}
+     caRes/{reg}             the region's run record: {n, t, c, by, last: {at, dep, id}}, and pz, its latest pause (#846)
      caRes/{reg}/log/{n}     each run that handled anything: {n, t, by, ev: [{id, k, u?, at, dep, ok, why?}]}
    No client reads or writes any of them (firestore.rules); admins read them.
 
@@ -27,6 +27,9 @@
    Military Power titles are worked out again (functions/ca-power.js powerTitles, #839), each in its own transaction.
    ctx.tell gathers what players are told of once the run is done (a peace: functions/ca-war-due.js warTell, #844;
    a warning: functions/ca-warn-tell.js warnTell, #859).
+
+   A pause of the region's wars (#846, functions/ca-pause-due.js; ctx.pz) moves what falls due for them. Its own event, and
+   one that has to be moved first, runs alone: the events before it make a run of their own.
 
    Every run is refused (ca_off) outside the Forbidden Reach while ca1 is off. */
 import { HttpsError } from 'firebase-functions/v2/https';
@@ -43,10 +46,13 @@ import { DRILL_UP_DUE } from './ca-drill.js';
 import { MORALE_DUE } from './ca-upkeep.js';
 import { CASUS_DUE } from './ca-casus-due.js';
 import { WAR_DUE, warTell } from './ca-war-due.js';
+import { LEAVE_DUE, LEAVE_KIND, leaveTell } from './ca-leave.js';
 import { WARN_DUE } from './ca-warn-due.js';
 import { TELL_KIND } from './ca-tell-core.js';
 import { TELL_DUE, warnTell } from './ca-warn-tell.js';
 import { HALT_DUE } from './ca-halt-due.js';
+import { PAUSE_DUE, PAUSE_KIND, pauseHolds, pauseLook } from './ca-pause-due.js';
+import { pauseOk } from './ca-pause-core.js';
 
 export const CA_DUE = 'caDue';
 export const CA_RES = 'caRes';
@@ -73,6 +79,8 @@ export const RES_KINDS = Object.freeze({
   casus: CASUS_DUE,                                    /* 1e-01: a casus belli runs out (functions/ca-casus-due.js) */
   war: WAR_DUE,                                        /* 1e-06: a war is looked at, and ends (functions/ca-war-due.js) */
   halt: HALT_DUE,                                      /* 1e-07: a ceasefire or a peace takes effect in the field (functions/ca-halt-due.js) */
+  pause: PAUSE_DUE,                                    /* #846: the region's wars are paused, or that pause ends sooner or later (functions/ca-pause-due.js) */
+  leave: LEAVE_DUE,                                    /* #852: a leave begins or ends (functions/ca-leave.js) */
 });
 
 const has = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
@@ -132,12 +140,15 @@ export async function resolveRun(db, reg, { now = Date.now(), by = 'tick', parts
     const rs = await tx.get(resRef(db, reg));
     const q = await tx.get(db.collection(CA_DUE).where('reg', '==', reg).where('at', '<=', now).orderBy('at').orderBy('dep').limit(batch));
     if (q.empty) return { n: 0, more: false, ev: [], run: rs.exists ? rs.get('n') || 0 : 0 };
-    const evs = q.docs.map(s => ({ ...s.data(), id: s.id, ref: s.ref })).sort(dueCmp);
+    const pz = pauseOk(rs.exists ? rs.get('pz') : null), all = q.docs.map(s => ({ ...s.data(), id: s.id, ref: s.ref })).sort(dueCmp);
+    /* an event of a pause, or one that a pause holds up, runs alone (#846) */
+    const alone = all.findIndex(e => e.k === PAUSE_KIND || pauseHolds(e, pz)), evs = alone < 0 ? all : all.slice(0, alone || 1);
     /* ctx.run: the ids of this run's events, so a handler can leave alone an event the run is about to handle; ctx.add:
        a due event added by a handler (a march turning home after a lost battle), in this run's transaction; ctx.drop: one
        called off by a handler (dueDrop) */
-    const ctx = { db, reg, now, parts, by, state: new Map(conf ? [['cfg', conf]] : []), pw: new Set(), tell: [], run: new Set(evs.map(e => e.id)), add: (w, o) => dueAdd(w, db, { reg, parts, now, ...o }), drop: dueDrop,
+    const ctx = { db, reg, now, parts, by, pz, state: new Map(conf ? [['cfg', conf]] : []), pw: new Set(), tell: [], run: new Set(evs.map(e => e.id)), add: (w, o) => dueAdd(w, db, { reg, parts, now, ...o }), drop: dueDrop,
       ...(conf ? { conf } : {}), ...(typeof dice === 'function' ? { dice } : {}), ...(key ? { key } : {}), ...(lv ? { lv } : {}) }, loaded = new Map();
+    const held = alone === 0 && evs[0].k !== PAUSE_KIND ? await pauseLook(tx, evs[0], ctx) : null;
     /* every load first, in order */
     for (const e of evs) {
       const h = handler(kinds, e.k);
@@ -146,8 +157,9 @@ export async function resolveRun(db, reg, { now = Date.now(), by = 'tick', parts
       }
     }
     /* then every run, in order; a handler that refuses drops its event */
-    const out = [];
-    for (const e of evs) {
+    const out = [], wait = !!held && held();
+    if (wait) out.push({ id: evs[0].id, k: evs[0].k, at: evs[0].at, dep: evs[0].dep, ...(evs[0].u ? { u: evs[0].u } : {}), ok: true, pz: true });
+    else for (const e of evs) {
       const h = handler(kinds, e.k), L = loaded.get(e.id), row = { id: e.id, k: e.k, at: e.at, dep: e.dep, ...(e.u ? { u: e.u } : {}) };
       if (!h) row.why = 'no handler for ' + String(e.k).slice(0, 40);
       else if (L && L._err) row.why = whyOf(L._err);
@@ -159,9 +171,9 @@ export async function resolveRun(db, reg, { now = Date.now(), by = 'tick', parts
       out.push(row);
     }
     const prev = rs.exists ? rs.data() : {}, n = (Number(prev.n) || 0) + 1, last = evs[evs.length - 1];
-    tx.set(resRef(db, reg), { n, t: now, c: (Number(prev.c) || 0) + evs.length, by, last: dueKey(last) });
+    tx.set(resRef(db, reg), { n, t: now, c: (Number(prev.c) || 0) + evs.length, by, last: dueKey(last), ...(prev.pz ? { pz: prev.pz } : {}) });
     tx.set(resRef(db, reg).collection('log').doc(String(n)), { n, t: now, by, ev: out.map(({ r, ...x }) => x) });
-    return { n: evs.length, more: evs.length >= batch, ev: out, run: n, ...(ctx.pw.size ? { pw: [...ctx.pw] } : {}), ...(ctx.tell.length ? { tell: ctx.tell } : {}) };
+    return { n: evs.length, more: alone >= 0 || all.length >= batch, ev: out, run: n, ...(ctx.pw.size ? { pw: [...ctx.pw] } : {}), ...(ctx.tell.length ? { tell: ctx.tell } : {}) };
   });
 }
 const whyOf = err => String((err && err.details && err.details.code) || (err && err.message) || err).slice(0, 200);
@@ -185,8 +197,9 @@ export async function resolveRegion(db, reg, { now = Date.now(), by = 'tick', pa
   /* their titles last, and never in the way: one not written now is written the next time */
   if (pw.size) await powerTitles(db, [...pw], { reg, parts: P, now, ...(conf ? { vals: conf.vals } : {}) }).catch(e => console.warn('ca-power titles', reg, String(e && e.message).slice(0, 200)));
   /* a warning first: its player may have minutes */
-  const warns = tell.filter(t => t.k === TELL_KIND), wars = tell.filter(t => t.k !== TELL_KIND);
+  const warns = tell.filter(t => t.k === TELL_KIND), wars = tell.filter(t => t.k !== TELL_KIND && t.k !== LEAVE_KIND), leaves = tell.filter(t => t.k === LEAVE_KIND);
   if (warns.length) await warnTell(db, warns, { reg, parts: P, now, add: (w, o) => dueAdd(w, db, { reg, parts: P, now, ...o }) }).catch(e => console.warn('ca-warn tell', reg, String(e && e.message).slice(0, 200)));
   if (wars.length) await warTell(db, wars).catch(e => console.warn('ca-war tell', reg, String(e && e.message).slice(0, 200)));
+  if (leaves.length) await leaveTell(db, leaves).catch(e => console.warn('ca-leave tell', reg, String(e && e.message).slice(0, 200)));
   return { n: ev.length, runs: i, more, ev };
 }

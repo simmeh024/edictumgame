@@ -165,7 +165,7 @@ function ccdCompactSet(on){
   ccdCmp=!!on;try{if(on)localStorage.setItem('edictum.compact','1');else localStorage.removeItem('edictum.compact');}catch(e){}
   ccdCompactApply();if(on)cr4Perk('layout');toast(on?'Compact layout on, on this device.':'Compact layout off.');
 }
-/* Settings › Display */
+/* Settings › Display. The pictures on edicts are everyone's to put away (edPicShown, 2026-12-31-edict-page.js) */
 function ccdLayoutCard(n){
   if(!n)return '';const mem=shopMember(),on=ccdCompactOn(),ord=nvoOrder(n),hid=new Set((n.nvo&&n.nvo.x)||[]),last=ord.length-1,dis=mem?'':' disabled';
   const row=(k,i)=>{const L=esc(NVO_LBL[k]),off=hid.has(k);return `<li class="ccd-nvo-r${off?' off':''}"><span class="ccd-nvo-n">${L}${off?' <span class="hint">hidden</span>':''}</span>`
@@ -173,14 +173,16 @@ function ccdLayoutCard(n){
     +`<button type="button" class="nve-ib" id="ccd-dn-${k}" data-act="ccd-nvo-dn" data-k="${k}" aria-label="Move ${L} down"${i<last&&mem?'':' disabled'}>${NAV_ED_DN}</button>`
     +(NVO_STAY.includes(k)?`<span class="nve-ib nve-lock" role="img" aria-label="${L} always stays on the Overview" title="${L} always stays on the Overview">${NAV_ED_LOCK}</span>`
       :`<button type="button" class="nve-ib nve-eye" id="ccd-eye-${k}" data-act="ccd-nvo-eye" data-k="${k}" aria-pressed="${!off}" aria-label="Show ${L} on the Overview"${dis}>${off?NAV_ED_EYEX:NAV_ED_EYE}</button>`)+`</li>`;};
-  return `<section class="sg-card" id="set-layout"><h3 class="sg-ch">Your layout <span class="chip ccd-chip">Chancery Club</span></h3>
-    <label class="tog"><input type="checkbox" id="ccd-compact"${on?' checked':''}${mem||on?'':' disabled'}> Compact layout</label>
+  return `<section class="sg-card" id="set-layout"><h3 class="sg-ch">Your layout</h3>
+    <label class="tog"><input type="checkbox" id="set-edpic"${edPicShown()?' checked':''}> Show pictures on edicts</label>
+    <p class="hint">The drawings beside your edicts and stories. Without them the cards take less room, and the drawings are not downloaded. On this device.</p>
+    <label class="tog"><input type="checkbox" id="ccd-compact"${on?' checked':''}${mem||on?'':' disabled'}> Compact layout <span class="chip ccd-chip">Chancery Club</span></label>
     <p class="hint">Less room around the sections, cards and letters of every page, so more fits on the screen. On this device.</p>
-    <p class="ccd-nvo-h"><b>The Overview of your nation</b></p>
+    <p class="ccd-nvo-h"><b>The Overview of your nation</b> <span class="chip ccd-chip">Chancery Club</span></p>
     <p class="hint">Its sections in your own order, and the ones you never read hidden. Saved with your nation, on every device. The notices and What’s next stay at the top.</p>
     <ol class="ccd-nvo">${ord.map(row).join('')}</ol>
     <div class="row"><button type="button" class="btn ghost small" id="ccd-nvo-reset" data-act="ccd-nvo-reset"${n.nvo?'':' disabled'}>Back to the usual Overview</button></div>
-    ${mem?'':`<p class="hint">Your layout is part of the Chancery Club. What you set stays as it is after a membership ends, and the usual Overview is always one press away. <button type="button" class="linkish small" data-act="cr4-go-club">See the Chancery Club</button></p>`}</section>`;
+    ${mem?'':`<p class="hint">The compact layout and the order of the Overview are part of the Chancery Club. What you set stays as it is after a membership ends, and the usual Overview is always one press away. <button type="button" class="linkish small" data-act="cr4-go-club">See the Chancery Club</button></p>`}</section>`;
 }
 function ccdNvo(fn,focus){
   if(!S.nation||OBS)return;if(!shopMember()){toast('Arranging the Overview is part of the Chancery Club.');return;}

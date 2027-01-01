@@ -663,7 +663,7 @@ function spTileActions(B,c,W,C,col,pts,now){
     return (pts>0&&!spMoving(col,now)?`<button class="btn" data-act="sp-claim">Claim this tile (1 point)</button>`:spMoving(col,now)?'<p class="hint">Claim land when your colony arrives.</p>':'<p class="hint">You need an expansion point to claim this tile.</p>')+mv;}
   if(o!==C.i)return '';
   const b=col.blds.find(x=>x.c===c);
-  if(b)return spBldInfo(B,b,col,now);
+  if(b)return spBldInfo(B,b,col,now)+spDmBox(B,b,col,now);
   return spCrateFor(B,c,col,W,C,now);
 }
 /* what can go up on an empty tile of the colony */

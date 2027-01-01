@@ -3,6 +3,8 @@
    buildings of 21 December (an Oxygen Plant, say) made the whole colony unreadable to a tab from before that day: the
    tab took up the record its player had just saved on another device, dropped the colony, and its next save, on the
    right revision, wrote the nation without it. The player's Moon was empty and asked for a new landing.
+   Demolishing a building (1 January 2027) takes its levels along, so levels are put back only where their building still
+   stands as the record had it: otherwise the next building on that tile would have had them for nothing.
    The game has no way to give a settled colony up, so the server holds the saved one: whatever a page sends, a colony
    that has claimed land, put up a building or set out for a new site stays as the record had it, and so do its move,
    crates and levels where a page does not know them. The page is told (sp in the answer) and takes the colony up again
@@ -19,7 +21,14 @@ export function settledColony(o) {
   return !!(o.k || o.b || isPlain(o.mv));
 }
 /* an upgrade that has begun: it can no longer be called off, so only a page that does not know levels leaves them out */
-const begun = (o, now) => typeof o.u === 'string' && o.u.split(',').some(e => { const m = parseInt(e.split('.')[1], 36); return m >= 0 && o.t + m * 60000 <= now; });
+const begun = (u, t, now) => u.split(',').some(e => { const m = parseInt(e.split('.')[1], 36); return m >= 0 && t + m * 60000 <= now; });
+/* the saved record's upgrades ("<tile>.<start>.<minutes>") of the buildings ("<code><tile>.<start>.<minutes>") that the
+   sent one still has, letter for letter; the others were demolished */
+function standing(was, is) {
+  if (typeof was.u !== 'string' || typeof was.b !== 'string') return '';
+  const now = new Set(typeof is.b === 'string' ? is.b.split(',') : []), gone = new Set(was.b.split(',').filter(e => e && !now.has(e)).map(e => e.slice(2).split('.')[0]));
+  return was.u.split(',').filter(e => !gone.has(e.split('.')[0])).join(',');
+}
 /* n: the record as sent, changed in place; before: the saved one. → what was put back, [] when nothing was */
 export function spaceKeep(n, before, now) {
   const kept = [];
@@ -32,7 +41,8 @@ export function spaceKeep(n, before, now) {
     if (!isPlain(is) || is.t !== was.t) { sp[id] = was; if (id === 'moon') delete sp.op; kept.push(id); continue; }
     if (isPlain(was.mv) && !isPlain(is.mv)) { is.mv = was.mv; kept.push(id + '.mv'); if (was.cr && !is.cr) { is.cr = was.cr; kept.push(id + '.cr'); } }
     const moved = (isPlain(is.mv) ? is.mv.t : 0) !== (isPlain(was.mv) ? was.mv.t : 0);
-    if (was.u && !is.u && !moved && begun(was, now)) { is.u = was.u; kept.push(id + '.u'); }
+    const u = was.u && !is.u && !moved ? standing(was, is) : '';
+    if (u && begun(u, was.t, now)) { is.u = u; kept.push(id + '.u'); }
   }
   return kept;
 }

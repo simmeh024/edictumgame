@@ -102,6 +102,8 @@ Operation Initium Maxima, idea 10 (11 December 2026). Each listener the game kee
 | mentor.desk-queue | mentor | Open help requests | role (mentor) | when the role is lost |
 | mentor.desk-held | mentor | Requests the mentor holds | role (mentor) | when the role is lost |
 | mentor.desk-stats | mentor | The mentor's own statistics | role (mentor) | when the role is lost |
+| mentor.look | mentor | in a look at a nation its player allowed: does the permission still hold (`looks/{by~to}`) | as the look opens (`lookStart`) | when it ends (`lookOver`) |
+| mentor.look-letter | mentor | in Messages: a request to observe, its answer and the last look (`looks/{by~to}`) | a conversation with a player opens that staff are in (`lookFollow`) | another conversation opens (`lookFollow`) |
 | relations.config | relations | Diplomatic relations settings | engage, with the alliance chat | never |
 | relations.list | relations | Relations of each of the player's alliances | engage | per alliance |
 | relations.private | relations | One relation's private state | engage | per relation |
@@ -112,7 +114,7 @@ Operation Initium Maxima, idea 10 (11 December 2026). Each listener the game kee
 | reach.role | reach | The player's Forbidden Reach role | role | never |
 | ca.config | ca | One Citadel Ares part's numbers players may see, as an admin changed them (caCfg/<part>, docs/ca-config.md) | while the part is on here (caHere): the Forbidden Reach, or a real region once its switch is on | when the part is off here again |
 | ca.bases | ca | The nation's own military bases (caForces/<uid>/bas, docs/ca-bases.md) | while Citadel Ares 1 is on here (caHere('ca1')), once the nation is loaded | when ca1 is off here again, or another nation or region is loaded |
-| ca.base-map | ca | Every base of the region, from each nation's public summary (caPublic where reg is the region's, docs/ca-bases.md) | while Citadel Ares 1 is on here (caHere('ca1')), once the nation is loaded | when ca1 is off here again, or another nation or region is loaded |
+| ca.base-map | ca | Every base of the region, and each nation's Military Power title and reputation marks, in one document (caBaseMap/<region>, docs/ca-base-map.md) | while Citadel Ares 1 is on here (caHere('ca1')), once the nation is loaded | when ca1 is off here again, or another nation or region is loaded |
 | ca.army | ca | The nation's own army record: its divisions and each base's reserve (caForces/<uid>, docs/ca-divisions.md) | while Citadel Ares 1 is on here (caHere('ca1')), once the nation is loaded | when ca1 is off here again, or another nation or region is loaded |
 | ca.ledger | ca | The head of the nation's own army ledger: its units by model and mark (caLedger/<uid>, docs/ca-ledger.md) | while Citadel Ares 1 is on here (caHere('ca1')), once the nation is loaded | when ca1 is off here again, or another nation or region is loaded |
 | ca.designs | ca | The nation's own design records (caForces/<uid>/des, docs/ca-designs.md), for the Design Bureau (docs/ca-bureau.md) | while the Design Bureau is open where Citadel Ares 1 is on (caHere('ca1')) | when the player leaves the page, ca1 is off here again, or another nation or region is loaded |

@@ -315,7 +315,7 @@ test('dark: a ca1 op of the lever group cb; its numbers; its records; its docume
   for (const k of Object.values(C.CAS_CFG)) { const e = SCHEMA.entries[k]; assert.ok(e && e.issue === (k === 'casus.wait' ? 841 : 840) && e.part === 'ca1' && !valueError(e, e.def), k); }
   assert.equal(LEDGER_KINDS.casus.type, 'record');
   for (const f of ['firestore.rules', 'firestore.forbidden.rules']) { const m = read(f).match(/match \/caCasus\/\{id\} \{([\s\S]*?)\n {4}\}/); assert.ok(m, f); assert.match(m[1], /allow write: if (frIn\(\) && \()?false\)?;/); }
-  assert.deepEqual([...F.CA_VIEWS.public.fields], ['bases', 'title', 'sf', 'bl', 'wn', 'ag', 'mb']);
+  assert.deepEqual([...F.CA_VIEWS.public.fields], ['bases', 'title', 'sf', 'bl', 'wn', 'ag', 'mb', 'lv']);
   assert.equal(read(OUT), current(), 'game/lazy/cacasuscore.js is current: node tools/ca-casus-lazy.mjs');
 });
 

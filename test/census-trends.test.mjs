@@ -14,11 +14,11 @@ function gameFn(name){
   return source.slice(a,i+1);
 }
 const line=start=>{const a=source.indexOf(start);assert(a>=0,start);return source.slice(a,source.indexOf('\n',a));};
-const FNS=['cenTracked','cenSnaps','cenAt','cenAgo','cenRankAt','cenDelta','cenTrend','cenSpark','cenMove','cenRankHist','cenHas','cenRankOf'];
+const FNS=['sOfH','incomeW','histIncome','cenTracked','cenSnaps','cenPct','cenPast','cenAt','cenAgo','cenRankAt','cenDelta','cenTrend','cenSpark','cenMove','cenRankHist','cenHas','cenRankOf'];
 function sandbox(){
   const code=[line('const STAT_KEYS = '),line('const CEN_WEEK='),...FNS.map(gameFn),
     'const STATS=Object.fromEntries(STAT_KEYS.map(k=>[k,{g:k==="crime"||k==="corrupt"?-1:1}]));STATS.pop={g:1};',
-    'function statVal(k,x){return k==="pop"?x.n.pop:x.n.s[k];}function areaOf(){return 1;}function fmt1(v){return v.toFixed(1);}function npcPop(n,t){return 10;}',
+    'function prosperOf(n){return n.pr||1;}function prodOf(n,t){return n.pd?n.pd(t):1;}function statVal(k,x,now){return k==="pop"?x.n.pop:k==="wealth"?incomeW(x.n.s.wealth+(x.n.wb||0))*prosperOf(x.n)*prodOf(x.n,now):x.n.s[k];}function areaOf(){return 1;}function fmt1(v){return v.toFixed(1);}function npcPop(n,t){return 10;}',
     'globalThis.X={'+FNS.join(',')+'};'].join('\n');
   const ctx={DAY,Math,Number,Array,Object,WeakMap,isFinite,clamp:(v,a,b)=>Math.max(a,Math.min(b,v))};vm.createContext(ctx);vm.runInContext(code,ctx);return ctx.X;
 }
@@ -56,4 +56,30 @@ test('rank moves and rank history come from every nation at the same moment',()=
   assert.match(X.cenRankHist('happy',me,all,NOW),/from #3 to #1/);
   const npc={id:'n',n:{npc:true,s:{happy:50},pop:10,_hist:[{t:w,s:{happy:80}}]}};
   assert.equal(X.cenRankAt('happy',me,[me,npc],w),2,'NPC snapshots keep scores by name');
+});
+
+// Average Income is money, and its week was measured against the Prosperity score of a week ago: "▲ 22,602.6" beside an
+// income of 22,651 (found 1 January 2027)
+test('average income is measured against the income of a week ago, in per cent, never against the Prosperity score',()=>{
+  const X=sandbox(),inc=w=>4000+90*w+6.5*w*w,w=NOW-8*DAY;
+  const same=nat('a',{wealth:50},[{...snap(w,{wealth:50},10),e:1},{...snap(NOW-DAY,{wealth:50},10),e:1}]);
+  assert.match(X.cenTrend('wealth',same,NOW),/cen-tr flat.*no change/);
+  const up=nat('b',{wealth:50},[{...snap(w,{wealth:48},10),e:1},{...snap(NOW-DAY,{wealth:49},10),e:1}]);
+  assert.equal(X.cenDelta('wealth',up,NOW).d.toFixed(6),((inc(50)/inc(48)-1)*100).toFixed(6));
+  assert.match(X.cenTrend('wealth',up,NOW),/cen-tr up.*▲ 6\.\d%/);assert.match(X.cenSpark('wealth',up,NOW),/<polyline/);
+  const less=nat('c',{wealth:50},[{...snap(w,{wealth:50},10),e:1.25}]);
+  assert.match(X.cenTrend('wealth',less,NOW),/cen-tr down.*▼ 20\.0%/,'less trade is less income, at the same Prosperity');
+  const more=nat('d',{wealth:100},[{...snap(w,{wealth:100},10),e:1,q:1,w:5}]);more.n.wb=10;
+  assert.equal(X.cenDelta('wealth',more,NOW).d.toFixed(6),((inc(110)/inc(105)-1)*100).toFixed(6),'Prosperity beyond 100 counts');
+  const old=nat('e',{wealth:50},[snap(w,{wealth:50},10)]);old.n.pr=1.4;
+  assert.match(X.cenTrend('wealth',old,NOW),/no change/,'a snapshot from before the multiplier was kept uses today’s');
+});
+
+test('average income: ranks of a week ago are by income then, computer nations with their Productivity of that day',()=>{
+  const X=sandbox(),w=NOW-8*DAY;
+  const me=nat('me',{wealth:50},[{...snap(w,{wealth:50},10),e:1}]),rich=nat('r',{wealth:45},[{...snap(w,{wealth:45},10),e:2}]);rich.n.pr=2;
+  assert.equal(X.cenRankAt('wealth',me,[me,rich],NOW-7*DAY),2,'a lower Prosperity with twice the trade earned more');
+  assert.equal(X.cenMove('wealth',me,[me,rich],NOW),'');
+  const npc={id:'n',n:{npc:true,s:{wealth:50},pop:10,_hist:[{t:w,s:{wealth:50}}],pd:t=>t>=NOW?1.1:1}};
+  assert.match(X.cenTrend('wealth',npc,NOW),/▲ 10\.0%/);
 });

@@ -250,6 +250,10 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `exp.guard` | The share of a battle's experience a battle against the Home Guard gives | 25% | #830 |
 | `exp.lost` | The share of a battle's experience the loser gains | 50% | #830 |
 | `guard.share` | The Home Guard's strength, as a share of a nation's army by today's formula, worked out live | 50% | #829 |
+| `leave.most` | The most days a leave can be asked for | 14 days | #852 |
+| `leave.over` | The days in which leave.total is counted | 60 days | #852 |
+| `leave.total` | The most days of leave a nation can have within leave.over | 21 days | #852 |
+| `leave.wait` | How long after it is asked for a leave begins | 24 hours | #852 |
 | `loss.guard` | The share of its units an attack on the Home Guard loses, whoever wins: at even odds or worse, and at 90% or above | 0.2%, 0.1% | #830 |
 | `loss.heal` | How long the wounded lie, on the region's clock | 24 hours | #830 |
 | `loss.lose` | The share of its units the loser of a battle loses: when the winner had even odds or worse, and when it had 90% or above | 8%, 15% | #830 |

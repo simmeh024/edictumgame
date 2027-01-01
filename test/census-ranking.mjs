@@ -41,7 +41,7 @@ const go = async v => { await page.evaluate(v => { location.hash = '#' + v; }, v
 
 /* what the report showed, on the computer nations of the local region: names of one and three words, long money names */
 const NAMES = [['Ertastan', 'Golden crown'], ['San Lorenzo', 'corporal'], ['The Wandering Isles', 'atoll'], ['Lévice', 'Levician Solidus'], ['Constantinopolis', 'Imperial Constantinopolitan Hyperpyron']];
-const KEYS = ['wealth', 'pop', 'area', 'army', 'dev', 'potentia', 'tax', 'happy'];
+const KEYS = ['wealth', 'gdp', 'pop', 'area', 'army', 'dev', 'potentia', 'tax', 'happy'];
 /* each row of the ranking: words of the name that stand on more than one line, and values outside the row or on the name */
 const rows = () => page.evaluate(() => [...document.querySelectorAll('#board .br')].map(li => {
   const el = li.querySelector('[data-act="visit"], b'), t = el.firstChild, s = t.data, R = document.createRange(), broken = [];

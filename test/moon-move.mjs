@@ -1,7 +1,7 @@
 // The Moon, round two (20 Dec 2026), in a browser: a colony orders buildings through the queue and calls one off, raises
 // a building a level, finds a new site in Space › Colony, packs up and moves there (5 minutes and 10 oil a tile), stands
 // still on the road, arrives and unpacks its crates; on a phone the map's panel has Tile · Build · Colony tabs, and a
-// convoy can turn back.
+// convoy can turn back. Since 1 January 2027: a building is demolished, on its tile, in Space › Colony and at the outpost.
 //   python3 build.py
 //   node test/moon-move.mjs
 // It serves public/ itself, so the game runs in its local mode (no emulators), and drives the nation through the test
@@ -191,6 +191,63 @@ const shown = (p, sel) => p.evaluate(sel => { const e = document.querySelector(s
     check('phone: a colony the server kept is back, on its tile, with its buildings', !!back && back.t === was.t && back.c === was.c && back.b === was.b, back);
   }
   check('phone: no page errors', !t.errors.length, t.errors);
+  await t.ctx.close();
+}
+/* ── demolishing (1 Jan 2027): it asks first, comes down at once, and gives a share back by its age; on a phone; the outpost's ── */
+{
+  const t = await start({ width: 1280, height: 860 }), p = t.page, H = 3600e3;
+  check('demolish: a colony has landed on the Moon', t.landed);
+  if (t.landed) {
+    const home = (await moon(p)).c;
+    await click(p, '#sp-panel [data-act="sp-auto"]'); await until(async () => (await moon(p)).k.length > 0);
+    /* a Solar Array a day old with level II just begun, a Habitat Dome of four days, and room in the stores */
+    const mine = await p.evaluate(h => { const G = window.__game, out = []; for (let dr = -4; dr <= 4; dr++)for (let dq = -4; dq <= 4; dq++) { const c = h + dr * 640 + dq; G.S.spSel = { b: 'moon', c }; G.S.spMsg = ''; G.render(); if (document.querySelector('#sp-build [data-act="sp-build"]')) out.push(c); } return out; }, home);
+    const [A, D] = mine.filter(c => c !== home);
+    await t.edit(`((n, now) => { const o = n.sp.moon, m = h => Math.round((now - h * ${H} - o.t) / 60000).toString(36); o.t -= 9 * 864e5; o.pa = now; o.b = 'sa${A.toString(36)}.' + m(34) + '.go,hd${D.toString(36)}.' + m(106) + '.go'; n.stock = { food: 100, timber: 100, iron: 100, oil: 100, goods: 100 }; n.stockAt = now; n._stockSet = true; })`);
+    const pick = c => p.evaluate(c => { const G = window.__game; G.S.spSel = { b: 'moon', c }; G.S.spPt = 'tile'; G.S.spMsg = ''; G.render(); }, c);
+    await pick(A);
+    check('demolish: a building on its tile has Demolish under it, and no question yet', (await shown(p, '#sp-tile [data-act="sp-dm"]')) && !(await shown(p, '#sp-tile .sp-dm')));
+    await click(p, '#sp-tile [data-act="sp-dm"]'); await sleep(200);
+    const q = await p.evaluate(() => (document.querySelector('#sp-tile .sp-dm') || {}).textContent || '');
+    check('demolish: it says what comes back, a day after it was finished an eighth of the price', /Demolish the Solar Array\?/.test(q) && /You get back 9\d iron|You get back 100 iron/.test(q) && /nothing in 2[34] h/.test(q), q);
+    await p.evaluate(() => document.getElementById('sp-tile').scrollIntoView({ block: 'center' })); await sleep(200);
+    await p.screenshot({ path: path.join(OUT, 'moon-demolish-tile.png') });
+    await click(p, '#sp-tile [data-act="sp-dm-no"]'); await sleep(200);
+    check('demolish: Keep leaves it standing', !(await shown(p, '#sp-tile .sp-dm')) && (await moon(p)).b.split(',').length === 2);
+    const was = await p.evaluate(() => ({ ...window.__game.S.nation.stock }));
+    await click(p, '#sp-tile [data-act="sp-dm"]'); await sleep(150); await click(p, '#sp-tile [data-act="sp-dm-go"]'); await sleep(300);
+    const m1 = await moon(p), now1 = await p.evaluate(() => ({ ...window.__game.S.nation.stock }));
+    check('demolish: it is gone at once, and the iron is in the stockpile', m1.b.split(',').length === 1 && m1.b.startsWith('hd') && now1.iron - was.iron >= 98 && now1.iron - was.iron <= 102, { b: m1.b, was, now1 });
+    check('demolish: the tile is free to build on again', await shown(p, '#sp-build [data-act="sp-build"]'));
+    /* Space › Colony: the question under the building's row, wide and on a phone */
+    await t.sub('col'); await sleep(300);
+    await click(p, '.sp-ctbl [data-act="sp-dm"]'); await sleep(200);
+    const row = await p.evaluate(() => { const r = document.querySelector('.sp-ctbl .sp-dmr'); return r ? { txt: r.textContent, wide: r.getBoundingClientRect().width >= document.querySelector('.sp-ctbl').getBoundingClientRect().width - 2 } : null; });
+    check('demolish: in Space › Colony the question stands under the row; after two days nothing comes back', !!row && row.wide && /more than 48 hours old/.test(row.txt), row);
+    await p.screenshot({ path: path.join(OUT, 'moon-demolish-colony.png'), fullPage: true });
+    await p.setViewportSize({ width: 375, height: 812 }); await sleep(300);
+    check('demolish: it fits a phone', (await shown(p, '.sp-ctbl .sp-dm [data-act="sp-dm-go"]')) && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    await p.evaluate(() => document.querySelector('.sp-ctbl').scrollIntoView({ block: 'center' })); await sleep(200);
+    await p.screenshot({ path: path.join(OUT, 'moon-demolish-phone-colony.png') });
+    await t.sub('map'); await sleep(300); await pick(D);
+    check('demolish: another page of Space keeps the question, another tile does not', await p.evaluate(() => !!document.querySelector('#sp-tile .sp-dm')));
+    await click(p, '#sp-tile [data-act="sp-dm-no"]'); await sleep(150); await click(p, '#sp-tile [data-act="sp-dm"]'); await sleep(150);
+    await p.evaluate(() => document.getElementById('sp-tile').scrollIntoView({ block: 'start' })); await sleep(200);
+    await p.screenshot({ path: path.join(OUT, 'moon-demolish-phone-tile.png') });
+    await click(p, '#sp-tile [data-act="sp-dm-go"]'); await sleep(300);
+    check('demolish: the last building gone, the colony and its land stay', (await moon(p)).b === '' && (await moon(p)).k === m1.k);
+    /* an outpost's one building */
+    await p.setViewportSize({ width: 1280, height: 860 });
+    await t.edit((n, now) => { const o = n.sp.moon; delete n.sp.moon; n.sp.op = { t: o.t, c: o.c, b: 'rs' + o.c.toString(36) + '.1.go' }; });
+    await p.evaluate(() => { const G = window.__game; G.S.spSel = null; G.render(); }); await sleep(300);
+    const op = () => p.evaluate(() => JSON.parse(JSON.stringify(window.__game.S.nation.sp.op || null)));
+    check('demolish: the outpost shows its smelter with Demolish', !!(await op()) && /^rs/.test((await op()).b) && await shown(p, '.mc-op [data-act="sp-dm"]'), await op());
+    await click(p, '.mc-op [data-act="sp-dm"]'); await sleep(200);
+    await p.screenshot({ path: path.join(OUT, 'moon-demolish-outpost.png') });
+    await click(p, '.mc-op [data-act="sp-dm-go"]'); await sleep(300);
+    check('demolish: and may choose again', (await op()).b === '' && await shown(p, '.mc-op [data-act="sp-op-build"]'));
+  }
+  check('demolish: no page errors', !t.errors.length, t.errors);
   await t.ctx.close();
 }
 await browser.close(); server.close();

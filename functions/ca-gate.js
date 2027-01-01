@@ -37,9 +37,13 @@
      - a callable op of a Pax feature goes into PAX_SW under its switch too (and into CA_OPS under its part): caGateOp then
        refuses it (pax_off) where its switch is off, after the part's own check;
      - any other code asks paxOn(reg, sw, part, await caParts(db), await caPax(db)), or paxGate(db, reg, sw, part), which
-       refuses. */
+       refuses.
+
+   The pauses (#846; docs/ca-pause.md): the latest pause of each region's wars is in the same document too, pz {<region>: {i,
+   a, x, w}}, for the pages and for whoever refuses an attack while one holds (caPause). Only functions/ca-pause.js writes it. */
 import { HttpsError } from 'firebase-functions/v2/https';
 import { defaultDb, dbName, DEFAULT_DB, isTestCaller } from './db.js';
+import { pauseOn, pausesOf } from './ca-pause-core.js';
 
 /* the region's id: the Forbidden Reach (functions/forbidden.js FR_REGION), where every part is always on */
 export const CA_REG = 'forbidden';
@@ -80,8 +84,9 @@ const each = f => Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k =
    sent, looked at by its two nations (functions/ca-casus.js, #840, #841) and answered (functions/ca-casus-settle.js, #842), and a
    fallen base's ruin raised again (functions/ca-siege.js, #832), and how warnings of an attack reach the player
    (functions/ca-warn-tell.js, #859), and a base's standing order and the alert (functions/ca-plan.js, #860), and peace offered and answered by a card (functions/ca-peace.js, #848) and a war channel
-   muted (functions/ca-chan-mute.js, #848), and Muster Day's army kept or stood down (functions/ca-stand.js, #809) */
-const OPS_OF = { ca1: ['caResolve', 'caBase', 'caBaseUp', 'caBld', 'caDivNew', 'caDivMove', 'caDivDisband', 'caReadyUp', 'caBaseMove', 'caCmdUp', 'caMarch', 'caMarchBack', 'caOdds', 'caSpy', 'caPhase', 'caPhaseFin', 'caSection', 'caPower', 'caOrder', 'caOrderOff', 'caRefit', 'caRefitOff', 'caRefitKeep', 'caDrill', 'caCasus', 'caCasusAns', 'caCasusSee', 'caRebuild', 'caCease', 'caWarnMe', 'caPlan', 'caAlert', 'caPeace', 'caChanMute', 'caStand'] };
+   muted (functions/ca-chan-mute.js, #848), and Muster Day's army kept or stood down (functions/ca-stand.js, #809),
+   and leave asked for, called off and ended (functions/ca-leave.js, #852) */
+const OPS_OF = { ca1: ['caResolve', 'caBase', 'caBaseUp', 'caBld', 'caDivNew', 'caDivMove', 'caDivDisband', 'caReadyUp', 'caBaseMove', 'caCmdUp', 'caMarch', 'caMarchBack', 'caOdds', 'caSpy', 'caPhase', 'caPhaseFin', 'caSection', 'caPower', 'caOrder', 'caOrderOff', 'caRefit', 'caRefitOff', 'caRefitKeep', 'caDrill', 'caCasus', 'caCasusAns', 'caCasusSee', 'caRebuild', 'caCease', 'caWarnMe', 'caPlan', 'caAlert', 'caPeace', 'caChanMute', 'caStand', 'caLeave'] };
 export const CA_OPS = each(k => OPS_OF[k] || []);
 /* the fields by part: the price set aside for a military base's founding (n.cbe, #797) and for a design phase or a
    section upgrade (n.cde, #814 and #815), an order's (n.coe) and the orders called off whose materials are back in the
@@ -204,7 +209,7 @@ let kept = null;
 async function switches(db, now) {
   if (kept && now - kept.at < TTL) return kept;
   const s = await (dbName(db) === DEFAULT_DB ? db : defaultDb()).doc(CA_DOC).get(), d = s.exists ? s.data() : null;
-  kept = { at: now, parts: caPartsOf(d), lv: caLvOf(d), pax: paxOf(d), since: caSinceOf(d) };
+  kept = { at: now, parts: caPartsOf(d), lv: caLvOf(d), pax: paxOf(d), since: caSinceOf(d), pz: pausesOf(d) };
   return kept;
 }
 export async function caParts(db, now = Date.now()) { return (await switches(db, now)).parts; }
@@ -215,6 +220,9 @@ export async function caSince(db, now = Date.now()) { return (await switches(db,
 export async function caLevers(db, now = Date.now()) { return (await switches(db, now)).lv; }
 /* the Pax switches, from the same read of the same document (#931) */
 export async function caPax(db, now = Date.now()) { return (await switches(db, now)).pax; }
+/* the pause of region reg's wars that holds now, or null (#846), from the same read of the same document. None where Citadel Ares 1
+   is not on */
+export async function caPause(db, reg, now = Date.now()) { const s = await switches(db, now), p = pauseOn(s.pz, reg, now); return p && caOn(reg, 'ca1', s.parts) ? p : null; }
 /* for the tests: forget the switches read */
 export function caForget() { kept = null; }
 

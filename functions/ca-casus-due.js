@@ -27,6 +27,7 @@ import { CAS_CFG, CAS_COL, CAS_ID, CAS_SETTLE, CAS_WHY, casBlame, casFor, casOpe
 import { warFell, warRef } from './ca-war-due.js';
 import { warBroken } from './ca-war-core.js';
 import { chanBack, chanEnd } from './ca-chan.js';
+import { pauseClock } from './ca-pause-core.js';
 
 export const CASUS_LEVER = 'cb', CASUS_KIND = 'casus';
 export const casusRef = (db, id) => db.doc(CAS_COL + '/' + id);
@@ -40,7 +41,8 @@ export const isNpc = id => typeof id === 'string' && id.startsWith('npc-');
    comes forward with its last day. In the caller's transaction, after its reads. → the document as it is from now on, not
    written; the same one when nothing changes */
 export function casusOpen(tx, db, c, { reg, parts, now, dueAdd, dueDrop }) {
-  const n = casOpened(c, now);
+  /* in a pause of the region's wars its time to answer begins once that is over (#846) */
+  const n = casOpened(c, pauseClock(c.pu, now));
   if (n === c || n.x === c.x) return n;
   if (c.due) dueDrop(tx, db, c.due);
   return { ...n, due: dueAdd(tx, db, { reg, parts, k: CASUS_KIND, at: n.x, dep: now, u: c.u, x: c.id, now }) };

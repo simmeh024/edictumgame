@@ -12,7 +12,7 @@
 // That none of it shows in a real region while ca1 is off is the suite ca-dark's; every rule is test/ca-plan.test.mjs's.
 //   npm run test:ca-plan
 import { readFileSync } from 'node:fs';
-import { player, open, ready, found, until, check, finish, setClaims, clearEmulators, settle, establish, pastBattles, sleep, fieldsText, OUT, FS_HOST, PROJECT } from './lib.mjs';
+import { player, open, ready, found, until, check, finish, setClaims, clearEmulators, settle, establish, pastBattles, sleep, fieldsText, OUT, FS_HOST, PROJECT, putSummary } from './lib.mjs';
 import { OUT as WALL } from '../tools/forbidden-rules.mjs';
 import { STAND_IN } from '../tools/ca-balance.mjs';
 import { ledgerNext, ledgerEmpty } from '../functions/ca-ledger.js';
@@ -122,10 +122,10 @@ await put('caLedger/' + me, { ...sealed('boltRifle', 50), reg: FR });
 await put('caForces/' + me, { v: 1, t: t0, reg: FR, rv: 1, rs: {}, div: { D1: div('b1', 1, 'boltRifle', 30), D2: div('b2', 2, 'boltRifle', 20) } });
 await put(`caForces/${me}/bas/b1`, { v: 1, t: t0, reg: FR, c: place.cap, lv: 1, at: t0, k: 'camp', w: 'Vigil', nm: 'Camp Vigil' });
 await put(`caForces/${me}/bas/b2`, { v: 1, t: t0, reg: FR, c: second, lv: 3, at: t0 + 1, k: 'fort', w: 'Aquila', nm: 'Fort Aquila' });
-await put('caPublic/' + me, { v: 1, t: t0, reg: FR, title: 'militia', bases: [{ id: 'b1', hex: place.cap, lv: 1, nm: 'Camp Vigil' }, { id: 'b2', hex: second, lv: 3, nm: 'Fort Aquila' }] });
+await putSummary(me, { v: 1, t: t0, reg: FR, title: 'militia', bases: [{ id: 'b1', hex: place.cap, lv: 1, nm: 'Camp Vigil' }, { id: 'b2', hex: second, lv: 3, nm: 'Fort Aquila' }] });
 await put('caLedger/' + FOE, { ...sealed('landship', 7), reg: FR });
 await put(`caForces/${FOE}/bas/b1`, { v: 1, t: t0, reg: FR, c: place.best, lv: 1, at: t0, k: 'fort', w: 'Secret', nm: 'Fort Brask' });
-await put('caPublic/' + FOE, { v: 1, t: t0, reg: FR, title: 'great', bases: [{ id: 'b1', hex: place.best, lv: 1, nm: 'Fort Brask' }] });
+await putSummary(FOE, { v: 1, t: t0, reg: FR, title: 'great', bases: [{ id: 'b1', hex: place.best, lv: 1, nm: 'Fort Brask' }] });
 await O.reload(); await ready(O);
 const war = () => O.evaluate(() => { const Q = window.EDICTUM_PROBE.caWarnings; return { here: Q.here(), war: Q.war(), n: Q.CWN.all.size }; });
 check('the page knows it is at war', await until(async () => { const w = await war(); return w.here && w.war && !!(await O.evaluate(f => G.S.world[f] && window.EDICTUM_PROBE.caMarches.CMR.all, FOE)); }, 30000), JSON.stringify(await war()));

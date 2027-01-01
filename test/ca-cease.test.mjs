@@ -277,6 +277,7 @@ test('dark: a ca1 op under the Casus belli lever, a real region refused, and the
   assert.ok(CA_OPS.ca1.includes(A.CEASE_OP)); assert.ok(CA_GROUPS.cb.ops.includes(A.CEASE_OP));
   const db = await world(); await assert.rejects(db.runTransaction(tx => A.ceaseAct(tx, db, { uid: 'nA', reg: 'meridian', parts: OFF, vals: VALS, q: { d: 'nB', a: 'offer', n: 1 }, now: NOW, dueAdd: R.dueAdd, dueDrop: R.dueDrop })), e => code(e) === 'ca_cf_war', 'no war is read there');
   assert.equal(await D.warRead({ get: () => { throw new Error('read'); } }, db, 'meridian', 'nA', 'nB', OFF), null);
-  const X = read('functions/index.js'); assert.equal(X.split('ceaseNo(').length - 1, 4); for (const f of ['battle', 'siege', 'csiege', 'landing']) assert.match(X.slice(X.indexOf(`async function ${f}(`), X.indexOf('\nasync function ', X.indexOf(`async function ${f}(`) + 10)), /still = ceaseNo\([^\n]*\n(?:[^\n]*\n){0,3}\s*if \(still\) return still;/, f);
+  const X = read('functions/index.js'); assert.equal(X.split('ceaseNo(').length - 1, 4); for (const f of ['battle', 'siege', 'csiege', 'landing']) assert.match(X.slice(X.indexOf(`async function ${f}(`), X.indexOf('\nasync function ', X.indexOf(`async function ${f}(`) + 10)), /still = await pauseNo\(db, [^\n]*?, now\) \|\| ceaseNo\([^\n]*\n(?:[^\n]*\n){0,3}\s*if \(still\) return still;/, f);
+  assert.equal(X.split('pauseNo(').length - 1, 4, 'and for a pause of the region’s wars first (#846)');
   assert.match(X, /ceaseNo\(w && w !== d \? await warRead\(tx, db, myReg, w, d\) : cw, now\)/, 'an ally’s attack in a war of its friend’s too'); assert.match(read('functions/civic.js'), /if \(isCeaseOp\(d\.op\)\) return caCeaseOp\(/);
 });

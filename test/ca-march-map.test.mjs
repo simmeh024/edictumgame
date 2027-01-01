@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { heldMarch, pauseClock, pauseNew } from '../functions/ca-pause-core.js';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const lazyOf = name => { const w = {}; vm.runInNewContext(read(`game/lazy/${name}.js`), { window: w }); return w.EdictumLazy[name]; };
@@ -26,7 +27,7 @@ function page({ marches = [], army = { D1: { b: 'B1', n: 1 }, D2: { b: 'B1', n: 
   const P = { now }, away = Object.fromEntries(marches.map(m => [m.div, m.id])), div = Object.fromEntries(Object.entries(army).map(([id, d]) => [id, { ...d, ...(away[id] ? { mr: away[id] } : {}) }]));
   P.CMR = { all: new Map(marches.map(m => [m.id, m])) }; P.CDV = { army: { div } }; P.CAB = { mine: bases };
   const clock = t => { const d = new Date(t).toISOString(); return d.slice(11, 16); };
-  const G = { S: { nation: {} }, CMR: P.CMR, CDV: P.CDV, CAB: P.CAB, MAP, HEX_W, MAP_FONT: 'serif', clamp: (v, a, b) => Math.max(a, Math.min(b, v)), esc: s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
+  const G = { S: { nation: {} }, caPzClock: (pu, t) => pauseClock(pu, t), CMR: P.CMR, CDV: P.CDV, CAB: P.CAB, MAP, HEX_W, MAP_FONT: 'serif', clamp: (v, a, b) => Math.max(a, Math.min(b, v)), esc: s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
     list: a => (a.length < 2 ? a[0] || '' : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]), lzMod: n => (n === 'camarchcore' ? core : n === 'cadivcore' ? divs : null), mapTW: (g, t) => t.length * (Number(/(\d+)px/.exec(g.font)[1]) * 0.55),
     fmtDur: ms => Math.ceil(ms / MIN) + ' min', peaceWhen: t => clock(t), placePhrase: c => text('in the hills, hex ' + c), taken: (T, c) => taken(c), flag: () => '#123456', bold: () => 1, big: () => 1 };
   const box = { window: {}, Date: { now: () => P.now }, Map, Set, Math, Number, Array, Object, Infinity, String };
@@ -57,6 +58,14 @@ test('the way out: every hex of the route, and where the division is by the cloc
   assert.equal(page({ marches: [march('m1', 'D1', h, { k: 'at' })] }).m.state().ways[0].k, 'at');
 });
 
+test('in a pause of the region’s wars (#846) it stands where it was, on its way out and on its way home, and then goes on', () => {
+  const h = row(10, 5, 9), p = pauseNew('pz01', 3, T0 + 25 * MIN, 'admin'), late = 180;
+  const out = page({ marches: [heldMarch(march('m1', 'D1', h), p)] }).m.state().ways[0]; assert.equal(out.end, T0 + (40 + late) * MIN);
+  for (const [t, u] of [[25, 2.5], [90, 2.5], [25 + late, 2.5], [30 + late, 3], [40 + late, 4]]) assert.ok(near(out.u(T0 + t * MIN), u), `${t} min: ${out.u(T0 + t * MIN)}`);
+  /* turned after 20 minutes, two hexes out; five minutes of its way home are behind it */
+  const back = page({ marches: [heldMarch(march('m1', 'D1', h, { st: 'back', bk: T0 + 20 * MIN, hm: T0 + 40 * MIN }), p)] }).m.state().ways[0]; assert.equal(back.end, T0 + (40 + late) * MIN);
+  for (const [t, u] of [[25, 0.5], [100, 0.5], [25 + late, 0.5], [30 + late, 1], [40 + late, 2]]) assert.ok(near(back.u(T0 + t * MIN), u), `home, ${t} min: ${back.u(T0 + t * MIN)}`);
+});
 test('the way home: back over the hexes it came by, from where it turned', () => {
   const h = row(10, 5, 9);
   /* turned after 25 minutes, two and a half hexes out: home 25 minutes later */

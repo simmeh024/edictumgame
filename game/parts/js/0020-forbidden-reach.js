@@ -494,9 +494,12 @@ function obsWord(lower){const w=(S.obsOn?!!S.isOwner:OBS_ADM)?'Observing':'Visit
 /* Player view (admins only): this tab shows one player's game as they see it, their nation, pages and settings, and
    nothing in it can be done. sessionStorage PV_KEY holds "<uid>|<region>" (pvEnter, pvExit). S.uid is that player, so
    every "me" is theirs; S.mode is readonly, every save path returns early (as for OBS) and the adapter refuses every
-   write and call but the Assembly's read-only state. Never at the same time as OBS. */
+   write and call but the Assembly's read-only state. Never at the same time as OBS. With "|l" after the region (look) it
+   is a mentor's, ambassador's or staff member's look at a nation its player allowed (LOOK; 2027-01-11-observe.js,
+   docs/observe.md): the server is asked first, no staff tool shows, and some pages stay closed. */
 const PV_KEY='edictum.pview';
-const PV=OBS?null:(()=>{try{const r=sessionStorage.getItem(PV_KEY),m=r&&/^([\w-]{1,128})\|([a-z0-9-]{1,40})$/.exec(r);if(m&&REG_BY_ID[m[2]])return {uid:m[1],reg:m[2]};if(r)sessionStorage.removeItem(PV_KEY);}catch(e){}return null;})();
+const PV=OBS?null:(()=>{try{const r=sessionStorage.getItem(PV_KEY),m=r&&/^([\w-]{1,128})\|([a-z0-9-]{1,40})(\|l)?$/.exec(r);if(m&&REG_BY_ID[m[2]])return {uid:m[1],reg:m[2],look:!!m[3]};if(r)sessionStorage.removeItem(PV_KEY);}catch(e){}return null;})();
+const LOOK=!!(PV&&PV.look);
 const REG=OBS?REG_BY_ID[OBS]:PV?REG_BY_ID[PV.reg]:HOME_REG;
 /* A lazy region's details (scripts/split-regions.mjs; docs/game-source.md, "Lazy regions"). In the built game every
    region but Meridian Reach carries only what every page shows of it (lz: the name, summary, climate and computer

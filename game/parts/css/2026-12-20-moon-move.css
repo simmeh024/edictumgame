@@ -13,6 +13,16 @@
 .sp-lv{display:inline-block;min-width:22px;padding:0 5px;border:1px solid var(--rule-2);border-radius:4px;font:600 11px/18px var(--f-mono);text-align:center;color:var(--ink-2);vertical-align:1px}
 .sp-up{margin-top:10px;padding:10px 12px;border:1px solid var(--rule);border-radius:4px}
 .sp-up .opt-d{margin:0 0 6px}
+/* Demolish: a quiet link, then the question with what comes back */
+.sp-dmq{margin:10px 0 0}
+.sp-dm{margin-top:10px;padding:10px 12px;border:1px solid var(--down);border-radius:4px;text-align:left}
+.sp-dm p{margin:0 0 8px}
+.sp-dm .row{gap:14px;align-items:center}
+.sp-dm .btn{margin-top:0}
+.sp-ctbl .sp-dmq{display:inline-block;margin:0 0 0 12px}
+.sp-ctbl td:nth-child(3){white-space:nowrap}
+.sp-ctbl .sp-dm{margin:0}
+.mc-op .sp-dm{margin-bottom:12px}
 /* the work under way: its own class, as .sp-q is the map's Find a colony box (a flex row, which squeezed these rows
    side by side into columns a letter wide, 21 December). Name and time on top, the bar below, and Call off beside the
    bar of an order still waiting */
@@ -47,6 +57,8 @@
   .sp-ctbl tr{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:8px 0;border-bottom:1px solid var(--rule)}
   .sp-ctbl td{padding:0;border:0}
   .sp-ctbl td:nth-child(4){grid-column:1/-1}
-  .sp-ctbl td:last-child{grid-column:1/-1;text-align:left}
+  .sp-ctbl td:last-child{grid-column:1/-1;text-align:left;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+  .sp-ctbl .sp-dmq{margin:0}
+  .sp-ctbl .sp-dm{flex:1}
   .sp-mvd{grid-template-columns:1fr}
 }

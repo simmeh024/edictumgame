@@ -192,7 +192,7 @@ test('a computer nation’s city: kept with what it drew, and gone from that nat
   assert.equal(G.npcGone('v', { id: 'c1', c: 45 }), false, 'a player’s cities leave their record another way (wrRewrite)');
   /* the game skips it everywhere it lists a computer nation's cities */
   assert.match(src, /if\(x\.npc\)\{for\(const c of npcCities\(x\.id\)\)\{if\(typeof npcGone==='function'&&npcGone\(x\.id,c\)\)continue;all\.push\(/, 'cityState');
-  assert.equal(src.split("npcCities(x.id).filter(c=>!(typeof npcGone==='function'&&npcGone(x.id,c)))").length, 3, 'the harbours and the trade ports');
+  assert.equal(src.split("npcCities(x.id).filter(c=>!(typeof npcGone==='function'&&npcGone(x.id,c)))").length, 4, 'the harbours, the trade ports and the cities behind a border (landSeats)');
   assert.match(src, /if\(!x\.npc&&Array\.isArray\(x\.n\.czr\)\)h=Math\.imul\(h\^\(x\.n\.czr\.length\+7919\),16777619\);/, 'the cities are read again when one is razed');
   /* its capital too, once its other cities are gone (31 December 2026, test/npc-falls.test.mjs) */
   assert.ok(!src.includes('Computer nations’ capitals cannot'));

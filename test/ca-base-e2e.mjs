@@ -33,7 +33,7 @@
 // test/ca-bases.test.mjs's, the server's transaction test/ca-bases-store.test.mjs's.
 //   npm run test:ca-base
 import { readFileSync } from 'node:fs';
-import { clickPast, player, open, ready, found, until, check, finish, setClaims, text, clearEmulators, settle, establish, sleep, fieldsText, OUT, FS_HOST, PROJECT } from './lib.mjs';
+import { clickPast, player, open, ready, found, until, check, finish, setClaims, text, clearEmulators, settle, establish, sleep, fieldsText, OUT, FS_HOST, PROJECT, putSummary } from './lib.mjs';
 import { OUT as WALL } from '../tools/forbidden-rules.mjs';
 
 const OWNER = { 'content-type': 'application/json', authorization: 'Bearer owner' };
@@ -152,10 +152,8 @@ check('up to three places, each one the rules allow', sites.length >= 2 && sites
 const [site, other] = sites;
 
 /* ── 3. a foreign base keeps the gap too: on the page, and on the server ── */
-const foreign = { fields: { v: { integerValue: '1' }, t: { integerValue: String(Date.now()) }, reg: { stringValue: FR },
-  bases: { arrayValue: { values: [{ mapValue: { fields: { id: { stringValue: 'e2eForeign1' }, hex: { integerValue: String(other) }, lv: { integerValue: '1' }, nm: { stringValue: 'Fort Vigil' } } } }] } } } };
-check('another nation’s base stands on the second place (its public summary, as the server writes it)',
-  (await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/${FR}/documents/caPublic/e2e-foreign`, { method: 'PATCH', headers: OWNER, body: JSON.stringify(foreign) })).status === 200);
+check('another nation’s base stands on the second place (its public summary and the region’s base map, as the server writes them)',
+  await putSummary('e2e-foreign', { v: 1, t: Date.now(), reg: FR, bases: [{ id: 'e2eForeign1', hex: other, lv: 1, nm: 'Fort Vigil' }] }));
 check('the page hears of it', await until(() => O.evaluate(c => !!window.EDICTUM_PROBE.caBases.cabAt(c), other), 15000));
 const beside = await O.evaluate(c => { const B = window.EDICTUM_PROBE.caBases; for (let d = 1; d < 4000; d++) for (const x of [c + d, c - d]) if (B.dist(x, c) === 1 && /too close/.test(B.why(x))) return x; return -1; }, other);
 check('a hex of the nation’s land beside it is refused on the page', beside >= 0 && /That is too close to Fort Vigil\. Bases stand at least 3 hexes apart, foreign ones too\./.test(await probe(O, 'why', beside)), String(beside));
@@ -208,7 +206,11 @@ check('with its starter division: 20 Bolt-action rifles and 10 Landships at the 
   && ['boltRifle', 'landship'].map(m => head.fields.u.mapValue.fields[m].mapValue.fields['1'].mapValue.fields.b.integerValue).join() === '20,10', JSON.stringify(army0 || null).slice(0, 500));
 const pub = await frGet('caPublic/' + frUid);
 check('in its public summary, as everyone sees it', !!pub && pub.fields.bases.arrayValue.values.some(v => v.mapValue.fields.hex.integerValue === String(site) && v.mapValue.fields.nm.stringValue === fortName), JSON.stringify(pub || null).slice(0, 300));
-check('and nothing of it in the real world’s', !(await realGet(`caForces/${frUid}/bas/${base.id}`)) && !(await realGet('caLedger/' + frUid)) && !(await realGet('caForces/' + frUid)) && !(await realGet('caPublic/' + frUid)));
+/* the region's base map (#1200; functions/ca-base-map.js): one document, every nation in it, made whole by this founding */
+const map1 = await frGet('caBaseMap/' + FR), onMap = map1 && map1.fields.n.mapValue.fields;
+check('and on the region’s base map beside the foreign one, in one document', !!onMap && !!map1.fields.ck && JSON.stringify(onMap[frUid].mapValue.fields.bases) === JSON.stringify(pub.fields.bases) && !!onMap['e2e-foreign'], JSON.stringify(map1 || null).slice(0, 400));
+check('which the page follows in place of every nation’s summary', await O.evaluate(u => { const B = window.EDICTUM_PROBE.caBases.CAB; return B.off.length === 2 && B.sum.has('e2e-foreign') && B.sum.has(u); }, frUid));
+check('and nothing of it in the real world’s', !(await realGet('caBaseMap/' + FR)) && !(await realGet(`caForces/${frUid}/bas/${base.id}`)) && !(await realGet('caLedger/' + frUid)) && !(await realGet('caForces/' + frUid)) && !(await realGet('caPublic/' + frUid)));
 
 /* ── 6. drawn on the map, a card in the panel and on the Cities page, light and dark ── */
 await probe(O, 'paint');

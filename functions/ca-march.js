@@ -72,7 +72,7 @@ import { MODELS } from './ca-models.js';
 import { rfKept } from './ca-div-core.js';
 import { drOn } from './ca-drill-core.js';
 import { jvLive } from './venture-rules.js';
-import { caParts, caRegionOf } from './ca-gate.js';
+import { caParts, caPause, caRegionOf } from './ca-gate.js';
 import { caCfgLoad, caCfgGet } from './ca-config.js';
 import { num, warOf, shielded, conqCapOf, CONQ_WIN } from './war-rules.js';
 import { bldHQ } from './ca-bld-core.js';
@@ -88,7 +88,9 @@ import { warRead } from './ca-war-due.js';
 import { peaceLay } from './ca-war-core.js';
 import { ceaseOn } from './ca-cease-core.js';
 import { marchBarred } from './ca-power.js';
+import { heldMarch, pauseAt, pauseClock } from './ca-pause-core.js';
 import { undeclHold } from './ca-undeclared-hold.js';
+import { lvOf, lvOn } from './ca-leave-core.js';
 import { siegeLeave, siegeOf } from './ca-siege-hold.js';
 import { warnLeft } from './ca-warn-core.js';
 import { warnOver, warnPlan } from './ca-warnings.js';
@@ -105,6 +107,7 @@ export const MARCH_START_WHY = Object.freeze({
   ca_mar_away: 'That division is on its way already.',
   ca_mar_refit: 'That division has a battalion in refit: call the refit off, or wait until it is done.',
   ca_mar_drill: 'That division is in a drill: it can set out once that is over.',
+  ca_mar_leave: 'Your nation is on leave: its divisions stay home until it is over, or until you end it.',
   ca_mar_ready: 'That division has no readiness point to spend: the next one comes soon.',
   ca_mar_cap: 'Your army has as many hexes taken and attacks on their way as the conquest cap allows in 21 hours.',
   ca_mar_full: 'That nation has lost as much land as it can lose in 21 hours, to all its enemies together. No attack for its land sets out until some of that time is over.',
@@ -112,6 +115,7 @@ export const MARCH_START_WHY = Object.freeze({
   ca_mar_grace: 'That nation cannot be attacked yet: it is in its days of grace.',
   ca_mar_bare: 'You declared this war without a casus belli, so your first attack cannot set out yet.',
   ca_mar_cease: 'There is a ceasefire between the two of you: no march sets out against it.',
+  ca_mar_pause: 'The wars of your region are paused: no march sets out until that is over.',
   ca_mar_small: 'That nation is too small to attack.',
   ca_mar_new: 'New nations stay out of wars with players: that war cannot be fought yet.',
   ca_mar_npc: 'That computer nation keeps no army, so no march sets out against it.',
@@ -273,6 +277,8 @@ export async function marchDepart(tx, db, { uid, reg, parts, cfg, q, now = Date.
   if (!nat.exists || nat.get('reg') !== reg) throw refuse('ca_mar_nation');
   const army = armySnap.exists ? armySnap.data() : {}, rv = Number.isInteger(army.rv) ? army.rv : 0;
   if (q.rv !== rv) throw refuse('ca_mar_stale', { rv });
+  /* nothing sets out while the nation is on leave (#852) */
+  if (lvOn(lvOf(army), now)) throw refuse('ca_mar_leave');
   const D = plain(army.div) && has(army.div, q.d) && plain(army.div[q.d]) ? army.div[q.d] : null;
   if (!D) throw refuse('ca_mar_div');
   /* a battalion in refit, or waiting for a bay, holds its division at the base (#821) */
@@ -353,24 +359,25 @@ export async function marchDepart(tx, db, { uid, reg, parts, cfg, q, now = Date.
   return { ok: true, rv: rv + 1, id: M.id, k: R.k, at: M.at, end: M.end, ...(rd ? { rd } : {}), sea: M.sea };
 }
 
-/* a march turns back, or comes home from where it stands (caMarchBack, above), in the caller's transaction */
-export async function marchRecall(tx, db, { uid, reg, parts, m: id, now = Date.now() }) {
+/* a march turns back, or comes home from where it stands (caMarchBack, above), in the caller's transaction. pz: the pause of the
+   region's wars that holds now, or null (#846): it waits where it is, and turns round once that is over */
+export async function marchRecall(tx, db, { uid, reg, parts, m: id, now = Date.now(), pz = null }) {
   forcesGate(reg, parts);
   const [armySnap, ms] = await Promise.all([tx.get(forcesRef(db, uid)), tx.get(forceRef(db, uid, MARCH_COL, id))]);
-  const M = ms.exists ? ms.data() : null;
+  const M0 = ms.exists ? ms.data() : null, M = (M0 && pz && heldMarch(M0, pz)) || M0;
   if (!M || M.reg !== reg) throw refuse('ca_mar_none');
   if (M.st === 'back' || M.st === 'home') throw refuse('ca_mar_home');
   if (M.st === 'go' && !(now < M.end)) throw refuse('ca_mar_late');
-  const back = marchHome(M, now), SG = await siegeOf(tx, db, { uid, reg, parts, id, m: M });
+  const P = pauseAt(pz, now), T = P.pu ? P.t : pauseClock(M.pu, now), back = marchHome(M, T), SG = await siegeOf(tx, db, { uid, reg, parts, id, m: M });
   /* what the server knows of an attack on its way: who saw it, and when it is looked at next (#856) */
   const arr = M.st === 'go' && M.k === 'at' && idOk(M.due) ? await tx.get(dueRef(db, M.due)) : null;
   if (back === null) throw refuse('ca_mar_none');
-  const gv = M.st === 'go' ? marchRefund(M.pt, marchShare(M, now)) : 0, hm = now + back;
+  const gv = M.st === 'go' ? marchRefund(M.pt, marchShare(M, T)) : 0, hm = T + back;
   if (M.st === 'go' && idOk(M.due)) dueDrop(tx, db, M.due);
   if (arr && arr.exists) warnOver(tx, db, arr.get('d.wn'), id, dueDrop);
   const due = dueAdd(tx, db, { reg, parts, k: 'arrive', at: hm, dep: now, u: uid, x: id, now });
   const { v: _v, t: _t, reg: _r, ...rest } = M;
-  forcesSet(tx, db, uid, { reg, parts, kind: MARCH_COL, id, data: { ...rest, st: 'back', bk: now, hm, due, cs: false, gv, hd: false, ...siegeLeave(tx, db, SG, { uid, reg, parts, m: M, now, drop: dueDrop }) }, now });
+  forcesSet(tx, db, uid, { reg, parts, kind: MARCH_COL, id, data: { ...rest, st: 'back', bk: T, hm, due, cs: false, gv, hd: false, ...(P.pu ? { pu: P.pu } : {}), ...siegeLeave(tx, db, SG, { uid, reg, parts, m: M, now, drop: dueDrop }) }, now });
   const out = { ok: true, id, hm, gv };
   /* the readiness given back, to the division (it stays away until it is home) */
   const army = armySnap.exists ? armySnap.data() : null, D = army && plain(army.div) && plain(army.div[M.div]) ? army.div[M.div] : null;
@@ -392,7 +399,10 @@ export async function caMarchOp(db, auth, d, now = Date.now()) {
   if (!reg) throw refuse('ca_mar_nation');
   const parts = await caParts(db);
   forcesGate(reg, parts);
-  if (back) return db.runTransaction(tx => marchRecall(tx, db, { uid, reg, parts, m: q.m, now }));
+  /* in a pause of the region's wars none sets out (#846); one may be called back */
+  const pz = await caPause(db, reg, now);
+  if (back) return db.runTransaction(tx => marchRecall(tx, db, { uid, reg, parts, m: q.m, now, pz }));
+  if (pz) throw refuse('ca_mar_pause', { until: pz.x });
   const cfg = await caCfgLoad();
   return db.runTransaction(tx => marchDepart(tx, db, { uid, reg, parts, cfg, q, now }));
 }

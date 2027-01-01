@@ -128,6 +128,12 @@ test('each colony held opens one more city, whatever its kind, up to six',()=>{
   const o3=owner.slice();o3[at[0]]=-1;
   assert.equal(X.lndCityCols(T(2,o3),0),1,'the colony whose land is gone no longer counts');
   assert.equal(X.maxCities(T(2,o3),-1),3,'and nothing for a nation not on the map');
+  /* two whose land has grown together are one colony, and both still open their city: the claim that joins them takes
+     none away (1 January 2027) */
+  const o4=owner.slice();for(const c of at.slice(2))o4[c]=-1;for(let q=9;q<=12;q++)o4[cell(q,1)]=0;
+  const G4=X.lndGeo(T(2,o4),0);assert.equal(G4.cols[1].lost,true);assert.equal(G4.cols[1].into,G4.cols[0].col);assert.equal(X.lndActive(G4).length,1,'one colony');
+  assert.equal(X.lndCityCols(T(2,o4),0),2,'and two cities');assert.equal(X.maxCities(T(2,o4),0),5,'the limit as it was before they met');
+  const o5=o4.slice();o5[at[1]]=-1;assert.equal(X.lndCityCols(T(2,o5),0),1,'its landing hex taken: gone after all');
   /* never above the ceiling */
   ctx.MAX_CITIES=5;assert.equal(X.maxCities(T(6),0),5,'the ceiling holds');ctx.MAX_CITIES=82;
   /* the plan says so while the colony would add one, and so does the landing */

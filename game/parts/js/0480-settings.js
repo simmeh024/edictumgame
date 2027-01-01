@@ -23,7 +23,7 @@ function sgTabOfId(id){
   id=String(id||'').replace(/^#/,'');
   if(/^(s-freq|away-|tp-|sg-topics|set-edicts)/.test(id))return 'edicts';
   if(/^(set-notif|ntf-|set-mail|ml-)/.test(id))return 'notif';
-  if(/^(set-appearance|set-rates|set-tasks|set-l-|cz-acc-|cz-l-)/.test(id))return 'display';
+  if(/^(set-appearance|set-layout|set-edpic|set-rates|set-tasks|set-l-|cz-acc-|cz-l-)/.test(id))return 'display';
   if(/^(set-acct|set-buys|buys-|set-social|set-online|rc-|set-danger|set-dissolve|set-restart|set-delete|dz-)/.test(id))return 'account';
   if(/^(set-nav|nv-)/.test(id))return 'nav';
   if(/^set-sound/.test(id))return 'sound';
@@ -583,7 +583,7 @@ function go(v){
   S.mpMode='';S.mpRemove=null;S.lsw=null;
   S.rewardHash=location.hash;
   try{const hv=v==='visit'?'visit/'+encodeURIComponent(S.visit||''):VIEW_HASH_FN[v]?VIEW_HASH_FN[v]():VIEW_HASH[v]||v;if(!S.noPush&&(location.hash||'').slice(1)!==hv)history.pushState(null,'','#'+hv);}catch(e){}S.noPush=false;
-  S.view=v;S.atlasPlay=false;if(v!=='explore')S.siteEdit=null;S.openIssue=null;S.result=null;S.confirmDissolve=false;S.mapMsg='';S.warMsg='';S.confirmWar=null;S.mapTarget=null;S.confirmLeave=false;S.alMsg='';S.tradeMsg='';S.cityMsg='';S.confirmDemo=null;S.cabPick=null;S.cabMsg='';S.gamesMsg='';S.mapClaim=null;S.msgErr='';if(v==='stats'&&!S.statsKeep){S.statsFor=null;S.statsTab=stTabLast();}S.statsKeep=false;S.loreEdit=false;
+  S.view=v;S.atlasPlay=false;if(v!=='explore')S.siteEdit=null;S.openIssue=null;S.result=null;S.confirmDissolve=false;S.mapMsg='';S.warMsg='';S.confirmWar=null;S.mapTarget=null;S.confirmLeave=false;S.alMsg='';S.tradeMsg='';S.cityMsg='';S.confirmDemo=null;S.spDm=null;S.cabPick=null;S.cabMsg='';S.gamesMsg='';S.mapClaim=null;S.msgErr='';if(v==='stats'&&!S.statsKeep){S.statsFor=null;S.statsTab=stTabLast();}S.statsKeep=false;S.loreEdit=false;
   if(v==='settings'&&(!S.settings||!settingsDirty()))S.settings=settingsFrom(S.nation);
   render();
 }

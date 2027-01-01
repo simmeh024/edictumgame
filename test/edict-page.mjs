@@ -2,6 +2,7 @@
 // is red, every edict on the desk has a drawing no other has, today's desk and the week's are one box, the open edict has the switch for
 // the effects and leads to a decision and the next edict; the stories, ongoing and finished, each with a page of its own;
 // on a phone the bar at the foot votes and nothing is wider than the screen.
+// Without the pictures (Settings › Display › Your layout): none drawn or fetched, and the room they had is gone.
 //   python3 build.py && node test/edict-page.mjs
 // It serves public/ itself (the game's local mode, no emulators). Screenshots go to test/out/ (edict-page-*.png).
 import fs from 'node:fs';
@@ -158,7 +159,45 @@ async function phone() {
   check(`${tag}: no page errors`, !X.errors.length, X.errors); await X.ctx.close();
 }
 
-const done = await Promise.allSettled([desktop(), phone()]);
+/* the pictures put away: on every page that has them, and after the page is loaded again; then back */
+async function plain(tag, vp, theme) {
+  const X = await start(tag, { vp, theme }), { page } = X; await X.quiet();
+  const small = vp.width < 700, art = [], isArt = u => /\/(bld|rsart|edart)\/|edpics/.test(new URL(u).pathname);
+  page.on('request', r => { if (isArt(r.url())) art.push(new URL(r.url()).pathname); });
+  const look = () => page.evaluate(() => { const r = document.querySelector('.ed-rows .issue-card'), t = document.querySelector('.is-top .issue-card'); return { pics: document.querySelectorAll('.ed-pic').length, row: r && r.offsetHeight, top: t && t.offsetHeight, pad: r && parseFloat(getComputedStyle(r).paddingRight), rows: document.querySelectorAll('.ed-rows .issue-item').length }; });
+  const settings = async () => { await page.evaluate(() => { location.hash = '#settings/display'; }); await until(() => page.isVisible('#set-edpic')); };
+  const edicts = async () => { await page.evaluate(() => { location.hash = '#edicts'; }); await until(() => page.$('.ed-rows')); await sleep(300); return look(); };
+  const a = await look(); await settings();
+  check(`${tag}: Settings has the switch under Your layout, on, and not for the Club alone`, await page.evaluate(() => { const c = document.querySelector('#set-layout #set-edpic'); return c && c.checked && !c.disabled && !document.querySelector('#set-layout .sg-ch .ccd-chip'); }));
+  await X.fits('Settings'); await page.click('#set-edpic'); await sleep(200);
+  await page.evaluate(() => document.querySelector('#set-layout').scrollIntoView()); await page.screenshot({ path: path.join(OUT, `edict-page-${tag}-settings.png`) });
+  const b = await edicts();
+  check(`${tag}: turned off, no edict has a picture, and every edict is still there`, a.pics > 5 && b.pics === 0 && b.rows === a.rows, [a, b]);
+  check(`${tag}: and the room the pictures had is gone`, b.pad <= 64 && b.pad < a.pad && b.row <= a.row && b.top < a.top, [a, b]);
+  await sleep(800); await page.reload(); await page.waitForFunction(() => window.__game && window.__game.S.nation && window.EDICTUM_PROBE.EST); await X.quiet(); art.length = 0;
+  const c = await edicts(); await sleep(600); check(`${tag}: it stays off after the page is loaded again, and nothing is fetched for it`, c.pics === 0 && c.rows === a.rows && !art.length, [c, art.slice(0, 5)]);
+  await X.fits('the list without pictures'); await X.shot('list');
+  const none = async (what, sel) => { await until(() => page.$(sel)); await sleep(450); check(`${tag}: ${what} has no picture`, !(await page.$('.ed-pic'))); await X.fits(what + ' without pictures'); await X.shot(what.split(' ').pop()); };
+  await page.click('.issue-card[data-id="robots"]'); await none('the open edict', '.paper.edict');
+  const gap = await page.evaluate(() => document.querySelector('.issue-q').getBoundingClientRect().top - document.querySelector('.ed-ttl').getBoundingClientRect().top); check(`${tag}: its text starts right under its title`, gap < 190, gap);
+  if (small) { await page.click('.ed-bar [data-o="1"]'); await page.click('.ed-bar [data-act="answer"]'); } else await page.click('.opt [data-act="answer"][data-o="0"]');
+  await until(() => page.$('.paper.result')); await sleep(1600);/* the seal has come down */
+  await none('the decision', '.paper.result');
+  const over = await page.evaluate(() => { const s = document.querySelector('.paper.result .stamp'), r = s && s.getBoundingClientRect(); return !r ? [] : [...document.querySelectorAll('.paper.result :is(.form-code,.h1),.ed-law,.ed-by')].filter(x => { const g = document.createRange(); g.selectNodeContents(x); return [...g.getClientRects()].some(q => q.width && q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top); }).map(x => x.className); });
+  check(`${tag}: the stamp covers none of its words`, !over.length, over);
+  await page.evaluate(() => { location.hash = '#stories'; }); await none('the stories', '.est-rows');
+  const hit = await page.evaluate(() => [...document.querySelectorAll('.est-row')].filter(r => { const g = r.querySelector('.est-go'); if (!g) return false; const q = g.getBoundingClientRect(); return [...r.querySelectorAll('.issue-title,.est-nx,.est-last,.est-gift')].some(x => { const b = document.createRange(); b.selectNodeContents(x); return [...b.getClientRects()].some(t => t.width && t.left < q.right && t.right > q.left && t.top < q.bottom && t.bottom > q.top); }); }).length);
+  check(`${tag}: a chapter’s button stands clear of its story`, hit === 0, hit);
+  await page.evaluate(() => { location.hash = '#stories/gerald'; }); await none('a story', '.est-page');
+  await settings(); await page.click('#set-edpic'); const d = await edicts(); await until(() => page.$('.ed-pic'));
+  check(`${tag}: on again, the pictures are back`, (await look()).pics > 5 && (await look()).pad === a.pad, d);
+  const box = () => page.evaluate(() => [document.querySelector('#set-edpic').checked, localStorage.getItem('edictum.edpicoff'), document.documentElement.hasAttribute('data-nopics')].join());
+  await settings(); await page.click('#set-edpic'); const off = await box(); await page.click('#sg-p-display [data-act="sg-reset"]');
+  check(`${tag}: and Reset this tab turns them on too`, off === 'false,1,true' && await until(async () => await box() === 'true,,false'), [off, await box()]);
+  check(`${tag}: no page errors`, !X.errors.length, X.errors); await X.ctx.close();
+}
+
+const done = await Promise.allSettled([desktop(), phone(), plain('plain', { width: 1280, height: 900 }, 'dark'), plain('plain-phone', { width: 390, height: 844 }, 'light')]);
 for (const d of done) if (d.status === 'rejected') { failed++; console.log('FAIL the run stopped ::', String(d.reason && d.reason.stack || d.reason).slice(0, 1200)); }
 await browser.close(); server.close();
 console.log(failed ? `${failed} failed` : 'all passed'); process.exit(failed ? 1 : 0);

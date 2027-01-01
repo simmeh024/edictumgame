@@ -22,6 +22,7 @@ time there as elsewhere, so upkeep weighs four times as much on a test nation.
 - **Oil**: `upkeep.oil` for each tank, by its tier (0.08, 0.2, 0.4). Riflemen burn none.
 - **Iron**: `upkeep.iron` for every unit, by its tier (0.02, 0.05, 0.1). A tier past the end of a list takes its last value.
 - **In reserve**: a unit in no division costs `upkeep.reserve` (0.25) of that. So does one no base holds yet.
+  While the nation is on leave its whole army does ([ca-leave.md](ca-leave.md), #852).
 - **A large army costs more a unit.** The army's size is its units, those in reserve counted at `upkeep.reserve`. Past `upkeep.large`
   (300) units, the whole bill is multiplied by √(size ÷ 300): an army four times that size costs eight times as much.
 

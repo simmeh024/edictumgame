@@ -562,6 +562,8 @@ function npcWarTick(n,now){
   const taken=new Set();
   for(let k=Math.max(n.wck+1,cur-7);k<=cur;k++){
     const ts=k*WAR_SLOT+hash(n.seed+':slot:'+k)%WAR_SLOT;if(ts>now)break;n.wck=k;
+    /* the region's wars are paused (Citadel Ares, #846): no computer nation strikes or declares war */
+    if(caPzOn(ts))continue;
     for(const x of NPC_NATIONS){
       const id=x.id,ni=T.byId[id];if(ni===undefined||sameAlliance(myId(),id)||tyPeace(myId(),id))continue;
       const roll=rng(hash(n.seed+':'+id+':'+k))();

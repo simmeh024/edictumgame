@@ -585,7 +585,7 @@ function fcIndex(){const free=new Set();let h=FC.docs.size;for(const x of FC.doc
 function fcPut(id,d){const x=fcNorm(id,d);if(!x)return;FC.docs=new Map(FC.docs);FC.docs.set(id,x);fcIndex();FC.rev++;try{passForget();}catch(e){}}
 function fcConnect(){
   if(typeof hmQuiet==='function'&&hmQuiet())return;
-  if(!S.db||S.mode!=='world'&&!(OBS&&S.obsOn))return;
+  if(!S.db||S.mode!=='world'&&!LOOK&&!(OBS&&S.obsOn))return;
   const reg=REG.id;if(FC.reg===reg&&FC.unsub)return;
   if(FC.unsub)try{FC.unsub();}catch(e){}
   FC.reg=reg;FC.ready=false;FC.live=false;

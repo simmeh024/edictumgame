@@ -371,8 +371,8 @@ test('an admin observing a region still reads the Council; the shim keeps every 
   const start = shim.indexOf('  async function call(name, data)'), end = shim.indexOf('  /* battles are rolled', start);
   for (const mode of ['player', 'observe', 'preview']) {
     const requests = [], A = { auth: { currentUser: { getIdToken: async () => 'test-token' } }, fn: 'http://test.invalid' };
-    const call = new Function('A', 'isObj', 'pviewing', 'observing', 'readOnly', 'mapError', 'within', 'fetch', shim.slice(start, end) + '\nreturn call;')(
-      A, v => v && typeof v === 'object', () => mode === 'preview', () => mode !== 'player', () => new Error('read_only'), e => new Error(e.message || e.code), p => p,
+    const call = new Function('A', 'isObj', 'pviewing', 'observing', 'looking', 'readOnly', 'mapError', 'within', 'fetch', shim.slice(start, end) + '\nreturn call;')(
+      A, v => v && typeof v === 'object', () => mode === 'preview', () => mode !== 'player', () => false, () => new Error('read_only'), e => new Error(e.message || e.code), p => p,
       async (url, init) => { requests.push(JSON.parse(init.body).data); return { ok: true, json: async () => ({ result: { ok: true } }) }; });
     if (mode === 'preview') await assert.rejects(call('civic', { op: 'wacState' }), /read_only/, 'a role preview is never an admin');
     else { await call('civic', { op: 'wacState' }); assert.equal(requests.length, 1, mode + ': the page is read'); }

@@ -26,13 +26,14 @@ import { CA_REG } from './ca-gate.js';
 import { caCfgLoad, caCfgPeek, caCfgGet } from './ca-config.js';
 import { regionMs } from './forbidden.js';
 import { ledgerCounts, ledgerForget, ledgerHead, ledgerLoad, ledgerRef, ledgerSeal } from './ca-ledger.js';
-import { CA_PUBLIC, HOLD_COL, TITLE_CFG, forcesForget, forcesGate, forcesRef, forcesSet, publicKeep, publicRef, publicSet } from './ca-forces.js';
+import { CA_FORCES, HOLD_COL, TITLE_CFG, forcesForget, forcesGate, forcesRef, forcesSet, publicKeep, publicRef, publicSet } from './ca-forces.js';
 import { DIV_CAT, divLimits } from './ca-divisions.js';
 import { layoutOf, layoutRecord } from './ca-div-core.js';
 import { designWrite, designsOf } from './ca-designs.js';
 import { powerOf } from './ca-power.js';
 import { publicBase } from './ca-base-levels.js';
-import { BASE_KIND_COL, BASE_REG, BASE_WORDS, baseName, regionGrid } from './ca-bases.js';
+import { mapBases, mapRead, mapSeal } from './ca-base-map.js';
+import { BASE_KIND_COL, BASE_WORDS, baseName, regionGrid } from './ca-bases.js';
 import { MUSTER_KIND, MUSTER_PARTS, capOf, citiesOf, claimsOf, musterRegions, musterWord, savedOf } from './ca-muster-day.js';
 import { npcFallsOf, npcFallsRef } from './npc-falls.js';
 import { NPC_CFG, NPC_KEYS, medianTier, npcArmy, npcGround, npcGrow, npcRoster, npcSpot, npcsOf } from './ca-npc-core.js';
@@ -84,7 +85,7 @@ export async function npcTurn(db, x, { reg, parts, cfg, since, median, shutOf, n
   forcesGate(reg, parts);
   const { vals } = cfg, id = x.id, R = npcRoster(x, now, { vals, reach: reg === CA_REG, since, median }), every = regionMs(reg, vals[NPC_CFG.hours] * 36e5), grid = regionGrid(reg), ground = npcGround(id);
   const turn = S => db.runTransaction(async tx => {
-    const L = (await ledgerLoad(tx, db, [id])).get(id), lockRef = db.doc(BASE_REG + '/' + reg);
+    const L = (await ledgerLoad(tx, db, [id])).get(id);
     const [as, bq, ds, pub] = await Promise.all([tx.get(forcesRef(db, id)), tx.get(db.collection(`caForces/${id}/${BASE_KIND_COL}`)), tx.get(db.collection(`caForces/${id}/des`)), tx.get(publicRef(db, id))]);
     const army = as.exists ? as.data() : {}, np = plain(army.np) ? army.np : null;
     if (np && fin(np.r) && now - np.r < every / 2) return { id, already: true };
@@ -94,14 +95,14 @@ export async function npcTurn(db, x, { reg, parts, cfg, since, median, shutOf, n
     const may = !short || !ground || !grid ? 0 : !np ? short : now - bl >= regionMs(reg, vals[NPC_CFG.base] * 864e5) ? 1 : 0;
     /* only a turn that may found one asks what stands in the region, and what is shut there */
     if (may && !S) return { ask: true };
-    const [pq, lock] = may ? await Promise.all([tx.get(db.collection(CA_PUBLIC).where('reg', '==', reg)), tx.get(lockRef)]) : [{ docs: [] }, null];
-    const stand = pq.docs.filter(s => s.id !== id).flatMap(s => (Array.isArray(s.get('bases')) ? s.get('bases') : [])).concat(bases.map(b => ({ hex: b.c })));
+    const map = may ? await mapRead(tx, db, reg) : { n: {}, seal: false };
+    const stand = mapBases(map, id).concat(bases.map(b => ({ hex: b.c })));
     let founded = 0;
     for (let i = 0; i < may; i++) {
       const c = npcSpot({ ground, cols: grid.cols, shut: S.shut, caps: S.caps, bases: stand, gap, first: !bases.length });
       if (c < 0) break;
       const used = new Set(bases.map(b => b.w)), at = BASE_WORDS.indexOf(musterWord(id)), w = BASE_WORDS.map((_, k) => BASE_WORDS[(at + k * 7) % BASE_WORDS.length]).find(v => !used.has(v)) || BASE_WORDS[at];
-      const b = { id: db.collection(BASE_REG).doc().id, c, k: MUSTER_KIND, w, nm: baseName(MUSTER_KIND, w), lv: np ? 1 : R.lv, at: now + i, p: {}, n: bases.length + 1, cv: cfg.v ?? 0 };
+      const b = { id: db.collection(CA_FORCES).doc().id, c, k: MUSTER_KIND, w, nm: baseName(MUSTER_KIND, w), lv: np ? 1 : R.lv, at: now + i, p: {}, n: bases.length + 1, cv: cfg.v ?? 0 };
       bases.push(b); stand.push({ hex: c }); writes.push(b); entries.push({ k: 'base', x: b.id, v: b.lv }); founded++;
     }
     /* fewer bases than it should have hold its divisions by standing higher: one raised a level a turn, all of them at once on
@@ -135,8 +136,8 @@ export async function npcTurn(db, x, { reg, parts, cfg, since, median, shutOf, n
     for (let i = 0; i < entries.length; i += SEAL) ledgerSeal(tx, L, { reg, parts, o: NPC_O, entries: entries.slice(i, i + SEAL), now });
     /* its summary: its bases, and its title from the army it has now */
     const pw = powerOf({ L, army: data, designs: designsOf(designs, Object.keys(L.head.u)) }, npcArmy(x, now), vals);
+    mapSeal(tx, db, reg, map, now);
     publicSet(tx, db, id, { reg, parts, src: { ...publicKeep(pub), ...(pw ? { power: pw.power } : {}), bases: bases.map(b => publicBase(b.id, b)) }, titles: vals[TITLE_CFG], now });
-    if (founded) tx.set(lockRef, { n: (lock.exists && Number(lock.get('n')) || 0) + founded, t: now });
     return { id, ...(np ? {} : { muster: true }), u: G.built.reduce((t, b) => t + b.c, 0), gone: G.gone.reduce((t, b) => t + b.c, 0), divs: Object.keys(G.L.divs).length, bases: bases.length, tier: R.tier };
   });
   const r = await turn(null);

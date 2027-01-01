@@ -39,6 +39,7 @@ import { regionChat, isRegionChatOp } from './regionchat.js';
 import { gifs, isGifOp } from './gifs.js';
 import { ambassador, isAmbOp } from './ambassador.js';
 import { mentors, isMtOp } from './mentors.js';
+import { looks, isLookOp } from './looks.js';
 import { supply, isSupplyOp } from './supply.js';
 import { land, isLandOp } from './land.js';
 import { venture, isVentureOp } from './ventures.js';
@@ -49,6 +50,7 @@ import { caDivOp, isDivOp } from './ca-divisions.js';
 import { caReadyOp, isReadyOp } from './ca-ready.js';
 import { caBaseMoveOp, isMusterOp } from './ca-muster-day.js';
 import { caStandOp, isStandOp } from './ca-stand.js';
+import { caLeaveOp, isLeaveOp, leaveSave } from './ca-leave.js';
 import { caCmdOp, isCmdOp } from './ca-cmd.js';
 import { caMarchOp, isMarchOp } from './ca-march.js';
 import { caOddsOp, isOddsOp } from './ca-odds.js';
@@ -59,6 +61,7 @@ import { caPhaseAny, isPhaseOp } from './ca-phase.js';
 import { caSectionOp, isSectionOp } from './ca-section.js';
 import { caPowerOp, grownNote, grownRead, isPowerOp } from './ca-power.js';
 import { CASUS_SEE, caCasusOp, casusWarNote, casusWars, isCasusOp } from './ca-casus.js';
+import { pauseSave } from './ca-pause.js';
 import { caCeaseOp, isCeaseOp } from './ca-cease.js';
 import { caPeaceOp, isPeaceOp } from './ca-peace.js';
 import { caMuteOp, isMuteOp } from './ca-chan-mute.js';
@@ -329,10 +332,16 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
     const held = await moveHeld(tx, db, { uid: who.uid, reg: before.reg, before });
     if (held) refuse(held.code, held.say, { ...(held.d ? { d: held.d } : {}), ...(held.away ? { n: held.away } : {}) });
   }
+  /* wherever Citadel Ares 1 is on, a holiday is leave, which the server gives, and a nation on leave begins no war (#852,
+     functions/ca-leave.js). Read only for a save that changes its holiday or its wars */
+  const lvKept = e.saved.exists ? await leaveSave(tx, db, { uid: who.uid, reg: p.reg, before, n, ids: Object.keys(n.wars || {}) }) : null;
+  if (lvKept) console.warn('leave-kept', who.uid, p.reg);
   // Validate changes, not the continued presence of old data.
   const founded = n.alli && (!before.alli || JSON.stringify(n.alli) !== JSON.stringify(before.alli));
   const attacks = Object.keys(n.wars || {}).filter(id => JSON.stringify(n.wars[id]) !== JSON.stringify(before.wars?.[id]));
   const pvp = attacks.filter(id => !npcIds.has(id));
+  /* in a pause of the region's wars none begins (#846) */
+  await pauseSave(db, { reg: p.reg, before, n, ids: attacks, npc: id => npcIds.has(id) });
   // A guest may be in an alliance, and found one; a new war with a player needs a linked sign-in.
   if (founded || pvp.length) await eligibility(tx, who, { linked: pvp.length > 0 }, early);
   /* a war refused names its nation (d), so that the page takes it back and its next save goes through (cpwRefused); until
@@ -1543,7 +1552,7 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   const came = Date.now();
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
-  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isOddsOp(op) && !isSpyOp(op) && !isPowerOp(op) && !isCasusOp(op) && !isCeaseOp(op) && !isPeaceOp(op) && !isMuteOp(op) && !isWarnMeOp(op) && !isPlanOp(op) && !isSiegeOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isGatewayOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isServerPageOp(op) && !isMarkOp(op) && !isServerStepOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isSymOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isStandOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isRefitOp(op) && !isDrillOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
+  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isOddsOp(op) && !isSpyOp(op) && !isPowerOp(op) && !isCasusOp(op) && !isCeaseOp(op) && !isPeaceOp(op) && !isMuteOp(op) && !isWarnMeOp(op) && !isPlanOp(op) && !isSiegeOp(op) && !isAmbOp(op) && !isMtOp(op) && !isLookOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isGatewayOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isServerPageOp(op) && !isMarkOp(op) && !isServerStepOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isSymOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isStandOp(op) && !isLeaveOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isRefitOp(op) && !isDrillOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
   // its part is off; any other op reads nothing here
   await caGateOp(getFirestore(), req.auth, op);
@@ -1574,6 +1583,8 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
     ...(isAmbOp(op) ? [['ab:' + uid, 10, 1 / 2]] : []),
     // the Mentor Desk and Get help (mentors.js): the desk is read every minute or so while open, the rest are presses; a
     // new request is one a minute (the transaction checks it exactly), an answer or a reply a few a minute
+    // observing a nation with its player's permission (looks.js): a few presses, and one look every few minutes
+    ...(isLookOp(op) ? [['lk:' + uid, 10, 1 / 5]] : []),
     ...(isMtOp(op) ? [['mt:' + uid, 20, 1 / 2]] : []), ...(op === 'mtAsk' ? [['mta:' + uid, 5, 1 / 60]] : []),
     ...(op === 'mtReply' || op === 'mtAnswer' ? [['mtr:' + uid, 8, 1 / 10]] : []), ...(op === 'mtApply' || op === 'mtReport' ? [['mtp:' + uid, 3, 1 / 300]] : []),
     // the World Assembly Council (council.js): the page asks every minute while open; a vote, a reply or a motion is a
@@ -1623,6 +1634,7 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
     ...(isMusterOp(op) ? [['cmv:' + uid, 5, 1 / 5]] : []),
     // Muster Day's army kept or stood down (ca-stand.js, #809): looked at and answered once; ten at once, then one every five seconds
     ...(isStandOp(op) ? [['csd:' + uid, 10, 1 / 5]] : []),
+    ...(isLeaveOp(op) ? [['lve:' + uid, 10, 1 / 5]] : []),
     // a division's commander promoted (ca-cmd.js, #801): a press now and then; ten at once, then one every five seconds
     ...(isCmdOp(op) ? [['ccm:' + uid, 10, 1 / 5]] : []),
     // a march set out or called back (ca-march.js, #827): ten at once, then one every five seconds
@@ -1720,6 +1732,7 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   if (isMusterOp(d.op)) return caBaseMoveOp(db, req.auth, d);
   /* Citadel Ares: Muster Day's army kept or stood down, asked once (ca-stand.js, #809), gated the same */
   if (isStandOp(d.op)) return caStandOp(db, req.auth, d);
+  if (isLeaveOp(d.op)) return caLeaveOp(db, req.auth, d);
   /* Citadel Ares: a division's commander promoted (ca-cmd.js, #801), gated the same */
   if (isCmdOp(d.op)) return caCmdOp(db, req.auth, d);
   /* Citadel Ares: a march set out, or called back (ca-march.js, #827), gated the same */
@@ -1759,6 +1772,7 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   if (isGifOp(d.op)) return gifs(db, who, d);
   if (isAmbOp(d.op)) return ambassador(db, who, d, regions);
   if (isMtOp(d.op)) return mentors(db, who, d, regions);
+  if (isLookOp(d.op)) return looks(db, who, d);
   if (isCouncilOp(d.op)) return council(db, who, d, { regions, eligibility, delegateOf: reg => councilDelegate(db, reg), flagsOf: ids => councilFlags(db, ids) });
   if (isSupplyOp(d.op)) return supply(db, who, d);
   if (isLandOp(d.op)) return land(db, who, d);

@@ -178,14 +178,50 @@ function blockPlan(T,b,from){
   const path=[];for(let c=from;c>=0;c=par.get(c))path.unshift(c);
   const on=new Set(path);return path.concat(order.filter(c=>!on.has(c)));
 }
-/* the cheapest free hexes to grow into, as automatic growth used to choose them */
+/* ── land behind another nation's lines (1 January 2027, VIT-IWUVO) ──
+   Credits spent for the player went to the free hexes nearest the capital, whoever's land lay round them. So a nation
+   whose player was away for days took the free pockets inside its neighbours' borders, and shores on the far side of a
+   bay that only its harbours reached. Such land is now left to the player: it can still be claimed by hand. A free hex
+   lies behind another nation's lines when that nation stands on more of its six sides than the player's own does
+   (landSides), and one of these holds: only a harbour reaches it; the player stands on one side of it at most (the
+   way in through a gap); or that nation has a capital or city nearer to it than any of the player's. So a nation that a
+   larger one wraps round still grows on its own doorstep; and as claims move no city, a pocket is not taken a hex at a
+   time either. */
+const LINE_SIGHT=20;
+/* who stands on a free hex's six sides: the first nation met in each direction over land and lakes, LINE_SIGHT hexes at
+   most. A side open to the sea is nobody's. taken: hexes the plan holds already, which count as the player's */
+function landSides(T,c,taken){
+  const mi=T.byId[myId()],by=new Map();let mine=0;
+  for(let d=0;d<6;d++)for(let v=MAP.nbr[c*6+d],s=1;v>=0&&s<=LINE_SIGHT&&(MAP.T[v]>=2||isLake(v));v=MAP.nbr[v*6+d],s++){
+    const o=taken&&taken.has(v)?mi:T.owner[v];if(o<0)continue;
+    if(o===mi)mine++;else by.set(o,(by.get(o)||0)+1);break;
+  }
+  return {mine,by};
+}
+/* the capitals and cities that stand on each nation's land, captured ones with the nation that holds them */
+let seatMemo={T:null,v:null};
+function landSeats(T){
+  if(seatMemo.T===T)return seatMemo.v;
+  const v=new Map(),put=c=>{const o=c>=0?T.owner[c]:-1;if(o<0)return;const a=v.get(o);if(a)a.push(c);else v.set(o,[c]);};
+  for(const x of T.list){put(x.cap);for(const c of x.npc?npcCities(x.id).filter(c=>!(typeof npcGone==='function'&&npcGone(x.id,c))):cityList(x.n))put(c.c);}
+  seatMemo={T,v};return v;
+}
+function behindLines(T,c,taken){
+  const {mine,by}=landSides(T,c,taken),foes=[...by].filter(([,k])=>k>mine);if(!foes.length)return false;
+  const mi=T.byId[myId()];let joins=false;
+  for(let d=0;!joins&&d<6;d++){const nb=MAP.nbr[c*6+d];joins=nb>=0&&(T.owner[nb]===mi||!!taken&&taken.has(nb));}
+  if(!joins||mine<2)return true;
+  const S0=landSeats(T),near=i=>Math.min(Infinity,...(S0.get(i)||[]).map(s=>hexDist(s,c))),own=near(mi);
+  return foes.some(([i])=>near(i)<own);
+}
+/* the cheapest free hexes to grow into, as automatic growth used to choose them, on the player's side of the lines */
 function autoPlan(T,k){
   const mi=T.byId[myId()];if(mi===undefined||k<=0)return [];
   const cap=T.list[mi].cap,taken=new Set(),out=[],cost=c=>hexDist(cap,c)+STEP[MAP.T[c]];
   /* land only: a lake is claimed by choice, never by the land office spending credits for you */
   let fr=[...claimFrontier(T)].filter(c=>MAP.T[c]>=2);
   while(out.length<k&&fr.length){
-    fr.sort((a,b)=>cost(a)-cost(b)||a-b);const c=fr.shift();if(taken.has(c))continue;
+    fr.sort((a,b)=>cost(a)-cost(b)||a-b);const c=fr.shift();if(taken.has(c)||behindLines(T,c,taken))continue;
     taken.add(c);out.push(c);
     for(let d=0;d<6;d++){const nb=MAP.nbr[c*6+d];if(nb>=0&&MAP.T[nb]>=2&&freeCell(T,nb)&&!taken.has(nb)&&!fr.includes(nb))fr.push(nb);}
   }
@@ -232,10 +268,16 @@ function claimBlock(one){
   if(!cells.length){S.mapMsg='That land is no longer free.';S.mapClaim=null;updateMapPanel();redrawMaps();return;}
   writeClaims(cells,`${S.nation.name} has claimed ${cells.length===1?'a hex':cells.length+' hexes'} ${placePhrase(cells[0])}.`);
 }
+/* why the land office finds nothing to spend the credits on, though there are some */
+function autoNoneWhy(T){
+  return [...claimFrontier(T)].some(c=>MAP.T[c]>=2)?'The free land within reach lies behind another nation’s lines, or past a border you agreed on, so none of it is claimed for you. You can still choose it yourself.'
+    :'There is no free land within reach to claim for you.';
+}
 function claimAuto(quiet){
   const T=territory(),cr=landCredits(S.nation);if(cr<1)return false;
   const room=claimRoom(S.nation);if(room<1){if(!quiet){S.mapMsg=claimShortWhy(1,cr,0);S.mpMsg=S.mapMsg;render();}return false;}
   const cells=autoPlan(T,Math.min(cr,room));
+  if(!cells.length&&!quiet&&!landWait()){S.mapMsg=autoNoneWhy(T);S.mpMsg=S.mapMsg;render();return false;}
   return writeClaims(cells,quiet?'':`${S.nation.name} spread into ${cells.length===1?'one new hex':cells.length+' new hexes'}.`,!!quiet);
 }
 /* convert a nation from automatic growth: every hex it holds now becomes a claim */
@@ -275,7 +317,7 @@ function landBox(n){
   return `<div class="lc-box${cr?' has':''}"><div class="lc-top"><span class="lbl">Land credits</span><span class="lc-v">${cr}</span></div>
     <p>${cr?`Choose where ${esc(n.name)} grows: select any highlighted block next to your borders, or a dotted shore your harbours reach across the water.`:(()=>{const np=nextCreditPop(n);return (np?`Your next land credit arrives at <b>${fmtPop(np)}</b> people.`:'You have used every land credit your population allows.')+hrLandSoon(n);})()}${landDeficitNote(n)}</p>
     ${cr?`<div class="row"><button class="btn small-btn" data-act="lc-auto">Spend ${cr===1?'it':'them'} for me</button></div>`:''}
-    <label class="tog"><input type="checkbox" data-act="lc-autotoggle"${n.autoLand?' checked':''}> Spend new credits automatically</label>${landExtras(n)}</div>`;
+    <label class="tog"><input type="checkbox" data-act="lc-autotoggle"${n.autoLand?' checked':''}> Spend new credits automatically</label>${n.autoLand&&cr&&!landWait()&&!autoPlan(territory(),1).length?`<p class="hint">${esc(autoNoneWhy(territory()))}</p>`:''}${landExtras(n)}</div>`;
 }
 function landNotice(){
   const n=S.nation,cr=landCredits(n);if(!cr)return '';
@@ -311,7 +353,7 @@ const DM_NOTES={congrats:['Note of Congratulation','On behalf of the people of {
   friend:['Note of Friendship','{ME} extends the hand of friendship to {THEM}, and proposes that our two nations '],
   ultim:['Ultimatum','{ME} demands that {THEM} '],
   treaty:['Proposal of Treaty','{ME} proposes a treaty with {THEM} on the following terms: ']};
-const DM_ATT={deal:'Trade offer',peace:'Peace',ally:'Alliance invitation',city:'A city',ach:'An achievement',idea:'A trade idea'};
+const DM_ATT={deal:'Trade offer',peace:'Peace',ally:'Alliance invitation',city:'A city',ach:'An achievement',look:'Asks to observe your nation',idea:'A trade idea'};
 const DM_FILTERS=[['all','All'],['unread','Unread'],['players','Players'],['computer','Computer'],['offices','Offices'],['groups','Groups'],['archived','Archived']];
 /* labels a player puts on conversations (dmx.lb {peer: the labels' letters}), only for themselves; and the filter by
    what the letters carry, where an offer still open counts and one settled does not */
@@ -381,7 +423,7 @@ function dmNorm(m){
   if(m.i)o.i=1;else{if(m.q)o.q=1;if(m.b)o.b=1;if(m.h==='cap'||m.h==='day'){o.h=m.h;if(Number.isInteger(m.hd))o.hd=m.hd;}if(m.nd)o.nd=1;}
   if(typeof m.k==='string'&&/^(congrats|protest|condol|friend|ultim|treaty)$/.test(m.k))o.k=m.k;
   if(m.r&&typeof m.r==='object'&&Number.isSafeInteger(m.r.t))o.r={t:m.r.t,x:String(m.r.x||'').slice(0,160),...(m.r.m?{m:1}:{})};
-  if(m.a&&typeof m.a==='object'&&/^(deal|peace|ally|city|ach|idea)$/.test(m.a.k)){const a={k:m.a.k};if(typeof m.a.id==='string')a.id=m.a.id.slice(0,128);if(Number.isSafeInteger(m.a.c))a.c=m.a.c;if(typeof m.a.nm==='string')a.nm=m.a.nm.slice(0,80);
+  if(m.a&&typeof m.a==='object'&&/^(deal|peace|ally|city|ach|look|idea)$/.test(m.a.k)){const a={k:m.a.k};if(typeof m.a.id==='string')a.id=m.a.id.slice(0,128);if(Number.isSafeInteger(m.a.c))a.c=m.a.c;if(typeof m.a.nm==='string')a.nm=m.a.nm.slice(0,80);
     if(Array.isArray(m.a.g)&&Array.isArray(m.a.r))a.g=[String(m.a.g[0]).slice(0,12),num0(m.a.g[1])],a.r=[String(m.a.r[0]).slice(0,12),num0(m.a.r[1])];o.a=a;}
   if(Array.isArray(m.to))o.to=m.to.filter(dmUid).slice(0,DM_GROUP_MAX+1);
   if(Array.isArray(m.qd))o.qd=m.qd.filter(dmUid).slice(0,DM_GROUP_MAX+1);
@@ -1109,7 +1151,7 @@ function messagesView(){
       <ol class="bubs" data-stick="dm:${esc(peer)}">${more}${bubbles}</ol><p class="hint dm-note">${esc(po.note||'Offices write to every nation of the region at once, and do not answer letters. Choose which offices write to you in Settings › Letters.')}</p>`:'';
   const gm=grp?dmGroupMeta(peer):null;
   const head=grp?`<div class="thread-h"><button class="linkish small dm-back" data-act="dm-back">← All conversations</button><span class="mflag">${dmFace(peer)}</span><b>${esc(nameOf(peer))}</b><span class="chip">${/^al:/.test(peer)?'Alliance':'Group'}</span>${dmLabelPills(peer)}<span class="hint dm-members">${esc(list(gm.m.filter(id=>id!==me).map(id=>nameOf(id))))} and you</span>${menu}</div>`
-    :px?`<div class="thread-h"><button class="linkish small dm-back" data-act="dm-back">← All conversations</button><span class="mflag">${dmFace(peer)}</span><b>${esc(px.n.name)}</b>${chatDelegateBadge(peer)}${px.far?`<span class="chip">${esc(xnRegName(px.id))}</span>`:''}${px.npc?'<span class="chip">Computer-run</span>':''}${pst?STAFF_PILL:''}${dmLabelPills(peer)}<button class="linkish small" data-act="visit" data-id="${esc(px.id)}">View nation</button>${menu}</div>`:'';
+    :px?`<div class="thread-h"><button class="linkish small dm-back" data-act="dm-back">← All conversations</button><span class="mflag">${dmFace(peer)}</span><b>${esc(px.n.name)}</b>${chatDelegateBadge(peer)}${px.far?`<span class="chip">${esc(xnRegName(px.id))}</span>`:''}${px.npc?'<span class="chip">Computer-run</span>':''}${pst?STAFF_PILL:''}${dmLabelPills(peer)}<button class="linkish small" data-act="visit" data-id="${esc(px.id)}">View nation</button>${px.npc?'':lookBtn(peer)}${menu}</div>${px.npc?'':lookStrip(peer,px.n.name,all)}`:'';
   const filters=`<div class="dm-filters" role="group" aria-label="Show">${DM_FILTERS.map(([k,l])=>`<button type="button" class="chip-btn${F===k?' on':''}" data-act="dm-filter" data-v="${k}" aria-pressed="${F===k}">${l}</button>`).join('')}</div>`
     +`<div class="dm-lbf"><div class="dm-filters dm-lbs" role="group" aria-label="Labels">${dmAllLabels().map(([k,l])=>{const c=[...th.keys()].filter(id=>dmLabels(id).includes(k)).length;return `<button type="button" class="chip-btn dm-lbc ${dmLbCls(k)}${LF===k?' on':''}" data-act="dm-lfilter" data-v="${k}" aria-pressed="${LF===k}"><i class="dm-dot ${dmLbCls(k)}" aria-hidden="true"></i>${l}${c?`<span class="dm-lbn">${c}</span>`:''}</button>`;}).join('')}${ccdLbTools(th)}</div>${ccdLbPanel()}`
     +`<label class="dm-af"><span class="hint">With</span><select class="input" id="dm-af" aria-label="Show the conversations whose letters carry">${DM_AF.map(([k,l])=>`<option value="${k}"${AF===k?' selected':''}>${l}</option>`).join('')}</select></label></div>`;
