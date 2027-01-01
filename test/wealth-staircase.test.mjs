@@ -22,7 +22,7 @@ function ctx(extra) {
     Math, String, Number, Array, Object, Map, Set, isFinite, Date, console,
     clamp: (v, a, b) => Math.min(b, Math.max(a, v)),
     esc: s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'),
-    fmt0: v => Math.round(v).toLocaleString('en-US'), plural: w => w + 's', fpRM: () => true,
+    fmt0: v => Math.round(v).toLocaleString('en-US'), plural: w => w + 's', curPl: n => n.currency + 's', fpRM: () => true,
     clsHide: () => false, allNations: () => [], fpStats: (tab, body) => body, document: { addEventListener() {} },
     ...extra
   });

@@ -148,7 +148,7 @@ function almanac(x){
 /* partiesOf(n): see the Government page (GV), which draws the same parliament */
 /* the rows of every table, as [label, value, rankKey?] */
 function statRows(A){
-  const n=A.n,s=A.s,p=A.p,cur=plural(n.currency),cityList=A.agg?cityState(territory()).all.filter(c=>c.active&&c.hi===territory().byId[A.x.id]):[];
+  const n=A.n,s=A.s,p=A.p,cur=curPl(n),cityList=A.agg?cityState(territory()).all.filter(c=>c.active&&c.hi===territory().byId[A.x.id]):[];
   const cityPops=cityPopsOf(A);
   const people=A.people,money=v=>fmtBig(v)+' '+esc(cur);
   return {
@@ -240,7 +240,7 @@ function statRows(A){
       ['Clocks',p.decimalTime?'Decimal, ten hours a day':'Twenty-four hours, like everyone else'],['Hats',p.hats?'Compulsory':'Optional'],
       ['Beaches',p.nudity?'Clothing optional':'Swimwear expected'],['Most-read newspaper',esc(`The ${n.capital} ${seedPick(n,'paper',['Herald','Gazette','Courier','Clarion','Chronicle','Observer','Tribune'])}`)],
       ['National drink',esc(seedPick(n,'drink',['Tea','Coffee','Cider','Beer','Kvass','Mint lemonade','Hot chocolate','Buttermilk','Plum brandy','Sparkling water']))],
-      ['Founding Day',n.npc?'Lost to history':fmtDate(n.founded).replace(/ \d{4}$/,'')],['Motto',n.motto?'“'+esc(n.motto)+'”':'None'],['Anthem',n.anthem?'“'+esc(n.anthem)+'”':'Untitled']
+      ['Founding Day',n.npc?'Lost to history':fmtDate(n.founded).replace(/ \d{4}$/,'')],['Motto',n.motto?'<span class="fmu-no">“'+esc(n.motto)+'”</span>':'None'],['Anthem',n.anthem?'“'+esc(n.anthem)+'”':'Untitled']
     ]
   };
 }
@@ -326,7 +326,7 @@ function statsView(){
   const pick=allNations().sort((a,b)=>(b.me?1:0)-(a.me?1:0)||a.n.name.localeCompare(b.n.name));
   /* a classified topic of another nation (the nation page, n.vl): its tab and figures are blacked out until your agents read them */
   const cn=Date.now(),hid=k=>!mine&&clsHide(x,k,cn),CLS_TAB={economy:'eco',budget:'eco',military:'mil',timeline:'leg'},eh=hid('eco');
-  const tiles=[['Population',fmtPop(A.pop),'pop'],['Output per person',eh?CLS_BAR:fmt0(A.perCap)+' '+esc(plural(n.currency)),eh?'':'gdppc'],['Life expectancy',fmt1(A.life)+' years','life'],['Unemployment',pctS(A.unemp),'unemp'],['Government approval',pctS(A.approval),'approval'],['Crimes per 100,000',fmt0(A.crimeRate),'crime']];
+  const tiles=[['Population',fmtPop(A.pop),'pop'],['Output per person',eh?CLS_BAR:fmt0(A.perCap)+' '+esc(curPl(n)),eh?'':'gdppc'],['Life expectancy',fmt1(A.life)+' years','life'],['Unemployment',pctS(A.unemp),'unemp'],['Government approval',pctS(A.approval),'approval'],['Crimes per 100,000',fmt0(A.crimeRate),'crime']];
   let body='';
   if(tab==='overview'){
     const h=histOf(n,A);
@@ -339,7 +339,7 @@ function statsView(){
     const inc=['Poorest fifth','Second fifth','Middle fifth','Fourth fifth','Richest fifth'].map((l,k)=>[l,A.income0*incBand(n.s,k/5,(k+1)/5)]);
     const T=territory(),ti=T.byId[id],E=A.E,ei=A.ei;
     const trade=ei===undefined?'':stCard('Trade a day',`<table class="st-table st-cols"><thead><tr><th scope="col">Resource</th><th scope="col">Made</th><th scope="col">Sold</th><th scope="col">Bought</th></tr></thead><tbody>${RES.map(r=>`<tr><th scope="row">${resIco(r,'s')}${esc(RES_INFO[r][0])}</th><td>${fmtAmt(E.prod[r][ei])}</td><td>${fmtAmt(E.exp[r][ei])}</td><td>${fmtAmt(E.imp[r][ei])}</td></tr>`).join('')}</tbody></table>`);
-    body=`<div class="st-grid">${stCard('The economy',stTable(R.economy),true)}${stCard('Average income by fifth of earners',hbars(inc.map(([l,v])=>[l,v,fmt0(v)+' '+plural(n.currency)])))}${stCard('Where the money comes from',stack([['Private sector',A.priv],['Government',A.gov],['State-owned industry',A.stateInd],['Black market',A.black]]))}${stCard('Largest industries',hbars(A.ind.map(c=>[c[0],c[1]/A.indTot*100,pctS(c[1]/A.indTot*100)])))}${trade}</div>`;
+    body=`<div class="st-grid">${stCard('The economy',stTable(R.economy),true)}${stCard('Average income by fifth of earners',hbars(inc.map(([l,v])=>[l,v,fmt0(v)+' '+curPl(n)])))}${stCard('Where the money comes from',stack([['Private sector',A.priv],['Government',A.gov],['State-owned industry',A.stateInd],['Black market',A.black]]))}${stCard('Largest industries',hbars(A.ind.map(c=>[c[0],c[1]/A.indTot*100,pctS(c[1]/A.indTot*100)])))}${trade}</div>`;
   }else if(tab==='government'){
     const b=budgetSorted(n);
     body=`<div class="st-grid">${stCard('The state',stTable(R.government),true)}${stCard(n.policies.noElections?'Parliament (elections suspended)':`Parliament: ${fmt0(A.parties.reduce((a,q)=>a+q.seats,0))} seats`,hbars(A.parties.map(q=>[q.nm,q.v,q.seats+(q.seats===1?' seat · ':' seats · ')+pctS(q.v)])))}${stCard('Spending by department',hbars(b.map(q=>[q.name,q.pct,pctS(q.pct)])))}</div>`;

@@ -10,7 +10,7 @@ Code:
 - `functions/ca-cease-core.js`, the rules: what each side may ask when, how long an offer and a notice last, and how long a
   siege has stood still. No import, no reads and no writes.
 - `functions/ca-cease.js`: the civic op `caCease`, the word to the other side, and the Reach's scenario (`ceaseFromNpc`).
-- `functions/ca-halt-due.js`: the due event `halt`, which carries out a ceasefire or a peace in the field.
+- `functions/ca-halt-due.js`: the due event `halt`, which carries out a ceasefire or a peace in the field, or the end of a war whose nation is gone.
 - `functions/ca-war-core.js` (`warAfter`): a war's own clocks, which stand still in a ceasefire.
 - `game/parts/js/2026-12-27-ca-cease.js`: what must work before a page arrives. `game/lazy/cacease.js`: the war box's part and
   the two forms.
@@ -63,6 +63,9 @@ All six ways a war ends ([ca-wars.md](ca-wars.md)) add the same event (`warEnded
   `return`) has given back what it took, so its divisions there go home too.
 - A hex taken from the other on a third nation's land is none of this peace's business.
 
+A war that is over because one of its nations is gone (`void`: dissolved, Dormant or moved away, [ca-quit.md](ca-quit.md), #851) does the same to
+the divisions of the one that stays. No land is handed over, and a march called back says so (`cb: 'gone'`).
+
 ## The op and the document
 
 `civic({op: 'caCease', d, a, n?, t?})` → `{ok, war}`. `d` the other nation; `a` is `offer` (for `n` days), `take` or `off` (the
@@ -73,7 +76,7 @@ It is all kept on the war, `caWars/{a~b}`: `co` the offer, `cq` when each side l
 the latest ceasefire and `pa` the ones before it. A ceasefire's start and early end are sealed in both armies' ledgers as the
 record `cease` ([ca-ledger.md](ca-ledger.md)).
 
-The due event `halt` (`d.w` `cease` or `peace`) does the field's part in the resolver ([ca-resolver.md](ca-resolver.md)). The op
+The due event `halt` (`d.w` `cease`, `peace` or `gone`) does the field's part in the resolver ([ca-resolver.md](ca-resolver.md)). The op
 asks for a run at once; the tick does it within a minute otherwise. It runs again when notice is given, and counts the same
 ceasefire once.
 

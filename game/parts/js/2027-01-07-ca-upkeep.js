@@ -11,7 +11,7 @@
    is off. */
 const CUP={off:0,key:'',t:0};
 LZ_API.caupkeepcore=()=>({});
-LZ_API.caupkeep=()=>({S,CDV,CAB,CUP,esc,caCfg,cabMine,lzMod,regMs,DAY,fmtAmt,fmtWait,fmtTime,pol,cupRate,cupClock});
+LZ_API.caupkeep=()=>({S,CDV,CAB,CUP,esc,caCfg,cabMine,lzMod,regMs,DAY,fmtAmt,fmtWait,fmtDate,fmtTime,pol,cupRate,cupClock});
 /* the bill the nation's save holds, where it is charged; null for anybody else's nation, which has none */
 const cupHeld=n=>n&&!n.npc&&n.cup&&typeof n.cup==='object'&&caHere('ca1')?n.cup:null;
 /* how many days of the region's own time a real day has: 4 in the Forbidden Reach */

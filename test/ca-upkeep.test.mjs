@@ -179,6 +179,7 @@ test('a day of the region: morale moves a step towards what the base’s life ad
   assert.deepEqual([d.k, d.u, d.at, d.reg, dues(db).length], ['morale', 'nA', T0 + DAY / 4, REG, 1]); assert.equal(A.rv, 4); assert.deepEqual([A.kd, A.div.D1.s], [{ n: 5, t: 1, h: 9 }, S0], 'the rest of the record is kept'); assert.equal(entries(db).length, 0);
   for (const m of [70, 75, 75]) { await run(db, army(db).mo.nx); assert.equal(army(db).bm.b1, m); } assert.equal(dues(db).length, 1); assert.deepEqual((await run(db, army(db).mo.nx - 1)).n, 0, 'not before its time');
   /* a day missed is not made up for */
+  db.store.set('nations/nA', { ...db.store.get('nations/nA'), ts: T0 + 50 * DAY });
   await run(db, T0 + 50 * DAY); assert.equal(army(db).bm.b1, 75); assert.equal(army(db).mo.nx, T0 + 50 * DAY + DAY / 8);
 });
 test('hungry, unpaid, crowded, at war and tired of it: each takes its share', async () => {

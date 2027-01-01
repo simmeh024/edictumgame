@@ -39,7 +39,11 @@ const edit = fn => page.evaluate(src => { const G = window.__game, n = G.clone(G
 const go = async v => { await page.evaluate(v => { location.hash = '#' + v; }, v); await until(() => page.evaluate(v => window.__game.S.view === v, v)); await sleep(400); };
 const S = (f, a) => page.evaluate(f, a);
 const act = (a, d = {}) => page.evaluate(([a, d]) => { const b = document.createElement('button'); b.dataset.act = a; Object.assign(b.dataset, d); document.body.appendChild(b); b.click(); b.remove(); }, [a, d]);
-const txt = sel => S(s => { const e = document.querySelector(s); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; }, sel);
+const txt = async sel => { await at(sel); return S(s => { const e = document.querySelector(s); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; }, sel); };
+/* the page is in four tabs since 1 January 2027: what is looked at or clicked is on one of them, and that one is opened first */
+const TABS = [[/arp-(board|figs|first|need|q|kind|by|picked|det|g-|f-)/, 'fly'], [/arp-(list|bar|pick|best|wk|far|tabs|seg|cv|fleet|zoom|from|swap|map|lh|dock)/, 'new'], [/arp-(ports|up-|max-)/, 'ports'], [/arp-(brand|sky|toll|shut|open|rank)/, 'line']];
+const at = async sel => { const k = (TABS.find(([re]) => re.test(sel)) || [])[1]; if (k && await S(k => { const b = document.getElementById('arp-t-' + k); if (!b || b.getAttribute('aria-selected') === 'true') return false; b.click(); return true; }, k)) await sleep(250); };
+for (const m of ['click', '$', '$$', '$$eval', 'isDisabled', 'isEnabled', 'selectOption', 'inputValue', 'getAttribute', 'fill']) { const f = page[m].bind(page); page[m] = async (sel, ...a) => { await at(sel); return f(sel, ...a); }; }
 const shot = async (n, full) => page.screenshot({ path: path.join(OUT, 'air-skies-' + n + '.png'), fullPage: !!full });
 const air = () => S(() => JSON.parse(JSON.stringify(window.__game.S.nation.air || [])));
 const fill = v => edit(new Function('n', 'now', `n.stock={food:${v},timber:${v},iron:${v},oil:${v},goods:${v}};n.stockAt=now;n._stockSet=true;`));
@@ -64,16 +68,16 @@ try {
   /* ── a first flight ── */
   await fill(900);
   await edit((n, now) => { const c = n.cities[0]; c.b = c.b.filter(b => b.k !== 'airport').concat({ k: 'airport', s: now - 20 * 864e5, d: now - 15 * 864e5, a: 1 }); });
-  await go('airroutes'); await until(async () => /Where you can fly/.test(await txt('.arp'))); await sleep(500);
+  await go('airroutes'); await until(() => page.$('.arp-pg')); await sleep(500);
   let r = await txt('#arp-first'); check('a nation that never flew has a card with three steps', /is ready for its first flight/.test(r) && /Choose where to fly/.test(r) && /Open the route/.test(r) && /Design your airline/.test(r) && /would bring you the most: \+[\d.]+ goods a day/.test(r), r);
-  check('its route is not told a second time below', !(await page.$('#arp-best .arp-best')) && /Where to fly next/.test(await txt('#arp-best')), await txt('#arp-best'));
+  check('the best routes stand under the map of a new route', /The best routes? for you/.test(await txt('#arp-best')) && !!(await page.$('#arp-best .arp-best [data-air="best"]')), await txt('#arp-best'));
   r = await txt('#arp-wk'); check('the destination of the week and the next one', /Destination of the week/.test(r) && /Next week/.test(r) && /It lasts until Monday, .+ from now\./.test(r), r); await shot('first', true);
   const goods0 = await S(() => window.__game.S.nation.stock.goods); await page.click('#arp-first [data-air="best"]'); await sleep(600); let L = await air();
   check('one click opens the route and pays for it', L.length === 1 && L[0].k === 'pax' && goods0 - (await S(() => window.__game.S.nation.stock.goods)) >= 39, L);
   r = await txt('#arp-first'); check('the card goes on to the airline', /Your first flight is in the air/.test(r) && !(await page.$('#arp-first [data-air="best"]')) && !!(await page.$('#arp-first [data-als="open"]')), r);
   const rec = await S(() => { const n = window.__game.S.nation; return { s: n.airs0, open: n.tly['air:open'] }; }); check('the count without a cancelled flight has begun', Date.now() - rec.s < 60000 && rec.open === 1, rec);
-  await page.click('[data-air="first-no"]'); await sleep(200); check('and can be hidden', !(await page.$('#arp-first')));
-  await page.click('[data-air="ask"]'); await sleep(200); await page.click('[data-air="close"]'); await sleep(500); check('closed again: no card a second time, and the count is gone', !(await page.$('#arp-first')) && (await S(() => window.__game.S.nation.airs0)) === undefined);
+  await page.click('#arp-first [data-air="first-no"]'); await sleep(200); check('and can be hidden', !(await page.$('#arp-first')));
+  await page.click('.arp-board [data-air="ask"]'); await sleep(200); await page.click('.arp-board [data-air="close"]'); await sleep(500); check('closed again: no card a second time, and the count is gone', !(await page.$('#arp-first')) && (await S(() => window.__game.S.nation.airs0)) === undefined);
   r = await txt('#arp-best'); check('the best routes say what they bring, burn and cost', /The best routes? for you/.test(r) && /Brings a day\+[\d.]+ goods/.test(r) && /Tourism\+2/.test(r) && /Burns a day[\d.]+ oil/.test(r) && /Open for 40 goods/.test(r), r);
 
   /* ── other players in the region: Aldermoor flies here, Brask shut its airspace, Corvane is a neutral neighbour ── */
@@ -91,8 +95,8 @@ try {
   /* the landing fee: what each would bring, one change a day */
   r = await txt('#arp-toll'); check('every fee says what it would bring with today’s arrivals', /with the route that flies here now/.test(r) && (r.match(/\+[\d.]+ goods/g) || []).length === 5, r);
   const fees = await page.$$eval('#arp-toll small', L => L.map(e => parseFloat(e.textContent.slice(1)))); check('a small fee brings more than none, the highest less than the one below', fees[1] > fees[0] && fees[4] <= fees[3], fees);
-  await page.click('[data-air="toll"][data-p="20"]'); await sleep(400); r = await txt('#arp-toll'); check('set: 20%, and not again for a day', (await S(() => window.__game.S.nation.airtl.p)) === 20 && /You can change it again in/.test(r) && await page.isDisabled('[data-air="toll"][data-p="10"]'), r);
-  r = await txt('.arp-board'); check('the arrivals say what part of it is the fee', /Aldermoor/.test(r) && /of it your landing fee/.test(r), r);
+  await page.click('#arp-toll [data-air="toll"][data-p="20"]'); await sleep(400); r = await txt('#arp-toll'); check('set: 20%, and not again for a day', (await S(() => window.__game.S.nation.airtl.p)) === 20 && /You can change it again in/.test(r) && await page.isDisabled('#arp-toll [data-air="toll"][data-p="10"]'), r);
+  await page.click('.arp-board [data-air="side"][data-k="in"]'); await sleep(300); r = await txt('.arp-board'); check('the arrivals say what part of it is the fee', /Arrivals 1/.test(r) && /Aldermoor/.test(r) && /of it your landing fee/.test(r), r);
   /* the fee of another, before the route is opened */
   const alde = await S(() => window.__game.S.world['u-al'].cities[0].c); await page.click(`.arp-list [data-c="${alde}"]`); await sleep(400); r = await txt('#arp-bar'); check('a passenger route to Aldermoor tells its fee', /by their landing fee of 20%, already off your part/.test(r), r);
 
@@ -100,10 +104,10 @@ try {
   const brask = await S(() => window.__game.S.world['u-br'].cities[0].c); await S(() => { const G = window.__game, W = G.S.world, br = G.clone(W['u-br']); br.airsh = { me: { t: Date.now() - 36e5 } }; br.updatedAt++; G.S.world = { ...W, 'u-br': br }; G.S.worldAll = G.S.world; G.render(); }); await sleep(400);
   check('the list marks a nation that shut its airspace', /Closed/.test(await txt(`.arp-list [data-c="${brask}"]`)), await txt(`.arp-list [data-c="${brask}"]`));
   await page.click(`.arp-list [data-c="${brask}"]`); await sleep(400); r = await txt('#arp-bar'); check('and nothing can be opened to it', /Brask has closed its airspace to you\./.test(r) && await page.isDisabled('#arp-bar [data-air="open"][data-k="pax"]'), r);
-  await page.selectOption('#arp-shut-to', 'u-co'); await sleep(300); const gw0 = await S(() => (window.__game.S.nation.gw || {})['u-co'] || 0); await page.click('[data-air="shut"]'); await sleep(500);
+  await page.selectOption('#arp-shut-to', 'u-co'); await sleep(300); const gw0 = await S(() => (window.__game.S.nation.gw || {})['u-co'] || 0); await page.click('#arp-shut [data-air="shut"]'); await sleep(500);
   const sh = await S(() => ({ sh: window.__game.S.nation.airsh, gw: (window.__game.S.nation.gw || {})['u-co'] || 0 })); check('closed to Corvane, for goodwill', sh.sh && sh.sh['u-co'] && gw0 - sh.gw === 5, { sh, gw0 });
-  r = await txt('#arp-shut'); check('it stands in the list and opens again after a day', /Corvane/.test(r) && /Open again in/.test(r) && await page.isDisabled('[data-air="reopen"]') && !(await page.$('#arp-shut-to option[value="u-co"]')), r);
-  await edit((n, now) => { n.airsh['u-co'].t = now - 2 * 864e5; }); await sleep(300); await page.click('[data-air="reopen"]'); await sleep(400); check('opened again', (await S(() => window.__game.S.nation.airsh)) === undefined);
+  r = await txt('#arp-shut'); check('it stands in the list and opens again after a day', /Corvane/.test(r) && /Open again in/.test(r) && await page.isDisabled('#arp-shut [data-air="reopen"]') && !(await page.$('#arp-shut-to option[value="u-co"]')), r);
+  await edit((n, now) => { n.airsh['u-co'].t = now - 2 * 864e5; }); await sleep(300); await page.click('#arp-shut [data-air="reopen"]'); await sleep(400); check('opened again', (await S(() => window.__game.S.nation.airsh)) === undefined);
 
   /* the way round: Brask's land between here and another */
   const round = await S(() => { const G = window.__game, A = window.EDICTUM_PROBE.air(), Q = window.EDICTUM_PROBE.airmore(), T = A.territory(), me = T.byId.me, br = T.byId['u-br'], a = G.S.nation.cities[0].c, b = G.S.world['u-br'].cities[0].c, M = G.MAP; /* a hex as far again beyond Brask */

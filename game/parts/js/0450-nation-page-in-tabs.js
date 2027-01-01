@@ -399,7 +399,7 @@ function resultView(){
   const fmt=(k,x)=>k==='tax'?x.toFixed(1)+'%':x.toFixed(1);
   /* economic output a year, before and after the edict's change to Prosperity, whose square it follows (answer keeps both) */
   const gcRows=gcResultRows(r);
-  const op=r.out?(r.out.b/r.out.a-1)*100:0,outRow=gcRows+(Math.abs(op)>=0.05?`<li class="d-out ${op>0?'d-up':'d-down'}"><span class="d-name">Output a year</span><span class="d-vals">${fmtBig(r.out.a)} → ${fmtBig(r.out.b)} ${esc(plural(n.currency))}</span><span class="d-chg ${op>0?'up':'down'}">${op>0?'▲':'▼'} <span data-count-to="${Math.abs(op)}" data-count-fmt="1%">${Math.abs(op).toFixed(1)}%</span></span></li>`:'');
+  const op=r.out?(r.out.b/r.out.a-1)*100:0,outRow=gcRows+(Math.abs(op)>=0.05?`<li class="d-out ${op>0?'d-up':'d-down'}"><span class="d-name">Output a year</span><span class="d-vals">${fmtBig(r.out.a)} → ${fmtBig(r.out.b)} ${esc(curPl(n))}</span><span class="d-chg ${op>0?'up':'down'}">${op>0?'▲':'▼'} <span data-count-to="${Math.abs(op)}" data-count-fmt="1%">${Math.abs(op).toFixed(1)}%</span></span></li>`:'');
   const law=esc(r.fx),long=law.length>130?3:law.length>90?2:1;
   return `<div class="edict-top"><button class="back" data-act="go" data-v="issues">${edChev(1)}All edicts</button>${nx?`<button type="button" class="btn ghost sm ed-next-t" data-act="open" data-id="${esc(nx.id)}" data-at="${nx.at}">Next edict${edChev()}</button>`:''}</div>
   <article class="paper result edict">${edPic(r.id,'ed-pic-done')}
@@ -1348,7 +1348,7 @@ function mdCard(n,now){
   </section>`;
 }
 function gvOverview(n,now){
-  const g=gdp(n,now),spend=g*n.s.tax/100,cur=esc(plural(n.currency)),appr=Math.round(govApproval(n.s)),ap=gvAph(n),v=mdNow(n,now);
+  const g=gdp(n,now),spend=g*n.s.tax/100,cur=esc(curPl(n)),appr=Math.round(govApproval(n.s)),ap=gvAph(n),v=mdNow(n,now);
   const wk=ap.filter(x=>x[0]<=gvDayNo(now)-7).pop(),dw=wk?appr-wk[1]:null;
   const st=gvBriefState(n,now),cab=cabOf(n),plot=PF_KEYS.filter(pf=>cab[pf]&&cab[pf].lo<20),notes=[];
   if(!st.done)notes.push(`<li><span>The ${esc(PF[st.pf][2])} has today’s briefing waiting.</span><button type="button" class="linkish small" data-act="gv-tab" data-v="cabinet">Open the cabinet</button></li>`);
@@ -1405,7 +1405,7 @@ function gvParliament(n,now){
   </section>`;
 }
 function gvBudget(n,now){
-  const g=gdp(n,now),spend=g*n.s.tax/100,b=budgetSorted(n),cur=esc(plural(n.currency)),med=gvBudMed(),has=med._n>0,people=Math.max(1,popNow(n,now)*1e6);
+  const g=gdp(n,now),spend=g*n.s.tax/100,b=budgetSorted(n),cur=esc(curPl(n)),med=gvBudMed(),has=med._n>0,people=Math.max(1,popNow(n,now)*1e6);
   const max=Math.max(b[0].pct,...(has?b.map(x=>med[x.k]||0):[0]))||1;
   const cmp=has?b.filter(x=>med[x.k]>0.5).map(x=>({x,r:x.pct/med[x.k]})).filter(o=>o.r>=1.5||o.r<=0.67).sort((p,q)=>Math.abs(Math.log(q.r))-Math.abs(Math.log(p.r))).slice(0,3):[];
   const from=BUDGET.some(x=>x[0]===S.gvFrom)?S.gvFrom:b[0].k,to=BUDGET.some(x=>x[0]===S.gvTo)?S.gvTo:b[b.length-1].k;S.gvFrom=from;S.gvTo=to;
@@ -1656,7 +1656,7 @@ function censusView(now){
       <h2>${STATS[sel].r}</h2>
       <p class="board-s">${cenName(sel)}. ${unit}${STATS[sel].g<0?' Lower is better.':''}</p>
       ${sel==='army'&&me?armyCensusMath(me.n):''}${cenRankHist(sel,me,seen(sel),now)}
-      <ol class="br-list">${sorted.map((x,i)=>`<li class="br${two}${x.me?' me':''}${cmp&&cmp.id===x.id?' cmp':''}"><span class="br-r">${rankOf(sel,x)||'—'}${hid(sel,x)?'':cenMove(sel,x,seen(sel),now)}</span><span class="mflag">${flagSVG(x.n.flag,'Flag of '+x.n.name)}</span><span>${x.me?`<b>${esc(x.n.name)}</b>`:`<button class="linkish" data-act="visit" data-id="${esc(x.id)}">${esc(x.n.name)}</button>`}</span><span class="br-v">${sel==='potentia'?potentiaBadge(x,all,now,power):shown(sel,x)}${sel==='wealth'?' '+esc(plural(x.n.currency)):''}</span></li>`).join('')}</ol>
+      <ol class="br-list">${sorted.map((x,i)=>`<li class="br${two}${x.me?' me':''}${cmp&&cmp.id===x.id?' cmp':''}"><span class="br-r">${rankOf(sel,x)||'—'}${hid(sel,x)?'':cenMove(sel,x,seen(sel),now)}</span><span class="mflag">${flagSVG(x.n.flag,'Flag of '+x.n.name)}</span><span>${x.me?`<b>${esc(x.n.name)}</b>`:`<button class="linkish" data-act="visit" data-id="${esc(x.id)}">${esc(x.n.name)}</button>`}</span><span class="br-v">${sel==='potentia'?potentiaBadge(x,all,now,power):shown(sel,x)}${sel==='wealth'?' '+esc(curPl(x.n)):''}</span></li>`).join('')}</ol>
     </aside></div>
   </div>${idHonoursCensus(all)}${cuCensus(me)}${fpCensus(all)}`;
 }

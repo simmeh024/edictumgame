@@ -50,6 +50,8 @@ import { capHave, capLoad, capNow, capSet, capWin, weakOf } from './ca-cap.js';
 import { ledgerShare } from './ca-ledger.js';
 import { caCfgLoad } from './ca-config.js';
 import { BASE_COL, BATTLE_COL, DEF_REST, DUG_READ_MAX, FIGHT_LATER, SEA_SLOW, defendersOf, dice, fightCfg, fightOut, gridOf, groundAt, guardUnits, holdRef, landStays, surprised, victory } from './ca-fight.js';
+import { quitAt } from './ca-quit-core.js';
+import { quitLoad } from './ca-quit.js';
 import { divAfter, healMs, refillMs, tollOf } from './ca-loss-core.js';
 import { deadAdd } from './ca-crew-core.js';
 import { bldEffects } from './ca-bld-core.js';
@@ -173,7 +175,7 @@ const marchesTo = async (tx, ctx, u, to) => (await tx.get(forcesRef(ctx.db, u).c
    is always fought, as at the march's start. Nor in a ceasefire of the two at that moment (#845), which called the march back.
    → {a, b: the two documents, mine, them: the two records, war} */
 export async function warAt(tx, ctx, ev, m, foe) {
-  const [a, b] = await tx.getAll(ctx.db.doc('nations/' + ev.u), ctx.db.doc('nations/' + foe), { fieldMask: [...NATION_FIELDS, 'army'] });
+  const [a, b] = await tx.getAll(ctx.db.doc('nations/' + ev.u), ctx.db.doc('nations/' + foe), { fieldMask: [...NATION_FIELDS, 'army', 'ts'] });
   const rec = savedOf(a), W = await warLoad(tx, ctx, ev.u, foe), { mine, them } = peaceLay(W, ev.u, rec, foe, foeSaved(b, foe, ctx.reg, rec, ev.u), ctx.now), w = them ? warOf(mine, ev.u, them, foe, ctx.now) : null;
   return { a, b, mine, them, war: !!w && !w.surr && !ceaseOn(W, ev.at) && (m.ow === true || !await undeclHold(tx, ctx.db, ev.u, foe, ctx.now, num(them.wars?.[ev.u]?.t))) };
 }
@@ -264,8 +266,8 @@ export function turnHome(tx, ctx, u, list, to, at, more = {}) {
   }
   return n;
 }
-/* march m of nation u, on its way, is called back at `at`: a ceasefire or a peace (why: 'cease', 'peace'; functions/ca-halt-due.js,
-   #845). It turns round where it is, and its readiness point and its place in the conquest cap come back whole. Whoever was warned
+/* march m of nation u, on its way, is called back at `at`: a ceasefire, a peace or a war whose other nation is gone (why: 'cease',
+   'peace', 'gone'; functions/ca-halt-due.js, #845, #851). It turns round where it is, and its readiness point and its place in the conquest cap come back whole. Whoever was warned
    of it is warned no more, and it is not looked at again (#856); d: what its arrival's due event says */
 export function callBack(tx, ctx, u, m, at, why, d) {
   const pt = Number.isInteger(m.pt) && m.pt > 0 ? m.pt : 0, hm = at + marchHome(m, at), due = ctx.add(tx, { k: 'arrive', at: hm, dep: at, u, x: m.id });
@@ -303,12 +305,14 @@ function fightAt(tx, ev, m, L, ctx, foe, H) {
   const FA = forcesNow(ctx, ev.u), FD = forcesNow(ctx, foe), weak = weakOf(F.conf.vals, ev.at), A = armyNow(FA, C.str, weak), D = armyNow(FD, C.str, weak);
   const moves = F.moves.map(x => ({ ...(ctx.state.get(keyOf(foe, x.id)) || x), id: x.id })).filter(x => x.reg === ctx.reg), where = groundAt(ctx.reg, to);
   /* who may defend (#829): its divisions in range or dug in, rested; and its Home Guard */
-  const grid = gridOf(ctx.reg), cols = grid ? grid.cols : 0, cands = defendersOf({ D, army: FD.army, bases: F.bases, to, cols, atk: { h: m.h, end: ev.at }, moves,
+  const grid = gridOf(ctx.reg), cols = grid ? grid.cols : 0, able = defendersOf({ D, army: FD.army, bases: F.bases, to, cols, atk: { h: m.h, end: ev.at }, moves,
     at: ev.at, rest: regionMs(ctx.reg, DEF_REST), mcfg: C.march });
+  /* from Unrest on they fight for nobody: only its Home Guard defends (#851). They are there all the same, so nobody is surprised */
+  const cands = quitAt(F.quit).guard ? [] : able;
   /* the attacker's supply (#831): beyond its range from its base, once */
   const AD = A && plain(A.divs) ? A.divs[m.div] : null, out = !marchSupply(F.base, to, AD ? AD.units : [], cols, C.march).ok;
   /* nobody saw it coming (#843): its first battle has the surprise. The nation it is fought with saw it, or nobody did (#856) */
-  const W = warnNow(ctx, ev.u, ev.x, ev.d), sn = W.u === foe ? W.sn : undefined, su = surprised(sn ? { ...m, sn } : m, { cands, there: moves.some(x => marchAt(x) === to), at: ev.at }, C);
+  const W = warnNow(ctx, ev.u, ev.x, ev.d), sn = W.u === foe ? W.sn : undefined, su = surprised(sn ? { ...m, sn } : m, { cands: able, there: moves.some(x => marchAt(x) === to), at: ev.at }, C);
   /* the base its enemy has on the hex, as this run left it, adds its own defence (#832) */
   const BS = basesNow(ctx, foe), fort = F.bases.map(b => (BS && BS.bases.has(b.id) ? { ...BS.bases.get(b.id), id: b.id } : BS ? null : b)).find(b => b && b.c === to) || null;
   /* and an alert its enemy raised near the hex (#860) */
@@ -389,7 +393,7 @@ export const MARCH_ARRIVE_DUE = Object.freeze({
         /* the defender's army number for its Home Guard, and its bases in this region for who is in range (#829); the
            attacker's base, for its supply, and the key a conquest is sealed with (#831) */
         L.fight = { conf, also, mt: plain(mine.policies) && mine.policies.mountainTroops === true, moves, mine, them, key,
-          na: armyNumber(foe, b, ctx.now), bases: bq.docs.map(x => ({ ...x.data(), id: x.id })).filter(x => x.reg === ctx.reg),
+          na: armyNumber(foe, b, ctx.now), quit: await quitLoad(tx, ctx, foe, b), bases: bq.docs.map(x => ({ ...x.data(), id: x.id })).filter(x => x.reg === ctx.reg),
           base: own.exists && own.get('reg') === ctx.reg && Number.isInteger(own.get('c')) ? own.get('c') : null,
           /* and the base itself, for its Field Hospital (#830) */
           hb: own.exists && own.get('reg') === ctx.reg ? own.data() : null };

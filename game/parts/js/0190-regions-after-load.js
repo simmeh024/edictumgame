@@ -131,6 +131,8 @@ async function moveTo(rid,wake){
   if(regDisabled(rid)||regBlocked()||S.mode==='world'&&!RCTRL.ready){toast(regionMessage(regDisabled(rid)?rid:REG.id));return;}
   wake=!!wake&&dormFresh(n0);
   const now=Date.now();if(!wake&&moveWait(n0,now)>0){toast('You moved too recently. The next move is possible in '+fmtWait(moveWait(n0,now))+'.');return;}
+  /* at war, under a casus belli or with divisions away (#851, 2027-01-08-ca-quit.js) */
+  const held=wake?[]:cquHeld();if(held.length){toast(held[0]);return;}
   moveBusy=true;const P=movePlan(n0),n=clone(n0);if(wake)P.lose=0;
   const st=stockNow(n0,now);for(const r of RES)st[r]=stockLimit(n0,r,(st[r]||0)+(P.back[r]||0),st[r]);n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
   if(P.cap){const o=clone(P.cap);delete o.c;n.mvCap=o;}else if(!wake)delete n.mvCap;
@@ -146,8 +148,10 @@ async function moveTo(rid,wake){
   if(P.lose>0)n.mvl=(n0.mvl||0)+P.lose;
   n.regs=[...new Set((n.regs||[]).concat(REG.id,rid))];n.mvFrom=REG.id;n.reg=rid;n.mvAt=now;n.mvN=(n.mvN||0)+1;
   n.log.unshift({t:now,k:'move',a:REG.id,b:rid,fx:R.name});n.log=n.log.slice(0,60);
-  commit(n);S.moving=R.name;render();
+  cquKeep(n0);commit(n);S.moving=R.name;render();
   try{await flushNow();}catch(e){}
+  /* the server refused it: the nation stays (cquRefused) */
+  if(!S.moving)return;
   try{history.replaceState(null,'','#map');}catch(e){}
   setTimeout(()=>location.reload(),350);
 }
@@ -399,7 +403,7 @@ function worldDetail(R,now){
      is drawn again when they are in */
   if(R.lz&&!R.lzP&&Date.now()-(R.lzErr||0)>=2e4){const again=()=>{if(S.view==='world'&&S.wrSel===R.id)render();};regxLoad(R).then(again,again);}
   const lz=!!R.lz,here=R.id===REG.id,npcs=R.id==='meridian'?NPCS_MER:R.npcs||[],pl=regPlayers(R.id),n=S.nation,wait=moveWait(n,now);
-  const nat=lz?`<li class="hint">${R.lzP?'Loading its computer-run nations…':'Its computer-run nations could not be loaded just now. Open the region again in a moment.'}</li>`:npcs.slice().sort((a,b)=>b.pop-a.pop).map(x=>`<li class="mem"><span class="mflag">${flagSVG(x.flag,'Flag of '+x.name)}</span><span class="mem-n"><b>${esc(x.name)}</b><span class="mem-s">The ${esc(x.pretitle)} of ${esc(x.name)} · “${esc(x.motto)}”</span></span><span class="mem-v">${fmtPop(here&&NPC_BY_ID[x.id]?popNow(NPC_BY_ID[x.id]):x.pop*NPC_POP)}</span></li>`).join('');
+  const nat=lz?`<li class="hint">${R.lzP?'Loading its computer-run nations…':'Its computer-run nations could not be loaded just now. Open the region again in a moment.'}</li>`:npcs.slice().sort((a,b)=>b.pop-a.pop).map(x=>`<li class="mem"><span class="mflag">${flagSVG(x.flag,'Flag of '+x.name)}</span><span class="mem-n"><b>${esc(x.name)}</b><span class="mem-s">The ${esc(x.pretitle)} of ${esc(x.name)} · <span class="fmu-no">“${esc(x.motto)}”</span></span></span><span class="mem-v">${fmtPop(here&&NPC_BY_ID[x.id]?popNow(NPC_BY_ID[x.id]):x.pop*NPC_POP)}</span></li>`).join('');
   const blocs=(R.id==='meridian'?[{name:'The Iron Compact'},{name:'The Meridian League'}]:R.blocs||[]).map(b=>esc(b.name));
   let act='';
   /* a visit (obsEnter): the region read-only, as its players see it, while the nation stays at home */
@@ -408,6 +412,7 @@ function worldDetail(R,now){
   else if(regDisabled(R.id))act=`<p class="err">${regionMessage(R.id)}</p>${vis?`<div class="row">${vis}</div>`:''}`;
   else if(here)act=`<p class="hint">${esc(n.name)} lives here${n.mvAt?`, since ${fmtDate(n.mvAt)}`:''}.</p>`;
   else if(wait>0)act=`<p class="hint">You moved on ${fmtDate(n.mvAt)}. The next move is possible in <b data-mvcd="${(n.mvAt||0)+MOVE_CD}">${fmtWait(wait)}</b>.</p>${vis?`<div class="row">${vis}</div>${visHint}`:''}`;
+  else if(S.wrAsk===R.id&&cquHeld().length)act=`<div class="war-box wr-ask wr-held"><p class="war-k">${esc(n.name)} cannot move now</p><ul class="wr-cons">${cquHeld().map(t=>`<li>${esc(t)}</li>`).join('')}</ul><div class="row"><button class="btn ghost" data-act="wr-cancel">Stay</button></div></div>`;
   else if(S.wrAsk===R.id){const P=movePlan(n),bk=RES.filter(r=>P.back[r]).map(r=>`${P.back[r]} ${resName(r)}`);
     act=`<div class="war-box wr-ask"><p class="war-k">Move ${esc(n.name)} to ${esc(R.name)}?</p>
       <p>Your people, laws, cabinet, treasury, history, honours and museum come with you. Your land starts again from the core round a new capital that you choose on arrival, and three quarters of the land credits you have earned can be spent again there.</p>
@@ -431,7 +436,7 @@ VIEWS_EXT.world=now=>{
   const now0=Date.now();regStatsSoon(now0-(RSTAT.seen||0)>1e4?15e3:3e5);RSTAT.seen=now0;if(sel)regNamesSoon(sel.id);
   if(S.moving)return `<div class="empty wr-moving"><p class="empty-h">Packing up for ${esc(S.moving)}</p><p>The archives are crated, the anthem is folded, and the capital’s buildings are numbered brick by brick.</p></div>`;
   return `<header class="vh"><p class="eyebrow">Atlas of the known world</p><h1>The World</h1><p>${REGIONS.length} regions, each with its own lands and nations. ${OBS?`You are ${obsWord(1)} ${esc(REG.the)}, read-only. Choose another region to ${S.isOwner?'observe':'visit'} it, or return to your nation.</p></header>`:`${esc(n.name)} lives in ${esc(REG.the)}. You can move to another region: your nation comes with you, but your land starts again, and after a move you must wait 14 days before the next.</p></header>
-    <p class="wr-status">${wait>0?`Next move possible in <b data-mvcd="${(n.mvAt||0)+MOVE_CD}">${fmtWait(wait)}</b>, on ${fmtDate((n.mvAt||0)+MOVE_CD)}.`:'You are free to move.'}${n.mvN?` ${esc(n.name)} has moved ${n.mvN===1?'once':n.mvN+' times'}.`:''}</p>`}
+    <p class="wr-status">${wait>0?`Next move possible in <b data-mvcd="${(n.mvAt||0)+MOVE_CD}">${fmtWait(wait)}</b>, on ${fmtDate((n.mvAt||0)+MOVE_CD)}.`:cquHeld().length?'You cannot move now. '+esc(cquHeld().join(' ')):'You are free to move.'}${n.mvN?` ${esc(n.name)} has moved ${n.mvN===1?'once':n.mvN+' times'}.`:''}</p>`}
     ${sel?worldDetail(sel,now):''}
     <div class="wr-grid">${regionsByAvail().map(R=>worldCard(R,now)).join('')}</div>`;
 };

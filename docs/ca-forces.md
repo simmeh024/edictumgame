@@ -38,7 +38,8 @@ army record with its mark `np`.
 - **The army record's other fields** (each base's morale `bm` and its days `mo`, #804, `docs/ca-upkeep.md`) are kept by every division change: the
   ops write `div`, `rs` and `rv` and leave the rest as they found it. The refits' payments used (`rfp`) and the prices they
   give back (`rfo`) are two of them (`docs/ca-refits.md`, #821), the ruins of its fallen bases (`ru`) one more
-  (`docs/ca-sieges.md`, #832), and its alerts with their payments (`al`, `alp`; `docs/ca-plan.md`, #860) two, and the wait before the next drill that a disbanded division leaves (`dlx`,
+  (`docs/ca-sieges.md`, #832), what is left to say of an army that left with its nation (`lf`, and `qt` in the Forbidden Reach; `docs/ca-quit.md`, #851)
+  another, and its alerts with their payments (`al`, `alp`; `docs/ca-plan.md`, #860) two, and the wait before the next drill that a disbanded division leaves (`dlx`,
   `docs/ca-drills.md`, #805) one. A division whose base fell and found no other has no base: its `b` is `''`.
 
 ## One writer for what others see

@@ -141,7 +141,7 @@ function warships(A){
   const f=clamp(co/Math.max(8,P.tot*0.3),0.1,2),v=Math.round((nf?4+A.brig*0.6:A.brig*0.15)*f*clamp(0.2+A.s.mil/62.5,0.2,1.8));
   return v?fmt0(v):'None';
 }
-function spendText(A,k,none){const v=pubSpend(A,k),m=A.g*v/100;return m>=1?fmtBig(m)+' '+esc(plural(A.n.currency))+' a year':none;}
+function spendText(A,k,none){const v=pubSpend(A,k),m=A.g*v/100;return m>=1?fmtBig(m)+' '+esc(curPl(A.n))+' a year':none;}
 
 /* ranks: #1 is the highest value. Where lower is better the rank says so in words, and a
    nation with no value (no land yet) gets a dash instead of a rank */

@@ -31,6 +31,9 @@
               one), offers it a ceasefire of two days (#845, docs/ca-ceasefires.md). The tester takes it or refuses on its page;
      - peace  "Offer me peace": the same computer nation offers peace, each side keeping the land it holds (#848, docs/ca-cards.md).
               The tester takes it, refuses it or makes an offer of its own, in the war channel or on its page;
+     - fade   "Let my army fade": as if nobody had played the test nation for 14, 25, 35 or 50 days, for its army alone (#851,
+              docs/ca-quit.md): no nation fades in the Reach. Each press runs one day of its bases at once. No computer nation
+              is asked for;
      - pact   "Offer me a pact": the computer nation offers a treaty (a non-aggression pact unless another kind is
               chosen): treaties/{id} as a player's offer is (functions/treaties.js), which the tester accepts or
               declines on the Diplomacy page. A computer nation never offers one in the real world, so trAnswer reads
@@ -185,6 +188,14 @@ export const FR_SCENARIOS = Object.freeze({
       const r = await peaceFromNpc(tx, db, { x, uid, reg: FR_SCEN_REGION, parts, now });
       if (r.why) no(r.why, r.say);
       return { npc: x.id, name: x.name, ...r };
+    },
+  },
+  fade: {
+    async run(tx, db, uid, n, d, now) {
+      const [{ dueAdd, dueDrop }, { quitTry }, parts] = await Promise.all([import('./ca-resolver.js'), import('./ca-quit-leave.js'), caParts(db)]);
+      const r = await quitTry(tx, db, { uid, reg: FR_SCEN_REGION, parts, st: text(d && d.st, 16), now, dueAdd, dueDrop });
+      if (r.why) no(r.why, r.say);
+      return { st: r.st };
     },
   },
   pact: {

@@ -23,6 +23,8 @@
        Every batch done by now comes in: the units are sealed in the ledger as built (kind build, r the order), at the mark
        the model has then, and go into the order's division or its base's reserve (functions/ca-div-core.js divDeliver),
        the army record's revision one up. The order waits for its next batch, or is done.
+       From Quiet on nothing comes in (#851, functions/ca-quit-core.js): the factory works on, and what is built waits there
+       until somebody plays the nation again, which is looked at every QUIT_LOOK.
 
      ordersLoad, ordersLines: a factory is raised a level (functions/ca-base-bld.js BLD_UP_DUE) and may have another line:
        its open orders are dealt to all its lines from that moment on (ordDeal), with the resolver's other writes.
@@ -42,6 +44,8 @@ import { divDeliver, divFit, layoutOf, layoutRecord } from './ca-div-core.js';
 import { phModel, savedOf } from './ca-phase.js';
 import { phPaid } from './ca-phase-core.js';
 import { regionMs } from './forbidden.js';
+import { quitAt } from './ca-quit-core.js';
+import { quitLoad } from './ca-quit.js';
 import { ORD_FAC, ORD_ID, ORD_READ_MAX, ORD_WHY, ordBuilt, ordDeal, ordDivWhy, ordDue, ordEntry, ordGoal, ordInput, ordKeys, ordLine, ordLines,
   ordNext, ordOff, ordOffInput, ordPlace, ordPlan, ordWhy } from './ca-order-core.js';
 
@@ -52,6 +56,9 @@ export const isOrderOp = op => ORDER_OPS.includes(op);
    payment set aside, and the orders called off whose materials are back in the stock */
 export const ORDER_KIND = 'ord', ORDER_UP_KIND = 'orderUp';
 export const ORDER_ESC = 'coe', ORDER_BACK = 'cor';
+/* how often a batch that waits for a nation nobody plays is looked at again, in the region's own time. The order says when (wt),
+   for the page of a player who came back */
+export const QUIT_LOOK = 3600000;
 const NATION_FIELDS = ['reg', 'j', 'z'];
 
 const uidOk = uid => typeof uid === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(uid);
@@ -178,11 +185,12 @@ export function ordersLines(tx, ctx, u, { id, b, f }) {
 
 /* base b has fallen (functions/ca-siege-due.js, #832): every open order there is called off, as its player would call it off
    (orderCall): what is not built is given back, and a batch built but not in yet still comes in, at the nation's first base.
-   ordersLoad comes first. → {n: how many, entries: what the army ledger seals} */
-export function ordersFall(tx, ctx, u, b) {
+   ordersLoad comes first. onlyIn: nothing comes in any more, so all that has not is given back (its nation is gone,
+   functions/ca-quit-leave.js). → {n: how many, entries: what the army ledger seals} */
+export function ordersFall(tx, ctx, u, b, onlyIn = false) {
   const { db, reg, parts, now } = ctx, entries = [];
   for (const id of ctx.state.get(ordersKey(u)) || []) {
-    const o = ctx.state.get(orderKey(u, id)), R = o && o.b === b ? ordOff(o, now) : null;
+    const o = ctx.state.get(orderKey(u, id)), R = o && o.b === b ? ordOff(o, now, onlyIn ? o.n : null) : null;
     if (!R) continue;
     const next = { ...bare(o), st: 'off', off: now, cut: R.cut, rf: R.rf, open: Object.keys(R.rf).length > 0 || R.cut > o.n };
     if (o.due) ctx.drop(tx, db, o.due);
@@ -207,12 +215,19 @@ export const ORDER_UP_DUE = Object.freeze({
     if (!o) throw refuse('ca_ord_none');
     const S = await BASE_UP_DUE.load(tx, ev, ctx);
     await armyLoad(tx, ctx, ev.u);
-    return { S, designs: await designsLoad(tx, ctx.db, ev.u, [o.m]) };
+    return { S, designs: await designsLoad(tx, ctx.db, ev.u, [o.m]), quit: await quitLoad(tx, ctx, ev.u) };
   },
-  run(tx, ev, { S, designs }, ctx) {
+  run(tx, ev, { S, designs, quit }, ctx) {
     const { db, reg, parts, now } = ctx, o = ctx.state.get(orderKey(ev.u, ev.x)), upto = ordDue(o, now), c = upto - o.n;
     /* called off, moved up or handled already */
     if (o.reg !== reg || o.due !== ev.id || !(c > 0)) throw refuse('ca_ord_stale');
+    /* nobody plays the nation: it waits at the factory */
+    if (o.st === 'on' && quitAt(quit).wait) {
+      const wt = now + regionMs(reg, QUIT_LOOK), wait = { ...bare(o), wt, due: ctx.add(tx, { k: ORDER_UP_KIND, at: wt, dep: o.at, u: ev.u, x: ev.x }) };
+      forcesSet(tx, db, ev.u, { reg, parts, kind: ORDER_KIND, id: ev.x, data: wait, now });
+      ctx.state.set(orderKey(ev.u, ev.x), { ...wait, id: ev.x, reg });
+      return { m: o.m, wait: c };
+    }
     const vals = ctx.state.get('cfg').vals, A = ctx.state.get(armyKey(ev.u)) || {}, mk = markNow(designs, o.m) || 1;
     const bases = [...S.bases].map(([id, b]) => ({ ...b, id })).filter(b => b.reg === reg), lim = divLimits(vals, bases);
     const D = divDeliver(divFit(layoutOf(ledgerCounts(S.L.head), A, bases), lim), { b: o.b, d: o.to, m: o.m, mk, c }, lim);
@@ -223,7 +238,7 @@ export const ORDER_UP_DUE = Object.freeze({
     /* a battle later in this run may meet the first units of a model its division had none of */
     const F = ctx.state.get(forcesKey(ev.u));
     if (F && F.designs && !F.designs[o.m] && designs[o.m]) F.designs[o.m] = designs[o.m];
-    const next = { ...bare(o), n: upto }, at = ordNext(next, upto);
+    const { wt: _w, ...was } = bare(o), next = { ...was, n: upto }, at = ordNext(next, upto);
     if (at === null) { next.due = ''; if (o.st === 'on') Object.assign(next, { st: 'done', open: false, dn: now }); else next.open = Object.keys(o.rf || {}).length > 0; }
     else next.due = ctx.add(tx, { k: ORDER_UP_KIND, at, dep: o.at, u: ev.u, x: ev.x });
     forcesSet(tx, db, ev.u, { reg, parts, kind: ORDER_KIND, id: ev.x, data: next, now });

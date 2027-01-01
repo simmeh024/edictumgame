@@ -789,7 +789,7 @@ const XM_CZ_KIND={emblem:'Flag emblem',ppshape:'Passport stamp',pattern:'Banner 
 const XM_WORDS=['no','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty','twenty-one','twenty-two','twenty-three','twenty-four','twenty-five'];
 const XM_WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],XM_MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const xmDayU=t=>{const x=new Date(t);return `${XM_WD[x.getUTCDay()]} ${x.getUTCDate()} ${XM_MO[x.getUTCMonth()]}`;};
-function xmLocal(t){try{const x=new Date(t),tm=x.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}),ld=`${XM_WD[x.getDay()]} ${x.getDate()} ${XM_MO[x.getMonth()]}`;return ld===xmDayU(t)?tm+' your time':ld+', '+tm+' your time';}catch(e){return '';}}
+function xmLocal(t){try{const x=new Date(t),tm=fmtTime(x),ld=`${XM_WD[x.getDay()]} ${x.getDate()} ${XM_MO[x.getMonth()]}`;return ld===xmDayU(t)?tm+' your time':ld+', '+tm+' your time';}catch(e){return '';}}
 function xmIn(ms){if(ms<=0)return 'now';const m=Math.round(ms/6e4),d=Math.floor(m/1440),h=Math.floor((m%1440)/60),mm=m%60;
   return d?`in ${d} day${d>1?'s':''}${h?` ${h} h`:''}`:h?`in ${h} h${mm?` ${mm} min`:''}`:`in ${mm} min`;}
 /* a window's state: lit (answered), open (the next to answer), wait (arrived, an earlier one first), locked (not yet), closed */
