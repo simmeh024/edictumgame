@@ -26,7 +26,7 @@ function cquKeep(n0){CQU.was=clone(n0);CQU.c=commitNo;}
 /* the server refused the move (writeRemote, as for a war it refuses): the nation is as it was before it, and stays */
 function cquRefused(e){
   if(!e||!/^ca_move_(war|casus|away)$/.test(e.code)||!S.nation||!CQU.was||(S.nation.reg||REG.id)===REG.id)return false;
-  const n=CQU.was;n._rev=S.nation._rev;if(S.nation.bv)n.bv=S.nation.bv;
+  const n=CQU.was;n._rev=S.nation._rev;
   ownActs=ownActs.filter(a=>a.c<=CQU.c);if(ownActsBroken>CQU.c)ownActsBroken=0;
   CQU.was=null;S.nation=n;S.moving='';moveBusy=false;S.wrAsk=null;commit(clone(n));
   /* p: ahead of what the move seemed to earn */

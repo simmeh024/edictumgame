@@ -4,7 +4,8 @@
 //   - the Reach's scenario through the civic callable, with the next day due at once;
 //   - a tester's nation dissolved through the referee: the war is gone, and the other nation's division turns round;
 //   - a real region, by the saves of two players: while ca1 is off a nation at war moves, as before; once it is on, the save that moves a
-//     nation at war, under a casus belli or with a division away is refused, nothing of it is kept, and it goes through afterwards.
+//     nation at war, under a casus belli or with a division away is refused, nothing of it is kept, and it goes through afterwards. The
+//     functions server never sees the switch on, so the suites after this one find it off.
 // Every rule is test/ca-quit.test.mjs's.
 // Run with the Auth, Firestore and Functions emulators (npm run test:admin).
 import { after, test } from 'node:test';
@@ -20,6 +21,7 @@ const FS = 'http://' + (process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080')
 const OWNER = { 'content-type': 'application/json', authorization: 'Bearer owner' }, DAY = 86400000, HOUR = 3600000;
 
 await import('../functions/index.js');
+const { serverSave } = await import('../functions/civic.js');
 const DB = await import('../functions/db.js');
 const R = await import('../functions/ca-resolver.js');
 const G = await import('../functions/ca-gate.js');
@@ -45,16 +47,20 @@ async function call(u, data, name = 'civic') {
   return b.result;
 }
 const hex = n => Array.from(webcrypto.getRandomValues(new Uint8Array(n)), v => v.toString(16).padStart(2, '0')).join('');
+/* every nation made here, taken away again at the end: the suite after this one musters all there are in the Reach */
+const made = [];
 async function nation(d, u, pop = 20, { reg = 'forbidden', rec = {}, ago = 60000 } = {}) {
   const n = { reg, name: 'C ' + u.uid.slice(0, 8), pop, popAt: Date.now() - ago, founded: Date.now() - 30 * DAY, claims: [], ...rec };
   await d.doc('nations/' + u.uid).set({ v: 1, reg, name: n.name, pop, army: 1, cl: 0, updatedAt: Date.now() - ago, rev: 1, ts: new Date(Date.now() - ago), j: JSON.stringify(n) });
-  return Object.assign(u, { n, rev: 1 });
+  made.push([d, u.uid]); return Object.assign(u, { n, rev: 1 });
 }
-/* the server keeps a second between a nation's saves (functions/civic.js) */
+/* a save, by the server's own code in this process (functions/civic.js serverSave) and not through the callable: the functions
+   server keeps the switches it read for half a minute, so one turned on here would still be on there for the suite after this one.
+   Through the callable a browser does it: test/ca-quit-e2e.mjs. A nation's saves are a second apart */
 async function save(u, more = {}) {
   const wait = (u.at || 0) + 1100 - Date.now(); if (wait > 0) await new Promise(ok => setTimeout(ok, wait));
   const n = { ...u.n, popAt: Date.now(), ...more };
-  const r = await call(u, { op: 'save', sid: hex(12), rev: u.rev, cap: 1, x: JSON.stringify({ inbox: [] }), o: JSON.stringify({}), s: '', sum: {}, rk: [], record: { j: JSON.stringify(n), reg: n.reg, name: n.name, pop: n.pop, army: 1, cl: 0, updatedAt: Date.now() } });
+  const r = await serverSave(db, Promise.resolve({ uid: u.uid, admin: false, mod: false, amb: false, registered: false, generation: '', ids: [] }), u.uid, { op: 'save', sid: hex(12), rev: u.rev, cap: 1, x: JSON.stringify({ inbox: [] }), o: JSON.stringify({}), s: '', sum: {}, rk: [], record: { j: JSON.stringify(n), reg: n.reg, name: n.name, pop: n.pop, army: 1, cl: 0, updatedAt: Date.now() } }).catch(e => { throw Object.assign(new Error(e.message), { code: e.details?.code || e.code, details: e.details }); });
   u.n = n; u.rev = r.rev; u.at = Date.now(); return r;
 }
 let holder = null;
@@ -73,7 +79,10 @@ const war = (a, b, more = {}) => ({ a: a.uid, d: b.uid, an: 'A', dn: 'B', p: a.u
 /* its division, on its way to attack the other's hex */
 const march = async (d, u, foe) => { await d.doc(`caForces/${u.uid}/mar/M1`).set({ div: 'D1', b: 'B1', h: [LAND[0], LAND[1]], g: 'oe', k: 'at', fo: foe.uid, to: LAND[1], at: [Date.now(), Date.now() + HOUR], dep: Date.now(), end: Date.now() + HOUR, sp: 1, m: 0, rp: false, rd: 0, rl: 0, sea: false, cv: 0, st: 'go', due: '', reg: REG, v: 1, t: 1 }); await F.forcesRef(d, u.uid).update({ 'div.D1.mr': 'M1' }); };
 async function clean() { for (const d of [db, reach]) for (const c of ['caWars', 'caCasus', 'caDue', 'caHex']) for (const s of (await d.collection(c).get()).docs) await s.ref.delete(); await db.doc(G.CA_DOC).delete(); G.caForget(); }
-after(clean);
+after(async () => {
+  await clean();
+  for (const [d, uid] of made) { await F.forcesForget(d, uid); await LG.ledgerForget(d, uid); for (const c of ['nations', 'nationx', 'nationp', 'summaries']) await d.doc(`${c}/${uid}`).delete(); }
+});
 
 test('weeks without a player, by the resolver: units leave, then the whole army, and its war is over', async () => {
   await clean(); const now = Date.now(), a = { uid: 'cquA' }, b = { uid: 'cquB' }; for (const u of [a, b]) { await F.forcesForget(db, u.uid); await LG.ledgerForget(db, u.uid); await army(db, u.uid); } await nation(db, a);
@@ -103,11 +112,11 @@ test('a nation is dissolved: its war goes with it, and the other’s division tu
 
 test('a real region: a nation at war moves while ca1 is off, and does not once it is on', async () => {
   await clean(); const [a, b] = [await user(), await user()], at = { reg: 'meridian' }; for (const u of [a, b]) await nation(db, u, 20, at); const W = war(a, b, at), moved = { reg: 'frostmarch', loc: null, claims: [], mvFrom: 'meridian', mvAt: Date.now(), mvN: 1 }; await db.doc('caWars/' + W.p).set(W);
-  /* another suite's switches are forgotten within half a minute */
-  const until = async (want, f) => { for (let i = 0; i < 25; i++) { const c = await f().then(() => '', e => e.code || e.message); if (c === want || i === 24) return c; if (c === '') throw new Error('it went through'); await new Promise(ok => setTimeout(ok, 1500)); } };
-  assert.equal(await until('', () => save(b, moved)), '', 'off: as before'); assert.equal((await db.doc('nations/' + b.uid).get()).get('reg'), 'frostmarch');
-  await db.doc(G.CA_DOC).set({ parts: { ca1: true } }); await new Promise(ok => setTimeout(ok, 31000)); assert.equal(await until('ca_move_war', () => save(a, moved)), 'ca_move_war'); const kept = async () => (await db.doc('nations/' + a.uid).get()).get('reg'); assert.equal(await kept(), 'meridian', 'nothing of it is kept');
+  await save(b, moved); assert.equal((await db.doc('nations/' + b.uid).get()).get('reg'), 'frostmarch', 'off: as before');
+  await db.doc(G.CA_DOC).set({ parts: { ca1: true } }); G.caForget(); await assert.rejects(save(a, moved), e => e.code === 'ca_move_war' && e.details.d === b.uid); const kept = async () => (await db.doc('nations/' + a.uid).get()).get('reg'); assert.equal(await kept(), 'meridian', 'nothing of it is kept');
   await save(a, { pop: 20 }); assert.equal(await kept(), 'meridian', 'any other save goes through'); await db.doc('caWars/' + W.p).delete(); await db.doc('caCasus/cq1').set({ reg: 'meridian', p: W.p, u: b.uid, d: a.uid, un: 'B', dn: 'A', st: 'on', open: true, live: true, at: Date.now(), a: Date.now() + DAY });
   await assert.rejects(save(a, moved), e => { assert.deepEqual([e.code, e.details.d], ['ca_move_casus', b.uid]); assert.match(e.message, /between you and B/); return true; }); await db.doc('caCasus/cq1').delete(); await F.forcesRef(db, a.uid).set({ reg: 'meridian', v: 1, t: 1, rv: 1, rs: {}, div: { D1: { b: 'B1', n: 1, at: 1, mr: 'M1', s: [slot(RIF, 5)] } } });
   await assert.rejects(save(a, moved), e => { assert.deepEqual([e.code, e.details.n], ['ca_move_away', 1]); return true; }); await F.forcesRef(db, a.uid).delete(); await save(a, moved); assert.equal(await kept(), 'frostmarch'); for (const u of [a, b]) await db.doc('nations/' + u.uid).delete();
+  /* the functions server never saw it on: a real region is refused there as before */
+  await db.doc(G.CA_DOC).delete(); G.caForget(); const c = await user(); await nation(db, c, 20, at); await assert.rejects(call(c, { op: 'caBaseMove', id: 'B1', c: 4 }), e => e.code === 'ca_off'); await db.doc('nations/' + c.uid).delete();
 });

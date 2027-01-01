@@ -40,11 +40,13 @@ test('why a nation cannot move: each reason in a sentence, the other nation name
 });
 test('a move the server refuses is taken back: the nation of before, at the revision it has now, and what it still had to save', () => {
   for (const code of Object.keys(QUIT_MOVE)) {
-    const g = game(); g.S.nation.name = 'Before'; g.P.keep(); g.S.nation = { name: 'Moved', reg: 'there', _rev: 4, bv: 9 }; g.S.moving = 'There';
+    const g = game(); Object.assign(g.S.nation, { name: 'Before', bv: 9 }); g.P.keep(); g.S.nation = { name: 'Moved', reg: 'there', _rev: 4, bv: 9 }; g.S.moving = 'There';
     assert.equal(g.ctx.cpwRefused({ code, message: 'No.' }), true, code); assert.deepEqual([g.S.nation.name, g.S.nation.reg, g.S.nation._rev, g.S.nation.bv, g.S.moving, g.S.wrAsk], ['Before', 'here', 4, 9, '', null]); assert.deepEqual([g.out.commits.length, g.out.commits[0].name, J(g.out.toasts)], [1, 'Before', [{ m: 'No.', p: true }]]); assert.deepEqual(J(g.get('ownActs')), [{ c: 6 }, { c: 7 }], 'the move is not played again'); assert.equal(g.get('moveBusy'), false);
     assert.equal(g.ctx.cpwRefused({ code, message: 'No.' }), false, 'once');
   }
   const g = game(); g.P.keep(); assert.equal(g.ctx.cpwRefused({ code: 'ca_move_war' }), false, 'it has not moved'); g.S.nation = { reg: 'there' }; assert.equal(g.ctx.cpwRefused({ code: 'ca_war_small' }), false); assert.equal(g.ctx.cpwRefused(null), false); assert.deepEqual(J(g.out.other), ['ca_move_war', 'ca_war_small', null], 'the others are asked as before');
+  /* the build mark goes along in the copy: it is written in five places and no more (test/old-pages-e2e.mjs) */
+  assert.doesNotMatch(PART, /\.bv\b/);
   /* the wiring: the sheet and the move ask first, and the page does not reload when it was taken back */
   const reg = read('game/parts/js/0190-regions-after-load.js'), at = reg.indexOf('async function moveTo('), fn = reg.slice(at, reg.indexOf('\n}\n', at)); assert.match(fn, /const held=wake\?\[\]:cquHeld\(\);if\(held\.length\)\{toast\(held\[0\]\);return;\}/); assert.match(fn, /cquKeep\(n0\);commit\(n\);[\s\S]*await flushNow\(\)[\s\S]*if\(!S\.moving\)return;[\s\S]*location\.reload\(\)/); assert.match(reg, /S\.wrAsk===R\.id&&cquHeld\(\)\.length/); assert.match(reg, /cquHeld\(\)\.length\?'You cannot move now\. '\+esc\(cquHeld\(\)\.join\(' '\)\):'You are free to move\.'/);
   assert.match(read('game/parts/js/0410-state-storage.js'), /e\.code==='save_conflict'\|\|\/\^ca_move_\/\.test\(e\.code\)/, 'sent again by a page that has moved on: the server’s record is taken');
