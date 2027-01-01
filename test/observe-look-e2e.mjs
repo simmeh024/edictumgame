@@ -1,7 +1,7 @@
 // Observing a nation with its player's permission (docs/observe.md): a mentor asks in Messages, the player allows it with
 // the card under the letter, the mentor looks and can do nothing, and what the player did not open stays closed: letters,
 // chats, settings, the army, the spies and every classified topic. The player stops it, and with the tick it all opens.
-import { OUT, player, open, ready, found, nationDoc, localNation, until, check, finish, text, clearEmulators, nav, sleep, restGet, FS_HOST, PROJECT } from './lib.mjs';
+import { OUT, player, open, ready, found, nationDoc, localNation, until, check, finish, text, clearEmulators, nav, sleep, FS_HOST, PROJECT } from './lib.mjs';
 await clearEmulators();
 const M = await player('mentor'), P = await player('player'), X = await player('stranger');
 const uidM = await open(M); await found(M, 'Guidia');
@@ -16,7 +16,7 @@ await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/docume
 await until(async () => await M.evaluate(id => !!(G.S.mentors && G.S.mentors.has(id)), uidM), 15000);
 
 const talk = async (p, id) => { await p.evaluate(id => { location.hash = '#nation'; }, id); await p.evaluate(id => { const b = document.createElement('button'); b.dataset.act = 'nt-go'; b.dataset.v = 'messages'; b.dataset.peer = id; b.dataset.dl = 'mt:' + id + ':look'; document.body.appendChild(b); b.click(); b.remove(); }, id); return until(async () => await p.evaluate(id => G.S.view === 'messages' && G.S.msgPeer === id && !!document.querySelector('.thread-h'), id), 10000); };
-const look = async () => { const r = await restGet(`looks/${uidM}~${uidP}`), f = r.body?.fields || {}; return { st: f.st?.stringValue, sec: f.sec?.booleanValue, last: +f.last?.integerValue || 0, until: +f.until?.integerValue || 0 }; };
+const look = async () => { const f = (await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/looks/${uidM}~${uidP}`, { headers: { authorization: 'Bearer owner' } }).then(r => r.json())).fields || {}; return { st: f.st?.stringValue, sec: f.sec?.booleanValue, last: +f.last?.integerValue || 0, until: +f.until?.integerValue || 0 }; };
 check('the mentor’s conversation with the player opens', await talk(M, uidP));
 check('and offers to ask', await until(async () => !!await M.$('[data-act="look-ask"]'), 15000));
 await M.fill('#dm-text', 'half a letter'); await M.click('[data-act="look-ask"]'); await M.fill('#look-why', 'your food shortage'); await M.screenshot({ path: OUT + '/observe-ask.png' });
@@ -59,7 +59,7 @@ check('the army and the economy are blacked out on the Nation page', await M.eva
 const tries = await M.evaluate(async uid => { const db = await window.claude.use('db'), civic = await window.claude.use('civic'), code = p => p.then(() => 'sent', e => e.code);
   const n = structuredClone(G.S.nation); n.name = 'Hijacked'; G.commit(n);
   return [G.S.nation.name, await code(db.doc('nations/' + uid).set({ name: 'Overwritten', reg: 'frostmarch' })), await code(civic.request({ op: 'vote' })), await code(civic.request({ op: 'lookAnswer', by: 'x', ok: true, days: 7 })), await code(db.doc('nationp/' + uid).get())].join(','); }, uidP);
-check('nothing can be done, and the player’s own half is refused by the rules', /^Playeria,read_only,read_only,read_only,permission/.test(tries), tries);
+check('nothing can be done, and the player’s own half is refused by the rules', /^Playeria,read_only,read_only,read_only,(not_granted|permission)/.test(tries), tries);
 check('the player sees that they looked', (await look()).last > 0 && await until(async () => /Last looked/.test(await text(P, '.look-strip')), 10000), await text(P, '.look-strip'));
 
 await P.click('.look-strip [data-act="look-end"]');

@@ -167,7 +167,7 @@ function tabs(over = {}) {
   const ran = {};
   const ctx = { S: { nation: { name: 'Eternia', s: {}, wrp: [] }, uid: 'me' }, ran, wars: [],
     nationNotes: () => over.notes ?? '<button class="notice">2 edicts</button>', firstStepsCard: () => '', hero: () => '<section class="hero"></section>', freedoms: () => '<section class="freedoms"></section>',
-    describe: () => ['A nation.'], scrCard: () => '', vlFactbook: (x, h) => h, factbook: () => '<aside class="factbook"></aside>',
+    describe: () => ['A nation.'], scrCard: () => '', vlFactbook: (x, h) => h, vlOverview: (x, ps) => ps, factbook: () => '<aside class="factbook"></aside>',
     territorySection: () => '<section class="section ter"></section>', nbSection: () => '<section class="section nb"></section>', citiesSection: () => '<section class="section cit"></section>',
     growthSection: () => '<section class="section gro"></section>', legislation: () => '<section class="section leg"></section>',
     runHooks: (L, x, now) => L.map(f => f(x, now)), nvArrange: B => B.map(b => b[1]).join(''), wrWarsOf: () => ctx.wars, myId: () => 'me', setTimeout: () => 0, nvHash: () => {}, NATION_SECTIONS: [], Array, String, Object };

@@ -610,7 +610,7 @@ notifItems=(f=>function(now){const r=f.apply(this,arguments);try{const t=now||Da
     r.ev.push({t:m.t,k:'mentor',kl:'Mentor Desk',go:pl?'gethelp':ev==='look'?'messages':'mentors',...(ev==='look'&&m.hr?{peer:String(m.hr)}:{}),dl:`mt:${String(m.hr||'').replace(/[^\w-]/g,'').slice(0,40)}:${ev}`,cta:(MT_BELL[ev]||[])[1]||'Open',txt:mtrBellText({...m,ev})});}
   r.ev.sort((a,b)=>b.t-a.t);}catch(e){}return r;})(notifItems);
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="nt-go"][data-dl^="mt:"]');if(!el)return;
-  const [,hr,ev]=el.dataset.dl.split(':');if(ev==='look'){if(el.dataset.peer)xnLoad(el.dataset.peer);return;}MTR.open=hr||'';
+  const [,hr,ev]=el.dataset.dl.split(':');if(ev==='look'){const p=el.dataset.peer;if(p&&!dmFind(p)){e.preventDefault();e.stopImmediatePropagation();S.notifOpen=false;dmOpen(p);}return;}/* a far nation loads first */MTR.open=hr||'';
   MTR.tab=ev==='new'||ev==='returned'?'queue':ev==='amb'?'second':ev==='thanks'?'stats':'mine';
   if(hr)setTimeout(()=>{const c=document.getElementById('mtr-rq-'+hr);if(c){c.scrollIntoView({block:'center'});c.classList.add('flash');}},250);},true);
 

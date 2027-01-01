@@ -19,7 +19,7 @@ const LKV={by:'',until:0,sec:false,over:'',off:null,at:0};
 DM_ATT.look='Asks to observe your nation';
 /* ── the two sides of a permission, in a conversation ── */
 const lookIdOf=(by,to)=>by+'~'+to;
-function lookSt(v){return !v?'':v.st==='yes'?(num0(v.until)>Date.now()?'yes':'end'):v.st;}
+function lookSt(v,now=Date.now()){return !v?'':v.st==='yes'?(num0(v.until)>now?'yes':'end'):v.st;}
 const lookWho=r=>r==='amb'?'an Edictum Ambassador':r==='mod'?'an Edictum Moderator':r==='admin'?'of the Edictum team':'an Edictum Mentor';
 /* listen to the documents of the open conversation, and to nothing else */
 function lookFollow(ids){
