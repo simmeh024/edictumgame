@@ -22,7 +22,7 @@ function load(over={}){
     /* no research, unless a test gives some; Statecraft adds one mission at once at most */
     rsFxN:()=>new Proxy({},{get:()=>0}),RS_FX_CAP:{es:1},
     S:{mode:'local',nation:null},TY:{ready:true},cellOf:()=>1,MAP:{N:0},myId:()=>'me',sameAlliance:()=>false,tyPeace:()=>false,wrShielded:()=>false,
-    npcCounter:()=>null,canFeature:()=>true,affinity:x=>{row(x);return 20;},armyPower:x=>{row(x);return 1;},landName:()=>'a hex',placePhrase:()=>'nearby',dedupeConq:a=>a,npcPeaceWait:()=>DAY,
+    npcCounter:()=>null,caPzOn:()=>null,canFeature:()=>true,affinity:x=>{row(x);return 20;},armyPower:x=>{row(x);return 1;},landName:()=>'a hex',placePhrase:()=>'nearby',dedupeConq:a=>a,npcPeaceWait:()=>DAY,
     gwOf:(n,id)=>Math.round(clamp(((n&&n.gw)||{})[id]||0,-40,40)),warWith:()=>({}),findNation:id=>({id,n:{name:id},npc:id.startsWith('npc-')}),
     territory:()=>ctx.T,geoProfile:()=>({nb:ctx.NB.map(id=>({id,e:1}))}),NB:['npc-vellmark'],
     T:{byId:{me:0,'npc-vellmark':1},occ:[],owner:[],orig:[],list:[{id:'me'},{id:'npc-vellmark'}]},

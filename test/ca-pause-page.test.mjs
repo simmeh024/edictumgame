@@ -50,7 +50,6 @@ test('while it holds nothing attacks and no war begins, each with the reason; pe
   const w = X.warControls({ id: 'foe' }); assert.match(w, /^<p class="hint cpz-w"/); assert.match(w, /data-act="war-ask" data-id="foe" disabled>/); assert.match(w, /data-cas="open" data-id="foe" disabled>/); assert.match(w, /data-cas="give">/);
   assert.equal(X.warControls({ id: 'foe', peace: true }), '<button data-act="war-peace">Offer peace</button>'); assert.doesNotMatch(X.warControls({ id: 'me', me: true }), /cpz/);
   X.declareWar('foe'); W.run('casOpen("foe")'); assert.deepEqual([W.ran, W.toasts, W.S.confirmWar], [[], [SAY, SAY], null]);
-  assert.deepEqual(Object.keys(W.run('LZ_API.cadivs()')).sort(), ['a', 'caPzClock', 'caPzOn', 'caPzSay']);
 });
 test('it is said on every page it matters on, and the pages are drawn again once it is over', () => {
   const W = page({ view: 'map' }); const b = text(W.X.cpzBox()); assert.match(b, /^The wars of this region are paused until T\+5\. 5 hours left\. Divisions on the march stay where they are/);

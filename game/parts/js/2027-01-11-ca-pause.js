@@ -17,9 +17,6 @@ function cpzBox(){
     <p>Divisions on the march stay where they are, and sieges, wars and every time to answer stand still. Until then no march sets out, no war begins and no battle is fought. Readiness still comes back, and you can build, train, call a division home and make peace.</p></section>`;
 }
 
-/* lent to the pages that draw marches, divisions and the form that sends one */
-for(const k of ['cadivs','casend','camarchmap'])LZ_API[k]=(f=>()=>Object.assign(f(),{caPzOn,caPzSay,caPzClock}))(LZ_API[k]);
-
 /* ── what waits ── */
 wrAttackWhy=(f=>function(en){return caPzOn()?caPzSay():f.apply(this,arguments);})(wrAttackWhy);
 npcCounter=(f=>function(T,ni,ts){return ts&&caPzOn(ts)?null:f.apply(this,arguments);})(npcCounter);
