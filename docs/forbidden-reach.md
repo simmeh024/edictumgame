@@ -492,7 +492,8 @@ For the builder of a part's go-live issue (1f-18 for `ca1`, pa-20, pa-29, di-16 
    - `run()` may write. It must be safe to run again, because a press that failed half-way is pressed again after a new
      dry run. It should finish within a couple of minutes. Longer work goes in batches, or in a job of its own that the
      step starts.
-   - A step never writes `regionStatus/_ca`. The switch turns the part on after its last step.
+   - A step never writes `regionStatus/_ca`. The switch turns the part on after its last step. What a step has for that document
+     beside the switch (the regions' pauses, #846) it returns as `ca: {pz}`, and it is written with the switch.
 3. **Add its turn-back steps**, if turning it back must do anything (#778). They go in `back`, in the same shape:
 
    ```js
@@ -1655,7 +1656,7 @@ one that keeps everyone's progress.
 
 **Left to other issues.**
 - The old army fields are removed a week after go-live, in a PR of their own (section 16).
-- Wars running at go-live pause for 12 hours: 1e-08, the one pause rule, which registers it as a go-live step of `ca1`.
+- Wars running at go-live pause for 12 hours: 1e-08, the one pause rule ([ca-pause.md](ca-pause.md)), registered as the last go-live step of `ca1`.
 - What turning `ca1` back must do for the old system (the freed city slots kept for 48 hours, idea 441): its turn-back
   steps, in `ca1`'s go-live issue (1f-18), once the systems that free them exist.
 - What each part does to the nations at go-live (Muster Day and so on): each part's own go-live issue.

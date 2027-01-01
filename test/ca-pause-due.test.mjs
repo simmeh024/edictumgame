@@ -8,7 +8,7 @@
 //   - an admin asks for one in the Forbidden Reach, ends it and is refused nonsense; it is logged and in the audit log;
 //   - a save that begins a war in one is refused, one with a computer nation that began before is not;
 //   - the go-live's step pauses the regions and counts the wars that are on as declared, with no wait and no mark.
-// The rules alone: test/ca-pause.test.mjs; on the emulators: test/ca-pause-store.test.mjs; in a browser: test/ca-pause-e2e.mjs.
+// The rules alone: test/ca-pause.test.mjs; on the emulators: test/ca-pause-admin.test.mjs; in a browser: test/ca-pause-e2e.mjs.
 //   node --test test/ca-pause-due.test.mjs   (in npm run test:fx)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

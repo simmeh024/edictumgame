@@ -1,4 +1,4 @@
-/* ───────── Citadel Ares: the wars of a region paused (#846; docs/ca-pause.md; idea 472) ─────────
+/* ───────── Citadel Ares: the wars of a region paused (#846; docs/ca-pause.md; ideas 449 and 441) ─────────
    An admin, and the go-live of the update, can pause the wars of a region. Nothing moves and nothing is fought until it is over: the
    server moves every march, siege and war clock by as much (functions/ca-pause-due.js) and refuses what would begin one
    (functions/ca-gate.js caPause). The pause is on the switches' document, which every page follows already, so the page knows it at
