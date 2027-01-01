@@ -148,7 +148,7 @@
       if (k === 'f') return `<ul>${o.u.map(u => `<li><b>${esc(model(u.m).name)}</b> Mk ${u.mk}: ${plural(u.n, 'unit', 'units')} worth ${mult(u.r)} each${u.f !== 1 ? `, × ${mult(u.f)} for experience and morale` : ''}${u.up !== 1 ? `, × ${mult(u.up)} on this ground` : ''}${u.sl !== 1 ? `, × ${mult(u.sl)} for ${o.sea < 1 && o.out ? 'the sea crossing and being out of supply' : o.sea < 1 ? 'the sea crossing' : o.out ? 'being out of supply' : 'what slows it'}` : ''}${u.c[0] !== 1 || u.c[1] !== 1 ? `, × ${ends(u.c[0], u.c[1], mult)} against who may defend` : ''}: <b>${ends(u.s[0], u.s[1], n0)}</b></li>`).join('')}</ul>`;
       if (k === 's') one.push(o.su > 0 ? `If nobody sees it coming: +${pct(o.su)}, in its first battle since it left its base. At worst it is seen.` : r.m && !A.pat ? 'Nothing: it has fought since it left its base, so it is no surprise.' : A.pat ? 'Nothing: border patrols see an attack coming, so it is no surprise.' : 'Nothing.');
       if (k === 'g') one.push('The attacker has no bonus for the ground. What the ground does to its battalions is in its forces.');
-      if (k === 'u') one.push('Nothing yet: air wings and fleets come later.');
+      if (k === 'u') one.push((lo.a.u > 0 ? `Your Staff HQ: +${pct(lo.a.u)}. ` : 'Nothing yet: a Staff HQ at a base adds to it. ') + 'Air wings and fleets come later.');
       if (k === 'v') one.push(`Forces, with the situation, the ground and the support on top: ${ends(lo.a.v, hi.a.v, n0)}.`);
     } else {
       const top = F.top === null ? 'there is no limit to it that everyone knows' : `all its forces together are under ${n0(F.top)}`;
@@ -166,15 +166,15 @@
         if (A.dig > 0) one.push(`At worst a division got there first and dug in: +${pct(A.dig)}.`);
         if (A.al > 0) one.push(`At worst it is on alert there: +${pct(A.al)}. Nobody can tell you whether it is.`);
       }
-      if (k === 'u') one.push('Nothing that you know of.');
+      if (k === 'u') one.push(lo.d && lo.d.u > 0 ? `At worst it has a Staff HQ at its best: +${pct(lo.d.u)}. Nobody can tell you whether it has.` : 'Nothing that you know of.');
       if (k === 'v') one.push(lo.d ? `Forces, with the situation, the ground and the support on top: ${ends(hi.d.v, lo.d.v, n0)}.` : `From ${n0(hi.d.v)}, with no limit that you know of.`);
     }
     return one.map(t => `<p>${t}</p>`).join('');
   }
   function battleHTML(r, A, o, x) {
     const L = o.lo.d, H = o.hi.d, val = {
-      a: { f: ends(o.lo.a.f, o.hi.a.f, n0), s: ends(o.lo.a.s, o.hi.a.s, bonus), g: 'none', u: 'none', v: ends(o.lo.a.v, o.hi.a.v, n0) },
-      d: { f: L ? ends(H.f, L.f, n0) : `${n0(H.f)} or more`, s: 'none', g: (() => { const t = H.t !== 1 ? '× ' + mult(H.t) : ''; const fo = A.foe.fort || 0, cap = caCfg('battle.cap.ground'), most = Math.min(fo + A.dig + (A.al || 0), cap > 0 ? cap : Infinity); return most > 0 ? `${t ? t + ', ' : ''}${ends(Math.min(fo, most), most, bonus)}` : t || 'none'; })(), u: 'none', v: L ? ends(H.v, L.v, n0) : `${n0(H.v)} or more` },
+      a: { f: ends(o.lo.a.f, o.hi.a.f, n0), s: ends(o.lo.a.s, o.hi.a.s, bonus), g: 'none', u: bonus(o.lo.a.u), v: ends(o.lo.a.v, o.hi.a.v, n0) },
+      d: { f: L ? ends(H.f, L.f, n0) : `${n0(H.f)} or more`, s: 'none', g: (() => { const t = H.t !== 1 ? '× ' + mult(H.t) : ''; const fo = A.foe.fort || 0, cap = caCfg('battle.cap.ground'), most = Math.min(fo + A.dig + (A.al || 0), cap > 0 ? cap : Infinity); return most > 0 ? `${t ? t + ', ' : ''}${ends(Math.min(fo, most), most, bonus)}` : t || 'none'; })(), u: L ? ends(H.u, L.u, bonus) : 'none', v: L ? ends(H.v, L.v, n0) : `${n0(H.v)} or more` },
     };
     const cell = (who, k) => { const id = who + k, on = CSN.part === id; return `<td><button type="button" class="csn-n" data-csn="part" data-k="p-${id}" data-p="${id}" aria-expanded="${on}"${on ? ' aria-controls="csn-part"' : ''} aria-label="${esc(`${who === 'a' ? 'You' : x.n.name}, ${NAMES[k].toLowerCase()}: ${val[who][k]}. Its parts`)}">${esc(val[who][k])}</button></td>`; };
     const open = /^[ad][fsguv]$/.test(CSN.part) ? CSN.part : '';

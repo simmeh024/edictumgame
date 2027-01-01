@@ -179,11 +179,11 @@ export const surprised = (m, seen, C) => (C.surprise > 0 && m.fb !== true && !ma
 const held = r => (r.att > 0 ? r.def / r.att : Infinity);
 
 /* an attack on a hex, as the battle formula reads it: units the division's battalions, sea, mountainTroops, out, surprise, fort,
-   alert and where as fightOut has them. → fight(units, dug, short): its battle against a defence of these units, dug in or not, out of
-   supply (short) or not. The odds shown before a march sets out (functions/ca-odds.js, #826) are this very battle's */
-export function attackOn({ units, where, sea = false, mountainTroops = false, out = false, surprise = 0, fort = 0, alert = 0, C }) {
-  const att = { units, situation: surprise > 0 ? [surprise] : [], support: [], slow: sea ? [SEA_SLOW] : [], mountainTroops: mountainTroops === true, outOfSupply: out === true };
-  return (du, dug, short) => battle(att, { units: du, situation: [], support: [], ground: [...(dug && C.dig > 0 ? [C.dig] : []), ...(fort > 0 ? [fort] : []), ...(alert > 0 ? [alert] : [])], outOfSupply: short === true },
+   alert and where as fightOut has them, staff what the attacker's Staff HQ adds. → fight(units, dug, short, hq): its battle against a
+   defence of these units, dug in or not, out of supply (short) or not, hq what the defender's Staff HQ adds to them. The odds shown before a march sets out (functions/ca-odds.js, #826) are this very battle's */
+export function attackOn({ units, where, sea = false, mountainTroops = false, out = false, surprise = 0, fort = 0, alert = 0, staff = 0, C }) {
+  const att = { units, situation: surprise > 0 ? [surprise] : [], support: staff > 0 ? [staff] : [], slow: sea ? [SEA_SLOW] : [], mountainTroops: mountainTroops === true, outOfSupply: out === true };
+  return (du, dug, short, hq = 0) => battle(att, { units: du, situation: [], support: hq > 0 ? [hq] : [], ground: [...(dug && C.dig > 0 ? [C.dig] : []), ...(fort > 0 ? [fort] : []), ...(alert > 0 ? [alert] : [])], outOfSupply: short === true },
     { sea: false, terrain: where.terrain, forest: where.forest }, C.cfg);
 }
 
@@ -193,7 +193,8 @@ export function attackOn({ units, where, sea = false, mountainTroops = false, ou
      mountainTroops: the attacker's policy; out: the attacker is out of supply on the hex (#831), as a defender may be
      (cands' out): battle.supply less, once; surprise: surprised's; fort: what the defender's base on the hex adds to whoever
      defends it, the Home Guard too (ground bucket, #832); alert: what an alert the defender raised there adds, the same
-     way (#860, functions/ca-plan-core.js alertBonus); C: fightCfg; roll: the dice's number
+     way (#860, functions/ca-plan-core.js alertBonus); staff: {att, def}, what each side's Staff HQ adds to its divisions
+     (support bucket, functions/ca-bld-core.js bldArmy, #808), the Home Guard none; C: fightCfg; roll: the dice's number
    Who defends (idea 440): each division that may, weighed against this attack on this hex, dug in if it is; the strongest
    defends (ties: one dug in, then by id). The Home Guard defends instead only where it is stronger still; never both, and
    never on a hex a division holds in the field (hold). With neither, nobody: the attack has its highest chance.
@@ -203,14 +204,14 @@ export function attackOn({ units, where, sea = false, mountainTroops = false, ou
    → {p, roll, win, att, def, who: {div, dug, hg, out} or null, gp: the Home Guard's odds against the attack (null without one),
       units: {att, def}, rate: {att, def}, lost: {att, def}, lc: {att, def}, xp: {att, def}, sides, terrain: the formula's own
       working of both sides and of the ground (functions/ca-battle.js battle), for the report (#834)} */
-export function fightOut({ A, D, div, cands, guard, where, sea, mountainTroops, out = false, surprise = 0, fort = 0, alert = 0, C, roll, carry = {} }) {
+export function fightOut({ A, D, div, cands, guard, where, sea, mountainTroops, out = false, surprise = 0, fort = 0, alert = 0, staff = {}, C, roll, carry = {} }) {
   const au = A && plain(A.divs) && plain(A.divs[div]) ? A.divs[div].units : [];
-  const fight = attackOn({ units: au, where, sea, mountainTroops, out, surprise, fort, alert, C });
+  const fight = attackOn({ units: au, where, sea, mountainTroops, out, surprise, fort, alert, staff: staff.att, C });
   let best = null;
   for (const c of Array.isArray(cands) ? cands : []) {
     const units = D && plain(D.divs) && plain(D.divs[c.div]) ? D.divs[c.div].units : null;
     if (!units) continue;
-    const r = fight(units, c.dug, c.out), h = held(r), bh = best ? held(best.r) : -1;
+    const r = fight(units, c.dug, c.out, staff.def), h = held(r), bh = best ? held(best.r) : -1;
     if (!best || h > bh + 1e-12 || (Math.abs(h - bh) <= 1e-12 && c.dug && !best.who.dug)) best = { who: { div: c.div, dug: !!c.dug, hg: false, out: !!c.out }, units, r };
   }
   const gu = Array.isArray(guard) && !(cands || []).some(c => c.hold) ? guard : [], gr = gu.length ? fight(gu, false) : null;

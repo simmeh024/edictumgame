@@ -139,7 +139,9 @@ test('the range is honest: 600 battles against armies made at random, each insid
     const where = FT.groundAt(REG, to), sea = r() < 0.3, mt = r() < 0.3, out = r() < 0.3, spent = r() < 0.3, on = i % 3 === 0, lv = 1 + (i % 5), home = on ? to : BASE, fort = on ? siegeFort(cfg.vals, lv) : 0, foe = O.foeKnown({ rec: {}, na, shown: true, sum: { title, bases: [{ hex: home, lv }] }, to, cols: M.cols, C, titles: cfg.vals['power.titles'],
       /* every other battle with a file on it (#853): its divisions together are under the file's higher number */
       seen: i % 2 ? { t: NOW, hi: strengthRange(D.total, 0.45, (i * 0.618) % 1)[1] } : null });
-    const odds = O.oddsOf({ units, foe, where, sea, mountainTroops: mt, out, su: spent ? 0 : C.surprise, C });
+    /* every third attacker has a Staff HQ, and two in three defenders one of some level (#808): the asker is told the most it may be */
+    const top = 0.15, staff = { att: i % 3 === 1 ? 0.03 * lv : 0, def: [0, 0.03 * (1 + (i % 5)), top][i % 3] };
+    const odds = O.oddsOf({ units, foe, where, sea, mountainTroops: mt, out, su: spent ? 0 : C.surprise, staff: staff.att, hq: top, C });
     /* who defends, by the real rule: at home in range of its base, or one that got there first, dug in, wherever its base is */
     const first = pick([null, ...Object.keys(bDivs)]), atk = { h: [to + 1, to], end: NOW }, moves = first ? [{ id: 'x', div: first, st: 'in', k: 'mv', h: [to + 2, to], at: [NOW - 9e5, NOW - 6e5], end: NOW - 6e5, ar: NOW - 6e5, to }] : [];
     const rec = { div: Object.fromEntries(Object.entries(bDivs).map(([k, d]) => [k, k === first ? { ...d, mr: 'x' } : d])) };
@@ -147,7 +149,7 @@ test('the range is honest: 600 battles against armies made at random, each insid
     const su = FT.surprised(spent ? { fb: true } : {}, { cands, there: false, at: NOW }, C);
     /* every fourth one on alert (#860), which nobody told the attacker */
     const al = i % 4 === 1 ? C.alert : 0;
-    const b = FT.fightOut({ A, D, div: 'e0', cands, guard: FT.guardUnits(na, C.guard, S), where, sea, mountainTroops: mt, out, surprise: su, fort, alert: al, C, roll: 1 });
+    const b = FT.fightOut({ A, D, div: 'e0', cands, guard: FT.guardUnits(na, C.guard, S), where, sea, mountainTroops: mt, out, surprise: su, fort, alert: al, staff, C, roll: 1 });
     assert.equal(foe.fort, fort); if (on) { forts++; if (b.who && !b.who.hg) held++; }
     assert.ok(b.p >= odds.lo.p - 1e-9 && b.p <= odds.hi.p + 1e-9, `battle ${i}: ${b.p} in ${odds.lo.p} to ${odds.hi.p}, ${title}, ${JSON.stringify(b.who)}`);
     if (b.who && b.who.hg) { guard++; if (su === (spent ? 0 : C.surprise) && !al) assert.ok(Math.abs(b.p - odds.hi.p) < 1e-9, 'the Home Guard alone, and nothing seen: the best end itself'); }

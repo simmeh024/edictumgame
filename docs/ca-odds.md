@@ -110,6 +110,8 @@ battalions below half strength, marks behind, the sea crossing, supply, the surp
   belli is offered (`cundAsk`, [ca-undeclared.md](ca-undeclared.md)). It waits too, with the reason, in a truce, while a peace
   offer stands, in days of grace, in the hours after an undeclared war began, with a full conquest cap, and in a war that is
   only an ally's.
+- **The Staff HQ** (#808) is among the parts of the support: the asker's own as it is; for a player's nation that has a base,
+  none at the best end and one of level V at the worst, for what stands in its bases is never told.
 - **A capital or a city** says that winning only lets the division hold the hex.
 - **A hex with a military base** says that winning besieges the base ([ca-sieges.md](ca-sieges.md)). The base's own defence is
   in both ends of the odds, and among the parts of the ground.

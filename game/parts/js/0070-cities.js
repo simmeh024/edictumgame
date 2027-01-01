@@ -209,6 +209,9 @@ function cityEpochKey(now){
 const GROW_LIM=0.4,GROW_DBL=0.1,PROS_LIM=0.2,PROS_DBL=0.05,GM_MAX=2.6;
 function softLim(v,lim,dbl){return v>lim?lim+dbl*Math.log2(v/lim):v;}
 function growTop(g){return 1.6+Math.max(0,g-GROW_LIM);}
+/* the military buildings that have moved to a base (#808; 2027-01-01-ca-bld-move.js fills this in): of(id) the kinds gone from
+   nation id's cities, or null, and add(all,agg,now) what they still do for it. They stay in the saved record: ct.mv */
+const CT_MOVED={of:()=>null,add:null};
 let cityMemo={T:null,k:'',v:null};
 /* Who holds each city, which land belongs to which city, and what each nation gets from the cities it holds. */
 function cityState(T){
@@ -217,9 +220,10 @@ function cityState(T){
   const all=[];
   for(const x of T.list){
     if(x.npc){for(const c of npcCities(x.id)){if(typeof npcGone==='function'&&npcGone(x.id,c))continue;all.push({id:c.id,c:c.c,nm:c.nm,cap:!!c.cap,fid:x.id,fn:x.n,npc:true,done:c.b.slice(),prog:[],ntr:c.cap&&typeof npcTr==='function'?npcTr(x.id,c.b):null});}continue;}
+    const gone=CT_MOVED.of(x.id);
     for(const c of cityList(x.n)){
-      const done=[],prog=[];for(const b of c.b||[]){if(!BUILDINGS[b.k])continue;if(b.d<=now)done.push(b.k);else prog.push(b);}
-      const ct={id:c.id,c:c.c,nm:cityLabel(x.n,c),cap:c.c===x.cap,fid:x.id,fn:x.n,npc:false,done,prog,rec:c,ug:cxUpMap(c,now),tr:cxTrMap(c,now),el:elMap(c,now)};Object.defineProperty(ct,'tT',{value:T});cxMoodOn(ct,now);all.push(ct);
+      const done=[],prog=[],mv=[];for(const b of c.b||[]){if(!BUILDINGS[b.k])continue;if(gone&&gone[b.k]){mv.push(b);continue;}if(b.d<=now)done.push(b.k);else prog.push(b);}
+      const ct={id:c.id,c:c.c,nm:cityLabel(x.n,c),cap:c.c===x.cap,fid:x.id,fn:x.n,npc:false,done,prog,rec:c,ug:cxUpMap(c,now),tr:cxTrMap(c,now),el:elMap(c,now)};if(mv.length)ct.mv=mv;Object.defineProperty(ct,'tT',{value:T});cxMoodOn(ct,now);all.push(ct);
     }
   }
   for(const ct of all){const o=T.owner[ct.c],fi=T.byId[ct.fid];ct.hi=o;ct.fi=fi;ct.active=o>=0&&(o===fi||T.occ[ct.c]===1);ct.dist=[];}
@@ -255,6 +259,7 @@ function cityState(T){
     nbCity(a,ct,T.list[ct.hi],yieldOf);cxCityAgg(a,ct);a.el=(a.el||0)+elCityAdd(ct,T.list[ct.hi]);
     ct.buildOutput=Object.fromEntries(RES.map(r=>[r,a.add[r]-beforeOutput[r]]));
   }
+  if(CT_MOVED.add)CT_MOVED.add(all,agg,now);
   mpNetworkBonuses(T,all,agg,now);
   /* 2026-12-03: the ceiling on army strength from buildings is gone. Every working defence building, its upgrade
      blocks and its tier lines now count in full, so a Barracks in a tenth city is worth as much as the one in the

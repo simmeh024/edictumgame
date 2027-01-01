@@ -243,7 +243,7 @@ function ctxOf(id){
   if(NPC_SET.has(id)){for(const c of npcCities(id)){z.dev+=c.b.length;if(c.b.includes('harbour'))z.coast=1;if(c.b.includes('fortress'))z.forts++;if(c.b.includes('barracks'))z.barracks++;more(c.b);}return z;}
   const T=territory(),i=T.byId[id];if(i===undefined)return z;
   const CS=cityState(T);z.dev=CS.agg[i].dev;
-  for(const ct of CS.all){if(!ct.active||ct.hi!==i)continue;if(ct.done.includes('harbour'))z.coast=1;else if(isCoastal(ct.c))z.coast=Math.max(z.coast,0.5);if(ct.done.includes('fortress'))z.forts++;if(ct.done.includes('barracks'))z.barracks++;more(ct.done);}
+  for(const ct of CS.all){if(!ct.active||ct.hi!==i)continue;if(ct.done.includes('harbour'))z.coast=1;else if(isCoastal(ct.c))z.coast=Math.max(z.coast,0.5);if(ct.done.includes('fortress'))z.forts++;if(ct.done.includes('barracks')||ct.mv&&ct.mv.some(b=>b.k==='barracks'))z.barracks++;more(ct.done);}
   return z;
 }
 /* Keep the nation record itself for building bonuses; only the stats may come from history. */

@@ -846,7 +846,8 @@ NORM_HOOKS.push((n,d)=>{
 
 /* city titles: a save that finds a finished building on every block of one of the player's own cities, held by them,
    with at least as many buildings as the next title asks for, gives the city that title (record field tl, and ti for
-   older pages, kept by cxCityExtras). One step a save, so the block a title adds has to be filled before the next. */
+   older pages, kept by cxCityExtras). One step a save, so the block a title adds has to be filled before the next. A
+   building that stands at a base now (ct.mv, #808) is in the record, and fills no block. */
 function blkTiDue(n,T,now){
   const out=[];if(!n||n.npc||!n.name||!Array.isArray(n.cities)||cellOf(n.loc)<0)return out;
   const me=myId(),hi=T.byId[me];if(hi===undefined)return out;const CS=cityState(T);
@@ -854,7 +855,7 @@ function blkTiDue(n,T,now){
     const ti=blkTi(c);if(ti>=BLK_TI.length)continue;
     const fin=(c.b||[]).filter(b=>BUILDINGS[b.k]&&b.d<=now).length;if(fin<BLK_TI[ti].at)continue;
     const ct=CS.all.find(q=>q.fid===me&&q.id===c.id);if(!ct||!ct.active||ct.hi!==hi)continue;
-    const bl=blkOf(ct,T);if(fin>=bl.n-(bl.seat||0))out.push({c,ti:ti+1});
+    const bl=blkOf(ct,T);bl.n+=(ct.mv||[]).filter(b=>b.d<=now).length;if(fin>=bl.n-(bl.seat||0))out.push({c,ti:ti+1});
   }
   return out;
 }
@@ -871,8 +872,8 @@ function blkTiCls(rec){const ti=blkTi(rec);return ti?` ti ti-${BLK_TI[ti-1].c}`:
 /* the achievement No Vacancies: every block of the capital in use, whatever the capital's size */
 function blkAchParts(x){
   const c=(x.n.cities||[])[0];if(!c||cellOf(x.n.loc)<0)return [['Settle your nation and fill its capital',false]];
-  const done=(c.b||[]).filter(b=>b.d<=x.now).length;let n=BLK_CAP0;
-  try{const T=territory(),ct=cityState(T).all.find(q=>q.fid===x.id&&q.cap);if(ct)n=blkOf(ct,T).n;}catch(e){}
+  let done=(c.b||[]).filter(b=>b.d<=x.now).length,n=BLK_CAP0;
+  try{const T=territory(),ct=cityState(T).all.find(q=>q.fid===x.id&&q.cap);if(ct){n=blkOf(ct,T).n;done-=(ct.mv||[]).filter(b=>b.d<=x.now).length;}}catch(e){}
   return [[`${done} of ${n} blocks in your capital hold finished buildings`,done>=n]];
 }
 

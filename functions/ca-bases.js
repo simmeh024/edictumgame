@@ -68,6 +68,7 @@ import { CA_FORCES, CA_PUBLIC, MAX_BASES, forcesGate, forcesRef, forcesSet, publ
 import { foundedSf, powerOf } from './ca-power.js';
 import { designsLoad } from './ca-designs.js';
 import { STARTER_CFG, STARTER_MODELS, starterOf } from './ca-starter.js';
+import { moveFirst } from './ca-move-core.js';
 import { BASE_TOP, BASE_UP_KIND, BASE_LEVELS, LEVEL_CFG, UP_RES, basesAllowed, basesCounted, basePays, baseUpPrice, baseUpHours, homesOf, publicBase } from './ca-base-levels.js';
 import { armyPays, ruinDrop, ruinPrice } from './ca-siege-core.js';
 import { dueAdd } from './ca-resolver.js';
@@ -241,7 +242,7 @@ export async function baseFound(tx, db, { uid, reg, parts, cfg, gap, grid, land,
   const [mine, pub] = await Promise.all([tx.get(db.collection(`caForces/${uid}/${BASE_KIND_COL}`)), tx.get(db.collection(CA_PUBLIC).where('reg', '==', reg))]);
   const own = mine.docs.map(s => ({ id: s.id, ...s.data() }));
   /* how many it may hold: its people and its General Staff, from the saved record (Muster Day's base not counted) */
-  const N = savedOf(nat), counted = basesCounted(own), lim = basesAllowed(cfg.vals, N, now);
+  const N = savedOf(nat), counted = basesCounted(own), lim = basesAllowed(cfg.vals, N, now, own);
   if (own.length >= MAX_BASES || (counted >= lim.may && !(ruin && ruin.mu))) throw refuse('ca_base_max', { may: lim.may, next: lim.next });
   /* a ruin keeps its name for the day it is raised again (#832) */
   const A0 = army.exists ? army.data() : {}, ruins = A0.ru && typeof A0.ru === 'object' ? A0.ru : {};
@@ -258,10 +259,12 @@ export async function baseFound(tx, db, { uid, reg, parts, cfg, gap, grid, land,
   if (!basePaid(N[BASE_ESC], pay, p)) throw refuse('ca_base_unpaid', { price: p });
   /* a base raised again keeps the payments of the one that fell: none of them pays twice */
   const old = ruin && ruins[ruin.id] && Array.isArray(ruins[ruin.id].py) ? ruins[ruin.id].py : [];
-  const base = { c, k, w, nm, lv: 1, at: now, p, n: nth, pay, cv: cfg.v, ...(ruin && ruin.mu ? { mu: true } : {}), ...(ruin && old.length ? { py: old } : {}) };
+  const bare = { c, k, w, nm, lv: 1, at: now, p, n: nth, pay, cv: cfg.v, ...(ruin && ruin.mu ? { mu: true } : {}), ...(ruin && old.length ? { py: old } : {}) };
+  /* the first base of a nation mustered without one: its military buildings move in from its cities (#808) */
+  const MV = moveFirst({ army: A0, rec: N, own: own.filter(b => b.reg === reg), id, base: bare, reg, now, cv: cfg.v }), base = MV ? MV.base : bare;
   /* first the divisions that have no base any more move in, up to its room (#832). Then its starter division (#820), free:
      the army record with it, and its units in the ledger with the founding. A ruin brings none */
-  const bases = own.filter(b => b.reg === reg).concat({ id, ...base }), A1 = ruin ? { ...A0, ru: ruinDrop(ruins, ruin.id) } : A0;
+  const bases = own.filter(b => b.reg === reg).concat({ id, ...base }), A1 = { ...A0, ...(ruin ? { ru: ruinDrop(ruins, ruin.id) } : {}), ...(MV ? { mb: MV.mb } : {}) };
   const H = homesOf({ army: A1, counts: ledgerCounts(L.head), bases, vals: cfg.vals }), A = H || A1;
   const F = ruin ? null : starterOf({ b: id, bases, head: L.head, army: A, designs, id: db.collection(CA_FORCES).doc().id, vals: cfg.vals, now });
   forcesSet(tx, db, uid, { reg, parts, kind: BASE_KIND_COL, id, data: base, now });
@@ -269,14 +272,14 @@ export async function baseFound(tx, db, { uid, reg, parts, cfg, gap, grid, land,
   const mo = moraleBegin(tx, db, { uid, reg, parts, army: A1, now, dueAdd });
   if (F) forcesSet(tx, db, uid, { reg, parts, data: { ...F.data, ...mo }, now });
   else if (H) forcesSet(tx, db, uid, { reg, parts, data: { ...H, ...mo }, now });
-  else if (ruin || mo.mo) { const { v: _v, t: _t, reg: _r, rv, ...rest } = A1; forcesSet(tx, db, uid, { reg, parts, data: { ...rest, ...mo, rv: (Number.isInteger(rv) ? rv : 0) + 1 }, now }); }
-  ledgerSeal(tx, L, { reg, parts, o: ruin ? 'caRebuild' : 'caBase', entries: [{ k: 'base', x: id, v: 1 }, ...(F ? F.entries : [])], now });
+  else if (ruin || mo.mo || MV) { const { v: _v, t: _t, reg: _r, rv, ...rest } = A1; forcesSet(tx, db, uid, { reg, parts, data: { ...rest, ...mo, rv: (Number.isInteger(rv) ? rv : 0) + 1 }, now }); }
+  ledgerSeal(tx, L, { reg, parts, o: ruin ? 'caRebuild' : 'caBase', entries: [{ k: 'base', x: id, v: 1 }, ...(F ? F.entries : []), ...(MV ? MV.entries : [])], now });
   /* the summary is written whole: the bases with the new one, and the title of its army as it is now (L.head is the
      ledger just sealed), or the one it had while a number of strength is not set. With its first base, a new nation's
      protection ends sooner (#839, functions/ca-power.js) */
   const kept = publicKeep(pub.docs.find(s => s.id === uid)), was = nat.get('pop'), P = F ? powerOf({ L, army: F.data, designs }, nat.get('army'), cfg.vals) : null;
   const sf = nth === 1 ? foundedSf({ sf: kept.sf, was: typeof was === 'number' ? was * 1e6 : undefined, vals: cfg.vals, reg, now }) : kept.sf;
-  publicSet(tx, db, uid, { reg, parts, src: { ...kept, ...(P ? { power: P.power } : {}), bases: own.map(b => publicBase(b.id, b)).concat(publicBase(id, base)), sf }, titles: cfg.vals[TITLE_CFG], now });
+  publicSet(tx, db, uid, { reg, parts, src: { ...kept, ...(P ? { power: P.power } : {}), bases: own.map(b => publicBase(b.id, b)).concat(publicBase(id, base)), sf, ...(MV ? { mb: now } : {}) }, titles: cfg.vals[TITLE_CFG], now });
   tx.set(lockRef, { n: (lock.exists && Number(lock.get('n')) || 0) + 1, t: now });
   return { ok: true, base: { id, ...base }, ...(F ? { starter: { div: F.div, units: F.units } } : {}), sealed: L.head.n };
 }
