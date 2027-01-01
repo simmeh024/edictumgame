@@ -103,8 +103,8 @@ against a quit nation no larger than the attacker, which only its Home Guard def
 its remainder and learns as it goes. The promise: it costs at most 10% of the division's units on average, and never more
 than 15% (`BALANCE.campaign`). CI runs it, and the portal refuses numbers that break it.
 
-That a quit nation is defended by its Home Guard alone is #851's to build. Until then its divisions still defend, and a
-battle against them costs what any battle does.
+A quit nation is defended by its Home Guard alone from Unrest on, 35 days without its player ([ca-quit.md](ca-quit.md), #851). Until
+then its divisions still defend, and a battle against them costs what any battle does.
 
 ## Config
 

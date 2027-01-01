@@ -95,6 +95,9 @@ At a base whose morale is under `morale.desert` (25), `morale.loss` (2%) of its 
 
 The base's card says how many left.
 
+**A nation nobody plays any more** ([ca-quit.md](ca-quit.md), #851): from 14 days on its bases' morale goes to 0 whatever their life adds up to, and from
+25 days on `quit.loss` of its units desert a day in place of the above. At 50 days its army leaves, on this same day.
+
 ## The record
 
 In the army record, `caForces/{uid}`:

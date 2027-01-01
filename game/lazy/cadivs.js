@@ -214,7 +214,7 @@
     /* it fell back, by its base's standing order (#860) */
     if (m.fl && (m.st === 'go' || m.st === 'in')) return `Fell back from ${m.fl.nm || 'its base'} to ${m.fl.to || 'another base'} as troops of ${nameOf(m.fl.f)} were coming: ${m.st === 'go' ? `there ${left(m.end)}` : 'it stands there, defends that hex, and waits for your order'}.`;
     if (m.st === 'go') return `${m.k === 'at' ? 'On its way to attack a hex' : 'On its way to a hex'} ${placePhrase(to)}: there ${left(m.end)}.`;
-    if (m.st === 'back') return `${m.cb === 'cease' ? 'Called back by a ceasefire. ' : m.cb === 'peace' ? 'Called back by the peace. ' : ''}On its way home: there ${left(m.hm)}.`;
+    if (m.st === 'back') return `${m.cb === 'cease' ? 'Called back by a ceasefire. ' : m.cb === 'peace' ? 'Called back by the peace. ' : m.cb === 'gone' ? 'Called back: the nation it was sent against is gone, and the war is over. ' : ''}On its way home: there ${left(m.hm)}.`;
     /* one whose base fell stays where it is until it has one again (#832) */
     const on = baseOf(d) ? 'can march on from there' : 'cannot march on while it has no base';
     /* a siege of the base on the hex (#832; game/parts/js/2026-12-26-ca-sieges.js) */

@@ -1,7 +1,8 @@
-/* A ceasefire or a peace takes effect in the field (#845; docs/ca-ceasefires.md; ideas 448 and 457 in the private design
-   document). The handler of the resolver's due events of kind halt (functions/ca-resolver.js RES_KINDS): u the war's attacker,
-   d {p: the pair, w: 'cease' or 'peace', at: when it began}. Added when a ceasefire begins and when its end moves
-   (functions/ca-cease.js), and with every peace (functions/ca-war-due.js warEnded).
+/* A ceasefire or a peace takes effect in the field, or a nation of the war is gone (#845, #851; docs/ca-ceasefires.md; ideas 448
+   and 457 in the private design document). The handler of the resolver's due events of kind halt (functions/ca-resolver.js RES_KINDS): u the war's attacker,
+   d {p: the pair, w: 'cease', 'peace' or 'gone', at: when it began}. Added when a ceasefire begins and when its end moves
+   (functions/ca-cease.js), with every peace (functions/ca-war-due.js warEnded), and when a war is void because one of the two fell
+   asleep, was dissolved or moved away (WAR_DUE; functions/ca-quit-leave.js quitForget, which has deleted the war itself).
 
      both    marches under way against the other side are called back, with their whole readiness point and their place in the
              conquest cap (functions/ca-march-due.js callBack): attacks on its land or on a division of its, and moves to a hex
@@ -12,7 +13,9 @@
              Land that has passed stays with the nation that holds it, but for what the terms hand over: hexes given in to
              change hands by their land deal (functions/ca-casus-settle.js), and so do those an offer of peace named (#848,
              functions/ca-peace-core.js peaceGives). A nation that offered peace with its withdrawal in its record (pterm
-             'return') has given all of it back. Its divisions there go home too.
+             'return') has given all of it back. Its divisions there go home too;
+     gone    as in a peace, but no land is handed over, and a base besieged may be gone with its nation. What the other nation still
+             had goes with its army (functions/ca-quit-leave.js), so mostly the one that stays has anything here.
 
    Everything is of these two nations alone: a march against a third, or an ally's, goes on. */
 import { HttpsError } from 'firebase-functions/v2/https';
@@ -26,6 +29,8 @@ import { MARCH_COL, armyKey, armyLoad, callBack, holdKey, keyOf, turnHome } from
 import { siegeBases, siegeLift, siegeStill, siegeTag } from './ca-siege-hold.js';
 import { warLoad, warNow } from './ca-war-due.js';
 
+/* over for good: divisions go home and sieges are lifted */
+const forGood = w => w === 'peace' || w === 'gone';
 const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const idOk = x => typeof x === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(x) && x !== '__proto__';
 const stale = () => new HttpsError('failed-precondition', 'That is over already.', { code: 'ca_halt_stale' });
@@ -42,10 +47,11 @@ export const HALT_DUE = Object.freeze({
   n: 'the fighting stops',
   async load(tx, ev, ctx) {
     const { db, reg } = ctx, D = plain(ev.d) ? ev.d : {}, [a, d] = typeof D.p === 'string' ? D.p.split('~') : [];
-    if (!a || !d || (D.w !== 'cease' && D.w !== 'peace')) throw stale();
-    const W = await warLoad(tx, ctx, a, d);
+    if (!a || !d || (D.w !== 'cease' && !forGood(D.w))) throw stale();
+    /* one whose nation is dissolved has no document any more */
+    const W = await warLoad(tx, ctx, a, d) || (D.w === 'gone' ? { a, d, p: D.p, at: num(D.at), st: 'void' } : null);
     if (!W) throw stale();
-    const L = { mar: {}, holds: new Map(), old: [], arr: new Map() }, hexes = new Set();
+    const L = { W, mar: {}, holds: new Map(), old: [], arr: new Map() }, hexes = new Set();
     for (const u of [W.a, W.d]) {
       await armyLoad(tx, ctx, u);
       const div = (ctx.state.get(armyKey(u)) || {}).div, ids = [...new Set(Object.values(plain(div) ? div : {}).filter(x => plain(x) && idOk(x.mr)).map(x => x.mr))];
@@ -65,9 +71,9 @@ export const HALT_DUE = Object.freeze({
     return L;
   },
   run(tx, ev, L, ctx) {
-    const { db, reg, now } = ctx, { p, w } = ev.d, [a, d] = p.split('~'), W = warNow(ctx, a, d), cf = w === 'cease' ? W && W.cf : null;
+    const { db, reg, now } = ctx, { p, w } = ev.d, [a, d] = p.split('~'), W = warNow(ctx, a, d) || L.W, cf = w === 'cease' ? W && W.cf : null;
     /* over since, by a peace of its own event; or a war that began again */
-    if (!W || (w === 'cease' ? W.st !== 'war' || !cf || cf.at !== ev.d.at : W.st !== 'peace')) throw stale();
+    if (!W || (w === 'cease' ? W.st !== 'war' || !cf || cf.at !== ev.d.at : W.st !== (w === 'gone' ? 'void' : 'peace'))) throw stale();
     const at = Math.max(ev.d.at, W.at), out = { w, back: 0, home: 0, still: 0 };
     const marOf = u => L.mar[u].map(m => ({ ...(ctx.state.get(keyOf(u, m.id)) || m), id: m.id }));
     const hold = c => (ctx.state.has(holdKey(c)) ? ctx.state.get(holdKey(c)) : L.holds.get(c)) || null;
@@ -86,7 +92,7 @@ export const HALT_DUE = Object.freeze({
         const H = c >= 0 ? hold(c) : null;
         if (!H || H.u !== u || !field(H) || landOf(H) !== o) continue;
         const there = mine.filter(m => marchAt(m) === c);
-        if (w === 'peace') {
+        if (forGood(w)) {
           const over = plain(H.sg) ? siegeLift(tx, ctx, H, { how: 'peace', at }) : null;
           for (const m of there) out.home += turnHome(tx, ctx, u, [m], c, at, { cs: false, cb: w, ...(over && plain(m.sg) ? over : {}) });
           put(c, null);

@@ -22,7 +22,8 @@ const {} = G;
      weariness (moParts). A battle moves it at once (moBattle).
    - **Desertion.** At a base whose morale is under morale.desert, morale.loss of its units leave each day, at least one, the least
      experienced first, never its last unit (moDesert). Only a nation played in the last morale.played hours loses any (#804,
-     idea 456), and nobody leaves a base under siege: the server's to know. */
+     idea 456), and nobody leaves a base under siege: the server's to know. One nobody has played for 25 days loses units of another
+     kind, whatever its morale (functions/ca-quit-core.js, #851). */
 
 const UP_RES = Object.freeze(['food', 'oil', 'iron']);
 /* the config's keys (functions/ca-config.json, part ca1) */
@@ -146,16 +147,20 @@ function moFelt(vals, army, div, won) {
 /* ── desertion ── */
 /* how many of n units leave a base in a day at this morale: none from morale.desert up, else morale.loss of them, at least one
    and never the last */
-const moLeave = (vals, morale, n) => (!(morale < vals[MO_CFG.desert]) || !(vals[MO_CFG.loss] > 0) || !(n > 1) ? 0 : Math.min(n - 1, Math.max(1, Math.round(n * vals[MO_CFG.loss]))));
+const moLeave = (vals, morale, n) => (morale < vals[MO_CFG.desert] ? moShare(vals[MO_CFG.loss], n) : 0);
+/* this share of n units: at least one, never the last */
+const moShare = (share, n) => (!(share > 0) || !(n > 1) ? 0 : Math.min(n - 1, Math.max(1, Math.round(n * share))));
 /* the units that desert base b, taken off a layout: the least experienced battalions first, the reserve's before a division's
-   of the same experience, the oldest mark first. A division away on a march and a battalion in refit are out of reach.
+   of the same experience, the oldest mark first. A division away on a march and a battalion in refit are out of reach. share:
+   how much of them leaves whatever their morale, when nobody plays the nation any more (functions/ca-quit-core.js, #851).
    → {L: a new layout, gone: [{m, mk, c}]} */
-function moDesert(vals, L0, b, morale) {
+function moDesert(vals, L0, b, morale, share = null) {
   const L = { ...L0, divs: { ...L0.divs }, rs: { ...L0.rs } }, at = [];
   const list = (s, put, rest) => { const c = s.map(x => ({ ...x, u: { ...x.u } })); put(c); c.forEach((x, i) => { if (!x.rf && unitsIn(x.u)) at.push({ x, i, rest }); }); };
   if (Array.isArray(L.rs[b])) list(L.rs[b], c => { L.rs[b] = c; }, 0);
   for (const id of Object.keys(L.divs).sort()) if (L.divs[id].b === b && !L.divs[id].mr) list(L.divs[id].s, s => { L.divs[id] = { ...L.divs[id], s }; }, 1);
-  let left = moLeave(vals, morale, at.reduce((t, e) => t + unitsIn(e.x.u), 0));
+  const all = at.reduce((t, e) => t + unitsIn(e.x.u), 0);
+  let left = share === null ? moLeave(vals, morale, all) : moShare(share, all);
   const sum = new Map();
   for (const { x } of at.sort((p, q) => (p.x.x || 0) - (q.x.x || 0) || p.rest - q.rest || p.i - q.i)) for (const mk of Object.keys(x.u).sort((p, q) => p - q)) {
     const c = Math.min(left, x.u[mk]), k = x.m + '\n' + mk;

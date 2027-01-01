@@ -24,6 +24,8 @@ holiday (`n.away`) does not count, and an admin's hold (`fadeHold/{uid}.u`) coun
 | Unrest | 35 days, ±7 | A city breaks away every 5 days. A happy nation with civil rights holds out up to 7 days longer, a harsh one up to 7 days less, so the first city goes between day 28 and day 42: never before Neglected, always before Dormant. |
 | Dormant | 50 days (30 for a nation played on fewer than 3 days) | It leaves the map, as before, and its cities with it. |
 
+What becomes of its army under Citadel Ares, stage by stage, is in [ca-quit.md](ca-quit.md) (#851).
+
 **Soft start.** The clock began on `FADE.epoch`, 30 November 2026, for everyone. A nation already idle then counts from
 that day, so nothing was lost overnight when the rules came in. The old 250 days still apply where they come sooner.
 The first nations are therefore Neglected (their land starts to lapse) on 25 December 2026, the first are in Unrest on

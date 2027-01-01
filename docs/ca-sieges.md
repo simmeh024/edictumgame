@@ -56,7 +56,7 @@ When the hours are up the resolver fights one battle (`SIEGE_DUE`):
 
 - **The storm** is the besieging division with the best chance, at no readiness point.
 - **The last stand** is whichever of the base's divisions at home defends best, dug in and with `siege.fort`, rested or not. An alert that covers the base counts too ([ca-plan.md](ca-plan.md), #860).
-  The Home Guard stands instead where it is stronger.
+  The Home Guard stands instead where it is stronger, and alone when nobody has played the nation for 35 days ([ca-quit.md](ca-quit.md), #851).
 - It is a battle as any other: losses, wounded, experience, merit, the war's score. `caBattles/{id}.fs` names the base.
 - While a number a battle needs is not set, the storm waits an hour, as an attack does.
 

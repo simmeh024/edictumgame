@@ -317,6 +317,7 @@ Each number of the config once, by part and key, with what it is and its issue.
 | `protect.people` | Too small to attack: an attacker with this many times a nation's people may not declare war on it (idea 452) | 3 times | #839 |
 | `protect.power` | Too small to attack: an attacker with this many times a nation's Military Power may not declare war on it | 3 times | #839 |
 | `protect.size` | and at the latest this long after it reaches the people for its first base (bases.popFor, 10 million) | 14 days | #839 |
+| `quit.loss` | The share of a base's units that desert it a day while its nation is Neglected or in Unrest | 5% | #851 |
 | `ready.cost.goods` | Raising a division's readiness grade: goods, to grade II, III, IV and V | 20, 45, 90, 170 goods | #802 |
 | `ready.cost.iron` | Raising a division's readiness grade: iron, to grade II, III, IV and V | 70, 140, 270, 460 iron | #802 |
 | `ready.cost.timber` | Raising a division's readiness grade: timber, to grade II, III, IV and V | 100, 200, 380, 650 timber | #802 |

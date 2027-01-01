@@ -94,6 +94,7 @@ import { caParts, caRegionOf } from './ca-gate.js';
 import { capAttack, capTook } from './ca-cap.js';
 import { ledgerForget } from './ca-ledger.js';
 import { forcesForget } from './ca-forces.js';
+import { quitForget } from './ca-quit-leave.js';
 import { dueAdd, dueDrop, resolveRegion } from './ca-resolver.js';
 import { warBattle, warDone, warGone, warRead } from './ca-war-due.js';
 import { peaceBy } from './ca-peace-core.js';
@@ -569,6 +570,8 @@ async function forget(uid) {
   await db.recursiveDelete(ref);
   /* its army ledger (functions/ca-ledger.js, #789) and its forces and public summary (functions/ca-forces.js, #790): a
      nation founded again starts with none */
+  /* first the wars it leaves: they are over, and the divisions of the nations it fought go home (functions/ca-quit-leave.js, #851) */
+  await quitForget(db, uid).catch(e => console.warn('ca-quit', String(e && e.message).slice(0, 200)));
   await ledgerForget(db, uid);
   await forcesForget(db, uid);
   const account = await db.doc('accountIdentity/' + uid).get();

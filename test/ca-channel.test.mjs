@@ -282,7 +282,7 @@ test('nobody writes in a channel: the one op about it only mutes a nation’s ow
   const mute = read('functions/ca-chan-mute.js'); assert.equal(mute.split('tx.set(').length - 1, 1); assert.match(mute, /tx\.set\(ref, \{ mu: d\.on, v: 1, t: now, reg \}, \{ merge: true \}\)/, 'and it writes nothing but that'); assert.doesNotMatch(mute, /chanTell|chanLine|LINE_KIND/);
   /* who may write one at all: the parts of the server that make the thing the line is about, and only through ca-chan.js */
   const files = readdirSync(new URL('../functions/', import.meta.url)).filter(f => f.endsWith('.js')), uses = files.filter(f => /from '\.\/ca-chan\.js'/.test(read('functions/' + f))).sort();
-  assert.deepEqual(uses, ['ca-casus-due.js', 'ca-casus-settle.js', 'ca-casus.js', 'ca-cease.js', 'ca-march-due.js', 'ca-peace.js', 'ca-siege-hold.js', 'ca-undeclared.js', 'ca-war-due.js', 'ca-war.js', 'ca-warn-due.js', 'index.js']);
+  assert.deepEqual(uses, ['ca-casus-due.js', 'ca-casus-settle.js', 'ca-casus.js', 'ca-cease.js', 'ca-march-due.js', 'ca-peace.js', 'ca-quit-leave.js', 'ca-siege-hold.js', 'ca-undeclared.js', 'ca-war-due.js', 'ca-war.js', 'ca-warn-due.js', 'index.js']);
   assert.deepEqual(files.filter(f => !['ca-chan.js', 'ca-chan-core.js', 'ca-chan-mute.js', 'ca-forces.js'].includes(f) && /CHAN_KIND|LINE_KIND|'chn'|'chl'|\/ch[nl]\//.test(read('functions/' + f))), []);
   assert.ok(/match \/caForces\/\{uid\} \{\s*allow read: if isSelf\(uid\);\s*allow write: if false;\s*match \/\{kind\}\/\{id\} \{\s*allow read: if isSelf\(uid\);\s*allow write: if false;/.test(read('firestore.rules')), 'read by the nation alone, written by the server alone'); assert.deepEqual([FORCE_KINDS.chn, FORCE_KINDS.chl], ['war channels', 'lines of its war channels']);
 });
