@@ -47,7 +47,8 @@ fills `UNLOCKS` from it (`src: 'edict'`) and sets the option effect `ul` of each
 (`t-k2b`: line 2, second answer), and nations hold those ids. A test checks the order. New edicts go at the end.
 
 An edict fits when any nation can draw it at random (no condition, no chain, no crisis), it has three answers and none of
-them brings a design yet. A name must not be taken by another piece, and fits the joke of that answer's outcome.
+them brings a design by `ul` yet. Seven of the three hundred answers also bring a piece for the leader's office, as they
+did before (`OFC_ED`); those bring both. A name must not be taken by another piece, and fits the joke of that answer's outcome.
 
 ## What else to know
 
@@ -55,4 +56,8 @@ them brings a design yet. A name must not be taken by another piece, and fits th
   decisions goes (the last 80). It is not announced.
 - The part is eager: the cleaners drop an id that `UNLOCKS` does not know, and the nation page draws the epithet and the
   banner first. For the same reason `SAVE_BV` went to 15 (docs/old-pages.md): an older page would take the pieces away.
+- An answer that brings a keepsake can still be taken back, and given together with another
+  (`2026-12-27-edict-hooks.js`, `ksAll`). Taken back, its piece goes too, unless the nation had it already; two answers
+  given together bring both pieces. The seven with a piece for the leader's office could never be taken back, and still
+  cannot.
 - All 300 together take under 3 KB of a nation's record.

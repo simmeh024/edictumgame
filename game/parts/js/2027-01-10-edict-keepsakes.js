@@ -169,6 +169,9 @@ KS_ROWS.split('\n').forEach((row,i)=>{
     if(is&&is.o[j])is.o[j].e.ul=[id];
     return id;});
 });
+/* a list of keepsakes and of nothing else: an answer that brings one can still be taken back, and given together with another
+   (2026-12-27-edict-hooks.js) */
+const ksAll=v=>Array.isArray(v)&&v.length>0&&v.every(u=>typeof u==='string'&&!!KS[u]);
 /* who tells of it, and where it is chosen (UL_NOTE in 0530) */
 Object.assign(UL_NOTE,{title:UL_NOTE.title||['Heralds','Customise › Epithet'],stamp:['Stamp office','Customise › Decrees'],pattern:['Banner makers','Customise › Banner']});
 achUnlockWords=(f=>u=>KS[u]&&KS[u].k==='s'?`the decree stamp “${UNLOCKS[u].n}”`:f(u))(achUnlockWords);
@@ -217,8 +220,9 @@ resultView=(f=>function(){
   let h=f.apply(this,arguments);const r=S.result,n=S.nation,u=r&&r.o>=0&&KS_OF[r.id]&&KS_OF[r.id][r.o];
   if(!u||!n||typeof h!=='string'||!(n.ppx||[]).includes(u))return h;
   /* the line that names it (geoAfter in 0530) gives way to the card */
-  const g=(r.geo||[]).find(a=>a&&String(a[1]).startsWith('New for your nation: '+achUnlockWords(u)));
-  if(g)h=h.replace(`<span><b>${esc(g[0])}</b> · ${esc(g[1])}</span>`,()=>'').replace('<div class="polchg"></div>','');
+  const w=achUnlockWords(u),g=(r.geo||[]).find(a=>a&&String(a[1]).startsWith('New for your nation: ')&&a[1].includes(w));
+  /* (two answers given together bring two: then the line stays, and names both) */
+  if(g&&g[1].startsWith('New for your nation: '+w+'. '))h=h.replace(`<span><b>${esc(g[0])}</b> · ${esc(g[1])}</span>`,()=>'').replace('<div class="polchg"></div>','');
   const i=h.indexOf('<p class="result-fx">'),j=i>=0?h.indexOf('</p>',i):-1;
   return j>=0?h.slice(0,j+4)+ksCard(n,u,!!g)+h.slice(j+4):h;
 })(resultView);

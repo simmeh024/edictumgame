@@ -58,7 +58,7 @@ function edkFill(){
    While an edict is being decided (answer, dismiss), commit is handed the nation as the answer left it, before anything else
    is done to it. Held against the same nation at the same moment without the answer, that is what the answer did (edkNote).
    It can be taken back when it touched nothing but the nation's figures, its budget, its laws, its cabinet and leader, and
-   a chapter still on its way; anything else (land, stores, money, another nation, a game of chance) and it cannot. */
+   a chapter still on its way, and the keepsake it brought, which goes back too; anything else (land, stores, money, another nation, a game of chance) and it cannot. */
 const EDK_PASS=new Set(['answered','inbox','issueClock','issueSeq','iqv','iseen','isd','isv','dec','log','pop','popAt','drAt','gcAt','dn','updatedAt','txl','edk','sto','pso','rpl','_dirty']),
   EDK_LEAD=['leader','ruler','pretitle','ptb','la','lt'],EDK_NUM=v=>typeof v==='number'&&isFinite(v)?v:0,EDK_R=v=>Math.round(v*1e6)/1e6;
 function edkUndoIn(u){
@@ -69,7 +69,7 @@ function edkUndoIn(u){
   for(const k of ['w','q'])if(Number.isFinite(u[k])&&u[k])o[k]=u[k];
   if(Array.isArray(u.l))o.l=u.l.filter(x=>Array.isArray(x)&&EDK_LEAD.includes(x[0])).slice(0,6);
   if(Array.isArray(u.c))o.c=u.c.filter(x=>Array.isArray(x)&&PF_KEYS.includes(x[0])).slice(0,20);
-  if(typeof u.h==='string')o.h=u.h.slice(0,60);if(u.y)o.y=1;
+  if(typeof u.h==='string')o.h=u.h.slice(0,60);if(u.y)o.y=1;if(ksAll(u.d))o.d=u.d.slice(0,3);
   return o;
 }
 /* a is the nation before the decision, n after it; both at the moment t. ent is the edict as it lay on the desk */
@@ -82,6 +82,8 @@ function edkUndoOf(a,n,ent,o,t){
     if(JSON.stringify(a[k])===JSON.stringify(n[k]))continue;
     /* a line in the nation's history (0790), written at this moment */
     if(k==='hx'&&Array.isArray(n.hx)&&JSON.stringify(n.hx.filter(x=>x[2]!==t))===JSON.stringify(a.hx||[])){u.y=1;continue;}
+    /* the keepsake it brought (2027-01-10-edict-keepsakes.js): it goes back with the answer */
+    if(k==='ppx'){const was=a.ppx||[],got=(n.ppx||[]).slice(was.length);if(ksAll(got)&&JSON.stringify((n.ppx||[]).slice(0,was.length))===JSON.stringify(was)){u.d=got;continue;}}
     return no(EDK_WHY[k]||'more');
   }
   const diff=(x,y)=>{const d={};for(const k of new Set([...Object.keys(x||{}),...Object.keys(y||{})])){const v=EDK_R(EDK_NUM((y||{})[k])-EDK_NUM((x||{})[k]));if(v)d[k]=v;}return Object.keys(d).length?d:null;};
@@ -137,6 +139,7 @@ function edkUndo(n,u,now){
   if(u.c){if(!n.cab)n.cab=clone(cabOf(n));for(const [pf,x,nm] of u.c){const m=n.cab[pf];if(!m)continue;if(typeof x==='number')setLoyalty(m,m.lo-x);else if(m.nm===nm)n.cab[pf]=clone(x);}}
   if(u.h){n.chain=(n.chain||[]).filter(x=>x.id!==u.h);n.inbox=n.inbox.filter(x=>x.id!==u.h);}
   if(u.y){n.hx=(n.hx||[]).filter(x=>x[2]!==u.t);if(!n.hx.length)delete n.hx;}
+  if(u.d){n.ppx=(n.ppx||[]).filter(x=>!u.d.includes(x));if(!n.ppx.length)delete n.ppx;}
   if(Array.isArray(n.txl))n.txl=n.txl.filter(r=>!(r[0]===u.t&&r[3]===u.i));
   n.log=(n.log||[]).filter(x=>!(['cat','sack','leader'].includes(x.k)&&x.t>=u.t&&x.t<u.t+2000));
   n.answered=n.answered.slice(0,-1);if(u.o>=0)n.dec=Math.max(0,decisions(n)-1);
@@ -173,8 +176,8 @@ actApply=(f=>function(n,op){
 })(actApply);
 /* ───────── both ─────────
    What can be shared out is figures and the budget; a law one of them
-   makes or ends is left as it is. The choice of the same name is {k: 'ed', id: 'the edict|one answer|the other', t: when} */
-const EDK_FIG=e=>!e||typeof e==='object'&&Object.entries(e).every(([k,v])=>k==='p'||k==='b'||!!STATS[k]&&Number.isFinite(v));
+   makes or ends is left as it is, and the keepsakes of both are brought. The choice of the same name is {k: 'ed', id: 'the edict|one answer|the other', t: when} */
+const EDK_FIG=e=>!e||typeof e==='object'&&Object.entries(e).every(([k,v])=>k==='p'||k==='b'||k==='ul'&&ksAll(v)||!!STATS[k]&&Number.isFinite(v));
 /* the answers of an edict on the desk that can be halved, by number: none when fewer than two can */
 function edkHalves(ent){
   const is=ent&&ISSUE_BY_ID[ent.id];if(!edkPlain(is)||ent.cr||ent.sh||is.ofc||is.csg||is.skx||edStoryOf(is.id)||edPlaceOf(is))return [];
@@ -183,7 +186,7 @@ function edkHalves(ent){
 const edkSum=(x,y)=>{const o={};for(const k of new Set([...Object.keys(x||{}),...Object.keys(y||{})])){const v=EDK_R((EDK_NUM((x||{})[k])+EDK_NUM((y||{})[k]))/2);if(v)o[k]=v;}return o;};
 /* added up and done once, with both lines */
 function edkOne(x,y,and){
-  const {p:p1,b:b1,...e1}=x.e||{},{p:p2,b:b2,...e2}=y.e||{},e=edkSum(e1,e2),b=edkSum(b1,b2);if(Object.keys(b).length)e.b=b;
+  const {p:p1,b:b1,ul:k1,...e1}=x.e||{},{p:p2,b:b2,ul:k2,...e2}=y.e||{},e=edkSum(e1,e2),b=edkSum(b1,b2),k=[...(k1||[]),...(k2||[])];if(Object.keys(b).length)e.b=b;if(k.length)e.ul=k;
   return {t:x.t,e,fx:`${x.fx} ${and} ${y.fx}`};
 }
 function edkBoth(id,a,b,t){
