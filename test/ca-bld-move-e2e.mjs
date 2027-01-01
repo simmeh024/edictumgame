@@ -6,7 +6,8 @@
 //     its muster moves it: the base's card shows each building at its level, taking no slot, the base raised to what they
 //     need; the city says where they went, and another building goes up on a block they left; the five cannot be built in a
 //     city any more; the nation in the saved record is as it was;
-//   - at the phone's width, with nothing wider than the screen; in the dark.
+//   - at the phone's width, with nothing wider than the screen; in the dark;
+//   - the army stood down after it (#809): the base keeps the buildings, and the mark stays.
 // Every rule is test/ca-bld-move.test.mjs's, the server's transaction test/ca-bld-move-store.test.mjs's.
 //   npm run test:ca-bld-move
 import { readFileSync } from 'node:fs';
@@ -130,6 +131,7 @@ check('and the saved nation has them still, as they were', JSON.stringify(await 
 
 /* ── 4. the base and the city ── */
 check('back in the Reach', await enter(), JSON.stringify(await who(O)));
+check('Muster Day’s question is asked (#809), and put off', await until(() => O.$('#csd-dlg [data-csd="later"]'), 40000) && await O.click('#csd-dlg [data-csd="later"]').then(() => true) && !(await O.$('#csd-dlg')));
 check('the page knows they have moved', await until(async () => (await city()).moved.length === 4, 30000), JSON.stringify(await city()));
 const r1 = await city();
 check('their blocks are free at once', r1.held === 0 && r1.n === r0.n && r1.done.length === r0.n - 4, JSON.stringify(r1));
@@ -156,4 +158,13 @@ check('the server takes the save, with the moved buildings in it', await until(a
 await O.keyboard.press('Escape'); await O.setViewportSize({ width: 375, height: 812 }); await sleep(600); sel = await cities();
 check('at phone width nothing of it is wider than the screen', (await wide('.mv-note, .cbb-list, .cbb-list *')).length === 0, JSON.stringify(await wide('.mv-note, .cbb-list, .cbb-list *')));
 await shot('phone', rows); await O.emulateMedia({ colorScheme: 'dark' }); await sleep(400); await shot('phone-dark', rows); await shot('note-dark', sel + ' .mv-note');
+
+/* ── 6. the army stood down (#809): the buildings stay at the base ── */
+const marks = async () => { const a = await getDoc('caForces/' + uid), p = await getDoc('caPublic/' + uid), id = a.fields.mb.mapValue.fields.b.stringValue, b = await getDoc(`caForces/${uid}/bas/${id}`); return JSON.stringify([a.fields.mb, p.fields.mb, p.fields.bases, b.fields.lv, b.fields.bb]); };
+const m0 = await marks(), a0 = (await city()).army;
+await O.click('#csd-ask'); await until(() => O.$('#csd-dlg [data-csd="sure"]:not([disabled])'), 15000); await O.click('#csd-dlg [data-csd="sure"]'); await O.click('#csd-dlg [data-csd="down"]');
+check('the army is stood down', await until(async () => { const d = (await getDoc('caForces/' + uid)).fields; return !!d.mu.mapValue.fields.a && !Object.keys(d.div.mapValue.fields || {}).length; }, 20000) && await until(async () => !(await O.$('#csd-dlg')), 10000), await said('#csd-dlg'));
+check('the base keeps its buildings, and both marks stay', await marks() === m0, JSON.stringify([m0, await marks()]).slice(0, 900));
+await O.reload(); await ready(O); sel = await cities();
+check('after a reload they stand at the base still, and not in the city', await until(async () => (await city()).moved.length === 4 && /Barracks blocks IV From your cities/.test(await said(rows)), 30000) && (await city()).army === a0, JSON.stringify([a0, await city(), (await said(rows)).slice(0, 300)]));
 await finish();
