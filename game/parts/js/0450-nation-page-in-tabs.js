@@ -29,7 +29,7 @@ function nvBody(T,v,now){
   if(T==='overview'){
     const B=[['notes',`<div class="nv-notes">${nationNotes(n,v.inbox.length,now)}</div>`],['steps',firstStepsCard(n)],['hero',hero(n,{potentia:{id:myId(),n,me:true}})],['freedoms',freedoms(n.s)],
       ['grid',`<div class="nation-grid">
-    <article class="overview"><h2 class="h2">Overview</h2>${describe(n).map(p=>`<p>${p}</p>`).join('')}${scrCard(x)}</article>
+    <article class="overview"><h2 class="h2">Overview</h2>${vlOverview(x,describe(n),now).map(p=>`<p>${p}</p>`).join('')}${scrCard(x)}</article>
     ${vlFactbook(x,factbook(n,now,true,id),now)}
   </div>`],['territory',territorySection(id,n)]];
     for(const f of NATION_SECTIONS)if((f.nvt||'overview')==='overview')B.push([f.nvk||'',runHooks([f],x,now).join('')]);
@@ -1640,14 +1640,14 @@ function censusView(now){
   const hid=(k,x)=>!!clsK[k]&&clsK[k].c.has(x.id),seen=k=>clsK[k]?clsK[k].open:all,shown=(k,x)=>hid(k,x)?CLS_BAR_IN:statFmt(k,x,now);
   /* observing a region (OBS) nobody is "me": each scale shows the nation at its top instead */
   const ref=k=>me||seen(k).filter(x=>cenHas(k,x)).reduce((b,x)=>!b||value(k,x)>value(k,b)?x:b,null)||seen(k)[0]||all[0];
-  const rankOf=(k,y)=>k==='potentia'?potentiaStanding(y,all,now,power).rank:hid(k,y)?0:cenRankOf(k,y,seen(k),now),rank=k=>me?(k==='potentia'?rankWords(rankOf(k,me),N,false):cenRankText(k,me,seen(k),now))+cenMove(k,me,seen(k),now):hid(k,ref(k))?`Every ${k==='gdp'?'economy':'army'} is classified`:'Led by '+esc(ref(k).n.name);
+  const rankOf=(k,y)=>k==='potentia'?potentiaStanding(y,all,now,power).rank:hid(k,y)?0:cenRankOf(k,y,seen(k),now),rank=k=>me&&hid(k,me)?'Classified':me?(k==='potentia'?rankWords(rankOf(k,me),N,false):cenRankText(k,me,seen(k),now))+cenMove(k,me,seen(k),now):hid(k,ref(k))?`Every ${k==='gdp'?'economy':'army'} is classified`:'Led by '+esc(ref(k).n.name);
   const maxOf=k=>Math.max(1e-9,...seen(k).map(x=>value(k,x)));
   const wOf=(k,x)=>hid(k,x)?0:k==='potentia'||k==='pop'||k==='area'||k==='army'||k==='dev'||k==='host'||k==='wealth'||k==='gdp'?value(k,x)/maxOf(k)*100:x.n.s[k];
   const barW=k=>wOf(k,ref(k));
   const cmp=me&&S.censusCmp?all.find(x=>x.id===S.censusCmp&&!x.me):null;
   const pick=me&&N>1?`<p class="cen-pick"><label for="cen-cmp">Compare with</label> <select id="cen-cmp"><option value="">No one</option>${all.filter(x=>!x.me).sort((a,b)=>a.n.name.localeCompare(b.n.name)).map(x=>`<option value="${esc(x.id)}"${cmp&&cmp.id===x.id?' selected':''}>${esc(x.n.name)}</option>`).join('')}</select></p>`:'';
   const scales=CENSUS_GROUPS.reduce((a,g)=>a+g[1].length,0);
-  const groups=CENSUS_GROUPS.map(([g,keys])=>`<div class="cen-group"><h2 class="lbl-h">${g}</h2>${keys.map(k=>`<button class="cen-row${k===sel?' on':''}" id="cen-${k}" data-act="census" data-k="${k}" aria-pressed="${k===sel}"><span class="cen-n">${cenName(k)}${me?`<span class="cen-tl">${cenSpark(k,me,now)}${cenTrend(k,me,now)}</span>`:''}</span><span class="bar"><i style="width:${clamp(barW(k),0,100).toFixed(1)}%"></i>${cmp&&cenHas(k,cmp)&&!hid(k,cmp)?`<b class="cen-mk" style="left:${clamp(wOf(k,cmp),0,100).toFixed(1)}%"></b>`:''}</span><span class="cen-v">${shown(k,ref(k))}${cmp?`<small class="cen-cv">${esc(cmp.n.name)}: ${shown(k,cmp)}</small>`:''}</span><span class="cen-r">${rank(k)}</span></button>`).join('')}</div>`).join('');
+  const groups=CENSUS_GROUPS.map(([g,keys])=>`<div class="cen-group"><h2 class="lbl-h">${g}</h2>${keys.map(k=>`<button class="cen-row${k===sel?' on':''}" id="cen-${k}" data-act="census" data-k="${k}" aria-pressed="${k===sel}"><span class="cen-n">${cenName(k)}${me&&!hid(k,me)?`<span class="cen-tl">${cenSpark(k,me,now)}${cenTrend(k,me,now)}</span>`:''}</span><span class="bar"><i style="width:${clamp(barW(k),0,100).toFixed(1)}%"></i>${cmp&&cenHas(k,cmp)&&!hid(k,cmp)?`<b class="cen-mk" style="left:${clamp(wOf(k,cmp),0,100).toFixed(1)}%"></b>`:''}</span><span class="cen-v">${shown(k,ref(k))}${cmp?`<small class="cen-cv">${esc(cmp.n.name)}: ${shown(k,cmp)}</small>`:''}</span><span class="cen-r">${rank(k)}</span></button>`).join('')}</div>`).join('');
   const sorted=seen(sel).slice().sort((a,b)=>value(sel,b)-value(sel,a)).concat(all.filter(x=>hid(sel,x)).sort((a,b)=>a.n.name.localeCompare(b.n.name)));
   /* a figure with a unit (or the Power badge) stands under the nation's name, not beside it (bug VIT-SCEGA) */
   const two=['potentia','gdp','wealth','pop','area','army','dev','host'].includes(sel)?' br-two':'';

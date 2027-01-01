@@ -114,6 +114,9 @@
      refused, the admin's own team posts included; only the Assembly's read-only state (civic state with obs) is asked. */
   var SS_PVIEW = 'edictum.pview';
   function pviewing() { return !!SS.get(SS_PVIEW); }
+  /* a look at a nation its player allowed (docs/observe.md): "<uid>|<region>|l". As the player view, but the private half
+     is not read, and one call more is let through: the server's check that the permission still holds (lookOpen) */
+  function looking() { return /\|l$/.test(SS.get(SS_PVIEW) || ''); }
   function observing() { return !!SS.get(SS_OBSERVE) || pviewing(); }
   /* In the Forbidden Reach (docs/forbidden-reach.md; part 0, PR 6). While this tab's key is set it is signed in as the
      holder's test account, on a second Firebase app of its own (frApp, boot), and plays the test nation in the Reach's
@@ -732,7 +735,7 @@
        one's own nation took 4.2 s in Mexico at the 75th percentile, 2.0 s in the US). */
     var read = uid === A.uid ? ownRead(uid) : Promise.all([A.fs.doc('nations/' + uid).get(), A.fs.doc('nationx/' + uid).get().catch(function () { return null; }),
       /* viewing as this player, the admin also reads their private half (the rules let an admin) */
-      pviewing() && SS.get(SS_PVIEW).split('|')[0] === uid ? A.fs.doc('nationp/' + uid).get().catch(function () { return null; }) : null]);
+      pviewing() && !looking() && SS.get(SS_PVIEW).split('|')[0] === uid ? A.fs.doc('nationp/' + uid).get().catch(function () { return null; }) : null]);
     return read.then(function (r) {
       var s = snapOf(r[0]), x = r[1] && r[1].exists ? r[1].data() : null, o = r[2] && r[2].exists ? r[2].data() : null;
       /* start_ms: when the read began, from the moment the page was asked for (it waited behind four other trips until
@@ -1076,8 +1079,9 @@
     var op = isObj(data) ? data.op : '';
     /* presence and delegate badges only read, so they are asked observing as well; so does the World Assembly Council's page
        (wacState), which an admin may read while observing a region */
-    if (pviewing() && !(name === 'civic' && ((op === 'state' || op === 'symState') && data.obs || op === 'online' || op === 'chatDelegates'))) throw readOnly();
-    if (observing() && (name === 'referee' || name === 'civic' && !/^(news|cb)/.test(op) && !(op === 'topic' && data.as === 'team') && !((op === 'state' || op === 'symState') && data.obs) && op !== 'online' && op !== 'chatDelegates' && op !== 'wacState' || name === 'accounts' && op === 'shop')) throw readOnly();
+    var look = looking() && name === 'civic' && op === 'lookOpen';
+    if (pviewing() && !look && !(name === 'civic' && ((op === 'state' || op === 'symState') && data.obs || op === 'online' || op === 'chatDelegates'))) throw readOnly();
+    if (observing() && !look && (name === 'referee' || name === 'civic' && !/^(news|cb)/.test(op) && !(op === 'topic' && data.as === 'team') && !((op === 'state' || op === 'symState') && data.obs) && op !== 'online' && op !== 'chatDelegates' && op !== 'wacState' || name === 'accounts' && op === 'shop')) throw readOnly();
     var r, b;
     try {
       r = await within(fetch(A.fn + '/' + name, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + await u.getIdToken() }, body: JSON.stringify({ data: data }) }), name === 'adminConsole' ? 120000 : 20000);
@@ -1389,7 +1393,7 @@
     if (typeof m.img === 'string' && m.img.length <= 16000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.img)) d.img = m.img;
     if (typeof m.k === 'string' && /^(congrats|protest|condol|friend|ultim|treaty)$/.test(m.k)) d.k = m.k;
     if (isObj(m.r) && Number.isSafeInteger(m.r.t)) d.r = { t: m.r.t, x: str(m.r.x, 160) };
-    if (isObj(m.a) && /^(deal|peace|ally|city|ach)$/.test(m.a.k)) {
+    if (isObj(m.a) && /^(deal|peace|ally|city|ach|look)$/.test(m.a.k)) {
       var a = { k: m.a.k };
       if (typeof m.a.id === 'string' && m.a.id) a.id = m.a.id.slice(0, 128);
       if (Number.isSafeInteger(m.a.c)) a.c = m.a.c;

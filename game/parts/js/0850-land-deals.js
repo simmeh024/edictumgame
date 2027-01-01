@@ -53,7 +53,7 @@ const ldPays=(D,side)=>side==='a'?D.pa:side==='b'?D.pb:{};
 const ldWho=(D,side)=>side==='a'?D.a:D.b;
 const ldNm=(D,side)=>{const id=ldWho(D,side);if(!id)return 'a buyer';const x=findNation(id);return x?x.n.name:(side==='a'?D.an:D.bn)||'a former nation';};
 function ldConnect(){if(hmQuiet())return;
-  if(!S.db||S.mode!=='world'&&!(OBS&&S.obsOn))return;
+  if(!S.db||S.mode!=='world'&&!LOOK&&!(OBS&&S.obsOn))return;
   const reg=REG.id;if(LD.reg===reg&&LD.unsub)return;
   if(LD.unsub)try{LD.unsub();}catch(e){}
   LD.reg=reg;LD.ready=false;LD.live=false;ldIdx=null;

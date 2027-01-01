@@ -173,7 +173,7 @@ COMMIT_HOOKS.push((n,old,now)=>{
   if(done&&typeof done.id==='string'&&mkRes(done.resource)&&Number.isInteger(done.amount)&&done.amount>0){const e=mkEntries(n).find(x=>x.id===done.id);if(e&&isRare(done.resource)){rareAdd(n,done.resource,done.amount);n.mkr=mkEntries(n).filter(x=>x.id!==e.id);}else if(e){const st=stockNow(n,now);if(num0(st[done.resource])+done.amount<=stockCap(n,now)+1e-6){st[done.resource]+=done.amount;n.stock=roundStock(st);n.stockAt=now;n.mkr=mkEntries(n).filter(x=>x.id!==e.id);}}}
   return [];
 });
-function mkConnect(){if(hmQuiet()||!S.db||S.mode!=='world'||OBS)return;const reg=REG.id;if(MK.reg===reg&&MK.unsub)return;if(MK.unsub)try{MK.unsub();}catch(e){}MK.reg=reg;MK.ready=false;
+function mkConnect(){if(hmQuiet()||!S.db||S.mode!=='world'&&!LOOK||OBS)return;const reg=REG.id;if(MK.reg===reg&&MK.unsub)return;if(MK.unsub)try{MK.unsub();}catch(e){}MK.reg=reg;MK.ready=false;
   try{MK.unsub=S.db.collection('nationMarket').where('region','==',reg).where('status','==','open').as('market.open').onSnapshot(q=>{MK.docs=new Map(q.docs.map(d=>[d.id,{...d.data(),id:d.id}]));MK.ready=true;if(S.view==='trade'&&TRV.tab==='market'&&!mkTyping())quietRender();},()=>{MK.ready=false;});}catch(e){MK.ready=false;}}
 connect=(f=>async function(){const r=await f.apply(this,arguments);try{mkConnect();}catch(e){}return r;})(connect);
 window.addEventListener('edictum:saved',()=>{try{mkConnect();}catch(e){}});
