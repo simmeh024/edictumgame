@@ -253,7 +253,7 @@ const rtLamps=(p,on,off)=>SGK.L(RTK.dots('PLEASE STAND BY',p,false),off,SGK.q(p*
 const rtBarLine=(x,y,w,h)=>RTK.FIVE.slice(1).map((c,i)=>RTK.R(x+i*w/4,y,w/4+.2,h,c)).join('');
 ppObsSVG=(f=>function(n,d){
   const h=f.apply(this,arguments);let ins='';try{ins=n?cz(n).ins:'';}catch(e){}if(ins!=='in-standby')return h;
-  const dark=d&&d.g&&d.g.tint==='pt-night',[bg]=PP_TINT[d&&d.g&&d.g.tint]||PP_TINT['pt-cream'],red=dark?'#ffb08a':'#a93017',off=dark?'#4d3b36':'#ead9cb',p=2.62,w=89*p,x=150-w/2;
+  const dark=d&&d.g&&d.g.tint==='pt-night',[bg]=d&&d.g&&d.g.tc?ppTintOf(d.g.tc):PP_TINT[d&&d.g&&d.g.tint]||PP_TINT['pt-cream'],red=dark?'#ffb08a':'#a93017',off=dark?'#4d3b36':'#ead9cb',p=2.62,w=89*p,x=150-w/2;
   return h.replace(/(<svg x="168" y="300")/,()=>`<g class="pp-ins"><rect x="22" y="128" width="256" height="66" rx="2" fill="${bg}" fill-opacity=".96" stroke="${red}" stroke-width="1.4"/>${rtBarLine(x,137.5,w,3)+rtBarLine(x,181.5,w,3)}<g transform="translate(${SGK.q(x)} ${SGK.q(161-3.5*p)})">${rtLamps(p,red,off)}</g></g><svg x="168" y="300"`);
 })(ppObsSVG);
 const rtInsMini=()=>`<span class="shop-ins-mini rt"><svg viewBox="-3 -11 184 36" aria-hidden="true">${rtBarLine(0,-9,178,2.6)+rtBarLine(0,20.4,178,2.6)+rtLamps(2,'currentColor','#ead9cb')}</svg></span>`;

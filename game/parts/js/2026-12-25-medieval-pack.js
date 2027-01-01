@@ -369,7 +369,7 @@ try{if(JSON.parse(localStorage.getItem(CZ_DKEY)||'{}').acc==='a-turnsole')CZ.dis
 const mdBearer=(red,blue,ink)=>{const {ln,ivy,P}=MDK;return ln('M58,14C40,4 16,10 12,34C8,58 20,80 48,80C60,80 66,76 70,72M20,30C14,16 34,2 52,8M14,58C6,72 18,88 40,86C120,82 260,86 420,83C450,82 470,78 474,70C477,63 466,60 464,68C462,78 486,84 508,72',blue,1.3)+ln('M8,24V72M3,30V66',blue,1.1)+ivy(508,72,-30,1,red,'none')+P(mdSay('L'),red,'data-md="L" transform="translate(12 70) scale(.76)"')+P(mdSay('bearer'),ink,'data-md="bearer" transform="translate(66 66) scale(.5)"');};
 ppObsSVG=(f=>function(n,d){
   const h=f.apply(this,arguments);let ins='';try{ins=n?cz(n).ins:'';}catch(e){}if(ins!=='in-bearer')return h;
-  const dark=d&&d.g&&d.g.tint==='pt-night',[bg]=PP_TINT[d&&d.g&&d.g.tint]||PP_TINT['pt-cream'],[red,blue,ink]=dark?['#ff9d84','#9db6ea','#f3e6cb']:['#c9341b','#2f4fa3','#23150e'];
+  const dark=d&&d.g&&d.g.tint==='pt-night',[bg]=d&&d.g&&d.g.tc?ppTintOf(d.g.tc):PP_TINT[d&&d.g&&d.g.tint]||PP_TINT['pt-cream'],[red,blue,ink]=dark?['#ff9d84','#9db6ea','#f3e6cb']:['#c9341b','#2f4fa3','#23150e'];
   return h.replace(/(<svg x="168" y="300")/,()=>`<g class="pp-ins"><rect x="22" y="128" width="256" height="66" rx="2" fill="${bg}" fill-opacity=".96" stroke="${red}" stroke-width="1.2"/><rect x="25" y="131" width="250" height="60" rx="1" fill="none" stroke="${blue}" stroke-width=".6"/><g transform="translate(30.4 139.4) scale(.46)">${mdBearer(red,blue,ink)}</g></g><svg x="168" y="300"`);
 })(ppObsSVG);
 const mdInsMini=()=>`<span class="shop-ins-mini md"><svg viewBox="0 0 520 92" aria-hidden="true">${mdBearer('var(--md-red)','var(--md-blue)','currentColor')}</svg></span>`;

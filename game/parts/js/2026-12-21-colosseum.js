@@ -292,7 +292,7 @@ try{const a=JSON.parse(localStorage.getItem(CZ_DKEY)||'{}').acc;if(a==='a-sand'|
 /* ── Bread and Games, the passport's inscription: on the last page, in travertine under a row of arches ── */
 ppObsSVG=(f=>function(n,d){
   const h=f.apply(this,arguments);let ins='';try{ins=n?cz(n).ins:'';}catch(e){}if(ins!=='in-ludi')return h;
-  const dark=d&&d.g&&d.g.tint==='pt-night',[bg]=PP_TINT[d&&d.g&&d.g.tint]||PP_TINT['pt-cream'],br=dark?'#e0b877':PPC_INK,lt=dark?'#b59a6a':'#b9a37a',txt=dark?'#e6dad0':'#4d4038';
+  const dark=d&&d.g&&d.g.tint==='pt-night',[bg]=d&&d.g&&d.g.tc?ppTintOf(d.g.tc):PP_TINT[d&&d.g&&d.g.tint]||PP_TINT['pt-cream'],br=dark?'#e0b877':PPC_INK,lt=dark?'#b59a6a':'#b9a37a',txt=dark?'#e6dad0':'#4d4038';
   let ar='';for(let i=0;i<9;i++){const x=104+i*10.6;ar+=`M${PPC_Q(x)},166V160.4a3.1,3.1 0 0 1 6.2,0V166Z`;}
   const box=`<g class="pp-ins"><rect x="22" y="128" width="256" height="66" rx="2" fill="${bg}" fill-opacity=".94" stroke="${br}" stroke-width="1.6"/><rect x="26.5" y="132.5" width="247" height="57" fill="none" stroke="${lt}" stroke-width=".6" stroke-dasharray="1 1.5"/>
 <text x="150" y="151" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="700" font-size="7.8" letter-spacing="1.4" fill="${br}">BREAD AND GAMES</text><path d="${ar}" fill="${lt}"/><path d="M100,167H200" stroke="${lt}" stroke-width=".7"/>

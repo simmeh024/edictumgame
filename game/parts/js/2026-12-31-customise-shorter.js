@@ -129,7 +129,7 @@ uxJump=(f=>function(target){
 const CZ_KNS={title:'Epithets',badge:'Badges',plate:'Chat nameplates',emblem:'Flag emblems',fpat:'Flag patterns',charge:'Charges',tinct:'Tinctures',shield:'Shields',border:'Card borders',frame:'Flag frames',pattern:'Banner patterns',motto:'Motto frames',card:'Card designs',
   pin:'Capital markers',territory:'Finishes for your land',boundary:'Borders on the map',mapcol:'Map colours',poster:'Poster looks',dome:'Moon landmarks',stamp:'Decree stamps',paper:'Letter papers',seal:'Wax seals',sign:'Signatures',postmark:'Postage stamps',
   cunote:'Banknote engravings',custrip:'Security strips',cupor:'Banknote portraits',cuface:'Coin faces',cumetal:'Coin metals',cushape:'Coin shapes',portrait:'Portrait pieces',inscription:'Passport inscriptions',
-  ppcol:'Passport colours',pptex:'Passport materials',ppfoil:'Passport foils',pporn:'Passport ornaments',ppemb:'Passport emblems',ppicon:'Passport devices',ppfont:'Passport typefaces',pptint:'Page tints',pppat:'Security prints',ppwm:'Watermarks',ppuv:'Marks under the UV lamp',
+  ppcol:'Passport colours',pptex:'Passport materials',ppfoil:'Passport foils',pporn:'Passport ornaments',ppemb:'Passport emblems',ppicon:'Passport devices',ppfont:'Passport typefaces',ppmix:'Passport colours of your own',pptint:'Page tints',pppat:'Security prints',ppwm:'Watermarks',ppuv:'Marks under the UV lamp',
   ppshape:'Entry stamp shapes',ppbord:'Entry stamp borders',ppink:'Entry stamp inks',accent:'Accent colours',ppback:'Par Pari card backs',ppwin:'Par Pari victory effects',office:'Office rooms',anthem:'Anthem styles'};
 const CZ_CPG=18;
 /*@lazy-view*/

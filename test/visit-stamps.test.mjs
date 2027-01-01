@@ -48,6 +48,7 @@ function tab(ls, { OBS = '', word = 'Visiting', nations = {}, nation = null, mod
     ${fn('ppvKey')}
     ${fn('ppvRead')}
     ${fn('ppvHeld')}
+    const ppMk=()=>'';${lineOf('function ppEntry(')}/* a stamp with nothing new about it: test/passport-layers.test.mjs has the rest */
     ${fn('ppvNote')}
     ${fn('ppvApply')}
     this.G={ppvNote,ppvApply,ppvRead,ppStats,PP,S};`, ctx);

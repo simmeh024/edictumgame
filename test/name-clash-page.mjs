@@ -48,9 +48,9 @@ const pp = await page.evaluate(() => [...document.querySelectorAll('#pp-stu .pps
   dots: s.querySelectorAll('g[stroke-width=".3"] > circle[r=".85"]').length,
   stray: [...s.childNodes].filter(c => c.nodeType === 3 && c.textContent.trim()).map(c => c.textContent.trim().slice(0, 40)),
 })));
-check('the Passport Studio shows a visa page and the identity page', pp.length === 2, pp);
-check('both carry the punched passport number, the same on each', pp.length === 2 && pp.every(p => p.dots >= 28 && p.dots <= 52) && pp[0].dots === pp[1].dots, pp);
-check('and no stray outline text in either page', pp.every(p => !p.stray.length), pp);
+check('the Passport Studio shows a visa page and the identity page, and the one on the stage again, large', pp.length === 3 && pp.filter(p => /pp-bio/.test(p.cls)).length === 1, pp);
+check('all carry the punched passport number, the same on each', pp.length === 3 && pp.every(p => p.dots >= 28 && p.dots <= 52 && p.dots === pp[0].dots), pp);
+check('and no stray outline text in any of them', pp.every(p => !p.stray.length), pp);
 await page.locator('#pp-stu .pps-stage svg.pp-page').first().screenshot({ path: path.join(OUT, 'name-clash-passport-page.png') }).catch(() => {});
 await page.evaluate(() => document.querySelector('#pp-stu [data-pps="close"]').click()); await sleep(200);
 
