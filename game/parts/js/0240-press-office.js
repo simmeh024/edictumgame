@@ -66,6 +66,7 @@ async function dspNameSave(){
 }
 
 function dspHash(){if(S.view!=='dispatch')return;const today=dspNoOf(Date.now()),R=dspRegShown(),no=Number.isInteger(S.dspNo)&&S.dspNo<today?S.dspNo:0,h='#dispatch'+(R!==REG?'/'+R.id:'')+(no?'/'+no:'');try{if(location.hash!==h)history.replaceState(history.state,'',h);}catch(e){}}
+/*@lazy-page pages*/
 function dspView(now){
   const n=S.nation,today=dspNoOf(now),me=myId(),hid=dspHidden(),narrow=dspNarrow();
   const V=dspShown(now),{R,away,no}=V,deep=no<today-DSP_BACK,reg=R.id;

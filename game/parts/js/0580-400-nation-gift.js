@@ -467,6 +467,7 @@ const CB_CH={id:'chancery',name:'The Chancery'};
 function cbChancery(){const d=SHOP.doc||{};return cbStaff()||!!(d.owns&&d.owns.founder)||!!(d.vip&&d.vip.until>Date.now());}
 /* a board a player may open or post on: a region's, General discussion, or the Chancery for its members */
 function cbBoardOk(reg){return !!REG_BY_ID[reg]||reg===CB_GEN.id||reg===CB_CH.id&&cbChancery();}
+/*@lazy-page pages*/
 function cbView(){
   const head=`<header class="vh"><p class="eyebrow">News and people</p><h1>Community Board</h1><p>Talk trade, treaties and trouble with every nation. General talk first, then the Chancery, then every region, with your own on top.</p></header>`;
   if(!S.db)return head+'<div class="info">The board needs a connection. It appears here when the game is connected.</div>';

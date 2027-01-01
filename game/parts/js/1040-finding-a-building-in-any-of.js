@@ -631,6 +631,7 @@ function damPast(n){
       <details class="wd-pd"><summary>The plaque</summary>${damPlaque(L,true)}</details>
     </div></article></section>`;
 }
+/*@lazy-page pages*/
 function halView(now){
   const n=S.nation;if(!n)return '';const L=halState(),open=L.done>=HAL_N,d=L.done,st=stockNow(n,now),mine=L.who.find(x=>x.me);
   const my=i=>halMine(n)?halGave(n.hal,i):0,earned=halMine(n)?halRewarded(n.hal).length:0;

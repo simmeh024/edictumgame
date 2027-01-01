@@ -440,6 +440,7 @@ function cvRegionSection(now){
   const me=myId();
   return `<section class="dip-sec"><h2 class="h2">Caught in the act</h2><ul class="reps">${ex.map(e=>`<li class="rep"><span class="rep-t">${rel(e.op.t)}</span><span class="cv-inc-x">${nationLink(e.by,e.bn,e.by===me)} was caught ${e.op.tg===me?esc(cvVerbYou(e.op.k)):esc(cvVerb(e.op.k))+' '+(e.op.tg==='@asm'?esc(e.op.tn):nationLink(e.op.tg,findNation(e.op.tg)?findNation(e.op.tg).n.name:e.op.tn,false))}${e.ok?'':', and failed'}.</span></li>`).join('')}</ul></section>`;
 }
+/*@lazy-page pages*/
 function cvView(now){
   const n=S.nation;now=now||Date.now();
   if(!n)return `<header class="vh"><p class="eyebrow">Bureau of Intelligence</p><h1>Intelligence</h1><p>Found a nation first.</p></header>`;
