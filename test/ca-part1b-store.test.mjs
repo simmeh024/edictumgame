@@ -7,6 +7,7 @@
 //   - after every step: the ledger's chain holds; the army record claims no unit the ledger does not hold, and none is left out;
 //     every division stands at a base its nation has; no two bases are closer than the gap; the public summary names the nation's
 //     bases, each at its level, and nothing of its army, and the region's one list of bases (#1200) says the same; an army stood down is paid for once; the saved nation is as it was;
+//   - what does not move a unit leaves each at its base with its experience, and nothing of the other nation is ever written;
 //   - a refusal has a reason of its own and writes nothing at all; a payment pays once, whatever it is offered for next;
 //   - a real region's nation is refused every one of them (ca_off) while ca1 is off, and nothing is written.
 // The same order every time: the draws are seeded, and a failure names its walk and its step.
@@ -76,6 +77,17 @@ async function hold(uid) {
 }
 const held = (...lists) => { const out = {}; for (const s of lists.flat(2)) for (const [mk, c] of Object.entries(s.u)) { out[s.m] = out[s.m] || {}; out[s.m][mk] = (out[s.m][mk] || 0) + c; } return out; };
 const total = h => Object.values(h).flatMap(m => Object.values(m)).reduce((a, b) => a + b, 0);
+
+/* how many units of a model, Mark and experience each base has, in its divisions and its reserve together */
+function posts(H) {
+  const lay = Dc.layoutOf(L.ledgerCounts(H.head), H.army, H.bases), out = {}, add = (b, s) => { for (const [mk, c] of Object.entries(s.u)) { const k = `${b} ${s.m} Mk ${mk}, experience ${s.x || 0}`; out[k] = (out[k] || 0) + c; } };
+  for (const d of Object.values(lay.divs)) for (const s of d.s) add(d.b, s);
+  for (const [b, l] of Object.entries(lay.rs)) for (const s of l) add(b, s);
+  for (const [m, u] of Object.entries(lay.loose)) add('no base', { m, u });
+  return out;
+}
+/* what never takes a unit to another base, or its experience from it */
+const STAY = ['free', 'raise', 'build', 'form', 'shift', 'disband', 'ready', 'drill'];
 
 /* what is true of a nation at every moment */
 function sound(H, gap, others) {
@@ -168,6 +180,8 @@ test(`six drawn walks of ${STEPS} steps: every op in any order, and the nation i
       if (c) { SAID[c] = (SAID[c] || 0) + 1; same(was, await world(), `walk ${w}, ${what}: refused (${c}), and nothing is written`); continue; }
       for (const x of [k, ...(A.as ? [`${k} ${A.as}${r.dup ? ' again' : ''}`] : [])]) DONE[x] = (DONE[x] || 0) + 1;
       S = await all(what);
+      if (STAY.includes(k)) assert.deepEqual(posts(S[uid]), posts(H), `walk ${w}, ${what}: every unit is at the base it was at, as experienced as it was`);
+      const then = await world(), him = new Map([...then].filter(([p]) => p.split('/').includes(UIDS.find(u => u !== uid)))); same(new Map([...was].filter(([p]) => him.has(p))), him, `walk ${w}, ${what}: nothing of the other nation is written`);
       /* a base's first factory is free: its payment was not taken */
       if (pay && S[uid].bases.some(b => Bv.basePays(b).includes(pay))) last = { uid, pay };
     }
