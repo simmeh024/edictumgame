@@ -124,7 +124,8 @@ The sections are written as they always were. While the open one is drawn, `czTi
 (`CZ.kit`) and leaves a mark; `czShort` then turns each heading, hint and grid of marks into one row and keeps the notes in
 `CZ.kg` (by the grid's own class: `cz-g-bd` is `bd`). Marks outside a grid are drawn as the tiles they were. So:
 
-- a new piece needs nothing: it is in its kind's picker and in the Collection;
+- a new piece needs nothing: it is in its kind's picker and in the Collection (three hundred came that way with a hundred
+  edicts: docs/edict-keepsakes.md);
 - a new kind needs a grid of `czTile` with a `cz-g-…` class under an `h3.sub-h`, an entry in `CZ_KNS` (its name in the
   Collection) and, where it is seen somewhere, one in `CZ_GCTX` (the preview its picker shows);
 - a link to a piece goes through `uxOpen` with `[data-czid="…"]` or `.cz-g-…` in its target and opens the right picker.

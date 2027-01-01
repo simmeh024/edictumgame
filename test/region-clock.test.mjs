@@ -270,8 +270,10 @@ test('the list of raw clock reads left in the timers only shrinks', () => {
      the Great Map), and the ten minutes a search for a nation by its name is kept (Messages), pacing. 327 the same day: the map
      drawn again as an alert ends (#860), a moment the server set in the region's own time (functions/ca-plan.js alertSet).
      326 since 31 Dec 2026: the dates of the sample visas went with the passport's designer to game/lazy/ppstudio.js. 327
-     the same day: the half minute before the server is asked again what a returning nation lost (fadeServer), pacing */
-  assert.equal(Object.values(LIST.files).reduce((a, b) => a + b, 0), 327, 'the whole list, which PR 9c takes down further');
+     the same day: the half minute before the server is asked again what a returning nation lost (fadeServer), pacing. 330 since 1 Jan
+     2027: until when Muster Day's question stands (#809), a moment the server set in the region's own time (functions/ca-stand.js),
+     and before it is asked the pause for a player who types and the minute after a failure, pacing */
+  assert.equal(Object.values(LIST.files).reduce((a, b) => a + b, 0), 330, 'the whole list, which PR 9c takes down further');
   /* the families already across keep their scaler, and the list of those still waiting only shrinks */
   for (const [family, proofs] of Object.entries(LIST.done))
     for (const [file, needle] of proofs)
