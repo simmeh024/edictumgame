@@ -3,7 +3,7 @@
 //   python3 build.py
 //   npx firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting "node test/goods-balance-e2e.mjs"
 import path from 'node:path';
-import { OUT, check, finish, sleep, until, player, open, found, nav, text, settle } from './lib.mjs';
+import { OUT, check, finish, sleep, until, player, open, found, helpAt, nav, text, settle } from './lib.mjs';
 
 const A = await player('Goods-A', { vp: { width: 1280, height: 1000 } });
 await open(A);
@@ -71,7 +71,7 @@ check('nine new achievements for iron deposits, harbours and the stockpile, each
 check('a stockpile of iron counts towards Iron Reserve', (oreAch.find(r => r[0] === 'eco-iron300') || [])[1] >= 20, JSON.stringify(oreAch));
 
 /* the Help page explains it */
-await nav(A, 'help');await sleep(500);
+await helpAt(A, 'trade');
 const help = await text(A, '#help-trade');
 check('Help explains the state’s share, the trickle, Ore Pits, the free first Factory and the market', /The state keeps a share/.test(help) && /30%/.test(help) && /Nobody is stuck/.test(help) && /Ore Pits/.test(help) && /first Factory runs without oil/.test(help) && /The Bureau’s market/.test(help), help.slice(0, 300));
 await A.evaluate(() => document.getElementById('help-trade').scrollIntoView());await sleep(300);await A.screenshot({ path: path.join(OUT, 'goods-help.png') });

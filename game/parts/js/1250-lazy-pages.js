@@ -13,17 +13,17 @@
    - Keep in the game what must work before the page is opened (a save hook, a menu entry, the button that opens the
      page, a check of who may see it): only the page's own drawing and actions move to the file. */
 const LZ_URL=/*LAZY_URLS*/{};
-const LZ={mods:Object.create(null),ld:Object.create(null),bad:Object.create(null),dt:0,n:0}; /* dt: the redraw to come (lzDraw); n: how many there were */
+const LZ={mods:Object.create(null),ld:Object.create(null),bad:Object.create(null),soon:Object.create(null),dt:0,n:0}; /* dt: the redraw to come (lzDraw); n: how many there were; soon: 1 for a file fetched quietly (lzSoon), 2 once a page waits for it */
 const LZ_API=Object.create(null);
 const LZ_SLOW=25000;
 /* Files that arrive together share one redraw. Customise > Banner asks for eight at once (the packs' art), and the page was
    drawn whole for each: twelve times in a row, frozen for 10 s and more (27 Dec 2026). A file that arrives with no other
    under way draws at once, as does the last of several; before that the page is drawn LZ_GAP after the first of them, so
-   that one slow file holds up nothing. */
+   that one slow file holds up nothing. A file fetched quietly (lzSoon) is not waited for. */
 const LZ_GAP=300;
 function lzDraw(){
   const go=()=>{LZ.dt=0;LZ.n++;try{render();}catch(e){}};
-  if(!Object.keys(LZ.ld).length){clearTimeout(LZ.dt);go();}else if(!LZ.dt)LZ.dt=setTimeout(go,LZ_GAP);
+  if(!Object.keys(LZ.ld).some(k=>LZ.soon[k]!==1)){clearTimeout(LZ.dt);go();}else if(!LZ.dt)LZ.dt=setTimeout(go,LZ_GAP);
 }
 function lzLoad(name){
   if(LZ.mods[name])return Promise.resolve(LZ.mods[name]);if(LZ.ld[name])return LZ.ld[name];
@@ -41,11 +41,21 @@ function lzLoad(name){
   });
   LZ.ld[name]=p;
   p.then(()=>{delete LZ.bad[name];},e=>{LZ.bad[name]=String(e&&e.message||e||'failed');})
-    .finally(()=>{delete LZ.ld[name];lzDraw();});
+    .finally(()=>{delete LZ.ld[name];if(LZ.soon[name]!==1)lzDraw();});
   return p;
 }
 function lzMod(name){const m=LZ.mods[name];if(m)return m;if(!LZ.bad[name]&&!LZ.ld[name])lzLoad(name).catch(()=>{});return null;}
+/* A file of whole pages (/*@lazy-page pages*\/: docs/game-source.md › Pages marked one by one) is fetched for every player, quietly:
+   once the files the first page uses have arrived, and the page is drawn again only if one of its pages was opened
+   meanwhile and waits for it (lzWait). Such a page fetches the file itself, at once (lzMod), and again if the quiet try
+   failed. */
+function lzSoon(name){
+  if(!LZ.soon[name])LZ.soon[name]=1;
+  const go=()=>{lzLoad(name).catch(()=>{if(LZ.soon[name]===1)delete LZ.bad[name];});},w=Object.keys(LZ.ld).filter(k=>k!==name).map(k=>LZ.ld[k]);
+  if(w.length)Promise.all(w.map(p=>p.catch(()=>{}))).then(go);else go();
+}
 function lzWait(name,label){
+  LZ.soon[name]=2;
   const what=esc(label||'this page');
   if(LZ.bad[name])return `<div class="lz-wait lz-bad" role="alert"><p>${what[0].toUpperCase()+what.slice(1)} could not be loaded. Check the connection and try again.</p><button type="button" class="btn small" data-act="lz-retry" data-lz="${esc(name)}">Try again</button></div>`;
   return `<div class="lz-wait" role="status" aria-live="polite"><span class="lz-dot" aria-hidden="true"></span> Loading ${what}…</div>`;

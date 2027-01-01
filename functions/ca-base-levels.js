@@ -23,7 +23,7 @@ import { ledgerCounts, ledgerOfRun, ledgerSeal } from './ca-ledger.js';
 import { forcesRef, forcesSet, publicKeep, publicSet, publicRef, TITLE_CFG } from './ca-forces.js';
 import { popOf } from './people-rules.js';
 import { gsTier } from './war-rules.js';
-import { bldPays } from './ca-bld-core.js';
+import { bldHQ, bldPays } from './ca-bld-core.js';
 import { rdPays } from './ca-ready-core.js';
 import { divLimits } from './ca-divisions.js';
 import { divFit, layoutOf, layoutRecord } from './ca-div-core.js';
@@ -74,10 +74,10 @@ export const baseUpHours = (vals, to) => Number.isInteger(to) && to >= 2 && to <
 /* the bases that count against the limit and the price's number: all but the one Muster Day gave */
 export const basesCounted = list => (Array.isArray(list) ? list : []).filter(b => b && b.mu !== true).length;
 /* how many bases a nation may hold, from its saved record (n): {may, pop, gs, next} with pop in people, gs the General
-   Staff's tier (0, 1 General Staff, 2 High Command) and next the people the next base by size needs (0 when none) */
-export function basesAllowed(vals, n, now) {
+   Staff's tier (0, 1 General Staff, 2 High Command), or what the Staff HQ of its bases counts for when that is more (#808), and next the people the next base by size needs (0 when none) */
+export function basesAllowed(vals, n, now, bases = []) {
   const need = Array.isArray(vals[LEVEL_CFG.popFor]) ? vals[LEVEL_CFG.popFor].filter(fin) : [];
-  const pop = Math.round(popOf(n, now) * 1e6), seen = pop * (1 + BASE_POP_SLACK), gs = Math.min(2, gsTier(n, now).t);
+  const pop = Math.round(popOf(n, now) * 1e6), seen = pop * (1 + BASE_POP_SLACK), gs = Math.min(2, Math.max(gsTier(n, now).t, bldHQ(bases)));
   const by = need.filter(p => seen >= p).length;
   return { may: by + gs, pop, gs, next: need.find(p => seen < p) || 0 };
 }

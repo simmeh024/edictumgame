@@ -843,6 +843,12 @@ def main():
         if f.endswith('.webp'):
             write(os.path.join(out, 'rsart', f), read(os.path.join(SRC, 'rsart', f), 'rb'))
 
+    # the pictures of How to play (helpShot; docs/help.md), taken in the game by tools/help-shots.mjs: /help/<name>-dark.webp
+    # and -light.webp, fetched only for a picture in view and only for the theme shown
+    for f in sorted(os.listdir(os.path.join(SRC, 'help'))):
+        if f.endswith('.webp'):
+            write(os.path.join(out, 'help', f), read(os.path.join(SRC, 'help', f), 'rb'))
+
     # the drawings made for the edicts themselves (edArt; docs/edict-pictures.md), /edart/<name>-dark.webp and -light.webp,
     # fetched only for an edict in view and only for the theme shown; the folder comes with the first of them
     if os.path.isdir(os.path.join(SRC, 'edart')):
@@ -1071,7 +1077,7 @@ def main():
     # installs it anew.
     write(os.path.join(out, 'push-sw.js'), service_worker(out, build, sw_cache,
           [fb_url] + ([content_url] if content_url else []) + ([late_urls['main']] if 'main' in late_urls else []) +
-          ([lazy_urls['after']] if 'after' in lazy_urls else []) +
+          [lazy_urls[x] for x in ('after', 'pages') if x in lazy_urls] +
           [js_url, shim_url, css_url] + preload))
     write(os.path.join(out, '404.html'), with_csp(NOT_FOUND))
     size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(out) for f in fs)

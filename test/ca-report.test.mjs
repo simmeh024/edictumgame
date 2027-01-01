@@ -73,6 +73,14 @@ test('the attacker’s report: its own side whole, the enemy as seen on the fiel
   });
 });
 
+test('a Staff HQ (#808): each side is told what its own added, and nothing of the other’s', () => {
+  const b = whole(), plain = [P.reportOf('a', 'nB', whole()), P.reportOf('d', 'nA', whole())];
+  b.a.S.support = { sum: 0.05, used: 0.05, cap: 1 }; b.d.S.support = { sum: 0.125, used: 0.125, cap: 1 };
+  const a = P.reportOf('a', 'nB', b), d = P.reportOf('d', 'nA', b);
+  assert.equal(a.me.f.hq, 0.05); assert.equal(d.me.f.hq, 0.125); assert.ok(plain.every(r => !('hq' in r.me.f)));
+  assert.deepEqual(a.him, plain[0].him); assert.deepEqual(d.him, plain[1].him);
+});
+
 test('the defender’s: that it lost the hex, its own side whole, and of the attacker no more than the attacker knows of it', () => {
   const r = P.reportOf('d', 'nA', whole());
   assert.equal(r.w, false); assert.equal(r.s, 'd'); assert.equal(r.ls, 'base'); assert.deepEqual([r.p, r.q], [71, 30], 'the attack’s chance and dice, on both sides');

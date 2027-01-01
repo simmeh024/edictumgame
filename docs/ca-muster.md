@@ -20,7 +20,7 @@ From the army number its last save declared (`nations/{uid}.army`, the one the r
 | Units | `ceil(brigades × muster.perBrigade)`, at least one for each division: Bolt-action rifles and Landships (Mk 1) in the ratio `muster.mix` (2 : 1). Sealed in the army ledger as built (kind `build`, origin `muster`) |
 | Divisions | `muster.divisions` (2), the units dealt between them like cards. The first is the nation's Guard. Each holds one battalion of each model, Green (`muster.exp`) |
 | Readiness | grade `muster.grade` (V), full: the grade's points, with the Army Reserve and the "+3 bonus" when the nation has them (docs/ca-readiness.md) |
-| A free base | a Fort near its capital, at level 1 (its level follows the buildings it gets on Muster Day: #808). Marked `mu`: it counts neither against the bases a nation may hold nor in the price of the next one, and it brings no starter division (docs/ca-bases.md) |
+| A free base | a Fort near its capital, at level 1; the nation's military buildings then move into it and raise it to the level they need (#808, [ca-bld-move.md](ca-bld-move.md)). Marked `mu`: it counts neither against the bases a nation may hold nor in the price of the next one, and it brings no starter division (docs/ca-bases.md) |
 | The mark | `caForces/{uid}.mu = {t, b, u, cv, base?, loose?}`: a nation that has it is never mustered again |
 
 - **Not held to the caps** (idea 438). Mustered battalions may be over `battalion.max`, and two divisions may stand over
@@ -74,9 +74,11 @@ Refused: another base (`ca_mv_not`), moved already (`ca_mv_done`), the week is o
   run again: a nation mustered already is left as it is.
 - **The Forbidden Reach, at any time**: Admin portal › Forbidden Reach › Muster Day (admins only).
   - **Dry run in the Forbidden Reach** or **in the real regions** (`caMusterDry`, reads only): the totals, and per nation
-    its brigades, units, division sizes and where its base would stand, as a table and a CSV file.
+    its brigades, units, division sizes, where its base would stand and which buildings move there (#808), as a table and a
+    CSV file.
   - **Muster…** (`caMuster`, the Reach alone): one confirmation. The server runs the dry run again and refuses if its
-    digest (the nations, which are mustered already, and where each base would stand) changed. Written to the audit log
+    digest (the nations, which are mustered already, where each base would stand, and the buildings) changed. It moves the
+    buildings of nations mustered before too. Written to the audit log
     as `ca_muster_reach`. A tester whose nation is founded again loses its forces and can be mustered again.
 
 ## Tests
@@ -93,7 +95,7 @@ Refused: another base (`ca_mv_not`), moved already (`ca_mv_done`), the week is o
 3. A nation that holds a base already gets no free one.
 4. A nation not on the map is mustered with loose units and no base.
 5. Units are sealed as kind `build` with origin `muster`: no new ledger kind.
-6. The base starts at level 1 until #808 gives it its buildings.
+6. The base starts at level 1, and rises to what its moved buildings need (#808).
 7. The free move: once, within 7 days of the region's time, checked as a founding.
 8. Computer nations have a step of their own, after this one ([ca-npc-armies.md](ca-npc-armies.md)).
 9. Gold towns are not checked on the server (as for a founding).

@@ -103,7 +103,7 @@ COMMIT_HOOKS.push((n,old,now)=>{
   if(L)P.push({a:at,l:L});
   n.gsp=P.slice(-12);
   if(L>ever){
-    const nm=String(cityLabel(n,g.c)).slice(0,60),ln=L>=2?bTierLine(GS_K,2,g.ln):null;
+    const nm=String(g.nm||cityLabel(n,g.c)).slice(0,60),ln=L>=2?bTierLine(GS_K,2,g.ln):null;
     n.log=[{t:at,k:L>=2?'gs2':'gsopen',a:nm,b:ln?String(ln.n).slice(0,60):''}].concat(n.log||[]).slice(0,60);
     out.push(L>=2?`The General Staff in ${nm} is now High Command${ln?', '+ln.n:''}: your army may take ${gsCapOf(2,now)} hexes in any ${gsWinH(now)} hours.`:`The General Staff in ${nm} is at work: your army may take ${gsCapOf(1,now)} hexes in any ${gsWinH(now)} hours instead of ${gsBaseAt(now)}.`);
   }

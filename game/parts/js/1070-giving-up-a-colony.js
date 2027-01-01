@@ -310,6 +310,7 @@ function wacGuide(){return `<details class="section wac-box wac-more"><summary>H
   <p><b>Getting started:</b> Meet the Delegates in the Chamber, discuss a matter on the Agenda, vote on a Motion, then visit Records to see what happened.</p>
   <p><b>Discussion:</b> Raising a matter invites replies; it does not start a vote. <b>Resolution:</b> If passed, a public statement appears in every region’s Daily Dispatch. <b>Edict idea:</b> If passed, it goes to the Edictum team for review; it is not automatically added to the game.</p>
   <p>The seat belongs to the region. When a new Delegate takes office, the seat and its existing ballots and motion votes pass to them.</p></details>`;}
+/*@lazy-page pages*/
 function wacView(now){
   const st=WAC.st,seated=wacSeated();
   if(!seated&&!wacAdmin()&&!(st&&st.me&&st.me.staff))return `<header class="vh"><p class="eyebrow">World Assembly Council</p><h1>The World Assembly Council</h1><p>Every region’s Delegate holds a seat at the Council, where the regions talk over the matters between them.</p></header>

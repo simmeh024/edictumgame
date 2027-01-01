@@ -974,6 +974,7 @@ function xmCzPic(id){
 }
 
 /* ── the page (#christmas): the calendar; a letter (XMS.open); what came of an answer (XMS.res) ── */
+/*@lazy-page pages*/
 function xmView(){
   const n=S.nation;if(!n)return '';
   if(!XMC.known&&!XMC.busy&&S.mode==='world')xmSync().then(()=>{if(S.view==='christmas')render();});

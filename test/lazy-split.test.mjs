@@ -46,7 +46,7 @@ function run(code, mods = {}) {
   for (const src of Object.values(mods)) vm.runInContext(src, ctx);
   const load = name => { ctx.T.LZ.mods[name] = ctx.window.EdictumLazy[name](ctx.T.LZ_API[name]()); };
   const click = act => (on.click || []).forEach(f => f({ act }));
-  return { T: ctx.T, load, click, on };
+  return { T: ctx.T, load, click, on, ctx };
 }
 
 test('a section\'s page moves to its file, and the game keeps a stand-in that draws it once the file is in', () => {
@@ -154,6 +154,47 @@ VIEWS.help=()=>helpBody();`));
   assert.match(held.code, /const HELP_EXT/); assert.match(held.report.help.stuck.join(), /HELP_EXT\.push.* touches TEXT/);
 });
 
+/* pages marked one by one (1 January 2027): the build finds out by itself what belongs to them */
+test('a page marked alone takes what only such pages use, wherever it is written, and nothing else', () => {
+  const src = game(`const HALLS=['a'];
+function halls(){return HALLS.join('');}
+HALLS.push('b');
+function both(){return 'both';}
+function row(x){return '<li>'+x+both()+'</li>';}
+/*@lazy-page pages*/
+function museumView(){return halls()+row(ROUND);}
+museumView=(f=>function(){return '['+f()+']';})(museumView);
+const TITLE='Space';
+function startsIt(){return 1;}
+/*@lazy-page pages*/
+function spaceView(){return TITLE+row(2);}
+VIEWS.museum=()=>museumView();VIEWS.space=()=>spaceView();
+S.n=startsIt();
+function nobody(){return museumView();}
+if(typeof window.EDICTUM_PROBE==='function')window.EDICTUM_PROBE.t=()=>({TITLE});
+/*@lazy after*/
+museumView=(f=>function(){return f()+'!';})(museumView);
+function late(){return row(3);}
+document.addEventListener('click',e=>{if(e.act==='late')out.push(late());});
+/*@lazy-end*/
+out.push(both());`), whole = run(src), r = lazySplit(src), split = run('window=this;lzLoads=[];lzSoon=n=>lzLoads.push("soon "+n);lzLoad=n=>{lzLoads.push(n);return Promise.resolve();};' + r.code, r.modules), rep = r.report.pages;
+  assert.deepEqual(rep.views, ['museumView', 'spaceView']);
+  assert.doesNotMatch(r.code, /HALLS|function halls|museumView=/, 'the list, what adds to it, its reader and both wrappers went, the one in a default part as well');
+  assert.match(r.code, /function both/); assert.match(r.code, /function row/, 'what the game or another file uses stays'); assert.match(r.code, /function startsIt/); assert.match(r.code, /const TITLE=/, 'and what a test looks at');
+  assert.equal(rep.gathered, 7, 'the two pages, the list, its reader, what adds to it and the two wrappers'); assert.deepEqual([...split.ctx.lzLoads], ['after', 'soon pages'], 'fetched quietly, after what the first page uses');
+  assert.equal(split.T.VIEWS.museum(), 'Loading this page'); split.load('pages');
+  assert.equal(split.T.VIEWS.space(), 'Space<li>2both</li>');
+  assert.equal(whole.T.VIEWS.museum(), '[ab<li>1both</li>]!'); assert.equal(split.T.VIEWS.museum(), whole.T.VIEWS.museum()); split.T.nextRound(); assert.equal(split.T.VIEWS.museum(), '[ab<li>2both</li>]!');
+});
+test('a marked page that must stay stops the build; two files never share; a mark stands right before a function', () => {
+  assert.throws(() => lazySplit(game('let SEEN=0;\n/*@lazy-page pages*/\nfunction v(){SEEN++;return 1;}\nout.push(()=>SEEN);')), /v stays in the game, since it assigns SEEN/, 'a page that changes what the game reads');
+  assert.throws(() => lazySplit(game('/*@lazy-page pages*/\nconst v=()=>1;')), /just before a function declaration/);
+  assert.throws(() => lazySplit(game('/*@lazy staff*/\n/*@lazy-page pages*/\nfunction v(){return 1;}\n/*@lazy-end*/')), /is in the section staff/);
+  assert.throws(() => lazySplit(game('/*@lazy pages*/\nfunction w(){return 1;}\n/*@lazy-end*/\n/*@lazy-page pages*/\nfunction v(){return 1;}')), /cannot be opened/);
+  const r = lazySplit(game('function x(){return 1;}\nfunction one(){return 2;}\n/*@lazy-page pages*/\nfunction v(){return x()+one();}\n/*@lazy-page more*/\nfunction w(){return x();}'));
+  assert.match(r.code, /function x\(/, 'what two files use stays in the game'); assert.match(r.modules.pages, /function one/); assert.match(r.modules.more, /function w/);
+});
+
 test('markers are checked', () => {
   assert.throws(() => lazySplit(game('/*@lazy staff*/\nconst A=1;')), /does not end/);
   assert.throws(() => lazySplit(game('const A=1;\n/*@lazy-end*/')), /without a section/);
@@ -191,4 +232,15 @@ test('the game\'s staff section: what moves, what stays, and that the file only 
   assert.doesNotMatch(mod, /a==='sup-new'|region-recheck|AON_ACT\.t=|cb-r-as/);
   // the staff's tab asks for the file as soon as it knows who they are
   assert.match(r.code, /\nshell=\(f=>function\(\)\{if\(LZ_API\.staff&&\(portalRole\(\)\|\|S\.isDesk\)\)lzMod\('staff'\);return f\.apply\(this,arguments\);\}\)\(shell\);/);
+});
+
+test('the game\'s less-visited pages are in a file of their own, with everything only they use', () => {
+  const r = lazySplit(buildSource().match(/<script>([\s\S]*)<\/script>\s*$/)[1]), mod = r.modules.pages, rep = r.report.pages;
+  parse(r.code, { ecmaVersion: 'latest' }); parse(mod, { ecmaVersion: 'latest' });
+  assert.deepEqual(rep.views, ['alPageView', 'almView', 'bgView', 'cbView', 'ccView', 'chrView', 'ctView', 'cuView', 'cvView', 'damView', 'dspView', 'fadeBackView', 'gwsView', 'halView', 'lthView', 'museumView', 'nwView', 'rsView', 'spView', 'wacView', 'wndView', 'xmView']);
+  assert.ok(rep.chars > 550000, 'about 630 KB as written left the game: ' + rep.chars);
+  for (const v of rep.views) assert.match(r.code, new RegExp('\\nfunction ' + v + '\\(\\.\\.\\.a\\)\\{const m=lzMod\\("pages"\\);'), v + ' has its stand-in');
+  assert.match(r.code, /\nlzLoad\("after"\)[^\n]*\n+lzSoon\("pages"\);\n/);
+  const lend = new Set(/LZ_API\.pages=\(\)=>\(\{([^\n]*)\}\);\n/.exec(r.code)[1].split(',').map(x => x.replace(/^get (\w+)\(\)\{return \w+\}$/, '$1')));
+  for (const n of /const \{([^}]*)\}=__lz;/.exec(mod)[1].split(',')) assert.ok(lend.has(n), n + ' is lent');
 });

@@ -2,7 +2,7 @@ import path from 'node:path';
 import { vote } from './vote.mjs';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
-import {OUT,PROJECT,FS_HOST,BASE,check,finish,sleep,until,player,open,found,nav,czSection,czPicker,closePicker,localNation,nationDoc,clearEmulators,errors,flagStudio,closeFlagStudio} from './lib.mjs';
+import {helpAt,OUT,PROJECT,FS_HOST,BASE,check,finish,sleep,until,player,open,found,nav,czSection,czPicker,closePicker,localNation,nationDoc,clearEmulators,errors,flagStudio,closeFlagStudio} from './lib.mjs';
 const comparisonReady=async p=>{await p.waitForFunction(()=>{const el=document.querySelector('#hh-account-types'),r=el?.getBoundingClientRect(),bar=document.querySelector('.ux-sections')?.getBoundingClientRect();return r&&r.top>=(bar?.bottom||0)&&r.top<innerHeight/2&&document.activeElement===el&&!document.getAnimations().some(a=>a.playState==='running'&&a.effect?.target?.closest?.('.main'));});await p.evaluate(()=>document.querySelector('#toast')?.style.setProperty('visibility','hidden'));};
 if(!PROJECT.startsWith('demo-'))throw Error('Onboarding tests require demo emulators');
 await clearEmulators();
@@ -53,7 +53,7 @@ await A.evaluate(()=>G.PG.sign());await nav(A,'nation');
 check('finishing the charter offers optional linking with the existing reward',await until(()=>A.locator('.account-link-card').isVisible())&&/10 land credits/.test(await A.locator('.account-link-card').textContent()));
 await A.locator('.account-link-card [data-act="account-compare"]').click();await A.waitForSelector('#help-account-types');
 await comparisonReady(A);
-check('comparison opens the permanent Help section',await A.locator('#help-account-types table tbody tr').count()===21&&await A.locator('.help-toc [href="#help-account-types"]').count()===1);
+check('comparison opens the permanent Help section',await A.locator('#help-account-types table tbody tr').count()===21&&await A.locator('.hp-side [href="#help/account-types"]').count()===1);
 await A.screenshot({path:OUT+'/account-types-1280.png'});
 await nav(A,'nation');check('new players see at most three next actions, one of them recommended',await A.locator('.tut-c .tut-pk-r').count()<=3&&await A.locator('.tut-c .tut-pk-r').count()>=1&&await A.locator('.tut-c .tut-pk-r.is-rec').count()===1);
 await A.click('[data-act="account-hint-hide"]');await A.reload();await A.waitForSelector('.layout');
@@ -98,7 +98,7 @@ check('its button closes the dialog and opens the capital’s rename form on the
 await A.fill('#c3-ren','Firstharbour');await A.press('#c3-ren','Enter');
 check('naming the capital pays 8 land credits and 10 goods, and says so',await until(()=>A.evaluate(()=>G.S.nation.capital==='Firstharbour'&&(G.S.nation.tut?.lc||[]).includes('city')))
   &&await A.evaluate(([g,c])=>G.TUTL.credits(G.S.nation)===c+8&&G.S.nation.stock.goods>=g+9.9,[goods0,credits0])&&await until(async()=>/Name your first city\. \+8 land credits and 10 goods/.test(await toastText(A)),40000));
-await nav(A,'help');
+await helpAt(A,'tut');
 /* one list of tasks for every group but the ledger, which How to play draws by its sections: counted from the groups
    themselves, so a group added later is expected here without a number to keep up to date */
 const hlGroups=await A.evaluate(()=>G.TUTL.lists.filter(L=>L.k!=='ambitions').length);
