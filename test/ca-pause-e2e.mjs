@@ -92,6 +92,9 @@ await O.screenshot({ path: `${OUT}/ca-pause-nation.png` });
 const SAYS = /The wars of this region are paused until .+ left\. Divisions on the march stay where they are/;
 await goTo(O, 'nation'); check('the first page says so', await until(async () => /The wars of this region are paused until .+ Your divisions stay where they are\./.test(await txt(O, '.cpz-n')), 15000), await txt(O, 'main').then(t => t.slice(0, 600)));
 for (const v of ['war', 'army', 'map']) { await goTo(O, v); check(`and the page ${v}`, await until(async () => SAYS.test(await txt(O, '.cpz')), 20000), (await txt(O, '.cpz')) || (await txt(O, 'main')).slice(0, 300)); await O.screenshot({ path: `${OUT}/ca-pause-${v}.png` }); }
+/* a server that read the region's state just before the pause goes by that for 30 seconds (TTL in functions/ca-gate.js), and would
+   take both: ask once that is over (on a quick CI machine only six seconds had passed, 1 Jan 2027) */
+await sleep(Math.max(0, pz.a + 31000 - Date.now()));
 const no = [await ask(O, 'civic', { op: 'caMarch', rv: 1, d: 'D1', h: h.slice(0, 2), g: 'oo' }), await ask(O, 'civic', { op: 'caCasus', id: 'cbE2Epause01', d: npc, r: 'land', m: [{ k: 'sorry' }] })];
 check('the server refuses a march and a casus belli, and says until when', no.map(x => x.code).join() === 'ca_mar_pause,ca_cas_pause' && no.every(x => x.until === pz.x), JSON.stringify(no));
 

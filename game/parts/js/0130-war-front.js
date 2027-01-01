@@ -508,17 +508,27 @@ function c3Rename(cid,raw){
   commit(n);S.c3Ren=null;S.c3RenVal='';S.c3RenErr='';S.cityMsg='';render();
   toast(`${old} is now called ${nm}. Every player in ${REGION} sees the new name.`);
 }
-/* what abandoning would do: the materials that come back, and where the city’s hex would go */
+/* what abandoning would do: the materials that come back, where the city’s hex would go, and how many cities the nation
+   would then have founded (have) of those it may (lim, from the land it would hold) */
 function c3AbandonPlan(cid,now){
   const n=S.nation,c=(n.cities||[]).find(x=>x.id===cid);if(!c)return null;
   const back={},lost=[],stop=[],queue=[];let gold=0;
   for(const b of c.b||[]){const B=BUILDINGS[b.k];if(!B)continue;if(b.d<=now){lost.push(B.n);continue;}const cost=bPaid(n,b),q=b.s>now;(q?queue:stop).push(B.n);gold+=b.g|0;for(const r of RES){const v=q?(cost[r]||0):Math.floor((cost[r]||0)/2);if(v)back[r]=(back[r]||0)+v;}}
   /* upgrades and walls waiting in the construction queue: all of what they cost */
   if(typeof bqWorks==='function')for(const w of bqWorks(n,now).filter(w=>w.cid===cid&&w.wait&&w.w!=='b')){queue.push(w.w==='u'?`${CX_UG[w.u-1].c} upgrade of the ${BUILDINGS[w.k].n}`:`walls, level ${w.l}`);for(const r in w.p||{})back[r]=(back[r]||0)+w.p[r];}
-  let hex=null;
+  let hex=null,found=null;
   try{const T=territory(),mi=T.byId[myId()],sim=Object.assign({},n,{cities:n.cities.filter(x=>x.id!==cid)});let T2;const save=S.nation;try{S.nation=sim;T2=territory();}finally{S.nation=save;}
-    const i2=T2.byId[myId()],o2=T2.owner[c.c];hex={keep:o2===i2&&i2!==undefined,to:o2>=0&&o2!==i2?T2.list[o2].n.name:'',before:mi===undefined?0:T.count[mi],after:i2===undefined?0:T2.count[i2]};}catch(e){hex=null;}
-  return {c,back,gold,lost,stop,queue,hex};
+    const i2=T2.byId[myId()],o2=T2.owner[c.c];hex={keep:o2===i2&&i2!==undefined,to:o2>=0&&o2!==i2?T2.list[o2].n.name:'',before:mi===undefined?0:T.count[mi],after:i2===undefined?0:T2.count[i2]};
+    if(i2!==undefined)found={have:cityList(sim).filter(x=>!x.cq).length,lim:maxCities(T2,i2),next:nextCityWhen(n,myArea(T2,i2))};}catch(e){hex=null;}
+  return {c,back,gold,lost,stop,queue,hex,found};
+}
+/* whether another city may be founded once this one is gone: said before it goes (a player gave up a new city to found it
+   elsewhere, and their limit had just fallen) */
+function c3AgainNote(P){
+  const F=P.found;if(P.c.cq)return 'It is a captured city, and those do not count towards the cities you may found: abandoning it makes no room for a new one.';
+  if(!F)return '';const k=F.lim-F.have,of=`${F.have} of the ${F.lim} ${F.lim===1?'city':'cities'} your nation may found`;
+  if(k>0)return `You will have ${of}, so you can found ${k===1?'one more':k+' more'}.`;
+  return `<b>You will not be able to found another city in its place:</b> ${F.have===F.lim?`you will still have ${of}`:`your nation may found ${F.lim} now, and you will still have ${F.have}`}.${F.have===F.lim&&F.next?` The next one unlocks at ${esc(F.next)}.`:''}`;
 }
 /* city cid of the player's record n0 abandoned in n, a copy of it about to be saved: what its work under way and its
    queue cost comes back, its one-off bonuses are marked, its queue goes, the city goes and the record says so. The plan
@@ -567,6 +577,7 @@ function c3Panel(ct,ok){
     if(P.stop.length||P.queue.length){const the=a=>esc(list(a.map(x=>'the '+x))),bits=[];if(P.stop.length)bits.push(`work on ${the(P.stop)} stops`);if(P.queue.length)bits.push(`${the(P.queue)} ${P.queue.length===1?'leaves':'leave'} the queue`);
       pts.push(`${cap1(bits.join(' and '))}. You get back ${esc(costText(P.back))}: ${P.stop.length&&P.queue.length?'half the materials for the work under way and all of them for the queue':P.stop.length?'half the materials for the work under way':'all the materials, as work had not started'}${P.gold?`, and the ${P.gold} gold bars in the price`:''}.`);}
     if(h)pts.push(h.keep?`Its hex stays yours as ordinary land.${h.after!==h.before?` Your borders shift slightly: ${h.after} hexes instead of ${h.before}.`:''}`:`Its hex is no longer held for you${h.to?` and passes to ${esc(h.to)}`:' and falls empty'}. You would hold ${h.after} hexes instead of ${h.before}.`);
+    {const again=c3AgainNote(P);if(again)pts.push(again);}
     pts.push(`The cost of founding it (${costText(CITY_COST)}) is not returned, and the city disappears from the Atlas’s record of the past.`);
     return `<div class="war-box"><p class="war-k">Abandon ${esc(ct.nm)}?</p><ul class="c3-ab">${pts.map(t=>`<li>${t}</li>`).join('')}</ul><div class="row"><button class="btn danger solid" data-act="c3-ab-yes" data-id="${esc(ct.id)}">Abandon ${esc(ct.nm)}</button><button class="btn ghost" data-act="c3-ab-no">Keep it</button></div></div>`;
   }

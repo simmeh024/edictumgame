@@ -23,7 +23,8 @@ rewritten in place; the rest is new.
   the next upgrade, or queue it while the crew is busy). The tile opens the building's panel (`cxBpHTML`, a drawer with
   the old row: upgrades, Details, ⋯). Build… and the empty "+ Build" tiles open the plans (`cxPickHTML`: Best here,
   then the catalogue, sorted by kind, gain, time or cost). More holds the map, seat, rename, abandon, production area,
-  crest and statues.
+  crest and statues. Abandon says first whether another city may be founded afterwards (`c3AgainNote`, from the limit
+  with the land the nation would keep), and the limit names the captured cities it leaves out (`cityCqNote`).
 - **Upgrades** (`up`): the gold ↑ block on the right of the search opens it (key U). Every building of every city that
   can take its next upgrade or a retool (`cxUpRows`), with filters and sorting (`cxUpShown`). The chips on top show each
   row's state (`cxUpState`) with a count: available now (nothing grey), can start now, can be queued, not available. The

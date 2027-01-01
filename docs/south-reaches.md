@@ -81,8 +81,10 @@ Since 4 December 2026 (game/edictum.html, "landing parties and colonies"):
 Every colony a nation holds opens one more city to found, whatever its kind (Trading Post, Settlement or Garrison,
 a hostile landing's beachhead too), up to `COL_CITIES` (6, as many as `LND_RULES.slots`). The city may be founded in
 the colony or at home. `lndCityCols(T,i)` counts the colonies in `lndGeo` that still hold land: one apart from the
-homeland, or one grown into it (still a colony settled). A colony that has lost its land, or run into another
-colony's, counts no more; a city founded with its place stands, and only the next is stopped. A `maxCities` wrapper
+homeland, or one grown into it (still a colony settled). Since 1 January 2027 a colony whose land has grown into
+another colony's (`K.into`) counts too: until then the claim that joined two colonies lowered the limit by one, and
+nothing said so. A colony that has lost its land counts no more; a city founded with its place stands, and only the
+next is stopped. A `maxCities` wrapper
 in the landing section adds the count. `MAX_CITIES` is `MILE_CITIES + 21 + COL_CITIES`: 82, up from 76, so the six
 fit on top of every other unlock. Colonies on the Moon or Mars are not landing-party colonies and add nothing.
 
