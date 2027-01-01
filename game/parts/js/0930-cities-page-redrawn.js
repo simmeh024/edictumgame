@@ -296,6 +296,7 @@ const SG_SCOPE={'set-name':'pub','set-leader':'pub','set-particulars':'pub','set
 const SG_WORDS={'set-name':'name rename change name nation name formerly known as title new name',
   'set-appearance':'theme dark mode light night accent colour color text size font large density compact motion animation',
   'set-lang':'language langue idioma french francais spanish espanol español english anglais ingles','set-gloss':'glossary game words explain definitions meaning underline dotted tooltip','set-access':'accessibility contrast colour blind color blind colorblind bigger buttons tap targets touch',
+  'set-layout':'pictures images drawings illustrations edicts hide off compact overview order sections',
   'set-saver':'data saver slow connection 3g 2g mobile data bandwidth battery',
   'set-sound':'sound audio volume mute','set-sound-kinds':'sound seal dice games drill drum beat letter mention','set-haptics':'vibration vibrate haptics buzz phone',
   'set-ntf-grid':'notifications alerts pop-ups popups bell email push phone sound','set-notif':'pop-ups bell badge count news dots',
@@ -645,7 +646,7 @@ function sgDefaults(k){
     case 'letters':return [...all('[data-act="sl-off"]',true),x('#sg-p-letters [data-act="sl-npc"]',true)];
     case 'chat':return [c('#rgcs-p-h'),x('#sg-p-chat [data-rgc="set-on"]',true),x('#sg-p-chat [data-rgc="set-named"]',true),x('#sg-p-chat [data-rgc="set-world"]',true)];
     case 'privacy':return [...RCH_KINDS.map(([r])=>v('#rch-'+r,'')),x('#sg-p-privacy [data-act="sg-online"]',true),x('#sg-p-privacy [data-act="sl-rr"]',true)];
-    case 'display':return [c('#sg-p-display [data-act="theme"][data-v="auto"]'),c('#cz-acc-teal'),c('#cz-l-dn-n'),c('#sv-0')];
+    case 'display':return [c('#sg-p-display [data-act="theme"][data-v="auto"]'),c('#cz-acc-teal'),c('#cz-l-dn-n'),c('#sv-0'),x('#set-edpic',true)];
     case 'sound':return [x('#sg-p-sound [data-act="sg-sfx"]',true),v('#snd-vol','100'),x('#sg-p-sound [data-sgs="stamp"]',true),x('#sg-p-sound [data-sgs="dice"]',true),x('#sg-p-sound [data-sgs="games"]',true),x('#sg-p-sound [data-sgs="letter"]',false),x('#sg-p-sound [data-sgs="mention"]',false),x('#sg-p-sound [data-sgs="chat"]',false),x('#sg-p-sound [data-snd="hap"]',true)];
   }return [];
 }

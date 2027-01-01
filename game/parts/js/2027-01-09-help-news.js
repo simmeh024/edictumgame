@@ -6,6 +6,7 @@
    the parts; run it when the guide's texts change. A topic it lacks shows no date. */
 /*@lazy help*/
 const HELP_NEW=[
+  {d:'2027-01-02',t:'Edicts without pictures',x:'The drawings on your edicts can be turned off, under Your layout in Settings › Display.',k:'issues'},
   {d:'2027-01-01',t:'Edicts that leave a keepsake',x:'A hundred edicts now also bring a small design for Customise, a different one for each answer: an epithet, a decree stamp, a banner pattern or a marker over your capital.',k:'issues'},
   {d:'2027-01-01',t:'How to play has a page for everything',x:'A search that understands questions, every technology in the research tree, every building, and checks that say why something will not work.',k:'start'},
   {d:'2027-01-01',t:'The Card Studio in Customise',x:'The Studio for the backs of your Par Pari cards now has its own card among the other Studios.',k:'studios'},

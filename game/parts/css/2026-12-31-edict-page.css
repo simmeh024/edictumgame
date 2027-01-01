@@ -270,3 +270,23 @@
 :root[data-size="large"] .paper.edict .issue-q{font-size:21px}:root[data-size="large"] .paper.edict .opt-b>p:first-child{font-size:18.5px}:root[data-size="large"] .ed-rows .issue-lede{font-size:17px}:root[data-size="large"] :is(.ed-room,.dd-s,.dd-r h2,.dd-s-gift,.ed-tab,.est-nx,.est-gift,.ed-rows .issue-card>.form-code,.issue-item .edict-topic){font-size:16px}
 @media (prefers-reduced-motion: reduce){.ed-pic img,.ed-pic-row,.issue-item,.est-row{transition:none}}
 :root[data-motion="reduce"] :is(.ed-pic img,.ed-pic-row){transition:none}
+
+/* ── without the pictures (edPicOff): the room they had goes too ── */
+:root[data-nopics] .is-top .issue-card{min-height:0;max-width:none;padding-right:64px}
+:root[data-nopics] .is-top :is(.issue-lede,.issue-recap){max-width:70ch}
+:root[data-nopics] .ed-rows .issue-card{min-height:0;padding-right:64px}
+:root[data-nopics] .ed-rows .issue-lede{max-width:90ch}
+:root[data-nopics] .ed-clear{min-height:0}
+:root[data-nopics] .est-op{min-height:0;padding-right:20px}:root[data-nopics] .est-row:has(>.est-go) .est-op{min-height:88px;padding-right:220px}
+:root[data-nopics] :is(.est-top,.ed-ttl){min-height:0;margin-bottom:20px}
+:root[data-nopics] :is(.est-page,.paper.edict .ed-ttl) .h1{max-width:none}
+:root[data-nopics] .ed-next{min-height:0;padding-right:32px}
+@media (max-width:640px){
+  :root[data-nopics] .is-top .issue-card{padding:18px 56px 18px 16px}
+  :root[data-nopics] .ed-rows .issue-card{padding-right:56px}
+  :root[data-nopics] .ed-clear-b{padding-top:20px}
+  :root[data-nopics] .est-row:has(>.est-go) .est-op{min-height:0;padding-right:16px}
+  :root[data-nopics] .est-page{padding-top:18px}:root[data-nopics] .ed-ttl{padding-top:18px}
+  :root[data-nopics] .paper.result.edict{padding-top:18px}:root[data-nopics] .paper.result.edict>.stamp{position:relative;float:right;top:0;right:0;margin:0 -4px 6px 10px}/* its words go round the seal */
+  :root[data-nopics] .ed-next{padding-right:16px}
+}

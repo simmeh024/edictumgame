@@ -23,7 +23,7 @@ function sgTabOfId(id){
   id=String(id||'').replace(/^#/,'');
   if(/^(s-freq|away-|tp-|sg-topics|set-edicts)/.test(id))return 'edicts';
   if(/^(set-notif|ntf-|set-mail|ml-)/.test(id))return 'notif';
-  if(/^(set-appearance|set-rates|set-tasks|set-l-|cz-acc-|cz-l-)/.test(id))return 'display';
+  if(/^(set-appearance|set-layout|set-edpic|set-rates|set-tasks|set-l-|cz-acc-|cz-l-)/.test(id))return 'display';
   if(/^(set-acct|set-buys|buys-|set-social|set-online|rc-|set-danger|set-dissolve|set-restart|set-delete|dz-)/.test(id))return 'account';
   if(/^(set-nav|nv-)/.test(id))return 'nav';
   if(/^set-sound/.test(id))return 'sound';
