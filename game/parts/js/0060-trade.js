@@ -15,7 +15,7 @@ const RARE=['gold'];
 const RARE_INFO={gold:{f:'au',one:'bar',many:'bars'}};
 const RARE_FN={};
 const isRare=r=>RARE.includes(r);
-RES_INFO.gold=['Gold','Dug from gold deposits by a Gold Mine. It has no storage limit, can be traded at the nation market and is kept for tier III buildings.'];
+RES_INFO.gold=['Gold','Dug from gold deposits by a Gold Mine. It has no storage limit, can be traded at the nation market, and pays for the grandest buildings: tiers III and IV, the Materials Laboratory and more.'];
 /* an amount in words: "20 goods", "1 gold bar", "5 gold bars" */
 const qtyName=(q,r)=>isRare(r)?`${q} ${resName(r)} ${q===1?RARE_INFO[r].one:RARE_INFO[r].many}`:`${q} ${resName(r)}`;
 const DEMAND={food:2.3,timber:0.8,iron:0.45,oil:0.45,goods:1};

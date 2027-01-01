@@ -17,17 +17,23 @@
    What helpAfter adds to a drawn page (marks, glossary words, the "?") is taken off again by rpStrip before a redraw
    compares the page with the new markup. */
 /*@lazy help*/
+/* [key, title, topics, what it is about]. Every topic belongs to one chapter (test/help-page.mjs fails on a topic none
+   names); a part that adds its topic to a chapter at the start may do so, and the chapter that names it here wins */
 const HELP_CH=[
-  ['first','Starting out',['start','early-game','tut','time','track','navigation-polish','glossary']],
-  ['rule','Edicts and government',['issues','cab','portraits','leadbld','works','assembly']],
-  ['land','People and land',['pop','giants','mig','land','borders','landdeals','provinces','map-development']],
-  ['econ','Cities and the economy',['cities','trade','market','airroutes','warehouses','svc','supply','currency']],
-  ['map','The map',['inspect','rivers','seasons','skylines','newsmap','trade-routes']],
-  ['dip','Diplomacy, war and spies',['nb','npc','gifts','ventures','alli','war','navy','spies','covert','bureau']],
-  ['far','Exploration and space',['exp','outfitters','fleeting','digs','space-page','mission-control','space','belt']],
-  ['reg','Your region',['world','chat','board','dispatch','flock','games','riddle','certamen','wonder','lighthouse','dam','events']],
-  ['look','Your nation’s image',['studios','flag-layers','nationpage','passport','achievements','museum']],
-  ['acct','Your account',['account-types','settings','stats','shop','invites','dormant']]
+  ['first','Starting out',['start','early-game','tut','time','track','navigation-polish','glossary'],'What the game is, and your first days in it.'],
+  ['rule','Edicts and government',['issues','cab','tax','works','leadbld','portraits','assembly','delegate','council'],'The decisions on your desk, your ministers, and the Assembly.'],
+  ['land','Land and people',['land','pop','people','mig','giants','borders','landdeals','provinces','map-development','rails','landing'],'Claiming land, growing your people, and joining it all up.'],
+  ['city','Cities and buildings',['cities','city-build','city-upgrades','buildings','city-page','captured','terrain-specialties','cb3','statues','goldtown'],'Founding cities, and every building in them.'],
+  ['res','Research',['research','research-tree','research-opens'],'The laboratory, and every technology in the tree.'],
+  ['econ','Trade and money',['trade','market','supply','svc','warehouses','currency','gold','airroutes','gateway'],'Materials, markets, money, and airlines.'],
+  ['map','The map',['inspect','rivers','seasons','skylines','newsmap','trade-routes'],'What the map shows, and how to read it.'],
+  ['dip','Neighbours and alliances',['nb','npc','neighbours','gifts','embassies','reputation','ventures','alli'],'Friends, partners and the nations the computer runs.'],
+  ['war','War and spies',['war','war-sieges','war-cost','war-peace','navy','spies','covert','bureau'],'Fighting, ending the fighting, and finding things out.'],
+  ['far','Exploration and space',['exp','outfitters','deepsea','fleeting','digs','space-page','mission-control','space','belt'],'Expeditions, the sea floor, the Moon and beyond.'],
+  ['reg','Your region',['world','chat','mentors','board','dispatch','flock','wonders'],'The people you share the map with, and what you build together.'],
+  ['play','Games and events',['games','parpari','riddle','certamen','events'],'Competitions, duels and the calendar.'],
+  ['look','Your nation’s image',['studios','flag-layers','nationpage','passport','achievements','museum'],'Flags, arms, notes, scripts, and how others see you.'],
+  ['acct','Your account',['account-types','settings','access','stats','shop','invites','dormant','fading'],'Signing in, settings, and keeping your nation safe.']
 ];
 /* one line for every section, shown when it is folded and above it when open */
 const HELP_SUM={
@@ -74,7 +80,7 @@ const HELP_SUM={
   war:'Declaring war, attacking, handing over land, alliance wars and making peace.',
   navy:'The Blue-Water Navy and Coastal Batteries.',
   spies:'Agents, the twenty-sided die and what a mission can bring.',
-  covert:'Five covert operations against other nations, and their risks.',
+  covert:'Covert operations against other nations, and their risks.',
   bureau:'Your agents’ specialities and experience, heat, and the Bureau’s departments.',
   exp:'Sending explorers to rumoured sites, and what they can find.',
   outfitters:'Upgrades for your explorers, and the lost places they can reach.',
@@ -165,7 +171,13 @@ const GLOSS_VIEWS=new Set(['help','nation','issues','government','diplomacy','al
    veto's hint) still are. A piece of story inside a line of the game's own takes the class no-gl. */
 const GLOSS_STORY='.issue-q,.opt-b>p:not([class]),.sk-fate-b>p:not([class]),.opt-odds,.gm-odds,.gm-verdict,.result-fx,.issue-recap,.ws-letter,.ws-file,.ws-out,.crs-recent li,.no-gl';
 const HLP_KEY='edictum.help.open',GLOSS_KEY='edictum.gloss';
-const HLP={open:null,q:'',t:0,stuck:'',jump:'',cap:false,capRes:null,idx:null,plain:new Map()};
+/* v: the page of the guide that is open: '' the front page, a topic, a technology, b-<building> and so on
+   (docs/help.md); keep: a link chose it, so go('help') leaves it; focus: its title takes the focus once drawn */
+const HLP={open:null,q:'',t:0,stuck:'',jump:'',cap:false,capRes:null,idx:null,plain:new Map(),v:'',keep:false,focus:false,mark:'',vote:{},menu:false};
+VIEW_HASH_FN.help=()=>HLP.v?'help/'+HLP.v:'help';
+function helpSet(v,at){HLP.v=v||'';HLP.keep=true;HLP.q='';HLP.menu=false;HLP.stuck='';if(!at)HLP.mark='';setTimeout(()=>{HLP.keep=false;},0);}
+/* opens a page of the guide from anywhere; before a nation is founded the address leads the way */
+function helpRoute(v){glossHide(true);if(!S.nation){location.hash='#help/'+v;return;}if(S.view==='help'&&HLP.v===v){window.scrollTo(0,0);return;}helpSet(v,1);HLP.focus=true;UXP.pending={view:'help',setup:null,target:''};uxCapture();go('help');}
 function helpOpenSet(){if(!HLP.open){HLP.open=new Set();try{const a=JSON.parse(localStorage.getItem(HLP_KEY)||'[]');if(Array.isArray(a))for(const k of a.slice(0,120))if(typeof k==='string'&&/^[a-z0-9-]{1,40}$/.test(k))HLP.open.add(k);}catch(e){}}return HLP.open;}
 function helpOpenSave(){try{localStorage.setItem(HLP_KEY,JSON.stringify([...helpOpenSet()].slice(0,120)));}catch(e){}}
 /* The guide is a file of its own (lazy section help: helpBody and all it draws with), fetched when the Help page opens,
@@ -182,24 +194,24 @@ function helpReady(then){
 }
 /*@lazy help*/
 /*@lazy-view*/
-function helpSecList(){return HELP_EXT.filter(h=>h.top).map(h=>[h.k,h.t]).concat(HELP_SECS,HELP_EXT.filter(h=>!h.top).map(h=>[h.k,h.t]));}
+function helpSecList(){return HELP_EXT.filter(h=>h.top).map(h=>[h.k,h.t]).concat(HELP_SECS,HELP_EXT.filter(h=>!h.top).map(h=>[h.k,h.t]),HELP_PART);}
 /*@lazy-end*/
 /* a section's title; before the file is in, those the "?" buttons and the game words name (HELP_T: a test holds them to
    the guide's own) */
-function helpTitle(k){const x=(LZ.mods.help?helpSecList():HELP_SECS).find(s=>s[0]===k);return x?x[1]:HELP_T[k]||'';}
+function helpTitle(k){const x=(LZ.mods.help?helpSecList():HELP_SECS).find(s=>s[0]===k);return x?x[1]:HELP_T[k]||(Object.hasOwn(RS_BY,k)?esc(RS_BY[k].n):/^b-/.test(k)&&Object.hasOwn(BUILDINGS,k.slice(2))?esc(BUILDINGS[k.slice(2)].n):'');}
 const helpTxt=h=>String(h||'').replace(/<[^>]*>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#0?39;/g,'’').replace(/&nbsp;/g,' ');
 /*@lazy help*/
 /* chapters with the sections there are; sections no chapter names, at the end */
 function helpChapters(keys){
   const have=new Set(keys),used=new Set(),out=[];
-  for(const [k,t,s] of HELP_CH){const l=s.filter(x=>have.has(x));l.forEach(x=>used.add(x));if(l.length)out.push({k,t,s:l});}
+  for(const [k,t,s,d] of HELP_CH){const l=[...new Set(s)].filter(x=>have.has(x)&&!used.has(x));l.forEach(x=>used.add(x));if(l.length)out.push({k,t,s:l,d:d||''});}
   const rest=keys.filter(x=>!used.has(x));if(rest.length)out.push({k:'more',t:'More',s:rest});
   return out;
 }
 /* the plain words of a section (no tags, no pictures), for searching */
 function helpPlain(html){
   const h=String(html||'');let v=HLP.plain.get(h);if(v!==undefined)return v;
-  v=helpTxt(h.replace(/<(svg|style|script|template)\b[\s\S]*?<\/\1>/gi,' ').replace(/<(?:br|\/p|\/li|\/dd|\/dt|\/h\d|\/div)\b[^>]*>/gi,' ')).replace(/\s+/g,' ').trim();
+  v=helpTxt(h.replace(/<(svg|style|script|template)\b[\s\S]*?<\/\1>/gi,' ').replace(/<(?:br|\/p|\/li|\/dd|\/dt|\/h\d|\/div|\/td|\/th|\/button|\/figcaption)\b[^>]*>/gi,' ')).replace(/\s+/g,' ').trim();
   if(HLP.plain.size>400)HLP.plain.clear();HLP.plain.set(h,v);return v;
 }
 /*@lazy-end*/
@@ -257,11 +269,11 @@ function helpStuckHTML(n,k){
     <div class="row">${off?'':`<button type="button" class="btn small-btn" data-act="go" data-v="gethelp">Ask a mentor</button><button type="button" class="btn ghost small-btn" data-act="help-ticket" data-k="${k}">Ask the game’s team</button>`}${board?`<button type="button" class="btn ghost small-btn" data-act="help-board" data-k="${k}">Ask on the Community Board</button>`:''}${dcBtn('Ask on Discord',1)}<a class="btn ghost small-btn" href="${Object.hasOwn(WIKI_PAGE,k)?wikiHref(WIKI_PAGE[k]):wikiSearch(helpTxt(helpTitle(k)))}" target="_blank" rel="noopener noreferrer">Look it up on the wiki ↗</a></div>
     <p class="hint">${off?`Support tickets need a connection to the game. You can write to <a href="mailto:${CONTACT}">${CONTACT}</a>.`:`A mentor is a player who knows the game and answers questions, often within minutes. A ticket goes to the team and says which section you read; their reply comes back on this page.${board?' The Community Board asks every player, under the Help tag.':''}`} The Edictum Wiki is written by players and opens in a new tab.</p>`;
 }
-function helpPage(n,body,secs){
-  if(HLP.cap){HLP.capRes={body,secs};return '';}
-  const T=Object.fromEntries(secs),chs=helpChapters(secs.map(x=>x[0])),q=HLP.q.trim(),hits=q.length>=2?helpHits(q,body,T):null;
+/* the whole guide on one page, folded (#help/all): for the browser's own Find, for printing and for the browser tests */
+function helpAllPage(n,body,secs){
+  const T=Object.fromEntries(secs),chs=helpChapters(helpKeys(secs)).map(c=>({...c,s:c.s.flatMap(k=>HELP_GROUP[k]?HELP_GROUP[k].k.filter(x=>T[x]):[k])})),q=HLP.q.trim(),hits=q.length>=2?helpHits(q,body,T):null;
   const hitK=hits?new Map(hits.secs.map(s=>[s.k,s])):null;
-  return `${helpTools(hits,T,chs)}
+  return `<p class="hp-crumb"><a href="#help">← How to play</a></p>${helpTools(hits,T,chs)}
   <nav class="help-toc" id="help-top" aria-label="Contents" tabindex="-1"><p class="lbl-h">Contents</p><div class="help-toc-g">${chs.map(c=>`<div class="help-toc-ch"><p class="help-toc-h"><a href="#help-ch-${c.k}" data-act="help-to" data-id="help-ch-${c.k}">${esc(c.t)}</a></p><ol>${c.s.map(k=>`<li><a href="#help-${k}" data-act="help-to" data-id="help-${k}">${T[k]}</a></li>`).join('')}</ol></div>`).join('')}</div></nav>
   <p class="hint help-wiki-note">Players keep the <a href="${wikiHref('Edictum_Wiki')}" target="_blank" rel="noopener noreferrer">Edictum Wiki ↗</a> as well. This guide is the game’s own answer; the wiki holds what players have written around it.</p>
   ${chs.map(c=>`<div class="help-ch" id="help-ch-${c.k}"><h2 class="h2 help-ch-h">${esc(c.t)}</h2>${c.s.map(k=>helpSecHTML(n,k,T[k],body[k]||'',hitK&&hitK.get(k))).join('')}</div>`).join('')}`;
@@ -333,9 +345,9 @@ function helpOpenSec(k,save=true,open=true){
 }
 /*@lazy-end*/
 function helpGo(id){
-  const t=document.getElementById(id);if(!t)return;
+  const t=document.getElementById(id);if(!t){const m=/^(?:help|h[hb])-([a-z0-9-]{1,40})$/.exec(id||'');if(m)helpRoute(m[1]);return;}
   if(t.classList.contains('help-sec'))helpOpenSec(t.dataset.k);
-  const h=t.classList.contains('help-sec')?t.querySelector('.help-sh'):t;
+  const h=t.classList.contains('help-sec')?t.querySelector('.help-sh,.hp-h'):t;
   if(S.nation)uxJump(h);else{h.scrollIntoView({block:'start',behavior:'auto'});try{h.focus({preventScroll:true});}catch(e){}}
 }
 /*@lazy help*/
@@ -347,7 +359,7 @@ function helpHitGo(k){
 /* search marks, in the open sections and the one-line summaries */
 /*@lazy-view*/
 function helpMarks(root){
-  const q=HLP.q.trim(),W=q.length>=2?helpWords(q):[];if(!W.length)return;
+  const q=HLP.v==='all'?HLP.q.trim():HLP.mark,W=q.length>=2?helpMarkWords(q):[];if(!W.length)return;
   const re=new RegExp(W.map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'gi');
   for(const box of root.querySelectorAll('.help-b:not([hidden]),.help-sum'))helpWrap(box,re,()=>{const m=document.createElement('mark');m.className='hq';return m;},null);
 }
@@ -446,6 +458,7 @@ function helpAfter(){
   try{helpQBtn();}catch(e){}
   const main=document.getElementById('app');const help=main&&main.querySelector('.help');
   if(help){try{helpMarks(help);}catch(e){}
+    if(HLP.focus&&LZ.mods.help){HLP.focus=false;const h1=help.querySelector('h1'),h=HLP.v&&document.getElementById('hh-'+HLP.v)||h1;if(h)requestAnimationFrame(()=>{if(!S.nation)window.scrollTo(0,0);if(h!==h1)h.scrollIntoView({block:'start'});try{h.setAttribute('tabindex','-1');h.focus({preventScroll:true});}catch(e){}});}
     if(HLP.jump){const k=HLP.jump;if(document.getElementById('hh-'+k)){HLP.jump='';if(!S.nation||HLP.late){HLP.late=false;requestAnimationFrame(()=>helpGo('help-'+k));}}else if(S.nation&&LZ.mods.help)HLP.jump='';}}
   else if(S.nation){HLP.jump='';HLP.late=false;}
   try{glossApply();}catch(e){}
@@ -461,6 +474,7 @@ function helpFind(arg){
   const W=helpWords(arg);if(!W.length)return '';const q=helpFold(arg.trim()),L=helpSecList().map(([k,t])=>[k,helpFold(helpTxt(t))]);
   let x=L.find(([k,t])=>k===q||t===q)||L.find(([,t])=>t.startsWith(q))||L.find(([,t])=>W.every(w=>t.includes(w)));if(x)return x[0];
   const g=GLOSS.findIndex(g=>new RegExp(`^(?:${g[0]})$`,'i').test(arg.trim()));if(g>=0)return GLOSS[g][3];
+  const b=helpSeek(arg)[0];if(b&&b.g!=='why'&&!HELP_PG[b.k])return b.k;
   let best=null;for(const s of helpIndex()){const f=helpFold(s.x);if(!W.every(w=>f.includes(w)))continue;let n=0;for(const w of W){let i=-1;while((i=f.indexOf(w,i+1))>=0)n++;}if(!best||n>best.n)best={k:s.k,n};}
   return best?best.k:'';
 }
@@ -482,13 +496,13 @@ function helpBoardAsk(k){
   requestAnimationFrame(()=>{const i=document.getElementById('cb-f-x')||document.getElementById('cb-f-ti');if(i)try{i.focus();if(i.setSelectionRange)i.setSelectionRange(i.value.length,i.value.length);}catch(e){}});
 }
 /*@lazy-end*/
-function helpOpenAt(k){uxOpen('help',()=>{helpOpenSet().add(k);helpOpenSave();},'#hh-'+k);}
+function helpOpenAt(k){helpRoute(k);}
 document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-act]');
   if(!el){const g=e.target.closest&&e.target.closest('.gl');if(g){GLP.anchor===g?glossHide(true):glossShow(g);return;}if(GLP.anchor&&!(e.target.closest&&e.target.closest('.gl-pop')))glossHide(true);return;}
   const a=el.dataset.act,k=el.dataset.k||'';
-  if(a==='help-for'||a==='help-open'){glossHide(true);if(!S.nation){helpOpenSec(k);helpGo('help-'+k);return;}if(S.view==='help'){helpGo('help-'+k);return;}helpOpenAt(k);return;}
-  if(a==='gl-more'){glossHide(true);if(document.getElementById('help-'+k)){helpGo('help-'+k);return;}if(S.nation)helpOpenAt(k);return;}
+  if(a==='help-for'||a==='gl-more'&&S.view!=='help'&&S.nation){glossHide(true);helpPanel(k,el);return;}
+  if(a==='help-open'||a==='gl-more'){glossHide(true);helpGo('help-'+k);return;}
 });
 /*@lazy help*/
 /* the guide's own buttons and its search box */
@@ -507,29 +521,32 @@ document.addEventListener('input',e=>{const t=e.target;if(!t||t.id!=='help-q')re
 document.addEventListener('keydown',e=>{
   const t=e.target;if(!t||t.id!=='help-q')return;
   if(e.key==='Escape'&&t.value){e.preventDefault();e.stopPropagation();t.value='';HLP.q='';clearTimeout(HLP.t);render();}
-  else if(e.key==='Enter'){e.preventDefault();clearTimeout(HLP.t);HLP.q=String(t.value||'').slice(0,80);render();const b=document.querySelector('.help-hit');if(b)helpHitGo(b.dataset.k);}
+  else if(e.key==='Enter'){e.preventDefault();clearTimeout(HLP.t);HLP.q=String(t.value||'').slice(0,80);render();const r=document.querySelector('.hp-res a');if(r){r.click();return;}const b=document.querySelector('.help-hit');if(b)helpHitGo(b.dataset.k);}
 },true);
 /*@lazy-end*/
-/* a link to a section: #help/<key> */
+/* a link to a page of the guide: #help/<key>, before founding too. A return to it (Back) puts it back where it was left,
+   which the history entry knows (uxEntry); a link starts at its top */
 uxHashView=(f=>function(h){
-  const m=/^help\/([a-z0-9-]{1,40})$/.exec(h||'');
-  if(m){const k=m[1];helpOpenSet().add(k);HLP.jump=k;UXP.pending={view:'help',setup:null,target:'#hh-'+k};if(!S.nation)S.foundHelp=true;return 'help';}
-  return f.apply(this,arguments);})(uxHashView);
+  const m=/^help(?:\/([a-z0-9-]{1,40}))?$/.exec(h||'');
+  if(!m){if(!h&&!S.nation&&S.foundHelp){S.foundHelp=false;setTimeout(render,0);}return f.apply(this,arguments);}
+  helpSet(m[1]||'',HLP.mark);if(!S.nation)S.foundHelp=true;
+  if(!(history.state&&history.state.uxEntry)){HLP.focus=!!m[1];UXP.pending={view:'help',setup:null,target:''};}
+  return 'help';})(uxHashView);
+/* the menu opens the guide's front page; a jump to a part of it (uxOpen, tutGo: #hh-<key>, #help-<key>) its own page */
+go=(f=>function(v){if(v==='help'&&!HLP.keep)helpSet('');return f.apply(this,arguments);})(go);
+const helpAim=t=>{const m=/^#?(?:help|h[hb])-([a-z0-9-]{1,40})$/.exec(typeof t==='string'?t:'');if(m){helpSet(m[1]);HLP.focus=true;}return !!m;};
+uxOpen=(f=>function(view,setup,target){if(view==='help'&&helpAim(target))return f.call(this,view,setup,'');return f.apply(this,arguments);})(uxOpen);
+tutGo=(f=>function(v,b,to){if(v==='help'&&helpAim(to))return f.call(this,v,b,'');return f.apply(this,arguments);})(tutGo);
+uxKey=(f=>function(){return S.view==='help'?'help:'+HLP.v:f.apply(this,arguments);})(uxKey);
+/* the "?" beside a page's title and a game word open their topic in a panel beside the page (the guide's file draws it) */
+function helpPanel(k,from){if(innerWidth<700){helpRoute(k);return;}HLP.pn={k,from:from||null};if(helpReady(helpPanelDraw))helpPanelDraw();}
 /* the game's search (Ctrl/Cmd + K) finds the guide's words too, after its titles */
 navQjItems=(f=>function(query){
   const out=f.apply(this,arguments),q=String(query||'').trim();if(q.length<3||!S.nation||!helpReady(navQjList))return out;
-  const W=helpWords(q);if(!W.length)return out;const have=new Set(out.map(x=>x.v));let i=out.reduce((m,x)=>Math.max(m,x.i||0),0)+2000,n=0;
-  for(const s of helpIndex()){
-    if(have.has('help:'+s.k))continue;const f2=helpFold(s.x);if(!W.every(w=>f2.includes(w)))continue;
-    const at=f2.indexOf(W[0]),a=Math.max(0,at-24),snip=(a?'…':'')+s.x.slice(a,at+40).trim()+'…';
-    out.push({v:'helpq:'+s.k,l:`${s.t} · “${snip}”`,g:'How to play',s:5,i:i++});if(++n>=6)break;
-  }
-  return out;})(navQjItems);
+  return out.concat(helpQuick(q,new Set(out.map(x=>x.v)),out.reduce((m,x)=>Math.max(m,x.i||0),0)+2000));})(navQjItems);
 navQjGo=(f=>function(v){
   const m=/^helpq:([a-z0-9-]{1,40})$/.exec(v||'');if(!m)return f.apply(this,arguments);
-  navQjClose(false);const k=m[1],inp=document.getElementById('qj-in');HLP.q=inp?String(inp.value||'').trim().slice(0,80):HLP.q;
-  uxOpen('help',()=>{helpOpenSet().add(k);},`#hb-${k} mark.hq`);
-  setTimeout(()=>{if(S.view==='help'&&!document.querySelector(`#hb-${CSS.escape(k)} mark.hq`))helpGo('help-'+k);},400);})(navQjGo);
+  const inp=document.getElementById('qj-in'),q=inp?String(inp.value||'').trim().slice(0,80):'';navQjClose(false);HLP.mark=q;helpRoute(m[1]);})(navQjGo);
 /* sections the guide lacked (2026-11-20), and a glossary of the game's words */
 /*@lazy help*/
 {
@@ -544,7 +561,8 @@ H('studios','The Studios',()=>`<p>Each part of your nation’s look has a studio
   <li><b>Flag Studio.</b> Tradition presets, pattern and proportions (from square to swallowtail and pennant), canton, border, stripes, colours, an emblem or your coat of arms, words, and variants: civil and naval ensigns, a war flag and the leader’s standard. Up to ${num(typeof FGL_MAX!=='undefined'?FGL_MAX:0,24)} ${to('flag-layers','layers')}, Surprise me, a remix of a neighbour’s flag, ${num(typeof FSV_MAX!=='undefined'?FSV_MAX:0,6)} saved versions and a check against the rules of good flag design. Export it as SVG or PNG.</li>
   <li><b>Arms Studio.</b> The shield and its tinctures, one to three charges and where they stand, and the full achievement: crest, supporters, mantling, compartment and a motto of your own. It checks your heraldry and writes the blazon out in words. Your arms appear on your nation page, banknotes, coins, passport and city crests, and on your flag if you like.</li>
   <li><b>Note Studio.</b> Banknotes, front and back, horizontal or vertical, and coins: style and era, colour for the whole series or one value, type, guilloché, ornament, security features and effects. ${typeof CU_DENOMS!=='undefined'?CU_DENOMS.length:10} notes and ${typeof CU_COINS!=='undefined'?CU_COINS.length:6} coins make a series, and a new series can be issued once a day. Some eras open as you grow: Deco with three cities, Polymer with six (or after two weeks), Future on the Moon. See ${to('currency','Currencies')}.</li>
-  <li><b>Script Studio.</b> Your nation’s own alphabet: 36 signs, A to Z and 0 to 9, from one of nineteen families of signs, blended with a second if you like. Choose the pen, the ink and the numerals, have a single letter drawn again, lock the letters you like, or draw a letter yourself. Keep up to five alphabets to compare. It shows on your nation page and, if you wish, on your arms, banknotes, coins, flag and identity card, on the map, your towns and your airline, over your edicts, and in your letters and chat lines, where words between [[ and ]] are written in it, with a Translate button beside them. The museum keeps the scripts you wrote in before, and any member of the Assembly can propose a nation’s script as the region’s own.</li></ul>
+  <li><b>Script Studio.</b> Your nation’s own alphabet: 36 signs, A to Z and 0 to 9, from one of nineteen families of signs, blended with a second if you like. Choose the pen, the ink and the numerals, have a single letter drawn again, lock the letters you like, or draw a letter yourself. Keep up to five alphabets to compare. It shows on your nation page and, if you wish, on your arms, banknotes, coins, flag and identity card, on the map, your towns and your airline, over your edicts, and in your letters and chat lines, where words between [[ and ]] are written in it, with a Translate button beside them. The museum keeps the scripts you wrote in before, and any member of the Assembly can propose a nation’s script as the region’s own.</li>
+  <li><b>Card Studio.</b> The backs of the cards you play in ${to('parpari','Par Pari')}. It opens on Par Pari’s own page; you can try every piece there from the first day, and keep a design once you have reached Vellum.</li></ul>
   <p>Some shields, tinctures, charges, patterns and colours are locked. Achievements, collections, buildings and packs from the Shop open them, and a locked one says what it needs.</p>`);
 H('borders','Border agreements',()=>{const B=BD_RULES,d=B.durs.filter(x=>x>0);return `<p>Neighbouring player nations can agree where the borders between them run. On the Diplomacy page’s Treaties tab, under <b>Border agreements</b>, tick up to ${word(B.maxP-1)} neighbours and choose <b>Draw the border on the map</b>. Paint each nation’s side, and a buffer zone that nobody claims, with brushes of one, seven or nineteen hexes, or let <b>Suggest a fair split</b> give each free hex to the nearer nation. Land, lakes and sea can all be painted, up to ${fmt0(B.maxCells)} hexes in one agreement, and every nation needs at least one.</p>
   <p>Every side must accept, and any side can draw it again (a counter-proposal) or decline. An agreement runs for ${d.join(' or ')} days${B.durs.includes(0)?', or until a side ends it':''}; a reminder comes ${day(B.warn)} days before a timed one runs out, and it carries on when everyone renews it. A nation may have ${B.max} agreements in force or waiting. Ending one takes ${day(B.notice)} days’ notice.</p>
@@ -593,16 +611,17 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&typeof t.value==='s
 /*@lazy help*/
 /* a section's one line, for its card in a chat */
 /*@lazy-view*/
-function helpCardSum(k){try{const x=HELP_SUM[k];return typeof x==='function'?x():x||'';}catch(e){return '';}}
+function helpCardSum(k){try{if(Object.hasOwn(RS_BY,k)){const r=RS_BY[k];return `${hrtTierName(r.k,r.t)} · ${r.cost} credits. ${cap1(rsFxParts(r.fx).slice(0,3).join(', ')||'Opens '+hrtGives(r.i).map(g=>helpTxt(g[1])).join(', '))}`;}if(/^b-/.test(k)&&hbdOk(k.slice(2)))return helpFirst(BUILDINGS[k.slice(2)].d);const x=HELP_SUM[k];return typeof x==='function'?x():x||'';}catch(e){return '';}}
 /* the guide's lists, for the browser tests (after lzLoad('help')) */
 /*@lazy-view*/
-function helpProbe(){return {HELP_EXT,HELP_CH,HELP_SUM,helpSecList,helpForYou,helpChapters,helpIndex,helpFind};}
+function helpProbe(){return {HELP_EXT,HELP_CH,HELP_SUM,HELP_GROUP,HELP_PART,HELP_IN,HELP_PG,HELP_TIPS,HELP_PICS,HELP_DATES,HELP_NEW,HWY_LIST,RS,HRT_FX,hrtTakes,hrtCross,hrtGives,hbdKeys,helpSeek,helpSecList,helpForYou,helpChapters,helpIndex,helpFind};}
 /*@lazy-end*/
 rgcCardOf=(f=>function(c){if(c&&c.k==='help')return typeof c.s==='string'&&/^[a-z0-9-]{1,40}$/.test(c.s)?{k:'help',s:c.s}:null;return f.apply(this,arguments);})(rgcCardOf);
 rgcCardHTML=(f=>function(c,m,nm){
   if(!c||c.k!=='help')return f.apply(this,arguments);
   const on=helpReady(rgcPaint),t=helpTitle(c.s),sum=on?helpCardSum(c.s):'';
-  return `<div class="rgc-cd"><p class="rgc-cd-t">How to play</p><p class="rgc-cd-big">${t?`<button type="button" class="linkish" data-act="help-open" data-k="${esc(c.s)}">${esc(helpTxt(t))}</button>`:'A section of the guide'}</p>${sum?`<p class="hint">${esc(sum)}</p>`:''}</div>`;})(rgcCardHTML);
+  const tec=Object.hasOwn(RS_BY,c.s),art=tec?rsArt(c.s):'';
+  return `<div class="rgc-cd${art?' has-rsart rgc-tec':''}">${art}<p class="rgc-cd-t">${tec?'Technology':'How to play'}</p><p class="rgc-cd-big">${t?`<button type="button" class="linkish" data-act="help-open" data-k="${esc(c.s)}">${esc(helpTxt(t))}</button>`:'A section of the guide'}</p>${sum?`<p class="hint">${esc(sum)}</p>`:''}</div>`;})(rgcCardHTML);
 
 /* ───────── war, round two (21 November 2026) ─────────
    The owner's redesign: a war is declared for an aim (WAR_GOALS: a border war takes at most BORDER_CAP hexes, a

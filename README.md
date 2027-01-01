@@ -87,6 +87,9 @@ or an email address if they like), and **Firestore** holds the shared world.
 - `bugs/<id>`: a player's bug report (title, text, where, how often, technical details, nation) and an
   admin's verdict (state, note); `bugImg/<id>` its screenshot, sent in the same batch. The player and
   admins read them; only admins change the state; `blimits/<uid>` `{b}` paces them to one a minute.
+- `helpUse/<uid>`: `{t, v: {<topic>: 1 | -1}, q: [<text>]}`, whether the player found each topic of How to play useful
+  and their last twelve searches of it that found nothing (`game/parts/js/2027-01-09-help-votes.js`). The player writes
+  it, at most once in 30 seconds; the player and admins read it. Deleting the account deletes it.
 - `mod/<uid>`: a moderator hid a nation from the other players, or removed it (so its owner's
   browser drops its copy). Everyone reads these. `bans/<uid>`: a banned account; it may save no
   nation, post or report. The player and admins read it.
@@ -647,6 +650,8 @@ within five minutes) and a number on the Help menu item until it is read. Admins
 **Help queries** page (`#admin-help`), in three lists (To answer, Waiting for the player, Recently closed):
 **Send reply** keeps the ticket open for the player, **Send and close** ends it; a ticket can also be closed
 without a reply, reopened, or deleted as spam. Banned players can still send tickets, and write back, to appeal.
+For an admin the page has a second tab, **The guide**: the topics of How to play most often called useful and not
+useful, and the guide searches that found nothing, from the 400 `helpUse/` records written last.
 
 **Deleting an account.** The account menu's **Delete my nation and account** removes the player's
 posts in every region, their support tickets, their nation, summary and space record, their pacing records and their
