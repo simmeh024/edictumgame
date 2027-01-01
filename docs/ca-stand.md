@@ -102,7 +102,7 @@ writes are gated again. The page asks, draws and fetches nothing where ca1 is of
 1. A full refund is the tier I price of each unit, as the config has it on the day of the answer.
 2. Only Muster Day's own units go. What the player built stays.
 3. Divisions left empty go; one that still holds other units stays.
-4. The free base stays, with its free move.
+4. The free base stays, with its free move and its buildings, also those that moved in from the cities (#808).
 5. The question waits for the first visit, then stands for 7 days of the region's time.
 6. No answer means the army is kept. An answer is final.
 7. Not while a division is away, in a drill, in refit or under siege. A war by itself does not stop it.

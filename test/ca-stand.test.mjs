@@ -10,6 +10,7 @@
 //   - the refund is the specification's for every size, each material rounded up once;
 //   - the answer and the refund are sealed in the ledger in one transaction, every seal sound; sent twice it pays once; refused late,
 //     from an older revision, answered otherwise, in a real region while ca1 is off; nothing is written by a refusal;
+//   - the city's military buildings that moved into the base (#808) stay there, and so does their mark;
 //   - the op is ca1's, paced and dispatched behind the gate; the page asks once, at the first visit, and only where ca1 is on.
 // On the emulators: test/ca-stand-store.test.mjs (test:admin). In a browser: test/ca-stand-e2e.mjs.
 //   node --test test/ca-stand.test.mjs   (in npm run test:fx)
@@ -141,6 +142,13 @@ test('stood down: every unit and its price sealed in one go; the base stays; sen
   const e = entries(db).filter(x => x.o === 'stand'); assert.deepEqual(e.map(x => [x.k, x.x || x.m, x.v ?? x.c]), [['stand', 'down', 45], ['disband', RIFLE, 30], ['disband', TANK, 15], ['refund', 'iron', 165], ['refund', 'goods', 53], ['refund', 'oil', 30], ...ids.map(d => ['div', d, 'disband'])].map(x => x)); assert.ok(e.filter(x => x.k !== 'div').every(x => x.r === id)); assert.ok(e.every(x => x.t === e[0].t));
   assert.deepEqual(ledgerCounts(db.store.get('caLedger/' + U)), {}); sound(db); const was = J([...db.store]), again = await run(db, { a: 'down', rv: 1 }, T0 + 3000); assert.deepEqual([again.dup, again.n, again.p, again.rfo], [true, 45, p, r.rfo]); assert.deepEqual(J([...db.store]), was, 'nothing is paid twice');
   await same(db, () => run(db, { a: 'keep' }), 'ca_sd_done');
+});
+test('the city’s military buildings, moved into the base (#808), stay there with their mark, whichever answer comes', async () => {
+  for (const a of ['keep', 'down']) {
+    const db = await mustered(), b = db.store.get(`caForces/${U}/bas/${force(db).mu.base}`), lv = { barracks: 4, staff: 1 }; b.lv = 4; b.bb = Object.fromEntries(Object.entries(lv).map(([k, l]) => [k, { lv: l, mu: true, at: T0, done: T0 }]));
+    force(db).mb = { t: T0 + 5, g: FR, b: force(db).mu.base, l: lv, cv: 3 }; const was = J(b), A = J(force(db)); await run(db, { a: 'see' }); await run(db, { a, rv: 1 }, T0 + 2000); const Z = J(force(db));
+    assert.deepEqual(Z.mb, A.mb, a); assert.deepEqual(db.store.get(`caForces/${U}/bas/${A.mu.base}`), was, a); const rest = ({ t: _t, mu: _m, div: _d, rs: _s, rv: _r, rfo: _f, ...x }) => x; assert.deepEqual(rest(Z), rest(A), a + ': nothing else of the record changes'); sound(db);
+  }
 });
 test('what the player built since stays, with its division; what was lost is not paid for; other refunds wait on', async () => {
   const db = await mustered(), A = force(db), [g, s] = Object.keys(A.div).sort((a, b) => A.div[a].n - A.div[b].n), old = { id: 'cfAAAAAAAAAA_0', r: { iron: 9 }, t: 1 };

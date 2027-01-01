@@ -3,6 +3,8 @@
 //   - another stands it down: units, divisions, refund and ledger in one transaction; its base, its public summary's base and its
 //     morale stay, its title is worked out again;
 //   - answers at the same moment: twice "stand down" pays once; "keep" and "stand down" together, one of them alone counts;
+//   - the city's military buildings that moved into the base (#808) stay there, marked in the army record and the public summary,
+//     whichever answer comes, and move all the same when the army was stood down first;
 //   - the ledger's chain is whole after each of them;
 //   - through the civic callable: a real region's nation is refused while ca1 is off (ca_off), and nothing is written there; a test
 //     account answers in the Forbidden Reach's own database alone; signed out, refused.
@@ -18,6 +20,7 @@ await import('../functions/index.js');
 const DB = await import('../functions/db.js');
 const M = await import('../functions/ca-muster-day.js');
 const S = await import('../functions/ca-stand.js');
+const V = await import('../functions/ca-bld-move.js');
 const B = await import('../functions/ca-bases.js');
 const F = await import('../functions/ca-forces.js');
 const L = await import('../functions/ca-ledger.js');
@@ -52,8 +55,8 @@ const sealed = async uid => { const r = await L.ledgerEntries(reach, uid), e = r
 async function wipe(d, u) { await F.forcesForget(d, u); await L.ledgerForget(d, u); await d.doc('nations/' + u).delete(); await d.doc(F.CA_PUBLIC + '/' + u).delete(); }
 async function clean() { for (const u of UIDS) { await wipe(reach, u); await wipe(db, u); } await reach.doc(B.BASE_REG + '/' + REG).delete(); await db.doc(G.CA_DOC).delete(); G.caForget(); C.caCfgForget(); }
 /* a nation of 4.5 brigades on the map of the Reach, mustered: 45 units */
-async function mustered(uid, cap = CAP[Math.floor(CAP.length / 2)]) {
-  const j = { name: 'Nation ' + uid, reg: REG, loc: { r: Math.floor(cap / COLS), c: cap % COLS }, cities: [{ c: cap, nm: 'Cap' }], founded: 100 };
+async function mustered(uid, cap = CAP[Math.floor(CAP.length / 2)], b = []) {
+  const j = { name: 'Nation ' + uid, reg: REG, loc: { r: Math.floor(cap / COLS), c: cap % COLS }, cities: [{ c: cap, nm: 'Cap', b }], founded: 100 };
   await reach.doc('nations/' + uid).set({ reg: REG, name: j.name, army: 4.5, j: JSON.stringify(j) });
   const cfg = await C.caCfgLoad(), row = (await M.musterRegionPlan(reach, REG, cfg.vals)).find(r => r.uid === uid);
   await M.musterNation(reach, uid, { reg: REG, row, vals: cfg.vals, cv: cfg.v }); return armyOf(reach, uid);
@@ -79,6 +82,25 @@ async function standsDown() {
   await assert.rejects(op('cstB', { a: 'down', rv: A.rv + 1 }), e => code(e) === 'ca_sd_stale'); const r = await op('cstB', { a: 'down', rv: A.rv }), Z = await armyOf(reach, 'cstB');
   assert.deepEqual([r.n, r.p, r.rv, Z.rv, Z.div, Z.rs], [45, P45, A.rv + 1, A.rv + 1, {}, {}]); assert.deepEqual(Z.rfo.map(x => x.r), [P45]); assert.deepEqual(await basesOf(reach, 'cstB'), bas); assert.deepEqual((await reach.doc(F.CA_PUBLIC + '/cstB').get()).data().bases, pub.bases);
   const e = await sealed('cstB'); assert.deepEqual(e.map(x => x.k), ['stand', 'disband', 'disband', 'refund', 'refund', 'refund', 'div', 'div']); assert.deepEqual(L.ledgerCounts((await reach.doc('caLedger/cstB').get()).data()), {}); assert.equal((await reach.doc(F.CA_PUBLIC + '/cstB').get()).get('title'), 'militia', 'and it is no power any more');
+}
+
+test('the city’s military buildings stay in the base they moved into (#808), whichever answer comes; an army stood down first does not stop them', async () => {
+  await C.caCfgLoad(); const conf = db.doc(C.CFG_SRV); await conf.update({ over: STAND_IN }); C.caCfgForget();
+  try { await withBuildings(); } finally { await conf.update({ over: {} }); C.caCfgForget(); }
+});
+async function withBuildings() {
+  const old = (k, x = {}) => ({ k, s: 1e12, d: 1e12 + 1, ...x }), BLD = [old('barracks', { ug: 2 }), old('armoury'), old('staffhq'), old('farm')], WANT = { barracks: 3, depot: 1, staff: 1 };
+  const move = async uid => { const c = await C.caCfgLoad(); return V.moveNation(reach, uid, { reg: REG, vals: c.vals, cv: c.v }); }, pub = async uid => (await reach.doc(F.CA_PUBLIC + '/' + uid).get()).data(), lv = b => Object.fromEntries(Object.entries(b.bb || {}).map(([k, x]) => [k, x.lv]));
+  const whole = async uid => { const r = await L.ledgerEntries(reach, uid); assert.equal(L.ledgerVerify(r.head, r.entries).ok, true, uid); return r.entries.filter(e => e.o === 'bldMove').length; };
+  for (const [uid, a, title] of [['cstA', 'keep', 'regional'], ['cstB', 'down', 'militia']]) {
+    await mustered(uid, undefined, BLD); assert.equal((await move(uid)).n, 3); await reach.doc(F.CA_PUBLIC + '/' + uid).update({ title: 'regional' });
+    const A = await armyOf(reach, uid), bas = await basesOf(reach, uid), P = await pub(uid); assert.deepEqual(lv(bas[0]), WANT); assert.ok(A.mb && P.mb === A.mb.t); const q = await op(uid, { a: 'see' }); assert.equal(q.n, 45, 'only units are asked about'); await op(uid, { a, rv: q.rv });
+    const Z = await armyOf(reach, uid), Q = await pub(uid); assert.deepEqual([Z.mu.a.k, Z.mb], [a, A.mb]); assert.deepEqual(await basesOf(reach, uid), bas, 'the base and its buildings as they were'); assert.deepEqual([Q.title, Q.mb, Q.bases], [title, P.mb, P.bases], 'the summary keeps the mark, written again or not');
+    assert.deepEqual(await move(uid), { uid, already: true }); await whole(uid); await wipe(reach, uid);
+  }
+  const A = await mustered('cstC', undefined, BLD), r = await op('cstC', { a: 'down', rv: A.rv }), B1 = await armyOf(reach, 'cstC'); assert.equal((await move('cstC')).n, 3); const Z = await armyOf(reach, 'cstC');
+  assert.deepEqual([Z.mu, Z.rfo, Z.rv, Z.div, Z.rs], [B1.mu, r.rfo, B1.rv, {}, {}], 'the answer and the refund wait on as they were'); assert.deepEqual(lv((await basesOf(reach, 'cstC'))[0]), WANT); assert.equal((await pub('cstC')).mb, Z.mb.t);
+  const again = await op('cstC', { a: 'down', rv: A.rv }); assert.deepEqual([again.dup, again.p], [true, P45]); assert.ok(await whole('cstC') > 0);
 }
 
 test('at the same moment: two that stand it down pay once; of two different answers one counts', async () => {
