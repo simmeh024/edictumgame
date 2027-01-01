@@ -247,7 +247,7 @@ function jvcThatWay(c,cap,dir){
 }
 /* the region's calls, as the server keeps them */
 function jvcConnect(){if(hmQuiet())return;
-  if(!S.db||S.mode!=='world'&&!(OBS&&S.obsOn))return;
+  if(!S.db||S.mode!=='world'&&!LOOK&&!(OBS&&S.obsOn))return;
   const reg=REG.id;if(JV.creg===reg&&JV.cunsub)return;
   if(JV.cunsub)try{JV.cunsub();}catch(e){}
   JV.creg=reg;JV.calls=new Map();

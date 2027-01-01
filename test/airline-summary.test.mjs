@@ -69,5 +69,5 @@ test('its own livery and name, and names are escaped', () => {
 test('it stands above the paragraph on the currency, on both pages, and visitors’ pages say who is looking', () => {
   assert.deepEqual(load({ R: [go('pax', 1)] }).told().map(p => /national airline/.test(p) ? 'air' : p), ['one', 'two', 'air', 'money']);
   assert.deepEqual(load({ mine: false }).told(), ['one', 'two', 'money']);
-  assert.ok(src.includes('vlOverview(x,describe(n,x),now)')); assert.ok(src.includes('${describe(n).map('));
+  assert.ok(src.includes('vlOverview(x,describe(n,x),now)')); assert.ok(src.includes('${vlOverview(x,describe(n),now).map('));
 });

@@ -26,6 +26,7 @@
 .ccd-tp-l li{display:flex;justify-content:space-between;align-items:center;gap:8px}
 /* 12: the layout card in Settings › Display */
 .ccd-chip{margin-left:6px;vertical-align:middle}
+#set-layout .hint+.tog{margin-top:12px}
 .ccd-nvo-h{margin:16px 0 2px}
 .ccd-nvo{list-style:none;margin:8px 0 10px;padding:0;display:flex;flex-direction:column;gap:4px}
 .ccd-nvo-r{display:flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid var(--rule);border-radius:8px;background:var(--sheet)}

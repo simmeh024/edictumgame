@@ -397,7 +397,7 @@ function jvRecount(){setTimeout(()=>{try{if(S.nation&&!OBS)commit(clone(S.nation
 
 /* the region's ventures, as the server keeps them */
 function jvConnect(){if(hmQuiet())return;
-  if(!S.db||S.mode!=='world'&&!(OBS&&S.obsOn))return;
+  if(!S.db||S.mode!=='world'&&!LOOK&&!(OBS&&S.obsOn))return;
   const reg=REG.id;if(JV.reg===reg&&JV.unsub)return;
   if(JV.unsub)try{JV.unsub();}catch(e){}
   JV.reg=reg;JV.ready=false;

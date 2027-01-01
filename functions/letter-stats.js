@@ -9,7 +9,7 @@ import { Timestamp } from 'firebase-admin/firestore';
 export const DAY = 86400000, LS_DAYS = [7, 30], LS_READ = 20000, LS_TOP = 15, LS_CHART = 30, LS_REPORTS = 10;
 const str = (v, max = 128) => typeof v === 'string' ? v.slice(0, max) : '';
 const NOTES = new Set(['congrats', 'protest', 'condol', 'friend', 'ultim', 'treaty']);
-const ATTS = new Set(['deal', 'peace', 'ally', 'city', 'ach']);
+const ATTS = new Set(['deal', 'peace', 'ally', 'city', 'ach', 'look']);
 export const lsDayKey = t => new Date(t).toISOString().slice(0, 10);
 
 /* the letters of the window, boiled down. rows: {by, to, t, g?, k?, a?} (one per copy) */

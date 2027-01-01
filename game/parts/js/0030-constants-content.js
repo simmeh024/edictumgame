@@ -17,6 +17,7 @@ const STATS = {
   civil:{n:'Civil Rights',r:'Most Liberal',g:1},
   econ:{n:'Economic Freedom',r:'Most Free-Market',g:0},
   pol:{n:'Political Freedom',r:'Most Democratic',g:1},
+  gdp:{n:'GDP',r:'Largest Economies',g:1},
   wealth:{n:'Prosperity',r:'Richest Citizens',g:1},
   equal:{n:'Income Equality',r:'Most Equal Incomes',g:1},
   health:{n:'Public Health',r:'Healthiest Citizens',g:1},
@@ -43,7 +44,7 @@ const CENSUS_GROUPS = [
   ['National power',['potentia']],
   ['People',['pop','happy','health','edu','safety','crime']],
   ['Freedoms',['civil','econ','pol']],
-  ['Economy',['wealth','equal','tax','sci','tour']],
+  ['Economy',['gdp','wealth','equal','tax','sci','tour']],
   ['Society and values',['culture','relig','cons','env','weird']],
   ['The state',['area','army','dev','host','mil','corrupt']]
 ];

@@ -16,7 +16,7 @@ sets up once.
   stops everything.
 - **Letters**: up to 2,500 characters, as a plain letter or a formal note (Congratulation, Protest, Condolence,
   Friendship, Ultimatum, Treaty). A letter can answer another (it quotes a few words of it) and carry one
-  attachment: a trade offer, a peace offer, an alliance invitation, a city or an achievement. The reader's card
+  attachment: a trade offer, a peace offer, an alliance invitation, a city, an achievement or a request to observe the nation ([observe.md](observe.md)). The reader's card
   shows the attachment as it stands now, with the buttons of its own page (Accept, Decline, Join, Accept peace,
   Show on the map).
 - **Tools**: a draft per conversation (kept in the browser), Ctrl+Enter to send, day dividers and full times,

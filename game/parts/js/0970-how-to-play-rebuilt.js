@@ -670,7 +670,7 @@ function wrKeep(reg,m){
     if(localStorage.getItem(k)!==s)localStorage.setItem(k,s);}catch(e){}
 }
 function wrConnect(){if(hmQuiet())return;
-  if(!S.db||S.mode!=='world'&&!(OBS&&S.obsOn))return;
+  if(!S.db||S.mode!=='world'&&!LOOK&&!(OBS&&S.obsOn))return;
   const reg=REG.id;if(WR.reg===reg&&WR.unsub)return;
   if(WR.unsub)try{WR.unsub();}catch(e){}
   if(WR.reg!==reg){WR.docs=wrKept(reg);WR.rev++;}

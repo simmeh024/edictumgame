@@ -44,4 +44,10 @@ no other edict on the desk has, else its second, its third, and then one of its 
 (`edictum.edpics`) with the last twelve drawings that left the desk, so an edict keeps its picture while it waits and a
 picture does not come back at once.
 
-A device that saves data (`navigator.connection.saveData`) and the high-contrast settings have no pictures at all.
+## Without pictures
+
+A player can turn them off: *Show pictures on edicts*, in Settings › Display › Your layout, free for everyone and kept on the
+device (`edictum.edpicoff`). `edPicOff` is the one place that decides; a device that saves data
+(`navigator.connection.saveData`) has none either. Then no drawing and no table is fetched, and the mark `data-nopics` on the
+page closes the room the pictures had (the last rules of `css/2026-12-31-edict-page.css`). The high-contrast settings hide
+the pictures too.

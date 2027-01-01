@@ -16,7 +16,7 @@ test('the callable entry gate admits delegate lookups and rejects unknown operat
   const civic=fs.readFileSync(new URL('../functions/civic.js',import.meta.url),'utf8');
   const constants=civic.slice(civic.indexOf('const ASSEMBLY_ACTS ='),civic.indexOf('/* One vCPU'));
   const gate=civic.match(/^  if \(!CIVIC_OPS\.has\(op\).+$/m)[0];
-  const context=vm.createContext({HttpsError:class extends Error{constructor(code,message){super(message);this.code=code;}},...Object.fromEntries(['isAllianceOp','isCeaseOp','isPeaceOp','isMuteOp','isWarnMeOp','isPlanOp','isAlmEvOp','isTreatyOp','isBorderOp','isRegionChatOp','isAmbOp','isMtOp','isSupplyOp','isLandOp','isVentureOp','isMarketOp','isRiddleOp','isColloquiumOp','isCouncilOp','isCertamenOp','isSymOp','isParPariOp','isFlagUpOp','isGifOp','isFaOp','isFrScenarioOp','isBaseOp','isDivOp','isReadyOp','isMusterOp','isStandOp','isGatewayOp','isCmdOp','isCasusOp','isMarchOp','isOddsOp','isSpyOp','isPhaseOp','isSectionOp','isPowerOp','isOrderOp','isRefitOp','isDrillOp','isSiegeOp','isServerPageOp','isServerStepOp','isMarkOp','isLeaveOp'].map(k=>[k,()=>false]))});
+  const context=vm.createContext({HttpsError:class extends Error{constructor(code,message){super(message);this.code=code;}},...Object.fromEntries(['isAllianceOp','isLookOp','isCeaseOp','isPeaceOp','isMuteOp','isWarnMeOp','isPlanOp','isAlmEvOp','isTreatyOp','isBorderOp','isRegionChatOp','isAmbOp','isMtOp','isSupplyOp','isLandOp','isVentureOp','isMarketOp','isRiddleOp','isColloquiumOp','isCouncilOp','isCertamenOp','isSymOp','isParPariOp','isFlagUpOp','isGifOp','isFaOp','isFrScenarioOp','isBaseOp','isDivOp','isReadyOp','isMusterOp','isStandOp','isGatewayOp','isCmdOp','isCasusOp','isMarchOp','isOddsOp','isSpyOp','isPhaseOp','isSectionOp','isPowerOp','isOrderOp','isRefitOp','isDrillOp','isSiegeOp','isServerPageOp','isServerStepOp','isMarkOp','isLeaveOp'].map(k=>[k,()=>false]))});
   vm.runInContext(constants+'\nthis.admit=op=>{'+gate+'};',context);
   assert.doesNotThrow(()=>context.admit('chatDelegates'));
   assert.throws(()=>context.admit('notAnOperation'),/Unknown request/);
@@ -25,14 +25,16 @@ test('the callable entry gate admits delegate lookups and rejects unknown operat
 test('the real runtime request wrapper allows delegate reads while observing and keeps writes blocked',async()=>{
   const shim=fs.readFileSync(new URL('../src/shim.js',import.meta.url),'utf8');
   const start=shim.indexOf('  async function call(name, data)'),end=shim.indexOf('  /* battles are rolled',start);
-  for(const mode of ['player','observe','preview']){
+  for(const mode of ['player','observe','preview','look']){
     const requests=[],A={auth:{currentUser:{getIdToken:async()=> 'test-token'}},fn:'http://test.invalid'};
-    const call=new Function('A','isObj','pviewing','observing','readOnly','mapError','within','fetch',shim.slice(start,end)+'\nreturn call;')(
-      A,v=>v&&typeof v==='object',()=>mode==='preview',()=>mode!=='player',()=>new Error('read_only'),e=>new Error(e.message||e.code),p=>p,
+    const call=new Function('A','isObj','pviewing','observing','looking','readOnly','mapError','within','fetch',shim.slice(start,end)+'\nreturn call;')(
+      A,v=>v&&typeof v==='object',()=>mode==='preview'||mode==='look',()=>mode!=='player',()=>mode==='look',()=>new Error('read_only'),e=>new Error(e.message||e.code),p=>p,
       async(url,init)=>{requests.push({url,data:JSON.parse(init.body).data});return {ok:true,json:async()=>({result:{badges:{delegate:'meridian'}}})};});
     assert.deepEqual(await call('civic',{op:'chatDelegates',ids:['delegate']}),{badges:{delegate:'meridian'}});
     assert.equal(requests.length,1,mode+' reaches the callable');
-    if(mode!=='player')for(const op of ['vote','endorse','authorizeSave'])await assert.rejects(call('civic',{op}),/read_only/);
+    /* a look at a nation its player allowed asks the server whether it still may, and nothing else (docs/observe.md) */
+    if(mode==='look')await call('civic',{op:'lookOpen',to:'x',still:true});else if(mode!=='player')await assert.rejects(call('civic',{op:'lookOpen',to:'x'}),/read_only/);
+    if(mode!=='player')for(const op of ['vote','endorse','authorizeSave','lookAsk','lookAnswer','lookEnd'])await assert.rejects(call('civic',{op}),/read_only/);
   }
 });
 

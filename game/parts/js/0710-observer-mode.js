@@ -90,14 +90,14 @@ let pvGoing=false;
 async function pvLoad(db){
   const snap=await db.doc('nations/'+PV.uid).get(),raw=snap.exists?snap.data():null;
   if(!raw){S.pvErr='This player has no nation.';render();return false;}
-  if(raw.reg&&raw.reg!==PV.reg&&REG_BY_ID[raw.reg]){pvEnter(PV.uid,raw.reg);return false;}
-  const n=normalize(raw);if(!n){S.pvErr='Their nation could not be read.';render();return false;}
+  if(raw.reg&&raw.reg!==PV.reg&&REG_BY_ID[raw.reg]){pvEnter(PV.uid,raw.reg,LOOK);return false;}
+  const n=normalize(LOOK?lookClean(raw):raw);if(LOOK&&LKV.over)return false;if(!n){S.pvErr='Their nation could not be read.';render();return false;}
   S.nation=n;S.pvAt=Date.now();render();return true;
 }
-function pvEnter(uid,reg){
-  if(!S.isOwner||!uid||!REG_BY_ID[reg]||pvGoing)return;pvGoing=true;
+function pvEnter(uid,reg,look){
+  if(!S.isOwner&&!look||!uid||!REG_BY_ID[reg]||pvGoing)return;pvGoing=true;
   Promise.resolve(OBS||PV?0:flushNow()).catch(()=>{}).then(()=>{
-    try{sessionStorage.removeItem(OBS_KEY);sessionStorage.setItem(PV_KEY,uid+'|'+reg);}
+    try{sessionStorage.removeItem(OBS_KEY);sessionStorage.setItem(PV_KEY,uid+'|'+reg+(look?'|l':''));}
     catch(e){pvGoing=false;toast('This browser keeps no session storage, which the player view needs.');return;}
     try{history.replaceState(null,'','#nation');}catch(e){}
     location.reload();});
@@ -112,7 +112,7 @@ function pvBar(){const n=S.nation;return `<div class="obs-bar pv-bar" role="regi
 function pvWait(){return S.pvErr?`<div class="empty"><p class="empty-h">The player view could not open</p><p>${esc(S.pvErr)}</p></div>`:`<p class="hint" role="status" style="padding:24px">Opening the player's game…</p>`;}
 /* any action that would change their nation is stopped before it is tried */
 let pvTap=0;window.addEventListener('pointerdown',()=>{pvTap=Date.now();},{capture:true,passive:true});
-commit=(f=>function(n){if(PV){if(Date.now()-pvTap<1500)toast('Player view: nothing can be done here.');return;}return f.apply(this,arguments);})(commit);
+commit=(f=>function(n){if(PV){if(Date.now()-pvTap<1500)toast(LOOK?'You are observing: nothing can be changed here.':'Player view: nothing can be done here.');return;}return f.apply(this,arguments);})(commit);
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
   if(a==='pv-go'){e.preventDefault();pvEnter(el.dataset.id,el.dataset.reg);return;}
   if(a==='pv-exit'){e.preventDefault();pvExit();return;}
