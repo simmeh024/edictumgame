@@ -40,7 +40,10 @@
   },
   "xmasGift": {
     "from": "2026-12-24T10:00:00Z",
-    "until": "2027-01-08T12:00:00Z"
+    "until": "2027-01-08T12:00:00Z",
+    "not": [
+      "talepack"
+    ]
   },
   "products": {
     "founder": {
@@ -900,7 +903,7 @@
     "talepack": {
       "name": "Once Upon a Nation Pack",
       "kind": "once",
-      "added": "2027-01-09",
+      "added": "2027-01-02",
       "amount": 199,
       "grants": [
         "sh-storybook",

@@ -25,7 +25,7 @@
  * Roller Rink (24 December 2026) is the Retro Pack's, held the same way, Danse Macabre (25 December 2026) the Medieval Pack's
  * Summer Festival (28 December 2026) the Floating World Pack's and
  * Table Music (29 December 2026) the State Banquet Pack's and
- * Midnight Galop (9 January 2027) the Once Upon a Nation Pack's.
+ * Midnight Galop (2 January 2027) the Once Upon a Nation Pack's.
  * New music in it is adopted only by a nation whose finery (finery/{uid} c, which the Shop's server writes from what was
  * paid for) lists its piece; an anthem already adopted is kept, as the Club's is (anNeedsPiece says which piece to ask for).
  * The lyrics (anthL) and the drafts (anthD) live in the private and own halves, which only their player writes and

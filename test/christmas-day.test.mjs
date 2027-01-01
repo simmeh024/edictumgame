@@ -10,7 +10,7 @@ import vm from 'node:vm';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gameSource } from '../game/source.mjs';
-import { CATALOGUE, XMAS_GIFT, xmasPacks } from '../functions/shop-core.js';
+import { CATALOGUE, XMAS_GIFT, xmasPacks, xgiftPacks } from '../functions/shop-core.js';
 
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const PART = read('game/parts/js/2026-12-29-christmas-day.js'), GUEST = read('game/parts/js/2026-12-28-guest-checkout.js'), CSS = read('game/parts/css/2026-12-29-christmas-day.css'), game = gameSource();
@@ -73,9 +73,12 @@ test('the answer is kept in n.xd, and survives loading; a veto is refused', () =
 
 test('the free pack: the same packs as the server’s, only after the answer, until one is chosen', () => {
   const { ctx, T, w, day } = world({ at: NOON });
-  assert.deepEqual([...T.xdPacks()].sort(), xmasPacks(NOON).sort(), 'the page and the server offer the same');
+  assert.deepEqual([...T.xdPacks()].sort(), xgiftPacks(NOON).sort(), 'the page and the server offer the same');
+  /* the Once Upon a Nation Pack went on sale on 2 January, while presents were still being chosen: for sale, not for free */
+  { const at = Date.UTC(2027, 0, 3, 12), L = world({ at }); assert.deepEqual([...XMAS_GIFT.not], ['talepack']); assert.ok(xmasPacks(at).includes('talepack') && !xgiftPacks(at).includes('talepack') && !L.T.xdPackOk('talepack') && L.T.xdPackOk('glasspack')); assert.deepEqual([...L.T.xdPacks()].sort(), xgiftPacks(at).sort());
+    L.ctx.S.nation = nat({ xd: { t: 1, k: 1 } }); assert.equal(L.T.xdOpenGift(), true); assert.equal(L.w.shopCta('talepack'), 'buy talepack'); assert.doesNotMatch(L.w.shpCard({ p: 'talepack' }), /xd-take/); }
   /* the Signature Set is on sale from the 28th: a set for €4.99 is no free pack, on the page as on the server */
-  { const at = Date.UTC(2026, 11, 29, 12), L = world({ at }); assert.deepEqual([...L.T.xdPacks()].sort(), xmasPacks(at).sort()); assert.ok(!L.T.xdPackOk('signpack') && L.T.xdPackOk('winterpack')); }
+  { const at = Date.UTC(2026, 11, 29, 12), L = world({ at }); assert.deepEqual([...L.T.xdPacks()].sort(), xgiftPacks(at).sort()); assert.ok(!L.T.xdPackOk('signpack') && L.T.xdPackOk('winterpack')); }
   ctx.S.nation = nat(); assert.equal(T.xdOpenGift(), false, 'not before the edict is answered');
   ctx.S.nation = nat({ xd: { t: 1, k: 1 } }); assert.equal(T.xdOpenGift(), true);
   assert.match(w.shpCard({ p: 'sagapack' }), /xd-take/); assert.doesNotMatch(w.shpCard({ p: 'founder' }), /xd-take/); assert.doesNotMatch(w.shpCard({ p: 'sagapack', own: true }), /xd-take/); assert.match(w.shopCta('sagapack'), /^<button[^>]*xd-take.*buy sagapack$/s); assert.equal(w.shopCta('vip'), 'buy vip');

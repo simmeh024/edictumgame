@@ -39,7 +39,7 @@ test('which packs can be chosen with it: every pack on sale but the ones inside,
   /* beside the Founder's Package and the Christmas present, until 1 February and 7 January: neither opens a way to the other */
   const xm = Date.UTC(2026, 11, 29); assert.ok(xm > Date.parse(P.from) && xm < XMAS_GIFT.until && xm < Date.parse(C.founder.until));
   assert.ok(!setPacks(xm).includes('founder') && !setPacks(xm).includes('signpack')); assert.ok(setPacks(xm).includes('winterpack'), 'on sale until the 30th, so it can be chosen until then');
-  assert.ok(!xmasPacks(xm).includes('signpack') && !xmasPacks(xm).includes('founder'), 'a €4.99 set is no Christmas present'); assert.ok(!FOUNDER_GIFT.packs.includes('signpack'));
+  assert.ok(!xmasPacks(xm).includes('signpack') && !xmasPacks(xm).includes('founder'), 'a €4.99 set is no Christmas present'); assert.ok(setPacks(Date.UTC(2027, 0, 3)).includes('talepack'), 'a pack kept out of the present can still be chosen with the set'); assert.ok(!FOUNDER_GIFT.packs.includes('signpack'));
 });
 
 test('the page counts as the server does', () => {

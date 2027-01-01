@@ -86,7 +86,7 @@ six lengths (60, 75 and 90 s the Club's).
 - The six are marked **New** until 6 January 2027. No older recipe can hold them, so no adopted anthem changes. Their
   fingerprints are pinned in `test/anthem.test.mjs`.
 
-### Midnight Galop (9 January 2027), from the Shop
+### Midnight Galop (2 January 2027), from the Shop
 
 Piece `an-galop` of the Once Upon a Nation Pack, under *Once Upon a Nation Pack* in the style list, last in `STYLES`, held in the
 Studio and by the server exactly as Skald's Hall is. A ball left in a hurry, at 152 a minute. `hurry` in `ST` plucks the chords

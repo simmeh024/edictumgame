@@ -1159,7 +1159,7 @@ test('the Christmas present: one pack on sale for every nation, a guest with an 
     await config({ skew: XMAS_GIFT.from - H - Date.now() });
     await rejects(call(r, { step: 'xgift', p: 'sagapack' }), 'xgift_early');
     await config({ skew: XMAS_GIFT.from + 24 * H - Date.now() });
-    for (const p of ['founder', 'vip', 'giftvip', 'bfpack', 'valpack', 'gold-bars', '', undefined]) await assert.rejects(call(r, { step: 'xgift', p }), e => e.status === 'INVALID_ARGUMENT', String(p));
+    for (const p of ['founder', 'vip', 'giftvip', 'bfpack', 'valpack', 'talepack', 'gold-bars', '', undefined]) await assert.rejects(call(r, { step: 'xgift', p }), e => e.status === 'INVALID_ARGUMENT', String(p));
     assert.equal((await db.doc('shopXGift/' + r.uid).get()).exists, false);
     const n = P.calls.length;
     assert.deepEqual(await call(r, { step: 'xgift', p: 'sagapack' }), { ok: true, p: 'sagapack' });

@@ -1,4 +1,4 @@
-// The Once Upon a Nation Pack (9 January 2027): thirty-five pieces out of the old tales for €1.99, permanent, offered once its
+// The Once Upon a Nation Pack (2 January 2027): thirty-five pieces out of the old tales for €1.99, permanent, offered once its
 // Paddle price is set. Its catalogue entry; each piece registered, drawn and put in its place; the three backs it brings to the
 // Par Pari cards; the engraving, the metal and the shape on the nation's money; the Gingerbread Cabinet (src/office/decor.json);
 // the Midnight Galop (src/anthem.js); the two hats and the nose; and the mushrooms and the briar on the land.
@@ -26,7 +26,7 @@ const KINDS = {
   'np-covers': 'plate', 'mo-cowcame': 'dome', 'pb-redwolf': 'ppback', 'pb-twelve': 'ppback', 'pb-threebears': 'ppback', 'of-gingerbread': 'office', 'an-galop': 'anthem' };
 
 test('the catalogue: €1.99 once, giftable, thirty-five pieces, no window of its own', () => {
-  assert.equal(P.name, 'Once Upon a Nation Pack'); assert.equal(P.kind, 'once'); assert.equal(P.amount, 199); assert.equal(P.added, '2027-01-09');
+  assert.equal(P.name, 'Once Upon a Nation Pack'); assert.equal(P.kind, 'once'); assert.equal(P.amount, 199); assert.equal(P.added, '2027-01-02');
   assert.ok(P.giftable && P.optional, 'giftable, and offered once its Paddle price is set'); assert.ok(!P.from && !P.until, 'it stays in the Shop');
   assert.deepEqual([...P.grants].sort(), Object.keys(KINDS).sort()); assert.equal(P.grants.length, 35);
   for (const [p, Q] of Object.entries(C)) if (p !== 'talepack') for (const id of [...(Q.grants || []), ...(Q.collection || []), ...(Q.drops || []).flatMap(d => d.ids)]) assert.ok(!KINDS[id], `${id} is new, not ${p}’s`);
