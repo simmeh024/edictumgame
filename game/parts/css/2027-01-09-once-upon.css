@@ -28,7 +28,7 @@
   background:var(--ou-night,linear-gradient(#232a5c,#3a4488)) 100% 50%/cover no-repeat;font:italic 600 1.36em/1.18 'Bodoni Moda',Georgia,serif;font-variation-settings:"opsz" 28;letter-spacing:.005em;text-align:center;white-space:normal;text-wrap:balance;color:#fff6e0}
 .hero-motto.mf-braid::before,.cz-mf.mf-braid::before{content:"";position:absolute;z-index:1;left:calc(var(--ou-t)*-.24);bottom:calc(var(--ou-b)*-.6);width:var(--ou-t);aspect-ratio:206/270;background:var(--ou-tower,none) 0 100%/100% auto no-repeat;pointer-events:none}
 .hero-motto.mf-braid::after,.cz-mf.mf-braid::after{content:"";position:absolute;z-index:-1;right:calc(var(--ou-b)*1.1);top:calc(var(--ou-b)*1);width:calc(var(--ou-t)*.4);aspect-ratio:64/44;background:var(--ou-moon,none) 50%/contain no-repeat;pointer-events:none}
-@container (min-width:430px){.hero-motto.mf-braid{--ou-b:14px;--ou-t:112px;min-width:min(100%,16em);padding:31px 38px 33px calc(var(--ou-t)*.72)}}
+@container (min-width:430px){.hero-motto.mf-braid{--ou-b:14px;--ou-t:100px;min-width:min(100%,16em);margin-top:calc(var(--ou-t)*.42);padding:31px 38px 33px calc(var(--ou-t)*.72)}}
 .hero.cd-faraway .hero-motto.mf-braid,.shp-pv .cz-mf.mf-braid{color:#fff6e0}
 .cz-mf.mf-braid{font-size:15px}
 .shp-pv .cz-mf.mf-braid{--ou-b:18px;--ou-t:170px;font-size:27px;padding:62px 46px 62px 128px}
