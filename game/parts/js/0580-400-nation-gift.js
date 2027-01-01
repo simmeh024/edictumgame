@@ -858,7 +858,7 @@ function cbAuthorMarks(p,U){
   if(!p||p.of||p.as)return '';let h='',x=null;
   try{x=findNation(p.a);if(x&&(x.npc||!x.n))x=null;}catch(e){x=null;}
   try{let i=-1,nm='';if(x){const r=achRankOf(x.n);i=r.i;nm=r.name;}else if(U&&Number.isInteger(U.rk)){i=rkMarkIdx(U.rk,U.rkn);nm=ACH_RANKS[i][1];}
-    i=Math.min(ID_BD.length-1,i);if(i>0)h+=`<i class="rgc-rk cb-rk id-rk-${idBdLook(i)}" role="img" aria-label="Rank: ${esc(nm)}" title="Rank: ${esc(nm)}"></i>`;}catch(e){}
+    h+=rkMark(i,nm,'cb-rk');}catch(e){}
   try{let al=null;if(x){const A=alWornOf(x.id);if(A&&!A.npc&&A.name)al={n:A.name,c:safeColor((A.doc&&A.doc.col)||A.col,'#3A8FD1'),t:A.doc&&A.doc.tg,y:A.ty};}else if(U&&U.al&&U.al.n)al={n:String(U.al.n).slice(0,40),c:safeColor(U.al.c,'#3A8FD1'),t:U.al.t,y:U.al.y};
     if(al)h+=alTagHTML(al.n,al.t,al.c,al.y).replace('class="rgc-al ','class="rgc-al cb-al ');}catch(e){}
   const club=U&&U.cl||p.a===S.uid&&!!(SHOP.doc&&SHOP.doc.vip&&SHOP.doc.vip.until>Date.now());

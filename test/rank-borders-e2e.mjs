@@ -121,6 +121,12 @@ check('Escape closes it and returns to that border in the list',await A.evaluate
 await A.locator(`.ach-ladder [data-act="bd-zoom"][data-i="${info.ranks-1}"]`).click();z=await big(A);
 check('the top border is the one the card wears, and nothing comes after it',/Your card wears it now\./.test(z.sum)&&!z.cz&&z.off[0]===false&&z.off[1]===true&&z.plate===await A.evaluate(()=>G.RK.ACH_RANKS.at(-1)[1]),JSON.stringify(z));
 await shot('#bdz-root .bdz-sheet','border-large-top.png');
+/* the ranks from The Light Left On up have a mark beside the name in the chat that moves and shines (rkMark): shown here too */
+const markOf=(P,sel)=>P.evaluate(sel=>{const m=document.querySelector(sel);if(!m)return null;const an=(e,p)=>getComputedStyle(e,p).animationName,r=m.getBoundingClientRect(),b=m.querySelector('b');
+  return {cls:m.className,lbl:m.getAttribute('aria-label'),w:Math.round(r.width),h:Math.round(r.height),star:an(m,'::before'),spark:an(m,'::after'),light:b?an(b,'::after'):''};},sel);
+const moves=m=>!!m&&/rk-sh/.test(m.cls)&&m.star==='rkShTurn'&&m.spark==='rkShTw'&&m.light==='rkShRun';
+const mk=await markOf(A,'#bdz-root .bdz-mk .rgc-rk');
+check('a border of the shining ranks shows the mark its nation has in the chat',moves(mk)&&mk.lbl==='Rank: '+await A.evaluate(()=>G.RK.ACH_RANKS.at(-1)[1]),JSON.stringify(mk));
 await A.click('#bdz-x');
 check('the Close button closes it',await A.evaluate(()=>!document.querySelector('#bdz-root .bdz-modal')));
 
@@ -192,4 +198,17 @@ await B.keyboard.press('Escape');
 /* the mark is kept by a reload, and the rank with it */
 await B.evaluate(()=>G.S.nation&&0);await sleep(2500);await B.reload();await B.waitForSelector('.layout',{timeout:30000});
 check('a reload keeps the rank',await until(()=>B.evaluate(()=>{const n=G.S&&G.S.nation;return !!n&&n.rkv===2&&n.rkh===20&&G.RK.achRankOf(n).i===22;}),15000),JSON.stringify(await B.evaluate(()=>({rkv:G.S.nation.rkv,rkh:G.S.nation.rkh,i:G.RK.achRankOf(G.S.nation).i}))));
+/* the mark beside the name in the region chat: it moves and shines for a nation at the top, and stands still when motion is
+   reduced */
+await reach(info.ranks-1);check('the nation still stands at the top',await until(()=>A.evaluate(()=>G.RK.achRankOf(G.S.nation).i===G.RK.ACH_RANKS.length-1),10000));
+await A.evaluate(()=>document.querySelector('.rgc-btn').click());await A.waitForSelector('#rgc-dock:not([hidden])');
+await A.fill('#rgc-x','Good evening from the top.');await A.press('#rgc-x','Enter');
+const line='#rgc-list .rgc-l.me:not(.rgc-sys)',own=line+' .rgc-rk';await until(()=>A.evaluate(s=>!!document.querySelector(s),own),20000);
+let cm=await markOf(A,own);
+check('a nation at the top has a moving, shining mark beside its name in the chat',moves(cm)&&cm.w===18&&cm.h===18&&/^Rank: Light, in Triplicate$/.test(cm.lbl),JSON.stringify(cm));
+await shot(line,'chat-mark-top.png');
+await A.emulateMedia({reducedMotion:'reduce'});cm=await markOf(A,own);
+check('which stands still when motion is reduced',!!cm&&cm.star==='none'&&cm.spark==='none'&&cm.light==='none',JSON.stringify(cm));
+await A.emulateMedia({reducedMotion:'no-preference'});
+
 await finish();

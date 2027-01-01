@@ -11,6 +11,8 @@
 // those ranks now sits.
 // On 23 December 2026 twenty more went on top (docs/top-honours.md), from Volume Two at 45,000 to The Ledger Itself at
 // 68,000: 1,000 apart, and the last four 2,000, with the 58 achievements of 2026-12-23-top-honours.js to climb them by.
+// On 1 January 2027 ten more went on top, from The Light Left On at 69,000 to Light, in Triplicate at 78,000, 1,000 apart,
+// with the 22 achievements of 2027-01-09-summit-honours.js; their mark beside a name in the chat moves and shines (RK_SHINE).
 //   node --test test/rank-ladder.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,8 +32,8 @@ const { ACH_RANKS: R, ACH_RANKS_V1: V1, ACH_RANKS_VER: VER, ACH_V1_RANK: MAP, RK
 const at = Array.from(R, r => r[0]), name = i => R[i][1];   // (Array.from: an array of this realm, so deepEqual compares it)
 const marked = (pts, rkh) => Object.assign({ pts, rkv: VER }, rkh ? { rkh } : {});
 
-test('the ladder: 123 ranks, each further than the last, with a name and a line of its own', () => {
-  assert.equal(R.length, 123);
+test('the ladder: 133 ranks, each further than the last, with a name and a line of its own', () => {
+  assert.equal(R.length, 133);
   for (let i = 1; i < R.length; i++) assert.ok(at[i] > at[i - 1], name(i));
   assert.equal(new Set(R.map(r => r[1])).size, R.length); assert.ok(R.every(r => typeof r[2] === 'string' && r[2].length > 10));
   assert.equal(at[0], 0); assert.equal(name(0), 'Unregistered');
@@ -41,13 +43,16 @@ test('the ladder: 123 ranks, each further than the last, with a name and a line 
   assert.deepEqual(Array.from(R.slice(82, 87), r => r[1]), ['Told and Retold', 'The Moral of the Story', 'Legend Has It', 'Happily Ever After', 'Back to Page One']);
   assert.deepEqual(Array.from(R.slice(87, 103), r => r[1]), ['The Second Reading', 'Dog-Eared', 'Marginalia', 'The Annotated Edition', 'Set to Music', 'The Festival', 'Played by an Actor',
     'Learned by Heart', 'The Anniversary', 'The Centenary', 'Beyond Living Memory', 'The Old Country', 'The Source', 'Where It All Began', 'The Pen Passed On', 'The Open Book']);
-  assert.deepEqual(Array.from(R.slice(103), r => r[1]), ['Volume Two', 'The Collected Works', 'The Long Version', 'The Critical Edition', 'A Wing of Your Own', 'Fifty Thousand Footnotes',
+  assert.deepEqual(Array.from(R.slice(103, 123), r => r[1]), ['Volume Two', 'The Collected Works', 'The Long Version', 'The Critical Edition', 'A Wing of Your Own', 'Fifty Thousand Footnotes',
     'A Chair at Every University', 'The Unit of Measurement', 'The Extra Month', 'A Continent of Your Own', 'The Second Moon', 'North of Every Compass', 'The Speed of Paperwork',
     'The Unwritten Constitution', 'The Standing Ovation', 'The Keeper of the Keys', 'The Final Stamp', 'The First Clerk', 'Filed Under Everything', 'The Ledger Itself']);
+  assert.deepEqual(Array.from(R.slice(123), r => r[1]), ['The Light Left On', 'Reflected Glory', 'Visible from the Moon', 'The Daylight Saved', 'The Northern Lights, Signed', 'The Eclipse Postponed',
+    'Brilliance, Certified', 'A Star by Appointment', 'The Sun Asks First', 'Light, in Triplicate']);
   assert.equal(name(at.indexOf(50000)), 'Fifty Thousand Footnotes');
   assert.deepEqual(at.slice(65), [22200, 22800, 23400, 24000, 24600, 25200, 25800, 26400, 27000, 27600, 28200, 28800, 29400, 30000, 30600, 31200, 31800, 32400, 33000, 33600, 34200, 34800,
     35400, 36000, 36600, 37200, 37800, 38400, 39000, 39600, 40200, 40800, 41400, 42000, 42600, 43200, 43800, 44400,
-    45000, 46000, 47000, 48000, 49000, 50000, 51000, 52000, 53000, 54000, 55000, 56000, 57000, 58000, 59000, 60000, 62000, 64000, 66000, 68000]);
+    45000, 46000, 47000, 48000, 49000, 50000, 51000, 52000, 53000, 54000, 55000, 56000, 57000, 58000, 59000, 60000, 62000, 64000, 66000, 68000,
+    69000, 70000, 71000, 72000, 73000, 74000, 75000, 76000, 77000, 78000]);
 });
 
 test('the middle: fifteen ranks between Luminary and Eternal, every step there halved', () => {
@@ -73,7 +78,7 @@ test('what moved: nothing below Luminary, every rank from there up is further aw
   assert.deepEqual([MAP[19], MAP[33], MAP[34], MAP[50]], [20, 48, 49, 65]);
   for (let i = 19; i <= 50; i++) assert.ok(at[MAP[i]] > V1[i], name(MAP[i]));
   assert.deepEqual([name(MAP[19]), name(MAP[50])], ['Elder Statesman', 'The Last Word']);
-  for (let i = 49; i < R.length; i++) assert.equal(at[i] - at[i - 1], i <= 103 ? 600 : i <= 118 ? 1000 : 2000, name(i));
+  for (let i = 49; i < R.length; i++) assert.equal(at[i] - at[i - 1], i <= 103 ? 600 : i <= 118 || i > 122 ? 1000 : 2000, name(i));
   assert.equal([...V1].filter(v => v > 2500 && v <= 12000).length, 17);
   // the rewards given at a fixed prestige still fall on a rank, so the ranks list can show them
   for (const t of [500, 1000, 1500, 2500, 5000, 5500]) assert.ok(at.includes(t), String(t));
@@ -89,8 +94,11 @@ test('the top rank can be reached with the achievements there are, with room to 
      last rank that leaves a 500 margin: one more at the usual 600 would ask 45,000, which is too close to the top.
      On 23 December 2026 the 1,160 achievements there are pay 71,030. About 2,700 of that can no longer be earned by a
      nation founded today (the gifts for being here at 200 to 1,000 nations, the first Moon colony, the Victors of Par
-     Pari's seasons), and what is left, some 68,300, still reaches the top rank. */
-  assert.equal(at.at(-1), 68000);
+     Pari's seasons), and what is left, some 68,300, still reaches the top rank.
+     On 1 January 2027 the 1,246 achievements there are pay 82,485. Of that 2,835 is past for a nation founded today (the
+     above, the retired flag competition, the first station in the belt and two more firsts), and up to 875 more goes with
+     a region's computer nations, which never come back (2027-01-08-npc-fall-honours.js). Some 78,775 is left at the least, still past the top rank. */
+  assert.equal(at.at(-1), 78000);
 });
 
 test('a nation keeps a rank it held when the ladder was stretched', () => {
@@ -127,7 +135,7 @@ test('the floor is never more than the points justified on the old ladder, and t
 
 test('a rank published for others to read says which numbering it is written in, and an older mark is mapped up', () => {
   // a mark of this build's numbering is read as it stands
-  for (const i of [0, 18, 19, 48, 102, 122]) assert.equal(rkMarkIdx(i, MV), i, String(i));
+  for (const i of [0, 18, 19, 48, 102, 122, 132]) assert.equal(rkMarkIdx(i, MV), i, String(i));
   // one from before the middle ranks were added is a place on the ladder as it was: the same shift ACH_V1_RANK uses
   assert.equal(rkMarkIdx(18, undefined), 18, 'nothing below Luminary moved');
   assert.equal(name(rkMarkIdx(33, undefined)), 'Eternal', 'not Authorised Biography, which sits at 33 now');
@@ -155,11 +163,13 @@ test('every rank has a border, and every reader of a nation’s rank goes throug
   assert.match(bd, /\['b-starwrit','Written in starlight','astral','cstar',2\],\['b-onceupon','Gold-leaf storybook','story','prism',2\],/);
   assert.match(bd, /\['b-retold','Fireside tale','hearth','sun',2\],\['b-moral','Fable woodcut','woodcut','fleur',2\],\['b-legend','Woven tapestry','tapestry','laurel',2\],\s*\['b-everafter','Storybook dusk','dusk','cstar',2\],\['b-pageone','Every page at once','pages','prism',2\],/);
   assert.match(bd, /\['b-openbook','Every page open','pages','crystal',2\],/);
-  assert.match(bd, /\['b-ledger','The ledger itself','ledger','prism',2\]\];$/);
+  assert.match(bd, /\['b-ledger','The ledger itself','ledger','prism',2\],/);
+  assert.match(bd, /\['b-triplicate','White, yellow and pink','triplicate','prism',2\]\];$/);
   // the ranks added in the middle and on top wear looks the ladder already has, each with a charge of its own
   const pairs = [...bd.matchAll(/\['b-[a-z0-9]+','[^']+','([a-z ]+)','([a-z]*)',(\d)\]/g)].map(m => m.slice(1).join('/'));
   assert.equal(pairs.length, R.length); assert.equal(new Set(pairs).size, pairs.length, 'no two borders share a look, a charge and a grade');
-  const looks = ['afterglow', 'blank', 'ink', 'gilt', 'lamp', 'marble', 'illum', 'spines', 'candle', 'scripts', 'quote', 'sampler', 'argent', 'type', 'astral', 'story', 'hearth', 'woodcut', 'tapestry', 'dusk', 'pages', 'brass', 'moonlit', 'stampink', 'drawers', 'ledger'];
+  const looks = ['afterglow', 'blank', 'ink', 'gilt', 'lamp', 'marble', 'illum', 'spines', 'candle', 'scripts', 'quote', 'sampler', 'argent', 'type', 'astral', 'story', 'hearth', 'woodcut', 'tapestry', 'dusk', 'pages', 'brass', 'moonlit', 'stampink', 'drawers', 'ledger',
+    'lantern', 'mirror', 'earthrise', 'daylight', 'boreal', 'eclipsed', 'certified', 'namestar', 'sunrise', 'triplicate'];
   for (const look of looks) {
     assert.match(html, new RegExp(`\\n\\.id-rk-${look}\\{--bd-1:`)); assert.match(html, new RegExp(`\\n\\.id-bd-${look} \\.id-bd-r\\{--bd-w:\\d+px;background:[^\\n]*animation:idBdSpin [^\\n]*idBdGlow`));
     assert.match(html, new RegExp(`[,{ ]${look}:\\['#`), 'and colours for the card’s picture');
@@ -171,4 +181,26 @@ test('every rank has a border, and every reader of a nation’s rank goes throug
   const calls = [...html.matchAll(/achRank\(/g)].length;
   assert.equal(calls, 2, 'achRank(p) is the bare ladder: only its definition and achRankOf use it');
   assert.match(html, /ACH_RANK_CREDITS\*achRankOf\(n\)\.i/, 'land credits follow the rank held');
+});
+
+test('the mark beside a name: a diamond, and from The Light Left On up a star that turns and shines', () => {
+  const c = vm.createContext({ esc: s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;') });
+  vm.runInContext([from('const ID_BD=[', ']];'), from('const idBdLook=', '\n'), from('const RK_SHINE=', '\n'), from('function rkMark(', '\n}\n')].join('\n') + '\nthis.Y={RK_SHINE,rkMark};', c);
+  const { RK_SHINE, rkMark } = c.Y, k = (i, cls) => rkMark(i, name(Math.min(i, R.length - 1)), cls);
+  assert.equal(name(RK_SHINE), 'The Light Left On'); assert.equal(RK_SHINE, 123);
+  assert.equal(k(0), '', 'none for the first rank'); assert.equal(rkMark(-1, ''), ''); assert.equal(rkMark(undefined, ''), '');
+  assert.equal(k(122), '<i class="rgc-rk id-rk-ledger" role="img" aria-label="Rank: The Ledger Itself" title="Rank: The Ledger Itself"></i>', 'as it was, below');
+  for (let i = RK_SHINE; i < R.length; i++) { assert.match(k(i), /^<i class="rgc-rk rk-sh id-rk-[a-z]+" role="img" aria-label="Rank: [^"]+" title="[^"]+"><b><\/b><\/i>$/); assert.ok(k(i).includes(name(i)), name(i)); }
+  assert.match(k(5000), /rk-sh id-rk-triplicate/, 'never past the ladder'); assert.match(k(3, 'cb-rk'), /class="rgc-rk cb-rk id-rk-/);
+  assert.ok(rkMark(3, '<b>"').includes('Rank: &lt;b>&quot;'), 'a name is escaped');
+  /* drawn in one place: the chat, the world chat and the Community Board all ask for it */
+  assert.equal(html.split('<i class="rgc-rk').length - 1, 1); assert.equal([...html.matchAll(/h\+=rkMark\(/g)].length, 3);
+  /* what moves is a transform or an opacity, never a colour, a shadow or a place on the page (each of those would paint the
+     whole chat again, every frame), and nothing moves for a player who asked for less motion */
+  const marks = [...html.matchAll(/@keyframes (rkSh\w+)\{((?:[^{}]*\{[^{}]*\})+)\}/g)]; assert.deepEqual(marks.map(m => m[1]), ['rkShTurn', 'rkShRun', 'rkShTw']);
+  for (const m of marks) for (const f of m[2].matchAll(/\{([^{}]*)\}/g)) for (const d of f[1].split(';').filter(Boolean)) assert.match(d, /^(transform|opacity):/, m[1]);
+  for (const part of ['.rk-sh::before', '.rk-sh::after', '.rk-sh b::after']) {
+    assert.match(html, new RegExp('prefers-reduced-motion:reduce\\)\\{[^\\n]*' + part.replace(/[.:]/g, '\\$&') + '[,{][^\\n]*animation:none'), part + ' (system)');
+    assert.match(html, new RegExp(':root\\[data-motion="reduce"\\] ' + part.replace(/[.:]/g, '\\$&') + '[,{][^\\n]*animation:none'), part + ' (setting)');
+  }
 });

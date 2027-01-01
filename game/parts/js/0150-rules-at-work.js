@@ -393,7 +393,17 @@ const ACH_RANKS=[[0,'Unregistered','Not yet in any ledger, though one clerk has 
   [62000,'The Final Stamp','The ink pad ran dry on your file, and the stamp was retired with full honours.'],
   [64000,'The First Clerk','The one clerk who had heard of you at the start has written a memoir. It is mostly about you.'],
   [66000,'Filed Under Everything','There is a drawer for you in every cabinet, and in the last cabinet there is nothing else.'],
-  [68000,'The Ledger Itself','You began in no ledger at all. Now there is only the one, and it is you.']];
+  [68000,'The Ledger Itself','You began in no ledger at all. Now there is only the one, and it is you.'],
+  [69000,'The Light Left On','Somebody left a light on in your office years ago. Ships steer by it now.'],
+  [70000,'Reflected Glory','Other nations polish their brass for the sake of what it shows of you.'],
+  [71000,'Visible from the Moon','The astronauts were asked what they could see from up there. They said your name.'],
+  [72000,'The Daylight Saved','The clocks went forward for you once, and nobody has dared to put them back.'],
+  [73000,'The Northern Lights, Signed','The sky does this every winter now. Scholars have found your signature in the corner.'],
+  [74000,'The Eclipse Postponed','An eclipse was due on your anniversary. It has applied for a later date.'],
+  [75000,'Brilliance, Certified','It was measured, stamped and entered. The instrument has not worked since.'],
+  [76000,'A Star by Appointment','A star asked to be named after you. There is a waiting list, and it is on it.'],
+  [77000,'The Sun Asks First','It still rises every morning, but it sends the form round the evening before.'],
+  [78000,'Light, in Triplicate','Let there be light, you wrote, and there was: a white copy, a yellow copy and a pink one.']];
 const ACH_PRESTIGE={'a-gold':500,'f-stars':1000,'t-venerable':1500,'t-legendary':2500,'t-mythic':5000,'t-eternal':5500,...Object.fromEntries(ID_BD.slice(1).map(([id],i)=>[id,ACH_RANKS[i+1][0]]))};
 const ACH=[],ACH_BY_ID={},ACH_BY_U={};
 function achDef(c,id,t,n,d,g,f,o){const a=Object.assign({c,id,t,n,d,g,f},o||{});ACH.push(a);ACH_BY_ID[id]=a;if(a.u){ACH_BY_U[a.u]=a;const tw=achTwin(a.u);if(tw)ACH_BY_U[tw]=a;}for(const u of a.us||[])ACH_BY_U[u]=a;return a;}
