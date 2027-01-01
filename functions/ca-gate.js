@@ -80,8 +80,8 @@ const each = f => Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k =
    sent, looked at by its two nations (functions/ca-casus.js, #840, #841) and answered (functions/ca-casus-settle.js, #842), and a
    fallen base's ruin raised again (functions/ca-siege.js, #832), and how warnings of an attack reach the player
    (functions/ca-warn-tell.js, #859), and a base's standing order and the alert (functions/ca-plan.js, #860), and peace offered and answered by a card (functions/ca-peace.js, #848) and a war channel
-   muted (functions/ca-chan-mute.js, #848) */
-const OPS_OF = { ca1: ['caResolve', 'caBase', 'caBaseUp', 'caBld', 'caDivNew', 'caDivMove', 'caDivDisband', 'caReadyUp', 'caBaseMove', 'caCmdUp', 'caMarch', 'caMarchBack', 'caOdds', 'caSpy', 'caPhase', 'caPhaseFin', 'caSection', 'caPower', 'caOrder', 'caOrderOff', 'caRefit', 'caRefitOff', 'caRefitKeep', 'caDrill', 'caCasus', 'caCasusAns', 'caCasusSee', 'caRebuild', 'caCease', 'caWarnMe', 'caPlan', 'caAlert', 'caPeace', 'caChanMute'] };
+   muted (functions/ca-chan-mute.js, #848), and Muster Day's army kept or stood down (functions/ca-stand.js, #809) */
+const OPS_OF = { ca1: ['caResolve', 'caBase', 'caBaseUp', 'caBld', 'caDivNew', 'caDivMove', 'caDivDisband', 'caReadyUp', 'caBaseMove', 'caCmdUp', 'caMarch', 'caMarchBack', 'caOdds', 'caSpy', 'caPhase', 'caPhaseFin', 'caSection', 'caPower', 'caOrder', 'caOrderOff', 'caRefit', 'caRefitOff', 'caRefitKeep', 'caDrill', 'caCasus', 'caCasusAns', 'caCasusSee', 'caRebuild', 'caCease', 'caWarnMe', 'caPlan', 'caAlert', 'caPeace', 'caChanMute', 'caStand'] };
 export const CA_OPS = each(k => OPS_OF[k] || []);
 /* the fields by part: the price set aside for a military base's founding (n.cbe, #797) and for a design phase or a
    section upgrade (n.cde, #814 and #815), an order's (n.coe) and the orders called off whose materials are back in the

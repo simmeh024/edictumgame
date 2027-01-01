@@ -36,6 +36,8 @@ Players cannot write it.
 | `casus` | `x`, `v`, `r` | a casus belli sent (`x` the other nation, `v` 1, `r` its id), ended without a battle (`v` 0), settled with its demands met (`v` 2) or by meeting the other's (`v` 3); a war begun without one (`v` 4, `r` its document's id); #840, #842, [docs/ca-casus.md](ca-casus.md), #843, [docs/ca-undeclared.md](ca-undeclared.md) |
 | `war` | `x`, `v`, `r` | a peace the server sealed (`x` the other nation, `v` how the war ended, 1 to 6, `r` its casus belli); #844, [docs/ca-wars.md](ca-wars.md) |
 | `cease` | `x`, `v` | a ceasefire (`x` the other nation; `v` 1 it began, 2 this nation ended it early, 3 the other did); #845, [docs/ca-ceasefires.md](ca-ceasefires.md) |
+| `stand` | `x`, `v`, `r`? | the answer to Muster Day's question (`x` is `keep` or `down`, `v` the units it was about, `r` the refund's id); #809, [docs/ca-stand.md](ca-stand.md) |
+| `refund` | `x`, `v`, `r` | what standing an army down gave back (`x` the material, `v` how much, `r` the refund's id); #809, [docs/ca-stand.md](ca-stand.md) |
 
 - **Units** are counted per model and mark, never one entry per soldier. `c` is 1 to 1,000,000, and a mark is 1 to 999.
 - **Levels** (base, bld, post, mine, charge): the head keeps the latest value of each.

@@ -65,6 +65,11 @@ Refused: another base (`ca_mv_not`), moved already (`ca_mv_done`), the week is o
 (`ca_mv_same`), and the founding's own codes (`ca_base_map`, `ca_base_sea`, `ca_base_free`, `ca_base_taken`,
 `ca_base_near`).
 
+## Keep it, or stand it down
+
+At its first visit after Muster Day a nation is asked once whether it keeps these units or stands them down for their price
+(#809, [ca-stand.md](ca-stand.md)).
+
 ## Where it runs
 
 - **The go-live of ca1** (docs/forbidden-reach.md, "Putting a part live"). Its step `muster` dry-runs (reads only; at

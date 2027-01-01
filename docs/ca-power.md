@@ -27,7 +27,7 @@ Militia, Standing Army, Regional Power, Great Power, Superpower, Hyperpower: the
 and 15,000 unless the portal says otherwise). It is written again:
 
 - after a resolver run that changed the nation's ledger or fought a battle (`powerTitles`, called by `resolveRegion`);
-- on Muster Day ([ca-muster.md](ca-muster.md));
+- on Muster Day ([ca-muster.md](ca-muster.md)), and when that army is stood down ([ca-stand.md](ca-stand.md));
 - when the nation's own page asks for its index.
 
 A nation without a public summary has no base yet, and shows as a Militia.
