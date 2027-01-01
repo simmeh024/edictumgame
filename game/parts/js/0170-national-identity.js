@@ -54,9 +54,9 @@ function idBdIndex(n){
 const idBdLook=i=>(ID_BD[i]||ID_BD[0])[2].split(' ')[0];
 /* the mark beside a name in the chat and on the Community Board, in the colours of its rank's border (css/0120, .rgc-rk).
    From RK_SHINE up it is a cut stone on a turning star, with a light that runs across it and a sparkle (.rk-sh): the
-   owner asked for moving, shining icons for the ranks at the top (1 January 2027). To let more ranks shine, start at an
-   earlier border. It is drawn, not a GIF: sharp at any size, and still for a player who asked for less motion. */
-const RK_SHINE=ID_BD.findIndex(b=>b[0]==='b-lightleft');
+   owner asked for moving, shining icons for the ranks at the top, and for them to start at The Last Word (1 January
+   2027). To let more or fewer ranks shine, start at another border. It is drawn, not a GIF: sharp at any size, and still for a player who asked for less motion. */
+const RK_SHINE=ID_BD.findIndex(b=>b[0]==='b-lastword');
 function rkMark(i,nm,cls){
   i=Math.min(ID_BD.length-1,i);if(!(i>0))return '';const t=esc('Rank: '+nm),sh=i>=RK_SHINE;
   return `<i class="rgc-rk${cls?' '+cls:''}${sh?' rk-sh':''} id-rk-${idBdLook(i)}" role="img" aria-label="${t}" title="${t}">${sh?'<b></b>':''}</i>`;

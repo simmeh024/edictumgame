@@ -538,8 +538,7 @@ const ID_BD=[['b-plain','Plain rule','plain','',0],['b-double','Double rule','do
   ['b-keys','Keeper’s brass','brass','prism',2],['b-finalstamp','The last of the ink','stampink','sun',2],['b-firstclerk','Filing-room oak','drawers','fleur',2],
   ['b-filed','Every drawer open','drawers','prism',2],['b-ledger','The ledger itself','ledger','prism',2],
   /* and then light: a lamp nobody put out, a mirror, the Earth from the Moon, an hour of noon, a signed aurora, an
-     eclipse that waited, a cut stone, a star, a sunrise, and the three copies of a form (1 January 2027). From the first
-     of these up the mark beside a name in the chat moves and shines (RK_SHINE, rkMark) */
+     eclipse that waited, a cut stone, a star, a sunrise, and the three copies of a form (1 January 2027) */
   ['b-lightleft','A lamp nobody put out','lantern','sun',2],['b-reflected','Silvered glass','mirror','gem',2],['b-frommoon','The Earth from the Moon','earthrise','planet',2],
   ['b-daylight','An hour of extra noon','daylight','laurel',2],['b-northern','A signed aurora','boreal','crystal',2],['b-eclipsewait','The eclipse that waited','eclipsed','cstar',2],
   ['b-brilliance','Cut and certified','certified','opal',2],['b-namestar','A star of your own','namestar','star',2],['b-sunasks','Sunrise, on request','sunrise','fleur',2],

@@ -12,7 +12,8 @@
 // On 23 December 2026 twenty more went on top (docs/top-honours.md), from Volume Two at 45,000 to The Ledger Itself at
 // 68,000: 1,000 apart, and the last four 2,000, with the 58 achievements of 2026-12-23-top-honours.js to climb them by.
 // On 1 January 2027 ten more went on top, from The Light Left On at 69,000 to Light, in Triplicate at 78,000, 1,000 apart,
-// with the 22 achievements of 2027-01-09-summit-honours.js; their mark beside a name in the chat moves and shines (RK_SHINE).
+// with the 22 achievements of 2027-01-09-summit-honours.js. From The Last Word up the mark beside a name in the chat moves and
+// shines (RK_SHINE; the owner's choice).
 //   node --test test/rank-ladder.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -183,13 +184,13 @@ test('every rank has a border, and every reader of a nation’s rank goes throug
   assert.match(html, /ACH_RANK_CREDITS\*achRankOf\(n\)\.i/, 'land credits follow the rank held');
 });
 
-test('the mark beside a name: a diamond, and from The Light Left On up a star that turns and shines', () => {
+test('the mark beside a name: a diamond, and from The Last Word up a star that turns and shines', () => {
   const c = vm.createContext({ esc: s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;') });
   vm.runInContext([from('const ID_BD=[', ']];'), from('const idBdLook=', '\n'), from('const RK_SHINE=', '\n'), from('function rkMark(', '\n}\n')].join('\n') + '\nthis.Y={RK_SHINE,rkMark};', c);
   const { RK_SHINE, rkMark } = c.Y, k = (i, cls) => rkMark(i, name(Math.min(i, R.length - 1)), cls);
-  assert.equal(name(RK_SHINE), 'The Light Left On'); assert.equal(RK_SHINE, 123);
+  assert.equal(name(RK_SHINE), 'The Last Word'); assert.equal(at[RK_SHINE], 22200); assert.equal(RK_SHINE, 65);
   assert.equal(k(0), '', 'none for the first rank'); assert.equal(rkMark(-1, ''), ''); assert.equal(rkMark(undefined, ''), '');
-  assert.equal(k(122), '<i class="rgc-rk id-rk-ledger" role="img" aria-label="Rank: The Ledger Itself" title="Rank: The Ledger Itself"></i>', 'as it was, below');
+  assert.equal(k(64), `<i class="rgc-rk id-rk-lastword" role="img" aria-label="Rank: ${name(64)}" title="Rank: ${name(64)}"></i>`, 'as it was, below');
   for (let i = RK_SHINE; i < R.length; i++) { assert.match(k(i), /^<i class="rgc-rk rk-sh id-rk-[a-z]+" role="img" aria-label="Rank: [^"]+" title="[^"]+"><b><\/b><\/i>$/); assert.ok(k(i).includes(name(i)), name(i)); }
   assert.match(k(5000), /rk-sh id-rk-triplicate/, 'never past the ladder'); assert.match(k(3, 'cb-rk'), /class="rgc-rk cb-rk id-rk-/);
   assert.ok(rkMark(3, '<b>"').includes('Rank: &lt;b>&quot;'), 'a name is escaped');

@@ -108,19 +108,21 @@ mark in the chat takes its colours from it. Each pays what every rank pays.
 ### The mark that shines
 
 `rkMark` (`0170`) draws the mark beside a name in the region chat, the world chat, an alliance's channels and on the
-Community Board. Up to The Ledger Itself it is the small diamond it was. From `RK_SHINE` up (The Light Left On) it is a cut
-stone on a star that turns, with a light that runs across it and a sparkle. The border seen larger (Achievements, the list
+Community Board. Below The Last Word it is the small diamond it was. From `RK_SHINE` up (The Last Word, at 22,200: the
+owner's choice, so that it is seen from the first day) it is a cut stone on a star that turns, with a light that runs
+across it and a sparkle: 68 of the 133 ranks. The border seen larger (Achievements, the list
 of ranks) shows it as well, so that a player can see what is waiting.
 
 - **Drawn, not a GIF.** It looks the same, stays sharp on every screen, needs no download, and stands still for a player
   who asked for less motion.
 - **Cheap.** Only transforms and opacity move (a test holds it to that), so a long chat is not painted again for it.
-  Measured with sixty of them on one page: no work at all for the page while it is otherwise still, and up to 4 ms a
-  frame, on a busy computer, while something else on it moves every frame. Measure again before many more ranks shine.
-- **More ranks can shine** by starting `RK_SHINE` at an earlier border: one word in `0170`. The mark takes the colours of
-  any look.
+  Measured with all 68 on one page: no work at all for the page while it is otherwise still, and up to 4 ms a frame, on a
+  busy computer, while something else on it moves every frame. A chat of a hundred lines with the mark on every one draws
+  as many frames a second as one with diamonds on a computer with a graphics card, and about half as many without one.
+- **More or fewer ranks shine** by starting `RK_SHINE` at another border: one word in `0170`. The mark takes the colours of
+  any look; a look too pale for a light page gets a stronger star (css/0120, `blank` and `argent`).
 
-On the day it was made the furthest nation stood at 29,245 prestige, so nobody has a shining mark yet.
+On the day it was made the furthest active nation stood at 29,245 prestige, and six had passed The Last Word.
 
 ### Twenty-two achievements to climb them by
 

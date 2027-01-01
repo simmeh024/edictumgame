@@ -555,6 +555,8 @@ button.rgc-nm{text-align:left}
 .rk-sh::before{content:"";position:absolute;inset:0;background:var(--bd-2);clip-path:polygon(50% 0,59% 28%,85% 15%,72% 41%,100% 50%,72% 59%,85% 85%,59% 72%,50% 100%,41% 72%,15% 85%,28% 59%,0 50%,28% 41%,15% 15%,41% 28%);animation:rkShTurn 9s linear infinite}
 .rk-sh b{position:absolute;inset:3px;overflow:hidden;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:conic-gradient(var(--bd-2) 0 25%,var(--bd-3) 0 50%,var(--bd-2) 0 75%,var(--bd-1) 0)}
 .rk-sh b::after{content:"";position:absolute;inset:-4px auto -4px 0;width:5px;background:#fff;opacity:.9;transform:translateX(-9px) rotate(25deg);animation:rkShRun 2.4s ease-in-out infinite}
+.rk-sh.id-rk-blank::before{background:#8f9fca}
+.rk-sh.id-rk-argent::before{background:#e48fb3}
 .rk-sh.id-rk-daylight::before{background:#2f93e8}
 .rk-sh.id-rk-boreal::before{background:linear-gradient(120deg,#25e6a0 35%,#7a4dff 65%)}
 .rk-sh.id-rk-eclipsed b{border-radius:50%;clip-path:none;background:var(--bd-3)}

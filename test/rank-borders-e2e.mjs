@@ -121,13 +121,16 @@ check('Escape closes it and returns to that border in the list',await A.evaluate
 await A.locator(`.ach-ladder [data-act="bd-zoom"][data-i="${info.ranks-1}"]`).click();z=await big(A);
 check('the top border is the one the card wears, and nothing comes after it',/Your card wears it now\./.test(z.sum)&&!z.cz&&z.off[0]===false&&z.off[1]===true&&z.plate===await A.evaluate(()=>G.RK.ACH_RANKS.at(-1)[1]),JSON.stringify(z));
 await shot('#bdz-root .bdz-sheet','border-large-top.png');
-/* the ranks from The Light Left On up have a mark beside the name in the chat that moves and shines (rkMark): shown here too */
+/* the ranks from The Last Word up have a mark beside the name in the chat that moves and shines (rkMark): shown here too */
 const markOf=(P,sel)=>P.evaluate(sel=>{const m=document.querySelector(sel);if(!m)return null;const an=(e,p)=>getComputedStyle(e,p).animationName,r=m.getBoundingClientRect(),b=m.querySelector('b');
   return {cls:m.className,lbl:m.getAttribute('aria-label'),w:Math.round(r.width),h:Math.round(r.height),star:an(m,'::before'),spark:an(m,'::after'),light:b?an(b,'::after'):''};},sel);
 const moves=m=>!!m&&/rk-sh/.test(m.cls)&&m.star==='rkShTurn'&&m.spark==='rkShTw'&&m.light==='rkShRun';
 const mk=await markOf(A,'#bdz-root .bdz-mk .rgc-rk');
 check('a border of the shining ranks shows the mark its nation has in the chat',moves(mk)&&mk.lbl==='Rank: '+await A.evaluate(()=>G.RK.ACH_RANKS.at(-1)[1]),JSON.stringify(mk));
 await A.click('#bdz-x');
+const first=await A.evaluate(()=>G.RK.ACH_RANKS.findIndex(r=>r[1]==='The Last Word')),seen=[];
+for(const i of [first,first-1]){await A.locator(`.ach-ladder [data-act="bd-zoom"][data-i="${i}"]`).click();await A.waitForSelector('#bdz-root .bdz-sheet');seen.push(await markOf(A,'#bdz-root .bdz-mk .rgc-rk'));await A.click('#bdz-x');}
+check('the first rank with that mark is The Last Word, and the one below it has none',moves(seen[0])&&seen[0].lbl==='Rank: The Last Word'&&seen[1]===null,JSON.stringify(seen));
 check('the Close button closes it',await A.evaluate(()=>!document.querySelector('#bdz-root .bdz-modal')));
 
 /* the Census page's Hall of Honours lists the region's player nations by prestige, each in its border */
