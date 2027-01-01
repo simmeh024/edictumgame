@@ -12,7 +12,7 @@
 // test/ca-send.test.mjs's.
 //   npm run test:ca-send
 import { readFileSync } from 'node:fs';
-import { player, open, ready, found, until, check, finish, setClaims, clearEmulators, settle, establish, pastBattles, sleep, fieldsText, OUT, FS_HOST, PROJECT } from './lib.mjs';
+import { player, open, ready, found, until, check, finish, setClaims, clearEmulators, settle, establish, pastBattles, sleep, fieldsText, OUT, FS_HOST, PROJECT, putSummary } from './lib.mjs';
 import { OUT as WALL } from '../tools/forbidden-rules.mjs';
 import { STAND_IN } from '../tools/ca-balance.mjs';
 import { ledgerNext, ledgerEmpty } from '../functions/ca-ledger.js';
@@ -122,7 +122,7 @@ await put('caLedger/' + FOE, { ...ledgerNext(ledgerEmpty(), [{ k: 'build', m: 'l
 await put('caForces/' + FOE, { v: 1, t: t0, reg: FR, rv: 1, rs: {}, div: { SECRET1: { b: 'b1', n: 1, at: t0, rd: { gr: 1, p: 3, t: t0 }, s: [slot(4)] } } });
 await put(`caForces/${FOE}/bas/b1`, { v: 1, t: t0, reg: FR, c: place.best, lv: 1, at: t0, k: 'fort', w: 'Secret', nm: 'Fort Brask' });
 /* and what everyone may know of it: its title, and where its base is */
-await put('caPublic/' + FOE, { v: 1, t: t0, reg: FR, title: 'militia', bases: [{ id: 'b1', hex: place.best, lv: 1, nm: 'Fort Brask' }] });
+await putSummary(FOE, { v: 1, t: t0, reg: FR, title: 'militia', bases: [{ id: 'b1', hex: place.best, lv: 1, nm: 'Fort Brask' }] });
 await O.reload(); await ready(O);
 const cas = f => O.evaluate(f, FOE), sec = () => O.evaluate(() => { const e = document.querySelector('#map-panel .csn'); return e ? e.innerText.replace(/\s+/g, ' ').trim() : ''; });
 check('the page follows its own marches, and the war', await until(() => cas(foe => !!window.EDICTUM_PROBE.caMarches.CMR.all && window.EDICTUM_PROBE.caSend.here() && !!G.S.world[foe]), 30000), JSON.stringify(await cas(() => window.EDICTUM_PROBE.caMarches.CMR.err)));

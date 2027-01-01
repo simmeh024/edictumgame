@@ -1,6 +1,6 @@
 // Military bases, on the emulators (functions/ca-bases.js, docs/ca-bases.md; #797):
 //   - founding seals the base in the nation's ledger (a base entry at level 1), writes it where the nation alone reads it
-//     and into its public summary, and counts it in the region's founding lock; the price is the config's, by number; the
+//     and into its public summary, and with it on the region's base map (#1200, test/ca-base-map-store.test.mjs); the price is the config's, by number; the
 //     base comes with its starter division (#820), in the army record and the ledger (its rules: test/ca-starter.test.mjs);
 //   - the price must be set aside in the nation's saved record (n.cbe) under the payment's id, covering it, and each
 //     payment founds one base only;
@@ -29,6 +29,7 @@ await import('../functions/index.js');
 const DB = await import('../functions/db.js');
 const B = await import('../functions/ca-bases.js');
 const F = await import('../functions/ca-forces.js');
+const BM = await import('../functions/ca-base-map.js');
 const L = await import('../functions/ca-ledger.js');
 const G = await import('../functions/ca-gate.js');
 const C = await import('../functions/ca-config.js');
@@ -85,7 +86,7 @@ const found = async (uid, d, now) => B.caBaseOp(db, { uid }, { pay: d.pay || awa
 async function clean() {
   for (const d of [db, reach]) {
     for (const u of UIDS) { await F.forcesForget(d, u); await L.ledgerForget(d, u); await d.doc('nations/' + u).delete(); }
-    for (const s of (await d.collection(B.BASE_REG).get()).docs) await s.ref.delete();
+    for (const s of (await d.collection(BM.CA_BASE_MAP).get()).docs) await s.ref.delete();
     for (const s of (await d.collection('freeCities').where('reg', '==', 'forbidden').get()).docs) await s.ref.delete();
     for (const s of (await d.collection(R.CA_DUE).get()).docs) await s.ref.delete();
     await d.recursiveDelete(R.resRef(d, 'forbidden'));
@@ -100,7 +101,7 @@ beforeEach(async () => {
 });
 after(clean);
 
-test('founding: sealed in the ledger, the base written privately and publicly, counted in the region; the config’s price', async () => {
+test('founding: sealed in the ledger, the base written privately and publicly, and on the region’s base map; the config’s price', async () => {
   const cfg = await C.caCfgLoad(), K = block(12, 1);
   const pay = await setAside(db, 'cabA');
   const r = await found('cabA', { c: K.c(0, 0), k: 'camp', w: 'Marrow', pay }, 1000);
@@ -121,13 +122,13 @@ test('founding: sealed in the ledger, the base written privately and publicly, c
   const pub = (await db.doc('caPublic/cabA').get()).data();
   assert.deepEqual(pub.bases, [{ id, hex: K.c(0, 0), lv: 1, nm: 'Camp Marrow' }]);
   assert.equal(pub.reg, 'forbidden');
-  assert.equal((await db.doc(B.BASE_REG + '/forbidden').get()).get('n'), 1);
+  assert.deepEqual((await BM.mapRef(db, 'forbidden').get()).get('n').cabA.bases, pub.bases);
   /* the second costs the second price, and the summary holds both */
   const r2 = await found('cabA', { c: K.c(0, 10), k: 'fort', w: 'Ardent' });
   assert.deepEqual(r2.base.p, B.basePrice(cfg.vals, 2));
   assert.equal(r2.base.n, 2);
   assert.deepEqual((await db.doc('caPublic/cabA').get()).get('bases').map(b => b.nm), ['Camp Marrow', 'Fort Ardent']);
-  assert.equal((await db.doc(B.BASE_REG + '/forbidden').get()).get('n'), 2);
+  assert.equal((await BM.mapRef(db, 'forbidden').get()).get('n').cabA.bases.length, 2);
 });
 
 test('the price: set aside in the saved record under the payment’s id, covering the base’s price, and once only', async () => {
@@ -200,7 +201,7 @@ test('two nations founding side by side at the same moment: one base, the other 
   const got = await Promise.allSettled([found('cabA', { c: K.c(0, 0), k: 'camp', w: 'Marrow', pay: pays[0] }), found('cabB', { c: K.c(0, 1), k: 'camp', w: 'Vigil', pay: pays[1] }), found('cabC', { c: K.c(1, 0), k: 'fort', w: 'Onyx', pay: pays[2] })]);
   assert.equal(got.filter(x => x.status === 'fulfilled').length, 1, JSON.stringify(got.map(x => x.status === 'fulfilled' ? 'ok' : code(x.reason) || x.reason.message)));
   assert.ok(got.filter(x => x.status === 'rejected').every(x => ['ca_base_near', 'ca_base_taken'].includes(code(x.reason))));
-  assert.equal((await db.doc(B.BASE_REG + '/forbidden').get()).get('n'), 1);
+  assert.equal(Object.values((await BM.mapRef(db, 'forbidden').get()).get('n')).flatMap(x => x.bases).length, 1);
 });
 
 test('refused: a name the nation has, a hex off the map, no base kind, word or payment, no nation, too many bases', async () => {

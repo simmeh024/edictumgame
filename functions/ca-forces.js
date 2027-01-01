@@ -11,7 +11,8 @@
      caForces/{uid}               the army: its divisions and their slots (1b-05 fills it), {v, t, reg, …}
      caForces/{uid}/{kind}/{id}   the rest of a nation's forces, one collection a kind (FORCE_KINDS): designs (des) and
                                   marches (mar) today; the Defence Plan, charges, decoys and side rooms as their parts come
-     caPublic/{uid}               the public summary: {v, t, reg, bases: [{id, hex, lv, nm?, air?, sea?}], title?, sf?, bl?, wn?, ag?}
+     caPublic/{uid}               the public summary: {v, t, reg, bases: [{id, hex, lv, nm?, air?, sea?}], title?, sf?, bl?, wn?, ag?, mb?}
+     caBaseMap/{reg}              every summary of a region in one document, written with each of them (functions/ca-base-map.js, #1200)
    The rules (firestore.rules): caForces and every collection under it are read by their own nation alone; caPublic by
    anyone; no client writes either.
 
@@ -29,9 +30,10 @@ import { caCfgLoad } from './ca-config.js';
 import { CAS_COL } from './ca-casus-core.js';
 import { WAR_COL } from './ca-war-core.js';
 import { SPY_MODELS, countRange, strengthRange } from './ca-spy-core.js';
+import { CA_PUBLIC, mapDrop, mapFace, mapPart, mapSet } from './ca-base-map.js';
 
 export const CA_FORCES = 'caForces';
-export const CA_PUBLIC = 'caPublic';
+export { CA_PUBLIC };
 export const FORCES_PART = 'ca1';
 /* the private collections under caForces/{uid}: a kind is added, never renamed (its key is in every path). bas: the
    nation's military bases, one document each (functions/ca-bases.js, #797); dph: the builds of new models in their five
@@ -122,8 +124,8 @@ export function viewOf(level, src, { titles, blur } = {}) {
 }
 /* what a summary written again keeps of the one before it (snap: the document as it was, or none): its title, the end of
    a new nation's protection, until when a casus belli without a battle counts against it, how often it won without a shot, and
-   until when a war without a casus belli counts against it */
-export const publicKeep = snap => (snap && snap.exists ? { title: snap.get('title'), sf: snap.get('sf'), bl: snap.get('bl'), wn: snap.get('wn'), ag: snap.get('ag'), mb: snap.get('mb') } : {});
+   until when a war without a casus belli counts against it; and the region it was in, which no view shows (publicSet) */
+export const publicKeep = snap => (snap && snap.exists ? { reg: snap.get('reg'), title: snap.get('title'), sf: snap.get('sf'), bl: snap.get('bl'), wn: snap.get('wn'), ag: snap.get('ag'), mb: snap.get('mb') } : {});
 
 /* refused (ca_off) outside the Forbidden Reach while ca1 is off */
 export function forcesGate(reg, parts) {
@@ -149,14 +151,22 @@ export function forcesSet(w, db, uid, { reg, parts, kind, id, data, now = Date.n
 }
 
 /* the public summary, in a transaction or a batch: written whole each time from the server's data (src) and the title
-   thresholds (titles: the config's power.titles) */
+   thresholds (titles: the config's power.titles). Its copy on the region's base map goes with it, as in each writer below
+   (functions/ca-base-map.js); src.reg, which publicKeep gives, is the region it was in until now */
 export function publicSet(w, db, uid, { reg, parts, src, titles, now = Date.now() }) {
   need(uid);
   forcesGate(reg, parts);
   const doc = { v: 1, t: now, reg, ...viewOf('public', src, { titles }) };
   w.set(publicRef(db, uid), doc);
+  mapSet(w, db, uid, { reg, face: mapFace(doc), was: src && src.reg, now });
   return doc;
 }
+/* the same fields on the base map, in the region the summary is in (snap, when there was one): with the bases it starts with
+   when the writer makes the summary (fresh) */
+const partOf = (w, db, uid, { reg, snap, fresh, now, ...part }) => {
+  const r = snap && snap.exists ? snap.get('reg') : '';
+  mapPart(w, db, uid, { reg: typeof r === 'string' && r ? r : reg, part: { ...(fresh ? { bases: [] } : {}), ...part }, now });
+};
 /* that alone, in a transaction, whatever else of the summary the same transaction writes (snap: the document as it was
    read): never earlier than it was. kept: what another handler of the run writes the summary again with */
 export function publicBlame(w, db, uid, { reg, parts, snap, bl, kept, now = Date.now() }) {
@@ -164,7 +174,9 @@ export function publicBlame(w, db, uid, { reg, parts, snap, bl, kept, now = Date
   forcesGate(reg, parts);
   if (!timeOk(bl)) return;
   const was = snap && snap.exists && timeOk(snap.get('bl')) ? snap.get('bl') : 0, x = { bl: Math.max(was, bl), t: now };
-  w.set(publicRef(db, uid), snap && snap.exists || kept ? x : { v: 1, reg, bases: [], ...x }, { merge: true });
+  const had = !!(snap && snap.exists || kept);
+  w.set(publicRef(db, uid), had ? x : { v: 1, reg, bases: [], ...x }, { merge: true });
+  partOf(w, db, uid, { reg, snap, fresh: !had, now, bl: x.bl });
   if (kept && kept.kept) kept.kept = { ...kept.kept, bl: x.bl };
 }
 /* a casus belli settled and kept (#842): one more won without a shot, by the nation that sent it. As publicBlame */
@@ -172,7 +184,9 @@ export function publicWon(w, db, uid, { reg, parts, snap, kept, now = Date.now()
   need(uid);
   forcesGate(reg, parts);
   const x = { wn: (snap && snap.exists && timeOk(snap.get('wn')) ? snap.get('wn') : 0) + 1, t: now };
-  w.set(publicRef(db, uid), snap && snap.exists || kept ? x : { v: 1, reg, bases: [], ...x }, { merge: true });
+  const had = !!(snap && snap.exists || kept);
+  w.set(publicRef(db, uid), had ? x : { v: 1, reg, bases: [], ...x }, { merge: true });
+  partOf(w, db, uid, { reg, snap, fresh: !had, now, wn: x.wn });
   if (kept && kept.kept) kept.kept = { ...kept.kept, wn: x.wn };
 }
 /* a war begun without a casus belli (functions/ca-undeclared.js, #843): until when it counts against the nation, never earlier
@@ -184,6 +198,7 @@ export function publicAggress(w, db, uid, { reg, parts, snap, ag, sf, now = Date
   if (!timeOk(ag)) return;
   const had = !!(snap && snap.exists), x = { ag: Math.max(had && timeOk(snap.get('ag')) ? snap.get('ag') : 0, ag), t: now };
   w.set(publicRef(db, uid), had || timeOk(sf) ? x : { v: 1, reg, bases: [], ...x }, { merge: true });
+  partOf(w, db, uid, { reg, snap, fresh: !had && !timeOk(sf), now, ag: x.ag });
 }
 /* on its own: reads the switches and the config itself (each cached 30 seconds) → the summary written */
 export async function publicWrite(db, { uid, reg, src, parts, titles, now }) {
@@ -206,5 +221,10 @@ export async function forcesForget(db, uid) {
      #844), which name it */
   for (const [col, f] of [[CAS_COL, 'u'], [CAS_COL, 'd'], [WAR_COL, 'a'], [WAR_COL, 'd']]) { const l = await db.collection(col).where(f, '==', uid).get(); for (let i = 0; i < l.docs.length; i += 400) { const b = db.batch(); for (const d of l.docs.slice(i, i + 400)) b.delete(d.ref); await b.commit(); } }
   await db.recursiveDelete(forcesRef(db, uid));
-  await publicRef(db, uid).delete();
+  /* its summary, and with it its place on the region's base map: a nation without one (every one of a real region while ca1 is
+     off) has none there either */
+  const pub = await publicRef(db, uid).get(), reg = pub.exists ? pub.get('reg') : '', b = db.batch();
+  if (typeof reg === 'string' && reg) mapDrop(b, db, uid, { reg, now: Date.now() });
+  b.delete(publicRef(db, uid));
+  await b.commit();
 }

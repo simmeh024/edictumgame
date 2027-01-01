@@ -1,6 +1,6 @@
 /* ───────── Citadel Ares: Military Power, protection and new nations (#839; docs/ca-power.md; ideas 20, 274, 452 and 491) ─────────
    The server sums a nation's armed forces into its Military Power Index (functions/ca-power.js). Its title, Militia up
-   to Hyperpower, is public: it is in the region's public summaries the bases part follows (CAB.sum), and the factbook of
+   to Hyperpower, is public: it is on the region's base map, which the bases part follows (CAB.sum), and the factbook of
    every player's nation shows it. The index itself only its own player is told, on the Military power card of their
    Nation page. Below 10 million people that card is locked ("Opens at 10M").
    Too small to attack: before a war on a player's nation is declared, the page asks the server whether it may be (civic

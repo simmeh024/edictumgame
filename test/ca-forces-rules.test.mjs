@@ -26,6 +26,7 @@ beforeEach(async () => {
     await db.doc('caHex/forbidden_77').set({ v: 1, u: 'me', m: 'm1', div: 'd1' });
     await db.doc('caDue/k1').set({ v: 1, u: 'me', m: 'm1', at: 5 });
     await db.doc('caPublic/me').set({ v: 1, t: 1, reg: 'forbidden', bases: [{ id: 'b1', hex: 412, lv: 3 }], title: 'regional' });
+    await db.doc('caBaseMap/forbidden').set({ v: 1, t: 1, reg: 'forbidden', ck: 1, n: { me: { bases: [{ id: 'b1', hex: 412, lv: 3 }], title: 'regional' } } });
   });
 });
 
@@ -63,6 +64,16 @@ test('the public summary: anyone reads it, no client writes it', async () => {
     await assertFails(db.doc('caPublic/me').update({ title: 'hyper' }));
     await assertFails(db.doc('caPublic/me').delete());
     await assertFails(db.doc('caPublic/fresh').set({ v: 1, bases: [] }));
+  }
+});
+
+test('the region’s base map, every summary in one document: anyone reads it, no client writes it (#1200)', async () => {
+  for (const db of [as('me'), as('them'), as('mod', { mod: true }), as('owner', { admin: true }), anon()]) { await assertSucceeds(db.doc('caBaseMap/forbidden').get()); await assertSucceeds(db.doc('caBaseMap/meridian').get(), 'one that is not there yet'); }
+  for (const db of [as('me'), as('them'), as('mod', { mod: true }), as('owner', { admin: true }), anon()]) {
+    await assertFails(db.doc('caBaseMap/forbidden').set({ v: 1, n: {} }));
+    await assertFails(db.doc('caBaseMap/forbidden').update({ 'n.me.bases': [] }), 'not its own nation’s either');
+    await assertFails(db.doc('caBaseMap/forbidden').delete());
+    await assertFails(db.doc('caBaseMap/meridian').set({ v: 1, n: { me: { bases: [] } } }));
   }
 });
 
