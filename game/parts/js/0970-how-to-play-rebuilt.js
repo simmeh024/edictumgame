@@ -536,6 +536,8 @@ uxHashView=(f=>function(h){
 go=(f=>function(v){if(v==='help'&&!HLP.keep)helpSet('');return f.apply(this,arguments);})(go);
 const helpAim=t=>{const m=/^#?(?:help|h[hb])-([a-z0-9-]{1,40})$/.exec(typeof t==='string'?t:'');if(m){helpSet(m[1]);HLP.focus=true;}return !!m;};
 uxOpen=(f=>function(view,setup,target){if(view==='help'&&helpAim(target))return f.call(this,view,setup,'');return f.apply(this,arguments);})(uxOpen);
+/* (a link with data-dl, 0980: the page is opened by its own handler, after this) */
+dlPend=(f=>function(P){return f.call(this,P.view==='help'&&helpAim(P.target)?{...P,target:''}:P);})(dlPend);
 tutGo=(f=>function(v,b,to){if(v==='help'&&helpAim(to))return f.call(this,v,b,'');return f.apply(this,arguments);})(tutGo);
 uxKey=(f=>function(){return S.view==='help'?'help:'+HLP.v:f.apply(this,arguments);})(uxKey);
 /* the "?" beside a page's title and a game word open their topic in a panel beside the page (the guide's file draws it) */

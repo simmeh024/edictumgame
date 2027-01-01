@@ -217,7 +217,8 @@ const PARTS = {
     check('its page opens from the search', await until(() => page.evaluate(() => !!document.getElementById('hh-g-smart-cities'))));
     check('no page errors', !errors.length, errors.join(' | '));
     /* the game's other links to a topic, pressed before the guide is in: the Government page's and the tutorial cards' */
-    for (const [what, data, id] of [['How leadership buildings work', { act: 'ldr-help' }, 'leadbld'], ['the tutorial card\'s link', { act: 'tut-go', v: 'help', to: 'help-tut' }, 'tut']]) for (const ms of [0, 1500]) {
+    for (const [what, data, id] of [['How leadership buildings work', { act: 'ldr-help' }, 'leadbld'], ['the tutorial card\'s link', { act: 'tut-go', v: 'help', to: 'help-tut' }, 'tut'],
+      ['More in How to play, on income tax', { act: 'go', v: 'help', dl: 'sel:help:#hh-tax' }, 'tax'], ['the gold card\'s link', { act: 'go', v: 'help', dl: 'sel:help:#help-gold' }, 'gold']]) for (const ms of [0, 1500]) {
       guide.hold = 0; await to('trade'); await again(); guide.hold = ms; const n2 = guide.n;
       await page.evaluate(d => { const b = document.createElement('button'); Object.assign(b.dataset, d); document.body.appendChild(b); b.click(); b.remove(); }, data);
       const at = () => page.evaluate(id => { const t = document.getElementById('hh-' + id) || document.getElementById('help-' + id); return t && window.__game.S.view === 'help' ? { top: Math.round(t.getBoundingClientRect().top), h: innerHeight } : null; }, id);
