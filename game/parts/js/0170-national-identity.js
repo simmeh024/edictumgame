@@ -52,6 +52,15 @@ function idBdIndex(n){
   return i>=0?Math.min(i,rk):rk;
 }
 const idBdLook=i=>(ID_BD[i]||ID_BD[0])[2].split(' ')[0];
+/* the mark beside a name in the chat and on the Community Board, in the colours of its rank's border (css/0120, .rgc-rk).
+   From RK_SHINE up it is a cut stone on a turning star, with a light that runs across it and a sparkle (.rk-sh): the
+   owner asked for moving, shining icons for the ranks at the top, and for them to start at The Last Word (1 January
+   2027). To let more or fewer ranks shine, start at another border. It is drawn, not a GIF: sharp at any size, and still for a player who asked for less motion. */
+const RK_SHINE=ID_BD.findIndex(b=>b[0]==='b-lastword');
+function rkMark(i,nm,cls){
+  i=Math.min(ID_BD.length-1,i);if(!(i>0))return '';const t=esc('Rank: '+nm),sh=i>=RK_SHINE;
+  return `<i class="rgc-rk${cls?' '+cls:''}${sh?' rk-sh':''} id-rk-${idBdLook(i)}" role="img" aria-label="${t}" title="${t}">${sh?'<b></b>':''}</i>`;
+}
 function idBdCls(n){const i=idBdIndex(n);return i?' id-rk id-rk-'+idBdLook(i):'';}
 /* corner pieces, drawn for the top left corner on a 26-unit square and mirrored into the others */
 const ID_BD_ART=(()=>{
@@ -115,6 +124,7 @@ function bdzHTML(i){
     <p class="eyebrow">Card border · rank ${i+1} of ${ID_BD.length}</p><h2 class="bdz-h" id="bdz-h">${esc(b[1])}</h2>
     <p class="bdz-sum">${i?`The border of <b>${esc(R[1])}</b>, at ${fmt0(R[0])} prestige.`:`The card of a nation that is still <b>${esc(R[1])}</b>.`}${st?` <span id="bdz-st">${esc(st)}</span>`:''}</p>
     <div class="bdz-stage">${idBdSwatch(i,idBdCardInner(mine),'bdz-sw')}</div>
+    ${i>=RK_SHINE?`<p class="bdz-mk">${rkMark(i,R[1])}<span>This mark shines beside the nation’s name in the chat.</span></p>`:''}
     <div class="bdz-nav"><button type="button" class="btn ghost small" data-act="bdz-go" data-d="-1"${i<=0?' disabled':''}>← ${i>0?esc(ACH_RANKS[i-1][1]):'First rank'}</button>
       <button type="button" class="btn ghost small" data-act="bdz-go" data-d="1"${i>=last?' disabled':''}>${i<last?esc(ACH_RANKS[i+1][1]):'Top rank'} →</button></div>
     ${mine&&i&&i<=rk&&worn!==i?`<p class="bdz-cz"><button type="button" class="linkish small" data-act="go" data-v="customise">Open Customise →</button></p>`:''}</div></div>`;
@@ -362,6 +372,11 @@ const ID_BD_CV={bronze:['#6b3a14','#e2a46a','#9c5a24','#f6cfa6','#86481b','#c98a
   dusk:['#2b1a4f','#6a3fb5','#b388ff','#ff8fb1','#ffcf73','#2b1a4f'],pages:['#fffdf6','#ffd86b','#ff6bd6','#4fc3ff','#5ef3a5','#c9a227','#fffdf6'],
   brass:['#6b4a12','#e9c568','#b5872b','#fff3c9','#8f6619','#d9b053'],moonlit:['#101830','#8794c4','#f4f7ff','#b9c4e6','#2c3a6b','#101830'],stampink:['#2a1466','#7a45e0','#f3ecff','#e0455a','#5b2fc4','#2a1466'],
   drawers:['#2e1a0c','#8a5527','#c9942f','#6b3f1d','#a86c34','#2e1a0c'],ledger:['#0d3b2e','#ffd86b','#1f8a4c','#fff8e1','#d4a017','#17694d','#0d3b2e'],
+  lantern:['#3a1d05','#ffb02e','#fff3c4','#ff8a1f','#ffe08a','#3a1d05'],mirror:['#4b5a6b','#ffffff','#a9bccf','#eaf4ff','#6f8296','#ffffff'],
+  earthrise:['#05070f','#1d6fd1','#eaf6ff','#2fa36b','#0b1e4a','#05070f'],daylight:['#1e88e5','#ffffff','#ffd54a','#8fd3ff','#fff6cf','#1e88e5'],
+  boreal:['#041a24','#25e6a0','#7df9d0','#7a4dff','#0f5b6b','#041a24'],eclipsed:['#050308','#ffdf8a','#2a1420','#ff8a3d','#0d0710','#050308'],
+  certified:['#bfe9ff','#ffffff','#ffd1ec','#d8fff0','#ffffff','#c9c6ff'],namestar:['#120b3d','#ffd65c','#3a2a9b','#fff6d6','#6b57e0','#120b3d'],
+  sunrise:['#4a1446','#ff5a5f','#ffb347','#fff0b8','#ff7f6e','#4a1446'],triplicate:['#ffffff','#ffe45c','#ff9ec4','#ffffff','#7fd6ff','#ffe45c','#ff9ec4'],
   rift:['#ff5f6d','#ffc371','#f9f871','#5ef3a5','#4fc3ff','#8e7dff','#ff6bd6'],apex:['#ffffff','#ffd86b','#ff6bd6','#4fc3ff','#5ef3a5','#ffffff']};
 function idBdCanvas(g,W,H,i,dark){
   if(!i)return;const look=idBdLook(i);g.save();

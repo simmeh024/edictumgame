@@ -1145,7 +1145,7 @@ const alCode=(nm,tg)=>AL_TG_RE.test(tg||'')?tg:rgcTag(nm);
 function rgcBadges(x,memo){
   if(memo&&memo.has(x.id))return memo.get(x.id);
   let h='';
-  try{const r=achRankOf(x.n),i=Math.min(ID_BD.length-1,r.i);if(i>0)h+=`<i class="rgc-rk id-rk-${idBdLook(i)}" role="img" aria-label="Rank: ${esc(r.name)}" title="Rank: ${esc(r.name)}"></i>`;}catch(e){}
+  try{const r=achRankOf(x.n);h+=rkMark(r.i,r.name);}catch(e){}
   try{const A=alWornOf(x.id);if(A&&!A.npc&&A.name)h+=alTagHTML(A.name,A.doc&&A.doc.tg,(A.doc&&A.doc.col)||A.col,A.ty);}catch(e){}
   try{h+=shopBadge(x.n,1);}catch(e){}
   if(memo)memo.set(x.id,h);return h;
@@ -1154,7 +1154,7 @@ function rgcBadges(x,memo){
    Supporter), its flag, and its region */
 function rgwBadges(m){
   let h='';
-  if(m.rk>0)try{const j=rkMarkIdx(m.rk,m.rkn),i=Math.min(ID_BD.length-1,j),R=ACH_RANKS[j],nm=R?R[1]:'';h+=`<i class="rgc-rk id-rk-${idBdLook(i)}" role="img" aria-label="Rank: ${esc(nm)}" title="Rank: ${esc(nm)}"></i>`;}catch(e){}
+  if(m.rk>0)try{const j=rkMarkIdx(m.rk,m.rkn),R=ACH_RANKS[j];h+=rkMark(j,R?R[1]:'');}catch(e){}
   if(m.al&&m.al.n)h+=alTagHTML(m.al.n,m.al.t,m.al.c,m.al.y);
   if(m.fd)h+=`<span class="founder-pill sm" title="Founding Supporter: among the first to help write the world of Edictum">${SHOP_BRASS}<span class="founder-sr">Founding Supporter</span></span>`;
   return h;

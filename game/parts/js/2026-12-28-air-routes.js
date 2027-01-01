@@ -99,14 +99,15 @@ function airlineOf(n){
 NORM_HOOKS.push((n,d)=>{const L=airClean(d&&d.air,n.reg),a=airlineClean(d&&d.aln),t=d&&d.airt;if(L.length)n.air=L;else delete n.air;if(a)n.aln=a;else delete n.aln;if(typeof t==='number'&&t>0&&t<=AIR_RULES.tour.max)n.airt=t;else delete n.airt;});
 
 /* ── the Airports of the region ── */
-const airGates=t=>AIR_RULES.gates[clamp(t|0,1,4)];
+/* the gates of an Airport of tier t, with x more from the edicts about gates (b.gx, 2027-01-09-gate-edicts.js) */
+const airGates=(t,x)=>AIR_RULES.gates[clamp(t|0,1,4)]+clamp(x|0,0,AIR_RULES.more);
 function airRange(t,ln,u){return t>=3?Infinity:AIR_RULES.range[t]+AIR_RULES.step[t]*clamp(u|0,0,CX_UG_MAX)+(ln==='eng'?AIR_RULES.eng:0);}
 /* does this Airport do the work of a line: tier III does all three's */
 const airIs=(p,ln)=>!!p&&(p.t>=3||p.t===2&&p.ln===ln);
 /* and is it this specialisation of tier III */
 const airTop=(p,ln)=>!!p&&p.t>=3&&p.ln===ln;
-/* a record's finished Airport in city c: {t, ln, u}, or null */
-function airBld(c,now){const b=(c&&Array.isArray(c.b)?c.b:[]).find(b=>b&&b.k==='airport'&&b.d<=now);if(!b)return null;const q=cxTier(b,now);return {t:q.t,ln:q.t>=2?bTierLineKey('airport',Math.min(4,q.t),q.ln):'',u:cxUps(b,now),d:b.d};}
+/* a record's finished Airport in city c: {t, ln, u, x (gates beside its tier's)}, or null */
+function airBld(c,now){const b=(c&&Array.isArray(c.b)?c.b:[]).find(b=>b&&b.k==='airport'&&b.d<=now);if(!b)return null;const q=cxTier(b,now);return {t:q.t,ln:q.t>=2?bTierLineKey('airport',Math.min(4,q.t),q.ln):'',u:cxUps(b,now),x:clamp(b.gx|0,0,AIR_RULES.more),d:b.d};}
 /* every working Airport, from the records and the map alone: a city's mood asks while cityState is still working the
    cities out. at: hex → {c, nm, fi (whose record), hi (who holds it), t, ln, u, range, gates, npc, d (since when it stands)}; of: nation → its
    Airports. Kept for the minute, and until your nation or the others' change. */
@@ -115,7 +116,7 @@ function airPorts(T,now=Date.now()){
   if(m&&m.k===k&&m.n===S.nation&&m.w===S.world)return m;
   const v={k,n:S.nation,w:S.world,at:new Map(),of:new Map(),fly:new Map(),deals:null,byDeal:null};
   const put=(fi,c,nm,q,npc)=>{const o=T.owner[c];if(!(o>=0&&(o===fi||T.occ[c]===1)))return;const old=v.at.get(c);if(old&&old.fi===old.hi)return;
-    v.at.set(c,{c,nm,fi,hi:o,t:q.t,ln:q.ln,u:q.u,range:airRange(q.t,q.ln,q.u),gates:airGates(q.t),npc:!!npc,d:q.d||0});};
+    v.at.set(c,{c,nm,fi,hi:o,t:q.t,ln:q.ln,u:q.u,range:airRange(q.t,q.ln,q.u),gates:airGates(q.t,q.x),npc:!!npc,d:q.d||0});};
   T.list.forEach((x,fi)=>{
     if(x.npc){for(const c of npcCities(x.id))if((c.cap||(c.b||[]).includes('airport'))&&!(typeof npcGone==='function'&&npcGone(x.id,c)))put(fi,c.c,c.nm,{t:1,ln:'',u:0},true);return;}
     for(const c of cityList(x.n)){const q=airBld(c,now);if(q)put(fi,c.c,cityLabel(x.n,c),q);}

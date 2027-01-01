@@ -32,6 +32,7 @@
     return wrap('', `<div class="cpw-card"><p class="cpw-t">${TITLES[i][1]}</p>${figure}${fresh}
       <ol class="cpw-ladder" aria-label="The titles">${ladder}</ol>
       <p class="hint">It counts your divisions wherever they stand, your units in reserve and your Home Guard. Everyone sees your title; nobody else sees your index.</p>
+      <p><button type="button" class="linkish small" data-act="go" data-v="army">Open the Armed Forces page</button></p>
       <p class="hint">With ${num('protect.people', 3)} times a nation’s people, or armed forces ${num('protect.power', 3)} times as strong, you cannot declare war on it: it is too small to attack. A nation that far ahead of you cannot attack you either, unless you attack it first.</p></div>`);
   }
   /* the war box h, with a declare button in it, and the server's word v = {out, in} on a war with nation x */

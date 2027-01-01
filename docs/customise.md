@@ -18,6 +18,19 @@ the page. The owner asked for the page "not to be a long scroll list" and picked
   Customise and on the Passport page) became the **Passport Studio**: cover, pages and entry stamp, one kind at a time, the
   emblems by kind and by word, Undo, Surprise me, a draft kept on the device, Save.
 
+## The Card Studio's card
+
+Par Pari's Card Studio is the ninth card under Studios (31 December 2026). It is a part of Par Pari's page, not a window over
+the page, so the card (`cdsGo`) goes to that page with the Studio open.
+
+- **Locked until Vellum** (`CDS_AT`, held to `PP_STUDIO_AT` by a test): `cdsTop(n)` is the highest group the nation has stood
+  in, from the ranks and crates it keeps (`n.pprk`, `n.ppc`) or the server's answer. A locked card still opens the Studio,
+  where every piece can be tried.
+- **"Other Studios…"** in every Studio's bar offers it from Vellum on.
+- **The picture** is the nation's own back. The design is in the ladder record, not in the nation, so this browser keeps the
+  last one it saw (`edictum.prp.cd.<uid>`); on a new device the card shows the classic back until Par Pari has been opened.
+- **The desk's task** "Save a design in one of the Studios" counts a changed design saved there (`n.tly.ppcd`).
+
 ## The Passport Studio
 
 The owner asked for a true studio (31 December) and picked six ideas:
@@ -103,6 +116,7 @@ What a nation does not hold gives way when its passport is drawn (`ppDesign`), a
 | `game/parts/js/2027-01-01-passport-pages.js` | the second book, what its stamps bring, and the fifteen designs |
 | `game/lazy/ppstudio.js` | the Passport Studio |
 | `game/lazy/ppphoto.js` | the photograph on the identity page |
+| `game/parts/js/2026-12-31-card-studio.js` | the Card Studio's card, its line in the other Studios' menu, its count for the desk |
 
 ## How a grid becomes a row
 

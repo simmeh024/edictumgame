@@ -38,6 +38,9 @@ game. The page is `game/lazy/airroutes.js`. Joint air routes and shared airlines
   then fly back over the same way.
 - A computer nation has an Airport in its capital, tier I. Joint ventures already took its towns that way.
 
+- **More gates than the tier's** come from ten random edicts (docs/gate-edicts.md): one or two at a time, for good, at most
+  four on one Airport (`AIR_RULES.more`; `gx` on the building).
+
 ## Orders by air (29 December 2026)
 
 The owner: "airline trade should be capped at orders of 1000 each and take oil (depending on the size of the cargo), normal

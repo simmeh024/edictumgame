@@ -1102,7 +1102,7 @@ function jveStkWords(n,e){
   return o;
 }
 function jveOptLine(o,n,x){
-  if(!o||!n||n.npc)return '';const id=x&&x.id,is=id&&ISSUE_BY_ID[id];if(!is||!/^(jve|sys|ecn|wrd|aln|gwy)-/.test(id))return '';
+  if(!o||!n||n.npc)return '';const id=x&&x.id,is=id&&ISSUE_BY_ID[id];if(!is||!/^(jve|sys|ecn|wrd|aln|gwy|gat)-/.test(id))return '';
   const e=o.e||{},now=Date.now(),out=[];
   if(o.jv&&is.jv&&x.nb){const f=findNation(x.nb),nm=f?f.n.name:(x.nbn||'the neighbours'),tm=[1,2,3].includes(o.jv)?o.jv:1,lk=jveLink(myId(),x.nb,now),d=jveDay(n,is,tm,0,lk);
     const why=lk===JVE.linked?' (half as much again for the joint venture between you)':lk===JVE.net?' (a quarter more for your shared network)':'';
@@ -1113,7 +1113,7 @@ function jveOptLine(o,n,x){
   if(o.jvo&&x.nb&&JV_K[o.jvo]){const f=findNation(x.nb),nm=f?f.n.name:(x.nbn||'the neighbours');
     out.push(`<b>Opens the Ventures tab</b> with a ${esc(JV_K[o.jvo][0].toLowerCase())} to ${esc(nm)} ready to propose. You pay your half when you propose it.`);}
   if(typeof o.jvr==='number'&&id==='jve-ask'){const A=jveAskOf(x);if(A&&o.jvr){const d=jveDay(n,A.is,A.e.tm,1,jveLink(myId(),x.nb,now));out.push(now<=A.e.t+JVE.ask?`<b>Agrees:</b> ${esc(jveYield(d))} for ${JVE.days} days, from today.`:'<b>The offer has lapsed:</b> it was made too long ago.');}}
-  const w=jveStkWords(n,e).concat(jveSysWords(n,e));if(w.length)out.push(esc(cap1(list(w)))+'.');
+  const w=(e.gate?gatWords(n,e.gate,id):[]).concat(jveStkWords(n,e),jveSysWords(n,e));if(w.length)out.push(esc(cap1(list(w)))+'.');
   return out.length?`<p class="opt-jve"><span class="jve-ic" aria-hidden="true">⇄</span><span>${out.join(' ')}</span></p>`:'';
 }
 gmbOdds=(f=>function(o,n,x){const h=f.apply(this,arguments);try{const t=jveOptLine(o,n,x);if(t)return h+t;}catch(e){}return h;})(gmbOdds);

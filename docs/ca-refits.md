@@ -159,6 +159,9 @@ divisions** among what can be done now, which leads there. It is there only when
 (`crfOld`): a division at home with a battalion behind, not in refit, and the factory for it at the base. To know that, the
 designs are followed while such a casus belli stands. When they come in after the pop-up opened, it is drawn again.
 
+The **Armed Forces** page ([ca-army.md](ca-army.md), #806) has the same Refit all on a division's line, as **Refit** with its price (`brief` of
+`carefits.js`). The designs are followed while that page or the War Room is open.
+
 ## Dark
 
 The ops are Citadel Ares 1's (`CA_OPS`), so the callable refuses them (`ca_off`) outside the Forbidden Reach while the

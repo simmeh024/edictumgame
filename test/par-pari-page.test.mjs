@@ -29,7 +29,7 @@ function page(opt = {}) {
   const PRP = { st: null, at: 0, err: '', loading: false, busy: '', msg: '', pick: [], match: null, mine: 'a', show: 0, tick: 0, dealt: -1, dealtAt: 0, peek: false, seen: false, past: '',
     th: '', found: false, defTh: '', flip: 0, defs: false, bt: '' };
   const nation = { name: 'Aland', reg: 'meridian', s: { ...STATS }, flag: { p: 'tri-v' } };
-  const calls = [], toasts = [], reads = [];
+  const calls = [], toasts = [], reads = [], kept = [];
   const S = { nation, uid: 'u1', view: 'parpari', db: { doc: p => ({ get: async () => { reads.push(p); return opt.doc ? opt.doc(p) : { exists: false }; } }) } };
   const answers = opt.answers || {};
   const UI_D = opt.UI_D || {};
@@ -40,13 +40,13 @@ function page(opt = {}) {
     render: () => { G.renders++; }, renders: 0, toast: x => toasts.push(x),
     cbCall: async d => { calls.push(JSON.parse(JSON.stringify(d))); const a = answers[d.op]; if (a instanceof Error) throw a; return typeof a === 'function' ? a(d) : a; },
     alErrText: e => (e && e.message) || 'That did not work.', lzMod: n => n === 'ppcore' ? coreOver || core : null,
-    nations: () => [...others, { id: 'u1', n: nation, me: true }], findNation: () => null, obs: () => false, packBacks: () => opt.backs || [], packWins: () => opt.wins || [],
+    nations: () => [...others, { id: 'u1', n: nation, me: true }], findNation: () => null, obs: () => false, back0: '<svg data-back0></svg>', cdKept: cd => kept.push(['seen', cd]), cdSaved: (cd, was) => kept.push(['saved', cd, was]), packBacks: () => opt.backs || [], packWins: () => opt.wins || [],
     flagOf: (f, nm) => `<svg data-flag="${esc(nm)}"></svg>`, flagOfKey: (fk, nm) => fk ? `<svg data-fk="${esc(fk)}" data-nm="${esc(nm)}"></svg>` : ''
   };
   const m = win.EdictumLazy.parpari(G);
   const click = (prp, data = {}) => m.on({ type: 'click', preventDefault() {} }, { dataset: { prp, ...data } });
   const over = o => { coreOver = o ? Object.assign({}, core, o) : null; };
-  return { m, G, S, PRP, core, calls, toasts, reads, UI_D, click, nation, store, over };
+  return { m, G, S, PRP, core, calls, toasts, reads, kept, UI_D, click, nation, store, over };
 }
 /* the themes offered: the Legion (the theme of the day), the Forum (Meridian's home ground), the Treasury (the Lot's), the Golden Mean (the middle way) */
 const TH = 'legion', OFFER = [{ k: 'legion', why: 'day' }, { k: 'forum', why: 'home' }, { k: 'treasury', why: 'lot' }, { k: 'mean', why: 'mid' }];
@@ -327,6 +327,8 @@ test('the Card Studio: the backs that come with the Shop’s packs, one owned sa
   assert.ok(!P.calls.some(c => c.op === 'ppDesign'), 'and not sent to be kept');
   P.click('cd', { k: 'w', v: 'delft' }); P.click('cd-save'); await tick();
   assert.equal(P.calls.find(c => c.op === 'ppDesign').cd.w, 'delft', 'the one owned is kept, before Vellum too');
+  /* the Card Studio's card in Customise hears of it: classic until now, then the new design and what it was before */
+  assert.deepEqual(JSON.parse(JSON.stringify(P.kept)), [['seen', null], ['saved', { w: 'delft' }, null]]);
   /* one won by a deed, not by this nation: the mountain is named, no pack, and it is not sent */
   const D = page({ backs: [{ w: 'mountain', p: '', own: false, pack: 'The Mountain of Faces' }], answers: { ppState: state() } }); D.m.view(); await tick(); D.click('studio'); D.click('cd', { k: 'w', v: 'mountain' });
   h = D.m.view(); assert.match(h, /Carved in Stone is for the ten nations that gave the most to their region’s Mountain of Faces\. <button[^>]*data-v="wonder">See the wonders/); assert.doesNotMatch(h, /See the pack/);

@@ -548,6 +548,26 @@ button.rgc-nm{text-align:left}
 .rgc-menu .rgc-rxp button{flex:1;padding:4px 0;text-align:center;font-size:17px;line-height:1.2}
 .rgc-menu .rgc-rxp button[aria-pressed="true"]{background:var(--accent-soft)}
 .rgc-rk{flex:none;width:9px;height:9px;border-radius:2px;transform:rotate(45deg);background:var(--bd-plate,var(--bd-2,var(--ink-3)));box-shadow:inset 0 0 0 1px var(--bd-3,transparent)}
+/* the ranks from The Light Left On up (RK_SHINE): a turning star in the rank's own colour, a cut stone on it with a light
+   that runs across, and a sparkle. Only transforms and opacity move, so the browser's compositor does the work and a long
+   chat is not painted again for it */
+.rgc-rk.rk-sh{position:relative;display:inline-block;width:18px;height:18px;margin:-2px 1px;border-radius:50%;transform:none;background:none;box-shadow:0 0 7px 1px rgba(var(--lk1),.5)}
+.rk-sh::before{content:"";position:absolute;inset:0;background:var(--bd-2);clip-path:polygon(50% 0,59% 28%,85% 15%,72% 41%,100% 50%,72% 59%,85% 85%,59% 72%,50% 100%,41% 72%,15% 85%,28% 59%,0 50%,28% 41%,15% 15%,41% 28%);animation:rkShTurn 9s linear infinite}
+.rk-sh b{position:absolute;inset:3px;overflow:hidden;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:conic-gradient(var(--bd-2) 0 25%,var(--bd-3) 0 50%,var(--bd-2) 0 75%,var(--bd-1) 0)}
+.rk-sh b::after{content:"";position:absolute;inset:-4px auto -4px 0;width:5px;background:#fff;opacity:.9;transform:translateX(-9px) rotate(25deg);animation:rkShRun 2.4s ease-in-out infinite}
+.rk-sh.id-rk-blank::before{background:#8f9fca}
+.rk-sh.id-rk-argent::before{background:#e48fb3}
+.rk-sh.id-rk-daylight::before{background:#2f93e8}
+.rk-sh.id-rk-boreal::before{background:linear-gradient(120deg,#25e6a0 35%,#7a4dff 65%)}
+.rk-sh.id-rk-eclipsed b{border-radius:50%;clip-path:none;background:var(--bd-3)}
+.rk-sh.id-rk-namestar b{background:conic-gradient(#3a2a9b 0 25%,#120b3d 0 50%,#3a2a9b 0 75%,#6b57e0 0)}
+.rk-sh.id-rk-triplicate::before{background:conic-gradient(#ffe45c 0 33%,#ff9ec4 0 67%,#7fd6ff 0)}
+.rk-sh::after{content:"";position:absolute;top:0;right:0;width:9px;height:9px;background:#fff;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);animation:rkShTw 2.4s ease-in-out infinite}
+@keyframes rkShTurn{to{transform:rotate(1turn)}}
+@keyframes rkShRun{0%,35%{transform:translateX(-9px) rotate(25deg)}70%,100%{transform:translateX(17px) rotate(25deg)}}
+@keyframes rkShTw{0%,45%,100%{transform:scale(0);opacity:0}70%{transform:scale(1) rotate(45deg);opacity:1}}
+@media (prefers-reduced-motion:reduce){.rk-sh::before,.rk-sh::after,.rk-sh b::after{animation:none}.rk-sh b::after{opacity:0}}
+:root[data-motion="reduce"] .rk-sh::before,:root[data-motion="reduce"] .rk-sh::after,:root[data-motion="reduce"] .rk-sh b::after{animation:none}:root[data-motion="reduce"] .rk-sh b::after{opacity:0}
 .rgc-al{flex:none;padding:0 5px;border-radius:3px;background:color-mix(in srgb,var(--alc) 18%,var(--sheet));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--alc) 55%,transparent);color:var(--ink);font:600 10px/16px var(--f-mono);letter-spacing:.04em}
 .rgc-al.al-tg{font-size:11px;line-height:18px}
 .rgc-lh .founder-pill{flex:none;padding:1px 7px 1px 6px;font-size:9.5px}
