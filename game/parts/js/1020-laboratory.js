@@ -90,6 +90,7 @@ function rsClosedHTML(n){
   return `<header class="vh"><p class="eyebrow">Science & innovation</p><h1>Research</h1><p>A National Research Programme opens once the nation’s scientists petition the government.</p></header>
     <section class="section rs-box"><h2 class="h2">${dv>=0?'The petition was set aside':'Not yet'}</h2><p>${dv>=0?`The scientists will ask again after ${Math.max(0,at-e)} more enacted edicts.`:`The scientists of ${esc(n.name)} will petition the government once it has enacted ${RS_AT} edicts. It has enacted ${e}.`}</p><span class="bar"><i style="width:${(f*100).toFixed(1)}%"></i></span></section>`;
 }
+/*@lazy-page pages*/
 function rsView(now){
   const n=S.nation;if(!n)return '';const p=rsOf(n);if(!p)return rsClosedHTML(n);now=now||Date.now();
   if(!RS_TABS.some(t=>t[0]===RSU.tab))RSU.tab='overview';

@@ -1262,6 +1262,7 @@ function gwsPastAll(n,shown){
   const strip=h=>h.replace('<h2 class="h2">Past projects</h2>','').replace(' id="wd-past"','');
   return `<section class="wd-box wd-past" id="wd-past"><h2 class="h2">Past projects</h2>${mine}${gwsHallPast(n)}</section>${strip(damPast(n))}${strip(lthPast(n))}${strip(wndPast(n))}`;
 }
+/*@lazy-page pages*/
 function gwsView(now){
   if(!S.nation)return '';const P=gwsPlan(now);
   if(P.mode==='vote'||P.mode==='soon')return gwsVoteView(P,now);

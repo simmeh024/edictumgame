@@ -6,7 +6,10 @@
    carries it apart in the same way; the server's regions, the currency job, the World Ranking and the statistics never
    see it. Only a Forbidden Reach test account may save into it, and only into the forbidden database (functions/db.js,
    functions/civic.js). The geography and the computer nations are written up in docs/forbidden-reach.md, under
-   "5. The region itself, hidden", so they can be changed there. */
+   "5. The region itself, hidden", so they can be changed there.
+   Between the two marks the build leaves only what any page may show of it, as for the lazy regions (regxFill below;
+   docs/game-source.md, "Lazy regions"): the rest is a file only a page in the Reach loads (1 January 2027). */
+/*FRX*/
 const REGION_FR={
   id:'forbidden',
   name:'the Forbidden Reach',
@@ -439,6 +442,7 @@ const REGION_FR={
      lines:['The Principality is very small and very evenly spaced.','Kerning gets on with its neighbours by keeping exactly the right distance.','If you visit, stand a little closer. No, closer.']},
     cities:{names:['Ligature'], cap:['harbour','market','theatre'], extra:[['market']]}}
   ]};
+/*FRX_END*/
 const REGIONS=[REGION_MER].concat(REGIONS_EXTRA);
 const REG_BY_ID=Object.fromEntries(REGIONS.concat([REGION_FR]).map(r=>[r.id,r]));
 /* the region a newcomer who has chosen none starts in, and the first in the founding lists (the owner, 15 Nov 2026:

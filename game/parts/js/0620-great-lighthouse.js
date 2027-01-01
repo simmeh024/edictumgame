@@ -195,6 +195,7 @@ function lthPlaque(L,lit){
   return `<ol class="wd-who">${L.who.slice(0,12).map((x,i)=>`<li class="${x.me?'me ':''}${i<3?'wd-m'+(i+1):''}"><span>${nationLink(x.id,x.name,x.me)}${i<3?' '+lthMedal(i+1):''}</span><span class="hint">${esc(costText(Object.fromEntries(RES.filter(r=>x.c[r]>0).map(r=>[r,Math.round(x.c[r])]))))}</span></li>`).join('')}</ol>${L.who.length>12?`<p class="hint">And ${L.who.length-12} more.</p>`:''}
     <p class="hint">${lit?'The three biggest givers when the lamp was lit are named in gold, silver and bronze, and have the Keeper’s Beam pattern for their nation card.':'When the lamp is lit, the three biggest givers are named in gold, silver and bronze, and receive the Keeper’s Beam pattern for their nation card, which nothing else gives.'}</p>`;
 }
+/*@lazy-page pages*/
 function lthView(now){
   const n=S.nation;if(!n)return '';const L=lthState(),lit=L.done>=LTH_N,d=L.done,st=stockNow(n,now),mine=L.who.find(x=>x.me);
   const my=i=>lthMine(n)?lthGave(n.lth,i):0;
@@ -600,6 +601,7 @@ function damPlaque(L,open){
   return `<ol class="wd-who">${L.who.slice(0,12).map((x,i)=>`<li class="${x.me?'me ':''}${i<3?'wd-m'+(i+1):''}"><span>${nationLink(x.id,x.name,x.me)}${i<5?' '+damMedal(i+1):''}</span><span class="hint">${esc(costText(Object.fromEntries(RES.filter(r=>x.c[r]>0).map(r=>[r,Math.round(x.c[r])]))))}</span></li>`).join('')}</ol>${L.who.length>12?`<p class="hint">And ${L.who.length-12} more.</p>`:''}
     <p class="hint">${open?'The five biggest givers when the floodgates opened are named on the plaque, and have the Floodgate pattern for their nation card.':`When the floodgates open, the five biggest givers are named on the plaque and earn ${list(DAM_TOP.map(String))} more land credits, and the Floodgate pattern for their nation card, which nothing else gives.`}</p>`;
 }
+/*@lazy-page pages*/
 function damView(now){
   const n=S.nation;if(!n)return '';const L=damState(),open=L.done>=DAM_N,d=L.done,st=stockNow(n,now),mine=L.who.find(x=>x.me);
   const my=i=>damMine(n)?damGave(n.dam,i):0,tot=damMine(n)?damSum(n.dam):0;

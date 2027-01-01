@@ -313,5 +313,6 @@
  {"suite":"state-banquet","name":"State Banquet Pack: thirty-two pieces for the table, the Palace Kitchen in Redecorate, Table Music in the Anthem Studio, the waffle and the pie crust on the map","script":"test:state-banquet","secs":48},
  {"suite":"stained-glass","name":"Stained Glass Pack: thirty-five pieces in glass and lead, the Chapel of Records in Redecorate, Saint Pending and the glass thread on the money, the panes and the jewelled lead on the map","script":"test:stained-glass","secs":48},
  {"suite":"signature-set","name":"Signature Set: its card, its page with the case, the packs tried in it, each of its pieces, the case arriving and signed for, on a phone","script":"test:signature-set","secs":45},
- {"suite":"season-pass","name":"Par Pari Season Pass: nowhere before its five days, its page, a pass for each season, the Club room and the rank-up pop-up with it, on a phone","script":"test:season-pass","secs":45}
+ {"suite":"season-pass","name":"Par Pari Season Pass: nowhere before its five days, its page, a pass for each season, the Club room and the rank-up pop-up with it, on a phone","script":"test:season-pass","secs":45},
+ {"suite":"pages-after-start","name":"The less-visited pages from a file of their own: fetched quietly, held back, failing, by address; the Forbidden Reach's details only there","script":"test:pages-after-start","secs":45}
 ]

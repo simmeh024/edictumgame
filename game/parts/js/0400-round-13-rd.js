@@ -340,6 +340,7 @@ function muSitter(o){
 }
 
 /* the building: tabs on wide screens, a hall picker on phones, and the way on at the foot of each hall */
+/*@lazy-page pages*/
 function museumView(now){
   const x=muTarget(),vis=!!(S.museumFor&&S.museumFor!==myId());
   if(!x)return `<button class="back" data-act="go" data-v="region">← ${REGION}</button>${muEmpty('This museum has closed','The nation that kept it no longer exists.')}`;

@@ -1438,6 +1438,7 @@ function dpView(now){
 diplomacyView=function(now){return dpView(now);};
 
 /* ── an alliance's public page ── */
+/*@lazy-page pages*/
 function alPageView(now){
   const A=politics().al.get(AL.view);
   if(!A||!A.srv)return `<header class="vh"><p class="eyebrow">Alliance</p><h1>Not found</h1><p>This alliance no longer exists, or belongs to another region.</p></header><p><button type="button" class="btn ghost" data-act="go" data-v="diplomacy">Back to Diplomacy</button></p>`;
