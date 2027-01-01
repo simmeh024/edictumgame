@@ -5,6 +5,8 @@
 /* nine cards in one row: a little closer together, and on a narrow desktop window a long name takes two lines
    (.cz-studios: over 2026-12-31-customise-shorter.css, which comes later) */
 .cz-studios .cz-st-row{gap:6px}
+/* the lock stands in the card's corner: beside the name it took the last pixels of a card that is 100 wide on any large screen */
+.cz-studios .cz-stc.lk .cz-stc-n .cz-lock{position:absolute;top:5px;right:5px}
 @media (min-width:1180px) and (max-width:1279px){
   .cz-studios .cz-st-row{grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}
   .cz-studios .cz-stc-n{white-space:normal}
