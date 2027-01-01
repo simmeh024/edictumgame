@@ -288,7 +288,7 @@ try{if(JSON.parse(localStorage.getItem(CZ_DKEY)||'{}').acc==='a-lichen')CZ.disp.
 /* ── 16. the passport's inscription: the line of the Hávamál in runes, and what it says ── */
 ppObsSVG=(f=>function(n,d){
   const h=f.apply(this,arguments);let ins='';try{ins=n?cz(n).ins:'';}catch(e){}if(ins!=='in-saga')return h;
-  const dark=d&&d.g&&d.g.tint==='pt-night',[bg]=PP_TINT[d&&d.g&&d.g.tint]||PP_TINT['pt-cream'],red=dark?'#f0a48f':'#8c2f1f',lt=dark?'#b58a72':'#b98a5a',txt=dark?'#efe3d4':'#3a2413';
+  const dark=d&&d.g&&d.g.tint==='pt-night',[bg]=d&&d.g&&d.g.tc?ppTintOf(d.g.tc):PP_TINT[d&&d.g&&d.g.tint]||PP_TINT['pt-cream'],red=dark?'#f0a48f':'#8c2f1f',lt=dark?'#b58a72':'#b98a5a',txt=dark?'#efe3d4':'#3a2413';
   const box=`<g class="pp-ins"><rect x="22" y="128" width="256" height="66" rx="2" fill="${bg}" fill-opacity=".94" stroke="${red}" stroke-width="1.4"/><rect x="26" y="131.5" width="248" height="59" fill="none" stroke="${lt}" stroke-width=".6"/>
 ${SGK.runes(SGK.RENOWN,37.5,139,15,red,1.5,.4)}<path d="M60,161.5H240" stroke="${lt}" stroke-width=".6"/><text x="150" y="176" text-anchor="middle" font-family="'Bodoni Moda',Georgia,serif" font-style="italic" font-weight="600" font-size="12.5" fill="${txt}">But renown never dies.</text><text x="150" y="186.5" text-anchor="middle" font-family="'IBM Plex Mono',monospace" font-size="6" letter-spacing=".8" fill="${txt}">HÁVAMÁL, 76</text></g>`;
   return h.replace(/(<svg x="168" y="300")/,()=>box+'<svg x="168" y="300"');

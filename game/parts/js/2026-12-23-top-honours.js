@@ -90,9 +90,9 @@ achParts('cur','obs-coin','o','The Coin of the Reach',`Have the most trusted cur
 achDef('pass','pass-reg10','p','Ten Time Zones','Carry stamps from ten regions.',10,x=>ppStats(x.n).reg);
 achDef('pass','pass-reg20','x','Nothing Left to Declare','Carry stamps from twenty regions.',20,x=>ppStats(x.n).reg);
 achDef('pass','pass-visa25','p','Trade Follows the Stamp','Carry 25 stamps with a trade visa.',25,x=>ppEndo(x.n).trade);
-achParts('pass','obs-pass','o','The Book of Everywhere',`Fill your passport with ${PP_MAX} stamps from twenty regions, ten of them bearing a trade visa, an alliance seal and a letters endorsement.`,x=>{
+achParts('pass','obs-pass','o','The Book of Everywhere',`Carry ${PP_FIRST} entry stamps from twenty regions, ten of them bearing a trade visa, an alliance seal and a letters endorsement.`,x=>{
   const s=ppStats(x.n),e=ppEndo(x.n).all;
-  return [achP(`${PP_MAX} entry stamps (now ${s.n})`,s.n>=PP_MAX),achP(`Stamps from twenty regions (now ${s.reg})`,s.reg>=20),achP(`Ten stamps with all three endorsements (now ${e})`,e>=10)];},{mp:1,sec:OBS_HINT});
+  return [achP(`${PP_FIRST} entry stamps (now ${s.n})`,s.n>=PP_FIRST),achP(`Stamps from twenty regions (now ${s.reg})`,s.reg>=20),achP(`Ten stamps with all three endorsements (now ${e})`,e>=10)];},{mp:1,sec:OBS_HINT});
 
 /* ── the press ── */
 const tphRead=x=>(x.n.dsp&&x.n.dsp.rb)||0;
