@@ -170,7 +170,7 @@ const TUT_LISTS=[
    lede:'Your neighbours, their news and the region’s own business. Any three finish this part. A quiet nation can leave all of it and still grow.',
    bonus:{lc:6,gift:{iron:20},u:'t-renowned',x:['ps-temple','a-porphyry']},tasks:[
     {k:'dsp',lc:4,gift:{goods:10},t:'Read today’s Dispatch',h:'The region’s paper reports what every player decided, and your own decisions can make the front page.',v:'dispatch',b:'Read the Dispatch',f:n=>!!(n.dsp&&n.dsp.s>0)},
-    {k:'rch',lc:4,gift:{food:10,timber:10,goods:10},t:'Say hello in the region chat',h:'Open the chat with the speech-bubble button beside the bell and write a line. Everyone in the region who is playing reads it at once. A guest nation may write 10 lines an hour.',
+    {k:'rch',lc:4,gift:{food:10,timber:10,goods:10},t:'Say hello in the region chat',h:'Open the chat with the speech-bubble button beside the bell and write a line. Everyone in the region who is playing reads it at once. A guest nation may write 20 lines an hour.',
      act:'tut-chat',b:'Open the chat',f:(n,d)=>String(d||'').includes('h')||tutChatMine()},
     {k:'dm',lc:4,gift:{iron:10,oil:10},t:'Write to another nation',h:'A letter to any nation in the region. Computer-run nations reply within minutes.',v:'messages',b:'Messages',f:n=>(n.dm||[]).some(m=>!m.i)||tallyOf(n,'dm')>0},
     {k:'games',lc:4,gift:{food:10},t:'Choose your event at the Games',h:'Your athletes train hardest for the event you pick, and score higher in it.',v:'games',b:'Open the Games',f:n=>((n.games&&n.games.en)||[]).some(e=>e&&e.f)},

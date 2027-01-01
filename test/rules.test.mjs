@@ -793,6 +793,38 @@ test("the bug desk as each admin left it: their own, and only the view, sort and
   await assertSucceeds(adm.doc('deskPrefs/adm').delete());
 });
 
+// helpUse/<uid> (game/parts/js/2027-01-09-help-votes.js): what a player said of the guide's topics, and their searches that
+// found nothing
+test('the guide’s votes and empty searches: a player writes their own, in shape and paced; they and the admins read them', async () => {
+  const bob = as('bob'), use = o => ({ t: NOW(), v: { land: 1, 'early-game': -1 }, q: ['frigates', 'how to sell a city'], ...o });
+  await assertSucceeds(bob.doc('helpUse/bob').set(use()));
+  await assertSucceeds(bob.doc('helpUse/bob').get());
+  await assertFails(bob.doc('helpUse/bob').set(use()));                                       // again at once: half a minute apart
+  await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc('helpUse/bob').update({ t: AGO(31000) }));
+  await assertSucceeds(bob.doc('helpUse/bob').set(use({ v: {}, q: [] })));                    // the last vote taken back
+  await assertFails(bob.doc('helpUse/bob').delete());                                         // the server's, with the account
+  /* somebody with no nation yet reads the guide too; nobody writes or reads another's, and only the admins read them all */
+  await assertSucceeds(as('newcomer').doc('helpUse/newcomer').set(use()));
+  await assertFails(bob.doc('helpUse/carol').set(use()));
+  await assertFails(as('carol').doc('helpUse/bob').get());
+  await assertFails(anon().doc('helpUse/bob').get());
+  await assertFails(as('mo', { mod: true }).collection('helpUse').get());
+  await assertFails(as('am', { amb: true }).collection('helpUse').get());
+  await assertFails(bob.collection('helpUse').orderBy('t', 'desc').limit(400).get());
+  await assertSucceeds(as('adm', { admin: true }).collection('helpUse').orderBy('t', 'desc').limit(400).get());
+  await assertFails(as('adm', { admin: true }).doc('helpUse/bob').set(use()));
+  /* the shape */
+  const many = n => Object.fromEntries(Array.from({ length: n }, (_, i) => ['topic-' + i, i % 2 ? 1 : -1])), no = async (o, why) => assertFails(as('dave').doc('helpUse/dave').set(use(o))).catch(() => assert.fail(why));
+  for (const [o, why] of [[{ t: AGO(0) }, 'the time is the server’s'], [{ t: Date.now() }, 'not a number'], [{ name: 'x' }, 'no other field'], [{ v: many(201) }, '200 topics'], [{ v: { land: 2 } }, '1 or -1'], [{ v: { land: 0 } }, 'not 0'],
+    [{ v: { land: 'yes' } }, 'not a word'], [{ v: { 'Land!': 1 } }, 'a topic’s key'], [{ v: { ['x'.repeat(41)]: 1 } }, 'a short key'], [{ v: [1] }, 'a map'], [{ q: Array(13).fill('word') }, 'twelve searches'], [{ q: ['x'.repeat(61)] }, 'sixty characters'],
+    [{ q: ['write to bob@example.org'] }, 'no address'], [{ q: 'land' }, 'a list']]) await no(o, why);
+  for (const k of ['t', 'v', 'q']) { const d = use(); delete d[k]; await assertFails(as('dave').doc('helpUse/dave').set(d)); }
+  await assertSucceeds(as('dave').doc('helpUse/dave').set(use({ v: many(200), q: Array.from({ length: 12 }, (_, i) => 'é'.repeat(58) + (10 + i)) })));
+  /* a banned account writes none */
+  await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc('bans/erin').set({ note: '', name: 'Erinia', by: 'adm' }));
+  await assertFails(as('erin').doc('helpUse/erin').set(use()));
+});
+
 test("the bug desk's saved replies: the desk's own, named, with who saved them; a moderator reads them", async () => {
   const adm = as('adm', { admin: true }), mo = as('mo', { mod: true }), c = o => ({ ti: 'Please reload', x: 'Thank you, {player}. Please reload.', by: 'adm', t: Date.now(), ...o });
   await assertSucceeds(adm.doc('deskCanned/c1').set(c()));

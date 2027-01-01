@@ -97,7 +97,7 @@ try {
   /* ── a phone, the dark, How to play ── */
   await go('gateway'); await page.click('#wgp-t-links'); await page.setViewportSize({ width: 390, height: 844 }); for (const k of ['links', 'arrivals', 'regions', 'passport']) { await page.click('#wgp-t-' + k); await sleep(300); check(`nothing wider than a phone: ${k}`, await S(() => document.documentElement.scrollWidth <= innerWidth + 1), await S(() => document.documentElement.scrollWidth)); } await page.click('#wgp-t-links'); await sleep(250); await shot('phone');
   await page.emulateMedia({ colorScheme: 'dark' }); await S(() => { document.documentElement.dataset.theme = 'dark'; window.__game.render(); }); await page.setViewportSize({ width: 1280, height: 900 }); await sleep(500); await shot('dark');
-  const help = await S(async () => { const P = window.EDICTUM_PROBE; await P.lazy().lzLoad('help'); location.hash = '#help'; await new Promise(f => setTimeout(f, 900)); return document.querySelector('main, #app, body').textContent; }); check('How to play explains it', /World Gateway/.test(help) && /air bridge/i.test(help) && /World Fair/.test(help));
+  const help = await S(async () => { const P = window.EDICTUM_PROBE; await P.lazy().lzLoad('help'); location.hash = '#help/gateway'; await new Promise(f => setTimeout(f, 900)); return document.querySelector('main, #app, body').textContent; }); check('How to play explains it', /World Gateway/.test(help) && /air bridge/i.test(help) && /World Fair/.test(help));
   check('no page errors', errors.length === 0, errors);
 } catch (e) { console.log('FAIL', e && e.stack || e); failed++; await shot('failed').catch(() => {}); } finally { await browser.close(); server.close(); }
 console.log(failed ? `${failed} failed` : 'all passed');

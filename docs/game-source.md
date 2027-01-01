@@ -264,7 +264,8 @@ Put `/*@lazy-view*/` on a line of its own: tests find a function by `\nfunction 
 eighty places all over the parts (`HELP_EXT.push(…)`, `HELP_SUM.x=…`), so none of them is marked: the splitter knows the
 section by name (`GATHERS`), and a statement anywhere in the game that, as it starts, touches only the guide's own
 names goes into the guide's file with it, as do the functions only the guide uses. Write a topic as you always did,
-beside the feature it explains. Three things to know:
+beside the feature it explains; docs/help.md says what else a topic needs (a chapter, a line, In short). Three things to
+know:
 
 - **A topic's text is a function that calls yours**: `body:n=>myHelp(n)`, not `body:myHelp`. Naming the function there
   reads it as the game starts, and then it, the topic and the whole list stay in the game. The build's report lists such

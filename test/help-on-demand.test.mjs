@@ -48,7 +48,7 @@ test('the game words are plain letters, so a row passed over holds none of them'
 
 /* helpReady, helpTitle and helpLater as written, with a stand-in for the loader */
 function kit() {
-  const loads = [], ctx = { S: { view: 'trade', nation: {} }, HLP: {}, LZ: { mods: {}, ld: {}, bad: {} }, HELP_SECS: [['war', 'War']], HELP_T: { shop: 'The Shop' }, helpSecList: () => [['war', 'War'], ['shop', 'The Shop'], ['late', 'A late one']],
+  const loads = [], ctx = { S: { view: 'trade', nation: {} }, HLP: {}, LZ: { mods: {}, ld: {}, bad: {} }, HELP_SECS: [['war', 'War']], HELP_T: { shop: 'The Shop' }, RS_BY: {}, BUILDINGS: {}, helpSecList: () => [['war', 'War'], ['shop', 'The Shop'], ['late', 'A late one']],
     lzLoad: n => { const p = new Promise((ok, no) => loads.push({ ok: () => { ctx.LZ.mods[n] = {}; delete ctx.LZ.ld[n]; ok(); }, no: () => { ctx.LZ.bad[n] = 'failed'; delete ctx.LZ.ld[n]; no(new Error('x')); } })); ctx.LZ.ld[n] = p; return p; } };
   vm.createContext(ctx);
   vm.runInContext(cut('const HLR=new Set();', '/*@lazy help*/') + cut('function helpTitle(k){', '\nconst helpTxt') + cut('function helpLater(target){', '/*@lazy help*/'), ctx);
