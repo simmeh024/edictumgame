@@ -54,7 +54,7 @@ import { quitAt } from './ca-quit-core.js';
 import { quitLoad } from './ca-quit.js';
 import { divAfter, healMs, refillMs, tollOf } from './ca-loss-core.js';
 import { deadAdd } from './ca-crew-core.js';
-import { bldEffects } from './ca-bld-core.js';
+import { bldArmy, bldEffects } from './ca-bld-core.js';
 import { rdFast, rdMax, rdNow, rdOf, rdStep } from './ca-ready-core.js';
 import { rdModsOf } from './ca-ready-mods.js';
 import { REPORT_DAYS, REPORT_KIND, reportOf } from './ca-report-core.js';
@@ -317,7 +317,7 @@ function fightAt(tx, ev, m, L, ctx, foe, H) {
   const BS = basesNow(ctx, foe), fort = F.bases.map(b => (BS && BS.bases.has(b.id) ? { ...BS.bases.get(b.id), id: b.id } : BS ? null : b)).find(b => b && b.c === to) || null;
   /* and an alert its enemy raised near the hex (#860) */
   const al = alertBonus(FD.army, to, ev.at, cols, { marchDist });
-  const r = fightOut({ A, D, div: m.div, cands, out, surprise: su, guard: guardUnits(F.na, C.guard, C.str), where, sea: m.sea === true, mountainTroops: F.mt, C, fort: fort ? siegeFort(C.vals, fort.lv) : 0, alert: al,
+  const r = fightOut({ A, D, div: m.div, cands, out, surprise: su, guard: guardUnits(F.na, C.guard, C.str), where, sea: m.sea === true, mountainTroops: F.mt, C, fort: fort ? siegeFort(C.vals, fort.lv) : 0, alert: al, staff: { att: F.staff, def: bldArmy(C.vals, F.bases) },
     roll: ctx.dice ? ctx.dice() : dice(), carry: { att: owed(FA.army, m.div), def: Object.fromEntries(cands.map(c => [c.div, owed(FD.army, c.div)])) } });
   /* won: whose land it was, and whether it passes (#831). A division that held the hex in the field gives way to the
      winner's; the land follows only when it was that nation's: passed to it, or its own all along. A hex its owner's base
@@ -379,9 +379,9 @@ export const MARCH_ARRIVE_DUE = Object.freeze({
         await casusLoad(tx, ctx, ev.u, foe);
         /* the attacker's base is its division's now: another one than it set out from when that fell (#832), or none */
         const A = ctx.state.get(armyKey(ev.u)), AD = A && plain(A.div) && plain(A.div[m.div]) ? A.div[m.div] : null, hb = AD && typeof AD.b === 'string' ? AD.b : m.b;
-        const [moves, bq, ownB, key] = await Promise.all([hold && foe === hold.u ? there : marchesTo(tx, ctx, foe, to), tx.get(forcesRef(ctx.db, foe).collection(BASE_COL)),
-          hb ? tx.get(forceRef(ctx.db, ev.u, BASE_COL, hb)) : null, ctx.key || refereeKey(ctx.db)]);
-        const own = ownB || { exists: false }, onHex = bq.docs.find(x => x.get('reg') === ctx.reg && x.get('c') === to);
+        const [moves, bq, oq, key] = await Promise.all([hold && foe === hold.u ? there : marchesTo(tx, ctx, foe, to), tx.get(forcesRef(ctx.db, foe).collection(BASE_COL)),
+          tx.get(forcesRef(ctx.db, ev.u).collection(BASE_COL)), ctx.key || refereeKey(ctx.db)]);
+        const own = oq.docs.find(x => x.id === hb) || { exists: false }, onHex = bq.docs.find(x => x.get('reg') === ctx.reg && x.get('c') === to);
         /* a base on the hex, and one besieged there: its nation's bases as the whole run shares them (#832) */
         if (onHex) await siegeBases(tx, ctx, foe, onHex.id);
         /* and whether the attacker is at war with that nation too: driving the besieger off, it besieges the base itself */
@@ -396,7 +396,9 @@ export const MARCH_ARRIVE_DUE = Object.freeze({
           na: armyNumber(foe, b, ctx.now), quit: await quitLoad(tx, ctx, foe, b), bases: bq.docs.map(x => ({ ...x.data(), id: x.id })).filter(x => x.reg === ctx.reg),
           base: own.exists && own.get('reg') === ctx.reg && Number.isInteger(own.get('c')) ? own.get('c') : null,
           /* and the base itself, for its Field Hospital (#830) */
-          hb: own.exists && own.get('reg') === ctx.reg ? own.data() : null };
+          hb: own.exists && own.get('reg') === ctx.reg ? own.data() : null,
+          /* and what its Staff HQ adds to its divisions (#808) */
+          staff: bldArmy(conf.vals, oq.docs.map(x => x.data()).filter(x => x.reg === ctx.reg)) };
       }
     }
     return L;

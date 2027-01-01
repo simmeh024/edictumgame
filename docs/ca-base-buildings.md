@@ -27,7 +27,7 @@ so a key is added, never renamed.
 | `range` | Training Range | more experience from drills: 10 / 15 / 20 / 25 / 30 %; at a Fort, readiness grade IV | `bb.xp` | drills since #805 ([docs/ca-drills.md](ca-drills.md)) |
 | `hospital` | Field Hospital | fewer dead in battle: 20 / 22 / 24 / 27 / 30 % | `bb.save` | works since #830 ([docs/ca-losses.md](ca-losses.md)) |
 | `drill` | Drill Ground | readiness back sooner: 20 / 22 / 24 / 27 / 30 %; readiness grade III | `bb.fast` | readiness (#802, docs/ca-readiness.md); divisions can drill here too (#805) |
-| `staff` | Staff HQ | army strength +2.5 / 3 / 3.5 / 4 / 5 %; readiness grade V; the General Staff moves here | `bb.army` | Muster Day (#808) |
+| `staff` | Staff HQ | army strength +2.5 / 3 / 3.5 / 4 / 5 %; readiness grade V; counts as the General Staff, from level IV as High Command | `bb.army` | works since #808 ([docs/ca-bld-move.md](ca-bld-move.md)) |
 
 The Gun Foundry, the Radar Station and Air Defence come in later parts. The page names them but never offers them.
 
@@ -95,7 +95,7 @@ base become its buildings (`from` in `BLD`), and the rest stay where they are:
 | Signals Station | stays in its city: it works against covert operations | — |
 
 The Motor Pool, the Armoury and the Training Range are new. No round-one building becomes one of them. How a merged
-building's level carries over is #808's decision. These rows for the Shore Battery and the Signals Station are proposed
+building's level carries over is in [ca-bld-move.md](ca-bld-move.md) (#808). These rows for the Shore Battery and the Signals Station are proposed
 and wait for the owner's OK.
 
 ## The op: `caBld`

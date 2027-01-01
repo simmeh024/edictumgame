@@ -337,6 +337,7 @@
     const f = r.me.f || {}, W = { sea: 'the sea crossing', out: 'being out of supply', refit: 'a battalion in refit', bat: 'battered units', ground: 'the ground' }, g = r.g || {}, where = `${{ hills: 'the hills', mountains: 'the mountains' }[g.terrain] || 'open ground'}${g.forest ? ' and forest' : ''}`, rows = [];
     const add = (n, x, t) => rows.push(`<li><span><b>${n}</b><br><small>${t}</small></span><span class="${x < 0 ? 'x' : ''}">${typeof x === 'number' ? sg(x) : x}</span></li>`);
     if (f.su) add('Surprise', f.su, 'Nobody saw it coming.');
+    if (f.hq) add('Staff HQ', f.hq, 'What your general staff adds to every division.');
     /* dug in, the base's own works and an alert (#860) are one figure: under the ground bucket's cap they are not told apart */
     const fx = [r.me.dug ? 'dug in' : '', r.bs ? (r.me.dug ? 'behind the base' : 'the base') : '', r.me.al ? 'on alert' : ''].filter(Boolean);
     if (f.fx) add(cap1(fx.join(', ') || 'dug in'), f.fx, [r.bs ? `What ${esc(r.bs)} and its works add to its defenders.` : r.me.dug || !r.me.al ? 'It was there first and had time to dig.' : '', r.me.al ? 'You had raised the alert there.' : ''].filter(Boolean).join(' '));

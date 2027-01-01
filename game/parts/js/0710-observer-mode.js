@@ -684,7 +684,7 @@ function cxChClean(L,max){
 function cxSqClean(L){return Array.isArray(L)?L.filter(s=>s&&typeof s==='object'&&typeof s.k==='string'&&/^[a-z0-9]{1,16}$/.test(s.k)&&Number.isFinite(s.a)).slice(-3).map(s=>({k:s.k,a:s.a})):[];}
 const cxChOf=rec=>cxChClean(rec&&rec.ch,CX_CH_MAX),cxSqOf=rec=>cxSqClean(rec&&rec.sq);
 /* an answer the player may give here: one that needs a building, only with that building finished in the city */
-const cxOptOk=(ct,o)=>!o.b||!!(ct&&ct.done&&ct.done.includes(o.b));
+const cxOptOk=(ct,o)=>!o.b||!!(ct&&ct.done&&(ct.done.includes(o.b)||ct.mv&&ct.mv.some(b=>b.k===o.b)));
 /* the council's answer to a matter left too long: of the answers that cost nothing and need no building, the one that
    does least for the mood (a gamble counted at its odds), the last of equals; a gamble's luck fixed by the arrival */
 function cxCouncilOpt(ev){let bi=-1,bv=Infinity;ev.o.forEach((o,i)=>{if(o.c||o.b)return;const v=o.p?o.p*(o.m||0)+(1-o.p)*((o.f&&o.f.m)||0):(o.m||0);if(v<=bv){bv=v;bi=i;}});return bi;}

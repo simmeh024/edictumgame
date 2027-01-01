@@ -29,7 +29,7 @@ import { regionMs } from './forbidden.js';
 import { refereeKey, sealConquest } from './referee-key.js';
 import { armyNow } from './ca-strength.js';
 import { basePays, publicBase } from './ca-base-levels.js';
-import { bldSubject } from './ca-bld-core.js';
+import { bldArmy, bldSubject } from './ca-bld-core.js';
 import { casusLoad } from './ca-casus-due.js';
 import { divFit, layoutOf, layoutRecord } from './ca-div-core.js';
 import { divLimits } from './ca-divisions.js';
@@ -173,7 +173,7 @@ export const SIEGE_DUE = Object.freeze({
     const tries = there.filter(x => strong(units(A, x.div))).map(x => {
       const R = FA.army && plain(FA.army.div) ? FA.army.div[x.div] : null, hb = homes.find(y => R && y.id === R.b) || null;
       const out = !marchSupply(hb ? hb.c : null, c, units(A, x.div), cols, C.march).ok;
-      return { x, hb, out, r: fightOut({ A, D, div: x.div, cands, out, guard, where, sea: false, mountainTroops: L.mt, C, fort, alert: al, roll, carry: { att: owed(FA.army, x.div), def } }) };
+      return { x, hb, out, r: fightOut({ A, D, div: x.div, cands, out, guard, where, sea: false, mountainTroops: L.mt, C, fort, alert: al, staff: { att: bldArmy(C.vals, homes), def: bldArmy(C.vals, basesOf(ctx, o)) }, roll, carry: { att: owed(FA.army, x.div), def } }) };
     }).sort((p, q) => q.r.p - p.r.p || (p.x.id < q.x.id ? -1 : 1));
     /* nobody left there who can fight */
     if (!tries.length) { const gone = turnHome(tx, ctx, u, there, c, at, siegeLift(tx, ctx, H, { how: 'held', at })); put(null); return { c, over: 'held', gone }; }
