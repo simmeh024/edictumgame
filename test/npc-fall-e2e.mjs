@@ -14,8 +14,14 @@ const vp = { width: 1366, height: 900 }, A = await player('nf-a', { vp }), B = a
 const ua = await open(A); await found(A, 'Axetere');
 await open(B); await found(B, 'Bevton');
 await register(A, { old: true });
-/* out of its first fortnight, in which no motion may condemn a nation (its first day as the server keeps it) */
-await fetch(`${docs}/accountIdentity/${ua}?updateMask.fieldPaths=nationAt`, { method: 'PATCH', headers: own, body: JSON.stringify({ fields: { nationAt: { integerValue: String(Date.now() - 30 * 24 * H) } } }) });
+/* out of its first fortnight, in which no motion may condemn a nation (its first day as the server keeps it). Written until it is
+   read back: a single write can lose to a call of the server's that holds the record at that moment */
+const idDoc = `${docs}/accountIdentity/${ua}`, first = Date.now() - 30 * 24 * H;
+const firstDay = async () => { const r = await fetch(idDoc, { headers: own }).catch(() => null), v = r && r.ok && (await r.json()).fields?.nationAt; return v ? Number(v.integerValue ?? v.doubleValue) : 0; };
+check('A is a month old, as the server keeps it', await until(async () => {
+  await fetch(`${idDoc}?updateMask.fieldPaths=nationAt`, { method: 'PATCH', headers: own, body: JSON.stringify({ fields: { nationAt: { integerValue: String(first) } } }) }).catch(() => null);
+  return await firstDay() === first;
+}, 20000, 500), await firstDay());
 const has = (p, id) => p.evaluate(id => ({ list: G.allNations().some(x => x.id === id), map: G.WR2().territory().byId[id] !== undefined }), id);
 const box = () => A.evaluate(id => { const x = G.allNations().find(y => y.id === id); return x ? G.WR2().warControls(x) : ''; }, ID).then(plain);
 const name = await A.evaluate(id => G.allNations().find(x => x.id === id).n.name, ID);
@@ -91,7 +97,7 @@ for (const [p, w] of [[A, 'A'], [B, 'B']]) {
 for (const [p, w] of [[B, 'B'], [A, 'A']]) {
   await p.evaluate(() => { const b = document.querySelector('#asmx-tab-prop'); if (b) b.click(); });
   const q = () => p.evaluate(() => document.querySelector('.asm-qs')?.textContent || '').then(plain);
-  check(`${w}: the motion to condemn Axetere waits among the proposals, from the two together`, await until(async () => { const t = await q(); return /condemn/i.test(t) && t.includes('Axetere') && t.includes(name) && t.includes(nm[0]); }, 20000), await q());
+  check(`${w}: the motion to condemn Axetere waits among the proposals, from the two together`, await until(async () => { const t = await q(); return /condemn/i.test(t) && t.includes('Axetere') && t.includes(name) && t.includes(nm[0]); }, 45000), JSON.stringify([await q(), 'first day now ' + await firstDay() + ', set to ' + first, await p.evaluate(id => (G.S.civic && G.S.civic.recs || []).filter(r => r.id === id).map(r => r.n.founded), ua)]));
 }
 await sleep(400);
 await B.locator('.asm-qs').screenshot({ path: OUT + '/npc-fall-assembly.png' }).catch(() => {});
