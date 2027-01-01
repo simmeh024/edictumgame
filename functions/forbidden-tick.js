@@ -11,7 +11,8 @@
 import { frDb, asReach, inFr } from './db.js';
 import { FR_SPEED } from './forbidden.js';
 import { ctTick } from './certamen.js';
-import { resTick, tickLog } from './ca-tick.js';
+import { resTick, tickLog, tickRegions } from './ca-tick.js';
+import { mapTick, mapTickLog } from './ca-base-map.js';
 import { npcTick, npcTickLog } from './ca-npc.js';
 
 /* the five-minute work's period, at the region's rate: 75 seconds */
@@ -34,6 +35,9 @@ export const FR_TICK_JOBS = Object.freeze([
   /* the computer nations' armies (functions/ca-npc.js, #810): mustered the first time there are none, and reinforced every
      npc.refill.hours of the Reach's time. One read when no turn is due */
   Object.freeze({ id: 'npcs', run: async db => { const r = await npcTick(db, { reach: true }); npcTickLog(r, { info: false }); return r; } }),
+  /* the region's base map (functions/ca-base-map.js, #1200): made whole the first time there is none, and held against the
+     nations' summaries once a day. One read when it is not due */
+  Object.freeze({ id: 'basemap', run: async db => { const r = await mapTick(db, { regions: tickRegions(db) }); mapTickLog(r); return r; } }),
 ]);
 
 /* one minute of the tick. `at` is the minute the scheduler meant (its scheduleTime), so a late start keeps its slot */

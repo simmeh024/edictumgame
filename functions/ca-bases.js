@@ -37,17 +37,17 @@
 
    In one transaction, the server:
      - reads the nation's ledger head, its saved record (reg, the payment, the land it made), its army record, its designs
-       of the models it has units of, its bases, the region's public summaries, the hex's free city and the region's
-       founding lock;
+       of the models it has units of, its bases, its public summary, the hex's free city and the region's base map: every
+       base of the region in one document (functions/ca-base-map.js, #1200). That read is the region's founding lock too;
      - gives the base its starter division (#820, functions/ca-starter.js): written in the army record, caForces/{uid};
      - seals the founding in the ledger: a base entry, the base at level 1 (Outpost, #798), the starter's units built and
        its division formed;
      - writes the base, caForces/{uid}/bas/{id} {c, k, w, nm, lv, at, p, n, pay, cv, v, t, reg} (read by the nation
        alone);
-     - writes the nation's public summary again, caPublic/{uid} {bases: [{id, hex, lv, nm}], title} (read by anyone, so
-       every page of the region can draw the base and keep the gap), with the title of its army as it is now;
-     - counts the founding in caBaseReg/{reg} {n, t} (server only), which every founding in the region reads and writes,
-       so foundings in one region follow each other.
+     - writes the nation's public summary again, caPublic/{uid} {bases: [{id, hex, lv, nm}], title} (read by anyone), with
+       the title of its army as it is now, and with it its place on the base map, caBaseMap/{reg}, which every page of the
+       region follows to draw the base and keep the gap. Every founding in the region reads and writes that document, so
+       foundings in one region follow each other.
 
    How many bases a nation may hold, and their levels, are functions/ca-base-levels.js (#798): the founding counts the
    nation's bases (all but the one Muster Day gave) against what its people and its General Staff allow, and never past
@@ -64,7 +64,8 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { caParts, caRegionOf } from './ca-gate.js';
 import { caCfgLoad, caCfgGet } from './ca-config.js';
 import { ledgerCounts, ledgerLoad, ledgerSeal } from './ca-ledger.js';
-import { CA_FORCES, CA_PUBLIC, MAX_BASES, forcesGate, forcesRef, forcesSet, publicKeep, publicSet, TITLE_CFG } from './ca-forces.js';
+import { CA_FORCES, MAX_BASES, forcesGate, forcesRef, forcesSet, publicKeep, publicRef, publicSet, TITLE_CFG } from './ca-forces.js';
+import { mapBases, mapRead, mapSeal } from './ca-base-map.js';
 import { foundedSf, powerOf } from './ca-power.js';
 import { designsLoad } from './ca-designs.js';
 import { STARTER_CFG, STARTER_MODELS, starterOf } from './ca-starter.js';
@@ -83,8 +84,6 @@ export const BASE_OPS = Object.freeze(['caBase', 'caBaseUp', 'caBld']);
 export const isBaseOp = op => BASE_OPS.includes(op);
 /* the private collection of a nation's bases, under caForces/{uid} (functions/ca-forces.js FORCE_KINDS) */
 export const BASE_KIND_COL = 'bas';
-/* the founding lock of each region: server only, no rule */
-export const BASE_REG = 'caBaseReg';
 /* a base's kind, by the first word of its name (idea 51). Fort and Camp are a land base's, the only ones founded now;
    Air Station and Naval Station come with the airstrip and the naval base (part 2). A kind is added, never renamed */
 export const BASE_KINDS = Object.freeze({ fort: 'Fort', camp: 'Camp', air: 'Air Station', sea: 'Naval Station' });
@@ -234,12 +233,12 @@ export function baseInput(d) {
    of the price, no starter division, and Muster Day's stays uncounted. → the answer */
 export async function baseFound(tx, db, { uid, reg, parts, cfg, gap, grid, land, c, k, w, pay, now, ruin = null }) {
   const nm = baseName(k, w), L = (await ledgerLoad(tx, db, [uid])).get(uid);
-  const lockRef = db.doc(BASE_REG + '/' + reg), freeRef = db.doc(`freeCities/${reg}_${c}`);
+  const freeRef = db.doc(`freeCities/${reg}_${c}`);
   /* the designs: the starter's, and those of every model it has units of, for its Military Power */
-  const [[nat], army, lock, fc, designs] = await Promise.all([tx.getAll(db.doc('nations/' + uid), { fieldMask: [...NATION_FIELDS, 'pop', 'army'] }), tx.get(forcesRef(db, uid)), tx.get(lockRef), tx.get(freeRef),
+  const [[nat], army, map, fc, designs] = await Promise.all([tx.getAll(db.doc('nations/' + uid), { fieldMask: [...NATION_FIELDS, 'pop', 'army'] }), tx.get(forcesRef(db, uid)), mapRead(tx, db, reg), tx.get(freeRef),
     designsLoad(tx, db, uid, [...STARTER_MODELS, ...Object.keys(L.head.u)])]);
   if (!nat.exists || nat.get('reg') !== reg) throw refuse('ca_base_nation');
-  const [mine, pub] = await Promise.all([tx.get(db.collection(`caForces/${uid}/${BASE_KIND_COL}`)), tx.get(db.collection(CA_PUBLIC).where('reg', '==', reg))]);
+  const [mine, pub] = await Promise.all([tx.get(db.collection(`caForces/${uid}/${BASE_KIND_COL}`)), tx.get(publicRef(db, uid))]);
   const own = mine.docs.map(s => ({ id: s.id, ...s.data() }));
   /* how many it may hold: its people and its General Staff, from the saved record (Muster Day's base not counted) */
   const N = savedOf(nat), counted = basesCounted(own), lim = basesAllowed(cfg.vals, N, now, own);
@@ -247,13 +246,12 @@ export async function baseFound(tx, db, { uid, reg, parts, cfg, gap, grid, land,
   /* a ruin keeps its name for the day it is raised again (#832) */
   const A0 = army.exists ? army.data() : {}, ruins = A0.ru && typeof A0.ru === 'object' ? A0.ru : {};
   if (own.some(b => b.nm === nm) || Object.entries(ruins).some(([x, r]) => r && r.nm === nm && !(ruin && ruin.id === x))) throw refuse('ca_base_name');
-  /* every base of the region: the others' from their summaries, this nation's from its own documents */
-  const all = own.map(b => ({ hex: b.c }));
-  for (const s of pub.docs) if (s.id !== uid) for (const b of Array.isArray(s.get('bases')) ? s.get('bases') : []) all.push(b);
+  /* every base of the region: the others' from the base map, this nation's from its own documents */
+  const all = own.map(b => ({ hex: b.c })).concat(mapBases(map, uid));
   const made = madeLand(N);
   const why = baseSpotProblem({ c, cols: grid.cols, rows: grid.rows, land, made, free: fc.exists ? fc.get('st') : '', bases: all, gap });
   if (why) throw refuse(why);
-  const nth = counted + 1, whole = basePrice(cfg.vals, nth), p = ruin ? ruinPrice(whole, cfg.vals) : whole, id = db.collection(BASE_REG).doc().id;
+  const nth = counted + 1, whole = basePrice(cfg.vals, nth), p = ruin ? ruinPrice(whole, cfg.vals) : whole, id = db.collection(CA_FORCES).doc().id;
   /* the price, set aside in the saved record by the page, once */
   if (own.some(b => basePays(b).includes(pay)) || armyPays(A0).includes(pay)) throw refuse('ca_base_spent');
   if (!basePaid(N[BASE_ESC], pay, p)) throw refuse('ca_base_unpaid', { price: p });
@@ -276,11 +274,12 @@ export async function baseFound(tx, db, { uid, reg, parts, cfg, gap, grid, land,
   ledgerSeal(tx, L, { reg, parts, o: ruin ? 'caRebuild' : 'caBase', entries: [{ k: 'base', x: id, v: 1 }, ...(F ? F.entries : []), ...(MV ? MV.entries : [])], now });
   /* the summary is written whole: the bases with the new one, and the title of its army as it is now (L.head is the
      ledger just sealed), or the one it had while a number of strength is not set. With its first base, a new nation's
-     protection ends sooner (#839, functions/ca-power.js) */
-  const kept = publicKeep(pub.docs.find(s => s.id === uid)), was = nat.get('pop'), P = F ? powerOf({ L, army: F.data, designs }, nat.get('army'), cfg.vals) : null;
+     protection ends sooner (#839, functions/ca-power.js). That its buildings have moved (mb) counts in the region they moved in
+     alone (#808) */
+  const kept = publicKeep(pub), was = nat.get('pop'), P = F ? powerOf({ L, army: F.data, designs }, nat.get('army'), cfg.vals) : null;
   const sf = nth === 1 ? foundedSf({ sf: kept.sf, was: typeof was === 'number' ? was * 1e6 : undefined, vals: cfg.vals, reg, now }) : kept.sf;
-  publicSet(tx, db, uid, { reg, parts, src: { ...kept, ...(P ? { power: P.power } : {}), bases: own.map(b => publicBase(b.id, b)).concat(publicBase(id, base)), sf, ...(MV ? { mb: now } : {}) }, titles: cfg.vals[TITLE_CFG], now });
-  tx.set(lockRef, { n: (lock.exists && Number(lock.get('n')) || 0) + 1, t: now });
+  mapSeal(tx, db, reg, map, now);
+  publicSet(tx, db, uid, { reg, parts, src: { ...kept, ...(P ? { power: P.power } : {}), bases: own.map(b => publicBase(b.id, b)).concat(publicBase(id, base)), sf, mb: MV ? now : kept.reg === reg ? kept.mb : 0 }, titles: cfg.vals[TITLE_CFG], now });
   return { ok: true, base: { id, ...base }, ...(F ? { starter: { div: F.div, units: F.units } } : {}), sealed: L.head.n };
 }
 

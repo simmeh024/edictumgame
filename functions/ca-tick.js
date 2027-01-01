@@ -20,7 +20,8 @@
    the tick names its region in the report (stray), so someone looks.
 
    The same function gives the real regions' computer nations their turns (functions/ca-npc.js npcTick, #810), after what was due
-   and only while ca1 is on: one more read when none is due. The Reach's have a job of their own in its tick.
+   and only while ca1 is on: one more read when none is due. The Reach's have a job of their own in its tick. And last it
+   looks after the regions' base maps (functions/ca-base-map.js mapTick, #1200): on the tick of each full hour, a read a region.
 
    Like homeLive it needs the project's Cloud Scheduler set-up: where scripts/schedule-ready.mjs finds it missing
    (EDICTUM_SCHEDULES=off, the staging project today), caResolveTick is not exported, and the deploy goes on without it
@@ -31,6 +32,7 @@ import { defaultDb, dbName, FR_DB } from './db.js';
 import { CA_REG, caParts, caPartsOf } from './ca-gate.js';
 import { CA_DUE, RES_PART, RES_KINDS, resolveRegion } from './ca-resolver.js';
 import { npcTick, npcTickLog } from './ca-npc.js';
+import { mapTick, mapTickLog } from './ca-base-map.js';
 import DATA from './civic-data.json' with { type: 'json' };
 
 export const TICK_SCHEDULE = '*/5 * * * *';
@@ -115,4 +117,5 @@ export const caResolveTick = !SCHEDULES_ON ? undefined : onSchedule({
   const db = defaultDb(), r = await resTick(db);
   tickLog(r);
   if (r.status !== 'off') npcTickLog(await npcTick(db, { parts: await caParts(db) }));
+  if (r.status !== 'off') mapTickLog(await mapTick(db, { regions: tickRegions(db), parts: await caParts(db), hourly: true }));
 });

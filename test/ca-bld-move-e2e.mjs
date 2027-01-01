@@ -11,7 +11,7 @@
 // Every rule is test/ca-bld-move.test.mjs's, the server's transaction test/ca-bld-move-store.test.mjs's.
 //   npm run test:ca-bld-move
 import { readFileSync } from 'node:fs';
-import { player, open, ready, found, until, check, finish, setClaims, text, clearEmulators, settle, establish, sleep, fieldsText, OUT, FS_HOST, PROJECT } from './lib.mjs';
+import { player, open, ready, found, until, check, finish, setClaims, text, clearEmulators, settle, establish, sleep, fieldsText, putSummary, OUT, FS_HOST, PROJECT } from './lib.mjs';
 import { OUT as WALL } from '../tools/forbidden-rules.mjs';
 
 const OWNER = { 'content-type': 'application/json', authorization: 'Bearer owner' }, FR = 'forbidden';
@@ -73,7 +73,7 @@ const c0 = await fill(), here = await reg(O);
 check('the capital is full: four military buildings among the others', c0.done.length === c0.n && Object.keys(MIL).every(k => c0.done.includes(k)) && !c0.moved.length, JSON.stringify(c0));
 check('and saved so', await settled(uidO, '(default)') && ((await savedB(uidO, '(default)')) || []).length === c0.done.length, JSON.stringify(await savedB(uidO, '(default)')));
 const t0 = Date.now() - 36e5, bb = { barracks: { lv: 4, mu: true, done: t0 }, depot: { lv: 2, mu: true, done: t0 }, staff: { lv: 1, mu: true, done: t0 }, hospital: { lv: 1, mu: true, done: t0 } };
-await put('caPublic/' + uidO, { v: 1, t: t0, reg: here, mb: t0, bases: [{ id: 'b1', hex: 5, lv: 4, nm: 'Fort Ardent', k: 'fort', w: 'Ardent', at: t0 }] });
+await putSummary(uidO, { v: 1, t: t0, reg: here, mb: t0, bases: [{ id: 'b1', hex: 5, lv: 4, nm: 'Fort Ardent' }] }, '(default)');
 await put(`caForces/${uidO}/bas/b1`, { v: 1, t: t0, reg: here, c: 5, lv: 4, at: t0, k: 'fort', w: 'Ardent', nm: 'Fort Ardent', bb });
 await sleep(1500); const c1 = await city();
 check('while the update is off nothing has moved, mark or no mark', JSON.stringify(c1) === JSON.stringify(c0) && (await why('barracks')) === '', JSON.stringify(c1));
@@ -92,7 +92,7 @@ await drop('regionStatus/_ca');
 check('turned back, the city is exactly as it was, upgrades and all', await until(async () => JSON.stringify(await city()) === JSON.stringify(c0), 25000), JSON.stringify([c0, await city()]));
 check('the saved nation never changed for it', await O.evaluate(() => JSON.stringify(G.S.nation.cities)) === rec0);
 check('and the page says nothing of it', await until(async () => !(await O.$('.mv-note')), 5000) && (await why('barracks')) === '');
-await drop('caPublic/' + uidO); await drop(`caForces/${uidO}/bas/b1`);
+await drop('caPublic/' + uidO); await drop('caBaseMap/' + here); await drop(`caForces/${uidO}/bas/b1`);
 
 /* ── 2. their own test nation in the Reach: a full capital ── */
 const role = await O.evaluate(uid => window.claude.use('admin').then(a => a.request({ op: 'setFr', uid, on: true })).catch(e => ({ err: String(e && e.message || e) })), uidO);
@@ -127,6 +127,8 @@ check('nothing is written by it', !(await getDoc('caForces/' + uid)));
 await shot('portal', '.cam');
 await O.click('[data-act="cam-ask"]'); await O.click('#cam-go');
 check('the muster moves them', await until(async () => { const d = await getDoc('caForces/' + uid); return !!d && !!d.fields.mb; }, 60000) && await until(async () => /buildings moved for 1/.test(await said('#toast')), 15000), await said('#toast'));
+const onMap = async () => { const d = await getDoc('caBaseMap/' + FR), f = d && d.fields.n.mapValue.fields[uid]; return f ? f.mapValue.fields : {}; };
+check('the region’s one document has the base at its new level, and the mark its pages read (#1200)', await until(async () => { const f = await onMap(), b = f.bases && f.bases.arrayValue.values || []; return !!f.mb && b.length === 1 && b[0].mapValue.fields.lv.integerValue === '4'; }, 15000), JSON.stringify(await onMap()));
 check('and the saved nation has them still, as they were', JSON.stringify(await savedB(uid)) === b0, JSON.stringify(await savedB(uid)));
 
 /* ── 4. the base and the city ── */

@@ -74,7 +74,7 @@ async function finish(uid, id, now) { const b = await doc(uid, id); const res = 
 async function clean() {
   for (const d of [db, reach]) {
     for (const u of UIDS) { await F.forcesForget(d, u); await L.ledgerForget(d, u); await d.doc('nations/' + u).delete(); }
-    for (const s of (await d.collection(B.BASE_REG).get()).docs) await s.ref.delete();
+    for (const s of (await d.collection('caBaseMap').get()).docs) await s.ref.delete();
     for (const s of (await d.collection(R.CA_DUE).get()).docs) await s.ref.delete();
     await d.recursiveDelete(R.resRef(d, 'forbidden'));
   }

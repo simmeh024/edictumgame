@@ -27,7 +27,8 @@ defence. The Shore Battery and the Signals Station stay too ([ca-base-buildings.
 The server never writes the saved nation (`nations/{uid}`). It marks the move instead:
 
 - the army record: `caForces/{uid}.mb = {t, g, b, l, cv}`: when, in which region, to which base, at which levels, under which config version;
-- the public summary: `caPublic/{uid}.mb`, the time. Every page of the region reads it there.
+- the public summary: `caPublic/{uid}.mb`, the time, and with it the region's base map ([ca-base-map.md](ca-base-map.md), #1200), in
+  the same transaction. Every page of the region reads it there, in the one document it follows.
 
 While Citadel Ares 1 is on, a page that sees the mark leaves the five buildings out of the nation's cities. They stay in
 the city's record (`ct.mv` in `cityState`). That is the whole turn-back (#778): once ca1 is off the pages stop reading the
