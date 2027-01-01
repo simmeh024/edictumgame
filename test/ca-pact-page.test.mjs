@@ -14,18 +14,18 @@ const DAY = 86400000, NOW = 1_800_000_000_000, PART = read('game/parts/js/2027-0
 const pair = (a, b) => [a, b].sort().join('~'), tick = () => new Promise(r => setTimeout(r, 5));
 const WAR = (a, d, more = {}) => ({ p: pair(a, d), a, an: a, d, dn: d, c: 'cb' + a + d, at: NOW - DAY, st: 'war', x: NOW + 9 * DAY, live: true, ...more });
 /* me and ally Brask in one pact, with Dorne and the computer nation Elm; Corvin attacked Brask */
-function page({ on = true, wars = [WAR('Corvin', 'Brask')], mem = { me: { t: NOW - 20 * DAY }, Brask: { t: NOW - 20 * DAY }, Dorne: { t: NOW - 20 * DAY } }, wt = {}, calls = [{ w: 'Brask', e: 'Corvin', since: NOW - DAY, left: DAY, ans: false }], out = { why: '' }, nation = {}, pops = { Brask: 90, me: 40, Corvin: 50 }, store = {}, may = true } = {}) {
+function page({ on = true, wars = [WAR('Corvin', 'Brask')], mem = { me: { t: NOW - 20 * DAY }, Brask: { t: NOW - 20 * DAY }, Dorne: { t: NOW - 20 * DAY } }, wt = {}, calls = [{ w: 'Brask', e: 'Corvin', since: NOW - DAY, left: DAY, ans: false }], out = { why: '' }, nation = {}, truce = 0, pops = { Brask: 90, me: 40, Corvin: 50 }, store = {}, may = true } = {}) {
   const P = { on, toasts: [], logs: [], commits: 0, declared: [], saved: 0, acts: [], dlg: null, map: [], store: { ...store } }, L = [];
   const A = { id: 'al1', srv: true, name: 'The <Pact>', ty: 'def', doc: { reg: 'forbidden', mem, wt }, get members() { return Object.keys(this.doc.mem); } };
   const ids = ['me', 'Brask', 'Corvin', 'Dorne', 'Elm'], nat = id => (ids.includes(id) ? { id, me: id === 'me', npc: id === 'Elm', n: id === 'me' ? box.S.nation : { name: id } } : null);
-  const pairWar = (a, b) => ({ war: wars.some(W => W.p === pair(a, b) && W.st === 'war') });
+  const pairWar = (a, b) => ({ war: wars.some(W => W.p === pair(a, b) && W.st === 'war'), ...(truce && (a === 'me' || b === 'me') ? { truceUntil: truce } : {}) });
   const box = { S: { uid: 'me', view: 'visit', mode: 'world', ownIn: true, nation: { name: 'Ardent', wars: {}, log: [], ...nation } }, OBS: null, PV: null, AL: { ready: true }, REG: { id: 'forbidden' }, NPC_SET: new Set(['Elm']), LZ_API: {}, CCB: { in: new Map(), out: new Map() }, AL_LOG: { leave: () => 'old' }, NOTIF_SOURCES: [], HAP_REGION_SOURCES: [], DISPATCH_SOURCES: [], GW_MAX: 40, DAY,
     casHere: () => P.on, alliesOf: id => (id === 'Corvin' ? ['Dorne', 'Elm'] : []), casName: (id, nm) => (id === 'me' ? 'Ardent' : id) || nm, nameOf: id => (id === 'me' ? 'Ardent' : id), esc: s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), list: l => l.join(' and '), myId: () => 'me', findNation: nat, popNow: n => pops[n.name === 'Ardent' ? 'me' : n.name] || 1, pol: n => n.pol || {}, canFeature: n => !n.small, featureAt: () => 10, fmtPopShort: v => v + 'M', fmtDate: () => '3 Jan', civicRegistered: () => !P.guest, cpwVs: () => ({ out }), casGone: () => { P.dlg = null; }, wrGoalPicker: () => '<i>goal</i>',
     cwrMine: () => wars.filter(W => W.a === 'me' || W.d === 'me'), cwrAll: () => new Map(wars.map(W => [W.p, W])), cwrOf: (a, b) => wars.find(W => W.p === pair(a, b)) || null, pairWar, warWith: id => pairWar('me', id), alMine: (x, ty) => (ty === 'def' && A.doc.mem.me ? A : null), alById: id => (id === 'al1' ? A : null), politics: () => ({ al: new Map([['al1', A]]) }), alMay: () => may, alFlag: () => '', alSealSVG: () => '', nationLink: (id, n) => n, alBusy: () => '', alAct: (op, d) => { P.acts.push([op, J(d)]); }, alLog: (k, id, nm) => { P.logs.push([k, nm]); },
     toast: t => P.toasts.push(t), openMapAt: id => P.map.push(id), clone: J, clamp: (v, a, b) => Math.max(a, Math.min(b, v)), commit: n => { box.S.nation = n; P.commits++; }, render() {}, updateMapPanel() {}, flushNow: async () => { P.saved++; },
     declareWar: id => { P.declared.push(id); if (P.refuse) return; const before = box.S.nation; box.S.nation = { ...before, wars: { ...before.wars, [id]: { t: NOW, g: 'b' } } }; box.cptMark(id, before); },
     alCalls: () => calls.map(c => ({ ...c })), alAnswerCall: () => 'old', warControls: () => '<p>box</p>', alMembersHTML: () => '<ul></ul>', alLeaveHTML: () => '<button>Leave</button>', dpWaiting: () => [], alTick: () => 'ticked',
-    document: { addEventListener: (k, f) => L.push(f), querySelector: () => null }, localStorage: { getItem: k => P.store[k] ?? null, setItem: (k, v) => { P.store[k] = v; } }, window: { EDICTUM_PROBE() {} }, Promise, JSON, Object, Array, Map, Set, Math, Number, console, setTimeout };
+    document: { hidden: false, addEventListener: (k, f) => L.push(f), querySelector: () => null }, localStorage: { getItem: k => P.store[k] ?? null, setItem: (k, v) => { P.store[k] = v; } }, window: { EDICTUM_PROBE() {}, claude: { use: async w => ({ caResolve: async () => { P.asked = (P.asked || 0) + (w === 'referee' ? 1 : 0); } }) } }, Promise, JSON, Object, Array, Map, Set, Math, Number, console, setTimeout };
   box.Date = class extends Date { static now() { return NOW; } };
   const mods = { cacasus: { dialog: (cls, k, title, html) => { P.dlg = { cls, k, title, html }; } } };
   box.lzMod = n => mods[n] || (P.noRules ? null : n === 'cacasuscore' ? {} : (vm.runInContext(read(`game/lazy/${n}.js`), box), (mods[n] = box.window.EdictumLazy[n](box.LZ_API[n]())))); box.lzLoad = async n => box.lzMod(n);
@@ -44,6 +44,7 @@ test('a call to arms only to a war this nation can join; the answered one and a 
   assert.equal(page().X.calls().length, 1);
   for (const [say, wars, mem] of [['the ally began it', [WAR('Brask', 'Corvin')]], ['the enemy only helps an ally in it', [WAR('Corvin', 'Brask', { al: 'Dorne' })]], ['it began before this nation joined the pact', [WAR('Corvin', 'Brask')], { me: { t: NOW }, Brask: { t: 1 } }], ['it is over', [WAR('Corvin', 'Brask', { st: 'end' })]]]) assert.equal(page({ wars, ...(mem ? { mem } : {}) }).X.calls().length, 0, say);
   assert.equal(page({ wars: [WAR('Corvin', 'Brask'), WAR('me', 'Corvin')] }).X.calls()[0].ans, true); assert.equal(page({ wars: [], calls: [{ w: 'Brask', e: 'Elm', ans: false }] }).X.calls().length, 1); const P = page(); P.on = false; assert.equal(P.X.calls()[0].ans, false, 'as it was');
+  assert.equal(page({ truce: NOW + DAY }).X.calls().length, 0, 'nor to a war with a nation it has a truce with'); assert.equal(page({ truce: NOW - 1 }).X.calls().length, 1);
 });
 
 test('answering asks first: what joining means, and what stops it; a computer nation’s war is declared on the map', async () => {
@@ -80,6 +81,11 @@ test('what came true while nobody played is in the nation’s own history, once;
   const Q = page({ store: { [key]: P.store[key] } }); assert.equal(Q.box.alTick(), 'ticked'); Q.box.alTick(); assert.deepEqual([Q.logs, Q.toasts, Q.store[key]], [[['aljoin', 'The <Pact>']], ['You are at peace, and have joined The <Pact>.'], '{}']);
   const O = page({ mem: { Brask: { t: 1 } }, store: { [key]: JSON.stringify({ al1: { k: 'out', n: 'The <Pact>' } }) } }); O.box.alTick(); assert.deepEqual(O.logs, [['alleave', 'The <Pact>']]); const C = page({ mem: { Brask: { t: 1 } }, store: { [key]: P.store[key] } }); C.box.alTick(); assert.deepEqual([C.logs, C.store[key]], [[], '{}']);
   const F = page({ store: { [key]: P.store[key] } }); F.on = false; F.box.alTick(); assert.deepEqual(F.logs, []); assert.match(P.box.AL_LOG.leave({ x: 'peace', b: 'Dorne' }), /Dorne left, now that it is at peace/); assert.equal(P.box.AL_LOG.leave({ x: 'gone' }), 'old');
+});
+
+test('at peace and still on a list: the server is asked to settle it at once, twice a minute at most; not while at war', async () => {
+  const out = { me: { k: 'out', t: 4, by: '' } }, P = page({ wt: out }); P.box.alTick(); P.box.alTick(); await tick(); assert.equal(P.asked, 1); P.X.CPT.asked = NOW - 30000; P.box.alTick(); await tick(); assert.equal(P.asked, 2);
+  for (const o of [{ wt: out, wars: [WAR('me', 'Corvin')] }, {}]) { const Q = page(o); Q.box.alTick(); await tick(); assert.equal(Q.asked, undefined); }
 });
 
 test('the notices, the news and the headline of an ally’s war joined; none where the part is off', () => {

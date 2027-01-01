@@ -10,8 +10,8 @@
        says so. This part notes in the nation's own history when it came true (cptSync).
    Dark: anywhere else alliances, calls and battles are as they were, and nothing here is asked, drawn or kept. */
 /* go: the nation this one is joining a war against, and ally: beside whom, until that has been done or stopped; was: what this
-   nation waited for when last looked, by alliance */
-const CPT={go:'',ally:'',key:'',was:null};
+   nation waited for when last looked, by alliance; asked: when the server was last asked to settle it */
+const CPT={go:'',ally:'',key:'',was:null,asked:0};
 LZ_API.capactcore=()=>({});
 LZ_API.capact=()=>({S,esc,fmtDate,findNation,popNow,pol,canFeature,featureAt,fmtPopShort,civicRegistered,lzMod,cpwVs,casName,casGone,wrGoalPicker,cptCall,cptJoin,cptWhy});
 const cptOn=()=>casHere();
@@ -38,7 +38,8 @@ function cptWhy(w,e){
 }
 alCalls=(f=>function(){
   const l=f.apply(this,arguments);if(!l.length||!cptOn())return l;
-  return l.filter(c=>{c.ans=pairWar(myId(),c.e).war;return c.ans||NPC_SET.has(c.e)||cptWhy(c.w,c.e)==='';});
+  /* nor to one with a nation it has a truce with: its own war beside that ally is over */
+  const now=Date.now();return l.filter(c=>{const r=pairWar(myId(),c.e);c.ans=r.war;return c.ans||NPC_SET.has(c.e)||!(r.truceUntil>now)&&cptWhy(c.w,c.e)==='';});
 })(alCalls);
 /* the call to join a war against nation e that is not answered yet, or null */
 const cptCall=e=>alCalls(Date.now()).find(c=>c.e===e&&!c.ans)||null;
@@ -98,7 +99,7 @@ dpWaiting=(f=>function(){
 })(dpWaiting);
 AL_LOG.leave=(f=>e=>e.x==='peace'?`${esc(e.b||nameOf(e.a))} left, now that it is at peace.`:f(e))(AL_LOG.leave);
 /* what came true since this nation last looked, in its own history: the server settles it, often while nobody plays */
-function cptSync(all){
+function cptSync(){
   const n=S.nation,me=myId(),key=S.uid+'|'+REG.id;if(!n||!cptOn()||!AL.ready)return;const at='edictum.cpt.'+key;
   if(CPT.key!==key){CPT.key=key;try{CPT.was=JSON.parse(localStorage.getItem(at)||'{}')||{};}catch(e){CPT.was={};}}
   const now={},was=CPT.was;for(const B of politics().al.values()){const e=B.srv&&cptWait(B,me);if(e)now[B.id]={k:e.k,n:B.name};}
@@ -106,6 +107,8 @@ function cptSync(all){
     if(e.k==='in'&&on){alLog('aljoin',id,e.n);toast(`You are at peace, and have joined ${e.n}.`);}
     else if(e.k==='out'&&!on){alLog('alleave',id,e.n);toast(`You are at peace, and have left ${e.n}.`);}}
   if(JSON.stringify(now)!==JSON.stringify(was)){CPT.was=now;try{localStorage.setItem(at,JSON.stringify(now));}catch(e){}}
+  /* at peace and still on a list: the server's own clock settles that within minutes, and the page asks for it at once */
+  const t=Date.now();if(Object.keys(now).length&&!document.hidden&&t-CPT.asked>=30000&&!cptWars(t).length){CPT.asked=t;window.claude.use('referee').then(a=>a&&a.caResolve&&a.caResolve()).catch(()=>{});}
 }
 alTick=(f=>function(){const r=f.apply(this,arguments);try{if(S.ownIn&&!OBS&&S.mode==='world')cptSync();}catch(e){}return r;})(alTick);
 
