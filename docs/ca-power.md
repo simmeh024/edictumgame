@@ -83,7 +83,7 @@ The attacks, landings and sieges of today's wars are not changed.
 ## On the page
 
 - **Nation page › Overview › Military power:** the title, the index and how far the next title is, until when a new
-  nation is protected, or the 10M lock. Drawn by the lazy page `capower`.
+  nation is protected, or the 10M lock. Drawn by the lazy page `capower`. It links to the Armed Forces page ([ca-army.md](ca-army.md)).
 - **Every player's nation page:** the title, a line of the factbook under Army.
 - **The war box** (the nation's page, the map, the War Room): the page asks `caPower {d}` once in five minutes and
   shows the server's own sentence, "Brask is too small to attack…", instead of the button; and "Brask cannot attack

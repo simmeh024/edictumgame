@@ -117,6 +117,18 @@
     if (acts || d.kc) h += `<p class="crf-keep"><label><input type="checkbox" data-crf="keep" data-d="${esc(d.id)}"${d.kc ? ' checked' : ''}${!acts || CDV.busy ? ' disabled' : ''}> Keep current</label> <span class="hint">Refits a battalion that is behind or has battered units as soon as a refit bay is free and your stock pays for it. Your game has to be open.</span></p>`;
     return `<div class="crf-sec" data-ca="ca1">${h}</div>`;
   }
+  /* the same in one line, with the same button, for a list of divisions (the Armed Forces page, #806). → {k, html}: k 'due' where there
+     is something to refit, 'busy' while all of it is in refit, 'no' where it cannot be done, 'new' with nothing to do; null while
+     the designs are not in, or with no battalion */
+  function brief(L, d) {
+    if (!ready() || !d.s.length) return null;
+    const C = K(), now = Date.now(), at = { d: d.id }, P = C.rfPlan(facts(L), at, now), going = d.s.filter(sl => sl.rf && C.rfState(sl.rf, now) !== 'done');
+    if (P.list.length) return { k: 'due', html: (cabActs() ? `<button type="button" class="btn small" id="crf-b-${esc(d.id)}" data-crf="go" data-at="${attr(at)}" aria-label="Refit the ${esc(DC().divName(d))}"${CDV.busy || lackOf(P.p, have(now)).length ? ' disabled' : ''}>${CDV.busy && CDV.ui.rfgo === d.id ? 'Refitting…' : 'Refit'}</button> ` : '')
+      + `<span class="crf-br">${plural(P.list.length, 'battalion', 'battalions')}: ${priceHTML(P, now)}</span>${said(at)}` };
+    if (going.length) return { k: 'busy', html: `<span>In refit, ${going.length > 1 ? 'all ' : ''}done ${esc(when(Math.max(...going.map(sl => C.rfEnd(sl.rf))), now))}</span>` };
+    const old = d.s.some(sl => C.rfBehind(sl, markOf(sl.m)) || C.rfBat(sl));
+    return old ? { k: 'no', html: `<span class="hint">${esc(C.RF_WHY[P.why] || '')}</span>` } : { k: 'new', html: '<span class="hint">Up to date</span>' };
+  }
   const leftHTML = () => { const e = left(); return e && e.id === CRF.kept && !CDV.busy ? `<p class="hint crf-left">${esc(corCost(e.r))} ${Object.keys(e.r).length === 1 ? 'is' : 'are'} set aside for a refit that did not go through. It goes to the next one, or <button type="button" class="linkish" data-crf="back">give it back</button>.</p>` : ''; };
 
   /* ── a payment left from before ── */
@@ -240,5 +252,5 @@
     else if (a === 'go') place(at);
     else if (a === 'off-go') callOff(at);
   }
-  return Object.freeze({ bat, division, marks, on, settle, keep, place, callOff, setKeep, giveBack, facts });
+  return Object.freeze({ bat, division, brief, left: leftHTML, marks, on, settle, keep, place, callOff, setKeep, giveBack, facts });
 };
