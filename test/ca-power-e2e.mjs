@@ -13,7 +13,7 @@
 // That none of it shows in a real region while ca1 is off is the suite ca-dark's; every rule is test/ca-power.test.mjs's.
 //   npm run test:ca-power
 import { readFileSync } from 'node:fs';
-import { player, open, ready, found, until, check, finish, setClaims, text, clearEmulators, settle, establish, sleep, fieldsText, OUT, FS_HOST, PROJECT } from './lib.mjs';
+import { player, open, ready, found, until, check, finish, setClaims, text, clearEmulators, settle, establish, sleep, fieldsText, OUT, FS_HOST, PROJECT, putSummary } from './lib.mjs';
 import { OUT as WALL } from '../tools/forbidden-rules.mjs';
 import { STAND_IN } from '../tools/ca-balance.mjs';
 import { ledgerNext, ledgerEmpty } from '../functions/ca-ledger.js';
@@ -112,7 +112,7 @@ const other = async (uid, name, c, pop) => { const n = { ...rec, name, capital: 
   return (await fetch(root + 'nations/' + uid, { method: 'PATCH', headers: OWNER, body: JSON.stringify({ fields: { ...fields, name: { stringValue: name }, pop: { doubleValue: pop }, j: { stringValue: JSON.stringify(n) }, army: { doubleValue: 0.1 } } }) })).status === 200; };
 check('two other nations stand in the Reach', await other(WEAK, 'Brask', place.out[0], 20) && await other(EVEN, 'Corvin', place.out[1], 20));
 await army(me, 260, place.cap); await army(EVEN, 260, place.out[1]);
-await put('caPublic/' + EVEN, { v: 1, t: t0, reg: FR, bases: [], title: 'regional' });
+await putSummary(EVEN, { v: 1, t: t0, reg: FR, bases: [], title: 'regional' });
 await O.reload(); await ready(O); await goTo(O, 'nation');
 check('with 260 landships it is a Regional Power, and its card says how far the next title is', await until(async () => /Regional Power\s*2\d\d Military Power Index[\s\S]*Great Power from 1,000\./.test(await card()), 30000), await card());
 const pub = async uid => doc(await frGet('caPublic/' + uid));

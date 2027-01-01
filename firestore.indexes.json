@@ -977,6 +977,7 @@
     { "collectionGroup": "ppLadder", "fieldPath": "rb", "indexes": [] },
     { "collectionGroup": "replies", "fieldPath": "x", "indexes": [] },
     { "collectionGroup": "cq", "fieldPath": "x", "indexes": [] },
+    { "collectionGroup": "caBaseMap", "fieldPath": "n", "indexes": [] },
     { "collectionGroup": "faCq", "fieldPath": "x", "indexes": [] },
     {
       "collectionGroup": "flagImg",

@@ -1,14 +1,14 @@
 // The stand-in Firestore of the Citadel Ares suites that fight battles (test/ca-battles.test.mjs, test/ca-hold.test.mjs):
 // a Map of documents by path, in db.store. Not a test itself.
-/* a stand-in Firestore: dotted fields, ==, <=, >, >=, orderBy, getAll with read options, merge with arrayUnion, reads before
-   writes */
+/* a stand-in Firestore: dotted fields, ==, <=, >, >=, orderBy, getAll with read options, merge (into maps, as the real one,
+   with arrayUnion and a field deleted) and mergeFields, reads before writes */
 export function fakeDb(docs = {}) {
   const store = new Map(Object.entries(docs));
   let auto = 0;
   const field = (d, k) => k.split('.').reduce((o, x) => (o == null ? undefined : o[x]), d);
   const snap = path => ({ exists: store.has(path), id: path.split('/').pop(), ref: ref(path), data: () => (store.has(path) ? structuredClone(store.get(path)) : undefined), get: k => (store.has(path) ? field(store.get(path), k) : undefined) });
   const ref = path => ({ path, id: path.split('/').pop(), collection: c => coll(path + '/' + c), get: async () => snap(path),
-    set: async d => { store.set(path, structuredClone(d)); }, delete: async () => { store.delete(path); } });
+    set: async (d, o) => { setDoc(path, d, o); }, delete: async () => { store.delete(path); } });
   const coll = cp => {
     const q = { f: [], o: [], n: Infinity };
     const api = {
@@ -34,12 +34,31 @@ export function fakeDb(docs = {}) {
     };
     return api;
   };
+  const isMap = o => !!o && typeof o === 'object' && [Object.prototype, null].includes(Object.getPrototypeOf(o)), gone = v => !!v && !!v.constructor && v.constructor.name === 'DeleteTransform';
+  /* set with merge: a map goes into the map that is there, field by field; any other value takes the place of the one before */
+  const into = (was, d) => {
+    const out = { ...(isMap(was) ? was : {}) };
+    for (const [k, v] of Object.entries(d)) { if (gone(v)) delete out[k]; else out[k] = isMap(v) && Object.keys(v).length ? into(out[k], v) : plainOf({ [k]: v }, out)[k]; }
+    return out;
+  };
+  /* set with mergeFields: each of the fields named takes the value it has in d, whole */
+  const only = (was, d, fields) => {
+    const out = structuredClone(was || {});
+    for (const f of fields) {
+      const path = typeof f === 'string' ? f.split('.') : f.toArray ? f.toArray() : f.segments, last = path[path.length - 1];
+      let o = out, v = d;
+      for (const k of path.slice(0, -1)) { o = o[k] = isMap(o[k]) ? o[k] : {}; v = v[k]; }
+      o[last] = structuredClone(v[last]);
+    }
+    return out;
+  };
+  const setDoc = (p, d, o) => { store.set(p, o && o.mergeFields ? only(store.get(p), d, o.mergeFields) : o && o.merge ? into(store.get(p), d) : plainOf(d)); };
   const plainOf = (d, was) => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v && v.constructor && v.constructor.name === 'ArrayUnionTransform' ? [...((was && was[k]) || []), ...structuredClone(v.elements)] : structuredClone(v)]));
   const db = {
     store, doc: ref, collection: coll,
     getAll: async (...rs) => rs.filter(r => r && typeof r.path === 'string').map(r => snap(r.path)),
     recursiveDelete: async r => { for (const k of [...store.keys()]) if (k === r.path || k.startsWith(r.path + '/')) store.delete(k); },
-    batch: () => { const w = []; return { set: (r, d) => { w.push([r, d]); }, commit: async () => { for (const [r, d] of w) await r.set(d); } }; },
+    batch: () => { const w = []; return { set: (r, d, o) => { w.push(() => r.set(d, o)); }, delete: r => { w.push(() => r.delete()); }, commit: async () => { for (const f of w) await f(); } }; },
     async runTransaction(fn) {
       const w = [];
       let wrote = false;
@@ -55,8 +74,7 @@ export function fakeDb(docs = {}) {
       for (const [op, p, d, o] of w) {
         if (op === 'delete') store.delete(p);
         else if (op === 'update') { if (!store.has(p)) throw new Error('no document to update: ' + p); store.set(p, { ...store.get(p), ...plainOf(d) }); }
-        else if (op === 'set' && o && o.merge) store.set(p, { ...(store.get(p) || {}), ...plainOf(d, store.get(p)) });
-        else { if (op === 'create' && store.has(p)) throw new Error('exists: ' + p); store.set(p, plainOf(d)); }
+        else { if (op === 'create' && store.has(p)) throw new Error('exists: ' + p); setDoc(p, d, o); }
       }
       return out;
     },

@@ -20,6 +20,7 @@ const F = await import('../functions/ca-forces.js');
 const L = await import('../functions/ca-ledger.js');
 const G = await import('../functions/ca-gate.js');
 const C = await import('../functions/ca-config.js');
+const R = await import('../functions/ca-base-map.js');
 const db = DB.defaultDb(), reach = DB.frDb();
 
 const code = e => (e && e.details && e.details.code) || (e && e.code);
@@ -54,7 +55,7 @@ const changed = (a, b) => [...new Set([...a.keys(), ...b.keys()])].filter(k => a
 async function clean() {
   for (const d of [db, reach]) {
     for (const u of UIDS) { await F.forcesForget(d, u); await L.ledgerForget(d, u); await d.doc('nations/' + u).delete(); await d.doc(F.CA_PUBLIC + '/' + u).delete(); }
-    for (const r of [FR, REAL]) await d.doc(B.BASE_REG + '/' + r).delete();
+    for (const r of [FR, REAL]) await R.mapRef(d, r).delete();
   }
   await db.doc(G.CA_DOC).delete(); G.caForget(); C.caCfgForget();
 }

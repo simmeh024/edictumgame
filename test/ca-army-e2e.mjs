@@ -9,7 +9,7 @@
 // That a real region has none of it while ca1 is off is the suite ca-dark's; the words are test/ca-army.test.mjs's.
 //   npm run test:ca-army
 import { readFileSync } from 'node:fs';
-import { player, open, ready, found, until, check, finish, setClaims, clearEmulators, settle, establish, pastBattles, sleep, fieldsText, OUT, FS_HOST, PROJECT } from './lib.mjs';
+import { player, open, ready, found, until, check, finish, setClaims, clearEmulators, settle, establish, pastBattles, sleep, fieldsText, OUT, FS_HOST, PROJECT, putSummary } from './lib.mjs';
 import { OUT as WALL } from '../tools/forbidden-rules.mjs';
 import { STAND_IN } from '../tools/ca-balance.mjs';
 import { ledgerNext, ledgerEmpty } from '../functions/ca-ledger.js';
@@ -111,7 +111,7 @@ await put(`caForces/${me}/mar/M3`, { v: 1, t: t0, reg: FR, div: 'D3', b: 'b2', h
 await put('caDue/dueM3', { reg: FR, k: 'arrive', at: t0 + 40 * MIN, dep: t0, t: t0, u: me, x: 'M3' });
 await put(`caForces/${me}/bas/b1`, { v: 1, t: t0, reg: FR, c: spot.cap, lv: 3, at: t0, k: 'camp', w: 'Vigil', nm: 'Camp Vigil', bb: { motor: { lv: 1, at: t0 }, armoury: { lv: 1, at: t0 } } });
 await put(`caForces/${me}/bas/b2`, { v: 1, t: t0, reg: FR, c: spot.own[1], lv: 1, at: t0 + 1, k: 'fort', w: 'Aquila', nm: 'Fort Aquila' });
-await put('caPublic/' + me, { v: 1, t: t0, reg: FR, title: 'militia', bases: [{ id: 'b1', hex: spot.cap, lv: 3, nm: 'Camp Vigil' }, { id: 'b2', hex: spot.own[1], lv: 1, nm: 'Fort Aquila' }] });
+await putSummary(me, { v: 1, t: t0, reg: FR, title: 'militia', bases: [{ id: 'b1', hex: spot.cap, lv: 3, nm: 'Camp Vigil' }, { id: 'b2', hex: spot.own[1], lv: 1, nm: 'Fort Aquila' }] });
 await O.reload(); await ready(O);
 await until(() => O.evaluate(k => window.EDICTUM_PROBE.caCfg.caCfg('battle.cap.forces') === k, NUM['battle.cap.forces']), 30000);
 

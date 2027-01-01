@@ -1,7 +1,7 @@
 // "Keep your army, or stand it down?" on the emulators (functions/ca-stand.js, docs/ca-stand.md; #809):
 //   - a mustered nation looks, keeps its army, and everything but the mark and the ledger is as it was;
 //   - another stands it down: units, divisions, refund and ledger in one transaction; its base, its public summary's base and its
-//     morale stay, its title is worked out again;
+//     morale stay, its title is worked out again, on the region's base map too (#1200), which is what the summaries say after every answer;
 //   - answers at the same moment: twice "stand down" pays once; "keep" and "stand down" together, one of them alone counts;
 //   - the city's military buildings that moved into the base (#808) stay there, marked in the army record and the public summary,
 //     whichever answer comes, and move all the same when the army was stood down first;
@@ -26,6 +26,7 @@ const F = await import('../functions/ca-forces.js');
 const L = await import('../functions/ca-ledger.js');
 const G = await import('../functions/ca-gate.js');
 const C = await import('../functions/ca-config.js');
+const R = await import('../functions/ca-base-map.js');
 const { STAND_IN } = await import('../tools/ca-balance.mjs');
 const db = DB.defaultDb(), reach = DB.frDb();
 
@@ -53,7 +54,7 @@ const armyOf = async (d, uid) => (await F.forcesRef(d, uid).get()).data();
 const basesOf = async (d, uid) => (await d.collection(`caForces/${uid}/${B.BASE_KIND_COL}`).get()).docs.map(s => ({ id: s.id, ...s.data() }));
 const sealed = async uid => { const r = await L.ledgerEntries(reach, uid), e = r.entries; assert.equal(L.ledgerVerify(r.head, e).ok, true, uid + '’s ledger is whole'); return e.filter(x => x.o === S.STAND_O); };
 async function wipe(d, u) { await F.forcesForget(d, u); await L.ledgerForget(d, u); await d.doc('nations/' + u).delete(); await d.doc(F.CA_PUBLIC + '/' + u).delete(); }
-async function clean() { for (const u of UIDS) { await wipe(reach, u); await wipe(db, u); } await reach.doc(B.BASE_REG + '/' + REG).delete(); await db.doc(G.CA_DOC).delete(); G.caForget(); C.caCfgForget(); }
+async function clean() { for (const u of UIDS) { await wipe(reach, u); await wipe(db, u); } await R.mapRef(reach, REG).delete(); await db.doc(G.CA_DOC).delete(); G.caForget(); C.caCfgForget(); }
 /* a nation of 4.5 brigades on the map of the Reach, mustered: 45 units */
 async function mustered(uid, cap = CAP[Math.floor(CAP.length / 2)], b = []) {
   const j = { name: 'Nation ' + uid, reg: REG, loc: { r: Math.floor(cap / COLS), c: cap % COLS }, cities: [{ c: cap, nm: 'Cap', b }], founded: 100 };
@@ -61,6 +62,13 @@ async function mustered(uid, cap = CAP[Math.floor(CAP.length / 2)], b = []) {
   const cfg = await C.caCfgLoad(), row = (await M.musterRegionPlan(reach, REG, cfg.vals)).find(r => r.uid === uid);
   await M.musterNation(reach, uid, { reg: REG, row, vals: cfg.vals, cv: cfg.v }); return armyOf(reach, uid);
 }
+/* the region's base map holds what the summaries say, and this nation in it (functions/ca-base-map.js) */
+const mapped = async (uid, say) => {
+  const q = await reach.collection(F.CA_PUBLIC).where('reg', '==', REG).get(), m = (await R.mapRef(reach, REG).get()).get('n');
+  assert.deepEqual(m, Object.fromEntries(q.docs.map(s => [s.id, R.mapFace(s.data())])), say); assert.equal(m[uid].bases.length, 1, say); return m[uid];
+};
+/* as if it were a power, in both: what standing down must bring down in both */
+const titled = async uid => { await reach.doc(F.CA_PUBLIC + '/' + uid).update({ title: 'regional' }); await R.mapRef(reach, REG).update({ ['n.' + uid + '.title']: 'regional' }); };
 const op = (uid, d, now) => S.caStandOp(reach, { uid, token: {} }, { op: 'caStand', ...d }, now);
 before(clean); beforeEach(clean); after(clean);
 
@@ -68,7 +76,7 @@ test('kept: everything but the mark and the ledger is as it was', async () => {
   const A = await mustered('cstA'), bas = await basesOf(reach, 'cstA'), now = Date.now(), q = await op('cstA', { a: 'see' }, now);
   assert.deepEqual([q.ok, q.n, q.mix, q.p, q.s, q.d, q.rv, q.why], [true, 45, { boltRifle: 30, landship: 15 }, P45, 1, 2, A.rv, undefined]); assert.equal(q.x, now + 7 * 864e5 / 4, 'a week on the Reach’s clock');
   assert.deepEqual(await op('cstA', { a: 'see' }), q, 'the same week when looked at again'); assert.equal((await op('cstA', { a: 'keep' })).n, 45);
-  const Z = await armyOf(reach, 'cstA'), rest = ({ mu: _m, t: _t, ...x }) => x; assert.deepEqual(rest(Z), rest(A)); assert.equal(Z.mu.a.k, 'keep'); assert.deepEqual(await basesOf(reach, 'cstA'), bas);
+  const Z = await armyOf(reach, 'cstA'), rest = ({ mu: _m, t: _t, ...x }) => x; assert.deepEqual(rest(Z), rest(A)); assert.equal(Z.mu.a.k, 'keep'); assert.deepEqual(await basesOf(reach, 'cstA'), bas); await mapped('cstA', 'kept');
   assert.deepEqual((await sealed('cstA')).map(e => [e.k, e.x, e.v]), [['stand', 'keep', 45]]); await assert.rejects(op('cstA', { a: 'down', rv: Z.rv }), e => code(e) === 'ca_sd_done');
 });
 
@@ -78,10 +86,11 @@ test('stood down: the units, the divisions and the price in one go; the base and
   try { await standsDown(); } finally { await conf.update({ over: {} }); C.caCfgForget(); }
 });
 async function standsDown() {
-  const A = await mustered('cstB'), bas = await basesOf(reach, 'cstB'), pub = (await reach.doc(F.CA_PUBLIC + '/cstB').get()).data(); await reach.doc(F.CA_PUBLIC + '/cstB').update({ title: 'regional' }); await op('cstB', { a: 'see' });
+  const A = await mustered('cstB'), bas = await basesOf(reach, 'cstB'), pub = (await reach.doc(F.CA_PUBLIC + '/cstB').get()).data(); await titled('cstB'); assert.equal((await mapped('cstB', 'before')).title, 'regional'); await op('cstB', { a: 'see' });
   await assert.rejects(op('cstB', { a: 'down', rv: A.rv + 1 }), e => code(e) === 'ca_sd_stale'); const r = await op('cstB', { a: 'down', rv: A.rv }), Z = await armyOf(reach, 'cstB');
   assert.deepEqual([r.n, r.p, r.rv, Z.rv, Z.div, Z.rs], [45, P45, A.rv + 1, A.rv + 1, {}, {}]); assert.deepEqual(Z.rfo.map(x => x.r), [P45]); assert.deepEqual(await basesOf(reach, 'cstB'), bas); assert.deepEqual((await reach.doc(F.CA_PUBLIC + '/cstB').get()).data().bases, pub.bases);
   const e = await sealed('cstB'); assert.deepEqual(e.map(x => x.k), ['stand', 'disband', 'disband', 'refund', 'refund', 'refund', 'div', 'div']); assert.deepEqual(L.ledgerCounts((await reach.doc('caLedger/cstB').get()).data()), {}); assert.equal((await reach.doc(F.CA_PUBLIC + '/cstB').get()).get('title'), 'militia', 'and it is no power any more');
+  const face = await mapped('cstB', 'stood down'); assert.deepEqual([face.title, face.bases], ['militia', pub.bases], 'nor on the region’s base map, where its base stays');
 }
 
 test('the city’s military buildings stay in the base they moved into (#808), whichever answer comes; an army stood down first does not stop them', async () => {
@@ -93,13 +102,13 @@ async function withBuildings() {
   const move = async uid => { const c = await C.caCfgLoad(); return V.moveNation(reach, uid, { reg: REG, vals: c.vals, cv: c.v }); }, pub = async uid => (await reach.doc(F.CA_PUBLIC + '/' + uid).get()).data(), lv = b => Object.fromEntries(Object.entries(b.bb || {}).map(([k, x]) => [k, x.lv]));
   const whole = async uid => { const r = await L.ledgerEntries(reach, uid); assert.equal(L.ledgerVerify(r.head, r.entries).ok, true, uid); return r.entries.filter(e => e.o === 'bldMove').length; };
   for (const [uid, a, title] of [['cstA', 'keep', 'regional'], ['cstB', 'down', 'militia']]) {
-    await mustered(uid, undefined, BLD); assert.equal((await move(uid)).n, 3); await reach.doc(F.CA_PUBLIC + '/' + uid).update({ title: 'regional' });
+    await mustered(uid, undefined, BLD); assert.equal((await move(uid)).n, 3); await titled(uid);
     const A = await armyOf(reach, uid), bas = await basesOf(reach, uid), P = await pub(uid); assert.deepEqual(lv(bas[0]), WANT); assert.ok(A.mb && P.mb === A.mb.t); const q = await op(uid, { a: 'see' }); assert.equal(q.n, 45, 'only units are asked about'); await op(uid, { a, rv: q.rv });
-    const Z = await armyOf(reach, uid), Q = await pub(uid); assert.deepEqual([Z.mu.a.k, Z.mb], [a, A.mb]); assert.deepEqual(await basesOf(reach, uid), bas, 'the base and its buildings as they were'); assert.deepEqual([Q.title, Q.mb, Q.bases], [title, P.mb, P.bases], 'the summary keeps the mark, written again or not');
+    const Z = await armyOf(reach, uid), Q = await pub(uid); assert.deepEqual([Z.mu.a.k, Z.mb], [a, A.mb]); assert.deepEqual(await basesOf(reach, uid), bas, 'the base and its buildings as they were'); assert.deepEqual([Q.title, Q.mb, Q.bases], [title, P.mb, P.bases], 'the summary keeps the mark, written again or not'); assert.deepEqual(await mapped(uid, a), R.mapFace(Q), 'and so does the region’s base map');
     assert.deepEqual(await move(uid), { uid, already: true }); await whole(uid); await wipe(reach, uid);
   }
   const A = await mustered('cstC', undefined, BLD), r = await op('cstC', { a: 'down', rv: A.rv }), B1 = await armyOf(reach, 'cstC'); assert.equal((await move('cstC')).n, 3); const Z = await armyOf(reach, 'cstC');
-  assert.deepEqual([Z.mu, Z.rfo, Z.rv, Z.div, Z.rs], [B1.mu, r.rfo, B1.rv, {}, {}], 'the answer and the refund wait on as they were'); assert.deepEqual(lv((await basesOf(reach, 'cstC'))[0]), WANT); assert.equal((await pub('cstC')).mb, Z.mb.t);
+  assert.deepEqual([Z.mu, Z.rfo, Z.rv, Z.div, Z.rs], [B1.mu, r.rfo, B1.rv, {}, {}], 'the answer and the refund wait on as they were'); assert.deepEqual(lv((await basesOf(reach, 'cstC'))[0]), WANT); assert.equal((await pub('cstC')).mb, Z.mb.t); assert.equal((await mapped('cstC', 'stood down, then moved')).mb, Z.mb.t);
   const again = await op('cstC', { a: 'down', rv: A.rv }); assert.deepEqual([again.dup, again.p], [true, P45]); assert.ok(await whole('cstC') > 0);
 }
 

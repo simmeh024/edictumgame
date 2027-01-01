@@ -6,8 +6,9 @@
    and nothing of what is inside.
 
    The server founds it (functions/ca-bases.js, civic op caBase): it seals the founding in the army ledger, writes the
-   base where only the nation reads it (caForces/{uid}/bas/{id}) and puts it in the nation's public summary
-   (caPublic/{uid}), which every page of the region reads to draw the bases and keep them apart. This page checks every
+   base where only the nation reads it (caForces/{uid}/bas/{id}) and puts it in the nation's public summary, and that on
+   the region's base map: one document (caBaseMap/{reg}, docs/ca-base-map.md, #1200), which every page of the region
+   follows to draw the bases and keep them apart. This page checks every
    rule of the place (cabSpotWhy, between the cab-rules marks: one unit test per rule in test/ca-bases.test.mjs); the
    server checks again the ones it can read for itself: the map and its land, free cities, and the gap between bases,
    foreign ones too. Whose land a hex is, and what of a nation's stands on it, only the game works out (territory()).
@@ -42,8 +43,8 @@ const CAB_WORDS=Object.freeze([
 /* what founding costs, by material (bases.price.<material>); what a payment set aside may hold (an upgrade's gold bars
    too); the levels' names (the server's BASE_LEVELS); the most bases the public summary shows (the server's MAX_BASES) */
 const CAB_RES=Object.freeze(['timber','iron','goods']),CAB_PAYRES=Object.freeze(['timber','iron','goods','gold']),CAB_LV=Object.freeze(['','Outpost','Camp','Fort','Garrison','Command Base']),CAB_MAX=12;
-/* the bases this page knows: its own (mine, from caForces/{uid}/bas) and the region's (pub, uid → bases, from caPublic; sum,
-   uid → the summary's Military Power title: game/parts/js/2026-12-22-ca-power.js) */
+/* the bases this page knows: its own (mine, from caForces/{uid}/bas) and the region's (pub, uid → bases, from caBaseMap/{reg};
+   sum, uid → the summary's Military Power title and the rest: game/parts/js/2026-12-22-ca-power.js) */
 const CAB={mine:null,pub:new Map(),sum:new Map(),off:[],key:'',ver:0,reads:0,busy:false,msg:'',mc:-1,err:''};
 function cabName(k,w){return Object.prototype.hasOwnProperty.call(CAB_KINDS,k)&&CAB_WORDS.includes(w)?CAB_KINDS[k]+' '+w:'';}
 function cabMine(){return Array.isArray(CAB.mine)?CAB.mine:[];}
@@ -104,7 +105,7 @@ function cabLimitWhy(now){
 function cabProblem(c,T,now){return cabSpotWhy(c,T,now)||cabLimitWhy(now);}
 /* cab-rules end */
 
-/* follow the nation's own bases and the region's public summaries while ca1 is on here, and stop when it is off. Checked
+/* follow the nation's own bases and the region's base map, one document, while ca1 is on here, and stop when it is off. Checked
    as each page is drawn, through shell (as the config's numbers are: game/parts/js/2026-12-12-ca-config.js) */
 function cabStop(){for(const f of CAB.off)try{f();}catch(e){}CAB.off=[];CAB.key='';CAB.mine=null;CAB.pub=new Map();CAB.sum=new Map();CAB.ver++;}
 function cabFollow(){
@@ -115,8 +116,8 @@ function cabFollow(){
   CAB.off.push(S.db.collection('caForces/'+uid+'/bas').as('ca.bases').onSnapshot(qs=>{CAB.reads++;if(CAB.key!==key)return;
     CAB.mine=qs.docs.map(d=>Object.assign({},d.data(),{id:d.id})).filter(b=>Number.isInteger(b.c)).sort((a,b)=>(a.at||0)-(b.at||0));drawn();cabSettleSoon();cabDue();},
     ()=>{CAB.err='Your bases could not be read just now.';}));
-  CAB.off.push(S.db.collection('caPublic').where('reg','==',reg).as('ca.base-map').onSnapshot(qs=>{CAB.reads++;if(CAB.key!==key)return;
-    CAB.pub=new Map(qs.docs.map(d=>{const x=d.data()||{};return [d.id,Array.isArray(x.bases)?x.bases:[]];}));CAB.sum=new Map(qs.docs.map(d=>{const x=d.data()||{},n=v=>typeof v==='number'&&Number.isFinite(v)?v:0;return [d.id,{title:String(x.title||''),bases:Array.isArray(x.bases)?x.bases:[],mb:n(x.mb),bl:n(x.bl),wn:n(x.wn),ag:n(x.ag)}];}));drawn();},
+  CAB.off.push(S.db.doc('caBaseMap/'+reg).as('ca.base-map').onSnapshot(s=>{CAB.reads++;if(CAB.key!==key)return;const all=s.exists&&(s.data()||{}).n||{},n=v=>typeof v==='number'&&Number.isFinite(v)?v:0;
+    CAB.sum=new Map(Object.keys(all).map(id=>{const x=all[id]||{};return [id,{title:String(x.title||''),bases:Array.isArray(x.bases)?x.bases:[],mb:n(x.mb),bl:n(x.bl),wn:n(x.wn),ag:n(x.ag)}];}));CAB.pub=new Map([...CAB.sum].map(([id,x])=>[id,x.bases]));drawn();},
     ()=>{CAB.err='The region’s bases could not be read just now.';}));
 }
 shell=(f=>function(){try{cabFollow();}catch(e){}return f.apply(this,arguments);})(shell);

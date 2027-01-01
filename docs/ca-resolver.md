@@ -104,6 +104,10 @@ Where `scripts/schedule-ready.mjs` finds it missing (the staging project today),
 scheduled functions out with a warning and deploy everything else. Cloud Scheduler's job is
 `firebase-schedule-caResolveTick-europe-west1`; it can be forced to run from the Google Cloud console.
 
+**What else runs on it**, after what was due and only while `ca1` is on: the computer nations' turns (`npcTick`,
+[ca-npc-armies.md](ca-npc-armies.md)) and, on the tick of each full hour, the regions' base maps (`mapTick`, one read a region;
+[ca-base-map.md](ca-base-map.md), #1200). In the Reach both are jobs of its own tick (`npcs`, `basemap`).
+
 The emulator runs no schedules, so the tests call `resTick` and `frTick` directly.
 
 ## The kinds
