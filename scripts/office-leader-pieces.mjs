@@ -12,6 +12,7 @@
      Stained Glass Pack's rose-tinted spectacles) and dress d26-35 in every ink;
    - the sixty-four of portraits of state, round two (31 December 2026): hair h36-40, headwear w50-71, details x37-55 (37: the Signature Set's pen in the pocket) and dress
      d36-54, drawn in scripts/office-leader-pieces-two.mjs;
+   - the Once Upon a Nation Pack's headwear w72 and w73 and detail x56 (9 January 2027);
    - the clothes of the ten new inks (vermilion ... silver): every clothes colour of the older ink files is a straight
      line of the ink's own colour (OFC_INKS) in each of red, green and blue, so the older dress of a new ink is the gold
      file's with each of its colours worked out from the ten older inks; the skin colours are worked out the same way
@@ -295,6 +296,14 @@ for (let i = 19; i < 37; i++) core.x.push(detail(i));
 const two = drawTwo({ sh, str, P, C, E, f1, spiral, rng, inE, dots, clip, TORSO, dressBase }), upTo = ([a, b], f) => { const g = gid; gid = 5000; for (let i = a; i < b; i++) f(i); gid = g; };
 for (const [hc, c] of Object.entries(HC)) upTo(TWO.h, i => core.h[hc].push(two.hair(i, c)));
 upTo(TWO.w, i => core.w.push(two.hat(i))); { const g = gid; gid = 6000; for (let i = TWO.x[0]; i < TWO.x[1]; i++) core.x.push(two.detail(i)); gid = g; }
+/* the Once Upon a Nation Pack's three (9 January 2027), after round two, flat as the pack is: the grandmother's bonnet with a
+   pair of ears through it (w72), the red hood (w73) and the nose that grows, with its leaf (x56) */
+const taleHat = i => { const ink = ' stroke="#2b2138" stroke-width=".9" stroke-linejoin="round"';
+  if (i === 72) { let fr = '', ga = ''; for (let q = 0; q < 18; q++) { const a = q / 18 * 6.2832, b = (q + 1) / 18 * 6.2832; fr += `${q ? '' : `M${f1(15.4 * Math.cos(a))} ${f1(.6 + 14.8 * Math.sin(a))}`}A3 3 0 0 1 ${f1(15.4 * Math.cos(b))} ${f1(.6 + 14.8 * Math.sin(b))}`; ga += `M${f1(4.6 * Math.cos(a))} ${f1(-1 + 4.6 * Math.sin(a))}L${f1(10.4 * Math.cos(a))} ${f1(-.6 + 10 * Math.sin(a))}`; }
+    return sh(P(fr + 'Z', '#fff6ea', ink) + [-1, 1].map(f => P(`M${f * 7} -3.4L${f * 15.6} -11.6L${f * 13.4} .8Z`, '#7f8296', ink) + P(`M${f * 9.2} -3.4L${f * 13.8} -8.6L${f * 12.4} -1.2Z`, '#f4a9b8')).join('') + E(0, -.4, 11.8, 11.2, '#f6b8c6', ink) + str(ga, '#d9738c', .7, .8) + C(0, -1, 3.4, '#fbd6de', ' stroke="#d9738c" stroke-width=".7"') + P('M-.6 13.6L-6.4 10.8V16.6ZM.6 13.6L6.4 10.8V16.6Z', '#e4575a', ink) + C(0, 13.6, 1.5, '#e4575a', ink)); }
+  return sh(P('M-13.6 9.6C-17.6 -1 -13.4 -14.4 0 -18.8C13.4 -14.4 17.6 -1 13.6 9.6C10.6 5.4 5.4 3.8 0 3.8C-5.4 3.8 -10.6 5.4 -13.6 9.6Z', '#d23b36', ink) + P('M-13.6 9.6C-10.6 5.4 -5.4 3.8 0 3.8C5.4 3.8 10.6 5.4 13.6 9.6C10.4 8 5.2 6.8 0 6.8C-5.2 6.8 -10.4 8 -13.6 9.6Z', '#9c2231', ink) + str('M0 -18V3M-9.6 -9.6Q-11.6 -2 -10.6 4M9.6 -9.6Q11.6 -2 10.6 4', '#9c2231', .9, .85) + str('M-5.6 -13.2Q-9 -9.6 -9.8 -5.4', '#f2807a', 1.2, .9)); };
+const taleDetail = () => { const ink = ' stroke="#2b2138" stroke-width=".8" stroke-linejoin="round"'; return sh(P('M-1.9 11.4H1.9L1.3 26.6A1.3 1.3 0 0 1 -1.3 26.6Z', '#dba066', ink) + str('M-1.5 15.4H1.5M-1.4 19.4H1.4M-1.3 23.2H1.3', '#a5692f', .6, .9) + str('M.6 24.6Q3.4 23.6 4.4 21.4', '#3f7a3a', .9) + P('M4.2 21.8C3.4 18.6 5.8 16.6 9 16.6C9 19.8 7.2 22.2 4.2 21.8Z', '#4f9a4a', ink)); };
+core.w.push(taleHat(72), taleHat(73)); core.x.push(taleDetail());
 /* the older dress in a new ink, dress by dress; the plain suit's colours (d0) for the new dress */
 const owns = Object.values(OLD_INKS), oldD = [];
 for (let i = 0; i < BASE.d; i++) oldD.push(family(Object.keys(OLD_INKS).map(k => inks[k].d[i]), owns));

@@ -51,8 +51,8 @@ anthem is played (`anLoad`, 25 s time-out, retried on failure).
 - **Playing.** The AudioContext is created only after a tap. One anthem plays at a time (`ANP`). Leaving its page,
   closing the Studio or closing the tab stops it. Nothing ever plays by itself.
 
-Thirty-four styles (three of them the Club's, six opened by the Conservatory, one by the story Letters from Willow Street,
-five sold in the Shop's Saga, Retro, Medieval, Floating World and State Banquet Packs), fifteen atmospheres, twelve keys in major
+Thirty-five styles (three of them the Club's, six opened by the Conservatory, one by the story Letters from Willow Street,
+six sold in the Shop's Saga, Retro, Medieval, Floating World, State Banquet and Once Upon a Nation Packs), fifteen atmospheres, twelve keys in major
 or minor, four time signatures (the style's own, 6/8, 5/4, 7/8), thirty-three instruments (eight of them the Club's) and
 six lengths (60, 75 and 90 s the Club's).
 
@@ -86,9 +86,19 @@ six lengths (60, 75 and 90 s the Club's).
 - The six are marked **New** until 6 January 2027. No older recipe can hold them, so no adopted anthem changes. Their
   fingerprints are pinned in `test/anthem.test.mjs`.
 
+### Midnight Galop (9 January 2027), from the Shop
+
+Piece `an-galop` of the Once Upon a Nation Pack, under *Once Upon a Nation Pack* in the style list, last in `STYLES`, held in the
+Studio and by the server exactly as Skald's Hall is. A ball left in a hurry, at 152 a minute. `hurry` in `ST` plucks the chords
+between the beats over a bass note on each. The musical box, the hooves and the clock belong to the kit: `box` rings the tune of
+whichever instrument leads on a steel comb (keys 1 to 32, 71 under the note), the near and the off hooves are keys 77 and 78, and
+`twelve` strikes the keynote twelve times on the church bell, the twelfth on the last chord: two strokes to a bar, or one on every
+beat in an anthem shorter than fourteen bars. Without the kit it is a plain galop. Nothing in the suggested band is the Club's.
+Version 2; no older anthem moves.
+
 ### Table Music (29 December 2026), from the Shop
 
-Piece `an-tablemusic` of the State Banquet Pack, under *State Banquet Pack* in the style list, last in `STYLES`, held in the
+Piece `an-tablemusic` of the State Banquet Pack, under *State Banquet Pack* in the style list, held in the
 Studio and by the server exactly as Skald's Hall is. A waltz at 156 a minute on whatever is on the table. The glasses, the pot,
 the castanets and the gong belong to the kit: `glass` in `ST` rings the tune of whichever instrument leads on tuned glasses
 (keys 96 to 127, two octaves over the note), the copper pot is key 47, the lobster's castanets 75 and the gong 52, which is
