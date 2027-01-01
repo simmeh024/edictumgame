@@ -425,7 +425,11 @@ await shot(A, 'pot-match-' + (mp.win || 'draw'));
 /* the Card Studio: open to look at from Paper, kept from Vellum */
 await fresh(A);
 const back0 = await A.$eval('.prt-tc .prp-back', e => e.innerHTML).catch(() => '');
-await A.click('[data-prp="studio"]');
+/* from Customise: its card there is locked before Vellum, and opens the Studio for a look all the same */
+await nav(A, 'customise');
+check('in Customise the Card Studio has a card, locked until Vellum', await until(async () => !!(await A.$('#cz-studios .cz-stc-cards.lk')), 10000));
+const card0 = await A.$eval('.cz-stc-cards .cz-stc-cd', e => e.innerHTML).catch(() => '');
+await A.click('#cz-studios .cz-stc-cards');
 check('the Card Studio opens for a look, and says it is kept from Vellum', await until(async () => /opens when your nation reaches Vellum/.test(await text(A, '.prp-studio')), 10000), await text(A, '.prp-studio'));
 { const L = await A.$$eval('.prp-studio fieldset', l => l.map(f => ({ n: f.querySelector('legend').textContent, shop: f.classList.contains('prp-st-shop'), on: [...f.querySelectorAll('.prp-opt.on')].map(b => b.dataset.v), lock: f.querySelectorAll('.prp-opt.lock').length }))), K = L.filter(f => !f.shop), win = L.find(f => f.n === 'When you win');
   check('six kinds of piece, the classic ones chosen, and what plays when you win: nothing, the Club’s scene locked', K.length === 6 && K.every(f => f.on.length === 1) && K.reduce((n, f) => n + f.lock, 0) > 40 && !!win && win.on.join() === '' && win.on.length === 1 && win.lock >= 1, JSON.stringify(L)); }
@@ -446,6 +450,15 @@ await choose(A, (await prp(A)).st.offer[0].k);
 check('the hand wears it', await until(async () => (await A.$$('.prp-hand .prp-card.prp-fr-corners')).length === PP.HAND, 10000));
 await fresh(A);
 check('and keeps it after a reload', (((await prp(A)).st || {}).me || {}).cd?.f === 'corners');
+/* in Customise the card is open now and wears that back, also after a reload, before Par Pari has been opened; the desk counted the save */
+check('a design saved is one more for the desk', (await A.evaluate(() => G.S.nation.tly.ppcd)) === 1, await A.evaluate(() => G.S.nation.tly.ppcd));
+await fresh(A, false); await nav(A, 'customise');
+check('the card in Customise is open and wears the nation’s own back', !!card0 && await until(async () => !!(await A.$('#cz-studios .cz-stc-cards:not(.lk)')) && (await A.$eval('.cz-stc-cards .cz-stc-cd', e => e.innerHTML)) !== card0, 15000));
+await shot(A, 'studio-card');
+await A.click('#cz-studios .cz-stc-flag'); await until(async () => !!(await A.$('#fg-st .cst-swsel option[value="cards"]')), 10000);
+await A.selectOption('#fg-st .cst-swsel', 'cards');
+check('the other Studios’ menu opens it, and the Flag Studio is shut', await until(async () => !!(await A.$('.prp-studio')) && !(await A.isVisible('#fg-st')), 15000));
+await fresh(A);
 
 /* the Season I crates: Season I has begun, and Aland stood in Bronze in a match of it (c1 3). The crates of
    Parchment, Vellum and Bronze are ready; the Tessera opened shows its pieces, and the save keeps it */

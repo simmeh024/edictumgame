@@ -6,7 +6,7 @@ Operation Citadel Ares, part 1b (#800; ideas 53, 54, 58, 438, 473 and 478 in the
 - `functions/ca-divisions.js`: the server's ops;
 - `game/lazy/cadivcore.js`: the same rules for the game, written from the module by `node tools/ca-div-lazy.mjs`
   (never edit it by hand: `test/ca-divisions.test.mjs` fails when it is not current);
-- `game/lazy/cadivs.js`: the section on the Cities page;
+- `game/lazy/cadivs.js`: the section on the Cities page, and the same cards for the Armed Forces page ([docs/ca-army.md](ca-army.md));
 - `game/parts/js/2026-12-19-ca-divisions.js`: what the game keeps before the lazy pages arrive (following the two
   documents, the section that asks for the pages, the clicks).
 
@@ -162,6 +162,9 @@ home** (#831, [docs/ca-marches.md](ca-marches.md) › Holding the hex). Every ch
 
 It follows two documents, both the nation's own: `caForces/{uid}` (listener `ca.army`) and `caLedger/{uid}`
 (`ca.ledger`, its head only), and the nation's marches that are not over (`ca.marches`, #831).
+
+The **Armed Forces** page (#806, [docs/ca-army.md](ca-army.md)) shows every division on one page, with its strength. The section links
+to it, and its expert view draws these same cards (`card`, `reserve` of `cadivs.js`), with each battalion's strength and sections added.
 
 ## Tester tools
 

@@ -875,7 +875,8 @@ choices (game/parts/js/0900-assembly-page-tabs.js).
 ## The Card Studio
 
 Every nation designs its own cards from pieces its groups unlock. The studio is on the Par Pari page for everyone
-(the **Card Studio** button beside the standing), so a player can try any piece and see where it is won. A design is
+(the **Card Studio** button beside the standing, and since 31 December 2026 a card under Studios in Customise:
+docs/customise.md), so a player can try any piece and see where it is won. A design is
 kept only from **Vellum** (`PP_STUDIO_AT`), and only with pieces the nation has unlocked.
 
 A design has six kinds of piece (`PP_STUDIO`, `PP_STUDIO_KINDS`): the **back** (the pattern), its **colours**, the

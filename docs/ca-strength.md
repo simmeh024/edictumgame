@@ -1,7 +1,9 @@
 # Strength from the ledger
 
 Operation Citadel Ares, part 1a (#791; ideas 431, 107 and 87 in the private design document). Code:
-`functions/ca-strength.js`.
+`functions/ca-strength.js`, and the formula itself in `functions/ca-strength-core.js`, with no import and no Firebase. The Armed Forces
+page ([docs/ca-army.md](ca-army.md), #806) runs the same file: `game/lazy/castrcore.js` is written from it by
+`node tools/ca-strength-lazy.mjs` (never edit it by hand: `test/ca-army.test.mjs` fails when it is not current).
 
 The referee works out each division's strength from what the server alone writes, and nothing else. A number typed
 into a nation's record changes no strength. Losses are sealed at once, also for a defender who is offline. Morale is
