@@ -174,11 +174,19 @@ setTimeout(()=>{try{if(!S.nation||!document.fonts)return;const out=[];
 let autoLandMiss=null;
 function autoLandTry(now){
   /* not a miss while the other nations' land is still loading (landWait): it tries again on the next tick */
-  if(landWait())return false;
+  if(landWait()||!landSure(true))return false;
   const k=landCredits(S.nation)+'|'+(S.nation.claims||[]).length;
   if(autoLandMiss&&autoLandMiss.k===k&&now-autoLandMiss.t<60000)return false;
   if(claimAuto(true)){autoLandMiss=null;return true;}
   autoLandMiss={k,t:now};return false;
+}
+/* a player back after half a day or more: what the absence did is worked out at a save (the commit hooks of war weariness
+   and of the days without new attacks), and waits for the server's map (landSure). The save is made as soon as that is in */
+let returnAskAt=0;
+function returnTick(now){
+  const n=S.nation,at=+n.gck||+n.popAt||0;
+  if(S.mode!=='world'||PV||n.npc||cellOf(n.loc)<0||!at||now-at<GRACE_AWAY||now-returnAskAt<60000||!landSure(true))return false;
+  returnAskAt=now;commit(clone(n));render();return true;
 }
 function tick(){
   if(tabPassive||regBlocked())return;
@@ -194,6 +202,7 @@ function tick(){
   if(gamesPending(S.nation,now)&&gamesSure(now,true)){commit(clone(S.nation));render();return;}
   if(cellOf(S.nation.loc)>=0&&!Array.isArray(S.nation.claims)){commit(clone(S.nation));render();return;}
   if(milesReached(popNow(S.nation,now)).length>(S.nation.mileAck||0)){commit(clone(S.nation));render();return;}
+  if(returnTick(now))return;
   if(S.nation.autoLand&&(S.view!=='map'||S.mpMode!=='plan'&&!S.mapClaim)&&landCredits(S.nation)>0&&autoLandTry(now))return;
   const navSig=navSigOf(S.nation,now);
   if(navSig!==S.navSig){S.navSig=navSig;if(S.view==='messages'&&S.msgPeer)markThreadRead(S.msgPeer);if(!navSoft(v,now))render();return;}

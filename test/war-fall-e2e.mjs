@@ -31,7 +31,8 @@ check('A fights two wars', await A.evaluate(() => G.WR2().wrWarsOf(G.S.uid).leng
 /* what two wars cost: materials (2.8 times one war), weariness, people */
 const army = () => A.evaluate(() => { const W = G.WR2(), T = W.territory(); return W.armyBlock(T, T.byId[G.S.uid]); }).then(plain);
 check('the army block shows weariness, the wars\' upkeep and what two wars cost', await until(async () => { const t = await army(); return /War weariness/.test(t) && /War upkeep .*(food|iron).* a day/.test(t) && /Fighting 2 wars at once costs 2\.8 times/.test(t); }, 15000), await army());
-await A.evaluate(() => { const n = G.clone(G.S.nation); n.wwyAt = Date.now() - 2 * 864e5; G.commit(n); });
+/* (weariness counts from the day a war began, so the wars are two days old as well as the last save) */
+await A.evaluate(([b, c]) => { const n = G.clone(G.S.nation), t = Date.now() - 2 * 864e5; n.wwyAt = t; n.wars = { ...n.wars, [b]: { ...n.wars[b], t }, [c]: { ...n.wars[c], t } }; G.commit(n); }, [ub, uc]);
 const rec1 = await A.evaluate(() => ({ wwy: G.S.nation.wwy, pwl: G.S.nation.pwl, pr: G.S.nation.pr }));
 check('two days at war, two wars of conquest: weariness climbs (4 a day × 3^1.3)', rec1.wwy > 30 && rec1.wwy < 40, rec1);
 check('and the nation loses people: a share a day (pwl)', rec1.pwl >= 0.008, rec1);

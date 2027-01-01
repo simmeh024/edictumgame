@@ -8,6 +8,7 @@
 //   3. a guest sign-in that failed is tried again, and once it works the page reloads into the region (src/shim.js);
 //   4. a page frozen by its own drawing waits its own time for the sign-in, and starts in the region (src/shim.js).
 //   5. what is settled for good (a land deal called off, a capital taken off the map) waits for the server's own lists.
+//   6. land credits are spent automatically on the server's own map, never on this browser's older copy of it.
 // Run with: npm run test:offline-land
 // (that is: python3 build.py && firebase emulators:exec --only auth,firestore,functions,hosting "node test/offline-land-e2e.mjs")
 import { BASE, OUT, check, finish, until, sleep, player, open, ready, found, settle, nav, text, clearEmulators, nationDoc, localNation, czPicker, closePicker, restGet, FS_HOST, PROJECT } from './lib.mjs';
@@ -171,5 +172,19 @@ const again2 = await Promise.all([H, F].map(async x => { await x.ctx.addInitScri
 check('Southfen’s land deal is carried out, not called off as lost', await until(async () => { const D = await dealOf(); return D.st && D.st.stringValue !== 'agreed'; }, 60000) && (await dealOf()).st.stringValue === 'done', JSON.stringify(await dealOf()).slice(0, 300));
 const seen = await Promise.all(again2.map(p => p.evaluate(() => window.__old))); check('though both pages opened on the old claims', seen.every(s => s.claim > 0 && s.steps > 0), JSON.stringify(seen));
 const h2 = await nationDoc(uidH); check('and Highmoor’s capital is still on the map', !!h2.rec.loc && !h2.rec.rsx && await again2[0].evaluate(() => !!G.S.nation.loc && !G.S.nation.rsx), JSON.stringify({ loc: h2.rec.loc, rsx: h2.rec.rsx }));
+/* ── 6: land credits are spent automatically on the server's map alone ──
+   Southfen is away while Eastmere claims the hexes its game would have chosen next. Its page opens on this browser's copy, where
+   they are free: on 1 January 2027 a nation 24 days away claimed 240 such hexes in its first seconds (docs/coming-back.md) */
+const S6 = again2[1], plan6 = await S6.evaluate(() => { const n = G.S.nation, cr = G.LK.landCredits(n); return { cr, cells: G.LK.autoPlan(G.territory(), cr) }; });
+check('Southfen has land credits, and free land to spend them on', plan6.cr > 0 && plan6.cells.length > 0, JSON.stringify(plan6));
+await S6.close();
+await A.evaluate(l => { const n = G.clone(G.S.nation), t = Date.now(); n.claims = (n.claims || []).concat(l.map((c, k) => ({ c, t: t + k }))); G.commit(n); }, plan6.cells);
+const onThem = async u => ((await nationDoc(u))?.rec.claims || []).filter(e => plan6.cells.includes(e.c)).length;
+check('Eastmere claims those hexes meanwhile', !!(await until(async () => await onThem(uidA) === plan6.cells.length, 20000)));
+const watch6 = ({ u, l }) => { const seen = window.__auto = { old: 0, asked: 0, spent: 0 }; setInterval(() => { try { const n = G.S.world && G.S.world[u]; if (!G.S.nation || !n || G.S.mode !== 'world') return; if (!l.every(c => n.claims.some(e => e.c === c))) seen.old++; seen.asked++; if (window.EDICTUM_PROBE.claimAuto ? window.EDICTUM_PROBE.claimAuto(true) : G.LK.claimAuto(true)) seen.spent++; } catch (e) { seen.err = String(e); } }, 15); };
+await F.ctx.addInitScript(watch6, { u: uidA, l: plan6.cells }); const F6 = await F.ctx.newPage(); await open(F6);
+check('it opened on the old copy, and was asked to spend its credits at every moment', !!(await until(() => F6.evaluate(() => window.__auto.old > 0 && window.__auto.asked > window.__auto.old + 20), 30000)), JSON.stringify(await F6.evaluate(() => window.__auto)));
+check('the map is the server’s in the end', !!(await until(() => F6.evaluate(() => window.EDICTUM_PROBE && G.S.mode === 'world' && G.LK.autoPlan(G.territory(), 99).length >= 0), 20000)));
+await sleep(2500); check('and it claimed none of the hexes taken meanwhile', await onThem(uidF) === 0, JSON.stringify({ on: await onThem(uidF), seen: await F6.evaluate(() => window.__auto) }));
 await sleep(300);
 await finish();
