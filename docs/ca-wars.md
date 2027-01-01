@@ -60,8 +60,8 @@ a change in the portal moves no war under way.
   battle, siege or landing between the two is let through, sealed yet or not (`warPc`).
 - **An offer of peace** left unanswered counts after the wait of the side that owes the answer, by how far it has faded
   (`peaceWaitMs`). It is made by a card, with terms about the land, and accepted by one: [ca-cards.md](ca-cards.md) (#848).
-- **A nation gone,** fallen, founded again or moved to another region, or the lever closed: the war is `void`, with no peace
-  and no truce.
+- **A nation gone,** fallen, founded again, Dormant ([ca-quit.md](ca-quit.md), #851) or moved to another region, or the lever closed: the
+  war is `void`, with no peace and no truce. But for the lever, the divisions of the other nation go home.
 
 ## The score
 

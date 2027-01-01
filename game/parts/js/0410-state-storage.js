@@ -749,7 +749,8 @@ async function writeRemote(){
     /* refused at the first try: it is not in (no). After a try without an answer, that one may have landed */
     if(e&&e.code==='save_conflict')logged.no=1;
     if(e&&e.code==='unavailable'){await sleep(1500+Math.random()*900);if(stale())return;try{await send();return;}catch(e2){if(stale())return;e=e2;saveBusy=!!e&&e.code==='quota_exceeded';}}
-    if(e&&e.code==='save_conflict'){saveConflicts++;saveFailed=false;conflictCopy=keepUnsaved(S.nation);conflictPending=true;remoteDirty=false;return;}
+    /* a move to another region the server refuses, sent again after the page moved on: its record is what holds (#851) */
+    if(e&&(e.code==='save_conflict'||/^ca_move_/.test(e.code))){saveConflicts++;saveFailed=false;conflictCopy=keepUnsaved(S.nation);conflictPending=true;remoteDirty=false;return;}
     saveFailed=true;
     const code=e&&e.code;
     /* a refusal from the rules can be passing (paced: one save a second, so a retry or a replayed save just after

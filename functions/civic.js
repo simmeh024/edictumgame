@@ -63,6 +63,7 @@ import { caPeaceOp, isPeaceOp } from './ca-peace.js';
 import { caMuteOp, isMuteOp } from './ca-chan-mute.js';
 import { warSaves, warSavesNote } from './ca-war.js';
 import { undeclTell } from './ca-undeclared.js';
+import { moveHeld } from './ca-quit-leave.js';
 import { caOrderAny, isOrderOp } from './ca-order.js';
 import { caRefitAny, isRefitOp } from './ca-refit.js';
 import { caDrillOp, isDrillOp } from './ca-drill.js';
@@ -321,6 +322,12 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
   /* a captured hex is checked once and kept without its signatures (functions/conq-keep.js) */
   const cqs = await conqSave(db, n, before, who.uid, Date.now(), buildOf(n), id => npcIds.has(id));
   if (cqs.checked || cqs.bad) console.log('conq-keep', who.uid, p.reg, 'checked', cqs.checked, 'bad', cqs.bad);
+  /* wherever Citadel Ares 1 is on, a nation does not leave its region in the middle of a war, under a casus belli or with
+     divisions away from their bases (#851, functions/ca-quit-leave.js). Read only for a save that moves it */
+  if (e.saved.exists && before && typeof before.reg === 'string' && before.reg !== p.reg) {
+    const held = await moveHeld(tx, db, { uid: who.uid, reg: before.reg, before });
+    if (held) refuse(held.code, held.say, { ...(held.d ? { d: held.d } : {}), ...(held.away ? { n: held.away } : {}) });
+  }
   // Validate changes, not the continued presence of old data.
   const founded = n.alli && (!before.alli || JSON.stringify(n.alli) !== JSON.stringify(before.alli));
   const attacks = Object.keys(n.wars || {}).filter(id => JSON.stringify(n.wars[id]) !== JSON.stringify(before.wars?.[id]));
