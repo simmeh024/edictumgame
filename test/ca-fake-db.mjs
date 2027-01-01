@@ -1,7 +1,7 @@
 // The stand-in Firestore of the Citadel Ares suites that fight battles (test/ca-battles.test.mjs, test/ca-hold.test.mjs):
 // a Map of documents by path, in db.store. Not a test itself.
 /* a stand-in Firestore: dotted fields, ==, <=, >, >=, orderBy, getAll with read options, merge with arrayUnion, reads before
-   writes */
+   writes; orderBy the document's id (anything but a name) with startAfter */
 export function fakeDb(docs = {}) {
   const store = new Map(Object.entries(docs));
   let auto = 0;
@@ -10,11 +10,11 @@ export function fakeDb(docs = {}) {
   const ref = path => ({ path, id: path.split('/').pop(), collection: c => coll(path + '/' + c), get: async () => snap(path),
     set: async d => { store.set(path, structuredClone(d)); }, delete: async () => { store.delete(path); } });
   const coll = cp => {
-    const q = { f: [], o: [], n: Infinity };
+    const q = { f: [], o: [], n: Infinity, a: '' };
     const api = {
       doc: id => ref(cp + '/' + (id ?? 'auto' + String(++auto).padStart(4, '0'))),
       add: async d => { const r = api.doc(); await r.set(d); return r; },
-      where: (k, op, v) => (q.f.push([k, op, v]), api), orderBy: k => (q.o.push(k), api), limit: n => (q.n = n, api), select: () => api, get: async () => api._run(),
+      where: (k, op, v) => (q.f.push([k, op, v]), api), orderBy: k => (typeof k === 'string' && q.o.push(k), api), startAfter: id => (q.a = id, api), limit: n => (q.n = n, api), select: () => api, get: async () => api._run(),
       _run: () => {
         const ok = (s, [k, op, v]) => {
           const x = s.get(k);
@@ -28,7 +28,7 @@ export function fakeDb(docs = {}) {
         };
         const rows = [...store.keys()].filter(p => p.startsWith(cp + '/') && !p.slice(cp.length + 1).includes('/')).map(snap).filter(s => q.f.every(f => ok(s, f)));
         rows.sort((a, b) => { for (const k of q.o) if (a.get(k) !== b.get(k)) return a.get(k) < b.get(k) ? -1 : 1; return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; });
-        const docs = rows.slice(0, q.n);
+        const docs = rows.filter(s => s.id > q.a).slice(0, q.n);
         return { empty: !docs.length, size: docs.length, docs };
       },
     };

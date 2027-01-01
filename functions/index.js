@@ -90,7 +90,7 @@ import { ppHeld, ppText } from './people-rules.js';
 import { freeCity } from './free-cities.js';
 import { FADE, fadeClock, fadeStage } from './fade-rules.js';
 import { caGateOp } from './ca-gate.js';
-import { caParts, caRegionOf } from './ca-gate.js';
+import { caParts, caPause, caRegionOf } from './ca-gate.js';
 import { capAttack, capTook } from './ca-cap.js';
 import { ledgerForget } from './ca-ledger.js';
 import { forcesForget } from './ca-forces.js';
@@ -149,6 +149,8 @@ function readiness(state, pol, now, drills, mil) {
 const bareWait = (tx, db, uid, mine, d, now, them) => (undeclMark(mine, d) ? undeclHold(tx, db, uid, d, now, num(them && them.wars?.[uid]?.t)) : 0);
 /* a ceasefire in Citadel Ares' war W (warRead) holds now (#845): the answer to an attack, a siege or a landing, or null */
 const ceaseNo = (W, now) => { const cf = ceaseOn(W, now); return cf ? { ok: false, why: 'cease', next: cf.x - now } : null; };
+/* the same while the wars of its region are paused (#846, functions/ca-pause.js) */
+const pauseNo = async (db, reg, now) => { const p = await caPause(db, reg, now); return p ? { ok: false, why: 'pause', next: p.x - now } : null; };
 
 async function battle(uid, data) {
   const db = getFirestore();
@@ -236,7 +238,7 @@ async function battle(uid, data) {
     if (cw && warDone(cw, mine, uid, npc ? {} : record(foe), d, now)) return { ok: false, why: 'war' };
     const cwParts = cw && cw.st === 'war' ? await caParts(db) : null;
     /* a ceasefire of the two, or of the ally it fights for */
-    const still = ceaseNo(w && w !== d ? await warRead(tx, db, myReg, w, d) : cw, now);
+    const still = await pauseNo(db, myReg, now) || ceaseNo(w && w !== d ? await warRead(tx, db, myReg, w, d) : cw, now);
     if (still) return still;
     /* the nation itself, or the one it defends (w): its ally is no way round the wait */
     const wait = Math.max(npc ? 0 : await bareWait(tx, db, uid, mine, d, now, record(foe)), w && w !== d ? await bareWait(tx, db, uid, mine, w, now) : 0);
@@ -392,7 +394,7 @@ async function siege(uid, data) {
     const cw = await warRead(tx, db, myReg, uid, d);
     if (!w || w.surr || w.g !== 'c' || w.offA || peaceBy(cw, uid, now) || warDone(cw, mine, uid, them, d, now)) return { ok: false, why: 'war' };
     if (shielded(them, now)) return { ok: false, why: 'grace' };
-    const still = ceaseNo(cw, now);
+    const still = await pauseNo(db, myReg, now) || ceaseNo(cw, now);
     if (still) return still;
     const wait = npc ? 0 : await bareWait(tx, db, uid, mine, d, now, them);
     if (wait) return { ok: false, why: 'wait', next: wait - now };
@@ -452,7 +454,7 @@ async function csiege(uid, data) {
     const mine = record(me), them = npc ? {} : record(foe), stages = npc ? undefined : { foe: fadeStageOf(foe, holdFoe, now) };
     if (!npc && !who.registered && !them.wars?.[uid]) refuse('registration_required', 'A Registered Nation is required for offensive wars against players.');
     const w = warOf(mine, uid, them, d, now, stages);
-    const cw = await warRead(tx, db, myReg, uid, d), still = ceaseNo(cw, now);
+    const cw = await warRead(tx, db, myReg, uid, d), still = await pauseNo(db, myReg, now) || ceaseNo(cw, now);
     if (!w || w.surr || warDone(cw, mine, uid, them, d, now)) return { ok: false, why: 'war' };
     if (still) return still;
     if (!npc && raidOf(mine, uid, them, d, now, stages)) return { ok: false, why: 'raid' };
@@ -530,7 +532,7 @@ async function landing(uid, data) {
   await db.runTransaction(tx => eligibility(tx, who, { linked: false }));
   const mine = record(P.me), them = record(P.foe), now = Date.now(), w = warOf(mine, uid, them, d, now, { foe: fadeStageOf(P.foe, holdFoe, now) });
   if (!who.registered && !them.wars?.[uid]) refuse('registration_required', 'A Registered Nation is required for offensive wars against players.');
-  const cw = await warRead({ get: r => r.get() }, db, P.me.get('reg') || 'meridian', uid, d), still = ceaseNo(cw, now);
+  const cw = await warRead({ get: r => r.get() }, db, P.me.get('reg') || 'meridian', uid, d), still = await pauseNo(db, P.me.get('reg') || 'meridian', now) || ceaseNo(cw, now);
   if (!w || w.surr || w.g !== 'c' || w.offA || peaceBy(cw, uid, now) || warDone(cw, mine, uid, them, d, now)) return { ok: false, why: 'war' };
   if (shielded(them, now)) return { ok: false, why: 'grace' };
   if (still) return still;
