@@ -380,7 +380,7 @@ czApplyDisplay=(f=>function(){
    engraved border, on the last page ── */
 ppObsSVG=(f=>function(n,d){
   const h=f.apply(this,arguments);let ins='';try{ins=n?cz(n).ins:'';}catch(e){}if(ins!=='in-laconia')return h;
-  const dark=d&&d.g&&d.g.tint==='pt-night',[bg]=PP_TINT[d&&d.g&&d.g.tint]||PP_TINT['pt-cream'],br=dark?'#e0a96a':'#8a4a1c',lt=dark?'#b58a52':'#b5873f',txt=dark?'#e6dad0':'#4d4038';
+  const dark=d&&d.g&&d.g.tint==='pt-night',[bg]=d&&d.g&&d.g.tc?ppTintOf(d.g.tc):PP_TINT[d&&d.g&&d.g.tint]||PP_TINT['pt-cream'],br=dark?'#e0a96a':'#8a4a1c',lt=dark?'#b58a52':'#b5873f',txt=dark?'#e6dad0':'#4d4038';
   const lam=(x,y,hh)=>`M${x},${y-hh}L${x+hh*.44},${y}M${x},${y-hh}L${x-hh*.44},${y}`;
   const box=`<g class="pp-ins"><rect x="22" y="128" width="256" height="66" rx="2" fill="${bg}" fill-opacity=".94" stroke="${br}" stroke-width="1.6"/><rect x="26.5" y="132.5" width="247" height="57" fill="none" stroke="${lt}" stroke-width=".6" stroke-dasharray="1 1.5"/>
 <text x="150" y="152" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="700" font-size="7.6" letter-spacing="1.1" fill="${br}">WITH THIS SHIELD, OR UPON IT</text><path d="M94,161H138M162,161H206" stroke="${lt}" stroke-width=".6"/><path d="${lam(150,166,11)}" fill="none" stroke="${br}" stroke-width="2.4" stroke-linecap="round"/>

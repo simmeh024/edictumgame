@@ -99,7 +99,7 @@ const HELP_SUM={
   studios:'The Flag, Arms, Note and Script Studios: each part of your nation’s look on one screen.',
   'flag-layers':'Layers in the Flag Studio: emblems, stripes and borders over your flag.',
   nationpage:'How others see your nation’s page, and the order of its sections.',
-  passport:'Entry stamps from every nation you visit, and land for a full book.',
+  passport:'Entry stamps from every nation you visit, with land and designs for full pages.',
   achievements:'Achievements, prestige and ranks, and what they unlock.',
   museum:'Your Museum: halls, artefacts, collections and floors.',
   'account-types':'Guest and Registered Nations, and what linking a sign-in adds.',

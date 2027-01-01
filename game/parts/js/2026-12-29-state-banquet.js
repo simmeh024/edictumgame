@@ -289,7 +289,7 @@ const sqCakePlate=(ink,sil)=>{const {B,P,G,C,el,st,FORK}=SQK;return el(0,4,48,34
 const sqEaten=ink=>sqWord('eaten',ink,8,38,.4667)+sqWord('sayno',ink,8,74,.4667)+SQK.G('translate(462 48)',sqCakePlate(ink,SQK.B.sil));
 ppObsSVG=(f=>function(n,d){
   const h=f.apply(this,arguments);let ins='';try{ins=n?cz(n).ins:'';}catch(e){}if(ins!=='in-sayno')return h;
-  const dark=d&&d.g&&d.g.tint==='pt-night',[bg]=PP_TINT[d&&d.g&&d.g.tint]||PP_TINT['pt-cream'],[ras,ink]=dark?['#ef7f9b','#fff6e4']:['#b31f4f','#2b1733'];
+  const dark=d&&d.g&&d.g.tint==='pt-night',[bg]=d&&d.g&&d.g.tc?ppTintOf(d.g.tc):PP_TINT[d&&d.g&&d.g.tint]||PP_TINT['pt-cream'],[ras,ink]=dark?['#ef7f9b','#fff6e4']:['#b31f4f','#2b1733'];
   return h.replace(/(<svg x="168" y="300")/,()=>`<g class="pp-ins"><rect x="22" y="128" width="256" height="66" rx="2" fill="${bg}" fill-opacity=".96" stroke="${ink}" stroke-width="1"/><path d="M22,133.5H278M22,188.5H278" stroke="${ras}" stroke-width="1.6"/><g transform="translate(30.4 139.4) scale(.46)">${sqEaten(ink)}</g></g><svg x="168" y="300"`);
 })(ppObsSVG);
 const sqInsMini=()=>`<span class="shop-ins-mini sq"><svg viewBox="0 0 520 92" aria-hidden="true">${sqEaten('currentColor')}</svg></span>`;

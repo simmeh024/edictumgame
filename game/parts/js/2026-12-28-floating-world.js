@@ -310,7 +310,7 @@ const FW_HAI=[['h1',8,25],['h2',46,54],['h3',84,83]],fwUmbrella=(c,d)=>{const {P
 const fwHaiku=(red,blue,ink)=>FW_HAI.map(([k,x,y])=>fwWord(k,ink,x,y,.4083)).join('')+FWK.G('translate(478 46) rotate(13) scale(1.12)',fwUmbrella(red,ink))+FWK.ln('M434,16l-5,10M449,5l-4,9M506,4l-5,10M517,22l-4,9M441,64l-4,9M513,62l-4,9',blue,1.4);
 ppObsSVG=(f=>function(n,d){
   const h=f.apply(this,arguments);let ins='';try{ins=n?cz(n).ins:'';}catch(e){}if(ins!=='in-umbrella')return h;
-  const dark=d&&d.g&&d.g.tint==='pt-night',[bg]=PP_TINT[d&&d.g&&d.g.tint]||PP_TINT['pt-cream'],[red,blue,ink]=dark?['#f0987c','#9cc6dc','#f4ead2']:['#c93f28','#3d7ba6','#1a2030'];
+  const dark=d&&d.g&&d.g.tint==='pt-night',[bg]=d&&d.g&&d.g.tc?ppTintOf(d.g.tc):PP_TINT[d&&d.g&&d.g.tint]||PP_TINT['pt-cream'],[red,blue,ink]=dark?['#f0987c','#9cc6dc','#f4ead2']:['#c93f28','#3d7ba6','#1a2030'];
   return h.replace(/(<svg x="168" y="300")/,()=>`<g class="pp-ins"><rect x="22" y="128" width="256" height="66" rx="2" fill="${bg}" fill-opacity=".96" stroke="${ink}" stroke-width="1"/><path d="M22,133.5H278M22,188.5H278" stroke="${red}" stroke-width="1.6"/><g transform="translate(30.4 139.4) scale(.46)">${fwHaiku(red,blue,ink)}</g></g><svg x="168" y="300"`);
 })(ppObsSVG);
 const fwInsMini=()=>`<span class="shop-ins-mini fw"><svg viewBox="0 0 520 92" aria-hidden="true">${fwHaiku('var(--fw-red)','var(--fw-blue)','currentColor')}</svg></span>`;

@@ -18,6 +18,77 @@ the page. The owner asked for the page "not to be a long scroll list" and picked
   Customise and on the Passport page) became the **Passport Studio**: cover, pages and entry stamp, one kind at a time, the
   emblems by kind and by word, Undo, Surprise me, a draft kept on the device, Save.
 
+## The Passport Studio
+
+The owner asked for a true studio (31 December) and picked six ideas:
+
+- **The stage.** One side of the passport fills the screen (cover, a page, the identity page, the entry stamp), with zoom to
+  500% and a full stage without the tools. What is pressed opens its own tools.
+- **The cover in pieces.** Up to twelve: the nation's name, its title, the word PASSPORT, words of its own, emblems, the chip
+  mark, lines, rings and boxes. Each is dragged, sized and turned by hand, by the arrow keys or by sliders, and has its own
+  foil. Words can bend. The three ready layouts are where one starts.
+- **The stamp maker.** The same for the entry stamp: up to nine pieces, three of them devices, three of them words, in two
+  inks, the date in three ways, and the wear of the stamp. Seven shapes that are a drawing of their own (`PPL_SET` in
+  `2026-12-31-passport-layers.js`) keep their own words.
+- **A security print of the nation's own**: petals, depth, lines, weight, and where it stands.
+- **Colours of the nation's own** for the cover, the foil, the pages and both inks, once it has 100 entry stamps (the gold
+  achievement Ambassador at Large gives `pp-mix`). Before that they can be tried on. Paper is lightened and ink darkened
+  as far as reading needs; for foil on a cover the Studio says how well it reads and offers to put it right.
+- **Versions.** Six kept by hand, with a name, and the last six designs that were replaced. Two stand side by side.
+
+### The second book and fifteen designs
+
+Players had filled the two hundred places of a passport. Since 1 January 2027 it has forty pages and room for 400 stamps
+(`PP_PAGES`), in `game/parts/js/2027-01-01-passport-pages.js` and `0530-support-tickets.js`:
+
+- **Pages I to XX** (`PP_BOOK`) are as they were: a land credit for every 20 stamps, ten in all, and the achievements that
+  ask for 200 stamps still do (`PP_FIRST`).
+- **Pages XXI to XL** have ten engraved scenes of their own (`PP_VIG2`) and pay no land. Every 20 stamps bring a design
+  instead, ten in all, in the order of `PP_GIFTS`:
+
+| Stamps | Design | Stamps | Design |
+| --- | --- | --- | --- |
+| 220 | Hot-air balloon, a device | 320 | Airmail, a stamp shape |
+| 240 | Flight paths, a page print | 340 | Map frame, a cover ornament |
+| 260 | Compass, a stamp shape | 360 | Quilted, a cover material |
+| 280 | Dusk, a dark page | 380 | Metro map, a page print |
+| 300 | Verdigris, a foil | 400 | Night sky, under the UV lamp |
+
+- **Five more are free**: Herringbone (material), Sailor's rope (ornament), Suitcase (stamp shape), Railway line (stamp border)
+  and Steam engine (device). None of them is in a list `ppDefault` picks from, so no passport changed by itself.
+- `pp.cr` counts the steps of 20 ever paid, 0 to 20, so a stamp taken out does not take a design or a credit away.
+- The Arrange tab draws one book of twenty pages at a time. A stamp picked up stays in the hand while the other is opened.
+- A new stamp shape is an entry in `PP_SHX`; a dark page is one `ppDark` knows.
+- Put right on the way: a name of 20 letters or more lost its first and last letters on a round stamp, and under Arrange a
+  stamp could not be picked up with the keyboard, only an empty place.
+
+### The passport photograph
+
+The identity page shows a citizen chosen from the holder's seed (`ppHolder`), or from the one picked under *Passport
+Studio › Pages › Holder* (`pp.hs`). `game/lazy/ppphoto.js` draws the photograph: a tab fetches it with the first identity page
+it shows, and `ppPortraitSVG` puts a grey figure there until it is in (`ppPhotoIn` then fills every one on the page). A file
+that did not come is asked for again a minute later.
+
+The first draws from the seed (skin, hair, colour of the clothes, face, hairstyle, beard, moustache, glasses) are those of
+the photographs before 1 January 2027, so every holder stayed who they were. Keep their number and order; what is added
+draws from the second row of numbers, `q`. Nobody wears a hat.
+
+### What is stored
+
+All of it in `pp` of the nation, only when it is used, so an older passport is unchanged:
+
+| Field | What it holds |
+| --- | --- |
+| `c.L`, `s.L` | the pieces as text, `k x,y,s,r,b,f,v` joined by `\|`: kind, place, size, turn, bend (or thickness), foil or ink, words or emblem |
+| `c.cc`, `c.fc`, `g.tc`, `s.kc` | own colours of cover, foil, pages and ink, `#rrggbb` |
+| `g.gp` | the own print: petals, depth, lines, weight, where |
+| `s.i2`, `s.wr` | the second ink and the wear |
+| `dv`, `dh` | the versions kept and the designs replaced; private (`NX_PP` in `src/shim.js`) |
+| a stamp's 13th item in `v` | what is new about a collected stamp: ink, second ink, wear and pieces, under 500 characters |
+
+Everything read from a record goes through `pplRead`, `ppRgb` and `ppGp`: what is no piece, colour or print comes to nothing.
+What a nation does not hold gives way when its passport is drawn (`ppDesign`), as before.
+
 ## The files
 
 | File | What it holds |
@@ -28,7 +99,10 @@ the page. The owner asked for the page "not to be a long scroll list" and picked
 | `game/parts/js/2026-12-31-customise-shorter.js` | the rows (`czShort`, `czKr`), the picker (`czPk…`), the Collection (`czCol…`) |
 | `game/parts/css/2026-12-31-customise-shorter.css` | their looks, and the slim top |
 | `game/parts/js/2026-12-31-passport-studio.js` | opens the Passport Studio (`ppStudio`), and what it lends the lazy file |
+| `game/parts/js/2026-12-31-passport-layers.js` | the pieces of a cover and a stamp, own colours, own print, versions: read, cleaned and drawn |
+| `game/parts/js/2027-01-01-passport-pages.js` | the second book, what its stamps bring, and the fifteen designs |
 | `game/lazy/ppstudio.js` | the Passport Studio |
+| `game/lazy/ppphoto.js` | the photograph on the identity page |
 
 ## How a grid becomes a row
 
@@ -47,4 +121,6 @@ opens it at one piece.
 ## Tests
 
 `test/customise-shorter.test.mjs` (the parts and the texts), `test/customise-shorter.mjs` (in a browser: rows, picker,
-Collection, Passport Studio, a phone). `czSection` and `czPicker` in `test/lib.mjs` open a section and a kind's picker.
+Collection, Passport Studio, a phone). `test/passport-layers.test.mjs` (the pieces, colours, print and versions) and
+`test/passport-studio.mjs` (the Studio in a browser: by hand, by keys, on a phone), `test/passport-pages.test.mjs` (the second
+book and the fifteen designs), `test/passport-photo.test.mjs` (the photograph). `czSection` and `czPicker` in `test/lib.mjs` open a section and a kind's picker.

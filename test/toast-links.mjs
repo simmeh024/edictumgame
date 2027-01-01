@@ -55,7 +55,7 @@ async function until(f, ms = 8000) { const t = Date.now(); for (;;) { let v; try
 /* where a link lands: the piece itself in its picker, or in the Arms or the Passport Studio, which opens a moment later
    (docs/customise.md). Then whatever opened is shut again */
 const landed = async (id, k) => {
-  const at = () => page.evaluate(id => { const X = window.__game.UX, T = X.unlockTarget(id), sel = T.astudio ? '#ar-st ' + T.astudio.sel : T.pstudio ? `#pp-stu .pp-tile[data-v="${id}"]` : T.target, x = document.querySelector(sel), el = x || (T.sec && document.querySelector('#cz-sec-' + T.sec)), b = el && el.getBoundingClientRect();
+  const at = () => page.evaluate(id => { const X = window.__game.UX, T = X.unlockTarget(id), sel = T.astudio ? '#ar-st ' + T.astudio.sel : id === 'pp-mix' ? '#pp-stu .pps-mix'/* colours of one's own: a picker, no tile */ : T.pstudio ? `#pp-stu .pp-tile[data-v="${id}"]` : T.target, x = document.querySelector(sel), el = x || (T.sec && document.querySelector('#cz-sec-' + T.sec)), b = el && el.getBoundingClientRect();
     return { view: window.__game.S.view, want: T.view, seen: !!b && b.width > 0 && b.top < innerHeight && b.bottom > 0, exact: !!x }; }, id);
   await page.evaluate(id => window.__game.UX.unlockShow(id), id); await sleep(k === 'ppback' ? 650 : 250);
   await until(async () => { const r = await at(); return r.view === r.want && r.exact && r.seen; }, k === 'emblem' || k === 'ppback' ? 700 : 5000); const r = await at();
