@@ -20,7 +20,7 @@ async function csdAsk(el,say){
   if(CSD.busy||!csdMu())return;CSD.busy=true;
   try{const u=await lzLoad('castand').then(()=>lzMod('castand')),q=await csdCall({a:'see'});CSD.q=q&&q.n>0?q:null;CSD.busy=false;
     if(!CSD.q){if(u)u.shut();return;}
-    if(el)CSD.opener=el;if(el||say)u.open(CSD.q,say);else CSD.show=true;}
+    if(el)CSD.opener=el;CSD.show=!el&&!say;if(!CSD.show)u.open(CSD.q,say);}
   catch(e){CSD.busy=false;CSD.wait=Date.now()+60000;if(el||say)toast((e&&e.message)||'That could not be asked just now. Try again in a moment.');}
 }
 async function csdSend(a){

@@ -186,6 +186,8 @@ function game({ on = true, mu = { t: 1, b: 45, u: 45 }, over = {}, answer = {} }
 const SEE = { ok: true, rv: 4, x: T0 + DAY, n: 45, mix: {}, p: {}, s: 1, d: 2 };
 test('the page asks once, at the first visit: the figures, then the window', async () => {
   const g = game({ answer: { see: SEE } }); await g.tick(3); assert.deepEqual([g.out.sent, g.out.opened], [[{ op: 'caStand', a: 'see' }], [[45, '', false]]]); await g.press('later'); assert.equal(g.dlg.open, false); assert.match(g.out.toasts[0], /^You can still decide until T\+86400000, on the Cities page\.$/); await g.tick(5); assert.equal(g.out.sent.length, 1, 'never by itself again');
+  /* its turn still to come, and opened from the notice meanwhile: put off, it does not open by itself after all */
+  const w = game({ answer: { see: SEE } }); await w.tick(1); w.ctx.document.querySelector = () => ({}); await w.tick(2); assert.equal(w.out.opened.length, 0, 'another window is open'); await w.press('ask'); w.ctx.document.querySelector = () => null; await w.press('later'); await w.tick(4); assert.equal(w.out.opened.length, 1);
   const seen = game({ mu: { t: 1, u: 45, q: { t: 1, x: T0 + 9 } } }); await seen.tick(3); assert.equal(seen.out.sent.length, 0, 'nor on another device'); const none = game({ answer: { see: { ok: true, n: 0 } } }); await none.tick(2); assert.equal(none.out.opened.length, 0);
 });
 test('and never where it should not: dark, answered, over, not mustered, or while something else is going on', async () => {
