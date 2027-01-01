@@ -99,8 +99,8 @@ what goes wrong between the parts:
 - `test/ca-part1b-store.test.mjs` (test:admin, emulators): six drawn walks of sixty steps. Two nations side by side are mustered, and
   then do what a player can, in an order nobody chose: the free move, a base founded and raised, buildings, divisions formed, changed
   and disbanded, readiness, drills, the army kept or stood down, and time with the resolver. After each step the ledger's chain holds, every unit is
-  somewhere once, every division stands at a base of its nation, the bases keep the gap, the public summary is right, and the saved
-  nation is as it was. A refusal has a reason and writes nothing; a payment pays once. The draws are seeded, so a failure names its walk
+  somewhere once, every division stands at a base of its nation, the bases keep the gap, the public summary is right and the region's
+  one list of bases says the same, and the saved nation is as it was. A refusal has a reason and writes nothing; a payment pays once. The draws are seeded, so a failure names its walk
   and its step and comes back the same.
 - `test/ca-part1b-e2e.mjs` (`npm run test:ca-part1b`): two nations from Muster Day to the end in a browser, in the Forbidden Reach.
   Nothing is written but by the game, so each part starts from what the one before it left. One keeps its army, moves its base,
