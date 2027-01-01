@@ -27,6 +27,7 @@ import { quitAt } from './ca-quit-core.js';
 import { quitGone, quitLoad } from './ca-quit.js';
 import { peaceAsks, peaceDealId, peaceFrom, peaceStands } from './ca-peace-core.js';
 import { chanEnd, chanLeave, chanWith } from './ca-chan.js';
+import { PACT_KIND } from './ca-pact.js';
 import { WAR_COL, WAR_ENDS, WAR_NEWS, warBroken, warFought, warLost, warPc, warPeace } from './ca-war-core.js';
 
 export const WAR_KIND = 'war', HALT_KIND = 'halt', WAR_PART = 'ca1', WAR_LEVER = 'cb';
@@ -65,6 +66,12 @@ export function warMoved(W, n, now, add, drop) {
   const at = Math.max(now, Math.min(n.x, W.dt < W.x ? W.dt : n.x));
   return at === n.dt ? n : warDue(n, at, now, add, drop);
 }
+/* war W is over, by a peace or void: whoever of its two waits for that to join or leave a defence pact (wl, #850) is looked at now
+   (a due event of kind pact, functions/ca-pact-due.js). → W without the note */
+export function warCall({ wl, ...W }, now, add) {
+  for (const u of Array.isArray(wl) ? wl : []) add({ k: PACT_KIND, at: now, dep: now, u });
+  return W;
+}
 /* a peace made at t by rule w (WAR_ENDS), in the caller's transaction and after its reads: sealed in the ledgers it has
    (heads: by nation), its truce begun, and looked at again a day later. Whatever the two still have on the way against each other
    or standing on the other's land goes home (a due event of kind halt, functions/ca-halt-due.js, #845). more: what the peace
@@ -75,7 +82,7 @@ export function warEnded(tx, W, { t, w, more, reg, parts, heads, o, now, add, dr
     if (L) ledgerSeal(tx, L, { reg, parts, o, entries: [{ k: 'war', x: x.slice(0, 40), v: WAR_ENDS[w].v, ...(W.c ? { r: W.c } : {}) }], now });
   }
   add({ k: HALT_KIND, at: now, dep: now, u: W.a, d: { p: W.p, w: 'peace', at: t } });
-  return warDue(warPeace(W, t, w, more), Math.max(now, t + WAR_NEWS), now, add, drop);
+  return warDue(warPeace(warCall(W, now, add), t, w, more), Math.max(now, t + WAR_NEWS), now, add, drop);
 }
 /* the same for a peace by the offer that stands on it (#848): taken by nation ok, or by nobody, as it takes effect by itself. The
    land it hands over goes by one deal of the two (functions/land.js), marked with the war (pw), which their games carry out.
@@ -98,7 +105,7 @@ export function warBattle(tx, db, W, fight, now, add, drop) {
   return n;
 }
 /* a nation of the two has fallen: its wars are over with no peace, and no truce */
-export function warGone(tx, db, W, now, drop) { if (W.due) drop(W.due); warSet(tx, db, { ...W, st: 'void', live: false, open: false, due: '', dt: 0 }, now); }
+export function warGone(tx, db, W, now, add, drop) { if (W.due) drop(W.due); warSet(tx, db, { ...warCall(W, now, add), st: 'void', live: false, open: false, due: '', dt: 0 }, now); }
 /* at a march's arrival, in a run of the resolver */
 /* the war of two nations, read once a run, before anything is written → it, or null */
 export async function warLoad(tx, ctx, a, b) {
@@ -161,7 +168,7 @@ export const WAR_DUE = Object.freeze({
     /* this event is spent, whatever becomes of the war */
     const add = e => ctx.add(tx, e), drop = id => { if (id !== ev.id) ctx.drop(tx, db, id); };
     const put = n => { warSet(tx, db, n, now); ctx.state.set(keyOf(W.p), n); };
-    const close = x => put({ ...W, ...x, live: false, open: false, due: '', dt: 0 });
+    const close = x => put({ ...warCall(W, now, add), ...x, live: false, open: false, due: '', dt: 0 });
     /* the war channel is read only from here on, and whoever of the two joined an ally's war with this one leaves it (#847) */
     const hush = (how, at) => {
       if (W.st !== 'war') return;
@@ -195,7 +202,7 @@ export const WAR_DUE = Object.freeze({
     const by = { reg, parts, heads, o: 'resolver', now, add, drop }, f = Object.fromEntries([[W.a, mine], [W.d, them]].filter(([, x]) => x && num(x.founded) > 0).map(([u, x]) => [u, x.founded]));
     put(over.w === 'terms' && n.po && !peaceAsks(n.po) ? peaceMade(tx, db, n, { ...by, t: over.t, f }) : warEnded(tx, n, { ...over, ...by }));
     ctx.state.set(overKey(W.p), true);
-    if (own && ctx.tell) ctx.tell.push({ k: WAR_KIND, W: { a: W.a, an: W.an, d: W.d, dn: W.dn, w: over.w, T: W.T, ...(W.nd ? { nd: true } : {}) } });
+    if (own && ctx.tell) ctx.tell.push({ k: WAR_KIND, W: { a: W.a, an: W.an, d: W.d, dn: W.dn, w: over.w, T: W.T, ...(W.nd || W.al ? { nd: true } : {}) } });
     return { st: 'peace', w: over.w };
   },
 });
@@ -210,7 +217,7 @@ function carried(W, mine, them, now, st) {
 /* a span as it passes for the player: 24 hours, 7 days; four times shorter in the Forbidden Reach, whose time runs faster */
 export const spanWord = ms => { const h = Math.round(ms / 360000) / 10; return h === 1 ? 'an hour' : h < 72 ? `${h} hours` : `${Math.round(h / 2.4) / 10} days`; };
 /* the push message and the letter for one of the two; att: it is the attacker; nd: a war begun without a casus belli (#843),
-   which had no demands */
+   or beside an ally (#850), which had no demands */
 export function peaceWords({ an, dn, w, T, nd }, att) {
   const foe = (att ? dn : an) || 'the other side', truce = ` A truce holds for ${spanWord(T.r)}.`;
   if (w === 'held') return att ? { title: `Your demands on ${foe} are met`, body: `You held all the land you demanded for ${spanWord(T.h)}, so the war is over and the land is yours.${truce}` }

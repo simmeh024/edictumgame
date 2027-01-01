@@ -141,7 +141,7 @@ test('due events: only the server adds them, never before now, only of a kind wi
      theirs (#825, functions/ca-march-due.js, test/ca-march.test.mjs), and a siege's end (#832, functions/ca-siege-due.js, test/ca-siege.test.mjs), a look at a march (#856, functions/ca-warn-due.js,
      test/ca-warnings.test.mjs), a warning told later (#859, functions/ca-warn-tell.js, test/ca-warn-tell.test.mjs), a ceasefire or a peace in the field (#845, functions/ca-halt-due.js, test/ca-cease.test.mjs), a
      pause of the region's wars (#846, functions/ca-pause-due.js, test/ca-pause-due.test.mjs), and a leave that begins or ends (#852, functions/ca-leave.js, test/ca-leave.test.mjs). A kind named with no handler yet cannot be added until its feature comes */
-  assert.deepEqual(Object.keys(R.RES_KINDS), ['arrive', 'siege', 'warn', 'tell', 'baseUp', 'bldUp', 'ground', 'phaseUp', 'orderUp', 'refitUp', 'drillUp', 'morale', 'casus', 'war', 'halt', 'pause', 'leave']);
+  assert.deepEqual(Object.keys(R.RES_KINDS), ['arrive', 'siege', 'warn', 'tell', 'baseUp', 'bldUp', 'ground', 'phaseUp', 'orderUp', 'refitUp', 'drillUp', 'morale', 'casus', 'war', 'halt', 'pause', 'leave', 'pact']);
   for (const [k, K] of Object.entries(R.RES_KINDS)) assert.equal(typeof K.run, 'function', k);
   assert.throws(() => R.dueAdd(w, db, { reg: 'forbidden', parts: OFF, k: 'later', at: 500, now: 200, kinds: { ...kinds, later: { n: 'not built yet' } } }), e => code(e) === 'ca_due_kind');
   assert.equal(typeof R.RES_KINDS.baseUp.load, 'function'); assert.equal(typeof R.RES_KINDS.baseUp.run, 'function');

@@ -15,7 +15,7 @@
    Dark: only where Citadel Ares 1 is on and its lever Casus belli is open (casHere). */
 /* go: the nation this one is declaring war on without a casus belli, until that has been done or stopped */
 const CUND={go:''};
-LZ_API.caundecl=()=>({S,CCB,esc,list,fmtDate,peaceWhen,findNation,alliesOf,caCfg,regMs,lzMod,cpwVs,casName,casLeft,casGone,wrGoalPicker,cundDeclare});
+LZ_API.caundecl=()=>({S,CCB,esc,fmtDate,peaceWhen,findNation,cptBeside,caCfg,regMs,lzMod,cpwVs,casName,casLeft,casGone,wrGoalPicker,cundDeclare});
 const cundGoing=id=>CUND.go===id;
 /* is this nation's war with nation id one it began so, and still on */
 function cundMine(id){const w=S.nation&&S.nation.wars&&S.nation.wars[id];if(!w||w.nd!==1||!casHere())return false;const p=pairWar(myId(),id);return !!p.war&&p.since===w.t;}

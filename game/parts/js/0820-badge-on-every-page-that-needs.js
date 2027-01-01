@@ -744,7 +744,7 @@ function dpOverview(now){
       <li><b>Grow.</b> Edicts that help the economy and your people bring the milestone closer.<button type="button" class="btn ghost sm" data-act="go" data-v="issues">Edicts</button></li></ul></section>`:'';
   const how=`<section class="dp-how${AL.how?' open':''}"><button type="button" class="dp-how-b" data-act="dp-how" aria-expanded="${!!AL.how}"><span class="h2">How alliances work</span><span class="hint">${AL.how?'Hide':'Show'}</span></button>${AL.how?`<div class="dp-how-x">
     <p><b>One of each type.</b> A nation belongs to at most one alliance of each type: a defence pact, a trade bloc, a cultural union and a research accord. Its people decide how many: the first two at any size, the third at ${fmtPopShort(AL_RULES.seatPop[2])} and the fourth at ${fmtPopShort(AL_RULES.seatPop[3])} people.</p>
-    <p><b>Only a defence pact fights together.</b> Attack one of its members and you are at war with all of them: their armies join each other’s attacks and defend each other’s land, and a member attacked sends the others a call to arms. Trade blocs, cultural unions and research accords share their bonuses, never their wars.</p>
+    <p>${typeof cptOn==='function'&&cptOn()?`<b>Only a defence pact calls its members to arms.</b> Attack one of its members and the others can join the war, each with a war of its own; nobody is at war only because an ally is. A member at war joins or leaves the pact at peace.`:`<b>Only a defence pact fights together.</b> Attack one of its members and you are at war with all of them: their armies join each other’s attacks and defend each other’s land, and a member attacked sends the others a call to arms.`} Trade blocs, cultural unions and research accords share their bonuses, never their wars.</p>
     <p><b>Types.</b> ${AL_TY_KEYS.map(t=>`${alTyMark(t,'',true)}<b>${esc(AL_TYPES[t].n)}:</b> ${esc(AL_TYPES[t].d)}`).join(' ')}</p>
     <p><b>Changing the type.</b> The leader puts a new type to the members’ vote, which runs two days (an alliance of one player changes at once), and a type changes at most once a week. A member already in an alliance of the new type has a week to leave one of the two; until then only the first counts, and after that it leaves the one that changed.</p>
     <p><b>Leader and officers.</b> The leader decides the charter and roles; officers invite and admit nations. If the leader leaves or is away for 7 days, the longest-serving officer or member takes over. Each type has its own titles.</p>
@@ -810,7 +810,7 @@ function alLeaveHTML(A){
   const me=myId(),lead=alRoleOf(A,me)==='ld',others=A.members.filter(m=>m!==me&&!NPC_SET.has(m)).length,def=A.doc.ty==='def';
   if(!S.confirmLeave)return `<div class="row dp-leave"><button type="button" class="btn ghost" data-act="al-leave-ask">${lead&&!others?'Dissolve the alliance…':'Leave the alliance…'}</button>${lead&&others?`<button type="button" class="btn ghost" data-act="dp-disband-ask">Dissolve it…</button>`:''}</div>`;
   const dis=lead&&(S.alDisband||!others);
-  return `<div class="war-box"><p class="war-k">${dis?'Dissolve':'Leave'} ${esc(A.name)}?</p>${dis?'':alLeaveWarn(A)}<p>${dis?'Every member leaves it, and the treasury, projects and channel are lost. Your other alliances are not touched.':lead?`You lead it: ${esc(nameOf(alNextLeader(A)))} takes over. ${def?'Your allies will no longer defend you, nor you them.':'You lose what it gives its members.'}`:def?'Your allies will no longer defend you, and you will no longer defend them. Resources you gave stay in the treasury.':'You lose what it gives its members. Resources you gave stay in the treasury.'}</p>
+  return `<div class="war-box"><p class="war-k">${dis?'Dissolve':'Leave'} ${esc(A.name)}?</p>${dis?'':alLeaveWarn(A)}<p>${dis?'Every member leaves it, and the treasury, projects and channel are lost. Your other alliances are not touched.':lead?`You lead it: ${esc(nameOf(alNextLeader(A)))} takes over. ${def?cptLeaveSay()||'Your allies will no longer defend you, nor you them.':'You lose what it gives its members.'}`:def?(cptLeaveSay()||'Your allies will no longer defend you, and you will no longer defend them.')+' Resources you gave stay in the treasury.':'You lose what it gives its members. Resources you gave stay in the treasury.'}</p>
     <div class="row"><button type="button" class="btn danger solid" data-act="al-leave" data-aid="${esc(A.id)}"${alBusy('alLeave')}>${dis?'Dissolve the alliance':'Leave the alliance'}</button><button type="button" class="btn ghost" data-act="al-leave-cancel">Cancel</button></div></div>`;
 }
 function alNextLeader(A){const D=A.doc;return Object.entries(D.mem).filter(([id])=>id!==D.ld).sort((a,b)=>alHeir(b[1])-alHeir(a[1])||a[1].t-b[1].t).map(([id])=>id)[0]||'';}
@@ -1015,6 +1015,7 @@ function alJoinHTML(ty,now){
   const card=B=>{const D=B.doc,isInv=inv.includes(B),isAsk=asked.includes(B),full=alFull(B),flags=B.members.slice(0,8).map(id=>{const x=findNation(id);return x?`<span class="mflag sm" title="${esc(x.n.name)}">${flagSVG(x.n.flag,'')}</span>`:'';}).join('');
     let act;
     if(isInv)act=`<button type="button" class="btn sm" data-act="dp-join" data-id="${esc(B.id)}"${alBusy('alRequest')}${full?' disabled':''}>Join</button><button type="button" class="btn ghost sm" data-act="dp-decline" data-id="${esc(B.id)}">Decline</button>`;
+    else if((D.wt&&D.wt[me]||{}).k==='in')act=`<span class="chip">Joins at peace</span><button type="button" class="linkish small" data-act="dp-cancel" data-id="${esc(B.id)}">Cancel</button>`;
     else if(isAsk)act=`<span class="chip">Request sent</span><button type="button" class="linkish small" data-act="dp-cancel" data-id="${esc(B.id)}">Cancel</button>`;
     else if(full)act=`<span class="hint">No place left</span>`;
     else if(!room)act='';
@@ -1090,7 +1091,9 @@ function alNormRoles(d){
   const ln={};for(const [k,v] of Object.entries(o(d.ln)))if(id(k))ln[k]={o:n(o(v).o),q:n(o(v).q),due:n(o(v).due),t:n(o(v).t)};
   const sr={};for(const [k,v] of Object.entries(o(d.sr)))if(id(k))sr[k]={r:res(o(v).r),why:AL_RULES.askWhy.includes(o(v).why)?o(v).why:'other',t:n(o(v).t),no:n(o(v).no),by:str(o(v).by,128)};
   const G=o(d.gd),F=o(d.fh),W=o(d.mw),M=o(d.mg);
-  return {ot,gl:(Array.isArray(d.gl)?d.gl:[]).filter(g=>g&&typeof g==='object'&&id(g.to)).slice(0,AL_RULES.grant.keep).map(g=>({t:n(g.t),by:str(g.by,128),to:g.to,r:res(g.r),q:n(g.q),k:typeof g.k==='string'&&g.k in AL_RULES.grantKinds?g.k:'g',id:str(g.id,40),w:str(g.w,128),lf:n(g.lf)})),
+  /* who waits for peace to join ('in') or leave ('out') it (#850; 2027-01-12-ca-pacts.js) */
+  const wt={};for(const [k,v] of Object.entries(o(d.wt)))if(id(k)&&(o(v).k==='in'||o(v).k==='out'))wt[k]={k:v.k,t:n(v.t),by:str(v.by,128)};
+  return {wt,ot,gl:(Array.isArray(d.gl)?d.gl:[]).filter(g=>g&&typeof g==='object'&&id(g.to)).slice(0,AL_RULES.grant.keep).map(g=>({t:n(g.t),by:str(g.by,128),to:g.to,r:res(g.r),q:n(g.q),k:typeof g.k==='string'&&g.k in AL_RULES.grantKinds?g.k:'g',id:str(g.id,40),w:str(g.w,128),lf:n(g.lf)})),
     gr,gd:G.d?{d:str(G.d,10),cap:n(G.cap),used:n(G.used)}:null,pb:Number.isInteger(d.pb)?d.pb:AL_RULES.grant.budget,tf:num(d.tf),pz:d.pz===true,ln,hp:str(d.hp,7),
     fh:id(F.id)?{m:str(F.m,7),id:F.id}:null,sr,bar:num(d.bar),rs:num(d.rs),pin:(Array.isArray(d.pin)?d.pin:[]).filter(x=>typeof x==='string'&&/^[A-Za-z0-9]{20}$/.test(x)).slice(0,AL_RULES.pins),
     mw:id(W.id)?{w:n(W.w),id:W.id,t:n(W.t)}:null,mwh:num(d.mwh),
@@ -1366,7 +1369,7 @@ document.addEventListener('click',e=>{
   else if(a==='alr-ask-x')alAct('alAsk',{aid:A.id,cancel:true});
   else if(a==='alr-merge-x')alAct('alMerge',{aid:A.id,cancel:true},()=>toast('The merger is off.'));
   else if(a==='alr-merge-yes'||a==='alr-merge-no')alAct('alMergeAnswer',{aid:A.id,yes:a==='alr-merge-yes'},r=>toast(r.vote?'Accepted: both alliances’ members vote for two days.':'Declined.'));
-  else if(a==='alr-merge-vote')alAct('alMergeVote',{aid:A.id,yes:el.dataset.v==='yes'},r=>toast(r.merged?'The two alliances are one.':r.failed?'The merger is lost.':'Your vote is counted.'));
+  else if(a==='alr-merge-vote')alAct('alMergeVote',{aid:A.id,yes:el.dataset.v==='yes'},r=>toast(r.merged?'The two alliances are one.':r.failed?'The merger is lost.':r.waits?'Both have voted for it. A member is at war, so the two become one when every member is at peace.':'Your vote is counted.'));
 });
 document.addEventListener('change',e=>{
   const t=e.target;if(!t||!S.nation)return;
@@ -1447,7 +1450,7 @@ function alPageView(now){
   if(!member&&S.nation&&!OBS&&mine)act=`<span class="hint">You are in another ${esc(AL_TY_UI[A.ty].n.toLowerCase())}, ${esc(mine.name)}: a nation belongs to one of each type.</span>`;
   else if(!member&&S.nation&&!OBS&&!room)act=`<span class="hint">${esc(alSeatsMsg())}</span>`;
   else if(!member&&S.nation&&!OBS&&!mine){const inv=A.invited.includes(me),ask=A.pending.includes(me);
-    act=inv?`<button type="button" class="btn" data-act="dp-join" data-id="${esc(A.id)}">Join ${esc(A.name)}</button>`:ask?`<span class="chip">Request sent</span> <button type="button" class="linkish small" data-act="dp-cancel" data-id="${esc(A.id)}">Cancel</button>`:alFull(A)?'<span class="hint">No place left</span>':D.acc==='open'?`<button type="button" class="btn" data-act="dp-join" data-id="${esc(A.id)}">Join</button>`:D.acc==='apply'?`<button type="button" class="btn ghost" data-act="dp-ask-go" data-id="${esc(A.id)}">Ask to join…</button>`:'<span class="hint">Invitation only</span>';}
+    act=inv?`<button type="button" class="btn" data-act="dp-join" data-id="${esc(A.id)}">Join ${esc(A.name)}</button>`:(D.wt&&D.wt[me]||{}).k==='in'?`<span class="chip">Joins at peace</span> <button type="button" class="linkish small" data-act="dp-cancel" data-id="${esc(A.id)}">Cancel</button>`:ask?`<span class="chip">Request sent</span> <button type="button" class="linkish small" data-act="dp-cancel" data-id="${esc(A.id)}">Cancel</button>`:alFull(A)?'<span class="hint">No place left</span>':D.acc==='open'?`<button type="button" class="btn" data-act="dp-join" data-id="${esc(A.id)}">Join</button>`:D.acc==='apply'?`<button type="button" class="btn ghost" data-act="dp-ask-go" data-id="${esc(A.id)}">Ask to join…</button>`:'<span class="hint">Invitation only</span>';}
   const pjs=Object.entries(D.pj).filter(([k,v])=>v>0&&AL_PJ[k]);
   const plz=alPlazaHTML(A,true),web=alWebSVG(A);
   return `<div class="alp al-th al-th-${esc(D.ty)}"><div class="al-seat-w">${alSeatSVG(A)}</div><header class="vh"><p class="eyebrow"><button type="button" class="linkish" data-act="go" data-v="diplomacy">Diplomacy</button> · ${esc(AL_TY_UI[D.ty].n)}</p><h1>${alTyMark(D.ty)} ${esc(A.name)}</h1></header>

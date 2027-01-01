@@ -7,7 +7,7 @@ export function fakeDb(docs = {}) {
   const store = new Map(Object.entries(docs));
   let auto = 0;
   const field = (d, k) => k.split('.').reduce((o, x) => (o == null ? undefined : o[x]), d);
-  const snap = path => ({ exists: store.has(path), id: path.split('/').pop(), ref: ref(path), data: () => (store.has(path) ? structuredClone(store.get(path)) : undefined), get: k => (store.has(path) ? field(store.get(path), k) : undefined) });
+  const snap = path => ({ exists: store.has(path), id: path.split('/').pop(), ref: ref(path), createTime: store.has(path) ? { toMillis: () => 1 } : undefined, data: () => (store.has(path) ? structuredClone(store.get(path)) : undefined), get: k => (store.has(path) ? field(store.get(path), k) : undefined) });
   const ref = path => ({ path, id: path.split('/').pop(), collection: c => coll(path + '/' + c), get: async () => snap(path),
     set: async (d, o) => { setDoc(path, d, o); }, delete: async () => { store.delete(path); } });
   const coll = cp => {

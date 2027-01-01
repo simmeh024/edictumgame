@@ -81,8 +81,8 @@ export function warSavesNote(tx, db, { uid, joins = [], reg, parts, begin, look,
     const W = warBegin(tx, db, { c, t, was, reg, vals, now, add, drop });
     if (!W) continue;
     on.add(c);
-    /* one begun without a casus belli opened its channel at war (functions/ca-undeclared.js undeclNote) */
-    if (c.nd !== true) chanWar(tx, db, c, { by: by || uid, reg, parts, at: W.at, now });
+    /* one begun without a casus belli opened its channel at war (functions/ca-undeclared.js undeclNote, ca-pact-war.js allyNote) */
+    if (c.nd !== true && !c.al) chanWar(tx, db, c, { by: by || uid, reg, parts, at: W.at, now });
   }
   for (const W of look) warSet(tx, db, warDue(W, now, now, add, drop), now);
   /* after every war of this save is written: who joined is noted on the wars themselves */

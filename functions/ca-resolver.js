@@ -51,6 +51,8 @@ import { WARN_DUE } from './ca-warn-due.js';
 import { TELL_KIND } from './ca-tell-core.js';
 import { TELL_DUE, warnTell } from './ca-warn-tell.js';
 import { HALT_DUE } from './ca-halt-due.js';
+import { PACT_DUE, pactAfter } from './ca-pact-due.js';
+import { PACT_KIND } from './ca-pact.js';
 import { PAUSE_DUE, PAUSE_KIND, pauseHolds, pauseLook } from './ca-pause-due.js';
 import { pauseOk } from './ca-pause-core.js';
 
@@ -81,6 +83,7 @@ export const RES_KINDS = Object.freeze({
   halt: HALT_DUE,                                      /* 1e-07: a ceasefire or a peace takes effect in the field (functions/ca-halt-due.js) */
   pause: PAUSE_DUE,                                    /* #846: the region's wars are paused, or that pause ends sooner or later (functions/ca-pause-due.js) */
   leave: LEAVE_DUE,                                    /* #852: a leave begins or ends (functions/ca-leave.js) */
+  pact: PACT_DUE,                                      /* #850: at peace, a defence pact is joined or left (functions/ca-pact-due.js) */
 });
 
 const has = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
@@ -197,9 +200,10 @@ export async function resolveRegion(db, reg, { now = Date.now(), by = 'tick', pa
   /* their titles last, and never in the way: one not written now is written the next time */
   if (pw.size) await powerTitles(db, [...pw], { reg, parts: P, now, ...(conf ? { vals: conf.vals } : {}) }).catch(e => console.warn('ca-power titles', reg, String(e && e.message).slice(0, 200)));
   /* a warning first: its player may have minutes */
-  const warns = tell.filter(t => t.k === TELL_KIND), wars = tell.filter(t => t.k !== TELL_KIND && t.k !== LEAVE_KIND), leaves = tell.filter(t => t.k === LEAVE_KIND);
+  const warns = tell.filter(t => t.k === TELL_KIND), leaves = tell.filter(t => t.k === LEAVE_KIND), pacts = tell.filter(t => t.k === PACT_KIND), wars = tell.filter(t => ![TELL_KIND, LEAVE_KIND, PACT_KIND].includes(t.k));
   if (warns.length) await warnTell(db, warns, { reg, parts: P, now, add: (w, o) => dueAdd(w, db, { reg, parts: P, now, ...o }) }).catch(e => console.warn('ca-warn tell', reg, String(e && e.message).slice(0, 200)));
   if (wars.length) await warTell(db, wars).catch(e => console.warn('ca-war tell', reg, String(e && e.message).slice(0, 200)));
   if (leaves.length) await leaveTell(db, leaves).catch(e => console.warn('ca-leave tell', reg, String(e && e.message).slice(0, 200)));
+  if (pacts.length) await pactAfter(db, pacts).catch(e => console.warn('ca-pact after', reg, String(e && e.message).slice(0, 200)));
   return { n: ev.length, runs: i, more, ev };
 }

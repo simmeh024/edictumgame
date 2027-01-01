@@ -7,7 +7,7 @@
    G is what the game lends this file (LZ_API.caundecl, game/parts/js/2026-12-24-ca-undeclared.js). */
 (window.EdictumLazy || (window.EdictumLazy = {})).caundecl = function (G) {
   'use strict';
-  const { S, CCB, esc, list, fmtDate, peaceWhen, findNation, alliesOf, caCfg, regMs, lzMod, cpwVs, casName, casLeft, casGone, wrGoalPicker, cundDeclare } = G;
+  const { S, CCB, esc, fmtDate, peaceWhen, findNation, cptBeside, caCfg, regMs, lzMod, cpwVs, casName, casLeft, casGone, wrGoalPicker, cundDeclare } = G;
   const K = () => lzMod('cacasuscore'), U = () => lzMod('cacasus');
   const when = t => esc(peaceWhen(t, Date.now())), count = t => `<b data-cas-t="${t}">${esc(casLeft(t))}</b>`;
   const name = (id, was) => esc(casName(id, was || ''));
@@ -19,13 +19,13 @@
     return { T: C.casNdTimes(v, now, regMs), bl: C.casNdBlame(v, now, regMs), k: Number(v[C.CAS_ND_CFG.weary]) || 1 };
   }
   function body(id) {
-    const x = findNation(id), nm = name(id), now = Date.now(), { T, bl, k } = costs(now), v = cpwVs(id), L = alliesOf(id).map(a => casName(a, ''));
+    const x = findNation(id), nm = name(id), now = Date.now(), { T, bl, k } = costs(now), v = cpwVs(id), B = cptBeside(id).trim();
     const stop = !x ? K().CAS_WHY.ca_cas_gone : !T ? K().CAS_WHY.ca_und_unset : v && v.out && v.out.why ? v.out.say : '';
     return `<p>${nm} gets no reason from you, no demands and no time to answer. That has a price:</p>
       ${T ? `<ul class="cas-then cund-costs"><li>The war begins at once, and ${nm} is told. Your first attack can set out only in <b>${esc(casLeft(T.w, now))}</b>, at ${when(T.w)}. ${nm} may attack you before then.</li>
       ${k > 1 ? `<li>This war wears your people down <b>${k} times</b> as fast.</li>` : ''}
       ${bl > now ? `<li>It costs you your good name: the region sees an <b>Aggressor</b> until ${esc(fmtDate(bl))}.</li>` : ''}
-      ${L.length ? `<li>${L.length === 1 ? 'Its ally' : 'Its allies'} ${esc(list(L))} will defend it.</li>` : ''}
+      ${B ? `<li>${B}</li>` : ''}
       <li>You can send ${nm} no casus belli before ${when(T.a)}. With no battle by then, the war counts against your reputation too.</li></ul>` : ''}
       ${x ? wrGoalPicker(x) : ''}
       ${stop ? `<p class="war-msg" role="alert">${esc(stop)}</p>` : ''}

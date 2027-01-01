@@ -14,7 +14,7 @@
    G is what the game lends this file (LZ_API.cacasus, game/parts/js/2026-12-23-ca-casus.js). */
 (window.EdictumLazy || (window.EdictumLazy = {})).cacasus = function (G) {
   'use strict';
-  const { S, CCB, MAP, HEX_R, HEX_W, esc, cap1, toast, fmtDate, MAP_NUM, stockNow, ldSetAside, ldGiveBack, ldEscOf, ldPayWords, ldNetPay, ldTotal, ldStep, can, peaceWhen, placePhrase, findNation, myId, territory, cityList, cityLabel, cityState, alliancesOf, hexDist, caCfg, regMs, lzMod, cpwVs, casName, reach, casOf, casHold, casSeen, casGone, casDraw, casTick, casLeft, warOf, warCas, casFade, casZone, casClock, CAS_READY, alliesOf, list, declareWar, cundBtn, go, centerMain, updateMapPanel, redrawMaps, NEAR_Z } = G;
+  const { S, CCB, MAP, HEX_R, HEX_W, esc, cap1, toast, fmtDate, MAP_NUM, stockNow, ldSetAside, ldGiveBack, ldEscOf, ldPayWords, ldNetPay, ldTotal, ldStep, can, peaceWhen, placePhrase, findNation, myId, territory, cityList, cityLabel, cityState, alliancesOf, hexDist, caCfg, regMs, lzMod, cpwVs, casName, reach, casOf, casHold, casSeen, casGone, casDraw, casTick, casLeft, warOf, warCas, casFade, casZone, casClock, CAS_READY, cptBeside, list, declareWar, cundBtn, go, centerMain, updateMapPanel, redrawMaps, NEAR_Z } = G;
   const K = () => lzMod('cacasuscore');
   const FRONT_R = 4, FRONTS = 6;
   const times = (now, who) => { const C = K(), v = {}; for (const k of Object.values(C.CAS_CFG)) v[k] = caCfg(k); return { T: C.casTimes(v, now, regMs, who), bl: C.casBlame(v, now, regMs) }; };
@@ -119,12 +119,10 @@
       ${ok ? `<p class="cas-sum">You demand that ${nm} ${esc(C.casList(m))}.</p>` : ''}
       ${x && x.npc && reach() ? `<label class="cas-d cas-test"><input type="checkbox" id="cas-nw"${f.nw ? ' checked' : ''}><span><b>As if nobody had played it for 14 days</b><small>For a test: no nation goes quiet in the Forbidden Reach.</small></span></label>` : ''}
       ${T && f.now && !W.lost ? `<p class="cas-now"><b>Nobody has played ${nm} for ${W.days} days: the war starts at once.</b> It gets your demands, and no time to answer them.</p>` : ''}
-      ${T && !W.lost ? `<ul class="cas-then">${f.now ? `<li>The war begins the moment you send it.${defenders(f.d)}</li>` : W.who === 'away' ? `<li>${nm} has <b>${span(T.ws)}</b> to answer from when it next opens the game, and until ${when(T.w)} at the latest. Then either of you may begin the war, for ${span(T.x - T.w)}.</li>` : `<li>${nm} has until <b>${when(T.w)}</b> to answer. Then either of you may begin the war, until ${when(T.x)}.</li>`}<li>If it ends without a battle, it counts against your reputation until ${esc(fmtDate(bl))}.</li><li>You can send ${nm} no other before ${when(T.a)}. Once this one has run out, ${nm} may send you one.</li></ul>` : ''}
+      ${T && !W.lost ? `<ul class="cas-then">${f.now ? `<li>The war begins the moment you send it.${cptBeside(f.d)}</li>` : W.who === 'away' ? `<li>${nm} has <b>${span(T.ws)}</b> to answer from when it next opens the game, and until ${when(T.w)} at the latest. Then either of you may begin the war, for ${span(T.x - T.w)}.</li>` : `<li>${nm} has until <b>${when(T.w)}</b> to answer. Then either of you may begin the war, until ${when(T.x)}.</li>`}<li>If it ends without a battle, it counts against your reputation until ${esc(fmtDate(bl))}.</li><li>You can send ${nm} no other before ${when(T.a)}. Once this one has run out, ${nm} may send you one.</li></ul>` : ''}
       ${stop || f.err ? `<p class="war-msg" role="alert">${esc(stop || f.err)}</p>` : ''}
       <div class="row cas-foot"><button type="button" class="btn danger solid" id="cas-send" data-cas="send"${stop || miss || CCB.busy ? ' disabled' : ''}${miss ? ' aria-describedby="cas-miss"' : ''}>${CCB.busy ? 'Sending…' : f.now ? 'Send it and begin the war' : 'Send it'}</button><button type="button" class="btn ghost" id="cas-close" data-cas="close">Cancel</button>${miss && !stop ? `<span class="hint" id="cas-miss">${miss}</span>` : ''}</div>`;
   }
-  /* who fights beside nation id, as the war box says before a war */
-  const defenders = id => { const L = alliesOf(id).map(a => casName(a, '')); return L.length ? ` ${L.length === 1 ? 'Its ally' : 'Its allies'} ${esc(list(L))} will defend it.` : ''; };
   /* drawn again, the focus kept on what was pressed */
   function draw() {
     const b = document.getElementById('cas-body'); if (!b || !CCB.f) return;
@@ -179,7 +177,7 @@
     const now = Date.now(), who = esc(casName(c.u, c.un)), R = K().CAS_REASONS[c.r];
     dialog('cas-pop', 'An ultimatum', `${who} has sent you a casus belli`, `<p>${R ? esc(R.s) : ''} So says ${who}, and it demands that you:</p>${asks(c, true)}
       <p class="cas-clock">${c.nw ? `Nobody had played your nation for 14 days, so there was no time to answer. Either of you may begin the war until ${when(c.x)}.` : c.aw && now < c.w ? `You have ${span(c.ws)} to answer from the moment your game reaches the server, and until ${when(c.w)} at the latest. Then either of you may begin the war.` : now < c.w ? `You have ${count(c.w)}, until ${when(c.w)}. From then on either of you may begin the war.` : `Your time to answer has passed. Either of you may begin the war until ${when(c.x)}.`}</p>
-      ${ready(c)}<p class="hint">You can answer later too, in the War Room. And tell your allies: they fight beside you.</p>
+      ${ready(c)}<p class="hint">You can answer later too, in the War Room. And tell your allies: each of them can join a war against you.</p>
       <div class="row cas-foot">${writeTo(c.u)}<button type="button" class="btn ghost" id="cas-close" data-cas="war">Open the War Room</button><button type="button" class="btn ghost" data-cas="close">Close</button></div>`);
   }
 
@@ -200,6 +198,9 @@
     const who = esc(casName(c.u, c.un)), R = K().CAS_REASONS[c.r], away = c.nw || c.aw;
     /* or one begun without a casus belli (#843): no reason, no demands, and its first attack still to come */
     if (c.nd) { dialog('cas-pop', 'War', `${who} is at war with you`, `<p>${who} declared war on ${esc(fmtDate(c.wt))} without a casus belli: it gave no reason, and no time to answer.</p>${Date.now() < c.w ? `<p class="cas-clock">Its first attack can set out in ${count(c.w)}, at ${when(c.w)}. You can attack it now.</p>` : ''}
+      ${ready(c)}<div class="row cas-foot">${writeTo(c.u)}<button type="button" class="btn ghost" id="cas-close" data-cas="war">Open the War Room</button><button type="button" class="btn ghost" data-cas="close">Close</button></div>`); return; }
+    /* or joined to stand by an ally of its that this nation attacked (#850) */
+    if (c.al) { dialog('cas-pop', 'War', `${who} is at war with you`, `<p>${who} joined the war on ${esc(fmtDate(c.wt))} to stand by its ally ${esc(casName(c.al, c.aln))}. It can attack you now, and you can attack it. Your war with it has its own peace.</p>
       ${ready(c)}<div class="row cas-foot">${writeTo(c.u)}<button type="button" class="btn ghost" id="cas-close" data-cas="war">Open the War Room</button><button type="button" class="btn ghost" data-cas="close">Close</button></div>`); return; }
     dialog('cas-pop', 'War', `${who} is at war with you`, `<p>${away ? 'It came while you were away. ' : ''}${who} began the war on ${esc(fmtDate(c.wt))}${c.nw ? ', with no time to answer, as nobody had played your nation for 14 days' : ''}. ${R ? esc(R.s) + ' So it says, and it' : 'It'} demanded that you:</p>${asks(c, true)}
       ${ready(c)}<div class="row cas-foot">${writeTo(c.u)}<button type="button" class="btn ghost" id="cas-close" data-cas="war">Open the War Room</button><button type="button" class="btn ghost" data-cas="close">Close</button></div>`);
@@ -350,7 +351,7 @@
     return '';
   }
   /* this nation's own has run out, or led to a war that is over: from when it can send the next */
-  const held = (H, x) => `<div class="war-box calm cas-box" data-ca="ca1"><p>${H.c.nd ? `You began a war with ${esc(x.n.name)} without a casus belli on ${esc(fmtDate(H.c.at))}.` : `You sent ${esc(x.n.name)} a casus belli on ${esc(fmtDate(H.c.at))}.`} You can send the next one ${when(H.t)}.${x.npc ? '' : ` Until then only ${esc(x.n.name)} can send one.`}</p></div>`;
+  const held = (H, x) => `<div class="war-box calm cas-box" data-ca="ca1"><p>${H.c.nd ? `You began a war with ${esc(x.n.name)} without a casus belli on ${esc(fmtDate(H.c.at))}.` : H.c.al ? `You joined a war against ${esc(x.n.name)} on ${esc(fmtDate(H.c.at))}.` : `You sent ${esc(x.n.name)} a casus belli on ${esc(fmtDate(H.c.at))}.`} You can send the next one ${when(H.t)}.${x.npc ? '' : ` Until then only ${esc(x.n.name)} can send one.`}</p></div>`;
   const ASK = /<div class="row"[^>]*><button class="btn danger" data-act="war-ask"[^>]*>[^<]*<\/button><\/div>/;
   /* h: the box as it is; may: a war could be declared from it */
   function box(h, x, may) {

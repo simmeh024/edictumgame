@@ -308,7 +308,7 @@ test('the push message and the letter: a war, not an answer, and what it can do'
   const L = warLetter({ site: 'https://x.test', from: 'a@x.test' }, { to: 'b@x.test', kind: 'undecl', by: 'Ardent <b>', nation: 'Brask', title: 'Ardent <b> is at war with you', body: 'It declared war. You can attack it now.', tok: 'T' });
   assert.equal(L.subject, 'Ardent <b> is at war with you'); assert.match(L.html, /A war has begun/); assert.match(L.html, /Ardent &lt;b&gt;/); assert.doesNotMatch(L.html, /Ardent <b>|An answer/); for (const s of [L.html, L.text]) { assert.match(s, /You can attack it now\./); assert.match(s, /mail\?t=T/); }
   const a = warLetter({ site: 'https://x.test', from: 'a@x.test' }, { to: 'b@x.test', kind: 'casans', title: 'T', body: 'B', tok: 'T' }); assert.match(a.html, /An answer/, 'an answered one as before');
-  const civ = read('functions/civic.js'); assert.equal((civ.match(/if \(bare\.length\) await undeclTell\(db, bare\);/g) || []).length, 2, 'after the save has landed, on both ways a save is written'); assert.match(read('functions/ca-undeclared.js'), /catch \(e\) \{ console\.warn\('ca-undeclared word'/, 'a letter that fails stops no save');
+  const civ = read('functions/civic.js'); assert.equal((civ.match(/if \(bare\.length\) await begunTell\(db, bare\);/g) || []).length, 2, 'after the save has landed, on both ways a save is written'); assert.match(read('functions/ca-undeclared.js'), /catch \(e\) \{ console\.warn\('ca-undeclared word'/, 'a letter that fails stops no save');
 });
 
 /* ── the page ── */
@@ -334,7 +334,7 @@ test('the page: a second button beside the casus belli, on a player alone, and n
 test('the page: the warning says what it costs, line by line, and nothing is declared until its own press', async () => {
   const X = here({ war: false, allies: ['ally1'] }); X.cund('ask'); await tick(); const h = X.dlg().innerHTML;
   assert.match(h, /role="dialog" aria-modal="true"/); assert.match(h, /This declares war without a cause/); assert.match(h, /Your first attack can set out only in <b>180 min<\/b>, at T\+180\. Brask &amp; Co may attack you before then\./); assert.match(h, /wears your people down <b>1\.5 times<\/b> as fast/);
-  assert.match(h, /Its ally A nation will defend it\./); assert.match(h, /You can send Brask &amp; Co no casus belli before T\+5040\./); assert.match(h, /wr-goals/); assert.match(h, /data-cund="go" data-id="foe">Declare war without a cause</); assert.match(h, /data-cund="cas"[^>]*>Send a casus belli instead…/); assert.doesNotMatch(h, /Aggressor/, 'no number for the reputation, no line');
+  assert.match(h, /Its ally A nation can join the war beside it\./); assert.match(h, /You can send Brask &amp; Co no casus belli before T\+5040\./); assert.match(h, /wr-goals/); assert.match(h, /data-cund="go" data-id="foe">Declare war without a cause</); assert.match(h, /data-cund="cas"[^>]*>Send a casus belli instead…/); assert.doesNotMatch(h, /Aggressor/, 'no number for the reputation, no line');
   assert.deepEqual(X.declared, []); X.press('close'); assert.equal(X.dlg(), null); assert.deepEqual(X.declared, []);
   /* with a number for the reputation */
   const Y = here({ war: false }), cfg = Y.box.caCfg; Y.box.caCfg = k => (k === 'undecl.blame' ? 20 : cfg(k)); Y.box.LZ_API.caundecl = (f => () => ({ ...f(), caCfg: Y.box.caCfg }))(Y.box.LZ_API.caundecl); Y.cund('ask'); await tick(); assert.match(Y.dlg().innerHTML, /<b>Aggressor<\/b> until day 5/);
@@ -351,7 +351,7 @@ test('the page: going on declares the war past the casus belli’s own stop, onc
   const before = X.S.nation; X.P2.CUND.go = 'foe'; X.S.nation = { ...before, wars: { foe: { t: NOW, g: 'b' } } }; X.box.cundMark('foe', before); assert.deepEqual(J(X.S.nation.wars), { foe: { t: NOW, g: 'b', nd: 1 } }); assert.match(X.S.warMsg, /is at war with foe, without a casus belli\. Your first attack can set out at T\+180\. foe may attack you before then\./);
   assert.equal(X.commits, 1); X.box.cundMark('foe', before); assert.equal(X.commits, 1, 'once');
   X.P2.CUND.go = 'foe'; const same2 = X.S.nation; X.box.cundMark('foe', same2); assert.equal(X.commits, 1, 'no war declared: no mark');
-  const pw = read('game/parts/js/2026-12-22-ca-power.js'); assert.match(pw, /if\(typeof cundMark==='function'\)cundMark\(id,before\);if\(S\.nation!==before/, 'before what it takes back is kept');
+  const pw = read('game/parts/js/2026-12-22-ca-power.js'); assert.match(pw, /if\(typeof cundMark==='function'\)cundMark\(id,before\);if\(typeof cptMark==='function'\)cptMark\(id,before\);if\(S\.nation!==before/, 'before what it takes back is kept');
   const re = new RegExp(pw.match(/if\(!e\|\|!\/(.*?)\/\.test\(e\.code\)/)[1]); for (const c of [...Object.keys(C.CAS_WHY).filter(k => /^ca_(cas|und)_/.test(k)), 'ca_war_small', 'ca_war_new', 'ca_war_casus']) assert.ok(re.test(c), c + ' takes the war back out of the record'); for (const c of ['ca_off', 'ca_mar_bare', 'region_full']) assert.ok(!re.test(c), c);
 });
 

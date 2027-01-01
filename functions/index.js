@@ -70,6 +70,7 @@ import {EXILE_ID,refreshExileNPC} from './exile-npc.js';
    regions' for every real caller, the Forbidden Reach's own for one of its test accounts, whose battles are fought in
    that region's database. A real caller is never told of the Reach's. */
 import { NPC, syncNPCTable } from './alliances.js';
+import { pactHere } from './ca-pact.js';
 import { condemners, npcCapital, npcDefence, npcFallPut, npcFallsOf, npcFallsRef, npcMemorial } from './npc-falls.js';
 import { npcSweep } from './npc-sweep.js';
 import { worldRegions, fadeHoldOf, callerMs } from './forbidden.js';
@@ -232,6 +233,11 @@ async function battle(uid, data) {
     await eligibility(tx, who, { linked: false });
     if (!npc && !who.registered && !(foe?.exists && record(foe).wars?.[uid]))
       refuse('registration_required', 'A Registered Nation is required for offensive wars against players.');
+    /* where the server keeps the wars, nobody is at war for an ally, nor fights beside one by being one (#850; functions/ca-pact.js): a
+       member that helps has joined with a war of its own, and its divisions have to be there. A computer nation still stands by an
+       ally that was attacked */
+    const apart = await pactHere(db, myReg);
+    if (apart && w && w !== d && !(npc && num(mine.wars?.[w]?.t) > 0)) return { ok: false, why: 'war' };
     /* a war of Citadel Ares the server has ended (#844): nobody fights on, though the records may not say so yet. An ally's war
        (w) is another one */
     const cw = w ? null : await warRead(tx, db, myReg, uid, d);
@@ -293,7 +299,7 @@ async function battle(uid, data) {
       }
     }
     let att = army(me);
-    rest.forEach((s, i) => { if (al && (alliances[i + 1] || allianceOf(help[i], record(s))) === al) att += 0.5 * army(s); });
+    rest.forEach((s, i) => { if (!apart && al && (alliances[i + 1] || allianceOf(help[i], record(s))) === al) att += 0.5 * army(s); });
     /* joint training broken in the last month: the side that was let down fights the breaker 10% the stronger */
     let def = !npc ? army(foe) : sg ? npcDefence(d, now) : 0;
     const DB = drill.exists ? drill.data() : null;
@@ -356,7 +362,7 @@ async function battle(uid, data) {
       const drop = x => dueDrop(tx, db, x);
       /* and a line in their war channel (#847), which closes when one of the two has fallen */
       chanFought(tx, db, cw, { u: uid, foe: d, c, win, took, gone: out.fell && !out.doc.ni, reg: myReg, parts: cwParts, now });
-      if (out.fell && !out.doc.ni) warGone(tx, db, cw, now, drop);
+      if (out.fell && !out.doc.ni) warGone(tx, db, cw, now, e => dueAdd(tx, db, { reg: myReg, parts: cwParts, now, ...e }), drop);
       else warBattle(tx, db, cw, { u: win ? uid : d, t: now, c, took }, now, e => dueAdd(tx, db, { reg: myReg, parts: cwParts, now, ...e }), drop);
     }
     return out;

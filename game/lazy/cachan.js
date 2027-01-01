@@ -40,7 +40,7 @@
 
   /* ── a line in words ── */
   const SAY = {
-    open: (l, H) => (l.nd ? `${who(H, l.by)} declared war on ${whom(H, foeOf(H, l.by))} without a casus belli.` : `${who(H, l.by)} sent ${whom(H, foeOf(H, l.by))} a casus belli.`),
+    open: (l, H) => (l.al ? `${who(H, l.by)} declared war on ${whom(H, foeOf(H, l.by))} to stand by ${name(l.al)}.` : l.nd ? `${who(H, l.by)} declared war on ${whom(H, foeOf(H, l.by))} without a casus belli.` : `${who(H, l.by)} sent ${whom(H, foeOf(H, l.by))} a casus belli.`),
     no: (l, H) => `${who(H, l.by)} refused the demands.`,
     offer: (l, H) => `${who(H, l.by)} made a counter-offer.`,
     ofr: (l, H) => `${who(H, l.by)} refused the counter-offer.`,
@@ -90,7 +90,7 @@
     const C = K(), c = casAll().get(H.c) || (W && W.c === H.c ? cwrCas(H.c) : null), open = c && c.st === 'on' && now <= c.x && !c.nd, ans = a => may && !!c && !C.casAnswerWhy(c, S.uid, a, now, W), cas = (a, label, cls) => press('cas', a, label, cls, H.c);
     if (!C) return null;
     if (l.k === 'offer') return open && c.o && c.o.at === l.at && !c.o.no ? { t: 'Counter-offer', x: `${who(H, l.by)} ${l.by === S.uid ? 'offer' : 'offers'} to ${esc(C.casList(c.o.m))} instead.`, f: `It can be taken until ${when(c.x)}.`, to: H.a, b: ans('take') ? cas('offer', 'Accept…', '') + cas('no', 'Refuse') : '' } : null;
-    if (l.k !== 'open' || l.nd) return null;
+    if (l.k !== 'open' || l.nd || l.al) return null;
     const mine = H.a === S.uid, ask = m => (mine ? `You demand that ${whom(H, H.d)} ${esc(C.casList(m))}.` : `${who(H, H.a)} demands that ${whom(H, H.d)} ${esc(C.casList(m, H.d === S.uid))}.`);
     const b = !mine && H.d === S.uid ? (ans('give') ? cas('give', 'Accept…', '') : '') + (ans('no') && !c.no ? cas('no', 'Refuse') : '') + (ans('offer') ? cas('counter', 'Make a counter-offer…') : '') : '';
     if (open) return { t: 'Demands', x: ask(c.m), f: `${c.no ? `${who(H, H.d)} refused them. ` : ''}They can be met until the war begins. The casus belli runs out ${when(c.x)}.`, to: H.d, b };

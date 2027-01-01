@@ -478,7 +478,7 @@ const sentBack = who => q => ({ ok: true, casus: { ...C.casInput(q), id: q.id, r
 test('the page: the planner says when a war starts at once, and the same press begins it', async () => {
   const P = page({ fade: 'quiet', days: 16, allies: ['al-1', 'al-2'], answer: sentBack('gone') });
   assert.match(P.box2(), /<b>Nobody has played Brask &amp; Co for 16 days: the war starts at once\.<\/b> Send your casus belli/); await P.X.casOpen('foe');
-  assert.match(P.dlg().innerHTML, /<p class="cas-now"><b>Nobody has played Brask &amp; Co for 16 days: the war starts at once\.<\/b>/); assert.match(P.dlg().innerHTML, /The war begins the moment you send it\. Its allies A nation, A nation will defend it\./); assert.match(P.dlg().innerHTML, />Send it and begin the war</);
+  assert.match(P.dlg().innerHTML, /<p class="cas-now"><b>Nobody has played Brask &amp; Co for 16 days: the war starts at once\.<\/b>/); assert.match(P.dlg().innerHTML, /The war begins the moment you send it\. Its allies A nation, A nation can join the war beside it\./); assert.match(P.dlg().innerHTML, />Send it and begin the war</);
   P.edit({ name: 'cas-r', value: 'insult' }); P.edit({ dataset: { k: 'sorry' }, checked: true }); assert.deepEqual(P.declared, [], 'not before the press'); P.press('send'); await settle(); assert.deepEqual(P.declared, ['foe']); assert.equal(P.X.casReady('foe'), true);
   /* only the server knew it: the war box offers the war, and nothing begins by itself */
   const Q = page({ answer: sentBack('gone') }); await Q.X.casOpen('foe'); assert.doesNotMatch(Q.dlg().innerHTML, /at once/); Q.edit({ name: 'cas-r', value: 'insult' }); Q.edit({ dataset: { k: 'sorry' }, checked: true }); Q.press('send'); await settle();

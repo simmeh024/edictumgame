@@ -21,6 +21,8 @@ const fr = ms => regionMs(REG, ms);
 const PART = read('game/parts/js/2026-12-23-ca-casus.js'), WARS = read('game/parts/js/2026-12-24-ca-wars.js'), CEASE = read('game/parts/js/2026-12-27-ca-cease.js'), CARDS = read('game/parts/js/2027-01-03-ca-cards.js'), HELP = read('game/parts/js/0040-helpers.js');
 /* the game's own rules of a war between two records, and of a truce */
 const PAIR = (() => { const s = read('game/parts/js/0050-war-alliances-and-spies.js'), i = s.indexOf('function truceMs('), j = s.indexOf('function atWar('); assert.ok(i > 0 && j > i); return s.slice(i, j); })();
+/* who stands beside a nation, in words (2027-01-12-ca-pacts.js, #850) */
+const BESIDE = (() => { const s = read('game/parts/js/2027-01-12-ca-pacts.js'), i = s.indexOf('function cptBeside('), j = s.indexOf('/* what an answer that waits'); assert.ok(i > 0 && j > i); return s.slice(i, j); })();
 const helper = n => { const i = HELP.indexOf('\nfunction ' + n + '('); assert.ok(i >= 0, n); return HELP.slice(i + 1, HELP.indexOf('\n', i + 1)); };
 /* a map of 16 by 10 hexes: ours to the left, theirs to the right, their capital and another city in it */
 export const COLS = 16, ROWS = 10, at = (r, c) => r * COLS + c;
@@ -62,7 +64,7 @@ export function page({ on = true, lever = true, npc = false, vsOut = { why: '' }
     window: { EDICTUM_PROBE: function () {}, claude: { use: async w => (w === 'referee' ? { caResolve: () => { P.resolves = (P.resolves || 0) + 1; return Promise.resolve(); } } : { request: async q => { if (q.op === 'caCasusSee') { P.seen.push(q.id); return see(q); } P.asked.push(J(q)); return answer(q); } }) } } };
   box.Date = class extends Date { constructor(...a) { super(...(a.length ? a : [clock.t])); } static now() { return clock.t; } };
   const mods = {}; box.lzMod = n => mods[n] || (P.lazyOff ? null : (mods[n] = (vm.runInContext(read('game/lazy/' + n + '.js'), box), box.window.EdictumLazy[n](box.LZ_API[n]())))); box.lzLoad = async n => box.lzMod(n);
-  vm.createContext(box); vm.runInContext(helper('hexDist') + PAIR + PART + WARS + CEASE + CARDS + '\nthis.CCB=CCB;this.casBluff=casBluff;this.casOpen=casOpen;this.CWR=CWR;this.logLine=logLine;', box);
+  vm.createContext(box); vm.runInContext(helper('hexDist') + PAIR + BESIDE + 'const cptGoing=id=>this.JOIN===id;' + PART + WARS + CEASE + CARDS + '\nthis.CCB=CCB;this.casBluff=casBluff;this.casOpen=casOpen;this.CWR=CWR;this.logLine=logLine;', box);
   const X = box.window.EDICTUM_PROBE.caCasus, XW = box.window.EDICTUM_PROBE.caWars, XC = box.window.EDICTUM_PROBE.caCease, XP = box.window.EDICTUM_PROBE.caCards;
   /* a casus belli between the two, as the server keeps it */
   P.put = (more = {}, mine = true) => { const t = C.casTimes(VALS, NOW, fr), c = { id: ID, reg: REG, p: C.casPair('me', id), u: mine ? 'me' : id, un: 'A', d: mine ? id : 'me', dn: 'B', r: 'land', m: [{ k: 'hex', c: [at(2, 8), at(2, 9)] }, { k: 'sorry' }], at: NOW, ...t, st: 'on', live: true, open: true, ...more }; (mine ? box.CCB.out : box.CCB.in).set(c.id, c); if (c.live) box.CCB.live.set(c.id, c); return c; };

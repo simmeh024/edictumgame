@@ -163,7 +163,7 @@ test('peace as nations always could make it: offered by both, left unanswered fo
   db = await atWar(); await save(db, 'nB', n => { n.surr = { nA: AT + HOUR }; }, AT + HOUR); await run(db, AT + HOUR); over(db, 'surr', AT + HOUR); assert.equal((await run(db, AT + HOUR + 1)).tell, undefined, 'their own word: nobody is told by the server');
 });
 test('a nation of the two falls: the war is over with no peace', async () => {
-  const db = await atWar(), due = war(db).due; await db.runTransaction(async tx => { const x = await D.warRead(tx, db, REG, 'nA', 'nB', OFF); D.warGone(tx, db, x, AT + 5, i => R.dueDrop(tx, db, i)); });
+  const db = await atWar(), due = war(db).due; await db.runTransaction(async tx => { const x = await D.warRead(tx, db, REG, 'nA', 'nB', OFF); D.warGone(tx, db, x, AT + 5, e => R.dueAdd(tx, db, { reg: REG, parts: OFF, now: AT + 5, ...e }), i => R.dueDrop(tx, db, i)); });
   assert.deepEqual([war(db).st, war(db).open, war(db).tu, get(db, 'caDue/' + due)], ['void', false, undefined, undefined]); assert.match(read('functions/index.js'), /if \(out\.fell && !out\.doc\.ni\) warGone\(/);
 });
 test('a third nation takes a demanded hex: the attacker no longer holds all of it', async () => {

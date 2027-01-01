@@ -21,6 +21,9 @@ import { AL_TYPES, AL_ACCESS, AL_RES, AL_PROJECTS, AL_LEVELS, AL_XP, AL_ALLY_MIN
 import { Timestamp } from 'firebase-admin/firestore';
 import { SC_KEEP, SC_AL_MAX, SC_MSG, scDay, scContents, scTotal } from './supply-rules.js';
 import { almCardIn, almEvPut, almEvGo } from './almanac-core.js';
+import { caParts } from './ca-gate.js';
+import { PACT_KIND, pactAtWar, pactHere, pactWars, waitDoc, waitSet } from './ca-pact.js';
+import { PACT_WHY, isPact, waitList, waitOf, waitOrder, waitPut } from './ca-pact-core.js';
 
 /* Alliances, written only here (civic ops al*), so that an alliance outlives the nation that founded it.
      alliances/{aid}        {v, reg, name, tg?, mo, em, col, ac?, ar?, ty, acc, t, fd, ld, tyAt, mem, npc, iv, rq, xp, tt, tr, dn, pj, log}
@@ -68,6 +71,8 @@ import { almCardIn, almEvPut, almEvGo } from './almanac-core.js';
                             members who left with supplies, barred from joining again; rs {uid: since} the reserve;
                             pin [line ids] pinned orders; mw {w, id, t} this week's member and mwh {uid: weeks};
                             mg {o, keep, st, t, by, end?, y?, n?} a merger with alliance o ('offered', 'asked', 'vote')
+                            wt {uid: {k, t, by?, g?}}, wtl [uid] in a defence pact, who joins ('in') or leaves ('out') it once at
+                            peace, where Citadel Ares keeps the wars (#850, functions/ca-pact-core.js)
      alliances/{aid}/priv/plan  a defence pact's war planner {tg, tn, at, end, by, t, nt, p {uid: t}}, read by members
      alMarks/{uid}          {l: [{aid, an, t, q}]}: the alliances a nation left within AL_GRANT.left of a grant, read by
                             all (the Gate sees it on a request to join) */
@@ -312,7 +317,7 @@ function seatFor(S, A, aid, pop, self) {
    (game/edictum.html, alAdmitSync): an inviter's game never sees its invitation accepted */
 function join(tx, db, aid, A, S, nm, now, how, g, by) {
   const id = S.id;
-  A.mem[id] = { t: now, ...(Number.isFinite(g) ? { g } : {}), ...(isUid(by) ? { by } : {}) }; delete A.iv[id]; delete A.rq[id];
+  A.mem[id] = { t: now, ...(Number.isFinite(g) ? { g } : {}), ...(isUid(by) ? { by } : {}) }; delete A.iv[id]; delete A.rq[id]; waitPut(A, id);
   A.xp = (A.xp || 0) + AL_XP.join;
   logged(A, { k: how || 'join', a: id, b: nm, ...(isUid(by) ? { x: by } : {}) });
   S.s[seatTy(A.ty)] = aid; if (!S.a) S.a = aid;
@@ -449,6 +454,7 @@ async function alEdit(db, who, d) {
     }
     if (!Object.keys(ch).length && !want) return { ok: true };
     const list = want && Object.keys(A.mem).length <= 1 ? await seatsMany(tx, db, everyone(A)) : null;
+    if (list && isPact(A.ty) !== isPact(want) && (await pactAtWar(tx, db, { A, now })).length) refuse('al_war_type', PACT_WHY.al_war_type);
     /* diplomatic relations with alliances of the old type end with the change (functions/diplomacy.js) */
     const fp = list ? await faTypeRead(tx, db, ref.id, ref, A) : null;
     Object.assign(A, ch);
@@ -512,6 +518,8 @@ async function alVote(db, who, d) {
       delete V.y[who.uid]; delete V.n[who.uid]; (d.yes ? V.y : V.n)[who.uid] = now;
     }
     const out = voteOutcome(A, V, now);
+    /* to or from a defence pact with a member at war: what the members chose comes at peace (#850), counted again then */
+    if (out === 'pass' && isPact(A.ty) !== isPact(V.ty) && (await pactAtWar(tx, db, { A, now })).length) { tx.update(ref, { tv: V }); return { ok: true, waits: true }; }
     if (out === 'pass') {
       const list = await seatsMany(tx, db, everyone(A));
       const fp = await faTypeRead(tx, db, aid, ref, A);
@@ -657,11 +665,14 @@ async function alInvite(db, who, d) {
     if (closed(nationJSON(target), 'a')) refuse('al_closed', 'That nation takes no alliance invitations.');
     if (held(S).includes(aid)) refuse('al_taken', 'That nation is already a member.');
     if (S.s[seatTy(A.ty)]) refuse('al_taken', `That nation is already in another ${TY_WORD[seatTy(A.ty)]}.`);
+    if (waitOf(A, id)) return { ok: true, waits: true };
     if (A.rq[id]) {
       roomFor(A);
       seatFor(S, A, aid, Number(target.get('pop')) || 0, false);
-      join(tx, db, aid, A, S, nameOf(target), now, 'admit', target.createTime.toMillis(), who.uid);
-      tx.update(ref, { mem: A.mem, iv: A.iv, rq: A.rq, xp: A.xp, log: A.log });
+      const g = target.createTime.toMillis(), wars = await pactWars(tx, db, { A, uid: id, now });
+      if (wars.length) return waitIn(tx, db, { ref, A, uid: id, by: who.uid, g, wars, now });
+      join(tx, db, aid, A, S, nameOf(target), now, 'admit', g, who.uid);
+      tx.update(ref, { mem: A.mem, iv: A.iv, rq: A.rq, xp: A.xp, log: A.log, ...waitDoc(A) });
       return { ok: true, joined: true };
     }
     /* who sent each invitation still open, so that the one who sent it is credited when it is accepted (alRequest) */
@@ -676,10 +687,17 @@ async function alUninvite(db, who, d) {
   return db.runTransaction(async tx => {
     await eligibility(tx, who, { linked: false });
     const { ref, A } = await load(tx, db, d); mayDo(A, who.uid, 'gate');
-    if (typeof d.id === 'string') delete A.iv[d.id];
-    tx.update(ref, { iv: A.iv });
+    if (typeof d.id === 'string') { delete A.iv[d.id]; if ((waitOf(A, d.id) || {}).k === 'in') waitPut(A, d.id); }
+    tx.update(ref, { iv: A.iv, ...waitDoc(A) });
     return { ok: true };
   });
+}
+/* a nation let into a defence pact while it is at war joins it at peace (#850; functions/ca-pact.js): g, which nation of the account
+   it is; by, who let it in */
+function waitIn(tx, db, { ref, A, uid, by, g, wars, now }) {
+  delete A.iv[uid]; delete A.rq[uid];
+  waitSet(tx, db, { ref, A, uid, e: { k: 'in', g, ...(isUid(by) ? { by } : {}) }, wars, more: { iv: A.iv, rq: A.rq }, now });
+  return { ok: true, waits: true };
 }
 /* asking to join: an invited nation, or one asking an open alliance, joins at once; others wait for an officer */
 async function alRequest(db, who, d) {
@@ -693,12 +711,14 @@ async function alRequest(db, who, d) {
     seatFor(S, A, aid, Number(e.saved.get('pop')) || 0, true);
     const now = Date.now();
     barred(A, who.uid, now, true);
-    if (A.iv[who.uid] || A.acc === 'open') {
+    const wait = waitOf(A, who.uid);
+    if (A.iv[who.uid] || A.acc === 'open' || (wait && wait.k === 'in')) {
       roomFor(A);
       /* an invitation accepted is an admission by the member who sent it (ivb; one sent before ivb, the leader's) */
-      const by = A.iv[who.uid] ? (A.ivb && isUid(A.ivb[who.uid]) ? A.ivb[who.uid] : A.ld) : '';
+      const by = A.iv[who.uid] ? (A.ivb && isUid(A.ivb[who.uid]) ? A.ivb[who.uid] : A.ld) : wait ? wait.by : '', wars = await pactWars(tx, db, { A, uid: who.uid, now });
+      if (wars.length) return waitIn(tx, db, { ref, A, uid: who.uid, by, g: e.generation, wars, now });
       join(tx, db, aid, A, S, nameOf(e.saved), now, by ? 'admit' : '', e.generation, by);
-      tx.update(ref, { mem: A.mem, iv: A.iv, rq: A.rq, xp: A.xp, log: A.log });
+      tx.update(ref, { mem: A.mem, iv: A.iv, rq: A.rq, xp: A.xp, log: A.log, ...waitDoc(A) });
       return { ok: true, joined: true };
     }
     if (A.acc === 'invite') refuse('al_closed', 'This alliance admits only the nations it invites.');
@@ -711,9 +731,12 @@ async function alCancel(db, who, d) {
   return db.runTransaction(async tx => {
     await eligibility(tx, who, { linked: false, hidden: true });
     const { ref, A } = await load(tx, db, d);
-    const had = !!A.rq[who.uid] || !!A.iv[who.uid];
-    delete A.rq[who.uid]; if (d.decline) delete A.iv[who.uid];
-    if (had) tx.update(ref, { rq: A.rq, iv: A.iv });
+    /* and its place among those who wait for peace (#850): to join, or to leave of its own accord (stay). One that was removed has no say */
+    const w = waitOf(A, who.uid), off = !!w && (w.k === 'in' ? !d.stay : !!d.stay && !w.by);
+    const had = !!A.rq[who.uid] || !!A.iv[who.uid] || off;
+    if (!d.stay) { delete A.rq[who.uid]; if (d.decline) delete A.iv[who.uid]; }
+    if (off) waitPut(A, who.uid);
+    if (had) tx.update(ref, { rq: A.rq, iv: A.iv, ...waitDoc(A) });
     return { ok: true };
   });
 }
@@ -733,8 +756,10 @@ async function alAnswer(db, who, d) {
       return { ok: false, why: target.exists && full && !(S.s[ty] && S.s[ty] !== aid) ? 'seats' : 'gone' };
     }
     roomFor(A);
-    join(tx, db, aid, A, S, nameOf(target), Date.now(), 'admit', target.createTime.toMillis(), who.uid);
-    tx.update(ref, { mem: A.mem, iv: A.iv, rq: A.rq, xp: A.xp, log: A.log });
+    const now = Date.now(), g = target.createTime.toMillis(), wars = await pactWars(tx, db, { A, uid: id, now });
+    if (wars.length) return waitIn(tx, db, { ref, A, uid: id, by: who.uid, g, wars, now });
+    join(tx, db, aid, A, S, nameOf(target), now, 'admit', g, who.uid);
+    tx.update(ref, { mem: A.mem, iv: A.iv, rq: A.rq, xp: A.xp, log: A.log, ...waitDoc(A) });
     return { ok: true, joined: true };
   });
 }
@@ -755,12 +780,13 @@ export async function leaveRead(tx, db, uid, d, now = Date.now(), disband = fals
   return { aid, ref, A, S, wasLeader, gl, recent, took: took + owed, marked, mk, over, list: over ? await seatsMany(tx, db, everyone(A), S.docs) : null };
 }
 /* nm: its name; bar: until when it may not join this alliance again, whatever it owes. → {gone: the alliance, dissolved with
-   its last member, or ''; marked}. Once the transaction is through, leaveAfter clears what a dissolved one leaves behind */
-export function leaveWrite(tx, db, uid, { aid, ref, A, S, wasLeader, gl, recent, took, marked, mk, over, list }, { nm, now = Date.now(), bar = 0 } = {}) {
+   its last member, or ''; marked}. Once the transaction is through, leaveAfter clears what a dissolved one leaves behind. entry: what
+   the alliance's log says of it, when it is not simply that it left */
+export function leaveWrite(tx, db, uid, { aid, ref, A, S, wasLeader, gl, recent, took, marked, mk, over, list }, { nm, now = Date.now(), bar = 0, entry } = {}) {
   unseat(tx, db, S, aid); putSeats(tx, S, A.reg, now);
   if (over) { dissolve(tx, db, ref, A, list); return { gone: aid, marked: false }; }
-  logged(A, { k: 'leave', a: uid, b: nm });
-  const extra = {}, until = Math.max(marked ? now + AL_GRANT.bar : 0, bar);
+  logged(A, { k: 'leave', a: uid, b: nm, ...(entry || {}) });
+  const extra = waitPut(A, uid) ? waitDoc(A) : {}, until = Math.max(marked ? now + AL_GRANT.bar : 0, bar);
   if (until > now) { A.bar = { ...barOf(A), [uid]: Math.max(until, Number(barOf(A)[uid]) || 0) }; extra.bar = A.bar; }
   if (marked) {
     for (const g of recent) g.lf = now;
@@ -775,11 +801,24 @@ export function leaveWrite(tx, db, uid, { aid, ref, A, S, wasLeader, gl, recent,
   return { gone: '', marked };
 }
 export async function leaveAfter(db, gone) { if (gone) { await dropPosts(db, gone); await faGone(db, gone, 'disband'); } }
+/* does a member at war wait for peace to leave its defence pact (#850; functions/ca-pact.js)? Its last one goes at any time, and so does a
+   nation that has moved to another region. Its leader ends it (disband) only while nobody in it is at war. → the answer, when it does */
+async function leaveWaits(tx, db, e, uid, d, now) {
+  const { ref, A } = await load(tx, db, d);
+  if (!A.mem[uid] || Object.keys(A.mem).length < 2 || regOf(e) !== A.reg || !isPact(A.ty)) return null;
+  if (d.disband && A.ld === uid) { if ((await pactAtWar(tx, db, { A, now })).length) refuse('al_war_end', PACT_WHY.al_war_end); return null; }
+  const wars = await pactWars(tx, db, { A, uid, now });
+  if (!wars.length) return null;
+  waitSet(tx, db, { ref, A, uid, e: { k: 'out' }, wars, now });
+  return { ok: true, waits: true };
+}
 async function alLeave(db, who, d) {
   let gone = '';
   const r = await db.runTransaction(async tx => {
     gone = '';
     const e = await eligibility(tx, who, { linked: false, hidden: true }), now = Date.now();
+    const held = await leaveWaits(tx, db, e, who.uid, d, now);
+    if (held) return held;
     const L = await leaveRead(tx, db, who.uid, d, now, !!d.disband);
     if (!L) return { ok: true };
     const w = leaveWrite(tx, db, who.uid, L, { nm: nameOf(e.saved), now });
@@ -806,12 +845,48 @@ async function alRemove(db, who, d) {
     if (them === 'ld') throw new HttpsError('permission-denied', 'Nobody removes the leader.');
     if (me !== 'ld' && them !== 'm' && !(me === 's' && them !== 's')) throw new HttpsError('permission-denied', 'Only the leader can remove the holder of an office.');
     const [s, S] = await Promise.all([tx.get(db.doc('nations/' + id)), seats(tx, db, id)]);
+    /* at war, it goes at peace (#850) */
+    const wars = s.exists && (s.get('reg') || '') === A.reg ? await pactWars(tx, db, { A, uid: id, now }) : [];
+    if (wars.length) { waitSet(tx, db, { ref, A, uid: id, e: { k: 'out', by: who.uid }, wars, now }); return { ok: true, waits: true }; }
     delete A.mem[id]; if (A.cl && typeof A.cl === 'object') delete A.cl[id];
+    const off = waitPut(A, id);
     unseat(tx, db, S, aid); putSeats(tx, S, A.reg, now);
     logged(A, { k: 'remove', a: id, b: nameOf(s), x: who.uid });
-    tx.update(ref, { mem: A.mem, log: A.log, ...(A.cl && typeof A.cl === 'object' ? { cl: A.cl } : {}) });
+    tx.update(ref, { mem: A.mem, log: A.log, ...(off ? waitDoc(A) : {}), ...(A.cl && typeof A.cl === 'object' ? { cl: A.cl } : {}) });
     return { ok: true };
   });
+}
+/* what nation uid waits for, now that a war of its is over (functions/ca-pact-due.js): read before any write, then done. → null when it
+   waits for nothing; else {aid, e: its entry, rest: how many more wait behind it, …}, for waitWrite */
+export async function waitRead(tx, db, uid, now) {
+  const q = await tx.get(db.collection('alliances').where('wtl', 'array-contains', uid).limit(10));
+  const [one, ...rest] = waitOrder(q.docs.map(s => ({ aid: s.id, e: waitOf(s.data(), uid) })));
+  if (!one) return null;
+  const nat = await tx.get(db.doc('nations/' + uid)), { ref, A } = await load(tx, db, { aid: one.aid }), L = one.e.k === 'out' ? await leaveRead(tx, db, uid, { aid: one.aid }, now) : null;
+  return { ...one, rest: rest.length, nat, ref, A, L, S: L ? null : await seats(tx, db, uid) };
+}
+/* it leaves, or it joins as it would in peacetime: the account's same nation, in the alliance's region, not barred, with a seat free.
+   One that fits no more in the alliance has its invitation instead. → {k: 'out', 'in', 'asked' again, or '' for nothing, gone: the
+   alliance dissolved with its last member, for leaveAfter} */
+export function waitWrite(tx, db, uid, { aid, e, nat, ref, A, L, S }, now) {
+  const nm = nameOf(nat), drop = (k = '', more = {}) => { waitPut(A, uid); tx.update(ref, { ...more, ...waitDoc(A) }); return { k, gone: '' }; };
+  if (e.k === 'out') {
+    /* gone already, or made its leader since somebody removed it */
+    if (!L || (e.by && L.wasLeader)) return drop();
+    if (e.by) L.marked = false;
+    const { gone } = leaveWrite(tx, db, uid, L, { nm, now, entry: e.by ? { k: 'remove', x: e.by } : { x: 'peace' } });
+    return { k: 'out', gone };
+  }
+  if (!nat.exists || (nat.get('reg') || '') !== A.reg || (e.g !== null && nat.createTime.toMillis() !== e.g) || Number(barOf(A)[uid]) > now || !isPact(A.ty)
+    || A.mem[uid] || held(S).includes(aid) || S.s[seatTy(A.ty)] || held(S).length >= alSeats(Number(nat.get('pop')) || 0)) return drop();
+  if (count(A) >= alPlaces(A.xp, A.pj)) {
+    const ivb = Object.fromEntries(Object.entries(A.ivb && typeof A.ivb === 'object' ? A.ivb : {}).filter(([k]) => A.iv[k]));
+    A.iv[uid] = now; ivb[uid] = e.by || A.ld;
+    return drop('asked', { iv: A.iv, ivb });
+  }
+  join(tx, db, aid, A, S, nm, now, e.by ? 'admit' : '', e.g === null ? undefined : e.g, e.by);
+  tx.update(ref, { mem: A.mem, iv: A.iv, rq: A.rq, xp: A.xp, log: A.log, ...waitDoc(A) });
+  return { k: 'in', gone: '' };
 }
 /* the leader gives an office (AL_OFFICES, within the seats its level allows), takes it back ('m'), or hands over the
    leadership ('ld': the leader who hands over becomes the Second when that office is free). Officers from before ('o')
@@ -996,11 +1071,15 @@ async function alPostDel(db, who, d) {
    computer nations whose values have drifted from the leader's leave, and a leader away for 7 days hands over to the
    longest-serving officer or member who has played in that time. A Hall of Chronicles adds a tenth a level. */
 async function alTally(db, who, d) {
+  const { dueAdd } = await import('./ca-resolver.js');
   const r = await db.runTransaction(async tx => {
     await eligibility(tx, who, { linked: false });
     const { aid, ref, A } = await load(tx, db, d);need(A, who.uid, 'm');
     const now = Date.now();
     if (now - (A.tt || 0) < TALLY_EVERY) return { ok: true, skipped: true };
+    /* whoever waits for peace to join or leave it (#850): is anyone at war, where that counts */
+    const apart = (A.wtl && A.wtl.length) || (A.tv && typeof A.tv === 'object' && isPact(A.ty) !== isPact(A.tv.ty)) ? await pactHere(db, A.reg) : false, caSw = apart ? await caParts(db) : null;
+    const atWar = apart && A.tv ? (await pactAtWar(tx, db, { A, now })).length > 0 : false;
     const ids = Object.keys(A.mem), snaps = ids.length ? await tx.getAll(...ids.map(id => db.doc('nations/' + id))) : [];
     const recs = new Map(), at = new Map();
     /* a nation founded again since it joined (the same account, a new nation) is not the member that joined */
@@ -1068,7 +1147,9 @@ async function alTally(db, who, d) {
     let voted = '';
     if (V && AL_TYPES.includes(V.ty) && now >= (Number(V.end) || 0)) {
       voted = voteOutcome(A, V, now);
-      if (voted === 'pass') { applyType(tx, db, aid, A, V.ty, [...byId.values()], V.by || '', now); faTypeApply(tx, db, fp, A, A.ty, now); }
+      /* to or from a defence pact with a member at war: at peace (#850) */
+      if (voted === 'pass' && atWar && isPact(A.ty) !== isPact(V.ty)) voted = '';
+      else if (voted === 'pass') { applyType(tx, db, aid, A, V.ty, [...byId.values()], V.by || '', now); faTypeApply(tx, db, fp, A, A.ty, now); }
       else { A.tv = null; logged(A, { k: 'votefail', x: V.ty }); }
     }
     /* entries from before: written again in the new shape */
@@ -1086,7 +1167,11 @@ async function alTally(db, who, d) {
     if (chron > 0) { xp += chron; parts.chron = chron; }
     A.xp = (A.xp || 0) + xp; A.tt = now;
     if (xp) logged(A, { k: 'tally', x: String(xp), b: JSON.stringify(parts) });
-    tx.update(ref, { mem: A.mem, npc: A.npc, ld: A.ld, xp: A.xp, tt: A.tt, log: A.log, cl: A.cl, rs: A.rs, bar: A.bar, sr: A.sr, ...(voted ? { tv: null, ty: A.ty, tyAt: A.tyAt || 0 } : {}), ...(fp ? { dp: A.dp || {} } : {}) });
+    /* each of them is looked at once a day, should the end of its war have been missed; where the wars are not kept any more, nobody
+       waits. One that has left meanwhile does not wait to leave */
+    const waits = waitList(A);
+    for (const x of waits) { if (!apart || (x.k === 'out' && !A.mem[x.id])) waitPut(A, x.id); else dueAdd(tx, db, { reg: A.reg, parts: caSw, k: PACT_KIND, at: now, u: x.id, now }); }
+    tx.update(ref, { ...(waits.length ? waitDoc(A) : {}), mem: A.mem, npc: A.npc, ld: A.ld, xp: A.xp, tt: A.tt, log: A.log, cl: A.cl, rs: A.rs, bar: A.bar, sr: A.sr, ...(voted ? { tv: null, ty: A.ty, tyAt: A.tyAt || 0 } : {}), ...(fp ? { dp: A.dp || {} } : {}) });
     return { ok: true, xp, parts, ...(voted ? { voted } : {}) };
   });
   if (r.dissolved) await faGone(db, d.aid, 'disband');
@@ -1261,8 +1346,9 @@ export async function alDrop(db, uid) {
         }
         unseat(tx, db, S, aid); putSeats(tx, S, A.reg, now);
         logged(A, { k: 'leave', a: uid, x: 'gone' });
+        const off = waitPut(A, uid);
         if (A.ld === uid) { A.ld = successor(A); if (A.mem[A.ld]) delete A.mem[A.ld].r; }
-        tx.update(ref, { mem: A.mem, ld: A.ld, log: A.log, ...(A.cl && typeof A.cl === 'object' ? { cl: A.cl } : {}) });
+        tx.update(ref, { mem: A.mem, ld: A.ld, log: A.log, ...(off ? waitDoc(A) : {}), ...(A.cl && typeof A.cl === 'object' ? { cl: A.cl } : {}) });
       });
       if (gone) { await dropPosts(db, gone); await faGone(db, gone, 'disband'); }
     }
@@ -1615,6 +1701,8 @@ async function alMergeVote(db, who, d) {
       return { ok: true, failed: true };
     }
     if (a !== 'pass' || b !== 'pass') { tx.update(ref, { mg: M }); return { ok: true }; }
+    /* two defence pacts with a member at war become one at peace (#850), counted again then */
+    if (isPact(A.ty) && (await pactAtWar(tx, db, { A: { reg: A.reg, mem: { ...A.mem, ...B.mem } }, now })).length) { tx.update(ref, { mg: M }); return { ok: true, waits: true }; }
     const keepA = M.keep === aid, K = keepA ? { aid, ref, A } : { aid: M.o, ref: oref, A: B }, G = keepA ? { aid: M.o, ref: oref, A: B } : { aid, ref, A };
     await mergeInto(tx, db, K, G, now);
     gone = G.aid;
@@ -1649,12 +1737,14 @@ async function mergeInto(tx, db, K, G, now) {
   const mwh = { ...(KA.mwh || {}) }; for (const [id, v] of Object.entries(GA.mwh || {})) mwh[id] = (Number(mwh[id]) || 0) + (Number(v) || 0);
   const gl = [...(Array.isArray(KA.gl) ? KA.gl : []), ...(Array.isArray(GA.gl) ? GA.gl : [])].filter(g => g && typeof g === 'object').sort((a, b) => (b.t || 0) - (a.t || 0)).slice(0, AL_GRANT.keep);
   const ln = { ...(KA.ln || {}), ...(GA.ln || {}) };
+  /* who waited for peace to join the other joins this one (#850) */
+  for (const x of waitList(GA)) if (x.k === 'in' && !KA.mem[x.id] && !waitOf(KA, x.id)) waitPut(KA, x.id, x);
   KA.xp = mergedXp(KA.xp, GA.xp); KA.pj = mergedPj(KA.pj, GA.pj); KA.rs = rs; KA.mg = null;
   /* the gold vault: both vaults' bars, and each gilding at the higher of the two levels */
   const au = Math.max(0, Math.floor(Number(KA.au) || 0)) + Math.max(0, Math.floor(Number(GA.au) || 0)), gd = { ...(KA.gd && typeof KA.gd === 'object' ? KA.gd : {}) };
   for (const [k, v] of Object.entries(GA.gd && typeof GA.gd === 'object' ? GA.gd : {})) if (Object.prototype.hasOwnProperty.call(AL_GILD, k)) gd[k] = Math.min(AL_GILD[k].max, Math.max(Number(gd[k]) || 0, Number(v) || 0));
   logged(KA, { k: 'merged', b: line(GA.name, AL_NAME), x: G.aid });
-  tx.update(K.ref, { mem: KA.mem, npc: KA.npc, cl: KA.cl, rs, tr, dn, gr, mwh, gl, ln, xp: KA.xp, pj: KA.pj, au, gd, mg: null, log: KA.log });
+  tx.update(K.ref, { mem: KA.mem, npc: KA.npc, cl: KA.cl, rs, tr, dn, gr, mwh, gl, ln, xp: KA.xp, pj: KA.pj, au, gd, mg: null, log: KA.log, ...waitDoc(KA) });
   tx.delete(G.ref);
 }
 

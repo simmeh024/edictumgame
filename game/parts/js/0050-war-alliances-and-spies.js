@@ -953,8 +953,10 @@ function pairWar(a,b){
 function atWar(a,b){
   if(a===b||sameAlliance(a,b))return null;
   const d=pairWar(a,b);if(d.war)return {...d,direct:true};
-  if(!protectedNow(a))for(const x of alliesOf(a)){const w=pairWar(x,b);if(w.war&&w.agg===b)return {war:true,direct:false,since:w.since,defending:x,attacker:b};}
-  if(!protectedNow(b))for(const y of alliesOf(b)){const w=pairWar(a,y);if(w.war&&w.agg===a)return {war:true,direct:false,since:w.since,defending:y,attacker:a};}
+  /* where the server keeps the wars, only a computer nation is at war because its ally was attacked (2027-01-12-ca-pacts.js) */
+  const lone=typeof cptLone==='function'?cptLone:()=>false;
+  if(!protectedNow(a)&&!lone(a))for(const x of alliesOf(a)){const w=pairWar(x,b);if(w.war&&w.agg===b)return {war:true,direct:false,since:w.since,defending:x,attacker:b};}
+  if(!protectedNow(b)&&!lone(b))for(const y of alliesOf(b)){const w=pairWar(a,y);if(w.war&&w.agg===a)return {war:true,direct:false,since:w.since,defending:y,attacker:a};}
   return null;
 }
 function warWith(id){
@@ -999,7 +1001,7 @@ function frontier(T){
   frontMemo={T,k,res};
   return res;
 }
-/* One assault on one hex. Allies at war with the other side add half their strength. */
+/* One assault on one hex. Allies at war with the other side add half their strength; not where the server keeps the wars (cptOn). */
 function battle(T,cell,ai,bi,reach){
   const A=T.list[ai],B=T.list[bi];
   const idx=ids=>new Set(ids.map(id=>T.byId[id]).filter(i=>i!==undefined));
@@ -1007,7 +1009,7 @@ function battle(T,cell,ai,bi,reach){
   let kA=0,kB=0;
   for(let d=0;d<6;d++){const nb=MAP.nbr[cell*6+d];if(nb<0)continue;const o=T.owner[nb];if(o<0)continue;if(o===ai||aAl.has(o))kA++;else if(o===bi||bAl.has(o))kB++;}
   const share=x=>0.5*armyPower(x.n)/(1+hexDist(x.cap,cell)/15);
-  const helps=(set,enemyId)=>{const out=[];for(const j of set){const x=T.list[j],A2=allianceOf(x.id);if((x.npc&&A2&&!A2.npc)||atWar(x.id,enemyId))out.push({id:x.id,name:x.n.name,v:share(x)});}return out;};
+  const helps=(set,enemyId)=>{const out=[];if(typeof cptOn==='function'&&cptOn())return out;for(const j of set){const x=T.list[j],A2=allianceOf(x.id);if((x.npc&&A2&&!A2.npc)||atWar(x.id,enemyId))out.push({id:x.id,name:x.n.name,v:share(x)});}return out;};
   const attHelp=helps(aAl,B.id),defHelp=helps(bAl,A.id),sum=a=>a.reduce((s,h)=>s+h.v,0);
   const gap=reach?reach.gap:0,sea=reach?reach.amph:false,pA=pol(A.n);
   let terr=TERR_DEF[MAP.T[cell]];if(pA.mountainTroops)terr=1+(terr-1)/2;
@@ -1202,7 +1204,7 @@ function armyBlock(T,mi){
 function warControls(x){
   if(x.me||!S.nation||cellOf(S.nation.loc)<0)return '';
   const me=myId(),ws=warWith(x.id),now=Date.now(),nm=esc(x.n.name);
-  if(sameAlliance(me,x.id))return `<div class="war-box calm"><p><b>${nm} is your ally.</b> Your armies fight together: allied troops join each other’s attacks and defend each other’s land.</p></div>`;
+  if(sameAlliance(me,x.id))return `<div class="war-box calm"><p><b>${nm} is your ally.</b> ${typeof cptOn==='function'&&cptOn()?'Each of you is at war only when it joins the war itself: one that is attacked calls the other to arms.':'Your armies fight together: allied troops join each other’s attacks and defend each other’s land.'}</p></div>`;
   if(ws.war){
     let body;
     if(!ws.direct)body=ws.attacker===me?`<p>You attacked their ally ${esc(nameOf(ws.defending))}, so ${nm} has joined the war. It ends when you make peace with ${esc(nameOf(ws.defending))}.</p>`:`<p>${esc(nameOf(ws.attacker))} attacked your ally ${esc(nameOf(ws.defending))}, so you are at war too. ${reachableFrom(territory(),x.id)?'Select one of their hexes outlined in red to strike back.':esc(OUT_OF_REACH)}</p>`;
@@ -1224,7 +1226,7 @@ function warControls(x){
   if(!canFeature(S.nation,'war'))return `<div class="war-box calm"><p>Declaring war unlocks at ${fmtPopShort(featureAt('war'))} people. Until then, grow, trade and make friends.</p></div>`;
   if(!x.npc&&!canFeature(x.n,'war'))return `<div class="war-box calm"><p>${nm} has fewer than ${fmtPopShort(featureAt('war'))} people, so it is protected from war.</p></div>`;
   {const tb=tyWarBlock(x.id);if(tb)return `<div class="war-box calm"><p>${esc(tb)}</p><div class="row"><button type="button" class="btn ghost sm" data-act="dp-ty-go" data-id="${esc(x.id)}">Treaties</button></div></div>`;}
-  if(S.confirmWar===x.id){const def=alliesOf(x.id).map(nameOf);return `<div class="war-box"><p class="war-k">Declare war on ${nm}?</p><p>Your army can then attack their hexes within reach. Every attack costs money and morale${x.npc?`, and ${nm} will strike back`:''}.${def.length?` ${def.length===1?'Its ally':'Its allies'} ${esc(list(def))} will defend it.`:''}</p><div class="row"><button class="btn danger solid" data-act="war-declare" data-id="${esc(x.id)}">Declare war</button><button class="btn ghost" data-act="war-cancel">Cancel</button></div></div>`;}
+  if(S.confirmWar===x.id){const def=alliesOf(x.id).map(nameOf);return `<div class="war-box"><p class="war-k">Declare war on ${nm}?</p><p>Your army can then attack their hexes within reach. Every attack costs money and morale${x.npc?`, and ${nm} will strike back`:''}.${typeof cptBeside==='function'&&cptOn()?cptBeside(x.id):def.length?` ${def.length===1?'Its ally':'Its allies'} ${esc(list(def))} will defend it.`:''}</p><div class="row"><button class="btn danger solid" data-act="war-declare" data-id="${esc(x.id)}">Declare war</button><button class="btn ghost" data-act="war-cancel">Cancel</button></div></div>`;}
   return `<div class="row" style="margin-top:16px"><button class="btn danger" data-act="war-ask" data-id="${esc(x.id)}">Declare war…</button></div>`;
 }
 function targetPanel(T,cell,reach){
@@ -1307,13 +1309,14 @@ function inviteAllyBase(id,aid){
   if(x.npc){const L=findNation(A.leader),a=affinity(x.n,L?L.n:S.nation);if(a<ALLY_MIN){say(`${x.n.name} declined. Its values are too far from your leader’s: affinity ${a} of the ${ALLY_MIN} needed.`);return;}}
   if(alFull(A)){say(`${A.name} has no place left. More places come with renown and an Alliance Hall.`);return;}
   return alAct('alInvite',{aid:A.id,id},r=>{
+    if(r.waits){say(cptSaid('let',A.name,id));return;}
     /* a computer nation is noted here; a player let in is noted from its membership (alAdmitSync), as one is that accepts an invitation later */
     if(r.joined&&x.npc)alLog('aladmit',id,x.n.name,A.name);
     say(r.joined?`${x.n.name} has joined ${A.name}.`:`Invitation sent to ${x.n.name}. They join when they accept.`);});
 }
 function withdrawAlly(id){
   const A=alMine();if(!A||!A.srv)return;
-  if(A.members.includes(id)||A.doc.npc[id])return alAct('alRemove',{aid:A.id,id},()=>{alLog('alremove',id,nameOf(id),A.name);});
+  if(A.members.includes(id)||A.doc.npc[id])return alAct('alRemove',{aid:A.id,id},r=>{if(r.waits){toast(cptSaid('off',A.name,id));return;}alLog('alremove',id,nameOf(id),A.name);});
   return alAct('alUninvite',{aid:A.id,id});
 }
 function joinAlliance(aid,note){
@@ -1324,12 +1327,13 @@ function joinAlliance(aid,note){
   if(alSeatsHeld(myId())>=alSeatsFor(popNow(S.nation))){AL.msg=alSeatsMsg();toast(AL.msg);alPaint();return;}
   if(A.legacy){alMigrateNow(A);AL.msg=`${A.name} is moving to the new alliance office. Try again in a moment.`;alPaint();return;}
   return alAct('alRequest',{aid,x:String(note||'').slice(0,200)},r=>{
+    if(r.waits){AL.msg=cptSaid('in',A.name);toast(AL.msg);return;}
     if(r.joined){alLog('aljoin',aid,A.name);AL.tab='alliance';AL.ty=ty;AL.sub='members';toast(`${S.nation.name} has joined ${A.name}.`);}
     else{AL.msg=`Request sent. You join ${A.name} when its leader or an officer approves.`;toast('Request sent to '+A.name+'.');}});
 }
 function alDecline(aid){return alAct('alCancel',{aid,decline:true});}
 function alCancelRequest(aid){return alAct('alCancel',{aid});}
-function alAnswerRequest(id,yes,aid){const A=alById(aid)||alMine();if(!A||!A.srv)return;return alAct('alAnswer',{aid:A.id,id,yes:!!yes},r=>{/* the admission is noted from its membership (alAdmitSync) */if(yes&&r.why==='seats')toast(`${nameOf(id)} is in as many alliances as its people allow.`);else if(yes&&r.why==='gone')toast(`${nameOf(id)} has joined another ${AL_TY_UI[A.ty]?AL_TY_UI[A.ty].n.toLowerCase():'alliance'} or left the region.`);});}
+function alAnswerRequest(id,yes,aid){const A=alById(aid)||alMine();if(!A||!A.srv)return;return alAct('alAnswer',{aid:A.id,id,yes:!!yes},r=>{/* the admission is noted from its membership (alAdmitSync) */if(r.waits)toast(cptSaid('let',A.name,id));else if(yes&&r.why==='seats')toast(`${nameOf(id)} is in as many alliances as its people allow.`);else if(yes&&r.why==='gone')toast(`${nameOf(id)} has joined another ${AL_TY_UI[A.ty]?AL_TY_UI[A.ty].n.toLowerCase():'alliance'} or left the region.`);});}
 /* how many alliances the player's people allow, and when the next opens */
 function alSeatsMsg(){const nx=alSeatNext(popNow(S.nation));return `Your nation has no free alliance slot.${nx?` The next slot opens at ${fmtPopShort(nx)} people. Grow your population or leave an alliance first.`:' Leave an alliance first.'}`;}
 function leaveAlliance(aid){
@@ -1340,6 +1344,7 @@ function leaveAlliance(aid){
     if(n.alli){n.log.unshift({t:now,k:'aldisband',a:myId(),b:n.alli.name});delete n.alli;}else n.log.unshift({t:now,k:'alleave',a:A.id,b:A.name});
     n.allyOf='';n.alLeft=now;n.log=n.log.slice(0,60);commit(n);render();toast(lead?A.name+' has been dissolved.':'You have left '+A.name+'.');return;}
   return alAct('alLeave',{aid:A.id,disband},r=>{S.alDisband=false;
+    if(r.waits){toast(cptSaid('out',A.name));return;}
     alLog(r.dissolved?'aldisband':'alleave',r.dissolved?myId():A.id,A.name);
     toast(r.dissolved?A.name+' has been dissolved.':'You have left '+A.name+'.'+(r.marked?` It was soon after supplies from its treasury: the ledger says so, and ${A.name} is closed to you for ${Math.round(AL_RULES.grant.bar/DAY)} days.`:''));});
 }
