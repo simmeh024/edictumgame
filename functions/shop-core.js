@@ -40,6 +40,11 @@ export const clubReleased = now => [...VIP_COLLECTION, ...CLUB_DROPS.filter(d =>
 /* a paid month's choice stays open this long after the month ends: a month with nothing left to choose waits for the
    next pieces, and a member who missed a month can still choose for it */
 export const PICK_GRACE = (CAT.products.vip.pickGraceDays || 35) * 86400000;
+/* A pack every paid month (the owner, 1 January 2027): each month that was paid for (a monthly payment, a calendar month of
+   a longer one, a month bought as a gift) brings its member one permanent pack of their choice, chosen like the monthly
+   piece (packPeriod) and kept for good. Months that ended before packFrom bring none, and neither do free days of the Club:
+   the Founder's thirty, days won in the game, a membership an admin gave. */
+export const CLUB_PACK_FROM = Date.parse(CAT.products.vip.packFrom) || Infinity;
 /* The Chancery seals a player may show beside the nation's name, by months of membership: the plain seal (0) while a
    member, and the others once that many months have begun, kept for good. Nothing is shown unless the player chooses. */
 export const SEALS = CAT.products.vip.seals || {};
@@ -62,10 +67,10 @@ export const caseCloses = c => Date.UTC(Number(c.m.slice(0, 4)), Number(c.m.slic
 export const caseAnswers = (c, a) => { const out = []; for (const o of Array.isArray(a) ? a.slice(0, c.ch) : []) { if (![0, 1, 2].includes(o)) break; out.push(o); } return out; };
 export const caseDone = (c, a) => caseAnswers(c, a).length === c.ch;
 /* the Club perks counted when members use them (Club idea 17, functions/shop.js perk; the admin portal's Shop statistics):
-   the monthly pick, the seal, presets, the Bureau's own dashboard, the Chronicle, a Club poster look, Club letter paper,
+   the monthly pick, the month's pack, the seal, presets, the Bureau's own dashboard, the Chronicle, a Club poster look, Club letter paper,
    an anthem draft past the free ones, the Chancery board, boxed advertisements, a desk holding more than five edicts, a
    construction queue holding more than five works (until 24 December 2026, when it became five for everyone), a Chancery Case, and (anyone) the Club's preview on the Shop page */
-export const PERKS = ['pick', 'seal', 'preset', 'bureau', 'chronicle', 'poster', 'paper', 'anthem', 'board', 'adbox', 'desk', 'queue', 'case', 'preview', 'letters', 'layout'];
+export const PERKS = ['pick', 'pack', 'seal', 'preset', 'bureau', 'chronicle', 'poster', 'paper', 'anthem', 'board', 'adbox', 'desk', 'queue', 'case', 'preview', 'letters', 'layout'];
 /* the epithets a member's decided cases keep */
 export const caseKeeps = cases => CASES.filter(c => cases && caseDone(c, cases[c.m])).map(c => c.keep);
 /* The packs an admin may give a player for free (the admin portal's player page; functions/admin.js, pack): every one-off
@@ -139,6 +144,9 @@ export const xmasPacks = now => GRANTABLE.filter(p => {
   const P = CAT.products[p], from = Date.parse(P.from), until = Date.parse(P.until);
   return !P.giftOnly && !P.choose && !(now < from) && !(now >= until);
 });
+/* the packs a paid month of the Club can bring: the ones on sale for good (never one that leaves the Shop again), which the
+   shop has a price for (priced) */
+export const clubPacks = (now, priced = () => true) => xmasPacks(now).filter(p => !CAT.products[p].until && priced(p));
 /* The Signature Set (the owner, 27 December 2026: a premium starter set; on sale beside the Founder's Package since the 28th): its own
    pieces, the Card Pack (includes) and packs of the buyer's choice (choose), chosen after it is paid for (functions/shop.js,
    step spick; shopSet/{uid} {p: {pack: when}}) and owned while the set is. One who holds the Card Pack another way chooses
@@ -310,6 +318,9 @@ export function months(p) {
      adjs  [{txn, action, type, status, all?, full?}]: adjustments to them
      subs  {id: {status, period, cancelAt, next, firstTxn, dup}}: its subscriptions
      picks {periodStart: cosmetic}: the Chancery Club's monthly picks
+     packs {month: {p, t}}: the pack chosen for each paid month of the Club, and when; month is the payment's id, with _1,
+           _2, … for the later months of a payment that covers several (out.vip.per[].k). Owned from then for good, for as
+           long as the payment stands
      cases {'YYYY-MM': [answers]}: Chancery Cases decided (CASES): each month decided in full keeps its epithet
      now   the server's time: which paid months to keep for picking (without it, the last three)
      comp  {at, until}: a membership an admin granted for free (shopComp/{uid}), counted like a paid one
@@ -329,12 +340,12 @@ export function months(p) {
      grants {p: at}: packs an admin gave for free (shopGrant/{uid}; GRANTABLE), each owned from when it was given, on the
            same terms as the founders' gift
    → {owns: {founder?, idpack?: when paid}, fgift?: the pack the gift gave, xgift?: the pack the Christmas present gave, granted: {p: when given, for the packs a grant gave},
-      set?: {n: how many packs the Signature Set brings, p: [the ones chosen]}, pass: {season: when paid}, vip: null | {until, from, runs: [{s, e}], per: [{s, e}], status, plan, cancelAt, renews, n, m, f},
+      set?: {n: how many packs the Signature Set brings, p: [the ones chosen]}, pass: {season: when paid}, vip: null | {until, from, runs: [{s, e}], per: [{s, e, k?: the paid month, for its pack}], status, plan, cancelAt, renews, n, m, f},
       gifts: [{p, from, t, txn}], refunds: [{txn, why, item?, p?}], cancels: [{sub, why}], notes: [{k, txn, t, st, p?}], cosmetics: [ids shown to other players],
       cr: [{s, e}], when it was a member, without the three days and the weeks that only show what the Club has}
    A month of the Club given as a gift begins when it is paid, or where the membership already paid for ends; a month
    won begins the same way, after whatever is paid, given or granted, so it is never spent on days already covered. */
-export function entitlement({ txs = [], adjs = [], subs = {}, picks = {}, cases = {}, now, comp = null, prizes = [], shortPrizes = [], fivePrizes = [], weekPrizes = [], fgift = null, xgift = null, set = null, grants = {}, won = {}, founderDays = null }) {
+export function entitlement({ txs = [], adjs = [], subs = {}, picks = {}, packs = {}, cases = {}, now, comp = null, prizes = [], shortPrizes = [], fivePrizes = [], weekPrizes = [], fgift = null, xgift = null, set = null, grants = {}, won = {}, founderDays = null }) {
   const out = { owns: {}, granted: {}, vip: null, gifts: [], refunds: [], cancels: [], notes: [], cosmetics: [], cr: [], pass: {} };
   /* a checkout this server opened, or a renewal of a subscription one of those started */
   const valid = txs.filter(t => t.status === 'completed' && t.ok && (t.ck || t.sub && subs[t.sub]));
@@ -378,7 +389,11 @@ export function entitlement({ txs = [], adjs = [], subs = {}, picks = {}, cases 
      was given stands (the gift adds nothing), and one made after (a checkout left open) is the second payment, and refunded.
      A pack a gift before it already gave is owned through that. */
   const given = new Set([out.fgift, out.xgift]);
-  for (const [list, free] of [[won, null], [grants, out.granted]]) for (const [p, at] of Object.entries(list && typeof list === 'object' ? list : {})) {
+  /* the packs of the Club's paid months: each while the payment that brought it stands (a refund or a chargeback of the
+     month takes its pack back; the end of the membership does not) */
+  const stands = new Set(valid.filter(t => (CLUB.includes(t.product) && t.sub || GIFT_MONTH.includes(t.product) && t.ck) && !voided(t.id, adjs)).map(t => t.id));
+  const monthly = Object.fromEntries(Object.entries(packs && typeof packs === 'object' ? packs : {}).filter(([k, x]) => x && (stands.has(k) || stands.has(k.replace(/_\d{1,2}$/, '')))).map(([, x]) => [x.p, Number(x.t) || 0]));
+  for (const [list, free] of [[won, null], [monthly, null], [grants, out.granted]]) for (const [p, at] of Object.entries(list && typeof list === 'object' ? list : {})) {
     if (!GRANTABLE.includes(p) || !Number.isFinite(at) || at <= 0 || given.has(p)) continue;
     const o = owners[p], later = o && o.t.paid > at && refundState(o.t.id, adjs, o.u) !== 'rejected';
     if (later) refund(o.t, 'duplicate', o.u);
@@ -484,7 +499,8 @@ export function entitlement({ txs = [], adjs = [], subs = {}, picks = {}, cases 
   }
   if (kept.length) {
     /* a paid year in calendar months; a paid month stays as Paddle billed it (its end need not be a calendar month on) */
-    const per = kept.flatMap(p => { const q = { s: p.s, e: p.e, sub: p.sub, plan: p.plan }; return p.plan === 'year' || p.plan === 'quarter' || p.plan === 'comp' ? months(q) : [q]; }).sort((a, b) => a.s - b.s), runsOf = ps => { const o = []; for (const p of ps) { const r = o[o.length - 1]; if (r && p.s <= r[1] + RUN_GAP) r[1] = Math.max(r[1], p.e); else o.push([p.s, p.e]); } return o; }, runs = runsOf(per);
+    /* k names a month that was paid for (its payment, and which of its months): what its pack is kept under */
+    const per = kept.flatMap(p => { const q = { s: p.s, e: p.e, sub: p.sub, plan: p.plan }, k = p.txn ? p.txn.id : ''; return (p.plan === 'year' || p.plan === 'quarter' || p.plan === 'comp' ? months(q) : [q]).map((m, i) => k ? { ...m, k: i ? k + '_' + i : k } : m); }).sort((a, b) => a.s - b.s), runsOf = ps => { const o = []; for (const p of ps) { const r = o[o.length - 1]; if (r && p.s <= r[1] + RUN_GAP) r[1] = Math.max(r[1], p.e); else o.push([p.s, p.e]); } return o; }, runs = runsOf(per);
     /* the time that opens the Club's rewards in Par Pari (ppClubRise): all of it but the trials */
     out.cr = runsOf(kept.filter(p => !p.trial).sort((a, b) => a.s - b.s)).map(r => ({ s: r[0], e: r[1] }));
     const last = per.reduce((a, b) => b.e > a.e ? b : a), s = subs[last.sub] || {}, gift = last.plan === 'gift' || last.plan === 'comp' || last.plan === 'founder';
@@ -502,7 +518,7 @@ export function entitlement({ txs = [], adjs = [], subs = {}, picks = {}, cases 
       if (!now || p.s <= now) m++; else f.push(p.s);
     }
     /* maps, not pairs: Firestore stores no arrays inside arrays */
-    out.vip = { until, from: runs[runs.length - 1][0], runs: runs.slice(-4).map(r => ({ s: r[0], e: r[1] })), per: (keep.length ? keep.slice(0, 14) : per.slice(-3)).map(p => ({ s: p.s, e: p.e })),
+    out.vip = { until, from: runs[runs.length - 1][0], runs: runs.slice(-4).map(r => ({ s: r[0], e: r[1] })), per: (keep.length ? keep.slice(0, 14) : per.slice(-3)).map(p => ({ s: p.s, e: p.e, ...(p.k ? { k: p.k } : {}) })),
       status, plan: last.plan, cancelAt: gift ? 0 : s.cancelAt || 0, renews: !gift && status === 'active' && !s.cancelAt && !s.pauseAt ? s.next || 0 : 0, n: per.length, m, f: f.slice(0, 13) };
     /* a pause set or under way (Club idea 2): when it begins and when Paddle bills again */
     if (!gift && s.pauseAt) { out.vip.pauseAt = s.pauseAt; if (s.resumeAt) out.vip.resumeAt = s.resumeAt; }
@@ -520,6 +536,12 @@ export function pickPeriod(vip, now, picks = {}) {
   const per = vip && Array.isArray(vip.per) ? vip.per : [];
   return per.filter(p => p.s <= now && now < p.e + PICK_GRACE && !(picks && picks[p.s])).sort((a, b) => a.s - b.s)[0] || null;
 }
+/* the paid month a pack is for: the earliest one begun by now with no pack chosen yet, while its choice is open (as long as
+   the monthly piece's), or null */
+export function packPeriod(vip, now, packs = {}) {
+  const per = vip && Array.isArray(vip.per) ? vip.per : [];
+  return per.filter(p => p.k && p.e > CLUB_PACK_FROM && p.s <= now && now < p.e + PICK_GRACE && !(packs && packs[p.k])).sort((a, b) => a.s - b.s)[0] || null;
+}
 /* months of membership begun by now; a seal held now */
 export function tenure(vip, now) {
   if (!vip || typeof vip !== 'object') return 0;
@@ -530,8 +552,9 @@ export function sealHeld(id, vip, now) {
   return SEALS[id] ? tenure(vip, now) >= SEALS[id] : now < vip.until;
 }
 /* the seal shown by one who has chosen none of its own (shop.seal never set): the best it holds now, or none ('' chosen
-   is none at all). SEAL_V: the version of that rule, so records worked out before it (shop sv) are worked out again */
-export const SEAL_V = 2;
+   is none at all). SEAL_V: the version of that rule, so records worked out before it (shop sv) are worked out
+   again. 3 (January 2027): the paid months of a membership carry the payment they came with (vip.per k), for their packs */
+export const SEAL_V = 3;
 export function sealBest(vip, now) {
   let best = '', most = -1;
   for (const [id, m] of Object.entries(SEALS)) if (m > most && sealHeld(id, vip, now)) { best = id; most = m; }

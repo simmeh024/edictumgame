@@ -29,9 +29,9 @@ adds prestige, rank, resources or strength.
 | Bestiary Pack | `beastpack` | €1.99 | one payment, permanent, optional (offered once its Paddle price is set) | twenty pieces (28 grants) after the old books of beasts. Eight beasts, each a charge for the arms and, through its twin, an emblem for the flag: `c-dragon`/`e-dragon` Dragon, `c-griffin`/`e-griffin` Griffin, `c-unicorn`/`e-unicorn` Unicorn, `c-pegasus`/`e-pegasus` Pegasus, `c-seahorse`/`e-seahorse` Sea-horse (Flag Studio round five, FG5_ART) and, added 30 November 2026, `c-cockatrice`/`e-cockatrice` Cockatrice, `c-hydra`/`e-hydra` Hydra, `c-salamander`/`e-salamander` Salamander (BST_ART). Twelve more, from the same day: `sh-wyvern` Wyvern shield, `fp-serpent` Serpent (flag pattern), `f-ouroboros` Ouroboros (flag frame), `p-scales` Dragon Scales and `p-feathers` Griffin Feathers (banner patterns), `s-dragons` Here Be Dragons (edict stamp), `pn-hoard` Dragon’s Hoard (beside the capital on the map), `te-scales` Dragon Scale (land on the map), `cd-bestiary` Bestiary Folio (card), `lp-i-bestiary` Illuminated Bestiary (letter paper), `ls-e-griffin` Griffin Seal, `t-dragontamer` “the Dragon-Tamer”. The emblems are in FG_EU, so they fly only on the flags of nations that hold them; the owner kept the price at €1.99 for the twenty |
 | Winter Pack | `winterpack` | €1.99 | one payment, sold from 1 December 2026 00:00 UTC until 30 December 2026 23:59:59 UTC (the catalogue's `from` and `until`; the server refuses `not_yet` before and `sale_ended` after, alone or in a basket, and the game's `shopWin` keeps the card off the shelf outside them), optional (offered once its Paddle price is set) | twenty pieces of deep winter, one or more for every part of Customise that takes pieces: the epithet `t-evergreen`, the Reindeer as emblem and charge (`e-reindeer`, `c-reindeer`), the Northern Lights flag pattern (`fp-aurora`), the Icicle shield (`sh-icicle`), two portrait pieces (`rp-ushanka` headwear 27, `rp-scarf` detail 19), the Hoarfrost frame (`f-hoarfrost`), the Fair Isle Knit banner (`p-fairisle`), the Ice Palace beside the capital (`pn-icepalace`), the Until the Thaw stamp (`s-thaw`), the Frozen Lake card (`cd-frozenlake`), Fresh Snowfall land (`te-snow`), Sledge Tracks border (`tb-sledge`), Frosted Window paper (`lp-i-frost`), the Ice Crystal seal (`ls-w-crystal`), Sleigh Post postage (`lm-sleigh`), the Snow Globe passport stamp (`ps-snowglobe`), the Ice Crystals banknote engraving (`cn-crystal`) and the Glacier Blue accent (`a-glacier`); drawn in its own section of the game after Christmas on Willow Street |
 | Valentine’s Pack | `valpack` | €0.99 | one payment, sold from 1 February 2027 00:00 UTC until 14 February 2027 23:59:59 UTC (the catalogue's `from` and `until`, kept by the server and by `shopWin` as the Winter Pack's are), optional (offered once its Paddle price is set) | twelve pieces: the Sweetheart shield (`sh-heart`, CZ_SH_SHOP), the Lovebirds as charge and emblem (`c-lovebirds`, `e-lovebirds`: two doves beak to beak under a heart), the Paper Lace flag frame (`f-lace`), the Hearts banner pattern (`p-hearts`), the Sealed with a Kiss stamp (`s-swak`), the Lovers’ Bridge beside the capital (`pn-lovebridge`, map and Shop), the Valentine card (`cd-valentine`), Love Letter paper (`lp-i-love`), the Heart Seal (`ls-v-heart`), the epithet “the Beloved” (`t-beloved`) and the Rose Red accent (`a-rosered`). Drawn in `game/parts/js/2026-12-17-valentine-pack.js`; the card sits on the Limited shelf while on sale and for good once owned; giftable |
-| The Chancery Club | `vip` | €4.99 a month | subscription | ten waiting edicts instead of five, one cosmetic each paid month from its collection (kept; two new pieces join it each month), a Chancery seal beside the nation's name if the player chooses, five design presets, the Expanded National Chronicle |
-| The Chancery Club, yearly | `vipyear` | €49.99 a year | subscription, optional | the same membership, paid for a year (two months free); one cosmetic pick each calendar month of the paid year |
-| The Chancery Club, every three months | `vipq` | €12.99 every three months | subscription, optional (offered once its Paddle price is set; added 20 December 2026) | the same membership, paid three months at a time; one cosmetic pick each of its three calendar months |
+| The Chancery Club | `vip` | €4.99 a month | subscription | one permanent pack of the member's choice each paid month (kept), ten waiting edicts instead of five, one cosmetic each paid month from its collection (kept; two new pieces join it each month), a Chancery seal with the nation's own arms beside its name unless the player hides it, five design presets, the Expanded National Chronicle |
+| The Chancery Club, yearly | `vipyear` | €49.99 a year | subscription, optional | the same membership, paid for a year (two months free); one pack and one cosmetic to choose each calendar month of the paid year |
+| The Chancery Club, every three months | `vipq` | €12.99 every three months | subscription, optional (offered once its Paddle price is set; added 20 December 2026) | the same membership, paid three months at a time; one pack and one cosmetic to choose each of its three calendar months |
 | A month of the Club, as a gift | `giftvip` | €4.99 | one payment, gift only, optional | a month of membership for another nation, from when it is paid or from where its paid membership ends |
 
 **Portrait pieces in every pack (14 November 2026).** Each pack besides the Mayan Pack also grants two portrait pieces
@@ -152,7 +152,7 @@ catalogue and from every place the game or the server asks whether a player is a
 | Winter Pack | `winterpack` | looks: twenty pieces, one or more for every part of Customise; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
 | Spartan Pack | `sparpack` | looks: thirty pieces after Sparta's hoplites (the Hoplon shield, the Phalanx flag pattern, the Spear Line border, the Corinthian helmet portrait piece); a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine: named after soldiers' kit, but every piece is drawn and changes nothing an army does. The nearest to the line in name only |
 | Valentine's Pack | `valpack` | looks: twelve pieces; a chat nameplate, a Moon landmark and a Par Pari card back (22 December 2026) | Fine |
-| The Chancery Club | `vip` | the Club perks C2 to C10 below | C2 nearly breaks the rule; C1 is settled |
+| The Chancery Club | `vip` | the Club perks C2 to C15 below | C2 nearly breaks the rule; C1 is settled |
 | The Chancery Club, yearly | `vipyear` | the same Club, paid for a year | As `vip`: C2 nearly breaks the rule; C1 is settled |
 | The Chancery Club, every three months | `vipq` | the same Club, paid for three months at a time (added on the owner's pick, 20 December 2026, with C1 then still open) | As `vip`: C2 nearly breaks the rule; C1 is settled |
 | A month of the Club, as a gift | `giftvip` | the same Club, for a month, for another nation | As `vip`: C2 nearly breaks the rule; C1 is settled |
@@ -160,7 +160,7 @@ catalogue and from every place the game or the server asks whether a player is a
 Elsewhere in the catalogue: `sale` and `bundle` are prices, `founderGift` names three of the packs above, and `xmasGift` is when the Christmas present may be chosen (any one of the packs above on sale then, free).
 
 **The Club's perks.** The catalogue's `vip` carries `edicts`, `presets`, `chronicleMonths`, `collection`,
-`drops`, `seals`, `cases` and `pickGraceDays`; the rest come from the game's checks of membership.
+`drops`, `seals`, `cases`, `packFrom` and `pickGraceDays`; the rest come from the game's checks of membership.
 
 | | Perk | Where | Touches | Verdict |
 |---|---|---|---|---|
@@ -178,6 +178,7 @@ Elsewhere in the catalogue: `sale` and `bundle` are prices, `founderGift` names 
 | C12 | The letter desk (`letters`, 20 December 2026): up to eight labels of one's own beside the five everyone has, letters pinned in a conversation (ten each, forty in all), twelve letter templates; kept in the letters' private settings | the Messages page | none: how a player files and writes letters; what anyone can send or receive is the same | Fine |
 | C13 | Your layout (`layout`, 20 December 2026): the Overview's sections in one's own order or hidden, and a compact layout on the device | Settings › Display | none: the same page arranged, nothing more on it | Fine |
 | C14 | A second reward at every rank-up in Par Pari (30 December 2026; docs/par-pari.md › Club rewards at every rank-up): twenty-one a season, opened by the ranks a nation reaches as everyone does | Par Pari, Customise, the Card Studio | none: looks only, and a scene on the winner's own screen; Seals, cards and matches are the same for everyone | Fine |
+| C15 | One permanent pack a paid month, of the member's choice (`packFrom`; 1 January 2027, the owner's pick): one of the packs always on sale, whose pieces this audit reads in their own rows | the Shop's Club tab and the pack's own page | none: looks only, the same pieces anyone can buy | Fine |
 
 **For the owner to decide** (and then sign off this audit, here, with the date):
 
@@ -243,6 +244,26 @@ Signed off by the owner: *not yet*.
 - **A month's choice stays open.** The pick is for the earliest paid month begun and not yet chosen for, until five
   weeks after that month ends (`pickGraceDays`, `pickPeriod`): a member who missed a month, or held everything, can still
   choose for it. A month whose choice is not made by then lapses.
+- **A pack every paid month (1 January 2027, the owner's pick).** Each month that was paid for brings its member one pack
+  of their choice, kept for good: a monthly payment, each calendar month of a quarter or a year, a month bought as a gift.
+  The Founder's thirty days, days won in the game and a membership an admin gave bring none. `vip.per[].k` names a paid
+  month by its payment (`txn_…`, then `txn_…_1`, `txn_…_2` for the later months of a longer one), so a month whose dates
+  move keeps its choice; `packPeriod` picks the earliest one with no pack yet, open as long as the monthly piece's choice
+  (`pickGraceDays`). Months that ended before `vip.packFrom` bring none; the one under way then does.
+  - What can be chosen (`clubPacks`, the game's `cpkAvail`): one-off packs on sale for good that have a price in the
+    shop's settings. Never the Founder's Package, the Signature Set (it chooses packs itself) or a pack with an end date.
+  - Step `cpack {p}` keeps the choice in `shop/{uid}.packs {month: {p, t}}`. It is final; the same pack sent again is
+    answered as before. `entitlement` (`packs`) grants it while the month's payment stands: a refund or a chargeback of the
+    month takes the pack back, leaving the Club does not. A later payment for a pack already chosen is refunded as a
+    duplicate, as for a pack won.
+  - The game: `js/2027-01-12-club-pack.js`. The choice is on the Club tab, in the Shop's Club strip, in the bell, in the
+    first week's list, and on the page of each pack the member could take instead of paying for it. `cpkWorth` is the box
+    beside Join: what a pack costs by itself and, while it is on sale, the Season Pass, whose rewards the Club includes.
+- **The seal carries the nation's arms (1 January 2027, the owner's pick).** In place of the quill stands the main charge of
+  the arms, in one ink and large (`clubSealDevice`, 0650: readable at the 15 pixels of a chat line); arms without a charge
+  show their divided shield. Every game draws it from the nation's own record, so nothing new is published, except `q: 1` in
+  `finery/{uid}.cl` for a member who prefers the quill (step `seal {q: true}`, `shop/{uid}.sealq`). A nation that shows no
+  arms has the quill.
 - **Chancery seals.** A member may show a seal beside the nation's name (with the Founder's badge: its page, the region
   board, the Assembly, news comments). `vip.seals` maps each to the months of membership it needs: `csl-member` (0: while
   a member), `csl-brass` 3, `csl-silver` 6, `csl-gold` 12, `csl-grand` 24, the last four kept for good. Months count once

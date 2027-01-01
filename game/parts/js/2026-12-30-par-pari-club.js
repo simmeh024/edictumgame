@@ -223,7 +223,7 @@ const pclFit=()=>({clone,commit:n=>commit(n),bump:()=>{czVer++;},locked:id=>czLo
 let pclPass=()=>null;
 LZ_API.ppclub=()=>({S,PRP,SHOP,esc,RUNGS:PCL_RUNGS,season:pclSeason,art:()=>pcArt(1),who:n=>pclWho(n),full:pclFull,rank:r=>pruName(r),
   ranks:()=>pruRanks(S.nation&&S.nation.pprk),open:()=>pclRanks(SHOP.doc&&SHOP.doc.prc),ranksOf:v=>pclRanks(v),now:()=>shopNow(),member:()=>shopMember(),status:f=>shopStatus(f),price:p=>shopPay(p),
-  sells:p=>shopSells(p),plan:()=>cr4Plan(),PLAN:CR4_PLAN,cta:(p,l)=>shopCta(p,l),epithet:n=>czTitle(n),seal:()=>clubSealSVG('csl-member'),
+  sells:p=>shopSells(p),plan:()=>cr4Plan(),PLAN:CR4_PLAN,cta:(p,l)=>shopCta(p,l),epithet:n=>czTitle(n),seal:()=>clubSealSVG('csl-member'),worth:()=>cpkWorth(),
   own:pclOwn,tryK:id=>spotTryK(id),tryOn:(id,k)=>spotTry(id,k),show:id=>unlockShow(id),render:()=>render(),toast:x=>toast(x),call:x=>cbCall(x),
   fit:pclFit(),pass:pclPass()});
 /* a piece Customise cannot try on, on the nation itself: its own arms, passport, coin, banknote or leader */

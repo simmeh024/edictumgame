@@ -349,6 +349,7 @@
     "test:retro-pack": "python3 build.py && node test/retro-pack.mjs",
     "test:idcard-pack": "python3 build.py && node test/idcard-pack.mjs",
     "test:stained-glass": "python3 build.py && node test/stained-glass.mjs",
+    "test:club-pack": "python3 build.py && node test/club-pack-e2e.mjs",
     "test:signature-set": "python3 build.py && node test/signature-set.mjs",
     "test:season-pass": "python3 build.py && node test/season-pass.mjs",
     "test:state-banquet": "python3 build.py && node test/state-banquet.mjs",

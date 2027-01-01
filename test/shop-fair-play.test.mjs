@@ -48,7 +48,7 @@ const LOOKS = {
    convenience (the Club's comforts, none of them one of the six), club (gives the Club, and with it finding C2) */
 const FIELDS = {
   name: 'terms', kind: 'terms', added: 'terms', amount: 'terms', from: 'terms', until: 'terms', graceMinutes: 'terms', optional: 'terms',
-  giftable: 'terms', giftOnly: 'terms', includes: 'terms', choose: 'terms', daysBefore: 'terms', grantsV: 'terms', pickGraceDays: 'terms',
+  giftable: 'terms', giftOnly: 'terms', includes: 'terms', choose: 'terms', daysBefore: 'terms', grantsV: 'terms', pickGraceDays: 'terms', packFrom: 'terms',
   grants: 'looks', collection: 'looks', drops: 'looks', seals: 'looks', certificate: 'looks', cases: 'looks',
   edicts: 'convenience', presets: 'convenience', chronicleMonths: 'convenience',
   club: 'club', clubDays: 'club',
@@ -169,7 +169,7 @@ test('the rule and the audit are in docs/shop.md, with a row for every product a
   const sec = SEC;
   assert.match(sec, /never touch materials, gold, rare materials, timers, queue slots or units/, 'the rule, in its words');
   for (const p of IDS) assert.ok(sec.includes('`' + p + '`'), 'the audit has a row for ' + p);
-  for (const k of ['edicts', 'presets', 'chronicleMonths', 'collection', 'drops', 'seals', 'cases', 'clubDays']) assert.ok(sec.includes('`' + k + '`'), 'the audit reads the Club’s `' + k + '`');
+  for (const k of ['edicts', 'presets', 'chronicleMonths', 'collection', 'drops', 'seals', 'cases', 'packFrom', 'clubDays']) assert.ok(sec.includes('`' + k + '`'), 'the audit reads the Club’s `' + k + '`');
   assert.match(sec, /owner’s sign-off/i, 'it waits for the owner’s sign-off');
 });
 
