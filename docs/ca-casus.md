@@ -164,6 +164,7 @@ The server refuses it, with a code and a sentence (`CAS_WHY`):
 | `ca_cas_fade` | nobody has played the other nation for 25 days or more |
 | `ca_cas_peaceful` | the sender has a pacifist constitution |
 | `ca_cas_hex`, `ca_cas_city`, `ca_cas_leave` | a demand is not the other side's to give |
+| `ca_cas_away` | either of them is on leave ([ca-leave.md](ca-leave.md), #852) |
 | `ca_cas_gone`, `ca_cas_nation` | one of the two is not in the region |
 | `ca_cas_unset`, `ca_cas_bad` | a number is not set; the request is not a casus belli |
 

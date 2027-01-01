@@ -15,7 +15,7 @@ database.
 |---|---|---|---|
 | `caForces/{uid}` | the army record: `{div, rs, rv, …}`, its divisions with their battalion slots and each base's reserve ([docs/ca-divisions.md](ca-divisions.md), #800) | that nation alone | the server |
 | `caForces/{uid}/{kind}/{id}` | the rest of its forces, one collection per kind | that nation alone | the server |
-| `caPublic/{uid}` | the public summary: `{v, t, reg, bases, title?, sf?, bl?, wn?, ag?, mb?}` | anyone | the server |
+| `caPublic/{uid}` | the public summary: `{v, t, reg, bases, title?, sf?, bl?, wn?, ag?, mb?, lv?}` | anyone | the server |
 | `caBaseMap/{region}` | every public summary of the region in one document, which the region's pages follow ([docs/ca-base-map.md](ca-base-map.md), #1200) | anyone | the server |
 | `caNpc/{region}` | when the server last looked at that region's computer nations, and how far it came ([docs/ca-npc-armies.md](ca-npc-armies.md), #810) | nobody | the server |
 
@@ -54,7 +54,7 @@ army record with its mark `np`.
 
 | View | Fields | Who reads it |
 |---|---|---|
-| `public` | `bases`, `title`, `sf`, `bl` (until when a casus belli that ended without a battle counts against it) and `wn` (how often the demands of one were met without a shot, [ca-casus.md](ca-casus.md)), and `ag` (until when a war it began without a casus belli counts against it, [ca-undeclared.md](ca-undeclared.md)), and `mb` (when its military buildings moved to its first base, [ca-bld-move.md](ca-bld-move.md)) | everyone: `caPublic/{uid}` |
+| `public` | `bases`, `title`, `sf`, `bl` (until when a casus belli that ended without a battle counts against it) and `wn` (how often the demands of one were met without a shot, [ca-casus.md](ca-casus.md)), and `ag` (until when a war it began without a casus belli counts against it, [ca-undeclared.md](ca-undeclared.md)), and `mb` (when its military buildings moved to its first base, [ca-bld-move.md](ca-bld-move.md)), and `lv` (until when it is on leave, [ca-leave.md](ca-leave.md)) | everyone: `caPublic/{uid}` |
 | a defence-pact member's copy | (part 3) | the pact's members |
 | a spy's file | `dv` (how many divisions) and `st` (how strong together), each as a range, and `md` (the models seen), [ca-spies.md](ca-spies.md) (#853) | the spy's nation: `caForces/{uid}/spy/{nation}` |
 | a battle's report | its own side whole; of the enemy the division's number and type, the models that came and its losses by branch as a range, [ca-battle-report.md](ca-battle-report.md) (#834) | each side's nation: `caForces/{uid}/rep/{battle}` |

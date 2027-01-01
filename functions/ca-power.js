@@ -54,6 +54,7 @@ import { DAY, fadeClock, fadeStage } from './fade-rules.js';
 import { popOf } from './people-rules.js';
 import { WAR_COL } from './ca-war-core.js';
 import { warMine, warOf } from './war-rules.js';
+import { lvUntil, lvWar } from './ca-leave-core.js';
 
 export const POWER_PART = 'ca1';
 export const POWER_OP = 'caPower';
@@ -85,7 +86,7 @@ export const PROTECT_THEM = Object.freeze({
   powerAll: (nm, N) => `${nm} cannot attack you now: with its own, the armed forces against you would be ${N.power} times as strong as yours, or more.`,
 });
 /* the codes a refused declaration answers with, by those (the page undoes the war: game/parts/js/0410-state-storage.js) */
-export const DECLARE_CODE = Object.freeze({ openMe: 'ca_war_new', newMe: 'ca_war_new', open: 'ca_war_new', new: 'ca_war_new', people: 'ca_war_small', power: 'ca_war_small', peopleAll: 'ca_war_small', powerAll: 'ca_war_small' });
+export const DECLARE_CODE = Object.freeze({ openMe: 'ca_war_new', newMe: 'ca_war_new', open: 'ca_war_new', new: 'ca_war_new', people: 'ca_war_small', power: 'ca_war_small', peopleAll: 'ca_war_small', powerAll: 'ca_war_small', leaveMe: 'ca_cas_away', leave: 'ca_cas_away' });
 
 const fin = x => typeof x === 'number' && Number.isFinite(x);
 const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
@@ -169,6 +170,10 @@ export function gapWhy(a, b, C) {
 }
 /* the same as an answer: {why, until?} (until when a new nation is protected), and say, the sentence for it */
 const until = (why, a, b) => (why === 'new' ? { until: b.sf } : why === 'newMe' ? { until: a.sf } : {});
+/* a nation on leave begins no war, and nobody begins one with it: its public summary says until when (functions/ca-leave.js, #852).
+   it: the other way round, b at a, told to a's player */
+export const leaveOf = (x, now) => lvUntil(x && x.pub && x.pub.exists ? x.pub.get('lv') : 0, now);
+const leaveHolds = (a, b, now, it = false) => lvWar({ mine: leaveOf(a, now), theirs: leaveOf(b, now), nm: b.nm, it });
 const verdict = (why, a, b, say, nm, vals) => ({ why, ...until(why, a, b), ...(why ? { say: say[why](nm, protectWords(vals)) } : {}) });
 
 /* nations' facts for it, read in the caller's transaction: their saved records, summaries and fade holds.
@@ -210,6 +215,9 @@ export async function attackersOf(tx, db, { d, not, reg, now }) {
 export async function judged(tx, db, { uid, d, reg, vals, now, S }) {
   const M = S || await sidesRead(tx, db, [uid, d], { reg, now }), a = M.get(uid), b = M.get(d), C = protectCfg(vals);
   if (!a || !b) return { why: '' };
+  /* either of the two on leave (#852) */
+  const L = leaveHolds(a, b, now);
+  if (L) return L;
   let why = protectWhy(a, b, C, now);
   /* and whoever attacks it already, together with this one */
   const more = why || b.stage !== 'active' ? [] : await attackersOf(tx, db, { d, not: uid, reg, now }), them = more.length ? [...(await sidesRead(tx, db, more, { reg, now })).values()].filter(Boolean) : [];
@@ -335,7 +343,7 @@ export async function powerAnswer(tx, db, { uid, foe, reg, parts, vals, now = Da
   for (const x of [...onB, ...onA]) if (x.uid === uid || x.uid === foe) x.power = S.get(x.uid).power;
   const title = titleKeep(tx, db, a, { reg, parts, vals, now }), C = protectCfg(vals), small = b ? gapWhy(a, b, C) : '';
   return { ok: true, power: a.power, title, sf: a.sf > now ? a.sf : 0,
-    ...(b ? { vs: { out: verdict(protectAll(a, b, onB, C, now), a, b, PROTECT_WHY, b.nm, vals), in: verdict(protectAll(b, a, onA, C, now), b, a, PROTECT_THEM, b.nm, vals), spy: verdict(small, a, b, SPY_SMALL, b.nm, vals) } } : {}) };
+    ...(b ? { vs: { out: leaveHolds(a, b, now) || verdict(protectAll(a, b, onB, C, now), a, b, PROTECT_WHY, b.nm, vals), in: leaveHolds(a, b, now, true) || verdict(protectAll(b, a, onA, C, now), b, a, PROTECT_THEM, b.nm, vals), spy: verdict(small, a, b, SPY_SMALL, b.nm, vals) } } : {}) };
 }
 /* civic({op: 'caPower', d?}) (above). auth is the caller's (a test account's region is the Reach) */
 export async function caPowerOp(db, auth, d, now = Date.now()) {

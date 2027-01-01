@@ -117,7 +117,7 @@ function cabFollow(){
     CAB.mine=qs.docs.map(d=>Object.assign({},d.data(),{id:d.id})).filter(b=>Number.isInteger(b.c)).sort((a,b)=>(a.at||0)-(b.at||0));drawn();cabSettleSoon();cabDue();},
     ()=>{CAB.err='Your bases could not be read just now.';}));
   CAB.off.push(S.db.doc('caBaseMap/'+reg).as('ca.base-map').onSnapshot(s=>{CAB.reads++;if(CAB.key!==key)return;const all=s.exists&&(s.data()||{}).n||{},n=v=>typeof v==='number'&&Number.isFinite(v)?v:0;
-    CAB.sum=new Map(Object.keys(all).map(id=>{const x=all[id]||{};return [id,{title:String(x.title||''),bases:Array.isArray(x.bases)?x.bases:[],mb:n(x.mb),bl:n(x.bl),wn:n(x.wn),ag:n(x.ag)}];}));CAB.pub=new Map([...CAB.sum].map(([id,x])=>[id,x.bases]));drawn();},
+    CAB.sum=new Map(Object.keys(all).map(id=>{const x=all[id]||{};return [id,{title:String(x.title||''),bases:Array.isArray(x.bases)?x.bases:[],mb:n(x.mb),bl:n(x.bl),wn:n(x.wn),ag:n(x.ag),lv:n(x.lv)}];}));CAB.pub=new Map([...CAB.sum].map(([id,x])=>[id,x.bases]));drawn();},
     ()=>{CAB.err='The region’s bases could not be read just now.';}));
 }
 shell=(f=>function(){try{cabFollow();}catch(e){}return f.apply(this,arguments);})(shell);

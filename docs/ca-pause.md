@@ -32,6 +32,7 @@ Forbidden Reach's quicker clock is not used for it.
 | A war's own clocks, its truce, the time to answer a casus belli | stand still. A ceasefire inside a pause is left out once, not twice |
 | Warnings | say the new time. An alert a base was put on runs on |
 | Readiness, building, orders, refits, drills, upkeep and morale | go on |
+| A leave ([ca-leave.md](ca-leave.md)) | begins and ends at its own time. The divisions it calls home turn round once the pause is over |
 
 An admin can end a pause at once, or set another end. Every clock then moves by the difference, once.
 
