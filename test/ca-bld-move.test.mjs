@@ -178,7 +178,7 @@ function load(o = {}) {
   const ctx = { Math, Object, Array, Set, Map, Number, Date: class extends Date { static now() { return ctx.now; } }, now: NOW, regNow: () => ctx.now, DAY, window: {}, on: true, since: 0, hold: 0, S: { nation: null },
     BUILDINGS: { barracks: { n: 'Barracks', army: 0.06, up: { food: 1 } }, armoury: { n: 'Arsenal', army: 0.02, up: { iron: 1 } }, milhosp: { n: 'Military Hospital' }, staffhq: { n: 'General Staff', army: 0.025 }, drillyard: { n: 'Drill Ground' }, farm: { n: 'Farm' } },
     CX_LV: [1, 1.2, 1.4, 1.6, 1.8, 2], GS_K: 'staffhq', CT_MOVED: { of: () => null, add: null }, CAB: { mine: [], sum: new Map() }, NOTIF_SOURCES: [],
-    caHere: () => ctx.on, caSinceLive: () => ({ ca1: ctx.since }), cabMine: () => ctx.CAB.mine, myId: () => 'me', cityList: n => n.cities || [], cityEpochKey: () => 'k', esc: s => String(s), c3Until: t => 'T' + t,
+    REG: { id: 'bluewater' }, CA_REG: 'forbidden', caHere: () => ctx.on, caSinceLive: () => ({ ca1: ctx.since }), cabMine: () => ctx.CAB.mine, myId: () => 'me', cityList: n => n.cities || [], cityEpochKey: () => 'k', esc: s => String(s), c3Until: t => 'T' + t,
     list: a => (a.length < 2 ? a[0] || '' : a.slice(0, -1).join(', ') + ' and ' + a.at(-1)), bEff: (k, t) => ({ ...ctx.BUILDINGS[k], army: 0.05, tier: t }), bldAgg: () => false, rsFxN: () => ({ bx: null }), cxUps: b => b.ug || 0,
     blkOf: () => ({ n: 6 }), blkMs: ct => ({ v: ct.done.length }), blkFullText: () => 'Full.', blkProblem: () => ({ k: 'room', t: 'All blocks are in use.' }), buildProblem: () => null, nationBuilt: () => false, aStanding: () => ({ farm: 2 }), xuHave: () => null,
     gsBest: () => ({ l: 1, ln: '', b: {}, c: { nm: 'Oldport' } }), gsOwn: () => ({ l: 0, ln: '', b: null, c: null }), milOwn: () => -1, drHosts: () => new Set(), cxLately: () => '', ...o };
@@ -216,6 +216,7 @@ test('the page: freed blocks are free at once in the Forbidden Reach, and after 
   assert.equal(c.blkOf(ct).n, 6, 'the Reach has no go-live time'); assert.equal(c.blkProblem(ct).t, 'All blocks are in use.');
   c.since = NOW - 47 * H; assert.deepEqual(J(c.blkOf(ct)), { n: 4, held: 2 }); assert.equal(c.blkOf({}).n, 6, 'a city nothing moved from');
   assert.equal(c.blkProblem(ct).t, `All blocks are in use. 2 blocks are kept free until T${NOW + H}.`); assert.match(c.blkFullText(ct), /^Full\. 2 blocks are kept free/);
+  c.REG = { id: 'forbidden' }; assert.equal(c.blkOf(ct).n, 6, 'free at once in the Reach, after a go-live of the real regions too'); c.REG = { id: 'bluewater' };
   c.since = NOW - 48 * H; assert.equal(c.blkOf(ct).n, 6); assert.equal(c.MV_HOLD, 48 * H);
   assert.match(read('functions/ca-golive.js'), /48 \* (3600e3|3600000|36e5)|48 hours/);
   /* a moved building in gold keeps its share of the city's milestone block */

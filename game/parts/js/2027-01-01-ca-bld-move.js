@@ -37,9 +37,10 @@ CT_MOVED.add=(all,agg,now)=>{
 /* a nation's mark counts in the cities' memo */
 cityEpochKey=(f=>function(now){let k=f.apply(this,arguments);if(caHere('ca1'))for(const [id,s] of CAB.sum)if(s.mb)k+='|'+id+s.mb;return k;})(cityEpochKey);
 
-/* ── the blocks they leave ── held: kept free until the turn-back's 48 hours are over (mvFreeAt: when, 0 once they are, and in
-   the Forbidden Reach, which has no go-live) */
-function mvFreeAt(now=regNow()){const s=caSinceLive().ca1;return s>0&&s+MV_HOLD>now?s+MV_HOLD:0;}
+/* ── the blocks they leave ── held: kept free until the turn-back's 48 hours are over (mvFreeAt: when, 0 once they are). The
+   Forbidden Reach has no go-live of its own (mvLive) */
+const mvLive=()=>REG&&REG.id===CA_REG?0:caSinceLive().ca1||0;
+function mvFreeAt(now=regNow()){const s=mvLive();return s>0&&s+MV_HOLD>now?s+MV_HOLD:0;}
 blkOf=(f=>function(ct,T){const b=f.apply(this,arguments),k=ct&&ct.mv?ct.mv.length:0;return k&&mvFreeAt()?Object.assign(b,{n:Math.max(1,b.n-k),held:k}):b;})(blkOf);
 /* a moved building in gold still counts for its city's milestone block: no city gets smaller by it */
 blkMs=(f=>function(ct,doc,now){const t=now||Date.now(),g=ct&&ct.mv?ct.mv.filter(b=>b.d<=t).map(b=>b.k):[];return f.call(this,g.length?{...ct,done:(ct.done||[]).concat(g)}:ct,doc,now);})(blkMs);
@@ -50,7 +51,7 @@ blkProblem=(f=>function(ct){const p=f.apply(this,arguments),k=p&&blkOf(ct).held;
 /* ── built at a base from now on ── '' where a city may still have one: a nation not mustered yet, in the Forbidden Reach */
 function mvWhy(n,k){
   if(!MV_B[k]||!caHere('ca1')||!mvMe(n))return '';
-  if(!mvSince(myId()))return caSinceLive().ca1>0?'Built at a military base now.':'';
+  if(!mvSince(myId()))return mvLive()>0?'Built at a military base now.':'';
   const h=mvBase(k);return h?`It stands at ${h.b.nm||'your base'} now. Upgrade it there.`:'Built at your military base now.';
 }
 buildProblem=(f=>function(n,ct,key){const t=mvWhy(n,key);return t?{k:'have',t}:f.apply(this,arguments);})(buildProblem);
