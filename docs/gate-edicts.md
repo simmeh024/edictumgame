@@ -36,7 +36,7 @@ so does the result page.
 - They are kept on the building, `gx` in the city's `b` entry (`cxBldExtras`), so they go when the Airport does, and count
   for whoever holds the city. `airBld` reads them, `airPorts` adds them up. The staff's Air tab counts them
   (`functions/stats-air.js`).
-- A page from before them would leave `gx` out of the record it saves: `SAVE_BV` 13.
+- A page from before them would leave `gx` out of the record it saves: `SAVE_BV` 14 (13 is the Passport Studio's).
 
 The numbers (one and two gates, at most four) are mine, for the owner to approve. A gate is worth one more route: a
 passenger route brings 1 to 6 goods a day and burns oil.

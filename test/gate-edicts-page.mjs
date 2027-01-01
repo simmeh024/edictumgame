@@ -41,7 +41,7 @@ const go = async v => { await S(v => { location.hash = '#' + v; }, v); await unt
 const txt = sel => S(s => [...document.querySelectorAll(s)].map(e => e.textContent.replace(/\s+/g, ' ').trim()).join(' | '), sel);
 const shot = n => page.screenshot({ path: path.join(OUT, 'gate-edicts-' + n + '.png'), fullPage: true });
 const gates = () => S(() => window.__game.S.nation.cities.map(c => { const b = (c.b || []).find(b => b.k === 'airport'); return b ? [c.nm, b.tr || 1, b.gx || 0] : null; }).filter(Boolean));
-const open = async id => { await edit((n, now, id) => { n.inbox = [{ id, at: now - 6e5 }]; n.issueClock = now - 6e4; }, id); await go('edicts'); await S(id => { const b = document.querySelector(`.issue-card[data-id="${id}"]`); if (b) b.click(); }, id); return until(() => page.$('.paper.edict .ed-ttl h1')); };
+const open = async id => { await S(() => { window.__game.S.result = null; }); await edit((n, now, id) => { n.inbox = [{ id, at: now - 6e5 }]; n.issueClock = now - 6e4; }, id); await go('edicts'); await S(id => { const b = document.querySelector(`.issue-card[data-id="${id}"]`); if (b) b.click(); }, id); return until(() => page.$('.paper.edict .ed-ttl h1')); };
 
 try {
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
@@ -91,7 +91,7 @@ try {
   check('with every Airport full, none of them comes', await may() === 0);
 
   /* a phone */
-  await edit(n => { for (const c of n.cities) for (const b of c.b || []) if (b.k === 'airport') delete b.gx; }); await page.setViewportSize({ width: 390, height: 844 }); await open(ids[7]); check('no wider than a phone', await S(() => document.documentElement.scrollWidth <= innerWidth)); await shot('phone');
+  await edit(n => { for (const c of n.cities) for (const b of c.b || []) if (b.k === 'airport') delete b.gx; }); await page.setViewportSize({ width: 390, height: 844 }); await open(ids[7]); check('an open edict is no wider than a phone', !(await page.$('.paper.result')) && /gates? at the Airport in/.test(await txt('.paper.edict .opt-jve')) && await S(() => document.documentElement.scrollWidth <= innerWidth)); await shot('phone');
   check('no page errors', errors.length === 0, errors);
 } catch (e) { console.log('FAIL', e && e.stack || e); failed++; await shot('failed').catch(() => {}); } finally { await browser.close(); server.close(); }
 console.log(failed ? `${failed} failed` : 'all passed');
