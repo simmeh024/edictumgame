@@ -847,6 +847,7 @@ function nwOneView(head){
   return head+back+`<div class="nw-list">${nwArticle(p)}</div>`;
 }
 function nwFocus(id){NW.focus=NW_ID.test(id||'')?id:'';NW.oneErr='';try{history.replaceState(null,'','#devnews'+(NW.focus?'/'+NW.focus:''));}catch(e){}}
+/*@lazy-page pages*/
 function nwView(){
   if(!NW.metaOn)nwListen();
   if(!NW.posts&&!NW.busy&&!NW.err&&S.db)nwLoad(false);

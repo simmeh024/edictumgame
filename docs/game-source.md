@@ -43,7 +43,8 @@ Joined in that order, with nothing added between them. `game/source.mjs` (`gameS
     fetches as soon as the game runs. You need do nothing: what the rest of the game uses (a page you register in
     `VIEWS_EXT`, a hook you wrap, a list you add to, a probe for the browser tests) stays in the game with all it
     needs, and the part's own functions, constants and listeners move. Mark a page function `/*@lazy-view*/` to move
-    it too: until the file is in (a moment after the first page), it shows "Loading…".
+    it too: until the file is in (a moment after the first page), it shows "Loading…". A page that need not be there
+    the moment the game runs is better marked `/*@lazy-page pages*/` (below, "Pages marked one by one").
   - **To keep a part with the game**, say why on its first line: `/*@eager: the first page draws it*/`. Opt out when
     the part must act before the file arrives: a listener for something the first page shows (a pop-up at start-up, a
     button a player may press at once), an interval that must not miss its first round, or a listener that must run
@@ -274,6 +275,42 @@ beside the feature it explains. Three things to know:
 - **The file is fetched** when How to play is opened, a link to a topic is followed, the game's search is opened, or a
   chat shows a topic's card or `/help` is typed in it; an admin's Help queries that name a topic fetch it too.
 
+### Pages marked one by one: `/*@lazy-page pages*/`
+
+Most of `game.js` is the pages' own code, written in numbered parts that hold many things at once, so no section can be
+drawn around it. Since 1 January 2027 one mark is enough, on a line of its own before the function that draws the page,
+outside any section:
+
+```js
+/*@lazy-page pages*/
+function museumView(now){ … }
+```
+
+The function goes into the file `assets/lazy-pages.<hash>.js`, and with it **everything that only pages marked this way
+use**, wherever it is written: their helpers, their lists with what is added to them, and the wrappers of the page
+(`museumView=(f=>…)(museumView)`), those in the default section too. `scripts/lazy-split.mjs` works out what that is
+(what nothing else in the game reaches), and then checks it as it checks any section. The game keeps a
+stand-in of the page. Twenty-two pages are marked: the Museum, Intelligence, the Daily Dispatch, Space, the Foreign
+Exchange, the development posts, the community board, bug reports, the five wonders' pages, the Chronicle, the Certamen,
+the Christmas calendar, Research, the Council, an alliance's page, the Colloquium, the Almanac and the page for a nation
+that comes back: 614 KB as written, about 150 KB brotli off `game.js`.
+
+- **New code for such a page goes with it by itself**, so it no longer counts towards `game.js`'s 3,000 KB. That ends where
+  something else uses it: a helper a second page in the game calls, or a name a test's window (`EDICTUM_PROBE`) mentions,
+  stays in the game.
+- **When it loads**: for every player, quietly, once `after` and whatever else the first page asked for is in
+  (`lzSoon`). Its arrival draws nothing again unless a page waits for it. A page opened sooner, or by its address,
+  fetches it at once and says "Loading…" until it is drawn; a quiet failure is tried again when a page is opened. The
+  service worker keeps the file, so a returning player has it at once and offline.
+- **Listeners stay** in the game, and with them what they call.
+- **The build stops** with the reason when a marked page cannot move, mostly "it assigns X, which stays": the page
+  sets a variable that other code reads. Three pages are not marked for that: the Assembly (`asmDrawn`), the Flock
+  (`fkXR`) and the Shop (wrapped in 1230).
+- Mark a page that few players open first, not one most see in their first minute. Another name than `pages` makes another
+  file; what two such files share stays in the game, and only the names in `SOON` are fetched without being asked for.
+- `test/pages-after-start.mjs` holds the file back in a browser, lets it fail, and opens every page; the list of marked pages
+  is in `test/lazy-split.test.mjs`.
+
 **A listener moves with no check**: nothing refers to it, so nothing keeps it. Keep a player's button out of a section:
 a handler that serves players and staff alike (Support's tickets, a link in a development post, the board's Reply as,
 the Doing column's activity, a closed region's Check again) stays outside the markers, or is split in two, as 0500's
@@ -302,6 +339,9 @@ game/parts/js/0020-forbidden-reach.js   regxFill(REG): merges the region's file 
                                         regxLoad(R): loads another lazy region's file, for the World page
 ```
 
+- **The Forbidden Reach is split the same way** (1 January 2027, 12 KB brotli), though it is in no list: `REGION_FR`, between
+  `/*FRX*/` and `/*FRX_END*/`. Its file is `regx-forbidden.<hash>.js`, which only a page in the Reach (or an admin's that
+  observes it) downloads; it is not in `regn.js`.
 - **The source holds every lazy region whole**, inside the marks. Tools, tests and the server's data
   (`tools/build-civic.mjs`, `jobs/fx/world.mjs`, `scripts/bake-maps.mjs`) read them as any other region, and a debug
   build (`--no-minify`) leaves them whole in `game.js`.

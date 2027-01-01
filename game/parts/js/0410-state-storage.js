@@ -1919,6 +1919,7 @@ function cuSorted(rows){
   return rows.slice().sort((a,b)=>{const x=val(a),y=val(b);if(x==null&&y==null)return a.c.nm<b.c.nm?-1:1;if(x==null)return 1;if(y==null)return -1;
     if(typeof x==='string')return d*(x<y?-1:x>y?1:0);return d*(x-y)||(a.c.nm<b.c.nm?-1:1);});
 }
+/*@lazy-page pages*/
 function cuView(now){
   const n=S.nation;if(!n)return '';cuLoad();tutMark('x');
   const P=CU.pub,me=myId(),mc=cuOf(n),me0=cuE(me),rows=cuList(),rated=rows.filter(r=>r.e),fin=pgAvailable(n,'finance',now);

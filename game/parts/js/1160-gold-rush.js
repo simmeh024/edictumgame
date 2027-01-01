@@ -401,6 +401,7 @@ function ccHead(){
   return `<header class="vh cc-vh"><p class="eyebrow">Official developer AMA</p><h1>Colloquium Conditorum</h1><p class="cc-sub"><i>An open dialogue between the rulers of Edictum and its creator.</i></p>
     <p>Every ruler has a voice. The Colloquium Conditorum offers an opportunity to speak directly with the creator of Edictum, ask questions and discuss the future of our world.</p></header>`;
 }
+/*@lazy-page pages*/
 function ccView(){
   const head=ccHead();
   if(!S.db)return head+'<div class="info">The Colloquium needs a connection. It appears here when the game is connected.</div>';

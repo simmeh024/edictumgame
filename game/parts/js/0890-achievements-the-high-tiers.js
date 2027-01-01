@@ -497,6 +497,7 @@ function ctRulesBody(){
     <h3 class="h3">Prizes</h3><ul><li>First place: ${CT_RULES.PRIZES[0]} goods and ${CT_RULES.CLUB_DAYS} days of the Chancery Club (after any membership you already have), and the laurel beside your flag until the next results.</li><li>Second place: ${CT_RULES.PRIZES[1]} goods. Third place: ${CT_RULES.PRIZES[2]} goods.</li><li>Every podium hangs in the Hall of Champions, and Certamen has achievements of its own.</li></ul>
     <h3 class="h3">Fair play</h3><p>Votes are counted by the server, never in your browser. The staff can take out an entry that breaks the rules (hate symbols, copies of another nation’s work, real names or personal details) and look into votes that seem gathered rather than earned. Report an entry from its larger view while voting is open.</p></section>`;
 }
+/*@lazy-page pages*/
 function ctView(){
   const cur=ctCur(),w=ctInfo(cur);
   const head=`<header class="vh"><p class="eyebrow">Certamen · every region together</p><h1>Certamen</h1><p>A competition every week for the nations of every region, a different art each time: the seat of power, the shield, the flag, the script, the banknote, the portrait and the passport. Enter from Saturday noon, vote from Wednesday, and the laurels are handed out the Saturday after.</p></header>`;
