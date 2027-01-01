@@ -34,7 +34,8 @@ const KNOWS = { 1: '101 kinds 5c94, 7000 claims',
   11: '102 kinds d079, 7000 claims', // and tiers III and IV of the Production and Society buildings, and the gold on their works (docs/city-tiers.md)
   12: '102 kinds d079, 7000 claims', // and claims on land a fallen computer nation left (docs/npc-falls.md)
   13: '102 kinds d079, 7000 claims', // and a passport's own layout, print, colours and versions, and what is new about the stamps collected, and pages XXI to XL (docs/customise.md)
-  14: '102 kinds d079, 7000 claims' }; // and the gates an Airport has from edicts, gx on the building (docs/gate-edicts.md)
+  14: '102 kinds d079, 7000 claims', // and the gates an Airport has from edicts, gx on the building (docs/gate-edicts.md)
+  15: '102 kinds d079, 7000 claims' }; // and the keepsakes a hundred edicts bring, ids in n.ppx (docs/edict-keepsakes.md)
 test('a new kind of building, or room for more claims, raises SAVE_BV', () => {
   const kinds = Object.keys(BQ_B).sort(), max = Number(src.match(/\nconst CLAIM_MAX=(\d+);/)[1]);
   const now = `${kinds.length} kinds ${crypto.createHash('sha256').update(kinds.join()).digest('hex').slice(0, 4)}, ${max} claims`;

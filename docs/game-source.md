@@ -157,6 +157,8 @@ The brush of the World map's Claim and Plan tools and of land deals (docs/pickin
 The war either leads to (#844, docs/ca-wars.md) has `game/lazy/cawar.js`, the score, the end and the peace card.
 A ceasefire in it (#845, docs/ca-ceasefires.md) has `game/lazy/cacease.js`, the box's part and its two forms. The two windows of a
 peace offered by a card (#848, docs/ca-cards.md) are `game/lazy/cacards.js`; `game/parts/js/2027-01-03-ca-cards.js` keeps the rest.
+Muster Day's question, keep your army or stand it down (#809, docs/ca-stand.md), is `game/lazy/castand.js`, asked for by a mustered
+nation at its first visit.
 
 The War Room (#861, docs/ca-war-room.md) is `game/lazy/cawarroom.js`, asked for when the page at `#war` is opened where Citadel Ares 1 is on,
 with the pages of the divisions beside it. A page that is in the menu only while a test holds goes on `NAV_WHEN`

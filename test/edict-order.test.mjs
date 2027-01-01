@@ -167,6 +167,20 @@ test('taken back once, on the word of the server, and then answered differently'
   assert.deepEqual(s, { older: false, n: 2, late: 'late', tooLate: false, noHook: null, noLast: null, before: 'before' });
 });
 
+test('a keepsake goes back with its answer, and two answers given together bring both', () => {
+  const r = ask(`const bad=[],more=[];let ok=0;for(const [id,ids] of Object.entries(KS_OF)){const is=ISSUE_BY_ID[id];if(!safeReq(is,desk(id))){bad.push(id+' req');continue;}
+    for(let o=0;o<3;o++){const n=desk(id);n.ppx=['t-k1a'].filter(u=>!ids.includes(u));const was=JSON.stringify(n.ppx||[]);answer(id,o);const got=(S.nation.ppx||[]).includes(ids[o]),u=edkOf(S.nation).u,m=u&&!u.n?undo():null;
+      /* an answer that does more than that (a piece for the leader's office) could not be taken back before either */
+      if(got&&u&&u.n){const e=is.o[o].e,k=e.ul;delete e.ul;desk(id);answer(id,o);e.ul=k;const v=edkOf(S.nation).u;if(v&&v.n===u.n){more.push(id+' '+o);continue;}}
+      if(!got||!m||JSON.stringify(m.ppx||[])!==was||JSON.stringify(normalize(JSON.parse(JSON.stringify(m))).ppx||[])!==was)bad.push(id+' '+o+' '+got+' '+(u?u.n||JSON.stringify(u.d):'no note'));else ok++;}}
+    return {ok,bad,more};`);
+  assert.deepEqual(r.bad, []); assert.equal(r.ok + r.more.length, 300); assert.ok(r.more.length < 12, r.more.join());
+  /* one the nation had already stays when the answer is taken back */
+  const s = ask(`const n=desk('pizza');n.ppx=[KS_OF.pizza[0]];answer('pizza',0);const m=undo();
+    const h=Object.keys(KS_OF).filter(id=>edkHalves({id,at:1}).length>1).length,x=desk('pizza');x.sx={f:{both:1},c:{both:{k:'ed',id:'pizza|0|2',t:Date.now()+5}}};const did=edkBothDue();return {kept:m&&m.ppx,h,did,both:S.nation.ppx,two:[KS_OF.pizza[0],KS_OF.pizza[2]]};`);
+  assert.deepEqual(s.kept, [s.two[0]]); assert.ok(s.h > 50, s.h + ' of the hundred can be given together'); assert.equal(s.did, true); assert.deepEqual(s.both, s.two);
+});
+
 test('two devices: the note never stands in the way of an answer, and one lost in a clash is taken back again', () => {
   const id = find('e=>Object.keys(e).length>1'), r = ask(`const out={};const a=desk('${id}');a.edk={p:5};const b=clone(a);b.edk={p:9,u:{i:'x',o:0,t:1,n:'more'}};b.s.econ=61;
     const ops=[];answer('${id}',0);actDiff(a,S.nation,[],ops,0);out.edk=ops.filter(o=>o.p[0]==='edk').map(o=>o.p.join('.'));
@@ -184,7 +198,7 @@ test('both: no law, one decision, both lines', () => {
     const k=normalize(JSON.parse(JSON.stringify(m))).answered[0];out.kept=[k.o2,k.fx===a.fx];out.u=edkOf(m).u.n||'';S.nation=m;const v=undo();out.back=!!v&&near(view(was),view(v));return out;`);
   assert.deepEqual(r, { none: false, did: true, again: false, same: true, one: 1, o: 0, o2: 1, fx: true, laws: true, dec: 1, s: true, b: true, w: true, desk: 0, cab: true, kept: [1, true], u: '', back: true });
   const s = ask(`const sum=edkOne({t:'x',fx:'a',e:{wealth:4,env:-4,p:{freePress:1},b:{edu:3}}},{t:'y',fx:'b',e:{env:2,happy:2}},'and'),out={sum,closed:edkHalves({id:'${id}',no:0}).includes(0)};
-    out.not=ISSUES.filter(is=>edkHalves({id:is.id,at:1}).some(i=>Object.keys(is.o[i]).some(k=>!['t','fx','e'].includes(k))||Object.keys(is.o[i].e||{}).some(k=>k!=='p'&&k!=='b'&&!STATS[k]))).length;out.can=ISSUES.filter(is=>edkHalves({id:is.id,at:1}).length>1).length/ISSUES.length;
+    out.not=ISSUES.filter(is=>edkHalves({id:is.id,at:1}).some(i=>Object.keys(is.o[i]).some(k=>!['t','fx','e'].includes(k))||Object.keys(is.o[i].e||{}).some(k=>k!=='p'&&k!=='b'&&!(k==='ul'&&ksAll(is.o[i].e.ul))&&!STATS[k]))).length;out.can=ISSUES.filter(is=>edkHalves({id:is.id,at:1}).length>1).length/ISSUES.length;
     desk('${id}');S.nation.sx={f:{both:1},c:{both:{k:'ed',id:'${id}|0|0',t:9}}};out.twice=edkBothDue();out.left=S.nation.inbox.length;out.w=edkOf(S.nation).w;return out;`);
   assert.deepEqual(s.sum, { t: 'x', e: { wealth: 2, env: -1, happy: 1, b: { edu: 1.5 } }, fx: 'a and b' }); assert.equal(s.closed, false); assert.equal(s.not, 0); assert.ok(s.can > 0.5, 'more than half of all edicts have two such answers: ' + s.can);
   assert.deepEqual([s.twice, s.left, s.w], [false, 1, 9], 'one that cannot be given is let go, and the edict stays');
