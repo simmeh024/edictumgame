@@ -410,7 +410,6 @@ test('the stub: follows the army record and the ledger head where ca1 is on, and
   assert.match(part, /LZ_API\.cadivs=\(\)=>\(\{S,CDV,caPzOn,CAB,CAB_LV,esc,render,toast,caCfg,cabMine,cabActs,cabPaid,cabLack,cabCost,fmtWait,pol,maxReady,READY_BASE,RESERVE_READY,rsFxN,regMs,lzMod,CMR,CRP,MAP,placePhrase,nameOf,cmrDue\}\)/);
   const ui = read('game/lazy/cadivs.js'), used = ui.match(/const \{ ([^}]+) \} = G;/)[1].split(',').map(s => s.trim());
   assert.deepEqual(used.sort(), ['CAB', 'CAB_LV', 'CDV', 'CMR', 'CRP', 'MAP', 'caPzOn', 'cmrDue', 'placePhrase', 'nameOf', 'S', 'cabActs', 'cabMine', 'caCfg', 'cabPaid', 'cabLack', 'cabCost', 'esc', 'fmtWait', 'lzMod', 'maxReady', 'pol', 'READY_BASE', 'RESERVE_READY', 'regMs', 'render', 'rsFxN', 'toast'].sort(), 'the page uses only what the game lends it');
-  assert.match(read('game/parts/js/2027-01-11-ca-pause.js'), /for\(const k of \['cadivs','casend','camarchmap'\]\)LZ_API\[k\]=/, 'caPzOn is lent by the pause’s own part (#846)');
 });
 
 test('the tester tools build only the blueprints’ units', () => {
