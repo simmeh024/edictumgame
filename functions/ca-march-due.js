@@ -44,6 +44,7 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { Timestamp } from 'firebase-admin/firestore';
 import { forceRef, forcesRef, forcesSet } from './ca-forces.js';
 import { GROUND_MAX, groundChange, groundOwners, marchAgain, marchAt, marchDist, marchHolds, marchHome, marchOwned, marchStopAt, marchSupply, MARCH_WHY } from './ca-march-core.js';
+import { heldMarch, pauseAt, pauseClock } from './ca-pause-core.js';
 import { armyNow, forcesLoad, lossesSeal } from './ca-strength.js';
 import { batteredSlow, landFull, landOf, landPass, lossSplit, unitsLeft, unitsTold } from './ca-cap-core.js';
 import { capHave, capLoad, capNow, capSet, capWin, weakOf } from './ca-cap.js';
@@ -259,7 +260,8 @@ export function turnHome(tx, ctx, u, list, to, at, more = {}) {
     if (marchAt(x) !== to) continue;
     const home = marchHome(x, at);
     if (home === null) continue;
-    const hm = at + home, due = ctx.add(tx, { k: 'arrive', at: hm, dep: at, u, x: x.id }), up = { st: 'back', bk: at, hm, due, hd: false, lh: at, ...more };
+    /* in a pause of the region's wars it sets out once that is over (#846) */
+    const P = pauseAt(ctx.pz, ctx.now), bk = P.pu ? P.t : at, hm = bk + home, due = ctx.add(tx, { k: 'arrive', at: hm, dep: at, u, x: x.id }), up = { st: 'back', bk, hm, due, hd: false, lh: at, ...(P.pu ? { pu: P.pu } : {}), ...more };
     tx.update(marchRefOf(ctx.db, u, x.id), { ...up, t: ctx.now });
     ctx.state.set(keyOf(u, x.id), { ...x, ...up });
     n++;
@@ -269,9 +271,11 @@ export function turnHome(tx, ctx, u, list, to, at, more = {}) {
 /* march m of nation u, on its way, is called back at `at`: a ceasefire, a peace or a war whose other nation is gone (why: 'cease',
    'peace', 'gone'; functions/ca-halt-due.js, #845, #851). It turns round where it is, and its readiness point and its place in the conquest cap come back whole. Whoever was warned
    of it is warned no more, and it is not looked at again (#856); d: what its arrival's due event says */
-export function callBack(tx, ctx, u, m, at, why, d) {
-  const pt = Number.isInteger(m.pt) && m.pt > 0 ? m.pt : 0, hm = at + marchHome(m, at), due = ctx.add(tx, { k: 'arrive', at: hm, dep: at, u, x: m.id });
-  const up = { st: 'back', bk: at, hm, due, cs: false, hd: false, gv: pt, cb: why };
+export function callBack(tx, ctx, u, m0, at, why, d) {
+  /* in a pause of the region's wars it waits where it is, and turns round once that is over (#846) */
+  const P = pauseAt(ctx.pz, ctx.now), m = (P.pu && heldMarch(m0, ctx.pz)) || m0, bk = P.pu ? P.t : pauseClock(m.pu, at);
+  const pt = Number.isInteger(m.pt) && m.pt > 0 ? m.pt : 0, hm = bk + marchHome(m, bk), due = ctx.add(tx, { k: 'arrive', at: hm, dep: at, u, x: m.id });
+  const up = { st: 'back', bk, hm, due, cs: false, hd: false, gv: pt, cb: why, ...(m !== m0 ? { at: m.at, end: m.end } : {}), ...(P.pu ? { pu: P.pu } : {}) };
   if (m.due) ctx.drop(tx, ctx.db, m.due);
   if (m.k === 'at') warnOver(tx, ctx.db, warnNow(ctx, u, m.id, d), m.id, ctx.drop, ctx.run);
   tx.update(marchRefOf(ctx.db, u, m.id), { ...up, t: ctx.now });
@@ -483,7 +487,7 @@ export const MARCH_GROUND_DUE = Object.freeze({
       if (!m || m.st !== 'go' || m.due !== e.id) continue;
       /* the hexes that changed hands, seen from this march's side */
       const own = marchOwned(m, e.u, L.W), fo = m.k === 'at' && own.fo !== undefined && own.fo !== m.fo ? own.fo : undefined;
-      const R = marchAgain(m, ev.at, { ...L.G, ...own.change }, ms => regionMs(ctx.reg, ms));
+      const R = marchAgain(m, pauseClock(m.pu, ev.at), { ...L.G, ...own.change }, ms => regionMs(ctx.reg, ms));
       if (!R && fo === undefined) continue;
       const rt = R ? (Number(m.rt) || 0) + 1 : m.rt, up = { ...(R ? { g: R.g, at: R.at, end: R.end, rt } : {}), ...(fo !== undefined ? { fo } : {}) }, m2 = { ...m, ...up };
       /* whoever is warned of it hears the new time, and it is looked at again when its target, or the hex it steps from, changed

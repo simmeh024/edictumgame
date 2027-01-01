@@ -243,7 +243,7 @@ test('the Reach’s reset takes their armies away and musters them afresh', asyn
 });
 
 test('ca1’s go-live: a step after Muster Day; its dry run writes nothing', async () => {
-  assert.deepEqual(CA_GOLIVE.ca1.steps.map(s => s.id), ['muster', 'buildings', 'npcs']); assert.equal(CA_GOLIVE.ca1.ready, false); assert.ok(Object.isFrozen(N.NPC_STEP));
+  assert.deepEqual(CA_GOLIVE.ca1.steps.map(s => s.id), ['muster', 'buildings', 'npcs', 'pause']); assert.equal(CA_GOLIVE.ca1.ready, false); assert.ok(Object.isFrozen(N.NPC_STEP));
   const real = DATA.regions.reduce((t, R) => t + R.npcs.length, 0), db = fakeDb({}), D = await N.npcDry(db, { conf: conf(), now: NOW }); assert.deepEqual([D.n, D.already, D.none, db.store.size], [real, 0, [], 0]); assert.deepEqual(Object.keys(D.mix).sort(), ['boltRifle', 'landship'], 'tier I on the first day');
   assert.match(N.npcLines(D)[0], new RegExp(`^${real} computer nations would get an army: ${D.units} tier I units`)); assert.deepEqual(N.npcLines({ missing: ['npc.division'] }), ['These numbers are not set yet: npc.division.']);
   const x = C.npcsOf(REAL)[0]; db.store.set('caForces/' + x.id, { np: { t: 1 } }); assert.equal((await N.npcDry(db, { conf: conf(), now: NOW })).already, 1);

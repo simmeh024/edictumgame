@@ -129,8 +129,9 @@ The emulator runs no schedules, so the tests call `resTick` and `frTick` directl
 | `casus` | a casus belli's last day passes, or its sender is free again: it ends, and one without a battle costs its sender's reputation (`x` the casus belli) | #840, `CASUS_DUE` in `functions/ca-casus-due.js` (`docs/ca-casus.md` › What ends one) |
 | `war` | a war is over as things stand, an offer of peace takes effect, or its truce ends (`d.p` the two nations) | #844, `WAR_DUE` in `functions/ca-war-due.js` (`docs/ca-wars.md`) |
 | `halt` | a ceasefire, a peace or the end of a war whose other nation is gone (#851) takes effect in the field: marches called back, sieges stopped or lifted, divisions home (`d.p` the two nations, `d.w` `cease`, `peace` or `gone`) | #845, `HALT_DUE` in `functions/ca-halt-due.js` (`docs/ca-ceasefires.md`) |
+| `pause` | the wars of the region are paused, or that pause ends sooner or later: marches, sieges, wars and casus belli move, 40 a run (`d.i` the pause, `d.c` how far it came) | #846, `PAUSE_DUE` in `functions/ca-pause-due.js` (`docs/ca-pause.md`) |
 
-`baseUp` was the first with a handler, then `bldUp`, `arrive`, `ground`, `phaseUp`, `orderUp`, `refitUp`, `casus`, `war`, `siege`, `warn` and `halt`. Handlers that seal in a
+`baseUp` was the first with a handler, then `bldUp`, `arrive`, `ground`, `phaseUp`, `orderUp`, `refitUp`, `casus`, `war`, `siege`, `warn`, `halt` and `pause`. Handlers that seal in a
 nation's ledger share its head through the run (`ledgerOfRun`; one that read the head itself, as a battle does, shares it
 with `ledgerShare`), so two seals of one nation in a run follow each other. A kind named with no
 handler yet is refused by `dueAdd` (`ca_due_kind`) until its feature comes. A handler is
@@ -144,7 +145,7 @@ In the database of whoever calls (`functions/db.js`). The Forbidden Reach's even
 | Document | Holds |
 |---|---|
 | `caDue/{id}` | a due event: `{reg, k, at, dep, t, u?, x?, d?}` |
-| `caRes/{reg}` | the region's run record: `{n, t, c, by, last: {at, dep, id}}` |
+| `caRes/{reg}` | the region's run record: `{n, t, c, by, last: {at, dep, id}, pz?}`; `pz` is the latest pause of its wars ([ca-pause.md](ca-pause.md)), and an event it holds up is moved before it runs |
 | `caRes/{reg}/log/{n}` | each run that handled anything: `{n, t, by, ev: [{id, k, u?, at, dep, ok, why?}]}` |
 
 The fields of a due event:

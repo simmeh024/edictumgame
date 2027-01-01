@@ -208,7 +208,7 @@ function page({ mine = [base('B1', 1)], army = { div: { D1: div(0, 0, 0, { at: 0
   const CAB = { mine, busy: false }, CDV = { army, head: { u: {} }, busy: false, msg: '', ui: {}, err: '' };
   const lack = P => Object.entries(P).filter(([k, v]) => (stock[k] || 0) < v).map(([k, v]) => (v - (stock[k] || 0)) + ' ' + k);
   const pol = n => (n && n.policies) || {};
-  const G = { S: { nation: { name: 'Ownerland', ...nation }, view: 'cities' }, CDV, CAB, CAB_LV, esc, render: () => { W.renders++; }, toast: t => toasts.push(t),
+  const G = { caPzOn: () => null, S: { nation: { name: 'Ownerland', ...nation }, view: 'cities' }, CDV, CAB, CAB_LV, esc, render: () => { W.renders++; }, toast: t => toasts.push(t),
     caCfg: k => VALS[k], cabMine: () => CAB.mine, cabActs: () => acts,
     cabPaid: async (P, ask) => { paid.push(J(P)); CAB.busy = false; return ask(d => { sent.push(J({ ...d, pay: 'cbPAID000001' })); return reply(d); }); },
     cabLack: P => lack(P), cabCost: P => Object.entries(P).map(([k, v]) => v + ' ' + k).join(', '), fmtWait: ms => Math.round(ms / MIN) + ' min',

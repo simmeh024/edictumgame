@@ -29,6 +29,7 @@ export const CEASE_SEALS = Object.freeze({ began: 1, ended: 2, broken: 3 });
 export const CEASE_WHY = Object.freeze({
   ca_cf_bad: 'That is not an answer to a ceasefire.',
   ca_cf_nation: 'Found your nation first.',
+  ca_cf_pause: 'The wars of your region are paused: ceasefires wait until that is over.',
   ca_cf_war: 'The two of you are not at war, or that war can have no ceasefire.',
   ca_cf_unset: 'Ceasefires are not ready yet: some of their numbers are not set.',
   ca_cf_days: 'A ceasefire cannot last that long.',
