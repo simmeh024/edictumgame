@@ -2,10 +2,11 @@
 // order nobody chose. Each part has tests of its own (docs/ca-muster.md, "Tests"); these look for what goes wrong between them.
 //   - two nations next to each other in the Forbidden Reach, with today's army and military buildings in their cities, are mustered;
 //     then a drawn order of what a player can do, each through its own op: the free move, a base founded and raised, a building, a
-//     division formed, units moved, a division disbanded, a readiness grade, a drill, units built; and time, with the resolver;
+//     division formed, units moved, a division disbanded, a readiness grade, a drill, units built, Muster Day's army kept or stood
+//     down; and time, with the resolver;
 //   - after every step: the ledger's chain holds; the army record claims no unit the ledger does not hold, and none is left out;
 //     every division stands at a base its nation has; no two bases are closer than the gap; the public summary names the nation's
-//     bases, each at its level, and nothing of its army; the saved nation is as it was;
+//     bases, each at its level, and nothing of its army; an army stood down is paid for once; the saved nation is as it was;
 //   - a refusal has a reason of its own and writes nothing at all; a payment pays once, whatever it is offered for next;
 //   - a real region's nation is refused every one of them (ca_off) while ca1 is off, and nothing is written.
 // The same order every time: the draws are seeded, and a failure names its walk and its step.
@@ -25,6 +26,7 @@ const Dv = await import('../functions/ca-divisions.js');
 const Dc = await import('../functions/ca-div-core.js');
 const Rd = await import('../functions/ca-ready.js');
 const Dr = await import('../functions/ca-drill.js');
+const St = await import('../functions/ca-stand.js');
 const R = await import('../functions/ca-resolver.js');
 const F = await import('../functions/ca-forces.js');
 const L = await import('../functions/ca-ledger.js');
@@ -91,6 +93,11 @@ function sound(H, gap, others) {
   assert.deepEqual(seen, are, 'the summary has the nation’s bases as they are');
   assert.ok(!H.pub || !/boltRifle|landship|"div"|"rs"|"pay"/.test(JSON.stringify(H.pub)), 'and nothing of its army');
   const pays = H.bases.flatMap(b => Bv.basePays(b)); assert.equal(new Set(pays).size, pays.length, 'no payment is kept twice');
+  /* stood down: what it gives back waits once, as the ledger has it; else there is nothing to give back */
+  const a = (N.mu || {}).a, back = (N.rfo || []).filter(x => a && x.id === a.r), gave = H.entries.filter(e => e.k === 'refund');
+  assert.equal((N.rfo || []).length, a && a.k === 'down' ? 1 : 0, 'one refund for an army stood down, and none else');
+  assert.deepEqual(Object.fromEntries(gave.map(e => [e.x, e.v])), a && a.k === 'down' ? back[0].r : {}, 'the refund is the ledger’s'); assert.equal(new Set(gave.map(e => e.x)).size, gave.length, 'sealed once');
+  assert.equal(H.entries.filter(e => e.k === 'stand').length, a && a.k !== 'none' ? 1 : 0, 'answered once');
 }
 
 /* ── what a player can do: each gives the op to ask, or null when there is nothing to ask it about ── */
@@ -111,9 +118,10 @@ const ACTS = {
   disband: (H, X) => { const d = pick(X.rnd, Object.keys(H.army.div || {})); return d && { rv: 1, run: (a, t, _, rv) => Dv.caDivOp(db, a, 'caDivDisband', { rv, d }, t) }; },
   ready: (H, X) => { const d = pick(X.rnd, Object.keys(H.army.div || {})); return d && { rv: 1, pay: 1, run: (a, t, pay, rv) => Rd.caReadyOp(db, a, { op: 'caReadyUp', rv, d, pay }, t) }; },
   drill: (H, X) => { const d = pick(X.rnd, Object.keys(H.army.div || {})); return d && { rv: 1, pay: 1, run: (a, t, pay, rv) => Dr.caDrillOp(db, a, { op: 'caDrill', rv, d, pay }, t) }; },
+  stand: (H, X) => { const a = pick(X.rnd, ['see', 'keep', 'keep', 'down']); return { rv: 1, as: a, run: (who, t, _, rv) => St.caStandOp(db, who, a === 'down' ? { op: 'caStand', a, rv } : { op: 'caStand', a }, t) }; },
 };
 /* how often each is drawn: what changes the army oftener than what founds */
-const DRAW = ['free', 'found', 'raise', 'raise', 'build', 'build', 'build', 'form', 'form', 'shift', 'shift', 'shift', 'disband', 'ready', 'ready', 'drill', 'drill', 'drill', 'units', 'time', 'time', 'time', 'again'];
+const DRAW = ['stand', 'free', 'found', 'raise', 'raise', 'build', 'build', 'build', 'form', 'form', 'shift', 'shift', 'shift', 'disband', 'ready', 'ready', 'drill', 'drill', 'drill', 'units', 'time', 'time', 'time', 'again'];
 /* a refusal: with a reason of this game's own, never an error nobody wrote */
 const reason = e => { const c = code(e); assert.ok(typeof c === 'string' && /^ca_[a-z_]+$/.test(c), `a reason of its own, not: ${c} ${e && e.stack}`); return c; };
 
@@ -153,18 +161,19 @@ test(`six drawn walks of ${STEPS} steps: every op in any order, and the nation i
       /* the page sets the price aside in the saved record first; now and then it has not, or not enough */
       if (pay) { const r = X.rnd(); await saveNation(uid, { ...recs[uid], ...(r < 0.05 ? {} : { cbe: { id: pay, r: r < 0.1 ? { food: 0, timber: 1 } : RICH, t: now } }) }, 4, now); }
       const was = await world();
-      let c = '';
-      try { await A.run(auth, now, pay, rv); } catch (e) { try { c = reason(e); } catch (x) { x.message = `walk ${w}, ${what}: ${x.message}`; throw x; } }
+      let c = '', r = null;
+      try { r = await A.run(auth, now, pay, rv); } catch (e) { try { c = reason(e); } catch (x) { x.message = `walk ${w}, ${what}: ${x.message}`; throw x; } }
       if (c) { SAID[c] = (SAID[c] || 0) + 1; same(was, await world(), `walk ${w}, ${what}: refused (${c}), and nothing is written`); continue; }
-      DONE[k] = (DONE[k] || 0) + 1;
+      for (const x of [k, ...(A.as ? [`${k} ${A.as}${r.dup ? ' again' : ''}`] : [])]) DONE[x] = (DONE[x] || 0) + 1;
       S = await all(what);
       /* a base's first factory is free: its payment was not taken */
       if (pay && S[uid].bases.some(b => Bv.basePays(b).includes(pay))) last = { uid, pay };
     }
   });
-  for (const k of new Set([...DRAW])) assert.ok(DONE[k] > 0, `${k} was done at least once: ${JSON.stringify(DONE)}`);
-  assert.ok(Object.keys(SAID).length >= 12, 'many reasons were met: ' + JSON.stringify(SAID));
   t.diagnostic('done ' + JSON.stringify(DONE)); t.diagnostic('refused ' + JSON.stringify(SAID));
+  for (const k of new Set([...DRAW, 'stand see', 'stand keep', 'stand down'])) assert.ok(DONE[k] > 0, `${k} was done at least once: ${JSON.stringify(DONE)}`);
+  assert.ok(Object.keys(SAID).length >= 12, 'many reasons were met: ' + JSON.stringify(SAID));
+  assert.ok(SAID.ca_bld_spent > 0, 'and a payment spent before was refused as spent');
 });
 
 test('a real region’s nation is refused every one of them while ca1 is off, and nothing is written', async () => {

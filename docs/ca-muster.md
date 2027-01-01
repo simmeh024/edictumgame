@@ -93,6 +93,19 @@ At its first visit after Muster Day a nation is asked once whether it keeps thes
 - `test/ca-muster-store.test.mjs` (test:admin, emulators): a muster written and run twice, a base already held, the
   portal (the dry run writes nothing, the digest, the audit, the world refused), the free move, and the civic callable.
 
+The whole of milestone 1b, with Muster Day as its beginning (#811). Each part has tests of its own, in its own document; these look for
+what goes wrong between the parts:
+
+- `test/ca-part1b-store.test.mjs` (test:admin, emulators): six drawn walks of sixty steps. Two nations side by side are mustered, and
+  then do what a player can, in an order nobody chose: the free move, a base founded and raised, buildings, divisions formed, changed
+  and disbanded, readiness, drills, the army kept or stood down, and time with the resolver. After each step the ledger's chain holds, every unit is
+  somewhere once, every division stands at a base of its nation, the bases keep the gap, the public summary is right, and the saved
+  nation is as it was. A refusal has a reason and writes nothing; a payment pays once. The draws are seeded, so a failure names its walk
+  and its step and comes back the same.
+- `test/ca-part1b-e2e.mjs` (`npm run test:ca-part1b`): two nations from Muster Day to the end in a browser, in the Forbidden Reach.
+  Nothing is written but by the game, so each part starts from what the one before it left. One keeps its army, moves its base,
+  drills, founds a second base and forms a new division; the other stands its army down.
+
 ## Choices that wait for the owner's OK
 
 1. The free base is a Fort, with a word drawn from the nation's uid.
