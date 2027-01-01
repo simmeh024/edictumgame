@@ -38,7 +38,7 @@ transaction or batch, so a feature that founds, raises, moves or removes a base 
 
 | Writer | When |
 |---|---|
-| `publicSet`, `publicWrite` | a base founded, rebuilt, raised, moved, fallen or left behind; a title that changed; a new nation's protection; a computer nation's turn; Muster Day; the military buildings that move to the first base, on the go-live and with a first founding (#808) |
+| `publicSet`, `publicWrite` | a base founded, rebuilt, raised, moved, fallen or left behind; a title that changed (an army stood down too, #809); a new nation's protection; a computer nation's turn; Muster Day; the military buildings that move to the first base, on the go-live and with a first founding (#808) |
 | `publicBlame`, `publicWon`, `publicAggress` | a casus belli that ended without a battle; one that was met without a shot; a war without one |
 | `forcesForget` | a nation that is dissolved or founded again, a computer nation that fell, a reset of the Reach: it leaves the document |
 

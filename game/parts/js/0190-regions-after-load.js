@@ -79,9 +79,11 @@ function mapAhead(d){return !!d&&typeof d==='object'&&(typeof d.cv==='number'&&d
    (docs/customise.md), which an older page would leave out.
    14 (1 January 2027): the gates an Airport has from edicts (gx on the building; docs/gate-edicts.md), which an older
    page would take away.
+   15 (1 January 2027): the keepsakes a hundred edicts bring (ids in n.ppx and cz; docs/edict-keepsakes.md), which an older
+   page would drop from the list it knows.
    RAISE IT BY ONE with every new kind of building, a higher CLAIM_MAX, or anything else an older page would leave out of
    a field it knows: test/old-pages.test.mjs says when. Never lower it, not even to take a change back. */
-const SAVE_BV=14;
+const SAVE_BV=15;
 /* the SAVE_BV of the page that wrote record d, 0 for one from before it: a page that does not know the field keeps the
    number it read, but lists it among the fields it does not know */
 const buildOf=d=>d&&Number.isInteger(d.bv)&&d.bv>0&&!(Array.isArray(d._fk)&&d._fk.includes('bv'))?d.bv:0;
@@ -238,7 +240,7 @@ const CA_PARTS=Object.freeze({
 const caEach=f=>Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k=>[k,Object.freeze(f(k))])));
 /* what each part adds: the callable ops (the server refuses them outside the Forbidden Reach while the part is off) and the
    fields of a nation's record */
-const CA_OPS=caEach(k=>k==='ca1'?['caResolve','caBase','caBaseUp','caBld','caDivNew','caDivMove','caDivDisband','caReadyUp','caBaseMove','caCmdUp','caMarch','caMarchBack','caOdds','caSpy','caPhase','caPhaseFin','caSection','caPower','caOrder','caOrderOff','caRefit','caRefitOff','caRefitKeep','caDrill','caCasus','caCasusAns','caCasusSee','caRebuild','caCease','caWarnMe','caPlan','caAlert','caPeace','caChanMute']:[]);
+const CA_OPS=caEach(k=>k==='ca1'?['caResolve','caBase','caBaseUp','caBld','caDivNew','caDivMove','caDivDisband','caReadyUp','caBaseMove','caCmdUp','caMarch','caMarchBack','caOdds','caSpy','caPhase','caPhaseFin','caSection','caPower','caOrder','caOrderOff','caRefit','caRefitOff','caRefitKeep','caDrill','caCasus','caCasusAns','caCasusSee','caRebuild','caCease','caWarnMe','caPlan','caAlert','caPeace','caChanMute','caStand']:[]);
 /* ca1's fields: cbe, the price set aside for a military base's founding (#797), and cde, for a design phase (#814) or a section upgrade (#815); coe, the price set aside for an order of units, and cor, the orders called off whose materials are back (#819); cfe and cfb, the same for refits (#821). Doctrina Imperii's fields (#960; game/parts/js/2026-12-18-doctrina-gate.js), all in the shared half of the record: R1
    gv (the settled government), ih (the institutions' history), inm (institution names the player built); R2 dc (the
    doctrine), dct (days held per doctrine). The server saves them only where their part is on (caHold) */
