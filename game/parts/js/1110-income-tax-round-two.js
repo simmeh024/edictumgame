@@ -708,7 +708,7 @@ connect=(f=>async function(){const r=await f.apply(this,arguments);try{fadeHoldC
 tick=(f=>function(){const r=f.apply(this,arguments);try{if(S.mode==='world'){setTimeout(fadeTick,0);if(S.nation&&S.nation.fadeP)setTimeout(fadeBackDue,0);}}catch(e){}return r;})(tick);
 /* the admins' holds on the clock, for this region */
 function fadeHoldConnect(){
-  if(!S.db||S.mode!=='world'&&!(OBS&&S.obsOn))return;const reg=REG.id;if(FH.reg===reg&&FH.unsub)return;
+  if(!S.db||S.mode!=='world'&&!LOOK&&!(OBS&&S.obsOn))return;const reg=REG.id;if(FH.reg===reg&&FH.unsub)return;
   if(FH.unsub)try{FH.unsub();}catch(e){}FH.reg=reg;
   try{FH.unsub=S.db.collection('fadeHold').where('reg','==',reg).as('region.fadehold').onSnapshot(qs=>{const u={};for(const d of qs.docs){const v=d.data()||{};if(Number.isFinite(+v.u))u[d.id]=+v.u;}FH.u=u;FH.ready=true;try{passForget();}catch(e){}},()=>{FH.ready=true;});}catch(e){FH.ready=true;}
 }

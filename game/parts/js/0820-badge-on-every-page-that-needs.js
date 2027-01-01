@@ -329,7 +329,7 @@ document.addEventListener('click',e=>{
 
 /* ── the region's alliances, and the member's channel ── */
 function alConnect(){if(hmQuiet())return;
-  if(!S.db||S.mode!=='world'&&!(OBS&&S.obsOn))return;
+  if(!S.db||S.mode!=='world'&&!LOOK&&!(OBS&&S.obsOn))return;
   const reg=REG.id;if(AL.reg===reg&&AL.unsub)return;
   if(AL.unsub)try{AL.unsub();}catch(e){}
   AL.reg=reg;AL.ready=false;

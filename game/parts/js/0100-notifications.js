@@ -325,7 +325,7 @@ function statsView(){
   const yr=n.npc?null:Math.max(1,Math.floor((Date.now()-n.founded)/YEAR_MS)+1);
   const pick=allNations().sort((a,b)=>(b.me?1:0)-(a.me?1:0)||a.n.name.localeCompare(b.n.name));
   /* a classified topic of another nation (the nation page, n.vl): its tab and figures are blacked out until your agents read them */
-  const cn=Date.now(),hid=k=>!mine&&clsHide(x,k,cn),CLS_TAB={economy:'eco',budget:'eco',military:'mil',timeline:'leg'},eh=hid('eco');
+  const cn=Date.now(),hid=k=>(!mine||LOOK)&&clsHide(x,k,cn),CLS_TAB={economy:'eco',budget:'eco',military:'mil',timeline:'leg',...(LOOK?{forecast:'eco'}:{})},eh=hid('eco');
   const tiles=[['Population',fmtPop(A.pop),'pop'],['Output per person',eh?CLS_BAR:fmt0(A.perCap)+' '+esc(curPl(n)),eh?'':'gdppc'],['Life expectancy',fmt1(A.life)+' years','life'],['Unemployment',pctS(A.unemp),'unemp'],['Government approval',pctS(A.approval),'approval'],['Crimes per 100,000',fmt0(A.crimeRate),'crime']];
   let body='';
   if(tab==='overview'){

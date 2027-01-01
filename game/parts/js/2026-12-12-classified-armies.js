@@ -14,8 +14,8 @@
    gap in the ranks gives its place away.
    1 Jan 2027: the Census ranks GDP, the factbook's Economic output. A nation that classifies its economy (CLS 'eco') has
    that line blacked out, so the scale asks ecoHid and treats it as it does a classified army. */
-function armyHid(x,now){try{return !!(x&&x.n&&!x.me&&clsHide(x,'mil',now||Date.now()));}catch(e){return false;}}
-function ecoHid(x,now){try{return !!(x&&x.n&&!x.me&&clsHide(x,'eco',now||Date.now()));}catch(e){return false;}}
+function armyHid(x,now){try{return !!(x&&x.n&&(!x.me||LOOK)&&clsHide(x,'mil',now||Date.now()));}catch(e){return false;}}
+function ecoHid(x,now){try{return !!(x&&x.n&&(!x.me||LOOK)&&clsHide(x,'eco',now||Date.now()));}catch(e){return false;}}
 const ARMY_CLS=`<span class="cls-st sm" title="${CLS_TIP}">Classified</span>`;
 /* one nation's army as the reader may see it: "1,240 brigades", or "Army CLASSIFIED" */
 function armyWords(x,now){return armyHid(x,now)?'Army '+ARMY_CLS:brig(x.n);}

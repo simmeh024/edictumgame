@@ -39,6 +39,7 @@ import { regionChat, isRegionChatOp } from './regionchat.js';
 import { gifs, isGifOp } from './gifs.js';
 import { ambassador, isAmbOp } from './ambassador.js';
 import { mentors, isMtOp } from './mentors.js';
+import { looks, isLookOp } from './looks.js';
 import { supply, isSupplyOp } from './supply.js';
 import { land, isLandOp } from './land.js';
 import { venture, isVentureOp } from './ventures.js';
@@ -1546,7 +1547,7 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   const came = Date.now();
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
-  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isOddsOp(op) && !isSpyOp(op) && !isPowerOp(op) && !isCasusOp(op) && !isCeaseOp(op) && !isPeaceOp(op) && !isMuteOp(op) && !isWarnMeOp(op) && !isPlanOp(op) && !isSiegeOp(op) && !isAmbOp(op) && !isMtOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isGatewayOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isServerPageOp(op) && !isMarkOp(op) && !isServerStepOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isSymOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isStandOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isRefitOp(op) && !isDrillOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
+  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isOddsOp(op) && !isSpyOp(op) && !isPowerOp(op) && !isCasusOp(op) && !isCeaseOp(op) && !isPeaceOp(op) && !isMuteOp(op) && !isWarnMeOp(op) && !isPlanOp(op) && !isSiegeOp(op) && !isAmbOp(op) && !isMtOp(op) && !isLookOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isGatewayOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isServerPageOp(op) && !isMarkOp(op) && !isServerStepOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isSymOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isStandOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isRefitOp(op) && !isDrillOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
   // its part is off; any other op reads nothing here
   await caGateOp(getFirestore(), req.auth, op);
@@ -1577,6 +1578,8 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
     ...(isAmbOp(op) ? [['ab:' + uid, 10, 1 / 2]] : []),
     // the Mentor Desk and Get help (mentors.js): the desk is read every minute or so while open, the rest are presses; a
     // new request is one a minute (the transaction checks it exactly), an answer or a reply a few a minute
+    // observing a nation with its player's permission (looks.js): a few presses, and one look every few minutes
+    ...(isLookOp(op) ? [['lk:' + uid, 10, 1 / 5]] : []),
     ...(isMtOp(op) ? [['mt:' + uid, 20, 1 / 2]] : []), ...(op === 'mtAsk' ? [['mta:' + uid, 5, 1 / 60]] : []),
     ...(op === 'mtReply' || op === 'mtAnswer' ? [['mtr:' + uid, 8, 1 / 10]] : []), ...(op === 'mtApply' || op === 'mtReport' ? [['mtp:' + uid, 3, 1 / 300]] : []),
     // the World Assembly Council (council.js): the page asks every minute while open; a vote, a reply or a motion is a
@@ -1762,6 +1765,7 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   if (isGifOp(d.op)) return gifs(db, who, d);
   if (isAmbOp(d.op)) return ambassador(db, who, d, regions);
   if (isMtOp(d.op)) return mentors(db, who, d, regions);
+  if (isLookOp(d.op)) return looks(db, who, d);
   if (isCouncilOp(d.op)) return council(db, who, d, { regions, eligibility, delegateOf: reg => councilDelegate(db, reg), flagsOf: ids => councilFlags(db, ids) });
   if (isSupplyOp(d.op)) return supply(db, who, d);
   if (isLandOp(d.op)) return land(db, who, d);

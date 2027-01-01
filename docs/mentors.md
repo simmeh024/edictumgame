@@ -127,6 +127,8 @@ Mentor ops (mentorish):
 | `mtEscalate` | `{id, to:'amb'\|'team', why ≥10}` | Sends the request to the ambassadors, or makes a support ticket and sets st 'team'. |
 | `mtTakeChat` | `{rc, id}` | Takes a help question in a chat. The line gets `hm:{by,nm,r,t}`, so everyone sees "a mentor is on it", and a request (src chat, claimed) is made for the stats. |
 
+To look at a player's nation, a mentor asks its player in Messages: [observe.md](observe.md).
+
 Ambassador ops (ambassador or admin):
 
 | Op | Data | Does |
