@@ -590,8 +590,8 @@ test('the page reads one document for every base of the region, and each nationâ
   assert.equal(X.CAB.reads, reads + 1, 'one answer'); assert.equal(X.cabAll().length, 252, 'every base, this nationâ€™s own once');
   assert.deepEqual({ ...X.cabAt(at(4, 4)) }, { id: 't1', hex: at(4, 4), lv: 3, nm: 'Fort Thorne', uid: 'them', mine: false });
   assert.match(X.cabSpotWhy(at(4, 5), G.T(), 0), /too close to Fort Thorne|own land/);
-  assert.deepEqual(JSON.parse(JSON.stringify(X.CAB.sum.get('them'))), { title: 'great', bases: n.them.bases, mb: 8, bl: 5, wn: 2, ag: 7 });
-  assert.deepEqual(JSON.parse(JSON.stringify(X.CAB.sum.get('u3'))), { title: '', bases: n.u3.bases, mb: 0, bl: 0, wn: 0, ag: 0 });
+  assert.deepEqual(JSON.parse(JSON.stringify(X.CAB.sum.get('them'))), { title: 'great', bases: n.them.bases, mb: 8, bl: 5, wn: 2, ag: 7, lv: 0 });
+  assert.deepEqual(JSON.parse(JSON.stringify(X.CAB.sum.get('u3'))), { title: '', bases: n.u3.bases, mb: 0, bl: 0, wn: 0, ag: 0, lv: 0 });
   /* a nation gone, and one with nothing to show */
   map.ok(snap({ n: { x: {}, y: null } })); assert.deepEqual(X.cabAll().map(b => b.id), ['m1']); assert.equal(X.CAB.sum.get('x').title, '');
   assert.ok(!/collection\('caPublic'\)/.test(PART), 'the page no longer follows the summaries one by one');

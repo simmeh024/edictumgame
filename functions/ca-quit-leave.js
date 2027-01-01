@@ -144,18 +144,23 @@ export async function quitForget(db, uid, now = Date.now()) {
 /* ── it wants to move ── */
 /* at war with a computer nation, by its saved record alone (as functions/ca-upkeep.js reads it) */
 const npcWarOf = rec => Object.keys(plain(rec.wars) ? rec.wars : {}).find(x => { const at = (k, f) => { const v = plain(rec[k]) ? rec[k][x] : 0, t = f && plain(v) ? v[f] : v; return fin(t) ? t : 0; }; return x.startsWith('npc-') && at('wars', 't') > Math.max(at('peace'), at('surr')); });
+/* a nation at war, or with a casus belli open, in region reg: one that is on, or that was given in to and not handed over yet. rec: its
+   saved record; since: when its army last left with it, as it slept, before which every war is over (functions/ca-quit.js quitGone).
+   → {war: the other nation's name, d} or {casus: the same, d}, or {} */
+export async function openWith(tx, db, { uid, reg, rec, since }) {
+  const open = f => tx.get(db.collection(CAS_COL).where(f, '==', uid).where('open', '==', true).limit(WARS_READ));
+  const [wars, sent, got] = await Promise.all([warsOf(tx, db, uid), open('u'), open('d')]);
+  const W = wars.find(x => x.reg === reg && !(since > x.at)), npc = W ? '' : npcWarOf(rec), foe = W ? (W.a === uid ? W.d : W.a) : npc || '';
+  if (foe) return { war: String((W && (W.a === uid ? W.dn : W.an)) || (npc && await npcName(npc, reg)) || 'that nation'), d: foe };
+  const C = [...sent.docs, ...got.docs].map(s => s.data()).find(c => c.reg === reg && !(since > c.at) && (c.st === 'on' || (c.st === 'gave' && plain(c.g) && c.g.ok !== true)));
+  return C ? { casus: String((C.u === uid ? C.dn : C.un) || 'that nation'), d: C.u === uid ? C.d : C.u } : {};
+}
 /* in the save's transaction, before its writes. reg: the region it leaves; before: its record there. → {code, say, d?: the other
    nation, away?} or null */
 export async function moveHeld(tx, db, { uid, reg, before, parts }) {
   if (!reg || !caOn(reg, WAR_PART, parts || await caParts(db))) return null;
-  const rec = plain(before) ? before : {}, open = f => tx.get(db.collection(CAS_COL).where(f, '==', uid).where('open', '==', true).limit(WARS_READ));
-  const [wars, sent, got, army] = await Promise.all([warsOf(tx, db, uid), open('u'), open('d'), tx.get(forcesRef(db, uid))]);
-  /* one from before its army left with it, as it slept, is over (functions/ca-quit.js quitGone) */
-  const since = army.exists ? goneAt(army.data()) : 0, W = wars.find(x => x.reg === reg && !(since > x.at)), npc = W ? '' : npcWarOf(rec), foe = W ? (W.a === uid ? W.d : W.a) : npc || '';
-  if (foe) return { ...quitMove({ war: String((W && (W.a === uid ? W.dn : W.an)) || (npc && await npcName(npc, reg)) || 'that nation') }), d: foe };
-  /* one that is on, or was given in to and not handed over yet */
-  const C = [...sent.docs, ...got.docs].map(s => s.data()).find(c => c.reg === reg && !(since > c.at) && (c.st === 'on' || (c.st === 'gave' && plain(c.g) && c.g.ok !== true)));
-  if (C) return { ...quitMove({ casus: String((C.u === uid ? C.dn : C.un) || 'that nation') }), d: C.u === uid ? C.d : C.u };
+  const army = await tx.get(forcesRef(db, uid)), { d, ...open } = await openWith(tx, db, { uid, reg, rec: plain(before) ? before : {}, since: army.exists ? goneAt(army.data()) : 0 });
+  if (d) return { ...quitMove(open), d };
   const div = army.exists && army.get('reg') === reg && plain(army.get('div')) ? army.get('div') : {}, away = Object.values(div).filter(x => plain(x) && idOk(x.mr)).length;
   return away ? { ...quitMove({ away }), away } : null;
 }

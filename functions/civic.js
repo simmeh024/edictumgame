@@ -50,6 +50,7 @@ import { caDivOp, isDivOp } from './ca-divisions.js';
 import { caReadyOp, isReadyOp } from './ca-ready.js';
 import { caBaseMoveOp, isMusterOp } from './ca-muster-day.js';
 import { caStandOp, isStandOp } from './ca-stand.js';
+import { caLeaveOp, isLeaveOp, leaveSave } from './ca-leave.js';
 import { caCmdOp, isCmdOp } from './ca-cmd.js';
 import { caMarchOp, isMarchOp } from './ca-march.js';
 import { caOddsOp, isOddsOp } from './ca-odds.js';
@@ -331,6 +332,10 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
     const held = await moveHeld(tx, db, { uid: who.uid, reg: before.reg, before });
     if (held) refuse(held.code, held.say, { ...(held.d ? { d: held.d } : {}), ...(held.away ? { n: held.away } : {}) });
   }
+  /* wherever Citadel Ares 1 is on, a holiday is leave, which the server gives, and a nation on leave begins no war (#852,
+     functions/ca-leave.js). Read only for a save that changes its holiday or its wars */
+  const lvKept = e.saved.exists ? await leaveSave(tx, db, { uid: who.uid, reg: p.reg, before, n, ids: Object.keys(n.wars || {}) }) : null;
+  if (lvKept) console.warn('leave-kept', who.uid, p.reg);
   // Validate changes, not the continued presence of old data.
   const founded = n.alli && (!before.alli || JSON.stringify(n.alli) !== JSON.stringify(before.alli));
   const attacks = Object.keys(n.wars || {}).filter(id => JSON.stringify(n.wars[id]) !== JSON.stringify(before.wars?.[id]));
@@ -1547,7 +1552,7 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   const came = Date.now();
   if (!req.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   const d = req.data && typeof req.data === 'object' ? req.data : {}, uid = req.auth.uid, op = typeof d.op === 'string' ? d.op : '';
-  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isOddsOp(op) && !isSpyOp(op) && !isPowerOp(op) && !isCasusOp(op) && !isCeaseOp(op) && !isPeaceOp(op) && !isMuteOp(op) && !isWarnMeOp(op) && !isPlanOp(op) && !isSiegeOp(op) && !isAmbOp(op) && !isMtOp(op) && !isLookOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isGatewayOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isServerPageOp(op) && !isMarkOp(op) && !isServerStepOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isSymOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isStandOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isRefitOp(op) && !isDrillOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
+  if (!CIVIC_OPS.has(op) && !isCouncilOp(op) && !isAllianceOp(op) && !isAlmEvOp(op) && !isTreatyOp(op) && !isBorderOp(op) && !isRegionChatOp(op) && !isGifOp(op) && !isMarchOp(op) && !isOddsOp(op) && !isSpyOp(op) && !isPowerOp(op) && !isCasusOp(op) && !isCeaseOp(op) && !isPeaceOp(op) && !isMuteOp(op) && !isWarnMeOp(op) && !isPlanOp(op) && !isSiegeOp(op) && !isAmbOp(op) && !isMtOp(op) && !isLookOp(op) && !isSupplyOp(op) && !isLandOp(op) && !isVentureOp(op) && !isGatewayOp(op) && !isMarketOp(op) && !isRiddleOp(op) && !isServerPageOp(op) && !isMarkOp(op) && !isServerStepOp(op) && !isColloquiumOp(op) && !isCertamenOp(op) && !isSymOp(op) && !isParPariOp(op) && !isFlagUpOp(op) && !isFaOp(op) && !isBaseOp(op) && !isDivOp(op) && !isReadyOp(op) && !isMusterOp(op) && !isStandOp(op) && !isLeaveOp(op) && !isCmdOp(op) && !isPhaseOp(op) && !isSectionOp(op) && !isOrderOp(op) && !isRefitOp(op) && !isDrillOp(op) && !isFrScenarioOp(op)) throw new HttpsError('invalid-argument', 'Unknown request.');
   // the ship-dark gate (functions/ca-gate.js): an op of Operation Citadel Ares is refused outside the Forbidden Reach while
   // its part is off; any other op reads nothing here
   await caGateOp(getFirestore(), req.auth, op);
@@ -1629,6 +1634,7 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
     ...(isMusterOp(op) ? [['cmv:' + uid, 5, 1 / 5]] : []),
     // Muster Day's army kept or stood down (ca-stand.js, #809): looked at and answered once; ten at once, then one every five seconds
     ...(isStandOp(op) ? [['csd:' + uid, 10, 1 / 5]] : []),
+    ...(isLeaveOp(op) ? [['lve:' + uid, 10, 1 / 5]] : []),
     // a division's commander promoted (ca-cmd.js, #801): a press now and then; ten at once, then one every five seconds
     ...(isCmdOp(op) ? [['ccm:' + uid, 10, 1 / 5]] : []),
     // a march set out or called back (ca-march.js, #827): ten at once, then one every five seconds
@@ -1726,6 +1732,7 @@ export const civic = onCall({ region: 'europe-west1', minInstances: WARM, maxIns
   if (isMusterOp(d.op)) return caBaseMoveOp(db, req.auth, d);
   /* Citadel Ares: Muster Day's army kept or stood down, asked once (ca-stand.js, #809), gated the same */
   if (isStandOp(d.op)) return caStandOp(db, req.auth, d);
+  if (isLeaveOp(d.op)) return caLeaveOp(db, req.auth, d);
   /* Citadel Ares: a division's commander promoted (ca-cmd.js, #801), gated the same */
   if (isCmdOp(d.op)) return caCmdOp(db, req.auth, d);
   /* Citadel Ares: a march set out, or called back (ca-march.js, #827), gated the same */
