@@ -161,7 +161,11 @@ Give it a colour in `CHAT_DEL_COLORS` (its Council seat and Delegate pill) and a
 and the player counts follow from that. Twelve regions came on 19 December 2026 (39 in all), all `soon` until an admin
 opens them: the Cedar Shore, the Inland Seas, the Thornwood Marches, the Turquoise Plateau, the Cypress Bayou, the Rum
 Cays, the Jaguar Highlands, the Acacia Plains, the Condor Heights, the Red Outback, the Windward Pampas and the Austral
-Ice, most of them south of the equator, where the world had almost nothing.
+Ice, most of them south of the equator, where the world had almost nothing. Six more came on 1 January 2027 (45 in
+all), `soon` too: the Birchlands, the Crownlands, the Sardine Coast, the Peacock Hills, the Vanilla Coast and the
+Fernlands. The Crownlands (shown as "The Crownlands [RP]", id `storiedrealms`) are a region for roleplay: its computer
+nations hold the threads of a story, and no rule of the game differs there. Its `geo` has
+`big:[5,0.16]`, five large landmasses set down before the small ones, for great continents with island chains between.
 
 **Moderation.** Players report a nation (its page) or a post (the region board), choosing a reason
 and adding a note; one report every 30 seconds. Each report is a ticket in the admin portal's queue,
@@ -1697,7 +1701,7 @@ for current figures; at the time of writing:
   records saved since the last run), some 80,000 reads a day, about €1 a month beyond the free quota. Cloud
   Scheduler's first three jobs per billing account are free; this is the first.
 - **The Games' settling** (`gamesSettle`, `docs/games.md`) runs every five minutes on Mondays only. A run with nothing to
-  do reads two small documents a region, some 22,500 reads a Monday for 39 regions. Settling reads the nation records of
+  do reads two small documents a region, some 26,000 reads a Monday for 45 regions. Settling reads the nation records of
   each region with players once a week.
 
 - **The currency job** reads each region's nation records once a day and writes one document per region

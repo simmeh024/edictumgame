@@ -621,7 +621,8 @@ function rolePillOf(id){return rolePills(id).join('');}
    Office is read from the protected server records, never from a posted line or public nation JSON. */
 const CHAT_DEL_COLORS={meridian:'#7760ad',frostmarch:'#438ca9',northernpale:'#728da6',driftlands:'#688c7f',silentmoors:'#8c749a',wildwood:'#527544',saffron:'#b4852d',hollow:'#98774e',ashen:'#a36962',ironsteppe:'#8c8050',gilded:'#a79238',verdantbasin:'#34865b',coralreach:'#c46d7b',emberisles:'#bf663c',lanterncoast:'#ad754a',jadeterraces:'#328b7b',highcrags:'#7e839b',cloudspine:'#7d93ba',obsidianrim:'#625a7b',ambershallows:'#c28f43',sunkenkingdoms:'#3e7f86',mistral:'#4b9aa1',stormwrack:'#4e687e',longvalley:'#8c9b43',greywater:'#6e807c',scatteredcrown:'#a25d84',terra:'#688ab5',
   cedarshore:'#765a47',inlandseas:'#4062a0',thornwood:'#73385e',turquoise:'#2f9e9a',cypressbayou:'#809358',rumcays:'#d9804f',jaguarhighlands:'#837e34',
-  acaciaplains:'#a78949',condorheights:'#8749b6',redoutback:'#a84b43',windward:'#5c9e4a',australice:'#6aa2cf'};
+  acaciaplains:'#a78949',condorheights:'#8749b6',redoutback:'#a84b43',windward:'#5c9e4a',australice:'#6aa2cf',
+  birchlands:'#7ba420',storiedrealms:'#c42660',sardinecoast:'#2a69d0',peacockhills:'#225a4c',vanillacoast:'#d57abb',fernlands:'#1c631c'};
 /* an answer is kept ten minutes (27 December 2026; one minute before, and the server kept its own as long, so an open
    chat waited for a full reading of every region every 75 seconds); a failed ask is tried again after a minute */
 const CHAT_DEL_KEEP=600000,CHAT_DEL_AGAIN=60000;

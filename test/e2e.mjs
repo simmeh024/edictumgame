@@ -1059,7 +1059,7 @@ await K.fill('#d-motto', 'Nothing Lost');
 await K.click('#q0-2');
 await K.click('[data-act="found-browse"]');
 await K.waitForSelector('.fr-grid [data-act="found-region"][data-id="driftlands"]');
-check('the region box has a map browser with every region', (await K.$$('.fr-grid .wr-card')).length === 39);
+check('the region box has a map browser with every region', (await K.$$('.fr-grid .wr-card')).length === 45);
 await Promise.all([K.waitForNavigation(), K.click('.fr-grid [data-act="found-region"][data-id="driftlands"]')]);
 await ready(K);
 await K.waitForSelector('#found-form');

@@ -36,7 +36,8 @@ let failed = 0;
 const check = (name, ok, info) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${ok || info === undefined ? '' : ' :: ' + JSON.stringify(info)}`); if (!ok) failed++; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function until(f, ms = 10000) { const t = Date.now(); for (;;) { let v; try { v = await f(); } catch (e) { v = false; } if (v || Date.now() - t > ms) return v; await sleep(150); } }
-const NEW = ['cedarshore', 'inlandseas', 'thornwood', 'turquoise', 'cypressbayou', 'rumcays', 'jaguarhighlands', 'acaciaplains', 'condorheights', 'redoutback', 'windward', 'australice'];
+const NEW = ['cedarshore', 'inlandseas', 'thornwood', 'turquoise', 'cypressbayou', 'rumcays', 'jaguarhighlands', 'acaciaplains', 'condorheights', 'redoutback', 'windward', 'australice',
+  'birchlands', 'storiedrealms', 'sardinecoast', 'peacockhills', 'vanillacoast', 'fernlands'];
 
 async function open(init) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }), page = await ctx.newPage(), errors = [], regx = [], brief = [];
@@ -58,7 +59,8 @@ try {
     await page.click('[data-act="hm-browse"][data-v="card"]');
     check('the front page\'s list of regions counts a lazy region\'s computer nations', !!await until(() => page.evaluate(() => {
       const b = document.querySelector('.hm-br-b[data-id="australice"]'); return !!b && /5 computer nations/.test(b.textContent)
-        && document.querySelectorAll('.hm-br-b').length === 39; })));
+        && document.querySelectorAll('.hm-br-b').length === 45; })));
+    check('the region for roleplay says so in the list, and no other does', await page.evaluate(() => { const t = [...document.querySelectorAll('.hm-br-b')].filter(b => b.textContent.includes('The Crownlands [RP]')); return t.length === 1 && t[0].dataset.id === 'storiedrealms'; }));
     await page.click('[data-act="hm-custom"]');
     check('"Customize first" opens the founding page', !!await until(() => page.$('#found-form')));
     check('the founding page\'s other regions count a lazy region\'s computer nations', await page.evaluate(() => {
@@ -69,7 +71,7 @@ try {
     await page.waitForFunction(() => window.__game && window.__game.S.nation && window.__game.S.view);
     const R = await regions(page);
     check(`a page in ${R.reg} downloads no lazy region's file`, R.reg === 'meridian' && regx.length === 0 && brief.length === 0, [regx, brief]);
-    check('the twelve are slim in it: names, no nations, no description', R.list.slice(27).map(x => x.id).join() === NEW.join()
+    check('the twelve and the six are slim in it: names, no nations, no description', R.list.slice(27).map(x => x.id).join() === NEW.join()
       && R.list.slice(27).every(x => x.lz === 1 && x.npcs === -1 && x.nn >= 5 && !x.desc), R.list.slice(27));
     check('and so are the 26 before them; Meridian is the game\'s own', !R.list[0].lz && R.list[0].id === 'meridian'
       && R.list.slice(1, 27).every(x => x.lz === (x.id === 'terra' ? 2 : 1) && x.npcs === -1 && x.nn >= 4 && !x.desc), R.list.slice(0, 27));

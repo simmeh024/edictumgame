@@ -716,6 +716,7 @@ export const PP_HOME = Object.freeze({ meridian: 'forum', terra: 'forum', windwa
   northernpale: 'law', highcrags: 'law', thornwood: 'law', forbidden: 'law', driftlands: 'tour', coralreach: 'tour', mistral: 'tour', redoutback: 'tour',
   silentmoors: 'temple', jadeterraces: 'temple', cedarshore: 'temple', wildwood: 'green', verdantbasin: 'green', longvalley: 'green', acaciaplains: 'green',
   saffron: 'market', lanterncoast: 'market', ambershallows: 'market', inlandseas: 'market', cloudspine: 'academy', condorheights: 'academy', australice: 'academy',
+  birchlands: 'academy', storiedrealms: 'court', sardinecoast: 'tour', peacockhills: 'treasury', vanillacoast: 'market', fernlands: 'green',
   ashen: 'plague', greywater: 'plague', gilded: 'treasury', hollow: 'treasury', turquoise: 'treasury', emberisles: 'games', cypressbayou: 'games', rumcays: 'games',
   obsidianrim: 'court', sunkenkingdoms: 'court', scatteredcrown: 'court' });
 export function ppHome(rg) {

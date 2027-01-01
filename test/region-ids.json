@@ -38,7 +38,13 @@
   "condorheights",
   "redoutback",
   "windward",
-  "australice"
+  "australice",
+  "birchlands",
+  "storiedrealms",
+  "sardinecoast",
+  "peacockhills",
+  "vanillacoast",
+  "fernlands"
  ],
  "founding": [
   "greywater",
@@ -79,7 +85,13 @@
   "condorheights",
   "redoutback",
   "windward",
-  "australice"
+  "australice",
+  "birchlands",
+  "storiedrealms",
+  "sardinecoast",
+  "peacockhills",
+  "vanillacoast",
+  "fernlands"
  ],
  "world": [
   "meridian",
@@ -120,7 +132,13 @@
   "condorheights",
   "redoutback",
   "windward",
-  "australice"
+  "australice",
+  "birchlands",
+  "storiedrealms",
+  "sardinecoast",
+  "peacockhills",
+  "vanillacoast",
+  "fernlands"
  ],
  "dispatch": [
   "meridian",
@@ -189,7 +207,13 @@
   "condorheights",
   "redoutback",
   "windward",
-  "australice"
+  "australice",
+  "birchlands",
+  "storiedrealms",
+  "sardinecoast",
+  "peacockhills",
+  "vanillacoast",
+  "fernlands"
  ],
  "boards": [
   "general",
@@ -259,7 +283,13 @@
   "condorheights",
   "redoutback",
   "windward",
-  "australice"
+  "australice",
+  "birchlands",
+  "storiedrealms",
+  "sardinecoast",
+  "peacockhills",
+  "vanillacoast",
+  "fernlands"
  ],
  "loadWorld": [
   "meridian",
@@ -300,7 +330,13 @@
   "condorheights",
   "redoutback",
   "windward",
-  "australice"
+  "australice",
+  "birchlands",
+  "storiedrealms",
+  "sardinecoast",
+  "peacockhills",
+  "vanillacoast",
+  "fernlands"
  ],
  "civicData": [
   "meridian",
@@ -341,6 +377,12 @@
   "condorheights",
   "redoutback",
   "windward",
-  "australice"
+  "australice",
+  "birchlands",
+  "storiedrealms",
+  "sardinecoast",
+  "peacockhills",
+  "vanillacoast",
+  "fernlands"
  ]
 }
