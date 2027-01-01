@@ -13,7 +13,7 @@
 // test/ca-march-map.test.mjs's.
 //   npm run test:ca-march-map
 import { readFileSync } from 'node:fs';
-import { player, open, ready, found, until, check, finish, setClaims, text, clearEmulators, settle, establish, sleep, fieldsText, OUT, FS_HOST, PROJECT } from './lib.mjs';
+import { player, open, ready, found, until, check, finish, setClaims, text, clearEmulators, settle, establish, sleep, fieldsText, OUT, FS_HOST, PROJECT, putSummary } from './lib.mjs';
 import { OUT as WALL } from '../tools/forbidden-rules.mjs';
 import { ledgerNext, ledgerEmpty } from '../functions/ca-ledger.js';
 
@@ -82,7 +82,7 @@ const slot = c => ({ m: 'landship', x: 0, pk: c, u: { 1: c }, wc: 0 });
 await put('caLedger/' + me, { ...ledgerNext(ledgerEmpty(), [{ k: 'build', m: 'landship', mk: 1, c: 120 }], { now: t0, o: 'e2e' }).head, reg: FR });
 await put('caForces/' + me, { v: 1, t: t0, reg: FR, rv: 1, rs: {}, div: Object.fromEntries(ids.map((id, i) => [id, { b: 'b1', n: i + 1, at: t0, rd: { gr: 1, p: 3, t: t0 }, s: [slot(40)] }])) });
 await put(`caForces/${me}/bas/b1`, { v: 1, t: t0, reg: FR, c: base, lv: 5, at: t0, k: 'fort', w: 'Ardent', nm: 'Fort Ardent' });
-await put('caPublic/' + me, { v: 1, t: t0, reg: FR, bases: [{ id: 'b1', hex: base, lv: 5, nm: 'Fort Ardent' }] });
+await putSummary(me, { v: 1, t: t0, reg: FR, bases: [{ id: 'b1', hex: base, lv: 5, nm: 'Fort Ardent' }] });
 await goTo(O, 'map');
 const look = (p, c, z) => p.evaluate(([c, z]) => window.EDICTUM_PROBE.caMarchMap.view(c, z), [c, z]);
 const drawn = p => p.evaluate(() => window.EDICTUM_PROBE.caMarchMap.drawn());

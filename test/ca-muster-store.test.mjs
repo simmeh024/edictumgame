@@ -64,14 +64,14 @@ async function state(d, uids = UIDS) {
     for (const s of (await d.collection(`caForces/${u}/${B.BASE_KIND_COL}`).get()).docs) put(s);
     for (const s of (await d.collection(`caLedger/${u}/p`).get()).docs) put(s);
   }
-  put(await d.doc(B.BASE_REG + '/' + REG).get());
+  put(await d.doc('caBaseMap/' + REG).get());
   return out;
 }
 const changed = (a, b) => [...new Set([...a.keys(), ...b.keys()])].filter(k => a.get(k) !== b.get(k)).sort();
 async function clean() {
   for (const d of [db, reach]) {
     for (const u of UIDS) { await F.forcesForget(d, u); await L.ledgerForget(d, u); await d.doc('nations/' + u).delete(); await d.doc(F.CA_PUBLIC + '/' + u).delete(); }
-    await d.doc(B.BASE_REG + '/' + REG).delete();
+    await d.doc('caBaseMap/' + REG).delete();
   }
   await db.doc(G.CA_DOC).delete();
   G.caForget(); C.caCfgForget();
@@ -103,7 +103,7 @@ test('a nation mustered: units, a free base, two divisions at it; twice changes 
   assert.deepEqual(E.filter(e => e.k !== 'build').map(e => e.k), ['base', 'div', 'ready', 'div', 'ready']);
   const pub = (await reach.doc(F.CA_PUBLIC + '/cmsA').get()).data();
   assert.deepEqual(pub.bases.map(x => [x.id, x.hex]), [[b.id, b.c]]);
-  assert.equal((await reach.doc(B.BASE_REG + '/' + REG).get()).get('n'), 1);
+  assert.deepEqual((await reach.doc('caBaseMap/' + REG).get()).get('n').cmsA.bases, pub.bases, 'and on the region’s base map (#1200)');
   assert.equal((await db.doc('caForces/cmsA').get()).exists, false, 'nothing in the real world');
   /* twice: nothing changes */
   const before = await state(reach);

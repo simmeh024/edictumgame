@@ -1578,6 +1578,12 @@ service cloud.firestore {
       allow read: if true;
       allow write: if false;
     }
+    // Every public summary of a region in one document, for its map (functions/ca-base-map.js, docs/ca-base-map.md; #1200).
+    // Read by anyone, as the summaries are; written by the server alone.
+    match /caBaseMap/{reg} {
+      allow read: if true;
+      allow write: if false;
+    }
     // A casus belli with its demands (functions/ca-casus.js, docs/ca-casus.md; #840): an ultimatum the whole region may
     // read. Written by the server alone.
     match /caCasus/{id} {

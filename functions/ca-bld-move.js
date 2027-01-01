@@ -6,9 +6,9 @@
      - the base gets each building at the level its upgrades come to (bb, marked mu: it takes no slot), and the level its
        highest one needs;
      - each new level is sealed in the army ledger (kinds bld and base, origin bldMove);
-     - the army record is marked, mb {t, g, b, l, cv}, and the nation's public summary says when (mb). The mark is what frees
-       the city's slots: every page of the region reads it there, and only while ca1 is on
-       (game/parts/js/2027-01-01-ca-bld-move.js).
+     - the army record is marked, mb {t, g, b, l, cv}, and the nation's public summary says when (mb), with
+       its copy on the region's base map (#1200). The mark is what frees the city's slots: every page reads it on that map,
+       and only while ca1 is on (game/parts/js/2027-01-01-ca-bld-move.js).
    The saved nation is read and never written: its cities keep the record of what stood in them. So turning ca1 back (#778)
    needs no step of its own: the pages stop reading the mark, and each building stands in its city again with its upgrades.
 
