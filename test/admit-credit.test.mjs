@@ -60,10 +60,10 @@ test('the server names who let a nation in: the approver, the inviter (or, for a
   assert.match(join, /function join\(tx, db, aid, A, S, nm, now, how, g, by\)/);
   assert.match(join, /isUid\(by\) \? \{ by \} : \{\}/);
   assert.match(join, /isUid\(by\) \? \{ x: by \} : \{\}/);
-  assert.match(srv, /join\(tx, db, aid, A, S, nameOf\(target\), Date\.now\(\), 'admit', target\.createTime\.toMillis\(\), who\.uid\);/, 'alAnswer');
-  assert.match(srv, /join\(tx, db, aid, A, S, nameOf\(target\), now, 'admit', target\.createTime\.toMillis\(\), who\.uid\);/, 'alInvite of a nation that asked');
+  /* both as an officer approves it (alAnswer) and as one invites a nation that had asked (alInvite): the nation as it was founded, and who let it in */
+  assert.equal(srv.match(/const (?:now = Date\.now\(\), )?g = target\.createTime\.toMillis\(\), wars = [^\n]+\n[^\n]*by: who\.uid, g,[^\n]+\n\s+join\(tx, db, aid, A, S, nameOf\(target\), now, 'admit', g, who\.uid\);/g).length, 2, 'alAnswer, and alInvite of a nation that asked');
   assert.match(srv, /ivb\[id\] = who\.uid;\n\s+tx\.update\(ref, \{ iv: A\.iv, ivb \}\);/, 'alInvite keeps the inviter');
-  assert.match(srv, /const by = A\.iv\[who\.uid\] \? \(A\.ivb && isUid\(A\.ivb\[who\.uid\]\) \? A\.ivb\[who\.uid\] : A\.ld\) : '';/, 'alRequest');
+  assert.match(srv, /const by = A\.iv\[who\.uid\] \? \(A\.ivb && isUid\(A\.ivb\[who\.uid\]\) \? A\.ivb\[who\.uid\] : A\.ld\) : wait \? wait\.by : '', /, 'alRequest; one that waits for peace (#850), who let it in then');
 });
 
 test('the game notes a player admitted only from the membership, a computer nation at once; the count is of nations', () => {
