@@ -41,7 +41,11 @@ const edit = fn => page.evaluate(src => { const G = window.__game, n = G.clone(G
 const go = async v => { await page.evaluate(v => { location.hash = '#' + v; }, v); await until(() => page.evaluate(v => window.__game.S.view === v, v)); await sleep(400); };
 const S = (f, a) => page.evaluate(f, a);
 const act = (a, d = {}) => page.evaluate(([a, d]) => { const b = document.createElement('button'); b.dataset.act = a; Object.assign(b.dataset, d); document.body.appendChild(b); b.click(); b.remove(); }, [a, d]);
-const txt = sel => S(s => { const e = document.querySelector(s); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; }, sel);
+const txt = async sel => { await at(sel); return S(s => { const e = document.querySelector(s); return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; }, sel); };
+/* the page is in four tabs since 1 January 2027: what is looked at or clicked is on one of them, and that one is opened first */
+const TABS = [[/arp-(board|figs|first|need|q|kind|by|picked|det|g-|f-)/, 'fly'], [/arp-(list|bar|pick|best|wk|far|tabs|seg|cv|fleet|zoom|from|swap|map|lh|dock)/, 'new'], [/arp-(ports|up-|max-)/, 'ports'], [/arp-(brand|sky|toll|shut|open|rank)/, 'line']];
+const at = async sel => { const k = (TABS.find(([re]) => re.test(sel)) || [])[1]; if (k && await S(k => { const b = document.getElementById('arp-t-' + k); if (!b || b.getAttribute('aria-selected') === 'true') return false; b.click(); return true; }, k)) await sleep(250); };
+for (const m of ['click', '$', '$$', '$$eval', 'isDisabled', 'isEnabled', 'selectOption', 'inputValue', 'getAttribute', 'fill']) { const f = page[m].bind(page); page[m] = async (sel, ...a) => { await at(sel); return f(sel, ...a); }; }
 const shot = async (n, full) => page.screenshot({ path: path.join(OUT, 'air-' + n + '.png'), fullPage: !!full });
 const air = () => S(() => JSON.parse(JSON.stringify(window.__game.S.nation.air || [])));
 const fill = v => edit(new Function('n', 'now', `n.stock={food:${v},timber:${v},iron:${v},oil:${v},goods:${v}};n.stockAt=now;n._stockSet=true;`));
@@ -71,11 +75,11 @@ try {
 
   /* a new Airport */
   await fill(900); await port({}); await sleep(500);
-  r = await txt('.arp');
-  check('with an Airport: the board is empty, the reach and one gate are told', /No flights yet/.test(r) && /Reaches 40 hexes\. 1 of 1 gate free/.test(r) && /The next upgrade brings 5 hexes more/.test(r), r.slice(-500));
+  r = await txt('.arp-ports');
+  check('with an Airport: the board is empty, the reach and one gate are told', /No flights yet/.test(await txt('.arp-board')) && /Reaches 40 hexes\. 1 of 1 gate free/.test(r) && /The next upgrade brings 5 hexes more/.test(r), r.slice(-500));
   check('and the page is in the menu', (await page.$$('[data-v="airroutes"]')).length > 0);
   const n1 = await page.$$eval('.arp-list button', L => L.length);
-  check('the list names the Airports within reach first, and what a flight there would earn', n1 > 0 && /^\d+ hexes?, [\d.]+ goods a day$/.test(await S(() => document.querySelector('.arp-list small').textContent)), n1);
+  check('the list names the Airports within reach first, and what a flight there would earn', n1 > 0 && /^\d+ hexes?, [\d.]+ goods a day$/.test(await txt('.arp-list small')), n1);
   const cv = await S(() => { const c = document.getElementById('arp-cv'), g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height).data, seen = new Set(); for (let i = 0; i < d.length; i += 4 * 97) seen.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2]); return { w: c.width, n: seen.size }; });
   check('the map is drawn', cv.w > 300 && cv.n > 4, cv);
 
@@ -124,7 +128,7 @@ try {
   await edit(new Function('n', 'now', `n.deals=(n.deals||[]).concat([{id:'dair1',w:'${L[0].to}',g:['food',1],r:['timber',1],t:now-864e5}]);`));
   await go('trade'); await act('trv-tab', { v: 'deals' }); await sleep(500);
   check('a running deal can be sent by air', !!(await page.$('.deals [data-air="deal"][data-id="dair1"]')) && /Send by air/.test(await txt('.deals')), (await txt('.deals')).slice(0, 300));
-  await page.click('.deals [data-air="deal"][data-id="dair1"]'); await until(() => page.$('#arp-pick'));
+  await page.click('.deals [data-air="deal"][data-id="dair1"]'); check('the Trade page leads to the tab of a new route', await S(() => window.EDICTUM_PROBE.air().AIRP.pg) === 'new'); await until(() => page.$('#arp-pick'));
   r = await txt('#arp-bar'); check('it opens the Air routes page at that nation, with the deal', /Your deal, 1 food for 1 timber a day, flies past any blockade/.test(r), r);
   await page.click('#arp-bar [data-air="open"][data-k="deal"]'); await sleep(500);
   const d1 = await S(() => { const d = window.EDICTUM_PROBE.air().economy().active.find(d => d.id === 'dair1'); return d && { air: d.air, blk: d.blk || null }; });
@@ -155,9 +159,9 @@ try {
   await page.click('#arp-bar .arp-go [data-air="swap"]'); await sleep(300); check('taken up: it starts there', (await ends())[0] === cap1, await ends());
   /* a card's New route, and the map by hand */
   await gone(); await page.click(`.arp-ports [data-air="start"][data-c="${cap1}"]`); await sleep(500); check('New route on a city\'s card starts there, with the bar in sight', (await ends()).join() === `${cap1},` && await S(() => { const r = document.getElementById('arp-bar').getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight - 100; }), await ends());
-  { const at = c => S(c => { const p = window.EDICTUM_PROBE.air().mod().spots().find(s => s.c === c); return p && [p.x, p.y]; }, c), cam = () => S(() => window.EDICTUM_PROBE.air().AIRP.cam); await S(() => document.querySelector('.arp-map').scrollIntoView({ block: 'center' })); await sleep(300);
-    await page.click('.arp-zoom [data-k="in"]'); await sleep(400); const p0 = await at(cap1), c0 = await cam(), bx = await page.locator('#arp-cv').boundingBox(); check('zoomed in on the start', !!c0 && Math.abs(p0[0] - bx.width / 2) < 3, [p0, bx.width]);
-    await page.mouse.move(bx.x + 120, bx.y + 160); await page.mouse.down(); for (let i = 1; i <= 6; i++) await page.mouse.move(bx.x + 120 + i * 10, bx.y + 160 + i * 2); await page.mouse.up(); await sleep(400); const p1 = await at(cap1);
+  { await at('#arp-cv'); const xy = c => S(c => { const p = window.EDICTUM_PROBE.air().mod().spots().find(s => s.c === c); return p && [p.x, p.y]; }, c), cam = () => S(() => window.EDICTUM_PROBE.air().AIRP.cam); await S(() => document.querySelector('.arp-map').scrollIntoView({ block: 'center' })); await sleep(300);
+    await page.click('.arp-zoom [data-k="in"]'); await sleep(400); const p0 = await xy(cap1), c0 = await cam(), bx = await page.locator('#arp-cv').boundingBox(); check('zoomed in on the start', !!c0 && Math.abs(p0[0] - bx.width / 2) < 3, [p0, bx.width]);
+    await page.mouse.move(bx.x + 120, bx.y + 160); await page.mouse.down(); for (let i = 1; i <= 6; i++) await page.mouse.move(bx.x + 120 + i * 10, bx.y + 160 + i * 2); await page.mouse.up(); await sleep(400); const p1 = await xy(cap1);
     check('dragged: the map goes with the hand, and nothing is chosen by it', Math.abs(p1[0] - p0[0] - 60) < 2 && (await ends()).join() === `${cap1},`, [p0, p1, await ends()]);
     await page.click('.arp-zoom [data-k="fit"]'); await sleep(300); check('and back to the range', (await cam()) === null); }
   await gone();
@@ -168,7 +172,7 @@ try {
 
   /* an order by air, written from the Air routes page: up to 1,000 a side, oil by its cargo, the flight opened with it */
   const cap0 = await S(id => { const A = window.EDICTUM_PROBE.air(), T = A.territory(); return A.airPorts(T).of.get(T.byId[id])[0].c; }, L[0].to);
-  await fill(300); await go('airroutes'); await S(c => { const A = window.EDICTUM_PROBE.air().AIRP; A.fr = window.__game.S.nation.cities[0].c; A.tab = 'out'; window.__game.render(); if (A.to !== c) document.querySelector(`.arp-list [data-c="${c}"]`).click(); }, cap0); await sleep(400);
+  await fill(300); await go('airroutes'); await at('.arp-list'); await S(c => { const A = window.EDICTUM_PROBE.air().AIRP; A.fr = window.__game.S.nation.cities[0].c; A.tab = 'out'; window.__game.render(); if (A.to !== c) document.querySelector(`.arp-list [data-c="${c}"]`).click(); }, cap0); await sleep(400);
   r = await txt('#arp-pick'); check('an order by air is offered: up to 1,000, and its oil from a Freight Terminal', /Up to 1,000 a day of each side, where land and sea carry 100/.test(r) && /1 oil a day for every 50 units on board/.test(r), r);
   await page.click('#arp-pick [data-air="order"]'); await until(() => page.$('#deal-form'));
   const form = () => S(() => ({ w: document.getElementById('tr-w').value, by: document.querySelector('[name="tr-by"]:checked').value, max: document.getElementById('tr-ga').max, ga: document.getElementById('tr-ga').value }));
@@ -204,7 +208,7 @@ try {
   {
     await go('airroutes'); await port({}); await fill(5000); await sleep(400);
     const c0 = await S(() => window.__game.S.nation.cities[0].c), c1 = await S(() => window.__game.S.nation.cities.find(c => c.id === 'cair').c);
-    const UP = '#arp-up-' + c0, MAX = '#arp-max-' + c0, card = c => S(c => { const L = [...document.querySelectorAll('.arp-ports li')], e = document.getElementById('arp-up-' + c); return (e ? e.closest('li') : L[0]).textContent.replace(/\s+/g, ' ').trim(); }, c);
+    const UP = '#arp-up-' + c0, MAX = '#arp-max-' + c0, card = async c => { await at('.arp-ports'); return S(c => { const L = [...document.querySelectorAll('.arp-ports li')], e = document.getElementById('arp-up-' + c); return (e ? e.closest('li') : L[0]).textContent.replace(/\s+/g, ' ').trim(); }, c); };
     const kept = id => S(id => { const n = window.__game.S.nation, b = n.cities.find(c => c.id === id).b.find(b => b.k === 'airport'); return { ug: b.ug || 0, uu: b.uu ? b.uu.u : 0, uq: (b.uq || []).map(q => q.u).join(), goods: n.stock.goods }; }, id);
     const id0 = await S(() => window.__game.S.nation.cities[0].id), pic = n => page.locator('.arp-ports').screenshot({ path: path.join(OUT, 'air-upgrades-' + n + '.png') });
     r = await card(c0); check('the card offers the next upgrade and all five, each with its price and hours', /Upgrade to grey.* h.*Upgrade to max \(5\).* h/.test(r) && await page.isEnabled(UP) && await page.isEnabled(MAX) && !/yet:/.test(r), r);
@@ -285,7 +289,7 @@ try {
   await S(() => { const b = document.querySelector('[data-mp-opt="air"]'); b.checked = false; b.dispatchEvent(new Event('change', { bubbles: true })); }); await go('airroutes');
 
   /* the list in the other order: what pays best first */
-  const ord = () => S(() => [...document.querySelectorAll('.arp-list small')].map(e => e.textContent.match(/([\d.]+) goods a day/)).filter(Boolean).map(m => +m[1])); const o1 = await ord();
+  await at('.arp-list'); const ord = () => S(() => [...document.querySelectorAll('.arp-list small')].map(e => e.textContent.match(/([\d.]+) goods a day/)).filter(Boolean).map(m => +m[1])); const o1 = await ord();
   await page.selectOption('[data-airf="sort"]', 'pays'); await sleep(300); const o2 = await ord(); check('Most goods first puts the best paid flight on top', o2.length > 5 && o2.length === o1.length && o2.every((g, i) => !i || g <= o2[i - 1]) && o1.some((g, i) => i && g > o1[i - 1]), [o1.slice(0, 8), o2.slice(0, 8)]);
 
   /* a phone, and the dark */
