@@ -47,6 +47,8 @@ const lz = () => page.evaluate(() => { const L = window.EDICTUM_PROBE.lazy().LZ;
 const go = v => page.evaluate(v => { location.hash = '#' + v; }, v);
 const shows = () => page.evaluate(() => { const m = document.querySelector('main, .main'); if (!m) return null; const w = m.querySelector('.lz-wait'); return { wait: !!w && !w.classList.contains('lz-bad'), bad: !!m.querySelector('.lz-bad'), h: (m.querySelector('h1') || {}).textContent || '', len: m.textContent.trim().length, broken: /could not be drawn/.test(m.textContent) }; });
 const ready = () => until(() => page.evaluate(() => !!(window.__game && window.__game.S.nation && document.querySelector('.layout'))), 60000);
+/* not until the page's load event: the browser keeps that back while the file held here is still to come */
+const again = () => page.reload({ waitUntil: 'domcontentloaded' });
 const shut = () => page.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
 
 try {
@@ -62,7 +64,7 @@ try {
   await until(async () => { await shut(); return page.evaluate(() => !document.querySelector('dialog[open]')); }, 5000);
 
   /* ── its arrival does not draw the page again ── */
-  mode = 'hold'; await page.reload(); await ready();
+  mode = 'hold'; await again(); await ready();
   check('the next page asks for it too', !!await until(() => waiting.length === 1));
   /* the other files the first page asks for (the map's drawing, the edict's picture) draw it as they come: wait for the last of them */
   let calm = 0, seen = ''; await until(async () => { const s = JSON.stringify(await lz()); calm = s === seen && /"busy":\["pages"\]/.test(s) ? calm + 1 : 0; seen = s; return calm >= 15; }, 30000);
@@ -71,7 +73,7 @@ try {
   check('a page that needs nothing of it is not drawn again as it arrives', (await lz()).n === before, [before, await lz()]);
 
   /* ── opened before it is in ── */
-  mode = 'hold'; await page.reload(); await ready(); await until(() => waiting.length === 1);
+  mode = 'hold'; await again(); await ready(); await until(() => waiting.length === 1);
   const silent = [], stand = [];
   for (const v of PAGES) {
     await shut(); await go(v);
@@ -96,18 +98,18 @@ try {
   check('without an error', !errors.length, errors);
 
   /* ── by its address ── */
-  mode = 'hold'; await go('museum'); await page.reload(); await ready();
+  mode = 'hold'; await go('museum'); await again(); await ready();
   check('a page opened by its address says it is loading', !!await until(async () => (await shows()).wait), await shows());
   check('and asks for the file at once, once', !!await until(() => waiting.length === 1), waiting.length);
   letGo();
   check('and is drawn as it arrives', !!await until(async () => { const s = await shows(); return !s.wait && /museum/i.test(s.h); }), await shows());
 
   /* ── when the download fails ── */
-  mode = 'fail'; await page.reload(); await ready();
+  mode = 'fail'; await again(); await ready();
   check('a failed download says so', !!await until(async () => (await shows()).bad), await shows());
   mode = 'go'; await page.click('[data-act="lz-retry"]');
   check('and Try again brings the page', !!await until(async () => { const s = await shows(); return !s.bad && !s.wait && /museum/i.test(s.h); }), await shows());
-  mode = 'fail'; await go('nation'); await page.reload(); await ready();
+  mode = 'fail'; await go('nation'); await again(); await ready();
   const tries = asked.length; await until(async () => { const s = await lz(); return asked[asked.length - 1] === 'lazy-pages' && !s.busy.includes('pages'); });
   check('a quiet failure shows nothing', !(await shows()).bad && (await lz()).bad === '', await lz());
   mode = 'go'; await go('almanac');
