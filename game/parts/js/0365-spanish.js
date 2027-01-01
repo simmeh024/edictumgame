@@ -1289,6 +1289,7 @@
 "Games scores":"Puntuaciones de los Juegos",
 "Gather intelligence":"Recopilar inteligencia",
 "Gathering the latest news…":"Reuniendo las últimas noticias…",
+"GDP":"PIB",
 "Generous services, high taxes and very long committee meetings.":"Servicios generosos, impuestos altos y reuniones de comité larguísimas.",
 "Genius":"Genio",
 "Genius ·":"Genio ·",
