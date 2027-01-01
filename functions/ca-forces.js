@@ -59,7 +59,7 @@ export const MAX_BASES = 12;
 /* what each view may hold. One writer for every copy of a nation's forces that someone else reads: the public summary
    and a spy's file (#853) now; a defence-pact member's copy in part 3 */
 export const CA_VIEWS = Object.freeze({
-  public: Object.freeze({ fields: Object.freeze(['bases', 'title', 'sf', 'bl', 'wn', 'ag']), n: 'everyone' }),
+  public: Object.freeze({ fields: Object.freeze(['bases', 'title', 'sf', 'bl', 'wn', 'ag', 'mb']), n: 'everyone' }),
   spy: Object.freeze({ fields: Object.freeze(['dv', 'st', 'md']), n: 'the nation whose agents read it' }),
 });
 
@@ -108,6 +108,8 @@ export function viewOf(level, src, { titles, blur } = {}) {
   if (V.fields.includes('wn') && timeOk(s.wn)) out.wn = s.wn;
   /* until when a war it began without a casus belli counts against its reputation (functions/ca-undeclared.js, #843) */
   if (V.fields.includes('ag') && timeOk(s.ag)) out.ag = s.ag;
+  /* when its military buildings moved from its cities to its first base (functions/ca-bld-move.js, #808) */
+  if (V.fields.includes('mb') && timeOk(s.mb)) out.mb = s.mb;
   /* a spy's file (functions/ca-spy.js): how many divisions it has and how strong they are together, each only as a range
      (blur: the ranges' widths and, by at, where this nation's ladder starts), and the names of their models */
   if (V.fields.includes('dv')) {
@@ -121,7 +123,7 @@ export function viewOf(level, src, { titles, blur } = {}) {
 /* what a summary written again keeps of the one before it (snap: the document as it was, or none): its title, the end of
    a new nation's protection, until when a casus belli without a battle counts against it, how often it won without a shot, and
    until when a war without a casus belli counts against it */
-export const publicKeep = snap => (snap && snap.exists ? { title: snap.get('title'), sf: snap.get('sf'), bl: snap.get('bl'), wn: snap.get('wn'), ag: snap.get('ag') } : {});
+export const publicKeep = snap => (snap && snap.exists ? { title: snap.get('title'), sf: snap.get('sf'), bl: snap.get('bl'), wn: snap.get('wn'), ag: snap.get('ag'), mb: snap.get('mb') } : {});
 
 /* refused (ca_off) outside the Forbidden Reach while ca1 is off */
 export function forcesGate(reg, parts) {

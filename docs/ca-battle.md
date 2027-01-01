@@ -31,7 +31,7 @@ Then each side as a whole:
     defence = battalions × (1 + ground) × terrain × (1 + situation) × (1 + support)
 
 - **Situation** (surprise, combined attack, Prepare, weather, shore bombardment, counter-attack) and **support** (air,
-  artillery, ships) are each added together, not multiplied, and capped. **Ground** (base, dig-in, interception, alert,
+  artillery, ships, and since #808 the nation's Staff HQ, [ca-bld-move.md](ca-bld-move.md)) are each added together, not multiplied, and capped. **Ground** (base, dig-in, interception, alert,
   posts, Orbital Defence) is the defender's alone, capped, and counts before terrain. A bonus is 0 or more: what slows a
   side is a slowdown.
 - **Terrain** stays as today: hills ×1.25 and mountains ×1.92 for the defender, the advantage halved by the attacker's

@@ -110,7 +110,7 @@ const toWeek = async (page, e) => {
     for (const k of M.edEvents(e)) { const rows = R.res[k]; out[k] = { n: rows.length, npc: rows.filter(r => r.p.npc && r.v > 0).length }; } return out; });
   ok(Object.values(npc).every(v => v.npc >= 3), `the computer nations compete in all six (${Object.entries(npc).map(([k, v]) => k + ' ' + v.npc).join(', ')})`);
 
-  const help = await game(page, async () => { const G = window.__game; await window.EDICTUM_PROBE.lazy().lzLoad('help'); G.S.view = 'help'; G.render(); const t = document.querySelector('#main').textContent; G.S.view = 'games'; G.render(); return t; });
+  const help = await game(page, async () => { const nap = ms => new Promise(f => setTimeout(f, ms)); await window.EDICTUM_PROBE.lazy().lzLoad('help'); location.hash = '#help/games'; for (let i = 0; i < 50 && !document.querySelector('.help #help-games'); i++) await nap(100); const t = document.querySelector('#main').textContent; location.hash = '#games'; await nap(400); return t; });
   ok(/in six events: the host’s national sport and five more drawn for that week, from 17 in all/.test(help) && /swap one of the five drawn events/.test(help), 'the help page says six events, five drawn from seventeen');
 
   /* the week after: six podiums in the ceremony */

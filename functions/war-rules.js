@@ -131,7 +131,8 @@ export function gsTier(rec, now) {
   }
   return out;
 }
-export const conqCapOf = (rec, now) => CONQ_BASE + CONQ_STEP * Math.min(2, gsTier(rec, now).t);
+/* hq: what the nation's Staff HQ at a military base counts for (functions/ca-bld-core.js bldHQ, #808) */
+export const conqCapOf = (rec, now, hq = 0) => CONQ_BASE + CONQ_STEP * Math.min(2, Math.max(gsTier(rec, now).t, hq));
 /* a raid takes no land: a war whose aim is a raid (the game counts it a raid only for the side that declared it, so
    this is the more generous reading) */
 export function raidOf(mine, uid, foe, d, now, stages) { const w = foe ? warOf(mine, uid, foe, d, now, stages) : null; return !!w && !w.surr && w.g === 'r'; }

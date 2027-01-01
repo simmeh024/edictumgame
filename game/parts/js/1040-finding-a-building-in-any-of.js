@@ -221,8 +221,8 @@ document.addEventListener('click',e=>{
 helpPage=(f=>function(n,body,secs){
   try{
     if(body&&typeof body.cities==='string'&&!/cxf-help/.test(body.cities))
-      body.cities=body.cities.replace(/<p class="help-go">/,
-        `<p class="cxf-help"><b>Finding one building among many.</b> Once you hold two cities, the search in the head of the Cities page (or the key <b>F</b>) looks through every building in all of them. Type a building, a city, an upgrade colour or a word like <b>behind</b>, or use a chip, and every match is listed with how far it has come and what it is waiting for. Where its next upgrade could be started, an <b>Upgrade</b> button beside it starts that one, at the same price and under the same rule as the city's own Buildings tab, and <b>Open</b> takes you to the building there for anything else. A building is <b>behind</b> when it stands below the level most of your cities keep that kind at, and a city that lacks what two or more of your others have is listed too. Nothing here puts up a new building, and nothing is spent until you press Upgrade.</p><p class="help-go">`);
+      body.cities=body.cities.replace(/<p class="help-go">|$/,m=>
+        `<!--part:city-page--><p class="cxf-help"><b>Finding one building among many.</b> Once you hold two cities, the search in the head of the Cities page (or the key <b>F</b>) looks through every building in all of them. Type a building, a city, an upgrade colour or a word like <b>behind</b>, or use a chip, and every match is listed with how far it has come and what it is waiting for. Where its next upgrade could be started, an <b>Upgrade</b> button beside it starts that one, at the same price and under the same rule as the city's own Buildings tab, and <b>Open</b> takes you to the building there for anything else. A building is <b>behind</b> when it stands below the level most of your cities keep that kind at, and a city that lacks what two or more of your others have is listed too. Nothing here puts up a new building, and nothing is spent until you press Upgrade.</p>${m}`);
   }catch(e){}
   return f.apply(this,arguments);
 })(helpPage);

@@ -60,9 +60,9 @@ function bqFoldWall(o,q,now){
 /* every work of a nation's cities not finished by now, under way or waiting:
    {w: b a building, u an upgrade, w the walls; cid, c (the city record), b, k, u or l, s, d, p (paid), id, wait} */
 function bqWorks(n,now,all){
-  const out=[];if(all)now=-Infinity;
+  const out=[],gone=all?null:CT_MOVED.of(myId());if(all)now=-Infinity;
   for(const c of cityList(n)){
-    for(const b of c.b||[]){if(!b||!BUILDINGS[b.k])continue;
+    for(const b of c.b||[]){if(!b||!BUILDINGS[b.k]||gone&&gone[b.k])continue;
       if(b.d>now)out.push({w:'b',cid:c.id,c,b,k:b.k,s:b.s,d:b.d,p:bPaid(n,b),id:c.id+':'+b.k,wait:b.s>now});
       if(b.uu||b.uq||b.lu)for(const q of bqUpRaw(b))if(q.d>now)out.push({w:'u',cid:c.id,c,b,k:b.k,u:q.u,s:q.s,d:q.d,p:q.p||bqUpList(b,q.u),id:c.id+':'+b.k+':'+q.u,wait:q.s>now});}
     if(c.wu||c.wq)for(const q of bqWallRaw(c))if(q.d>now)out.push({w:'w',cid:c.id,c,k:'',l:q.l,s:q.s,d:q.d,p:q.p||cxWallList(q.l)||{},id:c.id+':w'+q.l,wait:q.s>now});

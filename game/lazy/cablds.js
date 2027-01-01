@@ -28,7 +28,7 @@
       case 'range': return `Divisions can drill here, and gain ${pc(v)}% more experience from it. At a Fort, it opens readiness grade IV.`;
       case 'hospital': return `${pc(v)}% fewer dead in battle.`;
       case 'drill': return `Divisions can drill here. Readiness comes back ${pc(v)}% sooner, and it opens readiness grade III.`;
-      case 'staff': return `Army strength +${pc(v)}%, and it opens readiness grade V. The General Staff moves here. One per nation.`;
+      case 'staff': return `Army strength +${pc(v)}%, and it opens readiness grade V. It counts as your General Staff, and from level IV as High Command. One per nation.`;
     }
     return '';
   }
@@ -54,7 +54,8 @@
       act = `<span class="cbb-act"><button type="button" class="btn sm" data-cbb="go" data-id="${esc(b.id)}" data-k="${esc(k)}"${why || miss.length || CAB.busy ? ' disabled' : ''}>${busyHere(b.id) && CBB.k === k ? 'Building…' : esc(label)}</button> <span class="hint">${esc(cost)}</span>`
         + (why ? ` <span class="hint">${esc(whyText(why, b, k))}</span>` : miss.length ? ` <span class="hint">You need ${esc(list(miss))} more.</span>` : '') + `</span>`;
     }
-    return `<li class="cbb-row${lv ? ' cbb-on' : ''}" data-k="${esc(k)}"><span class="cbb-nm"><b>${esc(B.n)}</b>${lv ? ` <span class="chip">${C.BLD_ROMAN[lv]}</span>` : ''}</span>`
+    const mu = lv && b.bb[k].mu === true ? ' <span class="hint">From your cities: takes no slot</span>' : '';
+    return `<li class="cbb-row${lv ? ' cbb-on' : ''}" data-k="${esc(k)}"><span class="cbb-nm"><b>${esc(B.n)}</b>${lv ? ` <span class="chip">${C.BLD_ROMAN[lv]}</span>` : ''}${mu}</span>`
       + (fx ? ` <span class="cbb-fx">${lv ? '' : 'At level I: '}${esc(fx)}</span>` : '') + act + `</li>`;
   }
   /* one base's buildings */

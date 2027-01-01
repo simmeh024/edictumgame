@@ -21,7 +21,8 @@ const {} = G;
      gold rule) and hours of the region's own time (bb.hours): the same for every building, by level.
    - A base's first factory is free (idea 477): level I of its first Motor Pool or Armoury, while no factory stands or is
      being built there. The hours still run.
-   - The Staff HQ is one per nation: the General Staff moves there (#808).
+   - The Staff HQ is one per nation: the General Staff moves there (#808). It counts as one for the bases a nation may hold
+     and the land it may take in a day, and from level IV as High Command (bldHQ).
    - What each does, by level, is read from the config (BLD_FX): its effect starts with the part that uses it.
 
    A base document keeps them (functions/ca-bases.js): bb {key: {lv, at, done, p, cv, pays, free?, mu?}} for what
@@ -163,6 +164,15 @@ function bldEffects(vals, b) {
   const v = k => { const lv = bldLevel(b, k); return lv ? bldFx(vals, k, lv) || 0 : 0; };
   return { room: v('barracks'), tanks: v('motor'), arms: v('armoury'), hold: v('depot'), xp: v('range'), save: v('hospital'), fast: v('drill'), army: v('staff') };
 }
+/* what a nation's Staff HQ counts for, as its city's General Staff did (functions/war-rules.js gsTier): 0 without one, 1 a
+   General Staff, 2 High Command, from level IV. bases: the nation's (#808) */
+const HQ_HIGH = 4;
+function bldHQ(bases) {
+  const lv = (Array.isArray(bases) ? bases : []).reduce((m, b) => Math.max(m, bldLevel(b, 'staff')), 0);
+  return lv >= HQ_HIGH ? 2 : lv ? 1 : 0;
+}
+/* what it adds to the strength of every division of the nation in a battle (its support; functions/ca-fight.js) */
+const bldArmy = (vals, bases) => (Array.isArray(bases) ? bases : []).reduce((m, b) => Math.max(m, bldEffects(vals, b).army), 0);
 /* the request, checked before anything is read → {id, k, pay} (pay '' for a free factory) or null */
 function bldInput(d) {
   const id = d && d.id, k = d && d.k, pay = d && d.pay;
@@ -170,5 +180,5 @@ function bldInput(d) {
   if (pay !== undefined && pay !== null && (typeof pay !== 'string' || !/^cb[A-Za-z0-9]{10}$/.test(pay))) return null;
   return { id, k, pay: pay || '' };
 }
-return Object.freeze({BLD, BLD_KEYS, BLD_LATER, BLD_TOP, BLD_ROMAN, BLD_RES, BLD_CFG, BLD_FX, BLD_WHY, bldLevel, bldPrice, bldHours, bldFx, bldSlots, bldUsed, bldFree, bldElsewhere, bldWhy, bldNext, bldPays, bldSubject, bldDone, bldEffects, bldInput});
+return Object.freeze({BLD, BLD_KEYS, BLD_LATER, BLD_TOP, BLD_ROMAN, BLD_RES, BLD_CFG, BLD_FX, BLD_WHY, bldLevel, bldPrice, bldHours, bldFx, bldSlots, bldUsed, bldFree, bldElsewhere, bldWhy, bldNext, bldPays, bldSubject, bldDone, bldEffects, HQ_HIGH, bldHQ, bldArmy, bldInput});
 };

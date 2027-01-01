@@ -5,7 +5,7 @@
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { OUT, PROJECT, FS_HOST, check, finish, sleep, until, player, open, found, nav, czSection, text, localNation, nationDoc, restGet, clearEmulators, errors } from './lib.mjs';
+import { OUT, PROJECT, FS_HOST, check, finish, sleep, until, player, open, found, helpAt, nav, czSection, text, localNation, nationDoc, restGet, clearEmulators, errors } from './lib.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), DAY = 864e5;
 const job = now => JSON.parse(execFileSync(process.execPath, [path.join(ROOT, 'jobs/fx/run.mjs'), '--project', PROJECT, '--region', 'meridian'].concat(now ? ['--now', String(now)] : []),
@@ -166,7 +166,7 @@ const credits = async () => { const t = await text(T, '.nav [data-v="map"] .badg
 const oil = async () => { const n = await localNation(T); return (n.stock && n.stock.oil) || 0; };
 const toastsT = () => T.evaluate(() => [...document.querySelectorAll('.toast')].map(t => t.textContent).join(' | '));
 await nav(T, 'nation');
-await nav(T, 'help');
+await helpAt(T, 'tut');
 check('the ledger of ambitions offers the Bureau and the currency’s design at 6 land credits and 10 oil each',
   /\+6 land\s*10 oil/.test(await text(T, '#help-tut [data-k="fxv"]')) && /\+6 land\s*10 oil/.test(await text(T, '#help-tut [data-k="fxd"]')));
 const lockedT = async (f, v) => !!(await T.$(`#cu-st [data-cst="locked"][data-f="${f}"][data-v="${v}"]`));
@@ -186,10 +186,9 @@ check('visiting the Bureau pays the first step: 6 land credits and 10 oil', awai
   && await until(async () => /Visit the Foreign Exchange Bureau\. \+6 land credits and 10 oil/.test(await toastsSeenT() + ' | ' + await toastsT() + ' | ' + await toastsWaitT()), 30000)
   && await until(async () => (await credits()) === c0 + 6) && Math.abs((await oil()) - o0 - 10) < 0.01, `credits ${c0} → ${await credits()}, oil ${o0} → ${await oil()}; shown: ${await toastsSeenT()}; waiting: ${await toastsWaitT()}`);
 check('and earns Bureau de Change and the Bureau’s First Ledger', await until(async () => { const n = await localNation(T); return n.ach && n.ach['cur-bureau'] && n.coll && n.coll['mi-ledger']; }));
-await nav(T, 'exchange'); await nav(T, 'help');
+await nav(T, 'exchange'); await helpAt(T, 'tut');
 check('a second visit pays nothing more', (await credits()) === c0 + 6 && Math.abs((await oil()) - o0 - 10) < 0.01);
 check('the ledger stamps the task', /Paid/.test(await text(T, '#help-tut [data-k="fxv"]')) && !!(await T.$('#help-tut [data-k="fxv"] .tut-stamp')));
-await T.evaluate(() => { const b = document.querySelector('[data-act="help-tg"][data-k="tut"]'); if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); }); // How to play folds its sections (2026-11-20)
 await T.click('#help-tut [data-k="fxd"] [data-act="go"]'); await sleep(300);
 check('its other step opens the currency designer', /#customise(\/currency)?$/.test(T.url()) && !!(await T.$('#cz-sec-c')));
 await T.fill('#cu-f-cd', 'T1'); await T.click('#cu-form button[type="submit"]');
@@ -205,7 +204,7 @@ check('three letters are saved as typed', await until(async () => ((await localN
 check('designing the currency pays the second: 6 more land credits and 10 more oil', await until(async () => (await credits()) === c0 + 12) && Math.abs((await oil()) - o0 - 20) < 0.01, `credits ${await credits()}, oil ${await oil()}`);
 const tn = await localNation(T);
 check('and earns Legal Tender and the Proof Coin', tn.ach['cur-design'] && tn.coll['mi-proof'] && tn.tut.lc.includes('fxd'));
-await nav(T, 'help');
+await helpAt(T, 'tut');
 check('with both done, both are stamped', /Paid/.test(await text(T, '#help-tut [data-k="fxd"]')) && /Paid/.test(await text(T, '#help-tut [data-k="fxv"]')));
 await nav(T, 'customise');
 await czSection(T, 'c'); await studio(T, 'note');

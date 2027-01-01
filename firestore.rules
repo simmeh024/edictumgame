@@ -26,6 +26,8 @@ rules_version = '2';
 //   bugs/{id}                a player's bug report, {by, ti, x, where, often, env, t, st, name?, reg?, img?}, and
 //                            an admin's verdict {st, note, ut, uby}; bugImg/{id} its screenshot, blimits/{uid} {b}
 //                            the time of the player's last report, which paces them
+//   helpUse/{uid}            {t, v: {topic: 1 | -1}, q: [texts]}: whether the player found each topic of How to play
+//                            useful, and their last searches of it that found nothing; they write it, they and admins read it
 //   mod/{uid}                {hidden, removed, note, name, t, by}: an admin hid or removed a nation
 //   bans/{uid}               {note, name, t, by}: an admin banned the account (it may save nothing)
 //   staff/{uid}              {t}: this player is Edictum staff (an admin), so other players see it; only the
@@ -1252,6 +1254,24 @@ service cloud.firestore {
       allow update: if isSelf(uid) && request.resource.data.keys().hasOnly(['s']) && request.resource.data.s == request.time
         && request.time > resource.data.s + duration.value(60, 's');
       // never deleted by the player, which would undo the pacing: functions/accounts.js removes it with the account
+    }
+
+    // How to play (game/parts/js/2027-01-09-help-votes.js): a player's votes on its topics, v {topic: 1 useful, -1 not}, and
+    // q, their last searches of it that found nothing, without an @. Written by the player alone, always at the server's
+    // time and at most once in 30 seconds (the game waits a minute); the admins read the newest on Help queries
+    match /helpUse/{uid} {
+      allow read: if isSelf(uid) || isAdmin();
+      allow create: if isSelf(uid) && validUse(request.resource.data) && !banned(uid);
+      allow update: if isSelf(uid) && validUse(request.resource.data) && !banned(uid)
+        && request.time > resource.data.t + duration.value(30, 's');
+      // never deleted by the player, which would undo the pacing: functions/accounts.js removes it with the account
+      function validUse(d) {
+        return d.keys().hasAll(['t', 'v', 'q']) && d.keys().hasOnly(['t', 'v', 'q']) && d.t == request.time
+          && d.v is map && d.v.size() <= 200
+          && (d.v.size() == 0 || (d.v.values().hasOnly([1, -1]) && d.v.keys().join('|').matches('[a-z0-9-]{1,40}([|][a-z0-9-]{1,40})*')))
+          && d.q is list && d.q.size() <= 12
+          && (d.q.size() == 0 || d.q.join('|').matches('[^@|]{2,60}([|][^@|]{2,60})*'));
+      }
     }
 
     match /mod/{uid} {

@@ -298,7 +298,7 @@ try {
   await page.emulateMedia({ colorScheme: 'dark' }); await S(() => { document.documentElement.dataset.theme = 'dark'; window.__game.render(); }); await page.setViewportSize({ width: 1280, height: 900 }); await sleep(700); await shot('dark', true);
 
   /* How to play */
-  const help = await S(async () => { const P = window.EDICTUM_PROBE; await P.lazy().lzLoad('help'); location.hash = '#help'; await new Promise(f => setTimeout(f, 900)); return document.querySelector('main, #app, body').textContent; });
+  const help = await S(async () => { const P = window.EDICTUM_PROBE; await P.lazy().lzLoad('help'); location.hash = '#help/airroutes'; await new Promise(f => setTimeout(f, 900)); return document.querySelector('main, #app, body').textContent; });
   check('How to play has the section', /Airports and air routes/.test(help));
   check('and it tells the two of tier III, shared airlines, long-haul flights and the weather', ['Air Freight Hub', 'Grand Terminal', 'A shared airline', 'A long-haul flight', 'Weather.'].every(t => help.includes(t)));
 

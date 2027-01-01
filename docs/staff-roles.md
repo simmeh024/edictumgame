@@ -8,7 +8,7 @@ Below an admin there are two staff roles. **A moderator can always do everything
 | Portal | opens on **Your round**; the Ambassador pill and the header open it | opens on Reports |
 | Ambassador's desk | round, newly founded, quiet rooms, silences, passed to staff, commendations (3 a week), what players ask | the same, but **Passed to staff** (they read those as Ambassadors' notes); 5 commendations a week |
 | Mentor Desk | every tool | every tool (`mtRole` → `mod`, `mtAmbGate` lets a moderator in) |
-| Help queries | read, reply in the game (no email, no address shown, signed "An Edictum ambassador") | also mark answered, close, reopen, delete; email the reply when the player gave an address. Tickets by email, and blocking a sender's address, stay an admin's (the Inbox) |
+| Help queries | read, reply in the game (no email, no address shown, signed "An Edictum ambassador") | also mark answered, close, reopen, delete; email the reply when the player gave an address. Tickets by email, and blocking a sender's address, stay an admin's (the Inbox), and so does the tab The guide (what readers say of How to play) |
 | Reports | their own region's, read-only, with **Pass to a moderator…** | every region, with the actions |
 | Region chats | every chat they may use, read-only, with the ambassadors' silences (never staff's). Never replace a running silence that is not theirs; lift one they set; **Hold for a moderator…** on one line, 10 an hour | delete lines, set or lift any silence, decide on a held line (put it back or delete it; the note is settled with it) |
 | Player search | the nation's public side only (no engagement score) | also the case file (reports, decisions, staff notes, watchlist); write a note, never delete one |
