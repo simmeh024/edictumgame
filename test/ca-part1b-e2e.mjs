@@ -85,9 +85,22 @@ async function tester(tag, nation) {
   await p.reload(); await ready(p); await until(async () => (await who(p)).role, 15000);
   return { p, home, nation };
 }
-async function town(T) {
+/* settled where a second base has room wherever the first one ends up (sections 3 and 6), by the page's own rules: the first land is 16
+   hexes, and a river, a gold deposit or the sea in it can leave none, which failed this suite at random on its first day. gap: how far
+   apart bases stand, from the config. The land a hex would bring is the page's own, worked out with the nation set there for that one look */
+const roomy = (p, gap) => c => p.evaluate(([c, gap]) => {
+  const B = window.EDICTUM_PROBE.caBases, n = G.S.nation, now = Date.now(), { COLS, N } = G.MAP;
+  G.S.nation = { ...n, loc: { r: Math.floor(c / COLS), c: c % COLS, m: n.cv } };
+  try {
+    const T = G.territory(), free = []; for (let x = 0; x < N; x++) if (x !== c && !B.cabSpotWhy(x, T, now)) free.push(x);
+    const far = free.filter(x => B.dist(x, c) >= 2);
+    return free.length > 2 && free.every(b => far.filter(x => B.dist(x, b) >= gap).length >= 2);
+  } finally { G.S.nation = n; }
+}, [c, gap]);
+async function town(T, gap) {
   const { p } = T; check(`${T.nation}: a test nation of its own in the Reach`, await enter(p, T.nation), JSON.stringify(await who(p)));
-  T.uid = (await who(p)).uid; await settle(p); await establish(p);
+  T.uid = (await who(p)).uid; check(`${T.nation}: the page has the config’s numbers for bases`, await until(() => p.evaluate(() => !/not ready yet/.test(window.EDICTUM_PROBE.caBases.cabLimitWhy(Date.now()))), 15000));
+  await settle(p, roomy(p, gap)); await establish(p);
   await p.evaluate(({ MIL, t }) => { const n = G.clone(G.S.nation); n.cities[0].b = Object.entries(MIL).map(([k, ug]) => ({ k, s: t - 3 * 864e5, d: t - 2 * 864e5, a: 1, ...(ug ? { ug } : {}) })); G.commit(n); G.PG.saveSoon(); G.render(); }, { MIL, t: Date.now() });
   const now = () => p.evaluate(() => { const F = G.S.federation && G.S.federation[G.S.uid]; return F ? F.army : null; });
   check(`${T.nation}: its three military buildings are saved, and its army with them`, await until(async () => { const n = await saved(T.uid); return n && n.loc && n.army > 0 && ((n.cities || [])[0] || {}).b?.length === 3 && !(await p.evaluate(() => G.S.nation._dirty)); }, 45000, 400), JSON.stringify([await now(), (await saved(T.uid) || {}).army]));
@@ -97,7 +110,8 @@ async function town(T) {
 const O = await tester('owner', 'Ownerland'), A = await tester('staff', 'Staffland');
 const cfg0 = await ask(O.p, 'admin', { op: 'caCfg' }), set = await ask(O.p, 'admin', { op: 'caCfgSet', base: cfg0.v, set: { 'bb.hours': [0.01, 0.02, 0.03, 0.04, 0.05], 'drill.minutes': 1 }, note: 'Quick building and drills for the e2e suite' });
 check('the portal takes quick building and short drills', set && set.v === cfg0.v + 1, JSON.stringify(set).slice(0, 300));
-await town(O); await town(A);
+const gap = cfg0.vals && cfg0.vals['bases.gap']; check('the config says how far apart bases stand', gap > 0, JSON.stringify(gap));
+await town(O, gap); await town(A, gap);
 const home = await ask(O.p, 'civic', { op: 'caBase', c: 5, k: 'camp', w: 'Marrow', pay: 'cbPart1bNo01' });
 check('before Muster Day the nation has no army record and no base', !(await army(O.uid)) && !(await bases(O.uid)).length && home.code !== 'ca_off', JSON.stringify(home));
 
