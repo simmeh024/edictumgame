@@ -628,9 +628,9 @@ check('a stamp says where it came from', await until(async () => /Borvia/.test(a
 await B.selectOption('#pp-view .pp-jump', '1');
 check('the identity page shows the holder: a citizen with a photograph, a name and a matching machine-readable zone', await until(async () => {
   const ts = await B.$$eval('#pp-view .pp-bio text', els => els.map(e => e.textContent)), sur = ts[ts.indexOf('SURNAME') + 1] || '';
-  return !!sur && ts.includes('DATE OF BIRTH') && ts.includes('PLACE OF BIRTH') && ts.some(t => t.startsWith('P<ALD' + sur.replace(/[^A-Z]+/g, '<') + '<<')) && (await B.$$('#pp-view .pp-bio svg[viewBox="0 0 80 100"]')).length === 2;
+  return !!sur && ts.includes('DATE OF BIRTH') && ts.includes('PLACE OF BIRTH') && ts.some(t => t.startsWith('P<ALD' + sur.replace(/[^A-Z]+/g, '<') + '<<')) && (await B.$$('#pp-view .pp-bio svg[viewBox="0 0 80 100"]:not([data-ppf]) feGaussianBlur')).length === 2;
 }));
-await B.selectOption('#pp-view .pp-jump', '22');
+await B.selectOption('#pp-view .pp-jump', '42');   /* the cover, the identity page and forty pages before it */
 check('the last page carries the observations, under the seal of state', await until(async () => /OBSERVATIONS/.test(await text(B, '#pp-view .pp-stage')) && /Curia of Aldoria/.test(await text(B, '#pp-view .pp-stage'))));
 await B.keyboard.press('Escape');
 check('Esc closes it', await until(async () => !(await B.$('#pp-view'))));

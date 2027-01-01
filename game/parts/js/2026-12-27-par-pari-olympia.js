@@ -245,7 +245,7 @@ ppTexture=(f=>function(x,id,col){
 })(ppTexture);
 ppObsSVG=(f=>function(n,d){
   const h=f.apply(this,arguments);let ins='';try{ins=n?cz(n).ins:'';}catch(e){}if(ins!=='in-olympia')return h;
-  const dark=d&&d.g&&d.g.tint==='pt-night',[bg]=PP_TINT[d&&d.g&&d.g.tint]||PP_TINT['pt-cream'],br=dark?'#c3cf9f':'#55632a',txt=dark?'#e6dad0':'#4d4038';let lv='';
+  const dark=d&&d.g&&d.g.tint==='pt-night',[bg]=d&&d.g&&d.g.tc?ppTintOf(d.g.tc):PP_TINT[d&&d.g&&d.g.tint]||PP_TINT['pt-cream'],br=dark?'#c3cf9f':'#55632a',txt=dark?'#e6dad0':'#4d4038';let lv='';
   for(let i=0;i<7;i++)for(const m of [1,-1]){const x=150+m*(12+i*6.4),y=163+Math.sin(i*.6)*1.2;for(const k of [.5,-.5])lv+=PRO_LEAFD(x,y,(m>0?0:Math.PI)+k*m,6,1.3);}
   const box=`<g class="pp-ins"><rect x="22" y="128" width="256" height="66" rx="2" fill="${bg}" fill-opacity=".94" stroke="${br}" stroke-width="1.6"/><rect x="26.5" y="132.5" width="247" height="57" fill="none" stroke="${br}" stroke-width=".6" stroke-opacity=".7"/>
 <text x="150" y="152" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="700" font-size="7.8" letter-spacing="1.4" fill="${br}">UNDER THE SACRED TRUCE</text><path d="M104,163Q150,166 196,163" fill="none" stroke="${br}" stroke-width=".7"/><path d="${lv}" fill="${br}"/><circle cx="150" cy="164.2" r="2" fill="${br}"/>

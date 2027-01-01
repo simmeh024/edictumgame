@@ -33,7 +33,7 @@ const ctx = vm.createContext({
   aArmy: x => n(x).army || 0, WALL_TOP: 3, aWalls: x => n(x).walls || [], aTyLive: x => n(x).tys || [], aTyK: (x, k) => (n(x).tys || []).filter(T => T.k === k).length,
   TY_ACH: ['nap', 'trade', 'research'], TY_ALL: 14, TY_RULES: { max: TYPES }, emCorps: m => m.ems || 0, alLvOf: x => n(x).al || 0, ofcLastWar: x => n(x).war || 0,
   aCab: x => n(x).cab || [], PF_KEYS: PF, cuAlbOf: m => m.alb || {}, cuMembers: () => ctx.users, myId: () => 'me', CU_UN_MAX: 4, cuTop1: m => !!m.top1, cuTrust: (m, t) => (m.trust || 0) >= t,
-  ppStats: m => ({ n: m.stamps || 0, reg: m.regs || 0 }), ppEndo: m => ({ trade: m.visas || 0, all: m.full || 0 }), PP_MAX: 200,
+  ppStats: m => ({ n: m.stamps || 0, reg: m.regs || 0 }), ppEndo: m => ({ trade: m.visas || 0, all: m.full || 0 }), PP_FIRST: 200,
   ctPlaces: x => n(x).ctp || [], CT_RULES: { CATS: ['sedes', 'scutum', 'vexillum', 'scriptura', 'moneta', 'persona', 'hymnus'] }, aAchN: x => n(x).achs || 0,
 });
 ctx.users = [];
@@ -103,7 +103,7 @@ test('within a count the tiers climb with the goal', () => {
 test('no goal asks for more than the game can hold', () => {
   assert.ok(A['obs-hex5000'].g <= num(/HEX_MAX=(\d+)/) && A['land-claim2500'].g <= num(/CLAIM_MAX=(\d+)/), 'land');
   assert.ok(A['exp-first50'].g <= num(/SITE_MAX=(\d+)/), 'sites'); assert.equal(num(/CU_UN_MAX=(\d+)/), 4, 'a union'); assert.equal(num(/SP_LV_MAX=(\d+)/), 3, 'levels');
-  assert.equal(num(/PP_PAGES=(\d+)/) * num(/PP_SLOTS=(\d+)/), 200, 'the passport'); assert.ok(num(/CU_ALB_MAX=(\d+)/) >= A['cu-alb-150'].g, 'the album');
+  assert.equal(num(/PP_BOOK=(\d+)/) * num(/PP_SLOTS=(\d+)/), 200, 'the passport'); assert.ok(num(/CU_ALB_MAX=(\d+)/) >= A['cu-alb-150'].g, 'the album');
   /* the register itself holds more than the last ribbon asks for */
   assert.ok([...html.matchAll(/'(b|s|g|p|x|o)','(?:[^'\\]|\\.)+'/g)].length > A['obs-ach1000'].g + 100);
 });

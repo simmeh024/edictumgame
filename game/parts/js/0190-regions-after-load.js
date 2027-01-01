@@ -74,6 +74,9 @@ function mapAhead(d){return !!d&&typeof d==='object'&&(typeof d.cv==='number'&&d
    an upgrade under way an older page would forget.
    12 (31 December 2026): computer nations fall (docs/npc-falls.md). An older page keeps the fallen one standing, so claims on
    the land it left are refused there.
+   13 (31 December 2026): a passport's own layout, print, colours and versions (n.pp c.L, g.gp, s.L, dv, dh …), and what is new
+   about the stamps collected (n.pp.v, a thirteenth field) and its pages XXI to XL
+   (docs/customise.md), which an older page would leave out.
    14 (1 January 2027): the gates an Airport has from edicts (gx on the building; docs/gate-edicts.md), which an older
    page would take away.
    RAISE IT BY ONE with every new kind of building, a higher CLAIM_MAX, or anything else an older page would leave out of

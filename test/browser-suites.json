@@ -90,6 +90,7 @@
  {"suite":"outfit-tier3","name":"Outfitters tier III on the Expeditions page","script":"test:outfit-tier3-page","secs":13},
  {"suite":"toast-links","name":"Links in toasts to what was unlocked","script":"test:toast-links","secs":100},
  {"suite":"customise-passport","name":"Customise › Passport and the Passport Studio","script":"test:customise-passport","secs":25},
+ {"suite":"passport-studio","name":"Passport Studio: the stage, pieces by hand, the stamp maker, own print and colours, versions","script":"test:passport-studio","secs":35},
  {"suite":"customise-shorter","name":"Customise: a row per kind, the picker, the Collection, a phone","script":"test:customise-shorter","secs":40},
  {"suite":"name-clash-page","name":"Pages a name clash broke: the Belt's side panel and the passport's punched number","script":"test:name-clash-page","secs":9},
  {"suite":"intel","name":"Intelligence page and the Bureau","script":"test:intel","secs":36},
