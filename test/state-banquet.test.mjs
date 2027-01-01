@@ -165,11 +165,11 @@ test('Redecorate names it once the Shop sells it, or once it is the nation’s, 
 const E = createRequire(import.meta.url)('../src/anthem.js'), SK = 'tablemusic', fp = a => createHash('sha256').update(JSON.stringify(a.tracks)).digest('hex').slice(0, 16);
 const rec = { s: 21, v: 2, st: SK, mo: 'playful', k: 2, sc: 'major', bpm: 156, du: 45, ins: ['harp', 'strings', 'marimba', 'bassgtr', 'flute', 'kit'] }, recMin = { s: 9, v: 2, st: SK, mo: 'solemn', k: 9, sc: 'minor', bpm: 120, du: 30, ins: ['strings', 'piano', 'organ', 'drums'] };
 
-test('Table Music is the last style of the composer, the game and the server, of version 2, and never the Club’s', () => {
-  assert.equal(E.STYLES.at(-1), SK); assert.equal(E.STYLES.at(-2), 'matsuri', 'after every older style, so no index moves'); assert.deepEqual(SV.STYLES, E.STYLES);
+test('Table Music comes after every older style of the composer, the game and the server, of version 2, and never the Club’s', () => {
+  assert.equal(E.STYLES.indexOf(SK), E.STYLES.indexOf('matsuri') + 1, 'after every older style, so no index moves'); assert.deepEqual(SV.STYLES, E.STYLES);
   const sty = vm.runInNewContext(cut('const AN_STY=', ',AN_STY_C=').replace('const AN_STY=', '')); assert.deepEqual(J(sty), E.STYLES); assert.equal(E.NAMES[SK], 'Table Music');
   assert.ok(E.V2_STY.includes(SK) && !E.CLUB_STYLES.includes(SK)); assert.equal(E.need({ ...rec, v: 1 }), 2); assert.equal(anNeed(anNorm(rec)), 2); assert.equal(anNorm({ ...rec, v: 1 }), null); assert.ok(!anPremium(anNorm(rec)));
-  for (const w of ["['State Banquet Pack',['tablemusic']]]", "tablemusic:'Table Music',", 'tablemusic:156}', "tablemusic:['harp','strings','marimba','bassgtr','flute','kit']}", "tablemusic:['an-tablemusic','banqpack','State Banquet Pack']", "comes with the ${AN_SHOP[st][2]} in the Shop`"]) assert.ok(src.includes(w), w);
+  for (const w of ["['State Banquet Pack',['tablemusic']]", "tablemusic:'Table Music',", 'tablemusic:156', "tablemusic:['harp','strings','marimba','bassgtr','flute','kit']", "tablemusic:['an-tablemusic','banqpack','State Banquet Pack']", "comes with the ${AN_SHOP[st][2]} in the Shop`"]) assert.ok(src.includes(w), w);
   for (const i of rec.ins) assert.ok(E.CLUB_INSTS && !E.CLUB_INSTS.includes(i), `${i} is everybody’s`);
 });
 

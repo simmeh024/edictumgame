@@ -511,7 +511,7 @@ function ofcInk(n){
 function ofcLook(n){
   let P={};try{P=ptLead(n)||{};}catch(e){}
   const L=P.look||{},B=ptBase(P.seed||'leader'),g=L.g|0,num=(v,d,m)=>Number.isInteger(v)&&v>=0&&v<m?v:d;
-  return {s:num(L.s,0,19),h:num(L.h,B.hair,41),e:num(L.e,0,20),w:num(L.w,0,72),d:num(L.d,B.col,55),x:num(L.x,0,56),hc:g===1?'early':g===2?'grey':g===3?'dark':P.old?'grey':'dark',ink:ofcInk(n)};
+  return {s:num(L.s,0,19),h:num(L.h,B.hair,41),e:num(L.e,0,20),w:num(L.w,0,74),d:num(L.d,B.col,55),x:num(L.x,0,57),hc:g===1?'early':g===2?'grey':g===3?'dark':P.old?'grey':'dark',ink:ofcInk(n)};
 }
 const OFC_RING='<circle r="40" fill="url(#omk)"/><circle r="37" fill="none" stroke="#e2b13c" stroke-width="2.2" stroke-dasharray="14 6"/>';
 /* the leader from above, around the middle of the chair: clothes, skin, eyes, hair, what is worn on the head and extras */
