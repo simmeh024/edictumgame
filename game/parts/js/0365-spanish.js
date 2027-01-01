@@ -2108,6 +2108,8 @@
 "Space Port":"Puerto espacial",
 "Speeches before the Senate":"Discursos ante el Senado",
 "Spend new credits automatically":"Gastar automáticamente los créditos nuevos",
+"The free land within reach lies behind another nation’s lines, or past a border you agreed on, so none of it is claimed for you. You can still choose it yourself.":"Las tierras libres a tu alcance quedan tras las líneas de otra nación, o más allá de una frontera acordada, así que ninguna se reclama por ti. Aún puedes elegirlas tú.",
+"There is no free land within reach to claim for you.":"No hay tierras libres a tu alcance que reclamar por ti.",
 "Spending by department":"Gasto por departamento",
 "Spending money is a patriotic duty.":"Gastar dinero es un deber patriótico.",
 "Spending: the game asks before a build, a trade or anything else that takes that much of your food, timber, iron, oil or goods at once. Two taps or a hold keep a stray tap on a phone from sealing an edict. Declaring war always asks.":"Gastos: el juego pregunta antes de una obra, un comercio o cualquier otra cosa que gaste tanta comida, madera, hierro, petróleo o bienes de golpe. Dos toques o una pulsación larga evitan que un toque accidental en el teléfono selle un edicto. Declarar la guerra siempre pregunta.",

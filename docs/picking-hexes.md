@@ -24,6 +24,24 @@ filling holes, undo after a claim, the brush in land deals).
   the button to claim stands right under the brush.
 - While hexes are chosen in Claim, new credits are not spent automatically. The choice lasts until the page is reloaded.
 
-The code: `game/lazy/pickmany.js` (the tool with its undo, fetched once the map is open with credits to spend, a plan or a
+## Credits spent for the player
+
+**Spend them for me** and **Spend new credits automatically** take the free land nearest the capital (`autoPlan`,
+`game/parts/js/0090-growth-milestones.js`): no lakes, nothing past an agreed border, and since 1 January 2027 (VIT-IWUVO)
+nothing behind another nation's lines. Until then a nation whose player was away took free pockets inside its neighbours'
+borders, and shores across a bay that only its harbours reached.
+
+A free hex is behind another nation's lines (`behindLines`) when that nation stands on more of its six sides than the
+player does, looking up to 20 hexes each way over land and lakes (`landSides`), and one of these holds:
+
+- only a harbour reaches it;
+- the player stands on one side of it at most, as in a gap one hex wide;
+- that nation has a capital or city nearer to it than any of the player's (`landSeats`).
+
+The last one is why a small nation that a larger one wraps round still grows on its own doorstep, and why a pocket is not
+taken a hex at a time as credits come in. Nothing changes for claims made by hand. When all the free land in reach is left
+out, the land box says so and the credits stay. Tests: `test/behind-lines.test.mjs`.
+
+The code of the brush: `game/lazy/pickmany.js` (the tool with its undo, fetched once the map is open with credits to spend, a plan or a
 land deal) and `game/parts/js/2026-12-24-pick-many.js` (only the hooks, since `game.js` is nearly full). Tests: `test/pick-many.test.mjs`,
 `test/pick-many-page.mjs`.

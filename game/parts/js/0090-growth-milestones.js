@@ -178,14 +178,50 @@ function blockPlan(T,b,from){
   const path=[];for(let c=from;c>=0;c=par.get(c))path.unshift(c);
   const on=new Set(path);return path.concat(order.filter(c=>!on.has(c)));
 }
-/* the cheapest free hexes to grow into, as automatic growth used to choose them */
+/* ── land behind another nation's lines (1 January 2027, VIT-IWUVO) ──
+   Credits spent for the player went to the free hexes nearest the capital, whoever's land lay round them. So a nation
+   whose player was away for days took the free pockets inside its neighbours' borders, and shores on the far side of a
+   bay that only its harbours reached. Such land is now left to the player: it can still be claimed by hand. A free hex
+   lies behind another nation's lines when that nation stands on more of its six sides than the player's own does
+   (landSides), and one of these holds: only a harbour reaches it; the player stands on one side of it at most (the
+   way in through a gap); or that nation has a capital or city nearer to it than any of the player's. So a nation that a
+   larger one wraps round still grows on its own doorstep; and as claims move no city, a pocket is not taken a hex at a
+   time either. */
+const LINE_SIGHT=20;
+/* who stands on a free hex's six sides: the first nation met in each direction over land and lakes, LINE_SIGHT hexes at
+   most. A side open to the sea is nobody's. taken: hexes the plan holds already, which count as the player's */
+function landSides(T,c,taken){
+  const mi=T.byId[myId()],by=new Map();let mine=0;
+  for(let d=0;d<6;d++)for(let v=MAP.nbr[c*6+d],s=1;v>=0&&s<=LINE_SIGHT&&(MAP.T[v]>=2||isLake(v));v=MAP.nbr[v*6+d],s++){
+    const o=taken&&taken.has(v)?mi:T.owner[v];if(o<0)continue;
+    if(o===mi)mine++;else by.set(o,(by.get(o)||0)+1);break;
+  }
+  return {mine,by};
+}
+/* the capitals and cities that stand on each nation's land, captured ones with the nation that holds them */
+let seatMemo={T:null,v:null};
+function landSeats(T){
+  if(seatMemo.T===T)return seatMemo.v;
+  const v=new Map(),put=c=>{const o=c>=0?T.owner[c]:-1;if(o<0)return;const a=v.get(o);if(a)a.push(c);else v.set(o,[c]);};
+  for(const x of T.list){put(x.cap);for(const c of x.npc?npcCities(x.id).filter(c=>!(typeof npcGone==='function'&&npcGone(x.id,c))):cityList(x.n))put(c.c);}
+  seatMemo={T,v};return v;
+}
+function behindLines(T,c,taken){
+  const {mine,by}=landSides(T,c,taken),foes=[...by].filter(([,k])=>k>mine);if(!foes.length)return false;
+  const mi=T.byId[myId()];let joins=false;
+  for(let d=0;!joins&&d<6;d++){const nb=MAP.nbr[c*6+d];joins=nb>=0&&(T.owner[nb]===mi||!!taken&&taken.has(nb));}
+  if(!joins||mine<2)return true;
+  const S0=landSeats(T),near=i=>Math.min(Infinity,...(S0.get(i)||[]).map(s=>hexDist(s,c))),own=near(mi);
+  return foes.some(([i])=>near(i)<own);
+}
+/* the cheapest free hexes to grow into, as automatic growth used to choose them, on the player's side of the lines */
 function autoPlan(T,k){
   const mi=T.byId[myId()];if(mi===undefined||k<=0)return [];
   const cap=T.list[mi].cap,taken=new Set(),out=[],cost=c=>hexDist(cap,c)+STEP[MAP.T[c]];
   /* land only: a lake is claimed by choice, never by the land office spending credits for you */
   let fr=[...claimFrontier(T)].filter(c=>MAP.T[c]>=2);
   while(out.length<k&&fr.length){
-    fr.sort((a,b)=>cost(a)-cost(b)||a-b);const c=fr.shift();if(taken.has(c))continue;
+    fr.sort((a,b)=>cost(a)-cost(b)||a-b);const c=fr.shift();if(taken.has(c)||behindLines(T,c,taken))continue;
     taken.add(c);out.push(c);
     for(let d=0;d<6;d++){const nb=MAP.nbr[c*6+d];if(nb>=0&&MAP.T[nb]>=2&&freeCell(T,nb)&&!taken.has(nb)&&!fr.includes(nb))fr.push(nb);}
   }
@@ -232,10 +268,16 @@ function claimBlock(one){
   if(!cells.length){S.mapMsg='That land is no longer free.';S.mapClaim=null;updateMapPanel();redrawMaps();return;}
   writeClaims(cells,`${S.nation.name} has claimed ${cells.length===1?'a hex':cells.length+' hexes'} ${placePhrase(cells[0])}.`);
 }
+/* why the land office finds nothing to spend the credits on, though there are some */
+function autoNoneWhy(T){
+  return [...claimFrontier(T)].some(c=>MAP.T[c]>=2)?'The free land within reach lies behind another nation’s lines, or past a border you agreed on, so none of it is claimed for you. You can still choose it yourself.'
+    :'There is no free land within reach to claim for you.';
+}
 function claimAuto(quiet){
   const T=territory(),cr=landCredits(S.nation);if(cr<1)return false;
   const room=claimRoom(S.nation);if(room<1){if(!quiet){S.mapMsg=claimShortWhy(1,cr,0);S.mpMsg=S.mapMsg;render();}return false;}
   const cells=autoPlan(T,Math.min(cr,room));
+  if(!cells.length&&!quiet&&!landWait()){S.mapMsg=autoNoneWhy(T);S.mpMsg=S.mapMsg;render();return false;}
   return writeClaims(cells,quiet?'':`${S.nation.name} spread into ${cells.length===1?'one new hex':cells.length+' new hexes'}.`,!!quiet);
 }
 /* convert a nation from automatic growth: every hex it holds now becomes a claim */
@@ -275,7 +317,7 @@ function landBox(n){
   return `<div class="lc-box${cr?' has':''}"><div class="lc-top"><span class="lbl">Land credits</span><span class="lc-v">${cr}</span></div>
     <p>${cr?`Choose where ${esc(n.name)} grows: select any highlighted block next to your borders, or a dotted shore your harbours reach across the water.`:(()=>{const np=nextCreditPop(n);return (np?`Your next land credit arrives at <b>${fmtPop(np)}</b> people.`:'You have used every land credit your population allows.')+hrLandSoon(n);})()}${landDeficitNote(n)}</p>
     ${cr?`<div class="row"><button class="btn small-btn" data-act="lc-auto">Spend ${cr===1?'it':'them'} for me</button></div>`:''}
-    <label class="tog"><input type="checkbox" data-act="lc-autotoggle"${n.autoLand?' checked':''}> Spend new credits automatically</label>${landExtras(n)}</div>`;
+    <label class="tog"><input type="checkbox" data-act="lc-autotoggle"${n.autoLand?' checked':''}> Spend new credits automatically</label>${n.autoLand&&cr&&!landWait()&&!autoPlan(territory(),1).length?`<p class="hint">${esc(autoNoneWhy(territory()))}</p>`:''}${landExtras(n)}</div>`;
 }
 function landNotice(){
   const n=S.nation,cr=landCredits(n);if(!cr)return '';

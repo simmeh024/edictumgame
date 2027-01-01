@@ -2073,6 +2073,8 @@ const FR_UI={};
 "Space Port":"Spatioport",
 "Speeches before the Senate":"Discours devant le Sénat",
 "Spend new credits automatically":"Dépenser automatiquement les nouveaux crédits",
+"The free land within reach lies behind another nation’s lines, or past a border you agreed on, so none of it is claimed for you. You can still choose it yourself.":"Les terres libres à portée se trouvent derrière les lignes d’une autre nation, ou au-delà d’une frontière convenue : aucune n’est donc revendiquée pour vous. Vous pouvez toujours les choisir vous-même.",
+"There is no free land within reach to claim for you.":"Aucune terre libre à portée ne peut être revendiquée pour vous.",
 "Spending by department":"Dépenses par ministère",
 "Spending money is a patriotic duty.":"Dépenser est un devoir patriotique.",
 "Spending: the game asks before a build, a trade or anything else that takes that much of your food, timber, iron, oil or goods at once. Two taps or a hold keep a stray tap on a phone from sealing an edict. Declaring war always asks.":"Dépenses : le jeu demande avant une construction, un échange ou toute autre action qui prend d’un coup autant de votre nourriture, bois, fer, pétrole ou biens. Deux touchers ou un appui long évitent qu’un toucher égaré sur un téléphone scelle un édit. Déclarer la guerre demande toujours confirmation.",
