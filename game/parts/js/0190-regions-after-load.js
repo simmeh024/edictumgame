@@ -400,7 +400,7 @@ function worldDetail(R,now){
      is drawn again when they are in */
   if(R.lz&&!R.lzP&&Date.now()-(R.lzErr||0)>=2e4){const again=()=>{if(S.view==='world'&&S.wrSel===R.id)render();};regxLoad(R).then(again,again);}
   const lz=!!R.lz,here=R.id===REG.id,npcs=R.id==='meridian'?NPCS_MER:R.npcs||[],pl=regPlayers(R.id),n=S.nation,wait=moveWait(n,now);
-  const nat=lz?`<li class="hint">${R.lzP?'Loading its computer-run nations…':'Its computer-run nations could not be loaded just now. Open the region again in a moment.'}</li>`:npcs.slice().sort((a,b)=>b.pop-a.pop).map(x=>`<li class="mem"><span class="mflag">${flagSVG(x.flag,'Flag of '+x.name)}</span><span class="mem-n"><b>${esc(x.name)}</b><span class="mem-s">The ${esc(x.pretitle)} of ${esc(x.name)} · “${esc(x.motto)}”</span></span><span class="mem-v">${fmtPop(here&&NPC_BY_ID[x.id]?popNow(NPC_BY_ID[x.id]):x.pop*NPC_POP)}</span></li>`).join('');
+  const nat=lz?`<li class="hint">${R.lzP?'Loading its computer-run nations…':'Its computer-run nations could not be loaded just now. Open the region again in a moment.'}</li>`:npcs.slice().sort((a,b)=>b.pop-a.pop).map(x=>`<li class="mem"><span class="mflag">${flagSVG(x.flag,'Flag of '+x.name)}</span><span class="mem-n"><b>${esc(x.name)}</b><span class="mem-s">The ${esc(x.pretitle)} of ${esc(x.name)} · <span class="fmu-no">“${esc(x.motto)}”</span></span></span><span class="mem-v">${fmtPop(here&&NPC_BY_ID[x.id]?popNow(NPC_BY_ID[x.id]):x.pop*NPC_POP)}</span></li>`).join('');
   const blocs=(R.id==='meridian'?[{name:'The Iron Compact'},{name:'The Meridian League'}]:R.blocs||[]).map(b=>esc(b.name));
   let act='';
   /* a visit (obsEnter): the region read-only, as its players see it, while the nation stays at home */

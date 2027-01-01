@@ -5,7 +5,9 @@ Object.assign(FR_UI,FR_MORE.u);for(const [k,v] of Object.entries(FR_MORE.d||{}))
 const UI_ES=uiLang()==='es',UI_D=UI_ES?ES_MORE.d||{}:FR_UI,UI_P=(UI_ES?ES_MORE:FR_MORE).p||[];
 /* French spacing: a no-break space before ? ! : ; » and after «, so the mark never starts a line */
 const frSp=s=>UI_ES?s:s.replace(/ ([?!:;\u00bb])/g,'\u00a0$1').replace(/\u00ab /g,'\u00ab\u00a0');
-const frNum=s=>UI_ES?s:s.replace(/,/g,'\u202f').replace(/\.(?=\d)/,',');
+/* FR_RAW: the numbers stay as written here, because Settings › Numbers and units rewrites them after this (fmuText) */
+let FR_RAW=typeof fmuRefresh==='function'&&fmuRefresh();
+const frNum=s=>UI_ES||FR_RAW?s:s.replace(/,/g,'\u202f').replace(/\.(?=\d)/,',');
 const frNumVal=s=>parseFloat(String(s).replace(/,/g,'').replace('\u2212','-'));
 /* {c}: only the player's own currency word, singular or plural, so "3 billion people" never reads as money */
 function frCurOk(v){try{const c=S.nation&&S.nation.currency||'crown';return v===c||v===plural(c);}catch(e){return false;}}

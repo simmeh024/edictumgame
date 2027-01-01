@@ -276,7 +276,7 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
    once can be undone from its toast (sgUndo replays the control as it was before), and most tabs have Reset this tab.
    Pages that have settings of their own carry a gear in their heading (SG_GEAR). */
 SG_TABS.push(['map','Map'],['pages','Pages'],['privacy','Privacy']);
-const SG_GROUPS=[['you','Your nation',['nation']],['play','Play',['edicts','land','map','pages']],['talk','Contact and privacy',['notif','letters','chat','privacy']],['look','Look and feel',['display','access','sound','nav']],['acct','Account',['account']]];
+const SG_GROUPS=[['you','Your nation',['nation']],['play','Play',['edicts','land','map','pages']],['talk','Contact and privacy',['notif','letters','chat','privacy']],['look','Look and feel',['display','access','numbers','sound','nav']],['acct','Account',['account']]];
 {const by=new Map(SG_TABS.map(t=>[t[0],t])),o=SG_GROUPS.flatMap(g=>g[2]).filter(k=>by.has(k)).map(k=>by.get(k));for(const t of SG_TABS)if(!o.includes(t))o.push(t);SG_TABS.splice(0,SG_TABS.length,...o);}
 Object.assign(SG,{home:false,jump:false,q:'',pushed:false});
 const sgNarrow=()=>{try{return matchMedia('(max-width:1179px)').matches;}catch(e){return false;}};
@@ -289,14 +289,14 @@ const SG_SCOPE={'set-name':'pub','set-leader':'pub','set-particulars':'pub','set
   'away-box':'nat','set-edicts':'nat','sg-topics':'nat','set-land':'nat','set-land-auto':'nat','set-map-layers':'dev',
   'set-start':'dev','set-tasks':'dev','set-rates':'dev','set-ask':'dev','set-ntf-grid':'','set-notif':'dev','set-letters-push':'dev','set-mail':'acc',
   'set-letters-off':'nat','set-letters-mu':'nat','set-chat-btn':'dev','set-chat-on':'nat','set-chat-world':'nat','set-chat-fr':'nat','set-chat-es':'nat','set-chat-pp':'nat',
-  'set-reach':'pub','set-online':'pub','set-letters-rr':'pub','set-letters-bl':'nat','set-lang':'dev','set-gloss':'dev','set-appearance':'dev','set-access':'dev','set-fmt':'dev','set-saver':'dev',
+  'set-reach':'pub','set-online':'pub','set-letters-rr':'pub','set-letters-bl':'nat','set-lang':'dev','set-gloss':'dev','set-appearance':'dev','set-access':'dev','set-saver':'dev',
   'set-sound':'dev','set-sound-kinds':'dev','set-haptics':'dev','set-nav-style':'nat','set-nav-presets':'nat','set-nav-pages':'nat','set-nav-tabs':'nat','set-nav-reset':'nat',
   'set-acct':'acc','set-social':'acc'};
 /* words the search knows a card by, besides what it says */
 const SG_WORDS={'set-name':'name rename change name nation name formerly known as title new name',
   'set-appearance':'theme dark mode light night accent colour color text size font large density compact motion animation',
   'set-lang':'language langue idioma french francais spanish espanol español english anglais ingles','set-gloss':'glossary game words explain definitions meaning underline dotted tooltip','set-access':'accessibility contrast colour blind color blind colorblind bigger buttons tap targets touch',
-  'set-fmt':'numbers format million thousand short full clock time 24 hour 12 hour am pm','set-saver':'data saver slow connection 3g 2g mobile data bandwidth battery',
+  'set-saver':'data saver slow connection 3g 2g mobile data bandwidth battery',
   'set-sound':'sound audio volume mute','set-sound-kinds':'sound seal dice games drill drum beat letter mention','set-haptics':'vibration vibrate haptics buzz phone',
   'set-ntf-grid':'notifications alerts pop-ups popups bell email push phone sound','set-notif':'pop-ups bell badge count news dots',
   'set-reach':'privacy who can contact write letters supply caches trade offers alliance invitations border proposals strangers',
@@ -314,7 +314,8 @@ sgTabOfId=(f=>function(id){const s=String(id||'').replace(/^#/,'');
   if(/^(set-start|set-ask|set-tasks|set-rates|set-l-rt|sgp-|ask-)/.test(s))return 'pages';
   if(/^(set-online|set-letters-rr|set-letters-bl|set-reach|rch-)/.test(s))return 'privacy';
   if(/^(set-ntf-grid|ng-|set-letters-push)/.test(s))return 'notif';
-  if(/^(set-access|set-fmt|set-saver|acc-|fmt-|sv-)/.test(s))return 'display';
+  if(/^(set-fmt|set-fmu|fmt-|fmu-)/.test(s))return 'numbers';
+  if(/^(set-access|set-saver|acc-|sv-)/.test(s))return 'display';
   if(/^(set-sound|set-haptics|snd-)/.test(s))return 'sound';
   if(/^(set-look|set-name|nm-|cz-l-ds)/.test(s))return 'nation';
   return f.apply(this,arguments);})(sgTabOfId);
@@ -443,13 +444,6 @@ const CB_SEEN=new Set();
 function cbRecolourAll(){for(const T of CB_SEEN){if(ACC.cb)cbRecolour(T);else{for(const x of T.list)if(x.col0!==undefined){x.col=x.col0;delete x.col0;}CB_DONE.delete(T);}}}
 territory=(f=>function(){const T=f.apply(this,arguments);try{if(T&&T.list&&T.owner){if(CB_SEEN.size>12)CB_SEEN.clear();CB_SEEN.add(T);if(ACC.cb&&!CB_DONE.has(T))cbRecolour(T);}}catch(e){}return T;})(territory);
 
-function sgFmtCard(){
-  const ex=NUMP.n==='s'?'4.37M':NUMP.n==='f'?'4,370,000':'4.37 million';
-  return `<section class="sg-card" id="set-fmt"><h3 class="sg-ch">Numbers and time</h3>
-    <div class="cz-disp">${czSeg('Big numbers','fmt-n',[['w','4.37 million'],['s','4.37M'],['f','4,370,000']],NUMP.n,'sg-fmt','n')}
-    ${czSeg('Clock','fmt-c',[['24','14:05'],['12','2:05 PM']],NUMP.c,'sg-fmt','c')}</div>
-    <p class="hint">Populations, cities and money read like ${ex}; times like ${fmtTime(Date.UTC(2026,0,1,14,5)+new Date().getTimezoneOffset()*60000)}.</p></section>`;
-}
 function sgSaverCard(){
   const v=sgLS('statehood.saver'),cur=v==='1'?'1':v==='a'?'a':'0',on=sgSaverOn();
   return `<section class="sg-card" id="set-saver"><h3 class="sg-ch">Data saver</h3>
@@ -467,20 +461,19 @@ function sgSaverSet(v){
 wrDrawSoon=(f=>function(){if(sgSaverOn())return;return f.apply(this,arguments);})(wrDrawSoon);
 rgcOpen=(f=>function(){const r=f.apply(this,arguments);if(sgSaverOn())setTimeout(()=>{try{rgcConnect();}catch(e){}},0);return r;})(rgcOpen);
 
-/* numbers: the short and the full way of writing populations, cities and money */
-function numShort(v){
+/* numbers: populations, cities and money in the style the player chose (numAs, 2026-12-31-numbers-core.js). dc: a set
+   number of decimals, or 'a' for as many as say something */
+function numShort(v,dc){
   const a=Math.abs(v),u=a>=1e12?[1e12,'T']:a>=1e9?[1e9,'B']:a>=1e6?[1e6,'M']:a>=1e4?[1e3,'k']:null;
   if(!u)return Math.round(v).toLocaleString('en-US');
-  const x=v/u[0],ax=Math.abs(x);let s=ax>=100?String(Math.round(x)):x.toFixed(ax>=10?1:2);if(s.includes('.'))s=s.replace(/0+$/,'').replace(/\.$/,'');return s+u[1];
+  const x=v/u[0],ax=Math.abs(x);if(dc>=0&&u[1]!=='k')return x.toFixed(dc)+u[1];
+  let s=ax>=100?String(Math.round(x)):x.toFixed(ax>=10?1:2);if(s.includes('.'))s=s.replace(/0+$/,'').replace(/\.$/,'');return s+u[1];
 }
 const numFull=v=>Math.round(v).toLocaleString('en-US');
-const numAlt=v=>NUMP.n==='s'?numShort(v):numFull(v);
-fmtPop=(f=>function(p){return NUMP.n==='w'||!isFinite(p)?f.apply(this,arguments):numAlt(p*1e6);})(fmtPop);
-fmtBig=(f=>function(x){return NUMP.n==='w'||!isFinite(x)?f.apply(this,arguments):numAlt(x);})(fmtBig);
-cpFmt=(f=>function(v){return NUMP.n==='w'||!isFinite(v)?f.apply(this,arguments):numAlt(v*1e6);})(cpFmt);
-popAmt=(f=>function(v){return NUMP.n==='w'||!isFinite(v)?f.apply(this,arguments):numAlt(v*1e6);})(popAmt);
-function sgFmtSet(k,v){if(k==='n'&&['w','s','f'].includes(v))NUMP.n=v;else if(k==='c'&&(v==='12'||v==='24'))NUMP.c=v;else return;
-  sgLS('statehood.fmt',JSON.stringify(NUMP));fpFmtD=null;render();}
+fmtPop=(f=>function(p){return numAs(p*1e6,'p',()=>f.apply(this,arguments));})(fmtPop);
+fmtBig=(f=>function(x){return numAs(x,'m',()=>f.apply(this,arguments));})(fmtBig);
+cpFmt=(f=>function(v){return numAs(v*1e6,'p',()=>f.apply(this,arguments));})(cpFmt);
+popAmt=(f=>function(v){return numAs(Math.abs(v)*1e6,'p',()=>f.apply(this,arguments));})(popAmt);
 
 /* ── Your nation: the Studios and the decree's signature ── */
 function sgLookCard(n){
@@ -530,7 +523,7 @@ function sgArrange(R,n){
   const sm=q('#set-mail');if(sm)for(const i of sm.querySelectorAll('[data-ml-pref]'))if(i.dataset.mlPref!=='now'){const l=i.closest('label');if(l)l.remove();}
   /* Display: the language first, then appearance, accessibility, numbers and time, data saver */
   const dh=q('#sg-p-display .sg-head'),lg=q('#set-lang');if(dh&&lg)dh.after(lg);
-  const ap=q('#set-appearance');if(ap)ap.insertAdjacentHTML('afterend',sgAccessCard()+sgFmtCard()+sgSaverCard());
+  const ap=q('#set-appearance');if(ap)ap.insertAdjacentHTML('afterend',sgAccessCard()+sgSaverCard());
   const fm=q('#settings-form');if(fm)try{fm.insertAdjacentHTML('afterend',sgLookCard(n));}catch(e){console.error(e);}
   for(const s of [...R.querySelectorAll('[data-sg-slot]')]){const c=q('#'+s.dataset.sgSlot);if(c&&!c.contains(s))s.replaceWith(c);else s.remove();}
   /* one badge per card for where it is kept; the tab headings lose theirs */
@@ -652,7 +645,7 @@ function sgDefaults(k){
     case 'letters':return [...all('[data-act="sl-off"]',true),x('#sg-p-letters [data-act="sl-npc"]',true)];
     case 'chat':return [c('#rgcs-p-h'),x('#sg-p-chat [data-rgc="set-on"]',true),x('#sg-p-chat [data-rgc="set-named"]',true),x('#sg-p-chat [data-rgc="set-world"]',true)];
     case 'privacy':return [...RCH_KINDS.map(([r])=>v('#rch-'+r,'')),x('#sg-p-privacy [data-act="sg-online"]',true),x('#sg-p-privacy [data-act="sl-rr"]',true)];
-    case 'display':return [c('#sg-p-display [data-act="theme"][data-v="auto"]'),c('#cz-acc-teal'),c('#cz-l-dn-n'),c('#fmt-n-w'),c('#fmt-c-24'),c('#sv-0')];
+    case 'display':return [c('#sg-p-display [data-act="theme"][data-v="auto"]'),c('#cz-acc-teal'),c('#cz-l-dn-n'),c('#sv-0')];
     case 'sound':return [x('#sg-p-sound [data-act="sg-sfx"]',true),v('#snd-vol','100'),x('#sg-p-sound [data-sgs="stamp"]',true),x('#sg-p-sound [data-sgs="dice"]',true),x('#sg-p-sound [data-sgs="games"]',true),x('#sg-p-sound [data-sgs="letter"]',false),x('#sg-p-sound [data-sgs="mention"]',false),x('#sg-p-sound [data-sgs="chat"]',false),x('#sg-p-sound [data-snd="hap"]',true)];
   }return [];
 }
@@ -728,7 +721,7 @@ document.addEventListener('change',e=>{if(S.view!=='settings')return;const t=e.t
 UX_SETTINGS.push(
   {v:'focus:set-lang',l:'Language',g:'Settings',words:'language langue idioma french français francais spanish español espanol english anglais translate traducir',view:'settings',target:'#set-lang'},
   {v:'focus:set-access',l:'Accessibility: contrast, bigger buttons, colour-blind map',g:'Settings',words:'accessibility high contrast bigger buttons colour blind color blind colorblind',view:'settings',target:'#set-access'},
-  {v:'focus:set-fmt',l:'Numbers and time',g:'Settings',words:'numbers million short full clock 12 hour 24 hour am pm',view:'settings',target:'#set-fmt'},
+  {v:'focus:set-fmt',l:'Numbers and units',g:'Settings',words:'numbers million billion trillion milliard crore lakh short full decimals separator comma point dates clock 12 hour 24 hour am pm miles kilometres fahrenheit celsius currency symbol american british european',view:'settings',target:'#set-fmt'},
   {v:'focus:set-saver',l:'Data saver',g:'Settings',words:'data saver slow connection 3g mobile data',view:'settings',target:'#set-saver'},
   {v:'focus:set-ntf-grid',l:'What tells you what (notifications)',g:'Settings',words:'notifications pop-ups bell email phone push sound alerts',view:'settings',target:'#set-ntf-grid'},
   {v:'focus:set-reach',l:'Who can reach me',g:'Settings',words:'privacy who can write letters supply caches trade offers alliance invitations border proposals block strangers',view:'settings',target:'#set-reach'},
@@ -747,7 +740,7 @@ for(const [k,v] of Object.entries({'Your nation':'Votre nation','Play':'Jeu','Co
   'This device':'Cet appareil','All your devices':'Tous vos appareils','Seen by others':'Visible par les autres','Your account':'Votre compte',
   'What tells you what':'Ce qui vous prévient de quoi','News':'Nouvelles','Pop-up':'Fenêtre','Bell':'Cloche','Phone':'Téléphone','Email':'E-mail','Sound':'Son','Always':'Toujours',
   'Accessibility':'Accessibilité','High contrast':'Contraste élevé','Bigger buttons':'Boutons plus grands','Colour-blind safe map':'Carte adaptée au daltonisme',
-  'Numbers and time':'Nombres et heure','Big numbers':'Grands nombres','Clock':'Horloge','Data saver':'Économiseur de données','Off':'Désactivé','On':'Activé','Automatic':'Automatique',
+  'Numbers and units':'Nombres et unités','Big numbers':'Grands nombres','Clock':'Horloge','Data saver':'Économiseur de données','Off':'Désactivé','On':'Activé','Automatic':'Automatique',
   'Start page':'Page de départ','When you come back, open':'À votre retour, ouvrir','Ask before…':'Demander avant…','Spending':'Dépenses','Never ask':'Ne jamais demander','Any spending':'Toute dépense',
   'Sealing an edict takes':'Sceller un édit demande','One tap':'Un toucher','Two taps':'Deux touchers','Press and hold':'Appui long','Tap again to seal':'Touchez encore pour sceller','Press and hold to seal':'Appuyez longuement pour sceller','Keep holding…':'Continuez d’appuyer…',
   'Who can reach me':'Qui peut me contacter','Everyone':'Tout le monde','Allies and neighbours':'Alliés et voisins','Nobody':'Personne','Letters':'Lettres','Trade offers':'Offres commerciales','Alliance invitations':'Invitations d’alliance','Border proposals':'Propositions de frontière',

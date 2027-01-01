@@ -995,7 +995,10 @@ function cuOf(n){
 }
 /* a number in a currency's own format; beyond a quadrillion in powers of ten */
 function cuNum(x,nf,dec){
-  if(typeof x!=='number'||!isFinite(x))return '—';const [g,d]=CU_NF[nf]||CU_NF.en,neg=x<0;x=Math.abs(x);
+  if(typeof x!=='number'||!isFinite(x))return '—';
+  /* separators the player chose for every number go before the currency's own (the page puts them in: fmuText) */
+  if(typeof FMUX!=='undefined'&&FMUX.on&&FMUX.sep!=='us')nf='en';
+  const [g,d]=CU_NF[nf]||CU_NF.en,neg=x<0;x=Math.abs(x);
   if(x>=1e15){const e=Math.floor(Math.log10(x)),m=x/Math.pow(10,e),sup='⁰¹²³⁴⁵⁶⁷⁸⁹';return (neg?'−':'')+m.toFixed(2).replace('.',d)+' × 10'+String(e).split('').map(c=>sup[+c]).join('');}
   const [i,f]=x.toFixed(clamp(dec==null?2:dec,0,12)).split('.');
   return (neg&&+x.toFixed(clamp(dec==null?2:dec,0,12))?'−':'')+i.replace(/\B(?=(\d{3})+(?!\d))/g,g)+(f?d+f:'');
