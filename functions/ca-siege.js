@@ -15,7 +15,8 @@ import { caCfgGet, caCfgLoad } from './ca-config.js';
 import { BASE_CFG, BASE_PRICE_RES, BASE_WHY, baseFound, baseSpotProblem, baseUpInput, regionGrid, regionLand } from './ca-bases.js';
 import { LEVEL_CFG, publicBase } from './ca-base-levels.js';
 import { DUG_READ_MAX, fightCfg, holdRef } from './ca-fight.js';
-import { CA_PUBLIC, TITLE_CFG, forcesGate, forcesRef, forcesSet, publicKeep, publicSet } from './ca-forces.js';
+import { CA_PUBLIC, TITLE_CFG, forcesGate, forcesRef, forcesSet, publicKeep, publicRef, publicSet } from './ca-forces.js';
+import { mapBases, mapRead, mapSeal } from './ca-base-map.js';
 import { ledgerLoad, ledgerSeal } from './ca-ledger.js';
 import { marchHolds, marchNbrs } from './ca-march-core.js';
 import { SIEGE_CFG } from './ca-siege-core.js';
@@ -68,14 +69,14 @@ export function wayTo(a, b, { cols, rows }, land) {
 export async function siegeOfNpc(tx, db, { x, uid, reg, parts, cfg, c, now, dueAdd }) {
   const no = (why, say) => ({ why, say }), grid = regionGrid(reg), land = regionLand(reg), C = fightCfg(cfg.vals);
   if (C.missing.length) return no('fr_scen_cfg', `Battles are not ready here yet: ${C.missing.length} of their numbers ${C.missing.length === 1 ? 'is' : 'are'} not set in the admin portal.`);
-  const [army, mine, theirs, pub, hs, heads] = await Promise.all([tx.get(forcesRef(db, uid)), tx.get(forcesRef(db, uid).collection('bas')), tx.get(forcesRef(db, x.id).collection('bas')),
-    tx.get(db.collection(CA_PUBLIC).where('reg', '==', reg)), tx.get(holdRef(db, reg, c)), ledgerLoad(tx, db, [x.id])]);
+  const [army, mine, theirs, pub, map, hs, heads] = await Promise.all([tx.get(forcesRef(db, uid)), tx.get(forcesRef(db, uid).collection('bas')), tx.get(forcesRef(db, x.id).collection('bas')),
+    tx.get(publicRef(db, x.id)), mapRead(tx, db, reg), tx.get(holdRef(db, reg, c)), ledgerLoad(tx, db, [x.id])]);
   const A = army.exists ? army.data() : {}, bases = new Map(mine.docs.filter(s => s.get('reg') === reg).map(s => [s.id, s.data()]));
   const fit = d => plain(d) && !d.mr && !drOn(d) && bases.has(d.b) && Array.isArray(d.s) && !d.s.some(s => s && s.rf) && d.s.some(s => s && plain(s.u) && Object.values(s.u).some(n => n > 0));
   const div = Object.keys(plain(A.div) ? A.div : {}).filter(d => fit(A.div[d])).sort((p, q) => A.div[p].n - A.div[q].n)[0];
   if (!div) return no('fr_scen_div', 'You need a division with units at one of your bases first. Found a base: it comes with one.');
   if (theirs.docs.some(s => plain(s.get('sg')))) return no('fr_scen_many', `You besiege a base of ${x.name} already. Wait for its final storm first.`);
-  const why = baseSpotProblem({ c, cols: grid.cols, rows: grid.rows, land, made: null, free: '', gap: 1, bases: pub.docs.flatMap(s => (Array.isArray(s.get('bases')) ? s.get('bases') : [])) }), b = bases.get(A.div[div].b);
+  const why = baseSpotProblem({ c, cols: grid.cols, rows: grid.rows, land, made: null, free: '', gap: 1, bases: mapBases(map) }), b = bases.get(A.div[div].b);
   if (why || (hs.exists && plain(hs.get('sg')))) return no(why || 'fr_scen_many', BASE_WHY[why] || 'That hex is besieged already.');
   const h = wayTo(b.c, c, grid, land);
   if (!h) return no('fr_scen_far', `There is no way over land from your base to ${x.name}. Choose another computer nation.`);
@@ -83,7 +84,8 @@ export async function siegeOfNpc(tx, db, { x, uid, reg, parts, cfg, c, now, dueA
   const id = db.collection(CA_PUBLIC).doc().id, m = db.collection(CA_PUBLIC).doc().id, base = { c, k: 'camp', w: 'Ember', nm: 'Camp Ember', lv: 1, at: now, n: 1, p: {}, cv: cfg.v, scn: true };
   forcesSet(tx, db, x.id, { reg, parts, kind: 'bas', id, data: base, now });
   ledgerSeal(tx, heads.get(x.id), { reg, parts, o: 'scenario', entries: [{ k: 'base', x: id, v: 1 }], now });
-  publicSet(tx, db, x.id, { reg, parts, src: { ...publicKeep(pub.docs.find(s => s.id === x.id)), bases: theirs.docs.map(s => publicBase(s.id, s.data())).concat(publicBase(id, base)) }, titles: cfg.vals[TITLE_CFG], now });
+  mapSeal(tx, db, reg, map, now);
+  publicSet(tx, db, x.id, { reg, parts, src: { ...publicKeep(pub), bases: theirs.docs.map(s => publicBase(s.id, s.data())).concat(publicBase(id, base)) }, titles: cfg.vals[TITLE_CFG], now });
   /* the siege, with its due event; and the division on the hex, its way there behind it: ten seconds a hex */
   const ctx = { db, reg, parts, now, state: new Map([['bases:' + x.id, { bases: new Map([[id, base]]) }]]), add: (w, o) => dueAdd(w, db, { reg, parts, now, ...o }) };
   const sg = siegeBegin(tx, ctx, { u: uid, o: x.id, b: id, c, m, at: now, vals: cfg.vals, ms: SCENE_MS }), at = h.map((_, i) => now - (h.length - 1 - i) * 10000);

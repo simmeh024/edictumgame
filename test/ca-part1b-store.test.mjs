@@ -6,7 +6,7 @@
 //     down; and time, with the resolver;
 //   - after every step: the ledger's chain holds; the army record claims no unit the ledger does not hold, and none is left out;
 //     every division stands at a base its nation has; no two bases are closer than the gap; the public summary names the nation's
-//     bases, each at its level, and nothing of its army; an army stood down is paid for once; the saved nation is as it was;
+//     bases, each at its level, and nothing of its army, and the region's one list of bases (#1200) says the same; an army stood down is paid for once; the saved nation is as it was;
 //   - a refusal has a reason of its own and writes nothing at all; a payment pays once, whatever it is offered for next;
 //   - a real region's nation is refused every one of them (ca_off) while ca1 is off, and nothing is written.
 // The same order every time: the draws are seeded, and a failure names its walk and its step.
@@ -18,6 +18,7 @@ await import('../functions/index.js');
 const DB = await import('../functions/db.js');
 const B = await import('../functions/ca-bases.js');
 const Bl = await import('../functions/ca-base-bld.js');
+const Mp = await import('../functions/ca-base-map.js');
 const Bc = await import('../functions/ca-bld-core.js');
 const Bv = await import('../functions/ca-base-levels.js');
 const M = await import('../functions/ca-muster-day.js');
@@ -48,7 +49,7 @@ const UIDS = ['cwkA', 'cwkB'], HOME = 'cwkReal';
 async function wipe() {
   for (const u of [...UIDS, HOME]) { await F.forcesForget(db, u); await L.ledgerForget(db, u); for (const p of ['nations/' + u, F.CA_PUBLIC + '/' + u]) await db.doc(p).delete(); }
   const due = await db.collection(R.CA_DUE).get(); for (const s of due.docs) if ([...UIDS, HOME].includes(s.get('u'))) await s.ref.delete();
-  await db.recursiveDelete(R.resRef(db, REG)); await db.doc(B.BASE_REG + '/' + REG).delete(); await db.doc(G.CA_DOC).delete();
+  await db.recursiveDelete(R.resRef(db, REG)); await Mp.mapRef(db, REG).delete(); await db.doc(G.CA_DOC).delete();
   G.caForget(); C.caCfgForget();
 }
 before(async () => { assert.equal(CAPS.length, 2, 'the Reach has room for two nations'); await wipe(); });
@@ -62,7 +63,7 @@ const record = (uid, cap, reg, more = {}) => ({ name: 'Nation ' + uid, reg, loc:
   cities: [{ id: 'c1', c: cap, nm: 'Cap ' + uid, b: [{ k: 'barracks', s: 1, d: 2, ug: 2 }, { k: 'staffhq', s: 1, d: 2 }, { k: 'armoury', s: 1, d: 2 }] }], ...more });
 const saveNation = (uid, rec, army, now) => db.doc('nations/' + uid).set({ reg: rec.reg, name: rec.name, army, pop: rec.pop, at: now, j: JSON.stringify(rec) });
 /* every document of these nations and of the region, with its time of writing */
-const COLS_OF = [...[...UIDS, HOME].flatMap(u => [`caForces/${u}/bas`, `caLedger/${u}/p`]), R.CA_DUE, R.CA_RES, B.BASE_REG, 'caBaseMap'];
+const COLS_OF = [...[...UIDS, HOME].flatMap(u => [`caForces/${u}/bas`, `caLedger/${u}/p`]), R.CA_DUE, R.CA_RES, Mp.CA_BASE_MAP];
 const DOCS_OF = [...UIDS, HOME].flatMap(u => ['nations/' + u, 'caForces/' + u, 'caLedger/' + u, F.CA_PUBLIC + '/' + u]);
 async function world() {
   const [d, ...q] = await Promise.all([db.getAll(...DOCS_OF.map(p => db.doc(p))), ...COLS_OF.map(c => db.collection(c).get())]);
@@ -70,8 +71,8 @@ async function world() {
 }
 const same = (a, b, what) => { const k = [...new Set([...a.keys(), ...b.keys()])].filter(k => a.get(k) !== b.get(k)); assert.deepEqual(k, [], what); };
 async function hold(uid) {
-  const [nat, army, pub, led, bas] = await Promise.all([db.doc('nations/' + uid).get(), F.forcesRef(db, uid).get(), db.doc(F.CA_PUBLIC + '/' + uid).get(), L.ledgerEntries(db, uid), db.collection(`caForces/${uid}/bas`).get()]);
-  return { uid, rec: JSON.parse(nat.get('j')), army: army.exists ? army.data() : {}, pub: pub.exists ? pub.data() : null, head: led.head, entries: led.entries, bases: bas.docs.map(s => ({ id: s.id, ...s.data() })) };
+  const [nat, army, pub, led, bas, map] = await Promise.all([db.doc('nations/' + uid).get(), F.forcesRef(db, uid).get(), db.doc(F.CA_PUBLIC + '/' + uid).get(), L.ledgerEntries(db, uid), db.collection(`caForces/${uid}/bas`).get(), Mp.mapRef(db, REG).get()]);
+  return { uid, rec: JSON.parse(nat.get('j')), army: army.exists ? army.data() : {}, pub: pub.exists ? pub.data() : null, face: pub.exists ? Mp.mapFace(pub.data()) : null, map: (map.exists && (map.get('n') || {})[uid]) || null, head: led.head, entries: led.entries, bases: bas.docs.map(s => ({ id: s.id, ...s.data() })) };
 }
 const held = (...lists) => { const out = {}; for (const s of lists.flat(2)) for (const [mk, c] of Object.entries(s.u)) { out[s.m] = out[s.m] || {}; out[s.m][mk] = (out[s.m][mk] || 0) + c; } return out; };
 const total = h => Object.values(h).flatMap(m => Object.values(m)).reduce((a, b) => a + b, 0);
@@ -91,6 +92,7 @@ function sound(H, gap, others) {
   for (const [i, a] of H.bases.entries()) for (const b of [...H.bases.slice(i + 1), ...others]) assert.ok(dist(a.c, b.c) >= gap, `bases ${a.c} and ${b.c} keep the gap`);
   const seen = ((H.pub && H.pub.bases) || []).map(b => [b.id, b.hex, b.lv, b.nm]).sort(), are = H.bases.map(b => [b.id, b.c, b.lv, b.nm]).sort();
   assert.deepEqual(seen, are, 'the summary has the nation’s bases as they are');
+  assert.deepEqual(H.map, H.face, 'the region’s one list of bases says the same of it');
   assert.ok(!H.pub || !/boltRifle|landship|"div"|"rs"|"pay"/.test(JSON.stringify(H.pub)), 'and nothing of its army');
   const pays = H.bases.flatMap(b => Bv.basePays(b)); assert.equal(new Set(pays).size, pays.length, 'no payment is kept twice');
   /* stood down: what it gives back waits once, as the ledger has it; else there is nothing to give back */

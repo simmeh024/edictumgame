@@ -218,7 +218,7 @@ test('no new index: the first query uses the automatic one on `at`, the backlogâ
 test('the Forbidden Reachâ€™s own tick runs it every 75 seconds', async () => {
   const job = FR_TICK_JOBS.find(j => j.id === 'resolver');
   assert.ok(job && Object.isFrozen(job));
-  assert.match(read('functions/forbidden-tick.js'), /import \{ resTick, tickLog \} from '\.\/ca-tick\.js';/);
+  assert.match(read('functions/forbidden-tick.js'), /import \{ resTick, tickLog, tickRegions \} from '\.\/ca-tick\.js';/);
   const reach = fakeDb(Object.fromEntries([ev('w', 'forbidden', Date.now() - 1000, 'later')]), 'forbidden');
   const r = await job.run(reach);
   assert.deepEqual(r.regions, { forbidden: { n: 1, runs: 1, refused: 1 } });
