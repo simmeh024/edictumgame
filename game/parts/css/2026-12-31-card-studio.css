@@ -1,0 +1,11 @@
+/* the Card Studio's card in Customise (2026-12-31-card-studio.js): the nation's back on the front card, one card behind it */
+.cz-stc-cd{position:relative;display:block;height:42px;width:30px;transform:rotate(5deg)}
+.cz-stc-cd i{position:absolute;inset:0;border-radius:3px;background:var(--sheet);border:1px solid var(--ink-3);transform:rotate(-19deg) translate(-3px,1px)}
+.cz-stc-cd svg{position:relative;display:block;width:30px;height:42px;border-radius:3px}
+/* nine cards in one row: a little closer together, and on a narrow desktop window a long name takes two lines
+   (.cz-studios: over 2026-12-31-customise-shorter.css, which comes later) */
+.cz-studios .cz-st-row{gap:6px}
+@media (min-width:1180px) and (max-width:1279px){
+  .cz-studios .cz-st-row{grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}
+  .cz-studios .cz-stc-n{white-space:normal}
+}

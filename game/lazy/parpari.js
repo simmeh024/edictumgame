@@ -102,7 +102,7 @@
   const signed = d => (d > 0 ? '+' : d < 0 ? '−' : '±') + Math.abs(d);
   const reduced = () => { try { const d = document.documentElement; return (!!d && !!d.dataset && d.dataset.motion === 'reduce') || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
   const SEAL0 = '<span class="prp-seal" aria-hidden="true"><svg viewBox="0 0 40 40" width="30" height="30"><path d="M20 2.5l3.2 3 4.3-.9 1.6 4.1 4.2 1.4-.4 4.4 3.3 2.9-2.2 3.8 1.6 4.1-3.7 2.4-.3 4.4-4.4.3-2.4 3.7-4.1-1.6L20 37.5l-3-3.3-4.3.9-1.6-4.1-4.2-1.4.4-4.4L4 22.3l2.2-3.8-1.6-4.1 3.7-2.4.3-4.4 4.4-.3 2.4-3.7 4.1 1.6z" fill="#9b1c1c"/><circle cx="20" cy="20" r="10.5" fill="none" stroke="#f4d9c6" stroke-width="1.3" opacity=".75"/><text x="20" y="24.3" text-anchor="middle" font-family="Georgia,serif" font-size="11.5" font-weight="700" fill="#f8e7da">PP</text></svg></span>';
-  const BACK0 = '<svg viewBox="0 0 60 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="60" height="84" fill="#4a1d45"/><path d="M0 0l60 84M60 0 0 84" stroke="#6b2a5e" stroke-width="7"/><rect x="5" y="5" width="50" height="74" rx="4" fill="none" stroke="#d9b75f" stroke-width="1.2"/><circle cx="30" cy="42" r="13" fill="#4a1d45" stroke="#d9b75f" stroke-width="1.4"/><text x="30" y="46.5" text-anchor="middle" font-family="Georgia,serif" font-size="12" font-weight="700" fill="#e9cf86">PP</text></svg>';
+  const BACK0 = G.back0 || '';
 
   /* a nation's design (the Card Studio): its seal, its card back with the sheen of its finish, its face's classes */
   const sealOf = (P, cd) => P ? `<span class="prp-seal" aria-hidden="true">${P.ppSealSvg(P.ppCd(cd, P.PP_CD_ALL).s, 30)}</span>` : SEAL0;
@@ -257,7 +257,7 @@
         if (!PRP.st || PRP.st.w !== r.w) { PRP.pick = []; PRP.dealt = -1; }
         /* a theme chosen that is no longer offered (a match played elsewhere, the day turned) is put back */
         if (PRP.th && !isFr() && !(Array.isArray(r.offer) && r.offer.some(o => o && o.k === PRP.th))) { PRP.th = ''; if (!PRP.defTh) PRP.pick = []; }
-        meIn(r.me); lostKeep(r); PRP.st = r; PRP.err = ''; PRP.seen = false;
+        meIn(r.me); lostKeep(r); PRP.st = r; cdSeen(r.me); PRP.err = ''; PRP.seen = false;
         /* the draw of the next match, kept by the server once Find a match has drawn it. A draw, a swap or a match since this
            was asked (drn) is newer than the answer, and stands */
         if (dn === (PRP.drn | 0)) {
@@ -687,6 +687,9 @@
   /* the card backs and the win's scenes the nation holds, as the pieces' ids */
   const ownFin = () => [...G.packBacks().filter(b => b.own).map(b => 'pb-' + b.w), ...G.packWins().filter(b => b.own).map(b => b.id)];
   const clubWhat = (P, c) => c.a ? P.PP_WINS[c.a] : P.ppBackName(c.w);
+  /* the design as the server has it, for the Card Studio's card in Customise (2026-12-31-card-studio.js): null when classic */
+  const cdOwn = me => { const P = core(); return P && me ? P.ppCdClean(me.cd) : null; };
+  function cdSeen(me) { try { if (me && core() && typeof G.cdKept === 'function') G.cdKept(cdOwn(me)); } catch (e) {} }
   async function saveCd() {
     const P = core(), st = PRP.st;
     if (!P || !st || !st.me || PRP.busy) return;
@@ -698,7 +701,9 @@
     PRP.busy = 'design'; PRP.msg = ''; render();
     try {
       const r = await cbCall({ op: 'ppDesign', cd: P.ppCdClean(draft) || {} });
+      const was = cdOwn(PRP.st && PRP.st.me);
       if (r && r.cd && PRP.st && PRP.st.me) PRP.st.me.cd = r.cd;
+      try { if (r && r.cd && typeof G.cdSaved === 'function') G.cdSaved(cdOwn(r), was); } catch (e) {}
       PRP.cdd = null;
       toast('Your cards are saved. Every nation you meet sees them.');
     } catch (e) { PRP.msg = errText(e); }
