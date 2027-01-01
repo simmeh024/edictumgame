@@ -30,7 +30,7 @@ const doc = async (path, db) => { const d = await raw(path, db); return d ? Obje
 const enc = v => v === null || v === undefined ? { nullValue: null } : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v })
   : typeof v === 'string' ? { stringValue: v } : Array.isArray(v) ? { arrayValue: { values: v.map(enc) } } : { mapValue: { fields: encAll(v) } };
 const encAll = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined).map(([k, v]) => [k, enc(v)]));
-const put = (path, o) => fetch(base(FR) + path, { method: 'PATCH', headers: OWNER, body: JSON.stringify({ fields: encAll(o) }) }).then(r => r.status === 200);
+const put = (path, o, some = false) => fetch(base(FR) + path + (some ? '?' + Object.keys(o).map(k => 'updateMask.fieldPaths=' + k).join('&') : ''), { method: 'PATCH', headers: OWNER, body: JSON.stringify({ fields: encAll(o) }) }).then(r => r.status === 200);
 const view = p => p.evaluate(() => G.S.view), reg = p => p.evaluate(() => G.WAKE().REG.id), goTo = (p, v) => p.evaluate(v => { location.hash = '#' + v; }, v);
 const who = p => p.evaluate(() => ({ nation: G.S.nation && G.S.nation.name, role: G.S.frRole === true, adm: G.S.frAdmin === true }));
 const txt = (p, sel) => p.evaluate(s => { const e = document.querySelector(s); return e ? e.innerText.replace(/\s+/g, ' ').trim() : ''; }, sel);
@@ -49,7 +49,12 @@ await O.click('.fbr-rules [data-act="fbr-ack"]'); await until(async () => !(awai
 check('the way in takes them in', await press(O, '.fbr-enter [data-act="fbr-enter"]')); await ready(O);
 check('the tab is in the Reach, with a test nation of its own', await until(async () => (await reg(O)) === FR, 25000) && await until(async () => (await who(O)).nation === 'Ownerland', 40000), JSON.stringify(await who(O)));
 const me = await O.evaluate(() => G.S.uid); await settle(O); await establish(O);
-await until(async () => { const d = await raw('nations/' + me); return !!d && JSON.parse(fieldsText(d.fields) || '{}').loc; }, 20000);
+const mineRec = async () => { const d = await raw('nations/' + me); return d ? JSON.parse(fieldsText(d.fields) || '{}') : {}; };
+await until(async () => !!(await mineRec()).loc, 20000);
+/* big enough for a war. The rules let a save grow 1.35 times a day from the last saved figure, so that one is raised first (as ca-casus-e2e does) */
+const grow = async pop => { for (let i = 0; i < 5; i++) { await put('nations/' + me, { pop }, true); await O.evaluate(p => { const n = G.clone(G.S.nation); n.pop = p; n.popAt = Date.now(); G.commit(n); G.PG.saveSoon(); }, pop);
+  if (await until(async () => (await mineRec()).pop >= pop - 0.1, 8000)) return true; } return false; };
+check('the test nation grows to 40 million people', await grow(40));
 
 /* ── 2. a base and two divisions, one marching over the nation's own land ── */
 const way = await O.evaluate(() => { const { MAP } = G, T = G.territory(), my = T.byId[G.S.uid], n = G.S.nation, cap = n.loc.r * MAP.COLS + n.loc.c, nb = c => [0, 1, 2, 3, 4, 5].map(d => MAP.nbr[c * 6 + d]).filter(x => x >= 0 && MAP.T[x] >= 2 && T.owner[x] === my), at = new Map([[cap, -1]]), q = [cap];
@@ -87,7 +92,7 @@ await O.screenshot({ path: `${OUT}/ca-pause-nation.png` });
 const SAYS = /The wars of this region are paused until .+ left\. Divisions on the march stay where they are/;
 await goTo(O, 'nation'); check('the first page says so', await until(async () => /The wars of this region are paused until .+ Your divisions stay where they are\./.test(await txt(O, '.cpz-n')), 15000), await txt(O, 'main').then(t => t.slice(0, 600)));
 for (const v of ['war', 'army', 'map']) { await goTo(O, v); check(`and the page ${v}`, await until(async () => SAYS.test(await txt(O, '.cpz')), 20000), (await txt(O, '.cpz')) || (await txt(O, 'main')).slice(0, 300)); await O.screenshot({ path: `${OUT}/ca-pause-${v}.png` }); }
-const no = [await ask(O, 'civic', { op: 'caMarch', rv: 1, d: 'D1', h: h.slice(0, 2), g: 'o' }), await ask(O, 'civic', { op: 'caCasus', id: 'cbE2Epause01', d: npc, r: 'land', m: [{ k: 'sorry' }] })];
+const no = [await ask(O, 'civic', { op: 'caMarch', rv: 1, d: 'D1', h: h.slice(0, 2), g: 'oo' }), await ask(O, 'civic', { op: 'caCasus', id: 'cbE2Epause01', d: npc, r: 'land', m: [{ k: 'sorry' }] })];
 check('the server refuses a march and a casus belli, and says until when', no.map(x => x.code).join() === 'ca_mar_pause,ca_cas_pause' && no.every(x => x.until === pz.x), JSON.stringify(no));
 
 /* ── 5. called home in it ── */
