@@ -47,7 +47,7 @@ const out = (id, v, now) => ({ ok: true, id, st: lookState(v, now), t: num(v.t),
 /* the one who would look: their desk role (a mentor's record, a claim), no ban, and a nation to sign with */
 async function lookerOf(db, who) {
   const [m, s, ban] = await db.getAll(db.doc('mentors/' + who.uid), db.doc('summaries/' + who.uid), db.doc('bans/' + who.uid));
-  const r = mtGate(who, m.exists);
+  let r = '';try { r = mtGate(who, m.exists); } catch { refuse('mt_mentor_only', 'Only Edictum’s mentors, ambassadors and moderators can observe a nation.'); }
   if (ban.exists) refuse('banned', 'This account is banned. You can contact support.');
   return { r, nm: line(s.exists ? s.get('name') : '', 80) || line(m.exists ? m.get('nm') : '', 80), reg: line(s.exists ? s.get('reg') : '', 40) };
 }

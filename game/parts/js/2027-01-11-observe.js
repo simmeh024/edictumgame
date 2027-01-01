@@ -25,7 +25,7 @@ const lookWho=r=>r==='amb'?'an Edictum Ambassador':r==='mod'?'an Edictum Moderat
 function lookFollow(ids){
   for(const [id,s] of LK.subs)if(!ids.includes(id)){try{s.off&&s.off();}catch(e){}LK.subs.delete(id);}
   for(const id of ids){if(LK.subs.has(id)||!S.db)continue;const s={v:null,ready:false,off:null};LK.subs.set(id,s);
-    try{s.off=S.db.doc('looks/'+id).as('mentor.look').onSnapshot(d=>{s.v=d.exists?d.data()||null:null;s.ready=true;if(S.view==='messages')quietRender();},()=>{LK.subs.delete(id);});}catch(e){LK.subs.delete(id);}}
+    try{s.off=S.db.doc('looks/'+id).as('mentor.look-letter').onSnapshot(d=>{s.v=d.exists?d.data()||null:null;s.ready=true;if(S.view==='messages')quietRender();},()=>{LK.subs.delete(id);});}catch(e){LK.subs.delete(id);}}
 }
 const lookDoc=id=>{const s=LK.subs.get(id);return s&&s.ready?s:null;};
 function lookBtn(peer){
@@ -77,9 +77,10 @@ async function lookDo(key,d,then){
 }
 /* the letter that carries a request, sent beside whatever the writer has in their draft */
 function lookLetter(peer,r,why){
-  const keep=[S.msgDraft,S.dmCompose],them=nameOf(peer);if(S.msgPeer!==peer)return;
+  /* the writer may have opened another conversation since: theirs, and the draft left in this one, come back after */
+  const keep=[S.msgPeer,S.msgDraft,S.dmCompose],was=keep[0]===peer?null:dmDrafts()[peer],them=nameOf(peer);S.msgPeer=peer;
   S.msgDraft=`To the government of ${them},\n\nMay I observe your nation? I would see your pages as you see them and could change nothing, so I can help you better. Your letters, chats and purchases stay closed to me, and your secrets too unless you allow them.${why?`\n\nWhat I would like to look at: ${why}`:''}\n\nYou answer in the card under this letter.`;
-  S.dmCompose={a:{k:'look',id:r.id,c:r.t}};sendDm();S.msgDraft=keep[0]||'';S.dmCompose=keep[1]||{};dmDraftKeep();
+  S.dmCompose={a:{k:'look',id:r.id,c:r.t}};sendDm();[S.msgPeer,S.msgDraft,S.dmCompose]=[keep[0],keep[1]||'',keep[2]||{}];if(was)dmDrafts()[peer]=was;dmDraftKeep();
 }
 function lookGo(peer){lookDo('open',{op:'lookOpen',to:peer},r=>{
   if(!REG_BY_ID[r.reg]){LK.err='Their region could not be found.';return;}
@@ -147,6 +148,7 @@ if(LOOK){
   /* the sections of the Nation page and the city's defences, by the topic they belong to */
   const own=(k,f,e)=>function(x){return lookHid(k)&&(typeof x==='string'?x===S.uid:!x||x.me||x===S.nation)?e:f.apply(this,arguments);};
   citiesSection=own('cit',citiesSection,'');prvNationSec=own('prv',prvNationSec,'');cuSection=own('cu',cuSection,'');legislation=own('leg',legislation,'');
+  asmAdviceHTML=(f=>function(){return lookHid('cab')?'':f.apply(this,arguments);})(asmAdviceHTML);
   spLine=own('sp',spLine,[]);btLine=own('sp',btLine,'');armyBlock=(f=>function(){return lookHid('mil')?'':f.apply(this,arguments);})(armyBlock);
   warControls=(f=>function(){return lookHid('mil')?'':f.apply(this,arguments);})(warControls);
   cxDefence=(f=>function(){return lookHid('mil')?lookClosed('secret'):f.apply(this,arguments);})(cxDefence);

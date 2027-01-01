@@ -102,6 +102,8 @@ Operation Initium Maxima, idea 10 (11 December 2026). Each listener the game kee
 | mentor.desk-queue | mentor | Open help requests | role (mentor) | when the role is lost |
 | mentor.desk-held | mentor | Requests the mentor holds | role (mentor) | when the role is lost |
 | mentor.desk-stats | mentor | The mentor's own statistics | role (mentor) | when the role is lost |
+| mentor.look | mentor | in a look at a nation its player allowed: does the permission still hold (`looks/{by~to}`) | as the look opens (`lookStart`) | when it ends (`lookOver`) |
+| mentor.look-letter | mentor | in Messages: a request to observe, its answer and the last look (`looks/{by~to}`) | a conversation with a player opens that staff are in (`lookFollow`) | another conversation opens (`lookFollow`) |
 | relations.config | relations | Diplomatic relations settings | engage, with the alliance chat | never |
 | relations.list | relations | Relations of each of the player's alliances | engage | per alliance |
 | relations.private | relations | One relation's private state | engage | per relation |

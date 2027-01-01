@@ -29,6 +29,9 @@ await talk(P, uidM);
 check('the player gets a letter with the card', await until(async () => /Guidia, an Edictum Mentor, asks to observe your nation/.test(await text(P, '.look-card')) && /your food shortage/.test(await text(P, '.bubs')), 25000), await text(P, '.look-card'));
 check('which names what they keep classified', /classified \(economy, legislation\)/.test(await text(P, '.look-sec')), await text(P, '.look-sec'));
 await P.screenshot({ path: OUT + '/observe-card.png' });
+const size = P.viewportSize(); await P.setViewportSize({ width: 375, height: 780 }); await sleep(400);
+check('on a phone the card and its three answers fit', await P.evaluate(() => { const c = document.querySelector('.look-card'); c.scrollIntoView({ block: 'center' }); const r = c.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && [...c.querySelectorAll('button')].every(b => b.getBoundingClientRect().right <= r.right && b.getBoundingClientRect().height >= 32); }));
+await P.screenshot({ path: OUT + '/observe-phone.png' }); await P.setViewportSize(size); await sleep(300);
 await P.click('[data-act="look-answer"][data-v="0"]');
 check('a no is a no', await until(async () => (await look()).st === 'no' && /You said no/.test(await text(P, '.look-card')), 15000));
 check('and the mentor can ask again at once', await until(async () => !!await M.$('[data-act="look-ask"]'), 15000));
@@ -56,6 +59,7 @@ check('letters, chats, settings, purchases, the army, the spies and the classifi
 await show('nation');
 const home = await text(M, '.main');
 check('the army and the economy are blacked out on the Nation page', await M.evaluate(() => [...document.querySelectorAll('.cls-row dt')].map(e => e.textContent).join()).then(t => /Army/.test(t) && /Economic output/.test(t)) && !/\d[\d,]* brigades?/.test(home), home.slice(0, 200));
+await show('census'); check('the Census gives neither the army’s figure nor its rank', await M.evaluate(() => [...document.querySelectorAll('#cen-army .cen-r,#cen-gdp .cen-r')].map(e => e.textContent.trim()).join()) === 'Classified,Classified', await text(M, '#cen-army'));
 const tries = await M.evaluate(async uid => { const db = await window.claude.use('db'), civic = await window.claude.use('civic'), code = p => p.then(() => 'sent', e => e.code);
   const n = structuredClone(G.S.nation); n.name = 'Hijacked'; G.commit(n);
   return [G.S.nation.name, await code(db.doc('nations/' + uid).set({ name: 'Overwritten', reg: 'frostmarch' })), await code(civic.request({ op: 'vote' })), await code(civic.request({ op: 'lookAnswer', by: 'x', ok: true, days: 7 })), await code(db.doc('nationp/' + uid).get())].join(','); }, uidP);
@@ -73,6 +77,7 @@ check('the mentor looks again', await enter());
 const sec = {}; for (const v of ['intel', 'war', 'issues', 'trade', 'government']) { const t = await show(v); sec[v] = !/stays closed|could not be drawn/.test(t) && t.length > 60; }
 check('now the army, the spies and the classified pages open', Object.values(sec).every(Boolean), JSON.stringify(sec));
 check('but never the letters', /This page stays closed/.test(await show('messages')));
+await show('census'); check('and the Census ranks the army again', /^#\d+ of/.test(await text(M, '#cen-army .cen-r')), await text(M, '#cen-army'));
 await show('nation'); check('and the army is no longer blacked out', /\d[\d,]* brigades?/.test(await text(M, '.main')));
 
 await X.evaluate(id => sessionStorage.setItem('edictum.pview', id + '|frostmarch|l'), uidP); await X.reload(); await ready(X);
