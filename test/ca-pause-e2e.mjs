@@ -11,7 +11,7 @@
 // test/ca-pause*.test.mjs's; the go-live step is test/ca-pause-admin.test.mjs's.
 //   npm run test:ca-pause
 import { readFileSync } from 'node:fs';
-import { player, open, ready, found, until, check, finish, setClaims, clearEmulators, settle, establish, sleep, fieldsText, OUT, FS_HOST, PROJECT } from './lib.mjs';
+import { player, open, ready, found, until, check, finish, setClaims, clearEmulators, settle, establish, sleep, fieldsText, OUT, FS_HOST, PROJECT, putSummary } from './lib.mjs';
 import { OUT as WALL } from '../tools/forbidden-rules.mjs';
 import { ledgerNext, ledgerEmpty } from '../functions/ca-ledger.js';
 
@@ -66,7 +66,7 @@ await put('caForces/' + me, { v: 1, t: t0, reg: FR, rv: 1, rs: {}, div: { D1: di
 await put(`caForces/${me}/mar/M2`, { v: 1, t: t0, reg: FR, div: 'D2', b: 'b1', st: 'go', k: 'mv', h, g: 'o'.repeat(h.length - 1), at: ats, dep: ats[0], end: END, sp: 1, m: 1, rp: false, rd: 1, rl: 1, sea: false, due: 'dueM2', to: h.at(-1), fo: '', pt: 0, cs: false, cv: 0, rt: 0 });
 await put('caDue/dueM2', { reg: FR, k: 'arrive', at: END, dep: ats[0], t: t0, u: me, x: 'M2' });
 await put(`caForces/${me}/bas/b1`, { v: 1, t: t0, reg: FR, c: way.cap, lv: 5, at: t0, k: 'camp', w: 'Vigil', nm: 'Camp Vigil' });
-await put('caPublic/' + me, { v: 1, t: t0, reg: FR, title: 'militia', bases: [{ id: 'b1', hex: way.cap, lv: 5, nm: 'Camp Vigil' }] });
+await putSummary(me, { v: 1, t: t0, reg: FR, title: 'militia', bases: [{ id: 'b1', hex: way.cap, lv: 5, nm: 'Camp Vigil' }] });
 await O.reload(); await ready(O); const mar = () => O.evaluate(() => { const all = window.EDICTUM_PROBE.caMarches.CMR.all, m = all && all.get('M2'); return m ? { end: m.end, st: m.st, hm: m.hm || 0, pu: m.pu || null } : null; });
 check('the page follows its march', await until(async () => { const m = await mar(); return m && m.end === END; }, 30000), JSON.stringify(await mar()));
 const npc = await O.evaluate(() => window.EDICTUM_PROBE.frScen().frsNpcs()[0].id);
