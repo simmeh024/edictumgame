@@ -160,6 +160,9 @@ peace offered by a card (#848, docs/ca-cards.md) are `game/lazy/cacards.js`; `ga
 The War Room (#861, docs/ca-war-room.md) is `game/lazy/cawarroom.js`, asked for when the page at `#war` is opened where Citadel Ares 1 is on,
 with the pages of the divisions beside it. A page that is in the menu only while a test holds goes on `NAV_WHEN`
 (`game/parts/js/0380-round-11.js`): `NAV_WHEN.push([view, label, test])`, with its icon, its words and its group.
+The Armed Forces page (#806, docs/ca-army.md) is `game/lazy/caarmy.js`, asked for when `#army` is opened where Citadel Ares 1 is on, with the
+divisions' pages and `game/lazy/castrcore.js`, the strength formula, written from `functions/ca-strength-core.js` by
+`node tools/ca-strength-lazy.mjs`.
 Upkeep and base morale (#804, docs/ca-upkeep.md) are two: `game/lazy/caupkeepcore.js`, the rules, written from
 `functions/ca-upkeep-core.js` by `node tools/ca-upkeep-lazy.mjs`, and `game/lazy/caupkeep.js`, the section on the Cities page and a base's
 morale on its card; `game/parts/js/2027-01-07-ca-upkeep.js` charges the stock.

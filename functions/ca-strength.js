@@ -29,14 +29,14 @@
      caForces/{uid}              {div: {[id]: {b, s: [{m, x, u: {[mark]: count}}]}}, bm: {[base]: 0..100}}: each
                                  division's base and slots (model, experience band, units per mark), each base's morale */
 import { HttpsError } from 'firebase-functions/v2/https';
-import { BRANCHES, TIERS, baseRating } from './ca-battle.js';
+import { baseRating } from './ca-battle.js';
+import { STR_KEYS, expOf, moraleOf, specOf, strCfg, strOk, unitStrengthBy } from './ca-strength-core.js';
 import { ledgerCount, ledgerLoad, ledgerSeal, ledgerGate } from './ca-ledger.js';
 import { forcesRef, forceRef } from './ca-forces.js';
-import { MARK_MAX, DESIGNS_MAX, LEVELS, SELF_DEFENCE, designsOf } from './ca-designs.js';
+import { MARK_MAX, DESIGNS_MAX, designsOf } from './ca-designs.js';
 
-/* the config's numbers strength reads (functions/ca-config.json, part ca1): three of the battle formula's and two of
-   its own */
-export const STR_KEYS = Object.freeze(['battle.tier.base', 'battle.sections.cap', 'battle.cap.forces', 'strength.exp', 'strength.morale']);
+/* the formula and the numbers it reads (functions/ca-strength-core.js), which the Armed Forces page runs too (#806) */
+export { STR_KEYS, expOf, moraleOf, specOf, strCfg };
 export const EXP_BANDS = Object.freeze(['Green', 'Trained', 'Veteran', 'Elite', 'Legendary']);
 /* read at most: divisions, slots a division, marks a slot (every mark a design can have) and designs */
 export const MAX_DIVS = 200, MAX_SLOTS = 40, MAX_MARKS = MARK_MAX, MAX_DESIGNS = DESIGNS_MAX;
@@ -49,33 +49,8 @@ const markOk = k => /^[1-9][0-9]{0,2}$/.test(k);
 const countOk = c => Number.isInteger(c) && c > 0;
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 
-/* the numbers, as get(key) gives each (the server: cfg.vals[key]). missing lists those with no value yet: strength
-   refuses to be worked out until it is empty, rather than guess */
-export function strCfg(get) {
-  const v = {}, missing = [];
-  for (const k of STR_KEYS) { const x = get(k); if (x === undefined || x === null) missing.push(k); else v[k] = x; }
-  return {
-    cfg: { tierBase: v['battle.tier.base'], sectionsCap: v['battle.sections.cap'], forcesCap: v['battle.cap.forces'], exp: v['strength.exp'], morale: v['strength.morale'] },
-    missing,
-  };
-}
 function need(cfg) {
-  const ok = cfg && Array.isArray(cfg.tierBase) && cfg.tierBase.length === TIERS && fin(cfg.sectionsCap) && fin(cfg.forcesCap)
-    && Array.isArray(cfg.exp) && cfg.exp.length === EXP_BANDS.length && cfg.exp.every(fin) && Array.isArray(cfg.morale) && cfg.morale.length === 2 && cfg.morale.every(fin);
-  if (!ok) throw new HttpsError('failed-precondition', 'The numbers for strength are not all set yet.', { code: 'ca_cfg_unset' });
-}
-
-/* a base's morale (0 to 100) as a factor: 0 is the config's lowest, 100 its highest, never outside them. A base with no
-   morale kept yet stands at ×1 (held within the bounds) */
-export function moraleOf(points, cfg) {
-  const [lo, hi] = cfg.morale;
-  if (!fin(points)) return clamp(1, lo, hi);
-  return clamp(lo + (hi - lo) * clamp(points, 0, 100) / 100, lo, hi);
-}
-/* a slot's experience band (0 Green to 4 Legendary; between two bands after replacements are averaged in) as a factor */
-export function expOf(x, cfg) {
-  const b = clamp(fin(x) ? x : 0, 0, EXP_BANDS.length - 1), i = Math.floor(b), j = Math.min(i + 1, EXP_BANDS.length - 1);
-  return cfg.exp[i] + (cfg.exp[j] - cfg.exp[i]) * (b - i);
+  if (!strOk(cfg)) throw new HttpsError('failed-precondition', 'The numbers for strength are not all set yet.', { code: 'ca_cfg_unset' });
 }
 
 /* the divisions of an army record, well formed only, in id order: [{id, b, s: [{m, x, u: [[mark, count]…]}]}] */
@@ -120,23 +95,8 @@ export function heldOf(head, army) {
   return { divs, over, reserve };
 }
 
-/* a design's mark as the battle formula reads it, or why not */
-export function specOf(designs, m, mk) {
-  const d = designs && has(designs, m) ? designs[m] : null;
-  if (!d || typeof d !== 'object') return { why: 'no design' };
-  if (!BRANCHES.includes(d.br)) return { why: 'no such branch' };
-  if (!(Number.isInteger(d.tier) && d.tier >= 1 && d.tier <= TIERS)) return { why: 'no such tier' };
-  const k = d.mk && typeof d.mk === 'object' && has(d.mk, String(mk)) ? d.mk[String(mk)] : null;
-  if (!k || typeof k !== 'object') return { why: 'no such mark' };
-  /* self-defence, the sixth section (#815): its level at this mark, 1 to 5; it adds nothing to the rating */
-  const sd = Array.isArray(k.sec) && Number.isInteger(k.sec[SELF_DEFENCE]) ? clamp(k.sec[SELF_DEFENCE], 0, LEVELS) : 0;
-  return { branch: d.br, tier: d.tier, sections: fin(k.sb) && k.sb > 0 ? k.sb : 0, ...(sd ? { sd } : {}) };
-}
-
 /* one battalion's strength on its own: count × base rating × forces (experience × morale, at most the forces cap) */
-export function unitStrength(u, cfg) {
-  return u.count * baseRating(u, cfg) * Math.min(cfg.forcesCap, u.exp * u.morale);
-}
+export const unitStrength = (u, cfg) => unitStrengthBy(u, cfg, baseRating);
 
 /* a nation's army as the referee sees it, from its ledger head, designs and army record alone.
    → {divs: {id: {b, morale, units: [{branch, tier, count, sections, exp, morale, i, m, mk, sd?}], s}}, total, over, skip,

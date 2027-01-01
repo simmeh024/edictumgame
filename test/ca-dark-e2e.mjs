@@ -123,7 +123,8 @@ check('nor has the Design Bureau: no menu entry, its address opens the nation’
    their lazy pages never asked for */
 const crewRead = p => p.evaluate(() => { const Z = window.EdictumLazy || {}; return { sec: !!document.getElementById('cmp-sec') || !!document.querySelector('section[aria-label="Soldiers and manpower"], .cab-men'),
   files: [...document.scripts].filter(s => /\/lazy-ca(crew|upkeep)/.test(s.src)).length, mods: !!(Z.cacrewcore || Z.cacrews || Z.caupkeepcore || Z.caupkeep),
-  up: (U => [!!document.getElementById('cup-sec') || !!document.querySelector('section[aria-label="Upkeep"], .cup-mo'), U.CUP.key, U.held(), 'cup' in G.S.nation, JSON.stringify(U.stock()) === JSON.stringify(U.rate())])(window.EDICTUM_PROBE.caUpkeep), warn: window.EDICTUM_PROBE.caCrews.cmpOrderWarn({ boltRifle: 500 }) }; });
+  up: (U => [!!document.getElementById('cup-sec') || !!document.querySelector('section[aria-label="Upkeep"], .cup-mo'), U.CUP.key, U.held(), 'cup' in G.S.nation, /* the clock held still: what a stock gains moves with the weather, and the two are read one after the other */
+    (() => { const real = Date.now, t = real(); Date.now = () => t; try { return JSON.stringify(U.stock()) === JSON.stringify(U.rate()); } finally { Date.now = real; } })()])(window.EDICTUM_PROBE.caUpkeep), warn: window.EDICTUM_PROBE.caCrews.cmpOrderWarn({ boltRifle: 500 }) }; });
 const crew0 = await crewRead(P);
 check('nor counted a soldier, or fetched their pages', !crew0.sec && !crew0.files && !crew0.mods && crew0.warn === '', JSON.stringify(crew0));
 /* upkeep and base morale (#804; game/parts/js/2027-01-07-ca-upkeep.js): nothing shown, nothing taken off the stock */
@@ -170,6 +171,12 @@ check('nor fetched the battle formula, which it cannot ask for here', !bat0.mod 
 const roomRead = p => p.evaluate(() => ({ menu: !!document.querySelector('.nav [data-act="go"][data-v="war"]'), view: G.S.view, h1: (document.querySelector('main h1, .vh h1') || {}).textContent || '', room: !!document.querySelector('.cwm'), file: [...document.scripts].some(s => /\/lazy-cawarroom\./.test(s.src)), mod: !!(window.EdictumLazy && window.EdictumLazy.cawarroom) }));
 await view(P, 'war'); const room0 = await roomRead(P);
 check('nor has the War Room: no entry in the menu, and its address shows the war office as it was', !room0.menu && room0.view === 'war' && room0.h1 === 'The war office' && !room0.room && !room0.file && !room0.mod, JSON.stringify(room0));
+/* the Armed Forces page (#806; game/parts/js/2027-01-09-ca-army.js): no entry in the menu, its address shows the Nation page as an
+   address the game does not know does, and its lazy pages are never asked for */
+await view(P, 'army'); await until(() => P.evaluate(() => !!document.querySelector('main h1')), 8000);
+const army0 = await P.evaluate(() => { const was = document.querySelector('main').innerText.slice(0, 200), Z = window.EdictumLazy || {}; return { menu: !!document.querySelector('.nav [data-act="go"][data-v="army"]'), here: window.EDICTUM_PROBE.caArmy.here(), h1: (document.querySelector('main h1') || {}).textContent || '', name: G.S.nation.name, page: !!document.querySelector('.cay,main [data-ca]'), says: /Armed Forces/i.test(was), files: [...document.scripts].filter(s => /\/lazy-(caarmy|castrcore)\./.test(s.src)).length, mods: !!(Z.caarmy || Z.castrcore) }; });
+check('nor has the Armed Forces page: no entry in the menu, and its address shows the Nation page', !army0.menu && !army0.here && army0.h1.includes(army0.name) && !army0.page && !army0.says && !army0.files && !army0.mods, JSON.stringify(army0));
+await view(P, 'war');
 /* what a nation can lose at most (#849; game/parts/js/2027-01-06-ca-caps.js), on that same page: its count is not followed, its rules are
    not fetched, and no war wears it down faster */
 const caps0 = await P.evaluate(() => { const C = window.EDICTUM_PROBE.caCaps; return { key: C.CPS.key, reads: C.CPS.reads, on: !!C.CPS.off, gang: C.gang('nobody'), file: [...document.scripts].some(s => /\/lazy-cacapcore\./.test(s.src)), mod: !!(window.EdictumLazy && window.EdictumLazy.cacapcore) }; });
