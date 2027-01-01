@@ -106,6 +106,43 @@ test('no text still formats nextCityAt on its own', () => {
   assert.match(html, /nextCityWhen\(S\.nation,myArea\(T,mi\)\)\?'No room for another city yet':'No room for another city'/);
 });
 
+// The limit is for the cities a nation founds; the Cities page lists the captured ones with them (1 January 2027)
+test('the limit names the captured cities it leaves out', () => {
+  const g = vm.createContext({ cityList: n => n.cities });
+  vm.runInContext(fn('cityCqNote') + '\nthis.note=cityCqNote;', g);
+  const own = { id: 'a' }, cq = { id: 'q', cq: 'Someland' };
+  assert.equal(g.note({ cities: [own, own] }), '');
+  assert.equal(g.note({ cities: [own, cq] }), ', besides its captured city');
+  assert.equal(g.note({ cities: [own, cq, cq, cq] }), ', besides its 3 captured cities');
+  assert.equal(html.split("${lim===1?'city':'cities'}${cityCqNote(S.nation)}.").length - 1, 2, 'on the map and on the Cities page');
+});
+
+// Abandoning a city says first whether another may be founded after it (1 January 2027)
+test('abandoning a city says whether another may be founded in its place', () => {
+  const g = vm.createContext({ esc: t => String(t).replace(/</g, '&lt;') });
+  vm.runInContext(fn('c3AgainNote') + '\nthis.note=c3AgainNote;', g);
+  const note = (found, c = {}) => g.note({ c, found });
+  assert.equal(note({ have: 28, lim: 29, next: '200 million people' }), 'You will have 28 of the 29 cities your nation may found, so you can found one more.');
+  assert.equal(note({ have: 2, lim: 5, next: '' }), 'You will have 2 of the 5 cities your nation may found, so you can found 3 more.');
+  assert.equal(note({ have: 28, lim: 28, next: '200 million people or 40 million km² of land' }), '<b>You will not be able to found another city in its place:</b> you will still have 28 of the 28 cities your nation may found. The next one unlocks at 200 million people or 40 million km² of land.');
+  assert.equal(note({ have: 1, lim: 1, next: '' }), '<b>You will not be able to found another city in its place:</b> you will still have 1 of the 1 city your nation may found.');
+  assert.equal(note({ have: 30, lim: 28, next: '200 million people' }), '<b>You will not be able to found another city in its place:</b> your nation may found 28 now, and you will still have 30.');
+  assert.match(note({ have: 3, lim: 9 }, { cq: 'Someland' }), /^It is a captured city, and those do not count towards/);
+  assert.equal(note(null), '', 'nothing said when the land could not be worked out');
+});
+
+test('what abandoning leaves: the cities founded, and the limit with the land it keeps', () => {
+  const n = { name: 'Cityland', cities: [{ id: 'cap', c: 1, b: [] }, { id: 'x', c: 2, b: [] }, { id: 'q', c: 3, b: [], cq: 'Someland' }] };
+  const g = vm.createContext({ S: { nation: n }, BUILDINGS: {}, RES: [], myId: () => 'me', cityList: m => m.cities, myArea: T => T.area,
+    territory: () => { const two = g.S.nation.cities.some(c => c.id === 'x'); return { byId: { me: 0 }, owner: [0, 0, two ? 0 : -1, 0], count: [two ? 9 : 8], area: two ? 9 : 8, list: [] }; },
+    maxCities: T => T.area - 6, nextCityWhen: (m, a) => 'next ' + a });
+  vm.runInContext(fn('c3AbandonPlan') + '\nthis.plan=c3AbandonPlan;', g);
+  const P = g.plan('x', 1);
+  assert.equal(JSON.stringify(P.found), '{"have":1,"lim":2,"next":"next 8"}', 'the limit of the smaller land, the captured city left out');
+  assert.equal(g.S.nation, n, 'the nation is put back');
+  assert.equal(JSON.stringify(g.plan('q', 1).found), '{"have":2,"lim":3,"next":"next 9"}');
+});
+
 // A nation's first building and its first gold upgrade each open one more city, on top of people and land
 test('the first gold upgrade opens one more city, for good', () => {
   const g = vm.createContext({ tallyOf: (n, k) => (n.tly && n.tly[k]) || 0, cityList: n => n.cities || [], DAY: 864e5, paidClean: () => null, cxUpList: () => ({}) });
