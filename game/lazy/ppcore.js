@@ -1779,7 +1779,7 @@ const vtTurn = b => `${b}<g transform="rotate(180 150 210)">${b}</g>`;
 PB_ART.tortoisehare = () => vtBack(PB_VT.race + PB_VT.roadS + `<g transform="translate(128 176) rotate(-24) scale(1.12)">${PB_VT.tort}</g><g transform="rotate(180 150 210)"><g transform="translate(150 156) rotate(-24) scale(1.08)">${PB_VT.hare}</g>${PB_VT.zz}</g>`, 'rbab');
 PB_ART.mothlamp = () => vtBack(PB_VT.rings + vtTurn(PB_VT.moth) + PB_VT.lamp, 'vbvr');
 PB_ART.peacock = () => vtBack(vtTurn(PB_VT.wed) + PB_VT.foot, 'gbga');
-/* the Once Upon a Nation Pack's three (9 January 2027): flat pictures in a frame of marks. Each picture is drawn over the edge of
+/* the Once Upon a Nation Pack's three (2 January 2027): flat pictures in a frame of marks. Each picture is drawn over the edge of
    its window and the frame laid on it last, so nothing is cut; the marks go round in turns, a and b, each one path (the shapes
    around 0,0: a dot, a diamond, a star of four and a heart) */
 const PB_OUS = { d: 'm-.8 0a.8.8 0 1 0 1.6 0a.8.8 0 1 0-1.6 0', k: 'm0-1.1l.9 1.1l-.9 1.1l-.9-1.1z', s: 'm0-1.9q.3 1.6 1.9 1.9q-1.6.3-1.9 1.9q-.3-1.6-1.9-1.9q1.6-.3 1.9-1.9z', h: 'm0 1.1c-1.4-.9-1.7-1.6-1.3-2.1c.5-.5 1.1-.3 1.3.3c.2-.6.8-.8 1.3-.3c.4.5.1 1.2-1.3 2.1z' };
