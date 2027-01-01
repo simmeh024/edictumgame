@@ -97,7 +97,7 @@ writes are gated again. The page asks, draws and fetches nothing where ca1 is of
   the callable; two answers at once; the ledger's chain; a real region refused.
 - `test/ca-stand-e2e.mjs` (`npm run test:ca-stand`): both answers in a browser, in the Forbidden Reach.
 
-## Choices that wait for the owner's OK
+## Design choices (signed off by the owner, 1 January 2027)
 
 1. A full refund is the tier I price of each unit, as the config has it on the day of the answer.
 2. Only Muster Day's own units go. What the player built stays.

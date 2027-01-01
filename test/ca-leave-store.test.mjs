@@ -2,7 +2,8 @@
 //   - asked for and called off by a test account in the Reach; a real region is refused (ca_off) while ca1 is off, and nothing is written;
 //   - the resolver begins it, in real transactions: the summary and the region's base map say so, and another nation's casus belli is
 //     refused; it ends, and both are clean;
-//   - a war in the record on the day it should begin: it does not, and says why.
+//   - a war in the record on the day it should begin: it does not, and says why;
+//   - it begins while the region's wars are paused (#846): a division on its way waits for the end of the pause, then turns round.
 //   firebase emulators:exec --project demo-edictum --only auth,firestore,functions "node --test test/ca-leave-store.test.mjs"   (in npm run test:admin)
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,6 +22,8 @@ const G = await import('../functions/ca-gate.js');
 const C = await import('../functions/ca-config.js');
 const R = await import('../functions/ca-resolver.js');
 const Mp = await import('../functions/ca-base-map.js');
+const Pz = await import('../functions/ca-pause.js');
+const Pc = await import('../functions/ca-pause-core.js');
 const db = DB.defaultDb(), reach = DB.frDb(), REG = 'forbidden', HOUR = 36e5, DAY = 24 * HOUR, Q = DAY / 4;
 
 const post = (url, body, h = { 'content-type': 'application/json' }) => fetch(url, { method: 'POST', headers: h, body: JSON.stringify(body) });
@@ -64,6 +67,22 @@ test('asked for, begun, ended, in the server’s own transactions; another natio
 test('at war on the day it should begin: it does not, and says why', async () => {
   await nation('lveA', 0); const now = Date.now(); await op('lveA', { a: 'ask', n: 4 }, now); const s = (await reach.doc('nations/lveA').get()).data(); await reach.doc('nations/lveA').update({ j: JSON.stringify({ ...JSON.parse(s.j), wars: { 'npc-x': { t: now, g: 'c' } } }) });
   await R.resolveRegion(reach, REG, { now: now + Q, by: 'test' }); assert.deepEqual((await army('lveA')).lv, { no: { w: 'war', t: now + Q } }); assert.equal((await pub('lveA')).lv, undefined); await assert.rejects(op('lveA', { a: 'ask', n: 1 }, now + Q), e => code(e) === 'ca_lv_war');
+});
+test('it begins in a pause of the wars: the division on its way is called home, sets out once the pause is over, and is home after as long as it was away', async () => {
+  await nation('lveA', 0); await nation('lveB', 1); const now = Date.now(), at = [now, now + 4 * HOUR, now + 9 * HOUR], mar = async () => (await reach.doc('caForces/lveA/mar/mA').get()).data(), c = CAPS[0];
+  await F.forcesRef(reach, 'lveA').update({ div: { D1: { b: 'b1', n: 1, at: 0, s: [], mr: 'mA' } } });
+  await reach.doc('caForces/lveA/mar/mA').set({ v: 1, t: now, reg: REG, st: 'go', k: 'mv', h: [c, c + 1, c + 2], g: 'ooo', to: c + 2, fo: '', at, dep: at[0], end: at[2], div: 'D1', b: 'b1', due: 'duelvemA' });
+  await reach.doc(R.CA_DUE + '/duelvemA').set({ reg: REG, k: 'arrive', at: at[2], dep: at[0], t: now, u: 'lveA', x: 'mA' });
+  const go = async t => { for (;;) { const x = await R.resolveRegion(reach, REG, { now: t, by: 'test' }); for (const e of x.ev) assert.equal(e.ok, true, JSON.stringify(e)); if (!x.more) return; } };
+  try {
+    await op('lveA', { a: 'ask', n: 4 }, now); const t0 = now + 5 * HOUR, P = Pc.pauseNew(Pz.pauseId(), 12, t0, 'admin'); await reach.runTransaction(async tx => { Pz.pausePut(tx, reach, { reg: REG, parts: {}, p: P, now: t0 }); });
+    await go(t0 + 1000); assert.deepEqual([(await mar()).st, (await mar()).end], ['go', at[2] + 12 * HOUR], 'it stands still');
+    await go(now + Q); assert.equal((await army('lveA')).lv.on, true, 'a pause does not hold a leave up'); assert.equal((await pub('lveA')).lv, now + Q + DAY);
+    const m = await mar(); assert.deepEqual([m.st, m.bk, m.hm, m.cb], ['back', P.x, P.x + 5 * HOUR, 'leave']); assert.deepEqual((await reach.collection(R.CA_DUE).where('x', '==', 'mA').get()).docs.map(s => [s.get('k'), s.get('at')]), [['arrive', m.hm]], 'one arrival, its old one gone');
+    await go(P.x + HOUR); assert.equal((await mar()).st, 'back', 'on its way home'); assert.equal((await army('lveA')).lv.on, true);
+    await go(m.hm + 1000); assert.notEqual((await mar() || {}).st, 'back'); const A = await army('lveA'); assert.equal(A.div.D1.mr || '', ''); assert.equal(A.lv.on, true, 'home, and on leave until its own end');
+    await go(now + Q + DAY); assert.equal((await army('lveA')).lv.on, undefined); assert.equal((await pub('lveA')).lv, undefined);
+  } finally { await reach.recursiveDelete(reach.doc('caRes/' + REG)); await reach.doc('caForces/lveA/mar/mA').delete(); }
 });
 test('through the civic callable: a real region is refused while ca1 is off; a test account asks in the Reach alone', async () => {
   await assert.rejects(call(null, { op: 'caLeave', a: 'ask', n: 1 }), e => e.status === 'UNAUTHENTICATED'); const u = await user();

@@ -10,7 +10,7 @@
    Nothing here moves by itself: the map is drawn once a minute by the game's clock, and the markers step on with it. */
 (window.EdictumLazy || (window.EdictumLazy = {})).camarchmap = function (G) {
   'use strict';
-  const { S, CMR, CDV, CAB, MAP, HEX_W, MAP_FONT, clamp, esc, list, lzMod, mapTW, fmtDur, peaceWhen, placePhrase, taken, flag, bold, big } = G;
+  const { S, caPzClock, CMR, CDV, CAB, MAP, HEX_W, MAP_FONT, clamp, esc, list, lzMod, mapTW, fmtDur, peaceWhen, placePhrase, taken, flag, bold, big } = G;
   const fin = x => typeof x === 'number' && Number.isFinite(x);
   const X = () => lzMod('camarchcore'), K = () => lzMod('cadivcore');
   const cellOk = c => Number.isInteger(c) && c >= 0 && c < MAP.N;
@@ -24,7 +24,9 @@
     if (n < 2 || !h.every(cellOk) || !Array.isArray(t) || t.length !== n || !t.every(fin)) return null;
     /* how many legs of the way out were behind it at T */
     const gone = T => C.marchShare(m, T) * (n - 1);
-    if (m.st === 'go') return { m, k: m.k === 'at' ? 'at' : 'mv', from: h[0], to: h[n - 1], end: m.end, pts: h.map(at), legs: h.slice(1).map((c, i) => [h[i], c]), u: gone };
+    /* a pause of the region's wars holds it where it is until it is over (#846) */
+    const at0 = now => caPzClock(m.pu, now);
+    if (m.st === 'go') return { m, k: m.k === 'at' ? 'at' : 'mv', from: h[0], to: h[n - 1], end: m.end, pts: h.map(at), legs: h.slice(1).map((c, i) => [h[i], c]), u: T => gone(at0(T)) };
     if (m.st !== 'back' || !fin(m.hm)) return null;
     /* going home: back over the hexes it came by, from where it turned (k0 legs out). The time left says where it is, as
        the way back takes the time of the way there. One that had marched on from the field has the way from its first hex
@@ -36,7 +38,8 @@
     const far = hb && base && base.c !== h[0], last = pts.length - 1;
     if (far) pts.push(at(base.c));
     if (pts.length < 2) return null;
-    const u = now => {
+    const u = t => {
+      const now = at0(t);
       if (far && m.hm - now < hb) return last + clamp(1 - (m.hm - now) / hb, 0, 1);
       const k = Math.min(k0, out(now));
       return k0 <= 0 ? 0 : k > i0 ? (k0 - k) / (k0 - i0) : 1 + i0 - k;

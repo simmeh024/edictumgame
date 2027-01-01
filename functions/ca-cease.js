@@ -13,7 +13,7 @@
 
    It is a ca1 op of the lever group cb (functions/ca-gate.js): refused (ca_off, ca_lever) where either is off. */
 import { HttpsError } from 'firebase-functions/v2/https';
-import { CA_REG, caParts, caRegionOf } from './ca-gate.js';
+import { CA_REG, caParts, caPause, caRegionOf } from './ca-gate.js';
 import { caCfgLoad } from './ca-config.js';
 import { forcesGate } from './ca-forces.js';
 import { ledgerLoad, ledgerSeal } from './ca-ledger.js';
@@ -103,6 +103,9 @@ export async function caCeaseOp(db, auth, d, able, now = Date.now()) {
   if (!reg) throw refuse('ca_cf_nation');
   const parts = await caParts(db);
   forcesGate(reg, parts);
+  /* in a pause of the region's wars there is nothing to stop, and the clock of an offer stands still (#846) */
+  const halt = await caPause(db, reg, now);
+  if (halt) throw refuse('ca_cf_pause', { until: halt.x });
   const npc = isNpc(q.d);
   if (npc && !(NPC.has(q.d) && NPC.get(q.d).reg === reg && reg === CA_REG)) throw refuse('ca_cf_war');
   const [{ dueAdd, dueDrop, resolveRegion }, { vals }] = await Promise.all([import('./ca-resolver.js'), caCfgLoad()]);

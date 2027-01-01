@@ -259,7 +259,7 @@ const lazyOf = (name, G = {}) => { const w = {}, box = { window: w, document: { 
 function card({ s, m, crews = true } = {}) {
   const mods = { cadivcore: lazyOf('cadivcore'), camarchcore: lazyOf('camarchcore'), cacrewcore: crews ? lazyOf('cacrewcore') : null };
   const CDV = { army: { rv: 3, div: { D1: { b: 'B1', n: 1, at: 0, s, ...(m ? { mr: m.id } : {}) } } }, head: { u: Object.fromEntries(s.map(x => [x.m, { 1: { b: x.u[1] } }])) }, off: [], err: '', busy: false, msg: '', ui: {} };
-  return lazyOf('cadivs', { S: { nation: {} }, CDV, CAB: {}, CAB_LV: ['', 'Outpost'], CMR: { all: new Map(m ? [[m.id, m]] : []), err: '' }, MAP: { COLS: 100 }, esc: String, render: () => {}, toast: () => {}, placePhrase: () => 'in the hills', cmrDue: () => {},
+  return lazyOf('cadivs', { S: { nation: {} }, CDV, caPzOn: () => null, CAB: {}, CAB_LV: ['', 'Outpost'], CMR: { all: new Map(m ? [[m.id, m]] : []), err: '' }, MAP: { COLS: 100 }, esc: String, render: () => {}, toast: () => {}, placePhrase: () => 'in the hills', cmrDue: () => {},
     caCfg: k => (VALS[k] === undefined ? null : VALS[k]), cabMine: () => [{ id: 'B1', at: 1, lv: 1, nm: 'Fort Ardent', c: 5000 }], cabActs: () => true, fmtWait: ms => Math.round(ms / 60000) + ' min', lzMod: n => mods[n] || null }).section();
 }
 test('the division’s card: a battalion’s wounded, its way to the next band, and what the last battle cost', () => {

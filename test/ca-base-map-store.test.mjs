@@ -22,6 +22,7 @@ const M = await import('../functions/ca-base-map.js');
 const { caBaseMoveOp, MUSTER_PARTS } = await import('../functions/ca-muster-day.js');
 const { CA_GOLIVE } = await import('../functions/ca-golive.js');
 const { npcRegion } = await import('../functions/ca-npc.js');
+const { pauseLiveRun } = await import('../functions/ca-pause-live.js');
 const { npcsOf } = await import('../functions/ca-npc-core.js');
 const { caCfgLoad } = await import('../functions/ca-config.js');
 const { STAND_IN } = await import('../tools/ca-balance.mjs');
@@ -135,7 +136,7 @@ const lv = async (uid, reg) => ((await map(reg)).n[uid] || { bases: [] }).bases.
 test('ca1’s go-live, its steps in their own order, turned back, and live again: the document is right after each', async () => {
   const g = B.regionGrid(REAL), land = B.regionLand(REAL), caps = []; for (let c = 0; c < land.length && caps.length < 2; c += 7) if (land[c] && caps.every(o => B.hexDistIn(o, c, g.cols) >= 12)) caps.push(c);
   const list = npcsOf(REAL), right = async say => assert.deepEqual((await map(REAL)).n, await truth(REAL), say), steps = CA_GOLIVE.ca1.steps, run = id => steps.find(x => x.id === id).run({ db, part: 'ca1', now: Date.now(), nations: null, press: null });
-  assert.deepEqual(steps.map(x => x.id), ['muster', 'buildings', 'npcs'], 'a new step writes summaries too? then take it in here');
+  assert.deepEqual(steps.map(x => x.id), ['muster', 'buildings', 'npcs', 'pause'], 'a new step writes summaries too? then take it in here');
   await citizen('cmaA', REAL, caps[0], MIL); await citizen('cmaB', REAL, caps[1], [old('farm')]); await citizen('cmaC', REAL, -1, MIL);
   const dry = []; for (const id of ['muster', 'buildings']) dry.push((await steps.find(x => x.id === id).dry({ db, now: Date.now() })).ok); assert.deepEqual([dry, await map(REAL)], [[true, true], null], 'the dry runs write none');
   try {
@@ -144,6 +145,8 @@ test('ca1’s go-live, its steps in their own order, turned back, and live again
     assert.match((await steps.find(x => x.id === 'buildings').dry({ db, now: Date.now() })).lines.join(' '), /keep them in the cities/, 'its report reads the bases from the document');
     /* the computer nations of this region, as the step has it do (stand-in numbers) */
     const cfg = await caCfgLoad(), r = await npcRegion(db, REAL, { parts: MUSTER_PARTS, conf: { ...cfg, vals: { ...cfg.vals, ...STAND_IN } } }); assert.deepEqual([r.muster, r.failed], [list.length, []]); await right('npcs');
+    /* the pause of the go-live writes no summary (#846) */
+    await pauseLiveRun(db, { ...cfg.vals, ...STAND_IN }); await right('pause');
     /* on, then turned back: nothing undoes it, nothing may write it, and it stays as it is */
     await db.doc(G.CA_DOC).set({ parts: { ca1: true }, since: { ca1: Date.now() } }); G.caForget(); await db.doc(G.CA_DOC).set({ parts: { ca1: false } }); G.caForget();
     for (const b of CA_GOLIVE.ca1.back) await b.run({ db, part: 'ca1', now: Date.now(), nations: null, press: null });
@@ -151,7 +154,7 @@ test('ca1’s go-live, its steps in their own order, turned back, and live again
     /* live again, a Barracks upgraded meanwhile: raised, with the mark of the first time */
     await citizen('cmaA', REAL, caps[0], [old('barracks', { ug: 4 })]); await run('muster'); await run('buildings'); await right('live again'); assert.deepEqual([await lv('cmaA', REAL), await mark('cmaA', REAL)], [[5], t]);
     const c = await M.mapCheck(db, REAL, { parts: MUSTER_PARTS }); assert.deepEqual([c.built, c.fixed, c.n], [undefined, undefined, Object.keys(await truth(REAL)).length], 'and the daily check finds nothing wrong'); assert.ok(c.n >= 2 + list.length);
-  } finally { for (const x of list) { await F.forcesForget(db, x.id); await L.ledgerForget(db, x.id); } for (const s of (await db.collection('caNpc').get()).docs) await s.ref.delete(); }
+  } finally { for (const x of list) { await F.forcesForget(db, x.id); await L.ledgerForget(db, x.id); } for (const s of (await db.collection('caNpc').get()).docs) await s.ref.delete(); for (const s of (await db.collection('caRes').get()).docs) if (s.id !== REG) await db.recursiveDelete(s.ref); }
 });
 
 test('mustered without a base, then its first one founded: the buildings move in, and the mark and the level are on the document at once', async () => {

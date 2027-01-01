@@ -54,6 +54,7 @@ import { TRAIN_TOKEN } from './train-bell.js';
 import { caGoAdmin, CA_GO_OPS } from './ca-golive.js';
 import { musterAdmin, MUSTER_ADMIN_OPS } from './ca-muster-day.js';
 import { caLvAdmin, CA_LV_OPS } from './ca-levers.js';
+import { caPzAdmin, CA_PZ_OPS } from './ca-pause.js';
 import { serverPagesAdmin, serverPagesFar, SP_ADMIN_OPS } from './server-pages.js';
 import DATA from './civic-data.json' with { type: 'json' };
 import { almWorldSave } from './almanac.js';
@@ -1137,6 +1138,8 @@ export const adminConsole = onCall({ region: 'europe-west1', minInstances: WARM,
   if (MUSTER_ADMIN_OPS.includes(d.op)) return musterAdmin(actor, d);
   // the levers (functions/ca-levers.js, #794): a switch per feature group, beside the part switches; each change logged
   if (CA_LV_OPS.includes(d.op)) return caLvAdmin(actor, d);
+  // the pauses (functions/ca-pause.js, #846): a region's wars paused, or its pause ended sooner or later; each change logged
+  if (CA_PZ_OPS.includes(d.op)) return caPzAdmin(actor, d);
   // pages kept on the server (functions/server-pages.js): their versions, which one is handed out and the switch; and the
   // nations furthest into the Research Programme, from the Statistics page's last count
   if (SP_ADMIN_OPS.includes(d.op)) return serverPagesAdmin(actor, d);

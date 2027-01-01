@@ -12,7 +12,7 @@
    G is what the game lends this file (LZ_API.cadivs, game/parts/js/2026-12-19-ca-divisions.js). */
 (window.EdictumLazy || (window.EdictumLazy = {})).cadivs = function (G) {
   'use strict';
-  const { S, CDV, CAB, CAB_LV, esc, render, toast, caCfg, cabMine, cabActs, cabPaid, cabLack, cabCost, fmtWait, pol, maxReady, READY_BASE, RESERVE_READY, rsFxN, regMs, lzMod, CMR, CRP, MAP, placePhrase, nameOf, cmrDue } = G;
+  const { S, CDV, caPzOn, CAB, CAB_LV, esc, render, toast, caCfg, cabMine, cabActs, cabPaid, cabLack, cabCost, fmtWait, pol, maxReady, READY_BASE, RESERVE_READY, rsFxN, regMs, lzMod, CMR, CRP, MAP, placePhrase, nameOf, cmrDue } = G;
   const K = () => lzMod('cadivcore');
   /* the readiness rules (#802; game/lazy/careadycore.js, written from functions/ca-ready-core.js) */
   const R = () => lzMod('careadycore');
@@ -211,15 +211,15 @@
   /* where a division away from its base is, as a sentence */
   function whereText(d, m, now) {
     if (!m) return CMR && CMR.err ? CMR.err : 'Away on a march.';
-    const at = F().marchAt(m), to = m.h[m.h.length - 1], left = t => (t > now ? 'in ' + fmtWait(t - now) : 'any moment now');
+    const at = F().marchAt(m), to = m.h[m.h.length - 1], left = t => (t > now ? 'in ' + fmtWait(t - now) : 'any moment now'), halt = caPzOn() ? ' The pause of the wars holds it where it is.' : '';
     /* it fell back, by its base's standing order (#860) */
     if (m.fl && (m.st === 'go' || m.st === 'in')) return `Fell back from ${m.fl.nm || 'its base'} to ${m.fl.to || 'another base'} as troops of ${nameOf(m.fl.f)} were coming: ${m.st === 'go' ? `there ${left(m.end)}` : 'it stands there, defends that hex, and waits for your order'}.`;
-    if (m.st === 'go') return `${m.k === 'at' ? 'On its way to attack a hex' : 'On its way to a hex'} ${placePhrase(to)}: there ${left(m.end)}.`;
-    if (m.st === 'back') return `${m.cb === 'cease' ? 'Called back by a ceasefire. ' : m.cb === 'peace' ? 'Called back by the peace. ' : m.cb === 'gone' ? 'Called back: the nation it was sent against is gone, and the war is over. ' : ''}On its way home: there ${left(m.hm)}.`;
+    if (m.st === 'go') return `${m.k === 'at' ? 'On its way to attack a hex' : 'On its way to a hex'} ${placePhrase(to)}: there ${left(m.end)}.${halt}`;
+    if (m.st === 'back') return `${m.cb === 'cease' ? 'Called back by a ceasefire. ' : m.cb === 'peace' ? 'Called back by the peace. ' : m.cb === 'gone' ? 'Called back: the nation it was sent against is gone, and the war is over. ' : ''}On its way home: there ${left(m.hm)}.${halt}`;
     /* one whose base fell stays where it is until it has one again (#832) */
     const on = baseOf(d) ? 'can march on from there' : 'cannot march on while it has no base';
     /* a siege of the base on the hex (#832; game/parts/js/2026-12-26-ca-sieges.js) */
-    if (m.hd && m.sg) return `Besieges ${m.sg.nm}, ${placePhrase(at)}: the final storm comes ${left(m.sg.end)}.${m.sg.cp && m.sg.cp.x > now ? ' A ceasefire holds it up.' : ''} It defends the hex until then.`;
+    if (m.hd && m.sg) return `Besieges ${m.sg.nm}, ${placePhrase(at)}: the final storm comes ${left(m.sg.end)}.${m.sg.cp && m.sg.cp.x > now ? ' A ceasefire holds it up.' : halt ? ' The pause of the wars holds it up.' : ''} It defends the hex until then.`;
     if (m.hd) return `Holds a hex ${placePhrase(at)}${m.ls && m.ls !== 'own' ? ', which stays its owner’s land' : ''}. It defends it, and ${on}.`;
     /* the land it was to take is of a nation that had lost all a day may cost it (#849) */
     if (m.st === 'stop' && m.fu) return `Stopped on a hex ${placePhrase(at)}: ${nameOf(m.fo)} had lost as much land as it can in 21 hours${m.fu > now ? `, and can lose more in ${fmtWait(m.fu - now)}` : ''}. The attack cost no readiness. It ${on}.`;

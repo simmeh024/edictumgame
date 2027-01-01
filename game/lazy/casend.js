@@ -12,7 +12,7 @@
    The part that hooks it in is game/parts/js/2026-12-26-ca-send.js, and G is what it lends this file. */
 (window.EdictumLazy || (window.EdictumLazy = {})).casend = function (G) {
   'use strict';
-  const { S, CSN, CDV, CMR, CAB, CPW_TITLES, MAP, MAP_T0, esc, list, toast, caCfg, lzMod, pol, regMs, fmtWait, rel, peaceWhen, territory, cityState, myId, warWith, sameAlliance, conqCap, wrAttackWhy, wrSafeUntil, casHere, cundHold, cundAsk, ccfHold, ccfWaitSay, cmrDue, updateMapPanel, redrawMaps, tunnels } = G;
+  const { S, CSN, caPzOn, caPzSay, CDV, CMR, CAB, CPW_TITLES, MAP, MAP_T0, esc, list, toast, caCfg, lzMod, pol, regMs, fmtWait, rel, peaceWhen, territory, cityState, myId, warWith, sameAlliance, conqCap, wrAttackWhy, wrSafeUntil, casHere, cundHold, cundAsk, ccfHold, ccfWaitSay, cmrDue, updateMapPanel, redrawMaps, tunnels } = G;
   const X = () => lzMod('camarchcore'), K = () => lzMod('cadivcore'), R = () => lzMod('careadycore'), U = () => lzMod('cadivs');
   const fin = x => typeof x === 'number' && Number.isFinite(x);
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -233,6 +233,8 @@
     return h + '</li>';
   }
   function moveHTML(T, c, H) {
+    /* in a pause of the region's wars none sets out (#846) */
+    if (caPzOn()) return wrap(`<h3 class="lbl-h" id="csn-h">Move a division</h3><p class="csn-war">${esc(caPzSay())}</p>`);
     /* a hex held on the other side's land is reinforced in no ceasefire (functions/ca-march.js) */
     if (H.k === 'held' && H.x && ccfHold(H.x.id)) return wrap(`<h3 class="lbl-h" id="csn-h">Move a division</h3><p class="csn-war">${esc(ccfWaitSay(H.x.id))} No other division can come here until then.</p>`);
     const now = Date.now(), b = `<button type="button" class="btn ghost small" data-csn="mv" data-k="mv" aria-expanded="${CSN.mv}">Send a division here…</button>`;

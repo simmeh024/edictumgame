@@ -1,0 +1,7 @@
+/* Citadel Ares: the wars of a region paused (#846; game/parts/js/2027-01-11-ca-pause.js), in the theme's own colours */
+.cpz{margin:0 0 14px;padding:10px 14px;border-left:3px solid var(--accent);background:var(--sheet-2)}
+.cpz p{margin:4px 0}.cpz-l{color:var(--ink-2);white-space:nowrap}
+.cpz-t td,.cpz-t th{vertical-align:middle}.cpz-t .btn{margin:2px 0}
+.cpz-on{color:var(--down)}
+.cpz-hours{max-width:110px;margin:0 0 4px 8px}
+.cpz-ask-r td{padding-top:0}

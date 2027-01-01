@@ -106,6 +106,7 @@ const CAS_WHY = Object.freeze({
   ca_cas_away: 'Your nation is on leave, so it begins no war. End your leave first.',
   ca_cas_unset: 'A casus belli cannot be sent yet.',
   ca_cas_war: 'You are at war with that nation already.',
+  ca_cas_pause: 'The wars of your region are paused: no war can be threatened or declared until that is over.',
   ca_cas_truce: 'A truce holds between you: neither side may threaten the other before it ends.',
   ca_cas_ally: 'That nation is your ally.',
   ca_cas_pact: 'A treaty between you forbids it. End the treaty on the Diplomacy page first.',
