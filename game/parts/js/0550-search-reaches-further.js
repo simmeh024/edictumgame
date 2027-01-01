@@ -535,7 +535,7 @@ const DD_EVER={
   tb:n=>tallyOf(n,'cbof')>0,
   mk:n=>tallyOf(n,'asm:mk')+tallyOf(n,'asm:prs')+tallyOf(n,'asm:reb')>0,
   alc:n=>tallyOf(n,'alch')>0,
-  std:n=>tallyOf(n,'log:flag')>0||(n.fgH||[]).length>0||!!n.scr||!!(n.cz&&n.cz.a)||!!n.cur||!!n.anth||(n.anthD||[]).length>0||!!n.aln
+  std:n=>tallyOf(n,'log:flag')>0||(n.fgH||[]).length>0||!!n.scr||!!(n.cz&&n.cz.a)||!!n.cur||!!n.anth||(n.anthD||[]).length>0||!!n.aln||tallyOf(n,'ppcd')>0
     ||!!(n.rpt&&(n.rpt.l||n.rpt.i||n.rpt.r||n.rpt.k))||!!n.cpt||!!n.cdc||!!(n.pp&&n.pp.ds)
 };
 function ddNewRoll(n,W){

@@ -19,6 +19,8 @@
    want: a friendly match asked for on a nation's page (prpFriend), taken up once the page has the server's state. */
 const PRP={st:null,lost:null,at:0,err:'',loading:false,busy:'',msg:'',pick:[],match:null,mine:'a',show:0,tick:0,after:null,dealt:-1,dealtAt:0,peek:false,peekAt:0,seen:false,past:'',how:false,studio:false,cdd:null,newTop:0,tu:null,
   boards:false,bv:'world',bg:-1,bd:{},pos:null,posAt:0,posW:-1,rec:false,th:'',found:false,defTh:'',flip:0,defs:false,bt:'',lad:{},ladTo:0,ch:null,want:null};
+/* the classic back of a card, before the rules' file is in and on the Card Studio's card in Customise */
+const PRP_BACK0='<svg viewBox="0 0 60 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="60" height="84" fill="#4a1d45"/><path d="M0 0l60 84M60 0 0 84" stroke="#6b2a5e" stroke-width="7"/><rect x="5" y="5" width="50" height="74" rx="4" fill="none" stroke="#d9b75f" stroke-width="1.2"/><circle cx="30" cy="42" r="13" fill="#4a1d45" stroke="#d9b75f" stroke-width="1.4"/><text x="30" y="46.5" text-anchor="middle" font-family="Georgia,serif" font-size="12" font-weight="700" fill="#e9cf86">PP</text></svg>';
 LZ_API.ppcore=()=>({});
 LZ_API.parpari=()=>({S,PRP,REG,UI_D,lang:()=>uiLang(),esc,ordinal,regName,rel,fmtDate,
   render:(...a)=>render(...a),toast:(...a)=>toast(...a),cbCall:(...a)=>cbCall(...a),alErrText,lzMod,
@@ -27,7 +29,7 @@ LZ_API.parpari=()=>({S,PRP,REG,UI_D,lang:()=>uiLang(),esc,ordinal,regName,rel,fm
   awayClear:()=>ppAwayClear(),myAlly:()=>prpMyAlly(),themes:tr=>pptSync(tr),npcFlag:id=>prpNpcFlag(id),prest:id=>prpPrest(id),
   awards:aw=>ppaHear(aw),freePack:()=>ppaOpen(),resIco:r=>resIco(r),honours:h=>ppoSync(h),achs:()=>ppoRows(),achGo:id=>ppoGo(id),
   packBacks:()=>pkBacks(),packWins:()=>pclWins(),club:()=>pclMod(),gold:k=>pclMark(k),winArt:pclWinArt,
-  keep:(k,h)=>prpKeep(k,h)});
+  back0:PRP_BACK0,cdKept:cd=>cdsKept(cd),cdSaved:(cd,was)=>cdsSaved(cd,was),keep:(k,h)=>prpKeep(k,h)});
 /* The rank-up rewards and the crates are some 240 KB of drawings, five sixths of the page's markup, and seldom change, while
    the page is drawn again at every press. So the page as drawn holds an empty place for each (prpKeep) with the number of
    its last change, filled once the page is drawn (prpKeepFill, before anything is measured or scrolled) and not compared
