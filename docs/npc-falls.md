@@ -74,8 +74,30 @@ shown. **New code that lists or draws from the computer nations uses `npcsUp()`.
 
 `SAVE_BV` went to 12: a page from before this does not know that the land is open, and would drop the claims made on it.
 
+## Honours (1 January 2027)
+
+The owner: "Add achievements as well for this". Ten, 885 prestige together, in `2027-01-08-npc-fall-honours.js`. The names, goals and
+tiers are Claude's.
+
+| Achievement | Tier | For |
+|---|---|---|
+| New Locks on the Palace | Silver | taking over a conquered capital as a city |
+| Not a Murmur | Silver | no other computer nation condemning it, while three or more others stand |
+| Three Stiff Letters (secret) | Silver | three or more condemning it at once |
+| Hostile Takeover | Gold | the first conquest |
+| Punching Up | Gold | one with more people than the conqueror |
+| Too Big to Fail | Gold | one of 50 million people or more: every region has one |
+| Domino Theory | Platinum | three |
+| The Last Flag Flying (secret) | Obsidian | every one of the region, all by the same nation |
+| Motion Denied (Peace & diplomacy) | Gold | the Assembly voting down the motion to condemn it |
+| For the Empty Chair (Peace & diplomacy) | Bronze | voting for such a motion against somebody else |
+
+Each is counted when the nation saves, from the region's list of falls and its own Assembly record (`nf:` and `nfx:` in `n.tly`), so a
+conquest from before this came counts too. **A region has only four to eight computer nations and none comes back**: once they are gone,
+nobody else there can earn these. The Forbidden Reach's stand again at its reset, but each counts once for a nation.
+
 ## Tests
 
-`test/npc-falls.test.mjs` (the map, the siege's rule, the dice, the Assembly), `test/referee.test.mjs` (the siege, the final assault,
+`test/npc-falls.test.mjs` (the map, the siege's rule, the dice, the Assembly), `test/npc-fall-honours.test.mjs` (the achievements), `test/referee.test.mjs` (the siege, the final assault,
 the fall and what ends with it, on the emulators), `test/npc-fall-e2e.mjs` (from the war box to the Assembly, with a second player), and lines in `capital-move`, `war-capital`, `treaties`, `ventures` and
 `old-pages`.
