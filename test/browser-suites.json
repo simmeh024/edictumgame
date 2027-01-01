@@ -13,6 +13,7 @@
  {"suite":"server-steps","name":"Steps kept on the server","script":"test:server-steps-page","secs":60},
  {"suite":"observe","name":"Admin observing another region","script":"test:observe","secs":107},
  {"suite":"player-view","name":"An admin seeing one player’s game","script":"test:player-view","secs":80},
+ {"suite":"observe-look","name":"A mentor observing a nation with its player’s permission","script":"test:observe-look","secs":110},
  {"suite":"hidden-land","name":"Hidden nations keep their land; woken nations begin again","script":"test:hidden-land","secs":47},
  {"suite":"offline-land","name":"Land only on a known map","script":"test:offline-land","secs":75},
  {"suite":"save-lost","name":"A first save whose answer was lost","script":"test:save-lost","secs":50},

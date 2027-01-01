@@ -460,7 +460,7 @@ service cloud.firestore {
           && (!('r' in d) || (d.r is map && d.r.keys().hasAll(['t', 'x']) && d.r.keys().hasOnly(['t', 'x'])
             && d.r.t is int && d.r.x is string && d.r.x.size() <= 160))
           && (!('a' in d) || (d.a is map && d.a.keys().hasAll(['k']) && d.a.keys().hasOnly(['k', 'id', 'c', 'nm'])
-            && d.a.k in ['deal', 'peace', 'ally', 'city', 'ach']
+            && d.a.k in ['deal', 'peace', 'ally', 'city', 'ach', 'look']
             && (!('id' in d.a) || (d.a.id is string && d.a.id.size() <= 128))
             && (!('c' in d.a) || d.a.c is int)
             && (!('nm' in d.a) || (d.a.nm is string && d.a.nm.size() <= 80))))
@@ -516,6 +516,14 @@ service cloud.firestore {
         && ((resource.data.by == request.auth.uid && request.resource.data.l == request.time
             && request.resource.data.u == resource.data.u + 1 && (request.resource.data.u <= 10 || isAdmin()))
           || (resource.data.to == request.auth.uid && request.resource.data.u == 0 && request.resource.data.l == resource.data.l));
+    }
+    // looks/<by>~<to>: a request to observe `to`'s nation, and the permission once they give it (functions/looks.js,
+    // docs/observe.md). Written by the server alone, read by the two of them. lookDay/ (requests a day) is the server's.
+    match /looks/{id} {
+      allow read: if signedIn() && (resource == null
+        ? id.split('~').size() == 2 && request.auth.uid in id.split('~')
+        : resource.data.by == request.auth.uid || resource.data.to == request.auth.uid);
+      allow write: if false;
     }
     // lblock/<b>~<x> {b, x, t}: b accepts no letters (nor letters by post about them) from x. b writes and deletes it;
     // x may read it, so their game can say why a letter cannot be delivered.

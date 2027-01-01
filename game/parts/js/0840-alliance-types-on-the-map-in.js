@@ -117,7 +117,7 @@ function tyNorm(id,d){
   return {id,k,p,a:s(d.a),b:s(d.b),st:['offered','active','ending','broken'].includes(d.st)?d.st:'',t:n(d.t),at:n(d.at),end:n(d.end),bt:n(d.bt),by:s(d.by),f,npc:!!d.npc};
 }
 function tyConnect(){if(hmQuiet())return;
-  if(!S.db||S.mode!=='world'&&!(OBS&&S.obsOn))return;
+  if(!S.db||S.mode!=='world'&&!LOOK&&!(OBS&&S.obsOn))return;
   const reg=REG.id;if(TY.reg===reg&&TY.unsub)return;
   if(TY.unsub)try{TY.unsub();}catch(e){}
   TY.reg=reg;TY.ready=false;
@@ -436,7 +436,7 @@ function bdNorm(id,d){
    swap went into it on the wrong numbers. -1: a hex of the frontier, which no such agreement holds. */
 function bdNum(B,c){return B&&B.ch?chartCell(c):c;}
 function bdConnect(){if(hmQuiet())return;
-  if(!S.db||S.mode!=='world'&&!(OBS&&S.obsOn))return;
+  if(!S.db||S.mode!=='world'&&!LOOK&&!(OBS&&S.obsOn))return;
   const reg=REG.id;if(BD.reg===reg&&BD.unsub)return;
   if(BD.unsub)try{BD.unsub();}catch(e){}
   BD.reg=reg;BD.ready=false;bdIdx=null;

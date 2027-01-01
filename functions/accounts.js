@@ -30,6 +30,7 @@ import { rdForget } from './riddles.js';
 import { rmbForget, cbForget } from './board.js';
 import { rcForget, rcHeldForget } from './regionchat.js';
 import { mtForget } from './mentors.js';
+import { lookForget } from './looks.js';
 import { fcForget } from './flagcomp-forget.js';
 import { ctForget } from './certamen.js';
 import { ppForget } from './parpari.js';
@@ -181,6 +182,8 @@ export const accounts = onCall({ region: 'europe-west1', minInstances: WARM, max
     await Promise.all(['mentors/', 'mentorDuty/', 'mentorApps/', 'mentorStats/'].map(c => db.doc(c + uid).delete()));
     await db.recursiveDelete(db.collection('mentorMail/' + uid + '/items'));
     await mtForget(db, uid);
+    // the requests to observe a nation, asked and answered, and any permission still running (functions/looks.js)
+    await lookForget(db, uid);
     await forgetDiscord(uid);
     await forgetMail(uid);
     // its words on its invitation and its /join/ link with the picture (functions/recruit.js)

@@ -29,7 +29,7 @@ function nvBody(T,v,now){
   if(T==='overview'){
     const B=[['notes',`<div class="nv-notes">${nationNotes(n,v.inbox.length,now)}</div>`],['steps',firstStepsCard(n)],['hero',hero(n,{potentia:{id:myId(),n,me:true}})],['freedoms',freedoms(n.s)],
       ['grid',`<div class="nation-grid">
-    <article class="overview"><h2 class="h2">Overview</h2>${describe(n).map(p=>`<p>${p}</p>`).join('')}${scrCard(x)}</article>
+    <article class="overview"><h2 class="h2">Overview</h2>${vlOverview(x,describe(n),now).map(p=>`<p>${p}</p>`).join('')}${scrCard(x)}</article>
     ${vlFactbook(x,factbook(n,now,true,id),now)}
   </div>`],['territory',territorySection(id,n)]];
     for(const f of NATION_SECTIONS)if((f.nvt||'overview')==='overview')B.push([f.nvk||'',runHooks([f],x,now).join('')]);

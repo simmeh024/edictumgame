@@ -600,17 +600,17 @@ BELL_ACT.add('mentor');NOTIF_K.mentor='Mentor Desk';
 {const g=['mentor','The Mentor Desk: help requests and their answers',['mentor']];if(!NTF_GROUPS.some(x=>x[0]==='mentor'))NTF_GROUPS.push(g);}
 const MT_BELL={new:['A new help request','Open the queue'],assigned:['An ambassador gave you a help request','Open your requests'],reply:['The player wrote back','Open your requests'],
   answer:['A mentor answered your question','Read the answer'],thanks:['A player thanked you','See your figures'],returned:['A request went back to the queue: 12 hours without an answer','Open the queue'],
-  amb:['A mentor asks the ambassadors for a second opinion','Open Second opinion'],team:['Your question went to the Edictum team','Read more']};
+  amb:['A mentor asks the ambassadors for a second opinion','Open Second opinion'],look:['About your request to observe a nation','Open the letters'],team:['Your question went to the Edictum team','Read more']};
 /* the server writes each notice's words whole (functions/mentors.js, bells); an answer says so first */
 function mtrBellText(m){const w=MT_BELL[m.ev]||['The Mentor Desk'],x=String(m.x||'').slice(0,160);
   if(m.ev==='answer')return `A mentor answered your question${x?`. “${x}”`:'.'}`;
   return x||w[0]+'.';}
 notifItems=(f=>function(now){const r=f.apply(this,arguments);try{const t=now||Date.now();if(!OBS&&!ntfMuted('mentor'))
   for(const m of (CB.mnAll||[]))if(m.k==='mentor'&&typeof m.t==='number'&&t-m.t<30*DAY){const ev=String(m.ev||''),pl=ev==='answer'||ev==='team';
-    r.ev.push({t:m.t,k:'mentor',kl:'Mentor Desk',go:pl?'gethelp':'mentors',dl:`mt:${String(m.hr||'').replace(/[^\w-]/g,'').slice(0,40)}:${ev}`,cta:(MT_BELL[ev]||[])[1]||'Open',txt:mtrBellText({...m,ev})});}
+    r.ev.push({t:m.t,k:'mentor',kl:'Mentor Desk',go:pl?'gethelp':ev==='look'?'messages':'mentors',...(ev==='look'&&m.hr?{peer:String(m.hr)}:{}),dl:`mt:${String(m.hr||'').replace(/[^\w-]/g,'').slice(0,40)}:${ev}`,cta:(MT_BELL[ev]||[])[1]||'Open',txt:mtrBellText({...m,ev})});}
   r.ev.sort((a,b)=>b.t-a.t);}catch(e){}return r;})(notifItems);
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-act="nt-go"][data-dl^="mt:"]');if(!el)return;
-  const [,hr,ev]=el.dataset.dl.split(':');MTR.open=hr||'';
+  const [,hr,ev]=el.dataset.dl.split(':');if(ev==='look'){if(el.dataset.peer)xnLoad(el.dataset.peer);return;}MTR.open=hr||'';
   MTR.tab=ev==='new'||ev==='returned'?'queue':ev==='amb'?'second':ev==='thanks'?'stats':'mine';
   if(hr)setTimeout(()=>{const c=document.getElementById('mtr-rq-'+hr);if(c){c.scrollIntoView({block:'center'});c.classList.add('flash');}},250);},true);
 
@@ -650,6 +650,7 @@ HELP_EXT.push({k:'mentors',t:'Mentors',body:()=>`<p><b>Mentors</b> are players w
   <p>Ask from <button type="button" class="linkish" data-act="go" data-v="gethelp">Get help</button>, in the menu. When mentors are online you can ask one of them directly; otherwise your request waits for the first one free, and the bell tells you when they answer. You may have ${MT_OPEN_MAX} requests open at once. If nobody has answered within a day, your question goes to the Edictum team.</p>
   <p>In the chats, a line that asks for help (“can someone help me…”, “how do I…”) shows a <b>(!)</b>, so mentors see it; once one takes it, the line says so. On the Community Board, a topic under the Help tag shows when a mentor has answered it.</p>
   <p>Payments, your account, bugs and reports go to the Edictum team, never to a mentor. No mentor will ever ask you for a password or a code.</p>
+  <p>A mentor, an ambassador or a moderator may ask to <b>observe your nation</b>, with a letter in Messages. You choose: a day, a week, or no. They see your pages as you do and can change nothing. Your letters, chats, settings and purchases stay closed to them, and so do your secrets (your armed forces, your intelligence service and what you keep classified) unless you tick that they may see them. The conversation shows when they last looked, and you can stop it there at any time.</p>
   <p>Would you like to help? You can apply on the Get help page. Mentors need a linked sign-in account, and an admin reads every application.</p>`});
 {const c=HELP_CH.find(x=>x[0]==='reg');if(c&&!c[2].includes('mentors')){const i=c[2].indexOf('chat');c[2].splice(i<0?c[2].length:i+1,0,'mentors');}}
 for(const [k,v] of Object.entries({'Get help':'Obtenir de l’aide','Mentor Desk':'Bureau des mentors','Need a mentor?':'Besoin d’un mentor ?','Questions waiting':'Questions en attente','Take it':'Je m’en charge','On duty':'De service','Off duty':'Hors service','Mentors':'Mentors'}))if(!(k in FR_UI))FR_UI[k]=v;

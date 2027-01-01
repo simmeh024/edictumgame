@@ -163,7 +163,7 @@ function wgChanged(){WG.rev++;polMemo.k='';econMemo.v=null;cityMemo={T:null,k:''
   /* a page that shows links is drawn again; any other one when this nation's own links change: the menu and the bell tell of an offer */
   const k=wgMine().map(V=>V.id+V.st+(V.k==='fleet'?Object.values(V.m).filter(m=>m.ok).length:'')).join('|'),own=k!==WG.own;WG.own=k;if((own||['gateway','greatmap','airroutes','world'].includes(S.view))&&!alTyping())quietRender();}
 function wgConnect(){
-  if(hmQuiet()||!S.db||S.mode!=='world'&&!(OBS&&S.obsOn))return;const reg=REG.id;if(WG.reg===reg&&WG.un.length)return;
+  if(hmQuiet()||!S.db||S.mode!=='world'&&!LOOK&&!(OBS&&S.obsOn))return;const reg=REG.id;if(WG.reg===reg&&WG.un.length)return;
   for(const u of WG.un)try{u();}catch(e){}WG.un=[];WG.reg=reg;WG.ready=false;WG.docs=new Map();WG.st=null;if(!wgOn())return;
   try{
     WG.un.push(S.db.collection('regionLinks').where('r','array-contains',reg).as('gateway.links').onSnapshot(qs=>{

@@ -353,7 +353,7 @@ const DM_NOTES={congrats:['Note of Congratulation','On behalf of the people of {
   friend:['Note of Friendship','{ME} extends the hand of friendship to {THEM}, and proposes that our two nations '],
   ultim:['Ultimatum','{ME} demands that {THEM} '],
   treaty:['Proposal of Treaty','{ME} proposes a treaty with {THEM} on the following terms: ']};
-const DM_ATT={deal:'Trade offer',peace:'Peace',ally:'Alliance invitation',city:'A city',ach:'An achievement',idea:'A trade idea'};
+const DM_ATT={deal:'Trade offer',peace:'Peace',ally:'Alliance invitation',city:'A city',ach:'An achievement',look:'Asks to observe your nation',idea:'A trade idea'};
 const DM_FILTERS=[['all','All'],['unread','Unread'],['players','Players'],['computer','Computer'],['offices','Offices'],['groups','Groups'],['archived','Archived']];
 /* labels a player puts on conversations (dmx.lb {peer: the labels' letters}), only for themselves; and the filter by
    what the letters carry, where an offer still open counts and one settled does not */
@@ -423,7 +423,7 @@ function dmNorm(m){
   if(m.i)o.i=1;else{if(m.q)o.q=1;if(m.b)o.b=1;if(m.h==='cap'||m.h==='day'){o.h=m.h;if(Number.isInteger(m.hd))o.hd=m.hd;}if(m.nd)o.nd=1;}
   if(typeof m.k==='string'&&/^(congrats|protest|condol|friend|ultim|treaty)$/.test(m.k))o.k=m.k;
   if(m.r&&typeof m.r==='object'&&Number.isSafeInteger(m.r.t))o.r={t:m.r.t,x:String(m.r.x||'').slice(0,160),...(m.r.m?{m:1}:{})};
-  if(m.a&&typeof m.a==='object'&&/^(deal|peace|ally|city|ach|idea)$/.test(m.a.k)){const a={k:m.a.k};if(typeof m.a.id==='string')a.id=m.a.id.slice(0,128);if(Number.isSafeInteger(m.a.c))a.c=m.a.c;if(typeof m.a.nm==='string')a.nm=m.a.nm.slice(0,80);
+  if(m.a&&typeof m.a==='object'&&/^(deal|peace|ally|city|ach|look|idea)$/.test(m.a.k)){const a={k:m.a.k};if(typeof m.a.id==='string')a.id=m.a.id.slice(0,128);if(Number.isSafeInteger(m.a.c))a.c=m.a.c;if(typeof m.a.nm==='string')a.nm=m.a.nm.slice(0,80);
     if(Array.isArray(m.a.g)&&Array.isArray(m.a.r))a.g=[String(m.a.g[0]).slice(0,12),num0(m.a.g[1])],a.r=[String(m.a.r[0]).slice(0,12),num0(m.a.r[1])];o.a=a;}
   if(Array.isArray(m.to))o.to=m.to.filter(dmUid).slice(0,DM_GROUP_MAX+1);
   if(Array.isArray(m.qd))o.qd=m.qd.filter(dmUid).slice(0,DM_GROUP_MAX+1);
@@ -1151,7 +1151,7 @@ function messagesView(){
       <ol class="bubs" data-stick="dm:${esc(peer)}">${more}${bubbles}</ol><p class="hint dm-note">${esc(po.note||'Offices write to every nation of the region at once, and do not answer letters. Choose which offices write to you in Settings › Letters.')}</p>`:'';
   const gm=grp?dmGroupMeta(peer):null;
   const head=grp?`<div class="thread-h"><button class="linkish small dm-back" data-act="dm-back">← All conversations</button><span class="mflag">${dmFace(peer)}</span><b>${esc(nameOf(peer))}</b><span class="chip">${/^al:/.test(peer)?'Alliance':'Group'}</span>${dmLabelPills(peer)}<span class="hint dm-members">${esc(list(gm.m.filter(id=>id!==me).map(id=>nameOf(id))))} and you</span>${menu}</div>`
-    :px?`<div class="thread-h"><button class="linkish small dm-back" data-act="dm-back">← All conversations</button><span class="mflag">${dmFace(peer)}</span><b>${esc(px.n.name)}</b>${chatDelegateBadge(peer)}${px.far?`<span class="chip">${esc(xnRegName(px.id))}</span>`:''}${px.npc?'<span class="chip">Computer-run</span>':''}${pst?STAFF_PILL:''}${dmLabelPills(peer)}<button class="linkish small" data-act="visit" data-id="${esc(px.id)}">View nation</button>${menu}</div>`:'';
+    :px?`<div class="thread-h"><button class="linkish small dm-back" data-act="dm-back">← All conversations</button><span class="mflag">${dmFace(peer)}</span><b>${esc(px.n.name)}</b>${chatDelegateBadge(peer)}${px.far?`<span class="chip">${esc(xnRegName(px.id))}</span>`:''}${px.npc?'<span class="chip">Computer-run</span>':''}${pst?STAFF_PILL:''}${dmLabelPills(peer)}<button class="linkish small" data-act="visit" data-id="${esc(px.id)}">View nation</button>${px.npc?'':lookBtn(peer)}${menu}</div>${px.npc?'':lookStrip(peer,px.n.name,all)}`:'';
   const filters=`<div class="dm-filters" role="group" aria-label="Show">${DM_FILTERS.map(([k,l])=>`<button type="button" class="chip-btn${F===k?' on':''}" data-act="dm-filter" data-v="${k}" aria-pressed="${F===k}">${l}</button>`).join('')}</div>`
     +`<div class="dm-lbf"><div class="dm-filters dm-lbs" role="group" aria-label="Labels">${dmAllLabels().map(([k,l])=>{const c=[...th.keys()].filter(id=>dmLabels(id).includes(k)).length;return `<button type="button" class="chip-btn dm-lbc ${dmLbCls(k)}${LF===k?' on':''}" data-act="dm-lfilter" data-v="${k}" aria-pressed="${LF===k}"><i class="dm-dot ${dmLbCls(k)}" aria-hidden="true"></i>${l}${c?`<span class="dm-lbn">${c}</span>`:''}</button>`;}).join('')}${ccdLbTools(th)}</div>${ccdLbPanel()}`
     +`<label class="dm-af"><span class="hint">With</span><select class="input" id="dm-af" aria-label="Show the conversations whose letters carry">${DM_AF.map(([k,l])=>`<option value="${k}"${AF===k?' selected':''}>${l}</option>`).join('')}</select></label></div>`;

@@ -83,7 +83,9 @@ async function connect(){
      account is an admin's own, which has the Reach's own tools there and nowhere else (fra; part 0, PR 6) */
   S.frIn=FR_IN&&typeof user.frIn==='function'&&await user.frIn();
   S.frAdmin=!!S.frIn&&typeof user.frAdmin==='function'&&await user.frAdmin();
-  if(PV&&!S.isOwner)return quit();
+  /* a look its player allowed: the server says so first (lookStart), and it shows no staff tool */
+  if(PV&&PV.look){if(!(await lookStart(db,uid)))return;}
+  else if(PV&&!S.isOwner)return quit();
   if(PV){S.uid=PV.uid;try{if(!(await pvLoad(db)))return;}catch(e){S.pvErr=e&&e.message||'unknown';render();return;}}
   await regionControls(early.rs);
   try{S.google=typeof user.google==='function'?!!(await user.google()):false;}catch(e){S.google=false;}
@@ -269,7 +271,8 @@ async function connect(){
      and clears the mark once the right is gone */
   listen(db.collection('staff').as('staff.roles'),qs=>{
     const st=new Set(qs.docs.map(d=>d.id));S.staff=st;S.staffMod=new Set(qs.docs.filter(d=>(d.data()||{}).m===true).map(d=>d.id));
-    if(S.isOwner&&!st.has(uid))db.doc('staff/'+uid).set({t:Date.now()}).catch(()=>{});
+    if(PV&&PV.look);
+    else if(S.isOwner&&!st.has(uid))db.doc('staff/'+uid).set({t:Date.now()}).catch(()=>{});
     else if(S.isMod&&!S.staffMod.has(uid))db.doc('staff/'+uid).set({t:Date.now(),m:true}).catch(()=>{});
     else if(!S.isOwner&&!S.isMod&&st.has(uid))db.doc('staff/'+uid).delete().catch(()=>{});
     if(['nation','visit','region','messages','community','staff'].includes(S.view))quietRender();
