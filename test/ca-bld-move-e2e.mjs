@@ -108,7 +108,7 @@ const uid = await O.evaluate(() => G.S.uid);
 await settle(O); await establish(O); check('the test nation is settled and saved', await settled(uid));
 const r0 = await fill();
 check('its capital is full, in the Reach too', r0.done.length === r0.n && r0.moved.length === 0, JSON.stringify(r0));
-const problem = k => O.evaluate(k => { const P = window.EDICTUM_PROBE.caMove, ct = P.state().all.find(c => c.cap && c.fid === G.S.uid); return P.build(G.S.nation, ct, k); }, k);
+const problem = k => O.evaluate(k => { const P = window.EDICTUM_PROBE.caMove, ct = P.state().all.find(c => c.cap && c.fid === G.S.uid); return P.build(G.S.nation, ct, k, G.S.nation.stock); }, k);
 const NEXT = MORE.find(k => !r0.done.includes(k));
 check('so nothing more can be built there', /blocks?/.test((await problem(NEXT) || {}).t || ''), JSON.stringify([NEXT, await problem(NEXT)]));
 check('and a nation not mustered yet may still have a Barracks in a city', (await why('barracks')) === '');
