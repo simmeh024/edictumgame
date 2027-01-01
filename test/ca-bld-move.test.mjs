@@ -134,7 +134,7 @@ test('a first base founded after the muster takes the buildings in; not a nation
 test('the saved nation is read and never written; the go-live step comes after the muster; the real regions by it alone', async () => {
   const src = read('functions/ca-bld-move.js') + read('functions/ca-move-core.js');
   assert.ok(!/(set|update|delete|create)\((db\.doc\()?'nations/.test(src)); assert.equal(src.match(/nations\//g).filter(Boolean).length >= 1, true);
-  assert.deepEqual(CA_GOLIVE.ca1.steps.map(s => s.id), ['muster', 'buildings', 'npcs']); assert.equal(CA_GOLIVE.ca1.steps[1], MOVE_STEP); assert.ok(Object.isFrozen(MOVE_STEP));
+  assert.deepEqual(CA_GOLIVE.ca1.steps.map(s => s.id), ['muster', 'buildings', 'npcs', 'pause']); assert.equal(CA_GOLIVE.ca1.steps[1], MOVE_STEP); assert.ok(Object.isFrozen(MOVE_STEP));
   assert.equal(CA_GOLIVE.ca1.ready, false); assert.deepEqual([...CA_GOLIVE.ca1.back], [], 'turning back needs no step for it');
   await assert.rejects(moveRun(null, {}), e => e.details.code === 'ca_off'); await assert.rejects(moveRun(null, { where: 'world' }), e => e.details.code === 'ca_off');
 });

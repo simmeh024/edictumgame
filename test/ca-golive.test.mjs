@@ -31,7 +31,7 @@ test('no part is ready, and only ca1 has a step (Muster Day, #807): this turns n
   assert.deepEqual(Object.keys(C.CA_GOLIVE), KEYS, 'one entry a part, in the gate’s order');
   for (const k of KEYS) {
     assert.equal(C.CA_GOLIVE[k].ready, false, k + ' is not ready');
-    assert.deepEqual(C.CA_GOLIVE[k].steps.map(s => s.id), k === 'ca1' ? ['muster', 'buildings', 'npcs'] : [], k + '’s steps');
+    assert.deepEqual(C.CA_GOLIVE[k].steps.map(s => s.id), k === 'ca1' ? ['muster', 'buildings', 'npcs', 'pause'] : [], k + '’s steps');
     assert.deepEqual([...C.CA_GOLIVE[k].back], [], k + ' has no turn-back step yet');
     assert.ok(Object.isFrozen(C.CA_GOLIVE[k]) && Object.isFrozen(C.CA_GOLIVE[k].steps) && Object.isFrozen(C.CA_GOLIVE[k].back));
   }

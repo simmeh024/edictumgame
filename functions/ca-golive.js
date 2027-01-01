@@ -32,7 +32,8 @@
        run() may write. It must be safe to run again (a press that failed half-way is pressed again after a new dry run),
        and it should finish within a couple of minutes: a longer one works in batches, or in a job of its own that the
        step starts.
-     - the part's switch is turned on after its last step, by this file. A step never writes regionStatus/_ca itself.
+     - the part's switch is turned on after its last step, by this file. A step never writes regionStatus/_ca itself: what it
+       has for that document beside the switch it returns (ca: {pz}, the regions' pauses, #846), and it is written with it.
      - add what turning it back must do to `back` (below, #778), if anything: steps of the same shape, which run after its
        switch has gone off again. ctx.press is then the turn-back's own record (kind: 'back'). They must be safe to run
        again as well: a turn-back whose step failed is finished by running its steps again. Nothing is deleted by
@@ -56,6 +57,7 @@ import { frResetDry, frAfterGoLive, frStartOf } from './fr-reset.js';
 import { MUSTER_STEP } from './ca-muster-day.js';
 import { MOVE_STEP } from './ca-bld-move.js';
 import { NPC_STEP } from './ca-npc.js';
+import { PAUSE_STEP } from './ca-pause-live.js';
 import DATA from './civic-data.json' with { type: 'json' };
 
 /* the presses, one document each, and the queue of those still to come; server only (no rule lets a client in) */
@@ -74,8 +76,9 @@ const CA_GO_LIST = 20;
 /* each part's go-live: whether its go-live pull request has marked it ready, its steps, and what turning it back does
    (back). None is ready yet. Steps registered so far: ca1's Muster Day (functions/ca-muster-day.js, #807),
    the military buildings' move to the first base (functions/ca-bld-move.js, #808) and the armies of computer nations
-   (functions/ca-npc.js, #810); ca1 stays unready until its go-live pull request (1f-18) marks it */
-const STEPS = Object.freeze({ ca1: Object.freeze([MUSTER_STEP, MOVE_STEP, NPC_STEP]) });
+   (functions/ca-npc.js, #810), and the pause of the wars that are on (functions/ca-pause-live.js, #846), last; ca1 stays unready
+   until its go-live pull request (1f-18) marks it */
+const STEPS = Object.freeze({ ca1: Object.freeze([MUSTER_STEP, MOVE_STEP, NPC_STEP, PAUSE_STEP]) });
 const plan = k => Object.freeze({ ready: false, steps: STEPS[k] || Object.freeze([]), back: Object.freeze([]) });
 export const CA_GOLIVE = Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k => [k, plan(k)])));
 
@@ -255,10 +258,11 @@ export async function caGoRun(db, id, { now = Date.now(), plans = CA_GOLIVE, xpo
     const P = plans[part];
     /* checked again here: a press set for a time may meet a build in which its part is no longer ready */
     if (!P || P.ready !== true) { error = `${part} is not ready in this server build, so it was not put live.`; results.push({ part, error }); break; }
-    const done = [];
+    const done = [], more = {};
     try {
       for (const s of P.steps) {
         const r = await s.run({ db, part, now, nations: null, press: { id, ...p } });
+        if (r && r.ca && r.ca.pz) more.pz = { ...more.pz, ...r.ca.pz };
         done.push({ id: s.id, lines: (r && Array.isArray(r.lines) ? r.lines : []).map(l => text(String(l), 300)).slice(0, 20) });
       }
     } catch (e) {
@@ -267,7 +271,7 @@ export async function caGoRun(db, id, { now = Date.now(), plans = CA_GOLIVE, xpo
       break;
     }
     const t = Date.now();
-    await db.doc(CA_DOC).set({ parts: { [part]: true }, since: { [part]: t }, t }, { merge: true });
+    await db.doc(CA_DOC).set({ parts: { [part]: true }, since: { [part]: t }, ...more, t }, { merge: true });
     await auditNow(db, { actor: p.by || '', action: 'ca_part_on', target: part, name: CA_PARTS[part], reason: `Put live in the real regions by press ${id}` });
     results.push({ part, on: true, at: t, steps: done });
   }

@@ -272,7 +272,7 @@ function page({ army = { rv: 3, div: { D1: { b: 'B1', n: 1, at: 0, s: [slot('bol
   const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
   const reply = d => (answer ? answer(d) : { ok: true, rv: d.rv + 1, id: d.d, c: { nm: 'Ada Ashcombe', r: 6, t: 1, m: 0 }, rank: 'Brigadier' });
   const box = { window: { claude: { use: async () => ({ request: async d => { sent.push(J(d)); return reply(d); } }) } }, document: { getElementById: () => null } };
-  const G = { S: { view: 'cities', nation: { name: 'Ownerland' } }, CDV, CAB: { busy: false }, CAB_LV: ['', 'Outpost', 'Camp', 'Fort', 'Garrison', 'Command Base'], esc, render: () => { W.renders++; }, toast: t => toasts.push(t),
+  const G = { caPzOn: () => null, S: { view: 'cities', nation: { name: 'Ownerland' } }, CDV, CAB: { busy: false }, CAB_LV: ['', 'Outpost', 'Camp', 'Fort', 'Garrison', 'Command Base'], esc, render: () => { W.renders++; }, toast: t => toasts.push(t),
     caCfg: k => cfgv[k], cabMine: () => [{ id: 'B1', at: 10, lv: 5, nm: 'Fort Ardent' }], cabActs: () => acts, fmtWait: ms => Math.round(ms / MIN) + ' min', regMs: ms => Math.round(ms / 4),
     lzMod: n => (n === 'cadivcore' ? DC : n === 'cacmdcore' && cmdIn ? K : null) };
   vm.createContext(box);

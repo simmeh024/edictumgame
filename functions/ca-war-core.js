@@ -1,4 +1,4 @@
-/* How a war ends, the rules (#844; docs/ca-wars.md; idea 443 in the private design document). No import, and nothing here
+/* How a war ends, the rules (#844; docs/ca-wars.md; idea 443 in the private design document). Nothing here
    reads or writes: the due event (functions/ca-war-due.js) and the save that starts a war (functions/ca-war.js) run it.
 
    A war that began with a casus belli has a goal, what its sender demands, and a score. The nation that demands is its
@@ -12,7 +12,8 @@
      terms  the two made peace: one took the other's offer, or it was left unanswered (functions/ca-peace-core.js, #848)
      surr   one of the two surrendered
    After any of them a truce of war.truce days keeps the two apart. All spans are the region's own time. In a ceasefire of the
-   two (#845, functions/ca-cease-core.js) none of these clocks runs (warAfter).
+   two (#845, functions/ca-cease-core.js), and in a pause of the region's wars (#846, functions/ca-pause-core.js), none of these
+   clocks runs (warAfter).
 
    A war (caWars/{pair}, the two nations' ids in order, joined by ~; public: every nation's page draws the wars of its
    region): one for each two nations, their latest.
@@ -28,8 +29,8 @@
       hn, hs, sc, x, xw, xl  worked out from those (warSum): the demanded hexes the attacker holds, since when it holds them
                              all (0: it does not), the score, when the war ends as things stand and by which rule, and when
                              it ends at the latest
-      cf, pa                 the latest ceasefire {at, x, …}, and the pauses before it [{a, x}]; co, cq: what is offered
-                             (functions/ca-cease-core.js)
+      cf, pa                 the latest ceasefire {at, x, …}, and the pauses before it [{a, x}], with the region's pauses {i, a, x};
+                             co, cq: what is offered (functions/ca-cease-core.js); pu: the region's pause it was last moved for
       po, pr, cd             the offer of peace that stands, the last one refused, and when each side sent its last cards
                              (functions/ca-peace-core.js, functions/ca-card-core.js)
       pc, tu                 the peace {t, w} (when, and which of the above; by terms what was agreed too, peaceFrom), and until
@@ -37,6 +38,8 @@
       brk                    when the land of a peace by 'give' or 'terms' was not handed over: the truce fell
       live, open             true while it is on and until the two records say peace too; true until the truce is over
       due, dt                the due event that looks at it next, and when} */
+
+import { pauseClock, spansJoin } from './ca-pause-core.js';
 
 export const WAR_COL = 'caWars';
 export const WAR_CFG = Object.freeze({ hold: 'war.hold', idle: 'war.idle', max: 'war.max', truce: 'war.truce' });
@@ -75,8 +78,9 @@ export function warScore(W) {
   const H = warHeld(W), top = H.of ? WAR_WINS : 100, b = Math.max(-top, Math.min(top, (W.wa - W.wd) * WAR_WIN));
   return Math.round(b + (H.of ? WAR_LAND * H.n / H.of : 0));
 }
-/* the pauses of a war, in order: its ceasefires, those before (pa) and the latest (cf), until when it is meant to hold */
-export const warPauses = W => [...(Array.isArray(W.pa) ? W.pa : []), ...(plain(W.cf) ? [{ a: W.cf.at, x: W.cf.x }] : [])];
+/* the pauses of a war, in order: its ceasefires, those before (pa) and the latest (cf), until when it is meant to hold, and the
+   region's. Two that overlap are one: that time is left out once */
+export const warPauses = W => spansJoin([...(Array.isArray(W.pa) ? W.pa : []), ...(plain(W.cf) ? [{ a: W.cf.at, x: W.cf.x }] : [])]);
 /* when a clock of the war that has run since t has run for span: later by every pause it met on the way */
 export function warAfter(W, t, span) {
   let e = t + span;
@@ -112,8 +116,12 @@ export function warLost(W, c, u, t) {
   const h = W.hx[c];
   return W.hex.includes(c) && h && h.u === W.a && u !== W.a && t > h.t ? warSum({ ...W, hx: { ...W.hx, [c]: { u, t } } }) : W;
 }
-/* over at t, by w: the truce runs from then, and whatever was offered falls. more: what the peace says beside those two */
-export const warPeace = ({ co: _o, cq: _q, cr: _r, po: _p, pr: _s, cd: _c, ...W }, t, w, more) => ({ ...W, st: 'peace', pc: { t, w, ...(more || {}) }, tu: t + W.T.r });
+/* over at t, by w: the truce runs from then, or from the end of the pause it was made in, and whatever was offered falls. more: what
+   the peace says beside those two */
+export function warPeace({ co: _o, cq: _q, cr: _r, po: _p, pr: _s, cd: _c, ...W }, t, w, more) {
+  const T = pauseClock(W.pu, t);
+  return { ...W, st: 'peace', pc: { t, w, ...(more || {}) }, tu: T + W.T.r, ...(T > t ? { pu: { i: W.pu.i, f: t, n: T - t } } : {}) };
+}
 /* its peace fell: the land it was made for was not handed over */
 export const warBroken = now => ({ tu: now, brk: now });
 

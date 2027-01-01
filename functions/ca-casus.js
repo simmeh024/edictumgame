@@ -31,7 +31,7 @@
    It is a ca1 op of the lever group cb (functions/ca-gate.js): refused (ca_off, ca_lever) where either is off, and a war is
    then declared as it is without it (functions/ca-power.js warDeclared). */
 import { HttpsError } from 'firebase-functions/v2/https';
-import { CA_REG, caLevers, caLvOpen, caOn, caParts, caRegionOf } from './ca-gate.js';
+import { CA_REG, caLevers, caLvOpen, caOn, caParts, caPause, caRegionOf } from './ca-gate.js';
 import { caCfgGet, caCfgLoad } from './ca-config.js';
 import { ledgerLoad, ledgerSeal } from './ca-ledger.js';
 import { forcesGate } from './ca-forces.js';
@@ -213,6 +213,9 @@ export async function caCasusOp(db, auth, d, able, now = Date.now()) {
   if (see) return casusSeeOp(db, uid, d, reg, parts, able, now);
   const npc = isNpc(q.d) ? NPC.get(q.d) : null;
   if (isNpc(q.d) && (!npc || npc.reg !== reg || reg !== CA_REG || await npcFell({ get: r => r.get() }, db, reg, q.d))) throw refuse('ca_cas_gone');
+  /* none is sent in a pause of the region's wars (#846) */
+  const halt = await caPause(db, reg, now);
+  if (halt) throw refuse('ca_cas_pause', { until: halt.x });
   const cfg = await caCfgLoad();
   for (const k of Object.values(CAS_CFG)) caCfgGet(cfg, k);
   /* the resolver imports this feature's handler, so its dueAdd is fetched when first needed */

@@ -59,6 +59,7 @@ import { caPhaseAny, isPhaseOp } from './ca-phase.js';
 import { caSectionOp, isSectionOp } from './ca-section.js';
 import { caPowerOp, grownNote, grownRead, isPowerOp } from './ca-power.js';
 import { CASUS_SEE, caCasusOp, casusWarNote, casusWars, isCasusOp } from './ca-casus.js';
+import { pauseSave } from './ca-pause.js';
 import { caCeaseOp, isCeaseOp } from './ca-cease.js';
 import { caPeaceOp, isPeaceOp } from './ca-peace.js';
 import { caMuteOp, isMuteOp } from './ca-chan-mute.js';
@@ -333,6 +334,8 @@ async function settleSave(tx, db, who, d, p, n, pre, early = null) {
   const founded = n.alli && (!before.alli || JSON.stringify(n.alli) !== JSON.stringify(before.alli));
   const attacks = Object.keys(n.wars || {}).filter(id => JSON.stringify(n.wars[id]) !== JSON.stringify(before.wars?.[id]));
   const pvp = attacks.filter(id => !npcIds.has(id));
+  /* in a pause of the region's wars none begins (#846) */
+  await pauseSave(db, { reg: p.reg, before, n, ids: attacks, npc: id => npcIds.has(id) });
   // A guest may be in an alliance, and found one; a new war with a player needs a linked sign-in.
   if (founded || pvp.length) await eligibility(tx, who, { linked: pvp.length > 0 }, early);
   /* a war refused names its nation (d), so that the page takes it back and its next save goes through (cpwRefused); until

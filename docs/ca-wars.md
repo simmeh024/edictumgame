@@ -52,7 +52,8 @@ a change in the portal moves no war under way.
 - **The land:** a peace moves no hex. Each side keeps what it holds at that moment, but for what the terms hand over. The
   divisions in the field go home from the other's land: [ca-ceasefires.md](ca-ceasefires.md) › A peace (#845).
 - **A ceasefire** ([ca-ceasefires.md](ca-ceasefires.md), #845) stops the first, the third and the fourth clock for as long as it
-  holds. `xl` is the war's last possible day with its ceasefires counted.
+  holds. `xl` is the war's last possible day with its ceasefires counted. So does a pause of the region's wars
+  ([ca-pause.md](ca-pause.md), #846); the two together count once.
 - **`held` ends the whole war.** Demands beside the land fall with it.
 - **What the two agreed on goes first:** peace offered by both, or a surrender, before an end by the clock that no run has
   sealed yet (`warAgreed`).
