@@ -230,10 +230,10 @@ const ordDivWhy = (divs, to, b) => (!to || (own(divs, to) && divs[to] && divs[to
 /* ── calling one off ── */
 /* order o called off at time now: {cut: the units built, left: those not built, rf: what is given back, less: true when the
    units built lose some of the discount, so that less comes back}; null when it is not being built or waiting, or every
-   unit is built */
-function ordOff(o, now) {
+   unit is built. done: how many of its units count as built, when not all that are by now (#851: those that came in) */
+function ordOff(o, now, done = null) {
   if (!o || o.st !== 'on') return null;
-  const cut = ordDue(o, now), left = o.c - cut;
+  const cut = done === null ? ordDue(o, now) : done, left = o.c - cut;
   if (left <= 0) return null;
   const kept = ordKept(o, cut), paid = ordCost(o.u, cut);
   return { cut, left, rf: ordBack(o, cut), less: ORD_RES.some(r => (kept[r] || 0) > (paid[r] || 0)) };

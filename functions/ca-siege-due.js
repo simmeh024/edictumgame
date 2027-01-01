@@ -5,7 +5,8 @@
      - nobody besieges it any more, or the war is over: the siege is lifted, and in a peace its divisions go home;
      - else the final storm. Of the besieger's divisions on the hex the one with the best chance storms, at no readiness point. It
        meets the last stand: the divisions of the base that are at home, dug in and behind the base's own defence (siege.fort),
-       rested or not, or the Home Guard where that is stronger. It is a battle as any other (functions/ca-fight.js fightOut):
+       rested or not, or the Home Guard where that is stronger. For a nation in Unrest or worse only the Home Guard stands
+       (#851, functions/ca-quit-core.js). It is a battle as any other (functions/ca-fight.js fightOut):
        losses, wounded, experience, merit, the casus belli and the war's score (functions/ca-march-due.js fightKeep);
      - the last stand holds: the siege is over, and every besieger on the hex goes home;
      - the storm wins: the base falls (baseFall). The land of its hex passes to the besieger where any hex won would
@@ -46,6 +47,8 @@ import { alertBonus } from './ca-plan-core.js';
 import { baseGone, nearFirst, ruinAdd, siegeFort, siegeRest } from './ca-siege-core.js';
 import { basesNow, siegeBases, siegeClear, siegeLift, siegeSay, siegeWait } from './ca-siege-hold.js';
 import { peaceLay } from './ca-war-core.js';
+import { quitAt } from './ca-quit-core.js';
+import { quitLoad } from './ca-quit.js';
 import { ceaseOn } from './ca-cease-core.js';
 import { armyNumber, npcRec } from './ca-npc-core.js';
 import { warLoad, warNow, warOverNow } from './ca-war-due.js';
@@ -115,7 +118,7 @@ export const SIEGE_DUE = Object.freeze({
     const list = async x => (await tx.get(forcesRef(db, x).collection(MARCH_COL).where('to', '==', c).limit(DUG_READ_MAX))).docs.map(s => ({ ...s.data(), id: s.id }));
     L.mine = await list(u);
     if (!b) return L;
-    const [[a, d], W] = [await tx.getAll(db.doc('nations/' + u), db.doc('nations/' + o), { fieldMask: [...NATION_FIELDS, 'army'] }), await warLoad(tx, ctx, u, o)];
+    const [[a, d], W] = [await tx.getAll(db.doc('nations/' + u), db.doc('nations/' + o), { fieldMask: [...NATION_FIELDS, 'army', 'ts'] }), await warLoad(tx, ctx, u, o)];
     const rec = a.exists && a.get('reg') === reg ? savedOf(a) : null;
     if (rec && b.scn === true) {
       /* the scenario besieges a computer nation with no war (functions/ca-siege.js): it is over by a peace since it began */
@@ -132,7 +135,7 @@ export const SIEGE_DUE = Object.freeze({
     const D = plain((ctx.state.get(armyKey(o)) || {}).div) ? ctx.state.get(armyKey(o)).div : {}, mr = [...new Set(Object.values(D).filter(x => plain(x) && idOk(x.mr)).map(x => x.mr))];
     if (mr.length) L.away = (await tx.getAll(...mr.map(x => forceRef(db, o, MARCH_COL, x)))).filter(s => s.exists).map(s => ({ ...s.data(), id: s.id }));
     const [own, key] = await Promise.all([tx.get(forcesRef(db, u).collection(BASE_COL)), ctx.key || refereeKey(db)]);
-    return Object.assign(L, { own: own.docs.map(s => ({ ...s.data(), id: s.id })).filter(x => x.reg === reg), key, na: armyNumber(o, d, ctx.now),
+    return Object.assign(L, { own: own.docs.map(s => ({ ...s.data(), id: s.id })).filter(x => x.reg === reg), key, na: armyNumber(o, d, ctx.now), quit: await quitLoad(tx, ctx, o, d),
       mt: plain(L.saved && L.saved.policies) && L.saved.policies.mountainTroops === true });
   },
   run(tx, ev, L, ctx) {
@@ -160,8 +163,8 @@ export const SIEGE_DUE = Object.freeze({
     if (C.missing.length) { put({ ...H, sg: siegeWait(tx, ctx, H, ctx.now + FIGHT_LATER) }); return { c, off: true, miss: C.missing.slice(0, 5) }; }
     const FA = forcesNow(ctx, u), FD = forcesNow(ctx, o), weak = weakOf(conf.vals, at), A = armyNow(FA, C.str, weak), D = armyNow(FD, C.str, weak);
     const units = (X, id) => (X && plain(X.divs) && plain(X.divs[id]) && Array.isArray(X.divs[id].units) ? X.divs[id].units : []), strong = us => us.some(x => x.count > 0);
-    /* the last stand: whoever is in the base, dug in */
-    const rec = FD.army && plain(FD.army.div) ? FD.army.div : {}, cands = Object.keys(rec).sort().filter(x => plain(rec[x]) && rec[x].b === ev.x && !rec[x].mr && strong(units(D, x))).map(x => ({ div: x, dug: true, out: false, hold: false }));
+    /* the last stand: whoever is in the base, dug in; nobody of a nation in Unrest or worse */
+    const rec = FD.army && plain(FD.army.div) ? FD.army.div : {}, cands = (quitAt(L.quit).guard ? [] : Object.keys(rec)).sort().filter(x => plain(rec[x]) && rec[x].b === ev.x && !rec[x].mr && strong(units(D, x))).map(x => ({ div: x, dug: true, out: false, hold: false }));
     /* the storm: whichever of the besieger's divisions there has the best chance. The scenario's base (functions/ca-siege.js
        siegeOfNpc) falls for sure, and its land stays */
     const sure = b.scn === true;

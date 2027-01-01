@@ -22,8 +22,11 @@ const FRS=[
   {k:'basesiege',n:'Besiege and take a base',d:'The computer nation you choose gets a military base on its land, the hex nearest to a base of yours, and declares war first if it has not. One of your divisions stands on that hex and besieges it. The final storm comes after two minutes and always wins here. Watch it on the Cities page, under Divisions, and on the map. The land stays the computer nation’s.'},
   {k:'cease',n:'Offer me a ceasefire',d:'The computer nation you choose offers you a ceasefire of two days, in a war that began with a casus belli: press “Go to war with me while I was away” first. Answer it on its page. You can also offer it one there yourself: it takes every ceasefire at once. Then try to attack it, and end the ceasefire early.'},
   {k:'peace',n:'Offer me peace',d:'The computer nation you choose offers you peace, each side keeping the land it holds, in a war that began with a casus belli: press “Go to war with me while I was away” first. Answer it in the war channel, in the chat, or on its page. You can also offer it peace yourself: it takes every offer that asks it for no land.'},
+  {k:'fade',n:'Let my army fade',d:'As if nobody had played your nation for as long as you choose, for its army alone: no nation fades in the Forbidden Reach. A day passes for your bases at once, and another at each press: see it on the Cities page. It lasts a day of the Reach, or until you choose that you play it again. An army that leaves does not come back.',solo:true,stages:true},
   {k:'pact',n:'Offer me a pact',d:'The computer nation you choose offers you a treaty: a non-aggression pact, unless you choose another kind. Answer it on the Diplomacy page, under Treaties.',kinds:true}];
-const FRSC={npc:{},k:'nap',busy:'',msg:{},err:{}};
+/* how far the army fades (functions/ca-quit-core.js QUIT_STAGES) */
+const FRS_ST={quiet:'Quiet: 14 days without a player',neglect:'Neglected: 25 days',unrest:'Unrest: 35 days',dormant:'Dormant: 50 days, and it leaves',active:'I play it again'};
+const FRSC={npc:{},k:'nap',st:'quiet',busy:'',msg:{},err:{}};
 const frsMay=()=>!!(FR_IN&&S.frIn&&S.nation&&!OBS&&!PV&&S.mode==='world');
 /* the Reach's computer nations to choose from: neighbours (a border shared) first, each with what stands between them */
 function frsNpcs(){
@@ -46,18 +49,21 @@ function frsDone(k,r,x){
   if(k==='basesiege')return `Your division besieges ${r&&r.nm||'a base'} of ${nm}${r&&r.war?', which declared war first':''}. The final storm comes in two minutes.`;
   if(k==='cease')return `${nm} offers you a ceasefire of ${r&&r.n===1?'one day':(r&&r.n||2)+' days'}. You can take it until ${peaceWhen(r&&r.x||Date.now(),Date.now())}, on its page.`;
   if(k==='peace')return r&&r.again?`${nm}’s offer of peace stands already. Answer it in the war channel, or on its page.`:`${nm} offers you peace. Answer it in the war channel, or on its page.`;
+  if(k==='fade')return r&&r.st==='active'?'You command your army again. Its morale goes by the life at your bases from now on.':r&&r.st==='dormant'?'Your army leaves with your nation, its bases too, and its wars end.':`Your army counts as one nobody has commanded for ${({quiet:14,neglect:25,unrest:35})[r&&r.st]||14} days. A day passes for your bases now: see the Cities page.`;
   if(k==='pact')return r&&r.again?`${nm}’s offer waits for your answer on the Diplomacy page, under Treaties.`:`${nm} offers you ${tyA(r&&r.k||'nap')}. Answer it on the Diplomacy page, under Treaties.`;
   return 'Done.';
 }
 async function frsRun(k){
   const sc=FRS.find(s=>s.k===k);if(!sc||!frsMay()||FRSC.busy)return null;
-  const x=frsPick(k);if(!x){FRSC.msg[k]='There is no computer nation to choose.';FRSC.err[k]=true;render();return null;}
-  const d={op:'frScenario',s:k,npc:x.id};
+  const x=sc.solo?null:frsPick(k);if(!x&&!sc.solo){FRSC.msg[k]='There is no computer nation to choose.';FRSC.err[k]=true;render();return null;}
+  const d={op:'frScenario',s:k,...(x?{npc:x.id}:{})};if(sc.stages)d.st=FRS_ST[FRSC.st]?FRSC.st:'quiet';
   if(k==='siege'){const c=cellOf(S.nation.loc);if(c<0){FRSC.msg[k]='Your capital is not on the map yet.';FRSC.err[k]=true;render();return null;}d.c=c;}
   if(k==='basesiege'){const c=cbgSceneHex(x.id);if(c<0){FRSC.msg[k]=cabMine().length?`${x.name} has no land for a base.`:'Found a military base first, on the Cities page. It comes with a division.';FRSC.err[k]=true;render();return null;}d.c=c;}
   if(sc.kinds)d.k=TY_K[FRSC.k]?FRSC.k:'nap';
   FRSC.busy=k;FRSC.msg[k]='';FRSC.err[k]=false;render();
-  try{const r=(await alReq(d))||{};FRSC.msg[k]=frsDone(k,r,x);FRSC.err[k]=false;toast(FRSC.msg[k]);return r;}
+  try{const r=(await alReq(d))||{};FRSC.msg[k]=frsDone(k,r,x);FRSC.err[k]=false;toast(FRSC.msg[k]);
+    /* its day is due now: the server is asked to run it at once */
+    if(k==='fade'&&window.claude)window.claude.use('referee').then(a=>a&&a.caResolve&&a.caResolve()).catch(()=>{});return r;}
   catch(e){FRSC.msg[k]=alErrText(e);FRSC.err[k]=true;return null;}
   finally{FRSC.busy='';render();}
 }
@@ -70,7 +76,7 @@ Object.assign(FRG_APPLY,{war(n,x,c){
   n.wars={...(n.wars||{}),[id]:{t:ts,by:1}};if(n.peace&&n.peace[id]){n.peace={...n.peace};delete n.peace[id];}
   n.log.unshift({t:ts,k:'npcwar',a:id,b:nm});toast(`${nm} has declared war on ${n.name}.`);return '';}});
 /* the page: what the lazy file may use of the game (an object's keys survive minification; the game's names do not) */
-LZ_API.frscen=()=>({S,FRS,FRSC,TY_K,esc,render,go,frsMay,frsNpcs,frsPick,frsRun,warOk:()=>!!S.nation&&canFeature(S.nation,'war'),warAt:()=>featureAt('war'),fmtPop});
+LZ_API.frscen=()=>({S,FRS,FRSC,FRS_ST,TY_K,esc,render,go,frsMay,frsNpcs,frsPick,frsRun,warOk:()=>!!S.nation&&canFeature(S.nation,'war'),warAt:()=>featureAt('war'),fmtPop});
 /* a menu page (EXT_PAGES), in the menu for a tester inside the Reach alone */
 EXT_PAGES.push('frscen');NAV_LABELS.frscen='Scenarios';
 NAV_ICONS.frscen=NAV_SVG('<path d="M4 5h16v14H4z"/><path d="M8 9l3 3-3 3M13 15h3"/>');

@@ -1400,6 +1400,9 @@ edicts, growth and building, **9c** research, the Moon and gold. All three are d
   - **Offer me peace** (#848, [ca-cards.md](ca-cards.md)): in such a war the computer nation offers peace, each side keeping the
     land it holds. The tester answers on the card in the war channel, or in the war box. Refused with no such war
     (`fr_scen_peace`).
+  - **Let my army fade** (#851, [ca-quit.md](ca-quit.md)): the tester's army counts as one nobody has commanded for 14, 25, 35 or 50 days, or as
+    played again, for 6 hours, and a day of its bases runs at once at every press. No computer nation is asked for. Refused without a
+    base (`fr_scen_base`).
   - **Offer me a pact:** the computer nation offers a treaty (non-aggression by default; trade, research or joint
     training to choose), which waits on the Diplomacy page under Treaties as a player's offer does. Signing it
     (`trAnswer`) puts it in force at once: the computer nation has no record to read, so its side is not checked.

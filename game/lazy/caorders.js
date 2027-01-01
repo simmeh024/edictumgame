@@ -153,7 +153,9 @@
     const time = !on ? `starts ${when(o.s, now)}, all built ${when(C.ordEnd(o), now)}`
       : (next !== null && next < C.ordEnd(o) ? `the next ${C.ordDue(o, next) - built} ${when(next, now)}, ` : '') + `all built ${when(C.ordEnd(o), now)}`;
     let h = `<li class="cor-o" data-id="${esc(o.id)}"><span class="cor-nm"><b>${n0(o.c)} × ${esc(nameOf(o.m))}</b> <span class="chip">${on ? 'Being built' : 'Waiting'}</span></span>`
-      + ` <span class="cor-say">${on ? `${n0(built)} of ${n0(o.c)} built · ` : ''}${esc(time)} · to ${esc(to)}</span>`;
+      + ` <span class="cor-say">${on ? `${n0(built)} of ${n0(o.c)} built · ` : ''}${esc(time)} · to ${esc(to)}</span>`
+      /* what was built while nobody played the nation waits at the factory (functions/ca-order.js QUIT_LOOK, #851) */
+      + (o.wt > now && built > o.n ? ` <span class="cor-say cor-wt">${n0(built - o.n)} built while nobody commanded your army: ${built - o.n === 1 ? 'it comes' : 'they come'} in ${esc(when(o.wt, now))}</span>` : '');
     if (COR.ui.off !== o.id) return h + (acts ? ` <button type="button" class="linkish small cor-x" data-cor="off" data-id="${esc(o.id)}" aria-label="Call off ${n0(o.c)} × ${esc(nameOf(o.m))}">Call off</button>` : '') + '</li>';
     const R = C.ordOff(o, now), back = R && Object.keys(R.rf).length ? corCost(R.rf) : '';
     h += `<div class="cor-ask" role="group" aria-label="Call off this order"><p>${R ? `${R.cut ? `The ${n0(R.cut)} built are yours${R.less ? `, at the price of an order for ${n0(R.cut)}: the full discount was for all ${n0(o.c)}` : ''}. ` : ''}${n0(R.left)} will not be built${back ? `, and ${esc(back)} ${Object.keys(R.rf).length === 1 && !(R.rf.gold > 1) ? 'comes' : 'come'} back to your stock` : Object.keys(o.p || {}).length ? ', and nothing comes back' : ''}.${R.cut || !on ? '' : ' What is being built now is not kept.'}` : esc(C.ORD_WHY.ca_ord_done)}</p>`

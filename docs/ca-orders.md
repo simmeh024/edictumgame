@@ -129,6 +129,9 @@ factory's queue their new times. An order's due event moves only when its next b
 
 New units may raise the nation's Military Power title: it is worked out again after the run (`docs/ca-power.md`, #839).
 
+While nobody plays the nation, from 14 days on, a batch that is done waits at the factory: the event looks again every hour and brings in
+nothing ([ca-quit.md](ca-quit.md), #851). The order says when it looks next (`wt`). The order's own times stay as they are.
+
 While the Cities page is open it asks the server for a batch that is due (`caResolve`), once every 30 seconds at most.
 Otherwise the region's tick brings it in within minutes.
 

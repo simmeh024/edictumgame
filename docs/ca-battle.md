@@ -40,7 +40,8 @@ Then each side as a whole:
 
 Who fights where: on land, infantry, tanks, artillery and planes; a fleet helps a land battle only through shore
 bombardment, a situation bonus. At sea, ships and planes, and terrain does not count. A battalion that cannot fight there,
-or is not a battalion at all, is left out and named with the reason.
+or is not a battalion at all, is left out and named with the reason. A nation nobody has played for 35 days is defended by its Home Guard
+alone ([ca-quit.md](ca-quit.md), #851).
 
 Helpers for what later parts add to the buckets: `airBonus(share, cfg)` (air superiority's support bonus once a side holds
 enough of the air) and `bombCut(effect, cfg)` (the slowdown bombing puts on a defence).

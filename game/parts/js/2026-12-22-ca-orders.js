@@ -68,7 +68,7 @@ function corTake(){
 function corDue(){
   clearTimeout(COR.t);const K=lzMod('caordercore');if(!COR.key||!COR.all||!K)return;
   const now=Date.now();let soon=Infinity;
-  for(const o of COR.all.values()){const at=o.due?K.ordNext(o,o.n):null;if(at!==null)soon=Math.min(soon,at);}
+  for(const o of COR.all.values()){const at=o.due?K.ordNext(o,o.n):null;if(at!==null)soon=Math.min(soon,Math.max(at,o.wt||0));}/* wt: it waited while nobody played (#851) */
   if(soon===Infinity)return;
   if(soon<=now){if(now-COR.asked>=30000){COR.asked=now;window.claude.use('referee').then(a=>a&&a.caResolve&&a.caResolve()).catch(()=>{});}soon=COR.asked+30000;}
   COR.t=setTimeout(()=>{try{corDue();if(S.view==='cities')render();}catch(e){}},Math.min(Math.max(1000,soon-now+1500),6*3600000));
