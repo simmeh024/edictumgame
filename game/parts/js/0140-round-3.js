@@ -536,7 +536,13 @@ const ID_BD=[['b-plain','Plain rule','plain','',0],['b-double','Double rule','do
   ['b-continent','A map in tapestry','tapestry','star',2],['b-secondmoon','Moonlit silver','moonlit','planet',2],['b-compass','Compass brass','brass','cstar',2],
   ['b-speed','Postmark violet','stampink','star',2],['b-unwritten','Invisible ink','blank','star',2],['b-ovation','Footlights','candle','cstar',2],
   ['b-keys','Keeper’s brass','brass','prism',2],['b-finalstamp','The last of the ink','stampink','sun',2],['b-firstclerk','Filing-room oak','drawers','fleur',2],
-  ['b-filed','Every drawer open','drawers','prism',2],['b-ledger','The ledger itself','ledger','prism',2]];
+  ['b-filed','Every drawer open','drawers','prism',2],['b-ledger','The ledger itself','ledger','prism',2],
+  /* and then light: a lamp nobody put out, a mirror, the Earth from the Moon, an hour of noon, a signed aurora, an
+     eclipse that waited, a cut stone, a star, a sunrise, and the three copies of a form (1 January 2027) */
+  ['b-lightleft','A lamp nobody put out','lantern','sun',2],['b-reflected','Silvered glass','mirror','gem',2],['b-frommoon','The Earth from the Moon','earthrise','planet',2],
+  ['b-daylight','An hour of extra noon','daylight','laurel',2],['b-northern','A signed aurora','boreal','crystal',2],['b-eclipsewait','The eclipse that waited','eclipsed','cstar',2],
+  ['b-brilliance','Cut and certified','certified','opal',2],['b-namestar','A star of your own','namestar','star',2],['b-sunasks','Sunrise, on request','sunrise','fleur',2],
+  ['b-triplicate','White, yellow and pink','triplicate','prism',2]];
 /* from here up the border catches the same light as the foil strip */
 const ID_BD_LIT=ID_BD.findIndex(b=>b[0]==='b-rose');
 const UNLOCKS={
