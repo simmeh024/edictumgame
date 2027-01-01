@@ -1580,7 +1580,10 @@ function statVal(k,x,now){if(k==='host'){const e=emHostOf(x.id);return e.c+e.l/1
 function statFmt(k,x,now){if(k==='host'){const c=emHostOf(x.id).c;return c?c+(c===1?' mission':' missions'):'None';}if(k==='potentia')return potentiaLevel(x,now).toLocaleString('en-US');if(k==='wealth')return fmt0(avgIncome(x.n,x.id));if(k==='gdp')return fmtBig(gdp(x.n,now,x.id));if(k==='dev'&&!areaOf(x.id))return 'Not yet settled';if(k==='army')return brig(x.n);if(k==='dev'){const v=devOf(x.id);return v+(v===1?' building':' buildings');}if(k==='area'){const a=areaOf(x.id);return a?a.toLocaleString('en-US')+' km²':'Not yet settled';}return fmtVal(k,x.n,now);}
 /* Census trends: the snapshots each record keeps (n.hist every few hours, the last 90; an NPC's _hist) give the
    20 scores and population back in time, so the Census can show a week's change, a sparkline, rank moves and
-   a rank history. Area, buildings, army and GDP are not in the snapshots and show no trend. */
+   a rank history. Area, buildings, army and GDP are not in the snapshots and show no trend.
+   Average Income is money, so its past is the income of that moment (cenPast: Prosperity with what lay beyond it, the
+   prosperity multiplier and Productivity), never the Prosperity score itself, which read "▲ 22,602.6" a week beside an
+   income of 22,651 (until 1 January 2027). Its change is in per cent, like the population's (cenPct). */
 const CEN_WEEK=7*DAY,CEN_SN=new WeakMap();
 function cenTracked(k){return k==='pop'||STAT_KEYS.includes(k);}
 function cenSnaps(x){
@@ -1588,17 +1591,20 @@ function cenSnaps(x){
   const c=CEN_SN.get(src);if(c&&c.len===src.length)return c.r;
   const r=[];for(const h of src){if(!h||!isFinite(h.t)||!h.s)continue;const s={};
     if(Array.isArray(h.s)){if(h.s.length!==STAT_KEYS.length)continue;STAT_KEYS.forEach((k,j)=>{s[k]=+h.s[j];});}else STAT_KEYS.forEach(k=>{s[k]=+h.s[k];});
-    s.pop=n.npc?npcPop(n,h.t):+h.p;r.push({t:h.t,s});}
+    s.pop=n.npc?npcPop(n,h.t):+h.p;r.push({t:h.t,s,w:h.w,e:h.e,q:h.q});}
   r.sort((a,b)=>a.t-b.t);CEN_SN.set(src,{len:src.length,r});return r;}
-function cenAt(k,x,t){let b=null;for(const h of cenSnaps(x)){if(h.t>t)break;b=h;}const v=b&&b.s[k];return b&&isFinite(v)?v:null;}
+function cenPct(k){return k==='pop'||k==='wealth';}
+/* scale k at snapshot h of nation x, in the units the Census shows now */
+function cenPast(k,x,h){const v=h.s[k];return k==='wealth'&&isFinite(v)?histIncome(x.n.npc?{s:h.s,q:prodOf(x.n,h.t)}:h,prosperOf(x.n,x.id)):v;}
+function cenAt(k,x,t){let b=null;for(const h of cenSnaps(x)){if(h.t>t)break;b=h;}const v=b&&cenPast(k,x,b);return b&&isFinite(v)?v:null;}
 /* the moment to compare with: a week ago, or the oldest snapshot if the record is younger (but at least a day old) */
 function cenAgo(x,now){const H=cenSnaps(x).filter(h=>h.t<now);if(!H.length)return null;const w=now-CEN_WEEK;if(H[0].t<=w)return w;return H[0].t<=now-DAY?H[0].t:null;}
 function cenRankAt(k,y,all,t){const v=cenAt(k,y,t);if(v==null)return 0;return 1+all.filter(x=>{const u=cenAt(k,x,t);return u!=null&&u>v+1e-9;}).length;}
 function cenDelta(k,x,now){if(!cenTracked(k))return null;const t=cenAgo(x,now);if(t==null)return null;const p=cenAt(k,x,t),c=statVal(k,x,now);if(p==null||!isFinite(c))return null;
-  const d=k==='pop'?(p>0?(c/p-1)*100:0):c-p,days=Math.max(1,Math.round((now-t)/DAY));return {d,days,good:Math.abs(d)<0.05?0:(d>0)===(STATS[k].g>=0)?1:-1};}
-function cenTrend(k,x,now){const q=cenDelta(k,x,now);if(!q)return '';const a=Math.abs(q.d),txt=a<0.05?'no change':(q.d>0?'▲ ':'▼ ')+(k==='pop'?fmt1(a)+'%':fmt1(a));
+  const d=cenPct(k)?(p>0?(c/p-1)*100:0):c-p,days=Math.max(1,Math.round((now-t)/DAY));return {d,days,good:Math.abs(d)<0.05?0:(d>0)===(STATS[k].g>=0)?1:-1};}
+function cenTrend(k,x,now){const q=cenDelta(k,x,now);if(!q)return '';const a=Math.abs(q.d),txt=a<0.05?'no change':(q.d>0?'▲ ':'▼ ')+(cenPct(k)?fmt1(a)+'%':fmt1(a));
   return `<span class="cen-tr ${q.good>0?'up':q.good<0?'down':'flat'}" title="Change over the last ${q.days} day${q.days===1?'':'s'}">${txt}</span>`;}
-function cenSpark(k,x,now){if(!cenTracked(k))return '';const P=cenSnaps(x).filter(h=>h.t<now&&isFinite(h.s[k])).map(h=>h.s[k]);const c=statVal(k,x,now);if(isFinite(c))P.push(c);if(P.length<3)return '';
+function cenSpark(k,x,now){if(!cenTracked(k))return '';const P=cenSnaps(x).filter(h=>h.t<now&&isFinite(h.s[k])).map(h=>cenPast(k,x,h));const c=statVal(k,x,now);if(isFinite(c))P.push(c);if(P.length<3)return '';
   const lo=Math.min(...P),hi=Math.max(...P),sp=hi-lo||1,W=56,Hh=14,pts=P.map((v,i)=>`${(i/(P.length-1)*W).toFixed(1)},${(Hh-1-(v-lo)/sp*(Hh-2)).toFixed(1)}`).join(' ');
   return `<svg class="cen-sp" width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}" aria-hidden="true"><polyline points="${pts}"/></svg>`;}
 function cenMove(k,y,all,now){if(!cenTracked(k))return '';const t=cenAgo(y,now);if(t==null)return '';const a=cenRankAt(k,y,all,t),b=cenRankOf(k,y,all,now);if(!a||!b||a===b)return '';
