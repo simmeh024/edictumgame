@@ -254,6 +254,8 @@ test('the game keeps nations off a tribe\'s village and adds the tribes\' edicts
   assert.equal(src.indexOf('ISSUES.push(', mof + 5), rno, 'then the Great Renovation’s (great-renovation.test.mjs)');
   const gwy = src.indexOf('ISSUES.push(', src.indexOf('for(const is of GWY_ISSUES){'));
   assert.equal(src.indexOf('ISSUES.push(', rno + 5), gwy, 'then those about visitors from other regions (gateway-edicts.test.mjs)');
-  assert.equal(src.indexOf('ISSUES.push(', gwy + 5) > boot || src.indexOf('ISSUES.push(', gwy + 5) < 0, true, 'and none after them, so no edict number moves');
+  const gat = src.indexOf('ISSUES.push(', src.indexOf('for(const is of GAT_ISSUES){'));
+  assert.equal(src.indexOf('ISSUES.push(', gwy + 5), gat, 'then those about an Airport’s gates (gate-edicts.test.mjs)');
+  assert.equal(src.indexOf('ISSUES.push(', gat + 5) > boot || src.indexOf('ISSUES.push(', gat + 5) < 0, true, 'and none after them, so no edict number moves');
   assert.match(src, /const SOUTH=MAP\.N>FRONT_N,[^\n]*SOUTH_AT=Date\.UTC\(2026,11,8\);/, 'finds dealt by time come on the new land from 8 Dec 2026 00:00 UTC: not before the release');
 });

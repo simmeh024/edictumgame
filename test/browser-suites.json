@@ -123,6 +123,7 @@
  {"suite":"air-skies","name":"Air routes: best routes, the week's destination, landing fees and closed airspace","script":"test:air-skies-page","secs":20},
  {"suite":"air-flights","name":"Air routes: the four tabs, the flights by city, sorted and found, closed together, on the map","script":"test:air-flights-page","secs":30},
  {"suite":"gateway-page","name":"The World Gateway page: the way out, links, forms, arrivals, regions, passport","script":"test:gateway-page","secs":25},
+ {"suite":"gate-edicts","name":"Edicts that give an Airport more gates: the line under an answer, the vote, the Airports, a full one","script":"test:gate-edicts-page","secs":20},
  {"suite":"great-map","name":"The Great Map: every region on one map, drag, zoom, regions, flights","script":"test:great-map-page","secs":40},
  {"suite":"gateway","name":"Links between two regions, with two players","script":"test:gateway-e2e","secs":90},
  {"suite":"airline-studio","name":"The Airline Studio: emblems by kind, the shield’s charges, drafts, and the airline’s emblems in the Arms Studio","script":"test:airline-studio","secs":20},

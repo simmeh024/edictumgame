@@ -3960,3 +3960,13 @@ wrd-ceiling-pancake|weird|r/g-transit-oriented r/w-field-rations b/oracle|1|cafe
 wrd-wedding-stranger|weird|r/x-aerial-photography r/w-digital-forensics r/w-counter-espionage|1|wedding
 wrd-letter-thief|weird|b/market-t2-trading r/w-digital-forensics r/w-strategic-communications|2|
 xmas-parcel|weird|r/t-online-marketplaces r/g-medical-imaging b/parliament|1|giant-parcel
+gat-mop-door|society|e/front-door b/airport r/t-aerospace-industry|2|front-door
+gat-apron-bus|econ|b/airport r/t-aerospace-industry r/w-air-land-integration|3|
+gat-perfume-maze|econ|b/market-t2-covered b/airport r/t-domestic-commerce|2|
+gat-cabbage-strip|nature|b/collfarm b/airport b/farm|2|
+gat-orphan-plane|rights|b/airport r/w-interceptors r/t-aerospace-industry|3|
+gat-gate-seventeen|gov|e/signpost-road-sign b/airport r/t-aerospace-industry|3|signpost-road-sign
+gat-red-carpet|gov|b/airport b/diplo b/palace|2|
+gat-big-top|weird|e/circus b/airport r/t-aerospace-industry|3|circus
+gat-mosaic-floor|culture|b/digs e/museum-gallery-inside b/airport|3|
+gat-chess-gate|society|e/chess-board-games b/airport r/t-aerospace-industry|3|chess-board-games

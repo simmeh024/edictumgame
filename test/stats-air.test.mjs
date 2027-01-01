@@ -16,7 +16,7 @@ const RULES = vm.runInNewContext('(' + WAR.match(/\nconst AIR_RULES=(\{[\s\S]*?\
 const port = (o = {}) => ({ k: 'airport', s: NOW - 9 * DAY, d: NOW - 8 * DAY, ...o }), route = (k, a, b, o = {}) => ({ id: 'air-' + k + a, k, a, b, t: NOW - DAY, reg: 'meridian', ...o });
 
 test('the server counts by the game’s own numbers, distances and lines', () => {
-  assert.deepEqual(plain(AIR), plain({ gates: RULES.gates, oil: RULES.oil, half: RULES.half, land: RULES.land, unit: RULES.unit, far: RULES.far.d }));
+  assert.deepEqual(plain(AIR), plain({ gates: RULES.gates, more: RULES.more, oil: RULES.oil, half: RULES.half, land: RULES.land, unit: RULES.unit, far: RULES.far.d }));
   for (const t of [2, 3, 4]) { const at = RT.indexOf(`\n    ${t}:{`) >= 0 ? RT.indexOf(`\n    ${t}:{`) : RT.indexOf('Object.assign(BTIER,{airport:{'); assert.ok(at > 0); for (const ln of AIR_LINES[t]) assert.match(RT.slice(at), new RegExp(`\\b${ln}:\\{`), ln); }
   const f = vm.runInNewContext(`const AIR_RULES=R,REG={id:'meridian'},clamp=(v,a,b)=>Math.max(a,Math.min(b,v));${RT.match(/\nconst WORLD=[^\n]*\n/)[0]}${RT.match(/\nfunction airFarD\([^\n]*\n/)[0]}airFarD`, { R: RULES });
   for (const rg of ['frostmarch', 'silentmoors', 'rumcays', 'x']) assert.equal(farHexes('meridian', rg), f(rg)); assert.equal(farHexes('ashen', 'terra'), farHexes('terra', 'ashen'));
