@@ -1,10 +1,17 @@
 /* Numbers with a set count of decimals. toLocaleString with options builds a new formatter on every call, some 40
    times the cost of a kept one (population and money are drawn on every page, and fxFmt runs on every frame of a
    count-up), so each format the game uses is made once and kept. */
-/* choices the formatters and the first drawing read before the rest of the game is set up (Settings › Display):
-   NUMP.n how big numbers are written ('w' words, 's' short, 'f' full), NUMP.c the clock ('24' or '12'); sgSaverOn()
-   the data saver (statehood.saver '1' on, 'a' automatic, unset off). On, the five region listeners rest sooner. */
-const NUMP=(()=>{let d={};try{d=JSON.parse(localStorage.getItem('statehood.fmt')||'{}')||{};}catch(e){}return {n:d.n==='s'||d.n==='f'?d.n:'w',c:d.c==='12'?'12':'24'};})();
+/* choices the formatters and the first drawing read before the rest of the game is set up. NUMP: how numbers, dates and
+   units are written (Settings › Numbers and units, 2026-12-31-numbers-core.js), each one's first value being how the game
+   starts: nm the names of big numbers (us American, eu the long scale, in Indian), n big numbers in words, short, in full
+   or as powers of ten, m the same for money ('' as n), dc decimals, sp separators ('' as the language writes them), cu a
+   currency by name or symbol, d dates, c the clock, w a wait as a time left, a clock time or both, u kilometres or miles,
+   t Celsius or Fahrenheit, r rain, tp the full number under the pointer. FMUX: worked out from them.
+   sgSaverOn(): the data saver (statehood.saver '1' on, 'a' automatic, unset off). On, the five region listeners rest
+   sooner. */
+const NUMP_OPT={nm:['us','eu','in'],n:['w','s','f','p'],m:['','w','s','f','p'],dc:['a','0','1','2','3'],sp:['','us','eu','sp','ch'],cu:['n','s'],d:['gb','us','iso'],c:['24','12'],w:['d','c','b'],u:['km','mi'],t:['c','f'],r:['mm','in'],tp:['1','0']};
+function numpClean(d){const o={};for(const k of Object.keys(NUMP_OPT))o[k]=d&&NUMP_OPT[k].includes(d[k])?d[k]:NUMP_OPT[k][0];return o;}
+const NUMP=numpClean((()=>{try{return JSON.parse(localStorage.getItem('statehood.fmt')||'{}');}catch(e){return null;}})()),FMUX={on:false,lang:'en',sep:'us',mo:null,seen:''};
 function sgSaverCalc(){try{const v=localStorage.getItem('statehood.saver');if(v==='1')return true;if(v==='a'){const c=navigator.connection;return !!(c&&(c.saveData||/2g|3g/.test(c.effectiveType||'')));}}catch(e){}return false;}
 function sgSaverOn(){return !!window.__edSaver;}
 window.__edSaver=sgSaverCalc();

@@ -389,7 +389,7 @@ function bgEtaWords(eta,from){
   if(!(eta>0))return 'with the next update';
   if(eta-(from||0)<=30*60e3)return 'in the next few minutes';
   const d=new Date(eta),now=new Date(from||eta),day=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime();
-  const dd=Math.round((day(d)-day(now))/864e5),hm=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  const dd=Math.round((day(d)-day(now))/864e5),hm=fmtTime(d);
   return `at ${hm} ${dd===0?'today':dd===1?'tomorrow':'on '+d.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'})} (your time)`;
 }
 function bgLetterWords(l){

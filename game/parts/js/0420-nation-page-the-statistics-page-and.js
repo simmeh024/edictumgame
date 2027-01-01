@@ -129,7 +129,7 @@ function cuCzBody(n){
     <h3 class="sub-h">Writing amounts</h3>
     <div class="fields">${f('su','Subunit',16,'cent','')}<div class="field"><label for="cu-f-sn">Subunits in one unit</label><select class="input" id="cu-f-sn" data-cu="sn">${CU_SNS.map(v=>`<option value="${v}"${+d.sn===v?' selected':''}>${v===1?'None':v}</option>`).join('')}</select></div></div>
     ${seg('Symbol goes','cu-l-sp',[['b','Before: '+c.sy+'10'],['a','After: 10 '+c.sy]],d.sp,'cu','sp')}
-    ${seg('Separators','cu-l-nf',Object.keys(CU_NF).map(k=>[k,CU_NF[k][2]]),d.nf,'cu','nf')}
+    ${seg('Separators','cu-l-nf',Object.keys(CU_NF).map(k=>[k,`<span data-no-tr>${CU_NF[k][2]}</span>`]),d.nf,'cu','nf')}
     <div class="row cu-bar"><button class="btn" type="submit">Save the currency</button><button type="button" class="btn ghost" data-act="cu-reset">Back to the suggestion</button><span class="hint" id="cu-msg"></span></div>
   </form></div>`;
 }

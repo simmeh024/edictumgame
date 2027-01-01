@@ -34,7 +34,7 @@ function box(stored, disp) {
 }
 
 test('the tab sits after Display in Look and feel, with Reset, and Display gives up text size, motion and the old card', () => {
-  has("['look','Look and feel',['display','access','sound','nav']]", 'in Look and feel, after Display');
+  has("['look','Look and feel',['display','access','numbers','sound','nav']]", 'in Look and feel, after Display');
   has("SG_TABS.splice((i=>i<0?SG_TABS.length:i+1)(SG_TABS.findIndex(t=>t[0]==='display')),0,['access','Accessibility']);");
   has("SG_RESET.add('access');");
   has(`czDispRows=(f=>function(){return f.apply(this,arguments).replace(/<div class="cz-drow"><span class="cz-dl" id="cz-l-(?:sz|rm)">[\\s\\S]*?<\\/div><\\/div>/g,'');})(czDispRows);`);
