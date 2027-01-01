@@ -254,6 +254,7 @@
     "test:air-skies-page": "python3 build.py && node test/air-skies-page.mjs",
     "test:air-flights-page": "python3 build.py && node test/air-flights-page.mjs",
     "test:gateway-page": "python3 build.py && node test/gateway-page.mjs",
+    "test:gate-edicts-page": "python3 build.py && node test/gate-edicts-page.mjs",
     "test:great-map-page": "python3 build.py && node test/great-map-page.mjs",
     "test:gateway-e2e": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/gateway-e2e.mjs\"",
     "test:stats-air-page": "python3 build.py && node test/stats-air-page.mjs",

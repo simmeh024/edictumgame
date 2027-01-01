@@ -100,7 +100,7 @@ test('the answers that build or hire are in the works and jobs tables, and say s
 });
 
 test('the answer card names what goes in and out of the stockpile, and the texts leave the game file', () => {
-  assert.ok(source.includes("!/^(jve|sys|ecn|wrd|aln|gwy)-/.test(id)"), 'jveOptLine knows these ids');
+  assert.ok(source.includes("!/^(jve|sys|ecn|wrd|aln|gwy|gat)-/.test(id)"), 'jveOptLine knows these ids');
   assert.match(readFileSync(new URL('../scripts/split-content.mjs', import.meta.url), 'utf8'), /'ECN_ISSUES'/);
   assert.match(readFileSync(new URL('../game/parts/js/2026-12-22-economy-edicts.js', import.meta.url), 'utf8'), /^\/\*@eager: /, 'numbered as the game loads');
   assert.match(readFileSync(new URL('../docs/economy-edicts.md', import.meta.url), 'utf8'), /ECN_ISSUES/);

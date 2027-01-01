@@ -10,7 +10,7 @@
 import DATA from './civic-data.json' with { type: 'json' };
 import { farHexes as farOnMap } from './gateway-rules.js';
 const DAY = 86400000;
-export const AIR = { gates: [0, 1, 2, 3, 4], oil: [0.75, 40], half: 0.5, land: 100, unit: 25, far: [400, 600] };
+export const AIR = { gates: [0, 1, 2, 3, 4], more: 4, oil: [0.75, 40], half: 0.5, land: 100, unit: 25, far: [400, 600] };
 export const AIR_KINDS = ['pax', 'deal', 'own', 'far'];
 export const AIR_LINES = { 2: ['freight', 'passenger', 'eng'], 3: ['hub', 'grand'], 4: ['hub', 'grand'] };
 const arr = v => Array.isArray(v) ? v : [], obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
@@ -21,14 +21,15 @@ function tierOf(b, now) {
   return [t, L ? (L.includes(ln) ? ln : L[0]) : ''];
 }
 const amount = a => Array.isArray(a) ? Math.max(0, num(a[1])) : 0;
-/* a row's part: ap the finished Airports [hex, tier, line]; l the routes [kind, from, to, the deal's id or the region]; q the
+/* a row's part: ap the finished Airports [hex, tier, line], and a fourth, the gates it has from edicts, if any (b.gx); l the routes [kind, from, to, the deal's id or the region]; q the
    order offers that wait; d the nation's own deals, id → [units a day of one side, of the other]; to its Tourism from
    passengers, al an airline of its own, fee, sh the nations it shuts out, lo an oil warning */
 export function rowAir(r, now) {
   const ap = [], seen = new Set();
   for (const c of arr(r.cities)) {
     if (!c || typeof c !== 'object' || seen.has(c.c)) continue; seen.add(c.c);
-    const b = arr(c.b).find(x => x && x.k === 'airport'); if (b && num(b.d) > 0 && b.d <= now) ap.push([num(c.c), ...tierOf(b, now)]);
+    const b = arr(c.b).find(x => x && x.k === 'airport'); if (!(b && num(b.d) > 0 && b.d <= now)) continue;
+    const gx = Number.isInteger(b.gx) && b.gx > 0 ? [Math.min(AIR.more, b.gx)] : []; ap.push([num(c.c), ...tierOf(b, now), ...gx]);
   }
   const all = arr(r.air).filter(x => x && AIR_KINDS.includes(x.k) && (!x.reg || !r.reg || x.reg === r.reg)), l = all.filter(x => !x.w).map(x => [x.k, num(x.a), num(x.b), String((x.k === 'deal' ? x.d : x.rg) || '')]), q = all.length - l.length;
   const d = {}; for (const x of arr(r.deals)) if (x && typeof x.id === 'string' && (amount(x.g) || amount(x.r))) d[x.id] = [amount(x.g), amount(x.r)];
@@ -57,7 +58,7 @@ export function airSummary(R, now) {
   const o = { of: W.length, n: 0, fly: 0, t: [0, 0, 0, 0], ln: {}, g: [0, 0], r: Object.fromEntries(AIR_KINDS.map(k => [k, 0])), q: 0, ord: [0, 0], u: 0, oil: [0, 0], to: [0, 0], al: 0, fee: {}, sh: 0, lo: 0 };
   for (const x of L) {
     const A = x.air, P = new Map(A.ap.map(p => [p[0], p])), cols = COLS.get(x.reg) || 0; if (A.ap.length) o.n++; if (A.l.length) o.fly++;
-    for (const [, t, ln] of A.ap) { const L = t === 4 ? ln + '4' : ln; o.t[t - 1]++; if (ln) o.ln[L] = (o.ln[L] || 0) + 1; o.g[1] += AIR.gates[t]; }
+    for (const [, t, ln, gx] of A.ap) { const L = t === 4 ? ln + '4' : ln; o.t[t - 1]++; if (ln) o.ln[L] = (o.ln[L] || 0) + 1; o.g[1] += AIR.gates[t] + num(gx); }
     o.g[0] += A.l.length + A.q; o.q += A.q; o.al += A.al; if (A.fee) o.fee[A.fee] = (o.fee[A.fee] || 0) + 1; if (A.sh) o.sh++; o.lo += A.lo; if (A.to > 0) { o.to[0]++; o.to[1] += A.to; }
     for (const [k, a, b, id] of A.l) {
       const [, t, ln] = P.get(a) || [a, 1, '']; o.r[k]++; o.oil[0] += k === 'far' ? oilFar(farHexes(x.reg, id), t, ln) : cols ? oilFar(hexes(a, b, cols), t, ln) : 0;

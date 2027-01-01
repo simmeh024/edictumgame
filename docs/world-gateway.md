@@ -92,4 +92,4 @@ links), `gwr` (the region the links are of), `psp` (stamps), `gwx` (products). `
 ## Adding more
 
 - A new region needs a place on the Great Map (docs/great-map.md) and an export in `WG_EXP`.
-- New edicts go in a list of their own, pushed after `GWY_ISSUES`: a nation remembers what it has seen by number.
+- New edicts go in a list of their own, pushed after the last one (`GAT_ISSUES`, docs/gate-edicts.md): a nation remembers what it has seen by number.

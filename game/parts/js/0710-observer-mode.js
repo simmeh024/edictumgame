@@ -316,6 +316,8 @@ function cxBldExtras(b,at){
   const tr=Number.isInteger(b.tr)&&b.tr>=2&&b.tr<=5?b.tr:0,lnOk=v=>typeof v==='string'&&/^[a-z]{1,12}$/.test(v);if(tr){o.tr=tr;if(lnOk(b.ln))o.ln=b.ln;
     /* l2: the tier II line a tier III building came from, which some keep in full (the Map Room's, 2026-12-14) */
     if(tr>=3&&lnOk(b.l2))o.l2=b.l2;}
+  /* gx: the gates an Airport has from edicts, beside its tier's (2027-01-09-gate-edicts.js); 4 is AIR_RULES.more */
+  if(b.k==='airport'&&Number.isInteger(b.gx)&&b.gx>0)o.gx=Math.min(b.gx,4);
   const ol=!b.uu&&b.lu&&typeof b.lu==='object'&&old(b.lu.l)?{u:old(b.lu.l),s:b.lu.s,d:b.lu.d,p:b.lu.p}:null,u=ol||b.uu;
   if(u&&typeof u==='object'&&(ol?u.u>g:u.u===g+1)&&u.u<=5&&Number.isFinite(u.s)&&Number.isFinite(u.d)&&u.d>u.s&&u.d-u.s<=7*DAY){
     o.uu={u:u.u,s:u.s,d:u.d};const p=paidClean(u.p,ol?cxUpList(b.k,0,b.lu.l===3?2.5:1.5):cxUpList(b.k,u.u,0,tr));if(p)o.uu.p=p;
