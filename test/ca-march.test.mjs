@@ -90,7 +90,7 @@ test('times run on the region clock: the Forbidden Reach four times as fast, the
   assert.equal(K.marchTimes(g, tanks, 0, reach).at(-1), 1 * H);
   assert.equal(K.marchTimes(g, tanks, 0, ms => regionMs('meridian', ms)).at(-1), 4 * H);
   assert.match(read('functions/ca-march.js'), /marchTimes\(g, p, now, ms => regionMs\(reg, ms\)\)/);
-  assert.match(read('functions/ca-march-due.js'), /marchAgain\(m, ev\.at, \{ \.\.\.L\.G, \.\.\.own\.change \}, ms => regionMs\(ctx\.reg, ms\)\)/);
+  assert.match(read('functions/ca-march-due.js'), /marchAgain\(m, pauseClock\(m\.pu, ev\.at\), \{ \.\.\.L\.G, \.\.\.own\.change \}, ms => regionMs\(ctx\.reg, ms\)\)/);
 });
 
 /* the game's grid, cut from its source with stand-in sizes */
@@ -414,7 +414,7 @@ test('a sea tunnel counts for a nation while it stands, and only its water', asy
 });
 
 test('the resolver’s kinds: arrive and ground have their handlers', () => {
-  assert.deepEqual(Object.keys(R.RES_KINDS), ['arrive', 'siege', 'warn', 'tell', 'baseUp', 'bldUp', 'ground', 'phaseUp', 'orderUp', 'refitUp', 'drillUp', 'morale', 'casus', 'war', 'halt']);
+  assert.deepEqual(Object.keys(R.RES_KINDS), ['arrive', 'siege', 'warn', 'tell', 'baseUp', 'bldUp', 'ground', 'phaseUp', 'orderUp', 'refitUp', 'drillUp', 'morale', 'casus', 'war', 'halt', 'pause']);
   assert.equal(R.RES_KINDS.arrive, MD.MARCH_ARRIVE_DUE); assert.equal(R.RES_KINDS.ground, MD.MARCH_GROUND_DUE);
   const w = { create() {} }, db = { collection: () => ({ doc: () => ({ id: 'z' }) }), doc: p => ({ id: p }) };
   for (const k of ['arrive', 'ground']) assert.equal(R.dueAdd(w, db, { reg: REG, parts: OFF, k, at: 500, now: 200 }), 'z');

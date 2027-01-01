@@ -173,6 +173,8 @@ test('the go-live: the wars of two players that are on, who declared first, and 
 test('the go-live’s step: every real region paused for twelve hours, its wars declared, with no wait and no mark; safe to run again', async () => {
   const real = 'meridian', now = Date.now(), war0 = { t: now - 3 * DAY, g: 'c' }, n = (nm, wars) => ({ ...nation(nm, wars), reg: real }), db = fakeDb({ 'nations/n1': n('One', { n2: war0 }), 'nations/n2': n('Two', {}) });
   const step = PL.PAUSE_STEP; assert.equal(step.id, 'pause');
+  /* a dry run writes nothing, the numbers' own version included (test/ca-golive-admin.test.mjs looks at the whole store) */
+  assert.match(String(step.dry), /caCfgPeek\(/); assert.doesNotMatch(String(step.dry), /caCfgLoad\(/);
   for (let i = 0; i < 2; i++) {
     const r = await PL.pauseLiveRun(db, VALS); assert.match(r.lines[0], /^1 war between players counts as declared/);
     const p = r.ca.pz[real]; assert.ok(Object.keys(r.ca.pz).length > 1 && !('forbidden' in r.ca.pz)); assert.deepEqual([p.w, p.x - p.a], ['live', 12 * HOUR]); assert.deepEqual(get(db, 'caRes/' + real).pz, p);

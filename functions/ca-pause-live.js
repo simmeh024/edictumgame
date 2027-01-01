@@ -11,7 +11,7 @@
    here is read by anybody while the switch is off. The step does not write the switches' document itself: it hands the go-live what
    belongs on it (ca: {pz}), written together with the switch. */
 import { musterRegions, MUSTER_PARTS } from './ca-muster-day.js';
-import { caCfgLoad } from './ca-config.js';
+import { caCfgLoad, caCfgPeek } from './ca-config.js';
 import { casPair } from './ca-casus-core.js';
 import { nationText } from './nationtext.js';
 import { PAUSE_LIVE_HOURS, heldWar, pauseNew } from './ca-pause-core.js';
@@ -83,8 +83,9 @@ export async function pauseLiveRun(db, vals, now = Date.now()) {
 export const PAUSE_STEP = Object.freeze({
   id: 'pause',
   label: `The wars that are on count as declared, and stand still for ${PAUSE_LIVE_HOURS} hours`,
+  /* read only: caCfgPeek, as a dry run promises to write nothing */
   dry: async ctx => {
-    const no = missing((await caCfgLoad()).vals), W = await each(reg => regionWars(ctx.db, reg, ctx.now)), on = Object.entries(W).filter(([, l]) => l.length), n = on.reduce((t, [, l]) => t + l.length, 0);
+    const no = missing((await caCfgPeek()).vals), W = await each(reg => regionWars(ctx.db, reg, ctx.now)), on = Object.entries(W).filter(([, l]) => l.length), n = on.reduce((t, [, l]) => t + l.length, 0);
     return { ok: !no.length, lines: [
       `${wars(n)} would count as declared${on.length ? ': ' + on.map(([r, l]) => `${l.length} in ${r}`).join(', ') : ''}.`,
       `Every real region would be paused for ${PAUSE_LIVE_HOURS} hours from the switch.`,
