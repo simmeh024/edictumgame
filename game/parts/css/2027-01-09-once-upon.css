@@ -55,4 +55,4 @@
 /* Under the Covers, a nameplate: a quilt, and who is in it; the same by day and by night */
 .np-covers,.rgc-lw .rgc-nm.np-covers{--np-b:transparent;--np-i:#2b2138;--np-g:transparent;border:0;padding:8px 24px 8px 39px;min-width:52px;text-align:center;font:700 1.02em/1.2 'Bodoni Moda',Georgia,serif;font-optical-sizing:auto;letter-spacing:.01em;background:none;border-image:var(--ou-plate,linear-gradient(#fff6e0,#fff6e0)) 0 30 0 54 fill/0 19px 0 34px/0 round stretch}
 .shp-tile .shp-chat .np-covers{font-size:11.5px;padding:5px 15px 5px 27px;border-image-width:0 13px 0 24px}
-@media (max-width:600px){.shp-pv .shop-pv-hero:has(.cd-faraway){zoom:.36}.shp-pv .shp-a[data-k="paper"]:has(.lp-i-chapter){zoom:.82}.shp-pv .cz-mf.mf-braid{--ou-t:120px;--ou-b:14px;font-size:20px;padding:42px 30px 42px 90px}}
+@media (max-width:600px){.shp-pv .shop-pv-hero:has(.cd-faraway){zoom:.36}.shp-pv .shp-a[data-k="paper"]:has(.lp-i-chapter){zoom:.66}.shp-pv .cz-mf.mf-braid{--ou-t:120px;--ou-b:14px;font-size:20px;padding:42px 30px 42px 90px}}

@@ -206,7 +206,7 @@ cuCoinBackSVG0=(f=>function(){return ouStruck(f.apply(this,arguments));})(cuCoin
 /* the poster's look and shape were read before this look was known: the device's choice, again */
 try{const m=/^popbook\/([a-z]+)(?:\/([a-z]+))?$/.exec(localStorage.getItem('statehood.poster')||'');if(m&&PST_SHAPES[m[1]]){PST.look='popbook';PST.shape=m[1];if(m[2]&&PST_SIZES[m[2]])PST.size=m[2];}}catch(e){}
 /* what of the pack the nation wears */
-function shopOuWorn(n,c){let k={};try{k=cuOf(n);}catch(e){}const N=k.note||{},K=k.coin||{},f=n.flag||{},a=c.a||{},d=n.ofc&&n.ofc.d||{},mine=v=>typeof v==='string'&&/^(._)?ou(?![a-z])/.test(v);
+function shopOuWorn(n,c){let k={};try{k=cuOf(n);}catch(e){}const N=k.note||{},K=k.coin||{},f=n.flag||{},a=c.a||{},d=n.ofc&&n.ofc.d||{},mine=v=>typeof v==='string'&&/^(._ou|ou(tiles|icing|ginger)$)/.test(v);
   return [...new Set([ouBk(a)?'sh-storybook':'',a.c==='c-frogprince'||a.c2==='c-frogprince'?'c-frogprince':'',f.e==='e-glassslipper'?f.e:'',f.p==='mattresses'?'fp-mattresses':'',N.pat==='spinwheel'?'cn-spinwheel':'',K.met==='strawgold'?'cm-strawgold':'',K.shape==='magicbean'?'cs-magicbean':'',
     (CTG_MC[safeColor(n.mapc,'')]||[])[0]||'',[d.f,d.wp,d.wc,...(Array.isArray(d.p)?d.p.map(q=>q&&q[0]):[])].some(mine)?'of-gingerbread':'',...Object.values(c),...shopPtWorn(n)].filter(id=>SHOP_IDS.talepack.includes(id)))];}
 
