@@ -143,7 +143,7 @@ test('the Reach’s are mustered at once, sealed in the ledger, with their bases
     assert.deepEqual(L.loose, {}); assert.equal(Object.values(a.div).filter(d => d.g).length, 1, 'one Guard division'); tiers.add(a.np.tr);
     for (const m of Object.keys(c)) if (modelOf(m).tier > 1) assert.deepEqual(designCheck((({ reg, v, t, id, ...d }) => d)(get(db, `caForces/${x.id}/des/${m}`))), [], m);
   }
-  assert.deepEqual([...tiers].sort(), [1, 2, 3], 'armies of tiers I to III'); assert.equal(get(db, 'caBaseReg/' + REACH).n, hexes.length);
+  assert.deepEqual([...tiers].sort(), [1, 2, 3], 'armies of tiers I to III'); assert.deepEqual(Object.values(get(db, 'caBaseMap/' + REACH).n).flatMap(x => x.bases.map(b => b.hex)).sort(), [...hexes].sort(), 'every one on the region’s base map (#1200)');
   let near = 0; hexes.forEach((a, i) => hexes.slice(i + 1).forEach(b => { assert.notEqual(a, b); if (hexDistIn(a, b, cols) < 3) near++; })); assert.equal(near, 0, 'the gap between every two');
   assert.equal(titleOf(1e9, VALS['power.titles']), 'hyper'); assert.notEqual(get(db, 'caPublic/' + big.id).title, get(db, 'caPublic/npc-forbidden-ibidem').title);
   const was = structuredClone([...db.store.entries()].filter(([k]) => !k.startsWith('caNpc/'))), s = await N.npcRegion(db, REACH, { parts: OFF, conf: conf(), now: NOW + 1000 });
@@ -232,7 +232,7 @@ test('the timer: one read when no turn is due, the Reach mustered the first time
   const w = fakeDb({}), noon = NOW + 12 * H; assert.deepEqual(await N.npcTick(w, { parts: ON, conf: conf(), now: noon }), { status: 'idle' }, 'a region nobody mustered waits for the day’s first tick');
   const v = await N.npcTick(w, { parts: ON, conf: conf(), now: NOW, regions: [REAL] }); assert.equal(v.regions[REAL].muster, C.npcsOf(REAL).length); assert.equal((await N.npcTick(w, { parts: ON, conf: conf(), now: NOW + 6 * H, regions: [REAL] })).regions[REAL].n, C.npcsOf(REAL).length);
   const said = []; N.npcTickLog({ status: 'ran', regions: { a: { failed: [{ id: 'x' }] }, b: { n: 1, failed: [] } } }, { log: { error: (...x) => said.push(x), info: () => said.push('info') } }); assert.equal(said.length, 1); assert.deepEqual(Object.keys(said[0][1]), ['a']);
-  assert.deepEqual(FR_TICK_JOBS.map(j => j.id), ['certamen', 'resolver', 'npcs']); assert.match(read('functions/ca-tick.js'), /if \(r\.status !== 'off'\) npcTickLog\(await npcTick\(db, \{ parts: await caParts\(db\) \}\)\);/, 'never while ca1 is off');
+  assert.deepEqual(FR_TICK_JOBS.map(j => j.id), ['certamen', 'resolver', 'npcs', 'basemap']); assert.match(read('functions/ca-tick.js'), /if \(r\.status !== 'off'\) npcTickLog\(await npcTick\(db, \{ parts: await caParts\(db\) \}\)\);/, 'never while ca1 is off');
 });
 
 test('the Reach’s reset takes their armies away and musters them afresh', async () => {

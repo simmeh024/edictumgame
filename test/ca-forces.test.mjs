@@ -100,7 +100,7 @@ test('every write is refused outside the Forbidden Reach while ca1 is off; a pri
     F.forcesGate(reg, on);
   }
   F.forcesGate('forbidden', off);
-  const writes = [], w = { set: (ref, d) => writes.push([ref.path, d]) }, db = { doc: p => ({ path: p }) };
+  const writes = [], w = { set: (ref, d, o) => writes.push([ref.path, d, o]) }, db = { doc: p => ({ path: p }) };
   assert.throws(() => F.publicSet(w, db, 'u1', { reg: 'meridian', parts: off, src: FULL, titles: AT }), e => code(e) === 'ca_off');
   assert.throws(() => F.forcesSet(w, db, 'u1', { reg: 'meridian', parts: off, data: { a: 1 } }), e => code(e) === 'ca_off');
   assert.equal(writes.length, 0, 'nothing written');
@@ -109,8 +109,8 @@ test('every write is refused outside the Forbidden Reach while ca1 is off; a pri
   F.forcesSet(w, db, 'u1', { reg: 'forbidden', parts: off, data: { div: { d1: 1 } }, now: 6 });
   F.forcesSet(w, db, 'u1', { reg: 'forbidden', parts: off, kind: 'des', id: 't1', data: { tier: 2 }, now: 7 });
   F.forcesSet(w, db, 'u1', { reg: 'forbidden', parts: off, kind: 'mar', id: 'm1', data: { to: 77 }, now: 8 });
-  assert.deepEqual(writes.map(x => x[0]), ['caPublic/u1', 'caForces/u1', 'caForces/u1/des/t1', 'caForces/u1/mar/m1']);
-  assert.deepEqual(writes[1][1], { div: { d1: 1 }, v: 1, t: 6, reg: 'forbidden' }, 'the server adds its version, time and region');
+  assert.deepEqual(writes.map(x => x[0]), ['caPublic/u1', 'caBaseMap/forbidden', 'caForces/u1', 'caForces/u1/des/t1', 'caForces/u1/mar/m1'], 'the summary with its copy on the region’s base map (#1200)');
+  assert.deepEqual(writes[2][1], { div: { d1: 1 }, v: 1, t: 6, reg: 'forbidden' }, 'the server adds its version, time and region');
   for (const [kind, id] of [['zz', 'x'], ['des', 'a b'], ['des', '__proto__'], ['__proto__', 'x'], ['des', '']])
     assert.throws(() => F.forcesSet(w, db, 'u1', { reg: 'forbidden', parts: off, kind, id, data: {} }), e => code(e) === 'ca_forces_bad', kind + '/' + id);
   for (const data of [null, 7, [1]]) assert.throws(() => F.forcesSet(w, db, 'u1', { reg: 'forbidden', parts: off, data }), e => code(e) === 'ca_forces_bad');

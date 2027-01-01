@@ -14,7 +14,7 @@
 // That none of it shows in a real region while ca1 is off is the suite ca-dark's; every rule is test/ca-warnings.test.mjs's.
 //   npm run test:ca-warnings
 import { readFileSync } from 'node:fs';
-import { player, open, ready, found, until, check, finish, setClaims, clearEmulators, settle, establish, pastBattles, sleep, fieldsText, OUT, FS_HOST, PROJECT } from './lib.mjs';
+import { player, open, ready, found, until, check, finish, setClaims, clearEmulators, settle, establish, pastBattles, sleep, fieldsText, OUT, FS_HOST, PROJECT, putSummary } from './lib.mjs';
 import { OUT as WALL } from '../tools/forbidden-rules.mjs';
 import { STAND_IN } from '../tools/ca-balance.mjs';
 import { ledgerNext, ledgerEmpty } from '../functions/ca-ledger.js';
@@ -121,7 +121,7 @@ await put('caForces/' + me, { v: 1, t: t0, reg: FR, rv: 1, rs: {}, div: { D1: { 
 await put(`caForces/${me}/bas/b1`, { v: 1, t: t0, reg: FR, c: place.cap, lv: 5, at: t0, k: 'fort', w: 'Ardent', nm: 'Fort Ardent' });
 await put('caLedger/' + FOE, { ...sealed('landship', 47), reg: FR });
 await put(`caForces/${FOE}/bas/b1`, { v: 1, t: t0, reg: FR, c: place.best, lv: 1, at: t0, k: 'fort', w: 'Secret', nm: 'Fort Brask' });
-await put('caPublic/' + FOE, { v: 1, t: t0, reg: FR, title: 'militia', bases: [{ id: 'b1', hex: place.best, lv: 1, nm: 'Fort Brask' }] });
+await putSummary(FOE, { v: 1, t: t0, reg: FR, title: 'militia', bases: [{ id: 'b1', hex: place.best, lv: 1, nm: 'Fort Brask' }] });
 await O.reload(); await ready(O);
 const X = 'window.EDICTUM_PROBE.caWarnings', W = (p = O) => p.evaluate(() => { const Q = window.EDICTUM_PROBE.caWarnings; return { here: Q.here(), war: Q.war(), key: !!Q.CWN.key, n: Q.CWN.all.size, all: Object.fromEntries(Q.CWN.all), drawn: Q.drawn() }; });
 check('the page follows its warnings, and knows it is at war', await until(async () => { const w = await W(); return w.here && w.key && w.war && !!(await O.evaluate(f => G.S.world[f] && window.EDICTUM_PROBE.caMarches.CMR.all, FOE)); }, 30000), JSON.stringify(await W()));

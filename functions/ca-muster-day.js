@@ -48,11 +48,12 @@ import { defaultDb, frDb } from './db.js';
 import { CA_REG, caParts, caRegionOf } from './ca-gate.js';
 import { caCfgLoad, caCfgGet, caCfgPeek } from './ca-config.js';
 import { ledgerLoad, ledgerSeal } from './ca-ledger.js';
-import { CA_PUBLIC, TITLE_CFG, forcesGate, forcesRef, forcesSet, publicKeep, publicRef, publicSet } from './ca-forces.js';
+import { CA_FORCES, CA_PUBLIC, TITLE_CFG, forcesGate, forcesRef, forcesSet, publicKeep, publicRef, publicSet } from './ca-forces.js';
 import { powerOf } from './ca-power.js';
 import { designsOf } from './ca-designs.js';
 import { publicBase } from './ca-base-levels.js';
-import { BASE_REG, BASE_KIND_COL, BASE_WORDS, BASE_CFG, baseName, baseSpotProblem, hexDistIn, madeLand, regionGrid, regionLand } from './ca-bases.js';
+import { mapBases, mapRead, mapSeal } from './ca-base-map.js';
+import { BASE_KIND_COL, BASE_WORDS, BASE_CFG, baseName, baseSpotProblem, hexDistIn, madeLand, regionGrid, regionLand } from './ca-bases.js';
 import { MUSTER_KEYS, brigadesOf, musterCfg, musterOf } from './ca-muster.js';
 import { rdModsOf } from './ca-ready-mods.js';
 import { rdMax } from './ca-ready-core.js';
@@ -240,9 +241,8 @@ export async function musterNation(db, uid, { reg, row, vals, cv, now = Date.now
   const [{ dueAdd }, { moraleBegin }] = await Promise.all([import('./ca-resolver.js'), import('./ca-upkeep.js')]);
   return db.runTransaction(async tx => {
     const L = (await ledgerLoad(tx, db, [uid])).get(uid);
-    const lockRef = db.doc(BASE_REG + '/' + reg);
-    const [[nat], armySnap, mine, pubSnap, lock] = await Promise.all([tx.getAll(db.doc('nations/' + uid), { fieldMask: ['reg', 'army', 'j', 'z'] }), tx.get(forcesRef(db, uid)),
-      tx.get(db.collection(`caForces/${uid}/${BASE_KIND_COL}`)), tx.get(publicRef(db, uid)), tx.get(lockRef)]);
+    const [[nat], armySnap, mine, pubSnap, map] = await Promise.all([tx.getAll(db.doc('nations/' + uid), { fieldMask: ['reg', 'army', 'j', 'z'] }), tx.get(forcesRef(db, uid)),
+      tx.get(db.collection(`caForces/${uid}/${BASE_KIND_COL}`)), tx.get(publicRef(db, uid)), mapRead(tx, db, reg)]);
     if (!nat.exists || nat.get('reg') !== reg) return { uid, gone: true };
     const army = armySnap.exists ? armySnap.data() : {};
     if (plain(army.mu)) return { uid, already: true };
@@ -251,7 +251,7 @@ export async function musterNation(db, uid, { reg, row, vals, cv, now = Date.now
     const spot = !own.length && row && row.base && Number.isInteger(row.base.c) && row.base.c >= 0 ? row.base : null;
     let base = '', home = own.length ? own[0].id : '', made = null;
     if (spot) {
-      base = db.collection(BASE_REG).doc().id; home = base;
+      base = db.collection(CA_FORCES).doc().id; home = base;
       const w = musterWord(uid);
       made = { c: spot.c, k: MUSTER_KIND, w, nm: baseName(MUSTER_KIND, w), lv: 1, at: now, p: {}, n: 0, cv, mu: true, mvu: now + regionMs(reg, MUSTER_MOVE_DAYS * 864e5) };
       forcesSet(tx, db, uid, { reg, parts, kind: BASE_KIND_COL, id: base, data: made, now });
@@ -263,10 +263,8 @@ export async function musterNation(db, uid, { reg, row, vals, cv, now = Date.now
     ledgerSeal(tx, L, { reg, parts, o: MUSTER_O, entries, now });
     /* its Military Power title from this day on (#839), with its base in the summary: L.head is the ledger just sealed */
     const P = powerOf({ L, army: data, designs: designsOf({}, Object.keys(L.head.u)) }, nat.get('army'), vals), kept = publicKeep(pubSnap);
+    mapSeal(tx, db, reg, map, now);
     if (made || P) publicSet(tx, db, uid, { reg, parts, src: { ...kept, ...(P ? { power: P.power } : {}), bases: own.map(b => publicBase(b.id, b)).concat(made ? publicBase(base, made) : []) }, titles: vals[TITLE_CFG], now });
-    if (made) {
-      tx.set(lockRef, { n: (lock.exists && Number(lock.get('n')) || 0) + 1, t: now });
-    }
     return { uid, b: M.brigades, units: M.units, divs: home ? M.divisions.length : 0, ...(base ? { base, c: made.c, how: spot.how } : {}), ...(home ? {} : { loose: true }) };
   });
 }
@@ -408,24 +406,22 @@ export async function caBaseMoveOp(db, auth, d, now = Date.now()) {
   if (!grid || !land || c >= grid.cols * grid.rows) throw new HttpsError('failed-precondition', BASE_WHY_MOVE.ca_base_map, { code: 'ca_base_map' });
   const cfg = await caCfgLoad(), gap = caCfgGet(cfg, BASE_CFG.gap);
   return db.runTransaction(async tx => {
-    const lockRef = db.doc(BASE_REG + '/' + reg), ref = db.doc(`caForces/${uid}/${BASE_KIND_COL}/${id}`);
-    const [[nat], bs, mine, lock, fc] = await Promise.all([tx.getAll(db.doc('nations/' + uid), { fieldMask: ['reg', 'j', 'z'] }), tx.get(ref),
-      tx.get(db.collection(`caForces/${uid}/${BASE_KIND_COL}`)), tx.get(lockRef), tx.get(db.doc(`freeCities/${reg}_${c}`))]);
+    const ref = db.doc(`caForces/${uid}/${BASE_KIND_COL}/${id}`);
+    const [[nat], bs, mine, pub, map, fc] = await Promise.all([tx.getAll(db.doc('nations/' + uid), { fieldMask: ['reg', 'j', 'z'] }), tx.get(ref),
+      tx.get(db.collection(`caForces/${uid}/${BASE_KIND_COL}`)), tx.get(publicRef(db, uid)), mapRead(tx, db, reg), tx.get(db.doc(`freeCities/${reg}_${c}`))]);
     if (!nat.exists || nat.get('reg') !== reg) throw refuse('ca_mv_nation');
     if (!bs.exists || bs.get('reg') !== reg) throw refuse('ca_mv_none');
     const b = bs.data(), why = moveWhy(b, now);
     if (why) throw refuse(why);
     if (b.c === c) throw refuse('ca_mv_same');
-    const pub = await tx.get(db.collection(CA_PUBLIC).where('reg', '==', reg)), pubMine = pub.docs.find(s => s.id === uid);
     const own = mine.docs.map(s => ({ id: s.id, ...s.data() })).filter(x => x.reg === reg);
-    const all = own.filter(x => x.id !== id).map(x => ({ hex: x.c }));
-    for (const s of pub.docs) if (s.id !== uid) for (const x of Array.isArray(s.get('bases')) ? s.get('bases') : []) all.push(x);
+    const all = own.filter(x => x.id !== id).map(x => ({ hex: x.c })).concat(mapBases(map, uid));
     const spot = baseSpotProblem({ c, cols: grid.cols, rows: grid.rows, land, made: madeLand(savedOf(nat)), free: fc.exists ? fc.get('st') : '', bases: all, gap });
     if (spot) throw new HttpsError('failed-precondition', BASE_WHY_MOVE[spot] || 'That hex cannot take the base.', { code: spot });
     const { v: _v, t: _t, ...keep } = b, moved = { ...keep, c, mvd: now, mvf: b.c };
     forcesSet(tx, db, uid, { reg, parts, kind: BASE_KIND_COL, id, data: moved, now });
-    publicSet(tx, db, uid, { reg, parts, src: { ...publicKeep(pubMine), bases: own.map(x => publicBase(x.id, x.id === id ? moved : x)) }, titles: cfg.vals[TITLE_CFG], now });
-    tx.set(lockRef, { n: (lock.exists && Number(lock.get('n')) || 0) + 1, t: now });
+    mapSeal(tx, db, reg, map, now);
+    publicSet(tx, db, uid, { reg, parts, src: { ...publicKeep(pub), bases: own.map(x => publicBase(x.id, x.id === id ? moved : x)) }, titles: cfg.vals[TITLE_CFG], now });
     return { ok: true, base: { id, ...moved } };
   });
 }

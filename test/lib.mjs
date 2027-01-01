@@ -309,6 +309,15 @@ export async function clearEmulators() {
   await fetch(`http://${AUTH_HOST}/emulator/v1/projects/${PROJECT}/accounts`, { method: 'DELETE' });
 }
 // the Auth emulator accepts "Bearer owner" as an admin credential
+/* a nation's public summary in the Forbidden Reach's database, and its copy on the region's base map, which is what a page reads
+   (functions/ca-base-map.js, #1200): as the server writes them together. The map stays without its mark of being whole, so the
+   first founding reads the summaries */
+export async function putSummary(uid, doc) {
+  const val = v => typeof v === 'number' ? { integerValue: String(v) } : typeof v === 'boolean' ? { booleanValue: v } : Array.isArray(v) ? { arrayValue: { values: v.map(val) } } : v && typeof v === 'object' ? { mapValue: { fields: all(v) } } : { stringValue: String(v) };
+  const all = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, val(v)])), { v, t, reg, ...face } = doc;
+  const patch = (path, o) => fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/forbidden/documents/${path}`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: all(o) }) }).then(r => r.status === 200);
+  return await patch('caPublic/' + uid, doc) && await patch(`caBaseMap/${reg}?updateMask.fieldPaths=${encodeURIComponent('n.`' + uid + '`')}`, { n: { [uid]: face } });
+}
 export async function setClaims(uid, claims) {
   const r = await fetch(`http://${AUTH_HOST}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:update`, {
     method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' },

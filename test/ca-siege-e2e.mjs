@@ -14,7 +14,7 @@
 // That none of it shows in a real region while ca1 is off is the suite ca-dark's; every rule is test/ca-siege.test.mjs's.
 //   npm run test:ca-siege
 import { readFileSync } from 'node:fs';
-import { player, open, ready, found, until, check, finish, setClaims, text, clearEmulators, settle, establish, pastBattles, sleep, fieldsText, OUT, FS_HOST, PROJECT } from './lib.mjs';
+import { player, open, ready, found, until, check, finish, setClaims, text, clearEmulators, settle, establish, pastBattles, sleep, fieldsText, OUT, FS_HOST, PROJECT, putSummary } from './lib.mjs';
 import { OUT as WALL } from '../tools/forbidden-rules.mjs';
 import { STAND_IN } from '../tools/ca-balance.mjs';
 import { ledgerNext, ledgerEmpty } from '../functions/ca-ledger.js';
@@ -96,7 +96,7 @@ await put('caLedger/' + me, { ...ledgerNext(ledgerEmpty(), [{ k: 'build', m: 'la
 await put('caForces/' + me, { v: 1, t: t0, reg: FR, rv: 1, rs: {}, div: { D1: { b: 'b1', n: 1, at: t0, rd: { gr: 1, p: 3, t: t0 }, s: [slot(40)] }, D2: { b: 'b1', n: 2, at: t0, rd: { gr: 1, p: 3, t: t0 }, s: [slot(4)] } } });
 /* Muster Day's own (mu), which no size of the nation limits, in no week of free moves any more */
 await put(`caForces/${me}/bas/b1`, { v: 1, t: t0, reg: FR, c: home, lv: 2, at: t0, n: 0, k: 'fort', w: 'Vigil', nm: 'Fort Vigil', mu: true });
-await put('caPublic/' + me, { v: 1, t: t0, reg: FR, bases: [{ id: 'b1', hex: home, lv: 2, nm: 'Fort Vigil' }] });
+await putSummary(me, { v: 1, t: t0, reg: FR, bases: [{ id: 'b1', hex: home, lv: 2, nm: 'Fort Vigil' }] });
 await until(() => O.evaluate(() => window.EDICTUM_PROBE.caBases.cabMine().length === 1), 20000);
 
 /* ── 3. the scenario button: a siege of one's own ── */

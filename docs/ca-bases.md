@@ -37,9 +37,9 @@ The server checks again, in the transaction that founds the base, what it can re
 - part of rule 4: no free city stands on the hex (`freeCities/{reg}_{c}` with `st` `free`,
   which only the server writes).
 - rule 6, and the count (rule 7), from the people and the General Staff of the nation's saved record. The server holds
-  every base of the region. Two nations founding side by side at the
-  same moment get one base: the region's founding lock (`caBaseReg/{reg}`) makes their transactions follow each other,
-  and the second sees the first.
+  every base of the region, in one document: the region's base map ([ca-base-map.md](ca-base-map.md), #1200). Two nations
+  founding side by side at the same moment get one base: both read and write that document, so their transactions follow
+  each other, and the second sees the first.
 
 The rest is the game's alone. Whose land a hex is (rule 3), and which of a nation's cities and gold towns stand on it,
 the game works out from every nation's record, with its claims, wars, land deals and dormant decay (`territory()`); the
@@ -210,15 +210,14 @@ Paced per player (`cab:`): ten at once, then one every five seconds.
 In one transaction the server:
 
 - reads the nation's ledger head, its saved record (its region, the payment, the land it made), its army record, its
-  designs of the models it has units of, its bases, the region's public summaries, the hex's free city and the region's
-  founding lock;
+  designs of the models it has units of, its bases, its public summary, the hex's free city and the region's base map;
 - seals the founding in the army ledger: a `base` entry, the base at level 1, the starter's units built and its division
   formed (`functions/ca-ledger.js`, `o: 'caBase'`);
 - writes the army record with the starter division, `caForces/{uid}` (`docs/ca-divisions.md`);
 - writes the base where the nation alone reads it, `caForces/{uid}/bas/{id}` (`functions/ca-forces.js`, kind `bas`);
 - writes the nation's public summary again, `caPublic/{uid}`: its bases `{id, hex, lv, nm}` and the title of
   its army as it is now (the one it had, while a number of the strength formula is not set);
-- counts the founding in `caBaseReg/{reg}` `{n, t}` (no rule: no client reads or writes it).
+- and with it the nation's place on the region's base map, `caBaseMap/{reg}` ([ca-base-map.md](ca-base-map.md)).
 
 ### Raising a base: `caBaseUp`
 
@@ -251,14 +250,14 @@ run, so two upgrades of a nation due together are both raised; it writes the bas
 | `caPublic/{uid}` | `bases: [{id, hex, lv, nm}]`, with the rest of the summary | anyone | the server |
 | `caLedger/{uid}` | each level, sealed: the founding at 1, each upgrade at its end | that nation alone | the server |
 | `caDue/{id}` | an upgrade's end, kind `baseUp`, and a building's, kind `bldUp` (`functions/ca-resolver.js`) | nobody (the server) | the server |
-| `caBaseReg/{reg}` | the region's founding count, `{n, t}` | nobody (the server) | the server |
+| `caBaseMap/{reg}` | every nation's summary of the region in one document, for the map and the gap ([ca-base-map.md](ca-base-map.md)) | anyone | the server |
 
 All in the database of whoever calls: a Forbidden Reach test nation's bases are in the Reach's own database.
 
 ## The page
 
-- It follows the nation's own bases (`caForces/{uid}/bas`) and the region's public summaries (`caPublic` where `reg` is
-  the region's), named `ca.bases` and `ca.base-map`, while `ca1` is on there; it stops when it is off.
+- It follows the nation's own bases (`caForces/{uid}/bas`) and the region's base map, one document (`caBaseMap/{reg}`),
+  named `ca.bases` and `ca.base-map`, while `ca1` is on there; it stops when it is off.
 - **The map** draws every base of the region with its name, has it in the legend and the tooltip, and its side panel
   shows a base's card, or on a hex of the nation's own land the form: the name with "Another name", the kind, the price
   and the button.
@@ -284,14 +283,13 @@ Everything ships dark (`docs/forbidden-reach.md` › The ship-dark gate):
 
 | What | Reads | Writes |
 |---|---|---|
-| A base founded | ledger head, nation, army record, lock, free city, one design for each model it has units of (at least 2), the nation's bases (≤ 12), and one per nation of the region with a summary | 6: base, army record, ledger head, ledger page, summary, lock; and the nation's two saves (set aside, let go) |
+| A base founded | ledger head, nation, army record, the region's base map, its own summary, free city, one design for each model it has units of (at least 2) and the nation's bases (≤ 12) | 6: base, army record, ledger head, ledger page, summary, base map; and the nation's two saves (set aside, let go) |
 | An upgrade started | nation, the base, the nation's bases (≤ 6) | 2: base, due event; and the nation's two saves |
-| An upgrade's end (a resolver run) | run record, the due events, and once a run for each nation: ledger head, its bases, its summary | 5: base, ledger head, ledger page, summary, the event deleted; and the run record and its log |
-| A page of the region open | the nation's bases, and one per nation of the region with a summary, then their changes | 0 |
+| An upgrade's end (a resolver run) | run record, the due events, and once a run for each nation: ledger head, its bases, its summary | 6: base, ledger head, ledger page, summary, base map, the event deleted; and the run record and its log |
+| A page of the region open | the nation's bases and the region's base map, then their changes | 0 |
 
-Both grow with the number of nations of the region that have a summary. In the Reach that is a handful. Before `ca1`
-goes live in the real regions, a region-wide document of every base's hex, kept by the same transaction, would make both
-one read: issue #1200.
+Neither grows with the number of nations of the region: every base of it is in one document
+([ca-base-map.md](ca-base-map.md), #1200).
 
 ## Tests
 
@@ -306,6 +304,7 @@ one read: issue #1200.
     read, for a hex the rules refuse, short of the price or when the save fails;
   - no city or gold town on a base's hex where `ca1` is on, and nothing changed where it is off;
   - the Cities page and the map's panel, each in a `data-ca="ca1"` section;
+  - the page's reads: its own bases and one document for the region's, with 250 nations in it (#1200);
   - dark: nothing followed, drawn, offered or sent in a real region;
   - the ops registered under `ca1`, gated before they are dispatched, and paced;
   - the drawing in the theme's own colours, each set for light and dark;

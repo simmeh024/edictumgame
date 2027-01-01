@@ -16,6 +16,7 @@ database.
 | `caForces/{uid}` | the army record: `{div, rs, rv, …}`, its divisions with their battalion slots and each base's reserve ([docs/ca-divisions.md](ca-divisions.md), #800) | that nation alone | the server |
 | `caForces/{uid}/{kind}/{id}` | the rest of its forces, one collection per kind | that nation alone | the server |
 | `caPublic/{uid}` | the public summary: `{v, t, reg, bases, title?, sf?, bl?, wn?, ag?}` | anyone | the server |
+| `caBaseMap/{region}` | every public summary of the region in one document, which the region's pages follow ([docs/ca-base-map.md](ca-base-map.md), #1200) | anyone | the server |
 | `caNpc/{region}` | when the server last looked at that region's computer nations, and how far it came ([docs/ca-npc-armies.md](ca-npc-armies.md), #810) | nobody | the server |
 
 A computer nation's id (`npc-…`) stands in the place of `{uid}` for its own army: the same documents and shapes, and an
@@ -95,19 +96,22 @@ a callable op or a field of a nation's record, so the gate's registries are unch
   - on its own: `await publicWrite(db, { uid, reg, src })`, which reads the switches and the thresholds itself (each
     cached for 30 seconds).
 
-  Write it whenever what it shows changes: a base founded, raised or lost, or the index crossing a threshold.
+  Write it whenever what it shows changes: a base founded, raised or lost, or the index crossing a threshold. Its copy on
+  the region's base map goes with it: the writers in `functions/ca-forces.js` write both, so never write `caPublic` yourself
+  ([docs/ca-base-map.md](ca-base-map.md); `test/ca-base-map.test.mjs` checks it). `publicKeep` also tells the writer the region
+  the summary was in, so that it leaves that region's map.
 - **A new view** (part 3) goes into `CA_VIEWS` with its fields, and into `viewOf` with a rule for each field.
 
 **When it goes.**
 
-- A nation that is gone (the referee's `forget`) loses its forces and its summary, with its ledger.
+- A nation that is gone (the referee's `forget`) loses its forces, its summary and its place on the base map, with its ledger.
 - Resetting the Forbidden Reach clears each test nation's forces and summary before it is founded again.
 
 ## Reads and writes
 
 | What | Reads | Writes |
 |---|---|---|
-| The public summary written | 0 (the switches and thresholds are cached) | 1 |
+| The public summary written | 0 (the switches and thresholds are cached) | 2: the summary, and its copy on the base map |
 | Another nation's summary read | 1 | 0 |
 | A nation's own forces read | 1 for the army, plus 1 per design or march | 0 |
 | A nation gone, or reset in the Reach | a listing of its documents | one per document |

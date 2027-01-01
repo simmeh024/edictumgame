@@ -53,13 +53,12 @@ function game(W = world()) {
   const hooks = { layers: [], legend: [], tip: [], panel: [], click: [], change: [] };
   const Tof = () => ({ byId: W.settled ? { me: 0, them: 1 } : { them: 1 }, owner: W.owner, list: [{ n: { name: 'Testland' }, col: '#a33' }, { n: { name: 'Otherland' }, col: '#33a' }] });
   const listen = [];
-  const fakeDb = {
-    collection: path => {
-      const q = { path, w: null, name: '', where(...a) { q.w = a; return q; }, as(n) { q.name = n; return q; },
-        onSnapshot(ok) { const l = { path, w: q.w, name: q.name, ok, off: false }; listen.push(l); return () => { l.off = true; }; } };
-      return q;
-    },
+  const follow = kind => path => {
+    const q = { path, w: null, name: '', where(...a) { q.w = a; return q; }, as(n) { q.name = n; return q; },
+      onSnapshot(ok) { const l = { kind, path, w: q.w, name: q.name, ok, off: false }; listen.push(l); return () => { l.off = true; }; } };
+    return q;
   };
+  const fakeDb = { collection: follow('collection'), doc: follow('doc') };
   const commitHooks = [], normHooks = [];
   const ctx = vm.createContext({
     Object, Array, Number, String, Math, Map, Set, JSON, Date, Promise, console, Uint32Array, crypto: globalThis.crypto, setTimeout: f => { W.timers = (W.timers || 0) + 1; return 0; }, clearTimeout: () => {},
@@ -566,13 +565,36 @@ test('dark: in a real region the page follows no base, draws none and offers non
   /* the Reach: both followed, by name; and stopped again when ca1 is off here */
   W.here = true; W.reg = 'forbidden';
   G.X.cabFollow();
-  assert.deepEqual(G.listen.map(l => [l.path, l.w && l.w.join(' '), l.name]), [['caForces/me/bas', null, 'ca.bases'], ['caPublic', 'reg == forbidden', 'ca.base-map']]);
+  assert.deepEqual(G.listen.map(l => [l.kind, l.path, l.w, l.name]), [['collection', 'caForces/me/bas', null, 'ca.bases'], ['doc', 'caBaseMap/forbidden', null, 'ca.base-map']]);
   G.X.cabFollow();
   assert.equal(G.listen.length, 2, 'followed once');
   W.here = false; W.reg = 'meridian';
   G.X.cabFollow();
   assert.ok(G.listen.every(l => l.off), 'both stopped');
   assert.equal(G.X.CAB.mine, null);
+});
+
+test('the page reads one document for every base of the region, and each nation’s title and reputation with them (#1200)', () => {
+  const G = game(), X = G.X, snap = d => ({ exists: d !== null, data: () => d });
+  X.cabFollow();
+  const [own, map] = G.listen;
+  assert.equal(G.listen.filter(l => l.kind === 'doc').length, 1); assert.equal(G.listen.length, 2, 'its own bases and the one document, whatever the region holds');
+  own.ok({ docs: [{ id: 'm1', data: () => ({ c: at(2, 2), nm: 'Camp Vigil', lv: 2, at: 1 }) }] });
+  /* no document yet: nothing but its own */
+  map.ok(snap(null)); assert.deepEqual(X.cabAll().map(b => b.id), ['m1']);
+  /* 250 nations in one document */
+  const n = Object.fromEntries(Array.from({ length: 250 }, (_, i) => ['u' + i, { bases: [{ id: 'b' + i, hex: 1000 + i, lv: 1, nm: 'Fort Ardent' }] }]));
+  n.me = { bases: [{ id: 'm1', hex: at(2, 2), lv: 2, nm: 'Camp Vigil' }], title: 'standing' };
+  n.them = { bases: [{ id: 't1', hex: at(4, 4), lv: 3, nm: 'Fort Thorne' }], title: 'great', bl: 5, wn: 2, ag: 7, sf: 9 };
+  const reads = X.CAB.reads; map.ok(snap({ v: 1, t: 1, reg: 'forbidden', ck: 1, n }));
+  assert.equal(X.CAB.reads, reads + 1, 'one answer'); assert.equal(X.cabAll().length, 252, 'every base, this nation’s own once');
+  assert.deepEqual({ ...X.cabAt(at(4, 4)) }, { id: 't1', hex: at(4, 4), lv: 3, nm: 'Fort Thorne', uid: 'them', mine: false });
+  assert.match(X.cabSpotWhy(at(4, 5), G.T(), 0), /too close to Fort Thorne|own land/);
+  assert.deepEqual(JSON.parse(JSON.stringify(X.CAB.sum.get('them'))), { title: 'great', bases: n.them.bases, bl: 5, wn: 2, ag: 7 });
+  assert.deepEqual(JSON.parse(JSON.stringify(X.CAB.sum.get('u3'))), { title: '', bases: n.u3.bases, bl: 0, wn: 0, ag: 0 });
+  /* a nation gone, and one with nothing to show */
+  map.ok(snap({ n: { x: {}, y: null } })); assert.deepEqual(X.cabAll().map(b => b.id), ['m1']); assert.equal(X.CAB.sum.get('x').title, '');
+  assert.ok(!/collection\('caPublic'\)/.test(PART), 'the page no longer follows the summaries one by one');
 });
 
 test('caBase and caBaseUp are ops of ca1’s: the gate refuses them before the civic callable dispatches them', () => {
@@ -585,7 +607,6 @@ test('caBase and caBaseUp are ops of ca1’s: the gate refuses them before the c
   assert.match(read('game/parts/js/0190-regions-after-load.js'), /const CA_OPS=caEach\(k=>k==='ca1'\?\['caResolve','caBase','caBaseUp'(,'[A-Za-z]+')*\]:\[\]\)/);
   assert.equal(F.FORCE_KINDS[B.BASE_KIND_COL], 'bases', 'a kind of the nation’s private forces');
   const rules = read('firestore.rules');
-  assert.ok(!rules.includes(B.BASE_REG), 'the region’s founding count has no rule: no client reads or writes it');
   assert.match(rules, /match \/caForces\/\{uid\} \{[\s\S]*?match \/\{kind\}\/\{id\} \{\s*allow read: if isSelf\(uid\);\s*allow write: if false;/, 'the nation reads its bases, no client writes them');
 });
 
