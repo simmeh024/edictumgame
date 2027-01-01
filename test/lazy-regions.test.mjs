@@ -50,7 +50,7 @@ const LAZY = WHOLE.map(R => R.id), OLD = LAZY.slice(0, 26);
 test('the regions are whole in the source, the twelve last, and the build splits every one but Meridian', () => {
   assert.deepEqual(WHOLE.slice(-12).map(R => R.id), NEW);
   assert.equal(WHOLE.length, 38, 'Meridian and 38 more: 39 regions');
-  assert.deepEqual(Object.keys(SPLIT.files).sort(), LAZY.slice().sort());
+  assert.deepEqual(Object.keys(SPLIT.files).sort(), LAZY.concat('forbidden').sort(), 'and the Forbidden Reach, which is in no list');
   assert.deepEqual(SLIM.map(R => R.id), LAZY, 'in the same order');
   assert.deepEqual(SLIM.filter(R => R.lz === 2).map(R => R.id), ['terra'], 'Terra alone has neither a frontier nor Southern Reaches');
   assert.match(src, /const REGX_URLS=\/\*REGX_URLS\*\/\{\},REGX_AT=27;/);
@@ -329,4 +329,16 @@ test('Par Pari finds a computer nation’s flag whichever region it is from', as
   await tick();
   assert.equal(flag(far.id), JSON.stringify(far.flag) + 'Flag of ' + far.name);
   assert.equal(flag('npc-nobody'), '');
+});
+
+/* ── the Forbidden Reach, split the same way (1 January 2027) ── */
+test('the Forbidden Reach keeps in the game what any page may show of it; the rest is a file of its own', () => {
+  const at = s => structuredClone(vm.runInNewContext('(' + cut(s, 'const REGION_FR=', 'const REGIONS=[REGION_MER]').replace('const REGION_FR=', '').replace('/*FRX_END*/', '').trim().replace(/;$/, '') + ')'));
+  const W = at(src), L = at(SPLIT.code), D = detail('forbidden');
+  assert.deepEqual(Object.keys(L).sort(), ['cap', 'geo', 'id', 'lz', 'name', 'nn', 'short', 'the']); assert.equal(L.lz, 2, 'neither a frontier nor Southern Reaches'); assert.deepEqual(L.nn, W.npcs.map(n => n.name));
+  const { lz, nn, ...rest } = L; assert.deepEqual({ ...rest, ...D }, W, 'the two halves are the region');
+  assert.ok(!SPLIT.code.includes(W.desc) && !SPLIT.code.includes(W.npcs[0].voice.open), 'its texts left the game');
+  assert.ok(!SPLIT.brief.includes('npc-forbidden'), 'nor are its nations among those every page may ask for');
+  assert.match(src, /const who=regNpcNames\(R\),n=who\.length;/, 'the staff\'s page counts them by name');
+  assert.throws(() => splitRegions(src.replace('/*FRX_END*/', '')), /mark the Forbidden Reach once/);
 });

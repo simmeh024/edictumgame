@@ -16,7 +16,7 @@ of documents; in a real region it is up to about 250 for its players and 4 to 8 
 
 | Field | What it is |
 |---|---|
-| `n` | `{uid: {bases: [{id, hex, lv, nm?, air?, sea?}], title?, sf?, bl?, wn?, ag?}}`: each nation's public summary as it stands, without its `v`, `t` and `reg` |
+| `n` | `{uid: {bases: [{id, hex, lv, nm?, air?, sea?}], title?, sf?, bl?, wn?, ag?, mb?}}`: each nation's public summary as it stands, without its `v`, `t` and `reg` |
 | `ck` | when the document was last held against the summaries. Without it, it is not whole yet (below) |
 | `v`, `t`, `reg` | the version, when it last changed, the region |
 
@@ -26,6 +26,8 @@ of documents; in a real region it is up to about 250 for its players and 4 to 8 
   change at the same moment never write over each other.
 - **Titles and reputation are in it too**, because the page shows them for every nation: with the bases alone it would still
   have to read every summary.
+- **So is the mark of the military buildings that moved to a base** (`mb`, [ca-bld-move.md](ca-bld-move.md), #808): every page
+  reads it here, for every nation whose cities it draws.
 - It is not indexed (`firestore.indexes.json`): every nation's field would be an index entry of its own.
 - `caPublic/{uid}` stays, for whoever needs one nation: the battle forecast, the power check, the next writer of it.
 
@@ -36,13 +38,17 @@ transaction or batch, so a feature that founds, raises, moves or removes a base 
 
 | Writer | When |
 |---|---|
-| `publicSet`, `publicWrite` | a base founded, rebuilt, raised, moved, fallen or left behind; a title that changed; a new nation's protection; a computer nation's turn; Muster Day |
+| `publicSet`, `publicWrite` | a base founded, rebuilt, raised, moved, fallen or left behind; a title that changed; a new nation's protection; a computer nation's turn; Muster Day; the military buildings that move to the first base, on the go-live and with a first founding (#808) |
 | `publicBlame`, `publicWon`, `publicAggress` | a casus belli that ended without a battle; one that was met without a shot; a war without one |
 | `forcesForget` | a nation that is dissolved or founded again, a computer nation that fell, a reset of the Reach: it leaves the document |
 
 - A nation whose summary moves to another region leaves the old region's document in the same transaction (`publicKeep` tells
   the writer where it was).
 - A copy costs no read and one write.
+
+**Nobody else reads the summaries of a whole region** (`test/ca-base-map.test.mjs` checks the server's files and the page's). Muster
+Day's report, which the go-live step `buildings` shows too, takes the bases standing from the document (`mapLook`), and from
+the summaries only where it is not whole.
 
 ## The gap between bases
 
@@ -64,16 +70,22 @@ the first. The lock of its own that there was, `caBaseReg/{region}`, is gone.
   when they differ. The summaries are right: they are written from the bases' own documents. The function logs warn which
   nations were wrong, so that the cause can be found. At most 8 regions a tick (`MAP_TICK_MAX`), the longest ago first.
 
+**Through the go-live and back** (#778): the steps `muster`, `buildings` and `npcs` each write a nation's summary and its copy in one
+transaction, one nation after another in a region, so the document is right after every step and after one that failed half-way.
+Turning ca1 back changes nothing in it: no page follows it any more, no writer is let in, and a nation dissolved meanwhile leaves
+it. Live again, the steps go on from it. In the Forbidden Reach, where nations may have moved their buildings before this document
+exists, their pages see those marks once the tick has built it.
+
 ## Its size
 
 A document may hold 1,048,576 bytes. With the longest names and every mark set:
 
 | Region | Bases a nation | Bytes |
 |---|---|---:|
-| 250 nations | 7, the most today: four by size, one each for a General Staff and High Command, and Muster Day's | 153,000 |
-| 300 nations (Terra) | 7 | 183,600 |
-| 300 nations | 12, the most a summary shows (`MAX_BASES`) | 294,600 |
-| 250 nations | 3, without marks | 59,000 |
+| 250 nations | 7, the most today: four by size, one each for a General Staff and High Command, and Muster Day's | 155,800 |
+| 300 nations (Terra) | 7 | 186,900 |
+| 300 nations | 12, the most a summary shows (`MAX_BASES`) | 297,900 |
+| 250 nations | 3, with a short name, a title and the buildings' mark | 61,800 |
 
 - At 12 bases a nation, more than 1,000 nations would fit.
 - **When to split it:** the daily check logs an error for a region over 600,000 bytes (`MAP_WARN`): about 26 bases for each of 300
@@ -104,9 +116,11 @@ refused before it reads anything, the tick stops before it (`caResolveTick`), an
 - `test/ca-base-map.test.mjs` (in `test:fx`): each writer's copy beside its summary, in any order in one run; a nation gone or moved; a
   founding's reads in a region of 250 nations and of 1; the gap from the document alone; the first founding without a whole
   document; the daily check; the tick in the Reach and in the real regions; dark; the size; the rules, the index, and that no other
-  file writes a summary.
+  file writes a summary, or reads those of a whole region; with the military buildings' move (#808), a first founding after the muster,
+  and the document after each step of the go-live, the turn-back and live again.
 - `test/ca-base-map-store.test.mjs` (in `test:admin`), on the emulators: a founding's reads counted on the real client; foundings side by
-  side; the move; the first founding; a nation forgotten; the check; a real region with the switch off and on.
+  side; the move; the first founding; a nation forgotten; the check; a real region with the switch off and on; the go-live's own steps
+  in order with the turn-back (#808).
 - `test/ca-forces-rules.test.mjs` (`npm run test:rules`): who reads and writes it.
 - `test/ca-bases.test.mjs`: the page's reads, one document for 250 nations; dark, none.
 - `test/ca-base-e2e.mjs` (`npm run test:ca-base`), in a browser: a base founded is in the document beside a foreign one, and the page

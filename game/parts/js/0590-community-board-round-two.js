@@ -465,6 +465,7 @@ function bgLoad(){
   bgApi().then(a=>a?a.mine():[]).then(list=>{BG.list=Array.isArray(list)?list:[];if(BG.list.some(b=>b&&(b.st==='seen'||b.st==='fixed')))achFlag('bgok');BG.lbusy=false;if(S.view==='bugs')render();},
     ()=>{BG.lbusy=false;BG.lerr='Your reports could not be loaded.';if(S.view==='bugs')render();});
 }
+/*@lazy-page pages*/
 function bgView(){
   const head=`<header class="vh"><p class="eyebrow">Help the team</p><h1>Report a bug</h1><p>Something broken, wrong or strange? Tell the team what happened. Every report is read, and below the form you see what became of yours.</p></header>`;
   if(!S.db||S.mode==='local')return head+`<div class="info">Bug reports need a connection to the game. Reload the page when you are back online, or write to <a href="mailto:${CONTACT}">${CONTACT}</a>.</div>`;

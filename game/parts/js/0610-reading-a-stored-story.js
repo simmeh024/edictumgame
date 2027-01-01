@@ -702,6 +702,7 @@ function wndSVG(done,frac,o){
     ${rays}${body}${scaf}${party}${crowd}</svg>`;
 }
 /* ── the page ── */
+/*@lazy-page pages*/
 function wndView(now){
   const n=S.nation;if(!n)return '';const W=wndState(),fin=W.done>=WND_N,st=stockNow(n,now),mine=W.who.find(x=>x.me);
   const gave=wndMine(n)?n.wnd.g||[]:[];

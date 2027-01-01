@@ -1,6 +1,6 @@
 /* One document a region with every nation's public summary in it: the base map (#1200; docs/ca-base-map.md).
 
-   caBaseMap/{reg} {v, t, reg, ck?, n: {uid: {bases: [{id, hex, lv, nm?, air?, sea?}], title?, sf?, bl?, wn?, ag?}}}
+   caBaseMap/{reg} {v, t, reg, ck?, n: {uid: {bases: [{id, hex, lv, nm?, air?, sea?}], title?, sf?, bl?, wn?, ag?, mb?}}}
      n   each nation's public summary, caPublic/{uid}, as it stands, without its v, t and reg
      ck  when the document was last held against the summaries. Without it the document is not whole yet: it has only the
          nations written since it began, and a writer that needs every base reads the summaries once and makes it whole
@@ -10,6 +10,9 @@
    alone (game/parts/js/2026-12-18-ca-bases.js); a founding, a move and a computer nation's new base read it in their
    transaction (mapRead). That read is the region's founding lock too: two foundings side by side both read the document and
    both write it, so Firestore makes one follow the other, and the second sees the first.
+
+   mb is in it as the rest is (#808, functions/ca-bld-move.js): every page reads here that a nation’s military buildings have
+   moved to its base.
 
    Who writes it: whatever writes a summary. functions/ca-forces.js writes the summary and its copy here together, in the
    same transaction or batch (publicSet, publicBlame, publicWon, publicAggress, forcesForget), so a base founded, raised,
@@ -74,6 +77,8 @@ export async function mapRead(tx, db, reg) {
   if (s.exists && fin(s.get('ck'))) return { n: plain(s.get('n')) ? s.get('n') : {}, seal: false };
   return { n: facesOf(await tx.get(summaries(db, reg))), seal: true };
 }
+/* the same for a report, outside a transaction and without writing (functions/ca-muster-day.js) → uid → summary */
+export const mapLook = async (db, reg) => (await mapRead({ get: x => x.get() }, db, reg)).n;
 /* before the transaction writes its own nation's summary */
 export function mapSeal(w, db, reg, M, now) {
   if (M.seal) w.set(mapRef(db, reg), { v: 1, t: now, reg, ck: now, n: M.n });

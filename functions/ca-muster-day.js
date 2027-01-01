@@ -8,9 +8,9 @@
        (kind build, origin muster);
      - its first base, free: a Fort near its capital, on an empty hex (musterSpot, below), at level 1. It is marked mu, so
        it counts neither against the bases the nation may hold nor in the price of its next (ca-base-levels.js), and it
-       may be moved once, free, within the first week of the region's own time (caBaseMove, below; mvu). Its level
-       follows the buildings it receives on Muster Day (#808). A nation that holds a base already (a tester in the
-       Forbidden Reach) gets none: its divisions stand at its first base;
+       may be moved once, free, within the first week of the region's own time (caBaseMove, below; mvu). The nation's
+       military buildings then move in from its cities, and its level follows them (functions/ca-bld-move.js, #808). A
+       nation that holds a base already (a tester in the Forbidden Reach) gets none: its divisions stand at its first base;
      - its divisions: the formula's two, the first its Guard, each with one battalion of each model, Green, at readiness
        grade V and full. Mustered battalions are not held to the slot caps (idea 438): one over battalion.max may give units
        away but takes none (ca-div-core.js), and the two divisions may stand over their base's room the same way;
@@ -48,15 +48,17 @@ import { defaultDb, frDb } from './db.js';
 import { CA_REG, caParts, caRegionOf } from './ca-gate.js';
 import { caCfgLoad, caCfgGet, caCfgPeek } from './ca-config.js';
 import { ledgerLoad, ledgerSeal } from './ca-ledger.js';
-import { CA_FORCES, CA_PUBLIC, TITLE_CFG, forcesGate, forcesRef, forcesSet, publicKeep, publicRef, publicSet } from './ca-forces.js';
+import { CA_FORCES, TITLE_CFG, forcesGate, forcesRef, forcesSet, publicKeep, publicRef, publicSet } from './ca-forces.js';
 import { powerOf } from './ca-power.js';
 import { designsOf } from './ca-designs.js';
 import { publicBase } from './ca-base-levels.js';
-import { mapBases, mapRead, mapSeal } from './ca-base-map.js';
+import { mapBases, mapLook, mapRead, mapSeal } from './ca-base-map.js';
 import { BASE_KIND_COL, BASE_WORDS, BASE_CFG, baseName, baseSpotProblem, hexDistIn, madeLand, regionGrid, regionLand } from './ca-bases.js';
 import { MUSTER_KEYS, brigadesOf, musterCfg, musterOf } from './ca-muster.js';
 import { rdModsOf } from './ca-ready-mods.js';
 import { rdMax } from './ca-ready-core.js';
+import { BLD_TOP } from './ca-bld-core.js';
+import { movedIn, movedOf } from './ca-move-core.js';
 import { regionMs } from './forbidden.js';
 import { nationText } from './nationtext.js';
 import DATA from './civic-data.json' with { type: 'json' };
@@ -187,21 +189,21 @@ function rowOf(uid, name, M, spot, have, already, note) {
 /* ── one region ── */
 
 /* everything the region's muster reads, at once: its nations (records and army numbers), free cities, the bases standing
-   (every nation's public summary) and each nation's army record (whether it is mustered) */
+   (the region's base map, #1200) and each nation's army record (whether it is mustered) */
 async function regionRead(db, reg) {
-  const [nq, fq, pq] = await Promise.all([
+  const [nq, fq, faces] = await Promise.all([
     db.collection('nations').where('reg', '==', reg).select('reg', 'army', 'name', 'j', 'z').get(),
     db.collection('freeCities').where('reg', '==', reg).select('c', 'st').get(),
-    db.collection(CA_PUBLIC).where('reg', '==', reg).get(),
+    mapLook(db, reg),
   ]);
   const ids = nq.docs.map(d => d.id).filter(uidOk), forces = [];
-  for (let i = 0; i < ids.length; i += 100) forces.push(...await db.getAll(...ids.slice(i, i + 100).map(u => forcesRef(db, u)), { fieldMask: ['mu'] }));
-  const mu = new Map(forces.map(s => [s.id, s.exists && plain(s.get('mu'))]));
-  const pub = new Map(pq.docs.map(s => [s.id, Array.isArray(s.get('bases')) ? s.get('bases') : []]));
+  for (let i = 0; i < ids.length; i += 100) forces.push(...await db.getAll(...ids.slice(i, i + 100).map(u => forcesRef(db, u)), { fieldMask: ['mu', 'mb'] }));
+  const mu = new Map(forces.map(s => [s.id, s.exists && plain(s.get('mu'))])), mb = new Map(forces.map(s => [s.id, s.exists && movedIn({ mb: s.get('mb') }, reg)]));
+  const pub = new Map(Object.entries(faces).map(([uid, x]) => [uid, plain(x) && Array.isArray(x.bases) ? x.bases : []]));
   const free = new Set(fq.docs.filter(s => s.get('st') === 'free').map(s => s.get('c')).filter(Number.isInteger));
   const nations = nq.docs.filter(d => uidOk(d.id)).map(d => {
     const rec = savedOf(d);
-    return { uid: d.id, name: text(d.get('name'), 80) || text(rec.name, 80), army: d.get('army'), rec, founded: fin(rec.founded) ? rec.founded : 0, mustered: !!mu.get(d.id) };
+    return { uid: d.id, name: text(d.get('name'), 80) || text(rec.name, 80), army: d.get('army'), rec, founded: fin(rec.founded) ? rec.founded : 0, mustered: !!mu.get(d.id), moved: !!mb.get(d.id) };
   }).sort((a, b) => a.founded - b.founded || (a.uid < b.uid ? -1 : 1));
   return { nations, pub, free };
 }
@@ -217,18 +219,20 @@ export async function musterRegionPlan(db, reg, vals, now = Date.now()) {
   const claims = new Map(nations.map(n => [n.uid, new Set(claimsOf(n.rec))]));
   const rows = [];
   for (const n of nations) {
+    /* the military buildings that would move to its base (#808): {base key: level}, waiting in its cities while it has none */
+    const B = n.moved ? {} : movedOf(n.rec), put = (row, at) => rows.push(Object.keys(B).length ? { ...row, bld: B, ...(at ? {} : { wait: true }) } : row);
     const mine = (pub.get(n.uid) || []).filter(b => b && Number.isInteger(b.hex));
     let M = null;
     try { ({ M } = musterPlanOf(n.army, n.rec, vals, now)); } catch (e) { rows.push(rowOf(n.uid, n.name, null, null, '', n.mustered, text(String(e && e.message || e), 200))); continue; }
-    if (n.mustered) { rows.push(rowOf(n.uid, n.name, M, null, mine[0] ? mine[0].id : '', true, 'mustered already')); continue; }
-    if (mine.length) { rows.push(rowOf(n.uid, n.name, M, null, mine[0].id, false, '')); continue; }
+    if (n.mustered) { put(rowOf(n.uid, n.name, M, null, mine[0] ? mine[0].id : '', true, 'mustered already'), mine.length); continue; }
+    if (mine.length) { put(rowOf(n.uid, n.name, M, null, mine[0].id, false, ''), true); continue; }
     const cap = grid ? capOf(n.rec, grid.cols, grid.rows) : -1;
     const theirs = new Set();
     for (const [u, s] of claims) if (u !== n.uid) for (const c of s) theirs.add(c);
     const spot = cap < 0 || !grid || !land ? { c: -1, how: 'none' } : musterSpot({ cap, cols: grid.cols, rows: grid.rows, land, made: madeLand(n.rec), taken,
       mine: claims.get(n.uid), caps, theirs, bases, gap });
     if (spot.c >= 0) bases.push({ hex: spot.c });
-    rows.push(rowOf(n.uid, n.name, M, spot, '', false, spot.c < 0 ? (cap < 0 ? 'not on the map: its units wait for its first base' : 'no hex for a base: its units wait for its first base') : ''));
+    put(rowOf(n.uid, n.name, M, spot, '', false, spot.c < 0 ? (cap < 0 ? 'not on the map: its units wait for its first base' : 'no hex for a base: its units wait for its first base') : ''), spot.c >= 0);
   }
   return rows;
 }
@@ -296,9 +300,19 @@ export async function musterDry(db, { where = 'world', now = Date.now() } = {}) 
   out.digest = musterDigest(out);
   return out;
 }
+/* the military buildings in the totals (#808): n nations that move some, k how many of each, lv the level a new base would
+   stand at, wait the nations that keep theirs until they found a base, late those mustered before their buildings could move */
+function bldTotal(t, r) {
+  if (r.wait) { t.wait++; return; }
+  t.n++;
+  if (r.already) t.late++;
+  for (const k of Object.keys(r.bld)) t.k[k] = (t.k[k] || 0) + 1;
+  if (r.base && r.base.c >= 0) { const lv = Math.min(BLD_TOP, Math.max(...Object.values(r.bld))); t.lv[lv] = (t.lv[lv] || 0) + 1; }
+}
 export function totalsOf(rows) {
-  const t = { nations: rows.length, todo: 0, already: 0, units: 0, mix: {}, divisions: 0, bases: 0, how: Object.fromEntries(SPOT_HOW.map(h => [h, 0])), have: 0, loose: 0, problems: 0 };
+  const t = { nations: rows.length, todo: 0, already: 0, units: 0, mix: {}, divisions: 0, bases: 0, how: Object.fromEntries(SPOT_HOW.map(h => [h, 0])), have: 0, loose: 0, problems: 0, bld: { n: 0, k: {}, lv: {}, wait: 0, late: 0 } };
   for (const r of rows) {
+    if (r.bld) bldTotal(t.bld, r);
     if (r.already) { t.already++; continue; }
     if (!r.units) { t.problems++; continue; }
     t.todo++; t.units += r.units;
@@ -309,8 +323,9 @@ export function totalsOf(rows) {
   }
   return t;
 }
-/* what a confirmation must match: the nations, which are mustered already, and where each base would stand */
-export const musterDigest = D => sha(JSON.stringify(D.rows.map(r => [r.reg, r.uid, !!r.already, r.base ? r.base.c ?? r.base.have : '']))).slice(0, 16);
+/* what a confirmation must match: the nations, which are mustered already, where each base would stand, and whose buildings
+   are still to move */
+export const musterDigest = D => sha(JSON.stringify(D.rows.map(r => [r.reg, r.uid, !!r.already, r.base ? r.base.c ?? r.base.have : '', !!(r.already && r.bld && !r.wait)]))).slice(0, 16);
 /* the report's totals in words, as the go-live step's dry run lists them (at most 20 lines) */
 export function musterLines(D) {
   const t = D.totals, out = [];
@@ -368,8 +383,11 @@ export async function musterAdmin(actor, data) {
     if (D.missing.length) throw new HttpsError('failed-precondition', `Muster Day needs these numbers first: ${D.missing.join(', ')}.`, { code: 'ca_cfg_unset' });
     if (text(d.digest, 40) !== D.digest) throw new HttpsError('failed-precondition', 'Something changed since the dry run. Run it again and read it before you muster.', { code: 'ca_changed' });
     const r = await musterRun(db, { where: 'reach' });
+    /* and their military buildings, those of a nation mustered before too (#808) */
+    const { moveRun } = await import('./ca-bld-move.js'), B = await moveRun(db, { where: 'reach' });
+    r.failed.push(...B.failed); r.moved = B.n;
     await defaultDb().collection('adminAudit').doc().set({ actor, action: 'ca_muster_reach', target: 'forbidden', name: 'Muster Day in the Forbidden Reach',
-      reason: `${r.n} test nation${r.n === 1 ? '' : 's'} mustered, ${r.already} already${r.failed.length ? `, ${r.failed.length} failed` : ''}`, outcome: r.failed.length ? 'failed' : 'completed', at: FieldValue.serverTimestamp() });
+      reason: `${r.n} test nation${r.n === 1 ? '' : 's'} mustered, ${r.already} already; the military buildings of ${r.moved} moved to a base${r.failed.length ? `, ${r.failed.length} failed` : ''}`, outcome: r.failed.length ? 'failed' : 'completed', at: FieldValue.serverTimestamp() });
     return r;
   }
   throw new HttpsError('invalid-argument', 'Unknown console request.');

@@ -75,6 +75,7 @@ import { jvLive } from './venture-rules.js';
 import { caParts, caRegionOf } from './ca-gate.js';
 import { caCfgLoad, caCfgGet } from './ca-config.js';
 import { num, warOf, shielded, conqCapOf, CONQ_WIN } from './war-rules.js';
+import { bldHQ } from './ca-bld-core.js';
 import { rdModsOf } from './ca-ready-mods.js';
 import { RD_KEYS, rdFast, rdMax, rdNow, rdOf, rdStep } from './ca-ready-core.js';
 import { GROUND_MAX, MARCH_WHY, groundChange, groundOwners, MARCH_HOLD, marchAt, marchCfg, marchCheck, marchHolds, marchHome, marchPace, marchRefund, marchRules, marchShare, marchTimes, marchSea } from './ca-march-core.js';
@@ -326,7 +327,7 @@ export async function marchDepart(tx, db, { uid, reg, parts, cfg, q, now = Date.
     const r = marchReady(cfg.vals, D, base, rec, reg, now);
     if (!(r.p >= 1)) throw refuse('ca_mar_ready', { next: r.next });
     rd = { gr: r.gr, p: r.p - 1, t: r.t };
-    const cap = conqCapOf(rec, now), mine2 = s => s.get('reg') === reg;
+    const cap = conqCapOf(rec, now, bldHQ(mine.docs.map(s => s.data()).filter(b => b.reg === reg))), mine2 = s => s.get('reg') === reg;
     /* a battle won whose conquest its game has saved already is in the record's count (#831) */
     const saved = new Set((Array.isArray(rec.conq) ? rec.conq : []).filter(e => plain(e) && !e.n).map(e => e.c + ':' + e.t));
     const on = held.docs.filter(mine2).length + won.docs.filter(s => mine2(s) && s.get('cs') !== true && !saved.has(s.get('to') + ':' + s.get('cw'))).length;

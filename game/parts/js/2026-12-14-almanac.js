@@ -239,6 +239,7 @@ function almTop(now){return '';}
 function almSide(n,now){return almRemCard()+almDaily(n,now);}
 function almNext4(ev,now){const up=ev.filter(x=>x.at>now&&almVis(x)&&!x.ev);const pick=up.filter(x=>x.u||almOn(x)).slice(0,4);for(const x of up){if(pick.length>=4)break;if(!pick.includes(x))pick.push(x);}
   return pick.sort((a,b)=>a.at-b.at);}
+/*@lazy-page pages*/
 function almView(now){
   const n=S.nation;almLoad();almHello();const {ev,sp}=almAll(n,now),zone=almZone();
   if(ALM.seen<now-3600e3){ALM.seen=now;almSave();}

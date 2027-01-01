@@ -216,10 +216,10 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
 function fbrObsSection(){
   const R=REG_BY_ID[FBR_REG];
   if(!S.isOwner||!R)return '';
-  const n=R.npcs.length;
+  const who=regNpcNames(R),n=who.length;
   return `<section class="section fbra-obs" aria-labelledby="fbra-obs-h"><h2 class="h2" id="fbra-obs-h">The region</h2>
     <p>${esc(cap1(R.name))} is in no list of regions: nobody can see it, found in it or move to it, and nothing of it counts anywhere. Its map is drawn in the page, and everything saved in it lives in the Reach&rsquo;s own Firestore database, which only admins and test accounts may read. Observing opens it read-only, and reads that database; nothing is saved from that tab.</p>
-    <ul class="fbra-facts"><li><b>${fmt0(n)}</b> computer ${n===1?'nation':'nations'}${n?`: ${esc(R.npcs.map(x=>x.name).join(', '))}`:''}</li>
+    <ul class="fbra-facts"><li><b>${fmt0(n)}</b> computer ${n===1?'nation':'nations'}${n?`: ${esc(who.join(', '))}`:''}</li>
     <li><b>${esc(regClimate(R))}</b> &middot; ${esc(R.short)}</li>
     <li>Room for <b>${fmt0(regCap(FBR_REG))}</b> active nations</li></ul>
     <div class="row"><button type="button" class="btn" data-act="fbra-observe">Observe the Forbidden Reach</button><span class="hint" id="fbra-obs-hint">Read-only. Return to your nation from the banner at the top of the page.</span></div></section>`;

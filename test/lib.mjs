@@ -184,7 +184,9 @@ export async function settle(p,good){
 // Existing suites exercise established nations; the onboarding suite keeps the new-player record.
 // Founding opens the map to claim the first land; these suites start from the Nation page, as before.
 export async function establish(p){await p.evaluate(()=>{if(!G.S.nation?.onb)return;const n=G.clone(G.S.nation);delete n.onb;G.commit(n);G.PG.saveSoon();G.render();});if(await p.evaluate(()=>G.S.view==='map'))await nav(p,'nation');}
-export const nav = async (p, v) => { await p.evaluate(v => document.querySelector(`.nav [data-v="${v}"]`).click(), v); if (v === 'help') await p.waitForSelector('.help .help-sec'); /* the guide is a file of its own */ await sleep(250); };
+export const nav = async (p, v) => { await p.evaluate(v => document.querySelector(`.nav [data-v="${v}"]`).click(), v); if (v === 'help') await p.waitForSelector('.help .hp-front, .help .help-sec'); /* the guide is a file of its own */ await sleep(250); };
+/* a topic of How to play, on its own page */
+export const helpAt = async (p, k) => { await p.evaluate(k => { location.hash = '#help/' + k; }, k); await p.waitForSelector('.help #help-' + k); await sleep(250); };
 /* a page of the Diplomacy page: its group in the top row, then its own tab in the row under it (a group of one page has
    none). The tab ids (#dp-tab-<k>) stay, but only the open group's row shows */
 export async function dpTab(p, k) {
@@ -309,13 +311,13 @@ export async function clearEmulators() {
   await fetch(`http://${AUTH_HOST}/emulator/v1/projects/${PROJECT}/accounts`, { method: 'DELETE' });
 }
 // the Auth emulator accepts "Bearer owner" as an admin credential
-/* a nation's public summary in the Forbidden Reach's database, and its copy on the region's base map, which is what a page reads
+/* a nation's public summary in the Forbidden Reach's database (or db), and its copy on the region's base map, which is what a page reads
    (functions/ca-base-map.js, #1200): as the server writes them together. The map stays without its mark of being whole, so the
    first founding reads the summaries */
-export async function putSummary(uid, doc) {
+export async function putSummary(uid, doc, db = 'forbidden') {
   const val = v => typeof v === 'number' ? { integerValue: String(v) } : typeof v === 'boolean' ? { booleanValue: v } : Array.isArray(v) ? { arrayValue: { values: v.map(val) } } : v && typeof v === 'object' ? { mapValue: { fields: all(v) } } : { stringValue: String(v) };
   const all = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, val(v)])), { v, t, reg, ...face } = doc;
-  const patch = (path, o) => fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/forbidden/documents/${path}`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: all(o) }) }).then(r => r.status === 200);
+  const patch = (path, o) => fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/${db}/documents/${path}`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 'Bearer owner' }, body: JSON.stringify({ fields: all(o) }) }).then(r => r.status === 200);
   return await patch('caPublic/' + uid, doc) && await patch(`caBaseMap/${reg}?updateMask.fieldPaths=${encodeURIComponent('n.`' + uid + '`')}`, { n: { [uid]: face } });
 }
 export async function setClaims(uid, claims) {

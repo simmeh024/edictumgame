@@ -15,16 +15,23 @@
 // The file gets the game's names it uses as one object (__lz), read when it arrives (as hand-written lazy pages do with
 // G); a name the game assigns again later, in a function, is read through it every time instead, so the file never holds
 // an old one.
+//
+// A page can also be marked alone, with /*@lazy-page <name>*/ just before the function that draws it, outside any section
+// (1 January 2027). The function and everything that only such pages use then go into that section, wherever in the parts
+// they are written: the build works out what that is (gathered, below), so nothing else is marked. Listeners stay.
 import { parse } from 'acorn';
 import { fileURLToPath } from 'node:url';
 
 const P = '__lz'; // the file's one parameter: what the game lends it (G in a hand-written lazy page; here a name the game never uses)
 const FN = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']);
-const OPEN = /^@lazy ([a-z][a-z0-9]*(?:-[a-z0-9]+)*)$/, END = /^@lazy-end$/, VIEW = /^@lazy-view$/;
+const OPEN = /^@lazy ([a-z][a-z0-9]*(?:-[a-z0-9]+)*)$/, END = /^@lazy-end$/, VIEW = /^@lazy-view$/, PAGE = /^@lazy-page ([a-z][a-z0-9]*(?:-[a-z0-9]+)*)$/;
 const LISTENER = /^(?:(?:document|window)\.)?addEventListener$|^setInterval$/;
 // sections the game fetches as soon as it runs, for every player, as it does the story text: "after" holds the parts
 // that are lazy by default (scripts/lazy-default.mjs); any other section is fetched when one of its pages is drawn
 export const AT_START = new Set(['after']);
+// the pages marked one by one (/*@lazy-page pages*/): fetched quietly once the files the first page uses are in (lzSoon
+// in 1250-lazy-pages.js), or at once when such a page is opened before that
+export const SOON = new Set(['pages']);
 // sections whose lists parts all over the game add to (HELP_EXT.push({…}), HELP_SUM.x=…, helpPage=(f=>…)(helpPage)): a
 // statement in no other section than "after" that, as the game starts, touches only such a section's names moves with
 // it, unmarked. One that touches anything else then stays, and the list with it: the build's report says which.
@@ -127,6 +134,22 @@ function references(stmt, top) {
   walk(stmt, top, 0);
   return out;
 }
+/* the top-level names a statement writes into as it runs: x=…, x.y=…, x.push(…), Object.assign(x,…); mine: the identifier
+   nodes that are the game's own names (references) */
+const PUTS = new Set(['push', 'unshift', 'splice', 'set', 'add']);
+function written(stmt, mine) {
+  const out = new Set(), root = n => { while (n && (n.type === 'MemberExpression' || n.type === 'ChainExpression')) n = n.type === 'ChainExpression' ? n.expression : n.object; if (n && mine.has(n)) out.add(n.name); };
+  (function walk(n) {
+    if (!n || typeof n.type !== 'string' || FN.has(n.type)) return;
+    if (n.type === 'AssignmentExpression') root(n.left); else if (n.type === 'UpdateExpression') root(n.argument);
+    else if (n.type === 'CallExpression' && n.callee.type === 'MemberExpression' && !n.callee.computed) {
+      if (PUTS.has(n.callee.property.name)) root(n.callee.object);
+      else if (n.callee.object.type === 'Identifier' && n.callee.object.name === 'Object' && /^(assign|definePropert(y|ies))$/.test(n.callee.property.name)) root(n.arguments[0]);
+    }
+    for (const v of Object.values(n)) if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v.type === 'string') walk(v);
+  })(stmt);
+  return out;
+}
 /* the names a script uses and declares nowhere in it: the page's own (document, Math…), and any it has not been given */
 export function freeNames(src) {
   const ast = parse(src, { ecmaVersion: 'latest', sourceType: 'script' }), top = new Scope(null);
@@ -159,16 +182,17 @@ export function lazySplit(script) {
   const lineOf = pos => { let lo = 0, hi = breaks.length; while (lo < hi) { const m = (lo + hi) >> 1; if (breaks[m] < pos) lo = m + 1; else hi = m; } return lo + 1; };
   // sections: each marker sits between two of the game function's statements
   const at = pos => { let lo = 0, hi = stmts.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (stmts[m].end <= pos) lo = m + 1; else if (stmts[m].start >= pos) hi = m - 1; else return m; } return -1; };
-  const section = new Array(stmts.length).fill(null), views = new Set();
+  const section = new Array(stmts.length).fill(null), views = new Set(), pages = new Map(); // pages: a function marked /*@lazy-page <name>*/ → its section
   let open = null;
   const markers = comments.filter(c => c.start > body.start && c.end < body.end);
   if (markers.length !== comments.length) fail('a marker outside the game\'s function (line ' + lineOf(comments.find(c => !markers.includes(c)).start) + ')');
   let k = 0;
   for (const c of markers) {
-    const inside = at(c.start);
-    if (VIEW.test(c.text)) {
+    const inside = at(c.start), page = PAGE.exec(c.text);
+    if (VIEW.test(c.text) || page) {
       const next = stmts.find(s => s.start >= c.end);
-      if (!next || next.type !== 'FunctionDeclaration' || /\S/.test(script.slice(c.end, next.start))) fail('/*@lazy-view*/ must come just before a function declaration (line ' + lineOf(c.start) + ')');
+      if (!next || next.type !== 'FunctionDeclaration' || /\S/.test(script.slice(c.end, next.start))) fail('/*' + c.text + '*/ must come just before a function declaration (line ' + lineOf(c.start) + ')');
+      if (page) pages.set(next, page[1]);
       views.add(next); continue;
     }
     if (inside >= 0) fail('/*' + c.text + '*/ is inside a statement, which starts ' + JSON.stringify(script.slice(stmts[inside].start, stmts[inside].start + 80)) + ': put it between statements');
@@ -181,6 +205,12 @@ export function lazySplit(script) {
     } else fail('unknown marker /*' + c.text + '*/ (line ' + lineOf(c.start) + ')');
   }
   if (open) fail('a section opened on line ' + open.line + ' does not end');
+  // (a part that is lazy by default marks its pages this way too: they are in "after" until now)
+  for (const [s, name] of pages) {
+    const i = stmts.indexOf(s); if (section[i] && !AT_START.has(section[i])) fail('/*@lazy-page ' + name + '*/ ' + s.id.name + ' is in the section ' + section[i] + ': mark it /*@lazy-view*/ there');
+    if (markers.some(c => (OPEN.exec(c.text) || [])[1] === name)) fail('the section ' + name + ' gathers what its pages use: it cannot be opened with /*@lazy ' + name + '*/ as well');
+    section[i] = name;
+  }
   for (const s of views) if (!section[stmts.indexOf(s)]) fail('/*@lazy-view*/ ' + s.id.name + ' is not in a section');
   // the game's own names, and what each statement reads and writes of them
   const top = new Scope(null);
@@ -201,6 +231,29 @@ export function lazySplit(script) {
   // starts is the section's own: what it does inside functions is the file's business
   const initRefs = x => x.refs.filter(r => !r.inFn && declAt.has(r.name));
   const other = x => !x.decl && !listener(x.s) && initRefs(x).length > 0 && !PROBE.test(script.slice(x.s.start, x.s.end));
+  /* the pages marked one by one (pages): a statement goes with them when nothing that runs or stays reaches it but through
+     them. What runs as the game starts reaches what it mentions; a name reaches what writes into it then (LIST.push(…)
+     belongs to LIST). What two such sections share stays in the game. This only names the candidates: whether each may
+     really move is settled below, as for any section */
+  const gathered = new Map();
+  if (pages.size) {
+    const free = i => !section[i] || AT_START.has(section[i]) || pages.has(stmts[i]), put = new Map(), roots = [], seeds = [];
+    info.forEach((x, i) => {
+      if (pages.has(stmts[i])) { seeds.push(i); return; }
+      if (x.decl) { if (!free(i)) roots.push(i); return; }
+      const w = free(i) && other(x) ? [...written(x.s, new Set(x.refs.map(r => r.node)))] : [];
+      if (!w.length) roots.push(i); else for (const n of w) { const d = declAt.get(n); if (!put.has(d)) put.set(d, []); put.get(d).push(i); }
+    });
+    const reach = from => {
+      const seen = new Set(from), q = [...from];
+      for (let i; (i = q.pop()) !== undefined;) for (const d of [...info[i].refs.map(r => declAt.get(r.name)), ...(put.get(i) || [])])
+        if (d !== undefined && !seen.has(d) && !pages.has(stmts[d])) { seen.add(d); q.push(d); }
+      return seen;
+    };
+    const rest = reach(roots), by = new Map();
+    for (const name of new Set(pages.values())) for (const i of reach(seeds.filter(i => pages.get(stmts[i]) === name))) if (!rest.has(i)) by.set(i, by.has(i) && by.get(i) !== name ? null : name);
+    for (const [i, name] of by) if (name && free(i) && !listener(stmts[i])) { section[i] = name; gathered.set(i, name); }
+  }
   info.forEach((x, i) => {
     if (section[i] && !AT_START.has(section[i]) || !other(x)) return;
     const to = new Set(initRefs(x).map(r => section[declAt.get(r.name)]));
@@ -276,8 +329,10 @@ export function lazySplit(script) {
     const api = declAt.has('LZ_API') ? stmts[declAt.get('LZ_API')].end : body.end - 1;
     edits.push({ start: api, end: api, text: '\nLZ_API' + key + '=()=>({' + lendList.concat(lateList.map(n => 'get ' + n + '(){return ' + n + '}')).join(',') + '});\n' });
     if (AT_START.has(name)) edits.push({ start: body.end - 1, end: body.end - 1, text: '\nlzLoad(' + JSON.stringify(name) + ').catch(()=>{});\n' });
+    else if (SOON.has(name)) edits.push({ start: body.end - 1, end: body.end - 1, text: '\nlzSoon(' + JSON.stringify(name) + ');\n' });
     report[name] = { moved: idx.length, chars: idx.reduce((a, i) => a + stmts[i].end - stmts[i].start, 0), lend: lendList.length, late: lateList, views: entryList,
       stayed: stays.filter(i => section[i] === name).map(i => script.slice(stmts[i].start, Math.min(stmts[i].end, stmts[i].start + 70)).replace(/\s+/g, ' ')),
+      gathered: [...gathered].filter(([i, g]) => g === name && moved.get(i) === name).length,
       alone: [...alone].filter(([, g]) => g === name).map(([d]) => info[d].names[0]),
       stuck: GATHERS.has(name) ? stuck.map(i => 'line ' + lineOf(stmts[i].start) + ': ' + script.slice(stmts[i].start, stmts[i].start + 70).replace(/\s+/g, ' ') + ' touches ' + [...new Set(initRefs(info[i]).filter(r => section[declAt.get(r.name)] !== name).map(r => r.name))].join(', ')) : [],
       kept: info.map((x, i) => i).filter(i => section[i] === name && !moved.has(i) && !stays.includes(i)).map(i => (info[i].names.join(',') || script.slice(stmts[i].start, stmts[i].start + 60).replace(/\s+/g, ' ')) + ' (' + why.get(i) + ')') };

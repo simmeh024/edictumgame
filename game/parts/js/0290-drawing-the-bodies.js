@@ -569,6 +569,7 @@ VIEWS_EXT.space=now=>spView(now);
 const spBodyNow=()=>SPB[S.spBody==='mars'?'mars':'moon'];
 const spPeople=v=>v<1?fmt0(v*1e6)+' people':fmtPop(v)+' people';
 function spLunarAt(){const m=MILESTONES.find(m=>(m.b||[]).includes('lunar'));return m||null;}
+/*@lazy-page pages*/
 function spView(now){
   const n=S.nation,acc=spAccess(n,'moon',now),B=spBodyNow();
   const head=`<header class="vh"><p class="eyebrow">Ministry of Space Affairs</p><h1>Space</h1><p>One Moon and one Mars for the whole known world: nations from every region land on the same maps and race for the same ground. There is no war in space. The Outer Space Treaty forbids it, and the insurers would never allow it.</p></header>`;

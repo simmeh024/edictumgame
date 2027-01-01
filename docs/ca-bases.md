@@ -69,10 +69,12 @@ from the same variables. A Camp (level 2) adds towers, a Garrison (level 4) a th
 
 `bases.popFor` in `functions/ca-config.json`: a nation may hold one base from 10 million people, two from 25 million,
 three from 50 million and four from 100 million, and one more each for a General Staff and for its retool, High
-Command: six at most (idea 39). The base Muster Day gives (#807 marks it `mu: true`; docs/ca-muster.md) counts neither here nor in the
+Command: six at most (idea 39). A base's Staff HQ counts as a General Staff, and from level IV as High Command (#808;
+[ca-bld-move.md](ca-bld-move.md)). The base Muster Day gives (#807 marks it `mu: true`; docs/ca-muster.md) counts neither here nor in the
 price's number (idea 438).
 
-- **The page** reads them live: `popNow` and `gsOwn` (a General Staff counts while the nation holds its city). The
+- **The page** reads them live: `popNow` and `gsOwn` (a General Staff counts while the nation holds its city; once it
+  has moved to a base, always). The
   Cities page says how many the nation may hold, and when it holds them all, what brings the next: "One more comes at
   50 million people, or with a General Staff."
 - **The server** reads them from the saved record, in the founding transaction: the people with `popOf`

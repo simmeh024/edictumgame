@@ -1,6 +1,7 @@
 // One document a region with every nation's public summary (functions/ca-base-map.js, docs/ca-base-map.md; #1200), on the
 // stand-in Firestore: every writer of a summary writes its copy, a founding reads one document for the gap, the daily check
-// repairs a copy that differs, and nothing of it is read or written in a real region while ca1 is off.
+// repairs a copy that differs, and nothing of it is read or written in a real region while ca1 is off. With the military buildings
+// that move to the first base (#808): the mark and the raised base are in it after each step of the go-live and the turn-back.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -8,6 +9,11 @@ import { fakeDb } from './ca-fake-db.mjs';
 import * as M from '../functions/ca-base-map.js';
 import * as F from '../functions/ca-forces.js';
 import * as B from '../functions/ca-bases.js';
+import { musterNation, musterRegionPlan } from '../functions/ca-muster-day.js';
+import { moveNation } from '../functions/ca-bld-move.js';
+import { npcRegion } from '../functions/ca-npc.js';
+import { npcGround, npcsOf } from '../functions/ca-npc-core.js';
+import { STAND_IN } from '../tools/ca-balance.mjs';
 import { caPartsOf } from '../functions/ca-gate.js';
 import { tickRegions } from '../functions/ca-tick.js';
 import { FR_TICK_JOBS } from '../functions/forbidden-tick.js';
@@ -103,6 +109,54 @@ test('the first founding of a region without a whole document reads the summarie
   await assert.rejects(found(region({ map: false, near: SPOT + 1 })), e => code(e) === 'ca_base_near', 'the gap is kept all the same');
 });
 
+/* a city's military buildings as a save has them, and what they come to at a base (#808) */
+const old = (k, x = {}) => ({ k, s: 1e12, d: 1e12 + 1, ...x }), MIL = [old('barracks', { ug: 2 }), old('armoury'), old('farm')];
+
+test('a first base founded after the muster, with the buildings that move in (#808): its new level and the mark are on the map, for no read more', async () => {
+  const plain = region(), few = counted(plain); await found(plain); assert.equal(held(plain).nA.mb, undefined, 'a nation not mustered has no mark');
+  for (const map of [true, false]) {
+    const db = region({ map, n: 5 }), n = db.store.get('nations/nA'), rec = JSON.parse(n.j); db.store.set('nations/nA', { ...n, j: JSON.stringify({ ...rec, cities: [{ id: 'c1', c: SPOT + 1, b: MIL }] }) });
+    db.store.set('caForces/nA', { v: 1, t: 1, reg: REG, mu: { t: 1, loose: true } });
+    const seen = counted(db), r = await found(db); assert.equal(r.base.lv, 3); if (map) assert.equal(seen.length, few.length);
+    assert.deepEqual([held(db).nA.mb, held(db).nA.bases.map(b => [b.hex, b.lv])], [NOW, [[SPOT, 3]]]); assert.deepEqual(held(db), truth(db, REG)); assert.equal(Object.keys(held(db)).length, 6);
+  }
+  /* a mark got in another region stays behind with that region's map: here its buildings stand in its cities. One got here is kept */
+  for (const [was, mb] of [[REAL, undefined], [REG, 7]]) {
+    const db = region({ n: 2 }); db.store.set('caPublic/nA', sum(was, [b1(1)], { title: 'great', bl: 5, mb: 7 })); db.store.set('caBaseMap/' + REAL, { v: 1, t: 1, reg: REAL, ck: 1, n: was === REAL ? { nA: { bases: [b1(1)], mb: 7 } } : {} });
+    db.store.set('caForces/nA', { v: 1, t: 1, reg: was, mu: { t: 1 }, mb: { t: 7, g: was, b: 'x', l: {} } }); db.store.set('caForces/nA/bas/b1', { v: 1, t: 1, reg: REG, c: SPOT + 9, lv: 1, at: 1, n: 1, nm: 'Fort Onyx', mu: true });
+    await found(db); assert.deepEqual([held(db).nA.mb, held(db).nA.bl, held(db, REAL)], [mb, 5, {}], was); assert.deepEqual(held(db), truth(db, REG));
+  }
+});
+
+test('ca1’s go-live step by step, turned back and live again (#808): after each the map is what the summaries say', async () => {
+  const vals = { ...VALS, ...STAND_IN }, conf = { v: 9, vals }, g = B.regionGrid(REAL), land = B.regionLand(REAL), caps = [], theirs = npcsOf(REAL).flatMap(x => npcGround(x.id).land);
+  for (let c = 0; c < land.length && caps.length < 3; c += 7) if (land[c] && [...caps, ...theirs].every(o => B.hexDistIn(o, c, g.cols) >= 8)) caps.push(c);
+  const save = (i, b) => ({ reg: REAL, name: 'N' + i, army: 4.5, j: JSON.stringify({ name: 'N' + i, reg: REAL, founded: 100 + i, ...(i < 2 ? { loc: { r: Math.floor(caps[i] / g.cols), c: caps[i] % g.cols } } : {}), cities: [{ id: 'c' + i, c: i < 2 ? caps[i] : -1, b }] }) });
+  /* nA with military buildings, nB with none, nC with some but nowhere on the map: mustered without a base */
+  const db = fakeDb({ 'nations/nA': save(0, MIL), 'nations/nB': save(1, [old('farm')]), 'nations/nC': save(2, MIL) }), IDS = ['nA', 'nB', 'nC'], right = say => assert.deepEqual(held(db, REAL), truth(db, REAL), say);
+  const bases = u => held(db, REAL)[u].bases.map(b => b.lv), mark = u => (held(db, REAL)[u] || {}).mb, move = (now, again) => Promise.all(IDS.map(uid => moveNation(db, uid, { reg: REAL, vals, cv: 9, again, now })));
+  /* 1. the muster: the document is whole from its first nation on */
+  for (const row of await musterRegionPlan(db, REAL, vals, NOW)) { const r = await musterNation(db, row.uid, { reg: REAL, row, vals, cv: 9, now: NOW }); assert.equal(r.uid, row.uid); right('mustered ' + row.uid); assert.equal(get(db, 'caBaseMap/' + REAL).ck, NOW); }
+  assert.deepEqual([bases('nA'), bases('nB'), mark('nA')], [[1], [1], undefined]);
+  /* 2. the buildings: each in one transaction, which reads no summary but its own (the stand-in refuses a read after a write) */
+  const seen = counted(db), r = await move(NOW + 1000, true); assert.deepEqual(r.map(x => [x.n, x.lv, x.loose]), [[2, 3, undefined], [0, 1, undefined], [undefined, undefined, true]]);
+  assert.deepEqual(seen.filter(p => /^ca(BaseMap|Public)\//.test(p)).sort(), IDS.map(u => 'caPublic/' + u)); right('moved'); assert.deepEqual([bases('nA'), mark('nA'), mark('nB'), mark('nC')], [[3], NOW + 1000, NOW + 1000, undefined]);
+  /* 3. the computer nations, whose bases keep their gap by it */
+  const N = await npcRegion(db, REAL, { parts: ON, conf, now: NOW + 2000 }); assert.deepEqual([N.muster, N.failed], [npcsOf(REAL).length, []]); right('computer nations'); assert.ok(Object.keys(held(db, REAL)).length > 2); assert.equal(mark('nA'), NOW + 1000);
+  const hexes = Object.values(held(db, REAL)).flatMap(x => x.bases.map(b => b.hex)), near = hexes.flatMap((a, i) => hexes.slice(i + 1).filter(b => B.hexDistIn(a, b, g.cols) < GAP)); assert.ok(hexes.length > 10); assert.deepEqual(near, [], 'every two bases keep the gap');
+  /* turned back: no step undoes anything, and nothing may write it. The marks stay, which no page reads while ca1 is off */
+  const was = structuredClone(get(db, 'caBaseMap/' + REAL)); await assert.rejects(M.mapCheck(db, REAL, { parts: OFF, now: NOW + 3000 }), e => code(e) === 'ca_off'); await assert.rejects(db.runTransaction(async tx => F.publicSet(tx, db, 'nA', { reg: REAL, parts: OFF, src: { bases: [] }, titles: AT })), e => code(e) === 'ca_off');
+  assert.deepEqual(get(db, 'caBaseMap/' + REAL), was); right('turned back');
+  /* a nation dissolved meanwhile leaves it; one upgrades in its city */
+  await F.forcesForget(db, 'nB'); db.store.delete('nations/nB'); db.store.set('nations/nA', save(0, [old('barracks', { ug: 4 })])); right('dissolved while it is off'); assert.equal(held(db, REAL).nB, undefined);
+  /* live again: raised for what was upgraded, its mark the first one's; the daily check finds nothing wrong */
+  const r2 = await move(NOW + 9000, true); assert.deepEqual([r2[0].lv, r2[1].gone, r2[2].loose], [5, true, true]); right('live again'); assert.deepEqual([bases('nA'), mark('nA')], [[5], NOW + 1000]);
+  const c = await M.mapCheck(db, REAL, { parts: ON, now: NOW + 9001 }); assert.deepEqual([c.built, c.fixed], [undefined, undefined]);
+  /* and Muster Day's report reads the bases from it, not from the summaries */
+  for (const p of [...db.store.keys()]) if (p.startsWith('caPublic/')) db.store.delete(p);
+  assert.ok((await musterRegionPlan(db, REAL, vals, NOW + 9002)).find(x => x.uid === 'nA').base.have, 'nA’s base, with no summary to read');
+});
+
 test('the daily check: a map that differs from the summaries is written again, and the nations that were wrong are named', async () => {
   const docs = () => ({ 'caPublic/nA': sum(REG, [b1(1)], { title: 'great' }), 'caPublic/nB': sum(REG, [b1(5)]), 'caPublic/nR': sum(REAL, [b1(6)]) }), right = { nA: { bases: [b1(1)], title: 'great' }, nB: { bases: [b1(5)] } };
   const check = async map => { const db = fakeDb({ ...docs(), ...(map ? { 'caBaseMap/forbidden': { v: 1, t: 1, reg: REG, ...map } } : {}) }), r = await M.mapCheck(db, REG, { now: NOW }); assert.deepEqual(held(db), right); assert.equal(get(db, 'caBaseMap/forbidden').ck, NOW); return [r, get(db, 'caBaseMap/forbidden').t]; };
@@ -147,7 +201,7 @@ test('dark: in a real region nothing of it is read or written while ca1 is off',
 
 test('its size: a full region is far below what a document may hold, and the log asks for a split long before', () => {
   const id = 'x'.repeat(28), base = i => ({ id: 'y'.repeat(18) + String(i).padStart(2, '0'), hex: 99999, lv: 5, nm: 'Naval Station Steadfast' });
-  const full = (nations, bases) => M.mapBytes(Object.fromEntries(Array.from({ length: nations }, (_, i) => [id + String(i).padStart(4, '0').slice(0, 0) + i, { bases: Array.from({ length: bases }, (_, k) => base(k)), title: 'regional', sf: NOW, bl: NOW, wn: 9, ag: NOW }])));
+  const full = (nations, bases) => M.mapBytes(Object.fromEntries(Array.from({ length: nations }, (_, i) => [id + String(i).padStart(4, '0').slice(0, 0) + i, { bases: Array.from({ length: bases }, (_, k) => base(k)), title: 'regional', sf: NOW, bl: NOW, wn: 9, ag: NOW, mb: NOW }])));
   /* the most a nation may hold by today's numbers: bases.popFor's, a General Staff, High Command, and Muster Day's */
   const most = VALS['bases.popFor'].length + 2 + 1; assert.equal(most, 7);
   assert.ok(full(300, most) < 200000, String(full(300, most))); assert.ok(full(300, F.MAX_BASES) < M.MAP_WARN, String(full(300, F.MAX_BASES))); assert.ok(M.MAP_WARN < 1048576 * 0.6);
@@ -161,5 +215,13 @@ test('the rules let anyone read it and nobody write it, in both databases; it is
   /* whoever writes caPublic goes through functions/ca-forces.js, so that the copy goes with it */
   for (const f of readdirSync(new URL('../functions/', import.meta.url)).filter(x => x.endsWith('.js') && x !== 'ca-forces.js')) {
     const s = read('functions/' + f).replace(/\/\*[\s\S]*?\*\//g, ''); assert.doesNotMatch(s, /\.(set|update|create|delete)\(\s*publicRef\(|publicRef\([^)]*\)\.(set|update|create|delete)\(|doc\(CA_PUBLIC/, f); assert.doesNotMatch(s, /caBaseReg|BASE_REG/, f);
+    /* and nobody else reads the summaries of a whole region */
+    if (f !== 'ca-base-map.js') assert.doesNotMatch(s, /collection\((CA_PUBLIC|F\.CA_PUBLIC|'caPublic')\)\s*\.(where|select|get|orderBy|limit)/, f);
   }
+  for (const f of readdirSync(new URL('../game/parts/js/', import.meta.url))) assert.ok(!read('game/parts/js/' + f).includes('caPublic'), f);
+  /* every field a summary shows is in the page's copy of it, or is no page's business */
+  const page = read('game/parts/js/2026-12-18-ca-bases.js'), sum = page.slice(page.indexOf('CAB.sum=new Map(Object.keys(all)')).split('\n')[0];
+  for (const k of F.CA_VIEWS.public.fields) if (k !== 'sf') assert.match(sum, new RegExp('[{,]' + k + ':'), k);
+  /* and what a summary written again keeps is all of them but the bases, and the region it was in */
+  const all = Object.fromEntries([...F.CA_VIEWS.public.fields, 'reg', 'v', 't'].map(k => [k, k])); assert.deepEqual(Object.keys(F.publicKeep({ exists: true, get: k => all[k] })).sort(), ['reg', ...F.CA_VIEWS.public.fields.filter(k => k !== 'bases')].sort());
 });

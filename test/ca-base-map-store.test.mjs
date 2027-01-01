@@ -5,7 +5,9 @@
 //   - Muster Day's base, moved, keeps the gap by the same document and stands in it where it is now;
 //   - the first founding of a region without a whole document makes it whole from the summaries;
 //   - a nation forgotten leaves it; a document that differs is written again by the check; a real region has none while ca1 is
-//     off, and has its own once it is on.
+//     off, and has its own once it is on;
+//   - with the military buildings that move to the first base (#808): ca1's go-live steps in their own order, the turn-back, live
+//     again, and the first base founded after the muster: after each the document is what the summaries say.
 // Run with the Auth, Firestore and Functions emulators (npm run test:admin).
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,7 +19,12 @@ const F = await import('../functions/ca-forces.js');
 const L = await import('../functions/ca-ledger.js');
 const G = await import('../functions/ca-gate.js');
 const M = await import('../functions/ca-base-map.js');
-const { caBaseMoveOp } = await import('../functions/ca-muster-day.js');
+const { caBaseMoveOp, MUSTER_PARTS } = await import('../functions/ca-muster-day.js');
+const { CA_GOLIVE } = await import('../functions/ca-golive.js');
+const { npcRegion } = await import('../functions/ca-npc.js');
+const { npcsOf } = await import('../functions/ca-npc-core.js');
+const { caCfgLoad } = await import('../functions/ca-config.js');
+const { STAND_IN } = await import('../tools/ca-balance.mjs');
 const db = DB.defaultDb(), REG = 'forbidden', REAL = 'meridian', DAY = 864e5;
 const code = e => e && e.details && e.details.code, refused = c => e => code(e) === c;
 const UIDS = ['cmaA', 'cmaB', 'cmaC', 'cmaD'], GRID = B.regionGrid(REG), LAND = B.regionLand(REG), OFF = G.caPartsOf(null);
@@ -113,4 +120,43 @@ test('a real region: no document while ca1 is off, whatever is asked; its own on
   assert.equal((await db.collection(M.CA_BASE_MAP).get()).size, 0);
   await db.doc(G.CA_DOC).set({ parts: { ca1: true } }); G.caForget();
   assert.equal((await found('cmaA', c, 'Ardent', REAL)).ok, true); assert.deepEqual([(await map(REAL)).n, await map()], [await truth(REAL), null]); assert.equal((await map(REAL)).n.cmaA.bases[0].hex, c);
+});
+
+/* ── with the military buildings that move to the first base (#808) ── */
+
+const old = (k, x = {}) => ({ k, s: 1e12, d: 1e12 + 1, ...x }), MIL = [old('barracks', { ug: 2 }), old('armoury'), old('farm')];
+/* a nation of a region as saved: its capital on hex cap (or nowhere), with the buildings b in it */
+async function citizen(uid, reg, cap, b) {
+  const g = B.regionGrid(reg), at = cap >= 0 ? { loc: { r: Math.floor(cap / g.cols), c: cap % g.cols } } : {};
+  await db.doc('nations/' + uid).set({ reg, name: 'Nation ' + uid, army: 4.5, j: JSON.stringify({ name: 'Nation ' + uid, reg, founded: 100, ...at, cities: [{ id: uid + '1', c: cap, b }] }) });
+}
+const lv = async (uid, reg) => ((await map(reg)).n[uid] || { bases: [] }).bases.map(x => x.lv), mark = async (uid, reg) => ((await map(reg)).n[uid] || {}).mb;
+
+test('ca1’s go-live, its steps in their own order, turned back, and live again: the document is right after each', async () => {
+  const g = B.regionGrid(REAL), land = B.regionLand(REAL), caps = []; for (let c = 0; c < land.length && caps.length < 2; c += 7) if (land[c] && caps.every(o => B.hexDistIn(o, c, g.cols) >= 12)) caps.push(c);
+  const list = npcsOf(REAL), right = async say => assert.deepEqual((await map(REAL)).n, await truth(REAL), say), steps = CA_GOLIVE.ca1.steps, run = id => steps.find(x => x.id === id).run({ db, part: 'ca1', now: Date.now(), nations: null, press: null });
+  assert.deepEqual(steps.map(x => x.id), ['muster', 'buildings', 'npcs'], 'a new step writes summaries too? then take it in here');
+  await citizen('cmaA', REAL, caps[0], MIL); await citizen('cmaB', REAL, caps[1], [old('farm')]); await citizen('cmaC', REAL, -1, MIL);
+  const dry = []; for (const id of ['muster', 'buildings']) dry.push((await steps.find(x => x.id === id).dry({ db, now: Date.now() })).ok); assert.deepEqual([dry, await map(REAL)], [[true, true], null], 'the dry runs write none');
+  try {
+    await run('muster'); await right('muster'); assert.ok((await map(REAL)).ck > 0, 'whole from its first nation on'); assert.deepEqual([await lv('cmaA', REAL), await mark('cmaA', REAL)], [[1], undefined]);
+    await run('buildings'); await right('buildings'); const t = await mark('cmaA', REAL); assert.ok(t > 0); assert.deepEqual([await lv('cmaA', REAL), await lv('cmaB', REAL), (await mark('cmaB', REAL)) > 0, await mark('cmaC', REAL)], [[3], [1], true, undefined]);
+    assert.match((await steps.find(x => x.id === 'buildings').dry({ db, now: Date.now() })).lines.join(' '), /keep them in the cities/, 'its report reads the bases from the document');
+    /* the computer nations of this region, as the step has it do (stand-in numbers) */
+    const cfg = await caCfgLoad(), r = await npcRegion(db, REAL, { parts: MUSTER_PARTS, conf: { ...cfg, vals: { ...cfg.vals, ...STAND_IN } } }); assert.deepEqual([r.muster, r.failed], [list.length, []]); await right('npcs');
+    /* on, then turned back: nothing undoes it, nothing may write it, and it stays as it is */
+    await db.doc(G.CA_DOC).set({ parts: { ca1: true }, since: { ca1: Date.now() } }); G.caForget(); await db.doc(G.CA_DOC).set({ parts: { ca1: false } }); G.caForget();
+    for (const b of CA_GOLIVE.ca1.back) await b.run({ db, part: 'ca1', now: Date.now(), nations: null, press: null });
+    const was = await map(REAL); await assert.rejects(M.mapCheck(db, REAL, { parts: await G.caParts(db) }), refused('ca_off')); await assert.rejects(caBaseMoveOp(db, { uid: 'cmaA' }, { id: 'x', c: caps[0] + 2 }), refused('ca_off')); assert.deepEqual(await map(REAL), was); await right('turned back');
+    /* live again, a Barracks upgraded meanwhile: raised, with the mark of the first time */
+    await citizen('cmaA', REAL, caps[0], [old('barracks', { ug: 4 })]); await run('muster'); await run('buildings'); await right('live again'); assert.deepEqual([await lv('cmaA', REAL), await mark('cmaA', REAL)], [[5], t]);
+    const c = await M.mapCheck(db, REAL, { parts: MUSTER_PARTS }); assert.deepEqual([c.built, c.fixed, c.n], [undefined, undefined, Object.keys(await truth(REAL)).length], 'and the daily check finds nothing wrong'); assert.ok(c.n >= 2 + list.length);
+  } finally { for (const x of list) { await F.forcesForget(db, x.id); await L.ledgerForget(db, x.id); } for (const s of (await db.collection('caNpc').get()).docs) await s.ref.delete(); }
+});
+
+test('mustered without a base, then its first one founded: the buildings move in, and the mark and the level are on the document at once', async () => {
+  await foreign('cmx1', FAR[5]); await M.mapCheck(db, REG, {}); const pay = await nation('cmaA'), n = (await db.doc('nations/cmaA').get()).data();
+  await db.doc('nations/cmaA').set({ ...n, j: JSON.stringify({ ...JSON.parse(n.j), cities: [{ id: 'c1', c: FAR[0] + 1, b: MIL }] }) }); await db.doc('caForces/cmaA').set({ v: 1, t: 1, reg: REG, mu: { t: 1, loose: true } });
+  const c = counting(); try { assert.equal((await B.caBaseOp(db, { uid: 'cmaA' }, { c: FAR[0], k: 'fort', w: 'Ardent', pay })).base.lv, 3); } finally { c.stop(); }
+  assert.deepEqual(c.seen.filter(p => /^ca(Public|BaseMap)\//.test(p)).sort(), ['caBaseMap/forbidden', 'caPublic/cmaA'], 'the map, and its own summary'); assert.deepEqual((await map()).n, await truth()); assert.deepEqual([await lv('cmaA', REG), await mark('cmaA', REG)], [[3], (await db.doc('caForces/cmaA').get()).get('mb').t]);
 });

@@ -142,7 +142,7 @@ try {
   await page.emulateMedia({ colorScheme: 'dark' }); await S(() => { document.documentElement.dataset.theme = 'dark'; window.__game.render(); }); await page.setViewportSize({ width: 1280, height: 900 }); await sleep(700); await shot('dark', true);
 
   /* How to play */
-  await S(() => { window.__game.S.mode = 'local'; window.__game.S.world = {}; }); const help = await S(async () => { const P = window.EDICTUM_PROBE; await P.lazy().lzLoad('help'); location.hash = '#help'; await new Promise(f => setTimeout(f, 900)); return document.querySelector('main, #app, body').textContent; });
+  await S(() => { window.__game.S.mode = 'local'; window.__game.S.world = {}; }); const help = await S(async () => { const P = window.EDICTUM_PROBE; await P.lazy().lzLoad('help'); location.hash = '#help/airskies'; await new Promise(f => setTimeout(f, 900)); return document.querySelector('main, #app, body').textContent; });
   check('How to play explains all four', ['Airspace, landing fees and the destination of the week', 'The destination of the week.', 'Open skies.', 'Closed airspace.', 'Landing fees.'].every(t => help.includes(t)) && !/undefined|NaN/.test(help.slice(help.indexOf('Airspace, landing fees'), help.indexOf('Airspace, landing fees') + 3000)));
   check('no page errors', errors.length === 0, errors);
 } catch (e) {

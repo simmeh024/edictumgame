@@ -480,7 +480,8 @@ For the builder of a part's go-live issue (1f-18 for `ca1`, pa-20, pa-29, di-16 
    ] },
    ```
 
-   ca1's first two steps are registered already: Muster Day (`MUSTER_STEP` in `functions/ca-muster-day.js`, docs/ca-muster.md)
+   ca1's first three steps are registered already: Muster Day (`MUSTER_STEP` in `functions/ca-muster-day.js`, docs/ca-muster.md),
+   the military buildings that move to the first base (`MOVE_STEP` in `functions/ca-bld-move.js`, docs/ca-bld-move.md)
    and the computer nations' armies (`NPC_STEP` in `functions/ca-npc.js`, docs/ca-npc-armies.md).
 
    - `ctx` is `{ db, part, now, nations, press }`. In the dry run, `nations` is

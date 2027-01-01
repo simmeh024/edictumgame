@@ -795,6 +795,7 @@ NORM_HOOKS.push((n,d)=>{
 wakeFence=(f=>function(n){let t=f.apply(this,arguments);if(n&&Array.isArray(n.fade))for(const e of n.fade)if(e&&e.b>t)t=e.b;return t;})(wakeFence);
 
 /* ── the page that says what happened ── */
+/*@lazy-page pages*/
 function fadeBackView(){
   const n=S.nation,e=n&&Array.isArray(n.fade)&&n.fade.length?n.fade[n.fade.length-1]:null;
   if(!e)return `<div class="empty"><p class="empty-h">Nothing to report</p><p>Your nation has not been away.</p></div>`;

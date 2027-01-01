@@ -150,7 +150,7 @@ land is marched on like a player's ([ca-npc-armies.md](ca-npc-armies.md), #810);
 
 - **The conquest cap** counts the hexes the nation's record says it took in the last 21 hours (`conqIn`, as the game's
   `conqCap` counts them) and the attacks holding a place (`cs`). The cap is today's: 28, 33 with a General Staff and 38
-  with High Command (`conqCapOf`).
+  with High Command (`conqCapOf`), or with a Staff HQ that counts as one (#808).
 - **The division is away** (`mr`, the march's id, in the army record). It cannot march again while it is on its way
   (`ca_mar_away`); one standing on a hex may march on from there (#831, "Holding the hex"). Its
   battalions cannot be moved, and it cannot be disbanded or its slots refitted, until it is home (`ca_div_away`,

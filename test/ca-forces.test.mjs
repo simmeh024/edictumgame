@@ -50,7 +50,7 @@ test('the public summary: bases as everyone sees them and the title, and nothing
   const text = JSON.stringify(v);
   for (const w of ['d1', 'd2', 'divisions', 'slots', 'strength', 'garrison', 'readiness', 'Fort Secret', 'stores', 'oil', 't1', 'march', 'design', 'experience', 'homeGuard', '5000', '812'])
     assert.ok(!text.includes(w), 'no ' + w + ' in the summary');
-  assert.deepEqual([...F.CA_VIEWS.public.fields], ['bases', 'title', 'sf', 'bl', 'wn', 'ag']);
+  assert.deepEqual([...F.CA_VIEWS.public.fields], ['bases', 'title', 'sf', 'bl', 'wn', 'ag', 'mb']);
   assert.deepEqual(Object.keys(v), ['bases', 'title'], 'only the view’s fields');
   /* the end of a new nation's protection (#839), a time or nothing; and what a summary written again keeps */
   assert.deepEqual(J(F.viewOf('public', { sf: 1766400000000 })), { bases: [], sf: 1766400000000 });

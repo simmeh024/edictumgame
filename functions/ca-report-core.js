@@ -51,7 +51,7 @@ export function diceOf(p, roll, win) {
 
 /* what counted for a side, from the formula's own working (functions/ca-battle.js battle's sides): each the share it changed
    the side's strength by, left out where it changed nothing.
-     su surprise; gr this ground's help to its battalions; sl what slowed them, wy why (sea, out, refit, bat: battered units,
+     su surprise; hq what its Staff HQ added (#808); gr this ground's help to its battalions; sl what slowed them, wy why (sea, out, refit, bat: battered units,
      ground);
      xp experience and morale; mu the match-up against the enemy, 1 better or -1 worse;
    and for a defence: te the ground it stood on; fx its works: dug in, the base's own defence and an alert together */
@@ -62,6 +62,7 @@ function countsOf(S, { att, sea, out, units, terrain, slows }) {
   const by = f => { const w = us.reduce((t, u) => t + u.s / f(u), 0); return w > 0 ? r3(all / w - 1) : 0; };
   const put = (k, x) => { if (Math.abs(x) >= 0.005) o[k] = x; };
   if (att && S.situation) put('su', r3(S.situation.used));
+  if (S.support) put('hq', r3(S.support.used));
   put('gr', by(u => u.up)); put('xp', by(u => u.f)); put('sl', by(u => u.slow));
   if (o.sl) {
     /* the ground, where a battalion is slower than the rest of it explains */
