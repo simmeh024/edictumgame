@@ -1,0 +1,14 @@
+/* Settings › Numbers and units (31 December 2026): the quick sets borrow Accessibility's cards (.ax-pre) */
+.sg[data-tab="numbers"] #sg-p-numbers{display:block}
+#set-fmu-pre .ax-pres{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+#sg-p-numbers .cz-disp+.hint{margin-top:12px}
+#sg-p-numbers .tog{margin-top:16px}
+.fmu-pre span{font-variant-numeric:tabular-nums}
+.fmu-pv{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px 22px;margin:12px 0 0}
+.fmu-pv div{min-width:0}
+.fmu-pv dt{font-size:13px;color:var(--ink-3)}
+.fmu-pv dd{margin:2px 0 0;font-weight:600;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.fmu-sug-l{display:flex;flex-wrap:wrap;gap:4px 12px;margin:10px 0 12px}
+#sg-p-numbers .cz-seg{flex-wrap:wrap}
+.fmu-tip{position:fixed;z-index:9999;max-width:calc(100vw - 16px);padding:6px 10px;border-radius:5px;background:var(--ink);color:var(--sheet);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;pointer-events:none;box-shadow:0 4px 14px rgb(0 0 0/.25)}
+.fmu-tip[hidden]{display:none}

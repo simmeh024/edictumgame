@@ -35,6 +35,8 @@ const C = await import('../functions/ca-config.js');
 const V = await import('../functions/ca-base-levels.js');
 const R = await import('../functions/ca-resolver.js');
 const db = DB.defaultDb(), reach = DB.frDb();
+/* a base's days of morale (#804, test/ca-upkeep-store.test.mjs) fall due between what these tests wait for: left out */
+const own = l => (l || []).filter(e => e.k !== 'morale');
 
 const post = (url, body, h = { 'content-type': 'application/json' }) => fetch(url, { method: 'POST', headers: h, body: JSON.stringify(body) });
 async function user(claims = null) {
@@ -322,18 +324,18 @@ test('each upgrade, Outpost to Command Base: its price set aside (gold from Fort
     assert.equal(r.base.lv, to - 1, 'the level stays until the end');
     assert.equal(r.level, V.BASE_LEVELS[to]);
     await assert.rejects(upAt('cabA', b.id, RICH, now + 1), refused('ca_base_busy'));
-    const due = (await db.collection(R.CA_DUE).get()).docs.map(s => s.data());
+    const due = own((await db.collection(R.CA_DUE).get()).docs.map(s => s.data()));
     assert.deepEqual(due.map(d => [d.k, d.at, d.u, d.x, d.d.lv, d.reg]), [['baseUp', end, 'cabA', b.id, to, 'forbidden']]);
-    assert.equal((await R.resolveRegion(db, 'forbidden', { now: end - 1 })).n, 0, 'not due a moment before');
+    assert.equal(own((await R.resolveRegion(db, 'forbidden', { now: end - 1 })).ev).length, 0, 'not due a moment before');
     assert.equal((await db.doc(`caForces/cabA/${B.BASE_KIND_COL}/${b.id}`).get()).get('lv'), to - 1);
     const res = await R.resolveRegion(db, 'forbidden', { now: end });
-    assert.deepEqual(res.ev.map(e => [e.k, e.ok]), [['baseUp', true]]);
+    assert.deepEqual(own(res.ev).map(e => [e.k, e.ok]), [['baseUp', true]]);
     const doc = (await db.doc(`caForces/cabA/${B.BASE_KIND_COL}/${b.id}`).get()).data();
     assert.equal(doc.lv, to); assert.equal(doc.up, undefined, 'the upgrade is over');
     assert.deepEqual(doc.ups.at(-1), { lv: to, at: now, end, p: P, pay, cv: cfg.v, done: end }, 'and kept in its history');
     assert.equal(L.ledgerHead((await L.ledgerRef(db, 'cabA').get()).data()).lv.base[b.id], to, 'the level sealed');
     assert.deepEqual((await db.doc('caPublic/cabA').get()).get('bases'), [{ id: b.id, hex: K.c(0, 0), lv: to, nm: 'Fort Ardent' }]);
-    assert.equal((await db.collection(R.CA_DUE).get()).size, 0, 'handled once');
+    assert.equal(own((await db.collection(R.CA_DUE).get()).docs.map(s => s.data())).length, 0, 'handled once');
     now = end + 1000;
   }
   await assert.rejects(upAt('cabA', b.id, RICH, now), refused('ca_base_top'));
@@ -362,7 +364,7 @@ test('upgrades refused: a payment that paid already, another’s base or none, a
   /* two due in one run: both raised, and the summary shows both */
   await upAt('cabA', a2.id, RICH, now);
   const end = now + Math.round(V.baseUpHours(cfg.vals, 2) * 3600000) / 4, res = await R.resolveRegion(db, 'forbidden', { now: end });
-  assert.deepEqual(res.ev.map(e => e.ok), [true, true]);
+  assert.deepEqual(own(res.ev).map(e => e.ok), [true, true]);
   assert.deepEqual((await db.doc('caPublic/cabA').get()).get('bases').map(b => b.lv), [2, 2]);
   assert.equal(L.ledgerHead((await L.ledgerRef(db, 'cabA').get()).data()).n, 10, 'two foundings, with a division each, and two levels');
   /* called off (the upgrade gone from the base): its event is dropped and nothing is raised */
@@ -370,7 +372,7 @@ test('upgrades refused: a payment that paid already, another’s base or none, a
   const ref = db.doc(`caForces/cabA/${B.BASE_KIND_COL}/${a.id}`), { up, ...rest } = (await ref.get()).data();
   await ref.set(rest);
   const late = await R.resolveRegion(db, 'forbidden', { now: up.end });
-  assert.deepEqual(late.ev.map(e => [e.ok, e.why]), [[false, 'ca_base_stale']]);
+  assert.deepEqual(own(late.ev).map(e => [e.ok, e.why]), [[false, 'ca_base_stale']]);
   assert.equal((await ref.get()).get('lv'), 2);
   assert.equal(L.ledgerHead((await L.ledgerRef(db, 'cabA').get()).data()).n, 10);
 });

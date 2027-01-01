@@ -7,7 +7,7 @@
    - a refit's price is set aside in the saved record first, n.cfe {id, r, t}, under the payment's id, so a request sent
      twice pays once; and what a refit called off gives back goes into the stock once, n.cfb. Both are an order's purse
      (corPurse, 2026-12-22-ca-orders.js);
-   - a refit that is done is asked for at once;
+   - a refit that is done is asked for at once, and so is a division's drill (#805, docs/ca-drills.md);
    - Keep current: while a division has it, the nation's designs are followed, and the next battalion behind goes in when a
      bay is free and the stock pays. It is the game that asks, because the stock is the saved record's: nothing goes in
      while the game is closed;
@@ -20,6 +20,8 @@
 const CRF={des:null,key:'',off:[],reads:0,msg:'',at:'',ui:{},kept:'',took:0,asked:0,t:0,auto:0,wait:0,k:0};
 const CRF_ID=/^cf[A-Za-z0-9]{10}$/,CRF_ONE=/^cf[A-Za-z0-9]{10}_[0-9]{1,2}$/;
 LZ_API.carefitcore=()=>({});
+/* the drill's rules (#805, functions/ca-drill-core.js), which the divisions' page asks for itself */
+LZ_API.cadrillcore=()=>({});
 LZ_API.carefits=()=>({S,CRF,CDV,COR,CAB,esc,list,render,toast,fmtWait,caCfg,caHere,regMs,cabMine,cabActs,corCost,cabSaved,stockNow,rareNow,num0,lzMod,crfEsc,crfPay,crfTake,crfDue});
 corPurse('_cf','cfe','cfb',CRF_ID,CRF_ONE);
 const crfEsc=n=>corHeld(n,'cfe',CRF_ID),crfGot=n=>Array.isArray(n&&n.cfb)?n.cfb:[];
@@ -38,11 +40,13 @@ function crfTake(){
 }
 /* every refit of the army record */
 const crfAll=()=>{const A=CDV.army||{};return [...Object.values(A.div||{}).map(d=>d&&d.s),...Object.values(A.rs||{})].flatMap(l=>Array.isArray(l)?l:[]).map(sl=>sl&&sl.rf).filter(r=>r&&Number.isFinite(r.s)&&r.ms>0);};
-/* a refit is done: the server is asked to bring it in at once, once every 30 seconds at most, as for a batch (corDue) */
+/* the drills under way (#805, functions/ca-drill-core.js): their end is asked for with the refits' */
+const crfDrills=()=>Object.values(CDV.army&&CDV.army.div||{}).map(d=>d&&d.dl).filter(l=>l&&l.due&&l.end>0).map(l=>({s:l.end,ms:0}));
+/* a refit or a drill is done: the server is asked to bring it in at once, once every 30 seconds at most, as for a batch (corDue) */
 function crfDue(){
   clearTimeout(CRF.t);if(!CDV.key||!caHere('ca1'))return;
   const now=Date.now();let soon=Infinity;
-  for(const r of crfAll())soon=Math.min(soon,r.s>now?r.s:r.s+r.ms);
+  for(const r of crfAll().concat(crfDrills()))soon=Math.min(soon,r.s>now?r.s:r.s+r.ms);
   if(soon===Infinity)return;
   if(soon<=now){if(now-CRF.asked>=30000){CRF.asked=now;window.claude.use('referee').then(a=>a&&a.caResolve&&a.caResolve()).catch(()=>{});}soon=CRF.asked+30000;}
   CRF.t=setTimeout(()=>{try{crfDue();if(S.view==='cities')render();}catch(e){}},Math.min(Math.max(1000,soon-now+1500),6*3600000));

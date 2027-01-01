@@ -35,10 +35,12 @@ army record with its mark `np`.
 - **No client writes either document**, the nation itself and admins included.
 - **No arrays inside arrays.** Firestore can't store them, so a battalion slot (idea 473's model, experience, peak, units
   by mark and wounded crew) is a map `{m, x, pk, u: {mark: count}, wc}`, not `[model, count, experience]`.
-- **The army record's other fields** (each base's morale, when its part comes) are kept by every division change: the
+- **The army record's other fields** (each base's morale `bm` and its days `mo`, #804, `docs/ca-upkeep.md`) are kept by every division change: the
   ops write `div`, `rs` and `rv` and leave the rest as they found it. The refits' payments used (`rfp`) and the prices they
   give back (`rfo`) are two of them (`docs/ca-refits.md`, #821), the ruins of its fallen bases (`ru`) one more
-  (`docs/ca-sieges.md`, #832), and its alerts with their payments (`al`, `alp`; `docs/ca-plan.md`, #860) two. A division whose base fell and found no other has no base: its `b` is `''`.
+  (`docs/ca-sieges.md`, #832), what is left to say of an army that left with its nation (`lf`, and `qt` in the Forbidden Reach; `docs/ca-quit.md`, #851)
+  another, and its alerts with their payments (`al`, `alp`; `docs/ca-plan.md`, #860) two, and the wait before the next drill that a disbanded division leaves (`dlx`,
+  `docs/ca-drills.md`, #805) one. A division whose base fell and found no other has no base: its `b` is `''`.
 
 ## One writer for what others see
 
@@ -145,6 +147,10 @@ The summary changes only when a base or a title does: a few writes per nation pe
 - a refit (`functions/ca-refit.js`, #821, `docs/ca-refits.md`): it stands on its battalion in the army record (`rf`), when it
   is placed (`caRefit`), called off (`caRefitOff`) or moves up; the resolver takes it off when it is done. A division's Keep
   current (`kc`, `caRefitKeep`) is there too. The summary does not show them.
+- a drill (`functions/ca-drill.js`, #805, `docs/ca-drills.md`): it stands on its division in the army record (`dl`), when it
+  begins (`caDrill`); the resolver ends it, and a base that falls breaks it off. The summary does not show it.
+- base morale (`functions/ca-upkeep.js`, #804, `docs/ca-upkeep.md`): `bm` and `mo` in the army record, written by the resolver once a
+  day, and `bm` after a battle. The summary shows neither, nor what the army's upkeep is.
 
 ## Tests
 

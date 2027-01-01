@@ -235,7 +235,7 @@ test('the op: ca1’s, behind the gate in the callable, paced, sealed with a kin
   /* a new division gets its commander from the server; a change lays out the slot rule first */
   const divs = read('functions/ca-divisions.js');
   assert.match(divs, /was = divFit\(layoutOf\(ledgerCounts\(L\.head\), army, bases\), lim\);/);
-  assert.match(divs, /divForm\(was, \{ b: req\.b, take: req\.take, id, at: now, c: cmdNew\(id, now, cmdNames\(was\.divs\)\) \}, lim\)/);
+  assert.match(divs, /divForm\(was, \{ b: req\.b, take: req\.take, id, at: now, c: cmdNew\(id, now, cmdNames\(was\.divs\)\), \.\.\.\(dlx \? \{ dl: \{ t: dlx \} \} : \{\}\) \}, lim\)/);
   /* a readiness raise is training */
   const ready = read('functions/ca-ready.js');
   assert.match(ready, /const c = cmdTrain\(cfg\.vals, cmdOf\(D, q\.d\)\);/);

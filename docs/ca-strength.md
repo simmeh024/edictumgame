@@ -45,7 +45,7 @@ A division's strength is its battalions' added together; `total` is every divisi
 - **Experience:** the slot's band, from 0 Green to 4 Legendary (Green, Trained, Veteran, Elite, Legendary; idea 473).
   - Each band's factor is the config's `strength.exp`.
   - After replacements are averaged in, a slot can sit between two bands; its factor lies between theirs.
-- **Morale:** the base's morale, 0 to 100, kept by the server (idea 47).
+- **Morale:** the base's morale, 0 to 100, kept by the server (idea 47; #804, [docs/ca-upkeep.md](ca-upkeep.md) says what moves it).
   - Morale 0 gives the config's lowest factor and 100 its highest (`strength.morale`, ×0.85 to ×1.10 by default).
   - A base with no morale kept yet stands at ×1.
   - The factor never leaves those bounds, whatever the record says.

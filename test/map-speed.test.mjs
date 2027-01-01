@@ -45,7 +45,7 @@ test('the questions a pass keeps are wrapped last, round every other hook, and t
   const ifc=cut('function ifcPlan(','\n/* what is under way, in words');
   assert.match(ifc,/const fresh=\(\)=>\{econMemo=[^\n]*cityMemo=[^\n]*passForget\(\);return/,'each step of the forecast');
   assert.match(ifc,/undo\[j\]\(\);econMemo=saved\.e;cityMemo=saved\.c;passForget\(\);/,'and the record put back');
-  assert.match(game,/function findNation\(id\)\{\n {2}\/\*[^\n]*\*\/\n {2}if\(PASS\.m\)return passGet\('nat','',/,'nations by id once per pass');
+  assert.match(game,/function findNation\(id\)\{\n {2}\/\*[^\n]*\*\/\n {2}if\(PASS\.m\)return passGet\('nat',TERR_AT==null\?'':String\(TERR_AT\),/,'nations by id once per pass, for the moment asked about');
 });
 
 test('the hexes to claim are worked out once and drawn twice from the same list',()=>{

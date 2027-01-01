@@ -749,7 +749,8 @@ async function writeRemote(){
     /* refused at the first try: it is not in (no). After a try without an answer, that one may have landed */
     if(e&&e.code==='save_conflict')logged.no=1;
     if(e&&e.code==='unavailable'){await sleep(1500+Math.random()*900);if(stale())return;try{await send();return;}catch(e2){if(stale())return;e=e2;saveBusy=!!e&&e.code==='quota_exceeded';}}
-    if(e&&e.code==='save_conflict'){saveConflicts++;saveFailed=false;conflictCopy=keepUnsaved(S.nation);conflictPending=true;remoteDirty=false;return;}
+    /* a move to another region the server refuses, sent again after the page moved on: its record is what holds (#851) */
+    if(e&&(e.code==='save_conflict'||/^ca_move_/.test(e.code))){saveConflicts++;saveFailed=false;conflictCopy=keepUnsaved(S.nation);conflictPending=true;remoteDirty=false;return;}
     saveFailed=true;
     const code=e&&e.code;
     /* a refusal from the rules can be passing (paced: one save a second, so a retry or a replayed save just after
@@ -994,7 +995,10 @@ function cuOf(n){
 }
 /* a number in a currency's own format; beyond a quadrillion in powers of ten */
 function cuNum(x,nf,dec){
-  if(typeof x!=='number'||!isFinite(x))return '—';const [g,d]=CU_NF[nf]||CU_NF.en,neg=x<0;x=Math.abs(x);
+  if(typeof x!=='number'||!isFinite(x))return '—';
+  /* separators the player chose for every number go before the currency's own (the page puts them in: fmuText) */
+  if(typeof FMUX!=='undefined'&&FMUX.on&&FMUX.sep!=='us')nf='en';
+  const [g,d]=CU_NF[nf]||CU_NF.en,neg=x<0;x=Math.abs(x);
   if(x>=1e15){const e=Math.floor(Math.log10(x)),m=x/Math.pow(10,e),sup='⁰¹²³⁴⁵⁶⁷⁸⁹';return (neg?'−':'')+m.toFixed(2).replace('.',d)+' × 10'+String(e).split('').map(c=>sup[+c]).join('');}
   const [i,f]=x.toFixed(clamp(dec==null?2:dec,0,12)).split('.');
   return (neg&&+x.toFixed(clamp(dec==null?2:dec,0,12))?'−':'')+i.replace(/\B(?=(\d{3})+(?!\d))/g,g)+(f?d+f:'');

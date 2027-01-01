@@ -45,7 +45,7 @@ export const LEDGER_PART = 'ca1';
 const MAX_COUNT = 1e6, MAX_MARK = 999, MAX_LEVEL = 1e6;
 
 /* the unit counters, and how each moves a count */
-export const LEDGER_COUNTERS = Object.freeze({ b: 1, y: 1, g: 1, ri: 1, l: -1, s: -1, a: -1, d: -1, ro: -1 });
+export const LEDGER_COUNTERS = Object.freeze({ b: 1, y: 1, g: 1, ri: 1, l: -1, e: -1, s: -1, a: -1, d: -1, ro: -1 });
 /* the kinds of entry. A kind's key is stored in every entry of it: a kind is added, never renamed.
      unit    the units of one model and mark: {m, mk, c}, c units, moving counter `ctr`
      refit   c units of a model refitted from mark mk to mark to: {m, mk, to, c}
@@ -56,6 +56,8 @@ export const LEDGER_KINDS = Object.freeze({
   buy: Object.freeze({ type: 'unit', ctr: 'y', n: 'bought', ref: true }),
   get: Object.freeze({ type: 'unit', ctr: 'g', n: 'received as aid', ref: true }),
   lose: Object.freeze({ type: 'unit', ctr: 'l', n: 'lost' }),
+  /* units that deserted a base whose morale was too low (functions/ca-upkeep.js, #804): gone, but no loss in battle */
+  desert: Object.freeze({ type: 'unit', ctr: 'e', n: 'deserted' }),
   sell: Object.freeze({ type: 'unit', ctr: 's', n: 'sold', ref: true }),
   give: Object.freeze({ type: 'unit', ctr: 'a', n: 'given as aid', ref: true }),
   disband: Object.freeze({ type: 'unit', ctr: 'd', n: 'disbanded' }),
@@ -76,6 +78,9 @@ export const LEDGER_KINDS = Object.freeze({
   ready: Object.freeze({ type: 'record', n: 'readiness grade' }),
   /* a division's commander promoted (functions/ca-cmd.js, #801): {x: the division, v: the new rank's officer code, 6 to 9} */
   cmd: Object.freeze({ type: 'record', n: 'commander promoted' }),
+  /* a division's drill done (functions/ca-drill.js, #805): {x: the division, v: the experience each battalion below Veteran
+     gained, in thousandths of a band} */
+  drill: Object.freeze({ type: 'record', n: 'drill' }),
   /* an order for units placed, or called off (functions/ca-order.js, #819): {x: the order, v: its units, m: the model};
      called off, v is the units not built, below zero. Its units come in as build entries, r the order */
   order: Object.freeze({ type: 'record', n: 'unit order' }),

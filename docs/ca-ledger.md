@@ -14,6 +14,7 @@ Players cannot write it.
 | `buy` | `m`, `mk`, `c`, `r` | bought on the market; `r` is the sale, sealed from the seller's ledger |
 | `get` | `m`, `mk`, `c`, `r` | received as aid; `r` is the shipment |
 | `lose` | `m`, `mk`, `c` | lost: in battle, to a siege, to sabotage |
+| `desert` | `m`, `mk`, `c` | deserted a base whose morale is very low (#804, [docs/ca-upkeep.md](ca-upkeep.md)), or an army nobody commands, which at Dormant leaves whole (#851, [docs/ca-quit.md](ca-quit.md)); counted apart from what is lost |
 | `sell` | `m`, `mk`, `c`, `r` | sold; `r` is the sale |
 | `give` | `m`, `mk`, `c`, `r` | given as aid; `r` is the shipment |
 | `disband` | `m`, `mk`, `c` | disbanded |
@@ -30,6 +31,7 @@ Players cannot write it.
 | `div` | `x`, `v`, `m` | a change to a division (`x` the division; `v` is `form`, `move` or `disband`; `m` the model moved), [docs/ca-divisions.md](ca-divisions.md) |
 | `ready` | `x`, `v` | a division raised a readiness grade (`x` the division, `v` the new grade, 2 to 5), [docs/ca-readiness.md](ca-readiness.md) |
 | `cmd` | `x`, `v` | a division's commander promoted (`x` the division, `v` the new rank's officer code, 6 to 9), [docs/ca-commanders.md](ca-commanders.md) |
+| `drill` | `x`, `v` | a drill done (`x` the division, `v` the experience each battalion below Veteran gained, in thousandths of a band; #805, [docs/ca-drills.md](ca-drills.md)) |
 | `order` | `x`, `v`, `m` | an order for units placed (`x` the order, `v` its units, `m` the model), or called off (`v` the units not built, below 0); #819, [docs/ca-orders.md](ca-orders.md) |
 | `casus` | `x`, `v`, `r` | a casus belli sent (`x` the other nation, `v` 1, `r` its id), ended without a battle (`v` 0), settled with its demands met (`v` 2) or by meeting the other's (`v` 3); a war begun without one (`v` 4, `r` its document's id); #840, #842, [docs/ca-casus.md](ca-casus.md), #843, [docs/ca-undeclared.md](ca-undeclared.md) |
 | `war` | `x`, `v`, `r` | a peace the server sealed (`x` the other nation, `v` how the war ended, 1 to 6, `r` its casus belli); #844, [docs/ca-wars.md](ca-wars.md) |
@@ -46,9 +48,9 @@ Players cannot write it.
 
 For each model and mark:
 
-    count = built + bought + received − lost − sold − given − disbanded + refitted in − refitted out
+    count = built + bought + received − lost − deserted − sold − given − disbanded + refitted in − refitted out
 
-An entry that takes away more units than there are (`lose`, `sell`, `give`, `disband`, or a `refit` from that mark) is
+An entry that takes away more units than there are (`lose`, `desert`, `sell`, `give`, `disband`, or a `refit` from that mark) is
 refused with `ca_ledger_short`. Nothing in the same seal is written. A count never goes below zero.
 
 - `ledgerCount(head, model, mark)`: one count.

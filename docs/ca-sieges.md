@@ -37,6 +37,7 @@ A division that wins the hex an enemy's base stands on, at war with its nation, 
 - More divisions of the besieger may march to the hex and join it. They take no more places in the cap.
 - The base works on as before: orders, refits, buildings and upgrades go on, and its divisions may march out. Only Muster
   Day's free move is refused (`ca_mv_siege`).
+- Nobody deserts the base while it is under siege, however low its morale (#804, [docs/ca-upkeep.md](ca-upkeep.md)).
 - The hex is defended as any held hex is ([ca-marches.md](ca-marches.md) › Holding the hex): by the divisions on it.
 
 ## What ends it
@@ -55,7 +56,7 @@ When the hours are up the resolver fights one battle (`SIEGE_DUE`):
 
 - **The storm** is the besieging division with the best chance, at no readiness point.
 - **The last stand** is whichever of the base's divisions at home defends best, dug in and with `siege.fort`, rested or not. An alert that covers the base counts too ([ca-plan.md](ca-plan.md), #860).
-  The Home Guard stands instead where it is stronger.
+  The Home Guard stands instead where it is stronger, and alone when nobody has played the nation for 35 days ([ca-quit.md](ca-quit.md), #851).
 - It is a battle as any other: losses, wounded, experience, merit, the war's score. `caBattles/{id}.fs` names the base.
 - While a number a battle needs is not set, the storm waits an hour, as an attack does.
 
@@ -69,6 +70,7 @@ All in one transaction (`baseFall`), whether its owner is online or not:
 - **The battalions in its reserve** are lost, sealed in the ledger as `lose`. Nobody's crew is counted as killed for them.
 - **Its open orders and refits** are called off. An order gives back what is not built, a refit what was paid for the units
   still there.
+- **Its divisions' drills** are broken off, with nothing learned and no food back (#805, [docs/ca-drills.md](ca-drills.md)).
 - **The base**, its buildings, its morale and an upgrade under way are gone, and so is its line in the public summary.
 - **The land** passes to the winner where any hex won would (`landStays`): not in a raid, nor beyond a border war's hexes.
 - **A ruin** is left in the owner's army record.

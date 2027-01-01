@@ -67,7 +67,7 @@ function wmVisit(id){if(id===myId()){go('nation');return;}const b=document.creat
 function wmTo(a,id){
   if(a==='world'){S.wrSel=id;go('world');}
   else if(a==='nat')wmVisit(id);
-  else if(a==='fly'){if(wgInMenu()){WGP.tab='links';WGP.rg=id;WGP.to='';go('gateway');}else{if(typeof AIRP!=='undefined')AIRP.far={rg:id,to:''};go('airroutes');}}
+  else if(a==='fly'){if(wgInMenu()){WGP.tab='links';WGP.rg=id;WGP.to='';go('gateway');}else{if(typeof AIRP!=='undefined'){AIRP.far={rg:id,to:''};AIRP.pg='new';}go('airroutes');}}
 }
 const wmDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);};
 LZ_API.greatmap=()=>({S,WMP,REG,REGIONS,REG_BY_ID,WORLD_AT,WORLD,regGrid,regnOf,regxLoad,regClimate,regDisabled,regLabel,regCount,regStatsSoon,obsRegionBtn,OBS,MAP,esc,fmt0,clamp,hash,flagSVG,natColor:nationColor,territory,myId,render,go,

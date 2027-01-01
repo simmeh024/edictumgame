@@ -40,9 +40,9 @@
     return v;
   }
   const rowOf = id => rows().find(r => r.b.id === id) || null;
-  const refit = d => (d.s || []).some(sl => sl && sl.rf);
+  const refit = d => (d.s || []).some(sl => sl && sl.rf), drill = d => lzMod('cadivcore').inDrill(d);
   /* division d of base b leaves when troops come (the server's planLeave, for any hex it would defend) */
-  function leaves(b, d) { const r = rowOf(b.id); return P().planOf(b) === 'f' && !b.sg && !!(r && r.w) && !refit(d); }
+  function leaves(b, d) { const r = rowOf(b.id); return P().planOf(b) === 'f' && !b.sg && !!(r && r.w) && !refit(d) && !drill(d); }
 
   /* ── the plan the game recommends ── */
   const rank = id => Object.keys(CPW_TITLES).indexOf(cpwTitle(id));
@@ -68,8 +68,8 @@
     if (b.sg) return f ? 'It is besieged. Its divisions stay for the last stand, whatever the order.' : 'It is besieged. Its divisions make the last stand.';
     if (!f) return n ? `${all} defend${s} every hex in supply range, and the base to the last.` : 'No division is based here yet. Your Home Guard defends.';
     if (!w) return 'No other base of yours can be reached by a march now, so its divisions hold.';
-    const stay = here.filter(refit).length;
-    return `${n ? `${all} leave${s}` : 'Its divisions leave'} for ${nm(w.b)}${ms ? `, there in ${fmtWait(ms)}` : ''}. Your Home Guard defends, with the bases that hold.${stay ? ` ${stay === 1 ? 'One is in refit and stays' : `${stay} are in refit and stay`} until that is done.` : ''}`;
+    const stay = here.filter(refit).length, dr = here.filter(d => !refit(d) && drill(d)).length;
+    return `${n ? `${all} leave${s}` : 'Its divisions leave'} for ${nm(w.b)}${ms ? `, there in ${fmtWait(ms)}` : ''}. Your Home Guard defends, with the bases that hold.${stay ? ` ${stay === 1 ? 'One is in refit and stays' : `${stay} are in refit and stay`} until that is done.` : ''}${dr ? ` ${dr === 1 ? 'One is in a drill and stays' : `${dr} are in a drill and stay`} until that is over.` : ''}`;
   }
   /* the divisions of this base that fell back and stand away */
   const awayOf = b => (CMR.all ? [...CMR.all.values()] : []).filter(m => m.b === b.id && m.fl && (m.st === 'go' || m.st === 'in'));

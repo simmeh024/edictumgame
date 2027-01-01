@@ -571,7 +571,7 @@ logLine=(f=>function(l,n){
 Object.assign(ST_LOG,{ppbreak:['war','{a} broke away as a free city'],pplet:['war','Let {a} go as a free city'],ppjoin:['land','{a} joined the nation'],ppsettle:['land','Settled {a}'],ppheld:['land','{a} counted in']});
 
 /* ── free cities (functions/free-cities.js) ── */
-const FC={docs:new Map(),rev:0,reg:'',unsub:null,ready:false,busy:'',msg:'',free:new Set(),sig:''};
+const FC={docs:new Map(),rev:0,reg:'',unsub:null,ready:false,live:false,busy:'',msg:'',free:new Set(),sig:''};
 const FC_COURT=10,FC_COURT_MS=20*3600000,FC_BUY=40,FC_VOTE=60,FC_VOTE_MS=3*DAY,FC_TRADE_MS=20*3600000,FC_HARSH_MS=30*DAY;
 /* a city left behind by a nation that is gone (k 'left') is no longer there, unless it joined another as a free city
    (functions/free-cities.js goneCity) */
@@ -588,13 +588,16 @@ function fcConnect(){
   if(!S.db||S.mode!=='world'&&!(OBS&&S.obsOn))return;
   const reg=REG.id;if(FC.reg===reg&&FC.unsub)return;
   if(FC.unsub)try{FC.unsub();}catch(e){}
-  FC.reg=reg;FC.ready=false;
+  FC.reg=reg;FC.ready=false;FC.live=false;
   try{FC.unsub=S.db.collection('freeCities').where('reg','==',reg).as('region.freecities').onSnapshot(qs=>{
+    /* live: the server's list, not only the copy this browser had kept */
+    if(qs.same&&FC.ready){if(!qs.fromCache)FC.live=true;return;}
+    if(!qs.fromCache)FC.live=true;
     const m=new Map();for(const d of qs.docs){try{const x=fcNorm(d.id,d.data()||{});if(x)m.set(d.id,x);}catch(e){}}
     FC.docs=m;fcIndex();FC.rev++;FC.ready=true;
     try{passForget();if(S.view==='map')mapNews();else if(!alTyping())quietRender();}catch(e){}
     setTimeout(fcTick,2000);
-  },e=>{FC.ready=true;});}catch(e){FC.ready=true;}
+  },e=>{FC.ready=true;FC.live=false;},{sure:true});}catch(e){FC.ready=true;}
 }
 connect=(f=>async function(){const r=await f.apply(this,arguments);try{fcConnect();}catch(e){}return r;})(connect);
 /* territory(): the hex of a free city is nobody's; an annexed city's is its new holder's until that nation's own record

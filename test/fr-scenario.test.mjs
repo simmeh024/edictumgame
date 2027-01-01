@@ -39,7 +39,7 @@ function part({ inReach = true, nation = { name: 'Testland', capital: 'Teston', 
   const S = { frIn: inReach, nation, mode: 'world', uid: 'u1' };
   const NPCS = [{ id: 'npc-forbidden-zed', name: 'Zed' }, { id: 'npc-forbidden-errata', name: 'Errata' }, { id: 'npc-forbidden-nullmark', name: 'Nullmark' }, { id: 'npc-forbidden-abacus', name: 'Abacus' }];
   const ctx = vm.createContext({
-    window, document, S, FR_IN: inReach, OBS: false, PV: false, NPC_NATIONS: NPCS, NPC_SET: new Set(NPCS.map(x => x.id)),
+    window, document, S, FR_IN: inReach, OBS: false, PV: false, npcsUp: () => NPCS, NPC_NATIONS: NPCS, NPC_SET: new Set(NPCS.map(x => x.id)),
     myId: () => 'u1', geoProfile: () => ({ nb: [{ id: 'npc-forbidden-zed', e: 1 }, { id: 'npc-forbidden-nullmark', e: 1 }, { id: 'npc-forbidden-abacus', e: 0 }] }),
     warIn: (n, id) => !!(n.wars && n.wars[id] && !((n.peace && n.peace[id]) > n.wars[id].t)), tyPeace: (a, b) => b === 'npc-forbidden-errata' ? { k: 'nap' } : null,
     cellOf: l => l && Number.isInteger(l.c) ? l.c : -1, nameOf: id => (NPCS.find(x => x.id === id) || {}).name || '',
@@ -56,10 +56,10 @@ function part({ inReach = true, nation = { name: 'Testland', capital: 'Teston', 
 }
 
 test('the scenarios are the same in the server and the game, the three the issue asks for and the three of the casus belli (#840, #841, #842), the base siege (#832), the ceasefire (#845) and the offer of peace (#848)', () => {
-  assert.deepEqual([...FR_SCEN_KEYS], ['war', 'siege', 'casus', 'casuswar', 'undecl', 'casusans', 'basesiege', 'cease', 'peace', 'pact']);
+  assert.deepEqual([...FR_SCEN_KEYS], ['war', 'siege', 'casus', 'casuswar', 'undecl', 'casusans', 'basesiege', 'cease', 'peace', 'fade', 'pact']);
   const { P } = part();
   assert.deepEqual(J(P.FRS.map(s => s.k)), [...FR_SCEN_KEYS]);
-  assert.deepEqual(J(P.FRS.map(s => s.n)), ['Start a war with me', 'Besiege my capital', 'Send me a casus belli', 'Go to war with me while I was away', 'Declare war on me without a cause', 'Answer my casus belli', 'Besiege and take a base', 'Offer me a ceasefire', 'Offer me peace', 'Offer me a pact']);
+  assert.deepEqual(J(P.FRS.map(s => s.n)), ['Start a war with me', 'Besiege my capital', 'Send me a casus belli', 'Go to war with me while I was away', 'Declare war on me without a cause', 'Answer my casus belli', 'Besiege and take a base', 'Offer me a ceasefire', 'Offer me peace', 'Let my army fade', 'Offer me a pact']);
 });
 
 test('the server refuses every scenario outside the Reach, before it reads anything', async () => {
@@ -80,7 +80,7 @@ test('civic routes the op, paces it, and trAnswer signs a computer nation’s of
   const ans = tr.slice(tr.indexOf('async function trAnswer('), tr.indexOf('async function trCancel('));
   assert.match(ans, /const npc = T\.npc === true \? NPC\.get\(T\.a\) : null;/);
   assert.ok(ans.indexOf('if (npc) {') < ans.indexOf("db.doc('nations/' + T.a)"), 'a computer nation’s offer reads no record');
-  assert.match(ans, /warWithNpc\(e\.n, T\.a\)\) \{ tx\.delete\(ref\); return \{ ok: false, why: 'gone' \}; \}/);
+  assert.match(ans, /warWithNpc\(e\.n, T\.a\) \|\| await npcFell\(tx, db, npc\.reg, T\.a\)\) \{ tx\.delete\(ref\); return \{ ok: false, why: 'gone' \}; \}/);
 });
 
 test('the war’s grant: the computer nation declares war as npcWarTick does, once, and only a computer nation', () => {
@@ -171,10 +171,10 @@ function page({ warOk = true } = {}) {
   const window = {}, document = { addEventListener: (t, f) => { (on[t] || (on[t] = [])).push(f); } };
   const ctx = vm.createContext({ window, document });
   vm.runInContext(read('game/lazy/frscen.js'), ctx);
-  const FRSC = { npc: {}, k: 'nap', busy: '', msg: {}, err: {} };
+  const FRSC = { npc: {}, k: 'nap', st: 'quiet', busy: '', msg: {}, err: {} };
   const L = [{ id: 'npc-forbidden-zed', name: 'Zed', nb: true, war: true, pact: '' }, { id: 'npc-forbidden-errata', name: 'Errata', nb: false, war: false, pact: 'nap' }];
   const { P } = part();
-  const M = window.EdictumLazy.frscen({ S: { nation: { name: 'Testland' } }, FRS: P.FRS, FRSC, TY_K: { nap: ['Non-aggression pact'], drill: ['Joint military training'] }, esc,
+  const M = window.EdictumLazy.frscen({ S: { nation: { name: 'Testland' } }, FRS: P.FRS, FRSC, FRS_ST: { quiet: 'Quiet', unrest: 'Unrest' }, TY_K: { nap: ['Non-aggression pact'], drill: ['Joint military training'] }, esc,
     render() {}, go: v => went.push(v), frsMay: () => true, frsNpcs: () => L, frsPick: (k, l) => l.find(x => x.id === FRSC.npc[k]) || l[0], frsRun: k => ran.push(k),
     warOk: () => warOk, warAt: () => 2, fmtPop: p => p + ' million' });
   const fire = (t, e) => (on[t] || []).forEach(f => f(e));
@@ -187,7 +187,10 @@ test('the page: a card for each scenario, the neighbours first, the treaty’s k
   const html = M.view();
   assert.match(html, /<h1 class="display">Scenarios<\/h1>/);
   assert.match(html, /acts on Testland alone, and on nothing outside the Forbidden Reach/);
-  assert.equal((html.match(/data-act="frs-run"/g) || []).length, 10);
+  assert.equal((html.match(/data-act="frs-run"/g) || []).length, 11);
+  /* an army that fades (#851) needs a stage and no computer nation */
+  assert.equal((html.match(/data-frs-npc=/g) || []).length, 10); assert.equal((html.match(/data-frs-stage/g) || []).length, 1); assert.doesNotMatch(html, /data-frs-npc="fade"/);
+  fire('change', { target: { dataset: { frsStage: '' }, value: 'unrest' } }); fire('change', { target: { dataset: { frsStage: '' }, value: 'nope' } }); assert.equal(FRSC.st, 'unrest'); assert.match(M.view(), /value="unrest" selected/);
   assert.match(html, /<optgroup label="Your neighbours"><option value="npc-forbidden-zed" selected>Zed \(at war with you\)<\/option><\/optgroup><optgroup label="The others"><option value="npc-forbidden-errata">Errata \(a pact binds you\)<\/option><\/optgroup>/);
   assert.equal((html.match(/data-frs-kind/g) || []).length, 1, 'the kind of treaty for the pact alone');
   assert.match(html, /<option value="drill">Joint military training<\/option>/);
@@ -206,7 +209,7 @@ test('the page: a card for each scenario, the neighbours first, the treaty’s k
   assert.deepEqual(went, ['diplomacy']);
   FRSC.busy = 'war';
   assert.match(M.view(), /Setting it up…/);
-  assert.equal((M.view().match(/data-act="frs-run" data-k="\w+" disabled/g) || []).length, 10, 'one press at a time');
+  assert.equal((M.view().match(/data-act="frs-run" data-k="\w+" disabled/g) || []).length, 11, 'one press at a time');
   assert.match(page({ warOk: false }).M.view(), /can fight back once it has 2 million people/);
 });
 
@@ -215,7 +218,7 @@ function siegeBox({ npc, theirs }) {
   const ctx = vm.createContext({
     S: { mode: 'world', nation: { name: 'Testland', capital: 'Teston' }, wrSurr: '' }, myId: () => 'u1', esc, peaceWhen: () => 'in 2 hours', SIEGE_MAX: 72 * 36e5, TRIB_SHARE: 0.1, WR: { busy: '' },
     warWith: () => ({ war: true, direct: true, g: 'c' }), wrSiege: (a, d) => theirs && a === 'x' && d === 'u1' ? { t: 1, c: 7 } : null, wrSiegeReady: () => Date.now() + 36e5,
-    territory: () => ({}), wrSiegeWhy: () => 'Computer nations’ capitals cannot be besieged.', wrFallWords: () => '',
+    territory: () => ({}), wrSiegeWhy: () => 'Zedgrad can be besieged once it stands alone.', wrFallWords: () => '',
   });
   vm.runInContext(fn('wrSiegeBox') + ';this.box=wrSiegeBox;', ctx);
   return ctx.box({ id: 'x', npc, n: { name: 'Zed', capital: 'Zedgrad' } });
@@ -226,8 +229,7 @@ test('a computer nation’s siege on its page, saying it makes no final assault;
   assert.match(h, /<b>Zed besieges Teston\.<\/b>/);
   assert.match(h, /data-act="wr-surr-ask" data-id="x">Surrender…/);
   assert.match(h, /A computer nation makes no final assault: the siege lifts when its time is up, with a peace, or with a surrender\./);
-  assert.doesNotMatch(h, /cannot be besieged/, 'nothing of laying a siege to a computer nation');
-  assert.equal(siegeBox({ npc: true, theirs: false }), '', 'without one (every real region): nothing, as before');
+  assert.equal(siegeBox({ npc: true, theirs: false }), '<div class="wr-siege"><p class="hint wr-sg">Zedgrad can be besieged once it stands alone.</p></div>', 'without one: when its own capital may be besieged, as a player’s');
   const p = siegeBox({ npc: false, theirs: true });
   assert.match(p, /<b>Zed besieges Teston\.<\/b>/);
   assert.doesNotMatch(p, /makes no final assault/, 'a player’s siege as before');

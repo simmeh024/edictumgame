@@ -72,9 +72,11 @@ function mapAhead(d){return !!d&&typeof d==='object'&&(typeof d.cv==='number'&&d
    10 (31 December 2026): the Materials Laboratory (docs/materials-centre.md), which an older page would drop.
    11 (31 December 2026): tiers III and IV of the Production and Society buildings (docs/city-tiers.md), whose gold on a retool or
    an upgrade under way an older page would forget.
+   12 (31 December 2026): computer nations fall (docs/npc-falls.md). An older page keeps the fallen one standing, so claims on
+   the land it left are refused there.
    RAISE IT BY ONE with every new kind of building, a higher CLAIM_MAX, or anything else an older page would leave out of
    a field it knows: test/old-pages.test.mjs says when. Never lower it, not even to take a change back. */
-const SAVE_BV=11;
+const SAVE_BV=12;
 /* the SAVE_BV of the page that wrote record d, 0 for one from before it: a page that does not know the field keeps the
    number it read, but lists it among the fields it does not know */
 const buildOf=d=>d&&Number.isInteger(d.bv)&&d.bv>0&&!(Array.isArray(d._fk)&&d._fk.includes('bv'))?d.bv:0;
@@ -126,6 +128,8 @@ async function moveTo(rid,wake){
   if(regDisabled(rid)||regBlocked()||S.mode==='world'&&!RCTRL.ready){toast(regionMessage(regDisabled(rid)?rid:REG.id));return;}
   wake=!!wake&&dormFresh(n0);
   const now=Date.now();if(!wake&&moveWait(n0,now)>0){toast('You moved too recently. The next move is possible in '+fmtWait(moveWait(n0,now))+'.');return;}
+  /* at war, under a casus belli or with divisions away (#851, 2027-01-08-ca-quit.js) */
+  const held=wake?[]:cquHeld();if(held.length){toast(held[0]);return;}
   moveBusy=true;const P=movePlan(n0),n=clone(n0);if(wake)P.lose=0;
   const st=stockNow(n0,now);for(const r of RES)st[r]=stockLimit(n0,r,(st[r]||0)+(P.back[r]||0),st[r]);n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
   if(P.cap){const o=clone(P.cap);delete o.c;n.mvCap=o;}else if(!wake)delete n.mvCap;
@@ -141,8 +145,10 @@ async function moveTo(rid,wake){
   if(P.lose>0)n.mvl=(n0.mvl||0)+P.lose;
   n.regs=[...new Set((n.regs||[]).concat(REG.id,rid))];n.mvFrom=REG.id;n.reg=rid;n.mvAt=now;n.mvN=(n.mvN||0)+1;
   n.log.unshift({t:now,k:'move',a:REG.id,b:rid,fx:R.name});n.log=n.log.slice(0,60);
-  commit(n);S.moving=R.name;render();
+  cquKeep(n0);commit(n);S.moving=R.name;render();
   try{await flushNow();}catch(e){}
+  /* the server refused it: the nation stays (cquRefused) */
+  if(!S.moving)return;
   try{history.replaceState(null,'','#map');}catch(e){}
   setTimeout(()=>location.reload(),350);
 }
@@ -227,7 +233,7 @@ const CA_PARTS=Object.freeze({
 const caEach=f=>Object.freeze(Object.fromEntries(Object.keys(CA_PARTS).map(k=>[k,Object.freeze(f(k))])));
 /* what each part adds: the callable ops (the server refuses them outside the Forbidden Reach while the part is off) and the
    fields of a nation's record */
-const CA_OPS=caEach(k=>k==='ca1'?['caResolve','caBase','caBaseUp','caBld','caDivNew','caDivMove','caDivDisband','caReadyUp','caBaseMove','caCmdUp','caMarch','caMarchBack','caOdds','caSpy','caPhase','caPhaseFin','caSection','caPower','caOrder','caOrderOff','caRefit','caRefitOff','caRefitKeep','caCasus','caCasusAns','caCasusSee','caRebuild','caCease','caWarnMe','caPlan','caAlert','caPeace','caChanMute']:[]);
+const CA_OPS=caEach(k=>k==='ca1'?['caResolve','caBase','caBaseUp','caBld','caDivNew','caDivMove','caDivDisband','caReadyUp','caBaseMove','caCmdUp','caMarch','caMarchBack','caOdds','caSpy','caPhase','caPhaseFin','caSection','caPower','caOrder','caOrderOff','caRefit','caRefitOff','caRefitKeep','caDrill','caCasus','caCasusAns','caCasusSee','caRebuild','caCease','caWarnMe','caPlan','caAlert','caPeace','caChanMute']:[]);
 /* ca1's fields: cbe, the price set aside for a military base's founding (#797), and cde, for a design phase (#814) or a section upgrade (#815); coe, the price set aside for an order of units, and cor, the orders called off whose materials are back (#819); cfe and cfb, the same for refits (#821). Doctrina Imperii's fields (#960; game/parts/js/2026-12-18-doctrina-gate.js), all in the shared half of the record: R1
    gv (the settled government), ih (the institutions' history), inm (institution names the player built); R2 dc (the
    doctrine), dct (days held per doctrine). The server saves them only where their part is on (caHold) */
@@ -394,7 +400,7 @@ function worldDetail(R,now){
      is drawn again when they are in */
   if(R.lz&&!R.lzP&&Date.now()-(R.lzErr||0)>=2e4){const again=()=>{if(S.view==='world'&&S.wrSel===R.id)render();};regxLoad(R).then(again,again);}
   const lz=!!R.lz,here=R.id===REG.id,npcs=R.id==='meridian'?NPCS_MER:R.npcs||[],pl=regPlayers(R.id),n=S.nation,wait=moveWait(n,now);
-  const nat=lz?`<li class="hint">${R.lzP?'Loading its computer-run nations…':'Its computer-run nations could not be loaded just now. Open the region again in a moment.'}</li>`:npcs.slice().sort((a,b)=>b.pop-a.pop).map(x=>`<li class="mem"><span class="mflag">${flagSVG(x.flag,'Flag of '+x.name)}</span><span class="mem-n"><b>${esc(x.name)}</b><span class="mem-s">The ${esc(x.pretitle)} of ${esc(x.name)} · “${esc(x.motto)}”</span></span><span class="mem-v">${fmtPop(here&&NPC_BY_ID[x.id]?popNow(NPC_BY_ID[x.id]):x.pop*NPC_POP)}</span></li>`).join('');
+  const nat=lz?`<li class="hint">${R.lzP?'Loading its computer-run nations…':'Its computer-run nations could not be loaded just now. Open the region again in a moment.'}</li>`:npcs.slice().sort((a,b)=>b.pop-a.pop).map(x=>`<li class="mem"><span class="mflag">${flagSVG(x.flag,'Flag of '+x.name)}</span><span class="mem-n"><b>${esc(x.name)}</b><span class="mem-s">The ${esc(x.pretitle)} of ${esc(x.name)} · <span class="fmu-no">“${esc(x.motto)}”</span></span></span><span class="mem-v">${fmtPop(here&&NPC_BY_ID[x.id]?popNow(NPC_BY_ID[x.id]):x.pop*NPC_POP)}</span></li>`).join('');
   const blocs=(R.id==='meridian'?[{name:'The Iron Compact'},{name:'The Meridian League'}]:R.blocs||[]).map(b=>esc(b.name));
   let act='';
   /* a visit (obsEnter): the region read-only, as its players see it, while the nation stays at home */
@@ -403,6 +409,7 @@ function worldDetail(R,now){
   else if(regDisabled(R.id))act=`<p class="err">${regionMessage(R.id)}</p>${vis?`<div class="row">${vis}</div>`:''}`;
   else if(here)act=`<p class="hint">${esc(n.name)} lives here${n.mvAt?`, since ${fmtDate(n.mvAt)}`:''}.</p>`;
   else if(wait>0)act=`<p class="hint">You moved on ${fmtDate(n.mvAt)}. The next move is possible in <b data-mvcd="${(n.mvAt||0)+MOVE_CD}">${fmtWait(wait)}</b>.</p>${vis?`<div class="row">${vis}</div>${visHint}`:''}`;
+  else if(S.wrAsk===R.id&&cquHeld().length)act=`<div class="war-box wr-ask wr-held"><p class="war-k">${esc(n.name)} cannot move now</p><ul class="wr-cons">${cquHeld().map(t=>`<li>${esc(t)}</li>`).join('')}</ul><div class="row"><button class="btn ghost" data-act="wr-cancel">Stay</button></div></div>`;
   else if(S.wrAsk===R.id){const P=movePlan(n),bk=RES.filter(r=>P.back[r]).map(r=>`${P.back[r]} ${resName(r)}`);
     act=`<div class="war-box wr-ask"><p class="war-k">Move ${esc(n.name)} to ${esc(R.name)}?</p>
       <p>Your people, laws, cabinet, treasury, history, honours and museum come with you. Your land starts again from the core round a new capital that you choose on arrival, and three quarters of the land credits you have earned can be spent again there.</p>
@@ -426,7 +433,7 @@ VIEWS_EXT.world=now=>{
   const now0=Date.now();regStatsSoon(now0-(RSTAT.seen||0)>1e4?15e3:3e5);RSTAT.seen=now0;if(sel)regNamesSoon(sel.id);
   if(S.moving)return `<div class="empty wr-moving"><p class="empty-h">Packing up for ${esc(S.moving)}</p><p>The archives are crated, the anthem is folded, and the capital’s buildings are numbered brick by brick.</p></div>`;
   return `<header class="vh"><p class="eyebrow">Atlas of the known world</p><h1>The World</h1><p>${REGIONS.length} regions, each with its own lands and nations. ${OBS?`You are ${obsWord(1)} ${esc(REG.the)}, read-only. Choose another region to ${S.isOwner?'observe':'visit'} it, or return to your nation.</p></header>`:`${esc(n.name)} lives in ${esc(REG.the)}. You can move to another region: your nation comes with you, but your land starts again, and after a move you must wait 14 days before the next.</p></header>
-    <p class="wr-status">${wait>0?`Next move possible in <b data-mvcd="${(n.mvAt||0)+MOVE_CD}">${fmtWait(wait)}</b>, on ${fmtDate((n.mvAt||0)+MOVE_CD)}.`:'You are free to move.'}${n.mvN?` ${esc(n.name)} has moved ${n.mvN===1?'once':n.mvN+' times'}.`:''}</p>`}
+    <p class="wr-status">${wait>0?`Next move possible in <b data-mvcd="${(n.mvAt||0)+MOVE_CD}">${fmtWait(wait)}</b>, on ${fmtDate((n.mvAt||0)+MOVE_CD)}.`:cquHeld().length?'You cannot move now. '+esc(cquHeld().join(' ')):'You are free to move.'}${n.mvN?` ${esc(n.name)} has moved ${n.mvN===1?'once':n.mvN+' times'}.`:''}</p>`}
     ${sel?worldDetail(sel,now):''}
     <div class="wr-grid">${regionsByAvail().map(R=>worldCard(R,now)).join('')}</div>`;
 };
@@ -523,9 +530,9 @@ function foundRegionBrowser(){
    so this costs no reads), how many were founded this week or were active lately, and a row of their flags,
    topped up with the computer-run nations' */
 function foundLifeHTML(){
-  const now=Date.now(),npc=NPC_NATIONS.length,live=S.mode!=='local'&&!!S.worldAll;
+  const now=Date.now(),npc=npcsUp(null).length,live=S.mode!=='local'&&!!S.worldAll;
   const ps=live?Object.keys(S.world||{}).filter(id=>id!==S.uid).map(id=>S.world[id]).filter(n=>n&&n.name&&n.flag).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)):[];
-  const flags=ps.slice(0,9).concat(NPC_NATIONS.slice().sort((a,b)=>b.pop-a.pop).slice(0,Math.max(0,9-ps.length)));
+  const flags=ps.slice(0,9).concat(npcsUp(null).slice().sort((a,b)=>b.pop-a.pop).slice(0,Math.max(0,9-ps.length)));
   const c=live?regCount(REG.id):0,wk=ps.filter(n=>now-(n.founded||0)<7*DAY).length,on=ps.filter(n=>now-(n.updatedAt||0)<15*6e4).length;
   let t;
   if(!live)t=`${npc} computer-run nations live here.`;

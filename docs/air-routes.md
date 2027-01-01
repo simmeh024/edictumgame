@@ -17,7 +17,7 @@ Code: `game/parts/js/2026-12-28-air-routes.js` holds the tiers, which routes fly
 notices, the marks on a trade deal, How to play and a shared airline's stations (`airLineSite`) are in
 `2026-12-28-air-words.js`, and the World map's layer and the aircraft's drawing in `2026-12-29-air-map.js`; both load after the
 game. The page is `game/lazy/airroutes.js`. Joint air routes and shared airlines are in the Ventures code: 0860, `2026-12-17-wider-ventures.js`,
-`2026-12-17-trunk-line.js` (the board), `functions/venture-rules.js` and `functions/ventures.js`. Tests: `test/air-routes.test.mjs` (quick), `test/ventures.test.mjs`, and `npm run test:air-routes-page`.
+`2026-12-17-trunk-line.js` (the board), `functions/venture-rules.js` and `functions/ventures.js`. Tests: `test/air-routes.test.mjs` (quick), `test/ventures.test.mjs`, and in a browser `npm run test:air-routes-page`, `test:air-skies-page` and `test:air-flights-page`.
 
 ## The Airport's tiers
 
@@ -242,11 +242,35 @@ An older page keeps these fields and does not know them: until it is reloaded it
 
 ## The page
 
-Air routes stands in the menu under Abroad once a nation has an Airport. It has a departures board (and arrivals: the
-passenger routes others fly to it), an air map with the range rings, a shared airline being put together, the nation's
-Airports with what the next upgrade brings within reach, flights to other regions, airspace and landing fees, the region's
-airlines ranked, and the nation's airline. Above the map stand the best routes and the destination of the week. The map is a canvas and cannot be read by a screen reader, so a list beside it names every Airport and
-does the same. The planes stand still for players who prefer less motion.
+Air routes stands in the menu under Abroad once a nation has an Airport. Since 1 January 2027 it is in four tabs (`AIRP.pg`),
+under the row it shares with the Great Map. A nation without an Airport or a flight sees no tabs, but the map and how to get one.
+
+| Tab | Holds |
+|---|---|
+| **Flights** | what needs the player, the figures, and the board: departures, and behind a button the arrivals (the passenger routes others fly to it) |
+| **New route** | the bar From and To, the air map with the range rings and its list, a shared airline being put together, the best routes, the destination of the week and flights to other regions. On a phone a short copy of the bar stays above the menu while the bar is off the screen |
+| **Airports** | the nation's Airports with what the next upgrade brings within reach |
+| **Airline** | the nation's airline, airspace and landing fees, and the region's airlines ranked |
+
+The map is a canvas and cannot be read by a screen reader, so a list beside it names every Airport and does the same. The planes
+stand still for players who prefer less motion. Links from elsewhere (a deal on the Trade page, an answer to a call, the Great
+Map) open New route.
+
+**The flights** (1 January 2027, the owner's picks 89, 90, 92 to 97, 99 and 100 of the ideas for the page):
+
+- **What a route really brings.** A city has its 5% once, however many routes meet in it (`airCityFx`), but every route of one's
+  own said "+5% output in both cities". `ownGains` puts a city's 5% down to the first of the nation's routes that reaches it, in
+  the order they were opened, so the routes together say what the cities gain and no more. One that reaches no new city **adds
+  nothing**, unless it alone joins a city to the capital (that city is happier for it), which it then says.
+- **After oil.** Every row has what it brings less the oil it burns, units counted one for one. Trade by air and joint routes have
+  no such figure: what they are worth is the deal's or the venture's. A flight that burns more than it brings is marked, but not one
+  that joins a city to the capital.
+- **What needs you** (`needHTML`): grounded flights, flights that burn more than they bring, and free gates with the route that
+  pays best. Each has a button to just those.
+- **The board** lists flights by the city they start from, folded once there are more than seven, with a total for each city; or all in one
+  list, the least or the most left after oil first, or the longest. It can be searched and shown by kind.
+- **On the map:** a tap on a flight opens its details and a map of it, that flight lit and all the others faint.
+- **Close several** lets the player choose flights and close them in one change, and first says what it frees, saves and costs.
 
 **Upgrades from an Airport's card** (30 December 2026, the owner: "add a upgrade button and upgrade to max as well"). Each card of
 "Your Airports" shows the five blocks and has two orders, with their price and hours (`portUps` and `upgrade` in the page):

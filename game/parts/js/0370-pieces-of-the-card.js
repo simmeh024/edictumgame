@@ -5,7 +5,9 @@ Object.assign(FR_UI,FR_MORE.u);for(const [k,v] of Object.entries(FR_MORE.d||{}))
 const UI_ES=uiLang()==='es',UI_D=UI_ES?ES_MORE.d||{}:FR_UI,UI_P=(UI_ES?ES_MORE:FR_MORE).p||[];
 /* French spacing: a no-break space before ? ! : ; » and after «, so the mark never starts a line */
 const frSp=s=>UI_ES?s:s.replace(/ ([?!:;\u00bb])/g,'\u00a0$1').replace(/\u00ab /g,'\u00ab\u00a0');
-const frNum=s=>UI_ES?s:s.replace(/,/g,'\u202f').replace(/\.(?=\d)/,',');
+/* FR_RAW: the numbers stay as written here, because Settings › Numbers and units rewrites them after this (fmuText) */
+let FR_RAW=typeof fmuRefresh==='function'&&fmuRefresh();
+const frNum=s=>UI_ES||FR_RAW?s:s.replace(/,/g,'\u202f').replace(/\.(?=\d)/,',');
 const frNumVal=s=>parseFloat(String(s).replace(/,/g,'').replace('\u2212','-'));
 /* {c}: only the player's own currency word, singular or plural, so "3 billion people" never reads as money */
 function frCurOk(v){try{const c=S.nation&&S.nation.currency||'crown';return v===c||v===plural(c);}catch(e){return false;}}
@@ -266,8 +268,8 @@ function tutComing(n,o){
   try{const m=mnComing(n);if(m)it.push(m);}catch(e){}
   try{const T=territory(),mi=T.byId[myId()];if(mi!==undefined){const free=Math.min(maxCities(T,mi),MAX_CITIES)-cityList(n).filter(c=>!c.cq).length;
     if(free>0&&nvxCitySite(T,mi)){if(!o.noCity)it.push({ic:'city',t:free===1?'A new city':`${free} new cities`,d:'ready to found now',go:1});}
-    else if(mileOf(n).cities<MILE_CITIES){const pop=popNow(n),p=nextCityAt(n);if(p!=null)it.push({ic:'city',t:'Another city',d:`at ${fmtPop(p)} people · ${fmtPop(pop)} now`,p:pop/p});}}}catch(e){}
-  try{const pop=popNow(n),np=nextCreditPop(n);if(np>pop*1.0001)it.push({ic:'hex',t:'Next land credit',d:`at ${fmtPop(np)} people · ${fmtPop(pop)} now`,p:pop/np});}catch(e){}
+    else if(mileOf(n).cities<MILE_CITIES){const pop=popNow(n),p=nextCityAt(n);if(p!=null){const [a,b]=fmtPopTwo(p,pop);it.push({ic:'city',t:'Another city',d:`at ${a} people · ${b} now`,p:pop/p});}}}}catch(e){}
+  try{const pop=popNow(n),np=nextCreditPop(n);if(np>pop*1.0001){const [a,b]=fmtPopTwo(np,pop);it.push({ic:'hex',t:'Next land credit',d:`at ${a} people · ${b} now`,p:pop/np});}}catch(e){}
   try{const c=tutPaidN(n),m=TUT_MILES.find(([k])=>c<k);if(m){const U=UNLOCKS[m[1]];it.push({art:tutArt(m[1]),t:`A design: ${U.n}`,d:`${TUT_KW[U.k]} · at ${m[0]} tasks done · ${c} of ${m[0]}`,p:c/m[0]});}}catch(e){}
   if(!it.length)return '';
   return `<div class="tut-up"><p class="eyebrow">Coming up</p><ul class="tut-up-l">${it.slice(0,4).map(x=>`<li><span class="tut-up-i${x.art?' tut-up-art':''}">${x.art||TUT_SVG(TUT_PATH[x.ic],20)}</span><span class="tut-up-x"><b>${esc(x.t)}</b><span class="hint">${esc(x.d)}</span>${x.btn?x.btn:x.go?'<button type="button" class="linkish small" data-act="tut-go" data-v="cities" data-to="cx-new">Found it</button>':`<span class="tut-up-b" aria-hidden="true"><i style="width:${(clamp(x.p,0,1)*100).toFixed(0)}%"></i></span>`}</span></li>`).join('')}</ul></div>`;

@@ -161,12 +161,13 @@ export async function runRegion(db, region, { now, day, world, mod, runId }) {
   const newer = [...again.keys()].filter(id => !kept(id)), since = Object.fromEntries(newer.map(id => [id, dayNum(again.get(id))]));
   const prevKept = Object.fromEntries(Object.entries(prevState).filter(([id]) => kept(id)));
   const stages = await fadeStages(db, lasts, recs, now);
-  const npcIds = new Set(region.npcs.map(x => x.id)), trade = tradeOf(recs, npcIds), wars = warsOf(recs, npcIds, now, id => stages.get(id));
-  const forged = counterfeitsOf(new Map([...region.npcs.map(x => [x.id, x]), ...recs]), now, region.id);
-  const cut = downgradesOf(new Map([...region.npcs.map(x => [x.id, x]), ...recs]), now, region.id), uni = unionsOf(recs, now);
+  /* a computer nation that fell (functions/npc-falls.js) has no currency any more */
+  const falls = await fallsOf(db, region.id), npcs = region.npcs.filter(x => !falls.has(x.id));
+  const npcIds = new Set(npcs.map(x => x.id)), trade = tradeOf(recs, npcIds), wars = warsOf(recs, npcIds, now, id => stages.get(id));
+  const forged = counterfeitsOf(new Map([...npcs.map(x => [x.id, x]), ...recs]), now, region.id);
+  const cut = downgradesOf(new Map([...npcs.map(x => [x.id, x]), ...recs]), now, region.id), uni = unionsOf(recs, now);
   const nations = [];
-  for (const x of region.npcs) nations.push({ id: x.id, I: indicators(x.id, x, now, { npc: true, npcPop: world.npcPop, npcEpoch: world.npcEpoch, trade: trade.get(x.id), wars: wars.get(x.id), counterfeit: forged.get(x.id), downgrade: cut.get(x.id) }) });
-  const falls = await fallsOf(db, region.id);
+  for (const x of npcs) nations.push({ id: x.id, I: indicators(x.id, x, now, { npc: true, npcPop: world.npcPop, npcEpoch: world.npcEpoch, trade: trade.get(x.id), wars: wars.get(x.id), counterfeit: forged.get(x.id), downgrade: cut.get(x.id) }) });
   for (const [id, rec] of recs) {
     const ft = fellAt(falls, id, rec), at = ft && ft < now ? ft : now;
     nations.push({ id, I: indicators(id, at < now ? atFall(rec, ft) : rec, at, { trade: trade.get(id), wars: wars.get(id), counterfeit: forged.get(id), downgrade: cut.get(id), ...(uni.get(id) || {}) }) });
@@ -193,7 +194,7 @@ export async function runRegion(db, region, { now, day, world, mod, runId }) {
   for (const id of Object.keys(state)) ops.push(['set', db.doc('fxh/' + id), { reg: region.id, t, d: { [iso]: [pub[id].v, pub[id].p] } }, newer.includes(id) ? undefined : { merge: true }]);
   await commitAll(db, ops);
   /* last, and only while the lease is still ours: the public document and the state, marking the day done */
-  const gone = Object.keys(prevState).filter(id => !state[id]);
+  const gone = Object.keys(prevState).filter(id => !state[id] && !(falls.has(id) && region.npcs.some(x => x.id === id)));
   await db.runTransaction(async tx => {
     const ref = db.doc('fxs/' + region.id), s = await tx.get(ref), d = s.exists ? s.data() : null;
     if (!d || !d.lock || d.lock.by !== runId) throw new Error('lease lost for ' + region.id);

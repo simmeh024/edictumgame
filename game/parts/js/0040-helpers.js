@@ -121,6 +121,15 @@ function fill(t,n,x){
     .replace(/\{(HUE2?|NBCAP|NBD|NBL|NB|LAND|SITE|N|D|Cs|C|L|CAP|As|A|SPORT|DISH|LANG|FIN|DEF|FOR|INT|WRK|HEA|CUL|TN?:\w+)\}/g,(m,k)=>val(k)).replace(/(?:[Tt]he )?Meridian Reach/g,regText).replace(/\b([Tt])he (whole |entire )?Reach\b/g,b1Reach);
 }
 function fmtPop(p){if(p>=999500)return numFmt(p/1e6,'en-US',2,2)+' trillion';if(p>=999.5){const b=p/1000;return (b<9.995?b.toFixed(2):b<99.95?b.toFixed(1):Math.round(b))+' billion';}return (p<9.995?p.toFixed(2):p<99.95?p.toFixed(1):Math.round(p))+' million';}
+/* a population to reach and the one now, side by side: written alike ("at 1.17 billion people · 1.17 billion now", for
+   1,175 and 1,170 million; VIT-52A0C) they get as many more decimals as it takes to tell them apart */
+function fmtPopTwo(to,now){
+  const a=fmtPop(to),b=fmtPop(now);if(a!==b||!(to>now)||!(now>0))return [a,b];
+  /* (powers of ten and numbers in full: numAs has its own way with those) */
+  const s=NUMP.n==='s',[u,w]=now>=999500?[1e6,s?'T':' trillion']:now>=999.5?[1e3,s?'B':' billion']:[1,s?'M':' million'];
+  for(let d=3;d<7;d++){const p=NUMP.n==='p',x=p?numPow(to*1e6,d):numFmt(to/u,'en-US',d,d)+w,y=p?numPow(now*1e6,d):numFmt(now/u,'en-US',d,d)+w;if(x!==y)return [x,y];}
+  return [a,b];
+}
 function fmtBig(x){if(x>=999.95e12)return numFmt(x/1e15,'en-US',2,2)+' quadrillion';if(x>=999.95e9)return numFmt(x/1e12,'en-US',2,2)+' trillion';if(x>=999.95e6)return (x/1e9).toFixed(1)+' billion';if(x>=1e6)return (x/1e6).toFixed(1)+' million';return Math.round(x).toLocaleString('en-US');}
 /* A date or time in words, by a formatter made once and kept. toLocaleDateString and toLocaleTimeString make a new one at
    every call: 60 chat lines spent half of each redraw on that (24 Dec 2026). Kept by k (which words), the portal's own time
@@ -331,7 +340,7 @@ function describe(n){
   const b=budgetSorted(n),last=b[b.length-1];
   const govSize=s.tax>62?'enormous':s.tax>44?'large':s.tax>24?'moderately sized':s.tax>=6?'lean':'skeletal';
   const trait=s.corrupt>62?', corrupt':s.corrupt<22?', efficient':'';
-  const p2=`The ${govSize}${trait} government prioritises ${b[0].phrase}, with ${b[1].phrase} and ${b[2].phrase} also on the agenda, while ${last.phrase} receives ${last.pct<2?'almost no funding':'the least attention'}. The average income tax rate is ${Math.round(s.tax)}%. The ${EC_DESC[descIdx(ecoStrength(s))].toLowerCase()} ${esc(n.demonym)} economy, worth ${fmtBig(gdp(n))} ${esc(plural(n.currency))} a year, is led by the ${esc(industry(n).toLowerCase())} industry.`;
+  const p2=`The ${govSize}${trait} government prioritises ${b[0].phrase}, with ${b[1].phrase} and ${b[2].phrase} also on the agenda, while ${last.phrase} receives ${last.pct<2?'almost no funding':'the least attention'}. The average income tax rate is ${Math.round(s.tax)}%. The ${EC_DESC[descIdx(ecoStrength(s))].toLowerCase()} ${esc(n.demonym)} economy, worth ${fmtBig(gdp(n))} ${esc(curPl(n))} a year, is led by the ${esc(industry(n).toLowerCase())} industry.`;
   const lawPct=(b.find(x=>x.k==='law')||{pct:0}).pct;
   const crime=s.crime<15?'Crime is almost unknown':s.crime<35?'Crime is low':s.crime<60?'Crime is a moderate problem':s.crime<80?`Crime is common, especially in ${esc(n.capital)}`:'Crime is rampant, and the police avoid entire districts';
   const animal=n.policies.wildlife?'which is protected by law':s.env>65?'which thrives in the nation’s many forests':s.env<35?'which can now only be found in zoos':'which is often seen in the countryside';

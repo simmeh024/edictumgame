@@ -393,6 +393,8 @@ function dmxClean(x){
   const o={},ids=v=>Array.isArray(v)?[...new Set(v.filter(dmUid))].slice(0,500):[],map=(v,f)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).filter(([k,w])=>k.length<=90&&f(w)).slice(-300)):{};
   if(x.rr===0)o.rr=0;if(x.nt===0)o.nt=0;if(x.npc===0)o.npc=0;if(x.on===0)o.on=0;if(x.np===0)o.np=0;
   const bl=ids(x.bl);if(bl.length)o.bl=bl;
+  /* Settings › Numbers and units, kept for all the player's devices (fmuPack) */
+  if(typeof x.nu==='string'&&/^[a-z0-9=;]{3,120}$/.test(x.nu))o.nu=x.nu;
   for(const k of ['mu','pin','off','ur']){const m=map(x[k],v=>v===1);if(Object.keys(m).length)o[k]=m;}
   for(const k of ['arc','del','cut']){const m=map(x[k],v=>typeof v==='number'&&isFinite(v));if(Object.keys(m).length)o[k]=m;}
   for(const k of ['nl','nw'])if(typeof x[k]==='number'&&isFinite(x[k]))o[k]=x[k];
@@ -737,6 +739,7 @@ function npcIdea(n,now){
    (new, with why the old failed), or nothing doing (no, with why) */
 function npcIdeaNow(id,a){
   const ok=p=>Array.isArray(p)&&RES.includes(p[0])&&p[1]>0;if(!ok(a.g)||!ok(a.r)||!NPC_SET.has(id))return {st:'no',why:'These terms are no longer a deal.'};
+  if(npcFell(id,null))return {st:'no',why:`${nameOf(id)} has fallen.`};
   let E;try{E=economy();}catch(e){return {st:'no',why:'The Board of Trade is closed just now.'};}
   const me=myId();
   if(E.active.some(d=>d.a===me&&d.b===id&&d.ag[0]===a.r[0]&&d.bg[0]===a.g[0]))return {st:'run'};
@@ -750,7 +753,7 @@ function dmNpcHook(n,old,now){
   const x=n.dmx||(n.dmx={}),top=(n.log[0]&&n.log[0].t)||0;
   if(x.nl==null||x.npc===0)x.nl=top;
   else if(top>x.nl){
-    for(const l of n.log){if(l.t<=x.nl)break;const f=NPC_FIRST[l.k];if(!f||typeof l.a!=='string'||!NPC_SET.has(l.a)||dmBlocked(l.a))continue;
+    for(const l of n.log){if(l.t<=x.nl)break;const f=NPC_FIRST[l.k];if(!f||typeof l.a!=='string'||!NPC_SET.has(l.a)||npcFell(l.a,null)||dmBlocked(l.a))continue;
       if(hash(String(n.seed)+':'+l.t+':'+l.k)%100<f[0])continue;
       n.dm=(n.dm||[]).concat({w:l.a,t:Math.max(now,l.t)+60000+hash(l.k+l.t)%120000,x:npcFirst(l.a,l,n),i:1});}
     x.nl=top;

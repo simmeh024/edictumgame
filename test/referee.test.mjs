@@ -4,6 +4,7 @@
 // (that is: firebase emulators:exec --only auth,firestore,functions "node --test test/referee.test.mjs")
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { npcCapital } from '../functions/npc-falls.js';
 
 const PROJECT = process.env.GCLOUD_PROJECT || 'demo-edictum';
 const FS = process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080';
@@ -11,7 +12,7 @@ const AUTH = process.env.FIREBASE_AUTH_EMULATOR_HOST || '127.0.0.1:9099';
 const FN = process.env.FUNCTIONS_EMULATOR_HOST || '127.0.0.1:5001';
 const DOCS = `http://${FS}/v1/projects/${PROJECT}/databases/(default)/documents`;
 const OWNER = { 'content-type': 'application/json', authorization: 'Bearer owner' }; // past the rules
-const NPC = 'npc-vellmark';
+const NPC = 'npc-vellmark', NPC_FALL = 'npc-tarrow'; // the second falls, and stands again after its test
 
 // a guest account, as the game signs in
 async function guest() {
@@ -358,7 +359,7 @@ test('a siege needs a war of conquest; the final assault waits a day, and a vict
   await nation(g.uid, {}, 1000);
   /* the other side declared a war of conquest on g: g may besiege its capital in turn (a guest fights back freely) */
   await nation(foe.uid, { founded, name: 'Vesad', capital: 'Adler', pretitle: 'Grand Duchy', leader: 'Duchess', motto: 'Salt and patience', pop: 12.345, cities: [{ c: 50 }, { c: 52 }], ach: { a: 1, b: 2, c: 3 }, flag: { p: 'chief', c: ['#E5722A', '#FFFFFF', '#152450'], e: 'none', ec: '#152450' }, wars: { [g.uid]: { t: now - 30 * 3600000, g: 'c' } } }, 1);
-  await assert.rejects(siege(g, { d: NPC, c: 5 }), e => e.status === 'INVALID_ARGUMENT', 'never a computer nation');
+  await assert.rejects(siege(g, { d: 'npc-made-up', c: 5 }), e => e.status === 'INVALID_ARGUMENT', 'a computer nation there is none of');
   const s = await siege(g, { d: foe.uid, c: 50 });
   assert.equal(s.ok, true);assert.equal(s.doc.st, 'on');assert.equal(s.doc.c, 50);assert.equal(s.doc.df, founded);assert.equal(s.doc.cn, 'Adler');
   const again = await siege(g, { d: foe.uid, c: 50 });
@@ -416,6 +417,46 @@ test('no siege in a border war or a raid, against a nation risen again or in its
   const gave = await mk({ wars: { [g.uid]: { t: now - 7200000, g: 'c' } }, surr: { [g.uid]: now - 3600000 } });
   assert.deepEqual(await siege(g, { d: gave.uid, c: 1 }), { ok: false, why: 'war' }, 'surrendered');
   assert.deepEqual(await battle(g, { d: gave.uid, c: 1, cap: 1 }), { ok: false, why: 'surr' }, 'and no final assault on it');
+});
+
+/* computer nations fall too (31 December 2026; functions/npc-falls.js, npc-sweep.js) */
+test('a computer nation’s capital: besieged, stormed, and the nation gone for good, with the others that condemn it', async () => {
+  const id = NPC_FALL, cap = npcCapital(id), g = await guest(), other = await guest(), now = Date.now(), put = (path, f) => doc(path, { method: 'PATCH', body: JSON.stringify({ fields: f }) });
+  const S = v => ({ stringValue: v }), I = v => ({ integerValue: String(v) }), L = (...v) => ({ arrayValue: { values: v.map(S) } });
+  await nation(g.uid, { name: 'Westmark', wars: { [id]: { t: now - 30 * 3600000, g: 'b' } } }, 1e7);
+  await nation(other.uid, { wars: { [id]: { t: now - 30 * 3600000, g: 'c' } } }, 1e7);
+  assert.deepEqual(await siege(g, { d: id, c: cap, cn: 'Seat' }), { ok: false, why: 'war' }, 'a border war takes no capital');
+  await nation(g.uid, { name: 'Westmark', wars: { [id]: { t: now - 30 * 3600000, g: 'c' } } }, 1e7);
+  assert.deepEqual(await siege(g, { d: id, c: cap + 1, cn: 'Seat' }), { ok: false, why: 'capital' }, 'its capital, not the hex beside it');
+  assert.deepEqual(await battle(g, { d: id, c: cap }), { ok: false, why: 'siege' }, 'no ordinary battle takes its capital');
+  const s = await siege(g, { d: id, c: cap, cn: 'Seat' });
+  assert.equal(s.ok, true, JSON.stringify(s));assert.deepEqual([s.doc.st, s.doc.d, s.doc.c, s.doc.df, s.doc.cn, s.doc.an, s.doc.reg], ['on', id, cap, 0, 'Seat', 'Westmark', 'meridian']);
+  assert.equal((await siege(g, { d: id, c: cap })).id, s.id, 'asked again: the same siege');
+  assert.deepEqual(await battle(g, { d: id, c: cap, cap: 1 }), { ok: false, why: 'siege' }, 'the final assault waits a day');
+  await doc('sieges/' + s.id + '?updateMask.fieldPaths=t', { method: 'PATCH', body: JSON.stringify({ fields: { t: I(now - 25 * 3600000) } }) });
+  /* what is still running with it: a treaty in force, one it had offered, a railway */
+  const p = [g.uid, id].sort(), live = 'treaties/trade_' + p.join('_'), offered = 'treaties/research_' + p.join('_'), rail = 'ventures/npc-fall-test';
+  await put(live, { k: S('trade'), reg: S('meridian'), p: L(...p), a: S(p[0]), b: S(p[1]), st: S('active'), t: I(1), at: I(1) });
+  await put(offered, { k: S('research'), reg: S('meridian'), p: L(...p), a: S(id), b: S(g.uid), st: S('offered'), t: I(1) });
+  await put(rail, { k: S('rail'), reg: S('meridian'), p: L(...p), a: S(p[0]), b: S(p[1]), st: S('active'), t: I(1) });
+  /* its army holds the odds, as its last save's does a player's */
+  await nation(g.uid, { name: 'Westmark', wars: { [id]: { t: now - 30 * 3600000, g: 'c' } } }, 0.0001);
+  const k = 'npcfall-000001', weak = await battle(g, { d: id, c: cap, cap: 1, k: k + 0 });assert.equal(weak.ok, true, JSON.stringify(weak));assert.ok(weak.p < 0.06, 'no better than its army makes them: ' + weak.p);
+  await nation(g.uid, { name: 'Westmark', wars: { [id]: { t: now - 30 * 3600000, g: 'c' } } }, 1e7);await clearLog(g.uid);await del('armies/' + g.uid);
+  let r = weak, n = 1;while (n < 8 && !r.win) r = await battle(g, { d: id, c: cap, cap: 1, k: k + n++ });
+  assert.equal(r.win, true, JSON.stringify(r));assert.equal(r.fell, true);assert.equal(r.id, s.id);assert.equal(r.doc.st, 'fell');assert.equal(r.doc.ni, undefined, 'its government goes nowhere');
+  assert.ok(Array.isArray(r.doc.cd) && r.doc.cd.every(x => /^npc-/.test(x) && x !== id));assert.equal(r.doc.m.npc, 1);assert.deepEqual(r.doc.foes, [g.uid]);
+  const F = (await read('npcFalls/meridian')).fields.f.mapValue.fields[id].mapValue.fields;
+  assert.equal(F.by.stringValue, g.uid);assert.equal(F.id.stringValue, s.id);assert.deepEqual((F.cd.arrayValue.values || []).map(v => v.stringValue), r.doc.cd, 'the same dice in both');
+  const twice = await battle(g, { d: id, c: cap, cap: 1, k: k + (n - 1) });assert.equal(twice.again, true, 'the answer lost on the way: the same battle');assert.deepEqual(twice.doc.cd, r.doc.cd);
+  /* gone: nobody fights it, besieges it or its cities again */
+  for (const who of [g, other]) {
+    assert.deepEqual(await siege(who, { d: id, c: cap }), { ok: false, why: 'gone' });assert.deepEqual(await battle(who, { d: id, c: 100 }), { ok: false, why: 'gone' });
+    assert.deepEqual(await call(who, { op: 'csiege', d: id, c: 301, p: 1 }), { ok: false, why: 'gone' });
+  }
+  /* and what was running with it is over */
+  assert.equal((await read(live)).fields.st.stringValue, 'ending');assert.equal(await read(offered), null);assert.equal((await read(rail)).fields.st.stringValue, 'ending');
+  for (const x of ['npcFalls/meridian', live, rail, 'sieges/' + s.id]) await del(x);
 });
 
 /* city sieges (7 December 2026; functions/war-rules.js csgMs): every city but a capital is besieged before the battle that

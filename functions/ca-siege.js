@@ -19,6 +19,7 @@ import { CA_PUBLIC, TITLE_CFG, forcesGate, forcesRef, forcesSet, publicKeep, pub
 import { ledgerLoad, ledgerSeal } from './ca-ledger.js';
 import { marchHolds, marchNbrs } from './ca-march-core.js';
 import { SIEGE_CFG } from './ca-siege-core.js';
+import { drOn } from './ca-drill-core.js';
 import { siegeBegin, siegeTag } from './ca-siege-hold.js';
 
 export const SIEGE_OP = 'caRebuild';
@@ -70,7 +71,7 @@ export async function siegeOfNpc(tx, db, { x, uid, reg, parts, cfg, c, now, dueA
   const [army, mine, theirs, pub, hs, heads] = await Promise.all([tx.get(forcesRef(db, uid)), tx.get(forcesRef(db, uid).collection('bas')), tx.get(forcesRef(db, x.id).collection('bas')),
     tx.get(db.collection(CA_PUBLIC).where('reg', '==', reg)), tx.get(holdRef(db, reg, c)), ledgerLoad(tx, db, [x.id])]);
   const A = army.exists ? army.data() : {}, bases = new Map(mine.docs.filter(s => s.get('reg') === reg).map(s => [s.id, s.data()]));
-  const fit = d => plain(d) && !d.mr && bases.has(d.b) && Array.isArray(d.s) && !d.s.some(s => s && s.rf) && d.s.some(s => s && plain(s.u) && Object.values(s.u).some(n => n > 0));
+  const fit = d => plain(d) && !d.mr && !drOn(d) && bases.has(d.b) && Array.isArray(d.s) && !d.s.some(s => s && s.rf) && d.s.some(s => s && plain(s.u) && Object.values(s.u).some(n => n > 0));
   const div = Object.keys(plain(A.div) ? A.div : {}).filter(d => fit(A.div[d])).sort((p, q) => A.div[p].n - A.div[q].n)[0];
   if (!div) return no('fr_scen_div', 'You need a division with units at one of your bases first. Found a base: it comes with one.');
   if (theirs.docs.some(s => plain(s.get('sg')))) return no('fr_scen_many', `You besiege a base of ${x.name} already. Wait for its final storm first.`);

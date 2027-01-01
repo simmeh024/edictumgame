@@ -256,7 +256,7 @@ function cabCitiesHTML(){
   else h+=`<p class="muted">${esc(S.nation.name)} has no military base yet.</p>`;
   if(CAB.err)h+=`<p class="err">${esc(CAB.err)}</p>`;
   const left=CAB.busy?null:cabLeft();
-  if(left&&cabActs())h+=`<p class="hint cab-left">${esc(cabCost(left.r))} ${Object.keys(left.r).length===1?'is':'are'} set aside for a base or an upgrade that did not go through. It goes to the next, or <button type="button" class="linkish" data-act="cab-back">give it back</button>.</p>`;
+  if(left&&cabActs())h+=`<p class="hint cab-left">${esc(cabCost(left.r))} ${Object.keys(left.r).length===1?'is':'are'} set aside for ${left.r.food?'a drill':'a base or an upgrade'} that did not go through. It goes to the next, or <button type="button" class="linkish" data-act="cab-back">give it back</button>.</p>`;
   const lim=cabLimitWhy(now);
   if(!cabActs()){}
   else if(lim)h+=`<p class="hint">${esc(lim)}</p>`;
@@ -277,8 +277,10 @@ citiesView=(f=>function(){const h=f.apply(this,arguments);let x='';try{x=cabCiti
    drop id lets it go, spent). The server founds a base only when the saved record holds a payment that covers its price
    and has founded no base before (the base keeps its id: pay) ── */
 const CAB_PAY=/^cb[A-Za-z0-9]{10}$/;
+/* what a payment set aside may hold: what is taken from the stock (food for a drill, #805), and gold bars */
+const CAB_STK=Object.freeze(['food',...CAB_RES]),CAB_SET=Object.freeze([...CAB_STK,'gold']);
 function cabPayId(){const a='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',r=new Uint32Array(10);crypto.getRandomValues(r);let s='cb';for(const x of r)s+=a[x%a.length];return s;}
-function cabPayClean(r){if(!r||typeof r!=='object')return null;const out={};for(const k of CAB_PAYRES){const v=Number(r[k]);if(Number.isFinite(v)&&v>0&&v<=1e6)out[k]=Math.round(v);}return Object.keys(out).length?out:null;}
+function cabPayClean(r){if(!r||typeof r!=='object')return null;const out={};for(const k of CAB_SET){const v=Number(r[k]);if(Number.isFinite(v)&&v>0&&v<=1e6)out[k]=Math.round(v);}return Object.keys(out).length?out:null;}
 function cabEsc(n){const e=n&&n.cbe;return e&&typeof e==='object'&&typeof e.id==='string'&&CAB_PAY.test(e.id)&&e.r&&typeof e.r==='object'?e:null;}
 COMMIT_HOOKS.push((n,old,now)=>{
   if(!n||n.npc||!n.name)return [];const J=n._cb;delete n._cb;if(!J||typeof J!=='object')return [];now=now||Date.now();
@@ -286,9 +288,9 @@ COMMIT_HOOKS.push((n,old,now)=>{
      brought up to now in this commit */
   let st=null;const S0=()=>st||(st=stockNow(n,now)),e=cabEsc(n),au=()=>n.au&&Number.isFinite(n.au.v)?n.au.v:0;
   if(J.pk&&!e&&typeof J.pk.id==='string'&&CAB_PAY.test(J.pk.id)){const r=cabPayClean(J.pk.r),s=S0();
-    if(r&&CAB_RES.every(k=>num0(s[k])+1e-6>=(r[k]||0))&&au()+1e-6>=(r.gold||0)){for(const k of CAB_RES)if(r[k])s[k]=num0(s[k])-r[k];
+    if(r&&CAB_STK.every(k=>num0(s[k])+1e-6>=(r[k]||0))&&au()+1e-6>=(r.gold||0)){for(const k of CAB_STK)if(r[k])s[k]=num0(s[k])-r[k];
       if(r.gold)n.au={v:Math.round((au()-r.gold)*1e4)/1e4,t:n.au.t};n.cbe={id:J.pk.id,r,t:now};}}
-  if(J.rel&&e&&e.id===J.rel){const s=S0();for(const k of CAB_RES)if(e.r[k]>0)s[k]=stockLimit(n,k,num0(s[k])+e.r[k],s[k]);
+  if(J.rel&&e&&e.id===J.rel){const s=S0();for(const k of CAB_STK)if(e.r[k]>0)s[k]=stockLimit(n,k,num0(s[k])+e.r[k],s[k]);
     if(e.r.gold>0)n.au={v:Math.min(GD_MAX_V,au()+e.r.gold),t:n.au&&n.au.t||now};delete n.cbe;}
   if(J.drop&&e&&e.id===J.drop)delete n.cbe;
   if(st){n.stock=roundStock(st);n.stockAt=now;}
@@ -316,7 +318,7 @@ function cabSettleSoon(){if(cabSettleQ||!cabEsc(S.nation))return;cabSettleQ=true
 /* the payment set aside that founded no base yet, or null */
 function cabLeft(){const e=cabEsc(S.nation);return e&&Array.isArray(CAB.mine)&&!CAB.mine.some(b=>cabPays(b).includes(e.id))?e:null;}
 /* what the nation has towards a base or an upgrade: its stock and gold bars, and what it has set aside already */
-function cabHave(now){const st=stockNow(S.nation,now),e=cabLeft();st.gold=rareNow(S.nation,'gold',now);if(e)for(const k of CAB_PAYRES)if(e.r[k]>0)st[k]=num0(st[k])+e.r[k];return st;}
+function cabHave(now){const st=stockNow(S.nation,now),e=cabLeft();st.gold=rareNow(S.nation,'gold',now);if(e)for(const k of CAB_SET)if(e.r[k]>0)st[k]=num0(st[k])+e.r[k];return st;}
 /* a payment that covers the price: each material at least the price's */
 const cabCovers=(r,p)=>Object.entries(p).every(([k,v])=>(r[k]||0)>=v);
 
@@ -345,7 +347,7 @@ async function cabFound(c){
    payment's id). A payment set aside before that paid for nothing goes to this price when it covers it; one that does not
    goes back to the stock first, and the price is set aside anew. Refused: the payment goes back. With no answer it may
    have paid: the bases read settle it (cabSettle), and if none has its id it stays set aside for the next price.
-   → the server's answer (with base, or a readiness raise's rd, #802), or null once say() has said why. CAB.busy is set
+   → the server's answer (with base, a readiness raise's rd, #802, an alert's al or a drill's dl), or null once say() has said why. CAB.busy is set
    by the caller and cleared here */
 async function cabPaid(price,ask,say,fail){
   let was=cabLeft();if(was&&!cabCovers(was.r,price)){cabPayDo('rel',was.id);was=null;}
@@ -356,7 +358,7 @@ async function cabPaid(price,ask,say,fail){
   try{const api=await window.claude.use('civic');r=await ask(d=>api.request(Object.assign(d,{pay})));}
   catch(e){CAB.busy=false;if(e&&e.details&&e.details.code)cabPayDo('rel',pay);else cabSettleSoon();say((e&&e.message)||fail);return null;}
   CAB.busy=false;
-  if(!r||!r.ok||!(r.base||r.rd||r.al)){cabSettleSoon();say(fail);return null;}
+  if(!r||!r.ok||!(r.base||r.rd||r.al||r.dl)){cabSettleSoon();say(fail);return null;}
   cabPayDo('drop',pay);return r;
 }
 /* raising a base a level: its price set aside and saved, then the server starts the upgrade (op caBaseUp), and the

@@ -49,7 +49,7 @@ const R = await reg(P);
    (functions/ca-bases.js, #797) and raise it a level (#798), and its three for divisions (functions/ca-divisions.js,
    #800), which this page never sends in a real region; the bases' one field (the price set aside) and Doctrina's five
    fields (#960), which its record never gains here */
-check('the page has the registry: 14 parts, the resolver’s, the bases’, their buildings’, the divisions’, readiness’s, Muster Day’s, commanders’, marches’, the odds’, the spies’, design phases’, section upgrades’, Military Power’s, unit orders’, refits’, the casus belli’s, the sieges’, the ceasefires’, the warnings’, the standing orders’ and the alert’s, the peace cards’ and the muted channel’s ops, the bases’, design phases’, orders’ and refits’ fields and Doctrina’s five', R.parts.length === 14 && R.ops.join() === 'caResolve,caBase,caBaseUp,caBld,caDivNew,caDivMove,caDivDisband,caReadyUp,caBaseMove,caCmdUp,caMarch,caMarchBack,caOdds,caSpy,caPhase,caPhaseFin,caSection,caPower,caOrder,caOrderOff,caRefit,caRefitOff,caRefitKeep,caCasus,caCasusAns,caCasusSee,caRebuild,caCease,caWarnMe,caPlan,caAlert,caPeace,caChanMute' && R.fields.join() === 'cbe,cde,coe,cor,cfe,cfb,gv,ih,inm,dc,dct', JSON.stringify(R));
+check('the page has the registry: 14 parts, the resolver’s, the bases’, their buildings’, the divisions’, readiness’s, Muster Day’s, commanders’, marches’, the odds’, the spies’, design phases’, section upgrades’, Military Power’s, unit orders’, refits’, the drill’s, the casus belli’s, the sieges’, the ceasefires’, the warnings’, the standing orders’ and the alert’s, the peace cards’ and the muted channel’s ops, the bases’, design phases’, orders’ and refits’ fields and Doctrina’s five', R.parts.length === 14 && R.ops.join() === 'caResolve,caBase,caBaseUp,caBld,caDivNew,caDivMove,caDivDisband,caReadyUp,caBaseMove,caCmdUp,caMarch,caMarchBack,caOdds,caSpy,caPhase,caPhaseFin,caSection,caPower,caOrder,caOrderOff,caRefit,caRefitOff,caRefitKeep,caDrill,caCasus,caCasusAns,caCasusSee,caRebuild,caCease,caWarnMe,caPlan,caAlert,caPeace,caChanMute' && R.fields.join() === 'cbe,cde,coe,cor,cfe,cfb,gv,ih,inm,dc,dct', JSON.stringify(R));
 
 /* ── 1. every part, every region, with no switch document ── */
 const grid = await P.evaluate(regs => { const C = window.EDICTUM_PROBE.ca, K = Object.keys(C.CA_PARTS);
@@ -122,9 +122,12 @@ check('nor has the Design Bureau: no menu entry, its address opens the nation’
 /* soldiers, manpower and crews (#803; game/parts/js/2026-12-20-ca-manpower.js): no section, no soldiers on a card, and
    their lazy pages never asked for */
 const crewRead = p => p.evaluate(() => { const Z = window.EdictumLazy || {}; return { sec: !!document.getElementById('cmp-sec') || !!document.querySelector('section[aria-label="Soldiers and manpower"], .cab-men'),
-  files: [...document.scripts].filter(s => /\/lazy-cacrew/.test(s.src)).length, mods: !!(Z.cacrewcore || Z.cacrews), warn: window.EDICTUM_PROBE.caCrews.cmpOrderWarn({ boltRifle: 500 }) }; });
+  files: [...document.scripts].filter(s => /\/lazy-ca(crew|upkeep)/.test(s.src)).length, mods: !!(Z.cacrewcore || Z.cacrews || Z.caupkeepcore || Z.caupkeep),
+  up: (U => [!!document.getElementById('cup-sec') || !!document.querySelector('section[aria-label="Upkeep"], .cup-mo'), U.CUP.key, U.held(), 'cup' in G.S.nation, JSON.stringify(U.stock()) === JSON.stringify(U.rate())])(window.EDICTUM_PROBE.caUpkeep), warn: window.EDICTUM_PROBE.caCrews.cmpOrderWarn({ boltRifle: 500 }) }; });
 const crew0 = await crewRead(P);
 check('nor counted a soldier, or fetched their pages', !crew0.sec && !crew0.files && !crew0.mods && crew0.warn === '', JSON.stringify(crew0));
+/* upkeep and base morale (#804; game/parts/js/2027-01-07-ca-upkeep.js): nothing shown, nothing taken off the stock */
+check('nor charged any upkeep: no section, no morale, no bill in the save, the stock as it was', JSON.stringify(crew0.up) === '[false,"",null,false,true]', JSON.stringify(crew0.up));
 /* Military Power (#839; game/parts/js/2026-12-22-ca-power.js): no card, no title in the factbook, the server never
    asked, and its lazy page never fetched */
 const powRead = p => p.evaluate(() => { const C = window.EDICTUM_PROBE.caPower.CPW; return { card: !!document.querySelector('.cpw, .cpw-fb, section[aria-label="Military power"]'), asks: C.asks, key: C.key,

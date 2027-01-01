@@ -122,6 +122,10 @@ function rdNow(rd, max, step, now) {
   const t = r.t + k * step;
   return { p, t, next: t + step };
 }
+/* a division of `had` units with p points takes in c more, which bring q of their own: the points of the division they leave,
+   none from a base's reserve (#804). What it holds then: the points shared out over all its units, rounded down, never more
+   than it had. So units parked in the reserve, at its lower upkeep, are no ready division's to call on */
+const rdShare = (p, had, q, c) => (c > 0 ? Math.min(p, Math.floor((p * Math.max(0, had) + Math.min(Math.max(0, q), p) * c) / (Math.max(0, had) + c) + 1e-9)) : p);
 /* the price of raising a division to grade to (2 to 5): {timber, iron, goods, gold?}, each above 0, or null */
 function rdPrice(vals, to) {
   if (!Number.isInteger(to) || to < 2 || to > RD_TOP) return null;
@@ -177,5 +181,5 @@ function rdInput(q) {
   if (typeof pay !== 'string' || !PAY.test(pay)) return null;
   return { rv, d, pay };
 }
-return Object.freeze({RD_TOP, RD_ROMAN, RD_RES, RD_CFG, RD_KEYS, RD_NEED, RD_FORT, RD_PAYS_MAX, RD_CUT_MAX, RD_WHY, rdOf, rdMods, rdMax, rdFast, rdStep, rdNow, rdPrice, rdWhy, rdRaise, rdView, rdPays, rdInput});
+return Object.freeze({RD_TOP, RD_ROMAN, RD_RES, RD_CFG, RD_KEYS, RD_NEED, RD_FORT, RD_PAYS_MAX, RD_CUT_MAX, RD_WHY, rdOf, rdMods, rdMax, rdFast, rdStep, rdNow, rdShare, rdPrice, rdWhy, rdRaise, rdView, rdPays, rdInput});
 };

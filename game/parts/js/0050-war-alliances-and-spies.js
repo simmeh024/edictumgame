@@ -324,19 +324,29 @@ function landSig(out){
    do not count against the holder's budget. Water stays open to all, a claimed lake too, so a
    lake claim moves no one's core. An entry marked seat grows from its hex whoever holds it (the capital moves). */
 /* shut: hexes no core grows onto, though nobody holds them here (land won from a nation asleep, in territory()) */
+/* gone: when a computer nation's capital fell (npcLaid). It is laid out as if it still stood, so nobody else's core moves,
+   and past the hexes others took up since (late: hex → when; since: when a nation settled); a nation settled since then
+   grows onto its land as onto open land. Such nations come last in the list, and settle ties by their id as they did (rk) */
 function grow(list,over,shut){
   const N=MAP.N,L=list.length,owner=new Int16Array(N).fill(-1),grown=new Int32Array(L),held=new Int32Array(L),seen=new Uint8Array(Math.max(1,L*N)),heap=[];
   const pre=new Uint8Array(N);if(over)for(const [c,i] of over){owner[c]=i;held[i]++;pre[c]=1;}
   /* a lost tribe's village and the hexes around it: no core grows onto them (tribeBlk) */
   const tb=typeof tribeBlk==='function'?tribeBlk():null;
-  const expand=(i,cell,cost)=>{for(let d=0;d<6;d++){const nb=MAP.nbrFlat[cell*6+d];if(nb<0)continue;const t=MAP.T[nb];if(!t||seen[i*N+nb]||(tb&&tb[nb]))continue;const o=owner[nb];if(o!==-1&&o!==i&&t>=2)continue;hpush(heap,[cost+STEP[t]/list[i].w,i,nb]);}};
+  let past=null,rk=null,un=null;
+  if(list.some(x=>x.gone)){
+    past=(i,c,o)=>{const g=list[i].gone;if(g)return pre[c]?(list[i].late.get(c)||0)>g:(list[o].since||0)>g;const h=list[o].gone;return !!h&&!pre[c]&&(list[i].since||0)>h;};
+    un=list.map((x,i)=>i).sort((a,b)=>list[a].id<list[b].id?-1:1);rk=[];un.forEach((i,k)=>{rk[i]=k;});
+  }
+  const expand=(i,cell,cost)=>{for(let d=0;d<6;d++){const nb=MAP.nbrFlat[cell*6+d];if(nb<0)continue;const t=MAP.T[nb];if(!t||seen[i*N+nb]||(tb&&tb[nb]))continue;const o=owner[nb];if(o!==-1&&o!==i&&t>=2&&!(past&&past(i,nb,o)))continue;hpush(heap,[cost+STEP[t]/list[i].w,rk?rk[i]:i,nb]);}};
   list.forEach((x,i)=>{if(owner[x.cap]===-1){owner[x.cap]=i;held[i]++;}else if(!x.seat)return;grown[i]=1;seen[i*N+x.cap]=1;});
   list.forEach((x,i)=>{if((owner[x.cap]===i||x.seat)&&grown[i])expand(i,x.cap,0);});
   while(heap.length){
-    const e=hpop(heap),i=e[1],cell=e[2];
+    const e=hpop(heap),i=un?un[e[1]]:e[1],cell=e[2];
     if(grown[i]>=list[i].budget||seen[i*N+cell])continue;
     seen[i*N+cell]=1;
-    if(MAP.T[cell]>=2){const o=owner[cell];if(o===-1){if(shut&&shut.has(cell))continue;owner[cell]=i;grown[i]++;held[i]++;}else if(o!==i||(pre[cell]&&list[i].cm))continue;}
+    if(MAP.T[cell]>=2){const o=owner[cell];if(o===-1){if(shut&&shut.has(cell))continue;owner[cell]=i;grown[i]++;held[i]++;}
+      else if(o!==i&&past&&past(i,cell,o)){grown[i]++;if(!list[i].gone){held[o]--;owner[cell]=i;held[i]++;}}
+      else if(o!==i||(pre[cell]&&list[i].cm))continue;}
     expand(i,cell,e[0]);
   }
   return {owner,grown,held};
@@ -376,11 +386,33 @@ function capSeats(x,L){
   return [k,...at.keys()].map(j=>[at[j],j<k?L[j].ft:j?L[j-1].ft:0]).filter(([c])=>!seen.has(c)&&seen.add(c));
 }
 /* one more core for nation i, round hex cap: laid out as if its other cores were not there (they may overlap), held what
-   it holds beside them, and taken up where base is free */
-function growSeat(base,i,x,cap,held,shut){
-  const over=new Map();base.owner.forEach((o,c)=>{if(o>=0&&(o!==i||c===x.cap||held.get(c)===i))over.set(c,o===i?0:1);});
+   it holds beside them, and taken up where base is free (open: hexes of a computer nation that had fallen by then are) */
+function growSeat(base,i,x,cap,held,shut,open){
+  const free=o=>o===-1||!!open&&open(o),over=new Map();base.owner.forEach((o,c)=>{if(!free(o)&&(o!==i||c===x.cap||held.get(c)===i))over.set(c,o===i?0:1);});
   const g=grow([{cap,budget:CORE_HEXES,w:x.w,cm:true,seat:1},{cap:-1,budget:0,w:1}],over,shut).owner;
-  g.forEach((o,c)=>{if(o===0&&base.owner[c]===-1){base.owner[c]=i;base.grown[i]++;base.held[i]++;}});
+  g.forEach((o,c)=>{if(o===0&&free(base.owner[c])){base.owner[c]=i;base.grown[i]++;base.held[i]++;}});
+}
+/* Computer nations fall too (31 December 2026, npc-falls.js): the capital of one is besieged and stormed like a player's
+   (wrSiegeWhy), and with it the nation is gone from the region for good. allNations() leaves it out from that moment, and
+   its land opens. territory() still lays it out where it stood, last in its list (npcLaid), until the borders are drawn:
+   the cores round it stay where they were, so land taken in other wars stays taken, and what was won from it before the
+   fall can still be told from what was not. After that its own hexes are nobody's, those it had taken go back to the
+   nations it took them from, and those taken from it are the takers' own (npcSettle). */
+function npcLaid(FL){
+  const out=[],seen=new Set();
+  for(const F of FL){
+    const n=NPC_SET.has(F.d)&&!seen.has(F.d)?NPC_BY_ID[F.d]:null,cap=n?cellOf(n.loc):-1;if(cap<0)continue;seen.add(F.d);
+    const pop=typeof ppNpcBase==='function'?ppNpcBase(n,F.ft):popNow(n,F.ft);
+    out.push({id:F.d,n,cap,pop,npc:true,budget:npcLandOf(n,pop),w:npcWeight(pop),gone:F.ft,by:F.a,seat:1});
+  }
+  return out;
+}
+function npcSettle(g,id,base,over,how,nat,spoil){
+  for(const [c,o] of over){
+    const b=nat.has(c)?nat.get(c):base.owner[c];
+    if(o===g){if(b>=0&&b!==g){over.set(c,b);how.set(c,1);nat.set(c,b);}}
+    else if(b===g&&how.get(c)===2){how.set(c,1);nat.set(c,o);spoil.set(c,id);}
+  }
 }
 /* hex c, held since t, lies within reach of a capital x had then and has lost since */
 const capReached=(x,c,t)=>!!x.falls&&x.falls.some(F=>F.ft>=SEAT_AT&&t<=F.ft&&hexDist(c,F.c)<=CAP_REACH);
@@ -549,7 +581,7 @@ function territory(extra){
      theirs (the spoils, below), the rest of its land is free. A capital lost while the nation had another city only moved
      its government (the capital moves: the records as read have it at its new city), so it does not count here */
   const FL=wrEndsAt(TERR_AT),FM=wrFallsAt(TERR_AT).filter(F=>F.ni),MV=new Map(FM.map(F=>[F.c,F]));
-  if(FL.length)for(let i=list.length-1;i>=0;i--){const x=list[i];if(!x.npc&&!x.hid&&wrFellOf(x.id,x.n,FL))list.splice(i,1);}
+  if(FL.length)for(let i=list.length-1;i>=0;i--){const x=list[i];if(!x.hid&&wrFellOf(x.id,x.n,FL))list.splice(i,1);}
   for(const x of list){x.cm=!x.npc&&(x.id==='draft'||Array.isArray(x.n.claims));x.budget=x.cm?CORE_HEXES:x.npc?npcLandOf(x.n,x.pop):budgetOf(x.pop);x.w=x.npc?npcWeight(x.pop):weightOf(x.pop);x.col=nationColor(x.n);}
   /* the capitals it lost, and the hexes its cores grow from */
   if(FM.length)for(const x of list){const L=x.npc||x.id==='draft'?[]:capFalls(x,FM);if(L.length){x.falls=L;x.seats=capSeats(x,L);}}
@@ -565,13 +597,18 @@ function territory(extra){
   const key=list.map(x=>x.id+'@'+x.cap+'#'+x.budget+'~'+x.w.toFixed(2)+x.col+(x.me?'*':'')+(x.cm?'c':'')+(x.n.grc&&x.n.grc.t?'g'+x.n.grc.t:'')+(x.n.shd?'s'+x.n.shd:'')+(x.seats?'^'+x.seats.join('.'):'')).join('|')+'|'+ev.sig+'|'+csig+(FL.length?'|F'+FL.map(f=>f.id).join('.'):'')+(TERR_AT==null?'':'@'+TERR_AT)+(wrong.size?'|w'+[...wrong.keys()].join('.'):'')+(wrong.pend&&wrong.pend.size?'|p'+[...wrong.pend].join('.'):'')+(typeof fcSig==='function'?'|'+fcSig():'')+(FP.size?'|L'+[...FP].map(([id,p])=>id+':'+p.k).join('.'):'')+(slept.sig&&'|z'+slept.sig);
   const TC=TERR_AT==null?terrCache:atlasCache,hit=TC.get(key);
   if(hit){hit.list.forEach((x,i)=>{x.n=list[i].n;x.pop=list[i].pop;});return hit;}
+  /* the computer nations that fell, last in the list until the borders are drawn (npcLaid). late: when each hex held
+     before any core grows was taken up */
+  const real=list.length,late=new Map();
+  if(FL.length)for(const x of npcLaid(FL)){x.late=late;list.push(x);}
+  if(list.length>real)for(const x of list)if(!x.npc)x.since=x.id==='draft'?Infinity:capSince(x.n);
   const N=MAP.N,L=list.length,byId=Object.fromEntries(list.map((x,i)=>[x.id,i]));
-  const isCap=new Uint8Array(N);list.forEach(x=>{isCap[x.cap]=1;});
+  const isCap=new Uint8Array(N);list.forEach(x=>{if(!x.gone)isCap[x.cap]=1;});
   const cityOver=new Map();
-  list.forEach((x,i)=>{if(x.npc||!Array.isArray(x.n.cities))return;for(const c of x.n.cities){const cc=c.c;if(TERR_AT!=null&&(c.t||0)>TERR_AT)continue;if(!(cc>=0&&cc<N)||isCap[cc]||MAP.T[cc]<2||cityOver.has(cc)||hexDist(cc,x.cap)>CAP_REACH&&!capReached(x,cc,c.t||0))continue;cityOver.set(cc,i);}});
-  for(const [c,id] of RECL.owner){const i=byId[id];if(i===undefined||isCap[c]||cityOver.has(c))continue;if(TERR_AT!=null&&(RECL.time.get(c)||0)>TERR_AT)continue;cityOver.set(c,i);}
+  list.forEach((x,i)=>{if(x.npc||!Array.isArray(x.n.cities))return;for(const c of x.n.cities){const cc=c.c;if(TERR_AT!=null&&(c.t||0)>TERR_AT)continue;if(!(cc>=0&&cc<N)||isCap[cc]||MAP.T[cc]<2||cityOver.has(cc)||hexDist(cc,x.cap)>CAP_REACH&&!capReached(x,cc,c.t||0))continue;cityOver.set(cc,i);late.set(cc,c.t||0);}});
+  for(const [c,id] of RECL.owner){const i=byId[id];if(i===undefined||isCap[c]||cityOver.has(c))continue;if(TERR_AT!=null&&(RECL.time.get(c)||0)>TERR_AT)continue;cityOver.set(c,i);late.set(c,RECL.time.get(c)||0);}
   /* a core that stays where it grew: the capitals since were cities then, held beside it */
-  list.forEach((x,i)=>{if(x.seats&&x.seats[0][0]!==x.cap)for(const [c,t] of x.seats)if(t>=SEAT_AT&&!cityOver.has(c))cityOver.set(c,i);});
+  list.forEach((x,i)=>{if(x.seats&&x.seats[0][0]!==x.cap)for(const [c,t] of x.seats)if(t>=SEAT_AT&&!cityOver.has(c)){cityOver.set(c,i);late.set(c,t);}});
   /* claims are held from the moment they are made, before any core grows, so a later core or a
      growing computer nation cannot take them; a claim under the claimer's own later city still counts */
   const used=new Int32Array(L),how=new Map(),nat=new Map(),near=capsNear(list);
@@ -595,7 +632,7 @@ function territory(extra){
   /* a conquest from a nation this region has no record of any more (it moved to another region, after a sleep or not, or it
      was deleted): the referee's seal names it, so the hex was won, and it stays won while nobody else holds it */
   const leftHere=e=>!!S.db&&S.mode==='world'&&e.t>=SEAL2_AT&&typeof e.d==='string'&&byId[e.d]===undefined&&!e.d.startsWith('npc-')&&!docOf(e.d)&&!hidDoc(e.d)&&!dormRec(e.d);
-  const claimFits=(oi,e)=>(inReach(list[oi],e.c)||capReached(list[oi],e.c,e.t))&&!(near.get(e.c)||[]).some(j=>{const y=list[j];return j!==oi&&e.t>Math.max(capSince(y.n),y.falls?y.falls[y.falls.length-1].ft:0);});
+  const claimFits=(oi,e)=>(inReach(list[oi],e.c)||capReached(list[oi],e.c,e.t))&&!(near.get(e.c)||[]).some(j=>{const y=list[j];return j!==oi&&!(y.gone&&e.t>y.gone)&&e.t>Math.max(capSince(y.n),y.falls?y.falls[y.falls.length-1].ft:0);});
   for(const e of ev.list){
     if(!e.claim)continue;const oi=byId[e.o];if(oi===undefined||!list[oi].cm)continue;
     if(fadeTk.size){const F=fadeTk.get(e.c);if(F&&F.o!==e.o&&e.t>F.t)continue;}
@@ -608,14 +645,15 @@ function territory(extra){
     if(!(e.c>=0&&e.c<N)||isCap[e.c]||!claimLand(e.c))continue;
     if(cityOver.has(e.c)){if(cityOver.get(e.c)===oi&&!how.has(e.c)){if(mine)again.add(e.c);else used[oi]++;how.set(e.c,1);nat.set(e.c,oi);}continue;}
     if(!claimFits(oi,e))continue;
-    cityOver.set(e.c,oi);how.set(e.c,1);nat.set(e.c,oi);if(mine)again.add(e.c);else used[oi]++;
+    cityOver.set(e.c,oi);late.set(e.c,e.t);how.set(e.c,1);nat.set(e.c,oi);if(mine)again.add(e.c);else used[oi]++;
   }
   for(const c of lap.keys())if(!lapWar.has(c)){const l=lapDue(c,Infinity);if(l)letGo(c,l);}
   /* the spoils of a fallen nation: each hex taken from it before its capital fell stays with the nation that took it, as
-     its own land, whatever becomes of the fallen nation's record (founded again elsewhere, or gone) */
-  const spoil=new Map(),spoilEv=new Set();
-  if(FL.length)for(const e of ev.list){
-    if(e.claim||e.bx||e.npc)continue;const F=wrSpoilOf(e,FL);if(!F)continue;spoilEv.add(e);
+     its own land, whatever becomes of the fallen nation's record (founded again elsewhere, or gone). A computer nation's
+     are settled at its fall, among the conquests (npcSettle) */
+  const spoil=new Map(),spoilEv=new Set(),FP0=list.length>real?FL.filter(F=>!NPC_SET.has(F.d)):FL;
+  if(FP0.length)for(const e of ev.list){
+    if(e.claim||e.bx||e.npc)continue;const F=wrSpoilOf(e,FP0);if(!F)continue;spoilEv.add(e);
     const oi=byId[e.src];if(oi===undefined||!(e.c>=0&&e.c<N)||isCap[e.c]||MAP.T[e.c]<2)continue;
     if(cityOver.has(e.c)&&!spoil.has(e.c))continue;
     cityOver.set(e.c,oi);how.set(e.c,1);nat.set(e.c,oi);spoil.set(e.c,F.d);
@@ -624,7 +662,7 @@ function territory(extra){
      nation whose core had spread there would lose those hexes to the captor and end smaller than it was */
   const shut=slept.sig?new Set([...slept.at].filter(([,l])=>l.some(x=>byId[x.e.o]!==undefined&&sleptHad(x))).map(([c])=>c)):null;
   const base=grow(list.map(x=>x.seats&&x.seats[0][0]!==x.cap?{...x,cap:x.seats[0][0],seat:1}:x),cityOver.size?cityOver:null,shut);
-  for(const [i,c] of list.flatMap((x,i)=>x.seats?x.seats.slice(1).map(([c,t])=>[i,c,t]):[]).sort((a,b)=>a[2]-b[2]))growSeat(base,i,list[i],c,cityOver,shut);
+  for(const [i,c,t] of list.flatMap((x,i)=>x.seats?x.seats.slice(1).map(([c,t])=>[i,c,t]):[]).sort((a,b)=>a[2]-b[2]))growSeat(base,i,list[i],c,cityOver,shut,L>real?o=>!!list[o].gone&&list[o].gone<t:null);
   const over=new Map(cityOver),rate=new Map(),tk=new Float64Array(N);let moved=false;
   /* the lapses of hex c due by t, among the conquests: a hex the fading nation claimed becomes nobody's, one it had taken
      goes back to the nation it was taken from, and what is its core or its city stays */
@@ -638,12 +676,17 @@ function territory(extra){
   };
   /* when each nation last woke from a sleep: its land began anew then, without what it had been handed before */
   const woke=list.map(x=>Array.isArray(x.n.dorm)&&x.n.dorm.length?x.n.dorm[x.n.dorm.length-1].b||0:0);
+  const ends=list.slice(real).map((x,j)=>[x.gone,real+j]).sort((a,b)=>a[0]-b[0]);
+  const settle=t=>{while(ends.length&&t>ends[0][0]+1000){const g=ends.shift()[1];npcSettle(g,list[g].id,base,over,how,nat,spoil);}};
   for(const e of ev.list){
+    if(ends.length)settle(e.t);
     if(e.claim&&!lapLate.has(e)||spoilEv.has(e))continue;
     if(!(e.c>=0&&e.c<N)||isCap[e.c]||MAP.T[e.c]<2&&!e.claim)continue;
-    const oi=byId[e.o];if(oi===undefined||e.bx&&woke[oi]>e.t)continue;
+    const oi=byId[e.o];if(oi===undefined||e.bx&&woke[oi]>e.t||list[oi].gone&&e.t>=list[oi].gone)continue;
     if(lapWar.has(e.c))lapse(e.c,e.claim?e.t+6e4:e.t);
-    const cur=over.has(e.c)?over.get(e.c):base.owner[e.c];
+    let cur=over.has(e.c)?over.get(e.c):base.owner[e.c];
+    /* a fallen computer nation holds nothing after its fall, and its capital went in the final assault alone */
+    if(cur>=real){const G=list[cur];if(e.t>G.gone+1000)cur=-1;else if(e.c===G.cap&&!(e.src===G.by&&Math.abs(e.t-G.gone)<=1000))continue;}
     if(e.claim){if(cur<0&&claimLand(e.c)&&claimFits(oi,e)){over.set(e.c,oi);how.set(e.c,1);nat.set(e.c,oi);used[oi]++;moved=true;}continue;}
     if(e.saaveriReturn){if(cur!==byId[e.fr])continue;over.set(e.c,oi);how.set(e.c,1);nat.set(e.c,oi);moved=true;continue;}
     if(e.haaleshGrant){if(cur!==-1)continue;over.set(e.c,oi);how.set(e.c,1);nat.set(e.c,oi);moved=true;continue;}
@@ -686,8 +729,10 @@ function territory(extra){
     if(cur===oi&&!over.has(e.c))continue;
     over.set(e.c,oi);how.set(e.c,2);tk[e.c]=e.t;moved=true;
   }
+  settle(Infinity);
   for(const c of lapWar)if(!isCap[c])lapse(c,Infinity);
   const fin=moved?landMoved(base,over,L):base,owner=fin.owner,count=fin.held;
+  if(L>real)for(let c=0;c<N;c++)if(owner[c]>=real)owner[c]=-1;
   const occ=new Uint8Array(N),lost=new Int32Array(L),orig=new Int16Array(N).fill(-1);
   for(const [c,i] of over){if(how.get(c)!==2)continue;const b=nat.has(c)?nat.get(c):base.owner[c];if(owner[c]===i&&b!==i){occ[c]=1;orig[c]=b;if(b>=0)lost[b]++;}}
   const sx=new Float64Array(L),sy=new Float64Array(L);
@@ -695,6 +740,7 @@ function territory(extra){
   const label=list.map(x=>x.cap),bd=list.map(()=>Infinity);
   for(let c=0;c<N;c++){const o=owner[c];if(o<0)continue;const d=(MAP.cx[c]-sx[o]/count[o])**2+(MAP.cy[c]-sy[o]/count[o])**2;if(d<bd[o]){bd[o]=d;label[o]=c;}}
   const res={list,owner,count,grown:fin.grown,occ,lost,isCap,label,byId,claimUsed:used,orig,wrong,tk,spoil,again,falls:FL,fade:{plans:FP,lap:fell}};
+  if(L>real){for(const x of list.splice(real))delete byId[x.id];for(const k of ['count','grown','lost','label','claimUsed'])res[k]=res[k].slice(0,real);}
   /* free cities belong to no nation; an annexed one to its new holder (people of the place, near the end) */
   if(typeof fcApplyT==='function')try{fcApplyT(res);}catch(e){}
   if(TC.size>(TERR_AT==null?8:400))TC.delete(TC.keys().next().value);
@@ -806,21 +852,22 @@ const JV_TRUNK={min:40,city:0.05,flow:0.02,water:3};
    are all the same, so is its answer, without building its key from every nation's record again. An economy asks it
    thousands of times (the blockade's war checks: every deal against every nation with a navy), and the key alone took
    a fifth of the 10-second clock's pause in a region of 76 nations. polMemo.k='' (or a new polMemo) still forgets it. */
-function polFast(){return [S.nation,S.world,S.mode==='local'?null:AL.docs,AL.rev,TY.rev,JV.rev,npcRev,S.mode,S.nation?S.nation.updatedAt:0];}
+function polFast(){return [S.nation,S.world,S.mode==='local'?null:AL.docs,AL.rev,TY.rev,JV.rev,npcRev,S.mode,S.nation?S.nation.updatedAt:0,npcDown(TERR_AT)];}
 function polSame(f){if(!f)return false;const g=polFast();for(let i=0;i<g.length;i++)if(f[i]!==g[i])return false;return true;}
 function politics(){
   if(polMemo.v&&polMemo.k&&polSame(polMemo.f))return polMemo.v;
   const docs=[];if(S.nation)docs.push([myId(),S.nation]);
   if(S.mode!=='local')for(const id of Object.keys(S.world))if(id!==S.uid)docs.push([id,S.world[id]]);
   const srv=S.mode==='local'?null:AL.docs;
-  const k=npcRev+'#'+(srv?AL.rev:'-')+'#'+TY.rev+'#'+JV.rev+'#'+docs.map(([id,d])=>id+':'+(d.updatedAt||0)).join('|');
+  const down=npcDown(TERR_AT),k=npcRev+'#'+(srv?AL.rev:'-')+'#'+TY.rev+'#'+JV.rev+'#'+docs.map(([id,d])=>id+':'+(d.updatedAt||0)).join('|')+(down.size?'#'+[...down].join('.'):'');
   if(polMemo.k===k&&polMemo.v){polMemo.f=polFast();return polMemo.v;}
   const al=new Map(),of=new Map(),byDoc=new Map(docs),claims=[];
   /* seat: each nation's alliances, one of each type (AL_TY_KEYS); of: its defence pact (or a computer alliance, or one
      from before), whose members fight beside it; wait: the alliances it belongs to whose type it already holds in
      another (a clash: it leaves one of the two within a week) */
   const seat=new Map(),wait=new Map(),sit=(id,ty,A)=>{const st=seat.get(id)||{};st[ty]=A;seat.set(id,st);};
-  for(const b of NPC_BLOCS){const A={id:b.id,name:b.name,founder:null,npc:true,ty:b.ty||'def',members:b.members.slice(),pending:[],invited:[],inv:[]};al.set(b.id,A);for(const m of b.members){of.set(m,A);sit(m,A.ty,A);}}
+  /* a bloc loses a member that fell (npcDown), and is no more with one left */
+  for(const b of NPC_BLOCS){const ms=b.members.filter(m=>!down.has(m));if(ms.length<2&&ms.length<b.members.length)continue;const A={id:b.id,name:b.name,founder:null,npc:true,ty:b.ty||'def',members:ms,pending:[],invited:[],inv:[]};al.set(b.id,A);for(const m of ms){of.set(m,A);sit(m,A.ty,A);}}
   /* the alliances the server keeps (functions/alliances.js): a member counts while its nation is in the region and was
      not founded again after it joined; a computer member while its values stay close to the leader's. A member
      waiting in a clash counts once the other alliance of that type no longer holds it. */
@@ -852,7 +899,7 @@ function politics(){
   claims.sort((a,b)=>a.t-b.t);
   for(const c of claims){
     const ty=c.A.srv?c.A.ty:'def';
-    if((seat.get(c.id)||{})[ty]||ty==='def'&&of.has(c.id)||!NPC_BY_ID[c.id])continue;
+    if((seat.get(c.id)||{})[ty]||ty==='def'&&of.has(c.id)||!NPC_BY_ID[c.id]||down.has(c.id))continue;
     const fd=byDoc.get(c.A.founder);if(!fd)continue;
     if(affinity(NPC_BY_ID[c.id],fd)<ALLY_MIN-10||pairWar(c.A.founder,c.id).war){c.A.refused.push(c.id);continue;}
     c.A.members.push(c.id);sit(c.id,ty,c.A);if(ty==='def')of.set(c.id,c.A);
@@ -888,7 +935,7 @@ function pairWar(a,b){
   {const sA=(!na&&A.surr&&A.surr[b])||0,sB=(!nb&&B.surr&&B.surr[a])||0,sv=Math.max(sA,sB);if(sv>decl)return {war:false,peaceAt:sv,truceUntil:sv+truceMs(a,b,true),surr:sA>decl?a:b};}
   /* a war ends when either side's capital falls (war, round three: before, the conqueror stayed at war with a nation off
      the map, paying its upkeep and growing weary, until that nation's player founded it again) */
-  {const F=(!na&&wrFellOf(a,A))||(!nb&&wrFellOf(b,B));if(F&&F.ft>decl)return {war:false,peaceAt:F.ft,truceUntil:F.ft,fell:F.d};}
+  {const F=wrFellOf(a,A)||wrFellOf(b,B);if(F&&F.ft>decl)return {war:false,peaceAt:F.ft,truceUntil:F.ft,fell:F.d};}
   /* an offer the other side leaves unanswered takes effect on its own (only one side has offered here, and a computer
      nation's peace is its opponent's, so this is always a player's offer to a player); auto names the side whose offer
      it was, wait how long the other side has to answer, ends when it takes effect. The wait is the fade stage of the
@@ -916,7 +963,7 @@ function warWith(id){
   const d=pairWar(me,id);return {war:false,truceUntil:d.truceUntil,peaceAt:d.peaceAt,auto:d.auto,wait:d.wait,surr:d.surr};
 }
 function enemies(){const out=[];if(!S.nation)return out;for(const x of allNations()){if(!x.me&&warWith(x.id).war)out.push(x);}return out;}
-function nameOf(id){if(isOffice(id))return OFFICES[id].name;const x=findNation(id)||(typeof XN!=='undefined'&&XN.get(id));return x?x.n.name:'a former nation';}
+function nameOf(id){if(isOffice(id))return OFFICES[id].name;const x=findNation(id)||(typeof XN!=='undefined'&&XN.get(id));return x?x.n.name:NPC_SET.has(id)?NPC_BY_ID[id].name:'a former nation';}
 
 /* Enemy hexes this nation can attack: next to its own or its allies' land, or up to three hexes
    beyond across unclaimed land or shallow sea. Allied land is open; other nations' land blocks. */
@@ -989,6 +1036,9 @@ const conqLean=e=>{if(!e||!refV2(e)||typeof e.s!=='string'||typeof e.s2!=='strin
 function dedupeConq(arr){const m=new Map();for(const e of arr){m.delete(e.c);m.set(e.c,conqLean(e));}return [...m.values()].sort((a,b)=>a.t-b.t);}
 /* In the shared world the referee rolls the dice (see the referee above): the attack waits for its answer,
    and a victory's conquest carries the server's time and the seal. In this browser alone it rolls here. */
+/* what a computer nation does that condemns the fall of another: its goodwill toward the conqueror falls by this. The
+   chance that it does is the server's (functions/npc-falls.js, COND_P), repeated here for the guide */
+const NPC_COND_GW=10,NPC_COND_P=0.3;
 async function attack(){
   const cell=S.mapTarget;if(cell==null||!S.nation||S.attacking)return;
   if(iAmHidden()){S.mapTarget=null;S.warMsg=HID_WAR;updateMapPanel();redrawMaps();return;}
@@ -1062,13 +1112,15 @@ async function attack(){
     if(!gv&&ppGot>0)try{ppRampAdd(n,ppGot,now,'q',cell,en.id);ppAnchorTaken(n,T,cell,ppGot,now);ppcWarAdd(n,en.id,'pg',ppGot);n.log.unshift({t:now+2,k:'ppin',a:landName(cell),b:en.n.name,fx:cpFmt(ppGot),c:cell});ppMsg=`Its ${cpFmt(ppGot)} people are yours now; your census counts them in over the next ${fmtDur(Math.max(0,ppRampEnd(n,now)-now))}.`;}catch(err){}
     if(gv){n.bx=(n.bx||[]).concat({c:cell,t:t+1,to:gv.id,fr:myId(),wr:1,...(ppGot>0?{pp:ppGot}:{})});n.log.unshift({t:now,k:'hand',a:gv.id,b:gv.n.name,fx:landName(cell),c:cell});msgs.push(`Victory. Your forces took a hex ${placePhrase(cell)} from ${en.n.name} and handed it to ${gv.n.name}.`);}
     else if(fell&&mvDoc){n.log.unshift({t:now+1,k:'ctake',a:en.id,b:en.n.name,fx:en.n.capital||''});msgs.push(`Victory. ${en.n.capital||'Their capital'} has fallen, but the government of ${en.n.name} got out in time and has moved to ${mvDoc.nn||'another city'}. The war goes on: lay siege to its new capital to finish it. Decide the fate of ${en.n.capital||'the city you took'} on your desk.`);}
-    else if(fell){n.log.unshift({t:now+1,k:'csack',a:en.id,b:en.n.name,fx:en.n.capital||''});msgs.push(`Victory. ${en.n.capital||'Their capital'} has fallen, and with it ${en.n.name}. Its land taken in war is yours to keep.`);}
+    else if(fell){n.log.unshift({t:now+1,k:'csack',a:en.id,b:en.n.name,fx:en.n.capital||''});msgs.push(`Victory. ${en.n.capital||'Their capital'} has fallen, and with it ${en.n.name}. Its land taken in war is yours to keep.`);
+      /* the computer nations that condemned it think less of this one (functions/npc-falls.js) */
+      const F=en.npc?wrEndsAt(null).find(f=>f.d===en.id):null;if(F&&F.cd&&F.cd.length){const gw={...(n.gw||{})};for(const id of F.cd)gw[id]=clamp((gw[id]||0)-NPC_COND_GW,-GW_MAX,GW_MAX);n.gw=gw;msgs.push(`${list(F.cd.map(nameOf))} ${F.cd.length===1?'condemns':'condemn'} the attack, and will ask the Assembly to do the same.`);}}
     else msgs.push(`Victory. Your forces took a hex ${placePhrase(cell)} from ${en.n.name}.`);}
   else msgs.push(`${en.n.name} held the line. Your attack was repelled.`);
   /* people of the place: after the word of the victory, which the report and the toast lead with */
   if(ppMsg)msgs.push(ppMsg);
   if(pe<od.p-0.005)msgs.push(`The referee put your chance at ${Math.round(pe*100)}%, not ${Math.round(od.p*100)}%: it goes by both armies as last saved.`);
-  const counters=[bi];for(const id of alliesOf(en.id)){const j=T.byId[id];if(j!==undefined&&T.list[j].npc&&atWar(id,myId()))counters.push(j);}
+  const counters=fell&&en.npc?[]:[bi];for(const id of fell&&en.npc?[]:alliesOf(en.id)){const j=T.byId[id];if(j!==undefined&&T.list[j].npc&&atWar(id,myId()))counters.push(j);}
   let struck=0;
   for(const ci of counters){
     const x=T.list[ci];if(!x.npc||struck>=2)continue;

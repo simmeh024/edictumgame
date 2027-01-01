@@ -185,7 +185,7 @@ function txEffects(n,now){
   return out;
 }
 function txExplainSec(n,now){
-  const t=gvTaxNow(n,now),g=gdp(n,now),cur=esc(plural(n.currency)),people=Math.max(1,popNow(n,now)*1e6);
+  const t=gvTaxNow(n,now),g=gdp(n,now),cur=esc(curPl(n)),people=Math.max(1,popNow(n,now)*1e6);
   const rows=txEffects(n,now).map(([l,s,c,w])=>`<li class="tx-e${c?' tx-'+c:''}"><span class="tx-e-l">${esc(l)}</span><b class="tx-e-s">${esc(s)}</b><span class="tx-e-w">${esc(w)}</span></li>`).join('');
   return `<section class="section tx-w" id="gv-txw" aria-labelledby="gv-txw-h"><h2 class="h2" id="gv-txw-h">What your income tax does</h2>
     <p class="tx-lead">Income tax is the share of ${esc(n.name)}’s output the state takes in and spends: <b>${esc(pctS(t))}</b>, or ${esc(fmtBig(g*t/100))} ${cur} a year (${esc(fmt0(g*t/100/people))} ${cur} a citizen). The budget below decides how it is shared out; the rate decides how much there is to share. ${/^[aeiou]/.test(txGovSize(t))?'An':'A'} ${esc(txGovSize(t))} government.</p>
@@ -481,7 +481,7 @@ let wrFlMemo={w:null,r:-1,u:null,me:null,ids:new Set()};
 function wrFlIds(){
   const M=wrFlMemo;if(M.w===S.world&&M.r===WR.rev&&M.u===S.uid&&M.me===S.nation)return M.ids;
   const ids=new Set();
-  try{if(WR.docs&&WR.docs.size&&wrEndsAt(null).length){for(const id of Object.keys(S.world||{}))if(wrFrozenOf(S.world[id]))ids.add(id);if(S.nation&&!OBS&&myFall())ids.add(myId());}}catch(e){}
+  try{if(WR.docs&&WR.docs.size&&wrEndsAt(null).length){for(const id of Object.keys(S.world||{}))if(wrFrozenOf(S.world[id]))ids.add(id);if(S.nation&&!OBS&&myFall())ids.add(myId());for(const id of npcDown(null))ids.add(id);}}catch(e){}
   wrFlMemo={w:S.world,r:WR.rev,u:S.uid,me:S.nation,ids};return ids;
 }
 function wrFlMark(h){

@@ -316,6 +316,16 @@ function regionSince(t,ask){
   if(ask&&typeof landKick==='function'){if(now-sinceAsk>SINCE_AGAIN*3)sinceAsk=now-SINCE_AGAIN+SINCE_WAIT;else if(now-sinceAsk>=SINCE_AGAIN){sinceAsk=now;landKick();}}
   return false;
 }
+/* What ends something for good because of the other nations' records (a capital taken off the map, a land deal called off)
+   is judged twice: only when it still holds on a list of them the server gave after it was first seen. A page opens on this
+   browser's copy of the region, and a tab comes back to its own: on 31 December 2026 a claim its nation had long given up,
+   on the map for 1.4 seconds, was enough to call a good land deal off. The list is asked for at once. */
+const SURE={};
+function sureOf(key,on,now){
+  if(!on){delete SURE[key];return false;}
+  if(!SURE[key]){SURE[key]=now;if(S.mode==='world'&&typeof landKick==='function'&&now-sinceAsk>=SINCE_AGAIN){sinceAsk=now;landKick();}}
+  return regionSince(SURE[key],true);
+}
 async function ownCheck(){
   if(S.mode!=='world'||!S.db||!S.uid||!S.nation||document.hidden||QUIET.off||ownSyncBusy||remoteBusy||remoteDirty||conflictPending)return;
   const now=Date.now();if(now-ownCheckAt<OWN_CHECK||now-regionHeardAt<OWN_CHECK)return;
@@ -400,13 +410,14 @@ function landQueued(){
    building come back, and every land credit spent is free to spend again), and asks the player, in plain words,
    to settle again: free, as settling always is. n.rsx keeps who and when until the capital stands again.
    Only once the region's falls are in as well (wrHeard, 19 Dec 2026): before, a nation whose capital fell still stands
-   on the map with its claims, and a capital since moved onto land it had claimed would read as standing on it. */
+   on the map with its claims, and a capital since moved onto land it had claimed would read as standing on it. And only
+   when the server's own list of nations says so too (sureOf): this browser's copy may still have a claim long given up. */
 let capLiftAt=0;
 function capLift(){
   const n0=S.nation;if(!n0||n0.npc||OBS||PV||tabPassive||S.moving||S.mode!=='world'||!worldHeardAt||!wrHeard()||regBlocked())return false;
   if(cellOf(n0.loc)<0)return false;
-  const T=territory(),y=T.wrong&&T.wrong.get(myId());if(!y)return false;
-  const now=Date.now();if(now-capLiftAt<10000)return false;capLiftAt=now;
+  const T=territory(),y=T.wrong&&T.wrong.get(myId()),now=Date.now();
+  if(!sureOf('cap',!!y,now)||now-capLiftAt<10000)return false;capLiftAt=now;
   let P;try{P=movePlan(n0);}catch(e){P={back:{},cap:null};}
   const n=clone(n0),st=stockNow(n0,now);
   for(const r of RES)st[r]=stockLimit(n0,r,(st[r]||0)+(P.back[r]||0),st[r]);
@@ -487,9 +498,21 @@ go=(f=>function(){const r=f.apply(this,arguments);
   return r;})(go);
 function trBusy(){const a=document.activeElement;return unkeptNow()||(window.__edictum&&window.__edictum.keepPage&&window.__edictum.keepPage())||!!(a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))||!!(NWE.dirty||NWE.busy)||OBS;}
 
+/* the computer nations of the region that have fallen by time at (null: now), by id; and those standing then. NPC_NATIONS,
+   NPC_SET and NPC_BY_ID keep the whole roster: history still names them */
+const NPC_NONE=new Set();let npcDnMemo={v:null,s:NPC_NONE},npcUpMemo={s:null,k:'',l:null};
+function npcDown(at){
+  const v=typeof WR==='undefined'?[]:wrEndsAt(at);if(!v.length)return NPC_NONE;if(npcDnMemo.v===v)return npcDnMemo.s;
+  const l=v.filter(F=>NPC_SET.has(F.d)).map(F=>F.d),s=l.length?new Set(l):NPC_NONE;npcDnMemo={v,s};return s;
+}
+function npcFell(id,at){return typeof id==='string'&&npcDown(at===undefined?TERR_AT:at).has(id);}
+function npcsUp(at){
+  const s=npcDown(at===undefined?TERR_AT:at);if(!s.size)return NPC_NATIONS;
+  const k=NPC_NATIONS.map(x=>x.id).join();if(npcUpMemo.s!==s||npcUpMemo.k!==k)npcUpMemo={s,k,l:NPC_NATIONS.filter(x=>!s.has(x.id))};return npcUpMemo.l;
+}
 function allNations(){
   npcLive();
-  const out=NPC_NATIONS.map(n=>({id:n.id,n,npc:true}));
+  const out=npcsUp().map(n=>({id:n.id,n,npc:true}));
   if(S.mode!=='local')for(const id of Object.keys(S.world)){if(id!==S.uid)out.push({id,n:S.world[id]});}
   /* observing, the stand-in is nobody's nation */
   if(S.nation&&!OBS)out.push({id:S.uid||'me',n:S.nation,me:true});
@@ -497,7 +520,7 @@ function allNations(){
 }
 function findNation(id){
   /* in a pass (see passRun) every nation by its id once, not the whole list built and searched for each question */
-  if(PASS.m)return passGet('nat','',()=>{const m=new Map();for(const x of allNations())if(!m.has(x.id))m.set(x.id,x);return m;}).get(id);
+  if(PASS.m)return passGet('nat',TERR_AT==null?'':String(TERR_AT),()=>{const m=new Map();for(const x of allNations())if(!m.has(x.id))m.set(x.id,x);return m;}).get(id);
   return allNations().find(x=>x.id===id);
 }
 
@@ -741,8 +764,8 @@ function factbook(n,now,live,id){
     ['Army',go(brig(n),'data-act="st-open" data-id="'+esc(id)+'" data-k="military" title="Military statistics"')],
     ['Alliance',go(esc(allianceName(id)),'data-act="dp-tab" data-v="alliance" title="Alliances on the Diplomacy page"')],
     ['Trade deals',go(String(dealsOf(id).filter(d=>!d.sus).length),'data-act="go" data-v="trade" title="Open Trade"')],
-    ['Average income',go(fmt0(avgIncome(n,id))+' '+esc(plural(n.currency)),'data-act="st-open" data-id="'+esc(id)+'" data-k="economy" title="Economy statistics"')+tr('inc')],
-    ['Economic output',go(fmtBig(gdp(n,now))+' '+esc(plural(n.currency)),'data-act="st-open" data-id="'+esc(id)+'" data-k="economy" title="Economy statistics"')+tr('gdp')],
+    ['Average income',go(fmt0(avgIncome(n,id))+' '+esc(curPl(n)),'data-act="st-open" data-id="'+esc(id)+'" data-k="economy" title="Economy statistics"')+tr('inc')],
+    ['Economic output',go(fmtBig(gdp(n,now))+' '+esc(curPl(n)),'data-act="st-open" data-id="'+esc(id)+'" data-k="economy" title="Economy statistics"')+tr('gdp')],
     ['Income tax',go(Math.round(n.s.tax)+'%','data-act="go" data-v="government" data-dl="tax" title="What your income tax does, and how to bring it down"')+tr('tax')],
     ['Largest industry',esc(industry(n))],
     ['Growth',go(growthText(n),'data-act="st-open" data-id="'+esc(id)+'" data-k="population" title="Population statistics"')]

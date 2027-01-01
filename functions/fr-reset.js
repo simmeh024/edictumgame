@@ -35,6 +35,7 @@ import { CA_DOC, caPartsOf } from './ca-gate.js';
 import { ledgerForget } from './ca-ledger.js';
 import { forcesForget } from './ca-forces.js';
 import { FR_MAT, FR_GRANT_KEEP } from './forbidden-tools.js';
+import { npcFallsOf, npcFallsRef } from './npc-falls.js';
 
 const FR_REGION = 'forbidden';
 /* the Veterans, one record each, in (default): server only (no rule lets a client in) */
@@ -147,6 +148,9 @@ export async function frResetRun(db, { start, actor = '', byName = '', why = '',
      tick, which finds it without an army; a reset is never held up by it. Loaded here, not above: this module is part of
      functions/forbidden.js, which everything of theirs is built on */
   let npcs = 0;
+  /* and those that fell stand again (functions/npc-falls.js): the falls go, with the sieges that say so */
+  try { for (const id of Object.keys(npcFallsOf(await npcFallsRef(frDb(), FR_REGION).get()))) for (const s of (await frDb().collection('sieges').where('d', '==', id).get()).docs) await s.ref.delete(); await npcFallsRef(frDb(), FR_REGION).delete(); }
+  catch (e) { console.error('fr-reset: the fallen computer nations stay fallen: ' + text(String(e && e.message || e), 300)); }
   try { const { npcReseed } = await import('./ca-npc.js'), r = await npcReseed(frDb(), { now }); npcs = r.muster; if (r.failed.length || r.missing) console.error('fr-reset: computer nations without an army', r.missing || r.failed); }
   catch (e) { console.error('fr-reset: the computer nations got no armies: ' + text(String(e && e.message || e), 300)); }
   await db.collection('adminAudit').doc().set({

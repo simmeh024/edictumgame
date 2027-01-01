@@ -201,7 +201,8 @@ function fxFmt(c,v){
   const p=c.p;return p.pre+numFmt(v,'en-US',p.dp,p.dp,p.grp)+p.suf;
 }
 function fxCount(el,delay,dur){
-  if(fxReduced())return;
+  /* in another language, or with numbers written another way, each step would be rewritten after it: no count-up then */
+  if(fxReduced()||uiLang()!=='en'||FMUX.on)return;
   const fin=el.textContent,f=el.dataset.countFmt||'';let to=parseFloat(el.dataset.countTo),from=parseFloat(el.dataset.countFrom||'0'),p=null;
   if(!f){p=fxNum(fin.trim());if(!p||!(p.v>0))return;to=p.v;from=0;}
   if(!isFinite(to)||!isFinite(from))return;
@@ -439,7 +440,7 @@ function fpFig(def,j,D){
   const X=t=>FPP.l+(t-D.start)/span*(FPW-FPP.l-FPP.r),Y=v=>FPP.t+(1-clamp(v,0,y1)/y1)*(FPH-FPP.t-FPP.b);
   const xy=D.pts.map((h,i)=>[X(h.t),Y(ys[i])]),d=xy.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+','+q[1].toFixed(1)).join('');
   const area=xy.length>1?d+`L${xy[xy.length-1][0].toFixed(1)},${FPH-FPP.b}L${xy[0][0].toFixed(1)},${FPH-FPP.b}Z`:'';
-  const ax=k?(k==='tax'?'100%':'100'):(title==='Population'?fmtPop(y1).replace(' million','M').replace(' billion','B').replace(' trillion','T'):fmt0(y1));
+  const ax=k?(k==='tax'?'100%':'100'):(title==='Population'?fmtPop(y1).replace(/\smillion/,'M').replace(/\sbillion/,'B').replace(/\strillion/,'T'):fmt0(y1));
   return {xy,ys,fv,html:`<figure class="fp-kf"><figcaption><span>${esc(title)}</span><b id="fp-kv-${j}"></b></figcaption>
     <div class="fp-kf-p"><svg viewBox="0 0 ${FPW} ${FPH}" preserveAspectRatio="none" class="fp-kf-s" aria-hidden="true"><line x1="0" x2="${FPW}" y1="${FPP.t}" y2="${FPP.t}" class="lc-grid"/><line x1="0" x2="${FPW}" y1="${FPH-FPP.b}" y2="${FPH-FPP.b}" class="lc-base"/>${area?`<path d="${area}" class="lc-area"/>`:''}<path d="${d}" class="lc-line" vector-effect="non-scaling-stroke"/><line id="fp-kx-${j}" x1="0" x2="0" y1="${FPP.t}" y2="${FPH-FPP.b}" class="fp-kx" vector-effect="non-scaling-stroke"/></svg><i class="fp-kd" id="fp-kd-${j}"></i><span class="fp-kax">${esc(ax)}</span></div></figure>`};
 }
