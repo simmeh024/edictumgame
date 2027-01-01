@@ -37,9 +37,10 @@ CT_MOVED.add=(all,agg,now)=>{
 /* a nation's mark counts in the cities' memo */
 cityEpochKey=(f=>function(now){let k=f.apply(this,arguments);if(caHere('ca1'))for(const [id,s] of CAB.sum)if(s.mb)k+='|'+id+s.mb;return k;})(cityEpochKey);
 
-/* ── the blocks they leave ── held: kept free until the turn-back's 48 hours are over */
-function mvFreeAt(){const s=caSinceLive().ca1;return s>0?s+MV_HOLD:0;}
-blkOf=(f=>function(ct,T){const b=f.apply(this,arguments),k=ct&&ct.mv?ct.mv.length:0;return k&&Date.now()<mvFreeAt()?Object.assign(b,{n:Math.max(1,b.n-k),held:k}):b;})(blkOf);
+/* ── the blocks they leave ── held: kept free until the turn-back's 48 hours are over (mvFreeAt: when, 0 once they are, and in
+   the Forbidden Reach, which has no go-live) */
+function mvFreeAt(now=regNow()){const s=caSinceLive().ca1;return s>0&&s+MV_HOLD>now?s+MV_HOLD:0;}
+blkOf=(f=>function(ct,T){const b=f.apply(this,arguments),k=ct&&ct.mv?ct.mv.length:0;return k&&mvFreeAt()?Object.assign(b,{n:Math.max(1,b.n-k),held:k}):b;})(blkOf);
 /* a moved building in gold still counts for its city's milestone block: no city gets smaller by it */
 blkMs=(f=>function(ct,doc,now){const t=now||Date.now(),g=ct&&ct.mv?ct.mv.filter(b=>b.d<=t).map(b=>b.k):[];return f.call(this,g.length?{...ct,done:(ct.done||[]).concat(g)}:ct,doc,now);})(blkMs);
 const mvHeldTxt=k=>`${k===1?'1 block is':k+' blocks are'} kept free until ${c3Until(mvFreeAt())}.`;
@@ -81,7 +82,7 @@ drHosts=(f=>function(C){const h=f.apply(this,arguments);if(caHere('ca1'))for(con
 function mvNote(ct){
   if(!ct||!ct.mv||ct.fid!==myId())return '';
   const nm=[...new Set(ct.mv.map(b=>BUILDINGS[b.k].n))],at=[...new Set(ct.mv.map(b=>mvBase(b.k)).filter(Boolean).map(h=>h.b.nm))],k=ct.mv.length,T=mvFreeAt();
-  return `<p class="hint mv-note" data-ca="ca1">${esc(`The ${list(nm)} ${k===1?'has':'have'} moved to ${list(at)||'your military base'}. ${T>Date.now()?`The ${k===1?'block is':k+' blocks are'} free from ${c3Until(T)}.`:`${k===1?'Its block is':`Their ${k} blocks are`} free.`}`)}</p>`;
+  return `<p class="hint mv-note" data-ca="ca1">${esc(`The ${list(nm)} ${k===1?'has':'have'} moved to ${list(at)||'your military base'}. ${T?`The ${k===1?'block is':k+' blocks are'} free from ${c3Until(T)}.`:`${k===1?'Its block is':`Their ${k} blocks are`} free.`}`)}</p>`;
 }
 cxLately=(f=>function(ct){return f.apply(this,arguments)+mvNote(ct);})(cxLately);
 NOTIF_SOURCES.push((n,now)=>{

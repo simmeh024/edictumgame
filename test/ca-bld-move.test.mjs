@@ -175,7 +175,7 @@ const src = gameSource(), PART = read('game/parts/js/2027-01-01-ca-bld-move.js')
 const cut = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); assert.ok(i >= 0 && j > i, `source has ${a} … ${b}`); return src.slice(i, j); };
 /* the part with the game around it stubbed: what each function did before it is wrapped is plain to see */
 function load(o = {}) {
-  const ctx = { Math, Object, Array, Set, Map, Number, Date: class extends Date { static now() { return ctx.now; } }, now: NOW, DAY, window: {}, on: true, since: 0, hold: 0, S: { nation: null },
+  const ctx = { Math, Object, Array, Set, Map, Number, Date: class extends Date { static now() { return ctx.now; } }, now: NOW, regNow: () => ctx.now, DAY, window: {}, on: true, since: 0, hold: 0, S: { nation: null },
     BUILDINGS: { barracks: { n: 'Barracks', army: 0.06, up: { food: 1 } }, armoury: { n: 'Arsenal', army: 0.02, up: { iron: 1 } }, milhosp: { n: 'Military Hospital' }, staffhq: { n: 'General Staff', army: 0.025 }, drillyard: { n: 'Drill Ground' }, farm: { n: 'Farm' } },
     CX_LV: [1, 1.2, 1.4, 1.6, 1.8, 2], GS_K: 'staffhq', CT_MOVED: { of: () => null, add: null }, CAB: { mine: [], sum: new Map() }, NOTIF_SOURCES: [],
     caHere: () => ctx.on, caSinceLive: () => ({ ca1: ctx.since }), cabMine: () => ctx.CAB.mine, myId: () => 'me', cityList: n => n.cities || [], cityEpochKey: () => 'k', esc: s => String(s), c3Until: t => 'T' + t,
