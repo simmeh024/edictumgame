@@ -93,7 +93,11 @@ await B.ctx.close();
 await A.reload(); await A.waitForSelector('.layout'); await A.waitForFunction(() => window.G && G.S.ownIn === true && G.S.nation, null, { timeout: 90000 }); await settled(A);
 check('on the desktop too, the change goes to the database', await changeFull(A, 'about', LONG('Written before the end.')) && await inDb(A, 'Written before the end'));
 await openAccount(A); await A.click('[data-ed="delete"]');
-await Promise.all([A.waitForNavigation({ timeout: 90000 }), A.click('[data-ed="delete-yes"]')]);
+/* should the page never leave, the log says what the dialog told the player and which calls were made and answered */
+const asked = []; A.on('response', r => { if (/\/(accounts|referee|civic)$/.test(r.url())) { const d = (() => { try { return r.request().postDataJSON().data || {}; } catch (e) { return {}; } })(); asked.push([r.url().split('/').pop(), d.op, d.step || d.how || '', r.status()].join(' ').trim()); } });
+A.on('console', m => { if (m.type() === 'error') asked.push('error: ' + m.text().slice(0, 200)); }); A.on('pageerror', e => asked.push('page error: ' + String(e).slice(0, 200)));
+const [left1] = await Promise.all([A.waitForNavigation({ timeout: 90000 }).then(() => '', e => e.message.split('\n')[0]), A.click('[data-ed="delete-yes"]')]);
+if (left1) { check('the page leaves once the account is deleted', false, left1 + ' | ' + await A.evaluate(() => (document.querySelector('dialog.ed-dlg[open]') || { textContent: 'no dialog' }).textContent.replace(/\s+/g, ' ')) + ' | ' + asked.join(', ')); await finish(); }
 await A.waitForFunction(() => window.G && !G.S.nation, null, { timeout: 60000 });
 const left = await A.evaluate(() => new Promise(ok => { const q = indexedDB.open('edictum-cache', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onerror = () => ok('not read'); q.onsuccess = () => { const g = q.result.transaction('kv').objectStore('kv').getAllKeys(); g.onsuccess = () => ok({ own: g.result.includes('own'), mark: localStorage.getItem('edictum.spill'), copy: !!localStorage.getItem('statehood.nation.v1') }); }; }));
 check('a deleted account leaves no copy of its nation in this browser', left.own === false && left.mark === '0' && !left.copy, JSON.stringify(left));
