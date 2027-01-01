@@ -16,7 +16,6 @@
    the game's secrecy and not the database's, as classified topics are. */
 const LK={subs:new Map(),busy:'',ask:'',why:'',err:'',sec:{}};
 const LKV={by:'',until:0,sec:false,over:'',off:null,at:0};
-DM_ATT.look='Asks to observe your nation';
 /* ── the two sides of a permission, in a conversation ── */
 const lookIdOf=(by,to)=>by+'~'+to;
 function lookSt(v,now=Date.now()){return !v?'':v.st==='yes'?(num0(v.until)>now?'yes':'end'):v.st;}
