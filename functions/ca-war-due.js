@@ -8,8 +8,10 @@
        armies' ledgers (kind war), the truce begins and both players are told. Not over: it falls due again.
        After the peace it comes back a day later, until the two nations' own games have written the peace down, and once more
        when the truce is over.
-       A nation of the two gone, founded again or moved away: the war is void. The same while the Casus belli lever is off
-       here; a truce stands whatever the lever.
+       A nation of the two gone, founded again or moved away: the war is void. So it is when one is Dormant, or its army
+       left with it since the war began (#851, functions/ca-quit.js), but then a truce stands. Whatever the two still have
+       on the way against each other or on the other's land goes home (functions/ca-halt-due.js, 'gone').
+       The same while the Casus belli lever is off here, but that nothing is called home; a truce stands whatever the lever.
      warBattle: a battle between the two noted on it as it is fought: one of the referee's (functions/index.js), or one at a
        march's arrival (functions/ca-march-due.js, warLoad and warFight).
      warRead, warDone: is there a war between two nations, everywhere else the server asks. The peace is the server's: it holds
@@ -19,10 +21,10 @@ import { caLevers, caLvOpen, caOn, caParts } from './ca-gate.js';
 import { ledgerOfRun, ledgerSeal } from './ca-ledger.js';
 import { holdRef } from './ca-fight.js';
 import { nationText } from './nationtext.js';
-import { fadeHoldOf } from './forbidden.js';
-import { fadeClock, fadeStage } from './fade-rules.js';
 import { num, peaceWaitMs, warOf } from './war-rules.js';
 import { casPair } from './ca-casus-core.js';
+import { quitAt } from './ca-quit-core.js';
+import { quitGone, quitLoad } from './ca-quit.js';
 import { peaceAsks, peaceDealId, peaceFrom, peaceStands } from './ca-peace-core.js';
 import { chanEnd, chanLeave, chanWith } from './ca-chan.js';
 import { WAR_COL, WAR_ENDS, WAR_NEWS, warBroken, warFought, warLost, warPc, warPeace } from './ca-war-core.js';
@@ -116,14 +118,12 @@ export function warFight(tx, ctx, a, b, fight) {
 /* its truce fell earlier in this very run (functions/ca-casus-due.js casusBrokeWar) */
 export function warFell(ctx, a, b, now) { const k = keyOf(casPair(a, b)), W = ctx.state.get(k); if (W) ctx.state.set(k, { ...W, ...warBroken(now) }); }
 
-/* the stage a nation has faded to (functions/fade-rules.js), for the wait on a peace offer it leaves unanswered */
-function stageOf(s, rec, hold, now) {
-  if (!rec) return 'active';
-  const ts = s.get('ts'), last = ts && typeof ts.toMillis === 'function' ? ts.toMillis() : s.updateTime ? s.updateTime.toMillis() : now;
-  return fadeStage(fadeClock(rec, last, fadeHoldOf(hold), now), now);
-}
+/* war W written, as the run has it from now on */
+export function warKeep(tx, ctx, W) { warSet(tx, ctx.db, W, ctx.now); ctx.state.set(keyOf(W.p), W); }
+
 /* what the two records say of it: {t, w} over since t; {none} neither knows of a war; {ends} an offer of peace takes effect
-   then; {} it is on. A computer nation has no record: its enemy's says it all. st: how far each has faded {mine, foe} */
+   then; {} it is on. A computer nation has no record: its enemy's says it all. st: how far each has faded {mine, foe}
+   (functions/ca-quit.js quitLoad), for the wait on a peace offer one leaves unanswered */
 function recordsSay(W, mine, them, now, st) {
   if (isNpc(W.a) || isNpc(W.d)) {
     const [n, foe] = isNpc(W.a) ? [them, W.a] : [mine, W.d], t = num(n.wars?.[foe]?.t), p = num(n.peace?.[foe]), s = num(n.surr?.[foe]);
@@ -145,17 +145,17 @@ export const WAR_DUE = Object.freeze({
     if (!a || !d || casPair(a, d) !== p) throw stale();
     const W = await warLoad(tx, ctx, a, d);
     if (!W || W.due !== ev.id) throw stale();
-    const [[sa, sd], [ha, hd]] = await Promise.all([tx.getAll(db.doc('nations/' + W.a), db.doc('nations/' + W.d), { fieldMask: FIELDS }), tx.getAll(db.doc('fadeHold/' + W.a), db.doc('fadeHold/' + W.d))]);
+    const [sa, sd] = await tx.getAll(db.doc('nations/' + W.a), db.doc('nations/' + W.d), { fieldMask: FIELDS }), [qa, qd] = await Promise.all([quitLoad(tx, ctx, W.a, sa), quitLoad(tx, ctx, W.d, sd)]);
     const mine = recordOf(sa, reg), them = recordOf(sd, reg), here = (id, n) => isNpc(id) || (!!n && !(num(n.founded) > W.at));
-    const gone = !here(W.a, mine) || !here(W.d, them), L = { mine, them, gone, st: { mine: stageOf(sa, mine, ha, ctx.now), foe: stageOf(sd, them, hd, ctx.now) }, lv: caLvOpen(reg, WAR_LEVER, ctx.lv || await caLevers(db)), lost: [], heads: new Map() };
+    const gone = !here(W.a, mine) || !here(W.d, them), L = { mine, them, gone, left: W.st === 'war' && (quitAt(qa).gone || quitAt(qd).gone || Math.max(quitGone(ctx, W.a), quitGone(ctx, W.d)) > W.at), st: { mine: qa, foe: qd }, lv: caLvOpen(reg, WAR_LEVER, ctx.lv || await caLevers(db)), lost: [], heads: new Map() };
     /* the wars of allies one of the two had joined with this one (#847) */
     if (W.st === 'war') for (const x of chanWith(W)) await warLoad(tx, ctx, ...x.p);
-    if (gone || W.st !== 'war') return L;
+    if (gone || L.left || W.st !== 'war') return L;
     for (const id of [W.a, W.d]) if (!isNpc(id)) L.heads.set(id, await ledgerOfRun(tx, ctx, id));
     if (W.hex.length) L.lost = (await tx.getAll(...W.hex.map(c => holdRef(db, reg, c)))).filter(s => s.exists && s.get('ps') === true).map(s => s.data());
     return L;
   },
-  run(tx, ev, { mine, them, gone, st, lv, lost, heads }, ctx) {
+  run(tx, ev, { mine, them, gone, left, st, lv, lost, heads }, ctx) {
     const { db, reg, parts, now } = ctx, [a0, d0] = ev.d.p.split('~'), W = ctx.state.get(keyOf(casPair(a0, d0)));
     if (!W || W.due !== ev.id || W.open !== true) throw stale();
     /* this event is spent, whatever becomes of the war */
@@ -168,7 +168,11 @@ export const WAR_DUE = Object.freeze({
       chanEnd(tx, db, W, { how, reg, parts, at, now });
       for (const V of chanLeave(tx, db, W, chanWith(W).map(x => warNow(ctx, ...x.p)), { reg, parts, at, now })) ctx.state.set(keyOf(V.p), V);
     };
-    if (gone || (!lv && W.st === 'war')) { hush('void', now); close({ st: 'void' }); ctx.state.set(overKey(W.p), true); return { st: 'void' }; }
+    if (gone || (W.st === 'war' && (left || !lv))) {
+      hush('void', now); close({ st: 'void' }); ctx.state.set(overKey(W.p), true);
+      if (W.st === 'war' && (gone || left)) add({ k: HALT_KIND, at: now, dep: now, u: W.a, d: { p: W.p, w: 'gone', at: now } });
+      return { st: 'void', ...(left && !gone ? { left: true } : {}) };
+    }
     if (W.st !== 'war') {
       if (now >= W.tu) { close({}); return { st: W.st, free: true }; }
       /* both records say peace: the region's pages need the war no longer, its two nations until the truce is over */
