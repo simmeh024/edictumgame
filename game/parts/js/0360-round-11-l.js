@@ -1254,6 +1254,7 @@ const FR_UI={};
 "Games scores":"Scores aux Jeux",
 "Gather intelligence":"Recueillir des renseignements",
 "Gathering the latest news…":"Collecte des dernières nouvelles…",
+"GDP":"PIB",
 "Generous services, high taxes and very long committee meetings.":"Des services généreux, des impôts élevés et de très longues réunions de commission.",
 "Genius":"Génie",
 "Genius ·":"Génie ·",
