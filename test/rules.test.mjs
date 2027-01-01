@@ -189,6 +189,12 @@ test('a region marked soon (Terra) is closed until its status opens it', async (
   await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc('regionStatus/terra').set({ enabled: true, mode: 'enabled' }));
   await assertSucceeds(save(as('alice'), 'alice', nation('Aliceland', { reg: 'terra' })));
   await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc('regionStatus/terra').delete());
+  /* the six regions of 1 Jan 2027 are closed the same way, each until an admin opens that one */
+  for (const reg of ['birchlands', 'storiedrealms', 'sardinecoast', 'peacockhills', 'vanillacoast', 'fernlands']) await assertFails(save(as('six-' + reg), 'six-' + reg, nation('Six ' + reg, { reg })));
+  await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc('regionStatus/storiedrealms').set({ enabled: true, mode: 'enabled' }));
+  await assertSucceeds(save(as('six-open'), 'six-open', nation('Six open', { reg: 'storiedrealms' })));
+  await assertFails(save(as('six-shut'), 'six-shut', nation('Six shut', { reg: 'fernlands' })));
+  await env.withSecurityRulesDisabled(ctx => ctx.firestore().doc('regionStatus/storiedrealms').delete());
 });
 test('region availability is public, while region changes and audit events require the server', async () => {
   await env.withSecurityRulesDisabled(async ctx => {

@@ -206,18 +206,18 @@ the same for a nation the whole day until it plays (seeded by the nation, the UT
 
 | Theme | Home ground of |
 | --- | --- |
-| The Treasury | gilded, hollow, turquoise |
+| The Treasury | gilded, hollow, peacockhills, turquoise |
 | The Forum | meridian, terra, windward |
 | The Legion | frostmarch, ironsteppe, jaguarhighlands, stormwrack |
-| The Academy | australice, cloudspine, condorheights |
-| The Grand Tour | coralreach, driftlands, mistral, redoutback |
+| The Academy | australice, birchlands, cloudspine, condorheights |
+| The Grand Tour | coralreach, driftlands, mistral, redoutback, sardinecoast |
 | The Temple | cedarshore, jadeterraces, silentmoors |
 | Bread and Games | cypressbayou, emberisles, rumcays |
-| The Green Earth | acaciaplains, longvalley, verdantbasin, wildwood |
+| The Green Earth | acaciaplains, fernlands, longvalley, verdantbasin, wildwood |
 | Law and Order | forbidden, highcrags, northernpale, thornwood |
 | The Plague Year | ashen, greywater |
-| The Emperor’s Court | obsidianrim, scatteredcrown, sunkenkingdoms |
-| The Market | ambershallows, inlandseas, lanterncoast, saffron |
+| The Emperor’s Court | obsidianrim, scatteredcrown, storiedrealms, sunkenkingdoms |
+| The Market | ambershallows, inlandseas, lanterncoast, saffron, vanillacoast |
 
 3. **One the Lot draws** from the twelve, or, one time in 25 each (`PP.AGES`, 4%), **A Golden Age** or **A Dark Age**.
 4. **One of the middle way** (› The middle).
@@ -250,7 +250,7 @@ crates are kept. The record page shows the best and worst theme (of those decide
 
 ### The replay
 
-`node tools/pp-theme-balance.mjs` plays every computer nation of every region (223 in 39 regions) against every other
+`node tools/pp-theme-balance.mjs` plays every computer nation of every region (254 in 45 regions) against every other
 in every theme, both sides laying their two strongest cards, and writes `docs/par-pari-balance.md`: how often the
 attacker wins, how lopsided each theme is, the kind of nation each favours, what choosing the theme is worth, and the
 home grounds. Run it after changing a theme's cards and before a season.

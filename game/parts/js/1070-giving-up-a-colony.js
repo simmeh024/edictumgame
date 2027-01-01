@@ -337,31 +337,35 @@ function wacView(now){
    The hall grew on 3 Dec 2026: a fourth row at the back, four desks to a wedge, and twelve more banners on the wall, kept
    for regions still to come. They stood bare (no region, no colour, nothing to choose) until the twelve regions of
    19 Dec 2026 (the Cedar Shore to the Austral Ice) took them, north to south, left to right, each with its banner; the
-   first 27 kept their desks (wacOrder). A desk or banner past the regions there are still stands bare.
+   first 27 kept their desks (wacOrder). The six regions of 1 Jan 2027 (the Birchlands to the Fernlands) sit between them:
+   the back row has six desks to a wedge, and nobody left their place in it. A desk or banner past the regions there are
+   still stands bare.
    The rostrum carries the Council's seal and, with a chair, the chair's flag; while the vote is open a ballot box fills on
    it and the seats that have voted are ticked (never what they chose). After a close, "How they voted" draws a line from
    each seat to the region it chose. A seat opens a card (WAC_CH.sel, kept across redraws) and lights its Delegate in the
    list below; a Delegate in the list finds its seat. The seats light up one by one the first time the chamber is drawn. ── */
 const WAC_CH={sel:'',pin:false,press:'',mode:'seats',seen:false};
 const WAC_ROWS=[66,88,110],WAC_BACK=132,WAC_WEDGES=[[8,58],[65,115],[122,172]];
-/* the back row's four desks to a wedge, and on the wall the banners over them: 13 to a wedge, the 2nd, 5th, 9th and 12th
-   the back row's (kept for the regions to come until 19 Dec 2026), so the first 27 regions' banners still hang over their
-   own column of desks */
-const WAC_BACK_N=4,WAC_BAN_N=13,WAC_BAN_FUT=[1,4,8,11];
+/* the back row's six desks to a wedge, the 2nd and the 5th those of the six regions of 1 Jan 2027 (WAC_BACK_NEW) and the
+   other four the twelve's; on the wall the banners over them: 15 to a wedge, six of them the back row's (WAC_BAN_FUT), so
+   the first 27 regions' banners still hang over their own column of desks */
+const WAC_BACK_N=6,WAC_BACK_NEW=[1,4],WAC_BAN_N=15,WAC_BAN_FUT=[1,3,6,8,11,13];
+/* the back row's places, left to right, in the order the regions take them: the twelve's first, then the six between them */
+function wacBackSort(L){const nw=i=>WAC_BACK_NEW.includes(i%WAC_BACK_N);return L.filter((x,i)=>!nw(i)).concat(L.filter((x,i)=>nw(i)));}
 function wacLat(R){const L=R&&R.geo&&Array.isArray(R.geo.lat)?R.geo.lat:null;return L?(+L[0]+ +L[1])/2:R&&R.id==='terra'?-99:45;}
 /* the desks in order: the first 27 regions, north to south, in the three rows they have had since 27 Nov 2026, then
-   the regions after them (the twelve of 19 Dec 2026, last in REGIONS) north to south in the back row, so a new region
-   never moves an old one from its desk */
-function wacOrder(){const by=(a,b)=>wacLat(b)-wacLat(a)||a.name.localeCompare(b.name);return REGIONS.slice(0,27).sort(by).concat(REGIONS.slice(27).sort(by));}
+   the twelve of 19 Dec 2026 north to south in the back row, then the regions after those (the six of 1 Jan 2027, last in
+   REGIONS) north to south between them, so a new region never moves an old one from its desk */
+function wacOrder(){const by=(a,b)=>wacLat(b)-wacLat(a)||a.name.localeCompare(b.name);return REGIONS.slice(0,27).sort(by).concat(REGIONS.slice(27,39).sort(by),REGIONS.slice(39).sort(by));}
 function wacPt(r,d){const a=d*Math.PI/180;return [+(r*Math.cos(a)).toFixed(2),+(-r*Math.sin(a)).toFixed(2)];}
-/* the 39 desks: the 27 of the first three rows, left to right, front row first within a column; then the back row's 12,
-   left to right (the twelve regions of 19 Dec 2026) */
+/* the 45 desks: the 27 of the first three rows, left to right, front row first within a column; then the back row's 18,
+   in the order of wacBackSort */
 function wacSeatXY(){
   const out=[];for(const [a0,a1] of WAC_WEDGES)for(let i=0;i<3;i++){const deg=a0+(i+.5)*(a1-a0)/3;for(const r of WAC_ROWS)out.push({deg,r});}
   out.sort((p,q)=>q.deg-p.deg||p.r-q.r);
   const back=[];for(const [a0,a1] of WAC_WEDGES)for(let i=0;i<WAC_BACK_N;i++)back.push({deg:a0+(i+.5)*(a1-a0)/WAC_BACK_N,r:WAC_BACK});
   back.sort((p,q)=>q.deg-p.deg);
-  return out.concat(back).map(p=>{const [x,y]=wacPt(p.r,p.deg);return {x,y,rot:+(90-p.deg).toFixed(2),deg:p.deg,r:p.r};});
+  return out.concat(wacBackSort(back)).map(p=>{const [x,y]=wacPt(p.r,p.deg);return {x,y,rot:+(90-p.deg).toFixed(2),deg:p.deg,r:p.r};});
 }
 /* an annular sector, angles in degrees anticlockwise from the right */
 function wacArc(r0,r1,d0,d1){const [a,b]=wacPt(r1,d0),[c,d]=wacPt(r1,d1),[e,f]=wacPt(r0,d1),[g,h]=wacPt(r0,d0);
@@ -385,8 +389,8 @@ function wacHall(st,{order,pos,fut}){
   g+=`<path class="wac-h-corn" d="M${wacPt(183,0).join(' ')}A183 183 0 0 0 ${wacPt(183,180).join(' ')}" fill="none"/>`;
   /* the banners, in the seats' order, lit when the seat is filled; the bare ones wait for the regions to come */
   const ban=[],banFut=[];for(const [a0,a1] of WAC_WEDGES)for(let i=0;i<WAC_BAN_N;i++)(WAC_BAN_FUT.includes(i)?banFut:ban).push(a0+(i+.5)*(a1-a0)/WAC_BAN_N);
-  ban.sort((a,b)=>b-a);banFut.sort((a,b)=>b-a);const banAll=ban.concat(banFut);
-  const banG=(d,cls,rc,tl)=>{const [x,y]=wacPt(162,d);return `<g class="wac-ban${cls}"${rc?` style="--rc:${rc}"`:''} transform="translate(${x} ${y}) rotate(${(90-d).toFixed(2)})"><line x1="-4.6" y1="-10.4" x2="4.6" y2="-10.4" class="wac-ban-rod"/><path d="M-3.5 -10H3.5V6.6L0 4-3.5 6.6Z"/>${cls===' on'?'<path class="wac-ban-hi" d="M-3.5 -10H-2.4V5.8L-3.5 6.6Z"/>':''}<title>${esc(tl)}</title></g>`;};
+  ban.sort((a,b)=>b-a);banFut.sort((a,b)=>b-a);const banAll=ban.concat(wacBackSort(banFut));
+  const banG=(d,cls,rc,tl)=>{const [x,y]=wacPt(162,d);return `<g class="wac-ban${cls}"${rc?` style="--rc:${rc}"`:''} transform="translate(${x} ${y}) rotate(${(90-d).toFixed(2)})"><line x1="-4.2" y1="-10.4" x2="4.2" y2="-10.4" class="wac-ban-rod"/><path d="M-3.5 -10H3.5V6.6L0 4-3.5 6.6Z"/>${cls===' on'?'<path class="wac-ban-hi" d="M-3.5 -10H-2.4V5.8L-3.5 6.6Z"/>':''}<title>${esc(tl)}</title></g>`;};
   order.forEach((R,i)=>{const d=banAll[i];if(d!=null)g+=banG(d,by[R.id]?' on':'',wacCol(R.id),R.name);});
   banAll.slice(order.length).forEach(d=>{g+=banG(d,' fut','','A banner for a region still to come');});
   /* the floor: the pit, three tiers, two stairs, the carpet to the door */
