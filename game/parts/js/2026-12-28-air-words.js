@@ -20,9 +20,13 @@ NAV_ICONS.airroutes=NAV_SVG('<path d="M12 3c.8 0 1.3.7 1.3 1.6v4.9l7.2 4.2v1.8l-
    m what the last action said, end a route asked to be closed; al the shared airline being put together (hub, its
    stations st, its name nm), far the region rg and nation to of a long-haul flight, busy while the server is asked about
    a name */
-const AIRP={v:'reach',sort:'near',full:false,fr:null,to:null,tab:'',cam:null,d:'',m:'',end:'',al:{hub:null,st:[],nm:''},far:{rg:'',to:''},busy:false,
+const AIRP={v:'reach',sort:'near',fr:null,to:null,tab:'',cam:null,d:'',m:'',end:'',al:{hub:null,st:[],nm:''},far:{rg:'',to:''},busy:false,
   /* part 4: first the first flight was opened on this page just now, firstOff its card is hidden, shut the nation chosen to close the airspace to */
-  first:0,firstOff:0,shut:''};
+  first:0,firstOff:0,shut:'',
+  /* 1 January 2027: pg the page's tab (fly, new, ports, line); on its board: side (out, in), q and kind what is looked for, by
+     the order, og the cities opened or folded, more how often more was asked for, on the flight shown on the map, pick the
+     flights chosen to be closed together (or null), sure that was asked once */
+  pg:'fly',side:'out',q:'',kind:'',by:'city',og:{},more:0,on:'',pick:null,sure:0};
 /* the Ventures tab, where a joint air route is answered, raised and ended */
 function airVentures(){AL.tab='ventures';go('diplomacy');}
 /* from the Air routes page to the World map, its Air routes layer on */
@@ -46,6 +50,7 @@ function airFromCall(C,uid){
   JV.msg='';AIRP.m=B?'':`${nameOf(uid)} has no finished Airport now.`;
   if(B&&C.k==='lair'){const al=AIRP.al;if(al.hub!==C.c){al.hub=C.c;al.st=[];}if(!al.st.includes(B.c)&&al.st.length<JV_RULES.line.max-1)al.st=al.st.concat(B.c);}
   else if(B){AIRP.fr=null;AIRP.to=B.c;AIRP.tab='';}
+  AIRP.pg='new';
   go('airroutes');
 }
 /* the Diplomacy page with its form on open skies, for the Air routes page */
@@ -55,12 +60,12 @@ LZ_API.airroutes=()=>({S,scrPlate,AIRP,AIR_RULES,TY_RULES,airPrice,airSkies,airS
   render,clone,commit,saveSoon,toast,myId,territory,findNation,nameOf,nationLink,flagSVG,resName,stockNow,roundStock,lacking,costText,atWar,sxEmb,cxBldExtras,cityList,cityLabel,popNow,
   bldUnlockAt,REGIONS,REG_BY_ID,airStorm,airClears,airLate,airFar,airFarD,airFarOpen,airLineSite,airlineOf,airLogo,airNameOk,flightNo:alFlightNo,art:()=>lzMod('airlogo'),field:alField,airPlaneAt,regnOf,wxAbout,wxPhrase,jvLineWhyNot,jvIsLine,jvNowLine,jvcOpen,myCall:()=>JV.calls.get(myId()),
   jvList,jvLive,jvWaiting,jvState,jvName,jvGives,jvGivesV,jvStatusLine,jvOther,jvSite,jvWhyNot,jvPropose,jvCostHTML,jvHeld,obsWord,
-  cxHeld,bqUpPlan,bqUpQueue,bqWaiting,elBusy,BUILDINGS,cxUgBar,cxCostIco,xu3GoldTag,c3When,still:()=>mfxRM()||document.hidden});
+  mpNets,cxHeld,bqUpPlan,bqUpQueue,bqWaiting,elBusy,BUILDINGS,cxUgBar,cxCostIco,xu3GoldTag,c3When,still:()=>mfxRM()||document.hidden});
 VIEWS_EXT.airroutes=now=>{const u=lzMod('airroutes');return u?u.view(now||Date.now()):`<header class="vh"><p class="eyebrow">Abroad</p><h1>Air routes</h1></header>${lzWait('airroutes','the Air routes page')}`;};
 document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-air]');if(!el)return;const a=el.dataset.air;
   /* from the Trade page: this deal, on the Air routes page */
-  if(a==='deal'){const D=economy().active.find(d=>d.id===el.dataset.id);AIRP.d=el.dataset.id;AIRP.m='';AIRP.fr=AIRP.to=null;AIRP.tab='';
+  if(a==='deal'){const D=economy().active.find(d=>d.id===el.dataset.id);AIRP.d=el.dataset.id;AIRP.m='';AIRP.fr=AIRP.to=null;AIRP.tab='';AIRP.pg='new';
     if(D){const T=territory(),j=T.byId[D.a===myId()?D.b:D.a],L=(airPorts(T).of.get(j)||[]).slice(),mine=airPorts(T).of.get(T.byId[myId()])||[];
       const far=B=>Math.min(1e9,...mine.map(A=>hexDist(A.c,B.c)-airReach(A,B)));L.sort((p,q)=>far(p)-far(q));if(L.length)AIRP.to=L[0].c;}
     go('airroutes');return;}
@@ -187,6 +192,7 @@ HELP_EXT.push({k:'airroutes',t:'Airports and air routes',body:()=>`<p>An <b>Airp
   <li><b>A joint air route</b>, a joint venture that needs no shared border: each nation pays half, and it gives ${esc(jvGives('air'))}. You take part in at most ${JV_RULES.airMax}, beside your other joint ventures. It takes no gate, and the two share its oil.</li>
   <li><b>A shared airline</b>, a joint venture of ${JV_RULES.line.min} to ${JV_RULES.line.max} nations with one name and one hub, which every member’s Airport flies to. Every member pays the half of a joint air route, and it gives ${esc(jvGives('air',1,4))} (with four members). It is one of your ${JV_RULES.airMax} joint air routes, takes no gate, and all members share its oil. Any member but the hub may leave with notice.</li>
   <li><b>A long-haul flight</b> from a tier III Airport to a nation of another region: ${esc(costText(AIR_RULES.far.fee))} to open, and visitors who come for your own Tourism, worth ${AIR_RULES.far.x} times a passenger route’s. At most ${AIR_RULES.far.max}, each to another region. Trade with players of other regions, and what else links you with them, goes by a World Gateway.</li></ul>
+  <p><b>Your flights.</b> The page lists them by the city they start from, with what each brings a day and what is left after its oil. A city gets its ${Math.round(AIR_RULES.own*100)}% once, however many of your own routes meet in it: one that reaches no new city adds nothing, unless it alone links a city to the capital. Choose a flight to see it on the map, or <b>Close several</b> to close more than one at once.</p>
   <p><b>Weather.</b> A storm, a blizzard, fog or a dust storm within ${AIR_RULES.wx.near} hexes of either Airport delays a route until it clears. Its passengers pay only for the flights that flew: a passenger route earns less by the share of the past day it was delayed. Trade deals and output wait for the weather, and lose nothing.</p>
   <p><b>Your airline.</b> It has a name, a logo and aircraft of its own. Others see them on their own board, on your nation page and on the World map, where the <b>Air routes</b> layer shows every flight of the region.</p>
   <p>A route is grounded while its two nations are at war or under an embargo, or when an Airport at either end is gone. It keeps its gate, costs nothing meanwhile, and flies again by itself when that is over.</p>`});

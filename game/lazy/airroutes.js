@@ -1,7 +1,7 @@
 /* ───────── the Air routes page (28 December 2026; docs/air-routes.md; a lazy page) ─────────
    The page the owner asked for beside the Airport's tiers: every air route of the nation in one place.
      - the board: the departures (the nation's own routes, its joint air routes) and the arrivals (passenger routes others
-       fly to it), each with its partner, distance, what it earns, the oil it burns and whether it flies;
+       fly to it), each with its partner, distance, what it brings, the oil it burns, what is left, and whether it flies;
      - the air map: the nation's Airports with a ring as far as each reaches, the routes as arcs with a plane on each, and
        every other Airport of the region: lit while one could be flown to, faint while it is out of reach. A tap on one,
        or on its name in the list beside the map, chooses it. Since 31 December 2026 a route is made in the bar above the
@@ -10,6 +10,8 @@
        map can be dragged and zoomed, and shows each gate of the nation's Airports as a part of the ring round it;
      - the nation's Airports, with their gates and what the next upgrade brings within reach, and since 30 December 2026
        the two orders for it: the next upgrade, or all that are left at once (portUps).
+   Since 1 January 2027 it is in four tabs (AIRP.pg): Flights with what needs the player, the figures and the board; New route
+   with the bar, the map, the best routes and long haul; Airports; and Airline with its airspace and its rank.
    Since 29 December 2026 (part 3) also: a shared airline put together from the Airports chosen, long-haul flights to
    other regions, the nation's own airline (designed in the Airline Studio, airstudio.js), and the storms that delay a flight.
    Which routes fly and what they give is the game's (2026-12-28-air-routes.js); this file draws it, opens and closes
@@ -25,18 +27,32 @@
     jvStatusLine, jvOther, jvSite, jvWhyNot, jvPropose, jvCostHTML, jvHeld, obsWord,
     REGIONS, REG_BY_ID, scrPlate, airStorm, airLate, airFar, airFarD, airFarOpen, airLineSite, airlineOf, airLogo, airNameOk, flightNo, airPlaneAt, regnOf, wxAbout, airClears, wxPhrase, jvLineWhyNot, jvIsLine, jvNowLine, jvcOpen,
     TY_RULES, airPrice, airSkies, airShutTo, airShutPair, airRound, airDest, airWeekNo, airWeekAt, airToDest, airToll, airCrowd, airPaxOf, airCityMakes, airShare, airOilDays, airLowSay, airRank, cityState, tyList, tyLive, tyA,
-    cxHeld, bqUpPlan, bqUpQueue, bqWaiting, elBusy, BUILDINGS, cxUgBar, cxCostIco, xu3GoldTag, c3When } = G;
+    mpNets, cxHeld, bqUpPlan, bqUpQueue, bqWaiting, elBusy, BUILDINGS, cxUgBar, cxCostIco, xu3GoldTag, c3When } = G;
   const pct = v => Math.round(v * 100), hexes = d => `${fmt0(d)} ${d === 1 ? 'hex' : 'hexes'}`;
   const NAMES = { own: 'Your own route', pax: 'Passengers', deal: 'Trade by air', air: 'Joint air route', far: 'Long haul', fleet: 'Shared airline' };
 
   /* the page's own styles, once: a lazy page keeps them out of app.css */
   if (typeof document !== 'undefined' && document.head && !document.getElementById('arp-css')) document.head.insertAdjacentHTML('beforeend', `<style id="arp-css">
 .arp-figs{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 22px;padding:0;list-style:none}
-.arp-figs li{flex:1 1 120px;padding:12px 14px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet)}
+.arp-figs li{flex:1 1 120px;padding:12px 14px;border:1px solid var(--rule);border-radius:4px;background:var(--sheet)}.arp-figs li.sum{border-color:var(--accent)}.arp-figs li.bad{border-color:var(--down)}.arp-figs li.bad b{color:var(--down)}
+.arp-pg{margin:-6px 0 20px}
+.arp-need{display:flex;flex-direction:column;margin:0 0 18px;padding:0;list-style:none;border:1px solid var(--rule);border-left:4px solid var(--stamp);border-radius:4px;background:var(--sheet)}.arp-need li{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center;justify-content:space-between;min-height:44px;padding:6px 14px;font-size:14.5px}.arp-need li+li{border-top:1px solid var(--rule)}.arp-need .linkish{flex:none}
 .arp-figs b{display:block;font:600 22px/1.1 var(--f-mono);font-variant-numeric:tabular-nums}
 .arp-figs span{color:var(--ink-2);font-size:12.5px}
-.arp-board{overflow:hidden;border-radius:6px;background:#0f1617;color:#e9efe9;border:1px solid #2a3638}
-.arp-board h2{margin:0;padding:12px 16px;font:600 13px/1.2 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:#f5c451;border-bottom:1px solid #2a3638}
+.arp-board{overflow:clip;scroll-margin-top:calc(var(--top-h,0px) + 12px);border-radius:6px;background:#0f1617;color:#e9efe9;border:1px solid #2a3638}
+.arp-board h2{flex:1 1 200px;margin:0;font:600 13px/1.2 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:#f5c451}
+.arp-bh{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 16px;border-bottom:1px solid #2a3638}
+.arp-side{display:flex;border:1px solid #3a4b4e;border-radius:5px;overflow:hidden}.arp-side button{min-height:40px;padding:0 14px;border:0;background:none;color:#b9c6c2;font:500 13.5px/1 var(--f-mono);cursor:pointer}.arp-side button+button{border-left:1px solid #3a4b4e}.arp-side button[aria-pressed="true"]{background:#23363a;color:#fff}.arp-side i{font-style:normal;color:#9fb1ad}.arp-side button:focus-visible,.arp-board button:focus-visible{outline:2px solid #f5c451;outline-offset:-2px}
+.arp-say{margin:0;padding:12px 16px 4px;color:#b9c6c2;font-size:14px}
+.arp-tools{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:10px 16px;border-bottom:1px solid #223032}.arp-tools label:first-child{flex:1 1 210px}.arp-tools .input{box-sizing:border-box;width:100%;height:40px;min-height:0;padding:0 10px;border-color:#3a4b4e;background:#172224;color:#e9efe9;font-size:14px;color-scheme:dark}.arp-tools .input::placeholder{color:#9fb1ad;opacity:1}.arp-tools>span{display:flex;flex-wrap:wrap;gap:4px 14px;margin-left:auto}
+.arp-tools .linkish,.arp-board td .linkish.small,.arp-picked .linkish,.arp-dg .linkish{min-height:28px}
+.arp-board tr.arp-fl{cursor:pointer}.arp-board tr.arp-fl:hover td{background:#16201f}.arp-board tr.arp-fl.on td,.arp-board tr.arp-fl.in td{background:#1a2829}.arp-board td small{display:block;color:#9fb1ad;font-size:12px}.arp-nob{padding:0;border:0;background:none;color:#f5c451;font:inherit;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#7d6a35;cursor:pointer}.arp-net{white-space:nowrap}
+.arp-board .arp-grp th{padding:0;border-top:1px solid #2a3638;text-transform:none;letter-spacing:0}.arp-grp button{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;width:100%;min-height:46px;padding:6px 12px;border:0;background:#131c1e;color:#e9efe9;font:500 13.5px/1.3 var(--f-mono);text-align:left;cursor:pointer}.arp-grp button:hover{background:#1a2829}.arp-grp b{font-weight:600;font-size:14.5px}.arp-grp span:not(.arp-gates){color:#9fb1ad;font-size:12.5px}.arp-grp span.arp-bad{color:#ff9d8f}.arp-grp em{margin-left:auto;font-style:normal;font-variant-numeric:tabular-nums}.arp-ch{flex:none;width:7px;height:7px;margin:0 3px 0 2px;border:solid #9fb1ad;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s}[aria-expanded="true"]>.arp-ch{transform:rotate(45deg)}@media(prefers-reduced-motion:reduce){.arp-ch{transition:none}}
+.arp-board .arp-gates{margin:0}.arp-board .arp-gates i{border-color:#7fd6a0}.arp-board .arp-gates i.on{background:#7fd6a0}
+.arp-board .arp-det td{padding:0 12px 14px;border-top:0;background:#1a2829;cursor:default}.arp-d{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px 20px;align-items:start}.arp-d .arp-map{border-color:#3a4b4e}.arp-d .arp-map canvas{height:260px}.arp-dt h3{margin:4px 0 8px;font:600 15px/1.3 var(--f-body,inherit);color:#e9efe9}.arp-dt p{margin:0 0 8px;color:#c6d1ce;font:400 14px/1.45 var(--f-body,inherit)}.arp-dg{display:flex;flex-wrap:wrap;gap:4px 16px}.arp-d>.arp-dt:only-child{grid-column:1/-1}
+.arp-ck{display:grid;place-items:center;width:40px;height:32px;margin:-4px 0 -4px auto;cursor:pointer}.arp-ck input{width:19px;height:19px;margin:0;accent-color:#7fd6a0}
+.arp-picked{position:sticky;bottom:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding:12px 16px;border-top:1px solid #3a4b4e;background:#1d2c2e}.arp-picked p{flex:1 1 320px;margin:0;font-size:14px}.arp-picked>div{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.arp-dock{display:none}
 .arp-board table{width:100%;border-collapse:collapse;font:500 13.5px/1.35 var(--f-mono)}
 .arp-board th{padding:8px 12px;text-align:left;font-weight:500;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9fb1ad}
 .arp-board td{padding:10px 12px;border-top:1px solid #223032;vertical-align:top}
@@ -83,7 +99,7 @@
 .arp-form{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end;margin:12px 0}.arp-form label{display:block;font-size:13px;color:var(--ink-2)}.arp-form .input{display:block;box-sizing:border-box;height:44px;margin-top:4px;min-width:200px;max-width:100%}
 .arp-st{margin:12px 0;padding:0;list-style:none;border-top:1px solid var(--rule)}.arp-st li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule);font-size:14px}.arp-st b{flex:1;min-width:140px}.arp-st .mflag{flex:none;width:26px}
 .arp-go{margin-top:14px}#arp-fleet-why{margin:14px 0 0}
-.arp-more{padding:10px 12px 12px;border-top:1px solid #223032}.arp-board table+h2,.arp-more+h2{border-top:1px solid #2a3638}.arp-board th:first-child{width:86px}
+.arp-more{display:flex;gap:18px;padding:10px 12px 12px;border-top:1px solid #223032}.arp-board thead th:first-child{width:78px}.arp-out.shut thead th{height:1px;padding:0;border:0;font-size:0}@media(min-width:1280px){.arp-out{table-layout:fixed}.arp-out thead th:nth-child(1){width:80px}.arp-out thead th:nth-child(2){width:20%}.arp-out thead th:nth-child(3){width:12%}.arp-out thead th:nth-child(5),.arp-out thead th:nth-child(6){width:72px}.arp-out thead th:nth-child(7){width:96px}.arp-out thead th:nth-child(8){width:86px}.arp-out td:nth-child(8) .linkish{margin-top:-4px}}
 .arp-brand{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center;padding:18px;border:1px solid var(--rule);border-radius:6px;background:var(--sheet)}.arp-brand>svg{flex:none}
 .arp-brand h3{margin:0 0 6px;font-size:24px;line-height:1.2;overflow-wrap:anywhere}.arp-brand .hint{margin:0 0 12px}.arp-brand>div:nth-child(2){flex:1 1 260px;min-width:0}
 .arp-sky{flex:1 1 320px;max-width:480px;border-radius:6px;overflow:hidden;line-height:0}.arp-sky svg{width:100%;height:auto}
@@ -105,10 +121,15 @@
 .arp-ranks li{display:grid;grid-template-columns:24px 34px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 14px;font-size:14px}.arp-ranks li+li{border-top:1px solid var(--rule)}.arp-ranks li.me{background:var(--accent-soft)}.arp-ranks li i{font:600 13px/1 var(--f-mono);color:var(--ink-2)}.arp-ranks li b,.arp-ranks li small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.arp-ranks li small{color:var(--ink-2);font-size:12px}.arp-ranks li strong{font:600 14px/1 var(--f-mono)}.arp-ranks .arp-none{color:var(--ink-2)}
 .arp-list em+em{margin-left:4px}.arp-list em.no{background:none;border:1px solid var(--rule-2);color:var(--ink-2)}
 @media(max-width:900px){.arp-two{grid-template-columns:minmax(0,1fr)}.arp-list{max-height:310px}}
-@media(max-width:640px){.arp-map canvas{height:330px}.arp-bar{padding:14px}.arp-ends{grid-template-columns:minmax(0,1fr);gap:10px}.arp-ends.two{grid-template-columns:minmax(0,1fr) 44px}.arp-ends.two .arp-f{grid-column:1}.arp-ends.two .arp-swap{grid-column:2;grid-row:1/3;align-self:center;margin-top:18px}span.arp-swap{display:none}.arp-sum{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}.arp-bar .arp-go .btn{flex:1 1 100%}.arp-wk>div+div{border-left:0;border-top:1px solid var(--rule)}.arp-board thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.arp-board table,.arp-board tbody,.arp-board tr,.arp-board td{display:block}
+@media(max-width:640px){.arp-map canvas{height:330px}.arp-bar{padding:14px}.arp-ends{grid-template-columns:minmax(0,1fr);gap:10px}.arp-ends.two{grid-template-columns:minmax(0,1fr) 44px}.arp-ends.two .arp-f{grid-column:1}.arp-ends.two .arp-swap{grid-column:2;grid-row:1/3;align-self:center;margin-top:18px}span.arp-swap{display:none}.arp-sum{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}.arp-bar .arp-go .btn{flex:1 1 100%}.arp-wk>div+div{border-left:0;border-top:1px solid var(--rule)}.arp-list small{white-space:normal}}
+@media(max-width:760px){.arp-board thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.arp-board table,.arp-board tbody,.arp-board tr,.arp-board td{display:block}
 .arp-board tbody tr{display:flex;flex-wrap:wrap;gap:3px 12px;padding:12px 16px;border-top:1px solid #223032}.arp-board td{padding:0;border:0}
 /* a flight in four lines: number and status, where to, what it earns, and the rest */
-.arp-board td:nth-child(1){flex:1}.arp-board td:nth-child(2){order:2;flex:1 0 100%}.arp-out td:nth-child(5){order:3;flex:1 0 100%}.arp-out td:is(:nth-child(3),:nth-child(4),:nth-child(6)){order:4;font-size:12px;color:#9fb1ad}.arp-out td:nth-child(8){order:5;margin-left:auto}.arp-in td:nth-child(3){order:1}.arp-in td:nth-child(4){order:3;flex:1 0 100%}.arp-out td:nth-child(6)::before{content:attr(data-l) ' '}}
+.arp-board .arp-fl td:nth-child(1){flex:1}.arp-board .arp-fl td:nth-child(2){order:2;flex:1 0 100%}.arp-out .arp-fl td:nth-child(4){order:3;flex:1 0 100%}.arp-out .arp-fl td:is(:nth-child(3),:nth-child(5),:nth-child(6)){order:4;font-size:12px;color:#9fb1ad}.arp-out .arp-fl td:nth-child(3) small{display:inline}.arp-out .arp-fl td:nth-child(3) small::before{content:', '}.arp-out .arp-fl td:nth-child(8){order:5;margin-left:auto}.arp-in .arp-fl td:nth-child(3){order:1}.arp-in .arp-fl td:nth-child(4){order:3;flex:1 0 100%}.arp-out .arp-fl td:is(:nth-child(5),:nth-child(6))::before{content:attr(data-l) ' '}
+.arp-board tbody tr.arp-grp{padding:0}.arp-grp th{display:block;flex:1}.arp-grp em{flex:1 0 100%;margin-left:15px;color:#b9c6c2;font-size:12.5px}.arp-board tbody tr.arp-det{padding:0 16px 14px;border:0;background:#1a2829}.arp-board tr.arp-det td{flex:1;padding:0}.arp-d{grid-template-columns:minmax(0,1fr)}.arp-d .arp-map canvas{height:220px}.arp-board tr.arp-fl.on,.arp-board tr.arp-fl.in{background:#1a2829}.arp-board tr.arp-fl:hover td{background:none}
+.arp-side{flex:1 1 100%}.arp-side button{flex:1}.arp-tools label{flex:1 1 130px}.arp-tools label:first-child{flex:1 1 100%}.arp-tools>span{margin-left:0}.arp-ck{margin:-8px -8px -8px auto}.arp-picked{bottom:calc(var(--u-tab,0px) + env(safe-area-inset-bottom,0px))}}
+/* a short copy of the bar, above the phone's menu, while the bar itself is off the screen */
+@media(max-width:640px){.arp-dock{position:sticky;z-index:5;bottom:calc(var(--u-tab,0px) + env(safe-area-inset-bottom,0px) + 8px);display:flex;gap:12px;align-items:center;justify-content:space-between;margin:14px 0 0;padding:9px 12px;border:1px solid var(--accent);border-radius:6px;background:var(--sheet);box-shadow:0 4px 18px rgba(0,0,0,.2);visibility:hidden;opacity:0;transition:opacity .15s}.arp-dock.up{visibility:visible;opacity:1}.arp-dock>div{min-width:0}.arp-dock b,.arp-dock small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.arp-dock b{font-size:14.5px}.arp-dock small{color:var(--ink-2);font-size:12.5px}.arp-dock .btn{flex:none}}
 </style>`);
 
   /* ── what there is to show ── */
@@ -153,6 +174,43 @@
     for (const c of [a, b]) { const ct = C.byCell.get(c); if (!ct || ct.airK) continue; const v = airCityMakes(T.list[mineAt(T)], ct); for (const r in v) { add[r] = (add[r] || 0) + v[r] * AIR_RULES.own; sum += v[r] * AIR_RULES.own; } }
     return { add, sum };
   }
+  /* what every own route that flies brings, by its id: {add, sum (units a day), got (the cities that owe their 5% to it), link
+     (a city it alone joins to the capital, or '')}. A city counts once however many routes meet in it (airCityFx), so its part
+     is put down to the first of them; a link likewise to the first that makes it (airLinked). So a route with neither adds
+     nothing, and with all of those closed a nation makes as much as before */
+  function ownGains(T, now) {
+    const M = memo(T); if (M.own) return M.own; const hi = mineAt(T), C = M.C || (M.C = cityState(T)), m = M.own = new Map(), seen = new Set(), L = hi === undefined ? [] : airList(T, hi, now).filter(q => q.r.k === 'own' && !q.st);
+    for (const q of L) {
+      const add = {}, got = []; let sum = 0;
+      for (const [c, A] of [[q.r.a, q.A], [q.r.b, q.B]]) { const ct = C.byCell.get(c); if (!ct || !ct.airK || seen.has(c)) continue; seen.add(c); got.push(A.nm); const v = airCityMakes(T.list[hi], ct); for (const r in v) { add[r] = (add[r] || 0) + v[r] * AIR_RULES.own; sum += v[r] * AIR_RULES.own; } }
+      m.set(q.r.id, { add, sum, got, link: '' });
+    }
+    if (L.length) {
+      const N = mpNets(T, hi, now), id = c => { const r = N.netOf(c); return r === null ? 'c' + c : 'n' + r; }, near = new Set([id(T.list[hi].cap)]);
+      /* one at a time, each time the first that reaches a new one: the routes that bring output before those that do not, so
+         that no route is kept for a link another one makes as well */
+      const O = L.map(q => ({ q, g: m.get(q.r.id), a: id(q.r.a), b: id(q.r.b) })).sort((p, q) => (q.g.got.length > 0) - (p.g.got.length > 0)), next = () => O.find(o => near.has(o.a) !== near.has(o.b));
+      for (let o = next(); o; o = next()) { const a = near.has(o.a); near.add(a ? o.b : o.a); o.g.link = (a ? o.q.B : o.q.A).nm; }
+    }
+    return m;
+  }
+  /* what closing the flights C (rows) takes away. A city of one's own keeps its 5% while another route still meets in it, and
+     Tourism above the most a nation gets was never had */
+  function closeCosts(T, now, all, C) {
+    const gone = new Set(C.map(r => r.id)), M = (ownGains(T, now), memo(T)), hi = mineAt(T), stay = new Set(), cells = new Set(); let units = C.reduce((a, r) => a + (r.k === 'own' ? 0 : r.gain || 0), 0);
+    if (hi !== undefined) for (const q of airList(T, hi, now)) if (q.r.k === 'own' && !q.st) for (const c of [q.r.a, q.r.b]) (gone.has(q.r.id) ? cells : stay).add(c);
+    for (const c of cells) { const ct = !stay.has(c) && M.C && M.C.byCell.get(c); if (ct && ct.airK) units += Object.values(airCityMakes(T.list[hi], ct)).reduce((a, v) => a + v, 0) * AIR_RULES.own; }
+    const inn = hi === undefined ? 0 : airIncoming(T, hi, now).length * AIR_RULES.tour.in, sum = L => Math.min(AIR_RULES.tour.max, inn + L.reduce((a, r) => a + (r.tour || 0), 0));
+    return { units, tour: sum(all) - sum(all.filter(r => !gone.has(r.id))) };
+  }
+  /* amounts by resource in words, the largest two */
+  const addWords = add => { const L = Object.entries(add).filter(([, v]) => v >= 0.05).sort((p, q) => q[1] - p[1]); return L.length ? list(L.slice(0, 2).map(([r, v]) => `+${fmtAmt(v)} ${resName(r)}`)) + (L.length > 2 ? ' and more' : '') : ''; };
+  /* an own route on the board: what it brings, and for which cities */
+  function ownWords(g, q) {
+    const both = `${pct(AIR_RULES.own)}%`, other = g.got.length === 1 ? (q.A.nm === g.got[0] ? q.B : q.A).nm : '', link = g.link ? ` Links ${g.link} to the capital.` : '';
+    return { earn: addWords(g.add) ? `${addWords(g.add)} a day` : g.got.length ? 'Too little to count' : g.link ? 'No output' : 'Adds nothing',
+      note: (g.got.length === 2 ? `${both} more output in both cities.` : g.got.length ? `${both} more output in ${g.got[0]}. ${other} has its ${both} already.` : `Both cities have their ${both} already.`) + link };
+  }
   /* what a deal sent by air from W.A brings a day above what comes by land and sea, and the oil its cargo burns */
   function dealAdds(T, D, W) {
     const r = D.a === myId() ? D.bg : D.ag, sh = airShare(D, T) * (D.blk && D.bk < 1 ? D.bk : 1), k = airIs(W.A, 'freight') ? (W.A.ln === 'hub' ? AIR_RULES.hub : AIR_RULES.cargo) : 0;
@@ -189,7 +247,7 @@
     if (k === 'own' && L.some(r => r.k === 'own' && (r.a === W.A.c && r.b === B.c || r.a === B.c && r.b === W.A.c))) return 'You already fly between these two cities.';
     if (k === 'pax' && L.some(r => r.k === 'pax' && r.to === x.id)) return `You already have a passenger route to ${x.n.name}.`;
     if (k === 'deal') { if (!D) return 'That deal has ended.'; if (L.some(r => r.k === 'deal' && r.d === D.id)) return 'You already send this deal by air.'; const e = airByDeal(T, now).get(D.id); if (e) return `${nameOf(e.by)} already flies this deal.`; }
-    if (!own) { if (atWar(me, x.id)) return `You are at war with ${x.n.name}.`; if (sxEmb(me, x.id) || sxEmb(x.id, me)) return 'An embargo stands between you.'; if (airShutTo(x.id, me)) return `${x.n.name} has closed its airspace to you.`; if (airShutTo(me, x.id)) return `Your airspace is closed to ${x.n.name}. Open it under Airspace and landing fees.`; }
+    if (!own) { if (atWar(me, x.id)) return `You are at war with ${x.n.name}.`; if (sxEmb(me, x.id) || sxEmb(x.id, me)) return 'An embargo stands between you.'; if (airShutTo(x.id, me)) return `${x.n.name} has closed its airspace to you.`; if (airShutTo(me, x.id)) return `Your airspace is closed to ${x.n.name}. Open it on the Airline tab.`; }
     if (L.length >= AIR_RULES.max) return `You keep ${AIR_RULES.max} routes, the most a nation may. Close one first.`;
     if (W.free <= 0) return `Every gate of the Airport in ${W.A.nm} is taken. Close a route, or ${W.A.t < 4 ? 'retool the Airport for another gate' : 'build another Airport'}.`;
     /* free: whether the route could be opened with the goods for it */
@@ -202,9 +260,14 @@
   const offered = id => { const x = (S.nation.deals || []).find(x => x.id === id); return x ? { a: myId(), b: x.w, ag: x.g, bg: x.r } : null; };
   const cargo = id => { const D = economy().active.find(d => d.id === id); return D && D.air ? D.air.cargo : 0; };
   /* what passengers bring besides goods, from Airport A; own: from this nation's side alone (long haul) */
+  const tourOf = A => airIs(A, 'passenger') ? AIR_RULES.tour.top : AIR_RULES.tour.out;
   const tourWords = (A, own) => { const R = AIR_RULES.tour; return `Tourism +${airIs(A, 'passenger') ? R.top : R.out}${own ? '' : ` for you and +${R.in} for them`} while it flies`; };
 
   /* ── the board ── */
+  /* every flight of the nation. c: the hex it starts from (none for a joint one); gain: units a day it brings, goods, food and
+     all the others one for one; net: the same less the oil it burns, as the best routes reckon it, null for what a figure
+     cannot tell (a deal is worth what its two sides make of it; a joint route has more than output); loss: it burns more than it brings */
+  const net = (gain, oil) => ({ gain, net: gain - oil, loss: gain - oil <= -0.05 });
   function rows(T, now) {
     const hi = mineAt(T), me = myId(), out = [];
     if (hi === undefined) return out;
@@ -212,12 +275,13 @@
       const wait = q.st ? '' : delay(q.r, now);
       if (q.r.k === 'far') {
         const y = farNation(q.r.rg, q.r.to), rg = (REG_BY_ID[q.r.rg] || { name: 'another region' }).name;
-        out.push({ id: q.r.id, no: flightNo(S.nation, q.r.id), k: 'far', x: null, y, fr: q.A ? q.A.nm : placeOf(q.r.a), to: y ? `${y.n.name}, ${rg}` : cap1(rg), d: q.d, earn: q.st ? 'Goods a day' : `+${fmtAmt(airFar(T, q, hi, now))} goods a day${lost(q.r, now)}`, oil: q.st ? 0 : q.oil, st: q.st ? WHY[q.st](q) : wait || 'On time', off: !!q.st, wait: !!wait, own: 1 });
+        out.push({ id: q.r.id, no: flightNo(S.nation, q.r.id), k: 'far', x: null, y, fr: q.A ? q.A.nm : placeOf(q.r.a), to: y ? `${y.n.name}, ${rg}` : cap1(rg), d: q.d, c: q.r.a, t: q.r.t, tour: q.st ? 0 : tourOf(q.A), ...(q.st ? {} : net(airFar(T, q, hi, now), q.oil)), earn: q.st ? 'Goods a day' : `+${fmtAmt(airFar(T, q, hi, now))} goods a day${lost(q.r, now)}`, oil: q.st ? 0 : q.oil, st: q.st ? WHY[q.st](q) : wait || 'On time', off: !!q.st, wait: !!wait, own: 1 });
         continue;
       }
       const k = q.r.k, x = k === 'own' ? null : findNation(q.r.to), D = k === 'deal' ? airDeals(airPorts(T, now)).get(q.r.d) || offered(q.r.d) : null, load = k === 'deal' && !q.st ? cargo(q.r.d) : 0, held = q.st === 'wait', by = !q.st && q.rd ? `Goes ${hexes(q.rd.n)} out of its way round the closed airspace of ${list(q.rd.by.map(i => T.list[i].n.name))}` : '';
-      const earn = k === 'own' ? `+${pct(AIR_RULES.own)}% output in both cities` : k === 'pax' ? (q.st ? 'Goods a day' : `+${fmtAmt(airPax(T, q, hi, true, now))} goods a day${airToDest(T, q, now) ? ', destination of the week' : ''}${lost(q.r, now)}`) : D ? `${dealWords(D, me)} a day` : 'The deal';
-      out.push({ id: q.r.id, no: flightNo(S.nation, q.r.id), k, x, fr: q.A ? q.A.nm : placeOf(q.r.a), to: q.B ? q.B.nm : placeOf(q.r.b), d: q.d, earn, oil: q.st ? 0 : q.oil + load, st: q.st ? WHY[q.st](q) : wait || 'On time', off: !!q.st && !held, wait: !!wait || held, held, own: 1, by });
+      const g = k === 'own' && !q.st ? ownGains(T, now).get(q.r.id) : null, o = g ? ownWords(g, q) : null, pays = k === 'pax' && !q.st ? airPax(T, q, hi, true, now) : 0;
+      const earn = k === 'own' ? (o ? o.earn : `${pct(AIR_RULES.own)}% more output`) : k === 'pax' ? (q.st ? 'Goods a day' : `+${fmtAmt(pays)} goods a day${airToDest(T, q, now) ? ', destination of the week' : ''}${lost(q.r, now)}`) : D ? `${dealWords(D, me)} a day` : 'The deal';
+      out.push({ id: q.r.id, no: flightNo(S.nation, q.r.id), k, x, fr: q.A ? q.A.nm : placeOf(q.r.a), to: q.B ? q.B.nm : placeOf(q.r.b), d: q.d, c: q.r.a, t: q.r.t, tour: k === 'pax' && !q.st ? tourOf(q.A) + (airToDest(T, q, now) ? AIR_RULES.week.tour : 0) : 0, ...(o ? net(g.sum, q.oil) : k === 'pax' && !q.st ? net(pays, q.oil) : {}), ...(g && g.link ? { loss: false, link: g.link } : {}), note: o ? o.note : '', earn, oil: q.st ? 0 : q.oil + load, st: q.st ? WHY[q.st](q) : wait || 'On time', off: !!q.st && !held, wait: !!wait || held, held, own: 1, by });
     }
     const P = airPorts(T, now).at;
     for (const V of jvList(me)) {
@@ -234,19 +298,106 @@
     }
     return out;
   }
-  /* the flights the board shows of each kind until it is asked for all (one more is shown rather than left out alone) */
-  const SHOWN = 6;
   const placeOf = c => { const T = territory(), o = T.owner[c]; return o >= 0 ? T.list[o].n.name : 'a lost city'; };
-  function boardHTML(T, now) {
-    /* those that stand still first, so that none is among the ones left out */
-    const all = rows(T, now).map((r, i) => ({ r, i, w: r.off ? 0 : r.wait ? 1 : 2 })).sort((p, q) => p.w - q.w || p.i - q.i).map(o => o.r), hi = mineAt(T), inAll = hi === undefined ? [] : airIncoming(T, hi, now);
-    const cut = L => AIRP.full || L.length <= SHOWN + 1 ? L : L.slice(0, SHOWN), L = cut(all), inn = cut(inAll), left = all.length - L.length + inAll.length - inn.length;
-    const row = r => `<tr class="${r.off ? 'off' : ''}"><td class="arp-no">${esc(r.no)}</td><td><span class="arp-to">${flag(r.x || r.y || { n: S.nation })}<span>${esc(r.to)}<small>${r.x ? `${nationLink(r.x.id, r.x.n.name, false)}, ` : ''}${r.k === 'fleet' ? 'hub in' : 'from'} ${esc(r.fr)}${r.x ? '' : esc(r.more || '')}</small>${r.by ? `<small>${esc(r.by)}</small>` : ''}</span></span></td><td>${esc(NAMES[r.k])}</td><td data-l="Distance">${r.k === 'fleet' ? 'up to ' : ''}${esc(hexes(r.d))}</td><td>${esc(cap1(r.earn))}</td><td data-l="Oil a day">${r.oil ? esc(fmtAmt(r.oil)) : '0'}</td><td><span class="${r.off ? 'arp-bad' : r.wait ? 'arp-wait' : 'arp-ok'}">${esc(r.st)}</span></td><td>${acts(r)}</td></tr>`;
-    const me = airlineOf(S.nation), acts = r => G.OPP() ? '' : r.k === 'air' || r.k === 'fleet' ? '<button type="button" class="linkish small" data-air="ventures">Ventures</button>'
-      : AIRP.end === r.id ? `<button type="button" class="linkish small" data-air="close" data-id="${esc(r.id)}">Close it${r.k === 'pax' ? ` (−${AIR_RULES.gw} goodwill)` : ''}</button> <button type="button" class="linkish small" data-air="keep">Keep it</button>` : `<button type="button" class="linkish small" data-air="ask" data-id="${esc(r.id)}" aria-label="Close flight ${esc(r.no)}">Close…</button>`;
-    const head = '<thead><tr><th scope="col">Flight</th><th scope="col">To</th><th scope="col">Route</th><th scope="col">Distance</th><th scope="col">Earns</th><th scope="col">Oil a day</th><th scope="col">Status</th><th scope="col"><span class="sr">Change</span></th></tr></thead>';
-    const arr = inn.length ? `<h2>Arrivals</h2><table class="arp-in"><thead><tr><th scope="col">Flight</th><th scope="col">From</th><th scope="col">Distance</th><th scope="col">Earns you</th></tr></thead><tbody>${inn.map(o => { const x = T.list[o.i]; return `<tr><td class="arp-no">${esc(flightNo(x.n, o.q.r.id))}</td><td><span class="arp-to">${flag(x)}<span>${esc(o.q.A.nm)}<small>${nationLink(x.id, x.n.name, false)}, to ${esc(o.q.B.nm)}</small><small class="arp-by">${airLogo(x.n, 18, 'in' + o.i)}${esc(airlineOf(x.n).n)}</small></span></span></td><td data-l="Distance">${esc(hexes(o.q.d))}</td><td>${(w => w ? `<span class="arp-wait">${esc(w)}</span><br>` : '')(delay(o.q.r, now))}<span class="arp-ok">+${esc(fmtAmt(o.g))} goods a day</span>${(t => t > 0.05 ? `<small class="arp-by">${esc(fmtAmt(t))} of it your landing fee</small>` : '')(airPaxOf(T, o.q, o.i, now).toll)}</td></tr>`; }).join('')}</tbody></table>` : '';
-    return `<section class="arp-board" aria-label="Departures and arrivals"><h2>${airLogo(S.nation, 30, 'bd')}Departures · ${esc(me.n)}</h2>${L.length ? `<table class="arp-out">${head}<tbody>${L.map(row).join('')}</tbody></table>` : '<p class="arp-none">No flights yet. Choose an Airport on the map below to open your first route.</p>'}${arr}${left || AIRP.full && all.length + inAll.length > SHOWN + 1 ? `<div class="arp-more"><button type="button" class="linkish" data-air="full" aria-expanded="${!!AIRP.full}">${left ? `Show ${left} more ${left === 1 ? 'flight' : 'flights'}` : 'Show fewer'}</button></div>` : ''}</section>`;
+  /* ── the flights, as the board shows them (1 January 2027) ──
+     AIRP.side: departures or arrivals. A board of more than FEW flights has a bar to find, sort and close them with, and
+     puts them together by the city they start from, folded once they are more than twice as many; a nation's own flights
+     only. AIRP.q and .kind: what is looked for; .by the order; .og the cities opened or folded by hand; .more how often more
+     was asked for; .on the flight shown on the map; .pick the flights chosen to be closed together ({id: 1}), or null */
+  const FEW = 7, FIRST = 12, MORE = 30;
+  const KINDS_OF = [['', 'All flights'], ['pax', 'Passengers'], ['deal', 'Trade by air'], ['own', 'Your own routes'], ['far', 'Long haul'], ['joint', 'Joint and shared'], ['off', 'Grounded'], ['loss', 'Burn more than they bring']];
+  const isKind = (r, k) => !k || (k === 'off' ? r.off : k === 'loss' ? !!r.loss : k === 'joint' ? r.k === 'air' || r.k === 'fleet' : r.k === k);
+  const ORDERS = [['city', 'By starting city'], ['loss', 'Least left after oil'], ['gain', 'Most left after oil'], ['far', 'Longest first']];
+  /* a flight that can be closed here: one of the nation's own record */
+  const mayClose = r => !!r.own && !G.OPP();
+  const signed = v => Math.abs(v) < 0.05 ? '0' : (v > 0 ? '+' : '−') + fmtAmt(Math.abs(v));
+  const netHTML = r => r.net === undefined ? '<span aria-hidden="true">–</span><span class="sr">Not counted</span>' : `<span class="${r.loss ? 'arp-bad' : 'arp-net'}">${esc(signed(r.net))}</span>`;
+  /* the flights looked for, those that stand still first, then the delayed ones */
+  function sought(all) {
+    const q = String(AIRP.q || '').trim().toLowerCase(), has = r => !q || [r.no, r.to, r.fr, r.x && r.x.n.name, r.y && r.y.n.name, NAMES[r.k]].some(t => t && String(t).toLowerCase().includes(q)), w = r => r.off ? 0 : r.wait ? 1 : 2;
+    return all.filter(r => isKind(r, AIRP.kind) && has(r)).map((r, i) => ({ r, i })).sort((p, q) => w(p.r) - w(q.r) || p.i - q.i).map(o => o.r);
+  }
+  const room = (L, by) => { const n = FIRST + MORE * (AIRP.more || 0); return L.length <= n + 1 ? L : L.slice(0, n); };
+  const moreHTML = (all, shown, what) => all.length > shown.length || AIRP.more ? `<div class="arp-more">${all.length > shown.length ? `<button type="button" class="linkish" data-air="more">Show ${Math.min(MORE, all.length - shown.length)} more ${what}</button>` : ''}${AIRP.more ? '<button type="button" class="linkish" data-air="fewer">Show fewer</button>' : ''}</div>` : '';
+  /* one flight: its row, and under it the map and the rest about it once it is tapped */
+  function flightHTML(T, r, now, here) {
+    const on = AIRP.on === r.id, P = AIRP.pick, can = mayClose(r), id = esc(r.id);
+    const acts = G.OPP() ? '' : P ? (can ? `<label class="arp-ck"><input type="checkbox" id="arp-ck-${id}" data-airf="pick" data-id="${id}"${P[r.id] ? ' checked' : ''}><span class="sr">Choose flight ${esc(r.no)} to ${esc(r.to)}</span></label>` : '') : r.k === 'air' || r.k === 'fleet' ? '<button type="button" class="linkish small" data-air="ventures">Ventures</button>'
+      : AIRP.end === r.id ? `<button type="button" class="linkish small" data-air="close" data-id="${id}">Close it${r.k === 'pax' ? ` (−${AIR_RULES.gw} goodwill)` : ''}</button> <button type="button" class="linkish small" data-air="keep">Keep it</button>` : `<button type="button" class="linkish small" data-air="ask" data-id="${id}" aria-label="Close flight ${esc(r.no)}">Close…</button>`;
+    const row = `<tr class="arp-fl${r.off ? ' off' : ''}${on ? ' on' : ''}${P && P[r.id] ? ' in' : ''}" data-air="show" data-id="${id}"><td class="arp-no"><button type="button" class="arp-nob" id="arp-f-${id}" data-air="show" data-id="${id}" aria-expanded="${on}" aria-label="Flight ${esc(r.no)}: ${on ? 'put its map away' : 'show it on a map'}">${esc(r.no)}</button></td><td><span class="arp-to">${flag(r.x || r.y || { n: S.nation })}<span>${esc(r.to)}${here && r.c !== undefined ? (r.x ? `<small>${nationLink(r.x.id, r.x.n.name, false)}</small>` : '') : `<small>${r.x ? `${nationLink(r.x.id, r.x.n.name, false)}, ` : ''}${r.k === 'fleet' ? 'hub in' : 'from'} ${esc(r.fr)}${r.x ? '' : esc(r.more || '')}</small>`}${r.by ? `<small>${esc(r.by)}</small>` : ''}</span></span></td><td>${esc(NAMES[r.k])}<small>${r.k === 'fleet' ? 'up to ' : ''}${esc(hexes(r.d))}</small></td><td>${esc(cap1(r.earn))}${r.note ? `<small>${esc(r.note)}</small>` : ''}</td><td data-l="Oil">${r.oil ? esc(fmtAmt(r.oil)) : '0'}</td><td data-l="After oil">${netHTML(r)}</td><td><span class="${r.off ? 'arp-bad' : r.wait ? 'arp-wait' : 'arp-ok'}">${esc(r.st)}</span></td><td>${acts}</td></tr>`;
+    return row + (on ? `<tr class="arp-det"><td colspan="8">${detHTML(T, r, now)}</td></tr>` : '');
+  }
+  /* the flight tapped: the map with this one lit, and what the row has no room for */
+  function detHTML(T, r, now) {
+    const B = r.in ? r.in.q : hiList(T, now).find(q => q.r.id === r.id), A = B && B.A, who = r.x ? r.x.n.name : '', joint = r.k === 'air' || r.k === 'fleet', map = !(joint && r.off), L = [];
+    if (r.in) L.push(`${who} flies it and pays the oil. It brings you ${fmtAmt(r.in.g)} goods a day and Tourism +${AIR_RULES.tour.in}.`);
+    else if (r.off && joint) L.push('It does not fly now. What it waits for stands on the Ventures tab.');
+    else if (r.held) L.push('The order it carries has not been answered yet. It flies once they accept; until then it keeps its gate and burns nothing.');
+    else if (r.off) L.push('While it stands still it burns nothing and brings nothing, and it keeps its gate. It flies again by itself once it can.');
+    else if (r.k === 'pax') L.push(`The Tourism of ${who} brings you ${fmtAmt(r.gain)} goods a day, and the visitors add Tourism +${r.tour}. They earn ${fmtAmt(airPax(T, B, mineAt(T), false, now))} by yours.`);
+    else if (r.k === 'far') L.push(`Its visitors come for your own Tourism: ${fmtAmt(r.gain)} goods a day, and Tourism +${r.tour}.`);
+    else if (r.k === 'deal') L.push('It flies past any blockade. What the deal is worth stands on the Trade page; here only the oil is counted.');
+    else if (joint) L.push(`You share its oil and it takes no gate. It is raised or ended on the Ventures tab.`);
+    else if (r.k === 'own') L.push(`A city makes ${pct(AIR_RULES.own)}% more while a route of your own flies there, once, however many do. The board puts it down to the first of them.`);
+    if (r.link) L.push(`It links ${r.link} to the capital, and a city with a link is happier.`);
+    if (r.loss) L.push(r.gain < 0.05 ? `It burns ${fmtAmt(r.oil)} oil a day and adds nothing. Close it, and your cities make as much as before.` : `It burns ${fmtAmt(-r.net)} more oil than the ${r.k === 'own' ? 'units' : 'goods'} it brings${r.tour ? `. Its Tourism +${r.tour} may still be worth that to you` : ''}.`);
+    if (A && !r.in) L.push(`Opened ${away(Math.max(6e4, now - r.t))} ago. ${A.nm} has ${gatesSay(T, A).toLowerCase()}.`);
+    return `<div class="arp-d">${map ? `<div class="arp-map${AIRP.cam ? ' is-near' : ''}"><canvas id="arp-cv" role="img" aria-label="Map of flight ${esc(r.no)}, from ${esc(r.fr)} to ${esc(r.to)}"></canvas>${zoomHTML()}</div>` : ''}<div class="arp-dt"><h3>${esc(r.fr)} to ${esc(r.to)}</h3>${L.map(t => `<p>${esc(t)}</p>`).join('')}<div class="arp-dg">${A && !r.in && !G.OPP() && freeOf(T, A) > 0 ? `<button type="button" class="linkish small" data-air="start" data-c="${A.c}">New route from ${esc(A.nm)}</button>` : ''}<button type="button" class="linkish small" data-air="world">All flights on the World map</button></div></div></div>`;
+  }
+  const hiList = (T, now) => mineAt(T) === undefined ? [] : airList(T, mineAt(T), now);
+  const zoomHTML = () => `<div class="arp-zoom" role="group" aria-label="Zoom the map">${[['in', '+', 'Zoom in'], ['out', '−', 'Zoom out'], ['fit', 'Fit', 'Show all of it again']].map(([k, t, l]) => `<button type="button" data-air="zoom" data-k="${k}" aria-label="${l}">${t}</button>`).join('')}</div>`;
+  const HEAD = '<thead><tr><th scope="col">Flight</th><th scope="col">To</th><th scope="col">Route</th><th scope="col">Brings</th><th scope="col">Oil a day</th><th scope="col">After oil</th><th scope="col">Status</th><th scope="col"><span class="sr">Change</span></th></tr></thead>';
+  /* the flights of a city together: its gates, how many, and what they leave; those with a flight that stands still first */
+  function groupsHTML(T, L, many, now) {
+    const P = airPorts(T, now).at, m = new Map(), find = !!(AIRP.q || AIRP.kind); for (const r of L) { const k = r.c === undefined ? 'j' : r.c; if (!m.has(k)) m.set(k, []); m.get(k).push(r); }
+    const all = [...m].map(([k, R]) => ({ k, R, nm: k === 'j' ? 'Joint routes and shared airlines' : R[0].fr, A: k === 'j' ? null : P.get(k), off: R.filter(r => r.off).length, loss: R.filter(r => r.loss).length })).sort((p, q) => (p.k === 'j') - (q.k === 'j') || (q.off > 0) - (p.off > 0) || p.nm.localeCompare(q.nm)), shown = room(all);
+    const one = g => { const open = AIRP.og && AIRP.og[g.k] !== undefined ? AIRP.og[g.k] : find || !many || g.R.some(r => r.id === AIRP.on), N = g.R.filter(r => r.net !== undefined), v = N.reduce((a, r) => a + r.net, 0);
+      return `<tbody><tr class="arp-grp"><th colspan="8" scope="rowgroup"><button type="button" id="arp-g-${g.k}" data-air="grp" data-k="${g.k}" aria-expanded="${open}"><i class="arp-ch" aria-hidden="true"></i><b>${esc(g.nm)}</b>${g.A && g.A.hi === mineAt(T) ? gatesPic(T, g.A) : ''}<span>${g.R.length} ${g.R.length === 1 ? 'flight' : 'flights'}</span>${g.off ? `<span class="arp-bad">${g.off} grounded</span>` : ''}${g.loss ? `<span class="arp-bad">${g.loss} ${g.loss === 1 ? 'burns' : 'burn'} more than ${g.loss === 1 ? 'it brings' : 'they bring'}</span>` : ''}${N.length ? `<em>${esc(signed(v))} a day after oil</em>` : ''}</button></th></tr>${open ? g.R.map(r => flightHTML(T, r, now, true)).join('') : ''}</tbody>`; };
+    const html = shown.map(one).join(''); return { html, all, shown, open: html.includes('arp-fl') };
+  }
+  const grouped = (all, by) => (by || 'city') === 'city' && all.length > FEW && new Set(all.map(r => r.c)).size > 1;
+  /* to find, sort and close: once there are more than a few */
+  function toolsHTML(all) {
+    if (all.length <= FEW && !AIRP.pick) return ''; const by = AIRP.by || 'city', grp = grouped(all, by), opts = (L, v) => L.map(([k, t]) => `<option value="${k}"${k === v ? ' selected' : ''}>${esc(t)}</option>`).join('');
+    const kinds = KINDS_OF.filter(([k]) => !k || k === AIRP.kind || all.some(r => isKind(r, k))).map(([k, t]) => [k, k ? `${t} (${all.filter(r => isKind(r, k)).length})` : t]);
+    return `<div class="arp-tools"><label><span class="sr">Find a flight</span><input class="input" type="search" id="arp-q" data-airf="q" value="${esc(AIRP.q || '')}" placeholder="Find a city, a nation or a flight" autocomplete="off"></label><label><span class="sr">Which flights</span><select class="input" id="arp-kind" data-airf="kind">${opts(kinds, AIRP.kind || '')}</select></label><label><span class="sr">Their order</span><select class="input" id="arp-by" data-airf="by">${opts(ORDERS, by)}</select></label><span>${grp ? '<button type="button" class="linkish small" data-air="unfold">Open all</button><button type="button" class="linkish small" data-air="fold">Fold all</button>' : ''}${!AIRP.pick && all.filter(mayClose).length > 1 ? '<button type="button" class="linkish small" data-air="several">Close several…</button>' : ''}</span></div>`;
+  }
+  /* the flights chosen to be closed together: what that does, asked once more before it is done */
+  function pickedHTML(T, all, L, now) {
+    const P = AIRP.pick; if (!P) return ''; const C = all.filter(r => P[r.id] && mayClose(r)), n = C.length, can = L.filter(mayClose), bad = can.filter(r => r.loss), gw = C.filter(r => r.k === 'pax').length * AIR_RULES.gw, cost = closeCosts(T, now, all, C), oil = C.reduce((a, r) => a + (r.oil || 0), 0), fl = n === 1 ? 'flight' : 'flights';
+    const what = n ? `${n} ${fl} chosen. Closing ${n === 1 ? 'it' : 'them'} frees ${n === 1 ? 'a gate' : `${n} gates`} and saves ${fmtAmt(oil)} oil a day. You lose ${list([cost.units >= 0.05 ? `${fmtAmt(cost.units)} units a day` : '', cost.tour >= 0.05 ? `${fmtAmt(cost.tour)} Tourism` : '', gw ? `${gw} goodwill` : ''].filter(Boolean)) || 'nothing'}${C.some(r => r.k === 'deal') ? ', and deals go by land and sea again' : ''}.` : 'Choose the flights to close.';
+    return `<div class="arp-picked" id="arp-picked"><p role="status">${esc(what)}</p><div>${AIRP.sure && n ? `<button type="button" class="btn small-btn" id="arp-sure" data-air="close-many">Yes, close ${n} ${fl}</button><button type="button" class="linkish small" data-air="unsure">Keep them</button>` : `<button type="button" class="btn small-btn" id="arp-sure" data-air="sure"${n ? '' : ' disabled'}>Close ${n || ''} ${n ? fl : 'flights'}…</button>${bad.length && bad.some(r => !P[r.id]) ? `<button type="button" class="linkish small" data-air="pick-bad">Choose the ${bad.length} that ${bad.length === 1 ? 'burns' : 'burn'} more than ${bad.length === 1 ? 'it brings' : 'they bring'}</button>` : ''}${can.some(r => !P[r.id]) ? `<button type="button" class="linkish small" data-air="pick-all">Choose all ${can.length}${can.length < all.filter(mayClose).length ? ' found' : ''}</button>` : ''}<button type="button" class="linkish small" data-air="several-no">Stop choosing</button>`}</div></div>`;
+  }
+  /* the passenger routes others fly here, as rows of the board */
+  const inRows = (T, now) => { const hi = mineAt(T); return hi === undefined ? [] : airIncoming(T, hi, now).map(o => { const x = T.list[o.i]; return { id: o.q.r.id, in: o, no: flightNo(x.n, o.q.r.id), x, k: 'pax', fr: o.q.A.nm, to: o.q.B.nm, d: o.q.d, t: o.q.r.t }; }); };
+  function arriveHTML(T, r, now) {
+    const o = r.in, on = AIRP.on === r.id, id = esc(r.id), w = delay(o.q.r, now), t = airPaxOf(T, o.q, o.i, now).toll;
+    return `<tr class="arp-fl${on ? ' on' : ''}" data-air="show" data-id="${id}"><td class="arp-no"><button type="button" class="arp-nob" id="arp-f-${id}" data-air="show" data-id="${id}" aria-expanded="${on}" aria-label="Flight ${esc(r.no)}: ${on ? 'put its map away' : 'show it on a map'}">${esc(r.no)}</button></td><td><span class="arp-to">${flag(r.x)}<span>${esc(r.fr)}<small>${nationLink(r.x.id, r.x.n.name, false)}, to ${esc(r.to)}</small><small class="arp-by">${airLogo(r.x.n, 18, 'in' + o.i)}${esc(airlineOf(r.x.n).n)}</small></span></span></td><td data-l="Distance">${esc(hexes(r.d))}</td><td>${w ? `<span class="arp-wait">${esc(w)}</span><br>` : ''}<span class="arp-ok">+${esc(fmtAmt(o.g))} goods a day</span>${t > 0.05 ? `<small class="arp-by">${esc(fmtAmt(t))} of it your landing fee</small>` : ''}</td></tr>${on ? `<tr class="arp-det"><td colspan="4">${detHTML(T, r, now)}</td></tr>` : ''}`;
+  }
+  function boardHTML(T, R, now) {
+    const inn = inRows(T, now), me = airlineOf(S.nation), side = AIRP.side === 'in' ? 'in' : 'out';
+    const head = `<div class="arp-bh"><h2>${airLogo(S.nation, 30, 'bd')}${esc(me.n)}</h2><div class="arp-side" role="group" aria-label="Which flights the board shows">${[['out', 'Departures', R.length], ['in', 'Arrivals', inn.length]].map(([k, t, n]) => `<button type="button" data-air="side" data-k="${k}" aria-pressed="${side === k}">${t} <i>${fmt0(n)}</i></button>`).join('')}</div></div>`;
+    let body = '';
+    if (side === 'in') {
+      const L = room(inn); body = inn.length ? `<p class="arp-say">They bring you ${esc(fmtAmt(inn.reduce((a, r) => a + r.in.g, 0)))} goods a day, and cost you nothing${inn.length >= AIR_RULES.guests ? `. Only the best ${AIR_RULES.guests} count, and only those stand here` : ''}.</p><table class="arp-in"><thead><tr><th scope="col">Flight</th><th scope="col">From</th><th scope="col">Distance</th><th scope="col">Brings you</th></tr></thead><tbody>${L.map(r => arriveHTML(T, r, now)).join('')}</tbody></table>${moreHTML(inn, L, 'flights')}` : '<p class="arp-none">Nobody flies here yet. The passenger routes of other nations to your Airports will stand here; your Tourism draws them.</p>';
+    } else if (!R.length) body = `<p class="arp-none">No flights yet. <button type="button" class="linkish" data-air="pg" data-k="new">Choose where to fly</button></p>`;
+    else {
+      const few = R.length <= FEW && !AIRP.pick; if (few) { AIRP.q = ''; AIRP.kind = ''; } const L = sought(R), by = AIRP.by || 'city', v = r => r.net === undefined ? null : r.net, last = (p, q) => (v(p) === null) - (v(q) === null);
+      if (by === 'loss') L.sort((p, q) => last(p, q) || v(p) - v(q)); else if (by === 'gain') L.sort((p, q) => last(p, q) || v(q) - v(p)); else if (by === 'far') L.sort((p, q) => q.d - p.d);
+      const grp = grouped(R, by), g = grp ? groupsHTML(T, L, R.length > FEW * 2, now) : null, F = grp ? null : room(L);
+      body = `${toolsHTML(R)}${L.length ? `<table class="arp-out${grp && !g.open ? ' shut' : ''}">${HEAD}${grp ? g.html : `<tbody>${F.map(r => flightHTML(T, r, now)).join('')}</tbody>`}</table>${grp ? moreHTML(g.all, g.shown, 'cities') : moreHTML(L, F, 'flights')}` : '<p class="arp-none">No flight is like that. <button type="button" class="linkish" data-air="unfind">Show all flights</button></p>'}${pickedHTML(T, R, L, now)}`;
+    }
+    return `<section class="arp-board" aria-label="Departures and arrivals">${head}${body}</section>`;
+  }
+  /* ── what needs the player, above everything else: each with the way to it ── */
+  function needHTML(T, R, mine, now, first) {
+    if (G.OPP() || !mine.length) return ''; const off = R.filter(r => r.off && r.own).length, bad = R.filter(r => r.loss).length, free = mine.reduce((a, A) => a + Math.max(0, freeOf(T, A)), 0), L = [];
+    if (off) L.push([`${off} ${off === 1 ? 'flight is' : 'flights are'} grounded`, 'Show', 'data-air="need" data-k="off"']);
+    if (bad) L.push([`${bad} ${bad === 1 ? 'flight burns more than it brings' : 'flights burn more than they bring'}`, 'Show', 'data-air="need" data-k="loss"']);
+    /* a gate free is only worth a word when a route stands ready that pays for its oil */
+    const o = free && !first ? best(T, now).find(o => !whyNot(T, o.k, o.W, o.B, o.k === 'deal' ? airDeals(airPorts(T, now)).get(o.id) : null, now, true)) : null;
+    if (o) L.push([`${free} ${free === 1 ? 'gate is' : 'gates are'} free. ${o.B.nm} would bring the most: ${o.get} a day`, 'See the route', `data-air="tip" data-a="${o.W.A.c}" data-b="${o.B.c}" data-id="${esc(o.id)}"`]);
+    return L.length ? `<ul class="arp-need" id="arp-need" aria-label="What needs you">${L.map(([t, b, d]) => `<li><span>${esc(t)}</span><button type="button" class="linkish" ${d}>${b}</button></li>`).join('')}</ul>` : '';
   }
 
   /* ── the bar above the map: from, to, what it comes to, and the button ── */
@@ -463,22 +614,41 @@
     return cards.length ? `<section class="section"><h2 class="h2">Your Airports</h2><ul class="arp-ports">${cards.join('')}</ul></section>` : '';
   }
 
+  /* ── the page in tabs (1 January 2027) ── */
+  /* the tab shown (AIRP.pg): the flights, a new route, the Airports, or the airline with its airspace and rank. Without an
+     Airport or a flight there are none: the page is the map, and how to get an Airport. '' then */
+  const PAGES = [['fly', 'Flights'], ['new', 'New route'], ['ports', 'Airports'], ['line', 'Airline']];
+  const pgOf = T => !minePorts(T).length && !(S.nation.air || []).length && !jvHeld(myId(), Date.now(), 'air') ? '' : PAGES.some(([k]) => k === AIRP.pg) ? AIRP.pg : 'fly';
+  const tabsHTML = (pg, flights, ports) => `<div class="gv-tabs arp-pg" role="tablist" aria-label="Air routes">${PAGES.map(([k, l]) => `<button type="button" role="tab" id="arp-t-${k}" class="gv-tab${k === pg ? ' on' : ''}" data-air="pg" data-k="${k}" aria-selected="${k === pg}"${k === pg ? ' aria-controls="arp-p"' : ''} tabindex="${k === pg ? 0 : -1}">${l}${k === 'fly' || k === 'ports' ? `<span class="gv-tab-n">${fmt0(k === 'fly' ? flights : ports)}</span>` : ''}</button>`).join('')}</div>`;
+  function toPage(k, keep) { AIRP.pg = k; AIRP.end = ''; AIRP.pick = null; AIRP.sure = 0; AIRP.cam = null; if (!keep) { AIRP.m = ''; JV.msg = ''; } }
+  /* on a phone the map and the list stand under the bar, which is off the screen by then: a short copy of it stays above the
+     menu (dockSee hides it while the bar itself is in sight) */
+  function dockHTML(T, now) {
+    const Q = route(T, now), mine = minePorts(T), A = mine.length === 1 ? mine[0] : mine.find(A => A.c === AIRP.fr); if (!mine.length || !Q && !A) return '';
+    const w = Q ? wayOf(T, Q, Q.k, Q.D, now) : null, from = Q ? Q.W ? Q.W.A.nm : '' : A.nm;
+    return `<div class="arp-dock" id="arp-dock"><div><b>${esc(from)}${Q ? ` → ${esc(Q.B.nm)}` : ''}</b><small>${esc(w ? w.why || w.sum.map(([, v]) => v).join(', ') : 'Choose where to fly')}</small></div>${Q && !w.why ? `<button type="button" class="btn small-btn" data-air="open" data-k="${Q.k}"${Q.D ? ` data-id="${esc(Q.D.id)}"` : ''}${JV.busy ? ' disabled' : ''}>Open</button>` : `<button type="button" class="btn ghost small-btn" data-air="to-bar">${Q ? 'See why' : 'Change'}</button>`}</div>`;
+  }
+  function dockSee() { const d = document.getElementById('arp-dock'), b = document.getElementById('arp-bar'); if (d && b) d.classList.toggle('up', b.getBoundingClientRect().bottom < 90); }
+
   function view(now) {
-    const n = S.nation, T = territory(), hi = mineAt(T), mine = hi === undefined ? [] : airPorts(T, now).of.get(hi) || [], R = rows(T, now);
-    const fly = R.filter(r => !r.off), oil = fly.reduce((a, r) => a + r.oil, 0), goods = hi === undefined ? 0 : airList(T, hi, now).filter(q => !q.st).reduce((a, q) => a + (q.r.k === 'pax' ? airPax(T, q, hi, true, now) : q.r.k === 'far' ? airFar(T, q, hi, now) : 0), 0);
-    const got = goods + (hi === undefined ? 0 : airIncoming(T, hi, now).reduce((a, o) => a + o.g, 0)), at = bldUnlockAt('airport'), tour = hi === undefined ? 0 : airTourOf(T, hi, now);
+    const n = S.nation, T = territory(), hi = mineAt(T), mine = hi === undefined ? [] : airPorts(T, now).of.get(hi) || [], R = rows(T, now), pg = pgOf(T);
+    const fly = R.filter(r => !r.off), at = bldUnlockAt('airport'), tour = hi === undefined ? 0 : airTourOf(T, hi, now);
     if (AIRP.to != null && !airPorts(T, now).at.has(AIRP.to)) AIRP.to = null;
     if (AIRP.fr != null && !mine.some(A => A.c === AIRP.fr)) AIRP.fr = null; if (AIRP.fr != null && AIRP.fr === AIRP.to) AIRP.to = null;
     const head = `<header class="vh"><p class="eyebrow">Abroad</p><h1>Air routes</h1><p>${mine.length ? 'Every flight of your nation, and everywhere your Airports could fly next.' : `You have no Airport yet. ${popNow(n) >= at ? 'Build one on the Cities page: it needs a Railway Station and a Highways Office.' : `Airports open at ${fmtPopShort(at)} people.`} Its flights reach ${AIR_RULES.range[1]} hexes, further with every upgrade.`}</p></header>`;
-    const figs = mine.length ? `<ul class="arp-figs"><li><b>${fly.length}</b><span>${fly.length === 1 ? 'route' : 'routes'} flying</span></li><li><b>${mine.reduce((a, A) => a + Math.max(0, freeOf(T, A)), 0)} / ${mine.reduce((a, A) => a + A.gates, 0)}</b><span>gates free</span></li><li><b>${got ? '+' : ''}${fmtAmt(got)}</b><span>goods a day from passengers</span></li><li><b>${tour ? '+' : ''}${fmtAmt(tour)}</b><span>Tourism from passengers${tour >= AIR_RULES.tour.max ? ', the most' : ''}</span></li><li><b>${fmtAmt(oil)}</b><span>oil a day</span></li></ul>` : '';
+    /* what the flights bring and burn: trade by air and joint routes burn oil too, and are worth what no figure here tells */
+    const sum = (L, k) => L.reduce((a, r) => a + (r[k] || 0), 0), told = fly.filter(r => r.net !== undefined), rest = sum(fly, 'oil') - sum(told, 'oil'), inn = hi === undefined ? 0 : airIncoming(T, hi, now).reduce((a, o) => a + o.g, 0), brings = sum(told, 'gain') + inn, left = brings - sum(told, 'oil');
+    const figs = mine.length || R.length ? `<ul class="arp-figs"><li><b>${fly.length}</b><span>${fly.length === 1 ? 'route' : 'routes'} flying</span></li><li><b>${mine.reduce((a, A) => a + Math.max(0, freeOf(T, A)), 0)} / ${mine.reduce((a, A) => a + A.gates, 0)}</b><span>gates free</span></li><li><b>${esc(signed(brings))}</b><span>units a day from ${inn > 0.05 ? 'flights and visitors' : 'flights'}</span></li><li><b>${esc(fmtAmt(sum(told, 'oil')))}</b><span>oil a day burned${rest >= 0.05 ? `, and ${esc(fmtAmt(rest))} for trade and joint routes` : ''}</span></li><li class="${left <= -0.05 ? 'bad' : 'sum'}"><b>${esc(signed(left))}</b><span>units a day left after oil</span></li><li><b>${tour ? '+' : ''}${fmtAmt(tour)}</b><span>Tourism from passengers${tour >= AIR_RULES.tour.max ? ', the most' : ''}</span></li></ul>` : '';
     const ask = jvList(myId()).filter(V => V.k === 'air' && jvWaiting(V, now) && V.a !== myId());
     const msg = `${AIRP.m ? `<p class="war-msg" role="status">${esc(AIRP.m)}</p>` : ''}${JV.msg && JV.k !== 'road' ? `<p class="war-msg" role="status">${esc(JV.msg)}</p>` : ''}${ask.map(V => `<p class="war-msg">${esc(`${nameOf(V.a)} proposes ${jvName(V, now)}.`)} <button type="button" class="linkish" data-air="ventures">Answer on the Ventures tab</button></p>`).join('')}`;
     const seg = `<div class="arp-seg" role="group" aria-label="What the map shows">${[...(mine.length > 1 ? [['mine', 'My cities']] : []), ['reach', 'My range'], ['all', 'Whole region']].map(([k, t]) => `<button type="button" class="btn small-btn" data-air="see" data-v="${k}" aria-pressed="${viewOf(T) === k}">${t}</button>`).join('')}<button type="button" class="linkish small" data-air="world">All flights on the World map</button></div>`;
-    const map = `<section class="section"><div class="arp-top"><h2 class="h2">Where you can fly</h2>${seg}</div>${barHTML(T, now)}<div class="arp-two"><div><div class="arp-map${AIRP.cam ? ' is-near' : ''}"><canvas id="arp-cv" data-air="map" role="img" aria-label="Air map of ${esc(REG.name)}: your Airports with their gates, their range and your routes. The list beside it names every Airport."></canvas><div class="arp-zoom" role="group" aria-label="Zoom the map">${[['in', '+', 'Zoom in'], ['out', '−', 'Zoom out'], ['fit', 'Fit', 'Show the whole range again']].map(([k, t, l]) => `<button type="button" data-air="zoom" data-k="${k}" aria-label="${l}">${t}</button>`).join('')}</div></div>${keyHTML(T, now)}</div>${listHTML(others(T, now), T, now)}</div>${pickHTML(T, now)}${fleetHTML(T, now)}</section>`;
+    const map = `<section class="section"><div class="arp-top"><h2 class="h2">Where you can fly</h2>${seg}</div>${barHTML(T, now)}<div class="arp-two"><div><div class="arp-map${AIRP.cam ? ' is-near' : ''}"><canvas id="arp-cv" data-air="map" role="img" aria-label="Air map of ${esc(REG.name)}: your Airports with their gates, their range and your routes. The list beside it names every Airport."></canvas>${zoomHTML()}</div>${keyHTML(T, now)}</div>${listHTML(others(T, now), T, now)}</div>${pickHTML(T, now)}${fleetHTML(T, now)}${dockHTML(T, now)}</section>`;
     const low = n.airlo ? airOilDays(n, now) : null, warn = low ? `<p class="war-msg" role="status" id="arp-low">${esc(airLowSay(low))} <button type="button" class="linkish" data-air="trade">Buy oil on the Trade page</button></p>` : '';
     draw();
-    const first = firstHTML(T, now, mine);
-    return `<div class="arp">${head}${msg}${warn}${first}${figs}${mine.length || R.length ? boardHTML(T, now) : ''}${mine.length ? bestHTML(T, now, !!first) : ''}${map}${portsHTML(T, now)}${farHTML(T, now)}${skyHTML(T, now)}${rankHTML(T, now)}${brandHTML(T, now)}</div>`;
+    if (!pg) return `<div class="arp">${head}${msg}${warn}${map}${portsHTML(T, now)}${skyHTML(T, now)}${brandHTML(T, now)}</div>`;
+    const first = pg === 'fly' ? firstHTML(T, now, mine) : '', body = pg === 'new' ? `${map}${bestHTML(T, now)}${farHTML(T, now)}` : pg === 'ports' ? portsHTML(T, now) || '<p class="hint">You have no Airport now.</p>' : pg === 'line' ? `${brandHTML(T, now)}${skyHTML(T, now)}${rankHTML(T, now)}`
+      : `${needHTML(T, R, mine, now, !!first)}${first}${figs}${boardHTML(T, R, now)}`;
+    return `<div class="arp">${head}${tabsHTML(pg, R.length, mine.length)}${msg}${warn}<div role="tabpanel" id="arp-p" aria-labelledby="arp-t-${pg}">${body}</div></div>`;
   }
 
   /* ── the best routes, the first flight and the destination of the week (part 4, 30 December 2026) ── */
@@ -508,10 +678,8 @@
   /* one destination for a nation: ten of its Airports would fill the list */
   const three = L => { const seen = new Set(), out = []; for (const o of L) { const key = o.x ? o.x.id : 'c' + o.B.c; if (seen.has(key)) continue; seen.add(key); out.push(o); if (out.length === 3) break; } return out; };
   const flagOf = o => flag(o || { n: S.nation }), KINDS = { own: 'Between your cities', pax: 'Passenger route', deal: 'Your deal, by air' };
-  /* first: the card of a first flight stands above, which names the best route itself */
-  function bestHTML(T, now, first) {
+  function bestHTML(T, now) {
     const L = three(best(T, now)), W = weekHTML(T, now), fly = (S.nation.air || []).length; if (!L.length && !W) return '';
-    if (first && !fly && L.length < 2) return W ? `<section class="section" id="arp-best"><h2 class="h2">Where to fly next</h2>${W}</section>` : '';
     const whyOf = o => whyNot(T, o.k, o.W, o.B, o.k === 'deal' ? airDeals(airPorts(T, now)).get(o.id) : null, now), why = L.map(whyOf), same = why.length && why[0] && why.every(w => w === why[0]) ? why[0] : '';
     const li = (o, i) => `<li><p class="arp-kind">${KINDS[o.k]}</p><span class="arp-dest">${flagOf(o.x)}<span><b>${esc(o.B.nm)}</b><small>${esc(o.x ? o.x.n.name : 'Your own city')}, ${esc(hexes(o.W.d))} from ${esc(o.W.A.nm)}</small></span></span><dl class="arp-nums"><dt>Brings a day</dt><dd>${esc(o.get)}</dd>${o.tour ? `<dt>Tourism</dt><dd>+${o.tour}</dd>` : ''}<dt>Burns a day</dt><dd>${esc(fmtAmt(o.oil))} oil</dd></dl>${o.wk ? '<p class="arp-note">Destination of the week: twice the visitors until Monday.</p>' : ''}${why[i] && !same ? `<p class="arp-note">${esc(why[i])}</p>` : ''}<button type="button" class="btn small-btn" data-air="best" data-k="${o.k}" data-c="${o.B.c}" data-id="${esc(o.id)}" aria-label="Open the route to ${esc(o.B.nm)} for ${esc(costText(airPrice(o.x ? o.x.id : '')))}"${why[i] ? ' disabled' : ''}>Open for ${esc(costText(airPrice(o.x ? o.x.id : '')))}</button></li>`;
     return `<section class="section" id="arp-best"><h2 class="h2">${L.length > 1 ? 'The best routes for you' : L.length ? 'The best route for you' : 'Where to fly next'}</h2>${L.length ? `<p>${L.length > 1 ? 'The routes within your reach that bring the most above the oil they burn.' : 'The one route within your reach that brings more than the oil it burns.'}</p>${same ? `<p class="hint">${esc(same)}</p>` : ''}<ul class="arp-best">${L.map(li).join('')}</ul>` : `<p class="hint">${fly ? 'You fly every route within your reach that pays for its oil.' : 'No route within your reach pays for its oil yet.'} A longer range brings new ones.</p>`}${W}</section>`;
@@ -531,7 +699,7 @@
     const n = S.nation, L = n.air || []; if (!mine.length || G.OPP() || AIRP.firstOff || (L.length ? !AIRP.first || n.aln : num0((n.tly || {})['air:open']))) return '';
     const o = L.length ? null : three(best(T, now))[0], done = L.length > 0, fee = o ? costText(airPrice(o.x ? o.x.id : '')) : '', why = o ? whyNot(T, o.k, o.W, o.B, o.k === 'deal' ? airDeals(airPorts(T, now)).get(o.id) : null, now) : '';
     return `<section class="arp-first" id="arp-first" aria-label="Your first flight"><h2>${done ? 'Your first flight is in the air' : `${esc(mine[0].nm)} is ready for its first flight`}</h2><p>${done ? 'One thing is left: how your aircraft look.' : 'A route brings goods, visitors or output every day, for a little oil.'}</p><button type="button" class="linkish small arp-x" data-air="first-no">Hide</button><ol>
-      <li${done ? ' class="done"' : ''}><b>Choose where to fly</b><span>${done ? 'Done.' : o ? `${esc(o.B.nm)}${o.x ? `, ${esc(o.x.n.name)},` : ''} would bring you the most: ${esc(o.get)} a day.` : 'Choose an Airport on the map below.'}</span></li>
+      <li${done ? ' class="done"' : ''}><b>Choose where to fly</b><span>${done ? 'Done.' : o ? `${esc(o.B.nm)}${o.x ? `, ${esc(o.x.n.name)},` : ''} would bring you the most: ${esc(o.get)} a day.` : 'Choose an Airport under New route.'}</span></li>
       <li${done ? ' class="done"' : ''}><b>Open the route</b><span>${done ? 'Done.' : `It costs ${esc(fee || costText(AIR_RULES.fee))} once and takes one gate.`}${why ? ` ${esc(why)}` : ''}</span>${o ? `<button type="button" class="btn small-btn" data-air="best" data-k="${o.k}" data-c="${o.B.c}" data-id="${esc(o.id)}"${why ? ' disabled' : ''}>Fly to ${esc(o.B.nm)}</button>` : ''}</li>
       <li><b>Design your airline</b><span>A name, a logo and colours that others see on their boards.</span><button type="button" class="btn ghost small-btn" data-als="open">Open the Airline Studio</button></li></ol></section>`;
   }
@@ -587,7 +755,7 @@
   let now1 = false; const again = () => { now1 = true; draw(); };
   function draw() { if (!raf && typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(frame); }
   function frame(t) {
-    raf = 0; const cv = document.getElementById('arp-cv'); if (!cv || S.view !== 'airroutes') { base = sc = null; return; }
+    raf = 0; dockSee(); const cv = document.getElementById('arp-cv'); if (!cv || S.view !== 'airroutes') { base = sc = null; return; }
     const w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1); if (!w || !h) { setTimeout(draw, 250); return; }
     const still = G.still(), W = Math.round(w * dpr), H = Math.round(h * dpr);
     if (!cv._az) bind(cv); if (still || now1 || t - last >= 32 || cv.width !== W) { last = t; now1 = false; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } try { paint(cv.getContext('2d'), w, h, dpr, still ? 0.35 * 9000 : Date.now()); } catch (e) { return; } }
@@ -606,6 +774,12 @@
     for (const q of hi === undefined || home || A0 ? [] : airList(T, hi, now)) if (q.r.b !== undefined) add(q.r.b, 6 * HEX_W); if (AIRP.to != null && (!home || mine.some(A => A.c === AIRP.to))) add(AIRP.to, (home ? 2.5 : 6) * HEX_W);
     const s = Math.max(Math.min(w / (bx - ax), h / (by - ay), home ? 40 / HEX_W : 1e9), Math.min(full, w / MAP_PW));
     return { s, cx: x0 + (ax + bx) / 2, cy: clamp(y0 + (ay + by) / 2, Math.min(MAP.H / 2, h / 2 / s), Math.max(MAP.H / 2, MAP.H - h / 2 / s)) };
+  }
+  /* round a flight alone: both its ends, or its start when it leaves the region */
+  function cameraOn(hot, w, h) {
+    const c0 = hot[0].a, x0 = MAP.cx[c0], y0 = MAP.cy[c0]; let ax = 0, bx = 0, ay = 0, by = 0; const add = (x, y) => { ax = Math.min(ax, x); bx = Math.max(bx, x); ay = Math.min(ay, y); by = Math.max(by, y); };
+    for (const r of hot) { const x = wrapDx(MAP.cx[r.a] - x0), y = MAP.cy[r.a] - y0; add(x, y); add(x + r.dx, y + r.dy); add(x + r.dx / 2, y + r.dy / 2 - Math.hypot(r.dx, r.dy) * 0.16); }
+    const s = clamp(Math.min((w - 150) / Math.max(1, bx - ax), (h - 64) / Math.max(1, by - ay)), farOut(w, h), 26 / HEX_W); return { s, cx: x0 + (ax + bx) / 2, cy: mid(y0 + (ay + by) / 2, s, h) };
   }
   /* ── the map moved and zoomed by hand ── */
   /* AIRP.cam is where the player put it, {s, cx, cy} as camera() gives it; null while it shows the range by itself */
@@ -658,24 +832,32 @@
   let spots = [], sc = null;
   /* what the picture shows: worked out once a second, or when a choice, a record or the canvas changes, not for each of
      the thirty pictures a second */
+  const keyOf = (T, w, h) => [viewOf(T), pgOf(T), AIRP.on, AIRP.fr, AIRP.to, AIRP.d, AIRP.al.hub, AIRP.al.st, w, h].join();
   function scene(w, h) {
-    const T = territory(), clock = Date.now(); if (sc && clock - sc.t < 1000 && sc.T === T && sc.n === S.nation && sc.k === [viewOf(T), AIRP.fr, AIRP.to, AIRP.d, AIRP.al.hub, AIRP.al.st, w, h].join()) return sc;
-    const hi = mineAt(T), P = airPorts(T, clock), mine = P.of.get(hi) || [], col = cssCol(), K = camera(T, w, h, clock), R = [];
+    const T = territory(), clock = Date.now(); if (sc && clock - sc.t < 1000 && sc.T === T && sc.n === S.nation && sc.k === keyOf(T, w, h)) return sc;
+    const hi = mineAt(T), P = airPorts(T, clock), mine = P.of.get(hi) || [], col = cssCol(), one = pgOf(T) === 'fly', R = [];
     const own = airlineOf(S.nation), up = r => !airStorm(r, clock);
     for (const q of hi === undefined ? [] : airList(T, hi, clock)) R.push({ a: q.r.a, b: q.r.b, d: q.d, fly: !q.st && up(q.r), L: own, c: q.r.k === 'own' ? col.accent : q.r.k === 'deal' ? col.ink : col.stamp, id: q.r.id });
-    if (hi !== undefined) { for (const o of airIncoming(T, hi, clock)) R.push({ a: o.q.r.a, b: o.q.r.b, d: o.q.d, fly: up(o.q.r), L: airlineOf(T.list[o.i].n), c: col.stamp, id: o.q.r.id, thin: 1 }); for (const o of airJoint(T, myId(), clock)) R.push({ a: o.A.c, b: o.B.c, d: o.d, fly: up({ a: o.A.c, b: o.B.c }), L: airlineOf((findNation(o.V.a) || {}).n), c: col.down, id: o.V.id + o.B.c }); }
-    const Q = route(T, clock), W = Q && Q.W, start = W ? W.A.c : AIRP.fr; if (W) R.push({ a: W.A.c, b: Q.B.c, d: W.d, fly: false, c: W.in ? col.accent : col.down, id: '' });
+    if (hi !== undefined) { for (const o of airIncoming(T, hi, clock)) R.push({ a: o.q.r.a, b: o.q.r.b, d: o.q.d, fly: up(o.q.r), L: airlineOf(T.list[o.i].n), c: col.stamp, id: o.q.r.id, thin: 1 }); for (const o of airJoint(T, myId(), clock)) R.push({ a: o.A.c, b: o.B.c, d: o.d, fly: up({ a: o.A.c, b: o.B.c }), L: airlineOf((findNation(o.V.a) || {}).n), c: col.down, id: o.V.id + o.B.c, v: o.V.id }); }
+    const turn = r => { const s = hash(String(r.id)) & 1 ? 1 : -1; r.dx = r.b === undefined ? s * 26 * HEX_W : wrapDx(MAP.cx[r.b] - MAP.cx[r.a]); r.dy = r.b === undefined ? -13 * HEX_W : MAP.cy[r.b] - MAP.cy[r.a]; if (r.b === undefined) r.d = 40; };
+    /* under a flight of the board: that one lit, all the others faint, and no more names than its two ends */
+    if (one) {
+      R.forEach(turn); const hot = R.filter(r => r.id === AIRP.on || r.v === AIRP.on), ends = hot.flatMap(r => r.b === undefined ? [r.a] : [r.a, r.b]); for (const r of R) r.dim = !hot.includes(r);
+      const ports = [...P.at.values()].map(B => ({ c: B.c, own: B.hi === hi, on: ends.includes(B.c), t: B.nm, g: 0, u: 0 })).sort((p, q) => p.on - q.on);
+      return sc = { t: clock, T, n: S.nation, k: keyOf(T, w, h), mine: [], start: null, sel: ends, col, K: hot.length ? cameraOn(hot, w, h) : camera(T, w, h, clock), R: R.sort((p, q) => q.dim - p.dim), ports, one };
+    }
+    const K = camera(T, w, h, clock), Q = route(T, clock), W = Q && Q.W, start = W ? W.A.c : AIRP.fr; if (W) R.push({ a: W.A.c, b: Q.B.c, d: W.d, fly: false, c: W.in ? col.accent : col.down, id: '' });
     /* the shared airline being put together, from its hub */
     const HB = P.at.get(AIRP.al.hub); if (HB) for (const c of AIRP.al.st) { const B = P.at.get(c); if (B) R.push({ a: HB.c, b: c, d: hexDist(HB.c, c), fly: false, c: hexDist(HB.c, c) <= airReach(HB, B) ? col.accent : col.down, id: '' }); }
     /* a long-haul flight leaves the map by a short arc of its own */
-    for (const r of R) { const s = hash(String(r.id)) & 1 ? 1 : -1; r.dx = r.b === undefined ? s * 26 * HEX_W : wrapDx(MAP.cx[r.b] - MAP.cx[r.a]); r.dy = r.b === undefined ? -13 * HEX_W : MAP.cy[r.b] - MAP.cy[r.a]; if (r.b === undefined) r.d = 40; }
+    R.forEach(turn);
     const ports = [...P.at.values()].map(B => { const own = B.hi === hi, W = B.c === start ? null : from(T, B); return { c: B.c, own, on: B.c === start || !!(W && W.in) || own && AIRP.fr == null, t: own ? B.nm : T.list[B.hi].n.name, g: own ? B.gates : 0, u: own ? B.gates - Math.max(0, freeOf(T, B)) : 0 }; });
     /* drawn in this order: the start on top, under it the cities with a gate free, and what is out of reach lowest */
     const lay = p => p.c === start ? 4 : p.own ? p.u < p.g ? 3 : 2 : p.on ? 1 : 0; ports.sort((p, q) => lay(p) - lay(q));
-    return sc = { t: clock, T, n: S.nation, k: [viewOf(T), AIRP.fr, AIRP.to, AIRP.d, AIRP.al.hub, AIRP.al.st, w, h].join(), mine, start, col, K, R, ports };
+    return sc = { t: clock, T, n: S.nation, k: keyOf(T, w, h), mine, start, sel: [AIRP.to], col, K, R, ports };
   }
   function paint(g, w, h, dpr, now) {
-    const { T, mine, col, R, ports, start, K: K0 } = scene(w, h), K = AIRP.cam || K0; shown = K;
+    const { T, mine, col, R, ports, start, sel: picked, one, K: K0 } = scene(w, h), K = AIRP.cam || K0; shown = K;
     const L = ground(T, w, h, dpr, K, col), f = K.s / L.K.s; g.setTransform(1, 0, 0, 1, 0, 0); if (L.K !== K) { g.fillStyle = col.sea; g.fillRect(0, 0, w * dpr, h * dpr); }
     g.drawImage(L.cv, (w / 2 * (1 - f) + wrapDx(L.K.cx - K.cx) * K.s) * dpr, (h / 2 * (1 - f) + (L.K.cy - K.cy) * K.s) * dpr, L.cv.width * f, L.cv.height * f); g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const at = c => [w / 2 + wrapDx(MAP.cx[c] - K.cx) * K.s, h / 2 + (MAP.cy[c] - K.cy) * K.s];
@@ -688,8 +870,8 @@
       const [x0, y0] = at(r.a), x1 = x0 + r.dx * K.s, y1 = y0 + r.dy * K.s, len = Math.hypot(x1 - x0, y1 - y0) || 1, up = Math.min(70, len * 0.22), mx = (x0 + x1) / 2, my = (y0 + y1) / 2 - up;
       for (const dx of [0, -MAP_PW * K.s, MAP_PW * K.s]) {
         if (Math.max(x0, x1) + dx < 0 || Math.min(x0, x1) + dx > w) continue;
-        g.beginPath(); g.moveTo(x0 + dx, y0); g.quadraticCurveTo(mx + dx, my, x1 + dx, y1); g.lineWidth = r.thin ? 1.2 : 2; g.strokeStyle = r.c; g.globalAlpha = r.fly ? 0.95 : 0.55; if (!r.fly) g.setLineDash([5, 5]); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
-        if (!r.fly) continue;
+        g.beginPath(); g.moveTo(x0 + dx, y0); g.quadraticCurveTo(mx + dx, my, x1 + dx, y1); g.lineWidth = r.dim || r.thin && !one ? 1.2 : one ? 3 : 2; g.strokeStyle = r.c; g.globalAlpha = r.dim ? 0.22 : r.fly ? 0.95 : 0.55; if (!r.fly) g.setLineDash([5, 5]); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+        if (!r.fly || r.dim) continue;
         const T2 = 5000 + r.d * 90, f = ((now + hash(String(r.id)) % 20000) % (T2 * 2)) / T2, back = f > 1, u = back ? 2 - f : f, v = 1 - u, px = v * v * x0 + 2 * v * u * mx + u * u * x1 + dx, py = v * v * y0 + 2 * v * u * my + u * u * y1;
         const tx = 2 * v * (mx - x0) + 2 * u * (x1 - mx), ty = 2 * v * (my - y0) + 2 * u * (y1 - my);
         g.save(); g.translate(px, py); g.rotate(Math.atan2(ty, tx) + (back ? Math.PI : 0)); g.scale(0.95, 0.95); airPlaneAt(g, r.L); g.restore();
@@ -698,7 +880,7 @@
     /* the Airports: the nation's own, those it could fly to (lit), and the rest */
     spots = []; const named = [], pos = ports.map(p => at(p.c)), mineXY = pos.filter((_, i) => ports[i].own);
     ports.forEach(({ c, own, on, t, g: gates, u }, i) => {
-      const [x, y] = pos[i]; if (x < -20 || x > w + 20 || y < -20 || y > h + 20) return; const sel = AIRP.to === c, from1 = own && c === start; spots.push({ c, x, y, on });
+      const [x, y] = pos[i]; if (x < -20 || x > w + 20 || y < -20 || y > h + 20) return; const sel = picked.includes(c), from1 = own && c === start; spots.push({ c, x, y, on });
       /* the gates of a city of one's own: a ring in as many parts, a part filled when its gate is taken. Cities that stand
          too close for rings are dots until the map is zoomed in; a city without a gate free is grey */
       const free = gates - u, room = own ? Math.min(...mineXY.map(p => p[0] === x && p[1] === y ? 99 : Math.hypot(p[0] - x, p[1] - y))) : 0, ring = own && gates && room >= 19, ink = free > 0 ? col.accent : col.ink2; let r = own ? 6 : on ? 5 : 3;
@@ -710,7 +892,7 @@
       }
       g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = own ? ink : on ? col.sheet : col.rule; g.fill(); g.lineWidth = on ? 2 : 1; g.strokeStyle = own ? col.sheet : on ? col.accent : col.coast; if (!ring) g.stroke(); g.globalAlpha = 1;
       if (sel || from1) { g.beginPath(); g.arc(x, y, ring ? 15.5 : 11, 0, Math.PI * 2); g.lineWidth = 2.4; g.strokeStyle = sel ? col.stamp : col.ink; g.stroke(); }
-      named.push({ x, y, t, r: ring ? 18 : 10, w: sel || from1 ? 3 : own ? 2 : on ? 1 : 0 });
+      named.push({ x, y, t, r: ring ? 18 : 10, w: sel || from1 ? 3 : one ? 0 : own ? 2 : on ? 1 : 0 });
     });
     /* names where there is room, the chosen one and the nation's own first; those out of reach go without */
     g.font = '600 12px "Public Sans",system-ui,sans-serif'; g.textBaseline = 'middle'; g.lineJoin = 'round'; const box = [[w - 58, 0, w, AIRP.cam ? 138 : 98]], hit = (b, q) => box.some(o => o.q !== q && o[0] < b[2] && o[2] > b[0] && o[1] < b[3] && o[3] > b[1]);
@@ -719,7 +901,7 @@
       const tw = g.measureText(q.t).width, at = [[q.x + q.r, q.y], [q.x - q.r - tw, q.y]].find(([x, y]) => x > 2 && x + tw < w - 2 && y > 8 && y < h - 8 && !hit([x - 2, y - 8, x + tw + 2, y + 8], q)); if (!at) continue; const [x, y] = at; box.push([x - 2, y - 8, x + tw + 2, y + 8]);
       g.lineWidth = 3.5; g.strokeStyle = col.sheet; g.strokeText(q.t, x, y); g.fillStyle = col.ink; g.fillText(q.t, x, y);
     }
-    cam = { moving: R.some(r => r.fly) };
+    cam = { moving: R.some(r => r.fly && !r.dim) };
   }
 
   /* ── opening and closing ── */
@@ -754,23 +936,29 @@
     const T = territory(), C = G.myCall(); JV.k = 'lair'; JV.al = al; JV.call = !!C && jvcOpen(C, now) && C.k === 'lair' && C.ans.some(a => al.st.some(c => { const B = airPorts(T).at.get(c); return B && T.list[B.hi].id === a.u; }));
     await jvPropose(); if (!JV.msg) { AIRP.al = { hub: null, st: [], nm: '' }; AIRP.to = null; } render();
   }
+  let findT = 0;
   function field(el, ev) {
     const f = el.dataset.airf, v = el.value;
     if (f === 'fleet') { AIRP.al.nm = v; const no = document.getElementById('arp-fleet-no'); if (no) { no.remove(); el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); } const w = document.getElementById('arp-fleet-why'); if (w && /a name of/.test(w.textContent) && v.trim().length >= JV_RULES.line.nm[0]) w.textContent = ''; return; }
+    /* the search: once the typing rests, as the whole page is drawn again */
+    if (f === 'q') { if (ev === 'input') { AIRP.q = v; AIRP.og = {}; AIRP.more = 0; clearTimeout(findT); findT = setTimeout(render, 160); } return; }
     if (ev !== 'change') return;
+    if (f === 'pick') { picked(el.dataset.id, el.checked); return; }
+    if (f === 'kind' || f === 'by') { AIRP[f] = v; AIRP.og = {}; AIRP.more = 0; render(); return; }
     if (f === 'sort') AIRP.sort = v === 'pays' ? 'pays' : 'near'; else if (f === 'from') { AIRP.fr = v === '' ? null : Number(v); if (AIRP.fr != null) AIRP.tab = AIRP.to == null ? 'out' : AIRP.tab; if (AIRP.fr != null && AIRP.cam && !inSight(AIRP.fr)) AIRP.cam = null; } else if (f === 'hub') AIRP.al.hub = Number(v); else if (f === 'rg') AIRP.far = { rg: v, to: '' }; else if (f === 'to') AIRP.far.to = v; else if (f === 'shut') AIRP.shut = v; else return;
     AIRP.m = ''; render();
   }
-  function close(id) {
-    const r = (S.nation.air || []).find(r => r.id === id); AIRP.end = ''; if (!r || G.OPP()) { render(); return; }
-    const n = clone(S.nation), T0 = territory(), q0 = mineAt(T0) === undefined ? null : airList(T0, mineAt(T0), Date.now()).find(q => q.r.id === id); n.air = n.air.filter(q => q.id !== id); if (!n.air.length) delete n.air;
+  function close(ids) {
+    const all = new Set([].concat(ids)), L = (S.nation.air || []).filter(r => all.has(r.id)), now = Date.now(); AIRP.end = ''; AIRP.sure = 0; if (!L.length || G.OPP()) { render(); return; }
+    const n = clone(S.nation), T0 = territory(), flew = mineAt(T0) !== undefined && airList(T0, mineAt(T0), now).some(q => all.has(q.r.id) && !q.st); n.air = n.air.filter(q => !all.has(q.id)); if (!n.air.length) delete n.air;
     /* a flight that flies is cancelled: the days without one start again (2026-12-30-air-achievements.js) */
-    if (q0 && !q0.st) n.airs0 = Date.now();
-    if (r.k === 'pax') n.gw = { ...(n.gw || {}), [r.to]: clamp(num0((n.gw || {})[r.to]) - AIR_RULES.gw, -GW_MAX, GW_MAX) };
-    const D = r.k === 'deal' ? (n.deals || []).find(x => x.id === r.d) : null, big = !!D && Math.max(D.g[1], D.r[1]) > AIR_RULES.land;
+    if (flew) n.airs0 = now;
+    const gw = L.filter(r => r.k === 'pax'); if (gw.length) n.gw = { ...(n.gw || {}) }; for (const r of gw) n.gw[r.to] = clamp(num0(n.gw[r.to]) - AIR_RULES.gw, -GW_MAX, GW_MAX);
     /* a flight whose offer was never answered has not flown: its price comes back */
-    if (r.w) { const now = Date.now(), st = stockNow(n, now); for (const k in AIR_RULES.fee) st[k] = stockLimit(n, k, st[k] + AIR_RULES.fee[k] * (r.h ? TY_RULES.fx.skies : 1), st[k]); n.stock = roundStock(st); n.stockAt = now; n._stockSet = true; }
-    commit(n); saveSoon(); const tr = tourMove(); render(); toast(r.k !== 'deal' ? `The route is closed, and its gate is free.${tr}` : `The deal travels by land and sea ${r.w ? 'once it is signed' : 'again'}${big ? `, at most ${AIR_RULES.land} a day` : ''}.`);
+    const W = L.filter(r => r.w); if (W.length) { const st = stockNow(n, now); for (const r of W) for (const k in AIR_RULES.fee) st[k] = stockLimit(n, k, st[k] + AIR_RULES.fee[k] * (r.h ? TY_RULES.fx.skies : 1), st[k]); n.stock = roundStock(st); n.stockAt = now; n._stockSet = true; }
+    const D = L.filter(r => r.k === 'deal'), big = D.some(r => { const x = (n.deals || []).find(x => x.id === r.d); return !!x && Math.max(x.g[1], x.r[1]) > AIR_RULES.land; }), most = big ? `, at most ${AIR_RULES.land} a day` : '';
+    AIRP.pick = null; commit(n); saveSoon(); const tr = tourMove(); render();
+    toast(L.length > 1 ? `${L.length} routes are closed, and their gates are free.${tr}${D.length ? ` ${D.length === 1 ? 'A deal travels' : `${D.length} deals travel`} by land and sea${most} from now on.` : ''}` : D.length ? `The deal travels by land and sea ${L[0].w ? 'once it is signed' : 'again'}${most}.` : `The route is closed, and its gate is free.${tr}`);
   }
   /* the bar brought on screen, where a choice was made below it */
   const toBar = () => requestAnimationFrame(() => { const p = document.getElementById('arp-bar') || document.getElementById('arp-pick'); if (!p) return; const r = p.getBoundingClientRect(); if (r.top < 0 || r.bottom > window.innerHeight - 70) p.scrollIntoView({ block: r.top < 0 ? 'start' : 'nearest', behavior: G.still() ? 'auto' : 'smooth' }); });
@@ -789,9 +977,30 @@
     if (AIRP.to != null) toBar();
   }
   /* a start and an end given together: a card's New route, the bar's way round, another start it offers */
-  function setRoute(a, b) { AIRP.fr = a; AIRP.to = b; AIRP.tab = a == null ? '' : 'out'; AIRP.m = ''; JV.msg = ''; if (AIRP.cam && [a, b].some(c => c != null && !inSight(c))) AIRP.cam = null; render(); toBar(); }
+  function setRoute(a, b) { toPage('new'); AIRP.fr = a; AIRP.to = b; AIRP.tab = a == null ? '' : 'out'; AIRP.m = ''; JV.msg = ''; if (AIRP.cam && [a, b].some(c => c != null && !inSight(c))) AIRP.cam = null; render(); toBar(); }
+  const picked = (id, yes) => { const P = { ...(AIRP.pick || {}) }; if (yes) P[id] = 1; else delete P[id]; AIRP.pick = P; AIRP.sure = 0; render(); };
   function on(e, el) {
     const a = el.dataset.air;
+    if (a === 'pg') { const k = el.dataset.k; if (!PAGES.some(p => p[0] === k)) return; toPage(k); render(); return; }
+    if (a === 'need') { AIRP.side = 'out'; AIRP.q = ''; AIRP.kind = el.dataset.k; AIRP.og = {}; AIRP.more = 0; render(); const b = document.querySelector('.arp-board'); if (b) b.scrollIntoView({ block: 'start', behavior: G.still() ? 'auto' : 'smooth' }); return; }
+    if (a === 'tip') { setRoute(Number(el.dataset.a), Number(el.dataset.b)); AIRP.d = el.dataset.id || ''; render(); return; }
+    if (a === 'to-bar') { const b = document.getElementById('arp-bar'); if (b) b.scrollIntoView({ block: 'start', behavior: G.still() ? 'auto' : 'smooth' }); return; }
+    if (a === 'side') { AIRP.side = el.dataset.k === 'in' ? 'in' : 'out'; AIRP.on = ''; AIRP.more = 0; AIRP.pick = null; AIRP.sure = 0; render(); return; }
+    /* the row of a flight: the links and buttons in it do their own work. While flights are being chosen a tap chooses */
+    if (a === 'show') {
+      const i = e.target.closest('a,button,input,label,select'), id = el.dataset.id; if (i && i !== el) return;
+      if (AIRP.pick && !i) { if ((S.nation.air || []).some(r => r.id === id)) picked(id, !AIRP.pick[id]); return; }
+      AIRP.on = AIRP.on === id ? '' : id; AIRP.cam = null; render(); return;
+    }
+    if (a === 'grp') { const k = el.dataset.k; AIRP.og = { ...(AIRP.og || {}), [k]: el.getAttribute('aria-expanded') !== 'true' }; render(); return; }
+    if (a === 'unfold' || a === 'fold') { AIRP.og = Object.fromEntries([...(S.nation.air || []).map(r => r.a), 'j'].map(k => [k, a === 'unfold'])); if (a === 'fold') AIRP.on = ''; render(); return; }
+    if (a === 'more') { AIRP.more = (AIRP.more || 0) + 1; render(); return; }
+    if (a === 'fewer') { AIRP.more = 0; render(); return; }
+    if (a === 'unfind') { AIRP.q = ''; AIRP.kind = ''; AIRP.og = {}; AIRP.more = 0; render(); return; }
+    if (a === 'several' || a === 'several-no') { AIRP.pick = a === 'several' ? {} : null; AIRP.sure = 0; AIRP.end = ''; AIRP.on = ''; if (a === 'several') AIRP.og = Object.fromEntries((S.nation.air || []).map(r => [r.a, true])); render(); return; }
+    if (a === 'pick-all' || a === 'pick-bad') { const T = territory(); AIRP.pick = { ...(AIRP.pick || {}) }; for (const r of sought(rows(T, Date.now()))) if (mayClose(r) && (a === 'pick-all' || r.loss)) AIRP.pick[r.id] = 1; AIRP.sure = 0; render(); return; }
+    if (a === 'sure' || a === 'unsure') { AIRP.sure = a === 'sure' ? 1 : 0; render(); return; }
+    if (a === 'close-many') { if (AIRP.sure && AIRP.pick) close(Object.keys(AIRP.pick)); return; }
     if (a === 'see') { const v = el.dataset.v; AIRP.v = v === 'all' ? 'all' : 'reach'; if (v !== 'all') AIRP.tab = v === 'mine' ? 'own' : 'out'; AIRP.cam = null; render(); return; }
     if (a === 'tab') { AIRP.tab = el.dataset.k === 'own' ? 'own' : 'out'; AIRP.cam = null; render(); return; }
     if (a === 'zoom') { const cv = document.getElementById('arp-cv'); if (!cv) return; if (el.dataset.k === 'fit') { AIRP.cam = null; near(cv); again(); } else zoomBtn(cv, el.dataset.k === 'in' ? 1.6 : 1 / 1.6); return; }
@@ -810,7 +1019,6 @@
     if (a === 'close') { close(el.dataset.id); return; }
     if (a === 'ventures') { airVentures(); return; }
     if (a === 'world') { airToMap(); return; }
-    if (a === 'full') { AIRP.full = !AIRP.full; render(); return; }
     if (a === 'st-add' || a === 'st-del') {
       const al = AIRP.al, c = Number(el.dataset.c), T = territory(), B = airPorts(T).at.get(c); if (!Number.isInteger(c)) return;
       /* one Airport of each nation: another of the same takes its place */
@@ -820,7 +1028,7 @@
     if (a === 'fleet-go') { proposeFleet(); return; }
     if (a === 'fleet-no') { AIRP.al = { hub: null, st: [], nm: '' }; JV.msg = ''; render(); return; }
     if (a === 'far-go') { openFar(); return; }
-    if (a === 'best') { const o = best(territory(), Date.now()).find(o => o.k === el.dataset.k && String(o.B.c) === el.dataset.c && o.id === (el.dataset.id || '')); if (o) { open(o.k, o.id, o); if (AIRP.m) { AIRP.fr = o.W.A.c; AIRP.to = o.B.c; render(); } } return; }
+    if (a === 'best') { const o = best(territory(), Date.now()).find(o => o.k === el.dataset.k && String(o.B.c) === el.dataset.c && o.id === (el.dataset.id || '')); if (o) { open(o.k, o.id, o); if (AIRP.m) { AIRP.pg = 'new'; AIRP.fr = o.W.A.c; AIRP.to = o.B.c; render(); } } return; }
     if (a === 'first-no') { AIRP.first = 0; AIRP.firstOff = 1; render(); return; }
     if (a === 'toll') { setToll(Number(el.dataset.p)); return; }
     if (a === 'shut') { setShut(AIRP.shut, true); return; }
@@ -828,6 +1036,8 @@
     if (a === 'treaty') { G.toTreaty(); return; }
     if (a === 'trade') { G.toTrade(); return; }
   }
-  if (typeof window !== 'undefined' && window.addEventListener) { window.addEventListener('resize', draw); document.addEventListener('visibilitychange', draw); }
-  return { view, on, field, portUps, upgrade, rows, others, from, auto, route, otherStart, whyNot, best, three, setShut, setToll, shutWhy, open, openFar, farWhyNot, close, flightNo, spots: () => spots };
+  /* the tabs by the arrow keys, as the game's other tabs */
+  const onKey = e => { const t = e.target; if (!t || !t.closest || !t.closest('.arp-pg')) return; const i = PAGES.findIndex(([k]) => 'arp-t-' + k === t.id), to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: PAGES.length - 1 }[e.key]; if (to === undefined || i < 0) return; e.preventDefault(); const k = PAGES[(to + PAGES.length) % PAGES.length][0]; toPage(k); render(); const b = document.getElementById('arp-t-' + k); if (b) b.focus({ preventScroll: true }); };
+  if (typeof window !== 'undefined' && window.addEventListener) { window.addEventListener('resize', draw); window.addEventListener('scroll', dockSee, { passive: true }); document.addEventListener('keydown', onKey); document.addEventListener('visibilitychange', draw); }
+  return { view, on, field, portUps, upgrade, rows, ownGains, closeCosts, others, from, auto, route, otherStart, whyNot, best, three, setShut, setToll, shutWhy, open, openFar, farWhyNot, close, flightNo, spots: () => spots };
 };

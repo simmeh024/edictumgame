@@ -436,7 +436,7 @@ function page(w, o = {}, makes = {}) {
   const q = load(w); q.c.window = {}; vm.runInContext(PAGE, q.c, { filename: 'airroutes.js' }); q.c.CT = Object.entries(makes).map(([c, v]) => [+c, { dist: [], buildOutput: { goods: v } }]);
   q.run(`cityState=()=>({agg:AGG,byCell:new Map(CT)});
     var AIRP={v:'reach',fr:null,to:null,tab:'',cam:null,d:'',m:'',al:{hub:null,st:[]},...${JSON.stringify(o)}},JVX=JV,u=window.EdictumLazy.airroutes({S,AIRP,AIR_RULES,JV:JVX,OBS:null,OPP:()=>false,num0,fmt0,fmtAmt:v=>String(Math.round(v*10)/10),esc:s=>s,list,myId,nameOf,hexDist,wrapDx,atWar,sxEmb,stockNow,lacking,cityState,
-      airPorts,airReach,airOil,airIs,airRound,airPaxOf,airCityMakes,airShare,airCargo,airByDeal,airDeals,airShutTo,airPrice,airSkies});
+      airPorts,airReach,airOil,airIs,airRound,airPaxOf,airCityMakes,airShare,airCargo,airByDeal,airDeals,airShutTo,airPrice,airSkies,airList,airIncoming,mpNets});
     var at=c=>airPorts(T).at.get(c),st=W=>W&&{a:W.A.c,d:W.d,free:W.free,in:W.in};`);
   return { ...q, from: c => J2(q.run(`st(u.from(T,at(${c})))`)), auto: c => J2(q.run(`st(u.auto(T,at(${c})))`)), other: () => J2(q.run('u.otherStart(T,u.route(T,NOW),NOW)||null')) };
 }
@@ -492,4 +492,38 @@ test('the bar offers passengers, the deal it was opened for, or a deal nobody fl
   assert.deepEqual(k([], { to: 5 }), ['own', null, true]);
   /* the start of a deal is chosen by what its cargo burns: a Freight Terminal halves that */
   assert.equal(page(w([]), { to: 30, d: 'd1' }).run('u.route(T,NOW).W.A.c'), 0);
+});
+
+/* ── what each route really brings (1 January 2027) ── every route of one's own said "+5% output in both cities", though a
+   city counts once however many meet in it */
+const gains = (air, { roads = [], makes = { 0: 100, 10: 60, 20: 40, 30: 20 } } = {}) => {
+  const q = page({ nations: { me: nation('Me', [city('A', 0, big(3, 'hub')), city('B', 10, big(3, 'hub')), city('C', 20, big(3, 'hub')), city('D', 30, big(3, 'hub'))], { ...rich, air }) }, roads }, {}, makes);
+  const on = new Set(air.filter(r => !r.off).flatMap(r => [r.a, r.b])); for (const [c, ct] of q.c.CT) if (on.has(c)) ct.airK = RULES.own;
+  return Object.fromEntries(J2(q.run('[...u.ownGains(T,NOW)].map(([id,g])=>[id,{sum:g.sum,got:g.got,link:g.link}])')).map(([id, g]) => [id.slice(4), g]));
+};
+const late = (id, a, b, n) => route(id, 'own', a, b, { t: NOW - DAY + n });
+
+test('a city’s 5% is put down to one route, so the routes together bring what the cities gain, and no more', () => {
+  const g = gains([late('ab', 0, 10, 1), late('bc', 10, 20, 2), late('ca', 20, 0, 3)]);
+  near(g.ab.sum, 8, 'both A and B'); assert.deepEqual(g.ab.got, ['A', 'B']); near(g.bc.sum, 2, 'C alone'); assert.deepEqual(g.bc.got, ['C']); near(g.ca.sum, 0, 'nothing is left'); assert.deepEqual(g.ca.got, []);
+  near(Object.values(g).reduce((a, x) => a + x.sum, 0), 0.05 * (100 + 60 + 40), 'together once for every city');
+  /* without the one that adds nothing the rest bring the same */
+  const h = gains([late('ab', 0, 10, 1), late('bc', 10, 20, 2)]); near(h.ab.sum + h.bc.sum, g.ab.sum + g.bc.sum);
+});
+
+test('a route that joins a city to the capital is told apart from one that adds nothing', () => {
+  const air = [late('bc', 10, 20, 1), late('ab', 0, 10, 2), late('ca', 20, 0, 3)], g = gains(air);
+  assert.deepEqual(['bc', 'ab', 'ca'].map(k => g[k].link), ['C', 'B', ''], 'A is the capital: B by one flight, C by the next, and the third joins nothing new');
+  assert.deepEqual(['bc', 'ab', 'ca'].map(k => gains(air, { roads: [0, 10, 20] })[k].link), ['', '', ''], 'a road joins them already');
+  assert.deepEqual(gains([late('cd', 20, 30, 1)]).cd.link, '', 'two cities joined to each other, and not to the capital');
+});
+
+test('a route that is grounded brings nothing and takes no city’s part', () => {
+  const g = gains([{ ...late('far', 0, 70, 1), off: 1 }, late('ab', 0, 10, 2)]); assert.equal(g.far, undefined); assert.deepEqual(g.ab.got, ['A', 'B']);
+});
+
+test('closing several: a city keeps its 5% while another route meets in it, and loses it with the last one', () => {
+  const air = [late('ab', 0, 10, 1), late('bc', 10, 20, 2), late('ca', 20, 0, 3)], q = page({ nations: { me: nation('Me', [city('A', 0, big(3, 'hub')), city('B', 10, big(3, 'hub')), city('C', 20, big(3, 'hub'))], { ...rich, air }) } }, {}, { 0: 100, 10: 60, 20: 40 });
+  for (const [, ct] of q.c.CT) ct.airK = RULES.own; const lost = L => q.run(`(()=>{const R=airList(T,T.byId.me,NOW).map(o=>({id:o.r.id,k:o.r.k,gain:u.ownGains(T,NOW).get(o.r.id).sum}));return u.closeCosts(T,NOW,R,R.filter(r=>${JSON.stringify(L.map(x => 'air-' + x))}.includes(r.id))).units;})()`);
+  near(lost(['ab']), 0, 'A and B are still reached by the other two, though the board puts their 5% down to this one'); near(lost(['ca']), 0); near(lost(['ab', 'bc']), 3, 'only B has no other'); near(lost(['ab', 'bc', 'ca']), 10, 'all');
 });

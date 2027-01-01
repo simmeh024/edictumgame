@@ -251,6 +251,7 @@
     "test:airline-studio": "python3 build.py && node test/airline-studio.mjs",
     "test:air-routes-page": "python3 build.py && node test/air-routes-page.mjs",
     "test:air-skies-page": "python3 build.py && node test/air-skies-page.mjs",
+    "test:air-flights-page": "python3 build.py && node test/air-flights-page.mjs",
     "test:gateway-page": "python3 build.py && node test/gateway-page.mjs",
     "test:great-map-page": "python3 build.py && node test/great-map-page.mjs",
     "test:gateway-e2e": "python3 build.py && firebase emulators:exec --project demo-edictum --only auth,firestore,functions,hosting \"node test/gateway-e2e.mjs\"",
