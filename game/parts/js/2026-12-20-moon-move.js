@@ -14,6 +14,7 @@
    Levels. A building rises to level II and III (SP_LV_MAX): each level adds half its first effect again (spLvM), for
    SP_UPF times its price, and takes as long as building it. Upgrades sit in u, apart from b, so a page from before
    reads b as it always did. A building keeps working while it is raised.
+   Demolishing (1 January 2027): at once, with up to a quarter of the price back in the first two days (spDemolish).
    The queue. SP_SLOTS building crews: an order placed while both are busy starts when one is free (spSlotAt), up to
    SP_QUEUE orders in hand; one that has not started can be called off, for its price back.
    The Colony tab (Space › Colony) shows all of it in one place; on a phone the map's panel splits into tabs. */
@@ -151,6 +152,12 @@ function spLvTxt(B,k,L,tt){
   return bits.join(', ');
 }
 
+/* the orders still waiting (rest: spJobs without the work that went), in their turn, onto the crews again: their new starts
+   are written into the lists of buildings (bl) and upgrades (ul) */
+function spRequeue(o,rest,bl,ul,now){
+  const placed=rest.filter(x=>x.s<=now).map(x=>({d:x.d}));
+  for(const x of rest.filter(x=>x.s>now)){const s0=spSlotAt(null,now,placed),sm=Math.min(x.sm,spMinAt(o,s0));placed.push({d:o.t+regMs((sm+x.dm)*SP_MIN)});const e=(x.u?ul:bl).find(y=>y.c===x.c&&y.sm===x.sm&&y.dm===x.dm);if(e)e.sm=sm;}
+}
 /* ── the queue: calling off an order that has not started gives its price back, and the orders after it move up ── */
 function spCancelJob(B,c,up){
   const now=Date.now(),col=spMyCol(B);if(!col)return false;const jobs=spJobs(col,now),j=jobs.find(x=>x.c===c&&!!x.u===!!up&&x.s>now);
@@ -160,11 +167,64 @@ function spCancelJob(B,c,up){
   let lost=false;for(const r of RES)if(cost[r]){const v=stockLimit(n,r,(st[r]||0)+cost[r],st[r]);if(v<(st[r]||0)+cost[r]-1e-6)lost=true;st[r]=v;}n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
   const o=n.sp[B.id];let bl=(spDecB(B,o.t,o.b||'')||[]).map(x=>({k:x.k,c:x.c,sm:x.sm,dm:x.dm})),ul=((o.u&&spDecU(B,o.t,o.u))||[]).map(x=>({c:x.c,sm:x.sm,dm:x.dm}));
   const same=x=>x.c===j.c&&x.sm===j.sm&&x.dm===j.dm;if(up){const i=ul.findIndex(same);if(i>=0)ul.splice(i,1);}else bl=bl.filter(x=>!same(x));
-  /* the orders still waiting, in their turn, onto the crews again */
-  const rest=jobs.filter(x=>x!==j),placed=rest.filter(x=>x.s<=now).map(x=>({d:x.d}));
-  for(const x of rest.filter(x=>x.s>now)){const s0=spSlotAt(null,now,placed),sm=Math.min(x.sm,spMinAt(o,s0));placed.push({d:o.t+regMs((sm+x.dm)*SP_MIN)});const e=(x.u?ul:bl).find(y=>y.c===x.c&&y.sm===x.sm&&y.dm===x.dm);if(e)e.sm=sm;}
+  spRequeue(o,jobs.filter(x=>x!==j),bl,ul,now);
   o.b=spEncB(bl);if(ul.length)o.u=spEncU(ul);else delete o.u;
   S.spMsg='';commit(n);render();toast(`Called off: ${up?'raising the '+SP_BLDS[B.id][j.k].n:'the '+SP_BLDS[B.id][j.k].n}. Its price is back in your stockpile${lost?', as much as your stores could hold':''}.`);return true;
+}
+
+/* ── demolishing (1 January 2027, the owner's rule) ──
+   A building on the Moon comes down at once, the outpost's too. Its price comes back by its age: SP_DM_BACK of it the minute
+   it is finished (and while it is being built), less by the hour, nothing from SP_DM_H hours on. Each level has its own
+   price and its own age. A level ordered but not begun gives its whole price back, as Call off does. What came out of a
+   crate brings nothing: the crate does not say how old it was, so an old building would be new again after a move. Prices
+   are today's, as with Call off. Mars is left out: the warmth of the planet is counted from its engines. */
+const SP_DM_BACK=0.25,SP_DM_H=48;
+const spDmShare=(d,now)=>SP_DM_BACK*clamp(1-Math.max(0,now-d)/regMs(SP_DM_H*3600e3),0,1);
+/* the colony without the building on tile c: what its price is worked out from (a Mass Driver never halved its own) */
+const spDmRest=(col,c)=>Object.assign({},col,{blds:col.blds.filter(x=>x.c!==c)});
+/* what demolishing building b gives back at time now: {resource: amount} */
+function spDmBack(B,b,col,now){
+  const rest=spDmRest(col,b.c),part={},whole={},back={};
+  const add=(x,L)=>{const w=x.s>now,f=w?1:x.dm<=SP_UNPACK?0:spDmShare(x.d,now);if(!f)return;const c=spCost(B,b.k,rest,L),o=w?whole:part;for(const r of RES)if(c[r])o[r]=(o[r]||0)+c[r]*f;};
+  add(b,1);(b.u||[]).forEach((x,i)=>add(x,i+2));
+  for(const r of RES){const v=Math.floor((part[r]||0)+1e-6)+(whole[r]||0);if(v>0)back[r]=v;}
+  return back;
+}
+function spDmProblem(B,c,col,now){
+  if(B.id!=='moon')return 'Only buildings on the Moon can be demolished.';if(!col)return 'Land a colony first.';
+  if(spMoving(col,now))return `Your ${col.op?'outpost':'colony'} is on the move.`;
+  const b=col.blds.find(x=>x.c===c);if(!b)return 'There is no building on this tile.';
+  if(SP_BLDS.moon[b.k].nw)return 'This building is newer than this page. Demolish it once the page has loaded the new version of Edictum.';
+  if(b.s>now)return 'Work on it has not started: call it off for its whole price.';
+  return '';
+}
+/* the colony's buildings on the Moon, or the outpost's one */
+const spDmCol=n=>n&&n.sp&&n.sp.op&&!n.sp.moon?spColony(SPB.moon,spOpCol(n.sp.op)):spMyCol(SPB.moon);
+function spDemolish(c){
+  const B=SPB.moon,now=Date.now(),n0=S.nation,col=spDmCol(n0),p=spDmProblem(B,c,col,now);S.spDm=null;if(p){S.spMsg=p;S.mcMsg=p;render();return false;}
+  const b=col.blds.find(x=>x.c===c),back=spDmBack(B,b,col,now),n=clone(n0),st=stockNow(n0,now);let lost=false;
+  for(const r in back){const to=(st[r]||0)+back[r],v=stockLimit(n,r,to,st[r]);if(v<to-1e-6)lost=true;st[r]=v;}n.stock=roundStock(st);n.stockAt=now;n._stockSet=true;
+  if(col.op)n.sp.op.b='';
+  else{const o=n.sp.moon;let eb=0;try{eb=spNbBonus(B,spWorld(B).byId[myId()]);}catch(e){}
+    /* the people and the points as they are now: what the building did until this minute is theirs */
+    const r=spRun(col,now,eb);o.p=Math.round(r.P*1e12)/1e12;o.e=Math.round(r.E*1000)/1000;o.pa=now;
+    const bl=(spDecB(B,o.t,o.b||'')||[]).filter(x=>x.c!==c).map(x=>({k:x.k,c:x.c,sm:x.sm,dm:x.dm})),ul=((o.u&&spDecU(B,o.t,o.u))||[]).filter(x=>x.c!==c).map(x=>({c:x.c,sm:x.sm,dm:x.dm}));
+    spRequeue(o,spJobs(col,now).filter(x=>x.c!==c),bl,ul,now);o.b=spEncB(bl);if(ul.length)o.u=spEncU(ul);else delete o.u;}
+  const got=costText(back);S.spMsg='';S.mcMsg='';commit(n);render();
+  toast(`The ${SP_BLDS.moon[b.k].n} on the Moon has been demolished. ${got?`Back in your stockpile: ${got}${lost?', as much as your stores could hold':''}.`:'No materials came back.'}`);return true;
+}
+/* Demolish under a building, and the question it asks first: what comes back now, and what goes with the building */
+function spDmBox(B,b,col,now){
+  if(spDmProblem(B,b.c,col,now))return '';
+  if(S.spDm!==b.c)return `<p class="sp-dmq"><button type="button" class="linkish small" data-act="sp-dm" data-c="${b.c}">Demolish</button></p>`;
+  const D=SP_BLDS.moon[b.k],got=costText(spDmBack(B,b,col,now)),age=now-b.d,end=regMs(SP_DM_H*3600e3),more=[];
+  const why=got?b.d>now?`It is not finished, so ${SP_DM_BACK*100}% of its price comes back: ${got}.`
+      :b.u?`You get back ${got}: each level by its own age, less by the hour and nothing after ${SP_DM_H} hours.${b.u.some(x=>x.s>now)?' The level that has not started gives its whole price back.':''}`
+      :`You get back ${got}. That shrinks by the hour, and is nothing in ${fmtDur(end-age)}.`
+    :spUnpk(b)?'No materials come back: it travelled here in a crate.':`No materials come back: it is more than ${SP_DM_H} hours old.`;
+  if(!col.op){const K=spState(spDmRest(col,b.c),now).K,P=spPop(col,now);if(P>K&&spState(col,now).K>K+1e-9)more.push(`Your colony will have room for ${fmtPop(K)} and has ${spPeople(P)}: the rest will leave, slowly.`);}
+  if(b.k==='sp'&&!(S.nation.sp&&S.nation.sp.mars))more.push('Without a Starport, Mars is closed to you again.');
+  return `<div class="sp-dm" role="group" aria-label="Demolish the ${esc(D.n)}"><p><b>Demolish the ${esc(D.n)}?</b> It comes down at once. ${esc(why)}</p>${more.map(x=>`<p class="hint">${esc(x)}</p>`).join('')}<div class="row"><button type="button" class="btn danger small-btn" data-act="sp-dm-go" data-c="${b.c}">Demolish</button><button type="button" class="linkish small" data-act="sp-dm-no">Keep</button></div></div>`;
 }
 
 /* ── the site finder: the best free ground near the colony for Helium-3, growth or room ── */
@@ -264,8 +324,8 @@ function spColTab(B,now){
     return `<div class="sp-col"><p class="hint">You have no colony on ${esc(B.nm)} yet. <button type="button" class="linkish" data-act="sp-sub" data-s="map">Open the map</button></p></div>`;}
   const r=spRun(col,now,spNbBonus(B,C)),st=spState(col,now),pts=Math.max(0,Math.floor(r.E+1e-9)-(col.cells.length-1)),mv=spMoving(col,now);
   const rows=col.blds.slice().sort((a,b)=>SP_CODES[B.id].indexOf(a.k)-SP_CODES[B.id].indexOf(b.k)||a.c-b.c).map(b=>{const D=SP_BLDS[B.id][b.k],L=b.u?spLvAt(b,now):1,La=b.u?spLvAt(b,Infinity):1,p=spUpProblem(B,b.c,col,now),tt=spT(B,b.c);
-    const act=D.nu||b.d>now?'':La>L?`<span class="hint">rising to ${spRom(La)} →</span>`:L>=SP_LV_MAX?'<span class="hint">highest</span>':`<button type="button" class="btn small-btn${p?' ghost':''}" data-act="sp-up" data-c="${b.c}"${p?` disabled title="${esc(p)}"`:''}>Raise to ${spRom(L+1)} · ${esc(costText(spCost(B,b.k,col,L+1)))}</button>`;
-    return `<tr><td><b>${esc(D.n)}</b></td><td>${D.nu?'—':spRom(L)}</td><td><button type="button" class="linkish small" data-act="sp-colgo" data-c="${b.c}">${esc(spTName(B,b.c))}</button></td><td class="hint">${b.d>now?(spUnpk(b)?'unpacking, ':'')+'ready in '+fmtDur(b.d-now):esc(spLvTxt(B,b.k,L,tt)||D.d)}</td><td>${act}</td></tr>`;}).join('');
+    const dm=spDmBox(B,b,col,now),ask=S.spDm===b.c&&!!dm,act=D.nu||b.d>now?'':La>L?`<span class="hint">rising to ${spRom(La)} →</span>`:L>=SP_LV_MAX?'<span class="hint">highest</span>':`<button type="button" class="btn small-btn${p?' ghost':''}" data-act="sp-up" data-c="${b.c}"${p?` disabled title="${esc(p)}"`:''}>Raise to ${spRom(L+1)} · ${esc(costText(spCost(B,b.k,col,L+1)))}</button>`;
+    return `<tr><td><b>${esc(D.n)}</b></td><td>${D.nu?'—':spRom(L)}</td><td><button type="button" class="linkish small" data-act="sp-colgo" data-c="${b.c}">${esc(spTName(B,b.c))}</button></td><td class="hint">${b.d>now?(spUnpk(b)?'unpacking, ':'')+'ready in '+fmtDur(b.d-now):esc(spLvTxt(B,b.k,L,tt)||D.d)}</td><td>${act}${ask?'':dm}</td></tr>${ask?`<tr class="sp-dmr"><td colspan="5">${dm}</td></tr>`:''}`;}).join('');
   const sf=SP_SF[B.id].map(([k,l])=>`<button type="button" class="btn ghost small-btn" data-act="sp-sf" data-k="${k}"${mv||spMvWait(col.mv,now)>0?' disabled':''}>${l}</button>`).join('');
   return `<div class="sp-col">${msg}
     <div class="sp-colh"><h3 class="sp-ph">${esc(col.nm||'Unnamed colony')}</h3><p class="hint">${esc(spWhere(B,col.c))} · ${col.cells.length} of ${SP_TILES} tiles · ${spPeople(r.P)}, room for ${fmtPop(st.K)} · ${pts} expansion point${pts===1?'':'s'} to spend</p>${spMvStatus(B,col,now)}</div>
@@ -314,6 +374,8 @@ document.addEventListener('click',e=>{
   if(a==='sp-mv-back'){spMvBack(B);return;}
   if(a==='sp-up'){spUpgrade(B,+el.dataset.c);return;}
   if(a==='sp-cancel'){spCancelJob(B,+el.dataset.c,el.dataset.u==='1');return;}
+  if(a==='sp-dm'||a==='sp-dm-no'){S.spDm=a==='sp-dm'?+el.dataset.c:null;S.spMsg='';render();return;}
+  if(a==='sp-dm-go'){spDemolish(+el.dataset.c);return;}
   if(a==='sp-unpack'&&S.spSel){spUnpack(B,[{i:+el.dataset.i,c:S.spSel.c}]);return;}
   if(a==='sp-unpack-all'){const col=spMyCol(B),W=spWorld(B),C=W.byId[myId()];if(col&&C&&C.ok)spUnpack(B,spUnpackPlan(B,col,W,C));return;}
   if(a==='sp-pt'){S.spPt=el.dataset.t;spRefreshPanel();return;}

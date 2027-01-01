@@ -215,7 +215,8 @@ function spOpBody(n,now){
   else if(m&&spMvWait(m,now)>0)h+=`<p class="hint">It can move again in ${fmtDur(spMvWait(m,now))}.</p>`;
   if(b){const D=SP_BLDS.moon[b.k];
     h+=b.d<=now?`<p>${esc(D.n)} <span class="hint">· sends ${esc(spOpInc(b.k))} a day home: ${Math.round(SP_INC_MIN*100)}% of its output, all of it once a colony of ${SP_INC_FULL} million people stands behind it.</span></p>`
-      :`<p>${esc(D.n)} <span class="hint">· ready in <span data-live="mc-left" data-d="${b.d}">${fmtDur(b.d-now)}</span></span></p>${mcLive(b.s,b.d)}`;}
+      :`<p>${esc(D.n)} <span class="hint">· ready in <span data-live="mc-left" data-d="${b.d}">${fmtDur(b.d-now)}</span></span></p>${mcLive(b.s,b.d)}`;
+    h+=spDmBox(B,b,spColony(B,spOpCol(op)),now);}
   else{const opts=SP_OP_K.map(k=>{const D=SP_BLDS.moon[k],p=spOpBuildProblem(n,k,now);
       if(p&&!/^You need/.test(p))return `<li><b>${esc(D.n)}</b> <span class="hint">${esc(p)}</span></li>`;
       return `<li><b>${esc(D.n)}</b><span class="hint">${esc(spOpInc(k))} a day at home · ${spHours(B,k,null)} h, shipping included</span><span class="opt-c">${mcCostHTML(spCost(B,k,null),st)}</span><button type="button" class="btn ghost small-btn" data-act="sp-op-build" data-k="${k}"${p?' disabled':''}>Build</button></li>`;}).join('');

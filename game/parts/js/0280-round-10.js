@@ -758,9 +758,10 @@ const SP_CM=new Map();
 function spColony(B,o,tf){
   if(!o)return null;tf=B.id==='mars'&&tf>0?tf:0;const mv=o.mv||null,key=B.id+o.t+'|'+o.c+'|'+o.k+'|'+o.b+'|'+o.p+'|'+o.pa+'|'+o.e+'|'+tf+(o.op?'|op':'')+'|'+(o.u||'')+'|'+(o.cr||'')+(mv?'|'+mv.t+'|'+mv.a+'|'+mv.f+'|'+mv.n+'|'+mv.x:''),hit=SP_CM.get(key);if(hit)return hit;
   const K=spDecK(B,o.c,o.k),bl0=spDecB(B,o.t,o.b);if(!K||!bl0)return null;
-  /* each building with its own upgrades (by tile), oldest first */
+  /* each building with its own upgrades (by tile), oldest first. One that began before its building did was raised on a
+     building demolished since, and never lifts the next one on that tile */
   const ups=(o.u&&spDecU(B,o.t,o.u))||[],cr=(o.cr&&spDecCr(B,o.cr))||[];
-  const bl=ups.length?bl0.map(b=>{const u=ups.filter(x=>x.c===b.c).sort((a,c)=>a.d-c.d).slice(0,SP_LV_MAX-1);return u.length?Object.assign({},b,{u}):b;}):bl0;
+  const bl=ups.length?bl0.map(b=>{const u=ups.filter(x=>x.c===b.c&&x.sm>=b.sm).sort((a,c)=>a.d-c.d).slice(0,SP_LV_MAX-1);return u.length?Object.assign({},b,{u}):b;}):bl0;
   const col={B,o,t:o.t,c:o.c,cells:[o.c].concat(K.cells),ct:[spLandT(o)].concat(K.mins.map(m=>o.t+regMs(m*SP_MIN))),blds:bl,p:o.p,pa:o.pa,e:o.e,tf,nm:o.nm||'',op:!!o.op,cr,mv};
   if(SP_CM.size>6000)SP_CM.clear();SP_CM.set(key,col);return col;
 }
