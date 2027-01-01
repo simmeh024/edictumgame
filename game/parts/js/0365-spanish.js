@@ -2770,6 +2770,8 @@
 "Big numbers":"Números grandes",
 "Clock":"Reloj",
 "Data saver":"Ahorro de datos",
+"Show pictures on edicts":"Mostrar imágenes en los edictos",
+"The drawings beside your edicts and stories. Without them the cards take less room, and the drawings are not downloaded. On this device.":"Los dibujos junto a tus edictos e historias. Sin ellos, las tarjetas ocupan menos espacio y los dibujos no se descargan. En este dispositivo.",
 "Off":"Desactivado",
 "On":"Activado",
 "Start page":"Página de inicio",

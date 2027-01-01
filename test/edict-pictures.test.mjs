@@ -61,6 +61,16 @@ test('an edict the table does not know has a drawing of its topic, always the sa
   }
 });
 
+test('the pictures can be put away, by anyone, and one function decides it everywhere', () => {
+  const read = f => readFileSync(new URL('game/parts/js/' + f, root), 'utf8'), part = read('2026-12-31-edict-page.js');
+  assert.equal(part.split('bldArtOff()').length - 1, 1, 'only edPicOff asks whether the browser saves data');
+  assert.match(part, /function edPicOff\(\)\{return !edPicShown\(\)\|\|bldArtOff\(\);\}/);
+  for (const s of ['const M=!edPicOff()&&v&&S.nation', "if(!nm||edPicOff())return '';", "const M=!edPicOff()&&lzMod('edpics')"]) assert.ok(part.includes(s), s);
+  const card = /<input type="checkbox" id="set-edpic"[^>]*>/.exec(read('2026-12-20-club-comfort.js'))[0];
+  assert.ok(!/disabled|mem/.test(card), 'not for the Club alone');
+  assert.ok(read('0930-cities-page-redrawn.js').includes("x('#set-edpic',true)"), 'Reset this tab brings them back');
+});
+
 test('the build serves the edicts’ own drawings, and the page names all three folders', () => {
   assert.match(readFileSync(new URL('build.py', root), 'utf8'), /os\.path\.join\(out, 'edart', f\)/);
   const part = readFileSync(new URL('game/parts/js/2026-12-31-edict-page.js', root), 'utf8');

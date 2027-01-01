@@ -899,7 +899,8 @@ The game's side is `game/parts/js/2026-12-20-club-comfort.js` (prefix `ccd`) and
   factbook, territory map, fingerprint, In the news, fading bonuses, Coming up, the Club's card) in one's own order, any
   of them but the card and the territory map (which holds the way onto the map for a nation not yet placed) hidden (`n.nvo`, saved with the nation; `nvBody` draws the Overview in named blocks and `nvArrange` orders
   them, so the notices, What's next and any section without a name keep their place), and a compact layout on that
-  device (`edictum.compact`, the class `ccd-compact`, set as each page is drawn).
+  device (`edictum.compact`, the class `ccd-compact`, set as each page is drawn). The card's first switch, the pictures on
+  edicts, is not the Club's: everyone has it ([edict-pictures.md](edict-pictures.md)).
 - **After a membership ends**, what a member made stays theirs: labels, pins and templates still show and can be used or
   taken away, and the layout stays as it was (Back to the usual Overview always works). Making new ones, or changing the
   layout, waits for the Club.

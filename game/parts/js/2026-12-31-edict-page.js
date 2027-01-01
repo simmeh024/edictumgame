@@ -13,6 +13,18 @@
    with its edict, and does not come back on the next few. The table is a lazy page (game/lazy/edpics.js); until it is in,
    the page has no pictures, and it is drawn again when it is. */
 LZ_API.edpics=()=>({});
+/* no pictures at all: put away by the player (Settings › Display › Your layout, on this device), or a browser that saves
+   data. The mark on the page takes away the room they had as well (the last rules of the styles). */
+const EDP_OFF='edictum.edpicoff';
+function edPicShown(){try{return localStorage.getItem(EDP_OFF)!=='1';}catch(e){return true;}}
+function edPicOff(){return !edPicShown()||bldArtOff();}
+function edPicMark(){const r=document.documentElement;if(edPicOff())r.setAttribute('data-nopics','');else r.removeAttribute('data-nopics');}/* (the server runs this too, on a page with little else: functions/exile-world.js) */
+edPicMark();
+document.addEventListener('change',e=>{const t=e.target;if(!t||t.id!=='set-edpic')return;
+  try{if(t.checked)localStorage.removeItem(EDP_OFF);else localStorage.setItem(EDP_OFF,'1');}catch(x){}edPicMark();});
+UX_SETTINGS.push({v:'focus:set-layout',l:'Pictures on edicts',g:'Settings',words:'pictures images drawings illustrations art edicts stories hide turn off disable layout data',view:'settings',target:'#set-layout'});
+for(const [k,v] of Object.entries({'Show pictures on edicts':'Afficher les images sur les édits',
+  'The drawings beside your edicts and stories. Without them the cards take less room, and the drawings are not downloaded. On this device.':'Les dessins à côté de vos édits et de vos histoires. Sans eux, les cartes prennent moins de place et les dessins ne sont pas téléchargés. Sur cet appareil.'}))if(!(k in FR_UI))FR_UI[k]=v;
 const EDP={m:null,s:[]},EDP_KEY='edictum.edpics',EDP_SEEN=12;
 function edpGet(){
   if(!EDP.m){let o=null;try{o=JSON.parse(localStorage.getItem(EDP_KEY)||'null');}catch(e){}
@@ -21,7 +33,7 @@ function edpGet(){
 }
 /* the desk's edicts get their drawings, in the desk's own order; called by the three views before they draw */
 function edDesk(v){
-  const M=!bldArtOff()&&v&&S.nation&&lzMod('edpics');if(!M)return;
+  const M=!edPicOff()&&v&&S.nation&&lzMod('edpics');if(!M)return;
   const P=edpGet(),list=edictDesk(v).map(x=>[x.id,edictTopic(ISSUE_BY_ID[x.id])[0]]),on=new Set(list.map(x=>x[0])),was=JSON.stringify(P);
   for(const id of Object.keys(P.m))if(!on.has(id)){P.s=P.s.filter(y=>y[0]!==id).concat([[id,P.m[id]]]).slice(-EDP_SEEN);delete P.m[id];}
   P.m=M.desk(list,P.m,P.s.map(y=>y[1]));
@@ -29,7 +41,7 @@ function edDesk(v){
 }
 /* a drawing by its name, b/… the buildings', r/… the technologies', e/… the edicts' own; the theme shows one of the two */
 function edArt(nm,cls){
-  if(!nm||bldArtOff())return '';
+  if(!nm||edPicOff())return '';
   const k=nm[0],f='/'+(k==='b'?'bld':k==='r'?'rsart':'edart')+nm.slice(1),img=t=>`<img class="ed-pic-${t[0]}" src="${f}-${t}.webp" alt="" loading="lazy" decoding="async">`;
   return `<span class="ed-pic ed-pic-${k}${cls?' '+cls:''}" aria-hidden="true">${img('dark')}${img('light')}</span>`;
 }
@@ -264,7 +276,7 @@ document.addEventListener('click',e=>{
 /*@lazy-view*/
 function storiesView(now){
   const n=S.nation;if(!n)return '';const v=syncInbox(n,now),all=estAll(n,v,now),q=S.story&&all.find(x=>x.id===S.story&&!x.page);
-  const M=!bldArtOff()&&lzMod('edpics'),own=x=>x.pic[1]==='/',art=M?M.desk(all.filter(x=>!own(x)).map(x=>[x.pic,edictTopic(ISSUE_BY_ID[x.pic]||ISSUES[0])[0]]),{},all.filter(own).map(x=>x.pic)):{},pic=(x,c)=>edArt(M&&own(x)?x.pic:art[x.pic],c);
+  const M=!edPicOff()&&lzMod('edpics'),own=x=>x.pic[1]==='/',art=M?M.desk(all.filter(x=>!own(x)).map(x=>[x.pic,edictTopic(ISSUE_BY_ID[x.pic]||ISSUES[0])[0]]),{},all.filter(own).map(x=>x.pic)):{},pic=(x,c)=>edArt(M&&own(x)?x.pic:art[x.pic],c);
   if(q)return estPage(n,q,pic,now);
   const on=all.filter(x=>x.st!=='fin'),fin=all.filter(x=>x.st==='fin'),last=x=>{const d=x.done[x.done.length-1];return d&&d.fx?`<span class="est-last">${esc(d.fx)}</span>`:'';};
   const row=x=>`<li class="est-row tc tc-${x.tc}" id="est-${esc(x.id)}">${pic(x,'ed-pic-row')}<button type="button" class="est-op" ${estGo(x)}><span class="issue-title">${esc(x.t)}</span><span class="est-nx${x.st==='wait'?' wait':''}">${esc(x.nx)}</span>${estSegs(x)}${last(x)}${x.ng?`<span class="est-gift">${EST_GIFT}<span>Next gift: ${esc(x.ng)}</span></span>`:''}</button>${x.st==='wait'?`<span class="est-go">${estRead(x)}</span>`:''}</li>`;
