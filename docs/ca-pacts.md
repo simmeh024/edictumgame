@@ -34,6 +34,8 @@ else alliances, calls to arms and battles are as they were ([alliances.md](allia
 - **Settled.** A war that a waiting nation has is told so (`caWars.wl`). As it ends, by any peace or as void, it sets the due event
   `pact` for that nation. With another war still on it goes on waiting, and that war is told. Leaving goes before joining. One run settles
   one nation, as two of one pact would change the same document.
+- **How soon.** The region's tick settles the event within minutes. A page whose nation waits and is at peace asks for it at once (op
+  `caResolve`), twice a minute at most.
 - **Judged again at peace**, as anyone who joins is: the same nation of the account, in the region, not barred, with a seat for a defence
   pact and a slot free. If the alliance has no place left it gets an invitation instead. Otherwise the wait is dropped.
 - The daily count (`alTally`) sets the event for everyone who waits, should the end of a war have been missed, and clears the list where
@@ -69,6 +71,8 @@ carries it begins the war (`casusWars`, `functions/ca-casus.js`). The server ask
 | `ca_al_began` | the ally began that war itself |
 | `ca_al_side` | the enemy is only helping an ally of its own in it |
 | `ca_al_old` | the war began before the nation joined the pact |
+
+The page lists no call against a nation that the player has a truce with: its own war beside that ally is over.
 
 It needs no casus belli, has no wait before the first attack, and costs no reputation, whether or not it comes to a battle. It is written as
 `caCasus/{id}` with `al` and `aln` (the ally and its name), reason `ally` and no demands; as `caWars` with the same two; and in the

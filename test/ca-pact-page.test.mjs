@@ -19,7 +19,7 @@ function page({ on = true, wars = [WAR('Corvin', 'Brask')], mem = { me: { t: NOW
   const A = { id: 'al1', srv: true, name: 'The <Pact>', ty: 'def', doc: { reg: 'forbidden', mem, wt }, get members() { return Object.keys(this.doc.mem); } };
   const ids = ['me', 'Brask', 'Corvin', 'Dorne', 'Elm'], nat = id => (ids.includes(id) ? { id, me: id === 'me', npc: id === 'Elm', n: id === 'me' ? box.S.nation : { name: id } } : null);
   const pairWar = (a, b) => ({ war: wars.some(W => W.p === pair(a, b) && W.st === 'war'), ...(truce && (a === 'me' || b === 'me') ? { truceUntil: truce } : {}) });
-  const box = { S: { uid: 'me', view: 'visit', mode: 'world', ownIn: true, nation: { name: 'Ardent', wars: {}, log: [], ...nation } }, OBS: null, PV: null, AL: { ready: true }, REG: { id: 'forbidden' }, NPC_SET: new Set(['Elm']), LZ_API: {}, CCB: { in: new Map(), out: new Map() }, AL_LOG: { leave: () => 'old' }, NOTIF_SOURCES: [], HAP_REGION_SOURCES: [], DISPATCH_SOURCES: [], GW_MAX: 40, DAY,
+  const box = { S: { uid: 'me', view: 'visit', mode: 'world', ownIn: true, nation: { name: 'Ardent', wars: {}, log: [], ...nation } }, OBS: null, PV: null, AL: { ready: true }, REG: { id: 'forbidden' }, NPC_SET: new Set(['Elm']), LZ_API: {}, CCB: { in: new Map(), out: new Map() }, AL_LOG: { leave: () => 'old' }, AL_TYPES: { def: { n: 'Defence pact', d: 'allies who help' } }, AL_PJ: { beacon: ['Beacon Towers', 'allies who help'] }, NOTIF_SOURCES: [], HAP_REGION_SOURCES: [], DISPATCH_SOURCES: [], GW_MAX: 40, DAY,
     casHere: () => P.on, alliesOf: id => (id === 'Corvin' ? ['Dorne', 'Elm'] : []), casName: (id, nm) => (id === 'me' ? 'Ardent' : id) || nm, nameOf: id => (id === 'me' ? 'Ardent' : id), esc: s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'), list: l => l.join(' and '), myId: () => 'me', findNation: nat, popNow: n => pops[n.name === 'Ardent' ? 'me' : n.name] || 1, pol: n => n.pol || {}, canFeature: n => !n.small, featureAt: () => 10, fmtPopShort: v => v + 'M', fmtDate: () => '3 Jan', civicRegistered: () => !P.guest, cpwVs: () => ({ out }), casGone: () => { P.dlg = null; }, wrGoalPicker: () => '<i>goal</i>',
     cwrMine: () => wars.filter(W => W.a === 'me' || W.d === 'me'), cwrAll: () => new Map(wars.map(W => [W.p, W])), cwrOf: (a, b) => wars.find(W => W.p === pair(a, b)) || null, pairWar, warWith: id => pairWar('me', id), alMine: (x, ty) => (ty === 'def' && A.doc.mem.me ? A : null), alById: id => (id === 'al1' ? A : null), politics: () => ({ al: new Map([['al1', A]]) }), alMay: () => may, alFlag: () => '', alSealSVG: () => '', nationLink: (id, n) => n, alBusy: () => '', alAct: (op, d) => { P.acts.push([op, J(d)]); }, alLog: (k, id, nm) => { P.logs.push([k, nm]); },
     toast: t => P.toasts.push(t), openMapAt: id => P.map.push(id), clone: J, clamp: (v, a, b) => Math.max(a, Math.min(b, v)), commit: n => { box.S.nation = n; P.commits++; }, render() {}, updateMapPanel() {}, flushNow: async () => { P.saved++; },
@@ -38,6 +38,13 @@ test('who is at war because an ally is: nobody but a computer nation, and nobody
   const P = page(); assert.equal(P.X.cptLone('Brask'), true); assert.equal(P.X.cptLone('Elm'), false); assert.equal(P.X.cptBeside('Corvin'), ' Its ally Dorne can join the war beside it. Elm, a computer nation allied with it, will defend it.'); assert.equal(P.X.cptBeside('Brask'), ''); P.on = false; assert.equal(P.X.cptLone('Brask'), false);
   /* the shared parts ask it, and a battle counts no ally at half strength there */
   const war = read('game/parts/js/0050-war-alliances-and-spies.js'); assert.match(war, /cptLone/); assert.match(war, /cptOn\(\)/);
+});
+
+test('what a pact says it brings: no help in a battle where no ally gives it, and as it was elsewhere', () => {
+  const P = page(), says = () => [P.box.AL_TYPES.def.d, P.box.AL_PJ.beacon[1]]; assert.deepEqual(says(), ['Members’ land is 10% harder to take. When one of them is attacked, the others can join the war.', 'Members’ land is 4% harder to take a level.']);
+  P.on = false; assert.deepEqual(says(), ['allies who help', 'allies who help']);
+  /* and the two hints of the alliance's page ask it */
+  const al = read('game/parts/js/0820-badge-on-every-page-that-needs.js'); assert.match(al, /cptOn\(\)\?'When a member is attacked, the others can join the war, each with a war of its own\.'/); assert.match(al, /cptOn\(\)\?' Each then has a war of its own\.'/);
 });
 
 test('a call to arms only to a war this nation can join; the answered one and a computer nation’s stay', () => {

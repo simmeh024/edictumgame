@@ -98,6 +98,9 @@ dpWaiting=(f=>function(){
   return it;
 })(dpWaiting);
 AL_LOG.leave=(f=>e=>e.x==='peace'?`${esc(e.b||nameOf(e.a))} left, now that it is at peace.`:f(e))(AL_LOG.leave);
+/* what a pact and its Beacon Towers say they bring, without the help in a battle that no ally gives by itself here */
+for(const [o,k,say] of [[AL_TYPES.def,'d','Members’ land is 10% harder to take. When one of them is attacked, the others can join the war.'],[AL_PJ.beacon,1,'Members’ land is 4% harder to take a level.']]){
+  const was=o[k];Object.defineProperty(o,k,{get:()=>cptOn()?say:was,enumerable:true,configurable:true});}
 /* what came true since this nation last looked, in its own history: the server settles it, often while nobody plays */
 function cptSync(){
   const n=S.nation,me=myId(),key=S.uid+'|'+REG.id;if(!n||!cptOn()||!AL.ready)return;const at='edictum.cpt.'+key;

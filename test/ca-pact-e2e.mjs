@@ -164,9 +164,10 @@ await sleep(400); await O.screenshot({ path: `${OUT}/ca-pact-leaving.png`, fullP
 await O.click('[data-cpt="stay"]'); check('it can stay after all', await until(async () => !((await al(P1)).wt || {})[me], 20000) && await until(async () => !!(await O.$('[data-act="al-leave-ask"]')), 15000), JSON.stringify((await al(P1)).wt));
 await O.click('[data-act="al-leave-ask"]'); await until(async () => !!(await O.$('[data-act="al-leave"]')), 10000); await O.click('[data-act="al-leave"]'); await until(async () => !!((await al(P1)).wt || {})[me], 20000); await sleep(2500);
 /* a week without a victory passes at once: the server ends the war, and then it leaves */
+const seatOf = async () => doc(await frGet('allyOf/' + me)); /* null with no seat left */
 const pair = 'caWars/' + [me, FOE].sort().join('~'), w0 = doc(await frGet(pair)), over = Date.now() - 1000; check('the war is told who waits for its end', JSON.stringify(w0.wl) === JSON.stringify([me]), JSON.stringify(w0.wl));
 await put(pair, { lb: over - w0.T.i, x: over, xw: 'idle' }, true); await put('caDue/' + w0.due, { at: over }, true);
-check('at peace it has left, without another press', await until(async () => !(await al(P1)).mem[me], 90000) && (doc(await frGet('allyOf/' + me)).s || {}).def !== P1, JSON.stringify([doc(await frGet(pair)).st, (await al(P1)).wt, doc(await frGet('allyOf/' + me))]));
+check('at peace it has left, without another press', await until(async () => !(await al(P1)).mem[me], 90000) && (((await seatOf()) || {}).s || {}).def !== P1, JSON.stringify([doc(await frGet(pair)).st, (await al(P1)).wt, await seatOf()]));
 check('Brask’s war goes on', (await warDoc(FOE, ALLY)).st === 'war'); check('its own history has it', await until(() => U(() => G.S.nation.log.some(l => l.k === 'alleave')), 30000), JSON.stringify(await U(() => G.S.nation.log.slice(0, 4))));
 
 /* -- 7. joining one while at war -- */
