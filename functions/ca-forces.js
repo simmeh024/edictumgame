@@ -61,7 +61,7 @@ export const MAX_BASES = 12;
 /* what each view may hold. One writer for every copy of a nation's forces that someone else reads: the public summary
    and a spy's file (#853) now; a defence-pact member's copy in part 3 */
 export const CA_VIEWS = Object.freeze({
-  public: Object.freeze({ fields: Object.freeze(['bases', 'title', 'sf', 'bl', 'wn', 'ag', 'mb']), n: 'everyone' }),
+  public: Object.freeze({ fields: Object.freeze(['bases', 'title', 'sf', 'bl', 'wn', 'ag', 'mb', 'lv']), n: 'everyone' }),
   spy: Object.freeze({ fields: Object.freeze(['dv', 'st', 'md']), n: 'the nation whose agents read it' }),
 });
 
@@ -112,6 +112,8 @@ export function viewOf(level, src, { titles, blur } = {}) {
   if (V.fields.includes('ag') && timeOk(s.ag)) out.ag = s.ag;
   /* when its military buildings moved from its cities to its first base (functions/ca-bld-move.js, #808) */
   if (V.fields.includes('mb') && timeOk(s.mb)) out.mb = s.mb;
+  /* until when it is on leave: nobody begins a war with it (functions/ca-leave.js, #852) */
+  if (V.fields.includes('lv') && timeOk(s.lv)) out.lv = s.lv;
   /* a spy's file (functions/ca-spy.js): how many divisions it has and how strong they are together, each only as a range
      (blur: the ranges' widths and, by at, where this nation's ladder starts), and the names of their models */
   if (V.fields.includes('dv')) {
@@ -125,7 +127,7 @@ export function viewOf(level, src, { titles, blur } = {}) {
 /* what a summary written again keeps of the one before it (snap: the document as it was, or none): its title, the end of
    a new nation's protection, until when a casus belli without a battle counts against it, how often it won without a shot, and
    until when a war without a casus belli counts against it; and the region it was in, which no view shows (publicSet) */
-export const publicKeep = snap => (snap && snap.exists ? { reg: snap.get('reg'), title: snap.get('title'), sf: snap.get('sf'), bl: snap.get('bl'), wn: snap.get('wn'), ag: snap.get('ag'), mb: snap.get('mb') } : {});
+export const publicKeep = snap => (snap && snap.exists ? { reg: snap.get('reg'), title: snap.get('title'), sf: snap.get('sf'), bl: snap.get('bl'), wn: snap.get('wn'), ag: snap.get('ag'), mb: snap.get('mb'), lv: snap.get('lv') } : {});
 
 /* refused (ca_off) outside the Forbidden Reach while ca1 is off */
 export function forcesGate(reg, parts) {

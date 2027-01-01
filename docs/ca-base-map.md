@@ -16,7 +16,7 @@ of documents; in a real region it is up to about 250 for its players and 4 to 8 
 
 | Field | What it is |
 |---|---|
-| `n` | `{uid: {bases: [{id, hex, lv, nm?, air?, sea?}], title?, sf?, bl?, wn?, ag?, mb?}}`: each nation's public summary as it stands, without its `v`, `t` and `reg` |
+| `n` | `{uid: {bases: [{id, hex, lv, nm?, air?, sea?}], title?, sf?, bl?, wn?, ag?, mb?, lv?}}`: each nation's public summary as it stands, without its `v`, `t` and `reg` |
 | `ck` | when the document was last held against the summaries. Without it, it is not whole yet (below) |
 | `v`, `t`, `reg` | the version, when it last changed, the region |
 

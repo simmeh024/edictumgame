@@ -286,7 +286,7 @@ test('caPower: the nation’s own index and title, and why neither, either or bo
   await assert.rejects(P.caPowerOp(db, null, {}), e => e.code === 'unauthenticated');
   for (const d of ['nA', 'npc-3', 'a/b', 7]) await assert.rejects(P.caPowerOp(db, { uid: 'nA' }, { d }), e => code(e) === 'ca_pow_bad', String(d));
   /* every reason has both its sentences, and its code for a refused declaration */
-  assert.deepEqual(Object.keys(P.PROTECT_THEM), Object.keys(P.PROTECT_WHY)); assert.deepEqual(Object.keys(P.DECLARE_CODE), Object.keys(P.PROTECT_WHY));
+  assert.deepEqual(Object.keys(P.PROTECT_THEM), Object.keys(P.PROTECT_WHY)); assert.deepEqual(Object.keys(P.DECLARE_CODE), [...Object.keys(P.PROTECT_WHY), 'leaveMe', 'leave'], 'leave has its own words (test/ca-leave.test.mjs)');
   assert.deepEqual(P.protectWords({ ...VALS, 'protect.base': 1, 'protect.size': 7.5, 'protect.people': 2.5, 'bases.popFor': [12500000] }), { people: '2.5', power: '3', base: '1 day', size: '7.5 days', open: '12.5 million' });
 });
 

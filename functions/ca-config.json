@@ -2056,6 +2056,46 @@
       "def": 0.05,
       "label": "The share of a base's units that desert it a day while its nation is Neglected or in Unrest",
       "issue": 851
+    },
+    "leave.most": {
+      "part": "ca1",
+      "type": "num",
+      "min": 1,
+      "max": 30,
+      "unit": "days",
+      "def": 14,
+      "label": "The most days a leave can be asked for",
+      "issue": 852
+    },
+    "leave.total": {
+      "part": "ca1",
+      "type": "num",
+      "min": 1,
+      "max": 60,
+      "unit": "days",
+      "def": 21,
+      "label": "The most days of leave a nation can have within leave.over",
+      "issue": 852
+    },
+    "leave.over": {
+      "part": "ca1",
+      "type": "num",
+      "min": 1,
+      "max": 365,
+      "unit": "days",
+      "def": 60,
+      "label": "The days in which leave.total is counted",
+      "issue": 852
+    },
+    "leave.wait": {
+      "part": "ca1",
+      "type": "num",
+      "min": 0,
+      "max": 168,
+      "unit": "hours",
+      "def": 24,
+      "label": "How long after it is asked for a leave begins",
+      "issue": 852
     }
   }
 }

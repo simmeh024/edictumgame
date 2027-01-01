@@ -116,6 +116,11 @@ const stand0 = await P.evaluate(async () => { const D = window.EDICTUM_PROBE.caD
   for (const mu of [{ t: 1, b: 45, u: 45 }, { t: 1, b: 45, u: 45, q: { t: 1, x: Date.now() + 9e5 } }]) { D.army = { mu }; await new Promise(r => setTimeout(r, 1600)); out.push(T.mu(), T.note(), !!document.getElementById('csd-dlg')); }
   D.army = null; return [...out, [...document.scripts].some(s => /\/lazy-castand\./.test(s.src)), !!(window.EdictumLazy || {}).castand]; });
 check('nor is asked whether it keeps its army', JSON.stringify(stand0) === '[null,"",false,null,"",false,false,false]' && !sent.includes('caStand'), JSON.stringify(stand0));
+/* leave (#852; game/parts/js/2027-01-11-ca-leave.js): not even with a leave in the page's memory is Holiday mode another card, a word of it said, its files fetched or the stock counted otherwise */
+const lv0 = await P.evaluate(() => { const D = window.EDICTUM_PROBE.caDivs.CDV, V = window.EDICTUM_PROBE.caLeave, t = Date.now(); D.army = { div: { D1: {} }, lv: { a: t - 1000, b: t + 9e7, on: true } };
+  const box = document.createElement('div'); box.innerHTML = V.card(); const o = [/Holiday mode/.test(box.textContent), box.querySelectorAll('[data-lve], .lve, .lve-n, .lve-go').length, V.on(), V.spans().length, V.bill()]; D.army = null;
+  return [...o, [...document.scripts].some(s => /\/lazy-caleave/.test(s.src)), !!((window.EdictumLazy || {}).caleave || (window.EdictumLazy || {}).caleavecore)]; });
+check('nor has leave: holiday mode as it was', JSON.stringify(lv0) === '[true,0,false,0,null,false,false]' && !sent.includes('caLeave'), JSON.stringify(lv0));
 /* the Design Bureau (#812; game/parts/js/2026-12-20-ca-bureau.js): no menu entry, its address opens the nation's page,
    and its records are never read nor its lazy pages fetched */
 const bureauRead = p => p.evaluate(() => { const B = window.EDICTUM_PROBE.caBureau.CDB, Z = window.EdictumLazy || {}; return { view: G.S.view, reads: B.reads, on: B.off.length, des: B.des,

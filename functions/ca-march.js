@@ -89,6 +89,7 @@ import { peaceLay } from './ca-war-core.js';
 import { ceaseOn } from './ca-cease-core.js';
 import { marchBarred } from './ca-power.js';
 import { undeclHold } from './ca-undeclared-hold.js';
+import { lvOf, lvOn } from './ca-leave-core.js';
 import { siegeLeave, siegeOf } from './ca-siege-hold.js';
 import { warnLeft } from './ca-warn-core.js';
 import { warnOver, warnPlan } from './ca-warnings.js';
@@ -105,6 +106,7 @@ export const MARCH_START_WHY = Object.freeze({
   ca_mar_away: 'That division is on its way already.',
   ca_mar_refit: 'That division has a battalion in refit: call the refit off, or wait until it is done.',
   ca_mar_drill: 'That division is in a drill: it can set out once that is over.',
+  ca_mar_leave: 'Your nation is on leave: its divisions stay home until it is over, or until you end it.',
   ca_mar_ready: 'That division has no readiness point to spend: the next one comes soon.',
   ca_mar_cap: 'Your army has as many hexes taken and attacks on their way as the conquest cap allows in 21 hours.',
   ca_mar_full: 'That nation has lost as much land as it can lose in 21 hours, to all its enemies together. No attack for its land sets out until some of that time is over.',
@@ -273,6 +275,8 @@ export async function marchDepart(tx, db, { uid, reg, parts, cfg, q, now = Date.
   if (!nat.exists || nat.get('reg') !== reg) throw refuse('ca_mar_nation');
   const army = armySnap.exists ? armySnap.data() : {}, rv = Number.isInteger(army.rv) ? army.rv : 0;
   if (q.rv !== rv) throw refuse('ca_mar_stale', { rv });
+  /* nothing sets out while the nation is on leave (#852) */
+  if (lvOn(lvOf(army), now)) throw refuse('ca_mar_leave');
   const D = plain(army.div) && has(army.div, q.d) && plain(army.div[q.d]) ? army.div[q.d] : null;
   if (!D) throw refuse('ca_mar_div');
   /* a battalion in refit, or waiting for a bay, holds its division at the base (#821) */

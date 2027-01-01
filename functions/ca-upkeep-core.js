@@ -64,16 +64,16 @@ function slotsOf(L) {
 /* how much more every unit of an army of this many costs: 1 up to upkeep.large, then its square root's growth */
 export const upLarge = (vals, units) => Math.max(1, Math.sqrt((fin(units) && units > 0 ? units : 0) / vals[UP_CFG.large]));
 /* an army's upkeep a day of the region's own time. cat: the catalogue {model: {branch, tier}}; crew(M): the soldiers a unit of
-   it stands for (functions/ca-crew-core.js crewOf).
+   it stands for (functions/ca-crew-core.js crewOf); all: the whole army counts as in reserve, as while its nation is on leave (#852).
    → {food, oil, iron, units, rest: how many of them are in the reserve, size: what they count for, k: upLarge's}, or null
    while a number is not set */
-export function upBill(vals, cat, crew, L) {
+export function upBill(vals, cat, crew, L, all = false) {
   if (!upReady(vals)) return null;
   const t = { food: 0, oil: 0, iron: 0 }, share = clamp(vals[UP_CFG.reserve], 0, 1);
   let units = 0, rest = 0, size = 0;
   for (const s of slotsOf(L)) {
-    const M = has(cat, s.m) ? cat[s.m] : null, w = s.n * (s.rest ? share : 1);
-    units += s.n; size += w; if (s.rest) rest += s.n;
+    const M = has(cat, s.m) ? cat[s.m] : null, idle = all || s.rest, w = s.n * (idle ? share : 1);
+    units += s.n; size += w; if (idle) rest += s.n;
     if (!M) continue;
     t.food += w * crew(M) / 1000 * vals[UP_CFG.food];
     if (M.branch === 'tanks') t.oil += w * byTier(vals[UP_CFG.oil], M.tier);
