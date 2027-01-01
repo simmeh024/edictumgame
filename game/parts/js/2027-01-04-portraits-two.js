@@ -79,7 +79,7 @@ function pt2Mod(){
 /* the older hair nearest each new one, until the drawings are here */
 ptHairNew=(f=>function(h,bk,nk){if(!(h>=PT2A.h))return f.apply(this,arguments);const m=pt2Mod();return m&&m.hair(h,bk,nk)||f.call(this,[14,12,17,10,14][h-PT2A.h]||10,bk,nk);})(ptHairNew);
 /* headwear that covers the hair and the ears: what is under it is drawn cropped, or not at all */
-const ptCovers=w=>({50:4,51:10,53:4,54:10,59:4,67:4})[w]||0;
+const ptCovers=w=>({50:4,51:10,53:4,54:10,59:4,67:4,72:4,73:10})[w]||0;
 ptBust=(f=>function(seed,look,old){
   const L=look||{},h=ptCovers(L.w);
   if(!pt2On&&(L.h>=PT2A.h||L.w>=PT2A.w||L.d>=PT2A.d||L.x>=PT2A.x))pt2Mod();

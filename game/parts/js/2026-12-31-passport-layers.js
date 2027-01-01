@@ -44,7 +44,7 @@ function pplRead(v,p){
 }
 const pplText=L=>L.map(l=>`${l.k}${l.x},${l.y},${l.s},${l.r},${l.b},${l.f},${l.v}`).join('|');
 /* which shapes of stamp can carry pieces: the ones drawn as a picture have their words in a place of their own */
-const PPL_SET=/^ps-(longship|cassette|tollgate|windowseat|friedegg|umbrella|visa)$/;
+const PPL_SET=/^ps-(longship|cassette|tollgate|windowseat|pumpkin|friedegg|umbrella|visa)$/;
 const ppMakes=sh=>!PPL_SET.test(sh);
 
 /* ── drawing them ── */
