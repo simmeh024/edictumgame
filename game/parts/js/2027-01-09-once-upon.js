@@ -22,23 +22,23 @@ const OUK=(()=>{
   const el=(x,y,a,b,f,z='')=>`<ellipse cx="${q(x)}" cy="${q(y)}" rx="${q(a)}" ry="${q(b)}" fill="${f}" ${z}/>`,at=(x,y,s,b,r=0,f=1)=>G(`translate(${q(x)} ${q(y)})${r?` rotate(${r})`:''} scale(${q(s*f*1000)/1000} ${s})`,b),two=b=>b+G('translate(200 0) scale(-1 1)',b);
   const HEART='M0,8C-10,1 -12,-7 -6.5,-10C-3,-11.5 -.8,-9.5 0,-7C.8,-9.5 3,-11.5 6.5,-10C12,-7 10,1 0,8Z';
   const spark=(x,y,r,c)=>P(`M${q(x)},${q(y-r)}Q${q(x+r*.16)},${q(y-r*.16)} ${q(x+r)},${q(y)}Q${q(x+r*.16)},${q(y+r*.16)} ${q(x)},${q(y+r)}Q${q(x-r*.16)},${q(y+r*.16)} ${q(x-r)},${q(y)}Q${q(x-r*.16)},${q(y-r*.16)} ${q(x)},${q(y-r)}Z`,c);
-  const crown=(c,d,w,jew)=>P('M-27,10L-31,-17L-14,-5L0,-24L14,-5L31,-17L27,10C9,14 -9,14 -27,10Z',c,st(w,d))+ln('M-25,3C-8,7 8,7 25,3',d,w*.7)+[[-31,-19],[0,-26],[31,-19]].map(([x,y])=>C(x,y,4.2,jew||c,st(w*.8,d))).join('');
-  /* ── the Prince in Waiting (200 × 290): c and d his two colours; F a palette, for him in his own; pad: on his lily leaf ── */
+  const crown=(c,d,w)=>P('M-26,11L-33,-16C-27,-12 -20,-7 -15,-6C-9,-11 -4,-18 0,-26C4,-18 9,-11 15,-6C20,-7 27,-12 33,-16L26,11C9,15 -9,15 -26,11Z',c,st(w,d))+ln('M-27,4.5C-9,9 9,9 27,4.5',d,w*.6)+[[-15,8.5,2],[0,10,2.4],[15,8.5,2]].map(a=>C(...a,d)).join('')+[-33,0,33].map(x=>C(x,x?-18.5:-28.5,4.3,c,st(w*.75,d))).join('');
+  /* ── the Prince in Waiting (200 × 290) in two colours, c and d: what is lighter on him is c, his skin and his cape c with more and more of d over
+     it. In his own colours he is in the lazy page ── */
   const FH='M100,66C110,66 115,63 119,57C124,43 136,38 147,40C163,43 172,57 168,74C181,87 186,104 179,121C169,147 136,157 100,157C64,157 31,147 21,121C14,104 19,87 32,74C28,57 37,43 53,40C64,38 76,43 81,57C85,63 90,66 100,66Z';
-  function frog({c='#fff',d=INK,F=null,sw=3.4,pad=false,ticket=true}={}){
-    const s=st(sw,d),w=sw,k=a=>F?F[a]:c;let o=pad?P('M100,262C146,260 190,266 190,275C190,285 146,290 100,290C54,290 10,285 10,275C10,266 54,260 100,262Z',k('leafd'),s)+ln('M100,276L60,287M100,276L146,287M100,276L172,279M100,276L28,279',d,w*.5):'';
-    o+=P('M62,146C46,176 42,222 56,262H144C158,222 154,176 138,146Z',k('frog'),s)+P('M76,150C64,182 64,230 76,262H124C136,230 136,182 124,150Z',k('frogl'),st(w*.7,F?F.frogd:d))
-      +two(P('M58,192C30,186 12,208 15,236C17,256 36,264 60,260C70,240 70,212 58,192Z',k('frog'),s)+P('M62,250C44,247 22,254 8,268C12,275 22,274 29,271C28,279 39,281 45,275C48,282 58,282 62,274C72,272 74,258 62,250Z',k('leafl'),s)+ln('M29,271L40,263M45,275L51,264',d,w*.6))
-      +P('M50,148C60,142 140,142 150,148C158,154 158,164 150,168C140,176 128,170 122,176C114,182 106,176 100,180C94,176 86,182 78,176C72,170 60,176 50,168C42,164 42,154 50,148Z',k('page'),s)+P([[62,158],[81,163],[100,167],[119,163],[138,158]].map(([x,y])=>`M${x},${y-5}l3,8h-6Z`).join(''),d)
-      +P(FH,k('frog'),s)+(F?VTK.clip(uid('fh'),FH,P('M10,112C40,138 160,138 190,112V170H10Z',F.frogl)+[40,160].map(x=>el(x,100,9,6,F.rose,'opacity=".55"')).join(''))+ln(FH,d,w):'')+ln('M25,113C50,134 150,134 175,113M25,113C21,111 20,107 22,104M175,113C179,111 180,107 178,104',d,w)+C(93,97,1+w*.4,d)+C(107,97,1+w*.4,d)
-      +two(C(55,66,18,F?'#fffdf2':c,s)+el(57,69,8.5,7,d)+(F?C(60,66,2.4,'#fff'):'')+P('M36.5,65C37,42 73,42 73.5,65C62,60 48,60 36.5,65Z',k('frogd'),st(w*.8,d)))+at(100,55,1.06,crown(k('gold'),d,w,F&&F.red));
-    if(ticket)o+=G('translate(100 212) rotate(-4)',P('M-34,-19H34V-7A6,6 0 0 0 34,7V19H-34V7A6,6 0 0 0 -34,-7Z',k('rosel'),s)+G('scale(1.25)',P(HEART,F?F.red:d))+ln('M-22,-13V13M22,-13V13',d,w*.55,'stroke-dasharray="1 5"'));
-    return o+two(P('M58,166C40,174 34,196 46,210C52,218 62,220 70,217C78,218 81,210 75,206C80,202 77,195 70,197C62,199 57,192 64,182Z',k('frog'),s));
+  function frog({c='#fff',d=INK,sw=3.4}={}){
+    const w=sw,F=(p,o=0,W=w)=>P(p,c)+P(p,o?d:'none',`fill-opacity="${o}" `+st(W,d)),SK=.15,leg=F('M58,190C28,184 9,208 13,237C16,258 36,266 60,262C72,240 72,210 58,190Z',SK)+F('M62,250C44,245 22,252 7,266C1,272 9,281 19,277C22,275 25,273 28,271C23,279 33,287 42,281C44,279 46,277 47,275C48,284 60,284 63,275C74,272 75,257 62,250Z')+ln('M28,271L41,262M47,275L54,263',d,w*.6),
+      eye=C(55,66,18.5,c,st(w,d))+el(57,69,8.5,8,d)+C(53.5,65.5,2.8,c)+F('M35.5,65C36,41 74,41 74.5,65C62,58 48,58 35.5,65Z',SK*2,w*.8),arm=F('M58,164C38,172 31,196 44,211C50,219 58,221 65,219C74,221 77,211 71,207.5C75,203 72,196 65,197.5C58,199 56,192 64,181Z',SK);
+    return F('M56,150C26,164 2,208 -2,262C12,274 38,276 54,268H146C162,276 188,274 202,262C198,208 174,164 144,150Z',.45)+two(P('M-2,262C12,274 38,276 54,268L55,257C38,263 14,262 -1,250Z',c,st(w*.7,d))+P('M18,262l2.5,7h-5ZM37,265l2.5,7h-5Z',d))+F('M62,146C44,176 40,222 54,264H146C160,222 156,176 138,146Z',SK)+F('M76,150C62,182 62,232 76,264H124C138,232 138,182 124,150Z',0,w*.6)+two(leg)
+      +F('M50,146C60,139 140,139 150,146C160,153 160,165 151,169C141,177 129,171 122,178C114,184 106,178 100,182C94,178 86,184 78,178C71,171 59,177 49,169C40,165 40,153 50,146Z')+P([[58,159],[79,166],[100,169],[121,166],[142,159]].map(([x,y])=>`M${x},${y-6}l3,10l-3,-1.5l-3,1.5Z`).join(''),d)
+      +F(FH,SK)+P('M25,113C50,135 150,135 175,113C172,140 138,154 100,154C62,154 28,140 25,113Z',c)+ln('M25,112C50,134 150,134 175,112M25,112C20,110 18,105 21,101M175,112C180,110 182,105 179,101',d,w)+C(93,97,1+w*.4,d)+C(107,97,1+w*.4,d)+two(eye)+at(100,54,1.08,crown(c,d,w))
+      +G('translate(100 210) rotate(-5)',F('M-37,-24H37V-9A7,7 0 0 0 37,5V20H-37V5A7,7 0 0 0 -37,-9Z')+ln('M-5,-11L-12,1H-1M-5,-11V7M4,-11H12L6,7',d,w*.9))+two(arm);
   }
   const frogAt=(x,y,s,o)=>G(`translate(${q(x)} ${q(y)}) scale(${s}) translate(-100 -290)`,frog(o));/* x, y: the middle of his foot */
-  /* ── the Glass Slipper (100 × 100), one path in one colour; its point the glint on the toe ── */
-  const SLIP='M7,73C6,65 15,61 27,57C45,51 57,39 65,24C69,17 80,14 88,18C94,21 94,28 91,36C87,48 87,60 89,74L90.5,87H82.5L79,65C71,63 64,69 56,75C48,81 35,83 21,83C12,83 8,79 7,73ZM38,60C52,55 64,43 71,30C75,26 83,25 85.5,28C79,43 66,56 50,62C45,63.5 39,63 38,60Z';
-  const slipper=(c,x,y,s)=>G(`translate(${q(x)} ${q(y)}) scale(${q(s*1000)/1000}) translate(-50 -52)`,P(SLIP,c,'fill-rule="evenodd"')+spark(28,30,15,c)+spark(49,15,8,c)+spark(11,45,6,c));
+  /* ── the Glass Slipper on its cushion (100 × 100), one path in one colour: the shoe with its glints cut out of it, the cushion with its
+     seam and its tassels. The lazy page takes the path apart again at every ZM: shoe, its opening, two glints, cushion, seam, and the four tassels ── */
+  const SLIP='M10,66C9,59 17,55.5 29,51.5C44,46.5 54,37 61,24C64.5,17 73,11 81,14C88,17 89.5,24 87,32C83.5,43 83,53 84.5,64L86,77H79.5L76.5,58C69,56.5 63,61 56,66.5C48,72.5 36,75 24,75C15,75 11,72 10,66ZM39,55C51,50.5 62,40 68.5,28C72,22.5 80,20 82.5,23.5C77,37 65,49 50.5,55.5C46,57.5 41,57.5 39,55ZM17,66C20.5,61.5 27,59.5 33.5,59C31,63 24.5,67.5 19,69ZM80.5,38C79,44 78.7,50 79.3,55.5C81.3,50 81.7,44 81.7,38ZM14,81C34,76.5 66,76.5 86,81C91,84 93.5,87 93.5,90.5C93.5,94.5 91,97.5 86,100C66,104 34,104 14,100C9,97.5 6.5,94.5 6.5,90.5C6.5,87 9,84 14,81ZM7,90C34,94 66,94 93,90V92.2C66,96.2 34,96.2 7,92.2ZM10,82.5C6.5,82 3.5,79.5 2,76C-1.5,79 -1,84.5 3.5,85.8C6.5,86.5 9,85 10,82.5ZM90,82.5C93.5,82 96.5,79.5 98,76C101.5,79 101,84.5 96.5,85.8C93.5,86.5 91,85 90,82.5ZM10,98.5C6.5,99 3.5,101.5 2,105C-1.5,102 -1,96.5 3.5,95.2C6.5,94.5 9,96 10,98.5ZM90,98.5C93.5,99 96.5,101.5 98,105C101.5,102 101,96.5 96.5,95.2C93.5,94.5 91,96 90,98.5Z';
+  const slipper=(c,x,y,s)=>G(`translate(${q(x)} ${q(y)}) scale(${q(s*1000)/1000}) translate(-50 -52)`,P(SLIP,c,'fill-rule="evenodd"')+spark(30,27,15,c)+spark(49,12,8,c)+spark(12,42,6.5,c));
   return {...VTK,INK,st,el,at,HEART,spark,crown,frog,frogAt,SLIP,slipper};
 })();
 
@@ -55,10 +55,13 @@ const ouOr=(mine,draw,was)=>{const m=mine&&ouArt();return m?draw(m):was();};
 /* ── 1. the Open Storybook, a shield: the field is the open book itself, its pages and the red binding round it. Charges stand a
    little smaller and higher than on the plain one, so they keep to the pages ── */
 const OU_BOOK='M50,19C39,9 20,8 7,15V90C22,86 39,90 50,112C61,90 78,86 93,90V15C80,8 61,9 50,19Z',OU_IN='M50,26.5C40,17.5 24.5,16 13.5,20.5V82.5C27,79.5 41,83.5 50,99.5C59,83.5 73,79.5 86.5,82.5V20.5C75.5,16 60,17.5 50,26.5Z';
-const ouCover=()=>VTK.keep('oucover',()=>{const {P,ln,st,lg}=OUK,C0='M50,13C38,4 17,3 2,10V97C20,92 38,95 50,118C62,95 80,92 98,97V10C83,3 62,4 50,13Z',O='fill-rule="evenodd"';
-  return `<defs>${lg('oucl',[[0,'#fff',.22],[.78,'#fff',.05],[1,'#000',.34]],1,0)+lg('oucr',[[0,'#000',.34],[.2,'#fff',.1],[1,'#000',.1]],1,0)}</defs>`+P(C0+OU_BOOK,'#9c2231',O)+P('M2,10L2,22L14,7ZM98,10V22L86,7ZM2,97V82L14,95ZM98,97V82L86,95Z','#efb93f',st(.8))
-    +P('M50,17C38,7 18,6 5,13V93C21,88.5 38.5,92 50,115C61.5,92 79,88.5 95,93V13C82,6 62,7 50,17Z'+OU_BOOK,'#fff6e0',O+' '+st(1))+ln('M6,91.5C21,87.3 38.7,90.7 50,113C61.3,90.7 79,87.3 94,91.5','#dcc291',.9)
-    +P('M50,19C39,9 20,8 7,15V90C22,86 39,90 50,112Z','url(#oucl)')+P('M50,19C61,9 80,8 93,15V90C78,86 61,90 50,112Z','url(#oucr)')+ln(OU_BOOK,OUK.INK,1.2)+ln('M50,19V112',OUK.INK,.9,'opacity=".55"')+P('M72,10.2H79.5V29L75.75,25.4L72,29Z','#d23b36',st(.9))+ln(C0,OUK.INK,1.6);});
+const ouCover=()=>VTK.keep('oucover',()=>{const {P,ln,st,lg,INK}=OUK,C0='M50,13C38,4 17,3 2,10V97C20,92 38,95 50,118C62,95 80,92 98,97V10C83,3 62,4 50,13Z',O='fill-rule="evenodd"',E='M50,17C38,7 18,6 5,13V93C21,88.5 38.5,92 50,115C61.5,92 79,88.5 95,93V13C82,6 62,7 50,17Z',two=b=>b+`<g transform="translate(100 0) scale(-1 1)">${b}</g>`;
+  return `<defs>${lg('oucl',[[0,'#fff',.26],[.3,'#fff',.1],[.8,'#fff',0],[1,'#000',.28]],1,0)+lg('oucr',[[0,'#000',.28],[.16,'#fff',.08],[.55,'#fff',.14],[1,'#000',.14]],1,0)}</defs>`+P(C0+OU_BOOK,'#9c2231',O)+P('M2,90C20,85 39,89 50,111C61,89 80,85 98,90V97C80,92 62,95 50,118C38,95 20,92 2,97Z','#6e1524')+ln('M3.6,11.5C18,5.6 37,6.6 50,15.400C63,6.6 82,5.6 96.4,11.5','#d23b36',1)
+    /* gilt corners; the leaves one on the other along the foot; the pages' own shade, and a printed rule inside their edge */
+    +two(P('M2,10V25L5,21V13C9,10.9 13,9.5 17.5,8.900L20,5.300C13.500,5.500 7.500,7.200 2,10Z','#efb93f',st(.8))+P('M2,97V81.500L5,85.500V93C9,91.800 13,91.100 17.5,91L20.5,93.600C14,93.600 8,94.900 2,97Z','#efb93f',st(.8))+ln('M3.400,20.500V11.200C7,9.500 11,8.200 15,7.500M3.400,86V93.800','#fff0b8',.7))
+    +P(E+OU_BOOK,'#f3e3be',O+' '+st(1))+ln('M6,92C21,87.800 38.700,91.200 50,113.500C61.3,91.200 79,87.800 94,92M6,91C21,86.800 38.9,90.200 50,112.300C61.1,90.200 79,86.800 94,91M6,15V90.500M94,15V90.500','#c9a568',.55)
+    +P('M50,19C39,9 20,8 7,15V90C22,86 39,90 50,112Z','url(#oucl)')+P('M50,19C61,9 80,8 93,15V90C78,86 61,90 50,112Z','url(#oucr)')+ln('M47,20.500C37,12.500 21,12 10,17V86C23,83 38,86.500 47,100.500M53,20.500C63,12.500 79,12 90,17V86C77,83 62,86.500 53,100.500','#fff',.6,'opacity=".38"')+ln(OU_BOOK,INK,1.2)+ln('M50,19V112',INK,.8,'opacity=".5"')
+    +P('M70.5,9.4H78.5V31L74.5,27L70.5,31Z','#d23b36',st(.9))+P('M75,9.800H78V29.700L75,26.800Z','#9c2231')+ln('M72.300,11V27','#f0827a',.8)+ln(C0,INK,1.6);});
 CZ_SHIELDS.storybook='Open storybook';CZ_SH_SHOP.storybook='sh-storybook';
 const ouBk=a=>!!a&&a.s==='storybook';
 czShieldPath=(f=>function(s){return s==='storybook'?OU_BOOK:f.apply(this,arguments);})(czShieldPath);
@@ -78,19 +81,25 @@ czChargeSpots=(f=>function(a){
 czCharge=(f=>function(k,c,d,flat){return k==='frogprince'?OUK.frogAt(50,98.5,.34,{c,d,sw:flat?4:4.8}):f.apply(this,arguments);})(czCharge);
 CZ_CHB.frogprince='a frog with a crown on its head and a numbered ticket in its hands';
 EMBLEMS['e-glassslipper']='Glass Slipper';if(!CZ_EMBS.includes('e-glassslipper'))CZ_EMBS.push('e-glassslipper');FG_EU.add('e-glassslipper');
-czEmblemSVG=(f=>function(e,x,y,r,col){return e==='e-glassslipper'?OUK.slipper(col,x,y,r/43):f.apply(this,arguments);})(czEmblemSVG);
+czEmblemSVG=(f=>function(e,x,y,r,col){return e==='e-glassslipper'?OUK.slipper(col,x,y,r/47):f.apply(this,arguments);})(czEmblemSVG);
 
 /* ── 4. Twenty Mattresses, a flag pattern: the first two colours the mattresses, the third their stripes and the pea. Every one of
    them sinks where somebody lies awake, and the emblem sleeps on top. ouMat is the plain stack, without the emblem's place ── */
 const ouMat=()=>VTK.mould('oumat',()=>{
-  const {q,R,P,L,C,ln}=VTK,[a,b,c,k]=['\u0002','\u0003','\u0004','\u0005'],N=10,Y=(i,x)=>188*i/N-25*(i/N)**2.2*Math.exp(-(((x-150)/(26+62*(1-i/N)))**2)),edge=i=>Array.from({length:31},(_,j)=>[j*10,Y(i,j*10)]),D=p=>p.map(v=>q(v[0])+','+q(v[1])).join('L');
-  let o=R(0,0,300,200,k),t='',u='',dots='',e='';
-  for(let i=0;i<N;i++){o+=P('M'+D(edge(i))+'L'+D(edge(i+1).reverse())+'Z',i%2?a:b);
-    if(i%2)for(let x=24+(i%4)*9;x<300;x+=36){const y=q((Y(i,x)+Y(i+1,x))/2);u+=`M${x-9},${y}Q${x},${q(y-2)} ${x+9},${y}`;dots+=`M${x},${y}h.01`;}
-    else for(let x=6;x<300;x+=12)t+=`M${x},${q(Y(i,x)+3.5)}L${x},${q(Y(i+1,x)-3.5)}`;}
+  const {q,R,P,L,C,ln}=VTK,[a,b,c,k]=['\u0002','\u0003','\u0004','\u0005'],N=10,Y=(i,x)=>188*i/N-25*(i/N)**2.2*Math.exp(-(((x-150)/(26+62*(1-i/N)))**2)),edge=(i,o=0)=>Array.from({length:31},(_,j)=>[j*10,Y(i,j*10)+o]),D=p=>p.map(v=>q(v[0])+','+q(v[1])).join('L');
+  /* four tickings, one after the other: stripes, buttons, lozenges, and dots between two lines; then the light on top of each, its shade, its piping */
+  let o=R(0,0,300,200,k),t='',u='',dots='',z='',w='',li='',sh='',e='';
+  for(let i=0;i<N;i++){const m=x=>(Y(i,x)+Y(i+1,x))/2;o+=P('M'+D(edge(i))+'L'+D(edge(i+1).reverse())+'Z',i%2?a:b);li+='M'+D(edge(i,3.1));sh+='M'+D(edge(i+1,-2.900));
+    if(i%4===0)for(let x=6;x<300;x+=12)t+=`M${x},${q(Y(i,x)+3.5)}L${x},${q(Y(i+1,x)-3.5)}`;
+    if(i%4===1)for(let x=18;x<300;x+=33){const y=q(m(x));for(const [f,g] of [[1,1],[1,-1],[-1,1],[-1,-1]])u+=`M${x+f*9},${q(y+g*4.2)}Q${x+f*5},${q(y+g*1.4)} ${x},${y}`;dots+=`M${x},${y}h.01`;}
+    if(i%4===2)for(let x=-4;x<300;x+=16)z+=`M${x},${q(m(x))}L${x+8},${q(m(x+8)-4.5)}L${x+16},${q(m(x+16))}L${x+8},${q(m(x+8)+4.5)}Z`;
+    if(i%4===3)for(let x=9;x<300;x+=15)w+=`M${x},${q(m(x))}h.01`;}
   for(let i=1;i<=N;i++)e+='M'+D(edge(i));
-  return o+ln(t,c,1.3,'opacity=".55"')+ln(u,k,1.1)+ln(dots,b,4)+L(e,k,3)+L(e,c,1.1,'transform="translate(0 -.5)"')+R(0,189,300,11,c)+L('M0,189H300',k,2)+C(150,180,9.5,c,`stroke="${k}" stroke-width="2"`)+C(147,177,2.6,'#fff','opacity=".75"');});
-FG_PAT.mattresses=(a,b,c)=>[VTK.cast(ouMat()+'<circle cx="150" cy="78" r="42" fill="\u0002" stroke="\u0004" stroke-width="3"/>',a,b,c,cuMix(a,'#150f24',.64)),150,78,.68];
+  return o+ln(t,c,2.6,'opacity=".62"')+ln(z,c,1.3,'opacity=".8"')+ln(w,c,4.4,'opacity=".85"')+ln(u,k,1.1)+ln(dots,b,4.4)+ln(dots,k,1.4)+L(li,'#fff',2.4,'opacity=".26"')+L(sh,k,3.4,'opacity=".2"')+L(e,k,3.2)+L(e,c,1.3,'transform="translate(0 -.5)"')
+    /* the bed, and the pea */
+    +R(0,189,300,11,c)+R(0,189.800,300,2.200,'#fff','opacity=".3"')+ln('M0,189H300M0,196.500H300',k,1.6)+ln('M24,193h.01M72,193h.01M228,193h.01M276,193h.01',k,2.6)+C(150,180,9.5,c,`stroke="${k}" stroke-width="2"`)+P('M141.500,182A9,9 0 0 0 158.500,182A12,12 0 0 1 141.500,182Z',k,'opacity=".3"')+C(147,177,2.6,'#fff','opacity=".8"');});
+/* the emblem has the pillow: two seams and four tassels */
+FG_PAT.mattresses=(a,b,c)=>{const P0='M109,45Q150,36 191,45Q199,78 191,111Q150,120 109,111Q101,78 109,45Z';return [VTK.cast(ouMat()+[[106,42],[194,42],[106,114],[194,114]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5" fill="\u0004" stroke="\u0005" stroke-width="1.6"/>`).join('')+`<path d="${P0}" fill="\u0002" stroke="\u0005" stroke-width="5.4" stroke-linejoin="round"/><path d="${P0}" fill="none" stroke="\u0004" stroke-width="2.4" stroke-linejoin="round"/><path d="M114,52Q150,44 180,49" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".3"/>`,a,b,c,cuMix(a,'#150f24',.64)),150,78,.68];};
 PATTERNS.mattresses=['Twenty Mattresses',3];FG_PU.mattresses='fp-mattresses';FG_PFB.mattresses='stripes';FG_UNDER.mattresses=0;
 
 /* ── 5. Mirror, Mirror, a frame: gilt leaves, and on top the face that answers. Drawn 360 wide with the flag 300 of them; a bare gilt
@@ -115,7 +124,7 @@ ctgBorder=(f=>function(g,M,o,cells,tb,col,mine){return tb!=='tb-briar'?f.apply(t
 const ouLandSVG=(te,id,a,col)=>ouOr(1,m=>m.land(te,id,a,col),()=>te==='tb-briar'?a.map(([p,b])=>`<path d="M${p}L${b}" stroke="#2c6b41" stroke-width="3" stroke-linecap="round"/>`).join(''):'');
 
 /* ── 10. Fairy Glass, for the territory on the world map ── */
-CTG_MC['#7FE0F5']=['hx-fairyglass','Fairy Glass'];
+CTG_MC['#51FBEA']=['hx-fairyglass','Fairy Glass'];
 
 /* ── 11. the Pop-Up Book, a look of the poster: the nation stands up when the book is opened ── */
 PST_LOOKS.popbook={n:'Pop-Up Book',lock:'pl-popbook',pack:'talepack',paper:'#fff6e0',ink:'#2b2138',ink2:'#6b5a73',accent:'#b3302f',veil:0,ol:'#2b2138',frame:'popbook',wash:true,

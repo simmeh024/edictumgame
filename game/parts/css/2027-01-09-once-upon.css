@@ -31,7 +31,7 @@
 @container (min-width:430px){.hero-motto.mf-braid{--ou-b:14px;--ou-t:100px;min-width:min(100%,16em);margin-top:calc(var(--ou-t)*.42);padding:31px 38px 33px calc(var(--ou-t)*.72)}}
 .hero.cd-faraway .hero-motto.mf-braid,.shp-pv .cz-mf.mf-braid{color:#fff6e0}
 .cz-mf.mf-braid{font-size:15px}
-.shp-pv .cz-mf.mf-braid{--ou-b:18px;--ou-t:170px;font-size:27px;padding:62px 46px 62px 128px}
+.shp-pv .cz-mf.mf-braid{--ou-b:16px;--ou-t:140px;max-width:calc(100% - 92px);margin-left:34px;font-size:23px;padding:50px 40px 50px 100px}
 .shp-tile .cz-mf.mf-braid{--ou-b:6px;--ou-t:44px;min-width:0;margin-left:8px;padding:14px 12px 14px 30px;font-size:9.5px;line-height:1.14}
 .rc-ul-mf.mf-braid,.pru-mf.mf-braid{min-width:0;color:#fff6e0}
 /* Home by Midnight, its colours in the Shop's little picture */
@@ -40,7 +40,7 @@
    and the number of the page under it */
 .bub.lpx.lp-i-chapter{isolation:isolate;min-width:min(290px,100%);min-height:200px;padding:58px 36px 88px 60px;background:none;border-color:transparent;font-optical-sizing:auto}
 .bub.lpx.lp-i-chapter.has-pm{padding-top:106px}.bub.lpx.lp-i-chapter.has-pm::after{background-position:calc(50% + 12px) 78px,calc(50% + 13px) calc(100% - 6px)}.bub.lpx.lp-i-chapter.has-pm .dm-pm{top:28px;right:32px}
-.bub.lpx.lp-i-chapter::before{content:'';position:absolute;z-index:-1;inset:0;border:0 solid transparent;border-image:var(--ou-page,linear-gradient(90deg,#d9bd8c,#fff6e0 30%,#fff8e8)) 90 90 50 110 fill/60px 60px 33px 73px/0 stretch}
+.bub.lpx.lp-i-chapter::before{content:'';position:absolute;z-index:-1;inset:0;border:0 solid transparent;border-image:var(--ou-page,linear-gradient(90deg,#d9bd8c,#fff6e0 30%,#fff8e8)) 90 90 64 110 fill/60px 60px 42px 73px/0 stretch}
 .bub.lpx.lp-i-chapter::after{content:'';position:absolute;z-index:-1;inset:0;background:var(--ou-chap,none) calc(50% + 12px) 33px/min(230px,calc(100% - 150px)) auto no-repeat,var(--ou-wood,none) calc(50% + 13px) calc(100% - 6px)/min(400px,calc(100% - 78px)) auto no-repeat;pointer-events:none}
 .bub.lpx.lp-i-chapter p:not(.dm-note-h){font-weight:500;line-height:1.52}
 /* the Poisoned Apple, set down on the edge of the letter */
@@ -55,4 +55,4 @@
 /* Under the Covers, a nameplate: a quilt, and who is in it; the same by day and by night */
 .np-covers,.rgc-lw .rgc-nm.np-covers{--np-b:transparent;--np-i:#2b2138;--np-g:transparent;border:0;padding:8px 24px 8px 39px;min-width:52px;text-align:center;font:700 1.02em/1.2 'Bodoni Moda',Georgia,serif;font-optical-sizing:auto;letter-spacing:.01em;background:none;border-image:var(--ou-plate,linear-gradient(#fff6e0,#fff6e0)) 0 30 0 54 fill/0 19px 0 34px/0 round stretch}
 .shp-tile .shp-chat .np-covers{font-size:11.5px;padding:5px 15px 5px 27px;border-image-width:0 13px 0 24px}
-@media (max-width:600px){.shp-pv .shop-pv-hero:has(.cd-faraway){zoom:.36}.shp-pv .shp-a[data-k="paper"]:has(.lp-i-chapter){zoom:.66}.shp-pv .cz-mf.mf-braid{--ou-t:120px;--ou-b:14px;font-size:20px;padding:42px 30px 42px 90px}}
+@media (max-width:600px){.shp-pv .shop-pv-hero:has(.cd-faraway){zoom:.36}.shp-pv .shp-a[data-k="paper"]:has(.lp-i-chapter){zoom:.66}.shp-pv .cz-mf.mf-braid{--ou-t:104px;--ou-b:13px;max-width:calc(100% - 56px);margin-left:22px;font-size:18px;padding:36px 28px 36px 74px}}

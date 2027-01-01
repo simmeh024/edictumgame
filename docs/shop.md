@@ -591,6 +591,10 @@ cleaners of a save drop a piece they do not know; everything that does not have 
 `game/lazy/ouart.js`, asked for by the first piece that is about to show (`ouArt`); the card backs are in
 `functions/parpari-core.js`. `test/once-upon.test.mjs` and `test/once-upon.mjs`.
 
+- **How it is drawn**: flat colours with one thin dark line, the light from the upper left. Every form has a lit and a shaded side in a
+  colour of its own (no gradients for shape, no filters), and figures have a face that does something. The whole pack was drawn a
+  second time on 1 January 2027 (the owner: "redraw everything to make it look one step better"), so the design sheet shows the
+  older drawings.
 - **The Prince in Waiting** is a frog with a crown and a numbered ticket: the charge on the arms, the cover in the Shop, a figure
   in front of the poster, a guest in the office, and the coachman of the Midnight Galop.
 - **The poster** (`PST_LOOKS.popbook`) is a pop-up book: the nation is cut out of the map and stands up from the page on a raised
