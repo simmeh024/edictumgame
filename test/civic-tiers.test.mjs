@@ -173,7 +173,7 @@ test('the rest of the game reads the new lines',()=>{
   assert.match(cap,/if\(ct\.tr&&typeof ct2Cap==='function'\)ct2Cap\(ct,q\);/);assert.match(cap,/q\.stores\?1-q\.stores\+q\.stores\*food:0\.5\+0\.5\*food/);assert.match(cap,/s\.health\/500\*\(1\+q\.phi\)/);
   const war=cut('function wrCityMood(','cxMood=(f=>');
   assert.match(war,/ct2LineOf\(ct,'farm'\)==='stores'\?'food':''/);assert.match(war,/ww\/\(hf\?10:5\)/);
-  assert.match(source,/v=wl>0\?v\+dt\*WW_DAY\*wl\*\(1-\(typeof ct2Cinema==='function'\?ct2Cinema\(n,now\):0\)\):v-dt\*WW_PEACE;/);
+  assert.match(source,/k=WW_DAY\*\(1-\(typeof ct2Cinema==='function'\?ct2Cinema\(n,now\):0\)\);/);
   assert.match(cut('function wwState(','function wwMeter('),/rate=at\?WW_DAY\*mult\*\(1-slow\)/);
   assert.match(line('function bldRoom('),/B\.room\*\(B\.xl&&B\.xl\.room\?tq\.t>=3&&typeof tierSp==='function'\?tierSp\(tq\.t,ct\.ug&&ct\.ug\[k\]\):ct\.ug&&ct\.ug\[k\]\?CX_LV\[ct\.ug\[k\]\]:1:1\)/);
   assert.match(source,/sm=tq\.t>=3&&typeof tierSp==='function'\?tierSp\(tq\.t,ct\.ug&&ct\.ug\[key\]\):lm;if\(B\.xl\.room&&sm>1\)a\.room=/);

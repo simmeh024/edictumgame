@@ -8,9 +8,10 @@
 //   3. a guest sign-in that failed is tried again, and once it works the page reloads into the region (src/shim.js);
 //   4. a page frozen by its own drawing waits its own time for the sign-in, and starts in the region (src/shim.js).
 //   5. what is settled for good (a land deal called off, a capital taken off the map) waits for the server's own lists.
+//   6. land credits are spent automatically on the server's own map, never on this browser's older copy of it.
 // Run with: npm run test:offline-land
 // (that is: python3 build.py && firebase emulators:exec --only auth,firestore,functions,hosting "node test/offline-land-e2e.mjs")
-import { BASE, OUT, check, finish, until, sleep, player, open, ready, found, settle, nav, text, clearEmulators, nationDoc, localNation, czPicker, closePicker, restGet, FS_HOST, PROJECT } from './lib.mjs';
+import { BASE, OUT, check, finish, until, sleep, player, open, ready, found, settle, nav, text, clearEmulators, nationDoc, localNation, czPicker, closePicker, restGet, FS_HOST, FN_HOST, PROJECT } from './lib.mjs';
 
 /* the hexes a player's map gives a nation */
 const landOf = (p, id) => p.evaluate(id => {
@@ -153,8 +154,10 @@ const [uidH, uidF] = await Promise.all([H, F].map(p => p.evaluate(() => G.S.uid)
 const move = (p, c, claim) => p.evaluate(([c, claim]) => { G.S.moving = 'a test'; const n = G.clone(G.S.nation); n.loc = G.locOf(c); n.cities = n.cities.map((x, k) => k ? x : { ...x, c }); if (claim) n.claims = (n.claims || []).concat({ c: claim, t: Date.now() }); G.commit(n); }, [c, claim]);
 await Promise.all([move(H, pick.cap, 0), move(F, pick.home, pick.hex)]);
 check('Highmoor stands on one, and Southfen claims the other as well', !!(await until(async () => { const f = await nationDoc(uidF), h = await nationDoc(uidH); return f && h && f.rec.claims.some(e => e.c === pick.hex) && JSON.stringify(h.rec.loc) === JSON.stringify(await H.evaluate(c => G.locOf(c), pick.cap)); }, 20000)));
-/* a land deal agreed by which Southfen gives that hex to Highmoor; its page cannot reach the server for it meanwhile */
-await F.ctx.route(/:5001\//, r => r.abort());
+/* a land deal agreed by which Southfen gives that hex to Highmoor; neither page can reach the server
+   for it meanwhile (Highmoor's could until 2 January 2027, and on a busy machine it had the time to call the deal off, rightly then) */
+const FNS = new RegExp(':' + FN_HOST.split(':').pop() + '/');
+for (const x of [F, H]) await x.ctx.route(FNS, r => r.abort());
 const dealId = uidF + '_oldlists12', S = v => ({ stringValue: v }), I = v => ({ integerValue: String(v) }), t0 = Date.now(), dealOf = async () => (await restGet('land/' + dealId)).body?.fields || {};
 await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/land/${dealId}`, { method: 'PATCH', headers: { authorization: 'Bearer owner', 'content-type': 'application/json' }, body: JSON.stringify({ fields: { reg: S(await F.evaluate(() => G.S.nation.reg || G.REG.id)), k: S('deal'), a: S(uidF), an: S('Southfen'), b: S(uidH), bn: S('Highmoor'), ga: { arrayValue: { values: [I(pick.hex)] } }, gb: { arrayValue: {} }, pa: { mapValue: {} }, pb: { mapValue: {} }, st: S('agreed'), t: I(t0), x: I(t0 + 6e8), at: I(t0) } }) });
 const has = p => p.evaluate(([u, l]) => { const n = G.S.world[u]; return !!n && l.every(c => n.claims.some(e => e.c === c)); }, [uidA, both]);
@@ -163,13 +166,33 @@ await sleep(1500); await Promise.all([H.close(), F.close()]);
 await A.evaluate(l => { const n = G.clone(G.S.nation); n.claims = n.claims.filter(e => !l.includes(e.c)); G.commit(n); }, both);
 check('Eastmere gives both up', !!(await until(async () => (await claimsOf(uidA)).length === 0, 20000)));
 check('so both stand by right, on a page that is up to date', !!(await until(async () => (await landOf(A, uidH) || []).includes(pick.cap) && (await landOf(A, uidF) || []).includes(pick.hex), 20000)));
-await F.ctx.unroute(/:5001\//);
+for (const x of [F, H]) await x.ctx.unroute(FNS);
 /* the pages again, watched from their first moment. A claim's server time is kept on the device from its second day on
    (RACE.c), so it is there at once, and the page's own step may fall at any moment: it is taken at every one */
 const watch = ({ u, l, cap }) => { const seen = window.__old = { claim: 0, steps: 0 }; setInterval(() => { try { const L = G.LAND(), n = G.S.world && G.S.world[u]; for (const e of l) L.RACE.c.set('c' + e.c + ':' + u, [e.t, e.t, Date.now() + 8 * 864e5]); if (n && n.claims.some(e => e.c === cap)) seen.claim++; if (G.S.nation) { seen.steps++; L.capLift(); } } catch (e) {} }, 15); };
 const again2 = await Promise.all([H, F].map(async x => { await x.ctx.addInitScript(watch, { u: uidA, l: old, cap: pick.cap }); const p = await x.ctx.newPage(); await open(p); return p; }));
-check('Southfen’s land deal is carried out, not called off as lost', await until(async () => { const D = await dealOf(); return D.st && D.st.stringValue !== 'agreed'; }, 60000) && (await dealOf()).st.stringValue === 'done', JSON.stringify(await dealOf()).slice(0, 300));
+check('Southfen’s land deal is carried out, not called off as lost', await until(async () => { const D = await dealOf(); return D.st && D.st.stringValue !== 'agreed'; }, 60000) && (await dealOf()).st.stringValue === 'done', JSON.stringify(await dealOf().then(d => [d.st, d.why, d])).slice(0, 400));
 const seen = await Promise.all(again2.map(p => p.evaluate(() => window.__old))); check('though both pages opened on the old claims', seen.every(s => s.claim > 0 && s.steps > 0), JSON.stringify(seen));
 const h2 = await nationDoc(uidH); check('and Highmoor’s capital is still on the map', !!h2.rec.loc && !h2.rec.rsx && await again2[0].evaluate(() => !!G.S.nation.loc && !G.S.nation.rsx), JSON.stringify({ loc: h2.rec.loc, rsx: h2.rec.rsx }));
+/* ── 6: land credits are spent automatically on the server's map alone ──
+   Southfen is away while Eastmere claims the hexes its game would have chosen next. Its page opens on this browser's copy, where
+   they are free: on 1 January 2027 a nation 24 days away claimed 240 such hexes in its first seconds (docs/coming-back.md) */
+const S6 = again2[1], plan6 = await S6.evaluate(() => { const n = G.S.nation, cr = G.LK.landCredits(n); return { cr, cells: G.LK.autoPlan(G.territory(), cr) }; });
+check('Southfen has land credits, and free land to spend them on', plan6.cr > 0 && plan6.cells.length > 0, JSON.stringify(plan6));
+await S6.close();
+/* all but the two nearest, which stay free; of those it claims, Eastmere holds the ones that join its land */
+const gone = plan6.cells.slice(2), heldA = () => A.evaluate(l => { const T = G.territory(), me = T.byId[G.S.uid]; return l.filter(c => T.owner[c] === me); }, gone);
+await A.evaluate(l => { const n = G.clone(G.S.nation), t = Date.now(); n.claims = (n.claims || []).concat(l.map((c, k) => ({ c, t: t + k }))); G.commit(n); }, gone);
+const claimed6 = async u => ((await nationDoc(u))?.rec.claims || []).map(e => e.c);
+check('Eastmere claims the rest meanwhile', !!(await until(async () => { const l = await claimed6(uidA); return gone.every(c => l.includes(c)); }, 40000)) && (await heldA()).length > 5, JSON.stringify(await heldA()));
+/* asked every moment from the first, until it has spent them; what stood on its map then is kept */
+const watch6 = ({ u, l }) => { const seen = window.__auto = { old: 0, oldSpent: 0, spent: 0 }; setInterval(() => { if (!window.G) return; try { const n = G.S.world && G.S.world[u]; if (!G.S.nation || !n || G.S.mode !== 'world' || seen.spent) return;
+  const old = !l.every(c => n.claims.some(e => e.c === c)), was = (G.S.nation.claims || []).length; if (old) seen.old++; if (!G.WH.claimAuto(true)) return;
+  seen.spent++; if (old) seen.oldSpent++; seen.mine = G.S.nation.claims.slice(was).map(e => e.c); } catch (e) { seen.err = String(e); } }, 15); };
+await F.ctx.addInitScript(watch6, { u: uidA, l: gone }); const F6 = await F.ctx.newPage(); await open(F6);
+const seen6 = () => F6.evaluate(() => window.__auto);
+check('its game is asked to spend them from its first moment, and does once the server’s map is in', !!(await until(async () => (await seen6()).spent > 0, 40000)), JSON.stringify(await seen6()));
+const s6 = await seen6(), his = await heldA(); check('not while it stood on the old copy', s6.old > 0 && s6.oldSpent === 0 && !s6.err, JSON.stringify(s6));
+check('so they went on free land, and on none that Eastmere holds', s6.mine?.length > 0 && !s6.mine.some(c => his.includes(c)), JSON.stringify({ mine: s6.mine, his }));
 await sleep(300);
 await finish();

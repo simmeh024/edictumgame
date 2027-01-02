@@ -13,7 +13,7 @@ const quietMs=(k,d)=>Math.max(1000,Number(window[k])||d);/* EDICTUM_QUIET_HIDDEN
 function quietListen(q,next,err){const s={q,next,err,off:null,back:false};QUIET.subs.push(s);if(!QUIET.off)quietOn(s);}
 function quietOn(s){s.off=s.q.onSnapshot(qs=>{if(s.back&&qs&&qs.fromCache)return;s.back=false;s.next(qs);},e=>{s.back=false;if(s.err)s.err(e);});}
 function quietSleep(){if(QUIET.off||!QUIET.subs.length)return;QUIET.off=true;for(const s of QUIET.subs){try{if(s.off)s.off();}catch(e){}s.off=null;}}
-function quietWake(){if(!QUIET.off)return;QUIET.off=false;for(const s of QUIET.subs){s.back=true;quietOn(s);}}
+function quietWake(){if(!QUIET.off)return;QUIET.off=false;landSince=Date.now();for(const s of QUIET.subs){s.back=true;quietOn(s);}}
 /* a redraw a snapshot asks for, kept for the player's return while the tab is in the background */
 function quietRender(f){if(document.hidden){QUIET.owe=true;return;}(f||render)();}
 function quietPaint(){if(!S.nation||S.view==='map'){updateMapPanel();redrawMaps();if(!S.nation)updateFoundLife();}else if(!S.spyRolling)render();}
@@ -224,6 +224,7 @@ async function connect(){
        holds some: a listener is not told when the server merely confirms that copy), not the empty stand-in for an
        error: settling and claiming may go ahead (landWait) */
     if(regQS!==none&&(regQS.fromCache===false||regQS.docs.length>0)&&!worldHeardAt){worldHeardAt=Date.now();setTimeout(landTick,0);}
+    if(regQS!==none&&!regQS.fromCache)worldSureAt=Date.now();
     /* saved from another device: the region has only its shared half, so load it whole */
     if(PV){if(w[S.uid]&&(w[S.uid].updatedAt||0)>(S.nation&&S.nation.updatedAt||0))pvLoad(S.db).catch(()=>{});}else{ownLatest=w[S.uid]||ownLatest;syncOwnNation();}
     /* the map: held while it moves, grouped, and only when it shows (mapSaves) */
@@ -328,6 +329,19 @@ function sureOf(key,on,now){
   if(!on){delete SURE[key];return false;}
   if(!SURE[key]){SURE[key]=now;if(S.mode==='world'&&typeof landKick==='function'&&now-sinceAsk>=SINCE_AGAIN){sinceAsk=now;landKick();}}
   return regionSince(SURE[key],true);
+}
+/* The server's own list of the region's nations is on the map, as of this visit: since the page opened, or since it took its
+   listeners up again after a quiet spell (quietWake). What the game does for a player by itself waits for it: land credits
+   spent automatically, and what an absence has done (the days without new attacks, war weariness). worldHeardAt is not
+   enough: it is set by this browser's copy of the region too, however old. On 1 January 2027 a player came back after 24
+   days, and in its first seconds the game claimed 240 hexes that had been free in that copy, all of them other nations'
+   since; and it saw none of the 101 hexes lost meanwhile, so the days without new attacks never came. The sieges as well
+   (wrHeard), unless they cannot be read. ask: read the region again when nothing has come for ten seconds (regionSince) */
+let worldSureAt=0,landSince=1;
+function landSure(ask){
+  if(S.mode!=='world')return true;
+  if(QUIET.off)return false;
+  return regionSince(landSince,ask)&&worldSureAt>=landSince&&(wrHeard()||!!WR.err);
 }
 async function ownCheck(){
   if(S.mode!=='world'||!S.db||!S.uid||!S.nation||document.hidden||QUIET.off||ownSyncBusy||remoteBusy||remoteDirty||conflictPending)return;
