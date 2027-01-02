@@ -44,6 +44,7 @@ import { m1000LineClear, dblSet, DBL_DOC } from './m1000.js';
 import { councilAdmin, WAC_ADMIN_OPS } from './council.js';
 import { mentorAdmin, MT_ADMIN_OPS } from './mentors.js';
 import { surveyAdmin } from './survey.js';
+import { roleplayAdmin } from './roleplay.js';
 import { ADMIN_ONLINE_MS, onlineHistory, onlineRange } from './online-log.js';
 import { FADE, DAY, fadeClock, fadeStage } from './fade-rules.js';
 import { frAdmin, FR_ADMIN_OPS, fadeHoldOf } from './forbidden.js';
@@ -1125,6 +1126,8 @@ export const adminConsole = onCall({ region: 'europe-west1', minInstances: WARM,
   if (d.op === 'statsNation') return statsNation(db, d);
   // the player survey (functions/survey.js): its switch, its results, the note for those who answered
   if (d.op === 'survey') return surveyAdmin(db, actor, d);
+  // who signed up for the roleplay region (functions/roleplay.js)
+  if (d.op === 'rpSignups') return roleplayAdmin(db);
   if (d.op === 'audit') return audit(db, d);
   if (d.op === 'region') return setRegion(db, actor, d);
   if (d.op === 'regionDefault') return setDefaultRegion(db, actor, d);
