@@ -272,12 +272,14 @@ function inspectPanel(T,cell){
   const t=MAP.T[cell],head=t>=2?`${esc(terrName(cell))} on ${esc(landName(cell))}`:isLake(cell)?`Lake in ${esc(lakeShore(cell))}`:esc(TERRAIN[t]||'Sea');
   return `<div class="insp"><div class="insp-top"><p class="eyebrow">Tile inspector</p><button class="insp-x" data-act="insp-close" aria-label="Close the tile inspector">×</button></div><h2 class="mp-h">${head}</h2>${inspectFacts(T,cell,true)}${inspStatus(T,cell)}</div>`;
 }
-/* the same facts under the other panels: your own hex, a claimable block, a nation's land, a target */
+/* the same facts under the other panels: your own hex, a claimable block, a nation's land, a target. Open wherever the
+   panel above is about something else than the hex (a nation, a target, a discovery), so every hex says what is on it;
+   your own hex says it above, and keeps them folded. What the player folds or opens is kept for the visit (data-uxk) */
 MAP_PANEL.push(ctx=>{
   const c=S.mapInspect;if(c==null||c<0||!S.nation||cellOf(S.nation.loc)<0)return '';
   if(S.mapCell==null&&S.mapTarget==null&&!S.mapClaim&&S.mapSel==null)return '';
   if(S.mapSite!=null&&SITES[S.mapSite]&&SITES[S.mapSite].c!==c)return '';
-  const T=territory();return `<details class="insp-more"${S.mapClaim?' open':''}><summary>Tile details</summary>${inspectFacts(T,c)}</details>`;
+  const T=territory();return `<details class="insp-more" data-uxk="tile"${S.mapClaim||S.mapSite!=null||S.mapSel!=null||S.mapTarget!=null?' open':''}><summary>Tile details</summary>${inspectFacts(T,c)}</details>`;
 });
 document.addEventListener('click',e=>{
   const b=e.target&&e.target.closest&&e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
@@ -288,7 +290,7 @@ document.addEventListener('click',e=>{
   const cells=a==='insp-one'?[c]:blockPlan(T,BLOCKS.of[c],c).slice(0,cr);
   writeClaims(cells,`${S.nation.name} has claimed ${cells.length===1?'a hex':cells.length+' hexes'} ${placePhrase(cells[0])}.`);
 });
-HELP_EXT.push({k:'inspect',t:'The tile inspector',body:()=>`<p>Click any hex on the map to see what is known about it: its terrain, landmass, climate and daily yields, who holds it and how (a starting core, a claim, a conquest or land reclaimed from the sea), any city, discovery, river, lake or weather, and how far it lies from your capital. Free land next to your borders can be claimed from there with a land credit, one hex at a time or a whole block, and so can a lake: water shut in by land, which your colour covers more faintly.</p><p>Your starting core of ${CORE_HEXES} hexes is always free. Land you claim costs one credit a hex.</p>`});
+HELP_EXT.push({k:'inspect',t:'The tile inspector',body:()=>`<p>Click any hex on the map to see what is known about it: its terrain, landmass, climate and daily yields, who holds it and how (a starting core, a claim, a conquest or land reclaimed from the sea), any city, discovery, river, lake or weather, and how far it lies from your capital. Free land next to your borders can be claimed from there with a land credit, one hex at a time or a whole block, and so can a lake: water shut in by land, which your colour covers more faintly.</p><p>A hex of your own says how its land ranks among all you hold, whatever stands on it. On another nation’s land, and on a discovery, the same facts stand under Tile details.</p><p>Your starting core of ${CORE_HEXES} hexes is always free. Land you claim costs one credit a hex.</p>`});
 /* run the repair soon after load, once the record (local or shared) has settled */
 {let lcfxTries=0;const lcfxT=setInterval(()=>{try{if(++lcfxTries>30){clearInterval(lcfxT);return;}const n=S.nation;if(!n||!n.name||S.moving||cellOf(n.loc)<0)return;if(n.lcfx){clearInterval(lcfxT);return;}if(window.claude&&typeof window.claude.use==='function'&&S.mode!=='world'&&lcfxTries<6)return;commit(clone(n));clearInterval(lcfxT);}catch(e){}},2000);}
 

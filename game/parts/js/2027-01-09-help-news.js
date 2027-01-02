@@ -6,6 +6,7 @@
    the parts; run it when the guide's texts change. A topic it lacks shows no date. */
 /*@lazy help*/
 const HELP_NEW=[
+  {d:'2027-01-02',t:'Every hex says how good it is',x:'Select any hex of your land, also near a city or under one, to see how its land ranks among all you hold. Your three best places are listed beside the map.',k:'cities'},
   {d:'2027-01-02',t:'Demolish on the Moon',x:'A building on the Moon can be demolished, at once. Up to a quarter of its price comes back in the first 48 hours, less by the hour, and nothing after that.',k:'space'},
   {d:'2027-01-02',t:'Edicts without pictures',x:'The drawings on your edicts can be turned off, under Your layout in Settings › Display.',k:'issues'},
   {d:'2027-01-01',t:'Edicts that leave a keepsake',x:'A hundred edicts now also bring a small design for Customise, a different one for each answer: an epithet, a decree stamp, a banner pattern or a marker over your capital.',k:'issues'},
