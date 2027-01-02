@@ -107,9 +107,9 @@ try {
 
   /* the nation's own panel lists the three sites; each selects its hex */
   await page.click('#map-panel [data-act="map-desel"]'); await sleep(300);
-  const box = await page.evaluate(() => [...document.querySelectorAll('#map-panel .site-pins [data-act="ct-site-map"]')].map(b => +b.dataset.c));
+  const box = await page.evaluate(() => [...document.querySelectorAll('#map-panel .site-box:not(.land-box) .site-pins [data-act="ct-site-map"]')].map(b => +b.dataset.c));
   check('your territory’s panel lists the three suggested sites', box.join() === S0.join(), JSON.stringify(box));
-  await page.click('#map-panel .site-pins li:nth-child(3) [data-act="ct-site-map"]'); await sleep(400);
+  await page.click('#map-panel .site-box:not(.land-box) .site-pins li:nth-child(3) [data-act="ct-site-map"]'); await sleep(400);
   check('a site in that list selects its hex', await page.evaluate(c => window.__game.S.mapCell === c, S0[2]));
 
   /* a hex too close to the capital keeps the short Nearby line */
