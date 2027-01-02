@@ -542,7 +542,7 @@ async function ownGone(){
   const n=S.nation,m=S.mod&&S.mod[S.uid];
   if(!n){conflictCopy=0;publishSync();return;}
   goneFounded=n.founded||0;
-  if(m&&m.removed&&(n.founded||0)<m.removed){conflictCopy=0;modRemoved(m);publishSync();return;}
+  if(m&&m.removed&&(n.founded||0)<m.removed&&!modMoved(m,n)){conflictCopy=0;modRemoved(m);publishSync();return;}
   const kept=conflictCopy||keepUnsaved(n);conflictCopy=0;
   S.nation=null;saveLocal(null);S.view='nation';S.draft=newDraft();S.openIssue=null;S.result=null;S.settings=null;
   render();publishSync();

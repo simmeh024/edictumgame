@@ -75,7 +75,7 @@ test('game and server mean the same region and the same moment, and the region i
 
 /* the part alone, with what it uses of the game */
 function part(over = {}) {
-  const c = { S: { mode: 'world', nation: {}, view: 'nation' }, OBS: null, PV: null, REG_BY_ID: { [RP_REG]: { name: 'The Crownlands [RP]' } }, regName: id => c.REG_BY_ID[id].name, myId: () => 'me', num0: v => Number.isFinite(v) ? v : 0,
+  const c = { S: { mode: 'world', nation: {}, view: 'nation' }, OBS: null, PV: null, REG: { id: 'meridian' }, REG_BY_ID: { [RP_REG]: { name: 'The Crownlands [RP]' } }, regName: id => c.REG_BY_ID[id].name, myId: () => 'me', num0: v => Number.isFinite(v) ? v : 0,
     esc: s => String(s), fmtDate: () => '3 Jan 2027', localStorage: { m: {}, getItem(k) { return this.m[k] ?? null; }, setItem(k, v) { this.m[k] = v; } }, document: { addEventListener() {}, getElementById: () => null }, asked: [],
     mtrCall: d => { c.asked.push(d.op);return Promise.resolve({ ok: true, t: 0 }); }, quietRender() {}, render() {}, toast() {}, myFall: () => null, setTimeout: f => c.later.push(f), later: [], nationView: () => '<p>page</p>', VIEWS_EXT: { world: () => '<p>page</p>', greatmap: () => '<p>page</p>', council: () => '<p>page</p>' }, Date: class extends Date { static now() { return c.now; } }, now: NOW, ...over };
   c.Date.UTC = Date.UTC;vm.createContext(c);vm.runInContext(game + ';this.X={RPS,rpsKeep,rpsForm,rpsBar,rpsAsk,nationView,world:()=>VIEWS_EXT.world(1),greatmap:()=>VIEWS_EXT.greatmap(1),council:()=>VIEWS_EXT.council(1)};', c);return c;
@@ -83,7 +83,7 @@ function part(over = {}) {
 test('the bar tops the player’s own page until the region opens, and nobody else’s', () => {
   const top = c => c.X.nationView().startsWith('<section class="rps-bar"');
   assert.ok(top(part()));assert.ok(top(part({ now: RP_OPEN - 1 })));assert.ok(!top(part({ now: RP_OPEN })));
-  for (const o of [{ OBS: 'aurelia' }, { PV: {} }, { S: { mode: 'local', nation: {} } }, { S: { mode: 'readonly', nation: {} } }, { myFall: () => ({}) }]) assert.equal(part(o).X.nationView(), '<p>page</p>', JSON.stringify(Object.keys(o)));
+  for (const o of [{ OBS: 'aurelia' }, { PV: {} }, { S: { mode: 'local', nation: {} } }, { S: { mode: 'readonly', nation: {} } }, { myFall: () => ({}) }, { REG: { id: RP_REG } }]) assert.equal(part(o).X.nationView(), '<p>page</p>', JSON.stringify(Object.keys(o)));
 });
 test('the same bar tops the World page and the Great Map, and no other page', () => {
   const c = part();for (const v of ['world', 'greatmap']) { assert.equal(c.X[v](), c.X.rpsBar() + '<p>page</p>', v);assert.equal(part({ now: RP_OPEN }).X[v](), '<p>page</p>');assert.equal(part({ OBS: 'aurelia' }).X[v](), '<p>page</p>');assert.equal(part({ myFall: () => ({}) }).X[v](), '<p>page</p>'); }

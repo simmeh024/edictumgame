@@ -42,9 +42,10 @@ import { onceAdmin, onceStatus } from './once.js';
 import { recruitHeld, recruitRule, recruitNoteClear, rcEventSet, recruitInfo } from './recruit.js';
 import { m1000LineClear, dblSet, DBL_DOC } from './m1000.js';
 import { councilAdmin, WAC_ADMIN_OPS } from './council.js';
-import { mentorAdmin, MT_ADMIN_OPS } from './mentors.js';
+import { mentorAdmin, mtLeftDesk, MT_ADMIN_OPS } from './mentors.js';
 import { surveyAdmin } from './survey.js';
 import { roleplayAdmin, RP_REG } from './roleplay.js';
+import { rpList, rpAct } from './roleplay-move.js';
 import { ADMIN_ONLINE_MS, onlineHistory, onlineRange } from './online-log.js';
 import { FADE, DAY, fadeClock, fadeStage } from './fade-rules.js';
 import { frAdmin, FR_ADMIN_OPS, fadeHoldOf } from './forbidden.js';
@@ -137,14 +138,14 @@ async function player(db, uid) {
   const d = n.data() || {}, more = await overview(db, uid, d, acct, shop);
   // the one-time sign-in link waiting for this player, if any (functions/once.js)
   const once = acct ? await onceStatus(db, uid, await getAuth().getUser(uid).catch(() => null)) : null;
-  return { ...more, once, uid, exists: n.exists, name: d.name || ban.get('name') || mod.get('name') || uid, reg: d.reg || '', pop: d.pop ?? null, revision: d.rev || 0, savedAt: ms(d.ts), banned: ban.exists, banUntil: banUntil(ban), banOver: ban.exists && banOver(banUntil(ban)), hidden: mod.get('hidden') === true, rename: mod.get('rename') === true, removed: mod.get('removed') || 0, note: ban.get('note') || mod.get('note') || '', account: acct, staffNote: staffNote(notes), club: clubState(shop, comp), packs: packState(shop, grant), watch: watchState(watch), sessions: sessions.docs.map(s => { const { expiresAt, ...value } = s.data(); return { id: s.id, ...value, t: ms(s.get('t')) }; }) };
+  return { ...more, once, uid, exists: n.exists, name: d.name || ban.get('name') || mod.get('name') || uid, reg: d.reg || '', pop: d.pop ?? null, revision: d.rev || 0, savedAt: ms(d.ts), banned: ban.exists, banUntil: banUntil(ban), banOver: ban.exists && banOver(banUntil(ban)), hidden: mod.get('hidden') === true, rename: mod.get('rename') === true, removed: mod.get('removed') || 0, moving: !n.exists && !!mod.get('rp'), note: ban.get('note') || mod.get('note') || '', account: acct, staffNote: staffNote(notes), club: clubState(shop, comp), packs: packState(shop, grant), watch: watchState(watch), sessions: sessions.docs.map(s => { const { expiresAt, ...value } = s.data(); return { id: s.id, ...value, t: ms(s.get('t')) }; }) };
 }
 /* What a moderator sees when they look a player up from the report queue or a region's chat: the nation, how it has
    been moderated, the reports by and about it, the staff's case file and the admin actions already taken — enough to
    judge a report. Nothing of the account behind it: no sign-ins, no address, no other accounts seen from it, no
    purchases, no sign-in links, no session reports. Built from a list of its own, so nothing new leaks by accident. */
 export const MOD_FIELDS = ['uid', 'exists', 'name', 'reg', 'pop', 'revision', 'savedAt', 'banned', 'banUntil', 'banOver',
-  'hidden', 'rename', 'removed', 'note', 'nation', 'reports', 'actions', 'staffNote', 'watch'];
+  'hidden', 'rename', 'removed', 'moving', 'note', 'nation', 'reports', 'actions', 'staffNote', 'watch'];
 async function modPlayer(db, uid) {
   const p = await player(db, uid), out = { mod: true };
   for (const k of MOD_FIELDS) if (k in p) out[k] = p[k];
@@ -152,7 +153,7 @@ async function modPlayer(db, uid) {
 }
 /* An ambassador's look at a player (18 Dec 2026): the nation's side alone. The case file (reports, the staff's note,
    the watchlist, admin actions) stays a moderator's. Built from its own list, a subset of MOD_FIELDS */
-export const AMB_FIELDS = ['uid', 'exists', 'name', 'reg', 'pop', 'savedAt', 'banned', 'banUntil', 'hidden', 'rename', 'removed', 'nation'];
+export const AMB_FIELDS = ['uid', 'exists', 'name', 'reg', 'pop', 'savedAt', 'banned', 'banUntil', 'hidden', 'rename', 'removed', 'moving', 'nation'];
 async function ambPlayer(db, uid) {
   const p = await modPlayer(db, uid), out = { mod: true, amb: true };
   for (const k of AMB_FIELDS) if (k in p) out[k] = p[k];
@@ -566,7 +567,7 @@ async function setRegion(db, actor, data) {
 async function setDefaultRegion(db, actor, data) {
   const target = text(data.reg, 40);
   if (target && !REGIONS.has(target)) throw new HttpsError('invalid-argument', 'Choose a region.');
-  // new visitors start there, and nobody founds a nation in the roleplay region (docs/roleplay-region.md)
+  // new visitors start there, and nobody founds a nation in the roleplay region (functions/roleplay-move.js rpGate)
   if (target === RP_REG) throw new HttpsError('failed-precondition', 'New visitors cannot start in the roleplay region.');
   const event = db.collection('adminAudit').doc();
   await db.runTransaction(async tx => {
@@ -602,6 +603,8 @@ export const AMB_ACTIONS = ['support_reply'];
 /* How long a ban lasts, in days; 0 is until an admin lifts it (functions/bans.js explains how one is lifted). */
 export const BAN_DAYS = [1, 3, 7, 30, 90, 0];
 const banUntil = b => +b.get('until') || 0;
+/* the nations they welcomed go back on the Mentor Desk's list (functions/mentors.js); the role is gone whether that works or not */
+const leftDesk = (db, uid) => mtLeftDesk(db, uid).catch(e => console.warn('admin: freeing the newcomers failed:', e.message));
 /* an admin appoints a moderator, or stands one down: the custom claim mod (the player's game sees it at the next load) and
    staff/<uid> {t, m: true}, which shows the other players the green Mod pill at once. A moderator is no longer an
    ambassador (setAmb): the moderator's powers hold the ambassador's */
@@ -619,6 +622,7 @@ async function setMod(db, actor, data) {
   else if (claims.admin !== true) await db.doc('staff/' + uid).delete();
   if (!on) await Promise.all([db.doc('deskStaff/' + uid).delete(), db.doc('deskView/' + uid).delete()]);
   if (wasAmb) await db.doc('ambassadors/' + uid).delete();
+  if (!on) await leftDesk(db, uid);
   const nation = await db.doc('nations/' + uid).get();
   await db.collection('adminAudit').doc().set({ actor, action: on ? 'mod_appointed' : 'mod_removed', target: uid, ...(nation.exists ? { name: text(nation.get('name'), 80) } : {}),
     reason: on ? 'Appointed as moderator' : 'No longer a moderator', outcome: 'completed', at: FieldValue.serverTimestamp() });
@@ -655,7 +659,7 @@ async function setAmb(db, actor, data) {
   if (on) claims.amb = true; else delete claims.amb;
   await getAuth().setCustomUserClaims(uid, claims);
   if (on) await db.doc('ambassadors/' + uid).set({ t: Date.now() });
-  else await db.doc('ambassadors/' + uid).delete();
+  else { await db.doc('ambassadors/' + uid).delete(); await leftDesk(db, uid); }
   const nation = await db.doc('nations/' + uid).get();
   await db.collection('adminAudit').doc().set({ actor, action: on ? 'amb_appointed' : 'amb_removed', target: uid, ...(nation.exists ? { name: text(nation.get('name'), 80) } : {}),
     reason: on ? 'Appointed as ambassador' : 'No longer an ambassador', outcome: 'completed', at: FieldValue.serverTimestamp() });
@@ -997,8 +1001,8 @@ async function allianceChat(db, actor, data) {
    every ambassador op and more: the case file, the ambassadors' notes, clearing Council words, the flag uploads'
    verdicts, the statistics and the release train, read-only. CONSOLE_READS: what an admin's preview of either may run */
 export const AMB_CONSOLE_OPS = ['moderate', 'helpList', 'ambReports', 'search', 'player', 'online', 'onlineRange', 'fading', 'gone', 'wacAdmin', 'flagUps'];
-export const MOD_CONSOLE_OPS = [...AMB_CONSOLE_OPS, 'note', 'ambNotes', 'ambNote', 'wacMod', 'flagUp', 'stats', 'statsNation', 'deployOps'];
-export const CONSOLE_READS = ['helpList', 'ambReports', 'search', 'player', 'online', 'onlineRange', 'fading', 'gone', 'wacAdmin', 'flagUps', 'ambNotes', 'stats', 'statsNation', 'deployOps'];
+export const MOD_CONSOLE_OPS = [...AMB_CONSOLE_OPS, 'note', 'ambNotes', 'ambNote', 'wacMod', 'flagUp', 'stats', 'statsNation', 'deployOps', 'rpList', 'rpAct'];
+export const CONSOLE_READS = ['helpList', 'ambReports', 'search', 'player', 'online', 'onlineRange', 'fading', 'gone', 'wacAdmin', 'flagUps', 'ambNotes', 'stats', 'statsNation', 'deployOps', 'rpList'];
 export async function staffConsole(db, actor, d, role, preview) {
   const ops = role === 'mod' ? MOD_CONSOLE_OPS : AMB_CONSOLE_OPS;
   if (!ops.includes(d.op)) throw new HttpsError('permission-denied', role === 'amb' ? 'Ambassadors cannot do that in the portal.' : 'Only Edictum admins can do that.');
@@ -1027,6 +1031,8 @@ export async function staffConsole(db, actor, d, role, preview) {
     case 'online': { const o = await onlinePlayers(db); return { ...o, players: o.players.map(({ fd, cl, ...p }) => p) }; }
     case 'onlineRange': return onlineSpan(db, d);
     case 'fading': return fadingList(db);
+    case 'rpList': return rpList(db);
+    case 'rpAct': return rpAct(db, actor, d, role);
     case 'gone': return goneList(db);
     case 'wacAdmin': return councilAdmin(db, actor, d, role);
     case 'flagUps': return flagUpAdmin(db, actor, d);
@@ -1130,6 +1136,9 @@ export const adminConsole = onCall({ region: 'europe-west1', minInstances: WARM,
   if (d.op === 'survey') return surveyAdmin(db, actor, d);
   // who signed up for the roleplay region (functions/roleplay.js)
   if (d.op === 'rpSignups') return roleplayAdmin(db);
+  // who lives in the region, and the staff's warning, moving out and ban from it (functions/roleplay-move.js)
+  if (d.op === 'rpList') return rpList(db);
+  if (d.op === 'rpAct') return rpAct(db, actor, d, 'admin');
   if (d.op === 'audit') return audit(db, d);
   if (d.op === 'region') return setRegion(db, actor, d);
   if (d.op === 'regionDefault') return setDefaultRegion(db, actor, d);

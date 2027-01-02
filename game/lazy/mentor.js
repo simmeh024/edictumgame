@@ -215,8 +215,8 @@ function mtrNewRow(r){
   let chip='',act='';
   if(r.st==='hold')chip=r.by===me?'<span class="chip on">You are writing to it</span>':`<span class="chip">${esc(r.nm||'A mentor')} is writing to it</span>`,act=r.by===me?(mine?'':`<button type="button" class="btn small" data-nwm="hold" data-id="${u}"${busy?' disabled':''}>Go on writing</button>`)+`<button type="button" class="btn ghost small" data-nwm="drop" data-id="${u}"${busy?' disabled':''}>Give it back</button>`:view;
   else if(r.st==='done')chip=`<span class="chip ok">${r.by===me?'You':esc(r.nm||'A mentor')} ${r.wrote?'wrote':'said hello in the chat'} ${esc(rel(r.at))}</span>`,act=view;
-  else{if(r.st==='other')chip='<span class="chip warn">Asks for another mentor</span>';
-    act=(r.st==='other'&&r.by===me?'':r.from>mtrNow()?`<span class="hint">${esc(regName(r.reg))}’s own mentor goes first. Yours in ${nwMin(r.from)}.</span>`:take)+view;}
+  else{if(r.st==='other')chip=`<span class="chip warn">${r.left?'Its mentor has stopped':'Asks for another mentor'}</span>`;
+    act=(r.st==='other'&&!r.left&&r.by===me?'':r.from>mtrNow()?`<span class="hint">${esc(regName(r.reg))}’s own mentor goes first. Yours in ${nwMin(r.from)}.</span>`:take)+view;}
   return `<li class="nwm-r${NWM.want===r.uid?' want':''}" id="nwm-r-${u}"><div><p class="nwm-rn">${nwSeen(r)}${esc(r.name)} ${chip}</p><p class="hint">${far?esc(regName(r.reg))+' · ':''}founded ${esc(rel(r.f))} · ${esc(nwLast(r))} · ${esc(fmtPop(r.pop))} people</p></div><div class="row">${act}</div></li>`;
 }
 function mtrNewEditor(){
@@ -242,7 +242,7 @@ function mtrNewEditor(){
 function mtrNewMine(){
   const L=NWM.desk.mine||[],now=mtrNow();
   const row=r=>{const u=esc(r.uid),last=Math.max(r.on||0,r.save||0),back=last>r.at+20*36e5,quiet=now-last>3*DAY;
-    const c=[r.sw?'<span class="chip warn">Asked for another mentor</span>':'',r.rp?'<span class="chip ok">Wrote back</span>':r.sn?'<span class="chip">Read your letter</span>':'<span class="chip">Has not read it yet</span>',
+    const c=[r.sw?`<span class="chip warn">${r.left?'Back on the list':'Asked for another mentor'}</span>`:'',r.rp?'<span class="chip ok">Wrote back</span>':r.sn?'<span class="chip">Read your letter</span>':'<span class="chip">Has not read it yet</span>',
       back?'<span class="chip ok">Came back another day</span>':'',quiet?'<span class="chip warn">Gone quiet</span>':'',r.bx?`<span class="chip">${r.o2?'Box opened':r.o1?'Half the box opened':'Box not opened'}</span>`:''].filter(Boolean).join(' ');
     return `<li class="nwm-r"><div><p class="nwm-rn">${nwSeen(r)}${esc(r.name)} ${c}</p><p class="hint">${esc(regName(r.reg))} · you wrote ${esc(rel(r.at))} · ${esc(nwLast(r))}</p></div><div class="row"><button type="button" class="btn ghost small" data-nwm="write" data-id="${u}">Write</button><button type="button" class="btn ghost small" data-nwm="view" data-id="${u}">Open its page</button></div></li>`;};
   return `<h2 class="mtr-h">My newcomers</h2><p class="hint">The nations you welcomed in the last 30 days. You are each one’s mentor for two weeks.</p>

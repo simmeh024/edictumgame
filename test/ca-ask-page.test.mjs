@@ -148,4 +148,6 @@ test('what comes back or comes in goes into the stock once, food and timber too,
   /* not before the requests have been read: an id nobody names would be forgotten, and paid twice */
   const B = page({ rfo: [{ id: 'cfAAAAAAAAAA_0', r: { iron: 5 } }] }); assert.equal(B.X.crfTake(), null); assert.equal(B.S.nation.stock.iron, 900); B.give({}); assert.equal(B.S.nation.stock.iron, 905);
   const E = page({ rfo: [{ id: 'cfAAAAAAAAAA_0', r: { iron: 5 } }] }); E.listens[0].bad(); E.X.crfTake(); assert.equal(E.S.nation.stock.iron, 905, 'nor is a refit kept waiting by requests that cannot be read');
+  /* moved to another region: the offer follows its nation, and the request itself is not of here */
+  const V = page({ docs: { nC: mine('late', { reg: 'meridian', ed: NOW, py: [py('cfreq0000002_0', { iron: 40 }, 'back')] }) } }); assert.deepEqual([V.S.nation.stock.iron, V.X.CAK.all.size, V.toasts], [940, 0, ['What you offered Corvin is back in your stock: 40 iron.']]); V.X.crfTake(); assert.equal(V.S.nation.stock.iron, 940, 'once');
 });

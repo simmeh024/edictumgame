@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { newcomers, isNwOp, nwState, nwOfNation, nwFrom, nwLeft, nwDayOf, nwHalf, nwOpens, nwCount, nwAbout, nwFairly, nwFair, nwFounded, nwReset, NW_OPS, NW_BOX, NW_DAY, NW_FAIR, NW_FIRST, NW_HOLD, NW_KEEP, NW_NEXT, NW_PAY, NW_SPAN } from '../functions/newcomers.js';
-import { mtFreeNewcomers } from '../functions/mentors.js';
+import { mtFreeNewcomers, mtLeftDesk } from '../functions/mentors.js';
 
 const MIN = 60000, DAY = 86400000, read = p => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 /* documents by path; what the ops use of Firestore, and nothing more */
@@ -120,8 +120,24 @@ test('a nation that asks for another mentor goes back on the list, for another',
 
 test('a mentor who stops, and an account that closes', async () => {
   const db = base(); await newcomers(db, MEN, { op: 'nwSend', uid: 'new1', x: WORDS, box: 'b' }); await mtFreeNewcomers(db, 'men', Date.now(), false);
-  let g = db.D.get('ambGreet/new1'); assert.ok(g.sw > 0); assert.equal(g.by, 'men');
+  let g = db.D.get('ambGreet/new1'); assert.ok(g.sw > 0); assert.equal(g.left, true); assert.equal(g.by, 'men');
   await mtFreeNewcomers(db, 'men', Date.now(), true); g = db.D.get('ambGreet/new1'); assert.equal(g.by, 'gone'); assert.equal(g.x, ''); assert.ok(!/Guidia/.test(JSON.stringify(g)));
+});
+
+test('an ambassador or a moderator who loses the role gives their newcomers back, unless another role is left', async () => {
+  const AMB = { uid: 'amb', amb: true }, db = base(); nation(db.D, 'amb', { age: 90 * DAY, name: 'Envoyland' }); db.D.set('ambassadors/amb', { t: 1 });
+  nation(db.D, 'new2'); nation(db.D, 'new3'); for (const u of ['new1', 'new2', 'new3']) { await newcomers(db, AMB, { op: 'nwSend', uid: u, x: WORDS, box: u === 'new1' ? 's' : '' }); await new Promise(r => setTimeout(r, 2)); }
+  db.D.get('ambGreet/new2').until = Date.now() - 1; db.D.get('ambGreet/new3').sw = 5;
+  /* made a moderator, or still a mentor: nothing changes */
+  assert.equal(await mtLeftDesk(db, 'amb'), false); db.D.delete('ambassadors/amb'); db.D.set('staff/amb', { t: 1, m: true }); assert.equal(await mtLeftDesk(db, 'amb'), false);
+  db.D.delete('staff/amb'); db.D.set('mentors/amb', { nm: 'Envoyland', reg: 'meridian', t: 1 }); assert.equal(await mtLeftDesk(db, 'amb'), false); assert.ok(!db.D.get('ambGreet/new1').sw);
+  db.D.delete('mentors/amb'); assert.equal(await mtLeftDesk(db, 'amb'), true); nwReset();
+  const g = db.D.get('ambGreet/new1'); assert.ok(g.sw > 0); assert.equal(g.left, true); assert.ok(!db.D.get('ambGreet/new2').sw, 'two weeks over: nobody’s newcomer any more'); assert.equal(db.D.get('ambGreet/new3').sw, 5); assert.ok(!db.D.get('ambGreet/new3').left, 'this one asked for it itself');
+  /* on the list for anyone, the box goes along, and the same player may take it again with a new role */
+  const row = (await newcomers(db, MEN, { op: 'nwDesk' })).rows.find(r => r.uid === 'new1'); assert.equal(row.st, 'other'); assert.equal(row.left, true);
+  await newcomers(db, AMB, { op: 'nwHold', uid: 'new1' }); await newcomers(db, AMB, { op: 'nwDrop', uid: 'new1' }); await no(newcomers(db, AMB, { op: 'nwHold', uid: 'new3' }), 'nw_swap');
+  await newcomers(db, MEN, { op: 'nwSend', uid: 'new1', x: WORDS, box: '' }); const h = db.D.get('ambGreet/new1'); assert.equal(h.by, 'men'); assert.ok(!h.sw && !h.left); assert.equal(h.bx, 's');
+  const admin = read('functions/admin.js'); assert.equal((admin.match(/await leftDesk\(db, uid\)/g) || []).length, 2, 'setMod and setAmb');
 });
 
 test('a founding rings for the mentors on duty of that region, or for all of them when it has none', async () => {
@@ -169,4 +185,18 @@ test('how it is wired in, and the game says what the server pays', () => {
   for (const [k, r] of Object.entries(NW_BOX)) assert.ok(js.includes(`${k}:{n:'`) && js.includes(`r:{${Object.entries(r).map(([a, b]) => a + ':' + b).join(',')}}`), 'box ' + k);
   assert.match(js, /NWM_NEXT=20\*36e5/); assert.match(js, /NWM_FAIR=7\*DAY/); assert.equal(NW_NEXT, 20 * 3600000); assert.match(core, /^\/\*@eager: /);
   assert.match(read('functions/regionchat.js'), /if \(out\.id\) await nwFounded\(db, who\.uid, out\.reg, out\.nm\)/); assert.match(read('functions/accounts.js'), /'ambGreet\/'/);
+});
+
+/* docs/roleplay-region.md: a move into or out of The Crownlands founds the nation anew */
+test('a nation that moved into or out of the roleplay region is no newcomer', async () => {
+  const db = base(); on(db, 'men');
+  nation(db.D, 'moved', { reg: 'storiedrealms' }); db.D.set('rpMember/moved', { in: true, at: Date.now() - MIN });
+  nation(db.D, 'back'); db.D.set('rpMember/back', { in: false, at: Date.now() - MIN, left: Date.now() - MIN });
+  nation(db.D, 'long'); db.D.set('rpMember/long', { in: false, at: Date.now() - 20 * DAY, left: 1 });
+  const r = await newcomers(db, MEN, { op: 'nwDesk' });
+  assert.deepEqual(r.rows.map(x => x.uid).sort(), ['long', 'new1'], 'only those whose last move was long before this founding');
+  for (const uid of ['moved', 'back']) { await no(newcomers(db, MEN, { op: 'nwHold', uid }), 'nw_old'); await no(newcomers(db, MEN, { op: 'nwSend', uid, x: WORDS, box: 'b' }), 'nw_old'); }
+  await nwFounded(db, 'moved', 'storiedrealms', 'Moved'); assert.equal(bells(db, 'men').length, 0, 'nobody is told of a move'); assert.ok(!db.D.has('rcHello/moved'));
+  await nwFounded(db, 'new1', 'meridian', 'Newland'); assert.equal(bells(db, 'men').length, 1, 'and of a founding, as before');
+  nwReset(); const f = await newcomers(db, MEN, { op: 'nwFigures' }); assert.equal(f.all.n, 2, 'nor is it in the figures');
 });

@@ -219,6 +219,13 @@ test('one of the two is gone: it is over, the other keeps its copy, and its offe
   assert.match(read('functions/index.js'), /await askForget\(db, uid\)[^\n]*\n  await ledgerForget\(db, uid\);\n  await forcesForget\(db, uid\);/);
 });
 
+test('the two moved to another region: what stands there is over first, and what it still has to pay out goes on', async () => {
+  const db = world(), py = { nA: [{ id: 'cfOLDOLDOLDO_0', r: { iron: 5 }, t: NOW - 1, w: 'back' }] }, old = st => db.store.set('caAsks/' + PAIR, { reg: 'meridian', p: PAIR, us: ['nA', 'nC'], i: 'o'.repeat(20), u: 'nA', h: 'nC', hx: [1], n: 3, at: NOW - 5, st, x: NOW + HOUR, no: { nA: NOW - 1 }, py });
+  old('ask'); await refused(ask(db), 'ca_ask_open'); old('yes'); await refused(ask(db), 'ca_ask_open'); await refused(act(db, 'nC', { a: 'yes', d: 'nA', i: 'o'.repeat(20) }), 'ca_ask_gone');
+  old('no'); await ask(db); assert.deepEqual([doc(db).reg, doc(db).st, doc(db).py, doc(db).no, copy(db, 'nA', 'nC').py], [REG, 'ask', py, undefined, py.nA], 'a refusal there holds nobody back here');
+  assert.match(read('functions/roleplay-move.js'), /\['wars', \(\) => quitForget\(db, uid\)\], \['asks', \(\) => askForget\(db, uid\)\], [^\n]*\['forces', \(\) => forcesForget\(db, uid\)\]/, 'and a move that clears a nation clears this too');
+});
+
 test('a pause of the region’s wars holds the time to answer and the time of a passage, and every march on it', async () => {
   const pause = (db, t, h = 12) => db.runTransaction(async tx => { await tx.get(R.resRef(db, REG)); PA.pausePut(tx, db, { reg: REG, parts: OFF, p: pauseNew('pz01', h, t, 'admin'), now: t }); });
   const db = world(); await ask(db); const x0 = doc(db).x; await pause(db, NOW + 5); await run(db, NOW + 6); const by = doc(db).x - x0; assert.equal(by, 12 * HOUR); assert.equal(copy(db, 'nC', 'nA').x, x0 + by); assert.deepEqual(dues(db).map(d => d.at), [x0 + by]); await run(db, x0 + 1); assert.equal(doc(db).st, 'ask'); await run(db, x0 + by); assert.equal(doc(db).st, 'late');

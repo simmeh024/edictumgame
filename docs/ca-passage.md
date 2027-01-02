@@ -91,9 +91,12 @@ The due event `ask` falls when the time to answer is up, or the time of the pass
 | Its time was up | `end`, `time` | to the host, less the duty |
 | The host called it off | `end`, `rv` | back to the guest |
 | A war between the two | `end`, `war`, at once | to the host when the guest began the war, otherwise back to the guest |
-| One of the two is dissolved | `end`, `gone` | back to the guest |
+| One of the two is dissolved, or moves into or out of the roleplay region | `end`, `gone` | back to the guest |
 
 What comes in or back is in the copy (`py`), and that nation's game puts it in the stock once, with what refits give back (`CRF_BACKS`).
+
+A nation that moves to another region keeps its copies. What it asked or let in the old region runs out there, and what comes back from it
+reaches the stock in the new one. Between two nations that both moved, the old one has to be over before a new request.
 
 **The divisions** whose march goes by that passage:
 

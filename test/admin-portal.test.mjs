@@ -218,7 +218,7 @@ test('the admin menu: eleven groups by job, every page of the portal in one of t
   assert.deepEqual(forMods.filter(v => !mods.has(v)), [], 'moderators are shown only pages they may open');
   /* the Inbox for Google Cloud's Act Now security notices alone (2026-12-17-act-now.js); Statistics, Deployment
      Operations and the bug desk to read (18 Dec 2026) */
-  assert.deepEqual(marked('m'), ['admin-triage', 'admin-bugs', 'admin-inbox', 'admin-ambnotes', 'admin-stats', 'admin-deploy']);
+  assert.deepEqual(marked('m'), ['admin-triage', 'admin-bugs', 'admin-inbox', 'admin-ambnotes', 'admin-stats', 'admin-roleplay', 'admin-deploy']);
   assert.deepEqual(marked('a'), ['admin-online', 'amb', 'amb-welcome', 'amb-rooms', 'amb-silences', 'amb-praise', 'amb-asks', 'admin-players', 'admin-fading', 'admin-gone',
     'admin-reports', 'admin-chat', 'admin-flagup', 'admin-help', 'admin-colloquium', 'admin-council']);
   assert.deepEqual(marked('A'), ['amb-passed']);

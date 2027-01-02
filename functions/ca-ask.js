@@ -56,10 +56,11 @@ async function atWar(tx, db, { reg, parts, a, recA, b, snap, now }) {
 export async function askAct(tx, db, { uid, reg, parts, q, now = Date.now(), dueAdd, dueDrop, id = newId() }) {
   const ms = x => regionMs(reg, x), ref = askRef(db, askPair(uid, q.d)), lim = forceRef(db, uid, ASK_KIND, ASK_LIMITS);
   const [s, ls] = await Promise.all([tx.get(ref), q.a === 'ask' && askReads(uid) ? tx.get(lim) : null]);
-  const A = s.exists && s.get('reg') === reg ? s.data() : null, L = ls && ls.exists && ls.get('reg') === reg ? ls.data() : null;
+  /* old: what the two had in another region, before they moved: what it still has to pay out goes on, and it is over first */
+  const old = s.exists && s.get('reg') !== reg ? s.data() : null, A = s.exists && !old ? s.data() : null, L = ls && ls.exists && ls.get('reg') === reg ? ls.data() : null;
   const done = (B, more = {}) => ({ ok: true, ask: askView(B, uid, ms), A: B, ...more });
   if (askTwice(A, uid, q)) return done(A, { dup: true });
-  const why = askWhy(A, L, uid, q, now, ms);
+  const why = q.a === 'ask' && old && (old.st === 'ask' || old.st === 'yes') ? 'ca_ask_open' : askWhy(A, L, uid, q, now, ms);
   if (why) throw refuse(why, why === 'ca_ask_again' ? { until: askAgain(A, uid, now, ms) } : why === 'ca_ask_day' ? { until: askDay(L, now, ms) } : {});
   /* only what the act is about is read: who the two are, and for a request what it is paid with */
   const ask = q.a === 'ask', seats = ask || q.a === 'yes' ? [uid, q.d] : q.a === 'tell' ? [uid, ...q.to] : [];
@@ -92,7 +93,7 @@ export async function askAct(tx, db, { uid, reg, parts, q, now = Date.now(), due
         const { v: _v, t: _t, reg: _r, rv, ...rest } = army;
         keep = { ...rest, alp: [...(Array.isArray(rest.alp) ? rest.alp : []), q.pay].slice(-ALERT_PAYS), rv: Number.isInteger(rv) ? rv : 0 };
       }
-      B = askNew(A, q, { reg, i: id, u: uid, un: name(uid, ns[0]), h: q.d, hn: name(q.d, ns[1]), ...(q.tg ? { tn: name(q.tg, ns[2]) } : {}) }, now, ms);
+      B = askNew(A || (old && { py: old.py }), q, { reg, i: id, u: uid, un: name(uid, ns[0]), h: q.d, hn: name(q.d, ns[1]), ...(q.tg ? { tn: name(q.tg, ns[2]) } : {}) }, now, ms);
     } else B = askYes(A, now, ms);
   } else if (q.a === 'tell') {
     told = q.to.filter((u, i) => u !== uid && u !== A.u && !(plain(A.tl) && u in A.tl) && !isNpc(u) && kin(theirs[i]) && here(ns[i]));

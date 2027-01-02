@@ -8,7 +8,7 @@
      - what comes back, or comes in, goes into the stock once each, with what refits give back (CRF_BACKS);
      - a nation told in confidence has a line of its own (t-{request}): who asked whom, and for which hexes.
    Dark: only where Citadel Ares 1 is on (caHere('ca1')), and sent only where its lever Casus belli is open too (casHere). */
-const CAK={key:'',off:null,reads:0,ready:false,err:'',all:new Map(),tips:new Map(),sn:[],busy:'',f:null,show:'',t:0,asked:0};
+const CAK={key:'',off:null,reads:0,ready:false,err:'',all:new Map(),tips:new Map(),old:[],sn:[],busy:'',f:null,show:'',t:0,asked:0};
 LZ_API.caaskcore=()=>({});
 LZ_API.caask=()=>({S,CAK,MAP,HEX_R,HEX_W,hexFill,edgeList,esc,list,hexWord,peaceWhen,casName,casLeft,casUI,casGone,regMs,lzMod,corCost,cabHave,enemies,findNation,allies:cakAllies,may:cakMay,act:cakAct,pay:cakAsk,look:cakLook,go});
 const cakHere=()=>caHere('ca1')&&!OBS&&!PV&&!!S.nation&&S.mode==='world';
@@ -60,11 +60,12 @@ async function cakAsk(id,q){
   cakTook(got);const c=got.ask,now=Date.now();
   toast(cakOn(c,now)?`${cakName(c)} lets your armies through until ${peaceWhen(c.x,now)}.`:`${cakName(c)} has your request. It can answer until ${peaceWhen(c.x,now)}.`);return '';
 }
-/* what came of an offer, into the stock: back to the one that made it, or to the host of a passage that ran its time */
-CRF_BACKS.push(()=>!cakHere()?[]:!CAK.ready&&!CAK.err?null:[...CAK.all.values()].flatMap(c=>(Array.isArray(c.py)?c.py:[]).map(p=>({id:p.id,r:p.r,say:s=>p.w==='in'?`${cakName(c)} paid for its passage: ${s}.`:`What you offered ${cakName(c)} is back in your stock: ${s}.`}))));
+/* what came of an offer, into the stock: back to the one that made it, or to the host of a passage that ran its time. Of a region this
+   nation has moved away from too (old) */
+CRF_BACKS.push(()=>!cakHere()?[]:!CAK.ready&&!CAK.err?null:[...CAK.all.values(),...CAK.old].flatMap(c=>(Array.isArray(c.py)?c.py:[]).map(p=>({id:p.id,r:p.r,say:s=>p.w==='in'?`${cakName(c)} paid for its passage: ${s}.`:`What you offered ${cakName(c)} is back in your stock: ${s}.`}))));
 
 /* ── following them ── */
-function cakStop(){if(CAK.off)try{CAK.off();}catch(e){}clearTimeout(CAK.t);Object.assign(CAK,{key:'',off:null,ready:false,err:'',all:new Map(),tips:new Map(),sn:[],show:''});}
+function cakStop(){if(CAK.off)try{CAK.off();}catch(e){}clearTimeout(CAK.t);Object.assign(CAK,{key:'',off:null,ready:false,err:'',all:new Map(),tips:new Map(),old:[],sn:[],show:''});}
 /* drawn again when the next of them is over; the server is asked to end it at once, once every 30 seconds at most (cmrDue) */
 function cakTick(){
   clearTimeout(CAK.t);const now=Date.now();let soon=Infinity;for(const c of CAK.all.values())if(c.st==='ask'||c.st==='yes')soon=Math.min(soon,c.x);if(soon===Infinity)return;
@@ -74,9 +75,9 @@ function cakTick(){
 function cakFollow(){
   const on=!!(S.db&&S.uid&&REG&&cakHere()),key=on?S.uid+'|'+REG.id:'';if(key===CAK.key)return;cakStop();if(!on)return;CAK.key=key;
   CAK.off=S.db.collection('caForces/'+S.uid+'/ask').as('ca.asks').onSnapshot(qs=>{CAK.reads++;if(CAK.key!==key)return;
-    const all=new Map(),tips=new Map();let sn=[];
-    for(const d of qs.docs){const c=d.data();if(!c||c.reg!==REG.id)continue;if(d.id==='_')sn=Array.isArray(c.sn)?c.sn:[];else if(!Array.isArray(c.hx))continue;else if(c.s==='t')tips.set(d.id,{...c,id:d.id});else if(c.s==='u'||c.s==='h')all.set(c.o,c);}
-    Object.assign(CAK,{all,tips,sn,ready:true,err:''});cakTick();try{crfTake();}catch(e){}cakDraw();refreshBell(Date.now());},()=>{CAK.err='Your requests for passage could not be read just now.';});
+    const all=new Map(),tips=new Map(),old=[];let sn=[];
+    for(const d of qs.docs){const c=d.data();if(!c)continue;if(c.reg!==REG.id){if(Array.isArray(c.py))old.push(c);continue;}if(d.id==='_')sn=Array.isArray(c.sn)?c.sn:[];else if(!Array.isArray(c.hx))continue;else if(c.s==='t')tips.set(d.id,{...c,id:d.id});else if(c.s==='u'||c.s==='h')all.set(c.o,c);}
+    Object.assign(CAK,{all,tips,old,sn,ready:true,err:''});cakTick();try{crfTake();}catch(e){}cakDraw();refreshBell(Date.now());},()=>{CAK.err='Your requests for passage could not be read just now.';});
 }
 shell=(f=>function(){try{cakFollow();}catch(e){}return f.apply(this,arguments);})(shell);
 

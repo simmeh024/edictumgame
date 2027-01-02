@@ -491,16 +491,25 @@ async function dropMentor(db, uid, k, reason, actor, nm) {
     audit(b, db, actor || 'system', 'mentor_' + k, uid, nm, reason);
   }
   await b.commit();
-  await mtFreeNewcomers(db, uid, now, !k).catch(e => console.warn('mentors: freeing the newcomers failed:', e.message));
+  await (k ? mtLeftDesk(db, uid, now) : mtFreeNewcomers(db, uid, now, true)).catch(e => console.warn('mentors: freeing the newcomers failed:', e.message));
+}
+/* a role at the desk ended: a mentor's (dropMentor), an ambassador's or a moderator's (functions/admin.js setAmb, setMod),
+   their record already gone. Their newcomers are freed unless they still have another of those roles */
+export async function mtLeftDesk(db, uid, now = Date.now()) {
+  const [m, a, st] = await db.getAll(db.doc('mentors/' + uid), db.doc('ambassadors/' + uid), db.doc('staff/' + uid));
+  if (deskRoleOf(m, a, st)) return false;
+  await mtFreeNewcomers(db, uid, now, false);
+  return true;
 }
 /* the newcomers a mentor was still the mentor of (functions/newcomers.js, ambGreet/{uid}) go back on the desk's list, for
-   another; an account that closes (wipe) leaves neither its name nor its letter on their records */
+   another, marked left: they did not ask for it themselves. An account that closes (wipe) leaves neither its name nor its
+   letter on their records */
 export async function mtFreeNewcomers(db, uid, now, wipe) {
   const qs = await db.collection('ambGreet').where('by', '==', uid).get();
   const docs = qs.docs.filter(s => wipe || num(s.get('until')) > now);
   for (let i = 0; i < docs.length; i += 400) {
     const b = db.batch();
-    docs.slice(i, i + 400).forEach(s => b.update(s.ref, { ...(num(s.get('until')) > now && !s.get('sw') ? { sw: now } : {}), ...(wipe ? { by: 'gone', nm: 'A mentor', x: '' } : {}) }));
+    docs.slice(i, i + 400).forEach(s => b.update(s.ref, { ...(num(s.get('until')) > now && !s.get('sw') ? { sw: now, left: true } : {}), ...(wipe ? { by: 'gone', nm: 'A mentor', x: '' } : {}) }));
     await b.commit();
   }
 }

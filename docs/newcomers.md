@@ -17,7 +17,9 @@ founded" list.
 
 - **The list** (Mentor Desk › Newcomers; the portal's Ambassador's desk › Newcomers) has every nation founded in the last
   three days: its region, when it was founded and last online, and who has welcomed it. The mentor's own region comes first.
-  It never shows how anyone signs in, an email or an address.
+  It never shows how anyone signs in, an email or an address. A nation founded again by a move into or out of the
+  roleplay region (`rpMember/{uid}.at`, docs/roleplay-region.md) is not on it, rings no bell, gets no welcome and is in no
+  figure: its player is no newcomer. It keeps `n.nwb`, so a box opened before the move is not given twice.
 - **Who may take one.** The region's own mentors at once. Anyone else once the nation is five minutes old, or at once while
   nobody from that region is on duty.
 - **Write a welcome** keeps the nation for that mentor for 15 minutes. With no letter sent by then it is free again.
@@ -52,8 +54,10 @@ pattern (`p-lantern`), which only a mentor's box gives.
 - The letter opens on its screen, with the box and a field to write back, so nobody has to find Messages first. It is an
   ordinary letter as well, so push and email work as for any other.
 - For two weeks a bar on the Nation page names its mentor: write to them, open the box, ask for another mentor, or report.
-- **Another mentor** puts the nation back on the desk's list, for anyone but the mentor it had. So does a mentor stepping
-  down. **A report** makes a support ticket with the letter in it.
+- **Another mentor** puts the nation back on the desk's list, for anyone but the mentor it had. **A report** makes a support ticket with the letter in it.
+- **When its mentor stops** (a mentor removed or away too long, an ambassador or a moderator who loses the role) the nation
+  goes back on the list too, marked `left`, unless that player still has another role on the desk (`mtLeftDesk`). The bar
+  says so, and the box can still be opened.
 
 ## Fair play
 

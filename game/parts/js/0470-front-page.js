@@ -108,8 +108,9 @@ function hmSel(){
   if(hmChosen())return REG.id;
   /* the orchestrator's recommendation first, then the default an admin set, then this page's own region */
   const d=hmFrontier()||hmDef()||REG.id;
-  /* a newcomer who chose nothing and would start in a full region starts in the fullest open region with room */
-  if(regFull(d)&&!regDisabled(d)){const open=REGIONS.filter(R=>R.id!==d&&!regDisabled(R.id)&&!regFull(R.id)).sort((a,b)=>(RSTAT.n[b.id]||0)-(RSTAT.n[a.id]||0));if(open.length)return open[0].id;}
+  /* a newcomer who chose nothing and would start in a full region starts in the fullest open region with room, never in the
+     roleplay region (RP_RID), which takes a promise */
+  if(regFull(d)&&!regDisabled(d)){const open=REGIONS.filter(R=>R.id!==d&&R.id!=='storiedrealms'&&!regDisabled(R.id)&&!regFull(R.id)).sort((a,b)=>(RSTAT.n[b.id]||0)-(RSTAT.n[a.id]||0));if(open.length)return open[0].id;}
   return d;
 }
 /* a colour made darker (k < 0) or lighter */

@@ -21,7 +21,7 @@ function nwmWords(k,half){const r=(NWM_BOX[k]||{}).r||{},d=half?2:1;
 function nwmRead(v){
   if(!v||v.wrote!==true||typeof v.by!=='string'||!v.by)return null;const t=num0(v.t);
   return {by:v.by,nm:String(v.nm||'A mentor').slice(0,80),r:['mentor','amb','mod','admin'].includes(v.r)?v.r:'mentor',mr:String(v.mr||''),t,x:String(v.x||'').slice(0,1500),bx:NWM_BOX[v.bx]?v.bx:'',bt:num0(v.bt)||t,
-    o1:num0(v.o1),o2:num0(v.o2),sn:num0(v.sn),sw:num0(v.sw),rp:!!v.rp,until:num0(v.until)||t+14*DAY};
+    o1:num0(v.o1),o2:num0(v.o2),sn:num0(v.sn),sw:num0(v.sw),left:v.left===true,rp:!!v.rp,until:num0(v.until)||t+14*DAY};
 }
 function nwmListen(){
   const n=S.nation;if(NWM.u!==S.uid){NWM.u=S.uid;NWM.me=null;NWM.later=false;NWM.ask=null;NWM.sent=false;NWM.re='';}
@@ -35,7 +35,7 @@ const nwmGot=h=>!!(S.nation&&num0(S.nation.nwb)&h);
 /* which half can be opened now: 1, 2, or 0 */
 function nwmReady(v,now=Date.now()){return !v||!v.bx?0:!nwmGot(1)?1:!nwmGot(2)&&now>=v.bt+NWM_NEXT?2:0;}
 const nwmPill=v=>v.r==='amb'?AMB_PILL:v.r==='mod'?MOD_PILL:v.r==='admin'?STAFF_PILL:mentorPillOf(v.by);
-function nwmDue(now=Date.now()){const v=nwmMine(now);return !!v&&!v.sw&&!NWM.later&&(!v.sn||nwmReady(v,now)>0);}
+function nwmDue(now=Date.now()){const v=nwmMine(now);return !!v&&(!v.sw||v.left&&!!v.x)&&!NWM.later&&(!v.sn||nwmReady(v,now)>0);}
 /* the box as it stands: one half to open, or what came out and when the other half opens */
 function nwmBoxHTML(v){
   if(!v.bx)return '';
@@ -49,15 +49,15 @@ function nwmBoxHTML(v){
 /* when something later today or tomorrow is: "at 14:05", "tomorrow at 14:05" */
 function nwmWhen(t){const d=new Date(t),now=new Date();return (d.toDateString()===now.toDateString()?'today':d.toDateString()===new Date(+now+DAY).toDateString()?'tomorrow':'on '+fmtDate(t))+' at '+fmtTime(t);}
 function nwmShowHTML(v){
-  const n=S.nation,far=v.mr&&v.mr!==REG.id&&REG_BY_ID[v.mr]?', from '+esc(regName(v.mr)):'';
+  const n=S.nation,no=NWM.sent||!!v.sw,far=v.mr&&v.mr!==REG.id&&REG_BY_ID[v.mr]?', from '+esc(regName(v.mr)):'';
   return `<div class="m50 m100 nwm" role="dialog" aria-modal="true" aria-labelledby="nwm-h"><p class="eyebrow">A letter for ${esc(n.name)}</p>
-    <h2 class="h2" id="nwm-h" tabindex="-1">${esc(v.nm)} wrote to you</h2><p class="nwm-who">${nwmPill(v)}<span>A player like you${far}, and your mentor for your first two weeks.</span></p>
-    <div class="nwm-x" tabindex="0">${esc(v.x)}</div>
+    <h2 class="h2" id="nwm-h" tabindex="-1">${esc(v.nm)} wrote to you</h2><p class="nwm-who">${v.left?'':nwmPill(v)}<span>A player like you${far}${v.left?', who has since stopped as a mentor':v.sw?'':', and your mentor for your first two weeks'}.</span></p>
+    ${v.x?`<div class="nwm-x" tabindex="0">${esc(v.x)}</div>`:''}
     ${nwmBoxHTML(v)}
     ${NWM.sent?`<p class="ok" role="status">Your answer is on its way. ${esc(v.nm)}’s next letter comes in Messages.</p>`
-      :`<form id="nwm-f"><label class="lbl" for="nwm-re">Write back</label><textarea class="input" id="nwm-re" rows="3" maxlength="1500" placeholder="Say hello, or ask anything about the game">${esc(NWM.re)}</textarea></form>`}
+      :no?''/* nobody to write back to until the next mentor writes */:`<form id="nwm-f"><label class="lbl" for="nwm-re">Write back</label><textarea class="input" id="nwm-re" rows="3" maxlength="1500" placeholder="Say hello, or ask anything about the game">${esc(NWM.re)}</textarea></form>`}
     <p class="err" role="alert">${esc(NWM.err)}</p>
-    <div class="m100-foot">${NWM.sent?'':'<button type="submit" form="nwm-f" class="btn">Send your answer</button>'}<button type="button" class="${NWM.sent?'btn':'linkish small'}" data-nwm-me="close">${NWM.sent?'Close':'Later'}</button></div></div>`;
+    <div class="m100-foot">${no?'':'<button type="submit" form="nwm-f" class="btn">Send your answer</button>'}<button type="button" class="${no?'btn':'linkish small'}" data-nwm-me="close">${no?'Close':'Later'}</button></div></div>`;
 }
 function nwmShow(){
   const v=nwmMine();if(!v||document.getElementById('nwm'))return;
@@ -113,7 +113,8 @@ setInterval(()=>{try{
 /* ── "Your mentor", above the Nation page for two weeks ── */
 function nwmBar(){
   const v=nwmMine();if(!v)return '';const q=NWM.ask,busy=!!NWM.busy,h=nwmReady(v);
-  if(v.sw)return `<section class="nwm-bar" aria-label="Your mentor"><div class="nwm-bx"><p class="nwm-h">You asked for another mentor</p><p>The mentors can see it on their list. The next one to write to you is your mentor from then on.</p></div></section>`;
+  /* another mentor is to come: asked for, or because this one lost the role (left; 'gone', its account closed). The box stays the nation's */
+  if(v.sw)return `<section class="nwm-bar" aria-label="Your mentor"><div class="nwm-bx"><p class="nwm-h">${v.left?'Your mentor has stopped':'You asked for another mentor'}</p><p>${v.left?(v.by!=='gone'?esc(v.nm)+' is no longer a mentor. ':'')+'Your nation is back on the mentors’ list.':'The mentors can see it on their list.'} The next one to write to you is your mentor from then on.</p></div>${h?'<div class="row"><button type="button" class="btn small" data-nwm-me="show">Open the gift box</button></div>':''}</section>`;
   return `<section class="nwm-bar" aria-labelledby="nwm-bh"><div class="nwm-bx"><p class="nwm-h" id="nwm-bh">Your mentor: ${esc(v.nm)} ${rgcRoleIc(nwmPill(v))}</p>
       <p>${h===2?'The second half of your gift box is ready.':h===1?'There is a gift box for you to open.':'Ask anything about the game. They wrote to you '+esc(rel(v.t))+'.'}</p></div>
     <div class="row">${h?'<button type="button" class="btn small" data-nwm-me="show">Open the gift box</button>':''}<button type="button" class="btn${h?' ghost':''} small" data-nwm-me="write">Write to them</button>${h?'':'<button type="button" class="btn ghost small" data-nwm-me="show">Read their letter</button>'}
@@ -192,11 +193,12 @@ function nwmSent(r,x){
 /* from a bell, or a row of the ambassador's round: the list, with that nation shown */
 function nwmGo(uid,portal){NWM.want=uid||'';NWM.deskAt=0;MTR.tab='new';go(portal?'amb-welcome':'mentors');nwmLoad(true);}
 
-/* ── a call for mentors, in a region where many nations are founded and no mentor lives ── */
+/* ── a call for mentors, in a region where many nations are founded and no mentor lives; not in the roleplay region, whose
+   nations have all moved in ── */
 function nwmCallKept(){let v=NWM.call;if(!v)try{v=JSON.parse(localStorage.getItem('edictum.nwm.call')||'null');}catch(e){}return v&&v.u===myId()&&v.reg===REG.id?(NWM.call=v):null;}
 function nwmCallKeep(){try{localStorage.setItem('edictum.nwm.call',JSON.stringify(NWM.call));}catch(e){}}
 function nwmCallMay(now=Date.now()){
-  const n=S.nation,me=myId();if(!n||n.npc||OBS||PV||S.mode!=='world'||!S.db||typeof S.db.count!=='function'||!(now-num0(n.founded)>=3*DAY)||!(S.mentors instanceof Set)||!(S.ambs instanceof Set)||mtrMay())return false;
+  const n=S.nation,me=myId();if(!n||n.npc||rpIn(n)||OBS||PV||S.mode!=='world'||!S.db||typeof S.db.count!=='function'||!(now-num0(n.founded)>=3*DAY)||!(S.mentors instanceof Set)||!(S.ambs instanceof Set)||mtrMay())return false;
   if(!S.google&&!civicRegistered())return false;
   for(const [,m] of MTR.mentors)if(m.reg===REG.id)return false;
   for(const id of S.ambs)if(findNation(id))return false;

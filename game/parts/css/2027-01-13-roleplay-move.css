@@ -1,0 +1,25 @@
+/* ───────── moving into and out of the roleplay region (2027-01-13-roleplay-move.js), and the staff's page of it ───────── */
+.rpm-d .rpm-two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 14px}
+.rpm-two section{padding:12px 14px;border:1px solid var(--rule);border-radius:6px}
+.rpm-two h3{margin:0 0 6px;font-size:15px}
+.rpm-two ul{margin:0;padding-left:18px;font-size:14px;line-height:1.45}
+.rpm-two li+li{margin-top:4px}
+.rpm-two .rpm-stay{border-color:#8a6aa6}
+.rpm-note{margin:18px 0 0}
+.rpm-half{margin:0 0 18px}
+.rpm-join{margin:14px 0;padding:12px 14px;border:1px solid #8a6aa6;border-radius:6px;font-size:14px;line-height:1.45}
+.fr-box+.rpm-join{margin:0 0 30px}
+.rpm-join p{margin:0 0 10px}
+.rpm-join .rps-promise{margin:0}
+.rpm-d .field{margin:14px 0 6px}
+.rpm-d .field+.err{margin:0}
+.rpm-d .row{margin-top:14px}
+.rpm-note p:last-child{margin-bottom:0}
+.rpp-form{margin:18px 0 22px}
+.rpp-form.calm .war-k{color:var(--ink)}
+.rpp-form .field{margin-top:10px}
+.rpp-form .err{margin:6px 0 0}
+.rpp-form .err:empty{display:none}
+.rpp-b{gap:6px;flex-wrap:nowrap}
+.rpp-w ul{margin:6px 0 0;padding-left:18px;max-width:340px}
+@media (max-width:560px){.rpm-d .rpm-two{grid-template-columns:1fr}.rpp-b{flex-wrap:wrap}}

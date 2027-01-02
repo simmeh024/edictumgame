@@ -171,7 +171,7 @@ setInterval(()=>{if(S.view==='admin-online'&&portalOk('admin-online')&&!document
 const ADMX={loaded:{},busy:false,err:'',q:'',reg:'',act:'',eng:'',sort:'',watchWhy:'',watchFor:'',watchBusy:false,watchMsg:'',onceFor:'',onceAsk:'',onceBusy:false,onceMsg:'',onceLink:'',query:null,search:null,player:null,health:null,audit:null,target:'',ask:null,reasons:{},modes:{},regionBusy:'',message:'',mod:null,modReason:'',modBusy:false,modMsg:'',note:'',noteFor:'',noteBusy:false,noteMsg:'',noteDrop:'',clubDays:30,clubWhy:'',clubBusy:false,clubMsg:'',packP:'',packWhy:'',packBusy:false,packMsg:''};
 /* an admin's preview of a lower role asks the server as that role, and only what it may read (functions/admin.js,
    CONSOLE_READS): the server answers what that role would see */
-const CONSOLE_READS=['helpList','ambReports','search','player','online','onlineRange','fading','gone','wacAdmin','flagUps','ambNotes','stats','statsNation','deployOps'];
+const CONSOLE_READS=['helpList','ambReports','search','player','online','onlineRange','fading','gone','wacAdmin','flagUps','ambNotes','stats','statsNation','deployOps','rpList'];
 async function adminRequest(data){const api=await window.claude.use('admin');if(!api)throw new Error('The admin service needs a connection.');
   if(rolePreview()){if(!CONSOLE_READS.includes(data.op)||data.op==='deployOps'&&data.action!=='status')throw new Error(`The ${ROLE_PREVIEW.role} preview is read-only.`);data={...data,previewRole:ROLE_PREVIEW.role};}return api.request(data);}
 const adminTime=t=>t?new Date(t).toLocaleString():'No confirmed save';
@@ -286,7 +286,7 @@ async function adminModerate(a,uid){
    explanation waits behind its ⓘ. A moderator keeps a short page of their own (below). */
 const ADM_PTABS=[['overview','Overview'],['nation','Nation'],['money','Account &amp; money'],['history','Reports &amp; history'],['staff','Staff tools'],['mod','Moderation']];
 const admPtab=()=>ADM_PTABS.some(t=>t[0]===ADMX.ptab)?ADMX.ptab:'overview';
-const admModState=p=>p.banned?'Banned':p.rename?'Hidden until the player chooses a new name':p.hidden?'Hidden':!p.exists&&p.removed?'Nation deleted by a moderator':'No restrictions';
+const admModState=p=>p.banned?'Banned':p.rename?'Hidden until the player chooses a new name':p.hidden?'Hidden':!p.exists&&p.moving?'Moving into or out of the roleplay region':!p.exists&&p.removed?'Nation deleted by a moderator':'No restrictions';
 const admSeen=p=>{const a=p.account,n=p.nation;return Math.max(p.savedAt||0,a&&a.lastRefresh||0,n&&n.t||0);};
 const ADP_I='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 11v6"/><path d="M12 7h.01"/></svg>';
 /* a section of a tab: its heading, an ⓘ for what it is for (in the page, hidden until asked for), then the section */

@@ -11,7 +11,7 @@
                 is not there yet turns round, one that is there goes to the nearest hex it may stand on, and fights nothing. One
                 on its way home goes on. Nothing of that where the two share an alliance by then, and are at no war: the land is
                 open to it as a friend's
-     askForget  a nation is dissolved (functions/index.js forget): what it asked and was asked is over, and an offer of the other
+     askForget  a nation is dissolved (functions/index.js forget), or moves into or out of the roleplay region (roleplay-move.js rpClear): what it asked and was asked is over, and an offer of the other
                 side's goes back to it
 
    Nothing here is told to anyone else: no line in the Dispatch, none in a war channel, and no war begins by it. */

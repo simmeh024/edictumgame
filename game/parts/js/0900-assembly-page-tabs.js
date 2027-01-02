@@ -1860,7 +1860,7 @@ go=(f=>function(v){
    when its account is gone, holds a nation again, or another nation of the region has taken its land or its name
    since, and says which. */
 const AGN={d:null,busy:false,err:'',ask:'',why:'',run:'',fail:''};
-const AGN_HOW={dissolve:'Dissolved',restart:'Started over',switch:'Left by an account switch',delete:'Deleted with its account'};
+const AGN_HOW={dissolve:'Dissolved',restart:'Started over',switch:'Left by an account switch',delete:'Deleted with its account',rp:'Moved into or out of the roleplay region'};
 const AGN_ACCOUNT={guest:'Guest',registered:'Registered',deleted:'Deleted'};
 ADM_ICONS['admin-gone']=NAV_SVG('<path d="M4.6 13.5a7.6 7.6 0 1 0 1.9-6.6"/><path d="M4.2 3.8v4.6h4.6"/><path d="M12 8.2v4.1l2.7 1.7"/>');
 async function agnLoad(){
