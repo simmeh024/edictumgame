@@ -269,6 +269,9 @@ test('Mentor of the Month: thanks, then solved, then answered, at least one than
   assert.equal(mtPickWinner([{ uid: 'a', mon: {} }, { uid: 'b' }], m), null);
   assert.equal(mtPickWinner([row('npc-1', 5, 0, 0)], m), null);
   assert.equal(mtPickWinner(null, m), null);
+  // admins and moderators never win, however many thanks they have (December 2026 went to an admin)
+  assert.equal(mtPickWinner([row('boss', 9, 9, 9), row('b', 1, 0, 1)], m, new Set(['boss'])).uid, 'b');
+  assert.equal(mtPickWinner([row('boss', 9, 9, 9)], m, new Set(['boss'])), null, 'only staff were thanked: nobody wins');
 });
 
 test('the writing helpers: the bell, a letter, the stats and the month’s counts', () => {

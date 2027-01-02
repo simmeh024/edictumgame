@@ -39,7 +39,7 @@ function mtrMineCard(r){
   else if(r.st==='solved')foot=`<p class="hint">Solved ${esc(rel(r.sv||r.la))}.${r.th?` You thanked ${esc(r.mnm||'your mentor')}.`:''}</p>`;
   else if(open){
     const can=r.st!=='open'||r.msgs.length<12;
-    foot=`${ask&&ask.k==='solve'?`<div class="mtr-ask"><p>Did it help? You can thank ${esc(r.mnm||'your mentor')}: it counts towards Mentor of the Month.</p>
+    foot=`${ask&&ask.k==='solve'?`<div class="mtr-ask"><p>Did it help? You can thank ${esc(r.mnm||'your mentor')}${r.mr==='admin'||r.mr==='mod'?'':': it counts towards Mentor of the Month'}.</p>
         <label class="mtr-chk"><input type="checkbox" data-mtr-f="thank" data-id="${i}"${ask.thank!==false?' checked':''}${r.mnm?'':' disabled'}> Thank ${esc(r.mnm||'your mentor')}</label>
         <label class="lbl" for="mtr-tx-${i}">A word of thanks (optional)</label><input class="input" id="mtr-tx-${i}" data-mtr-f="tx" data-id="${i}" maxlength="300" value="${esc(ask.tx||'')}">
         <div class="row"><button type="button" class="btn small" data-mtr="solve-yes" data-id="${i}"${busy?' disabled':''}>Mark it solved</button><button type="button" class="btn ghost small" data-mtr="ask-no">Not yet</button></div></div>`
@@ -165,7 +165,7 @@ function mtrStatsHTML(){
   return `<h2 class="mtr-h">Your figures</h2><p class="hint">Only you, the ambassadors and the admins see these.</p>
     <div class="mtr-kpis">${kpi(st.take|0,'taken')}${kpi(st.ans|0,'answered')}${kpi(st.solved|0,'solved')}${kpi(st.thanks|0,'thanks')}${kpi(dur(avg),'to a first answer, on average')}${kpi(st.esc|0,'sent on')}</div>
     <h2 class="mtr-h">This month</h2><div class="mtr-kpis">${kpi(mon.a|0,'answered')}${kpi(mon.s|0,'solved')}${kpi(mon.th|0,'thanks')}</div>
-    <p class="hint">Mentor of the Month is the mentor players thanked most in a calendar month (then the most solved, then the most answered). They wear a gold star on the light blue pill for the whole month after, and get a letter from the team.${m?` Last month: ${esc(m.nm||mtrName(m.uid))}.`:''}</p>
+    <p class="hint">Mentor of the Month is the mentor players thanked most in a calendar month (then the most solved, then the most answered). They wear a gold star on the light blue pill for the whole month after, and get a letter from the team. Admins and moderators cannot win it.${m?` Last month: ${esc(m.nm||mtrName(m.uid))}.`:''}</p>
     <div class="row"><button type="button" class="btn ghost small" data-mtr="tour" data-v="start">Take the tour again</button></div>`;
 }
 function mtrAllHTML(){

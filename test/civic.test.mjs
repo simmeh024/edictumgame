@@ -3310,3 +3310,26 @@ test('Mentors: the sweep sends a request back to the queue after 12 hours, to th
   await db.doc('nations/'+p3.uid).delete();await account(p3,{op:'close'});
   assert.equal((await db.doc('helpReq/'+c.id).get()).exists,false);
 });
+
+test('Mentors: an admin or a moderator never is Mentor of the Month, and an award already given to one is chosen again, once',async()=>{
+  const boss=await player(true),mod=await player(true),helper=await ambassador(),p=await player(true),all=[boss,mod,helper];
+  await auth.setCustomUserClaims(boss.uid,{admin:true});await auth.setCustomUserClaims(mod.uid,{mod:true});   // no staff/{uid} mark: the claim decides
+  const d=new Date(),last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()-1,1)).toISOString().slice(0,7),cur=db.doc('mentorMonth/current');
+  const sweep=async()=>{await db.doc('mentorSweep/last').set({t:0,th:Date.now()});await civic(p,{op:'mtMine'});return (await cur.get()).data();};
+  const won=async u=>(await mtLetters(u.uid)).filter(x=>x.k==='motm').length;
+  await db.doc('mentorStats/'+boss.uid).set({mon:{[last]:{th:900,s:9,a:9}},last:Date.now()});
+  await db.doc('mentorStats/'+mod.uid).set({mon:{[last]:{th:800,s:9,a:9}},last:Date.now()});
+  await db.doc('mentorStats/'+helper.uid).set({mon:{[last]:{th:700,s:2,a:3}},last:Date.now()});
+  // as December 2026 stood: the award went to the admin, before the rule (no v)
+  await cur.set({m:last,uid:boss.uid,nm:'Boss',th:900,s:9,a:9,t:1});await db.doc('mentorMonth/'+last).set({m:last,uid:boss.uid,nm:'Boss',th:900,s:9,a:9,t:1});
+  let M=await sweep();
+  assert.equal(M.m,last);assert.equal(M.uid,helper.uid,'an ambassador may win');assert.equal(M.th,700);assert.equal(M.v,2);
+  assert.deepEqual((await db.doc('mentorMonth/'+last).get()).data(),M,'the month’s own record is put right too');
+  assert.deepEqual([await won(boss),await won(mod),await won(helper)],[0,0,1]);
+  // settled: the next sweep leaves it alone
+  assert.deepEqual(await sweep(),M);
+  // an older award whose winner stands: marked with today's rules, and no second letter
+  await cur.set({m:last,uid:helper.uid,nm:M.nm,th:700,s:2,a:3,t:1});
+  M=await sweep();assert.equal(M.uid,helper.uid);assert.equal(M.v,2);assert.equal(await won(helper),1);
+  await Promise.all(all.map(u=>db.doc('mentorStats/'+u.uid).delete()));
+});
