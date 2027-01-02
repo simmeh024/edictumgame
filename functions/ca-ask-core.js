@@ -67,7 +67,6 @@ export const ASK_WHY = Object.freeze({
   ca_ask_again: 'That nation refused you a passage lately, so you cannot ask it again yet.',
   ca_ask_day: 'You have asked for passage as often as you can in a day.',
   ca_ask_target: 'You are not at war with the nation you name as the one you march against.',
-  ca_ask_shut: 'That nation takes no requests from you.',
   ca_ask_unpaid: 'What you offer is not set aside yet: try again in a moment.',
   ca_ask_spent: 'What was set aside has paid for something else already.',
   ca_ask_pause: 'The wars of your region are paused: no passage is asked for, and none is answered, until that is over.',

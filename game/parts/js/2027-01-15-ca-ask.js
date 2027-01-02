@@ -31,14 +31,15 @@ const cakSig=now=>[CAK.ready,!!lzMod('caaskcore'),CAK.sn.join(),...[...CAK.all.v
 /* the players' nations that share an alliance with this one: those a host may tell */
 function cakAllies(){const out=new Map();for(const A of alliancesOf(S.uid))if(A.srv&&!A.npc)for(const id of A.members){const x=id!==S.uid&&!NPC_SET.has(id)?findNation(id):null;if(x&&!x.hid)out.set(id,x.n.name);}return [...out].map(([id,n])=>({id,n})).sort((a,b)=>a.n.localeCompare(b.n));}
 
-/* ── sent ── */
+/* ── sent ── only where the update is on; anywhere else no call leaves the page */
+const cakOut='There is no asking for passage here yet.';
 const cakAway='The server could not be reached. Check your connection and try again.';
 const cakDraw=()=>{try{const m=lzMod('caask');if(m)m.again();}catch(e){}if(S.view==='map'){updateMapPanel();redrawMaps();}else if(S.view==='war'||S.view==='visit'||S.view==='nation')quietRender();};
 function cakTook(r){if(r&&r.ok&&r.ask){const c=r.ask,k=CAK.all.get(c.o);if(!k||!(k.at>c.at))CAK.all.set(c.o,c);cakTick();}}
 const cakWhy=e=>{const c=e&&e.code,u=e&&e.details&&e.details.until,now=Date.now();return c==='unavailable'||c==='internal'||c==='deadline-exceeded'||!(e&&e.message)?cakAway:e.message+(u>now?` It can be done again at ${peaceWhen(u,now)}.`:'');};
 /* an answer, or what else is done about the request with nation id (q: {a, i, to}). → '' or what went wrong */
 async function cakAct(id,q){
-  if(CAK.busy)return 'Try again in a moment.';CAK.busy=q.a;let r=null,why='';
+  if(!cakHere())return cakOut;if(CAK.busy)return 'Try again in a moment.';CAK.busy=q.a;let r=null,why='';
   try{const api=await window.claude.use('civic');r=await api.request({op:'caAsk',d:id,...q});}catch(e){why=cakWhy(e);}
   CAK.busy='';if(!why&&!(r&&r.ok&&r.ask))why=cakAway;if(why)return why;
   cakTook(r);const c=r.ask,nm=cakName(c),now=Date.now();
@@ -48,7 +49,7 @@ async function cakAct(id,q){
 /* a request sent: what it offers is set aside first, as the price of a base is (cabPaid). q: {hx, n, r, vow, tg}. → '' or what went wrong */
 async function cakAsk(id,q){
   const r=q.r||{},d={op:'caAsk',a:'ask',d:id,hx:q.hx,n:q.n,r,...(q.vow?{vow:q.vow}:{}),...(q.tg?{tg:q.tg}:{})};let got=null,why='';
-  if(CAK.busy||CAB.busy)return 'Try again in a moment.';CAK.busy='ask';
+  if(!cakHere())return cakOut;if(CAK.busy||CAB.busy)return 'Try again in a moment.';CAK.busy='ask';
   if(!Object.keys(r).length){try{const api=await window.claude.use('civic');got=await api.request(d);}catch(e){why=cakWhy(e);}}
   else if(CAB.mine===null)why='Your bases are still being read. Try again in a moment.';
   else{

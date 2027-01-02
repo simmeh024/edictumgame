@@ -50,7 +50,7 @@ function page({ on = true, lever = true, docs = null, nation = {}, answer = null
   /* the purse of the orders and the refits: their own code, as far as it goes without their pages */
   const cut = (src, a, b) => { const i = src.indexOf(a), k = src.indexOf(b, i); assert.ok(i >= 0 && k > i, a); return src.slice(i, k); };
   vm.createContext(box);
-  vm.runInContext(cut(ORD, 'const corCost=', 'LZ_API.caorders') + cut(ORD, 'const COR_ID=', "corPurse('_co'") + cut(REF, 'const CRF={', 'LZ_API.carefitcore') + cut(REF, "corPurse('_cf'", '/* every refit of the army record */') + '\n' + PART + '\n;this.X={CAK,cakMay,cakLets,cakRoom,cakTick,crfTake,CRF_BACKS,warNotice:()=>warNotice(),office:()=>warOfficeView(),box:id=>warControls(findNation(id)),shell:()=>shell()};', box);
+  vm.runInContext(cut(ORD, 'const corCost=', 'LZ_API.caorders') + cut(ORD, 'const COR_ID=', "corPurse('_co'") + cut(REF, 'const CRF={', 'LZ_API.carefitcore') + cut(REF, "corPurse('_cf'", '/* every refit of the army record */') + '\n' + PART + '\n;this.X={CAK,cakMay,cakAct,cakAsk,cakLets,cakRoom,cakTick,crfTake,CRF_BACKS,warNotice:()=>warNotice(),office:()=>warOfficeView(),box:id=>warControls(findNation(id)),shell:()=>shell()};', box);
   const X = box.X, give = d => { W.listens[W.listens.length - 1].f({ docs: Object.entries(d).map(([id, x]) => ({ id, data: () => x })) }); };
   X.shell(); if (docs && W.listens.length) give(docs);
   const btn = (k, more = {}) => { const b = { dataset: { cak: k, ...more }, textContent: k, disabled: false, isConnected: true }; b.closest = q => (q === '[data-cak]' ? b : null); return b; };
@@ -58,12 +58,13 @@ function page({ on = true, lever = true, docs = null, nation = {}, answer = null
     press: (k, more) => { const b = btn(k, more); for (const f of W.L.click) f({ target: b, preventDefault() {} }); return b; }, type: (id, value, more = {}) => { const t = { id, value, checked: !!value, dataset: {}, closest: q => (q === '.cak' ? {} : null), ...more }; for (const f of W.L.input) f({ target: t }); }, notes: t => J(box.NOTIF_SOURCES[0](S.nation, t || W.clock)).map(x => x.txt) });
 }
 
-test('one listener, on its own copies alone; nothing where Citadel Ares 1 is off, and off again when it goes', () => {
+test('one listener, on its own copies alone; nothing where Citadel Ares 1 is off, and off again when it goes', async () => {
   const W = page({ docs: { nC: mine('yes'), _: { reg: 'forbidden', sn: [NOW - HOUR] }, nB: theirs('ask', { reg: 'meridian' }), 't-q1': { reg: 'forbidden', s: 't', i: 'q1', h: 'nD', hn: 'Dorn', o: 'nB', on: 'Brask', hx: [7], n: 3, at: NOW } } });
   assert.deepEqual(W.listens.map(q => [q.path, q.n]), [['caForces/nA/ask', 'ca.asks']]); W.X.shell(); assert.equal(W.listens.length, 1);
   assert.deepEqual([[...W.X.CAK.all.keys()], [...W.X.CAK.tips.keys()], J(W.X.CAK.sn)], [['nC'], ['t-q1'], [NOW - HOUR]], 'another region’s is not of here');
   const off = page({ on: false }); assert.deepEqual([off.listens.length, off.X.cakMay('nC').k, off.notes(), off.X.warNotice(), off.X.office(), off.X.box('nC')], [0, '', [], 'REST', '<h1>War Room</h1><section class="cwm-old"></section>', '<div class="war-box calm"><p>Peace.</p></div>']);
   off.press('room', { id: 'nC' }); assert.equal(off.room.open, false);
+  assert.deepEqual([await off.X.cakAct('nC', { a: 'yes', i: 'q1' }), await off.X.cakAsk('nC', { hx: [1], n: 3 }), off.sent.length], ['There is no asking for passage here yet.', 'There is no asking for passage here yet.', 0], 'and nothing is sent');
   W.box.caHere = () => false; W.X.shell(); assert.equal(W.listens[0].off, true); assert.deepEqual([W.X.CAK.all.size, W.X.CAK.tips.size], [0, 0]);
 });
 
