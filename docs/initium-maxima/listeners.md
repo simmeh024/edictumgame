@@ -99,6 +99,7 @@ Operation Initium Maxima, idea 10 (11 December 2026). Each listener the game kee
 | mentor.mine-req | mentor | The player's own help requests | load (world mode) | account |
 | mentor.mine-app | mentor | The player's own mentor application | page (Get help, Mentor Desk) or role (mentor) | account |
 | mentor.mine-mail | mentor | Letters from the office team | load (world mode) | account |
+| mentor.mine-welcome | mentor | A new nation's welcome from its mentor, its gift box and who its mentor is (`ambGreet/{uid}`) | load (world mode), for a nation in its first 17 days | account |
 | mentor.desk-queue | mentor | Open help requests | role (mentor) | when the role is lost |
 | mentor.desk-held | mentor | Requests the mentor holds | role (mentor) | when the role is lost |
 | mentor.desk-stats | mentor | The mentor's own statistics | role (mentor) | when the role is lost |

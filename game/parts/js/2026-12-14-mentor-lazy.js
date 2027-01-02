@@ -8,4 +8,5 @@
 LZ_API.mentor=()=>({S,MTR,SUP,RGC,REG,REG_BY_ID,DAY,PV,OBS,AMB_PILL,MOD_PILL,STAFF_PILL,MT_TOPICS,MT_TEAM,MT_TOPIC,MT_OPEN_MAX,MT_OPEN_ST,MT_ST,MT_X,MT_LANGS,MT_ONLINE,MT_TABS,MT_AMB_TABS,
   esc,rel,fmtDate,fmtTime,uiLang,myId,findNation:(...a)=>findNation(...a),regName,rgsOf,rgcRoleIc,isAmbId,isMentorId,mentorPillOf,
   render:(...a)=>render(...a),go:(...a)=>go(...a),toast:(...a)=>toast(...a),admShell,admSkel,civicRegistered,supApi,supRefresh,supRedraw,
-  mtrNow,mtrName,mtrLangW,mtrMonthKey,mtrLastMonth,mtrMonthW,mtrAmb,mtrOnline,mtrQueue,mtrHeld,mtrSecond,mtrChatQs,mtrFrame,mtrDo,mtrDeskLoad,mtaLoad});
+  mtrNow,mtrName,mtrLangW,mtrMonthKey,mtrLastMonth,mtrMonthW,mtrAmb,mtrOnline,mtrQueue,mtrHeld,mtrSecond,mtrChatQs,mtrFrame,mtrDo,mtrDeskLoad,mtaLoad,
+  NWM,NWM_BOX,mtrCall,nwmLoad,nwmFigLoad,nwmSent,nwmWords,nwmRedraw,flagSVG,flagNorm,fmtPop,dmOpen,uxVisit:(...a)=>uxVisit(...a)});

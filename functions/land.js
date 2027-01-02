@@ -1,5 +1,6 @@
 import { HttpsError } from 'firebase-functions/v2/https';
 import { eligibility, refuse, nationJSON } from './eligibility.js';
+import { nwFair } from './newcomers.js';
 import { LD_RULES, LD_X, LD_DOC, LD_OPEN, ldKey, ldShape, ldPay, ldCovers, ldMinBid, ldDue, ldBehind, ldHolds, ldEnded } from './land-rules.js';
 
 /* Land deals (asked 2026-11-21: "add a land trading system"; the owner picked hex sales, open swaps, whole provinces,
@@ -95,6 +96,7 @@ async function ldOffer(db, who, d) {
       other = await nationIn(tx, db, to, reg);
       if (!other) refuse('ld_target', 'That nation is no longer in your region.');
       if (closed(other, 't')) refuse('ld_closed', 'That nation takes no trade offers.');
+      await nwFair(tx, db, who.uid, to, now);
     }
     const mine = await partyTo(tx, db, who.uid);
     const held = mine.filter(m => holding(m.D, now));

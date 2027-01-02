@@ -17,6 +17,7 @@ const read = p => readFileSync(new URL(p, ROOT), 'utf8');
 const src = gameSource();
 const part = read('game/parts/js/1190-mentor-desk.js');
 const lazy = read('game/lazy/mentor.js');
+const nwPart = read('game/parts/js/2027-01-13-newcomers.js');
 const cut = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i + 1); assert.ok(i >= 0 && j > i, 'the game has ' + a.slice(0, 50)); return s.slice(i, j); };
 /* the actions a [data-mtr] click handler acts on */
 const handler = s => cut(s, "document.addEventListener('click',e=>{\n  const el=e.target.closest&&e.target.closest('[data-mtr]');", '\n});');
@@ -79,9 +80,11 @@ function desk() {
     'const myId=()=>S.uid;const isAmbId=id=>S.ambs.has(id);const isStaff=id=>S.staff.has(id);const isModId=()=>false;',
     'const findNation=id=>null;const dmFind=id=>null;const xnLoad=()=>{};const uiLang=()=>"en";const rel=()=>"a moment ago";',
     head, speaks, frame,
+    /* the newcomers' state, its boxes and their words, as the game has them (2027-01-13-newcomers.js) */
+    'const num0=v=>Number(v)||0;const resName=r=>r[0].toUpperCase()+r.slice(1);', cut(nwPart, '\nconst NWM_LOOK=', '\n/* ── the new nation: its letter ── */'), cut(nwPart, '\nfunction nwmFree(', '\n'),
     'const STAFF_PILL="<span class=\\"staff-pill\\">Staff</span>",AMB_PILL="<span class=\\"staff-pill amb\\">Ambassador</span>",MOD_PILL="<span class=\\"staff-pill mod\\">Moderator</span>";',
     'const REG={id:"mer"},REG_BY_ID={},RGC={reg:"mer",list:[]},SUP={msg:{}};',
-    'this.S=S;this.MTR=MTR;this.G={S,MTR,SUP,RGC,REG,REG_BY_ID,DAY,PV,OBS,AMB_PILL,MOD_PILL,STAFF_PILL,MT_TOPICS,MT_TEAM,MT_TOPIC,MT_OPEN_MAX,MT_OPEN_ST,MT_ST,MT_X,MT_LANGS,MT_ONLINE,MT_TABS,MT_AMB_TABS,',
+    'this.S=S;this.MTR=MTR;this.NWM=NWM;this.G={NWM,NWM_BOX,nwmWords,flagSVG:()=>"<svg data-flag></svg>",flagNorm:f=>f,fmtPop:p=>String(p),S,MTR,SUP,RGC,REG,REG_BY_ID,DAY,PV,OBS,AMB_PILL,MOD_PILL,STAFF_PILL,MT_TOPICS,MT_TEAM,MT_TOPIC,MT_OPEN_MAX,MT_OPEN_ST,MT_ST,MT_X,MT_LANGS,MT_ONLINE,MT_TABS,MT_AMB_TABS,',
     '  esc,rel,fmtDate:()=>"5 Dec",fmtTime:()=>"12:00",uiLang,myId,findNation,regName:r=>r||"",rgsOf:()=>null,rgcRoleIc:p=>p,isAmbId,isMentorId,mentorPillOf,',
     '  admShell:(v,b)=>"<main data-v=\\""+v+"\\">"+b+"</main>",admSkel:()=>"",civicRegistered:()=>true,supApi:async()=>null,supRefresh:async()=>{},supRedraw:()=>{},',
     '  mtrNow,mtrName,mtrLangW,mtrMonthKey,mtrLastMonth,mtrMonthW,mtrAmb,mtrOnline,mtrQueue,mtrHeld,mtrSecond,mtrChatQs:()=>[],mtrFrame};',
@@ -90,7 +93,9 @@ function desk() {
   Object.assign(ctx.G, {
     render: () => { drawnN.n++; }, go: v => { went.push(v); }, toast: () => {},
     mtrDo: (key, d, ok, after) => { calls.push([key, JSON.parse(JSON.stringify(d))]); if (after) after({}); },
-    mtrDeskLoad: f => { calls.push(['desk', !!f]); }, mtaLoad: f => { calls.push(['mta', !!f]); }
+    mtrDeskLoad: f => { calls.push(['desk', !!f]); }, mtaLoad: f => { calls.push(['mta', !!f]); },
+    mtrCall: async d => { calls.push(['call', JSON.parse(JSON.stringify(d))]); return { until: Date.now() + 9e5 }; }, nwmLoad: f => { calls.push(['nw', !!f]); }, nwmFigLoad: () => { calls.push(['fig']); },
+    nwmSent: (r, x) => { calls.push(['sent', x]); }, nwmRedraw: () => {}, dmOpen: id => { went.push('dm:' + id); }, uxVisit: id => { went.push('visit:' + id); }
   });
   /* the file takes exactly what the game lends: every name it destructures is in G */
   const taken = /const \{([^}]*)\} = G;/.exec(lazy)[1].split(',').map(s => s.trim());
@@ -101,7 +106,8 @@ function desk() {
   const M = window.EdictumLazy.mentor(ctx.G);
   const fire = (t, e) => (on[t] || []).forEach(f => f(e));
   const press = (mtr, data = {}) => fire('click', { target: { closest: q => (q === '[data-mtr]' ? { dataset: { mtr, ...data } } : null) } });
-  return { M, ctx, S: ctx.S, MTR: ctx.MTR, calls, on, fire, press, drawn: drawnN, went, later };
+  const nwp = (nwm, data = {}) => fire('click', { target: { closest: q => (q === '[data-nwm]' ? { dataset: { nwm, ...data } } : null) } });
+  return { M, ctx, nwp, NWM: ctx.NWM, S: ctx.S, MTR: ctx.MTR, calls, on, fire, press, drawn: drawnN, went, later };
 }
 
 test('Get help, from the file: nobody online, a request, and the way to apply', () => {
@@ -166,6 +172,38 @@ test('the Mentor Desk, from the file: the frame the game draws, the tab, and the
   /* the game's own buttons are not the file's: nothing happens here for them */
   const n = D.calls.length; D.press('duty'); D.press('take-chat', { id: 'q1', rc: 'mer' }); D.press('tab', { v: 'qs' });
   assert.equal(D.calls.length, n); assert.equal(D.MTR.tab, 'mine');
+});
+
+test('Newcomers, from the file: the list, the letter and its box, and one\u2019s own newcomers', () => {
+  const D = desk(), now = Date.now(); D.S.mentors = new Set(['me']); D.S.view = 'mentors'; D.MTR.tab = 'new';
+  let h = D.M.deskView(); assert.match(h, /Reading the list/); assert.deepEqual(D.calls.find(c => c[0] === 'nw'), ['nw', false]);
+  const row = (uid, o = {}) => ({ uid, name: uid, reg: 'mer', pop: 1, f: now - 6e4, t: now, on: now, st: '', ...o });
+  D.NWM.desk = { reg: 'mer', left: 7, mine: [{ uid: 'm1', name: 'Mineland', reg: 'mer', f: now - 5 * 864e5, at: now - 5 * 864e5, save: now, on: now, rp: now, sn: 0, bx: 'b', o1: 1, o2: 0 }, { uid: 'm2', name: 'Quietland', reg: 'sea', f: 1, at: 1, save: 2, on: 0, rp: 0, sn: 5, bx: '' }],
+    rows: [row('Free<b>'), row('Held', { st: 'hold', by: 'x', nm: 'Otherland', until: now + 9e5 }), row('Done', { st: 'done', by: 'x', nm: 'Otherland', at: now, wrote: true }), row('Later', { reg: 'sea', from: now + 3 * 6e4 - 500 }), row('Swap', { reg: 'sea', st: 'other', by: 'me' })] };
+  h = D.M.deskView();
+  assert.match(h, /data-v="new" aria-selected="true">Newcomers <span class="rgn-tab-n">1</); assert.match(h, /Free&lt;b&gt;/); assert.ok(!h.includes('Free<b>'));
+  assert.match(h, /data-nwm="hold" data-id="Free&lt;b&gt;">Write a welcome/); assert.match(h, /Otherland is writing to it/); assert.match(h, /sea’s own mentor goes first\. Yours in 3 min\./);
+  assert.match(h, /Asks for another mentor/); assert.ok(!/data-nwm="hold" data-id="Swap"/.test(h), 'not by the mentor they had'); assert.match(h, /Already welcomed \(1\)/);
+  assert.match(h, /Mineland[\s\S]*Wrote back[\s\S]*Came back another day[\s\S]*Half the box opened/); assert.match(h, /Quietland[\s\S]*Read your letter[\s\S]*Gone quiet/);
+  /* taken: what it has done, one's own saved welcome with its name in it, and the line for it alone */
+  D.MTR.stats = { wl: 'Hello {name}!\n\nI am here to help.' }; D.nwp('hold', { id: 'Free' }); assert.deepEqual(D.calls.at(-2), ['nwhold', { op: 'nwHold', uid: 'Free' }]);
+  D.NWM.hold = { uid: 'Free', name: 'Freeland', until: now + 9e5, left: 7, box: '', about: { cap: 'Porta', cities: 2, motto: 'On', fx: ['tea is free'], flag: {} } };
+  h = D.M.deskView(); assert.match(h, /Its capital is <b>Porta<\/b>, one of 2 cities\./); assert.match(h, /tea is free/); assert.match(h, /data-flag/); assert.match(h, /30 timber and 30 iron/); assert.match(h, /2 land credits/); assert.match(h, /7 of your 20 boxes/);
+  D.nwp('send'); assert.match(D.MTR.err, /Add a line for this nation only/);
+  D.fire('input', { target: { dataset: { nwmF: 'p' }, value: 'Porta is a lovely name.', closest: () => null } }); D.nwp('send');
+  const sent = D.calls.find(c => c[0] === 'nwsend')[1]; assert.equal(sent.x, 'Hello Freeland!\n\nPorta is a lovely name.\n\nI am here to help.'); assert.equal(sent.box, 'b'); assert.ok(!D.calls.some(c => c[0] === 'call' && c[1].op === 'nwWords'), 'a welcome that has not changed is not saved again');
+  /* no box can go: the letter goes without it */
+  D.NWM.hold = { uid: 'Free', name: 'Freeland', until: now + 9e5, left: 0, box: 'day', why: 'No more today.', about: { fx: [], shut: true } }; h = D.M.deskView(); assert.match(h, /No more today\./); assert.match(h, /Its laws are classified/);
+  D.nwp('send'); assert.equal(D.calls.filter(c => c[0] === 'nwsend').at(-1)[1].box, '');
+  D.nwp('write', { id: 'm1' }); D.nwp('view', { id: 'm1' }); assert.deepEqual(D.went.slice(-3), ['dm:m1', 'nation', 'visit:m1']);
+  /* the portal draws the same list */
+  assert.match(D.M.newView(), /^<div class="mtr">[\s\S]*My newcomers/);
+});
+
+test('Newcomers, from the file: the figures say when there are too few to tell', () => {
+  const D = desk(); D.S.mentors = new Set(['me']); D.S.view = 'mentors'; D.MTR.tab = 'stats'; assert.match(D.M.deskView(), /Counting the newcomers/);
+  const k = (n, k2) => ({ n, k: k2 }); D.NWM.fig = { mine: { n: 3, got: 3, fast: 1, rep: 2, keptGot: k(0, 0), keptNot: k(0, 0), keptOn: k(0, 0), keptOff: k(0, 0) }, all: { n: 200, got: 50, fast: 20, rep: 25, keptGot: k(40, 20), keptNot: k(100, 25), keptOn: k(5, 4), keptOff: k(30, 6) } };
+  const h = D.M.deskView(); assert.match(h, /50 of 200 \(25%\) new nations/); assert.match(h, /With a welcome<\/th><td>20 of 40 \(50%\)/); assert.match(h, /4 of 5: too few to say yet/); assert.match(h, /none yet/); assert.ok(!/NaN|undefined/.test(h));
 });
 
 test('Support › Mentors, from the file: the applications, the mentors and the month', () => {

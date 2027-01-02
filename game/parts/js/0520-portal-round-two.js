@@ -460,8 +460,8 @@ document.addEventListener('input',e=>{
 });
 
 /* ───────── the Ambassador's Desk ─────────
-   An Edictum Ambassador's own portal (#amb, functions/ambassador.js): the round of a region, the newly founded to
-   greet, the rooms gone quiet, the silences they have set, what they have handed to the moderators, the
+   An Edictum Ambassador's own portal (#amb, functions/ambassador.js): the round of a region, the newcomers to
+   welcome, the rooms gone quiet, the silences they have set, what they have handed to the moderators, the
    commendations they may give and the questions players keep asking. The role's one power is still a chat line's
    menu (functions/regionchat.js, rcMute, and since 18 Dec 2026 rcHold, a line held for a moderator): nothing on this
    desk deletes, the one thing it lifts is a silence the ambassador set themself, and nothing reads the account behind
@@ -478,7 +478,6 @@ const AMB_WHY={newcomer:'Helped a new nation find its feet',answers:'Answered qu
 const AMB_KIND={threat:'Threat',scam:'Scam',trouble:'Trouble',broken:'Broken',silence:'Silence',upload:'Flag picture',report:'Report',held:'Held line'};
 const AMB_STATE={waiting:'Not yet read',read:'A moderator has read it',done:'Dealt with',dropped:'Nothing was needed'};
 const AMB={at:0,busy:false,err:'',d:null,led:null,ledAt:0,ledBusy:false,ledErr:'',
-  greet:'',draft:'',sending:false,msg:'',
   pk:'threat',px:'',pfor:'',pbusy:false,pmsg:'',prep:'',pup:'',
   cfor:'',cwhy:'newcomer',cx:'',cbusy:false,cmsg:'',
   ax:'',abusy:false,amsg:''};
@@ -549,7 +548,7 @@ function ambRoundView(){
   if(d){
     for(const r of ambNew().slice(0,6))rows.push({k:'new',t:r.f,ti:r.name,
       x:`${r.spoke?'Has written in the chat':'Has not written anywhere'} · ${r.t>r.f+36e5?'came back after founding':'has not been back since founding'}`,
-      acts:`<button class="btn small" data-act="amb-open-welcome" data-id="${esc(r.uid)}">Send a welcome</button><button class="btn ghost small" data-act="amb-visit" data-id="${esc(r.uid)}">Open its page</button>`});
+      acts:`<button class="btn small" data-act="amb-open-welcome" data-id="${esc(r.uid)}">Write a welcome</button><button class="btn ghost small" data-act="amb-visit" data-id="${esc(r.uid)}">Open its page</button>`});
     for(const r of (d.rooms||[]).filter(ambQuiet).slice(0,4))rows.push({k:'quiet',t:r.last,ti:`${ambRegName(r.reg)} has had no line in ${esc(rel(r.last)).replace(/ ago$/,'')}`,
       x:`${r.online} nation${r.online===1?'':'s'} online · ${r.lines<0?'lines not counted':r.lines+' line'+(r.lines===1?'':'s')+' in a day'}`,
       acts:d&&r.reg===d.reg?`<button class="btn small" data-act="amb-chat">Open the chat</button>`:`<button class="btn ghost small" data-act="amb-tab" data-v="amb-rooms">See the rooms</button>`});
@@ -581,36 +580,11 @@ function ambRoundView(){
     ${ambLimits}`);
 }
 
-/* ── Newly founded ── */
+/* ── Newcomers ── (2 January 2027: the Mentor Desk's own list, game/lazy/mentor.js, in the place of Newly founded) */
 function ambWelcomeView(){
-  const d=AMB.d,list=(d&&d.newly)||[],pick=AMB.greet&&list.find(r=>r.uid===AMB.greet);
-  const step=(on,word)=>`<span class="${on?'yes':'no'}">${esc(word)}</span>`;
-  const row=r=>`<li class="${r.greeted?'done':''}">
-    <div>
-      <p class="amb-nm">${esc(r.name)} <i>· founded ${esc(rel(r.f))}</i></p>
-      <p class="hint">${esc(fmtPop(r.pop))} people${r.greeted?` · greeted by ${esc(r.greeted.nm||'another ambassador')} ${esc(rel(r.greeted.t))}${r.greeted.wrote?'':', without a letter'}`:''}</p>
-      <div class="amb-steps">${step(r.spoke,'Has written in the chat')}${step(r.t>r.f+36e5,'Came back after founding')}${step(!!r.greeted,'Greeted')}</div>
-    </div>
-    <div class="amb-act">${r.greeted?`<button class="btn ghost small" data-act="amb-visit" data-id="${esc(r.uid)}">Open its page</button>`
-      :`<button class="btn small" data-act="amb-open-welcome" data-id="${esc(r.uid)}">Send a welcome</button><button class="btn ghost small" data-act="amb-visit" data-id="${esc(r.uid)}">Open its page</button>`}</div></li>`;
-  return ambShell('amb-welcome',`
-    <p class="eyebrow">Ambassador&rsquo;s desk</p><h1 class="display">Newly founded</h1>
-    <p class="lede">Every nation founded in ${esc(d?ambRegName(d.reg):'your region')} in the last three days. The chat already announces a founding; this is the part only a person can do. The first ambassador to greet a nation has it, so nobody gets three welcomes in an hour.</p>
-    ${AMB.err?`<p class="err" role="alert">${esc(AMB.err)}</p>`:''}
-    ${!d?(!AMB.err?admSkel(6):''):list.length?`<ul class="amb-new">${list.map(row).join('')}</ul>`:'<p class="hint" data-none="flag">No nation has been founded here in the last three days.</p>'}
-    ${pick?`<div class="adm-detail" id="amb-letter">
-      <p class="lbl">A welcome to ${esc(pick.name)}</p><h2 class="h2" style="margin:6px 0 14px">Write the letter</h2>
-      <div class="field"><label for="amb-x">It goes as an ordinary letter from your own nation, with your ambassador&rsquo;s mark beside your name. Edit it as you like; the words below are only a start.</label>
-        <textarea class="input" id="amb-x" rows="8">${esc(AMB.draft)}</textarea></div>
-      ${AMB.msg?`<p class="hint" role="status">${esc(AMB.msg)}</p>`:''}
-      <div class="row" style="margin-top:14px">
-        <button class="btn" data-act="amb-send-welcome" data-id="${esc(pick.uid)}"${AMB.sending?' disabled':''}>${AMB.sending?'Sending&hellip;':'Send the welcome'}</button>
-        <button class="btn ghost" data-act="amb-mark-greeted" data-id="${esc(pick.uid)}"${AMB.sending?' disabled':''}>Mark as greeted without writing</button>
-        <button class="btn ghost" data-act="amb-cancel-welcome">Not now</button></div>
-    </div>`:''}`);
-}
-function ambWelcomeText(nm){
-  return `Welcome to ${REG.name}, ${nm}.\n\nI am one of Edictum's ambassadors, which mostly means I am the one who notices when a new nation turns up. Two things worth doing first: name your capital on the Government page, and rule on an edict or two. That is where a nation starts to become itself.\n\nIf anything is baffling, say so in the chat. Somebody always answers.`;
+  const m=rolePreview()?null:lzMod('mentor');
+  return ambShell('amb-welcome',`<p class="eyebrow">Ambassador&rsquo;s desk</p><h1 class="display">Newcomers</h1>
+    ${rolePreview()?'<p class="hint">The list of newcomers is not part of the preview: open it from your own desk.</p>':m?m.newView():lzWait('mentor','the newcomers')}`);
 }
 
 /* ── Quiet rooms ── */
@@ -765,35 +739,10 @@ shell=(f=>function(){
   if(AMB_VIEWS.includes(S.view)&&ambOk()&&portalOk(S.view)){if(!AMB.at&&!AMB.busy)setTimeout(()=>ambLoad(false),0);return ambView(S.view);}
   return f.apply(this,arguments);})(shell);
 go=(f=>function(v){
-  if(AMB_VIEWS.includes(v)&&!AMB_VIEWS.includes(S.view)){admMenuOpen=false;AMB.msg='';AMB.pmsg='';AMB.cmsg='';AMB.amsg='';}
+  if(AMB_VIEWS.includes(v)&&!AMB_VIEWS.includes(S.view)){admMenuOpen=false;AMB.pmsg='';AMB.cmsg='';AMB.amsg='';}
   if(v==='amb-silences'||v==='amb-passed')setTimeout(()=>ambLedgerLoad(false),0);
   return f.apply(this,arguments);})(go);
 
-/* the ambassador's own writing: a welcome letter goes the ordinary way, from their nation, and the desk only records
-   that the nation has been greeted */
-function ambSendWelcome(uid,write){
-  const row=ambNew().find(r=>r.uid===uid)||((AMB.d&&AMB.d.newly)||[]).find(r=>r.uid===uid);
-  if(!row||AMB.sending)return;
-  const x=String(AMB.draft||'').trim();
-  if(write&&!x){AMB.msg='Write the welcome first.';render();return;}
-  let wrote=false;
-  if(write){
-    let known=false;try{known=!!dmFind(uid);}catch(e){known=false;}
-    if(!known){AMB.msg=`${row.name} is not in your letters yet. Open its page and write from there, or mark it greeted.`;render();return;}
-    S.msgPeer=uid;S.msgDraft=x;S.dmCompose={};S.msgErr='';
-    try{sendDm();}catch(e){S.msgErr='The letter could not be sent.';}
-    wrote=!S.msgErr;
-    if(!wrote){AMB.msg=S.msgErr||'The letter could not be sent.';S.msgErr='';render();return;}
-    S.msgPeer=null;
-  }
-  AMB.sending=true;AMB.msg='';render();
-  ambRequest({op:'ambGreet',uid,wrote}).then(r=>{
-    if(r&&r.already)AMB.msg=`${r.already.nm||'Another ambassador'} had already greeted ${row.name}.`;
-    else{AMB.msg='';AMB.greet='';AMB.draft='';toast(wrote?`Your welcome is on its way to ${row.name}.`:`${row.name} is marked greeted.`);}
-    ambLoad(true);
-  },e=>{AMB.msg=e.message||'That could not be recorded.';})
-    .then(()=>{AMB.sending=false;render();});
-}
 /* a nation by the name an ambassador would type, or by its player ID if they have one. A name the region does not
    hold is handed to the server as it was typed, so the refusal says so rather than the desk guessing. */
 function ambFindId(v){
@@ -845,12 +794,7 @@ document.addEventListener('click',e=>{
   if(a==='amb-visit'){go('nation');uxVisit(el.dataset.id);return;}
   if(a==='amb-chat'){go('nation');setTimeout(()=>{try{rgcOpen(true);}catch(err){}},0);return;}
   if(a==='amb-topic'){location.hash='#community/'+encodeURIComponent(el.dataset.reg)+'/'+encodeURIComponent(el.dataset.id);return;}
-  if(a==='amb-open-welcome'){const r=((AMB.d&&AMB.d.newly)||[]).find(x=>x.uid===el.dataset.id);if(!r)return;
-    AMB.greet=r.uid;AMB.draft=ambWelcomeText(r.name);AMB.msg='';go('amb-welcome');
-    setTimeout(()=>{const t=document.getElementById('amb-x');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length);}},60);return;}
-  if(a==='amb-cancel-welcome'){AMB.greet='';AMB.draft='';AMB.msg='';render();return;}
-  if(a==='amb-send-welcome'){ambSendWelcome(el.dataset.id,true);return;}
-  if(a==='amb-mark-greeted'){ambSendWelcome(el.dataset.id,false);return;}
+  if(a==='amb-open-welcome'){nwmGo(el.dataset.id,true);return;}
   /* lift a silence: an ambassador their own, staff any (functions/regionchat.js, rcUnmute) */
   if(a==='amb-lift'){if(rolePreview()){toast('A preview changes nothing.');return;}el.disabled=true;
     rgcCivic({op:'rcUnmute',uid:el.dataset.id||''}).then(()=>{toast((el.dataset.nm||'The nation')+' may write in the chat again.');ambLedgerLoad(true);ambLoad(true);},
@@ -865,8 +809,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{
   if(!ambOk())return;const t=e.target;
-  if(t.id==='amb-x')AMB.draft=t.value;
-  else if(t.id==='amb-px')AMB.px=t.value;
+  if(t.id==='amb-px')AMB.px=t.value;
   else if(t.id==='amb-pfor')AMB.pfor=t.value;
   else if(t.id==='amb-cfor')AMB.cfor=t.value;
   else if(t.id==='amb-cx')AMB.cx=t.value;

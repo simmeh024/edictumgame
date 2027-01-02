@@ -160,8 +160,10 @@ vm.runInContext([
   'const AMB_PORTAL=[],MOD_VIEWS=[],ADM_ICONS={};const portalRole=()=>"amb";const portalOk=()=>true;const rolePreview=()=>false;',
   'const admShell=(v,body)=>`<div class="adm amb"><span class="adm-pill amb">Ambassador</span><main data-v="${v}">${body}</main></div>`;',
   'const render=()=>{};const toast=()=>{};const go=()=>{};const setTimeout=()=>0;',
+  /* Newcomers is the Mentor Desk's own list (game/lazy/mentor.js; test/mentor-lazy.test.mjs draws it) */
+  'const lzMod=()=>({newView:()=>`<div class="mtr"><p class="hint">${"Every nation founded in the last three days. ".repeat(8)}</p></div>`});const lzWait=()=>"";const nwmGo=()=>{};',
   deskBlock,
-  'this.AMB=AMB;this.ambView=ambView;this.AMB_VIEWS=AMB_VIEWS;this.S=S;this.ambWelcomeText=ambWelcomeText;',
+  'this.AMB=AMB;this.ambView=ambView;this.AMB_VIEWS=AMB_VIEWS;this.S=S;',
 ].join('\n'), desk);
 
 const round = (now = Date.now()) => ({ at: now, reg: 'mer', me: 'Envoyland', quiet: 6 * 3600000, span: 3 * DAY,
@@ -213,9 +215,8 @@ test('the desk offers nothing that takes anything away', () => {
   assert.match(all, /only a moderator lifts anyone else/, 'and it says who lifts the rest');
 });
 
-test('the welcome letter is written in the ambassador\u2019s own words, not the game\u2019s', () => {
-  const x = desk.ambWelcomeText('Ashmoor');
-  assert.match(x, /Welcome to Meridian Reach, Ashmoor\./, 'it names the nation and the region');
-  assert.match(x, /capital/, 'it says what to do first');
-  assert.ok(!/—/.test(x), 'and says it without a dash');
+test('Newcomers is the Mentor Desk\u2019s own list, in the portal\u2019s shell, and a welcome from the round leads to it', () => {
+  assert.match(desk.ambView('amb-welcome'), /<h1 class="display">Newcomers<\/h1>\s*<div class="mtr">/);
+  assert.match(desk.ambView('amb'), /data-act="amb-open-welcome" data-id="n1">Write a welcome</);
+  assert.match(html, /if\(a==='amb-open-welcome'\)\{nwmGo\(el\.dataset\.id,true\);return;\}/);
 });

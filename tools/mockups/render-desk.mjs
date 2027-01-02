@@ -52,9 +52,9 @@ vm.runInContext([
   'const NAV_SVG=p=>\'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">\'+p+"</svg>";',
   'const NAV_IC_DEF="<svg viewBox=\\"0 0 24 24\\"></svg>";',
   'const ADM_MOBILE={matches:false};const S={isAmb:true,isMod:false,isOwner:false,mode:"world"};',
-  'const render=()=>{};const toast=()=>{};const go=()=>{};const setTimeout=()=>0;',
+  'const render=()=>{};const toast=()=>{};const go=()=>{};const setTimeout=()=>0;const lzMod=()=>null;const lzWait=()=>"";const nwmGo=()=>{};',
   block,
-  'this.AMB=AMB;this.ambView=ambView;this.AMB_VIEWS=AMB_VIEWS;this.ambWelcomeText=ambWelcomeText;',
+  'this.AMB=AMB;this.ambView=ambView;this.AMB_VIEWS=AMB_VIEWS;',
 ].join('\n'), ctx);
 
 const now = Date.now();
@@ -93,12 +93,10 @@ ctx.AMB.led = { at: now,
     { id: 'x1', kind: 'threat', x: 'A letter saying "I know where you live" to a nation that had beaten them in a vote.', name: 'Mewstone', t: now - 3 * DAY, state: 'done', said: 'Banned for 30 days. Good catch, the account had two others doing the same.' },
     { id: 'x2', kind: 'broken', x: 'Province loyalty stuck at 0 however they rule. Three edicts in a row changed nothing.', name: 'Candlewick Isle', t: now - 6 * DAY, state: 'read', said: 'Passed to the developers.' },
     { id: 'x3', kind: 'scam', x: 'Selling founded nations for real money in the region chat, twice today.', name: 'Brindlehome', t: now - 14 * 3600000, state: 'waiting', said: '' }] };
-ctx.AMB.greet = 'n1';
-ctx.AMB.draft = ctx.ambWelcomeText('Ashmoor');
 ctx.AMB.cfor = 'Cresswick';
 ctx.AMB.cx = 'Cresswick has answered half the questions on the Meridian board this week, and never once made anyone feel daft for asking.';
 
-const titles = { 'amb': 'Your round', 'amb-welcome': 'Newly founded', 'amb-rooms': 'Quiet rooms',
+const titles = { 'amb': 'Your round', 'amb-welcome': 'Newcomers', 'amb-rooms': 'Quiet rooms',
   'amb-silences': 'Silences', 'amb-passed': 'Passed to staff', 'amb-praise': 'Commendations', 'amb-asks': 'What players ask' };
 const out = process.argv[2] || '.';
 for (const v of ctx.AMB_VIEWS) {

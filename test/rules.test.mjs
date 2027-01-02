@@ -2039,6 +2039,8 @@ test('mentors (functions/mentors.js): the list and who is on duty are public; a 
     await db.doc('helpReq/r3').set({ by: 'carol', nm: 'Carolia', st: 'open', x: 'Where is the market?', t: 3, msgs: [] });
     await db.doc('mentorApps/bob').set({ t: 1, st: 'new', why: 'I like helping.', en: [] });
     await db.doc('mentorStats/mia').set({ take: 1, ans: 1, last: 1 });
+    await db.doc('ambGreet/bob').set({ by: 'mia', nm: 'Mialand', t: 1, wrote: true, bx: 'b' });
+    await db.doc('ambGreet/carol').set({ by: 'envoy', nm: 'Envoyland', t: 2, wrote: true });
     await db.doc('mentorMail/mia/items/l1').set({ k: 'accepted', x: 'Welcome', t: 1 });
     await db.doc('mentorMonth/current').set({ m: '2026-11', uid: 'mia', nm: 'Mialand', th: 3, s: 1, a: 2, t: 1 });
     await db.doc('mentorSweep/last').set({ t: 1 });
@@ -2089,6 +2091,18 @@ test('mentors (functions/mentors.js): the list and who is on duty are public; a 
   await assertSucceeds(as('admin', { admin: true }).doc('mentorStats/mia').get());
   await assertFails(as('bob').doc('mentorStats/mia').get());
   await assertFails(as('mia').doc('mentorStats/mia').update({ thanks: 99 }));
+  // a welcome (docs/newcomers.md): read by the nation it went to and by the mentor who wrote it, written by the server only
+  await assertSucceeds(as('bob').doc('ambGreet/bob').get());
+  await assertSucceeds(as('mia').doc('ambGreet/bob').get());
+  await assertSucceeds(as('mia').collection('ambGreet').where('by', '==', 'mia').get());
+  await assertSucceeds(as('dave').doc('ambGreet/dave').get()); // none yet: a new nation listens for it
+  await assertFails(as('mia').doc('ambGreet/carol').get());
+  await assertFails(as('carol').doc('ambGreet/bob').get());
+  await assertFails(as('mia').collection('ambGreet').get());
+  await assertFails(as('mia').collection('ambGreet').where('by', '==', 'envoy').get());
+  await assertFails(as('bob').doc('ambGreet/bob').update({ o2: 0 }));
+  await assertFails(as('mia').doc('ambGreet/bob').update({ bx: 's' }));
+  await assertFails(as('mia').doc('ambGreet/dave').set({ by: 'mia', nm: 'Mialand', t: 3, wrote: true }));
   await assertSucceeds(as('mia').collection('mentorMail/mia/items').get());
   await assertFails(as('bob').collection('mentorMail/mia/items').get());
   await assertFails(as('mia').doc('mentorMail/mia/items/l2').set({ k: 'motm', x: 'Forged', t: 2 }));
