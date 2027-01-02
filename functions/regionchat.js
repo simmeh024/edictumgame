@@ -4,6 +4,7 @@ import { FieldValue, FieldPath, Timestamp } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { eligibility, refuse, nationJSON } from './eligibility.js';
 import { pushChatMention } from './letters.js';
+import { nwFounded } from './newcomers.js';
 import { MT_HELP_RE, MT_OPEN_STATES, mtRole, mtStat, mtAnswered, mtChatSolved, mtWrite, mtDeskStale } from './mentors.js';
 import DATA from './civic-data.json' with { type: 'json' };
 import { gifIn, gifShown } from './gifs.js';
@@ -616,9 +617,11 @@ async function rcHello(db, who, d, regions) {
     const fl = rcFlagOf(e.n), fk = rcFlagKey(fl);
     rcFlagPut(tx, db, fl, flagsPut);
     tx.create(ref, { a: who.uid, nm, x: rcHelloText(nm, reg), t: now, exp: Timestamp.fromMillis(now + RC_KEEP), sys: 'found', ...(fk ? { fk } : {}) });
-    return { ok: true, id: ref.id, reg, t: now };
+    return { ok: true, id: ref.id, reg, t: now, nm };
   });
   rcFlagSeen(flagsPut);
+  /* the mentors on duty hear of it at once (functions/newcomers.js); the welcome stands whether they do or not */
+  if (out.id) await nwFounded(db, who.uid, out.reg, out.nm).catch(e => console.warn('regionchat: the desk was not told of a founding:', e.message));
   return out;
 }
 

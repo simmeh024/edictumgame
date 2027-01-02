@@ -844,6 +844,14 @@
       ]
     },
     {
+      "collectionGroup": "ambGreet",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "by", "order": "ASCENDING" },
+        { "fieldPath": "t", "order": "DESCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "helpReq",
       "queryScope": "COLLECTION",
       "fields": [

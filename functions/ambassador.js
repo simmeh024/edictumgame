@@ -21,7 +21,8 @@
 //   ambLedger   every silence this ambassador has set, and every note they have passed up
 //
 // What is stored, and who reads it (firestore.rules):
-//   ambGreet/{uid}   {by, nm, t, reg, wrote}: an ambassador has greeted this newly founded nation
+//   ambGreet/{uid}   {by, nm, t, reg, wrote}: an ambassador has greeted this newly founded nation; since 2 January 2027
+//                    functions/newcomers.js keeps a mentor's whole welcome there, and the page no longer asks for ambGreet
 //   ambNotes/{id}    {by, nm, kind, x, target, name, reg, line, t, state}: passed to the moderators
 //   ambAsks/{key}    {x, n, t, la, b}: a question and how often ambassadors have heard it
 //   ambCred/{uid}    {w, n, t}: how many commendations this ambassador has given this week
@@ -32,6 +33,7 @@ import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { regionOnline } from './presence.js';
 import { perDb } from './db.js';
 import { RC_TEXT, RC_KEEP } from './regionchat.js';
+import { nwState } from './newcomers.js';
 
 export const AMB_OPS = ['ambDesk', 'ambGreet', 'ambPass', 'ambCommend', 'ambAsk', 'ambLedger'];
 export const isAmbOp = op => AMB_OPS.includes(op);
@@ -90,7 +92,7 @@ async function deskNewly(db, reg, now, spoke) {
   const greets = await db.getAll(...qs.docs.map(s => db.doc('ambGreet/' + s.id)));
   const by = new Map(greets.map(g => [g.id, g.exists ? g.data() : null]));
   return qs.docs.map(s => {
-    const g = by.get(s.id);
+    const v = by.get(s.id), st = nwState(v, { f: num(s.get('f')) }, now), g = st.st === 'done' ? v : st.st === 'hold' ? { by: st.by, nm: st.nm, t: now, wrote: false } : null;
     return { uid: s.id, name: line(s.get('name'), 80), pop: num(s.get('pop')), f: num(s.get('f')), t: num(s.get('t')),
       spoke: spoke.has(s.id), ...(g ? { greeted: { by: String(g.by || ''), nm: line(g.nm, 80), t: num(g.t), wrote: g.wrote === true } } : {}) };
   });
@@ -186,8 +188,11 @@ async function ambGreet(db, who, d) {
   const wrote = d.wrote === true;
   const got = await db.runTransaction(async tx => {
     const ref = db.doc('ambGreet/' + uid), s = await tx.get(ref);
-    if (s.exists) return { already: { by: String(s.get('by') || ''), nm: line(s.get('nm'), 80), t: num(s.get('t')), wrote: s.get('wrote') === true } };
-    tx.create(ref, { by: who.uid, nm: me.name, t: now, reg: line(them.get('reg'), 40), wrote });
+    /* the record is the desk's whole one (functions/newcomers.js): a mentor's welcome or reservation stands, and a gift box
+       given once is remembered */
+    const v = s.exists ? s.data() : null, f = num(them.get('f')), st = nwState(v, { f }, now);
+    if (st.st === 'done' || st.st === 'hold' && st.by !== who.uid) return { already: { by: st.by, nm: st.nm, t: num(st.st === 'done' ? v.t : now), wrote: st.st === 'done' && v.wrote === true } };
+    tx.set(ref, { by: who.uid, nm: me.name, t: now, reg: line(them.get('reg'), 40), f, wrote, ...(v && (v.bx || v.had) ? { had: true } : {}) });
     return { taken: true };
   });
   if (got.taken) desksOf(db).clear();
