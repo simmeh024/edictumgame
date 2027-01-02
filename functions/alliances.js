@@ -4,6 +4,7 @@ import { FieldValue, FieldPath } from 'firebase-admin/firestore';
 import { randomBytes } from 'node:crypto';
 import { pushChatMention } from './letters.js';
 import { eligibility, refuse, nationJSON, DAY } from './eligibility.js';
+import { nwFair } from './newcomers.js';
 /* Settings › Privacy › Who can reach me: a nation that takes none of a kind (rch[k] 'n') is kept to here too */
 const closed = (N, k) => !!(N && N.rch && typeof N.rch === 'object' && N.rch[k] === 'n');
 import { cabinetAffinity } from './affinity.js';
@@ -675,6 +676,8 @@ async function alInvite(db, who, d) {
       tx.update(ref, { mem: A.mem, iv: A.iv, rq: A.rq, xp: A.xp, log: A.log, ...waitDoc(A) });
       return { ok: true, joined: true };
     }
+    /* a mentor recruits no nation they welcomed this week (functions/newcomers.js); one that asked to join is let in above */
+    await nwFair(tx, db, who.uid, id, now);
     /* who sent each invitation still open, so that the one who sent it is credited when it is accepted (alRequest) */
     A.iv[id] = now;
     const ivb = Object.fromEntries(Object.entries(A.ivb && typeof A.ivb === 'object' ? A.ivb : {}).filter(([k]) => A.iv[k]));

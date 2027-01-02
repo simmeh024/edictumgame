@@ -53,6 +53,11 @@ test('the portal gets the count of everyone and the newest of them', async () =>
   const big = await roleplayAdmin(db, NOW);assert.equal(big.n, RP_LIST + 2);assert.equal(big.rows.length, RP_LIST);
 });
 
+test('the Orchestrator never opens the region, and never sends newcomers there', async () => {
+  const { REGIONS } = await import('../functions/efo.js'), all = JSON.parse(read('functions/civic-data.json')).regions;
+  assert.ok(!REGIONS.some(R => R.id === RP_REG));assert.equal(REGIONS.length, all.length - 1);assert.ok(all.some(R => R.id === RP_REG));
+  assert.match(read('functions/efo.js'), /if \(needsRegion && reg === RP_REG\) throw/);assert.match(read('functions/admin.js'), /if \(target === RP_REG\) throw/);
+});
 test('the ops go through civic, paced, and the record goes with the account', () => {
   const civic = read('functions/civic.js'), rules = read('firestore.rules');
   assert.ok(RP_OPS.every(isRoleplayOp) && !isRoleplayOp('vote'));
@@ -72,13 +77,19 @@ test('game and server mean the same region and the same moment, and the region i
 function part(over = {}) {
   const c = { S: { mode: 'world', nation: {}, view: 'nation' }, OBS: null, PV: null, REG_BY_ID: { [RP_REG]: { name: 'The Crownlands [RP]' } }, regName: id => c.REG_BY_ID[id].name, myId: () => 'me', num0: v => Number.isFinite(v) ? v : 0,
     esc: s => String(s), fmtDate: () => '3 Jan 2027', localStorage: { m: {}, getItem(k) { return this.m[k] ?? null; }, setItem(k, v) { this.m[k] = v; } }, document: { addEventListener() {}, getElementById: () => null }, asked: [],
-    mtrCall: d => { c.asked.push(d.op);return Promise.resolve({ ok: true, t: 0 }); }, quietRender() {}, render() {}, toast() {}, myFall: () => null, setTimeout: f => c.later.push(f), later: [], nationView: () => '<p>page</p>', Date: class extends Date { static now() { return c.now; } }, now: NOW, ...over };
-  c.Date.UTC = Date.UTC;vm.createContext(c);vm.runInContext(game + ';this.X={RPS,rpsKeep,rpsForm,rpsBar,rpsAsk,nationView};', c);return c;
+    mtrCall: d => { c.asked.push(d.op);return Promise.resolve({ ok: true, t: 0 }); }, quietRender() {}, render() {}, toast() {}, myFall: () => null, setTimeout: f => c.later.push(f), later: [], nationView: () => '<p>page</p>', VIEWS_EXT: { world: () => '<p>page</p>', greatmap: () => '<p>page</p>', council: () => '<p>page</p>' }, Date: class extends Date { static now() { return c.now; } }, now: NOW, ...over };
+  c.Date.UTC = Date.UTC;vm.createContext(c);vm.runInContext(game + ';this.X={RPS,rpsKeep,rpsForm,rpsBar,rpsAsk,nationView,world:()=>VIEWS_EXT.world(1),greatmap:()=>VIEWS_EXT.greatmap(1),council:()=>VIEWS_EXT.council(1)};', c);return c;
 }
 test('the bar tops the player’s own page until the region opens, and nobody else’s', () => {
   const top = c => c.X.nationView().startsWith('<section class="rps-bar"');
   assert.ok(top(part()));assert.ok(top(part({ now: RP_OPEN - 1 })));assert.ok(!top(part({ now: RP_OPEN })));
   for (const o of [{ OBS: 'aurelia' }, { PV: {} }, { S: { mode: 'local', nation: {} } }, { S: { mode: 'readonly', nation: {} } }, { myFall: () => ({}) }]) assert.equal(part(o).X.nationView(), '<p>page</p>', JSON.stringify(Object.keys(o)));
+});
+test('the same bar tops the World page and the Great Map, and no other page', () => {
+  const c = part();for (const v of ['world', 'greatmap']) { assert.equal(c.X[v](), c.X.rpsBar() + '<p>page</p>', v);assert.equal(part({ now: RP_OPEN }).X[v](), '<p>page</p>');assert.equal(part({ OBS: 'aurelia' }).X[v](), '<p>page</p>');assert.equal(part({ myFall: () => ({}) }).X[v](), '<p>page</p>'); }
+  assert.equal(c.X.council(), '<p>page</p>');
+  /* an answer that changes the bar draws each of them again */
+  assert.match(game, /const RPS_VIEWS=\['nation','world','greatmap'\];/);assert.equal((game.match(/RPS_VIEWS\.includes\(S\.view\)/g) || []).length, 2);
 });
 test('this browser asks once in twelve hours, and never takes another player’s answer for its own', async () => {
   const c = part();c.X.rpsAsk();c.X.rpsAsk();assert.equal(c.asked.length, 1);await 0;await 0;

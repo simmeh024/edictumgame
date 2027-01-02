@@ -17,7 +17,7 @@ Server: `functions/roleplay.js` (ops on `civic` and `adminConsole`; no new Cloud
 
 ## What is built
 
-- **The bar** tops every tab of the player's own Nation page, until 1 February 2027 00:00 UTC (`RPS_OPEN`; the server's
+- **The bar** tops every tab of the player's own Nation page, the World page and the Great Map, until 1 February 2027 00:00 UTC (`RPS_OPEN`; the server's
   `RP_OPEN` refuses later sign-ups). Not in the observer's and "View as player" tabs, and not for a fallen nation.
 - **The window** lists the rules and takes the sign-up, with the promise to tick first. A signed-up player sees since when,
   and can take it back. The words of the promise are version `RP_PROMISE`: raise it when they change.
@@ -27,6 +27,9 @@ Server: `functions/roleplay.js` (ops on `civic` and `adminConsole`; no new Cloud
   The count is of everyone; the rest is of the newest 3,000 (`RP_LIST`).
 
 ## Before the region opens
+
+Only an admin opens it, in Region control: the Frontier Orchestrator (`functions/efo.js`) leaves it out, so it never opens the
+region by itself and never sends newcomers there, and it cannot be the region new visitors start in.
 
 The move the World page makes today (`moveTo`) keeps laws, treasury, people and history, which goes against the rules
 above. **Do not open the region in Region control before its own move is built**: the reset both ways, half the land

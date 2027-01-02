@@ -177,7 +177,7 @@ export const deskRoleOf = (m, a, st) => st && st.exists ? (st.get('m') === true 
 /* what a role is called in a sentence a player reads */
 export const mtRoleWords = r => r === 'amb' ? 'an Edictum Ambassador' : r === 'mod' ? 'an Edictum Moderator' : r === 'admin' ? 'of the Edictum team' : 'an Edictum Mentor';
 /* the one acting on the desk: their role, their nation's name and region, their languages and when they became a mentor */
-async function meOf(db, who, role) {
+export async function mtMeOf(db, who, role) {
   const [m, s, ban] = await db.getAll(db.doc('mentors/' + who.uid), db.doc('summaries/' + who.uid), db.doc('bans/' + who.uid));
   if (ban.exists) refuse('banned', 'This account is banned. You can contact support.');
   const r = role || mtGate(who, m.exists);
@@ -491,6 +491,18 @@ async function dropMentor(db, uid, k, reason, actor, nm) {
     audit(b, db, actor || 'system', 'mentor_' + k, uid, nm, reason);
   }
   await b.commit();
+  await mtFreeNewcomers(db, uid, now, !k).catch(e => console.warn('mentors: freeing the newcomers failed:', e.message));
+}
+/* the newcomers a mentor was still the mentor of (functions/newcomers.js, ambGreet/{uid}) go back on the desk's list, for
+   another; an account that closes (wipe) leaves neither its name nor its letter on their records */
+export async function mtFreeNewcomers(db, uid, now, wipe) {
+  const qs = await db.collection('ambGreet').where('by', '==', uid).get();
+  const docs = qs.docs.filter(s => wipe || num(s.get('until')) > now);
+  for (let i = 0; i < docs.length; i += 400) {
+    const b = db.batch();
+    docs.slice(i, i + 400).forEach(s => b.update(s.ref, { ...(num(s.get('until')) > now && !s.get('sw') ? { sw: now } : {}), ...(wipe ? { by: 'gone', nm: 'A mentor', x: '' } : {}) }));
+    await b.commit();
+  }
 }
 /* an account closed (functions/accounts.js): the requests it asked go, and those it held as a mentor go back to the queue */
 export async function mtForget(db, uid) {
@@ -709,7 +721,7 @@ export const mtDeskStale = () => { sharedIn.clear(); };
 async function deskShared(db, regions, now, refresh) {
   const S = sharedIn(db), shared = S.kept;
   if (shared && !refresh && now - shared.at < 30000) return shared.v;
-  const v = await Promise.all([deskBoard(db, regions, now), deskChats(db, regions, now), deskOnline(db, now)]).then(([board, chatQs, online]) => ({ board, chatQs, online }));
+  const v = await Promise.all([deskBoard(db, regions, now), deskChats(db, regions, now), mtDeskOnline(db, now)]).then(([board, chatQs, online]) => ({ board, chatQs, online }));
   S.kept = { at: now, v };
   return v;
 }
@@ -732,7 +744,7 @@ async function deskChats(db, regions, now) {
   return lists.flat().sort((a, b) => b.t - a.t).slice(0, MT_LIST);
 }
 /* mentors and ambassadors on duty now */
-async function deskOnline(db, now) {
+export async function mtDeskOnline(db, now) {
   const qs = await safe(db.collection('mentorDuty').where('on', '==', true).limit(300).get(), { docs: [] });
   const on = qs.docs.filter(s => mtOnline(s.data(), now)).slice(0, 100);
   if (!on.length) return [];
@@ -967,7 +979,7 @@ async function mtEndorse(db, who, d, me) {
 async function mtBoardSolve(db, who, d, regions) {
   const reg = typeof d.reg === 'string' && (regions.has(d.reg) || MT_BOARD_SHARED.includes(d.reg) || d.reg === 'chancery') ? d.reg : '', tid = id20(d.tid), now = Date.now();
   if (!reg || !tid) invalid('Choose a topic.');
-  const boss = who.admin === true || who.mod === true || who.amb === true, me = boss ? await meOf(db, who, mtAmbGate(who)) : null;
+  const boss = who.admin === true || who.mod === true || who.amb === true, me = boss ? await mtMeOf(db, who, mtAmbGate(who)) : null;
   const out = await db.runTransaction(async tx => {
     const ref = db.doc('cb/' + reg + '/posts/' + tid), p = await tx.get(ref);
     if (!p.exists || p.get('hd')) refuse('mt_gone', 'That topic is no longer there.');
@@ -988,8 +1000,8 @@ const AMB = { mtAssign, mtNudge, mtCoach, mtEndorse };
 export async function mentors(db, who, d, regions) {
   const op = d.op;
   if (op === 'mtBoardSolve') return mtBoardSolve(db, who, d, regions);
-  if (Object.hasOwn(AMB, op)) { const role = mtAmbGate(who); return AMB[op](db, who, d, await meOf(db, who, role), regions); }
-  if (Object.hasOwn(MENTOR, op)) return MENTOR[op](db, who, d, await meOf(db, who, mtRole(who, false) || ''), regions);
+  if (Object.hasOwn(AMB, op)) { const role = mtAmbGate(who); return AMB[op](db, who, d, await mtMeOf(db, who, role), regions); }
+  if (Object.hasOwn(MENTOR, op)) return MENTOR[op](db, who, d, await mtMeOf(db, who, mtRole(who, false) || ''), regions);
   if (Object.hasOwn(PLAYER, op)) return PLAYER[op](db, who, d, regions);
   invalid('Unknown request.');
 }

@@ -129,6 +129,8 @@ Mentor ops (mentorish):
 
 To look at a player's nation, a mentor asks its player in Messages: [observe.md](observe.md).
 
+To welcome a new nation, with a gift box, and be its mentor for two weeks: the Newcomers tab, [newcomers.md](newcomers.md).
+
 Ambassador ops (ambassador or admin):
 
 | Op | Data | Does |
@@ -139,7 +141,8 @@ Ambassador ops (ambassador or admin):
 | `mtEndorse` | `{uid, v:'yes'\|'concern', x ≤300}` | Adds an endorsement to a new application. One per ambassador; a second one replaces the first. |
 | `mtBoardSolve` | `{reg, tid}` | Marks a board help topic solved: `sv:{by,nm,t}`. The topic's own author may do this too. |
 
-The existing ambassador ops (`ambDesk`, `ambGreet`, `ambPass`, `ambCommend`, `ambAsk`, `ambLedger`) stay as they are.
+The existing ambassador ops (`ambDesk`, `ambGreet`, `ambPass`, `ambCommend`, `ambAsk`, `ambLedger`) stay as they are. Since 2 January 2027 the page
+welcomes with the `nw…` ops instead of `ambGreet`, which answers only pages opened before.
 
 ### Admin ops on `adminConsole` (admins only, after the moderators' gate)
 
@@ -352,6 +355,7 @@ mentors and ambassadors could.
   - Mentor tabs:
     - Queue (open requests, in the mentor's languages first; the viewer's own open requests are listed too, marked
       "Your own request" with no Take, so a mentor testing the desk sees theirs)
+    - Newcomers (every nation founded in the last three days, its welcome, and the mentor's own newcomers: newcomers.md)
     - Mine
     - Questions (chat help questions and board help topics, each with "Take it")
     - Stats (your own; Mentor of the Month)
@@ -360,7 +364,7 @@ mentors and ambassadors could.
     - Second opinion (requests in amb)
     - Mentors (everyone's stats, nudge, coaching for new mentors, reassign)
     - Applications (endorse or flag)
-    - the old desk's tabs: Your round, Newly founded, Quiet rooms, Silences, Passed to staff, Commendations and What players ask
+    - the old desk's tabs: Your round, Quiet rooms, Silences, Passed to staff, Commendations and What players ask
   - The ambassador portal shell goes.
 - **Chat**: everyone sees "Need a mentor?" with the mentor icon in the drawer's head, linking to Get help. Mentors and
   ambassadors get a channel switcher instead of the tab row: unread counts, a (!) on channels with an open question, the
