@@ -22,7 +22,7 @@ const ADM_LOADS={
   'admin-feed':()=>({a:'af-refresh',b:AF.busy,t:(AF.d||{}).at}),
   'admin-watch':()=>({a:'aw-refresh',b:AW.busy,d:AW.d}),
   'admin-efo':()=>({a:'efo-refresh',b:EFO.busy,d:EFO.d}),
-  'admin-roleplay':()=>({a:'rpa-load',b:RPA.busy,t:(RPA.d||{}).at}),
+  'admin-roleplay':()=>rppTab()==='in'?{a:'rpp-load',b:RPP.busy,t:(RPP.d||{}).at}:{a:'rpa-load',b:RPA.busy,t:(RPA.d||{}).at},
   'admin-help':()=>({a:'admh-refresh',b:ADMH.busy,d:ADMH.d}),
   'admin-inbox':()=>portalRole()==='admin'?{a:'admi-refresh',b:ADMH.busy,d:ADMH.d}:null,
   'admin-board':()=>({a:'cba-reload',b:CBA.lbusy,d:CBA.list}),
@@ -373,7 +373,7 @@ adminExtraLoad=(f=>function(v){if(v==='admin-players'&&staffBelow())return Promi
 /* the detail panel shows a moderator only what they may act on */
 adminPlayerDetail=(f=>function(p){
   if(!p||!p.mod)return f.apply(this,arguments);
-  const mod=p.banned?'Banned':p.rename?'Hidden until the player chooses a new name':p.hidden?'Hidden':!p.exists&&p.removed?'Nation deleted by a moderator':'No restrictions';
+  const mod=p.banned?'Banned':p.rename?'Hidden until the player chooses a new name':p.hidden?'Hidden':!p.exists&&p.moving?'Moving into or out of the roleplay region':!p.exists&&p.removed?'Nation deleted by a moderator':'No restrictions';
   return `<section class="adm-detail" aria-label="Player details"><h2 class="h2" style="margin-top:0">${esc(p.name)}</h2>
     <dl><dt>Player ID</dt><dd><code>${esc(p.uid)}</code></dd><dt>Region</dt><dd>${p.reg?esc(regName(p.reg)):'No nation'}</dd>
       <dt>Last confirmed save</dt><dd>${esc(adminTime(p.savedAt))}</dd><dt>Moderation</dt><dd>${mod}${p.note?': '+esc(p.note):''}</dd></dl>

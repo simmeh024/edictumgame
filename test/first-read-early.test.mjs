@@ -40,7 +40,7 @@ function page({ OBS = null, PV = null, nation = null, listed = false } = {}) {
     remoteBusy: false, sentLog: [], hmEngaged: true, saveChecked: false, saveFailed: false, carried: !!(nation && nation._dirty) && !listed, ownActsBroken: 0,
     ownWaitEnd() {}, bootDone() {}, obsExit() {}, pvExit() {}, pvLoad: async () => true, publishSync() {}, raceKept() {}, render() {}, obsConnected() {},
     regBlocked: () => false, resumeNation() {}, rctrlListen() {}, hmEngage() {}, mapAhead: () => false, mapStaleStop() {}, SAVE_BV: 1, buildOf: () => 1,
-    banNotice() { log.push('ban'); }, modRemoved() { log.push('mod'); S.nation = null; },
+    banNotice() { log.push('ban'); }, modRemoved() { log.push('mod'); S.nation = null; }, modMoved: (m, n) => !!(m.rp && n.rp && n.rp.k === m.rp),
     saveRev: n => (n && n._rev) || 0, savedAfter: (a, b) => (a._rev || 0) > (b._rev || 0), normalize: n => n,
     keepUnsaved() { log.push('kept'); }, regionReload() { log.push('reload'); }, toast() {}, queueRemote() { log.push('queue'); }, replaySoon() { log.push('replay'); },
     saveLocal(n) { log.push('nation:' + (n && n.name)); },

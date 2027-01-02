@@ -167,7 +167,7 @@ export const accounts = onCall({ region: 'europe-west1', minInstances: WARM, max
     await marksForget(db, uid);
     // and the pacing of its posts, reports, tickets and bug reports, which players may not delete (firestore.rules), and
     // what it said of the guide's topics (helpUse)
-    await Promise.all(['srvPgTk/', 'srvPgOf/', 'accountSeen/', 'recruitTrail/', 'staffNotes/', 'watch/', 'limits/', 'rlimits/', 'slimits/', 'blimits/', 'llimits/', 'cbPace/', 'rcPace/', 'gifPace/', 'rcMute/', 'rcNote/', 'rcHello/', 'ambassadors/', 'wikiAdmins/', 'ambGreet/', 'ambCred/', 'helpUse/', 'rpSignup/', 'commended/', 'svy/'].map(c => db.doc(c + uid).delete()));
+    await Promise.all(['srvPgTk/', 'srvPgOf/', 'accountSeen/', 'recruitTrail/', 'staffNotes/', 'watch/', 'limits/', 'rlimits/', 'slimits/', 'blimits/', 'llimits/', 'cbPace/', 'rcPace/', 'gifPace/', 'rcMute/', 'rcNote/', 'rcHello/', 'ambassadors/', 'wikiAdmins/', 'ambGreet/', 'ambCred/', 'helpUse/', 'rpSignup/', 'rpMember/', 'rpTicket/', 'commended/', 'svy/'].map(c => db.doc(c + uid).delete()));
     // its Forbidden Reach role's record, the private test region's, and its copy in that region's own database
     // (functions/forbidden.js). The record is the real world's, in (default) whoever calls (functions/db.js), and a
     // Forbidden Reach test account holds no role

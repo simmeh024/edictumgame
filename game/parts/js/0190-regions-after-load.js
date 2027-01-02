@@ -132,6 +132,8 @@ let moveBusy=false;
    loses no land credits, waits for nothing, and keeps the capital's buildings that waking packed up (n.mvCap) */
 async function moveTo(rid,wake){
   const R=REG_BY_ID[rid],n0=S.nation;if(OBS||!R||!n0||rid===REG.id||moveBusy)return;
+  /* into or out of the roleplay region is a move of its own (2027-01-13-roleplay-move.js) */
+  if(rid===RP_RID||REG.id===RP_RID){if(typeof rpmOpen==='function')rpmOpen(rid);return;}
   if(regDisabled(rid)||regBlocked()||S.mode==='world'&&!RCTRL.ready){toast(regionMessage(regDisabled(rid)?rid:REG.id));return;}
   wake=!!wake&&dormFresh(n0);
   const now=Date.now();if(!wake&&moveWait(n0,now)>0){toast('You moved too recently. The next move is possible in '+fmtWait(moveWait(n0,now))+'.');return;}
@@ -425,6 +427,7 @@ function worldDetail(R,now){
   if(OBS)act=here?`<p class="hint">You are ${obsWord(1)} this region, read-only.</p><div class="row"><button type="button" class="btn ghost" data-act="obs-exit">Return to my nation</button></div>`:`<div class="row">${obsRegionBtn(R.id,'btn')}</div>`;
   else if(regDisabled(R.id))act=`<p class="err">${regionMessage(R.id)}</p>${vis?`<div class="row">${vis}</div>`:''}`;
   else if(here)act=`<p class="hint">${esc(n.name)} lives here${n.mvAt?`, since ${fmtDate(n.mvAt)}`:''}.</p>`;
+  else if((R.id===RP_RID||REG.id===RP_RID)&&typeof rpmAct==='function')act=rpmAct(R,vis,visHint);
   else if(wait>0)act=`<p class="hint">You moved on ${fmtDate(n.mvAt)}. The next move is possible in <b data-mvcd="${(n.mvAt||0)+MOVE_CD}">${fmtWait(wait)}</b>.</p>${vis?`<div class="row">${vis}</div>${visHint}`:''}`;
   else if(S.wrAsk===R.id&&cquHeld().length)act=`<div class="war-box wr-ask wr-held"><p class="war-k">${esc(n.name)} cannot move now</p><ul class="wr-cons">${cquHeld().map(t=>`<li>${esc(t)}</li>`).join('')}</ul><div class="row"><button class="btn ghost" data-act="wr-cancel">Stay</button></div></div>`;
   else if(S.wrAsk===R.id){const P=movePlan(n),bk=RES.filter(r=>P.back[r]).map(r=>`${P.back[r]} ${resName(r)}`);

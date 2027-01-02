@@ -105,7 +105,7 @@ async function connect(){
      browser goes rather than being uploaded again */
   if(!PV)try{const b=await(early.ban||db.doc('bans/'+uid).get());if(b.exists){S.banned=b.data()||{};S.mode='readonly';banNotice();}}catch(e){}
   /* observing, the account's own nation is left alone: it is neither fetched, merged nor followed to its region */
-  if(!OBS&&!PV)try{const m=await(early.mod||db.doc('mod/'+uid).get()),v=m.exists?m.data():null;if(v&&v.removed&&S.nation&&(S.nation.founded||0)<v.removed)modRemoved(v);}catch(e){}
+  if(!OBS&&!PV)try{const m=await(early.mod||db.doc('mod/'+uid).get()),v=m.exists?m.data():null;if(v&&v.removed&&S.nation&&(S.nation.founded||0)<v.removed&&!modMoved(v,S.nation))modRemoved(v);if(v&&v.rp&&!S.nation)S.rpw=v.rp;}catch(e){}
   if(!OBS&&!PV)try{
     const snap=await(early.me||db.doc('nations/'+uid).get());
     saveChecked=true;saveFailed=false;
@@ -263,7 +263,7 @@ async function connect(){
   };
   listen(db.collection('boards/'+REG.id+'/posts').orderBy('t','desc').limit(60).as('board.region'),qs=>{boardQS=qs;board();},()=>{});
   listen(db.collection('mod').as('staff.mods'),qs=>{
-    const m={};for(const d of qs.docs){const v=d.data();if(v&&(v.hidden||v.removed))m[d.id]={hidden:!!v.hidden,rename:!!v.rename,removed:Number(v.removed)||0,note:String(v.note||'').slice(0,300),name:String(v.name||'').slice(0,80),t:Number(v.t)||0};}
+    const m={};for(const d of qs.docs){const v=d.data();if(v&&(v.hidden||v.removed))m[d.id]={hidden:!!v.hidden,rename:!!v.rename,removed:Number(v.removed)||0,...(typeof v.rp==='string'?{rp:v.rp}:{}),note:String(v.note||'').slice(0,300),name:String(v.name||'').slice(0,80),t:Number(v.t)||0};}
     S.mod=m;modNotice();shared();board();
     if(S.isOwner&&['admin','admin-hidden'].includes(S.view))quietRender();
   },()=>{});

@@ -87,7 +87,7 @@ check('and a heading opens it again', await until(async () => await expanded(A, 
 await A.focus('#adm-main'); await A.keyboard.press('/');
 check('/ goes to the search box', await until(() => A.evaluate(() => document.activeElement && document.activeElement.id === 'adm-find')));
 await A.keyboard.type('ban');
-check('typing narrows the menu to the pages that match', await until(async () => (await shown(A)).join() === 'admin-bans'), (await shown(A)).join());
+check('typing narrows the menu to the pages that match', await until(async () => (await shown(A)).join() === 'admin-bans,admin-roleplay'), (await shown(A)).join());
 await A.keyboard.press('Enter');
 check('Enter opens the first, and the next search starts afresh', await until(async () => await hash(A) === '#admin-bans' && (await A.inputValue('#adm-find')) === '' && (await shown(A)).length > 20));
 await A.focus('#adm-main'); await A.keyboard.press('Control+k');
@@ -169,10 +169,11 @@ await found(M, 'Modland');
 await setClaims(uidM, { mod: true }); await M.reload(); await ready(M);
 await M.waitForSelector('.side-who .adm-pill'); await M.click('.side-who .adm-pill');
 check('a moderator’s portal opens on the Reports', await until(async () => await hash(M) === '#admin-reports' && !!(await M.$('.adm-nav'))));
-check('in the admins’ groups and order, only fewer', (await groups(M)).join('|') === 'Today|Ambassador’s desk|Players|Moderation|Support|Numbers|Events|Health', (await groups(M)).join('|'));
-/* since 18 Dec 2026 every page an ambassador has, and Statistics, Deployment Operations and Bug reports to read */
+check('in the admins’ groups and order, only fewer', (await groups(M)).join('|') === 'Today|Ambassador’s desk|Players|Moderation|Support|Numbers|Events|World|Health', (await groups(M)).join('|'));
+/* since 18 Dec 2026 every page an ambassador has, and Statistics, Deployment Operations and Bug reports to read; since 2 Jan
+   2027 the nations in the roleplay region */
 const modPages = 'admin-triage,admin-bugs,admin-online,amb,amb-welcome,amb-rooms,amb-silences,amb-praise,amb-asks,admin-players,admin-fading,admin-gone,'
-  + 'admin-reports,admin-chat,admin-flagup,admin-inbox,admin-help,admin-bugs,admin-ambnotes,admin-stats,admin-colloquium,admin-council,admin-deploy';
+  + 'admin-reports,admin-chat,admin-flagup,admin-inbox,admin-help,admin-bugs,admin-ambnotes,admin-stats,admin-colloquium,admin-council,admin-roleplay,admin-deploy';
 check('with the pages a moderator may open', (await M.$$eval('.adm-nav-row > a', a => a.map(x => x.dataset.v))).join() === modPages, (await M.$$eval('.adm-nav-row > a', a => a.map(x => x.dataset.v))).join());
 await shot(M, '6-moderator');
 check('the short menu sits at the top, each page right under its heading', await M.evaluate(() => [...document.querySelectorAll('.adm-nav-group:not([hidden])')].every(g => {

@@ -8,7 +8,7 @@
 const RPS_REG='storiedrealms',RPS_OPEN=Date.UTC(2027,1,1),RPS_KEY='edictum.rps',RPS_TTL=12*36e5;
 const RPS_VIEWS=['nation','world','greatmap'];
 const RPS={busy:'',err:'',tick:false,ask:0,me:null};
-function rpsOn(now=Date.now()){return now<RPS_OPEN&&S.mode==='world'&&!!S.nation&&!OBS&&!PV&&!!REG_BY_ID[RPS_REG];}
+function rpsOn(now=Date.now()){return now<RPS_OPEN&&S.mode==='world'&&!!S.nation&&!OBS&&!PV&&!!REG_BY_ID[RPS_REG]&&REG.id!==RPS_REG;}
 /* what this browser knows: {u: whose, t: signed up at (0 not), at: asked at}; another player's answer is not ours */
 function rpsKept(){let v=RPS.me;try{v=JSON.parse(localStorage.getItem(RPS_KEY)||'null')||v;}catch(e){}return v&&v.u===myId()?v:null;}
 function rpsKeep(t){RPS.me={u:myId(),t:num0(t),at:Date.now()};try{localStorage.setItem(RPS_KEY,JSON.stringify(RPS.me));}catch(e){}}

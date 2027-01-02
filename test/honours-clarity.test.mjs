@@ -121,7 +121,7 @@ test('the toast names the next rank and what it brings', () => {
   const H = vm.createContext({
     COMMIT_HOOKS: [], ACH_TIER: C.ACH_TIER, ACH_TIER_LC: C.ACH_TIER_LC, ACH_PRESTIGE: {}, ID_BD, ACH_RANK_CREDITS: 10, RANK_GIFT: { iron: 15, goods: 15 },
     achPoints: n => n.pts, achEvalNew: n => n.got, myId: () => 'me', achRankOf: (n, p) => rankOf(p), rewardRefs: () => [], achQ: s => '‘' + s + '’',
-    achTierWord: t => C.ACH_TIER[t].n.toLowerCase(), list: a => a.join(' and '), achUnlockWords: () => '', achUs: a => (a.u ? [a.u] : []).concat(Array.isArray(a.us) ? a.us : []), fmt0: C.fmt0, hrRankWords: C.hrRankWords,
+    achTierWord: t => C.ACH_TIER[t].n.toLowerCase(), list: a => a.join(' and '), achUnlockWords: () => '', achUs: a => (a.u ? [a.u] : []).concat(Array.isArray(a.us) ? a.us : []), fmt0: C.fmt0, hrLand: C.hrLand, hrRankWords: C.hrRankWords,
     stockNow: () => ({}), stockLimit: (n, r, v) => v, num0: v => +v || 0, roundStock: s => s
   });
   vm.runInContext(achLcSrc.replace(/^const /, 'var '), H);
