@@ -11,6 +11,8 @@ const ua = await open(A); await found(A, 'Halcyra');
 const ub = await open(B); await found(B, 'Durnholt');
 await register(A, { old: true }); await register(B, { old: true });
 
+/* a war with a nation whose founding has not reached the server yet is refused and taken back (a busy machine, 2 Jan 2027) */
+await until(async () => (await nationDoc(ub))?.rec && await A.evaluate(id => !!G.S.world[id], ub), 60000);
 /* A goes to war with B, then offers peace (both saved) */
 await A.evaluate(id => { const n = G.clone(G.S.nation); n.wars = { ...(n.wars || {}), [id]: { t: Date.now() } }; G.commit(n); }, ub);
 check('the war is saved', await until(async () => { const d = await nationDoc(ua); return !!(d && d.rec && d.rec.wars && d.rec.wars[ub]); }, 15000));
